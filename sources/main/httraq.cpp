@@ -79,7 +79,6 @@ httraq::httraq(QWidget* parent, Qt::WindowFlags flags)
 
     currentAppDir = QDir::currentPath();
 
-//     currentWorkDir = QDir::homePath() + "/My Web Sites";
     currentLang = "English";
 
     if (readLangDir() == false) { // init from langFiles variable in format "filename:language"
@@ -88,7 +87,6 @@ httraq::httraq(QWidget* parent, Qt::WindowFlags flags)
     }
 
     currentTab = 0;
-//     readHistory();
     maxConnections = 20;
 
     buttonsWidget = new buttonPanel(groupButtons);
@@ -122,7 +120,6 @@ httraq::httraq(QWidget* parent, Qt::WindowFlags flags)
 
     connect(treeView, SIGNAL(expanded(const QModelIndex &)), this, SLOT(treeItemClicked(const QModelIndex &)));
     connect(treeView, SIGNAL(collapsed(const QModelIndex &)), this, SLOT(treeItemClicked(const QModelIndex &)));
-//     connect (currentWorkDir, SIGNAL(changed()), this, SLOT (rebuildWorkWir()));
 
     resetDefaultOptions();
 
@@ -138,8 +135,6 @@ httraq::httraq(QWidget* parent, Qt::WindowFlags flags)
     if (getLangTable() == false) {
         QMessageBox::critical(this, "Error", "Can't open language file!\nDefault GUI language is english");
         currentLang = "English";
-//         qDebug() << "boo";
-//         exit(-1);
     }
 
     for (QVector<QAction*>::iterator itL = actLangSelect.begin(); itL != actLangSelect.end(); ++itL) {
@@ -172,19 +167,9 @@ bool httraq::rebuildWorkDirView()
         wDir.mkpath(currentWorkDir);
     }
 
-//     treeView->setRootIndex(model.index(currentWorkDir));
-    qDebug() << "build tree" << currentWorkDir;
-    disconnect(treeView, SIGNAL(expanded(const QModelIndex &)), this, SLOT(treeItemClicked(const QModelIndex &)));
-    disconnect(treeView, SIGNAL(collapsed(const QModelIndex &)), this, SLOT(treeItemClicked(const QModelIndex &)));
-
     treeView->reset();
     treeView->setRootIndex(model.index(currentWorkDir));
     model.refresh();
-
-//     treeView->
-
-    connect(treeView, SIGNAL(expanded(const QModelIndex &)), this, SLOT(treeItemClicked(const QModelIndex &)));
-    connect(treeView, SIGNAL(collapsed(const QModelIndex &)), this, SLOT(treeItemClicked(const QModelIndex &)));
 }
 
 
@@ -196,7 +181,6 @@ bool httraq::checkContinue(QString projectDir)
         return false;
     }
 
-//   st = projectDir + ;
     if ((QFile::exists(projectDir + "/hts-cache/new.zip") || QFile::exists(projectDir + "/hts-cache/new.dat")) && (QFile::exists(projectDir + "/hts-cache/new.ndx"))) {
         return true;
     }
@@ -397,10 +381,8 @@ void httraq::getOptions()
         }
     }
 
-//     readSettings(!(QFile::exists(fname)));
-
     OptionsDialog *oDia = new OptionsDialog(this);
-//     oDia->translate();
+
     delete oDia;
 }
 
@@ -827,7 +809,6 @@ void httraq::setLang(QAction* mnu)
 
     QVector<QAction*>::iterator itL;
 
-//     QAction *sndr =
     disconnect(langGroup, SIGNAL(triggered(QAction*)), this, SLOT(setLang(QAction*)));
 
     mnu->setChecked(true);
@@ -1056,17 +1037,13 @@ void httraq::recent()
 }
 
 
-// void httraq::translate()   // translate the main dialog window
-// {
-// }
-
 
 void httraq::quit()
 {
 //   QMessageBox::information(this, "hghg", "ghg");
     writeSettings(true);
     writeSettings(false);
-//     saveHistory();
+    
     qApp->quit();
 }
 

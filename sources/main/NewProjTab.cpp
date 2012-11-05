@@ -74,8 +74,6 @@ bool NewProjTab::testIt()
         return (false);
     }
 
-//     QString catego = comboProjCat->currentText();
-
     QDir verz(baseDir);
 
     if (verz.exists() == false) {
@@ -106,7 +104,7 @@ bool NewProjTab::testIt()
 
         mainWidget->writeSettings(false);
     }
-    qDebug() << "ppooooo" << newPrDir;
+    
     mainWidget->rebuildWorkDirView();
     mainWidget->setWindowTitle(QString(PROGRAM_NAME) +  " , " + translateString("Project name") + " : " + mainWidget->currentProject);
 
@@ -115,8 +113,6 @@ bool NewProjTab::testIt()
 
 void NewProjTab::translate()
 {
-//   connect( comboProjName, SIGNAL(clicked()), SLOT(projectInfoSelected()) );
-
     label01->setText(translateString(guiText[0]));
     label02->setText(translateString(guiText[2]));
     label04->setText(translateString(guiText[3]));
@@ -137,7 +133,7 @@ void NewProjTab::rebuildDirList()
 
     for (int i = 0; i < finfolist.size(); ++i) {
         QString tmpNm =  finfolist.at(i).fileName();
-//         qDebug() << tmpNm;
+
         if (QFile::exists(mainWidget->currentWorkDir + "/" + tmpNm + "/hts-cache/linprofile.ini") == true) {
             currentsubdirs << tmpNm;
         }
@@ -189,8 +185,6 @@ void NewProjTab::onBrowseProject()
 
     mainWidget->treeView->setRootIndex(mainWidget->model.index(s));
 
-//     scanDir(s);
-
     editedName = "";
 
     rebuildDirList();
@@ -230,7 +224,6 @@ void NewProjTab::projectInfoSelected()
     QString temp = comboProjName->currentText();
 
     editedName = temp;
-//     qDebug() << "selected" << temp;
 
     mainWidget->currentProject = temp;
 
@@ -252,8 +245,6 @@ void NewProjTab::projectInfoSelected()
     }
 
     changeProjname(fileName);
-
-//     rebuildDirList();
 
 //     connect(editBasePath, SIGNAL(textChanged (QString)), this, SLOT(projectInfoSelected()));
 }
@@ -308,7 +299,6 @@ void NewProjTab::changeProjname(QString stl)      //kompletter name
     mainWidget->currentOptionsFile = tempName;
 
     rebuildDirList();
-//    qDebug() <<  tempName;
 }
 
 
