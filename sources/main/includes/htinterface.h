@@ -1,0 +1,271 @@
+/***************************************************************************
+ * C++ Implementation:
+ * Copyright (C) 2012 by Eduard Kalinowski
+ * eduard_kalinowski@yahoo.de
+ *
+ * HTTraQt is free software; you can redistribute it and/or
+ * modify it under the terms of the GNU Lesser General Public
+ * License as published by the Free Software Foundation; either
+ * version 3 of the License, or (at your option) any later version.
+ *
+ * HTTraQt is distributed in the hope that it will be useful, but
+ * WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
+ *
+ * See the GNU Lesser General Public License for more details.
+ *
+ * You should have received a copy of the GNU Lesser General Public
+ * License along with HTTraQt. If not, see <http://www.gnu.org/licenses/>.
+ ***************************************************************************/
+
+
+#ifndef HTINTERFACE_H
+#define HTINTERFACE_H
+
+
+#ifdef __cplusplus
+extern "C" {
+#endif
+
+#include <htsopt.h>
+#include <httrack-library.h>
+#include "htsnet.h"
+
+
+#ifdef __cplusplus
+}
+#endif
+
+// #ifndef DEBUG
+// #define ASSERT(x)
+// #else
+#define ASSERT(x) \
+    if (! (x) && !(x-1)) { \
+        qDebug() << "ERROR!! Assert " << #x << " failed\n"; \
+        qDebug() << " on line " << __LINE__  << "\n"; \
+        qDebug() << " in file " << __FILE__ << "\n";  \
+        return 1; \
+    }
+
+#ifdef _DEBUG
+
+#define VERIFY_ISWRITEPOINTER(a) \
+    { if(::IsBadWritePtr(a, sizeof(LPDWORD))) \
+        { ::OutputDebugString(_T("Parameter ") _T(#a) \
+                              _T(" is not a valid write pointer\r\n"));}}
+#define VERIFY_ISREADPOINTER(a) \
+    { if(::IsBadReadPtr(a, sizeof(LPDWORD)))\
+        { ::OutputDebugString(_T("Parameter ") _T(#a) \
+                              _T(" is not a valid read pointer\r\n"));}}
+
+#define VERIFY_ISWRITEDATA(a, l)\
+    { if(::IsBadWritePtr(a, l)) \
+        { ::OutputDebugString(_T("Parameter ") _T(#a) \
+                              _T(" is not a valid write area\r\n"));}}
+#define VERIFY_ISREADDATA(a, l)\
+    { if(::IsBadReadPtr(a, l))  \
+        { ::OutputDebugString(_T("Parameter ") _T(#a) \
+                              _T(" is not a valid read area\r\n"));}}
+
+#define ASSERT_ISWRITEPOINTER(a)\
+    { if(::IsBadWritePtr(a, sizeof(LPDWORD))) \
+        { ::OutputDebugString(_T("Parameter ") _T(#a) \
+                              _T(" is not a valid write pointer\r\n")); ASSERT(false);}}
+#define ASSERT_ISREADPOINTER(a)\
+    { if(::IsBadReadPtr(a, sizeof(LPDWORD)))  \
+        { ::OutputDebugString(_T("Parameter ") _T(#a) \
+                              _T(" is not a valid read pointer\r\n")); ASSERT(false);}}
+
+#define ASSERT_ISWRITEDATA(a, l)\
+    { if(::IsBadWritePtr(a, l)) \
+        { ::OutputDebugString(_T("Parameter ") _T(#a) \
+                              _T(" is not a valid write area\r\n")); ASSERT(false);}}
+#define ASSERT_ISREADDATA(a, l)   { if(::IsBadReadPtr(a, l))  \
+        { ::OutputDebugString(_T("Parameter ") _T(#a)\
+                              _T(" is not a valid read area\r\n")); ASSERT(false);}}
+
+#else
+
+#define VERIFY_ISWRITEPOINTER(a)
+#define VERIFY_ISREADPOINTER(a)
+
+#define VERIFY_ISWRITEDATA(a, l)
+#define VERIFY_ISREADDATA(a, l)
+
+#define ASSERT_ISWRITEPOINTER(a)
+#define ASSERT_ISREADPOINTER(a)
+
+#define ASSERT_ISWRITEDATA(a, l)
+#define ASSERT_ISREADDATA(a, l)
+
+#endif
+
+typedef struct {
+    int active;
+    char name[1024];
+    int port;
+    char bindhost[256];   // bind this host
+} htsrequest_proxy;
+
+typedef struct {
+    short int user_agent_send;  // user agent (ex: httrack/1.0 [sun])
+    short int http11;           // l'en t�te peut (doit) �tre sign� HTTP/1.1 et non HTTP/1.0
+    short int nokeepalive;      // pas de keep-alive
+    short int range_used;       // Range utilis�
+    short int nocompression;    // Pas de compression
+    short int flush_garbage;    // recycled
+    char user_agent[128];
+    char referer[256];
+    char from[256];
+    char lang_iso[64];
+    htsrequest_proxy proxy;              // proxy
+} htsrequest;
+
+
+typedef struct {
+    int statuscode;        // status-code, -1=erreur, 200=OK,201=..etc (cf RFC1945)
+    short int notmodified; // page ou fichier NON modifi� (transf�r�)
+    short int is_write;    // sortie sur disque (out) ou en m�moire (adr)
+    short int is_chunk;    // mode chunk
+    short int compressed;  // compress�?
+    short int empty;       // vide?
+    short int keep_alive;  // Keep-Alive?
+    short int keep_alive_trailers;  // ..with trailers extension
+    int keep_alive_t;      // KA timeout
+    int keep_alive_max;    // KA number of requests
+    char* adr;             // adresse du bloc de m�moire, NULL=vide
+    char* headers;         // adresse des en t�tes si pr�sents
+    FILE* out;             // �criture directe sur disque (si is_write=1)
+    LLint size;            // taille fichier
+    char msg[80];          // message �ventuel si �chec ("\0"=non pr�cis�)
+    char contenttype[64];  // content-type ("text/html" par exemple)
+    char charset[64];      // charset ("iso-8859-1" par exemple)
+    char contentencoding[64];  // content-encoding ("gzip" par exemple)
+    char* location;        // on copie dedans �ventuellement la v�ritable 'location'
+    LLint totalsize;       // taille totale � t�l�charger (-1=inconnue)
+    short int is_file;     // ce n'est pas une socket mais un descripteur de fichier si 1
+    T_SOC soc;             // ID socket
+    SOCaddr address;       // IP address
+    int     address_size;  // IP address structure length
+    FILE* fp;              // fichier pour file://
+#if HTS_USEOPENSSL
+    short int ssl;         // is this connection a SSL one? (https)
+    // BIO* ssl_soc;          // SSL structure
+    SSL * ssl_con;         // connection structure
+#endif
+    char lastmodified[64]; // Last-Modified
+    char etag[64];         // Etag
+    char cdispo[256];      // Content-Disposition coup�
+    LLint  crange;         // Content-Range
+    int debugid;           // debug connection
+    /* */
+    htsrequest req;        // param�tres pour la requ�te
+    /*char digest[32+2];   // digest md5 g�n�r� par le moteur ("" si non g�n�r�)*/
+} htsblk;
+
+typedef struct {
+#if DEBUG_CHECKINT
+    char magic;
+#endif
+    char url_adr[HTS_URLMAXSIZE * 2];   // adresse
+    char url_fil[HTS_URLMAXSIZE * 2];   // nom du fichier distant
+    char url_sav[HTS_URLMAXSIZE * 2];   // nom � sauver sur disque (avec chemin �ventuel)
+    char referer_adr[HTS_URLMAXSIZE * 2]; // adresse host page referer
+    char referer_fil[HTS_URLMAXSIZE * 2]; // fichier page referer
+    char location_buffer[HTS_URLMAXSIZE * 2]; // "location" en cas de "moved" (302,..)
+    char* tmpfile;                           // nom � sauver temporairement (compress�)
+    char tmpfile_buffer[HTS_URLMAXSIZE * 2]; // buffer pour le nom � sauver temporairement
+    char send_too[1024];    // donn�es � envoyer en m�me temps que le header
+    int status;             // status (-1=non utilis�, 0: pr�t, >0: op�ration en cours)
+    int locked;             // locked (to be used soon)
+    int testmode;           // mode de test
+    int timeout;            // g�rer des timeouts? (!=0  : nombre de secondes)
+    TStamp timeout_refresh; // si oui, time refresh
+    int rateout;            // timeout refresh? (!=0 : taux minimum tol�r� en octets/s)
+    TStamp rateout_time;    // si oui, date de d�part
+    LLint maxfile_nonhtml;  // taille max d'un fichier non html
+    LLint maxfile_html;     // idem pour un ficheir html
+    htsblk r;               // structure htsblk de chaque objet en background
+    int is_update;          // mode update
+    int head_request;       // requ�te HEAD?
+    LLint range_req_size;   // range utilis�
+    TStamp ka_time_start;   // refresh time for KA
+    //
+    int http11;             // L'en t�te doit �tre sign� HTTP/1.1 et non HTTP/1.0
+    int is_chunk;           // chunk?
+    char* chunk_adr;        // adresse chunk en cours de chargement
+    LLint chunk_size;       // taille chunk en cours de chargement
+    LLint chunk_blocksize;  // taille data declaree par le chunk
+    LLint compressed_size;  // taille compress�s (stats uniquement)
+    //
+    //int links_index;        // to access liens[links_index]
+    //
+    char info[256];         // eventuel status pour le ftp
+    int stop_ftp;           // flag stop pour ftp
+    int finalized;          // finalized (optim memory)
+#if DEBUG_CHECKINT
+    char magic2;
+#endif
+} lien_back;
+
+
+#ifdef __cplusplus
+extern "C" {
+#endif
+    void httraq_main();
+    static void htinfo_state_url(char* c);
+    static void htinfo_mirror_info(char* c);
+    static int scan_end(void);
+    static void wrapper_init(void);
+    static void wrapper_uninit(void);
+    static int wrapper_start(void *carg);
+    static int wrapper_chopt(void *carg);
+    static int  wrapper_end(void *carg);
+    static int wrapper_checkhtml(void *carg, char* html, int len, char* url_adresse, char* url_fichier);
+    static int wrapper_loop(void *carg, httrackp *opt, lien_back* back, int back_max, int back_index, int lien_tot, int lien_ntot, int stat_time, hts_stat_struct* stats); // appel� � chaque boucle de HTTrack
+//     static int wrapper_loop ( void* _back, int back_max, int back_index, int lien_n, int lien_tot, int stat_time, hts_stat_struct* stats );
+    static char* wrapper_query(void *carg, char* question);
+    static char* wrapper_query2(void *carg, char* question);
+    static char* wrapper_query3(void *carg, char* question);
+    static int wrapper_check(void *carg, char* adr, char* fil, int status);
+    static void wrapper_pause(void *carg,  char* lockfile);
+    static void wrapper_filesave(void *carg, char* file);
+    static int wrapper_linkdetected(void *carg, char* link);
+    static int wrapper_xfrstatus(void *carg, void* back);
+    static int wrapper_savename(void *carg, char* adr_complete, char* fil_complete, char* referer_adr, char* referer_fil, char* save);
+//   static void htinfo_errors ( char* chaine );
+//   static void htinfo_active_connections ( char* chaine );
+//   static void htinfo_files_updated ( char* chaine );
+//   static void htinfo_transfer_rate ( char* chaine );
+//   static void htinfo_files_written ( char* chaine );
+//   static void htinfo_bytes_saved ( char* chaine );
+//   static void htinfo_time ( char* chaine );
+    static void htinfo_link_detected(char* chaine);
+
+#ifdef __cplusplus
+}
+#endif
+
+
+typedef struct {
+    int ask_refresh;
+    int refresh;
+    LLint stat_bytes;
+    int stat_time;
+    int lien_n;
+    int lien_tot;
+    int stat_nsocket;
+    int rate;
+    int irate;
+    int ft;
+    LLint stat_written;
+    int stat_updated;
+    int stat_errors;
+    int stat_warnings;
+    int stat_infos;
+    TStamp stat_timestart;
+    int stat_back;
+} t_InpInfo;
+
+
+#endif

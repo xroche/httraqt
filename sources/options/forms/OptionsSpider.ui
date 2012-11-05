@@ -1,0 +1,166 @@
+<ui version="4.0" >
+ <class>spiderForm</class>
+ <widget class="QWidget" name="spiderForm" >
+  <property name="geometry" >
+   <rect>
+    <x>0</x>
+    <y>0</y>
+    <width>541</width>
+    <height>411</height>
+   </rect>
+  </property>
+  <property name="windowTitle" >
+   <string>Form</string>
+  </property>
+  <widget class="QComboBox" name="label1033_2" >
+   <property name="geometry" >
+    <rect>
+     <x>261</x>
+     <y>140</y>
+     <width>201</width>
+     <height>25</height>
+    </rect>
+   </property>
+  </widget>
+  <widget class="QCheckBox" name="label1240" >
+   <property name="geometry" >
+    <rect>
+     <x>47</x>
+     <y>250</y>
+     <width>395</width>
+     <height>15</height>
+    </rect>
+   </property>
+   <property name="text" >
+    <string>Force old HTTP/1.0 requests (no 1.1)</string>
+   </property>
+   <property name="shortcut" >
+    <string>Alt+1</string>
+   </property>
+  </widget>
+  <widget class="QCheckBox" name="label1241" >
+   <property name="geometry" >
+    <rect>
+     <x>47</x>
+     <y>225</y>
+     <width>407</width>
+     <height>15</height>
+    </rect>
+   </property>
+   <property name="text" >
+    <string>Tolerant requests (for servers)</string>
+   </property>
+   <property name="shortcut" >
+    <string>Alt+V</string>
+   </property>
+  </widget>
+  <widget class="QCheckBox" name="label1242" >
+   <property name="geometry" >
+    <rect>
+     <x>47</x>
+     <y>175</y>
+     <width>395</width>
+     <height>15</height>
+    </rect>
+   </property>
+   <property name="text" >
+    <string>Update hack (limit re-transfers)</string>
+   </property>
+   <property name="shortcut" >
+    <string>Alt+U</string>
+   </property>
+  </widget>
+  <widget class="QLabel" name="label1256" >
+   <property name="geometry" >
+    <rect>
+     <x>47</x>
+     <y>143</y>
+     <width>201</width>
+     <height>21</height>
+    </rect>
+   </property>
+   <property name="text" >
+    <string>Spider:</string>
+   </property>
+   <property name="alignment" >
+    <set>Qt::AlignLeading|Qt::AlignLeft|Qt::AlignVCenter</set>
+   </property>
+   <property name="wordWrap" >
+    <bool>true</bool>
+   </property>
+  </widget>
+  <widget class="QCheckBox" name="label1239" >
+   <property name="geometry" >
+    <rect>
+     <x>47</x>
+     <y>103</y>
+     <width>391</width>
+     <height>21</height>
+    </rect>
+   </property>
+   <property name="text" >
+    <string>Parse java files</string>
+   </property>
+  </widget>
+  <widget class="QCheckBox" name="label1237" >
+   <property name="geometry" >
+    <rect>
+     <x>47</x>
+     <y>47</y>
+     <width>301</width>
+     <height>16</height>
+    </rect>
+   </property>
+   <property name="text" >
+    <string>Accept cookies</string>
+   </property>
+  </widget>
+  <widget class="QComboBox" name="label1238" >
+   <property name="geometry" >
+    <rect>
+     <x>261</x>
+     <y>74</y>
+     <width>201</width>
+     <height>25</height>
+    </rect>
+   </property>
+  </widget>
+  <widget class="QCheckBox" name="label1243" >
+   <property name="geometry" >
+    <rect>
+     <x>47</x>
+     <y>200</y>
+     <width>395</width>
+     <height>15</height>
+    </rect>
+   </property>
+   <property name="text" >
+    <string>URL hacks (join similar URLs)</string>
+   </property>
+   <property name="shortcut" >
+    <string>Alt+K</string>
+   </property>
+  </widget>
+  <widget class="QLabel" name="label1245" >
+   <property name="geometry" >
+    <rect>
+     <x>47</x>
+     <y>74</y>
+     <width>201</width>
+     <height>20</height>
+    </rect>
+   </property>
+   <property name="text" >
+    <string>Check document type</string>
+   </property>
+   <property name="alignment" >
+    <set>Qt::AlignLeading|Qt::AlignLeft|Qt::AlignVCenter</set>
+   </property>
+   <property name="wordWrap" >
+    <bool>true</bool>
+   </property>
+  </widget>
+ </widget>
+ <resources/>
+ <connections/>
+</ui>

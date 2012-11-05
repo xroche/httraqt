@@ -1,0 +1,334 @@
+/***************************************************************************
+ * C++ Implementation:
+ * Copyright (C) 2012 by Eduard Kalinowski
+ * eduard_kalinowski@yahoo.de
+ *
+ * HTTraQt is free software; you can redistribute it and/or
+ * modify it under the terms of the GNU Lesser General Public
+ * License as published by the Free Software Foundation; either
+ * version 3 of the License, or (at your option) any later version.
+ *
+ * HTTraQt is distributed in the hope that it will be useful, but
+ * WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
+ *
+ * See the GNU Lesser General Public License for more details.
+ *
+ * You should have received a copy of the GNU Lesser General Public
+ * License along with HTTraQt. If not, see <http://www.gnu.org/licenses/>.
+ ***************************************************************************/
+
+#include <QtGui>
+
+#include "../main/includes/httraq.h"
+#include "./includes/OptionsDialog.h"
+
+
+extern httraq* mainWidget;
+
+OptionsDialog::OptionsDialog(QWidget* parent, Qt::WFlags fl)
+    : QDialog(parent, fl)
+{
+    setupUi(this);
+
+    parWidget = parent;
+
+    _tabTextInfos.clear();
+
+    buttons = { buttonLinks, buttonBuild, buttonRulez, buttonLimits, buttonProxy,
+                buttonExperts, buttonMime, buttonFlow, buttonSpider, buttonBrowser, buttonLog
+              };
+
+    headers.resize(buttons.size());
+
+    for (int i = 0; i < buttons.size(); i++) {
+        headers[i] = buttons[i]->text();
+        buttons[i]->setText(translateString(headers[i]));
+    }
+
+    pBuild = new optionsBuild(widgetOptions);
+    pBrowser = new optionsBrowser(widgetOptions);
+    pFlow = new optionsFlow(widgetOptions);
+    pLimits = new optionsLimits(widgetOptions);
+    pLinks = new optionsLinks(widgetOptions);
+    pProxy = new optionsProxy(widgetOptions);
+    pRulez = new optionsRulez(widgetOptions);
+    pExperts = new optionsExperts(widgetOptions);
+    pLog = new optionsLog(widgetOptions);
+    pSpider = new optionsSpider(widgetOptions);
+    pMime = new optionsMime(widgetOptions);
+
+    initOptions();
+
+    setToGUI();
+
+    connect(buttonOk, SIGNAL(clicked()), this, SLOT(onOk()));
+    connect(buttonCancel, SIGNAL(clicked()), this, SLOT(reject()));
+    connect(pushDefault, SIGNAL(clicked()), this, SLOT(onSaveDefOptions()));
+    connect(buttonHelp, SIGNAL(clicked()), this, SLOT(onHelp()));
+
+    for (int i=0; i<buttons.size(); i++) {
+        connect(buttons[i], SIGNAL(toggled(bool)), this, SLOT(switchPages()));
+    }
+
+    pages = {pLinks, pBuild, pRulez, pLimits, pProxy, pExperts, pMime, pFlow, pSpider, pBrowser, pLog};
+
+    buttons[0]->setChecked(true);
+}
+
+
+void OptionsDialog::initOptions()
+{
+    QVector<options>::iterator iopt;
+
+    for (iopt = mainWidget->prOptions.begin(); iopt != mainWidget->prOptions.end(); ++iopt) {
+        QVector<trWidgets>::iterator ivec;
+        bool found = false;
+
+        for (ivec = _tabTextInfos.begin(); ivec != _tabTextInfos.end(); ++ivec) {
+            if ((*ivec).idString == (*iopt).name) {
+                found = true;
+
+                (*ivec).value = (*iopt).value;
+            }
+        }
+
+//         if (found == false) {
+//             qDebug() << "set to gui" << (*iopt).name << "not found in gui!";
+//         }
+    }
+}
+
+
+void OptionsDialog::getFromGUI()
+{
+    QVector<options>::iterator iopt;
+
+    for (iopt = mainWidget->prOptions.begin(); iopt != mainWidget->prOptions.end(); ++iopt) {
+        QVector<trWidgets>::iterator ivec;
+        bool found = false;
+
+        for (ivec = _tabTextInfos.begin(); ivec != _tabTextInfos.end(); ++ivec) {
+            if ((*ivec).idString == (*iopt).name) {
+                found = true;
+
+                switch ((*ivec).wtype) {
+                    case CHECKBOX:
+                        (*ivec).value = ((QCheckBox*)(*ivec).wg)->isChecked() ? 1 : 0;
+                        break;
+                    case EDITLINE: {
+                        if ((*ivec).opttype == INTEGER) {
+                            (*ivec).value = ((QLineEdit*)(*ivec).wg)->text().toInt();
+                        }
+
+                        if ((*ivec).opttype == TEXT) {
+                            (*ivec).value = ((QLineEdit*)(*ivec).wg)->text();
+                        }
+
+                        break;
+                    }
+                    case LABEL: {
+                        if ((*ivec).opttype == TEXT) {
+                            (*ivec).value = ((QLabel*)(*ivec).wg)->text();
+                        }
+                        break;
+                    }
+                    case RADIO: // not exists
+                        break;
+                    case GROUPBOX: {
+                        if ((*ivec).opttype == BOOLEAN) {
+                            (*ivec).value = ((QGroupBox*)(*ivec).wg)->isChecked() ? 1 : 0;
+                        }
+
+                        break;
+                    }
+                    case COMBOBOX: {
+                        if ((*ivec).opttype == TEXT) {
+                            (*ivec).value = ((QComboBox*)(*ivec).wg)->currentText();
+                        }
+
+                        if ((*ivec).opttype == INTEGER) {
+                            bool ok;
+                            QString ct = ((QComboBox*)(*ivec).wg)->currentText();
+                            if (ct == "" || ct == "-") {
+                                (*ivec).value = 0;
+                            } else {
+                                int  num = ct.toInt(&ok);
+                                if (ok == true)
+                                    (*ivec).value = num;
+                                else
+                                    (*ivec).value = ((QComboBox*)(*ivec).wg)->currentIndex();
+                            }
+                        }
+
+                        break;
+                    }
+                }
+
+                (*iopt).value = (*ivec).value;
+            }
+        }
+
+//         if (found == false) {
+//             qDebug() << "get from gui" << (*iopt).name << "not found in gui!";
+//         }
+    }
+}
+
+
+void OptionsDialog::setToGUI()
+{
+    QVector<trWidgets>::iterator ivec;
+
+    for (ivec = _tabTextInfos.begin(); ivec != _tabTextInfos.end(); ++ivec) {
+        switch ((*ivec).wtype) {
+            case LABEL: {
+                if ((*ivec).opttype == NOTYPE) {
+                    ((QLabel*)(*ivec).wg)->setText(translateString((*ivec).gui_string));
+                } else {
+                    ((QLabel*)(*ivec).wg)->setText(translateString((*ivec).value.toString()));
+                }
+
+                break;
+            }
+            case BUTTON:
+                ((QPushButton*)(*ivec).wg)->setText(translateString((*ivec).gui_string));
+                break;
+            case CHECKBOX: {
+                ((QCheckBox*)(*ivec).wg)->setText(translateString((*ivec).gui_string));
+
+                if ((*ivec).value == 1) {
+                    ((QCheckBox*)(*ivec).wg)->setCheckState(Qt::Checked);
+                } else {
+                    ((QCheckBox*)(*ivec).wg)->setCheckState(Qt::Unchecked);
+                }
+
+                break;
+            }
+            case GROUPBOX: {
+                ((QGroupBox*)(*ivec).wg)->setTitle(translateString((*ivec).gui_string));
+
+                if ((*ivec).opttype == BOOLEAN) {
+                    if ((*ivec).value == 1) {
+                        ((QGroupBox*)(*ivec).wg)->setChecked(true);
+                    } else {
+                        ((QGroupBox*)(*ivec).wg)->setChecked(false);
+                    }
+                }
+
+                break;
+            }
+            case COMBOBOX: {
+                if ((*ivec).opttype == TEXT) {
+                    int index = ((QComboBox*)(*ivec).wg)->findText((*ivec).value.toString());
+
+                    if (index >= 0) {
+                        ((QComboBox*)(*ivec).wg)->setCurrentIndex(index);
+                    } else {
+                        ((QComboBox*)(*ivec).wg)->addItem((*ivec).value.toString());
+                    }
+                } else {
+                    if ((*ivec).gui_string != "") {
+                        ((QComboBox*)(*ivec).wg)->addItem(translateString((*ivec).gui_string));
+                    }
+
+                    if ((*ivec).opttype == INTEGER) {
+                        int pos ;
+                        pos = ((QComboBox*)(*ivec).wg)->findText(QString::number((*ivec).value.toInt()));
+                        if (pos >=0) {
+                            ((QComboBox*)(*ivec).wg)->setCurrentIndex(pos);
+                        } else {
+                            ((QComboBox*)(*ivec).wg)->setCurrentIndex((*ivec).value.toInt());
+                        }
+                    }
+                }
+                break;
+            }
+            case RADIO:
+                ((QRadioButton*)(*ivec).wg)->setText(translateString((*ivec).gui_string));
+                break;
+            case EDITLINE: // no translate for edit widget
+                if ((*ivec).opttype == INTEGER) {
+                    ((QLineEdit*)(*ivec).wg)->setText(QString::number((*ivec).value.toInt()));
+                }
+
+                if ((*ivec).opttype == TEXT) {
+                    ((QLineEdit*)(*ivec).wg)->setText((*ivec).value.toString());
+                }
+
+                break;
+        }
+    }
+}
+
+void OptionsDialog::onHelp()
+{
+}
+
+
+void OptionsDialog::switchPages()
+{
+    int n =-1;
+    QToolButton* s = (QToolButton*)sender();
+    for (int i=0; i<buttons.size(); i++) {
+        if (buttons[i] == s) {
+            n= i;
+            break;
+        }
+    }
+
+    if (n==-1)
+        return;
+
+    pages[n]->show();
+    label->setText(translateString(headers[n]));
+
+    for (int i=0; i<buttons.size(); i++) {
+        disconnect(buttons[i], SIGNAL(toggled(bool)), this, SLOT(switchPages()));
+    }
+
+
+    for (int i = 0; i < buttons.size(); i++) {
+        if (i == n) {
+            continue;
+        }
+
+        pages[i]->hide();
+
+        buttons[i]->setChecked(false);
+    }
+    buttons[n]->setChecked(true);
+
+    for (int i=0; i<buttons.size(); i++) {
+        connect(buttons[i], SIGNAL(toggled(bool)), this, SLOT(switchPages()));
+    }
+}
+
+
+void OptionsDialog::onResetDefOptions()
+{
+//     getFromGUI();
+    mainWidget->resetDefaultOptions();
+    mainWidget->writeSettings(true);
+}
+
+
+void OptionsDialog::onSaveDefOptions()
+{
+    getFromGUI();
+    mainWidget->writeSettings(true);
+}
+
+
+void OptionsDialog::onOk()
+{
+    getFromGUI();
+    mainWidget->writeSettings(false); // project settings
+
+    reject();
+}
+
+
+
+
+

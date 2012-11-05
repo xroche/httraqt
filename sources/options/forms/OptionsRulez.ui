@@ -1,0 +1,269 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<ui version="4.0">
+ <class>rulezForm</class>
+ <widget class="QWidget" name="rulezForm">
+  <property name="geometry">
+   <rect>
+    <x>0</x>
+    <y>0</y>
+    <width>541</width>
+    <height>411</height>
+   </rect>
+  </property>
+  <property name="windowTitle">
+   <string>Form</string>
+  </property>
+  <widget class="QCheckBox" name="label1021_3">
+   <property name="geometry">
+    <rect>
+     <x>20</x>
+     <y>117</y>
+     <width>143</width>
+     <height>21</height>
+    </rect>
+   </property>
+   <property name="text">
+    <string>gif, jpg, png, tif, bmp</string>
+   </property>
+   <property name="shortcut">
+    <string>Alt+J</string>
+   </property>
+  </widget>
+  <widget class="QLabel" name="scanList">
+   <property name="geometry">
+    <rect>
+     <x>13</x>
+     <y>148</y>
+     <width>521</width>
+     <height>81</height>
+    </rect>
+   </property>
+   <property name="palette">
+    <palette>
+     <active>
+      <colorrole role="Light">
+       <brush brushstyle="SolidPattern">
+        <color alpha="255">
+         <red>255</red>
+         <green>255</green>
+         <blue>255</blue>
+        </color>
+       </brush>
+      </colorrole>
+     </active>
+     <inactive>
+      <colorrole role="Light">
+       <brush brushstyle="SolidPattern">
+        <color alpha="255">
+         <red>255</red>
+         <green>255</green>
+         <blue>255</blue>
+        </color>
+       </brush>
+      </colorrole>
+     </inactive>
+     <disabled>
+      <colorrole role="Light">
+       <brush brushstyle="SolidPattern">
+        <color alpha="255">
+         <red>255</red>
+         <green>255</green>
+         <blue>255</blue>
+        </color>
+       </brush>
+      </colorrole>
+     </disabled>
+    </palette>
+   </property>
+   <property name="frameShape">
+    <enum>QFrame::Box</enum>
+   </property>
+   <property name="frameShadow">
+    <enum>QFrame::Raised</enum>
+   </property>
+   <property name="text">
+    <string>TextLabel</string>
+   </property>
+   <property name="alignment">
+    <set>Qt::AlignLeading|Qt::AlignLeft|Qt::AlignTop</set>
+   </property>
+   <property name="wordWrap">
+    <bool>true</bool>
+   </property>
+  </widget>
+  <widget class="QCheckBox" name="label1023">
+   <property name="geometry">
+    <rect>
+     <x>308</x>
+     <y>117</y>
+     <width>198</width>
+     <height>21</height>
+    </rect>
+   </property>
+   <property name="text">
+    <string>mov, mpg, mpeg, avi, asf, mp3..</string>
+   </property>
+   <property name="shortcut">
+    <string>Alt+V</string>
+   </property>
+  </widget>
+  <widget class="QLabel" name="label1198">
+   <property name="geometry">
+    <rect>
+     <x>20</x>
+     <y>338</y>
+     <width>511</width>
+     <height>60</height>
+    </rect>
+   </property>
+   <property name="text">
+    <string>Tip: To have ALL GIF files included, use something like +www.someweb.com/*.gif.
+(+*.gif / -*.gif will include/exclude ALL GIFs from ALL sites)</string>
+   </property>
+   <property name="alignment">
+    <set>Qt::AlignLeading|Qt::AlignLeft|Qt::AlignVCenter</set>
+   </property>
+   <property name="wordWrap">
+    <bool>true</bool>
+   </property>
+  </widget>
+  <widget class="QCheckBox" name="label1022_2">
+   <property name="geometry">
+    <rect>
+     <x>163</x>
+     <y>117</y>
+     <width>132</width>
+     <height>21</height>
+    </rect>
+   </property>
+   <property name="text">
+    <string>zip, tar, tgz, gz, rar..</string>
+   </property>
+   <property name="shortcut">
+    <string>Alt+Z</string>
+   </property>
+  </widget>
+  <widget class="QGroupBox" name="groupAddScan">
+   <property name="geometry">
+    <rect>
+     <x>13</x>
+     <y>237</y>
+     <width>521</width>
+     <height>91</height>
+    </rect>
+   </property>
+   <property name="title">
+    <string>Add Scan Rule</string>
+   </property>
+   <widget class="QLabel" name="textLabel1">
+    <property name="geometry">
+     <rect>
+      <x>16</x>
+      <y>20</y>
+      <width>143</width>
+      <height>23</height>
+     </rect>
+    </property>
+    <property name="text">
+     <string>Criterion</string>
+    </property>
+    <property name="wordWrap">
+     <bool>false</bool>
+    </property>
+   </widget>
+   <widget class="QPushButton" name="label1094">
+    <property name="geometry">
+     <rect>
+      <x>380</x>
+      <y>20</y>
+      <width>110</width>
+      <height>23</height>
+     </rect>
+    </property>
+    <property name="text">
+     <string>Exclude</string>
+    </property>
+    <property name="shortcut">
+     <string>Alt+E</string>
+    </property>
+   </widget>
+   <widget class="QPushButton" name="label1093">
+    <property name="geometry">
+     <rect>
+      <x>380</x>
+      <y>53</y>
+      <width>110</width>
+      <height>23</height>
+     </rect>
+    </property>
+    <property name="text">
+     <string>Include</string>
+    </property>
+    <property name="shortcut">
+     <string/>
+    </property>
+   </widget>
+   <widget class="QComboBox" name="comboBox2008">
+    <property name="geometry">
+     <rect>
+      <x>181</x>
+      <y>20</y>
+      <width>187</width>
+      <height>23</height>
+     </rect>
+    </property>
+   </widget>
+   <widget class="QLineEdit" name="lineEdit356">
+    <property name="geometry">
+     <rect>
+      <x>181</x>
+      <y>53</y>
+      <width>187</width>
+      <height>23</height>
+     </rect>
+    </property>
+   </widget>
+   <widget class="QLabel" name="textLabel2">
+    <property name="geometry">
+     <rect>
+      <x>16</x>
+      <y>53</y>
+      <width>143</width>
+      <height>23</height>
+     </rect>
+    </property>
+    <property name="text">
+     <string>String</string>
+    </property>
+    <property name="wordWrap">
+     <bool>false</bool>
+    </property>
+   </widget>
+  </widget>
+  <widget class="QLabel" name="label1197_2">
+   <property name="geometry">
+    <rect>
+     <x>20</x>
+     <y>7</y>
+     <width>501</width>
+     <height>101</height>
+    </rect>
+   </property>
+   <property name="text">
+    <string>Use wildcards to exclude or include URLs or links.
+You can put several scan strings on the same line.
+Use spaces as separators.
+
+Example: +*.zip -www.*.com -www.*.edu/cgi-bin/*.cgi</string>
+   </property>
+   <property name="alignment">
+    <set>Qt::AlignLeading|Qt::AlignLeft|Qt::AlignVCenter</set>
+   </property>
+   <property name="wordWrap">
+    <bool>true</bool>
+   </property>
+  </widget>
+ </widget>
+ <resources/>
+ <connections/>
+</ui>

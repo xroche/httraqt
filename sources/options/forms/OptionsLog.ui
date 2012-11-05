@@ -1,0 +1,103 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<ui version="4.0">
+ <class>logForm</class>
+ <widget class="QWidget" name="logForm">
+  <property name="geometry">
+   <rect>
+    <x>0</x>
+    <y>0</y>
+    <width>541</width>
+    <height>411</height>
+   </rect>
+  </property>
+  <property name="windowTitle">
+   <string>Form</string>
+  </property>
+  <widget class="QComboBox" name="label1013">
+   <property name="geometry">
+    <rect>
+     <x>297</x>
+     <y>120</y>
+     <width>191</width>
+     <height>25</height>
+    </rect>
+   </property>
+  </widget>
+  <widget class="QCheckBox" name="label1030_2">
+   <property name="geometry">
+    <rect>
+     <x>20</x>
+     <y>47</y>
+     <width>509</width>
+     <height>21</height>
+    </rect>
+   </property>
+   <property name="text">
+    <string>Store ALL files in cache</string>
+   </property>
+   <property name="shortcut">
+    <string>Alt+F</string>
+   </property>
+  </widget>
+  <widget class="QCheckBox" name="label1025">
+   <property name="geometry">
+    <rect>
+     <x>20</x>
+     <y>154</y>
+     <width>507</width>
+     <height>21</height>
+    </rect>
+   </property>
+   <property name="text">
+    <string>Make an index</string>
+   </property>
+  </widget>
+  <widget class="QCheckBox" name="label1026">
+   <property name="geometry">
+    <rect>
+     <x>20</x>
+     <y>181</y>
+     <width>507</width>
+     <height>21</height>
+    </rect>
+   </property>
+   <property name="text">
+    <string>Make a word database</string>
+   </property>
+  </widget>
+  <widget class="QCheckBox" name="label1031_3">
+   <property name="geometry">
+    <rect>
+     <x>20</x>
+     <y>74</y>
+     <width>507</width>
+     <height>21</height>
+    </rect>
+   </property>
+   <property name="text">
+    <string>Do not re-download locally erased files</string>
+   </property>
+   <property name="shortcut">
+    <string>Alt+Y</string>
+   </property>
+  </widget>
+  <widget class="QCheckBox" name="label1054_2">
+   <property name="geometry">
+    <rect>
+     <x>20</x>
+     <y>123</y>
+     <width>241</width>
+     <height>20</height>
+    </rect>
+   </property>
+   <property name="text">
+    <string>Create Log files</string>
+   </property>
+   <property name="shortcut">
+    <string>Alt+C</string>
+   </property>
+  </widget>
+ </widget>
+ <resources/>
+ <connections/>
+</ui>

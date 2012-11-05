@@ -1,0 +1,458 @@
+<ui version="4.0" >
+ <class>limitsForm</class>
+ <widget class="QWidget" name="limitsForm" >
+  <property name="geometry" >
+   <rect>
+    <x>0</x>
+    <y>0</y>
+    <width>541</width>
+    <height>411</height>
+   </rect>
+  </property>
+  <property name="windowTitle" >
+   <string>Form</string>
+  </property>
+  <widget class="QLabel" name="label65535_3_2" >
+   <property name="geometry" >
+    <rect>
+     <x>446</x>
+     <y>182</y>
+     <width>16</width>
+     <height>20</height>
+    </rect>
+   </property>
+   <property name="text" >
+    <string>s</string>
+   </property>
+   <property name="alignment" >
+    <set>Qt::AlignLeading|Qt::AlignLeft|Qt::AlignVCenter</set>
+   </property>
+   <property name="wordWrap" >
+    <bool>true</bool>
+   </property>
+  </widget>
+  <widget class="QLabel" name="label65535_3" >
+   <property name="geometry" >
+    <rect>
+     <x>446</x>
+     <y>213</y>
+     <width>21</width>
+     <height>20</height>
+    </rect>
+   </property>
+   <property name="text" >
+    <string>s</string>
+   </property>
+   <property name="alignment" >
+    <set>Qt::AlignLeading|Qt::AlignLeft|Qt::AlignVCenter</set>
+   </property>
+   <property name="wordWrap" >
+    <bool>true</bool>
+   </property>
+  </widget>
+  <widget class="QLabel" name="label65535_4" >
+   <property name="geometry" >
+    <rect>
+     <x>446</x>
+     <y>244</y>
+     <width>31</width>
+     <height>20</height>
+    </rect>
+   </property>
+   <property name="text" >
+    <string>B/s</string>
+   </property>
+   <property name="alignment" >
+    <set>Qt::AlignLeading|Qt::AlignLeft|Qt::AlignVCenter</set>
+   </property>
+   <property name="wordWrap" >
+    <bool>true</bool>
+   </property>
+  </widget>
+  <widget class="QLabel" name="label65535_5" >
+   <property name="geometry" >
+    <rect>
+     <x>447</x>
+     <y>150</y>
+     <width>31</width>
+     <height>20</height>
+    </rect>
+   </property>
+   <property name="text" >
+    <string>B/s</string>
+   </property>
+   <property name="alignment" >
+    <set>Qt::AlignLeading|Qt::AlignLeft|Qt::AlignVCenter</set>
+   </property>
+   <property name="wordWrap" >
+    <bool>true</bool>
+   </property>
+  </widget>
+  <widget class="QLabel" name="label65535_6" >
+   <property name="geometry" >
+    <rect>
+     <x>448</x>
+     <y>118</y>
+     <width>31</width>
+     <height>20</height>
+    </rect>
+   </property>
+   <property name="text" >
+    <string>B/s</string>
+   </property>
+   <property name="alignment" >
+    <set>Qt::AlignLeading|Qt::AlignLeft|Qt::AlignVCenter</set>
+   </property>
+   <property name="wordWrap" >
+    <bool>true</bool>
+   </property>
+  </widget>
+  <widget class="QLabel" name="label65535_7" >
+   <property name="geometry" >
+    <rect>
+     <x>448</x>
+     <y>86</y>
+     <width>40</width>
+     <height>20</height>
+    </rect>
+   </property>
+   <property name="text" >
+    <string>B/s</string>
+   </property>
+   <property name="alignment" >
+    <set>Qt::AlignLeading|Qt::AlignLeft|Qt::AlignVCenter</set>
+   </property>
+   <property name="wordWrap" >
+    <bool>true</bool>
+   </property>
+  </widget>
+  <widget class="QComboBox" name="label1040" >
+   <property name="geometry" >
+    <rect>
+     <x>360</x>
+     <y>20</y>
+     <width>71</width>
+     <height>25</height>
+    </rect>
+   </property>
+   <property name="maximumSize" >
+    <size>
+     <width>71</width>
+     <height>25</height>
+    </size>
+   </property>
+  </widget>
+  <widget class="QComboBox" name="label1041" >
+   <property name="geometry" >
+    <rect>
+     <x>360</x>
+     <y>51</y>
+     <width>71</width>
+     <height>25</height>
+    </rect>
+   </property>
+   <property name="maximumSize" >
+    <size>
+     <width>71</width>
+     <height>25</height>
+    </size>
+   </property>
+  </widget>
+  <widget class="QLineEdit" name="label1048_2" >
+   <property name="geometry" >
+    <rect>
+     <x>360</x>
+     <y>82</y>
+     <width>71</width>
+     <height>26</height>
+    </rect>
+   </property>
+  </widget>
+  <widget class="QLineEdit" name="label1066" >
+   <property name="geometry" >
+    <rect>
+     <x>360</x>
+     <y>114</y>
+     <width>71</width>
+     <height>26</height>
+    </rect>
+   </property>
+  </widget>
+  <widget class="QLineEdit" name="label1050" >
+   <property name="geometry" >
+    <rect>
+     <x>360</x>
+     <y>146</y>
+     <width>71</width>
+     <height>26</height>
+    </rect>
+   </property>
+  </widget>
+  <widget class="QLineEdit" name="label1051_2" >
+   <property name="geometry" >
+    <rect>
+     <x>360</x>
+     <y>178</y>
+     <width>71</width>
+     <height>26</height>
+    </rect>
+   </property>
+  </widget>
+  <widget class="QComboBox" name="label1056" >
+   <property name="geometry" >
+    <rect>
+     <x>360</x>
+     <y>210</y>
+     <width>71</width>
+     <height>25</height>
+    </rect>
+   </property>
+   <property name="maximumSize" >
+    <size>
+     <width>71</width>
+     <height>25</height>
+    </size>
+   </property>
+  </widget>
+  <widget class="QComboBox" name="label1058" >
+   <property name="geometry" >
+    <rect>
+     <x>360</x>
+     <y>241</y>
+     <width>71</width>
+     <height>25</height>
+    </rect>
+   </property>
+   <property name="maximumSize" >
+    <size>
+     <width>71</width>
+     <height>25</height>
+    </size>
+   </property>
+  </widget>
+  <widget class="QComboBox" name="label1059" >
+   <property name="geometry" >
+    <rect>
+     <x>360</x>
+     <y>272</y>
+     <width>71</width>
+     <height>25</height>
+    </rect>
+   </property>
+   <property name="maximumSize" >
+    <size>
+     <width>71</width>
+     <height>25</height>
+    </size>
+   </property>
+  </widget>
+  <widget class="QComboBox" name="label1060" >
+   <property name="geometry" >
+    <rect>
+     <x>360</x>
+     <y>303</y>
+     <width>71</width>
+     <height>25</height>
+    </rect>
+   </property>
+   <property name="maximumSize" >
+    <size>
+     <width>71</width>
+     <height>25</height>
+    </size>
+   </property>
+  </widget>
+  <widget class="QLabel" name="label1141" >
+   <property name="geometry" >
+    <rect>
+     <x>28</x>
+     <y>22</y>
+     <width>321</width>
+     <height>21</height>
+    </rect>
+   </property>
+   <property name="text" >
+    <string>Maximum mirroring depth:</string>
+   </property>
+   <property name="alignment" >
+    <set>Qt::AlignLeading|Qt::AlignLeft|Qt::AlignVCenter</set>
+   </property>
+   <property name="wordWrap" >
+    <bool>true</bool>
+   </property>
+  </widget>
+  <widget class="QLabel" name="label1143" >
+   <property name="geometry" >
+    <rect>
+     <x>28</x>
+     <y>53</y>
+     <width>321</width>
+     <height>21</height>
+    </rect>
+   </property>
+   <property name="text" >
+    <string>Maximum external depth:</string>
+   </property>
+   <property name="alignment" >
+    <set>Qt::AlignLeading|Qt::AlignLeft|Qt::AlignVCenter</set>
+   </property>
+   <property name="wordWrap" >
+    <bool>true</bool>
+   </property>
+  </widget>
+  <widget class="QLabel" name="label1205" >
+   <property name="geometry" >
+    <rect>
+     <x>28</x>
+     <y>85</y>
+     <width>321</width>
+     <height>21</height>
+    </rect>
+   </property>
+   <property name="text" >
+    <string>Max size of any HTML file (B)</string>
+   </property>
+   <property name="alignment" >
+    <set>Qt::AlignLeading|Qt::AlignLeft|Qt::AlignVCenter</set>
+   </property>
+   <property name="wordWrap" >
+    <bool>true</bool>
+   </property>
+  </widget>
+  <widget class="QLabel" name="label1209_2" >
+   <property name="geometry" >
+    <rect>
+     <x>28</x>
+     <y>117</y>
+     <width>321</width>
+     <height>21</height>
+    </rect>
+   </property>
+   <property name="text" >
+    <string>Max size of any non-HTML file</string>
+   </property>
+   <property name="alignment" >
+    <set>Qt::AlignLeading|Qt::AlignLeft|Qt::AlignVCenter</set>
+   </property>
+   <property name="wordWrap" >
+    <bool>true</bool>
+   </property>
+  </widget>
+  <widget class="QLabel" name="label1206" >
+   <property name="geometry" >
+    <rect>
+     <x>28</x>
+     <y>149</y>
+     <width>321</width>
+     <height>20</height>
+    </rect>
+   </property>
+   <property name="text" >
+    <string>Site size limit (B)</string>
+   </property>
+   <property name="alignment" >
+    <set>Qt::AlignLeading|Qt::AlignLeft|Qt::AlignVCenter</set>
+   </property>
+   <property name="wordWrap" >
+    <bool>true</bool>
+   </property>
+  </widget>
+  <widget class="QLabel" name="label1210" >
+   <property name="geometry" >
+    <rect>
+     <x>28</x>
+     <y>180</y>
+     <width>321</width>
+     <height>21</height>
+    </rect>
+   </property>
+   <property name="text" >
+    <string>Pause after downloading..</string>
+   </property>
+   <property name="alignment" >
+    <set>Qt::AlignLeading|Qt::AlignLeft|Qt::AlignVCenter</set>
+   </property>
+   <property name="wordWrap" >
+    <bool>true</bool>
+   </property>
+  </widget>
+  <widget class="QLabel" name="label1207" >
+   <property name="geometry" >
+    <rect>
+     <x>28</x>
+     <y>212</y>
+     <width>321</width>
+     <height>20</height>
+    </rect>
+   </property>
+   <property name="text" >
+    <string>Max time overall (s)</string>
+   </property>
+   <property name="alignment" >
+    <set>Qt::AlignLeading|Qt::AlignLeft|Qt::AlignVCenter</set>
+   </property>
+   <property name="wordWrap" >
+    <bool>true</bool>
+   </property>
+  </widget>
+  <widget class="QLabel" name="label1208" >
+   <property name="geometry" >
+    <rect>
+     <x>28</x>
+     <y>243</y>
+     <width>321</width>
+     <height>20</height>
+    </rect>
+   </property>
+   <property name="text" >
+    <string>Max transfer rate</string>
+   </property>
+   <property name="alignment" >
+    <set>Qt::AlignLeading|Qt::AlignLeft|Qt::AlignVCenter</set>
+   </property>
+   <property name="wordWrap" >
+    <bool>true</bool>
+   </property>
+  </widget>
+  <widget class="QLabel" name="label1211" >
+   <property name="geometry" >
+    <rect>
+     <x>28</x>
+     <y>274</y>
+     <width>321</width>
+     <height>21</height>
+    </rect>
+   </property>
+   <property name="text" >
+    <string>Max connections / seconds</string>
+   </property>
+   <property name="alignment" >
+    <set>Qt::AlignLeading|Qt::AlignLeft|Qt::AlignVCenter</set>
+   </property>
+   <property name="wordWrap" >
+    <bool>true</bool>
+   </property>
+  </widget>
+  <widget class="QLabel" name="label1212" >
+   <property name="geometry" >
+    <rect>
+     <x>28</x>
+     <y>305</y>
+     <width>321</width>
+     <height>21</height>
+    </rect>
+   </property>
+   <property name="text" >
+    <string>Maximum number of links</string>
+   </property>
+   <property name="alignment" >
+    <set>Qt::AlignLeading|Qt::AlignLeft|Qt::AlignVCenter</set>
+   </property>
+   <property name="wordWrap" >
+    <bool>true</bool>
+   </property>
+  </widget>
+ </widget>
+ <resources/>
+ <connections/>
+</ui>

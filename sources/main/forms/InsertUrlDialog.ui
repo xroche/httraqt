@@ -1,0 +1,198 @@
+<ui version="4.0" >
+ <class>InsertUrlDialog</class>
+ <widget class="QDialog" name="InsertUrlDialog" >
+  <property name="geometry" >
+   <rect>
+    <x>0</x>
+    <y>0</y>
+    <width>444</width>
+    <height>237</height>
+   </rect>
+  </property>
+  <property name="font" >
+   <font>
+    <pointsize>8</pointsize>
+   </font>
+  </property>
+  <property name="windowTitle" >
+   <string>Insert URL</string>
+  </property>
+  <widget class="QLineEdit" name="label1234" >
+   <property name="geometry" >
+    <rect>
+     <x>79</x>
+     <y>13</y>
+     <width>341</width>
+     <height>25</height>
+    </rect>
+   </property>
+   <property name="text" >
+    <string>http://</string>
+   </property>
+  </widget>
+  <widget class="QPushButton" name="label2" >
+   <property name="geometry" >
+    <rect>
+     <x>11</x>
+     <y>202</y>
+     <width>83</width>
+     <height>23</height>
+    </rect>
+   </property>
+   <property name="text" >
+    <string>Cancel</string>
+   </property>
+  </widget>
+  <widget class="QLabel" name="label1223" >
+   <property name="geometry" >
+    <rect>
+     <x>13</x>
+     <y>16</y>
+     <width>41</width>
+     <height>20</height>
+    </rect>
+   </property>
+   <property name="text" >
+    <string>URL:</string>
+   </property>
+   <property name="alignment" >
+    <set>Qt::AlignLeading|Qt::AlignLeft|Qt::AlignVCenter</set>
+   </property>
+   <property name="wordWrap" >
+    <bool>true</bool>
+   </property>
+  </widget>
+  <widget class="QLabel" name="label1228" >
+   <property name="geometry" >
+    <rect>
+     <x>11</x>
+     <y>160</y>
+     <width>255</width>
+     <height>20</height>
+    </rect>
+   </property>
+   <property name="text" >
+    <string>Get from the clipboard:</string>
+   </property>
+   <property name="alignment" >
+    <set>Qt::AlignLeading|Qt::AlignLeft|Qt::AlignVCenter</set>
+   </property>
+   <property name="wordWrap" >
+    <bool>true</bool>
+   </property>
+  </widget>
+  <widget class="QPushButton" name="label3" >
+   <property name="geometry" >
+    <rect>
+     <x>273</x>
+     <y>160</y>
+     <width>158</width>
+     <height>23</height>
+    </rect>
+   </property>
+   <property name="text" >
+    <string>Capture URL...</string>
+   </property>
+   <property name="shortcut" >
+    <string>Alt+U</string>
+   </property>
+  </widget>
+  <widget class="QPushButton" name="label1" >
+   <property name="geometry" >
+    <rect>
+     <x>349</x>
+     <y>202</y>
+     <width>83</width>
+     <height>23</height>
+    </rect>
+   </property>
+   <property name="text" >
+    <string>OK</string>
+   </property>
+   <property name="shortcut" >
+    <string>Alt+K</string>
+   </property>
+   <property name="default" >
+    <bool>true</bool>
+   </property>
+  </widget>
+  <widget class="QGroupBox" name="groupBox" >
+   <property name="geometry" >
+    <rect>
+     <x>10</x>
+     <y>50</y>
+     <width>411</width>
+     <height>91</height>
+    </rect>
+   </property>
+   <property name="title" >
+    <string>Authentication (only if needed)</string>
+   </property>
+   <widget class="QLabel" name="label1226" >
+    <property name="geometry" >
+     <rect>
+      <x>30</x>
+      <y>36</y>
+      <width>138</width>
+      <height>16</height>
+     </rect>
+    </property>
+    <property name="text" >
+     <string>Login</string>
+    </property>
+    <property name="alignment" >
+     <set>Qt::AlignLeading|Qt::AlignLeft|Qt::AlignVCenter</set>
+    </property>
+    <property name="wordWrap" >
+     <bool>true</bool>
+    </property>
+   </widget>
+   <widget class="QLineEdit" name="label1233" >
+    <property name="geometry" >
+     <rect>
+      <x>200</x>
+      <y>30</y>
+      <width>171</width>
+      <height>25</height>
+     </rect>
+    </property>
+   </widget>
+   <widget class="QLineEdit" name="label1232" >
+    <property name="geometry" >
+     <rect>
+      <x>200</x>
+      <y>60</y>
+      <width>171</width>
+      <height>25</height>
+     </rect>
+    </property>
+    <property name="echoMode" >
+     <enum>QLineEdit::Password</enum>
+    </property>
+   </widget>
+   <widget class="QLabel" name="label1227" >
+    <property name="geometry" >
+     <rect>
+      <x>30</x>
+      <y>64</y>
+      <width>138</width>
+      <height>16</height>
+     </rect>
+    </property>
+    <property name="text" >
+     <string>Password</string>
+    </property>
+    <property name="alignment" >
+     <set>Qt::AlignLeading|Qt::AlignLeft|Qt::AlignVCenter</set>
+    </property>
+    <property name="wordWrap" >
+     <bool>true</bool>
+    </property>
+   </widget>
+  </widget>
+ </widget>
+ <layoutdefault spacing="6" margin="11" />
+ <pixmapfunction>qPixmapFromMimeSource</pixmapfunction>
+ <resources/>
+ <connections/>
+</ui>

@@ -1,0 +1,129 @@
+/***************************************************************************
+ * C++ Implementation:
+ * Copyright (C) 2012 by Eduard Kalinowski
+ * eduard_kalinowski@yahoo.de
+ *
+ * HTTraQt is free software; you can redistribute it and/or
+ * modify it under the terms of the GNU Lesser General Public
+ * License as published by the Free Software Foundation; either
+ * version 3 of the License, or (at your option) any later version.
+ *
+ * HTTraQt is distributed in the hope that it will be useful, but
+ * WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
+ *
+ * See the GNU Lesser General Public License for more details.
+ *
+ * You should have received a copy of the GNU Lesser General Public
+ * License along with HTTraQt. If not, see <http://www.gnu.org/licenses/>.
+ ***************************************************************************/
+
+#include "./includes/OptionsDialog.h"
+#include "./includes/optionsbrowser.h"
+#include "../main/includes/httraq.h"
+
+extern httraq* mainWidget;
+
+
+
+optionsBrowser::optionsBrowser(QWidget* parent, Qt::WFlags fl)
+    : QWidget(parent, fl), Ui::browserForm()
+{
+    setupUi(this);
+
+    parentDialog = (QDialog*)parent->parent();
+
+    QStringList strl, os;
+    strl << "Mozilla/5.0 (%s; rv:16.0) Gecko/20100101 Firefox/16.0"
+         << "Mozilla/5.0 (%s; rv:14.0) Gecko/20100101 Firefox/14.0.1"
+         << "Mozilla/5.0 (%s; rv:10.0.1) Gecko/20100101 Firefox/10.0.1"
+         << "Mozilla/5.0 (%s; rv:1.9.8) Firefox/5.0"
+         << "Mozilla/5.0 (%s; rv:1.9.6) Firefox/4.0"
+         << "Mozilla/5.0 (%s; rv:1.9.2) Firefox/3.6.0"
+         << "Mozilla/5.0 (%s; rv:1.9.0.10) Firefox/3.0.2"
+         << "Mozilla/5.0 (%s; rv:1.8.1.4) Firefox/2.0.0.3"
+         << "Mozilla/4.5 (compatible; HTTraQt 1.0x; %s)"
+         << "Opera/9.80 (%s) Presto/2.9.168 Version/11.52"
+         << "Opera/9.20 (%s)"
+         << "Opera/9.0 (%s)"
+         << "Mozilla/5.0 (%s; rv:1.0.1) Netscape/7.0"
+         << "Mozilla/4.76 [en] (%s)"
+         << "Mozilla/4.0 (compatible; MSIE 5.22; %s)"
+         << "Mozilla/4.0 (compatible; MSIE 7.0; %s)"
+         << "Mozilla/4.0 (compatible; MSIE 6.0; %s)"
+         << "Mozilla/4.5 (compatible; MSIE 4.01; %s)"
+         << "Mozilla/4.78 [en] (%s; U)"
+         << "Mozilla/4.61 [en] (%s; I)"
+         << "Mozilla/2.0 (compatible; MSIE 3.01; %s)"
+         << "Mozilla/4.5 [en] (%s)"
+         << "Mozilla/4.5 (%s)"
+         << "Mozilla/3.01-C-MACOS8 (%s)"
+         << "Mozilla/2.0 (%s; I)"
+         << "Mozilla/3.0 WebTV/1.2 (compatible; MSIE 2.0)"
+         << "Mozilla/2.0 (compatible; MS FrontPage Express 2.0)"
+         << "Mozilla/4.05 [fr] (%s; I)"
+         << "Lynx/2.8rel.3 libwww-FM/2.14"
+         << "HyperBrowser (%s)"
+         << QString(PROGRAM_NAME)
+         << QString(PROGRAM_FULL_NAME) + "(offline browser; web mirror utility)";
+
+    label1053->insertItems(0, strl);
+//     selectOnCombo ( *label1053, strl, "UserID" );
+
+    os << "X11; U; Linux i686; I"
+       << "X11; U; Linux x86_64"
+       << "X11; U; FreeBSD i386"
+       << "X11; U; GNU/kFreeBSD i686"
+       << "X11; I; Linux 2.0.34 i686"
+       << "Windows 3.11"
+       << "Windows 95"
+       << "Win98"
+       << "Windows 98"
+       << "Windows; U; WinNT3.51"
+       << "Windows NT 5.0"
+       << "Windows NT 5.1"
+       << "Windows; U; Windows NT 5.1"
+       << "Windows; U; Windows NT 6.1"
+       << "BeOS; U; BeOS BePC"
+       << "Macintosh; U; PPC Mac OS X 10.5"
+       << "X11; U; SunOS 5.8 sun4u"
+       << "Mac_PowerPC"
+       << "Macintosh; I; PPC"
+       << "OS/2"
+       << "Cray; I; OrganicOS 9.7.42beta-27";
+
+    label1053_2->insertItems(0, os);
+
+    QStringList footer;
+    footer << "<!-- Mirrored from %s by HTTraQt Website Copier/1.x [Karbofos 2010-2012] %s -->"
+           << "<!-- Page mirrored from %s, file %s. Archive date: %s -->"
+           << "<!-- Mirrored by HTTrack Website Copier/3.x [XR/YP'2000] -->"
+           << "<!-- Mirrored from %s by HTTrack Website Copier/3.x [XR/YP'2000] -->"
+           << "<!-- Mirrored from %s%s, %s by HTTrack Website Copier/3.x [XR/YP'2000] -->"
+           << "<!-- Mirrored by: HTTrack Website Copier/3.x. Site: %s. File: %s. Date: %s -->"
+           << "";
+
+    label1054->addItems(footer);
+
+    initTextPoints();
+}
+
+optionsBrowser::~optionsBrowser()
+{
+}
+
+void optionsBrowser::initTextPoints()
+{
+    ((OptionsDialog*)(parentDialog))->_tabTextInfos += {
+        {label1196, _BROWS_ID, "", LABEL, NOTYPE, 0},
+        { label1196_2, _OS_ID, "", LABEL, NOTYPE, 0},
+        { label1197, _HTML_FOOT, "", LABEL, NOTYPE, 0},
+        { label1053, "", "UserID", COMBOBOX, TEXT, ""},
+        { label1053_2, "", "osID", COMBOBOX, TEXT, ""},
+        { label1054, "", "Footer", COMBOBOX, TEXT, ""}
+    };
+}
+
+/*$SPECIALIZATION$*/
+
+
