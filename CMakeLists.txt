@@ -4,6 +4,18 @@ PROJECT(httraqt)
 ##FIND_PACKAGE(Git)
 FIND_PACKAGE(Qt4 REQUIRED)
 
+EXEC_PROGRAM(cat ARGS /proc/cpuinfo | grep 'model name' | sed -e 's/.*: //' | wc -l
+                OUTPUT_VARIABLE CPU_NUMBER)
+SET(CPU_NUMBER "${CPU_NUMBER}")
+
+MESSAGE("Detected CPU number =" ${CPU_NUMBER})
+
+## Compiler flags
+if(CMAKE_COMPILER_IS_GNUCXX)
+    set(ENV{MAKEFLAGS} -j${CPU_NUMBER})
+endif()
+
+
 IF(DEBUG)
 	SET(CMAKE_BUILD_TYPE Debug)
 ELSE(DEBUG)
