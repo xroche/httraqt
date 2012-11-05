@@ -67,6 +67,24 @@ NewProjTab::~NewProjTab()
 
 bool NewProjTab::testIt()
 {
+    QString baseDir = editBasePath->text();
+
+    if (baseDir.length() <= 0) {
+        QMessageBox::critical(this, "No directory", translateString(guiText[4]));
+        return (false);
+    }
+
+//     QString catego = comboProjCat->currentText();
+
+    QDir verz(baseDir);
+
+    if (verz.exists() == false) {
+        if (verz.mkdir(baseDir) == false) {
+            QMessageBox::critical(this, "Creating error", "Can not create directory!");
+            return (false);
+        }
+    }
+
     QString projName = comboProjName->currentText();
 
     if (projName.length() <= 0) {
@@ -74,33 +92,24 @@ bool NewProjTab::testIt()
         return (false);
     }
 
-    QString dir = editBasePath->text();
-
-    if (dir.length() <= 0) {
-        QMessageBox::critical(this, "No directory", translateString(guiText[4]));
-        return (false);
-    }
-
-    QString catego = comboProjCat->currentText();
-
-    QDir verz(dir);
-
-    if (verz.exists() == false) {
-        if (verz.mkdir(dir) == false) {
-            QMessageBox::critical(this, "Creating error", "Can not create directory!");
-            return (false);
-        }
-    }
-
     mainWidget->currentProject = comboProjName->currentText();
 
     mainWidget->currentWorkDir = editBasePath->text();
 
-    mainWidget->setWindowTitle(QString(PROGRAM_NAME) +  " , " + translateString("Project name") + " : " + mainWidget->currentProject);
-    mainWidget->writeSettings(true);
+    QString newPrDir = baseDir + "/" + projName;
+    QDir dr(newPrDir);
+    if (dr.exists() == false) {
+        if (dr.mkpath(newPrDir) == false) {
+            QMessageBox::critical(this, "Creating error", "Can not create directory!");
+            return false;
+        }
 
-    
-    // and save in history
+        mainWidget->writeSettings(false);
+    }
+    qDebug() << "ppooooo" << newPrDir;
+    mainWidget->rebuildWorkDirView();
+    mainWidget->setWindowTitle(QString(PROGRAM_NAME) +  " , " + translateString("Project name") + " : " + mainWidget->currentProject);
+
     return (true);
 }
 

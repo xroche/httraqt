@@ -234,7 +234,7 @@ class httraq: public QMainWindow, public Ui_MainWindow
     public:
         httraq(QWidget* parent = 0, Qt::WindowFlags flags = 0);
         ~httraq();
-        bool buildTree(const QString & dir);
+        bool rebuildWorkDirView();
         void activatePage(int pagenum);
 
         bool getLangTable();

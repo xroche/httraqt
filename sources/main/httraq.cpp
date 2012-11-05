@@ -122,6 +122,7 @@ httraq::httraq(QWidget* parent, Qt::WindowFlags flags)
 
     connect(treeView, SIGNAL(expanded(const QModelIndex &)), this, SLOT(treeItemClicked(const QModelIndex &)));
     connect(treeView, SIGNAL(collapsed(const QModelIndex &)), this, SLOT(treeItemClicked(const QModelIndex &)));
+//     connect (currentWorkDir, SIGNAL(changed()), this, SLOT (rebuildWorkWir()));
 
     resetDefaultOptions();
 
@@ -159,11 +160,31 @@ bool httraq::treeItemClicked(const QModelIndex &m)
 }
 
 
-bool httraq::buildTree(const QString & dir)
+bool httraq::rebuildWorkDirView()
 {
-//   qDebug() << dir;
+    if (currentWorkDir.length() == 0)
+        currentWorkDir = QDir::homePath() + "/My Web Sites";
+
+    currentWorkDir = translateString(QDir::homePath() + "/My Web Sites");
+
+    QDir wDir(currentWorkDir);
+    if (wDir.exists() == false) {
+        wDir.mkpath(currentWorkDir);
+    }
+
+//     treeView->setRootIndex(model.index(currentWorkDir));
+    qDebug() << "build tree" << currentWorkDir;
+    disconnect(treeView, SIGNAL(expanded(const QModelIndex &)), this, SLOT(treeItemClicked(const QModelIndex &)));
+    disconnect(treeView, SIGNAL(collapsed(const QModelIndex &)), this, SLOT(treeItemClicked(const QModelIndex &)));
+
     treeView->reset();
-    treeView->setRootIndex(model.index(dir));
+    treeView->setRootIndex(model.index(currentWorkDir));
+    model.refresh();
+
+//     treeView->
+
+    connect(treeView, SIGNAL(expanded(const QModelIndex &)), this, SLOT(treeItemClicked(const QModelIndex &)));
+    connect(treeView, SIGNAL(collapsed(const QModelIndex &)), this, SLOT(treeItemClicked(const QModelIndex &)));
 }
 
 
@@ -369,12 +390,14 @@ void httraq::getOptions()
 
         if (QFile::exists(fname) == true) {
             currentOptionsFile = fname;
+            readSettings(false); // global
         } else {
             fname = "";
+            readSettings(true); // project
         }
     }
 
-    readSettings(!(QFile::exists(fname)));
+//     readSettings(!(QFile::exists(fname)));
 
     OptionsDialog *oDia = new OptionsDialog(this);
 //     oDia->translate();
@@ -477,7 +500,7 @@ void httraq::resetDefaultOptions()
         {"MIMEDefsExt6", TEXT, ""},
         {"MIMEDefsExt7", TEXT, ""},
         {"MIMEDefsExt8", TEXT, ""},
-        {"NoRecatch", INTEGER, ""},
+        {"NoRecatch", INTEGER, 0},
         {"Log", INTEGER, 1},
         {"Index", INTEGER, 1},
         {"WordIndex", INTEGER, 0},
@@ -633,26 +656,8 @@ void httraq::activatePage(int pageNum)
                 }
             }
 
-//             treeView->reset();
-// 
-//             treeView->setRootIndexmodel(model.index(currentWorkDir);
-//     
+            rebuildWorkDirView();
 
-            QString newPrDir = currentWorkDir + "/" + currentProject;
-            QDir dr(newPrDir);
-            if (dr.exists() == false) {
-                if (dr.mkdir(newPrDir) == false) {
-                    QMessageBox::critical(this, "Creating error", "Can not create directory!");
-                    return;
-                }
-
-                treeView->reset();
-                treeView->setRootIndex(model.index(currentWorkDir));
-                writeSettings(false);
-            }
-
-
-    
             QString url;
             GetProfile("CurrentUrl", url);
             (*(OptionsTab*)widgets[2]).textEdit->setText(url);
@@ -916,14 +921,7 @@ void httraq::setLangGUI()
     // actions translate
     translateActions();
 
-    currentWorkDir = translateString(QDir::homePath() + "/My Web Sites");
-
-    treeView->setRootIndex(model.index(currentWorkDir));
-
-    QDir wDir(currentWorkDir);
-    if (wDir.exists() == false) {
-        wDir.mkpath(currentWorkDir);
-    }
+    rebuildWorkDirView();
 }
 
 void httraq::translateActions(QAction* act, const QString& str)
