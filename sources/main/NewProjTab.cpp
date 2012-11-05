@@ -98,6 +98,8 @@ bool NewProjTab::testIt()
 
     mainWidget->setWindowTitle(QString(PROGRAM_NAME) +  " , " + translateString("Project name") + " : " + mainWidget->currentProject);
     mainWidget->writeSettings(true);
+
+    
     // and save in history
     return (true);
 }
@@ -233,6 +235,7 @@ void NewProjTab::projectInfoSelected()
     }
 
     if (exists == false) {
+        mainWidget->readSettings(true);
         label03->setText(translateString(guiText[5]));
 
     } else {
@@ -286,6 +289,7 @@ void NewProjTab::changeProjname(QString stl)      //kompletter name
             label01->setText(translateString(guiText[0]));
 
         } else {
+            mainWidget->readSettings(true);
             label03->setText(translateString(guiText[5]));
             label01->setText(translateString(guiText[1]));
         }

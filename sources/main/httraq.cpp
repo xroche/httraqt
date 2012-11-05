@@ -633,6 +633,11 @@ void httraq::activatePage(int pageNum)
                 }
             }
 
+//             treeView->reset();
+// 
+//             treeView->setRootIndexmodel(model.index(currentWorkDir);
+//     
+
             QString newPrDir = currentWorkDir + "/" + currentProject;
             QDir dr(newPrDir);
             if (dr.exists() == false) {
@@ -640,8 +645,14 @@ void httraq::activatePage(int pageNum)
                     QMessageBox::critical(this, "Creating error", "Can not create directory!");
                     return;
                 }
+
+                treeView->reset();
+                treeView->setRootIndex(model.index(currentWorkDir));
                 writeSettings(false);
             }
+
+
+    
             QString url;
             GetProfile("CurrentUrl", url);
             (*(OptionsTab*)widgets[2]).textEdit->setText(url);
