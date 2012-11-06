@@ -176,11 +176,11 @@ int  wrapper_loop(void *carg, httrackp *opt, lien_back* back, int back_max, int 
 
 
     //if (((tl-last_time)>=100) || ((tl-last_time)<0)) {   // chaque 100 ms
-    if (mainWidget->SInfo.ask_refresh) {
-//         qDebug() << "no refresh";
-        mainWidget->mutex.unlock();
-        return (mainWidget->termine == 0);
-    }
+//     if (mainWidget->SInfo.ask_refresh) {
+// //         qDebug() << "no refresh";
+//         mainWidget->mutex.unlock();
+//         return (mainWidget->termine == 0);
+//     }
 
     //INFILLMEM_LOCKED=1;    // locker interface
     // OPTI int rate;
