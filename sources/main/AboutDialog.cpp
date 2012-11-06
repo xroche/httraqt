@@ -23,8 +23,8 @@
 
 #include "./includes/httraq.h"
 #include "./includes/AboutDialog.h"
-#include "../icons/paypal_d.xpm"
-#include "../icons/httraqt_icon.xpm"
+#include "../icons/paypal_d.h"
+#include "../icons/httraqt_icon.h"
 // #include <iostream.h>
 
 extern httraq* mainWidget;

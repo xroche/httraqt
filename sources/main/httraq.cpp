@@ -1,21 +1,21 @@
 /***************************************************************************
- * C++ Implementation:
- * Copyright (C) 2012 by Eduard Kalinowski
- * eduard_kalinowski@yahoo.de
- *
- * HTTraQt is free software; you can redistribute it and/or
- * modify it under the terms of the GNU Lesser General Public
- * License as published by the Free Software Foundation; either
- * version 3 of the License, or (at your option) any later version.
- *
- * HTTraQt is distributed in the hope that it will be useful, but
- * WITHOUT ANY WARRANTY; without even the implied warranty of
- * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
- *
- * See the GNU Lesser General Public License for more details.
- *
- * You should have received a copy of the GNU Lesser General Public
- * License along with HTTraQt. If not, see <http://www.gnu.org/licenses/>.
+ * C++ Implementation:                                                     *
+ * Copyright (C) 2012 by Eduard Kalinowski                                 *
+ * eduard_kalinowski@yahoo.de                                              *
+ *                                                                         *
+ * HTTraQt is free software; you can redistribute it and/or                *
+ * modify it under the terms of the GNU Lesser General Public              *
+ * License as published by the Free Software Foundation; either            *
+ * version 3 of the License, or (at your option) any later version.        *
+ *                                                                         *
+ * HTTraQt is distributed in the hope that it will be useful, but          *
+ * WITHOUT ANY WARRANTY; without even the implied warranty of              *
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.                    *
+ *                                                                         *
+ * See the GNU Lesser General Public License for more details.             *
+ *                                                                         *
+ * You should have received a copy of the GNU Lesser General Public        *
+ * License along with HTTraQt. If not, see  http://www.gnu.org/licenses    *
  ***************************************************************************/
 
 #include <QtGui>
@@ -253,6 +253,39 @@ void httraq::displayOutputMsg()
 
     qDebug() << "displayOutputMsg:" << line ;
 }
+
+// // reprise possible?
+// int httraq::check_continue(char* pathlog)
+// {
+//     char catbuff[CATBUFF_SIZE];
+//     char catbuff2[CATBUFF_SIZE];
+//     char catbuff3[CATBUFF_SIZE];
+//     string path_log;
+// 
+//     path_log = pathlog;
+// //     strcpybuff(path_log,pathlog);
+//     if (strlen(path_log)>0)
+//         if ((path_log[strlen(path_log)-1]!='/') && (path_log[strlen(path_log)-1]!='\\'))
+//             strcatbuff(path_log,"/");
+//     if (
+//         fexist(fconcat(catbuff,path_log,"hts-cache/new.zip"))
+//         ||
+//         (fexist(fconcat(catbuff2,path_log,"hts-cache/new.dat"))) && (fexist(fconcat(catbuff3,path_log,"hts-cache/new.ndx")))
+//     ) {  // il existe déja un cache précédent.. renommer
+//         //if (fexist(fconcat(path_log,"hts-cache/doit.log"))) {    // un cache est présent
+//         return 1;
+//         //}
+//     }
+//     if (
+//         fexist(fconcat(catbuff,path_log,"hts-cache/old.zip"))
+//         ||
+//         (fexist(fconcat(catbuff2,path_log,"hts-cache/old.dat"))) && (fexist(fconcat(catbuff3,path_log,"hts-cache/old.ndx")))
+//     ) {  // il existe déja un ancien cache précédent.. renommer
+//         return 1;
+//     }
+//     AfxMessageBox(LANG(LANG_F2 /*"There is no cache in the directory indicated\nWinHTTrack can not find any interrupted mirror!"*/),MB_OK+MB_ICONSTOP);
+//     return 0;
+// }
 
 void httraq::processFinished(int exitCode, QProcess::ExitStatus exitStatus)
 {
@@ -1043,7 +1076,7 @@ void httraq::quit()
 //   QMessageBox::information(this, "hghg", "ghg");
     writeSettings(true);
     writeSettings(false);
-    
+
     qApp->quit();
 }
 

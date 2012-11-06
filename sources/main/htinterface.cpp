@@ -1,21 +1,21 @@
 /***************************************************************************
- * C++ Implementation:
- * Copyright (C) 2012 by Eduard Kalinowski
- * eduard_kalinowski@yahoo.de
- *
- * HTTraQt is free software; you can redistribute it and/or
- * modify it under the terms of the GNU Lesser General Public
- * License as published by the Free Software Foundation; either
- * version 3 of the License, or (at your option) any later version.
- *
- * HTTraQt is distributed in the hope that it will be useful, but
- * WITHOUT ANY WARRANTY; without even the implied warranty of
- * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
- *
- * See the GNU Lesser General Public License for more details.
- *
- * You should have received a copy of the GNU Lesser General Public
- * License along with HTTraQt. If not, see <http://www.gnu.org/licenses/>.
+ * C++ Implementation:                                                     *
+ * Copyright (C) 2012 by Eduard Kalinowski                                 *
+ * eduard_kalinowski@yahoo.de                                              *
+ *                                                                         *
+ * HTTraQt is free software; you can redistribute it and/or                *
+ * modify it under the terms of the GNU Lesser General Public              *
+ * License as published by the Free Software Foundation; either            *
+ * version 3 of the License, or (at your option) any later version.        *
+ *                                                                         *
+ * HTTraQt is distributed in the hope that it will be useful, but          *
+ * WITHOUT ANY WARRANTY; without even the implied warranty of              *
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.                    *
+ *                                                                         *
+ * See the GNU Lesser General Public License for more details.             *
+ *                                                                         *
+ * You should have received a copy of the GNU Lesser General Public        *
+ * License along with HTTraQt. If not, see  http://www.gnu.org/licenses    *
  ***************************************************************************/
 
 #include "./includes/httraq.h"
@@ -26,6 +26,11 @@
 extern "C"
 {
 #endif
+
+    int termine=0;
+    int termine_requested=0;
+    int shell_terminated=0;
+    int soft_term_requested=0;
 
 
 #include <httrack-library.h>
@@ -155,15 +160,45 @@ int  wrapper_loop(void *carg, httrackp *opt, lien_back* back, int back_max, int 
     }
 
 
-//   if ((termine) || (termine_requested)) {
+    if ((termine) || (termine_requested)) {
+        mainWidget->SInfo.refresh=0;      // pas de refresh
 //     mainWidget->SInfo.refresh=0;      // pas de refresh
-// //     mainWidget->SInfo.refresh=0;      // pas de refresh
-//     termine_requested=1;
-// //     WHTT_UNLOCK();
-//     return 0;
-//   }
+        termine_requested=1;
+//     WHTT_UNLOCK();
+        return 0;
+    }
+
+    if (stat_written>=0) mainWidget->SInfo.stat_written=stat_written;
+    if (stat_updated>=0) mainWidget->SInfo.stat_updated=stat_updated;
+    if (stat_errors>=0)  mainWidget->SInfo.stat_errors=stat_errors;
+    if (stat_warnings>=0)  mainWidget->SInfo.stat_warnings=stat_warnings;
+    if (stat_infos>=0)  mainWidget->SInfo.stat_infos=stat_infos;
+
+
+    //if (((tl-last_time)>=100) || ((tl-last_time)<0)) {   // chaque 100 ms
+    if (mainWidget->SInfo.ask_refresh) {
+//         qDebug() << "no refresh";
+        mainWidget->mutex.unlock();
+        return (mainWidget->termine == 0);
+    }
+
+    //INFILLMEM_LOCKED=1;    // locker interface
+    // OPTI int rate;
+    mainWidget->SInfo.ask_refresh=0;
+
+    // pour éviter temps cpu consommé trop grand
+    // Sleep(10);
+
+    // initialiser ft
+    if ((stat_nsocket==-1)) {
+        if (mainWidget->SInfo.ft==-1) {
+            mainWidget->SInfo.ft=stat_time;
+        }
+    }
 
     mytime = mtime_local();
+
+    if (stat_time<0) mainWidget->SInfo.stat_time=(int) (mytime-mainWidget->SInfo.stat_timestart);
 
     if ((stat_time > 0) && (stat_bytes_recv > 0)) {
         rate = (int)(stat_bytes_recv / stat_time);
@@ -172,59 +207,22 @@ int  wrapper_loop(void *carg, httrackp *opt, lien_back* back, int back_max, int 
     }
 
     /* Infos */
-    if (stat_bytes >= 0) {
-        mainWidget->SInfo.stat_bytes = stat_bytes;    // bytes
-    }
-
-    if (stat_time >= 0) {
-        mainWidget->SInfo.stat_time = stat_time;    // time
-    }
-
-    if (lien_tot >= 0) {
-        mainWidget->SInfo.lien_tot = lien_tot;    // nb liens
-    }
-
-    if (lien_ntot >= 0) {
-        mainWidget->SInfo.lien_n = lien_ntot;    // scanned
-    }
+    if (stat_bytes >= 0) mainWidget->SInfo.stat_bytes = stat_bytes;    // bytes
+    if (stat_time >= 0) mainWidget->SInfo.stat_time = stat_time;    // time
+    if (lien_tot >= 0) mainWidget->SInfo.lien_tot = lien_tot;    // nb liens
+    if (lien_ntot >= 0) mainWidget->SInfo.lien_n = lien_ntot;    // scanned
 
     mainWidget->SInfo.stat_nsocket = stat_nsocket;        // socks
 
-    if (rate > 0) {
-        mainWidget->SInfo.rate = rate;    // rate
-    }
-
-    if (irate >= 0) {
-        mainWidget->SInfo.irate = irate;    // irate
-    }
-
-    if (mainWidget->SInfo.irate < 0) {
-        mainWidget->SInfo.irate = mainWidget->SInfo.rate;
-    }
-
-    if (nbk >= 0) {
-        mainWidget->SInfo.stat_back = nbk;
-    }
-
-    if (stat_written >= 0) {
-        mainWidget->SInfo.stat_written = stat_written;
-    }
-
-    if (stat_updated >= 0) {
-        mainWidget->SInfo.stat_updated = stat_updated;
-    }
-
-    if (stat_errors >= 0) {
-        mainWidget->SInfo.stat_errors = stat_errors;
-    }
-
-    if (stat_warnings >= 0) {
-        mainWidget->SInfo.stat_warnings = stat_warnings;
-    }
-
-    if (stat_infos >= 0) {
-        mainWidget->SInfo.stat_infos = stat_infos;
-    }
+    if (rate > 0) mainWidget->SInfo.rate = rate;    // rate
+    if (irate >= 0) mainWidget->SInfo.irate = irate;    // irate
+    if (mainWidget->SInfo.irate < 0) mainWidget->SInfo.irate = mainWidget->SInfo.rate;
+    if (nbk >= 0) mainWidget->SInfo.stat_back = nbk;
+    if (stat_written >= 0) mainWidget->SInfo.stat_written = stat_written;
+    if (stat_updated >= 0) mainWidget->SInfo.stat_updated = stat_updated;
+    if (stat_errors >= 0) mainWidget->SInfo.stat_errors = stat_errors;
+    if (stat_warnings >= 0) mainWidget->SInfo.stat_warnings = stat_warnings;
+    if (stat_infos >= 0) mainWidget->SInfo.stat_infos = stat_infos;
 
 //   if ( ((mytime - prev_mytime)>100) || ((mytime - prev_mytime)<0) ) {
 #if 0
@@ -252,6 +250,11 @@ int  wrapper_loop(void *carg, httrackp *opt, lien_back* back, int back_max, int 
         return (mainWidget->termine == 0);
     }
 
+//        int j,k;
+//         int index=0;
+//         int ok=0;         // idem
+//         int l;            // idem
+        int M=32;         // idem
 //   qDebug() << "init";
 
     for (int i = 0; i < NSTATSBUFFER; i++) {
@@ -267,7 +270,9 @@ int  wrapper_loop(void *carg, httrackp *opt, lien_back* back, int back_max, int 
     int index = 0;
 
     bool ok = false;       // idem
-
+//   StatsBufferback=(void*) back;
+//         StatsBufferback_max=back_max;
+        
     for (int k = 0; k < 2; k++) {   // 0: lien en cours 1: autres liens
         for (int j = 0; (j < 3) && (index < NSTATSBUFFER); j++) {       // passe de priorit�
 //       int _i;
@@ -294,18 +299,15 @@ int  wrapper_loop(void *carg, httrackp *opt, lien_back* back, int back_max, int 
                 ok = false;
 
                 switch (j) {
-
                     case 0:     // prioritaire
-
                         if ((back[i].status > 0) && (back[i].status < 99)) {
                             mainWidget->StatsBuffer[index].state = translateString("receive");
                             ok = true;
                         }
-
+                        
                         break;
 
                     case 1:
-
                         if (back[i].status == STATUS_WAIT_HEADERS) {  // 99
                             mainWidget->StatsBuffer[index].state = translateString("request");
                             ok = true;
@@ -344,7 +346,6 @@ int  wrapper_loop(void *carg, httrackp *opt, lien_back* back, int back_max, int 
                         break;
 
                     default:
-
                         if (back[i].status == STATUS_READY) {    // 0
                             if ((back[i].r.statuscode == 200)) {
                                 mainWidget->StatsBuffer[index].state = translateString("ready");
@@ -380,13 +381,13 @@ int  wrapper_loop(void *carg, httrackp *opt, lien_back* back, int back_max, int 
                     mainWidget->StatsBuffer[index].url_sav = back[i].url_sav; // pour cancel
 
                     if (strcmp(back[i].url_adr, "file://")) {
-                        s = back[i].url_adr;
+                        s += back[i].url_adr;
                     } else {
-                        s = "localhost";
+                        s += "localhost";
                     }
 
                     if (back[i].url_fil[0] != '/') {
-                        s = s + "/";
+                        s += "/";
                     }
 
 //                                     strcatbuff(s,"/");
@@ -416,11 +417,9 @@ int  wrapper_loop(void *carg, httrackp *opt, lien_back* back, int back_max, int 
 
 //         qDebug() << "2";
             }
-
-//       }
         }
     }
-
+//   }
 // qDebug() << "process";
 
     (*(ProcessTab*)mainWidget->widgets[4]).inProcessRefresh();

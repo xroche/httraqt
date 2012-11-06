@@ -266,6 +266,7 @@ class httraq: public QMainWindow, public Ui_MainWindow
         void displayOutputMsg();
         void displayProgressMsg();
         void processFinished(int exitCode, QProcess::ExitStatus exitStatus);
+//         int  check_continue(char* pathlog);
         bool treeItemClicked(const QModelIndex &m);
 
     private:
