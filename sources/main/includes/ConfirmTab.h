@@ -1,6 +1,7 @@
 /***************************************************************************
  * C++ Implementation:                                                     *
  * Copyright (C) 2012 by Eduard Kalinowski                                 *
+ * Germany, Lower Saxony, Hanover                                          *
  * eduard_kalinowski@yahoo.de                                              *
  *                                                                         *
  * HTTraQt is free software; you can redistribute it and/or                *
@@ -21,12 +22,9 @@
 #ifndef CONFIRMWIDGET_H
 #define CONFIRMWIDGET_H
 
-#include <qwidget.h>
+#include <QWidget>
 #include "ui_ConfirmTab.h"
 
-// #include "httraq.h"
-
-// class httraq;
 
 class ConfirmTab: public QWidget, public Ui_ConfirmTab
 {
@@ -34,9 +32,6 @@ class ConfirmTab: public QWidget, public Ui_ConfirmTab
     public:
         ConfirmTab(QWidget *parent = 0);
         void translate();
-
-    private:
-        QString guiText[10];
 };
 
 #endif

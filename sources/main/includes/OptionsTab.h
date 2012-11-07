@@ -1,6 +1,7 @@
 /***************************************************************************
  * C++ Implementation:                                                     *
  * Copyright (C) 2012 by Eduard Kalinowski                                 *
+ * Germany, Lower Saxony, Hanover                                          *
  * eduard_kalinowski@yahoo.de                                              *
  *                                                                         *
  * HTTraQt is free software; you can redistribute it and/or                *
@@ -23,10 +24,8 @@
 
 #include <QString>
 #include <QWidget>
-// #include "httraq.h"
-#include "ui_OptionsTab.h"
 
-// class httraq;
+#include "ui_OptionsTab.h"
 
 class OptionsTab: public QWidget, public Ui_OptionsTab
 {
@@ -44,13 +43,8 @@ class OptionsTab: public QWidget, public Ui_OptionsTab
         QString getAndTestUrlString(const QString st);
 
     public:
-//         httraq* mainWidget;
-        QString guiText[10];
         QString comb01;
         QStringList hl01;
-
-//     public:
-//         httraq* mainWidget;
 };
 
 #endif

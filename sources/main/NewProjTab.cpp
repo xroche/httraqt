@@ -1,6 +1,7 @@
 /***************************************************************************
  * C++ Implementation:                                                     *
  * Copyright (C) 2012 by Eduard Kalinowski                                 *
+ * Germany, Lower Saxony, Hanover                                          *
  * eduard_kalinowski@yahoo.de                                              *
  *                                                                         *
  * HTTraQt is free software; you can redistribute it and/or                *
@@ -34,17 +35,17 @@ NewProjTab::NewProjTab(QWidget* parent, Qt::WFlags fl)
     setupUi(this);
 //     mainWidget = (httraq*) parent->parent();
 
-    guiText[0] = label01->text();
-    guiText[1] = "New project name:";
-    guiText[2] = label02->text();
+//     guiText[0] = label01->text();
+//     guiText[1] = "New project name:";
+//     guiText[2] = label02->text();
 
     label02->setEnabled(false);    // project category disabled
     comboProjCat->setEnabled(false);    // selection too
 
-    guiText[3] = label04->text();
-    guiText[4] = "Type a new project name, \nor select existing project to update/resume";
-    guiText[5] = "New project";
-    guiText[6] = "Select Path";
+//     guiText[3] = label04->text();
+//     guiText[4] = "Type a new project name, \nor select existing project to update/resume";
+//     guiText[5] = "New project";
+//     guiText[6] = "Select Path";
 
 //     rebuildDirList();
 
@@ -53,9 +54,15 @@ NewProjTab::NewProjTab(QWidget* parent, Qt::WFlags fl)
     connect(comboProjName, SIGNAL(activated(int)), this, SLOT(projectInfoSelected()));
     connect(label1228, SIGNAL(clicked()), this, SLOT(onBrowseProject()));
 
-    // LASTDIRS from the history
-    // LASPROJ
-//
+}
+
+
+void NewProjTab::translate()
+{
+    label01->setText(translateString("Project name:"));
+    label02->setText(translateString("Project category:"));
+    label04->setText(translateString("Base path:"));
+    label03->setText(translateString("Type a new project name, \nor select existing project to update/resume"));
 }
 
 
@@ -70,7 +77,7 @@ bool NewProjTab::testIt()
     QString baseDir = editBasePath->text();
 
     if (baseDir.length() <= 0) {
-        QMessageBox::critical(this, "No directory", translateString(guiText[4]));
+        QMessageBox::critical(this, "No directory", translateString("Type a new project name, \nor select existing project to update/resume"));
         return (false);
     }
 
@@ -86,7 +93,7 @@ bool NewProjTab::testIt()
     QString projName = comboProjName->currentText();
 
     if (projName.length() <= 0) {
-        QMessageBox::critical(this, "No project", translateString(guiText[4]));
+        QMessageBox::critical(this, "No project", translateString("Type a new project name, \nor select existing project to update/resume"));
         return (false);
     }
 
@@ -109,14 +116,6 @@ bool NewProjTab::testIt()
     mainWidget->setWindowTitle(QString(PROGRAM_NAME) +  " , " + translateString("Project name") + " : " + mainWidget->currentProject);
 
     return (true);
-}
-
-void NewProjTab::translate()
-{
-    label01->setText(translateString(guiText[0]));
-    label02->setText(translateString(guiText[2]));
-    label04->setText(translateString(guiText[3]));
-    label03->setText(translateString(guiText[4]));
 }
 
 
@@ -165,7 +164,7 @@ void NewProjTab::onBrowseProject()
         t = mainWidget->currentWorkDir;
     }
 
-    QString s = QFileDialog::getExistingDirectory(this, translateString(guiText[6]), t,  QFileDialog::ShowDirsOnly | QFileDialog::DontResolveSymlinks);
+    QString s = QFileDialog::getExistingDirectory(this, translateString("Select Path"), t,  QFileDialog::ShowDirsOnly | QFileDialog::DontResolveSymlinks);
 
     if (s.length() <= 0) {
         return;
@@ -238,10 +237,10 @@ void NewProjTab::projectInfoSelected()
 
     if (exists == false) {
         mainWidget->readSettings(true);
-        label03->setText(translateString(guiText[5]));
+        label03->setText(translateString("New project"));
 
     } else {
-        label03->setText(translateString(guiText[4]));
+        label03->setText(translateString("Type a new project name, \nor select existing project to update/resume"));
     }
 
     changeProjname(fileName);
@@ -268,8 +267,8 @@ void NewProjTab::changeProjname(QString stl)      //kompletter name
     //
 
     if (stl.length() == 0 || stl.length() > HTS_URLMAXSIZE) {
-        label03->setText(translateString(guiText[4]));
-        label01->setText(translateString(guiText[0]));
+        label03->setText(translateString("Type a new project name, \nor select existing project to update/resume"));
+        label01->setText(translateString("Project name:"));
     } else {
         st = editBasePath->text(); // current Directory
 
@@ -286,12 +285,12 @@ void NewProjTab::changeProjname(QString stl)      //kompletter name
             mainWidget->GetProfile("Category", stl);
             //
             label03->setText(st);
-            label01->setText(translateString(guiText[0]));
+            label01->setText(translateString("Project name:"));
 
         } else {
             mainWidget->readSettings(true);
-            label03->setText(translateString(guiText[5]));
-            label01->setText(translateString(guiText[1]));
+            label03->setText(translateString("New project"));
+            label01->setText(translateString("New project name:"));
         }
 
     }

@@ -1,6 +1,7 @@
 /***************************************************************************
  * C++ Implementation:                                                     *
  * Copyright (C) 2012 by Eduard Kalinowski                                 *
+ * Germany, Lower Saxony, Hanover                                          *
  * eduard_kalinowski@yahoo.de                                              *
  *                                                                         *
  * HTTraQt is free software; you can redistribute it and/or                *
@@ -19,7 +20,6 @@
  ***************************************************************************/
 
 #include <QtGui>
-// #include <iostream.h>
 
 #include "./includes/httraq.h"
 #include "./includes/OptionsTab.h"
@@ -35,8 +35,6 @@ OptionsTab::OptionsTab(QWidget *parent)
 {
     setupUi(this);
 
-//     mainWidget = (httraq*) parent->parent();
-
     comb01 = "Download web site(s)\nDownload web site(s) + questions\n"
              "Get individual files\nDownload all sites in pages (multiple mirror)\n"
              "Test links in pages (bookmark test)\n* Continue interrupted download\n"
@@ -45,13 +43,6 @@ OptionsTab::OptionsTab(QWidget *parent)
     QString tlist = comb01;
     QStringList lCombo = tlist.split("\n");
     label07->insertItems(0, lCombo);
-
-    guiText[0] = label01->text();
-    guiText[1] = label02->text();
-    guiText[2] = label03->text();
-    guiText[3] = label04->text();
-    guiText[4] = label05->text();
-    guiText[5] = label06->text();
 
     //help text for the label10
     hl01  << "- Mirroring Mode -\n\nEnter address(es) in URL box"
@@ -85,12 +76,12 @@ void OptionsTab::translate()
     label07->clear();
     label07->insertItems(0, lCombo);
 
-    label01->setText(translateString(guiText[0]));
-    label02->setText(translateString(guiText[1]));
-    label03->setText(translateString(guiText[2]));
-    label04->setText(translateString(guiText[3]));
-    label05->setText(translateString(guiText[4]));
-    label06->setText(translateString(guiText[5]));
+    label01->setText(translateString("Set options.."));
+    label02->setText(translateString("Action:"));
+    label03->setText(translateString("Web Addresses: (URL)"));
+    label04->setText(translateString("Add a URL..."));
+    label05->setText(translateString("URL list (.txt):"));
+    label06->setText(translateString("Preferences and mirror options:"));
 
     showHelp();
 }
@@ -98,7 +89,6 @@ void OptionsTab::translate()
 void OptionsTab::onAddURL()
 {
     InsertUrlDialog* dUrl = new InsertUrlDialog();
-    dUrl->translate();
     dUrl->exec();
 
     QString urlString;
@@ -175,10 +165,7 @@ void OptionsTab::onURLList()
 void OptionsTab::onSetOptions()
 {
     OptionsDialog *oDia = new OptionsDialog();
-//     oDia->translate();
-
     oDia->exec();
-//     qDebug() << "closed";
 }
 
 
@@ -186,7 +173,7 @@ bool OptionsTab::testIt()
 {
     QString listOfUrls;
     QStringList urls;
-    bool found = FALSE;
+    bool found = false;
 
     listOfUrls = textEdit->toPlainText()/*.text()*/;
     urls = listOfUrls.split("\n");
@@ -196,9 +183,18 @@ bool OptionsTab::testIt()
         result = getAndTestUrlString(*i);
 
         if (result.length() > 0) {
-            found = TRUE;
+            found = true;
             break;
         }
+    }
+
+    if (found == true) {
+        mainWidget->SetProfile("CurrentUrl", listOfUrls);
+    }
+
+    QString urlFile = label1286->text();
+    if (urlFile.length()>0) {
+        mainWidget->SetProfile("CurrentURLList", urlFile);
     }
 
     return (found);

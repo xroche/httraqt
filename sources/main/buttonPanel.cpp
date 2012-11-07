@@ -1,6 +1,7 @@
 /***************************************************************************
  * C++ Implementation:                                                     *
  * Copyright (C) 2012 by Eduard Kalinowski                                 *
+ * Germany, Lower Saxony, Hanover                                          *
  * eduard_kalinowski@yahoo.de                                              *
  *                                                                         *
  * HTTraQt is free software; you can redistribute it and/or                *
@@ -39,22 +40,16 @@ buttonPanel::buttonPanel(QWidget *parent)
 void buttonPanel::onStop()
 {
     switch (mainWidget->currentTab) {
-
         case 0:
             break;
-
         case 1:
             break;
-
         case 2:
             break;
-
         case 3:
             break;
-
         case 4:
             break;
-
         default:
             break;
     }

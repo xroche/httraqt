@@ -1,6 +1,7 @@
 /***************************************************************************
  * C++ Implementation:                                                     *
  * Copyright (C) 2012 by Eduard Kalinowski                                 *
+ * Germany, Lower Saxony, Hanover                                          *
  * eduard_kalinowski@yahoo.de                                              *
  *                                                                         *
  * HTTraQt is free software; you can redistribute it and/or                *
@@ -28,46 +29,31 @@ InsertUrlDialog::InsertUrlDialog(QWidget *parent)
     : QDialog(parent)
 {
     setupUi(this);
-    guiText[0] = groupBox->title();
-    guiText[1] = label1226->text();
-    guiText[2] = label1227->text();
-    guiText[3] = label1228->text();
-    guiText[4] = label3->text();
-    guiText[5] = label2->text();
-    guiText[6] = label1->text();
-    guiText[7] = "Add this URL?\n";
 
     connect(label2, SIGNAL(clicked()), this, SLOT(close()));
     connect(label1, SIGNAL(clicked()), this, SLOT(onOk()));
     connect(label3, SIGNAL(clicked()), this, SLOT(onCaptureUrl()));
+
+    translate();
 }
 
 void InsertUrlDialog::translate()
 {
-    groupBox->setTitle(translateString(guiText[0]));
-    label1226->setText(translateString(guiText[1]));
-    label1227->setText(translateString(guiText[2]));
-    label1228->setText(translateString(guiText[3]));
-    label3->setText(translateString(guiText[4]));
-    label2->setText(translateString(guiText[5]));
-    label1->setText(translateString(guiText[6]));
+    groupBox->setTitle(translateString("Authentication (only if needed)"));
+    label1226->setText(translateString("Login"));
+    label1227->setText(translateString("Password"));
+    label1228->setText(translateString("Get from the clipboard:"));
+    label3->setText(translateString("Capture URL..."));
+    label2->setText(translateString("Cancel"));
+    label1->setText(translateString("OK"));
 }
 
 void InsertUrlDialog::onOk()
 {
-    // data of 3 fields: url, user, passwort
-    QString str = translateString(guiText[7]);
-
-    if (QMessageBox::No == QMessageBox::question(this, "", str, translateString("Yes"), translateString("No"))) {
-        m_urladr = "";
-        m_urlpass = "";
-        m_urllogin = "";
-    } else {
-        m_urllogin = label1233->text();
-        m_urlpass = label1232->text();
-        m_urladr = label1234->text();
-        reject();
-    }
+    m_urllogin = label1233->text();
+    m_urlpass = label1232->text();
+    m_urladr = label1234->text();
+    reject();
 }
 
 void InsertUrlDialog::onCaptureUrl()

@@ -1,6 +1,7 @@
 /***************************************************************************
  * C++ Implementation:                                                     *
  * Copyright (C) 2012 by Eduard Kalinowski                                 *
+ * Germany, Lower Saxony, Hanover                                          *
  * eduard_kalinowski@yahoo.de                                              *
  *                                                                         *
  * HTTraQt is free software; you can redistribute it and/or                *
@@ -39,9 +40,7 @@ class NewProjTab : public QWidget, public Ui_NewProjTab
         /*$PUBLIC_FUNCTIONS$*/
 
     protected:
-        QString guiText[16];
         QStringList currentsubdirs;
-//     QString newOptions;
         /*$PROTECTED_FUNCTIONS$*/
 
     protected slots:
@@ -53,7 +52,6 @@ class NewProjTab : public QWidget, public Ui_NewProjTab
         void workDirChanged();
         void projectInfoSelected();
         void projectInfoEntered();
-//     void scanDir(QString dirName);
         void onSelectBatchFile();
 
         void onBrowseProject();

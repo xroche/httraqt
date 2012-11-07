@@ -1,6 +1,7 @@
 /***************************************************************************
  * C++ Implementation:                                                     *
  * Copyright (C) 2012 by Eduard Kalinowski                                 *
+ * Germany, Lower Saxony, Hanover                                          *
  * eduard_kalinowski@yahoo.de                                              *
  *                                                                         *
  * HTTraQt is free software; you can redistribute it and/or                *
@@ -34,9 +35,6 @@ class InsertUrlDialog: public QDialog, public Ui_InsertUrlDialog
         virtual void onOk();
         virtual void onCaptureUrl();
         virtual void translate();
-
-    private:
-        QString guiText[10];
 
     public:
         QString m_urllogin;

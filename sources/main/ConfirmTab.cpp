@@ -1,6 +1,7 @@
 /***************************************************************************
  * C++ Implementation:                                                     *
  * Copyright (C) 2012 by Eduard Kalinowski                                 *
+ * Germany, Lower Saxony, Hanover                                          *
  * eduard_kalinowski@yahoo.de                                              *
  *                                                                         *
  * HTTraQt is free software; you can redistribute it and/or                *
@@ -27,38 +28,16 @@ extern httraq* mainWidget;
 ConfirmTab::ConfirmTab(QWidget *parent) : QWidget(parent)
 {
     setupUi(this);
-//   mainWidget = (httraq*) parent->parent();
-    guiText[0] = label01->text();
-//   guiText.t02 = label02->text();
-//   guiText.t03 = label03->text();
-    guiText[1] = label04->text();
-    guiText[2] = label05->text();
-    guiText[3] = label06->text();
-
-//   guiText.g01 = group01->title();
-    guiText[4] = group02->title();
-//   guiText.l01 = "Do not connect to a provider (already connected)\n";
-
-//   QString tlist = guiText.l01;
-//   QStringList lCombo = tlist.split("\n");
-//   label10->insertItems(0, lCombo);
 }
 
 void ConfirmTab::translate()
 {
-//   QString tlist = translateString(guiText.l01);
-//   QStringList lCombo = tlist.split("\n");
-//   label10->insertItems(0, lCombo);
-
-    label01->setText(translateString(guiText[0]));
-//   label02->setText(translateString(guiText.t02));
-//   label03->setText(translateString(guiText.t03));
-    label04->setText(translateString(guiText[1]));
-    label05->setText(translateString(guiText[2]));
-    label06->setText(translateString(guiText[3]));
-
-//   group01->setTitle(translateString(guiText.g01));
-    group02->setTitle(translateString(guiText[4]));
+    label01->setText(translateString("Please adjust connection parameters if necessary,\n"
+                                     "then press FINISH to launch the mirroring operation."));
+    label04->setText(translateString("Shutdown PC when finished"));
+    label05->setText(translateString("Transfer scheduled for: (hh/mm/ss)"));
+    label06->setText(translateString("Save settings only, do not launch download now."));
+    group02->setTitle(translateString("On hold"));
 }
 
 

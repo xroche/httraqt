@@ -1,6 +1,7 @@
 /***************************************************************************
  * C++ Implementation:                                                     *
  * Copyright (C) 2012 by Eduard Kalinowski                                 *
+ * Germany, Lower Saxony, Hanover                                          *
  * eduard_kalinowski@yahoo.de                                              *
  *                                                                         *
  * HTTraQt is free software; you can redistribute it and/or                *
@@ -23,8 +24,6 @@
 #include "../icons/httraqt_icon.h"
 #include "./includes/httraq.h"
 
-// #include <iostream.h>
-
 extern httraq* mainWidget;
 
 
@@ -41,12 +40,7 @@ StartTab::StartTab(QWidget *parent)
 
 void StartTab::translate()
 {
-    QString msg = guiText;
-
-    QString tmp = translateString(msg);
-//     qDebug() << "start tab" << tmp;
-    label01->setText(tmp);
-
+    label01->setText(translateString(guiText));
     l_version->setText(PROGRAM_VERSION);
 }
 

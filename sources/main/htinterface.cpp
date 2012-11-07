@@ -198,7 +198,7 @@ int  wrapper_loop(void *carg, httrackp *opt, lien_back* back, int back_max, int 
 
     mytime = mtime_local();
 
-    if (stat_time<0) mainWidget->SInfo.stat_time=(int) (mytime-mainWidget->SInfo.stat_timestart);
+    if (stat_time<0) mainWidget->SInfo.stat_time=(int)(mytime-mainWidget->SInfo.stat_timestart);
 
     if ((stat_time > 0) && (stat_bytes_recv > 0)) {
         rate = (int)(stat_bytes_recv / stat_time);
@@ -254,7 +254,7 @@ int  wrapper_loop(void *carg, httrackp *opt, lien_back* back, int back_max, int 
 //         int index=0;
 //         int ok=0;         // idem
 //         int l;            // idem
-        int M=32;         // idem
+    int M=32;         // idem
 //   qDebug() << "init";
 
     for (int i = 0; i < NSTATSBUFFER; i++) {
@@ -272,7 +272,7 @@ int  wrapper_loop(void *carg, httrackp *opt, lien_back* back, int back_max, int 
     bool ok = false;       // idem
 //   StatsBufferback=(void*) back;
 //         StatsBufferback_max=back_max;
-        
+
     for (int k = 0; k < 2; k++) {   // 0: lien en cours 1: autres liens
         for (int j = 0; (j < 3) && (index < NSTATSBUFFER); j++) {       // passe de priorit�
 //       int _i;
@@ -304,7 +304,7 @@ int  wrapper_loop(void *carg, httrackp *opt, lien_back* back, int back_max, int 
                             mainWidget->StatsBuffer[index].state = translateString("receive");
                             ok = true;
                         }
-                        
+
                         break;
 
                     case 1:

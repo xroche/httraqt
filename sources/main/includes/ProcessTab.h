@@ -1,6 +1,7 @@
 /***************************************************************************
  * C++ Implementation:                                                     *
  * Copyright (C) 2012 by Eduard Kalinowski                                 *
+ * Germany, Lower Saxony, Hanover                                          *
  * eduard_kalinowski@yahoo.de                                              *
  *                                                                         *
  * HTTraQt is free software; you can redistribute it and/or                *
@@ -21,21 +22,13 @@
 #ifndef PROCESSTABULATOR_H
 #define PROCESSTABULATOR_H
 
-// #include <qwidget.h>
 #include <QtGui>
 #include <QtCore>
 #include <QWidget>
 #include <QString>
 #include <QStandardItemModel>
 
-// #include "httraq.h"
-
-
 #include "ui_ProcessTab.h"
-
-// class QWidget;
-
-// class httraq;
 
 class ProcessTab: public QWidget, public Ui_ProcessTab
 {
@@ -47,11 +40,6 @@ class ProcessTab: public QWidget, public Ui_ProcessTab
 
     private slots:
         virtual void toggleParse();
-
-    private:
-//   QStandardItemModel statModel;
-        QString guiText[12];
-//   bool parse;
 
 };
 

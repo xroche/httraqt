@@ -1,6 +1,7 @@
 /***************************************************************************
  * C++ Implementation:                                                     *
  * Copyright (C) 2012 by Eduard Kalinowski                                 *
+ * Germany, Lower Saxony, Hanover                                          *
  * eduard_kalinowski@yahoo.de                                              *
  *                                                                         *
  * HTTraQt is free software; you can redistribute it and/or                *
@@ -26,7 +27,6 @@
 #include "./includes/AboutDialog.h"
 #include "../icons/paypal_d.h"
 #include "../icons/httraqt_icon.h"
-// #include <iostream.h>
 
 extern httraq* mainWidget;
 
@@ -47,7 +47,6 @@ void AboutDialog::onPayPal(void)
 {
     QDesktopServices::openUrl(QUrl((DONATE_STR)));
 }
-
 
 
 void AboutDialog::translate()
@@ -71,9 +70,4 @@ void AboutDialog::translate()
 
     label->setText(outStr);
 }
-
-
-
-
-
 

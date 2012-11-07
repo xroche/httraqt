@@ -1,6 +1,7 @@
 /***************************************************************************
  * C++ Implementation:                                                     *
  * Copyright (C) 2012 by Eduard Kalinowski                                 *
+ * Germany, Lower Saxony, Hanover                                          *
  * eduard_kalinowski@yahoo.de                                              *
  *                                                                         *
  * HTTraQt is free software; you can redistribute it and/or                *
@@ -35,16 +36,7 @@ class BuildStringDialog: public QDialog, public Ui_BuildStringDialog
         void translate();
     private slots:
         void onOk();
-//     virtual void onLanguage();
-    private:
-        QString guiText[2];
-//     QString t02;
-// private:
-//     virtual void nnHelpInfo2();
-    public slots:
-//   virtual void setlang(const QString* str);
-//    public:
-//         httraq* mainWidget;
+
 };
 
 #endif
