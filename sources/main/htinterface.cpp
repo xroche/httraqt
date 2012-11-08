@@ -183,7 +183,7 @@ int  wrapper_loop(void *carg, httrackp *opt, lien_back* back, int back_max, int 
     }
 
 
-    mainWidget->SInfo.ask_refresh=0;
+//     mainWidget->SInfo.ask_refresh=0;
 
     // initialiser ft
     if ((stat_nsocket==-1)) {

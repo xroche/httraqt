@@ -474,7 +474,7 @@ void httraq::resetDefaultOptions()
         {"MaxWait", INTEGER, 0},
         {"MaxTime", INTEGER, 120},
         {"MaxRate", INTEGER, 20000},
-        {"MaxConn", INTEGER, 16},
+        {"MaxConn", INTEGER, 0},
         {"MaxLinks", INTEGER, 0},
         {"Proxy", TEXT, ""},
         {"CurrentUrl", TEXT, ""}, // only one url addr
@@ -1629,14 +1629,14 @@ void httraq::cmdArgumentsOptions()
     //sizemax
     GetProfile("MaxAll", n);
 
-    if (n != 0) {
+    if (n > 0) {
         cmdOpt += ("M" + QString::number(n));
     }
 
     //pausebytes
     GetProfile("MaxWait", n);
 
-    if (n != 0) {
+    if (n > 0) {
         cmdOpt += ("G" + QString::number(n));
     }
 
@@ -1645,16 +1645,16 @@ void httraq::cmdArgumentsOptions()
 
     GetProfile("MaxOther", n1);
 
-    if (n != 0 ||  n1 != 0) {
+    if (n > 0 ||  n1 > 0) {
         cmdOpt += "m";
 
-        if (n1 != 0) {
+        if (n1 > 0) {
             cmdOpt += QString::number(n);
         } else {
             cmdOpt += "0";
         }
 
-        if (n != 0) {
+        if (n > 0) {
             cmdOpt += ("," + QString::number(n));
         } else {
             cmdOpt += ",0";
@@ -1663,39 +1663,39 @@ void httraq::cmdArgumentsOptions()
 
     GetProfile("Sockets", n);
 
-    if (n != 0) {
+    if (n > 0) {
         cmdOpt += ("c" + QString::number(n));
     }
 
 
     GetProfile("TimeOut", n);
 
-    if (n != 0) {
+    if (n > 0) {
         cmdOpt += ("T" + QString::number(n));
     }
 
     GetProfile("RateOut", n);
 
-    if (n != 0) {
+    if (n > 0) {
         cmdOpt += ("J" + QString::number(n));
     }
 
     GetProfile("Retry", n);
 
-    if (n != 0) {
+    if (n > 0) {
         cmdOpt += ("R" + QString::number(n));
     }
 
     int a = 0;
     GetProfile("RemoveTimeout", n);
 
-    if (n != 0) {
+    if (n > 0) {
         a += 1;
     }
 
     GetProfile("RemoveRateout", n);
 
-    if (n != 0) {
+    if (n > 0) {
         a += 2;
     }
 
@@ -1703,7 +1703,7 @@ void httraq::cmdArgumentsOptions()
 
     GetProfile("KeepAlive", n);
 
-    if (n != 0) {
+    if (n > 0) {
         cmdOpt += "%k";
     } else {
         cmdOpt += "%k0";
@@ -1719,7 +1719,7 @@ void httraq::cmdArgumentsOptions()
 
     GetProfile("NoErrorPages", n);
 
-    if (n != 0) {
+    if (n > 0) {
         cmdOpt += "o0";
     }
 
@@ -1743,13 +1743,13 @@ void httraq::cmdArgumentsOptions()
     //
     GetProfile("MaxTime", n);
 
-    if (n != 0) {
+    if (n > 0) {
         cmdOpt += ("E" + QString::number(n));         // max timeout
     }
 
     GetProfile("MaxRate", n);
 
-    if (n != 0) {
+    if (n > 0) {
         cmdOpt += ("A" + QString::number(n));         // max rate
     }
 
@@ -1757,20 +1757,20 @@ void httraq::cmdArgumentsOptions()
 
     GetProfile("MaxConn", n);
 
-    if (n != 0) {
+    if (n > 0) {
         cmdOpt += ("%c" + QString::number(n));      // max connections
         maxConnections = n;
     }
 
     GetProfile("MaxLinks", n);
 
-    if (n != 0) {
+    if (n > 0) {
         cmdOpt += ("#L" + QString::number(n));         // max links
     }
 
     GetProfile("UseHTTPProxyForFTP", n);
 
-    if (n != 0) {
+    if (n > 0) {
         cmdOpt += "%f";
     } else {
         cmdOpt += "%f0";

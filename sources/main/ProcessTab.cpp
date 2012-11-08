@@ -135,9 +135,9 @@ void ProcessTab::inProcessRefresh()
     }
 
     // Iconmodus
-    if (icn) {
-        return;
-    }
+//     if (icn) {
+//         return;
+//     }
 
     int parsing = 0;
 
@@ -237,7 +237,7 @@ void ProcessTab::inProcessRefresh()
 
 //         qDebug() << "inProcessRefresh" << mainWidget->maxConnections;
 
-    for (i = 0; i < mainWidget->maxConnections; i++) {
+    for (i = 0; i < NStatsBuffer; i++) {
         if (mainWidget->StatsBuffer[i].sizetot > 0) {
             TStamp d = ((TStamp) mainWidget->StatsBuffer[i].size * 1000);
             d = d / ((TStamp) mainWidget->StatsBuffer[i].sizetot);
@@ -253,7 +253,7 @@ void ProcessTab::inProcessRefresh()
 
     i = 0;
     if (parsing) i++;
-    for (; i < mainWidget->maxConnections; i++) {
+    for (; i < NStatsBuffer; i++) {
 
         QString st;
         QLabel *ti;
