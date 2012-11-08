@@ -31,16 +31,10 @@ class FinalTab: public QWidget, public Ui_FinalTab
     public:
         FinalTab(QWidget *parent = 0);
     public slots:
-        virtual void translate();
+        void translate();
     private slots:
-//     virtual void onHelp();
-//     virtual void onFinish();
-//     virtual void onNext();
-//     virtual void onBack();
-        virtual void onBrowseLocalWebsite();
-        virtual void onViewLog();
-//     public:
-//         QWidget* mainWidget;
+        void onBrowseLocalWebsite();
+        void onViewLog();
 };
 
 #endif

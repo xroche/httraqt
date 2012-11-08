@@ -46,7 +46,6 @@ class ProcessTab;
 
 #include "./includes/httraq.h"
 
-// #include <iostream.h>
 
 extern httraq* mainWidget;
 
@@ -104,11 +103,13 @@ int scan_end(void)
 int  wrapper_loop(void *carg, httrackp *opt, lien_back* back, int back_max, int back_index, int lien_tot,  int lien_ntot, int stat_time, hts_stat_struct* stats)      // appel� � chaque boucle de HTTrack
 {
     static TStamp prev_mytime = 0; /* ok */
+//     static t_InpInfo SInfo;
     //     static t_InpInfo mainWidget->SInfo; /* ok */
     //
     TStamp mytime;
     long int rate = 0;
     char st[256];
+    char chaine_cat[512];
     //
     int stat_written = -1;
     int stat_updated = -1;
@@ -164,6 +165,7 @@ int  wrapper_loop(void *carg, httrackp *opt, lien_back* back, int back_max, int 
         mainWidget->SInfo.refresh=0;      // pas de refresh
 //     mainWidget->SInfo.refresh=0;      // pas de refresh
         termine_requested=1;
+        mainWidget->mutex.unlock();
 //     WHTT_UNLOCK();
         return 0;
     }
@@ -175,19 +177,13 @@ int  wrapper_loop(void *carg, httrackp *opt, lien_back* back, int back_max, int 
     if (stat_infos>=0)  mainWidget->SInfo.stat_infos=stat_infos;
 
 
-    //if (((tl-last_time)>=100) || ((tl-last_time)<0)) {   // chaque 100 ms
-//     if (mainWidget->SInfo.ask_refresh) {
-// //         qDebug() << "no refresh";
-//         mainWidget->mutex.unlock();
-//         return (mainWidget->termine == 0);
-//     }
+    if (!mainWidget->SInfo.ask_refresh) {
+        mainWidget->mutex.unlock();
+        return 0;
+    }
 
-    //INFILLMEM_LOCKED=1;    // locker interface
-    // OPTI int rate;
+
     mainWidget->SInfo.ask_refresh=0;
-
-    // pour éviter temps cpu consommé trop grand
-    // Sleep(10);
 
     // initialiser ft
     if ((stat_nsocket==-1)) {
@@ -224,16 +220,6 @@ int  wrapper_loop(void *carg, httrackp *opt, lien_back* back, int back_max, int 
     if (stat_warnings >= 0) mainWidget->SInfo.stat_warnings = stat_warnings;
     if (stat_infos >= 0) mainWidget->SInfo.stat_infos = stat_infos;
 
-//   if ( ((mytime - prev_mytime)>100) || ((mytime - prev_mytime)<0) ) {
-#if 0
-
-    if (!mainWidget->SInfo.ask_refresh) {
-        qDebug() << "no refresh";
-        mainWidget->mutex.unlock();
-        return (mainWidget->termine == 0);
-    }
-
-#endif
     strc_int2bytes2 strc, strc2, strc3;
 
     prev_mytime = mytime;
@@ -257,10 +243,10 @@ int  wrapper_loop(void *carg, httrackp *opt, lien_back* back, int back_max, int 
     int M=32;         // idem
 //   qDebug() << "init";
 
-    for (int i = 0; i < NSTATSBUFFER; i++) {
-        mainWidget->StatsBuffer[i].state = "";
-        mainWidget->StatsBuffer[i].name = "";
-        mainWidget->StatsBuffer[i].file = "";
+    for (int i = 0; i < NStatsBuffer; i++) {
+        mainWidget->StatsBuffer[i].state = ""; // etat
+        mainWidget->StatsBuffer[i].name = "";  // nom
+        mainWidget->StatsBuffer[i].file = "";  // fichier
         mainWidget->StatsBuffer[i].url_sav = "";
         mainWidget->StatsBuffer[i].back = 0;
         mainWidget->StatsBuffer[i].size = 0;
@@ -274,7 +260,7 @@ int  wrapper_loop(void *carg, httrackp *opt, lien_back* back, int back_max, int 
 //         StatsBufferback_max=back_max;
 
     for (int k = 0; k < 2; k++) {   // 0: lien en cours 1: autres liens
-        for (int j = 0; (j < 3) && (index < NSTATSBUFFER); j++) {       // passe de priorit�
+        for (int j = 0; (j < 3) && (index < NStatsBuffer); j++) {       // passe de priorit�
 //       int _i;
             int max = 1;
 
@@ -282,7 +268,7 @@ int  wrapper_loop(void *carg, httrackp *opt, lien_back* back, int back_max, int 
                 max = back_max * k;
             }
 
-            for (int _i = 0 + k; (_i < max) && (index < NSTATSBUFFER); _i++) {       // no lien
+            for (int _i = 0 + k; (_i < max) && (index < NStatsBuffer); _i++) {       // no lien
                 int i = (back_index + _i) % back_max;    // commencer par le "premier" (l'actuel)
 //         qDebug() << "a-a";
 //         if (i > NSTATSBUFFER) // not much than buffer max size
@@ -391,18 +377,23 @@ int  wrapper_loop(void *carg, httrackp *opt, lien_back* back, int back_max, int 
                     }
 
 //                                     strcatbuff(s,"/");
-                    s = s + back[i].url_fil;
+                    s += back[i].url_fil;
 
-                    mainWidget->StatsBuffer[index].file = s;
+                    mainWidget->StatsBuffer[index].file = "";
+                    int pos;
+                    pos = s.lastIndexOf('/');
+                    if (pos>=0) {
+                        mainWidget->StatsBuffer[index].file = s.mid(pos+1);
+                    }
 
                     mainWidget->StatsBuffer[index].name = s;
 
-                    if (back[i].r.totalsize > 0) {    // taille pr�d�finie
+                    if (back[i].r.totalsize > 0) {    // taille prédéfinie
                         mainWidget->StatsBuffer[index].sizetot = back[i].r.totalsize;
                         mainWidget->StatsBuffer[index].size = back[i].r.size;
 
-                    } else { // pas de taille pr�d�finie
-                        if (back[i].status == STATUS_READY) {    // pr�t
+                    } else { // pas de taille prédéfinie
+                        if (back[i].status == STATUS_READY) {    // prêt
                             mainWidget->StatsBuffer[index].sizetot = back[i].r.size;
                             mainWidget->StatsBuffer[index].size = back[i].r.size;
 
@@ -421,6 +412,8 @@ int  wrapper_loop(void *carg, httrackp *opt, lien_back* back, int back_max, int 
     }
 //   }
 // qDebug() << "process";
+
+    mainWidget->SInfo.refresh=1;
 
     (*(ProcessTab*)mainWidget->widgets[4]).inProcessRefresh();
 

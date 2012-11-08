@@ -21,8 +21,6 @@
 
 #include <QtGui>
 
-// #include <iostream.h>
-
 #include "./includes/httraq.h"
 #include "./includes/NewProjTab.h"
 
@@ -33,21 +31,9 @@ NewProjTab::NewProjTab(QWidget* parent, Qt::WFlags fl)
 {
 
     setupUi(this);
-//     mainWidget = (httraq*) parent->parent();
-
-//     guiText[0] = label01->text();
-//     guiText[1] = "New project name:";
-//     guiText[2] = label02->text();
 
     label02->setEnabled(false);    // project category disabled
     comboProjCat->setEnabled(false);    // selection too
-
-//     guiText[3] = label04->text();
-//     guiText[4] = "Type a new project name, \nor select existing project to update/resume";
-//     guiText[5] = "New project";
-//     guiText[6] = "Select Path";
-
-//     rebuildDirList();
 
     connect(editBasePath, SIGNAL(textChanged(QString)), this, SLOT(workDirChanged()));
     connect(comboProjName->lineEdit(), SIGNAL(returnPressed()), this, SLOT(projectInfoEntered()));

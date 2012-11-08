@@ -174,7 +174,9 @@ using namespace std;
 // typedef struct lien_back lien_back;
 #endif
 
-#define NSTATSBUFFER 32
+// #define NSTATSBUFFER 32
+#define NStatsBuffer     14
+#define MAX_LEN_INPROGRESS 40
 
 #include "htinterface.h"
 
@@ -369,8 +371,9 @@ class httraq: public QMainWindow, public Ui_MainWindow
         bool inprogress;
         int currentTab;
         int maxConnections;
+        /*static*/
         t_InpInfo SInfo;
-        t_StatsBuffer StatsBuffer[NSTATSBUFFER];
+        t_StatsBuffer StatsBuffer[NStatsBuffer];
         QStringList translateTable;
         QString currentProject;
         QStringList langFiles;

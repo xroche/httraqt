@@ -23,9 +23,6 @@
 #include <QtGui>
 #include "./includes/httraq.h"
 
-// class httraq;
-
-
 
 int main(int argc, char *argv[])
 {

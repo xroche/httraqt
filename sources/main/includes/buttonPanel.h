@@ -22,11 +22,8 @@
 #ifndef BUTTONPANEL_H
 #define BUTTONPANEL_H
 
-// #include "httraq.h"
 #include "ui_buttonPanel.h"
 
-
-// class httraq;
 
 class buttonPanel: public QWidget, public Ui_buttonsForm
 {

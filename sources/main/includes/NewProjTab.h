@@ -22,10 +22,8 @@
 #ifndef NEWPROJECTWIDGET_H
 #define NEWPROJECTWIDGET_H
 
-// #include "httraq.h"
 #include "ui_NewProjTab.h"
 
-// class httraq;
 
 class NewProjTab : public QWidget, public Ui_NewProjTab
 {
