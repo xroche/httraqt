@@ -185,9 +185,11 @@ void ProcessTab::inProcessRefresh()
 
 // qDebug() << "cc";
     if (mainWidget->SInfo.stat_time > 0) {
-        i1->setText(QString::number(mainWidget->SInfo.stat_time));        // time
+        QString st = QString::number(mainWidget->SInfo.stat_time);
+        i1->setText(st);        // time
     } else {
-        i1->setText(QString::number(mainWidget->SInfo.stat_time));          // time
+        QString st = QString::number(mainWidget->SInfo.stat_time);
+        i1->setText(st);          // time
     }
 
     i0->setText(QString::number(mainWidget->SInfo.stat_bytes));       // bytes
@@ -195,7 +197,8 @@ void ProcessTab::inProcessRefresh()
     i2->setText(lnk);    // scanned
 
     if (mainWidget->SInfo.stat_nsocket > 0) {
-        i3->setText(QString::number(mainWidget->SInfo.stat_nsocket));          // socks
+        QString st = QString::number(mainWidget->SInfo.stat_nsocket);
+        i3->setText(st);          // socks
     } else {
         i3->setText("none");       // wait
     }
@@ -353,9 +356,11 @@ void ProcessTab::inProcessRefresh()
         }
     }
 
-    if (info != last_info) {   /* a change */
-        last_info = info;
-        mainWidget->setWindowTitle(last_info);
+    if (info != last_info ) {   /* a change */
+        if (info.length() > 0) {
+            last_info = info;
+            mainWidget->setWindowTitle(last_info);
+        }
     }
 }
 

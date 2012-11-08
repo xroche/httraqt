@@ -529,7 +529,7 @@ void httraq::resetDefaultOptions()
         {"HTTP10", INTEGER, 0},
         {"CheckType", INTEGER, 1},
         {"FollowRobotsTxt", INTEGER, 2},
-        {"Port", INTEGER, 0},
+        {"Port", INTEGER, 21},
 //         {"WorkDir", TEXT, ""}
     };
 }
@@ -554,6 +554,9 @@ void httraq::writeSettings(bool global)
             s->setValue("LASDIR"+QString::number(i), (*iDir));
         }
     } else {
+        if (currentProject.length() == 0)
+            return;
+
         fname = currentWorkDir + "/" + currentProject + "/hts-cache";
         QDir d(fname);
 
@@ -1794,7 +1797,10 @@ void httraq::cmdArgumentsOptions()
     GetProfile("Footer", st);
 
     if (st.length() > 0) {
-        cmdOpt += (" -%F \"" + st+ "\" ");
+        QString stTmp = st;
+        stTmp.remove("<!-- ");
+        stTmp.remove(" -->");
+        cmdOpt += (" -%F \"" + stTmp+ "\" ");
     }
 
     GetProfile("Proxy", st);

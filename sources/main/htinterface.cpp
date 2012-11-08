@@ -383,10 +383,11 @@ int  wrapper_loop(void *carg, httrackp *opt, lien_back* back, int back_max, int 
                     int pos;
                     pos = s.lastIndexOf('/');
                     if (pos>=0) {
-                        mainWidget->StatsBuffer[index].file = s.mid(pos+1);
+                        mainWidget->StatsBuffer[index].name = s.mid(pos+1);
+
                     }
 
-                    mainWidget->StatsBuffer[index].name = s;
+                    mainWidget->StatsBuffer[index].file = s;
 
                     if (back[i].r.totalsize > 0) {    // taille prédéfinie
                         mainWidget->StatsBuffer[index].sizetot = back[i].r.totalsize;
@@ -527,24 +528,24 @@ void httraq_main()
     mainWidget->global_opt = hts_create_opt();
 
     htswrap_add(mainWidget->global_opt, "init", (void*)wrapper_init);
-    htswrap_add(mainWidget->global_opt, "free", (void*) wrapper_uninit);
+    htswrap_add(mainWidget->global_opt, "uninit", (void*) wrapper_uninit);
     htswrap_add(mainWidget->global_opt, "start", (void*) wrapper_start);
-    htswrap_add(mainWidget->global_opt, "change-options", (void*) wrapper_chopt);
     htswrap_add(mainWidget->global_opt, "end", (void*) wrapper_end);
-    htswrap_add(mainWidget->global_opt, "check-html", (void*) wrapper_checkhtml);
-    htswrap_add(mainWidget->global_opt, "loop", (void*) wrapper_loop);
+    htswrap_add(mainWidget->global_opt, "chopt", (void*) wrapper_chopt);
+    htswrap_add(mainWidget->global_opt, "check_html", (void*) wrapper_checkhtml);
     htswrap_add(mainWidget->global_opt, "query",(void*)wrapper_query);
     htswrap_add(mainWidget->global_opt, "query2",(void*)wrapper_query2);
     htswrap_add(mainWidget->global_opt, "query3",(void*)wrapper_query3);
-    htswrap_add(mainWidget->global_opt, "check-link", (void*) wrapper_check);
+    htswrap_add(mainWidget->global_opt, "loop", (void*) wrapper_loop);
+    htswrap_add(mainWidget->global_opt, "check_link", (void*) wrapper_check);
     htswrap_add(mainWidget->global_opt, "pause", (void*) wrapper_pause);
-    htswrap_add(mainWidget->global_opt, "save-file", (void*) wrapper_filesave);
-    htswrap_add(mainWidget->global_opt, "save-name", (void*) wrapper_savename);
-    htswrap_add(mainWidget->global_opt, "link-detected", (void*) wrapper_linkdetected);
-    htswrap_add(mainWidget->global_opt, "transfer-status", (void*) wrapper_xfrstatus);
+    htswrap_add(mainWidget->global_opt, "save_file", (void*) wrapper_filesave);
+    htswrap_add(mainWidget->global_opt, "save_name", (void*) wrapper_savename);
+//     htswrap_add(mainWidget->global_opt, "link-detected", (void*) wrapper_linkdetected);
+//     htswrap_add(mainWidget->global_opt, "transfer-status", (void*) wrapper_xfrstatus);
 
 //     mainWidget->lst = mainWidget->cmdOpt.split(" "); // das hier ist falsch!
-    string cmdPar = mainWidget->cmdOpt.toLatin1().data();
+    string cmdPar = mainWidget->cmdOpt.toAscii().data();
     qDebug() << mainWidget->cmdOpt;
 //   char _argv[][256];// = {"httraqt" , "http://www.heise.de" , "-r2" , "+*" , ""  };
 //   char* argv[256];//      = {NULL           , NULL    , NULL  , NULL        , NULL};
@@ -584,6 +585,7 @@ void httraq_main()
             }
 //             qDebug() << p << argc;
             argv[argc++]=p;
+            argv[argc]= NULL;
 
             p=next_token(p,0);    // prochain token
             if (p) {
