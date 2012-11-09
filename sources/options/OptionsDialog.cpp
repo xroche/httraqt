@@ -25,7 +25,7 @@
 #include "./includes/OptionsDialog.h"
 
 
-extern httraq* mainWidget;
+extern HTTraQt* mainWidget;
 
 OptionsDialog::OptionsDialog(QWidget* parent, Qt::WFlags fl)
     : QDialog(parent, fl)

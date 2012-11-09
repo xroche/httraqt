@@ -230,13 +230,13 @@ typedef struct {
 
 QString translateString(const QString id);
 
-class httraq: public QMainWindow, public Ui_MainWindow
+class HTTraQt: public QMainWindow, public Ui_MainWindow
 {
         Q_OBJECT
 
     public:
-        httraq(QWidget* parent = 0, Qt::WindowFlags flags = 0);
-        ~httraq();
+        HTTraQt(QWidget* parent = 0, Qt::WindowFlags flags = 0);
+        ~HTTraQt();
         bool rebuildWorkDirView();
         void activatePage(int pagenum);
 
@@ -249,6 +249,7 @@ class httraq: public QMainWindow, public Ui_MainWindow
         void getMainOptionsFromGUI();
         void setMainOptionsToGUI();
 
+        void readGUISettings();
         void readSettings(bool global);
         void writeSettings(bool global);
 

@@ -23,7 +23,7 @@
 #include "./includes/ConfirmTab.h"
 
 // class httraq;
-extern httraq* mainWidget;
+// extern HTTraQt* mainWidget;
 
 ConfirmTab::ConfirmTab(QWidget *parent) : QWidget(parent)
 {

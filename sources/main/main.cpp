@@ -1,6 +1,7 @@
 /***************************************************************************
  * C++ Implementation:                                                     *
  * Copyright (C) 2012 by Eduard Kalinowski                                 *
+ * Germany, Lower Saxony, Hanover                                          *
  * eduard_kalinowski@yahoo.de                                              *
  *                                                                         *
  * HTTraQt is free software; you can redistribute it and/or                *
@@ -36,8 +37,8 @@ int main(int argc, char *argv[])
     splash->show();
     splash->showMessage(QObject::tr(PROGRAM_FULL_NAME), Qt::AlignLeft | Qt::AlignBottom);
 #endif
-    httraq* mainWidget;
-    mainWidget = new httraq(0, Qt::Window);
+    HTTraQt* mainWidget;
+    mainWidget = new HTTraQt(0, Qt::Window);
     mainWidget->setLangGUI();
     mainWidget->setWindowTitle(PROGRAM_NAME);
 

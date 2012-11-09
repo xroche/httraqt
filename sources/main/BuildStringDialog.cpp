@@ -26,7 +26,7 @@
 
 // #include <iostream.h>
 
-extern httraq* mainWidget;
+extern HTTraQt* mainWidget;
 
 
 BuildStringDialog::BuildStringDialog(QWidget *parent)

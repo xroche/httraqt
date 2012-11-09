@@ -24,7 +24,7 @@
 #include "./includes/httraq.h"
 #include "./includes/NewProjTab.h"
 
-extern httraq* mainWidget;
+extern HTTraQt* mainWidget;
 
 NewProjTab::NewProjTab(QWidget* parent, Qt::WFlags fl)
     : QWidget(parent/*,name*/, fl)

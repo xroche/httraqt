@@ -23,7 +23,7 @@
 #include "./includes/buttonPanel.h"
 
 
-extern httraq* mainWidget;
+extern HTTraQt* mainWidget;
 
 buttonPanel::buttonPanel(QWidget *parent)
     : QWidget(parent)

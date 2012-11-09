@@ -45,7 +45,7 @@ class OptionsDialog;
 class ProcessTab;
 
 
-httraq* mainWidget;
+HTTraQt* mainWidget;
 
 using namespace std;
 
@@ -61,7 +61,7 @@ void MyThread::run()
     httraq_main();
 }
 
-void httraq::launch()
+void HTTraQt::launch()
 {
     cmdArgumentsOptions();
 
@@ -71,7 +71,7 @@ void httraq::launch()
 }
 
 
-httraq::httraq(QWidget* parent, Qt::WindowFlags flags)
+HTTraQt::HTTraQt(QWidget* parent, Qt::WindowFlags flags)
     : QMainWindow(parent, flags)
 {
     setupUi(this);
@@ -124,6 +124,8 @@ httraq::httraq(QWidget* parent, Qt::WindowFlags flags)
 
     resetDefaultOptions();
 
+    readGUISettings();
+
     readSettings(true); // global settings
 
     statusBar()->showMessage("Current directory: " + currentWorkDir);
@@ -150,18 +152,18 @@ httraq::httraq(QWidget* parent, Qt::WindowFlags flags)
     activatePage(0);
 }
 
-bool httraq::treeItemClicked(const QModelIndex &m)
+bool HTTraQt::treeItemClicked(const QModelIndex &m)
 {
     treeView->resizeColumnToContents(0);
 }
 
 
-bool httraq::rebuildWorkDirView()
+bool HTTraQt::rebuildWorkDirView()
 {
     if (currentWorkDir.length() == 0)
         currentWorkDir = QDir::homePath() + "/My Web Sites";
 
-    currentWorkDir = translateString(QDir::homePath() + "/My Web Sites");
+//     currentWorkDir = QDir::homePath() + "/My Web Sites";
 
     QDir wDir(currentWorkDir);
     if (wDir.exists() == false) {
@@ -174,7 +176,7 @@ bool httraq::rebuildWorkDirView()
 }
 
 
-bool httraq::checkContinue(QString projectDir)
+bool HTTraQt::checkContinue(QString projectDir)
 {
     QString st1, st2;
 
@@ -199,7 +201,7 @@ bool httraq::checkContinue(QString projectDir)
     return false;
 }
 
-void httraq::contextMenuEvent(QContextMenuEvent *)
+void HTTraQt::contextMenuEvent(QContextMenuEvent *)
 {
 #if 0
     QMenu* contextMenu = new QMenu("boo", this);
@@ -224,7 +226,7 @@ void httraq::contextMenuEvent(QContextMenuEvent *)
 }
 
 
-void httraq::displayProgressMsg()
+void HTTraQt::displayProgressMsg()
 {
     QByteArray msg;
     QString result;
@@ -242,7 +244,7 @@ void httraq::displayProgressMsg()
 //     return;
 }
 
-void httraq::displayOutputMsg()
+void HTTraQt::displayOutputMsg()
 {
     QString line;
 
@@ -256,7 +258,7 @@ void httraq::displayOutputMsg()
 }
 
 // // reprise possible?
-// int httraq::check_continue(char* pathlog)
+// int HTTraQt::check_continue(char* pathlog)
 // {
 //     char catbuff[CATBUFF_SIZE];
 //     char catbuff2[CATBUFF_SIZE];
@@ -288,11 +290,11 @@ void httraq::displayOutputMsg()
 //     return 0;
 // }
 
-void httraq::processFinished(int exitCode, QProcess::ExitStatus exitStatus)
+void HTTraQt::processFinished(int exitCode, QProcess::ExitStatus exitStatus)
 {
 }
 
-void httraq::createActions()
+void HTTraQt::createActions()
 {
 //     newProjAct->setShortcut ( tr ( "Ctrl+N" ) );
     newProjAct->setStatusTip(tr("Create a new project"));
@@ -382,7 +384,7 @@ void httraq::createActions()
 }
 
 
-void httraq::createToolBars()
+void HTTraQt::createToolBars()
 {
 //     fileToolBar()->addToolBar(tr("File"));
 //     fileToolBar->addAction(newLetterAct);
@@ -394,13 +396,13 @@ void httraq::createToolBars()
 }
 
 
-void httraq::createStatusBar()
+void HTTraQt::createStatusBar()
 {
     statusBar()->showMessage(tr("Ready"));
 }
 
 
-void httraq::getOptions()
+void HTTraQt::getOptions()
 {
     QString fname;
     if (currentProject.length() > 0) {
@@ -445,7 +447,7 @@ QString translateString(const QString mess)
 
 
 
-void httraq::resetDefaultOptions()
+void HTTraQt::resetDefaultOptions()
 {
     prOptions.clear();
 
@@ -535,7 +537,7 @@ void httraq::resetDefaultOptions()
 }
 
 
-void httraq::writeSettings(bool global)
+void HTTraQt::writeSettings(bool global)
 {
     QSettings* s;
     QString fname;
@@ -579,9 +581,18 @@ void httraq::writeSettings(bool global)
     }
 }
 
+void HTTraQt::readGUISettings()
+{
+    QSettings* s;
+    s = new QSettings("KarboSoft", "HTTraQt");
 
+    QPoint pos = s->value("pos", QPoint(200, 200)).toPoint();
+    QSize size = s->value("size", QSize(840, 640)).toSize();
+    resize(size);
+    move(pos);
+}
 
-void httraq::readSettings(bool global)
+void HTTraQt::readSettings(bool global)
 {
     QSettings* s;
     QString fname;
@@ -590,11 +601,6 @@ void httraq::readSettings(bool global)
     QString text;
 
     if (global == true) {
-        s = new QSettings("KarboSoft", "HTTraQt");
-        QPoint pos = s->value("pos", QPoint(200, 200)).toPoint();
-        QSize size = s->value("size", QSize(840, 640)).toSize();
-        resize(size);
-        move(pos);
         currentLang = s->value("LANGUAGE", "English").toString();
         currentProject = s->value("LASTPROJ").toString();
 
@@ -607,7 +613,7 @@ void httraq::readSettings(bool global)
                 lastDirs << d;
         }
 
-        currentWorkDir = s->value("WorkDir", translateString(QDir::homePath() + "/My Web Sites")).toString();
+        currentWorkDir = s->value("WorkDir", QDir::homePath() + "/My Web Sites").toString();
     } else {
         fname = currentWorkDir + "/" + currentProject + "/hts-cache/linprofile.ini";
         if (QFile::exists(fname) == false) { // not exists
@@ -647,7 +653,7 @@ void httraq::readSettings(bool global)
 }
 
 
-void httraq::activatePage(int pageNum)
+void HTTraQt::activatePage(int pageNum)
 {
     switch (pageNum) {
         case 0: {
@@ -753,14 +759,14 @@ void httraq::activatePage(int pageNum)
 
 
 
-httraq::~httraq()
+HTTraQt::~HTTraQt()
 {
 //     writeSettings();
 //     saveHistory();
 //     delete printer;
 }
 
-bool httraq::readLangDir()
+bool HTTraQt::readLangDir()
 {
     QString lngDirName;
 
@@ -834,7 +840,7 @@ bool httraq::readLangDir()
     return (found);
 }
 
-void httraq::setLang(QAction* mnu)
+void HTTraQt::setLang(QAction* mnu)
 {
     QString lngStr;
     mnu = langGroup->checkedAction();
@@ -856,12 +862,11 @@ void httraq::setLang(QAction* mnu)
 
     setLangGUI();
 
-    currentWorkDir = translateString(QDir::homePath() + "/My Web Sites");
-
-
+//     currentWorkDir = QDir::homePath() + "/My Web Sites";
 }
 
-bool httraq::getLangTable()
+
+bool HTTraQt::getLangTable()
 {
     QString ll;
     QString lang = currentLang;
@@ -927,7 +932,7 @@ bool httraq::getLangTable()
 }
 
 
-void httraq::setLangGUI()
+void HTTraQt::setLangGUI()
 {
 //     qDebug() << currentLang;
 
@@ -944,7 +949,7 @@ void httraq::setLangGUI()
     rebuildWorkDirView();
 }
 
-void httraq::translateActions(QAction* act, const QString& str)
+void HTTraQt::translateActions(QAction* act, const QString& str)
 {
     QString tmp;
     int posTab;
@@ -964,7 +969,7 @@ void httraq::translateActions(QAction* act, const QString& str)
     }
 }
 
-void httraq::translateActions()
+void HTTraQt::translateActions()
 {
 //     menubar;
     buttonsWidget->translate();
@@ -1049,35 +1054,35 @@ void httraq::translateActions()
 }
 
 
-void httraq::newProject()
+void HTTraQt::newProject()
 {
 }
 
-void httraq::openProject()
+void HTTraQt::openProject()
 {
 }
 
-void httraq::saveProject()
-{
-}
-
-
-void httraq::deleteProject()
+void HTTraQt::saveProject()
 {
 }
 
 
-void httraq::browseSites()
-{
-}
-
-void httraq::recent()
+void HTTraQt::deleteProject()
 {
 }
 
 
+void HTTraQt::browseSites()
+{
+}
 
-void httraq::quit()
+void HTTraQt::recent()
+{
+}
+
+
+
+void HTTraQt::quit()
 {
 //   QMessageBox::information(this, "hghg", "ghg");
     writeSettings(true);
@@ -1086,69 +1091,69 @@ void httraq::quit()
     qApp->quit();
 }
 
-void httraq::loadDefaultOptions()
+void HTTraQt::loadDefaultOptions()
 {
 }
 
-void httraq::saveDefaultOptions()
+void HTTraQt::saveDefaultOptions()
 {
 }
 
-void httraq::resetToDefault()
+void HTTraQt::resetToDefault()
 {
 }
 
-void httraq::loadOptions()
+void HTTraQt::loadOptions()
 {
 }
 
-void httraq::saveOptionsAs()
-{
-}
-
-
-void httraq::modifyOptions()
+void HTTraQt::saveOptionsAs()
 {
 }
 
 
-void httraq::pauseTransfer()
+void HTTraQt::modifyOptions()
 {
 }
 
-void httraq::viewLog()
+
+void HTTraQt::pauseTransfer()
 {
 }
 
-void httraq::viewErrorLog()
+void HTTraQt::viewLog()
 {
 }
 
-void httraq::viewTransfers()
+void HTTraQt::viewErrorLog()
 {
 }
 
-void httraq::hideWindow()
+void HTTraQt::viewTransfers()
 {
 }
 
-void httraq::windowStatusBar()
+void HTTraQt::hideWindow()
 {
 }
 
-void httraq::splitWindow()
+void HTTraQt::windowStatusBar()
 {
 }
 
-void httraq::checkUpdates()
+void HTTraQt::splitWindow()
 {
 }
 
-void httraq::contens()
+void HTTraQt::checkUpdates()
 {
 }
 
-void httraq::closeEvent(QCloseEvent* ce)
+void HTTraQt::contens()
+{
+}
+
+void HTTraQt::closeEvent(QCloseEvent* ce)
 {
 //     saveHistory();
     writeSettings(true);
@@ -1158,12 +1163,12 @@ void httraq::closeEvent(QCloseEvent* ce)
     return;
 }
 
-void httraq::aboutQt()
+void HTTraQt::aboutQt()
 {
     QMessageBox::aboutQt(this, PROGRAM_NAME);
 }
 
-void httraq::about()
+void HTTraQt::about()
 {
     AboutDialog *ad;
     ad = new AboutDialog();
@@ -1175,14 +1180,14 @@ void httraq::about()
 }
 
 // modif RX 10/10/98 pour gestion des , et des tabs
-void httraq::StripControls(QString &st)
+void HTTraQt::StripControls(QString &st)
 {
     st.simplified();
     st.replace("  ", " ");
 }
 
 // modifs RX 10/10/98: gestion des ,
-QString httraq::change(char* chaine, char c)
+QString HTTraQt::change(char* chaine, char c)
 {
     int comma = 1;
     int first = 1;
@@ -1222,7 +1227,7 @@ QString httraq::change(char* chaine, char c)
 
 
 // Ecriture profiles
-void httraq::profile_code(QString& from)
+void HTTraQt::profile_code(QString& from)
 {
     from.replace("%%", "%");    // delete double entries
     from.replace("%", "%%");
@@ -1231,7 +1236,7 @@ void httraq::profile_code(QString& from)
     from.replace("\t", "%09");
 }
 
-void httraq::profile_decode(QString& from)
+void HTTraQt::profile_decode(QString& from)
 {
     from.replace("%0d", "\r");
     from.replace("%0a", "\n");
@@ -1239,7 +1244,7 @@ void httraq::profile_decode(QString& from)
     from.replace("%%", "%");
 }
 
-void httraq::SetProfile(QString variName, int &val)
+void HTTraQt::SetProfile(QString variName, int &val)
 {
     QVector<options>::iterator iopt;
     if (variName.length() < 1) {
@@ -1257,7 +1262,7 @@ void httraq::SetProfile(QString variName, int &val)
     }
 }
 
-void  httraq::SetProfile(QString variName, QString &val)
+void  HTTraQt::SetProfile(QString variName, QString &val)
 {
     QVector<options>::iterator iopt;
     if (variName.length() < 1) {
@@ -1275,7 +1280,7 @@ void  httraq::SetProfile(QString variName, QString &val)
     }
 }
 
-void httraq::GetProfile(QString variName, int &val)
+void HTTraQt::GetProfile(QString variName, int &val)
 {
     QVector<options>::iterator iopt;
 
@@ -1295,7 +1300,7 @@ void httraq::GetProfile(QString variName, int &val)
     }
 }
 
-void httraq::GetProfile(QString variName, QString &val)
+void HTTraQt::GetProfile(QString variName, QString &val)
 {
     QVector<options>::iterator iopt;
 
@@ -1315,7 +1320,7 @@ void httraq::GetProfile(QString variName, QString &val)
 }
 
 
-void httraq::getMainOptionsFromGUI()
+void HTTraQt::getMainOptionsFromGUI()
 {
     QString str;
     QStringList sList;
@@ -1340,7 +1345,7 @@ void httraq::getMainOptionsFromGUI()
     SetProfile("CurrentURLList", str);
 }
 
-void httraq::cmdArgumentsOptions()
+void HTTraQt::cmdArgumentsOptions()
 {
     QString st;
     int n;
@@ -1870,7 +1875,7 @@ void httraq::cmdArgumentsOptions()
 }
 
 
-void httraq::setMainOptionsToGUI()
+void HTTraQt::setMainOptionsToGUI()
 {
     QString str;
     QStringList sList;
@@ -1900,7 +1905,7 @@ void httraq::setMainOptionsToGUI()
 
 
 
-int httraq::EngineHtmlPreprocess(char** html, int* len, const char* url_address, const char* url_file)
+int HTTraQt::EngineHtmlPreprocess(char** html, int* len, const char* url_address, const char* url_file)
 {
 #if 0
     ATLTRACE(__FUNCTION__ " : preprocessing %s%s (%d bytes)\r\n", url_address, url_file, *len);
@@ -1908,7 +1913,7 @@ int httraq::EngineHtmlPreprocess(char** html, int* len, const char* url_address,
     return 1;
 }
 
-int httraq::EngineHtmlPostProcess(char** html, int* len, const char* url_address, const char* url_file)
+int HTTraQt::EngineHtmlPostProcess(char** html, int* len, const char* url_address, const char* url_file)
 {
 #if 0
     ATLTRACE(__FUNCTION__ " : postprocessing %s%s (%d bytes)\r\n", url_address, url_file, *len);
@@ -1934,11 +1939,11 @@ void htinfo_state_url(char* chaine)
 }
 
 
-void httraq::EngineFilesave(const char* file)
+void HTTraQt::EngineFilesave(const char* file)
 {
 }
 
-void httraq::EngineFilesave2(const char* adr, const char* fil, const char* save, int is_new, int is_modified, int not_updated)
+void HTTraQt::EngineFilesave2(const char* adr, const char* fil, const char* save, int is_new, int is_modified, int not_updated)
 {
 //  ATLTRACE(__FUNCTION__ " : saving %s%s as %s (new=%d, modified=%d, notupdated=%d)\r\n", adr, fil, save, is_new, is_modified, not_updated);
 }
@@ -1979,7 +1984,7 @@ void htinfo_errors(QString chaine)
 //   kMirrorViewGlobal->errors->setText ( i18n ( chaine ) );
 }
 
-bool httraq::RemoveEmptyDir(QString path)
+bool HTTraQt::RemoveEmptyDir(QString path)
 {
     if (QMessageBox::question(this, "remove", "are you sure?") == QMessageBox::No) {
         return false;
@@ -2036,13 +2041,13 @@ bool httraq::RemoveEmptyDir(QString path)
 }
 
 
-int  httraq::EngineLinkdetected(char* link)
+int  HTTraQt::EngineLinkdetected(char* link)
 {
 }
 
 
 // Reconstruire index g�n�ral!
-void httraq::BuildTopIndex(bool check_empty)
+void HTTraQt::BuildTopIndex(bool check_empty)
 {
 #if 0
     CWaitCursor wait;

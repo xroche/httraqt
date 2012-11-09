@@ -49,7 +49,7 @@ extern "C" {
 #include "includes/ProcessTab.h"
 #include "includes/httraq.h"
 
-extern httraq* mainWidget;
+extern HTTraQt* mainWidget;
 
 
 ProcessTab::ProcessTab(QWidget *parent)
@@ -356,7 +356,7 @@ void ProcessTab::inProcessRefresh()
         }
     }
 
-    if (info != last_info ) {   /* a change */
+    if (info != last_info) {    /* a change */
         if (info.length() > 0) {
             last_info = info;
             mainWidget->setWindowTitle(last_info);

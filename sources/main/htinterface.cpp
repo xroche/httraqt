@@ -1,6 +1,7 @@
 /***************************************************************************
  * C++ Implementation:                                                     *
  * Copyright (C) 2012 by Eduard Kalinowski                                 *
+ * Germany, Lower Saxony, Hanover                                          *
  * eduard_kalinowski@yahoo.de                                              *
  *                                                                         *
  * HTTraQt is free software; you can redistribute it and/or                *
@@ -47,7 +48,7 @@ class ProcessTab;
 #include "./includes/httraq.h"
 
 
-extern httraq* mainWidget;
+extern HTTraQt* mainWidget;
 
 class MainWindow;
 
@@ -77,6 +78,7 @@ void wrapper_init(void)
     }
 
 #endif
+    wrapper_loop(NULL, NULL, NULL, 0, 0, 0, 0, NULL, 0);
 }
 
 

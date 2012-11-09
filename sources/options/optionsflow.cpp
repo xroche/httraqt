@@ -24,7 +24,7 @@
 #include "./includes/OptionsDialog.h"
 #include "../main/includes/httraq.h"
 
-extern httraq* mainWidget;
+extern HTTraQt* mainWidget;
 
 
 

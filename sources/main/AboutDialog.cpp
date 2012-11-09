@@ -28,7 +28,7 @@
 #include "../icons/paypal_d.h"
 #include "../icons/httraqt_icon.h"
 
-extern httraq* mainWidget;
+extern HTTraQt* mainWidget;
 
 
 AboutDialog::AboutDialog(QWidget *parent)

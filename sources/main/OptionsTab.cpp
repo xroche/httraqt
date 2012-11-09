@@ -28,7 +28,7 @@
 
 class InsertUrlDialog;
 
-extern httraq* mainWidget;
+extern HTTraQt* mainWidget;
 
 OptionsTab::OptionsTab(QWidget *parent)
     : QWidget(parent)

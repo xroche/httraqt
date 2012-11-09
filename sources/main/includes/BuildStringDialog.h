@@ -25,7 +25,7 @@
 #include "httraq.h"
 #include "ui_BuildStringDialog.h"
 
-class httraq;
+class HTTraQt;
 
 
 class BuildStringDialog: public QDialog, public Ui_BuildStringDialog

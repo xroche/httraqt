@@ -22,13 +22,12 @@
 #include "./includes/httraq.h"
 #include "./includes/FinalTab.h"
 
-extern httraq* mainWidget;
+// extern httraq* mainWidget;
 
 FinalTab::FinalTab(QWidget *parent)
     : QWidget(parent)
 {
     setupUi(this);
-//   mainWidget = parent;
 }
 
 void FinalTab::translate()

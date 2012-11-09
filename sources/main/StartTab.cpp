@@ -24,7 +24,7 @@
 #include "../icons/httraqt_icon.h"
 #include "./includes/httraq.h"
 
-extern httraq* mainWidget;
+extern HTTraQt* mainWidget;
 
 
 StartTab::StartTab(QWidget *parent)
