@@ -25,7 +25,8 @@
 
 #include "./includes/httraq.h"
 #include "./includes/AboutDialog.h"
-#include "../icons/paypal_d.h"
+#include "../icons/btn_donate.h"
+// #include "../icons/paypal_d.h"
 #include "../icons/httraqt_icon.h"
 
 extern HTTraQt* mainWidget;
@@ -38,7 +39,7 @@ AboutDialog::AboutDialog(QWidget *parent)
 
     translate();
     connect(toolButton, SIGNAL(clicked()), this, SLOT(onPayPal()));
-    toolButton->setIcon(QIcon(paypal_d_xpm));
+    toolButton->setIcon(QIcon(btn_donate_xpm));
     label_2->setPixmap(QPixmap(httraq_xpm));
 }
 
