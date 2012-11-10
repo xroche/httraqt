@@ -500,7 +500,6 @@ void HTTraQt::resetDefaultOptions()
         {"CheckType", INTEGER, 1},
         {"FollowRobotsTxt", INTEGER, 2},
         {"Port", INTEGER, 21},
-//         {"WorkDir", TEXT, ""}
     };
 }
 
@@ -555,6 +554,7 @@ void HTTraQt::writeSettings(bool global)
         }
 
         fname += "/linprofile.ini";
+//         qDebug() << fname;
         s = new QSettings(fname, QSettings::IniFormat);
     }
 
@@ -578,6 +578,18 @@ void HTTraQt::readGUISettings()
     QSize size = s->value("size", QSize(840, 640)).toSize();
     resize(size);
     move(pos);
+
+    currentLang = s->value("LANGUAGE", "English").toString();
+    currentProject = s->value("LASTPROJ").toString();
+
+    for (int i=0; i<8; i++) {
+        QString d = s->value("LASDIR"+QString::number(i)).toString();
+        QDir dr;
+        if (d.length() == 0)
+            break;
+        if (dr.exists(d) == true)
+            lastDirs << d;
+    }
 }
 
 void HTTraQt::readSettings(bool global)
@@ -590,19 +602,6 @@ void HTTraQt::readSettings(bool global)
 
     if (global == true) {
         s = new QSettings("KarboSoft", "HTTraQt");
-
-        currentLang = s->value("LANGUAGE", "English").toString();
-        currentProject = s->value("LASTPROJ").toString();
-
-        for (int i=0; i<8; i++) {
-            QString d = s->value("LASDIR"+QString::number(i)).toString();
-            QDir dr;
-            if (d.length() == 0)
-                break;
-            if (dr.exists(d) == true)
-                lastDirs << d;
-        }
-
         currentWorkDir = s->value("WorkDir", QDir::homePath() + "/My Web Sites").toString();
     } else {
         fname = currentWorkDir + "/" + currentProject + "/linprofile.ini";
