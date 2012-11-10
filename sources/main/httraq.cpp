@@ -257,38 +257,6 @@ void HTTraQt::displayOutputMsg()
     qDebug() << "displayOutputMsg:" << line ;
 }
 
-// // reprise possible?
-// int HTTraQt::check_continue(char* pathlog)
-// {
-//     char catbuff[CATBUFF_SIZE];
-//     char catbuff2[CATBUFF_SIZE];
-//     char catbuff3[CATBUFF_SIZE];
-//     string path_log;
-//
-//     path_log = pathlog;
-// //     strcpybuff(path_log,pathlog);
-//     if (strlen(path_log)>0)
-//         if ((path_log[strlen(path_log)-1]!='/') && (path_log[strlen(path_log)-1]!='\\'))
-//             strcatbuff(path_log,"/");
-//     if (
-//         fexist(fconcat(catbuff,path_log,"hts-cache/new.zip"))
-//         ||
-//         (fexist(fconcat(catbuff2,path_log,"hts-cache/new.dat"))) && (fexist(fconcat(catbuff3,path_log,"hts-cache/new.ndx")))
-//     ) {  // il existe déja un cache précédent.. renommer
-//         //if (fexist(fconcat(path_log,"hts-cache/doit.log"))) {    // un cache est présent
-//         return 1;
-//         //}
-//     }
-//     if (
-//         fexist(fconcat(catbuff,path_log,"hts-cache/old.zip"))
-//         ||
-//         (fexist(fconcat(catbuff2,path_log,"hts-cache/old.dat"))) && (fexist(fconcat(catbuff3,path_log,"hts-cache/old.ndx")))
-//     ) {  // il existe déja un ancien cache précédent.. renommer
-//         return 1;
-//     }
-//     AfxMessageBox(LANG(LANG_F2 /*"There is no cache in the directory indicated\nWinHTTrack can not find any interrupted mirror!"*/),MB_OK+MB_ICONSTOP);
-//     return 0;
-// }
 
 void HTTraQt::processFinished(int exitCode, QProcess::ExitStatus exitStatus)
 {
@@ -406,7 +374,7 @@ void HTTraQt::getOptions()
 {
     QString fname;
     if (currentProject.length() > 0) {
-        fname = currentWorkDir + "/" + currentProject +"/hts-cache/linprofile.ini";
+        fname = currentWorkDir + "/" + currentProject +"linprofile.ini";
 
         if (QFile::exists(fname) == true) {
             currentOptionsFile = fname;
@@ -536,6 +504,23 @@ void HTTraQt::resetDefaultOptions()
     };
 }
 
+void HTTraQt::writeGUI(void)
+{
+    QSettings* s;
+    s = new QSettings("KarboSoft", "HTTraQt");
+    s->setValue("pos", pos());
+    s->setValue("size", size());
+    s->setValue("WorkDir", currentWorkDir);
+    s->setValue("LANGUAGE", currentLang);
+    s->setValue("LASTPROJ", currentProject);
+    int i=0;
+    for (QStringList::Iterator iDir = lastDirs.begin(); iDir != lastDirs.end(); iDir++, i++) {
+        if (i > 8) { // max last dirs
+            break;
+        }
+        s->setValue("LASDIR"+QString::number(i), (*iDir));
+    }
+}
 
 void HTTraQt::writeSettings(bool global)
 {
@@ -559,11 +544,14 @@ void HTTraQt::writeSettings(bool global)
         if (currentProject.length() == 0)
             return;
 
-        fname = currentWorkDir + "/" + currentProject + "/hts-cache";
+        fname = currentWorkDir + "/" + currentProject/* + "/hts-cache"*/;
         QDir d(fname);
 
         if (d.exists() == false) {
             d.mkpath((const QString) fname);
+        }
+        if (d.mkpath( fname + "/hts-cache" ) == false) {
+            qDebug() << "can not create";
         }
 
         fname += "/linprofile.ini";
@@ -601,6 +589,8 @@ void HTTraQt::readSettings(bool global)
     QString text;
 
     if (global == true) {
+        s = new QSettings("KarboSoft", "HTTraQt");
+
         currentLang = s->value("LANGUAGE", "English").toString();
         currentProject = s->value("LASTPROJ").toString();
 
@@ -615,7 +605,7 @@ void HTTraQt::readSettings(bool global)
 
         currentWorkDir = s->value("WorkDir", QDir::homePath() + "/My Web Sites").toString();
     } else {
-        fname = currentWorkDir + "/" + currentProject + "/hts-cache/linprofile.ini";
+        fname = currentWorkDir + "/" + currentProject + "/linprofile.ini";
         if (QFile::exists(fname) == false) { // not exists
             s = new QSettings("KarboSoft", "HTTraQt");
         } else {
@@ -711,7 +701,7 @@ void HTTraQt::activatePage(int pageNum)
                 }
             }
 
-            writeSettings(true);
+//             writeSettings(true);
 
             currentTab = 3;
 
@@ -761,6 +751,7 @@ void HTTraQt::activatePage(int pageNum)
 
 HTTraQt::~HTTraQt()
 {
+    writeGUI();
 //     writeSettings();
 //     saveHistory();
 //     delete printer;
@@ -1085,7 +1076,8 @@ void HTTraQt::recent()
 void HTTraQt::quit()
 {
 //   QMessageBox::information(this, "hghg", "ghg");
-    writeSettings(true);
+//     writeSettings(true);
+    writeGUI();
     writeSettings(false);
 
     qApp->quit();
@@ -1156,7 +1148,8 @@ void HTTraQt::contens()
 void HTTraQt::closeEvent(QCloseEvent* ce)
 {
 //     saveHistory();
-    writeSettings(true);
+//     writeSettings(true);
+    writeGUI();
     writeSettings(false);
 
     ce->accept();
@@ -1359,16 +1352,9 @@ void HTTraQt::cmdArgumentsOptions()
     GetProfile("LastAction", laction);
 
     QString array;
-    array = "wWgY!i";
+    array = "wWgY!i/";
 
     choixdeb = array.at(action);
-
-    if (action > 4) {
-        if (action == laction)
-            choixdeb = 'i';
-        else
-            choixdeb = '/';
-    }
 
     if (choixdeb != 'W')
         cmdOpt += "q";

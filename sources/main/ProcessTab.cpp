@@ -231,6 +231,7 @@ void ProcessTab::inProcessRefresh()
 
     i7->setText(tempo);
 
+
 //         }
 //   parsing = 0;
     /*if (!parsing) */

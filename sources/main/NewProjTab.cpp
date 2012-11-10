@@ -76,6 +76,9 @@ bool NewProjTab::testIt()
         }
     }
 
+    mainWidget->currentWorkDir = baseDir;//editBasePath->text();
+
+
     QString projName = comboProjName->currentText();
 
     if (projName.length() <= 0) {
@@ -83,23 +86,25 @@ bool NewProjTab::testIt()
         return (false);
     }
 
-    mainWidget->currentProject = comboProjName->currentText();
+    QString newPrDir = baseDir + "/" + projName + "/hts-cache/";
+    mainWidget->currentProject = projName;
 
-    mainWidget->currentWorkDir = editBasePath->text();
-
-    QString newPrDir = baseDir + "/" + projName;
     QDir dr(newPrDir);
     if (dr.exists() == false) {
+        mainWidget->readSettings(true);
         if (dr.mkpath(newPrDir) == false) {
             QMessageBox::critical(this, "Creating error", "Can not create directory!");
             return false;
         }
-
-        mainWidget->writeSettings(false);
+    } else {
+        mainWidget->readSettings(false);
     }
 
-    mainWidget->rebuildWorkDirView();
-    mainWidget->setWindowTitle(QString(PROGRAM_NAME) +  " , " + translateString("Project name") + " : " + mainWidget->currentProject);
+    mainWidget->writeSettings(false);
+    //comboProjName->currentText();
+
+//     mainWidget->rebuildWorkDirView();
+    mainWidget->setWindowTitle(QString(PROGRAM_NAME) +  " , " + translateString("Project name") + ": " + mainWidget->currentProject);
 
     return (true);
 }
@@ -119,7 +124,7 @@ void NewProjTab::rebuildDirList()
     for (int i = 0; i < finfolist.size(); ++i) {
         QString tmpNm =  finfolist.at(i).fileName();
 
-        if (QFile::exists(mainWidget->currentWorkDir + "/" + tmpNm + "/hts-cache/linprofile.ini") == true) {
+        if (QFile::exists(mainWidget->currentWorkDir + "/" + tmpNm + "/linprofile.ini") == true) {
             currentsubdirs << tmpNm;
         }
     }
@@ -215,7 +220,7 @@ void NewProjTab::projectInfoSelected()
     QString fileName = mainWidget->currentWorkDir + "/" + temp;
     QDir dir = fileName;
 
-    if (QFile::exists(fileName + "/hts-cache/linprofile.ini")) {
+    if (QFile::exists(fileName + "/linprofile.ini")) {
         if (dir.exists() == true) {
             exists = true;
         }
@@ -258,7 +263,7 @@ void NewProjTab::changeProjname(QString stl)      //kompletter name
     } else {
         st = editBasePath->text(); // current Directory
 
-        tempName = (stl + "/hts-cache/linprofile.ini");
+        tempName = (stl + "/linprofile.ini");
 
         QFile settings(tempName);
 
