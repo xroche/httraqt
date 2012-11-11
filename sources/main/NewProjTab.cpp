@@ -76,8 +76,7 @@ bool NewProjTab::testIt()
         }
     }
 
-    mainWidget->currentWorkDir = baseDir;//editBasePath->text();
-
+    mainWidget->currentWorkDir = baseDir;
 
     QString projName = comboProjName->currentText();
 
@@ -102,9 +101,7 @@ bool NewProjTab::testIt()
     }
 
     mainWidget->writeSettings(false);
-    //comboProjName->currentText();
 
-//     mainWidget->rebuildWorkDirView();
     mainWidget->setWindowTitle(QString(PROGRAM_NAME) +  " , " + translateString("Project name") + ": " + mainWidget->currentProject);
 
     return (true);

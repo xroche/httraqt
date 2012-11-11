@@ -165,9 +165,6 @@ int  wrapper_loop(void *carg, httrackp *opt, lien_back* back, int back_max, int 
 //   qDebug() << "max" << back_max << "index"<<  back_index;
 
     if (back_max == 0) {
-#if !SHELL_MULTITHREAD
-//     last_time=0;
-#endif
         // en cas de manque de time
         mainWidget->SInfo.refresh = 1;
         mainWidget->SInfo.stat_timestart = mtime_local();
@@ -175,13 +172,10 @@ int  wrapper_loop(void *carg, httrackp *opt, lien_back* back, int back_max, int 
         return 1;
     }
 
-
     if ((termine) || (termine_requested)) {
         mainWidget->SInfo.refresh=0;      // pas de refresh
-//     mainWidget->SInfo.refresh=0;      // pas de refresh
         termine_requested=1;
         mainWidget->mutex.unlock();
-//     WHTT_UNLOCK();
         return 0;
     }
 
@@ -428,11 +422,11 @@ int  wrapper_loop(void *carg, httrackp *opt, lien_back* back, int back_max, int 
     }
 //   }
 // qDebug() << "process";
-
+// #if SHELL_MULTITHREAD
     mainWidget->SInfo.refresh=1;
-
-    (*(ProcessTab*)mainWidget->widgets[4]).inProcessRefresh();
-
+// #else
+//     (*(ProcessTab*)mainWidget->widgets[4]).inProcessRefresh();
+// #endif
     mainWidget->mutex.unlock();
 
     return (mainWidget->termine == 0);
@@ -541,13 +535,10 @@ char* next_token(char* p,int flag)
 
 void httraq_main()
 {
-//     char* argv[]      = {NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL};
-//     int         argc = 0;
-
     hts_init();
-//   qDebug() << "launch";
+
     mainWidget->global_opt = hts_create_opt();
-#if 1
+
     htswrap_add(mainWidget->global_opt, "init", (void*)wrapper_init);
     htswrap_add(mainWidget->global_opt, "uninit", (void*) wrapper_uninit);
     htswrap_add(mainWidget->global_opt, "start", (void*) wrapper_start);
@@ -565,34 +556,8 @@ void httraq_main()
     htswrap_add(mainWidget->global_opt, "pause", (void*) wrapper_pause);
     htswrap_add(mainWidget->global_opt, "filesave", (void*) wrapper_filesave);
     htswrap_add(mainWidget->global_opt, "filesave2", (void*) wrapper_filesave2);
-//     htswrap_add(mainWidget->global_opt, "link-detected", (void*) wrapper_linkdetected);
-//     htswrap_add(mainWidget->global_opt, "transfer-status", (void*) wrapper_xfrstatus);
-#else
-    CHAIN_FUNCTION(mainWidget->global_opt, init, wrapper_init, NULL);
-    CHAIN_FUNCTION(mainWidget->global_opt, uninit, wrapper_uninit, NULL);
-    CHAIN_FUNCTION(mainWidget->global_opt, start, wrapper_start, NULL);
-    CHAIN_FUNCTION(mainWidget->global_opt, end, wrapper_end, NULL);
-    CHAIN_FUNCTION(mainWidget->global_opt, chopt, wrapper_chopt, NULL);
-    CHAIN_FUNCTION(mainWidget->global_opt, preprocess, wrapper_preprocesshtml, NULL);
-    CHAIN_FUNCTION(mainWidget->global_opt, postprocess, wrapper_postprocesshtml, NULL);
-    CHAIN_FUNCTION(mainWidget->global_opt, check_html, wrapper_checkhtml, NULL);
-    CHAIN_FUNCTION(mainWidget->global_opt, query, wrapper_query, NULL);
-    CHAIN_FUNCTION(mainWidget->global_opt, query2, wrapper_query2, NULL);
-    CHAIN_FUNCTION(mainWidget->global_opt, query3, wrapper_query3, NULL);
-    CHAIN_FUNCTION(mainWidget->global_opt, loop, wrapper_loop, NULL);
-    CHAIN_FUNCTION(mainWidget->global_opt, check_link, wrapper_check, NULL);
-    CHAIN_FUNCTION(mainWidget->global_opt, check_mime, wrapper_check_mime, NULL);
-    CHAIN_FUNCTION(mainWidget->global_opt, pause, wrapper_pause, NULL);
-    CHAIN_FUNCTION(mainWidget->global_opt, filesave, wrapper_filesave, NULL);
-    CHAIN_FUNCTION(mainWidget->global_opt, filesave2, wrapper_filesave2, NULL);
-    CHAIN_FUNCTION(mainWidget->global_opt, linkdetected, wrapper_linkdetected, NULL);
-    CHAIN_FUNCTION(mainWidget->global_opt, linkdetected2, wrapper_linkdetected2, NULL);
-    CHAIN_FUNCTION(mainWidget->global_opt, xfrstatus, wrapper_xfrstatus, NULL);
-    CHAIN_FUNCTION(mainWidget->global_opt, savename, wrapper_savename, NULL);
-    CHAIN_FUNCTION(mainWidget->global_opt, sendhead, wrapper_sendheader, NULL);
-    CHAIN_FUNCTION(mainWidget->global_opt, receivehead, wrapper_receiveheader, NULL);
-#endif
-//     mainWidget->lst = mainWidget->cmdOpt.split(" "); // das hier ist falsch!
+
+
     string cmdPar = mainWidget->cmdOpt.toAscii().data();
     qDebug() << mainWidget->cmdOpt;
 //   char _argv[][256];// = {"httraqt" , "http://www.heise.de" , "-r2" , "+*" , ""  };
@@ -644,14 +609,12 @@ void httraq_main()
     }
 
     int r = hts_main2(argc, argv, mainWidget->global_opt);
-//     int r = hts_main(argc, argv);
-
-//     qDebug() << i << mainWidget->argc;
 
     hts_free_opt(mainWidget->global_opt);
+    mainWidget->global_opt = NULL;
     hts_uninit();
 
-    qDebug() << "deb" << r;
+//     qDebug() << "deb" << r;
 
 }
 

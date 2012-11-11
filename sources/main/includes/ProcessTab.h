@@ -39,7 +39,11 @@ class ProcessTab: public QWidget, public Ui_ProcessTab
         void inProcessRefresh();
 
     private slots:
-        virtual void toggleParse();
+        void toggleParse();
+        void update();
+
+    private:
+        QTimer *tm;
 
 };
 

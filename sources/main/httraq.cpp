@@ -503,7 +503,8 @@ void HTTraQt::resetDefaultOptions()
     };
 }
 
-void HTTraQt::writeGUI(void)
+
+void HTTraQt::writeGUISettings(void)
 {
     QSettings* s;
     s = new QSettings("KarboSoft", "HTTraQt");
@@ -521,12 +522,14 @@ void HTTraQt::writeGUI(void)
     }
 }
 
+
 void HTTraQt::writeSettings(bool global)
 {
     QSettings* s;
     QString fname;
     if (global == true) {
         s = new QSettings("KarboSoft", "HTTraQt");
+#if 0
         s->setValue("pos", pos());
         s->setValue("size", size());
         s->setValue("WorkDir", currentWorkDir);
@@ -539,6 +542,7 @@ void HTTraQt::writeSettings(bool global)
             }
             s->setValue("LASDIR"+QString::number(i), (*iDir));
         }
+#endif
     } else {
         if (currentProject.length() == 0)
             return;
@@ -561,6 +565,11 @@ void HTTraQt::writeSettings(bool global)
     QVector<options>::iterator iopt;
 
     for (iopt = prOptions.begin(); iopt != prOptions.end(); ++iopt) {
+        if (global == true) { // do not save as global
+            if ((*iopt).name == "CurrentUrl" || (*iopt).name == "CurrentURLList") {
+                continue;
+            }
+        }
         if ((*iopt).type == TEXT) {
             s->setValue((*iopt).name, (*iopt).value.toString());
         } else {
@@ -568,6 +577,7 @@ void HTTraQt::writeSettings(bool global)
         }
     }
 }
+
 
 void HTTraQt::readGUISettings()
 {
@@ -591,6 +601,7 @@ void HTTraQt::readGUISettings()
             lastDirs << d;
     }
 }
+
 
 void HTTraQt::readSettings(bool global)
 {
@@ -750,11 +761,12 @@ void HTTraQt::activatePage(int pageNum)
 
 HTTraQt::~HTTraQt()
 {
-    writeGUI();
+    writeGUISettings();
 //     writeSettings();
 //     saveHistory();
 //     delete printer;
 }
+
 
 bool HTTraQt::readLangDir()
 {
@@ -829,6 +841,7 @@ bool HTTraQt::readLangDir()
 
     return (found);
 }
+
 
 void HTTraQt::setLang(QAction* mnu)
 {
@@ -1076,7 +1089,7 @@ void HTTraQt::quit()
 {
 //   QMessageBox::information(this, "hghg", "ghg");
 //     writeSettings(true);
-    writeGUI();
+    writeGUISettings();
     writeSettings(false);
 
     qApp->quit();
@@ -1148,7 +1161,7 @@ void HTTraQt::closeEvent(QCloseEvent* ce)
 {
 //     saveHistory();
 //     writeSettings(true);
-    writeGUI();
+    writeGUISettings();
     writeSettings(false);
 
     ce->accept();
@@ -1828,7 +1841,9 @@ void HTTraQt::cmdArgumentsOptions()
         return;
     }
 
-    cmdOpt += " \"" + url+"\"";
+    if (url.length() > 0) {
+        cmdOpt += " " + url;//+"\"";
+    }
 
     if (urllist.length() > 0) {
         cmdOpt += (" -%L \"" + urllist + "\"");

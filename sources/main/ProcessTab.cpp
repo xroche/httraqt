@@ -58,6 +58,13 @@ ProcessTab::ProcessTab(QWidget *parent)
     setupUi(this);
 
     connect(groupBox_2, SIGNAL(toggled(bool)), this, SLOT(toggleParse()));
+
+    mainWidget->global_opt = NULL;
+    QTimer *tm = new QTimer(this);
+
+    connect(tm, SIGNAL(timeout()), this, SLOT(update()));
+    tm->start(100);
+//     connect (OnTimer());
 }
 
 void ProcessTab::translate()
@@ -69,11 +76,11 @@ void ProcessTab::translate()
 
     l_process->setText(translateString("In progress:"));
     groupBox->setTitle(translateString("Information"));
-    l_saved->setText(translateString("Bytes saved:"));
+    l_saved->setText(translateString("Bytes saved"));
     l_time->setText(translateString("Time:"));
-    l_rate->setText(translateString("Transfer rate:"));
-    l_actconn->setText(translateString("Active connections:"));
-    l_scanned->setText(translateString("Links scanned:"));
+    l_rate->setText(translateString("Transfer rate"));
+    l_actconn->setText(translateString("Connections:"));
+    l_scanned->setText(translateString("Links scanned"));
     l_written->setText(translateString("Files written:"));
     l_updated->setText(translateString("Files updated:"));
     l_errors->setText(translateString("Errors:"));
@@ -106,6 +113,29 @@ void ProcessTab::translate()
 void ProcessTab::toggleParse()
 {
 }
+
+// Refresh
+void ProcessTab::update()
+{
+    if ( mainWidget->global_opt == NULL)
+        return;
+
+    mainWidget->mutex.lock();
+
+    if (!mainWidget->termine) {
+        if (mainWidget->SInfo.refresh) {
+            hts_is_parsing(mainWidget->global_opt, 0);        // refresh demandé si en mode parsing
+            // while(INFILLMEM_LOCKED) Sleep(10);    // attendre au cas où
+            if (!mainWidget->termine)
+                inProcessRefresh();        // on refresh!
+        }
+        mainWidget->SInfo.ask_refresh=1;
+    }
+
+    mainWidget->mutex.unlock();
+//     CPropertyPage::OnTimer(nIDEvent);
+}
+
 
 void ProcessTab::inProcessRefresh()
 {
@@ -249,14 +279,15 @@ void ProcessTab::inProcessRefresh()
         } else {
             mainWidget->StatsBuffer[i].offset = 0;
         }
-//             (*(QProgressBar*)tableWidget->cellWidget(i, 2)).setValue(mainWidget->StatsBuffer[i].offset);
+
+        (*(QProgressBar*)tableWidget->cellWidget(i, 2)).setValue(mainWidget->StatsBuffer[i].offset);
     }
 //       QProgressBar *p = ( QProgressBar * ) tableWidget->cellWidget ( i, 2 );
 //       p->setHidden ( !mainWidget->StatsBuffer[i].actived );
 //       p->setValue ( mainWidget->StatsBuffer[i].offset );
 
     i = 0;
-    if (parsing) i++;
+//     if (parsing) i++;
     for (; i < NStatsBuffer; i++) {
 
         QString st;
@@ -366,116 +397,5 @@ void ProcessTab::inProcessRefresh()
 }
 
 #endif
-//       }
 
-//     }
-
-//     }
-
-
-#if 0
-
-void ProcessTab::htinfo_link_detected(char * chaine)
-{
-    links->setText(chaine);
-}
-
-void ProcessTab::htinfo_mirror_info(char * chaine)
-{
-
-    LabelProgress->setText(chaine);
-}
-
-void ProcessTab::htinfo_bytes_saved(char * chaine)
-{
-    saved->setText(chaine);
-}
-
-void ProcessTab::htinfo_time(char * chaine)
-{
-    time->setText(chaine);
-    time->update();
-}
-
-void ProcessTab::htinfo_files_written(char * chaine)
-{
-    written->setText(chaine);
-}
-
-void ProcessTab::htinfo_transfer_rate(char * chaine)
-{
-    rate->setText(chaine);
-}
-
-void ProcessTab::htinfo_files_updated(char * chaine)
-{
-    files->setText(chaine);
-}
-
-void ProcessTab::htinfo_active_connections(char * chaine)
-{
-    TextLabel11->setText(chaine);
-}
-
-void ProcessTab::htinfo_errors(char * chaine)
-{
-    errors->setText(chaine);
-}
-
-void ProcessTab::htinfo_state_url(char * chaine)
-{
-
-    /*  if ( strcmp( chaine, listurl[0]) == 0)
-      {
-    */
-    strcpy(listurl[0], chaine);
-    url1->setText(listurl[0]);
-    url2->setText(listurl[1]);
-    url3->setText(listurl[2]);
-    url4->setText(listurl[3]);
-    url5->setText(listurl[4]);
-    url6->setText(listurl[5]);
-    url7->setText(listurl[6]);
-    url8->setText(listurl[7]);
-
-
-    strcpy(listurl[8], listurl[7]);
-    strcpy(listurl[7], listurl[6]);
-    strcpy(listurl[6], listurl[5]);
-    strcpy(listurl[5], listurl[4]);
-    strcpy(listurl[4], listurl[3]);
-    strcpy(listurl[3], listurl[2]);
-    strcpy(listurl[2], listurl[1]);
-    strcpy(listurl[1], listurl[0]);
-
-//  }
-
-}
-
-void ProcessTab::htinfo_state_url1(char * chaine)
-{
-    url1->setText(chaine);
-}
-
-char* ProcessTab::htquestion1(void)
-{
-    return Q1();
-}
-
-char* ProcessTab::htquestion2(void)
-{
-    return Q2();
-}
-
-char* ProcessTab::htquestion3(void)
-{
-    return Q3();
-}
-
-void ProcessTab::htcommandend(void)
-{
-    endMirror();
-}
-
-#endif
 
