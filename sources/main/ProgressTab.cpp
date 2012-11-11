@@ -46,18 +46,18 @@ extern "C" {
 
 
 
-#include "includes/ProcessTab.h"
+#include "includes/ProgressTab.h"
 #include "includes/httraq.h"
 
 extern HTTraQt* mainWidget;
 
 
-ProcessTab::ProcessTab(QWidget *parent)
+ProgressTab::ProgressTab(QWidget *parent)
     : QWidget(parent)
 {
     setupUi(this);
 
-    connect(groupBox_2, SIGNAL(toggled(bool)), this, SLOT(toggleParse()));
+//     connect(groupBox_2, SIGNAL(toggled(bool)), this, SLOT(toggleParse()));
 
     mainWidget->global_opt = NULL;
     QTimer *tm = new QTimer(this);
@@ -67,7 +67,7 @@ ProcessTab::ProcessTab(QWidget *parent)
 //     connect (OnTimer());
 }
 
-void ProcessTab::translate()
+void ProgressTab::translate()
 {
     int maxRows = mainWidget->maxConnections;
     tableWidget->setColumnCount(3);
@@ -84,7 +84,7 @@ void ProcessTab::translate()
     l_written->setText(translateString("Files written:"));
     l_updated->setText(translateString("Files updated:"));
     l_errors->setText(translateString("Errors:"));
-    groupBox_2->setTitle(translateString("Actions"));
+//     groupBox_2->setTitle(translateString("Actions"));
 
 //   qDebug() << "max=" << mainWidget->maxConnections;
     QStringList horzHeaders;
@@ -110,12 +110,12 @@ void ProcessTab::translate()
 
 }
 
-void ProcessTab::toggleParse()
-{
-}
+// void ProgressTab::toggleParse()
+// {
+// }
 
 // Refresh
-void ProcessTab::update()
+void ProgressTab::update()
 {
     if ( mainWidget->global_opt == NULL)
         return;
@@ -137,7 +137,7 @@ void ProcessTab::update()
 }
 
 
-void ProcessTab::inProcessRefresh()
+void ProgressTab::inProcessRefresh()
 {
 //   QString strc, strc2;
     static int toggle = 0;

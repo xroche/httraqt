@@ -28,18 +28,18 @@
 #include <QString>
 #include <QStandardItemModel>
 
-#include "ui_ProcessTab.h"
+#include "ui_ProgressTab.h"
 
-class ProcessTab: public QWidget, public Ui_ProcessTab
+class ProgressTab: public QWidget, public Ui_ProcessTab
 {
         Q_OBJECT
     public:
-        ProcessTab(QWidget *parent = 0);
+        ProgressTab(QWidget *parent = 0);
         void translate();
         void inProcessRefresh();
 
     private slots:
-        void toggleParse();
+//         void toggleParse();
         void update();
 
     private:

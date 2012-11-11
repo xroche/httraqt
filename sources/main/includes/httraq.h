@@ -41,7 +41,7 @@ using namespace std;
 #include "../../options/includes/OptionsDialog.h"
 #include "StartTab.h"
 #include "ConfirmTab.h"
-#include "ProcessTab.h"
+#include "ProgressTab.h"
 #include "FinalTab.h"
 #include "ui_mainForm.h"
 

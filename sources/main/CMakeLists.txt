@@ -15,7 +15,7 @@ set(MAIN_SOURCES ${CMAKE_CURRENT_SOURCE_DIR}/AboutDialog.cpp
 		    ${CMAKE_CURRENT_SOURCE_DIR}/main.cpp
 		    ${CMAKE_CURRENT_SOURCE_DIR}/NewProjTab.cpp
 		    ${CMAKE_CURRENT_SOURCE_DIR}/OptionsTab.cpp
-		    ${CMAKE_CURRENT_SOURCE_DIR}/ProcessTab.cpp
+		    ${CMAKE_CURRENT_SOURCE_DIR}/ProgressTab.cpp
 		    ${CMAKE_CURRENT_SOURCE_DIR}/StartTab.cpp
                 PARENT_SCOPE)
 
@@ -25,7 +25,7 @@ set(MAIN_HEADERS ${CMAKE_CURRENT_SOURCE_DIR}/includes/AboutDialog.h
 		${CMAKE_CURRENT_SOURCE_DIR}/includes/htsnet.h
                 ${CMAKE_CURRENT_SOURCE_DIR}/includes/InsertUrlDialog.h
 		${CMAKE_CURRENT_SOURCE_DIR}/includes/NewProjTab.h
-                ${CMAKE_CURRENT_SOURCE_DIR}/includes/ProcessTab.h
+                ${CMAKE_CURRENT_SOURCE_DIR}/includes/ProgressTab.h
                 ${CMAKE_CURRENT_SOURCE_DIR}/includes/BuildStringDialog.h
 		${CMAKE_CURRENT_SOURCE_DIR}/includes/ConfirmTab.h
                 ${CMAKE_CURRENT_SOURCE_DIR}/includes/htinterface.h
@@ -44,7 +44,7 @@ set(MAIN_FORMS ${CMAKE_CURRENT_SOURCE_DIR}/forms/AboutDialog.ui
                 ${CMAKE_CURRENT_SOURCE_DIR}/forms/mainForm.ui
                 ${CMAKE_CURRENT_SOURCE_DIR}/forms/NewProjTab.ui 
                 ${CMAKE_CURRENT_SOURCE_DIR}/forms/OptionsTab.ui
-                ${CMAKE_CURRENT_SOURCE_DIR}/forms/ProcessTab.ui 
+                ${CMAKE_CURRENT_SOURCE_DIR}/forms/ProgressTab.ui 
                 ${CMAKE_CURRENT_SOURCE_DIR}/forms/StartTab.ui
                 PARENT_SCOPE)
 

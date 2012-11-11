@@ -37,12 +37,12 @@
 #include "./includes/buttonPanel.h"
 #include "./includes/AboutDialog.h"
 #include "../options/includes/OptionsDialog.h"
-// #include "ProcessTab.h"
+// #include "ProgressTab.h"
 
 
 class OptionsDialog;
 
-class ProcessTab;
+class ProgressTab;
 
 
 HTTraQt* mainWidget;
@@ -96,7 +96,7 @@ HTTraQt::HTTraQt(QWidget* parent, Qt::WindowFlags flags)
     widgets[1] = new NewProjTab(groupMain);
     widgets[2] = new OptionsTab(groupMain);
     widgets[3] = new ConfirmTab(groupMain);
-    widgets[4] = new ProcessTab(groupMain);
+    widgets[4] = new ProgressTab(groupMain);
     widgets[5] = new FinalTab(groupMain);
 
     // flag de termination
@@ -943,7 +943,7 @@ void HTTraQt::setLangGUI()
     (*(NewProjTab*)widgets[1]).translate();
     (*(OptionsTab*)widgets[2]).translate();
     (*(ConfirmTab*)widgets[3]).translate();
-    (*(ProcessTab*)widgets[4]).translate();
+    (*(ProgressTab*)widgets[4]).translate();
     (*(FinalTab*)widgets[5]).translate();
 
     // actions translate
@@ -1801,8 +1801,8 @@ void HTTraQt::cmdArgumentsOptions()
 
     if (st.length() > 0) {
         QString stTmp = st;
-        stTmp.remove("<!-- ");
-        stTmp.remove(" -->");
+//         stTmp.remove("<!-- ");
+//         stTmp.remove(" -->");
         cmdOpt += (" -%F \"" + stTmp+ "\" ");
     }
 

@@ -24,7 +24,7 @@
 #include <string.h>*/
 
 #include "./includes/httraq.h"
-#include "./includes/ProcessTab.h"
+#include "./includes/ProgressTab.h"
 
 
 
