@@ -104,8 +104,8 @@
       </property>
       <property name="maximumSize">
        <size>
-        <width>120</width>
-        <height>50</height>
+        <width>100</width>
+        <height>35</height>
        </size>
       </property>
       <property name="focusPolicy">
@@ -116,16 +116,6 @@
       </property>
       <property name="text">
        <string/>
-      </property>
-      <property name="icon">
-       <iconset resource="../../../../qprof/sources/resource/qprofui.qrc">
-        <normaloff>:/buttons/paypal.xpm</normaloff>:/buttons/paypal.xpm</iconset>
-      </property>
-      <property name="iconSize">
-       <size>
-        <width>100</width>
-        <height>50</height>
-       </size>
       </property>
       <property name="checkable">
        <bool>false</bool>

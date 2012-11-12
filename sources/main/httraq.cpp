@@ -433,7 +433,7 @@ void HTTraQt::resetDefaultOptions()
         {"NoQueryStrings", INTEGER, 0},
         {"NoPurgeOldFiles", INTEGER, 0},
         {"Build", INTEGER, 0},
-        {"WildCardFilters", TEXT, "+*.png +*.gif +*.jpg +*.css +*.js -ad.doubleclick.net/* -mime:application/foobar"},
+        {"WildCardFilters", TEXT, "+*.png +*.gif +*.jpg +*.css +*.js -ad.doubleclick.net/*"},
         {"Depth", INTEGER, 32},
         {"ExtDepth", INTEGER, 0},
         {"CurrentAction", INTEGER, 0},
@@ -683,6 +683,8 @@ void HTTraQt::activatePage(int pageNum)
 
             rebuildWorkDirView();
 
+            (*(OptionsTab*)widgets[2]).updateLastAction();
+
             QString url;
             GetProfile("CurrentUrl", url);
             (*(OptionsTab*)widgets[2]).textEdit->setText(url);
@@ -691,9 +693,6 @@ void HTTraQt::activatePage(int pageNum)
             GetProfile("CurrentURLList", urlFile);
             (*(OptionsTab*)widgets[2]).label1286->setText(urlFile);
 
-            int n;
-            GetProfile("LastAction", n);
-            (*(OptionsTab*)widgets[2]).label07->setCurrentIndex(n);
             buttonsWidget->backButton->setEnabled(true);
 
             buttonsWidget->saveButton->setEnabled(true);
@@ -1523,11 +1522,14 @@ void HTTraQt::cmdArgumentsOptions()
 
     if (choixdeb != 'g') {
         QString bld;
-        GetProfile("BuildString", st);
 
-        if (action != 2) {   // i.O.
-            GetProfile("Build", n);
+        GetProfile("Build", n);
 
+        if (n == 14) {   // i.O.
+            GetProfile("BuildString", st);
+            bld = ("-N \"" + st + "\" -");
+            cmdOpt += bld;
+        } else {
             if (n >= 0 && n <= 5) {
                 bld = "N" + QString::number(n);
             } else if (n >= 6 && n <= 11) {
@@ -1536,14 +1538,8 @@ void HTTraQt::cmdArgumentsOptions()
                 bld = "N99";
             } else if (n == 13) {
                 bld = "N199";
-            } else if (n == 14) {
-                bld = ("-N \"" + st + "\"");
             }
-        }
 
-        if (bld.at(0) == '-') {
-            cmdOpt += " " + bld + " -";
-        } else {
             if (bld.length() >0) {
                 cmdOpt += bld;
             }

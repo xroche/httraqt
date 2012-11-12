@@ -28,6 +28,8 @@
 
 class InsertUrlDialog;
 
+#define LAST_ACTION 6
+
 extern HTTraQt* mainWidget;
 
 OptionsTab::OptionsTab(QWidget *parent)
@@ -62,12 +64,30 @@ OptionsTab::OptionsTab(QWidget *parent)
     connect(label07, SIGNAL(activated(int)), this, SLOT(showHelp()));
 }
 
+
+void OptionsTab::updateLastAction()
+{
+    QString fileName = mainWidget->currentWorkDir + "/" + mainWidget->currentProject;
+
+    qDebug() << fileName;
+    if ( QFile::exists(fileName + "/hts-cache/new.zip") ||
+            ( QFile::exists(fileName + "/hts-cache/new.dat")) && (QFile::exists(fileName + "/hts-cache/new.ndx"))) {  // il existe déja un cache précédent.. renommer
+        if (QFile::exists(fileName + "/hts-cache/interrupted.lock"))
+            label07->setCurrentIndex(LAST_ACTION);
+
+        if (QFile::exists(fileName + "/hts-in_progress.lock"))
+            label07->setCurrentIndex(LAST_ACTION-1);
+    }
+}
+
+
 QString OptionsTab::getAndTestUrlString(const QString st)
 {
     QString tested;
     tested = st;
     return tested;
 }
+
 
 void OptionsTab::translate()
 {
@@ -85,6 +105,7 @@ void OptionsTab::translate()
 
     showHelp();
 }
+
 
 void OptionsTab::onAddURL()
 {
@@ -115,6 +136,7 @@ void OptionsTab::onAddURL()
     delete dUrl;
 }
 
+
 void OptionsTab::showHelp()
 {
     int pos = label07->currentIndex();
@@ -122,6 +144,7 @@ void OptionsTab::showHelp()
     QString translated = (translateString(origHelpText));
     label03_2->setText(translated);
 }
+
 
 void OptionsTab::onURLList()
 {
@@ -161,6 +184,7 @@ void OptionsTab::onURLList()
 
     textEdit->setText(st);
 }
+
 
 void OptionsTab::onSetOptions()
 {

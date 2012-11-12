@@ -34,6 +34,7 @@ class OptionsTab: public QWidget, public Ui_OptionsTab
         OptionsTab(QWidget *parent = 0);
         bool testIt();
         void translate();
+        void updateLastAction();
 
     private slots:
         void onSetOptions();
