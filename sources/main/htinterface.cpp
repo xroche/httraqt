@@ -393,7 +393,6 @@ int  wrapper_loop(void *carg, httrackp *opt, lien_back* back, int back_max, int 
                     pos = s.lastIndexOf('/');
                     if (pos>=0) {
                         mainWidget->StatsBuffer[index].name = s.mid(pos+1);
-
                     }
 
                     mainWidget->StatsBuffer[index].file = s;

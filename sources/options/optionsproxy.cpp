@@ -50,7 +50,7 @@ void optionsProxy::initTextPoints()
         { label1274, _HIDE_PASS, "", CHECKBOX, NOTYPE, 0},
         { label1021_4, _USE_PROXY, "UseHTTPProxyForFTP", CHECKBOX, BOOLEAN, 0},
         { label1036_2, "", "Proxy", EDITLINE, TEXT, ""},
-        { label1222, "", "Port", EDITLINE, TEXT, ""},
+        { label1222, "", "ProxyPort", EDITLINE, TEXT, ""},
         { label1038_2, "", "ProxyLogin", EDITLINE, TEXT, ""},
         { label1039, "", "ProxyPass", EDITLINE, TEXT, ""}
     };

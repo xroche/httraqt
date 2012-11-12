@@ -30,7 +30,7 @@
 
 #include "ui_ProgressTab.h"
 
-class ProgressTab: public QWidget, public Ui_ProcessTab
+class ProgressTab: public QWidget, public Ui_ProgressTab
 {
         Q_OBJECT
     public:

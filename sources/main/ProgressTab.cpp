@@ -69,7 +69,7 @@ ProgressTab::ProgressTab(QWidget *parent)
 
 void ProgressTab::translate()
 {
-    int maxRows = mainWidget->maxConnections;
+    int maxRows = 32;//mainWidget->maxConnections;
     tableWidget->setColumnCount(3);
     tableWidget->setColumnHidden(4 , true);
     tableWidget->setRowCount(maxRows);
@@ -106,6 +106,10 @@ void ProgressTab::translate()
 //     tableWidget->setCellWidget ( i, 3, new QPushButton ( "Cancel" ) );
     }
 
+
+    for (int i = 0; i< 32; i++) {
+        tableWidget->setRowHidden(i, (i>=mainWidget->maxConnections));
+    }
 // disconnect( tableWidget/*, SIGNAL( cellChanged( int, int ) )*//*, this, SLOT( calculator() )*/ );
 
 }
@@ -226,11 +230,18 @@ void ProgressTab::inProcessRefresh()
 
     i2->setText(lnk);    // scanned
 
-    if (mainWidget->SInfo.stat_nsocket > 0) {
+    if (mainWidget->SInfo.stat_nsocket > 0 && mainWidget->SInfo.stat_nsocket< 32) {
         QString st = QString::number(mainWidget->SInfo.stat_nsocket);
         i3->setText(st);          // socks
+//         for (int i = 0; i< 32; i++){
+//             tableWidget->setRowHidden(i, (i>st.toInt()));
+//         }
+
     } else {
         i3->setText("none");       // wait
+//          for (int i = 0; i< 32; i++){
+//             tableWidget->setRowHidden(i, true);
+//         }
     }
 
     QString st;
@@ -290,7 +301,7 @@ void ProgressTab::inProcessRefresh()
 //     if (parsing) i++;
     for (; i < NStatsBuffer; i++) {
 
-        QString st;
+        QString st, spfad;
         QLabel *ti;
         st = mainWidget->StatsBuffer[i].state; // state
         st.replace("&", "&&");
@@ -302,6 +313,9 @@ void ProgressTab::inProcessRefresh()
         ti = (QLabel*)tableWidget->cellWidget(i, 1);
         ti->setText(st);
 
+        spfad = mainWidget->StatsBuffer[i].file;
+        spfad.replace("&", "&&");
+        ti->setToolTip(spfad);
 #if 0
         if (((mainWidget->StatsBuffer[i].state).length()==0) != (mainWidget->StatsBuffer[i].actived)) {
             mainWidget->StatsBuffer[i].actived=!mainWidget->StatsBuffer[i].actived;

@@ -42,8 +42,12 @@ optionsLimits::optionsLimits(QWidget* parent, Qt::WFlags fl)
     QStringList connSec;
     connSec << "" << "1" << "2" << "4" << "8" << "16" << "32" << "64" << "128";
     label1059->insertItems(0, connSec);    // max connections/sec
+
     label1040->insertItems(0, connSec); // max depth
-    label1041->insertItems(0, connSec); // max links
+
+    QStringList extD;
+    extD << "0" << "1" << "2" << "4" << "8" << "16" << "32" << "64" << "128";
+    label1041->insertItems(0, extD); // max links
 
 
     QStringList maxLinks;

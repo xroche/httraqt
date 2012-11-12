@@ -87,7 +87,7 @@ bool NewProjTab::testIt()
 
     QString newPrDir = baseDir + "/" + projName + "/hts-cache/";
     mainWidget->currentProject = projName;
-    qDebug() << "new projtab" << projName;
+//     qDebug() << "new projtab" << projName;
 
     QDir dr(newPrDir);
     if (dr.exists() == false) {

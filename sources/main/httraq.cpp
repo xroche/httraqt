@@ -88,7 +88,7 @@ HTTraQt::HTTraQt(QWidget* parent, Qt::WindowFlags flags)
     }
 
     currentTab = 0;
-    maxConnections = 32;
+    maxConnections = 4;
 
     buttonsWidget = new buttonPanel(groupButtons);
 
@@ -437,7 +437,6 @@ void HTTraQt::resetDefaultOptions()
         {"Depth", INTEGER, 32},
         {"ExtDepth", INTEGER, 0},
         {"CurrentAction", INTEGER, 0},
-        {"LastAction", INTEGER, 0},
         {"MaxHtml", INTEGER, 0},
         {"MaxOther", INTEGER, 0},
         {"MaxAll", INTEGER, 0},
@@ -451,11 +450,10 @@ void HTTraQt::resetDefaultOptions()
         {"CurrentURLList", TEXT, ""}, // file
         {"Category", TEXT, ""},
         {"BuildString", TEXT, "%h%p/%n%q.%t"},
-//         {"ProxyPort", INTEGER, 80, ""},
         {"UseHTTPProxyForFTP", INTEGER, 1},
         {"PrimaryScan", INTEGER, 3},
         {"Debug", INTEGER, 0},
-        {"UserID", TEXT, "Mozilla/5.0 (%s; rv:1.9.8) Firefox/5.0"},
+        {"UserID", TEXT, "Mozilla/5.0 (%s; rv:16.0) Gecko/20100101 Firefox/16.0"},
         {"osID", TEXT, "X11; U; Linux i686; I"},
         {"Travel", INTEGER, 1},
         {"GlobalTravel", INTEGER, 0},
@@ -499,7 +497,7 @@ void HTTraQt::resetDefaultOptions()
         {"HTTP10", INTEGER, 0},
         {"CheckType", INTEGER, 1},
         {"FollowRobotsTxt", INTEGER, 2},
-        {"Port", INTEGER, 21},
+        {"ProxyPort", INTEGER, 21},
     };
 }
 
@@ -529,20 +527,6 @@ void HTTraQt::writeSettings(bool global)
     QString fname;
     if (global == true) {
         s = new QSettings("KarboSoft", "HTTraQt");
-#if 0
-        s->setValue("pos", pos());
-        s->setValue("size", size());
-        s->setValue("WorkDir", currentWorkDir);
-        s->setValue("LANGUAGE", currentLang);
-        s->setValue("LASTPROJ", currentProject);
-        int i=0;
-        for (QStringList::Iterator iDir = lastDirs.begin(); iDir != lastDirs.end(); iDir++, i++) {
-            if (i > 8) { // max last dirs
-                break;
-            }
-            s->setValue("LASDIR"+QString::number(i), (*iDir));
-        }
-#endif
     } else {
         if (currentProject.length() == 0)
             return;
@@ -566,7 +550,7 @@ void HTTraQt::writeSettings(bool global)
 
     for (iopt = prOptions.begin(); iopt != prOptions.end(); ++iopt) {
         if (global == true) { // do not save as global
-            if ((*iopt).name == "CurrentUrl" || (*iopt).name == "CurrentURLList") {
+            if ((*iopt).name == "CurrentUrl" || (*iopt).name == "CurrentURLList") { // only in project settings
                 continue;
             }
         }
@@ -760,8 +744,13 @@ void HTTraQt::activatePage(int pageNum)
 
 HTTraQt::~HTTraQt()
 {
+    int ans;
+    ans = QMessageBox::question(this, "Exit?", translateString("Do you really want to quit HTTraQt Website Copier?"), QMessageBox::No|QMessageBox::Yes);
+    if (ans != QMessageBox::Yes) {
+        return;
+    }
     writeGUISettings();
-//     writeSettings();
+    writeSettings(false);
 //     saveHistory();
 //     delete printer;
 }
@@ -1086,8 +1075,11 @@ void HTTraQt::recent()
 
 void HTTraQt::quit()
 {
-//   QMessageBox::information(this, "hghg", "ghg");
-//     writeSettings(true);
+    int ans;
+    ans = QMessageBox::question(this, "Exit?", translateString("Do you really want to quit HTTraQt Website Copier?"), QMessageBox::No|QMessageBox::Yes);
+    if (ans != QMessageBox::Yes) {
+        return;
+    }
     writeGUISettings();
     writeSettings(false);
 
@@ -1158,8 +1150,12 @@ void HTTraQt::contens()
 
 void HTTraQt::closeEvent(QCloseEvent* ce)
 {
-//     saveHistory();
-//     writeSettings(true);
+    int ans;
+    ans = QMessageBox::question(this, "Exit?", translateString("Do you really want to quit HTTraQt Website Copier?"), QMessageBox::No|QMessageBox::Yes);
+    if (ans != QMessageBox::Yes) {
+        return;
+    }
+
     writeGUISettings();
     writeSettings(false);
 
@@ -1248,6 +1244,7 @@ void HTTraQt::profile_decode(QString& from)
     from.replace("%%", "%");
 }
 
+
 void HTTraQt::SetProfile(QString variName, int &val)
 {
     QVector<options>::iterator iopt;
@@ -1266,6 +1263,7 @@ void HTTraQt::SetProfile(QString variName, int &val)
     }
 }
 
+
 void  HTTraQt::SetProfile(QString variName, QString &val)
 {
     QVector<options>::iterator iopt;
@@ -1283,6 +1281,7 @@ void  HTTraQt::SetProfile(QString variName, QString &val)
         }
     }
 }
+
 
 void HTTraQt::GetProfile(QString variName, int &val)
 {
@@ -1303,6 +1302,7 @@ void HTTraQt::GetProfile(QString variName, int &val)
         }
     }
 }
+
 
 void HTTraQt::GetProfile(QString variName, QString &val)
 {
@@ -1349,6 +1349,7 @@ void HTTraQt::getMainOptionsFromGUI()
     SetProfile("CurrentURLList", str);
 }
 
+
 void HTTraQt::cmdArgumentsOptions()
 {
     QString st;
@@ -1356,11 +1357,9 @@ void HTTraQt::cmdArgumentsOptions()
     int n1;
     QChar choixdeb;
     int action;
-    int laction;
 
     cmdOpt = "-";
     GetProfile("CurrentAction", action);
-    GetProfile("LastAction", laction);
 
     QString array;
     array = "wWgY!i/";
@@ -1665,6 +1664,11 @@ void HTTraQt::cmdArgumentsOptions()
 
     GetProfile("Sockets", n);
 
+    if (n == 0)
+        maxConnections = 4;
+    else
+        maxConnections = n;
+
     if (n > 0) {
         cmdOpt += ("c" + QString::number(n));
     }
@@ -1755,13 +1759,13 @@ void HTTraQt::cmdArgumentsOptions()
         cmdOpt += ("A" + QString::number(n));         // max rate
     }
 
-    maxConnections = 0;
+//     maxConnections = 0;
 
     GetProfile("MaxConn", n);
 
     if (n > 0) {
         cmdOpt += ("%c" + QString::number(n));      // max connections
-        maxConnections = n;
+//         maxConnections = n;
     }
 
     GetProfile("MaxLinks", n);
@@ -1805,7 +1809,7 @@ void HTTraQt::cmdArgumentsOptions()
     GetProfile("Proxy", st);
 
     if (st.length() > 0) {
-        GetProfile("Port", n);
+        GetProfile("ProxyPort", n);
         cmdOpt += (" -P " + st + ":" + QString::number(n));
     }
 
@@ -1900,7 +1904,7 @@ void HTTraQt::setMainOptionsToGUI()
 }
 
 
-
+#if 0
 int HTTraQt::EngineHtmlPreprocess(char** html, int* len, const char* url_address, const char* url_file)
 {
 #if 0
@@ -1979,6 +1983,7 @@ void htinfo_errors(QString chaine)
 {
 //   kMirrorViewGlobal->errors->setText ( i18n ( chaine ) );
 }
+#endif
 
 bool HTTraQt::RemoveEmptyDir(QString path)
 {
@@ -2036,10 +2041,10 @@ bool HTTraQt::RemoveEmptyDir(QString path)
     return true;
 }
 
-
+/*
 int  HTTraQt::EngineLinkdetected(char* link)
 {
-}
+}*/
 
 
 // Reconstruire index g�n�ral!

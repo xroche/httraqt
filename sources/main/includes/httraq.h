@@ -274,15 +274,15 @@ class HTTraQt: public QMainWindow, public Ui_MainWindow
 //         int  check_continue(char* pathlog);
         bool treeItemClicked(const QModelIndex &m);
 
-    private:
-        int  EngineHtmlPreprocess(char** html, int* len, const char* url_address, const char* url_file);
-        int  EngineHtmlPostProcess(char** html, int* len, const char* url_address, const char* url_file);
+//     private:
+//         int  EngineHtmlPreprocess(char** html, int* len, const char* url_address, const char* url_file);
+//         int  EngineHtmlPostProcess(char** html, int* len, const char* url_address, const char* url_file);
 
-        void EngineFilesave(const char* file);
-        void EngineFilesave2(const char* adr, const char* fil, const char* save, int is_new, int is_modified, int not_updated);
+//         void EngineFilesave(const char* file);
+//         void EngineFilesave2(const char* adr, const char* fil, const char* save, int is_new, int is_modified, int not_updated);
 
 
-        int  EngineLinkdetected(char* link);
+//         int  EngineLinkdetected(char* link);
 
         // --------------------
 
@@ -356,6 +356,7 @@ class HTTraQt: public QMainWindow, public Ui_MainWindow
 
     public:
         QStringList lst;
+//         int maxSockets;
 
         char* argv[256];
         short argc;
