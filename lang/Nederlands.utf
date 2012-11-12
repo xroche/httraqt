@@ -190,8 +190,8 @@ Connecting to provider
 Maak verbinding met de provider
 [%d seconds] to go before start of operation
 Spiegeling wachtend [%d seconden]
-Site mirroring in progress [%s, %s bytes]
-Spiegeling is bezig... [%s, %s bytes]
+Site mirroring in progress [%s, %s]
+Spiegeling is bezig... [%s, %s]
 Site mirroring finished!
 Spiegeling beëindigd!
 A problem occured during the mirroring operation\n

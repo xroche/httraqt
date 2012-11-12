@@ -190,8 +190,8 @@ Connecting to provider
 Connesione al provider in corso
 [%d seconds] to go before start of operation
 Mirror in pausa [%d seconds]
-Site mirroring in progress [%s, %s bytes]
-Mirror in corso [%s, %s bytes]
+Site mirroring in progress [%s, %s]
+Mirror in corso [%s, %s]
 Site mirroring finished!
 Mirror del sito completato!
 A problem occured during the mirroring operation\n

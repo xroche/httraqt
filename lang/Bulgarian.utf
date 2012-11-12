@@ -190,8 +190,8 @@ Connecting to provider
 Свързване към доставчика
 [%d seconds] to go before start of operation
 [%d секунди] до старта на операцията
-Site mirroring in progress [%s, %s bytes]
-Прогрес на създаването на огледалния сайт [%s, %s байта]
+Site mirroring in progress [%s, %s]
+Прогрес на създаването на огледалния сайт [%s, %s]
 Site mirroring finished!
 Съдаването на огледалния сайт завърши!
 A problem occured during the mirroring operation\n

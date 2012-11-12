@@ -190,8 +190,8 @@ Connecting to provider
 Ühendusevõtmine
 [%d seconds] to go before start of operation
 [%d sekundit] jäänud operatsiooni alguseni
-Site mirroring in progress [%s, %s bytes]
-Saidi kopeerimine [%s, %s baiti]
+Site mirroring in progress [%s, %s]
+Saidi kopeerimine [%s, %s]
 Site mirroring finished!
 Saidikopeerimine on lõpetatud!
 A problem occured during the mirroring operation\n

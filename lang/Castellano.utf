@@ -190,8 +190,8 @@ Connecting to provider
 Conexión con el proveedor
 [%d seconds] to go before start of operation
 Volcado en espera [%d segundos]
-Site mirroring in progress [%s, %s bytes]
-Volcado en ejecución [%s, %s bytes]
+Site mirroring in progress [%s, %s]
+Volcado en ejecución [%s, %s]
 Site mirroring finished!
 ¡Copia del sitio finalizada!
 A problem occured during the mirroring operation\n

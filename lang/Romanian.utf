@@ -190,8 +190,8 @@ Connecting to provider
 Mã conectez la furnizor
 [%d seconds] to go before start of operation
 Mai sunt (%d seconds) înainte de începerea operaþiei
-Site mirroring in progress [%s, %s bytes]
-Clonare sit în desfãºurare [%s %s octeþi]
+Site mirroring in progress [%s, %s]
+Clonare sit în desfãºurare [%s %s]
 Site mirroring finished!
 Clonare site terminatã!
 A problem occured during the mirroring operation\n

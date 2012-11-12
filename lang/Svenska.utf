@@ -190,8 +190,8 @@ Connecting to provider
 Ansluter till Internet
 [%d seconds] to go before start of operation
 [%d sekunder] kvar till start av denna operation
-Site mirroring in progress [%s, %s bytes]
-Webb kopieras nu  [%s, %s bytes]
+Site mirroring in progress [%s, %s]
+Webb kopieras nu  [%s, %s]
 Site mirroring finished!
 Kopieringen är avslutad !
 A problem occured during the mirroring operation\n

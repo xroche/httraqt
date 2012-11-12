@@ -190,8 +190,8 @@ Connecting to provider
 正在连接网络
 [%d seconds] to go before start of operation
 离操作开始还有[%d 秒]
-Site mirroring in progress [%s, %s bytes]
-站点镜像进行中 [%s, %s 字节]
+Site mirroring in progress [%s, %s]
+站点镜像进行中 [%s, %s]
 Site mirroring finished!
 站点镜像完毕!
 A problem occured during the mirroring operation\n

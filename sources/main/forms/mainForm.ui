@@ -51,7 +51,7 @@
          <property name="handleWidth">
           <number>2</number>
          </property>
-         <widget class="QTreeView" name="treeView">
+         <widget class="QTreeView" name="dirView">
           <property name="minimumSize">
            <size>
             <width>50</width>

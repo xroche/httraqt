@@ -190,8 +190,8 @@ Connecting to provider
 Ligação ao fornecedor de acesso
 [%d seconds] to go before start of operation
 Cópia em espera (%d segundos)
-Site mirroring in progress [%s, %s bytes]
-A copiar (%s, %s Bytes)
+Site mirroring in progress [%s, %s]
+A copiar (%s, %s)
 Site mirroring finished!
 Cópia terminada
 A problem occured during the mirroring operation\n

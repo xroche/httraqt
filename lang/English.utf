@@ -192,8 +192,8 @@ Connecting to provider
 Connecting to provider
 [%d seconds] to go before start of operation
 [%d seconds] to go before start of operation
-Site mirroring in progress [%s, %s bytes]
-Site mirroring in progress [%s, %s bytes]
+Site mirroring in progress [%s, %s]
+Site mirroring in progress [%s, %s]
 Site mirroring finished!
 Site mirroring finished!
 A problem occured during the mirroring operation\n

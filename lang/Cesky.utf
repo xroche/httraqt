@@ -190,8 +190,8 @@ Connecting to provider
 Připojování k poskytovateli
 [%d seconds] to go before start of operation
 [%d sekund] do startu
-Site mirroring in progress [%s, %s bytes]
-Probíhá stahování stránek [%s, %s bajtů]
+Site mirroring in progress [%s, %s]
+Probíhá stahování stránek [%s, %s]
 Site mirroring finished!
 Stahování stránek skončeno!
 A problem occured during the mirroring operation\n

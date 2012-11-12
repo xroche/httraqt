@@ -190,8 +190,8 @@ Connecting to provider
 Łšcze się z usługodawcš
 [%d seconds] to go before start of operation
 Lustro czeka (%d sekund(ę)) aby wystartować
-Site mirroring in progress [%s, %s bytes]
-Tworzenie lustra w toku (%s, %s bajtów)
+Site mirroring in progress [%s, %s]
+Tworzenie lustra w toku (%s, %s)
 Site mirroring finished!
 Zakończono tworzenie lustra (mirroru)
 A problem occured during the mirroring operation\n

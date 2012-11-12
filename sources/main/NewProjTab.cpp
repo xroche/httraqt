@@ -169,9 +169,9 @@ void NewProjTab::onBrowseProject()
 
     editBasePath->setText(s);
 
-    mainWidget->treeView->reset();
+    mainWidget->dirView->reset();
 
-    mainWidget->treeView->setRootIndex(mainWidget->model.index(s));
+    mainWidget->dirView->setRootIndex(mainWidget->model.index(s));
 
     editedName = "";
 
@@ -187,7 +187,7 @@ void NewProjTab::workDirChanged()
 
     rebuildDirList();
 
-    mainWidget->treeView->setRootIndex(mainWidget->model.index(dr));
+    mainWidget->dirView->setRootIndex(mainWidget->model.index(dr));
 }
 
 void NewProjTab::onSelectBatchFile()

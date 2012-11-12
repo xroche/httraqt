@@ -226,7 +226,13 @@ void ProgressTab::inProcessRefresh()
         i1->setText(st);          // time
     }
 
-    i0->setText(QString::number(mainWidget->SInfo.stat_bytes));       // bytes
+    float mbytes = mainWidget->SInfo.stat_bytes / 1e6;
+
+    if (mbytes > 1.0) {
+        i0->setText(QString().sprintf("%.2f MB", mbytes));       // bytes
+    } else {
+        i0->setText(QString::number(mainWidget->SInfo.stat_bytes));
+    }
 
     i2->setText(lnk);    // scanned
 
@@ -395,8 +401,13 @@ void ProgressTab::inProcessRefresh()
         if (icn) {    // iconmodus
             info = QString("[" +  lnk + "]");
         } else {
-            QString  byteb =  QString::number(mainWidget->SInfo.stat_bytes);
-            info = translateString("Site mirroring in progress [%s, %s bytes]");
+            QString  byteb ;
+            if (mbytes > 1.0) {
+                byteb = QString().sprintf("%.2f MB", mbytes);       // bytes
+            } else {
+                byteb =  QString::number(mainWidget->SInfo.stat_bytes);
+            }
+            info = translateString("Site mirroring in progress [%s, %s]");
             info.replace("%s,", QString(lnk + ","));
             info.replace("%s ", QString(byteb + " "));
         }

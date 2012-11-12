@@ -190,8 +190,8 @@ Connecting to provider
 Tilslutter til udbyder
 [%d seconds] to go before start of operation
 [%d seconds] inden denne handling starter
-Site mirroring in progress [%s, %s bytes]
-Web-sted kopieres nu  [%s, %s bytes]
+Site mirroring in progress [%s, %s]
+Web-sted kopieres nu  [%s, %s]
 Site mirroring finished!
 Kopieringen er afsluttet !
 A problem occured during the mirroring operation\n

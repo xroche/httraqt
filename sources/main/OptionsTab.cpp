@@ -221,6 +221,10 @@ bool OptionsTab::testIt()
         mainWidget->SetProfile("CurrentURLList", urlFile);
     }
 
+    int action;
+    action = label07->currentIndex();
+
+    mainWidget->SetProfile("CurrentAction", action);
     return (found);
 }
 

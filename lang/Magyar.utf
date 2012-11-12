@@ -190,8 +190,8 @@ Connecting to provider
 Csatlakozás a szolgáltatóhoz
 [%d seconds] to go before start of operation
 [%d másodperc] van hátra a művelet megkezdéséhez
-Site mirroring in progress [%s, %s bytes]
-A tükrözés folyamatban [%s, %s bájt]
+Site mirroring in progress [%s, %s]
+A tükrözés folyamatban [%s, %s]
 Site mirroring finished!
 A webhely tükrözése befejeződött
 A problem occured during the mirroring operation\n

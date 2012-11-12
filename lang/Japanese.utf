@@ -190,8 +190,8 @@ Connecting to provider
 プロバイダへ接続中
 [%d seconds] to go before start of operation
 開始まで[%d 秒]
-Site mirroring in progress [%s, %s bytes]
-サイトのコピー（ミラー）進行中 [%s, %s bytes]
+Site mirroring in progress [%s, %s]
+サイトのコピー（ミラー）進行中 [%s, %s]
 Site mirroring finished!
 サイトのコピー（ミラー）完了
 A problem occured during the mirroring operation¥n

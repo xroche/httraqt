@@ -190,8 +190,8 @@ Connecting to provider
 Соединяемся с провайдером
 [%d seconds] to go before start of operation
 Осталось [%d секунд] до начала
-Site mirroring in progress [%s, %s bytes]
-Создается зеркало [%s, %s байт]
+Site mirroring in progress [%s, %s]
+Создается зеркало [%s, %s]
 Site mirroring finished!
 Создание зеркала завершено!
 A problem occured during the mirroring operation\n

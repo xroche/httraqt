@@ -190,8 +190,8 @@ Connecting to provider
 Kobler til leverandør
 [%d seconds] to go before start of operation
 [%d sekunder] til start
-Site mirroring in progress [%s, %s bytes]
-Kopiering pågår [%s, %s bytes]
+Site mirroring in progress [%s, %s]
+Kopiering pågår [%s, %s]
 Site mirroring finished!
 Kopieringen er fullført!
 A problem occured during the mirroring operation\n

@@ -190,8 +190,8 @@ Connecting to provider
 Conectando ao provedor
 [%d seconds] to go before start of operation
 [%d segundos] antes de iniciar a operação
-Site mirroring in progress [%s, %s bytes]
-Processo de recebimento [%s, %s bytes]
+Site mirroring in progress [%s, %s]
+Processo de recebimento [%s, %s]
 Site mirroring finished!
 Cópia do site finalizada!
 A problem occured during the mirroring operation\n

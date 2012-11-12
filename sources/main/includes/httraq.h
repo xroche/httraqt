@@ -47,9 +47,9 @@ using namespace std;
 
 
 // #define HTS_URLMAXSIZE      4096
-#define PROGRAM_NAME        "HTTraQt v.1.0 rc1"
-#define PROGRAM_VERSION     "<b>v.1.0 rc1 (06 nov 2012)</b>"
-#define PROGRAM_FULL_NAME   "HTTraQt Website Copier v.1.0 rc1 (Qt4 based)"
+#define PROGRAM_NAME        "HTTraQt v.1.0 rc2"
+#define PROGRAM_VERSION     "<b>v.1.0 rc1 (13 nov 2012)</b>"
+#define PROGRAM_FULL_NAME   "HTTraQt Website Copier v.1.0 rc2 (Qt4 based)"
 
 
 #define _NR_CONN            "N# connections"
@@ -195,23 +195,12 @@ class buttonPanel;
 
 
 
-// #define OPT_GUI    0
-// #define OPT_INTERN 1
-
-
 struct options {
     QString name;
     short   type; // TEXT or INTEGER. if not number, default text
     QVariant value;
-//     QString _txt;
 };
 
-
-// struct mainWindowText {
-//     QString I32; //"Test all links (even forbidden ones)";
-//     QString I32b; //"Get non-HTML files related to a link, eg external .ZIP or pictures");
-//     QString I32c;// "Get HTML files first!");
-// };
 
 typedef struct {
     QString name;
@@ -263,10 +252,8 @@ class HTTraQt: public QMainWindow, public Ui_MainWindow
         void getOptions();
         void resetDefaultOptions();
         bool RemoveEmptyDir(QString path);
-//     void RunMain ( httrackp *opt, int argc, char** argv );
         void BuildTopIndex(bool check_empty);
 
-        // --------------------
     public slots:
         void displayOutputMsg();
         void displayProgressMsg();
@@ -274,27 +261,11 @@ class HTTraQt: public QMainWindow, public Ui_MainWindow
 //         int  check_continue(char* pathlog);
         bool treeItemClicked(const QModelIndex &m);
 
-//     private:
-//         int  EngineHtmlPreprocess(char** html, int* len, const char* url_address, const char* url_file);
-//         int  EngineHtmlPostProcess(char** html, int* len, const char* url_address, const char* url_file);
-
-//         void EngineFilesave(const char* file);
-//         void EngineFilesave2(const char* adr, const char* fil, const char* save, int is_new, int is_modified, int not_updated);
-
-
-//         int  EngineLinkdetected(char* link);
-
-        // --------------------
 
     protected:
         void closeEvent(QCloseEvent *event);
 
     private slots:
-//  void initSettingsGUI();
-//   void load( const QString &fileName );
-//   void save();
-//   void saveAs();
-//     void print();
         void saveProject();
         void newProject();
         void openProject();

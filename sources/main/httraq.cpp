@@ -108,19 +108,20 @@ HTTraQt::HTTraQt(QWidget* parent, Qt::WindowFlags flags)
 
     setWindowIcon(QIcon(main_xpm));
 
-    treeView->setModel(&model);
+    dirView->setModel(&model);
 
     setCentralWidget(centralwidget);
 
-    treeView->setColumnHidden(1, true);
-    treeView->setColumnHidden(2, true);
-    treeView->setColumnHidden(3, true);
-    treeView->setAnimated(false);
-    treeView->setIndentation(20);
-    treeView->setSortingEnabled(true);
+    dirView->setColumnHidden(1, true);
+    dirView->setColumnHidden(2, true);
+    dirView->setColumnHidden(3, true);
+    dirView->setAnimated(false);
+    dirView->setIndentation(20);
+    dirView->setSortingEnabled(true);
+//     dirView->setHeader();
 
-    connect(treeView, SIGNAL(expanded(const QModelIndex &)), this, SLOT(treeItemClicked(const QModelIndex &)));
-    connect(treeView, SIGNAL(collapsed(const QModelIndex &)), this, SLOT(treeItemClicked(const QModelIndex &)));
+    connect(dirView, SIGNAL(expanded(const QModelIndex &)), this, SLOT(treeItemClicked(const QModelIndex &)));
+    connect(dirView, SIGNAL(collapsed(const QModelIndex &)), this, SLOT(treeItemClicked(const QModelIndex &)));
 
     resetDefaultOptions();
 
@@ -154,7 +155,7 @@ HTTraQt::HTTraQt(QWidget* parent, Qt::WindowFlags flags)
 
 bool HTTraQt::treeItemClicked(const QModelIndex &m)
 {
-    treeView->resizeColumnToContents(0);
+    dirView->resizeColumnToContents(0);
 }
 
 
@@ -170,8 +171,8 @@ bool HTTraQt::rebuildWorkDirView()
         wDir.mkpath(currentWorkDir);
     }
 
-    treeView->reset();
-    treeView->setRootIndex(model.index(currentWorkDir));
+    dirView->reset();
+    dirView->setRootIndex(model.index(currentWorkDir));
     model.refresh();
 }
 
@@ -744,15 +745,7 @@ void HTTraQt::activatePage(int pageNum)
 
 HTTraQt::~HTTraQt()
 {
-    int ans;
-    ans = QMessageBox::question(this, "Exit?", translateString("Do you really want to quit HTTraQt Website Copier?"), QMessageBox::No|QMessageBox::Yes);
-    if (ans != QMessageBox::Yes) {
-        return;
-    }
-    writeGUISettings();
-    writeSettings(false);
-//     saveHistory();
-//     delete printer;
+    quit();
 }
 
 
@@ -852,8 +845,6 @@ void HTTraQt::setLang(QAction* mnu)
     connect(langGroup, SIGNAL(triggered(QAction*)), this, SLOT(setLang(QAction*)));
 
     setLangGUI();
-
-//     currentWorkDir = QDir::homePath() + "/My Web Sites";
 }
 
 
@@ -925,8 +916,6 @@ bool HTTraQt::getLangTable()
 
 void HTTraQt::setLangGUI()
 {
-//     qDebug() << currentLang;
-
     (*(StartTab*)widgets[0]).translate();
     (*(NewProjTab*)widgets[1]).translate();
     (*(OptionsTab*)widgets[2]).translate();
@@ -1163,21 +1152,22 @@ void HTTraQt::closeEvent(QCloseEvent* ce)
     return;
 }
 
+
 void HTTraQt::aboutQt()
 {
     QMessageBox::aboutQt(this, PROGRAM_NAME);
 }
 
+
 void HTTraQt::about()
 {
     AboutDialog *ad;
     ad = new AboutDialog();
-//     ad->setlang(&currentLang);
-// ad->label1171->setText("");
 
     ad->exec();
     delete ad;
 }
+
 
 // modif RX 10/10/98 pour gestion des , et des tabs
 void HTTraQt::StripControls(QString &st)
@@ -1362,7 +1352,7 @@ void HTTraQt::cmdArgumentsOptions()
     GetProfile("CurrentAction", action);
 
     QString array;
-    array = "wWgY!i/";
+    array = "wWgY!/i";
 
     choixdeb = array.at(action);
 
@@ -1375,14 +1365,12 @@ void HTTraQt::cmdArgumentsOptions()
         cmdOpt += choixdeb;
 
     GetProfile("Depth", n);
-
-    if (n != 0) {
+    if (n > 0) {
         cmdOpt += ("r" + QString::number(n));         // max timeout
     }
 
     GetProfile("ExtDepth", n);
-
-    if (n != 0) {
+    if (n > 0) {
         cmdOpt += ("%e" + QString::number(n));         // max timeout
     }
 
@@ -1399,19 +1387,16 @@ void HTTraQt::cmdArgumentsOptions()
     }
 
     GetProfile("NoRecatch", n);
-
     if (n != 0) {
         cmdOpt += "%n";
     }
 
     GetProfile("Test", n);
-
     if (n == 1) {
         cmdOpt += "t";
     }
 
     GetProfile("ParseAll", n);
-
     if (n == 1) {
         cmdOpt += "%P";
     } else {
@@ -1419,100 +1404,84 @@ void HTTraQt::cmdArgumentsOptions()
     }
 
     GetProfile("Near", n);
-
     if (n == 1) {
         cmdOpt += "n";
     }
 
     GetProfile("NoExternalPages", n);
-
     if (n != 0) {
         cmdOpt += "x";
     }
 
     GetProfile("NoPurgeOldFiles", n);
-
     if (n != 0) {
         cmdOpt += "X0";
     }
 
     GetProfile("NoPwdInPages", n);
-
     if (n != 0) {
         cmdOpt += "%x";
     }
 
     GetProfile("NoQueryStrings", n);
-
     if (n != 0) {
         cmdOpt += "%q0";
     }
 
     GetProfile("FollowRobotsTxt", n);
-
-    if (n > 0) {
+    if (n >= 0) {
         cmdOpt += ("s" + QString::number(n));
     }
 
     GetProfile("Cookies", n);
-
-    if (n > 0) {
+    if (n != 0) {
         cmdOpt += "b0";
-    }/* else {
-        cmdOpt += "b1";
-    }*/
+    }
 
     GetProfile("CheckType", n);
-
-//     if (n > 0) {
     cmdOpt += ("u" + QString::number(n));
-//     }
 
     GetProfile("ParseJava", n);
-
     if (n == 0) {
         cmdOpt += "j0";
-    } /*else {
-        cmdOpt += "j1";
-    }*/
+    }
 
     GetProfile("StoreAllInCache", n);
-
     if (n != 0) {
         cmdOpt += "k";
     }
 
     GetProfile("LogType", n);
-
     if (n == 1) {
         cmdOpt += "z";
-        // if windebug += "%H"
+        GetProfile("Debug", n);
+        if (n == 1) {
+            cmdOpt += "%H";
+        }
     } else if (n == 2) {
         cmdOpt += "Z";
-        // if windebug += "%H"
+        GetProfile("Debug", n);
+        if (n == 1) {
+            cmdOpt += "%H";
+        }
     }
 
     GetProfile("HTTP10", n);
-
     if (n != 0) {
         cmdOpt += "%h";
     }
 
-
     GetProfile("TolerantRequests", n);
-
     if (n > 0) {
         cmdOpt += "%B";
     }
 
     GetProfile("UpdateHack", n);
-
     if (n > 0) {
         cmdOpt += "%s";
     }
 
     GetProfile("URLHack", n);
-
     if (n > 0) {
         cmdOpt += "%u";
     } else {
@@ -1546,21 +1515,19 @@ void HTTraQt::cmdArgumentsOptions()
     }
 
     GetProfile("Dos", n);
-
-    if ((n & 1) > 0) {
+    GetProfile("ISO9660", n1);
+    if (n > 0) {
         cmdOpt += "L0";
-    } else if ((n & 2) > 0) {
+    } else if (n1 > 0) {
         cmdOpt += "L2";
     }
 
     GetProfile("Index", n);
-
     if (!n) {
         cmdOpt += "I0";
     }
 
     GetProfile("WordIndex", n);
-
     if (!n) {
         cmdOpt += "%I0";
     } else {
@@ -1568,84 +1535,76 @@ void HTTraQt::cmdArgumentsOptions()
     }
 
     GetProfile("HTMLFirst", n);
-
     if (n == 1) {
         cmdOpt += "p7";
     }
 
+    QString filter;
     GetProfile("PrimaryScan", n);      // filter
-
     if (n >= 0 && n <= 2) {
-        cmdOpt += "p" + QString::number(n);
+        filter = "p" + QString::number(n);
     } else if (n == 3) {   /* default */
         GetProfile("HTMLFirst", n1);
-
         if (!n1) {
-            cmdOpt += "p3";
+            filter = "p3";
         }
     } else {
         if (n == 4) {
-            cmdOpt += "p7";
+            filter = "p7";
         }
     }
 
     GetProfile("Travel", n);
-
     if (n == 0) {
-        cmdOpt += "S";
+        filter += "S";
     } else if (n == 1) {
-        cmdOpt += "D";
+        filter += "D";
     } else if (n == 2) {
-        cmdOpt += "U";
+        filter += "U";
     } else if (n == 3) {
-        cmdOpt += "B";
+        filter += "B";
     }
 
     //
     GetProfile("GlobalTravel", n);
-
     if (n == 0) {
-        cmdOpt += "a";
+        filter += "a";
     } else if (n == 1) {
-        cmdOpt += "d";
+        filter += "d";
     } else if (n == 2) {
-        cmdOpt += "l";
+        filter += "l";
     } else if (n == 3) {
-        cmdOpt += "e";
+        filter += "e";
     }
 
     //
     GetProfile("RewriteLinks", n);
-
     if (n == 0) {
-        cmdOpt += "K0";
+        filter += "K0";
     } else if (n == 1) {
-        cmdOpt += "K";
+        filter += "K";
     } else if (n == 2) {
-        cmdOpt += "K3";
+        filter += "K3";
     } else if (n == 3) {
-        cmdOpt += "K4";
+        filter += "K4";
     }
+
+    cmdOpt +=filter;
 
     //sizemax
     GetProfile("MaxAll", n);
-
     if (n > 0) {
         cmdOpt += ("M" + QString::number(n));
     }
 
     //pausebytes
     GetProfile("MaxWait", n);
-
     if (n > 0) {
         cmdOpt += ("G" + QString::number(n));
     }
 
     GetProfile("MaxHtml", n);
-
-
     GetProfile("MaxOther", n1);
-
     if (n > 0 ||  n1 > 0) {
         cmdOpt += "m";
 
@@ -1663,7 +1622,6 @@ void HTTraQt::cmdArgumentsOptions()
     }
 
     GetProfile("Sockets", n);
-
     if (n == 0)
         maxConnections = 4;
     else
@@ -1675,32 +1633,27 @@ void HTTraQt::cmdArgumentsOptions()
 
 
     GetProfile("TimeOut", n);
-
     if (n > 0) {
         cmdOpt += ("T" + QString::number(n));
     }
 
     GetProfile("RateOut", n);
-
     if (n > 0) {
         cmdOpt += ("J" + QString::number(n));
     }
 
     GetProfile("Retry", n);
-
     if (n > 0) {
         cmdOpt += ("R" + QString::number(n));
     }
 
     int a = 0;
     GetProfile("RemoveTimeout", n);
-
     if (n > 0) {
         a += 1;
     }
 
     GetProfile("RemoveRateout", n);
-
     if (n > 0) {
         a += 2;
     }
@@ -1708,7 +1661,6 @@ void HTTraQt::cmdArgumentsOptions()
     cmdOpt += ("H" + QString::number(a));
 
     GetProfile("KeepAlive", n);
-
     if (n > 0) {
         cmdOpt += "%k";
     } else {
@@ -1716,7 +1668,6 @@ void HTTraQt::cmdArgumentsOptions()
     }
 
     GetProfile("Log", n);
-
     if (n != 0) {
         cmdOpt += "f2";
     } else {
@@ -1724,7 +1675,6 @@ void HTTraQt::cmdArgumentsOptions()
     }
 
     GetProfile("NoErrorPages", n);
-
     if (n > 0) {
         cmdOpt += "o0";
     }
@@ -1734,9 +1684,9 @@ void HTTraQt::cmdArgumentsOptions()
     bool okHH, okMM, okSS;
     int  intHH, intMM, intSS;
 
-    hh = (*(ConfirmTab*)widgets[3]).label1135->text();
-    mm = (*(ConfirmTab*)widgets[3]).label1067->text();
-    ss = (*(ConfirmTab*)widgets[3]).label1068->text();
+    hh = (*(ConfirmTab*)widgets[3]).label1135->text(); // HH 
+    mm = (*(ConfirmTab*)widgets[3]).label1067->text(); // MM
+    ss = (*(ConfirmTab*)widgets[3]).label1068->text(); // SS
     intHH = hh.toInt(&okHH);
     if (intHH <0 || intHH >23) okHH = false;
     intMM = mm.toInt(&okMM);
@@ -1748,13 +1698,11 @@ void HTTraQt::cmdArgumentsOptions()
     }
     //
     GetProfile("MaxTime", n);
-
     if (n > 0) {
         cmdOpt += ("E" + QString::number(n));         // max timeout
     }
 
     GetProfile("MaxRate", n);
-
     if (n > 0) {
         cmdOpt += ("A" + QString::number(n));         // max rate
     }
@@ -1762,20 +1710,17 @@ void HTTraQt::cmdArgumentsOptions()
 //     maxConnections = 0;
 
     GetProfile("MaxConn", n);
-
     if (n > 0) {
         cmdOpt += ("%c" + QString::number(n));      // max connections
 //         maxConnections = n;
     }
 
     GetProfile("MaxLinks", n);
-
     if (n > 0) {
         cmdOpt += ("#L" + QString::number(n));         // max links
     }
 
     GetProfile("UseHTTPProxyForFTP", n);
-
     if (n > 0) {
         cmdOpt += "%f";
     } else {
@@ -1886,7 +1831,7 @@ void HTTraQt::setMainOptionsToGUI()
 //   str = firstWidget->label1027->Text();
     GetProfile("CurrentUrl", str);
     str.replace(" ", "\n");
-//   qDebug() << "get current url" << str;
+
     (*(OptionsTab*)widgets[2]).textEdit->setText(str);
 
     str = (*(OptionsTab*)widgets[2]).comb01;
@@ -1903,87 +1848,6 @@ void HTTraQt::setMainOptionsToGUI()
     (*(OptionsTab*)widgets[2]).label1286->setText(str);
 }
 
-
-#if 0
-int HTTraQt::EngineHtmlPreprocess(char** html, int* len, const char* url_address, const char* url_file)
-{
-#if 0
-    ATLTRACE(__FUNCTION__ " : preprocessing %s%s (%d bytes)\r\n", url_address, url_file, *len);
-#endif
-    return 1;
-}
-
-int HTTraQt::EngineHtmlPostProcess(char** html, int* len, const char* url_address, const char* url_file)
-{
-#if 0
-    ATLTRACE(__FUNCTION__ " : postprocessing %s%s (%d bytes)\r\n", url_address, url_file, *len);
-    //char *old = *html;
-    //*html = hts_strdup(*html);
-    //hts_free(old);
-#endif
-    return 1;
-}
-
-void htinfo_link_detected(QString chaine)
-{
-//   kMirrorViewGlobal->links->setText( chaine );
-}
-
-// zeigt die textinfo an (url), verschiebt textinformation runter 12->13, 11->12...
-void htinfo_state_url(char* chaine)
-{
-
-    /*  if ( strcmp( chaine, listurl[0]) == 0)
-      {
-    */
-}
-
-
-void HTTraQt::EngineFilesave(const char* file)
-{
-}
-
-void HTTraQt::EngineFilesave2(const char* adr, const char* fil, const char* save, int is_new, int is_modified, int not_updated)
-{
-//  ATLTRACE(__FUNCTION__ " : saving %s%s as %s (new=%d, modified=%d, notupdated=%d)\r\n", adr, fil, save, is_new, is_modified, not_updated);
-}
-
-void htinfo_bytes_saved(QString chaine)
-{
-//   kMirrorViewGlobal->saved->setText ( chaine );
-}
-
-void htinfo_time(QString chaine)
-{
-//   kMirrorViewGlobal->time->setText ( chaine );
-//   kMirrorViewGlobal->time->update();
-}
-
-void htinfo_files_written(QString chaine)
-{
-//   kMirrorViewGlobal->written->setText ( chaine );
-}
-
-void htinfo_transfer_rate(QString chaine)
-{
-//   kMirrorViewGlobal->rate->setText ( chaine );
-}
-
-void htinfo_files_updated(QString chaine)
-{
-//   kMirrorViewGlobal->files->setText ( chaine );
-}
-
-void htinfo_active_connections(QString chaine)
-{
-//   kMirrorViewGlobal->TextLabel11->setText ( chaine );
-}
-
-void htinfo_errors(QString chaine)
-{
-//   kMirrorViewGlobal->errors->setText ( i18n ( chaine ) );
-}
-#endif
 
 bool HTTraQt::RemoveEmptyDir(QString path)
 {
@@ -2041,10 +1905,6 @@ bool HTTraQt::RemoveEmptyDir(QString path)
     return true;
 }
 
-/*
-int  HTTraQt::EngineLinkdetected(char* link)
-{
-}*/
 
 
 // Reconstruire index g�n�ral!

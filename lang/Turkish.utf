@@ -190,8 +190,8 @@ Connecting to provider
 Servis sağlayıcıya bağlanıyor
 [%d seconds] to go before start of operation
 İşleme başlamaya [%d saniye]
-Site mirroring in progress [%s, %s bytes]
-Sitenin yansısı alınıyor [%s, %s bayt]
+Site mirroring in progress [%s, %s]
+Sitenin yansısı alınıyor [%s, %s]
 Site mirroring finished!
 Sitenin yansısı alındı!
 A problem occured during the mirroring operation\n

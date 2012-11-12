@@ -176,8 +176,8 @@ Connecting to provider
 ��?��???網路
 [%d seconds] to go before start of operation
 ?��?作�?始�??�[%d 秒]
-Site mirroring in progress [%s, %s bytes]
-站�??��??��?��?[%s, %s byts]
+Site mirroring in progress [%s, %s]
+站�??��??��?��?[%s, %s]
 Site mirroring finished!
 站�??��?完畢!
 A problem occured during the mirroring operation\n

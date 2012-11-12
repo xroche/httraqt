@@ -190,8 +190,8 @@ Connecting to provider
 Verbindung aufbauen
 [%d seconds] to go before start of operation
 [%d Sekunden] bis zum Start
-Site mirroring in progress [%s, %s bytes]
-Spiegelung der Website läuft [%s, %s Byte]
+Site mirroring in progress [%s, %s]
+Spiegelung der Website läuft [%s, %s]
 Site mirroring finished!
 Kopiervorgang beendet
 A problem occured during the mirroring operation\n
