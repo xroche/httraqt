@@ -1684,7 +1684,7 @@ void HTTraQt::cmdArgumentsOptions()
     bool okHH, okMM, okSS;
     int  intHH, intMM, intSS;
 
-    hh = (*(ConfirmTab*)widgets[3]).label1135->text(); // HH 
+    hh = (*(ConfirmTab*)widgets[3]).label1135->text(); // HH
     mm = (*(ConfirmTab*)widgets[3]).label1067->text(); // MM
     ss = (*(ConfirmTab*)widgets[3]).label1068->text(); // SS
     intHH = hh.toInt(&okHH);
@@ -1746,8 +1746,6 @@ void HTTraQt::cmdArgumentsOptions()
 
     if (st.length() > 0) {
         QString stTmp = st;
-//         stTmp.remove("<!-- ");
-//         stTmp.remove(" -->");
         cmdOpt += (" -%F \"" + stTmp+ "\" ");
     }
 

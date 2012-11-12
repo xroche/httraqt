@@ -39,6 +39,8 @@ buttonPanel::buttonPanel(QWidget *parent)
 
 void buttonPanel::onStop()
 {
+
+#if 0
     switch (mainWidget->currentTab) {
         case 0:
             break;
@@ -53,6 +55,7 @@ void buttonPanel::onStop()
         default:
             break;
     }
+#endif
 }
 
 

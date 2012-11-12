@@ -141,6 +141,28 @@ void ProgressTab::update()
 }
 
 
+// touche escape
+// void Cinprogress::OnEscape()
+// {
+//     OnStopall();
+// }
+
+
+void ProgressTab::onStopAll()
+{
+//     this_CSplitterFrame->CheckRestore();
+    if (QMessageBox::question ( this, "Stop?", translateString("Stop HTTraQt?"), QMessageBox::Ok|QMessageBox::Cancel)==QMessageBox::Ok) {
+        hts_setpause(mainWidget->global_opt, 0);
+        if (mainWidget->soft_term_requested)
+            mainWidget->termine_requested=1;
+        else {
+            mainWidget->soft_term_requested=1;
+            hts_request_stop(mainWidget->global_opt, 0);
+        }
+    }
+}
+
+
 void ProgressTab::inProcessRefresh()
 {
 //   QString strc, strc2;

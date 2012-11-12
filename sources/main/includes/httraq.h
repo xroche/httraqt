@@ -328,7 +328,7 @@ class HTTraQt: public QMainWindow, public Ui_MainWindow
     public:
         QStringList lst;
 //         int maxSockets;
-
+//         bool soft_term_requested;
         char* argv[256];
         short argc;
         QProcess* process;

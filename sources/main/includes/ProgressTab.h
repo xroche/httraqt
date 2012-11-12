@@ -37,6 +37,7 @@ class ProgressTab: public QWidget, public Ui_ProgressTab
         ProgressTab(QWidget *parent = 0);
         void translate();
         void inProcessRefresh();
+        void onStopAll();
 
     private slots:
 //         void toggleParse();
