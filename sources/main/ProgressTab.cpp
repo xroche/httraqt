@@ -140,8 +140,7 @@ void ProgressTab::update()
 
 void ProgressTab::onStopAll()
 {
-//     this_CSplitterFrame->CheckRestore();
-    if (QMessageBox::question(this, "Stop?", translateString("Pause transfer") + "?", QMessageBox::Ok|QMessageBox::Cancel)==QMessageBox::Ok) {
+    if (QMessageBox::question(this, "Stop?", translateString("Stop HTTraQt?"), QMessageBox::Ok|QMessageBox::Cancel)==QMessageBox::Ok) {
         hts_setpause(mainWidget->global_opt, 0);
         if (mainWidget->soft_term_requested)
             mainWidget->termine_requested=1;
