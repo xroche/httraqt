@@ -35,8 +35,6 @@ class optionsLinks : public QWidget, private Ui::linksForm
         optionsLinks(QWidget* parent = 0, Qt::WFlags fl = 0);
         ~optionsLinks();
         /*$PUBLIC_FUNCTIONS$*/
-//         void getLinksTabFromGUI();
-//         void setLinksTabToGUI();
 
         void initTextPoints();
 

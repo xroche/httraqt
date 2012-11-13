@@ -263,6 +263,7 @@ void HTTraQt::processFinished(int exitCode, QProcess::ExitStatus exitStatus)
 {
 }
 
+
 void HTTraQt::createActions()
 {
 //     newProjAct->setShortcut ( tr ( "Ctrl+N" ) );
@@ -350,6 +351,111 @@ void HTTraQt::createActions()
 
     aboutQtAct->setStatusTip(tr("About Qt"));
     connect(aboutQtAct, SIGNAL(triggered()), this, SLOT(aboutQt()));
+}
+
+
+void HTTraQt::newProject()
+{
+}
+
+
+void HTTraQt::openProject()
+{
+}
+
+
+void HTTraQt::saveProject()
+{
+}
+
+
+void HTTraQt::deleteProject()
+{
+}
+
+
+void HTTraQt::browseSites()
+{
+}
+
+
+void HTTraQt::recent()
+{
+}
+
+
+void HTTraQt::loadDefaultOptions()
+{
+}
+
+
+void HTTraQt::saveDefaultOptions()
+{
+}
+
+
+void HTTraQt::resetToDefault()
+{
+}
+
+
+void HTTraQt::loadOptions()
+{
+}
+
+
+void HTTraQt::saveOptionsAs()
+{
+}
+
+
+void HTTraQt::modifyOptions()
+{
+}
+
+
+void HTTraQt::pauseTransfer()
+{
+}
+
+
+void HTTraQt::viewLog()
+{
+}
+
+
+void HTTraQt::viewErrorLog()
+{
+}
+
+
+void HTTraQt::viewTransfers()
+{
+}
+
+
+void HTTraQt::hideWindow()
+{
+}
+
+
+void HTTraQt::windowStatusBar()
+{
+}
+
+
+void HTTraQt::splitWindow()
+{
+}
+
+
+void HTTraQt::checkUpdates()
+{
+}
+
+
+void HTTraQt::contens()
+{
 }
 
 
@@ -538,7 +644,7 @@ void HTTraQt::writeSettings(bool global)
         if (d.exists() == false) {
             d.mkpath((const QString) fname);
         }
-        if (d.mkpath( fname + "/hts-cache" ) == false) {
+        if (d.mkpath(fname + "/hts-cache") == false) {
             qDebug() << "can not create";
         }
 
@@ -647,6 +753,10 @@ void HTTraQt::activatePage(int pageNum)
             buttonsWidget->stopButton->setEnabled(false);
             buttonsWidget->saveButton->setEnabled(false);
             buttonsWidget->nextButton->setEnabled(true);
+
+            // actions
+            menuMirror->setEnabled(false);
+            menuLog->setEnabled(false);
             break;
         }
         case 1: {
@@ -657,6 +767,10 @@ void HTTraQt::activatePage(int pageNum)
             buttonsWidget->stopButton->setEnabled(false);
             buttonsWidget->saveButton->setEnabled(false);
             buttonsWidget->nextButton->setEnabled(true);
+
+            //actions
+            menuMirror->setEnabled(false);
+            menuLog->setEnabled(false);
             break;
         }
         case 2: {
@@ -685,6 +799,10 @@ void HTTraQt::activatePage(int pageNum)
             buttonsWidget->nextButton->setEnabled(true);
             // wenn projekt existierte, einlesen von diversen settings und url liste.
             currentTab = 2;
+
+            //actions
+            menuMirror->setEnabled(false);
+            menuLog->setEnabled(false);
             break;
         }
         case 3: {
@@ -704,6 +822,13 @@ void HTTraQt::activatePage(int pageNum)
             buttonsWidget->stopButton->setEnabled(false);
             buttonsWidget->nextButton->setEnabled(true);
             buttonsWidget->onSave();
+
+            (*(ProgressTab*)widgets[4]).tm->stop();
+            //actions
+            menuMirror->setEnabled(false);
+            menuLog->setEnabled(false);
+
+            menuPreferences->setEnabled(true);
             break;
         }
         case 4: {
@@ -718,10 +843,25 @@ void HTTraQt::activatePage(int pageNum)
             buttonsWidget->saveButton->setEnabled(true);
             buttonsWidget->stopButton->setEnabled(true);
             buttonsWidget->nextButton->setEnabled(false);
+
+            (*(ProgressTab*)widgets[4]).tm->start(100);
+
+            //actions
+            menuMirror->setEnabled(true);
+            menuLog->setEnabled(true);
+
+            menuPreferences->setEnabled(false);
             break;
         }
         case 5: {
             currentTab = 5;
+
+            (*(ProgressTab*)widgets[4]).tm->stop();
+            // actions
+            menuMirror->setEnabled(false);
+            menuLog->setEnabled(false);
+
+            menuPreferences->setEnabled(true);
             break;
         }
         default:
@@ -1034,32 +1174,6 @@ void HTTraQt::translateActions()
 }
 
 
-void HTTraQt::newProject()
-{
-}
-
-void HTTraQt::openProject()
-{
-}
-
-void HTTraQt::saveProject()
-{
-}
-
-
-void HTTraQt::deleteProject()
-{
-}
-
-
-void HTTraQt::browseSites()
-{
-}
-
-void HTTraQt::recent()
-{
-}
-
 
 
 void HTTraQt::quit()
@@ -1075,67 +1189,7 @@ void HTTraQt::quit()
     qApp->quit();
 }
 
-void HTTraQt::loadDefaultOptions()
-{
-}
 
-void HTTraQt::saveDefaultOptions()
-{
-}
-
-void HTTraQt::resetToDefault()
-{
-}
-
-void HTTraQt::loadOptions()
-{
-}
-
-void HTTraQt::saveOptionsAs()
-{
-}
-
-
-void HTTraQt::modifyOptions()
-{
-}
-
-
-void HTTraQt::pauseTransfer()
-{
-}
-
-void HTTraQt::viewLog()
-{
-}
-
-void HTTraQt::viewErrorLog()
-{
-}
-
-void HTTraQt::viewTransfers()
-{
-}
-
-void HTTraQt::hideWindow()
-{
-}
-
-void HTTraQt::windowStatusBar()
-{
-}
-
-void HTTraQt::splitWindow()
-{
-}
-
-void HTTraQt::checkUpdates()
-{
-}
-
-void HTTraQt::contens()
-{
-}
 
 void HTTraQt::closeEvent(QCloseEvent* ce)
 {

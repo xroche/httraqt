@@ -35,14 +35,7 @@ class optionsFlow : public QWidget, private Ui::flowForm
         optionsFlow(QWidget* parent = 0, Qt::WFlags fl = 0);
         ~optionsFlow();
         /*$PUBLIC_FUNCTIONS$*/
-//         void setFlowToGUI();
-//         void getFlowFromGUI();
-//     void translate();
         void initTextPoints();
-//         void setGUILang(QDialog* par = 0) {
-//             parentDialog = par;
-//             initTextPoints();
-//         };
 
     public slots:
         /*$PUBLIC_SLOTS$*/

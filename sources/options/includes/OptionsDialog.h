@@ -83,10 +83,8 @@ class OptionsDialog: public QDialog, public Ui_OptionsDialog
         Q_OBJECT
     public:
         OptionsDialog(QWidget * parent = 0, Qt::WFlags f = 0);
-//         void onGetOptions();
-//         void onSetOptions();
+
         void onSetDefOptions();
-//         void translateGUI();
         void setToGUI();
         void getFromGUI();
         void initOptions();

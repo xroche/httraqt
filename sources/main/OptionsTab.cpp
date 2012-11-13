@@ -70,8 +70,8 @@ void OptionsTab::updateLastAction()
     QString fileName = mainWidget->currentWorkDir + "/" + mainWidget->currentProject;
 
 //     qDebug() << fileName;
-    if ( QFile::exists(fileName + "/hts-cache/new.zip") ||
-            ( QFile::exists(fileName + "/hts-cache/new.dat")) && (QFile::exists(fileName + "/hts-cache/new.ndx"))) {  // il existe déja un cache précédent.. renommer
+    if (QFile::exists(fileName + "/hts-cache/new.zip") ||
+            (QFile::exists(fileName + "/hts-cache/new.dat")) && (QFile::exists(fileName + "/hts-cache/new.ndx"))) {   // il existe déja un cache précédent.. renommer
         if (QFile::exists(fileName + "/hts-cache/interrupted.lock"))
             label07->setCurrentIndex(LAST_ACTION);
 

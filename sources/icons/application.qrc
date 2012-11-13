@@ -1,10 +1,4 @@
 <!DOCTYPE RCC><RCC version="1.0">
 <qresource>
-      <file>round/back.png</file>
-      <file>round/stop.png</file>
-      <file>round/next.png</file>
-      <file>round/help.png</file>
-      <file>round/save.png</file>
-      <file>round/io.png</file>
 </qresource>
 </RCC>

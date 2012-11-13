@@ -57,15 +57,12 @@ ProgressTab::ProgressTab(QWidget *parent)
 {
     setupUi(this);
 
-//     connect(groupBox_2, SIGNAL(toggled(bool)), this, SLOT(toggleParse()));
-
     mainWidget->global_opt = NULL;
-    QTimer *tm = new QTimer(this);
+    tm = new QTimer(this);
 
     connect(tm, SIGNAL(timeout()), this, SLOT(update()));
-    tm->start(100);
-//     connect (OnTimer());
 }
+
 
 void ProgressTab::translate()
 {
@@ -84,7 +81,6 @@ void ProgressTab::translate()
     l_written->setText(translateString("Files written:"));
     l_updated->setText(translateString("Files updated:"));
     l_errors->setText(translateString("Errors:"));
-//     groupBox_2->setTitle(translateString("Actions"));
 
 //   qDebug() << "max=" << mainWidget->maxConnections;
     QStringList horzHeaders;
@@ -110,18 +106,13 @@ void ProgressTab::translate()
     for (int i = 0; i< 32; i++) {
         tableWidget->setRowHidden(i, (i>=mainWidget->maxConnections));
     }
-// disconnect( tableWidget/*, SIGNAL( cellChanged( int, int ) )*//*, this, SLOT( calculator() )*/ );
-
 }
 
-// void ProgressTab::toggleParse()
-// {
-// }
 
 // Refresh
 void ProgressTab::update()
 {
-    if ( mainWidget->global_opt == NULL)
+    if (mainWidget->global_opt == NULL)
         return;
 
     mainWidget->mutex.lock();
@@ -137,7 +128,6 @@ void ProgressTab::update()
     }
 
     mainWidget->mutex.unlock();
-//     CPropertyPage::OnTimer(nIDEvent);
 }
 
 
@@ -151,7 +141,7 @@ void ProgressTab::update()
 void ProgressTab::onStopAll()
 {
 //     this_CSplitterFrame->CheckRestore();
-    if (QMessageBox::question ( this, "Stop?", translateString("Stop HTTraQt?"), QMessageBox::Ok|QMessageBox::Cancel)==QMessageBox::Ok) {
+    if (QMessageBox::question(this, "Stop?", translateString("Pause transfer") + "?", QMessageBox::Ok|QMessageBox::Cancel)==QMessageBox::Ok) {
         hts_setpause(mainWidget->global_opt, 0);
         if (mainWidget->soft_term_requested)
             mainWidget->termine_requested=1;
@@ -165,9 +155,7 @@ void ProgressTab::onStopAll()
 
 void ProgressTab::inProcessRefresh()
 {
-//   QString strc, strc2;
     static int toggle = 0;
-    // WHTT_LOCK(); // deja fait
 
     if (!((!mainWidget->termine) && (!mainWidget->termine_requested))) {
         return;
@@ -177,9 +165,6 @@ void ProgressTab::inProcessRefresh()
         return;
     }
 
-// qDebug() << "process";
-    // INREDRAW_LOCKED=1;
-    // REFRESH (si nb de socket==-1 on manage les fenetres)
     int icn;
     icn = false;//IsIconic();
     QString lnk;
@@ -197,7 +182,6 @@ void ProgressTab::inProcessRefresh()
 
     int parsing = 0;
 
-// qDebug() << "bb";
     if (!mainWidget->soft_term_requested) {
         if (!hts_setpause(mainWidget->global_opt, -1)) {
             if (!(parsing = hts_is_parsing(mainWidget->global_opt, -1))) {
@@ -239,7 +223,6 @@ void ProgressTab::inProcessRefresh()
         }
     }
 
-// qDebug() << "cc";
     if (mainWidget->SInfo.stat_time > 0) {
         QString st = QString::number(mainWidget->SInfo.stat_time);
         i1->setText(st);        // time
@@ -261,15 +244,8 @@ void ProgressTab::inProcessRefresh()
     if (mainWidget->SInfo.stat_nsocket > 0 && mainWidget->SInfo.stat_nsocket< 32) {
         QString st = QString::number(mainWidget->SInfo.stat_nsocket);
         i3->setText(st);          // socks
-//         for (int i = 0; i< 32; i++){
-//             tableWidget->setRowHidden(i, (i>st.toInt()));
-//         }
-
     } else {
         i3->setText("none");       // wait
-//          for (int i = 0; i< 32; i++){
-//             tableWidget->setRowHidden(i, true);
-//         }
     }
 
     QString st;
@@ -281,11 +257,8 @@ void ProgressTab::inProcessRefresh()
     i5->setText(QString::number(mainWidget->SInfo.stat_errors));
 
     i6->setText(QString::number(mainWidget->SInfo.stat_written));
-//   qDebug() << "stat_time";
-//
-//         {
+
     QString tempo;
-// qDebug() << "dd";
     int pc = 0;
 
     if (mainWidget->SInfo.stat_written) {
@@ -300,16 +273,7 @@ void ProgressTab::inProcessRefresh()
 
     i7->setText(tempo);
 
-
-//         }
-//   parsing = 0;
-    /*if (!parsing) */
-//     {
-//     if (true){
     int i;
-
-//         qDebug() << "inProcessRefresh" << mainWidget->maxConnections;
-
     for (i = 0; i < NStatsBuffer; i++) {
         if (mainWidget->StatsBuffer[i].sizetot > 0) {
             TStamp d = ((TStamp) mainWidget->StatsBuffer[i].size * 1000);
@@ -321,12 +285,12 @@ void ProgressTab::inProcessRefresh()
 
         (*(QProgressBar*)tableWidget->cellWidget(i, 2)).setValue(mainWidget->StatsBuffer[i].offset);
     }
+
 //       QProgressBar *p = ( QProgressBar * ) tableWidget->cellWidget ( i, 2 );
 //       p->setHidden ( !mainWidget->StatsBuffer[i].actived );
 //       p->setValue ( mainWidget->StatsBuffer[i].offset );
 
     i = 0;
-//     if (parsing) i++;
     for (; i < NStatsBuffer; i++) {
 
         QString st, spfad;
@@ -379,12 +343,10 @@ void ProgressTab::inProcessRefresh()
 
 // emit (toggleParse());
 //   } // end of iconmodus
-#if 1
-//     {
+
     static QString last_info = "";
 
     QString info;
-
     QTableWidgetItem * ti;
 
     if ((mainWidget->SInfo.stat_nsocket == -1)) {
@@ -394,18 +356,8 @@ void ProgressTab::inProcessRefresh()
             return;
         }
 
-// #if USE_RAS
-//
-//             if (!has_started) {
-// #endif
         ti->setText(translateString("Waiting for specific hour to start"));
 
-// #if USE_RAS
-//                 else {
-//                     ti->setText(translateString("Connecting to provider"));
-//                 }
-//
-// #endif
         QProgressBar *p = (QProgressBar *) tableWidget->cellWidget(1, 3);
 
         p->setRange(0, mainWidget->SInfo.ft);
@@ -443,6 +395,5 @@ void ProgressTab::inProcessRefresh()
     }
 }
 
-#endif
 
 

@@ -36,10 +36,6 @@ class optionsExperts : public QWidget, private Ui::expertsForm
         optionsExperts(QWidget* parent = 0, Qt::WFlags fl = 0);
         ~optionsExperts();
         /*$PUBLIC_FUNCTIONS$*/
-
-//         void setExpertsToGUI();
-//         void getExpertsFromGUI();
-
         void initTextPoints();
 
 
@@ -48,7 +44,6 @@ class optionsExperts : public QWidget, private Ui::expertsForm
 
     protected:
         /*$PROTECTED_FUNCTIONS$*/
-//     QString guiText[12];
         QDialog* parentDialog;
 
     protected slots:

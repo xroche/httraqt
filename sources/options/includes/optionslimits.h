@@ -37,13 +37,7 @@ class optionsLimits : public QWidget, private Ui::limitsForm
         optionsLimits(QWidget* parent = 0, Qt::WFlags fl = 0);
         ~optionsLimits();
         /*$PUBLIC_FUNCTIONS$*/
-//         void setLimitsToGUI();
-//         void getLimitsFromGUI();
         void initTextPoints();
-//         void setGUILang(QDialog* par = 0) {
-//             parentDialog = par;
-//             initTextPoints();
-//         };
 
     public slots:
         /*$PUBLIC_SLOTS$*/
@@ -53,7 +47,6 @@ class optionsLimits : public QWidget, private Ui::limitsForm
     protected:
         /*$PROTECTED_FUNCTIONS$*/
         QDialog* parentDialog;
-//     QString guiText[10];
 
     protected slots:
         /*$PROTECTED_SLOTS$*/

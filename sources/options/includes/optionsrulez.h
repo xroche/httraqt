@@ -37,7 +37,6 @@ class optionsRulez : public QWidget, private Ui::rulezForm
         /*$PUBLIC_FUNCTIONS$*/
         void getScanRulezFromGUI();
         void setScanRulezToGUI();
-//     void translate();
         void initTextPoints();
 
 
@@ -47,14 +46,13 @@ class optionsRulez : public QWidget, private Ui::rulezForm
     protected:
         /*$PROTECTED_FUNCTIONS$*/
         QDialog* parentDialog;
-//     QString guiText[8];
 
     protected slots:
-        virtual void onPictInc();
-        virtual void onArcInc();
-        virtual void onMediaInc();
-        virtual void onIncludedLinks();
-        virtual void onExcludedLinks();
+        void onPictInc();
+        void onArcInc();
+        void onMediaInc();
+        void onIncludedLinks();
+        void onExcludedLinks();
         /*$PROTECTED_SLOTS$*/
 
 };

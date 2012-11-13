@@ -33,8 +33,6 @@ class optionsBrowser : public QWidget, private Ui::browserForm
         optionsBrowser(QWidget* parent = 0, Qt::WFlags fl = 0);
         ~optionsBrowser();
         /*$PUBLIC_FUNCTIONS$*/
-//         void getBrowserIdFromGUI();
-//         void setBrowserIdToGUI();
         void initTextPoints();
 
 

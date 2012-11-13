@@ -29,10 +29,7 @@ optionsMime::optionsMime(QWidget* parent, Qt::WFlags fl)
     setupUi(this);
 
     parentDialog = (QDialog*)parent->parent();
-//     guiText[0] = "MIME Types";
-//     guiText[1] = "Type/MIME associations";
-//     guiText[2] = "File types:";
-//     guiText[3] = "MIME identity:";
+
     QStringList htmlMime;
     htmlMime << "" << "text/html" << "text/text" << "image/gif" << "image/jpeg" << "image/png" << "application/x-zip" << "application/x-tar.gz" << "application/x-rar" << "application/x-mp3" << "application/x-mov" << "application/octet-stream";
 

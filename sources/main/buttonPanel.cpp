@@ -37,36 +37,27 @@ buttonPanel::buttonPanel(QWidget *parent)
     connect(helpButton, SIGNAL(clicked()), this, SLOT(onHelp()));
 }
 
+
 void buttonPanel::onStop()
 {
-
-#if 0
-    switch (mainWidget->currentTab) {
-        case 0:
-            break;
-        case 1:
-            break;
-        case 2:
-            break;
-        case 3:
-            break;
-        case 4:
-            break;
-        default:
-            break;
-    }
-#endif
+    (*(ProgressTab*)mainWidget->widgets[4]).onStopAll();
 }
 
 
 void buttonPanel::translate()
 {
+    saveButton->setText(translateString("Save"));
     saveButton->setToolTip(translateString("Save prefs"));
+    backButton->setText(translateString("Previous"));
     backButton->setToolTip(translateString("Previous"));
+    nextButton->setText(translateString("Next"));
     nextButton->setToolTip(translateString("Next"));
+    stopButton->setText(translateString("Stop"));
     stopButton->setToolTip(translateString("Stop the mirroring operation"));
+    helpButton->setText(translateString("Help"));
     helpButton->setToolTip(translateString("Help"));
 }
+
 
 void buttonPanel::onBack()
 {
@@ -84,12 +75,11 @@ void buttonPanel::onSave()
     mainWidget->getOptions();
     mainWidget->getMainOptionsFromGUI();
     mainWidget->writeSettings(false);//, mainWidget->currentOptions);
-//   qDebug("options: %s", mainWidget->currentOptionsFile);
 }
+
 
 void buttonPanel::onNext()
 {
-
     mainWidget->activatePage(mainWidget->currentTab + 1);
 
     if (mainWidget->currentTab == 2) {

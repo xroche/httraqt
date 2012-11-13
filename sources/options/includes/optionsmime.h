@@ -37,8 +37,6 @@ class optionsMime : public QWidget, private Ui::mimeForm
         optionsMime(QWidget* parent = 0, Qt::WFlags fl = 0);
         ~optionsMime();
         /*$PUBLIC_FUNCTIONS$*/
-//         void getMIMEFromGUI();
-//         void setMIMEToGUI();
         void initTextPoints();
 
     public slots:
@@ -52,8 +50,8 @@ class optionsMime : public QWidget, private Ui::mimeForm
         QDialog* parentDialog;
 
     protected slots:
-        /*    virtual void onMIMEminus();
-            virtual void onMIMEplus();*/
+        /*    void onMIMEminus();
+            void onMIMEplus();*/
         /*$PROTECTED_SLOTS$*/
 
 };

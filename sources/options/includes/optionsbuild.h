@@ -36,8 +36,6 @@ class optionsBuild : public QWidget, private Ui::buildForm
         optionsBuild(QWidget* parent = 0, Qt::WFlags fl = 0);
         ~optionsBuild();
         /*$PUBLIC_FUNCTIONS$*/
-//         void getBuildFromGUI();
-//         void setBuildToGUI();
         void initTextPoints();
 
     public slots:

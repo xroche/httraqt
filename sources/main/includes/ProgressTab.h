@@ -40,10 +40,9 @@ class ProgressTab: public QWidget, public Ui_ProgressTab
         void onStopAll();
 
     private slots:
-//         void toggleParse();
         void update();
 
-    private:
+    public:
         QTimer *tm;
 
 };

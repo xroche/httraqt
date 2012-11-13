@@ -36,14 +36,7 @@ class optionsSpider : public QWidget, private Ui::spiderForm
         optionsSpider(QWidget* parent = 0, Qt::WFlags fl = 0);
         ~optionsSpider();
         /*$PUBLIC_FUNCTIONS$*/
-//         void getSpiderFromGUI();
-//         void setSpiderToGUI();
-//     void translate();
         void initTextPoints();
-//         void setGUILang(QDialog* par = 0) {
-//             parentDialog = par;
-//             initTextPoints();
-//         };
 
     public slots:
         /*$PUBLIC_SLOTS$*/
@@ -51,7 +44,6 @@ class optionsSpider : public QWidget, private Ui::spiderForm
     protected:
         /*$PROTECTED_FUNCTIONS$*/
         QDialog* parentDialog;
-//     QString guiText[12];
 
     protected slots:
         /*$PROTECTED_SLOTS$*/
