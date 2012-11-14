@@ -1,9 +1,5 @@
 #CMakeLists.txt
 
-#SET (MOC_DIR GeneratedFiles)
-#SET (OBJECTS_DIR GeneratedFiles)
-#SET (UI_DIR GeneratedFiles)
-
 set(MAIN_SOURCES ${CMAKE_CURRENT_SOURCE_DIR}/AboutDialog.cpp
 		    ${CMAKE_CURRENT_SOURCE_DIR}/BuildStringDialog.cpp
 		    ${CMAKE_CURRENT_SOURCE_DIR}/buttonPanel.cpp

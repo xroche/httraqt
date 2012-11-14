@@ -613,8 +613,7 @@ void httraq_main()
     mainWidget->global_opt = NULL;
     hts_uninit();
 
-//     qDebug() << "deb" << r;
-
+    scan_end();
 }
 
 void wrapper_filesave(void *carg, httrackp *opt, char* file)
