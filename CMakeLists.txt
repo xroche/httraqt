@@ -8,13 +8,15 @@ EXEC_PROGRAM(cat ARGS /proc/cpuinfo | grep 'model name' | sed -e 's/.*: //' | wc
                 OUTPUT_VARIABLE CPU_NUMBER)
 SET(CPU_NUMBER "${CPU_NUMBER}")
 
-MESSAGE("Detected CPU number =" ${CPU_NUMBER})
+MESSAGE("Detected CPU number = " ${CPU_NUMBER})
 
 ## Compiler flags
 if(CMAKE_COMPILER_IS_GNUCXX)
-    set(ENV{MAKEFLAGS} -j${CPU_NUMBER})
+     SET(MAKEOPTS "${MAKEOPTS} -j${CPU_NUMBER}")
 endif()
 
+
+MESSAGE("MAKEOPTS = " ${MAKEOPTS})
 
 IF(DEBUG)
 	SET(CMAKE_BUILD_TYPE Debug)
