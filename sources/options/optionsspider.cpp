@@ -33,11 +33,11 @@ optionsSpider::optionsSpider(QWidget* parent, Qt::WFlags fl)
 
     parentDialog = (QDialog*)parent->parent();
 
-    t = translateString("Never\nIf unknown (except /)\nIf unknown");
+    t = translateString(LISTDEF_7);
     sl = t.split("\n");
     label1238->addItems(sl);
 
-    t = translateString("no robots.txt rules\nrobots.txt except wizard\nfollow robots.txt rules");
+    t = translateString(LISTDEF_8);
     sl = t.split("\n");
     label1033_2->addItems(sl);
 

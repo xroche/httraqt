@@ -47,7 +47,7 @@ void buttonPanel::onStop()
 void buttonPanel::translate()
 {
     saveButton->setText(translateString("Save"));
-    saveButton->setToolTip(translateString("Save prefs"));
+    saveButton->setToolTip(translateString(_SAVE_PREFS));
     backButton->setText(translateString("Previous"));
     backButton->setToolTip(translateString("Previous"));
     nextButton->setText(translateString("Next"));

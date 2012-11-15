@@ -51,10 +51,10 @@ void BuildStringDialog::onOk()
 void BuildStringDialog::translate()
 {
     QString st;
-    label->setText(translateString("%n\tName of file without file type (ex: image)\n%N\tName of file including file type (ex: image.gif)\n%t\tFile type only (ex: gif)\n%p\tPath [without ending /] (ex: /someimages)\n%h\tHost name (ex: www.someweb.com)\n%M\tMD5 URL (128 bits, 32 ascii bytes)\n%Q\tMD5 query string (128 bits, 32 ascii bytes)\n%q\tMD5 small query string (16 bits, 4 ascii bytes)\n\n%s?\tShort name (ex: %sN)"));
-    label_2->setText(translateString("Example:\t%h%p/%n%q.%t\n-&gt;\t\tc:\\mirror\\www.someweb.com\\someimages\\image.gif"));
+    label->setText(translateString(LANG_Q2));
+    label_2->setText(translateString(LANG_Q3));
+    
     mainWidget->GetProfile("BuildString", st);
-//     mainWidget->GetProfileString(mainWidget->currentOptions, "BuildString", st, "%h%p/%n%q.%t");
     lineEdit->setText(st);
 }
 

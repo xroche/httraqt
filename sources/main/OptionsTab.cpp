@@ -37,23 +37,20 @@ OptionsTab::OptionsTab(QWidget *parent)
 {
     setupUi(this);
 
-    comb01 = "Download web site(s)\nDownload web site(s) + questions\n"
-             "Get individual files\nDownload all sites in pages (multiple mirror)\n"
-             "Test links in pages (bookmark test)\n* Continue interrupted download\n"
-             "* Update existing download";
+    comb01 = LISTDEF_10;
 
     QString tlist = comb01;
     QStringList lCombo = tlist.split("\n");
     label07->insertItems(0, lCombo);
 
     //help text for the label10
-    hl01  << "- Mirroring Mode -\n\nEnter address(es) in URL box"
-          << "- Interactive Wizard Mode (questions) -\n\nEnter address(es) in URL box"
-          << "- File Download Mode -\n\nEnter file address(es) in URL box"
-          << "- Links List Mode -\n\nUse URL box to enter address(es) of page(s) containing links to mirror"
-          << "- Link Testing Mode -\n\nEnter Web address(es) with links to test in URL box"
-          << "- Update Mode -\n\nVerify address(es) in URL box, check parameters if necessary then click on 'NEXT' button"
-          << "- Resume Mode (Interrupted Operation) -\n\nVerify address(es) in URL box, check parameters if necessary then click on 'NEXT' button";
+    hl01  << _MOD00 
+          << _MOD01 
+          << _MOD02 
+          << _MOD03 
+          << _MOD04 
+          << _MOD05 
+          << _MOD06;
 
     label07->setCurrentIndex(0);
     label03_2->setText(hl01.at(0));
@@ -69,7 +66,6 @@ void OptionsTab::updateLastAction()
 {
     QString fileName = mainWidget->currentWorkDir + "/" + mainWidget->currentProject;
 
-//     qDebug() << fileName;
     if (QFile::exists(fileName + "/hts-cache/new.zip") ||
             (QFile::exists(fileName + "/hts-cache/new.dat")) && (QFile::exists(fileName + "/hts-cache/new.ndx"))) {   // il existe déja un cache précédent.. renommer
         if (QFile::exists(fileName + "/hts-cache/interrupted.lock"))
@@ -96,12 +92,12 @@ void OptionsTab::translate()
     label07->clear();
     label07->insertItems(0, lCombo);
 
-    label01->setText(translateString("Set options.."));
-    label02->setText(translateString("Action:"));
-    label03->setText(translateString("Web Addresses: (URL)"));
-    label04->setText(translateString("Add a URL..."));
-    label05->setText(translateString("URL list (.txt):"));
-    label06->setText(translateString("Preferences and mirror options:"));
+    label01->setText(translateString(_SET_OPT));
+    label02->setText(translateString(_ACTION));
+    label03->setText(translateString(_WEB_ADDR));
+    label04->setText(translateString(_ADD_URL));
+    label05->setText(translateString(_URLLIST));
+    label06->setText(translateString(_PREFS_OPT));
 
     showHelp();
 }
@@ -114,8 +110,6 @@ void OptionsTab::onAddURL()
 
     QString urlString;
 
-//   dUrl->m_urladr.remove ( "http://" );
-
     if (dUrl->m_urllogin.length() == 0) {
         urlString = dUrl->m_urladr;
     } else {
@@ -125,7 +119,6 @@ void OptionsTab::onAddURL()
     urlString = getAndTestUrlString(urlString);
     urlString += "\n";
 
-//   qDebug() << urlString;
     if (urlString.length() > 0) {
         QString st = textEdit->toPlainText()/*->text()*/;
         st = st + urlString;
@@ -148,7 +141,7 @@ void OptionsTab::showHelp()
 
 void OptionsTab::onURLList()
 {
-    QString str = translateString("URL list (.txt)");
+    QString str = translateString(_URLLIST);
     QString name = QFileDialog::getOpenFileName(this, tr("Open File"), mainWidget->currentWorkDir, str);
 
     if (name == "" || name == "/" || name == "\\") {
@@ -199,7 +192,7 @@ bool OptionsTab::testIt()
     QStringList urls;
     bool found = false;
 
-    listOfUrls = textEdit->toPlainText()/*.text()*/;
+    listOfUrls = textEdit->toPlainText();
     urls = listOfUrls.split("\n");
 
     for (QStringList::Iterator i = urls.begin(); i != urls.end(); i++) {

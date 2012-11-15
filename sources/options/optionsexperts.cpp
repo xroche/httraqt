@@ -33,19 +33,19 @@ optionsExperts::optionsExperts(QWidget* parent, Qt::WFlags fl)
 
     parentDialog = (QDialog*)parent->parent();
 
-    t = translateString("Just scan\nStore html files\nStore non html files\nStore all files (default)\nStore html files first");
+    t = translateString(LISTDEF_4);
     sl = t.split("\n");
     label1046->addItems(sl);
 
-    t = translateString("Stay in the same directory\nCan go down (default)\nCan go up\nCan both go up &amp; down");
+    t = translateString(LISTDEF_5);
     sl = t.split("\n");
     label1047->addItems(sl);
 
-    t = translateString("Stay on the same address (default)\nStay on the same domain\nStay on the same top level domain\nGo everywhere on the web");
+    t = translateString(LISTDEF_6);
     sl = t.split("\n");
     label1048->addItems(sl);
 
-    t = translateString("Relative URI / Absolute URL (default)\nAbsolute URL / Absolute URL\nAbsolute URI / Absolute URL\nOriginal URL / Original URL");
+    t = translateString(LISTDEF_11);
     sl = t.split("\n");
     label1049->addItems(sl);
 

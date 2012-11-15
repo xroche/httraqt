@@ -30,22 +30,23 @@ optionsBuild::optionsBuild(QWidget* parent, Qt::WFlags fl)
 
     parentDialog = (QDialog*)parent->parent();
 
-    QStringList strl;
-    strl << "Site-structure (default)"
-         << "Html in web/,       images/other files in web/images"
-         << "Html in web/html,   images/other in web/images"
-         << "Html in web/,       images/other in web/"
-         << "Html in web/,       images/other in web/xxx, where xxx is the file extension"
-         << "Html in web/html,   images/other in web/xxx"
-         << "Site-structure, without www.domain.xxx/"
-         << "Html in site_name/, images/other files in site_name/images/"
-         << "Html in site_name/html, images/other in site_name/images"
-         << "Html in site_name/, images/other in site_name/"
-         << "Html in site_name/, images/other in site_name/xxx"
-         << "Html in site_name/html, images/other in site_name/xxx"
-         << "All files in web/, with random names (gadget !)"
-         << "All files in site_name/, with random names (gadget !)"
-         << "User-defined structure..";
+    QString str = translateString(LISTDEF_3);
+    QStringList strl = str.split("\n");
+//     strl << "Site-structure (default)"
+//          << "Html in web/,       images/other files in web/images"
+//          << "Html in web/html,   images/other in web/images"
+//          << "Html in web/,       images/other in web/"
+//          << "Html in web/,       images/other in web/xxx, where xxx is the file extension"
+//          << "Html in web/html,   images/other in web/xxx"
+//          << "Site-structure, without www.domain.xxx/"
+//          << "Html in site_name/, images/other files in site_name/images/"
+//          << "Html in site_name/html, images/other in site_name/images"
+//          << "Html in site_name/, images/other in site_name/"
+//          << "Html in site_name/, images/other in site_name/xxx"
+//          << "Html in site_name/html, images/other in site_name/xxx"
+//          << "All files in web/, with random names (gadget !)"
+//          << "All files in site_name/, with random names (gadget !)"
+//          << "User-defined structure..";
 
     label1045->insertItems(0, strl);
 

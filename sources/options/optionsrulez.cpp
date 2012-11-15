@@ -34,7 +34,7 @@ optionsRulez::optionsRulez(QWidget* parent, Qt::WFlags fl)
 
     parentDialog = (QDialog*)parent->parent();
 
-    QString t = translateString("File names with extension:\nFile names containing:\nThis file name:\nFolder names containing:\nThis folder name:\nLinks on this domain:\nLinks on domains containing:\nLinks from this host:\nLinks containing:\nThis link:\nALL LINKS");
+    QString t = translateString(LISTDEF_1);
     QStringList sl = t.split("\n");
     comboBox2008->addItems(sl);
 
@@ -60,7 +60,7 @@ void optionsRulez::initTextPoints()
         { textLabel1, _CRITERION, "", LABEL, NOTYPE, 0},
         { textLabel2, _STRING, "", LABEL, NOTYPE, 0},
         { label1198, _TIP_GIF, "", LABEL, NOTYPE, 0},
-        { scanList, "", "WildCardFilters", LABEL, TEXT, ""}, //_CARD_FILTER
+        { scanList, "", _CARD_FILTER, LABEL, TEXT, ""}, 
         { groupAddScan, _ADD_SCAN_RULE, "", GROUPBOX, NOTYPE, 0},
         { label1094, _INCL_LINKS, "", BUTTON, NOTYPE, 0},
         { label1093, _EXCL_LINKS, "", BUTTON, NOTYPE, 0},

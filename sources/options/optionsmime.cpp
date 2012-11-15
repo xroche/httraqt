@@ -33,29 +33,26 @@ optionsMime::optionsMime(QWidget* parent, Qt::WFlags fl)
     QStringList htmlMime;
     htmlMime << "" << "text/html" << "text/text" << "image/gif" << "image/jpeg" << "image/png" << "application/x-zip" << "application/x-tar.gz" << "application/x-rar" << "application/x-mp3" << "application/x-mov" << "application/octet-stream";
 
-    ident01->insertItems(0, htmlMime);
-    ident02->insertItems(0, htmlMime);
-    ident03->insertItems(0, htmlMime);
-    ident04->insertItems(0, htmlMime);
-    ident05->insertItems(0, htmlMime);
-    ident06->insertItems(0, htmlMime);
-    ident07->insertItems(0, htmlMime);
-    ident08->insertItems(0, htmlMime);
+    ident = {ident01, ident02, ident03, ident04, ident05, ident06, ident07, ident08};
+    mime = {mime01, mime02, mime03, mime04, mime05, mime06, mime07, mime08};
+    
+    for (int i=0; i < ident.size(); i++){
+        ident[i]->insertItems(0, htmlMime);
+        connect(ident[i], SIGNAL(activated(int)), this, SLOT(onMIME()));
+    }
 
     QString st;
     QStringList listeMime;
     listeMime << "" << "php" << "cgi" << "asp" << "php2" << "php3" << "php4" << "php5" << "jsp" << "pl" << "cfm" << "php,php3,asp" << "asp,exe" << "pl,cgi" << "php,php2,php3,php4,php5";
 
-    mime01->insertItems(0, listeMime);
-    mime02->insertItems(0, listeMime);
-    mime03->insertItems(0, listeMime);
-    mime04->insertItems(0, listeMime);
-    mime05->insertItems(0, listeMime);
-    mime06->insertItems(0, listeMime);
-    mime07->insertItems(0, listeMime);
-    mime08->insertItems(0, listeMime);
+    for (int i=0; i < mime.size(); i++){
+        mime[i]->insertItems(0, listeMime);
+        connect(mime[i], SIGNAL(activated(int)), this, SLOT(onMIME()));
+    }
 
     initTextPoints();
+    
+//     emit onMIME();
 }
 
 optionsMime::~optionsMime()
@@ -68,27 +65,43 @@ void optionsMime::initTextPoints()
     ((OptionsDialog*)(parentDialog))->_tabTextInfos += {
         {groupBox_3, _MIME_ASSOC, "", GROUPBOX, NOTYPE, 0},
         { label1294, _FILE_TYPES, "", LABEL, NOTYPE, 0},
-        { label1295, _MIME_ID, "", LABEL, NOTYPE, 0},
-        { ident01, "", "MIMEDefsExt1", COMBOBOX, TEXT, ""},
-        { ident02, "", "MIMEDefsExt2", COMBOBOX, TEXT, ""},
-        { ident03, "", "MIMEDefsExt3", COMBOBOX, TEXT, ""},
-        { ident04, "", "MIMEDefsExt4", COMBOBOX, TEXT, ""},
-        { ident05, "", "MIMEDefsExt5", COMBOBOX, TEXT, ""},
-        { ident06, "", "MIMEDefsExt6", COMBOBOX, TEXT, ""},
-        { ident07, "", "MIMEDefsExt7", COMBOBOX, TEXT, ""},
-        { ident08, "", "MIMEDefsExt8", COMBOBOX, TEXT, ""},
-        { mime01, "", "MIMEDefsMime1", COMBOBOX, TEXT, ""},
-        { mime02, "", "MIMEDefsMime2", COMBOBOX, TEXT, ""},
-        { mime03, "", "MIMEDefsMime3", COMBOBOX, TEXT, ""},
-        { mime04, "", "MIMEDefsMime4", COMBOBOX, TEXT, ""},
-        { mime05, "", "MIMEDefsMime5", COMBOBOX, TEXT, ""},
-        { mime06, "", "MIMEDefsMime6", COMBOBOX, TEXT, ""},
-        { mime07, "", "MIMEDefsMime7", COMBOBOX, TEXT, ""},
-        { mime08, "", "MIMEDefsMime8", COMBOBOX, TEXT, ""}
+        { label1295, _MIME_ID, "", LABEL, NOTYPE, 0}
     };
+    
+    for (int i=0; i<8; i++){
+         ((OptionsDialog*)(parentDialog))->_tabTextInfos += { ident[i], "", QString().sprintf("MIMEDefsExt%d", (i+1)), COMBOBOX, TEXT, ""};
+         ((OptionsDialog*)(parentDialog))->_tabTextInfos += { mime[i], "", QString().sprintf("MIMEDefsMime%d", (i+1)), COMBOBOX, TEXT, ""};
+    }
 }
 
+void optionsMime::onMIME()
+{
+    for (int i=0; i < 8; i++){
+        if (mime[i]->currentText().length() > 0 && ident[i]->currentText().length() > 0){
+            ident[i]->setEnabled(true);
+            mime[i]->setEnabled(true);
+            
+            if ( i<7 ){
+                ident[i+1]->setEnabled(true);
+                mime[i+1]->setEnabled(true);
+            }
+            continue;
+        }
+        
+        if (mime[i]->currentText().length() == 0 && ident[i]->currentText().length() == 0){
+            ident[i]->setEnabled(false);
+            mime[i]->setEnabled(false);
+        }
+    }
+}
 
+        
+
+// void optionsMime::update()
+// {
+//      for (int i=0; i<8; i++){
+//      }
+// }
 /*$SPECIALIZATION$*/
 
 

@@ -30,7 +30,7 @@ optionsLog::optionsLog(QWidget* parent, Qt::WFlags fl)
 
     parentDialog = (QDialog*)parent->parent();
 
-    QString t = translateString("normal\nextended\ndebug");
+    QString t = translateString(LISTDEF_9);
     QStringList sl = t.split("\n");
     label1013->addItems(sl);
 
