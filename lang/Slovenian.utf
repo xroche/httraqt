@@ -5,7 +5,7 @@ Slovenian
 LANGUAGE_ISO
 si
 LANGUAGE_AUTHOR
-Jadran Rudec,iur.\r\njrudec@email.si \r\n
+Jadran Rudec,iur.\njrudec@email.si \n
 LANGUAGE_CHARSET
 UTF-8
 LANGUAGE_WINDOWSID
@@ -78,26 +78,26 @@ Matching links will be included:
 Zadete povezave bodo vkljuèene:
 Example:
 Primer:
-gif\r\nWill match all GIF files
-gif\r\nBo vseboval vse GIF datoteke
-blue\r\nWill find all files with a matching 'blue' sub-string such as 'bluesky-small.jpeg'
-blue\r\nNael bo vse datoteke z zadetki 'modro' pod string kot 'bluesky-small.jpeg'
-bigfile.mov\r\nWill match the file 'bigfile.mov', but not 'bigfile2.mov'
-bigfile.mov\r\nBo zadel datoteko 'bigfile.mov' toda ne 'bigfile2.mov'
-cgi\r\nWill find links with folder name matching sub-string 'cgi' such as /cgi-bin/somecgi.cgi
-cgi\r\nNael bo povezave z mapo kot zadetek z imenom pod string 'cgi' kot /cgi-bin/poljubwencgi.cgi
-cgi-bin\r\nWill find links with folder name matching whole 'cgi-bin' string (but not cgi-bin-2, for example)
-cgi-bin\r\nNael bopovezave z zadetim imenom mapeing v celoti 'cgi-bin' string (toda ne cgi-bin-2, kot primer)
-someweb.com\r\nWill find links with matching sub-string such as www.someweb.com, private.someweb.com etc.
-someweb.com\r\nNael bo povezave z zadetim pod stringom kot www.spletnastran.com, private.spletnastran.com itn.
-someweb\r\nWill find links with matching folder sub-string such as www.someweb.com, www.someweb.edu, private.someweb.otherweb.com etc.
-someweb\r\nNael bo povezave z zadeto mapo podstringa kot www.spletnastran.com, www.semeweb.edu, private.someweb.otherweb.com etc.
-www.someweb.com\r\nWill find links matching whole 'www.someweb.com' sub-string (but not links such as private.someweb.com/..)
-www.someweb.com\r\nNael bo povezave zadete kot 'www.someweb.com' pod string (toda ne povezave kot so private.someweb.com/..)
-someweb\r\nWill find any links with matching sub-string such as www.someweb.com/.., www.test.abc/fromsomeweb/index.html, www.test.abc/test/someweb.html etc.
-someweb\r\nNael bo povezave zadetih pod stringom kot www.someweb.com/.., www.test.abc/fromsomeweb/index.html, www.test.abc/test/someweb.html etc.
-www.test.com/test/someweb.html\r\nWill only find the 'www.test.com/test/someweb.html' file. Note that you have to type the complete path (URL + site path)
-www.test.com/test/someweb.html\r\nNael bo le povezave kot 'www.test.com/test/someweb.html' datoteko. Pazite, da boste vpisali popolno pot (URL + pot spletne strani)
+gif\nWill match all GIF files
+gif\nBo vseboval vse GIF datoteke
+blue\nWill find all files with a matching 'blue' sub-string such as 'bluesky-small.jpeg'
+blue\nNael bo vse datoteke z zadetki 'modro' pod string kot 'bluesky-small.jpeg'
+bigfile.mov\nWill match the file 'bigfile.mov', but not 'bigfile2.mov'
+bigfile.mov\nBo zadel datoteko 'bigfile.mov' toda ne 'bigfile2.mov'
+cgi\nWill find links with folder name matching sub-string 'cgi' such as /cgi-bin/somecgi.cgi
+cgi\nNael bo povezave z mapo kot zadetek z imenom pod string 'cgi' kot /cgi-bin/poljubwencgi.cgi
+cgi-bin\nWill find links with folder name matching whole 'cgi-bin' string (but not cgi-bin-2, for example)
+cgi-bin\nNael bopovezave z zadetim imenom mapeing v celoti 'cgi-bin' string (toda ne cgi-bin-2, kot primer)
+someweb.com\nWill find links with matching sub-string such as www.someweb.com, private.someweb.com etc.
+someweb.com\nNael bo povezave z zadetim pod stringom kot www.spletnastran.com, private.spletnastran.com itn.
+someweb\nWill find links with matching folder sub-string such as www.someweb.com, www.someweb.edu, private.someweb.otherweb.com etc.
+someweb\nNael bo povezave z zadeto mapo podstringa kot www.spletnastran.com, www.semeweb.edu, private.someweb.otherweb.com etc.
+www.someweb.com\nWill find links matching whole 'www.someweb.com' sub-string (but not links such as private.someweb.com/..)
+www.someweb.com\nNael bo povezave zadete kot 'www.someweb.com' pod string (toda ne povezave kot so private.someweb.com/..)
+someweb\nWill find any links with matching sub-string such as www.someweb.com/.., www.test.abc/fromsomeweb/index.html, www.test.abc/test/someweb.html etc.
+someweb\nNael bo povezave zadetih pod stringom kot www.someweb.com/.., www.test.abc/fromsomeweb/index.html, www.test.abc/test/someweb.html etc.
+www.test.com/test/someweb.html\nWill only find the 'www.test.com/test/someweb.html' file. Note that you have to type the complete path (URL + site path)
+www.test.com/test/someweb.html\nNael bo le povezave kot 'www.test.com/test/someweb.html' datoteko. Pazite, da boste vpisali popolno pot (URL + pot spletne strani)
 All links will match
 Vse povezave bodo zadete
 Add exclusion filter
@@ -202,10 +202,10 @@ Prilo je do napake med zrcaljenjem strani\n
 \nPreberite log datoteko, èe je potrebno.\n\nKliknite na gumb KONÈANO za konec dele z HTTraQt Website Copier.\n\nZahvaljujemo se za to, da ste uporabljali HTTraQt!
 Mirroring operation complete.\nClick Exit to quit HTTraQt.\nSee log file(s) if necessary to ensure that everything is OK.\n\nThanks for using HTTraQt!
 Zrcaljenje je popolnoma dokonèano.\nKliknite na gumb Izhod za konec dela s programom HTTraQt.\nPreberite log datoteko(e), èe se elite preprièati, da je bilo vse vredu.\n\nZahvaljujemo se za to, da ste uporabljali HTTraQt!
-* * MIRROR ABORTED! * *\r\nThe current temporary cache is required for any update operation and only contains data downloaded during the present aborted session.\r\nThe former cache might contain more complete information; if you do not want to lose that information, you have to restore it and delete the current cache.\r\n[Note: This can easily be done here by erasing the hts-cache/new.* files]\r\n\r\nDo you think the former cache might contain more complete information, and do you want to restore it?
-* * ZRCALJENJE JE PREKINJENO! * *\r\nTekoèi zaèasni predpomnilnik je bil zahtevan za kaktere koli postopke nadgradnje in vsebuje le preneene podatke znotraj prekinjene seje.\r\nOblikovani predpomnilnik vsebuje veè popolnih informacij; èe ne elite izgubiti teh podatkov jih lahko obnovite in zbriete tekoèi predpomnilnik.\r\n[Opomba: To lahko enostavneje storite, èe boste roèno zbrisali hts-cache/ nemudoma * datoteke]\r\n\r\nMislite, da oblikovani predpomnilnik vsebuje veè popolnih informacij in jih elite obnoviti?
-* * MIRROR ERROR! * *\r\nHTTraQt has detected that the current mirror is empty. If it was an update, the previous mirror has been restored.\r\nReason: the first page(s) either could not be found, or a connection problem occured.\r\n=&gt; Ensure that the website still exists, and/or check your proxy settings! &lt;=
-* * NAPAKA MED ZRCALJENJEM! * *\r\nHTTraQt je ugotovil, da je aktivno zrcaljenje prazno. Èe je bilo nadgrajeno bo obnovljeno prejnje zrcaljenje.\r\nVzrok: prva stran ni bila najdena ali pa vsebuje napake.\r\n=&gt; Preprièajte se ali spletna stran sploh obstaja in/ ali ste preverili vae nastavitve proxy strenika! &lt;=
+* * MIRROR ABORTED! * *\nThe current temporary cache is required for any update operation and only contains data downloaded during the present aborted session.\nThe former cache might contain more complete information; if you do not want to lose that information, you have to restore it and delete the current cache.\n[Note: This can easily be done here by erasing the hts-cache/new.* files]\n\nDo you think the former cache might contain more complete information, and do you want to restore it?
+* * ZRCALJENJE JE PREKINJENO! * *\nTekoèi zaèasni predpomnilnik je bil zahtevan za kaktere koli postopke nadgradnje in vsebuje le preneene podatke znotraj prekinjene seje.\nOblikovani predpomnilnik vsebuje veè popolnih informacij; èe ne elite izgubiti teh podatkov jih lahko obnovite in zbriete tekoèi predpomnilnik.\n[Opomba: To lahko enostavneje storite, èe boste roèno zbrisali hts-cache/ nemudoma * datoteke]\n\nMislite, da oblikovani predpomnilnik vsebuje veè popolnih informacij in jih elite obnoviti?
+* * MIRROR ERROR! * *\nHTTraQt has detected that the current mirror is empty. If it was an update, the previous mirror has been restored.\nReason: the first page(s) either could not be found, or a connection problem occured.\n=&gt; Ensure that the website still exists, and/or check your proxy settings! &lt;=
+* * NAPAKA MED ZRCALJENJEM! * *\nHTTraQt je ugotovil, da je aktivno zrcaljenje prazno. Èe je bilo nadgrajeno bo obnovljeno prejnje zrcaljenje.\nVzrok: prva stran ni bila najdena ali pa vsebuje napake.\n=&gt; Preprièajte se ali spletna stran sploh obstaja in/ ali ste preverili vae nastavitve proxy strenika! &lt;=
 \n\nTip: Click [View log file] to see warning or error messages
 \n\nNamig: Kliknite na [Preglej log datoteko] kjer boste lahko prebrali vsa opozorila in sporoèila o napakah
 Error deleting a hts-cache/new.* file, please do it manually
@@ -634,8 +634,8 @@ Disconnect when finished
 Prekini povezavo, ko bo konèano
 Disconnect modem on completion
 Izkljuèi modem ob dokonèanju
-\r\n(Please notify us of any bug or problem)\r\n\r\nDevelopment:\r\nInterface (Windows): Xavier Roche\r\nSpider: Xavier Roche\r\nJavaParserClasses: Yann Philippot\r\n\r\n(C)1998-2003 Xavier Roche and other contributors\r\nMANY THANKS for translation tips to:\r\nRobert Lagadec (rlagadec@yahoo.fr)
-\r\n(Prosimo Vas, da nas obvestite o kakrnih koli teavah ali napakah)\r\n\r\nRazvoj:\r\nVmesnik (Okna): Xavier Roche\r\nHitrost: Xavier Roche\r\nJavaParserRazredi: Yann Philippot\r\n\r\n(C)1998-2003 Xavier Roche in drugi sodelujoèi\r\nVELIKA ZAHVALA za namige prevodov gre:\r\nRobertu Lagadecu (rlagadec@yahoo.fr)
+\n(Please notify us of any bug or problem)\n\nDevelopment:\nInterface (Windows): Xavier Roche\nSpider: Xavier Roche\nJavaParserClasses: Yann Philippot\n\n(C)1998-2003 Xavier Roche and other contributors\nMANY THANKS for translation tips to:\nRobert Lagadec (rlagadec@yahoo.fr)
+\n(Prosimo Vas, da nas obvestite o kakrnih koli teavah ali napakah)\n\nRazvoj:\nVmesnik (Okna): Xavier Roche\nHitrost: Xavier Roche\nJavaParserRazredi: Yann Philippot\n\n(C)1998-2003 Xavier Roche in drugi sodelujoèi\nVELIKA ZAHVALA za namige prevodov gre:\nRobertu Lagadecu (rlagadec@yahoo.fr)
 About HTTraQt Website Copier
 O programu HTTraQt Website Copier
 Please visit our Web page
@@ -744,8 +744,8 @@ Shrani &amp;Kot...
 &amp;Prebrskaj spletne strani...
 User-defined structure
 Uporabniko doloèena struktura
-%n\tName of file without file type (ex: image)\r\n%N\tName of file including file type (ex: image.gif)\r\n%t\tFile type only (ex: gif)\r\n%p\tPath [without ending /] (ex: /someimages)\r\n%h\tHost name (ex: www.someweb.com)\r\n%M\tMD5 URL (128 bits, 32 ascii bytes)\r\n%Q\tMD5 query string (128 bits, 32 ascii bytes)\r\n%q\tMD5 small query string (16 bits, 4 ascii bytes)\r\n\r\n%s?\tShort name (ex: %sN)
-%n\tIme datoteke brez konènice (npr.: slika)\r\n%N\tIme datoteko s konènico (npr: slika.gif)\r\n%t\tLe konènica datoteke (npr: gif)\r\n%p\tPot [brez zakljuèka /] (primer: /poljubnaslika)\r\n%h\tIme gostitelja (npr: www.poljubnastran.com)\r\n%M\tMD5 URL (128 bitov, 32 ascii bytov)\r\n%Q\tMD5 poizvedovalni string (128 bitov, 32 ascii bytov)\r\n%q\tMD5 majhen poizvedovalni string (16 bitov, 4 ascii bytov)\r\n\r\n%s?\tKratko ime (Npr.: %sN)
+%n\tName of file without file type (ex: image)\n%N\tName of file including file type (ex: image.gif)\n%t\tFile type only (ex: gif)\n%p\tPath [without ending /] (ex: /someimages)\n%h\tHost name (ex: www.someweb.com)\n%M\tMD5 URL (128 bits, 32 ascii bytes)\n%Q\tMD5 query string (128 bits, 32 ascii bytes)\n%q\tMD5 small query string (16 bits, 4 ascii bytes)\n\n%s?\tShort name (ex: %sN)
+%n\tIme datoteke brez konènice (npr.: slika)\n%N\tIme datoteko s konènico (npr: slika.gif)\n%t\tLe konènica datoteke (npr: gif)\n%p\tPot [brez zakljuèka /] (primer: /poljubnaslika)\n%h\tIme gostitelja (npr: www.poljubnastran.com)\n%M\tMD5 URL (128 bitov, 32 ascii bytov)\n%Q\tMD5 poizvedovalni string (128 bitov, 32 ascii bytov)\n%q\tMD5 majhen poizvedovalni string (16 bitov, 4 ascii bytov)\n\n%s?\tKratko ime (Npr.: %sN)
 Example:\t%h%p/%n%q.%t\n-&gt;\t\tc:\\mirror\\www.someweb.com\\someimages\\image.gif
 
 Proxy settings
@@ -792,8 +792,8 @@ Project category:
 
 C:\\My Web Sites
 C:\\Moje spletne strani
-Type a new project name, \r\nor select existing project to update/resume
-Vpiite novo ime projekta, \r\nali izberite obstojeèe za nadgradnjo/prevzem
+Type a new project name, \nor select existing project to update/resume
+Vpiite novo ime projekta, \nali izberite obstojeèe za nadgradnjo/prevzem
 New project
 Novi projekt
 Insert URL
@@ -854,8 +854,8 @@ Not enough memory, fatal internal error..
 Ni dovolj pomnilnika, usodna notranja napaka...
 Unknown operation!
 Neznano opravilo!
-Add this URL?\r\n
-Dodaj ta URL?\r\n
+Add this URL?\n
+Dodaj ta URL?\n
 Warning: main process is still not responding, cannot add URL(s)..
 Opozorilo: glavni proces je nepremièen in ne morem dodati URL(je)..
 Type/MIME associations

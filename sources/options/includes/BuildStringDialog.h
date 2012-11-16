@@ -33,7 +33,7 @@ class BuildStringDialog: public QDialog, public Ui_BuildStringDialog
         Q_OBJECT
     public:
         BuildStringDialog(QWidget *parent = 0);
-        void translate();
+        void initTextPoints();
     private slots:
         void onOk();
 

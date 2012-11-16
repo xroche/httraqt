@@ -78,26 +78,26 @@ Matching links will be included:
 Sopivat linkit sisällytetään:
 Example:
 Esimerkki:
-gif\r\nWill match all GIF files
-gif\r\nSopii kaikiin gif-tiedostoihin
-blue\r\nWill find all files with a matching 'blue' sub-string such as 'bluesky-small.jpeg'
-sini\r\nLöytää kaikki tiedostot, joissa on 'sini', myös sanan keskeltä kuten 'sinitaivas_pieni.jpeg'
-bigfile.mov\r\nWill match the file 'bigfile.mov', but not 'bigfile2.mov'
-iso.mov\r\nSopii tiedostoon 'iso.mov', muttei tiedostoon 'iso2.mov'
-cgi\r\nWill find links with folder name matching sub-string 'cgi' such as /cgi-bin/somecgi.cgi
-cgi\r\nLöytää linkit, joiden kansion nimi sisältää tekstin 'cgi' kuten /cgi-bin/jokincgi.cgi
-cgi-bin\r\nWill find links with folder name matching whole 'cgi-bin' string (but not cgi-bin-2, for example)
-cgi-bin\r\nLöytää linkit, joiden kansion nimessä on vain teksti 'cgi-bin' (mutta ei cgi-bin-2, esimerkiksi)
-someweb.com\r\nWill find links with matching sub-string such as www.someweb.com, private.someweb.com etc.
-jokinnetti.fi\r\nLöytää linkit, jotka sisältävät tekstin 'jokinnetti.fi', esimerkiksi www.jokinnetti.fi, yksityinen.jokinnetti.fi jne.
-someweb\r\nWill find links with matching folder sub-string such as www.someweb.com, www.someweb.edu, private.someweb.otherweb.com etc.
-jokinnetti\r\nLöytää linkit, joka sisältää tämän tekstin, kuten www.jokinnetti.fi, www.jokinnetti.eu, yksityinen.jokinnetti.toinennetti.fi jne.
-www.someweb.com\r\nWill find links matching whole 'www.someweb.com' sub-string (but not links such as private.someweb.com/..)
-www.jokinnetti.fi\r\nLöytää linkit, joissa on 'www.jokinnetti.fi' (mutta ei linkkejä yksityinen.jokinnetti.fi/...)
-someweb\r\nWill find any links with matching sub-string such as www.someweb.com/.., www.test.abc/fromsomeweb/index.html, www.test.abc/test/someweb.html etc.
-jokinnetti\r\nLöytää kaikki linkit, jotka sisältävät tämän tekstin, kuten www.jokinnetti.fi/..., www.testi.abc/fromjokinnetti/index.html, www.testi.abc/test/jokinnetti.html jne.
-www.test.com/test/someweb.html\r\nWill only find the 'www.test.com/test/someweb.html' file. Note that you have to type the complete path (URL + site path)
-www.testi.com/test/jokinnetti.html\r\nLöytää vain tiedoston 'www.testi.com/test/jokinnetti.html'. Huomaa, että sinun pitää kirjoittaa koko polku (URL + paikan polku)
+gif\nWill match all GIF files
+gif\nSopii kaikiin gif-tiedostoihin
+blue\nWill find all files with a matching 'blue' sub-string such as 'bluesky-small.jpeg'
+sini\nLöytää kaikki tiedostot, joissa on 'sini', myös sanan keskeltä kuten 'sinitaivas_pieni.jpeg'
+bigfile.mov\nWill match the file 'bigfile.mov', but not 'bigfile2.mov'
+iso.mov\nSopii tiedostoon 'iso.mov', muttei tiedostoon 'iso2.mov'
+cgi\nWill find links with folder name matching sub-string 'cgi' such as /cgi-bin/somecgi.cgi
+cgi\nLöytää linkit, joiden kansion nimi sisältää tekstin 'cgi' kuten /cgi-bin/jokincgi.cgi
+cgi-bin\nWill find links with folder name matching whole 'cgi-bin' string (but not cgi-bin-2, for example)
+cgi-bin\nLöytää linkit, joiden kansion nimessä on vain teksti 'cgi-bin' (mutta ei cgi-bin-2, esimerkiksi)
+someweb.com\nWill find links with matching sub-string such as www.someweb.com, private.someweb.com etc.
+jokinnetti.fi\nLöytää linkit, jotka sisältävät tekstin 'jokinnetti.fi', esimerkiksi www.jokinnetti.fi, yksityinen.jokinnetti.fi jne.
+someweb\nWill find links with matching folder sub-string such as www.someweb.com, www.someweb.edu, private.someweb.otherweb.com etc.
+jokinnetti\nLöytää linkit, joka sisältää tämän tekstin, kuten www.jokinnetti.fi, www.jokinnetti.eu, yksityinen.jokinnetti.toinennetti.fi jne.
+www.someweb.com\nWill find links matching whole 'www.someweb.com' sub-string (but not links such as private.someweb.com/..)
+www.jokinnetti.fi\nLöytää linkit, joissa on 'www.jokinnetti.fi' (mutta ei linkkejä yksityinen.jokinnetti.fi/...)
+someweb\nWill find any links with matching sub-string such as www.someweb.com/.., www.test.abc/fromsomeweb/index.html, www.test.abc/test/someweb.html etc.
+jokinnetti\nLöytää kaikki linkit, jotka sisältävät tämän tekstin, kuten www.jokinnetti.fi/..., www.testi.abc/fromjokinnetti/index.html, www.testi.abc/test/jokinnetti.html jne.
+www.test.com/test/someweb.html\nWill only find the 'www.test.com/test/someweb.html' file. Note that you have to type the complete path (URL + site path)
+www.testi.com/test/jokinnetti.html\nLöytää vain tiedoston 'www.testi.com/test/jokinnetti.html'. Huomaa, että sinun pitää kirjoittaa koko polku (URL + paikan polku)
 All links will match
 Kaikki linkit sopii
 Add exclusion filter
@@ -204,10 +204,10 @@ Ongelma peilausoperaation aikana\n
 \nKatso lokitiedostoa tarvittaessa.\n\nPaina VALMIS poistuaksesi HTTraQt Website Copierista.\n\nKiitoksia HTTraQtin käytöstä!
 Mirroring operation complete.\nClick Exit to quit HTTraQt.\nSee log file(s) if necessary to ensure that everything is OK.\n\nThanks for using HTTraQt!
 Peilausoperaatio valmis.\nPaina poistu sulkeaksesi HTTraQtin.\nKatso lokitiedosto(j)a varmistaaksesi, että kaikki on kunnossa.\n\nKiitoksia HTTraQtin käytöstä!
-* * MIRROR ABORTED! * *\r\nThe current temporary cache is required for any update operation and only contains data downloaded during the present aborted session.\r\nThe former cache might contain more complete information; if you do not want to lose that information, you have to restore it and delete the current cache.\r\n[Note: This can easily be done here by erasing the hts-cache/new.* files]\r\n\r\nDo you think the former cache might contain more complete information, and do you want to restore it?
-* * PEILI KESKEYTETTY! * *\r\nNykyistä välimuistia tarvitaan päivitysoperaatioihin ja se sisältää tietoa vain äsken keskeytetystä imuroinnista.\r\nAiempi välimuisti saattaa sisältää täydellisempää tietoa; jos et halua menettää tätä tietoa, sinun pitää palauttaa se ja poistaa nykyinen välimuisti.\r\n[Huomaa: Tämän voi helposti tehdä nyt poistamalla hts-cache/new.*-tiedostot]\r\n\r\nLuuletko, että edellinen välimuisti sisältäisi täydellisempää tietoa, ja että haluat palauttaa sen?
-* * MIRROR ERROR! * *\r\nHTTraQt has detected that the current mirror is empty. If it was an update, the previous mirror has been restored.\r\nReason: the first page(s) either could not be found, or a connection problem occured.\r\n=&gt; Ensure that the website still exists, and/or check your proxy settings! &lt;=
-* * PEILIVIRHE! * *\r\nHTTraQt huomasi, että nykyinen peili on tyhjä. Jos se oli päivitys, edellinen peli on palautettu.\r\nSyy: ensimmäiset sivut eivät löytyneet tai tapahtui yhteysvirhe.\r\n=&gt; Varmista että nettisivu on yhä olemassa ja tarkista välityspalvelinasetuksesi! &lt;=
+* * MIRROR ABORTED! * *\nThe current temporary cache is required for any update operation and only contains data downloaded during the present aborted session.\nThe former cache might contain more complete information; if you do not want to lose that information, you have to restore it and delete the current cache.\n[Note: This can easily be done here by erasing the hts-cache/new.* files]\n\nDo you think the former cache might contain more complete information, and do you want to restore it?
+* * PEILI KESKEYTETTY! * *\nNykyistä välimuistia tarvitaan päivitysoperaatioihin ja se sisältää tietoa vain äsken keskeytetystä imuroinnista.\nAiempi välimuisti saattaa sisältää täydellisempää tietoa; jos et halua menettää tätä tietoa, sinun pitää palauttaa se ja poistaa nykyinen välimuisti.\n[Huomaa: Tämän voi helposti tehdä nyt poistamalla hts-cache/new.*-tiedostot]\n\nLuuletko, että edellinen välimuisti sisältäisi täydellisempää tietoa, ja että haluat palauttaa sen?
+* * MIRROR ERROR! * *\nHTTraQt has detected that the current mirror is empty. If it was an update, the previous mirror has been restored.\nReason: the first page(s) either could not be found, or a connection problem occured.\n=&gt; Ensure that the website still exists, and/or check your proxy settings! &lt;=
+* * PEILIVIRHE! * *\nHTTraQt huomasi, että nykyinen peili on tyhjä. Jos se oli päivitys, edellinen peli on palautettu.\nSyy: ensimmäiset sivut eivät löytyneet tai tapahtui yhteysvirhe.\n=&gt; Varmista että nettisivu on yhä olemassa ja tarkista välityspalvelinasetuksesi! &lt;=
 \n\nTip: Click [View log file] to see warning or error messages
 \n\nVinkki: Paina [Näytä lokitiedosto] nähdäksesi varoitus- ja virheviestit
 Error deleting a hts-cache/new.* file, please do it manually
@@ -636,8 +636,8 @@ Disconnect when finished
 Katkaise yhteys, kun on valmista
 Disconnect modem on completion
 Katkaise modeemiyhteys, kun on valmista
-\r\n(Please notify us of any bug or problem)\r\n\r\nDevelopment:\r\nInterface (Windows): Xavier Roche\r\nSpider: Xavier Roche\r\nJavaParserClasses: Yann Philippot\r\n\r\n(C)1998-2003 Xavier Roche and other contributors\r\nMANY THANKS for translation tips to:\r\nRobert Lagadec (rlagadec@yahoo.fr)
-\r\n(Kerro meille bugeista ja ongelmista)\r\n\r\nKehitys:\r\nKäyttöliittymä (Windows): Xavier Roche\r\nNettirobotti: Xavier Roche\r\nJavaParserClasses: Yann Philippot\r\n\r\n(C) 1998-2003 Xavier Roche ja muut avustajat\r\nSuomentanut Mika Kähkönen 22.-24.7.2005\r\nmika.kahkonen@mbnet.fi\r\nhttp://koti.mbnet.fi/kahoset
+\n(Please notify us of any bug or problem)\n\nDevelopment:\nInterface (Windows): Xavier Roche\nSpider: Xavier Roche\nJavaParserClasses: Yann Philippot\n\n(C)1998-2003 Xavier Roche and other contributors\nMANY THANKS for translation tips to:\nRobert Lagadec (rlagadec@yahoo.fr)
+\n(Kerro meille bugeista ja ongelmista)\n\nKehitys:\nKäyttöliittymä (Windows): Xavier Roche\nNettirobotti: Xavier Roche\nJavaParserClasses: Yann Philippot\n\n(C) 1998-2003 Xavier Roche ja muut avustajat\nSuomentanut Mika Kähkönen 22.-24.7.2005\nmika.kahkonen@mbnet.fi\nhttp://koti.mbnet.fi/kahoset
 About HTTraQt Website Copier
 Tietoja HTTraQt Website Copier
 Please visit our Web page
@@ -746,8 +746,8 @@ P&amp;oista...
 S&amp;elaa sivuja...
 User-defined structure
 Käyttäjän määrittelemä rakenne
-%n\tName of file without file type (ex: image)\r\n%N\tName of file including file type (ex: image.gif)\r\n%t\tFile type only (ex: gif)\r\n%p\tPath [without ending /] (ex: /someimages)\r\n%h\tHost name (ex: www.someweb.com)\r\n%M\tMD5 URL (128 bits, 32 ascii bytes)\r\n%Q\tMD5 query string (128 bits, 32 ascii bytes)\r\n%q\tMD5 small query string (16 bits, 4 ascii bytes)\r\n\r\n%s?\tShort name (ex: %sN)
-%n\tTiedostonimi ilman tyyppiä (esim: kuva)\r\n%N\tTiedostonimi ja tyyppi (esim: kuva.png)\r\n%t\tVain tiedostotyyppi (esim: png)\r\n%p\tPolku [loppuun ei /] (esim: /kuvia)\r\n%h\tIsäntänimi (esim: www.jokinnetti.fi)\r\n%M\tMD5-URL (128 bittiä, 32 ascii-tavua)\r\n%Q\tMD5-kyselyjono (128 bittiä, 32 ascii-tavua)\r\n%q\tPieni MD5-kyselyjono (16 bittiä, 4 ascii-tavua)\r\n\r\n%s?\tLyhyt nimi(esim: %sN)
+%n\tName of file without file type (ex: image)\n%N\tName of file including file type (ex: image.gif)\n%t\tFile type only (ex: gif)\n%p\tPath [without ending /] (ex: /someimages)\n%h\tHost name (ex: www.someweb.com)\n%M\tMD5 URL (128 bits, 32 ascii bytes)\n%Q\tMD5 query string (128 bits, 32 ascii bytes)\n%q\tMD5 small query string (16 bits, 4 ascii bytes)\n\n%s?\tShort name (ex: %sN)
+%n\tTiedostonimi ilman tyyppiä (esim: kuva)\n%N\tTiedostonimi ja tyyppi (esim: kuva.png)\n%t\tVain tiedostotyyppi (esim: png)\n%p\tPolku [loppuun ei /] (esim: /kuvia)\n%h\tIsäntänimi (esim: www.jokinnetti.fi)\n%M\tMD5-URL (128 bittiä, 32 ascii-tavua)\n%Q\tMD5-kyselyjono (128 bittiä, 32 ascii-tavua)\n%q\tPieni MD5-kyselyjono (16 bittiä, 4 ascii-tavua)\n\n%s?\tLyhyt nimi(esim: %sN)
 Example:\t%h%p/%n%q.%t\n-&gt;\t\tc:\\mirror\\www.someweb.com\\someimages\\image.gif
 Esimerkki:\t%h%p/%n%q.%t\n-&gt;\t\tc:\\peili\\www.jokinnetti.com\\jotainkuvia\\kuva.gif
 Proxy settings
@@ -794,7 +794,7 @@ Project category:
 Projektin luokka:
 C:\\My Web Sites
 C:\\Nettisivuni
-Type a new project name, \r\nor select existing project to update/resume
+Type a new project name, \nor select existing project to update/resume
 Kirjoita uuden projektin nimi, \r\tai valitse päivitettävä tai jatkettava projekti
 New project
 Uusi projekti
@@ -856,8 +856,8 @@ Not enough memory, fatal internal error..
 Ei tarpeeksi muistia, vakava sisäinen virhe...
 Unknown operation!
 Tuntematon operaatio!
-Add this URL?\r\n
-Lisää URL?\r\n
+Add this URL?\n
+Lisää URL?\n
 Warning: main process is still not responding, cannot add URL(s)..
 Varoitus: pääprosessi ei vieläkään vastaa, ei voi lisätä URL:iä...
 Type/MIME associations

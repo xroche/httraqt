@@ -35,23 +35,23 @@ optionsMime::optionsMime(QWidget* parent, Qt::WFlags fl)
 
     ident = {ident01, ident02, ident03, ident04, ident05, ident06, ident07, ident08};
     mime = {mime01, mime02, mime03, mime04, mime05, mime06, mime07, mime08};
-    
-    for (int i=0; i < ident.size(); i++){
+
+    for (int i=0; i < ident.size(); i++) {
         ident[i]->insertItems(0, htmlMime);
-        connect(ident[i], SIGNAL(activated(int)), this, SLOT(onMIME()));
+//         connect(ident[i], SIGNAL(activated(int)), this, SLOT(onMIME()));
     }
 
     QString st;
     QStringList listeMime;
     listeMime << "" << "php" << "cgi" << "asp" << "php2" << "php3" << "php4" << "php5" << "jsp" << "pl" << "cfm" << "php,php3,asp" << "asp,exe" << "pl,cgi" << "php,php2,php3,php4,php5";
 
-    for (int i=0; i < mime.size(); i++){
+    for (int i=0; i < mime.size(); i++) {
         mime[i]->insertItems(0, listeMime);
-        connect(mime[i], SIGNAL(activated(int)), this, SLOT(onMIME()));
+//         connect(mime[i], SIGNAL(activated(int)), this, SLOT(onMIME()));
     }
 
     initTextPoints();
-    
+
 //     emit onMIME();
 }
 
@@ -67,35 +67,35 @@ void optionsMime::initTextPoints()
         { label1294, _FILE_TYPES, "", LABEL, NOTYPE, 0},
         { label1295, _MIME_ID, "", LABEL, NOTYPE, 0}
     };
-    
-    for (int i=0; i<8; i++){
-         ((OptionsDialog*)(parentDialog))->_tabTextInfos += { ident[i], "", QString().sprintf("MIMEDefsExt%d", (i+1)), COMBOBOX, TEXT, ""};
-         ((OptionsDialog*)(parentDialog))->_tabTextInfos += { mime[i], "", QString().sprintf("MIMEDefsMime%d", (i+1)), COMBOBOX, TEXT, ""};
+
+    for (int i=0; i<8; i++) {
+        ((OptionsDialog*)(parentDialog))->_tabTextInfos += { ident[i], "", QString().sprintf("MIMEDefsExt%d", (i+1)), COMBOBOX, TEXT, ""};
+        ((OptionsDialog*)(parentDialog))->_tabTextInfos += { mime[i], "", QString().sprintf("MIMEDefsMime%d", (i+1)), COMBOBOX, TEXT, ""};
     }
 }
 
 void optionsMime::onMIME()
 {
-    for (int i=0; i < 8; i++){
-        if (mime[i]->currentText().length() > 0 && ident[i]->currentText().length() > 0){
+    for (int i=0; i < 8; i++) {
+        if (mime[i]->currentText().length() > 0 && ident[i]->currentText().length() > 0) {
             ident[i]->setEnabled(true);
             mime[i]->setEnabled(true);
-            
-            if ( i<7 ){
+
+            if (i<7) {
                 ident[i+1]->setEnabled(true);
                 mime[i+1]->setEnabled(true);
             }
             continue;
         }
-        
-        if (mime[i]->currentText().length() == 0 && ident[i]->currentText().length() == 0){
+
+        if (mime[i]->currentText().length() == 0 && ident[i]->currentText().length() == 0) {
             ident[i]->setEnabled(false);
             mime[i]->setEnabled(false);
         }
     }
 }
 
-        
+
 
 // void optionsMime::update()
 // {

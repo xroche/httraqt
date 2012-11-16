@@ -5,7 +5,7 @@ Nederlands
 LANGUAGE_ISO
 nl
 LANGUAGE_AUTHOR
-Rudi Ferrari (Wyando at netcologne.de) \r\n
+Rudi Ferrari (Wyando at netcologne.de) \n
 LANGUAGE_CHARSET
 UTF-8
 LANGUAGE_WINDOWSID
@@ -78,26 +78,26 @@ Matching links will be included:
 Links volgens deze regel worden aanvaard:
 Example:
 Voorbeeld:
-gif\r\nWill match all GIF files
-gif\r\nZal alle gif (of GIF) bestanden vinden
-blue\r\nWill find all files with a matching 'blue' sub-string such as 'bluesky-small.jpeg'
-blue\r\nZal alle bestanden met blue vinden, zoals 'bluesky-small.jpeg'
-bigfile.mov\r\nWill match the file 'bigfile.mov', but not 'bigfile2.mov'
-bigfile.mov\r\nZal het bestand 'bigfile.mov' vinden, maar niet 'bigfile2.mov'
-cgi\r\nWill find links with folder name matching sub-string 'cgi' such as /cgi-bin/somecgi.cgi
-cgi\r\nZal links vinden met directories die 'cgi' bevatten, zoals /cgi-bin/somecgi.cgi
-cgi-bin\r\nWill find links with folder name matching whole 'cgi-bin' string (but not cgi-bin-2, for example)
-cgi-bin\r\nZal links vinden met directory naam 'cgi-bin' (maar niet bevoorbeeld: cgi-bin-2)
-someweb.com\r\nWill find links with matching sub-string such as www.someweb.com, private.someweb.com etc.
-someweb.com\r\nZal alle links vinden zoals www.someweb.com, private.someweb.com etc.
-someweb\r\nWill find links with matching folder sub-string such as www.someweb.com, www.someweb.edu, private.someweb.otherweb.com etc.
-someweb\r\nZal alle links vinden zoals www.someweb.com, www.someweb.edu, private.someweb.otherweb.com etc.
-www.someweb.com\r\nWill find links matching whole 'www.someweb.com' sub-string (but not links such as private.someweb.com/..)
-www.someweb.com\r\nZal alle links vinden zoals www.someweb.com/... (maar geen links zoals private.someweb.com/..)
-someweb\r\nWill find any links with matching sub-string such as www.someweb.com/.., www.test.abc/fromsomeweb/index.html, www.test.abc/test/someweb.html etc.
-someweb\r\nZal alle links vinden zoals www.someweb.com/.., www.test.abc/fromsomeweb/index.html, www.test.abc/test/someweb.html etc.
-www.test.com/test/someweb.html\r\nWill only find the 'www.test.com/test/someweb.html' file. Note that you have to type the complete path (URL + site path)
-www.test.com/test/someweb.html\r\nZal enkel de link www.test.com/test/someweb.html vinden. Merk op dat je zowel het adres (www.xxx.yyy) alsook de pad (/test/someweb.html)
+gif\nWill match all GIF files
+gif\nZal alle gif (of GIF) bestanden vinden
+blue\nWill find all files with a matching 'blue' sub-string such as 'bluesky-small.jpeg'
+blue\nZal alle bestanden met blue vinden, zoals 'bluesky-small.jpeg'
+bigfile.mov\nWill match the file 'bigfile.mov', but not 'bigfile2.mov'
+bigfile.mov\nZal het bestand 'bigfile.mov' vinden, maar niet 'bigfile2.mov'
+cgi\nWill find links with folder name matching sub-string 'cgi' such as /cgi-bin/somecgi.cgi
+cgi\nZal links vinden met directories die 'cgi' bevatten, zoals /cgi-bin/somecgi.cgi
+cgi-bin\nWill find links with folder name matching whole 'cgi-bin' string (but not cgi-bin-2, for example)
+cgi-bin\nZal links vinden met directory naam 'cgi-bin' (maar niet bevoorbeeld: cgi-bin-2)
+someweb.com\nWill find links with matching sub-string such as www.someweb.com, private.someweb.com etc.
+someweb.com\nZal alle links vinden zoals www.someweb.com, private.someweb.com etc.
+someweb\nWill find links with matching folder sub-string such as www.someweb.com, www.someweb.edu, private.someweb.otherweb.com etc.
+someweb\nZal alle links vinden zoals www.someweb.com, www.someweb.edu, private.someweb.otherweb.com etc.
+www.someweb.com\nWill find links matching whole 'www.someweb.com' sub-string (but not links such as private.someweb.com/..)
+www.someweb.com\nZal alle links vinden zoals www.someweb.com/... (maar geen links zoals private.someweb.com/..)
+someweb\nWill find any links with matching sub-string such as www.someweb.com/.., www.test.abc/fromsomeweb/index.html, www.test.abc/test/someweb.html etc.
+someweb\nZal alle links vinden zoals www.someweb.com/.., www.test.abc/fromsomeweb/index.html, www.test.abc/test/someweb.html etc.
+www.test.com/test/someweb.html\nWill only find the 'www.test.com/test/someweb.html' file. Note that you have to type the complete path (URL + site path)
+www.test.com/test/someweb.html\nZal enkel de link www.test.com/test/someweb.html vinden. Merk op dat je zowel het adres (www.xxx.yyy) alsook de pad (/test/someweb.html)
 All links will match
 Alle links zullen uitgesloten/aanvaard worden
 Add exclusion filter
@@ -197,17 +197,17 @@ Spiegeling beëindigd!
 A problem occured during the mirroring operation\n
 Een probleem is opgetreden tijdens de spiegeling\n
 \nDuring:\n
-\r\n\nTijdens:\n\r\n
+\n\nTijdens:\n\n
 \nSee the log file if necessary.\n\nClick FINISH to quit HTTraQt Website Copier.\n\nThanks for using HTTraQt!
 Indien noodzakelijk, zie in het protocolbestand.\n\nKlik OK om HTTraQt Website Copier te beëindigen.\n\nAlvast bedankt voor het gebruik van HTTraQt!
 Mirroring operation complete.\nClick Exit to quit HTTraQt.\nSee log file(s) if necessary to ensure that everything is OK.\n\nThanks for using HTTraQt!
 De spiegeling is uitgevoerd.\nKlik OK om HTTraQt te beëindigen.\nIndien nodig, zie protocolbestand(en) om zeker te gaan dat alles OK is\n\nAlvast bedankt voor het gebruik van HTTraQt!
-* * MIRROR ABORTED! * *\r\nThe current temporary cache is required for any update operation and only contains data downloaded during the present aborted session.\r\nThe former cache might contain more complete information; if you do not want to lose that information, you have to restore it and delete the current cache.\r\n[Note: This can easily be done here by erasing the hts-cache/new.* files]\r\n\r\nDo you think the former cache might contain more complete information, and do you want to restore it?
-* * SPIEGELING AFGEBROKEN! * *\r\nDe aktuele tijdelijke cache is noodzakelijk voor gelijkwelke update operatie en bevat enkel data gedownload gedurende de zoeven afgebroken sessie.\r\nDe eerste cache kan juistere informaties bevatten; indien je deze informatie niet wenst te verliezen, dan moet je deze restoren and de aktuele cache wissen.\r\n[Opmerking: Dit is het eenvoudigst door het wissen van de hts-cache/new.* bestanden]\r\n\r\nDenk je dat de eerste cache juistere informaties bevat, en wil je deze restoren?
-* * MIRROR ERROR! * *\r\nHTTraQt has detected that the current mirror is empty. If it was an update, the previous mirror has been restored.\r\nReason: the first page(s) either could not be found, or a connection problem occured.\r\n=&gt; Ensure that the website still exists, and/or check your proxy settings! &lt;=
-* * FOUT MET DE SPIEGELING * *\r\nHTTraQt heeft vastgesteld dat de aktuele spiegeling leeg is. Indien het een update was, is de vorige copie terug actueel.\r\nReden: de eerste pagina(s) konden ofwel niet gevonden worden, of er was een probleem met de connectie.\r\n=&gt; Verzeker je ervan, dat de website nog steeds bestaat en/of je proxy settings correct zijn! &lt;=
+* * MIRROR ABORTED! * *\nThe current temporary cache is required for any update operation and only contains data downloaded during the present aborted session.\nThe former cache might contain more complete information; if you do not want to lose that information, you have to restore it and delete the current cache.\n[Note: This can easily be done here by erasing the hts-cache/new.* files]\n\nDo you think the former cache might contain more complete information, and do you want to restore it?
+* * SPIEGELING AFGEBROKEN! * *\nDe aktuele tijdelijke cache is noodzakelijk voor gelijkwelke update operatie en bevat enkel data gedownload gedurende de zoeven afgebroken sessie.\nDe eerste cache kan juistere informaties bevatten; indien je deze informatie niet wenst te verliezen, dan moet je deze restoren and de aktuele cache wissen.\n[Opmerking: Dit is het eenvoudigst door het wissen van de hts-cache/new.* bestanden]\n\nDenk je dat de eerste cache juistere informaties bevat, en wil je deze restoren?
+* * MIRROR ERROR! * *\nHTTraQt has detected that the current mirror is empty. If it was an update, the previous mirror has been restored.\nReason: the first page(s) either could not be found, or a connection problem occured.\n=&gt; Ensure that the website still exists, and/or check your proxy settings! &lt;=
+* * FOUT MET DE SPIEGELING * *\nHTTraQt heeft vastgesteld dat de aktuele spiegeling leeg is. Indien het een update was, is de vorige copie terug actueel.\nReden: de eerste pagina(s) konden ofwel niet gevonden worden, of er was een probleem met de connectie.\n=&gt; Verzeker je ervan, dat de website nog steeds bestaat en/of je proxy settings correct zijn! &lt;=
 \n\nTip: Click [View log file] to see warning or error messages
-:\r\n\n\nTip: Klik [Toon protocolbestand] voor de fouten en mededelingen\r\n
+:\n\n\nTip: Klik [Toon protocolbestand] voor de fouten en mededelingen\n
 Error deleting a hts-cache/new.* file, please do it manually
 Het wissen van hts-cache/new.* bestanden is niet gelukt, gelieve dit manueel te doen
 Do you really want to quit HTTraQt Website Copier?
@@ -634,8 +634,8 @@ Disconnect when finished
 Indien gedaan verbinding verbreken
 Disconnect modem on completion
 Indien gedaan modemverbinding verbreken
-\r\n(Please notify us of any bug or problem)\r\n\r\nDevelopment:\r\nInterface (Windows): Xavier Roche\r\nSpider: Xavier Roche\r\nJavaParserClasses: Yann Philippot\r\n\r\n(C)1998-2003 Xavier Roche and other contributors\r\nMANY THANKS for translation tips to:\r\nRobert Lagadec (rlagadec@yahoo.fr)
-\r\n(Ons fouten en problemen mede te delen)\r\n\r\nOntwikkeling:\r\nInterface (Windows): Xavier Roche\r\nSpider: Xavier Roche\r\nJavaParserClasses: Yann Philippot\r\n\r\n(C)1998-2003 Xavier Roche and other contributors\r\nMANY THANKS for Dutch translations to:\r\nRudi Ferrari (Wyando@netcologne.de)
+\n(Please notify us of any bug or problem)\n\nDevelopment:\nInterface (Windows): Xavier Roche\nSpider: Xavier Roche\nJavaParserClasses: Yann Philippot\n\n(C)1998-2003 Xavier Roche and other contributors\nMANY THANKS for translation tips to:\nRobert Lagadec (rlagadec@yahoo.fr)
+\n(Ons fouten en problemen mede te delen)\n\nOntwikkeling:\nInterface (Windows): Xavier Roche\nSpider: Xavier Roche\nJavaParserClasses: Yann Philippot\n\n(C)1998-2003 Xavier Roche and other contributors\nMANY THANKS for Dutch translations to:\nRudi Ferrari (Wyando@netcologne.de)
 About HTTraQt Website Copier
 Over HTTraQt Website Copier
 Please visit our Web page
@@ -744,8 +744,8 @@ Wegschrijven &amp;als...
 We&amp;bpaginas aantonen...
 User-defined structure
 Struktuur door de gebruiker gedefiniëerd
-%n\tName of file without file type (ex: image)\r\n%N\tName of file including file type (ex: image.gif)\r\n%t\tFile type only (ex: gif)\r\n%p\tPath [without ending /] (ex: /someimages)\r\n%h\tHost name (ex: www.someweb.com)\r\n%M\tMD5 URL (128 bits, 32 ascii bytes)\r\n%Q\tMD5 query string (128 bits, 32 ascii bytes)\r\n%q\tMD5 small query string (16 bits, 4 ascii bytes)\r\n\r\n%s?\tShort name (ex: %sN)
-%n\tNaam van het bestand zonder extensie (bv: image)\r\n%N\tNaam van het bestand met extensie (bv: image.gif)\r\n%t\tBestandstype (bv: gif)\r\n%p\tPath [zonder / op het einde] (bv: /someimages)\r\n%h\tHost naam (ex: www.someweb.com)\r\n%M\tURL MD5 (128 bits, 32 ascii bytes)\r\n%Q\tquery string MD5 (128 bits, 32 ascii bytes)\r\n%q\tsmall query string MD5 (16 bits, 4 ascii bytes)\r\n\r\n%s?\tkorte naam versie (ex: %sN)
+%n\tName of file without file type (ex: image)\n%N\tName of file including file type (ex: image.gif)\n%t\tFile type only (ex: gif)\n%p\tPath [without ending /] (ex: /someimages)\n%h\tHost name (ex: www.someweb.com)\n%M\tMD5 URL (128 bits, 32 ascii bytes)\n%Q\tMD5 query string (128 bits, 32 ascii bytes)\n%q\tMD5 small query string (16 bits, 4 ascii bytes)\n\n%s?\tShort name (ex: %sN)
+%n\tNaam van het bestand zonder extensie (bv: image)\n%N\tNaam van het bestand met extensie (bv: image.gif)\n%t\tBestandstype (bv: gif)\n%p\tPath [zonder / op het einde] (bv: /someimages)\n%h\tHost naam (ex: www.someweb.com)\n%M\tURL MD5 (128 bits, 32 ascii bytes)\n%Q\tquery string MD5 (128 bits, 32 ascii bytes)\n%q\tsmall query string MD5 (16 bits, 4 ascii bytes)\n\n%s?\tkorte naam versie (ex: %sN)
 Example:\t%h%p/%n%q.%t\n-&gt;\t\tc:\\mirror\\www.someweb.com\\someimages\\image.gif
 Voorbeeld:\t%h%p/%n%q.%t\n-&gt;\t\tc:\\mirror\\www.someweb.com\\someimages\\image.gif
 Proxy settings
@@ -792,8 +792,8 @@ Project category:
 
 C:\\My Web Sites
 C:\\Mijn Web paginas
-Type a new project name, \r\nor select existing project to update/resume
-Geef een nieuw projectnaam, \r\nof kies een bestaand project voor update/voortzetting\r\n
+Type a new project name, \nor select existing project to update/resume
+Geef een nieuw projectnaam, \nof kies een bestaand project voor update/voortzetting\n
 New project
 Nieuw project
 Insert URL
@@ -845,7 +845,7 @@ Enkel een directory toe te voegen
 Select user-defined structure?
 Gebruikersdefiniëeerde struktuur kiezen?
 Please ensure that the user-defined-string is correct,\notherwise filenames will be bogus!
-Verzeker je ervan, dat de gebruikersdefiniëeerde struktuur correct is.\nIndien niet, zullen de bestandsnamen verkeerd zijn.\r\n
+Verzeker je ervan, dat de gebruikersdefiniëeerde struktuur correct is.\nIndien niet, zullen de bestandsnamen verkeerd zijn.\n
 Do you really want to use a user-defined structure?
 Wil je werkelijk de gebruikersdefiniëerde struktuur kiezen?
 Too manu URLs, cannot handle so many links!!
@@ -854,7 +854,7 @@ Not enough memory, fatal internal error..
 Niet genoeg geheugen, fatale interne fout...
 Unknown operation!
 Onbekende operatie!
-Add this URL?\r\n
+Add this URL?\n
 Deze URL toevoegen?\r
 Warning: main process is still not responding, cannot add URL(s)..
 Waarschuwing: hoofd proces antwoord niet, kann geen URLs toevoegen

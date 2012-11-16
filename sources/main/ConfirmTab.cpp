@@ -32,12 +32,11 @@ ConfirmTab::ConfirmTab(QWidget *parent) : QWidget(parent)
 
 void ConfirmTab::translate()
 {
-    label01->setText(translateString("Please adjust connection parameters if necessary,\n"
-                                     "then press FINISH to launch the mirroring operation."));
-    label04->setText(translateString("Shutdown PC when finished"));
-    label05->setText(translateString("Transfer scheduled for: (hh/mm/ss)"));
-    label06->setText(translateString("Save settings only, do not launch download now."));
-    group02->setTitle(translateString("On hold"));
+    label01->setText(translateString(_ADJ));
+    label04->setText(translateString(_SHUTD));
+    label05->setText(translateString(_TR_SHED));
+    label06->setText(translateString(_SAV_SETTINGS));
+    group02->setTitle(translateString(_ON_HOLD));
 }
 
 

@@ -195,7 +195,7 @@ bool HTTraQt::checkContinue(QString projectDir)
 
     st1 = translateString("Error");
 
-    st2 = translateString("* * MIRROR ERROR! * *\nHTTraQt has detected that the current mirror is empty. If it was an update, the previous mirror has been restored.\nReason: the first page(s) either could not be found, or a connection problem occured.\n=&gt; Ensure that the website still exists, and/or check your proxy settings! &lt;=");
+    st2 = translateString(_MIRROR_ERR);
 
     QMessageBox::warning(this, st1, st2);
 
@@ -238,7 +238,7 @@ void HTTraQt::displayProgressMsg()
 //     if ( msg.length() > 1 ) {
     result = msg.data();
 //       actualP = process;
-    qDebug() << "displayProgressMsg:" << result ;
+//     qDebug() << "displayProgressMsg:" << result ;
 //     }
 
 //   if ( result.length() < 1 )
@@ -255,7 +255,7 @@ void HTTraQt::displayOutputMsg()
         line = process->readLine().trimmed();
     }
 
-    qDebug() << "displayOutputMsg:" << line ;
+//     qDebug() << "displayOutputMsg:" << line ;
 }
 
 
@@ -481,7 +481,7 @@ void HTTraQt::getOptions()
 {
     QString fname;
     if (currentProject.length() > 0) {
-        fname = currentWorkDir + "/" + currentProject +"linprofile.ini";
+        fname = currentWorkDir + "/" + currentProject +"/linprofile.ini";
 
         if (QFile::exists(fname) == true) {
             currentOptionsFile = fname;
@@ -573,7 +573,7 @@ void HTTraQt::resetDefaultOptions()
         {"KeepAlive", INTEGER, 1},
         {"RemoveTimeout", INTEGER, 0},
         {"RemoveRateout", INTEGER, 0},
-        {"RateOut", INTEGER, 1},
+        {"RateOut", INTEGER, 0},
         {"StoreAllInCache", INTEGER, 0},
         {"MIMEDefsMime1", TEXT, ""},
         {"MIMEDefsMime2", TEXT, ""},
@@ -634,6 +634,7 @@ void HTTraQt::writeSettings(bool global)
     QString fname;
     if (global == true) {
         s = new QSettings("KarboSoft", "HTTraQt");
+//         qDebug() << "writesettings global";
     } else {
         if (currentProject.length() == 0)
             return;
@@ -649,7 +650,7 @@ void HTTraQt::writeSettings(bool global)
         }
 
         fname += "/linprofile.ini";
-//         qDebug() << fname;
+//         qDebug() << "writesettings local" << fname;
         s = new QSettings(fname, QSettings::IniFormat);
     }
 
@@ -705,6 +706,7 @@ void HTTraQt::readSettings(bool global)
     if (global == true) {
         s = new QSettings("KarboSoft", "HTTraQt");
         currentWorkDir = s->value("WorkDir", QDir::homePath() + "/My Web Sites").toString();
+//         qDebug() << "readSettings global";
     } else {
         fname = currentWorkDir + "/" + currentProject + "/linprofile.ini";
         if (QFile::exists(fname) == false) { // not exists
@@ -712,6 +714,7 @@ void HTTraQt::readSettings(bool global)
         } else {
             s = new QSettings(fname, QSettings::IniFormat);
         }
+//         qDebug() << "readSettings local" << fname;
     }
 
     // now reading of settings
@@ -1376,7 +1379,7 @@ void HTTraQt::getMainOptionsFromGUI()
 
 // str = firstWidget->label1027->currentText();
 // SetProfileString(mainOptions, "Category", str);
-    str = (*(OptionsTab*)widgets[2]).textEdit->toPlainText() /*.text()*/;
+    str = (*(OptionsTab*)widgets[2]).textEdit->toPlainText();
     SetProfile("CurrentUrl", str);
 
     str.replace("\n", " ");
@@ -1488,7 +1491,7 @@ void HTTraQt::cmdArgumentsOptions()
     }
 
     GetProfile("Cookies", n);
-    if (n != 0) {
+    if (n == 0) {
         cmdOpt += "b0";
     }
 

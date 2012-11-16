@@ -78,26 +78,26 @@ Matching links will be included:
 Shodné odkazy budou zahrnuty:
 Example:
 Příklad:
-gif\r\nWill match all GIF files
-gif\r\nZahrne všechny GIF soubory
-blue\r\nWill find all files with a matching 'blue' sub-string such as 'bluesky-small.jpeg'
-modrá\r\nZahrne všechny soubory obsahující slova 'modrá', např. 'modrá-obloha.jpeg'
-bigfile.mov\r\nWill match the file 'bigfile.mov', but not 'bigfile2.mov'
-bigfile.mov\r\nZahrne soubor 'bigfile.mov', ale již ne 'bigfile2.mov'
-cgi\r\nWill find links with folder name matching sub-string 'cgi' such as /cgi-bin/somecgi.cgi
-cgi\r\nNajde odkazy s názvem adresáře obsahující řetězec 'cgi' jako třeba /cgi-bin/somecgi.cgi
-cgi-bin\r\nWill find links with folder name matching whole 'cgi-bin' string (but not cgi-bin-2, for example)
-cgi-bin\r\nNajde odkazy s názvem adresáře obsahující celý 'cgi-bin' řetězec (ale již ne cgi-bin-2)
-someweb.com\r\nWill find links with matching sub-string such as www.someweb.com, private.someweb.com etc.
-someweb.com\r\nNajde odkazy obsahující řetězce www.someweb.com, private.someweb.com apod.
-someweb\r\nWill find links with matching folder sub-string such as www.someweb.com, www.someweb.edu, private.someweb.otherweb.com etc.
-someweb\r\nNajde odkazy shodné s názvem adresáře obsahující řetězce www.someweb.com, www.someweb.edu, private.someweb.otherweb.com apod.
-www.someweb.com\r\nWill find links matching whole 'www.someweb.com' sub-string (but not links such as private.someweb.com/..)
-www.someweb.com\r\nNajde odkazy obsahující celý 'www.someweb.com' řetězec (ale ne řetězce jako private.someweb.com/..)
-someweb\r\nWill find any links with matching sub-string such as www.someweb.com/.., www.test.abc/fromsomeweb/index.html, www.test.abc/test/someweb.html etc.
-someweb\r\nNajde jakékoliv odkazy obsahující řetězec jako www.someweb.com/.., www.test.abc/fromsomeweb/index.html, www.test.abc/test/someweb.html apod.
-www.test.com/test/someweb.html\r\nWill only find the 'www.test.com/test/someweb.html' file. Note that you have to type the complete path (URL + site path)
-www.test.com/test/someweb.html\r\nNajde pouze soubor 'www.test.com/test/someweb.html'. Nezapomeň, že musíš zadat celou cestu (URL + cesta ke stránce)
+gif\nWill match all GIF files
+gif\nZahrne všechny GIF soubory
+blue\nWill find all files with a matching 'blue' sub-string such as 'bluesky-small.jpeg'
+modrá\nZahrne všechny soubory obsahující slova 'modrá', např. 'modrá-obloha.jpeg'
+bigfile.mov\nWill match the file 'bigfile.mov', but not 'bigfile2.mov'
+bigfile.mov\nZahrne soubor 'bigfile.mov', ale již ne 'bigfile2.mov'
+cgi\nWill find links with folder name matching sub-string 'cgi' such as /cgi-bin/somecgi.cgi
+cgi\nNajde odkazy s názvem adresáře obsahující řetězec 'cgi' jako třeba /cgi-bin/somecgi.cgi
+cgi-bin\nWill find links with folder name matching whole 'cgi-bin' string (but not cgi-bin-2, for example)
+cgi-bin\nNajde odkazy s názvem adresáře obsahující celý 'cgi-bin' řetězec (ale již ne cgi-bin-2)
+someweb.com\nWill find links with matching sub-string such as www.someweb.com, private.someweb.com etc.
+someweb.com\nNajde odkazy obsahující řetězce www.someweb.com, private.someweb.com apod.
+someweb\nWill find links with matching folder sub-string such as www.someweb.com, www.someweb.edu, private.someweb.otherweb.com etc.
+someweb\nNajde odkazy shodné s názvem adresáře obsahující řetězce www.someweb.com, www.someweb.edu, private.someweb.otherweb.com apod.
+www.someweb.com\nWill find links matching whole 'www.someweb.com' sub-string (but not links such as private.someweb.com/..)
+www.someweb.com\nNajde odkazy obsahující celý 'www.someweb.com' řetězec (ale ne řetězce jako private.someweb.com/..)
+someweb\nWill find any links with matching sub-string such as www.someweb.com/.., www.test.abc/fromsomeweb/index.html, www.test.abc/test/someweb.html etc.
+someweb\nNajde jakékoliv odkazy obsahující řetězec jako www.someweb.com/.., www.test.abc/fromsomeweb/index.html, www.test.abc/test/someweb.html apod.
+www.test.com/test/someweb.html\nWill only find the 'www.test.com/test/someweb.html' file. Note that you have to type the complete path (URL + site path)
+www.test.com/test/someweb.html\nNajde pouze soubor 'www.test.com/test/someweb.html'. Nezapomeň, že musíš zadat celou cestu (URL + cesta ke stránce)
 All links will match
 Všechny odkazy se budou shodovat
 Add exclusion filter
@@ -202,10 +202,10 @@ Při stahování se vyskytl problém\n
 \nZobraz protokol.\n\nKlikni na Ukončit pro ukončení programu HTTraQt Website Copier.\n\nDíky za použití programu HTTraQt!
 Mirroring operation complete.\nClick Exit to quit HTTraQt.\nSee log file(s) if necessary to ensure that everything is OK.\n\nThanks for using HTTraQt!
 Stahování skončeno.\nKlikni na Konec pro ukončení programu HTTraQt.\nZobraz si protokoly pro kontrolu chyb při stahování.\n\nDíky za použití programu HTTraQt!
-* * MIRROR ABORTED! * *\r\nThe current temporary cache is required for any update operation and only contains data downloaded during the present aborted session.\r\nThe former cache might contain more complete information; if you do not want to lose that information, you have to restore it and delete the current cache.\r\n[Note: This can easily be done here by erasing the hts-cache/new.* files]\r\n\r\nDo you think the former cache might contain more complete information, and do you want to restore it?
-* * STAHOVÁNÍ ZRUŠENO! * *\r\nPro pokračování stahování je zapotřebí lokální cache, obsahující stažená data.\r\nPředchozí cache může obsahovat více informací. Pokud je nechceš ztratit, musíš ji obnovit a smazat aktuální cache.\r\n[Poznámka: To může být provedeno teď smazáním hts-cache/new.* souborů]\r\n\r\nMyslíš, že cache obsahuje více informací a přeješ si ji obnovit?
-* * MIRROR ERROR! * *\r\nHTTraQt has detected that the current mirror is empty. If it was an update, the previous mirror has been restored.\r\nReason: the first page(s) either could not be found, or a connection problem occured.\r\n=&gt; Ensure that the website still exists, and/or check your proxy settings! &lt;=
-* * CHYBA PŘI STAHOVÁNÍ! * *\r\nHTTraQt zjistil, že se nestáhla žádná data. Pokud se jednalo o aktualizaci, pak předešlá data byla obnovena.\r\nDůvod: Nemohla být nalezena první stránka nebo se vyskytl problém se spojením.\r\n=&gt;Prověř zda zadaná adresa existuje anebo zkontroluj nastavení proxy! &lt;=
+* * MIRROR ABORTED! * *\nThe current temporary cache is required for any update operation and only contains data downloaded during the present aborted session.\nThe former cache might contain more complete information; if you do not want to lose that information, you have to restore it and delete the current cache.\n[Note: This can easily be done here by erasing the hts-cache/new.* files]\n\nDo you think the former cache might contain more complete information, and do you want to restore it?
+* * STAHOVÁNÍ ZRUŠENO! * *\nPro pokračování stahování je zapotřebí lokální cache, obsahující stažená data.\nPředchozí cache může obsahovat více informací. Pokud je nechceš ztratit, musíš ji obnovit a smazat aktuální cache.\n[Poznámka: To může být provedeno teď smazáním hts-cache/new.* souborů]\n\nMyslíš, že cache obsahuje více informací a přeješ si ji obnovit?
+* * MIRROR ERROR! * *\nHTTraQt has detected that the current mirror is empty. If it was an update, the previous mirror has been restored.\nReason: the first page(s) either could not be found, or a connection problem occured.\n=&gt; Ensure that the website still exists, and/or check your proxy settings! &lt;=
+* * CHYBA PŘI STAHOVÁNÍ! * *\nHTTraQt zjistil, že se nestáhla žádná data. Pokud se jednalo o aktualizaci, pak předešlá data byla obnovena.\nDůvod: Nemohla být nalezena první stránka nebo se vyskytl problém se spojením.\n=&gt;Prověř zda zadaná adresa existuje anebo zkontroluj nastavení proxy! &lt;=
 \n\nTip: Click [View log file] to see warning or error messages
 \n\nTip: Klikni [Zobraz protokoly] pro zobrazení upozornění a chyb
 Error deleting a hts-cache/new.* file, please do it manually
@@ -634,8 +634,8 @@ Disconnect when finished
 Odpojit po dokončení
 Disconnect modem on completion
 Odpojit modem po dokončení
-\r\n(Please notify us of any bug or problem)\r\n\r\nDevelopment:\r\nInterface (Windows): Xavier Roche\r\nSpider: Xavier Roche\r\nJavaParserClasses: Yann Philippot\r\n\r\n(C)1998-2003 Xavier Roche and other contributors\r\nMANY THANKS for translation tips to:\r\nRobert Lagadec (rlagadec@yahoo.fr)
-\r\n(Prosíme o podání hlášení o jakýchkoliv chybách)\r\n\r\nVývoj:\r\nRozhraní (Windows): Xavier Roche\r\nPavouk: Xavier Roche\r\nJavaParserClasses: Yann Philippot\r\n\r\n(C)1998-2003 Xavier Roche a ostatní, kdo přispěli\r\nČeský překlad:\r\nAntonín Matějčík (matejcik@volny.cz)
+\n(Please notify us of any bug or problem)\n\nDevelopment:\nInterface (Windows): Xavier Roche\nSpider: Xavier Roche\nJavaParserClasses: Yann Philippot\n\n(C)1998-2003 Xavier Roche and other contributors\nMANY THANKS for translation tips to:\nRobert Lagadec (rlagadec@yahoo.fr)
+\n(Prosíme o podání hlášení o jakýchkoliv chybách)\n\nVývoj:\nRozhraní (Windows): Xavier Roche\nPavouk: Xavier Roche\nJavaParserClasses: Yann Philippot\n\n(C)1998-2003 Xavier Roche a ostatní, kdo přispěli\nČeský překlad:\nAntonín Matějčík (matejcik@volny.cz)
 About HTTraQt Website Copier
 O programu HTTraQt Website Copier
 Please visit our Web page
@@ -744,8 +744,8 @@ Uložit &amp;jako..
 &amp;Prohlídnout stažené stránky..
 User-defined structure
 Uživatelsky-definovaná struktura
-%n\tName of file without file type (ex: image)\r\n%N\tName of file including file type (ex: image.gif)\r\n%t\tFile type only (ex: gif)\r\n%p\tPath [without ending /] (ex: /someimages)\r\n%h\tHost name (ex: www.someweb.com)\r\n%M\tMD5 URL (128 bits, 32 ascii bytes)\r\n%Q\tMD5 query string (128 bits, 32 ascii bytes)\r\n%q\tMD5 small query string (16 bits, 4 ascii bytes)\r\n\r\n%s?\tShort name (ex: %sN)
-%n\tNázev souboru bez přípony (např. obr)\r\n%N\tNázev souboru včetně přípony (např. obr.gif)\r\n%t\tPouze přípona (např. gif)\r\n%p\tCesta [bez posledního /] (např. /obrázky)\r\n%h\tWeb adresa (např. www.kdesi.com)\r\n%M\tMD5 URL (128 bitů, 32 ascii bajtů)\r\n%Q\tMD5 ověřovací řetězec (128 bitů, 32 ascii bajtů)\r\n%q\tMD5 malý ověřovací řetězec (16 bitů, 4 ascii bajtů)\r\n\r\n%s?\tZkratka (např. %sN)
+%n\tName of file without file type (ex: image)\n%N\tName of file including file type (ex: image.gif)\n%t\tFile type only (ex: gif)\n%p\tPath [without ending /] (ex: /someimages)\n%h\tHost name (ex: www.someweb.com)\n%M\tMD5 URL (128 bits, 32 ascii bytes)\n%Q\tMD5 query string (128 bits, 32 ascii bytes)\n%q\tMD5 small query string (16 bits, 4 ascii bytes)\n\n%s?\tShort name (ex: %sN)
+%n\tNázev souboru bez přípony (např. obr)\n%N\tNázev souboru včetně přípony (např. obr.gif)\n%t\tPouze přípona (např. gif)\n%p\tCesta [bez posledního /] (např. /obrázky)\n%h\tWeb adresa (např. www.kdesi.com)\n%M\tMD5 URL (128 bitů, 32 ascii bajtů)\n%Q\tMD5 ověřovací řetězec (128 bitů, 32 ascii bajtů)\n%q\tMD5 malý ověřovací řetězec (16 bitů, 4 ascii bajtů)\n\n%s?\tZkratka (např. %sN)
 Example:\t%h%p/%n%q.%t\n-&gt;\t\tc:\\mirror\\www.someweb.com\\someimages\\image.gif
 Příklad:\t%h%p/%n%q.%t\n-&gt;\tc:\\mirror\\www.someweb.com\\someimages\\image.gif
 Proxy settings
@@ -792,8 +792,8 @@ Project category:
 
 C:\\My Web Sites
 C:\\Temp\Projekty
-Type a new project name, \r\nor select existing project to update/resume
-Napiš nový název projektu, \r\nnebo vyber projekt k aktualizaci
+Type a new project name, \nor select existing project to update/resume
+Napiš nový název projektu, \nnebo vyber projekt k aktualizaci
 New project
 Nový projekt
 Insert URL
@@ -854,8 +854,8 @@ Not enough memory, fatal internal error..
 Nedostatek paměti, vážná vnitřní chyba..
 Unknown operation!
 Neznámá operace!
-Add this URL?\r\n
-Přidat tuto URL adresu?\r\n
+Add this URL?\n
+Přidat tuto URL adresu?\n
 Warning: main process is still not responding, cannot add URL(s)..
 Upozornění: hlavní proces ještě nereaguje, nemožné přidat URL adresu(y)..
 Type/MIME associations

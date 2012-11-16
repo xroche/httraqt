@@ -125,7 +125,6 @@ void OptionsDialog::getFromGUI()
                         if ((*ivec).opttype == TEXT) {
                             (*ivec).value = ((QLineEdit*)(*ivec).wg)->text();
                         }
-
                         break;
                     }
                     case LABEL: {

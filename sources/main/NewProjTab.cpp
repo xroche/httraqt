@@ -91,14 +91,13 @@ bool NewProjTab::testIt()
 
     QDir dr(newPrDir);
     if (dr.exists() == false) {
-        mainWidget->readSettings(true);
         if (dr.mkpath(newPrDir) == false) {
             QMessageBox::critical(this, "Creating error", "Can not create directory!");
             return false;
         }
-    } else {
-        mainWidget->readSettings(false);
     }
+
+    mainWidget->getOptions();
 
     mainWidget->writeSettings(false);
 
@@ -225,12 +224,13 @@ void NewProjTab::projectInfoSelected()
     }
 
     if (exists == false) {
-        mainWidget->readSettings(true);
+//         mainWidget->readSettings(true);
         label03->setText(translateString("New project"));
 
     } else {
         label03->setText(translateString("Type a new project name, \nor select existing project to update/resume"));
     }
+    mainWidget->getOptions();
 
     changeProjname(fileName);
 
@@ -269,7 +269,7 @@ void NewProjTab::changeProjname(QString stl)      //kompletter name
                 && (settings.size()) > 0) {      // taille log contr�le>0
 //       QString strSection       = "OptionsValues";
 //             mainWidget->currentOptions = newOptions;
-            mainWidget->readSettings(false);//, newOptions);
+//             mainWidget->readSettings(false);//, newOptions);
             mainWidget->GetProfile("CurrentUrl", st);
             mainWidget->GetProfile("Category", stl);
             //
@@ -277,7 +277,7 @@ void NewProjTab::changeProjname(QString stl)      //kompletter name
             label01->setText(translateString("Project name:"));
 
         } else {
-            mainWidget->readSettings(true);
+//             mainWidget->readSettings(true);
             label03->setText(translateString("New project"));
             label01->setText(translateString("New project name:"));
         }

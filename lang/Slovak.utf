@@ -5,7 +5,7 @@ Slovak
 LANGUAGE_ISO
 sk
 LANGUAGE_AUTHOR
-Dr. Martin Sereday (sereday at stonline.sk)\r\n
+Dr. Martin Sereday (sereday at stonline.sk)\n
 LANGUAGE_CHARSET
 UTF-8
 LANGUAGE_WINDOWSID
@@ -78,26 +78,26 @@ Matching links will be included:
 Zodpovedajúce linky budú zaradené
 Example:
 Napr.:
-gif\r\nWill match all GIF files
-gif\r\nZodpovedá vetkým GIF súborom
-blue\r\nWill find all files with a matching 'blue' sub-string such as 'bluesky-small.jpeg'
-blue\r\nNájde vetky súbory obsahujúce skupinu znakov 'blue' - napr. 'bluesky-small.jpeg'
-bigfile.mov\r\nWill match the file 'bigfile.mov', but not 'bigfile2.mov'
-bigfile.mov\r\nZodpovedá súborom 'bigfile.mov', ale nie 'bigfile2.mov'
-cgi\r\nWill find links with folder name matching sub-string 'cgi' such as /cgi-bin/somecgi.cgi
-cgi\r\nVyhžadá vetky linky s názvom adresára obsahujúcim skupinu znakov 'cgi'  - napr. /cgi-bin/somecgi.cgi
-cgi-bin\r\nWill find links with folder name matching whole 'cgi-bin' string (but not cgi-bin-2, for example)
-cgi-bin\r\nVyhžadá vetky linky s názvom adresára obsahujúcim skupinu znakov 'cgi-bin'  (ale u nie napr. cgi-bin-2)
-someweb.com\r\nWill find links with matching sub-string such as www.someweb.com, private.someweb.com etc.
-someweb.com\r\nVyhžadá vetky zhodné reazce napr.: www.someweb.com, private.someweb.com atď.
-someweb\r\nWill find links with matching folder sub-string such as www.someweb.com, www.someweb.edu, private.someweb.otherweb.com etc.
-someweb\r\nVyhžadá vetky adresáre obsahujúce reazec napr.: www.someweb.com, www.someweb.edu, private.someweb.otherweb.com atď.
-www.someweb.com\r\nWill find links matching whole 'www.someweb.com' sub-string (but not links such as private.someweb.com/..)
-www.someweb.com\r\nVyhžadá vetky linky obsahujúce úplný reazec napr.: 'www.someweb.com' (ale nie linky napr.: private.someweb.com/..)
-someweb\r\nWill find any links with matching sub-string such as www.someweb.com/.., www.test.abc/fromsomeweb/index.html, www.test.abc/test/someweb.html etc.
-someweb\r\nVyhžadá vetky linky obsahujúce reazec napr.: www.someweb.com/.., www.test.abc/fromsomeweb/index.html, www.test.abc/test/someweb.html atď.
-www.test.com/test/someweb.html\r\nWill only find the 'www.test.com/test/someweb.html' file. Note that you have to type the complete path (URL + site path)
-www.test.com/test/someweb.html\r\nVyhžadá iba súbor 'www.test.com/test/someweb.html'. POZOR!, musí sa napísa úplná cesta (URL + cesta v rámci truktúry)
+gif\nWill match all GIF files
+gif\nZodpovedá vetkým GIF súborom
+blue\nWill find all files with a matching 'blue' sub-string such as 'bluesky-small.jpeg'
+blue\nNájde vetky súbory obsahujúce skupinu znakov 'blue' - napr. 'bluesky-small.jpeg'
+bigfile.mov\nWill match the file 'bigfile.mov', but not 'bigfile2.mov'
+bigfile.mov\nZodpovedá súborom 'bigfile.mov', ale nie 'bigfile2.mov'
+cgi\nWill find links with folder name matching sub-string 'cgi' such as /cgi-bin/somecgi.cgi
+cgi\nVyhžadá vetky linky s názvom adresára obsahujúcim skupinu znakov 'cgi'  - napr. /cgi-bin/somecgi.cgi
+cgi-bin\nWill find links with folder name matching whole 'cgi-bin' string (but not cgi-bin-2, for example)
+cgi-bin\nVyhžadá vetky linky s názvom adresára obsahujúcim skupinu znakov 'cgi-bin'  (ale u nie napr. cgi-bin-2)
+someweb.com\nWill find links with matching sub-string such as www.someweb.com, private.someweb.com etc.
+someweb.com\nVyhžadá vetky zhodné reazce napr.: www.someweb.com, private.someweb.com atď.
+someweb\nWill find links with matching folder sub-string such as www.someweb.com, www.someweb.edu, private.someweb.otherweb.com etc.
+someweb\nVyhžadá vetky adresáre obsahujúce reazec napr.: www.someweb.com, www.someweb.edu, private.someweb.otherweb.com atď.
+www.someweb.com\nWill find links matching whole 'www.someweb.com' sub-string (but not links such as private.someweb.com/..)
+www.someweb.com\nVyhžadá vetky linky obsahujúce úplný reazec napr.: 'www.someweb.com' (ale nie linky napr.: private.someweb.com/..)
+someweb\nWill find any links with matching sub-string such as www.someweb.com/.., www.test.abc/fromsomeweb/index.html, www.test.abc/test/someweb.html etc.
+someweb\nVyhžadá vetky linky obsahujúce reazec napr.: www.someweb.com/.., www.test.abc/fromsomeweb/index.html, www.test.abc/test/someweb.html atď.
+www.test.com/test/someweb.html\nWill only find the 'www.test.com/test/someweb.html' file. Note that you have to type the complete path (URL + site path)
+www.test.com/test/someweb.html\nVyhžadá iba súbor 'www.test.com/test/someweb.html'. POZOR!, musí sa napísa úplná cesta (URL + cesta v rámci truktúry)
 All links will match
 Vetky linky sa budú zhodova
 Add exclusion filter
@@ -153,7 +153,7 @@ Protokol chýb / varovaní
 Unable to initialize the OLE system
 Nedá sa incializova OLE systém
 HTTraQt could not find any interrupted download file cache in the specified folder!
-HTTraQt nenaiel iaden cache prerueného súboru v pecifikovanom adresári\r\n
+HTTraQt nenaiel iaden cache prerueného súboru v pecifikovanom adresári\n
 Could not connect to provider
 Nedá sa spoji s providerom
 receive
@@ -199,19 +199,19 @@ Počas kopírovania sa vyskytol problém\n
 \nDuring:\n
 \nPočas:\n
 \nSee the log file if necessary.\n\nClick FINISH to quit HTTraQt Website Copier.\n\nThanks for using HTTraQt!
-\nAk treba, pozrie protokol.\n\n\r\nKliknutím na KONIEC opusti HTTraQt Website Copier.\n\nVďaka za pouitie HTTraQt!\r\n
+\nAk treba, pozrie protokol.\n\n\nKliknutím na KONIEC opusti HTTraQt Website Copier.\n\nVďaka za pouitie HTTraQt!\n
 Mirroring operation complete.\nClick Exit to quit HTTraQt.\nSee log file(s) if necessary to ensure that everything is OK.\n\nThanks for using HTTraQt!
-Operácia kopírovania ukončená.\nKliknutím na Exit opusti HTTraQt.\nPozrie protokoly súbor(y), ak sa treba uisti, e vetkoje v poriadku.\n\nVďaka za pouitie HTTraQt!\r\n
-* * MIRROR ABORTED! * *\r\nThe current temporary cache is required for any update operation and only contains data downloaded during the present aborted session.\r\nThe former cache might contain more complete information; if you do not want to lose that information, you have to restore it and delete the current cache.\r\n[Note: This can easily be done here by erasing the hts-cache/new.* files]\r\n\r\nDo you think the former cache might contain more complete information, and do you want to restore it?
-* * KOPÍROVANIE PRERUENÉ! * *\r\nAktuálna dočasná cache je potrebná prevetky aktualizačné operácie a obsahuje iba dáta stiahnuté počas tejto preruenej operácie\r\nPredchádzajúca chache môe obsahova kompletnejie informácie. Ak sa tieto informácie nemajú strati, treba ju obnovi a vymaza terajiu aktuálnu cache.\r\n[Poznámka: Dá sa to urobi teraz vymazaním  súborov hts-cache/new.* ]\r\n\r\nObsahuje predchádzajúca cache obsahuje kompletnejiu informáciu a má sa obnovi?\r\n
-* * MIRROR ERROR! * *\r\nHTTraQt has detected that the current mirror is empty. If it was an update, the previous mirror has been restored.\r\nReason: the first page(s) either could not be found, or a connection problem occured.\r\n=&gt; Ensure that the website still exists, and/or check your proxy settings! &lt;=
-* * CHYBA KOPÍROVANIA! * *\r\nHTTraQt zistil, e táto kópia je prázdna. Ak mala by aktualizovaná, predchádzajúca kópia bola obnovená.\r\nDôvod: Úvodná stránka buď nebola nájdená, alebo nastal problém so spojením.\r\n=&gt; Presvedči sa,  či webstránka ete existuje a/alebo skontrolova vlastné nastavenie proxy! &lt;=
+Operácia kopírovania ukončená.\nKliknutím na Exit opusti HTTraQt.\nPozrie protokoly súbor(y), ak sa treba uisti, e vetkoje v poriadku.\n\nVďaka za pouitie HTTraQt!\n
+* * MIRROR ABORTED! * *\nThe current temporary cache is required for any update operation and only contains data downloaded during the present aborted session.\nThe former cache might contain more complete information; if you do not want to lose that information, you have to restore it and delete the current cache.\n[Note: This can easily be done here by erasing the hts-cache/new.* files]\n\nDo you think the former cache might contain more complete information, and do you want to restore it?
+* * KOPÍROVANIE PRERUENÉ! * *\nAktuálna dočasná cache je potrebná prevetky aktualizačné operácie a obsahuje iba dáta stiahnuté počas tejto preruenej operácie\nPredchádzajúca chache môe obsahova kompletnejie informácie. Ak sa tieto informácie nemajú strati, treba ju obnovi a vymaza terajiu aktuálnu cache.\n[Poznámka: Dá sa to urobi teraz vymazaním  súborov hts-cache/new.* ]\n\nObsahuje predchádzajúca cache obsahuje kompletnejiu informáciu a má sa obnovi?\n
+* * MIRROR ERROR! * *\nHTTraQt has detected that the current mirror is empty. If it was an update, the previous mirror has been restored.\nReason: the first page(s) either could not be found, or a connection problem occured.\n=&gt; Ensure that the website still exists, and/or check your proxy settings! &lt;=
+* * CHYBA KOPÍROVANIA! * *\nHTTraQt zistil, e táto kópia je prázdna. Ak mala by aktualizovaná, predchádzajúca kópia bola obnovená.\nDôvod: Úvodná stránka buď nebola nájdená, alebo nastal problém so spojením.\n=&gt; Presvedči sa,  či webstránka ete existuje a/alebo skontrolova vlastné nastavenie proxy! &lt;=
 \n\nTip: Click [View log file] to see warning or error messages
 \n\nTip: Kliknú na [Zobrazi protokol] a pozrie na upozornania alebo chybové hlásenia
 Error deleting a hts-cache/new.* file, please do it manually
 Chyba pri mazaní súborov hts-cache/new.* . Vymaza ručne
 Do you really want to quit HTTraQt Website Copier?
-Naozaj opusti HTTraQt Website Copier?\r\n
+Naozaj opusti HTTraQt Website Copier?\n
 - Mirroring Mode -\n\nEnter address(es) in URL box
 - Mód kopírovania -\n\nUda adresu(y) do políčka URL
 - Interactive Wizard Mode (questions) -\n\nEnter address(es) in URL box
@@ -229,7 +229,7 @@ Cesta k súborom s protokolmi
 Path
 Cesta
 - Links List Mode -\n\nUse URL box to enter address(es) of page(s) containing links to mirror
-- Mód zoznamu linkov -\n\nPoui políčko URL na zadanie adresy (adries) súboru(ov) obsahujúcich linky ku kópii\r\n
+- Mód zoznamu linkov -\n\nPoui políčko URL na zadanie adresy (adries) súboru(ov) obsahujúcich linky ku kópii\n
 New project / Import?
 Nový projekt / Import?
 Choose criterion
@@ -634,8 +634,8 @@ Disconnect when finished
 Odpoji, ak je kopírovanie ukončené
 Disconnect modem on completion
 Odpoji modem po dokončení
-\r\n(Please notify us of any bug or problem)\r\n\r\nDevelopment:\r\nInterface (Windows): Xavier Roche\r\nSpider: Xavier Roche\r\nJavaParserClasses: Yann Philippot\r\n\r\n(C)1998-2003 Xavier Roche and other contributors\r\nMANY THANKS for translation tips to:\r\nRobert Lagadec (rlagadec@yahoo.fr)
-\r\n(Oznám nám akúkožvek chybu alebo problém)\r\n\r\nVývoj:\r\nProstredie (Windows): Xavier Roche\r\nPavúk: Xavier Roche\r\nKontrolór Javy: Yann Philippot\r\n\r\n(C)1998-2001 Xavier Roche a ostatní pomocníci\r\nVEźKÉ POĎAKOVANIE za preklady:\r\nDr. Martin Sereday (sereday@slovanet.sk)
+\n(Please notify us of any bug or problem)\n\nDevelopment:\nInterface (Windows): Xavier Roche\nSpider: Xavier Roche\nJavaParserClasses: Yann Philippot\n\n(C)1998-2003 Xavier Roche and other contributors\nMANY THANKS for translation tips to:\nRobert Lagadec (rlagadec@yahoo.fr)
+\n(Oznám nám akúkožvek chybu alebo problém)\n\nVývoj:\nProstredie (Windows): Xavier Roche\nPavúk: Xavier Roche\nKontrolór Javy: Yann Philippot\n\n(C)1998-2001 Xavier Roche a ostatní pomocníci\nVEźKÉ POĎAKOVANIE za preklady:\nDr. Martin Sereday (sereday@slovanet.sk)
 About HTTraQt Website Copier
 O HTTraQt Website Copier...
 Please visit our Web page
@@ -744,8 +744,8 @@ Uloi ako...
 &amp;Prezera stránky...
 User-defined structure
 truktúra definovaná uívatežom
-%n\tName of file without file type (ex: image)\r\n%N\tName of file including file type (ex: image.gif)\r\n%t\tFile type only (ex: gif)\r\n%p\tPath [without ending /] (ex: /someimages)\r\n%h\tHost name (ex: www.someweb.com)\r\n%M\tMD5 URL (128 bits, 32 ascii bytes)\r\n%Q\tMD5 query string (128 bits, 32 ascii bytes)\r\n%q\tMD5 small query string (16 bits, 4 ascii bytes)\r\n\r\n%s?\tShort name (ex: %sN)
-%n\tNázov súboru bez udania typu (napr.: obrázok)\r\n%N\tNázov súboru vrátane typu (napr.: obrázok.gif)\r\n%t\tIba typ súboru (napr.: gif)\r\n%p\tCesta bez ukončenia /] (napr.: /obrázky)\r\n%h\tNázov zdroja (napr.: www.someweb.com)\r\n%M\tMD5 URL (128 bitov, 32 ascii bytov)\r\n%Q\tMD5 vyhžadávací reazec (128 bitov, 32 ascii bytov)\r\n%q\tMD5 malý vyhžadávací reazec (16 bitov, 4 ascii bytov)\r\n\r\n%s?\tKrátky názov (napr.: %sN)
+%n\tName of file without file type (ex: image)\n%N\tName of file including file type (ex: image.gif)\n%t\tFile type only (ex: gif)\n%p\tPath [without ending /] (ex: /someimages)\n%h\tHost name (ex: www.someweb.com)\n%M\tMD5 URL (128 bits, 32 ascii bytes)\n%Q\tMD5 query string (128 bits, 32 ascii bytes)\n%q\tMD5 small query string (16 bits, 4 ascii bytes)\n\n%s?\tShort name (ex: %sN)
+%n\tNázov súboru bez udania typu (napr.: obrázok)\n%N\tNázov súboru vrátane typu (napr.: obrázok.gif)\n%t\tIba typ súboru (napr.: gif)\n%p\tCesta bez ukončenia /] (napr.: /obrázky)\n%h\tNázov zdroja (napr.: www.someweb.com)\n%M\tMD5 URL (128 bitov, 32 ascii bytov)\n%Q\tMD5 vyhžadávací reazec (128 bitov, 32 ascii bytov)\n%q\tMD5 malý vyhžadávací reazec (16 bitov, 4 ascii bytov)\n\n%s?\tKrátky názov (napr.: %sN)
 Example:\t%h%p/%n%q.%t\n-&gt;\t\tc:\\mirror\\www.someweb.com\\someimages\\image.gif
 Príklad:\t%h%p/%n%q.%t\n-&gt;\t\tc:\\mirror\\www.someweb.com\\someimages\\image.gif
 Proxy settings
@@ -792,8 +792,8 @@ Project category:
 
 C:\\My Web Sites
 C:\\My Web Sites
-Type a new project name, \r\nor select existing project to update/resume
-Napísa názov nového projektu, alebo zvoli existujúci projekt, \r\nv ktorom sa má pokračova alebo aktualizova\r\n
+Type a new project name, \nor select existing project to update/resume
+Napísa názov nového projektu, alebo zvoli existujúci projekt, \nv ktorom sa má pokračova alebo aktualizova\n
 New project
 Nový projekt
 Insert URL
@@ -823,7 +823,7 @@ Zvoli jazyk podža nastavení
 Catch URL!
 Prebra URL!
 Please set temporary browser proxy settings to the following values (Copy/Paste Proxy Address and Port).\nThen click on the Form SUBMIT button in your browser page, or click on the specific link you want to capture.
-Nastavi dočasne nastavenia proxy prehliadača na tieto hodnoty (Kopírova/Vloi adresa a port proxy).\n\rPotom kliknú na tlačidlo POLI na stránke prehliadača, alebo kliknú na konkrétny link, ktorý sa má prevzia.\r\n
+Nastavi dočasne nastavenia proxy prehliadača na tieto hodnoty (Kopírova/Vloi adresa a port proxy).\n\rPotom kliknú na tlačidlo POLI na stránke prehliadača, alebo kliknú na konkrétny link, ktorý sa má prevzia.\n
 This will send the desired link from your browser to HTTraQt.
 Toto odole poadovaný link z tvojho prehliadača do HTTraQt.
 ABORT
@@ -854,8 +854,8 @@ Not enough memory, fatal internal error..
 Nedostatok pamäti, závaná interná chyba...
 Unknown operation!
 Neznáma operácia!
-Add this URL?\r\n
-Prida toto URL?\r\n
+Add this URL?\n
+Prida toto URL?\n
 Warning: main process is still not responding, cannot add URL(s)..
 Upozornenie: hlavný proces ete stále neodpovedá, nemôem prida URL..
 Type/MIME associations

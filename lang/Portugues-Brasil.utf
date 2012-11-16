@@ -5,7 +5,7 @@ Portugues-Brasil
 LANGUAGE_ISO
 pt
 LANGUAGE_AUTHOR
-Paulo Neto (company at layout.com.br) \r\n
+Paulo Neto (company at layout.com.br) \n
 LANGUAGE_CHARSET
 UTF-8
 LANGUAGE_WINDOWSID
@@ -78,26 +78,26 @@ Matching links will be included:
 Estas regras serão incluidas
 Example:
 Exemplo:
-gif\r\nWill match all GIF files
-gif\r\nDetectará todos os arquivos gif (ou arquivos GIF)
-blue\r\nWill find all files with a matching 'blue' sub-string such as 'bluesky-small.jpeg'
-verde\r\nDetectará todos os arquivos contendo verde, tais como 'verdepiscina.jpeg'
-bigfile.mov\r\nWill match the file 'bigfile.mov', but not 'bigfile2.mov'
-grande.mov\r\nDetectará o arquivo 'grande.mov', porém não 'grande2.mov'
-cgi\r\nWill find links with folder name matching sub-string 'cgi' such as /cgi-bin/somecgi.cgi
-cgi\r\nDetectará links em diretórios contendo 'cgi' tais como /cgi-bin/algumacoisa.cgi
-cgi-bin\r\nWill find links with folder name matching whole 'cgi-bin' string (but not cgi-bin-2, for example)
-cgi-bin\r\nDetectará links (diretórios) com nomes 'cgi-bin (porém não cgi-bin-2, por exemplo)
-someweb.com\r\nWill find links with matching sub-string such as www.someweb.com, private.someweb.com etc.
-algumacoisa.com\r\nDetectará todos os links como www.algumacosia.com, privado.algumacoisa.com etc.
-someweb\r\nWill find links with matching folder sub-string such as www.someweb.com, www.someweb.edu, private.someweb.otherweb.com etc.
-algumsite\r\nDetectará links como www.algumsite.com, www.algumsite.edu, private.algumsite.outrosite.com, etc.
-www.someweb.com\r\nWill find links matching whole 'www.someweb.com' sub-string (but not links such as private.someweb.com/..)
-ww.algumsite.com\r\nDetectará todos os links como ww.algumsite.com/... (porém não links como private.algumsite.com/..)
-someweb\r\nWill find any links with matching sub-string such as www.someweb.com/.., www.test.abc/fromsomeweb/index.html, www.test.abc/test/someweb.html etc.
-algumsite\r\nDetectará todos os links como www.algumsite.com/.., www.teste.abc/dealgumsite/index.html, www.teste.abc/teste/algumsite.html etc.
-www.test.com/test/someweb.html\r\nWill only find the 'www.test.com/test/someweb.html' file. Note that you have to type the complete path (URL + site path)
-www.teste.com/teste/algumsite.html\r\nApenas detectará links como www.teste.com/teste/algumsite.html. Note que você terá que digitar ambos os endereços (www.xxx.yyy) e caminhos (/teste/algumsite.html)
+gif\nWill match all GIF files
+gif\nDetectará todos os arquivos gif (ou arquivos GIF)
+blue\nWill find all files with a matching 'blue' sub-string such as 'bluesky-small.jpeg'
+verde\nDetectará todos os arquivos contendo verde, tais como 'verdepiscina.jpeg'
+bigfile.mov\nWill match the file 'bigfile.mov', but not 'bigfile2.mov'
+grande.mov\nDetectará o arquivo 'grande.mov', porém não 'grande2.mov'
+cgi\nWill find links with folder name matching sub-string 'cgi' such as /cgi-bin/somecgi.cgi
+cgi\nDetectará links em diretórios contendo 'cgi' tais como /cgi-bin/algumacoisa.cgi
+cgi-bin\nWill find links with folder name matching whole 'cgi-bin' string (but not cgi-bin-2, for example)
+cgi-bin\nDetectará links (diretórios) com nomes 'cgi-bin (porém não cgi-bin-2, por exemplo)
+someweb.com\nWill find links with matching sub-string such as www.someweb.com, private.someweb.com etc.
+algumacoisa.com\nDetectará todos os links como www.algumacosia.com, privado.algumacoisa.com etc.
+someweb\nWill find links with matching folder sub-string such as www.someweb.com, www.someweb.edu, private.someweb.otherweb.com etc.
+algumsite\nDetectará links como www.algumsite.com, www.algumsite.edu, private.algumsite.outrosite.com, etc.
+www.someweb.com\nWill find links matching whole 'www.someweb.com' sub-string (but not links such as private.someweb.com/..)
+ww.algumsite.com\nDetectará todos os links como ww.algumsite.com/... (porém não links como private.algumsite.com/..)
+someweb\nWill find any links with matching sub-string such as www.someweb.com/.., www.test.abc/fromsomeweb/index.html, www.test.abc/test/someweb.html etc.
+algumsite\nDetectará todos os links como www.algumsite.com/.., www.teste.abc/dealgumsite/index.html, www.teste.abc/teste/algumsite.html etc.
+www.test.com/test/someweb.html\nWill only find the 'www.test.com/test/someweb.html' file. Note that you have to type the complete path (URL + site path)
+www.teste.com/teste/algumsite.html\nApenas detectará links como www.teste.com/teste/algumsite.html. Note que você terá que digitar ambos os endereços (www.xxx.yyy) e caminhos (/teste/algumsite.html)
 All links will match
 Todos os links serão detectados
 Add exclusion filter
@@ -202,10 +202,10 @@ Durante:\n
 Veja o relatório se necessário.\n\nClique OK para sair do HTTraQt.\n\nObrigado por usar o HTTraQt Website Copier!
 Mirroring operation complete.\nClick Exit to quit HTTraQt.\nSee log file(s) if necessary to ensure that everything is OK.\n\nThanks for using HTTraQt!
 Cópia finalizada.\nClique OK para sair.\nVeja o relatório para verificar se está tudo OK.\n\nObrigado por utilizar o HTTraQt!
-* * MIRROR ABORTED! * *\r\nThe current temporary cache is required for any update operation and only contains data downloaded during the present aborted session.\r\nThe former cache might contain more complete information; if you do not want to lose that information, you have to restore it and delete the current cache.\r\n[Note: This can easily be done here by erasing the hts-cache/new.* files]\r\n\r\nDo you think the former cache might contain more complete information, and do you want to restore it?
-* * CÓPIA INTERROMPIDA! * *\r\nO cache temporário atual é necessário para qualquer operação de atualização e somente contém dados carregados durante a presente sessão.\r\nÉ possível que o cache anterior contenha dados mais completas; se você não quiser perder esses dados, você deve restaurá-lo e excluir o cache atual.\r\n[Nota: Esta operação pode ser facilmente executada aqui excluindo os arquivos hts-cache/novo.*]\r\n\r\nVocê acredita que o cache anterior pode conter informações mais completas, e você deseja restaurá-lo?
-* * MIRROR ERROR! * *\r\nHTTraQt has detected that the current mirror is empty. If it was an update, the previous mirror has been restored.\r\nReason: the first page(s) either could not be found, or a connection problem occured.\r\n=&gt; Ensure that the website still exists, and/or check your proxy settings! &lt;=
-* * ERRO DE CÓPIA! * *\r\nO HTTraQt detectou que a cópia atual está vazia. Se ela fosse uma atualização, a cópia anterior teria sido restaurada.\r\nCausa: a primeira página não foi encontrada, ou um problema de conexão ocorreu.\r\n=&gt; Assegure-se de que o website existe, e/ou verifique suas configurações proxy! &lt;=
+* * MIRROR ABORTED! * *\nThe current temporary cache is required for any update operation and only contains data downloaded during the present aborted session.\nThe former cache might contain more complete information; if you do not want to lose that information, you have to restore it and delete the current cache.\n[Note: This can easily be done here by erasing the hts-cache/new.* files]\n\nDo you think the former cache might contain more complete information, and do you want to restore it?
+* * CÓPIA INTERROMPIDA! * *\nO cache temporário atual é necessário para qualquer operação de atualização e somente contém dados carregados durante a presente sessão.\nÉ possível que o cache anterior contenha dados mais completas; se você não quiser perder esses dados, você deve restaurá-lo e excluir o cache atual.\n[Nota: Esta operação pode ser facilmente executada aqui excluindo os arquivos hts-cache/novo.*]\n\nVocê acredita que o cache anterior pode conter informações mais completas, e você deseja restaurá-lo?
+* * MIRROR ERROR! * *\nHTTraQt has detected that the current mirror is empty. If it was an update, the previous mirror has been restored.\nReason: the first page(s) either could not be found, or a connection problem occured.\n=&gt; Ensure that the website still exists, and/or check your proxy settings! &lt;=
+* * ERRO DE CÓPIA! * *\nO HTTraQt detectou que a cópia atual está vazia. Se ela fosse uma atualização, a cópia anterior teria sido restaurada.\nCausa: a primeira página não foi encontrada, ou um problema de conexão ocorreu.\n=&gt; Assegure-se de que o website existe, e/ou verifique suas configurações proxy! &lt;=
 \n\nTip: Click [View log file] to see warning or error messages
 Dica: Clique [Ver relatório] para visualizar avisos e as mensagens de erro
 Error deleting a hts-cache/new.* file, please do it manually
@@ -634,8 +634,8 @@ Disconnect when finished
 Desconectar ao finalizar
 Disconnect modem on completion
 Desconectar o modem ao finalizar
-\r\n(Please notify us of any bug or problem)\r\n\r\nDevelopment:\r\nInterface (Windows): Xavier Roche\r\nSpider: Xavier Roche\r\nJavaParserClasses: Yann Philippot\r\n\r\n(C)1998-2003 Xavier Roche and other contributors\r\nMANY THANKS for translation tips to:\r\nRobert Lagadec (rlagadec@yahoo.fr)
-\r\n(por favor nos comunique sobre erros ou problemas)\r\n\r\nDesenvolvimento:\r\nInterface (Windows): Xavier Roche\r\nMotor: Xavier Roche\r\nJavaParserClasses: Yann Philippot\r\n\r\n(C)1998-2003 Xavier Roche e outros colaboradores\r\nTraduzido para o Português-Brasil por :\r\nPaulo Neto (Layout do Brasil, company@layout.com.br)
+\n(Please notify us of any bug or problem)\n\nDevelopment:\nInterface (Windows): Xavier Roche\nSpider: Xavier Roche\nJavaParserClasses: Yann Philippot\n\n(C)1998-2003 Xavier Roche and other contributors\nMANY THANKS for translation tips to:\nRobert Lagadec (rlagadec@yahoo.fr)
+\n(por favor nos comunique sobre erros ou problemas)\n\nDesenvolvimento:\nInterface (Windows): Xavier Roche\nMotor: Xavier Roche\nJavaParserClasses: Yann Philippot\n\n(C)1998-2003 Xavier Roche e outros colaboradores\nTraduzido para o Português-Brasil por :\nPaulo Neto (Layout do Brasil, company@layout.com.br)
 About HTTraQt Website Copier
 Sobre o HTTraQt Website Copier
 Please visit our Web page
@@ -744,8 +744,8 @@ Salvar &amp;como...
 &amp;Procurar sites...
 User-defined structure
 Estrutura definida pelo usuário
-%n\tName of file without file type (ex: image)\r\n%N\tName of file including file type (ex: image.gif)\r\n%t\tFile type only (ex: gif)\r\n%p\tPath [without ending /] (ex: /someimages)\r\n%h\tHost name (ex: www.someweb.com)\r\n%M\tMD5 URL (128 bits, 32 ascii bytes)\r\n%Q\tMD5 query string (128 bits, 32 ascii bytes)\r\n%q\tMD5 small query string (16 bits, 4 ascii bytes)\r\n\r\n%s?\tShort name (ex: %sN)
-%n\tNome do arquivo sem extensão (ex.: imagem)\r\n%N\tNome do arquivo com extensão (ex.: imagem.gif)\r\n%t\tExtensão (ex.: gif)\r\n%p\tCaminho (sem o / final) (ex.: /imagens)\r\n%h\tNome do servidor (ex.: www.algumsite.com)\r\n%M\tURL MD5 (128 bits, 32 ascii bytes)\r\n%Q\tsequência de pesquisa MD5 (128 bits, 32 ascii bytes)\r\n%q\tpequena sequência de pesquisa MD5 (16 bits, 4 ascii bytes)\r\n\r\n%s?\tNome curto (ex.: %sN )
+%n\tName of file without file type (ex: image)\n%N\tName of file including file type (ex: image.gif)\n%t\tFile type only (ex: gif)\n%p\tPath [without ending /] (ex: /someimages)\n%h\tHost name (ex: www.someweb.com)\n%M\tMD5 URL (128 bits, 32 ascii bytes)\n%Q\tMD5 query string (128 bits, 32 ascii bytes)\n%q\tMD5 small query string (16 bits, 4 ascii bytes)\n\n%s?\tShort name (ex: %sN)
+%n\tNome do arquivo sem extensão (ex.: imagem)\n%N\tNome do arquivo com extensão (ex.: imagem.gif)\n%t\tExtensão (ex.: gif)\n%p\tCaminho (sem o / final) (ex.: /imagens)\n%h\tNome do servidor (ex.: www.algumsite.com)\n%M\tURL MD5 (128 bits, 32 ascii bytes)\n%Q\tsequência de pesquisa MD5 (128 bits, 32 ascii bytes)\n%q\tpequena sequência de pesquisa MD5 (16 bits, 4 ascii bytes)\n\n%s?\tNome curto (ex.: %sN )
 Example:\t%h%p/%n%q.%t\n-&gt;\t\tc:\\mirror\\www.someweb.com\\someimages\\image.gif
 Exemplo:\t%h%p/%n%q.%t\n-&gt;\t\tc:\\alternativo\\www.algumsite.com\\algumasimagens\\imagem.gif
 Proxy settings
@@ -792,8 +792,8 @@ Project category:
 
 C:\\My Web Sites
 C:\\Meus Sites
-Type a new project name, \r\nor select existing project to update/resume
-Digite um nome para o novo projeto, \r\nou escolha um projeto existente para continuar/atualizar.
+Type a new project name, \nor select existing project to update/resume
+Digite um nome para o novo projeto, \nou escolha um projeto existente para continuar/atualizar.
 New project
 Novo projeto
 Insert URL
@@ -854,8 +854,8 @@ Not enough memory, fatal internal error..
 Memória insuficiente, erro fatal interno...
 Unknown operation!
 Operação desconhecida!
-Add this URL?\r\n
-Adicionar esta URL?\r\n
+Add this URL?\n
+Adicionar esta URL?\n
 Warning: main process is still not responding, cannot add URL(s)..
 Atenção: o processo principal não está respondendo, não foi possivel adicionar URL(s).
 Type/MIME associations

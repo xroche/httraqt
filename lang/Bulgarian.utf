@@ -5,7 +5,7 @@ Bulgarian
 LANGUAGE_ISO
 bg
 LANGUAGE_AUTHOR
-Илия Линдов [ilia@infomat-bg.com]\r\n
+Илия Линдов [ilia@infomat-bg.com]\n
 LANGUAGE_CHARSET
 UTF-8
 LANGUAGE_WINDOWSID
@@ -78,26 +78,26 @@ Matching links will be included:
 Съвпадащите препратки ще бъдат включени
 Example:
 Пример:
-gif\r\nWill match all GIF files
-gif\r\nЩе съвпаднат всички .GIF файлове
-blue\r\nWill find all files with a matching 'blue' sub-string such as 'bluesky-small.jpeg'
-blue\r\nЩе намери всички файлове със съвпадащ 'blue' подниз като 'bluesky-small.jpeg'
-bigfile.mov\r\nWill match the file 'bigfile.mov', but not 'bigfile2.mov'
-bigfile.mov\r\nЩе съвпадне с файл 'bigfile.mov', но не и с 'bigfile2.mov'
-cgi\r\nWill find links with folder name matching sub-string 'cgi' such as /cgi-bin/somecgi.cgi
-cgi\r\nЩе намери препратки към директории със съвпадащ подниз 'cgi' като /cgi-bin/somecgi.cgi
-cgi-bin\r\nWill find links with folder name matching whole 'cgi-bin' string (but not cgi-bin-2, for example)
-cgi-bin\r\nЩе намери препратки към директории съвпадащи с целия низ 'cgi-bin', но не и с cgi-bin-2, например
-someweb.com\r\nWill find links with matching sub-string such as www.someweb.com, private.someweb.com etc.
-someweb.com\r\nЩе намери препратки със съвпадащ подниз като www.someweb.com, private.someweb.com и т.н.
-someweb\r\nWill find links with matching folder sub-string such as www.someweb.com, www.someweb.edu, private.someweb.otherweb.com etc.
-someweb.com\r\nЩе намери препратки към директории със съвпадащ подниз като www.someweb.com, www.someweb.edu, private.someweb.otherweb.com и т.н.
-www.someweb.com\r\nWill find links matching whole 'www.someweb.com' sub-string (but not links such as private.someweb.com/..)
-www.someweb.com\r\nЩе намери препратки съвпадащи с целия подниз 'www.someweb.com', но не и с препратки като private.someweb.com/
-someweb\r\nWill find any links with matching sub-string such as www.someweb.com/.., www.test.abc/fromsomeweb/index.html, www.test.abc/test/someweb.html etc.
-someweb\r\nЩе намери всякакви препратки съвпадащи с подниз като www.someweb.com/.., www.test.abc/fromsomeweb/index.html, www.test.abc/test/someweb.html и т.н.
-www.test.com/test/someweb.html\r\nWill only find the 'www.test.com/test/someweb.html' file. Note that you have to type the complete path (URL + site path)
-www.test.com/test/someweb.html\r\nЩе намери само файла 'www.test.com/test/someweb.html'. Отбележете, че  трябва да напишете пълния път (URL + пътя в самия сайт)
+gif\nWill match all GIF files
+gif\nЩе съвпаднат всички .GIF файлове
+blue\nWill find all files with a matching 'blue' sub-string such as 'bluesky-small.jpeg'
+blue\nЩе намери всички файлове със съвпадащ 'blue' подниз като 'bluesky-small.jpeg'
+bigfile.mov\nWill match the file 'bigfile.mov', but not 'bigfile2.mov'
+bigfile.mov\nЩе съвпадне с файл 'bigfile.mov', но не и с 'bigfile2.mov'
+cgi\nWill find links with folder name matching sub-string 'cgi' such as /cgi-bin/somecgi.cgi
+cgi\nЩе намери препратки към директории със съвпадащ подниз 'cgi' като /cgi-bin/somecgi.cgi
+cgi-bin\nWill find links with folder name matching whole 'cgi-bin' string (but not cgi-bin-2, for example)
+cgi-bin\nЩе намери препратки към директории съвпадащи с целия низ 'cgi-bin', но не и с cgi-bin-2, например
+someweb.com\nWill find links with matching sub-string such as www.someweb.com, private.someweb.com etc.
+someweb.com\nЩе намери препратки със съвпадащ подниз като www.someweb.com, private.someweb.com и т.н.
+someweb\nWill find links with matching folder sub-string such as www.someweb.com, www.someweb.edu, private.someweb.otherweb.com etc.
+someweb.com\nЩе намери препратки към директории със съвпадащ подниз като www.someweb.com, www.someweb.edu, private.someweb.otherweb.com и т.н.
+www.someweb.com\nWill find links matching whole 'www.someweb.com' sub-string (but not links such as private.someweb.com/..)
+www.someweb.com\nЩе намери препратки съвпадащи с целия подниз 'www.someweb.com', но не и с препратки като private.someweb.com/
+someweb\nWill find any links with matching sub-string such as www.someweb.com/.., www.test.abc/fromsomeweb/index.html, www.test.abc/test/someweb.html etc.
+someweb\nЩе намери всякакви препратки съвпадащи с подниз като www.someweb.com/.., www.test.abc/fromsomeweb/index.html, www.test.abc/test/someweb.html и т.н.
+www.test.com/test/someweb.html\nWill only find the 'www.test.com/test/someweb.html' file. Note that you have to type the complete path (URL + site path)
+www.test.com/test/someweb.html\nЩе намери само файла 'www.test.com/test/someweb.html'. Отбележете, че  трябва да напишете пълния път (URL + пътя в самия сайт)
 All links will match
 Всички препратки ще съвпаднат
 Add exclusion filter
@@ -202,10 +202,10 @@ A problem occured during the mirroring operation\n
 \nВиж log-файла ако е необходимо.\n\nКликни КРАЙ за изход от HTTraQt Website Copier.\n\nБлагодарим, Ви, че използвате HTTraQt!
 Mirroring operation complete.\nClick Exit to quit HTTraQt.\nSee log file(s) if necessary to ensure that everything is OK.\n\nThanks for using HTTraQt!
 Създаването на огледалния сайт завърши!\nКликни Изход за затваряне на HTTraQt.\nВижте log-файловете да са се уверите, че всичко е наред.\n\nБлагодарим, Ви, че използвате HTTraQt!
-* * MIRROR ABORTED! * *\r\nThe current temporary cache is required for any update operation and only contains data downloaded during the present aborted session.\r\nThe former cache might contain more complete information; if you do not want to lose that information, you have to restore it and delete the current cache.\r\n[Note: This can easily be done here by erasing the hts-cache/new.* files]\r\n\r\nDo you think the former cache might contain more complete information, and do you want to restore it?
-* * КОПИРАНЕТО ПРЕКЪСНАТО! * *\r\nТекущият временен кеш е необходим за всякакви обновления и съдържа само данни свалени по време на тази прекъсната сесия.\r\nВъзможно е предшестващият кеш да съдържа по-пълна информация; ако не желаете за загубите тази информация, трябва да я възстановите и изтриете текущия кеш.\r\n[Забележка: Това може да бъде постигнато лесно чрез изтриване на hts-cache/new.* файловете]\r\n\r\nПредполагате ли, че предшестващия кеш съдържа по пълна информация и желаете ли да я възстановите?
-* * MIRROR ERROR! * *\r\nHTTraQt has detected that the current mirror is empty. If it was an update, the previous mirror has been restored.\r\nReason: the first page(s) either could not be found, or a connection problem occured.\r\n=&gt; Ensure that the website still exists, and/or check your proxy settings! &lt;=
-* * ГРЕШКА ПРИ КОПИРАНЕТО! * *\r\nТекущият сайт е празен.Ако действието е било обновление, то предходното огледално копие е възстановено.\r\nПричина: първата страница(и) или не бе открита, или е възникнал проблем с връзката.\r\n=&gt;Уверете се, че този сайт все още съществува и/или проверете Вашите proxy настройки! &lt;=
+* * MIRROR ABORTED! * *\nThe current temporary cache is required for any update operation and only contains data downloaded during the present aborted session.\nThe former cache might contain more complete information; if you do not want to lose that information, you have to restore it and delete the current cache.\n[Note: This can easily be done here by erasing the hts-cache/new.* files]\n\nDo you think the former cache might contain more complete information, and do you want to restore it?
+* * КОПИРАНЕТО ПРЕКЪСНАТО! * *\nТекущият временен кеш е необходим за всякакви обновления и съдържа само данни свалени по време на тази прекъсната сесия.\nВъзможно е предшестващият кеш да съдържа по-пълна информация; ако не желаете за загубите тази информация, трябва да я възстановите и изтриете текущия кеш.\n[Забележка: Това може да бъде постигнато лесно чрез изтриване на hts-cache/new.* файловете]\n\nПредполагате ли, че предшестващия кеш съдържа по пълна информация и желаете ли да я възстановите?
+* * MIRROR ERROR! * *\nHTTraQt has detected that the current mirror is empty. If it was an update, the previous mirror has been restored.\nReason: the first page(s) either could not be found, or a connection problem occured.\n=&gt; Ensure that the website still exists, and/or check your proxy settings! &lt;=
+* * ГРЕШКА ПРИ КОПИРАНЕТО! * *\nТекущият сайт е празен.Ако действието е било обновление, то предходното огледално копие е възстановено.\nПричина: първата страница(и) или не бе открита, или е възникнал проблем с връзката.\n=&gt;Уверете се, че този сайт все още съществува и/или проверете Вашите proxy настройки! &lt;=
 \n\nTip: Click [View log file] to see warning or error messages
 \n\nСъвет: Кликни [Виж log-файл] за предупредителните съобщения или съобщенията за грешки
 Error deleting a hts-cache/new.* file, please do it manually
@@ -634,8 +634,8 @@ Disconnect when finished
 Прекрати връзката след края на операцията
 Disconnect modem on completion
 След края на операцията разкачи модема
-\r\n(Please notify us of any bug or problem)\r\n\r\nDevelopment:\r\nInterface (Windows): Xavier Roche\r\nSpider: Xavier Roche\r\nJavaParserClasses: Yann Philippot\r\n\r\n(C)1998-2003 Xavier Roche and other contributors\r\nMANY THANKS for translation tips to:\r\nRobert Lagadec (rlagadec@yahoo.fr)
-\r\n(Моля уведомете ни за всяка грешка или проблем)\r\n\r\nРазработка:\r\nИнтерфейс (Windows): Xavier Roche\r\nПаяк: Xavier Roche\r\nJava Разборни Класове: Yann Philippot\r\n\r\n(C)1998-2003 Xavier Roche и други сътрудници\r\nМНОГО БЛАГОДАРНОСТИ за Българският превод на:\r\nИлия Линдов (ilia@infomat-bg.com)
+\n(Please notify us of any bug or problem)\n\nDevelopment:\nInterface (Windows): Xavier Roche\nSpider: Xavier Roche\nJavaParserClasses: Yann Philippot\n\n(C)1998-2003 Xavier Roche and other contributors\nMANY THANKS for translation tips to:\nRobert Lagadec (rlagadec@yahoo.fr)
+\n(Моля уведомете ни за всяка грешка или проблем)\n\nРазработка:\nИнтерфейс (Windows): Xavier Roche\nПаяк: Xavier Roche\nJava Разборни Класове: Yann Philippot\n\n(C)1998-2003 Xavier Roche и други сътрудници\nМНОГО БЛАГОДАРНОСТИ за Българският превод на:\nИлия Линдов (ilia@infomat-bg.com)
 About HTTraQt Website Copier
 За HTTraQt Website Copier
 Please visit our Web page
@@ -744,8 +744,8 @@ Save &amp;As...
 &amp;Прегледай сайт...
 User-defined structure
 Структура определена от потребителя
-%n\tName of file without file type (ex: image)\r\n%N\tName of file including file type (ex: image.gif)\r\n%t\tFile type only (ex: gif)\r\n%p\tPath [without ending /] (ex: /someimages)\r\n%h\tHost name (ex: www.someweb.com)\r\n%M\tMD5 URL (128 bits, 32 ascii bytes)\r\n%Q\tMD5 query string (128 bits, 32 ascii bytes)\r\n%q\tMD5 small query string (16 bits, 4 ascii bytes)\r\n\r\n%s?\tShort name (ex: %sN)
-%n\tИме на файл без разширение (напр.: image)\r\n%N\tИме на файл с разширение (напр.: image.gif)\r\n%t\tСамо тип на файл(разширение)(напр.: gif)\r\n%p\tПът [без '/' накрая](напр.: /someimages)\r\n%h\tИме на хост (напр.: www.someweb.com)\r\n%M\tMD5 URL (128 бита, 32 ascii бита)\r\n%Q\tMD5 въпросителен низ (128 бита, 32 ascii бита)\r\n%q\tMD5 малък въпросителен низ (16 бита, 4 ascii бита)\r\n\r\n%s?\tКъсо име (напр.: %sN)
+%n\tName of file without file type (ex: image)\n%N\tName of file including file type (ex: image.gif)\n%t\tFile type only (ex: gif)\n%p\tPath [without ending /] (ex: /someimages)\n%h\tHost name (ex: www.someweb.com)\n%M\tMD5 URL (128 bits, 32 ascii bytes)\n%Q\tMD5 query string (128 bits, 32 ascii bytes)\n%q\tMD5 small query string (16 bits, 4 ascii bytes)\n\n%s?\tShort name (ex: %sN)
+%n\tИме на файл без разширение (напр.: image)\n%N\tИме на файл с разширение (напр.: image.gif)\n%t\tСамо тип на файл(разширение)(напр.: gif)\n%p\tПът [без '/' накрая](напр.: /someimages)\n%h\tИме на хост (напр.: www.someweb.com)\n%M\tMD5 URL (128 бита, 32 ascii бита)\n%Q\tMD5 въпросителен низ (128 бита, 32 ascii бита)\n%q\tMD5 малък въпросителен низ (16 бита, 4 ascii бита)\n\n%s?\tКъсо име (напр.: %sN)
 Example:\t%h%p/%n%q.%t\n-&gt;\t\tc:\\mirror\\www.someweb.com\\someimages\\image.gif
 Пример:\t%h%p/%n%q.%t\n-&gt;\t\tc:\\mirror\\www.someweb.com\\someimages\\image.gif
 Proxy settings
@@ -792,8 +792,8 @@ Project category:
 Категория на проекта
 C:\\My Web Sites
 C:\\Моите Интернет Страници
-Type a new project name, \r\nor select existing project to update/resume
-Задайте име на нов проект, \r\nили изберете съществуващ проект за обновление/продължение
+Type a new project name, \nor select existing project to update/resume
+Задайте име на нов проект, \nили изберете съществуващ проект за обновление/продължение
 New project
 Нов проект
 Insert URL
@@ -854,8 +854,8 @@ Not enough memory, fatal internal error..
 Недостатъчно памет, фатална вътрешна грешка...
 Unknown operation!
 Неизвестна операция!
-Add this URL?\r\n
-Добави този URL адрес?\r\n
+Add this URL?\n
+Добави този URL адрес?\n
 Warning: main process is still not responding, cannot add URL(s)..
 Предупреждение: Основният процес все още не отговаря. Не могат да бъдат добавяни URL адреси...
 Type/MIME associations

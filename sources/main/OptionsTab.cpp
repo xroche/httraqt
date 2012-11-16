@@ -44,12 +44,12 @@ OptionsTab::OptionsTab(QWidget *parent)
     label07->insertItems(0, lCombo);
 
     //help text for the label10
-    hl01  << _MOD00 
-          << _MOD01 
-          << _MOD02 
-          << _MOD03 
-          << _MOD04 
-          << _MOD05 
+    hl01  << _MOD00
+          << _MOD01
+          << _MOD02
+          << _MOD03
+          << _MOD04
+          << _MOD05
           << _MOD06;
 
     label07->setCurrentIndex(0);

@@ -60,7 +60,7 @@ void optionsRulez::initTextPoints()
         { textLabel1, _CRITERION, "", LABEL, NOTYPE, 0},
         { textLabel2, _STRING, "", LABEL, NOTYPE, 0},
         { label1198, _TIP_GIF, "", LABEL, NOTYPE, 0},
-        { scanList, "", _CARD_FILTER, LABEL, TEXT, ""}, 
+        { scanList, "", _CARD_FILTER, LABEL, TEXT, ""},
         { groupAddScan, _ADD_SCAN_RULE, "", GROUPBOX, NOTYPE, 0},
         { label1094, _INCL_LINKS, "", BUTTON, NOTYPE, 0},
         { label1093, _EXCL_LINKS, "", BUTTON, NOTYPE, 0},

@@ -1,7 +1,6 @@
 #CMakeLists.txt
 
 set(MAIN_SOURCES ${CMAKE_CURRENT_SOURCE_DIR}/AboutDialog.cpp
-		    ${CMAKE_CURRENT_SOURCE_DIR}/BuildStringDialog.cpp
 		    ${CMAKE_CURRENT_SOURCE_DIR}/buttonPanel.cpp
 		    ${CMAKE_CURRENT_SOURCE_DIR}/ConfirmTab.cpp
 		    ${CMAKE_CURRENT_SOURCE_DIR}/FinalTab.cpp
@@ -23,7 +22,6 @@ set(MAIN_HEADERS ${CMAKE_CURRENT_SOURCE_DIR}/includes/AboutDialog.h
                 ${CMAKE_CURRENT_SOURCE_DIR}/includes/InsertUrlDialog.h
 		${CMAKE_CURRENT_SOURCE_DIR}/includes/NewProjTab.h
                 ${CMAKE_CURRENT_SOURCE_DIR}/includes/ProgressTab.h
-                ${CMAKE_CURRENT_SOURCE_DIR}/includes/BuildStringDialog.h
 		${CMAKE_CURRENT_SOURCE_DIR}/includes/ConfirmTab.h
                 ${CMAKE_CURRENT_SOURCE_DIR}/includes/htinterface.h
                 ${CMAKE_CURRENT_SOURCE_DIR}/includes/httraq.h
@@ -33,7 +31,6 @@ set(MAIN_HEADERS ${CMAKE_CURRENT_SOURCE_DIR}/includes/AboutDialog.h
 
 
 set(MAIN_FORMS ${CMAKE_CURRENT_SOURCE_DIR}/forms/AboutDialog.ui
-                ${CMAKE_CURRENT_SOURCE_DIR}/forms/BuildStringDialog.ui
                 ${CMAKE_CURRENT_SOURCE_DIR}/forms/buttonPanel.ui
                 ${CMAKE_CURRENT_SOURCE_DIR}/forms/ConfirmTab.ui
                 ${CMAKE_CURRENT_SOURCE_DIR}/forms/FinalTab.ui

@@ -5,7 +5,7 @@ Chinese-BIG5
 LANGUAGE_ISO
 ct
 LANGUAGE_AUTHOR
-David Hing Cheong Hung (DAVEHUNG@mtr.com.hk)\r\n
+David Hing Cheong Hung (DAVEHUNG@mtr.com.hk)\n
 LANGUAGE_CHARSET
 UTF-8
 LANGUAGE_WINDOWSID
@@ -73,25 +73,25 @@ Matching links will be included:
 ?��??��?結�?被�???
 Example:
 例�?:
-gif\r\nWill match all GIF files
-gif\r\n將匹?��??�GIF檔�?
-blue\r\nWill find all files with a matching 'blue' sub-string such as 'bluesky-small.jpeg'
-blue\r\n將�??�到???��???blue' ?��?��? 諸�? 'bluesky-small.jpeg'
-bigfile.mov\r\nWill match the file 'bigfile.mov', but not 'bigfile2.mov'
-bigfile.mov\r\n將匹?��?��?'bigfile.mov', 但�??�括 'bigfile2.mov'
-cgi\r\nWill find links with folder name matching sub-string 'cgi' such as /cgi-bin/somecgi.cgi
-cgi\r\n將�??�到檔�?夾�??��???cgi' ?��?��? 諸�? /cgi-bin/somecgi.cgi
-cgi-bin\r\nWill find links with folder name matching whole 'cgi-bin' string (but not cgi-bin-2, for example)
-cgi-bin\r\n將�??�到檔�?夾�??��???cgi-bin' ?��?��?(但cgi-bin-2 ?��?)
-someweb.com\r\nWill find links with matching sub-string such as www.someweb.com, private.someweb.com etc.
-someweb.com\r\n將�??�到?�含諸�?www.someweb.com, private.someweb.com 等�??��?
-someweb\r\nWill find links with matching folder sub-string such as www.someweb.com, www.someweb.edu, private.someweb.otherweb.com etc.
-someweb\r\n將�??�到?�含諸�?www.someweb.com, www.someweb.edu, private.someweb.otherweb.com 等�??��?
-www.someweb.com\r\nWill find links matching whole 'www.someweb.com' sub-string (but not links such as private.someweb.com/..)
-www.someweb.com\r\n將�??�到?�含'www.someweb.com' ?��?��?(但�??�括private.someweb.com/ ��?
-someweb\r\nWill find any links with matching sub-string such as www.someweb.com/.., www.test.abc/fromsomeweb/index.html, www.test.abc/test/someweb.html etc.
-someweb\r\n將�??�到任�?諸�?以�??��?��? www.someweb.com/.., www.test.abc/fromsomeweb/index.html, www.test.abc/test/someweb.html ��?www.test.com/test/someweb.html\r\nWill only find the 'www.test.com/test/someweb.html' file. Note that you have to type the complete path (URL + site path)
-www.test.com/test/someweb.html\r\n將�?尋找??www.test.com/test/someweb.html' 檔�?. 注�?請輸?��??��?路�?.
+gif\nWill match all GIF files
+gif\n將匹?��??�GIF檔�?
+blue\nWill find all files with a matching 'blue' sub-string such as 'bluesky-small.jpeg'
+blue\n將�??�到???��???blue' ?��?��? 諸�? 'bluesky-small.jpeg'
+bigfile.mov\nWill match the file 'bigfile.mov', but not 'bigfile2.mov'
+bigfile.mov\n將匹?��?��?'bigfile.mov', 但�??�括 'bigfile2.mov'
+cgi\nWill find links with folder name matching sub-string 'cgi' such as /cgi-bin/somecgi.cgi
+cgi\n將�??�到檔�?夾�??��???cgi' ?��?��? 諸�? /cgi-bin/somecgi.cgi
+cgi-bin\nWill find links with folder name matching whole 'cgi-bin' string (but not cgi-bin-2, for example)
+cgi-bin\n將�??�到檔�?夾�??��???cgi-bin' ?��?��?(但cgi-bin-2 ?��?)
+someweb.com\nWill find links with matching sub-string such as www.someweb.com, private.someweb.com etc.
+someweb.com\n將�??�到?�含諸�?www.someweb.com, private.someweb.com 等�??��?
+someweb\nWill find links with matching folder sub-string such as www.someweb.com, www.someweb.edu, private.someweb.otherweb.com etc.
+someweb\n將�??�到?�含諸�?www.someweb.com, www.someweb.edu, private.someweb.otherweb.com 等�??��?
+www.someweb.com\nWill find links matching whole 'www.someweb.com' sub-string (but not links such as private.someweb.com/..)
+www.someweb.com\n將�??�到?�含'www.someweb.com' ?��?��?(但�??�括private.someweb.com/ ��?
+someweb\nWill find any links with matching sub-string such as www.someweb.com/.., www.test.abc/fromsomeweb/index.html, www.test.abc/test/someweb.html etc.
+someweb\n將�??�到任�?諸�?以�??��?��? www.someweb.com/.., www.test.abc/fromsomeweb/index.html, www.test.abc/test/someweb.html ��?www.test.com/test/someweb.html\nWill only find the 'www.test.com/test/someweb.html' file. Note that you have to type the complete path (URL + site path)
+www.test.com/test/someweb.html\n將�?尋找??www.test.com/test/someweb.html' 檔�?. 注�?請輸?��??��?路�?.
 All links will match
 ???��??��??��??��?
 Add exclusion filter
@@ -188,10 +188,10 @@ A problem occured during the mirroring operation\n
 \n如�???要�??�日誌�?��?\n\n點�?'結�?'以離?�HTTraQt Website Copier.\n\n謝�?使用HTTraQt!
 Mirroring operation complete.\nClick Exit to quit HTTraQt.\nSee log file(s) if necessary to ensure that everything is OK.\n\nThanks for using HTTraQt!
 ?��?完�?.\n點�?'確�?'以離?�HTTraQt.\n如�???要�??�日誌�?��? 以確保萬?��?��?\n\n謝�?使用HTTraQt!
-* * MIRROR ABORTED! * *\r\nThe current temporary cache is required for any update operation and only contains data downloaded during the present aborted session.\r\nThe former cache might contain more complete information; if you do not want to lose that information, you have to restore it and delete the current cache.\r\n[Note: This can easily be done here by erasing the hts-cache/new.* files]\r\n\r\nDo you think the former cache might contain more complete information, and do you want to restore it?
-* * ?��?被�?��? * *\r\n?��??��??��?存�??�日後更?��???, ?��??�此次被中斷?�鏡?��??�內下�??�數??\r\n?��??��?存�??�能?��??�更完整?�內��? 如�?佔U??�失?��??��??��?, 請恢復�?, 并刪?�當?��?存�?.\r\n[��? 欲刪?�當?��?存�?, ?��??�除以�?檔�?: hts-cache/new.*]\r\n\r\n你是?�肯定�??��?存�?存�??��??��??�容, 并�??�恢復�??
-* * MIRROR ERROR! * *\r\nHTTraQt has detected that the current mirror is empty. If it was an update, the previous mirror has been restored.\r\nReason: the first page(s) either could not be found, or a connection problem occured.\r\n=&gt; Ensure that the website still exists, and/or check your proxy settings! &lt;=
-* * ?��??�錯!* *\r\nHTTraQt檢測?�當?�鏡?�未?��?任�??��?. ?�使?��??�新模�?, ?��?��?次鏡?�已被恢��?\r\n?��?: 首�??�能?�到, ?�發?��????�誤.\r\n=&gt; 請確定欲?��??�網站�??? ��??�檢?�proxy設�?! &lt;=
+* * MIRROR ABORTED! * *\nThe current temporary cache is required for any update operation and only contains data downloaded during the present aborted session.\nThe former cache might contain more complete information; if you do not want to lose that information, you have to restore it and delete the current cache.\n[Note: This can easily be done here by erasing the hts-cache/new.* files]\n\nDo you think the former cache might contain more complete information, and do you want to restore it?
+* * ?��?被�?��? * *\n?��??��??��?存�??�日後更?��???, ?��??�此次被中斷?�鏡?��??�內下�??�數??\n?��??��?存�??�能?��??�更完整?�內��? 如�?佔U??�失?��??��??��?, 請恢復�?, 并刪?�當?��?存�?.\n[��? 欲刪?�當?��?存�?, ?��??�除以�?檔�?: hts-cache/new.*]\n\n你是?�肯定�??��?存�?存�??��??��??�容, 并�??�恢復�??
+* * MIRROR ERROR! * *\nHTTraQt has detected that the current mirror is empty. If it was an update, the previous mirror has been restored.\nReason: the first page(s) either could not be found, or a connection problem occured.\n=&gt; Ensure that the website still exists, and/or check your proxy settings! &lt;=
+* * ?��??�錯!* *\nHTTraQt檢測?�當?�鏡?�未?��?任�??��?. ?�使?��??�新模�?, ?��?��?次鏡?�已被恢��?\n?��?: 首�??�能?�到, ?�發?��????�誤.\n=&gt; 請確定欲?��??�網站�??? ��??�檢?�proxy設�?! &lt;=
 \n\nTip: Click [View log file] to see warning or error messages
 \n\n?�示: 點�? [?��??��?檔�?] 以查?�警?��??�誤消息
 Error deleting a hts-cache/new.* file, please do it manually
@@ -572,8 +572,8 @@ Disconnect when finished
 完�??��??��???
 Disconnect modem on completion
 完�??��??�數?��?
-\r\n(Please notify us of any bug or problem)\r\n\r\nDevelopment:\r\nInterface (Windows): Xavier Roche\r\nSpider: Xavier Roche\r\nJavaParserClasses: Yann Philippot\r\n\r\n(C)1998-2003 Xavier Roche and other contributors\r\nMANY THANKS for translation tips to:\r\nRobert Lagadec (rlagadec@yahoo.fr)
-\r\n(?�任何�?序錯誤�??��?請聯絡�???\r\n\r\n?�發:\r\n?�面設�? (Windows): Xavier Roche\r\n?��?引�?: Xavier Roche\r\nJava?��?引�?: Yann Philippot\r\n\r\n(C)1998-2003 Xavier Roche and other contributors\r\n?��?:\r\nDavid Hing Cheong Hung (DAVEHUNG@mtr.com.hk) ?��?翻譯
+\n(Please notify us of any bug or problem)\n\nDevelopment:\nInterface (Windows): Xavier Roche\nSpider: Xavier Roche\nJavaParserClasses: Yann Philippot\n\n(C)1998-2003 Xavier Roche and other contributors\nMANY THANKS for translation tips to:\nRobert Lagadec (rlagadec@yahoo.fr)
+\n(?�任何�?序錯誤�??��?請聯絡�???\n\n?�發:\n?�面設�? (Windows): Xavier Roche\n?��?引�?: Xavier Roche\nJava?��?引�?: Yann Philippot\n\n(C)1998-2003 Xavier Roche and other contributors\n?��?:\nDavid Hing Cheong Hung (DAVEHUNG@mtr.com.hk) ?��?翻譯
 About HTTraQt Website Copier
 ?�於HTTraQt Website Copier
 Please visit our Web page
@@ -674,8 +674,8 @@ Save &amp;As...
 &amp;Browse sites...
 &amp;?�覽已鏡?��?��?..
 User-defined structure
-使用?�自定�?��?%n\tName of file without file type (ex: image)\r\n%N\tName of file including file type (ex: image.gif)\r\n%t\tFile type only (ex: gif)\r\n%p\tPath [without ending /] (ex: /someimages)\r\n%h\tHost name (ex: www.someweb.com)\r\n%M\tMD5 URL (128 bits, 32 ascii bytes)\r\n%Q\tMD5 query string (128 bits, 32 ascii bytes)\r\n%q\tMD5 small query string (16 bits, 4 ascii bytes)\r\n\r\n%s?\tShort name (ex: %sN)
-%n\t不含?��??��?檔�???��? image)\r\n%N\t?��??��??��?檔�???��? image.gif)\r\n%t\t?�擴展�?(��? gif)\r\n%p\t路�?[?�尾??/'] (��? /someimages)\r\n%h\t主�???��? www.someweb.com)\r\n%M\tMD5 URL (128��? 32 ascii byts)\r\n%Q\tMD5 query string (128��? 32 ascii byts)\r\n%q\tMD5 small query string (16��? 4 ascii byts)\r\n\r\n%s?\t?��?案�?(��? %sN)
+使用?�自定�?��?%n\tName of file without file type (ex: image)\n%N\tName of file including file type (ex: image.gif)\n%t\tFile type only (ex: gif)\n%p\tPath [without ending /] (ex: /someimages)\n%h\tHost name (ex: www.someweb.com)\n%M\tMD5 URL (128 bits, 32 ascii bytes)\n%Q\tMD5 query string (128 bits, 32 ascii bytes)\n%q\tMD5 small query string (16 bits, 4 ascii bytes)\n\n%s?\tShort name (ex: %sN)
+%n\t不含?��??��?檔�???��? image)\n%N\t?��??��??��?檔�???��? image.gif)\n%t\t?�擴展�?(��? gif)\n%p\t路�?[?�尾??/'] (��? /someimages)\n%h\t主�???��? www.someweb.com)\n%M\tMD5 URL (128��? 32 ascii byts)\n%Q\tMD5 query string (128��? 32 ascii byts)\n%q\tMD5 small query string (16��? 4 ascii byts)\n\n%s?\t?��?案�?(��? %sN)
 Example:\t%h%p/%n%q.%t\n-&gt;\t\tc:\\mirror\\www.someweb.com\\someimages\\image.gif
 例�?:\t%h%p/%n%q.%t\n-&gt;\t\tc:\\mirror\\www.someweb.com\\someimages\\image.gif
 Proxy settings
@@ -717,8 +717,8 @@ Project category:
 
 C:\\My Web Sites
 C:\\My Websites
-Type a new project name, \r\nor select existing project to update/resume
-請鍵?��??�新?��?案�?, \r\n?�選?�已?��?案以?�新?�繼��?New project
+Type a new project name, \nor select existing project to update/resume
+請鍵?��??�新?��?案�?, \n?�選?�已?��?案以?�新?�繼��?New project
 ?��?專�?
 Insert URL
 ?�入URL
@@ -776,7 +776,7 @@ Not enough memory, fatal internal error..
 記憶體�?��? ?��??�命?�內?�錯��?
 Unknown operation!
 ?�知?��?!
-Add this URL?\r\n
+Add this URL?\n
 增�?此URL?
 Warning: main process is still not responding, cannot add URL(s)..
 警�?: 主�?��??��??��?, 不能增�?URL(s)..

@@ -21,7 +21,7 @@
 
 #include <QtGui>
 
-#include "./includes/httraq.h"
+#include "../main/includes/httraq.h"
 #include "./includes/BuildStringDialog.h"
 
 // #include <iostream.h>
@@ -33,6 +33,8 @@ BuildStringDialog::BuildStringDialog(QWidget *parent)
     : QDialog(parent)
 {
     setupUi(this);
+
+    initTextPoints();
 
     connect(okButton, SIGNAL(clicked()), this, SLOT(onOk()));
     connect(pushButton, SIGNAL(clicked()), this, SLOT(reject()));
@@ -48,12 +50,12 @@ void BuildStringDialog::onOk()
 }
 
 
-void BuildStringDialog::translate()
+void BuildStringDialog::initTextPoints()
 {
     QString st;
-    label->setText(translateString(LANG_Q2));
-    label_2->setText(translateString(LANG_Q3));
-    
+    label->setText(translateString(L_Q2));
+    label_2->setText(translateString(L_Q3));
+
     mainWidget->GetProfile("BuildString", st);
     lineEdit->setText(st);
 }

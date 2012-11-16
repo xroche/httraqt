@@ -3,6 +3,7 @@
 set(OPT_SOURCES ${CMAKE_CURRENT_SOURCE_DIR}/optionsbrowser.cpp
 		${CMAKE_CURRENT_SOURCE_DIR}/optionsbuild.cpp
 		${CMAKE_CURRENT_SOURCE_DIR}/OptionsDialog.cpp
+		${CMAKE_CURRENT_SOURCE_DIR}/BuildStringDialog.cpp
 		${CMAKE_CURRENT_SOURCE_DIR}/optionsexperts.cpp
 		${CMAKE_CURRENT_SOURCE_DIR}/optionsflow.cpp
 		${CMAKE_CURRENT_SOURCE_DIR}/optionslimits.cpp
@@ -17,6 +18,7 @@ set(OPT_SOURCES ${CMAKE_CURRENT_SOURCE_DIR}/optionsbrowser.cpp
 set(OPT_HEADERS ${CMAKE_CURRENT_SOURCE_DIR}/includes/optionsbrowser.h
 		${CMAKE_CURRENT_SOURCE_DIR}/includes/optionsbuild.h
 		${CMAKE_CURRENT_SOURCE_DIR}/includes/OptionsDialog.h
+		${CMAKE_CURRENT_SOURCE_DIR}/includes/BuildStringDialog.h
 		${CMAKE_CURRENT_SOURCE_DIR}/includes/optionsexperts.h
 		${CMAKE_CURRENT_SOURCE_DIR}/includes/optionsflow.h
 		${CMAKE_CURRENT_SOURCE_DIR}/includes/optionslimits.h
@@ -31,6 +33,7 @@ set(OPT_HEADERS ${CMAKE_CURRENT_SOURCE_DIR}/includes/optionsbrowser.h
 
 set(OPT_FORMS ${CMAKE_CURRENT_SOURCE_DIR}/forms/OptionsBrowser.ui
 	      ${CMAKE_CURRENT_SOURCE_DIR}/forms/OptionsBuild.ui
+	      ${CMAKE_CURRENT_SOURCE_DIR}/forms/BuildStringDialog.ui
 	      ${CMAKE_CURRENT_SOURCE_DIR}/forms/OptionsDialog.ui
 	      ${CMAKE_CURRENT_SOURCE_DIR}/forms/OptionsExperts.ui
 	      ${CMAKE_CURRENT_SOURCE_DIR}/forms/OptionsFlow.ui
