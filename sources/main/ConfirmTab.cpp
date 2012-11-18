@@ -28,6 +28,8 @@
 ConfirmTab::ConfirmTab(QWidget *parent) : QWidget(parent)
 {
     setupUi(this);
+
+    translate();
 }
 
 void ConfirmTab::translate()

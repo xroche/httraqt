@@ -265,6 +265,8 @@ extern "C" {
 //   static void htinfo_bytes_saved ( char* chaine );
 //   static void htinfo_time ( char* chaine );
 //     static void htinfo_link_detected(char* chaine);
+     void htcommandend(void);
+
 
 #ifdef __cplusplus
 }

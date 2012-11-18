@@ -65,9 +65,55 @@ void HTTraQt::launch()
 {
     cmdArgumentsOptions();
 
-    MyThread* mth;
-    mth = new MyThread;
-    mth->start();
+     // Index "top" si nécessaire!
+#if 0
+    if (maintab->m_option3.m_windebug) {
+        fp_debug=fopen("winhttrack.log","wb");
+    } else {
+        fp_debug = NULL;
+    }
+    if (fp_debug) {
+        fprintf(fp_debug,"Writing linprofile.ini\r\n");
+        fflush(fp_debug);
+    }
+#endif
+    /*
+    {
+      char path[1024];
+      strcpybuff(path,dialog0->GetBasePath());
+      make_empty_index(path);
+    }
+    */
+
+    // sauver profile dans hts-cache si besoin est
+    //if(maintab->m_option3.m_cache) {
+    writeSettings(false);
+//     Save_current_profile(0);
+    //}
+    // FIN sauver profile dans hts-cache si besoin est
+#if 0
+    if (fp_debug) {
+        if (DoLaunchMirror)
+            fprintf(fp_debug,"Profile written, launching mirror\r\n");
+        else
+            fprintf(fp_debug,"Profile written, saving settings\r\n");
+        fflush(fp_debug);
+    }
+    CShellApp_app->end_path=dialog0->GetBasePath();
+    CShellApp_app->end_path_complete=dialog0->GetPath();
+#endif
+    if (DoLaunchMirror) {
+        // Lancement du miroir
+        LaunchMirror();
+
+        MyThread* mth;
+        mth = new MyThread;
+        mth->start();
+    } else {      /* Ok, saved, exit (new project) */
+        BuildTopIndex();
+    }
+    
+
 }
 
 
@@ -847,8 +893,11 @@ void HTTraQt::activatePage(int pageNum)
             buttonsWidget->stopButton->setEnabled(true);
             buttonsWidget->nextButton->setEnabled(false);
 
-            (*(ProgressTab*)widgets[4]).tm->start(100);
-
+            QTimer* t = (*(ProgressTab*)widgets[4]).tm;
+            if (t != NULL){
+                t->start(100);
+            }
+            
             //actions
             menuMirror->setEnabled(true);
             menuLog->setEnabled(true);
@@ -856,10 +905,19 @@ void HTTraQt::activatePage(int pageNum)
             menuPreferences->setEnabled(false);
             break;
         }
-        case 5: {
+        case 5: { // log tab
             currentTab = 5;
 
-            (*(ProgressTab*)widgets[4]).tm->stop();
+            QTimer* t = (*(ProgressTab*)widgets[4]).tm;
+            if (t != NULL){
+                t->stop();
+            }
+            
+            buttonsWidget->backButton->setEnabled(true);
+            buttonsWidget->stopButton->setEnabled(false);
+            buttonsWidget->saveButton->setEnabled(false);
+            buttonsWidget->nextButton->setEnabled(false);
+            
             // actions
             menuMirror->setEnabled(false);
             menuLog->setEnabled(false);
@@ -1289,6 +1347,34 @@ void HTTraQt::profile_decode(QString& from)
     from.replace("%0a", "\n");
     from.replace("%09", "\t");
     from.replace("%%", "%");
+}
+
+
+/** Informe que le mirror est terminé */
+void HTTraQt::endMirror()
+{
+#if 0
+    pthread_t threads2[1];
+    int rc2 ;
+    int action;
+
+    GetProfile("CurrentAction", action);
+    
+
+    hide();
+
+    if ( ! (  (action == 2) || (action == 4) )  ) {
+        //pthread_cancel(threads[0]);
+
+        rc2 = pthread_create(&threads2[0], NULL, pth_showlog, (void *)0);
+        if (rc2) {
+            printf("ERROR; return code from pthread_create() is %d\n", rc2);
+            exit(-1);
+        }
+    } else {
+        puts("Download terminated.");
+    }
+#endif
 }
 
 
@@ -1965,7 +2051,7 @@ bool HTTraQt::RemoveEmptyDir(QString path)
 // Reconstruire index g�n�ral!
 void HTTraQt::BuildTopIndex(bool check_empty)
 {
-#if 0
+
     CWaitCursor wait;
 //if (toptemplate_header && toptemplate_body && toptemplate_footer) {
     {
@@ -2114,5 +2200,5 @@ void HTTraQt::BuildTopIndex(bool check_empty)
     if (toptemplate_footer)
       freet(toptemplate_footer);
     */
-#endif
+
 }

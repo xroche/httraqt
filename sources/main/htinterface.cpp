@@ -25,7 +25,7 @@
 
 #include "./includes/httraq.h"
 #include "./includes/ProgressTab.h"
-
+// #include <htsthread.h>
 
 
 
@@ -95,15 +95,195 @@ static void wrapper_init()
 }
 
 
+char* wrapper_query(void *carg, httrackp *opt, char* question)
+{
+//char* __cdecl htsshow_query(char* question) {
+//  static char s[12]="";
+    int res;
+    QString q = QString("%1Press <Y><Enter> to confirm, <N><Enter> to abort").arg(question);
+    res = QMessageBox::question(NULL, "Question", q);
+    if (res == QMessageBox::Yes )
+        return (char*)"Y";
+
+    return (char*)"N";
+}
+
+char* wrapper_query2(void *carg, httrackp *opt,  char* question)
+{
+//char* __cdecl htsshow_query(char* question) {
+//  static char s[12]="";
+    int res;
+    QString q = QString("%1Press <Y><Enter> to confirm, <N><Enter> to abort").arg(question);
+    res = QMessageBox::question(NULL, "Question", q);
+    if (res == QMessageBox::Yes )
+        return (char*)"Y";
+
+    return (char*)"N";
+}
+
+char* wrapper_query3(void *carg, httrackp *opt,  char* question)
+{
+//char* __cdecl htsshow_query(char* question) {
+//  static char s[12]="";
+    int res;
+    QString q = QString("%1Press <Y><Enter> to confirm, <N><Enter> to abort").arg(question);
+    res = QMessageBox::question(NULL, "Question", q);
+    if (res == QMessageBox::Yes )
+        return (char*)"Y";
+
+    return (char*)"N";
+}
+
+int wrapper_check(void *carg, httrackp *opt, char* adr, char* fil, int status)
+{
+    /* testprgm** printf("Link status tested: http://%s%s\n",adr,fil);
+    mirror_testc("Link status tested"); */
+    return -1;
+}
+
+int wrapper_check_mime(void *carg, httrackp *opt, const char* adr,const char* fil,const char* mime,int status)    // appelé par le wizard
+{
+//     ATLTRACE(__FUNCTION__ " : check %s%s : <%s>\r\n", adr, fil, mime);
+    return -1;
+}
+
+void wrapper_pause(void *carg, httrackp *opt, char* lockfile)
+{
+//void __cdecl htsshow_pause(char* lockfile) {
+    while (QFile::exists(lockfile)) {
+        sleep(1000);
+    }
+
+}
+
+
+void wrapper_filesave(void *carg, httrackp *opt, char* file)
+{
+}
+
+void wrapper_filesave2(void *carg, httrackp *opt, const char* adr, const char* fil, const char* save, int is_new, int is_modified, int not_updated)
+{
+//     ATLTRACE(__FUNCTION__ " : saving %s%s as %s (new=%d, modified=%d, notupdated=%d)\r\n", adr, fil, save, is_new, is_modified, not_updated);
+}
+
+int wrapper_linkdetected(void* c, char* link)
+{
+    return 1;
+}
+
+int wrapper_linkdetected2(t_hts_callbackarg *carg, httrackp *opt,  char* link, const char* start_tag)
+{
+    return 1;
+}
+static int wrapper_receiveheader(void *carg, httrackp *opt,  char* buff, const char* adr, const char* fil, const char* referer_adr, const char* referer_fil, htsblk* incoming)
+{
+    return 1;
+}
+
+static int wrapper_xfrstatus(void *carg, httrackp *opt, void* back)
+{
+    return 1;
+}
+
+int wrapper_savename(void* c, char* adr_complete, char* fil_complete, char* referer_adr, char* referer_fil, char* save)
+{
+    return 1;
+}
+
+void htcommandend(void)
+{
+    mainWidget->endMirror();
+}
+
+
+void *pth_showlog(void *threadid)
+{
+    char commande[1024] ;
+//     sprintf(commande, "kwrite %s/%s/hts-log.txt &\n",
+//             kMirrorViewGlobal->project->s_project.gene_projectPath,
+//             kMirrorViewGlobal->project->s_project.gene_projectName);
+//     printf(commande);
+//     system(commande);
+//     pthread_exit(NULL);
+}
+
+void wrapper_uninit(void *carg)
+{
+    //printf("Engine exited\n");
+    htinfo_mirror_info((char*)"Engine exited");
+
+//     scan_end();
+    htcommandend();
+// #ifdef _WIN32
+//     WSACleanup();
+// #endif
+}
+
+//
+int wrapper_start(void *carg, httrackp *opt)
+{
+    htinfo_mirror_info((char*)"Started");
+
+//   use_show=0;
+
+    if (mainWidget->global_opt->verbosedisplay == 2) {
+//     use_show=1;
+        //einbauen status display crear
+        // vt_clear();
+    }
+
+    return 1;
+}
+
+int wrapper_chopt(void *carg, httrackp *opt)
+{
+    return wrapper_start(carg, opt);
+}
+
+int wrapper_preprocesshtml(void *carg, httrackp *opt, char** html,int* len,const char* url_address,const char* url_file)
+{
+//     ATLTRACE(__FUNCTION__ " : preprocessing %s%s (%d bytes)\r\n", url_address, url_file, *len);
+    return 1;
+}
+int wrapper_postprocesshtml(void *carg, httrackp *opt, char** html,int* len,const char* url_address,const char* url_file)
+{
+//     ATLTRACE(__FUNCTION__ " : postprocessing %s%s (%d bytes)\r\n", url_address, url_file, *len);
+    //char *old = *html;
+    //*html = hts_strdup(*html);
+    //hts_free(old);
+    return 1;
+}
+
+int  wrapper_end(void *carg, httrackp *opt)
+{
+    htinfo_mirror_info((char*)"End of mirror");
+    mainWidget->mutex.lock();
+    termine=1;
+
+    scan_end();
+//     if (_Cinprogress_inst) {
+//         _Cinprogress_inst->EndDialog(IDOK);
+//         _Cinprogress_inst=NULL;
+//     }
+    mainWidget->mutex.unlock();
+    return 1;
+}
+
+int wrapper_checkhtml(void *carg, httrackp *opt, char* html, int len, char* url_adresse, char* url_fichier)
+{
+    return 1;
+    char chaine[1024] ;
+    sprintf(chaine, "%s%s", url_adresse, url_fichier);
+    //printf("Parsing html file \"%s\": http://%s%s\n",html,url_adresse,url_fichier);
+    htinfo_state_url(chaine);
+    return 1;
+}
+
 void htinfo_mirror_info(char *c)
 {
     // status
 }
 
-/*
-void httraq::htcommandend ( void ) {
-//   kMirrorViewGlobal->endMirror();
-}*/
 
 int scan_end(void)
 {
@@ -414,8 +594,6 @@ int  wrapper_loop(void *carg, httrackp *opt, lien_back* back, int back_max, int 
 
                     index++;
                 }
-
-//         qDebug() << "2";
             }
         }
     }
@@ -429,58 +607,6 @@ int  wrapper_loop(void *carg, httrackp *opt, lien_back* back, int back_max, int 
     mainWidget->mutex.unlock();
 
     return (mainWidget->termine == 0);
-}
-
-char* wrapper_query(void *carg, httrackp *opt, char* question)
-{
-//char* __cdecl htsshow_query(char* question) {
-//  static char s[12]="";
-    int res;
-    QString q = QString("%1Press <Y><Enter> to confirm, <N><Enter> to abort").arg(question);
-    res = QMessageBox::question(NULL, "Question", q);
-    return (char*)"N";
-}
-
-char* wrapper_query2(void *carg, httrackp *opt,  char* question)
-{
-//char* __cdecl htsshow_query(char* question) {
-//  static char s[12]="";
-    int res;
-    QString q = QString("%1Press <Y><Enter> to confirm, <N><Enter> to abort").arg(question);
-    res = QMessageBox::question(NULL, "Question", q);
-    return (char*)"N";
-}
-
-char* wrapper_query3(void *carg, httrackp *opt,  char* question)
-{
-//char* __cdecl htsshow_query(char* question) {
-//  static char s[12]="";
-    int res;
-    QString q = QString("%1Press <Y><Enter> to confirm, <N><Enter> to abort").arg(question);
-    res = QMessageBox::question(NULL, "Question", q);
-    return (char*)"N";
-}
-
-int wrapper_check(void *carg, httrackp *opt, char* adr, char* fil, int status)
-{
-    /* testprgm** printf("Link status tested: http://%s%s\n",adr,fil);
-    mirror_testc("Link status tested"); */
-    return -1;
-}
-
-int wrapper_check_mime(void *carg, httrackp *opt, const char* adr,const char* fil,const char* mime,int status)    // appelé par le wizard
-{
-//     ATLTRACE(__FUNCTION__ " : check %s%s : <%s>\r\n", adr, fil, mime);
-    return -1;
-}
-
-void wrapper_pause(void *carg, httrackp *opt, char* lockfile)
-{
-//void __cdecl htsshow_pause(char* lockfile) {
-    while (QFile::exists(lockfile)) {
-        sleep(1000);
-    }
-
 }
 
 
@@ -558,7 +684,7 @@ void httraq_main()
 
 
     string cmdPar = mainWidget->cmdOpt.toAscii().data();
-    qDebug() << mainWidget->cmdOpt;
+//     qDebug() << mainWidget->cmdOpt;
 //   char _argv[][256];// = {"httraqt" , "http://www.heise.de" , "-r2" , "+*" , ""  };
 //   char* argv[256];//      = {NULL           , NULL    , NULL  , NULL        , NULL};
 #if 0
@@ -611,103 +737,11 @@ void httraq_main()
 
     hts_free_opt(mainWidget->global_opt);
     mainWidget->global_opt = NULL;
+
+//     htsthread_wait_n(1);
+
     hts_uninit();
 
     scan_end();
 }
 
-void wrapper_filesave(void *carg, httrackp *opt, char* file)
-{
-}
-
-void wrapper_filesave2(void *carg, httrackp *opt, const char* adr, const char* fil, const char* save, int is_new, int is_modified, int not_updated)
-{
-//     ATLTRACE(__FUNCTION__ " : saving %s%s as %s (new=%d, modified=%d, notupdated=%d)\r\n", adr, fil, save, is_new, is_modified, not_updated);
-}
-
-int wrapper_linkdetected(void* c, char* link)
-{
-    return 1;
-}
-
-int wrapper_linkdetected2(t_hts_callbackarg *carg, httrackp *opt,  char* link, const char* start_tag)
-{
-    return 1;
-}
-static int wrapper_receiveheader(void *carg, httrackp *opt,  char* buff, const char* adr, const char* fil, const char* referer_adr, const char* referer_fil, htsblk* incoming)
-{
-    return 1;
-}
-
-static int wrapper_xfrstatus(void *carg, httrackp *opt, void* back)
-{
-    return 1;
-}
-
-int wrapper_savename(void* c, char* adr_complete, char* fil_complete, char* referer_adr, char* referer_fil, char* save)
-{
-    return 1;
-}
-
-
-void wrapper_uninit(void *carg)
-{
-    //printf("Engine exited\n");
-    htinfo_mirror_info((char*)"Engine exited");
-    scan_end();
-//   htcommandend();
-#ifdef _WIN32
-    WSACleanup();
-#endif
-}
-
-//
-int wrapper_start(void *carg, httrackp *opt)
-{
-    htinfo_mirror_info((char*)"Started");
-
-//   use_show=0;
-
-    if (mainWidget->global_opt->verbosedisplay == 2) {
-//     use_show=1;
-        //einbauen status display crear
-        // vt_clear();
-    }
-
-    return 1;
-}
-
-int wrapper_chopt(void *carg, httrackp *opt)
-{
-    return wrapper_start(carg, opt);
-}
-
-int wrapper_preprocesshtml(void *carg, httrackp *opt, char** html,int* len,const char* url_address,const char* url_file)
-{
-//     ATLTRACE(__FUNCTION__ " : preprocessing %s%s (%d bytes)\r\n", url_address, url_file, *len);
-    return 1;
-}
-int wrapper_postprocesshtml(void *carg, httrackp *opt, char** html,int* len,const char* url_address,const char* url_file)
-{
-//     ATLTRACE(__FUNCTION__ " : postprocessing %s%s (%d bytes)\r\n", url_address, url_file, *len);
-    //char *old = *html;
-    //*html = hts_strdup(*html);
-    //hts_free(old);
-    return 1;
-}
-
-int  wrapper_end(void *carg, httrackp *opt)
-{
-    htinfo_mirror_info((char*)"End of mirror");
-    return 1;
-}
-
-int wrapper_checkhtml(void *carg, httrackp *opt, char* html, int len, char* url_adresse, char* url_fichier)
-{
-    return 1;
-    char chaine[1024] ;
-    sprintf(chaine, "%s%s", url_adresse, url_fichier);
-    //printf("Parsing html file \"%s\": http://%s%s\n",html,url_adresse,url_fichier);
-    htinfo_state_url(chaine);
-    return 1;
-}

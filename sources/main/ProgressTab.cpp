@@ -146,6 +146,7 @@ void ProgressTab::onStopAll()
             mainWidget->termine_requested=1;
         else {
             mainWidget->soft_term_requested=1;
+            qDebug() << "hts_request_stop shubaduba";
             hts_request_stop(mainWidget->global_opt, 0);
         }
     }
