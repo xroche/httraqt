@@ -267,7 +267,7 @@ int  wrapper_end(void *carg, httrackp *opt)
     mainWidget->mutex.lock();
     termine=1;
 
-    ((ProgressTab*)mainWidget->widgets[4])->tm->stop();
+//     ((ProgressTab*)mainWidget->widgets[4])->tm->stop();
     scan_end();
 //     if (_Cinprogress_inst) {
 //         _Cinprogress_inst->EndDialog(IDOK);
@@ -297,7 +297,7 @@ void htinfo_mirror_info(char *c)
 
 int scan_end(void)
 {
-    mainWidget->activatePage(5);
+//     mainWidget->activatePage(5);
 }
 
 
@@ -435,10 +435,7 @@ int  wrapper_loop(void *carg, httrackp *opt, lien_back* back, int back_max, int 
         return (mainWidget->termine == 0);
     }
 
-//        int j,k;
-//         int index=0;
-//         int ok=0;         // idem
-//         int l;            // idem
+
     int M=32;         // idem
 //   qDebug() << "init";
 
@@ -568,7 +565,11 @@ int  wrapper_loop(void *carg, httrackp *opt, lien_back* back, int back_max, int 
                     int pos;
                     pos = s.lastIndexOf('/');
                     if (pos>=0) {
-                        mainWidget->StatsBuffer[index].name = s.mid(pos+1);
+                        QString nm = s.mid(pos+1);
+                        if (nm.length() == 0) {
+                            nm = s;
+                        }
+                        mainWidget->StatsBuffer[index].name = nm;
                     }
 
                     mainWidget->StatsBuffer[index].file = s;
@@ -663,6 +664,7 @@ void *pth_httraqt_main(void *threadid)
 void httraq_main()
 {
     hts_init();
+    (*(ProgressTab*)mainWidget->widgets[4]).tm->start();
 
     mainWidget->global_opt = hts_create_opt();
 
@@ -743,6 +745,8 @@ void httraq_main()
 //     htsthread_wait_n(1);
 
     hts_uninit();
+
+    (*(ProgressTab*)mainWidget->widgets[4]).tm->stop();
 
     scan_end();
 }

@@ -58,8 +58,8 @@ class MyThread : public QThread
 
 void MyThread::run()
 {
-    pthread_t threads[1];  //  pth_httraqt_main
-    int rc ;
+//     pthread_t threads[1];  //  pth_httraqt_main
+//     int rc ;
 
 
 //     kMirrorViewGlobal->show();
@@ -68,13 +68,13 @@ void MyThread::run()
 //      printf("\nhttrackCmd[%i]=%s",i,httrackCmd[i]);
 
 
-    rc = pthread_create(&threads[0], NULL, pth_httraqt_main, (void *)0);
-    if (rc) {
-        printf("ERROR; return code from pthread_create() is %d\n", rc);
-        exit(-1);
-    }
+//     rc = pthread_create(&threads[0], NULL, pth_httraqt_main, (void *)0);
+//     if (rc) {
+//         printf("ERROR; return code from pthread_create() is %d\n", rc);
+//         exit(-1);
+//     }
 
-//     httraq_main();
+    httraq_main();
 }
 
 void HTTraQt::launch()
@@ -888,7 +888,7 @@ void HTTraQt::activatePage(int pageNum)
             buttonsWidget->nextButton->setEnabled(true);
             buttonsWidget->onSave();
 
-            (*(ProgressTab*)widgets[4]).tm->stop();
+//             (*(ProgressTab*)widgets[4]).tm->stop();
             //actions
             menuMirror->setEnabled(false);
             menuLog->setEnabled(false);
@@ -924,10 +924,10 @@ void HTTraQt::activatePage(int pageNum)
         case 5: { // log tab
             currentTab = 5;
 
-            QTimer* t = (*(ProgressTab*)widgets[4]).tm;
-            if (t != NULL) {
-                t->stop();
-            }
+//             QTimer* t = (*(ProgressTab*)widgets[4]).tm;
+//             if (t != NULL) {
+//                 t->stop();
+//             }
 
             buttonsWidget->backButton->setEnabled(true);
             buttonsWidget->stopButton->setEnabled(false);
