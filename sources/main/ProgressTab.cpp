@@ -71,18 +71,17 @@ void ProgressTab::translate()
     tableWidget->setColumnHidden(4 , true);
     tableWidget->setRowCount(maxRows);
 
-    l_process->setText(translateString("In progress:"));
-    groupBox->setTitle(translateString("Information"));
-    l_saved->setText(translateString("Bytes saved"));
-    l_time->setText(translateString("Time:"));
-    l_rate->setText(translateString("Transfer rate"));
-    l_actconn->setText(translateString("Connections:"));
-    l_scanned->setText(translateString("Links scanned"));
-    l_written->setText(translateString("Files written:"));
-    l_updated->setText(translateString("Files updated:"));
-    l_errors->setText(translateString("Errors:"));
+    l_process->setText(translateString(_INPROGRESS));
+    groupBox->setTitle(translateString(_INFO));
+    l_saved->setText(translateString(_BYTESSAVED));
+    l_time->setText(translateString(_TIME));
+    l_rate->setText(translateString(_TRRATE));
+    l_actconn->setText(translateString(_CONNECTIONS));
+    l_scanned->setText(translateString(_LINKSSCANNED));
+    l_written->setText(translateString(_FILESWR));
+    l_updated->setText(translateString(_FILESUP));
+    l_errors->setText(translateString(_ERRORS));
 
-//   qDebug() << "max=" << mainWidget->maxConnections;
     QStringList horzHeaders;
     horzHeaders << translateString("Operation") << translateString("File") << translateString("Progress") << translateString("Cancel");
     tableWidget->setHorizontalHeaderLabels(horzHeaders);
@@ -102,7 +101,6 @@ void ProgressTab::translate()
 //     tableWidget->setCellWidget ( i, 3, new QPushButton ( "Cancel" ) );
     }
 
-
     for (int i = 0; i< 32; i++) {
         tableWidget->setRowHidden(i, (i>=mainWidget->maxConnections));
     }
@@ -112,8 +110,9 @@ void ProgressTab::translate()
 // Refresh
 void ProgressTab::update()
 {
-    if (mainWidget->global_opt == NULL)
+    if (mainWidget->global_opt == NULL) {
         return;
+    }
 
     mainWidget->mutex.lock();
 
@@ -146,7 +145,7 @@ void ProgressTab::onStopAll()
             mainWidget->termine_requested=1;
         else {
             mainWidget->soft_term_requested=1;
-            qDebug() << "hts_request_stop shubaduba";
+//             qDebug() << "hts_request_stop shubaduba";
             hts_request_stop(mainWidget->global_opt, 0);
         }
     }
@@ -283,12 +282,13 @@ void ProgressTab::inProcessRefresh()
             mainWidget->StatsBuffer[i].offset = 0;
         }
 
-        (*(QProgressBar*)tableWidget->cellWidget(i, 2)).setValue(mainWidget->StatsBuffer[i].offset);
+        QProgressBar *p = (QProgressBar *) tableWidget->cellWidget(i, 2);
+//       p->setHidden ( !mainWidget->StatsBuffer[i].actived );
+        p->setValue(mainWidget->StatsBuffer[i].offset);
+
+//         (*(QProgressBar*)tableWidget->cellWidget(i, 2)).setValue(mainWidget->StatsBuffer[i].offset);
     }
 
-//       QProgressBar *p = ( QProgressBar * ) tableWidget->cellWidget ( i, 2 );
-//       p->setHidden ( !mainWidget->StatsBuffer[i].actived );
-//       p->setValue ( mainWidget->StatsBuffer[i].offset );
 
     i = 0;
     for (; i < NStatsBuffer; i++) {

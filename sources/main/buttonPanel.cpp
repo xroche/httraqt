@@ -74,7 +74,7 @@ void buttonPanel::onSave()
 {
     mainWidget->getOptions();
     mainWidget->getMainOptionsFromGUI();
-    mainWidget->writeSettings(false);//, mainWidget->currentOptions);
+    mainWidget->writeSettings(false);
 }
 
 

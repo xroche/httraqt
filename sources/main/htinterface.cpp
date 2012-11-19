@@ -102,7 +102,7 @@ char* wrapper_query(void *carg, httrackp *opt, char* question)
     int res;
     QString q = QString("%1Press <Y><Enter> to confirm, <N><Enter> to abort").arg(question);
     res = QMessageBox::question(NULL, "Question", q);
-    if (res == QMessageBox::Yes )
+    if (res == QMessageBox::Yes)
         return (char*)"Y";
 
     return (char*)"N";
@@ -115,7 +115,7 @@ char* wrapper_query2(void *carg, httrackp *opt,  char* question)
     int res;
     QString q = QString("%1Press <Y><Enter> to confirm, <N><Enter> to abort").arg(question);
     res = QMessageBox::question(NULL, "Question", q);
-    if (res == QMessageBox::Yes )
+    if (res == QMessageBox::Yes)
         return (char*)"Y";
 
     return (char*)"N";
@@ -128,7 +128,7 @@ char* wrapper_query3(void *carg, httrackp *opt,  char* question)
     int res;
     QString q = QString("%1Press <Y><Enter> to confirm, <N><Enter> to abort").arg(question);
     res = QMessageBox::question(NULL, "Question", q);
-    if (res == QMessageBox::Yes )
+    if (res == QMessageBox::Yes)
         return (char*)"Y";
 
     return (char*)"N";
@@ -207,6 +207,7 @@ void *pth_showlog(void *threadid)
 //     pthread_exit(NULL);
 }
 
+
 void wrapper_uninit(void *carg)
 {
     //printf("Engine exited\n");
@@ -218,6 +219,7 @@ void wrapper_uninit(void *carg)
 //     WSACleanup();
 // #endif
 }
+
 
 //
 int wrapper_start(void *carg, httrackp *opt)
@@ -235,16 +237,20 @@ int wrapper_start(void *carg, httrackp *opt)
     return 1;
 }
 
+
 int wrapper_chopt(void *carg, httrackp *opt)
 {
     return wrapper_start(carg, opt);
 }
+
 
 int wrapper_preprocesshtml(void *carg, httrackp *opt, char** html,int* len,const char* url_address,const char* url_file)
 {
 //     ATLTRACE(__FUNCTION__ " : preprocessing %s%s (%d bytes)\r\n", url_address, url_file, *len);
     return 1;
 }
+
+
 int wrapper_postprocesshtml(void *carg, httrackp *opt, char** html,int* len,const char* url_address,const char* url_file)
 {
 //     ATLTRACE(__FUNCTION__ " : postprocessing %s%s (%d bytes)\r\n", url_address, url_file, *len);
@@ -254,12 +260,14 @@ int wrapper_postprocesshtml(void *carg, httrackp *opt, char** html,int* len,cons
     return 1;
 }
 
+
 int  wrapper_end(void *carg, httrackp *opt)
 {
-    htinfo_mirror_info((char*)"End of mirror");
+    htinfo_mirror_info((char*)translateString(_ENDMIRROR).data());
     mainWidget->mutex.lock();
     termine=1;
 
+    ((ProgressTab*)mainWidget->widgets[4])->tm->stop();
     scan_end();
 //     if (_Cinprogress_inst) {
 //         _Cinprogress_inst->EndDialog(IDOK);
@@ -268,6 +276,7 @@ int  wrapper_end(void *carg, httrackp *opt)
     mainWidget->mutex.unlock();
     return 1;
 }
+
 
 int wrapper_checkhtml(void *carg, httrackp *opt, char* html, int len, char* url_adresse, char* url_fichier)
 {
@@ -278,6 +287,7 @@ int wrapper_checkhtml(void *carg, httrackp *opt, char* html, int len, char* url_
     htinfo_state_url(chaine);
     return 1;
 }
+
 
 void htinfo_mirror_info(char *c)
 {
@@ -323,7 +333,7 @@ int  wrapper_loop(void *carg, httrackp *opt, lien_back* back, int back_max, int 
 //   lien_back* back = (lien_back*)&_back;
 // qDebug() << "loop";
 // return 1;
-//     ASSERT(stats)
+    ASSERT(stats)
 //     IsBadReadPtr(stats, sizeof(hts_stat_struct));
 
     if (stats) {
@@ -450,7 +460,6 @@ int  wrapper_loop(void *carg, httrackp *opt, lien_back* back, int back_max, int 
 
     for (int k = 0; k < 2; k++) {   // 0: lien en cours 1: autres liens
         for (int j = 0; (j < 3) && (index < NStatsBuffer); j++) {       // passe de priorit�
-//       int _i;
             int max = 1;
 
             if ((back_max * k) > max) {
@@ -459,24 +468,17 @@ int  wrapper_loop(void *carg, httrackp *opt, lien_back* back, int back_max, int 
 
             for (int _i = 0 + k; (_i < max) && (index < NStatsBuffer); _i++) {       // no lien
                 int i = (back_index + _i) % back_max;    // commencer par le "premier" (l'actuel)
-//         qDebug() << "a-a";
-//         if (i > NSTATSBUFFER) // not much than buffer max size
-//           break;
-
-//         qDebug() << "back_max=" << back_max << " i=" << i << " back_index=" << back_index << " _i=" << _i << " max=" << max << " index=" << index;
 
                 if (back[i].status < 0) {    // signifie "lien actif"
-//           qDebug() << "continue";
                     continue;
                 }
 
-                // int ok=0;  // OPTI
                 ok = false;
 
                 switch (j) {
                     case 0:     // prioritaire
                         if ((back[i].status > 0) && (back[i].status < 99)) {
-                            mainWidget->StatsBuffer[index].state = translateString("receive");
+                            mainWidget->StatsBuffer[index].state = translateString(_RECEIVE);
                             ok = true;
                         }
 
@@ -484,19 +486,19 @@ int  wrapper_loop(void *carg, httrackp *opt, lien_back* back, int back_max, int 
 
                     case 1:
                         if (back[i].status == STATUS_WAIT_HEADERS) {  // 99
-                            mainWidget->StatsBuffer[index].state = translateString("request");
+                            mainWidget->StatsBuffer[index].state = translateString(_REQUEST);
                             ok = true;
                             break;
                         }
 
                         if (back[i].status == STATUS_CONNECTING) {  // 100
-                            mainWidget->StatsBuffer[index].state = translateString("connect");
+                            mainWidget->StatsBuffer[index].state = translateString(_CONNECT);
                             ok = true;
                             break;
                         }
 
                         if (back[i].status == STATUS_WAIT_DNS) {  // 101
-                            mainWidget->StatsBuffer[index].state = translateString("search");
+                            mainWidget->StatsBuffer[index].state = translateString(_SEARCH);
                             ok = true;
                             break;
                         }
@@ -508,13 +510,13 @@ int  wrapper_loop(void *carg, httrackp *opt, lien_back* back, int back_max, int 
                         }
 
                         if (back[i].status == STATUS_SSL_WAIT_HANDSHAKE) {       // 102
-                            mainWidget->StatsBuffer[index].state = translateString("connect");
+                            mainWidget->StatsBuffer[index].state = translateString(_CONNECT);
                             ok = true;
                             break;
                         }
 
                         if (back[i].status == STATUS_ALIVE) {       // waiting (keep-alive)
-                            mainWidget->StatsBuffer[index].state = translateString("waiting");
+                            mainWidget->StatsBuffer[index].state = translateString(_WAITING);
                             ok = true;
                         }
 
@@ -523,7 +525,7 @@ int  wrapper_loop(void *carg, httrackp *opt, lien_back* back, int back_max, int 
                     default:
                         if (back[i].status == STATUS_READY) {    // 0
                             if ((back[i].r.statuscode == 200)) {
-                                mainWidget->StatsBuffer[index].state = translateString("ready");
+                                mainWidget->StatsBuffer[index].state = translateString(_READY);
                                 ok = true;
                                 break;
                             }
@@ -536,7 +538,7 @@ int  wrapper_loop(void *carg, httrackp *opt, lien_back* back, int back_max, int 
                                 ok = true;
                                 break;
                             } else {
-                                mainWidget->StatsBuffer[index].state = translateString("error");
+                                mainWidget->StatsBuffer[index].state = translateString(_ERROR);
                                 ok = true;
                             }
                         }
@@ -544,15 +546,10 @@ int  wrapper_loop(void *carg, httrackp *opt, lien_back* back, int back_max, int 
                         break;
                 }
 
-//         qDebug() << "j=" << j;
-
                 if (ok) {
-//                                 char BIGSTK s[HTS_URLMAXSIZE*2];
-                    //
-                    mainWidget->StatsBuffer[index].back = i;      // index pour + d'infos
-                    //
-//                                 s[0]='\0';
                     QString s;
+
+                    mainWidget->StatsBuffer[index].back = i;      // index pour + d'infos
                     mainWidget->StatsBuffer[index].url_sav = back[i].url_sav; // pour cancel
 
                     if (strcmp(back[i].url_adr, "file://")) {
@@ -565,7 +562,6 @@ int  wrapper_loop(void *carg, httrackp *opt, lien_back* back, int back_max, int 
                         s += "/";
                     }
 
-//                                     strcatbuff(s,"/");
                     s += back[i].url_fil;
 
                     mainWidget->StatsBuffer[index].file = "";
@@ -655,6 +651,12 @@ char* next_token(char* p,int flag)
         }
     } while (!detect);
     return p;
+}
+
+void *pth_httraqt_main(void *threadid)
+{
+    httraq_main();
+    pthread_exit(NULL);
 }
 
 

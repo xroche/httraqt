@@ -22,7 +22,6 @@
 #include "./includes/httraq.h"
 #include "./includes/FinalTab.h"
 
-// extern httraq* mainWidget;
 
 FinalTab::FinalTab(QWidget *parent)
     : QWidget(parent)
@@ -43,23 +42,7 @@ void FinalTab::onBrowseLocalWebsite()
 {
 }
 
-/*
-void FinalTab::onBack()
-{
-  mainWidget->activateForthPage();
-}
 
-void FinalTab::onNext()
-{
-}
-
-void FinalTab::onFinish()
-{
-}
-
-void FinalTab::onHelp()
-{
-}*/
 
 
 

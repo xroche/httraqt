@@ -37,16 +37,18 @@ InsertUrlDialog::InsertUrlDialog(QWidget *parent)
     translate();
 }
 
+
 void InsertUrlDialog::translate()
 {
-    groupBox->setTitle(translateString("Authentication (only if needed)"));
-    label1226->setText(translateString("Login"));
-    label1227->setText(translateString("Password"));
+    groupBox->setTitle(translateString(_AUTH));
+    label1226->setText(translateString(_LOGIN));
+    label1227->setText(translateString(_PASS));
     label1228->setText(translateString("Get from the clipboard:"));
-    label3->setText(translateString("Capture URL..."));
-    label2->setText(translateString("Cancel"));
-    label1->setText(translateString("OK"));
+    label3->setText(translateString(_CAPTURL));
+    label2->setText(translateString(_CANCEL));
+    label1->setText(translateString(_OK));
 }
+
 
 void InsertUrlDialog::onOk()
 {
@@ -55,6 +57,7 @@ void InsertUrlDialog::onOk()
     m_urladr = label1234->text();
     reject();
 }
+
 
 void InsertUrlDialog::onCaptureUrl()
 {

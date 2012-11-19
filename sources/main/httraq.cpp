@@ -58,14 +58,30 @@ class MyThread : public QThread
 
 void MyThread::run()
 {
-    httraq_main();
+    pthread_t threads[1];  //  pth_httraqt_main
+    int rc ;
+
+
+//     kMirrorViewGlobal->show();
+
+//  for (int i=0; i< 10 ; i++ )
+//      printf("\nhttrackCmd[%i]=%s",i,httrackCmd[i]);
+
+
+    rc = pthread_create(&threads[0], NULL, pth_httraqt_main, (void *)0);
+    if (rc) {
+        printf("ERROR; return code from pthread_create() is %d\n", rc);
+        exit(-1);
+    }
+
+//     httraq_main();
 }
 
 void HTTraQt::launch()
 {
     cmdArgumentsOptions();
 
-     // Index "top" si nécessaire!
+    // Index "top" si nécessaire!
 #if 0
     if (maintab->m_option3.m_windebug) {
         fp_debug=fopen("winhttrack.log","wb");
@@ -102,18 +118,20 @@ void HTTraQt::launch()
     CShellApp_app->end_path=dialog0->GetBasePath();
     CShellApp_app->end_path_complete=dialog0->GetPath();
 #endif
+
+#if 0
     if (DoLaunchMirror) {
         // Lancement du miroir
         LaunchMirror();
 
-        MyThread* mth;
-        mth = new MyThread;
-        mth->start();
+
     } else {      /* Ok, saved, exit (new project) */
         BuildTopIndex();
     }
-    
-
+#endif
+    MyThread* mth;
+    mth = new MyThread;
+    mth->start();
 }
 
 
@@ -862,8 +880,6 @@ void HTTraQt::activatePage(int pageNum)
                 }
             }
 
-//             writeSettings(true);
-
             currentTab = 3;
 
             buttonsWidget->backButton->setEnabled(true);
@@ -894,10 +910,10 @@ void HTTraQt::activatePage(int pageNum)
             buttonsWidget->nextButton->setEnabled(false);
 
             QTimer* t = (*(ProgressTab*)widgets[4]).tm;
-            if (t != NULL){
+            if (t != NULL) {
                 t->start(100);
             }
-            
+
             //actions
             menuMirror->setEnabled(true);
             menuLog->setEnabled(true);
@@ -909,15 +925,15 @@ void HTTraQt::activatePage(int pageNum)
             currentTab = 5;
 
             QTimer* t = (*(ProgressTab*)widgets[4]).tm;
-            if (t != NULL){
+            if (t != NULL) {
                 t->stop();
             }
-            
+
             buttonsWidget->backButton->setEnabled(true);
             buttonsWidget->stopButton->setEnabled(false);
             buttonsWidget->saveButton->setEnabled(false);
             buttonsWidget->nextButton->setEnabled(false);
-            
+
             // actions
             menuMirror->setEnabled(false);
             menuLog->setEnabled(false);
@@ -1130,6 +1146,7 @@ void HTTraQt::setLangGUI()
     rebuildWorkDirView();
 }
 
+
 void HTTraQt::translateActions(QAction* act, const QString& str)
 {
     QString tmp;
@@ -1149,6 +1166,7 @@ void HTTraQt::translateActions(QAction* act, const QString& str)
         act->setText(tmp);
     }
 }
+
 
 void HTTraQt::translateActions()
 {
@@ -1235,8 +1253,6 @@ void HTTraQt::translateActions()
 }
 
 
-
-
 void HTTraQt::quit()
 {
     int ans;
@@ -1249,7 +1265,6 @@ void HTTraQt::quit()
 
     qApp->quit();
 }
-
 
 
 void HTTraQt::closeEvent(QCloseEvent* ce)
@@ -1290,6 +1305,7 @@ void HTTraQt::StripControls(QString &st)
     st.simplified();
     st.replace("  ", " ");
 }
+
 
 // modifs RX 10/10/98: gestion des ,
 QString HTTraQt::change(char* chaine, char c)
@@ -1341,6 +1357,7 @@ void HTTraQt::profile_code(QString& from)
     from.replace("\t", "%09");
 }
 
+
 void HTTraQt::profile_decode(QString& from)
 {
     from.replace("%0d", "\r");
@@ -1359,11 +1376,11 @@ void HTTraQt::endMirror()
     int action;
 
     GetProfile("CurrentAction", action);
-    
+
 
     hide();
 
-    if ( ! (  (action == 2) || (action == 4) )  ) {
+    if (!((action == 2) || (action == 4))) {
         //pthread_cancel(threads[0]);
 
         rc2 = pthread_create(&threads2[0], NULL, pth_showlog, (void *)0);
@@ -1872,7 +1889,6 @@ void HTTraQt::cmdArgumentsOptions()
 
     cmdOpt += "#f";  // flush
 
-
     QString os;
     GetProfile("UserID", st);
     GetProfile("osID", os);
@@ -1900,7 +1916,6 @@ void HTTraQt::cmdArgumentsOptions()
     }
 
     // lang iso
-
     QString lng_iso = translateString("LANGUAGE_ISO");
     if (lng_iso.length() > 0) {
         cmdOpt +=  " -%l \"" +lng_iso;
@@ -2051,7 +2066,7 @@ bool HTTraQt::RemoveEmptyDir(QString path)
 // Reconstruire index g�n�ral!
 void HTTraQt::BuildTopIndex(bool check_empty)
 {
-
+#if 0
     CWaitCursor wait;
 //if (toptemplate_header && toptemplate_body && toptemplate_footer) {
     {
@@ -2200,5 +2215,5 @@ void HTTraQt::BuildTopIndex(bool check_empty)
     if (toptemplate_footer)
       freet(toptemplate_footer);
     */
-
+#endif
 }
