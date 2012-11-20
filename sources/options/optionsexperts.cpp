@@ -21,7 +21,7 @@
 
 #include "./includes/OptionsDialog.h"
 #include "./includes/optionsexperts.h"
-#include "../main/includes/httraq.h"
+#include "../main/includes/httraqt.h"
 
 optionsExperts::optionsExperts(QWidget* parent, Qt::WFlags fl)
     : QWidget(parent, fl), Ui::expertsForm()

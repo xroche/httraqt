@@ -21,7 +21,7 @@
 
 #include <QtGui>
 
-#include "../main/includes/httraq.h"
+#include "../main/includes/httraqt.h"
 #include "./includes/BuildStringDialog.h"
 
 // #include <iostream.h>

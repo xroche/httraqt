@@ -21,7 +21,7 @@
 
 #include "./includes/OptionsDialog.h"
 #include "./includes/optionslinks.h"
-#include "../main/includes/httraq.h"
+#include "../main/includes/httraqt.h"
 
 optionsLinks::optionsLinks(QWidget* parent, Qt::WFlags fl)
     : QWidget(parent, fl), Ui::linksForm()

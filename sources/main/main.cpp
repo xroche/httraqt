@@ -22,7 +22,7 @@
 
 #include <QApplication>
 #include <QtGui>
-#include "./includes/httraq.h"
+#include "./includes/httraqt.h"
 
 
 int main(int argc, char *argv[])
@@ -38,9 +38,10 @@ int main(int argc, char *argv[])
     splash->showMessage(QObject::tr(PROGRAM_FULL_NAME), Qt::AlignLeft | Qt::AlignBottom);
 #endif
     HTTraQt* mainWidget;
+    QString pName = QString().sprintf("%s %s", PROGRAM_NAME, PROGRAM_VERSION);
     mainWidget = new HTTraQt(0, Qt::Window);
     mainWidget->setLangGUI();
-    mainWidget->setWindowTitle(PROGRAM_NAME);
+    mainWidget->setWindowTitle(pName);
 
     mainWidget->show();
 

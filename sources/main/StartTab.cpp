@@ -22,7 +22,7 @@
 #include <QtGui>
 #include "./includes/StartTab.h"
 #include "../icons/httraqt_icon.h"
-#include "./includes/httraq.h"
+#include "./includes/httraqt.h"
 
 extern HTTraQt* mainWidget;
 

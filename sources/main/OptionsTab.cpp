@@ -21,7 +21,7 @@
 
 #include <QtGui>
 
-#include "./includes/httraq.h"
+#include "./includes/httraqt.h"
 #include "./includes/OptionsTab.h"
 #include "../options/includes/OptionsDialog.h"
 #include "./includes/InsertUrlDialog.h"

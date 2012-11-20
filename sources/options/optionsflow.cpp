@@ -22,7 +22,7 @@
 
 #include "./includes/optionsflow.h"
 #include "./includes/OptionsDialog.h"
-#include "../main/includes/httraq.h"
+#include "../main/includes/httraqt.h"
 
 extern HTTraQt* mainWidget;
 

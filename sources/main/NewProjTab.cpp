@@ -21,7 +21,7 @@
 
 #include <QtGui>
 
-#include "./includes/httraq.h"
+#include "./includes/httraqt.h"
 #include "./includes/NewProjTab.h"
 
 extern HTTraQt* mainWidget;
@@ -101,7 +101,7 @@ bool NewProjTab::testIt()
 
     mainWidget->writeSettings(false);
 
-    mainWidget->setWindowTitle(QString(PROGRAM_NAME) +  " , " + translateString("Project name") + ": " + mainWidget->currentProject);
+    mainWidget->setWindowTitle(QString(PROGRAM_NAME) +  " " + PROGRAM_VERSION + " , " + translateString("Project name") + ": " + mainWidget->currentProject);
 
     return (true);
 }

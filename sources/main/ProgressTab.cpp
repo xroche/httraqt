@@ -25,7 +25,7 @@
 #include <QtGui>
 #include <QProgressBar>
 
-#define NStatsBuffer                    14
+#define NStatsBuffer  14
 
 #ifdef __cplusplus
 extern "C" {
@@ -47,7 +47,7 @@ extern "C" {
 
 
 #include "includes/ProgressTab.h"
-#include "includes/httraq.h"
+#include "includes/httraqt.h"
 
 extern HTTraQt* mainWidget;
 
@@ -83,7 +83,7 @@ void ProgressTab::translate()
     l_errors->setText(translateString(_ERRORS));
 
     QStringList horzHeaders;
-    horzHeaders << translateString("Operation") << translateString("File") << translateString("Progress") << translateString("Cancel");
+    horzHeaders << translateString(_OP) << QString(translateString(_FILE) +"/"+ translateString(_PROGR)) << translateString(_SIZE) << translateString(_PAUSE) <<translateString(_CANCEL);
     tableWidget->setHorizontalHeaderLabels(horzHeaders);
     tableWidget->setColumnWidth(0, 70);
     tableWidget->setColumnWidth(1, 300);
@@ -92,13 +92,16 @@ void ProgressTab::translate()
 
     for (int i = 0; i < maxRows; i++) {
 //     tableWidget->setRowHight( i, 25 );
+        tableWidget->setCellWidget(i, 0, new QLabel());
+
         QProgressBar* pb = new QProgressBar();
         pb->setRange(0, 1000);
         tableWidget->setRowHeight(i, 20);
-        tableWidget->setCellWidget(i, 2, pb);
-        tableWidget->setCellWidget(i, 0, new QLabel());
-        tableWidget->setCellWidget(i, 1, new QLabel());
-//     tableWidget->setCellWidget ( i, 3, new QPushButton ( "Cancel" ) );
+        tableWidget->setCellWidget(i, 1, pb);
+
+        tableWidget->setCellWidget(i, 2, new QLabel());
+//         tableWidget->setCellWidget( i, 2, new QPushButton("")); // for pause
+//         tableWidget->setCellWidget( i, 3, new QPushButton(""));// for calcel
     }
 
     for (int i = 0; i< 32; i++) {
@@ -184,39 +187,39 @@ void ProgressTab::inProcessRefresh()
     if (!mainWidget->soft_term_requested) {
         if (!hts_setpause(mainWidget->global_opt, -1)) {
             if (!(parsing = hts_is_parsing(mainWidget->global_opt, -1))) {
-                inforun->setText(translateString("Receiving files.."));
+                inforun->setText(translateString(_RECFILES));
             } else {
                 switch (hts_is_testing(mainWidget->global_opt)) {
                     case 0:
-                        inforun->setText(translateString("Parsing HTML file.."));
+                        inforun->setText(translateString(_PARSHTML));
                         break;
                     case 1:
-                        inforun->setText(translateString("Parsing HTML file (testing links).."));
+                        inforun->setText(translateString(_TESTINGLINKS));
                         break;
                     case 2:
-                        inforun->setText(translateString("Purging files.."));
+                        inforun->setText(translateString(_PURG));
                         break;
                     case 3:
-                        inforun->setText(translateString("Loading cache in progress.."));
+                        inforun->setText(translateString(_LCACHE));
                         break;
                     case 4:
-                        inforun->setText(translateString("Waiting for scheduled time.."));
+                        inforun->setText(translateString(_WAITTIME));
                         break;
                     case 5:
-                        inforun->setText(translateString("Transferring data.."));
+                        inforun->setText(translateString(_TRDATA));
                         break;
                 }
             }
         } else {
             if (((toggle++) / 5) % 2) {
-                inforun->setText(translateString("Paused (select [File]/[Pause transfer] to continue)"));
+                inforun->setText(translateString(_PAUSED));
             } else {
                 inforun->setText("");
             }
         }
     } else {
         if (((toggle++) / 5) % 2) {
-            inforun->setText(translateString("Finishing pending transfers - Select [Cancel] to stop now!"));
+            inforun->setText(translateString(_STOPNOW));
         } else {
             inforun->setText("");
         }
@@ -274,17 +277,23 @@ void ProgressTab::inProcessRefresh()
 
     int i;
     for (i = 0; i < NStatsBuffer; i++) {
+        TStamp sz = (TStamp) mainWidget->StatsBuffer[i].sizetot;
+
         if (mainWidget->StatsBuffer[i].sizetot > 0) {
             TStamp d = ((TStamp) mainWidget->StatsBuffer[i].size * 1000);
-            d = d / ((TStamp) mainWidget->StatsBuffer[i].sizetot);
+            d = d / sz;
             mainWidget->StatsBuffer[i].offset = (int) d;
         } else {
             mainWidget->StatsBuffer[i].offset = 0;
         }
 
-        QProgressBar *p = (QProgressBar *) tableWidget->cellWidget(i, 2);
+        QProgressBar *p = (QProgressBar *) tableWidget->cellWidget(i, 1);
 //       p->setHidden ( !mainWidget->StatsBuffer[i].actived );
+//         p->setFormat();
         p->setValue(mainWidget->StatsBuffer[i].offset);
+
+        QLabel *ti = (QLabel*)tableWidget->cellWidget(i, 0);
+        ti->setText(QString().sprintf("%.2f MB", sz/1024.0));
 
 //         (*(QProgressBar*)tableWidget->cellWidget(i, 2)).setValue(mainWidget->StatsBuffer[i].offset);
     }
@@ -302,8 +311,13 @@ void ProgressTab::inProcessRefresh()
 
         st = mainWidget->StatsBuffer[i].name; // name or file
         st.replace("&", "&&");
-        ti = (QLabel*)tableWidget->cellWidget(i, 1);
-        ti->setText(st);
+
+        QProgressBar *p = (QProgressBar *) tableWidget->cellWidget(i, 1);
+//       p->setHidden ( !mainWidget->StatsBuffer[i].actived );
+        p->setFormat(st);
+
+//         ti = (QLabel*)tableWidget->cellWidget(i, 1);
+//         ti->setText(st);
 
         spfad = mainWidget->StatsBuffer[i].file;
         spfad.replace("&", "&&");
@@ -358,11 +372,11 @@ void ProgressTab::inProcessRefresh()
 
         ti->setText(translateString("Waiting for specific hour to start"));
 
-        QProgressBar *p = (QProgressBar *) tableWidget->cellWidget(1, 3);
+//         QProgressBar *p = (QProgressBar *) tableWidget->cellWidget(1, 3);
 
-        p->setRange(0, mainWidget->SInfo.ft);
+//         p->setRange(0, mainWidget->SInfo.ft);
 
-        p->setValue(mainWidget->SInfo.ft - mainWidget->SInfo.stat_time);     // temps restant
+//         p->setValue(mainWidget->SInfo.ft - mainWidget->SInfo.stat_time);     // temps restant
 
         // SetDlgItemTextCP(inprogress, IDC_nm1,_SN(ft));
         if (icn /*&& ( !this_CSplitterFrame->iconifie )*/) {    // minimise mais pas en icone

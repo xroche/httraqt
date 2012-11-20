@@ -23,7 +23,7 @@
 #include <stdlib.h>
 #include <string.h>*/
 
-#include "./includes/httraq.h"
+#include "./includes/httraqt.h"
 #include "./includes/ProgressTab.h"
 // #include <htsthread.h>
 
@@ -153,7 +153,6 @@ void wrapper_pause(void *carg, httrackp *opt, char* lockfile)
     while (QFile::exists(lockfile)) {
         sleep(1000);
     }
-
 }
 
 
@@ -297,7 +296,7 @@ void htinfo_mirror_info(char *c)
 
 int scan_end(void)
 {
-//     mainWidget->activatePage(5);
+    mainWidget->nextPage();// activatePage(5);
 }
 
 
@@ -330,11 +329,7 @@ int  wrapper_loop(void *carg, httrackp *opt, lien_back* back, int back_max, int 
 
     mainWidget->mutex.lock();
 
-//   lien_back* back = (lien_back*)&_back;
-// qDebug() << "loop";
-// return 1;
     ASSERT(stats)
-//     IsBadReadPtr(stats, sizeof(hts_stat_struct));
 
     if (stats) {
         stat_written = stats->stat_files;
@@ -369,11 +364,16 @@ int  wrapper_loop(void *carg, httrackp *opt, lien_back* back, int back_max, int 
         return 0;
     }
 
-    if (stat_written>=0) mainWidget->SInfo.stat_written=stat_written;
-    if (stat_updated>=0) mainWidget->SInfo.stat_updated=stat_updated;
-    if (stat_errors>=0)  mainWidget->SInfo.stat_errors=stat_errors;
-    if (stat_warnings>=0)  mainWidget->SInfo.stat_warnings=stat_warnings;
-    if (stat_infos>=0)  mainWidget->SInfo.stat_infos=stat_infos;
+    if (stat_written>=0)
+        mainWidget->SInfo.stat_written=stat_written;
+    if (stat_updated>=0)
+        mainWidget->SInfo.stat_updated=stat_updated;
+    if (stat_errors>=0)
+        mainWidget->SInfo.stat_errors=stat_errors;
+    if (stat_warnings>=0)
+        mainWidget->SInfo.stat_warnings=stat_warnings;
+    if (stat_infos>=0)
+        mainWidget->SInfo.stat_infos=stat_infos;
 
 
     if (!mainWidget->SInfo.ask_refresh) {
@@ -393,7 +393,8 @@ int  wrapper_loop(void *carg, httrackp *opt, lien_back* back, int back_max, int 
 
     mytime = mtime_local();
 
-    if (stat_time<0) mainWidget->SInfo.stat_time=(int)(mytime-mainWidget->SInfo.stat_timestart);
+    if (stat_time<0)
+        mainWidget->SInfo.stat_time=(int)(mytime-mainWidget->SInfo.stat_timestart);
 
     if ((stat_time > 0) && (stat_bytes_recv > 0)) {
         rate = (int)(stat_bytes_recv / stat_time);
@@ -402,22 +403,35 @@ int  wrapper_loop(void *carg, httrackp *opt, lien_back* back, int back_max, int 
     }
 
     /* Infos */
-    if (stat_bytes >= 0) mainWidget->SInfo.stat_bytes = stat_bytes;    // bytes
-    if (stat_time >= 0) mainWidget->SInfo.stat_time = stat_time;    // time
-    if (lien_tot >= 0) mainWidget->SInfo.lien_tot = lien_tot;    // nb liens
-    if (lien_ntot >= 0) mainWidget->SInfo.lien_n = lien_ntot;    // scanned
+    if (stat_bytes >= 0)
+        mainWidget->SInfo.stat_bytes = stat_bytes;    // bytes
+    if (stat_time >= 0)
+        mainWidget->SInfo.stat_time = stat_time;    // time
+    if (lien_tot >= 0)
+        mainWidget->SInfo.lien_tot = lien_tot;    // nb liens
+    if (lien_ntot >= 0)
+        mainWidget->SInfo.lien_n = lien_ntot;    // scanned
 
     mainWidget->SInfo.stat_nsocket = stat_nsocket;        // socks
 
-    if (rate > 0) mainWidget->SInfo.rate = rate;    // rate
-    if (irate >= 0) mainWidget->SInfo.irate = irate;    // irate
-    if (mainWidget->SInfo.irate < 0) mainWidget->SInfo.irate = mainWidget->SInfo.rate;
-    if (nbk >= 0) mainWidget->SInfo.stat_back = nbk;
-    if (stat_written >= 0) mainWidget->SInfo.stat_written = stat_written;
-    if (stat_updated >= 0) mainWidget->SInfo.stat_updated = stat_updated;
-    if (stat_errors >= 0) mainWidget->SInfo.stat_errors = stat_errors;
-    if (stat_warnings >= 0) mainWidget->SInfo.stat_warnings = stat_warnings;
-    if (stat_infos >= 0) mainWidget->SInfo.stat_infos = stat_infos;
+    if (rate > 0)
+        mainWidget->SInfo.rate = rate;    // rate
+    if (irate >= 0)
+        mainWidget->SInfo.irate = irate;    // irate
+    if (mainWidget->SInfo.irate < 0)
+        mainWidget->SInfo.irate = mainWidget->SInfo.rate;
+    if (nbk >= 0)
+        mainWidget->SInfo.stat_back = nbk;
+    if (stat_written >= 0)
+        mainWidget->SInfo.stat_written = stat_written;
+    if (stat_updated >= 0)
+        mainWidget->SInfo.stat_updated = stat_updated;
+    if (stat_errors >= 0)
+        mainWidget->SInfo.stat_errors = stat_errors;
+    if (stat_warnings >= 0)
+        mainWidget->SInfo.stat_warnings = stat_warnings;
+    if (stat_infos >= 0)
+        mainWidget->SInfo.stat_infos = stat_infos;
 
     strc_int2bytes2 strc, strc2, strc3;
 
@@ -429,15 +443,11 @@ int  wrapper_loop(void *carg, httrackp *opt, lien_back* back, int back_max, int 
 
     // parcourir registre des liens
     if (back_index < 0) {    // seulement si index pass�
-//     qDebug() << (int)back_index;
-
         mainWidget->mutex.unlock();
         return (mainWidget->termine == 0);
     }
 
-
     int M=32;         // idem
-//   qDebug() << "init";
 
     for (int i = 0; i < NStatsBuffer; i++) {
         mainWidget->StatsBuffer[i].state = ""; // etat
@@ -450,10 +460,7 @@ int  wrapper_loop(void *carg, httrackp *opt, lien_back* back, int back_max, int 
     }
 
     int index = 0;
-
     bool ok = false;       // idem
-//   StatsBufferback=(void*) back;
-//         StatsBufferback_max=back_max;
 
     for (int k = 0; k < 2; k++) {   // 0: lien en cours 1: autres liens
         for (int j = 0; (j < 3) && (index < NStatsBuffer); j++) {       // passe de priorit�
@@ -594,13 +601,9 @@ int  wrapper_loop(void *carg, httrackp *opt, lien_back* back, int back_max, int 
             }
         }
     }
-//   }
-// qDebug() << "process";
-// #if SHELL_MULTITHREAD
+
     mainWidget->SInfo.refresh=1;
-// #else
-//     (*(ProcessTab*)mainWidget->widgets[4]).inProcessRefresh();
-// #endif
+
     mainWidget->mutex.unlock();
 
     return (mainWidget->termine == 0);
@@ -654,90 +657,104 @@ char* next_token(char* p,int flag)
     return p;
 }
 
-void *pth_httraqt_main(void *threadid)
-{
-    httraq_main();
-    pthread_exit(NULL);
-}
-
 
 void httraq_main()
 {
+    int r; // result
+
+//     while((!inprogress) && (!termine)) Sleep(10);
+//     if (inprogress)
+//         while ((!inprogress->m_hWnd) || (termine)) Sleep(10);   // attendre formulaire
+
     hts_init();
-    (*(ProgressTab*)mainWidget->widgets[4]).tm->start();
 
-    mainWidget->global_opt = hts_create_opt();
+// #ifndef _DEBUG
+//     __try
+// #endif
+    {
+        (*(ProgressTab*)mainWidget->widgets[4]).tm->start();
 
-    htswrap_add(mainWidget->global_opt, "init", (void*)wrapper_init);
-    htswrap_add(mainWidget->global_opt, "uninit", (void*) wrapper_uninit);
-    htswrap_add(mainWidget->global_opt, "start", (void*) wrapper_start);
-    htswrap_add(mainWidget->global_opt, "end", (void*) wrapper_end);
-    htswrap_add(mainWidget->global_opt, "chopt", (void*) wrapper_chopt);
-    htswrap_add(mainWidget->global_opt, "preprocess", (void*)wrapper_preprocesshtml);
-    htswrap_add(mainWidget->global_opt, "postprocess", (void*)wrapper_postprocesshtml);
-    htswrap_add(mainWidget->global_opt, "check_html", (void*) wrapper_checkhtml);
-    htswrap_add(mainWidget->global_opt, "query",(void*)wrapper_query);
-    htswrap_add(mainWidget->global_opt, "query2",(void*)wrapper_query2);
-    htswrap_add(mainWidget->global_opt, "query3",(void*)wrapper_query3);
-    htswrap_add(mainWidget->global_opt, "loop", (void*) wrapper_loop);
-    htswrap_add(mainWidget->global_opt, "check_link", (void*) wrapper_check);
-    htswrap_add(mainWidget->global_opt, "check_mime", (void*)wrapper_check_mime);
-    htswrap_add(mainWidget->global_opt, "pause", (void*) wrapper_pause);
-    htswrap_add(mainWidget->global_opt, "filesave", (void*) wrapper_filesave);
-    htswrap_add(mainWidget->global_opt, "filesave2", (void*) wrapper_filesave2);
+        mainWidget->global_opt = hts_create_opt();
+
+        htswrap_add(mainWidget->global_opt, "init", (void*)wrapper_init);
+        htswrap_add(mainWidget->global_opt, "uninit", (void*) wrapper_uninit);
+        htswrap_add(mainWidget->global_opt, "start", (void*) wrapper_start);
+        htswrap_add(mainWidget->global_opt, "end", (void*) wrapper_end);
+        htswrap_add(mainWidget->global_opt, "chopt", (void*) wrapper_chopt);
+        htswrap_add(mainWidget->global_opt, "preprocess", (void*)wrapper_preprocesshtml);
+        htswrap_add(mainWidget->global_opt, "postprocess", (void*)wrapper_postprocesshtml);
+        htswrap_add(mainWidget->global_opt, "check_html", (void*) wrapper_checkhtml);
+        htswrap_add(mainWidget->global_opt, "query",(void*)wrapper_query);
+        htswrap_add(mainWidget->global_opt, "query2",(void*)wrapper_query2);
+        htswrap_add(mainWidget->global_opt, "query3",(void*)wrapper_query3);
+        htswrap_add(mainWidget->global_opt, "loop", (void*) wrapper_loop);
+        htswrap_add(mainWidget->global_opt, "check_link", (void*) wrapper_check);
+        htswrap_add(mainWidget->global_opt, "check_mime", (void*)wrapper_check_mime);
+        htswrap_add(mainWidget->global_opt, "pause", (void*) wrapper_pause);
+        htswrap_add(mainWidget->global_opt, "filesave", (void*) wrapper_filesave);
+        htswrap_add(mainWidget->global_opt, "filesave2", (void*) wrapper_filesave2);
 
 
-    string cmdPar = mainWidget->cmdOpt.toAscii().data();
-//     qDebug() << mainWidget->cmdOpt;
-//   char _argv[][256];// = {"httraqt" , "http://www.heise.de" , "-r2" , "+*" , ""  };
-//   char* argv[256];//      = {NULL           , NULL    , NULL  , NULL        , NULL};
+        string cmdPar = mainWidget->cmdOpt.toAscii().data();
+        //     qDebug() << mainWidget->cmdOpt;
+        //   char _argv[][256];// = {"httraqt" , "http://www.heise.de" , "-r2" , "+*" , ""  };
+        //   char* argv[256];//      = {NULL           , NULL    , NULL  , NULL        , NULL};
 #if 0
-    int i;
-//   int argc = 0;
-//   httrackp *opt;
-//   int ret;
-    mainWidget->argc = 1;
-    mainWidget->argv[mainWidget->argc++] = (char*)"httraqt";
+        int i;
+        //   int argc = 0;
+        //   httrackp *opt;
+        //   int ret;
+        mainWidget->argc = 1;
+        mainWidget->argv[mainWidget->argc++] = (char*)"httraqt";
 
-    for (i = 0; i < mainWidget->lst.size(); ++i) {
-        if (mainWidget->lst.at(i).length() == 0) {
-            continue;
+        for (i = 0; i < mainWidget->lst.size(); ++i) {
+            if (mainWidget->lst.at(i).length() == 0) {
+                continue;
+            }
+
+            qDebug() << mainWidget->lst.at(i) << mainWidget->argc;
+
+            mainWidget->argv[mainWidget->argc++] = (char*) mainWidget->lst.at(i).toLatin1().data();
+
+            mainWidget->argv[mainWidget->argc] = NULL;
+        }
+#endif
+        // couper en morceaux
+        char **argv;
+        int argvAlloc = 1024;
+        int argc=1;
+        {
+            char* p=(char*)cmdPar.c_str();
+            argv = (char**) malloc(argvAlloc * sizeof(char*));
+            argv[0]="httraqt";
+            do {
+                if (argc >= argvAlloc) {
+                    argvAlloc *= 2;
+                    argv = (char**) realloc(argv, argvAlloc * sizeof(char*));
+                    if (argv == NULL) break;
+                }
+                //             qDebug() << p << argc;
+                argv[argc++]=p;
+                argv[argc]= NULL;
+
+                p=next_token(p,0);    // prochain token
+                if (p) {
+                    *p=0;    // octet nul (tableau)
+                    p++;
+                }
+            } while (p!=NULL);
         }
 
-        qDebug() << mainWidget->lst.at(i) << mainWidget->argc;
-
-        mainWidget->argv[mainWidget->argc++] = (char*) mainWidget->lst.at(i).toLatin1().data();
-
-        mainWidget->argv[mainWidget->argc] = NULL;
+        r = hts_main2(argc, argv, mainWidget->global_opt);
     }
-#endif
-// couper en morceaux
-    char **argv;
-    int argvAlloc = 1024;
-    int argc=1;
-    {
-        char* p=(char*)cmdPar.c_str();
-        argv = (char**) malloc(argvAlloc * sizeof(char*));
-        argv[0]="httraqt";
-        do {
-            if (argc >= argvAlloc) {
-                argvAlloc *= 2;
-                argv = (char**) realloc(argv, argvAlloc * sizeof(char*));
-                if (argv == NULL) break;
-            }
-//             qDebug() << p << argc;
-            argv[argc++]=p;
-            argv[argc]= NULL;
+// #ifndef _DEBUG
+//     __catch(ExcFilter_(GetExceptionCode(), GetExceptionInformation()))
+//     {
+//         r = -100;
+//     }
+// #endif
 
-            p=next_token(p,0);    // prochain token
-            if (p) {
-                *p=0;    // octet nul (tableau)
-                p++;
-            }
-        } while (p!=NULL);
-    }
-
-    int r = hts_main2(argc, argv, mainWidget->global_opt);
+    (*(ProgressTab*)mainWidget->widgets[4]).tm->stop();
 
     hts_free_opt(mainWidget->global_opt);
     mainWidget->global_opt = NULL;
@@ -745,8 +762,6 @@ void httraq_main()
 //     htsthread_wait_n(1);
 
     hts_uninit();
-
-    (*(ProgressTab*)mainWidget->widgets[4]).tm->stop();
 
     scan_end();
 }

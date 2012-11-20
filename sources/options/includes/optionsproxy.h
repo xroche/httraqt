@@ -25,7 +25,7 @@
 #include <QWidget>
 #include <QString>
 #include "ui_OptionsProxy.h"
-#include "../../main/includes/httraq.h"
+#include "../../main/includes/httraqt.h"
 
 
 class optionsProxy : public QWidget, private Ui::proxyForm

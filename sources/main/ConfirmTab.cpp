@@ -19,7 +19,7 @@
  * License along with HTTraQt. If not, see  http://www.gnu.org/licenses    *
  ***************************************************************************/
 
-#include "./includes/httraq.h"
+#include "./includes/httraqt.h"
 #include "./includes/ConfirmTab.h"
 
 // class httraq;

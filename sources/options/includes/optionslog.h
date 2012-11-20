@@ -25,7 +25,7 @@
 #include <QWidget>
 #include <QString>
 #include "ui_OptionsLog.h"
-#include "../../main/includes/httraq.h"
+#include "../../main/includes/httraqt.h"
 
 class optionsLog : public QWidget, private Ui::logForm
 {

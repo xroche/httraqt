@@ -21,7 +21,7 @@
 
 #include "./includes/OptionsDialog.h"
 #include "./includes/optionsmime.h"
-#include "../main/includes/httraq.h"
+#include "../main/includes/httraqt.h"
 
 optionsMime::optionsMime(QWidget* parent, Qt::WFlags fl)
     : QWidget(parent, fl), Ui::mimeForm()
@@ -96,12 +96,6 @@ void optionsMime::onMIME()
 }
 
 
-
-// void optionsMime::update()
-// {
-//      for (int i=0; i<8; i++){
-//      }
-// }
 /*$SPECIALIZATION$*/
 
 

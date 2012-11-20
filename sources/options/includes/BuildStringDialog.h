@@ -22,7 +22,7 @@
 #ifndef BUILDSTRING_H
 #define BUILDSTRING_H
 
-#include "httraq.h"
+#include "../../main/includes/httraqt.h"
 #include "ui_BuildStringDialog.h"
 
 class HTTraQt;

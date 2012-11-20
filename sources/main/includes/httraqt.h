@@ -35,6 +35,7 @@ using namespace std;
 #include <QTime>
 #include <QtGui>
 
+
 #include "buttonPanel.h"
 #include "AboutDialog.h"
 #include "NewProjTab.h"
@@ -48,23 +49,22 @@ using namespace std;
 
 
 // #define HTS_URLMAXSIZE      4096
-#define PROGRAM_NAME        "HTTraQt v.1.0 rc2"
-#define PROGRAM_VERSION     "<b>v.1.0 rc2 (13 nov 2012)</b>"
-#define PROGRAM_FULL_NAME   "HTTraQt Website Copier v.1.0 rc2 (Qt4 based)"
+#define PROGRAM_NAME        "HTTraQt"
+#define PROGRAM_VERSION     "v.1.0, rc3"
+#define PROGRAM_DATE        "21 nov 2012"
+#define PROGRAM_FULL_NAME   "HTTraQt Website Copier %s (Qt4 based)"
 
 
 
 /* Location */
-// extern char* WhttLocation;
 #define WHTT_LOCATION(a) WhttLocation=(a)
 
 #ifndef HTS_DEF_FWSTRUCT_lien_back
 #define HTS_DEF_FWSTRUCT_lien_back
 
-// typedef struct lien_back lien_back;
 #endif
 
-// #define NSTATSBUFFER 32
+
 #define NStatsBuffer     14
 #define MAX_LEN_INPROGRESS 40
 
@@ -73,16 +73,6 @@ using namespace std;
 class QAction;
 class QMenu;
 class QTextEdit;
-class NewProjTab;
-class OptionsTab;
-class ConfirmTab;
-class ProcessTab;
-class OptionsDialog;
-class FinalTab;
-class StartTab;
-class MainWindow;
-class buttonPanel;
-
 
 
 struct options {
@@ -118,7 +108,8 @@ class HTTraQt: public QMainWindow, public Ui_MainWindow
         ~HTTraQt();
         bool rebuildWorkDirView();
         void activatePage(int pagenum);
-
+        void prevPage(void);
+        void nextPage(void);
         bool getLangTable();
         void setLangGUI();
         void translateActions();
@@ -149,9 +140,7 @@ class HTTraQt: public QMainWindow, public Ui_MainWindow
         void displayOutputMsg();
         void displayProgressMsg();
         void processFinished(int exitCode, QProcess::ExitStatus exitStatus);
-//         int  check_continue(char* pathlog);
         bool treeItemClicked(const QModelIndex &m);
-
 
     protected:
         void closeEvent(QCloseEvent *event);
@@ -198,12 +187,12 @@ class HTTraQt: public QMainWindow, public Ui_MainWindow
         void profile_code(QString& from);
         void profile_decode(QString& from);
 
-//   private:
         void contextMenuEvent(QContextMenuEvent *);
 
     public:
         QWidget *widgets[6];
         QVector<options> prOptions;
+        static QVector<options> defOptions;
 
         buttonPanel* buttonsWidget;
 
@@ -218,8 +207,6 @@ class HTTraQt: public QMainWindow, public Ui_MainWindow
 
     public:
         QStringList lst;
-//         int maxSockets;
-//         bool soft_term_requested;
         char* argv[256];
         short argc;
         QProcess* process;
@@ -244,7 +231,6 @@ class HTTraQt: public QMainWindow, public Ui_MainWindow
         QStringList langFiles;
         QDirModel model;
 
-//     struct mainWindowText mainText;
         QMutex mutex;
         QString currentOptionsFile;
         QString defaultOptionsFile;

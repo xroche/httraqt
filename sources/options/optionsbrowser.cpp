@@ -21,7 +21,7 @@
 
 #include "./includes/OptionsDialog.h"
 #include "./includes/optionsbrowser.h"
-#include "../main/includes/httraq.h"
+#include "../main/includes/httraqt.h"
 
 extern HTTraQt* mainWidget;
 
@@ -65,8 +65,8 @@ optionsBrowser::optionsBrowser(QWidget* parent, Qt::WFlags fl)
          << "Mozilla/4.05 [fr] (%s; I)"
          << "Lynx/2.8rel.3 libwww-FM/2.14"
          << "HyperBrowser (%s)"
-         << QString(PROGRAM_NAME)
-         << QString(PROGRAM_FULL_NAME) + "(offline browser; web mirror utility)";
+//          << QString(PROGRAM_NAME + " " + PROGRAM_VERSION)
+         << QString().sprintf(PROGRAM_FULL_NAME, PROGRAM_VERSION) + " (offline browser; web mirror utility)";
 
     label1053->insertItems(0, strl);
 //     selectOnCombo ( *label1053, strl, "UserID" );

@@ -23,7 +23,7 @@
 #include <QDesktopServices>
 #include <QUrl>
 
-#include "./includes/httraq.h"
+#include "./includes/httraqt.h"
 #include "./includes/AboutDialog.h"
 #include "../icons/btn_donate.h"
 // #include "../icons/paypal_d.h"
@@ -67,7 +67,7 @@ void AboutDialog::translate()
     QString str3 = "Please visit our Web page";
     QString str4 = translateString(str3);
 
-    QString outStr = QString(PROGRAM_FULL_NAME) + "\n" + str2 + "\n\n" + str4 + "\nhttp://httraqt.sourceforge.net/";
+    QString outStr = QString().sprintf(PROGRAM_FULL_NAME, PROGRAM_VERSION) + "\n" + str2 + "\n\n" + str4 + "\nhttp://httraqt.sourceforge.net/";
 
     label->setText(outStr);
 }

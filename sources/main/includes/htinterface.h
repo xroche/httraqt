@@ -229,7 +229,6 @@ struct lien_back {
 #ifdef __cplusplus
 extern "C" {
 #endif
-    void *pth_httraqt_main(void *threadid);
     void httraq_main();
     static void htinfo_state_url(char* c);
     static void htinfo_mirror_info(char* c);

@@ -21,7 +21,7 @@
 
 #include "./includes/OptionsDialog.h"
 #include "./includes/optionslog.h"
-#include "../main/includes/httraq.h"
+#include "../main/includes/httraqt.h"
 
 optionsLog::optionsLog(QWidget* parent, Qt::WFlags fl)
     : QWidget(parent, fl), Ui::logForm()

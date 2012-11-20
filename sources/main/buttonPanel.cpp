@@ -19,7 +19,7 @@
  * License along with HTTraQt. If not, see  http://www.gnu.org/licenses    *
  ***************************************************************************/
 
-#include "./includes/httraq.h"
+#include "./includes/httraqt.h"
 #include "./includes/buttonPanel.h"
 
 
@@ -30,11 +30,12 @@ buttonPanel::buttonPanel(QWidget *parent)
 {
     setupUi(this);
 
-    connect(saveButton, SIGNAL(clicked()), this, SLOT(onSave()));
     connect(backButton, SIGNAL(clicked()), this, SLOT(onBack()));
     connect(nextButton, SIGNAL(clicked()), this, SLOT(onNext()));
     connect(stopButton, SIGNAL(clicked()), this, SLOT(onStop()));
     connect(helpButton, SIGNAL(clicked()), this, SLOT(onHelp()));
+
+    onPage();
 }
 
 
@@ -46,22 +47,67 @@ void buttonPanel::onStop()
 
 void buttonPanel::translate()
 {
-    saveButton->setText(translateString("Save"));
+    saveButton->setText(translateString(_SAVE));
     saveButton->setToolTip(translateString(_SAVE_PREFS));
-    backButton->setText(translateString("Previous"));
-    backButton->setToolTip(translateString("Previous"));
-    nextButton->setText(translateString("Next"));
-    nextButton->setToolTip(translateString("Next"));
-    stopButton->setText(translateString("Stop"));
-    stopButton->setToolTip(translateString("Stop the mirroring operation"));
-    helpButton->setText(translateString("Help"));
-    helpButton->setToolTip(translateString("Help"));
+    backButton->setText(translateString(_PREVIOUS));
+    backButton->setToolTip(translateString(_PREVIOUS));
+    nextButton->setText(translateString(_NEXT));
+    nextButton->setToolTip(translateString(_NEXT));
+    stopButton->setText(translateString(_STOP));
+    stopButton->setToolTip(translateString(_STOPMIRR));
+    helpButton->setText(translateString(_HELP));
+    helpButton->setToolTip(translateString(_HELP));
 }
 
 
-void buttonPanel::onBack()
+void buttonPanel::onPage()
 {
-    mainWidget->activatePage(mainWidget->currentTab - 1);
+    switch (mainWidget->currentTab) {
+        case 0: { // start tab
+            backButton->setEnabled(false);
+            stopButton->setEnabled(false);
+            saveButton->setEnabled(false);
+            nextButton->setEnabled(true);
+            break;
+        }
+        case 1: { // new project tab
+            backButton->setEnabled(true);
+            stopButton->setEnabled(false);
+            saveButton->setEnabled(false);
+            nextButton->setEnabled(true);
+            break;
+        }
+        case 2: { // options tab
+            backButton->setEnabled(true);
+            saveButton->setEnabled(true);
+            stopButton->setEnabled(false);
+            nextButton->setEnabled(true);
+            break;
+        }
+        case 3: { // confirm tab
+            backButton->setEnabled(true);
+            saveButton->setEnabled(true);
+            stopButton->setEnabled(false);
+            nextButton->setEnabled(true);
+            break;
+        }
+        case 4: { // progress tab
+            backButton->setEnabled(true);
+            saveButton->setEnabled(true);
+            stopButton->setEnabled(true);
+            nextButton->setEnabled(false);
+            break;
+        }
+        case 5: { // log tab
+            backButton->setEnabled(true);
+            stopButton->setEnabled(false);
+            saveButton->setEnabled(false);
+            nextButton->setEnabled(false);
+            break;
+        }
+        default:
+            break;
+    }
 }
 
 
@@ -70,19 +116,16 @@ void buttonPanel::onHelp()
 }
 
 
-void buttonPanel::onSave()
+void buttonPanel::onBack()
 {
-    mainWidget->getOptions();
-    mainWidget->getMainOptionsFromGUI();
-    mainWidget->writeSettings(false);
+    mainWidget->activatePage(mainWidget->currentTab - 1);
+    onPage();
 }
 
 
 void buttonPanel::onNext()
 {
     mainWidget->activatePage(mainWidget->currentTab + 1);
-
-    if (mainWidget->currentTab == 2) {
-        mainWidget->getOptions();
-    }
+    onPage();
 }
+

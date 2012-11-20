@@ -22,7 +22,7 @@
 #include "./includes/BuildStringDialog.h"
 #include "./includes/OptionsDialog.h"
 #include "./includes/optionsbuild.h"
-#include "../main/includes/httraq.h"
+#include "../main/includes/httraqt.h"
 
 optionsBuild::optionsBuild(QWidget* parent, Qt::WFlags fl)
     : QWidget(parent, fl), Ui::buildForm()

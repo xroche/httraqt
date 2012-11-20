@@ -5,7 +5,7 @@ set(MAIN_SOURCES ${CMAKE_CURRENT_SOURCE_DIR}/AboutDialog.cpp
 		    ${CMAKE_CURRENT_SOURCE_DIR}/ConfirmTab.cpp
 		    ${CMAKE_CURRENT_SOURCE_DIR}/FinalTab.cpp
 		    ${CMAKE_CURRENT_SOURCE_DIR}/htinterface.cpp
-		    ${CMAKE_CURRENT_SOURCE_DIR}/httraq.cpp
+		    ${CMAKE_CURRENT_SOURCE_DIR}/httraqt.cpp
 		    ${CMAKE_CURRENT_SOURCE_DIR}/InsertUrlDialog.cpp
 		    ${CMAKE_CURRENT_SOURCE_DIR}/main.cpp
 		    ${CMAKE_CURRENT_SOURCE_DIR}/NewProjTab.cpp
@@ -24,7 +24,7 @@ set(MAIN_HEADERS ${CMAKE_CURRENT_SOURCE_DIR}/includes/AboutDialog.h
                 ${CMAKE_CURRENT_SOURCE_DIR}/includes/ProgressTab.h
 		${CMAKE_CURRENT_SOURCE_DIR}/includes/ConfirmTab.h
                 ${CMAKE_CURRENT_SOURCE_DIR}/includes/htinterface.h
-                ${CMAKE_CURRENT_SOURCE_DIR}/includes/httraq.h
+                ${CMAKE_CURRENT_SOURCE_DIR}/includes/httraqt.h
                 ${CMAKE_CURRENT_SOURCE_DIR}/includes/OptionsTab.h
                 ${CMAKE_CURRENT_SOURCE_DIR}/includes/StartTab.h
                 PARENT_SCOPE)

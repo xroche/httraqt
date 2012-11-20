@@ -21,7 +21,7 @@
 
 #include "./includes/OptionsDialog.h"
 #include "./includes/optionsspider.h"
-#include "../main/includes/httraq.h"
+#include "../main/includes/httraqt.h"
 
 optionsSpider::optionsSpider(QWidget* parent, Qt::WFlags fl)
     : QWidget(parent, fl), Ui::spiderForm()

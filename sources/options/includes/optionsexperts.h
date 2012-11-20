@@ -25,7 +25,7 @@
 #include <QWidget>
 #include "ui_OptionsExperts.h"
 
-#include "../../main/includes/httraq.h"
+#include "../../main/includes/httraqt.h"
 
 
 class optionsExperts : public QWidget, private Ui::expertsForm

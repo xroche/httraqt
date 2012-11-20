@@ -21,7 +21,7 @@
 
 #include "./includes/OptionsDialog.h"
 #include "./includes/optionsproxy.h"
-#include "../main/includes/httraq.h"
+#include "../main/includes/httraqt.h"
 
 optionsProxy::optionsProxy(QWidget* parent, Qt::WFlags fl)
     : QWidget(parent, fl), Ui::proxyForm()

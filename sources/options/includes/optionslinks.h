@@ -25,7 +25,7 @@
 #include <QWidget>
 #include <QString>
 #include "ui_OptionsLinks.h"
-#include "../../main/includes/httraq.h"
+#include "../../main/includes/httraqt.h"
 
 class optionsLinks : public QWidget, private Ui::linksForm
 {

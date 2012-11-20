@@ -26,7 +26,7 @@
 #include <QString>
 #include "ui_OptionsMime.h"
 
-#include "../../main/includes/httraq.h"
+#include "../../main/includes/httraqt.h"
 
 
 class optionsMime : public QWidget, private Ui::mimeForm

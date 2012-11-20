@@ -25,7 +25,7 @@
 #include <QWidget>
 #include <QString>
 #include "ui_OptionsBuild.h"
-#include "../../main/includes/httraq.h"
+#include "../../main/includes/httraqt.h"
 
 
 class optionsBuild : public QWidget, private Ui::buildForm

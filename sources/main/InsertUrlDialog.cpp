@@ -20,7 +20,7 @@
  ***************************************************************************/
 
 #include <QtGui>
-#include "./includes/httraq.h"
+#include "./includes/httraqt.h"
 #include "./includes/InsertUrlDialog.h"
 
 extern HTTraQt* mainWidget;

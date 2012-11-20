@@ -25,7 +25,7 @@
 #include <QWidget>
 #include <QString>
 #include "ui_OptionsSpider.h"
-#include "../../main/includes/httraq.h"
+#include "../../main/includes/httraqt.h"
 
 
 class optionsSpider : public QWidget, private Ui::spiderForm

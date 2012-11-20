@@ -33,7 +33,7 @@
 #include <assert.h>
 
 #include "./includes/htinterface.h"
-#include "./includes/httraq.h"
+#include "./includes/httraqt.h"
 #include "./includes/buttonPanel.h"
 #include "./includes/AboutDialog.h"
 #include "../options/includes/OptionsDialog.h"
@@ -58,22 +58,6 @@ class MyThread : public QThread
 
 void MyThread::run()
 {
-//     pthread_t threads[1];  //  pth_httraqt_main
-//     int rc ;
-
-
-//     kMirrorViewGlobal->show();
-
-//  for (int i=0; i< 10 ; i++ )
-//      printf("\nhttrackCmd[%i]=%s",i,httrackCmd[i]);
-
-
-//     rc = pthread_create(&threads[0], NULL, pth_httraqt_main, (void *)0);
-//     if (rc) {
-//         printf("ERROR; return code from pthread_create() is %d\n", rc);
-//         exit(-1);
-//     }
-
     httraq_main();
 }
 
@@ -811,36 +795,40 @@ void HTTraQt::readSettings(bool global)
 }
 
 
+void HTTraQt::prevPage(void)
+{
+    activatePage(currentTab - 1);
+}
+
+
+void HTTraQt::nextPage(void)
+{
+    activatePage(currentTab + 1);
+}
+
+
 void HTTraQt::activatePage(int pageNum)
 {
     switch (pageNum) {
-        case 0: {
+        case 0: { // start tab
             currentTab = 0;
-            buttonsWidget->backButton->setEnabled(false);
-            buttonsWidget->stopButton->setEnabled(false);
-            buttonsWidget->saveButton->setEnabled(false);
-            buttonsWidget->nextButton->setEnabled(true);
 
             // actions
             menuMirror->setEnabled(false);
             menuLog->setEnabled(false);
             break;
         }
-        case 1: {
+        case 1: { // new project tab or select project
             (*(NewProjTab*)widgets[1]).editBasePath->setText(currentWorkDir);
 
             currentTab = 1;
-            buttonsWidget->backButton->setEnabled(true);
-            buttonsWidget->stopButton->setEnabled(false);
-            buttonsWidget->saveButton->setEnabled(false);
-            buttonsWidget->nextButton->setEnabled(true);
 
             //actions
             menuMirror->setEnabled(false);
             menuLog->setEnabled(false);
             break;
         }
-        case 2: {
+        case 2: { // options tab
             if (currentTab == 1) {   // prüfe, ob die parameter i.o. sind: aus NewProjTab
                 if ((*(NewProjTab*)widgets[1]).testIt() == false) {   // projektname muss vorhanden sein
                     return;
@@ -859,20 +847,16 @@ void HTTraQt::activatePage(int pageNum)
             GetProfile("CurrentURLList", urlFile);
             (*(OptionsTab*)widgets[2]).label1286->setText(urlFile);
 
-            buttonsWidget->backButton->setEnabled(true);
-
-            buttonsWidget->saveButton->setEnabled(true);
-            buttonsWidget->stopButton->setEnabled(false);
-            buttonsWidget->nextButton->setEnabled(true);
             // wenn projekt existierte, einlesen von diversen settings und url liste.
             currentTab = 2;
+            getOptions();
 
             //actions
             menuMirror->setEnabled(false);
             menuLog->setEnabled(false);
             break;
         }
-        case 3: {
+        case 3: { // confirm tab with delay time
             if (currentTab == 2) {   // prüfe, ob die parameter i.o. sind: aus OptionsTab
                 if ((*(OptionsTab*)widgets[2]).testIt() == false) {    // die url liste muss vorhanden sein
                     QMessageBox::critical(this, "No URL!", "The URL list is not complete!");
@@ -882,13 +866,10 @@ void HTTraQt::activatePage(int pageNum)
 
             currentTab = 3;
 
-            buttonsWidget->backButton->setEnabled(true);
-            buttonsWidget->saveButton->setEnabled(true);
-            buttonsWidget->stopButton->setEnabled(false);
-            buttonsWidget->nextButton->setEnabled(true);
-            buttonsWidget->onSave();
+            getOptions();
+            getMainOptionsFromGUI();
+            writeSettings(false);
 
-//             (*(ProgressTab*)widgets[4]).tm->stop();
             //actions
             menuMirror->setEnabled(false);
             menuLog->setEnabled(false);
@@ -896,23 +877,13 @@ void HTTraQt::activatePage(int pageNum)
             menuPreferences->setEnabled(true);
             break;
         }
-        case 4: {
+        case 4: { // progress tab
             if (currentTab == 3) {   // prüfe, ob die parameter i.o. sind: aus ConfirmTab
                 //     if (thirdWidget->testIt() == false)
 //       return;
             }
 
             currentTab = 4;
-
-            buttonsWidget->backButton->setEnabled(true);
-            buttonsWidget->saveButton->setEnabled(true);
-            buttonsWidget->stopButton->setEnabled(true);
-            buttonsWidget->nextButton->setEnabled(false);
-
-            QTimer* t = (*(ProgressTab*)widgets[4]).tm;
-            if (t != NULL) {
-                t->start(100);
-            }
 
             //actions
             menuMirror->setEnabled(true);
@@ -923,16 +894,6 @@ void HTTraQt::activatePage(int pageNum)
         }
         case 5: { // log tab
             currentTab = 5;
-
-//             QTimer* t = (*(ProgressTab*)widgets[4]).tm;
-//             if (t != NULL) {
-//                 t->stop();
-//             }
-
-            buttonsWidget->backButton->setEnabled(true);
-            buttonsWidget->stopButton->setEnabled(false);
-            buttonsWidget->saveButton->setEnabled(false);
-            buttonsWidget->nextButton->setEnabled(false);
 
             // actions
             menuMirror->setEnabled(false);

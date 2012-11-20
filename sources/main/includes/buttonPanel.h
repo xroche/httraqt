@@ -23,6 +23,7 @@
 #define BUTTONPANEL_H
 
 #include "ui_buttonPanel.h"
+// #include "httraq.h"
 
 
 class buttonPanel: public QWidget, public Ui_buttonsForm
@@ -35,10 +36,11 @@ class buttonPanel: public QWidget, public Ui_buttonsForm
     public slots:
         void onHelp();
         void onStop();
-        void onSave();
         void onNext();
         void onBack();
 
+    private:
+        void onPage();
 };
 
 #endif
