@@ -327,7 +327,7 @@ int  wrapper_loop(void *carg, httrackp *opt, lien_back* back, int back_max, int 
     LLint stat_bytes_recv = -1;
     int irate = -1;
 
-    mainWidget->mutex.lock();
+//     mainWidget->mutex.lock();
 
     ASSERT(stats)
 
@@ -353,31 +353,36 @@ int  wrapper_loop(void *carg, httrackp *opt, lien_back* back, int back_max, int 
         // en cas de manque de time
         mainWidget->SInfo.refresh = 1;
         mainWidget->SInfo.stat_timestart = mtime_local();
-        mainWidget->mutex.unlock();
+//         mainWidget->mutex.unlock();
         return 1;
     }
 
     if ((termine) || (termine_requested)) {
         mainWidget->SInfo.refresh=0;      // pas de refresh
         termine_requested=1;
-        mainWidget->mutex.unlock();
+//         mainWidget->mutex.unlock();
         return 0;
     }
 
-    if (stat_written>=0)
+    if (stat_written>=0) {
         mainWidget->SInfo.stat_written=stat_written;
-    if (stat_updated>=0)
+    }
+    if (stat_updated>=0) {
         mainWidget->SInfo.stat_updated=stat_updated;
-    if (stat_errors>=0)
+    }
+    if (stat_errors>=0) {
         mainWidget->SInfo.stat_errors=stat_errors;
-    if (stat_warnings>=0)
+    }
+    if (stat_warnings>=0) {
         mainWidget->SInfo.stat_warnings=stat_warnings;
-    if (stat_infos>=0)
+    }
+    if (stat_infos>=0) {
         mainWidget->SInfo.stat_infos=stat_infos;
+    }
 
 
     if (!mainWidget->SInfo.ask_refresh) {
-        mainWidget->mutex.unlock();
+//         mainWidget->mutex.unlock();
         return 0;
     }
 
@@ -393,8 +398,9 @@ int  wrapper_loop(void *carg, httrackp *opt, lien_back* back, int back_max, int 
 
     mytime = mtime_local();
 
-    if (stat_time<0)
+    if (stat_time<0) {
         mainWidget->SInfo.stat_time=(int)(mytime-mainWidget->SInfo.stat_timestart);
+    }
 
     if ((stat_time > 0) && (stat_bytes_recv > 0)) {
         rate = (int)(stat_bytes_recv / stat_time);
@@ -403,37 +409,54 @@ int  wrapper_loop(void *carg, httrackp *opt, lien_back* back, int back_max, int 
     }
 
     /* Infos */
-    if (stat_bytes >= 0)
+    if (stat_bytes >= 0) {
         mainWidget->SInfo.stat_bytes = stat_bytes;    // bytes
-    if (stat_time >= 0)
+    }
+    if (stat_time >= 0) {
         mainWidget->SInfo.stat_time = stat_time;    // time
-    if (lien_tot >= 0)
+    }
+    if (lien_tot >= 0) {
         mainWidget->SInfo.lien_tot = lien_tot;    // nb liens
-    if (lien_ntot >= 0)
+    }
+    if (lien_ntot >= 0) {
         mainWidget->SInfo.lien_n = lien_ntot;    // scanned
+    }
 
     mainWidget->SInfo.stat_nsocket = stat_nsocket;        // socks
 
-    if (rate > 0)
+    if (rate > 0) {
         mainWidget->SInfo.rate = rate;    // rate
-    if (irate >= 0)
+    }
+    if (irate >= 0) {
         mainWidget->SInfo.irate = irate;    // irate
-    if (mainWidget->SInfo.irate < 0)
+    }
+    if (mainWidget->SInfo.irate < 0) {
         mainWidget->SInfo.irate = mainWidget->SInfo.rate;
-    if (nbk >= 0)
+    }
+    if (nbk >= 0) {
         mainWidget->SInfo.stat_back = nbk;
-    if (stat_written >= 0)
+    }
+    if (stat_written >= 0) {
         mainWidget->SInfo.stat_written = stat_written;
-    if (stat_updated >= 0)
+    }
+    if (stat_updated >= 0) {
         mainWidget->SInfo.stat_updated = stat_updated;
-    if (stat_errors >= 0)
+    }
+    if (stat_errors >= 0) {
         mainWidget->SInfo.stat_errors = stat_errors;
-    if (stat_warnings >= 0)
+    }
+    if (stat_warnings >= 0) {
         mainWidget->SInfo.stat_warnings = stat_warnings;
-    if (stat_infos >= 0)
+    }
+    if (stat_infos >= 0) {
         mainWidget->SInfo.stat_infos = stat_infos;
+    }
 
     strc_int2bytes2 strc, strc2, strc3;
+
+    if ( !(((mytime - prev_mytime)>100) || ((mytime - prev_mytime)<0)) ) {
+        return (mainWidget->termine == 0);
+    }
 
     prev_mytime = mytime;
 
@@ -443,7 +466,7 @@ int  wrapper_loop(void *carg, httrackp *opt, lien_back* back, int back_max, int 
 
     // parcourir registre des liens
     if (back_index < 0) {    // seulement si index pass�
-        mainWidget->mutex.unlock();
+//         mainWidget->mutex.unlock();
         return (mainWidget->termine == 0);
     }
 
@@ -604,7 +627,8 @@ int  wrapper_loop(void *carg, httrackp *opt, lien_back* back, int back_max, int 
 
     mainWidget->SInfo.refresh=1;
 
-    mainWidget->mutex.unlock();
+//     mainWidget->mutex.unlock();
+//       }
 
     return (mainWidget->termine == 0);
 }
@@ -672,7 +696,7 @@ void httraq_main()
 //     __try
 // #endif
     {
-        (*(ProgressTab*)mainWidget->widgets[4]).tm->start();
+        mainWidget->timerProgressUpdate->start(100);
 
         mainWidget->global_opt = hts_create_opt();
 
@@ -754,7 +778,7 @@ void httraq_main()
 //     }
 // #endif
 
-    (*(ProgressTab*)mainWidget->widgets[4]).tm->stop();
+    mainWidget->timerProgressUpdate->stop();
 
     hts_free_opt(mainWidget->global_opt);
     mainWidget->global_opt = NULL;

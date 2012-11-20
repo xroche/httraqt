@@ -190,6 +190,7 @@ class HTTraQt: public QMainWindow, public Ui_MainWindow
         void contextMenuEvent(QContextMenuEvent *);
 
     public:
+        QTimer *timerProgressUpdate;
         QWidget *widgets[6];
         QVector<options> prOptions;
         static QVector<options> defOptions;

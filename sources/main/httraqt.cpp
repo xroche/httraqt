@@ -147,6 +147,10 @@ HTTraQt::HTTraQt(QWidget* parent, Qt::WindowFlags flags)
     widgets[4] = new ProgressTab(groupMain);
     widgets[5] = new FinalTab(groupMain);
 
+    timerProgressUpdate = new QTimer(this);
+
+    connect(timerProgressUpdate, SIGNAL(timeout()), widgets[4], SLOT(update()));
+
     // flag de termination
     termine = 0;
     process = NULL;

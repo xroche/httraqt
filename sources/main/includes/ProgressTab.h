@@ -42,9 +42,6 @@ class ProgressTab: public QWidget, public Ui_ProgressTab
     private slots:
         void update();
 
-    public:
-        QTimer *tm;
-
 };
 
 #endif

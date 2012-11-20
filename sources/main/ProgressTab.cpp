@@ -58,9 +58,7 @@ ProgressTab::ProgressTab(QWidget *parent)
     setupUi(this);
 
     mainWidget->global_opt = NULL;
-    tm = new QTimer(this);
-
-    connect(tm, SIGNAL(timeout()), this, SLOT(update()));
+//
 }
 
 
@@ -85,9 +83,9 @@ void ProgressTab::translate()
     QStringList horzHeaders;
     horzHeaders << translateString(_OP) << QString(translateString(_FILE) +"/"+ translateString(_PROGR)) << translateString(_SIZE) << translateString(_PAUSE) <<translateString(_CANCEL);
     tableWidget->setHorizontalHeaderLabels(horzHeaders);
-    tableWidget->setColumnWidth(0, 70);
+    tableWidget->setColumnWidth(0, 120);
     tableWidget->setColumnWidth(1, 300);
-    tableWidget->setColumnWidth(2, 120);
+    tableWidget->setColumnWidth(2, 70);
 //     tableWidget->setColumnWidth(3, 70);
 
     for (int i = 0; i < maxRows; i++) {
@@ -252,6 +250,9 @@ void ProgressTab::inProcessRefresh()
 
     QString st;
 
+    if (mainWidget->SInfo.rate < 0 || mainWidget->SInfo.rate > 1e6)
+        mainWidget->SInfo.rate = 0;
+
     st.sprintf("%d (%d)", mainWidget->SInfo.irate, mainWidget->SInfo.rate);
 
     i4->setText(st);    // rate
@@ -277,25 +278,31 @@ void ProgressTab::inProcessRefresh()
 
     int i;
     for (i = 0; i < NStatsBuffer; i++) {
-        TStamp sz = (TStamp) mainWidget->StatsBuffer[i].sizetot;
+        TStamp stotal = (TStamp) mainWidget->StatsBuffer[i].sizetot;
+        QLabel *ti = (QLabel*)tableWidget->cellWidget(i, 2);
 
-        if (mainWidget->StatsBuffer[i].sizetot > 0) {
+        if (stotal > 0) {
             TStamp d = ((TStamp) mainWidget->StatsBuffer[i].size * 1000);
-            d = d / sz;
+            d = d / stotal;
+
             mainWidget->StatsBuffer[i].offset = (int) d;
+
+            if (stotal != 8192) {
+                if (stotal < 1024.0*1024.0) {
+                    ti->setText(QString().sprintf("%.2f kB", stotal/1024.0));
+                } else {
+                    ti->setText(QString().sprintf("%.2f MB", stotal/(1024.0*1024.0)));
+                }
+            }
+//             else
+//                 ti->setText("");
         } else {
             mainWidget->StatsBuffer[i].offset = 0;
+            ti->setText("");
         }
 
         QProgressBar *p = (QProgressBar *) tableWidget->cellWidget(i, 1);
-//       p->setHidden ( !mainWidget->StatsBuffer[i].actived );
-//         p->setFormat();
         p->setValue(mainWidget->StatsBuffer[i].offset);
-
-        QLabel *ti = (QLabel*)tableWidget->cellWidget(i, 0);
-        ti->setText(QString().sprintf("%.2f MB", sz/1024.0));
-
-//         (*(QProgressBar*)tableWidget->cellWidget(i, 2)).setValue(mainWidget->StatsBuffer[i].offset);
     }
 
 
@@ -390,14 +397,19 @@ void ProgressTab::inProcessRefresh()
             info = QString("[" +  lnk + "]");
         } else {
             QString  byteb ;
-            if (mbytes > 1.0) {
-                byteb = QString().sprintf("%.2f MB", mbytes);       // bytes
+            if (mainWidget->SInfo.stat_bytes > 1e6) {
+                byteb = QString().sprintf("%.2f MB", mainWidget->SInfo.stat_bytes/1e6);       // bytes
             } else {
-                byteb =  QString::number(mainWidget->SInfo.stat_bytes);
+                byteb = QString().sprintf("%d B", mainWidget->SInfo.stat_bytes);
             }
             info = translateString("Site mirroring in progress [%s, %s]");
-            info.replace("%s,", QString(lnk + ","));
-            info.replace("%s ", QString(byteb + " "));
+
+            if (byteb.length() > 0) {
+                info.replace("%s,", QString(lnk + ","));
+                info.replace("%s ", QString(byteb + " "));
+            } else {
+                info.replace("%s, %s", lnk);
+            }
         }
     }
 
