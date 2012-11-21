@@ -123,7 +123,7 @@ class HTTraQt: public QMainWindow, public Ui_MainWindow
         void readSettings(bool global);
         void writeSettings(bool global);
         void writeGUISettings(void);
-        void endMirror();
+//         void endMirror();
 
         void SetProfile(QString variName, int &val);
         void SetProfile(QString variName, QString &val);

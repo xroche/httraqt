@@ -18,14 +18,11 @@
  * You should have received a copy of the GNU Lesser General Public        *
  * License along with HTTraQt. If not, see  http://www.gnu.org/licenses    *
  ***************************************************************************/
-/*
-#include <stdio.h>
-#include <stdlib.h>
-#include <string.h>*/
+
 
 #include "./includes/httraqt.h"
 #include "./includes/ProgressTab.h"
-// #include <htsthread.h>
+
 
 
 
@@ -47,18 +44,12 @@ extern "C"
 #include <htsopt.h>
 #include <htsdefines.h>
 
-// #include <htsdefines.h>
 
 #ifdef __cplusplus
 }
-
 #endif
 
 class ProcessTab;
-
-
-
-// #include "./includes/httraq.h"
 
 
 extern HTTraQt* mainWidget;
@@ -69,28 +60,6 @@ static void wrapper_init()
 {
     //printf("Engine started\n");
 //   mirror_info("Engine started");
-#ifdef _WIN32
-    {
-        WORD   wVersionRequested;   // requested version WinSock API
-        WSADATA wsadata;            // Windows Sockets API data
-        int stat;
-        wVersionRequested = 0x0101;
-        stat = WSAStartup(wVersionRequested, &wsadata);
-
-        if (stat != 0) {
-            printf("Winsock not found!\n");
-            return;
-
-        } else
-
-            if (LOBYTE(wsadata.wVersion) != 1  && HIBYTE(wsadata.wVersion) != 1) {
-                printf("WINSOCK.DLL does not support version 1.1\n");
-                WSACleanup();
-                return;
-            }
-    }
-
-#endif
     wrapper_loop(NULL, NULL, NULL, 0, 0, 0, 0, NULL, 0);
 }
 
@@ -98,7 +67,6 @@ static void wrapper_init()
 char* wrapper_query(void *carg, httrackp *opt, char* question)
 {
 //char* __cdecl htsshow_query(char* question) {
-//  static char s[12]="";
     int res;
     QString q = QString("%1Press <Y><Enter> to confirm, <N><Enter> to abort").arg(question);
     res = QMessageBox::question(NULL, "Question", q);
@@ -111,7 +79,6 @@ char* wrapper_query(void *carg, httrackp *opt, char* question)
 char* wrapper_query2(void *carg, httrackp *opt,  char* question)
 {
 //char* __cdecl htsshow_query(char* question) {
-//  static char s[12]="";
     int res;
     QString q = QString("%1Press <Y><Enter> to confirm, <N><Enter> to abort").arg(question);
     res = QMessageBox::question(NULL, "Question", q);
@@ -124,7 +91,6 @@ char* wrapper_query2(void *carg, httrackp *opt,  char* question)
 char* wrapper_query3(void *carg, httrackp *opt,  char* question)
 {
 //char* __cdecl htsshow_query(char* question) {
-//  static char s[12]="";
     int res;
     QString q = QString("%1Press <Y><Enter> to confirm, <N><Enter> to abort").arg(question);
     res = QMessageBox::question(NULL, "Question", q);
@@ -191,7 +157,7 @@ int wrapper_savename(void* c, char* adr_complete, char* fil_complete, char* refe
 
 void htcommandend(void)
 {
-    mainWidget->endMirror();
+//     mainWidget->endMirror();
 }
 
 
@@ -296,24 +262,17 @@ void htinfo_mirror_info(char *c)
 
 int scan_end(void)
 {
-    mainWidget->nextPage();// activatePage(5);
+    mainWidget->nextPage();
 }
 
 
-/*int   (* t_hts_htmlcheck_loop)(t_hts_callbackarg *carg, httrackp *opt,
-                                       lien_back* back, int back_max, int back_index,
-                                       int lien_tot, int lien_ntot,
-                                       int stat_time, hts_stat_struct* stats); {*/
+
 int  wrapper_loop(void *carg, httrackp *opt, lien_back* back, int back_max, int back_index, int lien_tot,  int lien_ntot, int stat_time, hts_stat_struct* stats)      // appel� � chaque boucle de HTTrack
 {
     static TStamp prev_mytime = 0; /* ok */
-//     static t_InpInfo SInfo;
-    //     static t_InpInfo mainWidget->SInfo; /* ok */
-    //
     TStamp mytime;
     long int rate = 0;
     char st[256];
-    char chaine_cat[512];
     //
     int stat_written = -1;
     int stat_updated = -1;
@@ -326,8 +285,6 @@ int  wrapper_loop(void *carg, httrackp *opt, lien_back* back, int back_max, int 
     LLint stat_bytes = -1;
     LLint stat_bytes_recv = -1;
     int irate = -1;
-
-//     mainWidget->mutex.lock();
 
     ASSERT(stats)
 
@@ -353,44 +310,38 @@ int  wrapper_loop(void *carg, httrackp *opt, lien_back* back, int back_max, int 
         // en cas de manque de time
         mainWidget->SInfo.refresh = 1;
         mainWidget->SInfo.stat_timestart = mtime_local();
-//         mainWidget->mutex.unlock();
         return 1;
     }
 
-    if ((termine) || (termine_requested)) {
+    if (termine || termine_requested) {
         mainWidget->SInfo.refresh=0;      // pas de refresh
         termine_requested=1;
-//         mainWidget->mutex.unlock();
         return 0;
     }
 
-    if (stat_written>=0) {
+    if (stat_written >= 0) {
         mainWidget->SInfo.stat_written=stat_written;
     }
-    if (stat_updated>=0) {
+    if (stat_updated >= 0) {
         mainWidget->SInfo.stat_updated=stat_updated;
     }
-    if (stat_errors>=0) {
+    if (stat_errors >= 0) {
         mainWidget->SInfo.stat_errors=stat_errors;
     }
-    if (stat_warnings>=0) {
+    if (stat_warnings >= 0) {
         mainWidget->SInfo.stat_warnings=stat_warnings;
     }
-    if (stat_infos>=0) {
+    if (stat_infos >= 0) {
         mainWidget->SInfo.stat_infos=stat_infos;
     }
 
 
     if (!mainWidget->SInfo.ask_refresh) {
-//         mainWidget->mutex.unlock();
         return 0;
     }
 
-
-//     mainWidget->SInfo.ask_refresh=0;
-
     // initialiser ft
-    if ((stat_nsocket==-1)) {
+    if (stat_nsocket == -1) {
         if (mainWidget->SInfo.ft==-1) {
             mainWidget->SInfo.ft=stat_time;
         }
@@ -398,7 +349,7 @@ int  wrapper_loop(void *carg, httrackp *opt, lien_back* back, int back_max, int 
 
     mytime = mtime_local();
 
-    if (stat_time<0) {
+    if (stat_time < 0) {
         mainWidget->SInfo.stat_time=(int)(mytime-mainWidget->SInfo.stat_timestart);
     }
 
@@ -436,25 +387,10 @@ int  wrapper_loop(void *carg, httrackp *opt, lien_back* back, int back_max, int 
     if (nbk >= 0) {
         mainWidget->SInfo.stat_back = nbk;
     }
-    if (stat_written >= 0) {
-        mainWidget->SInfo.stat_written = stat_written;
-    }
-    if (stat_updated >= 0) {
-        mainWidget->SInfo.stat_updated = stat_updated;
-    }
-    if (stat_errors >= 0) {
-        mainWidget->SInfo.stat_errors = stat_errors;
-    }
-    if (stat_warnings >= 0) {
-        mainWidget->SInfo.stat_warnings = stat_warnings;
-    }
-    if (stat_infos >= 0) {
-        mainWidget->SInfo.stat_infos = stat_infos;
-    }
 
     strc_int2bytes2 strc, strc2, strc3;
 
-    if ( !(((mytime - prev_mytime)>100) || ((mytime - prev_mytime)<0)) ) {
+    if (!(((mytime - prev_mytime)>100) || ((mytime - prev_mytime)<0))) {
         return (mainWidget->termine == 0);
     }
 
@@ -466,11 +402,8 @@ int  wrapper_loop(void *carg, httrackp *opt, lien_back* back, int back_max, int 
 
     // parcourir registre des liens
     if (back_index < 0) {    // seulement si index pass�
-//         mainWidget->mutex.unlock();
         return (mainWidget->termine == 0);
     }
-
-    int M=32;         // idem
 
     for (int i = 0; i < NStatsBuffer; i++) {
         mainWidget->StatsBuffer[i].state = ""; // etat
@@ -627,9 +560,6 @@ int  wrapper_loop(void *carg, httrackp *opt, lien_back* back, int back_max, int 
 
     mainWidget->SInfo.refresh=1;
 
-//     mainWidget->mutex.unlock();
-//       }
-
     return (mainWidget->termine == 0);
 }
 
@@ -686,25 +616,19 @@ void httraq_main()
 {
     int r; // result
 
-//     while((!inprogress) && (!termine)) Sleep(10);
-//     if (inprogress)
-//         while ((!inprogress->m_hWnd) || (termine)) Sleep(10);   // attendre formulaire
-
     hts_init();
 
 // #ifndef _DEBUG
 //     __try
 // #endif
     {
-        mainWidget->timerProgressUpdate->start(100);
-
         mainWidget->global_opt = hts_create_opt();
 
         htswrap_add(mainWidget->global_opt, "init", (void*)wrapper_init);
         htswrap_add(mainWidget->global_opt, "uninit", (void*) wrapper_uninit);
         htswrap_add(mainWidget->global_opt, "start", (void*) wrapper_start);
         htswrap_add(mainWidget->global_opt, "end", (void*) wrapper_end);
-        htswrap_add(mainWidget->global_opt, "chopt", (void*) wrapper_chopt);
+        htswrap_add(mainWidget->global_opt, "chopt", (void*) wrapper_chopt); // change options
         htswrap_add(mainWidget->global_opt, "preprocess", (void*)wrapper_preprocesshtml);
         htswrap_add(mainWidget->global_opt, "postprocess", (void*)wrapper_postprocesshtml);
         htswrap_add(mainWidget->global_opt, "check_html", (void*) wrapper_checkhtml);
@@ -720,29 +644,6 @@ void httraq_main()
 
 
         string cmdPar = mainWidget->cmdOpt.toAscii().data();
-        //     qDebug() << mainWidget->cmdOpt;
-        //   char _argv[][256];// = {"httraqt" , "http://www.heise.de" , "-r2" , "+*" , ""  };
-        //   char* argv[256];//      = {NULL           , NULL    , NULL  , NULL        , NULL};
-#if 0
-        int i;
-        //   int argc = 0;
-        //   httrackp *opt;
-        //   int ret;
-        mainWidget->argc = 1;
-        mainWidget->argv[mainWidget->argc++] = (char*)"httraqt";
-
-        for (i = 0; i < mainWidget->lst.size(); ++i) {
-            if (mainWidget->lst.at(i).length() == 0) {
-                continue;
-            }
-
-            qDebug() << mainWidget->lst.at(i) << mainWidget->argc;
-
-            mainWidget->argv[mainWidget->argc++] = (char*) mainWidget->lst.at(i).toLatin1().data();
-
-            mainWidget->argv[mainWidget->argc] = NULL;
-        }
-#endif
         // couper en morceaux
         char **argv;
         int argvAlloc = 1024;
@@ -757,7 +658,7 @@ void httraq_main()
                     argv = (char**) realloc(argv, argvAlloc * sizeof(char*));
                     if (argv == NULL) break;
                 }
-                //             qDebug() << p << argc;
+                
                 argv[argc++]=p;
                 argv[argc]= NULL;
 
@@ -777,8 +678,6 @@ void httraq_main()
 //         r = -100;
 //     }
 // #endif
-
-    mainWidget->timerProgressUpdate->stop();
 
     hts_free_opt(mainWidget->global_opt);
     mainWidget->global_opt = NULL;

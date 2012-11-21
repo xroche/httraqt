@@ -886,7 +886,8 @@ void HTTraQt::activatePage(int pageNum)
                 //     if (thirdWidget->testIt() == false)
 //       return;
             }
-
+            
+            timerProgressUpdate->start(100);
             currentTab = 4;
 
             //actions
@@ -898,6 +899,8 @@ void HTTraQt::activatePage(int pageNum)
         }
         case 5: { // log tab
             currentTab = 5;
+            
+            timerProgressUpdate->stop();
 
             // actions
             menuMirror->setEnabled(false);
@@ -1331,11 +1334,10 @@ void HTTraQt::profile_decode(QString& from)
     from.replace("%%", "%");
 }
 
-
+#if 0
 /** Informe que le mirror est terminé */
 void HTTraQt::endMirror()
 {
-#if 0
     pthread_t threads2[1];
     int rc2 ;
     int action;
@@ -1356,9 +1358,8 @@ void HTTraQt::endMirror()
     } else {
         puts("Download terminated.");
     }
-#endif
 }
-
+#endif
 
 void HTTraQt::SetProfile(QString variName, int &val)
 {
