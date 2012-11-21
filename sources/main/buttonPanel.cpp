@@ -47,7 +47,7 @@ void buttonPanel::onStop()
     if (mainWidget->currentTab == 3 || mainWidget->currentTab == 1)
         mainWidget->onCancelAll();
 
-    if (mainWidget->currentTab == 5)
+    if (mainWidget->currentTab == 5 || mainWidget->currentTab == 0)
         mainWidget->onQuit();
 }
 

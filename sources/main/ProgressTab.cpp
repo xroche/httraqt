@@ -380,12 +380,9 @@ void ProgressTab::inProcessRefresh()
         ti->setText(translateString("Waiting for specific hour to start"));
 
 //         QProgressBar *p = (QProgressBar *) tableWidget->cellWidget(1, 3);
-
 //         p->setRange(0, mainWidget->SInfo.ft);
-
 //         p->setValue(mainWidget->SInfo.ft - mainWidget->SInfo.stat_time);     // temps restant
 
-        // SetDlgItemTextCP(inprogress, IDC_nm1,_SN(ft));
         if (icn /*&& ( !this_CSplitterFrame->iconifie )*/) {    // minimise mais pas en icone
             info.sprintf("[%d s]", mainWidget->SInfo.stat_time);
         } else {
@@ -396,7 +393,7 @@ void ProgressTab::inProcessRefresh()
         if (icn) {    // iconmodus
             info = QString("[" +  lnk + "]");
         } else {
-            QString  byteb ;
+            QString byteb;
             if (mainWidget->SInfo.stat_bytes > 1e6) {
                 byteb = QString().sprintf("%.2f MB", mainWidget->SInfo.stat_bytes/1e6);       // bytes
             } else {
@@ -406,9 +403,9 @@ void ProgressTab::inProcessRefresh()
 
             if (byteb.length() > 0) {
                 info.replace("%s,", QString(lnk + ","));
-                info.replace("%s ", QString(byteb + " "));
+                info.replace("%s", QString(byteb));
             } else {
-                info.replace("%s, %s", lnk);
+                info.replace(", %s", lnk);
             }
         }
     }
