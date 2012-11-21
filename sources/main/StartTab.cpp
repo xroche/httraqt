@@ -40,8 +40,10 @@ StartTab::StartTab(QWidget *parent)
 
 void StartTab::translate()
 {
+    QString v;
     label01->setText(translateString(guiText));
-    l_version->setText(PROGRAM_VERSION);
+    v = QString().sprintf("%s %s (%s)", PROGRAM_NAME, PROGRAM_VERSION, PROGRAM_DATE);
+    l_version->setText(v);
 }
 
 

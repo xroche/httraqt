@@ -41,22 +41,56 @@ buttonPanel::buttonPanel(QWidget *parent)
 
 void buttonPanel::onStop()
 {
-    (*(ProgressTab*)mainWidget->widgets[4]).onStopAll();
+    if (mainWidget->currentTab == 4)
+        (*(ProgressTab*)mainWidget->widgets[4]).onStopAll();
+
+    if (mainWidget->currentTab == 3 || mainWidget->currentTab == 1)
+        mainWidget->onCancelAll();
+
+    if (mainWidget->currentTab == 5)
+        mainWidget->onQuit();
 }
 
 
 void buttonPanel::translate()
 {
-    saveButton->setText(translateString(_SAVE));
-    saveButton->setToolTip(translateString(_SAVE_PREFS));
     backButton->setText(translateString(_PREVIOUS));
-    backButton->setToolTip(translateString(_PREVIOUS));
-    nextButton->setText(translateString(_NEXT));
-    nextButton->setToolTip(translateString(_NEXT));
-    stopButton->setText(translateString(_STOP));
-    stopButton->setToolTip(translateString(_STOPMIRR));
     helpButton->setText(translateString(_HELP));
-    helpButton->setToolTip(translateString(_HELP));
+
+    switch (mainWidget->currentTab) {
+        case 0: { // start tab
+            nextButton->setText(translateString(_NEXT));
+            stopButton->setText(translateString(_QUIT));
+            break;
+        }
+        case 1: {
+            nextButton->setText(translateString(_NEXT));
+            stopButton->setText(translateString(_CANCEL));
+            break;
+        }
+        case 2: { // options tab
+            nextButton->setText(translateString(_NEXT));
+            stopButton->setText(translateString(_CANCEL));
+            break;
+        }
+        case 3: { // confirm tab
+            nextButton->setText(translateString(_READY));
+            stopButton->setText(translateString(_CANCEL));
+            break;
+        }
+        case 4: { // progress tab
+            nextButton->setText(translateString(_NEXT));
+            stopButton->setText(translateString(_STOP));
+            break;
+        }
+        case 5: { // log tab
+            nextButton->setText(translateString(_READY));
+            stopButton->setText(translateString(_QUIT));
+            break;
+        }
+        default:
+            break;
+    }
 }
 
 
@@ -66,48 +100,44 @@ void buttonPanel::onPage()
         case 0: { // start tab
             backButton->setEnabled(false);
             stopButton->setEnabled(false);
-            saveButton->setEnabled(false);
             nextButton->setEnabled(true);
             break;
         }
         case 1: { // new project tab
             backButton->setEnabled(true);
-            stopButton->setEnabled(false);
-            saveButton->setEnabled(false);
+            stopButton->setEnabled(true);
             nextButton->setEnabled(true);
             break;
         }
         case 2: { // options tab
             backButton->setEnabled(true);
-            saveButton->setEnabled(true);
-            stopButton->setEnabled(false);
+            stopButton->setEnabled(true);
             nextButton->setEnabled(true);
             break;
         }
         case 3: { // confirm tab
             backButton->setEnabled(true);
-            saveButton->setEnabled(true);
-            stopButton->setEnabled(false);
+            stopButton->setEnabled(true);
             nextButton->setEnabled(true);
             break;
         }
         case 4: { // progress tab
-            backButton->setEnabled(true);
-            saveButton->setEnabled(true);
+            backButton->setEnabled(false);
             stopButton->setEnabled(true);
             nextButton->setEnabled(false);
             break;
         }
         case 5: { // log tab
             backButton->setEnabled(true);
-            stopButton->setEnabled(false);
-            saveButton->setEnabled(false);
+            stopButton->setEnabled(true);
             nextButton->setEnabled(false);
             break;
         }
         default:
             break;
     }
+
+    translate();
 }
 
 
@@ -125,7 +155,10 @@ void buttonPanel::onBack()
 
 void buttonPanel::onNext()
 {
-    mainWidget->activatePage(mainWidget->currentTab + 1);
+    if (mainWidget->currentTab == 5 )
+        mainWidget->activatePage(0);
+    else
+        mainWidget->activatePage(mainWidget->currentTab + 1);
     onPage();
 }
 

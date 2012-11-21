@@ -658,7 +658,7 @@ void httraq_main()
                     argv = (char**) realloc(argv, argvAlloc * sizeof(char*));
                     if (argv == NULL) break;
                 }
-                
+
                 argv[argc++]=p;
                 argv[argc]= NULL;
 

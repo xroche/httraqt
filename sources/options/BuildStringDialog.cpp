@@ -53,8 +53,8 @@ void BuildStringDialog::onOk()
 void BuildStringDialog::initTextPoints()
 {
     QString st;
-    label->setText(translateString(L_Q2));
-    label_2->setText(translateString(L_Q3));
+    label->setText(translateString(_Q2));
+    label_2->setText(translateString(_Q3));
 
     mainWidget->GetProfile("BuildString", st);
     lineEdit->setText(st);

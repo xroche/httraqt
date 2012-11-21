@@ -438,7 +438,7 @@ void HTTraQt::recent()
 
 void HTTraQt::loadDefaultOptions()
 {
-    if (QMessageBox::question( this, "Question", _LOADDEFAULT, QMessageBox::No|QMessageBox::Yes) == QMessageBox::Yes){
+    if (QMessageBox::question( this, "Question", _LOADDEFAULT, QMessageBox::No|QMessageBox::Yes) == QMessageBox::Yes) {
         readSettings(true);
     }
 }
@@ -446,7 +446,7 @@ void HTTraQt::loadDefaultOptions()
 
 void HTTraQt::saveDefaultOptions()
 {
-    if (QMessageBox::question( this, "Question", _SAVEDEFAULT, QMessageBox::No|QMessageBox::Yes) == QMessageBox::Yes){
+    if (QMessageBox::question( this, "Question", _SAVEDEFAULT, QMessageBox::No|QMessageBox::Yes) == QMessageBox::Yes) {
         writeSettings(true); // global options
     }
 }
@@ -454,7 +454,7 @@ void HTTraQt::saveDefaultOptions()
 
 void HTTraQt::resetToDefault()
 {
-    if (QMessageBox::question( this, "Question", _RESETDEFAULT, QMessageBox::No|QMessageBox::Yes) == QMessageBox::Yes){
+    if (QMessageBox::question( this, "Question", _RESETDEFAULT, QMessageBox::No|QMessageBox::Yes) == QMessageBox::Yes) {
         resetDefaultOptions();
     }
 }
@@ -509,7 +509,7 @@ void HTTraQt::hideWindow()
 
 
 // this is only possible, if programm installed in home directory, like firefox
-// in other case only display information about update, 
+// in other case only display information about update,
 // normal updates only from repository
 void HTTraQt::checkUpdates()
 {
@@ -820,6 +820,12 @@ void HTTraQt::nextPage(void)
     activatePage(currentTab + 1);
 }
 
+void HTTraQt::onCancelAll()
+{
+}
+void HTTraQt::onQuit()
+{
+}
 
 void HTTraQt::activatePage(int pageNum)
 {
@@ -896,7 +902,7 @@ void HTTraQt::activatePage(int pageNum)
                 //     if (thirdWidget->testIt() == false)
 //       return;
             }
-            
+
             timerProgressUpdate->start(100);
             currentTab = 4;
 
@@ -909,7 +915,7 @@ void HTTraQt::activatePage(int pageNum)
         }
         case 5: { // log tab
             currentTab = 5;
-            
+
             timerProgressUpdate->stop();
 
             // actions

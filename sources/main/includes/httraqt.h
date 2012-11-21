@@ -108,6 +108,8 @@ class HTTraQt: public QMainWindow, public Ui_MainWindow
         ~HTTraQt();
         bool rebuildWorkDirView();
         void activatePage(int pagenum);
+        void onCancelAll();
+        void onQuit();
         void prevPage(void);
         void nextPage(void);
         bool getLangTable();
