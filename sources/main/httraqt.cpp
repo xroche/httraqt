@@ -387,8 +387,8 @@ void HTTraQt::createActions()
     hideAct->setStatusTip(tr("Hide"));
     connect(hideAct, SIGNAL(triggered()), this, SLOT(hideWindow()));
 
-    winStatusAct->setStatusTip(tr("Status Bar"));
-    connect(winStatusAct, SIGNAL(triggered()), this, SLOT(windowStatusBar()));
+//     winStatusAct->setStatusTip(tr("Status Bar"));
+//     connect(winStatusAct, SIGNAL(triggered()), this, SLOT(windowStatusBar()));
 
 //     checkAct->setShortcut ( tr ( "Ctrl+U" ) );
     checkAct->setStatusTip(tr("Check program updates..."));
@@ -438,26 +438,37 @@ void HTTraQt::recent()
 
 void HTTraQt::loadDefaultOptions()
 {
+    if (QMessageBox::question( this, "Question", _LOADDEFAULT, QMessageBox::No|QMessageBox::Yes) == QMessageBox::Yes){
+        readSettings(true);
+    }
 }
 
 
 void HTTraQt::saveDefaultOptions()
 {
+    if (QMessageBox::question( this, "Question", _SAVEDEFAULT, QMessageBox::No|QMessageBox::Yes) == QMessageBox::Yes){
+        writeSettings(true); // global options
+    }
 }
 
 
 void HTTraQt::resetToDefault()
 {
+    if (QMessageBox::question( this, "Question", _RESETDEFAULT, QMessageBox::No|QMessageBox::Yes) == QMessageBox::Yes){
+        resetDefaultOptions();
+    }
 }
 
 
 void HTTraQt::loadOptions()
 {
+//     QFileDialog
 }
 
 
 void HTTraQt::saveOptionsAs()
 {
+    //     QFileDialog
 }
 
 
@@ -488,24 +499,23 @@ void HTTraQt::viewTransfers()
 
 void HTTraQt::hideWindow()
 {
+    // to system tray
 }
 
 
-void HTTraQt::windowStatusBar()
-{
-}
+// void HTTraQt::windowStatusBar()
+// {
+// }
 
 
-void HTTraQt::splitWindow()
-{
-}
-
-
+// this is only possible, if programm installed in home directory, like firefox
+// in other case only display information about update, 
+// normal updates only from repository
 void HTTraQt::checkUpdates()
 {
 }
 
-
+// zeige hilfe
 void HTTraQt::contens()
 {
 }
@@ -1334,32 +1344,6 @@ void HTTraQt::profile_decode(QString& from)
     from.replace("%%", "%");
 }
 
-#if 0
-/** Informe que le mirror est terminé */
-void HTTraQt::endMirror()
-{
-    pthread_t threads2[1];
-    int rc2 ;
-    int action;
-
-    GetProfile("CurrentAction", action);
-
-
-    hide();
-
-    if (!((action == 2) || (action == 4))) {
-        //pthread_cancel(threads[0]);
-
-        rc2 = pthread_create(&threads2[0], NULL, pth_showlog, (void *)0);
-        if (rc2) {
-            printf("ERROR; return code from pthread_create() is %d\n", rc2);
-            exit(-1);
-        }
-    } else {
-        puts("Download terminated.");
-    }
-}
-#endif
 
 void HTTraQt::SetProfile(QString variName, int &val)
 {

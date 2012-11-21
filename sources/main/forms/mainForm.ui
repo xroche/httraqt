@@ -208,7 +208,6 @@
     </property>
     <addaction name="hideAct"/>
     <addaction name="separator"/>
-    <addaction name="winStatusAct"/>
    </widget>
    <widget class="QMenu" name="menuHelp">
     <property name="title">

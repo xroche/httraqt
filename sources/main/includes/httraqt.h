@@ -165,8 +165,7 @@ class HTTraQt: public QMainWindow, public Ui_MainWindow
         void viewErrorLog();
         void viewTransfers();
         void hideWindow();
-        void windowStatusBar();
-        void splitWindow();
+//         void windowStatusBar();
         bool readLangDir();
         void checkUpdates();
         void contens();
