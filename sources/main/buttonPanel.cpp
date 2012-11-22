@@ -35,7 +35,7 @@ buttonPanel::buttonPanel(QWidget *parent)
     connect(stopButton, SIGNAL(clicked()), this, SLOT(onStop()));
     connect(helpButton, SIGNAL(clicked()), this, SLOT(onHelp()));
 
-    onPage();
+    onButtons();
 }
 
 
@@ -63,7 +63,7 @@ void buttonPanel::translate()
             stopButton->setText(translateString(_QUIT));
             break;
         }
-        case 1: {
+        case 1: { // select proj tab
             nextButton->setText(translateString(_NEXT));
             stopButton->setText(translateString(_CANCEL));
             break;
@@ -94,48 +94,19 @@ void buttonPanel::translate()
 }
 
 
-void buttonPanel::onPage()
+void buttonPanel::onButtons()
 {
-    switch (mainWidget->currentTab) {
-        case 0: { // start tab
-            backButton->setEnabled(false);
-            stopButton->setEnabled(false);
-            nextButton->setEnabled(true);
-            break;
-        }
-        case 1: { // new project tab
-            backButton->setEnabled(true);
-            stopButton->setEnabled(true);
-            nextButton->setEnabled(true);
-            break;
-        }
-        case 2: { // options tab
-            backButton->setEnabled(true);
-            stopButton->setEnabled(true);
-            nextButton->setEnabled(true);
-            break;
-        }
-        case 3: { // confirm tab
-            backButton->setEnabled(true);
-            stopButton->setEnabled(true);
-            nextButton->setEnabled(true);
-            break;
-        }
-        case 4: { // progress tab
-            backButton->setEnabled(false);
-            stopButton->setEnabled(true);
-            nextButton->setEnabled(false);
-            break;
-        }
-        case 5: { // log tab
-            backButton->setEnabled(true);
-            stopButton->setEnabled(true);
-            nextButton->setEnabled(false);
-            break;
-        }
-        default:
-            break;
-    }
+    unsigned char mask[8] = {0x04, 0x07, 0x07, 0x07, 0x02, 0x00};
+    unsigned char m;
+    
+    if (mainWidget->currentTab > 5)
+        return;
+    
+    m = mask[mainWidget->currentTab];
+    
+    backButton->setEnabled((m & 0x01));
+    stopButton->setEnabled((m & 0x02));
+    nextButton->setEnabled((m & 0x04));
 
     translate();
 }
@@ -149,16 +120,17 @@ void buttonPanel::onHelp()
 void buttonPanel::onBack()
 {
     mainWidget->activatePage(mainWidget->currentTab - 1);
-    onPage();
+    onButtons();
 }
 
 
 void buttonPanel::onNext()
 {
-    if (mainWidget->currentTab == 5 )
+    if (mainWidget->currentTab == 5)
         mainWidget->activatePage(0);
     else
         mainWidget->activatePage(mainWidget->currentTab + 1);
-    onPage();
+    
+    onButtons();
 }
 

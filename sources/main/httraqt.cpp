@@ -438,7 +438,7 @@ void HTTraQt::recent()
 
 void HTTraQt::loadDefaultOptions()
 {
-    if (QMessageBox::question( this, "Question", _LOADDEFAULT, QMessageBox::No|QMessageBox::Yes) == QMessageBox::Yes) {
+    if (QMessageBox::question(this, "Question", _LOADDEFAULT, QMessageBox::No|QMessageBox::Yes) == QMessageBox::Yes) {
         readSettings(true);
     }
 }
@@ -446,7 +446,7 @@ void HTTraQt::loadDefaultOptions()
 
 void HTTraQt::saveDefaultOptions()
 {
-    if (QMessageBox::question( this, "Question", _SAVEDEFAULT, QMessageBox::No|QMessageBox::Yes) == QMessageBox::Yes) {
+    if (QMessageBox::question(this, "Question", _SAVEDEFAULT, QMessageBox::No|QMessageBox::Yes) == QMessageBox::Yes) {
         writeSettings(true); // global options
     }
 }
@@ -454,7 +454,7 @@ void HTTraQt::saveDefaultOptions()
 
 void HTTraQt::resetToDefault()
 {
-    if (QMessageBox::question( this, "Question", _RESETDEFAULT, QMessageBox::No|QMessageBox::Yes) == QMessageBox::Yes) {
+    if (QMessageBox::question(this, "Question", _RESETDEFAULT, QMessageBox::No|QMessageBox::Yes) == QMessageBox::Yes) {
         resetDefaultOptions();
     }
 }
@@ -820,12 +820,17 @@ void HTTraQt::nextPage(void)
     activatePage(currentTab + 1);
 }
 
+
 void HTTraQt::onCancelAll()
 {
 }
+
+
 void HTTraQt::onQuit()
 {
+    quit();
 }
+
 
 void HTTraQt::activatePage(int pageNum)
 {

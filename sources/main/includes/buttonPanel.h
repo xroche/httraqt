@@ -40,7 +40,7 @@ class buttonPanel: public QWidget, public Ui_buttonsForm
         void onBack();
 
     private:
-        void onPage();
+        void onButtons();
 };
 
 #endif
