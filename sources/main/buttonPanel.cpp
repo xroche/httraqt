@@ -98,12 +98,12 @@ void buttonPanel::onButtons()
 {
     unsigned char mask[8] = {0x04, 0x07, 0x07, 0x07, 0x02, 0x00};
     unsigned char m;
-    
+
     if (mainWidget->currentTab > 5)
         return;
-    
+
     m = mask[mainWidget->currentTab];
-    
+
     backButton->setEnabled((m & 0x01));
     stopButton->setEnabled((m & 0x02));
     nextButton->setEnabled((m & 0x04));
@@ -130,7 +130,7 @@ void buttonPanel::onNext()
         mainWidget->activatePage(0);
     else
         mainWidget->activatePage(mainWidget->currentTab + 1);
-    
+
     onButtons();
 }
 
