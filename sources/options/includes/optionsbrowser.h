@@ -23,6 +23,8 @@
 #define OPTIONSBROWSER_H
 
 #include <QWidget>
+
+#include "./OptionsDialog.h"
 #include "ui_OptionsBrowser.h"
 
 class optionsBrowser : public QWidget, private Ui::browserForm
@@ -47,7 +49,8 @@ class optionsBrowser : public QWidget, private Ui::browserForm
 
     protected slots:
         /*$PROTECTED_SLOTS$*/
-
+    private:
+        QVector<trWidgets>* opts;
 };
 
 #endif

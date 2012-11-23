@@ -24,6 +24,8 @@
 
 #include <QWidget>
 #include <QString>
+
+#include "./OptionsDialog.h"
 #include "ui_OptionsFlow.h"
 
 
@@ -49,7 +51,8 @@ class optionsFlow : public QWidget, private Ui::flowForm
 
     protected slots:
         /*$PROTECTED_SLOTS$*/
-
+    private:
+        QVector<trWidgets>* opts;
 };
 
 #endif

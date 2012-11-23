@@ -24,8 +24,9 @@
 
 #include <QWidget>
 #include <QString>
+
 #include "ui_OptionsSpider.h"
-#include "../../main/includes/httraqt.h"
+#include "./OptionsDialog.h"
 
 
 class optionsSpider : public QWidget, private Ui::spiderForm
@@ -47,7 +48,8 @@ class optionsSpider : public QWidget, private Ui::spiderForm
 
     protected slots:
         /*$PROTECTED_SLOTS$*/
-
+    private:
+        QVector<trWidgets>* opts;
 };
 
 #endif

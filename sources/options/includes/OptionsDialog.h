@@ -19,9 +19,28 @@
  * License along with HTTraQt. If not, see  http://www.gnu.org/licenses    *
  ***************************************************************************/
 
+#include <QWidget>
+#include <QString>
+#include <QVariant>
+
+#ifndef OPTIONS_H
+#define OPTIONS_H
+
+struct trWidgets {
+    QWidget*  wg;
+    QString   gui_string;
+    QString   idString;
+    short     wtype;
+    short     opttype; // bool, num or string
+    QVariant  value;
+};
+
+#endif
+
 #ifndef OPTIONSDIALOG_H
 #define OPTIONSDIALOG_H
 
+#include "../../main/includes/httraqt.h"
 #include "ui_OptionsDialog.h"
 // #include "ui_optionsBuild.h"
 
@@ -38,15 +57,6 @@
 #include "optionsmime.h"
 
 #define OPTION_SITES 11
-
-struct trWidgets {
-    QWidget*  wg;
-    QString   gui_string;
-    QString   idString;
-    short     wtype;
-    short     opttype; // bool, num or string
-    QVariant  value;
-};
 
 
 #define CHECKBOX 0

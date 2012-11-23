@@ -23,9 +23,9 @@
 #define OPTIONSEXPERTS_H
 
 #include <QWidget>
-#include "ui_OptionsExperts.h"
 
-#include "../../main/includes/httraqt.h"
+#include "ui_OptionsExperts.h"
+#include "./OptionsDialog.h"
 
 
 class optionsExperts : public QWidget, private Ui::expertsForm
@@ -48,7 +48,8 @@ class optionsExperts : public QWidget, private Ui::expertsForm
 
     protected slots:
         /*$PROTECTED_SLOTS$*/
-
+    private:
+        QVector<trWidgets>* opts;
 };
 
 #endif

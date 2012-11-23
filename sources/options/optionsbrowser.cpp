@@ -106,6 +106,8 @@ optionsBrowser::optionsBrowser(QWidget* parent, Qt::WFlags fl)
 
     label1054->addItems(footer);
 
+    opts = &((OptionsDialog*)(parentDialog))->_tabTextInfos;
+
     initTextPoints();
 }
 
@@ -116,22 +118,22 @@ optionsBrowser::~optionsBrowser()
 void optionsBrowser::initTextPoints()
 {
     // in this case we dont need the std=c++0x option to activate
-    ((OptionsDialog*)(parentDialog))->_tabTextInfos << (trWidgets) {
+    *opts << (trWidgets) {
         label1196, _BROWS_ID, "", LABEL, NOTYPE, 0
     };
-    ((OptionsDialog*)(parentDialog))->_tabTextInfos << (trWidgets) {
+    *opts << (trWidgets) {
         label1196_2, _OS_ID, "", LABEL, NOTYPE, 0
     };
-    ((OptionsDialog*)(parentDialog))->_tabTextInfos << (trWidgets) {
+    *opts << (trWidgets) {
         label1197, _HTML_FOOT, "", LABEL, NOTYPE, 0
     };
-    ((OptionsDialog*)(parentDialog))->_tabTextInfos << (trWidgets) {
+    *opts << (trWidgets) {
         label1053, "", "UserID", COMBOBOX, TEXT, ""
     };
-    ((OptionsDialog*)(parentDialog))->_tabTextInfos << (trWidgets) {
+    *opts << (trWidgets) {
         label1053_2, "", "osID", COMBOBOX, TEXT, ""
     };
-    ((OptionsDialog*)(parentDialog))->_tabTextInfos << (trWidgets) {
+    *opts << (trWidgets) {
         label1054, "", "Footer", COMBOBOX, TEXT, ""
     };
 }

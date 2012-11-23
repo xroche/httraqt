@@ -97,6 +97,7 @@ typedef struct {
 } t_StatsBuffer;
 
 
+
 QString translateString(const QString id);
 
 class HTTraQt: public QMainWindow, public Ui_MainWindow

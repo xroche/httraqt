@@ -23,7 +23,6 @@
 #define BUTTONPANEL_H
 
 #include "ui_buttonPanel.h"
-// #include "httraq.h"
 
 
 class buttonPanel: public QWidget, public Ui_buttonsForm

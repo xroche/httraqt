@@ -49,6 +49,8 @@ optionsExperts::optionsExperts(QWidget* parent, Qt::WFlags fl)
     sl = t.split("\n");
     label1049->addItems(sl);
 
+    opts = &((OptionsDialog*)(parentDialog))->_tabTextInfos;
+
     initTextPoints();
 }
 
@@ -59,37 +61,37 @@ optionsExperts::~optionsExperts()
 
 void optionsExperts::initTextPoints()
 {
-    ((OptionsDialog*)(parentDialog))->_tabTextInfos << (trWidgets) {
+    *opts << (trWidgets) {
         label1257, _ONLY_EXPERTS, "", LABEL, NOTYPE, 0
     };
-    ((OptionsDialog*)(parentDialog))->_tabTextInfos << (trWidgets) {
+    *opts << (trWidgets) {
         label1193, _PRIM_SCAN, "", LABEL, NOTYPE, 0
     };
-    ((OptionsDialog*)(parentDialog))->_tabTextInfos << (trWidgets) {
+    *opts << (trWidgets) {
         label1200, _TRAVEL_MODE, "", LABEL, NOTYPE, 0
     };
-    ((OptionsDialog*)(parentDialog))->_tabTextInfos << (trWidgets) {
+    *opts << (trWidgets) {
         label1201, _GLOBAL_TRAVEL, "", LABEL, NOTYPE, 0
     };
-    ((OptionsDialog*)(parentDialog))->_tabTextInfos << (trWidgets) {
+    *opts << (trWidgets) {
         label1202, _REWRITE_LINKS, "", LABEL, NOTYPE, 0
     };
-    ((OptionsDialog*)(parentDialog))->_tabTextInfos << (trWidgets) {
+    *opts << (trWidgets) {
         label1046, "", "PrimaryScan", COMBOBOX, INTEGER, 0
     };
-    ((OptionsDialog*)(parentDialog))->_tabTextInfos << (trWidgets) {
+    *opts << (trWidgets) {
         label1047, "", "Travel", COMBOBOX, INTEGER, 0
     };
-    ((OptionsDialog*)(parentDialog))->_tabTextInfos << (trWidgets) {
+    *opts << (trWidgets) {
         label1048, "", "GlobalTravel", COMBOBOX, INTEGER, 0
     };
-    ((OptionsDialog*)(parentDialog))->_tabTextInfos << (trWidgets) {
+    *opts << (trWidgets) {
         label1049, "", "RewriteLinks", COMBOBOX, INTEGER, 0
     };
-    ((OptionsDialog*)(parentDialog))->_tabTextInfos << (trWidgets) {
+    *opts << (trWidgets) {
         label1029, _USE_CACHE, "Cache", CHECKBOX, BOOLEAN, 0
     };
-    ((OptionsDialog*)(parentDialog))->_tabTextInfos << (trWidgets) {
+    *opts << (trWidgets) {
         label1021_2, _DEBUG_MODE, "Debug", CHECKBOX, BOOLEAN, 0
     };
 }

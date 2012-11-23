@@ -24,9 +24,9 @@
 
 #include <QWidget>
 #include <QString>
-#include "ui_OptionsMime.h"
 
-#include "../../main/includes/httraqt.h"
+#include "ui_OptionsMime.h"
+#include "./OptionsDialog.h"
 
 
 class optionsMime : public QWidget, private Ui::mimeForm
@@ -55,7 +55,8 @@ class optionsMime : public QWidget, private Ui::mimeForm
     protected slots:
         void onMIME();
         /*$PROTECTED_SLOTS$*/
-
+    private:
+        QVector<trWidgets>* opts;
 };
 
 #endif

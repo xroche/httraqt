@@ -54,6 +54,8 @@ optionsLimits::optionsLimits(QWidget* parent, Qt::WFlags fl)
     maxLinks << "" << "100000" << "200000" << "1000000" << "5000000";
     label1060->insertItems(0, maxLinks);    // max links
 
+    opts = &((OptionsDialog*)(parentDialog))->_tabTextInfos;
+
     initTextPoints();
 }
 
@@ -65,64 +67,64 @@ optionsLimits::~optionsLimits()
 void optionsLimits::initTextPoints()
 {
     // in this case we dont need the std=c++0x option to activate
-    ((OptionsDialog*)(parentDialog))->_tabTextInfos << (trWidgets) {
+    *opts << (trWidgets) {
         label1141, _MAX_FROM_ROOT, "", LABEL, NOTYPE, 0
     };
-    ((OptionsDialog*)(parentDialog))->_tabTextInfos << (trWidgets) {
+    *opts << (trWidgets) {
         label1143, _MAX_EXTERNAL, "", LABEL, NOTYPE, 0
     };
-    ((OptionsDialog*)(parentDialog))->_tabTextInfos << (trWidgets) {
+    *opts << (trWidgets) {
         label1205, _MAX_SIZE_HTML, "", LABEL, NOTYPE, 0
     };
-    ((OptionsDialog*)(parentDialog))->_tabTextInfos << (trWidgets) {
+    *opts << (trWidgets) {
         label1209_2, _MAX_SIZE_NHTML, "", LABEL, NOTYPE, 0
     };
-    ((OptionsDialog*)(parentDialog))->_tabTextInfos << (trWidgets) {
+    *opts << (trWidgets) {
         label1206, _SIZE_LIMIT, "", LABEL, NOTYPE, 0
     };
-    ((OptionsDialog*)(parentDialog))->_tabTextInfos << (trWidgets) {
+    *opts << (trWidgets) {
         label1210, _PAUSE_DOWN, "", LABEL, NOTYPE, 0
     };
-    ((OptionsDialog*)(parentDialog))->_tabTextInfos << (trWidgets) {
+    *opts << (trWidgets) {
         label1207, _MAX_TIME, "", LABEL, NOTYPE, 0
     };
-    ((OptionsDialog*)(parentDialog))->_tabTextInfos << (trWidgets) {
+    *opts << (trWidgets) {
         label1208, _MAX_RATE, "", LABEL, NOTYPE, 0
     };
-    ((OptionsDialog*)(parentDialog))->_tabTextInfos << (trWidgets) {
+    *opts << (trWidgets) {
         label1211, _MAX_CONN_SEC, "", LABEL, NOTYPE, 0
     };
-    ((OptionsDialog*)(parentDialog))->_tabTextInfos << (trWidgets) {
+    *opts << (trWidgets) {
         label1212, _MAX_LINKS, "", LABEL, NOTYPE, 0
     };
-    ((OptionsDialog*)(parentDialog))->_tabTextInfos << (trWidgets) {
+    *opts << (trWidgets) {
         label1040, "", "Depth", COMBOBOX, INTEGER, 0
     };
-    ((OptionsDialog*)(parentDialog))->_tabTextInfos << (trWidgets) {
+    *opts << (trWidgets) {
         label1041, "", "ExtDepth", COMBOBOX, INTEGER, 0
     };
-    ((OptionsDialog*)(parentDialog))->_tabTextInfos << (trWidgets) {
+    *opts << (trWidgets) {
         label1056, "", "MaxTime", COMBOBOX, INTEGER, 0
     };
-    ((OptionsDialog*)(parentDialog))->_tabTextInfos << (trWidgets) {
+    *opts << (trWidgets) {
         label1058, "", "MaxRate", COMBOBOX, INTEGER, 0
     };
-    ((OptionsDialog*)(parentDialog))->_tabTextInfos << (trWidgets) {
+    *opts << (trWidgets) {
         label1059, "", "MaxConn", COMBOBOX, INTEGER, 0
     };
-    ((OptionsDialog*)(parentDialog))->_tabTextInfos << (trWidgets) {
+    *opts << (trWidgets) {
         label1060, "", "MaxLinks", COMBOBOX, INTEGER, 0
     };
-    ((OptionsDialog*)(parentDialog))->_tabTextInfos << (trWidgets) {
+    *opts << (trWidgets) {
         label1048_2, "", "MaxHtml", EDITLINE, INTEGER, 0
     };
-    ((OptionsDialog*)(parentDialog))->_tabTextInfos << (trWidgets) {
+    *opts << (trWidgets) {
         label1066, "", "MaxOther", EDITLINE, INTEGER, 0
     };
-    ((OptionsDialog*)(parentDialog))->_tabTextInfos << (trWidgets) {
+    *opts << (trWidgets) {
         label1050, "", "MaxAll", EDITLINE, INTEGER, 0
     };
-    ((OptionsDialog*)(parentDialog))->_tabTextInfos << (trWidgets) {
+    *opts << (trWidgets) {
         label1051_2, "", "MaxWait", EDITLINE, INTEGER, 0
     };
 }

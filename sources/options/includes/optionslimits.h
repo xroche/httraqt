@@ -25,7 +25,7 @@
 #include <QWidget>
 #include <QString>
 #include "ui_OptionsLimits.h"
-#include "../../main/includes/httraqt.h"
+#include "./OptionsDialog.h"
 
 
 
@@ -50,7 +50,8 @@ class optionsLimits : public QWidget, private Ui::limitsForm
 
     protected slots:
         /*$PROTECTED_SLOTS$*/
-
+    private:
+        QVector<trWidgets>* opts;
 };
 
 #endif

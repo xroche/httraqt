@@ -24,8 +24,9 @@
 
 #include <QWidget>
 #include <QString>
+
 #include "ui_OptionsLog.h"
-#include "../../main/includes/httraqt.h"
+#include "./OptionsDialog.h"
 
 class optionsLog : public QWidget, private Ui::logForm
 {
@@ -47,7 +48,8 @@ class optionsLog : public QWidget, private Ui::logForm
 
     protected slots:
         /*$PROTECTED_SLOTS$*/
-
+    private:
+        QVector<trWidgets>* opts;
 };
 
 #endif

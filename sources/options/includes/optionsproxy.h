@@ -24,8 +24,9 @@
 
 #include <QWidget>
 #include <QString>
+
 #include "ui_OptionsProxy.h"
-#include "../../main/includes/httraqt.h"
+#include "./OptionsDialog.h"
 
 
 class optionsProxy : public QWidget, private Ui::proxyForm
@@ -48,7 +49,8 @@ class optionsProxy : public QWidget, private Ui::proxyForm
 
     protected slots:
         /*$PROTECTED_SLOTS$*/
-
+    private:
+        QVector<trWidgets>* opts;
 };
 
 #endif

@@ -24,7 +24,9 @@
 
 #include <QWidget>
 #include <QString>
+
 #include "ui_OptionsRulez.h"
+#include "./OptionsDialog.h"
 
 
 class optionsRulez : public QWidget, private Ui::rulezForm
@@ -54,7 +56,8 @@ class optionsRulez : public QWidget, private Ui::rulezForm
         void onIncludedLinks();
         void onExcludedLinks();
         /*$PROTECTED_SLOTS$*/
-
+    private:
+        QVector<trWidgets>* opts;
 };
 
 #endif

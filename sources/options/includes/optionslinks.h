@@ -25,7 +25,7 @@
 #include <QWidget>
 #include <QString>
 #include "ui_OptionsLinks.h"
-#include "../../main/includes/httraqt.h"
+#include "./OptionsDialog.h"
 
 class optionsLinks : public QWidget, private Ui::linksForm
 {
@@ -47,7 +47,8 @@ class optionsLinks : public QWidget, private Ui::linksForm
 
     protected slots:
         /*$PROTECTED_SLOTS$*/
-
+    private:
+        QVector<trWidgets>* opts;
 };
 
 #endif

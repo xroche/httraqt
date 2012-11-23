@@ -25,7 +25,7 @@
 #include <QWidget>
 #include <QString>
 #include "ui_OptionsBuild.h"
-#include "../../main/includes/httraqt.h"
+#include "./OptionsDialog.h"
 
 
 class optionsBuild : public QWidget, private Ui::buildForm
@@ -50,7 +50,8 @@ class optionsBuild : public QWidget, private Ui::buildForm
     protected slots:
         virtual void callBuildStringDialog();
         /*$PROTECTED_SLOTS$*/
-
+    private:
+        QVector<trWidgets>* opts;
 };
 
 #endif

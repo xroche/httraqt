@@ -34,6 +34,8 @@ optionsLog::optionsLog(QWidget* parent, Qt::WFlags fl)
     QStringList sl = t.split("\n");
     label1013->addItems(sl);
 
+    opts = &((OptionsDialog*)(parentDialog))->_tabTextInfos;
+
     initTextPoints();
 }
 
@@ -46,22 +48,22 @@ optionsLog::~optionsLog()
 void optionsLog::initTextPoints()
 {
     // in this case we dont need the std=c++0x option to activate
-    ((OptionsDialog*)(parentDialog))->_tabTextInfos << (trWidgets) {
+    *opts << (trWidgets) {
         label1013, "", "LogType", COMBOBOX, INTEGER, 0
     };
-    ((OptionsDialog*)(parentDialog))->_tabTextInfos << (trWidgets) {
+    *opts << (trWidgets) {
         label1030_2, _STORE_CACHE, "StoreAllInCache", CHECKBOX, BOOLEAN, 0
     };
-    ((OptionsDialog*)(parentDialog))->_tabTextInfos << (trWidgets) {
+    *opts << (trWidgets) {
         label1031_3, _NO_REDOWNLOAD, "NoRecatch", CHECKBOX, BOOLEAN, 0
     };
-    ((OptionsDialog*)(parentDialog))->_tabTextInfos << (trWidgets) {
+    *opts << (trWidgets) {
         label1054_2, _CREATE_LOG, "Log", CHECKBOX, BOOLEAN, 0
     };
-    ((OptionsDialog*)(parentDialog))->_tabTextInfos << (trWidgets) {
+    *opts << (trWidgets) {
         label1025, _MAKE_INDEX, "Index", CHECKBOX, BOOLEAN, 0
     };
-    ((OptionsDialog*)(parentDialog))->_tabTextInfos << (trWidgets) {
+    *opts << (trWidgets) {
         label1026, _MAKE_WORD_INDEX, "WordIndex", CHECKBOX, BOOLEAN, 0
     };
 }

@@ -459,6 +459,7 @@ void HTTraQt::resetToDefault()
     }
 }
 
+
 void HTTraQt::saveOptions(QSettings *s, bool gl)
 {
     QVector<options>::iterator iopt;
@@ -469,6 +470,7 @@ void HTTraQt::saveOptions(QSettings *s, bool gl)
                 continue;
             }
         }
+        
         if ((*iopt).type == TEXT) {
             s->setValue((*iopt).name, (*iopt).value.toString());
         } else {
@@ -477,9 +479,10 @@ void HTTraQt::saveOptions(QSettings *s, bool gl)
     }
 }
 
+
 void HTTraQt::loadOptions(QSettings *s)
 {
-     // now reading of settings
+    // now reading of settings
     QVector<options>::iterator iopt;
 
     for (iopt = prOptions.begin(); iopt != prOptions.end(); ++iopt) {
@@ -508,18 +511,19 @@ void HTTraQt::loadOptions(QSettings *s)
     }
 }
 
+
 void HTTraQt::loadOptionsFromFile()
 {
     QSettings* s;
-     QString fileName = QFileDialog::getOpenFileName(this, tr("Open File"),
-                                                 currentWorkDir,
-                                                 tr("Options file (linprofile.ini)"));
+    QString fileName = QFileDialog::getOpenFileName(this, tr("Open File"),
+                       currentWorkDir,
+                       tr("Options file (linprofile.ini)"));
 
     if (fileName.length() == 0)
         return;
-    
+
     s = new QSettings(fileName, QSettings::IniFormat);
-    
+
     loadOptions(s);
 }
 
@@ -532,18 +536,17 @@ bool HTTraQt::checkInstanceRuns()
     char line[130];
     command +=" 2>&1";
 
-    fp = popen(  (const char *) qPrintable( command ), "r");
-    if ( !fp ) {
-        qDebug() << "Could not execute '" << command << "'!";
+    fp = popen((const char *) qPrintable(command), "r");
+    if (!fp) {
         return false;
     }
 
-    while ( fgets( line, sizeof line, fp)) {
-        if (strstr(line, "grep "))
+    while (fgets(line, sizeof line, fp)) {
+        if (strstr(line, "grep ")){
             continue;
+        }
 
         if (strstr(line, "httraqt")) { // app was started
-            qDebug() << "core app runs";
             pclose(fp);
             return true;
         }
@@ -551,25 +554,25 @@ bool HTTraQt::checkInstanceRuns()
 
     pclose(fp);
 #else // for WIN32
-    
+
 #endif
     return false;
 }
 
+
 void HTTraQt::saveOptionsAs()
 {
-     QSettings* s;
-     QString fileName = QFileDialog::getSaveFileName(this, tr("Save File"),
-                                                 currentWorkDir,
-                                                 tr("Options file (linprofile.ini)"));
+    QSettings* s;
+    QString fileName = QFileDialog::getSaveFileName(this, tr("Save File"),
+                       currentWorkDir,
+                       tr("Options file (linprofile.ini)"));
 
     if (fileName.length() == 0)
         return;
-    
+
     s = new QSettings(fileName, QSettings::IniFormat);
-    
+
     saveOptions(s, false);
-    //     QFileDialog
 }
 
 
@@ -678,9 +681,6 @@ QString translateString(const QString mess)
     trMes.replace("&amp;", "&");
     return trMes;
 }
-
-
-
 
 
 void HTTraQt::resetDefaultOptions()
@@ -890,7 +890,7 @@ void HTTraQt::writeSettings(bool global)
 //         qDebug() << "writesettings local" << fname;
         s = new QSettings(fname, QSettings::IniFormat);
     }
-    
+
     saveOptions(s, global);
 }
 

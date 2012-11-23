@@ -50,6 +50,8 @@ optionsMime::optionsMime(QWidget* parent, Qt::WFlags fl)
 //         connect(mime[i], SIGNAL(activated(int)), this, SLOT(onMIME()));
     }
 
+    opts = &((OptionsDialog*)(parentDialog))->_tabTextInfos;
+
     initTextPoints();
 
 //     emit onMIME();
@@ -63,19 +65,19 @@ optionsMime::~optionsMime()
 void optionsMime::initTextPoints()
 {
     // in this case we dont need the std=c++0x option to activate
-    ((OptionsDialog*)(parentDialog))->_tabTextInfos << (trWidgets) {
+    *opts << (trWidgets) {
         groupBox_3, _MIME_ASSOC, "", GROUPBOX, NOTYPE, 0
     };
-    ((OptionsDialog*)(parentDialog))->_tabTextInfos << (trWidgets) {
+    *opts << (trWidgets) {
         label1294, _FILE_TYPES, "", LABEL, NOTYPE, 0
     };
-    ((OptionsDialog*)(parentDialog))->_tabTextInfos << (trWidgets) {
+    *opts << (trWidgets) {
         label1295, _MIME_ID, "", LABEL, NOTYPE, 0
     };
 
     for (int i=0; i<8; i++) {
-        ((OptionsDialog*)(parentDialog))->_tabTextInfos += { ident[i], "", QString().sprintf("MIMEDefsExt%d", (i+1)), COMBOBOX, TEXT, ""};
-        ((OptionsDialog*)(parentDialog))->_tabTextInfos += { mime[i], "", QString().sprintf("MIMEDefsMime%d", (i+1)), COMBOBOX, TEXT, ""};
+        *opts += { ident[i], "", QString().sprintf("MIMEDefsExt%d", (i+1)), COMBOBOX, TEXT, ""};
+        *opts += { mime[i], "", QString().sprintf("MIMEDefsMime%d", (i+1)), COMBOBOX, TEXT, ""};
     }
 }
 
