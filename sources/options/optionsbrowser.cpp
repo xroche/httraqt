@@ -115,13 +115,24 @@ optionsBrowser::~optionsBrowser()
 
 void optionsBrowser::initTextPoints()
 {
-    ((OptionsDialog*)(parentDialog))->_tabTextInfos += {
-        {label1196, _BROWS_ID, "", LABEL, NOTYPE, 0},
-        { label1196_2, _OS_ID, "", LABEL, NOTYPE, 0},
-        { label1197, _HTML_FOOT, "", LABEL, NOTYPE, 0},
-        { label1053, "", "UserID", COMBOBOX, TEXT, ""},
-        { label1053_2, "", "osID", COMBOBOX, TEXT, ""},
-        { label1054, "", "Footer", COMBOBOX, TEXT, ""}
+    // in this case we dont need the std=c++0x option to activate
+    ((OptionsDialog*)(parentDialog))->_tabTextInfos << (trWidgets) {
+        label1196, _BROWS_ID, "", LABEL, NOTYPE, 0
+    };
+    ((OptionsDialog*)(parentDialog))->_tabTextInfos << (trWidgets) {
+        label1196_2, _OS_ID, "", LABEL, NOTYPE, 0
+    };
+    ((OptionsDialog*)(parentDialog))->_tabTextInfos << (trWidgets) {
+        label1197, _HTML_FOOT, "", LABEL, NOTYPE, 0
+    };
+    ((OptionsDialog*)(parentDialog))->_tabTextInfos << (trWidgets) {
+        label1053, "", "UserID", COMBOBOX, TEXT, ""
+    };
+    ((OptionsDialog*)(parentDialog))->_tabTextInfos << (trWidgets) {
+        label1053_2, "", "osID", COMBOBOX, TEXT, ""
+    };
+    ((OptionsDialog*)(parentDialog))->_tabTextInfos << (trWidgets) {
+        label1054, "", "Footer", COMBOBOX, TEXT, ""
     };
 }
 

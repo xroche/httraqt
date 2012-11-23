@@ -55,15 +55,30 @@ optionsRulez::~optionsRulez()
 
 void optionsRulez::initTextPoints()
 {
-    ((OptionsDialog*)(parentDialog))->_tabTextInfos += {
-        { label1197_2, _USE_WILDCARDS, "", LABEL, NOTYPE, 0},
-        { textLabel1, _CRITERION, "", LABEL, NOTYPE, 0},
-        { textLabel2, _STRING, "", LABEL, NOTYPE, 0},
-        { label1198, _TIP_GIF, "", LABEL, NOTYPE, 0},
-        { scanList, "", _CARD_FILTER, LABEL, TEXT, ""},
-        { groupAddScan, _ADD_SCAN_RULE, "", GROUPBOX, NOTYPE, 0},
-        { label1094, _INCL_LINKS, "", BUTTON, NOTYPE, 0},
-        { label1093, _EXCL_LINKS, "", BUTTON, NOTYPE, 0},
+    // in this case we dont need the std=c++0x option to activate
+    ((OptionsDialog*)(parentDialog))->_tabTextInfos << (trWidgets) {
+        label1197_2, _USE_WILDCARDS, "", LABEL, NOTYPE, 0
+    };
+    ((OptionsDialog*)(parentDialog))->_tabTextInfos << (trWidgets) {
+        textLabel1, _CRITERION, "", LABEL, NOTYPE, 0
+    };
+    ((OptionsDialog*)(parentDialog))->_tabTextInfos << (trWidgets) {
+        textLabel2, _STRING, "", LABEL, NOTYPE, 0
+    };
+    ((OptionsDialog*)(parentDialog))->_tabTextInfos << (trWidgets) {
+        label1198, _TIP_GIF, "", LABEL, NOTYPE, 0
+    };
+    ((OptionsDialog*)(parentDialog))->_tabTextInfos << (trWidgets) {
+        scanList, "", _CARD_FILTER, LABEL, TEXT, ""
+    };
+    ((OptionsDialog*)(parentDialog))->_tabTextInfos << (trWidgets) {
+        groupAddScan, _ADD_SCAN_RULE, "", GROUPBOX, NOTYPE, 0
+    };
+    ((OptionsDialog*)(parentDialog))->_tabTextInfos << (trWidgets) {
+        label1094, _INCL_LINKS, "", BUTTON, NOTYPE, 0
+    };
+    ((OptionsDialog*)(parentDialog))->_tabTextInfos << (trWidgets) {
+        label1093, _EXCL_LINKS, "", BUTTON, NOTYPE, 0
     };
 }
 

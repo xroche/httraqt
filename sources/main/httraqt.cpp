@@ -350,7 +350,7 @@ void HTTraQt::createActions()
     connect(resetOptToDefAct, SIGNAL(triggered()), this, SLOT(resetToDefault()));
 
     loadOptAct->setStatusTip(tr("Load options..."));
-    connect(loadOptAct, SIGNAL(triggered()), this, SLOT(loadOptions()));
+    connect(loadOptAct, SIGNAL(triggered()), this, SLOT(loadOptionsFromFile()));
 
 //     recentAct->setShortcut ( tr ( "Ctrl+R" ) );
     recentAct->setStatusTip(tr("Recent file"));
@@ -459,15 +459,116 @@ void HTTraQt::resetToDefault()
     }
 }
 
-
-void HTTraQt::loadOptions()
+void HTTraQt::saveOptions(QSettings *s, bool gl)
 {
-//     QFileDialog
+    QVector<options>::iterator iopt;
+
+    for (iopt = prOptions.begin(); iopt != prOptions.end(); ++iopt) {
+        if (gl == true) { // do not save as global
+            if ((*iopt).name == "CurrentUrl" || (*iopt).name == "CurrentURLList") { // only in project settings
+                continue;
+            }
+        }
+        if ((*iopt).type == TEXT) {
+            s->setValue((*iopt).name, (*iopt).value.toString());
+        } else {
+            s->setValue((*iopt).name, (*iopt).value.toInt());
+        }
+    }
+}
+
+void HTTraQt::loadOptions(QSettings *s)
+{
+     // now reading of settings
+    QVector<options>::iterator iopt;
+
+    for (iopt = prOptions.begin(); iopt != prOptions.end(); ++iopt) {
+        int tInt;
+        QString tStr;
+        float tFloat;
+
+        if ((*iopt).type == TEXT) {
+            tStr = s->value((*iopt).name, (*iopt).value).toString();
+            (*iopt).value = tStr;
+            continue;
+        }
+
+        if ((*iopt).type == INTEGER) {
+            bool iOk;
+            tInt = s->value((*iopt).name, (*iopt).value).toInt(&iOk);
+
+            if (iOk == true) {
+                (*iopt).value = tInt;
+            } else {
+                qDebug() << "error: " << (*iopt).name << "has wrong int";
+            }
+
+            continue;
+        }
+    }
+}
+
+void HTTraQt::loadOptionsFromFile()
+{
+    QSettings* s;
+     QString fileName = QFileDialog::getOpenFileName(this, tr("Open File"),
+                                                 currentWorkDir,
+                                                 tr("Options file (linprofile.ini)"));
+
+    if (fileName.length() == 0)
+        return;
+    
+    s = new QSettings(fileName, QSettings::IniFormat);
+    
+    loadOptions(s);
 }
 
 
+bool HTTraQt::checkInstanceRuns()
+{
+#ifndef WIN32
+    QString command = "ps -ef | grep httraqt";
+    FILE *fp;
+    char line[130];
+    command +=" 2>&1";
+
+    fp = popen(  (const char *) qPrintable( command ), "r");
+    if ( !fp ) {
+        qDebug() << "Could not execute '" << command << "'!";
+        return false;
+    }
+
+    while ( fgets( line, sizeof line, fp)) {
+        if (strstr(line, "grep "))
+            continue;
+
+        if (strstr(line, "httraqt")) { // app was started
+            qDebug() << "core app runs";
+            pclose(fp);
+            return true;
+        }
+    }
+
+    pclose(fp);
+#else // for WIN32
+    
+#endif
+    return false;
+}
+
 void HTTraQt::saveOptionsAs()
 {
+     QSettings* s;
+     QString fileName = QFileDialog::getSaveFileName(this, tr("Save File"),
+                                                 currentWorkDir,
+                                                 tr("Options file (linprofile.ini)"));
+
+    if (fileName.length() == 0)
+        return;
+    
+    s = new QSettings(fileName, QSettings::IniFormat);
+    
+    saveOptions(s, false);
     //     QFileDialog
 }
 
@@ -503,17 +604,13 @@ void HTTraQt::hideWindow()
 }
 
 
-// void HTTraQt::windowStatusBar()
-// {
-// }
-
-
 // this is only possible, if programm installed in home directory, like firefox
 // in other case only display information about update,
 // normal updates only from repository
 void HTTraQt::checkUpdates()
 {
 }
+
 
 // zeige hilfe
 void HTTraQt::contens()
@@ -584,90 +681,168 @@ QString translateString(const QString mess)
 
 
 
+
+
 void HTTraQt::resetDefaultOptions()
 {
     prOptions.clear();
 
-    // with default settings
-    prOptions = {
-        {"Near", INTEGER, 0},
-        {"ParseAll", INTEGER, 1},
-        {"Test", INTEGER, 0},
-        {"HTMLFirst", INTEGER, 0},
-        {"Dos", INTEGER, 0},
-        {"ISO9660", INTEGER, 0},
-        {"NoErrorPages", INTEGER, 0},
-        {"NoExternalPages", INTEGER, 0},
-        {"NoPwdInPages", INTEGER, 0},
-        {"NoQueryStrings", INTEGER, 0},
-        {"NoPurgeOldFiles", INTEGER, 0},
-        {"Build", INTEGER, 0},
-        {"WildCardFilters", TEXT, "+*.png +*.gif +*.jpg +*.css +*.js -ad.doubleclick.net/*"},
-        {"Depth", INTEGER, 32},
-        {"ExtDepth", INTEGER, 0},
-        {"CurrentAction", INTEGER, 0},
-        {"MaxHtml", INTEGER, 0},
-        {"MaxOther", INTEGER, 0},
-        {"MaxAll", INTEGER, 0},
-        {"MaxWait", INTEGER, 0},
-        {"MaxTime", INTEGER, 120},
-        {"MaxRate", INTEGER, 20000},
-        {"MaxConn", INTEGER, 0},
-        {"MaxLinks", INTEGER, 0},
-        {"Proxy", TEXT, ""},
-        {"CurrentUrl", TEXT, ""}, // only one url addr
-        {"CurrentURLList", TEXT, ""}, // file
-        {"Category", TEXT, ""},
-        {"BuildString", TEXT, "%h%p/%n%q.%t"},
-        {"UseHTTPProxyForFTP", INTEGER, 1},
-        {"PrimaryScan", INTEGER, 3},
-        {"Debug", INTEGER, 0},
-        {"UserID", TEXT, "Mozilla/5.0 (%s; rv:16.0) Gecko/20100101 Firefox/16.0"},
-        {"osID", TEXT, "X11; U; Linux i686; I"},
-        {"Travel", INTEGER, 1},
-        {"GlobalTravel", INTEGER, 0},
-        {"RewriteLinks", INTEGER, 0},
-        {"Footer", TEXT, "<!-- Mirrored from %s by HTTraQt Website Copier/1.x [Karbofos 2010-2012] %s -->"},
-        {"Cache", INTEGER, 1},
-        {"TimeOut", INTEGER, 0},
-        {"Sockets", INTEGER, 0},
-        {"Retry", INTEGER, 3},
-        {"KeepAlive", INTEGER, 1},
-        {"RemoveTimeout", INTEGER, 0},
-        {"RemoveRateout", INTEGER, 0},
-        {"RateOut", INTEGER, 0},
-        {"StoreAllInCache", INTEGER, 0},
-        {"MIMEDefsMime1", TEXT, ""},
-        {"MIMEDefsMime2", TEXT, ""},
-        {"MIMEDefsMime3", TEXT, ""},
-        {"MIMEDefsMime4", TEXT, ""},
-        {"MIMEDefsMime5", TEXT, ""},
-        {"MIMEDefsMime6", TEXT, ""},
-        {"MIMEDefsMime7", TEXT, ""},
-        {"MIMEDefsMime8", TEXT, ""},
-        {"MIMEDefsExt1", TEXT, ""},
-        {"MIMEDefsExt2", TEXT, ""},
-        {"MIMEDefsExt3", TEXT, ""},
-        {"MIMEDefsExt4", TEXT, ""},
-        {"MIMEDefsExt5", TEXT, ""},
-        {"MIMEDefsExt6", TEXT, ""},
-        {"MIMEDefsExt7", TEXT, ""},
-        {"MIMEDefsExt8", TEXT, ""},
-        {"NoRecatch", INTEGER, 0},
-        {"Log", INTEGER, 1},
-        {"Index", INTEGER, 1},
-        {"WordIndex", INTEGER, 0},
-        {"LogType", INTEGER, 0},
-        {"URLHack", INTEGER, 1},
-        {"Cookies", INTEGER, 1},
-        {"UpdateHack", INTEGER, 1},
-        {"ParseJava", INTEGER, 1},
-        {"TolerantRequests", INTEGER, 0},
-        {"HTTP10", INTEGER, 0},
-        {"CheckType", INTEGER, 1},
-        {"FollowRobotsTxt", INTEGER, 2},
-        {"ProxyPort", INTEGER, 21},
+    // in this case we dont need the std=c++0x option to activate
+    prOptions << (options) {"Near", INTEGER, 0
     };
+    prOptions << (options) {"ParseAll", INTEGER, 1
+    };
+    prOptions << (options) {"Test", INTEGER, 0
+    };
+    prOptions << (options) {"HTMLFirst", INTEGER, 0
+    };
+    prOptions << (options) {"Dos", INTEGER, 0
+    };
+    prOptions << (options) {"ISO9660", INTEGER, 0
+    };
+    prOptions << (options) {"NoErrorPages", INTEGER, 0
+    };
+    prOptions << (options) {"NoExternalPages", INTEGER, 0
+    };
+    prOptions << (options) {"NoPwdInPages", INTEGER, 0
+    };
+    prOptions << (options) {"NoQueryStrings", INTEGER, 0
+    };
+    prOptions << (options) {"NoPurgeOldFiles", INTEGER, 0
+    };
+    prOptions << (options) {"Build", INTEGER, 0
+    };
+    prOptions << (options) {"WildCardFilters", TEXT, "+*.png +*.gif +*.jpg +*.css +*.js -ad.doubleclick.net/*"
+    };
+    prOptions << (options) {"Depth", INTEGER, 32
+    };
+    prOptions << (options) {"ExtDepth", INTEGER, 0
+    };
+    prOptions << (options) {"CurrentAction", INTEGER, 0
+    };
+    prOptions << (options) {"MaxHtml", INTEGER, 0
+    };
+    prOptions << (options) {"MaxOther", INTEGER, 0
+    };
+    prOptions << (options) {"MaxAll", INTEGER, 0
+    };
+    prOptions << (options) {"MaxWait", INTEGER, 0
+    };
+    prOptions << (options) {"MaxTime", INTEGER, 120
+    };
+    prOptions << (options) {"MaxRate", INTEGER, 20000
+    };
+    prOptions << (options) {"MaxConn", INTEGER, 0
+    };
+    prOptions << (options) {"MaxLinks", INTEGER, 0
+    };
+    prOptions << (options) {"Proxy", TEXT, ""
+    };
+    prOptions << (options) {"CurrentUrl", TEXT, ""
+    }; // only one url addr
+    prOptions << (options) {"CurrentURLList", TEXT, ""
+    }; // file
+    prOptions << (options) {"Category", TEXT, ""
+    };
+    prOptions << (options) {"BuildString", TEXT, "%h%p/%n%q.%t"
+    };
+    prOptions << (options) {"UseHTTPProxyForFTP", INTEGER, 1
+    };
+    prOptions << (options) {"PrimaryScan", INTEGER, 3
+    };
+    prOptions << (options) {"Debug", INTEGER, 0
+    };
+    prOptions << (options) {"UserID", TEXT, "Mozilla/5.0 (%s; rv:16.0) Gecko/20100101 Firefox/16.0"
+    };
+    prOptions << (options) {"osID", TEXT, "X11; U; Linux i686; I"
+    };
+    prOptions << (options) {"Travel", INTEGER, 1
+    };
+    prOptions << (options) {"GlobalTravel", INTEGER, 0
+    };
+    prOptions << (options) {"RewriteLinks", INTEGER, 0
+    };
+    prOptions << (options) {"Footer", TEXT, "<!-- Mirrored from %s by HTTraQt Website Copier/1.x [Karbofos 2010-2012] %s -->"
+    };
+    prOptions << (options) {"Cache", INTEGER, 1
+    };
+    prOptions << (options) {"TimeOut", INTEGER, 0
+    };
+    prOptions << (options) {"Sockets", INTEGER, 0
+    };
+    prOptions << (options) {"Retry", INTEGER, 3
+    };
+    prOptions << (options) {"KeepAlive", INTEGER, 1
+    };
+    prOptions << (options) {"RemoveTimeout", INTEGER, 0
+    };
+    prOptions << (options) {"RemoveRateout", INTEGER, 0
+    };
+    prOptions << (options) {"RateOut", INTEGER, 0
+    };
+    prOptions << (options) {"StoreAllInCache", INTEGER, 0
+    };
+    prOptions << (options) {"MIMEDefsMime1", TEXT, ""
+    };
+    prOptions << (options) {"MIMEDefsMime2", TEXT, ""
+    };
+    prOptions << (options) {"MIMEDefsMime3", TEXT, ""
+    };
+    prOptions << (options) {"MIMEDefsMime4", TEXT, ""
+    };
+    prOptions << (options) {"MIMEDefsMime5", TEXT, ""
+    };
+    prOptions << (options) {"MIMEDefsMime6", TEXT, ""
+    };
+    prOptions << (options) {"MIMEDefsMime7", TEXT, ""
+    };
+    prOptions << (options) {"MIMEDefsMime8", TEXT, ""
+    };
+    prOptions << (options) {"MIMEDefsExt1", TEXT, ""
+    };
+    prOptions << (options) {"MIMEDefsExt2", TEXT, ""
+    };
+    prOptions << (options) {"MIMEDefsExt3", TEXT, ""
+    };
+    prOptions << (options) {"MIMEDefsExt4", TEXT, ""
+    };
+    prOptions << (options) {"MIMEDefsExt5", TEXT, ""
+    };
+    prOptions << (options) {"MIMEDefsExt6", TEXT, ""
+    };
+    prOptions << (options) {"MIMEDefsExt7", TEXT, ""
+    };
+    prOptions << (options) {"MIMEDefsExt8", TEXT, ""
+    };
+    prOptions << (options) {"NoRecatch", INTEGER, 0
+    };
+    prOptions << (options) {"Log", INTEGER, 1
+    };
+    prOptions << (options) {"Index", INTEGER, 1
+    };
+    prOptions << (options) {"WordIndex", INTEGER, 0
+    };
+    prOptions << (options) {"LogType", INTEGER, 0
+    };
+    prOptions << (options) {"URLHack", INTEGER, 1
+    };
+    prOptions << (options) {"Cookies", INTEGER, 1
+    };
+    prOptions << (options) {"UpdateHack", INTEGER, 1
+    };
+    prOptions << (options) {"ParseJava", INTEGER, 1
+    };
+    prOptions << (options) {"TolerantRequests", INTEGER, 0
+    };
+    prOptions << (options) {"HTTP10", INTEGER, 0
+    };
+    prOptions << (options) {"CheckType", INTEGER, 1
+    };
+    prOptions << (options) {"FollowRobotsTxt", INTEGER, 2
+    };
+    prOptions << (options) {"ProxyPort", INTEGER, 21
+    };
+//     };
 }
 
 
@@ -715,21 +890,8 @@ void HTTraQt::writeSettings(bool global)
 //         qDebug() << "writesettings local" << fname;
         s = new QSettings(fname, QSettings::IniFormat);
     }
-
-    QVector<options>::iterator iopt;
-
-    for (iopt = prOptions.begin(); iopt != prOptions.end(); ++iopt) {
-        if (global == true) { // do not save as global
-            if ((*iopt).name == "CurrentUrl" || (*iopt).name == "CurrentURLList") { // only in project settings
-                continue;
-            }
-        }
-        if ((*iopt).type == TEXT) {
-            s->setValue((*iopt).name, (*iopt).value.toString());
-        } else {
-            s->setValue((*iopt).name, (*iopt).value.toInt());
-        }
-    }
+    
+    saveOptions(s, global);
 }
 
 
@@ -779,33 +941,7 @@ void HTTraQt::readSettings(bool global)
 //         qDebug() << "readSettings local" << fname;
     }
 
-    // now reading of settings
-    QVector<options>::iterator iopt;
-
-    for (iopt = prOptions.begin(); iopt != prOptions.end(); ++iopt) {
-        int tInt;
-        QString tStr;
-        float tFloat;
-
-        if ((*iopt).type == TEXT) {
-            tStr = s->value((*iopt).name, (*iopt).value).toString();
-            (*iopt).value = tStr;
-            continue;
-        }
-
-        if ((*iopt).type == INTEGER) {
-            bool iOk;
-            tInt = s->value((*iopt).name, (*iopt).value).toInt(&iOk);
-
-            if (iOk == true) {
-                (*iopt).value = tInt;
-            } else {
-                qDebug() << "error: " << (*iopt).name << "has wrong int";
-            }
-
-            continue;
-        }
-    }
+    loadOptions(s);
 }
 
 

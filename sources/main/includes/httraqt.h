@@ -51,7 +51,7 @@ using namespace std;
 // #define HTS_URLMAXSIZE      4096
 #define PROGRAM_NAME        "HTTraQt"
 #define PROGRAM_VERSION     "v.1.0, rc3"
-#define PROGRAM_DATE        "21 nov 2012"
+#define PROGRAM_DATE        "23 nov 2012"
 #define PROGRAM_FULL_NAME   "HTTraQt Website Copier %s (Qt4 based)"
 
 
@@ -125,7 +125,6 @@ class HTTraQt: public QMainWindow, public Ui_MainWindow
         void readSettings(bool global);
         void writeSettings(bool global);
         void writeGUISettings(void);
-//         void endMirror();
 
         void SetProfile(QString variName, int &val);
         void SetProfile(QString variName, QString &val);
@@ -159,7 +158,7 @@ class HTTraQt: public QMainWindow, public Ui_MainWindow
         void loadDefaultOptions();
         void saveDefaultOptions();
         void resetToDefault();
-        void loadOptions();
+        void loadOptionsFromFile();
         void saveOptionsAs();
         void modifyOptions();
         void pauseTransfer();
@@ -167,7 +166,6 @@ class HTTraQt: public QMainWindow, public Ui_MainWindow
         void viewErrorLog();
         void viewTransfers();
         void hideWindow();
-//         void windowStatusBar();
         bool readLangDir();
         void checkUpdates();
         void contens();
@@ -178,15 +176,17 @@ class HTTraQt: public QMainWindow, public Ui_MainWindow
         bool getStrOption(const QString optName, QString& ret);
         bool getIntOption(const QString optName, int& ret);
         void createActions();
-//   void createMenus();
         void createToolBars();
         void createStatusBar();
+        void loadOptions(QSettings *s);
+        void saveOptions(QSettings *s, bool gl);
 
         void cmdArgumentsOptions();
         void StripControls(QString& st);
         QString change(char* chaine, char c);
         void profile_code(QString& from);
         void profile_decode(QString& from);
+        bool checkInstanceRuns();
 
         void contextMenuEvent(QContextMenuEvent *);
 
@@ -194,8 +194,6 @@ class HTTraQt: public QMainWindow, public Ui_MainWindow
         QTimer *timerProgressUpdate;
         QWidget *widgets[6];
         QVector<options> prOptions;
-        static QVector<options> defOptions;
-
         buttonPanel* buttonsWidget;
 
     private:

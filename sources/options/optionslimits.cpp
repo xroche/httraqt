@@ -64,27 +64,66 @@ optionsLimits::~optionsLimits()
 
 void optionsLimits::initTextPoints()
 {
-    ((OptionsDialog*)(parentDialog))->_tabTextInfos += {
-        { label1141, _MAX_FROM_ROOT, "", LABEL, NOTYPE, 0},
-        { label1143, _MAX_EXTERNAL, "", LABEL, NOTYPE, 0},
-        { label1205, _MAX_SIZE_HTML, "", LABEL, NOTYPE, 0},
-        { label1209_2, _MAX_SIZE_NHTML, "", LABEL, NOTYPE, 0},
-        { label1206, _SIZE_LIMIT, "", LABEL, NOTYPE, 0},
-        { label1210, _PAUSE_DOWN, "", LABEL, NOTYPE, 0},
-        { label1207, _MAX_TIME, "", LABEL, NOTYPE, 0},
-        { label1208, _MAX_RATE, "", LABEL, NOTYPE, 0},
-        { label1211, _MAX_CONN_SEC, "", LABEL, NOTYPE, 0},
-        { label1212, _MAX_LINKS, "", LABEL, NOTYPE, 0},
-        { label1040, "", "Depth", COMBOBOX, INTEGER, 0},
-        { label1041, "", "ExtDepth", COMBOBOX, INTEGER, 0},
-        { label1056, "", "MaxTime", COMBOBOX, INTEGER, 0},
-        { label1058, "", "MaxRate", COMBOBOX, INTEGER, 0},
-        { label1059, "", "MaxConn", COMBOBOX, INTEGER, 0},
-        { label1060, "", "MaxLinks", COMBOBOX, INTEGER, 0},
-        { label1048_2, "", "MaxHtml", EDITLINE, INTEGER, 0},
-        { label1066, "", "MaxOther", EDITLINE, INTEGER, 0},
-        { label1050, "", "MaxAll", EDITLINE, INTEGER, 0},
-        { label1051_2, "", "MaxWait", EDITLINE, INTEGER, 0}
+    // in this case we dont need the std=c++0x option to activate
+    ((OptionsDialog*)(parentDialog))->_tabTextInfos << (trWidgets) {
+        label1141, _MAX_FROM_ROOT, "", LABEL, NOTYPE, 0
+    };
+    ((OptionsDialog*)(parentDialog))->_tabTextInfos << (trWidgets) {
+        label1143, _MAX_EXTERNAL, "", LABEL, NOTYPE, 0
+    };
+    ((OptionsDialog*)(parentDialog))->_tabTextInfos << (trWidgets) {
+        label1205, _MAX_SIZE_HTML, "", LABEL, NOTYPE, 0
+    };
+    ((OptionsDialog*)(parentDialog))->_tabTextInfos << (trWidgets) {
+        label1209_2, _MAX_SIZE_NHTML, "", LABEL, NOTYPE, 0
+    };
+    ((OptionsDialog*)(parentDialog))->_tabTextInfos << (trWidgets) {
+        label1206, _SIZE_LIMIT, "", LABEL, NOTYPE, 0
+    };
+    ((OptionsDialog*)(parentDialog))->_tabTextInfos << (trWidgets) {
+        label1210, _PAUSE_DOWN, "", LABEL, NOTYPE, 0
+    };
+    ((OptionsDialog*)(parentDialog))->_tabTextInfos << (trWidgets) {
+        label1207, _MAX_TIME, "", LABEL, NOTYPE, 0
+    };
+    ((OptionsDialog*)(parentDialog))->_tabTextInfos << (trWidgets) {
+        label1208, _MAX_RATE, "", LABEL, NOTYPE, 0
+    };
+    ((OptionsDialog*)(parentDialog))->_tabTextInfos << (trWidgets) {
+        label1211, _MAX_CONN_SEC, "", LABEL, NOTYPE, 0
+    };
+    ((OptionsDialog*)(parentDialog))->_tabTextInfos << (trWidgets) {
+        label1212, _MAX_LINKS, "", LABEL, NOTYPE, 0
+    };
+    ((OptionsDialog*)(parentDialog))->_tabTextInfos << (trWidgets) {
+        label1040, "", "Depth", COMBOBOX, INTEGER, 0
+    };
+    ((OptionsDialog*)(parentDialog))->_tabTextInfos << (trWidgets) {
+        label1041, "", "ExtDepth", COMBOBOX, INTEGER, 0
+    };
+    ((OptionsDialog*)(parentDialog))->_tabTextInfos << (trWidgets) {
+        label1056, "", "MaxTime", COMBOBOX, INTEGER, 0
+    };
+    ((OptionsDialog*)(parentDialog))->_tabTextInfos << (trWidgets) {
+        label1058, "", "MaxRate", COMBOBOX, INTEGER, 0
+    };
+    ((OptionsDialog*)(parentDialog))->_tabTextInfos << (trWidgets) {
+        label1059, "", "MaxConn", COMBOBOX, INTEGER, 0
+    };
+    ((OptionsDialog*)(parentDialog))->_tabTextInfos << (trWidgets) {
+        label1060, "", "MaxLinks", COMBOBOX, INTEGER, 0
+    };
+    ((OptionsDialog*)(parentDialog))->_tabTextInfos << (trWidgets) {
+        label1048_2, "", "MaxHtml", EDITLINE, INTEGER, 0
+    };
+    ((OptionsDialog*)(parentDialog))->_tabTextInfos << (trWidgets) {
+        label1066, "", "MaxOther", EDITLINE, INTEGER, 0
+    };
+    ((OptionsDialog*)(parentDialog))->_tabTextInfos << (trWidgets) {
+        label1050, "", "MaxAll", EDITLINE, INTEGER, 0
+    };
+    ((OptionsDialog*)(parentDialog))->_tabTextInfos << (trWidgets) {
+        label1051_2, "", "MaxWait", EDITLINE, INTEGER, 0
     };
 }
 

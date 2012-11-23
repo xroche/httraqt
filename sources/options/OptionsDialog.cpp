@@ -36,9 +36,8 @@ OptionsDialog::OptionsDialog(QWidget* parent, Qt::WFlags fl)
 
     _tabTextInfos.clear();
 
-    buttons = { buttonLinks, buttonBuild, buttonRulez, buttonLimits, buttonProxy,
-                buttonExperts, buttonMime, buttonFlow, buttonSpider, buttonBrowser, buttonLog
-              };
+    buttons << buttonLinks << buttonBuild << buttonRulez << buttonLimits << buttonProxy <<
+            buttonExperts << buttonMime << buttonFlow << buttonSpider << buttonBrowser << buttonLog;
 
     headers.resize(buttons.size());
 
@@ -72,7 +71,7 @@ OptionsDialog::OptionsDialog(QWidget* parent, Qt::WFlags fl)
         connect(buttons[i], SIGNAL(toggled(bool)), this, SLOT(switchPages()));
     }
 
-    pages = {pLinks, pBuild, pRulez, pLimits, pProxy, pExperts, pMime, pFlow, pSpider, pBrowser, pLog};
+    pages << pLinks << pBuild << pRulez << pLimits << pProxy << pExperts << pMime << pFlow << pSpider << pBrowser << pLog;
 
     buttons[0]->setChecked(true);
 }
