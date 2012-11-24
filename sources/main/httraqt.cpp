@@ -1172,31 +1172,31 @@ HTTraQt::~HTTraQt()
 
 int HTTraQt::removeFolder(QDir & dir)
 {
-   int res = 0;
-   //list of dirs
-   QStringList lstDirs  = dir.entryList(QDir::Dirs  |
-                                   QDir::AllDirs |
-                                   QDir::NoDotAndDotDot);
-   //file list
-   QStringList lstFiles = dir.entryList(QDir::Files);
-   //rm files
-   foreach (QString entry, lstFiles){
-      QString entryAbsPath = dir.absolutePath() + "/" + entry;
-      QFile::remove(entryAbsPath);
-   }
-   //for directories recursive
-   foreach (QString entry, lstDirs){
-      QString entryAbsPath = dir.absolutePath() + "/" + entry;
-      QDir dr;
-      dr = QDir(entryAbsPath);
-      removeFolder(dr);
-   }
-   //deleting of directory
-   if (!QDir().rmdir(dir.absolutePath())){
-      res = 1;
-   }
-   
-   return res;
+    int res = 0;
+    //list of dirs
+    QStringList lstDirs  = dir.entryList(QDir::Dirs  |
+                                         QDir::AllDirs |
+                                         QDir::NoDotAndDotDot);
+    //file list
+    QStringList lstFiles = dir.entryList(QDir::Files);
+    //rm files
+    foreach (QString entry, lstFiles) {
+        QString entryAbsPath = dir.absolutePath() + "/" + entry;
+        QFile::remove(entryAbsPath);
+    }
+    //for directories recursive
+    foreach (QString entry, lstDirs) {
+        QString entryAbsPath = dir.absolutePath() + "/" + entry;
+        QDir dr;
+        dr = QDir(entryAbsPath);
+        removeFolder(dr);
+    }
+    //deleting of directory
+    if (!QDir().rmdir(dir.absolutePath())) {
+        res = 1;
+    }
+
+    return res;
 }
 
 
@@ -1211,7 +1211,7 @@ void HTTraQt::correctIndexHtml()
     url = url.simplified();
     urlList = url.split(" ");
 
-    for (QStringList::iterator il=urlList.begin(); il != urlList.end(); ++il){
+    for (QStringList::iterator il=urlList.begin(); il != urlList.end(); ++il) {
         QDir dir;
         if ((*il).length() == 0)
             continue;
@@ -1220,9 +1220,9 @@ void HTTraQt::correctIndexHtml()
         nm.remove("http://");
         nm.remove("ftp://");
         nm = currentWorkDir + "/" + currentProject + "/" + nm + "/index.html";
-        
+
         dir = QDir(nm);
-        
+
         removeFolder(dir);
     }
 
@@ -2488,159 +2488,3 @@ bool HTTraQt::RemoveEmptyDir(QString path)
     return true;
 }
 
-
-
-// Reconstruire index g�n�ral!
-void HTTraQt::BuildTopIndex(bool check_empty)
-{
-#if 0
-    CWaitCursor wait;
-//if (toptemplate_header && toptemplate_body && toptemplate_footer) {
-    {
-        TStamp t_start = mtime_local();
-        char path[HTS_URLMAXSIZE * 2];
-        strcpybuff(path, CShellApp_app->end_path);
-
-        /* Build top index */
-        httrackp *opt = hts_create_opt();
-        TStamp t_opt = mtime_local();
-        opt->log = opt->errlog = NULL;
-        hts_buildtopindex(opt, path, "");
-        hts_free_opt(opt);
-        TStamp t_build = mtime_local();
-
-        /* Check empty dirs and build .whtt */
-// FILE* fpo=fopen(fconcat(path,"/index.html"),"wb");
-//if (fpo) {
-        {
-            // verif_backblue(opt, path);    // g�n�rer gif
-            //
-            // Header
-            //fprintf(fpo,toptemplate_header,
-            //  "<!-- Mirror and index made by HTTrack Website Copier/"HTTRACK_VERSION" "HTTRACK_AFF_AUTHORS" -->"
-            //  );
-            // chargement de la liste
-            WIN32_FIND_DATA find;
-            HANDLE h = FindFirstFile(CShellApp_app->end_path + "*.*", &find);
-
-            if (h != INVALID_HANDLE_VALUE) {
-                QString to_delete = "";
-
-                do {
-                    if (!(find.dwFileAttributes  & (FILE_ATTRIBUTE_SYSTEM | FILE_ATTRIBUTE_HIDDEN)))
-                        if (strcmp(find.cFileName, ".."))
-                            if (strcmp(find.cFileName, "."))
-                                if (find.dwFileAttributes  & FILE_ATTRIBUTE_DIRECTORY) {
-                                    int r;
-                                    r = CheckDirInfo(CShellApp_app->end_path + find.cFileName);
-
-                                    if ((r >= 0) && (r <= 3)) {       /* vide, fichiers vides etc */
-                                        to_delete += (CShellApp_app->end_path + find.cFileName + "\n");
-
-                                    } else {    /* non vide */
-                                        char iname[HTS_URLMAXSIZE * 2], iname2[HTS_URLMAXSIZE * 2];
-                                        strcpybuff(iname, CShellApp_app->end_path);
-                                        strcatbuff(iname, find.cFileName);
-                                        strcatbuff(iname, "\\");
-                                        strcpybuff(iname2, iname);
-                                        strcatbuff(iname, "index.html");
-                                        strcatbuff(iname2, "\\hts-cache\\linprofile.ini");
-
-                                        if (fexist(iname)) {
-                                            char hname[HTS_URLMAXSIZE * 2];
-                                            strcpybuff(hname, find.cFileName);
-                                            escape_check_url(hname);
-                                            // Body
-                                            //fprintf(fpo,toptemplate_body,
-                                            //  hname,
-                                            //  find.cFileName
-                                            //  );
-                                        }
-
-                                        if ((fexist(iname)) || (fexist(iname2))) {
-                                            // v�rifier existence de .whtt
-                                            strcpybuff(iname, CShellApp_app->end_path);
-                                            strcatbuff(iname, find.cFileName);
-                                            strcatbuff(iname, ".whtt");
-
-                                            if (!fexist(iname)) {
-                                                FILE* fp = fopen(iname, "wb");
-
-                                                if (fp) {
-                                                    fclose(fp);
-                                                }
-                                            }
-
-                                        }
-                                    }
-
-                                } else {  /* effacer .whtt qui ne pointent vers rien */
-                                    QString iname = CShellApp_app->end_path + find.cFileName;
-
-                                    if (iname.Right(5).CompareNoCase(".whtt") == 0) {
-                                        QString rname = iname.Left(iname.GetLength() - 5) + "\\index.html";
-                                        QString rname2 = iname.Left(iname.GetLength() - 5) + "\\hts-cache\\linprofile.ini";
-
-                                        if ((!fexist((char*) LPCTSTR(rname))) && (!fexist((char*) LPCTSTR(rname2)))) {
-                                            remove(iname);
-                                        }
-                                    }
-                                }
-
-                } while (FindNextFile(h, &find));
-
-                FindClose(h);
-
-                if (check_empty) {
-                    while (to_delete.length() > 0) {
-                        int pos = to_delete.Find('\n');
-
-                        if (pos) {
-                            QString path = to_delete.Left(pos);
-                            to_delete = to_delete.Mid(pos + 1);
-                            QString str;
-                            str.Format(LANG_DELETEEMPTYCONF, path);
-
-                            if (AfxMessageBox(str, MB_OKCANCEL) == IDOK) {
-                                /* �liminer au besoin le .whtt */
-                                DeleteFile(path + ".whtt");
-
-                                if (!RemoveEmptyDir(path)) {
-                                    AfxMessageBox(LANG_ERRORDEL);
-                                }
-                            }
-
-                        } else {
-                            to_delete = "";
-                        }
-                    }
-                }
-            }
-
-            // Footer
-            //fprintf(fpo,toptemplate_footer,
-            //  "<!-- Mirror and index made by HTTrack Website Copier/"HTTRACK_VERSION" "HTTRACK_AFF_AUTHORS" -->"
-            //  );
-            //fclose(fpo);
-        }
-
-        TStamp t_end = mtime_local();
-        TStamp l_opt = t_opt - t_start;
-        TStamp l_build = t_build - t_opt;
-        TStamp l_dir = t_end - t_build;
-//QString a;
-//a.Format("opt=%dms build=%dms dir=%dms", (int)l_opt, (int)l_build, (int)l_dir);
-//(void) AfxMessageBox(a, MB_OK);
-    }
-
-
-    /*
-    if (toptemplate_header)
-      freet(toptemplate_header);
-    if (toptemplate_body)
-      freet(toptemplate_body);
-    if (toptemplate_footer)
-      freet(toptemplate_footer);
-    */
-#endif
-}

@@ -136,7 +136,7 @@ class HTTraQt: public QMainWindow, public Ui_MainWindow
         void getOptions();
         void resetDefaultOptions();
         bool RemoveEmptyDir(QString path);
-        void BuildTopIndex(bool check_empty);
+//         void BuildTopIndex(bool check_empty);
 
     public slots:
         void displayOutputMsg();
