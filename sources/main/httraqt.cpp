@@ -716,7 +716,7 @@ void HTTraQt::resetDefaultOptions()
         {"UseHTTPProxyForFTP", INTEGER, 1},
         {"PrimaryScan", INTEGER, 3},
         {"Debug", INTEGER, 0},
-        {"UserID", TEXT, "Mozilla/5.0 (%s; rv:16.0) Gecko/20100101 Firefox/16.0"},
+        {"UserID", TEXT, "Mozilla/5.0 (%s; rv:17.0) Gecko/17.0 Firefox/17.0"},
         {"osID", TEXT, "X11; U; Linux i686; I"},
         {"Travel", INTEGER, 1},
         {"GlobalTravel", INTEGER, 0},

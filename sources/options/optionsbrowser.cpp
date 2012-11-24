@@ -35,7 +35,8 @@ optionsBrowser::optionsBrowser(QWidget* parent, Qt::WFlags fl)
     parentDialog = (QDialog*)parent->parent();
 
     QStringList strl, os;
-    strl << "Mozilla/5.0 (%s; rv:16.0) Gecko/20100101 Firefox/16.0"
+    strl << "Mozilla/5.0 (%s; rv:17.0) Gecko/17.0 Firefox/17.0"
+         << "Mozilla/5.0 (%s; rv:16.0) Gecko/20100101 Firefox/16.0"
          << "Mozilla/5.0 (%s; rv:14.0) Gecko/20100101 Firefox/14.0.1"
          << "Mozilla/5.0 (%s; rv:10.0.1) Gecko/20100101 Firefox/10.0.1"
          << "Mozilla/5.0 (%s; rv:1.9.8) Firefox/5.0"
@@ -44,6 +45,11 @@ optionsBrowser::optionsBrowser(QWidget* parent, Qt::WFlags fl)
          << "Mozilla/5.0 (%s; rv:1.9.0.10) Firefox/3.0.2"
          << "Mozilla/5.0 (%s; rv:1.8.1.4) Firefox/2.0.0.3"
          << "Mozilla/4.5 (compatible; HTTraQt 1.0x; %s)"
+         << "Mozilla/5.0 (%s) AppleWebKit/537.17 (KHTML, like Gecko) Chrome/24.0.1309.0 Safari/537.17"
+         << "Mozilla/5.0 (%s) AppleWebKit/536.6 (KHTML, like Gecko) Chrome/20.0.1090.0 Safari/536.6"
+         << "Mozilla/5.0 (%s) AppleWebKit/535.20 (KHTML, like Gecko) Chrome/19.0.1036.7 Safari/535.20"
+         << "Opera/12.0 (%s;U;en) Presto/22.9.168 Version/12.00"
+         << "Opera/9.80 (%s; U; pt) Presto/2.10.229 Version/11.62"
          << "Opera/9.80 (%s) Presto/2.9.168 Version/11.52"
          << "Opera/9.20 (%s)"
          << "Opera/9.0 (%s)"
@@ -85,7 +91,9 @@ optionsBrowser::optionsBrowser(QWidget* parent, Qt::WFlags fl)
        << "Windows NT 5.1"
        << "Windows; U; Windows NT 5.1"
        << "Windows; U; Windows NT 6.1"
+       << "Windows NT 6.1; WOW64"
        << "BeOS; U; BeOS BePC"
+       << "Macintosh; Intel Mac OS X; U;"
        << "Macintosh; U; PPC Mac OS X 10.5"
        << "X11; U; SunOS 5.8 sun4u"
        << "Mac_PowerPC"
