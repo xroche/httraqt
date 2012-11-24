@@ -34,6 +34,7 @@ optionsBrowser::optionsBrowser(QWidget* parent, Qt::WFlags fl)
 
     parentDialog = (QDialog*)parent->parent();
 
+    // s. http://www.useragentstring.com/pages/useragentstring.php
     QStringList strl, os;
     strl << "Mozilla/5.0 (%s; rv:17.0) Gecko/17.0 Firefox/17.0"
          << "Mozilla/5.0 (%s; rv:16.0) Gecko/20100101 Firefox/16.0"

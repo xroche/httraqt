@@ -174,6 +174,8 @@ class HTTraQt: public QMainWindow, public Ui_MainWindow
         void aboutQt();
 
     private:
+        void correctIndexHtml();
+        int  removeFolder(QDir & dir);
         bool getStrOption(const QString optName, QString& ret);
         bool getIntOption(const QString optName, int& ret);
         void createActions();

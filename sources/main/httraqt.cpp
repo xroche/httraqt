@@ -208,7 +208,7 @@ HTTraQt::HTTraQt(QWidget* parent, Qt::WindowFlags flags)
 
 bool HTTraQt::treeItemClicked(const QModelIndex &m)
 {
-    dirView->resizeColumnToContents(0);
+//     dirView->resizeColumnToContents(0);
 }
 
 
@@ -1108,6 +1108,8 @@ void HTTraQt::activatePage(int pageNum)
             getMainOptionsFromGUI();
             writeSettings(false);
 
+            correctIndexHtml();
+
             //actions
             menuMirror->setEnabled(false);
             menuLog->setEnabled(false);
@@ -1167,6 +1169,67 @@ HTTraQt::~HTTraQt()
     quit();
 }
 
+
+int HTTraQt::removeFolder(QDir & dir)
+{
+   int res = 0;
+   //list of dirs
+   QStringList lstDirs  = dir.entryList(QDir::Dirs  |
+                                   QDir::AllDirs |
+                                   QDir::NoDotAndDotDot);
+   //file list
+   QStringList lstFiles = dir.entryList(QDir::Files);
+   //rm files
+   foreach (QString entry, lstFiles){
+      QString entryAbsPath = dir.absolutePath() + "/" + entry;
+      QFile::remove(entryAbsPath);
+   }
+   //for directories recursive
+   foreach (QString entry, lstDirs){
+      QString entryAbsPath = dir.absolutePath() + "/" + entry;
+      QDir dr;
+      dr = QDir(entryAbsPath);
+      removeFolder(dr);
+   }
+   //deleting of directory
+   if (!QDir().rmdir(dir.absolutePath())){
+      res = 1;
+   }
+   
+   return res;
+}
+
+
+// strange bug during download of www.heise.de: sometimes we have in the subdirectory index.html
+// it must be removed becourse conflicting with file index.html
+void HTTraQt::correctIndexHtml()
+{
+    QString url;
+    QStringList urlList;
+    GetProfile("CurrentUrl", url);
+
+    url = url.simplified();
+    urlList = url.split(" ");
+
+    for (QStringList::iterator il=urlList.begin(); il != urlList.end(); ++il){
+        QDir dir;
+        if ((*il).length() == 0)
+            continue;
+
+        QString nm = *il;
+        nm.remove("http://");
+        nm.remove("ftp://");
+        nm = currentWorkDir + "/" + currentProject + "/" + nm + "/index.html";
+        
+        dir = QDir(nm);
+        
+        removeFolder(dir);
+    }
+
+    // same for file
+    QString urlFile;
+    GetProfile("CurrentURLList", urlFile);
+}
 
 bool HTTraQt::readLangDir()
 {
