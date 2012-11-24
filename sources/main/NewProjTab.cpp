@@ -202,6 +202,15 @@ void NewProjTab::projectInfoEntered()
     editedName = temp;
 }
 
+void NewProjTab::selectProj(const QString& name)
+{
+    int pos = comboProjName->findText(name);
+    if (pos >=0) {
+        comboProjName->setCurrentIndex(pos);
+        emit projectInfoSelected();
+    }
+}
+
 void NewProjTab::projectInfoSelected()
 {
     bool exists = false;

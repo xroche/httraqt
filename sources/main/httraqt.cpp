@@ -33,6 +33,7 @@
 #include <assert.h>
 
 #include "./includes/htinterface.h"
+#include "./includes/htsstrings.h"
 #include "./includes/httraqt.h"
 #include "./includes/buttonPanel.h"
 #include "./includes/AboutDialog.h"
@@ -470,7 +471,7 @@ void HTTraQt::saveOptions(QSettings *s, bool gl)
                 continue;
             }
         }
-        
+
         if ((*iopt).type == TEXT) {
             s->setValue((*iopt).name, (*iopt).value.toString());
         } else {
@@ -542,7 +543,7 @@ bool HTTraQt::checkInstanceRuns()
     }
 
     while (fgets(line, sizeof line, fp)) {
-        if (strstr(line, "grep ")){
+        if (strstr(line, "grep ")) {
             continue;
         }
 
@@ -573,11 +574,6 @@ void HTTraQt::saveOptionsAs()
     s = new QSettings(fileName, QSettings::IniFormat);
 
     saveOptions(s, false);
-}
-
-
-void HTTraQt::modifyOptions()
-{
 }
 
 
@@ -730,7 +726,7 @@ void HTTraQt::resetDefaultOptions()
     };
     prOptions << (options) {"MaxTime", INTEGER, 120
     };
-    prOptions << (options) {"MaxRate", INTEGER, 20000
+    prOptions << (options) {"MaxRate", INTEGER, 250000
     };
     prOptions << (options) {"MaxConn", INTEGER, 0
     };
@@ -981,6 +977,7 @@ void HTTraQt::activatePage(int pageNum)
         }
         case 1: { // new project tab or select project
             (*(NewProjTab*)widgets[1]).editBasePath->setText(currentWorkDir);
+            (*(NewProjTab*)widgets[1]).selectProj(currentProject);
 
             currentTab = 1;
 
@@ -1597,6 +1594,192 @@ void HTTraQt::getMainOptionsFromGUI()
 }
 
 
+void HTTraQt::modifyOptions()
+{
+    int n;
+    LLint ln;
+    float nf;
+
+    httrackp *opt = hts_create_opt();
+    opt->log = opt->errlog = NULL;
+
+    // dévalider champs (non modifiés)
+    opt->maxsite = -1;
+    opt->maxfile_nonhtml = -1;
+    opt->maxfile_html = -1;
+    opt->maxsoc = -1;
+    opt->nearlink = -1;
+    opt->timeout = -1;
+    opt->rateout = -1;
+    opt->maxtime = -1;
+    opt->mms_maxtime = -1;
+    opt->maxrate = -1;
+    StringClear(opt->user_agent);
+    opt->retry = -1;
+    opt->hostcontrol = -1;
+    opt->errpage = -1;
+    opt->travel = -1;
+    opt->external = -1;
+    opt->delete_old=-1;
+    opt->parseall=-1;
+    opt->delete_old=-1;
+
+    opt->travel=0;         // NOTE: NE SERA PRIS EN COMPTE QUE LE BIT 8
+
+    OptionsDialog *oDia = new OptionsDialog();
+    oDia->exec();
+
+
+    GetProfile("Test", n);
+    if(n)
+        opt->travel|=256;
+
+    GetProfile("ParseAll", n);
+    if(n)
+        opt->parseall=1;
+    else
+        opt->parseall=0;
+
+    // near link,err page
+    GetProfile("Near", n);
+    if (n)
+        opt->nearlink=1;
+    else
+        opt->nearlink=0;
+
+    GetProfile("NoErrorPages", n);
+    if (n)
+        opt->errpage=1;
+    else
+        opt->errpage=0;
+
+    GetProfile("NoExternalPages", n);
+    if (n)
+        opt->external=1;
+    else
+        opt->external=0;
+
+    GetProfile("NoPurgeOldFiles", n);
+    if (n)
+        opt->delete_old=1;
+    else
+        opt->delete_old=0;
+
+
+    // host control
+    {
+        int a=0;
+        GetProfile("RemoveTimeout", n);
+        if (n > 0) {
+            a += 1;
+        }
+
+        GetProfile("RemoveRateout", n);
+        if (n > 0) {
+            a += 2;
+        }
+        opt->hostcontrol=a;
+    }
+
+    // sockets
+    GetProfile("Sockets", n);
+    if (n!=0) {
+        opt->maxsoc = n;
+    }
+
+    // maxfile_nonhtml
+    GetProfile("MaxOther", n);
+    if (n!=0) {
+        opt->maxfile_nonhtml = n;
+    } else
+        opt->maxfile_nonhtml = -1;
+
+    // maxfile_html
+    GetProfile("MaxHtml", n);
+    if (n!=0) {
+        opt->maxfile_html = n;
+    } else
+        opt->maxfile_html = -1;
+
+    // maxsite
+    GetProfile("MaxAll", n);
+    if (n!=0) {
+        opt->maxsite = n;
+    } else
+        opt->maxsite = -1;
+
+    // fragment
+    GetProfile("MaxWait", n);
+    if (n!=0) {
+        opt->fragment = n;
+    } else
+        opt->fragment = -1;
+
+    // timeout
+    GetProfile("TimeOut", n);
+    if (n!=0) {
+        opt->timeout = n;
+    } else
+        opt->timeout = -1;
+
+    // rateout
+    GetProfile("RateOut", n);
+    if (n!=0) {
+        opt->rateout = n;
+    } else
+        opt->rateout = -1;
+
+    // maxtime
+    GetProfile("MaxTime", n);
+    if (n!=0) {
+        opt->maxtime = n;
+    } else
+        opt->maxtime = -1;
+
+    // maxrate
+    GetProfile("MaxRate", n);
+    if (n!=0) {
+        opt->maxrate = n;
+    } else
+        opt->maxrate = -1;
+
+    // max. connect
+    GetProfile("MaxConn", n);
+    if (n!=0) {
+        opt->maxconn = n;
+    } else
+        opt->maxconn = -1;
+
+    // retry
+    GetProfile("Retry", n);
+    if (n!=0) {
+        opt->retry = n;
+    } else
+        opt->retry = -1;
+
+    // user_agent
+    QString os, st;
+    GetProfile("UserID", st);
+    GetProfile("osID", os);
+
+    if (st.length() > 0) {
+        if (st.contains("%s")) {
+            st.replace("%s", os);
+        }
+        StringCopy(opt->user_agent, st.toLatin1().data());
+    }
+
+    if (global_opt != NULL) {
+        copy_htsopt(opt, global_opt);
+    }
+
+    hts_free_opt(opt);
+
+    delete oDia;
+}
+
+
+
 void HTTraQt::cmdArgumentsOptions()
 {
     QString st;
@@ -1944,12 +2127,16 @@ void HTTraQt::cmdArgumentsOptions()
     hh = (*(ConfirmTab*)widgets[3]).label1135->text(); // HH
     mm = (*(ConfirmTab*)widgets[3]).label1067->text(); // MM
     ss = (*(ConfirmTab*)widgets[3]).label1068->text(); // SS
+    
     intHH = hh.toInt(&okHH);
     if (intHH <0 || intHH >23) okHH = false;
+    
     intMM = mm.toInt(&okMM);
     if (intMM <0 || intMM >59) okMM = false;
+    
     intSS = ss.toInt(&okSS);
     if (intSS <0 || intSS >59) okSS = false;
+    
     if (okHH == true && okMM == true && intSS == true) {
         cmdOpt += "#u" +QString::number(intHH*3600+intMM*60+intSS);
     }

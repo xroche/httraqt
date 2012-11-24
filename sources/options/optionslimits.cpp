@@ -36,7 +36,7 @@ optionsLimits::optionsLimits(QWidget* parent, Qt::WFlags fl)
 
 
     QStringList maxTransferRate;
-    maxTransferRate << "" << "500" << "2000" << "5000" << "20000" << "50000" << "100000";
+    maxTransferRate << "" << "500" << "2000" << "5000" << "25000" << "50000" << "100000" << "250000";
     label1058->insertItems(0, maxTransferRate);   // max transfer rate
 
     QStringList connSec;

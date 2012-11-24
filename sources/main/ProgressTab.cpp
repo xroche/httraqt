@@ -290,8 +290,11 @@ void ProgressTab::inProcessRefresh()
             if (stotal != 8192) {
                 if (stotal < 1024.0*1024.0) {
                     ti->setText(QString().sprintf("%.2f kB", stotal/1024.0));
-                } else {
+                }
+                if (stotal < 1024.0*1024.0*1024.0) {
                     ti->setText(QString().sprintf("%.2f MB", stotal/(1024.0*1024.0)));
+                } else {
+                    ti->setText(QString().sprintf("%.2f GB", stotal/(1024.0*1024.0*1024.0)));
                 }
             }
 //             else
