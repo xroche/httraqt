@@ -683,7 +683,87 @@ void HTTraQt::resetDefaultOptions()
 {
     prOptions.clear();
 
-    // in this case we dont need the std=c++0x option to activate
+#ifdef __CXX0X_MODE__
+    prOptions = {{"Near", INTEGER, 0},
+        {"ParseAll", INTEGER, 1},
+        {"Test", INTEGER, 0},
+        {"HTMLFirst", INTEGER, 0},
+        {"Dos", INTEGER, 0},
+        {"ISO9660", INTEGER, 0},
+        {"NoErrorPages", INTEGER, 0},
+        {"NoExternalPages", INTEGER, 0},
+        {"NoPwdInPages", INTEGER, 0},
+        {"NoQueryStrings", INTEGER, 0},
+        {"NoPurgeOldFiles", INTEGER, 0},
+        {"Build", INTEGER, 0},
+        {"WildCardFilters", TEXT, "+*.png +*.gif +*.jpg +*.css +*.js -ad.doubleclick.net/*"},
+        {"Depth", INTEGER, 32},
+        {"ExtDepth", INTEGER, 0},
+        {"CurrentAction", INTEGER, 0},
+        {"MaxHtml", INTEGER, 0},
+        {"MaxOther", INTEGER, 0},
+        {"MaxAll", INTEGER, 0},
+        {"MaxWait", INTEGER, 0},
+        {"MaxTime", INTEGER, 120},
+        {"MaxRate", INTEGER, 250000},
+        {"MaxConn", INTEGER, 0},
+        {"MaxLinks", INTEGER, 0},
+        {"Proxy", TEXT, ""},
+        {"CurrentUrl", TEXT, ""}, // only one url addr
+        {"CurrentURLList", TEXT, ""}, // file
+        {"Category", TEXT, ""},
+        {"BuildString", TEXT, "%h%p/%n%q.%t"},
+        {"UseHTTPProxyForFTP", INTEGER, 1},
+        {"PrimaryScan", INTEGER, 3},
+        {"Debug", INTEGER, 0},
+        {"UserID", TEXT, "Mozilla/5.0 (%s; rv:16.0) Gecko/20100101 Firefox/16.0"},
+        {"osID", TEXT, "X11; U; Linux i686; I"},
+        {"Travel", INTEGER, 1},
+        {"GlobalTravel", INTEGER, 0},
+        {"RewriteLinks", INTEGER, 0},
+        {"Footer", TEXT, "<!-- Mirrored from %s by HTTraQt Website Copier/1.x [Karbofos 2010-2012] %s -->"},
+        {"Cache", INTEGER, 1},
+        {"TimeOut", INTEGER, 0},
+        {"Sockets", INTEGER, 0},
+        {"Retry", INTEGER, 3},
+        {"KeepAlive", INTEGER, 1},
+        {"RemoveTimeout", INTEGER, 0},
+        {"RemoveRateout", INTEGER, 0},
+        {"RateOut", INTEGER, 0},
+        {"StoreAllInCache", INTEGER, 0},
+        {"MIMEDefsMime1", TEXT, ""},
+        {"MIMEDefsMime2", TEXT, ""},
+        {"MIMEDefsMime3", TEXT, ""},
+        {"MIMEDefsMime4", TEXT, ""},
+        {"MIMEDefsMime5", TEXT, ""},
+        {"MIMEDefsMime6", TEXT, ""},
+        {"MIMEDefsMime7", TEXT, ""},
+        {"MIMEDefsMime8", TEXT, ""},
+        {"MIMEDefsExt1", TEXT, ""},
+        {"MIMEDefsExt2", TEXT, ""},
+        {"MIMEDefsExt3", TEXT, ""},
+        {"MIMEDefsExt4", TEXT, ""},
+        {"MIMEDefsExt5", TEXT, ""},
+        {"MIMEDefsExt6", TEXT, ""},
+        {"MIMEDefsExt7", TEXT, ""},
+        {"MIMEDefsExt8", TEXT, ""},
+        {"NoRecatch", INTEGER, 0},
+        {"Log", INTEGER, 1},
+        {"Index", INTEGER, 1},
+        {"WordIndex", INTEGER, 0},
+        {"LogType", INTEGER, 0},
+        {"URLHack", INTEGER, 1},
+        {"Cookies", INTEGER, 1},
+        {"UpdateHack", INTEGER, 1},
+        {"ParseJava", INTEGER, 1},
+        {"TolerantRequests", INTEGER, 0},
+        {"HTTP10", INTEGER, 0},
+        {"CheckType", INTEGER, 1},
+        {"FollowRobotsTxt", INTEGER, 2},
+        {"ProxyPort", INTEGER, 21}
+    };
+#else
+    // in this case we dont need the std=c++0x option to activate, for compilers, older gcc 4.6
     prOptions << (options) {"Near", INTEGER, 0
     };
     prOptions << (options) {"ParseAll", INTEGER, 1
@@ -838,7 +918,7 @@ void HTTraQt::resetDefaultOptions()
     };
     prOptions << (options) {"ProxyPort", INTEGER, 21
     };
-//     };
+#endif
 }
 
 
@@ -1597,7 +1677,7 @@ void HTTraQt::getMainOptionsFromGUI()
 void HTTraQt::modifyOptions()
 {
     int n;
-    LLint ln;
+//     LLint ln;
     float nf;
 
     httrackp *opt = hts_create_opt();
@@ -1690,28 +1770,28 @@ void HTTraQt::modifyOptions()
     // maxfile_nonhtml
     GetProfile("MaxOther", n);
     if (n!=0) {
-        opt->maxfile_nonhtml = n;
+        opt->maxfile_nonhtml = (LLint)n;
     } else
         opt->maxfile_nonhtml = -1;
 
     // maxfile_html
     GetProfile("MaxHtml", n);
     if (n!=0) {
-        opt->maxfile_html = n;
+        opt->maxfile_html = (LLint)n;
     } else
         opt->maxfile_html = -1;
 
     // maxsite
     GetProfile("MaxAll", n);
     if (n!=0) {
-        opt->maxsite = n;
+        opt->maxsite = (LLint)n;
     } else
         opt->maxsite = -1;
 
     // fragment
     GetProfile("MaxWait", n);
     if (n!=0) {
-        opt->fragment = n;
+        opt->fragment = (LLint)n;
     } else
         opt->fragment = -1;
 
@@ -2127,16 +2207,16 @@ void HTTraQt::cmdArgumentsOptions()
     hh = (*(ConfirmTab*)widgets[3]).label1135->text(); // HH
     mm = (*(ConfirmTab*)widgets[3]).label1067->text(); // MM
     ss = (*(ConfirmTab*)widgets[3]).label1068->text(); // SS
-    
+
     intHH = hh.toInt(&okHH);
     if (intHH <0 || intHH >23) okHH = false;
-    
+
     intMM = mm.toInt(&okMM);
     if (intMM <0 || intMM >59) okMM = false;
-    
+
     intSS = ss.toInt(&okSS);
     if (intSS <0 || intSS >59) okSS = false;
-    
+
     if (okHH == true && okMM == true && intSS == true) {
         cmdOpt += "#u" +QString::number(intHH*3600+intMM*60+intSS);
     }
