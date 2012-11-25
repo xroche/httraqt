@@ -206,6 +206,7 @@ HTTraQt::HTTraQt(QWidget* parent, Qt::WindowFlags flags)
     activatePage(0);
 }
 
+// 
 bool HTTraQt::treeItemClicked(const QModelIndex &m)
 {
 //     dirView->resizeColumnToContents(0);
@@ -675,14 +676,12 @@ void HTTraQt::saveOptionsAs()
 
 void HTTraQt::pauseTransfer()
 {
-    hts_setpause(global_opt, !hts_setpause(global_opt, -1));
-//     CMenu* m;
-//     if (m = AfxGetApp()->GetMainWnd()->GetMenu()) {
-//         if (hts_setpause(global_opt, -1))
-//             m->CheckMenuItem(ID_FILE_PAUSE,MF_CHECKED);
-//         else
-//             m->CheckMenuItem(ID_FILE_PAUSE,MF_UNCHECKED);
-//     }
+    if (pauseOptAct->isChecked() == true){
+        hts_setpause(global_opt, 1);
+    }
+    else{
+        hts_setpause(global_opt, 0);
+    }
 }
 
 void HTTraQt::onStopAll()
@@ -1615,6 +1614,7 @@ void HTTraQt::translateActions()
     translateActions(modifyOptAct, "Modify options");
 //     modifyOptAct->setStatusTip ( tr ( "Modify options" ) );
 
+    pauseOptAct->setCheckable(true);
     translateActions(pauseOptAct, "Pause transfer");
 //     pauseOptAct->setStatusTip ( tr ( "Pause transfer" ) );
 
