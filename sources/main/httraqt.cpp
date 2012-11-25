@@ -230,6 +230,28 @@ bool HTTraQt::rebuildWorkDirView()
 }
 
 
+void HTTraQt::initSInfo()
+{
+    SInfo.ask_refresh = 0;
+    SInfo.refresh = 0;
+    SInfo.stat_bytes = 0;
+    SInfo.stat_time = 0;
+    SInfo.lien_n = 0;
+    SInfo.lien_tot = 0;
+    SInfo.stat_nsocket = 0;
+    SInfo.rate = 0;
+    SInfo.irate = 0;
+    SInfo.ft = 0;
+    SInfo.stat_written = 0;
+    SInfo.stat_updated = 0;
+    SInfo.stat_errors = 0;
+    SInfo.stat_warnings = 0;
+    SInfo.stat_infos = 0;
+//     SInfo.stat_timestart;
+    SInfo.stat_back = 0;
+}
+
+
 bool HTTraQt::checkContinue(QString projectDir)
 {
     QString st1, st2;
@@ -253,6 +275,80 @@ bool HTTraQt::checkContinue(QString projectDir)
     QMessageBox::warning(this, st1, st2);
 
     return false;
+}
+
+
+
+int HTTraQt::OnEndMirror()
+{
+#if 0
+    char catbuff[CATBUFF_SIZE];
+    char catbuff2[CATBUFF_SIZE];
+    //this_CSplitterFrame->SetNewView(0,1,RUNTIME_CLASS(Cinfoend));
+
+    // Copie de trans.cpp
+    this_CWizTab->ModifyStyle(WS_VISIBLE,0,0);
+    this_CWizTab->RedrawWindow();
+    //
+    //{
+    //  CWizTab* tmp;
+    //  tmp=this_CWizTab;
+    this_CWizTab=this_intCWizTab;
+    //  this_CWizTab2=tmp;
+    //}
+    //
+    this_CWizTab->ModifyStyle(0,WS_VISIBLE,0);
+    this_CWizTab->ModifyStyle(WS_DISABLED,0,0);
+    this_CSplitterFrame->RedrawWindow();
+    // Fin de Copie de trans.cpp
+
+    this_CWizTab->EndInProgress();
+    if (IsWindow(this_Cinfoend->m_hWnd))
+        SetDlgItemTextCP(this_Cinfoend, IDC_infoend,end_mirror_msg);
+
+    if (hts_is_exiting(global_opt) == 1) {     /* Interrupted mirror! */
+        char pathlog[HTS_URLMAXSIZE*2];
+        strcpybuff(pathlog,dialog0->GetPath());
+        if (strlen(pathlog)>0) {
+            if ((pathlog[strlen(pathlog)-1]!='/') && (pathlog[strlen(pathlog)-1]!='\\'))
+                strcatbuff(pathlog,"/");
+        }
+        // Aborted updated.. restore old cache?!
+        if (
+            fexist(fconcat(catbuff,pathlog,"hts-cache/old.zip"))
+            ||
+            (fexist(fconcat(catbuff,pathlog,"hts-cache/old.dat"))) && (fexist(fconcat(catbuff,pathlog,"hts-cache/old.ndx")))
+        ) {
+            if (AfxMessageBox(LANG_F22b,MB_YESNO|MB_DEFBUTTON2) == IDYES) {
+                if (fexist(fconcat(catbuff,pathlog,"hts-cache/old.dat")) && fexist(fconcat(catbuff,pathlog,"hts-cache/old.ndx"))) {
+                    if (remove(fconcat(catbuff,pathlog,"hts-cache/new.dat"))) {
+                        AfxMessageBox(LANG_F24 );
+                    }
+                    if (remove(fconcat(catbuff,pathlog,"hts-cache/new.ndx"))) {
+                        AfxMessageBox(LANG_F24 );
+                    }
+                }
+                if (remove(fconcat(catbuff,pathlog,"hts-cache/new.lst"))) {
+                    AfxMessageBox(LANG_F24 );
+                }
+                if (fexist(fconcat(catbuff,pathlog,"hts-cache/old.zip"))) {
+                    if (remove(fconcat(catbuff,pathlog,"hts-cache/new.zip"))) {
+                        AfxMessageBox(LANG_F24 );
+                    }
+                }
+                remove(fconcat(catbuff,pathlog,"hts-cache/new.txt"));
+                rename(fconcat(catbuff,pathlog,"hts-cache/old.zip"),fconcat(catbuff2,pathlog,"hts-cache/new.zip"));
+                rename(fconcat(catbuff,pathlog,"hts-cache/old.dat"),fconcat(catbuff2,pathlog,"hts-cache/new.dat"));
+                rename(fconcat(catbuff,pathlog,"hts-cache/old.ndx"),fconcat(catbuff2,pathlog,"hts-cache/new.ndx"));
+                rename(fconcat(catbuff,pathlog,"hts-cache/old.lst"),fconcat(catbuff2,pathlog,"hts-cache/new.lst"));
+                rename(fconcat(catbuff,pathlog,"hts-cache/old.txt"),fconcat(catbuff2,pathlog,"hts-cache/new.txt"));
+            }
+        }
+    } else if (hts_is_exiting(global_opt) == 2) {     /* No connection! */
+        AfxMessageBox(LANG_F22c );
+    }
+#endif
+    return true;
 }
 
 void HTTraQt::contextMenuEvent(QContextMenuEvent *)
@@ -579,6 +675,40 @@ void HTTraQt::saveOptionsAs()
 
 void HTTraQt::pauseTransfer()
 {
+    hts_setpause(global_opt, !hts_setpause(global_opt, -1));
+//     CMenu* m;
+//     if (m = AfxGetApp()->GetMainWnd()->GetMenu()) {
+//         if (hts_setpause(global_opt, -1))
+//             m->CheckMenuItem(ID_FILE_PAUSE,MF_CHECKED);
+//         else
+//             m->CheckMenuItem(ID_FILE_PAUSE,MF_UNCHECKED);
+//     }
+}
+
+void HTTraQt::onStopAll()
+{
+    if (QMessageBox::question(this, "Stop?", translateString("Stop HTTraQt?"), QMessageBox::Ok|QMessageBox::Cancel)==QMessageBox::Ok) {
+        hts_setpause(mainWidget->global_opt, 0);
+        if (soft_term_requested)
+            termine_requested=1;
+        else {
+            soft_term_requested=1;
+            hts_request_stop(mainWidget->global_opt, 0);
+        }
+    }
+//  this_CSplitterFrame->CheckRestore();
+//     if (AfxMessageBox(
+//                 LANG(LANG_H1 /*"Stop WinHTTrack?",
+//            "Stopper WinHTTrack?"*/)
+//                 ,MB_OKCANCEL+MB_ICONQUESTION)==IDOK) {
+//         hts_setpause(global_opt, 0);
+//         if (soft_term_requested)
+//             termine_requested=1;
+//         else {
+//             soft_term_requested=1;
+//             hts_request_stop(global_opt, 0);
+//         }
+//     }
 }
 
 
@@ -697,7 +827,7 @@ void HTTraQt::resetDefaultOptions()
         {"NoPurgeOldFiles", INTEGER, 0},
         {"Build", INTEGER, 0},
         {"WildCardFilters", TEXT, "+*.png +*.gif +*.jpg +*.css +*.js -ad.doubleclick.net/*"},
-        {"Depth", INTEGER, 32},
+        {"Depth", INTEGER, -1},
         {"ExtDepth", INTEGER, 0},
         {"CurrentAction", INTEGER, 0},
         {"MaxHtml", INTEGER, 0},
@@ -705,9 +835,9 @@ void HTTraQt::resetDefaultOptions()
         {"MaxAll", INTEGER, 0},
         {"MaxWait", INTEGER, 0},
         {"MaxTime", INTEGER, 120},
-        {"MaxRate", INTEGER, 250000},
-        {"MaxConn", INTEGER, 0},
-        {"MaxLinks", INTEGER, 0},
+        {"MaxRate", INTEGER, -1},
+        {"MaxConn", INTEGER, -1},
+        {"MaxLinks", INTEGER, -1},
         {"Proxy", TEXT, ""},
         {"CurrentUrl", TEXT, ""}, // only one url addr
         {"CurrentURLList", TEXT, ""}, // file
@@ -723,8 +853,8 @@ void HTTraQt::resetDefaultOptions()
         {"RewriteLinks", INTEGER, 0},
         {"Footer", TEXT, "<!-- Mirrored from %s by HTTraQt Website Copier/1.x [Karbofos 2010-2012] %s -->"},
         {"Cache", INTEGER, 1},
-        {"TimeOut", INTEGER, 0},
-        {"Sockets", INTEGER, 0},
+        {"TimeOut", INTEGER, -1},
+        {"Sockets", INTEGER, -1}, // -1 to select on QComboBox ""
         {"Retry", INTEGER, 3},
         {"KeepAlive", INTEGER, 1},
         {"RemoveTimeout", INTEGER, 0},
@@ -790,7 +920,7 @@ void HTTraQt::resetDefaultOptions()
     };
     prOptions << (options) {"WildCardFilters", TEXT, "+*.png +*.gif +*.jpg +*.css +*.js -ad.doubleclick.net/*"
     };
-    prOptions << (options) {"Depth", INTEGER, 32
+    prOptions << (options) {"Depth", INTEGER, -1
     };
     prOptions << (options) {"ExtDepth", INTEGER, 0
     };
@@ -806,11 +936,11 @@ void HTTraQt::resetDefaultOptions()
     };
     prOptions << (options) {"MaxTime", INTEGER, 120
     };
-    prOptions << (options) {"MaxRate", INTEGER, 250000
+    prOptions << (options) {"MaxRate", INTEGER, -1
     };
-    prOptions << (options) {"MaxConn", INTEGER, 0
+    prOptions << (options) {"MaxConn", INTEGER, -1
     };
-    prOptions << (options) {"MaxLinks", INTEGER, 0
+    prOptions << (options) {"MaxLinks", INTEGER, -1
     };
     prOptions << (options) {"Proxy", TEXT, ""
     };
@@ -842,9 +972,9 @@ void HTTraQt::resetDefaultOptions()
     };
     prOptions << (options) {"Cache", INTEGER, 1
     };
-    prOptions << (options) {"TimeOut", INTEGER, 0
+    prOptions << (options) {"TimeOut", INTEGER, -1
     };
-    prOptions << (options) {"Sockets", INTEGER, 0
+    prOptions << (options) {"Sockets", INTEGER, -1
     };
     prOptions << (options) {"Retry", INTEGER, 3
     };
@@ -1826,8 +1956,10 @@ void HTTraQt::modifyOptions()
 
     // sockets
     GetProfile("Sockets", n);
-    if (n!=0) {
+    if (n>=0) {
         opt->maxsoc = n;
+    } else {
+        opt->maxsoc = -1;
     }
 
     // maxfile_nonhtml
@@ -1860,7 +1992,7 @@ void HTTraQt::modifyOptions()
 
     // timeout
     GetProfile("TimeOut", n);
-    if (n!=0) {
+    if (n>=0) {
         opt->timeout = n;
     } else
         opt->timeout = -1;
@@ -1874,21 +2006,21 @@ void HTTraQt::modifyOptions()
 
     // maxtime
     GetProfile("MaxTime", n);
-    if (n!=0) {
+    if (n>=0) {
         opt->maxtime = n;
     } else
         opt->maxtime = -1;
 
     // maxrate
     GetProfile("MaxRate", n);
-    if (n!=0) {
+    if (n>=0) {
         opt->maxrate = n;
     } else
         opt->maxrate = -1;
 
     // max. connect
     GetProfile("MaxConn", n);
-    if (n!=0) {
+    if (n>=0) {
         opt->maxconn = n;
     } else
         opt->maxconn = -1;
@@ -1948,12 +2080,12 @@ void HTTraQt::cmdArgumentsOptions()
         cmdOpt += choixdeb;
 
     GetProfile("Depth", n);
-    if (n > 0) {
+    if (n >= 0) {
         cmdOpt += ("r" + QString::number(n));         // max timeout
     }
 
     GetProfile("ExtDepth", n);
-    if (n > 0) {
+    if (n >= 0) {
         cmdOpt += ("%e" + QString::number(n));         // max timeout
     }
 
@@ -2285,12 +2417,12 @@ void HTTraQt::cmdArgumentsOptions()
     }
     //
     GetProfile("MaxTime", n);
-    if (n > 0) {
+    if (n >= 0) {
         cmdOpt += ("E" + QString::number(n));         // max timeout
     }
 
     GetProfile("MaxRate", n);
-    if (n > 0) {
+    if (n >= 0) {
         cmdOpt += ("A" + QString::number(n));         // max rate
     }
 

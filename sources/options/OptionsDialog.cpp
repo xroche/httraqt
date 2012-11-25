@@ -150,7 +150,7 @@ void OptionsDialog::getFromGUI()
                             bool ok;
                             QString ct = ((QComboBox*)(*ivec).wg)->currentText();
                             if (ct == "" || ct == "-") {
-                                (*ivec).value = 0;
+                                (*ivec).value = -1;
                             } else {
                                 int  num = ct.toInt(&ok);
                                 if (ok == true)
@@ -233,11 +233,16 @@ void OptionsDialog::setToGUI()
 
                     if ((*ivec).opttype == INTEGER) {
                         int pos ;
-                        pos = ((QComboBox*)(*ivec).wg)->findText(QString::number((*ivec).value.toInt()));
-                        if (pos >=0) {
+                        if ((*ivec).value == -1) {
+                            pos = ((QComboBox*)(*ivec).wg)->findText("");
                             ((QComboBox*)(*ivec).wg)->setCurrentIndex(pos);
                         } else {
-                            ((QComboBox*)(*ivec).wg)->setCurrentIndex((*ivec).value.toInt());
+                            pos = ((QComboBox*)(*ivec).wg)->findText(QString::number((*ivec).value.toInt()));
+                            if (pos >=0) {
+                                ((QComboBox*)(*ivec).wg)->setCurrentIndex(pos);
+                            } else {
+                                ((QComboBox*)(*ivec).wg)->setCurrentIndex((*ivec).value.toInt());
+                            }
                         }
                     }
                 }

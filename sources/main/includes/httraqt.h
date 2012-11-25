@@ -121,6 +121,7 @@ class HTTraQt: public QMainWindow, public Ui_MainWindow
         bool checkContinue(QString projectDir);
         void getMainOptionsFromGUI();
         void setMainOptionsToGUI();
+        void initSInfo();
 
         void readGUISettings();
         void readSettings(bool global);
@@ -139,6 +140,8 @@ class HTTraQt: public QMainWindow, public Ui_MainWindow
 //         void BuildTopIndex(bool check_empty);
 
     public slots:
+        void pauseTransfer();
+        void onStopAll();
         void displayOutputMsg();
         void displayProgressMsg();
         void processFinished(int exitCode, QProcess::ExitStatus exitStatus);
@@ -162,7 +165,6 @@ class HTTraQt: public QMainWindow, public Ui_MainWindow
         void loadOptionsFromFile();
         void saveOptionsAs();
         void modifyOptions();
-        void pauseTransfer();
         void viewLog();
         void viewErrorLog();
         void viewTransfers();
@@ -179,6 +181,7 @@ class HTTraQt: public QMainWindow, public Ui_MainWindow
         bool getStrOption(const QString optName, QString& ret);
         bool getIntOption(const QString optName, int& ret);
         void createActions();
+        int  OnEndMirror();
         void createToolBars();
         void createStatusBar();
         void loadOptions(QSettings *s);

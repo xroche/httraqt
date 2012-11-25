@@ -618,6 +618,8 @@ void httraq_main()
 
     hts_init();
 
+    mainWidget->initSInfo();
+
 // #ifndef _DEBUG
 //     __try
 // #endif

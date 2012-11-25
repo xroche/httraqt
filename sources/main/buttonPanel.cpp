@@ -42,7 +42,7 @@ buttonPanel::buttonPanel(QWidget *parent)
 void buttonPanel::onStop()
 {
     if (mainWidget->currentTab == 4)
-        (*(ProgressTab*)mainWidget->widgets[4]).onStopAll();
+        mainWidget->onStopAll();
 
     if (mainWidget->currentTab == 3 || mainWidget->currentTab == 1)
         mainWidget->onCancelAll();
