@@ -1179,7 +1179,6 @@ QString HTTraQt::getLocaleString()
 }
 
 
-
 void HTTraQt::readGUISettings()
 {
     QSettings* s;
@@ -1337,7 +1336,7 @@ void HTTraQt::activatePage(int pageNum)
 
             timerProgressUpdate->start(100);
             currentTab = 4;
-
+            qDebug() << "page num 4";
             //actions
             menuMirror->setEnabled(true);
             menuLog->setEnabled(true);
@@ -1347,7 +1346,7 @@ void HTTraQt::activatePage(int pageNum)
         }
         case 5: { // log tab
             currentTab = 5;
-
+            qDebug() << "page num 5";
             timerProgressUpdate->stop();
 
             // actions
@@ -1739,7 +1738,7 @@ void HTTraQt::quit()
         return;
     }
     writeGUISettings();
-    writeSettings(false);
+//     writeSettings(false);
 
     qApp->quit();
 }
@@ -1754,7 +1753,7 @@ void HTTraQt::closeEvent(QCloseEvent* ce)
     }
 
     writeGUISettings();
-    writeSettings(false);
+//     writeSettings(false);
 
     ce->accept();
     return;
@@ -2134,6 +2133,8 @@ void HTTraQt::modifyOptions()
     hts_free_opt(opt);
 
     delete oDia;
+
+    writeSettings(false);
 }
 
 
