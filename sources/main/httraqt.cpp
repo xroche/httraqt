@@ -206,7 +206,7 @@ HTTraQt::HTTraQt(QWidget* parent, Qt::WindowFlags flags)
     activatePage(0);
 }
 
-// 
+//
 bool HTTraQt::treeItemClicked(const QModelIndex &m)
 {
 //     dirView->resizeColumnToContents(0);
@@ -676,10 +676,9 @@ void HTTraQt::saveOptionsAs()
 
 void HTTraQt::pauseTransfer()
 {
-    if (pauseOptAct->isChecked() == true){
+    if (pauseOptAct->isChecked() == true) {
         hts_setpause(global_opt, 1);
-    }
-    else{
+    } else {
         hts_setpause(global_opt, 0);
     }
 }
@@ -688,7 +687,7 @@ void HTTraQt::onStopAll()
 {
     if (QMessageBox::question(this, "Stop?", translateString("Stop HTTraQt?"), QMessageBox::Ok|QMessageBox::Cancel)==QMessageBox::Ok) {
         pauseOptAct->setChecked(false);
-        
+
         if (soft_term_requested)
             termine_requested=1;
         else {
@@ -1087,6 +1086,99 @@ void HTTraQt::writeSettings(bool global)
     saveOptions(s, global);
 }
 
+// to get locale and convert to internal string
+QString HTTraQt::getLocaleString()
+{
+    QString res;
+    QLocale lSys = QLocale::system();
+    switch (lSys.language()) {
+        case QLocale::Bulgarian:
+            res = "Bulgarian";
+            break;
+        case QLocale::Spanish:
+            res = "Castellano";
+            break;
+        case QLocale::Czech:
+            res = "Česky";
+            break;
+        case QLocale::Chinese:
+            res = "Chinese-Simplified";
+            break;
+        case QLocale::Danish:
+            res = "Dansk";
+            break;
+        case QLocale::German:
+            res = "Deutsch";
+            break;
+        case QLocale::Estonian:
+            res = "Eesti";
+            break;
+        case QLocale::C:
+            res = "English";
+            break;
+        case QLocale::Finnish:
+            res = "Finnish";
+            break;
+        case QLocale::French:
+            res = "Français";
+            break;
+        case QLocale::Greek:
+            res = "Greek";
+            break;
+        case QLocale::Italian:
+            res = "Italiano";
+            break;
+        case QLocale::Japanese:
+            res = "Japanese";
+            break;
+        case QLocale::Hungarian:
+            res = "Magyar";
+            break;
+        case QLocale::Netherlands:
+            res = "Nederlands";
+            break;
+        case QLocale::NorwegianNynorsk:
+            res = "Norsk";
+            break;
+        case QLocale::Polish:
+            res = "Polski";
+            break;
+        case QLocale::Brazil:
+            res = "Português-Brasil";
+            break;
+        case QLocale::Portuguese:
+            res = "Português";
+            break;
+        case QLocale::Romanian:
+            res = "Romanian";
+            break;
+        case QLocale::Russian:
+            res = "Russian";
+            break;
+        case QLocale::Slovak:
+            res = "Slovak";
+            break;
+        case QLocale::Slovenian:
+            res = "Slovenian";
+            break;
+        case QLocale::Swedish:
+            res = "Svenska";
+            break;
+        case QLocale::Turkish:
+            res = "Turkish";
+            break;
+        case QLocale::Ukrainian:
+            res = "Ukrainian";
+            break;
+        default:
+            res = "English";
+            break;
+    }
+
+    return res;
+}
+
+
 
 void HTTraQt::readGUISettings()
 {
@@ -1098,7 +1190,10 @@ void HTTraQt::readGUISettings()
     resize(size);
     move(pos);
 
-    currentLang = s->value("LANGUAGE", "English").toString();
+    QString l;
+    l = getLocaleString();
+
+    currentLang = s->value("LANGUAGE", l).toString();
     currentProject = s->value("LASTPROJ").toString();
 
     for (int i=0; i<8; i++) {

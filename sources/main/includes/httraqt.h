@@ -177,6 +177,7 @@ class HTTraQt: public QMainWindow, public Ui_MainWindow
 
     private:
         void correctIndexHtml();
+        QString getLocaleString();
         int  removeFolder(QDir & dir);
         bool getStrOption(const QString optName, QString& ret);
         bool getIntOption(const QString optName, int& ret);
