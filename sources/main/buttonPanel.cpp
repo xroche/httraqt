@@ -109,11 +109,11 @@ void buttonPanel::onButtons()
 
     m = mask[mainWidget->currentTab];
 
+    translate();
+
     backButton->setEnabled((m & 0x01));
     stopButton->setEnabled((m & 0x02));
     nextButton->setEnabled((m & 0x04));
-
-    translate();
 }
 
 
