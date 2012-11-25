@@ -683,17 +683,16 @@ void HTTraQt::pauseTransfer()
     }
 }
 
+
 void HTTraQt::onStopAll()
 {
-    if (QMessageBox::question(this, "Stop?", translateString("Stop HTTraQt?"), QMessageBox::Ok|QMessageBox::Cancel)==QMessageBox::Ok) {
-        pauseOptAct->setChecked(false);
+    pauseOptAct->setChecked(false);
 
-        if (soft_term_requested)
-            termine_requested=1;
-        else {
-            soft_term_requested=1;
-            hts_request_stop(mainWidget->global_opt, 0);
-        }
+    if (soft_term_requested)
+        termine_requested=1;
+    else {
+        soft_term_requested=1;
+        hts_request_stop(mainWidget->global_opt, 0);
     }
 }
 
@@ -1232,18 +1231,6 @@ void HTTraQt::readSettings(bool global)
 }
 
 
-void HTTraQt::prevPage(void)
-{
-    activatePage(currentTab - 1);
-}
-
-
-void HTTraQt::nextPage(void)
-{
-    activatePage(currentTab + 1);
-}
-
-
 void HTTraQt::onCancelAll()
 {
 }
@@ -1336,7 +1323,7 @@ void HTTraQt::activatePage(int pageNum)
 
             timerProgressUpdate->start(100);
             currentTab = 4;
-            qDebug() << "page num 4";
+//             qDebug() << "page num 4";
             //actions
             menuMirror->setEnabled(true);
             menuLog->setEnabled(true);

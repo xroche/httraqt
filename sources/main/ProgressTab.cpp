@@ -131,15 +131,6 @@ void ProgressTab::update()
 }
 
 
-// touche escape
-// void Cinprogress::OnEscape()
-// {
-//     OnStopall();
-// }
-
-
-
-
 void ProgressTab::inProcessRefresh()
 {
     static int toggle = 0;

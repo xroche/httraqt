@@ -262,7 +262,7 @@ void htinfo_mirror_info(char *c)
 
 int scan_end(void)
 {
-    mainWidget->nextPage();
+    mainWidget->buttonsWidget->onNext();// nextPage();
 }
 
 
@@ -688,6 +688,6 @@ void httraq_main()
 
     hts_uninit();
 
-    scan_end();
+//     scan_end();
 }
 

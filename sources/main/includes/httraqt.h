@@ -111,8 +111,6 @@ class HTTraQt: public QMainWindow, public Ui_MainWindow
         void activatePage(int pagenum);
         void onCancelAll();
         void onQuit();
-        void prevPage(void);
-        void nextPage(void);
         bool getLangTable();
         void setLangGUI();
         void translateActions();
@@ -135,6 +133,7 @@ class HTTraQt: public QMainWindow, public Ui_MainWindow
         void GetProfile(QString variName, QString &val);
 
         void getOptions();
+//         bool allStop();
         void resetDefaultOptions();
         bool RemoveEmptyDir(QString path);
 //         void BuildTopIndex(bool check_empty);

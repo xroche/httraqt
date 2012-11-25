@@ -41,14 +41,19 @@ buttonPanel::buttonPanel(QWidget *parent)
 
 void buttonPanel::onStop()
 {
-    if (mainWidget->currentTab == 4)
-        mainWidget->onStopAll();
+    disconnect(stopButton, SIGNAL(clicked()), this, SLOT(onStop()));
+    if (mainWidget->currentTab == 4) {
+        if (QMessageBox::question(this, "Stop?", translateString("Stop HTTraQt?"), QMessageBox::Ok|QMessageBox::Cancel)==QMessageBox::Ok) {
+            mainWidget->onStopAll();
+        }
+    }
 
-    if (mainWidget->currentTab == 3 || mainWidget->currentTab == 1)
-        mainWidget->onCancelAll();
-
-    if (mainWidget->currentTab == 5 || mainWidget->currentTab == 0)
+    if (mainWidget->currentTab == 5 || mainWidget->currentTab >= 0 || mainWidget->currentTab <= 3) {
+        qDebug() << "QUIT???????";
         mainWidget->onQuit();
+    }
+
+    connect(stopButton, SIGNAL(clicked()), this, SLOT(onStop()));
 }
 
 
@@ -65,17 +70,17 @@ void buttonPanel::translate()
         }
         case 1: { // select proj tab
             nextButton->setText(translateString(_NEXT));
-            stopButton->setText(translateString(_CANCEL));
+            stopButton->setText(translateString(_QUIT));
             break;
         }
         case 2: { // options tab
             nextButton->setText(translateString(_NEXT));
-            stopButton->setText(translateString(_CANCEL));
+            stopButton->setText(translateString(_QUIT));
             break;
         }
         case 3: { // confirm tab
             nextButton->setText(translateString(_READY));
-            stopButton->setText(translateString(_CANCEL));
+            stopButton->setText(translateString(_QUIT));
             break;
         }
         case 4: { // progress tab
@@ -96,7 +101,7 @@ void buttonPanel::translate()
 
 void buttonPanel::onButtons()
 {
-    unsigned char mask[8] = {0x04, 0x07, 0x07, 0x07, 0x02, 0x00};
+    unsigned char mask[8] = {0x06, 0x07, 0x07, 0x07, 0x02, 0x06, 0x00};
     unsigned char m;
 
     if (mainWidget->currentTab > 5)
