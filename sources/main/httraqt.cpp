@@ -687,7 +687,8 @@ void HTTraQt::pauseTransfer()
 void HTTraQt::onStopAll()
 {
     if (QMessageBox::question(this, "Stop?", translateString("Stop HTTraQt?"), QMessageBox::Ok|QMessageBox::Cancel)==QMessageBox::Ok) {
-        hts_setpause(mainWidget->global_opt, 0);
+        pauseOptAct->setChecked(false);
+        
         if (soft_term_requested)
             termine_requested=1;
         else {
@@ -695,19 +696,6 @@ void HTTraQt::onStopAll()
             hts_request_stop(mainWidget->global_opt, 0);
         }
     }
-//  this_CSplitterFrame->CheckRestore();
-//     if (AfxMessageBox(
-//                 LANG(LANG_H1 /*"Stop WinHTTrack?",
-//            "Stopper WinHTTrack?"*/)
-//                 ,MB_OKCANCEL+MB_ICONQUESTION)==IDOK) {
-//         hts_setpause(global_opt, 0);
-//         if (soft_term_requested)
-//             termine_requested=1;
-//         else {
-//             soft_term_requested=1;
-//             hts_request_stop(global_opt, 0);
-//         }
-//     }
 }
 
 
