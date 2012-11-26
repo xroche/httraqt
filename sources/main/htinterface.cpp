@@ -426,16 +426,17 @@ int  wrapper_loop(void *carg, httrackp *opt, lien_back* back, int back_max, int 
     int index = 0;
     bool ok = false;       // idem
 
-    for (int k = 0; k < 2; k++) {   // 0: lien en cours 1: autres liens
-        for (int j = 0; (j < 3) && (index < NStatsBuffer); j++) {       // passe de priorit�
+    // back_index is number of "Sockets", also max number of rows in the progressbar for displaying
+    for (int k = 0; k < 2; k++) {   // 0: aktuelle verbindung 1: andere verbindungen
+        for (int j = 0; (j < 3) && (index < NStatsBuffer); j++) {       // durchgang der priorität
             int max = 1;
 
             if ((back_max * k) > max) {
                 max = back_max * k;
             }
 
-            for (int _i = 0 + k; (_i < max) && (index < NStatsBuffer); _i++) { // no lien
-                int i = (back_index + _i) % back_max;    // commencer par le "premier" (l'actuel)
+            for (int _i = 0 + k; (_i < max) && (index < NStatsBuffer); _i++) { // nummer der verbindung
+                int i = (back_index + _i) % back_max;    // anfang vom "ersten"
 
                 if (back[i].status < 0) {    // signifie "lien actif"
                     continue;
@@ -505,17 +506,18 @@ int  wrapper_loop(void *carg, httrackp *opt, lien_back* back, int back_max, int 
                                 mainWidget->StatsBuffer[index].state = tempo;
                                 ok = true;
                                 break;
-                            } else {
-                                mainWidget->StatsBuffer[index].state = translateString(_ERROR);
-                                ok = true;
                             }
+
+                            mainWidget->StatsBuffer[index].state = translateString(_ERROR);
+                            ok = true;
+//                             }
                         }
 
                         break;
                 }
 
                 if (ok) {
-                    QString s;
+                    QString s = "";
 
                     mainWidget->StatsBuffer[index].back = i;      // index pour + d'infos
                     mainWidget->StatsBuffer[index].url_sav = back[i].url_sav; // pour cancel

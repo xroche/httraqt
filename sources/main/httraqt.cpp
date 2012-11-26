@@ -137,7 +137,7 @@ HTTraQt::HTTraQt(QWidget* parent, Qt::WindowFlags flags)
     }
 
     currentTab = 0;
-    maxConnections = 4;
+//     maxConnections = 4;
 
     buttonsWidget = new buttonPanel(groupButtons);
 
@@ -2026,7 +2026,9 @@ void HTTraQt::modifyOptions()
     GetProfile("Sockets", n);
     if (n>=0) {
         opt->maxsoc = n;
+        maxProgressRows = n;
     } else {
+        maxProgressRows = 4;
         opt->maxsoc = -1;
     }
 
@@ -2407,10 +2409,10 @@ void HTTraQt::cmdArgumentsOptions()
     }
 
     GetProfile("Sockets", n);
-    if (n == 0)
-        maxConnections = 4;
+    if (n > 0)
+        maxProgressRows = n;
     else
-        maxConnections = n;
+        maxProgressRows = 4;
 
     if (n > 0) {
         cmdOpt += ("c" + QString::number(n));

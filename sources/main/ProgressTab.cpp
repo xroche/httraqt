@@ -64,10 +64,10 @@ ProgressTab::ProgressTab(QWidget *parent)
 
 void ProgressTab::translate()
 {
-    int maxRows = 32;//mainWidget->maxConnections;
+//     int maxRows = 32;//mainWidget->maxConnections;
     tableWidget->setColumnCount(3);
     tableWidget->setColumnHidden(4 , true);
-    tableWidget->setRowCount(maxRows);
+    tableWidget->setRowCount(NStatsBuffer);
 
     l_process->setText(translateString(_INPROGRESS));
     groupBox->setTitle(translateString(_INFO));
@@ -88,7 +88,7 @@ void ProgressTab::translate()
     tableWidget->setColumnWidth(2, 70);
 //     tableWidget->setColumnWidth(3, 70);
 
-    for (int i = 0; i < maxRows; i++) {
+    for (int i = 0; i < NStatsBuffer; i++) {
 //     tableWidget->setRowHight( i, 25 );
         tableWidget->setCellWidget(i, 0, new QLabel());
 
@@ -102,8 +102,8 @@ void ProgressTab::translate()
 //         tableWidget->setCellWidget( i, 3, new QPushButton(""));// for calcel
     }
 
-    for (int i = 0; i< 32; i++) {
-        tableWidget->setRowHidden(i, (i>=mainWidget->maxConnections));
+    for (int i = 0; i< NStatsBuffer; i++) {
+        tableWidget->setRowHidden(i, (i>=mainWidget->maxProgressRows));
     }
 }
 
@@ -254,8 +254,12 @@ void ProgressTab::inProcessRefresh()
 
     i7->setText(tempo);
 
+    for (int i = 0; i< NStatsBuffer; i++) {
+        tableWidget->setRowHidden(i, (i>=mainWidget->maxProgressRows));
+    }
+
     int i;
-    for (i = 0; i < NStatsBuffer; i++) {
+    for (i = 0; i < mainWidget->maxProgressRows/*NStatsBuffer*/; i++) {
         TStamp stotal = (TStamp) mainWidget->StatsBuffer[i].sizetot;
         QLabel *ti = (QLabel*)tableWidget->cellWidget(i, 2);
 
@@ -288,7 +292,7 @@ void ProgressTab::inProcessRefresh()
 
 
     i = 0;
-    for (; i < NStatsBuffer; i++) {
+    for (; i < mainWidget->maxProgressRows/*NStatsBuffer*/; i++) {
 
         QString st, spfad;
         QLabel *ti;

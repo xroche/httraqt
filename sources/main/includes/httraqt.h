@@ -50,8 +50,8 @@ using namespace std;
 
 // #define HTS_URLMAXSIZE      4096
 #define PROGRAM_NAME        "HTTraQt"
-#define PROGRAM_VERSION     "v.1.0, rc3"
-#define PROGRAM_DATE        "23 nov 2012"
+#define PROGRAM_VERSION     "v.1.0, rc4"
+#define PROGRAM_DATE        "27 nov 2012"
 #define PROGRAM_FULL_NAME   "HTTraQt Website Copier %s (Qt4 based)"
 
 
@@ -65,7 +65,7 @@ using namespace std;
 #endif
 
 
-#define NStatsBuffer     14
+#define NStatsBuffer     64
 #define MAX_LEN_INPROGRESS 40
 
 #include "htinterface.h"
@@ -201,6 +201,7 @@ class HTTraQt: public QMainWindow, public Ui_MainWindow
         QWidget *widgets[6];
         QVector<options> prOptions;
         buttonPanel* buttonsWidget;
+        int maxProgressRows;
 
     private:
         QString filename;
@@ -228,7 +229,7 @@ class HTTraQt: public QMainWindow, public Ui_MainWindow
         httrackp *global_opt;
         bool inprogress;
         int currentTab;
-        int maxConnections;
+//         int maxConnections;
         /*static*/
         t_InpInfo SInfo;
         t_StatsBuffer StatsBuffer[NStatsBuffer];
