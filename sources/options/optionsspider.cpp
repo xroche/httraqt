@@ -56,32 +56,32 @@ void optionsSpider::initTextPoints()
     // in this case we dont need the std=c++0x option to activate
     *opts << (trWidgets) {
         label1245, _CHECK_DOC_TYPE, "", LABEL, NOTYPE, 0
-    };
-    *opts << (trWidgets) {
+    }
+    << (trWidgets) {
         label1256, _SPIDER, "", LABEL, NOTYPE, 0
-    };
-    *opts << (trWidgets) {
+    }
+    << (trWidgets) {
         label1237, _ACCEPT_COOK, "Cookies", CHECKBOX, BOOLEAN, 0
-    };
-    *opts << (trWidgets) {
+    }
+    << (trWidgets) {
         label1239, _PARSE_JAVA, "ParseJava", CHECKBOX, BOOLEAN, 0
-    };
-    *opts << (trWidgets) {
+    }
+    << (trWidgets) {
         label1242, _UPDATE_HACK, "UpdateHack", CHECKBOX, BOOLEAN, 0
-    };
-    *opts << (trWidgets) {
+    }
+    << (trWidgets) {
         label1243, _URL_HACK, "URLHack", CHECKBOX, BOOLEAN, 0
-    };
-    *opts << (trWidgets) {
+    }
+    << (trWidgets) {
         label1241, _TOL_REQ, "TolerantRequests", CHECKBOX, BOOLEAN, 0
-    };
-    *opts << (trWidgets) {
+    }
+    << (trWidgets) {
         label1240, _FORCE_OLD, "HTTP10", CHECKBOX, BOOLEAN, 0
-    };
-    *opts << (trWidgets) {
+    }
+    << (trWidgets) {
         label1238, "", "CheckType", COMBOBOX, INTEGER, 0
-    };
-    *opts << (trWidgets) {
+    }
+    << (trWidgets) {
         label1033_2, "", "FollowRobotsTxt", COMBOBOX, INTEGER, 0
     };
 }

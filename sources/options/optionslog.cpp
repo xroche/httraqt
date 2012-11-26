@@ -50,20 +50,20 @@ void optionsLog::initTextPoints()
     // in this case we dont need the std=c++0x option to activate
     *opts << (trWidgets) {
         label1013, "", "LogType", COMBOBOX, INTEGER, 0
-    };
-    *opts << (trWidgets) {
+    }
+    << (trWidgets) {
         label1030_2, _STORE_CACHE, "StoreAllInCache", CHECKBOX, BOOLEAN, 0
-    };
-    *opts << (trWidgets) {
+    }
+    << (trWidgets) {
         label1031_3, _NO_REDOWNLOAD, "NoRecatch", CHECKBOX, BOOLEAN, 0
-    };
-    *opts << (trWidgets) {
+    }
+    << (trWidgets) {
         label1054_2, _CREATE_LOG, "Log", CHECKBOX, BOOLEAN, 0
-    };
-    *opts << (trWidgets) {
+    }
+    << (trWidgets) {
         label1025, _MAKE_INDEX, "Index", CHECKBOX, BOOLEAN, 0
-    };
-    *opts << (trWidgets) {
+    }
+    << (trWidgets) {
         label1026, _MAKE_WORD_INDEX, "WordIndex", CHECKBOX, BOOLEAN, 0
     };
 }

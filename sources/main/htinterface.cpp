@@ -126,37 +126,46 @@ void wrapper_filesave(void *carg, httrackp *opt, char* file)
 {
 }
 
+
 void wrapper_filesave2(void *carg, httrackp *opt, const char* adr, const char* fil, const char* save, int is_new, int is_modified, int not_updated)
 {
 //     ATLTRACE(__FUNCTION__ " : saving %s%s as %s (new=%d, modified=%d, notupdated=%d)\r\n", adr, fil, save, is_new, is_modified, not_updated);
 }
+
 
 int wrapper_linkdetected(void* c, char* link)
 {
     return 1;
 }
 
+
 int wrapper_linkdetected2(t_hts_callbackarg *carg, httrackp *opt,  char* link, const char* start_tag)
 {
     return 1;
 }
+
+
 static int wrapper_receiveheader(void *carg, httrackp *opt,  char* buff, const char* adr, const char* fil, const char* referer_adr, const char* referer_fil, htsblk* incoming)
 {
     return 1;
 }
+
 
 static int wrapper_xfrstatus(void *carg, httrackp *opt, void* back)
 {
     return 1;
 }
 
+
 int wrapper_savename(void* c, char* adr_complete, char* fil_complete, char* referer_adr, char* referer_fil, char* save)
 {
     return 1;
 }
 
+
 void htcommandend(void)
 {
+    qDebug() << "htcommandend";
 //     mainWidget->endMirror();
 }
 
@@ -231,7 +240,7 @@ int  wrapper_end(void *carg, httrackp *opt)
     htinfo_mirror_info((char*)translateString(_ENDMIRROR).data());
     mainWidget->mutex.lock();
     termine=1;
-
+    qDebug() << "wrapper_end";
 //     ((ProgressTab*)mainWidget->widgets[4])->tm->stop();
     scan_end();
 //     if (_Cinprogress_inst) {
@@ -264,7 +273,6 @@ int scan_end(void)
 {
     mainWidget->buttonsWidget->onNext();// nextPage();
 }
-
 
 
 int  wrapper_loop(void *carg, httrackp *opt, lien_back* back, int back_max, int back_index, int lien_tot,  int lien_ntot, int stat_time, hts_stat_struct* stats)      // appel� � chaque boucle de HTTrack
@@ -426,7 +434,7 @@ int  wrapper_loop(void *carg, httrackp *opt, lien_back* back, int back_max, int 
                 max = back_max * k;
             }
 
-            for (int _i = 0 + k; (_i < max) && (index < NStatsBuffer); _i++) {       // no lien
+            for (int _i = 0 + k; (_i < max) && (index < NStatsBuffer); _i++) { // no lien
                 int i = (back_index + _i) % back_max;    // commencer par le "premier" (l'actuel)
 
                 if (back[i].status < 0) {    // signifie "lien actif"
@@ -445,7 +453,7 @@ int  wrapper_loop(void *carg, httrackp *opt, lien_back* back, int back_max, int 
                         break;
 
                     case 1:
-                        if (back[i].status == STATUS_WAIT_HEADERS) {  // 99
+                        if (back[i].status == STATUS_WAIT_HEADERS) { // 99
                             mainWidget->StatsBuffer[index].state = translateString(_REQUEST);
                             ok = true;
                             break;
@@ -674,6 +682,7 @@ void httraq_main()
 
         r = hts_main2(argc, argv, mainWidget->global_opt);
     }
+
 // #ifndef _DEBUG
 //     __catch(ExcFilter_(GetExceptionCode(), GetExceptionInformation()))
 //     {

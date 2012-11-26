@@ -67,11 +67,11 @@ void optionsMime::initTextPoints()
     // in this case we dont need the std=c++0x option to activate
     *opts << (trWidgets) {
         groupBox_3, _MIME_ASSOC, "", GROUPBOX, NOTYPE, 0
-    };
-    *opts << (trWidgets) {
+    }
+    << (trWidgets) {
         label1294, _FILE_TYPES, "", LABEL, NOTYPE, 0
-    };
-    *opts << (trWidgets) {
+    }
+    << (trWidgets) {
         label1295, _MIME_ID, "", LABEL, NOTYPE, 0
     };
 

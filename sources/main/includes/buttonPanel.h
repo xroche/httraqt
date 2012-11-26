@@ -31,6 +31,7 @@ class buttonPanel: public QWidget, public Ui_buttonsForm
     public:
         buttonPanel(QWidget *parent = 0);
         void translate();
+        void onButtons(int n);
 
     public slots:
         void onHelp();
@@ -38,8 +39,8 @@ class buttonPanel: public QWidget, public Ui_buttonsForm
         void onNext();
         void onBack();
 
-    private:
-        void onButtons();
+//     private:
+
 };
 
 #endif

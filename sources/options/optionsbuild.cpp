@@ -53,29 +53,29 @@ void optionsBuild::initTextPoints()
     // in this case we dont need the std=c++0x option to activate
     *opts << (trWidgets) {
         label1192, _STRUCT_TYPE, "", LABEL, NOTYPE, 0
-    };
-    *opts << (trWidgets) {
+    }
+    << (trWidgets) {
         label1030, _DOS_NAMES, "Dos", CHECKBOX, BOOLEAN, 0
-    };
-    *opts << (trWidgets) {
+    }
+    << (trWidgets) {
         label1034, _NO_ERR_PAG, "NoErrorPages", CHECKBOX, BOOLEAN, 0
-    };
-    *opts << (trWidgets) {
+    }
+    << (trWidgets) {
         label1035, _NO_EXTERAL, "NoExternalPages", CHECKBOX, BOOLEAN, 0
-    };
-    *opts << (trWidgets) {
+    }
+    << (trWidgets) {
         label1037, _HIDE_PASS, "NoPwdInPages", CHECKBOX, BOOLEAN, 0
-    };
-    *opts << (trWidgets) {
+    }
+    << (trWidgets) {
         label1038, _HIDE_QUERY, "NoQueryStrings", CHECKBOX, BOOLEAN, 0
-    };
-    *opts << (trWidgets) {
+    }
+    << (trWidgets) {
         label1036, _NOT_PURGE, "NoPurgeOldFiles", CHECKBOX, BOOLEAN, 0
-    };
-    *opts << (trWidgets) {
+    }
+    << (trWidgets) {
         label1031, _ISO9660_NAMES, "ISO9660", CHECKBOX, BOOLEAN, 0
-    };
-    *opts << (trWidgets) {
+    }
+    << (trWidgets) {
         label1045, "", "Build", COMBOBOX, INTEGER, 0
     };
 }

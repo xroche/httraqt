@@ -35,25 +35,28 @@ buttonPanel::buttonPanel(QWidget *parent)
     connect(stopButton, SIGNAL(clicked()), this, SLOT(onStop()));
     connect(helpButton, SIGNAL(clicked()), this, SLOT(onHelp()));
 
-    onButtons();
+    onButtons(0);
 }
 
 
 void buttonPanel::onStop()
 {
-    disconnect(stopButton, SIGNAL(clicked()), this, SLOT(onStop()));
+//     disconnect(stopButton, SIGNAL(clicked()), this, SLOT(onStop()));
+
+    // progress tab
     if (mainWidget->currentTab == 4) {
         if (QMessageBox::question(this, "Stop?", translateString("Stop HTTraQt?"), QMessageBox::Ok|QMessageBox::Cancel)==QMessageBox::Ok) {
             mainWidget->onStopAll();
         }
+        return;
     }
 
     if (mainWidget->currentTab == 5 || mainWidget->currentTab >= 0 || mainWidget->currentTab <= 3) {
-        qDebug() << "QUIT???????";
+//         qDebug() << "QUIT???????";
         mainWidget->onQuit();
     }
 
-    connect(stopButton, SIGNAL(clicked()), this, SLOT(onStop()));
+//     connect(stopButton, SIGNAL(clicked()), this, SLOT(onStop()));
 }
 
 
@@ -99,15 +102,17 @@ void buttonPanel::translate()
 }
 
 
-void buttonPanel::onButtons()
+void buttonPanel::onButtons(int n)
 {
+    // for: start; select proj; options; delay; progress; log pages
     unsigned char mask[8] = {0x06, 0x07, 0x07, 0x07, 0x02, 0x06, 0x00};
     unsigned char m;
 
-    if (mainWidget->currentTab > 5)
+    if (n < 0 || n > 5) {
         return;
+    }
 
-    m = mask[mainWidget->currentTab];
+    m = mask[n];
 
     translate();
 
@@ -124,18 +129,20 @@ void buttonPanel::onHelp()
 
 void buttonPanel::onBack()
 {
+    if (mainWidget->currentTab == 0) {
+        return;
+    }
+
     mainWidget->activatePage(mainWidget->currentTab - 1);
-    onButtons();
 }
 
 
 void buttonPanel::onNext()
 {
-    if (mainWidget->currentTab == 5)
+    if (mainWidget->currentTab == 5) {
         mainWidget->activatePage(0);
-    else
+    } else {
         mainWidget->activatePage(mainWidget->currentTab + 1);
-
-    onButtons();
+    }
 }
 

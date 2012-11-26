@@ -215,8 +215,10 @@ bool HTTraQt::treeItemClicked(const QModelIndex &m)
 
 bool HTTraQt::rebuildWorkDirView()
 {
-    if (currentWorkDir.length() == 0)
-        currentWorkDir = QDir::homePath() + "/My Web Sites";
+    if (currentWorkDir.length() == 0) {
+        readSettings(true);
+    }
+//         currentWorkDir = QDir::homePath() + "/My Web Sites";
 
 //     currentWorkDir = QDir::homePath() + "/My Web Sites";
 
@@ -323,18 +325,18 @@ int HTTraQt::OnEndMirror()
             if (AfxMessageBox(LANG_F22b,MB_YESNO|MB_DEFBUTTON2) == IDYES) {
                 if (fexist(fconcat(catbuff,pathlog,"hts-cache/old.dat")) && fexist(fconcat(catbuff,pathlog,"hts-cache/old.ndx"))) {
                     if (remove(fconcat(catbuff,pathlog,"hts-cache/new.dat"))) {
-                        AfxMessageBox(LANG_F24 );
+                        AfxMessageBox(LANG_F24);
                     }
                     if (remove(fconcat(catbuff,pathlog,"hts-cache/new.ndx"))) {
-                        AfxMessageBox(LANG_F24 );
+                        AfxMessageBox(LANG_F24);
                     }
                 }
                 if (remove(fconcat(catbuff,pathlog,"hts-cache/new.lst"))) {
-                    AfxMessageBox(LANG_F24 );
+                    AfxMessageBox(LANG_F24);
                 }
                 if (fexist(fconcat(catbuff,pathlog,"hts-cache/old.zip"))) {
                     if (remove(fconcat(catbuff,pathlog,"hts-cache/new.zip"))) {
-                        AfxMessageBox(LANG_F24 );
+                        AfxMessageBox(LANG_F24);
                     }
                 }
                 remove(fconcat(catbuff,pathlog,"hts-cache/new.txt"));
@@ -346,7 +348,7 @@ int HTTraQt::OnEndMirror()
             }
         }
     } else if (hts_is_exiting(global_opt) == 2) {     /* No connection! */
-        AfxMessageBox(LANG_F22c );
+        AfxMessageBox(LANG_F22c);
     }
 #endif
     return true;
@@ -880,158 +882,158 @@ void HTTraQt::resetDefaultOptions()
 #else
     // in this case we dont need the std=c++0x option to activate, for compilers, older gcc 4.6
     prOptions << (options) {"Near", INTEGER, 0
-    };
-    prOptions << (options) {"ParseAll", INTEGER, 1
-    };
-    prOptions << (options) {"Test", INTEGER, 0
-    };
-    prOptions << (options) {"HTMLFirst", INTEGER, 0
-    };
-    prOptions << (options) {"Dos", INTEGER, 0
-    };
-    prOptions << (options) {"ISO9660", INTEGER, 0
-    };
-    prOptions << (options) {"NoErrorPages", INTEGER, 0
-    };
-    prOptions << (options) {"NoExternalPages", INTEGER, 0
-    };
-    prOptions << (options) {"NoPwdInPages", INTEGER, 0
-    };
-    prOptions << (options) {"NoQueryStrings", INTEGER, 0
-    };
-    prOptions << (options) {"NoPurgeOldFiles", INTEGER, 0
-    };
-    prOptions << (options) {"Build", INTEGER, 0
-    };
-    prOptions << (options) {"WildCardFilters", TEXT, "+*.png +*.gif +*.jpg +*.css +*.js -ad.doubleclick.net/*"
-    };
-    prOptions << (options) {"Depth", INTEGER, -1
-    };
-    prOptions << (options) {"ExtDepth", INTEGER, 0
-    };
-    prOptions << (options) {"CurrentAction", INTEGER, 0
-    };
-    prOptions << (options) {"MaxHtml", INTEGER, 0
-    };
-    prOptions << (options) {"MaxOther", INTEGER, 0
-    };
-    prOptions << (options) {"MaxAll", INTEGER, 0
-    };
-    prOptions << (options) {"MaxWait", INTEGER, 0
-    };
-    prOptions << (options) {"MaxTime", INTEGER, 120
-    };
-    prOptions << (options) {"MaxRate", INTEGER, -1
-    };
-    prOptions << (options) {"MaxConn", INTEGER, -1
-    };
-    prOptions << (options) {"MaxLinks", INTEGER, -1
-    };
-    prOptions << (options) {"Proxy", TEXT, ""
-    };
-    prOptions << (options) {"CurrentUrl", TEXT, ""
-    }; // only one url addr
-    prOptions << (options) {"CurrentURLList", TEXT, ""
-    }; // file
-    prOptions << (options) {"Category", TEXT, ""
-    };
-    prOptions << (options) {"BuildString", TEXT, "%h%p/%n%q.%t"
-    };
-    prOptions << (options) {"UseHTTPProxyForFTP", INTEGER, 1
-    };
-    prOptions << (options) {"PrimaryScan", INTEGER, 3
-    };
-    prOptions << (options) {"Debug", INTEGER, 0
-    };
-    prOptions << (options) {"UserID", TEXT, "Mozilla/5.0 (%s; rv:16.0) Gecko/20100101 Firefox/16.0"
-    };
-    prOptions << (options) {"osID", TEXT, "X11; U; Linux i686; I"
-    };
-    prOptions << (options) {"Travel", INTEGER, 1
-    };
-    prOptions << (options) {"GlobalTravel", INTEGER, 0
-    };
-    prOptions << (options) {"RewriteLinks", INTEGER, 0
-    };
-    prOptions << (options) {"Footer", TEXT, "<!-- Mirrored from %s by HTTraQt Website Copier/1.x [Karbofos 2010-2012] %s -->"
-    };
-    prOptions << (options) {"Cache", INTEGER, 1
-    };
-    prOptions << (options) {"TimeOut", INTEGER, -1
-    };
-    prOptions << (options) {"Sockets", INTEGER, -1
-    };
-    prOptions << (options) {"Retry", INTEGER, 3
-    };
-    prOptions << (options) {"KeepAlive", INTEGER, 1
-    };
-    prOptions << (options) {"RemoveTimeout", INTEGER, 0
-    };
-    prOptions << (options) {"RemoveRateout", INTEGER, 0
-    };
-    prOptions << (options) {"RateOut", INTEGER, 0
-    };
-    prOptions << (options) {"StoreAllInCache", INTEGER, 0
-    };
-    prOptions << (options) {"MIMEDefsMime1", TEXT, ""
-    };
-    prOptions << (options) {"MIMEDefsMime2", TEXT, ""
-    };
-    prOptions << (options) {"MIMEDefsMime3", TEXT, ""
-    };
-    prOptions << (options) {"MIMEDefsMime4", TEXT, ""
-    };
-    prOptions << (options) {"MIMEDefsMime5", TEXT, ""
-    };
-    prOptions << (options) {"MIMEDefsMime6", TEXT, ""
-    };
-    prOptions << (options) {"MIMEDefsMime7", TEXT, ""
-    };
-    prOptions << (options) {"MIMEDefsMime8", TEXT, ""
-    };
-    prOptions << (options) {"MIMEDefsExt1", TEXT, ""
-    };
-    prOptions << (options) {"MIMEDefsExt2", TEXT, ""
-    };
-    prOptions << (options) {"MIMEDefsExt3", TEXT, ""
-    };
-    prOptions << (options) {"MIMEDefsExt4", TEXT, ""
-    };
-    prOptions << (options) {"MIMEDefsExt5", TEXT, ""
-    };
-    prOptions << (options) {"MIMEDefsExt6", TEXT, ""
-    };
-    prOptions << (options) {"MIMEDefsExt7", TEXT, ""
-    };
-    prOptions << (options) {"MIMEDefsExt8", TEXT, ""
-    };
-    prOptions << (options) {"NoRecatch", INTEGER, 0
-    };
-    prOptions << (options) {"Log", INTEGER, 1
-    };
-    prOptions << (options) {"Index", INTEGER, 1
-    };
-    prOptions << (options) {"WordIndex", INTEGER, 0
-    };
-    prOptions << (options) {"LogType", INTEGER, 0
-    };
-    prOptions << (options) {"URLHack", INTEGER, 1
-    };
-    prOptions << (options) {"Cookies", INTEGER, 1
-    };
-    prOptions << (options) {"UpdateHack", INTEGER, 1
-    };
-    prOptions << (options) {"ParseJava", INTEGER, 1
-    };
-    prOptions << (options) {"TolerantRequests", INTEGER, 0
-    };
-    prOptions << (options) {"HTTP10", INTEGER, 0
-    };
-    prOptions << (options) {"CheckType", INTEGER, 1
-    };
-    prOptions << (options) {"FollowRobotsTxt", INTEGER, 2
-    };
-    prOptions << (options) {"ProxyPort", INTEGER, 21
+    }
+    << (options) {"ParseAll", INTEGER, 1
+    }
+    << (options) {"Test", INTEGER, 0
+    }
+    << (options) {"HTMLFirst", INTEGER, 0
+    }
+    << (options) {"Dos", INTEGER, 0
+    }
+    << (options) {"ISO9660", INTEGER, 0
+    }
+    << (options) {"NoErrorPages", INTEGER, 0
+    }
+    << (options) {"NoExternalPages", INTEGER, 0
+    }
+    << (options) {"NoPwdInPages", INTEGER, 0
+    }
+    << (options) {"NoQueryStrings", INTEGER, 0
+    }
+    << (options) {"NoPurgeOldFiles", INTEGER, 0
+    }
+    << (options) {"Build", INTEGER, 0
+    }
+    << (options) {"WildCardFilters", TEXT, "+*.png +*.gif +*.jpg +*.css +*.js -ad.doubleclick.net/*"
+    }
+    << (options) {"Depth", INTEGER, -1
+    }
+    << (options) {"ExtDepth", INTEGER, 0
+    }
+    << (options) {"CurrentAction", INTEGER, 0
+    }
+    << (options) {"MaxHtml", INTEGER, 0
+    }
+    << (options) {"MaxOther", INTEGER, 0
+    }
+    << (options) {"MaxAll", INTEGER, 0
+    }
+    << (options) {"MaxWait", INTEGER, 0
+    }
+    << (options) {"MaxTime", INTEGER, 120
+    }
+    << (options) {"MaxRate", INTEGER, -1
+    }
+    << (options) {"MaxConn", INTEGER, -1
+    }
+    << (options) {"MaxLinks", INTEGER, -1
+    }
+    << (options) {"Proxy", TEXT, ""
+    }
+    << (options) {"CurrentUrl", TEXT, ""
+    } // only one url addr
+    << (options) {"CurrentURLList", TEXT, ""
+    } // file
+    << (options) {"Category", TEXT, ""
+    }
+    << (options) {"BuildString", TEXT, "%h%p/%n%q.%t"
+    }
+    << (options) {"UseHTTPProxyForFTP", INTEGER, 1
+    }
+    << (options) {"PrimaryScan", INTEGER, 3
+    }
+    << (options) {"Debug", INTEGER, 0
+    }
+    << (options) {"UserID", TEXT, "Mozilla/5.0 (%s; rv:16.0) Gecko/20100101 Firefox/16.0"
+    }
+    << (options) {"osID", TEXT, "X11; U; Linux i686; I"
+    }
+    << (options) {"Travel", INTEGER, 1
+    }
+    << (options) {"GlobalTravel", INTEGER, 0
+    }
+    << (options) {"RewriteLinks", INTEGER, 0
+    }
+    << (options) {"Footer", TEXT, "<!-- Mirrored from %s by HTTraQt Website Copier/1.x [Karbofos 2010-2012] %s -->"
+    }
+    << (options) {"Cache", INTEGER, 1
+    }
+    << (options) {"TimeOut", INTEGER, -1
+    }
+    << (options) {"Sockets", INTEGER, -1
+    }
+    << (options) {"Retry", INTEGER, 3
+    }
+    << (options) {"KeepAlive", INTEGER, 1
+    }
+    << (options) {"RemoveTimeout", INTEGER, 0
+    }
+    << (options) {"RemoveRateout", INTEGER, 0
+    }
+    << (options) {"RateOut", INTEGER, 0
+    }
+    << (options) {"StoreAllInCache", INTEGER, 0
+    }
+    << (options) {"MIMEDefsMime1", TEXT, ""
+    }
+    << (options) {"MIMEDefsMime2", TEXT, ""
+    }
+    << (options) {"MIMEDefsMime3", TEXT, ""
+    }
+    << (options) {"MIMEDefsMime4", TEXT, ""
+    }
+    << (options) {"MIMEDefsMime5", TEXT, ""
+    }
+    << (options) {"MIMEDefsMime6", TEXT, ""
+    }
+    << (options) {"MIMEDefsMime7", TEXT, ""
+    }
+    << (options) {"MIMEDefsMime8", TEXT, ""
+    }
+    << (options) {"MIMEDefsExt1", TEXT, ""
+    }
+    << (options) {"MIMEDefsExt2", TEXT, ""
+    }
+    << (options) {"MIMEDefsExt3", TEXT, ""
+    }
+    << (options) {"MIMEDefsExt4", TEXT, ""
+    }
+    << (options) {"MIMEDefsExt5", TEXT, ""
+    }
+    << (options) {"MIMEDefsExt6", TEXT, ""
+    }
+    << (options) {"MIMEDefsExt7", TEXT, ""
+    }
+    << (options) {"MIMEDefsExt8", TEXT, ""
+    }
+    << (options) {"NoRecatch", INTEGER, 0
+    }
+    << (options) {"Log", INTEGER, 1
+    }
+    << (options) {"Index", INTEGER, 1
+    }
+    << (options) {"WordIndex", INTEGER, 0
+    }
+    << (options) {"LogType", INTEGER, 0
+    }
+    << (options) {"URLHack", INTEGER, 1
+    }
+    << (options) {"Cookies", INTEGER, 1
+    }
+    << (options) {"UpdateHack", INTEGER, 1
+    }
+    << (options) {"ParseJava", INTEGER, 1
+    }
+    << (options) {"TolerantRequests", INTEGER, 0
+    }
+    << (options) {"HTTP10", INTEGER, 0
+    }
+    << (options) {"CheckType", INTEGER, 1
+    }
+    << (options) {"FollowRobotsTxt", INTEGER, 2
+    }
+    << (options) {"ProxyPort", INTEGER, 21
     };
 #endif
 }
@@ -1216,7 +1218,6 @@ void HTTraQt::readSettings(bool global)
     if (global == true) {
         s = new QSettings("KarboSoft", "HTTraQt");
         currentWorkDir = s->value("WorkDir", QDir::homePath() + "/My Web Sites").toString();
-//         qDebug() << "readSettings global";
     } else {
         fname = currentWorkDir + "/" + currentProject + "/linprofile.ini";
         if (QFile::exists(fname) == false) { // not exists
@@ -1224,7 +1225,6 @@ void HTTraQt::readSettings(bool global)
         } else {
             s = new QSettings(fname, QSettings::IniFormat);
         }
-//         qDebug() << "readSettings local" << fname;
     }
 
     loadOptions(s);
@@ -1316,24 +1316,21 @@ void HTTraQt::activatePage(int pageNum)
             break;
         }
         case 4: { // progress tab
-            if (currentTab == 3) {   // prüfe, ob die parameter i.o. sind: aus ConfirmTab
-                //     if (thirdWidget->testIt() == false)
-//       return;
-            }
-
             timerProgressUpdate->start(100);
             currentTab = 4;
-//             qDebug() << "page num 4";
+
             //actions
             menuMirror->setEnabled(true);
             menuLog->setEnabled(true);
 
             menuPreferences->setEnabled(false);
+
+            launch();
+
             break;
         }
         case 5: { // log tab
             currentTab = 5;
-            qDebug() << "page num 5";
             timerProgressUpdate->stop();
 
             // actions
@@ -1355,9 +1352,7 @@ void HTTraQt::activatePage(int pageNum)
         }
     }
 
-    if (pageNum == 4) {
-        launch();
-    }
+    buttonsWidget->onButtons(pageNum);
 }
 
 
@@ -1378,12 +1373,12 @@ int HTTraQt::removeFolder(QDir & dir)
     //file list
     QStringList lstFiles = dir.entryList(QDir::Files);
     //rm files
-    foreach (QString entry, lstFiles) {
+    foreach(QString entry, lstFiles) {
         QString entryAbsPath = dir.absolutePath() + "/" + entry;
         QFile::remove(entryAbsPath);
     }
     //for directories recursive
-    foreach (QString entry, lstDirs) {
+    foreach(QString entry, lstDirs) {
         QString entryAbsPath = dir.absolutePath() + "/" + entry;
         QDir dr;
         dr = QDir(entryAbsPath);
@@ -1580,8 +1575,12 @@ bool HTTraQt::getLangTable()
             ll.replace("\\r\\n", "\n");
             ll.replace("\\n", "\n");
             ll.replace("\\\\", "/");
+
             if (ll.indexOf("C:/") >=0) {
                 ll.replace("C:/", QString(QDir::homePath() + "/"));
+            }
+            if (ll.indexOf("c:/") >=0) {
+                ll.replace("c:/", QString(QDir::homePath() + "/"));
             }
             translateTable << ll;
         }
@@ -1973,11 +1972,11 @@ void HTTraQt::modifyOptions()
 
 
     GetProfile("Test", n);
-    if(n)
+    if (n)
         opt->travel|=256;
 
     GetProfile("ParseAll", n);
-    if(n)
+    if (n)
         opt->parseall=1;
     else
         opt->parseall=0;

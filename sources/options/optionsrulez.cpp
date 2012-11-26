@@ -60,26 +60,26 @@ void optionsRulez::initTextPoints()
     // in this case we dont need the std=c++0x option to activate
     *opts << (trWidgets) {
         label1197_2, _USE_WILDCARDS, "", LABEL, NOTYPE, 0
-    };
-    *opts << (trWidgets) {
+    }
+    << (trWidgets) {
         textLabel1, _CRITERION, "", LABEL, NOTYPE, 0
-    };
-    *opts << (trWidgets) {
+    }
+    << (trWidgets) {
         textLabel2, _STRING, "", LABEL, NOTYPE, 0
-    };
-    *opts << (trWidgets) {
+    }
+    << (trWidgets) {
         label1198, _TIP_GIF, "", LABEL, NOTYPE, 0
-    };
-    *opts << (trWidgets) {
+    }
+    << (trWidgets) {
         scanList, "", _CARD_FILTER, LABEL, TEXT, ""
-    };
-    *opts << (trWidgets) {
+    }
+    << (trWidgets) {
         groupAddScan, _ADD_SCAN_RULE, "", GROUPBOX, NOTYPE, 0
-    };
-    *opts << (trWidgets) {
+    }
+    << (trWidgets) {
         label1094, _INCL_LINKS, "", BUTTON, NOTYPE, 0
-    };
-    *opts << (trWidgets) {
+    }
+    << (trWidgets) {
         label1093, _EXCL_LINKS, "", BUTTON, NOTYPE, 0
     };
 }

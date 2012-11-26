@@ -44,14 +44,14 @@ void optionsLinks::initTextPoints()
     // in this case we dont need the std=c++0x option to activate
     *opts << (trWidgets) {
         label1023, _ALL_LINKS_MATCH, "ParseAll", CHECKBOX, BOOLEAN, 0
-    };
-    *opts << (trWidgets) {
+    }
+    << (trWidgets) {
         label1022, _GET_NHTML, "Near", CHECKBOX, BOOLEAN, 0
-    };
-    *opts << (trWidgets) {
+    }
+    << (trWidgets) {
         label1021, _TEST_LINKS, "Test", CHECKBOX, BOOLEAN, 0
-    };
-    *opts << (trWidgets) {
+    }
+    << (trWidgets) {
         label1024, _GET_HTML_FIRST, "HTMLFirst", CHECKBOX, BOOLEAN, 0
     };
 }
