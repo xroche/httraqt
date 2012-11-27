@@ -68,15 +68,18 @@ void HTTraQt::launch()
 
     // Index "top" si nécessaire!
 #if 0
+
     if (maintab->m_option3.m_windebug) {
-        fp_debug=fopen("winhttrack.log","wb");
+        fp_debug = fopen("winhttrack.log", "wb");
     } else {
         fp_debug = NULL;
     }
+
     if (fp_debug) {
-        fprintf(fp_debug,"Writing linprofile.ini\r\n");
+        fprintf(fp_debug, "Writing linprofile.ini\r\n");
         fflush(fp_debug);
     }
+
 #endif
     /*
     {
@@ -93,18 +96,23 @@ void HTTraQt::launch()
     //}
     // FIN sauver profile dans hts-cache si besoin est
 #if 0
+
     if (fp_debug) {
-        if (DoLaunchMirror)
-            fprintf(fp_debug,"Profile written, launching mirror\r\n");
-        else
-            fprintf(fp_debug,"Profile written, saving settings\r\n");
+        if (DoLaunchMirror) {
+            fprintf(fp_debug, "Profile written, launching mirror\r\n");
+        } else {
+            fprintf(fp_debug, "Profile written, saving settings\r\n");
+        }
+
         fflush(fp_debug);
     }
-    CShellApp_app->end_path=dialog0->GetBasePath();
-    CShellApp_app->end_path_complete=dialog0->GetPath();
+
+    CShellApp_app->end_path = dialog0->GetBasePath();
+    CShellApp_app->end_path_complete = dialog0->GetPath();
 #endif
 
 #if 0
+
     if (DoLaunchMirror) {
         // Lancement du miroir
         LaunchMirror();
@@ -113,6 +121,7 @@ void HTTraQt::launch()
     } else {      /* Ok, saved, exit (new project) */
         BuildTopIndex();
     }
+
 #endif
     MyThread* mth;
     mth = new MyThread;
@@ -151,7 +160,7 @@ HTTraQt::HTTraQt(QWidget* parent, Qt::WindowFlags flags)
     connect(timerProgressUpdate, SIGNAL(timeout()), widgets[4], SLOT(update()));
 
     // flag de termination
-       
+
     termine = 0;
     process = NULL;
     termine_requested = 0;
@@ -220,6 +229,7 @@ bool HTTraQt::rebuildWorkDirView()
     }
 
     QDir wDir(currentWorkDir);
+
     if (wDir.exists() == false) {
         wDir.mkpath(currentWorkDir);
     }
@@ -280,12 +290,15 @@ bool HTTraQt::checkContinue(QString projectDir)
 void HTTraQt::endInProgress()
 {
 #if 0
-     if (!is_inProgress) {
+
+    if (!is_inProgress) {
         /* unhide */
         this_CSplitterFrame->CheckRestore();
+
         /* tout effacer */
-        while(GetPageCount()>0)
+        while (GetPageCount() > 0) {
             RemovePage(0);
+        }
 
         /* page fin */
         SetWizardButtons(0);
@@ -296,25 +309,27 @@ void HTTraQt::endInProgress()
         this_CSplitterFrame->EnableExtEntries(FALSE);
         this_CSplitterFrame->EnableSaveEntries(FALSE);
     }
+
 #endif
 }
 
 
 // reprise possible?
-bool HTTraQt::checkContinue(void) {
+bool HTTraQt::checkContinue(void)
+{
     QString projectDir;
     projectDir =  currentWorkDir + "/" + currentProject + "/";
 
-    if ( QFile::exists(projectDir + "hts-cache/new.zip")  ||
-        (QFile::exists(projectDir + "hts-cache/new.dat")) && (QFile::exists(projectDir + "hts-cache/new.ndx"))) {  // il existe déja un cache précédent.. renommer
+    if (QFile::exists(projectDir + "hts-cache/new.zip")  ||
+            (QFile::exists(projectDir + "hts-cache/new.dat")) && (QFile::exists(projectDir + "hts-cache/new.ndx"))) {  // il existe déja un cache précédent.. renommer
         return true;
     }
-    
-    if ( QFile::exists(projectDir +"hts-cache/old.zip") ||
-        (QFile::exists(projectDir + "hts-cache/old.dat")) && (QFile::exists(projectDir + "hts-cache/old.ndx"))) {  // il existe déja un ancien cache précédent.. renommer
+
+    if (QFile::exists(projectDir + "hts-cache/old.zip") ||
+            (QFile::exists(projectDir + "hts-cache/old.dat")) && (QFile::exists(projectDir + "hts-cache/old.ndx"))) {  // il existe déja un ancien cache précédent.. renommer
         return true;
     }
-    
+
     QMessageBox::warning(this, "Error", translateString(_CANTFIND));
     return false;
 }
@@ -330,30 +345,31 @@ void HTTraQt::onEndMirror()
     if (hts_is_exiting(global_opt) == 1) {     /* Interrupted mirror! */
         QString projectDir;
         projectDir =  currentWorkDir + "/" + currentProject + "/";
-        
+
         // Aborted updated.. restore old cache?!
-        if ( QFile::exists(projectDir + "hts-cache/old.zip") ||
-            (QFile::exists(projectDir + "hts-cache/old.dat")) && (QFile::exists(projectDir + "hts-cache/old.ndx"))) {
-            if (QMessageBox::question(this, "Aborted", translateString(_MIRROR_ABORTED), QMessageBox::Yes|QMessageBox::No) == QMessageBox::Yes) {
+        if (QFile::exists(projectDir + "hts-cache/old.zip") ||
+                (QFile::exists(projectDir + "hts-cache/old.dat")) && (QFile::exists(projectDir + "hts-cache/old.ndx"))) {
+            if (QMessageBox::question(this, "Aborted", translateString(_MIRROR_ABORTED), QMessageBox::Yes | QMessageBox::No) == QMessageBox::Yes) {
                 if (QFile::exists(projectDir + "hts-cache/old.dat") && QFile::exists(projectDir + "hts-cache/old.ndx")) {
                     if (QFile::remove(projectDir + "hts-cache/new.dat")) {
-                        QMessageBox::warning(this, translateString("Error"), translateString(_ERRDELETING) + " hts-cache/new.dat" );
+                        QMessageBox::warning(this, translateString("Error"), translateString(_ERRDELETING) + " hts-cache/new.dat");
                     }
+
                     if (QFile::remove(projectDir + "hts-cache/new.ndx")) {
                         QMessageBox::warning(this, translateString("Error"), translateString(_ERRDELETING) + " hts-cache/new.ndx");
                     }
                 }
-                
+
                 if (QFile::remove(projectDir + "hts-cache/new.lst")) {
                     QMessageBox::warning(this, translateString("Error"), translateString(_ERRDELETING) + " hts-cache/new.lst");
                 }
-                
+
                 if (QFile::exists(projectDir + "hts-cache/old.zip")) {
                     if (QFile::remove(projectDir + "hts-cache/new.zip")) {
                         QMessageBox::warning(this, translateString("Error"), translateString(_ERRDELETING) + " hts-cache/new.zip");
                     }
                 }
-                
+
                 QFile::remove(projectDir + "hts-cache/new.txt");
                 QFile::rename(projectDir + "hts-cache/old.zip", projectDir + "hts-cache/new.zip");
                 QFile::rename(projectDir + "hts-cache/old.dat", projectDir + "hts-cache/new.dat");
@@ -551,7 +567,7 @@ void HTTraQt::recent()
 
 void HTTraQt::loadDefaultOptions()
 {
-    if (QMessageBox::question(this, "Question", _LOADDEFAULT, QMessageBox::No|QMessageBox::Yes) == QMessageBox::Yes) {
+    if (QMessageBox::question(this, "Question", _LOADDEFAULT, QMessageBox::No | QMessageBox::Yes) == QMessageBox::Yes) {
         readSettings(true);
     }
 }
@@ -559,7 +575,7 @@ void HTTraQt::loadDefaultOptions()
 
 void HTTraQt::saveDefaultOptions()
 {
-    if (QMessageBox::question(this, "Question", _SAVEDEFAULT, QMessageBox::No|QMessageBox::Yes) == QMessageBox::Yes) {
+    if (QMessageBox::question(this, "Question", _SAVEDEFAULT, QMessageBox::No | QMessageBox::Yes) == QMessageBox::Yes) {
         writeSettings(true); // global options
     }
 }
@@ -567,7 +583,7 @@ void HTTraQt::saveDefaultOptions()
 
 void HTTraQt::resetToDefault()
 {
-    if (QMessageBox::question(this, "Question", _RESETDEFAULT, QMessageBox::No|QMessageBox::Yes) == QMessageBox::Yes) {
+    if (QMessageBox::question(this, "Question", _RESETDEFAULT, QMessageBox::No | QMessageBox::Yes) == QMessageBox::Yes) {
         resetDefaultOptions();
     }
 }
@@ -632,8 +648,9 @@ void HTTraQt::loadOptionsFromFile()
                        currentWorkDir,
                        tr("Options file (linprofile.ini)"));
 
-    if (fileName.length() == 0)
+    if (fileName.length() == 0) {
         return;
+    }
 
     s = new QSettings(fileName, QSettings::IniFormat);
 
@@ -647,9 +664,10 @@ bool HTTraQt::checkInstanceRuns()
     QString command = "ps -ef | grep httraqt";
     FILE *fp;
     char line[130];
-    command +=" 2>&1";
+    command += " 2>&1";
 
     fp = popen((const char *) qPrintable(command), "r");
+
     if (!fp) {
         return false;
     }
@@ -680,8 +698,9 @@ void HTTraQt::saveOptionsAs()
                        currentWorkDir,
                        tr("Options file (linprofile.ini)"));
 
-    if (fileName.length() == 0)
+    if (fileName.length() == 0) {
         return;
+    }
 
     s = new QSettings(fileName, QSettings::IniFormat);
 
@@ -703,10 +722,10 @@ void HTTraQt::onStopAll()
 {
     pauseOptAct->setChecked(false);
 
-    if (soft_term_requested)
-        termine_requested=1;
-    else {
-        soft_term_requested=1;
+    if (soft_term_requested) {
+        termine_requested = 1;
+    } else {
+        soft_term_requested = 1;
         hts_request_stop(mainWidget->global_opt, 0);
     }
 }
@@ -768,8 +787,9 @@ void HTTraQt::createStatusBar()
 void HTTraQt::getOptions()
 {
     QString fname;
+
     if (currentProject.length() > 0) {
-        fname = currentWorkDir + "/" + currentProject +"/linprofile.ini";
+        fname = currentWorkDir + "/" + currentProject + "/linprofile.ini";
 
         if (QFile::exists(fname) == true) {
             currentOptionsFile = fname;
@@ -793,15 +813,20 @@ QString translateString(const QString mess)
     }
 
     QString trMes = mess;
-    if (mainWidget->translateTable.size() == 0)
+
+    if (mainWidget->translateTable.size() == 0) {
         return mess;
+    }
 
     for (QStringList::Iterator iter = mainWidget->translateTable.begin(); iter != mainWidget->translateTable.end(); ++iter) {
         if (mess == (*iter)) {
             iter++;
             trMes = (*iter);
-            if (trMes.simplified().length() <= 1) // if nothing
+
+            if (trMes.simplified().length() <= 1) { // if nothing
                 trMes = mess;
+            }
+
             break;
         }
     }
@@ -1063,12 +1088,14 @@ void HTTraQt::writeGUISettings(void)
     s->setValue("WorkDir", currentWorkDir);
     s->setValue("LANGUAGE", currentLang);
     s->setValue("LASTPROJ", currentProject);
-    int i=0;
+    int i = 0;
+
     for (QStringList::Iterator iDir = lastDirs.begin(); iDir != lastDirs.end(); iDir++, i++) {
         if (i > 8) { // max last dirs
             break;
         }
-        s->setValue("LASDIR"+QString::number(i), (*iDir));
+
+        s->setValue("LASDIR" + QString::number(i), (*iDir));
     }
 }
 
@@ -1077,12 +1104,14 @@ void HTTraQt::writeSettings(bool global)
 {
     QSettings* s;
     QString fname;
+
     if (global == true) {
         s = new QSettings("KarboSoft", "HTTraQt");
 //         qDebug() << "writesettings global";
     } else {
-        if (currentProject.length() == 0)
+        if (currentProject.length() == 0) {
             return;
+        }
 
         fname = currentWorkDir + "/" + currentProject/* + "/hts-cache"*/;
         QDir d(fname);
@@ -1090,6 +1119,7 @@ void HTTraQt::writeSettings(bool global)
         if (d.exists() == false) {
             d.mkpath((const QString) fname);
         }
+
         if (d.mkpath(fname + "/hts-cache") == false) {
             qDebug() << "can not create";
         }
@@ -1107,6 +1137,7 @@ QString HTTraQt::getLocaleString()
 {
     QString res;
     QLocale lSys = QLocale::system();
+
     switch (lSys.language()) {
         case QLocale::Bulgarian:
             res = "Bulgarian";
@@ -1211,13 +1242,17 @@ void HTTraQt::readGUISettings()
     currentLang = s->value("LANGUAGE", l).toString();
     currentProject = s->value("LASTPROJ").toString();
 
-    for (int i=0; i<8; i++) {
-        QString d = s->value("LASDIR"+QString::number(i)).toString();
+    for (int i = 0; i < 8; i++) {
+        QString d = s->value("LASDIR" + QString::number(i)).toString();
         QDir dr;
-        if (d.length() == 0)
+
+        if (d.length() == 0) {
             break;
-        if (dr.exists(d) == true)
+        }
+
+        if (dr.exists(d) == true) {
             lastDirs << d;
+        }
     }
 }
 
@@ -1235,6 +1270,7 @@ void HTTraQt::readSettings(bool global)
         currentWorkDir = s->value("WorkDir", QDir::homePath() + "/My Web Sites").toString();
     } else {
         fname = currentWorkDir + "/" + currentProject + "/linprofile.ini";
+
         if (QFile::exists(fname) == false) { // not exists
             s = new QSettings("KarboSoft", "HTTraQt");
         } else {
@@ -1322,6 +1358,15 @@ void HTTraQt::activatePage(int pageNum)
             writeSettings(false);
 
             correctIndexHtml();
+            int lastAction;
+            GetProfile("CurrentAction", lastAction);
+
+            if ((m_todo == lastAction) || (m_todo == lastAction - 1)) {
+                if (checkContinue()) {
+//                     return 0;
+                }
+            }
+
 
             //actions
             menuMirror->setEnabled(false);
@@ -1399,6 +1444,7 @@ int HTTraQt::removeFolder(QDir & dir)
         dr = QDir(entryAbsPath);
         removeFolder(dr);
     }
+
     //deleting of directory
     if (!QDir().rmdir(dir.absolutePath())) {
         res = 1;
@@ -1419,10 +1465,12 @@ void HTTraQt::correctIndexHtml()
     url = url.simplified();
     urlList = url.split(" ");
 
-    for (QStringList::iterator il=urlList.begin(); il != urlList.end(); ++il) {
+    for (QStringList::iterator il = urlList.begin(); il != urlList.end(); ++il) {
         QDir dir;
-        if ((*il).length() == 0)
+
+        if ((*il).length() == 0) {
             continue;
+        }
 
         QString nm = *il;
         nm.remove("http://");
@@ -1591,12 +1639,14 @@ bool HTTraQt::getLangTable()
             ll.replace("\\n", "\n");
             ll.replace("\\\\", "/");
 
-            if (ll.indexOf("C:/") >=0) {
+            if (ll.indexOf("C:/") >= 0) {
                 ll.replace("C:/", QString(QDir::homePath() + "/"));
             }
-            if (ll.indexOf("c:/") >=0) {
+
+            if (ll.indexOf("c:/") >= 0) {
                 ll.replace("c:/", QString(QDir::homePath() + "/"));
             }
+
             translateTable << ll;
         }
 
@@ -1628,14 +1678,16 @@ void HTTraQt::translateActions(QAction* act, const QString& str)
 {
     QString tmp;
     int posTab;
-    if (str.length() == 0)
+
+    if (str.length() == 0) {
         return;
+    }
 
     posTab = str.indexOf("\\t");
     tmp = translateString(str);
 
     if (posTab > 0) {
-        QString shrtcut = str.mid(posTab+2);
+        QString shrtcut = str.mid(posTab + 2);
         QStringList tmpC = tmp.split("\\t");
         act->setText(tmpC.at(0));
         act->setShortcut(tr(shrtcut.toLatin1()));
@@ -1734,10 +1786,12 @@ void HTTraQt::translateActions()
 void HTTraQt::quit()
 {
     int ans;
-    ans = QMessageBox::question(this, "Exit?", translateString("Do you really want to quit HTTraQt Website Copier?"), QMessageBox::No|QMessageBox::Yes);
+    ans = QMessageBox::question(this, "Exit?", translateString("Do you really want to quit HTTraQt Website Copier?"), QMessageBox::No | QMessageBox::Yes);
+
     if (ans != QMessageBox::Yes) {
         return;
     }
+
     writeGUISettings();
 //     writeSettings(false);
 
@@ -1748,7 +1802,8 @@ void HTTraQt::quit()
 void HTTraQt::closeEvent(QCloseEvent* ce)
 {
     int ans;
-    ans = QMessageBox::question(this, "Exit?", translateString("Do you really want to quit HTTraQt Website Copier?"), QMessageBox::No|QMessageBox::Yes);
+    ans = QMessageBox::question(this, "Exit?", translateString("Do you really want to quit HTTraQt Website Copier?"), QMessageBox::No | QMessageBox::Yes);
+
     if (ans != QMessageBox::Yes) {
         return;
     }
@@ -1803,6 +1858,7 @@ QString HTTraQt::change(char* chaine, char c)
                 break;
 
             default:
+
                 if (comma) {
                     if (!first) {
                         chaine1 += ' ';
@@ -1848,15 +1904,18 @@ void HTTraQt::profile_decode(QString& from)
 void HTTraQt::SetProfile(QString variName, int &val)
 {
     QVector<options>::iterator iopt;
+
     if (variName.length() < 1) {
         return;
     }
+
     for (iopt = prOptions.begin(); iopt != prOptions.end(); ++iopt) {
         if ((*iopt).name == variName) {
             if ((*iopt).type != INTEGER) {
                 qDebug() << "Wrong type!" << (*iopt).name;
                 break;
             }
+
             (*iopt).value = val;
             break;
         }
@@ -1867,15 +1926,18 @@ void HTTraQt::SetProfile(QString variName, int &val)
 void  HTTraQt::SetProfile(QString variName, QString &val)
 {
     QVector<options>::iterator iopt;
+
     if (variName.length() < 1) {
         return;
     }
+
     for (iopt = prOptions.begin(); iopt != prOptions.end(); ++iopt) {
         if ((*iopt).name == variName) {
             if ((*iopt).type != TEXT) {
                 qDebug() << "Wrong type!" << (*iopt).name;
                 break;
             }
+
             (*iopt).value = val;
             break;
         }
@@ -1897,6 +1959,7 @@ void HTTraQt::GetProfile(QString variName, int &val)
                 qDebug() << "Wrong type!" << (*iopt).name;
                 break;
             }
+
             val = (*iopt).value.toInt();
             break;
         }
@@ -1911,12 +1974,14 @@ void HTTraQt::GetProfile(QString variName, QString &val)
     if (variName.length() < 1) {
         return;
     }
+
     for (iopt = prOptions.begin(); iopt != prOptions.end(); ++iopt) {
         if ((*iopt).name == variName) {
             if ((*iopt).type != TEXT) {
                 qDebug() << "Wrong type!" << (*iopt).name;
                 break;
             }
+
             val = (*iopt).value.toString();
             break;
         }
@@ -1976,70 +2041,86 @@ void HTTraQt::modifyOptions()
     opt->errpage = -1;
     opt->travel = -1;
     opt->external = -1;
-    opt->delete_old=-1;
-    opt->parseall=-1;
-    opt->delete_old=-1;
+    opt->delete_old = -1;
+    opt->parseall = -1;
+    opt->delete_old = -1;
 
-    opt->travel=0;         // NOTE: NE SERA PRIS EN COMPTE QUE LE BIT 8
+    opt->travel = 0;       // NOTE: NE SERA PRIS EN COMPTE QUE LE BIT 8
 
     OptionsDialog *oDia = new OptionsDialog();
     oDia->exec();
 
 
     GetProfile("Test", n);
-    if (n)
-        opt->travel|=256;
+
+    if (n) {
+        opt->travel |= 256;
+    }
 
     GetProfile("ParseAll", n);
-    if (n)
-        opt->parseall=1;
-    else
-        opt->parseall=0;
+
+    if (n) {
+        opt->parseall = 1;
+    } else {
+        opt->parseall = 0;
+    }
 
     // near link,err page
     GetProfile("Near", n);
-    if (n)
-        opt->nearlink=1;
-    else
-        opt->nearlink=0;
+
+    if (n) {
+        opt->nearlink = 1;
+    } else {
+        opt->nearlink = 0;
+    }
 
     GetProfile("NoErrorPages", n);
-    if (n)
-        opt->errpage=1;
-    else
-        opt->errpage=0;
+
+    if (n) {
+        opt->errpage = 1;
+    } else {
+        opt->errpage = 0;
+    }
 
     GetProfile("NoExternalPages", n);
-    if (n)
-        opt->external=1;
-    else
-        opt->external=0;
+
+    if (n) {
+        opt->external = 1;
+    } else {
+        opt->external = 0;
+    }
 
     GetProfile("NoPurgeOldFiles", n);
-    if (n)
-        opt->delete_old=1;
-    else
-        opt->delete_old=0;
+
+    if (n) {
+        opt->delete_old = 1;
+    } else {
+        opt->delete_old = 0;
+    }
 
 
     // host control
     {
-        int a=0;
+        int a = 0;
         GetProfile("RemoveTimeout", n);
+
         if (n > 0) {
             a += 1;
         }
 
         GetProfile("RemoveRateout", n);
+
         if (n > 0) {
             a += 2;
         }
-        opt->hostcontrol=a;
+
+        opt->hostcontrol = a;
     }
 
     // sockets
     GetProfile("Sockets", n);
-    if (n>=0) {
+
+    if (n >= 0) {
         opt->maxsoc = n;
         maxProgressRows = n;
     } else {
@@ -2049,73 +2130,93 @@ void HTTraQt::modifyOptions()
 
     // maxfile_nonhtml
     GetProfile("MaxOther", n);
-    if (n!=0) {
+
+    if (n != 0) {
         opt->maxfile_nonhtml = (LLint)n;
-    } else
+    } else {
         opt->maxfile_nonhtml = -1;
+    }
 
     // maxfile_html
     GetProfile("MaxHtml", n);
-    if (n!=0) {
+
+    if (n != 0) {
         opt->maxfile_html = (LLint)n;
-    } else
+    } else {
         opt->maxfile_html = -1;
+    }
 
     // maxsite
     GetProfile("MaxAll", n);
-    if (n!=0) {
+
+    if (n != 0) {
         opt->maxsite = (LLint)n;
-    } else
+    } else {
         opt->maxsite = -1;
+    }
 
     // fragment
     GetProfile("MaxWait", n);
-    if (n!=0) {
+
+    if (n != 0) {
         opt->fragment = (LLint)n;
-    } else
+    } else {
         opt->fragment = -1;
+    }
 
     // timeout
     GetProfile("TimeOut", n);
-    if (n>=0) {
+
+    if (n >= 0) {
         opt->timeout = n;
-    } else
+    } else {
         opt->timeout = -1;
+    }
 
     // rateout
     GetProfile("RateOut", n);
-    if (n!=0) {
+
+    if (n != 0) {
         opt->rateout = n;
-    } else
+    } else {
         opt->rateout = -1;
+    }
 
     // maxtime
     GetProfile("MaxTime", n);
-    if (n>=0) {
+
+    if (n >= 0) {
         opt->maxtime = n;
-    } else
+    } else {
         opt->maxtime = -1;
+    }
 
     // maxrate
     GetProfile("MaxRate", n);
-    if (n>=0) {
+
+    if (n >= 0) {
         opt->maxrate = n;
-    } else
+    } else {
         opt->maxrate = -1;
+    }
 
     // max. connect
     GetProfile("MaxConn", n);
-    if (n>=0) {
+
+    if (n >= 0) {
         opt->maxconn = n;
-    } else
+    } else {
         opt->maxconn = -1;
+    }
 
     // retry
     GetProfile("Retry", n);
-    if (n!=0) {
+
+    if (n != 0) {
         opt->retry = n;
-    } else
+    } else {
         opt->retry = -1;
+    }
 
     // user_agent
     QString os, st;
@@ -2126,6 +2227,7 @@ void HTTraQt::modifyOptions()
         if (st.contains("%s")) {
             st.replace("%s", os);
         }
+
         StringCopy(opt->user_agent, st.toLatin1().data());
     }
 
@@ -2153,25 +2255,31 @@ void HTTraQt::cmdArgumentsOptions()
     cmdOpt = "-";
     GetProfile("CurrentAction", action);
 
+    m_todo = action;
+
     QString array;
     array = "wWgY!/i";
 
     choixdeb = array.at(action);
 
-    if (choixdeb != 'W')
+    if (choixdeb != 'W') {
         cmdOpt += "q";
+    }
 
-    if (choixdeb == '/')
+    if (choixdeb == '/') {
         cmdOpt += "i";
-    else if (choixdeb != '!')
+    } else if (choixdeb != '!') {
         cmdOpt += choixdeb;
+    }
 
     GetProfile("Depth", n);
+
     if (n >= 0) {
         cmdOpt += ("r" + QString::number(n));         // max timeout
     }
 
     GetProfile("ExtDepth", n);
+
     if (n >= 0) {
         cmdOpt += ("%e" + QString::number(n));         // max timeout
     }
@@ -2189,16 +2297,19 @@ void HTTraQt::cmdArgumentsOptions()
     }
 
     GetProfile("NoRecatch", n);
+
     if (n != 0) {
         cmdOpt += "%n";
     }
 
     GetProfile("Test", n);
+
     if (n == 1) {
         cmdOpt += "t";
     }
 
     GetProfile("ParseAll", n);
+
     if (n == 1) {
         cmdOpt += "%P";
     } else {
@@ -2206,36 +2317,43 @@ void HTTraQt::cmdArgumentsOptions()
     }
 
     GetProfile("Near", n);
+
     if (n == 1) {
         cmdOpt += "n";
     }
 
     GetProfile("NoExternalPages", n);
+
     if (n != 0) {
         cmdOpt += "x";
     }
 
     GetProfile("NoPurgeOldFiles", n);
+
     if (n != 0) {
         cmdOpt += "X0";
     }
 
     GetProfile("NoPwdInPages", n);
+
     if (n != 0) {
         cmdOpt += "%x";
     }
 
     GetProfile("NoQueryStrings", n);
+
     if (n != 0) {
         cmdOpt += "%q0";
     }
 
     GetProfile("FollowRobotsTxt", n);
+
     if (n >= 0) {
         cmdOpt += ("s" + QString::number(n));
     }
 
     GetProfile("Cookies", n);
+
     if (n == 0) {
         cmdOpt += "b0";
     }
@@ -2244,46 +2362,55 @@ void HTTraQt::cmdArgumentsOptions()
     cmdOpt += ("u" + QString::number(n));
 
     GetProfile("ParseJava", n);
+
     if (n == 0) {
         cmdOpt += "j0";
     }
 
     GetProfile("StoreAllInCache", n);
+
     if (n != 0) {
         cmdOpt += "k";
     }
 
     GetProfile("LogType", n);
+
     if (n == 1) {
         cmdOpt += "z";
         GetProfile("Debug", n);
+
         if (n == 1) {
             cmdOpt += "%H";
         }
     } else if (n == 2) {
         cmdOpt += "Z";
         GetProfile("Debug", n);
+
         if (n == 1) {
             cmdOpt += "%H";
         }
     }
 
     GetProfile("HTTP10", n);
+
     if (n != 0) {
         cmdOpt += "%h";
     }
 
     GetProfile("TolerantRequests", n);
+
     if (n > 0) {
         cmdOpt += "%B";
     }
 
     GetProfile("UpdateHack", n);
+
     if (n > 0) {
         cmdOpt += "%s";
     }
 
     GetProfile("URLHack", n);
+
     if (n > 0) {
         cmdOpt += "%u";
     } else {
@@ -2310,7 +2437,7 @@ void HTTraQt::cmdArgumentsOptions()
                 bld = "N199";
             }
 
-            if (bld.length() >0) {
+            if (bld.length() > 0) {
                 cmdOpt += bld;
             }
         }
@@ -2318,6 +2445,7 @@ void HTTraQt::cmdArgumentsOptions()
 
     GetProfile("Dos", n);
     GetProfile("ISO9660", n1);
+
     if (n > 0) {
         cmdOpt += "L0";
     } else if (n1 > 0) {
@@ -2325,11 +2453,13 @@ void HTTraQt::cmdArgumentsOptions()
     }
 
     GetProfile("Index", n);
+
     if (!n) {
         cmdOpt += "I0";
     }
 
     GetProfile("WordIndex", n);
+
     if (!n) {
         cmdOpt += "%I0";
     } else {
@@ -2337,16 +2467,19 @@ void HTTraQt::cmdArgumentsOptions()
     }
 
     GetProfile("HTMLFirst", n);
+
     if (n == 1) {
         cmdOpt += "p7";
     }
 
     QString filter;
     GetProfile("PrimaryScan", n);      // filter
+
     if (n >= 0 && n <= 2) {
         filter = "p" + QString::number(n);
     } else if (n == 3) {   /* default */
         GetProfile("HTMLFirst", n1);
+
         if (!n1) {
             filter = "p3";
         }
@@ -2357,6 +2490,7 @@ void HTTraQt::cmdArgumentsOptions()
     }
 
     GetProfile("Travel", n);
+
     if (n == 0) {
         filter += "S";
     } else if (n == 1) {
@@ -2369,6 +2503,7 @@ void HTTraQt::cmdArgumentsOptions()
 
     //
     GetProfile("GlobalTravel", n);
+
     if (n == 0) {
         filter += "a";
     } else if (n == 1) {
@@ -2381,6 +2516,7 @@ void HTTraQt::cmdArgumentsOptions()
 
     //
     GetProfile("RewriteLinks", n);
+
     if (n == 0) {
         filter += "K0";
     } else if (n == 1) {
@@ -2391,22 +2527,25 @@ void HTTraQt::cmdArgumentsOptions()
         filter += "K4";
     }
 
-    cmdOpt +=filter;
+    cmdOpt += filter;
 
     //sizemax
     GetProfile("MaxAll", n);
+
     if (n > 0) {
         cmdOpt += ("M" + QString::number(n));
     }
 
     //pausebytes
     GetProfile("MaxWait", n);
+
     if (n > 0) {
         cmdOpt += ("G" + QString::number(n));
     }
 
     GetProfile("MaxHtml", n);
     GetProfile("MaxOther", n1);
+
     if (n > 0 ||  n1 > 0) {
         cmdOpt += "m";
 
@@ -2424,10 +2563,12 @@ void HTTraQt::cmdArgumentsOptions()
     }
 
     GetProfile("Sockets", n);
-    if (n > 0)
+
+    if (n > 0) {
         maxProgressRows = n;
-    else
+    } else {
         maxProgressRows = 4;
+    }
 
     if (n > 0) {
         cmdOpt += ("c" + QString::number(n));
@@ -2435,27 +2576,32 @@ void HTTraQt::cmdArgumentsOptions()
 
 
     GetProfile("TimeOut", n);
+
     if (n > 0) {
         cmdOpt += ("T" + QString::number(n));
     }
 
     GetProfile("RateOut", n);
+
     if (n > 0) {
         cmdOpt += ("J" + QString::number(n));
     }
 
     GetProfile("Retry", n);
+
     if (n > 0) {
         cmdOpt += ("R" + QString::number(n));
     }
 
     int a = 0;
     GetProfile("RemoveTimeout", n);
+
     if (n > 0) {
         a += 1;
     }
 
     GetProfile("RemoveRateout", n);
+
     if (n > 0) {
         a += 2;
     }
@@ -2463,6 +2609,7 @@ void HTTraQt::cmdArgumentsOptions()
     cmdOpt += ("H" + QString::number(a));
 
     GetProfile("KeepAlive", n);
+
     if (n > 0) {
         cmdOpt += "%k";
     } else {
@@ -2470,6 +2617,7 @@ void HTTraQt::cmdArgumentsOptions()
     }
 
     GetProfile("Log", n);
+
     if (n != 0) {
         cmdOpt += "f2";
     } else {
@@ -2477,6 +2625,7 @@ void HTTraQt::cmdArgumentsOptions()
     }
 
     GetProfile("NoErrorPages", n);
+
     if (n > 0) {
         cmdOpt += "o0";
     }
@@ -2491,24 +2640,36 @@ void HTTraQt::cmdArgumentsOptions()
     ss = (*(ConfirmTab*)widgets[3]).label1068->text(); // SS
 
     intHH = hh.toInt(&okHH);
-    if (intHH <0 || intHH >23) okHH = false;
+
+    if (intHH < 0 || intHH > 23) {
+        okHH = false;
+    }
 
     intMM = mm.toInt(&okMM);
-    if (intMM <0 || intMM >59) okMM = false;
+
+    if (intMM < 0 || intMM > 59) {
+        okMM = false;
+    }
 
     intSS = ss.toInt(&okSS);
-    if (intSS <0 || intSS >59) okSS = false;
+
+    if (intSS < 0 || intSS > 59) {
+        okSS = false;
+    }
 
     if (okHH == true && okMM == true && intSS == true) {
-        cmdOpt += "#u" +QString::number(intHH*3600+intMM*60+intSS);
+        cmdOpt += "#u" + QString::number(intHH * 3600 + intMM * 60 + intSS);
     }
+
     //
     GetProfile("MaxTime", n);
+
     if (n >= 0) {
         cmdOpt += ("E" + QString::number(n));         // max timeout
     }
 
     GetProfile("MaxRate", n);
+
     if (n >= 0) {
         cmdOpt += ("A" + QString::number(n));         // max rate
     }
@@ -2516,17 +2677,20 @@ void HTTraQt::cmdArgumentsOptions()
 //     maxConnections = 0;
 
     GetProfile("MaxConn", n);
+
     if (n > 0) {
         cmdOpt += ("%c" + QString::number(n));      // max connections
 //         maxConnections = n;
     }
 
     GetProfile("MaxLinks", n);
+
     if (n > 0) {
         cmdOpt += ("#L" + QString::number(n));         // max links
     }
 
     GetProfile("UseHTTPProxyForFTP", n);
+
     if (n > 0) {
         cmdOpt += "%f";
     } else {
@@ -2544,14 +2708,14 @@ void HTTraQt::cmdArgumentsOptions()
             st.replace("%s", os);
         }
 
-        cmdOpt += (" -F \"" + st +"\" ");
+        cmdOpt += (" -F \"" + st + "\" ");
     }
 
     GetProfile("Footer", st);
 
     if (st.length() > 0) {
         QString stTmp = st;
-        cmdOpt += (" -%F \"" + stTmp+ "\" ");
+        cmdOpt += (" -%F \"" + stTmp + "\" ");
     }
 
     GetProfile("Proxy", st);
@@ -2563,11 +2727,17 @@ void HTTraQt::cmdArgumentsOptions()
 
     // lang iso
     QString lng_iso = translateString("LANGUAGE_ISO");
+
     if (lng_iso.length() > 0) {
-        cmdOpt +=  " -%l \"" +lng_iso;
-        if (lng_iso != "en") cmdOpt += ", en";
+        cmdOpt +=  " -%l \"" + lng_iso;
+
+        if (lng_iso != "en") {
+            cmdOpt += ", en";
+        }
+
         cmdOpt += ", *\"";
     }
+
     // end of lang
 
     if (choixdeb == '!') {
@@ -2597,7 +2767,7 @@ void HTTraQt::cmdArgumentsOptions()
     }
 
     if (currentProject.length() > 0) {
-        cmdOpt += " -O1 \"" + currentWorkDir +"/" +currentProject +"/\"";
+        cmdOpt += " -O1 \"" + currentWorkDir + "/" + currentProject + "/\"";
     }
 
     GetProfile("WildCardFilters", st);

@@ -68,11 +68,13 @@ void OptionsTab::updateLastAction()
 
     if (QFile::exists(fileName + "/hts-cache/new.zip") ||
             (QFile::exists(fileName + "/hts-cache/new.dat")) && (QFile::exists(fileName + "/hts-cache/new.ndx"))) {   // il existe déja un cache précédent.. renommer
-        if (QFile::exists(fileName + "/hts-cache/interrupted.lock"))
+        if (QFile::exists(fileName + "/hts-cache/interrupted.lock")) {
             label07->setCurrentIndex(LAST_ACTION);
+        }
 
-        if (QFile::exists(fileName + "/hts-in_progress.lock"))
-            label07->setCurrentIndex(LAST_ACTION-1);
+        if (QFile::exists(fileName + "/hts-in_progress.lock")) {
+            label07->setCurrentIndex(LAST_ACTION - 1);
+        }
     }
 }
 
@@ -210,7 +212,8 @@ bool OptionsTab::testIt()
     }
 
     QString urlFile = label1286->text();
-    if (urlFile.length()>0) {
+
+    if (urlFile.length() > 0) {
         mainWidget->SetProfile("CurrentURLList", urlFile);
     }
 

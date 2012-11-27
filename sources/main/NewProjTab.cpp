@@ -90,6 +90,7 @@ bool NewProjTab::testIt()
 //     qDebug() << "new projtab" << projName;
 
     QDir dr(newPrDir);
+
     if (dr.exists() == false) {
         if (dr.mkpath(newPrDir) == false) {
             QMessageBox::critical(this, "Creating error", "Can not create directory!");
@@ -115,7 +116,7 @@ void NewProjTab::rebuildDirList()
     QFileInfoList finfolist;
     QDir dr(mainWidget->currentWorkDir);
     dr.setNameFilters(QStringList("*"));
-    dr.setFilter(QDir::Dirs|QDir::NoSymLinks|QDir::NoDotAndDotDot);
+    dr.setFilter(QDir::Dirs | QDir::NoSymLinks | QDir::NoDotAndDotDot);
     finfolist = dr.entryInfoList();
 
     for (int i = 0; i < finfolist.size(); ++i) {
@@ -137,7 +138,8 @@ void NewProjTab::rebuildDirList()
         comboProjName->setDuplicatesEnabled(false);
         comboProjName->addItems(currentsubdirs);
         ind = comboProjName->findText(editedName);
-        if (ind >=0) {
+
+        if (ind >= 0) {
             comboProjName->setCurrentIndex(ind);
         }
     }
@@ -181,8 +183,10 @@ void NewProjTab::workDirChanged()
 {
     QString dr = editBasePath->text();
     QDir d(dr);
-    if (d.exists() == false)
+
+    if (d.exists() == false) {
         return;
+    }
 
     rebuildDirList();
 
@@ -205,7 +209,8 @@ void NewProjTab::projectInfoEntered()
 void NewProjTab::selectProj(const QString& name)
 {
     int pos = comboProjName->findText(name);
-    if (pos >=0) {
+
+    if (pos >= 0) {
         comboProjName->setCurrentIndex(pos);
         emit projectInfoSelected();
     }
@@ -239,6 +244,7 @@ void NewProjTab::projectInfoSelected()
     } else {
         label03->setText(translateString("Type a new project name, \nor select existing project to update/resume"));
     }
+
     mainWidget->getOptions();
 
     changeProjname(fileName);

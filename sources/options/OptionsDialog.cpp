@@ -67,7 +67,7 @@ OptionsDialog::OptionsDialog(QWidget* parent, Qt::WFlags fl)
     connect(pushDefault, SIGNAL(clicked()), this, SLOT(onSaveDefOptions()));
     connect(buttonHelp, SIGNAL(clicked()), this, SLOT(onHelp()));
 
-    for (int i=0; i<buttons.size(); i++) {
+    for (int i = 0; i < buttons.size(); i++) {
         connect(buttons[i], SIGNAL(toggled(bool)), this, SLOT(switchPages()));
     }
 
@@ -124,12 +124,14 @@ void OptionsDialog::getFromGUI()
                         if ((*ivec).opttype == TEXT) {
                             (*ivec).value = ((QLineEdit*)(*ivec).wg)->text();
                         }
+
                         break;
                     }
                     case LABEL: {
                         if ((*ivec).opttype == TEXT) {
                             (*ivec).value = ((QLabel*)(*ivec).wg)->text();
                         }
+
                         break;
                     }
                     case RADIO: // not exists
@@ -149,14 +151,17 @@ void OptionsDialog::getFromGUI()
                         if ((*ivec).opttype == INTEGER) {
                             bool ok;
                             QString ct = ((QComboBox*)(*ivec).wg)->currentText();
+
                             if (ct == "" || ct == "-") {
                                 (*ivec).value = -1;
                             } else {
                                 int  num = ct.toInt(&ok);
-                                if (ok == true)
+
+                                if (ok == true) {
                                     (*ivec).value = num;
-                                else
+                                } else {
                                     (*ivec).value = ((QComboBox*)(*ivec).wg)->currentIndex();
+                                }
                             }
                         }
 
@@ -233,12 +238,14 @@ void OptionsDialog::setToGUI()
 
                     if ((*ivec).opttype == INTEGER) {
                         int pos ;
+
                         if ((*ivec).value == -1) {
                             pos = ((QComboBox*)(*ivec).wg)->findText("");
                             ((QComboBox*)(*ivec).wg)->setCurrentIndex(pos);
                         } else {
                             pos = ((QComboBox*)(*ivec).wg)->findText(QString::number((*ivec).value.toInt()));
-                            if (pos >=0) {
+
+                            if (pos >= 0) {
                                 ((QComboBox*)(*ivec).wg)->setCurrentIndex(pos);
                             } else {
                                 ((QComboBox*)(*ivec).wg)->setCurrentIndex((*ivec).value.toInt());
@@ -246,12 +253,14 @@ void OptionsDialog::setToGUI()
                         }
                     }
                 }
+
                 break;
             }
             case RADIO:
                 ((QRadioButton*)(*ivec).wg)->setText(translateString((*ivec).gui_string));
                 break;
             case EDITLINE: // no translate for edit widget
+
                 if ((*ivec).opttype == INTEGER) {
                     ((QLineEdit*)(*ivec).wg)->setText(QString::number((*ivec).value.toInt()));
                 }
@@ -272,22 +281,24 @@ void OptionsDialog::onHelp()
 
 void OptionsDialog::switchPages()
 {
-    int n =-1;
+    int n = -1;
     QToolButton* s = (QToolButton*)sender();
-    for (int i=0; i<buttons.size(); i++) {
+
+    for (int i = 0; i < buttons.size(); i++) {
         if (buttons[i] == s) {
-            n= i;
+            n = i;
             break;
         }
     }
 
-    if (n==-1)
+    if (n == -1) {
         return;
+    }
 
     pages[n]->show();
     label->setText(translateString(headers[n]));
 
-    for (int i=0; i<buttons.size(); i++) {
+    for (int i = 0; i < buttons.size(); i++) {
         disconnect(buttons[i], SIGNAL(toggled(bool)), this, SLOT(switchPages()));
     }
 
@@ -301,9 +312,10 @@ void OptionsDialog::switchPages()
 
         buttons[i]->setChecked(false);
     }
+
     buttons[n]->setChecked(true);
 
-    for (int i=0; i<buttons.size(); i++) {
+    for (int i = 0; i < buttons.size(); i++) {
         connect(buttons[i], SIGNAL(toggled(bool)), this, SLOT(switchPages()));
     }
 }

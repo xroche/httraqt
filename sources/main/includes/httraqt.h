@@ -204,6 +204,7 @@ class HTTraQt: public QMainWindow, public Ui_MainWindow
         buttonPanel* buttonsWidget;
         int maxProgressRows;
         bool is_inProgress;
+        int  m_todo;
 
     private:
         QString filename;

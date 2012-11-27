@@ -31,10 +31,10 @@ extern "C"
 {
 #endif
 
-    int termine=0;
-    int termine_requested=0;
-    int shell_terminated=0;
-    int soft_term_requested=0;
+    int termine = 0;
+    int termine_requested = 0;
+    int shell_terminated = 0;
+    int soft_term_requested = 0;
 
 #include "./includes/htinterface.h"
 
@@ -70,8 +70,10 @@ char* wrapper_query(void *carg, httrackp *opt, char* question)
     int res;
     QString q = QString("%1Press <Y><Enter> to confirm, <N><Enter> to abort").arg(question);
     res = QMessageBox::question(NULL, "Question", q);
-    if (res == QMessageBox::Yes)
+
+    if (res == QMessageBox::Yes) {
         return (char*)"Y";
+    }
 
     return (char*)"N";
 }
@@ -82,8 +84,10 @@ char* wrapper_query2(void *carg, httrackp *opt,  char* question)
     int res;
     QString q = QString("%1Press <Y><Enter> to confirm, <N><Enter> to abort").arg(question);
     res = QMessageBox::question(NULL, "Question", q);
-    if (res == QMessageBox::Yes)
+
+    if (res == QMessageBox::Yes) {
         return (char*)"Y";
+    }
 
     return (char*)"N";
 }
@@ -94,8 +98,10 @@ char* wrapper_query3(void *carg, httrackp *opt,  char* question)
     int res;
     QString q = QString("%1Press <Y><Enter> to confirm, <N><Enter> to abort").arg(question);
     res = QMessageBox::question(NULL, "Question", q);
-    if (res == QMessageBox::Yes)
+
+    if (res == QMessageBox::Yes) {
         return (char*)"Y";
+    }
 
     return (char*)"N";
 }
@@ -107,7 +113,7 @@ int wrapper_check(void *carg, httrackp *opt, char* adr, char* fil, int status)
     return -1;
 }
 
-int wrapper_check_mime(void *carg, httrackp *opt, const char* adr,const char* fil,const char* mime,int status)    // appelé par le wizard
+int wrapper_check_mime(void *carg, httrackp *opt, const char* adr, const char* fil, const char* mime, int status) // appelé par le wizard
 {
 //     ATLTRACE(__FUNCTION__ " : check %s%s : <%s>\r\n", adr, fil, mime);
     return -1;
@@ -217,14 +223,14 @@ int wrapper_chopt(void *carg, httrackp *opt)
 }
 
 
-int wrapper_preprocesshtml(void *carg, httrackp *opt, char** html,int* len,const char* url_address,const char* url_file)
+int wrapper_preprocesshtml(void *carg, httrackp *opt, char** html, int* len, const char* url_address, const char* url_file)
 {
 //     ATLTRACE(__FUNCTION__ " : preprocessing %s%s (%d bytes)\r\n", url_address, url_file, *len);
     return 1;
 }
 
 
-int wrapper_postprocesshtml(void *carg, httrackp *opt, char** html,int* len,const char* url_address,const char* url_file)
+int wrapper_postprocesshtml(void *carg, httrackp *opt, char** html, int* len, const char* url_address, const char* url_file)
 {
 //     ATLTRACE(__FUNCTION__ " : postprocessing %s%s (%d bytes)\r\n", url_address, url_file, *len);
     //char *old = *html;
@@ -238,7 +244,7 @@ int  wrapper_end(void *carg, httrackp *opt)
 {
     htinfo_mirror_info((char*)translateString(_ENDMIRROR).data());
     mainWidget->mutex.lock();
-    termine=1;
+    termine = 1;
     qDebug() << "wrapper_end";
 //     ((ProgressTab*)mainWidget->widgets[4])->tm->stop();
     mainWidget->buttonsWidget->onNext();// nextPage();
@@ -317,25 +323,29 @@ int  wrapper_loop(void *carg, httrackp *opt, lien_back* back, int back_max, int 
     }
 
     if (termine || termine_requested) {
-        mainWidget->SInfo.refresh=0;      // pas de refresh
-        termine_requested=1;
+        mainWidget->SInfo.refresh = 0;    // pas de refresh
+        termine_requested = 1;
         return 0;
     }
 
     if (stat_written >= 0) {
-        mainWidget->SInfo.stat_written=stat_written;
+        mainWidget->SInfo.stat_written = stat_written;
     }
+
     if (stat_updated >= 0) {
-        mainWidget->SInfo.stat_updated=stat_updated;
+        mainWidget->SInfo.stat_updated = stat_updated;
     }
+
     if (stat_errors >= 0) {
-        mainWidget->SInfo.stat_errors=stat_errors;
+        mainWidget->SInfo.stat_errors = stat_errors;
     }
+
     if (stat_warnings >= 0) {
-        mainWidget->SInfo.stat_warnings=stat_warnings;
+        mainWidget->SInfo.stat_warnings = stat_warnings;
     }
+
     if (stat_infos >= 0) {
-        mainWidget->SInfo.stat_infos=stat_infos;
+        mainWidget->SInfo.stat_infos = stat_infos;
     }
 
 
@@ -345,15 +355,15 @@ int  wrapper_loop(void *carg, httrackp *opt, lien_back* back, int back_max, int 
 
     // initialiser ft
     if (stat_nsocket == -1) {
-        if (mainWidget->SInfo.ft==-1) {
-            mainWidget->SInfo.ft=stat_time;
+        if (mainWidget->SInfo.ft == -1) {
+            mainWidget->SInfo.ft = stat_time;
         }
     }
 
     mytime = mtime_local();
 
     if (stat_time < 0) {
-        mainWidget->SInfo.stat_time=(int)(mytime-mainWidget->SInfo.stat_timestart);
+        mainWidget->SInfo.stat_time = (int)(mytime - mainWidget->SInfo.stat_timestart);
     }
 
     if ((stat_time > 0) && (stat_bytes_recv > 0)) {
@@ -366,12 +376,15 @@ int  wrapper_loop(void *carg, httrackp *opt, lien_back* back, int back_max, int 
     if (stat_bytes >= 0) {
         mainWidget->SInfo.stat_bytes = stat_bytes;    // bytes
     }
+
     if (stat_time >= 0) {
         mainWidget->SInfo.stat_time = stat_time;    // time
     }
+
     if (lien_tot >= 0) {
         mainWidget->SInfo.lien_tot = lien_tot;    // nb liens
     }
+
     if (lien_ntot >= 0) {
         mainWidget->SInfo.lien_n = lien_ntot;    // scanned
     }
@@ -381,19 +394,22 @@ int  wrapper_loop(void *carg, httrackp *opt, lien_back* back, int back_max, int 
     if (rate > 0) {
         mainWidget->SInfo.rate = rate;    // rate
     }
+
     if (irate >= 0) {
         mainWidget->SInfo.irate = irate;    // irate
     }
+
     if (mainWidget->SInfo.irate < 0) {
         mainWidget->SInfo.irate = mainWidget->SInfo.rate;
     }
+
     if (nbk >= 0) {
         mainWidget->SInfo.stat_back = nbk;
     }
 
     strc_int2bytes2 strc, strc2, strc3;
 
-    if (!(((mytime - prev_mytime)>100) || ((mytime - prev_mytime)<0))) {
+    if (!(((mytime - prev_mytime) > 100) || ((mytime - prev_mytime) < 0))) {
         return (mainWidget->termine == 0);
     }
 
@@ -441,6 +457,7 @@ int  wrapper_loop(void *carg, httrackp *opt, lien_back* back, int back_max, int 
 
                 switch (j) {
                     case 0:     // prioritaire
+
                         if ((back[i].status > 0) && (back[i].status < 99)) {
                             mainWidget->StatsBuffer[index].state = translateString(_RECEIVE);
                             ok = true;
@@ -449,6 +466,7 @@ int  wrapper_loop(void *carg, httrackp *opt, lien_back* back, int back_max, int 
                         break;
 
                     case 1:
+
                         if (back[i].status == STATUS_WAIT_HEADERS) { // 99
                             mainWidget->StatsBuffer[index].state = translateString(_REQUEST);
                             ok = true;
@@ -487,6 +505,7 @@ int  wrapper_loop(void *carg, httrackp *opt, lien_back* back, int back_max, int 
                         break;
 
                     default:
+
                         if (back[i].status == STATUS_READY) {    // 0
                             if ((back[i].r.statuscode == 200)) {
                                 mainWidget->StatsBuffer[index].state = translateString(_READY);
@@ -532,22 +551,24 @@ int  wrapper_loop(void *carg, httrackp *opt, lien_back* back, int back_max, int 
                     mainWidget->StatsBuffer[index].file = "";
                     int pos;
                     pos = s.lastIndexOf('/');
-                    if (pos>=0) {
-                        QString nm = s.mid(pos+1);
+
+                    if (pos >= 0) {
+                        QString nm = s.mid(pos + 1);
+
                         if (nm.length() == 0) {
                             nm = s;
                         }
-                        
-                        if (nm.length()>MAX_LEN_INPROGRESS){ // couper
+
+                        if (nm.length() > MAX_LEN_INPROGRESS) { // couper
                             nm = nm.left(16) + "..." + nm.right(16);
                         }
-                    
+
                         mainWidget->StatsBuffer[index].name = nm;
                     }
-                    
-                    if (s.length()>MAX_LEN_INPROGRESS){ // couper
-                        s = s.left(16) + "..." + s.right(16);
-                    }
+
+//                     if (s.length()>MAX_LEN_INPROGRESS) { // couper
+//                         s = s.left(16) + "..." + s.right(16);
+//                     }
 
                     mainWidget->StatsBuffer[index].file = s;
 
@@ -572,56 +593,60 @@ int  wrapper_loop(void *carg, httrackp *opt, lien_back* back, int back_max, int 
         }
     }
 
-    mainWidget->SInfo.refresh=1;
+    mainWidget->SInfo.refresh = 1;
 
     return (mainWidget->termine == 0);
 }
 
 
-char* next_token(char* p,int flag)
+char* next_token(char* p, int flag)
 {
-    int detect=0;
-    int quote=0;
+    int detect = 0;
+    int quote = 0;
     p--;
+
     do {
         p++;
-        if (flag && (*p=='\\')) {   // sauter \x ou \"
+
+        if (flag && (*p == '\\')) { // sauter \x ou \"
             if (quote) {
-                char c='\0';
-                if (*(p+1)=='\\') {
-                    c='\\';
-                } else if (*(p+1)=='"') {
-                    c='"';
+                char c = '\0';
+
+                if (*(p + 1) == '\\') {
+                    c = '\\';
+                } else if (*(p + 1) == '"') {
+                    c = '"';
                 }
 
                 if (c) {
                     char* tempo = (char*)malloc(strlen(p) + 2 + 2);
-                    tempo[0]=c;
-                    tempo[1]='\0';
-                    strcat(tempo,p+2);
-                    strcpy(p,tempo);
+                    tempo[0] = c;
+                    tempo[1] = '\0';
+                    strcat(tempo, p + 2);
+                    strcpy(p, tempo);
                     free(tempo);
                 }
             }
-        } else if (*p==34) { // guillemets (de fin)
+        } else if (*p == 34) { // guillemets (de fin)
             char* tempo = (char*)malloc(strlen(p) + 2);
-            tempo[0]='\0';
-            strcat(tempo,p+1);
-            strcpy(p,tempo);   /* wipe "" */
+            tempo[0] = '\0';
+            strcat(tempo, p + 1);
+            strcpy(p, tempo);  /* wipe "" */
             p--;
             /* */
-            quote=!quote;
+            quote = !quote;
             /* */
             free(tempo);
-        } else if (*p==32) {
+        } else if (*p == 32) {
             if (!quote) {
-                detect=1;
+                detect = 1;
             }
-        } else if (*p=='\0') {
-            p=NULL;
-            detect=1;
+        } else if (*p == '\0') {
+            p = NULL;
+            detect = 1;
         }
     } while (!detect);
+
     return p;
 }
 
@@ -648,9 +673,9 @@ void httraq_main()
         htswrap_add(mainWidget->global_opt, "preprocess", (void*)wrapper_preprocesshtml);
         htswrap_add(mainWidget->global_opt, "postprocess", (void*)wrapper_postprocesshtml);
         htswrap_add(mainWidget->global_opt, "check_html", (void*) wrapper_checkhtml);
-        htswrap_add(mainWidget->global_opt, "query",(void*)wrapper_query);
-        htswrap_add(mainWidget->global_opt, "query2",(void*)wrapper_query2);
-        htswrap_add(mainWidget->global_opt, "query3",(void*)wrapper_query3);
+        htswrap_add(mainWidget->global_opt, "query", (void*)wrapper_query);
+        htswrap_add(mainWidget->global_opt, "query2", (void*)wrapper_query2);
+        htswrap_add(mainWidget->global_opt, "query3", (void*)wrapper_query3);
         htswrap_add(mainWidget->global_opt, "loop", (void*) wrapper_loop);
         htswrap_add(mainWidget->global_opt, "check_link", (void*) wrapper_check);
         htswrap_add(mainWidget->global_opt, "check_mime", (void*)wrapper_check_mime);
@@ -663,27 +688,32 @@ void httraq_main()
         // couper en morceaux
         char **argv;
         int argvAlloc = 1024;
-        int argc=1;
+        int argc = 1;
         {
-            char* p=(char*)cmdPar.c_str();
+            char* p = (char*)cmdPar.c_str();
             argv = (char**) malloc(argvAlloc * sizeof(char*));
-            argv[0]="httraqt";
+            argv[0] = "httraqt";
+
             do {
                 if (argc >= argvAlloc) {
                     argvAlloc *= 2;
                     argv = (char**) realloc(argv, argvAlloc * sizeof(char*));
-                    if (argv == NULL) break;
+
+                    if (argv == NULL) {
+                        break;
+                    }
                 }
 
-                argv[argc++]=p;
-                argv[argc]= NULL;
+                argv[argc++] = p;
+                argv[argc] = NULL;
 
-                p=next_token(p,0);    // prochain token
+                p = next_token(p, 0); // prochain token
+
                 if (p) {
-                    *p=0;    // octet nul (tableau)
+                    *p = 0;  // octet nul (tableau)
                     p++;
                 }
-            } while (p!=NULL);
+            } while (p != NULL);
         }
 
         r = hts_main2(argc, argv, mainWidget->global_opt);

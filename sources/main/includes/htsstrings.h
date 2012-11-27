@@ -232,6 +232,7 @@ HTS_STATIC String StringDup(const String* src)
 HTS_STATIC void StringAttach(String* blk, char** str)
 {
     StringFree(*blk);
+
     if (str != NULL && *str != NULL) {
         StringBuffRW(*blk) = *str;
         StringCapacity(*blk) = StringLength(*blk) = strlen(StringBuff(*blk));

@@ -36,7 +36,7 @@ optionsMime::optionsMime(QWidget* parent, Qt::WFlags fl)
     ident << ident01 << ident02 << ident03 << ident04 << ident05 << ident06 << ident07 << ident08;
     mime << mime01 << mime02 << mime03 << mime04 << mime05 << mime06 << mime07 << mime08;
 
-    for (int i=0; i < ident.size(); i++) {
+    for (int i = 0; i < ident.size(); i++) {
         ident[i]->insertItems(0, htmlMime);
 //         connect(ident[i], SIGNAL(activated(int)), this, SLOT(onMIME()));
     }
@@ -45,7 +45,7 @@ optionsMime::optionsMime(QWidget* parent, Qt::WFlags fl)
     QStringList listeMime;
     listeMime << "" << "php" << "cgi" << "asp" << "php2" << "php3" << "php4" << "php5" << "jsp" << "pl" << "cfm" << "php,php3,asp" << "asp,exe" << "pl,cgi" << "php,php2,php3,php4,php5";
 
-    for (int i=0; i < mime.size(); i++) {
+    for (int i = 0; i < mime.size(); i++) {
         mime[i]->insertItems(0, listeMime);
 //         connect(mime[i], SIGNAL(activated(int)), this, SLOT(onMIME()));
     }
@@ -75,23 +75,24 @@ void optionsMime::initTextPoints()
         label1295, _MIME_ID, "", LABEL, NOTYPE, 0
     };
 
-    for (int i=0; i<8; i++) {
-        *opts += { ident[i], "", QString().sprintf("MIMEDefsExt%d", (i+1)), COMBOBOX, TEXT, ""};
-        *opts += { mime[i], "", QString().sprintf("MIMEDefsMime%d", (i+1)), COMBOBOX, TEXT, ""};
+    for (int i = 0; i < 8; i++) {
+        *opts += { ident[i], "", QString().sprintf("MIMEDefsExt%d", (i + 1)), COMBOBOX, TEXT, ""};
+        *opts += { mime[i], "", QString().sprintf("MIMEDefsMime%d", (i + 1)), COMBOBOX, TEXT, ""};
     }
 }
 
 void optionsMime::onMIME()
 {
-    for (int i=0; i < 8; i++) {
+    for (int i = 0; i < 8; i++) {
         if (mime[i]->currentText().length() > 0 && ident[i]->currentText().length() > 0) {
             ident[i]->setEnabled(true);
             mime[i]->setEnabled(true);
 
-            if (i<7) {
-                ident[i+1]->setEnabled(true);
-                mime[i+1]->setEnabled(true);
+            if (i < 7) {
+                ident[i + 1]->setEnabled(true);
+                mime[i + 1]->setEnabled(true);
             }
+
             continue;
         }
 
