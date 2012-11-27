@@ -232,7 +232,7 @@ extern "C" {
     void httraq_main();
     static void htinfo_state_url(char* c);
     static void htinfo_mirror_info(char* c);
-    static int scan_end(void);
+//     static int scan_end(void);
     static void wrapper_init();
     static void wrapper_uninit(void* carg);
     static int wrapper_start(void *carg, httrackp *opt);

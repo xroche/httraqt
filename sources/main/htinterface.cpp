@@ -187,7 +187,6 @@ void wrapper_uninit(void *carg)
     //printf("Engine exited\n");
     htinfo_mirror_info((char*)"Engine exited");
 
-//     scan_end();
     htcommandend();
 // #ifdef _WIN32
 //     WSACleanup();
@@ -242,7 +241,9 @@ int  wrapper_end(void *carg, httrackp *opt)
     termine=1;
     qDebug() << "wrapper_end";
 //     ((ProgressTab*)mainWidget->widgets[4])->tm->stop();
-    scan_end();
+    mainWidget->buttonsWidget->onNext();// nextPage();
+
+//     scan_end();
 //     if (_Cinprogress_inst) {
 //         _Cinprogress_inst->EndDialog(IDOK);
 //         _Cinprogress_inst=NULL;
@@ -266,12 +267,6 @@ int wrapper_checkhtml(void *carg, httrackp *opt, char* html, int len, char* url_
 void htinfo_mirror_info(char *c)
 {
     // status
-}
-
-
-int scan_end(void)
-{
-    mainWidget->buttonsWidget->onNext();// nextPage();
 }
 
 
@@ -542,7 +537,16 @@ int  wrapper_loop(void *carg, httrackp *opt, lien_back* back, int back_max, int 
                         if (nm.length() == 0) {
                             nm = s;
                         }
+                        
+                        if (nm.length()>MAX_LEN_INPROGRESS){ // couper
+                            nm = nm.left(16) + "..." + nm.right(16);
+                        }
+                    
                         mainWidget->StatsBuffer[index].name = nm;
+                    }
+                    
+                    if (s.length()>MAX_LEN_INPROGRESS){ // couper
+                        s = s.left(16) + "..." + s.right(16);
                     }
 
                     mainWidget->StatsBuffer[index].file = s;
@@ -698,7 +702,5 @@ void httraq_main()
 //     htsthread_wait_n(1);
 
     hts_uninit();
-
-//     scan_end();
 }
 

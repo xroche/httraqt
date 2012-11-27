@@ -133,7 +133,9 @@ class HTTraQt: public QMainWindow, public Ui_MainWindow
         void GetProfile(QString variName, QString &val);
 
         void getOptions();
-//         bool allStop();
+        void endInProgress();
+        void onEndMirror();
+        bool checkContinue(void);
         void resetDefaultOptions();
         bool RemoveEmptyDir(QString path);
 //         void BuildTopIndex(bool check_empty);
@@ -181,7 +183,6 @@ class HTTraQt: public QMainWindow, public Ui_MainWindow
         bool getStrOption(const QString optName, QString& ret);
         bool getIntOption(const QString optName, int& ret);
         void createActions();
-        int  OnEndMirror();
         void createToolBars();
         void createStatusBar();
         void loadOptions(QSettings *s);
@@ -202,6 +203,7 @@ class HTTraQt: public QMainWindow, public Ui_MainWindow
         QVector<options> prOptions;
         buttonPanel* buttonsWidget;
         int maxProgressRows;
+        bool is_inProgress;
 
     private:
         QString filename;

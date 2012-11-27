@@ -133,11 +133,9 @@ HTTraQt::HTTraQt(QWidget* parent, Qt::WindowFlags flags)
 
     if (readLangDir() == false) { // init from langFiles variable in format "filename:language"
         QMessageBox::critical(this, "Error", "Directory with other languages not found\nDefault GUI language is english");
-//         exit(-1);
     }
 
     currentTab = 0;
-//     maxConnections = 4;
 
     buttonsWidget = new buttonPanel(groupButtons);
 
@@ -153,6 +151,7 @@ HTTraQt::HTTraQt(QWidget* parent, Qt::WindowFlags flags)
     connect(timerProgressUpdate, SIGNAL(timeout()), widgets[4], SLOT(update()));
 
     // flag de termination
+       
     termine = 0;
     process = NULL;
     termine_requested = 0;
@@ -216,11 +215,9 @@ bool HTTraQt::treeItemClicked(const QModelIndex &m)
 bool HTTraQt::rebuildWorkDirView()
 {
     if (currentWorkDir.length() == 0) {
+        //         currentWorkDir = QDir::homePath() + "/My Web Sites";
         readSettings(true);
     }
-//         currentWorkDir = QDir::homePath() + "/My Web Sites";
-
-//     currentWorkDir = QDir::homePath() + "/My Web Sites";
 
     QDir wDir(currentWorkDir);
     if (wDir.exists() == false) {
@@ -280,78 +277,94 @@ bool HTTraQt::checkContinue(QString projectDir)
     return false;
 }
 
-
-
-int HTTraQt::OnEndMirror()
+void HTTraQt::endInProgress()
 {
 #if 0
-    char catbuff[CATBUFF_SIZE];
-    char catbuff2[CATBUFF_SIZE];
-    //this_CSplitterFrame->SetNewView(0,1,RUNTIME_CLASS(Cinfoend));
+     if (!is_inProgress) {
+        /* unhide */
+        this_CSplitterFrame->CheckRestore();
+        /* tout effacer */
+        while(GetPageCount()>0)
+            RemovePage(0);
 
-    // Copie de trans.cpp
-    this_CWizTab->ModifyStyle(WS_VISIBLE,0,0);
-    this_CWizTab->RedrawWindow();
-    //
-    //{
-    //  CWizTab* tmp;
-    //  tmp=this_CWizTab;
-    this_CWizTab=this_intCWizTab;
-    //  this_CWizTab2=tmp;
-    //}
-    //
-    this_CWizTab->ModifyStyle(0,WS_VISIBLE,0);
-    this_CWizTab->ModifyStyle(WS_DISABLED,0,0);
-    this_CSplitterFrame->RedrawWindow();
-    // Fin de Copie de trans.cpp
+        /* page fin */
+        SetWizardButtons(0);
+        AddPage(m_tabend);
+        SetActivePage(0);
 
-    this_CWizTab->EndInProgress();
-    if (IsWindow(this_Cinfoend->m_hWnd))
-        SetDlgItemTextCP(this_Cinfoend, IDC_infoend,end_mirror_msg);
+        /* disable ext. entries */
+        this_CSplitterFrame->EnableExtEntries(FALSE);
+        this_CSplitterFrame->EnableSaveEntries(FALSE);
+    }
+#endif
+}
+
+
+// reprise possible?
+bool HTTraQt::checkContinue(void) {
+    QString projectDir;
+    projectDir =  currentWorkDir + "/" + currentProject + "/";
+
+    if ( QFile::exists(projectDir + "hts-cache/new.zip")  ||
+        (QFile::exists(projectDir + "hts-cache/new.dat")) && (QFile::exists(projectDir + "hts-cache/new.ndx"))) {  // il existe déja un cache précédent.. renommer
+        return true;
+    }
+    
+    if ( QFile::exists(projectDir +"hts-cache/old.zip") ||
+        (QFile::exists(projectDir + "hts-cache/old.dat")) && (QFile::exists(projectDir + "hts-cache/old.ndx"))) {  // il existe déja un ancien cache précédent.. renommer
+        return true;
+    }
+    
+    QMessageBox::warning(this, "Error", translateString(_CANTFIND));
+    return false;
+}
+
+
+void HTTraQt::onEndMirror()
+{
+    endInProgress();
+//     if (IsWindow(this_Cinfoend->m_hWnd)){
+//         SetDlgItemTextCP(this_Cinfoend, IDC_infoend,end_mirror_msg);
+//     }
 
     if (hts_is_exiting(global_opt) == 1) {     /* Interrupted mirror! */
-        char pathlog[HTS_URLMAXSIZE*2];
-        strcpybuff(pathlog,dialog0->GetPath());
-        if (strlen(pathlog)>0) {
-            if ((pathlog[strlen(pathlog)-1]!='/') && (pathlog[strlen(pathlog)-1]!='\\'))
-                strcatbuff(pathlog,"/");
-        }
+        QString projectDir;
+        projectDir =  currentWorkDir + "/" + currentProject + "/";
+        
         // Aborted updated.. restore old cache?!
-        if (
-            fexist(fconcat(catbuff,pathlog,"hts-cache/old.zip"))
-            ||
-            (fexist(fconcat(catbuff,pathlog,"hts-cache/old.dat"))) && (fexist(fconcat(catbuff,pathlog,"hts-cache/old.ndx")))
-        ) {
-            if (AfxMessageBox(LANG_F22b,MB_YESNO|MB_DEFBUTTON2) == IDYES) {
-                if (fexist(fconcat(catbuff,pathlog,"hts-cache/old.dat")) && fexist(fconcat(catbuff,pathlog,"hts-cache/old.ndx"))) {
-                    if (remove(fconcat(catbuff,pathlog,"hts-cache/new.dat"))) {
-                        AfxMessageBox(LANG_F24);
+        if ( QFile::exists(projectDir + "hts-cache/old.zip") ||
+            (QFile::exists(projectDir + "hts-cache/old.dat")) && (QFile::exists(projectDir + "hts-cache/old.ndx"))) {
+            if (QMessageBox::question(this, "Aborted", translateString(_MIRROR_ABORTED), QMessageBox::Yes|QMessageBox::No) == QMessageBox::Yes) {
+                if (QFile::exists(projectDir + "hts-cache/old.dat") && QFile::exists(projectDir + "hts-cache/old.ndx")) {
+                    if (QFile::remove(projectDir + "hts-cache/new.dat")) {
+                        QMessageBox::warning(this, translateString("Error"), translateString(_ERRDELETING) + " hts-cache/new.dat" );
                     }
-                    if (remove(fconcat(catbuff,pathlog,"hts-cache/new.ndx"))) {
-                        AfxMessageBox(LANG_F24);
+                    if (QFile::remove(projectDir + "hts-cache/new.ndx")) {
+                        QMessageBox::warning(this, translateString("Error"), translateString(_ERRDELETING) + " hts-cache/new.ndx");
                     }
                 }
-                if (remove(fconcat(catbuff,pathlog,"hts-cache/new.lst"))) {
-                    AfxMessageBox(LANG_F24);
+                
+                if (QFile::remove(projectDir + "hts-cache/new.lst")) {
+                    QMessageBox::warning(this, translateString("Error"), translateString(_ERRDELETING) + " hts-cache/new.lst");
                 }
-                if (fexist(fconcat(catbuff,pathlog,"hts-cache/old.zip"))) {
-                    if (remove(fconcat(catbuff,pathlog,"hts-cache/new.zip"))) {
-                        AfxMessageBox(LANG_F24);
+                
+                if (QFile::exists(projectDir + "hts-cache/old.zip")) {
+                    if (QFile::remove(projectDir + "hts-cache/new.zip")) {
+                        QMessageBox::warning(this, translateString("Error"), translateString(_ERRDELETING) + " hts-cache/new.zip");
                     }
                 }
-                remove(fconcat(catbuff,pathlog,"hts-cache/new.txt"));
-                rename(fconcat(catbuff,pathlog,"hts-cache/old.zip"),fconcat(catbuff2,pathlog,"hts-cache/new.zip"));
-                rename(fconcat(catbuff,pathlog,"hts-cache/old.dat"),fconcat(catbuff2,pathlog,"hts-cache/new.dat"));
-                rename(fconcat(catbuff,pathlog,"hts-cache/old.ndx"),fconcat(catbuff2,pathlog,"hts-cache/new.ndx"));
-                rename(fconcat(catbuff,pathlog,"hts-cache/old.lst"),fconcat(catbuff2,pathlog,"hts-cache/new.lst"));
-                rename(fconcat(catbuff,pathlog,"hts-cache/old.txt"),fconcat(catbuff2,pathlog,"hts-cache/new.txt"));
+                
+                QFile::remove(projectDir + "hts-cache/new.txt");
+                QFile::rename(projectDir + "hts-cache/old.zip", projectDir + "hts-cache/new.zip");
+                QFile::rename(projectDir + "hts-cache/old.dat", projectDir + "hts-cache/new.dat");
+                QFile::rename(projectDir + "hts-cache/old.ndx", projectDir + "hts-cache/new.ndx");
+                QFile::rename(projectDir + "hts-cache/old.lst", projectDir + "hts-cache/new.lst");
+                QFile::rename(projectDir + "hts-cache/old.txt", projectDir + "hts-cache/new.txt");
             }
         }
     } else if (hts_is_exiting(global_opt) == 2) {     /* No connection! */
-        AfxMessageBox(LANG_F22c);
+        QMessageBox::warning(this, translateString("Error"), translateString(_MIRROR_ERR));
     }
-#endif
-    return true;
 }
 
 void HTTraQt::contextMenuEvent(QContextMenuEvent *)
@@ -787,6 +800,8 @@ QString translateString(const QString mess)
         if (mess == (*iter)) {
             iter++;
             trMes = (*iter);
+            if (trMes.simplified().length() <= 1) // if nothing
+                trMes = mess;
             break;
         }
     }
