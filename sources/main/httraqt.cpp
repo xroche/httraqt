@@ -477,7 +477,7 @@ void HTTraQt::createActions()
 //     connect(winStatusAct, SIGNAL(triggered()), this, SLOT(windowStatusBar()));
 
 //     checkAct->setShortcut ( tr ( "Ctrl+U" ) );
-    checkAct->setStatusTip(tr("Check program updates..."));
+    checkAct->setStatusTip(tr("To the project page..."));
     connect(checkAct, SIGNAL(triggered()), this, SLOT(checkUpdates()));
 
     contentAct->setStatusTip(tr("Contents..."));
@@ -714,6 +714,7 @@ void HTTraQt::hideWindow()
 // normal updates only from repository
 void HTTraQt::checkUpdates()
 {
+    QDesktopServices::openUrl(QUrl("http://httraqt.sourceforge.net/", QUrl::TolerantMode));
 }
 
 
@@ -1731,7 +1732,7 @@ void HTTraQt::translateActions()
 //     winStatusAct->setStatusTip ( tr ( "Status Bar" ) );
 
     menuHelp->setTitle(translateString("Help"));
-    translateActions(checkAct, "Check program updates...");
+    translateActions(checkAct, "To the project page...");
 //     checkAct->setStatusTip ( tr ( "Check program updates..." ) );
 
 //     contentAct->setStatusTip ( tr ( "Contents..." ) );
