@@ -46,7 +46,7 @@ optionsLimits::optionsLimits(QWidget* parent, Qt::WFlags fl)
     label1040->insertItems(0, connSec); // max depth
 
     QStringList extD;
-    extD << "0" << "1" << "2" << "4" << "8" << "16" << "32" << "64" << "128";
+    extD << "" << "0" << "1" << "2" << "4" << "8" << "16" << "32" << "64" << "128";
     label1041->insertItems(0, extD); // max links
 
 
