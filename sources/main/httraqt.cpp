@@ -57,77 +57,35 @@ class MyThread : public QThread
         void run();
 };
 
+
 void MyThread::run()
 {
     httraq_main();
 }
 
+
 void HTTraQt::launch()
 {
     cmdArgumentsOptions();
 
-    // Index "top" si nécessaire!
-#if 0
-
-    if (maintab->m_option3.m_windebug) {
-        fp_debug = fopen("winhttrack.log", "wb");
-    } else {
-        fp_debug = NULL;
-    }
-
-    if (fp_debug) {
-        fprintf(fp_debug, "Writing linprofile.ini\r\n");
-        fflush(fp_debug);
-    }
-
-#endif
-    /*
-    {
-      char path[1024];
-      strcpybuff(path,dialog0->GetBasePath());
-      make_empty_index(path);
-    }
-    */
-
-    // sauver profile dans hts-cache si besoin est
-    //if(maintab->m_option3.m_cache) {
     writeSettings(false);
-//     Save_current_profile(0);
-    //}
-    // FIN sauver profile dans hts-cache si besoin est
-#if 0
 
-    if (fp_debug) {
-        if (DoLaunchMirror) {
-            fprintf(fp_debug, "Profile written, launching mirror\r\n");
-        } else {
-            fprintf(fp_debug, "Profile written, saving settings\r\n");
-        }
+    initSInfo();
 
-        fflush(fp_debug);
+    if (global_opt != NULL) {
+        hts_free_opt(global_opt);
+        global_opt = NULL;
     }
 
-    CShellApp_app->end_path = dialog0->GetBasePath();
-    CShellApp_app->end_path_complete = dialog0->GetPath();
-#endif
-
-#if 0
-
-    if (DoLaunchMirror) {
-        // Lancement du miroir
-        LaunchMirror();
+    global_opt = hts_create_opt();
 
 
-    } else {      /* Ok, saved, exit (new project) */
-        BuildTopIndex();
-    }
-
-#endif
     timerProgressUpdate->start(100);
-//     is_inProgress = true;
+
     MyThread* mth;
     mth = new MyThread;
 
+    connect(mth, SIGNAL(started()), this, SLOT(setOptions()));
     connect(mth, SIGNAL(finished ()), this, SLOT(threadFinished()));
     connect(mth, SIGNAL(terminated ()), this, SLOT(threadFinished()));
 
@@ -225,6 +183,11 @@ HTTraQt::HTTraQt(QWidget* parent, Qt::WindowFlags flags)
 void HTTraQt::threadFinished(void)
 {
 //     is_inProgress = false;
+    if (global_opt != NULL) {
+        hts_free_opt(global_opt);
+        global_opt = NULL;
+    }
+
     buttonsWidget->onNext(); // to log page
     onEndMirror();
 
@@ -314,12 +277,12 @@ bool HTTraQt::checkContinue(void)
     projectDir =  currentWorkDir + "/" + currentProject + "/";
 
     if (QFile::exists(projectDir + "hts-cache/new.zip")  ||
-            (QFile::exists(projectDir + "hts-cache/new.dat")) && (QFile::exists(projectDir + "hts-cache/new.ndx"))) {  // il existe déja un cache précédent.. renommer
+            ((QFile::exists(projectDir + "hts-cache/new.dat")) && (QFile::exists(projectDir + "hts-cache/new.ndx")))) {  // il existe déja un cache précédent.. renommer
         return true;
     }
 
     if (QFile::exists(projectDir + "hts-cache/old.zip") ||
-            (QFile::exists(projectDir + "hts-cache/old.dat")) && (QFile::exists(projectDir + "hts-cache/old.ndx"))) {  // il existe déja un ancien cache précédent.. renommer
+            ((QFile::exists(projectDir + "hts-cache/old.dat")) && (QFile::exists(projectDir + "hts-cache/old.ndx")))) {  // il existe déja un ancien cache précédent.. renommer
         return true;
     }
 
@@ -340,7 +303,7 @@ void HTTraQt::onEndMirror()
 
         // Aborted updated.. restore old cache?!
         if (QFile::exists(projectDir + "hts-cache/old.zip") ||
-                (QFile::exists(projectDir + "hts-cache/old.dat")) && (QFile::exists(projectDir + "hts-cache/old.ndx"))) {
+                ((QFile::exists(projectDir + "hts-cache/old.dat")) && (QFile::exists(projectDir + "hts-cache/old.ndx")))) {
             if (QMessageBox::question(this, "Aborted", translateString(_MIRROR_ABORTED), QMessageBox::Yes | QMessageBox::No) == QMessageBox::Yes) {
                 if (QFile::exists(projectDir + "hts-cache/old.dat") && QFile::exists(projectDir + "hts-cache/old.ndx")) {
                     if (QFile::remove(projectDir + "hts-cache/new.dat")) {
@@ -1329,8 +1292,17 @@ void HTTraQt::activatePage(int pageNum)
             (*(OptionsTab*)widgets[2]).label1286->setText(urlFile);
 
             // wenn projekt existierte, einlesen von diversen settings und url liste.
-            currentTab = 2;
+
             getOptions();
+            int lastAction = 6;
+
+            if ((m_todo == lastAction) || (m_todo == lastAction - 1)) {
+                if (checkContinue() == false) {
+                    return;
+                }
+            }
+
+            currentTab = 2;
 
             //actions
             menuMirror->setEnabled(false);
@@ -1347,21 +1319,13 @@ void HTTraQt::activatePage(int pageNum)
 
             currentTab = 3;
 
-            getOptions();
-            getMainOptionsFromGUI();
             writeSettings(false);
 
+//             getOptions();
+            getMainOptionsFromGUI();
+
+
             correctIndexHtml();
-
-            int lastAction;
-            GetProfile("CurrentAction", lastAction);
-
-            if ((m_todo == lastAction) || (m_todo == lastAction - 1)) {
-                if (checkContinue()) {
-                    return;
-                }
-            }
-
 
             //actions
             menuMirror->setEnabled(false);
@@ -1431,7 +1395,7 @@ int HTTraQt::removeFolder(QDir & dir)
         QString entryAbsPath = dir.absolutePath() + "/" + entry;
         QFile::remove(entryAbsPath);
     }
-    
+
     //for directories recursive
     foreach(QString entry, lstDirs) {
         QString entryAbsPath = dir.absolutePath() + "/" + entry;
@@ -2011,12 +1975,9 @@ void HTTraQt::getMainOptionsFromGUI()
 }
 
 
-void HTTraQt::modifyOptions()
+void HTTraQt::gOptions(bool dialog)
 {
-    int n;
-//     LLint ln;
-    float nf;
-
+    OptionsDialog *oDia;
     httrackp *opt = hts_create_opt();
     opt->log = opt->errlog = NULL;
 
@@ -2040,13 +2001,16 @@ void HTTraQt::modifyOptions()
     opt->delete_old = -1;
     opt->parseall = -1;
     opt->delete_old = -1;
-
     opt->travel = 0;       // NOTE: NE SERA PRIS EN COMPTE QUE LE BIT 8
 
-    OptionsDialog *oDia = new OptionsDialog();
-    oDia->exec();
 
+    if (dialog == true) {
+        oDia = new OptionsDialog();
+        oDia->exec();
+    }
 
+    int n;
+    float nf;
     GetProfile("Test", n);
 
     if (n) {
@@ -2233,9 +2197,21 @@ void HTTraQt::modifyOptions()
 
     hts_free_opt(opt);
 
-    delete oDia;
+    if (dialog == true) {
+        delete oDia;
+        writeSettings(false);
+    }
+}
 
-    writeSettings(false);
+void HTTraQt::setOptions()
+{
+    gOptions(false); // without dialog
+}
+
+
+void HTTraQt::modifyOptions()
+{
+    gOptions(true);
 }
 
 
@@ -2562,12 +2538,9 @@ void HTTraQt::cmdArgumentsOptions()
 
     if (n > 0) {
         maxProgressRows = n;
+        cmdOpt += ("c" + QString::number(n));
     } else {
         maxProgressRows = 4;
-    }
-
-    if (n > 0) {
-        cmdOpt += ("c" + QString::number(n));
     }
 
 

@@ -262,7 +262,8 @@ void htinfo_mirror_info(char *c)
 }
 
 
-int  wrapper_loop(void *carg, httrackp *opt, lien_back* back, int back_max, int back_index, int lien_tot,  int lien_ntot, int stat_time, hts_stat_struct* stats)      // appel� � chaque boucle de HTTrack
+// appel� � chaque boucle de HTTrack
+int  wrapper_loop(void *carg, httrackp *opt, lien_back* back, int back_max, int back_index, int lien_tot,  int lien_ntot, int stat_time, hts_stat_struct* stats)
 {
     static TStamp prev_mytime = 0; /* ok */
     TStamp mytime;
@@ -553,10 +554,6 @@ int  wrapper_loop(void *carg, httrackp *opt, lien_back* back, int back_max, int 
                         mainWidget->StatsBuffer[index].name = nm;
                     }
 
-//                     if (s.length()>MAX_LEN_INPROGRESS) { // couper
-//                         s = s.left(16) + "..." + s.right(16);
-//                     }
-
                     mainWidget->StatsBuffer[index].file = s;
 
                     if (back[i].r.totalsize > 0) {    // taille prédéfinie
@@ -644,13 +641,18 @@ void httraq_main()
 
     hts_init();
 
-    mainWidget->initSInfo();
+//     mainWidget->initSInfo();
 
 // #ifndef _DEBUG
 //     __try
 // #endif
     {
-        mainWidget->global_opt = hts_create_opt();
+//         if (mainWidget->global_opt != NULL) {
+//             hts_free_opt(mainWidget->global_opt);
+//             mainWidget->global_opt = NULL;
+//         }
+//
+//         mainWidget->global_opt = hts_create_opt();
 
         htswrap_add(mainWidget->global_opt, "init", (void*)wrapper_init);
         htswrap_add(mainWidget->global_opt, "uninit", (void*) wrapper_uninit);
@@ -713,8 +715,8 @@ void httraq_main()
 //     }
 // #endif
 
-    hts_free_opt(mainWidget->global_opt);
-    mainWidget->global_opt = NULL;
+//     hts_free_opt(mainWidget->global_opt);
+//     mainWidget->global_opt = NULL;
 
     hts_uninit();
 }

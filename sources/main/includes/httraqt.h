@@ -168,6 +168,7 @@ class HTTraQt: public QMainWindow, public Ui_MainWindow
         void loadOptionsFromFile();
         void saveOptionsAs();
         void modifyOptions();
+        void setOptions();
         void viewLog();
         void viewErrorLog();
         void viewTransfers();
@@ -180,6 +181,7 @@ class HTTraQt: public QMainWindow, public Ui_MainWindow
 
     private:
         void correctIndexHtml();
+        void gOptions(bool d);
         QString getLocaleString();
         int  removeFolder(QDir & dir);
         bool getStrOption(const QString optName, QString& ret);
