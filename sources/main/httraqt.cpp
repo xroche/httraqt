@@ -123,8 +123,14 @@ void HTTraQt::launch()
     }
 
 #endif
+    timerProgressUpdate->start(100);
+//     is_inProgress = true;
     MyThread* mth;
     mth = new MyThread;
+
+    connect(mth, SIGNAL(finished ()), this, SLOT(threadFinished()));
+    connect(mth, SIGNAL(terminated ()), this, SLOT(threadFinished()));
+
     mth->start();
 }
 
@@ -162,6 +168,7 @@ HTTraQt::HTTraQt(QWidget* parent, Qt::WindowFlags flags)
     // flag de termination
 
     termine = 0;
+//     is_inProgress = false;
     process = NULL;
     termine_requested = 0;
     shell_terminated = 0;
@@ -213,6 +220,17 @@ HTTraQt::HTTraQt(QWidget* parent, Qt::WindowFlags flags)
 
     activatePage(0);
 }
+
+
+void HTTraQt::threadFinished(void)
+{
+//     is_inProgress = false;
+    buttonsWidget->onNext(); // to log page
+    onEndMirror();
+
+    timerProgressUpdate->stop();
+}
+
 
 //
 bool HTTraQt::treeItemClicked(const QModelIndex &m)
@@ -314,9 +332,11 @@ void HTTraQt::onEndMirror()
 {
     endInProgress();
 
-    if (hts_is_exiting(global_opt) == 1) {     /* Interrupted mirror! */
+    if (termine == 1 || termine_requested == 1) {
+//     if (hts_is_exiting(global_opt) == 1) {     /* Interrupted mirror! */
         QString projectDir;
         projectDir =  currentWorkDir + "/" + currentProject + "/";
+        qDebug() << projectDir;
 
         // Aborted updated.. restore old cache?!
         if (QFile::exists(projectDir + "hts-cache/old.zip") ||
@@ -350,9 +370,11 @@ void HTTraQt::onEndMirror()
                 QFile::rename(projectDir + "hts-cache/old.txt", projectDir + "hts-cache/new.txt");
             }
         }
-    } else if (hts_is_exiting(global_opt) == 2) {     /* No connection! */
-        QMessageBox::warning(this, translateString("Error"), translateString(_MIRROR_ERR));
     }
+
+//     else if (hts_is_exiting(global_opt) == 2) {     /* No connection! */
+//         QMessageBox::warning(this, translateString("Error"), translateString(_MIRROR_ERR));
+//     }
 }
 
 void HTTraQt::contextMenuEvent(QContextMenuEvent *)
@@ -1330,12 +1352,13 @@ void HTTraQt::activatePage(int pageNum)
             writeSettings(false);
 
             correctIndexHtml();
+
             int lastAction;
             GetProfile("CurrentAction", lastAction);
 
             if ((m_todo == lastAction) || (m_todo == lastAction - 1)) {
                 if (checkContinue()) {
-//                     return 0;
+                    return;
                 }
             }
 
@@ -1348,7 +1371,7 @@ void HTTraQt::activatePage(int pageNum)
             break;
         }
         case 4: { // progress tab
-            timerProgressUpdate->start(100);
+
             currentTab = 4;
 
             //actions
@@ -1363,7 +1386,6 @@ void HTTraQt::activatePage(int pageNum)
         }
         case 5: { // log tab
             currentTab = 5;
-            timerProgressUpdate->stop();
 
             // actions
             menuMirror->setEnabled(false);
@@ -1409,6 +1431,7 @@ int HTTraQt::removeFolder(QDir & dir)
         QString entryAbsPath = dir.absolutePath() + "/" + entry;
         QFile::remove(entryAbsPath);
     }
+    
     //for directories recursive
     foreach(QString entry, lstDirs) {
         QString entryAbsPath = dir.absolutePath() + "/" + entry;
@@ -1458,6 +1481,7 @@ void HTTraQt::correctIndexHtml()
     QString urlFile;
     GetProfile("CurrentURLList", urlFile);
 }
+
 
 bool HTTraQt::readLangDir()
 {

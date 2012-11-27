@@ -21,20 +21,12 @@
 
 
 #include "./includes/httraqt.h"
-#include "./includes/ProgressTab.h"
-
-
 
 
 #ifdef __cplusplus
 extern "C"
 {
 #endif
-
-    int termine = 0;
-    int termine_requested = 0;
-    int shell_terminated = 0;
-    int soft_term_requested = 0;
 
 #include "./includes/htinterface.h"
 
@@ -48,8 +40,6 @@ extern "C"
 #ifdef __cplusplus
 }
 #endif
-
-class ProcessTab;
 
 
 extern HTTraQt* mainWidget;
@@ -78,6 +68,7 @@ char* wrapper_query(void *carg, httrackp *opt, char* question)
     return (char*)"N";
 }
 
+
 char* wrapper_query2(void *carg, httrackp *opt,  char* question)
 {
 //char* __cdecl htsshow_query(char* question) {
@@ -91,6 +82,7 @@ char* wrapper_query2(void *carg, httrackp *opt,  char* question)
 
     return (char*)"N";
 }
+
 
 char* wrapper_query3(void *carg, httrackp *opt,  char* question)
 {
@@ -106,6 +98,7 @@ char* wrapper_query3(void *carg, httrackp *opt,  char* question)
     return (char*)"N";
 }
 
+
 int wrapper_check(void *carg, httrackp *opt, char* adr, char* fil, int status)
 {
     /* testprgm** printf("Link status tested: http://%s%s\n",adr,fil);
@@ -113,11 +106,13 @@ int wrapper_check(void *carg, httrackp *opt, char* adr, char* fil, int status)
     return -1;
 }
 
+
 int wrapper_check_mime(void *carg, httrackp *opt, const char* adr, const char* fil, const char* mime, int status) // appelé par le wizard
 {
 //     ATLTRACE(__FUNCTION__ " : check %s%s : <%s>\r\n", adr, fil, mime);
     return -1;
 }
+
 
 void wrapper_pause(void *carg, httrackp *opt, char* lockfile)
 {
@@ -243,18 +238,9 @@ int wrapper_postprocesshtml(void *carg, httrackp *opt, char** html, int* len, co
 int  wrapper_end(void *carg, httrackp *opt)
 {
     htinfo_mirror_info((char*)translateString(_ENDMIRROR).data());
-    mainWidget->mutex.lock();
-    termine = 1;
-    qDebug() << "wrapper_end";
-//     ((ProgressTab*)mainWidget->widgets[4])->tm->stop();
-    mainWidget->buttonsWidget->onNext();// nextPage();
 
-//     scan_end();
-//     if (_Cinprogress_inst) {
-//         _Cinprogress_inst->EndDialog(IDOK);
-//         _Cinprogress_inst=NULL;
-//     }
-    mainWidget->mutex.unlock();
+    mainWidget->termine = 1;
+
     return 1;
 }
 
@@ -322,9 +308,9 @@ int  wrapper_loop(void *carg, httrackp *opt, lien_back* back, int back_max, int 
         return 1;
     }
 
-    if (termine || termine_requested) {
+    if (mainWidget->termine || mainWidget->termine_requested) {
         mainWidget->SInfo.refresh = 0;    // pas de refresh
-        termine_requested = 1;
+        mainWidget->termine_requested = 1;
         return 0;
     }
 
@@ -424,6 +410,7 @@ int  wrapper_loop(void *carg, httrackp *opt, lien_back* back, int back_max, int 
         return (mainWidget->termine == 0);
     }
 
+    // crash, but why?
     for (int i = 0; i < 32; i++) {
         mainWidget->StatsBuffer[i].state = ""; // etat
         mainWidget->StatsBuffer[i].name = "";  // nom
@@ -728,8 +715,6 @@ void httraq_main()
 
     hts_free_opt(mainWidget->global_opt);
     mainWidget->global_opt = NULL;
-
-//     htsthread_wait_n(1);
 
     hts_uninit();
 }

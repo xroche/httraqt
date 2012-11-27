@@ -301,16 +301,22 @@ void ProgressTab::inProcessRefresh()
     i = 0;
 
     for (; i < mainWidget->maxProgressRows/*NStatsBuffer*/; i++) {
-
         QString st, spfad;
         QLabel *ti;
         st = mainWidget->StatsBuffer[i].state; // state
-        st.replace("&", "&&");
+
+        if (st.length() > 0) {
+            st.replace("&", "&&");
+        }
+
         ti = (QLabel*)tableWidget->cellWidget(i, 0);
         ti->setText(st);
 
         st = mainWidget->StatsBuffer[i].name; // name or file
-        st.replace("&", "&&");
+
+        if (st.length() > 0) {
+            st.replace("&", "&&");
+        }
 
         QProgressBar *p = (QProgressBar *) tableWidget->cellWidget(i, 1);
 //       p->setHidden ( !mainWidget->StatsBuffer[i].actived );
@@ -320,7 +326,11 @@ void ProgressTab::inProcessRefresh()
 //         ti->setText(st);
 
         spfad = mainWidget->StatsBuffer[i].file;
-        spfad.replace("&", "&&");
+
+        if (spfad.length() > 0) {
+            spfad.replace("&", "&&");
+        }
+
         ti->setToolTip(spfad);
 #if 0
 

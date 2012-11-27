@@ -152,6 +152,8 @@ class HTTraQt: public QMainWindow, public Ui_MainWindow
         void closeEvent(QCloseEvent *event);
 
     private slots:
+        void threadFinished();
+//         void threadTerminated(void);
         void saveProject();
         void newProject();
         void openProject();
@@ -203,7 +205,7 @@ class HTTraQt: public QMainWindow, public Ui_MainWindow
         QVector<options> prOptions;
         buttonPanel* buttonsWidget;
         int maxProgressRows;
-        bool is_inProgress;
+//         bool is_inProgress;
         int  m_todo;
 
     private:
