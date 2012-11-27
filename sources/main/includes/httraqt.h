@@ -116,7 +116,7 @@ class HTTraQt: public QMainWindow, public Ui_MainWindow
         void translateActions();
         void translateActions(QAction* act, const QString& str);
         void launch();
-        bool checkContinue(QString projectDir);
+//         bool checkContinue(QString projectDir);s
         void getMainOptionsFromGUI();
         void setMainOptionsToGUI();
         void initSInfo();

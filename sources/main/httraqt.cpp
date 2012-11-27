@@ -262,31 +262,6 @@ void HTTraQt::initSInfo()
 }
 
 
-bool HTTraQt::checkContinue(QString projectDir)
-{
-    QString st1, st2;
-
-    if (projectDir.length() <= 0) {
-        return false;
-    }
-
-    if ((QFile::exists(projectDir + "/hts-cache/new.zip") || QFile::exists(projectDir + "/hts-cache/new.dat")) && (QFile::exists(projectDir + "/hts-cache/new.ndx"))) {
-        return true;
-    }
-
-    if ((QFile::exists(projectDir + "/hts-cache/old.zip") || QFile::exists(projectDir + "/hts-cache/old.dat")) && (QFile::exists(projectDir + "/hts-cache/old.ndx"))) {
-        return true;
-    }
-
-    st1 = translateString("Error");
-
-    st2 = translateString(_MIRROR_ERR);
-
-    QMessageBox::warning(this, st1, st2);
-
-    return false;
-}
-
 void HTTraQt::endInProgress()
 {
 #if 0
@@ -330,7 +305,7 @@ bool HTTraQt::checkContinue(void)
         return true;
     }
 
-    QMessageBox::warning(this, "Error", translateString(_CANTFIND));
+    QMessageBox::warning(this, translateString("Error"), translateString(_CANTFIND));
     return false;
 }
 
@@ -338,9 +313,6 @@ bool HTTraQt::checkContinue(void)
 void HTTraQt::onEndMirror()
 {
     endInProgress();
-//     if (IsWindow(this_Cinfoend->m_hWnd)){
-//         SetDlgItemTextCP(this_Cinfoend, IDC_infoend,end_mirror_msg);
-//     }
 
     if (hts_is_exiting(global_opt) == 1) {     /* Interrupted mirror! */
         QString projectDir;
