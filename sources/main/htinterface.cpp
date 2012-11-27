@@ -424,7 +424,7 @@ int  wrapper_loop(void *carg, httrackp *opt, lien_back* back, int back_max, int 
         return (mainWidget->termine == 0);
     }
 
-    for (int i = 0; i < NStatsBuffer; i++) {
+    for (int i = 0; i < 32; i++) {
         mainWidget->StatsBuffer[i].state = ""; // etat
         mainWidget->StatsBuffer[i].name = "";  // nom
         mainWidget->StatsBuffer[i].file = "";  // fichier

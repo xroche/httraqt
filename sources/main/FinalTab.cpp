@@ -19,27 +19,42 @@
  * License along with HTTraQt. If not, see  http://www.gnu.org/licenses    *
  ***************************************************************************/
 
+#include <QDesktopServices>
+#include <QUrl>
+
 #include "./includes/httraqt.h"
 #include "./includes/FinalTab.h"
 
+#include "includes/httraqt.h"
+
+extern HTTraQt* mainWidget;
 
 FinalTab::FinalTab(QWidget *parent)
     : QWidget(parent)
 {
     setupUi(this);
+
+    translate();
+
+    connect(label3, SIGNAL(clicked()), this, SLOT(onViewLog()));
+    connect(label4, SIGNAL(clicked()), this, SLOT(onBrowseLocalWebsite()));
 }
 
 void FinalTab::translate()
 {
+    label3->setText(translateString(_VIEWLOG));
+    label4->setText(translateString(_BROWSEWEBSITE));
 }
 
 
 void FinalTab::onViewLog()
 {
+    QDesktopServices::openUrl(QUrl::fromLocalFile(qPrintable( mainWidget->currentWorkDir + "/" + mainWidget->currentProject + "/hts-log.txt")));
 }
 
 void FinalTab::onBrowseLocalWebsite()
 {
+    QDesktopServices::openUrl(QUrl::fromLocalFile(mainWidget->currentWorkDir + "/" + mainWidget->currentProject + "/index.html"));
 }
 
 
