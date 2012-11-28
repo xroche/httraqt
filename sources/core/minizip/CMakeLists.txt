@@ -1,0 +1,24 @@
+#CMakeLists.txt
+
+set(UNZIP_SOURCES ${CMAKE_CURRENT_SOURCE_DIR}/ioapi.c 
+		    ${CMAKE_CURRENT_SOURCE_DIR}/iowin32.c
+		    ${CMAKE_CURRENT_SOURCE_DIR}/mztools.c  
+		    ${CMAKE_CURRENT_SOURCE_DIR}/unzip.c
+		    ${CMAKE_CURRENT_SOURCE_DIR}/zip.c
+                PARENT_SCOPE)
+
+set(UNZIP_HEADERS ${CMAKE_CURRENT_SOURCE_DIR}/crypt.h
+                ${CMAKE_CURRENT_SOURCE_DIR}/ioapi.h
+                ${CMAKE_CURRENT_SOURCE_DIR}/iowin32.h
+                ${CMAKE_CURRENT_SOURCE_DIR}/mztools.h
+		${CMAKE_CURRENT_SOURCE_DIR}/unzip.h 
+		${CMAKE_CURRENT_SOURCE_DIR}/zip.h
+                PARENT_SCOPE)
+
+#QT4_WRAP_CPP(MAIN_HEADERS_MOC ${MAIN_HEADERS})
+#QT4_WRAP_UI(MAIN_FORMS_HEADERS ${MAIN_FORMS})
+
+# cleanup $build/*.cpp~ on "make clean"
+SET_DIRECTORY_PROPERTIES(PROPERTIES
+    ADDITIONAL_MAKE_CLEAN_FILES "${CMAKE_CURRENT_SOURCE_DIR}/*~")
+
