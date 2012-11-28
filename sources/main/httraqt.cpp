@@ -340,10 +340,11 @@ void HTTraQt::afterChangepathlog()
         if (fsize(fconcat(catbuff, tempo, "winprofile.ini")) > 0) { // taille log contrôle>0
             int i;
 
-            for(i = 0; i < (int) strlen(tempo); i++)
+            for(i = 0; i < (int) strlen(tempo); i++){
                 if (tempo[i] == '/') {
                     tempo[i] = '\\';
                 }
+            }
 
             Read_profile(fconcat(catbuff, tempo, "winprofile.ini"), 0);
 
@@ -357,15 +358,11 @@ void HTTraQt::afterChangepathlog()
             }
 
             // existe: update
-            if (
-                fexist(fconcat(catbuff, tempo, "hts-cache/new.zip"))
-                ||
+            if (fexist(fconcat(catbuff, tempo, "hts-cache/new.zip")) ||
                 (fexist(fconcat(catbuff, tempo, "hts-cache/new.dat"))) && (fexist(fconcat(catbuff, tempo, "hts-cache/new.ndx")))
             ) {  // il existe déja un cache précédent.. renommer
                 if (modify) {
-                    if (
-                        (!fexist(fconcat(catbuff, tempo, "hts-in_progress.lock")))
-                        &&
+                    if ((!fexist(fconcat(catbuff, tempo, "hts-in_progress.lock"))) &&
                         (!fexist(fconcat(catbuff, tempo, "hts-cache/interrupted.lock")))
                     ) {
                         m_ctl_todo.SetCurSel(LAST_ACTION);
@@ -401,7 +398,6 @@ void HTTraQt::onEndMirror()
 //     if (hts_is_exiting(global_opt) == 1) {     /* Interrupted mirror! */
         QString projectDir;
         projectDir =  currentWorkDir + "/" + currentProject + "/";
-        qDebug() << projectDir;
 
         // Aborted update.. restore old cache?!
         if (QFile::exists(projectDir + "hts-cache/old.zip") ||
