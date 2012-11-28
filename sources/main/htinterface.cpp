@@ -641,18 +641,10 @@ void httraq_main()
 
     hts_init();
 
-//     mainWidget->initSInfo();
-
 // #ifndef _DEBUG
 //     __try
 // #endif
     {
-//         if (mainWidget->global_opt != NULL) {
-//             hts_free_opt(mainWidget->global_opt);
-//             mainWidget->global_opt = NULL;
-//         }
-//
-//         mainWidget->global_opt = hts_create_opt();
 
         htswrap_add(mainWidget->global_opt, "init", (void*)wrapper_init);
         htswrap_add(mainWidget->global_opt, "uninit", (void*) wrapper_uninit);
@@ -674,6 +666,7 @@ void httraq_main()
 
 
         string cmdPar = mainWidget->cmdOpt.toAscii().data();
+//         qDebug() << mainWidget->cmdOpt;
         // couper en morceaux
         char **argv;
         int argvAlloc = 1024;
@@ -714,9 +707,6 @@ void httraq_main()
 //         r = -100;
 //     }
 // #endif
-
-//     hts_free_opt(mainWidget->global_opt);
-//     mainWidget->global_opt = NULL;
 
     hts_uninit();
 }

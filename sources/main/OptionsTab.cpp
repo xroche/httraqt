@@ -28,7 +28,6 @@
 
 class InsertUrlDialog;
 
-#define LAST_ACTION 6
 
 extern HTTraQt* mainWidget;
 
@@ -64,15 +63,14 @@ OptionsTab::OptionsTab(QWidget *parent)
 
 void OptionsTab::updateLastAction()
 {
-    QString fileName = mainWidget->currentWorkDir + "/" + mainWidget->currentProject;
+    QString dirName = mainWidget->currentWorkDir + "/" + mainWidget->currentProject;
 
-    if (QFile::exists(fileName + "/hts-cache/new.zip") ||
-            (QFile::exists(fileName + "/hts-cache/new.dat")) && (QFile::exists(fileName + "/hts-cache/new.ndx"))) {   // il existe déja un cache précédent.. renommer
-        if (QFile::exists(fileName + "/hts-cache/interrupted.lock")) {
+    // il existe déja un cache précédent.. renommer
+    if (QFile::exists(dirName + "/hts-cache/new.zip") ||
+            ((QFile::exists(dirName + "/hts-cache/new.dat")) && (QFile::exists(dirName + "/hts-cache/new.ndx")))) {
+        if (!QFile::exists(dirName + "/hts-cache/interrupted.lock") && !QFile::exists(dirName + "/hts-cache/hts-in_progress.lock")) {
             label07->setCurrentIndex(LAST_ACTION);
-        }
-
-        if (QFile::exists(fileName + "/hts-in_progress.lock")) {
+        } else {
             label07->setCurrentIndex(LAST_ACTION - 1);
         }
     }

@@ -38,7 +38,6 @@
 #include "./includes/buttonPanel.h"
 #include "./includes/AboutDialog.h"
 #include "../options/includes/OptionsDialog.h"
-// #include "ProgressTab.h"
 
 
 class OptionsDialog;
@@ -71,6 +70,38 @@ void HTTraQt::launch()
     writeSettings(false);
 
     initSInfo();
+
+//      if(!termine) {
+    int result = 0;
+    {
+#if 0
+        char path_log[HTS_URLMAXSIZE * 2];
+        strcpybuff(path_log, CShellApp_app->end_path_complete);
+
+        if (strlen(path_log) > 0)
+            if ((path_log[strlen(path_log) - 1] != '/') && (path_log[strlen(path_log) - 1] != '\\')) {
+                strcatbuff(path_log, "/");
+            }
+
+        // on efface le doit.log, pour annuler les parametres anciens et en redéfinir de nouveaux
+        // c'est ici une logique qui diffère de la version en ligne de commande
+        if (fexist(fconcat(catbuff, path_log, "hts-cache/new.zip"))
+                || fexist(fconcat(catbuff2, path_log, "hts-cache/new.ndx"))
+           ) {    // un cache est présent
+            if (fexist(fconcat(catbuff, path_log, "hts-cache/doit.log"))) {
+                remove(fconcat(catbuff, path_log, "hts-cache/doit.log"));
+            }
+
+            FILE* fp = fopen(fconcat(catbuff, path_log, "hts-cache/doit.log"), "wb");
+
+            if (fp) {
+                fclose(fp);
+            }
+        }
+#endif
+        //}
+    }
+
 
     if (global_opt != NULL) {
         hts_free_opt(global_opt);
@@ -126,7 +157,6 @@ HTTraQt::HTTraQt(QWidget* parent, Qt::WindowFlags flags)
     // flag de termination
 
     termine = 0;
-//     is_inProgress = false;
     process = NULL;
     termine_requested = 0;
     shell_terminated = 0;
@@ -182,7 +212,6 @@ HTTraQt::HTTraQt(QWidget* parent, Qt::WindowFlags flags)
 
 void HTTraQt::threadFinished(void)
 {
-//     is_inProgress = false;
     if (global_opt != NULL) {
         hts_free_opt(global_opt);
         global_opt = NULL;
@@ -192,6 +221,30 @@ void HTTraQt::threadFinished(void)
     onEndMirror();
 
     timerProgressUpdate->stop();
+
+    /* Aborted mirror or finished? */
+    {
+#if 0
+        char path_log[HTS_URLMAXSIZE * 2];
+        strcpybuff(path_log, CShellApp_app->end_path_complete);
+
+        if (strlen(path_log) > 0)
+            if ((path_log[strlen(path_log) - 1] != '/') && (path_log[strlen(path_log) - 1] != '\\')) {
+                strcatbuff(path_log, "/");
+            }
+
+        if (soft_term_requested || termine_requested) {
+            FILE* fp = fopen(fconcat(catbuff, path_log, "hts-cache/interrupted.lock"), "wb");
+
+            if (fp) {
+                fclose(fp);
+            }
+        } else {
+            remove(fconcat(catbuff, path_log, "hts-cache/interrupted.lock"));
+        }
+#endif
+    }
+
 }
 
 
@@ -291,6 +344,72 @@ bool HTTraQt::checkContinue(void)
 }
 
 
+void HTTraQt::afterChangepathlog()
+{
+    QString st = "";
+    char tempo[8192];
+    bool modify;
+    QString projectDir;
+    projectDir =  currentWorkDir + "/" + currentProject + "/";
+#if 0
+
+    if (fexist(fconcat(catbuff, tempo, "winprofile.ini"))) {  // un cache est présent
+        if (fsize(fconcat(catbuff, tempo, "winprofile.ini")) > 0) { // taille log contrôle>0
+            int i;
+
+            for(i = 0; i < (int) strlen(tempo); i++)
+                if (tempo[i] == '/') {
+                    tempo[i] = '\\';
+                }
+
+            Read_profile(fconcat(catbuff, tempo, "winprofile.ini"), 0);
+
+            // peut on modifier?
+            int pos = m_ctl_todo.GetCurSel();
+
+            if ((pos == LAST_ACTION) || (pos == LAST_ACTION - 1) || (pos == 0)) {
+                modify = true;
+            } else {
+                modify = false;
+            }
+
+            // existe: update
+            if (
+                fexist(fconcat(catbuff, tempo, "hts-cache/new.zip"))
+                ||
+                (fexist(fconcat(catbuff, tempo, "hts-cache/new.dat"))) && (fexist(fconcat(catbuff, tempo, "hts-cache/new.ndx")))
+            ) {  // il existe déja un cache précédent.. renommer
+                if (modify) {
+                    if (
+                        (!fexist(fconcat(catbuff, tempo, "hts-in_progress.lock")))
+                        &&
+                        (!fexist(fconcat(catbuff, tempo, "hts-cache/interrupted.lock")))
+                    ) {
+                        m_ctl_todo.SetCurSel(LAST_ACTION);
+                    } else {
+                        m_ctl_todo.SetCurSel(LAST_ACTION - 1);
+                    }
+                }
+
+                log_flip = 1;
+            } else if (log_flip) {
+                if (modify) {
+                    m_ctl_todo.SetCurSel(0);
+                }
+
+                log_flip = 0;
+            }
+
+            OnSelchangetodo();
+        }
+    } else if (log_flip) {
+        m_ctl_todo.SetCurSel(0);
+        log_flip = 0;
+    }
+
+#endif
+}
+
 void HTTraQt::onEndMirror()
 {
     endInProgress();
@@ -301,7 +420,7 @@ void HTTraQt::onEndMirror()
         projectDir =  currentWorkDir + "/" + currentProject + "/";
         qDebug() << projectDir;
 
-        // Aborted updated.. restore old cache?!
+        // Aborted update.. restore old cache?!
         if (QFile::exists(projectDir + "hts-cache/old.zip") ||
                 ((QFile::exists(projectDir + "hts-cache/old.dat")) && (QFile::exists(projectDir + "hts-cache/old.ndx")))) {
             if (QMessageBox::question(this, "Aborted", translateString(_MIRROR_ABORTED), QMessageBox::Yes | QMessageBox::No) == QMessageBox::Yes) {

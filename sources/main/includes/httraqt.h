@@ -54,7 +54,7 @@ using namespace std;
 #define PROGRAM_DATE        "27 nov 2012"
 #define PROGRAM_FULL_NAME   "HTTraQt Website Copier %s (Qt4 based)"
 
-
+#define LAST_ACTION 6
 
 /* Location */
 #define WHTT_LOCATION(a) WhttLocation=(a)
@@ -136,6 +136,7 @@ class HTTraQt: public QMainWindow, public Ui_MainWindow
         void endInProgress();
         void onEndMirror();
         bool checkContinue(void);
+        void afterChangepathlog();
         void resetDefaultOptions();
         bool RemoveEmptyDir(QString path);
 //         void BuildTopIndex(bool check_empty);
