@@ -820,6 +820,7 @@ void HTTraQt::checkUpdates()
 // zeige hilfe
 void HTTraQt::contens()
 {
+    QDesktopServices::openUrl(QUrl::fromLocalFile(qPrintable( currentAppDir + "/httraqt-doc.html")));
 }
 
 
@@ -1419,10 +1420,8 @@ void HTTraQt::activatePage(int pageNum)
 
             currentTab = 3;
 
-            writeSettings(false);
-
-//             getOptions();
             getMainOptionsFromGUI();
+            writeSettings(false); // write project settings
 
             correctIndexHtml();
 
