@@ -101,7 +101,6 @@ void HTTraQt::launch()
 
     global_opt = hts_create_opt();
 
-
     timerProgressUpdate->start(100);
 
     MyThread* mth;
@@ -228,6 +227,8 @@ void HTTraQt::threadFinished(void)
             QFile::remove(projectDir + "hts-cache/interrupted.lock");
         }
     }
+
+    correctIndexHtml();
 }
 
 
@@ -340,7 +341,7 @@ void HTTraQt::afterChangepathlog()
         if (fsize(fconcat(catbuff, tempo, "winprofile.ini")) > 0) { // taille log contrôle>0
             int i;
 
-            for(i = 0; i < (int) strlen(tempo); i++){
+            for(i = 0; i < (int) strlen(tempo); i++) {
                 if (tempo[i] == '/') {
                     tempo[i] = '\\';
                 }
@@ -359,12 +360,12 @@ void HTTraQt::afterChangepathlog()
 
             // existe: update
             if (fexist(fconcat(catbuff, tempo, "hts-cache/new.zip")) ||
-                (fexist(fconcat(catbuff, tempo, "hts-cache/new.dat"))) && (fexist(fconcat(catbuff, tempo, "hts-cache/new.ndx")))
-            ) {  // il existe déja un cache précédent.. renommer
+                    (fexist(fconcat(catbuff, tempo, "hts-cache/new.dat"))) && (fexist(fconcat(catbuff, tempo, "hts-cache/new.ndx")))
+               ) {  // il existe déja un cache précédent.. renommer
                 if (modify) {
                     if ((!fexist(fconcat(catbuff, tempo, "hts-in_progress.lock"))) &&
-                        (!fexist(fconcat(catbuff, tempo, "hts-cache/interrupted.lock")))
-                    ) {
+                            (!fexist(fconcat(catbuff, tempo, "hts-cache/interrupted.lock")))
+                       ) {
                         m_ctl_todo.SetCurSel(LAST_ACTION);
                     } else {
                         m_ctl_todo.SetCurSel(LAST_ACTION - 1);
@@ -1423,9 +1424,8 @@ void HTTraQt::activatePage(int pageNum)
 //             getOptions();
             getMainOptionsFromGUI();
 
-#if 0
             correctIndexHtml();
-#endif
+
             //actions
             menuMirror->setEnabled(false);
             menuLog->setEnabled(false);
@@ -1894,6 +1894,9 @@ void HTTraQt::about()
 // modif RX 10/10/98 pour gestion des , et des tabs
 void HTTraQt::StripControls(QString &st)
 {
+//     st.replace(0x09, " ");
+//     st.replace(0x0a, " ");
+//     st.replace(0x0d, " ");
     st.simplified();
     st.replace("  ", " ");
 }
@@ -2856,7 +2859,6 @@ void HTTraQt::cmdArgumentsOptions()
 
     // clean
     StripControls(cmdOpt);
-
 }
 
 

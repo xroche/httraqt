@@ -639,6 +639,12 @@ void httraq_main()
 {
     int r; // result
 
+    mainWidget->termine = 0;
+    mainWidget->termine_requested = 0;
+    mainWidget->shell_terminated = 0;
+    mainWidget->soft_term_requested = 0;
+
+
     hts_init();
 
 // #ifndef _DEBUG
@@ -701,6 +707,9 @@ void httraq_main()
         r = hts_main2(argc, argv, mainWidget->global_opt);
     }
 
+    mainWidget->termine = 1;
+
+    sleep(1);
 // #ifndef _DEBUG
 //     __catch(ExcFilter_(GetExceptionCode(), GetExceptionInformation()))
 //     {
