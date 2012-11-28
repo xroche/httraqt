@@ -74,32 +74,23 @@ void HTTraQt::launch()
 //      if(!termine) {
     int result = 0;
     {
-#if 0
-        char path_log[HTS_URLMAXSIZE * 2];
-        strcpybuff(path_log, CShellApp_app->end_path_complete);
-
-        if (strlen(path_log) > 0)
-            if ((path_log[strlen(path_log) - 1] != '/') && (path_log[strlen(path_log) - 1] != '\\')) {
-                strcatbuff(path_log, "/");
-            }
+        QString projectDir;
+        projectDir =  currentWorkDir + "/" + currentProject + "/";
 
         // on efface le doit.log, pour annuler les parametres anciens et en redéfinir de nouveaux
         // c'est ici une logique qui diffère de la version en ligne de commande
-        if (fexist(fconcat(catbuff, path_log, "hts-cache/new.zip"))
-                || fexist(fconcat(catbuff2, path_log, "hts-cache/new.ndx"))
-           ) {    // un cache est présent
-            if (fexist(fconcat(catbuff, path_log, "hts-cache/doit.log"))) {
-                remove(fconcat(catbuff, path_log, "hts-cache/doit.log"));
+        if (QFile::exists(projectDir + "hts-cache/new.zip")
+                || QFile::exists(projectDir + "hts-cache/new.ndx")) {    // un cache est présent
+            QFile fl(projectDir + "hts-cache/doit.log");
+
+            if (fl.exists()) {
+                fl.remove();
             }
 
-            FILE* fp = fopen(fconcat(catbuff, path_log, "hts-cache/doit.log"), "wb");
-
-            if (fp) {
-                fclose(fp);
+            if (fl.open(QFile::WriteOnly) == true) {
+                fl.close();
             }
         }
-#endif
-        //}
     }
 
 
@@ -224,27 +215,19 @@ void HTTraQt::threadFinished(void)
 
     /* Aborted mirror or finished? */
     {
-#if 0
-        char path_log[HTS_URLMAXSIZE * 2];
-        strcpybuff(path_log, CShellApp_app->end_path_complete);
-
-        if (strlen(path_log) > 0)
-            if ((path_log[strlen(path_log) - 1] != '/') && (path_log[strlen(path_log) - 1] != '\\')) {
-                strcatbuff(path_log, "/");
-            }
+        QString projectDir;
+        projectDir =  currentWorkDir + "/" + currentProject + "/";
 
         if (soft_term_requested || termine_requested) {
-            FILE* fp = fopen(fconcat(catbuff, path_log, "hts-cache/interrupted.lock"), "wb");
+            QFile fl(projectDir + "hts-cache/interrupted.lock");
 
-            if (fp) {
-                fclose(fp);
+            if (fl.open(QFile::WriteOnly) == true) {
+                fl.close();
             }
         } else {
-            remove(fconcat(catbuff, path_log, "hts-cache/interrupted.lock"));
+            QFile::remove(projectDir + "hts-cache/interrupted.lock");
         }
-#endif
     }
-
 }
 
 
@@ -1444,9 +1427,9 @@ void HTTraQt::activatePage(int pageNum)
 //             getOptions();
             getMainOptionsFromGUI();
 
-
+#if 0
             correctIndexHtml();
-
+#endif
             //actions
             menuMirror->setEnabled(false);
             menuLog->setEnabled(false);
