@@ -1,7 +1,7 @@
 #CMakeLists.txt
 
 set(UNZIP_SOURCES ${CMAKE_CURRENT_SOURCE_DIR}/ioapi.c 
-		    ${CMAKE_CURRENT_SOURCE_DIR}/iowin32.c
+#		    ${CMAKE_CURRENT_SOURCE_DIR}/iowin32.c
 		    ${CMAKE_CURRENT_SOURCE_DIR}/mztools.c  
 		    ${CMAKE_CURRENT_SOURCE_DIR}/unzip.c
 		    ${CMAKE_CURRENT_SOURCE_DIR}/zip.c
@@ -9,7 +9,7 @@ set(UNZIP_SOURCES ${CMAKE_CURRENT_SOURCE_DIR}/ioapi.c
 
 set(UNZIP_HEADERS ${CMAKE_CURRENT_SOURCE_DIR}/crypt.h
                 ${CMAKE_CURRENT_SOURCE_DIR}/ioapi.h
-                ${CMAKE_CURRENT_SOURCE_DIR}/iowin32.h
+#                ${CMAKE_CURRENT_SOURCE_DIR}/iowin32.h
                 ${CMAKE_CURRENT_SOURCE_DIR}/mztools.h
 		${CMAKE_CURRENT_SOURCE_DIR}/unzip.h 
 		${CMAKE_CURRENT_SOURCE_DIR}/zip.h
