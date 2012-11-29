@@ -34,6 +34,7 @@
     } while(0)
 
 extern int ZEXPORT unzRepair(file, fileOut, fileOutTmp, nRecovered, bytesRecovered)
+
 const char* file;
 const char* fileOut;
 const char* fileOutTmp;
@@ -259,6 +260,7 @@ uLong* bytesRecovered;
 
         /* Final merge (file + central directory) */
         fclose(fpOutCD);
+        fpOutCD = NULL;
 
         if (err == Z_OK) {
             fpOutCD = fopen(fileOutTmp, "rb");
@@ -275,12 +277,15 @@ uLong* bytesRecovered;
                 }
 
                 fclose(fpOutCD);
+                fpOutCD = NULL;
             }
         }
 
         /* Close */
         fclose(fpZip);
+        fpZip = NULL;
         fclose(fpOut);
+        fpOut = NULL;
 
         /* Wipe temporary file */
         (void)remove(fileOutTmp);
@@ -299,5 +304,20 @@ uLong* bytesRecovered;
         err = Z_STREAM_ERROR;
     }
 
+    if (fpZip != NULL){
+        fclose(fpZip);
+        fpZip = NULL;
+    }
+
+    if (fpOut != NULL){
+        fclose(fpOut);
+        fpOut = NULL;
+    }
+
+    if (fpOutCD != NULL){
+        fclose(fpOutCD);
+        fpOutCD = NULL;
+    }
+    
     return err;
 }

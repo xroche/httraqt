@@ -152,6 +152,15 @@ void help_wizard(httrackp* opt)
     if (urls == NULL || mainpath == NULL || projname == NULL || stropt == NULL
             || stropt2 == NULL || strwild == NULL || cmd == NULL || str == NULL || argv == NULL) {
         fprintf(stderr, "* memory exhausted in %s, line %d\n", __FILE__, __LINE__);
+        if (urls != NULL) freet(urls);
+        if (mainpath != NULL) freet (mainpath);
+        if (projname != NULL) freet(projname);
+        if (stropt != NULL) freet(stropt);
+        if (stropt2 != NULL) freet(stropt2);
+        if (strwild != NULL) freet(strwild);
+        if (cmd != NULL) freet(cmd);
+        if (str != NULL) freet(str);
+        if (argv != NULL) freet(argv);
         return;
     }
 

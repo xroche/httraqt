@@ -589,8 +589,7 @@ zlib_filefunc_def* pzlib_filefunc_def;
             err = ZIP_ERRNO;
         }
 
-        if (ZSEEK(ziinit.z_filefunc, ziinit.filestream,
-                  central_pos, ZLIB_FILEFUNC_SEEK_SET) != 0) {
+        if (ZSEEK(ziinit.z_filefunc, ziinit.filestream, central_pos, ZLIB_FILEFUNC_SEEK_SET) != 0) {
             err = ZIP_ERRNO;
         }
 
@@ -619,9 +618,7 @@ zlib_filefunc_def* pzlib_filefunc_def;
             err = ZIP_ERRNO;
         }
 
-        if ((number_entry_CD != number_entry) ||
-                (number_disk_with_CD != 0) ||
-                (number_disk != 0)) {
+        if ((number_entry_CD != number_entry) || (number_disk_with_CD != 0) || (number_disk != 0)) {
             err = ZIP_BADZIPFILE;
         }
 
@@ -641,8 +638,7 @@ zlib_filefunc_def* pzlib_filefunc_def;
             err = ZIP_ERRNO;
         }
 
-        if ((central_pos < offset_central_dir + size_central_dir) &&
-                (err == ZIP_OK)) {
+        if ((central_pos < offset_central_dir + size_central_dir) && (err == ZIP_OK)) {
             err = ZIP_BADZIPFILE;
         }
 

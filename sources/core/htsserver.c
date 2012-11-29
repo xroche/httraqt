@@ -297,6 +297,7 @@ int smallserver(T_SOC soc, char* url, char* method, char* data, char* path)
 
     if (!htslang_load(NULL, path)) {
         fprintf(stderr, "unable to find lang.def and/or lang/ strings in %s\n", path);
+        free(buffer);
         return 0;
     }
 

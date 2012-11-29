@@ -8,7 +8,8 @@
 #define _zip_tools_H
 
 #ifdef __cplusplus
-extern "C" {
+extern "C"
+{
 #endif
 
 #ifndef _ZLIB_H
@@ -27,5 +28,10 @@ extern "C" {
                                  const char* fileOutTmp,
                                  uLong* nRecovered,
                                  uLong* bytesRecovered);
+
+
+#ifdef __cplusplus
+}
+#endif
 
 #endif

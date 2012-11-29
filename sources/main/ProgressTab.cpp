@@ -319,11 +319,7 @@ void ProgressTab::inProcessRefresh()
         }
 
         QProgressBar *p = (QProgressBar *) tableWidget->cellWidget(i, 1);
-//       p->setHidden ( !mainWidget->StatsBuffer[i].actived );
         p->setFormat(st);
-
-//         ti = (QLabel*)tableWidget->cellWidget(i, 1);
-//         ti->setText(st);
 
         spfad = mainWidget->StatsBuffer[i].file;
 
@@ -332,46 +328,7 @@ void ProgressTab::inProcessRefresh()
         }
 
         ti->setToolTip(spfad);
-#if 0
-
-        if (((mainWidget->StatsBuffer[i].state).length() == 0) != (mainWidget->StatsBuffer[i].actived)) {
-            mainWidget->StatsBuffer[i].actived = !mainWidget->StatsBuffer[i].actived;
-
-            if (!mainWidget->StatsBuffer[i].actived) {
-                inprogress->element[3][i]->ModifyStyle(WS_DISABLED, 0);
-            } else {
-                inprogress->element[3][i]->ModifyStyle(0, WS_DISABLED);
-            }
-
-            inprogress->element[3][i]->RedrawWindow();
-        }
-
-#endif
     }
-
-//     } else { // no information on gui
-    //
-//     qDebug() << "parsing";
-//   qDebug() << "parsing inProcessRefresh" << mainWidget->maxConnections;
-//         if (parsing){
-//             QProgressBar *p = (QProgressBar *)tableWidget->cellWidget(0, 2);
-//             disconnect(p, SIGNAL(valueChanged(int)), this, SLOT(changeCollectionPane(QTreeWidgetItem*, int)));
-//             p->reset();
-//             p->setValue (0);
-//         }
-    /*
-            QLabel *ti;
-            ti = (QLabel*)tableWidget->cellWidget(0, 0);
-    //     qDebug() << "sca";
-            ti->setText(translateString("scanning"));
-            ti = (QLabel*)tableWidget->cellWidget(0, 1);
-
-            ti->setText(mainWidget->StatsBuffer[0].name);*/
-
-//     }
-
-// emit (toggleParse());
-//   } // end of iconmodus
 
     static QString last_info = "";
 
@@ -386,10 +343,6 @@ void ProgressTab::inProcessRefresh()
         }
 
         ti->setText(translateString("Waiting for specific hour to start"));
-
-//         QProgressBar *p = (QProgressBar *) tableWidget->cellWidget(1, 3);
-//         p->setRange(0, mainWidget->SInfo.ft);
-//         p->setValue(mainWidget->SInfo.ft - mainWidget->SInfo.stat_time);     // temps restant
 
         if (icn /*&& ( !this_CSplitterFrame->iconifie )*/) {    // minimise mais pas en icone
             info.sprintf("[%d s]", mainWidget->SInfo.stat_time);

@@ -1080,7 +1080,7 @@ int back_unserialize(FILE *fp, lien_back** dst)
         freet(dst);
     }
 
-    *dst = NULL;
+    dst = NULL;
     return 1;       /* error */
 }
 
