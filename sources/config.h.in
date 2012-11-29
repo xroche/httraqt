@@ -47,6 +47,8 @@
 
 /* Check for in_addr_t */
 #define HTS_DO_NOT_REDEFINE_in_addr_t
+/* Type to use in place of in_addr_t when system does not provide it. */
+/*#cmakedefine in_addr_t ${in_addr_t}*/
 
 /* Check for IPv6 */
 #undef HTS_INET6

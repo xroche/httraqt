@@ -1,6 +1,9 @@
 CMAKE_MINIMUM_REQUIRED(VERSION 2.6)
 PROJECT(httraqt)
 
+# good example for cmakefilelists.txt:
+# https://github.com/FreeSWITCH/FreeSWITCH/blob/master/CMakeLists.txt
+
 ##FIND_PACKAGE(Git)
 FIND_PACKAGE(Qt4 REQUIRED)
 
@@ -27,6 +30,53 @@ if(CMAKE_COMPILER_IS_GNUCXX)
 #     MESSAGE("MAKEFLAGS =" ${MAKEFLAGS})
 endif()
 
+set(CMAKE_MODULE_PATH "${CMAKE_SOURCE_DIR}/cmake/")
+INCLUDE (CheckSymbolExists)
+INCLUDE (CheckIncludeFile)
+INCLUDE (CheckIncludeFiles)
+INCLUDE (CheckSymbolExists)
+INCLUDE (CheckFunctionExists)
+INCLUDE (CheckLibraryExists)
+INCLUDE (CheckTypeSize)
+INCLUDE (CheckCXXSourceCompiles)
+
+## Check type sizes --------------------------------------
+    
+    check_type_size ("int" SIZEOF_INT )
+    check_type_size ("uint32_t" HAVE_UINT32_T )
+    check_type_size ("int64_t" HAVE_INT64_T )
+    check_type_size ("float" SIZEOF_FLOAT )
+    check_type_size ("double" SIZEOF_DOUBLE )
+    check_type_size ("long" SIZEOF_LONG )
+    check_type_size ("long long" SIZEOF_LONG_LONG )
+    check_type_size ("short" SIZEOF_SHORT )
+    check_type_size ("off_t" SIZEOF_OFF_T )
+    check_type_size ("pid_t" SIZEOF_PID_T )
+    check_type_size ("size_t" SIZEOF_SIZE_T )
+    check_type_size ("socklen_t" SIZEOF_SOCKLEN_T )
+    check_type_size ("sig_atomic_t" SIZEOF_SIG_ATOMIC_T )
+    check_type_size ("void *" SIZEOF_VOID_P )
+    check_type_size ("uintptr_t" SIZEOF_UINTPTR_T )
+    check_type_size ("_Bool" HAVE__BOOL )
+    check_type_size ("intptr_t" SIZEOF_INTPTR_T )
+    
+    check_type_size ("struct sockaddr_in6" SIZEOF_STRUCT_SOCKADDR_IN6 )
+    check_type_size ("struct sockaddr_storage" SIZEOF_STRUCT_SOCKADDR_STORAGE )
+    check_type_size ("struct utimbuf" SIZEOF_STRUCT_UTIMBUF )
+
+# example for config.h.cmake:
+# http://boinc.berkeley.edu/android-boinc/curl-7.22.0/lib/curl_config.h.cmake
+
+
+find_package( ZLIB REQUIRED )
+if ( ZLIB_FOUND )
+    include_directories( ${ZLIB_INCLUDE_DIRS} )
+    target_link_libraries( ${PROJECT} ${ZLIB_LIBRARIES} )
+endif( ZLIB_FOUND )
+
+
+# DO THREADS
+FIND_PACKAGE(Threads)
 
 IF(DEBUG)
 	SET(CMAKE_BUILD_TYPE Debug)
