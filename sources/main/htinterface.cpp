@@ -412,7 +412,7 @@ int  wrapper_loop(void *carg, httrackp *opt, lien_back* back, int back_max, int 
     }
 
     // crash, but why?
-    for (int i = 0; i < 32; i++) {
+    for (int i = 0; i < NStatsBuffer; i++) {
         mainWidget->StatsBuffer[i].state = ""; // etat
         mainWidget->StatsBuffer[i].name = "";  // nom
         mainWidget->StatsBuffer[i].file = "";  // fichier

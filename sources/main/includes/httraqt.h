@@ -65,7 +65,7 @@ using namespace std;
 #endif
 
 
-#define NStatsBuffer     64
+#define NStatsBuffer     14
 #define MAX_LEN_INPROGRESS 40
 
 #include "htinterface.h"

@@ -25,7 +25,9 @@
 #include <QtGui>
 #include <QProgressBar>
 
+#ifndef NStatsBuffer
 #define NStatsBuffer  14
+#endif
 
 #ifdef __cplusplus
 extern "C" {
@@ -301,25 +303,25 @@ void ProgressTab::inProcessRefresh()
     i = 0;
 
     for (; i < mainWidget->maxProgressRows/*NStatsBuffer*/; i++) {
-        QString st, spfad;
+        QString stlocal, spfad;
         QLabel *ti;
-        st = mainWidget->StatsBuffer[i].state; // state
+        stlocal = mainWidget->StatsBuffer[i].state; // state
 
-        if (st.length() > 0) {
-            st.replace("&", "&&");
+        if (stlocal.length() > 0) {
+            stlocal.replace("&", "&&");
         }
 
         ti = (QLabel*)tableWidget->cellWidget(i, 0);
-        ti->setText(st);
+        ti->setText(stlocal);
 
-        st = mainWidget->StatsBuffer[i].name; // name or file
+        stlocal = mainWidget->StatsBuffer[i].name; // name or file
 
-        if (st.length() > 0) {
-            st.replace("&", "&&");
+        if (stlocal.length() > 0) {
+            stlocal.replace("&", "&&");
         }
 
         QProgressBar *p = (QProgressBar *) tableWidget->cellWidget(i, 1);
-        p->setFormat(st);
+        p->setFormat(stlocal);
 
         spfad = mainWidget->StatsBuffer[i].file;
 
