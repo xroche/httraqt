@@ -32,8 +32,8 @@ extern "C" {
 #endif
 
 // #include <htscore.h>
-#include <httrack-library.h>
-#include <htsopt.h>
+#include "httrack-library.h"
+#include "htsopt.h"
 
     extern int hts_is_parsing(httrackp *opt, int flag);
     extern int hts_setpause(httrackp *opt, int flag);

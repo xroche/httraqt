@@ -25,7 +25,7 @@
 #include "./includes/httraqt.h"
 #include "./includes/FinalTab.h"
 
-#include "includes/httraqt.h"
+// #include "includes/httraqt.h"
 
 extern HTTraQt* mainWidget;
 

@@ -28,9 +28,9 @@ extern "C" {
 #endif
 
 // #include <htsdefines.h>
-#include <htsglobal.h>
-#include <htsopt.h>
-#include <httrack-library.h>
+#include "htsglobal.h"
+#include "htsopt.h"
+#include "httrack-library.h"
 #include "htsnet.h"
 
 

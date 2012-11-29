@@ -32,8 +32,11 @@
 #include <exception>
 #include <assert.h>
 
-#include "./includes/htinterface.h"
-#include "./includes/htsstrings.h"
+// #include "./includes/htinterface.h"
+// #include "./includes/htsstrings.h"
+
+#include "htinterface.h"
+#include "htsstrings.h"
 #include "./includes/httraqt.h"
 #include "./includes/buttonPanel.h"
 #include "./includes/AboutDialog.h"

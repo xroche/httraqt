@@ -1,7 +1,7 @@
 #CMakeLists.txt
 
 set(MMSRIP_SOURCES ${CMAKE_CURRENT_SOURCE_DIR}/error.c 
-		    ${CMAKE_CURRENT_SOURCE_DIR}/main.c
+# 		    ${CMAKE_CURRENT_SOURCE_DIR}/main.c
 		    ${CMAKE_CURRENT_SOURCE_DIR}/mms.c
                 PARENT_SCOPE)
 

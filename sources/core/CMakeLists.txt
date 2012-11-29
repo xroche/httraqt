@@ -11,7 +11,7 @@ set(HTS_SOURCES ${CMAKE_CURRENT_SOURCE_DIR}/htsalias.c
 		    ${CMAKE_CURRENT_SOURCE_DIR}/htsmd5.c  
 		    ${CMAKE_CURRENT_SOURCE_DIR}/htsmodules.c  
 		    ${CMAKE_CURRENT_SOURCE_DIR}/htsparse.c   
-		    ${CMAKE_CURRENT_SOURCE_DIR}/htsserver.c  
+# 		    ${CMAKE_CURRENT_SOURCE_DIR}/htsserver.c  
 		    ${CMAKE_CURRENT_SOURCE_DIR}/htstools.c  
 		    ${CMAKE_CURRENT_SOURCE_DIR}/htswizard.c  
 		    ${CMAKE_CURRENT_SOURCE_DIR}/htszlib.c  
@@ -28,9 +28,9 @@ set(HTS_SOURCES ${CMAKE_CURRENT_SOURCE_DIR}/htsalias.c
 		    ${CMAKE_CURRENT_SOURCE_DIR}/htsname.c     
 		    ${CMAKE_CURRENT_SOURCE_DIR}/htsrobots.c  
 		    ${CMAKE_CURRENT_SOURCE_DIR}/htsthread.c  
-		    ${CMAKE_CURRENT_SOURCE_DIR}/htsweb.c    
+# 		    ${CMAKE_CURRENT_SOURCE_DIR}/htsweb.c    
 		    ${CMAKE_CURRENT_SOURCE_DIR}/htswrap.c    
-		    ${CMAKE_CURRENT_SOURCE_DIR}/httrack.c
+# 		    ${CMAKE_CURRENT_SOURCE_DIR}/httrack.c
                 PARENT_SCOPE)
 
 set(HTS_HEADERS ${CMAKE_CURRENT_SOURCE_DIR}/htsalias.h 
@@ -43,7 +43,7 @@ set(HTS_HEADERS ${CMAKE_CURRENT_SOURCE_DIR}/htsalias.h
 		${CMAKE_CURRENT_SOURCE_DIR}/htslib.h  
                 ${CMAKE_CURRENT_SOURCE_DIR}/htsmodules.h  
 		${CMAKE_CURRENT_SOURCE_DIR}/htsopt.h     
-                ${CMAKE_CURRENT_SOURCE_DIR}/htsserver.h   
+#                 ${CMAKE_CURRENT_SOURCE_DIR}/htsserver.h   
                 ${CMAKE_CURRENT_SOURCE_DIR}/htstools.h   
                 ${CMAKE_CURRENT_SOURCE_DIR}/htswrap.h  
                 ${CMAKE_CURRENT_SOURCE_DIR}/httrack-library.h
@@ -58,7 +58,7 @@ set(HTS_HEADERS ${CMAKE_CURRENT_SOURCE_DIR}/htsalias.h
                 ${CMAKE_CURRENT_SOURCE_DIR}/htsname.h     
 		${CMAKE_CURRENT_SOURCE_DIR}/htsparse.h     
 		${CMAKE_CURRENT_SOURCE_DIR}/htsstrings.h       
-                ${CMAKE_CURRENT_SOURCE_DIR}/htsweb.h      
+#                 ${CMAKE_CURRENT_SOURCE_DIR}/htsweb.h      
 		${CMAKE_CURRENT_SOURCE_DIR}/htszlib.h    
                 ${CMAKE_CURRENT_SOURCE_DIR}/md5.h
 		${CMAKE_CURRENT_SOURCE_DIR}/htsbase.h           
@@ -73,7 +73,7 @@ set(HTS_HEADERS ${CMAKE_CURRENT_SOURCE_DIR}/htsalias.h
                 ${CMAKE_CURRENT_SOURCE_DIR}/htsrobots.h 
 		${CMAKE_CURRENT_SOURCE_DIR}/htsthread.h  
 		${CMAKE_CURRENT_SOURCE_DIR}/htswizard.h        
-                ${CMAKE_CURRENT_SOURCE_DIR}/httrack.h  
+#                 ${CMAKE_CURRENT_SOURCE_DIR}/httrack.h  
                 PARENT_SCOPE)
 
 

@@ -1,12 +1,12 @@
 #CMakeLists.txt
 
-set(PROXY_SOURCES ${CMAKE_CURRENT_SOURCE_DIR}/main.c
-		    ${CMAKE_CURRENT_SOURCE_DIR}/proxytrack.c
-		    ${CMAKE_CURRENT_SOURCE_DIR}/store.c
+set(PROXY_SOURCES ${CMAKE_CURRENT_SOURCE_DIR}/store.c
+# 		    ${CMAKE_CURRENT_SOURCE_DIR}/main.c
+# 		    ${CMAKE_CURRENT_SOURCE_DIR}/proxytrack.c
                 PARENT_SCOPE)
 
 set(PROXY_HEADERS ${CMAKE_CURRENT_SOURCE_DIR}/proxystrings.h 
-                ${CMAKE_CURRENT_SOURCE_DIR}/proxytrack.h 
+#                 ${CMAKE_CURRENT_SOURCE_DIR}/proxytrack.h 
                 ${CMAKE_CURRENT_SOURCE_DIR}/store.h
                 PARENT_SCOPE)
 

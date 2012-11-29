@@ -7,6 +7,18 @@
 #endif
 #else
 #include "config.h"
+#undef SIZEOF_LONG
+#ifdef __LP64__
+#define SIZEOF_LONG 8
+#else
+#define SIZEOF_LONG 4
+#endif
+#undef SIZEOF_SIZE_T
+#ifdef __LP64__
+#define SIZEOF_SIZE_T 8
+#else
+#define SIZEOF_SIZE_T 4
+#endif
 #endif
 
 #if SIZEOF_LONG==8

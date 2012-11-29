@@ -46,7 +46,7 @@
 #undef HAVE_VSNPRINTF
 
 /* Check for in_addr_t */
-#undef HTS_DO_NOT_REDEFINE_in_addr_t
+#define HTS_DO_NOT_REDEFINE_in_addr_t
 
 /* Check for IPv6 */
 #undef HTS_INET6
@@ -98,7 +98,7 @@
 #undef SETUID
 
 /* The size of `long', as computed by sizeof. */
-#undef SIZEOF_LONG
+#undef SIZEOF_LONG 
 
 /* The size of `long long', as computed by sizeof. */
 #undef SIZEOF_LONG_LONG
