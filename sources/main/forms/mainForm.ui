@@ -213,10 +213,11 @@
     <property name="title">
      <string>Help</string>
     </property>
-    <addaction name="aboutAct"/>
     <addaction name="checkAct"/>
-    <addaction name="separator"/>
     <addaction name="contentAct"/>
+    <addaction name="stepByStepAct"/>
+    <addaction name="separator"/>
+    <addaction name="aboutAct"/>
     <addaction name="aboutQtAct"/>
    </widget>
    <addaction name="menuFile"/>
@@ -356,6 +357,11 @@
   <action name="aboutQtAct">
    <property name="text">
     <string>About Qt</string>
+   </property>
+  </action>
+  <action name="stepByStepAct">
+   <property name="text">
+    <string>Step by step</string>
    </property>
   </action>
  </widget>

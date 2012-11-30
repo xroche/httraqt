@@ -408,22 +408,18 @@ void HTTraQt::onEndMirror()
                 ((QFile::exists(projectDir + "hts-cache/old.dat")) && (QFile::exists(projectDir + "hts-cache/old.ndx")))) {
             if (QMessageBox::question(this, "Aborted", translateString(_MIRROR_ABORTED), QMessageBox::Yes | QMessageBox::No) == QMessageBox::Yes) {
                 if (QFile::exists(projectDir + "hts-cache/old.dat") && QFile::exists(projectDir + "hts-cache/old.ndx")) {
-                    if (QFile::remove(projectDir + "hts-cache/new.dat")) {
-                        QMessageBox::warning(this, translateString("Error"), translateString(_ERRDELETING) + " hts-cache/new.dat");
-                    }
-
-                    if (QFile::remove(projectDir + "hts-cache/new.ndx")) {
-                        QMessageBox::warning(this, translateString("Error"), translateString(_ERRDELETING) + " hts-cache/new.ndx");
+                    if (QFile::remove(projectDir + "hts-cache/new.dat") == false || QFile::remove(projectDir + "hts-cache/new.ndx") == false) {
+                        QMessageBox::warning(this, translateString("Error"), translateString(_ERRDELETING));
                     }
                 }
 
-                if (QFile::remove(projectDir + "hts-cache/new.lst")) {
-                    QMessageBox::warning(this, translateString("Error"), translateString(_ERRDELETING) + " hts-cache/new.lst");
+                if (QFile::remove(projectDir + "hts-cache/new.lst") == false ) {
+                    QMessageBox::warning(this, translateString("Error"), translateString(_ERRDELETING));
                 }
 
                 if (QFile::exists(projectDir + "hts-cache/old.zip")) {
-                    if (QFile::remove(projectDir + "hts-cache/new.zip")) {
-                        QMessageBox::warning(this, translateString("Error"), translateString(_ERRDELETING) + " hts-cache/new.zip");
+                    if (QFile::remove(projectDir + "hts-cache/new.zip") == false ) {
+                        QMessageBox::warning(this, translateString("Error"), translateString(_ERRDELETING));
                     }
                 }
 
@@ -585,6 +581,9 @@ void HTTraQt::createActions()
     contentAct->setStatusTip(tr("Contents..."));
     connect(contentAct, SIGNAL(triggered()), this, SLOT(contens()));
 
+    stepByStepAct->setStatusTip(tr("Step by step..."));
+    connect(stepByStepAct, SIGNAL(triggered()), this, SLOT(stepByStep()));
+    
 //     aboutAct->setShortcut ( tr ( "Ctrl+A" ) );
     aboutAct->setStatusTip(tr("About HTTraQt Website Copier..."));
     connect(aboutAct, SIGNAL(triggered()), this, SLOT(about()));
@@ -824,6 +823,12 @@ void HTTraQt::checkUpdates()
 void HTTraQt::contens()
 {
     QDesktopServices::openUrl(QUrl::fromLocalFile(qPrintable( currentAppDir + "/httraqt-doc.html")));
+}
+
+
+void HTTraQt::stepByStep()
+{
+    QDesktopServices::openUrl(QUrl::fromLocalFile(qPrintable( currentAppDir + "/html/step.html")));
 }
 
 
@@ -1361,6 +1366,7 @@ void HTTraQt::activatePage(int pageNum)
             currentTab = 0;
 
             // actions
+            menuWindow->setEnabled(false);
             menuMirror->setEnabled(false);
             menuLog->setEnabled(false);
             break;
@@ -1372,6 +1378,7 @@ void HTTraQt::activatePage(int pageNum)
             currentTab = 1;
 
             //actions
+            menuWindow->setEnabled(false);
             menuMirror->setEnabled(false);
             menuLog->setEnabled(false);
             break;
@@ -1409,6 +1416,7 @@ void HTTraQt::activatePage(int pageNum)
             currentTab = 2;
 
             //actions
+            menuWindow->setEnabled(false);
             menuMirror->setEnabled(false);
             menuLog->setEnabled(false);
             break;
@@ -1429,6 +1437,7 @@ void HTTraQt::activatePage(int pageNum)
             correctIndexHtml();
 
             //actions
+            menuWindow->setEnabled(false);
             menuMirror->setEnabled(false);
             menuLog->setEnabled(false);
 
@@ -1442,7 +1451,7 @@ void HTTraQt::activatePage(int pageNum)
             //actions
             menuMirror->setEnabled(true);
             menuLog->setEnabled(true);
-
+            menuWindow->setEnabled(false);
             menuPreferences->setEnabled(false);
 
             launch();
@@ -1455,7 +1464,7 @@ void HTTraQt::activatePage(int pageNum)
             // actions
             menuMirror->setEnabled(false);
             menuLog->setEnabled(false);
-
+            menuWindow->setEnabled(false);
             menuPreferences->setEnabled(true);
             break;
         }
@@ -1784,7 +1793,7 @@ void HTTraQt::translateActions()
 
     menuPreferences->setTitle(translateString("Preferences"));
 
-    translateActions(loadDefOptAct, "Load options...");
+    translateActions(loadDefOptAct, "Load default options");
 //     loadDefOptAct->setStatusTip ( tr ( "Load default options" ) );
 
     translateActions(saveOptAct, "Save default options");

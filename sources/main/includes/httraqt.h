@@ -177,6 +177,7 @@ class HTTraQt: public QMainWindow, public Ui_MainWindow
         bool readLangDir();
         void checkUpdates();
         void contens();
+        void stepByStep();
         void about();
         void aboutQt();
 
