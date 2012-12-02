@@ -1,5 +1,13 @@
 #!/bin/bash
 
+CPPCHCK=`type -p astyle`
+
+if [ ! -f "$CPPCHCK" ]; then
+   # not found exit
+   echo "please install astyle and restart this script"
+   exit 0
+fi
+
 set -e
  
 export ARTISTIC_STYLE_OPTIONS="\
