@@ -183,6 +183,7 @@ class HTTraQt: public QMainWindow, public Ui_MainWindow
         void aboutQt();
 
     private:
+        void renameOldToNew(const QString &projectDir);
         void correctIndexHtml();
         void gOptions(bool d);
         QString getLocaleString();

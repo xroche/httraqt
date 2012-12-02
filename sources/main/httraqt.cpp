@@ -414,41 +414,48 @@ void HTTraQt::afterChangepathlog()
 #endif
 }
 
+
+void HTTraQt::renameOldToNew(const QString &projectDir)
+{
+
+    if (QFile::exists(projectDir + "hts-cache/old.dat") && QFile::exists(projectDir + "hts-cache/old.ndx")) {
+        if (QFile::remove(projectDir + "hts-cache/new.dat") == false || QFile::remove(projectDir + "hts-cache/new.ndx") == false) {
+            QMessageBox::warning(this, translateString("Error"), translateString(_ERRDELETING));
+        }
+    }
+
+    if (QFile::remove(projectDir + "hts-cache/new.lst") == false ) {
+        QMessageBox::warning(this, translateString("Error"), translateString(_ERRDELETING));
+    }
+
+    if (QFile::exists(projectDir + "hts-cache/old.zip")) {
+        if (QFile::remove(projectDir + "hts-cache/new.zip") == false ) {
+            QMessageBox::warning(this, translateString("Error"), translateString(_ERRDELETING));
+        }
+    }
+
+    QFile::remove(projectDir + "hts-cache/new.txt");
+    QFile::rename(projectDir + "hts-cache/old.zip", projectDir + "hts-cache/new.zip");
+    QFile::rename(projectDir + "hts-cache/old.dat", projectDir + "hts-cache/new.dat");
+    QFile::rename(projectDir + "hts-cache/old.ndx", projectDir + "hts-cache/new.ndx");
+    QFile::rename(projectDir + "hts-cache/old.lst", projectDir + "hts-cache/new.lst");
+    QFile::rename(projectDir + "hts-cache/old.txt", projectDir + "hts-cache/new.txt");
+
+}
+
+
 void HTTraQt::onEndMirror()
 {
     endInProgress();
 
-    if (termine == 1 || termine_requested == 1) {
-//     if (hts_is_exiting(global_opt) == 1) {     /* Interrupted mirror! */
-        QString projectDir;
-        projectDir =  currentWorkDir + "/" + currentProject + "/";
+    QString projectDir;
+    projectDir =  currentWorkDir + "/" + currentProject + "/";
 
-        // Aborted update.. restore old cache?!
+    if (termine == 1 || termine_requested == 1) {
         if (QFile::exists(projectDir + "hts-cache/old.zip") ||
                 ((QFile::exists(projectDir + "hts-cache/old.dat")) && (QFile::exists(projectDir + "hts-cache/old.ndx")))) {
             if (QMessageBox::question(this, "Aborted", translateString(_MIRROR_ABORTED), QMessageBox::Yes | QMessageBox::No) == QMessageBox::Yes) {
-                if (QFile::exists(projectDir + "hts-cache/old.dat") && QFile::exists(projectDir + "hts-cache/old.ndx")) {
-                    if (QFile::remove(projectDir + "hts-cache/new.dat") == false || QFile::remove(projectDir + "hts-cache/new.ndx") == false) {
-                        QMessageBox::warning(this, translateString("Error"), translateString(_ERRDELETING));
-                    }
-                }
-
-                if (QFile::remove(projectDir + "hts-cache/new.lst") == false ) {
-                    QMessageBox::warning(this, translateString("Error"), translateString(_ERRDELETING));
-                }
-
-                if (QFile::exists(projectDir + "hts-cache/old.zip")) {
-                    if (QFile::remove(projectDir + "hts-cache/new.zip") == false ) {
-                        QMessageBox::warning(this, translateString("Error"), translateString(_ERRDELETING));
-                    }
-                }
-
-                QFile::remove(projectDir + "hts-cache/new.txt");
-                QFile::rename(projectDir + "hts-cache/old.zip", projectDir + "hts-cache/new.zip");
-                QFile::rename(projectDir + "hts-cache/old.dat", projectDir + "hts-cache/new.dat");
-                QFile::rename(projectDir + "hts-cache/old.ndx", projectDir + "hts-cache/new.ndx");
-                QFile::rename(projectDir + "hts-cache/old.lst", projectDir + "hts-cache/new.lst");
-                QFile::rename(projectDir + "hts-cache/old.txt", projectDir + "hts-cache/new.txt");
+                renameOldToNew(projectDir);
             }
         }
     }
@@ -1455,6 +1462,9 @@ void HTTraQt::activatePage(int pageNum)
             writeSettings(false); // write project settings
 
             correctIndexHtml();
+            // check current action, if
+            onEndMirror();
+//             renameOldToNew(); // if program was crashed
 
             //actions
             menuWindow->setEnabled(false);
