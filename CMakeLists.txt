@@ -1,11 +1,9 @@
 CMAKE_MINIMUM_REQUIRED(VERSION 2.6)
 PROJECT(httraqt)
 
-# good example for cmakefilelists.txt:
-# https://github.com/FreeSWITCH/FreeSWITCH/blob/master/CMakeLists.txt
-
 ##FIND_PACKAGE(Git)
 FIND_PACKAGE(Qt4 REQUIRED)
+# FIND_PACKAGE(httrack REQUIRED)
 
 EXEC_PROGRAM(cat ARGS /proc/cpuinfo | grep 'model name' | sed -e 's/.*: //' | wc -l
                 OUTPUT_VARIABLE CPU_NUMBER)
@@ -30,62 +28,12 @@ if(CMAKE_COMPILER_IS_GNUCXX)
 #     MESSAGE("MAKEFLAGS =" ${MAKEFLAGS})
 endif()
 
-set(CMAKE_MODULE_PATH "${CMAKE_SOURCE_DIR}/cmake/")
-INCLUDE (CheckSymbolExists)
-INCLUDE (CheckIncludeFile)
-INCLUDE (CheckIncludeFiles)
-INCLUDE (CheckSymbolExists)
-INCLUDE (CheckFunctionExists)
-INCLUDE (CheckLibraryExists)
-INCLUDE (CheckTypeSize)
-INCLUDE (CheckCXXSourceCompiles)
-
-## Check type sizes --------------------------------------
-    
-    check_type_size ("int" SIZEOF_INT )
-    check_type_size ("uint32_t" HAVE_UINT32_T )
-    check_type_size ("int64_t" HAVE_INT64_T )
-    check_type_size ("float" SIZEOF_FLOAT )
-    check_type_size ("double" SIZEOF_DOUBLE )
-    check_type_size ("long" SIZEOF_LONG )
-    check_type_size ("long long" SIZEOF_LONG_LONG )
-    check_type_size ("short" SIZEOF_SHORT )
-    check_type_size ("off_t" SIZEOF_OFF_T )
-    check_type_size ("pid_t" SIZEOF_PID_T )
-    check_type_size ("size_t" SIZEOF_SIZE_T )
-    check_type_size ("socklen_t" SIZEOF_SOCKLEN_T )
-    check_type_size ("sig_atomic_t" SIZEOF_SIG_ATOMIC_T )
-    check_type_size ("void *" SIZEOF_VOID_P )
-    check_type_size ("uintptr_t" SIZEOF_UINTPTR_T )
-    check_type_size ("_Bool" HAVE__BOOL )
-    check_type_size ("intptr_t" SIZEOF_INTPTR_T )
-    
-    check_type_size ("struct sockaddr_in6" SIZEOF_STRUCT_SOCKADDR_IN6 )
-    check_type_size ("struct sockaddr_storage" SIZEOF_STRUCT_SOCKADDR_STORAGE )
-    check_type_size ("struct utimbuf" SIZEOF_STRUCT_UTIMBUF )
-
-# example for config.h.cmake:
-# http://boinc.berkeley.edu/android-boinc/curl-7.22.0/lib/curl_config.h.cmake
-
-
-find_package( ZLIB REQUIRED )
-if ( ZLIB_FOUND )
-    include_directories( ${ZLIB_INCLUDE_DIRS} )
-    target_link_libraries( ${PROJECT} ${ZLIB_LIBRARIES} )
-endif( ZLIB_FOUND )
-
-
-# DO THREADS
-FIND_PACKAGE(Threads)
 
 IF(DEBUG)
 	SET(CMAKE_BUILD_TYPE Debug)
 ELSE(DEBUG)
 	SET(CMAKE_BUILD_TYPE Release)
 ENDIF(DEBUG)
-
-SET(CMAKE_BUILD_TYPE Release)
-
 IF(ADVDEBUG)
 	ADD_DEFINITIONS(-DADVDEBUG)
 ENDIF(ADVDEBUG)
@@ -98,40 +46,24 @@ SET ( MOC_DIR temp )
 SET ( UI_HEADERS_DIR temp )
 SET ( UI_SOURCES_DIR temp )
 
-CONFIGURE_FILE(sources/config.h.in ${CMAKE_BINARY_DIR}/config.h @ONLY)
-
 #SET (CMAKE_CXX_FLAGS "-std=c++0x ${CMAKE_CXX_FLAGS} -g -ftest-coverage -fprofile-arcs")
 
-add_subdirectory(sources/core/minizip)
-add_subdirectory(sources/core/mmsrip)
-add_subdirectory(sources/core/proxy)
-add_subdirectory(sources/core)
+#add_subdirectory(sources/httrack)
 add_subdirectory(sources/main)
 add_subdirectory(sources/options)
 add_subdirectory(sources/icons)
 
 
-include_directories( $(APP_SOURCES)/sources/core/minizip
-                     $(APP_SOURCES)/sources/core/mmsrip
-                     $(APP_SOURCES)/sources/core/proxy
-                     $(APP_SOURCES)/sources/core
-                     ${CMAKE_SOURCE_DIR} 
-                     $(APP_SOURCES)/sources/options/includes 
-                     $(APP_SOURCES)/sources/main/includes 
-                     )
-# include_directories(   /usr/include/httrack/ ${CMAKE_SOURCE_DIR} $(APP_SOURCES)/sources/options/includes $(APP_SOURCES)/sources/main/includes )
+include_directories( /usr/local/include/httrack/  /usr/include/httrack/  ${CMAKE_SOURCE_DIR} $(APP_SOURCES)/sources/options/includes $(APP_SOURCES)/sources/main/includes )
+#include_directories(   /usr/include/httrack/ ${CMAKE_SOURCE_DIR} $(APP_SOURCES)/sources/options/includes $(APP_SOURCES)/sources/main/includes )
 #include_directories( ${CMAKE_SOURCE_DIR} $(APP_SOURCES)/sources/options/includes $(APP_SOURCES)/sources/main/includes )
 
 #QT4_WRAP_CPP(APP_HEADERS_MOC ${HTTRACK_HEADERS} ${MAIN_HEADERS} ${OPT_HEADERS} )
 QT4_WRAP_CPP(APP_HEADERS_MOC ${MAIN_HEADERS} ${OPT_HEADERS} )
 QT4_WRAP_UI(APP_FORMS_HEADERS ${MAIN_FORMS} ${OPT_FORMS})
 QT4_ADD_RESOURCES(APP_RESOURCES_RCC ${APP_RESOURCES})
-INCLUDE_DIRECTORIES( $(APP_SOURCES)/sources/core/minizip
-                     $(APP_SOURCES)/sources/core/mmsrip
-                     $(APP_SOURCES)/sources/core/proxy
-                     $(APP_SOURCES)/sources/core
-                     ${CMAKE_SOURCE_DIR} 
-                     ${CMAKE_CURRENT_BINARY_DIR})
+INCLUDE_DIRECTORIES( /usr/local/include/httrack/ /usr/include/httrack/ ${CMAKE_SOURCE_DIR} ${CMAKE_CURRENT_BINARY_DIR})
+#INCLUDE_DIRECTORIES( /usr/include/httrack/ ${CMAKE_SOURCE_DIR} ${CMAKE_CURRENT_BINARY_DIR})
 #INCLUDE_DIRECTORIES( ${CMAKE_SOURCE_DIR} ${CMAKE_CURRENT_BINARY_DIR})
 
 SET(QT_USE_QTNETWORK TRUE)
@@ -144,18 +76,15 @@ ADD_DEFINITIONS(${QT_DEFINITIONS} -DQT_PROJECT)
 
 ADD_EXECUTABLE(${CMAKE_PROJECT_NAME}
 	${APP_SOURCES} 
-	${UNZIP_SOURCES}
-	${MMSRIP_SOURCES}
-	${PROXY_SOURCES}
-	${HTS_SOURCES}
+#	${HTTRACK_SOURCES}
 	${MAIN_SOURCES}
 	${OPT_SOURCES}
 	${APP_HEADERS_MOC} 
 	${APP_FORMS_HEADERS} 
 	${APP_RESOURCES_RCC}
 )
-# TARGET_LINK_LIBRARIES(${CMAKE_PROJECT_NAME} ${QT_LIBRARIES} httrack)
-TARGET_LINK_LIBRARIES(${CMAKE_PROJECT_NAME} ${QT_LIBRARIES} )
+TARGET_LINK_LIBRARIES(${CMAKE_PROJECT_NAME} ${QT_LIBRARIES} httrack)
+#TARGET_LINK_LIBRARIES(${CMAKE_PROJECT_NAME} ${QT_LIBRARIES} )
 
 ADD_CUSTOM_TARGET (tags
 		COMMAND  ctags -R -f tags ${CMAKE_SOURCE_DIR}/sources/main ${CMAKE_SOURCE_DIR}/sources/options

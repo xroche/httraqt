@@ -381,6 +381,8 @@ void ProgressTab::inProcessRefresh()
             mainWidget->setWindowTitle(last_info);
         }
     }
+
+    mainWidget->clearStatsBuffer();
 }
 
 

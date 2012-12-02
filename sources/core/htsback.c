@@ -866,6 +866,7 @@ int back_finalize(httrackp* opt, cache_back* cache, struct_back* sback, int p)
                            );
 
                     if (opt->flush) {
+                        assert(cache->txt);
                         fflush(cache->txt);
                     }
                 }

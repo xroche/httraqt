@@ -304,20 +304,20 @@ uLong* bytesRecovered;
         err = Z_STREAM_ERROR;
     }
 
-    if (fpZip != NULL){
+    if (fpZip != NULL) {
         fclose(fpZip);
         fpZip = NULL;
     }
 
-    if (fpOut != NULL){
+    if (fpOut != NULL) {
         fclose(fpOut);
         fpOut = NULL;
     }
 
-    if (fpOutCD != NULL){
+    if (fpOutCD != NULL) {
         fclose(fpOutCD);
         fpOutCD = NULL;
     }
-    
+
     return err;
 }

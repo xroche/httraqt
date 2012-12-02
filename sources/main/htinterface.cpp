@@ -304,7 +304,7 @@ int  wrapper_loop(void *carg, httrackp *opt, lien_back* back, int back_max, int 
 
     if (back_max == 0) {
         // en cas de manque de time
-        mainWidget->SInfo.refresh = 1;
+        mainWidget->SInfo.refresh = 1;//back_index;
         mainWidget->SInfo.stat_timestart = mtime_local();
         return 1;
     }
@@ -411,16 +411,7 @@ int  wrapper_loop(void *carg, httrackp *opt, lien_back* back, int back_max, int 
         return (mainWidget->termine == 0);
     }
 
-    // crash, but why?
-    for (int i = 0; i < NStatsBuffer; i++) {
-        mainWidget->StatsBuffer[i].state = ""; // etat
-        mainWidget->StatsBuffer[i].name = "";  // nom
-        mainWidget->StatsBuffer[i].file = "";  // fichier
-        mainWidget->StatsBuffer[i].url_sav = "";
-        mainWidget->StatsBuffer[i].back = 0;
-        mainWidget->StatsBuffer[i].size = 0;
-        mainWidget->StatsBuffer[i].sizetot = 0;
-    }
+//     mainWidget->clearStatsBuffer();
 
     int index = 0;
     bool ok = false;       // idem
@@ -577,7 +568,8 @@ int  wrapper_loop(void *carg, httrackp *opt, lien_back* back, int back_max, int 
         }
     }
 
-    mainWidget->SInfo.refresh = 1;
+    mainWidget->SInfo.refresh = 1;//back_index;
+//     mainWidget->progressRefresh();
 
     return (mainWidget->termine == 0);
 }

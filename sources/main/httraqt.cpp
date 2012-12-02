@@ -20,6 +20,7 @@
  ***************************************************************************/
 
 #include <QtGui>
+#include <QApplication>
 #include <QMenu>
 #include <QDir>
 #include <QIcon>
@@ -202,6 +203,25 @@ HTTraQt::HTTraQt(QWidget* parent, Qt::WindowFlags flags)
     activatePage(0);
 }
 
+
+void HTTraQt::clearStatsBuffer(void)
+{
+    // crash, but why?
+    // SInfo.refresh
+    for (int i = 0; i < NStatsBuffer; i++) {
+        StatsBuffer[i].state = ""; // etat
+        StatsBuffer[i].name = "";  // nom
+        StatsBuffer[i].file = "";  // fichier
+        StatsBuffer[i].url_sav = "";
+        StatsBuffer[i].back = 0;
+        StatsBuffer[i].size = 0;
+        StatsBuffer[i].sizetot = 0;
+    }
+}
+
+void HTTraQt::progressRefresh(void)
+{
+}
 
 void HTTraQt::threadFinished(void)
 {
@@ -583,7 +603,7 @@ void HTTraQt::createActions()
 
     stepByStepAct->setStatusTip(tr("Step by step..."));
     connect(stepByStepAct, SIGNAL(triggered()), this, SLOT(stepByStep()));
-    
+
 //     aboutAct->setShortcut ( tr ( "Ctrl+A" ) );
     aboutAct->setStatusTip(tr("About HTTraQt Website Copier..."));
     connect(aboutAct, SIGNAL(triggered()), this, SLOT(about()));
@@ -936,10 +956,10 @@ void HTTraQt::resetDefaultOptions()
         {"CurrentURLList", TEXT, ""}, // file
         {"Category", TEXT, ""},
         {"BuildString", TEXT, "%h%p/%n%q.%t"},
-        {"UseHTTPProxyForFTP", INTEGER, 1},
+        {"UseHTTPProxyForFTP", INTEGER, 0},
         {"PrimaryScan", INTEGER, 3},
         {"Debug", INTEGER, 0},
-        {"UserID", TEXT, "Mozilla/5.0 (%s; rv:17.0) Gecko/17.0 Firefox/17.0"},
+        {"UserID", TEXT, "Mozilla/5.0 (%s; rv:17.0) Gecko/20100101 Firefox/17.0"},
         {"osID", TEXT, "X11; U; Linux i686; I"},
         {"Travel", INTEGER, 1},
         {"GlobalTravel", INTEGER, 0},

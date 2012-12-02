@@ -644,6 +644,7 @@ zlib_filefunc_def* pzlib_filefunc_def;
 
         if (err != ZIP_OK) {
             ZCLOSE(ziinit.z_filefunc, ziinit.filestream);
+            TRYFREE(zi);
             return NULL;
         }
 

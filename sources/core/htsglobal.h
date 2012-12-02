@@ -406,7 +406,8 @@ typedef int T_SOC;
 #endif
 
 /* fflush sur stdout */
-#define io_flush { fflush(stdout); fflush(stdin); }
+//#define io_flush { fflush(stdout); fflush(stdin); }
+#define io_flush { fflush(stdout); }
 
 
 

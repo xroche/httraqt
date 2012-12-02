@@ -3689,10 +3689,11 @@ HTS_INLINE int check_flot(T_SOC s)
     select(s + 1, &fds, NULL, NULL, &tv);
     return FD_ISSET(s, &fds);
 }
+
 HTS_INLINE int check_stdin(void)
 {
     fflush(stdout);
-    fflush(stdin);
+//     fflush(stdin);
 
     if (check_flot(0)) {
         return 1;
