@@ -415,8 +415,10 @@ void HTTraQt::afterChangepathlog()
 }
 
 
-void HTTraQt::renameOldToNew(const QString &projectDir)
+void HTTraQt::renameOldToNew()
 {
+    QString projectDir;
+    projectDir =  currentWorkDir + "/" + currentProject + "/";
 
     if (QFile::exists(projectDir + "hts-cache/old.dat") && QFile::exists(projectDir + "hts-cache/old.ndx")) {
         if (QFile::remove(projectDir + "hts-cache/new.dat") == false || QFile::remove(projectDir + "hts-cache/new.ndx") == false) {
@@ -440,7 +442,6 @@ void HTTraQt::renameOldToNew(const QString &projectDir)
     QFile::rename(projectDir + "hts-cache/old.ndx", projectDir + "hts-cache/new.ndx");
     QFile::rename(projectDir + "hts-cache/old.lst", projectDir + "hts-cache/new.lst");
     QFile::rename(projectDir + "hts-cache/old.txt", projectDir + "hts-cache/new.txt");
-
 }
 
 
@@ -455,7 +456,7 @@ void HTTraQt::onEndMirror()
         if (QFile::exists(projectDir + "hts-cache/old.zip") ||
                 ((QFile::exists(projectDir + "hts-cache/old.dat")) && (QFile::exists(projectDir + "hts-cache/old.ndx")))) {
             if (QMessageBox::question(this, "Aborted", translateString(_MIRROR_ABORTED), QMessageBox::Yes | QMessageBox::No) == QMessageBox::Yes) {
-                renameOldToNew(projectDir);
+                renameOldToNew();
             }
         }
     }
@@ -966,7 +967,7 @@ void HTTraQt::resetDefaultOptions()
         {"UseHTTPProxyForFTP", INTEGER, 0},
         {"PrimaryScan", INTEGER, 3},
         {"Debug", INTEGER, 0},
-        {"UserID", TEXT, "Mozilla/5.0 (%s; rv:17.0) Gecko/20100101 Firefox/17.0"},
+        {"UserID", TEXT, "Mozilla/5.0 (%s; rv:17.0.1) Gecko/20100101 Firefox/17.0.1"},
         {"osID", TEXT, "X11; U; Linux i686; I"},
         {"Travel", INTEGER, 1},
         {"GlobalTravel", INTEGER, 0},
@@ -1463,8 +1464,12 @@ void HTTraQt::activatePage(int pageNum)
 
             correctIndexHtml();
             // check current action, if
-            onEndMirror();
-//             renameOldToNew(); // if program was crashed
+            QString prDir;
+            prDir =  currentWorkDir + "/" + currentProject + "/";
+
+            if (QFile::exists(prDir + "hts-cache/hts-in_progress.lock") == true) {
+                renameOldToNew(); // if program has crashed
+            }
 
             //actions
             menuWindow->setEnabled(false);

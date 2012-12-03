@@ -64,6 +64,13 @@ optionsMime::~optionsMime()
 
 void optionsMime::initTextPoints()
 {
+#ifdef __CXX0X_MODE__
+    *opts << {
+        {groupBox_3, _MIME_ASSOC, "", GROUPBOX, NOTYPE, 0},
+        {label1294, _FILE_TYPES, "", LABEL, NOTYPE, 0},
+        {label1295, _MIME_ID, "", LABEL, NOTYPE, 0}
+    };
+#else
     // in this case we dont need the std=c++0x option to activate
     *opts << (trWidgets) {
         groupBox_3, _MIME_ASSOC, "", GROUPBOX, NOTYPE, 0
@@ -74,6 +81,7 @@ void optionsMime::initTextPoints()
     << (trWidgets) {
         label1295, _MIME_ID, "", LABEL, NOTYPE, 0
     };
+#endif
 
     for (int i = 0; i < 8; i++) {
         *opts += { ident[i], "", QString().sprintf("MIMEDefsExt%d", (i + 1)), COMBOBOX, TEXT, ""};

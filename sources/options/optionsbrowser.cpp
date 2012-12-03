@@ -36,7 +36,7 @@ optionsBrowser::optionsBrowser(QWidget* parent, Qt::WFlags fl)
 
     // s. http://www.useragentstring.com/pages/useragentstring.php
     QStringList strl, os;
-    strl << "Mozilla/5.0 (%s; rv:17.0) Gecko/20100101 Firefox/17.0"
+    strl << "Mozilla/5.0 (%s; rv:17.0.1) Gecko/20100101 Firefox/17.0.1"
          << "Mozilla/5.0 (%s; rv:16.0) Gecko/20100101 Firefox/16.0"
          << "Mozilla/5.0 (%s; rv:14.0) Gecko/20100101 Firefox/14.0.1"
          << "Mozilla/5.0 (%s; rv:10.0.1) Gecko/20100101 Firefox/10.0.1"
@@ -126,7 +126,6 @@ optionsBrowser::~optionsBrowser()
 
 void optionsBrowser::initTextPoints()
 {
-
 #ifdef __CXX0X_MODE__
     *opts << {
         {label1196, _BROWS_ID, "", LABEL, NOTYPE, 0},

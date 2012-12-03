@@ -61,6 +61,21 @@ optionsExperts::~optionsExperts()
 
 void optionsExperts::initTextPoints()
 {
+#ifdef __CXX0X_MODE__
+    *opts << {
+        {label1257, _ONLY_EXPERTS, "", LABEL, NOTYPE, 0},
+        {label1193, _PRIM_SCAN, "", LABEL, NOTYPE, 0},
+        {label1200, _TRAVEL_MODE, "", LABEL, NOTYPE, 0},
+        {label1201, _GLOBAL_TRAVEL, "", LABEL, NOTYPE, 0},
+        {label1202, _REWRITE_LINKS, "", LABEL, NOTYPE, 0},
+        {label1046, "", "PrimaryScan", COMBOBOX, INTEGER, 0},
+        {label1047, "", "Travel", COMBOBOX, INTEGER, 0},
+        {label1048, "", "GlobalTravel", COMBOBOX, INTEGER, 0},
+        {label1049, "", "RewriteLinks", COMBOBOX, INTEGER, 0},
+        {label1029, _USE_CACHE, "Cache", CHECKBOX, BOOLEAN, 0};
+        {label1021_2, _DEBUG_MODE, "Debug", CHECKBOX, BOOLEAN, 0}
+    };
+#else
     *opts << (trWidgets) {
         label1257, _ONLY_EXPERTS, "", LABEL, NOTYPE, 0
     }
@@ -94,6 +109,7 @@ void optionsExperts::initTextPoints()
     << (trWidgets) {
         label1021_2, _DEBUG_MODE, "Debug", CHECKBOX, BOOLEAN, 0
     };
+#endif
 }
 
 
