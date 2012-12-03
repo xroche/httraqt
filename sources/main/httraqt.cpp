@@ -219,9 +219,11 @@ void HTTraQt::clearStatsBuffer(void)
     }
 }
 
+
 void HTTraQt::progressRefresh(void)
 {
 }
+
 
 void HTTraQt::threadFinished(void)
 {

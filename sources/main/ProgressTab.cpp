@@ -382,7 +382,7 @@ void ProgressTab::inProcessRefresh()
         }
     }
 
-    mainWidget->clearStatsBuffer();
+//     mainWidget->clearStatsBuffer();
 }
 
 

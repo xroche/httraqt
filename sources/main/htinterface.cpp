@@ -416,6 +416,11 @@ int  wrapper_loop(void *carg, httrackp *opt, lien_back* back, int back_max, int 
     int index = 0;
     bool ok = false;       // idem
 
+    // becouse we write into mainWidget->StatsBuffer
+    mainWidget->mutex.lock();
+
+    mainWidget->clearStatsBuffer();
+
     // back_index is number of "Sockets", also max number of rows in the progressbar for displaying
     for (int k = 0; k < 2; k++) {   // 0: aktuelle verbindung 1: andere verbindungen
         for (int j = 0; (j < 3) && (index < NStatsBuffer); j++) {       // durchgang der priorität
@@ -568,6 +573,8 @@ int  wrapper_loop(void *carg, httrackp *opt, lien_back* back, int back_max, int 
         }
     }
 
+    mainWidget->mutex.unlock();
+
     mainWidget->SInfo.refresh = 1;//back_index;
 //     mainWidget->progressRefresh();
 
@@ -701,7 +708,7 @@ void httraq_main()
 
     mainWidget->termine = 1;
 
-    sleep(1);
+//     sleep(1);
 // #ifndef _DEBUG
 //     __catch(ExcFilter_(GetExceptionCode(), GetExceptionInformation()))
 //     {
