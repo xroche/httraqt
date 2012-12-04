@@ -83,8 +83,7 @@ void HTTraQt::launch()
 
         // on efface le doit.log, pour annuler les parametres anciens et en redéfinir de nouveaux
         // c'est ici une logique qui diffère de la version en ligne de commande
-        if (QFile::exists(projectDir + "hts-cache/new.zip")
-                || QFile::exists(projectDir + "hts-cache/new.ndx")) {    // un cache est présent
+        if (QFile::exists(projectDir + "hts-cache/new.zip") || QFile::exists(projectDir + "hts-cache/new.ndx")) {    // un cache est présent
             QFile fl(projectDir + "hts-cache/doit.log");
 
             if (fl.exists()) {
@@ -449,15 +448,48 @@ void HTTraQt::renameOldToNew()
 
 void HTTraQt::onEndMirror()
 {
+    QStringList ext;
+    QString oldName, oldShort;
+    QString newName, newShort;
+    long int oldSize = -1;
+    long int newSize = -1;
+
     endInProgress();
+
+    ext << "zip" << "dat" << "ndx";
 
     QString projectDir;
     projectDir =  currentWorkDir + "/" + currentProject + "/";
 
+    for (QStringList::iterator iExt = ext.begin(); iExt != ext.end(); ++iExt) {
+        QFile oldF;
+        QFile newF;
+        oldName = projectDir + "hts-cache/old." + (*iExt);
+        oldShort = "old."  + (*iExt);
+        newName = projectDir + "hts-cache/new." + (*iExt);
+        newShort = "new."  + (*iExt);
+
+        oldF.setFileName (oldName);
+        newF.setFileName (newName);
+
+        if (oldF.exists() == true && newF.exists() == true ) {
+            oldSize = oldF.size();
+            newSize = newF.size();
+        }
+    }
+
+    if (oldSize == -1 && newSize == -1) {
+        return; // nothing was found
+    }
+
     if (termine == 1 || termine_requested == 1) {
         if (QFile::exists(projectDir + "hts-cache/old.zip") ||
                 ((QFile::exists(projectDir + "hts-cache/old.dat")) && (QFile::exists(projectDir + "hts-cache/old.ndx")))) {
-            if (QMessageBox::question(this, "Aborted", translateString(_MIRROR_ABORTED), QMessageBox::Yes | QMessageBox::No) == QMessageBox::Yes) {
+            QString info;
+            info = "\n\n" + translateString("File") + ": " + oldShort +  " " + translateString("size") + " = " + QString::number(oldSize / 1024) + " kB";
+            info += "\n" + translateString("File") + ": " + newShort +  " " + translateString("size") + " = " + QString::number(newSize / 1024) + " kB";
+
+            if (QMessageBox::question(this, "Aborted", translateString(_MIRROR_ABORTED) + info, QMessageBox::Yes | QMessageBox::No) == QMessageBox::Yes) {
                 renameOldToNew();
             }
         }
@@ -1721,14 +1753,9 @@ void HTTraQt::translateActions()
 
     menuHelp->setTitle(translateString("Help"));
     translateActions(checkAct, "To the project page...");
-//     checkAct->setStatusTip ( tr ( "Check program updates..." ) );
-
-//     contentAct->setStatusTip ( tr ( "Contents..." ) );
-
+    translateActions(stepByStepAct, "Step by step...");
+    translateActions(contentAct, "Contents...");
     translateActions(aboutAct, "About HTTraQt");
-//     aboutAct->setStatusTip ( tr ( "About HTTraQt Website Copier..." ) );
-
-//     aboutQtAct->setStatusTip ( tr ( "About Qt" ) );
 }
 
 
