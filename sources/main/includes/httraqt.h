@@ -155,7 +155,6 @@ class HTTraQt: public QMainWindow, public Ui_MainWindow
 
     private slots:
         void threadFinished();
-//         void threadTerminated(void);
         void saveProject();
         void newProject();
         void openProject();

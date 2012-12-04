@@ -533,92 +533,92 @@ void HTTraQt::processFinished(int exitCode, QProcess::ExitStatus exitStatus)
 void HTTraQt::createActions()
 {
 //     newProjAct->setShortcut ( tr ( "Ctrl+N" ) );
-    newProjAct->setStatusTip(tr("Create a new project"));
+    newProjAct->setStatusTip(translateString("Create a new project"));
     connect(newProjAct, SIGNAL(triggered()), this, SLOT(newProject()));
 
 //     openProjAct->setShortcut ( tr ( "Ctrl+O" ) );
-    openProjAct->setStatusTip(tr("Open project"));
+    openProjAct->setStatusTip(translateString("Open project"));
     connect(openProjAct, SIGNAL(triggered()), this, SLOT(openProject()));
 
 //     saveProjAct->setShortcut ( tr ( "Ctrl+S" ) );
-    saveProjAct->setStatusTip(tr("Save project"));
+    saveProjAct->setStatusTip(translateString("Save project"));
     connect(saveProjAct, SIGNAL(triggered()), this, SLOT(saveProject()));
 
 //     delProjAct->setShortcut ( tr ( "Ctrl+D" ) );
-    delProjAct->setStatusTip(tr("Delete a project"));
+    delProjAct->setStatusTip(translateString("Delete a project"));
     connect(delProjAct, SIGNAL(triggered()), this, SLOT(deleteProject()));
 
 //     browsProjAct->setShortcut ( tr ( "Ctrl+B" ) );
-    browsProjAct->setStatusTip(tr("Browse exists projects"));
+    browsProjAct->setStatusTip(translateString("Browse exists projects"));
     connect(browsProjAct, SIGNAL(triggered()), this, SLOT(browseSites()));
 
 //     loadDefOptAct->setShortcut ( tr ( "Ctrl+L" ) );
-    loadDefOptAct->setStatusTip(tr("Load default options"));
+    loadDefOptAct->setStatusTip(translateString("Load default options"));
     connect(loadDefOptAct, SIGNAL(triggered()), this, SLOT(loadDefaultOptions()));
 
-    saveOptAct->setStatusTip(tr("Save default options"));
+    saveOptAct->setStatusTip(translateString("Save default options"));
     connect(saveOptAct, SIGNAL(triggered()), this, SLOT(saveDefaultOptions()));
 
 //     resetOptToDefAct->setShortcut ( tr ( "Ctrl+R" ) );
-    resetOptToDefAct->setStatusTip(tr("Reset to default options"));
+    resetOptToDefAct->setStatusTip(translateString("Reset to default options"));
     connect(resetOptToDefAct, SIGNAL(triggered()), this, SLOT(resetToDefault()));
 
-    loadOptAct->setStatusTip(tr("Load options..."));
+    loadOptAct->setStatusTip(translateString("Load options..."));
     connect(loadOptAct, SIGNAL(triggered()), this, SLOT(loadOptionsFromFile()));
 
 //     recentAct->setShortcut ( tr ( "Ctrl+R" ) );
-    recentAct->setStatusTip(tr("Recent file"));
+    recentAct->setStatusTip(translateString("Recent file"));
     connect(recentAct, SIGNAL(triggered()), this, SLOT(recent()));
 
 //     exitAct->setShortcut ( tr ( "Ctrl+X" ) );
-    exitAct->setStatusTip(tr("Exit"));
+    exitAct->setStatusTip(translateString("Exit"));
     connect(exitAct, SIGNAL(triggered()), this, SLOT(quit()));
 
-    saveOptAsAct->setStatusTip(tr("Save options as..."));
+    saveOptAsAct->setStatusTip(translateString("Save options as..."));
     connect(saveOptAsAct, SIGNAL(triggered()), this, SLOT(saveOptionsAs()));
 
-    langPrefAct->setStatusTip(tr("Language preference..."));
+    langPrefAct->setStatusTip(translateString("Language preference..."));
 //     connect(langPrefAct, SIGNAL(triggered()), this, SLOT(langPreference()));
 
 //     modifyOptAct->setShortcut ( tr ( "Ctrl+M" ) );
-    modifyOptAct->setStatusTip(tr("Modify options"));
+    modifyOptAct->setStatusTip(translateString("Modify options"));
     connect(modifyOptAct, SIGNAL(triggered()), this, SLOT(modifyOptions()));
 
 //     pauseOptAct->setShortcut ( tr ( "Ctrl+P" ) );
-    pauseOptAct->setStatusTip(tr("Pause transfer"));
+    pauseOptAct->setStatusTip(translateString("Pause transfer"));
     connect(pauseOptAct, SIGNAL(triggered()), this, SLOT(pauseTransfer()));
 
-    viewLogAct->setStatusTip(tr("View log"));
+    viewLogAct->setStatusTip(translateString("View log"));
     connect(viewLogAct, SIGNAL(triggered()), this, SLOT(viewLog()));
 
-    viewErrLogAct->setStatusTip(tr("View error log"));
+    viewErrLogAct->setStatusTip(translateString("View error log"));
     connect(viewErrLogAct, SIGNAL(triggered()), this, SLOT(viewErrorLog()));
 
-    viewTransferAct->setStatusTip(tr("View file transfers"));
+    viewTransferAct->setStatusTip(translateString("View file transfers"));
     connect(viewTransferAct, SIGNAL(triggered()), this, SLOT(viewTransfers()));
 
 //     hideAct->setShortcut ( tr ( "Ctrl+H" ) );
-    hideAct->setStatusTip(tr("Hide"));
+    hideAct->setStatusTip(translateString("Hide"));
     connect(hideAct, SIGNAL(triggered()), this, SLOT(hideWindow()));
 
-//     winStatusAct->setStatusTip(tr("Status Bar"));
+//     winStatusAct->setStatusTip(translateString("Status Bar"));
 //     connect(winStatusAct, SIGNAL(triggered()), this, SLOT(windowStatusBar()));
 
 //     checkAct->setShortcut ( tr ( "Ctrl+U" ) );
-    checkAct->setStatusTip(tr("To the project page..."));
+    checkAct->setStatusTip(translateString("To the project page..."));
     connect(checkAct, SIGNAL(triggered()), this, SLOT(checkUpdates()));
 
-    contentAct->setStatusTip(tr("Contents..."));
+    contentAct->setStatusTip(translateString("Contents..."));
     connect(contentAct, SIGNAL(triggered()), this, SLOT(contens()));
 
-    stepByStepAct->setStatusTip(tr("Step by step..."));
+    stepByStepAct->setStatusTip(translateString("Step by step..."));
     connect(stepByStepAct, SIGNAL(triggered()), this, SLOT(stepByStep()));
 
 //     aboutAct->setShortcut ( tr ( "Ctrl+A" ) );
-    aboutAct->setStatusTip(tr("About HTTraQt Website Copier..."));
+    aboutAct->setStatusTip(translateString("About HTTraQt Website Copier..."));
     connect(aboutAct, SIGNAL(triggered()), this, SLOT(about()));
 
-    aboutQtAct->setStatusTip(tr("About Qt"));
+    aboutQtAct->setStatusTip(translateString("About Qt"));
     connect(aboutQtAct, SIGNAL(triggered()), this, SLOT(aboutQt()));
 }
 
@@ -732,9 +732,9 @@ void HTTraQt::loadOptions(QSettings *s)
 void HTTraQt::loadOptionsFromFile()
 {
     QSettings* s;
-    QString fileName = QFileDialog::getOpenFileName(this, tr("Open File"),
+    QString fileName = QFileDialog::getOpenFileName(this, translateString("Open File"),
                        currentWorkDir,
-                       tr("Options file (linprofile.ini)"));
+                       translateString("Options file (linprofile.ini)"));
 
     if (fileName.length() == 0) {
         return;
@@ -782,9 +782,9 @@ bool HTTraQt::checkInstanceRuns()
 void HTTraQt::saveOptionsAs()
 {
     QSettings* s;
-    QString fileName = QFileDialog::getSaveFileName(this, tr("Save File"),
+    QString fileName = QFileDialog::getSaveFileName(this, translateString("Save File"),
                        currentWorkDir,
-                       tr("Options file (linprofile.ini)"));
+                       translateString("Options file (linprofile.ini)"));
 
     if (fileName.length() == 0) {
         return;
@@ -864,19 +864,19 @@ void HTTraQt::stepByStep()
 
 void HTTraQt::createToolBars()
 {
-//     fileToolBar()->addToolBar(tr("File"));
+//     fileToolBar()->addToolBar(translateString("File"));
 //     fileToolBar->addAction(newLetterAct);
 //     fileToolBar->addAction(saveAct);
 //     fileToolBar->addAction(printAct);
 //
-//     editToolBar = addToolBar(tr("Edit"));
+//     editToolBar = addToolBar(translateString("Edit"));
 //     editToolBar->addAction(undoAct);
 }
 
 
 void HTTraQt::createStatusBar()
 {
-    statusBar()->showMessage(tr("Ready"));
+    statusBar()->showMessage(translateString("Ready"));
 }
 
 
@@ -1458,7 +1458,7 @@ bool HTTraQt::readLangDir()
 
     bool found = false;
 
-    langMenu = menuPreferences->addMenu(tr("&Language"));
+    langMenu = menuPreferences->addMenu(translateString("&Language"));
     langGroup = new QActionGroup(this);
 
     for (QStringList::Iterator iL = fList.begin(); iL != fList.end(); iL++) {
@@ -1639,7 +1639,7 @@ void HTTraQt::translateActions(QAction* act, const QString& str)
         QString shrtcut = str.mid(posTab + 2);
         QStringList tmpC = tmp.split("\\t");
         act->setText(tmpC.at(0));
-        act->setShortcut(tr(shrtcut.toLatin1()));
+        act->setShortcut(translateString(shrtcut.toLatin1()));
     } else {
         act->setText(tmp);
     }
