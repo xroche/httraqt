@@ -126,8 +126,7 @@ optionsBrowser::~optionsBrowser()
 
 void optionsBrowser::initTextPoints()
 {
-#ifdef __CXX0X_MODE__
-    *opts << {
+    *opts += {
         {label1196, _BROWS_ID, "", LABEL, NOTYPE, 0},
         {label1196_2, _OS_ID, "", LABEL, NOTYPE, 0},
         {label1197, _HTML_FOOT, "", LABEL, NOTYPE, 0},
@@ -135,27 +134,6 @@ void optionsBrowser::initTextPoints()
         {label1053_2, "", "osID", COMBOBOX, TEXT, ""},
         {label1054, "", "Footer", COMBOBOX, TEXT, ""}
     };
-#else
-    // in this case we dont need the std=c++0x option to activate
-    *opts << (trWidgets) {
-        label1196, _BROWS_ID, "", LABEL, NOTYPE, 0
-    }
-    << (trWidgets) {
-        label1196_2, _OS_ID, "", LABEL, NOTYPE, 0
-    }
-    << (trWidgets) {
-        label1197, _HTML_FOOT, "", LABEL, NOTYPE, 0
-    }
-    << (trWidgets) {
-        label1053, "", "UserID", COMBOBOX, TEXT, ""
-    }
-    << (trWidgets) {
-        label1053_2, "", "osID", COMBOBOX, TEXT, ""
-    }
-    << (trWidgets) {
-        label1054, "", "Footer", COMBOBOX, TEXT, ""
-    };
-#endif
 }
 
 /*$SPECIALIZATION$*/

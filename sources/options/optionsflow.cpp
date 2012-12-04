@@ -59,8 +59,7 @@ optionsFlow::~optionsFlow()
 
 void optionsFlow::initTextPoints()
 {
-#ifdef __CXX0X_MODE__
-    *opts <<  {
+    *opts += {
         {label1201_2, _NR_CONN, "", LABEL, NOTYPE, 0},
         {label1290, _TIMEOUTS, "", LABEL, NOTYPE, 0},
         {label1203, _RETRIES, "", LABEL, NOTYPE, 0},
@@ -73,41 +72,6 @@ void optionsFlow::initTextPoints()
         {label1031_2, _CANCEL_TIMEOUT, "RemoveTimeout", CHECKBOX, BOOLEAN, 0},
         {label1032, _CANCEL_SLOW, "RemoveRateout", CHECKBOX, BOOLEAN, 0}
     };
-#else
-    *opts << (trWidgets) {
-        label1201_2, _NR_CONN, "", LABEL, NOTYPE, 0
-    }
-    << (trWidgets) {
-        label1290, _TIMEOUTS, "", LABEL, NOTYPE, 0
-    }
-    << (trWidgets) {
-        label1203, _RETRIES, "", LABEL, NOTYPE, 0
-    }
-    << (trWidgets) {
-        label1202_2, _MIN_RATE, "", LABEL, NOTYPE, 0
-    }
-    << (trWidgets) {
-        label1055, "", "RateOut", EDITLINE, INTEGER, 0
-    }
-    << (trWidgets) {
-        label1051, "", "Sockets", COMBOBOX, INTEGER, 0
-    }
-    << (trWidgets) {
-        label1052, "", "TimeOut", COMBOBOX, INTEGER, 0
-    }
-    << (trWidgets) {
-        label1057, "", "Retry", COMBOBOX, INTEGER, 0
-    }
-    << (trWidgets) {
-        label1033, _KEEP_ALIVE, "KeepAlive", CHECKBOX, BOOLEAN, 0
-    }
-    << (trWidgets) {
-        label1031_2, _CANCEL_TIMEOUT, "RemoveTimeout", CHECKBOX, BOOLEAN, 0
-    }
-    << (trWidgets) {
-        label1032, _CANCEL_SLOW, "RemoveRateout", CHECKBOX, BOOLEAN, 0
-    };
-#endif
 }
 
 

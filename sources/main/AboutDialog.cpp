@@ -73,5 +73,7 @@ void AboutDialog::translate()
     outStr += QString().sprintf("<br>HTTraQt <a href=\"%s\">%s</a>", HTTRAQT_STR, HTTRAQT_STR);
 
     label->setText(outStr);
+
+    label_3->setText("Donate to support HTTraQt development");
 }
 

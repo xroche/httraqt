@@ -57,8 +57,7 @@ optionsRulez::~optionsRulez()
 
 void optionsRulez::initTextPoints()
 {
-#ifdef __CXX0X_MODE__
-    *opts << {
+    *opts += {
         {label1197_2, _USE_WILDCARDS, "", LABEL, NOTYPE, 0},
         {textLabel1, _CRITERION, "", LABEL, NOTYPE, 0},
         {textLabel2, _STRING, "", LABEL, NOTYPE, 0},
@@ -68,33 +67,6 @@ void optionsRulez::initTextPoints()
         {label1094, _INCL_LINKS, "", BUTTON, NOTYPE, 0},
         {label1093, _EXCL_LINKS, "", BUTTON, NOTYPE, 0}
     };
-#else
-    // in this case we dont need the std=c++0x option to activate
-    *opts << (trWidgets) {
-        label1197_2, _USE_WILDCARDS, "", LABEL, NOTYPE, 0
-    }
-    << (trWidgets) {
-        textLabel1, _CRITERION, "", LABEL, NOTYPE, 0
-    }
-    << (trWidgets) {
-        textLabel2, _STRING, "", LABEL, NOTYPE, 0
-    }
-    << (trWidgets) {
-        label1198, _TIP_GIF, "", LABEL, NOTYPE, 0
-    }
-    << (trWidgets) {
-        scanList, "", _CARD_FILTER, LABEL, TEXT, ""
-    }
-    << (trWidgets) {
-        groupAddScan, _ADD_SCAN_RULE, "", GROUPBOX, NOTYPE, 0
-    }
-    << (trWidgets) {
-        label1094, _INCL_LINKS, "", BUTTON, NOTYPE, 0
-    }
-    << (trWidgets) {
-        label1093, _EXCL_LINKS, "", BUTTON, NOTYPE, 0
-    };
-#endif
 }
 
 

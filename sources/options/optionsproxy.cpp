@@ -42,8 +42,7 @@ optionsProxy::~optionsProxy()
 
 void optionsProxy::initTextPoints()
 {
-#ifdef __CXX0X_MODE__
-    *opts << {
+    *opts += {
         {label1223, _PROX_ADDR, "", LABEL, NOTYPE, 0},
         {label1224, _PRIM_SCAN, "", LABEL, NOTYPE, 0},
         {groupBox_2, _PROX_PORT, "", GROUPBOX, NOTYPE, 0},
@@ -57,45 +56,6 @@ void optionsProxy::initTextPoints()
         {label1038_2, "", "ProxyLogin", EDITLINE, TEXT, ""},
         {label1039, "", "ProxyPass", EDITLINE, TEXT, ""}
     };
-#else
-    // in this case we dont need the std=c++0x option to activate
-    *opts << (trWidgets) {
-        label1223, _PROX_ADDR, "", LABEL, NOTYPE, 0
-    }
-    << (trWidgets) {
-        label1224, _PRIM_SCAN, "", LABEL, NOTYPE, 0
-    }
-    << (trWidgets) {
-        groupBox_2, _PROX_PORT, "", GROUPBOX, NOTYPE, 0
-    }
-    << (trWidgets) {
-        label1223, _LOGIN, "", LABEL, NOTYPE, 0
-    }
-    << (trWidgets) {
-        label1224, _PROX_PORT, "", LABEL, NOTYPE, 0
-    }
-    << (trWidgets) {
-        label1227, _PASS, "", LABEL, NOTYPE, 0
-    }
-    << (trWidgets) {
-        label1274, _HIDE_PASS, "", CHECKBOX, NOTYPE, 0
-    }
-    << (trWidgets) {
-        label1021_4, _USE_PROXY, "UseHTTPProxyForFTP", CHECKBOX, BOOLEAN, 0
-    }
-    << (trWidgets) {
-        label1036_2, "", "Proxy", EDITLINE, TEXT, ""
-    }
-    << (trWidgets) {
-        label1222, "", "ProxyPort", EDITLINE, TEXT, ""
-    }
-    << (trWidgets) {
-        label1038_2, "", "ProxyLogin", EDITLINE, TEXT, ""
-    }
-    << (trWidgets) {
-        label1039, "", "ProxyPass", EDITLINE, TEXT, ""
-    };
-#endif
 }
 
 
