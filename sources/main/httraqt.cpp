@@ -157,7 +157,9 @@ HTTraQt::HTTraQt(QWidget* parent, Qt::WindowFlags flags)
 
     setWindowIcon(QIcon(main_xpm));
 
-    dirView->setModel(&model);
+    dModel.setReadOnly(true);
+    
+    dirView->setModel(&dModel);
 
     setCentralWidget(centralwidget);
 
@@ -277,8 +279,8 @@ bool HTTraQt::rebuildWorkDirView()
     }
 
     dirView->reset();
-    dirView->setRootIndex(model.index(currentWorkDir));
-    model.refresh();
+    dirView->setRootIndex(dModel.index(currentWorkDir));
+    dModel.refresh();
 }
 
 
@@ -574,7 +576,7 @@ void HTTraQt::createActions()
     connect(openProjAct, SIGNAL(triggered()), this, SLOT(openProject()));
 
 //     saveProjAct->setShortcut ( tr ( "Ctrl+S" ) );
-    saveProjAct->setStatusTip(translateString(_SAVEPROJECT));
+    saveProjAct->setStatusTip(translateString("Save project"));
     connect(saveProjAct, SIGNAL(triggered()), this, SLOT(saveProject()));
 
 //     delProjAct->setShortcut ( tr ( "Ctrl+D" ) );

@@ -69,22 +69,22 @@ void buttonPanel::translate()
     switch (mainWidget->currentTab) {
         case 0: { // start tab
             nextButton->setText(translateString(_NEXT));
-            stopButton->setText(translateString(_QUIT));
+            stopButton->setText(translateString(_EXIT));
             break;
         }
         case 1: { // select proj tab
             nextButton->setText(translateString(_NEXT));
-            stopButton->setText(translateString(_QUIT));
+            stopButton->setText(translateString(_EXIT));
             break;
         }
         case 2: { // options tab
             nextButton->setText(translateString(_NEXT));
-            stopButton->setText(translateString(_QUIT));
+            stopButton->setText(translateString(_EXIT));
             break;
         }
         case 3: { // confirm tab
             nextButton->setText(translateString(_READY));
-            stopButton->setText(translateString(_QUIT));
+            stopButton->setText(translateString(_EXIT));
             break;
         }
         case 4: { // progress tab
@@ -94,7 +94,7 @@ void buttonPanel::translate()
         }
         case 5: { // log tab
             nextButton->setText(translateString(_READY));
-            stopButton->setText(translateString(_QUIT));
+            stopButton->setText(translateString(_EXIT));
             break;
         }
         default:

@@ -246,7 +246,7 @@ class HTTraQt: public QMainWindow, public Ui_MainWindow
         QStringList translateTable;
         QString currentProject;
         QStringList langFiles;
-        QDirModel model;
+        QDirModel dModel;
 
         QMutex mutex;
         QString currentOptionsFile;
