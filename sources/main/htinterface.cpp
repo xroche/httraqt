@@ -669,7 +669,7 @@ void httraq_main()
 
 
         string cmdPar = mainWidget->cmdOpt.toAscii().data();
-        qDebug() << mainWidget->cmdOpt;
+//         qDebug() << mainWidget->cmdOpt;
         // couper en morceaux
         char **argv;
         int argvAlloc = 1024;

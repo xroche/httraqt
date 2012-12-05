@@ -66,18 +66,18 @@ OptionsTab::OptionsTab(QWidget *parent)
 void OptionsTab::removeSpaceLines()
 {
     disconnect(textEdit, SIGNAL(textChanged ()), this, SLOT(removeSpaceLines()));
-    
+
     QStringList sl;
     QString t = textEdit->toPlainText();
     sl = t.split("\n");
     t = "";
     foreach(QString entry, sl) {
-        if (entry.length()>0){
-           t = t + entry + "\n";
+        if (entry.length() > 0) {
+            t = t + entry + "\n";
         }
     }
     textEdit->setText(t);
-    
+
     connect(textEdit, SIGNAL(textChanged ()), this, SLOT(removeSpaceLines()));
 }
 
@@ -106,7 +106,7 @@ void OptionsTab::updateLastAction()
     // il existe déja un cache précédent.. renommer
     if (QFile::exists(dirName + "/hts-cache/new.zip") ||
             ((QFile::exists(dirName + "/hts-cache/new.dat")) && (QFile::exists(dirName + "/hts-cache/new.ndx")))) {
-        if (!QFile::exists(dirName + "/hts-cache/interrupted.lock") && !QFile::exists(dirName + "/hts-cache/hts-in_progress.lock")) {
+        if (!QFile::exists(dirName + "/hts-cache/interrupted.lock") && !QFile::exists(dirName + "/hts-in_progress.lock")) {
             label07->setCurrentIndex(LAST_ACTION);
         } else {
             label07->setCurrentIndex(LAST_ACTION - 1);

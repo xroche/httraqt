@@ -854,16 +854,6 @@ void HTTraQt::onStopAll()
 }
 
 
-void HTTraQt::viewLog()
-{
-}
-
-
-void HTTraQt::viewErrorLog()
-{
-}
-
-
 void HTTraQt::viewTransfers()
 {
 }
@@ -1346,8 +1336,8 @@ void HTTraQt::activatePage(int pageNum)
             QString prDir;
             prDir =  currentWorkDir + "/" + currentProject + "/";
 
-            if (QFile::exists(prDir + "hts-cache/hts-in_progress.lock") == true) {
-                renameOldToNew(); // if program has crashed
+            if (QFile::exists(prDir + "hts-in_progress.lock") == true) {
+                renameOldToNew(); // crash detection!
             }
 
             //actions
@@ -1409,9 +1399,7 @@ int HTTraQt::removeFolder(QDir & dir)
 {
     int res = 0;
     //list of dirs
-    QStringList lstDirs  = dir.entryList(QDir::Dirs  |
-                                         QDir::AllDirs |
-                                         QDir::NoDotAndDotDot);
+    QStringList lstDirs  = dir.entryList(QDir::Dirs | QDir::AllDirs | QDir::NoDotAndDotDot);
     //file list
     QStringList lstFiles = dir.entryList(QDir::Files);
     //rm files
@@ -1434,6 +1422,44 @@ int HTTraQt::removeFolder(QDir & dir)
     }
 
     return res;
+}
+
+
+void HTTraQt::viewLog()
+{
+    QString name = currentWorkDir + "/" + currentProject + "/"  "hts-log.txt";
+
+    // fichier log existe ou on est télécommandé par un !
+    if (QFile::exists(name) == true ) {
+        QDesktopServices::openUrl(QUrl::fromLocalFile(qPrintable( name )));
+        return;
+    }
+
+    name = currentWorkDir + "/" + currentProject + "/"  "hts-err.txt";
+
+    if (QFile::exists(name) == true ) {
+        QDesktopServices::openUrl(QUrl::fromLocalFile(qPrintable( name )));
+        return;
+    }
+
+    QString l = translateString(_NOLOGFILES);
+    l.replace("%s", currentProject);
+    QMessageBox::warning(this, translateString(_ERROR), l);
+}
+
+
+void HTTraQt::viewErrorLog()
+{
+    QString name = currentWorkDir + "/" + currentProject + "/"  "hts-err.txt";
+
+    if (QFile::exists(name) == true ) {
+        QDesktopServices::openUrl(QUrl::fromLocalFile(qPrintable( name )));
+        return;
+    }
+
+    QString l = translateString(_NOLOGFILES);
+    l.replace("%s", currentProject);
+    QMessageBox::warning(this, translateString(_ERROR), l);
 }
 
 
