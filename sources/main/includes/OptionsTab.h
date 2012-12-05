@@ -40,6 +40,7 @@ class OptionsTab: public QWidget, public Ui_OptionsTab
         void onSetOptions();
         void onURLList();
         void showHelp();
+        void onCaptureUrl();
         void onAddURL();
         QString getAndTestUrlString(const QString st);
 

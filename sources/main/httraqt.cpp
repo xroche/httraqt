@@ -158,7 +158,7 @@ HTTraQt::HTTraQt(QWidget* parent, Qt::WindowFlags flags)
     setWindowIcon(QIcon(main_xpm));
 
     dModel.setReadOnly(true);
-    
+
     dirView->setModel(&dModel);
 
     setCentralWidget(centralwidget);

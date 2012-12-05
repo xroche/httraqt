@@ -32,9 +32,8 @@ class InsertUrlDialog: public QDialog, public Ui_InsertUrlDialog
         InsertUrlDialog(QWidget *parent = 0);
 
     public slots:
-        virtual void onOk();
-        virtual void onCaptureUrl();
-        virtual void translate();
+        void onOk();
+        void translate();
 
     public:
         QString m_urllogin;

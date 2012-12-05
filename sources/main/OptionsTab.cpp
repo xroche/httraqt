@@ -56,8 +56,26 @@ OptionsTab::OptionsTab(QWidget *parent)
 
     connect(label01, SIGNAL(clicked()), this, SLOT(onSetOptions()));
     connect(label04, SIGNAL(clicked()), this, SLOT(onAddURL()));
+    connect(label05_2, SIGNAL(clicked()), this, SLOT(onCaptureUrl()));
     connect(label12, SIGNAL(clicked()), this, SLOT(onURLList()));
     connect(label07, SIGNAL(activated(int)), this, SLOT(showHelp()));
+}
+
+
+void OptionsTab::onCaptureUrl()
+{
+    QClipboard *clipboard = QApplication::clipboard();
+    QString originalText = clipboard->text();
+
+    originalText = getAndTestUrlString(originalText);
+    originalText += "\n";
+
+    if (originalText.length() > 0) {
+        QString st = textEdit->toPlainText();
+        st = st + originalText;
+
+        textEdit->setText(st);
+    }
 }
 
 
@@ -91,6 +109,9 @@ void OptionsTab::translate()
     QStringList lCombo = tlist.split("\n");
     label07->clear();
     label07->insertItems(0, lCombo);
+
+    label05_2->setText(translateString("Get from the clipboard:"));
+    label->setText(translateString(_CAPTURL));
 
     label01->setText(translateString(_SET_OPT));
     label02->setText(translateString(_ACTION));

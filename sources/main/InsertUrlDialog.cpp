@@ -32,7 +32,6 @@ InsertUrlDialog::InsertUrlDialog(QWidget *parent)
 
     connect(label2, SIGNAL(clicked()), this, SLOT(close()));
     connect(label1, SIGNAL(clicked()), this, SLOT(onOk()));
-    connect(label3, SIGNAL(clicked()), this, SLOT(onCaptureUrl()));
 
     translate();
 }
@@ -43,8 +42,6 @@ void InsertUrlDialog::translate()
     groupBox->setTitle(translateString(_AUTH));
     label1226->setText(translateString(_LOGIN));
     label1227->setText(translateString(_PASS));
-    label1228->setText(translateString("Get from the clipboard:"));
-    label3->setText(translateString(_CAPTURL));
     label2->setText(translateString(_CANCEL));
     label1->setText(translateString(_OK));
 }
@@ -58,15 +55,6 @@ void InsertUrlDialog::onOk()
     reject();
 }
 
-
-void InsertUrlDialog::onCaptureUrl()
-{
-    QClipboard *clipboard = QApplication::clipboard();
-    QString originalText = clipboard->text();
-
-    label1234->setText(originalText);
-//   delete clipboard;
-}
 
 
 
