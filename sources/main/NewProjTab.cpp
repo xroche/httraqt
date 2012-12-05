@@ -45,10 +45,10 @@ NewProjTab::NewProjTab(QWidget* parent, Qt::WFlags fl)
 
 void NewProjTab::translate()
 {
-    label01->setText(translateString("Project name:"));
-    label02->setText(translateString("Project category:"));
-    label04->setText(translateString("Base path:"));
-    label03->setText(translateString("Type a new project name, \nor select existing project to update/resume"));
+    label01->setText(translateString(_PROJNAME));
+    label02->setText(translateString(_PROJCAT));
+    label04->setText(translateString(_BASEPATH));
+    label03->setText(translateString(_TYPENEWPROJ));
 }
 
 
@@ -63,7 +63,7 @@ bool NewProjTab::testIt()
     QString baseDir = editBasePath->text();
 
     if (baseDir.length() <= 0) {
-        QMessageBox::critical(this, "No directory", translateString("Type a new project name, \nor select existing project to update/resume"));
+        QMessageBox::critical(this, "No directory", translateString(_TYPENEWPROJ));
         return (false);
     }
 
@@ -81,7 +81,7 @@ bool NewProjTab::testIt()
     QString projName = comboProjName->currentText();
 
     if (projName.length() <= 0) {
-        QMessageBox::critical(this, "No project", translateString("Type a new project name, \nor select existing project to update/resume"));
+        QMessageBox::critical(this, "No project", translateString(_TYPENEWPROJ));
         return (false);
     }
 
@@ -195,7 +195,7 @@ void NewProjTab::workDirChanged()
 
 void NewProjTab::onSelectBatchFile()
 {
-    QString s = QFileDialog::getOpenFileName(this, tr("Choose a file"), mainWidget->currentWorkDir, "Text (*.txt)");
+    QString s = QFileDialog::getOpenFileName(this, translateString("Choose a file"), mainWidget->currentWorkDir, "Text (*.txt)");
 }
 
 
@@ -242,7 +242,7 @@ void NewProjTab::projectInfoSelected()
         label03->setText(translateString("New project"));
 
     } else {
-        label03->setText(translateString("Type a new project name, \nor select existing project to update/resume"));
+        label03->setText(translateString(_TYPENEWPROJ));
     }
 
     mainWidget->getOptions();
@@ -271,8 +271,8 @@ void NewProjTab::changeProjname(QString stl)      //kompletter name
     //
 
     if (stl.length() == 0 || stl.length() > HTS_URLMAXSIZE) {
-        label03->setText(translateString("Type a new project name, \nor select existing project to update/resume"));
-        label01->setText(translateString("Project name:"));
+        label03->setText(translateString(_TYPENEWPROJ));
+        label01->setText(translateString(_PROJNAME));
     } else {
         st = editBasePath->text(); // current Directory
 
@@ -289,7 +289,7 @@ void NewProjTab::changeProjname(QString stl)      //kompletter name
             mainWidget->GetProfile("Category", stl);
             //
             label03->setText(st);
-            label01->setText(translateString("Project name:"));
+            label01->setText(translateString(_PROJNAME));
 
         } else {
 //             mainWidget->readSettings(true);

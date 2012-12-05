@@ -45,7 +45,7 @@ void buttonPanel::onStop()
 
     // progress tab
     if (mainWidget->currentTab == 4) {
-        if (QMessageBox::question(this, "Stop?", translateString("Stop HTTraQt?"), QMessageBox::Ok | QMessageBox::Cancel) == QMessageBox::Ok) {
+        if (QMessageBox::question(this, "Stop?", translateString(_STOPPROG), QMessageBox::Ok | QMessageBox::Cancel) == QMessageBox::Ok) {
             mainWidget->onStopAll();
         }
 

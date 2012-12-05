@@ -83,7 +83,12 @@ void ProgressTab::translate()
     l_errors->setText(translateString(_ERRORS));
 
     QStringList horzHeaders;
-    horzHeaders << translateString(_OP) << QString(translateString(_FILE) + "/" + translateString(_PROGR)) << translateString(_SIZE) << translateString(_PAUSE) << translateString(_CANCEL);
+    horzHeaders << translateString(_OP)
+                << QString(translateString(_FILE) + "/" + translateString(_PROGR))
+                << translateString(_SIZE)
+                << translateString(_PAUSE)
+                << translateString(_CANCEL);
+
     tableWidget->setHorizontalHeaderLabels(horzHeaders);
     tableWidget->setColumnWidth(0, 120);
     tableWidget->setColumnWidth(1, 300);

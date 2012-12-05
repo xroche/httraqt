@@ -171,7 +171,6 @@
     <addaction name="delProjAct"/>
     <addaction name="separator"/>
     <addaction name="browsProjAct"/>
-    <addaction name="recentAct"/>
     <addaction name="exitAct"/>
    </widget>
    <widget class="QMenu" name="menuPreferences">

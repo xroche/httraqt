@@ -50,8 +50,8 @@ using namespace std;
 
 // #define HTS_URLMAXSIZE      4096
 #define PROGRAM_NAME        "HTTraQt"
-#define PROGRAM_VERSION     "v.1.0, rc5"
-#define PROGRAM_DATE        "30 nov 2012"
+#define PROGRAM_VERSION     "v.0.99.2"
+#define PROGRAM_DATE        "06 dec 2012"
 #define PROGRAM_FULL_NAME   "HTTraQt Website Copier %s (Qt4 based)"
 
 #define LAST_ACTION 6
@@ -160,7 +160,7 @@ class HTTraQt: public QMainWindow, public Ui_MainWindow
         void openProject();
         void deleteProject();
         void browseSites();
-        void recent();
+//         void recent();
         void setLang(QAction* mnu);
         void quit();
         void loadDefaultOptions();

@@ -142,7 +142,7 @@ void OptionsTab::showHelp()
 void OptionsTab::onURLList()
 {
     QString str = translateString(_URLLIST);
-    QString name = QFileDialog::getOpenFileName(this, tr("Open File"), mainWidget->currentWorkDir, str);
+    QString name = QFileDialog::getOpenFileName(this, translateString("Open File"), mainWidget->currentWorkDir, str);
 
     if (name == "" || name == "/" || name == "\\") {
         return;

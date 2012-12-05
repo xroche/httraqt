@@ -575,8 +575,7 @@ int  wrapper_loop(void *carg, httrackp *opt, lien_back* back, int back_max, int 
 
     mainWidget->mutex.unlock();
 
-    mainWidget->SInfo.refresh = 1;//back_index;
-//     mainWidget->progressRefresh();
+    mainWidget->SInfo.refresh = 1;
 
     return (mainWidget->termine == 0);
 }
@@ -704,6 +703,9 @@ void httraq_main()
         }
 
         r = hts_main2(argc, argv, mainWidget->global_opt);
+
+        sleep(1);
+        free(argv);
     }
 
     mainWidget->termine = 1;

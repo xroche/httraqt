@@ -476,9 +476,14 @@ void HTTraQt::onEndMirror()
             oldSize = oldF.size();
             newSize = newF.size();
         }
+
+        if (oldSize > 0 && newSize > 0) {
+            break;
+        }
     }
 
-    if (oldSize == -1 && newSize == -1) {
+    if (oldSize == -1 || newSize == -1) {
+        QMessageBox::warning(this, translateString("Error"), translateString(_MIRROR_ERR));
         return; // nothing was found
     }
 
@@ -494,10 +499,6 @@ void HTTraQt::onEndMirror()
             }
         }
     }
-
-//     else if (hts_is_exiting(global_opt) == 2) {     /* No connection! */
-//         QMessageBox::warning(this, translateString("Error"), translateString(_MIRROR_ERR));
-//     }
 }
 
 void HTTraQt::contextMenuEvent(QContextMenuEvent *)
@@ -573,7 +574,7 @@ void HTTraQt::createActions()
     connect(openProjAct, SIGNAL(triggered()), this, SLOT(openProject()));
 
 //     saveProjAct->setShortcut ( tr ( "Ctrl+S" ) );
-    saveProjAct->setStatusTip(translateString("Save project"));
+    saveProjAct->setStatusTip(translateString(_SAVEPROJECT));
     connect(saveProjAct, SIGNAL(triggered()), this, SLOT(saveProject()));
 
 //     delProjAct->setShortcut ( tr ( "Ctrl+D" ) );
@@ -599,8 +600,8 @@ void HTTraQt::createActions()
     connect(loadOptAct, SIGNAL(triggered()), this, SLOT(loadOptionsFromFile()));
 
 //     recentAct->setShortcut ( tr ( "Ctrl+R" ) );
-    recentAct->setStatusTip(translateString("Recent file"));
-    connect(recentAct, SIGNAL(triggered()), this, SLOT(recent()));
+//     recentAct->setStatusTip(translateString("Recent file"));
+//     connect(recentAct, SIGNAL(triggered()), this, SLOT(recent()));
 
 //     exitAct->setShortcut ( tr ( "Ctrl+X" ) );
     exitAct->setStatusTip(translateString("Exit"));
@@ -680,9 +681,9 @@ void HTTraQt::browseSites()
 }
 
 
-void HTTraQt::recent()
-{
-}
+// void HTTraQt::recent()
+// {
+// }
 
 
 void HTTraQt::loadDefaultOptions()
@@ -1716,7 +1717,7 @@ void HTTraQt::translateActions()
     translateActions(loadOptAct,  "Load options...");
 //     loadOptAct->setStatusTip ( tr ( "Load options..." ) );
 
-    translateActions(recentAct, "Recent file");
+//     translateActions(recentAct, "Recent file");
 //     recentAct->setStatusTip ( tr ( "Recent file" ) );
 
     translateActions(saveOptAsAct, "Save options as...");
@@ -1762,7 +1763,7 @@ void HTTraQt::translateActions()
 void HTTraQt::quit()
 {
     int ans;
-    ans = QMessageBox::question(this, "Exit?", translateString("Do you really want to quit HTTraQt Website Copier?"), QMessageBox::No | QMessageBox::Yes);
+    ans = QMessageBox::question(this, translateString(_QUIT), translateString(_REALLYQUIT), QMessageBox::No | QMessageBox::Yes);
 
     if (ans != QMessageBox::Yes) {
         return;
@@ -1778,7 +1779,7 @@ void HTTraQt::quit()
 void HTTraQt::closeEvent(QCloseEvent* ce)
 {
     int ans;
-    ans = QMessageBox::question(this, "Exit?", translateString("Do you really want to quit HTTraQt Website Copier?"), QMessageBox::No | QMessageBox::Yes);
+    ans = QMessageBox::question(this, translateString(_QUIT), translateString(_REALLYQUIT), QMessageBox::No | QMessageBox::Yes);
 
     if (ans != QMessageBox::Yes) {
         return;
