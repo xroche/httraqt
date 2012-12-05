@@ -484,7 +484,11 @@ void HTTraQt::onEndMirror()
         }
     }
 
-    if (oldSize == -1 || newSize == -1) {
+    if (oldSize == -1) { // nothing to overwrite, project was new
+        return;
+    }
+
+    if (newSize == -1) {
         QMessageBox::warning(this, translateString("Error"), translateString(_MIRROR_ERR));
         return; // nothing was found
     }
