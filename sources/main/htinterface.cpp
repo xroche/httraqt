@@ -649,7 +649,6 @@ void httraq_main()
 //     __try
 // #endif
     {
-
         htswrap_add(mainWidget->global_opt, "init", (void*)wrapper_init);
         htswrap_add(mainWidget->global_opt, "uninit", (void*) wrapper_uninit);
         htswrap_add(mainWidget->global_opt, "start", (void*) wrapper_start);
@@ -670,7 +669,7 @@ void httraq_main()
 
 
         string cmdPar = mainWidget->cmdOpt.toAscii().data();
-//         qDebug() << mainWidget->cmdOpt;
+        qDebug() << mainWidget->cmdOpt;
         // couper en morceaux
         char **argv;
         int argvAlloc = 1024;

@@ -2739,7 +2739,7 @@ void HTTraQt::cmdArgumentsOptions()
 
     QString url, urllist;
     GetProfile("CurrentUrl", url);
-    url.replace("\n", "");
+    url.replace("\n", " ");
     url.simplified();
 
     GetProfile("CurrentURLList", urllist);
