@@ -59,6 +59,26 @@ OptionsTab::OptionsTab(QWidget *parent)
     connect(label05_2, SIGNAL(clicked()), this, SLOT(onCaptureUrl()));
     connect(label12, SIGNAL(clicked()), this, SLOT(onURLList()));
     connect(label07, SIGNAL(activated(int)), this, SLOT(showHelp()));
+    connect(textEdit, SIGNAL(textChanged ()), this, SLOT(removeSpaceLines()));
+}
+
+
+void OptionsTab::removeSpaceLines()
+{
+    disconnect(textEdit, SIGNAL(textChanged ()), this, SLOT(removeSpaceLines()));
+    
+    QStringList sl;
+    QString t = textEdit->toPlainText();
+    sl = t.split("\n");
+    t = "";
+    foreach(QString entry, sl) {
+        if (entry.length()>0){
+           t = t + entry + "\n";
+        }
+    }
+    textEdit->setText(t);
+    
+    connect(textEdit, SIGNAL(textChanged ()), this, SLOT(removeSpaceLines()));
 }
 
 
