@@ -587,9 +587,10 @@ void HTTraQt::createActions()
 //     delProjAct->setStatusTip(translateString("Delete a project"));
 //     connect(delProjAct, SIGNAL(triggered()), this, SLOT(deleteProject()));
 
+
 //     browsProjAct->setShortcut ( tr ( "Ctrl+B" ) );
-    browsProjAct->setStatusTip(translateString("Browse exists projects"));
-    connect(browsProjAct, SIGNAL(triggered()), this, SLOT(browseSites()));
+//     browsProjAct->setStatusTip(translateString("Browse exists projects"));
+//     connect(browsProjAct, SIGNAL(triggered()), this, SLOT(browseSites()));
 
 //     loadDefOptAct->setShortcut ( tr ( "Ctrl+L" ) );
     loadDefOptAct->setStatusTip(translateString("Load default options"));
@@ -682,9 +683,9 @@ void HTTraQt::saveProject()
 // }
 
 
-void HTTraQt::browseSites()
-{
-}
+// void HTTraQt::browseSites()
+// {
+// }
 
 
 // void HTTraQt::recent()
@@ -1729,7 +1730,7 @@ void HTTraQt::translateActions()
 //     translateActions(delProjAct, "&amp;Delete...");
 //     delProjAct->setStatusTip ( tr ( "Delete a project" ) );
 
-    translateActions(browsProjAct, "&amp;Browse sites...");
+//     translateActions(browsProjAct, "&amp;Browse sites...");
 //     browsProjAct->setStatusTip ( tr ( "Browse exists projects" ) );
 
     translateActions(exitAct, "Exit");

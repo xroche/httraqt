@@ -159,7 +159,7 @@ class HTTraQt: public QMainWindow, public Ui_MainWindow
         void newProject();
         void openProject();
 //         void deleteProject();
-        void browseSites();
+//         void browseSites();
 //         void recent();
         void setLang(QAction* mnu);
         void quit();
