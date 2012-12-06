@@ -168,7 +168,6 @@
     <addaction name="newProjAct"/>
     <addaction name="openProjAct"/>
     <addaction name="saveProjAct"/>
-    <addaction name="delProjAct"/>
     <addaction name="separator"/>
     <addaction name="browsProjAct"/>
     <addaction name="exitAct"/>
