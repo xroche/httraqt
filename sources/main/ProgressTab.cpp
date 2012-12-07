@@ -71,7 +71,7 @@ void ProgressTab::translate()
     tableWidget->setColumnHidden(4 , true);
     tableWidget->setRowCount(NStatsBuffer);
 
-    l_process->setText(translateString(_INPROGRESS));
+    l_process->setText(translateString(_INPROGRESS) + " " + mainWidget->currentProject);
     groupBox->setTitle(translateString(_INFO));
     l_saved->setText(translateString(_BYTESSAVED));
     l_time->setText(translateString(_TIME));
@@ -221,8 +221,10 @@ void ProgressTab::inProcessRefresh()
 
     float mbytes = mainWidget->SInfo.stat_bytes / 1e6;
 
-    if (mbytes > 1.0) {
+    if (mbytes > 1.0 && mbytes < 1024.0) {
         i0->setText(QString().sprintf("%.2f MB", mbytes));       // bytes
+    } else if (mbytes > 1024.0) {
+        i0->setText(QString().sprintf("%.4f GB", mbytes / 1024.0));     // bytes
     } else {
         i0->setText(QString::number(mainWidget->SInfo.stat_bytes));
     }
