@@ -13,22 +13,6 @@
   <property name="windowTitle">
    <string>Form</string>
   </property>
-  <widget class="QCheckBox" name="label1021_3">
-   <property name="geometry">
-    <rect>
-     <x>20</x>
-     <y>117</y>
-     <width>143</width>
-     <height>21</height>
-    </rect>
-   </property>
-   <property name="text">
-    <string>gif, jpg, png, tif, bmp</string>
-   </property>
-   <property name="shortcut">
-    <string>Alt+J</string>
-   </property>
-  </widget>
   <widget class="QLabel" name="scanList">
    <property name="geometry">
     <rect>
@@ -91,22 +75,6 @@
     <bool>true</bool>
    </property>
   </widget>
-  <widget class="QCheckBox" name="label1023">
-   <property name="geometry">
-    <rect>
-     <x>308</x>
-     <y>117</y>
-     <width>198</width>
-     <height>21</height>
-    </rect>
-   </property>
-   <property name="text">
-    <string>mov, mpg, mpeg, avi, asf, mp3..</string>
-   </property>
-   <property name="shortcut">
-    <string>Alt+V</string>
-   </property>
-  </widget>
   <widget class="QLabel" name="label1198">
    <property name="geometry">
     <rect>
@@ -125,22 +93,6 @@
    </property>
    <property name="wordWrap">
     <bool>true</bool>
-   </property>
-  </widget>
-  <widget class="QCheckBox" name="label1022_2">
-   <property name="geometry">
-    <rect>
-     <x>163</x>
-     <y>117</y>
-     <width>132</width>
-     <height>21</height>
-    </rect>
-   </property>
-   <property name="text">
-    <string>zip, tar, tgz, gz, rar..</string>
-   </property>
-   <property name="shortcut">
-    <string>Alt+Z</string>
    </property>
   </widget>
   <widget class="QGroupBox" name="groupAddScan">
@@ -174,14 +126,14 @@
    <widget class="QPushButton" name="label1094">
     <property name="geometry">
      <rect>
-      <x>380</x>
+      <x>459</x>
       <y>20</y>
-      <width>110</width>
+      <width>31</width>
       <height>23</height>
      </rect>
     </property>
     <property name="text">
-     <string>Exclude</string>
+     <string>-</string>
     </property>
     <property name="shortcut">
      <string>Alt+E</string>
@@ -190,14 +142,14 @@
    <widget class="QPushButton" name="label1093">
     <property name="geometry">
      <rect>
-      <x>380</x>
+      <x>459</x>
       <y>53</y>
-      <width>110</width>
+      <width>31</width>
       <height>23</height>
      </rect>
     </property>
     <property name="text">
-     <string>Include</string>
+     <string>+</string>
     </property>
     <property name="shortcut">
      <string/>
@@ -208,7 +160,7 @@
      <rect>
       <x>181</x>
       <y>20</y>
-      <width>187</width>
+      <width>261</width>
       <height>23</height>
      </rect>
     </property>
@@ -218,7 +170,7 @@
      <rect>
       <x>181</x>
       <y>53</y>
-      <width>187</width>
+      <width>261</width>
       <height>23</height>
      </rect>
     </property>
@@ -262,6 +214,55 @@ Example: +*.zip -www.*.com -www.*.edu/cgi-bin/*.cgi</string>
    <property name="wordWrap">
     <bool>true</bool>
    </property>
+  </widget>
+  <widget class="QWidget" name="layoutWidget">
+   <property name="geometry">
+    <rect>
+     <x>20</x>
+     <y>117</y>
+     <width>511</width>
+     <height>23</height>
+    </rect>
+   </property>
+   <layout class="QHBoxLayout" name="horizontalLayout">
+    <item>
+     <widget class="QCheckBox" name="label1021_3">
+      <property name="text">
+       <string>Pictures</string>
+      </property>
+      <property name="shortcut">
+       <string>Alt+J</string>
+      </property>
+     </widget>
+    </item>
+    <item>
+     <widget class="QCheckBox" name="label1022_2">
+      <property name="text">
+       <string>Archives</string>
+      </property>
+      <property name="shortcut">
+       <string>Alt+Z</string>
+      </property>
+     </widget>
+    </item>
+    <item>
+     <widget class="QCheckBox" name="label1023">
+      <property name="text">
+       <string>Multimedia</string>
+      </property>
+      <property name="shortcut">
+       <string>Alt+V</string>
+      </property>
+     </widget>
+    </item>
+    <item>
+     <widget class="QCheckBox" name="label1023_2">
+      <property name="text">
+       <string>Documents</string>
+      </property>
+     </widget>
+    </item>
+   </layout>
   </widget>
  </widget>
  <resources/>

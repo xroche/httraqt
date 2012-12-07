@@ -51,6 +51,7 @@ class optionsRulez : public QWidget, private Ui::rulezForm
 
     protected slots:
         void onPictInc();
+        void onDocInc();
         void onArcInc();
         void onMediaInc();
         void onIncludedLinks();

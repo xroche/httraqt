@@ -41,6 +41,7 @@ optionsRulez::optionsRulez(QWidget* parent, Qt::WFlags fl)
     connect(label1021_3, SIGNAL(clicked()), this, SLOT(onPictInc()));
     connect(label1022_2, SIGNAL(clicked()), this, SLOT(onArcInc()));
     connect(label1023, SIGNAL(clicked()), this, SLOT(onMediaInc()));
+    connect(label1023_2, SIGNAL(clicked()), this, SLOT(onDocInc()));
     connect(label1094, SIGNAL(clicked()), this, SLOT(onIncludedLinks()));
     connect(label1093, SIGNAL(clicked()), this, SLOT(onExcludedLinks()));
 
@@ -64,8 +65,10 @@ void optionsRulez::initTextPoints()
         {label1198, _TIP_GIF, "", LABEL, NOTYPE, 0},
         {scanList, "", _CARD_FILTER, LABEL, TEXT, ""},
         {groupAddScan, _ADD_SCAN_RULE, "", GROUPBOX, NOTYPE, 0},
-        {label1094, _INCL_LINKS, "", BUTTON, NOTYPE, 0},
-        {label1093, _EXCL_LINKS, "", BUTTON, NOTYPE, 0}
+        {label1023_2, "Documents", "", LABEL, NOTYPE, 0},
+        {label1022_2, "Archives", "", LABEL, NOTYPE, 0},
+        {label1021_3, "Images", "", LABEL, NOTYPE, 0},
+        {label1023, "Multimedia", "", LABEL, NOTYPE, 0}
     };
 }
 
@@ -89,7 +92,7 @@ void optionsRulez::getScanRulezFromGUI()
 void optionsRulez::onPictInc()
 {
     QString editString = scanList->text();
-    QString ext = "+*.gif +*.jpg +*.png +*.tif +*.bmp";
+    QString ext = "+*.gif +*.jpg +*.png +*.jpeg +*.ico +*.tif +*.bmp";
     QStringList lExt = ext.split(" ");
 
     if (label1021_3->isChecked() == TRUE) {
@@ -110,10 +113,36 @@ void optionsRulez::onPictInc()
     scanList->setText(editString);
 }
 
+
+void optionsRulez::onDocInc()
+{
+    QString editString = scanList->text();
+    QString ext = "+*.odt +*.tex +*.doc +*.docx +*.rtf +*.txt";
+    QStringList lExt = ext.split(" ");
+
+    if (label1021_3->isChecked() == TRUE) {
+        for (QStringList::Iterator i = lExt.begin(); i != lExt.end(); i++) {
+            if (editString.contains(*i) == false) {
+                editString = (*i) + " " + editString;
+            }
+        }
+
+    } else {
+        for (QStringList::Iterator i = lExt.begin(); i != lExt.end(); i++) {
+            if (editString.contains(*i) == true) {
+                editString.remove(((*i) + " "));
+            }
+        }
+    }
+
+    scanList->setText(editString);
+}
+
+
 void optionsRulez::onArcInc()
 {
     QString editString = scanList->text();
-    QString ext = "+*.zip +*.tar +*.tgz +*.gz +*.rar +*.z +*.exe";
+    QString ext = "+*.zip +*.tar +*.tgz +*.gz +*.rar +*.z +*.exe +*.7z";
     QStringList lExt = ext.split(" ");
 
     if (label1022_2->isChecked() == TRUE) {
@@ -136,7 +165,7 @@ void optionsRulez::onArcInc()
 void optionsRulez::onMediaInc()
 {
     QString editString = scanList->text();
-    QString ext = "+*.mov +*.mpg +*.mpeg +*.avi +*.asf +*.mp3 +*.mp2 +*.rm +*.wav +*.vob +*.qt +*.vid +*.ac3 +*.wma +*.wmv";
+    QString ext = "+*.mov +*.mpg +*.mpeg +*.avi +*.asf +*.mp3 +*.mp2 +*.rm +*.wav +*.vob +*.mkv +*.qt +*.swf +*.vid +*.ac3 +*.wma +*.wmv";
     QStringList lExt = ext.split(" ");
 
     if (label1023->isChecked() == TRUE) {
@@ -166,6 +195,10 @@ void optionsRulez::onExcludedLinks()
 
     if (le == "") {
         return;
+    }
+
+    if (le.indexOf("*.") >= 0) {
+        le.remove("*.");
     }
 
     switch (action) {
@@ -243,6 +276,10 @@ void optionsRulez::onIncludedLinks()
 
     if (le == "") {
         return;
+    }
+
+    if (le.indexOf("*.") >= 0) {
+        le.remove("*.");
     }
 
     switch (action) {
