@@ -199,12 +199,16 @@ void OptionsDialog::setToGUI()
                 ((QPushButton*)(*ivec).wg)->setText(translateString((*ivec).gui_string));
                 break;
             case CHECKBOX: {
-                ((QCheckBox*)(*ivec).wg)->setText(translateString((*ivec).gui_string));
-
-                if ((*ivec).value == 1) {
-                    ((QCheckBox*)(*ivec).wg)->setCheckState(Qt::Checked);
+                if ((*ivec).opttype == TEXT) {
+                    ((QCheckBox*)(*ivec).wg)->setText(translateString((*ivec).gui_string));
                 } else {
-                    ((QCheckBox*)(*ivec).wg)->setCheckState(Qt::Unchecked);
+                    ((QCheckBox*)(*ivec).wg)->setText(translateString((*ivec).gui_string));
+
+                    if ((*ivec).value == 1) {
+                        ((QCheckBox*)(*ivec).wg)->setCheckState(Qt::Checked);
+                    } else {
+                        ((QCheckBox*)(*ivec).wg)->setCheckState(Qt::Unchecked);
+                    }
                 }
 
                 break;

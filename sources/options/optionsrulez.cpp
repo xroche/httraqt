@@ -65,10 +65,10 @@ void optionsRulez::initTextPoints()
         {label1198, _TIP_GIF, "", LABEL, NOTYPE, 0},
         {scanList, "", _CARD_FILTER, LABEL, TEXT, ""},
         {groupAddScan, _ADD_SCAN_RULE, "", GROUPBOX, NOTYPE, 0},
-        {label1023_2, "Documents", "", LABEL, NOTYPE, 0},
-        {label1022_2, "Archives", "", LABEL, NOTYPE, 0},
-        {label1021_3, "Images", "", LABEL, NOTYPE, 0},
-        {label1023, "Multimedia", "", LABEL, NOTYPE, 0}
+        {label1023_2, "Documents", "", CHECKBOX, TEXT, 0},
+        {label1022_2, "Archives", "", CHECKBOX, TEXT, 0},
+        {label1021_3, "Images", "", CHECKBOX, TEXT, 0},
+        {label1023, "Multimedia", "", CHECKBOX, TEXT, 0}
     };
 }
 
@@ -95,7 +95,7 @@ void optionsRulez::onPictInc()
     QString ext = "+*.gif +*.jpg +*.png +*.jpeg +*.ico +*.tif +*.bmp";
     QStringList lExt = ext.split(" ");
 
-    if (label1021_3->isChecked() == TRUE) {
+    if (label1021_3->isChecked() == true) {
         for (QStringList::Iterator i = lExt.begin(); i != lExt.end(); i++) {
             if (editString.contains(*i) == false) {
                 editString = (*i) + " " + editString;
@@ -120,7 +120,7 @@ void optionsRulez::onDocInc()
     QString ext = "+*.odt +*.tex +*.doc +*.docx +*.rtf +*.txt";
     QStringList lExt = ext.split(" ");
 
-    if (label1021_3->isChecked() == TRUE) {
+    if (label1023_2->isChecked() == true) {
         for (QStringList::Iterator i = lExt.begin(); i != lExt.end(); i++) {
             if (editString.contains(*i) == false) {
                 editString = (*i) + " " + editString;
@@ -145,7 +145,7 @@ void optionsRulez::onArcInc()
     QString ext = "+*.zip +*.tar +*.tgz +*.gz +*.rar +*.z +*.exe +*.7z";
     QStringList lExt = ext.split(" ");
 
-    if (label1022_2->isChecked() == TRUE) {
+    if (label1022_2->isChecked() == true) {
         for (QStringList::Iterator i = lExt.begin(); i != lExt.end(); i++) {
             if (editString.contains(*i) == false) {
                 editString = (*i) + " " + editString;
@@ -168,7 +168,7 @@ void optionsRulez::onMediaInc()
     QString ext = "+*.mov +*.mpg +*.mpeg +*.avi +*.asf +*.mp3 +*.mp2 +*.rm +*.wav +*.vob +*.mkv +*.qt +*.swf +*.vid +*.ac3 +*.wma +*.wmv";
     QStringList lExt = ext.split(" ");
 
-    if (label1023->isChecked() == TRUE) {
+    if (label1023->isChecked() == true) {
         for (QStringList::Iterator i = lExt.begin(); i != lExt.end(); i++) {
             if (editString.contains(*i) == false) {
                 editString = (*i) + " " + editString;
