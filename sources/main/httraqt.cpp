@@ -105,6 +105,7 @@ void HTTraQt::launch()
     global_opt = hts_create_opt();
 
     timerProgressUpdate->start(100);
+    timerDirRefresh->start(10000); // ones per 10 seconds
 
     MyThread* mth;
     mth = new MyThread;
@@ -114,6 +115,13 @@ void HTTraQt::launch()
     connect(mth, SIGNAL(terminated ()), this, SLOT(threadFinished()));
 
     mth->start();
+}
+
+
+void HTTraQt::refreshDirModel()
+{
+    dModel.refresh();
+    statusBar()->showMessage(translateString("Update dir list"), 1000);
 }
 
 
@@ -144,8 +152,10 @@ HTTraQt::HTTraQt(QWidget* parent, Qt::WindowFlags flags)
     widgets[5] = new FinalTab(groupMain);
 
     timerProgressUpdate = new QTimer(this);
+    timerDirRefresh =  new QTimer(this);
 
     connect(timerProgressUpdate, SIGNAL(timeout()), widgets[4], SLOT(update()));
+    connect(timerDirRefresh, SIGNAL(timeout()), this, SLOT(refreshDirModel()));
 
     // flag de termination
 
@@ -237,6 +247,7 @@ void HTTraQt::threadFinished(void)
     onEndMirror();
 
     timerProgressUpdate->stop();
+    timerDirRefresh->stop();
 
     /* Aborted mirror or finished? */
     {
@@ -906,7 +917,7 @@ void HTTraQt::createToolBars()
 
 void HTTraQt::createStatusBar()
 {
-    statusBar()->showMessage(translateString("Ready"));
+    statusBar()->showMessage(translateString("Ready"), 2000);
 }
 
 

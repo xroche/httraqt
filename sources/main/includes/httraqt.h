@@ -149,6 +149,7 @@ class HTTraQt: public QMainWindow, public Ui_MainWindow
         void displayProgressMsg();
         void processFinished(int exitCode, QProcess::ExitStatus exitStatus);
         bool treeItemClicked(const QModelIndex &m);
+        void refreshDirModel();
 
     protected:
         void closeEvent(QCloseEvent *event);
@@ -206,6 +207,7 @@ class HTTraQt: public QMainWindow, public Ui_MainWindow
 
     public:
         QTimer *timerProgressUpdate;
+        QTimer *timerDirRefresh;
         QWidget *widgets[6];
         QVector<options> prOptions;
         buttonPanel* buttonsWidget;
