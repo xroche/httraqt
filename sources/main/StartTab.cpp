@@ -33,6 +33,7 @@ StartTab::StartTab(QWidget *parent)
     setupUi(this);
 
     label->setPixmap(QPixmap(httraq_xpm));
+    label->adjustSize();// resize(479, 100);
 
     guiText = label01->text();
 }

@@ -41,6 +41,9 @@ AboutDialog::AboutDialog(QWidget *parent)
     connect(toolButton, SIGNAL(clicked()), this, SLOT(onPayPal()));
     toolButton->setIcon(QIcon(btn_donate_xpm));
     label_2->setPixmap(QPixmap(httraq_xpm));
+    label_2->adjustSize();
+
+    adjustSize();
 }
 
 
