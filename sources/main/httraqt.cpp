@@ -459,6 +459,25 @@ void HTTraQt::renameOldToNew()
 }
 
 
+QString HTTraQt::sizeToText(long long int s)
+{
+    QString t;
+    if (s < 0){
+        return QString(" size is wrong!");
+    }
+    
+    if (s > 1024 && s < 1024 * 1024) {
+        t = QString::number(s / 1024) + " kB";
+    } else if (s > 1024 * 1024) {
+        t = QString::number(s / (1024*1024)) + " MB";
+    } else {
+        t = QString::number(s / 1024) + " B";
+    }
+
+    return t;
+}
+
+
 void HTTraQt::onEndMirror()
 {
     QStringList ext;
@@ -508,8 +527,11 @@ void HTTraQt::onEndMirror()
         if (QFile::exists(projectDir + "hts-cache/old.zip") ||
                 ((QFile::exists(projectDir + "hts-cache/old.dat")) && (QFile::exists(projectDir + "hts-cache/old.ndx")))) {
             QString info;
-            info = "\n\n" + translateString("File") + ": " + oldShort +  " " + translateString("size") + " = " + QString::number(oldSize / 1024) + " kB";
-            info += "\n" + translateString("File") + ": " + newShort +  " " + translateString("size") + " = " + QString::number(newSize / 1024) + " kB";
+            QString oldSizeTxt = sizeToText(oldSize);
+            QString newSizeTxt = sizeToText(newSize);
+
+            info = "\n\n" + translateString("File") + ": " + oldShort +  " " + translateString("size") + " = " + oldSizeTxt;
+            info += "\n" + translateString("File") + ": " + newShort +  " " + translateString("size") + " = " + newSizeTxt;
 
             if (QMessageBox::question(this, "Aborted", translateString(_MIRROR_ABORTED) + info, QMessageBox::Yes | QMessageBox::No) == QMessageBox::Yes) {
                 renameOldToNew();

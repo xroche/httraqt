@@ -157,6 +157,8 @@ void ProgressTab::inProcessRefresh()
     icn = false;//IsIconic();
     QString lnk;
 
+    l_process->setText(translateString(_INPROGRESS) + " " + mainWidget->currentProject);
+
     if (mainWidget->SInfo.stat_back) {
         lnk.sprintf("%d/%d (+%d)", mainWidget->SInfo.lien_n, mainWidget->SInfo.lien_tot - 1, mainWidget->SInfo.stat_back);
     } else {
