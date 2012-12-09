@@ -134,6 +134,13 @@ void OptionsDialog::getFromGUI()
 
                         break;
                     }
+                    case TEXTEDIT: {
+//                         if ((*ivec).opttype == TEXT) {
+                        (*ivec).value = ((QTextEdit*)(*ivec).wg)->toPlainText();
+//                         }
+//
+                        break;
+                    }
                     case RADIO: // not exists
                         break;
                     case GROUPBOX: {
@@ -192,6 +199,15 @@ void OptionsDialog::setToGUI()
                 } else {
                     ((QLabel*)(*ivec).wg)->setText(translateString((*ivec).value.toString()));
                 }
+
+                break;
+            }
+            case TEXTEDIT: {
+//                 if ((*ivec).opttype == NOTYPE) {
+//                     ((QTextEdit*)(*ivec).wg)->setText(translateString((*ivec).gui_string));
+//                 } else {
+                ((QTextEdit*)(*ivec).wg)->setText(translateString((*ivec).value.toString()));
+//                 }
 
                 break;
             }

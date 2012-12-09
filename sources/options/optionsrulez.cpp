@@ -38,12 +38,24 @@ optionsRulez::optionsRulez(QWidget* parent, Qt::WFlags fl)
     QStringList sl = t.split("\n");
     comboBox2008->addItems(sl);
 
+    QString ext = "+*.odt +*.tex +*.pdf +*.doc +*.docx +*.rtf +*.txt";
+    docExt = ext.split(" ");
+    ext = "+*.gif +*.jpg +*.png +*.jpeg +*.ico +*.tif +*.bmp";
+    imagExt = ext.split(" ");
+    ext = "+*.zip +*.tar +*.tgz +*.gz +*.rar +*.z +*.exe +*.7z";
+    arcExt = ext.split(" ");
+    ext = "+*.mov +*.mpg +*.mpeg +*.avi +*.asf +*.mp3 +*.mp2 +*.rm +*.wav +*.vob +*.mkv +*.qt +*.swf +*.vid +*.ac3 +*.wma +*.wmv";
+    multExt = ext.split(" ");
+//     setScanRulezToGUI();
+
     connect(label1021_3, SIGNAL(clicked()), this, SLOT(onPictInc()));
     connect(label1022_2, SIGNAL(clicked()), this, SLOT(onArcInc()));
     connect(label1023, SIGNAL(clicked()), this, SLOT(onMediaInc()));
     connect(label1023_2, SIGNAL(clicked()), this, SLOT(onDocInc()));
     connect(label1094, SIGNAL(clicked()), this, SLOT(onIncludedLinks()));
     connect(label1093, SIGNAL(clicked()), this, SLOT(onExcludedLinks()));
+
+    connect(scanList, SIGNAL(textChanged()), this, SLOT(setScanRulezToGUI()));
 
     opts = &((OptionsDialog*)(parentDialog))->_tabTextInfos;
 
@@ -63,7 +75,7 @@ void optionsRulez::initTextPoints()
         {textLabel1, _CRITERION, "", LABEL, NOTYPE, 0},
         {textLabel2, _STRING, "", LABEL, NOTYPE, 0},
         {label1198, _TIP_GIF, "", LABEL, NOTYPE, 0},
-        {scanList, "", _CARD_FILTER, LABEL, TEXT, ""},
+        {scanList, "", _CARD_FILTER, TEXTEDIT, TEXT, ""},
         {groupAddScan, _ADD_SCAN_RULE, "", GROUPBOX, NOTYPE, 0},
         {label1023_2, "Documents", "", CHECKBOX, TEXT, 0},
         {label1022_2, "Archives", "", CHECKBOX, TEXT, 0},
@@ -76,34 +88,46 @@ void optionsRulez::initTextPoints()
 void optionsRulez::setScanRulezToGUI()
 {
     QString st;
-    mainWidget->GetProfile(_CARD_FILTER, st);
-    scanList->setText(st);
+    disconnect(scanList, SIGNAL(textChanged()), this, SLOT(setScanRulezToGUI()));
+    st = scanList->toPlainText();
+
     // set the widgets
+    detectPictInc(st);
+    detectDocInc(st);
+    detectMediaInc(st);
+    detectArcInc(st);
+    connect(scanList, SIGNAL(textChanged()), this, SLOT(setScanRulezToGUI()));
 }
 
-void optionsRulez::getScanRulezFromGUI()
+
+void optionsRulez::detectPictInc(const QString &st)
 {
-    QString st;
-    st = scanList->text();
-    mainWidget->SetProfile(_CARD_FILTER, st);
+    QString editString = scanList->toPlainText();
+
+    for (QStringList::Iterator i = imagExt.begin(); i != imagExt.end(); i++) {
+        if (st.indexOf((*i)) < 0) {
+            return;
+        }
+    }
+
+    disconnect(label1021_3, SIGNAL(clicked()), this, SLOT(onPictInc()));
+    label1021_3->setChecked(true);
+    connect(label1021_3, SIGNAL(clicked()), this, SLOT(onPictInc()));
 }
 
 
 void optionsRulez::onPictInc()
 {
-    QString editString = scanList->text();
-    QString ext = "+*.gif +*.jpg +*.png +*.jpeg +*.ico +*.tif +*.bmp";
-    QStringList lExt = ext.split(" ");
+    QString editString = scanList->toPlainText();
 
     if (label1021_3->isChecked() == true) {
-        for (QStringList::Iterator i = lExt.begin(); i != lExt.end(); i++) {
+        for (QStringList::Iterator i = imagExt.begin(); i != imagExt.end(); i++) {
             if (editString.contains(*i) == false) {
                 editString = (*i) + " " + editString;
             }
         }
-
     } else {
-        for (QStringList::Iterator i = lExt.begin(); i != lExt.end(); i++) {
+        for (QStringList::Iterator i = imagExt.begin(); i != imagExt.end(); i++) {
             if (editString.contains(*i) == true) {
                 editString.remove(((*i) + " "));
             }
@@ -111,24 +135,38 @@ void optionsRulez::onPictInc()
     }
 
     scanList->setText(editString);
+}
+
+
+void optionsRulez::detectDocInc(const QString &st)
+{
+    QString editString = scanList->toPlainText();
+
+    for (QStringList::Iterator i = docExt.begin(); i != docExt.end(); i++) {
+        if (st.indexOf((*i)) < 0) {
+            return;
+        }
+    }
+
+    disconnect(label1023_2, SIGNAL(clicked()), this, SLOT(onDocInc()));
+    label1023_2->setChecked(true);
+    connect(label1023_2, SIGNAL(clicked()), this, SLOT(onDocInc()));
 }
 
 
 void optionsRulez::onDocInc()
 {
-    QString editString = scanList->text();
-    QString ext = "+*.odt +*.tex +*.doc +*.docx +*.rtf +*.txt";
-    QStringList lExt = ext.split(" ");
+    QString editString = scanList->toPlainText();
 
     if (label1023_2->isChecked() == true) {
-        for (QStringList::Iterator i = lExt.begin(); i != lExt.end(); i++) {
+        for (QStringList::Iterator i = docExt.begin(); i != docExt.end(); i++) {
             if (editString.contains(*i) == false) {
                 editString = (*i) + " " + editString;
             }
         }
 
     } else {
-        for (QStringList::Iterator i = lExt.begin(); i != lExt.end(); i++) {
+        for (QStringList::Iterator i = docExt.begin(); i != docExt.end(); i++) {
             if (editString.contains(*i) == true) {
                 editString.remove(((*i) + " "));
             }
@@ -136,23 +174,37 @@ void optionsRulez::onDocInc()
     }
 
     scanList->setText(editString);
+}
+
+
+void optionsRulez::detectArcInc(const QString &st)
+{
+    QString editString = scanList->toPlainText();
+
+    for (QStringList::Iterator i = arcExt.begin(); i != arcExt.end(); i++) {
+        if (st.indexOf((*i)) < 0) {
+            return;
+        }
+    }
+
+    disconnect(label1022_2, SIGNAL(clicked()), this, SLOT(onArcInc()));
+    label1022_2->setChecked(true);
+    connect(label1022_2, SIGNAL(clicked()), this, SLOT(onArcInc()));
 }
 
 
 void optionsRulez::onArcInc()
 {
-    QString editString = scanList->text();
-    QString ext = "+*.zip +*.tar +*.tgz +*.gz +*.rar +*.z +*.exe +*.7z";
-    QStringList lExt = ext.split(" ");
+    QString editString = scanList->toPlainText();
 
     if (label1022_2->isChecked() == true) {
-        for (QStringList::Iterator i = lExt.begin(); i != lExt.end(); i++) {
+        for (QStringList::Iterator i = arcExt.begin(); i != arcExt.end(); i++) {
             if (editString.contains(*i) == false) {
                 editString = (*i) + " " + editString;
             }
         }
     } else {
-        for (QStringList::Iterator i = lExt.begin(); i != lExt.end(); i++) {
+        for (QStringList::Iterator i = arcExt.begin(); i != arcExt.end(); i++) {
             if (editString.contains(*i) == true) {
                 editString.remove(((*i) + " "));
             }
@@ -162,21 +214,37 @@ void optionsRulez::onArcInc()
     scanList->setText(editString);
 }
 
+
+void optionsRulez::detectMediaInc(const QString &st)
+{
+    QString editString = scanList->toPlainText();
+
+
+    for (QStringList::Iterator i = multExt.begin(); i != multExt.end(); i++) {
+        if (st.indexOf((*i)) < 0) {
+            return;
+        }
+    }
+
+    disconnect(label1023, SIGNAL(clicked()), this, SLOT(onMediaInc()));
+    label1023->setChecked(true);
+    connect(label1023, SIGNAL(clicked()), this, SLOT(onMediaInc()));
+}
+
+
 void optionsRulez::onMediaInc()
 {
-    QString editString = scanList->text();
-    QString ext = "+*.mov +*.mpg +*.mpeg +*.avi +*.asf +*.mp3 +*.mp2 +*.rm +*.wav +*.vob +*.mkv +*.qt +*.swf +*.vid +*.ac3 +*.wma +*.wmv";
-    QStringList lExt = ext.split(" ");
+    QString editString = scanList->toPlainText();
 
     if (label1023->isChecked() == true) {
-        for (QStringList::Iterator i = lExt.begin(); i != lExt.end(); i++) {
+        for (QStringList::Iterator i = multExt.begin(); i != multExt.end(); i++) {
             if (editString.contains(*i) == false) {
                 editString = (*i) + " " + editString;
             }
         }
 
     } else {
-        for (QStringList::Iterator i = lExt.begin(); i != lExt.end(); i++) {
+        for (QStringList::Iterator i = multExt.begin(); i != multExt.end(); i++) {
             if (editString.contains(*i) == true) {
                 editString.remove(((*i) + " "));
             }
@@ -197,6 +265,8 @@ void optionsRulez::onExcludedLinks()
         return;
     }
 
+    disconnect(scanList, SIGNAL(textChanged()), this, SLOT(setScanRulezToGUI()));
+
     if (le.indexOf("*.") >= 0) {
         le.remove("*.");
     }
@@ -250,7 +320,7 @@ void optionsRulez::onExcludedLinks()
 
     QString editor;
 
-    editor = scanList->text();
+    editor = scanList->toPlainText();
 
     if (editor.contains("+" + act + " ") == true) {
         editor.remove("+" + act + " ");
@@ -263,6 +333,8 @@ void optionsRulez::onExcludedLinks()
     editor = "-" + act + + " " + editor;
 
     scanList->setText(editor);
+
+    connect(scanList, SIGNAL(textChanged()), this, SLOT(setScanRulezToGUI()));
 
     lineEdit356->setText("");
 }
@@ -278,6 +350,8 @@ void optionsRulez::onIncludedLinks()
         return;
     }
 
+    disconnect(scanList, SIGNAL(textChanged()), this, SLOT(setScanRulezToGUI()));
+
     if (le.indexOf("*.") >= 0) {
         le.remove("*.");
     }
@@ -331,7 +405,7 @@ void optionsRulez::onIncludedLinks()
 
     QString editor;
 
-    editor = scanList->text();
+    editor = scanList->toPlainText();
 
     if (editor.contains("+" + act + " ") == true) {
         editor.remove("+" + act + " ");
@@ -344,6 +418,8 @@ void optionsRulez::onIncludedLinks()
     editor = "+" + act + + " " + editor;
 
     scanList->setText(editor);
+
+    connect(scanList, SIGNAL(textChanged()), this, SLOT(setScanRulezToGUI()));
 
     lineEdit356->setText("");
 }

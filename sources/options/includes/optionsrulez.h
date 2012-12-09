@@ -37,10 +37,15 @@ class optionsRulez : public QWidget, private Ui::rulezForm
         optionsRulez(QWidget* parent = 0, Qt::WFlags fl = 0);
         ~optionsRulez();
         /*$PUBLIC_FUNCTIONS$*/
-        void getScanRulezFromGUI();
-        void setScanRulezToGUI();
         void initTextPoints();
 
+    private:
+//         void getScanRulezFromGUI();
+
+        void detectPictInc(const QString &st);
+        void detectDocInc(const QString &st);
+        void detectMediaInc(const QString &st);
+        void detectArcInc(const QString &st);
 
     public slots:
         /*$PUBLIC_SLOTS$*/
@@ -50,6 +55,7 @@ class optionsRulez : public QWidget, private Ui::rulezForm
         QDialog* parentDialog;
 
     protected slots:
+        void setScanRulezToGUI();
         void onPictInc();
         void onDocInc();
         void onArcInc();
@@ -59,6 +65,10 @@ class optionsRulez : public QWidget, private Ui::rulezForm
         /*$PROTECTED_SLOTS$*/
     private:
         QVector<trWidgets>* opts;
+        QStringList imagExt;
+        QStringList arcExt;
+        QStringList multExt;
+        QStringList docExt;
 };
 
 #endif

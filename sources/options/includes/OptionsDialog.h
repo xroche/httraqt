@@ -66,6 +66,7 @@ struct trWidgets {
 #define COMBOBOX 5
 #define BUTTON   6
 #define EDITLINE 7
+#define TEXTEDIT 8
 
 #define NOTYPE   0
 #define BOOLEAN  1

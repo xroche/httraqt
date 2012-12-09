@@ -1029,7 +1029,7 @@ void HTTraQt::resetDefaultOptions()
         {"Footer", TEXT, "<!-- Mirrored from %s by HTTraQt Website Copier/1.x [Karbofos 2010-2012] %s -->"},
         {"Cache", INTEGER, 1},
         {"TimeOut", INTEGER, -1},
-        {"Sockets", INTEGER, -1}, // -1 to select on QComboBox ""
+        {"Sockets", INTEGER, 8}, // -1 to select on QComboBox ""
         {"Retry", INTEGER, 3},
         {"KeepAlive", INTEGER, 1},
         {"RemoveTimeout", INTEGER, 0},
@@ -2166,8 +2166,8 @@ void HTTraQt::gOptions(bool dialog)
         opt->maxsoc = n;
         maxProgressRows = n;
     } else {
-        maxProgressRows = 4;
-        opt->maxsoc = -1;
+        maxProgressRows = 8;
+        opt->maxsoc = 8;
     }
 
     // maxfile_nonhtml
@@ -2618,11 +2618,11 @@ void HTTraQt::cmdArgumentsOptions()
 
     GetProfile("Sockets", n);
 
-    if (n > 0) {
+    if (n >= 0) {
         maxProgressRows = n;
         cmdOpt += ("c" + QString::number(n));
     } else {
-        maxProgressRows = 4;
+        maxProgressRows = 8;
     }
 
 
