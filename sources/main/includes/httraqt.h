@@ -50,8 +50,8 @@ using namespace std;
 
 // #define HTS_URLMAXSIZE      4096
 #define PROGRAM_NAME        "HTTraQt"
-#define PROGRAM_VERSION     "v.0.99.3"
-#define PROGRAM_DATE        "08 dec 2012"
+#define PROGRAM_VERSION     "v.0.99.4"
+#define PROGRAM_DATE        "09 dec 2012"
 #define PROGRAM_FULL_NAME   "HTTraQt Website Copier %s (Qt4 based)"
 
 #define LAST_ACTION 6
@@ -132,9 +132,7 @@ class HTTraQt: public QMainWindow, public Ui_MainWindow
         void GetProfile(QString variName, int &val);
         void GetProfile(QString variName, QString &val);
         void clearStatsBuffer(void);
-        void progressRefresh(void);
         void getOptions();
-        void endInProgress();
         void onEndMirror();
         bool checkContinue(void);
         void afterChangepathlog();
@@ -156,12 +154,9 @@ class HTTraQt: public QMainWindow, public Ui_MainWindow
 
     private slots:
         void threadFinished();
-        void saveProject();
         void newProject();
-        void openProject();
-//         void deleteProject();
-//         void browseSites();
-//         void recent();
+//         void openProject();
+        void browseSites();
         void setLang(QAction* mnu);
         void quit();
         void loadDefaultOptions();

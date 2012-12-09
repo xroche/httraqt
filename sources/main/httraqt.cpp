@@ -132,7 +132,11 @@ HTTraQt::HTTraQt(QWidget* parent, Qt::WindowFlags flags)
 
     mainWidget = this;
 
-    currentAppDir = QDir::currentPath();
+    currentAppDir = qApp->applicationDirPath();
+
+    if (currentAppDir.indexOf("/build") > 0) { // build dir detection
+        currentAppDir = QDir::currentPath();
+    }
 
     currentLang = "English";
 
@@ -217,7 +221,6 @@ HTTraQt::HTTraQt(QWidget* parent, Qt::WindowFlags flags)
 
 void HTTraQt::clearStatsBuffer(void)
 {
-    // crash, but why?
     // SInfo.refresh
     for (int i = 0; i < NStatsBuffer; i++) {
         StatsBuffer[i].state = ""; // etat
@@ -228,11 +231,6 @@ void HTTraQt::clearStatsBuffer(void)
         StatsBuffer[i].size = 0;
         StatsBuffer[i].sizetot = 0;
     }
-}
-
-
-void HTTraQt::progressRefresh(void)
-{
 }
 
 
@@ -316,11 +314,9 @@ void HTTraQt::initSInfo()
     SInfo.stat_back = 0;
 }
 
-
+#if 0
 void HTTraQt::endInProgress()
 {
-#if 0
-
     if (!is_inProgress) {
         /* unhide */
         this_CSplitterFrame->CheckRestore();
@@ -340,9 +336,9 @@ void HTTraQt::endInProgress()
         this_CSplitterFrame->EnableSaveEntries(FALSE);
     }
 
-#endif
-}
 
+}
+#endif
 
 // reprise possible?
 bool HTTraQt::checkContinue(void)
@@ -462,14 +458,15 @@ void HTTraQt::renameOldToNew()
 QString HTTraQt::sizeToText(long long int s)
 {
     QString t;
-    if (s < 0){
+
+    if (s < 0) {
         return QString(" size is wrong!");
     }
-    
+
     if (s > 1024 && s < 1024 * 1024) {
         t = QString::number(s / 1024) + " kB";
-    } else if (s > 1024 * 1024) {
-        t = QString::number(s / (1024*1024)) + " MB";
+    } else if (s > (1024 * 1024)) {
+        t = QString::number(s / (1024 * 1024)) + " MB";
     } else {
         t = QString::number(s / 1024) + " B";
     }
@@ -486,7 +483,7 @@ void HTTraQt::onEndMirror()
     long int oldSize = -1;
     long int newSize = -1;
 
-    endInProgress();
+//     endInProgress();
 
     ext << "zip" << "dat" << "ndx";
 
@@ -605,25 +602,25 @@ void HTTraQt::processFinished(int exitCode, QProcess::ExitStatus exitStatus)
 void HTTraQt::createActions()
 {
 //     newProjAct->setShortcut ( tr ( "Ctrl+N" ) );
-    newProjAct->setStatusTip(translateString("Create a new project"));
+    newProjAct->setStatusTip(translateString("Open new GUI"));
     connect(newProjAct, SIGNAL(triggered()), this, SLOT(newProject()));
 
 //     openProjAct->setShortcut ( tr ( "Ctrl+O" ) );
-    openProjAct->setStatusTip(translateString("Open project"));
-    connect(openProjAct, SIGNAL(triggered()), this, SLOT(openProject()));
+//     openProjAct->setStatusTip(translateString("Open project"));
+//     connect(openProjAct, SIGNAL(triggered()), this, SLOT(openProject()));
 
 //     saveProjAct->setShortcut ( tr ( "Ctrl+S" ) );
-    saveProjAct->setStatusTip(translateString("Save project"));
-    connect(saveProjAct, SIGNAL(triggered()), this, SLOT(saveProject()));
+//     saveProjAct->setStatusTip(translateString("Save project"));
+//     connect(saveProjAct, SIGNAL(triggered()), this, SLOT(saveProject()));
 
 //     delProjAct->setShortcut ( tr ( "Ctrl+D" ) );
 //     delProjAct->setStatusTip(translateString("Delete a project"));
 //     connect(delProjAct, SIGNAL(triggered()), this, SLOT(deleteProject()));
 
 
-//     browsProjAct->setShortcut ( tr ( "Ctrl+B" ) );
-//     browsProjAct->setStatusTip(translateString("Browse exists projects"));
-//     connect(browsProjAct, SIGNAL(triggered()), this, SLOT(browseSites()));
+    browseAct->setShortcut ( tr ( "Ctrl+B" ) );
+    browseAct->setStatusTip(translateString("Browse exists projects"));
+    connect(browseAct, SIGNAL(triggered()), this, SLOT(browseSites()));
 
 //     loadDefOptAct->setShortcut ( tr ( "Ctrl+L" ) );
     loadDefOptAct->setStatusTip(translateString("Load default options"));
@@ -698,32 +695,24 @@ void HTTraQt::createActions()
 
 void HTTraQt::newProject()
 {
+    QString app;
+    app = qApp->applicationDirPath() + "/httraqt";
+
+//     qDebug() << app;
+
+    QProcess *myProcess = new QProcess();
+    myProcess->start(app);
 }
 
 
-void HTTraQt::openProject()
+void HTTraQt::browseSites()
 {
+    QString name = currentWorkDir + "/" + currentProject + "/index.html";
+
+    if (QFile::exists(name) == true ) {
+        QDesktopServices::openUrl(QUrl::fromLocalFile(qPrintable( name )));
+    }
 }
-
-
-void HTTraQt::saveProject()
-{
-}
-
-
-// void HTTraQt::deleteProject()
-// {
-// }
-
-
-// void HTTraQt::browseSites()
-// {
-// }
-
-
-// void HTTraQt::recent()
-// {
-// }
 
 
 void HTTraQt::loadDefaultOptions()
@@ -1301,6 +1290,7 @@ void HTTraQt::activatePage(int pageNum)
             currentTab = 0;
 
             // actions
+            browseAct->setEnabled(false);
             menuWindow->setEnabled(false);
             menuMirror->setEnabled(false);
             menuLog->setEnabled(false);
@@ -1313,6 +1303,7 @@ void HTTraQt::activatePage(int pageNum)
             currentTab = 1;
 
             //actions
+            browseAct->setEnabled(false);
             menuWindow->setEnabled(false);
             menuMirror->setEnabled(false);
             menuLog->setEnabled(false);
@@ -1351,6 +1342,7 @@ void HTTraQt::activatePage(int pageNum)
             currentTab = 2;
 
             //actions
+            browseAct->setEnabled(false);
             menuWindow->setEnabled(false);
             menuMirror->setEnabled(false);
             menuLog->setEnabled(false);
@@ -1379,6 +1371,7 @@ void HTTraQt::activatePage(int pageNum)
             }
 
             //actions
+            browseAct->setEnabled(false);
             menuWindow->setEnabled(false);
             menuMirror->setEnabled(false);
             menuLog->setEnabled(false);
@@ -1391,6 +1384,7 @@ void HTTraQt::activatePage(int pageNum)
             currentTab = 4;
 
             //actions
+            browseAct->setEnabled(true);
             menuMirror->setEnabled(true);
             menuLog->setEnabled(true);
             menuWindow->setEnabled(false);
@@ -1404,6 +1398,7 @@ void HTTraQt::activatePage(int pageNum)
             currentTab = 5;
 
             // actions
+            browseAct->setEnabled(true);
             menuMirror->setEnabled(false);
             menuLog->setEnabled(false);
             menuWindow->setEnabled(false);
@@ -1754,17 +1749,17 @@ void HTTraQt::translateActions()
     translateActions(newProjAct, "New project\\tCtrl+N");
 //     newProjAct->setStatusTip ( tr ( "Create a new project" ) );
 
-    translateActions(openProjAct, "&amp;Open...\\tCtrl+O");
+//     translateActions(openProjAct, "&amp;Open...\\tCtrl+O");
 //     openProjAct->setStatusTip ( tr ( "Open project" ) );
 
-    translateActions(saveProjAct, "&amp;Save\\tCtrl+S");
+//     translateActions(saveProjAct, "&amp;Save\\tCtrl+S");
 //     saveProjAct->setStatusTip ( tr ( "Save project" ) );
 
 //     translateActions(delProjAct, "&amp;Delete...");
 //     delProjAct->setStatusTip ( tr ( "Delete a project" ) );
 
-//     translateActions(browsProjAct, "&amp;Browse sites...");
-//     browsProjAct->setStatusTip ( tr ( "Browse exists projects" ) );
+    translateActions(browseAct, "&amp;Browse sites...");
+    browsProjAct->setStatusTip ( tr ( "Browse exists projects" ) );
 
     translateActions(exitAct, "Exit");
 //     exitAct->setStatusTip ( tr ( "Exit" ) );

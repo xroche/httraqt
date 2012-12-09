@@ -166,8 +166,7 @@
      <string>File</string>
     </property>
     <addaction name="newProjAct"/>
-    <addaction name="openProjAct"/>
-    <addaction name="saveProjAct"/>
+    <addaction name="browseAct"/>
     <addaction name="separator"/>
     <addaction name="exitAct"/>
    </widget>
@@ -359,6 +358,11 @@
   <action name="stepByStepAct">
    <property name="text">
     <string>Step by step</string>
+   </property>
+  </action>
+  <action name="browseAct">
+   <property name="text">
+    <string>Browse</string>
    </property>
   </action>
  </widget>
