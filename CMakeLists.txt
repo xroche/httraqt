@@ -1,5 +1,55 @@
-CMAKE_MINIMUM_REQUIRED(VERSION 2.6)
+IF(WIN32)
+    CMAKE_MINIMUM_REQUIRED(VERSION 2.8.4)
+ELSE()
+    CMAKE_MINIMUM_REQUIRED(VERSION 2.6.0)
+ENDIF()
+
+SET(
+    CMAKE_USER_MAKE_RULES_OVERRIDE
+    "${CMAKE_SOURCE_DIR}/cmake/default_cflags.cmake"
+)
+SET(
+    CMAKE_USER_MAKE_RULES_OVERRIDE_CXX
+    "${CMAKE_SOURCE_DIR}/cmake/default_cxxflags.cmake"
+)
+
 PROJECT(httraqt)
+
+
+# This forces Visual Studio 2008 SP1 to actually link to the versions of the
+# libraries it ships with!  It's harmless on other platforms.
+ADD_DEFINITIONS(-D_BIND_TO_CURRENT_VCLIBS_VERSION=1)
+
+IF(DEBUG_CLI)
+    ADD_DEFINITIONS(-DDEBUG_CLI)
+ENDIF(DEBUG_CLI)
+
+ENABLE_TESTING()
+
+# An undocumented side-effect of CONFIGURE_FILE() is that it makes
+# the whole project depend on the file we are parsing / copying.
+CONFIGURE_FILE(
+    "${PROJECT_SOURCE_DIR}/sources/version.h"
+    "${PROJECT_BINARY_DIR}/sources/.version.h" COPYONLY
+)
+
+# Prevent this leftover from old builds to be used in favour
+# of the one in ${PROJECT_SOURCE_DIR}
+IF(NOT "${PROJECT_BINARY_DIR}" STREQUAL "${PROJECT_SOURCE_DIR}")
+    FILE(REMOVE "${PROJECT_BINARY_DIR}/version.h")
+ENDIF()
+
+# Extract VERSION and VERSION_QUAD from version.h
+FILE(READ "${PROJECT_SOURCE_DIR}/sources/version.h" version_h_contents)
+STRING(
+    REGEX REPLACE
+    ".*#define[ \\t]+VERSION[ \\t]+\"([^\"]*)\".*"
+    "\\1" VERSION "${version_h_contents}"
+)
+IF("${VERSION}" STREQUAL "${version_h_contents}")
+    MESSAGE(FATAL_ERROR "Failed to extract VERSION from version.h")
+ENDIF()
+
 
 SET ( HTTRACK_INCLUDES_DIR "" )
 SET ( HT_DIR "/usr/includes/httrack/" )
@@ -18,6 +68,7 @@ IF( NOT HTTRACK_INCLUDES_DIR )
 ENDIF()
 
 MESSAGE("httrack header directory found: " ${HTTRACK_INCLUDES_DIR})
+
 
 ##FIND_PACKAGE(Git)
 FIND_PACKAGE(Qt4 REQUIRED)
@@ -66,7 +117,7 @@ IF(ADVDEBUG)
     ADD_DEFINITIONS(-DADVDEBUG)
 ENDIF(ADVDEBUG)
 
-SET(CMAKE_BUILD_TYPE Debug)
+#SET(CMAKE_BUILD_TYPE Debug)
 
 
 SET ( OBJECTS_DIR temp )
