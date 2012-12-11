@@ -50,35 +50,84 @@ IF("${VERSION}" STREQUAL "${version_h_contents}")
     MESSAGE(FATAL_ERROR "Failed to extract VERSION from version.h")
 ENDIF()
 
-
-SET ( HTTRACK_INCLUDES_DIR "" )
-SET ( HT_DIR "/usr/includes/httrack/" )
-IF(EXISTS "${HT_DIR}" AND IS_DIRECTORY "${HT_DIR}")
-    SET ( HTTRACK_INCLUDES_DIR "${HT_DIR}" )
-ENDIF()
-
-SET ( HT_DIR "/usr/local/include/httrack/" )
-IF(EXISTS "${HT_DIR}" AND IS_DIRECTORY "${HT_DIR}")
-    SET ( HTTRACK_INCLUDES_DIR "${HT_DIR}" )
-ENDIF()
-
-IF( NOT HTTRACK_INCLUDES_DIR )
-    MESSAGE("Please install the httrack package and try again")
-    RETURN()
-ENDIF()
-
-MESSAGE("httrack header directory found: " ${HTTRACK_INCLUDES_DIR})
-
-
 ##FIND_PACKAGE(Git)
+INCLUDE(CheckIncludeFile)
+INCLUDE(CheckIncludeFileCXX)
+INCLUDE(TestCXXAcceptsFlag)
+# INCLUDE(cmake/FindPthreads.cmake)
+INCLUDE(cmake/SetDefaultBuildType.cmake)
+INCLUDE(cmake/SetDefaultGccFlags.cmake)
+INCLUDE(cmake/CopyToBuildDir.cmake)
+INCLUDE(cmake/LibToDLL.cmake)
+
 FIND_PACKAGE(Qt4 REQUIRED)
 
+INCLUDE(FindQt4)
+IF(NOT QT4_FOUND)
+    MESSAGE(
+        FATAL_ERROR "Qt4 could not be found. "
+        "If it's installed in a non-standard location, specify the path to qmake in QT_QMAKE_EXECUTABLE. "
+        "You can do it in interactive mode (ccmake instead of cmake) or using -DVAR=VAL syntax."
+    )
+ENDIF(NOT QT4_FOUND)
 
-EXEC_PROGRAM(cat ARGS /proc/cpuinfo | grep 'model name' | sed -e 's/.*: //' | wc -l
+SET ( HTTRACK_INCLUDES_DIR "" )
+
+IF(UNIX)
+    SET ( HT_DIR "/usr/includes/httrack/" )
+    IF(EXISTS "${HT_DIR}" AND IS_DIRECTORY "${HT_DIR}")
+        SET ( HTTRACK_INCLUDES_DIR "${HT_DIR}" )
+    ENDIF()
+
+    SET ( HT_DIR "/usr/local/include/httrack/" )
+    IF(EXISTS "${HT_DIR}" AND IS_DIRECTORY "${HT_DIR}")
+        SET ( HTTRACK_INCLUDES_DIR "${HT_DIR}" )
+    ENDIF()
+
+    IF( NOT HTTRACK_INCLUDES_DIR )
+        MESSAGE("Please install the httrack package and try again")
+        RETURN()
+    ENDIF()
+
+    MESSAGE("httrack header directory found: " ${HTTRACK_INCLUDES_DIR})
+
+    EXEC_PROGRAM(cat ARGS /proc/cpuinfo | grep 'model name' | sed -e 's/.*: //' | wc -l
                 OUTPUT_VARIABLE CPU_NUMBER)
-SET(CPU_NUMBER "${CPU_NUMBER}")
+    SET(CPU_NUMBER "${CPU_NUMBER}")
 
-MESSAGE("Detected CPU number = " ${CPU_NUMBER})
+    MESSAGE("Detected CPU number = " ${CPU_NUMBER})
+ENDIF()
+
+#same should be implemented for win
+IF(WIN32)
+#     FIND_PATH(
+#         DEPS_BUILD_DIR build-qt.bat
+#         HINTS "${build_outer_dir}/scantailor-deps-build"
+#         DOC "Build directory for Scan Tailor dependencies."
+#     )
+#     IF(NOT DEPS_BUILD_DIR)
+#         MESSAGE(
+#             FATAL_ERROR "The build directory for Scan Tailor dependencies could not be found! "
+#             "You can specify it manually in DEPS_BUILD_DIR variable. Make sure you build the dependencies first!"
+#         )
+#     ENDIF()
+#     SET(STAGING_LIBS_DIR "${DEPS_BUILD_DIR}/staging/libs")
+#...
+    IF (NOT EXISTS "${QT_QMAKE_EXECUTABLE}")
+        FILE(GLOB qt_dirs1 "${build_outer_dir}/qt-win-*-4.[0-9]*")
+        FILE(GLOB qt_dirs2 "${build_outer_dir}/qt-everywhere-*-4.[0-9]*")
+        FILE(GLOB qt_dirs3 "${source_outer_dir}/qt-win-*-4.[0-9]*")
+        FILE(GLOB qt_dirs4 "${source_outer_dir}/qt-everywhere-*-4.[0-9]*")
+        FILE(GLOB qt_dirs5 "C:/Qt/4.*.*")
+        FILE(GLOB qt_dirs6 "C:/Qt/20*/qt")
+        FIND_PROGRAM(
+            QT_QMAKE_EXECUTABLE qmake
+            PATHS dummy_dir ${qt_dirs1} ${qt_dirs2} ${qt_dirs3}
+            ${qt_dirs4} ${qt_dirs5} ${qt_dirs6}
+            PATH_SUFFIXES bin
+        )
+    ENDIF()
+ENDIF()
 
 ## Compiler flags
 IF(CMAKE_COMPILER_IS_GNUCXX)
@@ -117,7 +166,12 @@ IF(ADVDEBUG)
     ADD_DEFINITIONS(-DADVDEBUG)
 ENDIF(ADVDEBUG)
 
+
 #SET(CMAKE_BUILD_TYPE Debug)
+ST_SET_DEFAULT_BUILD_TYPE(Release)
+IF(CMAKE_COMPILER_IS_GNUCC)
+    ST_SET_DEFAULT_GCC_FLAGS()
+ENDIF(CMAKE_COMPILER_IS_GNUCC)
 
 
 SET ( OBJECTS_DIR temp )
