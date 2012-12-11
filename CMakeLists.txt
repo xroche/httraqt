@@ -20,11 +20,11 @@ PROJECT(httraqt)
 # libraries it ships with!  It's harmless on other platforms.
 ADD_DEFINITIONS(-D_BIND_TO_CURRENT_VCLIBS_VERSION=1)
 
-IF(DEBUG_CLI)
-    ADD_DEFINITIONS(-DDEBUG_CLI)
-ENDIF(DEBUG_CLI)
+# IF(DEBUG_CLI)
+#     ADD_DEFINITIONS(-DDEBUG_CLI)
+# ENDIF(DEBUG_CLI)
 
-ENABLE_TESTING()
+# ENABLE_TESTING()
 
 # An undocumented side-effect of CONFIGURE_FILE() is that it makes
 # the whole project depend on the file we are parsing / copying.
@@ -91,6 +91,20 @@ IF(UNIX)
 
     MESSAGE("httrack header directory found: " ${HTTRACK_INCLUDES_DIR})
 
+#     FIND_LIBRARY(
+#         HTTRACK_LIBRARY NAMES httrack libhttrack.lib
+#         PATHS /usr/local/lib /usr/lib
+#         HINTS ${jpeg_dirs1} ${jpeg_dirs2} ${STAGING_LIBS_DIR}
+#         DOC "Path to jpeg library."
+#     )
+#     IF(NOT HTTRACK_LIBRARY)
+#         MESSAGE(
+#             FATAL_ERROR
+#             "Could not find httrack library.\n"
+#             "You may need to install a package named libhttrack-dev or similarly."
+#         )
+#     ENDIF()
+    
     EXEC_PROGRAM(cat ARGS /proc/cpuinfo | grep 'model name' | sed -e 's/.*: //' | wc -l
                 OUTPUT_VARIABLE CPU_NUMBER)
     SET(CPU_NUMBER "${CPU_NUMBER}")
@@ -129,6 +143,12 @@ IF(WIN32)
     ENDIF()
 ENDIF()
 
+#SET(CMAKE_BUILD_TYPE Debug)
+ST_SET_DEFAULT_BUILD_TYPE(Release)
+IF(CMAKE_COMPILER_IS_GNUCC)
+    ST_SET_DEFAULT_GCC_FLAGS()
+ENDIF(CMAKE_COMPILER_IS_GNUCC)
+
 ## Compiler flags
 IF(CMAKE_COMPILER_IS_GNUCXX)
     EXECUTE_PROCESS(COMMAND gcc -dumpversion OUTPUT_VARIABLE GCC_VERSION)
@@ -156,22 +176,16 @@ IF(CMAKE_COMPILER_IS_GNUCXX)
 ENDIF()
 
 
-IF(DEBUG)
-    SET(CMAKE_BUILD_TYPE Debug)
-ELSE(DEBUG)
-    SET(CMAKE_BUILD_TYPE Release)
-ENDIF(DEBUG)
+# IF(DEBUG)
+#     SET(CMAKE_BUILD_TYPE Debug)
+# ELSE(DEBUG)
+#     SET(CMAKE_BUILD_TYPE Release)
+# ENDIF(DEBUG)
 
-IF(ADVDEBUG)
-    ADD_DEFINITIONS(-DADVDEBUG)
-ENDIF(ADVDEBUG)
+# IF(ADVDEBUG)
+#     ADD_DEFINITIONS(-DADVDEBUG)
+# ENDIF(ADVDEBUG)
 
-
-#SET(CMAKE_BUILD_TYPE Debug)
-ST_SET_DEFAULT_BUILD_TYPE(Release)
-IF(CMAKE_COMPILER_IS_GNUCC)
-    ST_SET_DEFAULT_GCC_FLAGS()
-ENDIF(CMAKE_COMPILER_IS_GNUCC)
 
 
 SET ( OBJECTS_DIR temp )
