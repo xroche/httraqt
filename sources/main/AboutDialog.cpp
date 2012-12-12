@@ -25,8 +25,6 @@
 
 #include "./includes/httraqt.h"
 #include "./includes/AboutDialog.h"
-#include "../icons/btn_donate.h"
-// #include "../icons/paypal_d.h"
 #include "../icons/httraqt_icon.h"
 
 extern HTTraQt* mainWidget;
@@ -38,18 +36,11 @@ AboutDialog::AboutDialog(QWidget *parent)
     setupUi(this);
 
     translate();
-    connect(toolButton, SIGNAL(clicked()), this, SLOT(onPayPal()));
-    toolButton->setIcon(QIcon(btn_donate_xpm));
+    connect(pushButton, SIGNAL(clicked()), this, SLOT(reject()));
     label_2->setPixmap(QPixmap(httraq_xpm));
     label_2->adjustSize();
 
     adjustSize();
-}
-
-
-void AboutDialog::onPayPal(void)
-{
-    QDesktopServices::openUrl(QUrl((DONATE_STR)));
 }
 
 
@@ -65,6 +56,9 @@ void AboutDialog::translate()
                    "\nMANY THANKS for translation tips to:"
                    "\nRobert Lagadec (rlagadec@yahoo.fr)";
 
+    pushButton->setText(translateString("Close"));
+//     pushButton->adjustSize();
+
     QString str2 = translateString(str1);
     str2.replace("\n", "<br>");
 
@@ -77,6 +71,19 @@ void AboutDialog::translate()
 
     label->setText(outStr);
 
-    label_3->setText("Donate to support HTTraQt development");
+    // В знак благодарности вы можете:
+    // Поделиться ссылкой на программу
+    // Написать о неточностях, ошибках в программе
+    // Отблагодарить в денежном эквиваленте
+    QString l = QString().sprintf(" <a href=\"%s\">PayPal link</a>", DONATE_STR);
+    QString t = "<b>" + translateString("How to thank a developer:") + "</b><br><br>"
+                "- " + translateString("Share the link to this program or to this project") + "<br>"
+                "- " + translateString("Report to developer about bugs or mistakes in the program") + "<br>"
+                "- " + translateString("Make a donation, click:") + l;
+
+    label_3->setText(t);
+    label_3->setTextFormat(Qt::RichText);
+    label_3->setTextInteractionFlags(Qt::TextBrowserInteraction);
+    label_3->setOpenExternalLinks(true);
 }
 

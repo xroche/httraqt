@@ -34,8 +34,8 @@ class AboutDialog: public QDialog, public Ui_AboutDialog
     public:
         AboutDialog(QWidget *parent = 0);
 
-    private slots:
-        void onPayPal(void);
+//     private slots:
+//         void onPayPal(void);
 
     private:
         void translate();

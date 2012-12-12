@@ -1563,34 +1563,61 @@ bool HTTraQt::readLangDir()
             continue;
         }
 
+        QString iconName;
+
         if (fLang.open(QIODevice::ReadOnly)) {      //wird eingelesen
             QTextStream stream(&fLang);
             stream.setCodec("UTF-8");
-            QString line;
+            QString line, nm;
+
+            int lines = 0;
 
             while (!stream.atEnd()) {
                 line = stream.readLine(); // line of text excluding '\n'
+                lines++;
 
-                if (line != "LANGUAGE_NAME") {
+                if (line == "LANGUAGE_NAME") {
+                    line = stream.readLine();
+                    lines++;
+                    nm = line;
+                    continue;
+                }
+
+                if (line == "LANGUAGE_ISO") {
+                    line = stream.readLine();
+                    lines++;
+                    iconName = lngDirName + "flags/" + line + ".png";
+//                     qDebug() << iconName;
+//                 }
+//
+                    found = true;
+
+//                     line = stream.readLine();
+
+                    langFiles += (*iL) + ":" + nm;
+                    QAction *tmpAction = new QAction(nm, langPrefAct);
+                    tmpAction->setCheckable(true);
+
+                    if (QFile::exists(iconName) == true) {
+                        tmpAction->setIcon(QIcon(iconName));
+                    }
+
+                    langGroup->addAction(tmpAction);
+                    langMenu->addAction(tmpAction);
+
+                    if (currentLang == nm) {
+                        tmpAction->setChecked(true);
+                    }
+
+                    actLangSelect.push_back(tmpAction);
                     break;
                 }
 
-                found = true;
-
-                line = stream.readLine();
-
-                langFiles += (*iL) + ":" + line;
-                QAction *tmpAction = new QAction(line, langPrefAct);
-                tmpAction->setCheckable(true);
-                langGroup->addAction(tmpAction);
-                langMenu->addAction(tmpAction);
-
-                if (currentLang == line) {
-                    tmpAction->setChecked(true);
+                if (lines > 8) {
+                    break;
                 }
 
-                actLangSelect.push_back(tmpAction);
-                break;
+//                 break;
             }
 
             fLang.close();
