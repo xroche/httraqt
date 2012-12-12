@@ -54,7 +54,7 @@ ENDIF()
 INCLUDE(CheckIncludeFile)
 INCLUDE(CheckIncludeFileCXX)
 INCLUDE(TestCXXAcceptsFlag)
-# INCLUDE(cmake/FindPthreads.cmake)
+INCLUDE(cmake/FindPthreads.cmake)
 INCLUDE(cmake/SetDefaultBuildType.cmake)
 INCLUDE(cmake/SetDefaultGccFlags.cmake)
 INCLUDE(cmake/CopyToBuildDir.cmake)
@@ -85,8 +85,8 @@ IF(UNIX)
     ENDIF()
 
     IF( NOT HTTRACK_INCLUDES_DIR )
-        MESSAGE("Please install the httrack package and try again")
-        RETURN()
+        MESSAGE(FATAL_ERROR "Please install the httrack package and try again")
+#         RETURN()
     ENDIF()
 
     MESSAGE("httrack header directory found: " ${HTTRACK_INCLUDES_DIR})
@@ -176,6 +176,26 @@ IF(CMAKE_COMPILER_IS_GNUCXX)
 ENDIF()
 
 
+IF(UNIX)
+    FindPthreads()
+    IF(PTHREADS_FOUND)
+        ADD_DEFINITIONS(${PTHREADS_CFLAGS})
+        LINK_LIBRARIES(${PTHREADS_LIBS})
+    ELSE(PTHREADS_FOUND)
+        MESSAGE(
+            FATAL_ERROR
+            "Could not detect threading flags.\n"
+            "Try specifying them manually in PTHREADS_CFLAGS and PTHREADS_LIBS."
+        )
+    ENDIF(PTHREADS_FOUND)
+ELSEIF(MINGW)
+    ADD_DEFINITIONS(-mthreads)
+    LINK_LIBRARIES(-mthreads)
+ELSEIF(WIN32)
+    ADD_DEFINITIONS(-DNOMINMAX)
+ENDIF(UNIX)
+
+
 # IF(DEBUG)
 #     SET(CMAKE_BUILD_TYPE Debug)
 # ELSE(DEBUG)
@@ -186,6 +206,34 @@ ENDIF()
 #     ADD_DEFINITIONS(-DADVDEBUG)
 # ENDIF(ADVDEBUG)
 
+CHECK_INCLUDE_FILE(stdint.h HAVE_STDINT_H)
+IF(NOT HAVE_STDINT_H)
+    CONFIGURE_FILE(compat/pstdint.h "${CMAKE_CURRENT_BINARY_DIR}/stdint.h" COPYONLY)
+    INCLUDE_DIRECTORIES("${CMAKE_CURRENT_BINARY_DIR}")
+ELSE(NOT HAVE_STDINT_H)
+    FILE(REMOVE "${CMAKE_CURRENT_BINARY_DIR}/stdint.h")
+ENDIF(NOT HAVE_STDINT_H)
+
+ADD_DEFINITIONS(
+    ${QT_DEFINITIONS} -DBOOST_MULTI_INDEX_DISABLE_SERIALIZATION
+)
+
+INCLUDE_DIRECTORIES(${QT_INCLUDES})
+LINK_DIRECTORIES(${QT_LIBRARY_DIR})
+
+IF(WIN32)
+    LIST(
+        APPEND EXTRA_LIBS "${QT_QTMAIN_LIBRARY}"
+        winmm imm32 ws2_32 ole32 oleaut32 uuid gdi32 comdlg32 winspool
+    )
+ENDIF()
+
+# Crash reporter, only Windows + MSVC supported for now.
+# Must go before generating config.h, as ENABLE_CRASH_REPORTER
+# goes in there.
+IF(MSVC)
+    OPTION(ENABLE_CRASH_REPORTER "Enable crash reporter (only for official builds)" OFF)
+ENDIF(MSVC)
 
 
 SET ( OBJECTS_DIR temp )
@@ -213,7 +261,11 @@ INCLUDE_DIRECTORIES( ${HTTRACK_INCLUDES_DIR} ${CMAKE_SOURCE_DIR} ${CMAKE_CURRENT
 SET(QT_USE_QTNETWORK TRUE)
 SET(QT_USE_QTXML TRUE)
 
-SOURCE_GROUP( "Generated Files" FILES ${MOC_FILES_CPP} ${APP_FORMS_HEADERS} ${APP_RESOURCES_RCC} )
+SOURCE_GROUP( "Generated Files" FILES
+    ${MOC_FILES_CPP}
+    ${APP_FORMS_HEADERS}
+    ${APP_RESOURCES_RCC}
+)
 
 INCLUDE(${QT_USE_FILE})
 ADD_DEFINITIONS(${QT_DEFINITIONS} -DQT_PROJECT)
@@ -251,6 +303,24 @@ ADD_DEPENDENCIES(${CMAKE_PROJECT_NAME} version)
 
 
 INSTALL(TARGETS ${CMAKE_PROJECT_NAME} RUNTIME DESTINATION bin)
+
+# Source code packaging
+SET(CPACK_CMAKE_GENERATOR "")
+SET(CPACK_SOURCE_GENERATOR "TGZ")
+SET(CPACK_SOURCE_PACKAGE_FILE_NAME "scantailor-${VERSION}")
+SET(
+    CPACK_SOURCE_IGNORE_FILES
+    "/\\\\.svn/"
+    "/\\\\.git/"
+    "~$"
+    "\\\\.pcs$"
+    "TODO.txt"
+    "CMakeLists.txt.user"
+    "/doxygen/"
+    "${CMAKE_BINARY_DIR}"
+)
+INCLUDE(CPack)
+
 
 # Packaging
 SET(CPACK_PACKAGE_NAME ${CMAKE_PROJECT_NAME})
