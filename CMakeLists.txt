@@ -116,12 +116,12 @@ ENDIF()
 IF(WIN32)
 #     FIND_PATH(
 #         DEPS_BUILD_DIR build-qt.bat
-#         HINTS "${build_outer_dir}/scantailor-deps-build"
-#         DOC "Build directory for Scan Tailor dependencies."
+#         HINTS "${build_outer_dir}/httraqt-deps-build"
+#         DOC "Build directory for HTTraQt dependencies."
 #     )
 #     IF(NOT DEPS_BUILD_DIR)
 #         MESSAGE(
-#             FATAL_ERROR "The build directory for Scan Tailor dependencies could not be found! "
+#             FATAL_ERROR "The build directory for HTTraQt dependencies could not be found! "
 #             "You can specify it manually in DEPS_BUILD_DIR variable. Make sure you build the dependencies first!"
 #         )
 #     ENDIF()
@@ -307,7 +307,7 @@ INSTALL(TARGETS ${CMAKE_PROJECT_NAME} RUNTIME DESTINATION bin)
 # Source code packaging
 SET(CPACK_CMAKE_GENERATOR "")
 SET(CPACK_SOURCE_GENERATOR "TGZ")
-SET(CPACK_SOURCE_PACKAGE_FILE_NAME "scantailor-${VERSION}")
+SET(CPACK_SOURCE_PACKAGE_FILE_NAME "httraqt-${VERSION}")
 SET(
     CPACK_SOURCE_IGNORE_FILES
     "/\\\\.svn/"
