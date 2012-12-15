@@ -76,7 +76,7 @@ void AboutDialog::translate()
     // Написать о неточностях, ошибках в программе
     // Отблагодарить в денежном эквиваленте
     QString l = QString().sprintf(" <a href=\"%s\">PayPal link</a>", DONATE_STR);
-    QString t = "<b>" + translateString("How to thank a developer:") + "</b><br><br>"
+    QString t = "<b>" + translateString("How You can thank a developer:") + "</b><br><br>"
                 "- " + translateString("Share the link to this program or to this project") + "<br>"
                 "- " + translateString("Report to developer about bugs or mistakes in the program") + "<br>"
                 "- " + translateString("Make a donation, click:") + l;
