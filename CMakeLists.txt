@@ -48,9 +48,9 @@ INCLUDE(CheckIncludeFileCXX)
 INCLUDE(TestCXXAcceptsFlag)
 
 INCLUDE(cmake/FindPthreads.cmake)
-INCLUDE(cmake/SetDefaultBuildType.cmake)
+# INCLUDE(cmake/SetDefaultBuildType.cmake)
 INCLUDE(cmake/SetDefaultGccFlags.cmake)
-INCLUDE(cmake/CopyToBuildDir.cmake)
+# INCLUDE(cmake/CopyToBuildDir.cmake)
 INCLUDE(cmake/LibToDLL.cmake)
 
 # FIND_PACKAGE(httrack REQUIRED)
@@ -138,7 +138,7 @@ IF(WIN32)
 ENDIF()
 
 #SET(CMAKE_BUILD_TYPE Debug)
-ST_SET_DEFAULT_BUILD_TYPE(Release)
+# ST_SET_DEFAULT_BUILD_TYPE(Release)
 IF(CMAKE_COMPILER_IS_GNUCC)
     ST_SET_DEFAULT_GCC_FLAGS()
 ENDIF(CMAKE_COMPILER_IS_GNUCC)
@@ -285,8 +285,15 @@ INCLUDE_DIRECTORIES(${CMAKE_CURRENT_BINARY_DIR})
 
 INSTALL(TARGETS ${CMAKE_PROJECT_NAME} RUNTIME DESTINATION bin)
 
+# Dummy test of CPack
+# SET(CPACK_PACKAGE_DESCRIPTION_SUMMARY "Test of packaging with cpack")
+SET(PACKAGE_VERSION 0.99)
+SET(CPACK_PACKAGE_VENDOR "KarboSoft")
+#SET(CPACK_INSTALL_SCRIPT "${CMAKE_CURRENT_SOURCE_DIR}/PackageScript.cmake")
+
 # Source code packaging
-SET(CPACK_CMAKE_GENERATOR "")
+# SET(CPACK_CMAKE_GENERATOR "")
+set(CPACK_DEB_COMPONENT_INSTALL ON)
 SET(CPACK_SOURCE_GENERATOR "TGZ")
 SET(CPACK_BINARY_PACKAGE "YES")
 
@@ -297,6 +304,7 @@ SET(
     "/\\\\.kdev4/"
     "/\\\\.git/"
     "/pics/"
+    "/build/"
     "~$"
     "\\\\.pcs$"
 #     "TODO.txt"
@@ -306,16 +314,14 @@ SET(
 )
 # INCLUDE(CPack)
 
-# Dummy test of CPack
-# SET(CPACK_PACKAGE_DESCRIPTION_SUMMARY "Test of packaging with cpack")
-SET(PACKAGE_VERSION 0.99)
-SET(CPACK_PACKAGE_VENDOR "KarboSoft")
-SET(CPACK_INSTALL_SCRIPT "${CMAKE_CURRENT_SOURCE_DIR}/PackageScript.cmake")
 
 # Packaging
 SET(CPACK_BUILD_CONFIG "Release_and_Debug")
 SET(CPACK_PACKAGE_NAME ${CMAKE_PROJECT_NAME})
 SET(CPACK_GENERATOR "DEB")
+SET(CMAKE_INSTALL_PREFIX "/usr/lib")
+SET(CPACK_NATIVE_INSTALL_DIRECTORY "/usr/lib")
+SET(CPACK_INSTALL_DIRECTORY "/usr/lib")
 SET(CPACK_DEBIAN_PACKAGE_MAINTAINER "Eduard Kalinowski <eduard_kalinowski@yahoo.de>")
 SET(CPACK_DEBIAN_PACKAGE_SECTION "network")
 SET(CPACK_PACKAGE_DESCRIPTION_SUMMARY "HTTraQt GUI")
