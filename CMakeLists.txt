@@ -15,7 +15,9 @@ SET(
 
 PROJECT(httraqt)
 
-
+MESSAGE("Project root directory: " ${PROJECT_SOURCE_DIR})
+MESSAGE("Project binary directory: " ${PROJECT_BINARY_DIR})
+ 
 # This forces Visual Studio 2008 SP1 to actually link to the versions of the
 # libraries it ships with!  It's harmless on other platforms.
 ADD_DEFINITIONS(-D_BIND_TO_CURRENT_VCLIBS_VERSION=1)
@@ -36,7 +38,7 @@ CONFIGURE_FILE(
 # Prevent this leftover from old builds to be used in favour
 # of the one in ${PROJECT_SOURCE_DIR}
 IF(NOT "${PROJECT_BINARY_DIR}" STREQUAL "${PROJECT_SOURCE_DIR}")
-    FILE(REMOVE "${PROJECT_BINARY_DIR}/version.h")
+    FILE(REMOVE "${PROJECT_BINARY_DIR}/sources/version.h")
 ENDIF()
 
 # Extract VERSION and VERSION_QUAD from version.h
@@ -50,26 +52,29 @@ IF("${VERSION}" STREQUAL "${version_h_contents}")
     MESSAGE(FATAL_ERROR "Failed to extract VERSION from version.h")
 ENDIF()
 
-##FIND_PACKAGE(Git)
+FIND_PACKAGE(Git)
+
 INCLUDE(CheckIncludeFile)
 INCLUDE(CheckIncludeFileCXX)
 INCLUDE(TestCXXAcceptsFlag)
+INCLUDE(cmake/version.cmake)
 INCLUDE(cmake/FindPthreads.cmake)
 INCLUDE(cmake/SetDefaultBuildType.cmake)
 INCLUDE(cmake/SetDefaultGccFlags.cmake)
 INCLUDE(cmake/CopyToBuildDir.cmake)
 INCLUDE(cmake/LibToDLL.cmake)
 
+# FIND_PACKAGE(httrack-dev REQUIRED)
 FIND_PACKAGE(Qt4 REQUIRED)
 
 INCLUDE(FindQt4)
-IF(NOT QT4_FOUND)
-    MESSAGE(
-        FATAL_ERROR "Qt4 could not be found. "
-        "If it's installed in a non-standard location, specify the path to qmake in QT_QMAKE_EXECUTABLE. "
-        "You can do it in interactive mode (ccmake instead of cmake) or using -DVAR=VAL syntax."
-    )
-ENDIF(NOT QT4_FOUND)
+# IF(NOT QT4_FOUND)
+#     MESSAGE(
+#         FATAL_ERROR "Qt4 could not be found. "
+#         "If it's installed in a non-standard location, specify the path to qmake in QT_QMAKE_EXECUTABLE. "
+#         "You can do it in interactive mode (ccmake instead of cmake) or using -DVAR=VAL syntax."
+#     )
+# ENDIF(NOT QT4_FOUND)
 
 SET ( HTTRACK_INCLUDES_DIR "" )
 
@@ -293,7 +298,7 @@ INCLUDE_DIRECTORIES(${CMAKE_CURRENT_BINARY_DIR})
 # let CMake generate the version file using the version.h.in template
 ADD_CUSTOM_TARGET(version
     ${CMAKE_COMMAND} 
-#    -D GITCMD=${GIT_EXECUTABLE}
+#     -D GITCMD=${GIT_EXECUTABLE}
     -D PROJECT_NAME=${CMAKE_PROJECT_NAME}
     -D SRC=${CMAKE_SOURCE_DIR}/sources/version.h.in
     -D DST=${CMAKE_BINARY_DIR}/sources/version.h
@@ -307,6 +312,7 @@ INSTALL(TARGETS ${CMAKE_PROJECT_NAME} RUNTIME DESTINATION bin)
 # Source code packaging
 SET(CPACK_CMAKE_GENERATOR "")
 SET(CPACK_SOURCE_GENERATOR "TGZ")
+
 SET(CPACK_SOURCE_PACKAGE_FILE_NAME "httraqt-${VERSION}")
 SET(
     CPACK_SOURCE_IGNORE_FILES
@@ -314,15 +320,20 @@ SET(
     "/\\\\.git/"
     "~$"
     "\\\\.pcs$"
-    "TODO.txt"
-    "CMakeLists.txt.user"
-    "/doxygen/"
+#     "TODO.txt"
+#     "CMakeLists.txt.user"
+#     "/doxygen/"
     "${CMAKE_BINARY_DIR}"
 )
-INCLUDE(CPack)
+# INCLUDE(CPack)
 
+# Dummy test of CPack
+# SET(CPACK_PACKAGE_DESCRIPTION_SUMMARY "Test of packaging with cpack")
+SET(CPACK_PACKAGE_VENDOR "KarboSoft")
+SET(CPACK_INSTALL_SCRIPT "${CMAKE_CURRENT_SOURCE_DIR}/PackageScript.cmake")
 
 # Packaging
+SET(CPACK_BUILD_CONFIG "Release_and_Debug")
 SET(CPACK_PACKAGE_NAME ${CMAKE_PROJECT_NAME})
 SET(CPACK_GENERATOR "DEB")
 SET(CPACK_DEBIAN_PACKAGE_MAINTAINER "Eduard Kalinowski <eduard_kalinowski@yahoo.de>")
@@ -331,10 +342,28 @@ SET(CPACK_PACKAGE_DESCRIPTION_SUMMARY "HTTraQt GUI")
 SET(CPACK_PACKAGE_DESCRIPTION "HTTraQt GUI")
 #SET(CPACK_PACKAGE_DESCRIPTION_FILE "${CMAKE_SOURCE_DIR}/README")
 #SET(CPACK_RESOURCE_FILE_LICENSE "${CMAKE_SOURCE_DIR}/COPYING")
-SET(CPACK_DEBIAN_PACKAGE_ARCHITECTURE "i386")
+#SET(CPACK_DEBIAN_PACKAGE_ARCHITECTURE "i386" )
+
+string(TOLOWER "${CPACK_PACKAGE_NAME}" CPACK_PACKAGE_NAME_LOWERCASE)
+find_program(DPKG_PROGRAM dpkg DOC "dpkg program of Debian-based systems")
+if(DPKG_PROGRAM)
+  execute_process(
+    COMMAND ${DPKG_PROGRAM} --print-architecture
+    OUTPUT_VARIABLE CPACK_DEBIAN_PACKAGE_ARCHITECTURE
+    OUTPUT_STRIP_TRAILING_WHITESPACE
+  )
+  set(CPACK_PACKAGE_FILE_NAME
+"${CPACK_PACKAGE_NAME_LOWERCASE}_${PROJECT_VERSION}-${PROJECT_VERSION_REVISION}_${CPACK_DEBIAN_PACKAGE_ARCHITECTURE}")
+
+else(DPKG_PROGRAM)
+  set(CPACK_PACKAGE_FILE_NAME
+"${CPACK_PACKAGE_NAME_LOWERCASE}_${PROJECT_VERSION}-${PROJECT_VERSION_REVISION}_${CMAKE_SYSTEM_NAME}")
+endif(DPKG_PROGRAM)
 
 SET(CPACK_STRIP_FILES TRUE)
+SET(CPACK_SOURCE_STRIP_FILES "")
 SET(CPACK_DEBIAN_PACKAGE_SHLIBDEPS ON)
+
 
 EXECUTE_PROCESS (
   COMMAND date +"%d/%b/%Y"
@@ -343,16 +372,18 @@ EXECUTE_PROCESS (
   
 ADD_DEFINITIONS(-DBUILD_DATE=${BUILD_DATE})
 
-EXECUTE_PROCESS (
-    COMMAND ${CMAKE_PROJECT_NAME} describe --tags --match "${CMAKE_PROJECT_NAME}*"
-    OUTPUT_VARIABLE DESCRIBE_STRING
-    OUTPUT_STRIP_TRAILING_WHITESPACE)
+
+# EXECUTE_PROCESS (
+#     COMMAND ${CMAKE_PROJECT_NAME} describe --tags --match "${CMAKE_PROJECT_NAME}*"
+#     OUTPUT_VARIABLE DESCRIBE_STRING
+#     OUTPUT_STRIP_TRAILING_WHITESPACE)
+# MESSAGE(STATUS ${CMAKE_PROJECT_NAME} " DESCRIBE_STRING=" ${DESCRIBE_STRING})
 
 STRING(REGEX MATCH "([0-9]+\\.[0-9]+\\.[0-9]+).*" CPACK_DEBIAN_PACKAGE_VERSION "${DESCRIBE_STRING}")
 SET(CPACK_PACKAGE_FILE_NAME ${CPACK_PACKAGE_NAME}-${CPACK_DEBIAN_PACKAGE_VERSION})
 SET(CPACK_PACKAGE_FILE_NAME ${CPACK_PACKAGE_FILE_NAME}${FEATURE_STRING})
 SET(CPACK_PACKAGE_FILE_NAME ${CPACK_PACKAGE_FILE_NAME}-${CPACK_DEBIAN_PACKAGE_ARCHITECTURE})
 
-#INCLUDE(CPack)
+INCLUDE(CPack)
 
 
