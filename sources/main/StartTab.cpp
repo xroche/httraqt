@@ -23,6 +23,7 @@
 #include "./includes/StartTab.h"
 #include "../icons/httraqt_icon.h"
 #include "./includes/httraqt.h"
+#include "../version.h"
 
 extern HTTraQt* mainWidget;
 
@@ -43,7 +44,7 @@ void StartTab::translate()
 {
     QString v;
     label01->setText(translateString(guiText));
-    v = QString().sprintf("%s %s (%s)", PROGRAM_NAME, PROGRAM_VERSION, PROGRAM_DATE);
+    v = QString().sprintf("%s v.%s (%s)", PROGRAM_NAME, HTTQTVERSION, PROGRAM_DATE);
     l_version->setText(v);
 }
 

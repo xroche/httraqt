@@ -38,6 +38,7 @@
 
 #include "htinterface.h"
 #include "htsstrings.h"
+#include "../version.h"
 #include "./includes/httraqt.h"
 #include "./includes/buttonPanel.h"
 #include "./includes/AboutDialog.h"

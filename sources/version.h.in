@@ -1,2 +1,7 @@
-//const char *version = "@DESCRIBE_STRING@";
-const string version = "@DESCRIBE_STRING@";
+// dummy file for autogenerate of version
+#ifndef HTTVERSION_H
+#define HTTVERSION_H
+
+#define HTTQTVERSION "@DESCRIBE_STRING@"
+
+#endif

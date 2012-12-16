@@ -18,6 +18,7 @@ set(MAIN_HEADERS ${CMAKE_CURRENT_SOURCE_DIR}/includes/AboutDialog.h
                 ${CMAKE_CURRENT_SOURCE_DIR}/includes/buttonPanel.h
                 ${CMAKE_CURRENT_SOURCE_DIR}/includes/FinalTab.h
                 ${CMAKE_CURRENT_SOURCE_DIR}/includes/lang.h
+                ${CMAKE_CURRENT_SOURCE_DIR}/../version.h
  		${CMAKE_CURRENT_SOURCE_DIR}/includes/htsnet.h
  		${CMAKE_CURRENT_SOURCE_DIR}/includes/htsstrings.h
                 ${CMAKE_CURRENT_SOURCE_DIR}/includes/InsertUrlDialog.h

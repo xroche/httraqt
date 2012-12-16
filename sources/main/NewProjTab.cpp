@@ -23,6 +23,7 @@
 
 #include "./includes/httraqt.h"
 #include "./includes/NewProjTab.h"
+#include "../version.h"
 
 extern HTTraQt* mainWidget;
 
@@ -102,7 +103,7 @@ bool NewProjTab::testIt()
 
     mainWidget->writeSettings(false);
 
-    mainWidget->setWindowTitle(QString(PROGRAM_NAME) +  " " + PROGRAM_VERSION + " , " + translateString("Project name") + ": " + mainWidget->currentProject);
+    mainWidget->setWindowTitle(QString(PROGRAM_NAME) +  " v." + HTTQTVERSION + " , " + translateString("Project name") + ": " + mainWidget->currentProject);
 
     return (true);
 }

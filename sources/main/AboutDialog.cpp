@@ -26,6 +26,7 @@
 #include "./includes/httraqt.h"
 #include "./includes/AboutDialog.h"
 #include "../icons/httraqt_icon.h"
+#include "../version.h"
 
 extern HTTraQt* mainWidget;
 
@@ -65,7 +66,7 @@ void AboutDialog::translate()
     QString str3 = "Please visit our Web page";
     QString str4 = translateString(str3);
 
-    QString outStr = QString().sprintf(PROGRAM_FULL_NAME, PROGRAM_VERSION) + "<br>" + str2 + "<br><br>" + str4;
+    QString outStr = QString().sprintf(PROGRAM_FULL_NAME, HTTQTVERSION) + "<br>" + str2 + "<br><br>" + str4;
     outStr += QString().sprintf("<br>HTTrack <a href=\"%s\">%s</a>", HTTRACK_STR, HTTRACK_STR);
     outStr += QString().sprintf("<br>HTTraQt <a href=\"%s\">%s</a>", HTTRAQT_STR, HTTRAQT_STR);
 
