@@ -14,6 +14,13 @@ SET(
 )
 
 PROJECT(httraqt)
+# The version number.
+SET(VERSION_MAJOR "0" )
+SET(VERSION_MINOR "99" )
+SET(VERSION_PATCH "8" )
+SET(VERSION "${VERSION_MAJOR}.${VERSION_MINOR}.${VERSION_PATCH}")
+
+SET(DESCRIBE_STRING ${VERSION})
 
 MESSAGE("Project root directory: " ${PROJECT_SOURCE_DIR})
 MESSAGE("Project binary directory: " ${PROJECT_BINARY_DIR})
@@ -27,44 +34,25 @@ ADD_DEFINITIONS(-D_BIND_TO_CURRENT_VCLIBS_VERSION=1)
 # ENDIF(DEBUG_CLI)
 
 # ENABLE_TESTING()
-
-# An undocumented side-effect of CONFIGURE_FILE() is that it makes
-# the whole project depend on the file we are parsing / copying.
-CONFIGURE_FILE(
-    "${PROJECT_SOURCE_DIR}/sources/version.h"
-    "${PROJECT_BINARY_DIR}/sources/.version.h" COPYONLY
-)
-
-# Prevent this leftover from old builds to be used in favour
-# of the one in ${PROJECT_SOURCE_DIR}
-IF(NOT "${PROJECT_BINARY_DIR}" STREQUAL "${PROJECT_SOURCE_DIR}")
-    FILE(REMOVE "${PROJECT_BINARY_DIR}/sources/version.h")
-ENDIF()
-
-# Extract VERSION and VERSION_QUAD from version.h
-FILE(READ "${PROJECT_SOURCE_DIR}/sources/version.h" version_h_contents)
-STRING(
-    REGEX REPLACE
-    ".*#define[ \\t]+VERSION[ \\t]+\"([^\"]*)\".*"
-    "\\1" VERSION "${version_h_contents}"
-)
-IF("${VERSION}" STREQUAL "${version_h_contents}")
-    MESSAGE(FATAL_ERROR "Failed to extract VERSION from version.h")
-ENDIF()
-
-FIND_PACKAGE(Git)
+# configure a header file to pass some of the CMake settings
+# to the source code
+configure_file (
+  "${PROJECT_SOURCE_DIR}/sources/version.h.in"
+  "${PROJECT_SOURCE_DIR}/sources/version.h"
+  )
+  
 
 INCLUDE(CheckIncludeFile)
 INCLUDE(CheckIncludeFileCXX)
 INCLUDE(TestCXXAcceptsFlag)
-INCLUDE(cmake/version.cmake)
+
 INCLUDE(cmake/FindPthreads.cmake)
 INCLUDE(cmake/SetDefaultBuildType.cmake)
 INCLUDE(cmake/SetDefaultGccFlags.cmake)
 INCLUDE(cmake/CopyToBuildDir.cmake)
 INCLUDE(cmake/LibToDLL.cmake)
 
-# FIND_PACKAGE(httrack-dev REQUIRED)
+# FIND_PACKAGE(httrack REQUIRED)
 FIND_PACKAGE(Qt4 REQUIRED)
 
 INCLUDE(FindQt4)
@@ -263,8 +251,6 @@ QT4_ADD_RESOURCES(APP_RESOURCES_RCC ${APP_RESOURCES})
 INCLUDE_DIRECTORIES( ${HTTRACK_INCLUDES_DIR} ${CMAKE_SOURCE_DIR} ${CMAKE_CURRENT_BINARY_DIR})
 #INCLUDE_DIRECTORIES( ${CMAKE_SOURCE_DIR} ${CMAKE_CURRENT_BINARY_DIR})
 
-#SET(QT_USE_QTNETWORK TRUE)
-#SET(QT_USE_QTXML TRUE)
 
 SOURCE_GROUP( "Generated Files" FILES
     ${MOC_FILES_CPP}
@@ -295,29 +281,21 @@ ADD_CUSTOM_TARGET (tags
 
 INCLUDE_DIRECTORIES(${CMAKE_CURRENT_BINARY_DIR})
 
-# let CMake generate the version file using the version.h.in template
-ADD_CUSTOM_TARGET(version
-    ${CMAKE_COMMAND} 
-#     -D GITCMD=${GIT_EXECUTABLE}
-    -D PROJECT_NAME=${CMAKE_PROJECT_NAME}
-    -D SRC=${CMAKE_SOURCE_DIR}/sources/version.h.in
-    -D DST=${CMAKE_BINARY_DIR}/sources/version.h
-    -P ${CMAKE_SOURCE_DIR}/cmake/version.cmake)
-
-ADD_DEPENDENCIES(${CMAKE_PROJECT_NAME} version)
-
 
 INSTALL(TARGETS ${CMAKE_PROJECT_NAME} RUNTIME DESTINATION bin)
 
 # Source code packaging
 SET(CPACK_CMAKE_GENERATOR "")
 SET(CPACK_SOURCE_GENERATOR "TGZ")
+SET(CPACK_BINARY_PACKAGE "YES")
 
 SET(CPACK_SOURCE_PACKAGE_FILE_NAME "httraqt-${VERSION}")
 SET(
     CPACK_SOURCE_IGNORE_FILES
     "/\\\\.svn/"
+    "/\\\\.kdev4/"
     "/\\\\.git/"
+    "/pics/"
     "~$"
     "\\\\.pcs$"
 #     "TODO.txt"
@@ -329,6 +307,7 @@ SET(
 
 # Dummy test of CPack
 # SET(CPACK_PACKAGE_DESCRIPTION_SUMMARY "Test of packaging with cpack")
+SET(PACKAGE_VERSION 0.99)
 SET(CPACK_PACKAGE_VENDOR "KarboSoft")
 SET(CPACK_INSTALL_SCRIPT "${CMAKE_CURRENT_SOURCE_DIR}/PackageScript.cmake")
 
@@ -340,7 +319,7 @@ SET(CPACK_DEBIAN_PACKAGE_MAINTAINER "Eduard Kalinowski <eduard_kalinowski@yahoo.
 SET(CPACK_DEBIAN_PACKAGE_SECTION "network")
 SET(CPACK_PACKAGE_DESCRIPTION_SUMMARY "HTTraQt GUI")
 SET(CPACK_PACKAGE_DESCRIPTION "HTTraQt GUI")
-#SET(CPACK_PACKAGE_DESCRIPTION_FILE "${CMAKE_SOURCE_DIR}/README")
+SET(CPACK_PACKAGE_DESCRIPTION_FILE "${CMAKE_SOURCE_DIR}/README")
 #SET(CPACK_RESOURCE_FILE_LICENSE "${CMAKE_SOURCE_DIR}/COPYING")
 #SET(CPACK_DEBIAN_PACKAGE_ARCHITECTURE "i386" )
 
@@ -371,7 +350,6 @@ EXECUTE_PROCESS (
   OUTPUT_STRIP_TRAILING_WHITESPACE)
   
 ADD_DEFINITIONS(-DBUILD_DATE=${BUILD_DATE})
-
 
 # EXECUTE_PROCESS (
 #     COMMAND ${CMAKE_PROJECT_NAME} describe --tags --match "${CMAKE_PROJECT_NAME}*"
