@@ -906,7 +906,7 @@ void HTTraQt::checkUpdates()
 // zeige hilfe
 void HTTraQt::contens()
 {
-    QDesktopServices::openUrl(QUrl::fromLocalFile(qPrintable( helpDir + "/httraqt-doc.html")));
+    QDesktopServices::openUrl(QUrl::fromLocalFile(qPrintable( helpDir + "/index.html")));
 }
 
 
