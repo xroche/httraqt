@@ -142,6 +142,8 @@ HTTraQt::HTTraQt(QWidget* parent, Qt::WindowFlags flags)
 
     currentLang = "English";
 
+    readGUISettings();
+
     if (readLangDir() == false) { // init from langFiles variable in format "filename:language"
         QMessageBox::critical(this, "Error", "Directory with other languages not found\nDefault GUI language is english");
     }
@@ -191,8 +193,6 @@ HTTraQt::HTTraQt(QWidget* parent, Qt::WindowFlags flags)
     connect(dirView, SIGNAL(collapsed(const QModelIndex &)), this, SLOT(treeItemClicked(const QModelIndex &)));
 
     resetDefaultOptions();
-
-    readGUISettings();
 
     readSettings(true); // global settings
 
@@ -1261,6 +1261,18 @@ void HTTraQt::readGUISettings()
             helpDir = "";
         }
     }
+
+    foreach(QString entry, dirsLang) {
+        langDir = entry + "/lang/";
+
+        dir = QDir(langDir);
+
+        if (dir.exists() == true) {
+            break;
+        } else {
+            langDir = "";
+        }
+    }
 }
 
 
@@ -1705,11 +1717,12 @@ bool HTTraQt::getLangTable()
         return (false);
     }
 
-    QFile langFile(currentAppDir + "/lang/" + fileLang);
+    QFile langFile(langDir + fileLang);
+//     qDebug() << langDir << fileLang;
 
     if (langFile.exists() == false) {
         QMessageBox::warning(this, "Error", "Language file not exists!\n\n"
-                             + currentAppDir + "/lang/\n\n" + fileLang);
+                             + langDir + "\n\n" + fileLang);
         return (false);
     }
 

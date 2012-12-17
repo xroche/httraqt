@@ -257,6 +257,7 @@ class HTTraQt: public QMainWindow, public Ui_MainWindow
         QString currentWorkDir;
         QString currentAppDir;
         QString helpDir;
+        QString langDir;
         QString currentLang;
 };
 
