@@ -296,7 +296,7 @@ void OptionsDialog::setToGUI()
 
 void OptionsDialog::onHelp()
 {
-    QDesktopServices::openUrl(QUrl::fromLocalFile(qPrintable( mainWidget->currentAppDir + "/html/step9.html")));
+    QDesktopServices::openUrl(QUrl::fromLocalFile(qPrintable( mainWidget->helpDir + "/step9.html")));
 }
 
 

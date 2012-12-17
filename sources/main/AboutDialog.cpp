@@ -20,7 +20,7 @@
  ***************************************************************************/
 
 #include <QtGui>
-#include <QDesktopServices>
+// #include <QDesktopServices>
 #include <QUrl>
 
 #include "./includes/httraqt.h"

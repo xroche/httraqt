@@ -906,13 +906,13 @@ void HTTraQt::checkUpdates()
 // zeige hilfe
 void HTTraQt::contens()
 {
-    QDesktopServices::openUrl(QUrl::fromLocalFile(qPrintable( currentAppDir + "/httraqt-doc.html")));
+    QDesktopServices::openUrl(QUrl::fromLocalFile(qPrintable( helpDir + "/httraqt-doc.html")));
 }
 
 
 void HTTraQt::stepByStep()
 {
-    QDesktopServices::openUrl(QUrl::fromLocalFile(qPrintable( currentAppDir + "/html/step.html")));
+    QDesktopServices::openUrl(QUrl::fromLocalFile(qPrintable( helpDir + "/step.html")));
 }
 
 
@@ -1246,6 +1246,21 @@ void HTTraQt::readGUISettings()
             lastDirs << d;
         }
     }
+
+    QDir dir;
+    QStringList dirsLang = {"/usr/share/httraqt/", "/usr/local/share/httraqt/", currentAppDir};
+
+    foreach(QString entry, dirsLang) {
+        helpDir = entry + "/help/";
+
+        dir = QDir(helpDir);
+
+        if (dir.exists() == true) {
+            break;
+        } else {
+            helpDir = "";
+        }
+    }
 }
 
 
@@ -1534,25 +1549,40 @@ void HTTraQt::correctIndexHtml()
 
 bool HTTraQt::readLangDir()
 {
+    bool found = false;
     QString lngDirName;
+    QStringList dirsLang;
+    QDir dir;
+    dirsLang = {"/usr/share/httraqt/", "/usr/local/share/httraqt/", currentAppDir};
 
-    lngDirName = currentAppDir + "/lang/";
+    foreach(QString entry, dirsLang) {
+        lngDirName = entry + "/lang/";
 
-    QDir dir(lngDirName);
+        dir = QDir(lngDirName);
 
-    if (dir.exists() == false) {
-        lngDirName = currentAppDir + "/language/";
-
-        if (dir.exists(lngDirName) == false) {
-            return false;
+        if (dir.exists() == true) {
+            found = true;
+            break;
         }
+
+        lngDirName = entry + "/language/";
+        dir = QDir(lngDirName);
+
+        if (dir.exists() == true) {
+            found = true;
+            break;
+        }
+    }
+
+    if(found == false) {
+        return false;
     }
 
     langFiles.clear();
 
     QStringList fList = dir.entryList(QStringList("*.utf"));
 
-    bool found = false;
+    found = false;
 
     langMenu = menuPreferences->addMenu(translateString("&Language"));
     langGroup = new QActionGroup(this);
