@@ -14,11 +14,11 @@ SET(
 )
 
 PROJECT(httraqt)
+
 # The version number.
 SET(VERSION_MAJOR "0" )
 SET(VERSION_MINOR "99" )
 SET(VERSION_PATCH "9" )
-# SET(HTTQTVERSION "${VERSION_MAJOR}.${VERSION_MINOR}.${VERSION_PATCH}")
 SET(VERSION "${VERSION_MAJOR}.${VERSION_MINOR}.${VERSION_PATCH}")
 
 SET(DESCRIBE_STRING ${VERSION})
@@ -30,9 +30,27 @@ MESSAGE("Project binary directory: " ${PROJECT_BINARY_DIR})
 # libraries it ships with!  It's harmless on other platforms.
 ADD_DEFINITIONS(-D_BIND_TO_CURRENT_VCLIBS_VERSION=1)
 
-# IF(DEBUG_CLI)
-#     ADD_DEFINITIONS(-DDEBUG_CLI)
-# ENDIF(DEBUG_CLI)
+
+#SET(CMAKE_BUILD_TYPE Static)
+#SET(CMAKE_BUILD_TYPE Release)
+#SET(CMAKE_BUILD_TYPE Debug)
+
+#add definitions, compiler switches, etc.
+#ADD_DEFINITIONS(-Wall -g -c -save-temps)
+# ADD_DEFINITIONS(-Wall -O2 -g -static)
+#-pg for profile information 
+#ADD_DEFINITIONS(-Wall -O2 -pg -static)
+#ADD_DEFINITIONS(-Wall -O2 -pg )
+
+#need to link to some other libraries ? just add them here
+#TARGET_LINK_LIBRARIES(libxml++-2.6)
+#SET_TARGET_PROPERTIES(PROPERTIES LINK_FLAGS "-pg")
+#SET_TARGET_PROPERTIES(PROPERTIES STATIC_LIBRARY_FLAGS "1")
+
+#TARGET_LINK_LIBRARIES(${TARGET_NAME} -L/usr/lib/ -lrt -lm -lc -lstdc++ -lgcc --static )
+#TARGET_LINK_LIBRARIES(${TARGET_NAME} -L/usr/lib/ -lrt -lm -lc -pg -lstdc++ -lgcc --static )
+#TARGET_LINK_LIBRARIES(${TARGET_NAME} -L/usr/lib/ -lrt -lm -lc -lstdc++ -lgcc )
+
 
 # ENABLE_TESTING()
 # configure a header file to pass some of the CMake settings
@@ -41,30 +59,28 @@ configure_file (
   "${PROJECT_SOURCE_DIR}/sources/version.h.in"
   "${PROJECT_SOURCE_DIR}/sources/version.h"
   )
-  
 
 INCLUDE(CheckIncludeFile)
 INCLUDE(CheckIncludeFileCXX)
 INCLUDE(TestCXXAcceptsFlag)
 
+INCLUDE(cmake/LibFindMacros.cmake)
 INCLUDE(cmake/FindPthreads.cmake)
 # INCLUDE(cmake/SetDefaultBuildType.cmake)
 INCLUDE(cmake/SetDefaultGccFlags.cmake)
 # INCLUDE(cmake/CopyToBuildDir.cmake)
-INCLUDE(cmake/LibToDLL.cmake)
+# INCLUDE(cmake/LibToDLL.cmake)
 
-# FIND_PACKAGE(httrack REQUIRED)
 FIND_PACKAGE(Qt4 REQUIRED)
 
-
 INCLUDE(FindQt4)
-# IF(NOT QT4_FOUND)
-#     MESSAGE(
-#         FATAL_ERROR "Qt4 could not be found. "
-#         "If it's installed in a non-standard location, specify the path to qmake in QT_QMAKE_EXECUTABLE. "
-#         "You can do it in interactive mode (ccmake instead of cmake) or using -DVAR=VAL syntax."
-#     )
-# ENDIF(NOT QT4_FOUND)
+IF(NOT QT4_FOUND)
+    MESSAGE(
+        FATAL_ERROR "Qt4 could not be found. "
+        "If it's installed in a non-standard location, specify the path to qmake in QT_QMAKE_EXECUTABLE. "
+        "You can do it in interactive mode (ccmake instead of cmake) or using -DVAR=VAL syntax."
+    )
+ENDIF(NOT QT4_FOUND)
 
 SET ( HTTRACK_INCLUDES_DIR "" )
 
@@ -86,19 +102,19 @@ IF(UNIX)
 
     MESSAGE("httrack header directory found: " ${HTTRACK_INCLUDES_DIR})
 
-#     FIND_LIBRARY(
-#         HTTRACK_LIBRARY NAMES httrack libhttrack.lib
-#         PATHS /usr/local/lib /usr/lib
-#         HINTS ${jpeg_dirs1} ${jpeg_dirs2} ${STAGING_LIBS_DIR}
-#         DOC "Path to jpeg library."
-#     )
-#     IF(NOT HTTRACK_LIBRARY)
-#         MESSAGE(
-#             FATAL_ERROR
-#             "Could not find httrack library.\n"
-#             "You may need to install a package named libhttrack-dev or similarly."
-#         )
-#     ENDIF()
+    FIND_LIBRARY(
+        HTTRACK_LIBRARY NAMES httrack libhttrack.lib
+        PATHS /usr/local/lib /usr/lib
+        HINTS ${httrack_dirs1} ${httrack_dirs2} ${STAGING_LIBS_DIR}
+        DOC "Path to httrack library."
+    )
+    IF(NOT HTTRACK_LIBRARY)
+        MESSAGE(
+            FATAL_ERROR
+            "Could not find httrack library.\n"
+            "You may need to install a package named libhttrack-dev or similarly."
+        )
+    ENDIF()
     
     EXEC_PROGRAM(cat ARGS /proc/cpuinfo | grep 'model name' | sed -e 's/.*: //' | wc -l
                 OUTPUT_VARIABLE CPU_NUMBER)
@@ -106,6 +122,7 @@ IF(UNIX)
 
     MESSAGE("Detected CPU number = " ${CPU_NUMBER})
 ENDIF()
+
 
 #same should be implemented for win
 IF(WIN32)
