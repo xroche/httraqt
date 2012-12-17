@@ -71,7 +71,10 @@ INCLUDE(cmake/SetDefaultGccFlags.cmake)
 # INCLUDE(cmake/CopyToBuildDir.cmake)
 # INCLUDE(cmake/LibToDLL.cmake)
 
+   
 FIND_PACKAGE(Qt4 REQUIRED)
+# add_dependencies("httrack >=3.46.0")
+# FIND_PACKAGE(libhttrack2 REQUIRED)
 
 INCLUDE(FindQt4)
 IF(NOT QT4_FOUND)
@@ -88,11 +91,13 @@ IF(UNIX)
     SET ( HT_DIR "/usr/includes/httrack/" )
     IF(EXISTS "${HT_DIR}" AND IS_DIRECTORY "${HT_DIR}")
         SET ( HTTRACK_INCLUDES_DIR "${HT_DIR}" )
+        INCLUDE_DIRECTORIES(${HTTRACK_INCLUDES_DIR})
     ENDIF()
 
     SET ( HT_DIR "/usr/local/include/httrack/" )
     IF(EXISTS "${HT_DIR}" AND IS_DIRECTORY "${HT_DIR}")
         SET ( HTTRACK_INCLUDES_DIR "${HT_DIR}" )
+        INCLUDE_DIRECTORIES(${HTTRACK_INCLUDES_DIR})
     ENDIF()
 
     IF( NOT HTTRACK_INCLUDES_DIR )
@@ -253,6 +258,8 @@ SET ( MOC_DIR temp )
 SET ( UI_HEADERS_DIR temp )
 SET ( UI_SOURCES_DIR temp )
 
+set (CPACK_DEBIAN_PACKAGE_DEPENDS "libhttrack2 (>= 3.46.0)")
+
 #ADD_SUBDIRECTORY(sources/httrack)
 ADD_SUBDIRECTORY(sources/main)
 ADD_SUBDIRECTORY(sources/options)
@@ -322,6 +329,7 @@ INSTALL(FILES ${icons}
 INSTALL(FILES ${desktop}
         DESTINATION "/usr/share/httraqt/"
         PERMISSIONS OWNER_READ GROUP_READ WORLD_READ)
+# install(FILES ${desktop} DESTINATION ${XDG_APPS_INSTALL_DIR})
 
 # COPY_TO_BUILD_DIR(one or more files [SUBDIR subdir] [CONFIGURATIONS] conf1 conf2 ...)
 
