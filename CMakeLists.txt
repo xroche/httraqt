@@ -88,7 +88,7 @@ ENDIF(NOT QT4_FOUND)
 SET ( HTTRACK_INCLUDES_DIR "" )
 
 IF(UNIX)
-    SET ( HT_DIR "/usr/includes/httrack/" )
+    SET ( HT_DIR "/usr/include/httrack/" )
     IF(EXISTS "${HT_DIR}" AND IS_DIRECTORY "${HT_DIR}")
         SET ( HTTRACK_INCLUDES_DIR "${HT_DIR}" )
         INCLUDE_DIRECTORIES(${HTTRACK_INCLUDES_DIR})
@@ -258,7 +258,7 @@ SET ( MOC_DIR temp )
 SET ( UI_HEADERS_DIR temp )
 SET ( UI_SOURCES_DIR temp )
 
-set (CPACK_DEBIAN_PACKAGE_DEPENDS "libhttrack2 (>= 3.46.0)")
+set (CPACK_DEBIAN_PACKAGE_DEPENDS "libhttrack2 (>= 3.44.0)")
 
 #ADD_SUBDIRECTORY(sources/httrack)
 ADD_SUBDIRECTORY(sources/main)
