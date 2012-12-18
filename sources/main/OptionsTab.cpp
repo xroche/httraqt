@@ -65,17 +65,29 @@ OptionsTab::OptionsTab(QWidget *parent)
 
 void OptionsTab::removeSpaceLines()
 {
-    disconnect(textEdit, SIGNAL(textChanged ()), this, SLOT(removeSpaceLines()));
-
     QStringList sl;
+    bool found = false;
     QString t = textEdit->toPlainText();
     sl = t.split("\n");
     t = "";
+    foreach(QString entry, sl) {
+        if (entry.length() == 0) {
+            found = true;
+        }
+    }
+
+    if (found == false) {
+        return;
+    }
+
+    disconnect(textEdit, SIGNAL(textChanged ()), this, SLOT(removeSpaceLines()));
+
     foreach(QString entry, sl) {
         if (entry.length() > 0) {
             t = t + entry + "\n";
         }
     }
+
     textEdit->setText(t);
 
     connect(textEdit, SIGNAL(textChanged ()), this, SLOT(removeSpaceLines()));
