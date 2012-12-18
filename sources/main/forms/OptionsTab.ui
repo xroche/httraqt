@@ -236,16 +236,29 @@
      </widget>
     </item>
     <item>
+     <spacer name="horizontalSpacer">
+      <property name="orientation">
+       <enum>Qt::Horizontal</enum>
+      </property>
+      <property name="sizeHint" stdset="0">
+       <size>
+        <width>40</width>
+        <height>20</height>
+       </size>
+      </property>
+     </spacer>
+    </item>
+    <item>
      <widget class="QPushButton" name="label01">
       <property name="minimumSize">
        <size>
-        <width>140</width>
+        <width>200</width>
         <height>25</height>
        </size>
       </property>
       <property name="maximumSize">
        <size>
-        <width>140</width>
+        <width>200</width>
         <height>25</height>
        </size>
       </property>
@@ -262,7 +275,7 @@
      <x>33</x>
      <y>160</y>
      <width>501</width>
-     <height>54</height>
+     <height>56</height>
     </rect>
    </property>
    <layout class="QGridLayout" name="gridLayout">
@@ -289,7 +302,7 @@
       </property>
       <property name="maximumSize">
        <size>
-        <width>140</width>
+        <width>200</width>
         <height>25</height>
        </size>
       </property>
@@ -306,7 +319,13 @@
       <property name="minimumSize">
        <size>
         <width>200</width>
-        <height>0</height>
+        <height>25</height>
+       </size>
+      </property>
+      <property name="maximumSize">
+       <size>
+        <width>200</width>
+        <height>25</height>
        </size>
       </property>
       <property name="text">
