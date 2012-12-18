@@ -339,10 +339,12 @@ INSTALL(FILES ${desktop}
          
 IF(UNIX AND NOT APPLE)        
   SET(XDG_APPS_INSTALL_DIR share/applications)
-  INSTALL_FILES(/$ENV{HOME} .httraqt) 
-  INSTALL_FILES(/$ENV{HOME}/.local/share/applications .desktop HTTraQt) 
-  INSTALL_FILES(/$ENV{HOME}/Desktop .desktop HTTraQt) 
-  INSTALL_FILES(/$ENV{HOME}/.local/share/icons .xpm ${CMAKE_CURRENT_SOURCE_DIR}/sources/icons/httraqt-32) 
+  INSTALL(FILES HTTraQt.desktop DESTINATION ${XDG_APPS_INSTALL_DIR})
+
+#   INSTALL_FILES(/$ENV{HOME} .httraqt) 
+#   INSTALL_FILES(/$ENV{HOME}/.local/share/applications .desktop HTTraQt) 
+#   INSTALL_FILES(/$ENV{HOME}/Desktop .desktop HTTraQt) 
+#   INSTALL_FILES(/$ENV{HOME}/.local/share/icons .xpm ${CMAKE_CURRENT_SOURCE_DIR}/sources/icons/httraqt-32) 
 #   INSTALL(FILES ${desktop} DESTINATION ${XDG_APPS_INSTALL_DIR})
 ENDIF()
 
