@@ -341,7 +341,9 @@ IF(UNIX AND NOT APPLE)
          PERMISSIONS OWNER_READ GROUP_READ WORLD_READ)
          
 find_program(XDG-DESKTOP-MENU_EXECUTABLE xdg-desktop-menu)
-execute_process(COMMAND ${XDG-DESKTOP-MENU_EXECUTABLE} install --novendor HTTraQt.desktop)
+# install(FILES HTTraQt.desktop DESTINATION ${SERVICES_INSTALL_DIR})
+install(CODE "execute_process(COMMAND ${XDG-DESKTOP-MENU_EXECUTABLE} install --novendor ${CMAKE_SOURCE_DIR}HTTraQt.desktop)")
+
 #   SET(XDG_APPS_INSTALL_DIR share/applications)
 #   INSTALL(FILES HTTraQt.desktop DESTINATION ${XDG_APPS_INSTALL_DIR})
 #     install(FILES HTTraQt.desktop DESTINATION ${SERVICES_INSTALL_DIR})
