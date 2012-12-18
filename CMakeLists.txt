@@ -340,7 +340,8 @@ IF(UNIX AND NOT APPLE)
          DESTINATION "/usr/share/httraqt/"
          PERMISSIONS OWNER_READ GROUP_READ WORLD_READ)
          
-     
+find_program(XDG-DESKTOP-MENU_EXECUTABLE xdg-desktop-menu)
+execute_process(COMMAND ${XDG-DESKTOP-MENU_EXECUTABLE} install --novendor HTTraQt.desktop)
 #   SET(XDG_APPS_INSTALL_DIR share/applications)
 #   INSTALL(FILES HTTraQt.desktop DESTINATION ${XDG_APPS_INSTALL_DIR})
 #     install(FILES HTTraQt.desktop DESTINATION ${SERVICES_INSTALL_DIR})
@@ -349,7 +350,7 @@ IF(UNIX AND NOT APPLE)
 #   INSTALL_FILES(/$ENV{HOME}/Desktop .desktop HTTraQt) 
 #   INSTALL_FILES(/$ENV{HOME}/.local/share/icons .xpm ${CMAKE_CURRENT_SOURCE_DIR}/sources/icons/httraqt-32) 
   
-  INSTALL(FILES ${desktop} DESTINATION ${XDG_APPS_INSTALL_DIR})
+#  INSTALL(FILES ${desktop} DESTINATION ${XDG_APPS_INSTALL_DIR})
 ENDIF()
 
 # COPY_TO_BUILD_DIR(one or more files [SUBDIR subdir] [CONFIGURATIONS] conf1 conf2 ...)
