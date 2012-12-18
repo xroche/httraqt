@@ -63,6 +63,7 @@ configure_file (
 
 INCLUDE(CheckIncludeFile)
 INCLUDE(CheckIncludeFileCXX)
+INCLUDE(CPackNSIS)
 INCLUDE(TestCXXAcceptsFlag)
 
 INCLUDE(cmake/LibFindMacros.cmake)
@@ -327,25 +328,28 @@ SET(icons sources/icons/httraqt-32.xpm
 # Install the .desktop file
 # INSTALL( FILES HTTraQt.desktop  DESTINATION ${XDG_APPS_INSTALL_DIR} )
 # INSTALL(TARGETS ${CMAKE_PROJECT_NAME} ${INSTALL_TARGETS_DEFAULT_ARGS})
-INSTALL(TARGETS ${CMAKE_PROJECT_NAME} RUNTIME DESTINATION bin)
-INSTALL(DIRECTORY "lang" DESTINATION "/usr/share/httraqt/" FILES_MATCHING PATTERN "*.*") 
-INSTALL(DIRECTORY "help" DESTINATION "/usr/share/httraqt/" FILES_MATCHING PATTERN "*.*") 
-INSTALL(FILES ${icons}
+IF(UNIX AND NOT APPLE)   
+  INSTALL(TARGETS ${CMAKE_PROJECT_NAME} RUNTIME DESTINATION bin)
+#   install(TARGETS httraqt  ${INSTALL_TARGETS_DEFAULT_ARGS} )
+  INSTALL(DIRECTORY "lang" DESTINATION "/usr/share/httraqt/" FILES_MATCHING PATTERN "*.*") 
+  INSTALL(DIRECTORY "help" DESTINATION "/usr/share/httraqt/" FILES_MATCHING PATTERN "*.*") 
+  INSTALL(FILES ${icons}
         DESTINATION "/usr/share/httraqt/icons"
         PERMISSIONS OWNER_READ GROUP_READ WORLD_READ)
-INSTALL(FILES ${desktop}
+  INSTALL(FILES ${desktop}
          DESTINATION "/usr/share/httraqt/"
          PERMISSIONS OWNER_READ GROUP_READ WORLD_READ)
          
-IF(UNIX AND NOT APPLE)        
-  SET(XDG_APPS_INSTALL_DIR share/applications)
-  INSTALL(FILES HTTraQt.desktop DESTINATION ${XDG_APPS_INSTALL_DIR})
-
+     
+#   SET(XDG_APPS_INSTALL_DIR share/applications)
+#   INSTALL(FILES HTTraQt.desktop DESTINATION ${XDG_APPS_INSTALL_DIR})
+#     install(FILES HTTraQt.desktop DESTINATION ${SERVICES_INSTALL_DIR})
 #   INSTALL_FILES(/$ENV{HOME} .httraqt) 
 #   INSTALL_FILES(/$ENV{HOME}/.local/share/applications .desktop HTTraQt) 
 #   INSTALL_FILES(/$ENV{HOME}/Desktop .desktop HTTraQt) 
 #   INSTALL_FILES(/$ENV{HOME}/.local/share/icons .xpm ${CMAKE_CURRENT_SOURCE_DIR}/sources/icons/httraqt-32) 
-#   INSTALL(FILES ${desktop} DESTINATION ${XDG_APPS_INSTALL_DIR})
+  
+  INSTALL(FILES ${desktop} DESTINATION ${XDG_APPS_INSTALL_DIR})
 ENDIF()
 
 # COPY_TO_BUILD_DIR(one or more files [SUBDIR subdir] [CONFIGURATIONS] conf1 conf2 ...)
