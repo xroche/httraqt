@@ -63,8 +63,8 @@ configure_file (
 
 INCLUDE(CheckIncludeFile)
 INCLUDE(CheckIncludeFileCXX)
-INCLUDE(CPackNSIS)
 INCLUDE(TestCXXAcceptsFlag)
+INCLUDE(CPackNSIS)
 
 INCLUDE(cmake/LibFindMacros.cmake)
 INCLUDE(cmake/FindPthreads.cmake)
@@ -103,7 +103,7 @@ IF(UNIX)
     ENDIF()
 
     IF( NOT HTTRACK_INCLUDES_DIR )
-        MESSAGE(FATAL_ERROR "Please install the httrack package and try again")
+        MESSAGE(FATAL_ERROR "Please install the httrack, httrack-dev packages and try again")
 #         RETURN()
     ENDIF()
 
@@ -320,7 +320,7 @@ INCLUDE_DIRECTORIES(${CMAKE_CURRENT_BINARY_DIR})
 SET(icons sources/icons/httraqt-32.xpm
           sources/icons/httraqt-64.xpm)
 
-# SET(desktop HTTraQt.desktop)
+SET(desktop HTTraQt.desktop)
 # CONFIGURE_FILE(${CMAKE_BINARY_DIR}/sources/config.h.in ${CMAKE_BINARY_DIR}/sources/config.h @ONLY)
 
 # Tell cmake to install the application binary
@@ -340,12 +340,12 @@ IF(UNIX AND NOT APPLE)
          DESTINATION "/usr/share/httraqt/"
          PERMISSIONS OWNER_READ GROUP_READ WORLD_READ)
          
-find_program(XDG-DESKTOP-MENU_EXECUTABLE xdg-desktop-menu)
-# install(FILES HTTraQt.desktop DESTINATION ${SERVICES_INSTALL_DIR})
-install(CODE "execute_process(COMMAND ${XDG-DESKTOP-MENU_EXECUTABLE} install --novendor ${CMAKE_SOURCE_DIR}HTTraQt.desktop)")
+# find_program(XDG-DESKTOP-MENU_EXECUTABLE xdg-desktop-menu)
+# install( FILES HTTraQt.desktop DESTINATION ${XDG_APPS_INSTALL_DIR} )
+# install(CODE "execute_process(COMMAND ${XDG-DESKTOP-MENU_EXECUTABLE} install --novendor ${CMAKE_SOURCE_DIR}HTTraQt.desktop)")
 
-#   SET(XDG_APPS_INSTALL_DIR share/applications)
-#   INSTALL(FILES HTTraQt.desktop DESTINATION ${XDG_APPS_INSTALL_DIR})
+  SET(XDG_APPS_INSTALL_DIR share/applications)
+  INSTALL(FILES HTTraQt.desktop DESTINATION ${XDG_APPS_INSTALL_DIR})
 #     install(FILES HTTraQt.desktop DESTINATION ${SERVICES_INSTALL_DIR})
 #   INSTALL_FILES(/$ENV{HOME} .httraqt) 
 #   INSTALL_FILES(/$ENV{HOME}/.local/share/applications .desktop HTTraQt) 
@@ -390,7 +390,7 @@ SET(
 # Packaging
 SET(CPACK_BUILD_CONFIG "Release_and_Debug")
 SET(CPACK_PACKAGE_NAME ${CMAKE_PROJECT_NAME})
-SET(CPACK_GENERATOR "DEB")
+SET(CPACK_GENERATOR "TGZ;RPM;DEB")
 # SET(CMAKE_INSTALL_PREFIX "/usr/lib")
 # SET(CPACK_NATIVE_INSTALL_DIRECTORY "/usr/lib")
 # SET(CPACK_INSTALL_DIRECTORY "/usr/lib")
