@@ -24,7 +24,8 @@ INSTALL(FILES desktop/httraqt.desktop DESTINATION ${XDG_APPS_INSTALL_DIR})
 # SET(CPACK_SOURCE_GENERATOR "TGZ")
 # SET(CPACK_BINARY_PACKAGE "YES")
 
-set (CPACK_DEBIAN_PACKAGE_DEPENDS "libhttrack2 (>= 3.43.8), libqt4-gui libqt4-core")
+#set (CPACK_DEBIAN_PACKAGE_DEPENDS "libhttrack2 (>= 3.43.8), libqt4-gui libqt4-core")
+set (CPACK_DEBIAN_PACKAGE_DEPENDS "libhttrack2 (>= 3.43.8)")
 
 
 FIND_PROGRAM(RPMBUILD
