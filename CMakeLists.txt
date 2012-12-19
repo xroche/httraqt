@@ -24,7 +24,7 @@ configure_file (
 INCLUDE(CheckIncludeFile)
 INCLUDE(CheckIncludeFileCXX)
 INCLUDE(TestCXXAcceptsFlag)
-INCLUDE(CPackNSIS)
+
 
 INCLUDE(cmake/LibFindMacros.cmake)
 INCLUDE(cmake/FindPthreads.cmake)
