@@ -1,3 +1,7 @@
+SET(CMAKE_INSTALL_PREFIX "/usr/")
+# SET(CPACK_NATIVE_INSTALL_DIRECTORY "/usr/local/bin")
+# SET(CPACK_INSTALL_DIRECTORY "/usr/bin")
+
 INSTALL(TARGETS ${CMAKE_PROJECT_NAME} RUNTIME DESTINATION bin)
 #   INSTALL(TARGETS httraqt  ${INSTALL_TARGETS_DEFAULT_ARGS} )
 INSTALL(DIRECTORY "lang" DESTINATION "/usr/share/httraqt/" FILES_MATCHING PATTERN "*.*") 
@@ -6,15 +10,15 @@ INSTALL(FILES ${icons}
       DESTINATION "/usr/share/httraqt/icons"
       PERMISSIONS OWNER_READ GROUP_READ WORLD_READ)
 INSTALL(FILES ${desktop}
-	DESTINATION "/usr/share/httraqt/"
+	DESTINATION "/usr/share/applications/"
 	PERMISSIONS OWNER_READ GROUP_READ WORLD_READ)
 	
 # find_program(XDG-DESKTOP-MENU_EXECUTABLE xdg-desktop-menu)
 # INSTALL( FILES desktop/httraqt.desktop DESTINATION ${XDG_APPS_INSTALL_DIR} )
 # INSTALL(CODE "execute_process(COMMAND ${XDG-DESKTOP-MENU_EXECUTABLE} install --novendor ${CMAKE_SOURCE_DIR}httraqt.desktop)")
 
-SET(XDG_APPS_INSTALL_DIR share/applications)
-INSTALL(FILES desktop/httraqt.desktop DESTINATION ${XDG_APPS_INSTALL_DIR})
+# SET(XDG_APPS_INSTALL_DIR /usr/share/applications)
+# INSTALL(FILES desktop/httraqt.desktop DESTINATION ${XDG_APPS_INSTALL_DIR})
 #     INSTALL(FILES desktop/httraqt.desktop DESTINATION ${SERVICES_INSTALL_DIR})
 #  INSTALL(FILES ${desktop} DESTINATION ${XDG_APPS_INSTALL_DIR})
 
@@ -43,9 +47,6 @@ ELSE( RPMBUILD )
     SET(CPACK_DEBIAN_PACKAGE_SECTION "network")
 ENDIF( RPMBUILD )
 
-# SET(CMAKE_INSTALL_PREFIX "/usr/local/bin")
-# SET(CPACK_NATIVE_INSTALL_DIRECTORY "/usr/local/bin")
-# SET(CPACK_INSTALL_DIRECTORY "/usr/local/bin")
 
 FIND_PROGRAM(DPKG_PROGRAM dpkg DOC "dpkg program of Debian-based systems")
 

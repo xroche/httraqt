@@ -213,6 +213,7 @@ SET(icons sources/icons/httraqt-32.xpm
           sources/icons/httraqt-64.xpm)
 
 SET(desktop desktop/httraqt.desktop)
+
 # CONFIGURE_FILE(${CMAKE_BINARY_DIR}/sources/config.h.in ${CMAKE_BINARY_DIR}/sources/config.h @ONLY)
 
 # Tell cmake to INSTALL the application binary
