@@ -1,13 +1,17 @@
-INCLUDE(cmake/CMakeWindows.cmake)
-INCLUDE(cmake/CMakeLinux.cmake)
-INCLUDE(cmake/CMakeOSX.cmake)
-
-IF(WIN32)
-    CMAKE_MINIMUM_REQUIRED(VERSION 2.8.4)
-ELSE()
+IF(UNIX AND NOT APPLE)
     CMAKE_MINIMUM_REQUIRED(VERSION 2.6.0)
+    INCLUDE(cmake/CMakeLinux.cmake)
 ENDIF()
 
+IF(UNIX AND APPLE)  
+    CMAKE_MINIMUM_REQUIRED(VERSION 2.6.0)
+    INCLUDE(cmake/CMakeOSX.cmake)
+ENDIF()
+
+IF(WIN32)  
+    CMAKE_MINIMUM_REQUIRED(VERSION 2.8.4)
+    INCLUDE(cmake/CMakeWindows.cmake)
+ENDIF()
 
 
 SET(
@@ -33,31 +37,6 @@ MESSAGE("Project root directory: " ${PROJECT_SOURCE_DIR})
 MESSAGE("Project binary directory: " ${PROJECT_BINARY_DIR})
 MESSAGE("Project sources directory: " ${PROJECT_SOURCE_DIR})
  
-# This forces Visual Studio 2008 SP1 to actually link to the versions of the
-# libraries it ships with!  It's harmless on other platforms.
-ADD_DEFINITIONS(-D_BIND_TO_CURRENT_VCLIBS_VERSION=1)
-
-
-#SET(CMAKE_BUILD_TYPE Static)
-#SET(CMAKE_BUILD_TYPE Release)
-#SET(CMAKE_BUILD_TYPE Debug)
-
-#add definitions, compiler switches, etc.
-#ADD_DEFINITIONS(-Wall -g -c -save-temps)
-# ADD_DEFINITIONS(-Wall -O2 -g -static)
-#-pg for profile information 
-#ADD_DEFINITIONS(-Wall -O2 -pg -static)
-#ADD_DEFINITIONS(-Wall -O2 -pg )
-
-#need to link to some other libraries ? just add them here
-#TARGET_LINK_LIBRARIES(libxml++-2.6)
-#SET_TARGET_PROPERTIES(PROPERTIES LINK_FLAGS "-pg")
-#SET_TARGET_PROPERTIES(PROPERTIES STATIC_LIBRARY_FLAGS "1")
-
-#TARGET_LINK_LIBRARIES(${TARGET_NAME} -L/usr/lib/ -lrt -lm -lc -lstdc++ -lgcc --static )
-#TARGET_LINK_LIBRARIES(${TARGET_NAME} -L/usr/lib/ -lrt -lm -lc -pg -lstdc++ -lgcc --static )
-#TARGET_LINK_LIBRARIES(${TARGET_NAME} -L/usr/lib/ -lrt -lm -lc -lstdc++ -lgcc )
-
 
 # ENABLE_TESTING()
 # configure a header file to pass some of the CMake settings
@@ -81,14 +60,13 @@ INCLUDE(cmake/SetDefaultGccFlags.cmake)
 
    
 FIND_PACKAGE(Qt4 REQUIRED)
-# add_dependencies("httrack >=3.46.0")
-# FIND_PACKAGE(libhttrack2 REQUIRED)
+
 
 INCLUDE(FindQt4)
 IF(NOT QT4_FOUND)
     MESSAGE(
         FATAL_ERROR "Qt4 could not be found. "
-        "If it's installed in a non-standard location, specify the path to qmake in QT_QMAKE_EXECUTABLE. "
+        "If it's INSTALLed in a non-standard location, specify the path to qmake in QT_QMAKE_EXECUTABLE. "
         "You can do it in interactive mode (ccmake instead of cmake) or using -DVAR=VAL syntax."
     )
 ENDIF(NOT QT4_FOUND)
@@ -109,7 +87,7 @@ IF(UNIX)
     ENDIF()
 
     IF( NOT HTTRACK_INCLUDES_DIR )
-        MESSAGE(FATAL_ERROR "Please install the httrack, httrack-dev packages and try again")
+        MESSAGE(FATAL_ERROR "Please INSTALL the httrack, httrack-dev packages and try again")
 #         RETURN()
     ENDIF()
 
@@ -125,7 +103,7 @@ IF(UNIX)
         MESSAGE(
             FATAL_ERROR
             "Could not find httrack library.\n"
-            "You may need to install a package named libhttrack-dev or similarly."
+            "You may need to INSTALL a package named libhttrack-dev or similarly."
         )
     ENDIF()
     
@@ -136,37 +114,6 @@ IF(UNIX)
     MESSAGE("Detected CPU number = " ${CPU_NUMBER})
 ENDIF()
 
-
-#same should be implemented for win
-IF(WIN32)
-#     FIND_PATH(
-#         DEPS_BUILD_DIR build-qt.bat
-#         HINTS "${build_outer_dir}/httraqt-deps-build"
-#         DOC "Build directory for HTTraQt dependencies."
-#     )
-#     IF(NOT DEPS_BUILD_DIR)
-#         MESSAGE(
-#             FATAL_ERROR "The build directory for HTTraQt dependencies could not be found! "
-#             "You can specify it manually in DEPS_BUILD_DIR variable. Make sure you build the dependencies first!"
-#         )
-#     ENDIF()
-#     SET(STAGING_LIBS_DIR "${DEPS_BUILD_DIR}/staging/libs")
-#...
-    IF (NOT EXISTS "${QT_QMAKE_EXECUTABLE}")
-        FILE(GLOB qt_dirs1 "${build_outer_dir}/qt-win-*-4.[0-9]*")
-        FILE(GLOB qt_dirs2 "${build_outer_dir}/qt-everywhere-*-4.[0-9]*")
-        FILE(GLOB qt_dirs3 "${source_outer_dir}/qt-win-*-4.[0-9]*")
-        FILE(GLOB qt_dirs4 "${source_outer_dir}/qt-everywhere-*-4.[0-9]*")
-        FILE(GLOB qt_dirs5 "C:/Qt/4.*.*")
-        FILE(GLOB qt_dirs6 "C:/Qt/20*/qt")
-        FIND_PROGRAM(
-            QT_QMAKE_EXECUTABLE qmake
-            PATHS dummy_dir ${qt_dirs1} ${qt_dirs2} ${qt_dirs3}
-            ${qt_dirs4} ${qt_dirs5} ${qt_dirs6}
-            PATH_SUFFIXES bin
-        )
-    ENDIF()
-ENDIF()
 
 #SET(CMAKE_BUILD_TYPE Debug)
 # ST_SET_DEFAULT_BUILD_TYPE(Release)
@@ -246,19 +193,6 @@ ENDIF(UNIX)
 INCLUDE_DIRECTORIES(${QT_INCLUDES})
 LINK_DIRECTORIES(${QT_LIBRARY_DIR})
 
-IF(WIN32)
-    LIST(
-        APPEND EXTRA_LIBS "${QT_QTMAIN_LIBRARY}"
-        winmm imm32 ws2_32 ole32 oleaut32 uuid gdi32 comdlg32 winspool
-    )
-ENDIF()
-
-# Crash reporter, only Windows + MSVC supported for now.
-# Must go before generating config.h, as ENABLE_CRASH_REPORTER
-# goes in there.
-IF(MSVC)
-    OPTION(ENABLE_CRASH_REPORTER "Enable crash reporter (only for official builds)" OFF)
-ENDIF(MSVC)
 
 
 SET ( OBJECTS_DIR temp )
@@ -266,7 +200,7 @@ SET ( MOC_DIR temp )
 SET ( UI_HEADERS_DIR temp )
 SET ( UI_SOURCES_DIR temp )
 
-set (CPACK_DEBIAN_PACKAGE_DEPENDS "libhttrack2 (>= 3.44.0)")
+set (CPACK_DEBIAN_PACKAGE_DEPENDS "libhttrack2 (>= 3.43.8), libqt4-gui libqt4-core")
 
 #ADD_SUBDIRECTORY(sources/httrack)
 ADD_SUBDIRECTORY(sources/main)
@@ -326,17 +260,17 @@ INCLUDE_DIRECTORIES(${CMAKE_CURRENT_BINARY_DIR})
 SET(icons sources/icons/httraqt-32.xpm
           sources/icons/httraqt-64.xpm)
 
-SET(desktop HTTraQt.desktop)
+SET(desktop desktop/httraqt.desktop)
 # CONFIGURE_FILE(${CMAKE_BINARY_DIR}/sources/config.h.in ${CMAKE_BINARY_DIR}/sources/config.h @ONLY)
 
-# Tell cmake to install the application binary
+# Tell cmake to INSTALL the application binary
 
 # Install the .desktop file
-# INSTALL( FILES HTTraQt.desktop  DESTINATION ${XDG_APPS_INSTALL_DIR} )
+# INSTALL( FILES desktop/httraqt.desktop  DESTINATION ${XDG_APPS_INSTALL_DIR} )
 # INSTALL(TARGETS ${CMAKE_PROJECT_NAME} ${INSTALL_TARGETS_DEFAULT_ARGS})
 IF(UNIX AND NOT APPLE)   
   INSTALL(TARGETS ${CMAKE_PROJECT_NAME} RUNTIME DESTINATION bin)
-#   install(TARGETS httraqt  ${INSTALL_TARGETS_DEFAULT_ARGS} )
+#   INSTALL(TARGETS httraqt  ${INSTALL_TARGETS_DEFAULT_ARGS} )
   INSTALL(DIRECTORY "lang" DESTINATION "/usr/share/httraqt/" FILES_MATCHING PATTERN "*.*") 
   INSTALL(DIRECTORY "help" DESTINATION "/usr/share/httraqt/" FILES_MATCHING PATTERN "*.*") 
   INSTALL(FILES ${icons}
@@ -347,17 +281,12 @@ IF(UNIX AND NOT APPLE)
          PERMISSIONS OWNER_READ GROUP_READ WORLD_READ)
          
 # find_program(XDG-DESKTOP-MENU_EXECUTABLE xdg-desktop-menu)
-# install( FILES HTTraQt.desktop DESTINATION ${XDG_APPS_INSTALL_DIR} )
-# install(CODE "execute_process(COMMAND ${XDG-DESKTOP-MENU_EXECUTABLE} install --novendor ${CMAKE_SOURCE_DIR}HTTraQt.desktop)")
+# INSTALL( FILES desktop/httraqt.desktop DESTINATION ${XDG_APPS_INSTALL_DIR} )
+# INSTALL(CODE "execute_process(COMMAND ${XDG-DESKTOP-MENU_EXECUTABLE} install --novendor ${CMAKE_SOURCE_DIR}httraqt.desktop)")
 
   SET(XDG_APPS_INSTALL_DIR share/applications)
-  INSTALL(FILES HTTraQt.desktop DESTINATION ${XDG_APPS_INSTALL_DIR})
-#     install(FILES HTTraQt.desktop DESTINATION ${SERVICES_INSTALL_DIR})
-#   INSTALL_FILES(/$ENV{HOME} .httraqt) 
-#   INSTALL_FILES(/$ENV{HOME}/.local/share/applications .desktop HTTraQt) 
-#   INSTALL_FILES(/$ENV{HOME}/Desktop .desktop HTTraQt) 
-#   INSTALL_FILES(/$ENV{HOME}/.local/share/icons .xpm ${CMAKE_CURRENT_SOURCE_DIR}/sources/icons/httraqt-32) 
-  
+  INSTALL(FILES desktop/httraqt.desktop DESTINATION ${XDG_APPS_INSTALL_DIR})
+#     INSTALL(FILES desktop/httraqt.desktop DESTINATION ${SERVICES_INSTALL_DIR})
 #  INSTALL(FILES ${desktop} DESTINATION ${XDG_APPS_INSTALL_DIR})
 ENDIF()
 
@@ -390,24 +319,35 @@ SET(
 #     "/doxygen/"
     "${CMAKE_BINARY_DIR}"
 )
-# INCLUDE(CPack)
-
 
 # Packaging
 SET(CPACK_BUILD_CONFIG "Release_and_Debug")
 SET(CPACK_PACKAGE_NAME ${CMAKE_PROJECT_NAME})
-SET(CPACK_BINARY_DEB)
-SET(CPACK_BINARY_RPM)
-# SET(CPACK_GENERATOR "TGZ;RPM;DEB")
-# SET(CMAKE_INSTALL_PREFIX "/usr/lib")
-# SET(CPACK_NATIVE_INSTALL_DIRECTORY "/usr/lib")
-# SET(CPACK_INSTALL_DIRECTORY "/usr/lib")
-SET(CPACK_DEBIAN_PACKAGE_MAINTAINER "Eduard Kalinowski <eduard_kalinowski@yahoo.de>")
-SET(CPACK_DEBIAN_PACKAGE_SECTION "network")
+
+FIND_PROGRAM(RPMBUILD
+    NAMES rpmbuild
+    PATHS "/usr/bin")
+
+IF( RPMBUILD )
+    GET_FILENAME_COMPONENT(RPMBUILD_PATH ${RPMBUILD} ABSOLUTE)
+    MESSAGE(STATUS "Found rpmbuild : ${RPMBUILD_PATH}")
+    SET(RPMBUILD_FOUND "YES")
+    SET(CPACK_GENERATOR "RPM")
+ELSE( RPMBUILD )
+    SET(CPACK_GENERATOR "DEB")
+    SET(CPACK_DEBIAN_PACKAGE_MAINTAINER "Eduard Kalinowski <eduard_kalinowski@yahoo.de>")
+    SET(CPACK_DEBIAN_PACKAGE_SECTION "network")
+ENDIF( RPMBUILD )
+
+SET(CMAKE_INSTALL_PREFIX "/usr/local/bin")
+SET(CPACK_NATIVE_INSTALL_DIRECTORY "/usr/local/bin")
+SET(CPACK_INSTALL_DIRECTORY "/usr/local/bin")
+
 SET(CPACK_PACKAGE_DESCRIPTION_SUMMARY "HTTraQt GUI")
 SET(CPACK_PACKAGE_DESCRIPTION "HTTraQt GUI")
 SET(CPACK_PACKAGE_DESCRIPTION_FILE "${CMAKE_SOURCE_DIR}/README")
-#SET(CPACK_RESOURCE_FILE_LICENSE "${CMAKE_SOURCE_DIR}/COPYING")
+
+SET(CPACK_RESOURCE_FILE_LICENSE "${CMAKE_SOURCE_DIR}/LICENSE")
 #SET(CPACK_DEBIAN_PACKAGE_ARCHITECTURE "i386" )
 
 # IF(NOT CROSS_ARCHITECTURE)
@@ -418,21 +358,22 @@ SET(CPACK_PACKAGE_DESCRIPTION_FILE "${CMAKE_SOURCE_DIR}/README")
 # SET(CPACK_STRIP_FILES TRUE)
 # SET(CPACK_DEBIAN_PACKAGE_SHLIBDEPS OFF)
 
-string(TOLOWER "${CPACK_PACKAGE_NAME}" CPACK_PACKAGE_NAME_LOWERCASE)
-find_program(DPKG_PROGRAM dpkg DOC "dpkg program of Debian-based systems")
-if(DPKG_PROGRAM)
-  execute_process(
+STRING(TOLOWER "${CPACK_PACKAGE_NAME}" CPACK_PACKAGE_NAME_LOWERCASE)
+FIND_PROGRAM(DPKG_PROGRAM dpkg DOC "dpkg program of Debian-based systems")
+
+IF(DPKG_PROGRAM)
+  EXECUTE_PROCESS(
     COMMAND ${DPKG_PROGRAM} --print-architecture
     OUTPUT_VARIABLE CPACK_DEBIAN_PACKAGE_ARCHITECTURE
     OUTPUT_STRIP_TRAILING_WHITESPACE
   )
-  set(CPACK_PACKAGE_FILE_NAME
+  SET(CPACK_PACKAGE_FILE_NAME
 "${CPACK_PACKAGE_NAME_LOWERCASE}_${PROJECT_VERSION}-${PROJECT_VERSION_REVISION}_${CPACK_DEBIAN_PACKAGE_ARCHITECTURE}")
 
-else(DPKG_PROGRAM)
-  set(CPACK_PACKAGE_FILE_NAME
+ELSE(DPKG_PROGRAM)
+  SET(CPACK_PACKAGE_FILE_NAME
 "${CPACK_PACKAGE_NAME_LOWERCASE}_${PROJECT_VERSION}-${PROJECT_VERSION_REVISION}_${CMAKE_SYSTEM_NAME}")
-endif(DPKG_PROGRAM)
+ENDIF(DPKG_PROGRAM)
 
 SET(CPACK_STRIP_FILES TRUE)
 SET(CPACK_SOURCE_STRIP_FILES "")
