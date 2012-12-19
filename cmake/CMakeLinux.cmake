@@ -20,3 +20,45 @@ MESSAGE(STATUS "CMakeLinux included!")
 #TARGET_LINK_LIBRARIES(${TARGET_NAME} -L/usr/lib/ -lrt -lm -lc -pg -lstdc++ -lgcc --static )
 #TARGET_LINK_LIBRARIES(${TARGET_NAME} -L/usr/lib/ -lrt -lm -lc -lstdc++ -lgcc )
 
+SET ( HT_DIR "/usr/include/httrack/" )
+IF(EXISTS "${HT_DIR}" AND IS_DIRECTORY "${HT_DIR}")
+    SET ( HTTRACK_INCLUDES_DIR "${HT_DIR}" )
+    INCLUDE_DIRECTORIES(${HTTRACK_INCLUDES_DIR})
+ENDIF()
+
+SET ( HT_DIR "/usr/local/include/httrack/" )
+IF(EXISTS "${HT_DIR}" AND IS_DIRECTORY "${HT_DIR}")
+    SET ( HTTRACK_INCLUDES_DIR "${HT_DIR}" )
+    INCLUDE_DIRECTORIES(${HTTRACK_INCLUDES_DIR})
+ENDIF()
+
+IF( NOT HTTRACK_INCLUDES_DIR )
+    MESSAGE(FATAL_ERROR "Please INSTALL the httrack, httrack-dev packages and try again")
+#         RETURN()
+ENDIF()
+
+MESSAGE("httrack header directory found: " ${HTTRACK_INCLUDES_DIR})
+
+FIND_LIBRARY(
+    HTTRACK_LIBRARY NAMES httrack libhttrack.lib
+    PATHS /usr/local/lib /usr/lib
+    HINTS ${httrack_dirs1} ${httrack_dirs2} ${STAGING_LIBS_DIR}
+    DOC "Path to httrack library."
+)
+IF(NOT HTTRACK_LIBRARY)
+    MESSAGE(
+	FATAL_ERROR
+	"Could not find httrack library.\n"
+	"You may need to INSTALL a package named libhttrack-dev or similarly."
+    )
+ENDIF()
+
+EXEC_PROGRAM(cat ARGS /proc/cpuinfo | grep 'model name' | sed -e 's/.*: //' | wc -l
+	    OUTPUT_VARIABLE CPU_NUMBER)
+SET(CPU_NUMBER "${CPU_NUMBER}")
+
+MESSAGE("Detected CPU number = " ${CPU_NUMBER})
+
+
+
+
