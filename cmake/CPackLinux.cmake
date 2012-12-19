@@ -42,9 +42,9 @@ ELSE( RPMBUILD )
     SET(CPACK_DEBIAN_PACKAGE_SECTION "network")
 ENDIF( RPMBUILD )
 
-SET(CMAKE_INSTALL_PREFIX "/usr/local/bin")
-SET(CPACK_NATIVE_INSTALL_DIRECTORY "/usr/local/bin")
-SET(CPACK_INSTALL_DIRECTORY "/usr/local/bin")
+# SET(CMAKE_INSTALL_PREFIX "/usr/local/bin")
+# SET(CPACK_NATIVE_INSTALL_DIRECTORY "/usr/local/bin")
+# SET(CPACK_INSTALL_DIRECTORY "/usr/local/bin")
 
 FIND_PROGRAM(DPKG_PROGRAM dpkg DOC "dpkg program of Debian-based systems")
 
