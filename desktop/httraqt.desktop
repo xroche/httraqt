@@ -6,7 +6,7 @@ GenericName=HTTraQt
 TryExec=httraqt
 Exec=httraqt
 Terminal=false
-Icon=httraqt-32.xpm
+Icon=httraqt.xpm
 Type=Application
 Categories=Network;Qt;
 
