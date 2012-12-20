@@ -4,6 +4,16 @@ MESSAGE(STATUS "CMakeWindows included!")
 # libraries it ships with!  It's harmless on other platforms.
 ADD_DEFINITIONS(-D_BIND_TO_CURRENT_VCLIBS_VERSION=1)
 
+IF(MSVC)
+	# If we want reliable stack traces, we need /Oy-
+	# We do it only for RelWithDebInfo, because configuration is used with
+	# the built-in crash reporter.
+    SET( CMAKE_C_FLAGS_RELWITHDEBINFO_INIT "/MD /Zi /O2 /Ob1 /D NDEBUG /Oy-")
+    SET( CMAKE_USER_MAKE_RULES_OVERRIDE "${CMAKE_C_FLAGS_RELWITHDEBINFO_INIT}")
+    SET( CMAKE_USER_MAKE_RULES_OVERRIDE_CXX "${CMAKE_C_FLAGS_RELWITHDEBINFO_INIT}")
+	
+ENDIF()
+
 #same should be implemented for win
 
 #     FIND_PATH(

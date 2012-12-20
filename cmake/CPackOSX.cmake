@@ -1,1 +1,2 @@
-MESSAGE(STATUS "CMakeOSX included!")
+MESSAGE(STATUS "CPack for OSX configuration...")
+
