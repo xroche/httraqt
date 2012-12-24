@@ -19,16 +19,6 @@
  * License along with HTTraQt. If not, see  http://www.gnu.org/licenses    *
  ***************************************************************************/
 
-#ifndef HTTRAQ_H
-#define HTTRAQ_H
-
-#include "../../icons/main.h"
-
-// #ifndef HTTVERSION_H
-// #include "../../version.h"
-// #endif
-
-#include "lang.h"
 
 using namespace std;
 
@@ -40,6 +30,19 @@ using namespace std;
 #include <QTime>
 #include <QtGui>
 
+
+
+
+#ifndef HTTRAQ_H
+#define HTTRAQ_H
+
+#include "../../icons/main.h"
+
+// #ifndef HTTVERSION_H
+// #include "../../version.h"
+// #endif
+
+#include "lang.h"
 
 #include "buttonPanel.h"
 #include "AboutDialog.h"
@@ -53,10 +56,11 @@ using namespace std;
 #include "ui_mainForm.h"
 
 
+
 // #define HTS_URLMAXSIZE      4096
 #define PROGRAM_NAME        "HTTraQt"
-// #define PROGRAM_VERSION     "v.0.99.8"
-#define PROGRAM_DATE        "16 dec 2012"
+
+#define PROGRAM_DATE        "24 dec 2012"
 #define PROGRAM_FULL_NAME   "HTTraQt Website Copier v.%s (Qt4 based)"
 
 #define LAST_ACTION 6
@@ -78,6 +82,7 @@ using namespace std;
 class QAction;
 class QMenu;
 class QTextEdit;
+
 
 
 struct options {
@@ -104,6 +109,20 @@ typedef struct {
 
 
 QString translateString(const QString id);
+
+class DirModel : public QDirModel
+{
+    public:
+        QVariant headerData ( int section, Qt::Orientation orientation, int role ) const;
+};
+
+
+
+class MyThread : public QThread
+{
+    public:
+        void run();
+};
 
 class HTTraQt: public QMainWindow, public Ui_MainWindow
 {
@@ -218,7 +237,7 @@ class HTTraQt: public QMainWindow, public Ui_MainWindow
 
     private:
         QString filename;
-
+        MyThread* mth;
         QString agumentsLine;
         QStringList lastDirs;
         QVector<QAction*> actLangSelect;
@@ -249,7 +268,7 @@ class HTTraQt: public QMainWindow, public Ui_MainWindow
         QStringList translateTable;
         QString currentProject;
         QStringList langFiles;
-        QDirModel dModel;
+        DirModel dModel;
 
         QMutex mutex;
         QString currentOptionsFile;

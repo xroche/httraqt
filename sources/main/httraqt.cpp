@@ -55,16 +55,29 @@ HTTraQt* mainWidget;
 using namespace std;
 
 
-class MyThread : public QThread
-{
-    public:
-        void run();
-};
-
-
 void MyThread::run()
 {
     httraq_main();
+}
+
+
+QVariant DirModel::headerData ( int section, Qt::Orientation orientation, int role ) const
+{
+    if (orientation == Qt::Horizontal) {
+        if (role != Qt::DisplayRole) {
+            return QVariant();
+        }
+
+        switch (section) {
+            case 0:
+                return mainWidget->currentWorkDir;
+//             case 1: return tr("My Size Header");
+//             case 2: return tr("My Type Header");
+//             case 3: return tr("My Modified Header");
+            default:
+                return QVariant();
+        }
+    }
 }
 
 
@@ -76,7 +89,6 @@ void HTTraQt::launch()
 
     initSInfo();
 
-//      if(!termine) {
     int result = 0;
     {
         QString projectDir;
@@ -108,10 +120,12 @@ void HTTraQt::launch()
     timerProgressUpdate->start(100);
     timerDirRefresh->start(10000); // ones per 10 seconds
 
-    MyThread* mth;
+
     mth = new MyThread;
 
-    connect(mth, SIGNAL(started()), this, SLOT(setOptions()));
+    // options correcture after starting
+    QTimer::singleShot(1000, this, SLOT(setOptions()));
+
     connect(mth, SIGNAL(finished ()), this, SLOT(threadFinished()));
     connect(mth, SIGNAL(terminated ()), this, SLOT(threadFinished()));
 
@@ -141,6 +155,8 @@ HTTraQt::HTTraQt(QWidget* parent, Qt::WindowFlags flags)
     }
 
     currentLang = "English";
+
+    mth = NULL;
 
     readGUISettings();
 
@@ -264,6 +280,9 @@ void HTTraQt::threadFinished(void)
             QFile::remove(projectDir + "hts-cache/interrupted.lock");
         }
     }
+
+    delete mth;
+    mth = NULL;
 
     correctIndexHtml();
 }
@@ -719,7 +738,7 @@ void HTTraQt::browseSites()
 
 void HTTraQt::loadDefaultOptions()
 {
-    if (QMessageBox::question(this, "Question", _LOADDEFAULT, QMessageBox::No | QMessageBox::Yes) == QMessageBox::Yes) {
+    if (QMessageBox::question(this, "Question", translateString(_LOADDEFAULT), QMessageBox::No | QMessageBox::Yes) == QMessageBox::Yes) {
         readSettings(true);
     }
 }
@@ -727,7 +746,7 @@ void HTTraQt::loadDefaultOptions()
 
 void HTTraQt::saveDefaultOptions()
 {
-    if (QMessageBox::question(this, "Question", _SAVEDEFAULT, QMessageBox::No | QMessageBox::Yes) == QMessageBox::Yes) {
+    if (QMessageBox::question(this, "Question", translateString(_SAVEDEFAULT), QMessageBox::No | QMessageBox::Yes) == QMessageBox::Yes) {
         writeSettings(true); // global options
     }
 }
@@ -735,7 +754,7 @@ void HTTraQt::saveDefaultOptions()
 
 void HTTraQt::resetToDefault()
 {
-    if (QMessageBox::question(this, "Question", _RESETDEFAULT, QMessageBox::No | QMessageBox::Yes) == QMessageBox::Yes) {
+    if (QMessageBox::question(this, "Question", translateString(_RESETDEFAULT), QMessageBox::No | QMessageBox::Yes) == QMessageBox::Yes) {
         resetDefaultOptions();
     }
 }
@@ -1784,6 +1803,13 @@ void HTTraQt::setLangGUI()
     // actions translate
     translateActions();
 
+//     dModel.setHeaderData(0, Qt::Horizontal, "Dir");
+// // setHeaderData (0,Qt::Horizontal, tr("Display Date"));
+//     dModel.setHeaderData (1,Qt::Horizontal, tr("Media File"));
+//     dModel.setHeaderData (2,Qt::Horizontal, tr("Display time"));
+//
+//     dirView->setModel(&dModel);
+
     rebuildWorkDirView();
 }
 
@@ -2129,8 +2155,13 @@ void HTTraQt::getMainOptionsFromGUI()
 
 void HTTraQt::gOptions(bool dialog)
 {
+    if (mth == NULL ) {
+        return;
+    }
+
     OptionsDialog *oDia;
     httrackp *opt = hts_create_opt();
+
     opt->log = opt->errlog = NULL;
 
     // dévalider champs (non modifiés)

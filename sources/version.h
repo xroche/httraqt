@@ -2,6 +2,6 @@
 #ifndef HTTVERSION_H
 #define HTTVERSION_H
 
-#define HTTQTVERSION "0.99.10"
+#define HTTQTVERSION "1.0.0"
 
 #endif
