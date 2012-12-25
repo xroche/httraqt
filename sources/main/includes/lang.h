@@ -86,6 +86,7 @@
 #define LISTDEF_10 "Download web site(s)\nDownload web site(s) + questions\nGet individual files\nDownload all sites in pages (multiple mirror)\nTest links in pages (bookmark test)\n* Continue interrupted download\n* Update existing download"
 #define LISTDEF_11 "Relative URI / Absolute URL (default)\nAbsolute URL / Absolute URL\nAbsolute URI / Absolute URL\nOriginal URL / Original URL"
 
+
 #define _MOD00              "- Mirroring Mode -\n\nEnter address(es) in URL box"
 #define _MOD01              "- Interactive Wizard Mode (questions) -\n\nEnter address(es) in URL box"
 #define _MOD02              "- File Download Mode -\n\nEnter file address(es) in URL box"

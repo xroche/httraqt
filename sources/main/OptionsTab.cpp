@@ -40,7 +40,7 @@ OptionsTab::OptionsTab(QWidget *parent)
 
     QString tlist = comb01;
     QStringList lCombo = tlist.split("\n");
-    label07->insertItems(0, lCombo);
+    comboAction->insertItems(0, lCombo);
 
     //help text for the label10
     hl01  << _MOD00
@@ -51,14 +51,14 @@ OptionsTab::OptionsTab(QWidget *parent)
           << _MOD05
           << _MOD06;
 
-    label07->setCurrentIndex(0);
+    comboAction->setCurrentIndex(0);
     label03_2->setText(hl01.at(0));
 
     connect(label01, SIGNAL(clicked()), this, SLOT(onSetOptions()));
     connect(label04, SIGNAL(clicked()), this, SLOT(onAddURL()));
     connect(label05_2, SIGNAL(clicked()), this, SLOT(onCaptureUrl()));
     connect(label12, SIGNAL(clicked()), this, SLOT(onURLList()));
-    connect(label07, SIGNAL(activated(int)), this, SLOT(showHelp()));
+    connect(comboAction, SIGNAL(activated(int)), this, SLOT(showHelp()));
     connect(textEdit, SIGNAL(textChanged ()), this, SLOT(removeSpaceLines()));
 }
 
@@ -117,11 +117,11 @@ void OptionsTab::updateLastAction()
 
     // il existe déja un cache précédent.. renommer
     if (QFile::exists(dirName + "/hts-cache/new.zip") ||
-            ((QFile::exists(dirName + "/hts-cache/new.dat")) && (QFile::exists(dirName + "/hts-cache/new.ndx")))) {
+            (QFile::exists(dirName + "/hts-cache/new.dat")) && (QFile::exists(dirName + "/hts-cache/new.ndx"))) {
         if (!QFile::exists(dirName + "/hts-cache/interrupted.lock") && !QFile::exists(dirName + "/hts-in_progress.lock")) {
-            label07->setCurrentIndex(LAST_ACTION);
+            comboAction->setCurrentIndex(LAST_ACTION);
         } else {
-            label07->setCurrentIndex(LAST_ACTION - 1);
+            comboAction->setCurrentIndex(LAST_ACTION - 1);
         }
     }
 }
@@ -139,8 +139,8 @@ void OptionsTab::translate()
 {
     QString tlist = translateString(comb01);
     QStringList lCombo = tlist.split("\n");
-    label07->clear();
-    label07->insertItems(0, lCombo);
+    comboAction->clear();
+    comboAction->insertItems(0, lCombo);
 
     label05_2->setText(translateString("Get from the clipboard:"));
     label->setText(translateString(_CAPTURL));
@@ -185,7 +185,7 @@ void OptionsTab::onAddURL()
 
 void OptionsTab::showHelp()
 {
-    int pos = label07->currentIndex();
+    int pos = comboAction->currentIndex();
     QString origHelpText = hl01.at(pos);
     QString translated = (translateString(origHelpText));
     label03_2->setText(translated);
@@ -269,7 +269,7 @@ bool OptionsTab::testIt()
     }
 
     int action;
-    action = label07->currentIndex();
+    action = comboAction->currentIndex();
 
     mainWidget->SetProfile("CurrentAction", action);
     return (found);

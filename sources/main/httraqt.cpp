@@ -43,6 +43,7 @@
 #include "./includes/buttonPanel.h"
 #include "./includes/AboutDialog.h"
 #include "../options/includes/OptionsDialog.h"
+#include <sources/core/minizip/crypt.h>
 
 
 class OptionsDialog;
@@ -58,6 +59,56 @@ using namespace std;
 void MyThread::run()
 {
     httraq_main();
+}
+
+void TimerBox::showEvent ( QShowEvent * event )
+{
+    currentTime = 0;
+    QString s;
+    QTime t(0, 0, 0);
+    QTime n;
+    n = t.addSecs(timeout - currentTime);
+
+    s = translateString(_WAITTIME) + n.toString(" hh:mm:ss");
+    setText(s);
+
+    if (autoClose) {
+        this->startTimer(1000);
+    }
+}
+
+
+void TimerBox::setTimeout ( int t )
+{
+    if (t <= 0) {
+        timeout = 0;
+    } else {
+        timeout = t;
+    }
+}
+
+
+void TimerBox::setAutoClose ( bool a )
+{
+    autoClose = a;
+}
+
+
+void TimerBox::timerEvent(QTimerEvent *event)
+{
+    currentTime++;
+
+    if (currentTime >= timeout) {
+        this->done(0);
+    }
+
+    QString s;
+    QTime t(0, 0, 0);
+    QTime n;
+    n = t.addSecs(timeout - currentTime);
+
+    s = translateString(_WAITTIME) + n.toString(" hh:mm:ss");
+    setText(s);
 }
 
 
@@ -88,6 +139,55 @@ void HTTraQt::launch()
     writeSettings(false);
 
     initSInfo();
+
+    // wait time, if entered
+    QString hh, mm, ss;
+    bool okHH, okMM, okSS;
+    int  intHH, intMM, intSS;
+    intHH = intMM = intSS = 0;
+
+    hh = (*(ConfirmTab*)widgets[3]).labelHH->text(); // HH
+    mm = (*(ConfirmTab*)widgets[3]).labelMM->text(); // MM
+    ss = (*(ConfirmTab*)widgets[3]).labelSS->text(); // SS
+
+    if (hh.length() > 0) {
+        intHH = hh.toInt(&okHH);
+    }
+
+    if (intHH < 0 || intHH > 23) {
+        okHH = false;
+        intHH = 0;
+    }
+
+    if (mm.length() > 0) {
+        intMM = mm.toInt(&okMM);
+    }
+
+    if (intMM < 0 || intMM > 59) {
+        okMM = false;
+        intMM = 0;
+    }
+
+    if (ss.length() > 0) {
+        intSS = ss.toInt(&okSS);
+    }
+
+    if (intSS < 0 || intSS > 59) {
+        okSS = false;
+        intSS = 0;
+    }
+
+    if (intHH > 0 || intMM > 0 || intSS > 0) {
+//         cmdOpt += "#u" + QString::number(intHH * 3600 + intMM * 60 + intSS);
+//         QMessageBox::information(this, "Delaying", );
+        TimerBox msgBox;
+//         msgBox.setText("Hello!");
+        msgBox.setIcon(QMessageBox::Information);
+        msgBox.setStandardButtons(QMessageBox::Ok);
+        msgBox.setAutoClose(true);
+        msgBox.setTimeout(intHH * 3600 + intMM * 60 + intSS); //Closes after three seconds
+        msgBox.exec();
+    }
 
     int result = 0;
     {
@@ -1379,9 +1479,9 @@ void HTTraQt::activatePage(int pageNum)
             // wenn projekt existierte, einlesen von diversen settings und url liste.
 
             getOptions();
-            int lastAction = 6;
+//             int lastAction = LAST_ACTION;
 
-            if ((m_todo == lastAction) || (m_todo == lastAction - 1)) {
+            if ((m_todo == LAST_ACTION) || (m_todo == LAST_ACTION - 1)) {
                 if (checkContinue() == false) {
                     return;
                 }
@@ -1403,6 +1503,10 @@ void HTTraQt::activatePage(int pageNum)
                     return;
                 }
             }
+
+            (*(ConfirmTab*)widgets[3]).labelHH->clear(); // HH
+            (*(ConfirmTab*)widgets[3]).labelMM->clear(); // MM
+            (*(ConfirmTab*)widgets[3]).labelSS->clear(); // SS
 
             currentTab = 3;
 
@@ -1554,6 +1658,7 @@ void HTTraQt::correctIndexHtml()
 
     url = url.simplified();
     urlList = url.split(" ");
+#if 0
 
     for (QStringList::iterator il = urlList.begin(); il != urlList.end(); ++il) {
         QDir dir;
@@ -1572,6 +1677,7 @@ void HTTraQt::correctIndexHtml()
         removeFolder(dir);
     }
 
+#endif
     // same for file
     QString urlFile;
     GetProfile("CurrentURLList", urlFile);
@@ -2141,7 +2247,7 @@ void HTTraQt::getMainOptionsFromGUI()
     str.replace("\n", " ");
 //   qDebug() << "set current" << str;
     // interprate the combobox
-    val = (*(OptionsTab*)widgets[2]).label07->currentIndex();
+    val = (*(OptionsTab*)widgets[2]).comboAction->currentIndex();
     str = (*(OptionsTab*)widgets[2]).comb01;
     sList = str.split("\n");
     str = sList.at(val);
@@ -2782,37 +2888,49 @@ void HTTraQt::cmdArgumentsOptions()
         cmdOpt += "o0";
     }
 
+#if 0
     // wait time, if entered
     QString hh, mm, ss;
     bool okHH, okMM, okSS;
     int  intHH, intMM, intSS;
+    intHH = intMM = intSS = 0;
 
-    hh = (*(ConfirmTab*)widgets[3]).label1135->text(); // HH
-    mm = (*(ConfirmTab*)widgets[3]).label1067->text(); // MM
-    ss = (*(ConfirmTab*)widgets[3]).label1068->text(); // SS
+    hh = (*(ConfirmTab*)widgets[3]).labelHH->text(); // HH
+    mm = (*(ConfirmTab*)widgets[3]).labelMM->text(); // MM
+    ss = (*(ConfirmTab*)widgets[3]).labelSS->text(); // SS
 
-    intHH = hh.toInt(&okHH);
+    if (hh.length() > 0) {
+        intHH = hh.toInt(&okHH);
+    }
 
     if (intHH < 0 || intHH > 23) {
         okHH = false;
+        intHH = 0;
     }
 
-    intMM = mm.toInt(&okMM);
+    if (mm.length() > 0) {
+        intMM = mm.toInt(&okMM);
+    }
 
     if (intMM < 0 || intMM > 59) {
         okMM = false;
+        intMM = 0;
     }
 
-    intSS = ss.toInt(&okSS);
+    if (ss.length() > 0) {
+        intSS = ss.toInt(&okSS);
+    }
 
     if (intSS < 0 || intSS > 59) {
         okSS = false;
+        intSS = 0;
     }
 
-    if (okHH == true && okMM == true && intSS == true) {
+    if (intHH > 0 || intMM > 0 || intSS > 0) {
         cmdOpt += "#u" + QString::number(intHH * 3600 + intMM * 60 + intSS);
     }
 
+#endif
     //
     GetProfile("MaxTime", n);
 
@@ -2965,7 +3083,7 @@ void HTTraQt::setMainOptionsToGUI()
 //     if (sList.at(val) == str)
 //       break;
 //   }
-    (*(OptionsTab*)widgets[2]).label07->setCurrentIndex(val);
+    (*(OptionsTab*)widgets[2]).comboAction->setCurrentIndex(val);
 
     GetProfile("CurrentURLList", str);
     (*(OptionsTab*)widgets[2]).label1286->setText(str);

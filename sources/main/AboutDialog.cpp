@@ -58,7 +58,6 @@ void AboutDialog::translate()
                    "\nRobert Lagadec (rlagadec@yahoo.fr)";
 
     pushButton->setText(translateString("Close"));
-//     pushButton->adjustSize();
 
     QString str2 = translateString(str1);
     str2.replace("\n", "<br>");

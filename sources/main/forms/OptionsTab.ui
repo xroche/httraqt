@@ -55,7 +55,7 @@
     <bool>true</bool>
    </property>
   </widget>
-  <widget class="QComboBox" name="label07">
+  <widget class="QComboBox" name="comboAction">
    <property name="geometry">
     <rect>
      <x>140</x>
