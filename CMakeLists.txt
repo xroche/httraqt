@@ -24,7 +24,11 @@ configure_file (
 INCLUDE(CheckIncludeFile)
 INCLUDE(CheckIncludeFileCXX)
 INCLUDE(TestCXXAcceptsFlag)
-
+include(CheckCXXCompilerFlag)
+include(FindPkgConfig)
+include(cmake/Summary.cmake)
+include(cmake/Deb.cmake)
+include(cmake/Rpm.cmake)
 
 INCLUDE(cmake/LibFindMacros.cmake)
 INCLUDE(cmake/FindPthreads.cmake)

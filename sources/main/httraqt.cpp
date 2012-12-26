@@ -178,10 +178,7 @@ void HTTraQt::launch()
     }
 
     if (intHH > 0 || intMM > 0 || intSS > 0) {
-//         cmdOpt += "#u" + QString::number(intHH * 3600 + intMM * 60 + intSS);
-//         QMessageBox::information(this, "Delaying", );
         TimerBox msgBox;
-//         msgBox.setText("Hello!");
         msgBox.setIcon(QMessageBox::Information);
         msgBox.setStandardButtons(QMessageBox::Ok);
         msgBox.setAutoClose(true);
@@ -1652,13 +1649,14 @@ void HTTraQt::viewErrorLog()
 // it must be removed becourse conflicting with file index.html
 void HTTraQt::correctIndexHtml()
 {
+#if 0
     QString url;
     QStringList urlList;
     GetProfile("CurrentUrl", url);
 
     url = url.simplified();
     urlList = url.split(" ");
-#if 0
+
 
     for (QStringList::iterator il = urlList.begin(); il != urlList.end(); ++il) {
         QDir dir;
@@ -1677,10 +1675,11 @@ void HTTraQt::correctIndexHtml()
         removeFolder(dir);
     }
 
-#endif
+
     // same for file
     QString urlFile;
     GetProfile("CurrentURLList", urlFile);
+#endif
 }
 
 

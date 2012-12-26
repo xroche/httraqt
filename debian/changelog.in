@@ -1,0 +1,5 @@
+httraqt (${HTTRAQT_VERSION_DEB}~${DEB_DIST}) ${DEB_DIST}; urgency=low
+
+  * Version ${HTTRAQT_VERSION_DISPLAY}
+
+ -- Eduard Kalinowski <eduard_kalinowski@yahoo.de>  ${DEB_DATE}
