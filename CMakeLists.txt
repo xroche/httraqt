@@ -4,7 +4,7 @@ PROJECT(httraqt)
 # The version number.
 SET(VERSION_MAJOR "1" )
 SET(VERSION_MINOR "0" )
-SET(VERSION_PATCH "0" )
+SET(VERSION_PATCH "1" )
 SET(VERSION "${VERSION_MAJOR}.${VERSION_MINOR}.${VERSION_PATCH}")
 
 SET(DESCRIBE_STRING ${VERSION})
@@ -26,9 +26,6 @@ INCLUDE(CheckIncludeFileCXX)
 INCLUDE(TestCXXAcceptsFlag)
 include(CheckCXXCompilerFlag)
 include(FindPkgConfig)
-include(cmake/Summary.cmake)
-include(cmake/Deb.cmake)
-include(cmake/Rpm.cmake)
 
 INCLUDE(cmake/LibFindMacros.cmake)
 INCLUDE(cmake/FindPthreads.cmake)
