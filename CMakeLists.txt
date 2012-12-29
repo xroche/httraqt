@@ -4,7 +4,7 @@ PROJECT(httraqt)
 # The version number.
 SET(VERSION_MAJOR "1" )
 SET(VERSION_MINOR "0" )
-SET(VERSION_PATCH "1" )
+SET(VERSION_PATCH "2" )
 SET(VERSION "${VERSION_MAJOR}.${VERSION_MINOR}.${VERSION_PATCH}")
 
 SET(DESCRIBE_STRING ${VERSION})
@@ -34,7 +34,7 @@ INCLUDE(cmake/SetDefaultGccFlags.cmake)
 # INCLUDE(cmake/CopyToBuildDir.cmake)
 # INCLUDE(cmake/LibToDLL.cmake)
 
-SET(QT3SUPPORT OFF)
+#SET(QT3SUPPORT OFF)
 
    
 FIND_PACKAGE(Qt4 REQUIRED)
@@ -45,6 +45,7 @@ IF(NOT QT4_FOUND)
         "If it's INSTALLed in a non-standard location, specify the path to qmake in QT_QMAKE_EXECUTABLE. "
         "You can do it in interactive mode (ccmake instead of cmake) or using -DVAR=VAL syntax.")
 ENDIF(NOT QT4_FOUND)
+
 
 SET( HTTRACK_INCLUDES_DIR "" )
 #option(QT3SUPPORT "Build the parts of project without Qt3" OFF)
@@ -146,7 +147,8 @@ SOURCE_GROUP( "Generated Files" FILES
 )
 
 INCLUDE(${QT_USE_FILE})
-ADD_DEFINITIONS(${QT_DEFINITIONS} -DQT_PROJECT -DNO-QT3SUPPORT -DDISABLE-QT3SUPPORT)
+ADD_DEFINITIONS(${QT_DEFINITIONS} -DQT_PROJECT -DNO_QT3_SUPPORT -DDISABLE_QT3_SUPPORT)
+REMOVE_DEFINITIONS(-DQT3_SUPPORT)
 
 ADD_EXECUTABLE(${CMAKE_PROJECT_NAME}
     ${APP_SOURCES} 
