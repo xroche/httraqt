@@ -34,6 +34,8 @@ INCLUDE(cmake/SetDefaultGccFlags.cmake)
 # INCLUDE(cmake/CopyToBuildDir.cmake)
 # INCLUDE(cmake/LibToDLL.cmake)
 
+SET(QT3SUPPORT OFF)
+
    
 FIND_PACKAGE(Qt4 REQUIRED)
 
@@ -44,7 +46,9 @@ IF(NOT QT4_FOUND)
         "You can do it in interactive mode (ccmake instead of cmake) or using -DVAR=VAL syntax.")
 ENDIF(NOT QT4_FOUND)
 
-SET ( HTTRACK_INCLUDES_DIR "" )
+SET( HTTRACK_INCLUDES_DIR "" )
+#option(QT3SUPPORT "Build the parts of project without Qt3" OFF)
+
 
 #SET(CMAKE_BUILD_TYPE Debug)
 # ST_SET_DEFAULT_BUILD_TYPE(Release)
@@ -142,7 +146,7 @@ SOURCE_GROUP( "Generated Files" FILES
 )
 
 INCLUDE(${QT_USE_FILE})
-ADD_DEFINITIONS(${QT_DEFINITIONS} -DQT_PROJECT)
+ADD_DEFINITIONS(${QT_DEFINITIONS} -DQT_PROJECT -DNO-QT3SUPPORT -DDISABLE-QT3SUPPORT)
 
 ADD_EXECUTABLE(${CMAKE_PROJECT_NAME}
     ${APP_SOURCES} 

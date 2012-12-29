@@ -548,6 +548,9 @@ void HTTraQt::renameOldToNew()
     QString projectDir;
     projectDir =  currentWorkDir + "/" + currentProject + "/";
 
+    if (hts_is_exiting(global_opt) == 1) {  /* Interrupted mirror! */
+
+    
     if (QFile::exists(projectDir + "hts-cache/old.dat") && QFile::exists(projectDir + "hts-cache/old.ndx")) {
         if (QFile::remove(projectDir + "hts-cache/new.dat") == false || QFile::remove(projectDir + "hts-cache/new.ndx") == false) {
             QMessageBox::warning(this, translateString("Error"), translateString(_ERRDELETING));
@@ -557,6 +560,7 @@ void HTTraQt::renameOldToNew()
     if (QFile::remove(projectDir + "hts-cache/new.lst") == false ) {
         QMessageBox::warning(this, translateString("Error"), translateString(_ERRDELETING));
     }
+qDebug() << "renameOldToNew" << projectDir;
 
     if (QFile::exists(projectDir + "hts-cache/old.zip")) {
         if (QFile::remove(projectDir + "hts-cache/new.zip") == false ) {
@@ -570,6 +574,10 @@ void HTTraQt::renameOldToNew()
     QFile::rename(projectDir + "hts-cache/old.ndx", projectDir + "hts-cache/new.ndx");
     QFile::rename(projectDir + "hts-cache/old.lst", projectDir + "hts-cache/new.lst");
     QFile::rename(projectDir + "hts-cache/old.txt", projectDir + "hts-cache/new.txt");
+    }
+//      else if (hts_is_exiting(global_opt) == 2) {     /* No connection! */
+//         AfxMessageBox(LANG_F22c );
+//     }
 }
 
 
