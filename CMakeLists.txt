@@ -60,13 +60,6 @@ ENDIF(CMAKE_COMPILER_IS_GNUCC)
 ## Compiler flags
 # IF(CMAKE_COMPILER_IS_GNUCXX)
 #     EXECUTE_PROCESS(COMMAND gcc -dumpversion OUTPUT_VARIABLE GCC_VERSION)
-#     IF(GCC_VERSION VERSION_GREATER 4.3 OR GCC_VERSION VERSION_EQUAL 4.3)
-#         SET (CMAKE_CXX_FLAGS "-std=gnu++0x ${CMAKE_CXX_FLAGS} -g -ftest-coverage -fprofile-arcs")
-#         MESSAGE(STATUS "GCC version greater 4.3, GNU++0x activated.")
-#     ELSE()
-#         MESSAGE(FATAL_ERROR "GNU++0x needed. Therefore a gcc compiler with a version higher than 4.3 is needed.")
-#         RETURN()
-#     ENDIF()
 #     
 #     SET(MAKEFLAGS ${MAKFLAGS} "-j${CPU_NUMBER}")
 #     #EXPORT(MAKE make ${MAKEFLAGS})

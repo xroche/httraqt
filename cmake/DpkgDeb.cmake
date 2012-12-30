@@ -67,7 +67,12 @@ MACRO(ADD_DEBIAN_PACKAGE DEBNAME)
          NOT PACKAGE_DESCRIPTION_SUMMARY OR NOT PACKAGE_DESCRIPTION )
 
       IF(NOT DEBIAN_ARCHITECTURE)
-        SET(DEBIAN_ARCHITECTURE i386) #dpkg --print-architecture is always i386 on intel
+         execute_process(
+	    COMMAND arch
+	    OUTPUT_VARIABLE DEBIAN_ARCHITECTURE
+	    OUTPUT_STRIP_TRAILING_WHITESPACE
+	 )
+        #SET(DEBIAN_ARCHITECTURE i386) #dpkg --print-architecture is always i386 on intel
       ENDIF(NOT DEBIAN_ARCHITECTURE)
 
       # Writing the control file
