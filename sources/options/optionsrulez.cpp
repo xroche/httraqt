@@ -70,17 +70,35 @@ optionsRulez::~optionsRulez()
 
 void optionsRulez::initTextPoints()
 {
-    *opts += {
-        {label1197_2, _USE_WILDCARDS, "", LABEL, NOTYPE, 0},
-        {textLabel1, _CRITERION, "", LABEL, NOTYPE, 0},
-        {textLabel2, _STRING, "", LABEL, NOTYPE, 0},
-        {label1198, _TIP_GIF, "", LABEL, NOTYPE, 0},
-        {scanList, "", _CARD_FILTER, TEXTEDIT, TEXT, ""},
-        {groupAddScan, _ADD_SCAN_RULE, "", GROUPBOX, NOTYPE, 0},
-        {label1023_2, "Documents", "", CHECKBOX, TEXT, 0},
-        {label1022_2, "Archives", "", CHECKBOX, TEXT, 0},
-        {label1021_3, "Images", "", CHECKBOX, TEXT, 0},
-        {label1023, "Multimedia", "", CHECKBOX, TEXT, 0}
+    *opts << (trWidgets) {
+        label1197_2, _USE_WILDCARDS, "", LABEL, NOTYPE, 0
+    };
+    *opts << (trWidgets) {
+        textLabel1, _CRITERION, "", LABEL, NOTYPE, 0
+    };
+    *opts << (trWidgets) {
+        textLabel2, _STRING, "", LABEL, NOTYPE, 0
+    };
+    *opts << (trWidgets) {
+        label1198, _TIP_GIF, "", LABEL, NOTYPE, 0
+    };
+    *opts << (trWidgets) {
+        scanList, "", _CARD_FILTER, TEXTEDIT, TEXT, ""
+    };
+    *opts << (trWidgets) {
+        groupAddScan, _ADD_SCAN_RULE, "", GROUPBOX, NOTYPE, 0
+    };
+    *opts << (trWidgets) {
+        label1023_2, "Documents", "", CHECKBOX, TEXT, 0
+    };
+    *opts << (trWidgets) {
+        label1022_2, "Archives", "", CHECKBOX, TEXT, 0
+    };
+    *opts << (trWidgets) {
+        label1021_3, "Images", "", CHECKBOX, TEXT, 0
+    };
+    *opts << (trWidgets) {
+        label1023, "Multimedia", "", CHECKBOX, TEXT, 0
     };
 }
 

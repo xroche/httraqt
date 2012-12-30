@@ -550,31 +550,33 @@ void HTTraQt::renameOldToNew()
 
     if (hts_is_exiting(global_opt) == 1) {  /* Interrupted mirror! */
 
-    
-    if (QFile::exists(projectDir + "hts-cache/old.dat") && QFile::exists(projectDir + "hts-cache/old.ndx")) {
-        if (QFile::remove(projectDir + "hts-cache/new.dat") == false || QFile::remove(projectDir + "hts-cache/new.ndx") == false) {
+
+        if (QFile::exists(projectDir + "hts-cache/old.dat") && QFile::exists(projectDir + "hts-cache/old.ndx")) {
+            if (QFile::remove(projectDir + "hts-cache/new.dat") == false || QFile::remove(projectDir + "hts-cache/new.ndx") == false) {
+                QMessageBox::warning(this, translateString("Error"), translateString(_ERRDELETING));
+            }
+        }
+
+        if (QFile::remove(projectDir + "hts-cache/new.lst") == false ) {
             QMessageBox::warning(this, translateString("Error"), translateString(_ERRDELETING));
         }
-    }
 
-    if (QFile::remove(projectDir + "hts-cache/new.lst") == false ) {
-        QMessageBox::warning(this, translateString("Error"), translateString(_ERRDELETING));
-    }
-qDebug() << "renameOldToNew" << projectDir;
+        qDebug() << "renameOldToNew" << projectDir;
 
-    if (QFile::exists(projectDir + "hts-cache/old.zip")) {
-        if (QFile::remove(projectDir + "hts-cache/new.zip") == false ) {
-            QMessageBox::warning(this, translateString("Error"), translateString(_ERRDELETING));
+        if (QFile::exists(projectDir + "hts-cache/old.zip")) {
+            if (QFile::remove(projectDir + "hts-cache/new.zip") == false ) {
+                QMessageBox::warning(this, translateString("Error"), translateString(_ERRDELETING));
+            }
         }
+
+        QFile::remove(projectDir + "hts-cache/new.txt");
+        QFile::rename(projectDir + "hts-cache/old.zip", projectDir + "hts-cache/new.zip");
+        QFile::rename(projectDir + "hts-cache/old.dat", projectDir + "hts-cache/new.dat");
+        QFile::rename(projectDir + "hts-cache/old.ndx", projectDir + "hts-cache/new.ndx");
+        QFile::rename(projectDir + "hts-cache/old.lst", projectDir + "hts-cache/new.lst");
+        QFile::rename(projectDir + "hts-cache/old.txt", projectDir + "hts-cache/new.txt");
     }
 
-    QFile::remove(projectDir + "hts-cache/new.txt");
-    QFile::rename(projectDir + "hts-cache/old.zip", projectDir + "hts-cache/new.zip");
-    QFile::rename(projectDir + "hts-cache/old.dat", projectDir + "hts-cache/new.dat");
-    QFile::rename(projectDir + "hts-cache/old.ndx", projectDir + "hts-cache/new.ndx");
-    QFile::rename(projectDir + "hts-cache/old.lst", projectDir + "hts-cache/new.lst");
-    QFile::rename(projectDir + "hts-cache/old.txt", projectDir + "hts-cache/new.txt");
-    }
 //      else if (hts_is_exiting(global_opt) == 2) {     /* No connection! */
 //         AfxMessageBox(LANG_F22c );
 //     }
@@ -1114,83 +1116,159 @@ void HTTraQt::resetDefaultOptions()
 {
     prOptions.clear();
 
-    prOptions = {{"Near", INTEGER, 0},
-        {"ParseAll", INTEGER, 1},
-        {"Test", INTEGER, 0},
-        {"HTMLFirst", INTEGER, 0},
-        {"Dos", INTEGER, 0},
-        {"ISO9660", INTEGER, 0},
-        {"NoErrorPages", INTEGER, 0},
-        {"NoExternalPages", INTEGER, 0},
-        {"NoPwdInPages", INTEGER, 0},
-        {"NoQueryStrings", INTEGER, 0},
-        {"NoPurgeOldFiles", INTEGER, 0},
-        {"Build", INTEGER, 0},
-        {"WildCardFilters", TEXT, "+*.png +*.gif +*.jpg +*.css +*.js -ad.doubleclick.net/*"},
-        {"Depth", INTEGER, -1},
-        {"ExtDepth", INTEGER, 0},
-        {"CurrentAction", INTEGER, 0},
-        {"MaxHtml", INTEGER, 0},
-        {"MaxOther", INTEGER, 0},
-        {"MaxAll", INTEGER, 0},
-        {"MaxWait", INTEGER, 0},
-        {"MaxTime", INTEGER, 120},
-        {"MaxRate", INTEGER, -1},
-        {"MaxConn", INTEGER, -1},
-        {"MaxLinks", INTEGER, -1},
-        {"Proxy", TEXT, ""},
-        {"CurrentUrl", TEXT, ""}, // only one url addr
-        {"CurrentURLList", TEXT, ""}, // file
-        {"Category", TEXT, ""},
-        {"BuildString", TEXT, "%h%p/%n%q.%t"},
-        {"UseHTTPProxyForFTP", INTEGER, 0},
-        {"PrimaryScan", INTEGER, 3},
-        {"Debug", INTEGER, 0},
-        {"UserID", TEXT, "Mozilla/5.0 (%s; rv:17.0.1) Gecko/20100101 Firefox/17.0.1"},
-        {"osID", TEXT, "X11; U; Linux i686; I"},
-        {"Travel", INTEGER, 1},
-        {"GlobalTravel", INTEGER, 0},
-        {"RewriteLinks", INTEGER, 0},
-        {"Footer", TEXT, "<!-- Mirrored from %s by HTTraQt Website Copier/1.x [Karbofos 2010-2012] %s -->"},
-        {"Cache", INTEGER, 1},
-        {"TimeOut", INTEGER, -1},
-        {"Sockets", INTEGER, 8}, // -1 to select on QComboBox ""
-        {"Retry", INTEGER, 3},
-        {"KeepAlive", INTEGER, 1},
-        {"RemoveTimeout", INTEGER, 0},
-        {"RemoveRateout", INTEGER, 0},
-        {"RateOut", INTEGER, 0},
-        {"StoreAllInCache", INTEGER, 0},
-        {"MIMEDefsMime1", TEXT, ""},
-        {"MIMEDefsMime2", TEXT, ""},
-        {"MIMEDefsMime3", TEXT, ""},
-        {"MIMEDefsMime4", TEXT, ""},
-        {"MIMEDefsMime5", TEXT, ""},
-        {"MIMEDefsMime6", TEXT, ""},
-        {"MIMEDefsMime7", TEXT, ""},
-        {"MIMEDefsMime8", TEXT, ""},
-        {"MIMEDefsExt1", TEXT, ""},
-        {"MIMEDefsExt2", TEXT, ""},
-        {"MIMEDefsExt3", TEXT, ""},
-        {"MIMEDefsExt4", TEXT, ""},
-        {"MIMEDefsExt5", TEXT, ""},
-        {"MIMEDefsExt6", TEXT, ""},
-        {"MIMEDefsExt7", TEXT, ""},
-        {"MIMEDefsExt8", TEXT, ""},
-        {"NoRecatch", INTEGER, 0},
-        {"Log", INTEGER, 1},
-        {"Index", INTEGER, 1},
-        {"WordIndex", INTEGER, 0},
-        {"LogType", INTEGER, 0},
-        {"URLHack", INTEGER, 1},
-        {"Cookies", INTEGER, 1},
-        {"UpdateHack", INTEGER, 1},
-        {"ParseJava", INTEGER, 1},
-        {"TolerantRequests", INTEGER, 0},
-        {"HTTP10", INTEGER, 0},
-        {"CheckType", INTEGER, 1},
-        {"FollowRobotsTxt", INTEGER, 2},
-        {"ProxyPort", INTEGER, 21}
+    prOptions << (options) {"Near", INTEGER, 0
+    };
+    prOptions << (options) {"ParseAll", INTEGER, 1
+    };
+    prOptions << (options) {"Test", INTEGER, 0
+    };
+    prOptions << (options) {"HTMLFirst", INTEGER, 0
+    };
+    prOptions << (options) {"Dos", INTEGER, 0
+    };
+    prOptions << (options) {"ISO9660", INTEGER, 0
+    };
+    prOptions << (options) {"NoErrorPages", INTEGER, 0
+    };
+    prOptions << (options) {"NoExternalPages", INTEGER, 0
+    };
+    prOptions << (options) {"NoPwdInPages", INTEGER, 0
+    };
+    prOptions << (options) {"NoQueryStrings", INTEGER, 0
+    };
+    prOptions << (options) {"NoPurgeOldFiles", INTEGER, 0
+    };
+    prOptions << (options) {"Build", INTEGER, 0
+    };
+    prOptions << (options) {"WildCardFilters", TEXT, "+*.png +*.gif +*.jpg +*.css +*.js -ad.doubleclick.net/*"
+    };
+    prOptions << (options) {"Depth", INTEGER, -1
+    };
+    prOptions << (options) {"ExtDepth", INTEGER, 0
+    };
+    prOptions << (options) {"CurrentAction", INTEGER, 0
+    };
+    prOptions << (options) {"MaxHtml", INTEGER, 0
+    };
+    prOptions << (options) {"MaxOther", INTEGER, 0
+    };
+    prOptions << (options) {"MaxAll", INTEGER, 0
+    };
+    prOptions << (options) {"MaxWait", INTEGER, 0
+    };
+    prOptions << (options) {"MaxTime", INTEGER, 120
+    };
+    prOptions << (options) {"MaxRate", INTEGER, -1
+    };
+    prOptions << (options) {"MaxConn", INTEGER, -1
+    };
+    prOptions << (options) {"MaxLinks", INTEGER, -1
+    };
+    prOptions << (options) {"Proxy", TEXT, ""
+    };
+    prOptions << (options) {"CurrentUrl", TEXT, ""
+    }; // only one url addr
+    prOptions << (options) {"CurrentURLList", TEXT, ""
+    }; // file
+    prOptions << (options) {"Category", TEXT, ""
+    };
+    prOptions << (options) {"BuildString", TEXT, "%h%p/%n%q.%t"
+    };
+    prOptions << (options) {"UseHTTPProxyForFTP", INTEGER, 0
+    };
+    prOptions << (options) {"PrimaryScan", INTEGER, 3
+    };
+    prOptions << (options) {"Debug", INTEGER, 0
+    };
+    prOptions << (options) {"UserID", TEXT, "Mozilla/5.0 (%s; rv:17.0.1) Gecko/20100101 Firefox/17.0.1"
+    };
+    prOptions << (options) {"osID", TEXT, "X11; U; Linux i686; I"
+    };
+    prOptions << (options) {"Travel", INTEGER, 1
+    };
+    prOptions << (options) {"GlobalTravel", INTEGER, 0
+    };
+    prOptions << (options) {"RewriteLinks", INTEGER, 0
+    };
+    prOptions << (options) {"Footer", TEXT, "<!-- Mirrored from %s%s by HTTraQt Website Copier/1.x [Karbofos 2010-2012] %s -->"
+    };
+    prOptions << (options) {"Cache", INTEGER, 1
+    };
+    prOptions << (options) {"TimeOut", INTEGER, -1
+    };
+    prOptions << (options) {"Sockets", INTEGER, 8
+    }; // -1 to select on QComboBox ""
+    prOptions << (options) {"Retry", INTEGER, 3
+    };
+    prOptions << (options) {"KeepAlive", INTEGER, 1
+    };
+    prOptions << (options) {"RemoveTimeout", INTEGER, 0
+    };
+    prOptions << (options) {"RemoveRateout", INTEGER, 0
+    };
+    prOptions << (options) {"RateOut", INTEGER, 0
+    };
+    prOptions << (options) {"StoreAllInCache", INTEGER, 0
+    };
+    prOptions << (options) {"MIMEDefsMime1", TEXT, ""
+    };
+    prOptions << (options) {"MIMEDefsMime2", TEXT, ""
+    };
+    prOptions << (options) {"MIMEDefsMime3", TEXT, ""
+    };
+    prOptions << (options) {"MIMEDefsMime4", TEXT, ""
+    };
+    prOptions << (options) {"MIMEDefsMime5", TEXT, ""
+    };
+    prOptions << (options) {"MIMEDefsMime6", TEXT, ""
+    };
+    prOptions << (options) {"MIMEDefsMime7", TEXT, ""
+    };
+    prOptions << (options) {"MIMEDefsMime8", TEXT, ""
+    };
+    prOptions << (options) {"MIMEDefsExt1", TEXT, ""
+    };
+    prOptions << (options) {"MIMEDefsExt2", TEXT, ""
+    };
+    prOptions << (options) {"MIMEDefsExt3", TEXT, ""
+    };
+    prOptions << (options) {"MIMEDefsExt4", TEXT, ""
+    };
+    prOptions << (options) {"MIMEDefsExt5", TEXT, ""
+    };
+    prOptions << (options) {"MIMEDefsExt6", TEXT, ""
+    };
+    prOptions << (options) {"MIMEDefsExt7", TEXT, ""
+    };
+    prOptions << (options) {"MIMEDefsExt8", TEXT, ""
+    };
+    prOptions << (options) {"NoRecatch", INTEGER, 0
+    };
+    prOptions << (options) {"Log", INTEGER, 1
+    };
+    prOptions << (options) {"Index", INTEGER, 1
+    };
+    prOptions << (options) {"WordIndex", INTEGER, 0
+    };
+    prOptions << (options) {"LogType", INTEGER, 0
+    };
+    prOptions << (options) {"URLHack", INTEGER, 1
+    };
+    prOptions << (options) {"Cookies", INTEGER, 1
+    };
+    prOptions << (options) {"UpdateHack", INTEGER, 1
+    };
+    prOptions << (options) {"ParseJava", INTEGER, 1
+    };
+    prOptions << (options) {"TolerantRequests", INTEGER, 0
+    };
+    prOptions << (options) {"HTTP10", INTEGER, 0
+    };
+    prOptions << (options) {"CheckType", INTEGER, 1
+    };
+    prOptions << (options) {"FollowRobotsTxt", INTEGER, 2
+    };
+    prOptions << (options) {"ProxyPort", INTEGER, 21
     };
 }
 
@@ -1372,7 +1450,8 @@ void HTTraQt::readGUISettings()
     }
 
     QDir dir;
-    QStringList dirsLang = {"/usr/share/httraqt/", "/usr/local/share/httraqt/", currentAppDir};
+    QStringList dirsLang;
+    dirsLang << "/usr/share/httraqt/" << "/usr/local/share/httraqt/" << currentAppDir;
 
     foreach(QString entry, dirsLang) {
         helpDir = entry + "/help/";
@@ -1697,7 +1776,7 @@ bool HTTraQt::readLangDir()
     QString lngDirName;
     QStringList dirsLang;
     QDir dir;
-    dirsLang = {"/usr/share/httraqt/", "/usr/local/share/httraqt/", currentAppDir};
+    dirsLang << "/usr/share/httraqt/" << "/usr/local/share/httraqt/" << currentAppDir;
 
     foreach(QString entry, dirsLang) {
         lngDirName = entry + "/lang/";

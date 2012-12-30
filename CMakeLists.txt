@@ -4,7 +4,7 @@ PROJECT(httraqt)
 # The version number.
 SET(VERSION_MAJOR "1" )
 SET(VERSION_MINOR "0" )
-SET(VERSION_PATCH "2" )
+SET(VERSION_PATCH "3" )
 SET(VERSION "${VERSION_MAJOR}.${VERSION_MINOR}.${VERSION_PATCH}")
 
 SET(DESCRIBE_STRING ${VERSION})
@@ -58,30 +58,30 @@ IF(CMAKE_COMPILER_IS_GNUCC)
 ENDIF(CMAKE_COMPILER_IS_GNUCC)
 
 ## Compiler flags
-IF(CMAKE_COMPILER_IS_GNUCXX)
-    EXECUTE_PROCESS(COMMAND gcc -dumpversion OUTPUT_VARIABLE GCC_VERSION)
-    IF(GCC_VERSION VERSION_GREATER 4.3 OR GCC_VERSION VERSION_EQUAL 4.3)
-        SET (CMAKE_CXX_FLAGS "-std=c++0x ${CMAKE_CXX_FLAGS} -g -ftest-coverage -fprofile-arcs")
-        MESSAGE(STATUS "GCC version greater 4.3, C++0x activated.")
-    ELSE()
-        MESSAGE(FATAL_ERROR "C++0x needed. Therefore a gcc compiler with a version higher than 4.3 is needed.")
-        RETURN()
-    ENDIF()
-    
-    SET(MAKEFLAGS ${MAKFLAGS} "-j${CPU_NUMBER}")
-    #EXPORT(MAKE make ${MAKEFLAGS})
-
-    EXEC_PROGRAM(alias ARGS make='make ${MAKEFLAGS}')
-    
-    EXECUTE_PROCESS (
-      COMMAND alias make='make ${MAKEFLAGS}'
-    )
-
-#     export(MAKEFLAGS -j4)
-#     option(build --j ${CPU_NUMBER})
-#     SET(MAKEOPTS ${MAKEOPTS} -j${CPU_NUMBER})
-#     MESSAGE("MAKEFLAGS =" ${MAKEFLAGS})
-ENDIF()
+# IF(CMAKE_COMPILER_IS_GNUCXX)
+#     EXECUTE_PROCESS(COMMAND gcc -dumpversion OUTPUT_VARIABLE GCC_VERSION)
+#     IF(GCC_VERSION VERSION_GREATER 4.3 OR GCC_VERSION VERSION_EQUAL 4.3)
+#         SET (CMAKE_CXX_FLAGS "-std=gnu++0x ${CMAKE_CXX_FLAGS} -g -ftest-coverage -fprofile-arcs")
+#         MESSAGE(STATUS "GCC version greater 4.3, GNU++0x activated.")
+#     ELSE()
+#         MESSAGE(FATAL_ERROR "GNU++0x needed. Therefore a gcc compiler with a version higher than 4.3 is needed.")
+#         RETURN()
+#     ENDIF()
+#     
+#     SET(MAKEFLAGS ${MAKFLAGS} "-j${CPU_NUMBER}")
+#     #EXPORT(MAKE make ${MAKEFLAGS})
+# 
+#     EXEC_PROGRAM(alias ARGS make='make ${MAKEFLAGS}')
+#     
+#     EXECUTE_PROCESS (
+#       COMMAND alias make='make ${MAKEFLAGS}'
+#     )
+# 
+# #     export(MAKEFLAGS -j4)
+# #     option(build --j ${CPU_NUMBER})
+# #     SET(MAKEOPTS ${MAKEOPTS} -j${CPU_NUMBER})
+# #     MESSAGE("MAKEFLAGS =" ${MAKEFLAGS})
+# ENDIF()
 
 
 IF(UNIX)
@@ -116,8 +116,9 @@ ENDIF(UNIX)
 
 
 INCLUDE_DIRECTORIES(${QT_INCLUDES})
+MESSAGE(STATUS "QT_INCLUDES ${QT_INCLUDES}")
 LINK_DIRECTORIES(${QT_LIBRARY_DIR})
-
+MESSAGE(STATUS "QT_LIBRARY_DIR ${QT_LIBRARY_DIR}")
 
 SET ( OBJECTS_DIR temp )
 SET ( MOC_DIR temp )
@@ -147,8 +148,9 @@ SOURCE_GROUP( "Generated Files" FILES
 )
 
 INCLUDE(${QT_USE_FILE})
-ADD_DEFINITIONS(${QT_DEFINITIONS} -DQT_PROJECT -DNO_QT3_SUPPORT -DDISABLE_QT3_SUPPORT)
-REMOVE_DEFINITIONS(-DQT3_SUPPORT)
+ADD_DEFINITIONS(${QT_DEFINITIONS} -DQT_PROJECT -DNO_QT3SUPPORT -DDISABLE_QT3SUPPORT)
+#REMOVE_DEFINITIONS(-DQT3_SUPPORT)
+#SET(QT_QT3SUPPORT_INCLUDE_DIR OFF)
 
 ADD_EXECUTABLE(${CMAKE_PROJECT_NAME}
     ${APP_SOURCES} 

@@ -106,10 +106,10 @@ optionsBrowser::optionsBrowser(QWidget* parent, Qt::WFlags fl)
     label1053_2->insertItems(0, os);
 
     QStringList footer;
-    footer << "<!-- Mirrored from %s by HTTraQt Website Copier/1.x [Karbofos 2010-2012] %s -->"
-           << "<!-- Page mirrored from %s, file %s. Archive date: %s -->"
+    footer << "<!-- Mirrored from %s%s by HTTraQt Website Copier/1.x [Karbofos 2010-2012] %s -->"
+           << "<!-- Page mirrored from %s%s, file %s. Archive date: %s -->"
            << "<!-- Mirrored by HTTrack Website Copier/3.x [XR/YP'2000] -->"
-           << "<!-- Mirrored from %s by HTTrack Website Copier/3.x [XR/YP'2000] -->"
+           << "<!-- Mirrored from %s%s by HTTrack Website Copier/3.x [XR/YP'2000] -->"
            << "<!-- Mirrored from %s%s, %s by HTTrack Website Copier/3.x [XR/YP'2000] -->"
            << "<!-- Mirrored by: HTTrack Website Copier/3.x. Site: %s. File: %s. Date: %s -->"
            << "";
@@ -127,13 +127,21 @@ optionsBrowser::~optionsBrowser()
 
 void optionsBrowser::initTextPoints()
 {
-    *opts += {
-        {label1196, _BROWS_ID, "", LABEL, NOTYPE, 0},
-        {label1196_2, _OS_ID, "", LABEL, NOTYPE, 0},
-        {label1197, _HTML_FOOT, "", LABEL, NOTYPE, 0},
-        {label1053, "", "UserID", COMBOBOX, TEXT, ""},
-        {label1053_2, "", "osID", COMBOBOX, TEXT, ""},
-        {label1054, "", "Footer", COMBOBOX, TEXT, ""}
+    *opts << (trWidgets) {label1196, _BROWS_ID, "", LABEL, NOTYPE, 0},
+    *opts << (trWidgets) {
+        label1196_2, _OS_ID, "", LABEL, NOTYPE, 0
+    };
+    *opts << (trWidgets) {
+        label1197, _HTML_FOOT, "", LABEL, NOTYPE, 0
+    };
+    *opts << (trWidgets) {
+        label1053, "", "UserID", COMBOBOX, TEXT, ""
+    };
+    *opts << (trWidgets) {
+        label1053_2, "", "osID", COMBOBOX, TEXT, ""
+    };
+    *opts << (trWidgets) {
+        label1054, "", "Footer", COMBOBOX, TEXT, ""
     };
 }
 
