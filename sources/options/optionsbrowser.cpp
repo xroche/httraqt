@@ -127,7 +127,9 @@ optionsBrowser::~optionsBrowser()
 
 void optionsBrowser::initTextPoints()
 {
-    *opts << (trWidgets) {label1196, _BROWS_ID, "", LABEL, NOTYPE, 0},
+    *opts << (trWidgets) {
+        label1196, _BROWS_ID, "", LABEL, NOTYPE, 0
+    };
     *opts << (trWidgets) {
         label1196_2, _OS_ID, "", LABEL, NOTYPE, 0
     };

@@ -78,6 +78,7 @@ using namespace std;
 
 #include "htinterface.h"
 
+
 class QAction;
 class QMenu;
 class QTextEdit;
