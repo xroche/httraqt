@@ -212,6 +212,9 @@ void HTTraQt::launch()
         global_opt = NULL;
     }
 
+    termine = 0;
+    termine_requested = 0;
+
     global_opt = hts_create_opt();
 
     timerProgressUpdate->start(100);
@@ -221,7 +224,7 @@ void HTTraQt::launch()
     mth = new MyThread;
 
     // options correcture after starting
-    QTimer::singleShot(1000, this, SLOT(setOptions()));
+//     QTimer::singleShot(1000, this, SLOT(setOptions()));
 
     connect(mth, SIGNAL(finished ()), this, SLOT(threadFinished()));
     connect(mth, SIGNAL(terminated ()), this, SLOT(threadFinished()));
@@ -428,7 +431,7 @@ void HTTraQt::initSInfo()
     SInfo.stat_errors = 0;
     SInfo.stat_warnings = 0;
     SInfo.stat_infos = 0;
-//     SInfo.stat_timestart;
+    SInfo.stat_timestart = mtime_local();
     SInfo.stat_back = 0;
 }
 
@@ -548,30 +551,32 @@ void HTTraQt::renameOldToNew()
     QString projectDir;
     projectDir =  currentWorkDir + "/" + currentProject + "/";
 
-    if (termine == 1 || termine_requested == 1) {
-        if (QFile::exists(projectDir + "hts-cache/old.dat") && QFile::exists(projectDir + "hts-cache/old.ndx")) {
-            if (QFile::remove(projectDir + "hts-cache/new.dat") == false || QFile::remove(projectDir + "hts-cache/new.ndx") == false) {
-                QMessageBox::warning(this, translateString("Error"), translateString(_ERRDELETING));
-            }
-        }
-
-        if (QFile::remove(projectDir + "hts-cache/new.lst") == false ) {
+    if (QFile::exists(projectDir + "hts-cache/old.dat") && QFile::exists(projectDir + "hts-cache/old.ndx")) {
+        if (QFile::remove(projectDir + "hts-cache/new.dat") == false) {
             QMessageBox::warning(this, translateString("Error"), translateString(_ERRDELETING));
         }
 
-        if (QFile::exists(projectDir + "hts-cache/old.zip")) {
-            if (QFile::remove(projectDir + "hts-cache/new.zip") == false ) {
-                QMessageBox::warning(this, translateString("Error"), translateString(_ERRDELETING));
-            }
+        if ( QFile::remove(projectDir + "hts-cache/new.ndx") == false) {
+            QMessageBox::warning(this, translateString("Error"), translateString(_ERRDELETING));
         }
-
-        QFile::remove(projectDir + "hts-cache/new.txt");
-        QFile::rename(projectDir + "hts-cache/old.zip", projectDir + "hts-cache/new.zip");
-        QFile::rename(projectDir + "hts-cache/old.dat", projectDir + "hts-cache/new.dat");
-        QFile::rename(projectDir + "hts-cache/old.ndx", projectDir + "hts-cache/new.ndx");
-        QFile::rename(projectDir + "hts-cache/old.lst", projectDir + "hts-cache/new.lst");
-        QFile::rename(projectDir + "hts-cache/old.txt", projectDir + "hts-cache/new.txt");
     }
+
+    if (QFile::remove(projectDir + "hts-cache/new.lst") == false ) {
+        QMessageBox::warning(this, translateString("Error"), translateString(_ERRDELETING));
+    }
+
+    if (QFile::exists(projectDir + "hts-cache/old.zip")) {
+        if (QFile::remove(projectDir + "hts-cache/new.zip") == false ) {
+            QMessageBox::warning(this, translateString("Error"), translateString(_ERRDELETING));
+        }
+    }
+
+    QFile::remove(projectDir + "hts-cache/new.txt");
+    QFile::rename(projectDir + "hts-cache/old.zip", projectDir + "hts-cache/new.zip");
+    QFile::rename(projectDir + "hts-cache/old.dat", projectDir + "hts-cache/new.dat");
+    QFile::rename(projectDir + "hts-cache/old.ndx", projectDir + "hts-cache/new.ndx");
+    QFile::rename(projectDir + "hts-cache/old.lst", projectDir + "hts-cache/new.lst");
+    QFile::rename(projectDir + "hts-cache/old.txt", projectDir + "hts-cache/new.txt");
 }
 
 
@@ -640,6 +645,8 @@ void HTTraQt::onEndMirror()
         return; // nothing was found
     }
 
+#if 0
+
     if (termine == 1 || termine_requested == 1) {
         if (QFile::exists(projectDir + "hts-cache/old.zip") ||
                 ((QFile::exists(projectDir + "hts-cache/old.dat")) && (QFile::exists(projectDir + "hts-cache/old.ndx")))) {
@@ -655,6 +662,8 @@ void HTTraQt::onEndMirror()
             }
         }
     }
+
+#endif
 }
 
 void HTTraQt::contextMenuEvent(QContextMenuEvent *)
@@ -1594,9 +1603,10 @@ void HTTraQt::activatePage(int pageNum)
             QString prDir;
             prDir =  currentWorkDir + "/" + currentProject + "/";
 
-            if (QFile::exists(prDir + "hts-in_progress.lock") == true) {
-                renameOldToNew(); // crash detection!
-            }
+//             if (QFile::exists(prDir + "hts-in_progress.lock") == true) {
+//                 renameOldToNew(); // crash detection!
+// //                 QFile::remove(prDir + "hts-in_progress.lock") == false );
+//             }
 
             //actions
             browseAct->setEnabled(false);
@@ -1747,8 +1757,13 @@ void HTTraQt::correctIndexHtml()
         QString nm = *il;
         nm.remove("http://");
         nm.remove("ftp://");
+//         int pos;
+//         pos = nm.indexOf("/");
+//         if (pos > 0){
+//             nm = nm.left(pos);
+//         }
         nm = currentWorkDir + "/" + currentProject + "/" + nm + "/index.html";
-
+// qDebug() << "correctIndexHtml" << nm;
         dir = QDir(nm);
 
         removeFolder(dir);
@@ -2588,7 +2603,7 @@ void HTTraQt::cmdArgumentsOptions()
     QString st;
     int n;
     int n1;
-    QChar choixdeb;
+    char choixdeb;
     int action;
 
     cmdOpt = "-";
@@ -2599,7 +2614,7 @@ void HTTraQt::cmdArgumentsOptions()
     QString array;
     array = "wWgY!/i";
 
-    choixdeb = array.at(action);
+    choixdeb = array.at(action).toLatin1();
 
     if (choixdeb != 'W') {
         cmdOpt += "q";
@@ -2614,13 +2629,13 @@ void HTTraQt::cmdArgumentsOptions()
     GetProfile("Depth", n);
 
     if (n >= 0) {
-        cmdOpt += ("r" + QString::number(n));         // max timeout
+        cmdOpt += ("r" + QString::number(n));
     }
 
     GetProfile("ExtDepth", n);
 
     if (n >= 0) {
-        cmdOpt += ("%e" + QString::number(n));         // max timeout
+        cmdOpt += ("%e" + QString::number(n));
     }
 
     if (choixdeb == '/') {

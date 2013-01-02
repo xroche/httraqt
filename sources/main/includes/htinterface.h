@@ -239,7 +239,7 @@ extern "C" {
     static int wrapper_chopt(void *carg, httrackp *opt);
     static int  wrapper_end(void *carg, httrackp *opt);
     static int wrapper_checkhtml(void *carg, httrackp *opt, char* html, int len, char* url_adresse, char* url_fichier);
-    static  int wrapper_preprocesshtml(void *carg, httrackp *opt, char** html, int* len, const char* url_address, const char* url_file);
+    static int wrapper_preprocesshtml(void *carg, httrackp *opt, char** html, int* len, const char* url_address, const char* url_file);
     static int wrapper_postprocesshtml(void *carg, httrackp *opt, char** html, int* len, const char* url_address, const char* url_file);
     static int wrapper_loop(void *carg, httrackp *opt, lien_back* back, int back_max, int back_index, int lien_tot, int lien_ntot, int stat_time, hts_stat_struct* stats); // appel� � chaque boucle de HTTrack
 //     static int wrapper_loop ( void* _back, int back_max, int back_index, int lien_n, int lien_tot, int stat_time, hts_stat_struct* stats );

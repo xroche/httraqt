@@ -188,7 +188,7 @@ void wrapper_uninit(void *carg)
     //printf("Engine exited\n");
     htinfo_mirror_info((char*)"Engine exited");
 
-    htcommandend();
+//     htcommandend();
 // #ifdef _WIN32
 //     WSACleanup();
 // #endif
@@ -238,7 +238,7 @@ int wrapper_postprocesshtml(void *carg, httrackp *opt, char** html, int* len, co
 int  wrapper_end(void *carg, httrackp *opt)
 {
     htinfo_mirror_info((char*)translateString(_ENDMIRROR).data());
-
+// qDebug() << "termine after htinfo_mirror_info";
     mainWidget->termine = 1;
 
     return 1;
@@ -644,6 +644,7 @@ void httraq_main()
 
 
     hts_init();
+    mainWidget->global_opt = hts_create_opt();
 
 // #ifndef _DEBUG
 //     __try
@@ -706,9 +707,11 @@ void httraq_main()
         sleep(1);
         free(argv);
     }
-
+// qDebug() << "termine after hts_main2";
     mainWidget->termine = 1;
 
+    hts_free_opt(mainWidget->global_opt);
+    mainWidget->global_opt = NULL;
 //     sleep(1);
 // #ifndef _DEBUG
 //     __catch(ExcFilter_(GetExceptionCode(), GetExceptionInformation()))
@@ -716,7 +719,7 @@ void httraq_main()
 //         r = -100;
 //     }
 // #endif
-
+//     htsthread_wait_n(1);
     hts_uninit();
 }
 
