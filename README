@@ -1,1 +1,35 @@
-now is it dummy file only
+How to compile source code and create packages
+Get the project from sourceforge.net.
+Must be installed on your Linux system: gcc-c++, make, cmake, httrack-dev
+If You have any problems during compiling with any header files (*.h) from httrack-dev package, 
+please deinstall this development package and install from http://www.httrack.com/page/2/en/index.html
+and install this under /usr/local/...
+
+For creating of HTTraQt:
+cmake .
+make
+
+If You want to create th package (DEB of RPM), must be installed rpm-build or dpkg
+and:
+as root, for DEB based distributions:
+make httraqt_deb
+
+or for RPM
+make httraqt_rpm
+
+Version history
+
+1.0.5, removed popup after breaked downloading, like WinHTTrack; fixed update bug
+1.0.4, fixed autodetection of architecture during DEB creating.
+1.0.3, remastered vectors init, removed std=c++0x option for compatibility with compilers older GCC 4.4. Checked on Debian 6 and OS/2
+1.0.2, removed Qt3Support dependencies from UI files
+1.0.1, possible to generate RPM filez
+1.0.0, fixed progress tab init, fixed sheduler
+0.99.10, fixed bug in OptionsTab url edit widget. cmake settings are in separate files for Linux, OSX (dummy file), Windows (dummy file).
+0.99.9, fixed "make package" only for debian (and based) distributions. fixed mistake with language files location after installation.
+0.99.8, changes in cmake configuration files. "make package" will be solved in next update of project
+0.99.7, additional checking of to loaded icon file size. allowed size < 1kB
+0.99.6, additional icons for language actions, remastered about popup window
+0.99.5, additional autoselecting of QCheckButtons for extensions in OptionsRulez
+0.99.4, implemented GUI actions: new project, browse, changed app dir detection
+0.99.3, first official release
