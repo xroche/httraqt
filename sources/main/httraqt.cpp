@@ -61,6 +61,7 @@ void MyThread::run()
     httraq_main();
 }
 
+#if 0
 void TimerBox::showEvent ( QShowEvent * event )
 {
     currentTime = 0;
@@ -110,7 +111,7 @@ void TimerBox::timerEvent(QTimerEvent *event)
     s = translateString(_WAITTIME) + n.toString(" hh:mm:ss");
     setText(s);
 }
-
+#endif
 
 QVariant DirModel::headerData ( int section, Qt::Orientation orientation, int role ) const
 {
@@ -178,12 +179,14 @@ void HTTraQt::launch()
     }
 
     if (intHH > 0 || intMM > 0 || intSS > 0) {
-        TimerBox msgBox;
-        msgBox.setIcon(QMessageBox::Information);
-        msgBox.setStandardButtons(QMessageBox::Ok);
-        msgBox.setAutoClose(true);
-        msgBox.setTimeout(intHH * 3600 + intMM * 60 + intSS); //Closes after three seconds
-        msgBox.exec();
+        int mSec = 1000 *(intHH * 3600 + intMM * 60 + intSS);
+        QTimer::singleShot(mSec, this, SLOT(onStopAll()));
+//         TimerBox msgBox;
+//         msgBox.setIcon(QMessageBox::Information);
+//         msgBox.setStandardButtons(QMessageBox::Ok);
+//         msgBox.setAutoClose(true);
+//         msgBox.setTimeout(intHH * 3600 + intMM * 60 + intSS); //Closes after three seconds
+//         msgBox.exec();
     }
 
     int result = 0;
@@ -231,6 +234,7 @@ void HTTraQt::launch()
 
     mth->start();
 }
+
 
 
 void HTTraQt::refreshDirModel()
@@ -303,7 +307,6 @@ HTTraQt::HTTraQt(QWidget* parent, Qt::WindowFlags flags)
     dirView->setAnimated(false);
     dirView->setIndentation(20);
     dirView->setSortingEnabled(true);
-//     dirView->setHeader();
 
     connect(dirView, SIGNAL(expanded(const QModelIndex &)), this, SLOT(treeItemClicked(const QModelIndex &)));
     connect(dirView, SIGNAL(collapsed(const QModelIndex &)), this, SLOT(treeItemClicked(const QModelIndex &)));
