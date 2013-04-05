@@ -19,6 +19,8 @@ make httraqt_rpm
 
 Version history
 
+1.0.7, fixed problems with font size
+1.0.6, countdown timer changed to stop of downloading
 1.0.5, removed popup after breaked downloading, like WinHTTrack; fixed update bug
 1.0.4, fixed autodetection of architecture during DEB creating.
 1.0.3, remastered vectors init, removed std=c++0x option for compatibility with compilers older GCC 4.4. Checked on Debian 6 and OS/2
