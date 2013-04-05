@@ -99,6 +99,7 @@ class OptionsDialog: public QDialog, public Ui_OptionsDialog
         void setToGUI();
         void getFromGUI();
         void initOptions();
+        void setFontForWidgets(void);
 
     private slots:
         void onHelp();

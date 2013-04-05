@@ -179,7 +179,7 @@ void HTTraQt::launch()
     }
 
     if (intHH > 0 || intMM > 0 || intSS > 0) {
-        int mSec = 1000 *(intHH * 3600 + intMM * 60 + intSS);
+        int mSec = 1000 * (intHH * 3600 + intMM * 60 + intSS);
         QTimer::singleShot(mSec, this, SLOT(onStopAll()));
 //         TimerBox msgBox;
 //         msgBox.setIcon(QMessageBox::Information);
@@ -260,6 +260,11 @@ HTTraQt::HTTraQt(QWidget* parent, Qt::WindowFlags flags)
 
     currentLang = "English";
 
+
+    systemFont = qApp->font();
+
+    systemFont.setPointSize(10);
+
     mth = NULL;
 
     readGUISettings();
@@ -278,6 +283,8 @@ HTTraQt::HTTraQt(QWidget* parent, Qt::WindowFlags flags)
     widgets[3] = new ConfirmTab(groupMain);
     widgets[4] = new ProgressTab(groupMain);
     widgets[5] = new FinalTab(groupMain);
+
+    setFontForWidgets();
 
     timerProgressUpdate = new QTimer(this);
     timerDirRefresh =  new QTimer(this);
@@ -337,6 +344,14 @@ HTTraQt::HTTraQt(QWidget* parent, Qt::WindowFlags flags)
     setLangGUI();
 
     activatePage(0);
+}
+
+
+void HTTraQt::setFontForWidgets()
+{
+    for (int i = 0; i < 6; i++) {
+        widgets[i]->setFont(systemFont);
+    }
 }
 
 
@@ -2163,6 +2178,8 @@ void HTTraQt::about()
 {
     AboutDialog *ad;
     ad = new AboutDialog();
+
+    ad->setFont(systemFont);
 
     ad->exec();
     delete ad;

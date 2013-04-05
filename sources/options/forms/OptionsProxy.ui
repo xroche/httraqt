@@ -35,8 +35,8 @@
   <widget class="QLineEdit" name="label1222">
    <property name="geometry">
     <rect>
-     <x>206</x>
-     <y>83</y>
+     <x>310</x>
+     <y>80</y>
      <width>51</width>
      <height>26</height>
     </rect>
@@ -134,7 +134,7 @@
     <rect>
      <x>43</x>
      <y>86</y>
-     <width>141</width>
+     <width>261</width>
      <height>21</height>
     </rect>
    </property>
@@ -169,7 +169,7 @@
     <rect>
      <x>43</x>
      <y>52</y>
-     <width>141</width>
+     <width>261</width>
      <height>20</height>
     </rect>
    </property>
@@ -186,9 +186,9 @@
   <widget class="QLineEdit" name="label1036_2">
    <property name="geometry">
     <rect>
-     <x>207</x>
+     <x>307</x>
      <y>51</y>
-     <width>291</width>
+     <width>191</width>
      <height>26</height>
     </rect>
    </property>

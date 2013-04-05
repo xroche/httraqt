@@ -62,6 +62,8 @@ OptionsDialog::OptionsDialog(QWidget* parent, Qt::WFlags fl)
 
     setToGUI();
 
+    setFontForWidgets();
+
     connect(buttonOk, SIGNAL(clicked()), this, SLOT(onOk()));
     connect(buttonCancel, SIGNAL(clicked()), this, SLOT(reject()));
     connect(pushDefault, SIGNAL(clicked()), this, SLOT(onSaveDefOptions()));
@@ -74,6 +76,26 @@ OptionsDialog::OptionsDialog(QWidget* parent, Qt::WFlags fl)
     pages << pLinks << pBuild << pRulez << pLimits << pProxy << pExperts << pMime << pFlow << pSpider << pBrowser << pLog;
 
     buttons[0]->setChecked(true);
+}
+
+
+void OptionsDialog::setFontForWidgets(void)
+{
+    QFont f = mainWidget->systemFont;
+
+    setFont(f);
+
+    pBuild->setFont(f);
+    pBrowser->setFont(f);
+    pFlow->setFont(f);
+    pLimits->setFont(f);
+    pLinks->setFont(f);
+    pProxy->setFont(f);
+    pRulez->setFont(f);
+    pExperts->setFont(f);
+    pLog->setFont(f);
+    pSpider->setFont(f);
+    pMime->setFont(f);
 }
 
 

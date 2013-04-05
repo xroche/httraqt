@@ -168,6 +168,7 @@ class HTTraQt: public QMainWindow, public Ui_MainWindow
         void GetProfile(QString variName, int &val);
         void GetProfile(QString variName, QString &val);
         void clearStatsBuffer(void);
+        void setFontForWidgets(void);
         void getOptions();
         void onEndMirror();
         bool checkContinue(void);
@@ -273,6 +274,7 @@ class HTTraQt: public QMainWindow, public Ui_MainWindow
         httrackp *global_opt;
         bool inprogress;
         int currentTab;
+        QFont systemFont;
 //         int maxConnections;
         /*static*/
         t_InpInfo SInfo;
