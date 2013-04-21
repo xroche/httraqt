@@ -28,6 +28,7 @@
 #include "ui_OptionsMime.h"
 #include "./OptionsDialog.h"
 
+class OptionsDialog;
 
 class optionsMime : public QWidget, private Ui::mimeForm
 {
@@ -37,6 +38,7 @@ class optionsMime : public QWidget, private Ui::mimeForm
         optionsMime(QWidget* parent = 0, Qt::WFlags fl = 0);
         ~optionsMime();
         /*$PUBLIC_FUNCTIONS$*/
+private:
         void initTextPoints();
         void update();
 
@@ -48,7 +50,7 @@ class optionsMime : public QWidget, private Ui::mimeForm
 
     protected:
         /*$PROTECTED_FUNCTIONS$*/
-        QDialog* parentDialog;
+        OptionsDialog* parentDialog;
         QVector<QComboBox*> ident;
         QVector<QComboBox*> mime;
 

@@ -1,6 +1,6 @@
 /***************************************************************************
  * C++ Implementation:                                                     *
- * Copyright (C) 2012 by Eduard Kalinowski                                 *
+ * Copyright (C) 2012-2013 by Eduard Kalinowski                            *
  * Germany, Lower Saxony, Hanover                                          *
  * eduard_kalinowski@yahoo.de                                              *
  *                                                                         *
@@ -28,20 +28,17 @@
 #include "../icons/httraqt_icon.h"
 #include "../version.h"
 
-extern HTTraQt* mainWidget;
 
-
-AboutDialog::AboutDialog(QWidget *parent)
-    : QDialog(parent)
+AboutDialog::AboutDialog(QWidget *parent, Qt::WFlags fl)
+    : QDialog(parent, fl)
 {
     setupUi(this);
+
+    this->parent = (HTTraQt*)parent;
 
     translate();
     connect(pushButton, SIGNAL(clicked()), this, SLOT(reject()));
     label_2->setPixmap(QPixmap(httraq_xpm));
-    label_2->adjustSize();
-
-    adjustSize();
 }
 
 

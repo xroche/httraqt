@@ -10,173 +10,141 @@
     <height>411</height>
    </rect>
   </property>
+  <property name="sizePolicy">
+   <sizepolicy hsizetype="Expanding" vsizetype="Expanding">
+    <horstretch>0</horstretch>
+    <verstretch>0</verstretch>
+   </sizepolicy>
+  </property>
   <property name="windowTitle">
    <string>Form</string>
   </property>
-  <widget class="QComboBox" name="label1049">
-   <property name="geometry">
-    <rect>
-     <x>30</x>
-     <y>237</y>
-     <width>241</width>
-     <height>25</height>
-    </rect>
-   </property>
-  </widget>
-  <widget class="QLabel" name="label1257">
-   <property name="geometry">
-    <rect>
-     <x>30</x>
-     <y>26</y>
-     <width>461</width>
-     <height>21</height>
-    </rect>
-   </property>
-   <property name="text">
-    <string>These options should be modified only exceptionally</string>
-   </property>
-   <property name="alignment">
-    <set>Qt::AlignLeading|Qt::AlignLeft|Qt::AlignVCenter</set>
-   </property>
-   <property name="wordWrap">
-    <bool>true</bool>
-   </property>
-  </widget>
-  <widget class="QCheckBox" name="label1029">
-   <property name="geometry">
-    <rect>
-     <x>30</x>
-     <y>60</y>
-     <width>411</width>
-     <height>20</height>
-    </rect>
-   </property>
-   <property name="text">
-    <string>Use a cache for updates</string>
-   </property>
-   <property name="shortcut">
-    <string>Alt+U</string>
-   </property>
-  </widget>
-  <widget class="QLabel" name="label1193">
-   <property name="geometry">
-    <rect>
-     <x>30</x>
-     <y>93</y>
-     <width>261</width>
-     <height>20</height>
-    </rect>
-   </property>
-   <property name="text">
-    <string>Primary Scan Rule (scan mode)</string>
-   </property>
-   <property name="alignment">
-    <set>Qt::AlignLeading|Qt::AlignLeft|Qt::AlignVCenter</set>
-   </property>
-   <property name="wordWrap">
-    <bool>true</bool>
-   </property>
-  </widget>
-  <widget class="QLabel" name="label1201">
-   <property name="geometry">
-    <rect>
-     <x>296</x>
-     <y>154</y>
-     <width>250</width>
-     <height>20</height>
-    </rect>
-   </property>
-   <property name="text">
-    <string>Global travel mode</string>
-   </property>
-   <property name="alignment">
-    <set>Qt::AlignLeading|Qt::AlignLeft|Qt::AlignVCenter</set>
-   </property>
-   <property name="wordWrap">
-    <bool>true</bool>
-   </property>
-  </widget>
-  <widget class="QCheckBox" name="label1021_2">
-   <property name="geometry">
-    <rect>
-     <x>30</x>
-     <y>280</y>
-     <width>404</width>
-     <height>21</height>
-    </rect>
-   </property>
-   <property name="text">
-    <string>Activate Debugging Mode (httraqt.log)</string>
-   </property>
-  </widget>
-  <widget class="QComboBox" name="label1046">
-   <property name="geometry">
-    <rect>
-     <x>30</x>
-     <y>113</y>
-     <width>241</width>
-     <height>25</height>
-    </rect>
-   </property>
-  </widget>
-  <widget class="QComboBox" name="label1047">
-   <property name="geometry">
-    <rect>
-     <x>30</x>
-     <y>175</y>
-     <width>241</width>
-     <height>25</height>
-    </rect>
-   </property>
-  </widget>
-  <widget class="QLabel" name="label1200">
-   <property name="geometry">
-    <rect>
-     <x>30</x>
-     <y>154</y>
-     <width>231</width>
-     <height>20</height>
-    </rect>
-   </property>
-   <property name="text">
-    <string>Travel mode</string>
-   </property>
-   <property name="alignment">
-    <set>Qt::AlignLeading|Qt::AlignLeft|Qt::AlignVCenter</set>
-   </property>
-   <property name="wordWrap">
-    <bool>true</bool>
-   </property>
-  </widget>
-  <widget class="QComboBox" name="label1048">
-   <property name="geometry">
-    <rect>
-     <x>296</x>
-     <y>175</y>
-     <width>231</width>
-     <height>25</height>
-    </rect>
-   </property>
-  </widget>
-  <widget class="QLabel" name="label1202">
-   <property name="geometry">
-    <rect>
-     <x>30</x>
-     <y>216</y>
-     <width>381</width>
-     <height>20</height>
-    </rect>
-   </property>
-   <property name="text">
-    <string>Rewrite links: internal / external</string>
-   </property>
-   <property name="alignment">
-    <set>Qt::AlignLeading|Qt::AlignLeft|Qt::AlignVCenter</set>
-   </property>
-   <property name="wordWrap">
-    <bool>true</bool>
-   </property>
-  </widget>
+  <layout class="QGridLayout" name="gridLayout_2">
+   <item row="0" column="0">
+    <layout class="QGridLayout" name="gridLayout">
+     <item row="0" column="0" colspan="2">
+      <spacer name="verticalSpacer_2">
+       <property name="orientation">
+        <enum>Qt::Vertical</enum>
+       </property>
+       <property name="sizeHint" stdset="0">
+        <size>
+         <width>498</width>
+         <height>17</height>
+        </size>
+       </property>
+      </spacer>
+     </item>
+     <item row="1" column="0" colspan="2">
+      <widget class="QLabel" name="label1257">
+       <property name="text">
+        <string>These options should be modified only exceptionally</string>
+       </property>
+       <property name="alignment">
+        <set>Qt::AlignLeading|Qt::AlignLeft|Qt::AlignVCenter</set>
+       </property>
+       <property name="wordWrap">
+        <bool>true</bool>
+       </property>
+      </widget>
+     </item>
+     <item row="2" column="0" colspan="2">
+      <widget class="QCheckBox" name="label1029">
+       <property name="text">
+        <string>Use a cache for updates</string>
+       </property>
+       <property name="shortcut">
+        <string>Alt+U</string>
+       </property>
+      </widget>
+     </item>
+     <item row="3" column="0" colspan="2">
+      <widget class="QLabel" name="label1193">
+       <property name="text">
+        <string>Primary Scan Rule (scan mode)</string>
+       </property>
+       <property name="alignment">
+        <set>Qt::AlignLeading|Qt::AlignLeft|Qt::AlignVCenter</set>
+       </property>
+       <property name="wordWrap">
+        <bool>true</bool>
+       </property>
+      </widget>
+     </item>
+     <item row="4" column="0">
+      <widget class="QComboBox" name="label1046"/>
+     </item>
+     <item row="5" column="0">
+      <widget class="QLabel" name="label1200">
+       <property name="text">
+        <string>Travel mode</string>
+       </property>
+       <property name="alignment">
+        <set>Qt::AlignLeading|Qt::AlignLeft|Qt::AlignVCenter</set>
+       </property>
+       <property name="wordWrap">
+        <bool>true</bool>
+       </property>
+      </widget>
+     </item>
+     <item row="5" column="1">
+      <widget class="QLabel" name="label1201">
+       <property name="text">
+        <string>Global travel mode</string>
+       </property>
+       <property name="alignment">
+        <set>Qt::AlignLeading|Qt::AlignLeft|Qt::AlignVCenter</set>
+       </property>
+       <property name="wordWrap">
+        <bool>true</bool>
+       </property>
+      </widget>
+     </item>
+     <item row="6" column="0">
+      <widget class="QComboBox" name="label1047"/>
+     </item>
+     <item row="6" column="1">
+      <widget class="QComboBox" name="label1048"/>
+     </item>
+     <item row="7" column="0" colspan="2">
+      <widget class="QLabel" name="label1202">
+       <property name="text">
+        <string>Rewrite links: internal / external</string>
+       </property>
+       <property name="alignment">
+        <set>Qt::AlignLeading|Qt::AlignLeft|Qt::AlignVCenter</set>
+       </property>
+       <property name="wordWrap">
+        <bool>true</bool>
+       </property>
+      </widget>
+     </item>
+     <item row="8" column="0">
+      <widget class="QComboBox" name="label1049"/>
+     </item>
+     <item row="9" column="0" colspan="2">
+      <widget class="QCheckBox" name="label1021_2">
+       <property name="text">
+        <string>Activate Debugging Mode (httraqt.log)</string>
+       </property>
+      </widget>
+     </item>
+     <item row="10" column="0" colspan="2">
+      <spacer name="verticalSpacer">
+       <property name="orientation">
+        <enum>Qt::Vertical</enum>
+       </property>
+       <property name="sizeHint" stdset="0">
+        <size>
+         <width>488</width>
+         <height>40</height>
+        </size>
+       </property>
+      </spacer>
+     </item>
+    </layout>
+   </item>
+  </layout>
  </widget>
  <resources/>
  <connections/>

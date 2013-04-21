@@ -1,6 +1,6 @@
 /***************************************************************************
  * C++ Implementation:                                                     *
- * Copyright (C) 2012 by Eduard Kalinowski                                 *
+ * Copyright (C) 2012-2013 by Eduard Kalinowski                            *
  * Germany, Lower Saxony, Hanover                                          *
  * eduard_kalinowski@yahoo.de                                              *
  *                                                                         *
@@ -29,12 +29,12 @@
 class InsertUrlDialog;
 
 
-extern HTTraQt* mainWidget;
-
-OptionsTab::OptionsTab(QWidget *parent)
-    : QWidget(parent)
+OptionsTab::OptionsTab(QWidget *parent, Qt::WFlags fl)
+    : QWidget(parent, fl)
 {
     setupUi(this);
+
+    this->parent = (HTTraQt*)parent;
 
     comb01 = LISTDEF_10;
 
@@ -113,7 +113,7 @@ void OptionsTab::onCaptureUrl()
 
 void OptionsTab::updateLastAction()
 {
-    QString dirName = mainWidget->currentWorkDir + "/" + mainWidget->currentProject;
+    QString dirName = parent->currentWorkDir + "/" + parent->currentProject;
 
     // il existe déja un cache précédent.. renommer
     if (QFile::exists(dirName + "/hts-cache/new.zip") ||
@@ -195,7 +195,7 @@ void OptionsTab::showHelp()
 void OptionsTab::onURLList()
 {
     QString str = translateString(_URLLIST);
-    QString name = QFileDialog::getOpenFileName(this, translateString("Open File"), mainWidget->currentWorkDir, str);
+    QString name = QFileDialog::getOpenFileName(this, translateString("Open File"), parent->currentWorkDir, str);
 
     if (name == "" || name == "/" || name == "\\") {
         return;
@@ -259,19 +259,19 @@ bool OptionsTab::testIt()
     }
 
     if (found == true) {
-        mainWidget->SetProfile("CurrentUrl", listOfUrls);
+        parent->SetProfile("CurrentUrl", listOfUrls);
     }
 
     QString urlFile = label1286->text();
 
     if (urlFile.length() > 0) {
-        mainWidget->SetProfile("CurrentURLList", urlFile);
+        parent->SetProfile("CurrentURLList", urlFile);
     }
 
     int action;
     action = comboAction->currentIndex();
 
-    mainWidget->SetProfile("CurrentAction", action);
+    parent->SetProfile("CurrentAction", action);
     return (found);
 }
 

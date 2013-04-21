@@ -1,6 +1,6 @@
 /***************************************************************************
  * C++ Implementation:                                                     *
- * Copyright (C) 2012 by Eduard Kalinowski                                 *
+ * Copyright (C) 2012-2013 by Eduard Kalinowski                            *
  * Germany, Lower Saxony, Hanover                                          *
  * eduard_kalinowski@yahoo.de                                              *
  *                                                                         *
@@ -25,22 +25,20 @@
 #include "./includes/httraqt.h"
 #include "./includes/FinalTab.h"
 
-// #include "includes/httraqt.h"
 
-extern HTTraQt* mainWidget;
-
-FinalTab::FinalTab(QWidget *parent)
-    : QWidget(parent)
+FinalTab::FinalTab(QWidget *parent, Qt::WFlags fl)
+    : QWidget(parent, fl)
 {
     setupUi(this);
 
-    translate();
+    this->parent = (HTTraQt*)parent;
 
     connect(label3, SIGNAL(clicked()), this, SLOT(onViewLog()));
     connect(label4, SIGNAL(clicked()), this, SLOT(onBrowseLocalWebsite()));
 }
 
-void FinalTab::translate()
+
+void FinalTab::translate(void)
 {
     label3->setText(translateString(_VIEWLOG));
     label4->setText(translateString(_BROWSEWEBSITE));
@@ -49,18 +47,12 @@ void FinalTab::translate()
 
 void FinalTab::onViewLog()
 {
-    QDesktopServices::openUrl(QUrl::fromLocalFile(qPrintable( mainWidget->currentWorkDir + "/" + mainWidget->currentProject + "/hts-log.txt")));
+    QDesktopServices::openUrl(QUrl::fromLocalFile(qPrintable( parent->currentWorkDir + "/" + parent->currentProject + "/hts-log.txt")));
 }
 
 void FinalTab::onBrowseLocalWebsite()
 {
-    QDesktopServices::openUrl(QUrl::fromLocalFile(mainWidget->currentWorkDir + "/" + mainWidget->currentProject + "/index.html"));
+    QDesktopServices::openUrl(QUrl::fromLocalFile(parent->currentWorkDir + "/" + parent->currentProject + "/index.html"));
 }
-
-
-
-
-
-
 
 

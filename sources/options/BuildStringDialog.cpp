@@ -1,6 +1,6 @@
 /***************************************************************************
  * C++ Implementation:                                                     *
- * Copyright (C) 2012 by Eduard Kalinowski                                 *
+ * Copyright (C) 2012-2013 by Eduard Kalinowski                            *
  * Germany, Lower Saxony, Hanover                                          *
  * eduard_kalinowski@yahoo.de                                              *
  *                                                                         *
@@ -39,6 +39,7 @@ BuildStringDialog::BuildStringDialog(QWidget *parent)
     connect(okButton, SIGNAL(clicked()), this, SLOT(onOk()));
     connect(pushButton, SIGNAL(clicked()), this, SLOT(reject()));
 }
+
 
 void BuildStringDialog::onOk()
 {

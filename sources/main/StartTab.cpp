@@ -1,6 +1,6 @@
 /***************************************************************************
  * C++ Implementation:                                                     *
- * Copyright (C) 2012 by Eduard Kalinowski                                 *
+ * Copyright (C) 2012-2013 by Eduard Kalinowski                            *
  * Germany, Lower Saxony, Hanover                                          *
  * eduard_kalinowski@yahoo.de                                              *
  *                                                                         *
@@ -25,22 +25,21 @@
 #include "./includes/httraqt.h"
 #include "../version.h"
 
-extern HTTraQt* mainWidget;
 
-
-StartTab::StartTab(QWidget *parent)
-    : QWidget(parent)
+StartTab::StartTab(QWidget *parent, Qt::WFlags fl)
+    : QWidget(parent, fl)
 {
     setupUi(this);
 
+    label01->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Expanding);
+
     label->setPixmap(QPixmap(httraq_xpm));
-    label->adjustSize();// resize(479, 100);
 
     guiText = label01->text();
 }
 
 
-void StartTab::translate()
+void StartTab::translate(void)
 {
     QString v;
     label01->setText(translateString(guiText));
@@ -49,6 +48,4 @@ void StartTab::translate()
 }
 
 
-bool StartTab::testIt()
-{
-}
+

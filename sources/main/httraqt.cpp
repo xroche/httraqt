@@ -1,6 +1,6 @@
 /***************************************************************************
  * C++ Implementation:                                                     *
- * Copyright (C) 2012 by Eduard Kalinowski                                 *
+ * Copyright (C) 2012-2013 by Eduard Kalinowski                            *
  * Germany, Lower Saxony, Hanover                                          *
  * eduard_kalinowski@yahoo.de                                              *
  *                                                                         *
@@ -60,6 +60,7 @@ void MyThread::run()
 {
     httraq_main();
 }
+
 
 #if 0
 void TimerBox::showEvent ( QShowEvent * event )
@@ -131,6 +132,7 @@ QVariant DirModel::headerData ( int section, Qt::Orientation orientation, int ro
         }
     }
 }
+
 
 
 void HTTraQt::launch()
@@ -236,7 +238,6 @@ void HTTraQt::launch()
 }
 
 
-
 void HTTraQt::refreshDirModel()
 {
     dModel.refresh();
@@ -275,14 +276,26 @@ HTTraQt::HTTraQt(QWidget* parent, Qt::WindowFlags flags)
 
     currentTab = 0;
 
-    buttonsWidget = new buttonPanel(groupButtons);
 
-    widgets[0] = new StartTab(groupMain);
-    widgets[1] = new NewProjTab(groupMain);
-    widgets[2] = new OptionsTab(groupMain);
-    widgets[3] = new ConfirmTab(groupMain);
-    widgets[4] = new ProgressTab(groupMain);
-    widgets[5] = new FinalTab(groupMain);
+    groupMain->setFont(systemFont);
+    groupButtons->setFont(systemFont);
+    dirView->setFont(systemFont);
+
+    buttonsWidget = new buttonPanel(this);
+    gridLayoutB->addWidget(buttonsWidget);
+
+    widgets[0] = new StartTab(this);
+    gridLayoutM->addWidget(widgets[0]);
+    widgets[1] = new NewProjTab(this);
+    gridLayoutM->addWidget(widgets[1]);
+    widgets[2] = new OptionsTab(this);
+    gridLayoutM->addWidget(widgets[2]);
+    widgets[3] = new ConfirmTab(this);
+    gridLayoutM->addWidget(widgets[3]);
+    widgets[4] = new ProgressTab(this);
+    gridLayoutM->addWidget(widgets[4]);
+    widgets[5] = new FinalTab(this);
+    gridLayoutM->addWidget(widgets[5]);
 
     setFontForWidgets();
 
@@ -292,6 +305,9 @@ HTTraQt::HTTraQt(QWidget* parent, Qt::WindowFlags flags)
     connect(timerProgressUpdate, SIGNAL(timeout()), widgets[4], SLOT(update()));
     connect(timerDirRefresh, SIGNAL(timeout()), this, SLOT(refreshDirModel()));
 
+
+//     connect (groupMain, SIGNAL( resizeEvent(QResizeEvent*) ), this, SLOT(resizeTabs(QResizeEvent*)));
+
     // flag de termination
 
     termine = 0;
@@ -299,6 +315,9 @@ HTTraQt::HTTraQt(QWidget* parent, Qt::WindowFlags flags)
     termine_requested = 0;
     shell_terminated = 0;
     soft_term_requested = 0;
+
+//     QVBoxLayout* layout = new QVBoxLayout(splitter_2);
+//     layout->addWidget(splitter);
 
     setWindowIcon(QIcon(main_xpm));
 
@@ -347,11 +366,24 @@ HTTraQt::HTTraQt(QWidget* parent, Qt::WindowFlags flags)
 }
 
 
+// void HTTraQt::changeEvent(QEvent* re)
+// {
+//      qDebug() << "resize";
+// }
+
+
+void HTTraQt::resizeTabs(QResizeEvent* se)
+{
+    qDebug() << "resize";
+}
+
 void HTTraQt::setFontForWidgets()
 {
     for (int i = 0; i < 6; i++) {
         widgets[i]->setFont(systemFont);
     }
+
+//     ((StartTab*)widgets[0])->resize(18);
 }
 
 
@@ -836,6 +868,7 @@ void HTTraQt::createActions()
     connect(aboutAct, SIGNAL(triggered()), this, SLOT(about()));
 
     aboutQtAct->setStatusTip(translateString("About Qt"));
+    aboutQtAct->setFont(systemFont);
     connect(aboutQtAct, SIGNAL(triggered()), this, SLOT(aboutQt()));
 }
 
@@ -1797,6 +1830,14 @@ void HTTraQt::correctIndexHtml()
 
 bool HTTraQt::readLangDir()
 {
+//     QString sSheet = QString("Q { font-size: %1px; }").arg( systemFont.pointSize());
+    int sz = systemFont.pointSize();
+
+    if ( sz == -1) {
+        sz = systemFont.pixelSize();
+    }
+
+    QString sSheet2 = QString("QMenuBar { font-size: %1px; }").arg( sz );
     bool found = false;
     QString lngDirName;
     QStringList dirsLang;
@@ -1833,7 +1874,11 @@ bool HTTraQt::readLangDir()
     found = false;
 
     langMenu = menuPreferences->addMenu(translateString("&Language"));
+    langMenu->setStyleSheet(sSheet2);
+
+
     langGroup = new QActionGroup(this);
+//     langGroup->setFont(systemFont);
 
     for (QStringList::Iterator iL = fList.begin(); iL != fList.end(); iL++) {
         QFile fLang(lngDirName + *iL);
@@ -1873,6 +1918,7 @@ bool HTTraQt::readLangDir()
                     langFiles += (*iL) + ":" + nm;
                     QAction *tmpAction = new QAction(nm, langPrefAct);
                     tmpAction->setCheckable(true);
+                    tmpAction->setFont(systemFont);
 
                     if (QFile::exists(iconName) == true) {
                         QFile flIcon(iconName);
@@ -2047,9 +2093,11 @@ void HTTraQt::translateActions(QAction* act, const QString& str)
         QString shrtcut = str.mid(posTab + 2);
         QStringList tmpC = tmp.split("\\t");
         act->setText(tmpC.at(0));
+        act->setFont(systemFont);
         act->setShortcut(translateString(shrtcut.toLatin1()));
     } else {
         act->setText(tmp);
+        act->setFont(systemFont);
     }
 }
 
@@ -2057,9 +2105,19 @@ void HTTraQt::translateActions(QAction* act, const QString& str)
 void HTTraQt::translateActions()
 {
 //     menubar;
-    buttonsWidget->translate();
+    int sz = systemFont.pointSize();
 
+    if ( sz == -1) {
+        sz = systemFont.pixelSize();
+    }
+
+    buttonsWidget->translate();
+    QString sSheet = QString("QMenuBar { font-size: %1px; }").arg( sz + 2 );
+    QString sSheet2 = QString("QMenuBar { font-size: %1px; }").arg( sz + 2 );
+    menubar->setStyleSheet(sSheet);
     menuFile->setTitle(translateString("File"));
+//      menuFile->setStyleSheet(sSheet);
+//     menuFile->setFont(systemFont);
     translateActions(newProjAct, "New project\\tCtrl+N");
 //     newProjAct->setStatusTip ( tr ( "Create a new project" ) );
 
@@ -2079,7 +2137,7 @@ void HTTraQt::translateActions()
 //     exitAct->setStatusTip ( tr ( "Exit" ) );
 
     menuPreferences->setTitle(translateString("Preferences"));
-
+//     menuPreferences->setStyleSheet(sSheet);
     translateActions(loadDefOptAct, "Load default options");
 //     loadDefOptAct->setStatusTip ( tr ( "Load default options" ) );
 
@@ -2099,10 +2157,13 @@ void HTTraQt::translateActions()
 //     saveOptAsAct->setStatusTip ( tr ( "Save options as..." ) );
     langMenu->setTitle(translateString("Language preference..."));
 
+//     langMenu->setFont(systemFont);
+    langMenu->setStyleSheet(sSheet2);
+// langGroup->setProperty()
 //     langPrefAct->setStatusTip ( tr ( "Language preference..." ));
 
     menuMirror->setTitle(translateString("Mirror"));
-
+// menuMirror->setStyleSheet(sSheet);
     translateActions(modifyOptAct, "Modify options");
 //     modifyOptAct->setStatusTip ( tr ( "Modify options" ) );
 
@@ -2111,6 +2172,7 @@ void HTTraQt::translateActions()
 //     pauseOptAct->setStatusTip ( tr ( "Pause transfer" ) );
 
     menuLog->setTitle(translateString("Log"));
+//     menuLog->setStyleSheet(sSheet);
     translateActions(viewLogAct, "View log");
 //     viewLogAct->setStatusTip ( translateString("View log" ) );
 
@@ -2121,13 +2183,14 @@ void HTTraQt::translateActions()
 //     viewTransferAct->setStatusTip ( tr ( "View file transfers" ) );
 
     menuWindow->setTitle(translateString("Window"));
-
+//  menuWindow->setStyleSheet(sSheet);
     translateActions(hideAct, "Hide");
 //     hideAct->setStatusTip ( tr ( "Hide" ) );
 
 //     winStatusAct->setStatusTip ( tr ( "Status Bar" ) );
 
     menuHelp->setTitle(translateString("Help"));
+//     menuHelp->setStyleSheet(sSheet);
     translateActions(checkAct, "To the project page...");
     translateActions(stepByStepAct, "Step by step...");
     translateActions(contentAct, "Contents...");

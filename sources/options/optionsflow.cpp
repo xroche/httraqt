@@ -1,6 +1,6 @@
 /***************************************************************************
  * C++ Implementation:                                                     *
- * Copyright (C) 2012 by Eduard Kalinowski                                 *
+ * Copyright (C) 2012-2013 by Eduard Kalinowski                            *
  * Germany, Lower Saxony, Hanover                                          *
  * eduard_kalinowski@yahoo.de                                              *
  *                                                                         *
@@ -33,7 +33,7 @@ optionsFlow::optionsFlow(QWidget* parent, Qt::WFlags fl)
 {
     setupUi(this);
 
-    parentDialog = (QDialog*)parent->parent();
+    parentDialog = (OptionsDialog*)parent;
 
     QStringList connections;
     connections << "" << "1" << "2" << "3" << "4" << "5" << "6" <<  "7" << "8" << "9" << "10" << "12" << "16" << "24" << "32";

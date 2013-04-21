@@ -28,6 +28,7 @@
 #include "ui_OptionsProxy.h"
 #include "./OptionsDialog.h"
 
+class OptionsDialog;
 
 class optionsProxy : public QWidget, private Ui::proxyForm
 {
@@ -37,6 +38,7 @@ class optionsProxy : public QWidget, private Ui::proxyForm
         optionsProxy(QWidget* parent = 0, Qt::WFlags fl = 0);
         ~optionsProxy();
         /*$PUBLIC_FUNCTIONS$*/
+private:
         void initTextPoints();
 
 
@@ -45,7 +47,7 @@ class optionsProxy : public QWidget, private Ui::proxyForm
 
     protected:
         /*$PROTECTED_FUNCTIONS$*/
-        QDialog* parentDialog;
+        OptionsDialog* parentDialog;
 
     protected slots:
         /*$PROTECTED_SLOTS$*/

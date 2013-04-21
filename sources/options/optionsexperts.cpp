@@ -1,6 +1,6 @@
 /***************************************************************************
  * C++ Implementation:                                                     *
- * Copyright (C) 2012 by Eduard Kalinowski                                 *
+ * Copyright (C) 2012-2013 by Eduard Kalinowski                            *
  * Germany, Lower Saxony, Hanover                                          *
  * eduard_kalinowski@yahoo.de                                              *
  *                                                                         *
@@ -31,7 +31,7 @@ optionsExperts::optionsExperts(QWidget* parent, Qt::WFlags fl)
 
     setupUi(this);
 
-    parentDialog = (QDialog*)parent->parent();
+    parentDialog = (OptionsDialog*)parent;
 
     t = translateString(LISTDEF_4);
     sl = t.split("\n");

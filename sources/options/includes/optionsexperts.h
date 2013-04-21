@@ -27,6 +27,7 @@
 #include "ui_OptionsExperts.h"
 #include "./OptionsDialog.h"
 
+class OptionsDialog;
 
 class optionsExperts : public QWidget, private Ui::expertsForm
 {
@@ -36,6 +37,7 @@ class optionsExperts : public QWidget, private Ui::expertsForm
         optionsExperts(QWidget* parent = 0, Qt::WFlags fl = 0);
         ~optionsExperts();
         /*$PUBLIC_FUNCTIONS$*/
+private:
         void initTextPoints();
 
 
@@ -44,7 +46,7 @@ class optionsExperts : public QWidget, private Ui::expertsForm
 
     protected:
         /*$PROTECTED_FUNCTIONS$*/
-        QDialog* parentDialog;
+        OptionsDialog* parentDialog;
 
     protected slots:
         /*$PROTECTED_SLOTS$*/

@@ -1,6 +1,6 @@
 /***************************************************************************
  * C++ Implementation:                                                     *
- * Copyright (C) 2012 by Eduard Kalinowski                                 *
+ * Copyright (C) 2012-2013 by Eduard Kalinowski                            *
  * Germany, Lower Saxony, Hanover                                          *
  * eduard_kalinowski@yahoo.de                                              *
  *                                                                         *
@@ -31,13 +31,11 @@ class StartTab: public QWidget, public Ui_StartTab
 {
         Q_OBJECT
     public:
-        StartTab(QWidget *parent);
+        StartTab(QWidget *parent = 0, Qt::WFlags fl = 0);
         void translate();
-        bool testIt();
 
     private:
         QString guiText;
-
 };
 
 #endif

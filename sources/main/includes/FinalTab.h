@@ -1,6 +1,6 @@
 /***************************************************************************
  * C++ Implementation:                                                     *
- * Copyright (C) 2012 by Eduard Kalinowski                                 *
+ * Copyright (C) 2012-2013 by Eduard Kalinowski                            *
  * Germany, Lower Saxony, Hanover                                          *
  * eduard_kalinowski@yahoo.de                                              *
  *                                                                         *
@@ -25,16 +25,21 @@
 #include <qwidget.h>
 #include "ui_FinalTab.h"
 
+class HTTraQt;
+
 class FinalTab: public QWidget, public Ui_FinalTab
 {
         Q_OBJECT
     public:
-        FinalTab(QWidget *parent = 0);
+        FinalTab(QWidget *parent = 0, Qt::WFlags fl = 0);
     public slots:
-        void translate();
+        void translate(void);
     private slots:
         void onBrowseLocalWebsite();
         void onViewLog();
+
+    private:
+        HTTraQt* parent;
 };
 
 #endif

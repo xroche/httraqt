@@ -28,6 +28,7 @@
 #include "ui_OptionsSpider.h"
 #include "./OptionsDialog.h"
 
+class OptionsDialog;
 
 class optionsSpider : public QWidget, private Ui::spiderForm
 {
@@ -37,6 +38,7 @@ class optionsSpider : public QWidget, private Ui::spiderForm
         optionsSpider(QWidget* parent = 0, Qt::WFlags fl = 0);
         ~optionsSpider();
         /*$PUBLIC_FUNCTIONS$*/
+private:
         void initTextPoints();
 
     public slots:
@@ -44,7 +46,7 @@ class optionsSpider : public QWidget, private Ui::spiderForm
 
     protected:
         /*$PROTECTED_FUNCTIONS$*/
-        QDialog* parentDialog;
+        OptionsDialog* parentDialog;
 
     protected slots:
         /*$PROTECTED_SLOTS$*/

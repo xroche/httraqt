@@ -1,6 +1,6 @@
 /***************************************************************************
  * C++ Implementation:                                                     *
- * Copyright (C) 2012 by Eduard Kalinowski                                 *
+ * Copyright (C) 2012-2013 by Eduard Kalinowski                            *
  * Germany, Lower Saxony, Hanover                                          *
  * eduard_kalinowski@yahoo.de                                              *
  *                                                                         *
@@ -24,12 +24,13 @@
 
 #include "ui_buttonPanel.h"
 
+class HTTraQt;
 
 class buttonPanel: public QWidget, public Ui_buttonsForm
 {
         Q_OBJECT
     public:
-        buttonPanel(QWidget *parent = 0);
+        buttonPanel(QWidget *parent = 0, Qt::WFlags fl = 0);
         void translate();
         void onButtons(int n);
 
@@ -39,7 +40,8 @@ class buttonPanel: public QWidget, public Ui_buttonsForm
         void onNext();
         void onBack();
 
-//     private:
+    private:
+        HTTraQt* parent;
 
 };
 

@@ -27,6 +27,8 @@
 #include "ui_OptionsLinks.h"
 #include "./OptionsDialog.h"
 
+class OptionsDialog;
+
 class optionsLinks : public QWidget, private Ui::linksForm
 {
         Q_OBJECT
@@ -35,14 +37,14 @@ class optionsLinks : public QWidget, private Ui::linksForm
         optionsLinks(QWidget* parent = 0, Qt::WFlags fl = 0);
         ~optionsLinks();
         /*$PUBLIC_FUNCTIONS$*/
-
+private:
         void initTextPoints();
 
     public slots:
         /*$PUBLIC_SLOTS$*/
 
     protected:
-        QDialog* parentDialog;
+        OptionsDialog* parentDialog;
         /*$PROTECTED_FUNCTIONS$*/
 
     protected slots:

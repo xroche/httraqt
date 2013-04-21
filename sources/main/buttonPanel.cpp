@@ -1,6 +1,6 @@
 /***************************************************************************
  * C++ Implementation:                                                     *
- * Copyright (C) 2012 by Eduard Kalinowski                                 *
+ * Copyright (C) 2012-2013 by Eduard Kalinowski                            *
  * Germany, Lower Saxony, Hanover                                          *
  * eduard_kalinowski@yahoo.de                                              *
  *                                                                         *
@@ -23,12 +23,12 @@
 #include "./includes/buttonPanel.h"
 
 
-extern HTTraQt* mainWidget;
-
-buttonPanel::buttonPanel(QWidget *parent)
-    : QWidget(parent)
+buttonPanel::buttonPanel(QWidget *parent, Qt::WFlags fl)
+    : QWidget(parent, fl)
 {
     setupUi(this);
+
+    this->parent = (HTTraQt*)parent;
 
     connect(backButton, SIGNAL(clicked()), this, SLOT(onBack()));
     connect(nextButton, SIGNAL(clicked()), this, SLOT(onNext()));
@@ -44,17 +44,17 @@ void buttonPanel::onStop()
 //     disconnect(stopButton, SIGNAL(clicked()), this, SLOT(onStop()));
 
     // progress tab
-    if (mainWidget->currentTab == 4) {
+    if (parent->currentTab == 4) {
         if (QMessageBox::question(this, "Stop?", translateString(_STOPPROG), QMessageBox::Ok | QMessageBox::Cancel) == QMessageBox::Ok) {
-            mainWidget->onStopAll();
+            parent->onStopAll();
         }
 
         return;
     }
 
-    if (mainWidget->currentTab == 5 || mainWidget->currentTab >= 0 || mainWidget->currentTab <= 3) {
+    if (parent->currentTab == 5 || parent->currentTab >= 0 || parent->currentTab <= 3) {
 //         qDebug() << "QUIT???????";
-        mainWidget->onQuit();
+        parent->onQuit();
     }
 
 //     connect(stopButton, SIGNAL(clicked()), this, SLOT(onStop()));
@@ -66,7 +66,7 @@ void buttonPanel::translate()
     backButton->setText(translateString(_PREVIOUS));
     helpButton->setText(translateString(_HELP));
 
-    switch (mainWidget->currentTab) {
+    switch (parent->currentTab) {
         case 0: { // start tab
             nextButton->setText(translateString(_NEXT));
             stopButton->setText(translateString(_EXIT));
@@ -130,20 +130,20 @@ void buttonPanel::onHelp()
 
 void buttonPanel::onBack()
 {
-    if (mainWidget->currentTab == 0) {
+    if (parent->currentTab == 0) {
         return;
     }
 
-    mainWidget->activatePage(mainWidget->currentTab - 1);
+    parent->activatePage(parent->currentTab - 1);
 }
 
 
 void buttonPanel::onNext()
 {
-    if (mainWidget->currentTab == 5) {
-        mainWidget->activatePage(0);
+    if (parent->currentTab == 5) {
+        parent->activatePage(0);
     } else {
-        mainWidget->activatePage(mainWidget->currentTab + 1);
+        parent->activatePage(parent->currentTab + 1);
     }
 }
 

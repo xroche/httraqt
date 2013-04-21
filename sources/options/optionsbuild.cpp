@@ -1,6 +1,6 @@
 /***************************************************************************
  * C++ Implementation:                                                     *
- * Copyright (C) 2012 by Eduard Kalinowski                                 *
+ * Copyright (C) 2012-2013 by Eduard Kalinowski                            *
  * Germany, Lower Saxony, Hanover                                          *
  * eduard_kalinowski@yahoo.de                                              *
  *                                                                         *
@@ -29,7 +29,7 @@ optionsBuild::optionsBuild(QWidget* parent, Qt::WFlags fl)
 {
     setupUi(this);
 
-    parentDialog = (QDialog*)parent->parent();
+    parentDialog = (OptionsDialog*)parent;
 
     QString str = translateString(LISTDEF_3);
     QStringList strl = str.split("\n");

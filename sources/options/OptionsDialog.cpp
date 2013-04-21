@@ -1,6 +1,6 @@
 /***************************************************************************
  * C++ Implementation:                                                     *
- * Copyright (C) 2012 by Eduard Kalinowski                                 *
+ * Copyright (C) 2012-2013 by Eduard Kalinowski                            *
  * Germany, Lower Saxony, Hanover                                          *
  * eduard_kalinowski@yahoo.de                                              *
  *                                                                         *
@@ -46,17 +46,38 @@ OptionsDialog::OptionsDialog(QWidget* parent, Qt::WFlags fl)
         buttons[i]->setText(translateString(headers[i]));
     }
 
-    pBuild = new optionsBuild(widgetOptions);
-    pBrowser = new optionsBrowser(widgetOptions);
-    pFlow = new optionsFlow(widgetOptions);
-    pLimits = new optionsLimits(widgetOptions);
-    pLinks = new optionsLinks(widgetOptions);
-    pProxy = new optionsProxy(widgetOptions);
-    pRulez = new optionsRulez(widgetOptions);
-    pExperts = new optionsExperts(widgetOptions);
-    pLog = new optionsLog(widgetOptions);
-    pSpider = new optionsSpider(widgetOptions);
-    pMime = new optionsMime(widgetOptions);
+    pBuild = new optionsBuild(this);
+    gridLayoutM->addWidget((QWidget*)pBuild);
+
+    pBrowser = new optionsBrowser(this);
+    gridLayoutM->addWidget((QWidget*)pBrowser);
+
+    pFlow = new optionsFlow(this);
+    gridLayoutM->addWidget((QWidget*)pFlow);
+
+    pLimits = new optionsLimits(this);
+    gridLayoutM->addWidget((QWidget*)pLimits);
+
+    pLinks = new optionsLinks(this);
+    gridLayoutM->addWidget((QWidget*)pLinks);
+
+    pProxy = new optionsProxy(this);
+    gridLayoutM->addWidget((QWidget*)pProxy);
+
+    pRulez = new optionsRulez(this);
+    gridLayoutM->addWidget((QWidget*)pRulez);
+
+    pExperts = new optionsExperts(this);
+    gridLayoutM->addWidget((QWidget*)pExperts);
+
+    pLog = new optionsLog(this);
+    gridLayoutM->addWidget((QWidget*)pLog);
+
+    pSpider = new optionsSpider(this);
+    gridLayoutM->addWidget((QWidget*)pSpider);
+
+    pMime = new optionsMime(this);
+    gridLayoutM->addWidget((QWidget*)pMime);
 
     initOptions();
 

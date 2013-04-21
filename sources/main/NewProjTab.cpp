@@ -1,6 +1,6 @@
 /***************************************************************************
  * C++ Implementation:                                                     *
- * Copyright (C) 2012 by Eduard Kalinowski                                 *
+ * Copyright (C) 2012-2013 by Eduard Kalinowski                            *
  * Germany, Lower Saxony, Hanover                                          *
  * eduard_kalinowski@yahoo.de                                              *
  *                                                                         *
@@ -25,13 +25,14 @@
 #include "./includes/NewProjTab.h"
 #include "../version.h"
 
-extern HTTraQt* mainWidget;
 
 NewProjTab::NewProjTab(QWidget* parent, Qt::WFlags fl)
-    : QWidget(parent/*,name*/, fl)
+    : QWidget(parent, fl)
 {
 
     setupUi(this);
+
+    this->parent = (HTTraQt*)parent;
 
     label02->setEnabled(false);    // project category disabled
     comboProjCat->setEnabled(false);    // selection too
@@ -44,7 +45,7 @@ NewProjTab::NewProjTab(QWidget* parent, Qt::WFlags fl)
 }
 
 
-void NewProjTab::translate()
+void NewProjTab::translate(void)
 {
     label01->setText(translateString(_PROJNAME));
     label02->setText(translateString(_PROJCAT));
@@ -77,7 +78,7 @@ bool NewProjTab::testIt()
         }
     }
 
-    mainWidget->currentWorkDir = baseDir;
+    parent->currentWorkDir = baseDir;
 
     QString projName = comboProjName->currentText();
 
@@ -87,7 +88,7 @@ bool NewProjTab::testIt()
     }
 
     QString newPrDir = baseDir + "/" + projName + "/hts-cache/";
-    mainWidget->currentProject = projName;
+    parent->currentProject = projName;
 //     qDebug() << "new projtab" << projName;
 
     QDir dr(newPrDir);
@@ -99,11 +100,11 @@ bool NewProjTab::testIt()
         }
     }
 
-    mainWidget->getOptions();
+    parent->getOptions();
 
-    mainWidget->writeSettings(false);
+    parent->writeSettings(false);
 
-    mainWidget->setWindowTitle(QString(PROGRAM_NAME) +  " v." + HTTQTVERSION + " , " + translateString("Project name") + ": " + mainWidget->currentProject);
+    parent->setWindowTitle(QString(PROGRAM_NAME) +  " v." + HTTQTVERSION + " , " + translateString("Project name") + ": " + parent->currentProject);
 
     return (true);
 }
@@ -115,7 +116,7 @@ void NewProjTab::rebuildDirList()
     comboProjName->clear();
 
     QFileInfoList finfolist;
-    QDir dr(mainWidget->currentWorkDir);
+    QDir dr(parent->currentWorkDir);
     dr.setNameFilters(QStringList("*"));
     dr.setFilter(QDir::Dirs | QDir::NoSymLinks | QDir::NoDotAndDotDot);
     finfolist = dr.entryInfoList();
@@ -123,7 +124,7 @@ void NewProjTab::rebuildDirList()
     for (int i = 0; i < finfolist.size(); ++i) {
         QString tmpNm =  finfolist.at(i).fileName();
 
-        if (QFile::exists(mainWidget->currentWorkDir + "/" + tmpNm + "/linprofile.ini") == true) {
+        if (QFile::exists(parent->currentWorkDir + "/" + tmpNm + "/linprofile.ini") == true) {
             currentsubdirs << tmpNm;
         }
     }
@@ -152,7 +153,7 @@ void NewProjTab::onBrowseProject()
     QString t = editBasePath->text();
 
     if (t.length() < 1) {
-        t = mainWidget->currentWorkDir;
+        t = parent->currentWorkDir;
     }
 
     QString s = QFileDialog::getExistingDirectory(this, translateString("Select Path"), t,  QFileDialog::ShowDirsOnly | QFileDialog::DontResolveSymlinks);
@@ -167,13 +168,13 @@ void NewProjTab::onBrowseProject()
         return;
     }
 
-    mainWidget->currentProject = s;
+    parent->currentProject = s;
 
     editBasePath->setText(s);
 
-    mainWidget->dirView->reset();
+    parent->dirView->reset();
 
-    mainWidget->dirView->setRootIndex(mainWidget->dModel.index(s));
+    parent->dirView->setRootIndex(parent->dModel.index(s));
 
     editedName = "";
 
@@ -191,12 +192,12 @@ void NewProjTab::workDirChanged()
 
     rebuildDirList();
 
-    mainWidget->dirView->setRootIndex(mainWidget->dModel.index(dr));
+    parent->dirView->setRootIndex(parent->dModel.index(dr));
 }
 
 void NewProjTab::onSelectBatchFile()
 {
-    QString s = QFileDialog::getOpenFileName(this, translateString("Choose a file"), mainWidget->currentWorkDir, "Text (*.txt)");
+    QString s = QFileDialog::getOpenFileName(this, translateString("Choose a file"), parent->currentWorkDir, "Text (*.txt)");
 }
 
 
@@ -227,9 +228,9 @@ void NewProjTab::projectInfoSelected()
 
     editedName = temp;
 
-    mainWidget->currentProject = temp;
+    parent->currentProject = temp;
 
-    QString fileName = mainWidget->currentWorkDir + "/" + temp;
+    QString fileName = parent->currentWorkDir + "/" + temp;
     QDir dir = fileName;
 
     if (QFile::exists(fileName + "/linprofile.ini")) {
@@ -239,14 +240,14 @@ void NewProjTab::projectInfoSelected()
     }
 
     if (exists == false) {
-//         mainWidget->readSettings(true);
+//         parent->readSettings(true);
         label03->setText(translateString("New project"));
 
     } else {
         label03->setText(translateString(_TYPENEWPROJ));
     }
 
-    mainWidget->getOptions();
+    parent->getOptions();
 
     changeProjname(fileName);
 
@@ -284,23 +285,23 @@ void NewProjTab::changeProjname(QString stl)      //kompletter name
         if ((settings.exists() == true)     // un cache est pr�sent
                 && (settings.size()) > 0) {      // taille log contr�le>0
 //       QString strSection       = "OptionsValues";
-//             mainWidget->currentOptions = newOptions;
-//             mainWidget->readSettings(false);//, newOptions);
-            mainWidget->GetProfile("CurrentUrl", st);
-            mainWidget->GetProfile("Category", stl);
+//             parent->currentOptions = newOptions;
+//             parent->readSettings(false);//, newOptions);
+            parent->GetProfile("CurrentUrl", st);
+            parent->GetProfile("Category", stl);
             //
             label03->setText(st);
             label01->setText(translateString(_PROJNAME));
 
         } else {
-//             mainWidget->readSettings(true);
+//             parent->readSettings(true);
             label03->setText(translateString("New project"));
             label01->setText(translateString("New project name:"));
         }
 
     }
 
-    mainWidget->currentOptionsFile = tempName;
+    parent->currentOptionsFile = tempName;
 
     rebuildDirList();
 }

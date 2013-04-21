@@ -27,6 +27,7 @@
 #include "ui_OptionsBuild.h"
 #include "./OptionsDialog.h"
 
+class OptionsDialog;
 
 class optionsBuild : public QWidget, private Ui::buildForm
 {
@@ -36,6 +37,7 @@ class optionsBuild : public QWidget, private Ui::buildForm
         optionsBuild(QWidget* parent = 0, Qt::WFlags fl = 0);
         ~optionsBuild();
         /*$PUBLIC_FUNCTIONS$*/
+private:
         void initTextPoints();
 
     public slots:
@@ -45,7 +47,7 @@ class optionsBuild : public QWidget, private Ui::buildForm
 
     protected:
         /*$PROTECTED_FUNCTIONS$*/
-        QDialog* parentDialog;
+        OptionsDialog* parentDialog;
 
     protected slots:
         virtual void callBuildStringDialog();

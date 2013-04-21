@@ -1,6 +1,6 @@
 /***************************************************************************
  * C++ Implementation:                                                     *
- * Copyright (C) 2012 by Eduard Kalinowski                                 *
+ * Copyright (C) 2012-2013 by Eduard Kalinowski                            *
  * Germany, Lower Saxony, Hanover                                          *
  * eduard_kalinowski@yahoo.de                                              *
  *                                                                         *
@@ -24,6 +24,8 @@
 
 #include "ui_AboutDialog.h"
 
+class HTTraQt;
+
 #define DONATE_STR "https://www.paypal.com/cgi-bin/webscr?cmd=_xclick&business=eduard_kalinowski@yahoo.de"
 #define HTTRACK_STR "http://www.httrack.com"
 #define HTTRAQT_STR "http://httraqt.sourceforge.net"
@@ -32,13 +34,14 @@ class AboutDialog: public QDialog, public Ui_AboutDialog
 {
         Q_OBJECT
     public:
-        AboutDialog(QWidget *parent = 0);
+        AboutDialog(QWidget *parent = 0, Qt::WFlags fl = 0);
 
-//     private slots:
-//         void onPayPal(void);
 
     private:
         void translate();
+
+    private:
+        HTTraQt* parent;
 };
 
 #endif

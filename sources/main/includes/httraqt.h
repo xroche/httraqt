@@ -1,6 +1,6 @@
 /***************************************************************************
  * C++ Implementation:                                                     *
- * Copyright (C) 2012 by Eduard Kalinowski                                 *
+ * Copyright (C) 2012-2013 by Eduard Kalinowski                            *
  * Germany, Lower Saxony, Hanover                                          *
  * eduard_kalinowski@yahoo.de                                              *
  *                                                                         *
@@ -29,7 +29,7 @@ using namespace std;
 #include <QTreeView>
 #include <QTime>
 #include <QtGui>
-
+#include <QGroupBox>
 
 
 
@@ -59,7 +59,7 @@ using namespace std;
 
 // #define HTS_URLMAXSIZE      4096
 #define PROGRAM_NAME        "HTTraQt"
-#define PROGRAM_DATE        "2 jan 2013"
+#define PROGRAM_DATE        "17 apr 2013"
 #define PROGRAM_FULL_NAME   "HTTraQt Website Copier v.%s (Qt4 based)"
 
 #define LAST_ACTION         6
@@ -110,11 +110,13 @@ typedef struct {
 
 QString translateString(const QString id);
 
+
 class DirModel : public QDirModel
 {
     public:
         QVariant headerData ( int section, Qt::Orientation orientation, int role ) const;
 };
+
 
 class TimerBox : public QMessageBox
 {
@@ -184,10 +186,12 @@ class HTTraQt: public QMainWindow, public Ui_MainWindow
         void displayProgressMsg();
         void processFinished(int exitCode, QProcess::ExitStatus exitStatus);
         bool treeItemClicked(const QModelIndex &m);
+        void resizeTabs(QResizeEvent* re);
         void refreshDirModel();
 
     protected:
         void closeEvent(QCloseEvent *event);
+//         void changeEvent(QEvent* re);
 
     private slots:
         void threadFinished();
@@ -245,7 +249,6 @@ class HTTraQt: public QMainWindow, public Ui_MainWindow
         QVector<options> prOptions;
         buttonPanel* buttonsWidget;
         int maxProgressRows;
-//         bool is_inProgress;
         int  m_todo;
 
     private:

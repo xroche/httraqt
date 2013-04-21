@@ -1,6 +1,6 @@
 /***************************************************************************
  * C++ Implementation:                                                     *
- * Copyright (C) 2012 by Eduard Kalinowski                                 *
+ * Copyright (C) 2012-2013 by Eduard Kalinowski                            *
  * Germany, Lower Saxony, Hanover                                          *
  * eduard_kalinowski@yahoo.de                                              *
  *                                                                         *
@@ -51,27 +51,26 @@ extern "C" {
 #include "includes/ProgressTab.h"
 #include "includes/httraqt.h"
 
-extern HTTraQt* mainWidget;
 
-
-ProgressTab::ProgressTab(QWidget *parent)
-    : QWidget(parent)
+ProgressTab::ProgressTab(QWidget *parent, Qt::WFlags fl)
+    : QWidget(parent, fl)
 {
     setupUi(this);
 
-    mainWidget->global_opt = NULL;
+    this->parent = (HTTraQt*)parent;
+    this->parent->global_opt = NULL;
 //
 }
 
 
 void ProgressTab::translate()
 {
-//     int maxRows = 32;//mainWidget->maxConnections;
+//     int maxRows = 32;//parent->maxConnections;
     tableWidget->setColumnCount(3);
     tableWidget->setColumnHidden(4 , true);
     tableWidget->setRowCount(NStatsBuffer);
 
-    l_process->setText(translateString(_INPROGRESS) + " " + mainWidget->currentProject);
+    l_process->setText(translateString(_INPROGRESS) + " " + parent->currentProject);
     groupBox->setTitle(translateString(_INFO));
     l_saved->setText(translateString(_BYTESSAVED));
     l_time->setText(translateString(_TIME));
@@ -110,7 +109,7 @@ void ProgressTab::translate()
     }
 
     for (int i = 0; i < NStatsBuffer; i++) {
-        tableWidget->setRowHidden(i, (i >= mainWidget->maxProgressRows));
+        tableWidget->setRowHidden(i, (i >= parent->maxProgressRows));
     }
 }
 
@@ -118,26 +117,26 @@ void ProgressTab::translate()
 // Refresh
 void ProgressTab::update()
 {
-    if (mainWidget->global_opt == NULL) {
+    if (parent->global_opt == NULL) {
         return;
     }
 
-    mainWidget->mutex.lock();
+    parent->mutex.lock();
 
-    if (!mainWidget->termine) {
-        if (mainWidget->SInfo.refresh) {
-            hts_is_parsing(mainWidget->global_opt, 0);        // refresh demandé si en mode parsing
+    if (!parent->termine) {
+        if (parent->SInfo.refresh) {
+            hts_is_parsing(parent->global_opt, 0);        // refresh demandé si en mode parsing
 
             // while(INFILLMEM_LOCKED) Sleep(10);    // attendre au cas où
-            if (!mainWidget->termine) {
+            if (!parent->termine) {
                 inProcessRefresh();    // on refresh!
             }
         }
 
-        mainWidget->SInfo.ask_refresh = 1;
+        parent->SInfo.ask_refresh = 1;
     }
 
-    mainWidget->mutex.unlock();
+    parent->mutex.unlock();
 }
 
 
@@ -145,11 +144,11 @@ void ProgressTab::inProcessRefresh()
 {
     static int toggle = 0;
 
-    if (!((!mainWidget->termine) && (!mainWidget->termine_requested))) {
+    if (!((!parent->termine) && (!parent->termine_requested))) {
         return;
     }
 
-    if (!mainWidget->SInfo.refresh) {
+    if (!parent->SInfo.refresh) {
         return;
     }
 
@@ -157,12 +156,12 @@ void ProgressTab::inProcessRefresh()
     icn = false;//IsIconic();
     QString lnk;
 
-    l_process->setText(translateString(_INPROGRESS) + " " + mainWidget->currentProject);
+    l_process->setText(translateString(_INPROGRESS) + " " + parent->currentProject);
 
-    if (mainWidget->SInfo.stat_back) {
-        lnk.sprintf("%d/%d (+%d)", mainWidget->SInfo.lien_n, mainWidget->SInfo.lien_tot - 1, mainWidget->SInfo.stat_back);
+    if (parent->SInfo.stat_back) {
+        lnk.sprintf("%d/%d (+%d)", parent->SInfo.lien_n, parent->SInfo.lien_tot - 1, parent->SInfo.stat_back);
     } else {
-        lnk.sprintf("%d/%d", mainWidget->SInfo.lien_n, mainWidget->SInfo.lien_tot - 1);
+        lnk.sprintf("%d/%d", parent->SInfo.lien_n, parent->SInfo.lien_tot - 1);
     }
 
     // Iconmodus
@@ -172,12 +171,12 @@ void ProgressTab::inProcessRefresh()
 
     int parsing = 0;
 
-    if (!mainWidget->soft_term_requested) {
-        if (!hts_setpause(mainWidget->global_opt, -1)) {
-            if (!(parsing = hts_is_parsing(mainWidget->global_opt, -1))) {
+    if (!parent->soft_term_requested) {
+        if (!hts_setpause(parent->global_opt, -1)) {
+            if (!(parsing = hts_is_parsing(parent->global_opt, -1))) {
                 inforun->setText(translateString(_RECFILES));
             } else {
-                switch (hts_is_testing(mainWidget->global_opt)) {
+                switch (hts_is_testing(parent->global_opt)) {
                     case 0:
                         inforun->setText(translateString(_PARSHTML));
                         break;
@@ -213,28 +212,28 @@ void ProgressTab::inProcessRefresh()
         }
     }
 
-    if (mainWidget->SInfo.stat_time > 0) {
-        QString st = QString::number(mainWidget->SInfo.stat_time);
+    if (parent->SInfo.stat_time > 0) {
+        QString st = QString::number(parent->SInfo.stat_time);
         i1->setText(st);        // time
     } else {
-        QString st = QString::number(mainWidget->SInfo.stat_time);
+        QString st = QString::number(parent->SInfo.stat_time);
         i1->setText(st);          // time
     }
 
-    float mbytes = mainWidget->SInfo.stat_bytes / 1e6;
+    float mbytes = parent->SInfo.stat_bytes / 1e6;
 
     if (mbytes > 1.0 && mbytes < 1024.0) {
         i0->setText(QString().sprintf("%.2f MB", mbytes));       // bytes
     } else if (mbytes > 1024.0) {
         i0->setText(QString().sprintf("%.4f GB", mbytes / 1024.0));     // bytes
     } else {
-        i0->setText(QString::number(mainWidget->SInfo.stat_bytes));
+        i0->setText(QString::number(parent->SInfo.stat_bytes));
     }
 
     i2->setText(lnk);    // scanned
 
-    if (mainWidget->SInfo.stat_nsocket > 0 && mainWidget->SInfo.stat_nsocket < 32) {
-        QString st = QString::number(mainWidget->SInfo.stat_nsocket);
+    if (parent->SInfo.stat_nsocket > 0 && parent->SInfo.stat_nsocket < 32) {
+        QString st = QString::number(parent->SInfo.stat_nsocket);
         i3->setText(st);          // socks
     } else {
         i3->setText("none");       // wait
@@ -242,48 +241,48 @@ void ProgressTab::inProcessRefresh()
 
     QString st;
 
-    if (mainWidget->SInfo.rate < 0 || mainWidget->SInfo.rate > 1e6) {
-        mainWidget->SInfo.rate = 0;
+    if (parent->SInfo.rate < 0 || parent->SInfo.rate > 1e6) {
+        parent->SInfo.rate = 0;
     }
 
-    st.sprintf("%d (%d)", mainWidget->SInfo.irate, mainWidget->SInfo.rate);
+    st.sprintf("%d (%d)", parent->SInfo.irate, parent->SInfo.rate);
 
     i4->setText(st);    // rate
 
-    i5->setText(QString::number(mainWidget->SInfo.stat_errors));
+    i5->setText(QString::number(parent->SInfo.stat_errors));
 
-    i6->setText(QString::number(mainWidget->SInfo.stat_written));
+    i6->setText(QString::number(parent->SInfo.stat_written));
 
     QString tempo;
     int pc = 0;
 
-    if (mainWidget->SInfo.stat_written) {
-        pc = (int)((mainWidget->SInfo.stat_updated * 100) / (mainWidget->SInfo.stat_written));
+    if (parent->SInfo.stat_written) {
+        pc = (int)((parent->SInfo.stat_updated * 100) / (parent->SInfo.stat_written));
     }
 
     if (pc) {
-        tempo.sprintf("%d (%d%%)", mainWidget->SInfo.stat_updated, pc);
+        tempo.sprintf("%d (%d%%)", parent->SInfo.stat_updated, pc);
     } else {
-        tempo.sprintf("%d", mainWidget->SInfo.stat_updated);
+        tempo.sprintf("%d", parent->SInfo.stat_updated);
     }
 
     i7->setText(tempo);
 
     for (int i = 0; i < NStatsBuffer; i++) {
-        tableWidget->setRowHidden(i, (i >= mainWidget->maxProgressRows));
+        tableWidget->setRowHidden(i, (i >= parent->maxProgressRows));
     }
 
     int i;
 
-    for (i = 0; i < mainWidget->maxProgressRows/*NStatsBuffer*/; i++) {
-        TStamp stotal = (TStamp) mainWidget->StatsBuffer[i].sizetot;
+    for (i = 0; i < parent->maxProgressRows/*NStatsBuffer*/; i++) {
+        TStamp stotal = (TStamp) parent->StatsBuffer[i].sizetot;
         QLabel *ti = (QLabel*)tableWidget->cellWidget(i, 2);
 
         if (stotal > 0) {
-            TStamp d = ((TStamp) mainWidget->StatsBuffer[i].size * 1000);
+            TStamp d = ((TStamp) parent->StatsBuffer[i].size * 1000);
             d = d / stotal;
 
-            mainWidget->StatsBuffer[i].offset = (int) d;
+            parent->StatsBuffer[i].offset = (int) d;
 
             if (stotal != 8192) {
                 if (stotal < 1024.0 * 1024.0) {
@@ -300,21 +299,21 @@ void ProgressTab::inProcessRefresh()
 //             else
 //                 ti->setText("");
         } else {
-            mainWidget->StatsBuffer[i].offset = 0;
+            parent->StatsBuffer[i].offset = 0;
             ti->setText("");
         }
 
         QProgressBar *p = (QProgressBar *) tableWidget->cellWidget(i, 1);
-        p->setValue(mainWidget->StatsBuffer[i].offset);
+        p->setValue(parent->StatsBuffer[i].offset);
     }
 
 
     i = 0;
 
-    for (; i < mainWidget->maxProgressRows/*NStatsBuffer*/; i++) {
+    for (; i < parent->maxProgressRows/*NStatsBuffer*/; i++) {
         QString stlocal, spfad;
         QLabel *ti;
-        stlocal = mainWidget->StatsBuffer[i].state; // state
+        stlocal = parent->StatsBuffer[i].state; // state
 
         if (stlocal.length() > 0) {
             stlocal.replace("&", "&&");
@@ -323,7 +322,7 @@ void ProgressTab::inProcessRefresh()
         ti = (QLabel*)tableWidget->cellWidget(i, 0);
         ti->setText(stlocal);
 
-        stlocal = mainWidget->StatsBuffer[i].name; // name or file
+        stlocal = parent->StatsBuffer[i].name; // name or file
 
         if (stlocal.length() > 0) {
             stlocal.replace("&", "&&");
@@ -332,7 +331,7 @@ void ProgressTab::inProcessRefresh()
         QProgressBar *p = (QProgressBar *) tableWidget->cellWidget(i, 1);
         p->setFormat(stlocal);
 
-        spfad = mainWidget->StatsBuffer[i].file;
+        spfad = parent->StatsBuffer[i].file;
 
         if (spfad.length() > 0) {
             spfad.replace("&", "&&");
@@ -346,7 +345,7 @@ void ProgressTab::inProcessRefresh()
     QString info;
     QTableWidgetItem * ti;
 
-    if ((mainWidget->SInfo.stat_nsocket == -1)) {
+    if ((parent->SInfo.stat_nsocket == -1)) {
         ti = tableWidget->item(0, 0);
 
         if (ti == NULL) {
@@ -356,10 +355,10 @@ void ProgressTab::inProcessRefresh()
         ti->setText(translateString("Waiting for specific hour to start"));
 
         if (icn /*&& ( !this_CSplitterFrame->iconifie )*/) {    // minimise mais pas en icone
-            info.sprintf("[%d s]", mainWidget->SInfo.stat_time);
+            info.sprintf("[%d s]", parent->SInfo.stat_time);
         } else {
             info =  translateString("Mirror waiting [%d seconds]");
-            info.replace("%d", QString::number(mainWidget->SInfo.stat_time));
+            info.replace("%d", QString::number(parent->SInfo.stat_time));
         }
     } else {
         if (icn) {    // iconmodus
@@ -367,10 +366,10 @@ void ProgressTab::inProcessRefresh()
         } else {
             QString byteb;
 
-            if (mainWidget->SInfo.stat_bytes > 1e6) {
-                byteb = QString().sprintf("%.2f MB", mainWidget->SInfo.stat_bytes / 1e6);     // bytes
+            if (parent->SInfo.stat_bytes > 1e6) {
+                byteb = QString().sprintf("%.2f MB", parent->SInfo.stat_bytes / 1e6);     // bytes
             } else {
-                byteb = QString().sprintf("%d B", mainWidget->SInfo.stat_bytes);
+                byteb = QString().sprintf("%d B", parent->SInfo.stat_bytes);
             }
 
             info = translateString("Site mirroring in progress [%s, %s]");
@@ -387,11 +386,11 @@ void ProgressTab::inProcessRefresh()
     if (info != last_info) {    /* a change */
         if (info.length() > 0) {
             last_info = info;
-            mainWidget->setWindowTitle(last_info);
+            parent->setWindowTitle(last_info);
         }
     }
 
-//     mainWidget->clearStatsBuffer();
+//     parent->clearStatsBuffer();
 }
 
 

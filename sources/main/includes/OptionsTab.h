@@ -1,6 +1,6 @@
 /***************************************************************************
  * C++ Implementation:                                                     *
- * Copyright (C) 2012 by Eduard Kalinowski                                 *
+ * Copyright (C) 2012-2013 by Eduard Kalinowski                            *
  * Germany, Lower Saxony, Hanover                                          *
  * eduard_kalinowski@yahoo.de                                              *
  *                                                                         *
@@ -27,11 +27,13 @@
 
 #include "ui_OptionsTab.h"
 
+class HTTraQt;
+
 class OptionsTab: public QWidget, public Ui_OptionsTab
 {
         Q_OBJECT
     public:
-        OptionsTab(QWidget *parent = 0);
+        OptionsTab(QWidget *parent = 0, Qt::WFlags fl = 0);
         bool testIt();
         void translate();
         void updateLastAction();
@@ -48,6 +50,8 @@ class OptionsTab: public QWidget, public Ui_OptionsTab
     public:
         QString comb01;
         QStringList hl01;
+    private:
+        HTTraQt* parent;
 };
 
 #endif

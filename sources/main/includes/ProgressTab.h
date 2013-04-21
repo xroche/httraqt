@@ -1,6 +1,6 @@
 /***************************************************************************
  * C++ Implementation:                                                     *
- * Copyright (C) 2012 by Eduard Kalinowski                                 *
+ * Copyright (C) 2012-2013 by Eduard Kalinowski                            *
  * Germany, Lower Saxony, Hanover                                          *
  * eduard_kalinowski@yahoo.de                                              *
  *                                                                         *
@@ -30,16 +30,21 @@
 
 #include "ui_ProgressTab.h"
 
+class HTTraQt;
+
 class ProgressTab: public QWidget, public Ui_ProgressTab
 {
         Q_OBJECT
     public:
-        ProgressTab(QWidget *parent = 0);
+        ProgressTab(QWidget *parent = 0, Qt::WFlags fl = 0);
         void translate();
         void inProcessRefresh();
 
     private slots:
         void update();
+
+    private:
+        HTTraQt* parent;
 
 };
 

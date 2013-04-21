@@ -28,6 +28,8 @@
 #include "ui_OptionsLog.h"
 #include "./OptionsDialog.h"
 
+class OptionsDialog;
+
 class optionsLog : public QWidget, private Ui::logForm
 {
         Q_OBJECT
@@ -36,6 +38,7 @@ class optionsLog : public QWidget, private Ui::logForm
         optionsLog(QWidget* parent = 0, Qt::WFlags fl = 0);
         ~optionsLog();
         /*$PUBLIC_FUNCTIONS$*/
+private:
         void initTextPoints();
 
 
@@ -44,7 +47,7 @@ class optionsLog : public QWidget, private Ui::logForm
 
     protected:
         /*$PROTECTED_FUNCTIONS$*/
-        QDialog* parentDialog;
+        OptionsDialog* parentDialog;
 
     protected slots:
         /*$PROTECTED_SLOTS$*/

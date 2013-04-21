@@ -1,6 +1,6 @@
 /***************************************************************************
  * C++ Implementation:                                                     *
- * Copyright (C) 2012 by Eduard Kalinowski                                 *
+ * Copyright (C) 2012-2013 by Eduard Kalinowski                            *
  * Germany, Lower Saxony, Hanover                                          *
  * eduard_kalinowski@yahoo.de                                              *
  *                                                                         *
@@ -22,14 +22,12 @@
 #include "./includes/httraqt.h"
 #include "./includes/ConfirmTab.h"
 
-// class httraq;
-// extern HTTraQt* mainWidget;
 
-ConfirmTab::ConfirmTab(QWidget *parent) : QWidget(parent)
+ConfirmTab::ConfirmTab(QWidget *parent, Qt::WFlags fl) : QWidget(parent, fl)
 {
     setupUi(this);
 
-    translate();
+    this->parent = (HTTraQt*)parent;
 }
 
 void ConfirmTab::translate()

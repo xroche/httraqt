@@ -28,6 +28,7 @@
 #include "./OptionsDialog.h"
 #include "ui_OptionsFlow.h"
 
+class OptionsDialog;
 
 class optionsFlow : public QWidget, private Ui::flowForm
 {
@@ -37,6 +38,7 @@ class optionsFlow : public QWidget, private Ui::flowForm
         optionsFlow(QWidget* parent = 0, Qt::WFlags fl = 0);
         ~optionsFlow();
         /*$PUBLIC_FUNCTIONS$*/
+private:
         void initTextPoints();
 
     public slots:
@@ -47,7 +49,7 @@ class optionsFlow : public QWidget, private Ui::flowForm
 
     protected:
         /*$PROTECTED_FUNCTIONS$*/
-        QDialog* parentDialog;
+        OptionsDialog* parentDialog;
 
     protected slots:
         /*$PROTECTED_SLOTS$*/

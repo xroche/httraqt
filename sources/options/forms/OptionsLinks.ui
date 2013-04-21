@@ -10,73 +10,87 @@
     <height>411</height>
    </rect>
   </property>
+  <property name="sizePolicy">
+   <sizepolicy hsizetype="Expanding" vsizetype="Expanding">
+    <horstretch>0</horstretch>
+    <verstretch>0</verstretch>
+   </sizepolicy>
+  </property>
   <property name="windowTitle">
    <string>Form</string>
   </property>
-  <widget class="QCheckBox" name="label1022">
-   <property name="geometry">
-    <rect>
-     <x>20</x>
-     <y>74</y>
-     <width>501</width>
-     <height>21</height>
-    </rect>
-   </property>
-   <property name="text">
-    <string>Get non-HTML files related to a link, eg external .ZIP or pictures</string>
-   </property>
-   <property name="shortcut">
-    <string>Alt+Z</string>
-   </property>
-  </widget>
-  <widget class="QCheckBox" name="label1024">
-   <property name="geometry">
-    <rect>
-     <x>20</x>
-     <y>162</y>
-     <width>481</width>
-     <height>21</height>
-    </rect>
-   </property>
-   <property name="text">
-    <string>Get HTML files first!</string>
-   </property>
-   <property name="shortcut">
-    <string>Alt+H</string>
-   </property>
-  </widget>
-  <widget class="QCheckBox" name="label1023">
-   <property name="geometry">
-    <rect>
-     <x>20</x>
-     <y>42</y>
-     <width>511</width>
-     <height>21</height>
-    </rect>
-   </property>
-   <property name="text">
-    <string>Attempt to detect all links (even in unknown tags/javascript code)</string>
-   </property>
-   <property name="shortcut">
-    <string>Alt+J</string>
-   </property>
-  </widget>
-  <widget class="QCheckBox" name="label1021">
-   <property name="geometry">
-    <rect>
-     <x>20</x>
-     <y>123</y>
-     <width>491</width>
-     <height>20</height>
-    </rect>
-   </property>
-   <property name="text">
-    <string>Test validity of all links (even external ones)</string>
-   </property>
-   <property name="shortcut">
-    <string>Alt+V</string>
-   </property>
-  </widget>
+  <layout class="QGridLayout" name="gridLayout">
+   <item row="0" column="0">
+    <layout class="QVBoxLayout" name="verticalLayout">
+     <item>
+      <spacer name="verticalSpacer_2">
+       <property name="orientation">
+        <enum>Qt::Vertical</enum>
+       </property>
+       <property name="sizeHint" stdset="0">
+        <size>
+         <width>20</width>
+         <height>40</height>
+        </size>
+       </property>
+      </spacer>
+     </item>
+     <item>
+      <widget class="QCheckBox" name="label1023">
+       <property name="text">
+        <string>Attempt to detect all links (even in unknown tags/javascript code)</string>
+       </property>
+       <property name="shortcut">
+        <string>Alt+J</string>
+       </property>
+      </widget>
+     </item>
+     <item>
+      <widget class="QCheckBox" name="label1022">
+       <property name="text">
+        <string>Get non-HTML files related to a link, eg external .ZIP or pictures</string>
+       </property>
+       <property name="shortcut">
+        <string>Alt+Z</string>
+       </property>
+      </widget>
+     </item>
+     <item>
+      <widget class="QCheckBox" name="label1021">
+       <property name="text">
+        <string>Test validity of all links (even external ones)</string>
+       </property>
+       <property name="shortcut">
+        <string>Alt+V</string>
+       </property>
+      </widget>
+     </item>
+     <item>
+      <widget class="QCheckBox" name="label1024">
+       <property name="text">
+        <string>Get HTML files first!</string>
+       </property>
+       <property name="shortcut">
+        <string>Alt+H</string>
+       </property>
+      </widget>
+     </item>
+     <item>
+      <spacer name="verticalSpacer">
+       <property name="orientation">
+        <enum>Qt::Vertical</enum>
+       </property>
+       <property name="sizeHint" stdset="0">
+        <size>
+         <width>20</width>
+         <height>40</height>
+        </size>
+       </property>
+      </spacer>
+     </item>
+    </layout>
+   </item>
+  </layout>
  </widget>
  <resources/>
  <connections/>

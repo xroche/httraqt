@@ -28,6 +28,7 @@
 #include "ui_OptionsRulez.h"
 #include "./OptionsDialog.h"
 
+class OptionsDialog;
 
 class optionsRulez : public QWidget, private Ui::rulezForm
 {
@@ -37,11 +38,11 @@ class optionsRulez : public QWidget, private Ui::rulezForm
         optionsRulez(QWidget* parent = 0, Qt::WFlags fl = 0);
         ~optionsRulez();
         /*$PUBLIC_FUNCTIONS$*/
-        void initTextPoints();
+
 
     private:
 //         void getScanRulezFromGUI();
-
+        void initTextPoints();
         void detectPictInc(const QString &st);
         void detectDocInc(const QString &st);
         void detectMediaInc(const QString &st);
@@ -52,7 +53,7 @@ class optionsRulez : public QWidget, private Ui::rulezForm
 
     protected:
         /*$PROTECTED_FUNCTIONS$*/
-        QDialog* parentDialog;
+        OptionsDialog* parentDialog;
 
     protected slots:
         void setScanRulezToGUI();

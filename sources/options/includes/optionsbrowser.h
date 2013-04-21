@@ -27,6 +27,8 @@
 #include "./OptionsDialog.h"
 #include "ui_OptionsBrowser.h"
 
+class OptionsDialog;
+
 class optionsBrowser : public QWidget, private Ui::browserForm
 {
         Q_OBJECT
@@ -35,6 +37,7 @@ class optionsBrowser : public QWidget, private Ui::browserForm
         optionsBrowser(QWidget* parent = 0, Qt::WFlags fl = 0);
         ~optionsBrowser();
         /*$PUBLIC_FUNCTIONS$*/
+private:
         void initTextPoints();
 
 
@@ -45,7 +48,7 @@ class optionsBrowser : public QWidget, private Ui::browserForm
 
     protected:
         /*$PROTECTED_FUNCTIONS$*/
-        QDialog* parentDialog;
+        OptionsDialog* parentDialog;
 
     protected slots:
         /*$PROTECTED_SLOTS$*/

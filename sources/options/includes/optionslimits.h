@@ -27,7 +27,7 @@
 #include "ui_OptionsLimits.h"
 #include "./OptionsDialog.h"
 
-
+class OptionsDialog;
 
 class optionsLimits : public QWidget, private Ui::limitsForm
 {
@@ -37,6 +37,7 @@ class optionsLimits : public QWidget, private Ui::limitsForm
         optionsLimits(QWidget* parent = 0, Qt::WFlags fl = 0);
         ~optionsLimits();
         /*$PUBLIC_FUNCTIONS$*/
+private:
         void initTextPoints();
 
     public slots:
@@ -46,7 +47,7 @@ class optionsLimits : public QWidget, private Ui::limitsForm
         void selectOnCombo(QComboBox& cb, QStringList& sl, QString vari);
     protected:
         /*$PROTECTED_FUNCTIONS$*/
-        QDialog* parentDialog;
+        OptionsDialog* parentDialog;
 
     protected slots:
         /*$PROTECTED_SLOTS$*/

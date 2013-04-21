@@ -1,6 +1,6 @@
 /***************************************************************************
  * C++ Implementation:                                                     *
- * Copyright (C) 2012 by Eduard Kalinowski                                 *
+ * Copyright (C) 2012-2013 by Eduard Kalinowski                            *
  * Germany, Lower Saxony, Hanover                                          *
  * eduard_kalinowski@yahoo.de                                              *
  *                                                                         *
@@ -25,13 +25,17 @@
 #include <QWidget>
 #include "ui_ConfirmTab.h"
 
+class HTTraQt;
 
 class ConfirmTab: public QWidget, public Ui_ConfirmTab
 {
         Q_OBJECT
     public:
-        ConfirmTab(QWidget *parent = 0);
+        ConfirmTab(QWidget *parent = 0, Qt::WFlags fl = 0);
         void translate();
+
+    private:
+        HTTraQt* parent;
 };
 
 #endif

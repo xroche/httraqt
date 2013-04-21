@@ -1,6 +1,6 @@
 /***************************************************************************
  * C++ Implementation:                                                     *
- * Copyright (C) 2012 by Eduard Kalinowski                                 *
+ * Copyright (C) 2012-2013 by Eduard Kalinowski                            *
  * Germany, Lower Saxony, Hanover                                          *
  * eduard_kalinowski@yahoo.de                                              *
  *                                                                         *
@@ -28,7 +28,7 @@ optionsMime::optionsMime(QWidget* parent, Qt::WFlags fl)
 {
     setupUi(this);
 
-    parentDialog = (QDialog*)parent->parent();
+    parentDialog = (OptionsDialog*)parent;
 
     QStringList htmlMime;
     htmlMime << "" << "text/html" << "text/text" << "image/gif" << "image/jpeg" << "image/png" << "application/x-zip" << "application/x-tar.gz" << "application/x-rar" << "application/x-mp3" << "application/x-mov" << "application/octet-stream";

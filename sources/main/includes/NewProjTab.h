@@ -1,6 +1,6 @@
 /***************************************************************************
  * C++ Implementation:                                                     *
- * Copyright (C) 2012 by Eduard Kalinowski                                 *
+ * Copyright (C) 2012-2013 by Eduard Kalinowski                            *
  * Germany, Lower Saxony, Hanover                                          *
  * eduard_kalinowski@yahoo.de                                              *
  *                                                                         *
@@ -24,13 +24,14 @@
 
 #include "ui_NewProjTab.h"
 
+class HTTraQt;
 
 class NewProjTab : public QWidget, public Ui_NewProjTab
 {
         Q_OBJECT
 
     public:
-        NewProjTab(QWidget* parent = 0, /*const char* name = 0, */Qt::WFlags fl = 0);
+        NewProjTab(QWidget* parent = 0, Qt::WFlags fl = 0);
         ~NewProjTab();
         void translate();
         bool testIt();
@@ -46,6 +47,7 @@ class NewProjTab : public QWidget, public Ui_NewProjTab
         /*$PROTECTED_SLOTS$*/
     private:
         QString editedName;
+        HTTraQt* parent;
 
     private slots:
         void workDirChanged();

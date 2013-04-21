@@ -1,6 +1,6 @@
 /***************************************************************************
  * C++ Implementation:                                                     *
- * Copyright (C) 2012 by Eduard Kalinowski                                 *
+ * Copyright (C) 2012-2013 by Eduard Kalinowski                            *
  * Germany, Lower Saxony, Hanover                                          *
  * eduard_kalinowski@yahoo.de                                              *
  *                                                                         *
@@ -24,16 +24,13 @@
 #include "../main/includes/httraqt.h"
 #include "../version.h"
 
-extern HTTraQt* mainWidget;
-
-
 
 optionsBrowser::optionsBrowser(QWidget* parent, Qt::WFlags fl)
     : QWidget(parent, fl), Ui::browserForm()
 {
     setupUi(this);
 
-    parentDialog = (QDialog*)parent->parent();
+    parentDialog = (OptionsDialog*)parent;
 
     // s. http://www.useragentstring.com/pages/useragentstring.php
     QStringList strl, os;
