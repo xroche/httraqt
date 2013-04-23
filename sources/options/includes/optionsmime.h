@@ -38,7 +38,7 @@ class optionsMime : public QWidget, private Ui::mimeForm
         optionsMime(QWidget* parent = 0, Qt::WFlags fl = 0);
         ~optionsMime();
         /*$PUBLIC_FUNCTIONS$*/
-private:
+    private:
         void initTextPoints();
         void update();
 

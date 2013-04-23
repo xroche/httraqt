@@ -38,7 +38,7 @@ class optionsSpider : public QWidget, private Ui::spiderForm
         optionsSpider(QWidget* parent = 0, Qt::WFlags fl = 0);
         ~optionsSpider();
         /*$PUBLIC_FUNCTIONS$*/
-private:
+    private:
         void initTextPoints();
 
     public slots:

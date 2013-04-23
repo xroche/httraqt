@@ -286,14 +286,19 @@ HTTraQt::HTTraQt(QWidget* parent, Qt::WindowFlags flags)
 
     widgets[0] = new StartTab(this);
     gridLayoutM->addWidget(widgets[0]);
+
     widgets[1] = new NewProjTab(this);
     gridLayoutM->addWidget(widgets[1]);
+
     widgets[2] = new OptionsTab(this);
     gridLayoutM->addWidget(widgets[2]);
+
     widgets[3] = new ConfirmTab(this);
     gridLayoutM->addWidget(widgets[3]);
+
     widgets[4] = new ProgressTab(this);
     gridLayoutM->addWidget(widgets[4]);
+
     widgets[5] = new FinalTab(this);
     gridLayoutM->addWidget(widgets[5]);
 
@@ -974,9 +979,16 @@ void HTTraQt::loadOptions(QSettings *s)
 void HTTraQt::loadOptionsFromFile()
 {
     QSettings* s;
-    QString fileName = QFileDialog::getOpenFileName(this, translateString("Open File"),
-                       currentWorkDir,
-                       translateString("Options file (linprofile.ini)"));
+    QFileDialog* fd;
+    fd = new QFileDialog(this, translateString("Open File"),
+                         currentWorkDir,
+                         translateString("Options file (linprofile.ini)"));
+    fd->setFont(systemFont);
+//     fd->exec();
+
+    QString fileName = fd->getOpenFileName();// QFileDialog::getOpenFileName(this, translateString("Open File"),
+//                        currentWorkDir,
+//                        translateString("Options file (linprofile.ini)"));
 
     if (fileName.length() == 0) {
         return;
@@ -1024,9 +1036,17 @@ bool HTTraQt::checkInstanceRuns()
 void HTTraQt::saveOptionsAs()
 {
     QSettings* s;
-    QString fileName = QFileDialog::getSaveFileName(this, translateString("Save File"),
-                       currentWorkDir,
-                       translateString("Options file (linprofile.ini)"));
+    QFileDialog* fd;
+
+    fd = new QFileDialog(this, translateString("Save File"),
+                         currentWorkDir,
+                         translateString("Options file (linprofile.ini)"));
+    fd->setFont(systemFont);
+//     fd->exec();
+
+    QString fileName = fd->getSaveFileName();//QFileDialog::getSaveFileName(this, translateString("Save File"),
+//                        currentWorkDir,
+//                        translateString("Options file (linprofile.ini)"));
 
     if (fileName.length() == 0) {
         return;
@@ -1134,7 +1154,7 @@ void HTTraQt::getOptions()
 }
 
 
-QString translateString(const QString mess)
+QString translateString(const QString& mess)
 {
     if (mess.length() == 0) {
         return "";
@@ -2201,9 +2221,17 @@ void HTTraQt::translateActions()
 void HTTraQt::quit()
 {
     int ans;
-    ans = QMessageBox::question(this, translateString(_QUIT), translateString(_REALLYQUIT), QMessageBox::No | QMessageBox::Yes);
+    QMessageBox* mb;
+    mb = new QMessageBox(QMessageBox::Question, translateString(_QUIT), translateString(_REALLYQUIT));
 
-    if (ans != QMessageBox::Yes) {
+    QPushButton *yesButton = mb->addButton(QMessageBox::Yes);
+    QPushButton *noButton = mb->addButton(QMessageBox::No);
+
+//     mb.set QMessageBox::No | QMessageBox::Yes);
+    mb->setFont(systemFont);
+    ans = mb->exec();// QMessageBox::question(this, translateString(_QUIT), translateString(_REALLYQUIT), QMessageBox::No | QMessageBox::Yes);
+
+    if (mb->clickedButton() != yesButton) {
         return;
     }
 
@@ -2217,9 +2245,22 @@ void HTTraQt::quit()
 void HTTraQt::closeEvent(QCloseEvent* ce)
 {
     int ans;
-    ans = QMessageBox::question(this, translateString(_QUIT), translateString(_REALLYQUIT), QMessageBox::No | QMessageBox::Yes);
+//     ans = QMessageBox::question(this, translateString(_QUIT), translateString(_REALLYQUIT), QMessageBox::No | QMessageBox::Yes);
+//
+//     if (ans != QMessageBox::Yes) {
+//         return;
+//     }
+    QMessageBox* mb;
+    mb = new QMessageBox(QMessageBox::Question, translateString(_QUIT), translateString(_REALLYQUIT));
 
-    if (ans != QMessageBox::Yes) {
+    QPushButton *yesButton = mb->addButton(QMessageBox::Yes);
+    QPushButton *noButton = mb->addButton(QMessageBox::No);
+
+//     mb.set QMessageBox::No | QMessageBox::Yes);
+    mb->setFont(systemFont);
+    ans = mb->exec();// QMessageBox::question(this, translateString(_QUIT), translateString(_REALLYQUIT), QMessageBox::No | QMessageBox::Yes);
+
+    if (mb->clickedButton() != yesButton) {
         return;
     }
 
@@ -2471,6 +2512,7 @@ void HTTraQt::gOptions(bool dialog)
 
     if (dialog == true) {
         oDia = new OptionsDialog();
+        oDia->setFont(systemFont);
         oDia->exec();
     }
 

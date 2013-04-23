@@ -39,6 +39,8 @@ AboutDialog::AboutDialog(QWidget *parent, Qt::WFlags fl)
     translate();
     connect(pushButton, SIGNAL(clicked()), this, SLOT(reject()));
     label_2->setPixmap(QPixmap(httraq_xpm));
+
+    adjustSize();
 }
 
 

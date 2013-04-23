@@ -156,7 +156,13 @@ void NewProjTab::onBrowseProject()
         t = parent->currentWorkDir;
     }
 
-    QString s = QFileDialog::getExistingDirectory(this, translateString("Select Path"), t,  QFileDialog::ShowDirsOnly | QFileDialog::DontResolveSymlinks);
+    QFileDialog* fd;
+    fd = new QFileDialog(this, translateString("Select Path"), t);
+    fd->setFileMode( QFileDialog::DirectoryOnly );
+//     fd->setViewMode( QFileDialog::ShowDirsOnly | QFileDialog::DontResolveSymlinks);
+    fd->setFont(parent->systemFont);
+//     fd->exec();
+    QString s = fd->getExistingDirectory();//QFileDialog::getExistingDirectory(this, translateString("Select Path"), t,  QFileDialog::ShowDirsOnly | QFileDialog::DontResolveSymlinks);
 
     if (s.length() <= 0) {
         return;
@@ -197,7 +203,11 @@ void NewProjTab::workDirChanged()
 
 void NewProjTab::onSelectBatchFile()
 {
-    QString s = QFileDialog::getOpenFileName(this, translateString("Choose a file"), parent->currentWorkDir, "Text (*.txt)");
+    QFileDialog* fd;
+    fd = new QFileDialog(this, translateString("Choose a file"), parent->currentWorkDir, "Text (*.txt)");
+    fd->setFont(parent->systemFont);
+//     fd->exec();
+    QString s = fd->getOpenFileName();//QFileDialog::getOpenFileName(this, translateString("Choose a file"), parent->currentWorkDir, "Text (*.txt)");
 }
 
 

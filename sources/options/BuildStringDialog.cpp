@@ -24,15 +24,13 @@
 #include "../main/includes/httraqt.h"
 #include "./includes/BuildStringDialog.h"
 
-// #include <iostream.h>
-
-extern HTTraQt* mainWidget;
-
 
 BuildStringDialog::BuildStringDialog(QWidget *parent)
     : QDialog(parent)
 {
     setupUi(this);
+
+    this->parent = (HTTraQt*)parent;
 
     initTextPoints();
 
@@ -45,7 +43,7 @@ void BuildStringDialog::onOk()
 {
     QString st;
     st = lineEdit->text();
-    mainWidget->SetProfile("BuildString", st);
+    parent->SetProfile("BuildString", st);
 
     accept();
 }
@@ -57,7 +55,7 @@ void BuildStringDialog::initTextPoints()
     label->setText(translateString(_Q2));
     label_2->setText(translateString(_Q3));
 
-    mainWidget->GetProfile("BuildString", st);
+    parent->GetProfile("BuildString", st);
     lineEdit->setText(st);
 }
 

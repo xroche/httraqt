@@ -38,7 +38,7 @@ class optionsFlow : public QWidget, private Ui::flowForm
         optionsFlow(QWidget* parent = 0, Qt::WFlags fl = 0);
         ~optionsFlow();
         /*$PUBLIC_FUNCTIONS$*/
-private:
+    private:
         void initTextPoints();
 
     public slots:

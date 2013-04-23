@@ -38,7 +38,7 @@ class optionsProxy : public QWidget, private Ui::proxyForm
         optionsProxy(QWidget* parent = 0, Qt::WFlags fl = 0);
         ~optionsProxy();
         /*$PUBLIC_FUNCTIONS$*/
-private:
+    private:
         void initTextPoints();
 
 

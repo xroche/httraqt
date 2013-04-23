@@ -83,7 +83,7 @@ void optionsBuild::initTextPoints()
 void optionsBuild::callBuildStringDialog()
 {
     // einbauen aufruf vom dialog
-    BuildStringDialog* bdial = new BuildStringDialog();
+    BuildStringDialog* bdial = new BuildStringDialog(this->parentDialog);
     bdial->exec();
 }
 

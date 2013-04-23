@@ -108,7 +108,7 @@ typedef struct {
 
 
 
-QString translateString(const QString id);
+QString translateString(const QString& id);
 
 
 class DirModel : public QDirModel

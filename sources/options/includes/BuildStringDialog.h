@@ -34,6 +34,10 @@ class BuildStringDialog: public QDialog, public Ui_BuildStringDialog
     public:
         BuildStringDialog(QWidget *parent = 0);
         void initTextPoints();
+
+    private:
+        HTTraQt* parent;
+
     private slots:
         void onOk();
 

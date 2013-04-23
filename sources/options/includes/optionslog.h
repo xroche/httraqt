@@ -38,7 +38,7 @@ class optionsLog : public QWidget, private Ui::logForm
         optionsLog(QWidget* parent = 0, Qt::WFlags fl = 0);
         ~optionsLog();
         /*$PUBLIC_FUNCTIONS$*/
-private:
+    private:
         void initTextPoints();
 
 

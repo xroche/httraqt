@@ -37,7 +37,7 @@ class optionsExperts : public QWidget, private Ui::expertsForm
         optionsExperts(QWidget* parent = 0, Qt::WFlags fl = 0);
         ~optionsExperts();
         /*$PUBLIC_FUNCTIONS$*/
-private:
+    private:
         void initTextPoints();
 
 
