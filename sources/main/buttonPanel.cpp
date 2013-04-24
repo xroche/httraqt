@@ -41,11 +41,20 @@ buttonPanel::buttonPanel(QWidget *parent, Qt::WFlags fl)
 
 void buttonPanel::onStop()
 {
-//     disconnect(stopButton, SIGNAL(clicked()), this, SLOT(onStop()));
+    //     disconnect(stopButton, SIGNAL(clicked()), this, SLOT(onStop()));
 
     // progress tab
     if (parent->currentTab == 4) {
-        if (QMessageBox::question(this, "Stop?", translateString(_STOPPROG), QMessageBox::Ok | QMessageBox::Cancel) == QMessageBox::Ok) {
+        QMessageBox* mb;
+        mb = new QMessageBox(QMessageBox::Question, translateString("Stop?"), translateString(_STOPPROG));
+
+        QPushButton *yesButton = mb->addButton(QMessageBox::Yes);
+        QPushButton *noButton = mb->addButton(QMessageBox::No);
+
+        mb->setFont(parent->systemFont);
+        int ans = mb->exec();
+
+        if (ans == QMessageBox::Yes) {
             parent->onStopAll();
         }
 
@@ -53,11 +62,11 @@ void buttonPanel::onStop()
     }
 
     if (parent->currentTab == 5 || parent->currentTab >= 0 || parent->currentTab <= 3) {
-//         qDebug() << "QUIT???????";
+        //         qDebug() << "QUIT???????";
         parent->onQuit();
     }
 
-//     connect(stopButton, SIGNAL(clicked()), this, SLOT(onStop()));
+    //     connect(stopButton, SIGNAL(clicked()), this, SLOT(onStop()));
 }
 
 

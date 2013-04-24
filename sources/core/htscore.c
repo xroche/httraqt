@@ -1700,7 +1700,7 @@ int httpmirror(char* url1, httrackp* opt)
 
 
                         // I'll have to segment this part
-// #include "htsparse.c"
+                        // #include "htsparse.c"
 
 
                     }
@@ -3693,7 +3693,7 @@ HTS_INLINE int check_flot(T_SOC s)
 HTS_INLINE int check_stdin(void)
 {
     fflush(stdout);
-//     fflush(stdin);
+    //     fflush(stdin);
 
     if (check_flot(0)) {
         return 1;

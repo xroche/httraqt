@@ -46,7 +46,7 @@ optionsRulez::optionsRulez(QWidget* parent, Qt::WFlags fl)
     arcExt = ext.split(" ");
     ext = "+*.mov +*.mpg +*.mpeg +*.avi +*.asf +*.mp3 +*.mp2 +*.rm +*.wav +*.vob +*.mkv +*.qt +*.swf +*.vid +*.ac3 +*.wma +*.wmv";
     multExt = ext.split(" ");
-//     setScanRulezToGUI();
+    //     setScanRulezToGUI();
 
     connect(label1021_3, SIGNAL(clicked()), this, SLOT(onPictInc()));
     connect(label1022_2, SIGNAL(clicked()), this, SLOT(onArcInc()));

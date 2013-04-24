@@ -41,7 +41,7 @@ class optionsRulez : public QWidget, private Ui::rulezForm
 
 
     private:
-//         void getScanRulezFromGUI();
+        //         void getScanRulezFromGUI();
         void initTextPoints();
         void detectPictInc(const QString &st);
         void detectDocInc(const QString &st);

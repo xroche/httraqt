@@ -56,7 +56,7 @@ class NewProjTab : public QWidget, public Ui_NewProjTab
         void onSelectBatchFile();
 
         void onBrowseProject();
-//     void onProjectNameChanged();
+        //     void onProjectNameChanged();
         void onDirChanged();
         void changeProjname(QString stl);
 };

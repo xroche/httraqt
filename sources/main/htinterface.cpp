@@ -49,19 +49,27 @@ class MainWindow;
 static void wrapper_init()
 {
     //printf("Engine started\n");
-//   mirror_info("Engine started");
+    //   mirror_info("Engine started");
     wrapper_loop(NULL, NULL, NULL, 0, 0, 0, 0, NULL, 0);
 }
 
 
 char* wrapper_query(void *carg, httrackp *opt, char* question)
 {
-//char* __cdecl htsshow_query(char* question) {
-    int res;
+    //char* __cdecl htsshow_query(char* question) {
+    //     int res;
     QString q = QString("%1Press <Y><Enter> to confirm, <N><Enter> to abort").arg(question);
-    res = QMessageBox::question(NULL, "Question", q);
 
-    if (res == QMessageBox::Yes) {
+    QMessageBox* mb;
+    mb = new QMessageBox(QMessageBox::Question, translateString("Question"), translateString(q));
+
+    QPushButton *yesButton = mb->addButton(QMessageBox::Yes);
+    QPushButton *noButton = mb->addButton(QMessageBox::No);
+
+    mb->setFont(mainWidget->systemFont);
+    int ans = mb->exec();
+
+    if (ans == QMessageBox::Yes) {
         return (char*)"Y";
     }
 
@@ -71,12 +79,20 @@ char* wrapper_query(void *carg, httrackp *opt, char* question)
 
 char* wrapper_query2(void *carg, httrackp *opt,  char* question)
 {
-//char* __cdecl htsshow_query(char* question) {
-    int res;
+    //char* __cdecl htsshow_query(char* question) {
+    //     int res;
     QString q = QString("%1Press <Y><Enter> to confirm, <N><Enter> to abort").arg(question);
-    res = QMessageBox::question(NULL, "Question", q);
 
-    if (res == QMessageBox::Yes) {
+    QMessageBox* mb;
+    mb = new QMessageBox(QMessageBox::Question, translateString("Question"), translateString(q));
+
+    QPushButton *yesButton = mb->addButton(QMessageBox::Yes);
+    QPushButton *noButton = mb->addButton(QMessageBox::No);
+
+    mb->setFont(mainWidget->systemFont);
+    int ans = mb->exec();
+
+    if (ans == QMessageBox::Yes) {
         return (char*)"Y";
     }
 
@@ -86,12 +102,20 @@ char* wrapper_query2(void *carg, httrackp *opt,  char* question)
 
 char* wrapper_query3(void *carg, httrackp *opt,  char* question)
 {
-//char* __cdecl htsshow_query(char* question) {
-    int res;
+    //char* __cdecl htsshow_query(char* question) {
+    //     int res;
     QString q = QString("%1Press <Y><Enter> to confirm, <N><Enter> to abort").arg(question);
-    res = QMessageBox::question(NULL, "Question", q);
 
-    if (res == QMessageBox::Yes) {
+    QMessageBox* mb;
+    mb = new QMessageBox(QMessageBox::Question, translateString("Question"), translateString(q));
+
+    QPushButton *yesButton = mb->addButton(QMessageBox::Yes);
+    QPushButton *noButton = mb->addButton(QMessageBox::No);
+
+    mb->setFont(mainWidget->systemFont);
+    int ans = mb->exec();
+
+    if (ans == QMessageBox::Yes) {
         return (char*)"Y";
     }
 
@@ -109,14 +133,14 @@ int wrapper_check(void *carg, httrackp *opt, char* adr, char* fil, int status)
 
 int wrapper_check_mime(void *carg, httrackp *opt, const char* adr, const char* fil, const char* mime, int status) // appelé par le wizard
 {
-//     ATLTRACE(__FUNCTION__ " : check %s%s : <%s>\r\n", adr, fil, mime);
+    //     ATLTRACE(__FUNCTION__ " : check %s%s : <%s>\r\n", adr, fil, mime);
     return -1;
 }
 
 
 void wrapper_pause(void *carg, httrackp *opt, char* lockfile)
 {
-//void __cdecl htsshow_pause(char* lockfile) {
+    //void __cdecl htsshow_pause(char* lockfile) {
     while (QFile::exists(lockfile)) {
         sleep(1000);
     }
@@ -130,7 +154,7 @@ void wrapper_filesave(void *carg, httrackp *opt, char* file)
 
 void wrapper_filesave2(void *carg, httrackp *opt, const char* adr, const char* fil, const char* save, int is_new, int is_modified, int not_updated)
 {
-//     ATLTRACE(__FUNCTION__ " : saving %s%s as %s (new=%d, modified=%d, notupdated=%d)\r\n", adr, fil, save, is_new, is_modified, not_updated);
+    //     ATLTRACE(__FUNCTION__ " : saving %s%s as %s (new=%d, modified=%d, notupdated=%d)\r\n", adr, fil, save, is_new, is_modified, not_updated);
 }
 
 
@@ -167,19 +191,19 @@ int wrapper_savename(void* c, char* adr_complete, char* fil_complete, char* refe
 void htcommandend(void)
 {
     qDebug() << "htcommandend";
-//     mainWidget->endMirror();
+    //     mainWidget->endMirror();
 }
 
 
 void *pth_showlog(void *threadid)
 {
     char commande[1024] ;
-//     sprintf(commande, "kwrite %s/%s/hts-log.txt &\n",
-//             kMirrorViewGlobal->project->s_project.gene_projectPath,
-//             kMirrorViewGlobal->project->s_project.gene_projectName);
-//     printf(commande);
-//     system(commande);
-//     pthread_exit(NULL);
+    //     sprintf(commande, "kwrite %s/%s/hts-log.txt &\n",
+    //             kMirrorViewGlobal->project->s_project.gene_projectPath,
+    //             kMirrorViewGlobal->project->s_project.gene_projectName);
+    //     printf(commande);
+    //     system(commande);
+    //     pthread_exit(NULL);
 }
 
 
@@ -188,10 +212,10 @@ void wrapper_uninit(void *carg)
     //printf("Engine exited\n");
     htinfo_mirror_info((char*)"Engine exited");
 
-//     htcommandend();
-// #ifdef _WIN32
-//     WSACleanup();
-// #endif
+    //     htcommandend();
+    // #ifdef _WIN32
+    //     WSACleanup();
+    // #endif
 }
 
 
@@ -200,10 +224,10 @@ int wrapper_start(void *carg, httrackp *opt)
 {
     htinfo_mirror_info((char*)"Started");
 
-//   use_show=0;
+    //   use_show=0;
 
     if (mainWidget->global_opt->verbosedisplay == 2) {
-//     use_show=1;
+        //     use_show=1;
         //einbauen status display crear
         // vt_clear();
     }
@@ -220,14 +244,14 @@ int wrapper_chopt(void *carg, httrackp *opt)
 
 int wrapper_preprocesshtml(void *carg, httrackp *opt, char** html, int* len, const char* url_address, const char* url_file)
 {
-//     ATLTRACE(__FUNCTION__ " : preprocessing %s%s (%d bytes)\r\n", url_address, url_file, *len);
+    //     ATLTRACE(__FUNCTION__ " : preprocessing %s%s (%d bytes)\r\n", url_address, url_file, *len);
     return 1;
 }
 
 
 int wrapper_postprocesshtml(void *carg, httrackp *opt, char** html, int* len, const char* url_address, const char* url_file)
 {
-//     ATLTRACE(__FUNCTION__ " : postprocessing %s%s (%d bytes)\r\n", url_address, url_file, *len);
+    //     ATLTRACE(__FUNCTION__ " : postprocessing %s%s (%d bytes)\r\n", url_address, url_file, *len);
     //char *old = *html;
     //*html = hts_strdup(*html);
     //hts_free(old);
@@ -238,7 +262,7 @@ int wrapper_postprocesshtml(void *carg, httrackp *opt, char** html, int* len, co
 int  wrapper_end(void *carg, httrackp *opt)
 {
     htinfo_mirror_info((char*)translateString(_ENDMIRROR).data());
-// qDebug() << "termine after htinfo_mirror_info";
+    // qDebug() << "termine after htinfo_mirror_info";
     mainWidget->termine = 1;
 
     return 1;
@@ -298,9 +322,9 @@ int  wrapper_loop(void *carg, httrackp *opt, lien_back* back, int back_max, int 
         stat_bytes_recv = stats->HTS_TOTAL_RECV;
     }
 
-//   if (!mainWidget->use_show)
-//         return 1;
-//   qDebug() << "max" << back_max << "index"<<  back_index;
+    //   if (!mainWidget->use_show)
+    //         return 1;
+    //   qDebug() << "max" << back_max << "index"<<  back_index;
 
     if (back_max == 0) {
         // en cas de manque de time
@@ -411,7 +435,7 @@ int  wrapper_loop(void *carg, httrackp *opt, lien_back* back, int back_max, int 
         return (mainWidget->termine == 0);
     }
 
-//     mainWidget->clearStatsBuffer();
+    //     mainWidget->clearStatsBuffer();
 
     int index = 0;
     bool ok = false;       // idem
@@ -508,7 +532,7 @@ int  wrapper_loop(void *carg, httrackp *opt, lien_back* back, int back_max, int 
 
                             mainWidget->StatsBuffer[index].state = translateString(_ERROR);
                             ok = true;
-//                             }
+                            //                             }
                         }
 
                         break;
@@ -646,9 +670,9 @@ void httraq_main()
     hts_init();
     mainWidget->global_opt = hts_create_opt();
 
-// #ifndef _DEBUG
-//     __try
-// #endif
+    // #ifndef _DEBUG
+    //     __try
+    // #endif
     {
         htswrap_add(mainWidget->global_opt, "init", (void*)wrapper_init);
         htswrap_add(mainWidget->global_opt, "uninit", (void*) wrapper_uninit);
@@ -670,7 +694,7 @@ void httraq_main()
 
 
         string cmdPar = mainWidget->cmdOpt.toAscii().data();
-//         qDebug() << mainWidget->cmdOpt;
+        //         qDebug() << mainWidget->cmdOpt;
         // couper en morceaux
         char **argv;
         int argvAlloc = 1024;
@@ -707,19 +731,19 @@ void httraq_main()
         sleep(1);
         free(argv);
     }
-// qDebug() << "termine after hts_main2";
+    // qDebug() << "termine after hts_main2";
     mainWidget->termine = 1;
 
     hts_free_opt(mainWidget->global_opt);
     mainWidget->global_opt = NULL;
-//     sleep(1);
-// #ifndef _DEBUG
-//     __catch(ExcFilter_(GetExceptionCode(), GetExceptionInformation()))
-//     {
-//         r = -100;
-//     }
-// #endif
-//     htsthread_wait_n(1);
+    //     sleep(1);
+    // #ifndef _DEBUG
+    //     __catch(ExcFilter_(GetExceptionCode(), GetExceptionInformation()))
+    //     {
+    //         r = -100;
+    //     }
+    // #endif
+    //     htsthread_wait_n(1);
     hts_uninit();
 }
 

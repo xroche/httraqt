@@ -89,11 +89,11 @@ extern "C" {
 #define Sleep(a) { if (((a)*1000)%1000000) usleep(((a)*1000)%1000000); if (((a)*1000)/1000000) sleep(((a)*1000)/1000000); }
 #endif
 
-// teste égalité de 2 chars, case insensitive
+    // teste égalité de 2 chars, case insensitive
 #define hichar(a) ((((a)>='a') && ((a)<='z')) ? ((a)-('a'-'A')) : (a))
 #define streql(a,b) (hichar(a)==hichar(b))
 
-// caractère maj
+    // caractère maj
 #define isUpperLetter(a) ( ((a) >= 'A') && ((a) <= 'Z') )
 
 
@@ -101,14 +101,14 @@ extern "C" {
 #ifdef HTS_INTERNAL_BYTECODE
 
 
-// functions
+    // functions
 #ifdef _WIN32
 #define DynamicGet(handle, sym) GetProcAddress(handle, sym)
 #else
 #define DynamicGet(handle, sym) dlsym(handle, sym)
 #endif
 
-// emergency log
+    // emergency log
     typedef void (*t_abortLog)(char* msg, char* file, int line);
     extern HTSEXT_API t_abortLog abortLog__;
 #define abortLog(a) abortLog__(a, __FILE__, __LINE__)

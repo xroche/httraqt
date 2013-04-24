@@ -42,8 +42,8 @@ class optionsBuild : public QWidget, private Ui::buildForm
 
     public slots:
         /*$PUBLIC_SLOTS$*/
-// protected:
-//   void selectOnCombo(QComboBox& cb, QStringList& sl, QString vari);
+        // protected:
+        //   void selectOnCombo(QComboBox& cb, QStringList& sl, QString vari);
 
     protected:
         /*$PROTECTED_FUNCTIONS$*/

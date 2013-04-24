@@ -16,6 +16,7 @@ export ARTISTIC_STYLE_OPTIONS="\
 --indent=spaces=4 \
 --indent-classes \
 --indent-switches \
+--indent-col1-comments \
 --indent-preprocessor \
 --break-blocks \
 --pad-oper \

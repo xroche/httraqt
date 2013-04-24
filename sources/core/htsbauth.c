@@ -219,7 +219,7 @@ int cookie_load(t_cookie* cookie, const char* fpath, const char* name)
 {
     char catbuff[CATBUFF_SIZE];
     char buffer[8192];
-//  cookie->data[0]='\0';
+    //  cookie->data[0]='\0';
 
     // Fusionner d'abord les éventuels cookies IE
 #ifdef _WIN32

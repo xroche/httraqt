@@ -56,7 +56,7 @@ void NewProjTab::translate(void)
 
 NewProjTab::~NewProjTab()
 {
-//   cout << "will be deleted" << endl;
+    //   cout << "will be deleted" << endl;
 }
 
 
@@ -65,7 +65,13 @@ bool NewProjTab::testIt()
     QString baseDir = editBasePath->text();
 
     if (baseDir.length() <= 0) {
-        QMessageBox::critical(this, "No directory", translateString(_TYPENEWPROJ));
+        QMessageBox* mb;
+        mb = new QMessageBox(QMessageBox::Critical, translateString("No directory"), translateString(_TYPENEWPROJ));
+
+        QPushButton *yesButton = mb->addButton(QMessageBox::Ok);
+        mb->setFont(parent->systemFont);
+        int ans = mb->exec();
+
         return (false);
     }
 
@@ -73,7 +79,13 @@ bool NewProjTab::testIt()
 
     if (verz.exists() == false) {
         if (verz.mkdir(baseDir) == false) {
-            QMessageBox::critical(this, "Creating error", "Can not create directory!");
+            QMessageBox* mb;
+            mb = new QMessageBox(QMessageBox::Critical, translateString("Creating error"), translateString("Can not create directory!"));
+
+            QPushButton *yesButton = mb->addButton(QMessageBox::Ok);
+            mb->setFont(parent->systemFont);
+            int ans = mb->exec();
+
             return (false);
         }
     }
@@ -83,19 +95,31 @@ bool NewProjTab::testIt()
     QString projName = comboProjName->currentText();
 
     if (projName.length() <= 0) {
-        QMessageBox::critical(this, "No project", translateString(_TYPENEWPROJ));
+        QMessageBox* mb;
+        mb = new QMessageBox(QMessageBox::Critical, translateString("No project"), translateString(_TYPENEWPROJ));
+
+        QPushButton *yesButton = mb->addButton(QMessageBox::Ok);
+        mb->setFont(parent->systemFont);
+        int ans = mb->exec();
+
         return (false);
     }
 
     QString newPrDir = baseDir + "/" + projName + "/hts-cache/";
     parent->currentProject = projName;
-//     qDebug() << "new projtab" << projName;
+    //     qDebug() << "new projtab" << projName;
 
     QDir dr(newPrDir);
 
     if (dr.exists() == false) {
         if (dr.mkpath(newPrDir) == false) {
-            QMessageBox::critical(this, "Creating error", "Can not create directory!");
+            QMessageBox* mb;
+            mb = new QMessageBox(QMessageBox::Critical, translateString("Creating error"), translateString("Can not create directory!"));
+
+            QPushButton *yesButton = mb->addButton(QMessageBox::Ok);
+            mb->setFont(parent->systemFont);
+            int ans = mb->exec();
+
             return false;
         }
     }
@@ -156,13 +180,17 @@ void NewProjTab::onBrowseProject()
         t = parent->currentWorkDir;
     }
 
-    QFileDialog* fd;
-    fd = new QFileDialog(this, translateString("Select Path"), t);
-    fd->setFileMode( QFileDialog::DirectoryOnly );
-//     fd->setViewMode( QFileDialog::ShowDirsOnly | QFileDialog::DontResolveSymlinks);
-    fd->setFont(parent->systemFont);
+    QFileDialog fd(this);//, translateString("Select Path"), t);
+    fd.setFileMode( QFileDialog::DirectoryOnly );
+    //     fd->setViewMode( QFileDialog::ShowDirsOnly | QFileDialog::DontResolveSymlinks);
+    fd.setFont(parent->systemFont);
+    fd.setStyleSheet("QPushButton { font-size: 18px }");
+    QString s = fd.getExistingDirectory(this, translateString("Select Path"), t,  
+                                        QFileDialog::ShowDirsOnly | QFileDialog::DontResolveSymlinks |  QFileDialog::DontUseNativeDialog);
 //     fd->exec();
-    QString s = fd->getExistingDirectory();//QFileDialog::getExistingDirectory(this, translateString("Select Path"), t,  QFileDialog::ShowDirsOnly | QFileDialog::DontResolveSymlinks);
+        
+//     QString s = fd->getExistingDirectory();//QFileDialog::getExistingDirectory(this, translateString("Select Path"), t,  QFileDialog::ShowDirsOnly | QFileDialog::DontResolveSymlinks);
+    qDebug() << "browse " << s;
 
     if (s.length() <= 0) {
         return;
@@ -206,7 +234,7 @@ void NewProjTab::onSelectBatchFile()
     QFileDialog* fd;
     fd = new QFileDialog(this, translateString("Choose a file"), parent->currentWorkDir, "Text (*.txt)");
     fd->setFont(parent->systemFont);
-//     fd->exec();
+    //     fd->exec();
     QString s = fd->getOpenFileName();//QFileDialog::getOpenFileName(this, translateString("Choose a file"), parent->currentWorkDir, "Text (*.txt)");
 }
 
@@ -232,7 +260,7 @@ void NewProjTab::projectInfoSelected()
 {
     bool exists = false;
 
-//     disconnect(editBasePath, SIGNAL(textChanged (QString)), this, SLOT(projectInfoSelected()));
+    //     disconnect(editBasePath, SIGNAL(textChanged (QString)), this, SLOT(projectInfoSelected()));
 
     QString temp = comboProjName->currentText();
 
@@ -250,7 +278,7 @@ void NewProjTab::projectInfoSelected()
     }
 
     if (exists == false) {
-//         parent->readSettings(true);
+        //         parent->readSettings(true);
         label03->setText(translateString("New project"));
 
     } else {
@@ -261,7 +289,7 @@ void NewProjTab::projectInfoSelected()
 
     changeProjname(fileName);
 
-//     connect(editBasePath, SIGNAL(textChanged (QString)), this, SLOT(projectInfoSelected()));
+    //     connect(editBasePath, SIGNAL(textChanged (QString)), this, SLOT(projectInfoSelected()));
 }
 
 void NewProjTab::onDirChanged()
@@ -294,9 +322,9 @@ void NewProjTab::changeProjname(QString stl)      //kompletter name
 
         if ((settings.exists() == true)     // un cache est pr�sent
                 && (settings.size()) > 0) {      // taille log contr�le>0
-//       QString strSection       = "OptionsValues";
-//             parent->currentOptions = newOptions;
-//             parent->readSettings(false);//, newOptions);
+            //       QString strSection       = "OptionsValues";
+            //             parent->currentOptions = newOptions;
+            //             parent->readSettings(false);//, newOptions);
             parent->GetProfile("CurrentUrl", st);
             parent->GetProfile("Category", stl);
             //
@@ -304,7 +332,7 @@ void NewProjTab::changeProjname(QString stl)      //kompletter name
             label01->setText(translateString(_PROJNAME));
 
         } else {
-//             parent->readSettings(true);
+            //             parent->readSettings(true);
             label03->setText(translateString("New project"));
             label01->setText(translateString("New project name:"));
         }

@@ -800,8 +800,8 @@ void help(char* app, int more)
 #endif
     infomsg(NULL);
 
-//  infomsg("  R  *relative links (e.g ../link)\n");
-//  infomsg("  A   absolute links (e.g /www.adr/link)\n");
+    //  infomsg("  R  *relative links (e.g ../link)\n");
+    //  infomsg("  A   absolute links (e.g /www.adr/link)\n");
 }
 
 

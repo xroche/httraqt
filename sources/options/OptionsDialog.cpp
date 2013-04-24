@@ -136,9 +136,9 @@ void OptionsDialog::initOptions()
             }
         }
 
-//         if (found == false) {
-//             qDebug() << "set to gui" << (*iopt).name << "not found in gui!";
-//         }
+        //         if (found == false) {
+        //             qDebug() << "set to gui" << (*iopt).name << "not found in gui!";
+        //         }
     }
 }
 
@@ -178,10 +178,10 @@ void OptionsDialog::getFromGUI()
                         break;
                     }
                     case TEXTEDIT: {
-//                         if ((*ivec).opttype == TEXT) {
+                        //                         if ((*ivec).opttype == TEXT) {
                         (*ivec).value = ((QTextEdit*)(*ivec).wg)->toPlainText();
-//                         }
-//
+                        //                         }
+                        //
                         break;
                     }
                     case RADIO: // not exists
@@ -223,9 +223,9 @@ void OptionsDialog::getFromGUI()
             }
         }
 
-//         if (found == false) {
-//             qDebug() << "get from gui" << (*iopt).name << "not found in gui!";
-//         }
+        //         if (found == false) {
+        //             qDebug() << "get from gui" << (*iopt).name << "not found in gui!";
+        //         }
     }
 }
 
@@ -246,11 +246,11 @@ void OptionsDialog::setToGUI()
                 break;
             }
             case TEXTEDIT: {
-//                 if ((*ivec).opttype == NOTYPE) {
-//                     ((QTextEdit*)(*ivec).wg)->setText(translateString((*ivec).gui_string));
-//                 } else {
+                //                 if ((*ivec).opttype == NOTYPE) {
+                //                     ((QTextEdit*)(*ivec).wg)->setText(translateString((*ivec).gui_string));
+                //                 } else {
                 ((QTextEdit*)(*ivec).wg)->setText(translateString((*ivec).value.toString()));
-//                 }
+                //                 }
 
                 break;
             }
@@ -387,7 +387,7 @@ void OptionsDialog::switchPages()
 
 void OptionsDialog::onResetDefOptions()
 {
-//     getFromGUI();
+    //     getFromGUI();
     mainWidget->resetDefaultOptions();
     mainWidget->writeSettings(true);
 }

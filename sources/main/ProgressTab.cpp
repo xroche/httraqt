@@ -33,7 +33,7 @@
 extern "C" {
 #endif
 
-// #include <htscore.h>
+    // #include <htscore.h>
 #include "httrack-library.h"
 #include "htsopt.h"
 
@@ -59,13 +59,13 @@ ProgressTab::ProgressTab(QWidget *parent, Qt::WFlags fl)
 
     this->parent = (HTTraQt*)parent;
     this->parent->global_opt = NULL;
-//
+    //
 }
 
 
 void ProgressTab::translate()
 {
-//     int maxRows = 32;//parent->maxConnections;
+    //     int maxRows = 32;//parent->maxConnections;
     tableWidget->setColumnCount(3);
     tableWidget->setColumnHidden(4 , true);
     tableWidget->setRowCount(NStatsBuffer);
@@ -92,10 +92,10 @@ void ProgressTab::translate()
     tableWidget->setColumnWidth(0, 120);
     tableWidget->setColumnWidth(1, 300);
     tableWidget->setColumnWidth(2, 70);
-//     tableWidget->setColumnWidth(3, 70);
+    //     tableWidget->setColumnWidth(3, 70);
 
     for (int i = 0; i < NStatsBuffer; i++) {
-//     tableWidget->setRowHight( i, 25 );
+        //     tableWidget->setRowHight( i, 25 );
         tableWidget->setCellWidget(i, 0, new QLabel());
 
         QProgressBar* pb = new QProgressBar();
@@ -104,8 +104,8 @@ void ProgressTab::translate()
         tableWidget->setCellWidget(i, 1, pb);
 
         tableWidget->setCellWidget(i, 2, new QLabel());
-//         tableWidget->setCellWidget( i, 2, new QPushButton("")); // for pause
-//         tableWidget->setCellWidget( i, 3, new QPushButton(""));// for calcel
+        //         tableWidget->setCellWidget( i, 2, new QPushButton("")); // for pause
+        //         tableWidget->setCellWidget( i, 3, new QPushButton(""));// for calcel
     }
 
     for (int i = 0; i < NStatsBuffer; i++) {
@@ -165,9 +165,9 @@ void ProgressTab::inProcessRefresh()
     }
 
     // Iconmodus
-//     if (icn) {
-//         return;
-//     }
+    //     if (icn) {
+    //         return;
+    //     }
 
     int parsing = 0;
 
@@ -296,8 +296,8 @@ void ProgressTab::inProcessRefresh()
                 }
             }
 
-//             else
-//                 ti->setText("");
+            //             else
+            //                 ti->setText("");
         } else {
             parent->StatsBuffer[i].offset = 0;
             ti->setText("");
@@ -390,7 +390,7 @@ void ProgressTab::inProcessRefresh()
         }
     }
 
-//     parent->clearStatsBuffer();
+    //     parent->clearStatsBuffer();
 }
 
 

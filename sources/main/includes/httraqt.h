@@ -154,7 +154,7 @@ class HTTraQt: public QMainWindow, public Ui_MainWindow
         void translateActions();
         void translateActions(QAction* act, const QString& str);
         void launch();
-//         bool checkContinue(QString projectDir);s
+        //         bool checkContinue(QString projectDir);s
         void getMainOptionsFromGUI();
         void setMainOptionsToGUI();
         void initSInfo();
@@ -177,7 +177,7 @@ class HTTraQt: public QMainWindow, public Ui_MainWindow
         void afterChangepathlog();
         void resetDefaultOptions();
         bool RemoveEmptyDir(QString path);
-//         void BuildTopIndex(bool check_empty);
+        //         void BuildTopIndex(bool check_empty);
 
     public slots:
         void pauseTransfer();
@@ -191,12 +191,12 @@ class HTTraQt: public QMainWindow, public Ui_MainWindow
 
     protected:
         void closeEvent(QCloseEvent *event);
-//         void changeEvent(QEvent* re);
+        //         void changeEvent(QEvent* re);
 
     private slots:
         void threadFinished();
         void newProject();
-//         void openProject();
+        //         void openProject();
         void browseSites();
         void setLang(QAction* mnu);
         void quit();
@@ -278,7 +278,7 @@ class HTTraQt: public QMainWindow, public Ui_MainWindow
         bool inprogress;
         int currentTab;
         QFont systemFont;
-//         int maxConnections;
+        //         int maxConnections;
         /*static*/
         t_InpInfo SInfo;
         t_StatsBuffer StatsBuffer[NStatsBuffer]; // interface to progres tab

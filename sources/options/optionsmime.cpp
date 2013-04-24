@@ -38,7 +38,7 @@ optionsMime::optionsMime(QWidget* parent, Qt::WFlags fl)
 
     for (int i = 0; i < ident.size(); i++) {
         ident[i]->insertItems(0, htmlMime);
-//         connect(ident[i], SIGNAL(activated(int)), this, SLOT(onMIME()));
+        //         connect(ident[i], SIGNAL(activated(int)), this, SLOT(onMIME()));
     }
 
     QString st;
@@ -47,14 +47,14 @@ optionsMime::optionsMime(QWidget* parent, Qt::WFlags fl)
 
     for (int i = 0; i < mime.size(); i++) {
         mime[i]->insertItems(0, listeMime);
-//         connect(mime[i], SIGNAL(activated(int)), this, SLOT(onMIME()));
+        //         connect(mime[i], SIGNAL(activated(int)), this, SLOT(onMIME()));
     }
 
     opts = &((OptionsDialog*)(parentDialog))->_tabTextInfos;
 
     initTextPoints();
 
-//     emit onMIME();
+    //     emit onMIME();
 }
 
 optionsMime::~optionsMime()
