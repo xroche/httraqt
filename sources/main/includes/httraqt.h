@@ -59,7 +59,7 @@ using namespace std;
 
 // #define HTS_URLMAXSIZE      4096
 #define PROGRAM_NAME        "HTTraQt"
-#define PROGRAM_DATE        "17 apr 2013"
+#define PROGRAM_DATE        "25 apr 2013"
 #define PROGRAM_FULL_NAME   "HTTraQt Website Copier v.%s (Qt4 based)"
 
 #define LAST_ACTION         6
@@ -277,7 +277,9 @@ class HTTraQt: public QMainWindow, public Ui_MainWindow
         httrackp *global_opt;
         bool inprogress;
         int currentTab;
-        QFont systemFont;
+        QFont sysFont;
+        short fontSize;
+        QString programStyleSheet;
         //         int maxConnections;
         /*static*/
         t_InpInfo SInfo;

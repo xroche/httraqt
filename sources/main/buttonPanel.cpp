@@ -45,14 +45,7 @@ void buttonPanel::onStop()
 
     // progress tab
     if (parent->currentTab == 4) {
-        QMessageBox* mb;
-        mb = new QMessageBox(QMessageBox::Question, translateString("Stop?"), translateString(_STOPPROG));
-
-        QPushButton *yesButton = mb->addButton(QMessageBox::Yes);
-        QPushButton *noButton = mb->addButton(QMessageBox::No);
-
-        mb->setFont(parent->systemFont);
-        int ans = mb->exec();
+        int ans = QMessageBox::question(this, translateString("Stop?"), translateString(_STOPPROG), QMessageBox::No | QMessageBox::Yes);
 
         if (ans == QMessageBox::Yes) {
             parent->onStopAll();

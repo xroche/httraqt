@@ -53,7 +53,7 @@ class NewProjTab : public QWidget, public Ui_NewProjTab
         void workDirChanged();
         void projectInfoSelected();
         void projectInfoEntered();
-        void onSelectBatchFile();
+        //         void onSelectBatchFile();
 
         void onBrowseProject();
         //     void onProjectNameChanged();

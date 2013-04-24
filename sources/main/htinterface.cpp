@@ -66,7 +66,7 @@ char* wrapper_query(void *carg, httrackp *opt, char* question)
     QPushButton *yesButton = mb->addButton(QMessageBox::Yes);
     QPushButton *noButton = mb->addButton(QMessageBox::No);
 
-    mb->setFont(mainWidget->systemFont);
+    mb->setFont(mainWidget->sysFont);
     int ans = mb->exec();
 
     if (ans == QMessageBox::Yes) {
@@ -89,7 +89,7 @@ char* wrapper_query2(void *carg, httrackp *opt,  char* question)
     QPushButton *yesButton = mb->addButton(QMessageBox::Yes);
     QPushButton *noButton = mb->addButton(QMessageBox::No);
 
-    mb->setFont(mainWidget->systemFont);
+    mb->setFont(mainWidget->sysFont);
     int ans = mb->exec();
 
     if (ans == QMessageBox::Yes) {
@@ -112,7 +112,7 @@ char* wrapper_query3(void *carg, httrackp *opt,  char* question)
     QPushButton *yesButton = mb->addButton(QMessageBox::Yes);
     QPushButton *noButton = mb->addButton(QMessageBox::No);
 
-    mb->setFont(mainWidget->systemFont);
+    mb->setFont(mainWidget->sysFont);
     int ans = mb->exec();
 
     if (ans == QMessageBox::Yes) {

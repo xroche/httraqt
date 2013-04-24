@@ -102,7 +102,7 @@ OptionsDialog::OptionsDialog(QWidget* parent, Qt::WFlags fl)
 
 void OptionsDialog::setFontForWidgets(void)
 {
-    QFont f = mainWidget->systemFont;
+    QFont f = mainWidget->sysFont;
 
     setFont(f);
 

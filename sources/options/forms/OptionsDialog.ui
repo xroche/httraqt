@@ -10,7 +10,7 @@
     <x>0</x>
     <y>0</y>
     <width>832</width>
-    <height>489</height>
+    <height>481</height>
    </rect>
   </property>
   <property name="font">
@@ -33,7 +33,7 @@
    <item row="0" column="0">
     <widget class="QFrame" name="frame">
      <property name="sizePolicy">
-      <sizepolicy hsizetype="Fixed" vsizetype="Expanding">
+      <sizepolicy hsizetype="Fixed" vsizetype="MinimumExpanding">
        <horstretch>0</horstretch>
        <verstretch>0</verstretch>
       </sizepolicy>
@@ -68,7 +68,7 @@
         <property name="minimumSize">
          <size>
           <width>160</width>
-          <height>0</height>
+          <height>35</height>
          </size>
         </property>
         <property name="focusPolicy">
@@ -93,7 +93,7 @@
         <property name="minimumSize">
          <size>
           <width>160</width>
-          <height>0</height>
+          <height>35</height>
          </size>
         </property>
         <property name="focusPolicy">
@@ -118,7 +118,7 @@
         <property name="minimumSize">
          <size>
           <width>160</width>
-          <height>0</height>
+          <height>35</height>
          </size>
         </property>
         <property name="focusPolicy">
@@ -143,7 +143,7 @@
         <property name="minimumSize">
          <size>
           <width>160</width>
-          <height>0</height>
+          <height>35</height>
          </size>
         </property>
         <property name="focusPolicy">
@@ -168,7 +168,7 @@
         <property name="minimumSize">
          <size>
           <width>160</width>
-          <height>0</height>
+          <height>35</height>
          </size>
         </property>
         <property name="focusPolicy">
@@ -193,7 +193,7 @@
         <property name="minimumSize">
          <size>
           <width>160</width>
-          <height>0</height>
+          <height>35</height>
          </size>
         </property>
         <property name="focusPolicy">
@@ -221,7 +221,7 @@
         <property name="minimumSize">
          <size>
           <width>160</width>
-          <height>0</height>
+          <height>35</height>
          </size>
         </property>
         <property name="focusPolicy">
@@ -246,7 +246,7 @@
         <property name="minimumSize">
          <size>
           <width>160</width>
-          <height>0</height>
+          <height>35</height>
          </size>
         </property>
         <property name="focusPolicy">
@@ -271,7 +271,7 @@
         <property name="minimumSize">
          <size>
           <width>160</width>
-          <height>0</height>
+          <height>35</height>
          </size>
         </property>
         <property name="focusPolicy">
@@ -296,7 +296,7 @@
         <property name="minimumSize">
          <size>
           <width>160</width>
-          <height>0</height>
+          <height>35</height>
          </size>
         </property>
         <property name="focusPolicy">
@@ -321,7 +321,7 @@
         <property name="minimumSize">
          <size>
           <width>160</width>
-          <height>0</height>
+          <height>35</height>
          </size>
         </property>
         <property name="focusPolicy">

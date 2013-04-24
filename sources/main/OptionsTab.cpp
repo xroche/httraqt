@@ -51,6 +51,9 @@ OptionsTab::OptionsTab(QWidget *parent, Qt::WFlags fl)
           << _MOD05
           << _MOD06;
 
+    setStyleSheet(this->parent->programStyleSheet);
+
+
     comboAction->setCurrentIndex(0);
     label03_2->setText(hl01.at(0));
 
@@ -158,8 +161,8 @@ void OptionsTab::translate()
 
 void OptionsTab::onAddURL()
 {
-    InsertUrlDialog* dUrl = new InsertUrlDialog();
-    dUrl->setFont(parent->systemFont);
+    InsertUrlDialog* dUrl = new InsertUrlDialog(this);
+    //     dUrl->setFont(parent->systemFont);
     dUrl->exec();
 
     QString urlString;
@@ -196,11 +199,11 @@ void OptionsTab::showHelp()
 void OptionsTab::onURLList()
 {
     QString str = translateString(_URLLIST);
-    QFileDialog* fd;
-    fd = new QFileDialog(this, translateString("Open File"), parent->currentWorkDir, str);
-    fd->setFont(parent->systemFont);
-    fd->exec();
-    QString name = fd->getOpenFileName();//QFileDialog::getOpenFileName(this, translateString("Open File"), parent->currentWorkDir, str);
+    QFileDialog fd(this);
+    //     fd = new QFileDialog(this, translateString("Open File"), parent->currentWorkDir, str);
+    //     fd->setFont(parent->systemFont);
+    //     fd->exec();
+    QString name = fd.getOpenFileName(this, translateString("Open File"), parent->currentWorkDir, str);
 
     if (name == "" || name == "/" || name == "\\") {
         return;
@@ -239,8 +242,8 @@ void OptionsTab::onURLList()
 
 void OptionsTab::onSetOptions()
 {
-    OptionsDialog *oDia = new OptionsDialog();
-    oDia->setFont(parent->systemFont);
+    OptionsDialog *oDia = new OptionsDialog(this);
+    //     oDia->setFont(parent->systemFont);
     oDia->exec();
 }
 

@@ -37,6 +37,8 @@ NewProjTab::NewProjTab(QWidget* parent, Qt::WFlags fl)
     label02->setEnabled(false);    // project category disabled
     comboProjCat->setEnabled(false);    // selection too
 
+    setStyleSheet(this->parent->programStyleSheet);
+
     connect(editBasePath, SIGNAL(textChanged(QString)), this, SLOT(workDirChanged()));
     connect(comboProjName->lineEdit(), SIGNAL(returnPressed()), this, SLOT(projectInfoEntered()));
     connect(comboProjName, SIGNAL(activated(int)), this, SLOT(projectInfoSelected()));
@@ -65,12 +67,7 @@ bool NewProjTab::testIt()
     QString baseDir = editBasePath->text();
 
     if (baseDir.length() <= 0) {
-        QMessageBox* mb;
-        mb = new QMessageBox(QMessageBox::Critical, translateString("No directory"), translateString(_TYPENEWPROJ));
-
-        QPushButton *yesButton = mb->addButton(QMessageBox::Ok);
-        mb->setFont(parent->systemFont);
-        int ans = mb->exec();
+        QMessageBox::critical(this, translateString("No directory"), translateString(_TYPENEWPROJ));
 
         return (false);
     }
@@ -79,12 +76,7 @@ bool NewProjTab::testIt()
 
     if (verz.exists() == false) {
         if (verz.mkdir(baseDir) == false) {
-            QMessageBox* mb;
-            mb = new QMessageBox(QMessageBox::Critical, translateString("Creating error"), translateString("Can not create directory!"));
-
-            QPushButton *yesButton = mb->addButton(QMessageBox::Ok);
-            mb->setFont(parent->systemFont);
-            int ans = mb->exec();
+            QMessageBox::critical(this, translateString("Creating error"), translateString("Can not create directory!"));
 
             return (false);
         }
@@ -95,12 +87,7 @@ bool NewProjTab::testIt()
     QString projName = comboProjName->currentText();
 
     if (projName.length() <= 0) {
-        QMessageBox* mb;
-        mb = new QMessageBox(QMessageBox::Critical, translateString("No project"), translateString(_TYPENEWPROJ));
-
-        QPushButton *yesButton = mb->addButton(QMessageBox::Ok);
-        mb->setFont(parent->systemFont);
-        int ans = mb->exec();
+        QMessageBox::critical(this, translateString("No project"), translateString(_TYPENEWPROJ));
 
         return (false);
     }
@@ -113,12 +100,7 @@ bool NewProjTab::testIt()
 
     if (dr.exists() == false) {
         if (dr.mkpath(newPrDir) == false) {
-            QMessageBox* mb;
-            mb = new QMessageBox(QMessageBox::Critical, translateString("Creating error"), translateString("Can not create directory!"));
-
-            QPushButton *yesButton = mb->addButton(QMessageBox::Ok);
-            mb->setFont(parent->systemFont);
-            int ans = mb->exec();
+            QMessageBox::critical(this, translateString("Creating error"), translateString("Can not create directory!"));
 
             return false;
         }
@@ -182,15 +164,10 @@ void NewProjTab::onBrowseProject()
 
     QFileDialog fd(this);//, translateString("Select Path"), t);
     fd.setFileMode( QFileDialog::DirectoryOnly );
-    //     fd->setViewMode( QFileDialog::ShowDirsOnly | QFileDialog::DontResolveSymlinks);
-    fd.setFont(parent->systemFont);
-    fd.setStyleSheet("QPushButton { font-size: 18px }");
-    QString s = fd.getExistingDirectory(this, translateString("Select Path"), t,  
-                                        QFileDialog::ShowDirsOnly | QFileDialog::DontResolveSymlinks |  QFileDialog::DontUseNativeDialog);
-//     fd->exec();
-        
-//     QString s = fd->getExistingDirectory();//QFileDialog::getExistingDirectory(this, translateString("Select Path"), t,  QFileDialog::ShowDirsOnly | QFileDialog::DontResolveSymlinks);
-    qDebug() << "browse " << s;
+
+    QString s = fd.getExistingDirectory(this, translateString("Select Path"), t,
+                                        QFileDialog::ShowDirsOnly | QFileDialog::DontResolveSymlinks/* |  QFileDialog::DontUseNativeDialog*/);
+
 
     if (s.length() <= 0) {
         return;
@@ -228,16 +205,27 @@ void NewProjTab::workDirChanged()
 
     parent->dirView->setRootIndex(parent->dModel.index(dr));
 }
-
+#if 0
 void NewProjTab::onSelectBatchFile()
 {
     QFileDialog* fd;
+    int sz = parent->systemFont.pointSize();
+    QString sSheet;
+    sSheet = QString().sprintf("font-size: %dpt", sz);
+
+    if ( sz == -1) {
+        sz = parent->systemFont.pixelSize();
+        sSheet = QString().sprintf("font-size: %dpx", sz);
+    }
+
+    setStyleSheet(sSheet);
+
     fd = new QFileDialog(this, translateString("Choose a file"), parent->currentWorkDir, "Text (*.txt)");
-    fd->setFont(parent->systemFont);
+    //     fd->setFont(parent->systemFont);
     //     fd->exec();
     QString s = fd->getOpenFileName();//QFileDialog::getOpenFileName(this, translateString("Choose a file"), parent->currentWorkDir, "Text (*.txt)");
 }
-
+#endif
 
 void NewProjTab::projectInfoEntered()
 {

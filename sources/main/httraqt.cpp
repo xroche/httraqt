@@ -262,31 +262,37 @@ HTTraQt::HTTraQt(QWidget* parent, Qt::WindowFlags flags)
     currentLang = "English";
 
 
-    systemFont = qApp->font();
+    QFont sysFont = qApp->font();
+    sysFont = sysFont;
 
-    systemFont.setPointSize(16);
+    sysFont.setPointSize(10);
+
+    fontSize = sysFont.pointSize();
+
+    programStyleSheet = QString().sprintf("font-size: %dpt", fontSize);
+
+    if ( fontSize == -1) {
+        fontSize = sysFont.pixelSize();
+        programStyleSheet = QString().sprintf("font-size: %dpx", fontSize);
+    }
+
+    setStyleSheet(programStyleSheet);
 
     mth = NULL;
 
     readGUISettings();
 
     if (readLangDir() == false) { // init from langFiles variable in format "filename:language"
-        QMessageBox* mb;
-        mb = new QMessageBox(QMessageBox::Critical, translateString("Error"),
-                             translateString("Directory with other languages not found\nDefault GUI language is english"));
-
-        QPushButton *yesButton = mb->addButton(QMessageBox::Ok);
-
-        mb->setFont(systemFont);
-        int ans = mb->exec();
+        QMessageBox::critical(this, translateString("Error"),
+                              translateString("Directory with other languages not found\nDefault GUI language is english"));
     }
 
     currentTab = 0;
 
 
-    groupMain->setFont(systemFont);
-    groupButtons->setFont(systemFont);
-    dirView->setFont(systemFont);
+    groupMain->setFont(sysFont);
+    groupButtons->setFont(sysFont);
+    dirView->setFont(sysFont);
 
     buttonsWidget = new buttonPanel(this);
     gridLayoutB->addWidget(buttonsWidget);
@@ -361,13 +367,8 @@ HTTraQt::HTTraQt(QWidget* parent, Qt::WindowFlags flags)
 
 
     if (getLangTable() == false) {
-        QMessageBox* mb;
-        mb = new QMessageBox(QMessageBox::Critical, translateString("Error"),
-                             translateString("Can't open language file!\nDefault GUI language is english"));
-
-        QPushButton *yesButton = mb->addButton(QMessageBox::Ok);
-
-        mb->setFont(systemFont);
+        QMessageBox::critical(this, translateString("Error"),
+                              translateString("Can't open language file!\nDefault GUI language is english"));
 
         currentLang = "English";
     }
@@ -399,7 +400,7 @@ void HTTraQt::resizeTabs(QResizeEvent* se)
 void HTTraQt::setFontForWidgets()
 {
     for (int i = 0; i < 6; i++) {
-        widgets[i]->setFont(systemFont);
+        widgets[i]->setStyleSheet(programStyleSheet);
     }
 
     //     ((StartTab*)widgets[0])->resize(18);
@@ -546,13 +547,7 @@ bool HTTraQt::checkContinue(void)
         return true;
     }
 
-    QMessageBox* mb;
-    mb = new QMessageBox(QMessageBox::Critical, translateString("Error"), translateString(_CANTFIND));
-
-    QPushButton *yesButton = mb->addButton(QMessageBox::Ok);
-
-    mb->setFont(systemFont);
-    int ans = mb->exec();
+    QMessageBox::critical(this, translateString("Error"), translateString(_CANTFIND));
 
     return false;
 }
@@ -629,45 +624,21 @@ void HTTraQt::renameOldToNew()
 
     if (QFile::exists(projectDir + "hts-cache/old.dat") && QFile::exists(projectDir + "hts-cache/old.ndx")) {
         if (QFile::remove(projectDir + "hts-cache/new.dat") == false) {
-            QMessageBox* mb;
-            mb = new QMessageBox(QMessageBox::Warning, translateString("Error"), translateString(_ERRDELETING));
-
-            QPushButton *yesButton = mb->addButton(QMessageBox::Ok);
-
-            mb->setFont(systemFont);
-            int ans = mb->exec();
+            QMessageBox::warning(this, translateString("Error"), translateString(_ERRDELETING));
         }
 
         if ( QFile::remove(projectDir + "hts-cache/new.ndx") == false) {
-            QMessageBox* mb;
-            mb = new QMessageBox(QMessageBox::Warning, translateString("Error"), translateString(_ERRDELETING));
-
-            QPushButton *yesButton = mb->addButton(QMessageBox::Ok);
-
-            mb->setFont(systemFont);
-            int ans = mb->exec();
+            QMessageBox::warning(this, translateString("Error"), translateString(_ERRDELETING));
         }
     }
 
     if (QFile::remove(projectDir + "hts-cache/new.lst") == false ) {
-        QMessageBox* mb;
-        mb = new QMessageBox(QMessageBox::Warning, translateString("Error"), translateString(_ERRDELETING));
-
-        QPushButton *yesButton = mb->addButton(QMessageBox::Ok);
-
-        mb->setFont(systemFont);
-        int ans = mb->exec();
+        QMessageBox::warning(this, translateString("Error"), translateString(_ERRDELETING));
     }
 
     if (QFile::exists(projectDir + "hts-cache/old.zip")) {
         if (QFile::remove(projectDir + "hts-cache/new.zip") == false ) {
-            QMessageBox* mb;
-            mb = new QMessageBox(QMessageBox::Warning, translateString("Error"), translateString(_ERRDELETING));
-
-            QPushButton *yesButton = mb->addButton(QMessageBox::Ok);
-
-            mb->setFont(systemFont);
-            int ans = mb->exec();
+            QMessageBox::warning(this, translateString("Error"), translateString(_ERRDELETING));
         }
     }
 
@@ -741,13 +712,7 @@ void HTTraQt::onEndMirror()
     }
 
     if (newSize == -1) {
-        QMessageBox* mb;
-        mb = new QMessageBox(QMessageBox::Warning, translateString("Error"), translateString(_MIRROR_ERR));
-
-        QPushButton *yesButton = mb->addButton(QMessageBox::Ok);
-
-        mb->setFont(systemFont);
-        int ans = mb->exec();
+        QMessageBox::warning(this, translateString("Error"), translateString(_MIRROR_ERR));
 
         return; // nothing was found
     }
@@ -925,7 +890,7 @@ void HTTraQt::createActions()
     connect(aboutAct, SIGNAL(triggered()), this, SLOT(about()));
 
     aboutQtAct->setStatusTip(translateString("About Qt"));
-    aboutQtAct->setFont(systemFont);
+    aboutQtAct->setFont(sysFont);
     connect(aboutQtAct, SIGNAL(triggered()), this, SLOT(aboutQt()));
 }
 
@@ -954,14 +919,7 @@ void HTTraQt::browseSites()
 
 void HTTraQt::loadDefaultOptions()
 {
-    QMessageBox* mb;
-    mb = new QMessageBox(QMessageBox::Question, translateString("Question"), translateString(_LOADDEFAULT));
-
-    QPushButton *yesButton = mb->addButton(QMessageBox::Yes);
-    QPushButton *noButton = mb->addButton(QMessageBox::No);
-
-    mb->setFont(systemFont);
-    int ans = mb->exec();
+    int ans = QMessageBox::question(this, translateString("Question"), translateString(_LOADDEFAULT), QMessageBox::No | QMessageBox::Yes);
 
     if (ans == QMessageBox::Yes) {
         readSettings(true);
@@ -971,14 +929,7 @@ void HTTraQt::loadDefaultOptions()
 
 void HTTraQt::saveDefaultOptions()
 {
-    QMessageBox* mb;
-    mb = new QMessageBox(QMessageBox::Question, translateString("Question"), translateString(_SAVEDEFAULT));
-
-    QPushButton *yesButton = mb->addButton(QMessageBox::Yes);
-    QPushButton *noButton = mb->addButton(QMessageBox::No);
-
-    mb->setFont(systemFont);
-    int ans = mb->exec();
+    int ans = QMessageBox::question(this, translateString("Question"), translateString(_SAVEDEFAULT), QMessageBox::No | QMessageBox::Yes);
 
     if (ans == QMessageBox::Yes) {
         writeSettings(true); // global options
@@ -988,14 +939,7 @@ void HTTraQt::saveDefaultOptions()
 
 void HTTraQt::resetToDefault()
 {
-    QMessageBox* mb;
-    mb = new QMessageBox(QMessageBox::Question, translateString("Question"), translateString(_RESETDEFAULT));
-
-    QPushButton *yesButton = mb->addButton(QMessageBox::Yes);
-    QPushButton *noButton = mb->addButton(QMessageBox::No);
-
-    mb->setFont(systemFont);
-    int ans = mb->exec();
+    int ans = QMessageBox::question(this, translateString("Question"), translateString(_RESETDEFAULT), QMessageBox::No | QMessageBox::Yes);
 
     if (ans == QMessageBox::Yes) {
         resetDefaultOptions();
@@ -1058,16 +1002,11 @@ void HTTraQt::loadOptions(QSettings *s)
 void HTTraQt::loadOptionsFromFile()
 {
     QSettings* s;
-    QFileDialog* fd;
-    fd = new QFileDialog(this, translateString("Open File"),
-                         currentWorkDir,
-                         translateString("Options file (linprofile.ini)"));
-    fd->setFont(systemFont);
-    //     fd->exec();
+    QFileDialog fd(this);
 
-    QString fileName = fd->getOpenFileName();// QFileDialog::getOpenFileName(this, translateString("Open File"),
-    //                        currentWorkDir,
-    //                        translateString("Options file (linprofile.ini)"));
+    QString fileName = fd.getOpenFileName(this, translateString("Open File"),
+                                          currentWorkDir,
+                                          translateString("Options file (linprofile.ini)"));
 
     if (fileName.length() == 0) {
         return;
@@ -1115,17 +1054,11 @@ bool HTTraQt::checkInstanceRuns()
 void HTTraQt::saveOptionsAs()
 {
     QSettings* s;
-    QFileDialog* fd;
+    QFileDialog fd(this);
 
-    fd = new QFileDialog(this, translateString("Save File"),
-                         currentWorkDir,
-                         translateString("Options file (linprofile.ini)"));
-    fd->setFont(systemFont);
-    //     fd->exec();
-
-    QString fileName = fd->getSaveFileName();//QFileDialog::getSaveFileName(this, translateString("Save File"),
-    //                        currentWorkDir,
-    //                        translateString("Options file (linprofile.ini)"));
+    QString fileName = fd.getSaveFileName(this, translateString("Save File"),
+                                          currentWorkDir,
+                                          translateString("Options file (linprofile.ini)"));
 
     if (fileName.length() == 0) {
         return;
@@ -1734,13 +1667,7 @@ void HTTraQt::activatePage(int pageNum)
         case 3: { // confirm tab with delay time
             if (currentTab == 2) {   // prüfe, ob die parameter i.o. sind: aus OptionsTab
                 if ((*(OptionsTab*)widgets[2]).testIt() == false) {    // die url liste muss vorhanden sein
-                    QMessageBox* mb;
-                    mb = new QMessageBox(QMessageBox::Critical, translateString("No URL!"), translateString("The URL list is not complete!"));
-
-                    QPushButton *yesButton = mb->addButton(QMessageBox::Ok);
-
-                    mb->setFont(systemFont);
-                    int ans = mb->exec();
+                    QMessageBox::critical(this, translateString("No URL!"), translateString("The URL list is not complete!"));
 
                     return;
                 }
@@ -1873,13 +1800,7 @@ void HTTraQt::viewLog()
     QString l = translateString(_NOLOGFILES);
     l.replace("%s", currentProject);
 
-    QMessageBox* mb;
-    mb = new QMessageBox(QMessageBox::Warning, translateString(_ERROR), l);
-
-    QPushButton *yesButton = mb->addButton(QMessageBox::Ok);
-
-    mb->setFont(systemFont);
-    int ans = mb->exec();
+    QMessageBox::warning(this, translateString(_ERROR), l);
 }
 
 
@@ -1894,13 +1815,7 @@ void HTTraQt::viewErrorLog()
 
     QString l = translateString(_NOLOGFILES);
     l.replace("%s", currentProject);
-    QMessageBox* mb;
-    mb = new QMessageBox(QMessageBox::Warning, translateString(_ERROR), l);
-
-    QPushButton *yesButton = mb->addButton(QMessageBox::Ok);
-
-    mb->setFont(systemFont);
-    int ans = mb->exec();
+    QMessageBox::warning(this, translateString(_ERROR), l);
 }
 
 
@@ -1949,14 +1864,14 @@ void HTTraQt::correctIndexHtml()
 
 bool HTTraQt::readLangDir()
 {
-    //     QString sSheet = QString("Q { font-size: %1px; }").arg( systemFont.pointSize());
-    int sz = systemFont.pointSize();
+    //     QString sSheet = QString("Q { font-size: %1px; }").arg( sysFont.pointSize());
+    //     int sz = sysFont.pointSize();
+    //
+    //     if ( sz == -1) {
+    //         sz = sysFont.pixelSize();
+    //     }
 
-    if ( sz == -1) {
-        sz = systemFont.pixelSize();
-    }
-
-    QString sSheet2 = QString("QMenuBar { font-size: %1px; }").arg( sz );
+    QString sSheet2 = QString("QMenuBar { %1; }").arg( programStyleSheet );
     bool found = false;
     QString lngDirName;
     QStringList dirsLang;
@@ -1997,7 +1912,7 @@ bool HTTraQt::readLangDir()
 
 
     langGroup = new QActionGroup(this);
-    //     langGroup->setFont(systemFont);
+    //     langGroup->setFont(sysFont);
 
     for (QStringList::Iterator iL = fList.begin(); iL != fList.end(); iL++) {
         QFile fLang(lngDirName + *iL);
@@ -2037,7 +1952,7 @@ bool HTTraQt::readLangDir()
                     langFiles += (*iL) + ":" + nm;
                     QAction *tmpAction = new QAction(nm, langPrefAct);
                     tmpAction->setCheckable(true);
-                    tmpAction->setFont(systemFont);
+                    tmpAction->setFont(sysFont);
 
                     if (QFile::exists(iconName) == true) {
                         QFile flIcon(iconName);
@@ -2122,14 +2037,8 @@ bool HTTraQt::getLangTable()
     //     qDebug() << langDir << fileLang;
 
     if (langFile.exists() == false) {
-        QMessageBox* mb;
-        mb = new QMessageBox(QMessageBox::Warning, translateString(_ERROR), "Language file not exists!\n\n"
+        QMessageBox::warning(this, translateString(_ERROR), "Language file not exists!\n\n"
                              + langDir + "\n\n" + fileLang);
-
-        QPushButton *yesButton = mb->addButton(QMessageBox::Ok);
-
-        mb->setFont(systemFont);
-        int ans = mb->exec();
 
         return (false);
     }
@@ -2148,13 +2057,7 @@ bool HTTraQt::getLangTable()
         if (ll == "LANGUAGE_NAME") {
             translateTable << ll;
         } else {
-            QMessageBox* mb;
-            mb = new QMessageBox(QMessageBox::Warning, translateString("File error"), translateString("File is not a language file!"));
-
-            QPushButton *yesButton = mb->addButton(QMessageBox::Ok);
-
-            mb->setFont(systemFont);
-            int ans = mb->exec();
+            QMessageBox::warning(this, translateString("File error"), translateString("File is not a language file!"));
 
             langFile.close();
             return (false);
@@ -2226,11 +2129,11 @@ void HTTraQt::translateActions(QAction* act, const QString& str)
         QString shrtcut = str.mid(posTab + 2);
         QStringList tmpC = tmp.split("\\t");
         act->setText(tmpC.at(0));
-        act->setFont(systemFont);
+        act->setFont(sysFont);
         act->setShortcut(translateString(shrtcut.toLatin1()));
     } else {
         act->setText(tmp);
-        act->setFont(systemFont);
+        act->setFont(sysFont);
     }
 }
 
@@ -2238,19 +2141,23 @@ void HTTraQt::translateActions(QAction* act, const QString& str)
 void HTTraQt::translateActions()
 {
     //     menubar;
-    int sz = systemFont.pointSize();
+    QString sSheet;
+    int sz = sysFont.pointSize();
 
     if ( sz == -1) {
-        sz = systemFont.pixelSize();
+        sz = sysFont.pixelSize();
+        sSheet = QString("QMenuBar { font-size: %1px; }").arg( fontSize );
+    } else {
+        sSheet = QString("QMenuBar { font-size: %1pt; }").arg( fontSize );
     }
 
     buttonsWidget->translate();
-    QString sSheet = QString("QMenuBar { font-size: %1px; }").arg( sz + 2 );
-    QString sSheet2 = QString("QMenuBar { font-size: %1px; }").arg( sz + 2 );
+
+    //     QString sSheet2 = QString("QMenuBar { font-size: %1px; }").arg( fontSize + 2 );
     menubar->setStyleSheet(sSheet);
     menuFile->setTitle(translateString("File"));
     //      menuFile->setStyleSheet(sSheet);
-    //     menuFile->setFont(systemFont);
+    //     menuFile->setFont(sysFont);
     translateActions(newProjAct, "New project\\tCtrl+N");
     //     newProjAct->setStatusTip ( tr ( "Create a new project" ) );
 
@@ -2290,8 +2197,8 @@ void HTTraQt::translateActions()
     //     saveOptAsAct->setStatusTip ( tr ( "Save options as..." ) );
     langMenu->setTitle(translateString("Language preference..."));
 
-    //     langMenu->setFont(systemFont);
-    langMenu->setStyleSheet(sSheet2);
+    //     langMenu->setFont(sysFont);
+    //     langMenu->setStyleSheet(sSheet2);
     // langGroup->setProperty()
     //     langPrefAct->setStatusTip ( tr ( "Language preference..." ));
 
@@ -2334,14 +2241,7 @@ void HTTraQt::translateActions()
 void HTTraQt::quit()
 {
     int ans;
-    QMessageBox* mb;
-    mb = new QMessageBox(QMessageBox::Question, translateString(_QUIT), translateString(_REALLYQUIT));
-
-    QPushButton *yesButton = mb->addButton(QMessageBox::Yes);
-    QPushButton *noButton = mb->addButton(QMessageBox::No);
-
-    mb->setFont(systemFont);
-    ans = mb->exec();
+    ans = QMessageBox::question(this, translateString(_QUIT), translateString(_REALLYQUIT), QMessageBox::No | QMessageBox::Yes);
 
     if (ans == QMessageBox::No) {
         return;
@@ -2356,16 +2256,9 @@ void HTTraQt::quit()
 
 void HTTraQt::closeEvent(QCloseEvent* ce)
 {
-    QMessageBox* mb;
-    mb = new QMessageBox(QMessageBox::Question, translateString(_QUIT), translateString(_REALLYQUIT));
+    int ans = QMessageBox::question(this, translateString(_QUIT), translateString(_REALLYQUIT), QMessageBox::No | QMessageBox::Yes);
 
-    QPushButton *yesButton = mb->addButton(QMessageBox::Yes);
-    QPushButton *noButton = mb->addButton(QMessageBox::No);
-
-    mb->setFont(systemFont);
-    int ans = mb->exec();
-
-     if (ans == QMessageBox::Yes) {
+    if (ans == QMessageBox::Yes) {
         return;
     }
 
@@ -2386,9 +2279,7 @@ void HTTraQt::aboutQt()
 void HTTraQt::about()
 {
     AboutDialog *ad;
-    ad = new AboutDialog();
-
-    ad->setFont(systemFont);
+    ad = new AboutDialog(this);
 
     ad->exec();
     delete ad;
@@ -2616,8 +2507,8 @@ void HTTraQt::gOptions(bool dialog)
 
 
     if (dialog == true) {
-        oDia = new OptionsDialog();
-        oDia->setFont(systemFont);
+        oDia = new OptionsDialog(this);
+        oDia->setFont(sysFont);
         oDia->exec();
     }
 
@@ -3415,14 +3306,7 @@ void HTTraQt::setMainOptionsToGUI()
 
 bool HTTraQt::RemoveEmptyDir(QString path)
 {
-    QMessageBox* mb;
-    mb = new QMessageBox(QMessageBox::Question, translateString("remove"), translateString("are you sure?"));
-
-    QPushButton *yesButton = mb->addButton(QMessageBox::Yes);
-    QPushButton *noButton = mb->addButton(QMessageBox::No);
-
-    mb->setFont(systemFont);
-    int ans = mb->exec();
+    int ans = QMessageBox::question(this, translateString("remove"), translateString("are you sure?"), QMessageBox::No | QMessageBox::Yes);
 
     if (ans == QMessageBox::No) {
         return false;
@@ -3442,13 +3326,7 @@ bool HTTraQt::RemoveEmptyDir(QString path)
         QDir subd(fullPath);
 
         if (subd.rmdir(fullPath) == false) {
-            QMessageBox* mb;
-            mb = new QMessageBox(QMessageBox::Warning, translateString("Error"), translateString("Any subdirectory not empty!"));
-
-            QPushButton *yesButton = mb->addButton(QMessageBox::Ok);
-
-            mb->setFont(systemFont);
-            int ans = mb->exec();
+            QMessageBox::warning(this, translateString("Error"), translateString("Any subdirectory not empty!"));
 
             return false;
         }

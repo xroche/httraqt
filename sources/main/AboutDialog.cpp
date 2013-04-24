@@ -36,6 +36,8 @@ AboutDialog::AboutDialog(QWidget *parent, Qt::WFlags fl)
 
     this->parent = (HTTraQt*)parent;
 
+    setStyleSheet(this->parent->programStyleSheet);
+
     translate();
     connect(pushButton, SIGNAL(clicked()), this, SLOT(reject()));
     label_2->setPixmap(QPixmap(httraq_xpm));
