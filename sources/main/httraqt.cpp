@@ -124,9 +124,9 @@ QVariant DirModel::headerData ( int section, Qt::Orientation orientation, int ro
         switch (section) {
             case 0:
                 return mainWidget->currentWorkDir;
-                //             case 1: return tr("My Size Header");
-                //             case 2: return tr("My Type Header");
-                //             case 3: return tr("My Modified Header");
+//             case 1: return tr("My Size Header");
+//             case 2: return tr("My Type Header");
+//             case 3: return tr("My Modified Header");
             default:
                 return QVariant();
         }
@@ -386,12 +386,6 @@ HTTraQt::HTTraQt(QWidget* parent, Qt::WindowFlags flags)
 }
 
 
-// void HTTraQt::changeEvent(QEvent* re)
-// {
-//      qDebug() << "resize";
-// }
-
-
 void HTTraQt::resizeTabs(QResizeEvent* se)
 {
     qDebug() << "resize";
@@ -402,8 +396,6 @@ void HTTraQt::setFontForWidgets()
     for (int i = 0; i < 6; i++) {
         widgets[i]->setStyleSheet(programStyleSheet);
     }
-
-    //     ((StartTab*)widgets[0])->resize(18);
 }
 
 
@@ -454,7 +446,7 @@ void HTTraQt::threadFinished(void)
     delete mth;
     mth = NULL;
 
-    correctIndexHtml();
+//     correctIndexHtml();
 }
 
 
@@ -505,31 +497,6 @@ void HTTraQt::initSInfo()
     SInfo.stat_back = 0;
 }
 
-#if 0
-void HTTraQt::endInProgress()
-{
-    if (!is_inProgress) {
-        /* unhide */
-        this_CSplitterFrame->CheckRestore();
-
-        /* tout effacer */
-        while (GetPageCount() > 0) {
-            RemovePage(0);
-        }
-
-        /* page fin */
-        SetWizardButtons(0);
-        AddPage(m_tabend);
-        SetActivePage(0);
-
-        /* disable ext. entries */
-        this_CSplitterFrame->EnableExtEntries(FALSE);
-        this_CSplitterFrame->EnableSaveEntries(FALSE);
-    }
-
-
-}
-#endif
 
 // reprise possible?
 bool HTTraQt::checkContinue(void)
@@ -1682,15 +1649,9 @@ void HTTraQt::activatePage(int pageNum)
             getMainOptionsFromGUI();
             writeSettings(false); // write project settings
 
-            correctIndexHtml();
             // check current action, if
             QString prDir;
             prDir =  currentWorkDir + "/" + currentProject + "/";
-
-            //             if (QFile::exists(prDir + "hts-in_progress.lock") == true) {
-            //                 renameOldToNew(); // crash detection!
-            // //                 QFile::remove(prDir + "hts-in_progress.lock") == false );
-            //             }
 
             //actions
             browseAct->setEnabled(false);
@@ -1819,58 +1780,8 @@ void HTTraQt::viewErrorLog()
 }
 
 
-// strange bug during download of www.heise.de: sometimes we have in the subdirectory index.html
-// it must be removed becourse conflicting with file index.html
-void HTTraQt::correctIndexHtml()
-{
-#if 0
-    QString url;
-    QStringList urlList;
-    GetProfile("CurrentUrl", url);
-
-    url = url.simplified();
-    urlList = url.split(" ");
-
-
-    for (QStringList::iterator il = urlList.begin(); il != urlList.end(); ++il) {
-        QDir dir;
-
-        if ((*il).length() == 0) {
-            continue;
-        }
-
-        QString nm = *il;
-        nm.remove("http://");
-        nm.remove("ftp://");
-        //         int pos;
-        //         pos = nm.indexOf("/");
-        //         if (pos > 0){
-        //             nm = nm.left(pos);
-        //         }
-        nm = currentWorkDir + "/" + currentProject + "/" + nm + "/index.html";
-        // qDebug() << "correctIndexHtml" << nm;
-        dir = QDir(nm);
-
-        removeFolder(dir);
-    }
-
-
-    // same for file
-    QString urlFile;
-    GetProfile("CurrentURLList", urlFile);
-#endif
-}
-
-
 bool HTTraQt::readLangDir()
 {
-    //     QString sSheet = QString("Q { font-size: %1px; }").arg( sysFont.pointSize());
-    //     int sz = sysFont.pointSize();
-    //
-    //     if ( sz == -1) {
-    //         sz = sysFont.pixelSize();
-    //     }
-
     QString sSheet2 = QString("QMenuBar { %1; }").arg( programStyleSheet );
     bool found = false;
     QString lngDirName;
@@ -2034,7 +1945,6 @@ bool HTTraQt::getLangTable()
     }
 
     QFile langFile(langDir + fileLang);
-    //     qDebug() << langDir << fileLang;
 
     if (langFile.exists() == false) {
         QMessageBox::warning(this, translateString(_ERROR), "Language file not exists!\n\n"
@@ -2248,7 +2158,6 @@ void HTTraQt::quit()
     }
 
     writeGUISettings();
-    //     writeSettings(false);
 
     qApp->quit();
 }
@@ -3102,49 +3011,6 @@ void HTTraQt::cmdArgumentsOptions()
         cmdOpt += "o0";
     }
 
-#if 0
-    // wait time, if entered
-    QString hh, mm, ss;
-    bool okHH, okMM, okSS;
-    int  intHH, intMM, intSS;
-    intHH = intMM = intSS = 0;
-
-    hh = (*(ConfirmTab*)widgets[3]).labelHH->text(); // HH
-    mm = (*(ConfirmTab*)widgets[3]).labelMM->text(); // MM
-    ss = (*(ConfirmTab*)widgets[3]).labelSS->text(); // SS
-
-    if (hh.length() > 0) {
-        intHH = hh.toInt(&okHH);
-    }
-
-    if (intHH < 0 || intHH > 23) {
-        okHH = false;
-        intHH = 0;
-    }
-
-    if (mm.length() > 0) {
-        intMM = mm.toInt(&okMM);
-    }
-
-    if (intMM < 0 || intMM > 59) {
-        okMM = false;
-        intMM = 0;
-    }
-
-    if (ss.length() > 0) {
-        intSS = ss.toInt(&okSS);
-    }
-
-    if (intSS < 0 || intSS > 59) {
-        okSS = false;
-        intSS = 0;
-    }
-
-    if (intHH > 0 || intMM > 0 || intSS > 0) {
-        cmdOpt += "#u" + QString::number(intHH * 3600 + intMM * 60 + intSS);
-    }
-
-#endif
     //
     GetProfile("MaxTime", n);
 
