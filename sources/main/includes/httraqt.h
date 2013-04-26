@@ -276,7 +276,7 @@ class HTTraQt: public QMainWindow, public Ui_MainWindow
         QFont sysFont;
         short fontSize;
         QString programStyleSheet;
- 
+
         /*static*/
         t_InpInfo SInfo;
         t_StatsBuffer StatsBuffer[NStatsBuffer]; // interface to progres tab

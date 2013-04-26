@@ -124,9 +124,9 @@ QVariant DirModel::headerData ( int section, Qt::Orientation orientation, int ro
         switch (section) {
             case 0:
                 return mainWidget->currentWorkDir;
-//             case 1: return tr("My Size Header");
-//             case 2: return tr("My Type Header");
-//             case 3: return tr("My Modified Header");
+                //             case 1: return tr("My Size Header");
+                //             case 2: return tr("My Type Header");
+                //             case 3: return tr("My Modified Header");
             default:
                 return QVariant();
         }
@@ -264,8 +264,8 @@ HTTraQt::HTTraQt(QWidget* parent, Qt::WindowFlags flags)
 
     QFont sysFont = qApp->font();
     sysFont = sysFont;
-
-    sysFont.setPointSize(10);
+    // now it's depended from system settings ;)
+    //     sysFont.setPointSize(10);
 
     fontSize = sysFont.pointSize();
 
@@ -446,7 +446,7 @@ void HTTraQt::threadFinished(void)
     delete mth;
     mth = NULL;
 
-//     correctIndexHtml();
+    //     correctIndexHtml();
 }
 
 
@@ -2168,6 +2168,7 @@ void HTTraQt::closeEvent(QCloseEvent* ce)
     int ans = QMessageBox::question(this, translateString(_QUIT), translateString(_REALLYQUIT), QMessageBox::No | QMessageBox::Yes);
 
     if (ans == QMessageBox::Yes) {
+        ce->ignore();
         return;
     }
 
