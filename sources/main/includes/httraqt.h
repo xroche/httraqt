@@ -59,7 +59,7 @@ using namespace std;
 
 // #define HTS_URLMAXSIZE      4096
 #define PROGRAM_NAME        "HTTraQt"
-#define PROGRAM_DATE        "25 apr 2013"
+#define PROGRAM_DATE        "03 may 2013"
 #define PROGRAM_FULL_NAME   "HTTraQt Website Copier v.%s (Qt4 based)"
 
 #define LAST_ACTION         6
