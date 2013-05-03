@@ -20,6 +20,8 @@ Close
 Закрыть
 Cancel changes
 Отменить изменения
+Get from the clipboard
+Скопировать из буфера обмена
 Click to confirm
 Подтвердить
 Click to get help!
@@ -81,9 +83,9 @@ Tip: To have ALL GIF files included, use something like +www.someweb.com/*.gif. 
 Save prefs
 Сохранить настройки
 Matching links will be excluded:
-Линки, удовлетворяющие этому условию будут исключены:
+Ссылки, удовлетворяющие этому условию будут исключены:
 Matching links will be included:
-Линки, удовлетворяющие этому условию будут включены:
+Ссылки, удовлетворяющие этому условию будут включены:
 Example:
 Пример:
 gif\nWill match all GIF files
@@ -97,17 +99,17 @@ cgi\nОтловит адреса, содержащие каталоги с по�
 cgi-bin\nWill find links with folder name matching whole 'cgi-bin' string (but not cgi-bin-2, for example)
 cgi-bin\nОтловит адреса, содержащие каталог 'cgi-bin' (но не cgi-bin-2, например)
 someweb.com\nWill find links with matching sub-string such as www.someweb.com, private.someweb.com etc.
-someweb.com\nОтловит такие линки, как www.someweb.com, private.someweb.com и т.п..
+someweb.com\nОтловит такие ссылки, как www.someweb.com, private.someweb.com и т.п..
 someweb\nWill find links with matching folder sub-string such as www.someweb.com, www.someweb.edu, private.someweb.otherweb.com etc.
 someweb\nОтловит адреса типа www.someweb.com, www.someweb.edu, private.someweb.otherweb.com и т.д.\n
 www.someweb.com\nWill find links matching whole 'www.someweb.com' sub-string (but not links such as private.someweb.com/..)
 www.someweb.com\nОтловит адреса, такие как www.someweb.com/... (но не такие, как private.someweb.com/..)
 someweb\nWill find any links with matching sub-string such as www.someweb.com/.., www.test.abc/fromsomeweb/index.html, www.test.abc/test/someweb.html etc.
-someweb\nОтловит все линки такие, как www.someweb.com/.., www.test.abc/fromsomeweb/index.html, www.test.abc/test/someweb.html и т.п.
+someweb\nОтловит все ссылки такие, как www.someweb.com/.., www.test.abc/fromsomeweb/index.html, www.test.abc/test/someweb.html и т.п.
 www.test.com/test/someweb.html\nWill only find the 'www.test.com/test/someweb.html' file. Note that you have to type the complete path (URL + site path)
 www.test.com/test/someweb.html\nОтловит только www.test.com/test/someweb.html. Заметим, что необходимо указать полный адрес ресурса - хост (www.xxx.yyy) и путь (/test/someweb.html)
 All links will match
-Все линки допустимы
+Все ссылки допустимы
 Add exclusion filter
 Добавить исключающий фильтр
 Add inclusion filter
@@ -185,7 +187,7 @@ Purging files..
 Loading cache in progress..
 Идет загрузка кэша..
 Parsing HTML file (testing links)..
-Анализируем HTML файл (проверяем линки)...
+Анализируем HTML файл (проверяем ссылки)...
 Pause - Toggle [Mirror]/[Pause download] to resume operation
 Остановлено (для продолжения выберете [Зеркало]/[Приостановить закачку] )
 Finishing pending transfers - Select [Cancel] to stop now!
@@ -301,7 +303,7 @@ Max Depth
 Maximum external depth:
 Максимальная глубина внешних сайтов:
 Filters (refuse/accept links) :
-Фильтры (включить/выключить линки)
+Фильтры (включить/выключить ссылки)
 Paths
 Пути
 Save prefs
@@ -363,7 +365,7 @@ Follow external links
 Test all links in pages
 Проверять все файлы на страницах
 Try to ferret out all links
-Стараться определить все линки
+Стараться определить все ссылки
 Download HTML files first (faster)
 Загрузить вначале HTML-файлы (быстрее)
 Choose local site structure
@@ -376,6 +378,8 @@ Do not update zero size or user-erased files
 Не качать файлы, которые были однажды скачаны, даже если они нулевой длины или удалены
 Create a Start Page
 Создать начальную страницу
+Create Log files
+Создать файл отчёта
 Create a word database of all html pages
 Создать базу данных слов, содержащихся в html-страницах
 Create error logging and report files
@@ -399,11 +403,11 @@ Maксимальное число соединений
 File timeout
 Maксимальное время не активности закачки
 Cancel all links from host if timeout occurs
-В случае превышения времени ожидания отменить все линки с данного хоста
+В случае превышения времени ожидания отменить все ссылки с данного хоста
 Minimum admissible transfer rate
 Mинимально допустимая скорость закачки
 Cancel all links from host if too slow
-В случае, если хост слишком медленный, отменить все линки с данного хоста
+В случае, если хост слишком медленный, отменить все ссылки с данного хоста
 Maximum number of retries on non-fatal errors
 Maксимальное число повторных попыток, в случае не фатальных ошибок.
 Maximum size for any single HTML file
@@ -463,15 +467,15 @@ Use old HTTP/1.0 requests (limits engine power!)
 Attempt to limit retransfers through several tricks (file size test..)
 Попытка ограничить перекачку испольуя некоторые приемы (тест на размер файла..)
 Attempt to limit the number of links by skipping similar URLs (www.foo.com==foo.com, http=https ..)
-Ограничить число линков, удаляя аналогичные линки (www.foo.com==foo.com, http=https ..)
+Ограничить число линков, удаляя аналогичные ссылки (www.foo.com==foo.com, http=https ..)
 Write external links without login/password
-Сохранять внешние линки без логина/пароля
+Сохранять внешние ссылки без логина/пароля
 Write internal links without query string
-Сохранять внутренние линки усеченно (до занака ?)
+Сохранять внутренние ссылки усеченно (до занака ?)
 Get non-HTML files related to a link, eg external .ZIP or pictures
 Качать не-html файлы вблизи ссылки (напр.: внешние .ZIP или граф. файлы)
 Test all links (even forbidden ones)
-Проверять все линки (даже запрещенные к закачке)
+Проверять все ссылки (даже запрещенные к закачке)
 Try to catch all URLs (even in unknown tags/code)
 Стараться определять все URL'ы (даже в неопознанных тэгах/скриптах)
 Get HTML files first!
@@ -502,12 +506,12 @@ Global travel mode
 Глобальная мода сканирования
 These options should be modified only exceptionally
 Как правило, эти настройки изменять не следует
-Activate Debugging Mode (HTTraQt.log)
-Включить моду отладки (HTTraQt.log)
+Activate Debugging Mode (httraqt.log)
+Включить моду отладки (httraqt.log)
 Rewrite links: internal / external
-Переименовать линки: внутренние/внешние
+Переименовать ссылки: внутренние/внешние
 Flow control
-Контроль направления сканирования
+Контроль потоков
 Limits
 Ограничения
 Identity
@@ -518,8 +522,8 @@ N# connections
 N# соединений
 Abandon host if error
 Прекратить закачку с хоста, в случае ошибки
-Minimum transfer rate (B/s)
-Mинимальная скорость закачки (B/s)
+Minimum transfer rate
+Mинимальная скорость закачки
 Abandon host if too slow
 Прекратить закачку с хоста, если она слишком медленная
 Configure
@@ -581,11 +585,11 @@ Hide passwords
 Hide query strings
 Спрятать запросную часть строки (все, что после знака ?)
 Links
-Линки
+Ссылки
 Build
 Структура
-Experts Only
-Эксперт
+Experts only
+Только для экспертов
 Flow Control
 Управление закачкой
 Limits
@@ -594,14 +598,16 @@ Browser ID
 Идентификация
 Scan Rules
 Фильтры
+Scan rulez
+Фильтры
 Spider
 Качалка
 Log, Index, Cache
 Лог, Индекс. Кэш
 Proxy
 Прокси
-MIME Types
-MIME Types (Типы файлов)
+MIME types
+MIME (Типы файлов)
 Do you really want to quit HTTraQt Website Copier?
 Вы действительно хотите завершить работу с программой?
 Do not connect to a provider (already connected)
@@ -629,9 +635,9 @@ Please adjust connection parameters if necessary,\nthen press FINISH to launch t
 Save settings only, do not launch download now.
 Только сохранить установки, не начинать закачку.
 On hold
-Задержка
+Удерживать
 Transfer scheduled for: (hh/mm/ss)
-Время скачивания: (hh/mm/ss)
+Ограничить время скачивания: (hh/mm/ss)
 Start
 Начать!
 Connect to provider (RAS)
@@ -815,7 +821,7 @@ Login
 Password
 Пароль:
 Forms or complex links:
-Сложные линки:
+Сложные ссылки:
 Capture URL...
 Засечь URL...
 Enter URL address(es) here
@@ -889,7 +895,7 @@ More information:
 Welcome to HTTraQt Website Copier!\n\nPlease click on the NEXT button to\n\n- start a new project\n- or resume a partial download
 Добро пожаловать в программу HTTraQt Website Copier!\n\nПожалуйста нажмите кнопку ДАЛЕЕ для того, чтобы\n\n- начать новый проект\n- или возобновить частичную закачку
 File names with extension:\nFile names containing:\nThis file name:\nFolder names containing:\nThis folder name:\nLinks on this domain:\nLinks on domains containing:\nLinks from this host:\nLinks containing:\nThis link:\nALL LINKS
-Имена файлов с раширением:\nИмена файлов, содержащие:\nЭтот файл:\nИмена фолдеров содержат:\nЭтот фолдер:\nЛинки из этого домена:\nЛинки из доменов, содержащие:\nЛинки из этого хоста:\nЛинки содержащие:\nЭтот линк:\nВСЕ ЛИНКИ
+Имена файлов с раширением:\nИмена файлов, содержащие:\nЭтот файл:\nИмена фолдеров содержат:\nЭтот фолдер:\nСсылки из этого домена:\nСсылки из доменов, содержащие:\nСсылки из этого хоста:\nСсылки содержащие:\nЭтот линк:\nВСЕ ЛИНКИ
 Show all\nHide debug\nHide infos\nHide debug and infos
 Показать все\nСпрятать отладку\nСпрятать инфо\nСпрятать отладку и инфо
 Site-structure (default)\nHtml in web/,       images/other files in web/images/\nHtml in web/html,   images/other in web/images\nHtml in web/,       images/other in web/\nHtml in web/,       images/other in web/xxx, where xxx is the file extension\nHtml in web/html,   images/other in web/xxx\nSite-structure, without www.domain.xxx/\nHtml in site_name/, images/other files in site_name/images/\nHtml in site_name/html, images/other in site_name/images\nHtml in site_name/, images/other in site_name/\nHtml in site_name/, images/other in site_name/xxx\nHtml in site_name/html, images/other in site_name/xxx\nAll files in web/, with random names (gadget !)\nAll files in site_name/, with random names (gadget !)\nUser-defined structure..
@@ -907,7 +913,7 @@ no robots.txt rules\nrobots.txt except wizard\nfollow robots.txt rules
 normal\nextended\ndebug
 Обычная\nрасширенная\nотладка
 Download web site(s)\nDownload web site(s) + questions\nGet individual files\nDownload all sites in pages (multiple mirror)\nTest links in pages (bookmark test)\n* Continue interrupted download\n* Update existing download
-Загрузить сайт(ы)\nЗагрузить сайт(ы) +вопросы\nЗагрузить отдельные файлы\nЗагрузить все сайты со страницы (несколько зеркал)\nТестировать линки со страницы (тест закладок)\n* Продолжить прерванную загрузку\n* Обновить существующую закачку
+Загрузить сайт(ы)\nЗагрузить сайт(ы) +вопросы\nЗагрузить отдельные файлы\nЗагрузить все сайты со страницы (несколько зеркал)\nТестировать ссылки со страницы (тест закладок)\n* Продолжить прерванную загрузку\n* Обновить существующую закачку
 Relative URI / Absolute URL (default)\nAbsolute URL / Absolute URL\nAbsolute URI / Absolute URL\nOriginal URL / Original URL
 Относительный URI / Абсолютный URL (по-умолчанию)\nАбсолютный URL / Абсолютный URL\nАбсолютный URI / Абсолютный URL\nПервоначальный URL / Первоначальный URL
 Open Source offline browser

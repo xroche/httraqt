@@ -19,6 +19,7 @@ make httraqt_rpm
 
 Version history
 
+1.0.10, fixed russian language file
 1.0.9, font size for all widgets depended from system font size
 1.0.8, one styleSheet/same font size for all widgets
 1.0.7, fixed problems with font size
