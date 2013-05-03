@@ -377,7 +377,7 @@ Do not update zero size or user-erased files
 Create a Start Page
 Создать начальную страницу
 Create a word database of all html pages
-уПЪДБФШ ВБЪХ ДБООЩИ УМПЧ, УПДЕТЦБЭЙИУС Ч html-УФТБОЙГБИ
+Создать базу данных слов, содержащихся в html-страницах
 Create error logging and report files
 Создать лог файлы с информацией о работе и ошибках
 Generate DOS 8-3 filenames ONLY
@@ -421,7 +421,7 @@ Maximum transfer rate
 Maximum connections/seconds (avoid server overload)
 Макс. количество соединений в секунду (не перегружать сервер)
 Maximum number of links that can be tested (not saved!)
-нБЛУЙНБМШОПЕ ЮЙУМП ФЕУФЙТХЕНЩИ МЙОЛПЧ (ФЕУФЙТХЕНЩИ, Б ОЕ УПИТБОСЕНЩИ!)
+Максимальное число тестируемых линков (тестируемых, а не сохраняемых!)
 Browser identity
 Идентификация броузера (строка User-Agent)
 Comment to be placed in each HTML file
@@ -485,7 +485,7 @@ Do not re-download locally erased files
 Make an index
 Создать индекс
 Make a word database
-уПЪДБФШ ВБЪХ ДБООЩИ УМПЧ
+Создать базу данных слов
 Log files
 Log файлы
 DOS names (8+3)
@@ -573,7 +573,7 @@ Force old HTTP/1.0 requests (no 1.1)
 Max connections / seconds
 Макс. число соединений/сек.
 Maximum number of links
-нБЛУЙНБМШОПЕ ЮНУМП МЙОЛПЧ
+Максимальное число ссылок
 Pause after downloading..
 Пауза после загрузки...
 Hide passwords
@@ -631,7 +631,7 @@ Save settings only, do not launch download now.
 On hold
 Задержка
 Transfer scheduled for: (hh/mm/ss)
-Ждем до: (hh/mm/ss)
+Время скачивания: (hh/mm/ss)
 Start
 Начать!
 Connect to provider (RAS)
