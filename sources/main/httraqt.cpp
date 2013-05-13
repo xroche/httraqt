@@ -2418,7 +2418,7 @@ void HTTraQt::gOptions(bool dialog)
 
     if (dialog == true) {
         oDia = new OptionsDialog(this);
-        oDia->setFont(sysFont);
+//         oDia->setFont(sysFont);
         oDia->exec();
     }
 

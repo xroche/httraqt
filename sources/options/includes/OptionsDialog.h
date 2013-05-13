@@ -109,7 +109,7 @@ class OptionsDialog: public QDialog, public Ui_OptionsDialog
         void switchPages();
 
     private:
-        QWidget* parWidget;
+        HTTraQt*        parent;
         optionsBuild*   pBuild;
         optionsBrowser* pBrowser;
         optionsFlow*    pFlow;

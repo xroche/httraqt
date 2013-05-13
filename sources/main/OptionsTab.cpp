@@ -242,7 +242,7 @@ void OptionsTab::onURLList()
 
 void OptionsTab::onSetOptions()
 {
-    OptionsDialog *oDia = new OptionsDialog(this);
+    OptionsDialog *oDia = new OptionsDialog(parent);
     //     oDia->setFont(parent->systemFont);
     oDia->exec();
 }

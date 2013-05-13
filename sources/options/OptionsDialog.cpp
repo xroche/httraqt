@@ -25,14 +25,12 @@
 #include "./includes/OptionsDialog.h"
 
 
-extern HTTraQt* mainWidget;
-
 OptionsDialog::OptionsDialog(QWidget* parent, Qt::WFlags fl)
     : QDialog(parent, fl)
 {
     setupUi(this);
 
-    parWidget = parent;
+    this->parent = (HTTraQt*)parent;
 
     _tabTextInfos.clear();
 
@@ -40,7 +38,7 @@ OptionsDialog::OptionsDialog(QWidget* parent, Qt::WFlags fl)
             buttonExperts << buttonMime << buttonFlow << buttonSpider << buttonBrowser << buttonLog;
 
     headers.resize(buttons.size());
-
+    
     for (int i = 0; i < buttons.size(); i++) {
         headers[i] = buttons[i]->text();
         buttons[i]->setText(translateString(headers[i]));
@@ -102,7 +100,7 @@ OptionsDialog::OptionsDialog(QWidget* parent, Qt::WFlags fl)
 
 void OptionsDialog::setFontForWidgets(void)
 {
-    QFont f = mainWidget->sysFont;
+    QFont f = parent->sysFont;
 
     setFont(f);
 
@@ -117,6 +115,10 @@ void OptionsDialog::setFontForWidgets(void)
     pLog->setFont(f);
     pSpider->setFont(f);
     pMime->setFont(f);
+    
+    QString sSheet = QString().sprintf("font-size: %dpt", parent->fontSize + 4);
+     
+    labelMain->setStyleSheet(sSheet);
 }
 
 
@@ -124,7 +126,7 @@ void OptionsDialog::initOptions()
 {
     QVector<options>::iterator iopt;
 
-    for (iopt = mainWidget->prOptions.begin(); iopt != mainWidget->prOptions.end(); ++iopt) {
+    for (iopt = parent->prOptions.begin(); iopt != parent->prOptions.end(); ++iopt) {
         QVector<trWidgets>::iterator ivec;
         bool found = false;
 
@@ -147,7 +149,7 @@ void OptionsDialog::getFromGUI()
 {
     QVector<options>::iterator iopt;
 
-    for (iopt = mainWidget->prOptions.begin(); iopt != mainWidget->prOptions.end(); ++iopt) {
+    for (iopt = parent->prOptions.begin(); iopt != parent->prOptions.end(); ++iopt) {
         QVector<trWidgets>::iterator ivec;
         bool found = false;
 
@@ -339,7 +341,7 @@ void OptionsDialog::setToGUI()
 
 void OptionsDialog::onHelp()
 {
-    QDesktopServices::openUrl(QUrl::fromLocalFile(qPrintable( mainWidget->helpDir + "/step9.html")));
+    QDesktopServices::openUrl(QUrl::fromLocalFile(qPrintable( parent->helpDir + "/step9.html")));
 }
 
 
@@ -360,7 +362,8 @@ void OptionsDialog::switchPages()
     }
 
     pages[n]->show();
-    label->setText(translateString(headers[n]));
+    labelMain->setText(translateString(headers[n]));
+
 
     for (int i = 0; i < buttons.size(); i++) {
         disconnect(buttons[i], SIGNAL(toggled(bool)), this, SLOT(switchPages()));
@@ -388,22 +391,22 @@ void OptionsDialog::switchPages()
 void OptionsDialog::onResetDefOptions()
 {
     //     getFromGUI();
-    mainWidget->resetDefaultOptions();
-    mainWidget->writeSettings(true);
+    parent->resetDefaultOptions();
+    parent->writeSettings(true);
 }
 
 
 void OptionsDialog::onSaveDefOptions()
 {
     getFromGUI();
-    mainWidget->writeSettings(true);
+    parent->writeSettings(true);
 }
 
 
 void OptionsDialog::onOk()
 {
     getFromGUI();
-    mainWidget->writeSettings(false); // project settings
+    parent->writeSettings(false); // project settings
 
     reject();
 }
