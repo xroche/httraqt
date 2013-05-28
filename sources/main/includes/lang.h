@@ -73,7 +73,7 @@
 #define _CREATE_LOG         "Create Log files"
 #define _MAKE_INDEX         "Make an index"
 #define _MAKE_WORD_INDEX    "Make a word database"
-
+ 
 #define LISTDEF_1 "File names with extension:\nFile names containing:\nThis file name:\nFolder names containing:\nThis folder name:\nLinks on this domain:\nLinks on domains containing:\nLinks from this host:\nLinks containing:\nThis link:\nALL LINKS"
 #define LISTDEF_2 "Show all\nHide debug\nHide infos\nHide debug and infos"
 #define LISTDEF_3 "Site-structure (default)\nHtml in web/,       images/other files in web/images/\nHtml in web/html,   images/other in web/images\nHtml in web/,       images/other in web/\nHtml in web/,       images/other in web/xxx, where xxx is the file extension\nHtml in web/html,   images/other in web/xxx\nSite-structure, without www.domain.xxx/\nHtml in site_name/, images/other files in site_name/images/\nHtml in site_name/html, images/other in site_name/images\nHtml in site_name/, images/other in site_name/\nHtml in site_name/, images/other in site_name/xxx\nHtml in site_name/html, images/other in site_name/xxx\nAll files in web/, with random names (gadget !)\nAll files in site_name/, with random names (gadget !)\nUser-defined structure.."
@@ -85,8 +85,8 @@
 #define LISTDEF_9 "normal\nextended\ndebug"
 #define LISTDEF_10 "Download web site(s)\nDownload web site(s) + questions\nGet individual files\nDownload all sites in pages (multiple mirror)\nTest links in pages (bookmark test)\n* Continue interrupted download\n* Update existing download"
 #define LISTDEF_11 "Relative URI / Absolute URL (default)\nAbsolute URL / Absolute URL\nAbsolute URI / Absolute URL\nOriginal URL / Original URL"
-
-
+ 
+ 
 #define _MOD00              "- Mirroring Mode -\n\nEnter address(es) in URL box"
 #define _MOD01              "- Interactive Wizard Mode (questions) -\n\nEnter address(es) in URL box"
 #define _MOD02              "- File Download Mode -\n\nEnter file address(es) in URL box"
@@ -94,8 +94,8 @@
 #define _MOD04              "- Link Testing Mode -\n\nEnter Web address(es) with links to test in URL box"
 #define _MOD05              "- Update Mode -\n\nVerify address(es) in URL box, check parameters if necessary then click on 'NEXT' button"
 #define _MOD06              "- Resume Mode (Interrupted Operation) -\n\nVerify address(es) in URL box, check parameters if necessary then click on 'NEXT' button"
-
-
+ 
+ 
 #define _OK                 "OK"
 #define _CANCEL             "Cancel"
 #define _EXIT               "Exit"
@@ -312,7 +312,7 @@
 #define _SAVE              "Save"
 #define _I54               "Max transfer rate"
 #define _I55               "Follow robots.txt"
-
+ 
 #define _LINKS             "Links"
 #define _IOPT3             "Experts Only"
 #define _IOPT4             "Flow Control"
@@ -444,7 +444,7 @@
 #define _X2                "Freeze Window"
 #define _X3                "More information:"
 #define _Y1                "Welcome to HTTraQt Website Copier!\n\nPlease click on the NEXT button to\n\n- start a new project\n- or resume a partial download"
-
+ 
 #define _OSFWB             "Open Source offline browser"
 #define _METADESC          "Website Copier/Offline Browser. Copy remote websites to your computer. Free."
 #define _METAKEYW          "httrack, winhttrack, webhttrack, offline browser"
@@ -458,6 +458,6 @@
 #define _CANCLSWND         "You can now close this window"
 #define _SERVEND           "Server terminated"
 #define _FATALERR          "A fatal error has occured during this mirror"
-
-
+ 
+ 
 #endif

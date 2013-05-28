@@ -610,6 +610,7 @@ int __cdecl htsshow_loop(t_hts_callbackarg *carg, httrackp *opt, lien_back* back
                                     }
 
                                     break;
+
                                 case 1:
 
                                     if (back[i].status == STATUS_WAIT_HEADERS) {
@@ -640,6 +641,7 @@ int __cdecl htsshow_loop(t_hts_callbackarg *carg, httrackp *opt, lien_back* back
                                     }
 
                                     break;
+
                                 default:
 
                                     if (back[i].status == STATUS_READY) { // prêt
@@ -737,18 +739,23 @@ int __cdecl htsshow_loop(t_hts_callbackarg *carg, httrackp *opt, lien_back* back
                         case 0:
                             sprintf(tmp, "parsing HTML file (%d%%)", parsing);
                             break;
+
                         case 1:
                             sprintf(tmp, "parsing HTML file: testing links (%d%%)", parsing);
                             break;
+
                         case 2:
                             sprintf(tmp, "purging files");
                             break;
+
                         case 3:
                             sprintf(tmp, "loading cache");
                             break;
+
                         case 4:
                             sprintf(tmp, "waiting (scheduler)");
                             break;
+
                         case 5:
                             sprintf(tmp, "waiting (throttle)");
                             break;

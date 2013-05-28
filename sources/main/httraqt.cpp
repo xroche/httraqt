@@ -124,6 +124,7 @@ QVariant DirModel::headerData ( int section, Qt::Orientation orientation, int ro
         switch (section) {
             case 0:
                 return mainWidget->currentWorkDir;
+
                 //             case 1: return tr("My Size Header");
                 //             case 2: return tr("My Type Header");
                 //             case 3: return tr("My Modified Header");
@@ -1167,159 +1168,236 @@ void HTTraQt::resetDefaultOptions()
 {
     prOptions.clear();
 
-    prOptions << (options) {"Near", INTEGER, 0
+    prOptions << (options) {
+        "Near", INTEGER, 0
     };
-    prOptions << (options) {"ParseAll", INTEGER, 1
+    prOptions << (options) {
+        "ParseAll", INTEGER, 1
     };
-    prOptions << (options) {"Test", INTEGER, 0
+    prOptions << (options) {
+        "Test", INTEGER, 0
     };
-    prOptions << (options) {"HTMLFirst", INTEGER, 0
+    prOptions << (options) {
+        "HTMLFirst", INTEGER, 0
     };
-    prOptions << (options) {"Dos", INTEGER, 0
+    prOptions << (options) {
+        "Dos", INTEGER, 0
     };
-    prOptions << (options) {"ISO9660", INTEGER, 0
+    prOptions << (options) {
+        "ISO9660", INTEGER, 0
     };
-    prOptions << (options) {"NoErrorPages", INTEGER, 0
+    prOptions << (options) {
+        "NoErrorPages", INTEGER, 0
     };
-    prOptions << (options) {"NoExternalPages", INTEGER, 0
+    prOptions << (options) {
+        "NoExternalPages", INTEGER, 0
     };
-    prOptions << (options) {"NoPwdInPages", INTEGER, 0
+    prOptions << (options) {
+        "NoPwdInPages", INTEGER, 0
     };
-    prOptions << (options) {"NoQueryStrings", INTEGER, 0
+    prOptions << (options) {
+        "NoQueryStrings", INTEGER, 0
     };
-    prOptions << (options) {"NoPurgeOldFiles", INTEGER, 0
+    prOptions << (options) {
+        "NoPurgeOldFiles", INTEGER, 0
     };
-    prOptions << (options) {"Build", INTEGER, 0
+    prOptions << (options) {
+        "Build", INTEGER, 0
     };
-    prOptions << (options) {"WildCardFilters", TEXT, "+*.png +*.gif +*.jpg +*.css +*.js -ad.doubleclick.net/*"
+    prOptions << (options) {
+        "WildCardFilters", TEXT, "+*.png +*.gif +*.jpg +*.css +*.js -ad.doubleclick.net/*"
     };
-    prOptions << (options) {"Depth", INTEGER, -1
+    prOptions << (options) {
+        "Depth", INTEGER, -1
     };
-    prOptions << (options) {"ExtDepth", INTEGER, 0
+    prOptions << (options) {
+        "ExtDepth", INTEGER, 0
     };
-    prOptions << (options) {"CurrentAction", INTEGER, 0
+    prOptions << (options) {
+        "CurrentAction", INTEGER, 0
     };
-    prOptions << (options) {"MaxHtml", INTEGER, 0
+    prOptions << (options) {
+        "MaxHtml", INTEGER, 0
     };
-    prOptions << (options) {"MaxOther", INTEGER, 0
+    prOptions << (options) {
+        "MaxOther", INTEGER, 0
     };
-    prOptions << (options) {"MaxAll", INTEGER, 0
+    prOptions << (options) {
+        "MaxAll", INTEGER, 0
     };
-    prOptions << (options) {"MaxWait", INTEGER, 0
+    prOptions << (options) {
+        "MaxWait", INTEGER, 0
     };
-    prOptions << (options) {"MaxTime", INTEGER, 120
+    prOptions << (options) {
+        "MaxTime", INTEGER, 120
     };
-    prOptions << (options) {"MaxRate", INTEGER, -1
+    prOptions << (options) {
+        "MaxRate", INTEGER, -1
     };
-    prOptions << (options) {"MaxConn", INTEGER, -1
+    prOptions << (options) {
+        "MaxConn", INTEGER, -1
     };
-    prOptions << (options) {"MaxLinks", INTEGER, -1
+    prOptions << (options) {
+        "MaxLinks", INTEGER, -1
     };
-    prOptions << (options) {"Proxy", TEXT, ""
+    prOptions << (options) {
+        "Proxy", TEXT, ""
     };
-    prOptions << (options) {"CurrentUrl", TEXT, ""
+    prOptions << (options) {
+        "CurrentUrl", TEXT, ""
     };
-    prOptions << (options) {"CurrentURLList", TEXT, ""
+    prOptions << (options) {
+        "CurrentURLList", TEXT, ""
     };
-    prOptions << (options) {"Category", TEXT, ""
+    prOptions << (options) {
+        "Category", TEXT, ""
     };
-    prOptions << (options) {"BuildString", TEXT, "%h%p/%n%q.%t"
+    prOptions << (options) {
+        "BuildString", TEXT, "%h%p/%n%q.%t"
     };
-    prOptions << (options) {"UseHTTPProxyForFTP", INTEGER, 0
+    prOptions << (options) {
+        "UseHTTPProxyForFTP", INTEGER, 0
     };
-    prOptions << (options) {"PrimaryScan", INTEGER, 3
+    prOptions << (options) {
+        "PrimaryScan", INTEGER, 3
     };
-    prOptions << (options) {"Debug", INTEGER, 0
+    prOptions << (options) {
+        "Debug", INTEGER, 0
     };
-    prOptions << (options) {"UserID", TEXT, "Mozilla/5.0 (%s; rv:17.0.1) Gecko/20100101 Firefox/17.0.1"
+    prOptions << (options) {
+        "UserID", TEXT, "Mozilla/5.0 (%s; rv:17.0.1) Gecko/20100101 Firefox/17.0.1"
     };
-    prOptions << (options) {"osID", TEXT, "X11; U; Linux i686; I"
+    prOptions << (options) {
+        "osID", TEXT, "X11; U; Linux i686; I"
     };
-    prOptions << (options) {"Travel", INTEGER, 1
+    prOptions << (options) {
+        "Travel", INTEGER, 1
     };
-    prOptions << (options) {"GlobalTravel", INTEGER, 0
+    prOptions << (options) {
+        "GlobalTravel", INTEGER, 0
     };
-    prOptions << (options) {"RewriteLinks", INTEGER, 0
+    prOptions << (options) {
+        "RewriteLinks", INTEGER, 0
     };
-    prOptions << (options) {"Footer", TEXT, "<!-- Mirrored from %s%s by HTTraQt Website Copier/1.x [Karbofos 2010-2012] %s -->"
+    prOptions << (options) {
+        "Footer", TEXT, "<!-- Mirrored from %s%s by HTTraQt Website Copier/1.x [Karbofos 2010-2012] %s -->"
     };
-    prOptions << (options) {"Cache", INTEGER, 1
+    prOptions << (options) {
+        "Cache", INTEGER, 1
     };
-    prOptions << (options) {"TimeOut", INTEGER, -1
+    prOptions << (options) {
+        "TimeOut", INTEGER, -1
     };
-    prOptions << (options) {"Sockets", INTEGER, 8
+    prOptions << (options) {
+        "Sockets", INTEGER, 8
     };
-    prOptions << (options) {"Retry", INTEGER, 3
+    prOptions << (options) {
+        "Retry", INTEGER, 3
     };
-    prOptions << (options) {"KeepAlive", INTEGER, 1
+    prOptions << (options) {
+        "KeepAlive", INTEGER, 1
     };
-    prOptions << (options) {"RemoveTimeout", INTEGER, 0
+    prOptions << (options) {
+        "RemoveTimeout", INTEGER, 0
     };
-    prOptions << (options) {"RemoveRateout", INTEGER, 0
+    prOptions << (options) {
+        "RemoveRateout", INTEGER, 0
     };
-    prOptions << (options) {"RateOut", INTEGER, 0
+    prOptions << (options) {
+        "RateOut", INTEGER, 0
     };
-    prOptions << (options) {"StoreAllInCache", INTEGER, 0
+    prOptions << (options) {
+        "StoreAllInCache", INTEGER, 0
     };
-    prOptions << (options) {"MIMEDefsMime1", TEXT, ""
+    prOptions << (options) {
+        "MIMEDefsMime1", TEXT, ""
     };
-    prOptions << (options) {"MIMEDefsMime2", TEXT, ""
+    prOptions << (options) {
+        "MIMEDefsMime2", TEXT, ""
     };
-    prOptions << (options) {"MIMEDefsMime3", TEXT, ""
+    prOptions << (options) {
+        "MIMEDefsMime3", TEXT, ""
     };
-    prOptions << (options) {"MIMEDefsMime4", TEXT, ""
+    prOptions << (options) {
+        "MIMEDefsMime4", TEXT, ""
     };
-    prOptions << (options) {"MIMEDefsMime5", TEXT, ""
+    prOptions << (options) {
+        "MIMEDefsMime5", TEXT, ""
     };
-    prOptions << (options) {"MIMEDefsMime6", TEXT, ""
+    prOptions << (options) {
+        "MIMEDefsMime6", TEXT, ""
     };
-    prOptions << (options) {"MIMEDefsMime7", TEXT, ""
+    prOptions << (options) {
+        "MIMEDefsMime7", TEXT, ""
     };
-    prOptions << (options) {"MIMEDefsMime8", TEXT, ""
+    prOptions << (options) {
+        "MIMEDefsMime8", TEXT, ""
     };
-    prOptions << (options) {"MIMEDefsExt1", TEXT, ""
+    prOptions << (options) {
+        "MIMEDefsExt1", TEXT, ""
     };
-    prOptions << (options) {"MIMEDefsExt2", TEXT, ""
+    prOptions << (options) {
+        "MIMEDefsExt2", TEXT, ""
     };
-    prOptions << (options) {"MIMEDefsExt3", TEXT, ""
+    prOptions << (options) {
+        "MIMEDefsExt3", TEXT, ""
     };
-    prOptions << (options) {"MIMEDefsExt4", TEXT, ""
+    prOptions << (options) {
+        "MIMEDefsExt4", TEXT, ""
     };
-    prOptions << (options) {"MIMEDefsExt5", TEXT, ""
+    prOptions << (options) {
+        "MIMEDefsExt5", TEXT, ""
     };
-    prOptions << (options) {"MIMEDefsExt6", TEXT, ""
+    prOptions << (options) {
+        "MIMEDefsExt6", TEXT, ""
     };
-    prOptions << (options) {"MIMEDefsExt7", TEXT, ""
+    prOptions << (options) {
+        "MIMEDefsExt7", TEXT, ""
     };
-    prOptions << (options) {"MIMEDefsExt8", TEXT, ""
+    prOptions << (options) {
+        "MIMEDefsExt8", TEXT, ""
     };
-    prOptions << (options) {"NoRecatch", INTEGER, 0
+    prOptions << (options) {
+        "NoRecatch", INTEGER, 0
     };
-    prOptions << (options) {"Log", INTEGER, 1
+    prOptions << (options) {
+        "Log", INTEGER, 1
     };
-    prOptions << (options) {"Index", INTEGER, 1
+    prOptions << (options) {
+        "Index", INTEGER, 1
     };
-    prOptions << (options) {"WordIndex", INTEGER, 0
+    prOptions << (options) {
+        "WordIndex", INTEGER, 0
     };
-    prOptions << (options) {"LogType", INTEGER, 0
+    prOptions << (options) {
+        "LogType", INTEGER, 0
     };
-    prOptions << (options) {"URLHack", INTEGER, 1
+    prOptions << (options) {
+        "URLHack", INTEGER, 1
     };
-    prOptions << (options) {"Cookies", INTEGER, 1
+    prOptions << (options) {
+        "Cookies", INTEGER, 1
     };
-    prOptions << (options) {"UpdateHack", INTEGER, 1
+    prOptions << (options) {
+        "UpdateHack", INTEGER, 1
     };
-    prOptions << (options) {"ParseJava", INTEGER, 1
+    prOptions << (options) {
+        "ParseJava", INTEGER, 1
     };
-    prOptions << (options) {"TolerantRequests", INTEGER, 0
+    prOptions << (options) {
+        "TolerantRequests", INTEGER, 0
     };
-    prOptions << (options) {"HTTP10", INTEGER, 0
+    prOptions << (options) {
+        "HTTP10", INTEGER, 0
     };
-    prOptions << (options) {"CheckType", INTEGER, 1
+    prOptions << (options) {
+        "CheckType", INTEGER, 1
     };
-    prOptions << (options) {"FollowRobotsTxt", INTEGER, 2
+    prOptions << (options) {
+        "FollowRobotsTxt", INTEGER, 2
     };
-    prOptions << (options) {"ProxyPort", INTEGER, 21
+    prOptions << (options) {
+        "ProxyPort", INTEGER, 21
     };
 }
 
@@ -1387,81 +1465,107 @@ QString HTTraQt::getLocaleString()
         case QLocale::Bulgarian:
             res = "Bulgarian";
             break;
+
         case QLocale::Spanish:
             res = "Castellano";
             break;
+
         case QLocale::Czech:
             res = "Česky";
             break;
+
         case QLocale::Chinese:
             res = "Chinese-Simplified";
             break;
+
         case QLocale::Danish:
             res = "Dansk";
             break;
+
         case QLocale::German:
             res = "Deutsch";
             break;
+
         case QLocale::Estonian:
             res = "Eesti";
             break;
+
         case QLocale::C:
             res = "English";
             break;
+
         case QLocale::Finnish:
             res = "Finnish";
             break;
+
         case QLocale::French:
             res = "Français";
             break;
+
         case QLocale::Greek:
             res = "Greek";
             break;
+
         case QLocale::Italian:
             res = "Italiano";
             break;
+
         case QLocale::Japanese:
             res = "Japanese";
             break;
+
         case QLocale::Hungarian:
             res = "Magyar";
             break;
+
         case QLocale::Netherlands:
             res = "Nederlands";
             break;
+
         case QLocale::NorwegianNynorsk:
             res = "Norsk";
             break;
+
         case QLocale::Polish:
             res = "Polski";
             break;
+
         case QLocale::Brazil:
             res = "Português-Brasil";
             break;
+
         case QLocale::Portuguese:
             res = "Português";
             break;
+
         case QLocale::Romanian:
             res = "Romanian";
             break;
+
         case QLocale::Russian:
             res = "Russian";
             break;
+
         case QLocale::Slovak:
             res = "Slovak";
             break;
+
         case QLocale::Slovenian:
             res = "Slovenian";
             break;
+
         case QLocale::Swedish:
             res = "Svenska";
             break;
+
         case QLocale::Turkish:
             res = "Turkish";
             break;
+
         case QLocale::Ukrainian:
             res = "Ukrainian";
             break;
+
         default:
             res = "English";
             break;
@@ -1579,6 +1683,7 @@ void HTTraQt::activatePage(int pageNum)
             menuLog->setEnabled(false);
             break;
         }
+
         case 1: { // new project tab or select project
             (*(NewProjTab*)widgets[1]).editBasePath->setText(currentWorkDir);
             (*(NewProjTab*)widgets[1]).selectProj(currentProject);
@@ -1592,6 +1697,7 @@ void HTTraQt::activatePage(int pageNum)
             menuLog->setEnabled(false);
             break;
         }
+
         case 2: { // options tab
             if (currentTab == 1) {   // prüfe, ob die parameter i.o. sind: aus NewProjTab
                 if ((*(NewProjTab*)widgets[1]).testIt() == false) {   // projektname muss vorhanden sein
@@ -1631,6 +1737,7 @@ void HTTraQt::activatePage(int pageNum)
             menuLog->setEnabled(false);
             break;
         }
+
         case 3: { // confirm tab with delay time
             if (currentTab == 2) {   // prüfe, ob die parameter i.o. sind: aus OptionsTab
                 if ((*(OptionsTab*)widgets[2]).testIt() == false) {    // die url liste muss vorhanden sein
@@ -1662,6 +1769,7 @@ void HTTraQt::activatePage(int pageNum)
             menuPreferences->setEnabled(true);
             break;
         }
+
         case 4: { // progress tab
 
             currentTab = 4;
@@ -1677,6 +1785,7 @@ void HTTraQt::activatePage(int pageNum)
 
             break;
         }
+
         case 5: { // log tab
             currentTab = 5;
 
@@ -1688,6 +1797,7 @@ void HTTraQt::activatePage(int pageNum)
             menuPreferences->setEnabled(true);
             break;
         }
+
         default:
             break;
     }
@@ -2418,7 +2528,7 @@ void HTTraQt::gOptions(bool dialog)
 
     if (dialog == true) {
         oDia = new OptionsDialog(this);
-//         oDia->setFont(sysFont);
+        //         oDia->setFont(sysFont);
         oDia->exec();
     }
 

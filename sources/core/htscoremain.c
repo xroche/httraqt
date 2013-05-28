@@ -985,11 +985,13 @@ HTSEXT_API int hts_main2(int argc, char **argv, httrackp *opt)
                         case '-':
                         case '\0':
                             break;
+
                             //
                         case 'h':
                             help(argv[0], 0);
                             htsmain_free();
                             return 0;   // déja fait normalement
+
                             //
                         case 'g':    // récupérer un (ou plusieurs) fichiers isolés
                             opt->wizard = 2;           // le wizard on peut plus s'en passer..
@@ -1002,16 +1004,19 @@ HTSEXT_API int hts_main2(int argc, char **argv, httrackp *opt)
                             opt->accept_cookie = 0;    // pas de cookies
                             opt->robots = 0;           // pas de robots
                             break;
+
                         case 'w':
                             opt->wizard = 2;  // wizard 'soft' (ne pose pas de questions)
                             opt->travel = 0;
                             opt->seeker = 1;
                             break;
+
                         case 'W':
                             opt->wizard = 1;  // Wizard-Help (pose des questions)
                             opt->travel = 0;
                             opt->seeker = 1;
                             break;
+
                         case 'r':                      // n'est plus le recurse get bestial mais wizard itou!
 
                             if (isdigit((unsigned char) * (com + 1))) {
@@ -1025,6 +1030,7 @@ HTSEXT_API int hts_main2(int argc, char **argv, httrackp *opt)
                             }
 
                             break;
+
                             /*
                                       case 'r': opt->wizard=0;
                                         if (isdigit((unsigned char)*(com+1))) {
@@ -1039,53 +1045,68 @@ HTSEXT_API int hts_main2(int argc, char **argv, httrackp *opt)
                         case 'a': /*if (opt->depth==9999) opt->depth=3;*/
                             opt->travel = 0 + (opt->travel & 256);
                             break;
+
                         case 'd': /*if (opt->depth==9999) opt->depth=3;*/
                             opt->travel = 1 + (opt->travel & 256);
                             break;
+
                         case 'l': /*if (opt->depth==9999) opt->depth=3;*/
                             opt->travel = 2 + (opt->travel & 256);
                             break;
+
                         case 'e': /*if (opt->depth==9999) opt->depth=3;*/
                             opt->travel = 7 + (opt->travel & 256);
                             break;
+
                         case 't':
                             opt->travel |= 256;
                             break;
+
                         case 'n':
                             opt->nearlink = 1;
                             break;
+
                         case 'x':
                             opt->external = 1;
                             break;
+
                             //
                         case 'U':
                             opt->seeker = 2;
                             break;
+
                         case 'D':
                             opt->seeker = 1;
                             break;
+
                         case 'S':
                             opt->seeker = 0;
                             break;
+
                         case 'B':
                             opt->seeker = 3;
                             break;
+
                             //
                         case 'Y':
                             opt->mirror_first_page = 1;
                             break;
+
                             //
                         case 'q':
                         case 'i':
                             opt->quiet = 1;
                             break;
+
                             //
                         case 'Q':
                             httrack_logmode = 0;
                             break;
+
                         case 'v':
                             httrack_logmode = 1;
                             break;
+
                         case 'f':
                             httrack_logmode = 2;
 
@@ -1098,6 +1119,7 @@ HTSEXT_API int hts_main2(int argc, char **argv, httrackp *opt)
                             }
 
                             break;
+
                             //
                             //case 'A': opt->urlmode=1; break;
                             //case 'R': opt->urlmode=2; break;
@@ -1134,6 +1156,7 @@ HTSEXT_API int hts_main2(int argc, char **argv, httrackp *opt)
                             }
 
                             break;
+
                             //
                         case 'p':
                             sscanf(com + 1, "%d", &opt->getmode);
@@ -1143,6 +1166,7 @@ HTSEXT_API int hts_main2(int argc, char **argv, httrackp *opt)
                             }
 
                             break;
+
                             //
                         case 'G':
                             sscanf(com + 1, LLintP, &opt->fragment);
@@ -1152,6 +1176,7 @@ HTSEXT_API int hts_main2(int argc, char **argv, httrackp *opt)
                             }
 
                             break;
+
                         case 'M':
                             sscanf(com + 1, LLintP, &opt->maxsite);
 
@@ -1160,6 +1185,7 @@ HTSEXT_API int hts_main2(int argc, char **argv, httrackp *opt)
                             }
 
                             break;
+
                         case 'm':
                             sscanf(com + 1, LLintP, &opt->maxfile_nonhtml);
 
@@ -1179,6 +1205,7 @@ HTSEXT_API int hts_main2(int argc, char **argv, httrackp *opt)
                             }
 
                             break;
+
                             //
                         case 'T':
                             sscanf(com + 1, "%d", &opt->timeout);
@@ -1188,6 +1215,7 @@ HTSEXT_API int hts_main2(int argc, char **argv, httrackp *opt)
                             }
 
                             break;
+
                         case 'J':
                             sscanf(com + 1, "%d", &opt->rateout);
 
@@ -1196,6 +1224,7 @@ HTSEXT_API int hts_main2(int argc, char **argv, httrackp *opt)
                             }
 
                             break;
+
                         case 'R':
                             sscanf(com + 1, "%d", &opt->retry);
 
@@ -1204,6 +1233,7 @@ HTSEXT_API int hts_main2(int argc, char **argv, httrackp *opt)
                             }
 
                             break;
+
                         case 'E':
                             sscanf(com + 1, "%d", &opt->maxtime);
 
@@ -1212,6 +1242,7 @@ HTSEXT_API int hts_main2(int argc, char **argv, httrackp *opt)
                             }
 
                             break;
+
                         case 'H':
                             sscanf(com + 1, "%d", &opt->hostcontrol);
 
@@ -1220,6 +1251,7 @@ HTSEXT_API int hts_main2(int argc, char **argv, httrackp *opt)
                             }
 
                             break;
+
                         case 'A':
                             sscanf(com + 1, "%d", &opt->maxrate);
 
@@ -1241,6 +1273,7 @@ HTSEXT_API int hts_main2(int argc, char **argv, httrackp *opt)
                             }
 
                             break;
+
                             //
                         case 'I':
                             opt->makeindex = 1;
@@ -1251,6 +1284,7 @@ HTSEXT_API int hts_main2(int argc, char **argv, httrackp *opt)
                             }
 
                             break;
+
                             //
                         case 'X':
                             opt->delete_old = 1;
@@ -1261,6 +1295,7 @@ HTSEXT_API int hts_main2(int argc, char **argv, httrackp *opt)
                             }
 
                             break;
+
                             //
                         case 'y':
                             opt->background_on_suspend = 1;
@@ -1271,6 +1306,7 @@ HTSEXT_API int hts_main2(int argc, char **argv, httrackp *opt)
                             }
 
                             break;
+
                             //
                         case 'b':
                             sscanf(com + 1, "%d", &opt->accept_cookie);
@@ -1280,6 +1316,7 @@ HTSEXT_API int hts_main2(int argc, char **argv, httrackp *opt)
                             }
 
                             break;
+
                             //
                         case 'N':
 
@@ -1315,6 +1352,7 @@ HTSEXT_API int hts_main2(int argc, char **argv, httrackp *opt)
                             }
 
                             break;
+
                         case 'L': {
                             sscanf(com + 1, "%d", &opt->savename_83);
 
@@ -1322,9 +1360,11 @@ HTSEXT_API int hts_main2(int argc, char **argv, httrackp *opt)
                                 case 0:    // 8-3 (ISO9660 L1)
                                     opt->savename_83 = 1;
                                     break;
+
                                 case 1:
                                     opt->savename_83 = 0;
                                     break;
+
                                 default:    // 2 == ISO9660 (ISO9660 L2)
                                     opt->savename_83 = 2;
                                     break;
@@ -1335,6 +1375,7 @@ HTSEXT_API int hts_main2(int argc, char **argv, httrackp *opt)
                             }
                         }
                         break;
+
                         case 's':
 
                             if (isdigit((unsigned char) * (com + 1))) {
@@ -1351,6 +1392,7 @@ HTSEXT_API int hts_main2(int argc, char **argv, httrackp *opt)
                             printf("robots.txt mode set to %d\n", opt->robots);
 #endif
                             break;
+
                         case 'o':
                             sscanf(com + 1, "%d", &opt->errpage);
 
@@ -1359,6 +1401,7 @@ HTSEXT_API int hts_main2(int argc, char **argv, httrackp *opt)
                             }
 
                             break;
+
                         case 'u':
                             sscanf(com + 1, "%d", &opt->check_type);
 
@@ -1367,6 +1410,7 @@ HTSEXT_API int hts_main2(int argc, char **argv, httrackp *opt)
                             }
 
                             break;
+
                             //
                         case 'C':
 
@@ -1381,16 +1425,20 @@ HTSEXT_API int hts_main2(int argc, char **argv, httrackp *opt)
                             }
 
                             break;
+
                         case 'k':
                             opt->all_in_cache = 1;
                             break;
+
                             //
                         case 'z':
                             opt->debug = 1;
                             break;  // petit debug
+
                         case 'Z':
                             opt->debug = 2;
                             break;  // GROS debug
+
                             //
                         case '&':
                         case '%': {    // deuxième jeu d'options
@@ -1406,6 +1454,7 @@ HTSEXT_API int hts_main2(int argc, char **argv, httrackp *opt)
                                     }
 
                                     break;
+
                                 case 'k':
                                     opt->nokeepalive = 0;
 
@@ -1415,6 +1464,7 @@ HTSEXT_API int hts_main2(int argc, char **argv, httrackp *opt)
                                     }
 
                                     break;
+
                                 case 'x':
                                     opt->passprivacy = 1;
 
@@ -1424,6 +1474,7 @@ HTSEXT_API int hts_main2(int argc, char **argv, httrackp *opt)
                                     }
 
                                     break;   // No passwords in html files
+
                                 case 'q':
                                     opt->includequery = 1;
 
@@ -1433,6 +1484,7 @@ HTSEXT_API int hts_main2(int argc, char **argv, httrackp *opt)
                                     }
 
                                     break;   // No passwords in html files
+
                                 case 'I':
                                     opt->kindex = 1;
 
@@ -1445,6 +1497,7 @@ HTSEXT_API int hts_main2(int argc, char **argv, httrackp *opt)
                                     }
 
                                     break;    // Keyword Index
+
                                 case 'c':
                                     sscanf(com + 1, "%f", &opt->maxconn);
 
@@ -1453,6 +1506,7 @@ HTSEXT_API int hts_main2(int argc, char **argv, httrackp *opt)
                                     }
 
                                     break;
+
                                 case 'e':
                                     sscanf(com + 1, "%d", &opt->extdepth);
 
@@ -1461,6 +1515,7 @@ HTSEXT_API int hts_main2(int argc, char **argv, httrackp *opt)
                                     }
 
                                     break;
+
                                 case 'B':
                                     opt->tolerant = 1;
 
@@ -1470,6 +1525,7 @@ HTSEXT_API int hts_main2(int argc, char **argv, httrackp *opt)
                                     }
 
                                     break;   // HTTP/1.0 notamment
+
                                 case 'h':
                                     opt->http10 = 1;
 
@@ -1479,6 +1535,7 @@ HTSEXT_API int hts_main2(int argc, char **argv, httrackp *opt)
                                     }
 
                                     break;   // HTTP/1.0
+
                                 case 'z':
                                     opt->nocompression = 1;
 
@@ -1488,6 +1545,7 @@ HTSEXT_API int hts_main2(int argc, char **argv, httrackp *opt)
                                     }
 
                                     break;   // pas de compression
+
                                 case 'f':
                                     opt->ftp_proxy = 1;
 
@@ -1497,6 +1555,7 @@ HTSEXT_API int hts_main2(int argc, char **argv, httrackp *opt)
                                     }
 
                                     break;   // proxy http pour ftp
+
                                 case 'P':
                                     opt->parseall = 1;
 
@@ -1506,6 +1565,7 @@ HTSEXT_API int hts_main2(int argc, char **argv, httrackp *opt)
                                     }
 
                                     break;   // tout parser
+
                                 case 'n':
                                     opt->norecatch = 1;
 
@@ -1515,6 +1575,7 @@ HTSEXT_API int hts_main2(int argc, char **argv, httrackp *opt)
                                     }
 
                                     break;   // ne pas reprendre fichiers effacés localement
+
                                 case 's':
                                     opt->sizehack = 1;
 
@@ -1524,6 +1585,7 @@ HTSEXT_API int hts_main2(int argc, char **argv, httrackp *opt)
                                     }
 
                                     break;   // hack sur content-length
+
                                 case 'u':
                                     opt->urlhack = 1;
 
@@ -1533,6 +1595,7 @@ HTSEXT_API int hts_main2(int argc, char **argv, httrackp *opt)
                                     }
 
                                     break;   // url hack
+
                                 case 'v':
                                     opt->verbosedisplay = 2;
 
@@ -1545,6 +1608,7 @@ HTSEXT_API int hts_main2(int argc, char **argv, httrackp *opt)
                                     }
 
                                     break;
+
                                 case 'i':
                                     opt->dir_topindex = 1;
 
@@ -1554,6 +1618,7 @@ HTSEXT_API int hts_main2(int argc, char **argv, httrackp *opt)
                                     }
 
                                     break;
+
                                 case 'N':
                                     opt->savename_delayed = 2;
 
@@ -1566,6 +1631,7 @@ HTSEXT_API int hts_main2(int argc, char **argv, httrackp *opt)
                                     }
 
                                     break;
+
                                 case 'D':
                                     opt->delayed_cached = 1;
 
@@ -1575,6 +1641,7 @@ HTSEXT_API int hts_main2(int argc, char **argv, httrackp *opt)
                                     }
 
                                     break;   // url hack
+
                                 case 'T':
                                     opt->convert_utf8 = 1;
 
@@ -1584,6 +1651,7 @@ HTSEXT_API int hts_main2(int argc, char **argv, httrackp *opt)
                                     }
 
                                     break;   // convert to utf-8
+
                                 case '!':
                                     opt->bypass_limits = 1;
 
@@ -1594,6 +1662,7 @@ HTSEXT_API int hts_main2(int argc, char **argv, httrackp *opt)
 
                                     break;
 #if HTS_USEMMS
+
                                 case 'm':
                                     sscanf(com + 1, "%d", &opt->mms_maxtime);
 
@@ -1603,6 +1672,7 @@ HTSEXT_API int hts_main2(int argc, char **argv, httrackp *opt)
 
                                     break;
 #endif
+
                                 case 'w':   // disable specific plugin
 
                                     if ((na + 1 >= argc) || (argv[na + 1][0] == '-')) {
@@ -1623,6 +1693,7 @@ HTSEXT_API int hts_main2(int argc, char **argv, httrackp *opt)
                                     StringClear(opt->footer);
                                     opt->urlmode = 4;
                                     break;
+
                                 case 'L':    // URL list
 
                                     if ((na + 1 >= argc) || (argv[na + 1][0] == '-')) {
@@ -1643,6 +1714,7 @@ HTSEXT_API int hts_main2(int argc, char **argv, httrackp *opt)
                                     }
 
                                     break;
+
                                 case 'b':  // bind
 
                                     if ((na + 1 >= argc) || (argv[na + 1][0] == '-')) {
@@ -1663,6 +1735,7 @@ HTSEXT_API int hts_main2(int argc, char **argv, httrackp *opt)
                                     }
 
                                     break;
+
                                 case 'S':    // Scan Rules list
 
                                     if ((na + 1 >= argc) || (argv[na + 1][0] == '-')) {
@@ -1704,6 +1777,7 @@ HTSEXT_API int hts_main2(int argc, char **argv, httrackp *opt)
                                     }
 
                                     break;
+
                                 case 'A':    // assume
 
                                     if ((na + 1 >= argc) || (argv[na + 1][0] == '-')) {
@@ -1743,6 +1817,7 @@ HTSEXT_API int hts_main2(int argc, char **argv, httrackp *opt)
                                     }
 
                                     break;
+
                                     //
                                 case 'l':
 
@@ -1764,6 +1839,7 @@ HTSEXT_API int hts_main2(int argc, char **argv, httrackp *opt)
                                     }
 
                                     break;
+
                                     //
                                 case 'F':     // footer id
 
@@ -1785,9 +1861,11 @@ HTSEXT_API int hts_main2(int argc, char **argv, httrackp *opt)
                                     }
 
                                     break;
+
                                 case 'H':                 // debug headers
                                     _DEBUG_HEAD = 1;
                                     break;
+
                                 case 'O':
 #ifdef _WIN32
                                     printf("Warning option -%%O has no effect in this system (chroot)\n");
@@ -1795,6 +1873,7 @@ HTSEXT_API int hts_main2(int argc, char **argv, httrackp *opt)
                                     switch_chroot = 1;
 #endif
                                     break;
+
                                 case 'U':                 // setuid
 
                                     if ((na + 1 >= argc) || (argv[na + 1][0] == '-')) {
@@ -1910,6 +1989,7 @@ HTSEXT_API int hts_main2(int argc, char **argv, httrackp *opt)
                                     }
 
                                     break;
+
                                 case 'E':    // From Email address
 
                                     if ((na + 1 >= argc) || (argv[na + 1][0] == '-')) {
@@ -1943,6 +2023,7 @@ HTSEXT_API int hts_main2(int argc, char **argv, httrackp *opt)
                             }
                         }
                         break;
+
                         //
                         case '@': {    // troisième jeu d'options
                             com++;
@@ -1968,13 +2049,16 @@ HTSEXT_API int hts_main2(int argc, char **argv, httrackp *opt)
                                             case 4:
                                                 IPV6_resolver = 1;
                                                 break;
+
                                             case 2:
                                             case 6:
                                                 IPV6_resolver = 2;
                                                 break;
+
                                             case 0:
                                                 IPV6_resolver = 0;
                                                 break;
+
                                             default:
                                                 printf("Unknown flag @i%d\n", res);
                                                 htsmain_free();
@@ -2197,6 +2281,7 @@ HTSEXT_API int hts_main2(int argc, char **argv, httrackp *opt)
                                     return 0;
                                 }
                                 break;
+
                                 case 'E':     // extract cache
 
                                     if (!hts_extract_meta(StringBuff(opt->path_log))) {
@@ -2207,6 +2292,7 @@ HTSEXT_API int hts_main2(int argc, char **argv, httrackp *opt)
                                     fprintf(stderr, "* successfully extracted meta-data\n");
                                     return 0;
                                     break;
+
                                 case 'X':
 #ifndef STRDEBUG
                                     fprintf(stderr, "warning: no string debugging support built, option has no effect\n");
@@ -2219,6 +2305,7 @@ HTSEXT_API int hts_main2(int argc, char **argv, httrackp *opt)
                                     }
 
                                     break;
+
                                 case 'R': {
                                     char* name;
                                     uLong repaired = 0;
@@ -2247,8 +2334,10 @@ HTSEXT_API int hts_main2(int argc, char **argv, httrackp *opt)
                                         fprintf(stderr, "Cache: could not repair the cache\n");
                                     }
                                 }
+
                                 return 0;
                                 break;
+
                                 case '~': /* internal lib test */
                                     //Disabled because choke on GCC 4.3 (toni from links2linux.de)
                                     //{
@@ -2258,21 +2347,27 @@ HTSEXT_API int hts_main2(int argc, char **argv, httrackp *opt)
                                     //  return 0;
                                     //}
                                     break;
+
                                 case 'f':
                                     opt->flush = 1;
                                     break;
+
                                 case 'h':
                                     printf("HTTrack version "HTTRACK_VERSION"%s\n", hts_get_version_info(opt));
                                     return 0;
                                     break;
+
                                 case 'p': /* opt->aff_progress=1; deprecated */
                                     break;
+
                                 case 'S':
                                     opt->shell = 1;
                                     break;  // stdin sur un shell
+
                                 case 'K':
                                     opt->keyboard = 1;
                                     break;  // vérifier stdin
+
                                     //
                                 case 'L':
                                     sscanf(com + 1, "%d", &opt->maxlink);
@@ -2282,6 +2377,7 @@ HTSEXT_API int hts_main2(int argc, char **argv, httrackp *opt)
                                     }
 
                                     break;
+
                                 case 'F':
                                     sscanf(com + 1, "%d", &opt->maxfilter);
 
@@ -2290,12 +2386,15 @@ HTSEXT_API int hts_main2(int argc, char **argv, httrackp *opt)
                                     }
 
                                     break;
+
                                 case 'Z':
                                     opt->makestat = 1;
                                     break;
+
                                 case 'T':
                                     opt->maketrack = 1;
                                     break;
+
                                 case 'u':
                                     sscanf(com + 1, "%d", &opt->waittime);
 
@@ -2337,6 +2436,7 @@ HTSEXT_API int hts_main2(int argc, char **argv, httrackp *opt)
                                     }
 
                                     break;
+
                                 case '1':   /* test #1 : fil_simplifie */
 
                                     if (na + 1 >= argc) {
@@ -2352,6 +2452,7 @@ HTSEXT_API int hts_main2(int argc, char **argv, httrackp *opt)
                                     }
 
                                     break;
+
                                 case '2':   // mimedefs
 
                                     if (na + 1 >= argc) {
@@ -2385,6 +2486,7 @@ HTSEXT_API int hts_main2(int argc, char **argv, httrackp *opt)
                                     }
 
                                     break;
+
                                 case '3':   // charset tests: httrack #3 "iso-8859-1" "café"
 
                                     if (argc == 3) {
@@ -2403,6 +2505,7 @@ HTSEXT_API int hts_main2(int argc, char **argv, httrackp *opt)
                                     htsmain_free();
                                     return 0;
                                     break;
+
                                 case '!':
 
                                     if (na + 1 >= argc) {
@@ -2415,6 +2518,7 @@ HTSEXT_API int hts_main2(int argc, char **argv, httrackp *opt)
                                     }
 
                                     break;
+
                                 case 'd':
                                     opt->parsedebug = 1;
                                     break;
@@ -2431,6 +2535,7 @@ HTSEXT_API int hts_main2(int argc, char **argv, httrackp *opt)
                             }
                         }
                         break;
+
                         case 'O':    // output path
 
                             while(isdigit(com[1])) {
@@ -2439,6 +2544,7 @@ HTSEXT_API int hts_main2(int argc, char **argv, httrackp *opt)
 
                             na++;     // sauter, déja traité
                             break;
+
                         case 'P':    // proxy
 
                             if ((na + 1 >= argc) || (argv[na + 1][0] == '-')) {
@@ -2468,6 +2574,7 @@ HTSEXT_API int hts_main2(int argc, char **argv, httrackp *opt)
                             }
 
                             break;
+
                         case 'F':    // user-agent field
 
                             if ((na + 1 >= argc) || (argv[na + 1][0] == '-')) {
@@ -2494,6 +2601,7 @@ HTSEXT_API int hts_main2(int argc, char **argv, httrackp *opt)
                             }
 
                             break;
+
                             //
                         case 'V':    // execute command
 
@@ -2521,6 +2629,7 @@ HTSEXT_API int hts_main2(int argc, char **argv, httrackp *opt)
                             }
 
                             break;
+
                             //
                         default: {
                             char s[HTS_CDLMAXSIZE + 256];

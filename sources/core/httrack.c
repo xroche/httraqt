@@ -491,6 +491,7 @@ static int __cdecl htsshow_loop(t_hts_callbackarg *carg, httrackp *opt, lien_bac
                                     }
 
                                     break;
+
                                 case 1:
 
                                     if (back[i].status == STATUS_WAIT_HEADERS) {
@@ -508,6 +509,7 @@ static int __cdecl htsshow_loop(t_hts_callbackarg *carg, httrackp *opt, lien_bac
                                     }
 
                                     break;
+
                                 default:
 
                                     if (back[i].status == STATUS_READY) { // prêt
@@ -604,18 +606,23 @@ static int __cdecl htsshow_loop(t_hts_callbackarg *carg, httrackp *opt, lien_bac
                         case 0:
                             printf("parsing HTML file (%d%%)", parsing);
                             break;
+
                         case 1:
                             printf("parsing HTML file: testing links (%d%%)", parsing);
                             break;
+
                         case 2:
                             printf("purging files");
                             break;
+
                         case 3:
                             printf("loading cache");
                             break;
+
                         case 4:
                             printf("waiting (scheduler)");
                             break;
+
                         case 5:
                             printf("waiting (throttle)");
                             break;
@@ -770,12 +777,15 @@ static int linput(FILE* fp, char* s, int max)
             switch(c) {
                 case 13:
                     break;  // sauter CR
+
                 case 10:
                     c = -1;
                     break;
+
                 case 9:
                 case 12:
                     break;  // sauter ces caractères
+
                 default:
                     s[j++] = (char) c;
                     break;
@@ -903,9 +913,11 @@ static void sig_doback(int blind)         // mettre en backing
     switch (fork()) {
         case 0:
             break;
+
         case -1:
             fprintf(stderr, "Error: can not fork process\n");
             break;
+
         default:            // pere
             _exit(0);
             break;

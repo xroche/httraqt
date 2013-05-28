@@ -24,8 +24,6 @@
 #include "./includes/OptionsDialog.h"
 #include "../main/includes/httraqt.h"
 
-extern HTTraQt* mainWidget;
-
 
 optionsRulez::optionsRulez(QWidget* parent, Qt::WFlags fl)
     : QWidget(parent, fl), Ui::rulezForm()

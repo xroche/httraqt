@@ -2106,6 +2106,7 @@ int htsparse(htsmoduleStruct* str, htsmoduleStructExtended* stre)
                                                 }
 
                                                 break;
+
                                                 /*case '<':*/
                                             case '#':
 
@@ -2114,6 +2115,7 @@ int htsparse(htsmoduleStruct* str, htsmoduleStructExtended* stre)
                                                 }
 
                                                 break;
+
                                                 // case '?': non!
                                             case '\\':
 
@@ -2122,6 +2124,7 @@ int htsparse(htsmoduleStruct* str, htsmoduleStructExtended* stre)
                                                 }
 
                                                 break;     // \" ou \' point d'arrêt
+
                                             case '?':
                                                 quote_adr = adr;
                                                 break;           // noter position query
@@ -2561,6 +2564,7 @@ int htsparse(htsmoduleStruct* str, htsmoduleStructExtended* stre)
                                                     strcpybuff(base, lien);
                                                 }
                                                 break;      // base
+
                                                 case -2: {
                                                     //if (*lien!='/') strcatbuff(codebase,"/");
                                                     strcpybuff(codebase, lien);
@@ -2746,6 +2750,7 @@ int htsparse(htsmoduleStruct* str, htsmoduleStructExtended* stre)
                                                     }
 
                                                     break;
+
                                                 case -2:
                                                 case -3:  // timeout ou erreur grave
 
@@ -2806,9 +2811,9 @@ int htsparse(htsmoduleStruct* str, htsmoduleStructExtended* stre)
                                 // calculer meme_adresse
                                 meme_adresse = strfield2(jump_identification(adr), jump_identification(urladr));
 
-                                // Début partie sauvegarde
+                                               // Début partie sauvegarde
 
-                                // ici on forme le nom du fichier à sauver, et on patche l'URL
+                                               // ici on forme le nom du fichier à sauver, et on patche l'URL
                                 if (adr[0] != '\0') {
                                 // savename: simplifier les ../ et autres joyeusetés
                                 char BIGSTK save[HTS_URLMAXSIZE * 2];
@@ -2883,7 +2888,7 @@ int htsparse(htsmoduleStruct* str, htsmoduleStructExtended* stre)
                                             && p_type != 2 && p_type != -2
                                             && forbidden_url == 0
                                             && IS_DELAYED_EXT(save)
-                                    ) {
+                                       ) {
                                         time_t t;
 
                                         // pas d'erreur, on continue
@@ -3036,13 +3041,14 @@ int htsparse(htsmoduleStruct* str, htsmoduleStructExtended* stre)
                                                                 }
 
                                                                 break;
+
                                                             default:    // inconnu
 
                                                                 // asp, cgi..
                                                                 if ( (strfield2(fil + max(0, (int)strlen(fil) - 4), ".gif"))
                                                                         || (strfield2(fil + max(0, (int)strlen(fil) - 4), ".jpg"))
                                                                         || (strfield2(fil + max(0, (int)strlen(fil) - 4), ".xbm"))
-                                                                /*|| (ishtml(opt,fil)!=0)*/ ) {
+                                                                        /*|| (ishtml(opt,fil)!=0)*/ ) {
                                                                     patch_it = 1; // redirect
                                                                     add_url = 1;  // avec link aussi
                                                                     cat_name = "external.gif";
@@ -3569,7 +3575,7 @@ int htsparse(htsmoduleStruct* str, htsmoduleStructExtended* stre)
 #if HTS_USEMMS
                                                                 && (!strfield(adr, "mms://"))
 #endif
-                                                        ) {
+                                                           ) {
                                                             // non file
                                                             if (opt->robots) {    // récupérer robots
                                                                 if (ishtml(opt, fil) != 0) {                    // pas la peine pour des fichiers isolés
@@ -4251,6 +4257,7 @@ int hts_mirror_check_moved(htsmoduleStruct* str, htsmoduleStructExtended* stre)
                     }
 
                     break;
+
                 case STATUSCODE_SLOW:
 
                     if ((opt->hostcontrol) && (liens[ptr]->retry <= 0)) {  // too slow
@@ -4276,15 +4283,19 @@ int hts_mirror_check_moved(htsmoduleStruct* str, htsmoduleStructExtended* stre)
                     }
 
                     break;
+
                 case STATUSCODE_CONNERROR:            // connect closed
                     can_retry = 1;
                     break;
+
                 case STATUSCODE_NON_FATAL:            // other (non fatal) error
                     can_retry = 1;
                     break;
+
                 case STATUSCODE_SSL_HANDSHAKE:            // bad SSL handskake
                     can_retry = 1;
                     break;
+
                 case 408:
                 case 409:
                 case 500:

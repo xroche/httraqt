@@ -376,6 +376,7 @@ static  RESP_STRUCT readtable(htsmoduleStruct* str,
             trans.index1 = readshort(fp);
             readshort(fp);
             break;
+
         case HTS_NAMEANDTYPE:
             strcpy(trans.name, "Name and Type");
             trans.index1 = readshort(fp);
@@ -413,6 +414,7 @@ static  RESP_STRUCT readtable(htsmoduleStruct* str,
             }
 
             break;
+
         case HTS_DOUBLE:
             strcpy(trans.name, "Double");
 
@@ -480,6 +482,7 @@ static  RESP_STRUCT readtable(htsmoduleStruct* str,
             }
 
             break;
+
         default:
             // printf("Type inconnue\n");
             // on arrête tout

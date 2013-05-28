@@ -24,8 +24,6 @@
 #include "./includes/OptionsDialog.h"
 #include "../main/includes/httraqt.h"
 
-extern HTTraQt* mainWidget;
-
 
 
 optionsFlow::optionsFlow(QWidget* parent, Qt::WFlags fl)

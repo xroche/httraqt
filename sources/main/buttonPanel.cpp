@@ -74,31 +74,37 @@ void buttonPanel::translate()
             stopButton->setText(translateString(_EXIT));
             break;
         }
+
         case 1: { // select proj tab
             nextButton->setText(translateString(_NEXT));
             stopButton->setText(translateString(_EXIT));
             break;
         }
+
         case 2: { // options tab
             nextButton->setText(translateString(_NEXT));
             stopButton->setText(translateString(_EXIT));
             break;
         }
+
         case 3: { // confirm tab
             nextButton->setText(translateString(_READY));
             stopButton->setText(translateString(_EXIT));
             break;
         }
+
         case 4: { // progress tab
             nextButton->setText(translateString(_NEXT));
             stopButton->setText(translateString(_STOP));
             break;
         }
+
         case 5: { // log tab
             nextButton->setText(translateString(_READY));
             stopButton->setText(translateString(_EXIT));
             break;
         }
+
         default:
             break;
     }

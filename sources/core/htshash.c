@@ -100,6 +100,7 @@ int hash_read(const hash_struct* hash, char* nom1, char* nom2, int type, int nor
                     }
 
                     break;
+
                 case 1: {       // adr+fil
                     if (!normalized) {
                         normfil = hash->liens[pos]->fil;
@@ -121,6 +122,7 @@ int hash_read(const hash_struct* hash, char* nom1, char* nom2, int type, int nor
                     }
                 }
                 break;
+
                 case 2: {       // former_adr+former_fil
                     if (hash->liens[pos]->former_adr) {
                         if (!normalized) {

@@ -215,12 +215,15 @@ int origin;
         case ZLIB_FILEFUNC_SEEK_CUR :
             dwMoveMethod = FILE_CURRENT;
             break;
+
         case ZLIB_FILEFUNC_SEEK_END :
             dwMoveMethod = FILE_END;
             break;
+
         case ZLIB_FILEFUNC_SEEK_SET :
             dwMoveMethod = FILE_BEGIN;
             break;
+
         default:
             return -1;
     }

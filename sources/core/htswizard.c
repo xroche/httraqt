@@ -435,6 +435,7 @@ static int hts_acceptlink_(httrackp* opt,
                 }
 
                 break;    // interdicton de sortir au dela de l'adresse
+
             case 1: {              // sortie sur le même dom.xxx
                 size_t i = strlen(adr) - 1;
                 size_t j = strlen(urladr) - 1;
@@ -492,6 +493,7 @@ static int hts_acceptlink_(httrackp* opt,
                 }
             }
             break;
+
             case 2: {                      // sortie sur le même .xxx
                 size_t i = strlen(adr) - 1;
                 size_t j = strlen(urladr) - 1;
@@ -532,6 +534,7 @@ static int hts_acceptlink_(httrackp* opt,
                 }
             }
             break;
+
             case 7:                 // everywhere!!
 
                 if (opt->wizard) {   // mode wizard
@@ -825,6 +828,7 @@ static int hts_acceptlink_(httrackp* opt,
                         case '*':
                             n = -1;
                             break;
+
                         case '!':
                             n = -999;
                             {
@@ -840,6 +844,7 @@ static int hts_acceptlink_(httrackp* opt,
                                 */
                             }
                             break;
+
                         default:
                             n = -999;
                             printf("What did you say?\n");
@@ -885,6 +890,7 @@ static int hts_acceptlink_(httrackp* opt,
                     forbidden_url = 1;
                     opt->wizard = 2;  // sauter tout le reste
                     break;
+
                 case 0:    // interdire les mêmes liens: adr/fil
                     forbidden_url = 1;
                     HT_INSERT_FILTERS0;    // insérer en 0
@@ -950,6 +956,7 @@ static int hts_acceptlink_(httrackp* opt,
                     }*/
 
                     break;
+
                     //
                 case 4:    // same link
                     // PAS BESOIN!!
@@ -1003,6 +1010,7 @@ static int hts_acceptlink_(httrackp* opt,
                     strcatbuff(_FILTERS[0], jump_identification(adr));
                     strcatbuff(_FILTERS[0], "*");
                     break;
+
                     //
                 case 7: {  // autoriser ce répertoire
                     size_t i = strlen(fil) - 1;

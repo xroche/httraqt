@@ -66,7 +66,7 @@ extern "C" {
 #endif
 #include <assert.h>
 
-    /* GCC extension */
+/* GCC extension */
 #ifndef HTS_UNUSED
 #ifdef __GNUC__
 #define HTS_UNUSED __attribute__ ((unused))
@@ -89,28 +89,28 @@ extern "C" {
 #define Sleep(a) { if (((a)*1000)%1000000) usleep(((a)*1000)%1000000); if (((a)*1000)/1000000) sleep(((a)*1000)/1000000); }
 #endif
 
-    // teste égalité de 2 chars, case insensitive
+// teste égalité de 2 chars, case insensitive
 #define hichar(a) ((((a)>='a') && ((a)<='z')) ? ((a)-('a'-'A')) : (a))
 #define streql(a,b) (hichar(a)==hichar(b))
 
-    // caractère maj
+// caractère maj
 #define isUpperLetter(a) ( ((a) >= 'A') && ((a) <= 'Z') )
 
 
-    /* Library internal definictions */
+/* Library internal definictions */
 #ifdef HTS_INTERNAL_BYTECODE
 
 
-    // functions
+// functions
 #ifdef _WIN32
 #define DynamicGet(handle, sym) GetProcAddress(handle, sym)
 #else
 #define DynamicGet(handle, sym) dlsym(handle, sym)
 #endif
 
-    // emergency log
-    typedef void (*t_abortLog)(char* msg, char* file, int line);
-    extern HTSEXT_API t_abortLog abortLog__;
+// emergency log
+typedef void (*t_abortLog)(char* msg, char* file, int line);
+extern HTSEXT_API t_abortLog abortLog__;
 #define abortLog(a) abortLog__(a, __FILE__, __LINE__)
 #define _ ,
 #ifndef _WIN32_WCE
@@ -146,7 +146,7 @@ extern "C" {
             abort(); \
         } \
     } while(0)
-    /* non-fatal assert */
+/* non-fatal assert */
 #define assertnf(exp) do { \
         if (! ( exp ) ) { \
             abortLog("assert failed: " #exp); \
@@ -156,14 +156,14 @@ extern "C" {
         } \
     } while(0)
 
-    /* logging */
-    typedef enum {
-        LOG_DEBUG,
-        LOG_INFO,
-        LOG_WARNING,
-        LOG_ERROR,
-        LOG_PANIC
-    } HTS_LogType;
+/* logging */
+typedef enum {
+    LOG_DEBUG,
+    LOG_INFO,
+    LOG_WARNING,
+    LOG_ERROR,
+    LOG_PANIC
+} HTS_LogType;
 #define HTS_LOG(OPT,TYPE) do { \
         int last_errno = errno; \
         switch(TYPE) { \
@@ -186,7 +186,7 @@ extern "C" {
         errno = last_errno; \
     } while(0)
 
-    /* regular malloc's() */
+/* regular malloc's() */
 #ifndef HTS_TRACE_MALLOC
 #define malloct(A)          malloc(A)
 #define calloct(A,B)        calloc((A), (B))
@@ -195,21 +195,21 @@ extern "C" {
 #define realloct(A,B)       ( ((A) != NULL) ? realloc((A), (B)) : malloc(B) )
 #define memcpybuff(A, B, N) memcpy((A), (B), (N))
 #else
-    /* debug version */
+/* debug version */
 #define malloct(A)    hts_malloc(A)
 #define calloct(A,B)  hts_calloc(A,B)
 #define strdupt(A)    hts_strdup(A)
 #define freet(A)      do { hts_free(A); (A) = NULL; } while(0)
 #define realloct(A,B) hts_realloc(A,B)
-    void  hts_freeall();
-    void* hts_malloc    (size_t);
-    void* hts_calloc(size_t, size_t);
-    char* hts_strdup(char*);
-    void* hts_xmalloc(size_t, size_t);
-    void  hts_free      (void*);
-    void* hts_realloc   (void*, size_t);
-    mlink* hts_find(char* adr);
-    /* protected memcpy */
+void  hts_freeall();
+void* hts_malloc    (size_t);
+void* hts_calloc(size_t, size_t);
+char* hts_strdup(char*);
+void* hts_xmalloc(size_t, size_t);
+void  hts_free      (void*);
+void* hts_realloc   (void*, size_t);
+mlink* hts_find(char* adr);
+/* protected memcpy */
 #define memcpybuff(A, B, N) do { \
         mlink* lnk = hts_find((void*)(A)); \
         if (lnk != NULL) { \
@@ -223,18 +223,18 @@ extern "C" {
 
 #endif
 
-    typedef void (* htsErrorCallback)(char* msg, char* file, int line);
-    extern HTSEXT_API htsErrorCallback htsCallbackErr;
-    extern HTSEXT_API int htsMemoryFastXfr;
+typedef void (* htsErrorCallback)(char* msg, char* file, int line);
+extern HTSEXT_API htsErrorCallback htsCallbackErr;
+extern HTSEXT_API int htsMemoryFastXfr;
 
-    /*
-    */
+/*
+*/
 
 #define stringdup()
 
 #ifdef STRDEBUG
 
-    /* protected strcat, strncat and strcpy - definitely useful */
+/* protected strcat, strncat and strcpy - definitely useful */
 #define strcatbuff(A, B) do { \
         assertf( (A) != NULL ); \
         if ( ! (B) ) { assertf( 0 ); } \
@@ -324,7 +324,7 @@ extern "C" {
 
 #ifdef STRDEBUGFAST
 
-    /* protected strcat, strncat and strcpy - definitely useful */
+/* protected strcat, strncat and strcpy - definitely useful */
 #define strcatbuff(A, B) do { \
         assertf( (A) != NULL ); \
         if ( ! (B) ) { assertf( 0 ); } \

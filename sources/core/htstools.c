@@ -510,9 +510,11 @@ void longfile_to_83(int mode, char* n83, char* save)
         case 1:
             max = 8;
             break;
+
         case 2:
             max = 31;
             break;
+
         default:
             max = 8;
             break;

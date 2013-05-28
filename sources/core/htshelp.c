@@ -277,21 +277,27 @@ void help_wizard(httrackp* opt)
         switch(help_query("Mirror Web Site(s)|Mirror Web Site(s) with Wizard|Just Get Files Indicated|Mirror ALL links in URLs (Multiple Mirror)|Test Links In URLs (Bookmark Test)|Update/Continue a Mirror", 1)) {
             case 1:
                 break;
+
             case 2:
                 strcatbuff(stropt, "W");
                 break;
+
             case 3:
                 strcatbuff(stropt2, "--get ");
                 break;
+
             case 4:
                 strcatbuff(stropt2, "--mirrorlinks ");
                 break;
+
             case 5:
                 strcatbuff(stropt2, "--testlinks ");
                 break;
+
             case 6:
                 strcatbuff(stropt2, "--update ");
                 break;
+
             case 0:
                 return;
                 break;

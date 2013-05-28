@@ -1191,6 +1191,7 @@ int smallserver(T_SOC soc, char* url, char* method, char* data, char* path)
                                                     }
                                                 }
                                                 break;
+
                                                 case 3:
 
                                                     if (*langstr) {
@@ -1198,6 +1199,7 @@ int smallserver(T_SOC soc, char* url, char* method, char* data, char* path)
                                                     }
 
                                                     break;
+
                                                 default:
 
                                                     if (*langstr) {
@@ -1215,6 +1217,7 @@ int smallserver(T_SOC soc, char* url, char* method, char* data, char* path)
                                                             switch(*fstr) {
                                                                 case 13:
                                                                     break;
+
                                                                 case 10:
 
                                                                     if (format == 1) {
@@ -1243,15 +1246,19 @@ int smallserver(T_SOC soc, char* url, char* method, char* data, char* path)
 
                                                                     StringClear(tmpbuff);
                                                                     break;
+
                                                                 case '<':
                                                                     StringCat(tmpbuff, "&lt;");
                                                                     break;
+
                                                                 case '>':
                                                                     StringCat(tmpbuff, "&gt;");
                                                                     break;
+
                                                                 case '&':
                                                                     StringCat(tmpbuff, "&amp;");
                                                                     break;
+
                                                                 default:
                                                                     StringMemcat(tmpbuff, fstr, 1);
                                                                     break;
@@ -1674,42 +1681,54 @@ static void conv_printf(char* from, char* to)
                     case 'a':
                         to[j] = '\a';
                         break;
+
                     case 'b':
                         to[j] = '\b';
                         break;
+
                     case 'f':
                         to[j] = '\f';
                         break;
+
                     case 'n':
                         to[j] = '\n';
                         break;
+
                     case 'r':
                         to[j] = '\r';
                         break;
+
                     case 't':
                         to[j] = '\t';
                         break;
+
                     case 'v':
                         to[j] = '\v';
                         break;
+
                     case '\'':
                         to[j] = '\'';
                         break;
+
                     case '\"':
                         to[j] = '\"';
                         break;
+
                     case '\\':
                         to[j] = '\\';
                         break;
+
                     case '?':
                         to[j] = '\?';
                         break;
+
                     default:
                         to[j] = from[i];
                         break;
                 }
 
                 break;
+
             default:
                 to[j] = from[i];
                 break;

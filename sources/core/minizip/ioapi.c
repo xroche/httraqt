@@ -143,12 +143,15 @@ int origin;
         case ZLIB_FILEFUNC_SEEK_CUR :
             fseek_origin = SEEK_CUR;
             break;
+
         case ZLIB_FILEFUNC_SEEK_END :
             fseek_origin = SEEK_END;
             break;
+
         case ZLIB_FILEFUNC_SEEK_SET :
             fseek_origin = SEEK_SET;
             break;
+
         default:
             return -1;
     }

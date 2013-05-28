@@ -148,13 +148,16 @@ static int linput(FILE* fp, char* s, int max)
             switch(c) {
                 case 13:
                     break;  // sauter CR
+
                 case 10:
                     c = -1;
                     break;
+
                 case 0:
                 case 9:
                 case 12:
                     break;  // sauter ces caractères
+
                 default:
                     s[j++] = (char) c;
                     break;
@@ -320,7 +323,8 @@ static void set_lowcase(char* s)
             s[i] += ('a' - 'A');
         }
 }
-static struct tm* convert_time_rfc822(struct tm *result, const char* s) {
+static struct tm* convert_time_rfc822(struct tm *result, const char* s)
+{
     char months[] = "jan feb mar apr may jun jul aug sep oct nov dec";
     char str[256];
     char* a;
@@ -431,7 +435,8 @@ static struct tm* convert_time_rfc822(struct tm *result, const char* s) {
 
     return NULL;
 }
-static struct tm PT_GetTime(time_t t) {
+static struct tm PT_GetTime(time_t t)
+{
     struct tm tmbuf;
 #ifdef _WIN32
     struct tm * tm = gmtime(&t);

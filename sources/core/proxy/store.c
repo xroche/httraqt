@@ -1156,9 +1156,9 @@ static PT_Element PT_ReadCache__New_u(PT_Index index_, const char* url, int flag
 
                 /* For BIG comments */
                 headerBuff[0]
-                = headerBuff[sizeof(headerBuff) - 1]
-                  = headerBuff[sizeof(headerBuff) - 2]
-                    = headerBuff[sizeof(headerBuff) - 3] = '\0';
+                    = headerBuff[sizeof(headerBuff) - 1]
+                      = headerBuff[sizeof(headerBuff) - 2]
+                        = headerBuff[sizeof(headerBuff) - 3] = '\0';
 
                 if ( (readSizeHeader = unzGetLocalExtrafield(index->zFile, headerBuff, sizeof(headerBuff) - 2)) > 0) {
                     int offset = 0;

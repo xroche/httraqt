@@ -178,9 +178,11 @@ int url_savename2(char* adr_complete, char* fil_complete, char* save,
         case 1:     // 8-3
             max_char = 8;
             break;
+
         case 2:     // Level 2 File names may be up to 31 characters.
             max_char = 31;
             break;
+
         default:
             max_char = 8;
             break;
@@ -364,6 +366,7 @@ int url_savename2(char* adr_complete, char* fil_complete, char* save,
             }
 
             break;
+
         case 0:
 
             if (!strnotempty(ext)) {
@@ -947,9 +950,11 @@ int url_savename2(char* adr_complete, char* fil_complete, char* save,
                         }
 
                         break;
+
                     case '%':
                         *b++ = '%';
                         break;
+
                     case 'n':    // nom sans ext
                         *b = '\0';
 
@@ -969,6 +974,7 @@ int url_savename2(char* adr_complete, char* fil_complete, char* save,
 
                         b += strlen(b); // pointer à la fin
                         break;
+
                     case 'N':    // nom avec ext
                         // RECOPIE NOM + EXT
                         *b = '\0';
@@ -1008,6 +1014,7 @@ int url_savename2(char* adr_complete, char* fil_complete, char* save,
                         b += strlen(b); // pointer à la fin
                         //
                         break;
+
                     case 't':    // ext
                         *b = '\0';
 
@@ -1027,6 +1034,7 @@ int url_savename2(char* adr_complete, char* fil_complete, char* save,
 
                         b += strlen(b); // pointer à la fin
                         break;
+
                     case 'p':    // path sans dernier /
                         *b = '\0';
 
@@ -1045,6 +1053,7 @@ int url_savename2(char* adr_complete, char* fil_complete, char* save,
 
                         b += strlen(b); // pointer à la fin
                         break;
+
                     case 'h':    // host
                         *b = '\0';
 
@@ -1064,6 +1073,7 @@ int url_savename2(char* adr_complete, char* fil_complete, char* save,
 
                         b += strlen(b); // pointer à la fin
                         break;
+
                     case 'M':         /* host/address?query MD5 (128-bits) */
                         *b = '\0';
                         {
@@ -1077,6 +1087,7 @@ int url_savename2(char* adr_complete, char* fil_complete, char* save,
                         }
                         b += strlen(b); // pointer à la fin
                         break;
+
                     case 'Q':
                     case 'q':         /* query MD5 (128-bits/16-bits)
                                          GENERATED ONLY IF query string exists! */
@@ -1087,6 +1098,7 @@ int url_savename2(char* adr_complete, char* fil_complete, char* save,
                         b += strlen(b); // pointer à la fin
                     }
                     break;
+
                     case 'r':
                     case 'R':       // protocol
                         *b = '\0';
@@ -1259,6 +1271,7 @@ int url_savename2(char* adr_complete, char* fil_complete, char* save,
                 ADD_STANDARD_NAME(0);
             }
             break;
+
             case 99: {                  // 'codé' .. c'est un gadget
                 int i;
                 int j;
@@ -1299,6 +1312,7 @@ int url_savename2(char* adr_complete, char* fil_complete, char* save,
                 }
             }
             break;
+
             default: {   // noms sans les noms des répertoires
                 // ne garder que le nom, pas la structure
                 /*

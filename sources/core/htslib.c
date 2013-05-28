@@ -1770,126 +1770,167 @@ HTSEXT_API void infostatuscode(char* msg, int statuscode)
         case 100:
             strcpybuff( msg, "Continue");
             break;
+
         case 101:
             strcpybuff( msg, "Switching Protocols");
             break;
+
         case 200:
             strcpybuff( msg, "OK");
             break;
+
         case 201:
             strcpybuff( msg, "Created");
             break;
+
         case 202:
             strcpybuff( msg, "Accepted");
             break;
+
         case 203:
             strcpybuff( msg, "Non-Authoritative Information");
             break;
+
         case 204:
             strcpybuff( msg, "No Content");
             break;
+
         case 205:
             strcpybuff( msg, "Reset Content");
             break;
+
         case 206:
             strcpybuff( msg, "Partial Content");
             break;
+
         case 300:
             strcpybuff( msg, "Multiple Choices");
             break;
+
         case 301:
             strcpybuff( msg, "Moved Permanently");
             break;
+
         case 302:
             strcpybuff( msg, "Moved Temporarily");
             break;
+
         case 303:
             strcpybuff( msg, "See Other");
             break;
+
         case 304:
             strcpybuff( msg, "Not Modified");
             break;
+
         case 305:
             strcpybuff( msg, "Use Proxy");
             break;
+
         case 306:
             strcpybuff( msg, "Undefined 306 error");
             break;
+
         case 307:
             strcpybuff( msg, "Temporary Redirect");
             break;
+
         case 400:
             strcpybuff( msg, "Bad Request");
             break;
+
         case 401:
             strcpybuff( msg, "Unauthorized");
             break;
+
         case 402:
             strcpybuff( msg, "Payment Required");
             break;
+
         case 403:
             strcpybuff( msg, "Forbidden");
             break;
+
         case 404:
             strcpybuff( msg, "Not Found");
             break;
+
         case 405:
             strcpybuff( msg, "Method Not Allowed");
             break;
+
         case 406:
             strcpybuff( msg, "Not Acceptable");
             break;
+
         case 407:
             strcpybuff( msg, "Proxy Authentication Required");
             break;
+
         case 408:
             strcpybuff( msg, "Request Time-out");
             break;
+
         case 409:
             strcpybuff( msg, "Conflict");
             break;
+
         case 410:
             strcpybuff( msg, "Gone");
             break;
+
         case 411:
             strcpybuff( msg, "Length Required");
             break;
+
         case 412:
             strcpybuff( msg, "Precondition Failed");
             break;
+
         case 413:
             strcpybuff( msg, "Request Entity Too Large");
             break;
+
         case 414:
             strcpybuff( msg, "Request-URI Too Large");
             break;
+
         case 415:
             strcpybuff( msg, "Unsupported Media Type");
             break;
+
         case 416:
             strcpybuff( msg, "Requested Range Not Satisfiable");
             break;
+
         case 417:
             strcpybuff( msg, "Expectation Failed");
             break;
+
         case 500:
             strcpybuff( msg, "Internal Server Error");
             break;
+
         case 501:
             strcpybuff( msg, "Not Implemented");
             break;
+
         case 502:
             strcpybuff( msg, "Bad Gateway");
             break;
+
         case 503:
             strcpybuff( msg, "Service Unavailable");
             break;
+
         case 504:
             strcpybuff( msg, "Gateway Time-out");
             break;
+
         case 505:
             strcpybuff( msg, "HTTP Version Not Supported");
             break;
+
             //
         default:
 
@@ -2281,6 +2322,7 @@ htsblk http_location(httrackp *opt, char* adr, char* fil, char* loc)
         switch ((retour = http_test(opt, adr, fil, loc)).statuscode) {
             case HTTP_OK:
                 break;   // ok!
+
             case HTTP_MOVED_PERMANENTLY:
             case HTTP_FOUND:
             case HTTP_SEE_OTHER:
@@ -3046,7 +3088,8 @@ void time_local_rfc822(char* s)
 }
 
 /* convertir une chaine en temps */
-struct tm* convert_time_rfc822(struct tm *result, const char* s) {
+struct tm* convert_time_rfc822(struct tm *result, const char* s)
+{
     char months[] = "jan feb mar apr may jun jul aug sep oct nov dec";
     char str[256];
     char* a;
@@ -3385,8 +3428,10 @@ int finput(int fd, char* s, int max)
                 case 10:
                     c = 0;
                     break;
+
                 case 13:
                     break;  // sauter ces caractères
+
                 default:
                     s[j++] = c;
                     break;
@@ -3432,12 +3477,15 @@ int linput(FILE* fp, char* s, int max)
             switch(c) {
                 case 13:
                     break;  // sauter CR
+
                 case 10:
                     c = -1;
                     break;
+
                 case 9:
                 case 12:
                     break;  // sauter ces caractères
+
                 default:
                     s[j++] = (char) c;
                     break;
@@ -3466,12 +3514,15 @@ int linputsoc(T_SOC soc, char* s, int max)
             switch(c) {
                 case 13:
                     break;  // sauter CR
+
                 case 10:
                     c = -1;
                     break;
+
                 case 9:
                 case 12:
                     break;  // sauter ces caractères
+
                 default:
                     s[j++] = (char) c;
                     break;
@@ -3564,9 +3615,11 @@ void rawlinput(FILE* fp, char* s, int max)
             switch(c) {
                 case 13:
                     break;  // sauter CR
+
                 case 10:
                     c = -1;
                     break;
+
                 default:
                     s[j++] = (char) c;
                     break;
@@ -3744,9 +3797,11 @@ int ishtml(httrackp *opt, const char* fil)
                 case 1:
                     ret = 0;     // connu, non html
                     break;
+
                 case 2:
                     ret = 1;     // connu, html
                     break;
+
                 default:
                     ret = -1;    // inconnu..
                     break;
@@ -3794,9 +3849,11 @@ int ishtml_ext(const char* a)
             case 1:
                 html = 0;     // connu, non html
                 break;
+
             case 2:
                 html = 1;     // connu, html
                 break;
+
             default:
                 html = -1;    // inconnu..
                 break;
@@ -5155,10 +5212,12 @@ void fprintfio(FILE* fp, char* buff, char* prefix)
         switch(*buff) {
             case 13:
                 break;
+
             case 10:
                 fprintf(fp, "\r\n");
                 nl = 1;
                 break;
+
             default:
 
                 if (nl) {
@@ -5853,8 +5912,8 @@ void* hts_xmalloc(size_t len, size_t len2)
 
         if (r) {
             * ( (t_htsboundary*) ((char*) r ) )
-            = * ( (t_htsboundary*) ( (char*) r + size + bsize ) )
-              = htsboundary;
+                = * ( (t_htsboundary*) ( (char*) r + size + bsize ) )
+                  = htsboundary;
             ((char*) r) += bsize;    /* boundary */
             lnk->adr = r;
             lnk->len = size;
@@ -5924,8 +5983,8 @@ void* hts_realloc(void* adr, size_t len)
                 lnk->next->adr = (char*) adr + bsize;
                 lnk->next->len = len;
                 * ( (t_htsboundary*) ( (char*) adr ) )
-                = * ( (t_htsboundary*) ( (char*) adr + len + bsize) )
-                  = htsboundary;
+                    = * ( (t_htsboundary*) ( (char*) adr + len + bsize) )
+                      = htsboundary;
                 htsLocker(mallocMutex, 0);
                 return (char*) adr + bsize;
             }
@@ -6797,7 +6856,8 @@ DIR *opendir(const char *name)
     return dir;
 }
 
-struct dirent *readdir(DIR *dir) {
+struct dirent *readdir(DIR *dir)
+{
     WIN32_FIND_DATAA find;
 
     if (dir->h == INVALID_HANDLE_VALUE) {

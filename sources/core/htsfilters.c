@@ -158,6 +158,7 @@ HTS_INLINE char* strjoker(char* chaine, char* joker, LLint* size, int* size_flag
                 RIGHT = ']';
                 unique = 0;
                 break;
+
             case '(':
                 LEFT = '(';
                 RIGHT = ')';

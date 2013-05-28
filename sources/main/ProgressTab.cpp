@@ -33,14 +33,14 @@
 extern "C" {
 #endif
 
-    // #include <htscore.h>
+// #include <htscore.h>
 #include "httrack-library.h"
 #include "htsopt.h"
 
-    extern int hts_is_parsing(httrackp *opt, int flag);
-    extern int hts_setpause(httrackp *opt, int flag);
-    extern int hts_is_testing(httrackp *opt);
-    extern int hts_is_exiting(httrackp *opt);
+extern int hts_is_parsing(httrackp *opt, int flag);
+extern int hts_setpause(httrackp *opt, int flag);
+extern int hts_is_testing(httrackp *opt);
+extern int hts_is_exiting(httrackp *opt);
 
 #ifdef __cplusplus
 }
@@ -180,18 +180,23 @@ void ProgressTab::inProcessRefresh()
                     case 0:
                         inforun->setText(translateString(_PARSHTML));
                         break;
+
                     case 1:
                         inforun->setText(translateString(_TESTINGLINKS));
                         break;
+
                     case 2:
                         inforun->setText(translateString(_PURG));
                         break;
+
                     case 3:
                         inforun->setText(translateString(_LCACHE));
                         break;
+
                     case 4:
                         inforun->setText(translateString(_WAITTIME));
                         break;
+
                     case 5:
                         inforun->setText(translateString(_TRDATA));
                         break;

@@ -23,7 +23,6 @@
 #include "./includes/httraqt.h"
 #include "./includes/InsertUrlDialog.h"
 
-extern HTTraQt* mainWidget;
 
 InsertUrlDialog::InsertUrlDialog(QWidget *parent)
     : QDialog(parent)

@@ -255,12 +255,14 @@ main ( int argc,
 
 
 #if defined(SOLARIS) || defined(sun)
+
             case -1: {
                 if ( optind >= argc ) {
                     break;
                 }
 
 #else
+
             case 1: {
                 if ( optarg != NULL ) {
 #endif

@@ -38,7 +38,7 @@ OptionsDialog::OptionsDialog(QWidget* parent, Qt::WFlags fl)
             buttonExperts << buttonMime << buttonFlow << buttonSpider << buttonBrowser << buttonLog;
 
     headers.resize(buttons.size());
-    
+
     for (int i = 0; i < buttons.size(); i++) {
         headers[i] = buttons[i]->text();
         buttons[i]->setText(translateString(headers[i]));
@@ -115,9 +115,9 @@ void OptionsDialog::setFontForWidgets(void)
     pLog->setFont(f);
     pSpider->setFont(f);
     pMime->setFont(f);
-    
+
     QString sSheet = QString().sprintf("font-size: %dpt", parent->fontSize + 4);
-     
+
     labelMain->setStyleSheet(sSheet);
 }
 
@@ -161,6 +161,7 @@ void OptionsDialog::getFromGUI()
                     case CHECKBOX:
                         (*ivec).value = ((QCheckBox*)(*ivec).wg)->isChecked() ? 1 : 0;
                         break;
+
                     case EDITLINE: {
                         if ((*ivec).opttype == INTEGER) {
                             (*ivec).value = ((QLineEdit*)(*ivec).wg)->text().toInt();
@@ -172,6 +173,7 @@ void OptionsDialog::getFromGUI()
 
                         break;
                     }
+
                     case LABEL: {
                         if ((*ivec).opttype == TEXT) {
                             (*ivec).value = ((QLabel*)(*ivec).wg)->text();
@@ -179,6 +181,7 @@ void OptionsDialog::getFromGUI()
 
                         break;
                     }
+
                     case TEXTEDIT: {
                         //                         if ((*ivec).opttype == TEXT) {
                         (*ivec).value = ((QTextEdit*)(*ivec).wg)->toPlainText();
@@ -186,8 +189,10 @@ void OptionsDialog::getFromGUI()
                         //
                         break;
                     }
+
                     case RADIO: // not exists
                         break;
+
                     case GROUPBOX: {
                         if ((*ivec).opttype == BOOLEAN) {
                             (*ivec).value = ((QGroupBox*)(*ivec).wg)->isChecked() ? 1 : 0;
@@ -195,6 +200,7 @@ void OptionsDialog::getFromGUI()
 
                         break;
                     }
+
                     case COMBOBOX: {
                         if ((*ivec).opttype == TEXT) {
                             (*ivec).value = ((QComboBox*)(*ivec).wg)->currentText();
@@ -247,6 +253,7 @@ void OptionsDialog::setToGUI()
 
                 break;
             }
+
             case TEXTEDIT: {
                 //                 if ((*ivec).opttype == NOTYPE) {
                 //                     ((QTextEdit*)(*ivec).wg)->setText(translateString((*ivec).gui_string));
@@ -256,9 +263,11 @@ void OptionsDialog::setToGUI()
 
                 break;
             }
+
             case BUTTON:
                 ((QPushButton*)(*ivec).wg)->setText(translateString((*ivec).gui_string));
                 break;
+
             case CHECKBOX: {
                 if ((*ivec).opttype == TEXT) {
                     ((QCheckBox*)(*ivec).wg)->setText(translateString((*ivec).gui_string));
@@ -274,6 +283,7 @@ void OptionsDialog::setToGUI()
 
                 break;
             }
+
             case GROUPBOX: {
                 ((QGroupBox*)(*ivec).wg)->setTitle(translateString((*ivec).gui_string));
 
@@ -287,6 +297,7 @@ void OptionsDialog::setToGUI()
 
                 break;
             }
+
             case COMBOBOX: {
                 if ((*ivec).opttype == TEXT) {
                     int index = ((QComboBox*)(*ivec).wg)->findText((*ivec).value.toString());
@@ -321,9 +332,11 @@ void OptionsDialog::setToGUI()
 
                 break;
             }
+
             case RADIO:
                 ((QRadioButton*)(*ivec).wg)->setText(translateString((*ivec).gui_string));
                 break;
+
             case EDITLINE: // no translate for edit widget
 
                 if ((*ivec).opttype == INTEGER) {

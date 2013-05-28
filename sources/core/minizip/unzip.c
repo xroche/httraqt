@@ -1244,9 +1244,11 @@ const char* password;
             case 6 :
                 *level = 1;
                 break;
+
             case 4 :
                 *level = 2;
                 break;
+
             case 2 :
                 *level = 9;
                 break;

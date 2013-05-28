@@ -4611,40 +4611,49 @@ void back_infostr(struct_back* sback, int i, int j, char* s)
                         strcatbuff(s, "READY ");
                         aff = 1;
                         break;
+
                     case -1:
                         strcatbuff(s, "ERROR ");
                         aff = 1;
                         break;
+
                     case -2:
                         strcatbuff(s, "TIMEOUT ");
                         aff = 1;
                         break;
+
                     case -3:
                         strcatbuff(s, "TOOSLOW ");
                         aff = 1;
                         break;
+
                     case 400:
                         strcatbuff(s, "BADREQUEST ");
                         aff = 1;
                         break;
+
                     case 401:
                     case 403:
                         strcatbuff(s, "FORBIDDEN ");
                         aff = 1;
                         break;
+
                     case 404:
                         strcatbuff(s, "NOT FOUND ");
                         aff = 1;
                         break;
+
                     case 500:
                         strcatbuff(s, "SERVERROR ");
                         aff = 1;
                         break;
+
                     default: {
                         char s2[256];
                         sprintf(s2, "ERROR(%d)", back[i].r.statuscode);
                         strcatbuff(s, s2);
                     }
+
                     aff = 1;
                 }
             }

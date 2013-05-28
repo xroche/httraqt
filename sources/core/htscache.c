@@ -703,9 +703,9 @@ static htsblk cache_readex_new(httrackp* opt, cache_back* cache, const char* adr
 
                 /* For BIG comments */
                 headerBuff[0]
-                = headerBuff[sizeof(headerBuff) - 1]
-                  = headerBuff[sizeof(headerBuff) - 2]
-                    = headerBuff[sizeof(headerBuff) - 3] = '\0';
+                    = headerBuff[sizeof(headerBuff) - 1]
+                      = headerBuff[sizeof(headerBuff) - 2]
+                        = headerBuff[sizeof(headerBuff) - 3] = '\0';
 
                 if ( (readSizeHeader = unzGetLocalExtrafield((unzFile) cache->zipInput, headerBuff, sizeof(headerBuff) - 2)) > 0)
                     /*if (unzGetCurrentFileInfo((unzFile) cache->zipInput, NULL,

@@ -817,6 +817,7 @@ int run_launch_ftp(FTPDownloadStruct *pStruct)
                                     back->r.statuscode = STATUSCODE_INVALID;
                                     len = 0;  // fin
                                     break;
+
                                 case 0:
                                     sprintf(back->r.msg, "Time out (%d)", timeout);
                                     // back->status=STATUS_FTP_READY;    // fini
@@ -1121,6 +1122,7 @@ int get_ftp_line(T_SOC soc, char* line, int timeout)
 
                 return 0;
                 break;
+
             case 0:
 
                 if (line) {
@@ -1142,6 +1144,7 @@ int get_ftp_line(T_SOC soc, char* line, int timeout)
                 }
 
                 break;
+
             default:
 
                 if (line) {

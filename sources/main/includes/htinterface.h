@@ -27,7 +27,7 @@
 extern "C" {
 #endif
 
-    // #include <htsdefines.h>
+// #include <htsdefines.h>
 #include <htsglobal.h>
 #include <htsopt.h>
 #include <httrack-library.h>
@@ -229,43 +229,43 @@ struct lien_back {
 #ifdef __cplusplus
 extern "C" {
 #endif
-    void httraq_main();
-    static void htinfo_state_url(char* c);
-    static void htinfo_mirror_info(char* c);
-    //     static int scan_end(void);
-    static void wrapper_init();
-    static void wrapper_uninit(void* carg);
-    static int wrapper_start(void *carg, httrackp *opt);
-    static int wrapper_chopt(void *carg, httrackp *opt);
-    static int  wrapper_end(void *carg, httrackp *opt);
-    static int wrapper_checkhtml(void *carg, httrackp *opt, char* html, int len, char* url_adresse, char* url_fichier);
-    static int wrapper_preprocesshtml(void *carg, httrackp *opt, char** html, int* len, const char* url_address, const char* url_file);
-    static int wrapper_postprocesshtml(void *carg, httrackp *opt, char** html, int* len, const char* url_address, const char* url_file);
-    static int wrapper_loop(void *carg, httrackp *opt, lien_back* back, int back_max, int back_index, int lien_tot, int lien_ntot, int stat_time, hts_stat_struct* stats); // appel� � chaque boucle de HTTrack
-    //     static int wrapper_loop ( void* _back, int back_max, int back_index, int lien_n, int lien_tot, int stat_time, hts_stat_struct* stats );
-    static char* wrapper_query(void *carg, httrackp *opt, char* question);
-    static char* wrapper_query2(void *carg, httrackp *opt, char* question);
-    static char* wrapper_query3(void *carg, httrackp *opt, char* question);
-    static int wrapper_check(void *carg, httrackp *opt, char* adr, char* fil, int status);
-    static int wrapper_check_mime(void *carg, httrackp *opt, const char* adr, const char* fil, const char* mime, int status);
-    static void wrapper_pause(void *carg, httrackp *opt, char* lockfile);
-    static void wrapper_filesave(void *carg, httrackp *opt, char* file);
-    static  void wrapper_filesave2(void *carg, httrackp *opt, const char* adr, const char* fil, const char* save, int is_new, int is_modified, int not_updated);
-    static int wrapper_linkdetected(void *carg, httrackp *opt, char* link);
-    static int wrapper_linkdetected2(void *carg, httrackp *opt,  char* link, const char* start_tag);
-    static int wrapper_xfrstatus(void *carg, httrackp *opt, void* back);
-    static int wrapper_savename(void *carg, httrackp *opt, char* adr_complete, char* fil_complete, char* referer_adr, char* referer_fil, char* save);
-    static int wrapper_sendheader(void *carg, httrackp *opt,  char* buff, const char* adr, const char* fil, const char* referer_adr, const char* referer_fil, htsblk* outgoing);
-    static int wrapper_receiveheader(void *carg, httrackp *opt,  char* buff, const char* adr, const char* fil, const char* referer_adr, const char* referer_fil, htsblk* incoming);
-    //   static void htinfo_errors ( char* chaine );
-    //   static void htinfo_active_connections ( char* chaine );
-    //   static void htinfo_files_updated ( char* chaine );
-    //   static void htinfo_transfer_rate ( char* chaine );
-    //   static void htinfo_files_written ( char* chaine );
-    //   static void htinfo_bytes_saved ( char* chaine );
-    //   static void htinfo_time ( char* chaine );
-    //     static void htinfo_link_detected(char* chaine);
-    void htcommandend(void);
+void httraq_main();
+static void htinfo_state_url(char* c);
+static void htinfo_mirror_info(char* c);
+//     static int scan_end(void);
+static void wrapper_init();
+static void wrapper_uninit(void* carg);
+static int wrapper_start(void *carg, httrackp *opt);
+static int wrapper_chopt(void *carg, httrackp *opt);
+static int  wrapper_end(void *carg, httrackp *opt);
+static int wrapper_checkhtml(void *carg, httrackp *opt, char* html, int len, char* url_adresse, char* url_fichier);
+static int wrapper_preprocesshtml(void *carg, httrackp *opt, char** html, int* len, const char* url_address, const char* url_file);
+static int wrapper_postprocesshtml(void *carg, httrackp *opt, char** html, int* len, const char* url_address, const char* url_file);
+static int wrapper_loop(void *carg, httrackp *opt, lien_back* back, int back_max, int back_index, int lien_tot, int lien_ntot, int stat_time, hts_stat_struct* stats); // appel� � chaque boucle de HTTrack
+//     static int wrapper_loop ( void* _back, int back_max, int back_index, int lien_n, int lien_tot, int stat_time, hts_stat_struct* stats );
+static char* wrapper_query(void *carg, httrackp *opt, char* question);
+static char* wrapper_query2(void *carg, httrackp *opt, char* question);
+static char* wrapper_query3(void *carg, httrackp *opt, char* question);
+static int wrapper_check(void *carg, httrackp *opt, char* adr, char* fil, int status);
+static int wrapper_check_mime(void *carg, httrackp *opt, const char* adr, const char* fil, const char* mime, int status);
+static void wrapper_pause(void *carg, httrackp *opt, char* lockfile);
+static void wrapper_filesave(void *carg, httrackp *opt, char* file);
+static  void wrapper_filesave2(void *carg, httrackp *opt, const char* adr, const char* fil, const char* save, int is_new, int is_modified, int not_updated);
+static int wrapper_linkdetected(void *carg, httrackp *opt, char* link);
+static int wrapper_linkdetected2(void *carg, httrackp *opt,  char* link, const char* start_tag);
+static int wrapper_xfrstatus(void *carg, httrackp *opt, void* back);
+static int wrapper_savename(void *carg, httrackp *opt, char* adr_complete, char* fil_complete, char* referer_adr, char* referer_fil, char* save);
+static int wrapper_sendheader(void *carg, httrackp *opt,  char* buff, const char* adr, const char* fil, const char* referer_adr, const char* referer_fil, htsblk* outgoing);
+static int wrapper_receiveheader(void *carg, httrackp *opt,  char* buff, const char* adr, const char* fil, const char* referer_adr, const char* referer_fil, htsblk* incoming);
+//   static void htinfo_errors ( char* chaine );
+//   static void htinfo_active_connections ( char* chaine );
+//   static void htinfo_files_updated ( char* chaine );
+//   static void htinfo_transfer_rate ( char* chaine );
+//   static void htinfo_files_written ( char* chaine );
+//   static void htinfo_bytes_saved ( char* chaine );
+//   static void htinfo_time ( char* chaine );
+//     static void htinfo_link_detected(char* chaine);
+void htcommandend(void);
 
 
 #ifdef __cplusplus

@@ -1051,6 +1051,7 @@ int httpmirror(char* url1, httrackp* opt)
                                 XH_uninit;
                                 return -1;
                                 break;
+
                             case 2:
                                 // Jump to 'continue'
                                 // This is one of the very very rare cases where goto
@@ -1734,12 +1735,14 @@ int httpmirror(char* url1, httrackp* opt)
                                     }
                                 }
                                 break;
+
                                 case 1:                        /* html */
 
                                     if (!r.adr) {
                                     }
 
                                     break;
+
                                 default:                       /* don't know.. */
                                     break;
                             }
@@ -2084,6 +2087,7 @@ int httpmirror(char* url1, httrackp* opt)
                             }
 
                             break;
+
                         case 0:
 
                             if ((opt->debug > 1) && (opt->log != NULL)) {
@@ -3051,6 +3055,7 @@ int check_fatal_io_errno(void)
 {
     switch(errno) {
 #ifdef EMFILE
+
         case EMFILE: /* Too many open files */
 #endif
 #ifdef ENOSPC

@@ -294,12 +294,15 @@ void socinput(T_SOC soc, char* s, int max)
             switch(c) {
                 case 13:
                     break;  // sauter CR
+
                 case 10:
                     c = -1;
                     break;
+
                 case 9:
                 case 12:
                     break;  // sauter ces caractères
+
                 default:
                     s[j++] = (char) c;
                     break;

@@ -1,6 +1,6 @@
 #!/bin/bash
 
-make clean
+#make clean
 rm -if $(find . -name "*.orig")
 rm -if $(find . -name "*~")
 rm -if $(find ./sources/ -name "*.cmake")
