@@ -2277,7 +2277,7 @@ void HTTraQt::closeEvent(QCloseEvent* ce)
 {
     int ans = QMessageBox::question(this, translateString(_QUIT), translateString(_REALLYQUIT), QMessageBox::No | QMessageBox::Yes);
 
-    if (ans == QMessageBox::Yes) {
+    if (ans == QMessageBox::No) {
         ce->ignore();
         return;
     }
