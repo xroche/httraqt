@@ -964,21 +964,27 @@ void HTTraQt::loadOptions(QSettings *s)
             continue;
         }
     }
+
+    // to implement the checking of options file!
 }
 
 
 void HTTraQt::loadOptionsFromFile()
 {
     QSettings* s;
-    QFileDialog fd(this);
 
-    QString fileName = fd.getOpenFileName(this, translateString("Open File"),
-                                          currentWorkDir,
-                                          translateString("Options file (linprofile.ini)"));
+    QString fileName = QFileDialog::getOpenFileName(NULL, translateString("Open File"),
+                       currentWorkDir,
+                       translateString("Options file (*.ini)"));
 
     if (fileName.length() == 0) {
         return;
     }
+
+    //     if (fileName.indexOf("linprofile.ini") < 0){
+    //         QMessageBox::warning(this, _ERROR, "Please select the HTTraQt project file name: linprofile.ini");
+    //         return;
+    //     }
 
     s = new QSettings(fileName, QSettings::IniFormat);
 
@@ -1022,15 +1028,20 @@ bool HTTraQt::checkInstanceRuns()
 void HTTraQt::saveOptionsAs()
 {
     QSettings* s;
-    QFileDialog fd(this);
+    //     QFileDialog fd(this);
 
-    QString fileName = fd.getSaveFileName(this, translateString("Save File"),
-                                          currentWorkDir,
-                                          translateString("Options file (linprofile.ini)"));
+    QString fileName = QFileDialog::getSaveFileName(NULL, translateString("Save File"),
+                       currentWorkDir,
+                       translateString("Options file (*.ini)"));
 
     if (fileName.length() == 0) {
         return;
     }
+
+    //     if (fileName.indexOf("linprofile.ini") < 0){
+    //         QMessageBox::warning(this, _ERROR, "Please select the HTTraQt project file name: linprofile.ini");
+    //         return;
+    //     }
 
     s = new QSettings(fileName, QSettings::IniFormat);
 
