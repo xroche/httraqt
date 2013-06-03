@@ -458,6 +458,6 @@
 #define _CANCLSWND         "You can now close this window"
 #define _SERVEND           "Server terminated"
 #define _FATALERR          "A fatal error has occured during this mirror"
- 
+#define _WRONGURLS         "Wrong URL(s)!"
  
 #endif

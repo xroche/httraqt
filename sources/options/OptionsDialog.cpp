@@ -138,9 +138,13 @@ void OptionsDialog::initOptions()
             }
         }
 
-        //         if (found == false) {
-        //             qDebug() << "set to gui" << (*iopt).name << "not found in gui!";
-        //         }
+#ifdef MY_DEBUG
+
+        if (found == false) {
+            qDebug() << "set to gui" << (*iopt).name << "not found in gui!";
+        }
+
+#endif
     }
 }
 
@@ -231,9 +235,13 @@ void OptionsDialog::getFromGUI()
             }
         }
 
-        //         if (found == false) {
-        //             qDebug() << "get from gui" << (*iopt).name << "not found in gui!";
-        //         }
+#ifdef MY_DEBUG
+
+        if (found == false) {
+            qDebug() << "get from gui" << (*iopt).name << "not found in gui!";
+        }
+
+#endif
     }
 }
 

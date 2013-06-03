@@ -103,13 +103,16 @@ void OptionsTab::onCaptureUrl()
     QString originalText = clipboard->text();
 
     originalText = getAndTestUrlString(originalText);
-    originalText += "\n";
 
     if (originalText.length() > 0) {
+        originalText += "\n";
+
         QString st = textEdit->toPlainText();
         st = st + originalText;
 
         textEdit->setText(st);
+    } else {
+        QMessageBox::warning(this, translateString("Error"), translateString(_WRONGURLS));
     }
 }
 
@@ -120,7 +123,7 @@ void OptionsTab::updateLastAction()
 
     // il existe déja un cache précédent.. renommer
     if (QFile::exists(dirName + "/hts-cache/new.zip") ||
-            (QFile::exists(dirName + "/hts-cache/new.dat")) && (QFile::exists(dirName + "/hts-cache/new.ndx"))) {
+            (QFile::exists(dirName + "/hts-cache/new.dat") && QFile::exists(dirName + "/hts-cache/new.ndx"))) {
         if (!QFile::exists(dirName + "/hts-cache/interrupted.lock") && !QFile::exists(dirName + "/hts-in_progress.lock")) {
             comboAction->setCurrentIndex(LAST_ACTION);
         } else {
@@ -132,9 +135,13 @@ void OptionsTab::updateLastAction()
 
 QString OptionsTab::getAndTestUrlString(const QString st)
 {
-    QString tested;
-    tested = st;
-    return tested;
+    QUrl u(st);
+
+    if (u.isValid() == true) {
+        return st;
+    }
+
+    return "";
 }
 
 
@@ -174,13 +181,16 @@ void OptionsTab::onAddURL()
     }
 
     urlString = getAndTestUrlString(urlString);
-    urlString += "\n";
 
     if (urlString.length() > 0) {
+        urlString += "\n";
+
         QString st = textEdit->toPlainText()/*->text()*/;
         st = st + urlString;
 
         textEdit->setText(st);
+    } else {
+        QMessageBox::warning(this, translateString("Error"), translateString(_WRONGURLS));
     }
 
     delete dUrl;
@@ -199,11 +209,11 @@ void OptionsTab::showHelp()
 void OptionsTab::onURLList()
 {
     QString str = translateString(_URLLIST);
-    QFileDialog fd(this);
+    //     QFileDialog fd;
     //     fd = new QFileDialog(this, translateString("Open File"), parent->currentWorkDir, str);
     //     fd->setFont(parent->systemFont);
     //     fd->exec();
-    QString name = fd.getOpenFileName(this, translateString("Open File"), parent->currentWorkDir, str);
+    QString name = QFileDialog::getOpenFileName(NULL, translateString("Open File"), parent->currentWorkDir, str);
 
     if (name == "" || name == "/" || name == "\\") {
         return;
@@ -236,7 +246,11 @@ void OptionsTab::onURLList()
 
     fileName.close();
 
-    textEdit->setText(st);
+    if (st.length() > 0) {
+        textEdit->setText(st);
+    } else {
+        QMessageBox::warning(this, translateString("Error"), translateString(_WRONGURLS));
+    }
 }
 
 
@@ -269,6 +283,8 @@ bool OptionsTab::testIt()
 
     if (found == true) {
         parent->SetProfile("CurrentUrl", listOfUrls);
+    } else {
+        QMessageBox::warning(this, translateString("Error"), translateString(_WRONGURLS));
     }
 
     QString urlFile = label1286->text();
