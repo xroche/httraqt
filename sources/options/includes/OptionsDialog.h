@@ -109,7 +109,7 @@ class OptionsDialog: public QDialog, public Ui_OptionsDialog
         void switchPages();
 
     private:
-        HTTraQt*        parent;
+     
         optionsBuild*   pBuild;
         optionsBrowser* pBrowser;
         optionsFlow*    pFlow;
@@ -133,6 +133,7 @@ class OptionsDialog: public QDialog, public Ui_OptionsDialog
 
     public:
         QVector<trWidgets> _tabTextInfos;
+	HTTraQt*        parent;
 };
 
 #endif

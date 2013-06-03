@@ -29,14 +29,14 @@ optionsBuild::optionsBuild(QWidget* parent, Qt::WFlags fl)
 {
     setupUi(this);
 
-    parentDialog = (OptionsDialog*)parent;
+    this->parentDialog = (OptionsDialog*)parent;
 
     QString str = translateString(LISTDEF_3);
     QStringList strl = str.split("\n");
 
     label1045->insertItems(0, strl);
 
-    opts = &((OptionsDialog*)(parentDialog))->_tabTextInfos;
+    opts = &((OptionsDialog*)(this->parentDialog))->_tabTextInfos;
 
     initTextPoints();
 
@@ -83,7 +83,7 @@ void optionsBuild::initTextPoints()
 void optionsBuild::callBuildStringDialog()
 {
     // einbauen aufruf vom dialog
-    BuildStringDialog* bdial = new BuildStringDialog(this->parentDialog);
+    BuildStringDialog* bdial = new BuildStringDialog(this->parentDialog->parent);
     bdial->exec();
 }
 
