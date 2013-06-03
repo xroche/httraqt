@@ -448,7 +448,7 @@
 #define _OSFWB             "Open Source offline browser"
 #define _METADESC          "Website Copier/Offline Browser. Copy remote websites to your computer. Free."
 #define _METAKEYW          "httrack, winhttrack, webhttrack, offline browser"
-#define _URLLIST           "URL list (.txt)"
+#define _URLLIST           "URL list (*.txt)"
 #define _PREVIOUS          "Previous"
 #define _NEXT              "Next"
 #define _URLS              "URLs"
