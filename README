@@ -19,7 +19,8 @@ make httraqt_rpm
 
 Version history
 
-1.0.13, fixed close app mistake, ticket #4; fixed BuildStringDialog bug, ticket #3; fixed QFileDialog bug for Qt4.7, ticket #5
+1.0.13, fixed close app mistake, ticket #4; fixed BuildStringDialog bug, ticket #3; 
+        fixed QFileDialog bug for Qt4.7, ticket #5. many thanks to katiem
 1.0.12, fixed "OptionsLimits" widget
 1.0.11, fixed CPack rulez for debian (detection of act. dpkg architecture)
 1.0.10, fixed russian language file
