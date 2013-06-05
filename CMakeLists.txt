@@ -1,25 +1,44 @@
 
 PROJECT(httraqt)
-
-# The version number.
-SET(VERSION_MAJOR "1" )
-SET(VERSION_MINOR "0" )
-SET(VERSION_PATCH "12" )
-SET(VERSION "${VERSION_MAJOR}.${VERSION_MINOR}.${VERSION_PATCH}")
-
-SET(DESCRIBE_STRING ${VERSION})
-
-MESSAGE("Project root directory: " ${PROJECT_SOURCE_DIR})
-MESSAGE("Project binary directory: " ${PROJECT_BINARY_DIR})
-MESSAGE("Project sources directory: " ${PROJECT_SOURCE_DIR})
  
 
 # ENABLE_TESTING()
 # configure a header file to pass some of the CMake settings
 # to the source code
+
+SET (GIT_CMD "/usr/bin/git")
+
+EXECUTE_PROCESS (
+   COMMAND ${GIT_CMD} describe --tags --abbrev=4 HEAD
+  WORKING_DIRECTORY ${PROJECT_SOURCE_DIR}
+  RESULT_VARIABLE HTTQTVERSION
+  OUTPUT_VARIABLE DESCRIBE_STRING
+  OUTPUT_STRIP_TRAILING_WHITESPACE)
+     
+IF(NOT DESCRIBE_STRING)
+	SET(DESCRIBE_STRING "no valid git tag for ${PROJECT_NAME} found")
+ELSE()
+	STRING(REGEX MATCH "([0-9]+\\.[0-9]+\\.[0-9]+)" VERSION "${DESCRIBE_STRING}" )
+	IF (NOT VERSION)
+		SET(DESCRIBE_STRING "no valid git tag ${PROJECT_NAME}-x.x.x found")
+	ENDIF()
+ENDIF()
+
+MESSAGE("--- version info: ${DESCRIBE_STRING}") 
+
+EXECUTE_PROCESS (
+      COMMAND date +"%d %b %Y"
+      COMMAND sed -e "s/\"//g"
+      OUTPUT_VARIABLE BUILD_DATE
+      OUTPUT_STRIP_TRAILING_WHITESPACE)
+
+MESSAGE("Datum ${BUILD_DATE}")
+
 configure_file (
   "${PROJECT_SOURCE_DIR}/sources/version.h.in"
   "${PROJECT_SOURCE_DIR}/sources/version.h" )
+
+
 
 INCLUDE(CheckIncludeFile)
 INCLUDE(CheckIncludeFileCXX)
@@ -29,10 +48,8 @@ include(FindPkgConfig)
 
 INCLUDE(cmake/LibFindMacros.cmake)
 INCLUDE(cmake/FindPthreads.cmake)
-# INCLUDE(cmake/SetDefaultBuildType.cmake)
 INCLUDE(cmake/SetDefaultGccFlags.cmake)
-# INCLUDE(cmake/CopyToBuildDir.cmake)
-# INCLUDE(cmake/LibToDLL.cmake)
+
 
 #SET(QT3SUPPORT OFF)
 
