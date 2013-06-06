@@ -86,8 +86,7 @@ MACRO(ADD_DEBIAN_PACKAGE DEBNAME)
          "Version: ${PACKAGE_VERSION}" >> ${CONTROL_FILE}
         
         COMMAND   ${CMAKE_COMMAND} -E echo
-         "Maintainer: ${PACKAGE_MAINTAINER_NAME}"
-         \"<"${PACKAGE_MAINTAINER_EMAIL}\">" >> ${CONTROL_FILE}
+         "Maintainer: ${PACKAGE_MAINTAINER_NAME} \"<${PACKAGE_MAINTAINER_EMAIL}>\"" >> ${CONTROL_FILE}
 
         COMMAND   ${CMAKE_COMMAND}
         ARGS      -E echo "Architecture: ${DEBIAN_ARCHITECTURE}" >> ${CONTROL_FILE}

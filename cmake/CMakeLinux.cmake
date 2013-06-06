@@ -61,7 +61,7 @@ SET(CPU_NUMBER "${CPU_NUMBER}")
 MESSAGE("Detected CPU number = " ${CPU_NUMBER})
 
 
-option(WITH_DEBIAN OFF)
+option(WITH_DEBIAN ON)
 if(WITH_DEBIAN)
   add_subdirectory(debian)
 endif(WITH_DEBIAN)
