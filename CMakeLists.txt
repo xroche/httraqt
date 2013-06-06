@@ -6,25 +6,35 @@ PROJECT(httraqt)
 # configure a header file to pass some of the CMake settings
 # to the source code
 
-SET (GIT_CMD "/usr/bin/git")
-
+#cat README | grep -E  '^[0-9]+\.[0-9]+\.[0-9]+' | head -n 1
 EXECUTE_PROCESS (
-   COMMAND ${GIT_CMD} describe --tags --abbrev=4 HEAD
-  WORKING_DIRECTORY ${PROJECT_SOURCE_DIR}
-  RESULT_VARIABLE HTTQTVERSION
-  OUTPUT_VARIABLE DESCRIBE_STRING
-  OUTPUT_STRIP_TRAILING_WHITESPACE)
+   COMMAND cat README
+   COMMAND grep -E  "^[0-9]+\\.[0-9]+\\.[0-9]+"
+   COMMAND head -n 1
+   WORKING_DIRECTORY ${PROJECT_SOURCE_DIR}
+   RESULT_VARIABLE HTTQTVERSION
+   OUTPUT_VARIABLE DESCRIBE_STRING
+   OUTPUT_STRIP_TRAILING_WHITESPACE)
+
+# SET (GIT_CMD "/usr/bin/git")
+# 
+# EXECUTE_PROCESS (
+#    COMMAND ${GIT_CMD} describe --tags --abbrev=4 HEAD
+#   WORKING_DIRECTORY ${PROJECT_SOURCE_DIR}
+#   RESULT_VARIABLE HTTQTVERSION
+#   OUTPUT_VARIABLE DESCRIBE_STRING
+#   OUTPUT_STRIP_TRAILING_WHITESPACE)
      
 IF(NOT DESCRIBE_STRING)
-	SET(DESCRIBE_STRING "no valid git tag for ${PROJECT_NAME} found")
+        SET(DESCRIBE_STRING "no valid git tag for ${PROJECT_NAME} found")
 ELSE()
-	STRING(REGEX MATCH "([0-9]+\\.[0-9]+\\.[0-9]+)" VERSION "${DESCRIBE_STRING}" )
-	IF (NOT VERSION)
-		SET(DESCRIBE_STRING "no valid git tag ${PROJECT_NAME}-x.x.x found")
-	ENDIF()
+        STRING(REGEX MATCH "([0-9]+\\.[0-9]+\\.[0-9]+)" VERSION "${DESCRIBE_STRING}" )
+        IF (NOT VERSION)
+                SET(DESCRIBE_STRING "no valid git tag ${PROJECT_NAME}-x.x.x found")
+        ENDIF()
 ENDIF()
 
-MESSAGE("--- version info: ${DESCRIBE_STRING}") 
+MESSAGE("-- Version info: ${VERSION}") 
 
 EXECUTE_PROCESS (
       COMMAND date +"%d %b %Y"
@@ -32,7 +42,7 @@ EXECUTE_PROCESS (
       OUTPUT_VARIABLE BUILD_DATE
       OUTPUT_STRIP_TRAILING_WHITESPACE)
 
-MESSAGE("Datum ${BUILD_DATE}")
+MESSAGE("-- Version build date: ${BUILD_DATE}")
 
 configure_file (
   "${PROJECT_SOURCE_DIR}/sources/version.h.in"
@@ -184,11 +194,11 @@ INCLUDE_DIRECTORIES(${CMAKE_CURRENT_BINARY_DIR})
 
 IF(UNIX)
     if (NOT APPLE)
-	CMAKE_MINIMUM_REQUIRED(VERSION 2.6.0)
-	INCLUDE(cmake/CMakeLinux.cmake)
+        CMAKE_MINIMUM_REQUIRED(VERSION 2.6.0)
+        INCLUDE(cmake/CMakeLinux.cmake)
     ELSE(NOT APPLE)  
-	CMAKE_MINIMUM_REQUIRED(VERSION 2.6.0)
-	INCLUDE(cmake/CMakeOSX.cmake)
+        CMAKE_MINIMUM_REQUIRED(VERSION 2.6.0)
+        INCLUDE(cmake/CMakeOSX.cmake)
     ENDIF()
 ENDIF()
 
@@ -234,11 +244,11 @@ SET(CPACK_PACKAGE_NAME ${CMAKE_PROJECT_NAME})
 
 IF(UNIX)
     if (NOT APPLE)
-	CMAKE_MINIMUM_REQUIRED(VERSION 2.6.0)
-	INCLUDE(cmake/CPackLinux.cmake)
+        CMAKE_MINIMUM_REQUIRED(VERSION 2.6.0)
+        INCLUDE(cmake/CPackLinux.cmake)
     ELSE(NOT APPLE)  
-	CMAKE_MINIMUM_REQUIRED(VERSION 2.6.0)
-	INCLUDE(cmake/CPackOSX.cmake)
+        CMAKE_MINIMUM_REQUIRED(VERSION 2.6.0)
+        INCLUDE(cmake/CPackOSX.cmake)
     ENDIF()
 ENDIF()
 
