@@ -1,1 +1,0 @@
-MESSAGE(STATUS "CMakeOSX included!")

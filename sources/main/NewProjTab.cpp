@@ -164,7 +164,7 @@ void NewProjTab::onBrowseProject()
     }
 
     QString s = QFileDialog::getExistingDirectory(NULL, translateString("Select Path"), t,
-                                        QFileDialog::ShowDirsOnly | QFileDialog::DontResolveSymlinks/* |  QFileDialog::DontUseNativeDialog*/);
+                QFileDialog::ShowDirsOnly | QFileDialog::DontResolveSymlinks/* |  QFileDialog::DontUseNativeDialog*/);
 
 
     if (s.length() <= 0) {
@@ -180,7 +180,7 @@ void NewProjTab::onBrowseProject()
     parent->currentWorkDir = s;
 
     parent->writeSettings(true);
-    
+
     editBasePath->setText(s);
 
     parent->dirView->reset();

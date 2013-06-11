@@ -12,13 +12,14 @@ make
 If You want to create th package (DEB of RPM), must be installed rpm-build or dpkg
 and:
 as root, for DEB based distributions:
-make httraqt_deb
+make deb
 
 or for RPM
-make httraqt_rpm
+make rpm
 
 Version history
 
+1.0.14, fixed dependencies bug, ticket #9; fixed selecting working path, ticket #7
 1.0.13, fixed close app mistake, ticket #4; fixed BuildStringDialog bug, ticket #3; 
         fixed QFileDialog bug for Qt4.7, ticket #5. many thanks to katiem
 1.0.12, fixed "OptionsLimits" widget

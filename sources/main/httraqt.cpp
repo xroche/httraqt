@@ -43,7 +43,7 @@
 #include "./includes/buttonPanel.h"
 #include "./includes/AboutDialog.h"
 #include "../options/includes/OptionsDialog.h"
-#include <sources/core/minizip/crypt.h>
+// #include <sources/core/minizip/crypt.h>
 
 
 class OptionsDialog;
@@ -1030,7 +1030,7 @@ void HTTraQt::saveOptionsAs()
     if (fileName.length() == 0) {
         return;
     }
-    
+
     s = new QSettings(fileName, QSettings::IniFormat);
 
     saveOptions(s, false);
@@ -1686,7 +1686,7 @@ void HTTraQt::activatePage(int pageNum)
         }
 
         case 1: { // new project tab or select project
-qDebug() << "seite 1: " << currentWorkDir;
+            qDebug() << "seite 1: " << currentWorkDir;
             (*(NewProjTab*)widgets[1]).editBasePath->setText(currentWorkDir);
             (*(NewProjTab*)widgets[1]).selectProj(currentProject);
 
