@@ -1429,6 +1429,8 @@ void HTTraQt::writeSettings(bool global)
 
     if (global == true) {
         s = new QSettings("KarboSoft", "HTTraQt");
+        s->setValue("WorkDir", currentWorkDir);
+        s->setValue("LANGUAGE", currentLang);
         //         qDebug() << "writesettings global";
     } else {
         if (currentProject.length() == 0) {
@@ -1684,6 +1686,7 @@ void HTTraQt::activatePage(int pageNum)
         }
 
         case 1: { // new project tab or select project
+qDebug() << "seite 1: " << currentWorkDir;
             (*(NewProjTab*)widgets[1]).editBasePath->setText(currentWorkDir);
             (*(NewProjTab*)widgets[1]).selectProj(currentProject);
 

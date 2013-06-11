@@ -20,6 +20,7 @@
  ***************************************************************************/
 
 #include <QtGui>
+#include <unistd.h>
 
 #include "./includes/httraqt.h"
 #include "./includes/NewProjTab.h"
@@ -162,10 +163,7 @@ void NewProjTab::onBrowseProject()
         t = parent->currentWorkDir;
     }
 
-    QFileDialog fd(this);//, translateString("Select Path"), t);
-    fd.setFileMode( QFileDialog::DirectoryOnly );
-
-    QString s = fd.getExistingDirectory(this, translateString("Select Path"), t,
+    QString s = QFileDialog::getExistingDirectory(NULL, translateString("Select Path"), t,
                                         QFileDialog::ShowDirsOnly | QFileDialog::DontResolveSymlinks/* |  QFileDialog::DontUseNativeDialog*/);
 
 
@@ -179,8 +177,10 @@ void NewProjTab::onBrowseProject()
         return;
     }
 
-    parent->currentProject = s;
+    parent->currentWorkDir = s;
 
+    parent->writeSettings(true);
+    
     editBasePath->setText(s);
 
     parent->dirView->reset();

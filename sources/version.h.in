@@ -1,7 +1,7 @@
 #ifndef HTTVERSION_H
 #define HTTVERSION_H
 
-#define HTTQTVERSION  "@VERSION@"
+#define HTTQTVERSION  "@HTTRAQT_VERSION@"
 #define PROGRAM_DATE  "@BUILD_DATE@"
 
 #endif
