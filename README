@@ -19,7 +19,9 @@ make rpm
 
 Version history
 
-1.0.14, fixed dependencies bug, ticket #9; fixed selecting working path, ticket #7
+1.0.14, fixed dependencies bug, ticket #9; fixed selecting working path, ticket #7; removed make httraqt_rpm, httraqt_deb;
+        remastered cmake cpack rulez: make package-binary-deb; package-binary-rpm; package-binary-stgz; package-binary-tbz2;
+        package-binary-tgz; package_source are possible
 1.0.13, fixed close app mistake, ticket #4; fixed BuildStringDialog bug, ticket #3; 
         fixed QFileDialog bug for Qt4.7, ticket #5. many thanks to katiem
 1.0.12, fixed "OptionsLimits" widget
