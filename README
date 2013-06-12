@@ -5,17 +5,17 @@ If You have any problems during compiling with any header files (*.h) from httra
 please deinstall this development package and install from http://www.httrack.com/page/2/en/index.html
 and install this under /usr/local/...
 
-For creating of HTTraQt:
+For creating makefile and compiling of HTTraQt:
 cmake .
 make
 
 If You want to create th package (DEB of RPM), must be installed rpm-build or dpkg
 and:
-as root, for DEB based distributions:
-make deb
+for DEB based distributions:
+make package-binary-deb
 
 or for RPM
-make rpm
+make package-binary-rpm
 
 Version history
 
