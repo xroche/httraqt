@@ -270,6 +270,12 @@ HTTraQt::HTTraQt(QWidget* parent, Qt::WindowFlags flags)
 
     fontSize = sysFont.pointSize();
 
+    mth = NULL;
+
+    readGUISettings();
+
+    createFontSizeMenu();
+
     programStyleSheet = QString().sprintf("font-size: %dpt", fontSize);
 
     if ( fontSize == -1) {
@@ -279,9 +285,6 @@ HTTraQt::HTTraQt(QWidget* parent, Qt::WindowFlags flags)
 
     setStyleSheet(programStyleSheet);
 
-    mth = NULL;
-
-    readGUISettings();
 
     if (readLangDir() == false) { // init from langFiles variable in format "filename:language"
         QMessageBox::critical(this, translateString("Error"),
@@ -289,7 +292,6 @@ HTTraQt::HTTraQt(QWidget* parent, Qt::WindowFlags flags)
     }
 
     currentTab = 0;
-
 
     groupMain->setFont(sysFont);
     groupButtons->setFont(sysFont);
@@ -394,6 +396,8 @@ void HTTraQt::resizeTabs(QResizeEvent* se)
 
 void HTTraQt::setFontForWidgets()
 {
+    buttonsWidget->setStyleSheet(programStyleSheet);
+
     for (int i = 0; i < 6; i++) {
         widgets[i]->setStyleSheet(programStyleSheet);
     }
@@ -792,17 +796,17 @@ void HTTraQt::createActions()
     connect(browseAct, SIGNAL(triggered()), this, SLOT(browseSites()));
 
     //     loadDefOptAct->setShortcut ( tr ( "Ctrl+L" ) );
-    loadDefOptAct->setStatusTip(translateString("Load default options"));
+    loadDefOptAct->setStatusTip(translateString(_LOADDEF));
     connect(loadDefOptAct, SIGNAL(triggered()), this, SLOT(loadDefaultOptions()));
 
-    saveOptAct->setStatusTip(translateString("Save default options"));
+    saveOptAct->setStatusTip(translateString(_SAVEDEF));
     connect(saveOptAct, SIGNAL(triggered()), this, SLOT(saveDefaultOptions()));
 
     //     resetOptToDefAct->setShortcut ( tr ( "Ctrl+R" ) );
-    resetOptToDefAct->setStatusTip(translateString("Reset to default options"));
+    resetOptToDefAct->setStatusTip(translateString(_RESETTODEF));
     connect(resetOptToDefAct, SIGNAL(triggered()), this, SLOT(resetToDefault()));
 
-    loadOptAct->setStatusTip(translateString("Load options..."));
+    loadOptAct->setStatusTip(translateString(_LOADOPT));
     connect(loadOptAct, SIGNAL(triggered()), this, SLOT(loadOptionsFromFile()));
 
     //     recentAct->setShortcut ( tr ( "Ctrl+R" ) );
@@ -810,30 +814,35 @@ void HTTraQt::createActions()
     //     connect(recentAct, SIGNAL(triggered()), this, SLOT(recent()));
 
     //     exitAct->setShortcut ( tr ( "Ctrl+X" ) );
-    exitAct->setStatusTip(translateString("Exit"));
+    exitAct->setStatusTip(translateString(_EXIT));
     connect(exitAct, SIGNAL(triggered()), this, SLOT(quit()));
 
-    saveOptAsAct->setStatusTip(translateString("Save options as..."));
+    saveOptAsAct->setStatusTip(translateString(_SAVEOPTAS));
     connect(saveOptAsAct, SIGNAL(triggered()), this, SLOT(saveOptionsAs()));
 
-    langPrefAct->setStatusTip(translateString("Language preference..."));
+    //     selectFontAct->setStatusTip(translateString(_SEL_FONT));
+    //     connect(selectFontAct, SIGNAL(triggered()), this, SLOT(selectFontSize()));
+
+    fontSizePrefAct->setStatusTip(translateString(_SEL_FONT));
+    langPrefAct->setStatusTip(translateString(_LANGPREF));
+    //     fontPrefAct->setStatusTip(translateString(_SEL_FONT));
     //     connect(langPrefAct, SIGNAL(triggered()), this, SLOT(langPreference()));
 
     //     modifyOptAct->setShortcut ( tr ( "Ctrl+M" ) );
-    modifyOptAct->setStatusTip(translateString("Modify options"));
+    modifyOptAct->setStatusTip(translateString(L_O12));
     connect(modifyOptAct, SIGNAL(triggered()), this, SLOT(modifyOptions()));
 
     //     pauseOptAct->setShortcut ( tr ( "Ctrl+P" ) );
-    pauseOptAct->setStatusTip(translateString("Pause transfer"));
+    pauseOptAct->setStatusTip(translateString(L_O10));
     connect(pauseOptAct, SIGNAL(triggered()), this, SLOT(pauseTransfer()));
 
-    viewLogAct->setStatusTip(translateString("View log"));
+    viewLogAct->setStatusTip(translateString(L_O13));
     connect(viewLogAct, SIGNAL(triggered()), this, SLOT(viewLog()));
 
-    viewErrLogAct->setStatusTip(translateString("View error log"));
+    viewErrLogAct->setStatusTip(translateString(L_O14));
     connect(viewErrLogAct, SIGNAL(triggered()), this, SLOT(viewErrorLog()));
 
-    viewTransferAct->setStatusTip(translateString("View file transfers"));
+    viewTransferAct->setStatusTip(translateString(L_O14b));
     connect(viewTransferAct, SIGNAL(triggered()), this, SLOT(viewTransfers()));
 
     //     hideAct->setShortcut ( tr ( "Ctrl+H" ) );
@@ -1018,6 +1027,7 @@ bool HTTraQt::checkInstanceRuns()
 #endif
     return false;
 }
+
 
 
 void HTTraQt::saveOptionsAs()
@@ -1410,6 +1420,9 @@ void HTTraQt::writeGUISettings(void)
     s->setValue("WorkDir", currentWorkDir);
     s->setValue("LANGUAGE", currentLang);
     s->setValue("LASTPROJ", currentProject);
+    //     s->setValue("FontSize", fontSize);
+    s->setValue("GUIFont", sysFont);
+
     int i = 0;
 
     for (QStringList::Iterator iDir = lastDirs.begin(); iDir != lastDirs.end(); iDir++, i++) {
@@ -1591,6 +1604,17 @@ void HTTraQt::readGUISettings()
 
     currentLang = s->value("LANGUAGE", l).toString();
     currentProject = s->value("LASTPROJ").toString();
+    sysFont = QFont(s->value("GUIFont", sysFont.toString()).toString());
+    //     qDebug() << sysFont;
+    int sz = sysFont.pointSize();
+
+    if ( sz == -1) {
+        sz = sysFont.pixelSize();
+    }
+
+    fontSize = sz;
+
+    //     setFontForWidgets();
 
     for (int i = 0; i < 8; i++) {
         QString d = s->value("LASDIR" + QString::number(i)).toString();
@@ -1686,7 +1710,7 @@ void HTTraQt::activatePage(int pageNum)
         }
 
         case 1: { // new project tab or select project
-            qDebug() << "seite 1: " << currentWorkDir;
+            //             qDebug() << "seite 1: " << currentWorkDir;
             (*(NewProjTab*)widgets[1]).editBasePath->setText(currentWorkDir);
             (*(NewProjTab*)widgets[1]).selectProj(currentProject);
 
@@ -1892,6 +1916,31 @@ void HTTraQt::viewErrorLog()
 }
 
 
+void HTTraQt::createFontSizeMenu()
+{
+    fontSizeMenu = menuPreferences->addMenu(translateString(_SEL_FONT));
+    fsizeGroup = new QActionGroup(this);
+    QStringList szList;
+    szList << "9" << "10" << "12" << "14" << "16" << "18" << "20";
+
+    foreach(QString entry, szList) {
+        QAction *tmpAction = new QAction(entry, fontSizePrefAct);
+        tmpAction->setCheckable(true);
+
+        fontSizeMenu->addAction(tmpAction);
+        fsizeGroup->addAction(tmpAction);
+
+        if (fontSize == entry.toInt()) {
+            tmpAction->setChecked(true);
+        }
+
+        actFSizeSelect.push_back(tmpAction);
+    }
+
+    connect(fsizeGroup, SIGNAL(triggered(QAction*)), this, SLOT(selectFontSize(QAction*)));
+}
+
+
 bool HTTraQt::readLangDir()
 {
     QString sSheet2 = QString("QMenuBar { %1; }").arg( programStyleSheet );
@@ -1931,7 +1980,7 @@ bool HTTraQt::readLangDir()
     found = false;
 
     langMenu = menuPreferences->addMenu(translateString("&Language"));
-    langMenu->setStyleSheet(sSheet2);
+    //     langMenu->setStyleSheet(sSheet2);
 
 
     langGroup = new QActionGroup(this);
@@ -1975,7 +2024,7 @@ bool HTTraQt::readLangDir()
                     langFiles += (*iL) + ":" + nm;
                     QAction *tmpAction = new QAction(nm, langPrefAct);
                     tmpAction->setCheckable(true);
-                    tmpAction->setFont(sysFont);
+                    //                     tmpAction->setFont(sysFont);
 
                     if (QFile::exists(iconName) == true) {
                         QFile flIcon(iconName);
@@ -2014,6 +2063,32 @@ bool HTTraQt::readLangDir()
 }
 
 
+void HTTraQt::selectFontSize(QAction* mnu)
+{
+    QString lngStr;
+    mnu = fsizeGroup->checkedAction();
+
+    lngStr = mnu->text();
+    fontSize = lngStr.toInt();
+
+    mnu->setChecked(true);
+
+    int sz = sysFont.pointSize();
+
+    if ( sz == -1) {
+        //         sz = sysFont.pixelSize();
+        programStyleSheet = QString().sprintf("font-size: %dpx", fontSize);
+    } else {
+        programStyleSheet = QString().sprintf("font-size: %dpt", fontSize);
+    }
+
+    // qDebug() << programStyleSheet << lngStr;
+    setStyleSheet(programStyleSheet);
+
+    setFontForWidgets();
+}
+
+
 void HTTraQt::setLang(QAction* mnu)
 {
     QString lngStr;
@@ -2024,7 +2099,7 @@ void HTTraQt::setLang(QAction* mnu)
 
     if (getLangTable() == false) {
         qDebug() << "setLang" << false;
-    };
+    }
 
     QVector<QAction*>::iterator itL;
 
@@ -2132,6 +2207,8 @@ void HTTraQt::setLangGUI()
     //     dirView->setModel(&dModel);
 
     rebuildWorkDirView();
+
+    //      setFontForWidgets();
 }
 
 
@@ -2163,20 +2240,20 @@ void HTTraQt::translateActions(QAction* act, const QString& str)
 void HTTraQt::translateActions()
 {
     //     menubar;
-    QString sSheet;
-    int sz = sysFont.pointSize();
-
-    if ( sz == -1) {
-        sz = sysFont.pixelSize();
-        sSheet = QString("QMenuBar { font-size: %1px; }").arg( fontSize );
-    } else {
-        sSheet = QString("QMenuBar { font-size: %1pt; }").arg( fontSize );
-    }
+    //     QString sSheet;
+    //     int sz = sysFont.pointSize();
+    //
+    //     if ( sz == -1) {
+    //         sz = sysFont.pixelSize();
+    //         sSheet = QString("QMenuBar { font-size: %1px; }").arg( fontSize );
+    //     } else {
+    //         sSheet = QString("QMenuBar { font-size: %1pt; }").arg( fontSize );
+    //     }
 
     buttonsWidget->translate();
 
     //     QString sSheet2 = QString("QMenuBar { font-size: %1px; }").arg( fontSize + 2 );
-    menubar->setStyleSheet(sSheet);
+    //     menubar->setStyleSheet(sSheet);
     menuFile->setTitle(translateString("File"));
     //      menuFile->setStyleSheet(sSheet);
     //     menuFile->setFont(sysFont);
@@ -2216,8 +2293,10 @@ void HTTraQt::translateActions()
     //     recentAct->setStatusTip ( tr ( "Recent file" ) );
 
     translateActions(saveOptAsAct, "Save options as...");
+    translateActions(selectFontAct, _SEL_FONT);
     //     saveOptAsAct->setStatusTip ( tr ( "Save options as..." ) );
     langMenu->setTitle(translateString("Language preference..."));
+    fontSizeMenu->setTitle(translateString(_SEL_FONT));
 
     //     langMenu->setFont(sysFont);
     //     langMenu->setStyleSheet(sSheet2);

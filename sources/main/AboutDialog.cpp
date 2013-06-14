@@ -58,6 +58,8 @@ void AboutDialog::translate()
                    "\nMANY THANKS for translation tips to:"
                    "\nRobert Lagadec (rlagadec@yahoo.fr)";
 
+    setStyleSheet(parent->programStyleSheet);
+
     pushButton->setText(translateString("Close"));
 
     QString str2 = translateString(str1);

@@ -65,6 +65,8 @@ void buttonPanel::onStop()
 
 void buttonPanel::translate()
 {
+    setStyleSheet(parent->programStyleSheet);
+
     backButton->setText(translateString(_PREVIOUS));
     helpButton->setText(translateString(_HELP));
 

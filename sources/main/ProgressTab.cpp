@@ -66,6 +66,8 @@ ProgressTab::ProgressTab(QWidget *parent, Qt::WFlags fl)
 void ProgressTab::translate()
 {
     //     int maxRows = 32;//parent->maxConnections;
+    setStyleSheet(parent->programStyleSheet);
+
     tableWidget->setColumnCount(3);
     tableWidget->setColumnHidden(4 , true);
     tableWidget->setRowCount(NStatsBuffer);

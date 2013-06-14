@@ -29,6 +29,8 @@ InsertUrlDialog::InsertUrlDialog(QWidget *parent)
 {
     setupUi(this);
 
+    this->parent = (HTTraQt*)parent;
+
     connect(label2, SIGNAL(clicked()), this, SLOT(close()));
     connect(label1, SIGNAL(clicked()), this, SLOT(onOk()));
 
@@ -38,6 +40,8 @@ InsertUrlDialog::InsertUrlDialog(QWidget *parent)
 
 void InsertUrlDialog::translate()
 {
+    setStyleSheet(parent->programStyleSheet);
+
     groupBox->setTitle(translateString(_AUTH));
     label1226->setText(translateString(_LOGIN));
     label1227->setText(translateString(_PASS));

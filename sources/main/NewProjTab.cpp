@@ -38,7 +38,7 @@ NewProjTab::NewProjTab(QWidget* parent, Qt::WFlags fl)
     label02->setEnabled(false);    // project category disabled
     comboProjCat->setEnabled(false);    // selection too
 
-    setStyleSheet(this->parent->programStyleSheet);
+    //     setStyleSheet(this->parent->programStyleSheet);
 
     connect(editBasePath, SIGNAL(textChanged(QString)), this, SLOT(workDirChanged()));
     connect(comboProjName->lineEdit(), SIGNAL(returnPressed()), this, SLOT(projectInfoEntered()));
@@ -50,6 +50,8 @@ NewProjTab::NewProjTab(QWidget* parent, Qt::WFlags fl)
 
 void NewProjTab::translate(void)
 {
+    setStyleSheet(parent->programStyleSheet);
+
     label01->setText(translateString(_PROJNAME));
     label02->setText(translateString(_PROJCAT));
     label04->setText(translateString(_BASEPATH));

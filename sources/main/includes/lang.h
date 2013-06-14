@@ -3,6 +3,7 @@
 
 
 #define _NR_CONN            "N# connections"
+#define _SEL_FONT           "Select font size"
 #define _TIMEOUTS           "TimeOut(s)"
 #define _RETRIES            "Retries"
 #define _MAX_RATE           "Maximum transfer rate"

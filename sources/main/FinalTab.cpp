@@ -40,6 +40,8 @@ FinalTab::FinalTab(QWidget *parent, Qt::WFlags fl)
 
 void FinalTab::translate(void)
 {
+    setStyleSheet(parent->programStyleSheet);
+
     label3->setText(translateString(_VIEWLOG));
     label4->setText(translateString(_BROWSEWEBSITE));
 }

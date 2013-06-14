@@ -51,8 +51,6 @@ OptionsTab::OptionsTab(QWidget *parent, Qt::WFlags fl)
           << _MOD05
           << _MOD06;
 
-    setStyleSheet(this->parent->programStyleSheet);
-
 
     comboAction->setCurrentIndex(0);
     label03_2->setText(hl01.at(0));
@@ -147,6 +145,8 @@ QString OptionsTab::getAndTestUrlString(const QString st)
 
 void OptionsTab::translate()
 {
+    setStyleSheet(parent->programStyleSheet);
+
     QString tlist = translateString(comb01);
     QStringList lCombo = tlist.split("\n");
     comboAction->clear();

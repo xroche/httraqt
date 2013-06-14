@@ -311,6 +311,11 @@
     <string>Langauage</string>
    </property>
   </action>
+  <action name="fontSizePrefAct">
+   <property name="text">
+    <string>FontSize</string>
+   </property>
+  </action>
   <action name="modifyOptAct">
    <property name="text">
     <string>Modify options</string>
@@ -374,6 +379,11 @@
   <action name="browseAct">
    <property name="text">
     <string>Browse</string>
+   </property>
+  </action>
+  <action name="selectFontAct">
+   <property name="text">
+    <string>Select Font</string>
    </property>
   </action>
  </widget>

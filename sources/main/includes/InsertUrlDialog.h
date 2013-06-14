@@ -24,6 +24,7 @@
 
 #include "ui_InsertUrlDialog.h"
 
+class HTTraQt;
 
 class InsertUrlDialog: public QDialog, public Ui_InsertUrlDialog
 {
@@ -39,6 +40,9 @@ class InsertUrlDialog: public QDialog, public Ui_InsertUrlDialog
         QString m_urllogin;
         QString m_urlpass;
         QString m_urladr;
+
+    private:
+        HTTraQt* parent;
 };
 
 #endif

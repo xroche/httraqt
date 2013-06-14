@@ -31,6 +31,8 @@ StartTab::StartTab(QWidget *parent, Qt::WFlags fl)
 {
     setupUi(this);
 
+    this->parent = (HTTraQt*)parent;
+
     label01->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Expanding);
 
     label->setPixmap(QPixmap(httraq_xpm));
@@ -42,6 +44,9 @@ StartTab::StartTab(QWidget *parent, Qt::WFlags fl)
 void StartTab::translate(void)
 {
     QString v;
+
+    setStyleSheet(parent->programStyleSheet);
+
     label01->setText(translateString(guiText));
     v = QString().sprintf("%s v.%s (%s)", PROGRAM_NAME, HTTQTVERSION, PROGRAM_DATE);
     l_version->setText(v);

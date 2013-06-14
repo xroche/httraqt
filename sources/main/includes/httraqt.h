@@ -202,12 +202,14 @@ class HTTraQt: public QMainWindow, public Ui_MainWindow
         void resetToDefault();
         void loadOptionsFromFile();
         void saveOptionsAs();
+        void selectFontSize(QAction* mnu);
         void modifyOptions();
         void setOptions();
         void viewLog();
         void viewErrorLog();
         void viewTransfers();
         void hideWindow();
+        void createFontSizeMenu();
         bool readLangDir();
         void checkUpdates();
         void contens();
@@ -253,8 +255,11 @@ class HTTraQt: public QMainWindow, public Ui_MainWindow
         QString agumentsLine;
         QStringList lastDirs;
         QVector<QAction*> actLangSelect;
+        QVector<QAction*> actFSizeSelect;
         QMenu *langMenu;
+        QMenu *fontSizeMenu;
         QActionGroup* langGroup;
+        QActionGroup* fsizeGroup;
 
     public:
         QStringList lst;
