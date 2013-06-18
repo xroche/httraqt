@@ -19,6 +19,9 @@ make package-binary-rpm
 
 Version history
 
+1.0.15, additional submenu for selection of font size: option for cecutient people;
+        downlaod abort of selected file is possible
+        crash during switch of languiages fixed
 1.0.14, fixed dependencies bug, ticket #9; fixed selecting working path, ticket #7; removed make httraqt_rpm, httraqt_deb;
         remastered cmake cpack rulez: make package-binary-deb; package-binary-rpm; package-binary-stgz; package-binary-tbz2;
         package-binary-tgz; package_source are possible
@@ -27,16 +30,16 @@ Version history
 1.0.12, fixed "OptionsLimits" widget
 1.0.11, fixed CPack rulez for debian (detection of act. dpkg architecture)
 1.0.10, fixed russian language file
-1.0.9, font size for all widgets depended from system font size
-1.0.8, one styleSheet/same font size for all widgets
-1.0.7, fixed problems with font size
-1.0.6, countdown timer changed to stop of downloading
-1.0.5, removed popup after breaked downloading, like WinHTTrack; fixed update bug
-1.0.4, fixed autodetection of architecture during DEB creating.
-1.0.3, remastered vectors init, removed std=c++0x option for compatibility with compilers older GCC 4.4. Checked on Debian 6 and OS/2
-1.0.2, removed Qt3Support dependencies from UI files
-1.0.1, possible to generate RPM filez
-1.0.0, fixed progress tab init, fixed sheduler
+1.0.9,  font size for all widgets depended from system font size
+1.0.8,  one styleSheet/same font size for all widgets
+1.0.7,  fixed problems with font size
+1.0.6,  countdown timer changed to stop of downloading
+1.0.5,  removed popup after breaked downloading, like WinHTTrack; fixed update bug
+1.0.4,  fixed autodetection of architecture during DEB creating.
+1.0.3,  remastered vectors init, removed std=c++0x option for compatibility with compilers older GCC 4.4. Checked on Debian 6 and OS/2
+1.0.2,  removed Qt3Support dependencies from UI files
+1.0.1,  possible to generate RPM filez
+1.0.0,  fixed progress tab init, fixed sheduler
 0.99.10, fixed bug in OptionsTab url edit widget. cmake settings are in separate files for Linux, OSX (dummy file), Windows (dummy file).
 0.99.9, fixed "make package" only for debian (and based) distributions. fixed mistake with language files location after installation.
 0.99.8, changes in cmake configuration files. "make package" will be solved in next update of project
