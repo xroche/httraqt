@@ -274,7 +274,7 @@ HTTraQt::HTTraQt(QWidget* parent, Qt::WindowFlags flags)
 
     readGUISettings();
 
-    createFontSizeMenu();
+    //     createFontSizeMenu();
 
     programStyleSheet = QString().sprintf("font-size: %dpt", fontSize);
 
@@ -296,6 +296,10 @@ HTTraQt::HTTraQt(QWidget* parent, Qt::WindowFlags flags)
     groupMain->setFont(sysFont);
     groupButtons->setFont(sysFont);
     dirView->setFont(sysFont);
+    
+    // this function i need only for converting! normally is disabled
+    // old help file format -> new
+//     convertTranslateFile();
 
     buttonsWidget = new buttonPanel(this);
     gridLayoutB->addWidget(buttonsWidget);
@@ -1915,7 +1919,7 @@ void HTTraQt::viewErrorLog()
     QMessageBox::warning(this, translateString(_ERROR), l);
 }
 
-
+#if 0
 void HTTraQt::createFontSizeMenu()
 {
     fontSizeMenu = menuPreferences->addMenu(translateString(_SEL_FONT));
@@ -1939,6 +1943,8 @@ void HTTraQt::createFontSizeMenu()
 
     connect(fsizeGroup, SIGNAL(triggered(QAction*)), this, SLOT(selectFontSize(QAction*)));
 }
+#endif
+
 
 
 bool HTTraQt::readLangDir()
@@ -2066,7 +2072,7 @@ bool HTTraQt::readLangDir()
 void HTTraQt::selectFontSize(QAction* mnu)
 {
     QString lngStr;
-    mnu = fsizeGroup->checkedAction();
+    //     mnu = fsizeGroup->checkedAction();
 
     lngStr = mnu->text();
     fontSize = lngStr.toInt();
@@ -2096,7 +2102,7 @@ void HTTraQt::selectFontSize(QAction* mnu)
     //     qDebug() << langMenu->styleSheet();
     langMenu->setStyleSheet(sSheet2);
     //     langGroup->setStyleSheet(menuSheet);
-    fontSizeMenu->setStyleSheet(sSheet2);
+    //     fontSizeMenu->setStyleSheet(sSheet2);
 
     setFontForWidgets();
 }
@@ -2123,6 +2129,228 @@ void HTTraQt::setLang(QAction* mnu)
     connect(langGroup, SIGNAL(triggered(QAction*)), this, SLOT(setLang(QAction*)));
 
     setLangGUI();
+}
+
+
+void HTTraQt::convertTranslateFile()
+{
+    QVector<hInfo> hList;
+
+    QFile hdrFile(currentAppDir + "/sources/main/includes/lang.h");
+//         qDebug() << hdrFile.fileName();
+
+    if (hdrFile.open(QIODevice::ReadOnly)) {
+        QTextStream stream(&hdrFile);
+        stream.setCodec("UTF-8");
+        int num = 1;
+
+        while (!stream.atEnd()) {
+            QString ll = stream.readLine();
+
+            if (ll.indexOf("#define") != 0 || ll.indexOf("\"") <= 0) {
+                continue;
+            }
+
+            int pos1 = ll.indexOf(QRegExp("[_A-Z]"));
+            int pos2 = ll.indexOf(" ", pos1);
+            QString name = ll.mid(pos1, pos2 - pos1);
+
+            pos1 = ll.indexOf("\"", pos2);
+            QString txt = ll.mid(pos1);
+            bool found = false;
+
+            for (QVector<hInfo>::iterator il = hList.begin(); il != hList.end(); ++il) {
+                if ((*il).tInfo == txt) {
+                    found = true;
+                    break;
+                }
+            }
+
+            if (found == false) {
+                hInfo tmp;
+                tmp.name = name;
+                tmp.num = num;
+                txt.replace("\t", "\\t");
+                txt.replace("\n", "\\n");
+                tmp.tInfo = txt.mid(1, txt.length()-2);
+
+                hList << tmp;
+                num++;
+            }
+        }
+        hdrFile.close();
+
+        QFile hdrOutFile(currentAppDir + "/sources/main/includes/lang.h.new");
+        //     qDebug() << langTrFile.fileName();
+
+        if (hdrOutFile.open(QIODevice::WriteOnly)) {
+            QTextStream stream(&hdrOutFile);
+            stream.setCodec("UTF-8");
+            stream << "#ifndef LANGUAGE_HEADER\n";
+            stream << "#define LANGUAGE_HEADER\n\n\n";
+
+            stream << "struct engText { \n";
+            for (QVector<hInfo>::iterator il = hList.begin(); il != hList.end(); ++il) {
+                stream << "\"" << (*il).tInfo << "\", // " << QString::number((*il).num) << "\n";
+            }
+            stream << "};\n\n";
+
+            for (QVector<hInfo>::iterator il = hList.begin(); il != hList.end(); ++il) {
+                stream << "#define " << (*il).name << " "  << QString::number((*il).num) << "\n";
+            }
+
+            stream << "\n\n#endif\n";
+            hdrOutFile.close();
+        }
+        else{
+            qDebug() << "cannot open" << hdrOutFile.fileName();
+            return;
+        }
+    }
+    else{
+        qDebug() << "cannot open" << hdrFile.fileName();
+        return;
+    }
+
+
+    bool found = false;
+    QString lngDirName = currentAppDir + "/lang/";
+    QDir dir(lngDirName);
+
+    QStringList fList = dir.entryList(QStringList("*.utf"));
+
+    for (QStringList::Iterator iL = fList.begin(); iL != fList.end(); iL++) {
+        QStringList dictionary;
+        dictionary.clear();
+        
+        QFile fLang(lngDirName + *iL);
+
+        if (fLang.open(QIODevice::ReadOnly)) {      //wird eingelesen
+            QTextStream stream(&fLang);
+            stream.setCodec("UTF-8");
+            QString line;
+
+            while (!stream.atEnd()) {
+                line = stream.readLine(); // line of text excluding '\n'
+                dictionary << line;
+            }
+
+            fLang.close();
+        } else {
+            qDebug() << "not found" << *iL;
+        }
+
+        qDebug() << (*iL) << "lines: " << dictionary.size();
+        // #ifdef TRANSLATE_FILE
+        QFile langTrFile(lngDirName + (*iL) + ".new");
+        //     qDebug() << langTrFile.fileName();
+//         int n = 1;
+        bool trBeg = false;
+
+        if (langTrFile.open(QIODevice::WriteOnly)) {
+            QTextStream stream(&langTrFile);
+            stream.setCodec("UTF-8");
+
+            for (QStringList::iterator it = dictionary.begin(); it != dictionary.end(); ++it) {
+                if (trBeg == false) {
+                    if ((*it).length() == 0) {
+                        stream << (*it) << "\r\n";
+                    }
+
+                    if ((*it).indexOf("OK") == 0) { // beg of translations detected
+                        trBeg = true;
+                    }
+                }
+
+                if (trBeg == false) {
+                    stream << (*it) << "\r\n";
+                } else {
+                    QString origText;
+                    origText = (*it);
+                    it++; // jede zweite
+
+                    if (it == dictionary.end()) {
+                        break;
+                    }
+
+                    QString ll = *it;
+
+                    //                 ll.replace("\\r\\n", "\n");
+                    if (ll.length() > 0) {
+                        ll.replace("winhttrack", "httraqt");
+                        ll.replace(" (B/s)", "");
+                        ll.replace("C:", "%HOME%");
+                        ll.replace("c:", "%HOME%");
+//                         ll.replace("\\n", "\n");
+//                         ll.replace("\\t", "\t");
+                        ll.replace("\\r\\n", "\\n");
+                        ll.replace( "\\\\", "/");
+//                         ll.replace("\\t", "\t");
+                        ll.replace( "&gt;", ">");
+                         ll.replace( "&lt;", "<");
+                    }
+                    else{
+                        continue;
+                    }
+                    
+                    if (origText.length() > 0) {
+                        origText.replace("winhttrack", "httraqt");
+                        origText.replace(" (B/s)", "");
+//                         origText.replace("\\n", "\n");
+                        origText.replace("C:", "%HOME%");
+                        origText.replace("c:", "%HOME%");
+//                          origText.replace("\\t", "\t");
+                        origText.replace("\\r\\n", "\\n");
+                          origText.replace( "\\\\", "/");
+                         origText.replace( "&amp;", "&");
+                         origText.replace( "&gt;", ">");
+                         origText.replace( "&lt;", "<");
+                    }
+                    else{
+                        continue;
+                    }
+                    
+                    if (ll.length() > 0) {
+                        ll.replace( "\\\\", "/");
+                         ll.replace( "&amp;", "&");
+                    }
+                    else{
+                        continue;
+                    }
+                    
+//                     if (origText.length() > 0) {
+//                         origText.replace( "/", "\\\\");
+//                     }
+//                     else{
+//                         continue;
+//                     }
+                    
+                    if (ll.length() > 0) {
+                        bool found = false;
+                        for (QVector<hInfo>::iterator itr = hList.begin(); itr != hList.end(); ++itr) {
+//                             origText = "\"" + origText + "\"";
+                            if ( origText == (*itr).tInfo){
+                                stream << QString().sprintf("t%03d=", (*itr).num) << ll << "\r\n";
+                                found = true;
+                                break;
+                            }
+    //                         stream << (*itr).tInfo << ", // " << QString::number((*itr).num) << "\n";
+                        }
+                        if (found == false){
+                            qDebug() << "file" << *iL << "line not found" << origText;
+                        }
+                    }
+
+//                     n++;
+                }
+            }
+
+            langTrFile.close();
+        }
+        else{
+            qDebug() << "cannot open" <<  langTrFile.fileName();
+        }
+    }
 }
 
 
@@ -2176,7 +2404,7 @@ bool HTTraQt::getLangTable()
 
         while (!stream.atEnd()) {
             ll = stream.readLine();
-            qDebug() << ll;
+//             qDebug() << ll;
 
             if (ll.length() > 0) {
                 ll.remove("\n");
@@ -2219,62 +2447,7 @@ bool HTTraQt::getLangTable()
         }
 
         langFile.close();
-#if 0
-        //         return (true);
-    }
 
-    qDebug() << "ready";
-    // #ifdef TRANSLATE_FILE
-    QFile langTrFile(currentAppDir + "/" + fileLang + ".new");
-    //     qDebug() << langTrFile.fileName();
-    int n = 1;
-    bool trBeg = false;
-
-    if (langTrFile.open(QIODevice::WriteOnly)) {
-        QTextStream stream(&langTrFile);
-        stream.setCodec("UTF-8");
-
-        for (QStringList::iterator it = translateTable.begin(); it != translateTable.end(); ++it) {
-            if (trBeg == false) {
-                if ((*it).length() == 0) {
-                    stream << (*it) << "\r\n";
-                }
-
-                if ((*it).indexOf("OK") == 0) { // beg of translations detected
-                    trBeg = true;
-                }
-            }
-
-            if (trBeg == false) {
-                stream << (*it) << "\r\n";
-            } else {
-                it++; // jede zweite
-
-                if (it == translateTable.end()) {
-                    break;
-                }
-
-                QString ll = *it;
-
-                //                 ll.replace("\\r\\n", "\n");
-                if (ll.length() > 0) {
-                    ll.replace("\n", "\\n");
-                }
-
-                if (ll.length() > 0) {
-                    ll.replace( "/", "\\\\");
-                }
-
-                if (ll.length() > 0) {
-                    stream << QString().sprintf("text%03d=", n) << ll << "\r\n";
-                }
-
-                n++;
-            }
-        }
-
-        langTrFile.close();
-#endif
         return (true);
     }
 
@@ -2392,7 +2565,7 @@ void HTTraQt::translateActions()
     translateActions(selectFontAct, _SEL_FONT);
     //     saveOptAsAct->setStatusTip ( tr ( "Save options as..." ) );
     langMenu->setTitle(translateString("Language preference..."));
-    fontSizeMenu->setTitle(translateString(_SEL_FONT));
+    //     fontSizeMenu->setTitle(translateString(_SEL_FONT));
 
     //     langMenu->setFont(sysFont);
     //     langMenu->setStyleSheet(sSheet2);

@@ -84,6 +84,12 @@ class QMenu;
 class QTextEdit;
 
 
+struct hInfo {
+    QString name;
+    QString tInfo;
+    int num;
+};
+
 
 struct options {
     QString name;
@@ -209,7 +215,7 @@ class HTTraQt: public QMainWindow, public Ui_MainWindow
         void viewErrorLog();
         void viewTransfers();
         void hideWindow();
-        void createFontSizeMenu();
+        //         void createFontSizeMenu();
         bool readLangDir();
         void checkUpdates();
         void contens();
@@ -219,6 +225,7 @@ class HTTraQt: public QMainWindow, public Ui_MainWindow
 
     private:
         void renameOldToNew();
+        void convertTranslateFile();
         QString sizeToText(long long int s);
         void gOptions(bool d);
         QString getLocaleString();
@@ -257,9 +264,9 @@ class HTTraQt: public QMainWindow, public Ui_MainWindow
         QVector<QAction*> actLangSelect;
         QVector<QAction*> actFSizeSelect;
         QMenu *langMenu;
-        QMenu *fontSizeMenu;
+        //         QMenu *fontSizeMenu;
         QActionGroup* langGroup;
-        QActionGroup* fsizeGroup;
+        //         QActionGroup* fsizeGroup;
 
     public:
         QStringList lst;

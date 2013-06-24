@@ -5,7 +5,7 @@ Japanese
 LANGUAGE_ISO
 jp
 LANGUAGE_AUTHOR
-TAPKAL¥r¥n
+TAPKAL\r\n
 LANGUAGE_CHARSET
 UTF-8
 LANGUAGE_WINDOWSID
@@ -62,14 +62,14 @@ Add
 追加
 Scan Rules
 スキャンルール
-Use wildcards to exclude or include URLs or links.¥nYou can put several scan strings on the same line.¥nUse spaces as separators.¥n¥nExample: +*.zip -www.*.com -www.*.edu/cgi-bin/*.cgi
-URLを含める、または除外するためにワイルドカードを使用します。¥n¥nいくつかのスキャン文字列を同じ行に置くことができます。¥nスペース（空白）を分割のために使用してください。¥n例: +*.zip -www.*.com -www.*.edu/cgi-bin/*.cgi
+Use wildcards to exclude or include URLs or links.\nYou can put several scan strings on the same line.\nUse spaces as separators.\n\nExample: +*.zip -www.*.com -www.*.edu/cgi-bin/*.cgi
+URLを含める、または除外するためにワイルドカードを使用します。\n\nいくつかのスキャン文字列を同じ行に置くことができます。\nスペース（空白）を分割のために使用してください。\n例: +*.zip -www.*.com -www.*.edu/cgi-bin/*.cgi
 Exclude links
 リンクの除外
 Include link(s)
 リンクを含める
-Tip: To have ALL GIF files included, use something like +www.someweb.com/*.gif. ¥n(+*.gif / -*.gif will include/exclude ALL GIFs from ALL sites)
-Tipp: 全てのGIFファイルを含めるためには、+www.someweb.com/*.gifのように書きます。 ¥n(+*.gif / -*.gif で全てのサイトの全てのGIFを 含み/排除し ます。)
+Tip: To have ALL GIF files included, use something like +www.someweb.com/*.gif. \n(+*.gif / -*.gif will include/exclude ALL GIFs from ALL sites)
+Tipp: 全てのGIFファイルを含めるためには、+www.someweb.com/*.gifのように書きます。 \n(+*.gif / -*.gif で全てのサイトの全てのGIFを 含み/排除し ます。)
 Save prefs
 設定の保存
 Matching links will be excluded:
@@ -78,26 +78,26 @@ Matching links will be included:
 マッチしたリンクは含まれる:
 Example:
 例:
-gif¥r¥nWill match all GIF files
-gif¥r¥n全てのGIFファイルにマッチ
-blue¥r¥nWill find all files with a matching 'blue' sub-string such as 'bluesky-small.jpeg'
-blue¥r¥n全ての'blue'を含むファイル（'bluesky-small.jpeg'のような）にマッチ
-bigfile.mov¥r¥nWill match the file 'bigfile.mov', but not 'bigfile2.mov'
-bigfile.mov¥r¥n は 'bigfile.mov' にマッチしますが、 'bigfile2.mov' にはマッチしません。
-cgi¥r¥nWill find links with folder name matching sub-string 'cgi' such as /cgi-bin/somecgi.cgi
-cgi¥r¥n は部分文字列 'cgi' を持つ /cgi-bin/somecgi.cgi のようなフォルダにマッチするリンクを見つけます。
-cgi-bin¥r¥nWill find links with folder name matching whole 'cgi-bin' string (but not cgi-bin-2, for example)
-cgi-bin¥r¥nFindet Links zu Ordnern namens 'cgi-bin'という完全な文字列をにマッチするフォルダ名をもつリンクを見つけます(しかし、'cgi-bin-2'のようなものは除く)。
-someweb.com¥r¥nWill find links with matching sub-string such as www.someweb.com, private.someweb.com etc.
-someweb.com¥r¥nwww.someweb.comやprivate.someweb.comといった部分文字列にマッチするリンクを見つけます。
-someweb¥r¥nWill find links with matching folder sub-string such as www.someweb.com, www.someweb.edu, private.someweb.otherweb.com etc.
-someweb¥r¥nwww.someweb.comやwww.someweb.edu, private.someweb.otherweb.comなどのような部分文字列にマッチするフォルダへのリンクを見つけます。
-www.someweb.com¥r¥nWill find links matching whole 'www.someweb.com' sub-string (but not links such as private.someweb.com/..)
-www.someweb.com¥r¥nwww.someweb.com/...のような完全な文字列にマッチするリンクを見つけます(しかし、private.someweb.com/...のようなものは除く)
-someweb¥r¥nWill find any links with matching sub-string such as www.someweb.com/.., www.test.abc/fromsomeweb/index.html, www.test.abc/test/someweb.html etc.
-someweb¥r¥nFindet Links wie www.someweb.com/.., www.test.abc/fromsomeweb/index.html, www.test.abc/test/someweb.html etc.
-www.test.com/test/someweb.html¥r¥nWill only find the 'www.test.com/test/someweb.html' file. Note that you have to type the complete path (URL + site path)
-www.test.com/test/someweb.html¥r¥n 'www.test.com/test/someweb.html'というファイルのみを見つけます。 完全なパス (URLとサイト内パス)の両方を入力しなければならないことに注意してください。
+gif\r\nWill match all GIF files
+gif\r\n全てのGIFファイルにマッチ
+blue\r\nWill find all files with a matching 'blue' sub-string such as 'bluesky-small.jpeg'
+blue\r\n全ての'blue'を含むファイル（'bluesky-small.jpeg'のような）にマッチ
+bigfile.mov\r\nWill match the file 'bigfile.mov', but not 'bigfile2.mov'
+bigfile.mov\r\n は 'bigfile.mov' にマッチしますが、 'bigfile2.mov' にはマッチしません。
+cgi\r\nWill find links with folder name matching sub-string 'cgi' such as /cgi-bin/somecgi.cgi
+cgi\r\n は部分文字列 'cgi' を持つ /cgi-bin/somecgi.cgi のようなフォルダにマッチするリンクを見つけます。
+cgi-bin\r\nWill find links with folder name matching whole 'cgi-bin' string (but not cgi-bin-2, for example)
+cgi-bin\r\nFindet Links zu Ordnern namens 'cgi-bin'という完全な文字列をにマッチするフォルダ名をもつリンクを見つけます(しかし、'cgi-bin-2'のようなものは除く)。
+someweb.com\r\nWill find links with matching sub-string such as www.someweb.com, private.someweb.com etc.
+someweb.com\r\nwww.someweb.comやprivate.someweb.comといった部分文字列にマッチするリンクを見つけます。
+someweb\r\nWill find links with matching folder sub-string such as www.someweb.com, www.someweb.edu, private.someweb.otherweb.com etc.
+someweb\r\nwww.someweb.comやwww.someweb.edu, private.someweb.otherweb.comなどのような部分文字列にマッチするフォルダへのリンクを見つけます。
+www.someweb.com\r\nWill find links matching whole 'www.someweb.com' sub-string (but not links such as private.someweb.com/..)
+www.someweb.com\r\nwww.someweb.com/...のような完全な文字列にマッチするリンクを見つけます(しかし、private.someweb.com/...のようなものは除く)
+someweb\r\nWill find any links with matching sub-string such as www.someweb.com/.., www.test.abc/fromsomeweb/index.html, www.test.abc/test/someweb.html etc.
+someweb\r\nFindet Links wie www.someweb.com/.., www.test.abc/fromsomeweb/index.html, www.test.abc/test/someweb.html etc.
+www.test.com/test/someweb.html\r\nWill only find the 'www.test.com/test/someweb.html' file. Note that you have to type the complete path (URL + site path)
+www.test.com/test/someweb.html\r\n 'www.test.com/test/someweb.html'というファイルのみを見つけます。 完全なパス (URLとサイト内パス)の両方を入力しなければならないことに注意してください。
 All links will match
 全てのリンクにマッチ
 Add exclusion filter
@@ -194,42 +194,42 @@ Site mirroring in progress [%s, %s]
 サイトのコピー（ミラー）進行中 [%s, %s]
 Site mirroring finished!
 サイトのコピー（ミラー）完了
-A problem occured during the mirroring operation¥n
-コピー（ミラー）の際、問題が発生しました¥n
-¥nDuring:¥n
-¥r¥n¥n発生した箇所:¥n
-¥nSee the log file if necessary.¥n¥nClick FINISH to quit HTTraQt Website Copier.¥n¥nThanks for using HTTraQt!
-¥r¥n¥n必要ならばログファイルをご覧になってください。¥n¥n'終了' をクリックすると HTTraQt Website Copier を終了します。¥n¥n HTTraQt をご利用いただきありがとうございました!
-Mirroring operation complete.¥nClick Exit to quit HTTraQt.¥nSee log file(s) if necessary to ensure that everything is OK.¥n¥nThanks for using HTTraQt!
-コピー（ミラー）は完了しました。¥n「終了」で HTTraQtを終了します。¥n必要なら全てがOKであることを確認するためにログファイルをご覧になってください。¥n HTTraQt をご利用いただきありがとうございました!
-* * MIRROR ABORTED! * *¥r¥nThe current temporary cache is required for any update operation and only contains data downloaded during the present aborted session.¥r¥nThe former cache might contain more complete information; if you do not want to lose that information, you have to restore it and delete the current cache.¥r¥n[Note: This can easily be done here by erasing the hts-cache/new.* files]¥r¥n¥r¥nDo you think the former cache might contain more complete information, and do you want to restore it?
-* * コピー（ミラー）が中断されました! * *¥r¥n現在の一時的キャッシュはあらゆる更新作業に必要で、また現在の中断されたセッションにおけるデータしか持っていません。¥r¥n以前のキャッシュはもっと完全な情報を持っているかもしれません。; もし、その情報を失いたくない場合は、それを復元（リストア）して現在のキャッシュを削除する必要があります。¥r¥n[メモ: これは hts-cache/new.* であらわされるファイルを削除することで簡単に行うことができます]¥r¥n¥r¥n以前のキャッシュがより多い情報を持っていたと考えますか?そしてそれを復元したいと思いますか?
-* * MIRROR ERROR! * *¥r¥nHTTraQt has detected that the current mirror is empty. If it was an update, the previous mirror has been restored.¥r¥nReason: the first page(s) either could not be found, or a connection problem occured.¥r¥n=&gt; Ensure that the website still exists, and/or check your proxy settings! &lt;=
-* * コピー（ミラー）のエラー! * *¥r¥nHTTraQtは現在のコピー（ミラー）が空であると感知しました。もしこれが更新であるなら、以前のコピー（ミラー）が復元されます。¥r¥n原因:最初のページが見つからない、または接続に問題が発生しました。¥r¥n=&gt; Webサイトがまだ存在すること、またはプロキシの設定を確認してください。&lt;=
-¥n¥nTip: Click [View log file] to see warning or error messages
-¥r¥n¥n¥nTipp: [ログを見る] をクリックすると警告とエラーを見ることができます。
+A problem occured during the mirroring operation\n
+コピー（ミラー）の際、問題が発生しました\n
+\nDuring:\n
+\r\n\n発生した箇所:\n
+\nSee the log file if necessary.\n\nClick FINISH to quit HTTraQt Website Copier.\n\nThanks for using HTTraQt!
+\r\n\n必要ならばログファイルをご覧になってください。\n\n'終了' をクリックすると HTTraQt Website Copier を終了します。\n\n HTTraQt をご利用いただきありがとうございました!
+Mirroring operation complete.\nClick Exit to quit HTTraQt.\nSee log file(s) if necessary to ensure that everything is OK.\n\nThanks for using HTTraQt!
+コピー（ミラー）は完了しました。\n「終了」で HTTraQtを終了します。\n必要なら全てがOKであることを確認するためにログファイルをご覧になってください。\n HTTraQt をご利用いただきありがとうございました!
+* * MIRROR ABORTED! * *\r\nThe current temporary cache is required for any update operation and only contains data downloaded during the present aborted session.\r\nThe former cache might contain more complete information; if you do not want to lose that information, you have to restore it and delete the current cache.\r\n[Note: This can easily be done here by erasing the hts-cache/new.* files]\r\n\r\nDo you think the former cache might contain more complete information, and do you want to restore it?
+* * コピー（ミラー）が中断されました! * *\r\n現在の一時的キャッシュはあらゆる更新作業に必要で、また現在の中断されたセッションにおけるデータしか持っていません。\r\n以前のキャッシュはもっと完全な情報を持っているかもしれません。; もし、その情報を失いたくない場合は、それを復元（リストア）して現在のキャッシュを削除する必要があります。\r\n[メモ: これは hts-cache/new.* であらわされるファイルを削除することで簡単に行うことができます]\r\n\r\n以前のキャッシュがより多い情報を持っていたと考えますか?そしてそれを復元したいと思いますか?
+* * MIRROR ERROR! * *\r\nHTTraQt has detected that the current mirror is empty. If it was an update, the previous mirror has been restored.\r\nReason: the first page(s) either could not be found, or a connection problem occured.\r\n=&gt; Ensure that the website still exists, and/or check your proxy settings! &lt;=
+* * コピー（ミラー）のエラー! * *\r\nHTTraQtは現在のコピー（ミラー）が空であると感知しました。もしこれが更新であるなら、以前のコピー（ミラー）が復元されます。\r\n原因:最初のページが見つからない、または接続に問題が発生しました。\r\n=&gt; Webサイトがまだ存在すること、またはプロキシの設定を確認してください。&lt;=
+\n\nTip: Click [View log file] to see warning or error messages
+\r\n\n\nTipp: [ログを見る] をクリックすると警告とエラーを見ることができます。
 Error deleting a hts-cache/new.* file, please do it manually
 hts-cache/new.* の中のファイル削除に失敗しました。マニュアルでの削除をお願いします。
 Do you really want to quit HTTraQt Website Copier?
 HTTraQt Website Copier を本当に終了しますか?
-- Mirroring Mode -¥n¥nEnter address(es) in URL box
-- コピー（ミラー）モード -¥n¥nアドレス を URL入力欄に入力してください
-- Interactive Wizard Mode (questions) -¥n¥nEnter address(es) in URL box
-- インタラクティブなウィザードモード -¥n¥nアドレスを URL入力欄に入力してください
-- File Download Mode -¥n¥nEnter file address(es) in URL box
-- ファイルダウンロードモード -¥n¥nDatei-Adresse(n) in das URL-Feld eingeben
-- Link Testing Mode -¥n¥nEnter Web address(es) with links to test in URL box
-- リンクテストモード -¥n¥nリンクと共にWebアドレスをURL記入欄に入力してください。
-- Update Mode -¥n¥nVerify address(es) in URL box, check parameters if necessary then click on 'NEXT' button
-- 更新モード -¥n¥n URL 入力欄のアドレスを確認してください。必要ならばパラメータをチェックして「次へ」ボタンをクリックしてください。
-- Resume Mode (Interrupted Operation) -¥n¥nVerify address(es) in URL box, check parameters if necessary then click on 'NEXT' button
-- 再開（レジューム）モード (中断された操作の再開) -¥n¥n URL入力欄のアドレスを確認してください。必要ならパラメータをチェックして「次へ」ボタンをクリックしてください。
+- Mirroring Mode -\n\nEnter address(es) in URL box
+- コピー（ミラー）モード -\n\nアドレス を URL入力欄に入力してください
+- Interactive Wizard Mode (questions) -\n\nEnter address(es) in URL box
+- インタラクティブなウィザードモード -\n\nアドレスを URL入力欄に入力してください
+- File Download Mode -\n\nEnter file address(es) in URL box
+- ファイルダウンロードモード -\n\nDatei-Adresse(n) in das URL-Feld eingeben
+- Link Testing Mode -\n\nEnter Web address(es) with links to test in URL box
+- リンクテストモード -\n\nリンクと共にWebアドレスをURL記入欄に入力してください。
+- Update Mode -\n\nVerify address(es) in URL box, check parameters if necessary then click on 'NEXT' button
+- 更新モード -\n\n URL 入力欄のアドレスを確認してください。必要ならばパラメータをチェックして「次へ」ボタンをクリックしてください。
+- Resume Mode (Interrupted Operation) -\n\nVerify address(es) in URL box, check parameters if necessary then click on 'NEXT' button
+- 再開（レジューム）モード (中断された操作の再開) -\n\n URL入力欄のアドレスを確認してください。必要ならパラメータをチェックして「次へ」ボタンをクリックしてください。
 Log files Path
 ログファイルのパス
 Path
 ファイルのパス
-- Links List Mode -¥n¥nUse URL box to enter address(es) of page(s) containing links to mirror
--リンクリストモード -¥n¥nURL 入力欄にコピー（ミラー）するリンクを含むサイトのアドレスを入力してください。
+- Links List Mode -\n\nUse URL box to enter address(es) of page(s) containing links to mirror
+-リンクリストモード -\n\nURL 入力欄にコピー（ミラー）するリンクを含むサイトのアドレスを入力してください。
 New project / Import?
 新規プロジェクト / 読み込み?
 Choose criterion
@@ -616,8 +616,8 @@ Select a connection provider
 接続プロバイダの選択
 Start
 開始
-Please adjust connection parameters if necessary,¥nthen press FINISH to launch the mirroring operation.
-必要ならば接続パラメータを調整してください、¥n「完了」を押すとコピー（ミラー）がはじまります。
+Please adjust connection parameters if necessary,\nthen press FINISH to launch the mirroring operation.
+必要ならば接続パラメータを調整してください、\n「完了」を押すとコピー（ミラー）がはじまります。
 Save settings only, do not launch download now.
 設定のみで今はダウンロードを開始しない
 On hold
@@ -634,8 +634,8 @@ Disconnect when finished
 終了したら接続を切断する
 Disconnect modem on completion
 完了したらモデムとの接続を切断する
-¥r¥n(Please notify us of any bug or problem)¥r¥n¥r¥nDevelopment:¥r¥nInterface (Windows): Xavier Roche¥r¥nSpider: Xavier Roche¥r¥nJavaParserClasses: Yann Philippot¥r¥n¥r¥n(C)1998-2003 Xavier Roche and other contributors¥r¥nMANY THANKS for translation tips to:¥r¥nRobert Lagadec (rlagadec@yahoo.fr)
-¥r¥n(バグまたは問題についてわれわれに知らせてください)¥r¥n¥r¥nDevelopment:¥r¥nInterface(Windows): Xavier Roche¥r¥nSpider: Xavier Roche¥r¥nJavaParserClasses: Yann Philippot¥r¥n¥r¥n(C)1998-2003 Xavier Roche and other contributors¥r¥nJapanese translation :TAPKAL(nakataka@mars.dti.ne.jp)
+\r\n(Please notify us of any bug or problem)\r\n\r\nDevelopment:\r\nInterface (Windows): Xavier Roche\r\nSpider: Xavier Roche\r\nJavaParserClasses: Yann Philippot\r\n\r\n(C)1998-2003 Xavier Roche and other contributors\r\nMANY THANKS for translation tips to:\r\nRobert Lagadec (rlagadec@yahoo.fr)
+\r\n(バグまたは問題についてわれわれに知らせてください)\r\n\r\nDevelopment:\r\nInterface(Windows): Xavier Roche\r\nSpider: Xavier Roche\r\nJavaParserClasses: Yann Philippot\r\n\r\n(C)1998-2003 Xavier Roche and other contributors\r\nJapanese translation :TAPKAL(nakataka@mars.dti.ne.jp)
 About HTTraQt Website Copier
 HTTraQtについて
 Please visit our Web page
@@ -730,12 +730,12 @@ Contents...
 ヘルプのコンテンツ...
 About HTTraQt...
 HTTraQtについて...
-New project¥tCtrl+N
-&amp;新規プロジェクト¥tAlt+N
-&amp;Open...¥tCtrl+O
-&amp;開く...¥tAlt+O
-&amp;Save¥tCtrl+S
-&amp;保存¥tAlt+S
+New project\tCtrl+N
+&amp;新規プロジェクト\tAlt+N
+&amp;Open...\tCtrl+O
+&amp;開く...\tAlt+O
+&amp;Save\tCtrl+S
+&amp;保存\tAlt+S
 Save &amp;As...
 名前を付けて保存 &amp;名前...
 &amp;Delete...
@@ -744,10 +744,10 @@ Save &amp;As...
 &amp;サイトのブラウズ...
 User-defined structure
 ユーザ定義のフォルダ
-%n¥tName of file without file type (ex: image)¥r¥n%N¥tName of file including file type (ex: image.gif)¥r¥n%t¥tFile type only (ex: gif)¥r¥n%p¥tPath [without ending /] (ex: /someimages)¥r¥n%h¥tHost name (ex: www.someweb.com)¥r¥n%M¥tMD5 URL (128 bits, 32 ascii bytes)¥r¥n%Q¥tMD5 query string (128 bits, 32 ascii bytes)¥r¥n%q¥tMD5 small query string (16 bits, 4 ascii bytes)¥r¥n¥r¥n%s?¥tShort name (ex: %sN)
-%n¥tファイルの種類なしでファイル名のみ (例: gazou)¥r¥n%N¥tファイル名とファイルの種類 (例: gazou.gif)¥r¥n%t¥tファイルの種類 (例: gif)¥r¥n%p¥tパス [最後の / なし] (例: /gazofile)¥r¥n%h¥tドメイン名 (例: www.someweb.com)¥r¥n%M¥tURL MD5 (128 Bits, 32 ASCII-Bytes)¥r¥n%Q¥tMD5 クエリー文字列 (128 Bits, 32 ASCII-Bytes)¥r¥n%q¥tスモールMD5クエリー文字列 (16 Bits, 4 ASCII-Bytes)¥r¥n¥r¥n%s?¥tDOSファイル名(例: %sN)
-Example:¥t%h%p/%n%q.%t¥n-&gt;¥t¥tc:¥¥mirror¥¥www.someweb.com¥¥someimages¥¥image.gif
-例:¥t%h%p/%n%q.%t¥n-&gt;¥t¥tc:¥¥kagami¥¥www.someweb.com¥¥gazofile¥¥gazou.gif
+%n\tName of file without file type (ex: image)\r\n%N\tName of file including file type (ex: image.gif)\r\n%t\tFile type only (ex: gif)\r\n%p\tPath [without ending /] (ex: /someimages)\r\n%h\tHost name (ex: www.someweb.com)\r\n%M\tMD5 URL (128 bits, 32 ascii bytes)\r\n%Q\tMD5 query string (128 bits, 32 ascii bytes)\r\n%q\tMD5 small query string (16 bits, 4 ascii bytes)\r\n\r\n%s?\tShort name (ex: %sN)
+%n\tファイルの種類なしでファイル名のみ (例: gazou)\r\n%N\tファイル名とファイルの種類 (例: gazou.gif)\r\n%t\tファイルの種類 (例: gif)\r\n%p\tパス [最後の / なし] (例: /gazofile)\r\n%h\tドメイン名 (例: www.someweb.com)\r\n%M\tURL MD5 (128 Bits, 32 ASCII-Bytes)\r\n%Q\tMD5 クエリー文字列 (128 Bits, 32 ASCII-Bytes)\r\n%q\tスモールMD5クエリー文字列 (16 Bits, 4 ASCII-Bytes)\r\n\r\n%s?\tDOSファイル名(例: %sN)
+Example:\t%h%p/%n%q.%t\n-&gt;\t\tc:¥¥mirror¥¥www.someweb.com¥¥someimages¥¥image.gif
+例:\t%h%p/%n%q.%t\n-&gt;\t\tc:¥¥kagami¥¥www.someweb.com¥¥gazofile¥¥gazou.gif
 Proxy settings
 プロキシの設定
 Proxy address:
@@ -792,8 +792,8 @@ Project category:
 
 C:¥¥My Web Sites
 C:¥¥My Web Sites
-Type a new project name, ¥r¥nor select existing project to update/resume
-新しいプロジェクト名を記入してください。 ¥r¥n既存のプロジェクトをアップデート/再開するには上のリストから選択してください。
+Type a new project name, \r\nor select existing project to update/resume
+新しいプロジェクト名を記入してください。 \r\n既存のプロジェクトをアップデート/再開するには上のリストから選択してください。
 New project
 新規プロジェクト
 Insert URL
@@ -822,8 +822,8 @@ Choose language according to preference
 設定にしたがって言語を選択する
 Catch URL!
 URLの取得!
-Please set temporary browser proxy settings to the following values (Copy/Paste Proxy Address and Port).¥nThen click on the Form SUBMIT button in your browser page, or click on the specific link you want to capture.
-現在のブラウザのプロキシ設定を次の値に入力してください (プロキシのアドレスとポートをコピー/ペーストします）¥n次にKlicken Sie dann im Browser auf den Schalter Submit/Absenden o. . des Formulars oder auf die spezielle Verkn・fung, die Sie laden wollen.
+Please set temporary browser proxy settings to the following values (Copy/Paste Proxy Address and Port).\nThen click on the Form SUBMIT button in your browser page, or click on the specific link you want to capture.
+現在のブラウザのプロキシ設定を次の値に入力してください (プロキシのアドレスとポートをコピー/ペーストします）\n次にKlicken Sie dann im Browser auf den Schalter Submit/Absenden o. . des Formulars oder auf die spezielle Verkn・fung, die Sie laden wollen.
 This will send the desired link from your browser to HTTraQt.
 これによって望ましいリンクをブラウザから HTTraQt に送ります。
 ABORT
@@ -844,8 +844,8 @@ Please drag folders only
 フォルダのみをドラッグしてください
 Select user-defined structure?
 ユーザ定義のフォルダを選択しますか?
-Please ensure that the user-defined-string is correct,¥notherwise filenames will be bogus!
-ユーザ定義の文字列が正しいことを確認してください。 ¥n そうでなければファイル名が正しくありません。
+Please ensure that the user-defined-string is correct,\notherwise filenames will be bogus!
+ユーザ定義の文字列が正しいことを確認してください。 \n そうでなければファイル名が正しくありません。
 Do you really want to use a user-defined structure?
 本当にユーザ定義のフォルダを使用しますか?
 Too manu URLs, cannot handle so many links!!
@@ -854,8 +854,8 @@ Not enough memory, fatal internal error..
 十分なメモリがありません。 致命的内部エラー...
 Unknown operation!
 不明なオペレーション!
-Add this URL?¥r¥n
-このURLを追加しますか?¥r¥n
+Add this URL?\r\n
+このURLを追加しますか?\r\n
 Warning: main process is still not responding, cannot add URL(s)..
 警告: メインプロセスがまだ応答しません。URLを追加できません..
 Type/MIME associations
@@ -878,30 +878,30 @@ Freeze Window
 ウィンドウの固定
 More information:
 より深い情報
-Welcome to HTTraQt Website Copier!¥n¥nPlease click on the NEXT button to¥n¥n- start a new project¥n- or resume a partial download
-HTTraQt Website Copierへようこそ!¥n¥n 新しいプロジェクトを開始するか¥n または 部分ダウンロードを再開するには¥n 「つぎへ」をクリックしてください
-File names with extension:¥nFile names containing:¥nThis file name:¥nFolder names containing:¥nThis folder name:¥nLinks on this domain:¥nLinks on domains containing:¥nLinks from this host:¥nLinks containing:¥nThis link:¥nALL LINKS
-拡張子付きファイル名:¥n次を含むファイル名:¥nこのファイル名:¥n次を含むフォルダ名:¥nこのフォルダ名:¥nこのドメインのリンク:¥n次を含むドメインのリンク:¥nこのホストからのリンク:¥n次を含むリンク:¥nこのリンク:¥n全てのリンク
-Show all¥nHide debug¥nHide infos¥nHide debug and infos
-全てを表示¥nデバッグを隠す¥n情報を隠す¥nデバッグと情報を隠す
-Site-structure (default)¥nHtml in web/,       images/other files in web/images/¥nHtml in web/html,   images/other in web/images¥nHtml in web/,       images/other in web/¥nHtml in web/,       images/other in web/xxx, where xxx is the file extension¥nHtml in web/html,   images/other in web/xxx¥nSite-structure, without www.domain.xxx/¥nHtml in site_name/, images/other files in site_name/images/¥nHtml in site_name/html, images/other in site_name/images¥nHtml in site_name/, images/other in site_name/¥nHtml in site_name/, images/other in site_name/xxx¥nHtml in site_name/html, images/other in site_name/xxx¥nAll files in web/, with random names (gadget !)¥nAll files in site_name/, with random names (gadget !)¥nUser-defined structure..
-サイトそのままの再現(既定)¥nHtmlファイルをフォルダweb/, 画像ほかのファイルをweb/images/¥nHtmlファイルをフォルダ/html, ウェブの画像ほかのファイルを/images¥nHtmlファイルをルートフォルダ/, 画像ほかのファイルをweb/¥nHtmlファイルをweb/, 画像ほかのファイルをweb/xxx, xxxはファイルの拡張子ごと¥nHtmlファイルをweb/html, 画像ほかのファイルをweb/xxx¥nwww.domain.xxx/なしでサイトの再現¥nHtmlファイルをsite_name/, 画像ほかのファイルをsite_name/images/¥nHtmlファイルをsite_name/html, 画像ほかをsite_name/images¥nHtmlファイルをsite_name/, 画像ほかをsite_name/¥nHtmlファイルを site_name/に, f画像そのほかを site_name/xxxに¥nHtmlファイルを site_name/htmlに, 画像その他を site_name/xxxに¥n全てのファイルを web/にランダムな名前を付けて(ガジェット!)¥n全てのファイルを フォルダsite_name/にランダムな名前を付けて(ガジェット!)¥nユーザ定義のフォルダ...
-Just scan¥nStore html files¥nStore non html files¥nStore all files (default)¥nStore html files first
-スキャンのみ¥nHTMLファイルの保存¥n非HTMLファイルの保存¥n全てのファイルの保存 (既定)¥n最初にHTMLファイルを保存
-Stay in the same directory¥nCan go down (default)¥nCan go up¥nCan both go up &amp; down
-同一ディレクトリにとどまる¥n下のディレクトリへの移動を許可 (既定)¥n上のディレクトリへの移動を許可¥n上下のディレクトリへの移動を許可
-Stay on the same address (default)¥nStay on the same domain¥nStay on the same top level domain¥nGo everywhere on the web
-同一アドレスにとどまる (既定)¥n同一ドメインにとどまる¥nトップレベルのドメインにとどまる¥nWebのどこへでも行く
-Never¥nIf unknown (except /)¥nIf unknown
-拒否¥n未知の場合 (/を除く)¥n未知の場合
-no robots.txt rules¥nrobots.txt except wizard¥nfollow robots.txt rules
-robots.txt が無視される場合のルール¥nウィザードを除き、robots.txtのルールに従う¥nrobots.txtのルールに従う
-normal¥nextended¥ndebug
-既定¥n拡張¥nデバッグ
-Download web site(s)¥nDownload web site(s) + questions¥nGet individual files¥nDownload all sites in pages (multiple mirror)¥nTest links in pages (bookmark test)¥n* Continue interrupted download¥n* Update existing download
-ウェブサイトの自動ダウンロード¥nウェブサイトの質問付きダウンロード¥n分割ファイルの取得¥nページ中全てのサイトのダウンロード (複数サイトのコピー(ミラー))¥nページのリンクのテスト¥n* 中断されたダウンロードの継続¥n* 既存のダウンロードの更新
-Relative URI / Absolute URL (default)¥nAbsolute URL / Absolute URL¥nAbsolute URI / Absolute URL¥nOriginal URL / Original URL
-相対URI(URI一部記述) / 絶対URL(URLフル記述)(既定)¥n絶対URL / 絶対URL¥n絶対URI / 絶対URL¥nオリジナルのURL / オリジナルのURL
+Welcome to HTTraQt Website Copier!\n\nPlease click on the NEXT button to\n\n- start a new project\n- or resume a partial download
+HTTraQt Website Copierへようこそ!\n\n 新しいプロジェクトを開始するか\n または 部分ダウンロードを再開するには\n 「つぎへ」をクリックしてください
+File names with extension:\nFile names containing:\nThis file name:\nFolder names containing:\nThis folder name:\nLinks on this domain:\nLinks on domains containing:\nLinks from this host:\nLinks containing:\nThis link:\nALL LINKS
+拡張子付きファイル名:\n次を含むファイル名:\nこのファイル名:\n次を含むフォルダ名:\nこのフォルダ名:\nこのドメインのリンク:\n次を含むドメインのリンク:\nこのホストからのリンク:\n次を含むリンク:\nこのリンク:\n全てのリンク
+Show all\nHide debug\nHide infos\nHide debug and infos
+全てを表示\nデバッグを隠す\n情報を隠す\nデバッグと情報を隠す
+Site-structure (default)\nHtml in web/,       images/other files in web/images/\nHtml in web/html,   images/other in web/images\nHtml in web/,       images/other in web/\nHtml in web/,       images/other in web/xxx, where xxx is the file extension\nHtml in web/html,   images/other in web/xxx\nSite-structure, without www.domain.xxx/\nHtml in site_name/, images/other files in site_name/images/\nHtml in site_name/html, images/other in site_name/images\nHtml in site_name/, images/other in site_name/\nHtml in site_name/, images/other in site_name/xxx\nHtml in site_name/html, images/other in site_name/xxx\nAll files in web/, with random names (gadget !)\nAll files in site_name/, with random names (gadget !)\nUser-defined structure..
+サイトそのままの再現(既定)\nHtmlファイルをフォルダweb/, 画像ほかのファイルをweb/images/\nHtmlファイルをフォルダ/html, ウェブの画像ほかのファイルを/images\nHtmlファイルをルートフォルダ/, 画像ほかのファイルをweb/\nHtmlファイルをweb/, 画像ほかのファイルをweb/xxx, xxxはファイルの拡張子ごと\nHtmlファイルをweb/html, 画像ほかのファイルをweb/xxx\nwww.domain.xxx/なしでサイトの再現\nHtmlファイルをsite_name/, 画像ほかのファイルをsite_name/images/\nHtmlファイルをsite_name/html, 画像ほかをsite_name/images\nHtmlファイルをsite_name/, 画像ほかをsite_name/\nHtmlファイルを site_name/に, f画像そのほかを site_name/xxxに\nHtmlファイルを site_name/htmlに, 画像その他を site_name/xxxに\n全てのファイルを web/にランダムな名前を付けて(ガジェット!)\n全てのファイルを フォルダsite_name/にランダムな名前を付けて(ガジェット!)\nユーザ定義のフォルダ...
+Just scan\nStore html files\nStore non html files\nStore all files (default)\nStore html files first
+スキャンのみ\nHTMLファイルの保存\n非HTMLファイルの保存\n全てのファイルの保存 (既定)\n最初にHTMLファイルを保存
+Stay in the same directory\nCan go down (default)\nCan go up\nCan both go up &amp; down
+同一ディレクトリにとどまる\n下のディレクトリへの移動を許可 (既定)\n上のディレクトリへの移動を許可\n上下のディレクトリへの移動を許可
+Stay on the same address (default)\nStay on the same domain\nStay on the same top level domain\nGo everywhere on the web
+同一アドレスにとどまる (既定)\n同一ドメインにとどまる\nトップレベルのドメインにとどまる\nWebのどこへでも行く
+Never\nIf unknown (except /)\nIf unknown
+拒否\n未知の場合 (/を除く)\n未知の場合
+no robots.txt rules\nrobots.txt except wizard\nfollow robots.txt rules
+robots.txt が無視される場合のルール\nウィザードを除き、robots.txtのルールに従う\nrobots.txtのルールに従う
+normal\nextended\ndebug
+既定\n拡張\nデバッグ
+Download web site(s)\nDownload web site(s) + questions\nGet individual files\nDownload all sites in pages (multiple mirror)\nTest links in pages (bookmark test)\n* Continue interrupted download\n* Update existing download
+ウェブサイトの自動ダウンロード\nウェブサイトの質問付きダウンロード\n分割ファイルの取得\nページ中全てのサイトのダウンロード (複数サイトのコピー(ミラー))\nページのリンクのテスト\n* 中断されたダウンロードの継続\n* 既存のダウンロードの更新
+Relative URI / Absolute URL (default)\nAbsolute URL / Absolute URL\nAbsolute URI / Absolute URL\nOriginal URL / Original URL
+相対URI(URI一部記述) / 絶対URL(URLフル記述)(既定)\n絶対URL / 絶対URL\n絶対URI / 絶対URL\nオリジナルのURL / オリジナルのURL
 Open Source offline browser
 
 Website Copier/Offline Browser. Copy remote websites to your computer. Free.
