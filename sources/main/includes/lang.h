@@ -463,4 +463,9 @@
 #define _FATALERR          "A fatal error has occured during this mirror"
 #define _WRONGURLS         "Wrong URL(s)!"
  
+#define _HOW_THANK         "How You can thank a developer:"
+#define _SHARE_LINK        "Share the link to this program or to this project"
+#define _REPORT_BUG        "Report to developer about bugs or mistakes in the program"
+#define _MAKE_DONATE       "Make a donation, click:"
+#define _NOTIFY            "\n(Please notify us of any bug or problem)\n\nDevelopment:\nInterface (Windows): Xavier Roche\nInterface (Qt4 based): Eduard Kalinowski\nSpider: Xavier Roche\nJavaParserClasses: Yann Philippot\n\n(C)1998-2003 Xavier Roche and other contributors\nMANY THANKS for translation tips to:\nRobert Lagadec (rlagadec@yahoo.fr)"
 #endif

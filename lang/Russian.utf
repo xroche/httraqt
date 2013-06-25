@@ -588,7 +588,7 @@ Links
 Ссылки
 Build
 Структура
-Experts only
+Experts Only
 Только для экспертов
 Flow Control
 Управление закачкой
@@ -598,15 +598,13 @@ Browser ID
 Идентификация
 Scan Rules
 Фильтры
-Scan rulez
-Фильтры
 Spider
 Качалка
 Log, Index, Cache
 Лог, Индекс. Кэш
 Proxy
 Прокси
-MIME types
+MIME Types
 MIME (Типы файлов)
 Do you really want to quit HTTraQt Website Copier?
 Вы действительно хотите завершить работу с программой?
@@ -920,8 +918,8 @@ Open Source offline browser
 Open Source оффлайн браузер
 Website Copier/Offline Browser. Copy remote websites to your computer. Free.
 Качалка вебсайтов/Оффлайн браузер. Качает вебсайты на ваш компьютер. Бесплатно.
-httrack, HTTraQt, webhttrack, offline browser
-httrack, HTTraQt, webhttrack, offline browser
+httrack, httraqt, webhttrack, offline browser
+httrack, httraqt, webhttrack, offline browser
 URL list (*.txt)
 Лист URL'ов (*.txt)
 Previous

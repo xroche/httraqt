@@ -48,21 +48,11 @@ AboutDialog::AboutDialog(QWidget *parent, Qt::WFlags fl)
 
 void AboutDialog::translate()
 {
-    QString str1 = "\n(Please notify us of any bug or problem)"
-                   "\n\nDevelopment:"
-                   "\nInterface (Windows): Xavier Roche"
-                   "\nInterface (Qt4 based): Eduard Kalinowski"
-                   "\nSpider: Xavier Roche"
-                   "\nJavaParserClasses: Yann Philippot\n"
-                   "\n(C)1998-2003 Xavier Roche and other contributors"
-                   "\nMANY THANKS for translation tips to:"
-                   "\nRobert Lagadec (rlagadec@yahoo.fr)";
-
     setStyleSheet(parent->programStyleSheet);
 
     pushButton->setText(translateString("Close"));
 
-    QString str2 = translateString(str1);
+    QString str2 = translateString(_NOTIFY);
     str2.replace("\n", "<br>");
 
     QString str3 = "Please visit our Web page";
@@ -79,10 +69,10 @@ void AboutDialog::translate()
     // Написать о неточностях, ошибках в программе
     // Отблагодарить в денежном эквиваленте
     QString l = QString().sprintf(" <a href=\"%s\">PayPal link</a>", DONATE_STR);
-    QString t = "<b>" + translateString("How You can thank a developer:") + "</b><br><br>"
-                "- " + translateString("Share the link to this program or to this project") + "<br>"
-                "- " + translateString("Report to developer about bugs or mistakes in the program") + "<br>"
-                "- " + translateString("Make a donation, click:") + l;
+    QString t = "<b>" + translateString(_HOW_THANK) + "</b><br><br>"
+                "- " + translateString(_SHARE_LINK) + "<br>"
+                "- " + translateString(_REPORT_BUG) + "<br>"
+                "- " + translateString(_MAKE_DONATE) + l;
 
     label_3->setText(t);
     label_3->setTextFormat(Qt::RichText);
