@@ -19,6 +19,7 @@ make package-binary-rpm
 
 Version history
 
+1.0.16, fixed cinese and japanese dictionaries
 1.0.15, additional submenu for selection of font size: option for cecutient people;
         downlaod abort of selected file is possible
         crash during switch of languiages fixed
