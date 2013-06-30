@@ -24,6 +24,7 @@
 
 #include "ui_buttonPanel.h"
 
+
 class HTTraQt;
 
 class buttonPanel: public QWidget, public Ui_buttonsForm

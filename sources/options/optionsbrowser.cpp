@@ -19,6 +19,7 @@
  * License along with HTTraQt. If not, see  http://www.gnu.org/licenses    *
  ***************************************************************************/
 
+
 #include "./includes/OptionsDialog.h"
 #include "./includes/optionsbrowser.h"
 #include "../main/includes/httraqt.h"
@@ -141,13 +142,13 @@ void optionsBrowser::initTextPoints()
         label1197, _HTML_FOOT, "", LABEL, NOTYPE, 0
     };
     *opts << (trWidgets) {
-        label1053, "", "UserID", COMBOBOX, TEXT, ""
+        label1053, -1, "UserID", COMBOBOX, TEXT, ""
     };
     *opts << (trWidgets) {
-        label1053_2, "", "osID", COMBOBOX, TEXT, ""
+        label1053_2, -1, "osID", COMBOBOX, TEXT, ""
     };
     *opts << (trWidgets) {
-        label1054, "", "Footer", COMBOBOX, TEXT, ""
+        label1054, -1, "Footer", COMBOBOX, TEXT, ""
     };
 }
 

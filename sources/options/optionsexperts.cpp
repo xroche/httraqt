@@ -77,16 +77,16 @@ void optionsExperts::initTextPoints()
         label1202, _REWRITE_LINKS, "", LABEL, NOTYPE, 0
     };
     *opts << (trWidgets) {
-        label1046, "", "PrimaryScan", COMBOBOX, INTEGER, 0
+        label1046, -1, "PrimaryScan", COMBOBOX, INTEGER, 0
     };
     *opts << (trWidgets) {
-        label1047, "", "Travel", COMBOBOX, INTEGER, 0
+        label1047, -1, "Travel", COMBOBOX, INTEGER, 0
     };
     *opts << (trWidgets) {
-        label1048, "", "GlobalTravel", COMBOBOX, INTEGER, 0
+        label1048, -1, "GlobalTravel", COMBOBOX, INTEGER, 0
     };
     *opts << (trWidgets) {
-        label1049, "", "RewriteLinks", COMBOBOX, INTEGER, 0
+        label1049, -1, "RewriteLinks", COMBOBOX, INTEGER, 0
     };
     *opts << (trWidgets) {
         label1029, _USE_CACHE, "Cache", CHECKBOX, BOOLEAN, 0

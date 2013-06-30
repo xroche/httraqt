@@ -28,7 +28,7 @@
 
 struct trWidgets {
     QWidget*  wg;
-    QString   gui_string;
+    int       gui_ID;
     QString   idString;
     short     wtype;
     short     opttype; // bool, num or string
@@ -123,9 +123,9 @@ class OptionsDialog: public QDialog, public Ui_OptionsDialog
         optionsMime*    pMime;
 
         // max OPTION_SITES
-        QVector<QToolButton*> buttons;
-        QVector<QWidget*>     pages;
-        QVector<QString>      headers;
+        QVector<QToolButton*>    buttons;
+        QVector<QWidget*>        pages;
+        QVector<int>             headers;
 
         QString         okText;
         QString         helpText;

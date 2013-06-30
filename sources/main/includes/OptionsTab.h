@@ -27,6 +27,7 @@
 
 #include "ui_OptionsTab.h"
 
+
 class HTTraQt;
 
 class OptionsTab: public QWidget, public Ui_OptionsTab
@@ -48,8 +49,8 @@ class OptionsTab: public QWidget, public Ui_OptionsTab
         QString getAndTestUrlString(const QString st);
 
     public:
-        QString comb01;
-        QStringList hl01;
+        int comb01;
+        QVector<int> hl01;
     private:
         HTTraQt* parent;
 };

@@ -24,6 +24,7 @@
 
 #include "ui_AboutDialog.h"
 
+
 class HTTraQt;
 
 #define DONATE_STR "https://www.paypal.com/cgi-bin/webscr?cmd=_xclick&business=eduard_kalinowski@yahoo.de"

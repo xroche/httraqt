@@ -22,7 +22,6 @@
 #include "./includes/httraqt.h"
 #include "./includes/ConfirmTab.h"
 
-
 ConfirmTab::ConfirmTab(QWidget *parent, Qt::WFlags fl) : QWidget(parent, fl)
 {
     setupUi(this);

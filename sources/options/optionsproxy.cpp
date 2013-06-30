@@ -67,16 +67,16 @@ void optionsProxy::initTextPoints()
         label1021_4, _USE_PROXY, "UseHTTPProxyForFTP", CHECKBOX, BOOLEAN, 0
     };
     *opts << (trWidgets) {
-        label1036_2, "", "Proxy", EDITLINE, TEXT, ""
+        label1036_2, -1, "Proxy", EDITLINE, TEXT, ""
     };
     *opts << (trWidgets) {
-        label1222, "", "ProxyPort", EDITLINE, TEXT, ""
+        label1222, -1, "ProxyPort", EDITLINE, TEXT, ""
     };
     *opts << (trWidgets) {
-        label1038_2, "", "ProxyLogin", EDITLINE, TEXT, ""
+        label1038_2, -1, "ProxyLogin", EDITLINE, TEXT, ""
     };
     *opts << (trWidgets) {
-        label1039, "", "ProxyPass", EDITLINE, TEXT, ""
+        label1039, -1, "ProxyPass", EDITLINE, TEXT, ""
     };
 }
 

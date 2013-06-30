@@ -22,7 +22,7 @@
 #include <QtGui>
 #include <unistd.h>
 
-#include "./includes/httraqt.h"
+
 #include "./includes/NewProjTab.h"
 #include "../version.h"
 
@@ -70,7 +70,7 @@ bool NewProjTab::testIt()
     QString baseDir = editBasePath->text();
 
     if (baseDir.length() <= 0) {
-        QMessageBox::critical(this, translateString("No directory"), translateString(_TYPENEWPROJ));
+        QMessageBox::critical(this, translateString(_NODIR), translateString(_TYPENEWPROJ));
 
         return (false);
     }
@@ -79,7 +79,7 @@ bool NewProjTab::testIt()
 
     if (verz.exists() == false) {
         if (verz.mkdir(baseDir) == false) {
-            QMessageBox::critical(this, translateString("Creating error"), translateString("Can not create directory!"));
+            QMessageBox::critical(this, translateString(_CREATEERR), translateString(_CANOTCREATEDIR));
 
             return (false);
         }
@@ -90,7 +90,7 @@ bool NewProjTab::testIt()
     QString projName = comboProjName->currentText();
 
     if (projName.length() <= 0) {
-        QMessageBox::critical(this, translateString("No project"), translateString(_TYPENEWPROJ));
+        QMessageBox::critical(this, translateString(_NOPROJ), translateString(_TYPENEWPROJ));
 
         return (false);
     }
@@ -103,7 +103,7 @@ bool NewProjTab::testIt()
 
     if (dr.exists() == false) {
         if (dr.mkpath(newPrDir) == false) {
-            QMessageBox::critical(this, translateString("Creating error"), translateString("Can not create directory!"));
+            QMessageBox::critical(this, translateString(_CREATEERR), translateString(_CANOTCREATEDIR));
 
             return false;
         }
@@ -113,7 +113,7 @@ bool NewProjTab::testIt()
 
     parent->writeSettings(false);
 
-    parent->setWindowTitle(QString(PROGRAM_NAME) +  " v." + HTTQTVERSION + " , " + translateString("Project name") + ": " + parent->currentProject);
+    parent->setWindowTitle(QString(PROGRAM_NAME) +  " v." + HTTQTVERSION + " , " + translateString(_PROJ) + ": " + parent->currentProject);
 
     return (true);
 }
@@ -165,7 +165,7 @@ void NewProjTab::onBrowseProject()
         t = parent->currentWorkDir;
     }
 
-    QString s = QFileDialog::getExistingDirectory(NULL, translateString("Select Path"), t,
+    QString s = QFileDialog::getExistingDirectory(NULL, translateString(_SELECTPATH), t,
                 QFileDialog::ShowDirsOnly | QFileDialog::DontResolveSymlinks/* |  QFileDialog::DontUseNativeDialog*/);
 
 
@@ -269,7 +269,7 @@ void NewProjTab::projectInfoSelected()
 
     if (exists == false) {
         //         parent->readSettings(true);
-        label03->setText(translateString("New project"));
+        label03->setText(translateString(_NEWPROJECT));
 
     } else {
         label03->setText(translateString(_TYPENEWPROJ));
@@ -323,8 +323,8 @@ void NewProjTab::changeProjname(QString stl)      //kompletter name
 
         } else {
             //             parent->readSettings(true);
-            label03->setText(translateString("New project"));
-            label01->setText(translateString("New project name:"));
+            label03->setText(translateString(_NEWPROJECT));
+            label01->setText(translateString(_NEWPROJNAME));
         }
 
     }

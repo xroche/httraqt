@@ -19,7 +19,6 @@
  * License along with HTTraQt. If not, see  http://www.gnu.org/licenses    *
  ***************************************************************************/
 
-
 #include "./includes/optionsrulez.h"
 #include "./includes/OptionsDialog.h"
 #include "../main/includes/httraqt.h"
@@ -81,22 +80,22 @@ void optionsRulez::initTextPoints()
         label1198, _TIP_GIF, "", LABEL, NOTYPE, 0
     };
     *opts << (trWidgets) {
-        scanList, "", _CARD_FILTER, TEXTEDIT, TEXT, ""
+        scanList, -1, engText[_CARD_FILTER], TEXTEDIT, TEXT, ""
     };
     *opts << (trWidgets) {
         groupAddScan, _ADD_SCAN_RULE, "", GROUPBOX, NOTYPE, 0
     };
     *opts << (trWidgets) {
-        label1023_2, "Documents", "", CHECKBOX, TEXT, 0
+        label1023_2, _DOCUMENTS, "", CHECKBOX, TEXT, 0
     };
     *opts << (trWidgets) {
-        label1022_2, "Archives", "", CHECKBOX, TEXT, 0
+        label1022_2, _ARCHIVES, "", CHECKBOX, TEXT, 0
     };
     *opts << (trWidgets) {
-        label1021_3, "Images", "", CHECKBOX, TEXT, 0
+        label1021_3, _IMAGES, "", CHECKBOX, TEXT, 0
     };
     *opts << (trWidgets) {
-        label1023, "Multimedia", "", CHECKBOX, TEXT, 0
+        label1023, _MULTIMEDIA, "", CHECKBOX, TEXT, 0
     };
 }
 

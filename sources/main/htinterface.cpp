@@ -22,13 +22,13 @@
 
 #include "./includes/httraqt.h"
 
-
 #ifdef __cplusplus
 extern "C"
 {
 #endif
 
 #include "./includes/htinterface.h"
+
 
 #include <httrack-library.h>
 #include <htsglobal.h>
@@ -61,7 +61,7 @@ char* wrapper_query(void *carg, httrackp *opt, char* question)
 QString q = QString("%1Press <Y><Enter> to confirm, <N><Enter> to abort").arg(question);
 
 QMessageBox* mb;
-mb = new QMessageBox(QMessageBox::Question, translateString("Question"), translateString(q));
+mb = new QMessageBox(QMessageBox::Question, translateString(_QUEST), q);
 
 QPushButton *yesButton = mb->addButton(QMessageBox::Yes);
 QPushButton *noButton = mb->addButton(QMessageBox::No);
@@ -84,7 +84,7 @@ char* wrapper_query2(void *carg, httrackp *opt,  char* question)
 QString q = QString("%1Press <Y><Enter> to confirm, <N><Enter> to abort").arg(question);
 
 QMessageBox* mb;
-mb = new QMessageBox(QMessageBox::Question, translateString("Question"), translateString(q));
+mb = new QMessageBox(QMessageBox::Question, translateString(_QUEST), q);
 
 QPushButton *yesButton = mb->addButton(QMessageBox::Yes);
 QPushButton *noButton = mb->addButton(QMessageBox::No);
@@ -107,7 +107,7 @@ char* wrapper_query3(void *carg, httrackp *opt,  char* question)
 QString q = QString("%1Press <Y><Enter> to confirm, <N><Enter> to abort").arg(question);
 
 QMessageBox* mb;
-mb = new QMessageBox(QMessageBox::Question, translateString("Question"), translateString(q));
+mb = new QMessageBox(QMessageBox::Question, translateString(_QUEST), q);
 
 QPushButton *yesButton = mb->addButton(QMessageBox::Yes);
 QPushButton *noButton = mb->addButton(QMessageBox::No);

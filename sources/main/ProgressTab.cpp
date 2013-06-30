@@ -33,6 +33,7 @@
 extern "C" {
 #endif
 
+
 // #include <htscore.h>
 #include "httrack-library.h"
 #include "htsopt.h"
@@ -359,12 +360,12 @@ void ProgressTab::inProcessRefresh()
             return;
         }
 
-        ti->setText(translateString("Waiting for specific hour to start"));
+        ti->setText(translateString(_WAITSPECHOUR));
 
         if (icn /*&& ( !this_CSplitterFrame->iconifie )*/) {    // minimise mais pas en icone
             info.sprintf("[%d s]", parent->SInfo.stat_time);
         } else {
-            info =  translateString("Mirror waiting [%d seconds]");
+            info =  translateString(_MIRRWAIT);
             info.replace("%d", QString::number(parent->SInfo.stat_time));
         }
     } else {
@@ -379,7 +380,7 @@ void ProgressTab::inProcessRefresh()
                 byteb = QString().sprintf("%d B", parent->SInfo.stat_bytes);
             }
 
-            info = translateString("Site mirroring in progress [%s, %s]");
+            info = translateString(_MIRRINPROGRESS);
 
             if (byteb.length() > 0) {
                 info.replace("%s,", QString(lnk + ","));

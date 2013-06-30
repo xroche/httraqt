@@ -25,6 +25,7 @@
 
 #include "ui_StartTab.h"
 
+
 class HTTraQt;
 
 class StartTab: public QWidget, public Ui_StartTab
@@ -35,7 +36,7 @@ class StartTab: public QWidget, public Ui_StartTab
         void translate();
 
     private:
-        QString guiText;
+        //         QString guiText;
         HTTraQt* parent;
 };
 

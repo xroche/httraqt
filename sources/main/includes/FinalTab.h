@@ -25,6 +25,7 @@
 #include <qwidget.h>
 #include "ui_FinalTab.h"
 
+
 class HTTraQt;
 
 class FinalTab: public QWidget, public Ui_FinalTab

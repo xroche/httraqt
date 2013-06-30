@@ -19,7 +19,6 @@
  * License along with HTTraQt. If not, see  http://www.gnu.org/licenses    *
  ***************************************************************************/
 
-
 #include "./includes/optionsflow.h"
 #include "./includes/OptionsDialog.h"
 #include "../main/includes/httraqt.h"
@@ -70,16 +69,16 @@ void optionsFlow::initTextPoints()
         label1202_2, _MIN_RATE, "", LABEL, NOTYPE, 0
     };
     *opts << (trWidgets) {
-        label1055, "", "RateOut", EDITLINE, INTEGER, 0
+        label1055, -1, "RateOut", EDITLINE, INTEGER, 0
     };
     *opts << (trWidgets) {
-        label1051, "", "Sockets", COMBOBOX, INTEGER, 0
+        label1051, -1, "Sockets", COMBOBOX, INTEGER, 0
     };
     *opts << (trWidgets) {
-        label1052, "", "TimeOut", COMBOBOX, INTEGER, 0
+        label1052, -1, "TimeOut", COMBOBOX, INTEGER, 0
     };
     *opts << (trWidgets) {
-        label1057, "", "Retry", COMBOBOX, INTEGER, 0
+        label1057, -1, "Retry", COMBOBOX, INTEGER, 0
     };
     *opts << (trWidgets) {
         label1033, _KEEP_ALIVE, "KeepAlive", CHECKBOX, BOOLEAN, 0

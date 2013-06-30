@@ -98,34 +98,34 @@ void optionsLimits::initTextPoints()
         label1212, _MAX_LINKS, "", LABEL, NOTYPE, 0
     };
     *opts << (trWidgets) {
-        label1040, "", "Depth", COMBOBOX, INTEGER, 0
+        label1040, -1, "Depth", COMBOBOX, INTEGER, 0
     };
     *opts << (trWidgets) {
-        label1041, "", "ExtDepth", COMBOBOX, INTEGER, 0
+        label1041, -1, "ExtDepth", COMBOBOX, INTEGER, 0
     };
     *opts << (trWidgets) {
-        label1056, "", "MaxTime", COMBOBOX, INTEGER, 0
+        label1056, -1, "MaxTime", COMBOBOX, INTEGER, 0
     };
     *opts << (trWidgets) {
-        label1058, "", "MaxRate", COMBOBOX, INTEGER, 0
+        label1058, -1, "MaxRate", COMBOBOX, INTEGER, 0
     };
     *opts << (trWidgets) {
-        label1059, "", "MaxConn", COMBOBOX, INTEGER, 0
+        label1059, -1, "MaxConn", COMBOBOX, INTEGER, 0
     };
     *opts << (trWidgets) {
-        label1060, "", "MaxLinks", COMBOBOX, INTEGER, 0
+        label1060, -1, "MaxLinks", COMBOBOX, INTEGER, 0
     };
     *opts << (trWidgets) {
-        label1048_2, "", "MaxHtml", EDITLINE, INTEGER, 0
+        label1048_2, -1, "MaxHtml", EDITLINE, INTEGER, 0
     };
     *opts << (trWidgets) {
-        label1066, "", "MaxOther", EDITLINE, INTEGER, 0
+        label1066, -1, "MaxOther", EDITLINE, INTEGER, 0
     };
     *opts << (trWidgets) {
-        label1050, "", "MaxAll", EDITLINE, INTEGER, 0
+        label1050, -1, "MaxAll", EDITLINE, INTEGER, 0
     };
     *opts << (trWidgets) {
-        label1051_2, "", "MaxWait", EDITLINE, INTEGER, 0
+        label1051_2, -1, "MaxWait", EDITLINE, INTEGER, 0
     };
 }
 

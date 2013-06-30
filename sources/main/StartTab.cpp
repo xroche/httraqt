@@ -20,6 +20,7 @@
  ***************************************************************************/
 
 #include <QtGui>
+
 #include "./includes/StartTab.h"
 #include "../icons/httraqt_icon.h"
 #include "./includes/httraqt.h"
@@ -37,7 +38,7 @@ StartTab::StartTab(QWidget *parent, Qt::WFlags fl)
 
     label->setPixmap(QPixmap(httraq_xpm));
 
-    guiText = label01->text();
+    //  guiText = label01->text();
 }
 
 
@@ -47,7 +48,7 @@ void StartTab::translate(void)
 
     setStyleSheet(parent->programStyleSheet);
 
-    label01->setText(translateString(guiText));
+    label01->setText(translateString(_WELCOME));
     v = QString().sprintf("%s v.%s (%s)", PROGRAM_NAME, HTTQTVERSION, PROGRAM_DATE);
     l_version->setText(v);
 }

@@ -75,7 +75,7 @@ void optionsBuild::initTextPoints()
         label1031, _ISO9660_NAMES, "ISO9660", CHECKBOX, BOOLEAN, 0
     };
     *opts << (trWidgets) {
-        label1045, "", "Build", COMBOBOX, INTEGER, 0
+        label1045, -1, "Build", COMBOBOX, INTEGER, 0
     };
 }
 

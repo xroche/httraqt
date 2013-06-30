@@ -22,7 +22,7 @@
 #include <QtGui>
 
 #include "../main/includes/httraqt.h"
-#include "./includes/OptionsDialog.h"
+#include "includes/OptionsDialog.h"
 
 
 OptionsDialog::OptionsDialog(QWidget* parent, Qt::WFlags fl)
@@ -37,10 +37,10 @@ OptionsDialog::OptionsDialog(QWidget* parent, Qt::WFlags fl)
     buttons << buttonLinks << buttonBuild << buttonRulez << buttonLimits << buttonProxy <<
             buttonExperts << buttonMime << buttonFlow << buttonSpider << buttonBrowser << buttonLog;
 
-    headers.resize(buttons.size());
+    headers << _LINKS << _BUILD << _SCANRULEZ << _LIMITS << _PROXY << _EXPERTS << _MIMETYPES << _FLOWCONTROL << _SPIDER << _BROWSERID << _LOGINDEX;
 
     for (int i = 0; i < buttons.size(); i++) {
-        headers[i] = buttons[i]->text();
+        //         headers[i] = buttons[i]->text();
         buttons[i]->setText(translateString(headers[i]));
     }
 
@@ -254,9 +254,9 @@ void OptionsDialog::setToGUI()
         switch ((*ivec).wtype) {
             case LABEL: {
                 if ((*ivec).opttype == NOTYPE) {
-                    ((QLabel*)(*ivec).wg)->setText(translateString((*ivec).gui_string));
+                    ((QLabel*)(*ivec).wg)->setText(translateString((*ivec).gui_ID));
                 } else {
-                    ((QLabel*)(*ivec).wg)->setText(translateString((*ivec).value.toString()));
+                    ((QLabel*)(*ivec).wg)->setText(translateString((*ivec).value.toInt()));
                 }
 
                 break;
@@ -264,23 +264,23 @@ void OptionsDialog::setToGUI()
 
             case TEXTEDIT: {
                 //                 if ((*ivec).opttype == NOTYPE) {
-                //                     ((QTextEdit*)(*ivec).wg)->setText(translateString((*ivec).gui_string));
+                //                     ((QTextEdit*)(*ivec).wg)->setText(translateString((*ivec).gui_ID));
                 //                 } else {
-                ((QTextEdit*)(*ivec).wg)->setText(translateString((*ivec).value.toString()));
+                ((QTextEdit*)(*ivec).wg)->setText(translateString((*ivec).value.toInt()));
                 //                 }
 
                 break;
             }
 
             case BUTTON:
-                ((QPushButton*)(*ivec).wg)->setText(translateString((*ivec).gui_string));
+                ((QPushButton*)(*ivec).wg)->setText(translateString((*ivec).gui_ID));
                 break;
 
             case CHECKBOX: {
                 if ((*ivec).opttype == TEXT) {
-                    ((QCheckBox*)(*ivec).wg)->setText(translateString((*ivec).gui_string));
+                    ((QCheckBox*)(*ivec).wg)->setText(translateString((*ivec).gui_ID));
                 } else {
-                    ((QCheckBox*)(*ivec).wg)->setText(translateString((*ivec).gui_string));
+                    ((QCheckBox*)(*ivec).wg)->setText(translateString((*ivec).gui_ID));
 
                     if ((*ivec).value == 1) {
                         ((QCheckBox*)(*ivec).wg)->setCheckState(Qt::Checked);
@@ -293,7 +293,7 @@ void OptionsDialog::setToGUI()
             }
 
             case GROUPBOX: {
-                ((QGroupBox*)(*ivec).wg)->setTitle(translateString((*ivec).gui_string));
+                ((QGroupBox*)(*ivec).wg)->setTitle(translateString((*ivec).gui_ID));
 
                 if ((*ivec).opttype == BOOLEAN) {
                     if ((*ivec).value == 1) {
@@ -316,8 +316,8 @@ void OptionsDialog::setToGUI()
                         ((QComboBox*)(*ivec).wg)->addItem((*ivec).value.toString());
                     }
                 } else {
-                    if ((*ivec).gui_string != "") {
-                        ((QComboBox*)(*ivec).wg)->addItem(translateString((*ivec).gui_string));
+                    if ((*ivec).gui_ID != -1) {
+                        ((QComboBox*)(*ivec).wg)->addItem(translateString((*ivec).gui_ID));
                     }
 
                     if ((*ivec).opttype == INTEGER) {
@@ -342,7 +342,7 @@ void OptionsDialog::setToGUI()
             }
 
             case RADIO:
-                ((QRadioButton*)(*ivec).wg)->setText(translateString((*ivec).gui_string));
+                ((QRadioButton*)(*ivec).wg)->setText(translateString((*ivec).gui_ID));
                 break;
 
             case EDITLINE: // no translate for edit widget

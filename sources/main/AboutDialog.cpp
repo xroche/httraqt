@@ -50,13 +50,13 @@ void AboutDialog::translate()
 {
     setStyleSheet(parent->programStyleSheet);
 
-    pushButton->setText(translateString("Close"));
+    pushButton->setText(translateString(_CLOSE));
 
     QString str2 = translateString(_NOTIFY);
     str2.replace("\n", "<br>");
 
-    QString str3 = "Please visit our Web page";
-    QString str4 = translateString(str3);
+    //    QString str3 = ;
+    QString str4 = translateString(_VISITPAGE);
 
     QString outStr = QString().sprintf(PROGRAM_FULL_NAME, HTTQTVERSION) + "<br>" + str2 + "<br><br>" + str4;
     outStr += QString().sprintf("<br>HTTrack <a href=\"%s\">%s</a>", HTTRACK_STR, HTTRACK_STR);

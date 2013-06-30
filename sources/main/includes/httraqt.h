@@ -32,34 +32,19 @@ using namespace std;
 #include <QGroupBox>
 
 
-
 #ifndef HTTRAQ_H
 #define HTTRAQ_H
 
-#include "../../icons/main.h"
 
-// #ifndef HTTVERSION_H
-// #include "../../version.h"
-// #endif
+#include "../../icons/main.h"
 
 #include "lang.h"
 
-#include "buttonPanel.h"
-#include "AboutDialog.h"
-#include "NewProjTab.h"
-#include "OptionsTab.h"
-#include "../../options/includes/OptionsDialog.h"
-#include "StartTab.h"
-#include "ConfirmTab.h"
-#include "ProgressTab.h"
-#include "FinalTab.h"
 #include "ui_mainForm.h"
-
 
 
 // #define HTS_URLMAXSIZE      4096
 #define PROGRAM_NAME        "HTTraQt"
-// #define PROGRAM_DATE        "14 may 2013"
 #define PROGRAM_FULL_NAME   "HTTraQt Website Copier v.%s (Qt4 based)"
 
 #define LAST_ACTION         6
@@ -79,6 +64,7 @@ using namespace std;
 #include "htinterface.h"
 
 
+class buttonPanel;
 class QAction;
 class QMenu;
 class QTextEdit;
@@ -114,7 +100,8 @@ typedef struct {
 
 
 
-QString translateString(const QString& id);
+// QString translateString(const QString& id);
+QString translateString(int id);
 
 
 class DirModel : public QDirModel
@@ -158,7 +145,7 @@ class HTTraQt: public QMainWindow, public Ui_MainWindow
         bool getLangTable();
         void setLangGUI();
         void translateActions();
-        void translateActions(QAction* act, const QString& str);
+        void translateActions(QAction* act, int id);
         void launch();
         void getMainOptionsFromGUI();
         void setMainOptionsToGUI();
@@ -258,6 +245,7 @@ class HTTraQt: public QMainWindow, public Ui_MainWindow
 
     private:
         QString filename;
+        QString selectedLang;
         MyThread* mth;
         QString agumentsLine;
         QStringList lastDirs;
@@ -266,6 +254,7 @@ class HTTraQt: public QMainWindow, public Ui_MainWindow
         QMenu *langMenu;
         //         QMenu *fontSizeMenu;
         QActionGroup* langGroup;
+        int dictFormat; // 0 no file, 1 old, 2 new
         //         QActionGroup* fsizeGroup;
 
     public:

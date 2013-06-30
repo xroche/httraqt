@@ -30,6 +30,7 @@
 
 #include "ui_ProgressTab.h"
 
+
 class HTTraQt;
 
 class ProgressTab: public QWidget, public Ui_ProgressTab

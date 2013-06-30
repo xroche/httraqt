@@ -78,10 +78,10 @@ void optionsSpider::initTextPoints()
         label1240, _FORCE_OLD, "HTTP10", CHECKBOX, BOOLEAN, 0
     };
     *opts << (trWidgets) {
-        label1238, "", "CheckType", COMBOBOX, INTEGER, 0
+        label1238, -1, "CheckType", COMBOBOX, INTEGER, 0
     };
     *opts << (trWidgets) {
-        label1033_2, "", "FollowRobotsTxt", COMBOBOX, INTEGER, 0
+        label1033_2, -1, "FollowRobotsTxt", COMBOBOX, INTEGER, 0
     };
 }
 

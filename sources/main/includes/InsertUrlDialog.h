@@ -24,6 +24,7 @@
 
 #include "ui_InsertUrlDialog.h"
 
+
 class HTTraQt;
 
 class InsertUrlDialog: public QDialog, public Ui_InsertUrlDialog

@@ -48,7 +48,7 @@ optionsLog::~optionsLog()
 void optionsLog::initTextPoints()
 {
     *opts << (trWidgets) {
-        label1013, "", "LogType", COMBOBOX, INTEGER, 0
+        label1013, -1, "LogType", COMBOBOX, INTEGER, 0
     };
     *opts << (trWidgets) {
         label1030_2, _STORE_CACHE, "StoreAllInCache", CHECKBOX, BOOLEAN, 0

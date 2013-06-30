@@ -23,6 +23,8 @@
 #define NEWPROJECTWIDGET_H
 
 #include "ui_NewProjTab.h"
+#include "httraqt.h"
+
 
 class HTTraQt;
 

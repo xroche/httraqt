@@ -22,7 +22,6 @@
 #include "./includes/httraqt.h"
 #include "./includes/buttonPanel.h"
 
-
 buttonPanel::buttonPanel(QWidget *parent, Qt::WFlags fl)
     : QWidget(parent, fl)
 {
@@ -45,7 +44,7 @@ void buttonPanel::onStop()
 
     // progress tab
     if (parent->currentTab == 4) {
-        int ans = QMessageBox::question(this, translateString("Stop?"), translateString(_STOPPROG), QMessageBox::No | QMessageBox::Yes);
+        int ans = QMessageBox::question(this, translateString(_STOPQ), translateString(_STOPPROG), QMessageBox::No | QMessageBox::Yes);
 
         if (ans == QMessageBox::Yes) {
             parent->onStopAll();
