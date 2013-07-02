@@ -494,21 +494,18 @@ int  wrapper_loop(void *carg, httrackp *opt, lien_back* back, int back_max, int 
                         if ((back[i].r.statuscode == 200)) {
                             mainWidget->StatsBuffer[index].state = translateString(_READY);
                             ok = true;
-                            break;
                         }
-
-                        if ((back[i].r.statuscode >= 100) && (back[i].r.statuscode <= 599)) {
+                        else if ((back[i].r.statuscode >= 100) && (back[i].r.statuscode <= 599)) {
                             char tempo[256];
                             tempo[0] = '\0';
                             infostatuscode(tempo, back[i].r.statuscode);
                             mainWidget->StatsBuffer[index].state = tempo;
                             ok = true;
-                            break;
                         }
-
-                        mainWidget->StatsBuffer[index].state = translateString(_ERROR);
-                        ok = true;
-                        //                             }
+                        else {
+                            mainWidget->StatsBuffer[index].state = translateString(_ERROR);
+//                             ok = true;
+                        }
                     }
 
                     break;
