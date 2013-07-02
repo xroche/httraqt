@@ -61,7 +61,45 @@ ProgressTab::ProgressTab(QWidget *parent, Qt::WFlags fl)
 
     this->parent = (HTTraQt*)parent;
     this->parent->global_opt = NULL;
-    //
+
+    tableWidget->setColumnCount(4);
+    //     tableWidget->setColumnHidden(3 , true);
+    tableWidget->setRowCount(NStatsBuffer);
+
+    tableWidget->setColumnWidth(0, 120);
+    tableWidget->setColumnWidth(1, 300);
+    tableWidget->setColumnWidth(2, 70); // for size
+    tableWidget->setColumnWidth(3, 35); // for "cancel" button
+
+    QPalette* palette1 = new QPalette();
+    palette1->setColor(QPalette::ButtonText, Qt::red);
+
+    for (int i = 0; i < NStatsBuffer; i++) {
+        tableWidget->setCellWidget(i, 0, new QLabel());
+
+        QProgressBar* pb = new QProgressBar();
+        pb->setRange(0, 1000);
+        tableWidget->setRowHeight(i, 20);
+        tableWidget->setCellWidget(i, 1, pb);
+
+        tableWidget->setCellWidget(i, 2, new QLabel());
+        // "<font color=darkred><b>X</b></font>"
+
+        QPushButton *nb;
+        nb = new QPushButton("X");
+        nb->setToolTip(translateString(_CANCEL)); // cancel downloading of current file
+        nb->setPalette(*palette1);
+        cancelButtons << nb;
+
+        tableWidget->setCellWidget( i, 3, nb);// for cancelButtons
+
+        connect(nb, SIGNAL(pressed()), this, SLOT(cancelDwnload()));
+    }
+
+
+    for (int i = 0; i < NStatsBuffer; i++) {
+        tableWidget->setRowHidden(i, (i >= this->parent->maxProgressRows));
+    }
 }
 
 
@@ -71,10 +109,6 @@ void ProgressTab::translate()
     if (parent->programStyleSheet.length() > 0) {
         setStyleSheet(parent->programStyleSheet);
     }
-
-    tableWidget->setColumnCount(4);
-    tableWidget->setColumnHidden(3 , true);
-    tableWidget->setRowCount(NStatsBuffer);
 
     l_process->setText(translateString(_INPROGRESS) + " " + parent->currentProject);
     groupBox->setTitle(translateString(_INFO));
@@ -94,36 +128,27 @@ void ProgressTab::translate()
                 << "";
 
     tableWidget->setHorizontalHeaderLabels(horzHeaders);
-    tableWidget->setColumnWidth(0, 120);
-    tableWidget->setColumnWidth(1, 300);
-    tableWidget->setColumnWidth(2, 70); // for size
-    tableWidget->setColumnWidth(3, 70); // for "cancel" button
-
-    for (int i = 0; i < NStatsBuffer; i++) {
-        //     tableWidget->setRowHight( i, 25 );
-        tableWidget->setCellWidget(i, 0, new QLabel());
-
-        QProgressBar* pb = new QProgressBar();
-        pb->setRange(0, 1000);
-        tableWidget->setRowHeight(i, 20);
-        tableWidget->setCellWidget(i, 1, pb);
-
-        tableWidget->setCellWidget(i, 2, new QLabel());
-        // "<font color=darkred><b>X</b></font>"
-        QPushButton *nb;
-        nb = new QPushButton("X");
-        tableWidget->setCellWidget( i, 3, nb);// for cancel
-
-        connect(nb, SIGNAL(pressed()), this, SLOT(cancelDwnload()));
-    }
 
     for (int i = 0; i < NStatsBuffer; i++) {
         tableWidget->setRowHidden(i, (i >= parent->maxProgressRows));
     }
 }
 
+
 void ProgressTab::cancelDwnload()
 {
+    QObject *p;
+    p = sender();
+
+    for(int i = 0; i < cancelButtons.count(); ++i) {
+        if (p == cancelButtons[i]) {
+            hts_cancel_file_push(parent->global_opt, parent->StatsBuffer[i].url_sav.toLatin1());
+            //             qDebug() << "row number " << i;
+            break;
+        }
+    }
+
+    //     qDebug() << p << p->parent() << p->parent()->parent()->;
 }
 
 // Refresh

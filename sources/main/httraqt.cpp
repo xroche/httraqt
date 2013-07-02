@@ -2903,13 +2903,13 @@ void HTTraQt::getMainOptionsFromGUI()
     str = (*(OptionsTab*)widgets[2]).textEdit->toPlainText();
     SetProfile("CurrentUrl", str);
 
-//     str.replace("\n", " ");
+    //     str.replace("\n", " ");
     //   qDebug() << "set current" << str;
     // interprate the combobox
     val = (*(OptionsTab*)widgets[2]).comboAction->currentIndex();
-//     str = translateString((*(OptionsTab*)widgets[2]).comb01);
-//     sList = str.split("\n");
-//     str = sList.at(val);
+    //     str = translateString((*(OptionsTab*)widgets[2]).comb01);
+    //     sList = str.split("\n");
+    //     str = sList.at(val);
     SetProfile("CurrentAction", val);
 
     //end of combobox
