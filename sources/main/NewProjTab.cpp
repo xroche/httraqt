@@ -50,7 +50,9 @@ NewProjTab::NewProjTab(QWidget* parent, Qt::WFlags fl)
 
 void NewProjTab::translate(void)
 {
-    setStyleSheet(parent->programStyleSheet);
+    if (parent->programStyleSheet.length() > 0) {
+        setStyleSheet(parent->programStyleSheet);
+    }
 
     label01->setText(translateString(_PROJNAME));
     label02->setText(translateString(_PROJCAT));
@@ -70,8 +72,7 @@ bool NewProjTab::testIt()
     QString baseDir = editBasePath->text();
 
     if (baseDir.length() <= 0) {
-        QMessageBox::critical(this, translateString(_NODIR), translateString(_TYPENEWPROJ));
-
+        messageBox(translateString(_NODIR), translateString(_TYPENEWPROJ), QMessageBox::Critical);
         return (false);
     }
 
@@ -79,7 +80,7 @@ bool NewProjTab::testIt()
 
     if (verz.exists() == false) {
         if (verz.mkdir(baseDir) == false) {
-            QMessageBox::critical(this, translateString(_CREATEERR), translateString(_CANOTCREATEDIR));
+            messageBox(translateString(_CREATEERR), translateString(_CANOTCREATEDIR), QMessageBox::Critical);
 
             return (false);
         }
@@ -90,7 +91,7 @@ bool NewProjTab::testIt()
     QString projName = comboProjName->currentText();
 
     if (projName.length() <= 0) {
-        QMessageBox::critical(this, translateString(_NOPROJ), translateString(_TYPENEWPROJ));
+        messageBox(translateString(_NOPROJ), translateString(_TYPENEWPROJ), QMessageBox::Critical);
 
         return (false);
     }
@@ -103,7 +104,7 @@ bool NewProjTab::testIt()
 
     if (dr.exists() == false) {
         if (dr.mkpath(newPrDir) == false) {
-            QMessageBox::critical(this, translateString(_CREATEERR), translateString(_CANOTCREATEDIR));
+            messageBox(translateString(_CREATEERR), translateString(_CANOTCREATEDIR), QMessageBox::Critical);
 
             return false;
         }

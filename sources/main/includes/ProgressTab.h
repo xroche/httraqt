@@ -43,6 +43,7 @@ class ProgressTab: public QWidget, public Ui_ProgressTab
 
     private slots:
         void update();
+        void cancelDwnload();
 
     private:
         HTTraQt* parent;

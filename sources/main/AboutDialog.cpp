@@ -48,7 +48,9 @@ AboutDialog::AboutDialog(QWidget *parent, Qt::WFlags fl)
 
 void AboutDialog::translate()
 {
-    setStyleSheet(parent->programStyleSheet);
+    if (parent->programStyleSheet.length() > 0) {
+        setStyleSheet(parent->programStyleSheet);
+    }
 
     pushButton->setText(translateString(_CLOSE));
 

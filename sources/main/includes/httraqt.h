@@ -102,7 +102,7 @@ typedef struct {
 
 // QString translateString(const QString& id);
 QString translateString(int id);
-
+int  messageBox(const QString &title, const QString &text, int ticon);
 
 class DirModel : public QDirModel
 {

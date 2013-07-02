@@ -490,7 +490,9 @@ static const char *engText[] = {
     "No project", // 484
     "Waiting for specific hour to start", // 485
     "Mirror waiting [%d seconds]", // 486
-    "Error" // 487
+    "Error", // 487
+    "YES", // 488
+    ""
 };
 
 
@@ -982,6 +984,6 @@ static const char *engText[] = {
 #define _WAITSPECHOUR 485
 #define _MIRRWAIT  486
 #define _ERR 487
-
+#define _YES 488
 
 #endif

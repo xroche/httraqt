@@ -41,7 +41,9 @@ InsertUrlDialog::InsertUrlDialog(QWidget *parent)
 
 void InsertUrlDialog::translate()
 {
-    setStyleSheet(parent->programStyleSheet);
+    if (parent->programStyleSheet.length() > 0) {
+        setStyleSheet(parent->programStyleSheet);
+    }
 
     groupBox->setTitle(translateString(_AUTH));
     label1226->setText(translateString(_LOGIN));

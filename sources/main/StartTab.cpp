@@ -46,7 +46,9 @@ void StartTab::translate(void)
 {
     QString v;
 
-    setStyleSheet(parent->programStyleSheet);
+    if (parent->programStyleSheet.length() > 0) {
+        setStyleSheet(parent->programStyleSheet);
+    }
 
     label01->setText(translateString(_WELCOME));
     v = QString().sprintf("%s v.%s (%s)", PROGRAM_NAME, HTTQTVERSION, PROGRAM_DATE);

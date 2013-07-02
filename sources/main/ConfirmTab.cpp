@@ -31,7 +31,9 @@ ConfirmTab::ConfirmTab(QWidget *parent, Qt::WFlags fl) : QWidget(parent, fl)
 
 void ConfirmTab::translate()
 {
-    setStyleSheet(parent->programStyleSheet);
+    if (parent->programStyleSheet.length() > 0) {
+        setStyleSheet(parent->programStyleSheet);
+    }
 
     label01->setText(translateString(_ADJ));
     label04->setText(translateString(_SHUTD));

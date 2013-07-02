@@ -24,6 +24,7 @@
 
 #include <QtGui>
 #include <QProgressBar>
+#include <QPushButton>
 
 #ifndef NStatsBuffer
 #define NStatsBuffer  14
@@ -67,10 +68,12 @@ ProgressTab::ProgressTab(QWidget *parent, Qt::WFlags fl)
 void ProgressTab::translate()
 {
     //     int maxRows = 32;//parent->maxConnections;
-    setStyleSheet(parent->programStyleSheet);
+    if (parent->programStyleSheet.length() > 0) {
+        setStyleSheet(parent->programStyleSheet);
+    }
 
-    tableWidget->setColumnCount(3);
-    tableWidget->setColumnHidden(4 , true);
+    tableWidget->setColumnCount(4);
+    tableWidget->setColumnHidden(3 , true);
     tableWidget->setRowCount(NStatsBuffer);
 
     l_process->setText(translateString(_INPROGRESS) + " " + parent->currentProject);
@@ -88,14 +91,13 @@ void ProgressTab::translate()
     horzHeaders << translateString(_OP)
                 << QString(translateString(_FILE) + "/" + translateString(_PROGR))
                 << translateString(_SIZE)
-                << translateString(_PAUSE)
-                << translateString(_CANCEL);
+                << "";
 
     tableWidget->setHorizontalHeaderLabels(horzHeaders);
     tableWidget->setColumnWidth(0, 120);
     tableWidget->setColumnWidth(1, 300);
-    tableWidget->setColumnWidth(2, 70);
-    //     tableWidget->setColumnWidth(3, 70);
+    tableWidget->setColumnWidth(2, 70); // for size
+    tableWidget->setColumnWidth(3, 70); // for "cancel" button
 
     for (int i = 0; i < NStatsBuffer; i++) {
         //     tableWidget->setRowHight( i, 25 );
@@ -107,8 +109,12 @@ void ProgressTab::translate()
         tableWidget->setCellWidget(i, 1, pb);
 
         tableWidget->setCellWidget(i, 2, new QLabel());
-        //         tableWidget->setCellWidget( i, 2, new QPushButton("")); // for pause
-        //         tableWidget->setCellWidget( i, 3, new QPushButton(""));// for calcel
+        // "<font color=darkred><b>X</b></font>"
+        QPushButton *nb;
+        nb = new QPushButton("X");
+        tableWidget->setCellWidget( i, 3, nb);// for cancel
+
+        connect(nb, SIGNAL(pressed()), this, SLOT(cancelDwnload()));
     }
 
     for (int i = 0; i < NStatsBuffer; i++) {
@@ -116,6 +122,9 @@ void ProgressTab::translate()
     }
 }
 
+void ProgressTab::cancelDwnload()
+{
+}
 
 // Refresh
 void ProgressTab::update()

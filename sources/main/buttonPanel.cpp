@@ -44,7 +44,7 @@ void buttonPanel::onStop()
 
     // progress tab
     if (parent->currentTab == 4) {
-        int ans = QMessageBox::question(this, translateString(_STOPQ), translateString(_STOPPROG), QMessageBox::No | QMessageBox::Yes);
+        int ans = messageBox(translateString(_STOPQ), translateString(_STOPPROG), QMessageBox::Question);
 
         if (ans == QMessageBox::Yes) {
             parent->onStopAll();
@@ -64,7 +64,9 @@ void buttonPanel::onStop()
 
 void buttonPanel::translate()
 {
-    setStyleSheet(parent->programStyleSheet);
+    if (parent->programStyleSheet.length() > 0) {
+        setStyleSheet(parent->programStyleSheet);
+    }
 
     backButton->setText(translateString(_PREVIOUS));
     helpButton->setText(translateString(_HELP));

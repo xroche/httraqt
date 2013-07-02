@@ -110,7 +110,7 @@ void OptionsTab::onCaptureUrl()
 
         textEdit->setText(st);
     } else {
-        QMessageBox::warning(this, translateString(_ERR), translateString(_WRONGURLS));
+        messageBox(translateString(_ERR), translateString(_WRONGURLS), QMessageBox::Warning);
     }
 }
 
@@ -145,7 +145,9 @@ QString OptionsTab::getAndTestUrlString(const QString st)
 
 void OptionsTab::translate()
 {
-    setStyleSheet(parent->programStyleSheet);
+    if (parent->programStyleSheet.length() > 0) {
+        setStyleSheet(parent->programStyleSheet);
+    }
 
     QString tlist = translateString(comb01);
     QStringList lCombo = tlist.split("\n");
@@ -190,7 +192,7 @@ void OptionsTab::onAddURL()
 
         textEdit->setText(st);
     } else {
-        QMessageBox::warning(this, translateString(_ERR), translateString(_WRONGURLS));
+        messageBox(translateString(_ERR), translateString(_WRONGURLS), QMessageBox::Warning);
     }
 
     delete dUrl;
@@ -249,7 +251,7 @@ void OptionsTab::onURLList()
     if (st.length() > 0) {
         textEdit->setText(st);
     } else {
-        QMessageBox::warning(this, translateString(_ERR), translateString(_WRONGURLS));
+        messageBox(translateString(_ERR), translateString(_WRONGURLS), QMessageBox::Warning);
     }
 }
 
@@ -284,7 +286,7 @@ bool OptionsTab::testIt()
     if (found == true) {
         parent->SetProfile("CurrentUrl", listOfUrls);
     } else {
-        QMessageBox::warning(this, translateString(_ERR), translateString(_WRONGURLS));
+        messageBox(translateString(_ERR), translateString(_WRONGURLS), QMessageBox::Warning);
     }
 
     QString urlFile = label1286->text();
