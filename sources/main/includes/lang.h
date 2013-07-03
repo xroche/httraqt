@@ -94,7 +94,7 @@ static const char *engText[] = {
     "- Link Testing Mode -\n\nEnter Web address(es) with links to test in URL box", // 88
     "- Update Mode -\n\nVerify address(es) in URL box, check parameters if necessary then click on 'NEXT' button", // 89
     "- Resume Mode (Interrupted Operation) -\n\nVerify address(es) in URL box, check parameters if necessary then click on 'NEXT' button", // 90
-    "OK", // 91
+    "Ok", // 91
     "Cancel", // 92
     "Exit", // 93
     "Close", // 94
@@ -352,7 +352,7 @@ static const char *engText[] = {
     "Mirror domain", // 346
     "Ignore all", // 347
     "Wizard query", // 348
-    "NO", // 349
+    "No", // 349
     "Options", // 350
     "Pause transfer", // 351
     "Modify options", // 352
@@ -420,7 +420,7 @@ static const char *engText[] = {
     "Catch URL!", // 414
     "Please set temporary browser proxy settings to the following values (Copy/Paste Proxy Address and Port).\nThen click on the Form SUBMIT button in your browser page, or click on the specific link you want to capture.", // 415
     "This will send the desired link from your browser to HTTraQt.", // 416
-    "ABORT", // 417
+    "Abort", // 417
     "Copy/Paste the temporary proxy parameters here", // 418
     "Unable to find Help files!", // 419
     "Unable to save parameters!", // 420
@@ -491,7 +491,7 @@ static const char *engText[] = {
     "Waiting for specific hour to start", // 485
     "Mirror waiting [%d seconds]", // 486
     "Error", // 487
-    "YES", // 488
+    "Yes", // 488
     ""
 };
 

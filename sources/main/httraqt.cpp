@@ -76,6 +76,9 @@ QString translateString ( int id )
 
     if (id >= 0 && id < (sizeof(engText) / sizeof(char*))) {
         m = QString(engText[id]);
+        if (id == 383 || id == 401){
+            m.replace("%HOME%", QString(QDir::homePath() + "/"));
+        }
     }
 
     if (mainWidget->translateTable.size() == 0) {

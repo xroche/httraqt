@@ -137,8 +137,6 @@ void ProgressTab::translate()
     for (int i = 0; i < NStatsBuffer; i++) {
         tableWidget->setRowHidden(i, (i >= parent->maxProgressRows));
     }
-
-    //     update();
 }
 
 
@@ -150,13 +148,11 @@ void ProgressTab::cancelDwnload()
     for(int i = 0; i < cancelButtons.count(); ++i) {
         if (p == cancelButtons[i]) {
             hts_cancel_file_push(parent->global_opt, parent->StatsBuffer[i].url_sav.toLatin1());
-            //             qDebug() << "row number " << i;
             break;
         }
     }
-
-    //     qDebug() << p << p->parent() << p->parent()->parent()->;
 }
+
 
 // Refresh
 void ProgressTab::update()
