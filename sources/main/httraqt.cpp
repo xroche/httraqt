@@ -114,8 +114,6 @@ int messageBox(const QString &title, const QString &text, int ticon)
     if (ticon == QMessageBox::Question) {
         msgBox = new QMessageBox(QMessageBox::Question, title, text, QMessageBox::Yes | QMessageBox::No);
 
-        msgBox->setFont(mainWidget->sysFont);
-
         msgBox->setButtonText(QMessageBox::Yes, translateString(_YES));
         msgBox->setButtonText(QMessageBox::No, translateString(_NO));
     }
@@ -133,7 +131,6 @@ int messageBox(const QString &title, const QString &text, int ticon)
             msgBox = new QMessageBox(QMessageBox::Information, title, text, QMessageBox::Ok);
         }
 
-        msgBox->setFont(mainWidget->sysFont);
         msgBox->setButtonText(QMessageBox::Ok, translateString(_OK));
     }
 
@@ -142,7 +139,10 @@ int messageBox(const QString &title, const QString &text, int ticon)
         return 0;
     }
 
-
+    if (mainWidget->programStyleSheet.length() > 0) {
+        msgBox->setStyleSheet(mainWidget->programStyleSheet);
+    }
+    
     ret = msgBox->exec();
 
     delete msgBox;
