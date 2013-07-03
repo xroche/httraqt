@@ -195,6 +195,7 @@ void NewProjTab::onBrowseProject()
     rebuildDirList();
 }
 
+
 void NewProjTab::workDirChanged()
 {
     QString dr = editBasePath->text();
@@ -208,6 +209,7 @@ void NewProjTab::workDirChanged()
 
     parent->dirView->setRootIndex(parent->dModel.index(dr));
 }
+
 #if 0
 void NewProjTab::onSelectBatchFile()
 {

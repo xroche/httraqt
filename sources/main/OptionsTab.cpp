@@ -170,7 +170,7 @@ void OptionsTab::translate()
 
 void OptionsTab::onAddURL()
 {
-    InsertUrlDialog* dUrl = new InsertUrlDialog(this);
+    InsertUrlDialog* dUrl = new InsertUrlDialog(parent);
     //     dUrl->setFont(parent->systemFont);
     dUrl->exec();
 

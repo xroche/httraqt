@@ -206,6 +206,7 @@ void TimerBox::timerEvent(QTimerEvent *event)
 }
 #endif
 
+
 QVariant DirModel::headerData ( int section, Qt::Orientation orientation, int role ) const
 {
     if (orientation == Qt::Horizontal) {
@@ -225,7 +226,6 @@ QVariant DirModel::headerData ( int section, Qt::Orientation orientation, int ro
         }
     }
 }
-
 
 
 void HTTraQt::launch()
