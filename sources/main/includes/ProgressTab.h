@@ -45,6 +45,9 @@ class ProgressTab: public QWidget, public Ui_ProgressTab
         void update();
         void cancelDwnload();
 
+    protected:
+        void resizeEvent(QResizeEvent *event);
+
     private:
         HTTraQt* parent;
         QVector<QPushButton*> cancelButtons;

@@ -66,11 +66,6 @@ ProgressTab::ProgressTab(QWidget *parent, Qt::WFlags fl)
     //     tableWidget->setColumnHidden(3 , true);
     tableWidget->setRowCount(NStatsBuffer);
 
-    tableWidget->setColumnWidth(0, 120);
-    tableWidget->setColumnWidth(1, 300);
-    tableWidget->setColumnWidth(2, 70); // for size
-    tableWidget->setColumnWidth(3, 35); // for "cancel" button
-
     QPalette* palette1 = new QPalette();
     palette1->setColor(QPalette::ButtonText, Qt::red);
 
@@ -103,6 +98,16 @@ ProgressTab::ProgressTab(QWidget *parent, Qt::WFlags fl)
 }
 
 
+void ProgressTab::resizeEvent(QResizeEvent *event)
+{
+    int tableWidth = width();
+    tableWidget->setColumnWidth(0, tableWidth * 0.12);
+    tableWidget->setColumnWidth(1, tableWidth * 0.50);
+    tableWidget->setColumnWidth(2, tableWidth * 0.12); // for size
+    tableWidget->setColumnWidth(3, tableWidth * 0.10); // for "cancel" button
+}
+
+
 void ProgressTab::translate()
 {
     //     int maxRows = 32;//parent->maxConnections;
@@ -132,6 +137,8 @@ void ProgressTab::translate()
     for (int i = 0; i < NStatsBuffer; i++) {
         tableWidget->setRowHidden(i, (i >= parent->maxProgressRows));
     }
+
+    //     update();
 }
 
 
