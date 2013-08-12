@@ -76,7 +76,8 @@ QString translateString ( int id )
 
     if (id >= 0 && id < (sizeof(engText) / sizeof(char*))) {
         m = QString(engText[id]);
-        if (id == 383 || id == 401){
+
+        if (id == 383 || id == 401) {
             m.replace("%HOME%", QString(QDir::homePath() + "/"));
         }
     }
@@ -142,7 +143,7 @@ int messageBox(const QString &title, const QString &text, int ticon)
     if (mainWidget->programStyleSheet.length() > 0) {
         msgBox->setStyleSheet(mainWidget->programStyleSheet);
     }
-    
+
     ret = msgBox->exec();
 
     delete msgBox;

@@ -19,6 +19,8 @@ make package-binary-rpm
 
 Version history
 
+1.1.2,  "Cancel" button will be hidden if no file name, ticket #14
+1.1.1,  executable bit during creating of package, ticket #15
 1.1.0,  cancel download of separate file implemented, ticket #10
 1.0.17, remastered translation of dictionaries, remastered dialog boxes: translations for buttons,
         fixed InsertUrlDialog crash, ticket #11

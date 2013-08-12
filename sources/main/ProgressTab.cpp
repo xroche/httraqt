@@ -341,10 +341,12 @@ void ProgressTab::inProcessRefresh()
                 }
             }
 
+            tableWidget->cellWidget(i, 3)->setHidden(false);
             //             else
             //                 ti->setText("");
         } else {
             parent->StatsBuffer[i].offset = 0;
+            tableWidget->cellWidget(i, 3)->setHidden(true);
             ti->setText("");
         }
 
