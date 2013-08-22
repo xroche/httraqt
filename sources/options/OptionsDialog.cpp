@@ -186,7 +186,7 @@ void OptionsDialog::getFromGUI()
                         break;
                     }
 
-                    case TEXTEDIT: {
+                    case TEXTEDIT: { // this one only for rulez->scanList
                         //                         if ((*ivec).opttype == TEXT) {
                         (*ivec).value = ((QTextEdit*)(*ivec).wg)->toPlainText();
                         //                         }
@@ -262,13 +262,17 @@ void OptionsDialog::setToGUI()
                 break;
             }
 
-            case TEXTEDIT: {
-                //                 if ((*ivec).opttype == NOTYPE) {
-                //                     ((QTextEdit*)(*ivec).wg)->setText(translateString((*ivec).gui_ID));
-                //                 } else {
-                ((QTextEdit*)(*ivec).wg)->setText(translateString((*ivec).value.toInt()));
-                //                 }
+            case TEXTEDIT: { // this one only for rulez->scanList, without translation
+                QString val;
+                QStringList ls = (*ivec).value.toString().split(" ");
 
+                for (QStringList::Iterator m = ls.begin(); m != ls.end(); ++m) {
+                    if ((*m).indexOf("+") >= 0 || (*m).indexOf("-") >= 0) {
+                        val += QString(*m + " ");
+                    }
+                }
+
+                ((QTextEdit*)(*ivec).wg)->setText(val);
                 break;
             }
 

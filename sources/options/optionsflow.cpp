@@ -33,7 +33,12 @@ optionsFlow::optionsFlow(QWidget* parent, Qt::WFlags fl)
     parentDialog = (OptionsDialog*)parent;
 
     QStringList connections;
-    connections << "" << "1" << "2" << "3" << "4" << "5" << "6" <<  "7" << "8" << "9" << "10" << "12" << "16" << "24" << "32";
+    connections << "";
+
+    for (int i = 1; i < 15; i++) {
+        connections << QString::number(i);
+    }
+
     label1051->insertItems(0, connections);
 
     QStringList timeout;
@@ -48,6 +53,7 @@ optionsFlow::optionsFlow(QWidget* parent, Qt::WFlags fl)
 
     initTextPoints();
 }
+
 
 optionsFlow::~optionsFlow()
 {
