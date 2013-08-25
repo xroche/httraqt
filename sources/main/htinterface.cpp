@@ -414,7 +414,7 @@ int  wrapper_loop(void *carg, httrackp *opt, lien_back* back, int back_max, int 
     //     mainWidget->clearStatsBuffer();
 
     int index = 0;
-    bool ok = false;       // idem
+ //   bool ok = false;       // idem
 
     // becouse we write into mainWidget->StatsBuffer
     mainWidget->mutex.lock();
@@ -437,11 +437,10 @@ int  wrapper_loop(void *carg, httrackp *opt, lien_back* back, int back_max, int 
                     continue;
                 }
 
-                ok = false;
+                bool ok = false;
 
                 switch (j) {
                     case 0:  {   // prioritaire
-
                         if ((back[i].status > 0) && (back[i].status < 99)) {
                             mainWidget->StatsBuffer[index].state = translateString(_RECEIVE);
                             ok = true;
@@ -487,14 +486,15 @@ int  wrapper_loop(void *carg, httrackp *opt, lien_back* back, int back_max, int 
                                 ok = true;
                                 break;
                             }
+                            default:
+                                break;
                         }
 
                         break;
                     }
 
                     default: {
-
-                        if (back[i].status == STATUS_READY) {    // 0
+                        if (back[i].status == 0) {    // STATUS_READY
                             if ((back[i].r.statuscode == 200)) {
                                 mainWidget->StatsBuffer[index].state = translateString(_READY);
                                 ok = true;
@@ -505,8 +505,8 @@ int  wrapper_loop(void *carg, httrackp *opt, lien_back* back, int back_max, int 
                                 mainWidget->StatsBuffer[index].state = tempo;
                                 ok = true;
                             } else {
-                                mainWidget->StatsBuffer[index].state = translateString(_ERROR);
-                                ok = true;
+                             //   mainWidget->StatsBuffer[index].state = translateString(_ERROR);
+                             //   ok = true;
                             }
                         }
 
@@ -516,7 +516,10 @@ int  wrapper_loop(void *carg, httrackp *opt, lien_back* back, int back_max, int 
 
                 if (ok) {
                     QString s = "";
-
+//                     if (strlen(back[i].url_fil) > 0){
+//                         qDebug() << "k=" << k << "j=" << j << "status:" << back[i].status << "name" << back[i].url_fil << "totalsize" << back[i].r.totalsize << "size" << back[i].r.size;
+//                     }
+                
                     mainWidget->StatsBuffer[index].back = i;      // index pour + d'infos
                     mainWidget->StatsBuffer[index].url_sav = back[i].url_sav; // pour cancel
 
@@ -540,7 +543,12 @@ int  wrapper_loop(void *carg, httrackp *opt, lien_back* back, int back_max, int 
                         QString nm = s.mid(pos + 1);
 
                         if (nm.length() == 0) {
-                            nm = s;
+                            if (s != "/"){
+                                nm = s;
+                            }
+//                             else{
+//                                 qDebug() << "url addr" << back[i].url_adr << "file" << back[i].url_fil;
+//                             }
                         }
 
                         if (nm.length() > MAX_LEN_INPROGRESS) { // couper
@@ -548,22 +556,25 @@ int  wrapper_loop(void *carg, httrackp *opt, lien_back* back, int back_max, int 
                         }
 
                         mainWidget->StatsBuffer[index].name = nm;
-                    }
+                    //     qDebug() << "k=" << k << "j=" << j << "status:" << back[i].status << "name" << nm << "totalsize" << back[i].r.totalsize << "size" << back[i].r.size;
+                        //qDebug() << "name " << nm;
+                  //  }
 
-                    mainWidget->StatsBuffer[index].file = s;
+                        mainWidget->StatsBuffer[index].file = s;
 
-                    if (back[i].r.totalsize > 0) {    // taille prédéfinie
-                        mainWidget->StatsBuffer[index].sizetot = back[i].r.totalsize;
-                        mainWidget->StatsBuffer[index].size = back[i].r.size;
-
-                    } else { // pas de taille prédéfinie
-                        if (back[i].status == STATUS_READY) {    // prêt
-                            mainWidget->StatsBuffer[index].sizetot = back[i].r.size;
+                        if (back[i].r.totalsize > 0) {    // taille prédéfinie
+                            mainWidget->StatsBuffer[index].sizetot = back[i].r.totalsize;
                             mainWidget->StatsBuffer[index].size = back[i].r.size;
 
-                        } else {
-                            mainWidget->StatsBuffer[index].sizetot = 8192;
-                            mainWidget->StatsBuffer[index].size = (back[i].r.size % 8192);
+                        } else { // pas de taille prédéfinie
+                            if (back[i].status == 0) {    // STATUS_READY
+                                mainWidget->StatsBuffer[index].sizetot = back[i].r.size;
+                                mainWidget->StatsBuffer[index].size = back[i].r.size;
+
+                            } else {
+                                mainWidget->StatsBuffer[index].sizetot = 8192;
+                                mainWidget->StatsBuffer[index].size = (back[i].r.size % 8192);
+                            }
                         }
                     }
 
