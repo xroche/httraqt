@@ -214,7 +214,7 @@ int wrapper_start(void *carg, httrackp *opt)
 
 int wrapper_chopt(void *carg, httrackp *opt)
 {
-    return wrapper_start(carg, opt);    
+    return wrapper_start(carg, opt);
 }
 
 
@@ -258,7 +258,7 @@ int wrapper_checkhtml(void *carg, httrackp *opt, char* html, int len, char* url_
 
 void htinfo_mirror_info(char *c)
 {
-// status
+    // status
 }
 
 
@@ -414,7 +414,7 @@ int  wrapper_loop(void *carg, httrackp *opt, lien_back* back, int back_max, int 
     //     mainWidget->clearStatsBuffer();
 
     int index = 0;
- //   bool ok = false;       // idem
+    //   bool ok = false;       // idem
 
     // becouse we write into mainWidget->StatsBuffer
     mainWidget->mutex.lock();
@@ -451,43 +451,44 @@ int  wrapper_loop(void *carg, httrackp *opt, lien_back* back, int back_max, int 
 
                     case 1: {
                         switch (back[i].status) {
-                            case STATUS_WAIT_HEADERS: { // 99
-                                mainWidget->StatsBuffer[index].state = translateString(_REQUEST);
-                                ok = true;
-                                break;
-                            }
+                        case STATUS_WAIT_HEADERS: { // 99
+                            mainWidget->StatsBuffer[index].state = translateString(_REQUEST);
+                            ok = true;
+                            break;
+                        }
 
-                            case STATUS_CONNECTING: {  // 100
-                                mainWidget->StatsBuffer[index].state = translateString(_CONNECT);
-                                ok = true;
-                                break;
-                            }
+                        case STATUS_CONNECTING: {  // 100
+                            mainWidget->StatsBuffer[index].state = translateString(_CONNECT);
+                            ok = true;
+                            break;
+                        }
 
-                            case STATUS_WAIT_DNS: {  // 101
-                                mainWidget->StatsBuffer[index].state = translateString(_SEARCH);
-                                ok = true;
-                                break;
-                            }
+                        case STATUS_WAIT_DNS: {  // 101
+                            mainWidget->StatsBuffer[index].state = translateString(_SEARCH);
+                            ok = true;
+                            break;
+                        }
 
-                            case STATUS_FTP_TRANSFER: {   // 1000
-                                mainWidget->StatsBuffer[index].state = QString("ftp: %1").arg(back[i].info);
-                                ok = true;
-                                break;
-                            }
+                        case STATUS_FTP_TRANSFER: {   // 1000
+                            mainWidget->StatsBuffer[index].state = QString("ftp: %1").arg(back[i].info);
+                            ok = true;
+                            break;
+                        }
 
-                            case STATUS_SSL_WAIT_HANDSHAKE: {       // 102
-                                mainWidget->StatsBuffer[index].state = translateString(_CONNECT);
-                                ok = true;
-                                break;
-                            }
+                        case STATUS_SSL_WAIT_HANDSHAKE: {       // 102
+                            mainWidget->StatsBuffer[index].state = translateString(_CONNECT);
+                            ok = true;
+                            break;
+                        }
 
-                            case STATUS_ALIVE: {       // waiting (keep-alive)
-                                mainWidget->StatsBuffer[index].state = translateString(_WAITING);
-                                ok = true;
-                                break;
-                            }
-                            default:
-                                break;
+                        case STATUS_ALIVE: {       // waiting (keep-alive)
+                            mainWidget->StatsBuffer[index].state = translateString(_WAITING);
+                            ok = true;
+                            break;
+                        }
+
+                        default:
+                            break;
                         }
 
                         break;
@@ -505,8 +506,8 @@ int  wrapper_loop(void *carg, httrackp *opt, lien_back* back, int back_max, int 
                                 mainWidget->StatsBuffer[index].state = tempo;
                                 ok = true;
                             } else {
-                             //   mainWidget->StatsBuffer[index].state = translateString(_ERROR);
-                             //   ok = true;
+                                //   mainWidget->StatsBuffer[index].state = translateString(_ERROR);
+                                //   ok = true;
                             }
                         }
 
@@ -516,10 +517,10 @@ int  wrapper_loop(void *carg, httrackp *opt, lien_back* back, int back_max, int 
 
                 if (ok) {
                     QString s = "";
-//                     if (strlen(back[i].url_fil) > 0){
-//                         qDebug() << "k=" << k << "j=" << j << "status:" << back[i].status << "name" << back[i].url_fil << "totalsize" << back[i].r.totalsize << "size" << back[i].r.size;
-//                     }
-                
+                    //                     if (strlen(back[i].url_fil) > 0){
+                    //                         qDebug() << "k=" << k << "j=" << j << "status:" << back[i].status << "name" << back[i].url_fil << "totalsize" << back[i].r.totalsize << "size" << back[i].r.size;
+                    //                     }
+
                     mainWidget->StatsBuffer[index].back = i;      // index pour + d'infos
                     mainWidget->StatsBuffer[index].url_sav = back[i].url_sav; // pour cancel
 
@@ -543,12 +544,13 @@ int  wrapper_loop(void *carg, httrackp *opt, lien_back* back, int back_max, int 
                         QString nm = s.mid(pos + 1);
 
                         if (nm.length() == 0) {
-                            if (s != "/"){
+                            if (s != "/") {
                                 nm = s;
                             }
-//                             else{
-//                                 qDebug() << "url addr" << back[i].url_adr << "file" << back[i].url_fil;
-//                             }
+
+                            //                             else{
+                            //                                 qDebug() << "url addr" << back[i].url_adr << "file" << back[i].url_fil;
+                            //                             }
                         }
 
                         if (nm.length() > MAX_LEN_INPROGRESS) { // couper
@@ -556,9 +558,9 @@ int  wrapper_loop(void *carg, httrackp *opt, lien_back* back, int back_max, int 
                         }
 
                         mainWidget->StatsBuffer[index].name = nm;
-                    //     qDebug() << "k=" << k << "j=" << j << "status:" << back[i].status << "name" << nm << "totalsize" << back[i].r.totalsize << "size" << back[i].r.size;
+                        //     qDebug() << "k=" << k << "j=" << j << "status:" << back[i].status << "name" << nm << "totalsize" << back[i].r.totalsize << "size" << back[i].r.size;
                         //qDebug() << "name " << nm;
-                  //  }
+                        //  }
 
                         mainWidget->StatsBuffer[index].file = s;
 

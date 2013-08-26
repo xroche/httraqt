@@ -328,6 +328,7 @@ void NewProjTab::changeProjname(QString stl)      //kompletter name
             //             parent->readSettings(true);
             label03->setText(translateString(_NEWPROJECT));
             label01->setText(translateString(_NEWPROJNAME));
+            //      parent->m_todo = 0;
         }
 
     }

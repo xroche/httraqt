@@ -165,7 +165,7 @@ class HTTraQt: public QMainWindow, public Ui_MainWindow
         void setFontForWidgets(void);
         void getOptions();
         void onEndMirror();
-        bool checkContinue(void);
+        bool checkContinue(bool msg);
         void afterChangepathlog();
         void resetDefaultOptions();
         bool RemoveEmptyDir(QString path);

@@ -564,8 +564,11 @@ bool HTTraQt::treeItemClicked(const QModelIndex &m)
 }
 
 
+// true if new project
 bool HTTraQt::rebuildWorkDirView()
 {
+    bool newProj = false;
+
     if (currentWorkDir.length() == 0) {
         //         currentWorkDir = QDir::homePath() + "/My Web Sites";
         readSettings(true);
@@ -575,11 +578,19 @@ bool HTTraQt::rebuildWorkDirView()
 
     if (wDir.exists() == false) {
         wDir.mkpath(currentWorkDir);
+        newProj = true;
     }
 
     dirView->reset();
     dirView->setRootIndex(dModel.index(currentWorkDir));
     dModel.refresh();
+
+    // something in hts-cache?
+    if (checkContinue(false) == false) {
+        newProj = true;
+    }
+
+    return newProj;
 }
 
 
@@ -606,7 +617,7 @@ void HTTraQt::initSInfo()
 
 
 // reprise possible?
-bool HTTraQt::checkContinue(void)
+bool HTTraQt::checkContinue(bool msg)
 {
     QString projectDir;
     projectDir =  currentWorkDir + "/" + currentProject + "/";
@@ -621,7 +632,9 @@ bool HTTraQt::checkContinue(void)
         return true;
     }
 
-    messageBox(translateString(_ERR), translateString(_CANTFIND), QMessageBox::Critical);
+    if ( msg == true) {
+        messageBox(translateString(_ERR), translateString(_CANTFIND), QMessageBox::Critical);
+    }
 
     return false;
 }
@@ -1232,10 +1245,10 @@ void HTTraQt::getOptions()
 
         if (QFile::exists(fname) == true) {
             currentOptionsFile = fname;
-            readSettings(false); // global
+            readSettings(false); // project
         } else {
             fname = "";
-            readSettings(true); // project
+            readSettings(true); // global
         }
     }
 
@@ -1803,25 +1816,35 @@ void HTTraQt::activatePage(int pageNum)
                 }
             }
 
-            rebuildWorkDirView();
+            bool nProj = rebuildWorkDirView();
 
-            (*(OptionsTab*)widgets[2]).updateLastAction();
+            if (nProj == false) {
+                (*(OptionsTab*)widgets[2]).updateLastAction();
 
-            QString url;
-            GetProfile("CurrentUrl", url);
-            (*(OptionsTab*)widgets[2]).textEdit->setText(url);
+                QString url;
+                GetProfile("CurrentUrl", url);
+                (*(OptionsTab*)widgets[2]).textEdit->setText(url);
 
-            QString urlFile;
-            GetProfile("CurrentURLList", urlFile);
-            (*(OptionsTab*)widgets[2]).label1286->setText(urlFile);
+                QString urlFile;
+                GetProfile("CurrentURLList", urlFile);
+                (*(OptionsTab*)widgets[2]).label1286->setText(urlFile);
+                //      qDebug() << "altes projekt";
+                getOptions();
+            } else {
+                //        qDebug() << "neues projekt";
+                m_todo = 0;
+                (*(OptionsTab*)widgets[2]).comboAction->setCurrentIndex(m_todo);
+                (*(OptionsTab*)widgets[2]).textEdit->setText("");
+                (*(OptionsTab*)widgets[2]).label1286->setText("");
+                //      SetProfile("CurrentAction", m_todo);
+                readSettings(true); // global
+                m_todo = 0;
+            }
 
             // wenn projekt existierte, einlesen von diversen settings und url liste.
 
-            getOptions();
-            //             int lastAction = LAST_ACTION;
-
             if ((m_todo == LAST_ACTION) || (m_todo == LAST_ACTION - 1)) {
-                if (checkContinue() == false) {
+                if (checkContinue(true) == false) {
                     return;
                 }
             }
@@ -2900,7 +2923,7 @@ void HTTraQt::getMainOptionsFromGUI()
 {
     QString str;
     QStringList sList;
-    int val;
+    //     int val;
 
     // str = firstWidget->label1027->currentText();
     // SetProfileString(mainOptions, "Category", str);
@@ -2910,11 +2933,11 @@ void HTTraQt::getMainOptionsFromGUI()
     //     str.replace("\n", " ");
     //   qDebug() << "set current" << str;
     // interprate the combobox
-    val = (*(OptionsTab*)widgets[2]).comboAction->currentIndex();
+    //     val = (*(OptionsTab*)widgets[2]).comboAction->currentIndex();
     //     str = translateString((*(OptionsTab*)widgets[2]).comb01);
     //     sList = str.split("\n");
     //     str = sList.at(val);
-    SetProfile("CurrentAction", val);
+    //     SetProfile("CurrentAction", val);
 
     //end of combobox
     str = (*(OptionsTab*)widgets[2]).label1286->text();
@@ -3178,7 +3201,7 @@ void HTTraQt::cmdArgumentsOptions()
     int action;
 
     cmdOpt = "-";
-    GetProfile("CurrentAction", action);
+    action = (*(OptionsTab*)widgets[2]).comboAction->currentIndex(); //GetProfile("CurrentAction", action);
 
     m_todo = action;
 
@@ -3686,7 +3709,7 @@ void HTTraQt::setMainOptionsToGUI()
 {
     QString str;
     QStringList sList;
-    int val;
+    //     int val;
 
     readSettings(true);
     // GetProfileString(mainOptions, "Category", str);
@@ -3698,13 +3721,13 @@ void HTTraQt::setMainOptionsToGUI()
 
     str = (*(OptionsTab*)widgets[2]).comb01;
     sList = str.split("\n");
-    GetProfile("CurrentAction", val);
+    //     GetProfile("CurrentAction", val);
     //   val =0;
     //   for (val = 0; val < sList.size(); val++){
     //     if (sList.at(val) == str)
     //       break;
     //   }
-    (*(OptionsTab*)widgets[2]).comboAction->setCurrentIndex(val);
+    //     (*(OptionsTab*)widgets[2]).comboAction->setCurrentIndex(val);
 
     GetProfile("CurrentURLList", str);
     (*(OptionsTab*)widgets[2]).label1286->setText(str);
