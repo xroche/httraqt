@@ -173,7 +173,7 @@ void ProgressTab::update()
             }
         }
 
-        parent->SInfo.ask_refresh = 1;
+//         parent->SInfo.ask_refresh = 1;
     }
 
     parent->mutex.unlock();

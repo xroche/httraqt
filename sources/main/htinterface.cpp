@@ -46,7 +46,8 @@ extern HTTraQt* mainWidget;
 
 class MainWindow;
 
-static void wrapper_init()
+
+void __cdecl wrapper_init(t_hts_callbackarg * carg)
 {
     //printf("Engine started\n");
     //   mirror_info("Engine started");
@@ -54,7 +55,7 @@ static void wrapper_init()
 }
 
 
-char* wrapper_query(void *carg, httrackp *opt, char* question)
+const char* __cdecl wrapper_query(t_hts_callbackarg* carg, httrackp *opt, const char* question)
 {
     //char* __cdecl htsshow_query(char* question) {
     QString q = QString("%1Press <Y><Enter> to confirm, <N><Enter> to abort").arg(question);
@@ -69,7 +70,7 @@ char* wrapper_query(void *carg, httrackp *opt, char* question)
 }
 
 
-char* wrapper_query2(void *carg, httrackp *opt,  char* question)
+const char* __cdecl wrapper_query2(t_hts_callbackarg* carg, httrackp *opt, const char* question)
 {
     //char* __cdecl htsshow_query(char* question) {
     QString q = QString("%1Press <Y><Enter> to confirm, <N><Enter> to abort").arg(question);
@@ -84,7 +85,7 @@ char* wrapper_query2(void *carg, httrackp *opt,  char* question)
 }
 
 
-char* wrapper_query3(void *carg, httrackp *opt,  char* question)
+const char* __cdecl wrapper_query3(t_hts_callbackarg* carg, httrackp *opt, const char* question)
 {
     //char* __cdecl htsshow_query(char* question) {
     QString q = QString("%1Press <Y><Enter> to confirm, <N><Enter> to abort").arg(question);
@@ -99,7 +100,7 @@ char* wrapper_query3(void *carg, httrackp *opt,  char* question)
 }
 
 
-int wrapper_check(void *carg, httrackp *opt, char* adr, char* fil, int status)
+int __cdecl wrapper_check(t_hts_callbackarg* carg, httrackp *opt, const char* adr, const char* fil, int status)
 {
     /* testprgm** printf("Link status tested: http://%s%s\n",adr,fil);
     mirror_testc("Link status tested"); */
@@ -107,14 +108,14 @@ int wrapper_check(void *carg, httrackp *opt, char* adr, char* fil, int status)
 }
 
 
-int wrapper_check_mime(void *carg, httrackp *opt, const char* adr, const char* fil, const char* mime, int status) // appelé par le wizard
+int __cdecl wrapper_check_mime(t_hts_callbackarg* carg, httrackp *opt, const char* adr, const char* fil, const char* mime, int status) // appelé par le wizard
 {
     //     ATLTRACE(__FUNCTION__ " : check %s%s : <%s>\r\n", adr, fil, mime);
     return -1;
 }
 
 
-void wrapper_pause(void *carg, httrackp *opt, char* lockfile)
+void __cdecl wrapper_pause(t_hts_callbackarg* carg, httrackp *opt, const char* lockfile)
 {
     //void __cdecl htsshow_pause(char* lockfile) {
     while (QFile::exists(lockfile)) {
@@ -123,52 +124,52 @@ void wrapper_pause(void *carg, httrackp *opt, char* lockfile)
 }
 
 
-void wrapper_filesave(void *carg, httrackp *opt, char* file)
+void __cdecl wrapper_filesave(t_hts_callbackarg* carg, httrackp *opt, const char* file)
 {
 }
 
 
-void wrapper_filesave2(void *carg, httrackp *opt, const char* adr, const char* fil, const char* save, int is_new, int is_modified, int not_updated)
+void __cdecl wrapper_filesave2(t_hts_callbackarg* carg, httrackp *opt, const char* adr, const char* fil, const char* save, int is_new, int is_modified, int not_updated)
 {
 //     ATLTRACE(__FUNCTION__ " : saving %s%s as %s (new=%d, modified=%d, notupdated=%d)\r\n", adr, fil, save, is_new, is_modified, not_updated);
 }
 
 
-int wrapper_linkdetected(void* c, char* link)
+int __cdecl wrapper_linkdetected(void* c, char* link)
 {
     return 1;
 }
 
 
-int wrapper_linkdetected2(t_hts_callbackarg *carg, httrackp *opt,  char* link, const char* start_tag)
+int __cdecl wrapper_linkdetected2(t_hts_callbackarg *carg, httrackp *opt,  char* link, const char* start_tag)
 {
     return 1;
 }
 
 
-static int wrapper_receiveheader(void *carg, httrackp *opt,  char* buff, const char* adr, const char* fil, const char* referer_adr, const char* referer_fil, htsblk* incoming)
+int __cdecl wrapper_receiveheader(t_hts_callbackarg* carg, httrackp *opt,  char* buff, const char* adr, const char* fil, const char* referer_adr, const char* referer_fil, htsblk* incoming)
 {
     return 1;
 }
 
 
-static int wrapper_xfrstatus(void *carg, httrackp *opt, void* back)
+int __cdecl wrapper_xfrstatus(t_hts_callbackarg* carg, httrackp *opt, void* back)
 {
     return 1;
 }
 
 
-int wrapper_savename(void* c, char* adr_complete, char* fil_complete, char* referer_adr, char* referer_fil, char* save)
+int __cdecl wrapper_savename(void* c, char* adr_complete, char* fil_complete, char* referer_adr, char* referer_fil, char* save)
 {
     return 1;
 }
 
 
-void htcommandend(void)
-{
-    qDebug() << "htcommandend";
+// void htcommandend(void)
+// {
+//     qDebug() << "htcommandend";
     //     mainWidget->endMirror();
-}
+// }
 
 
 void *pth_showlog(void *threadid)
@@ -183,7 +184,7 @@ void *pth_showlog(void *threadid)
 }
 
 
-void wrapper_uninit(void *carg)
+void __cdecl wrapper_uninit(t_hts_callbackarg *carg)
 {
     //printf("Engine exited\n");
     htinfo_mirror_info((char*)"Engine exited");
@@ -196,7 +197,7 @@ void wrapper_uninit(void *carg)
 
 
 //
-int wrapper_start(void *carg, httrackp *opt)
+int __cdecl wrapper_start(t_hts_callbackarg *carg, httrackp *opt)
 {
     htinfo_mirror_info((char*)"Started");
 
@@ -212,20 +213,20 @@ int wrapper_start(void *carg, httrackp *opt)
 }
 
 
-int wrapper_chopt(void *carg, httrackp *opt)
+int __cdecl wrapper_chopt(t_hts_callbackarg* carg, httrackp *opt)
 {
     return wrapper_start(carg, opt);
 }
 
 
-int wrapper_preprocesshtml(void *carg, httrackp *opt, char** html, int* len, const char* url_address, const char* url_file)
+int __cdecl wrapper_preprocesshtml(t_hts_callbackarg* carg, httrackp *opt, char** html, int* len, const char* url_address, const char* url_file)
 {
     //     ATLTRACE(__FUNCTION__ " : preprocessing %s%s (%d bytes)\r\n", url_address, url_file, *len);
     return 1;
 }
 
 
-int wrapper_postprocesshtml(void *carg, httrackp *opt, char** html, int* len, const char* url_address, const char* url_file)
+int __cdecl wrapper_postprocesshtml(t_hts_callbackarg* carg, httrackp *opt, char** html, int* len, const char* url_address, const char* url_file)
 {
     //     ATLTRACE(__FUNCTION__ " : postprocessing %s%s (%d bytes)\r\n", url_address, url_file, *len);
     //char *old = *html;
@@ -235,7 +236,7 @@ int wrapper_postprocesshtml(void *carg, httrackp *opt, char** html, int* len, co
 }
 
 
-int  wrapper_end(void *carg, httrackp *opt)
+int  __cdecl wrapper_end(t_hts_callbackarg* carg, httrackp *opt)
 {
     htinfo_mirror_info((char*)translateString(_ENDMIRROR).data());
     // qDebug() << "termine after htinfo_mirror_info";
@@ -245,25 +246,27 @@ int  wrapper_end(void *carg, httrackp *opt)
 }
 
 
-int wrapper_checkhtml(void *carg, httrackp *opt, char* html, int len, char* url_adresse, char* url_fichier)
+int __cdecl wrapper_checkhtml(t_hts_callbackarg * carg, httrackp * opt,
+                              char *html, int len, const char *url_address,
+                              const char *url_file)
 {
     return 1;
     char chaine[1024] ;
-    sprintf(chaine, "%s%s", url_adresse, url_fichier);
+    sprintf(chaine, "%s%s", url_address, url_file);
     //printf("Parsing html file \"%s\": http://%s%s\n",html,url_adresse,url_fichier);
     htinfo_state_url(chaine);
     return 1;
 }
 
 
-void htinfo_mirror_info(char *c)
+void __cdecl htinfo_mirror_info(char *c)
 {
     // status
 }
 
 
 // appel� � chaque boucle de HTTrack
-int  wrapper_loop(void *carg, httrackp *opt, lien_back* back, int back_max, int back_index, int lien_tot,  int lien_ntot, int stat_time, hts_stat_struct* stats)
+int __cdecl wrapper_loop(t_hts_callbackarg* carg, httrackp *opt, lien_back* back, int back_max, int back_index, int lien_tot,  int lien_ntot, int stat_time, hts_stat_struct* stats)
 {
     static TStamp prev_mytime = 0; /* ok */
     TStamp mytime;
@@ -335,10 +338,9 @@ int  wrapper_loop(void *carg, httrackp *opt, lien_back* back, int back_max, int 
         mainWidget->SInfo.stat_infos = stat_infos;
     }
 
-
-    if (!mainWidget->SInfo.ask_refresh) {
-        return 0;
-    }
+//     if (!mainWidget->SInfo.ask_refresh) {
+//         return 0;
+//     }
 
     // initialiser ft
     if (stat_nsocket == -1) {
@@ -657,29 +659,35 @@ void httraq_main()
 
 
     hts_init();
+    
+    if (mainWidget->global_opt != NULL){
+        hts_free_opt(mainWidget->global_opt);
+        mainWidget->global_opt = NULL;
+    }
+            
     mainWidget->global_opt = hts_create_opt();
 
     // #ifndef _DEBUG
     //     __try
     // #endif
     {
-        htswrap_add(mainWidget->global_opt, "init", (void*)wrapper_init);
-        htswrap_add(mainWidget->global_opt, "uninit", (void*) wrapper_uninit);
-        htswrap_add(mainWidget->global_opt, "start", (void*) wrapper_start);
-        htswrap_add(mainWidget->global_opt, "end", (void*) wrapper_end);
-        htswrap_add(mainWidget->global_opt, "chopt", (void*) wrapper_chopt); // change options
-        htswrap_add(mainWidget->global_opt, "preprocess", (void*)wrapper_preprocesshtml);
-        htswrap_add(mainWidget->global_opt, "postprocess", (void*)wrapper_postprocesshtml);
-        htswrap_add(mainWidget->global_opt, "check_html", (void*) wrapper_checkhtml);
-        htswrap_add(mainWidget->global_opt, "query", (void*)wrapper_query);
-        htswrap_add(mainWidget->global_opt, "query2", (void*)wrapper_query2);
-        htswrap_add(mainWidget->global_opt, "query3", (void*)wrapper_query3);
-        htswrap_add(mainWidget->global_opt, "loop", (void*) wrapper_loop);
-        htswrap_add(mainWidget->global_opt, "check_link", (void*) wrapper_check);
-        htswrap_add(mainWidget->global_opt, "check_mime", (void*)wrapper_check_mime);
-        htswrap_add(mainWidget->global_opt, "pause", (void*) wrapper_pause);
-        htswrap_add(mainWidget->global_opt, "filesave", (void*) wrapper_filesave);
-        htswrap_add(mainWidget->global_opt, "filesave2", (void*) wrapper_filesave2);
+        CHAIN_FUNCTION(mainWidget->global_opt, init, wrapper_init, NULL);
+        CHAIN_FUNCTION(mainWidget->global_opt, uninit,  wrapper_uninit, NULL);
+        CHAIN_FUNCTION(mainWidget->global_opt, start,  wrapper_start, NULL);
+        CHAIN_FUNCTION(mainWidget->global_opt, end,  wrapper_end, NULL);
+        CHAIN_FUNCTION(mainWidget->global_opt, chopt,  wrapper_chopt, NULL); // change options
+        CHAIN_FUNCTION(mainWidget->global_opt, preprocess, wrapper_preprocesshtml, NULL);
+        CHAIN_FUNCTION(mainWidget->global_opt, postprocess, wrapper_postprocesshtml, NULL);
+        CHAIN_FUNCTION(mainWidget->global_opt, check_html,  wrapper_checkhtml, NULL);
+        CHAIN_FUNCTION(mainWidget->global_opt, query, wrapper_query, NULL);
+        CHAIN_FUNCTION(mainWidget->global_opt, query2, wrapper_query2, NULL);
+        CHAIN_FUNCTION(mainWidget->global_opt, query3, wrapper_query3, NULL);
+        CHAIN_FUNCTION(mainWidget->global_opt, loop,  wrapper_loop, NULL);
+        CHAIN_FUNCTION(mainWidget->global_opt, check_link,  wrapper_check, NULL);
+        CHAIN_FUNCTION(mainWidget->global_opt, check_mime, wrapper_check_mime, NULL);
+        CHAIN_FUNCTION(mainWidget->global_opt, pause,  wrapper_pause, NULL);
+        CHAIN_FUNCTION(mainWidget->global_opt, filesave,  wrapper_filesave, NULL);
+        CHAIN_FUNCTION(mainWidget->global_opt, filesave2,  wrapper_filesave2, NULL);
 
 
         string cmdPar = mainWidget->cmdOpt.toAscii().data();
