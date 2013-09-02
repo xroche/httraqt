@@ -30,6 +30,7 @@ using namespace std;
 #include <QTime>
 #include <QtGui>
 #include <QGroupBox>
+#include <QtCore/QSharedMemory>
 
 
 #ifndef HTTRAQ_H
@@ -244,6 +245,7 @@ class HTTraQt: public QMainWindow, public Ui_MainWindow
         int  m_todo;
 
     private:
+        QSharedMemory *_singular;
         QString filename;
         QString selectedLang;
         MyThread* mth;

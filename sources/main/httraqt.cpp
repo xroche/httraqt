@@ -357,6 +357,8 @@ HTTraQt::HTTraQt(QWidget* parent, Qt::WindowFlags flags)
     }
 
     currentLang = "English";
+    
+    _singular = new QSharedMemory("HTTraQt", this);
 
 
     QFont sysFont = qApp->font();
@@ -485,6 +487,13 @@ HTTraQt::HTTraQt(QWidget* parent, Qt::WindowFlags flags)
         }
     }
 
+    if(!checkInstanceRuns()){
+        int res = QMessageBox::question(0, "Warning", "Application allready running\nDo you want to continue?", QMessageBox::Yes|QMessageBox::No);
+        if (res == QMessageBox::No){
+            exit(-1);
+        }
+    }
+    
     setLangGUI();
 
     activatePage(0);
@@ -1113,33 +1122,15 @@ void HTTraQt::loadOptionsFromFile()
 
 bool HTTraQt::checkInstanceRuns()
 {
-#ifndef WIN32
-    QString command = "ps -ef | grep httraqt";
-    FILE *fp;
-    char line[130];
-    command += " 2>&1";
-
-    fp = popen((const char *) qPrintable(command), "r");
-
-    if (!fp) {
+    if(_singular->attach(QSharedMemory::ReadOnly)){
+        _singular->detach();
         return false;
     }
-
-    while (fgets(line, sizeof line, fp)) {
-        if (strstr(line, "grep ")) {
-            continue;
-        }
-
-        if (strstr(line, "httraqt")) { // app was started
-            pclose(fp);
-            return true;
-        }
+ 
+    if(_singular->create(1)){
+        return true;
     }
-
-    pclose(fp);
-#else // for WIN32
-
-#endif
+ 
     return false;
 }
 
@@ -1939,6 +1930,9 @@ void HTTraQt::activatePage(int pageNum)
 
 HTTraQt::~HTTraQt()
 {
+    if(_singular->isAttached()){
+        _singular->detach();
+    }
     quit();
 }
 
