@@ -22,8 +22,8 @@
 #include <QDesktopServices>
 #include <QUrl>
 
-#include "./includes/httraqt.h"
-#include "./includes/FinalTab.h"
+#include "includes/httraqt.h"
+#include "includes/FinalTab.h"
 
 
 FinalTab::FinalTab(QWidget *parent, Qt::WFlags fl)

@@ -19,8 +19,8 @@
  * License along with HTTraQt. If not, see  http://www.gnu.org/licenses    *
  ***************************************************************************/
 
-#include "./includes/httraqt.h"
-#include "./includes/buttonPanel.h"
+#include "includes/httraqt.h"
+#include "includes/buttonPanel.h"
 
 buttonPanel::buttonPanel(QWidget *parent, Qt::WFlags fl)
     : QWidget(parent, fl)

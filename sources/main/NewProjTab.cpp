@@ -23,7 +23,7 @@
 #include <unistd.h>
 
 
-#include "./includes/NewProjTab.h"
+#include "includes/NewProjTab.h"
 #include "../version.h"
 
 

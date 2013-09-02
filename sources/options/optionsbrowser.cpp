@@ -20,8 +20,8 @@
  ***************************************************************************/
 
 
-#include "./includes/OptionsDialog.h"
-#include "./includes/optionsbrowser.h"
+#include "includes/OptionsDialog.h"
+#include "includes/optionsbrowser.h"
 #include "../main/includes/httraqt.h"
 #include "../version.h"
 

@@ -19,9 +19,9 @@
  * License along with HTTraQt. If not, see  http://www.gnu.org/licenses    *
  ***************************************************************************/
 
-#include "./includes/BuildStringDialog.h"
-#include "./includes/OptionsDialog.h"
-#include "./includes/optionsbuild.h"
+#include "includes/BuildStringDialog.h"
+#include "includes/OptionsDialog.h"
+#include "includes/optionsbuild.h"
 #include "../main/includes/httraqt.h"
 
 optionsBuild::optionsBuild(QWidget* parent, Qt::WFlags fl)

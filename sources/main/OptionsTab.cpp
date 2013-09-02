@@ -21,10 +21,10 @@
 
 #include <QtGui>
 
-#include "./includes/httraqt.h"
-#include "./includes/OptionsTab.h"
+#include "includes/httraqt.h"
+#include "includes/OptionsTab.h"
 #include "../options/includes/OptionsDialog.h"
-#include "./includes/InsertUrlDialog.h"
+#include "includes/InsertUrlDialog.h"
 
 class InsertUrlDialog;
 
@@ -172,8 +172,10 @@ void OptionsTab::onAddURL()
 {
     InsertUrlDialog* dUrl = new InsertUrlDialog(parent);
     //     dUrl->setFont(parent->systemFont);
-    dUrl->exec();
-
+    if (dUrl->exec() == QDialog::Rejected){
+        return;
+    }
+    
     QString urlString;
 
     if (dUrl->m_urllogin.length() == 0) {

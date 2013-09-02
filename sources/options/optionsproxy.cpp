@@ -19,8 +19,8 @@
  * License along with HTTraQt. If not, see  http://www.gnu.org/licenses    *
  ***************************************************************************/
 
-#include "./includes/OptionsDialog.h"
-#include "./includes/optionsproxy.h"
+#include "includes/OptionsDialog.h"
+#include "includes/optionsproxy.h"
 #include "../main/includes/httraqt.h"
 
 optionsProxy::optionsProxy(QWidget* parent, Qt::WFlags fl)

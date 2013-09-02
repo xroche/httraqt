@@ -23,7 +23,7 @@
 
 
 #include "../main/includes/httraqt.h"
-#include "./includes/BuildStringDialog.h"
+#include "includes/BuildStringDialog.h"
 
 
 BuildStringDialog::BuildStringDialog(QWidget *parent)

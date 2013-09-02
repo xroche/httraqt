@@ -35,7 +35,7 @@ extern "C" {
 #include <htswrap.h>
 // #include <htscore.h>
 
-    
+
 typedef struct {
     int active;
     char name[1024];
@@ -43,23 +43,23 @@ typedef struct {
     char bindhost[256];   // bind this host
 } htsrequest_proxy;
 
-    
+
 #ifndef HTS_DEF_FWSTRUCT_htsrequest
 #define HTS_DEF_FWSTRUCT_htsrequest
 typedef struct htsrequest htsrequest;
 #endif
 struct htsrequest {
-  short int user_agent_send;    // user agent (ex: httrack/1.0 [sun])
-  short int http11;             // l'en tête peut (doit) être signé HTTP/1.1 et non HTTP/1.0
-  short int nokeepalive;        // pas de keep-alive
-  short int range_used;         // Range utilisé
-  short int nocompression;      // Pas de compression
-  short int flush_garbage;      // recycled
-  char user_agent[128];
-  char referer[256];
-  char from[256];
-  char lang_iso[64];
-  htsrequest_proxy proxy;       // proxy
+    short int user_agent_send;    // user agent (ex: httrack/1.0 [sun])
+    short int http11;             // l'en tête peut (doit) être signé HTTP/1.1 et non HTTP/1.0
+    short int nokeepalive;        // pas de keep-alive
+    short int range_used;         // Range utilisé
+    short int nocompression;      // Pas de compression
+    short int flush_garbage;      // recycled
+    char user_agent[128];
+    char referer[256];
+    char from[256];
+    char lang_iso[64];
+    htsrequest_proxy proxy;       // proxy
 };
 
 
@@ -240,13 +240,13 @@ struct lien_back {
 #ifdef __cplusplus
 extern "C" {
 #endif
-    
-    
+
+
 #if __WIN32
 #else
 #define __cdecl
 #endif
-    
+
 void httraq_main();
 void htinfo_state_url(char* c);
 void htinfo_mirror_info(char* c);
@@ -269,7 +269,7 @@ int __cdecl wrapper_check(t_hts_callbackarg* carg, httrackp *opt, const char* ad
 int __cdecl wrapper_check_mime(t_hts_callbackarg* carg, httrackp *opt, const char* adr, const char* fil, const char* mime, int status);
 void __cdecl wrapper_pause(t_hts_callbackarg* carg, httrackp *opt, const char* lockfile);
 void __cdecl wrapper_filesave(t_hts_callbackarg* carg, httrackp *opt, const char* file);
- void __cdecl wrapper_filesave2(t_hts_callbackarg* carg, httrackp *opt, const char* adr, const char* fil, const char* save, int is_new, int is_modified, int not_updated);
+void __cdecl wrapper_filesave2(t_hts_callbackarg* carg, httrackp *opt, const char* adr, const char* fil, const char* save, int is_new, int is_modified, int not_updated);
 int __cdecl wrapper_linkdetected(t_hts_callbackarg* carg, httrackp *opt, char* link);
 int __cdecl wrapper_linkdetected2(t_hts_callbackarg* carg, httrackp *opt,  char* link, const char* start_tag);
 int __cdecl wrapper_xfrstatus(t_hts_callbackarg* carg, httrackp *opt, void* back);
@@ -293,7 +293,7 @@ int __cdecl wrapper_receiveheader(t_hts_callbackarg* carg, httrackp *opt,  char*
 
 
 typedef struct {
-//     int ask_refresh;
+    //     int ask_refresh;
     int refresh;
     LLint stat_bytes;
     int stat_time;

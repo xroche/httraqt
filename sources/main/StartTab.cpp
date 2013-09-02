@@ -21,9 +21,9 @@
 
 #include <QtGui>
 
-#include "./includes/StartTab.h"
+#include "includes/StartTab.h"
 #include "../icons/httraqt_icon.h"
-#include "./includes/httraqt.h"
+#include "includes/httraqt.h"
 #include "../version.h"
 
 

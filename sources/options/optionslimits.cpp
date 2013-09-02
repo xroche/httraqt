@@ -19,8 +19,8 @@
  * License along with HTTraQt. If not, see  http://www.gnu.org/licenses    *
  ***************************************************************************/
 
-#include "./includes/OptionsDialog.h"
-#include "./includes/optionslimits.h"
+#include "includes/OptionsDialog.h"
+#include "includes/optionslimits.h"
 #include "../main/includes/httraqt.h"
 
 optionsLimits::optionsLimits(QWidget* parent, Qt::WFlags fl)

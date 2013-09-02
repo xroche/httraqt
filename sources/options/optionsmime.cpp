@@ -19,8 +19,8 @@
  * License along with HTTraQt. If not, see  http://www.gnu.org/licenses    *
  ***************************************************************************/
 
-#include "./includes/OptionsDialog.h"
-#include "./includes/optionsmime.h"
+#include "includes/OptionsDialog.h"
+#include "includes/optionsmime.h"
 #include "../main/includes/httraqt.h"
 
 optionsMime::optionsMime(QWidget* parent, Qt::WFlags fl)

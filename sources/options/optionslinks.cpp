@@ -19,8 +19,8 @@
  * License along with HTTraQt. If not, see  http://www.gnu.org/licenses    *
  ***************************************************************************/
 
-#include "./includes/OptionsDialog.h"
-#include "./includes/optionslinks.h"
+#include "includes/OptionsDialog.h"
+#include "includes/optionslinks.h"
 #include "../main/includes/httraqt.h"
 
 optionsLinks::optionsLinks(QWidget* parent, Qt::WFlags fl)

@@ -19,8 +19,8 @@
  * License along with HTTraQt. If not, see  http://www.gnu.org/licenses    *
  ***************************************************************************/
 
-#include "./includes/optionsrulez.h"
-#include "./includes/OptionsDialog.h"
+#include "includes/optionsrulez.h"
+#include "includes/OptionsDialog.h"
 #include "../main/includes/httraqt.h"
 
 

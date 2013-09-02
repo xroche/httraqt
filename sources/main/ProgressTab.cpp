@@ -68,7 +68,7 @@ ProgressTab::ProgressTab(QWidget *parent, Qt::WFlags fl)
 
     QPalette* palette1 = new QPalette();
     palette1->setColor(QPalette::ButtonText, Qt::red);
-
+// qDebug() << "progresstab" << NStatsBuffer;
     for (int i = 0; i < NStatsBuffer; i++) {
         tableWidget->setCellWidget(i, 0, new QLabel());
 
@@ -84,17 +84,18 @@ ProgressTab::ProgressTab(QWidget *parent, Qt::WFlags fl)
         nb = new QPushButton("X");
         nb->setToolTip(translateString(_CANCEL)); // cancel downloading of current file
         nb->setPalette(*palette1);
+        nb->setHidden(true);
         cancelButtons << nb;
 
         tableWidget->setCellWidget( i, 3, nb);// for cancelButtons
+//         tableWidget->cellWidget(i, 3)->setHidden(true);
 
         connect(nb, SIGNAL(pressed()), this, SLOT(cancelDwnload()));
     }
 
-
-    for (int i = 0; i < NStatsBuffer; i++) {
-        tableWidget->setRowHidden(i, (i >= this->parent->maxProgressRows));
-    }
+//     for (int i = 0; i < NStatsBuffer; i++) {
+//         tableWidget->setRowHidden(i, (i >= this->parent->maxProgressRows));
+//     }
 }
 
 
@@ -134,9 +135,9 @@ void ProgressTab::translate()
 
     tableWidget->setHorizontalHeaderLabels(horzHeaders);
 
-    for (int i = 0; i < NStatsBuffer; i++) {
-        tableWidget->setRowHidden(i, (i >= parent->maxProgressRows));
-    }
+//     for (int i = 0; i < NStatsBuffer; i++) {
+//         tableWidget->setRowHidden(i, (i >= parent->maxProgressRows));
+//     }
 }
 
 
@@ -173,7 +174,7 @@ void ProgressTab::update()
             }
         }
 
-//         parent->SInfo.ask_refresh = 1;
+        //         parent->SInfo.ask_refresh = 1;
     }
 
     parent->mutex.unlock();
@@ -192,8 +193,8 @@ void ProgressTab::inProcessRefresh()
         return;
     }
 
-    int icn;
-    icn = false;//IsIconic();
+    bool iconMode; // in systemtray
+    iconMode = false;//IsIconic();
     QString lnk;
 
     l_process->setText(translateString(_INPROGRESS) + " " + parent->currentProject);
@@ -205,9 +206,9 @@ void ProgressTab::inProcessRefresh()
     }
 
     // Iconmodus
-    //     if (icn) {
-    //         return;
-    //     }
+    if (iconMode) {
+        return;
+    }
 
     int parsing = 0;
 
@@ -313,13 +314,114 @@ void ProgressTab::inProcessRefresh()
 
     i7->setText(tempo);
 
-    for (int i = 0; i < NStatsBuffer; i++) {
-        tableWidget->setRowHidden(i, (i >= parent->maxProgressRows));
+    for (int j = 0; j < NStatsBuffer; j++) {
+        tableWidget->setRowHidden(j, (j >= parent->maxProgressRows));
+        //         tableWidget->cellWidget(i, 3)->setHidden(false);
     }
 
-    int i;
+    //     int i;
 
-    for (i = 0; i < parent->maxProgressRows/*NStatsBuffer*/; i++) {
+#if 0
+    /*if (!parsing)*/
+    {
+        {
+            int i;
+
+            for(i = 0; i < NStatsBuffer; i++) {
+                if (parent->StatsBuffer[i].sizetot > 0) {
+                    TStamp d = ((TStamp) parent->StatsBuffer[i].size * 1000);
+                    d = d / ((TStamp) parent->StatsBuffer[i].sizetot);
+                    parent->StatsBuffer[i].offset = (int) d;
+                } else {
+                    parent->StatsBuffer[i].offset = 0;
+                }
+            }
+        }
+
+        QProgressBar *p;
+        if (!parsing) {
+            p = (QProgressBar *) tableWidget->cellWidget(0, 1);
+            p->setRange(0, 1000);
+        }
+        
+        for (int j=1; j <14; j++){
+            p = (QProgressBar *) tableWidget->cellWidget(j, 1);
+            p->setRange(0, 1000);
+        }
+
+        if (!parsing) {
+            p = (QProgressBar *) tableWidget->cellWidget(0, 1);
+            p->setValue(parent->StatsBuffer[0].offset);
+        }
+        for (int j=1; j <14; j++){
+            p = (QProgressBar *) tableWidget->cellWidget(j, 1);
+            p->setValue(parent->StatsBuffer[j].offset);
+        }
+
+        // redraw en boucle
+        {
+            {
+                int i = 0;
+
+                if (parsing) {
+                    i++;
+                }
+
+                for( ; i < NStatsBuffer; i++) {
+                    QString st;
+                    QLabel *ti = (QLabel*) tableWidget->cellWidget(i, 0);
+                    st = parent->StatsBuffer[i].state;
+                    st.replace("&", "&&");
+                    ti->setText(st);
+                    
+                    p = (QProgressBar *) tableWidget->cellWidget(i, 1);
+//                     ti = (QLabel*) tableWidget->cellWidget(i, 1);
+                    st = parent->StatsBuffer[i].name;
+                    st.replace("&", "&&");
+                    p->setFormat( st);
+                    
+                    st = parent->StatsBuffer[i].file;
+                    st.replace("&", "&&");
+                    p->setToolTip(st);
+
+                    if ((parent->StatsBuffer[i].state.length() == 0) != parent->StatsBuffer[i].actived) {
+                        parent->StatsBuffer[i].actived = !parent->StatsBuffer[i].actived;
+
+                        if (!parent->StatsBuffer[i].actived) {
+                            tableWidget->cellWidget(i, 3)->setHidden(true);
+                        } else {
+                            tableWidget->cellWidget(i, 3)->setHidden(false);
+                        }
+
+//                         inprogress->element[3][i]->RedrawWindow();
+                    }
+                }
+            }
+            //
+        }
+
+        /* else*/
+        if (parsing) {  // parsing
+            //
+            p = (QProgressBar *) tableWidget->cellWidget(0, 1);
+            p->setRange(0, 100);
+            p->setValue(parsing);
+//             inprogress->m_sl0.SetRange(0, 100);
+//             inprogress->m_sl0.SetPos(parsing);
+            QLabel *ti = (QLabel*) tableWidget->cellWidget(0, 0);
+            ti->setText(translateString(_SCANNING));
+//             SetWindowTextCP(inprogress->element[0][0], LANG(LANG_F14 /*"scanning","parcours"*/));
+            p = (QProgressBar *) tableWidget->cellWidget(0, 1);
+            p->setFormat(parent->StatsBuffer[0].name);
+            
+//             tableWidget->cellWidget(0, 3)->setHidden(true);
+//             SetWindowTextCP(inprogress->element[4][0], "");
+            //inprogress->element[0][1]->SetWindowTextCP(this, );
+        }
+    }
+#else
+
+    for (int i = 0; i < parent->maxProgressRows/*NStatsBuffer*/; i++) {
         TStamp stotal = (TStamp) parent->StatsBuffer[i].sizetot;
         QLabel *ti = (QLabel*)tableWidget->cellWidget(i, 2);
 
@@ -355,9 +457,9 @@ void ProgressTab::inProcessRefresh()
     }
 
 
-    i = 0;
+    //     i = 0;
 
-    for (; i < parent->maxProgressRows/*NStatsBuffer*/; i++) {
+    for (int i = 0; i < parent->maxProgressRows/*NStatsBuffer*/; i++) {
         QString stlocal, spfad;
         QLabel *ti;
         stlocal = parent->StatsBuffer[i].state; // state
@@ -387,7 +489,7 @@ void ProgressTab::inProcessRefresh()
         ti->setToolTip(spfad);
     }
 
-    static QString last_info = "";
+#endif
 
     QString info;
     QTableWidgetItem * ti;
@@ -401,14 +503,14 @@ void ProgressTab::inProcessRefresh()
 
         ti->setText(translateString(_WAITSPECHOUR));
 
-        if (icn /*&& ( !this_CSplitterFrame->iconifie )*/) {    // minimise mais pas en icone
+        if (iconMode /*&& ( !this_CSplitterFrame->iconifie )*/) {    // minimise mais pas en icone
             info.sprintf("[%d s]", parent->SInfo.stat_time);
         } else {
             info =  translateString(_MIRRWAIT);
             info.replace("%d", QString::number(parent->SInfo.stat_time));
         }
     } else {
-        if (icn) {    // iconmodus
+        if (iconMode) {    // iconmodus
             info = QString("[" +  lnk + "]");
         } else {
             QString byteb;
@@ -430,6 +532,8 @@ void ProgressTab::inProcessRefresh()
         }
     }
 
+    static QString last_info = "";
+
     if (info != last_info) {    /* a change */
         if (info.length() > 0) {
             last_info = info;
@@ -437,7 +541,7 @@ void ProgressTab::inProcessRefresh()
         }
     }
 
-    //     parent->clearStatsBuffer();
+//             parent->clearStatsBuffer();
 }
 
 

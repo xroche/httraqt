@@ -22,7 +22,7 @@
 
 #include <QApplication>
 #include <QtGui>
-#include "./includes/httraqt.h"
+#include "includes/httraqt.h"
 #include "../version.h"
 
 

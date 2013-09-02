@@ -309,15 +309,15 @@ void HTTraQt::launch()
     }
 
 
-//     if (global_opt != NULL) {
-//         hts_free_opt(global_opt);
-//         global_opt = NULL;
-//     }
+    //     if (global_opt != NULL) {
+    //         hts_free_opt(global_opt);
+    //         global_opt = NULL;
+    //     }
 
     termine = 0;
     termine_requested = 0;
 
-//     global_opt = hts_create_opt();
+    //     global_opt = hts_create_opt();
 
     timerProgressUpdate->start(1000);
     timerDirRefresh->start(10000); // ones per 10 seconds
@@ -596,7 +596,7 @@ bool HTTraQt::rebuildWorkDirView()
 
 void HTTraQt::initSInfo()
 {
-//     SInfo.ask_refresh = 0;
+    //     SInfo.ask_refresh = 0;
     SInfo.refresh = 0;
     SInfo.stat_bytes = 0;
     SInfo.stat_time = 0;
@@ -1175,7 +1175,8 @@ void HTTraQt::pauseTransfer()
 void HTTraQt::onStopAll()
 {
     pauseOptAct->setChecked(false);
-// qDebug() << "onStopAll";
+
+    // qDebug() << "onStopAll";
     if (soft_term_requested) {
         termine_requested = 1;
     } else {

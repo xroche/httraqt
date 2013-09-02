@@ -23,8 +23,8 @@
 // #include <QDesktopServices>
 #include <QUrl>
 
-#include "./includes/httraqt.h"
-#include "./includes/AboutDialog.h"
+#include "includes/httraqt.h"
+#include "includes/AboutDialog.h"
 #include "../icons/httraqt_icon.h"
 #include "../version.h"
 

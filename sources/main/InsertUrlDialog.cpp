@@ -21,8 +21,8 @@
 
 #include <QtGui>
 
-#include "./includes/httraqt.h"
-#include "./includes/InsertUrlDialog.h"
+#include "includes/httraqt.h"
+#include "includes/InsertUrlDialog.h"
 
 
 InsertUrlDialog::InsertUrlDialog(QWidget *parent)
@@ -58,7 +58,7 @@ void InsertUrlDialog::onOk()
     m_urllogin = label1233->text();
     m_urlpass = label1232->text();
     m_urladr = label1234->text();
-    reject();
+    accept();
 }
 
 
