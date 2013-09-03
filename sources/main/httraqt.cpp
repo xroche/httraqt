@@ -486,14 +486,14 @@ HTTraQt::HTTraQt(QWidget* parent, Qt::WindowFlags flags)
             break;
         }
     }
-
+#if 0
     if(checkInstanceRuns() == true){
         int res = QMessageBox::question(0, "Warning", "Application already running\nDo you want to continue?", QMessageBox::Yes|QMessageBox::No);
         if (res == QMessageBox::No){
             exit(-1);
         }
     }
-    
+#endif
     setLangGUI();
 
     activatePage(0);
