@@ -487,8 +487,8 @@ HTTraQt::HTTraQt(QWidget* parent, Qt::WindowFlags flags)
         }
     }
 
-    if(!checkInstanceRuns()){
-        int res = QMessageBox::question(0, "Warning", "Application allready running\nDo you want to continue?", QMessageBox::Yes|QMessageBox::No);
+    if(checkInstanceRuns() == true){
+        int res = QMessageBox::question(0, "Warning", "Application already running\nDo you want to continue?", QMessageBox::Yes|QMessageBox::No);
         if (res == QMessageBox::No){
             exit(-1);
         }
@@ -1123,7 +1123,7 @@ void HTTraQt::loadOptionsFromFile()
 bool HTTraQt::checkInstanceRuns()
 {
     if(_singular->attach(QSharedMemory::ReadOnly)){
-        _singular->detach();
+//         _singular->detach();
         return false;
     }
  
