@@ -289,6 +289,7 @@ void OptionsDialog::setToGUI()
                     if ((*ivec).value == 1) {
                         ((QCheckBox*)(*ivec).wg)->setCheckState(Qt::Checked);
                     } else {
+                        ((QCheckBox*)(*ivec).wg)->setCheckState(Qt::Checked); // for toggling
                         ((QCheckBox*)(*ivec).wg)->setCheckState(Qt::Unchecked);
                     }
                 }

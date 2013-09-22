@@ -35,7 +35,12 @@ optionsBrowser::optionsBrowser(QWidget* parent, Qt::WFlags fl)
 
     // s. http://www.useragentstring.com/pages/useragentstring.php
     QStringList strl, os;
-    strl << "Mozilla/5.0 (%s; rv:21.0) Gecko/20100101 Firefox/21.0"
+    
+    strl << "Mozilla/5.0 (%s; rv:25.0) Gecko/20100101 Firefox/25.0"
+         << "Mozilla/5.0 (%s; rv:24.0) Gecko/20100101 Firefox/24.0"
+         << "Mozilla/5.0 (%s; rv:22.0) Gecko/20130405 Firefox/23.0"
+         << "Mozilla/5.0 (%s; rv:22.0) Gecko/20130405 Firefox/22.0"
+         << "Mozilla/5.0 (%s; rv:21.0) Gecko/20100101 Firefox/21.0"
          << "Mozilla/5.0 (%s; rv:20.0) Gecko/20100101 Firefox/20.0"
          << "Mozilla/5.0 (%s; rv:19.0.1) Gecko/20100101 Firefox/19.0.1"
          << "Mozilla/5.0 (%s; rv:18.0) Gecko/20100101 Firefox/18.0"
@@ -49,6 +54,7 @@ optionsBrowser::optionsBrowser(QWidget* parent, Qt::WFlags fl)
          << "Mozilla/5.0 (%s; rv:1.9.0.10) Firefox/3.0.2"
          << "Mozilla/5.0 (%s; rv:1.8.1.4) Firefox/2.0.0.3"
          << "Mozilla/4.5 (compatible; HTTraQt 1.0x; %s)"
+         << "Mozilla/5.0 (%s) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/30.0.1599.17 Safari/537.36"
          << "Mozilla/5.0 (%s) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/28.0.1464.0 Safari/537.36"
          << "Mozilla/5.0 (%s) AppleWebKit/537.17 (KHTML, like Gecko) Chrome/24.0.1309.0 Safari/537.17"
          << "Mozilla/5.0 (%s) AppleWebKit/536.6 (KHTML, like Gecko) Chrome/20.0.1090.0 Safari/536.6"
