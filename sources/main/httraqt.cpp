@@ -3195,7 +3195,7 @@ void HTTraQt::cmdArgumentsOptions()
     char choixdeb;
     int action;
 
-    cmdOpt = "-";
+    cmdOpt = "";
     action = (*(OptionsTab*)widgets[2]).comboAction->currentIndex(); //GetProfile("CurrentAction", action);
 
     m_todo = action;
@@ -3206,158 +3206,158 @@ void HTTraQt::cmdArgumentsOptions()
     choixdeb = array.at(action).toLatin1();
 
     if (choixdeb != 'W') {
-        cmdOpt += "q";
+        cmdOpt += "-q ";
     }
-
+/*
     if (choixdeb == '/') {
         cmdOpt += "i";
     } else if (choixdeb != '!') {
         cmdOpt += choixdeb;
     }
-
+*/
     GetProfile("Depth", n);
 
     if (n >= 0) {
-        cmdOpt += ("r" + QString::number(n));
+        cmdOpt += ("-r" + QString::number(n) + " ");
     }
 
     GetProfile("ExtDepth", n);
 
     if (n >= 0) {
-        cmdOpt += ("%e" + QString::number(n));
+        cmdOpt += ("-%e" + QString::number(n) + " ");
     }
 
     if (choixdeb == '/') {
-        cmdOpt += "C1";
+        cmdOpt += "-C1 ";
     } else {
         GetProfile("Cache", n);
 
         if (!n) {
-            cmdOpt += "C0";
+            cmdOpt += "-C0 ";
         } else {
-            cmdOpt += "C2";
+            cmdOpt += "-C2 ";
         }
     }
 
     GetProfile("NoRecatch", n);
 
     if (n != 0) {
-        cmdOpt += "%n";
+        cmdOpt += "-%n ";
     }
 
     GetProfile("Test", n);
 
     if (n == 1) {
-        cmdOpt += "t";
+        cmdOpt += "-t ";
     }
 
     GetProfile("ParseAll", n);
 
     if (n == 1) {
-        cmdOpt += "%P";
+        cmdOpt += "-%P ";
     } else {
-        cmdOpt += "%P0";
+        cmdOpt += "-%P0 ";
     }
 
     GetProfile("Near", n);
 
     if (n == 1) {
-        cmdOpt += "n";
+        cmdOpt += "-n ";
     }
 
     GetProfile("NoExternalPages", n);
 
     if (n != 0) {
-        cmdOpt += "x";
+        cmdOpt += "-x ";
     }
 
     GetProfile("NoPurgeOldFiles", n);
 
     if (n != 0) {
-        cmdOpt += "X0";
+        cmdOpt += "-X0 ";
     }
 
     GetProfile("NoPwdInPages", n);
 
     if (n != 0) {
-        cmdOpt += "%x";
+        cmdOpt += "-%x ";
     }
 
     GetProfile("NoQueryStrings", n);
 
-    if (n != 0) {
-        cmdOpt += "%q0";
+    if (n != 1) {
+        cmdOpt += "-%q ";
     }
 
     GetProfile("FollowRobotsTxt", n);
 
     if (n >= 0) {
-        cmdOpt += ("s" + QString::number(n));
+        cmdOpt += ("-s" + QString::number(n) + " ");
     }
 
     GetProfile("Cookies", n);
 
     if (n == 0) {
-        cmdOpt += "b0";
+        cmdOpt += "-b0 ";
     }
 
     GetProfile("CheckType", n);
-    cmdOpt += ("u" + QString::number(n));
+    cmdOpt += ("-u" + QString::number(n) + " ");
 
     GetProfile("ParseJava", n);
 
     if (n == 0) {
-        cmdOpt += "j0";
+        cmdOpt += "-j0 ";
     }
 
     GetProfile("StoreAllInCache", n);
 
     if (n != 0) {
-        cmdOpt += "k";
+        cmdOpt += "-k ";
     }
 
     GetProfile("LogType", n);
 
     if (n == 1) {
-        cmdOpt += "z";
+        cmdOpt += "-z ";
         GetProfile("Debug", n);
 
         if (n == 1) {
-            cmdOpt += "%H";
+            cmdOpt += "-%H ";
         }
     } else if (n == 2) {
-        cmdOpt += "Z";
+        cmdOpt += "-Z ";
         GetProfile("Debug", n);
 
         if (n == 1) {
-            cmdOpt += "%H";
+            cmdOpt += "-%H ";
         }
     }
 
     GetProfile("HTTP10", n);
 
     if (n != 0) {
-        cmdOpt += "%h";
+        cmdOpt += "-%h ";
     }
 
     GetProfile("TolerantRequests", n);
 
     if (n > 0) {
-        cmdOpt += "%B";
+        cmdOpt += "-%B ";
     }
 
     GetProfile("UpdateHack", n);
 
     if (n > 0) {
-        cmdOpt += "%s";
+        cmdOpt += "-%s ";
     }
 
     GetProfile("URLHack", n);
 
     if (n > 0) {
-        cmdOpt += "%u";
+        cmdOpt += "-%u ";
     } else {
-        cmdOpt += "%u0";
+        cmdOpt += "-%u0 ";
     }
 
     if (choixdeb != 'g') {
@@ -3371,17 +3371,18 @@ void HTTraQt::cmdArgumentsOptions()
             cmdOpt += bld;
         } else {
             if (n >= 0 && n <= 5) {
-                bld = "N" + QString::number(n);
+                bld = "-N" + QString::number(n);
             } else if (n >= 6 && n <= 11) {
-                bld = "N10" + QString::number(n - 6);
+                bld = "-N10" + QString::number(n - 6);
             } else if (n == 12) {
-                bld = "N99";
+                bld = "-N99";
             } else if (n == 13) {
-                bld = "N199";
+                bld = "-N199";
             }
 
             if (bld.length() > 0) {
                 cmdOpt += bld;
+                cmdOpt += " ";
             }
         }
     }
@@ -3390,48 +3391,48 @@ void HTTraQt::cmdArgumentsOptions()
     GetProfile("ISO9660", n1);
 
     if (n > 0) {
-        cmdOpt += "L0";
+        cmdOpt += "-L0 ";
     } else if (n1 > 0) {
-        cmdOpt += "L2";
+        cmdOpt += "-L2 ";
     }
 
     GetProfile("Index", n);
 
-    if (!n) {
-        cmdOpt += "I0";
+    if (n == 0) {
+        cmdOpt += "-I0 ";
     }
 
     GetProfile("WordIndex", n);
 
-    if (!n) {
-        cmdOpt += "%I0";
-    } else {
-        cmdOpt += "%I";
-    }
-
+    if (n == 0) {
+        cmdOpt += "-%I0 ";
+    } /*else {
+        cmdOpt += "-%I ";
+    }*/
+/*
     GetProfile("HTMLFirst", n);
 
     if (n == 1) {
-        cmdOpt += "p7";
+        cmdOpt += "-p7 ";
     }
-
+*/
     QString filter;
     GetProfile("PrimaryScan", n);      // filter
 
     if (n >= 0 && n <= 2) {
-        filter = "p" + QString::number(n);
+        filter = "-p" + QString::number(n) + " ";
     } else if (n == 3) {   /* default */
         GetProfile("HTMLFirst", n1);
 
         if (!n1) {
-            filter = "p3";
+            filter = "-p3 ";
         }
     } else {
         if (n == 4) {
-            filter = "p7";
+            filter = "-p7 ";
         }
     }
-
+/*
     GetProfile("Travel", n);
 
     if (n == 0) {
@@ -3456,18 +3457,18 @@ void HTTraQt::cmdArgumentsOptions()
     } else if (n == 3) {
         filter += "e";
     }
-
+*/
     //
     GetProfile("RewriteLinks", n);
 
     if (n == 0) {
-        filter += "K0";
+        filter += "-K0 ";
     } else if (n == 1) {
-        filter += "K";
+        filter += "-K ";
     } else if (n == 2) {
-        filter += "K3";
+        filter += "-K3 ";
     } else if (n == 3) {
-        filter += "K4";
+        filter += "-K4 ";
     }
 
     cmdOpt += filter;
@@ -3476,21 +3477,21 @@ void HTTraQt::cmdArgumentsOptions()
     GetProfile("MaxAll", n);
 
     if (n > 0) {
-        cmdOpt += ("M" + QString::number(n));
+        cmdOpt += ("-M" + QString::number(n) + " ");
     }
 
     //pausebytes
     GetProfile("MaxWait", n);
 
     if (n > 0) {
-        cmdOpt += ("G" + QString::number(n));
+        cmdOpt += ("-G" + QString::number(n) + " ");
     }
-
+/*
     GetProfile("MaxHtml", n);
     GetProfile("MaxOther", n1);
 
     if (n > 0 ||  n1 > 0) {
-        cmdOpt += "m";
+        cmdOpt += "-m ";
 
         if (n1 > 0) {
             cmdOpt += QString::number(n);
@@ -3503,34 +3504,33 @@ void HTTraQt::cmdArgumentsOptions()
         } else {
             cmdOpt += ",0";
         }
-    }
+    }*/
 
     GetProfile("Sockets", n);
 
     if (n >= 0) {
         maxProgressRows = n;
-        cmdOpt += ("c" + QString::number(n));
     } else {
         maxProgressRows = 8;
     }
-
+    cmdOpt += ("-c" + QString::number(n) + " ");
 
     GetProfile("TimeOut", n);
 
     if (n > 0) {
-        cmdOpt += ("T" + QString::number(n));
+        cmdOpt += ("-T" + QString::number(n) + " ");
     }
 
     GetProfile("RateOut", n);
 
     if (n > 0) {
-        cmdOpt += ("J" + QString::number(n));
+        cmdOpt += ("-J" + QString::number(n) + " ");
     }
 
     GetProfile("Retry", n);
 
     if (n > 0) {
-        cmdOpt += ("R" + QString::number(n));
+        cmdOpt += ("-R" + QString::number(n) + " ");
     }
 
     int a = 0;
@@ -3546,41 +3546,43 @@ void HTTraQt::cmdArgumentsOptions()
         a += 2;
     }
 
-    cmdOpt += ("H" + QString::number(a));
+    if (a > 0 ){
+        cmdOpt += ("-H" + QString::number(a) + " ");
+    }
 
     GetProfile("KeepAlive", n);
 
     if (n > 0) {
-        cmdOpt += "%k";
+        cmdOpt += "-%k ";
     } else {
-        cmdOpt += "%k0";
+        cmdOpt += "-%k0 ";
     }
 
     GetProfile("Log", n);
 
     if (n != 0) {
-        cmdOpt += "f2";
+        cmdOpt += "-f2 ";
     } else {
-        cmdOpt += "Q";
+        cmdOpt += "-Q ";
     }
 
     GetProfile("NoErrorPages", n);
 
     if (n > 0) {
-        cmdOpt += "o0";
+        cmdOpt += "-o0 ";
     }
 
     //
     GetProfile("MaxTime", n);
 
     if (n >= 0) {
-        cmdOpt += ("E" + QString::number(n));         // max timeout
+        cmdOpt += ("-E" + QString::number(n) + " ");         // max timeout
     }
 
     GetProfile("MaxRate", n);
 
     if (n >= 0) {
-        cmdOpt += ("A" + QString::number(n));         // max rate
+        cmdOpt += ("-A" + QString::number(n) + " ");         // max rate
     }
 
     //     maxConnections = 0;
@@ -3588,25 +3590,25 @@ void HTTraQt::cmdArgumentsOptions()
     GetProfile("MaxConn", n);
 
     if (n > 0) {
-        cmdOpt += ("%c" + QString::number(n));      // max connections
+        cmdOpt += ("-%c" + QString::number(n) + " ");      // max connections
         //         maxConnections = n;
     }
 
     GetProfile("MaxLinks", n);
 
     if (n > 0) {
-        cmdOpt += ("#L" + QString::number(n));         // max links
+        cmdOpt += ("-#L" + QString::number(n) + " ");         // max links
     }
 
     GetProfile("UseHTTPProxyForFTP", n);
 
     if (n > 0) {
-        cmdOpt += "%f";
+        cmdOpt += "-%f ";
     } else {
-        cmdOpt += "%f0";
+        cmdOpt += "-%f0 ";
     }
 
-    cmdOpt += "#f";  // flush
+//     cmdOpt += "#f";  // flush
 
     QString os;
     GetProfile("UserID", st);
@@ -3631,7 +3633,7 @@ void HTTraQt::cmdArgumentsOptions()
 
     if (st.length() > 0) {
         GetProfile("ProxyPort", n);
-        cmdOpt += (" -P " + st + ":" + QString::number(n));
+        cmdOpt += (" -P " + st + ":" + QString::number(n) + " ");
     }
 
     // lang iso
@@ -3644,7 +3646,7 @@ void HTTraQt::cmdArgumentsOptions()
             cmdOpt += ", en";
         }
 
-        cmdOpt += ", *\"";
+        cmdOpt += ", *\" ";
     }
 
     // end of lang
@@ -3667,16 +3669,16 @@ void HTTraQt::cmdArgumentsOptions()
         return;
     }
 
-    if (url.length() > 0) {
-        cmdOpt += " " + url;//+"\"";
+    if (url.length() > 0) { // ersetzen!
+        cmdOpt += " -w " + url;//+"\"";
     }
 
     if (urllist.length() > 0) {
-        cmdOpt += (" -%L \"" + urllist + "\"");
+        cmdOpt += (" -%L \"" + urllist + "\" ");
     }
 
     if (currentProject.length() > 0) {
-        cmdOpt += " -O1 \"" + currentWorkDir + "/" + currentProject + "/\"";
+        cmdOpt += " -O \"" + currentWorkDir + "/" + currentProject + "/\" ";
     }
 
     GetProfile("WildCardFilters", st);
@@ -3691,7 +3693,7 @@ void HTTraQt::cmdArgumentsOptions()
         GetProfile(("MIMEDefsExt" + a), st2);
 
         if (st1.length() > 0 && st2.length() > 0) {
-            cmdOpt += (" --assume " + st2 + "=" + st1);
+            cmdOpt += (" -%A" + st2 + " -%A" + st1 + " ");
         }
     }
 
