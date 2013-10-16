@@ -171,11 +171,12 @@ void OptionsTab::translate()
 void OptionsTab::onAddURL()
 {
     InsertUrlDialog* dUrl = new InsertUrlDialog(parent);
+
     //     dUrl->setFont(parent->systemFont);
-    if (dUrl->exec() == QDialog::Rejected){
+    if (dUrl->exec() == QDialog::Rejected) {
         return;
     }
-    
+
     QString urlString;
 
     if (dUrl->m_urllogin.length() == 0) {

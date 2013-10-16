@@ -357,7 +357,7 @@ HTTraQt::HTTraQt(QWidget* parent, Qt::WindowFlags flags)
     }
 
     currentLang = "English";
-    
+
     _singular = new QSharedMemory("HTTraQt", this);
 
 
@@ -486,13 +486,17 @@ HTTraQt::HTTraQt(QWidget* parent, Qt::WindowFlags flags)
             break;
         }
     }
+
 #if 0
-    if(checkInstanceRuns() == true){
-        int res = QMessageBox::question(0, "Warning", "Application already running\nDo you want to continue?", QMessageBox::Yes|QMessageBox::No);
-        if (res == QMessageBox::No){
+
+    if(checkInstanceRuns() == true) {
+        int res = QMessageBox::question(0, "Warning", "Application already running\nDo you want to continue?", QMessageBox::Yes | QMessageBox::No);
+
+        if (res == QMessageBox::No) {
             exit(-1);
         }
     }
+
 #endif
     setLangGUI();
 
@@ -1122,15 +1126,15 @@ void HTTraQt::loadOptionsFromFile()
 
 bool HTTraQt::checkInstanceRuns()
 {
-    if(_singular->attach(QSharedMemory::ReadOnly)){
-//         _singular->detach();
+    if(_singular->attach(QSharedMemory::ReadOnly)) {
+        //         _singular->detach();
         return false;
     }
- 
-    if(_singular->create(1)){
+
+    if(_singular->create(1)) {
         return true;
     }
- 
+
     return false;
 }
 
@@ -1930,9 +1934,10 @@ void HTTraQt::activatePage(int pageNum)
 
 HTTraQt::~HTTraQt()
 {
-    if(_singular->isAttached()){
+    if(_singular->isAttached()) {
         _singular->detach();
     }
+
     quit();
 }
 
@@ -3234,7 +3239,7 @@ void HTTraQt::cmdArgumentsOptions()
     if (urllist.length() > 0) {
         cmdOpt += (" -%L \"" + urllist + "\" ");
     }
-    
+
     GetProfile("Depth", n);
 
     if (n >= 0) {
@@ -3388,7 +3393,7 @@ void HTTraQt::cmdArgumentsOptions()
         if (n == 14) {   // i.O.
             GetProfile("BuildString", st);
             bld = ("-N \"" + st + "\"");
-//             cmdOpt += bld;
+            //             cmdOpt += bld;
         } else {
             if (n >= 0 && n <= 5) {
                 bld = "-N" + QString::number(n);
@@ -3400,9 +3405,10 @@ void HTTraQt::cmdArgumentsOptions()
                 bld = "-N199";
             }
         }
-	if (bld.length() > 0) {
-	    cmdOpt += (bld + " ");
-	}
+
+        if (bld.length() > 0) {
+            cmdOpt += (bld + " ");
+        }
     }
 
     GetProfile("Dos", n);
@@ -3425,15 +3431,16 @@ void HTTraQt::cmdArgumentsOptions()
     if (n == 0) {
         cmdOpt += "-%I0 ";
     } /*else {
+
         cmdOpt += "-%I ";
     }*/
-/*
-    GetProfile("HTMLFirst", n);
+    /*
+        GetProfile("HTMLFirst", n);
 
-    if (n == 1) {
-        cmdOpt += "-p7 ";
-    }
-*/
+        if (n == 1) {
+            cmdOpt += "-p7 ";
+        }
+    */
     QString filter;
     GetProfile("PrimaryScan", n);      // filter
 
@@ -3450,32 +3457,33 @@ void HTTraQt::cmdArgumentsOptions()
             filter = "-p7 ";
         }
     }
-/*
-    GetProfile("Travel", n);
 
-    if (n == 0) {
-        filter += "S";
-    } else if (n == 1) {
-        filter += "D";
-    } else if (n == 2) {
-        filter += "U";
-    } else if (n == 3) {
-        filter += "B";
-    }
+    /*
+        GetProfile("Travel", n);
 
-    //
-    GetProfile("GlobalTravel", n);
+        if (n == 0) {
+            filter += "S";
+        } else if (n == 1) {
+            filter += "D";
+        } else if (n == 2) {
+            filter += "U";
+        } else if (n == 3) {
+            filter += "B";
+        }
 
-    if (n == 0) {
-        filter += "a";
-    } else if (n == 1) {
-        filter += "d";
-    } else if (n == 2) {
-        filter += "l";
-    } else if (n == 3) {
-        filter += "e";
-    }
-*/
+        //
+        GetProfile("GlobalTravel", n);
+
+        if (n == 0) {
+            filter += "a";
+        } else if (n == 1) {
+            filter += "d";
+        } else if (n == 2) {
+            filter += "l";
+        } else if (n == 3) {
+            filter += "e";
+        }
+    */
     //
     GetProfile("RewriteLinks", n);
 
@@ -3504,25 +3512,26 @@ void HTTraQt::cmdArgumentsOptions()
     if (n > 0) {
         cmdOpt += ("-G" + QString::number(n) + " ");
     }
-/*
-    GetProfile("MaxHtml", n);
-    GetProfile("MaxOther", n1);
 
-    if (n > 0 ||  n1 > 0) {
-        cmdOpt += "-m ";
+    /*
+        GetProfile("MaxHtml", n);
+        GetProfile("MaxOther", n1);
 
-        if (n1 > 0) {
-            cmdOpt += QString::number(n);
-        } else {
-            cmdOpt += "0";
-        }
+        if (n > 0 ||  n1 > 0) {
+            cmdOpt += "-m ";
 
-        if (n > 0) {
-            cmdOpt += ("," + QString::number(n));
-        } else {
-            cmdOpt += ",0";
-        }
-    }*/
+            if (n1 > 0) {
+                cmdOpt += QString::number(n);
+            } else {
+                cmdOpt += "0";
+            }
+
+            if (n > 0) {
+                cmdOpt += ("," + QString::number(n));
+            } else {
+                cmdOpt += ",0";
+            }
+        }*/
 
     GetProfile("Sockets", n);
 
@@ -3531,6 +3540,7 @@ void HTTraQt::cmdArgumentsOptions()
     } else {
         maxProgressRows = 8;
     }
+
     cmdOpt += ("-c" + QString::number(n) + " ");
 
     GetProfile("TimeOut", n);
@@ -3564,7 +3574,7 @@ void HTTraQt::cmdArgumentsOptions()
         a += 2;
     }
 
-    if (a > 0 ){
+    if (a > 0 ) {
         cmdOpt += ("-H" + QString::number(a) + " ");
     }
 
@@ -3626,7 +3636,7 @@ void HTTraQt::cmdArgumentsOptions()
         cmdOpt += "-%f0 ";
     }
 
-//     cmdOpt += "#f";  // flush
+    //     cmdOpt += "#f";  // flush
 
     QString os;
     GetProfile("UserID", st);

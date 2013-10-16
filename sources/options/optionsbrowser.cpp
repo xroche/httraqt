@@ -35,7 +35,7 @@ optionsBrowser::optionsBrowser(QWidget* parent, Qt::WFlags fl)
 
     // s. http://www.useragentstring.com/pages/useragentstring.php
     QStringList strl, os;
-    
+
     strl << "Mozilla/5.0 (%s; rv:25.0) Gecko/20100101 Firefox/25.0"
          << "Mozilla/5.0 (%s; rv:24.0) Gecko/20100101 Firefox/24.0"
          << "Mozilla/5.0 (%s; rv:22.0) Gecko/20130405 Firefox/23.0"
