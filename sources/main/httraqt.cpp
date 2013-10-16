@@ -1366,7 +1366,7 @@ void HTTraQt::resetDefaultOptions()
         "RewriteLinks", INTEGER, 0
     };
     prOptions << (options) {
-        "Footer", TEXT, "<!-- Mirrored from %s%s by HTTraQt Website Copier/1.x [Karbofos 2010-2012] %s -->"
+        "Footer", TEXT, "<!-- Mirrored from %s%s by HTTraQt Website Copier/1.x [Karbofos 2010-2013] %s -->"
     };
     prOptions << (options) {
         "Cache", INTEGER, 1
@@ -3208,13 +3208,33 @@ void HTTraQt::cmdArgumentsOptions()
     if (choixdeb != 'W') {
         cmdOpt += "-q ";
     }
-/*
+
     if (choixdeb == '/') {
-        cmdOpt += "i";
+        cmdOpt += "-i ";
     } else if (choixdeb != '!') {
-        cmdOpt += choixdeb;
+        cmdOpt += ("-" + QString(choixdeb) + " ");
     }
-*/
+
+    QString url, urllist;
+    GetProfile("CurrentUrl", url);
+    url.replace("\n", " ");
+    url.simplified();
+
+    GetProfile("CurrentURLList", urllist);
+
+    if (url.length() == 0 && urllist.length() == 0) {
+        // nothong to download
+        return;
+    }
+
+    if (url.length() > 0) { // ersetzen!
+        cmdOpt += " " + url + " ";//+"\"";
+    }
+
+    if (urllist.length() > 0) {
+        cmdOpt += (" -%L \"" + urllist + "\" ");
+    }
+    
     GetProfile("Depth", n);
 
     if (n >= 0) {
@@ -3367,8 +3387,8 @@ void HTTraQt::cmdArgumentsOptions()
 
         if (n == 14) {   // i.O.
             GetProfile("BuildString", st);
-            bld = ("-N \"" + st + "\" -");
-            cmdOpt += bld;
+            bld = ("-N \"" + st + "\"");
+//             cmdOpt += bld;
         } else {
             if (n >= 0 && n <= 5) {
                 bld = "-N" + QString::number(n);
@@ -3379,12 +3399,10 @@ void HTTraQt::cmdArgumentsOptions()
             } else if (n == 13) {
                 bld = "-N199";
             }
-
-            if (bld.length() > 0) {
-                cmdOpt += bld;
-                cmdOpt += " ";
-            }
         }
+	if (bld.length() > 0) {
+	    cmdOpt += (bld + " ");
+	}
     }
 
     GetProfile("Dos", n);
@@ -3652,29 +3670,9 @@ void HTTraQt::cmdArgumentsOptions()
     // end of lang
 
     if (choixdeb == '!') {
-        cmdOpt += " --testlinks";
+        cmdOpt += " --testlinks ";
     } else if (choixdeb == 'Y') {
-        cmdOpt += " --mirrorlinks";
-    }
-
-    QString url, urllist;
-    GetProfile("CurrentUrl", url);
-    url.replace("\n", " ");
-    url.simplified();
-
-    GetProfile("CurrentURLList", urllist);
-
-    if (url.length() == 0 && urllist.length() == 0) {
-        // nothong to download
-        return;
-    }
-
-    if (url.length() > 0) { // ersetzen!
-        cmdOpt += " -w " + url;//+"\"";
-    }
-
-    if (urllist.length() > 0) {
-        cmdOpt += (" -%L \"" + urllist + "\" ");
+        cmdOpt += " --mirrorlinks ";
     }
 
     if (currentProject.length() > 0) {

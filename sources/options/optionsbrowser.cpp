@@ -117,7 +117,7 @@ optionsBrowser::optionsBrowser(QWidget* parent, Qt::WFlags fl)
     label1053_2->insertItems(0, os);
 
     QStringList footer;
-    footer << "<!-- Mirrored from %s%s by HTTraQt Website Copier/1.x [Karbofos 2010-2012] %s -->"
+    footer << "<!-- Mirrored from %s%s by HTTraQt Website Copier/1.x [Karbofos 2010-2013] %s -->"
            << "<!-- Page mirrored from %s%s, file %s. Archive date: %s -->"
            << "<!-- Mirrored by HTTrack Website Copier/3.x [XR/YP'2000] -->"
            << "<!-- Mirrored from %s%s by HTTrack Website Copier/3.x [XR/YP'2000] -->"
