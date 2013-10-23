@@ -32,27 +32,27 @@ optionsLimits::optionsLimits(QWidget* parent, Qt::WFlags fl)
 
     QStringList maxTime;
     maxTime << "" << "120" << "900" << "1800" << "3600" << "7200";
-    label1056->insertItems(0, maxTime);    // max time overall
+    limitsForm::label1056->insertItems(0, maxTime);    // max time overall
 
 
     QStringList maxTransferRate;
     maxTransferRate << "" << "500" << "2000" << "5000" << "25000" << "50000" << "100000" << "250000";
-    label1058->insertItems(0, maxTransferRate);   // max transfer rate
+    limitsForm::label1058->insertItems(0, maxTransferRate);   // max transfer rate
 
     QStringList connSec;
     connSec << "" << "1" << "2" << "4" << "8" << "16" << "32" << "64" << "128";
-    label1059->insertItems(0, connSec);    // max connections/sec
+    limitsForm::label1059->insertItems(0, connSec);    // max connections/sec
 
-    label1040->insertItems(0, connSec); // max depth
+    limitsForm::label1040->insertItems(0, connSec); // max depth
 
     QStringList extD;
     extD << "" << "0" << "1" << "2" << "4" << "8" << "16" << "32" << "64" << "128";
-    label1041->insertItems(0, extD); // max links
+    limitsForm::label1041->insertItems(0, extD); // max links
 
 
     QStringList maxLinks;
     maxLinks << "" << "100000" << "200000" << "1000000" << "5000000";
-    label1060->insertItems(0, maxLinks);    // max links
+    limitsForm::label1060->insertItems(0, maxLinks);    // max links
 
     opts = &((OptionsDialog*)(parentDialog))->_tabTextInfos;
 
@@ -68,64 +68,64 @@ void optionsLimits::initTextPoints()
 {
 
     *opts << (trWidgets) {
-        label1141, _MAX_FROM_ROOT, "", LABEL, NOTYPE, 0
+        limitsForm::label1141, _MAX_FROM_ROOT, "", LABEL, NOTYPE, 0
     };
     *opts << (trWidgets) {
-        label1143, _MAX_EXTERNAL, "", LABEL, NOTYPE, 0
+        limitsForm::label1143, _MAX_EXTERNAL, "", LABEL, NOTYPE, 0
     };
     *opts << (trWidgets) {
-        label1205, _MAX_SIZE_HTML, "", LABEL, NOTYPE, 0
+        limitsForm::label1205, _MAX_SIZE_HTML, "", LABEL, NOTYPE, 0
     };
     *opts << (trWidgets) {
-        label1209_2, _MAX_SIZE_NHTML, "", LABEL, NOTYPE, 0
+        limitsForm::label1209_2, _MAX_SIZE_NHTML, "", LABEL, NOTYPE, 0
     };
     *opts << (trWidgets) {
-        label1206, _SIZE_LIMIT, "", LABEL, NOTYPE, 0
+        limitsForm::label1206, _SIZE_LIMIT, "", LABEL, NOTYPE, 0
     };
     *opts << (trWidgets) {
-        label1210, _PAUSE_DOWN, "", LABEL, NOTYPE, 0
+        limitsForm::label1210, _PAUSE_DOWN, "", LABEL, NOTYPE, 0
     };
     *opts << (trWidgets) {
-        label1207, _MAX_TIME, "", LABEL, NOTYPE, 0
+        limitsForm::label1207, _MAX_TIME, "", LABEL, NOTYPE, 0
     };
     *opts << (trWidgets) {
-        label1208, _MAX_RATE, "", LABEL, NOTYPE, 0
+        limitsForm::label1208, _MAX_RATE, "", LABEL, NOTYPE, 0
     };
     *opts << (trWidgets) {
-        label1211, _MAX_CONN_SEC, "", LABEL, NOTYPE, 0
+        limitsForm::label1211, _MAX_CONN_SEC, "", LABEL, NOTYPE, 0
     };
     *opts << (trWidgets) {
-        label1212, _MAX_LINKS, "", LABEL, NOTYPE, 0
+        limitsForm::label1212, _MAX_LINKS, "", LABEL, NOTYPE, 0
     };
     *opts << (trWidgets) {
-        label1040, -1, "Depth", COMBOBOX, INTEGER, 0
+        limitsForm::label1040, -1, "Depth", COMBOBOX, INTEGER, 0
     };
     *opts << (trWidgets) {
-        label1041, -1, "ExtDepth", COMBOBOX, INTEGER, 0
+        limitsForm::label1041, -1, "ExtDepth", COMBOBOX, INTEGER, 0
     };
     *opts << (trWidgets) {
-        label1056, -1, "MaxTime", COMBOBOX, INTEGER, 0
+        limitsForm::label1056, -1, "MaxTime", COMBOBOX, INTEGER, 0
     };
     *opts << (trWidgets) {
-        label1058, -1, "MaxRate", COMBOBOX, INTEGER, 0
+        limitsForm::label1058, -1, "MaxRate", COMBOBOX, INTEGER, 0
     };
     *opts << (trWidgets) {
-        label1059, -1, "MaxConn", COMBOBOX, INTEGER, 0
+        limitsForm::label1059, -1, "MaxConn", COMBOBOX, INTEGER, 0
     };
     *opts << (trWidgets) {
-        label1060, -1, "MaxLinks", COMBOBOX, INTEGER, 0
+        limitsForm::label1060, -1, "MaxLinks", COMBOBOX, INTEGER, 0
     };
     *opts << (trWidgets) {
-        label1048_2, -1, "MaxHtml", EDITLINE, INTEGER, 0
+        limitsForm::label1048_2, -1, "MaxHtml", EDITLINE, INTEGER, 0
     };
     *opts << (trWidgets) {
-        label1066, -1, "MaxOther", EDITLINE, INTEGER, 0
+        limitsForm::label1066, -1, "MaxOther", EDITLINE, INTEGER, 0
     };
     *opts << (trWidgets) {
-        label1050, -1, "MaxAll", EDITLINE, INTEGER, 0
+        limitsForm::label1050, -1, "MaxAll", EDITLINE, INTEGER, 0
     };
     *opts << (trWidgets) {
-        label1051_2, -1, "MaxWait", EDITLINE, INTEGER, 0
+        limitsForm::label1051_2, -1, "MaxWait", EDITLINE, INTEGER, 0
     };
 }
 

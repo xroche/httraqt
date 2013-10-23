@@ -492,6 +492,7 @@ static const char *engText[] = {
     "Mirror waiting [%d seconds]", // 486
     "Error", // 487
     "Yes", // 488
+    "Build top Index", // 489
     ""
 };
 
@@ -985,5 +986,6 @@ static const char *engText[] = {
 #define _MIRRWAIT  486
 #define _ERR 487
 #define _YES 488
+#define _MAKE_TOPINDEX 489
 
 #endif

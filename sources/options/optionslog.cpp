@@ -32,7 +32,7 @@ optionsLog::optionsLog(QWidget* parent, Qt::WFlags fl)
 
     QString t = translateString(LISTDEF_9);
     QStringList sl = t.split("\n");
-    label1013->addItems(sl);
+    logForm::comboLogType->addItems(sl);
 
     opts = &((OptionsDialog*)(parentDialog))->_tabTextInfos;
 
@@ -48,22 +48,25 @@ optionsLog::~optionsLog()
 void optionsLog::initTextPoints()
 {
     *opts << (trWidgets) {
-        label1013, -1, "LogType", COMBOBOX, INTEGER, 0
+        logForm::comboLogType, -1, "LogType", COMBOBOX, INTEGER, 0
     };
     *opts << (trWidgets) {
-        label1030_2, _STORE_CACHE, "StoreAllInCache", CHECKBOX, BOOLEAN, 0
+        logForm::checkStoreAll, _STORE_CACHE, "StoreAllInCache", CHECKBOX, BOOLEAN, 0
     };
     *opts << (trWidgets) {
-        label1031_3, _NO_REDOWNLOAD, "NoRecatch", CHECKBOX, BOOLEAN, 0
+        logForm::checkNoRecatch, _NO_REDOWNLOAD, "NoRecatch", CHECKBOX, BOOLEAN, 0
     };
     *opts << (trWidgets) {
-        label1054_2, _CREATE_LOG, "Log", CHECKBOX, BOOLEAN, 0
+        logForm::checkLogFiles, _CREATE_LOG, "Log", CHECKBOX, BOOLEAN, 0
     };
     *opts << (trWidgets) {
-        label1025, _MAKE_INDEX, "Index", CHECKBOX, BOOLEAN, 0
+        logForm::checkMakeIndex, _MAKE_INDEX, "Index", CHECKBOX, BOOLEAN, 0
     };
     *opts << (trWidgets) {
-        label1026, _MAKE_WORD_INDEX, "WordIndex", CHECKBOX, BOOLEAN, 0
+        logForm::checkBuildTopIndex, _MAKE_TOPINDEX, "BuildTopIndex", CHECKBOX, BOOLEAN, 0
+    };
+    *opts << (trWidgets) {
+        logForm::checkMakeWordbase, _MAKE_WORD_INDEX, "WordIndex", CHECKBOX, BOOLEAN, 0
     };
 }
 

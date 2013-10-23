@@ -22,35 +22,22 @@
   <layout class="QGridLayout" name="gridLayout_2">
    <item row="0" column="0">
     <layout class="QGridLayout" name="gridLayout">
-     <item row="3" column="1">
-      <widget class="QComboBox" name="label1013"/>
-     </item>
-     <item row="2" column="0" colspan="2">
-      <widget class="QCheckBox" name="label1031_3">
-       <property name="text">
-        <string>Do not re-download locally erased files</string>
-       </property>
-       <property name="shortcut">
-        <string>Alt+Y</string>
-       </property>
-      </widget>
-     </item>
-     <item row="4" column="0" colspan="2">
-      <widget class="QCheckBox" name="label1025">
+     <item row="5" column="0" colspan="2">
+      <widget class="QCheckBox" name="checkMakeIndex">
        <property name="text">
         <string>Make an index</string>
        </property>
       </widget>
      </item>
-     <item row="5" column="0" colspan="2">
-      <widget class="QCheckBox" name="label1026">
+     <item row="6" column="0" colspan="2">
+      <widget class="QCheckBox" name="checkMakeWordbase">
        <property name="text">
         <string>Make a word database</string>
        </property>
       </widget>
      </item>
      <item row="3" column="0">
-      <widget class="QCheckBox" name="label1054_2">
+      <widget class="QCheckBox" name="checkLogFiles">
        <property name="text">
         <string>Create Log files</string>
        </property>
@@ -59,7 +46,7 @@
        </property>
       </widget>
      </item>
-     <item row="6" column="0" colspan="2">
+     <item row="7" column="0" colspan="2">
       <spacer name="verticalSpacer">
        <property name="orientation">
         <enum>Qt::Vertical</enum>
@@ -73,7 +60,7 @@
       </spacer>
      </item>
      <item row="1" column="0" colspan="2">
-      <widget class="QCheckBox" name="label1030_2">
+      <widget class="QCheckBox" name="checkStoreAll">
        <property name="text">
         <string>Store ALL files in cache</string>
        </property>
@@ -94,6 +81,26 @@
         </size>
        </property>
       </spacer>
+     </item>
+     <item row="3" column="1">
+      <widget class="QComboBox" name="comboLogType"/>
+     </item>
+     <item row="2" column="0" colspan="2">
+      <widget class="QCheckBox" name="checkNoRecatch">
+       <property name="text">
+        <string>Do not re-download locally erased files</string>
+       </property>
+       <property name="shortcut">
+        <string>Alt+Y</string>
+       </property>
+      </widget>
+     </item>
+     <item row="4" column="0">
+      <widget class="QCheckBox" name="checkBuildTopIndex">
+       <property name="text">
+        <string>Build top index</string>
+       </property>
+      </widget>
      </item>
     </layout>
    </item>

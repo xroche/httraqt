@@ -35,11 +35,11 @@ optionsSpider::optionsSpider(QWidget* parent, Qt::WFlags fl)
 
     t = translateString(LISTDEF_7);
     sl = t.split("\n");
-    label1238->addItems(sl);
+    spiderForm::label1238->addItems(sl);
 
     t = translateString(LISTDEF_8);
     sl = t.split("\n");
-    label1033_2->addItems(sl);
+    spiderForm::label1033_2->addItems(sl);
 
     opts = &((OptionsDialog*)(parentDialog))->_tabTextInfos;
 
@@ -54,34 +54,34 @@ optionsSpider::~optionsSpider()
 void optionsSpider::initTextPoints()
 {
     *opts << (trWidgets) {
-        label1245, _CHECK_DOC_TYPE, "", LABEL, NOTYPE, 0
+        spiderForm::label1245, _CHECK_DOC_TYPE, "", LABEL, NOTYPE, 0
     };
     *opts << (trWidgets) {
-        label1256, _SPIDER, "", LABEL, NOTYPE, 0
+        spiderForm::label1256, _SPIDER, "", LABEL, NOTYPE, 0
     };
     *opts << (trWidgets) {
-        label1237, _ACCEPT_COOK, "Cookies", CHECKBOX, BOOLEAN, 0
+        spiderForm::label1237, _ACCEPT_COOK, "Cookies", CHECKBOX, BOOLEAN, 0
     };
     *opts << (trWidgets) {
-        label1239, _PARSE_JAVA, "ParseJava", CHECKBOX, BOOLEAN, 0
+        spiderForm::label1239, _PARSE_JAVA, "ParseJava", CHECKBOX, BOOLEAN, 0
     };
     *opts << (trWidgets) {
-        label1242, _UPDATE_HACK, "UpdateHack", CHECKBOX, BOOLEAN, 0
+        spiderForm::label1242, _UPDATE_HACK, "UpdateHack", CHECKBOX, BOOLEAN, 0
     };
     *opts << (trWidgets) {
-        label1243, _URL_HACK, "URLHack", CHECKBOX, BOOLEAN, 0
+        spiderForm::label1243, _URL_HACK, "URLHack", CHECKBOX, BOOLEAN, 0
     };
     *opts << (trWidgets) {
-        label1241, _TOL_REQ, "TolerantRequests", CHECKBOX, BOOLEAN, 0
+        spiderForm::label1241, _TOL_REQ, "TolerantRequests", CHECKBOX, BOOLEAN, 0
     };
     *opts << (trWidgets) {
-        label1240, _FORCE_OLD, "HTTP10", CHECKBOX, BOOLEAN, 0
+        spiderForm::label1240, _FORCE_OLD, "HTTP10", CHECKBOX, BOOLEAN, 0
     };
     *opts << (trWidgets) {
-        label1238, -1, "CheckType", COMBOBOX, INTEGER, 0
+        spiderForm::label1238, -1, "CheckType", COMBOBOX, INTEGER, 0
     };
     *opts << (trWidgets) {
-        label1033_2, -1, "FollowRobotsTxt", COMBOBOX, INTEGER, 0
+        spiderForm::label1033_2, -1, "FollowRobotsTxt", COMBOBOX, INTEGER, 0
     };
 }
 

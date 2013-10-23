@@ -1457,6 +1457,9 @@ void HTTraQt::resetDefaultOptions()
         "Index", INTEGER, 1
     };
     prOptions << (options) {
+        "BuildTopIndex", INTEGER, 1
+    };
+    prOptions << (options) {
         "WordIndex", INTEGER, 0
     };
     prOptions << (options) {
@@ -3214,6 +3217,14 @@ void HTTraQt::cmdArgumentsOptions()
         cmdOpt += "-q ";
     }
 
+    GetProfile("BuildTopIndex", n);
+
+    if (n == 0) {
+        cmdOpt += "-%i0 ";
+    } else {
+        cmdOpt += "-%i ";
+    }
+
     if (choixdeb == '/') {
         cmdOpt += "-i ";
     } else if (choixdeb != '!') {
@@ -3664,6 +3675,7 @@ void HTTraQt::cmdArgumentsOptions()
         cmdOpt += (" -P " + st + ":" + QString::number(n) + " ");
     }
 
+#if 0
     // lang iso
     QString lng_iso = selectedLang;//translateString("LANGUAGE_ISO");
 
@@ -3677,6 +3689,7 @@ void HTTraQt::cmdArgumentsOptions()
         cmdOpt += ", *\" ";
     }
 
+#endif
     // end of lang
 
     if (choixdeb == '!') {

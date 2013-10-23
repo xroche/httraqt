@@ -43,40 +43,40 @@ optionsProxy::~optionsProxy()
 void optionsProxy::initTextPoints()
 {
     *opts << (trWidgets) {
-        label1223, _PROX_ADDR, "", LABEL, NOTYPE, 0
+        proxyForm::label1223, _PROX_ADDR, "", LABEL, NOTYPE, 0
     };
     *opts << (trWidgets) {
-        label1224, _PRIM_SCAN, "", LABEL, NOTYPE, 0
+        proxyForm::label1224, _PRIM_SCAN, "", LABEL, NOTYPE, 0
     };
     *opts << (trWidgets) {
-        groupBox_2, _PROX_PORT, "", GROUPBOX, NOTYPE, 0
+        proxyForm::groupBox_2, _PROX_PORT, "", GROUPBOX, NOTYPE, 0
     };
     *opts << (trWidgets) {
-        label1223, _LOGIN, "", LABEL, NOTYPE, 0
+        proxyForm::label1223, _LOGIN, "", LABEL, NOTYPE, 0
     };
     *opts << (trWidgets) {
-        label1224, _PROX_PORT, "", LABEL, NOTYPE, 0
+        proxyForm::label1224, _PROX_PORT, "", LABEL, NOTYPE, 0
     };
     *opts << (trWidgets) {
-        label1227, _PASS, "", LABEL, NOTYPE, 0
+        proxyForm::label1227, _PASS, "", LABEL, NOTYPE, 0
     };
     *opts << (trWidgets) {
-        label1274, _HIDE_PASS, "", CHECKBOX, NOTYPE, 0
+        proxyForm::label1274, _HIDE_PASS, "", CHECKBOX, NOTYPE, 0
     };
     *opts << (trWidgets) {
-        label1021_4, _USE_PROXY, "UseHTTPProxyForFTP", CHECKBOX, BOOLEAN, 0
+        proxyForm::label1021_4, _USE_PROXY, "UseHTTPProxyForFTP", CHECKBOX, BOOLEAN, 0
     };
     *opts << (trWidgets) {
-        label1036_2, -1, "Proxy", EDITLINE, TEXT, ""
+        proxyForm::label1036_2, -1, "Proxy", EDITLINE, TEXT, ""
     };
     *opts << (trWidgets) {
-        label1222, -1, "ProxyPort", EDITLINE, TEXT, ""
+        proxyForm::label1222, -1, "ProxyPort", EDITLINE, TEXT, ""
     };
     *opts << (trWidgets) {
-        label1038_2, -1, "ProxyLogin", EDITLINE, TEXT, ""
+        proxyForm::label1038_2, -1, "ProxyLogin", EDITLINE, TEXT, ""
     };
     *opts << (trWidgets) {
-        label1039, -1, "ProxyPass", EDITLINE, TEXT, ""
+        proxyForm::label1039, -1, "ProxyPass", EDITLINE, TEXT, ""
     };
 }
 

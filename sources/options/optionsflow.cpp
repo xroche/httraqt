@@ -39,15 +39,15 @@ optionsFlow::optionsFlow(QWidget* parent, Qt::WFlags fl)
         connections << QString::number(i);
     }
 
-    label1051->insertItems(0, connections);
+    flowForm::label1051->insertItems(0, connections);
 
     QStringList timeout;
     timeout << "" << "30" << "60" << "120" << "180" << "300" << "600" << "1200";
-    label1052->insertItems(0, timeout);
+    flowForm::label1052->insertItems(0, timeout);
 
     QStringList retries;
     retries << "" << "0" << "1" << "2" << "3" << "6";
-    label1057->insertItems(0, retries);
+    flowForm::label1057->insertItems(0, retries);
 
     opts = &((OptionsDialog*)(parentDialog))->_tabTextInfos;
 
@@ -63,37 +63,37 @@ optionsFlow::~optionsFlow()
 void optionsFlow::initTextPoints()
 {
     *opts << (trWidgets) {
-        label1201_2, _NR_CONN, "", LABEL, NOTYPE, 0
+        flowForm::label1201_2, _NR_CONN, "", LABEL, NOTYPE, 0
     };
     *opts << (trWidgets) {
-        label1290, _TIMEOUTS, "", LABEL, NOTYPE, 0
+        flowForm::label1290, _TIMEOUTS, "", LABEL, NOTYPE, 0
     };
     *opts << (trWidgets) {
-        label1203, _RETRIES, "", LABEL, NOTYPE, 0
+        flowForm::label1203, _RETRIES, "", LABEL, NOTYPE, 0
     };
     *opts << (trWidgets) {
-        label1202_2, _MIN_RATE, "", LABEL, NOTYPE, 0
+        flowForm::label1202_2, _MIN_RATE, "", LABEL, NOTYPE, 0
     };
     *opts << (trWidgets) {
-        label1055, -1, "RateOut", EDITLINE, INTEGER, 0
+        flowForm::label1055, -1, "RateOut", EDITLINE, INTEGER, 0
     };
     *opts << (trWidgets) {
-        label1051, -1, "Sockets", COMBOBOX, INTEGER, 0
+        flowForm::label1051, -1, "Sockets", COMBOBOX, INTEGER, 0
     };
     *opts << (trWidgets) {
-        label1052, -1, "TimeOut", COMBOBOX, INTEGER, 0
+        flowForm::label1052, -1, "TimeOut", COMBOBOX, INTEGER, 0
     };
     *opts << (trWidgets) {
-        label1057, -1, "Retry", COMBOBOX, INTEGER, 0
+        flowForm::label1057, -1, "Retry", COMBOBOX, INTEGER, 0
     };
     *opts << (trWidgets) {
-        label1033, _KEEP_ALIVE, "KeepAlive", CHECKBOX, BOOLEAN, 0
+        flowForm::label1033, _KEEP_ALIVE, "KeepAlive", CHECKBOX, BOOLEAN, 0
     };
     *opts << (trWidgets) {
-        label1031_2, _CANCEL_TIMEOUT, "RemoveTimeout", CHECKBOX, BOOLEAN, 0
+        flowForm::label1031_2, _CANCEL_TIMEOUT, "RemoveTimeout", CHECKBOX, BOOLEAN, 0
     };
     *opts << (trWidgets) {
-        label1032, _CANCEL_SLOW, "RemoveRateout", CHECKBOX, BOOLEAN, 0
+        flowForm::label1032, _CANCEL_SLOW, "RemoveRateout", CHECKBOX, BOOLEAN, 0
     };
 }
 

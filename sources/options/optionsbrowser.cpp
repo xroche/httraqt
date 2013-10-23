@@ -87,7 +87,7 @@ optionsBrowser::optionsBrowser(QWidget* parent, Qt::WFlags fl)
          //          << QString(PROGRAM_NAME + " " + PROGRAM_VERSION)
          << QString().sprintf(PROGRAM_FULL_NAME, HTTQTVERSION) + " (offline browser; web mirror utility)";
 
-    label1053->insertItems(0, strl);
+    browserForm::label1053->insertItems(0, strl);
     //     selectOnCombo ( *label1053, strl, "UserID" );
 
     os << "X11; U; Linux i686; I"
@@ -114,7 +114,7 @@ optionsBrowser::optionsBrowser(QWidget* parent, Qt::WFlags fl)
        << "OS/2"
        << "Cray; I; OrganicOS 9.7.42beta-27";
 
-    label1053_2->insertItems(0, os);
+    browserForm::label1053_2->insertItems(0, os);
 
     QStringList footer;
     footer << "<!-- Mirrored from %s%s by HTTraQt Website Copier/1.x [Karbofos 2010-2013] %s -->"
@@ -125,7 +125,7 @@ optionsBrowser::optionsBrowser(QWidget* parent, Qt::WFlags fl)
            << "<!-- Mirrored by: HTTrack Website Copier/3.x. Site: %s. File: %s. Date: %s -->"
            << "";
 
-    label1054->addItems(footer);
+    browserForm::label1054->addItems(footer);
 
     opts = &((OptionsDialog*)(parentDialog))->_tabTextInfos;
 
@@ -139,22 +139,22 @@ optionsBrowser::~optionsBrowser()
 void optionsBrowser::initTextPoints()
 {
     *opts << (trWidgets) {
-        label1196, _BROWS_ID, "", LABEL, NOTYPE, 0
+        browserForm::label1196, _BROWS_ID, "", LABEL, NOTYPE, 0
     };
     *opts << (trWidgets) {
-        label1196_2, _OS_ID, "", LABEL, NOTYPE, 0
+        browserForm::label1196_2, _OS_ID, "", LABEL, NOTYPE, 0
     };
     *opts << (trWidgets) {
-        label1197, _HTML_FOOT, "", LABEL, NOTYPE, 0
+        browserForm::label1197, _HTML_FOOT, "", LABEL, NOTYPE, 0
     };
     *opts << (trWidgets) {
-        label1053, -1, "UserID", COMBOBOX, TEXT, ""
+        browserForm::label1053, -1, "UserID", COMBOBOX, TEXT, ""
     };
     *opts << (trWidgets) {
-        label1053_2, -1, "osID", COMBOBOX, TEXT, ""
+        browserForm::label1053_2, -1, "osID", COMBOBOX, TEXT, ""
     };
     *opts << (trWidgets) {
-        label1054, -1, "Footer", COMBOBOX, TEXT, ""
+        browserForm::label1054, -1, "Footer", COMBOBOX, TEXT, ""
     };
 }
 

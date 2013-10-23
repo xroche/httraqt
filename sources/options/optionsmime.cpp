@@ -33,8 +33,8 @@ optionsMime::optionsMime(QWidget* parent, Qt::WFlags fl)
     QStringList htmlMime;
     htmlMime << "" << "text/html" << "text/text" << "image/gif" << "image/jpeg" << "image/png" << "application/x-zip" << "application/x-tar.gz" << "application/x-rar" << "application/x-mp3" << "application/x-mov" << "application/octet-stream";
 
-    ident << ident01 << ident02 << ident03 << ident04 << ident05 << ident06 << ident07 << ident08;
-    mime << mime01 << mime02 << mime03 << mime04 << mime05 << mime06 << mime07 << mime08;
+    ident << mimeForm::ident01 << mimeForm::ident02 << mimeForm::ident03 << mimeForm::ident04 << mimeForm::ident05 << mimeForm::ident06 << mimeForm::ident07 << mimeForm::ident08;
+    mime << mimeForm::mime01 << mimeForm::mime02 << mimeForm::mime03 << mimeForm::mime04 << mimeForm::mime05 << mimeForm::mime06 << mimeForm::mime07 << mimeForm::mime08;
 
     for (int i = 0; i < ident.size(); i++) {
         ident[i]->insertItems(0, htmlMime);
@@ -65,13 +65,13 @@ optionsMime::~optionsMime()
 void optionsMime::initTextPoints()
 {
     *opts << (trWidgets) {
-        groupBox_3, _MIME_ASSOC, "", GROUPBOX, NOTYPE, 0
+        mimeForm::groupBox_3, _MIME_ASSOC, "", GROUPBOX, NOTYPE, 0
     };
     *opts << (trWidgets) {
-        label1294, _FILE_TYPES, "", LABEL, NOTYPE, 0
+        mimeForm::label1294, _FILE_TYPES, "", LABEL, NOTYPE, 0
     };
     *opts << (trWidgets) {
-        label1295, _MIME_ID, "", LABEL, NOTYPE, 0
+        mimeForm::label1295, _MIME_ID, "", LABEL, NOTYPE, 0
     };
 
     for (int i = 0; i < 8; i++) {

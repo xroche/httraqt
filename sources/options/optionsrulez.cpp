@@ -33,17 +33,17 @@ optionsRulez::optionsRulez(QWidget* parent, Qt::WFlags fl)
 
     QString t = translateString(LISTDEF_1);
     QStringList sl = t.split("\n");
-    comboBox2008->addItems(sl);
+    rulezForm::comboBox2008->addItems(sl);
 
     ext[0] = "+*.odt +*.tex +*.pdf +*.doc +*.docx +*.rtf +*.txt +*.ps";
     ext[1] = "+*.gif +*.jpg +*.png +*.jpeg +*.ico +*.tif +*.bmp";
     ext[2] = "+*.zip +*.tar +*.tgz +*.gz +*.rar +*.z +*.exe +*.7z";
     ext[3] = "+*.mov +*.mpg +*.mpeg +*.avi +*.asf +*.mp3 +*.mp2 +*.rm +*.wav +*.vob +*.mkv +*.qt +*.swf +*.vid +*.ac3 +*.wma +*.wmv";
 
-    chk[0] = label1023_2;
-    chk[1] = label1021_3;
-    chk[2] = label1022_2;
-    chk[3] = label1023;
+    chk[0] = rulezForm::label1023_2;
+    chk[1] = rulezForm::label1021_3;
+    chk[2] = rulezForm::label1022_2;
+    chk[3] = rulezForm::label1023;
 
     //     setScanRulezToGUI();
 
@@ -51,10 +51,10 @@ optionsRulez::optionsRulez(QWidget* parent, Qt::WFlags fl)
         connect(chk[i], SIGNAL(clicked()), this, SLOT(onInc()));
     }
 
-    connect(label1094, SIGNAL(clicked()), this, SLOT(onIncludedLinks()));
-    connect(label1093, SIGNAL(clicked()), this, SLOT(onExcludedLinks()));
+    connect(rulezForm::label1094, SIGNAL(clicked()), this, SLOT(onIncludedLinks()));
+    connect(rulezForm::label1093, SIGNAL(clicked()), this, SLOT(onExcludedLinks()));
 
-    connect(scanList, SIGNAL(textChanged()), this, SLOT(setScanRulezToGUI()));
+    connect(rulezForm::scanList, SIGNAL(textChanged()), this, SLOT(setScanRulezToGUI()));
 
     opts = &((OptionsDialog*)(parentDialog))->_tabTextInfos;
 
@@ -70,34 +70,34 @@ optionsRulez::~optionsRulez()
 void optionsRulez::initTextPoints()
 {
     *opts << (trWidgets) {
-        label1197_2, _USE_WILDCARDS, "", LABEL, NOTYPE, 0
+        rulezForm::label1197_2, _USE_WILDCARDS, "", LABEL, NOTYPE, 0
     };
     *opts << (trWidgets) {
-        textLabel1, _CRITERION, "", LABEL, NOTYPE, 0
+        rulezForm::textLabel1, _CRITERION, "", LABEL, NOTYPE, 0
     };
     *opts << (trWidgets) {
-        textLabel2, _STRING, "", LABEL, NOTYPE, 0
+        rulezForm::textLabel2, _STRING, "", LABEL, NOTYPE, 0
     };
     *opts << (trWidgets) {
-        label1198, _TIP_GIF, "", LABEL, NOTYPE, 0
+        rulezForm::label1198, _TIP_GIF, "", LABEL, NOTYPE, 0
     };
     *opts << (trWidgets) {
-        scanList, -1, engText[_CARD_FILTER], TEXTEDIT, TEXT, ""
+        rulezForm::scanList, -1, engText[_CARD_FILTER], TEXTEDIT, TEXT, ""
     };
     *opts << (trWidgets) {
-        groupAddScan, _ADD_SCAN_RULE, "", GROUPBOX, NOTYPE, 0
+        rulezForm::groupAddScan, _ADD_SCAN_RULE, "", GROUPBOX, NOTYPE, 0
     };
     *opts << (trWidgets) {
-        label1023_2, _DOCUMENTS, "", CHECKBOX, TEXT, 0
+        rulezForm::label1023_2, _DOCUMENTS, "", CHECKBOX, TEXT, 0
     };
     *opts << (trWidgets) {
-        label1022_2, _ARCHIVES, "", CHECKBOX, TEXT, 0
+        rulezForm::label1022_2, _ARCHIVES, "", CHECKBOX, TEXT, 0
     };
     *opts << (trWidgets) {
-        label1021_3, _IMAGES, "", CHECKBOX, TEXT, 0
+        rulezForm::label1021_3, _IMAGES, "", CHECKBOX, TEXT, 0
     };
     *opts << (trWidgets) {
-        label1023, _MULTIMEDIA, "", CHECKBOX, TEXT, 0
+        rulezForm::label1023, _MULTIMEDIA, "", CHECKBOX, TEXT, 0
     };
 }
 
@@ -105,15 +105,15 @@ void optionsRulez::initTextPoints()
 void optionsRulez::setScanRulezToGUI()
 {
     QString st;
-    disconnect(scanList, SIGNAL(textChanged()), this, SLOT(setScanRulezToGUI()));
-    st = scanList->toPlainText();
+    disconnect(rulezForm::scanList, SIGNAL(textChanged()), this, SLOT(setScanRulezToGUI()));
+    st = rulezForm::scanList->toPlainText();
 
     // set the widgets
     for (int i = 0; i < 4; i++) {
         detectTypeInc(st, i);
     }
 
-    connect(scanList, SIGNAL(textChanged()), this, SLOT(setScanRulezToGUI()));
+    connect(rulezForm::scanList, SIGNAL(textChanged()), this, SLOT(setScanRulezToGUI()));
 }
 
 
@@ -136,7 +136,7 @@ void optionsRulez::detectTypeInc(const QString &st, int i)
 
 void optionsRulez::onInc()
 {
-    QString editString = scanList->toPlainText();
+    QString editString = rulezForm::scanList->toPlainText();
     int pos = 0;
 
     for (; pos < 4; pos++) {
@@ -161,21 +161,21 @@ void optionsRulez::onInc()
         }
     }
 
-    scanList->setText(editString);
+    rulezForm::scanList->setText(editString);
 }
 
 
 void optionsRulez::onExcludedLinks()
 {
-    int action = comboBox2008->currentIndex();
+    int action = rulezForm::comboBox2008->currentIndex();
     QString act;
-    QString le = lineEdit356->text();
+    QString le = rulezForm::lineEdit356->text();
 
     if (le == "") {
         return;
     }
 
-    disconnect(scanList, SIGNAL(textChanged()), this, SLOT(setScanRulezToGUI()));
+    disconnect(rulezForm::scanList, SIGNAL(textChanged()), this, SLOT(setScanRulezToGUI()));
 
     if (le.indexOf("*.") >= 0) {
         le.remove("*.");
@@ -230,7 +230,7 @@ void optionsRulez::onExcludedLinks()
 
     QString editor;
 
-    editor = scanList->toPlainText();
+    editor = rulezForm::scanList->toPlainText();
 
     if (editor.contains("+" + act + " ") == true) {
         editor.remove("+" + act + " ");
@@ -242,25 +242,25 @@ void optionsRulez::onExcludedLinks()
 
     editor = "-" + act + + " " + editor;
 
-    scanList->setText(editor);
+    rulezForm::scanList->setText(editor);
 
-    connect(scanList, SIGNAL(textChanged()), this, SLOT(setScanRulezToGUI()));
+    connect(rulezForm::scanList, SIGNAL(textChanged()), this, SLOT(setScanRulezToGUI()));
 
-    lineEdit356->setText("");
+    rulezForm::lineEdit356->setText("");
 }
 
 
 void optionsRulez::onIncludedLinks()
 {
-    int action = comboBox2008->currentIndex();
-    QString le = lineEdit356->text();
+    int action = rulezForm::comboBox2008->currentIndex();
+    QString le = rulezForm::lineEdit356->text();
     QString act;
 
     if (le == "") {
         return;
     }
 
-    disconnect(scanList, SIGNAL(textChanged()), this, SLOT(setScanRulezToGUI()));
+    disconnect(rulezForm::scanList, SIGNAL(textChanged()), this, SLOT(setScanRulezToGUI()));
 
     if (le.indexOf("*.") >= 0) {
         le.remove("*.");
@@ -315,7 +315,7 @@ void optionsRulez::onIncludedLinks()
 
     QString editor;
 
-    editor = scanList->toPlainText();
+    editor = rulezForm::scanList->toPlainText();
 
     if (editor.contains("+" + act + " ") == true) {
         editor.remove("+" + act + " ");
@@ -327,11 +327,11 @@ void optionsRulez::onIncludedLinks()
 
     editor = "+" + act + + " " + editor;
 
-    scanList->setText(editor);
+    rulezForm::scanList->setText(editor);
 
-    connect(scanList, SIGNAL(textChanged()), this, SLOT(setScanRulezToGUI()));
+    connect(rulezForm::scanList, SIGNAL(textChanged()), this, SLOT(setScanRulezToGUI()));
 
-    lineEdit356->setText("");
+    rulezForm::lineEdit356->setText("");
 }
 
 /*$SPECIALIZATION$*/

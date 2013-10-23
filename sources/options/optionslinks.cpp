@@ -43,16 +43,16 @@ void optionsLinks::initTextPoints()
 {
 
     *opts << (trWidgets) {
-        label1023, _ALL_LINKS_MATCH, "ParseAll", CHECKBOX, BOOLEAN, 0
+        linksForm::label1023, _ALL_LINKS_MATCH, "ParseAll", CHECKBOX, BOOLEAN, 0
     };
     *opts << (trWidgets) {
-        label1022, _GET_NHTML, "Near", CHECKBOX, BOOLEAN, 0
+        linksForm::label1022, _GET_NHTML, "Near", CHECKBOX, BOOLEAN, 0
     };
     *opts << (trWidgets) {
-        label1021, _TEST_LINKS, "Test", CHECKBOX, BOOLEAN, 0
+        linksForm::label1021, _TEST_LINKS, "Test", CHECKBOX, BOOLEAN, 0
     };
     *opts << (trWidgets) {
-        label1024, _GET_HTML_FIRST, "HTMLFirst", CHECKBOX, BOOLEAN, 0
+        linksForm::label1024, _GET_HTML_FIRST, "HTMLFirst", CHECKBOX, BOOLEAN, 0
     };
 }
 
