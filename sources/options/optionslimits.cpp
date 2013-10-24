@@ -59,6 +59,7 @@ optionsLimits::optionsLimits(QWidget* parent, Qt::WFlags fl)
     initTextPoints();
 }
 
+
 optionsLimits::~optionsLimits()
 {
 }

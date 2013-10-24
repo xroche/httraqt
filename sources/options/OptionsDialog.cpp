@@ -276,9 +276,10 @@ void OptionsDialog::setToGUI()
                 break;
             }
 
-            case BUTTON:
+            case BUTTON: {
                 ((QPushButton*)(*ivec).wg)->setText(translateString((*ivec).gui_ID));
                 break;
+            }
 
             case CHECKBOX: {
                 if ((*ivec).opttype == TEXT) {
@@ -346,11 +347,12 @@ void OptionsDialog::setToGUI()
                 break;
             }
 
-            case RADIO:
+            case RADIO: {
                 ((QRadioButton*)(*ivec).wg)->setText(translateString((*ivec).gui_ID));
                 break;
+            }
 
-            case EDITLINE: // no translate for edit widget
+            case EDITLINE: {// no translate for edit widget
 
                 if ((*ivec).opttype == INTEGER) {
                     ((QLineEdit*)(*ivec).wg)->setText(QString::number((*ivec).value.toInt()));
@@ -361,9 +363,11 @@ void OptionsDialog::setToGUI()
                 }
 
                 break;
+            }
         }
     }
 }
+
 
 void OptionsDialog::onHelp()
 {

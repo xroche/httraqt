@@ -1248,6 +1248,7 @@ void HTTraQt::getOptions()
         }
     }
 
+    SetProfile("MaxTime", -1);
     OptionsDialog *oDia = new OptionsDialog(this);
 
     delete oDia;
@@ -1259,7 +1260,7 @@ void HTTraQt::resetDefaultOptions()
     prOptions.clear();
 
     prOptions << (options) {
-        "Near", INTEGER, 0
+        "Near", INTEGER, 1
     };
     prOptions << (options) {
         "ParseAll", INTEGER, 1
@@ -1319,7 +1320,7 @@ void HTTraQt::resetDefaultOptions()
         "MaxWait", INTEGER, 0
     };
     prOptions << (options) {
-        "MaxTime", INTEGER, 120
+        "MaxTime", INTEGER, -1
     };
     prOptions << (options) {
         "MaxRate", INTEGER, -1
@@ -1349,7 +1350,7 @@ void HTTraQt::resetDefaultOptions()
         "UseHTTPProxyForFTP", INTEGER, 0
     };
     prOptions << (options) {
-        "PrimaryScan", INTEGER, 3
+        "PrimaryScan", INTEGER, 4
     };
     prOptions << (options) {
         "Debug", INTEGER, 0
@@ -2834,7 +2835,7 @@ void HTTraQt::profile_decode(QString& from)
 }
 
 
-void HTTraQt::SetProfile(QString variName, int &val)
+void HTTraQt::SetProfile(QString variName, int val)
 {
     QVector<options>::iterator iopt;
 
@@ -2856,7 +2857,7 @@ void HTTraQt::SetProfile(QString variName, int &val)
 }
 
 
-void  HTTraQt::SetProfile(QString variName, QString &val)
+void  HTTraQt::SetProfile(QString variName, const QString &val)
 {
     QVector<options>::iterator iopt;
 
@@ -3124,7 +3125,7 @@ void HTTraQt::gOptions(bool dialog)
     // maxtime
     GetProfile("MaxTime", n);
 
-    if (n >= 0) {
+    if (n > 0) {
         opt->maxtime = n;
     } else {
         opt->maxtime = -1;
@@ -3469,32 +3470,32 @@ void HTTraQt::cmdArgumentsOptions()
         }
     }
 
-    /*
-        GetProfile("Travel", n);
 
-        if (n == 0) {
-            filter += "S";
-        } else if (n == 1) {
-            filter += "D";
-        } else if (n == 2) {
-            filter += "U";
-        } else if (n == 3) {
-            filter += "B";
-        }
+    GetProfile("Travel", n);
 
-        //
-        GetProfile("GlobalTravel", n);
+    if (n == 0) {
+        filter += "-S ";
+    } else if (n == 1) {
+        filter += "-D ";
+    } else if (n == 2) {
+        filter += "-U ";
+    } else if (n == 3) {
+        filter += "-B ";
+    }
 
-        if (n == 0) {
-            filter += "a";
-        } else if (n == 1) {
-            filter += "d";
-        } else if (n == 2) {
-            filter += "l";
-        } else if (n == 3) {
-            filter += "e";
-        }
-    */
+    //
+    GetProfile("GlobalTravel", n);
+
+    if (n == 0) {
+        filter += "-a ";
+    } else if (n == 1) {
+        filter += "-d ";
+    } else if (n == 2) {
+        filter += "-l ";
+    } else if (n == 3) {
+        filter += "-e ";
+    }
+
     //
     GetProfile("RewriteLinks", n);
 
@@ -3614,7 +3615,7 @@ void HTTraQt::cmdArgumentsOptions()
     //
     GetProfile("MaxTime", n);
 
-    if (n >= 0) {
+    if (n > 0) {
         cmdOpt += ("-E" + QString::number(n) + " ");         // max timeout
     }
 

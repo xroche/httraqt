@@ -157,8 +157,8 @@ class HTTraQt: public QMainWindow, public Ui_MainWindow
         void writeSettings(bool global);
         void writeGUISettings(void);
 
-        void SetProfile(QString variName, int &val);
-        void SetProfile(QString variName, QString &val);
+        void SetProfile(QString variName, int val);
+        void SetProfile(QString variName, const QString &val);
 
         void GetProfile(QString variName, int &val);
         void GetProfile(QString variName, QString &val);
