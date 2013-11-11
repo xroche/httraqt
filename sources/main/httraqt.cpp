@@ -1069,6 +1069,8 @@ void HTTraQt::saveOptions(QSettings *s, bool gl)
             s->setValue((*iopt).name, (*iopt).value.toInt());
         }
     }
+
+    s->sync();
 }
 
 
@@ -1281,13 +1283,13 @@ void HTTraQt::resetDefaultOptions()
         "NoErrorPages", INTEGER, 0
     };
     prOptions << (options) {
-        "NoExternalPages", INTEGER, 0
+        "NoExternalPages", INTEGER, 1
     };
     prOptions << (options) {
         "NoPwdInPages", INTEGER, 0
     };
     prOptions << (options) {
-        "NoQueryStrings", INTEGER, 0
+        "NoQueryStrings", INTEGER, 1
     };
     prOptions << (options) {
         "NoPurgeOldFiles", INTEGER, 0
@@ -1383,7 +1385,7 @@ void HTTraQt::resetDefaultOptions()
         "Sockets", INTEGER, 8
     };
     prOptions << (options) {
-        "Retry", INTEGER, 3
+        "Retry", INTEGER, -1
     };
     prOptions << (options) {
         "KeepAlive", INTEGER, 1
@@ -1452,7 +1454,7 @@ void HTTraQt::resetDefaultOptions()
         "NoRecatch", INTEGER, 0
     };
     prOptions << (options) {
-        "Log", INTEGER, 1
+        "Log", INTEGER, 0
     };
     prOptions << (options) {
         "Index", INTEGER, 1
@@ -1461,7 +1463,7 @@ void HTTraQt::resetDefaultOptions()
         "BuildTopIndex", INTEGER, 1
     };
     prOptions << (options) {
-        "WordIndex", INTEGER, 0
+        "WordIndex", INTEGER, 1
     };
     prOptions << (options) {
         "LogType", INTEGER, 0
@@ -1485,7 +1487,7 @@ void HTTraQt::resetDefaultOptions()
         "HTTP10", INTEGER, 0
     };
     prOptions << (options) {
-        "CheckType", INTEGER, 1
+        "CheckType", INTEGER, 0
     };
     prOptions << (options) {
         "FollowRobotsTxt", INTEGER, 2
@@ -1499,15 +1501,15 @@ void HTTraQt::resetDefaultOptions()
 void HTTraQt::writeGUISettings(void)
 {
     QSettings* s;
-    s = new QSettings("KarboSoft", "HTTraQt");
+    s = new QSettings(QSettings::UserScope, "KarboSoft", "HTTraQt");
     s->setValue("pos", pos());
     s->setValue("size", size());
     s->setValue("WorkDir", currentWorkDir);
     s->setValue("LANGUAGE", currentLang);
     s->setValue("LASTPROJ", currentProject);
     //     s->setValue("FontSize", fontSize);
-    s->setValue("GUIFont", sysFont);
-
+    //     s->setValue("GUIFont", sysFont);
+    // qDebug() << "writeGUISettings";
     int i = 0;
 
     for (QStringList::Iterator iDir = lastDirs.begin(); iDir != lastDirs.end(); iDir++, i++) {
@@ -1517,6 +1519,8 @@ void HTTraQt::writeGUISettings(void)
 
         s->setValue("LASDIR" + QString::number(i), (*iDir));
     }
+
+    s->sync();
 }
 
 
@@ -1526,10 +1530,10 @@ void HTTraQt::writeSettings(bool global)
     QString fname;
 
     if (global == true) {
-        s = new QSettings("KarboSoft", "HTTraQt");
+        s = new QSettings(QSettings::UserScope, "KarboSoft", "HTTraQt");
         s->setValue("WorkDir", currentWorkDir);
         s->setValue("LANGUAGE", currentLang);
-        //         qDebug() << "writesettings global";
+        //                 qDebug() << "writesettings global";
     } else {
         if (currentProject.length() == 0) {
             return;
@@ -1677,8 +1681,8 @@ QString HTTraQt::getLocaleString()
 void HTTraQt::readGUISettings()
 {
     QSettings* s;
-    s = new QSettings("KarboSoft", "HTTraQt");
-
+    s = new QSettings(QSettings::UserScope, "KarboSoft", "HTTraQt");
+    // qDebug() << "readGUISettings";
     QPoint pos = s->value("pos", QPoint(200, 200)).toPoint();
     QSize size = s->value("size", QSize(840, 640)).toSize();
     resize(size);
@@ -1689,7 +1693,7 @@ void HTTraQt::readGUISettings()
 
     currentLang = s->value("LANGUAGE", l).toString();
     currentProject = s->value("LASTPROJ").toString();
-    sysFont = QFont(s->value("GUIFont", sysFont.toString()).toString());
+    sysFont = sysFont.toString();//QFont(s->value("GUIFont", sysFont.toString()).toString());
     //     qDebug() << sysFont;
     int sz = sysFont.pointSize();
 
@@ -1753,13 +1757,14 @@ void HTTraQt::readSettings(bool global)
     QString text;
 
     if (global == true) {
-        s = new QSettings("KarboSoft", "HTTraQt");
+        s = new QSettings(QSettings::UserScope, "KarboSoft", "HTTraQt");
+        //         qDebug() << "readSettings global";
         currentWorkDir = s->value("WorkDir", QDir::homePath() + "/My Web Sites").toString();
     } else {
         fname = currentWorkDir + "/" + currentProject + "/linprofile.ini";
 
         if (QFile::exists(fname) == false) { // not exists
-            s = new QSettings("KarboSoft", "HTTraQt");
+            s = new QSettings(QSettings::UserScope, "KarboSoft", "HTTraQt");
         } else {
             s = new QSettings(fname, QSettings::IniFormat);
         }
@@ -2969,6 +2974,7 @@ void HTTraQt::gOptions(bool dialog)
     opt->timeout = -1;
     opt->rateout = -1;
     opt->maxtime = -1;
+    //     opt->check_type = 0;
     opt->mms_maxtime = -1;
     opt->maxrate = -1;
     StringClear(opt->user_agent);
@@ -2981,7 +2987,6 @@ void HTTraQt::gOptions(bool dialog)
     opt->parseall = -1;
     opt->delete_old = -1;
     opt->travel = 0;       // NOTE: NE SERA PRIS EN COMPTE QUE LE BIT 8
-
 
     if (dialog == true) {
         oDia = new OptionsDialog(this);
@@ -2996,6 +3001,9 @@ void HTTraQt::gOptions(bool dialog)
     if (n) {
         opt->travel |= 256;
     }
+
+    //     GetProfile("CheckType", n);
+    //     opt->check_type = n;
 
     GetProfile("ParseAll", n);
 
@@ -3183,6 +3191,7 @@ void HTTraQt::gOptions(bool dialog)
     }
 }
 
+
 void HTTraQt::setOptions()
 {
     gOptions(false); // without dialog
@@ -3269,7 +3278,7 @@ void HTTraQt::cmdArgumentsOptions()
     } else {
         GetProfile("Cache", n);
 
-        if (!n) {
+        if (n == 0) {
             cmdOpt += "-C0 ";
         } else {
             cmdOpt += "-C2 ";
@@ -3322,7 +3331,7 @@ void HTTraQt::cmdArgumentsOptions()
 
     GetProfile("NoQueryStrings", n);
 
-    if (n != 1) {
+    if (n != 1) { // include-query-string
         cmdOpt += "-%q ";
     }
 
@@ -3339,7 +3348,10 @@ void HTTraQt::cmdArgumentsOptions()
     }
 
     GetProfile("CheckType", n);
-    cmdOpt += ("-u" + QString::number(n) + " ");
+
+    if (n > 0) {
+        cmdOpt += ("-u" + QString::number(n) + " ");
+    }
 
     GetProfile("ParseJava", n);
 
@@ -3644,9 +3656,10 @@ void HTTraQt::cmdArgumentsOptions()
 
     if (n > 0) {
         cmdOpt += "-%f ";
-    } else {
+    } /*else {
+
         cmdOpt += "-%f0 ";
-    }
+    }*/
 
     //     cmdOpt += "#f";  // flush
 
@@ -3715,7 +3728,7 @@ void HTTraQt::cmdArgumentsOptions()
         GetProfile(("MIMEDefsExt" + a), st2);
 
         if (st1.length() > 0 && st2.length() > 0) {
-            cmdOpt += (" -%A" + st2 + " -%A" + st1 + " ");
+            cmdOpt += (" --assume" + st2 + "=" + st1 + " ");
         }
     }
 
