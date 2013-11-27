@@ -35,6 +35,7 @@ BuildStringDialog::BuildStringDialog(QWidget *parent)
 
     initTextPoints();
 
+    setWindowTitle(translateString(_USERDEFSTRUCT));
     connect(okButton, SIGNAL(clicked()), this, SLOT(onOk()));
     connect(pushButton, SIGNAL(clicked()), this, SLOT(reject()));
 }

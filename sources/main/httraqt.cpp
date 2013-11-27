@@ -1114,7 +1114,7 @@ void HTTraQt::loadOptionsFromFile()
     QSettings* s;
 
     QString fileName = QFileDialog::getOpenFileName(NULL, translateString(_OPENFILE),
-                       currentWorkDir, "linprofile.ini");
+                       currentWorkDir, "HTTrack Settings (linprofile.ini winprofile.ini)");
 
     if (fileName.length() == 0) {
         return;
@@ -1147,7 +1147,7 @@ void HTTraQt::saveOptionsAs()
     QSettings* s;
 
     QString fileName = QFileDialog::getSaveFileName(NULL, translateString(_SAVEFILE),
-                       currentWorkDir, "linprofile.ini");
+                       currentWorkDir, "winprofile.ini");
 
     if (fileName.length() == 0) {
         return;
@@ -1236,18 +1236,26 @@ void HTTraQt::createStatusBar()
 
 void HTTraQt::getOptions()
 {
-    QString fname;
+    currentOptionsFile = "";
 
     if (currentProject.length() > 0) {
-        fname = currentWorkDir + "/" + currentProject + "/linprofile.ini";
+        QString linname, winname;
+        linname = currentWorkDir + "/" + currentProject + "/linprofile.ini";
+        winname = currentWorkDir + "/" + currentProject + "/winprofile.ini";
 
-        if (QFile::exists(fname) == true) {
-            currentOptionsFile = fname;
-            readSettings(false); // project
-        } else {
-            fname = "";
-            readSettings(true); // global
+        if (QFile::exists(linname) == true) {
+            currentOptionsFile = linname;
         }
+
+        if (QFile::exists(winname) == true) {
+            currentOptionsFile = winname;
+        }
+    }
+
+    if (currentOptionsFile.length() > 0) {
+        readSettings(false); // project
+    } else {
+        readSettings(true); // global
     }
 
     SetProfile("MaxTime", -1);
@@ -1550,7 +1558,7 @@ void HTTraQt::writeSettings(bool global)
             qDebug() << "can not create";
         }
 
-        fname += "/linprofile.ini";
+        fname += "/winprofile.ini";
         //         qDebug() << "writesettings local" << fname;
         s = new QSettings(fname, QSettings::IniFormat);
     }
@@ -1758,17 +1766,26 @@ void HTTraQt::readSettings(bool global)
 
     if (global == true) {
         s = new QSettings(QSettings::UserScope, "KarboSoft", "HTTraQt");
-        //         qDebug() << "readSettings global";
         currentWorkDir = s->value("WorkDir", QDir::homePath() + "/My Web Sites").toString();
     } else {
         fname = currentWorkDir + "/" + currentProject + "/linprofile.ini";
 
-        if (QFile::exists(fname) == false) { // not exists
-            s = new QSettings(QSettings::UserScope, "KarboSoft", "HTTraQt");
-        } else {
-            s = new QSettings(fname, QSettings::IniFormat);
+        if (QFile::exists(fname) == false) { // exists
+            fname = currentWorkDir + "/" + currentProject + "/winprofile.ini";
+
+            if (QFile::exists(fname) == false) { // exists
+                fname = "";
+            }
         }
     }
+
+    if (fname.length() == 0) { // file not found, global settings
+        s = new QSettings(QSettings::UserScope, "KarboSoft", "HTTraQt");
+    } else {
+        s = new QSettings(fname, QSettings::IniFormat);
+    }
+
+    currentOptionsFile = fname;
 
     loadOptions(s);
 }
@@ -1930,9 +1947,13 @@ void HTTraQt::activatePage(int pageNum)
 
     for (int i = 0; i <= 5; i++) {
         if (i == pageNum) {
-            widgets[i]->show();
+            if (widgets[i]->isHidden() == true) {
+                widgets[i]->show();
+            }
         } else {
-            widgets[i]->hide();
+            if (widgets[i]->isHidden() == false) {
+                widgets[i]->hide();
+            }
         }
     }
 

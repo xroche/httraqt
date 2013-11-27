@@ -386,7 +386,7 @@ static const char *engText[] = {
     "&Browse sites...", // 380
     "User-defined structure", // 381
     "%n\tName of file without file type (ex: image)\n%N\tName of file including file type (ex: image.gif)\n%t\tFile type only (ex: gif)\n%p\tPath [without ending /] (ex: /someimages)\n%h\tHost name (ex: www.someweb.com)\n%M\tMD5 URL (128 bits, 32 ascii bytes)\n%Q\tMD5 query string (128 bits, 32 ascii bytes)\n%q\tMD5 small query string (16 bits, 4 ascii bytes)\n\n%s?\tShort name (ex: %sN)", // 382
-    "Example:\t%h%p/%n%q.%t\n->\t\t%HOME%/mirror/www.someweb.com/someimages/image.gif", // 383
+    "Example:\t%h%p/%n%q.%t\n->\t%HOME%/mirror/www.someweb.com/someimages/image.gif", // 383
     "Proxy settings", // 384
     "Authentication (only if needed)", // 385
     "Enter proxy address here", // 386
@@ -878,7 +878,7 @@ static const char *engText[] = {
 #define _P21 378
 #define _P22 379
 #define _P23 380
-#define _Q1 381
+#define _USERDEFSTRUCT 381
 #define _Q2 382
 #define _Q3 383
 #define _R1 384

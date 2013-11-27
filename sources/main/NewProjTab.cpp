@@ -134,7 +134,8 @@ void NewProjTab::rebuildDirList()
     for (int i = 0; i < finfolist.size(); ++i) {
         QString tmpNm =  finfolist.at(i).fileName();
 
-        if (QFile::exists(parent->currentWorkDir + "/" + tmpNm + "/linprofile.ini") == true) {
+        if (QFile::exists(parent->currentWorkDir + "/" + tmpNm + "/linprofile.ini") == true ||
+                QFile::exists(parent->currentWorkDir + "/" + tmpNm + "/winprofile.ini") == true ) {
             currentsubdirs << tmpNm;
         }
     }
@@ -270,6 +271,12 @@ void NewProjTab::projectInfoSelected()
         }
     }
 
+    if (QFile::exists(fileName + "/winprofile.ini")) {
+        if (dir.exists() == true) {
+            exists = true;
+        }
+    }
+
     if (exists == false) {
         //         parent->readSettings(true);
         label03->setText(translateString(_NEWPROJECT));
@@ -300,6 +307,7 @@ void NewProjTab::onDirChanged()
 void NewProjTab::changeProjname(QString stl)      //kompletter name
 {
     QString st;
+    bool found = false;
     QString tempName;
     //
 
@@ -311,24 +319,32 @@ void NewProjTab::changeProjname(QString stl)      //kompletter name
 
         tempName = (stl + "/linprofile.ini");
 
-        QFile settings(tempName);
+        QFile setlin(tempName);
 
-        if ((settings.exists() == true)     // un cache est pr�sent
-                && (settings.size()) > 0) {      // taille log contr�le>0
-            //       QString strSection       = "OptionsValues";
-            //             parent->currentOptions = newOptions;
-            //             parent->readSettings(false);//, newOptions);
+        if (setlin.exists() == true  &&  // un cache est pr�sent
+                (setlin.size()) > 0) {      // taille log contr�le>0
+            found = true;
+        } else {
+            tempName = (stl + "/winprofile.ini");
+            QFile setwin(tempName);
+
+            if (setwin.exists() == true  &&  // un cache est pr�sent
+                    (setwin.size()) > 0) {      // taille log contr�le>0
+                found = true;
+            }
+        }
+
+        if (found == false) {
+            //             parent->readSettings(true);
+            label03->setText(translateString(_NEWPROJECT));
+            label01->setText(translateString(_NEWPROJNAME));
+            //      parent->m_todo = 0;
+        } else {
             parent->GetProfile("CurrentUrl", st);
             parent->GetProfile("Category", stl);
             //
             label03->setText(st);
             label01->setText(translateString(_PROJNAME));
-
-        } else {
-            //             parent->readSettings(true);
-            label03->setText(translateString(_NEWPROJECT));
-            label01->setText(translateString(_NEWPROJNAME));
-            //      parent->m_todo = 0;
         }
 
     }

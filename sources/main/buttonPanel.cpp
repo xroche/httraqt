@@ -20,6 +20,7 @@
  ***************************************************************************/
 
 #include "includes/httraqt.h"
+#include "includes/ConfirmTab.h"
 #include "includes/buttonPanel.h"
 
 buttonPanel::buttonPanel(QWidget *parent, Qt::WFlags fl)
@@ -153,8 +154,18 @@ void buttonPanel::onNext()
 {
     if (parent->currentTab == 5) {
         parent->activatePage(0);
-    } else {
-        parent->activatePage(parent->currentTab + 1);
+        return;
     }
+
+    if (parent->currentTab == 3) {
+        if ((*(ConfirmTab*)parent->widgets[3]).label01->isChecked() == false) {
+            parent->getMainOptionsFromGUI();
+            parent->writeSettings(false); // write project settings
+            parent->activatePage(0);
+            return;
+        }
+    }
+
+    parent->activatePage(parent->currentTab + 1);
 }
 
