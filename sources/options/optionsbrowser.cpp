@@ -148,7 +148,7 @@ void optionsBrowser::initTextPoints()
         browserForm::label1197, _HTML_FOOT, "", LABEL, NOTYPE, 0
     };
     *opts << (trWidgets) {
-        browserForm::label1053, -1, "UserID", COMBOBOX, TEXT, ""
+        browserForm::label1053, -1, "BrowserID", COMBOBOX, TEXT, ""
     };
     *opts << (trWidgets) {
         browserForm::label1053_2, -1, "osID", COMBOBOX, TEXT, ""

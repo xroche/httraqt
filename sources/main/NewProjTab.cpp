@@ -135,7 +135,7 @@ void NewProjTab::rebuildDirList()
         QString tmpNm =  finfolist.at(i).fileName();
 
         if (QFile::exists(parent->currentWorkDir + "/" + tmpNm + "/linprofile.ini") == true ||
-                QFile::exists(parent->currentWorkDir + "/" + tmpNm + "/winprofile.ini") == true ) {
+                QFile::exists(parent->currentWorkDir + "/" + tmpNm + "/hts-cache/winprofile.ini") == true ) {
             currentsubdirs << tmpNm;
         }
     }
@@ -271,7 +271,7 @@ void NewProjTab::projectInfoSelected()
         }
     }
 
-    if (QFile::exists(fileName + "/winprofile.ini")) {
+    if (QFile::exists(fileName + "/hts-cache/winprofile.ini")) {
         if (dir.exists() == true) {
             exists = true;
         }
@@ -325,7 +325,7 @@ void NewProjTab::changeProjname(QString stl)      //kompletter name
                 (setlin.size()) > 0) {      // taille log contr�le>0
             found = true;
         } else {
-            tempName = (stl + "/winprofile.ini");
+            tempName = (stl + "/hts-cache/winprofile.ini");
             QFile setwin(tempName);
 
             if (setwin.exists() == true  &&  // un cache est pr�sent

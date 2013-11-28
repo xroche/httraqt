@@ -1064,9 +1064,21 @@ void HTTraQt::saveOptions(QSettings *s, bool gl)
         }
 
         if ((*iopt).type == TEXT) {
-            s->setValue((*iopt).name, (*iopt).value.toString());
+            QString v = (*iopt).value.toString();
+            profile_code(v);
+            //             v.replace("%s", "%%s");
+            //             if ( v.indexOf("'") == 0 || v.length() == 0){
+            s->setValue((*iopt).name, v);
+            //             }
+            //             else{
+            //                 s->setValue((*iopt).name, QString("\"" + v + "\""));
+            //             }
         } else {
-            s->setValue((*iopt).name, (*iopt).value.toInt());
+            if ((*iopt).value.toInt() != -1) {
+                s->setValue((*iopt).name, (*iopt).value.toInt());
+            } else {
+                s->setValue((*iopt).name, "");
+            }
         }
     }
 
@@ -1076,6 +1088,8 @@ void HTTraQt::saveOptions(QSettings *s, bool gl)
 
 void HTTraQt::loadOptions(QSettings *s)
 {
+    resetDefaultOptions();
+
     // now reading of settings
     QVector<options>::iterator iopt;
 
@@ -1086,6 +1100,12 @@ void HTTraQt::loadOptions(QSettings *s)
 
         if ((*iopt).type == TEXT) {
             tStr = s->value((*iopt).name, (*iopt).value).toString();
+            profile_decode(tStr);
+            //             tStr.replace("%0d", "\n");
+            //             tStr.replace("%%s", "%s");
+            //             tStr.remove("\r");
+            //             if (tStr.indexOf("\"") == 0) tStr.remove(0,1);
+            //             if (tStr.lastIndexOf("\"") == tStr.length() -1 ) tStr.remove(tStr.length()-1,1);
             (*iopt).value = tStr;
 
             continue;
@@ -1096,10 +1116,11 @@ void HTTraQt::loadOptions(QSettings *s)
             tInt = s->value((*iopt).name, (*iopt).value).toInt(&iOk);
 
             if (iOk == true) {
-                (*iopt).value = tInt;
-            } else {
+                (*iopt).value = tInt; // overwrite the default value if right
+            } /*else {
+
                 qDebug() << "error: " << (*iopt).name << "has wrong int";
-            }
+            }*/
 
             continue;
         }
@@ -1241,7 +1262,7 @@ void HTTraQt::getOptions()
     if (currentProject.length() > 0) {
         QString linname, winname;
         linname = currentWorkDir + "/" + currentProject + "/linprofile.ini";
-        winname = currentWorkDir + "/" + currentProject + "/winprofile.ini";
+        winname = currentWorkDir + "/" + currentProject + "/hts-cache/winprofile.ini";
 
         if (QFile::exists(linname) == true) {
             currentOptionsFile = linname;
@@ -1366,7 +1387,10 @@ void HTTraQt::resetDefaultOptions()
         "Debug", INTEGER, 0
     };
     prOptions << (options) {
-        "UserID", TEXT, "Mozilla/5.0 (%s; rv:17.0.1) Gecko/20100101 Firefox/17.0.1"
+        "UserID", TEXT, "Mozilla/5.0 (X11; U; Linux i686; I; rv:17.0.1) Gecko/20100101 Firefox/17.0.1"
+    };
+    prOptions << (options) {
+        "BrowserID", TEXT, "Mozilla/5.0 (%s; rv:17.0.1) Gecko/20100101 Firefox/17.0.1"
     };
     prOptions << (options) {
         "osID", TEXT, "X11; U; Linux i686; I"
@@ -1558,7 +1582,7 @@ void HTTraQt::writeSettings(bool global)
             qDebug() << "can not create";
         }
 
-        fname += "/winprofile.ini";
+        fname += "/hts-cache/winprofile.ini";
         //         qDebug() << "writesettings local" << fname;
         s = new QSettings(fname, QSettings::IniFormat);
     }
@@ -1771,7 +1795,7 @@ void HTTraQt::readSettings(bool global)
         fname = currentWorkDir + "/" + currentProject + "/linprofile.ini";
 
         if (QFile::exists(fname) == false) { // exists
-            fname = currentWorkDir + "/" + currentProject + "/winprofile.ini";
+            fname = currentWorkDir + "/" + currentProject + "/hts-cache/winprofile.ini";
 
             if (QFile::exists(fname) == false) { // exists
                 fname = "";
@@ -2845,17 +2869,19 @@ QString HTTraQt::change(char* chaine, char c)
 void HTTraQt::profile_code(QString& from)
 {
     from.replace("%%", "%");    // delete double entries
+    from.replace("\n\n", "\n");    // delete double entries
     from.replace("%", "%%");
-    from.replace("\r", "%0d");
-    from.replace("\n", "%0a");
+    from.replace("\r", "%0a");
+    from.replace("\n", "%0d%0a");
     from.replace("\t", "%09");
 }
 
 
 void HTTraQt::profile_decode(QString& from)
 {
-    from.replace("%0d", "\r");
-    from.replace("%0a", "\n");
+    from.replace("%0d%0a", "\n");
+    from.replace("%0d", "\n");
+    from.replace("%0a", "\r");
     from.replace("%09", "\t");
     from.replace("%%", "%");
 }
@@ -3189,7 +3215,7 @@ void HTTraQt::gOptions(bool dialog)
 
     // user_agent
     QString os, st;
-    GetProfile("UserID", st);
+    GetProfile("BrowserID", st);
     GetProfile("osID", os);
 
     if (st.length() > 0) {
@@ -3197,7 +3223,8 @@ void HTTraQt::gOptions(bool dialog)
             st.replace("%s", os);
         }
 
-        StringCopy(opt->user_agent, st.toLatin1().data());
+        SetProfile("UserID", st);
+        StringCopy(opt->user_agent, st.toUtf8().data());
     }
 
     if (global_opt != NULL) {
@@ -3685,7 +3712,7 @@ void HTTraQt::cmdArgumentsOptions()
     //     cmdOpt += "#f";  // flush
 
     QString os;
-    GetProfile("UserID", st);
+    GetProfile("BrowserID", st);
     GetProfile("osID", os);
 
     if (st.length() > 0) {
