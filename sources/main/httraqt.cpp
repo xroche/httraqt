@@ -79,6 +79,7 @@ bool writeWIniFile(QIODevice &device, const QSettings::SettingsMap &map)
                 if (val.lastIndexOf("\"") == val.length() - 1) {
                     val.remove(val.length() - 1, 1);
                 }
+
                 val.remove("%0d%0a");
             }
 
@@ -123,6 +124,7 @@ bool readWIniFile(QIODevice &device, QSettings::SettingsMap &map)
                     if (val.lastIndexOf("\"") == val.length() - 1) {
                         val.remove(val.length() - 1, 1);
                     }
+
                     val.remove("%0d%0a");
                 }
 
@@ -1955,25 +1957,20 @@ void HTTraQt::activatePage(int pageNum)
 
             bool nProj = rebuildWorkDirView();
 
+            QString url;
+            GetProfile("CurrentUrl", url);
+            (*(OptionsTab*)widgets[2]).textEdit->setText(url);
+
+            QString urlFile;
+            GetProfile("CurrentURLList", urlFile);
+            (*(OptionsTab*)widgets[2]).label1286->setText(urlFile);
+
             if (nProj == false) {
                 (*(OptionsTab*)widgets[2]).updateLastAction();
-
-                QString url;
-                GetProfile("CurrentUrl", url);
-                (*(OptionsTab*)widgets[2]).textEdit->setText(url);
-
-                QString urlFile;
-                GetProfile("CurrentURLList", urlFile);
-                (*(OptionsTab*)widgets[2]).label1286->setText(urlFile);
-                //      qDebug() << "altes projekt";
                 getOptions();
             } else {
-                //        qDebug() << "neues projekt";
                 m_todo = 0;
                 (*(OptionsTab*)widgets[2]).comboAction->setCurrentIndex(m_todo);
-                (*(OptionsTab*)widgets[2]).textEdit->setText("");
-                (*(OptionsTab*)widgets[2]).label1286->setText("");
-                //      SetProfile("CurrentAction", m_todo);
                 readSettings(true); // global
                 m_todo = 0;
             }
@@ -2004,6 +2001,14 @@ void HTTraQt::activatePage(int pageNum)
                     return;
                 }
             }
+
+            (*(OptionsTab*)widgets[2]).updateLastAction();
+
+            QString url = (*(OptionsTab*)widgets[2]).textEdit->toPlainText();
+            SetProfile("CurrentUrl", url);
+
+            QString urlFile = (*(OptionsTab*)widgets[2]).label1286->text();
+            SetProfile("CurrentURLList", urlFile);
 
             (*(ConfirmTab*)widgets[3]).labelHH->clear(); // HH
             (*(ConfirmTab*)widgets[3]).labelMM->clear(); // MM
