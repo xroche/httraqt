@@ -60,6 +60,93 @@ class OptionsDialog;
 class ProgressTab;
 
 
+bool writeWIniFile(QIODevice &device, const QSettings::SettingsMap &map)
+{
+    QDataStream out(&device);
+
+    if ( device.isOpen () && ! map.empty() ) {
+        QMap<QString, QVariant>::const_iterator it;
+
+        for ( it = map.begin(); it != map.end(); ++it ) {
+            QString buffer;
+            QString val = it.value().toString();
+
+            if (val.length() > 0) {
+                if (val.indexOf("\"") == 0) {
+                    val.remove(0, 1);
+                }
+
+                if (val.lastIndexOf("\"") == val.length() - 1) {
+                    val.remove(val.length() - 1, 1);
+                }
+                val.remove("%0d%0a");
+            }
+
+            buffer = QString ( "%1=%2\n" ).arg ( it.key(), val );
+
+            if ( ! buffer.isEmpty() ) {
+                device.write ( buffer.toAscii() );
+            }
+
+            buffer.clear();
+        }
+
+        return true;
+    }
+
+    return false;
+}
+
+
+bool readWIniFile(QIODevice &device, QSettings::SettingsMap &map)
+{
+    QDataStream in(&device);
+
+    if ( device.isOpen () ) {
+        if ( ! map.empty() ) {
+            map.clear();
+        }
+
+        while ( ! device.atEnd() ) {
+            QByteArray line = device.readLine().trimmed();
+
+            if ( ! line.startsWith ( "#" ) && line.contains ( "=" ) ) {
+                QStringList tmp = QString ( line ).split ( "=" );
+                const QString key ( tmp.at ( 0 ).trimmed() );
+                QString val ( tmp.at ( 1 ).trimmed() );
+
+                if (val.length() > 0) {
+                    if (val.indexOf("\"") == 0) {
+                        val.remove(0, 1);
+                    }
+
+                    if (val.lastIndexOf("\"") == val.length() - 1) {
+                        val.remove(val.length() - 1, 1);
+                    }
+                    val.remove("%0d%0a");
+                }
+
+                if ( ! key.isEmpty() /*&& ! val.isEmpty()*/ ) {
+                    if ( val.contains ( QRegExp ( "^[0-9]+$" ) ) ) {
+                        map.insert ( key, QVariant ( val ).toInt() );
+                    } else {
+                        map.insert ( key, QVariant ( val ).toString() );
+                    }
+                }
+
+                tmp.clear();
+            }
+        }
+
+        return true;
+    }
+
+    return false;
+}
+
+
+static const QSettings::Format WIniFormat = QSettings:: registerFormat ("ini", readWIniFile, writeWIniFile);
+
 HTTraQt* mainWidget;
 
 using namespace std;
@@ -1056,6 +1143,20 @@ void HTTraQt::saveOptions(QSettings *s, bool gl)
 {
     QVector<options>::iterator iopt;
 
+    //     s->registerFormat ("ini", readIniFile, writeIniFile);
+
+    QString os, st;
+    GetProfile("BrowserID", st);
+    GetProfile("osID", os);
+
+    if (st.length() > 0) {
+        if (st.contains("%s")) {
+            st.replace("%s", os);
+        }
+
+        SetProfile("UserID", st);
+    }
+
     for (iopt = prOptions.begin(); iopt != prOptions.end(); ++iopt) {
         if (gl == true) { // do not save as global
             if ((*iopt).name == "CurrentUrl" || (*iopt).name == "CurrentURLList") { // only in project settings
@@ -1066,13 +1167,8 @@ void HTTraQt::saveOptions(QSettings *s, bool gl)
         if ((*iopt).type == TEXT) {
             QString v = (*iopt).value.toString();
             profile_code(v);
-            //             v.replace("%s", "%%s");
-            //             if ( v.indexOf("'") == 0 || v.length() == 0){
+            //             qDebug() << "save" << v;
             s->setValue((*iopt).name, v);
-            //             }
-            //             else{
-            //                 s->setValue((*iopt).name, QString("\"" + v + "\""));
-            //             }
         } else {
             if ((*iopt).value.toInt() != -1) {
                 s->setValue((*iopt).name, (*iopt).value.toInt());
@@ -1090,6 +1186,8 @@ void HTTraQt::loadOptions(QSettings *s)
 {
     resetDefaultOptions();
 
+    //     s->registerFormat ("ini", readIniFile, writeIniFile);
+
     // now reading of settings
     QVector<options>::iterator iopt;
 
@@ -1101,11 +1199,7 @@ void HTTraQt::loadOptions(QSettings *s)
         if ((*iopt).type == TEXT) {
             tStr = s->value((*iopt).name, (*iopt).value).toString();
             profile_decode(tStr);
-            //             tStr.replace("%0d", "\n");
-            //             tStr.replace("%%s", "%s");
-            //             tStr.remove("\r");
-            //             if (tStr.indexOf("\"") == 0) tStr.remove(0,1);
-            //             if (tStr.lastIndexOf("\"") == tStr.length() -1 ) tStr.remove(tStr.length()-1,1);
+            // qDebug() << "load" << tStr;
             (*iopt).value = tStr;
 
             continue;
@@ -1117,10 +1211,7 @@ void HTTraQt::loadOptions(QSettings *s)
 
             if (iOk == true) {
                 (*iopt).value = tInt; // overwrite the default value if right
-            } /*else {
-
-                qDebug() << "error: " << (*iopt).name << "has wrong int";
-            }*/
+            }
 
             continue;
         }
@@ -1141,7 +1232,7 @@ void HTTraQt::loadOptionsFromFile()
         return;
     }
 
-    s = new QSettings(fileName, QSettings::IniFormat);
+    s = new QSettings(fileName, WIniFormat);
 
     loadOptions(s);
 }
@@ -1174,7 +1265,7 @@ void HTTraQt::saveOptionsAs()
         return;
     }
 
-    s = new QSettings(fileName, QSettings::IniFormat);
+    s = new QSettings(fileName, WIniFormat);
 
     saveOptions(s, false);
 }
@@ -1584,7 +1675,7 @@ void HTTraQt::writeSettings(bool global)
 
         fname += "/hts-cache/winprofile.ini";
         //         qDebug() << "writesettings local" << fname;
-        s = new QSettings(fname, QSettings::IniFormat);
+        s = new QSettings(fname, WIniFormat);
     }
 
     saveOptions(s, global);
@@ -1806,7 +1897,7 @@ void HTTraQt::readSettings(bool global)
     if (fname.length() == 0) { // file not found, global settings
         s = new QSettings(QSettings::UserScope, "KarboSoft", "HTTraQt");
     } else {
-        s = new QSettings(fname, QSettings::IniFormat);
+        s = new QSettings(fname, WIniFormat);
     }
 
     currentOptionsFile = fname;
@@ -3224,7 +3315,7 @@ void HTTraQt::gOptions(bool dialog)
         }
 
         SetProfile("UserID", st);
-        StringCopy(opt->user_agent, st.toUtf8().data());
+        StringCopy(opt->user_agent, st.toLatin1().data());
     }
 
     if (global_opt != NULL) {
@@ -3720,6 +3811,7 @@ void HTTraQt::cmdArgumentsOptions()
             st.replace("%s", os);
         }
 
+        // qDebug() << "cmd" << st;
         cmdOpt += (" -F \"" + st + "\" ");
     }
 

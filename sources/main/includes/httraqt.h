@@ -225,6 +225,8 @@ class HTTraQt: public QMainWindow, public Ui_MainWindow
         void createStatusBar();
         void loadOptions(QSettings *s);
         void saveOptions(QSettings *s, bool gl);
+        //         bool writeIniFile(QIODevice &device, const QSettings::SettingsMap &map);
+        //         bool readIniFile(QIODevice &device, QSettings::SettingsMap &map);
 
         void cmdArgumentsOptions();
         void StripControls(QString& st);

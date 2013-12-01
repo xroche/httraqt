@@ -38,6 +38,7 @@ int main(int argc, char *argv[])
     splash->show();
     splash->showMessage(QObject::tr(PROGRAM_FULL_NAME), Qt::AlignLeft | Qt::AlignBottom);
 #endif
+
     HTTraQt* mainWidget;
     QString pName = QString().sprintf("%s v.%s", PROGRAM_NAME, HTTQTVERSION);
     mainWidget = new HTTraQt(0, Qt::Window);
