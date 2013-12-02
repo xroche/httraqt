@@ -50,15 +50,15 @@ optionsRulez::optionsRulez(QWidget* parent, Qt::WFlags fl)
     for (int i = 0; i < 4; i++) {
         connect(chk[i], SIGNAL(clicked()), this, SLOT(onInc()));
     }
-
+   
+    opts = &((OptionsDialog*)(parentDialog))->_tabTextInfos;
+    
+    initTextPoints();
+    
     connect(rulezForm::label1094, SIGNAL(clicked()), this, SLOT(onIncludedLinks()));
     connect(rulezForm::label1093, SIGNAL(clicked()), this, SLOT(onExcludedLinks()));
 
-    connect(rulezForm::scanList, SIGNAL(textChanged()), this, SLOT(setScanRulezToGUI()));
-
-    opts = &((OptionsDialog*)(parentDialog))->_tabTextInfos;
-
-    initTextPoints();
+    connect(rulezForm::scanList, SIGNAL(textChanged()), this, SLOT(setScanRulezToGUI()));  
 }
 
 
