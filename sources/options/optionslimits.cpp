@@ -32,31 +32,42 @@ optionsLimits::optionsLimits(QWidget* parent, Qt::WFlags fl)
 
     QStringList maxTime;
     maxTime << "" << "120" << "900" << "1800" << "3600" << "7200";
-    limitsForm::label1056->insertItems(0, maxTime);    // max time overall
-
-
-    QStringList maxTransferRate;
-    maxTransferRate << "" << "500" << "2000" << "5000" << "25000" << "50000" << "100000" << "250000";
-    limitsForm::label1058->insertItems(0, maxTransferRate);   // max transfer rate
+    limitsForm::comboMaxTime->insertItems(0, maxTime);    // max time overall
 
     QStringList connSec;
     connSec << "" << "1" << "2" << "4" << "8" << "16" << "32" << "64" << "128";
-    limitsForm::label1059->insertItems(0, connSec);    // max connections/sec
+    limitsForm::comboMaxConn->insertItems(0, connSec);    // max connections/sec
 
-    limitsForm::label1040->insertItems(0, connSec); // max depth
+    limitsForm::comboMaxDep->insertItems(0, connSec); // max depth
 
     QStringList extD;
     extD << "" << "0" << "1" << "2" << "4" << "8" << "16" << "32" << "64" << "128";
-    limitsForm::label1041->insertItems(0, extD); // max links
-
+    limitsForm::comboMaxExtDep->insertItems(0, extD); // max links
 
     QStringList maxLinks;
     maxLinks << "" << "100000" << "200000" << "1000000" << "5000000";
-    limitsForm::label1060->insertItems(0, maxLinks);    // max links
+    limitsForm::comboMaxLinks->insertItems(0, maxLinks);    // max links
+
+    QStringList maxTransferRate;
+    maxTransferRate << "" << "1" << "5" << "20" << "50" << "75" << "100" << "250";
+    limitsForm::comboMaxTransf->insertItems(0, maxTransferRate);   // max transfer rate
 
     opts = &((OptionsDialog*)(parentDialog))->_tabTextInfos;
 
     initTextPoints();
+
+    limitsForm::labelMaxHtml->setText("MB");
+    limitsForm::labelMaxNHtml->setText("MB");
+    limitsForm::labelMaxSize->setText("MB");
+    limitsForm::labelMaxTransf->setText("MB/s");
+
+    frame->setHidden(true);
+
+    //     connect(limitsForm::radioButton1, SIGNAL(clicked(bool)), this, SLOT(unitChanged(bool)));
+    //     connect(limitsForm::radioButton2, SIGNAL(clicked(bool)), this, SLOT(unitChanged(bool)));
+    //     connect(limitsForm::radioButton3, SIGNAL(clicked(bool)), this, SLOT(unitChanged(bool)));
+    //
+    //     limitsForm::radioButton1->click();
 }
 
 
@@ -64,10 +75,44 @@ optionsLimits::~optionsLimits()
 {
 }
 
+#if 0
+void optionsLimits::unitChanged(bool on)
+{
+    QStringList maxTransferRate;
+    limitsForm::comboMaxTransf->clear();
+
+    QRadioButton* rb = (QRadioButton*)sender();
+
+    if (rb == limitsForm::radioButton1) {
+        limitsForm::labelMaxHtml->setText("MB");
+        limitsForm::labelMaxNHtml->setText("MB");
+        limitsForm::labelMaxSize->setText("MB");
+        limitsForm::labelMaxTransf->setText("MB/s");
+        maxTransferRate << "" << "1" << "5" << "20" << "50" << "75" << "100" << "250";
+    }
+
+    if (rb == limitsForm::radioButton2) {
+        limitsForm::labelMaxHtml->setText("kB");
+        limitsForm::labelMaxNHtml->setText("kB");
+        limitsForm::labelMaxSize->setText("kB");
+        limitsForm::labelMaxTransf->setText("kB/s");
+        maxTransferRate << "" << "500" << "2000" << "5000" << "25000" << "50000" << "100000" << "250000";
+    }
+
+    if (rb == limitsForm::radioButton3) {
+        limitsForm::labelMaxHtml->setText("B");
+        limitsForm::labelMaxNHtml->setText("B");
+        limitsForm::labelMaxSize->setText("B");
+        limitsForm::labelMaxTransf->setText("B/s");
+        maxTransferRate << "" << "500" << "2000" << "5000" << "25000" << "50000" << "100000" << "250000";
+    }
+
+    limitsForm::comboMaxTransf->insertItems(0, maxTransferRate);   // max transfer rate
+}
+#endif
 
 void optionsLimits::initTextPoints()
 {
-
     *opts << (trWidgets) {
         limitsForm::label1141, _MAX_FROM_ROOT, "", LABEL, NOTYPE, 0
     };
@@ -79,6 +124,9 @@ void optionsLimits::initTextPoints()
     };
     *opts << (trWidgets) {
         limitsForm::label1209_2, _MAX_SIZE_NHTML, "", LABEL, NOTYPE, 0
+    };
+    *opts << (trWidgets) {
+        limitsForm::labelUnits, _UNITS, "", LABEL, NOTYPE, 0
     };
     *opts << (trWidgets) {
         limitsForm::label1206, _SIZE_LIMIT, "", LABEL, NOTYPE, 0
@@ -99,34 +147,34 @@ void optionsLimits::initTextPoints()
         limitsForm::label1212, _MAX_LINKS, "", LABEL, NOTYPE, 0
     };
     *opts << (trWidgets) {
-        limitsForm::label1040, -1, "Depth", COMBOBOX, INTEGER, 0
+        limitsForm::comboMaxDep, -1, "Depth", COMBOBOX, INTEGER, 0
     };
     *opts << (trWidgets) {
-        limitsForm::label1041, -1, "ExtDepth", COMBOBOX, INTEGER, 0
+        limitsForm::comboMaxExtDep, -1, "ExtDepth", COMBOBOX, INTEGER, 0
     };
     *opts << (trWidgets) {
-        limitsForm::label1056, -1, "MaxTime", COMBOBOX, INTEGER, 0
+        limitsForm::comboMaxTime, -1, "MaxTime", COMBOBOX, INTEGER, 0
     };
     *opts << (trWidgets) {
-        limitsForm::label1058, -1, "MaxRate", COMBOBOX, INTEGER, 0
+        limitsForm::comboMaxTransf, -1, "MaxRate", COMBOBOX, INTEGER, 0
     };
     *opts << (trWidgets) {
-        limitsForm::label1059, -1, "MaxConn", COMBOBOX, INTEGER, 0
+        limitsForm::comboMaxConn, -1, "MaxConn", COMBOBOX, INTEGER, 0
     };
     *opts << (trWidgets) {
-        limitsForm::label1060, -1, "MaxLinks", COMBOBOX, INTEGER, 0
+        limitsForm::comboMaxLinks, -1, "MaxLinks", COMBOBOX, INTEGER, 0
     };
     *opts << (trWidgets) {
-        limitsForm::label1048_2, -1, "MaxHtml", EDITLINE, INTEGER, 0
+        limitsForm::editMaxHtml, -1, "MaxHtml", EDITLINE, INTEGER, 0
     };
     *opts << (trWidgets) {
-        limitsForm::label1066, -1, "MaxOther", EDITLINE, INTEGER, 0
+        limitsForm::editMaxNHtml, -1, "MaxOther", EDITLINE, INTEGER, 0
     };
     *opts << (trWidgets) {
-        limitsForm::label1050, -1, "MaxAll", EDITLINE, INTEGER, 0
+        limitsForm::editMaxSize, -1, "MaxAll", EDITLINE, INTEGER, 0
     };
     *opts << (trWidgets) {
-        limitsForm::label1051_2, -1, "MaxWait", EDITLINE, INTEGER, 0
+        limitsForm::editPause, -1, "MaxWait", EDITLINE, INTEGER, 0
     };
 }
 

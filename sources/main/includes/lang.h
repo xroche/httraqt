@@ -493,6 +493,7 @@ static const char *engText[] = {
     "Error", // 487
     "Yes", // 488
     "Build top Index", // 489
+    "Units", // 490
     ""
 };
 
@@ -987,5 +988,6 @@ static const char *engText[] = {
 #define _ERR 487
 #define _YES 488
 #define _MAKE_TOPINDEX 489
+#define _UNITS 490
 
 #endif

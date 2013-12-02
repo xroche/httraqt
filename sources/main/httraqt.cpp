@@ -3223,7 +3223,7 @@ void HTTraQt::gOptions(bool dialog)
     GetProfile("MaxOther", n);
 
     if (n != 0) {
-        opt->maxfile_nonhtml = (LLint)n;
+        opt->maxfile_nonhtml = (LLint)n * 1024 * 1024;
     } else {
         opt->maxfile_nonhtml = -1;
     }
@@ -3232,7 +3232,7 @@ void HTTraQt::gOptions(bool dialog)
     GetProfile("MaxHtml", n);
 
     if (n != 0) {
-        opt->maxfile_html = (LLint)n;
+        opt->maxfile_html = (LLint)n * 1024 * 1024;
     } else {
         opt->maxfile_html = -1;
     }
@@ -3241,7 +3241,7 @@ void HTTraQt::gOptions(bool dialog)
     GetProfile("MaxAll", n);
 
     if (n != 0) {
-        opt->maxsite = (LLint)n;
+        opt->maxsite = (LLint)n * 1024 * 1024;
     } else {
         opt->maxsite = -1;
     }
@@ -3286,7 +3286,7 @@ void HTTraQt::gOptions(bool dialog)
     GetProfile("MaxRate", n);
 
     if (n >= 0) {
-        opt->maxrate = n;
+        opt->maxrate = n * 1024 * 1024;
     } else {
         opt->maxrate = -1;
     }
@@ -3671,7 +3671,7 @@ void HTTraQt::cmdArgumentsOptions()
     GetProfile("MaxAll", n);
 
     if (n > 0) {
-        cmdOpt += ("-M" + QString::number(n) + " ");
+        cmdOpt += ("-M" + QString::number(n * 1024 * 1024) + " ");
     }
 
     //pausebytes
@@ -3681,25 +3681,26 @@ void HTTraQt::cmdArgumentsOptions()
         cmdOpt += ("-G" + QString::number(n) + " ");
     }
 
-    /*
-        GetProfile("MaxHtml", n);
-        GetProfile("MaxOther", n1);
+    GetProfile("MaxHtml", n);
+    GetProfile("MaxOther", n1);
 
-        if (n > 0 ||  n1 > 0) {
-            cmdOpt += "-m ";
+    if (n >= 0 ||  n1 >= 0) {
+        cmdOpt += "-m";
 
-            if (n1 > 0) {
-                cmdOpt += QString::number(n);
-            } else {
-                cmdOpt += "0";
-            }
+        if (n1 > 0) {
+            cmdOpt += QString::number(n * 1024 * 1024);
+        } else {
+            cmdOpt += "0";
+        }
 
-            if (n > 0) {
-                cmdOpt += ("," + QString::number(n));
-            } else {
-                cmdOpt += ",0";
-            }
-        }*/
+        if (n > 0) {
+            cmdOpt += ("," + QString::number(n * 1024 * 1024));
+        } else {
+            cmdOpt += ",0";
+        }
+
+        cmdOpt += " ";
+    }
 
     GetProfile("Sockets", n);
 
@@ -3778,7 +3779,7 @@ void HTTraQt::cmdArgumentsOptions()
     GetProfile("MaxRate", n);
 
     if (n >= 0) {
-        cmdOpt += ("-A" + QString::number(n) + " ");         // max rate
+        cmdOpt += ("-A" + QString::number(n * 1024 * 1024) + " ");     // max rate
     }
 
     //     maxConnections = 0;
