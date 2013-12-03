@@ -112,9 +112,9 @@ bool readWIniFile(QIODevice &device, QSettings::SettingsMap &map)
             QByteArray line = device.readLine().trimmed();
 
             if ( ! line.startsWith ( "#" ) && line.contains ( "=" ) ) {
-                QStringList tmp = QString ( line ).split ( "=" );
-                const QString key ( tmp.at ( 0 ).trimmed() );
-                QString val ( tmp.at ( 1 ).trimmed() );
+                int pos = line.indexOf("=");
+                QString key = line.left(pos).trimmed ();// tmp.at ( 0 ).trimmed() );
+                QString val = line.mid(pos + 1).trimmed(); // tmp.at ( 1 ).trimmed() );
 
                 if (val.length() > 0) {
                     if (val.indexOf("\"") == 0) {
@@ -135,8 +135,6 @@ bool readWIniFile(QIODevice &device, QSettings::SettingsMap &map)
                         map.insert ( key, QVariant ( val ).toString() );
                     }
                 }
-
-                tmp.clear();
             }
         }
 

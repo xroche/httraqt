@@ -20,6 +20,7 @@ make package-binary-rpm
 Version history
 
 1.1.10, closed tickets: #19, #22, #26, #21, #27
+        version compatibile to WinHTTrack, webhttrack projects
 1.1.9,  sync for QSettings write
 1.1.8,  additional parameter "BuildTopIndex"
 1.1.7,  handling of parameters like webhttrack: separated with "space"

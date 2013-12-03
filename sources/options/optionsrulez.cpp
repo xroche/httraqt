@@ -80,7 +80,7 @@ void optionsRulez::initTextPoints()
         rulezForm::label1198, _TIP_GIF, "", LABEL, NOTYPE, 0
     };
     *opts << (trWidgets) {
-        rulezForm::scanList, -1, engText[_CARD_FILTER], TEXTEDIT, TEXT, ""
+        rulezForm::scanList, -1, "WildCardFilters", TEXTEDIT, TEXT, ""
     };
     *opts << (trWidgets) {
         rulezForm::groupAddScan, _ADD_SCAN_RULE, "", GROUPBOX, NOTYPE, 0

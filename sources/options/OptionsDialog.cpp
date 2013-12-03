@@ -187,10 +187,7 @@ void OptionsDialog::getFromGUI()
                     }
 
                     case TEXTEDIT: { // this one only for rulez->scanList
-                        //                         if ((*ivec).opttype == TEXT) {
                         (*ivec).value = ((QTextEdit*)(*ivec).wg)->toPlainText();
-                        //                         }
-                        //
                         break;
                     }
 
@@ -263,16 +260,7 @@ void OptionsDialog::setToGUI()
             }
 
             case TEXTEDIT: { // this one only for rulez->scanList, without translation
-                QString val;
-                QStringList ls = (*ivec).value.toString().split(" ");
-
-                for (QStringList::Iterator m = ls.begin(); m != ls.end(); ++m) {
-                    if ((*m).indexOf("+") >= 0 || (*m).indexOf("-") >= 0) {
-                        val += QString(*m + " ");
-                    }
-                }
-
-                ((QTextEdit*)(*ivec).wg)->setText(val);
+                ((QTextEdit*)(*ivec).wg)->setText((*ivec).value.toString());
                 break;
             }
 
