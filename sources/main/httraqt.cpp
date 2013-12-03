@@ -187,9 +187,9 @@ QString translateString ( int id )
         }
     }
 
-    m.replace("&amp;", "&");
-    m.replace( "&gt;", ">");
-    m.replace( "&lt;", "<");
+    //     m.replace("&amp;", "&");
+    //     m.replace( "&gt;", ">");
+    //     m.replace( "&lt;", "<");
 
     return m;
 }
@@ -2665,15 +2665,12 @@ bool HTTraQt::getLangTable()
             }
 
             if (ll.length() > 0) {
-                ll.replace("\\r\\n", "\n");
-            }
-
-            if (ll.length() > 0) {
-                ll.replace("\\n", "\n");
-            }
-
-            if (ll.length() > 0) {
-                ll.replace("\\\\", "/");
+                ll.replace( "\\r\\n", "\n");
+                ll.replace( "\\n", "\n");
+                ll.replace( "\\\\", "/");
+                ll.replace( "&amp;", "&");
+                ll.replace( "&gt;", ">");
+                ll.replace( "&lt;", "<");
             }
 
             if (ll.indexOf(QRegExp("t[0-9]{3}=")) == 0) {
@@ -3835,7 +3832,6 @@ void HTTraQt::cmdArgumentsOptions()
         cmdOpt += (" -P " + st + ":" + QString::number(n) + " ");
     }
 
-#if 0
     // lang iso
     QString lng_iso = selectedLang;//translateString("LANGUAGE_ISO");
 
@@ -3843,15 +3839,13 @@ void HTTraQt::cmdArgumentsOptions()
         cmdOpt +=  " -%l \"" + lng_iso;
 
         if (lng_iso != "en") {
-            cmdOpt += ", en";
+            cmdOpt += ",en";
         }
 
-        cmdOpt += ", *\" ";
+        cmdOpt += "\" ";
     }
 
-#endif
     // end of lang
-
     if (choixdeb == '!') {
         cmdOpt += " --testlinks ";
     } else if (choixdeb == 'Y') {
@@ -3874,7 +3868,7 @@ void HTTraQt::cmdArgumentsOptions()
         GetProfile(("MIMEDefsExt" + a), st2);
 
         if (st1.length() > 0 && st2.length() > 0) {
-            cmdOpt += (" --assume" + st2 + "=" + st1 + " ");
+            cmdOpt += (" --assume " + st2 + "=" + st1 + " ");
         }
     }
 
