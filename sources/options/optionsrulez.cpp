@@ -162,8 +162,8 @@ void optionsRulez::onInc()
     rulezForm::scanList->setText(editString);
 }
 
-
-void optionsRulez::onExcludedLinks()
+// true for include, false for exclude
+void optionsRulez::onChangeLinks(bool incl)
 {
     int action = rulezForm::comboBox2008->currentIndex();
     QString act;
@@ -238,99 +238,32 @@ void optionsRulez::onExcludedLinks()
         editor.remove("-" + act + " ");
     }
 
-    editor = "-" + act + + " " + editor;
+    if (incl){
+        editor = "+" + act + " " + editor;
+    }
+    else{
+        editor = "-" + act + " " + editor;
+    }
 
     rulezForm::scanList->setText(editor);
 
     connect(rulezForm::scanList, SIGNAL(textChanged()), this, SLOT(setScanRulezToGUI()));
 
     rulezForm::lineEdit356->setText("");
+}
+
+
+void optionsRulez::onExcludedLinks()
+{
+    onChangeLinks(false);
 }
 
 
 void optionsRulez::onIncludedLinks()
 {
-    int action = rulezForm::comboBox2008->currentIndex();
-    QString le = rulezForm::lineEdit356->text();
-    QString act;
-
-    if (le == "") {
-        return;
-    }
-
-    disconnect(rulezForm::scanList, SIGNAL(textChanged()), this, SLOT(setScanRulezToGUI()));
-
-    if (le.indexOf("*.") >= 0) {
-        le.remove("*.");
-    }
-
-    switch (action) {
-
-        case 0://File names with extension
-            act = "*." + le;
-            break;
-
-        case 1://File names containing
-            act = "*/*" + le + "*";
-            break;
-
-        case 2://This file name
-            act = "*/" + le;
-            break;
-
-        case 3://Folder names containing
-            act = "*/*" + le + "*/*";
-            break;
-
-        case 4://This folder name
-            act = "*/" + le + "/*";
-            break;
-
-        case 5://Links on this domain
-            act = "*[name]." + le + "/*";
-            break;
-
-        case 6://Links on domains containing
-            act = "*[name].*[name]" + le + "[name].*[name]/*";
-            break;
-
-        case 7://Links from this host
-            act = le + "/*";
-            break;
-
-        case 8://Links containing
-            act = "*" + le + "*";
-            break;
-
-        case 9://This link
-            act = le;
-            break;
-
-        case 10://ALL LINKS
-            act = "*";
-            break;
-    }
-
-    QString editor;
-
-    editor = rulezForm::scanList->toPlainText();
-
-    if (editor.contains("+" + act + " ") == true) {
-        editor.remove("+" + act + " ");
-    }
-
-    if (editor.contains("-" + act + " ") == true) {
-        editor.remove("-" + act + " ");
-    }
-
-    editor = "+" + act + + " " + editor;
-
-    rulezForm::scanList->setText(editor);
-
-    connect(rulezForm::scanList, SIGNAL(textChanged()), this, SLOT(setScanRulezToGUI()));
-
-    rulezForm::lineEdit356->setText("");
+    onChangeLinks(true);
 }
+
 
 /*$SPECIALIZATION$*/
 

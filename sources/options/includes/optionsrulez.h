@@ -43,7 +43,7 @@ class optionsRulez : public QWidget, private Ui::rulezForm
         //         void getScanRulezFromGUI();
         void initTextPoints();
         void detectTypeInc(const QString &st, int i);
-
+        void onChangeLinks(bool incl);
         //     public slots:
         /*$PUBLIC_SLOTS$*/
 

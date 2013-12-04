@@ -223,7 +223,7 @@ int messageBox(const QString &title, const QString &text, int ticon)
     }
 
     if (msgBox == NULL) {
-        qDebug() << "not found dialog" << ticon;
+//         qDebug() << "not found dialog" << ticon;
         return 0;
     }
 
