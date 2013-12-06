@@ -24,7 +24,7 @@
 #include "../main/includes/httraqt.h"
 #include "includes/OptionsDialog.h"
 
-
+            
 OptionsDialog::OptionsDialog(QWidget* parent, Qt::WFlags fl)
     : QDialog(parent, fl)
 {
@@ -34,12 +34,15 @@ OptionsDialog::OptionsDialog(QWidget* parent, Qt::WFlags fl)
 
     _tabTextInfos.clear();
 
-    buttons << buttonLinks << buttonBuild << buttonRulez << buttonLimits << buttonProxy <<
-            buttonExperts << buttonMime << buttonFlow << buttonSpider << buttonBrowser << buttonLog;
+    QToolButton* b[] = {buttonLinks, buttonBuild, buttonRulez, buttonLimits, buttonProxy,
+            buttonExperts, buttonMime, buttonFlow, buttonSpider, buttonBrowser, buttonLog};
+    memcpy(buttons, b, OPTION_SITES*sizeof(QToolButton*));
 
-    headers << _LINKS << _BUILD << _SCANRULEZ << _LIMITS << _PROXY << _EXPERTS << _MIMETYPES << _FLOWCONTROL << _SPIDER << _BROWSERID << _LOGINDEX;
-
-    for (int i = 0; i < buttons.size(); i++) {
+    int h[] = {_LINKS, _BUILD, _SCANRULEZ, _LIMITS, _PROXY, _EXPERTS, _MIMETYPES, _FLOWCONTROL, 
+            _SPIDER, _BROWSERID, _LOGINDEX};
+    memcpy(headers, h, OPTION_SITES*sizeof(int));
+            
+    for (int i = 0; i < OPTION_SITES; i++) {
         //         headers[i] = buttons[i]->text();
         buttons[i]->setText(translateString(headers[i]));
     }
@@ -88,11 +91,12 @@ OptionsDialog::OptionsDialog(QWidget* parent, Qt::WFlags fl)
     connect(pushDefault, SIGNAL(clicked()), this, SLOT(onSaveDefOptions()));
     connect(buttonHelp, SIGNAL(clicked()), this, SLOT(onHelp()));
 
-    for (int i = 0; i < buttons.size(); i++) {
+    for (int i = 0; i < OPTION_SITES; i++) {
         connect(buttons[i], SIGNAL(toggled(bool)), this, SLOT(switchPages()));
     }
 
-    pages << pLinks << pBuild << pRulez << pLimits << pProxy << pExperts << pMime << pFlow << pSpider << pBrowser << pLog;
+    QWidget* p[] = {pLinks, pBuild, pRulez, pLimits, pProxy, pExperts, pMime, pFlow, pSpider, pBrowser, pLog};
+    memcpy(pages, p, OPTION_SITES*sizeof(QWidget*));
 
     buttons[0]->setChecked(true);
 }
@@ -368,7 +372,7 @@ void OptionsDialog::switchPages()
     int n = -1;
     QToolButton* s = (QToolButton*)sender();
 
-    for (int i = 0; i < buttons.size(); i++) {
+    for (int i = 0; i < OPTION_SITES; i++) {
         if (buttons[i] == s) {
             n = i;
             break;
@@ -383,12 +387,12 @@ void OptionsDialog::switchPages()
     labelMain->setText(translateString(headers[n]));
 
 
-    for (int i = 0; i < buttons.size(); i++) {
+    for (int i = 0; i < OPTION_SITES; i++) {
         disconnect(buttons[i], SIGNAL(toggled(bool)), this, SLOT(switchPages()));
     }
 
 
-    for (int i = 0; i < buttons.size(); i++) {
+    for (int i = 0; i < OPTION_SITES; i++) {
         if (i == n) {
             continue;
         }
@@ -400,7 +404,7 @@ void OptionsDialog::switchPages()
 
     buttons[n]->setChecked(true);
 
-    for (int i = 0; i < buttons.size(); i++) {
+    for (int i = 0; i < OPTION_SITES; i++) {
         connect(buttons[i], SIGNAL(toggled(bool)), this, SLOT(switchPages()));
     }
 }

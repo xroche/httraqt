@@ -123,9 +123,9 @@ class OptionsDialog: public QDialog, public Ui_OptionsDialog
         optionsMime*    pMime;
 
         // max OPTION_SITES
-        QVector<QToolButton*>    buttons;
-        QVector<QWidget*>        pages;
-        QVector<int>             headers;
+        QToolButton* buttons[OPTION_SITES];
+        QWidget*     pages[OPTION_SITES];
+        int          headers[OPTION_SITES];
 
         QString         okText;
         QString         helpText;

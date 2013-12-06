@@ -337,7 +337,9 @@ static const char *engText[] = {
     "Connect to this provider", // 331
     "Disconnect when finished", // 332
     "Disconnect modem on completion", // 333
-    "\n(Please notify us of any bug or problem)\n\nDevelopment:\nInterface (Windows): Xavier Roche\nSpider: Xavier Roche\nJavaParserClasses: Yann Philippot\n\n(C)1998-2003 Xavier Roche and other contributors\nMANY THANKS for translation tips to:\nRobert Lagadec (rlagadec@yahoo.fr)", // 334
+    "\n(Please notify us of any bug or problem)\n\nDevelopment:\nInterface (Windows): Xavier Roche\n"
+    "Spider: Xavier Roche\nJavaParserClasses: Yann Philippot\n\n(C)1998-2003 Xavier Roche and other contributors\n"
+    "MANY THANKS for translation tips to:\nRobert Lagadec (rlagadec@yahoo.fr)", // 334
     "About HTTraQt Website Copier", // 335
     "Please visit our Web page", // 336
     "Wizard query", // 337
@@ -385,7 +387,11 @@ static const char *engText[] = {
     "&Delete...", // 379
     "&Browse sites...", // 380
     "User-defined structure", // 381
-    "%n\tName of file without file type (ex: image)\n%N\tName of file including file type (ex: image.gif)\n%t\tFile type only (ex: gif)\n%p\tPath [without ending /] (ex: /someimages)\n%h\tHost name (ex: www.someweb.com)\n%M\tMD5 URL (128 bits, 32 ascii bytes)\n%Q\tMD5 query string (128 bits, 32 ascii bytes)\n%q\tMD5 small query string (16 bits, 4 ascii bytes)\n\n%s?\tShort name (ex: %sN)", // 382
+    "%n\tName of file without file type (ex: image)\n%N\tName of file including file type (ex: image.gif)\n"
+    "%t\tFile type only (ex: gif)\n%p\tPath [without ending /] (ex: /someimages)\n"
+    "%h\tHost name (ex: www.someweb.com)\n%M\tMD5 URL (128 bits, 32 ascii bytes)\n"
+    "%Q\tMD5 query string (128 bits, 32 ascii bytes)\n%q\tMD5 small query string (16 bits, 4 ascii bytes)\n"
+    "\n%s?\tShort name (ex: %sN)", // 382
     "Example:\t%h%p/%n%q.%t\n->\t%HOME%/mirror/www.someweb.com/someimages/image.gif", // 383
     "Proxy settings", // 384
     "Authentication (only if needed)", // 385
@@ -418,7 +424,8 @@ static const char *engText[] = {
     "Use this capture tool for links that can only be accessed through forms or javascript code", // 412
     "Choose language according to preference", // 413
     "Catch URL!", // 414
-    "Please set temporary browser proxy settings to the following values (Copy/Paste Proxy Address and Port).\nThen click on the Form SUBMIT button in your browser page, or click on the specific link you want to capture.", // 415
+    "Please set temporary browser proxy settings to the following values (Copy/Paste Proxy Address and Port).\n" 
+    "Then click on the Form SUBMIT button in your browser page, or click on the specific link you want to capture.", // 415
     "This will send the desired link from your browser to HTTraQt.", // 416
     "Abort", // 417
     "Copy/Paste the temporary proxy parameters here", // 418
@@ -442,7 +449,8 @@ static const char *engText[] = {
     "File download information", // 436
     "Freeze Window", // 437
     "More information:", // 438
-    "Welcome to HTTraQt Website Copier!\n\nPlease click on the NEXT button to\n\n- start a new project\n- or resume a partial download", // 439
+    "Welcome to HTTraQt Website Copier!\n\nPlease click on the NEXT button to\n"
+    "\n- start a new project\n- or resume a partial download", // 439
     "Open Source offline browser", // 440
     "Website Copier/Offline Browser. Copy remote websites to your computer. Free.", // 441
     "httrack, httraqt, webhttrack, offline browser", // 442
@@ -461,7 +469,10 @@ static const char *engText[] = {
     "Share the link to this program or to this project", // 455
     "Report to developer about bugs or mistakes in the program", // 456
     "Make a donation, click:", // 457
-    "\n(Please notify us of any bug or problem)\n\nDevelopment:\nInterface (Windows): Xavier Roche\nInterface (Qt4 based): Eduard Kalinowski\nSpider: Xavier Roche\nJavaParserClasses: Yann Philippot\n\n(C)1998-2003 Xavier Roche and other contributors\nMANY THANKS for translation tips to:\nRobert Lagadec (rlagadec@yahoo.fr)", // 458
+    "\n(Please notify us of any bug or problem)\n\nDevelopment:\n"
+    "Interface (Windows): Xavier Roche\nInterface (Qt4 based): Eduard Kalinowski\nSpider: Xavier Roche\n"
+    "JavaParserClasses: Yann Philippot\n\n(C)1998-2003 Xavier Roche and other contributors\n"
+    "MANY THANKS for translation tips to:\nRobert Lagadec (rlagadec@yahoo.fr)", // 458
     "Get from the clipboard", // 459
     "Documents", // 460
     "Archives", // 461
