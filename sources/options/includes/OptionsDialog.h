@@ -94,7 +94,8 @@ class OptionsDialog: public QDialog, public Ui_OptionsDialog
         Q_OBJECT
     public:
         OptionsDialog(QWidget * parent = 0, Qt::WFlags f = 0);
-
+        ~OptionsDialog();
+        
         void onSetDefOptions();
         void setToGUI();
         void getFromGUI();
@@ -123,9 +124,9 @@ class OptionsDialog: public QDialog, public Ui_OptionsDialog
         optionsMime*    pMime;
 
         // max OPTION_SITES
-        QToolButton* buttons[OPTION_SITES];
-        QWidget*     pages[OPTION_SITES];
-        int          headers[OPTION_SITES];
+        QToolButton*    buttons[OPTION_SITES];
+        QWidget*        pages[OPTION_SITES];
+        int             headers[OPTION_SITES];
 
         QString         okText;
         QString         helpText;
