@@ -101,15 +101,18 @@
       <widget class="QComboBox" name="comboMaxExtDep">
        <property name="minimumSize">
         <size>
-         <width>75</width>
+         <width>100</width>
          <height>0</height>
         </size>
        </property>
        <property name="maximumSize">
         <size>
-         <width>100</width>
+         <width>125</width>
          <height>25</height>
         </size>
+       </property>
+       <property name="editable">
+        <bool>true</bool>
        </property>
       </widget>
      </item>
@@ -142,15 +145,18 @@
       <widget class="QComboBox" name="comboMaxTime">
        <property name="minimumSize">
         <size>
-         <width>75</width>
+         <width>100</width>
          <height>0</height>
         </size>
        </property>
        <property name="maximumSize">
         <size>
-         <width>100</width>
+         <width>125</width>
          <height>25</height>
         </size>
+       </property>
+       <property name="editable">
+        <bool>true</bool>
        </property>
       </widget>
      </item>
@@ -158,15 +164,18 @@
       <widget class="QComboBox" name="comboMaxTransf">
        <property name="minimumSize">
         <size>
-         <width>75</width>
+         <width>100</width>
          <height>0</height>
         </size>
        </property>
        <property name="maximumSize">
         <size>
-         <width>100</width>
+         <width>125</width>
          <height>25</height>
         </size>
+       </property>
+       <property name="editable">
+        <bool>true</bool>
        </property>
       </widget>
      </item>
@@ -174,13 +183,13 @@
       <widget class="QLineEdit" name="editMaxNHtml">
        <property name="minimumSize">
         <size>
-         <width>75</width>
+         <width>100</width>
          <height>0</height>
         </size>
        </property>
        <property name="maximumSize">
         <size>
-         <width>100</width>
+         <width>125</width>
          <height>16777215</height>
         </size>
        </property>
@@ -190,13 +199,13 @@
       <widget class="QLineEdit" name="editPause">
        <property name="minimumSize">
         <size>
-         <width>75</width>
+         <width>100</width>
          <height>0</height>
         </size>
        </property>
        <property name="maximumSize">
         <size>
-         <width>100</width>
+         <width>125</width>
          <height>16777215</height>
         </size>
        </property>
@@ -269,15 +278,18 @@
       <widget class="QComboBox" name="comboMaxLinks">
        <property name="minimumSize">
         <size>
-         <width>75</width>
+         <width>100</width>
          <height>0</height>
         </size>
        </property>
        <property name="maximumSize">
         <size>
-         <width>100</width>
+         <width>125</width>
          <height>25</height>
         </size>
+       </property>
+       <property name="editable">
+        <bool>true</bool>
        </property>
       </widget>
      </item>
@@ -399,13 +411,13 @@
       <widget class="QLineEdit" name="editMaxHtml">
        <property name="minimumSize">
         <size>
-         <width>75</width>
+         <width>100</width>
          <height>0</height>
         </size>
        </property>
        <property name="maximumSize">
         <size>
-         <width>100</width>
+         <width>125</width>
          <height>16777215</height>
         </size>
        </property>
@@ -465,15 +477,18 @@
       <widget class="QComboBox" name="comboMaxConn">
        <property name="minimumSize">
         <size>
-         <width>75</width>
+         <width>100</width>
          <height>0</height>
         </size>
        </property>
        <property name="maximumSize">
         <size>
-         <width>100</width>
+         <width>125</width>
          <height>25</height>
         </size>
+       </property>
+       <property name="editable">
+        <bool>true</bool>
        </property>
       </widget>
      </item>
@@ -531,13 +546,13 @@
       <widget class="QLineEdit" name="editMaxSize">
        <property name="minimumSize">
         <size>
-         <width>75</width>
+         <width>100</width>
          <height>0</height>
         </size>
        </property>
        <property name="maximumSize">
         <size>
-         <width>100</width>
+         <width>125</width>
          <height>16777215</height>
         </size>
        </property>
@@ -572,15 +587,18 @@
       <widget class="QComboBox" name="comboMaxDep">
        <property name="minimumSize">
         <size>
-         <width>75</width>
+         <width>100</width>
          <height>0</height>
         </size>
        </property>
        <property name="maximumSize">
         <size>
-         <width>100</width>
+         <width>125</width>
          <height>25</height>
         </size>
+       </property>
+       <property name="editable">
+        <bool>true</bool>
        </property>
       </widget>
      </item>

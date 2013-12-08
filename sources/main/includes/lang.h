@@ -424,7 +424,7 @@ static const char *engText[] = {
     "Use this capture tool for links that can only be accessed through forms or javascript code", // 412
     "Choose language according to preference", // 413
     "Catch URL!", // 414
-    "Please set temporary browser proxy settings to the following values (Copy/Paste Proxy Address and Port).\n" 
+    "Please set temporary browser proxy settings to the following values (Copy/Paste Proxy Address and Port).\n"
     "Then click on the Form SUBMIT button in your browser page, or click on the specific link you want to capture.", // 415
     "This will send the desired link from your browser to HTTraQt.", // 416
     "Abort", // 417

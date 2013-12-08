@@ -34,23 +34,40 @@ optionsLimits::optionsLimits(QWidget* parent, Qt::WFlags fl)
     maxTime << "" << "120" << "900" << "1800" << "3600" << "7200";
     limitsForm::comboMaxTime->insertItems(0, maxTime);    // max time overall
 
+    connect (limitsForm::comboMaxTime->lineEdit(), SIGNAL(editingFinished()), this, SLOT(editingFinished()));
+//     connect (limitsForm::comboMaxTime->lineEdit(), SIGNAL(returnPressed()), this, SLOT(editingFinished()));
+
     QStringList connSec;
     connSec << "" << "1" << "2" << "4" << "8" << "16" << "32" << "64" << "128";
     limitsForm::comboMaxConn->insertItems(0, connSec);    // max connections/sec
 
+    connect (limitsForm::comboMaxConn->lineEdit(), SIGNAL(editingFinished()), this, SLOT(editingFinished()));
+//     connect (limitsForm::comboMaxConn->lineEdit(), SIGNAL(returnPressed()), this, SLOT(editingFinished()));
+
     limitsForm::comboMaxDep->insertItems(0, connSec); // max depth
+
+    connect (limitsForm::comboMaxDep->lineEdit(), SIGNAL(editingFinished()), this, SLOT(editingFinished()));
+//     connect (limitsForm::comboMaxDep->lineEdit(), SIGNAL(returnPressed()), this, SLOT(editingFinished()));
 
     QStringList extD;
     extD << "" << "0" << "1" << "2" << "4" << "8" << "16" << "32" << "64" << "128";
     limitsForm::comboMaxExtDep->insertItems(0, extD); // max links
+    connect (limitsForm::comboMaxExtDep->lineEdit(), SIGNAL(editingFinished()), this, SLOT(editingFinished()));
+//     connect (limitsForm::comboMaxExtDep->lineEdit(), SIGNAL(returnPressed()), this, SLOT(editingFinished()));
 
     QStringList maxLinks;
     maxLinks << "" << "100000" << "200000" << "1000000" << "5000000";
     limitsForm::comboMaxLinks->insertItems(0, maxLinks);    // max links
 
+    connect (limitsForm::comboMaxLinks->lineEdit(), SIGNAL(editingFinished()), this, SLOT(editingFinished()));
+//     connect (limitsForm::comboMaxLinks->lineEdit(), SIGNAL(returnPressed()), this, SLOT(editingFinished()));
+
     QStringList maxTransferRate;
-    maxTransferRate << "" << "1" << "5" << "20" << "50" << "75" << "100" << "250";
+    maxTransferRate << "" << "0.01" << "0.1" << "0.5" << "1" << "5" << "20" << "50" << "75" << "100" << "250";
     limitsForm::comboMaxTransf->insertItems(0, maxTransferRate);   // max transfer rate
+
+    connect (limitsForm::comboMaxTransf->lineEdit(), SIGNAL(editingFinished()), this, SLOT(editingFinished()));
+//     connect (limitsForm::comboMaxTransf->lineEdit(), SIGNAL(returnPressed()), this, SLOT(editingFinished()));
 
     opts = &((OptionsDialog*)(parentDialog))->_tabTextInfos;
 
@@ -111,6 +128,130 @@ void optionsLimits::unitChanged(bool on)
 }
 #endif
 
+// check the entered value depended from combobox
+void optionsLimits::editingFinished()
+{
+    QLineEdit* from;
+    bool valGood;
+    QString t;
+    from = (QLineEdit*)sender();
+    t = from->text();
+//     qDebug() << from << t;
+    if (t == "" || t == "\n") {
+        limitsForm::comboMaxConn->setCurrentIndex(0); // first element, = -1
+        return;
+    }
+    
+    if (from == limitsForm::comboMaxConn->lineEdit()){ // int, range: space, 0..255
+        int tmp = t.toInt(&valGood);
+        if (valGood == true){
+            if (!(tmp >= 0 && tmp <=255)){
+                
+            }
+            else{
+                int currInd = limitsForm::comboMaxConn->findText(t);
+                if ( currInd < 0){
+                    limitsForm::comboMaxConn->addItem(t);
+                    limitsForm::comboMaxConn->model()->sort(0);
+                }
+                else{
+                    limitsForm::comboMaxConn->setCurrentIndex(currInd);
+                }
+            }
+        }
+    }
+    if (from == limitsForm::comboMaxDep->lineEdit()){ // int, range: space, 0..9999
+         int tmp = t.toInt(&valGood);
+        if (valGood == true){
+            if (!(tmp >= 0 && tmp <=9999)){
+                
+            }
+            else{
+                int currInd = limitsForm::comboMaxConn->findText(t);
+                if ( currInd < 0){
+                    limitsForm::comboMaxConn->addItem(t);
+                    limitsForm::comboMaxConn->model()->sort(0);
+                }
+                else{
+                    limitsForm::comboMaxConn->setCurrentIndex(currInd);
+                }
+            }
+        }
+    }
+    if (from == limitsForm::comboMaxExtDep->lineEdit()){ // int, range: space, 0..9999
+         int tmp = t.toInt(&valGood);
+        if (valGood == true){
+            if (!(tmp >= 0 && tmp <=9999)){
+                
+            }
+            else{
+                int currInd = limitsForm::comboMaxConn->findText(t);
+                if ( currInd < 0){
+                    limitsForm::comboMaxConn->addItem(t);
+                    limitsForm::comboMaxConn->model()->sort(0);
+                }
+                else{
+                    limitsForm::comboMaxConn->setCurrentIndex(currInd);
+                }
+            }
+        }
+    }
+    if (from == limitsForm::comboMaxTime->lineEdit()){ // int, range: space, 0..99999 sec
+         int tmp = t.toInt(&valGood);
+        if (valGood == true){
+            if (!(tmp >= 0 && tmp <=99999)){
+                
+            }
+            else{
+                int currInd = limitsForm::comboMaxConn->findText(t);
+                if ( currInd < 0){
+                    limitsForm::comboMaxConn->addItem(t);
+                    limitsForm::comboMaxConn->model()->sort(0);
+                }
+                else{
+                    limitsForm::comboMaxConn->setCurrentIndex(currInd);
+                }
+            }
+        }
+    }
+    if (from == limitsForm::comboMaxTransf->lineEdit()){ // float, range: space, 0..1000 MB/s
+        float tmp = t.toFloat(&valGood);
+        if (valGood == true){
+            if (!(tmp >= 0 && tmp <=1000)){
+                
+            }
+            else{
+                int currInd = limitsForm::comboMaxConn->findText(t);
+                if ( currInd < 0){
+                    limitsForm::comboMaxConn->addItem(t);
+                    limitsForm::comboMaxConn->model()->sort(0);
+                }
+                else{
+                    limitsForm::comboMaxConn->setCurrentIndex(currInd);
+                }
+            }
+        }
+    }
+    if (from == limitsForm::comboMaxLinks->lineEdit()){ // int, range: space, 0..5000000
+         int tmp = t.toInt(&valGood);
+        if (valGood == true){
+            if (!(tmp >= 0 && tmp <=5000000)){
+                
+            }
+            else{
+                int currInd = limitsForm::comboMaxConn->findText(t);
+                if ( currInd < 0){
+                    limitsForm::comboMaxConn->addItem(t);
+                    limitsForm::comboMaxConn->model()->sort(0);
+                }
+                else{
+                    limitsForm::comboMaxConn->setCurrentIndex(currInd);
+                }
+            }
+        }
+    }
+}
+
 void optionsLimits::initTextPoints()
 {
     *opts << (trWidgets) {
@@ -156,7 +297,7 @@ void optionsLimits::initTextPoints()
         limitsForm::comboMaxTime, -1, "MaxTime", COMBOBOX, INTEGER, 0
     };
     *opts << (trWidgets) {
-        limitsForm::comboMaxTransf, -1, "MaxRate", COMBOBOX, INTEGER, 0
+        limitsForm::comboMaxTransf, -1, "MaxRate", COMBOBOX, FLOAT, 0
     };
     *opts << (trWidgets) {
         limitsForm::comboMaxConn, -1, "MaxConn", COMBOBOX, INTEGER, 0
@@ -165,13 +306,13 @@ void optionsLimits::initTextPoints()
         limitsForm::comboMaxLinks, -1, "MaxLinks", COMBOBOX, INTEGER, 0
     };
     *opts << (trWidgets) {
-        limitsForm::editMaxHtml, -1, "MaxHtml", EDITLINE, INTEGER, 0
+        limitsForm::editMaxHtml, -1, "MaxHtml", EDITLINE, FLOAT, 0
     };
     *opts << (trWidgets) {
-        limitsForm::editMaxNHtml, -1, "MaxOther", EDITLINE, INTEGER, 0
+        limitsForm::editMaxNHtml, -1, "MaxOther", EDITLINE, FLOAT, 0
     };
     *opts << (trWidgets) {
-        limitsForm::editMaxSize, -1, "MaxAll", EDITLINE, INTEGER, 0
+        limitsForm::editMaxSize, -1, "MaxAll", EDITLINE, FLOAT, 0
     };
     *opts << (trWidgets) {
         limitsForm::editPause, -1, "MaxWait", EDITLINE, INTEGER, 0

@@ -223,7 +223,7 @@ int messageBox(const QString &title, const QString &text, int ticon)
     }
 
     if (msgBox == NULL) {
-//         qDebug() << "not found dialog" << ticon;
+        //         qDebug() << "not found dialog" << ticon;
         return 0;
     }
 
@@ -1169,7 +1169,20 @@ void HTTraQt::saveOptions(QSettings *s, bool gl)
             profile_code(v);
             //             qDebug() << "save" << v;
             s->setValue((*iopt).name, v);
-        } else {
+        }
+
+        if ((*iopt).type == FLOAT) {
+            if ((*iopt).value.toFloat() != -1) {
+                float fTmp = (*iopt).value.toFloat();
+                QString fTxt;
+                fTxt = QString().sprintf("%4.2f", fTmp);
+                s->setValue((*iopt).name, (LLint)( fTxt.toFloat() * 1024 * 1024));
+            } else {
+                s->setValue((*iopt).name, "");
+            }
+        }
+
+        if ((*iopt).type == INTEGER) {
             if ((*iopt).value.toInt() != -1) {
                 s->setValue((*iopt).name, (*iopt).value.toInt());
             } else {
@@ -1201,6 +1214,17 @@ void HTTraQt::loadOptions(QSettings *s)
             profile_decode(tStr);
             // qDebug() << "load" << tStr;
             (*iopt).value = tStr;
+
+            continue;
+        }
+
+        if ((*iopt).type == FLOAT) {
+            bool iOk;
+            tFloat = s->value((*iopt).name, (*iopt).value).toFloat(&iOk);
+
+            if (iOk == true) {
+                (*iopt).value = (tFloat / (1024.0 * 1024.0)); // overwrite the default value if right
+            }
 
             continue;
         }
@@ -1430,13 +1454,13 @@ void HTTraQt::resetDefaultOptions()
         "CurrentAction", INTEGER, 0
     };
     prOptions << (options) {
-        "MaxHtml", INTEGER, 0
+        "MaxHtml", FLOAT, -1
     };
     prOptions << (options) {
-        "MaxOther", INTEGER, 0
+        "MaxOther", FLOAT, -1
     };
     prOptions << (options) {
-        "MaxAll", INTEGER, 0
+        "MaxAll", FLOAT, -1
     };
     prOptions << (options) {
         "MaxWait", INTEGER, 0
@@ -1445,7 +1469,7 @@ void HTTraQt::resetDefaultOptions()
         "MaxTime", INTEGER, -1
     };
     prOptions << (options) {
-        "MaxRate", INTEGER, -1
+        "MaxRate", FLOAT, -1
     };
     prOptions << (options) {
         "MaxConn", INTEGER, -1
@@ -2978,6 +3002,28 @@ void HTTraQt::profile_decode(QString& from)
 }
 
 
+void HTTraQt::SetProfile(QString variName, float val)
+{
+    QVector<options>::iterator iopt;
+
+    if (variName.length() < 1) {
+        return;
+    }
+
+    for (iopt = prOptions.begin(); iopt != prOptions.end(); ++iopt) {
+        if ((*iopt).name == variName) {
+            if ((*iopt).type != FLOAT) {
+                qDebug() << "Wrong type!" << (*iopt).name;
+                break;
+            }
+
+            (*iopt).value = val;
+            break;
+        }
+    }
+}
+
+
 void HTTraQt::SetProfile(QString variName, int val)
 {
     QVector<options>::iterator iopt;
@@ -3016,6 +3062,28 @@ void  HTTraQt::SetProfile(QString variName, const QString &val)
             }
 
             (*iopt).value = val;
+            break;
+        }
+    }
+}
+
+
+void HTTraQt::GetProfile(QString variName, float &val)
+{
+    QVector<options>::iterator iopt;
+
+    if (variName.length() < 1) {
+        return;
+    }
+
+    for (iopt = prOptions.begin(); iopt != prOptions.end(); ++iopt) {
+        if ((*iopt).name == variName) {
+            if ((*iopt).type != FLOAT) {
+                qDebug() << "Wrong type!" << (*iopt).name;
+                break;
+            }
+
+            val = (*iopt).value.toFloat();
             break;
         }
     }
@@ -3215,28 +3283,28 @@ void HTTraQt::gOptions(bool dialog)
     }
 
     // maxfile_nonhtml
-    GetProfile("MaxOther", n);
+    GetProfile("MaxOther", nf);
 
-    if (n != 0) {
-        opt->maxfile_nonhtml = (LLint)n * 1024 * 1024;
+    if (nf != 0) {
+        opt->maxfile_nonhtml = (LLint)(nf * 1024 * 1024);
     } else {
         opt->maxfile_nonhtml = -1;
     }
 
     // maxfile_html
-    GetProfile("MaxHtml", n);
+    GetProfile("MaxHtml", nf);
 
-    if (n != 0) {
-        opt->maxfile_html = (LLint)n * 1024 * 1024;
+    if (nf != 0) {
+        opt->maxfile_html = (LLint)nf * 1024 * 1024;
     } else {
         opt->maxfile_html = -1;
     }
 
     // maxsite
-    GetProfile("MaxAll", n);
+    GetProfile("MaxAll", nf);
 
-    if (n != 0) {
-        opt->maxsite = (LLint)n * 1024 * 1024;
+    if (nf != 0) {
+        opt->maxsite = (LLint)(nf * 1024 * 1024);
     } else {
         opt->maxsite = -1;
     }
@@ -3278,10 +3346,10 @@ void HTTraQt::gOptions(bool dialog)
     }
 
     // maxrate
-    GetProfile("MaxRate", n);
+    GetProfile("MaxRate", nf);
 
-    if (n >= 0) {
-        opt->maxrate = n * 1024 * 1024;
+    if (nf >= 0) {
+        opt->maxrate = (int)(nf * 1024 * 1024);
     } else {
         opt->maxrate = -1;
     }
@@ -3348,6 +3416,7 @@ void HTTraQt::cmdArgumentsOptions()
 {
     QString st;
     int n;
+    float nf;
     int n1;
     char choixdeb;
     int action;
@@ -3663,10 +3732,10 @@ void HTTraQt::cmdArgumentsOptions()
     cmdOpt += filter;
 
     //sizemax
-    GetProfile("MaxAll", n);
+    GetProfile("MaxAll", nf);
 
     if (n > 0) {
-        cmdOpt += ("-M" + QString::number(n * 1024 * 1024) + " ");
+        cmdOpt += ("-M" + QString::number((LLint)(nf * 1024 * 1024)) + " ");
     }
 
     //pausebytes
@@ -3676,20 +3745,21 @@ void HTTraQt::cmdArgumentsOptions()
         cmdOpt += ("-G" + QString::number(n) + " ");
     }
 
-    GetProfile("MaxHtml", n);
-    GetProfile("MaxOther", n1);
+    float nf1;
+    GetProfile("MaxHtml", nf);
+    GetProfile("MaxOther", nf1);
 
-    if (n >= 0 ||  n1 >= 0) {
+    if (nf >= 0 ||  nf1 >= 0) {
         cmdOpt += "-m";
 
-        if (n1 > 0) {
-            cmdOpt += QString::number(n * 1024 * 1024);
+        if (nf1 > 0) {
+            cmdOpt += QString::number((LLint)(nf1 * 1024 * 1024));
         } else {
             cmdOpt += "0";
         }
 
-        if (n > 0) {
-            cmdOpt += ("," + QString::number(n * 1024 * 1024));
+        if (nf > 0) {
+            cmdOpt += ("," + QString::number((LLint)(nf * 1024 * 1024)));
         } else {
             cmdOpt += ",0";
         }
@@ -3771,10 +3841,10 @@ void HTTraQt::cmdArgumentsOptions()
         cmdOpt += ("-E" + QString::number(n) + " ");         // max timeout
     }
 
-    GetProfile("MaxRate", n);
+    GetProfile("MaxRate", nf);
 
-    if (n >= 0) {
-        cmdOpt += ("-A" + QString::number(n * 1024 * 1024) + " ");     // max rate
+    if (nf >= 0) {
+        cmdOpt += ("-A" + QString::number((int)(nf * 1024 * 1024)) + " ");     // max rate
     }
 
     //     maxConnections = 0;

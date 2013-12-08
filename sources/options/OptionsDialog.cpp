@@ -24,24 +24,26 @@
 #include "../main/includes/httraqt.h"
 #include "includes/OptionsDialog.h"
 
-            
+
 OptionsDialog::OptionsDialog(QWidget* parent, Qt::WFlags fl)
     : QDialog(parent, fl)
 {
     setupUi(this);
 
     this->parent = (HTTraQt*)parent;
-// qDebug() << "init OptionsDialog";
+    // qDebug() << "init OptionsDialog";
     _tabTextInfos.clear();
 
     QToolButton* b[] = {buttonLinks, buttonBuild, buttonRulez, buttonLimits, buttonProxy,
-            buttonExperts, buttonMime, buttonFlow, buttonSpider, buttonBrowser, buttonLog};
-    memcpy(buttons, b, OPTION_SITES*sizeof(QToolButton*));
+                        buttonExperts, buttonMime, buttonFlow, buttonSpider, buttonBrowser, buttonLog
+                       };
+    memcpy(buttons, b, OPTION_SITES * sizeof(QToolButton*));
 
-    int h[] = {_LINKS, _BUILD, _SCANRULEZ, _LIMITS, _PROXY, _EXPERTS, _MIMETYPES, _FLOWCONTROL, 
-            _SPIDER, _BROWSERID, _LOGINDEX};
-    memcpy(headers, h, OPTION_SITES*sizeof(int));
-            
+    int h[] = {_LINKS, _BUILD, _SCANRULEZ, _LIMITS, _PROXY, _EXPERTS, _MIMETYPES, _FLOWCONTROL,
+               _SPIDER, _BROWSERID, _LOGINDEX
+              };
+    memcpy(headers, h, OPTION_SITES * sizeof(int));
+
     for (int i = 0; i < OPTION_SITES; i++) {
         //         headers[i] = buttons[i]->text();
         buttons[i]->setText(translateString(headers[i]));
@@ -96,7 +98,7 @@ OptionsDialog::OptionsDialog(QWidget* parent, Qt::WFlags fl)
     }
 
     QWidget* p[] = {pLinks, pBuild, pRulez, pLimits, pProxy, pExperts, pMime, pFlow, pSpider, pBrowser, pLog};
-    memcpy(pages, p, OPTION_SITES*sizeof(QWidget*));
+    memcpy(pages, p, OPTION_SITES * sizeof(QWidget*));
 
     buttons[0]->setChecked(true);
 }
@@ -188,7 +190,19 @@ void OptionsDialog::getFromGUI()
 
                     case EDITLINE: {
                         if ((*ivec).opttype == INTEGER) {
-                            (*ivec).value = ((QLineEdit*)(*ivec).wg)->text().toInt();
+                            if (((QLineEdit*)(*ivec).wg)->text() != "-1") {
+                                (*ivec).value = ((QLineEdit*)(*ivec).wg)->text().toInt();
+                            }
+                        } else {
+                            (*ivec).value = -1;
+                        }
+
+                        if ((*ivec).opttype == FLOAT) {
+                            if (((QLineEdit*)(*ivec).wg)->text() != "-1") {
+                                (*ivec).value = ((QLineEdit*)(*ivec).wg)->text().toFloat();
+                            } else {
+                                (*ivec).value = -1;
+                            }
                         }
 
                         if ((*ivec).opttype == TEXT) {
@@ -227,19 +241,29 @@ void OptionsDialog::getFromGUI()
                             (*ivec).value = ((QComboBox*)(*ivec).wg)->currentText();
                         }
 
-                        if ((*ivec).opttype == INTEGER) {
+                        if ((*ivec).opttype == INTEGER || (*ivec).opttype == FLOAT) {
                             bool ok;
                             QString ct = ((QComboBox*)(*ivec).wg)->currentText();
 
                             if (ct == "" || ct == "-") {
                                 (*ivec).value = -1;
                             } else {
-                                int  num = ct.toInt(&ok);
+                                if ((*ivec).opttype == INTEGER ) {
+                                    int  num = ct.toInt(&ok);
 
-                                if (ok == true) {
-                                    (*ivec).value = num;
+                                    if (ok == true) {
+                                        (*ivec).value = num;
+                                    } else {
+                                        (*ivec).value = ((QComboBox*)(*ivec).wg)->currentIndex();
+                                    }
                                 } else {
-                                    (*ivec).value = ((QComboBox*)(*ivec).wg)->currentIndex();
+                                    float  num = ct.toFloat(&ok);
+
+                                    if (ok == true) {
+                                        (*ivec).value = num;
+                                    } else {
+                                        (*ivec).value = ((QComboBox*)(*ivec).wg)->currentIndex();
+                                    }
                                 }
                             }
                         }
@@ -350,6 +374,23 @@ void OptionsDialog::setToGUI()
                             }
                         }
                     }
+
+                    if ((*ivec).opttype == FLOAT) {
+                        int pos ;
+
+                        if ((*ivec).value == -1) {
+                            pos = ((QComboBox*)(*ivec).wg)->findText("");
+                            ((QComboBox*)(*ivec).wg)->setCurrentIndex(pos);
+                        } else {
+                            pos = ((QComboBox*)(*ivec).wg)->findText(QString::number((*ivec).value.toFloat()));
+
+                            if (pos >= 0) {
+                                ((QComboBox*)(*ivec).wg)->setCurrentIndex(pos);
+                            } else {
+                                ((QComboBox*)(*ivec).wg)->setCurrentIndex((*ivec).value.toFloat());
+                            }
+                        }
+                    }
                 }
 
                 break;
@@ -361,9 +402,20 @@ void OptionsDialog::setToGUI()
             }
 
             case EDITLINE: {// no translate for edit widget
-
                 if ((*ivec).opttype == INTEGER) {
-                    ((QLineEdit*)(*ivec).wg)->setText(QString::number((*ivec).value.toInt()));
+                    if ((*ivec).value.toInt() == -1) {
+                        ((QLineEdit*)(*ivec).wg)->setText("");
+                    } else {
+                        ((QLineEdit*)(*ivec).wg)->setText(QString::number((*ivec).value.toInt()));
+                    }
+                }
+
+                if ((*ivec).opttype == FLOAT) {
+                    if ((*ivec).value.toInt() == -1) {
+                        ((QLineEdit*)(*ivec).wg)->setText("");
+                    } else {
+                        ((QLineEdit*)(*ivec).wg)->setText(QString::number((*ivec).value.toFloat()));
+                    }
                 }
 
                 if ((*ivec).opttype == TEXT) {

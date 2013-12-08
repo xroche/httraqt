@@ -95,7 +95,7 @@ class OptionsDialog: public QDialog, public Ui_OptionsDialog
     public:
         OptionsDialog(QWidget * parent = 0, Qt::WFlags f = 0);
         ~OptionsDialog();
-        
+
         void onSetDefOptions();
         void setToGUI();
         void getFromGUI();

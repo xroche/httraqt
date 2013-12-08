@@ -238,10 +238,9 @@ void optionsRulez::onChangeLinks(bool incl)
         editor.remove("-" + act + " ");
     }
 
-    if (incl){
+    if (incl) {
         editor = "+" + act + " " + editor;
-    }
-    else{
+    } else {
         editor = "-" + act + " " + editor;
     }
 

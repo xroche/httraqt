@@ -51,6 +51,7 @@ class optionsLimits : public QWidget, private Ui::limitsForm
 
     protected slots:
         /*$PROTECTED_SLOTS$*/
+        void editingFinished(void);
         //         void unitChanged(bool on);
     private:
         QVector<trWidgets>* opts;
