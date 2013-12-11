@@ -1176,7 +1176,7 @@ void HTTraQt::saveOptions(QSettings *s, bool gl)
                 float fTmp = (*iopt).value.toFloat();
                 QString fTxt;
                 fTxt = QString().sprintf("%4.2f", fTmp);
-                s->setValue((*iopt).name, (LLint)( fTxt.toFloat() * 1024 * 1024));
+                s->setValue((*iopt).name, (qint64)( fTxt.toFloat() * 1024 * 1024));
             } else {
                 s->setValue((*iopt).name, "");
             }
@@ -3286,7 +3286,7 @@ void HTTraQt::gOptions(bool dialog)
     GetProfile("MaxOther", nf);
 
     if (nf != 0) {
-        opt->maxfile_nonhtml = (LLint)(nf * 1024 * 1024);
+        opt->maxfile_nonhtml = (qint64)(nf * 1024 * 1024);
     } else {
         opt->maxfile_nonhtml = -1;
     }
@@ -3295,7 +3295,7 @@ void HTTraQt::gOptions(bool dialog)
     GetProfile("MaxHtml", nf);
 
     if (nf != 0) {
-        opt->maxfile_html = (LLint)nf * 1024 * 1024;
+        opt->maxfile_html = (qint64)nf * 1024 * 1024;
     } else {
         opt->maxfile_html = -1;
     }
@@ -3304,7 +3304,7 @@ void HTTraQt::gOptions(bool dialog)
     GetProfile("MaxAll", nf);
 
     if (nf != 0) {
-        opt->maxsite = (LLint)(nf * 1024 * 1024);
+        opt->maxsite = (qint64)(nf * 1024 * 1024);
     } else {
         opt->maxsite = -1;
     }
@@ -3313,7 +3313,7 @@ void HTTraQt::gOptions(bool dialog)
     GetProfile("MaxWait", n);
 
     if (n != 0) {
-        opt->fragment = (LLint)n;
+        opt->fragment = (qint64)n;
     } else {
         opt->fragment = -1;
     }
@@ -3735,7 +3735,7 @@ void HTTraQt::cmdArgumentsOptions()
     GetProfile("MaxAll", nf);
 
     if (n > 0) {
-        cmdOpt += ("-M" + QString::number((LLint)(nf * 1024 * 1024)) + " ");
+        cmdOpt += ("-M" + QString::number((qint64)(nf * 1024 * 1024)) + " ");
     }
 
     //pausebytes
@@ -3753,13 +3753,13 @@ void HTTraQt::cmdArgumentsOptions()
         cmdOpt += "-m";
 
         if (nf1 > 0) {
-            cmdOpt += QString::number((LLint)(nf1 * 1024 * 1024));
+            cmdOpt += QString::number((qint64)(nf1 * 1024 * 1024));
         } else {
             cmdOpt += "0";
         }
 
         if (nf > 0) {
-            cmdOpt += ("," + QString::number((LLint)(nf * 1024 * 1024)));
+            cmdOpt += ("," + QString::number((qint64)(nf * 1024 * 1024)));
         } else {
             cmdOpt += ",0";
         }

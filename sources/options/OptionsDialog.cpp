@@ -351,7 +351,11 @@ void OptionsDialog::setToGUI()
                     if (index >= 0) {
                         ((QComboBox*)(*ivec).wg)->setCurrentIndex(index);
                     } else {
-                        ((QComboBox*)(*ivec).wg)->addItem((*ivec).value.toString());
+                        QString t = (*ivec).value.toString();
+                        ((QComboBox*)(*ivec).wg)->addItem(t);
+                        ((QComboBox*)(*ivec).wg)->model()->sort(0);
+                        int tInd = ((QComboBox*)(*ivec).wg)->findText(t);
+                        ((QComboBox*)(*ivec).wg)->setCurrentIndex(tInd);
                     }
                 } else {
                     if ((*ivec).gui_ID != -1) {
@@ -370,7 +374,11 @@ void OptionsDialog::setToGUI()
                             if (pos >= 0) {
                                 ((QComboBox*)(*ivec).wg)->setCurrentIndex(pos);
                             } else {
-                                ((QComboBox*)(*ivec).wg)->setCurrentIndex((*ivec).value.toInt());
+                                QString t = QString::number((*ivec).value.toInt());
+                                ((QComboBox*)(*ivec).wg)->addItem(t);
+                                ((QComboBox*)(*ivec).wg)->model()->sort(0);
+                                int tInd = ((QComboBox*)(*ivec).wg)->findText(t);
+                                ((QComboBox*)(*ivec).wg)->setCurrentIndex(tInd);
                             }
                         }
                     }
@@ -387,7 +395,11 @@ void OptionsDialog::setToGUI()
                             if (pos >= 0) {
                                 ((QComboBox*)(*ivec).wg)->setCurrentIndex(pos);
                             } else {
-                                ((QComboBox*)(*ivec).wg)->setCurrentIndex((*ivec).value.toFloat());
+                                QString t = QString::number((*ivec).value.toFloat());
+                                ((QComboBox*)(*ivec).wg)->addItem(t);
+                                ((QComboBox*)(*ivec).wg)->model()->sort(0);
+                                int tInd = ((QComboBox*)(*ivec).wg)->findText(t);
+                                ((QComboBox*)(*ivec).wg)->setCurrentIndex(tInd);
                             }
                         }
                     }
