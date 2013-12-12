@@ -213,7 +213,7 @@ void optionsLimits::editingFinished()
     }
 
     if (valGood == true) {
-//         qDebug() << "right" << t;
+        //         qDebug() << "right" << t;
         int currInd = par->findText(t);
 
         if ( currInd < 0) {

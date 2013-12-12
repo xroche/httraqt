@@ -1172,11 +1172,12 @@ void HTTraQt::saveOptions(QSettings *s, bool gl)
         }
 
         if ((*iopt).type == FLOAT) {
-            if ((*iopt).value.toFloat() != -1) {
+            if ((*iopt).value.toFloat() >= 0) {
                 float fTmp = (*iopt).value.toFloat();
                 QString fTxt;
-                fTxt = QString().sprintf("%4.2f", fTmp);
-                s->setValue((*iopt).name, (qint64)( fTxt.toFloat() * 1024 * 1024));
+                fTxt = QString().sprintf("%.4f", fTmp);
+                qDebug() << "save" << (*iopt).name << fTxt;
+                s->setValue((*iopt).name, (qint64)( fTxt.toFloat() * 1024.0 * 1024.0));
             } else {
                 s->setValue((*iopt).name, "");
             }
@@ -1212,7 +1213,6 @@ void HTTraQt::loadOptions(QSettings *s)
         if ((*iopt).type == TEXT) {
             tStr = s->value((*iopt).name, (*iopt).value).toString();
             profile_decode(tStr);
-            // qDebug() << "load" << tStr;
             (*iopt).value = tStr;
 
             continue;
@@ -1223,7 +1223,16 @@ void HTTraQt::loadOptions(QSettings *s)
             tFloat = s->value((*iopt).name, (*iopt).value).toFloat(&iOk);
 
             if (iOk == true) {
-                (*iopt).value = (tFloat / (1024.0 * 1024.0)); // overwrite the default value if right
+                if (tFloat >= 0) {
+                    QString tTxt;
+                    tTxt = QString().sprintf("%.4f", tFloat / (1024.0 * 1024.0));
+                    tFloat = tTxt.toFloat();
+                }
+
+                qDebug() << "load" << (*iopt).name << tFloat << (qint64)tFloat;
+                (*iopt).value = tFloat; // overwrite the default value if right
+            } else {
+                (*iopt).value = -1.0;
             }
 
             continue;
@@ -3286,7 +3295,7 @@ void HTTraQt::gOptions(bool dialog)
     GetProfile("MaxOther", nf);
 
     if (nf != 0) {
-        opt->maxfile_nonhtml = (qint64)(nf * 1024 * 1024);
+        opt->maxfile_nonhtml = (qint64)(nf * 1024.0 * 1024.0);
     } else {
         opt->maxfile_nonhtml = -1;
     }
@@ -3295,7 +3304,7 @@ void HTTraQt::gOptions(bool dialog)
     GetProfile("MaxHtml", nf);
 
     if (nf != 0) {
-        opt->maxfile_html = (qint64)nf * 1024 * 1024;
+        opt->maxfile_html = (qint64)nf * 1024.0 * 1024.0;
     } else {
         opt->maxfile_html = -1;
     }
@@ -3304,7 +3313,7 @@ void HTTraQt::gOptions(bool dialog)
     GetProfile("MaxAll", nf);
 
     if (nf != 0) {
-        opt->maxsite = (qint64)(nf * 1024 * 1024);
+        opt->maxsite = (qint64)(nf * 1024.0 * 1024.0);
     } else {
         opt->maxsite = -1;
     }
@@ -3349,7 +3358,7 @@ void HTTraQt::gOptions(bool dialog)
     GetProfile("MaxRate", nf);
 
     if (nf >= 0) {
-        opt->maxrate = (int)(nf * 1024 * 1024);
+        opt->maxrate = (int)(nf * 1024.0 * 1024.0);
     } else {
         opt->maxrate = -1;
     }
@@ -3735,7 +3744,7 @@ void HTTraQt::cmdArgumentsOptions()
     GetProfile("MaxAll", nf);
 
     if (n > 0) {
-        cmdOpt += ("-M" + QString::number((qint64)(nf * 1024 * 1024)) + " ");
+        cmdOpt += ("-M" + QString::number((qint64)(nf * 1024.0 * 1024.0)) + " ");
     }
 
     //pausebytes
@@ -3753,13 +3762,13 @@ void HTTraQt::cmdArgumentsOptions()
         cmdOpt += "-m";
 
         if (nf1 > 0) {
-            cmdOpt += QString::number((qint64)(nf1 * 1024 * 1024));
+            cmdOpt += QString::number((qint64)(nf1 * 1024.0 * 1024.0));
         } else {
             cmdOpt += "0";
         }
 
         if (nf > 0) {
-            cmdOpt += ("," + QString::number((qint64)(nf * 1024 * 1024)));
+            cmdOpt += ("," + QString::number((qint64)(nf * 1024.0 * 1024.0)));
         } else {
             cmdOpt += ",0";
         }
@@ -3844,7 +3853,7 @@ void HTTraQt::cmdArgumentsOptions()
     GetProfile("MaxRate", nf);
 
     if (nf >= 0) {
-        cmdOpt += ("-A" + QString::number((int)(nf * 1024 * 1024)) + " ");     // max rate
+        cmdOpt += ("-A" + QString::number((int)(nf * 1024.0 * 1024.0)) + " ");     // max rate
     }
 
     //     maxConnections = 0;
