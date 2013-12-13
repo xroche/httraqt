@@ -92,8 +92,8 @@ typedef struct {
     QString url_sav;    // pour cancel
     QString url_adr;
     QString url_fil;
-    long long int size;
-    long long int sizetot;
+    qint64 size;
+    qint64 sizetot;
     int offset;
     int back;
     int actived;    // pour disabled
@@ -216,7 +216,7 @@ class HTTraQt: public QMainWindow, public Ui_MainWindow
     private:
         void renameOldToNew();
         void convertTranslateFile();
-        QString sizeToText(long long int s);
+        QString sizeToText(qint64 s);
         void gOptions(bool d);
         QString getLocaleString();
         int  removeFolder(QDir & dir);

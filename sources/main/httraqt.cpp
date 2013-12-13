@@ -1176,7 +1176,7 @@ void HTTraQt::saveOptions(QSettings *s, bool gl)
                 float fTmp = (*iopt).value.toFloat();
                 QString fTxt;
                 fTxt = QString().sprintf("%.4f", fTmp);
-                qDebug() << "save" << (*iopt).name << fTxt;
+//                 qDebug() << "save" << (*iopt).name << fTxt;
                 s->setValue((*iopt).name, (qint64)( fTxt.toFloat() * 1024.0 * 1024.0));
             } else {
                 s->setValue((*iopt).name, "");
@@ -1229,7 +1229,7 @@ void HTTraQt::loadOptions(QSettings *s)
                     tFloat = tTxt.toFloat();
                 }
 
-                qDebug() << "load" << (*iopt).name << tFloat << (qint64)tFloat;
+//                 qDebug() << "load" << (*iopt).name << tFloat << (qint64)tFloat;
                 (*iopt).value = tFloat; // overwrite the default value if right
             } else {
                 (*iopt).value = -1.0;
@@ -3294,7 +3294,7 @@ void HTTraQt::gOptions(bool dialog)
     // maxfile_nonhtml
     GetProfile("MaxOther", nf);
 
-    if (nf != 0) {
+    if (nf > 0) {
         opt->maxfile_nonhtml = (qint64)(nf * 1024.0 * 1024.0);
     } else {
         opt->maxfile_nonhtml = -1;
@@ -3303,7 +3303,7 @@ void HTTraQt::gOptions(bool dialog)
     // maxfile_html
     GetProfile("MaxHtml", nf);
 
-    if (nf != 0) {
+    if (nf > 0) {
         opt->maxfile_html = (qint64)nf * 1024.0 * 1024.0;
     } else {
         opt->maxfile_html = -1;
@@ -3312,7 +3312,7 @@ void HTTraQt::gOptions(bool dialog)
     // maxsite
     GetProfile("MaxAll", nf);
 
-    if (nf != 0) {
+    if (nf > 0) {
         opt->maxsite = (qint64)(nf * 1024.0 * 1024.0);
     } else {
         opt->maxsite = -1;
@@ -3321,7 +3321,7 @@ void HTTraQt::gOptions(bool dialog)
     // fragment
     GetProfile("MaxWait", n);
 
-    if (n != 0) {
+    if (n > 0) {
         opt->fragment = (qint64)n;
     } else {
         opt->fragment = -1;
@@ -3357,7 +3357,7 @@ void HTTraQt::gOptions(bool dialog)
     // maxrate
     GetProfile("MaxRate", nf);
 
-    if (nf >= 0) {
+    if (nf > 0) {
         opt->maxrate = (int)(nf * 1024.0 * 1024.0);
     } else {
         opt->maxrate = -1;
@@ -3366,7 +3366,7 @@ void HTTraQt::gOptions(bool dialog)
     // max. connect
     GetProfile("MaxConn", n);
 
-    if (n >= 0) {
+    if (n > 0) {
         opt->maxconn = n;
     } else {
         opt->maxconn = -1;
@@ -3375,7 +3375,7 @@ void HTTraQt::gOptions(bool dialog)
     // retry
     GetProfile("Retry", n);
 
-    if (n != 0) {
+    if (n > 0) {
         opt->retry = n;
     } else {
         opt->retry = -1;
@@ -3852,7 +3852,7 @@ void HTTraQt::cmdArgumentsOptions()
 
     GetProfile("MaxRate", nf);
 
-    if (nf >= 0) {
+    if (nf > 0.0) {
         cmdOpt += ("-A" + QString::number((int)(nf * 1024.0 * 1024.0)) + " ");     // max rate
     }
 
