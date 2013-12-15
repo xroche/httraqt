@@ -26,6 +26,7 @@ using namespace std;
 #include <QCloseEvent>
 #include <QStringList>
 #include <QString>
+#include <QSystemTrayIcon>
 #include <QTreeView>
 #include <QTime>
 #include <QtGui>
@@ -214,6 +215,7 @@ class HTTraQt: public QMainWindow, public Ui_MainWindow
         void aboutQt();
 
     private:
+        void createTrayIcon();
         void renameOldToNew();
         void convertTranslateFile();
         QString sizeToText(qint64 s);
@@ -227,8 +229,6 @@ class HTTraQt: public QMainWindow, public Ui_MainWindow
         void createStatusBar();
         void loadOptions(QSettings *s);
         void saveOptions(QSettings *s, bool gl);
-        //         bool writeIniFile(QIODevice &device, const QSettings::SettingsMap &map);
-        //         bool readIniFile(QIODevice &device, QSettings::SettingsMap &map);
 
         void cmdArgumentsOptions();
         void StripControls(QString& st);
@@ -258,10 +258,15 @@ class HTTraQt: public QMainWindow, public Ui_MainWindow
         QVector<QAction*> actLangSelect;
         QVector<QAction*> actFSizeSelect;
         QMenu *langMenu;
-        //         QMenu *fontSizeMenu;
+        QAction *actionExit;
+        QAction *actionHide;
+        QAction *actionRestore;
         QActionGroup* langGroup;
         int dictFormat; // 0 no file, 1 old, 2 new
-        //         QActionGroup* fsizeGroup;
+        // System tray icon
+        QSystemTrayIcon* trayIcon;
+        // System tray menu
+        QMenu* trayIconMenu;
 
     public:
         QStringList lst;

@@ -20,6 +20,7 @@
  ***************************************************************************/
 
 #include <QtGui>
+#include <QSystemTrayIcon>
 #include <QApplication>
 #include <QMenu>
 #include <QDir>
@@ -801,6 +802,35 @@ void HTTraQt::afterChangepathlog()
     }
 
 #endif
+}
+
+
+void HTTraQt::createTrayIcon()
+{
+    setWindowIcon(QIcon("images/computer-16.png"));
+
+    trayIconMenu = new QMenu(this);
+    trayIconMenu->addAction(actionExit);
+
+    actionHide = new QAction(tr("&Ausblenden"), this);
+    connect(actionHide, SIGNAL(triggered()), this, SLOT(hide()));
+
+    actionRestore = new QAction(tr("&Zeigen"), this);
+    connect(actionRestore, SIGNAL(triggered()), this, SLOT(showNormal()));
+
+
+    trayIcon = new QSystemTrayIcon(this);
+
+    connect(trayIcon, SIGNAL(messageClicked()), this, SLOT(messageClicked()));
+
+    connect(trayIcon, SIGNAL(activated(QSystemTrayIcon::ActivationReason)),
+           this, SLOT(iconActivated(QSystemTrayIcon::ActivationReason)));
+
+    trayIcon->setContextMenu(trayIconMenu);
+
+    trayIcon->setIcon(QIcon("images/bad.svg"));
+    trayIcon->setToolTip("Serverstatus");
+    trayIcon->show();
 }
 
 
