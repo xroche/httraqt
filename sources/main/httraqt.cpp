@@ -1061,8 +1061,8 @@ void HTTraQt::createActions()
     viewErrLogAct->setStatusTip(translateString(_VIEWERRLOG));
     connect(viewErrLogAct, SIGNAL(triggered()), this, SLOT(viewErrorLog()));
 
-    viewTransferAct->setStatusTip(translateString(_VIEWFILETRANSFERS));
-    connect(viewTransferAct, SIGNAL(triggered()), this, SLOT(viewTransfers()));
+//     viewTransferAct->setStatusTip(translateString(_VIEWFILETRANSFERS));
+//     connect(viewTransferAct, SIGNAL(triggered()), this, SLOT(viewTransfers()));
 
     //     hideAct->setShortcut ( tr ( "Ctrl+H" ) );
     hideAct->setStatusTip(translateString(_HIDE));
@@ -2972,7 +2972,7 @@ void HTTraQt::translateActions()
     translateActions(viewErrLogAct, _VIEWERRLOG);
     //     viewErrLogAct->setStatusTip ( tr ( "View error log" ) );
 
-    translateActions(viewTransferAct,  _VIEWFILETRANSFERS);
+//     translateActions(viewTransferAct,  _VIEWFILETRANSFERS);
     //     viewTransferAct->setStatusTip ( tr ( "View file transfers" ) );
 
     menuWindow->setTitle(translateString(_WINDOW));
