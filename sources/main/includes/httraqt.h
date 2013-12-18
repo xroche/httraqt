@@ -215,7 +215,6 @@ class HTTraQt: public QMainWindow, public Ui_MainWindow
         void about();
         void aboutQt();
         void iconActivated(QSystemTrayIcon::ActivationReason reason);
-        //         void messageClicked();
 
     private:
         void createTrayIcon();

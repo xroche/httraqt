@@ -1097,6 +1097,12 @@ void HTTraQt::createActions()
 
 void HTTraQt::createTrayIcon()
 {
+    if (!QSystemTrayIcon::isSystemTrayAvailable()) {
+        return;
+    }
+
+    QApplication::setQuitOnLastWindowClosed(false);
+
     trayIconMenu = new QMenu(this);
 
     trayIconMenu->addAction(restAct);
@@ -2030,8 +2036,13 @@ void HTTraQt::activatePage(int pageNum)
             // actions
             browseAct->setEnabled(false);
 
-            menuMirror->setEnabled(false);
-            menuLog->setEnabled(false);
+            viewLogAct->setEnabled(false);
+            viewErrLogAct->setEnabled(false);
+            pauseOptAct->setEnabled(false);
+            modifyOptAct->setEnabled(false);
+            pauseOptAct->setEnabled(false);
+            //             menuMirror->setEnabled(false);
+            //             menuLog->setEnabled(false);
             break;
         }
 
@@ -2045,8 +2056,13 @@ void HTTraQt::activatePage(int pageNum)
             //actions
             browseAct->setEnabled(false);
 
-            menuMirror->setEnabled(false);
-            menuLog->setEnabled(false);
+            viewLogAct->setEnabled(false);
+            viewErrLogAct->setEnabled(false);
+            pauseOptAct->setEnabled(false);
+            modifyOptAct->setEnabled(false);
+            pauseOptAct->setEnabled(false);
+            //             menuMirror->setEnabled(false);
+            //             menuLog->setEnabled(false);
             break;
         }
 
@@ -2090,8 +2106,13 @@ void HTTraQt::activatePage(int pageNum)
             //actions
             browseAct->setEnabled(false);
 
-            menuMirror->setEnabled(false);
-            menuLog->setEnabled(false);
+            viewLogAct->setEnabled(false);
+            viewErrLogAct->setEnabled(false);
+            pauseOptAct->setEnabled(false);
+            modifyOptAct->setEnabled(false);
+            pauseOptAct->setEnabled(false);
+            //             menuMirror->setEnabled(false);
+            //             menuLog->setEnabled(false);
             break;
         }
 
@@ -2128,8 +2149,11 @@ void HTTraQt::activatePage(int pageNum)
             //actions
             browseAct->setEnabled(false);
 
-            menuMirror->setEnabled(false);
-            menuLog->setEnabled(false);
+            viewLogAct->setEnabled(false);
+            viewErrLogAct->setEnabled(false);
+            pauseOptAct->setEnabled(false);
+            modifyOptAct->setEnabled(false);
+            pauseOptAct->setEnabled(false);
 
             menuPreferences->setEnabled(true);
             break;
@@ -2141,8 +2165,12 @@ void HTTraQt::activatePage(int pageNum)
 
             //actions
             browseAct->setEnabled(true);
-            menuMirror->setEnabled(true);
-            menuLog->setEnabled(true);
+
+            viewLogAct->setEnabled(false);
+            viewErrLogAct->setEnabled(false);
+            pauseOptAct->setEnabled(false);
+            modifyOptAct->setEnabled(false);
+            pauseOptAct->setEnabled(false);
 
             menuPreferences->setEnabled(false);
 
@@ -2156,8 +2184,12 @@ void HTTraQt::activatePage(int pageNum)
 
             // actions
             browseAct->setEnabled(true);
-            menuMirror->setEnabled(false);
-            menuLog->setEnabled(false);
+
+            viewLogAct->setEnabled(false);
+            viewErrLogAct->setEnabled(false);
+            pauseOptAct->setEnabled(false);
+            modifyOptAct->setEnabled(false);
+            pauseOptAct->setEnabled(false);
 
             menuPreferences->setEnabled(true);
             break;
@@ -2181,7 +2213,6 @@ void HTTraQt::activatePage(int pageNum)
 
     buttonsWidget->onButtons(pageNum);
 }
-
 
 
 HTTraQt::~HTTraQt()
@@ -2234,12 +2265,12 @@ void HTTraQt::viewLog()
         return;
     }
 
-    name = currentWorkDir + "/" + currentProject + "/"  "hts-err.txt";
-
-    if (QFile::exists(name) == true ) {
-        QDesktopServices::openUrl(QUrl::fromLocalFile(qPrintable( name )));
-        return;
-    }
+    //     name = currentWorkDir + "/" + currentProject + "/"  "hts-err.txt";
+    //
+    //     if (QFile::exists(name) == true ) {
+    //         QDesktopServices::openUrl(QUrl::fromLocalFile(qPrintable( name )));
+    //         return;
+    //     }
 
     QString l = translateString(_NOLOGFILES);
     l.replace("%s", currentProject);
