@@ -505,6 +505,7 @@ static const char *engText[] = {
     "Yes", // 488
     "Build top Index", // 489
     "Units", // 490
+    "Open", // 491
     ""
 };
 
@@ -1000,5 +1001,6 @@ static const char *engText[] = {
 #define _YES 488
 #define _MAKE_TOPINDEX 489
 #define _UNITS 490
+#define _OPEN 491
 
 #endif

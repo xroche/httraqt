@@ -41,6 +41,7 @@
 #include "htsstrings.h"
 
 #include "../version.h"
+
 #include "includes/httraqt.h"
 
 #include "ui_mainForm.h"
@@ -560,6 +561,7 @@ HTTraQt::HTTraQt(QWidget* parent, Qt::WindowFlags flags)
     createToolBars();
     createStatusBar();
 
+    createTrayIcon();
 
     if (getLangTable() == false) {
         messageBox(translateString(_ERR),
@@ -804,34 +806,6 @@ void HTTraQt::afterChangepathlog()
 #endif
 }
 
-
-void HTTraQt::createTrayIcon()
-{
-    setWindowIcon(QIcon("images/computer-16.png"));
-
-    trayIconMenu = new QMenu(this);
-    trayIconMenu->addAction(actionExit);
-
-    actionHide = new QAction(tr("&Ausblenden"), this);
-    connect(actionHide, SIGNAL(triggered()), this, SLOT(hide()));
-
-    actionRestore = new QAction(tr("&Zeigen"), this);
-    connect(actionRestore, SIGNAL(triggered()), this, SLOT(showNormal()));
-
-
-    trayIcon = new QSystemTrayIcon(this);
-
-    connect(trayIcon, SIGNAL(messageClicked()), this, SLOT(messageClicked()));
-
-    connect(trayIcon, SIGNAL(activated(QSystemTrayIcon::ActivationReason)),
-           this, SLOT(iconActivated(QSystemTrayIcon::ActivationReason)));
-
-    trayIcon->setContextMenu(trayIconMenu);
-
-    trayIcon->setIcon(QIcon("images/bad.svg"));
-    trayIcon->setToolTip("Serverstatus");
-    trayIcon->show();
-}
 
 
 void HTTraQt::renameOldToNew()
@@ -1094,6 +1068,10 @@ void HTTraQt::createActions()
     hideAct->setStatusTip(translateString(_HIDE));
     connect(hideAct, SIGNAL(triggered()), this, SLOT(hideWindow()));
 
+    restAct = new QAction(translateString(_OPEN), this);
+    //     restAct->setStatusTip(translateString(_RESTORE));
+    connect(restAct, SIGNAL(triggered()), this, SLOT(restoreWindow()));
+
     //     winStatusAct->setStatusTip(translateString("Status Bar"));
     //     connect(winStatusAct, SIGNAL(triggered()), this, SLOT(windowStatusBar()));
 
@@ -1114,6 +1092,74 @@ void HTTraQt::createActions()
     aboutQtAct->setStatusTip(translateString(_ABOUTQT));
     aboutQtAct->setFont(sysFont);
     connect(aboutQtAct, SIGNAL(triggered()), this, SLOT(aboutQt()));
+}
+
+
+void HTTraQt::createTrayIcon()
+{
+    trayIconMenu = new QMenu(this);
+
+    trayIconMenu->addAction(restAct);
+    trayIconMenu->addSeparator();
+
+    trayIconMenu->addAction(modifyOptAct);
+    trayIconMenu->addAction(viewLogAct);
+    trayIconMenu->addAction(viewErrLogAct); // view err log
+    trayIconMenu->addSeparator();
+
+    trayIconMenu->addAction(pauseOptAct); // pause
+    trayIconMenu->addAction(aboutAct); // about
+    trayIconMenu->addAction(exitAct);
+
+    trayIcon = new QSystemTrayIcon(this);
+
+    connect(trayIcon, SIGNAL(activated(QSystemTrayIcon::ActivationReason)),
+            this, SLOT(iconActivated(QSystemTrayIcon::ActivationReason)));
+
+    trayIcon->setContextMenu(trayIconMenu);
+
+    trayIcon->setIcon(QIcon(httraqt_icon));
+}
+
+
+void HTTraQt::iconActivated(QSystemTrayIcon::ActivationReason reason)
+{
+    switch (reason) {
+        case QSystemTrayIcon::Trigger:
+            //             qDebug() << "trigger";
+            break;
+
+        case QSystemTrayIcon::DoubleClick:
+            //             qDebug() << "double";
+            emit restoreWindow();
+            //          iconComboBox->setCurrentIndex((iconComboBox->currentIndex() + 1)
+            //                                        % iconComboBox->count());
+            break;
+
+        case QSystemTrayIcon::MiddleClick:
+            //             qDebug() << "middle";
+            //          showMessage();
+            break;
+
+        default:
+            ;
+    }
+}
+
+
+void HTTraQt::hideWindow()
+{
+    // to system tray
+    trayIcon->show();
+    hide();
+}
+
+
+void HTTraQt::restoreWindow()
+{
+    // to normal
+    trayIcon->hide();
+    showNormal();
 }
 
 
@@ -1206,7 +1252,7 @@ void HTTraQt::saveOptions(QSettings *s, bool gl)
                 float fTmp = (*iopt).value.toFloat();
                 QString fTxt;
                 fTxt = QString().sprintf("%.4f", fTmp);
-//                 qDebug() << "save" << (*iopt).name << fTxt;
+                //                 qDebug() << "save" << (*iopt).name << fTxt;
                 s->setValue((*iopt).name, (qint64)( fTxt.toFloat() * 1024.0 * 1024.0));
             } else {
                 s->setValue((*iopt).name, "");
@@ -1259,7 +1305,7 @@ void HTTraQt::loadOptions(QSettings *s)
                     tFloat = tTxt.toFloat();
                 }
 
-//                 qDebug() << "load" << (*iopt).name << tFloat << (qint64)tFloat;
+                //                 qDebug() << "load" << (*iopt).name << tFloat << (qint64)tFloat;
                 (*iopt).value = tFloat; // overwrite the default value if right
             } else {
                 (*iopt).value = -1.0;
@@ -1362,11 +1408,6 @@ void HTTraQt::viewTransfers()
 {
 }
 
-
-void HTTraQt::hideWindow()
-{
-    // to system tray
-}
 
 
 // this is only possible, if programm installed in home directory, like firefox
@@ -1988,7 +2029,7 @@ void HTTraQt::activatePage(int pageNum)
 
             // actions
             browseAct->setEnabled(false);
-            menuWindow->setEnabled(false);
+
             menuMirror->setEnabled(false);
             menuLog->setEnabled(false);
             break;
@@ -2003,7 +2044,7 @@ void HTTraQt::activatePage(int pageNum)
 
             //actions
             browseAct->setEnabled(false);
-            menuWindow->setEnabled(false);
+
             menuMirror->setEnabled(false);
             menuLog->setEnabled(false);
             break;
@@ -2048,7 +2089,7 @@ void HTTraQt::activatePage(int pageNum)
 
             //actions
             browseAct->setEnabled(false);
-            menuWindow->setEnabled(false);
+
             menuMirror->setEnabled(false);
             menuLog->setEnabled(false);
             break;
@@ -2086,7 +2127,7 @@ void HTTraQt::activatePage(int pageNum)
 
             //actions
             browseAct->setEnabled(false);
-            menuWindow->setEnabled(false);
+
             menuMirror->setEnabled(false);
             menuLog->setEnabled(false);
 
@@ -2102,7 +2143,7 @@ void HTTraQt::activatePage(int pageNum)
             browseAct->setEnabled(true);
             menuMirror->setEnabled(true);
             menuLog->setEnabled(true);
-            menuWindow->setEnabled(false);
+
             menuPreferences->setEnabled(false);
 
             launch();
@@ -2117,7 +2158,7 @@ void HTTraQt::activatePage(int pageNum)
             browseAct->setEnabled(true);
             menuMirror->setEnabled(false);
             menuLog->setEnabled(false);
-            menuWindow->setEnabled(false);
+
             menuPreferences->setEnabled(true);
             break;
         }
@@ -2906,6 +2947,7 @@ void HTTraQt::translateActions()
     menuWindow->setTitle(translateString(_WINDOW));
     //  menuWindow->setStyleSheet(sSheet);
     translateActions(hideAct, _HIDE);
+    translateActions(restAct, _OPEN);
     //     hideAct->setStatusTip ( tr ( "Hide" ) );
 
     //     winStatusAct->setStatusTip ( tr ( "Status Bar" ) );
@@ -2917,6 +2959,7 @@ void HTTraQt::translateActions()
     translateActions(contentAct, _CONTENTS);
     translateActions(aboutAct, _ABOUTPROG);
 }
+
 
 
 void HTTraQt::quit()

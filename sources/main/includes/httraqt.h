@@ -206,6 +206,7 @@ class HTTraQt: public QMainWindow, public Ui_MainWindow
         void viewErrorLog();
         void viewTransfers();
         void hideWindow();
+        void restoreWindow();
         //         void createFontSizeMenu();
         bool readLangDir();
         void checkUpdates();
@@ -213,6 +214,8 @@ class HTTraQt: public QMainWindow, public Ui_MainWindow
         void stepByStep();
         void about();
         void aboutQt();
+        void iconActivated(QSystemTrayIcon::ActivationReason reason);
+        //         void messageClicked();
 
     private:
         void createTrayIcon();
@@ -258,13 +261,14 @@ class HTTraQt: public QMainWindow, public Ui_MainWindow
         QVector<QAction*> actLangSelect;
         QVector<QAction*> actFSizeSelect;
         QMenu *langMenu;
-        QAction *actionExit;
-        QAction *actionHide;
-        QAction *actionRestore;
+        QAction* restAct;
+        //         QAction *actionExit;
+        //         QAction *actionHide;
+        //         QAction *actionRestore;
         QActionGroup* langGroup;
         int dictFormat; // 0 no file, 1 old, 2 new
         // System tray icon
-        QSystemTrayIcon* trayIcon;
+
         // System tray menu
         QMenu* trayIconMenu;
 
@@ -288,6 +292,7 @@ class HTTraQt: public QMainWindow, public Ui_MainWindow
         QFont sysFont;
         short fontSize;
         QString programStyleSheet;
+        QSystemTrayIcon* trayIcon;
 
         /*static*/
         t_InpInfo SInfo;
