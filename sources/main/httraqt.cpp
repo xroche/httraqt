@@ -2040,7 +2040,7 @@ void HTTraQt::activatePage(int pageNum)
             viewErrLogAct->setEnabled(false);
             pauseOptAct->setEnabled(false);
             modifyOptAct->setEnabled(false);
-            pauseOptAct->setEnabled(false);
+
             //             menuMirror->setEnabled(false);
             //             menuLog->setEnabled(false);
             break;
@@ -2060,7 +2060,7 @@ void HTTraQt::activatePage(int pageNum)
             viewErrLogAct->setEnabled(false);
             pauseOptAct->setEnabled(false);
             modifyOptAct->setEnabled(false);
-            pauseOptAct->setEnabled(false);
+
             //             menuMirror->setEnabled(false);
             //             menuLog->setEnabled(false);
             break;
@@ -2110,7 +2110,7 @@ void HTTraQt::activatePage(int pageNum)
             viewErrLogAct->setEnabled(false);
             pauseOptAct->setEnabled(false);
             modifyOptAct->setEnabled(false);
-            pauseOptAct->setEnabled(false);
+
             //             menuMirror->setEnabled(false);
             //             menuLog->setEnabled(false);
             break;
@@ -2153,7 +2153,6 @@ void HTTraQt::activatePage(int pageNum)
             viewErrLogAct->setEnabled(false);
             pauseOptAct->setEnabled(false);
             modifyOptAct->setEnabled(false);
-            pauseOptAct->setEnabled(false);
 
             menuPreferences->setEnabled(true);
             break;
@@ -2166,11 +2165,10 @@ void HTTraQt::activatePage(int pageNum)
             //actions
             browseAct->setEnabled(true);
 
-            viewLogAct->setEnabled(false);
-            viewErrLogAct->setEnabled(false);
-            pauseOptAct->setEnabled(false);
-            modifyOptAct->setEnabled(false);
-            pauseOptAct->setEnabled(false);
+            viewLogAct->setEnabled(true);
+            viewErrLogAct->setEnabled(true);
+            pauseOptAct->setEnabled(true);
+            modifyOptAct->setEnabled(true);
 
             menuPreferences->setEnabled(false);
 
@@ -2189,7 +2187,6 @@ void HTTraQt::activatePage(int pageNum)
             viewErrLogAct->setEnabled(false);
             pauseOptAct->setEnabled(false);
             modifyOptAct->setEnabled(false);
-            pauseOptAct->setEnabled(false);
 
             menuPreferences->setEnabled(true);
             break;

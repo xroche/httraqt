@@ -23,10 +23,10 @@
 #include "includes/httraqt.h"
 #include "includes/ProgressTab.h"
 
-// #ifdef __cplusplus
+#ifdef __cplusplus
 extern "C"
 {
-    // #endif
+#endif
 
 #include "includes/htinterface.h"
 
@@ -38,9 +38,9 @@ extern "C"
 #include <htsdefines.h>
 
 
-    // #ifdef __cplusplus
+#ifdef __cplusplus
 }
-// #endif
+#endif
 
 
 extern HTTraQt* mainWidget;
