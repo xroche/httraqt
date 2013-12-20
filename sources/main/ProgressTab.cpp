@@ -321,9 +321,7 @@ void ProgressTab::inProcessRefresh()
         QProgressBar *p;
         {
             {
-                int i;
-
-                for(i = 0; i < NStatsBuffer; i++) {
+                for(int i = 0; i < NStatsBuffer; i++) {
                     if (parent->StatsBuffer[i].sizetot > 0) {
                         TStamp d = ((TStamp) parent->StatsBuffer[i].size * 1000);
                         d = d / ((TStamp) parent->StatsBuffer[i].sizetot);

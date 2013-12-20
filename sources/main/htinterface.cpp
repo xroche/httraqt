@@ -503,8 +503,8 @@ int __cdecl wrapper_loop(t_hts_callbackarg* carg, httrackp *opt, lien_back* back
                     }
 
                     default: {
-                        if (back[i].status == 0) {    // STATUS_READY
-                            if ((back[i].r.statuscode == 200)) {
+                        if (back[i].status == STATUS_READY) {    // STATUS_READY
+                            if ((back[i].r.statuscode == HTTP_OK)) {
                                 mainWidget->StatsBuffer[index].state = translateString(_READY);
                                 ok = true;
                             } else if ((back[i].r.statuscode >= 100) && (back[i].r.statuscode <= 599)) {
