@@ -1,6 +1,6 @@
 /***************************************************************************
  * C++ Implementation:                                                     *
- * Copyright (C) 2012-2013 by Eduard Kalinowski                            *
+ * Copyright (C) 2012-2014 by Eduard Kalinowski                            *
  * Germany, Lower Saxony, Hanover                                          *
  * eduard_kalinowski@yahoo.de                                              *
  *                                                                         *
@@ -408,7 +408,8 @@ void HTTraQt::launch()
 
     //     global_opt = hts_create_opt();
 
-    timerProgressUpdate->start(1000);
+    timerProgressUpdate->start(1000); //progress tab ones per second to update
+
     timerDirRefresh->start(10000); // ones per 10 seconds
 
 
@@ -617,7 +618,7 @@ void HTTraQt::clearStatsBuffer(void)
         StatsBuffer[i].name = "";  // nom
         StatsBuffer[i].file = "";  // fichier
         StatsBuffer[i].url_sav = "";
-        StatsBuffer[i].back = 0;
+        StatsBuffer[i].back = NULL;
         StatsBuffer[i].size = 0;
         StatsBuffer[i].sizetot = 0;
     }
@@ -1061,8 +1062,8 @@ void HTTraQt::createActions()
     viewErrLogAct->setStatusTip(translateString(_VIEWERRLOG));
     connect(viewErrLogAct, SIGNAL(triggered()), this, SLOT(viewErrorLog()));
 
-//     viewTransferAct->setStatusTip(translateString(_VIEWFILETRANSFERS));
-//     connect(viewTransferAct, SIGNAL(triggered()), this, SLOT(viewTransfers()));
+    //     viewTransferAct->setStatusTip(translateString(_VIEWFILETRANSFERS));
+    //     connect(viewTransferAct, SIGNAL(triggered()), this, SLOT(viewTransfers()));
 
     //     hideAct->setShortcut ( tr ( "Ctrl+H" ) );
     hideAct->setStatusTip(translateString(_HIDE));
@@ -1606,7 +1607,7 @@ void HTTraQt::resetDefaultOptions()
         "RewriteLinks", INTEGER, 0
     };
     prOptions << (options) {
-        "Footer", TEXT, "<!-- Mirrored from %s%s by HTTraQt Website Copier/1.x [Karbofos 2010-2013] %s -->"
+        "Footer", TEXT, "<!-- Mirrored from %s%s by HTTraQt Website Copier/1.x [Karbofos 2010-2014] %s -->"
     };
     prOptions << (options) {
         "Cache", INTEGER, 1
@@ -2969,7 +2970,7 @@ void HTTraQt::translateActions()
     translateActions(viewErrLogAct, _VIEWERRLOG);
     //     viewErrLogAct->setStatusTip ( tr ( "View error log" ) );
 
-//     translateActions(viewTransferAct,  _VIEWFILETRANSFERS);
+    //     translateActions(viewTransferAct,  _VIEWFILETRANSFERS);
     //     viewTransferAct->setStatusTip ( tr ( "View file transfers" ) );
 
     menuWindow->setTitle(translateString(_WINDOW));

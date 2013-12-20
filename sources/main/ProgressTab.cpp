@@ -1,6 +1,6 @@
 /***************************************************************************
  * C++ Implementation:                                                     *
- * Copyright (C) 2012-2013 by Eduard Kalinowski                            *
+ * Copyright (C) 2012-2014 by Eduard Kalinowski                            *
  * Germany, Lower Saxony, Hanover                                          *
  * eduard_kalinowski@yahoo.de                                              *
  *                                                                         *
@@ -208,7 +208,7 @@ void ProgressTab::inProcessRefresh()
 
     // not Iconmodus
     if (isIconic == false) {
-        int parsing = 0;
+        bool parsing = false;
 
         if (!parent->soft_term_requested) {
             if (!hts_setpause(parent->global_opt, -1)) {
@@ -317,10 +317,8 @@ void ProgressTab::inProcessRefresh()
             //         tableWidget->cellWidget(i, 3)->setHidden(false);
         }
 
-        //     int i;
-
-#if 0
         /*if (!parsing)*/
+        QProgressBar *p;
         {
             {
                 int i;
@@ -336,54 +334,48 @@ void ProgressTab::inProcessRefresh()
                 }
             }
 
-            QProgressBar *p;
-
             if (!parsing) {
                 p = (QProgressBar *) tableWidget->cellWidget(0, 1);
                 p->setRange(0, 1000);
-            }
 
-            for (int j = 1; j < 14; j++) {
-                p = (QProgressBar *) tableWidget->cellWidget(j, 1);
-                p->setRange(0, 1000);
-            }
-
-            if (!parsing) {
                 p = (QProgressBar *) tableWidget->cellWidget(0, 1);
                 p->setValue(parent->StatsBuffer[0].offset);
             }
 
             for (int j = 1; j < 14; j++) {
                 p = (QProgressBar *) tableWidget->cellWidget(j, 1);
+                p->setRange(0, 1000);
+
+                p = (QProgressBar *) tableWidget->cellWidget(j, 1);
                 p->setValue(parent->StatsBuffer[j].offset);
             }
 
             // redraw en boucle
             {
-                {
-                    int i = 0;
+                int i = 0;
 
-                    if (parsing) {
-                        i++;
-                    }
+                if (parsing) {
+                    i++;
+                }
 
-                    for( ; i < NStatsBuffer; i++) {
-                        QString st;
-                        QLabel *ti = (QLabel*) tableWidget->cellWidget(i, 0);
-                        st = parent->StatsBuffer[i].state;
-                        st.replace("&", "&&");
-                        ti->setText(st);
+                for( ; i < NStatsBuffer; i++) {
+                    QString st;
+                    QLabel *ti = (QLabel*) tableWidget->cellWidget(i, 0);
+                    st = parent->StatsBuffer[i].state;
+                    st.replace("&", "&&");
+                    ti->setText(st);
 
-                        p = (QProgressBar *) tableWidget->cellWidget(i, 1);
-                        //                     ti = (QLabel*) tableWidget->cellWidget(i, 1);
-                        st = parent->StatsBuffer[i].name;
-                        st.replace("&", "&&");
-                        p->setFormat( st);
+                    p = (QProgressBar *) tableWidget->cellWidget(i, 1);
+                    //ti = (QLabel*) tableWidget->cellWidget(i, 1);
+                    st = parent->StatsBuffer[i].name;
+                    st.replace("&", "&&");
+                    p->setFormat( st);
 
-                        st = parent->StatsBuffer[i].file;
-                        st.replace("&", "&&");
-                        p->setToolTip(st);
+                    st = parent->StatsBuffer[i].file;
+                    st.replace("&", "&&");
+                    p->setToolTip(st);
 
+                    if (!parsing) {
                         if ((parent->StatsBuffer[i].state.length() == 0) != parent->StatsBuffer[i].actived) {
                             parent->StatsBuffer[i].actived = !parent->StatsBuffer[i].actived;
 
@@ -395,157 +387,89 @@ void ProgressTab::inProcessRefresh()
 
                             //                         inprogress->element[3][i]->RedrawWindow();
                         }
-                    }
-                }
-                //
-            }
-
-            /* else*/
-            if (parsing) {  // parsing
-                //
-                p = (QProgressBar *) tableWidget->cellWidget(0, 1);
-                p->setRange(0, 100);
-                p->setValue(parsing);
-                //             inprogress->m_sl0.SetRange(0, 100);
-                //             inprogress->m_sl0.SetPos(parsing);
-                QLabel *ti = (QLabel*) tableWidget->cellWidget(0, 0);
-                ti->setText(translateString(_SCANNING));
-                //             SetWindowTextCP(inprogress->element[0][0], LANG(LANG_F14 /*"scanning","parcours"*/));
-                p = (QProgressBar *) tableWidget->cellWidget(0, 1);
-                p->setFormat(parent->StatsBuffer[0].name);
-
-                //             tableWidget->cellWidget(0, 3)->setHidden(true);
-                //             SetWindowTextCP(inprogress->element[4][0], "");
-                //inprogress->element[0][1]->SetWindowTextCP(this, );
-            }
-        }
-#else
-
-        for (int i = 0; i < parent->maxProgressRows/*NStatsBuffer*/; i++) {
-            TStamp stotal = (TStamp) parent->StatsBuffer[i].sizetot;
-            QLabel *ti = (QLabel*)tableWidget->cellWidget(i, 2);
-
-            if (stotal > 0) {
-                TStamp d = ((TStamp) parent->StatsBuffer[i].size * 1000);
-                d = d / stotal;
-
-                parent->StatsBuffer[i].offset = (int) d;
-
-                if (stotal != 8192) {
-                    if (stotal < 1024.0 * 1024.0) {
-                        ti->setText(QString().sprintf("%.2f kB", stotal / 1024.0));
-                    }
-
-                    if (stotal < 1024.0 * 1024.0 * 1024.0) {
-                        ti->setText(QString().sprintf("%.2f MB", stotal / (1024.0 * 1024.0)));
                     } else {
-                        ti->setText(QString().sprintf("%.2f GB", stotal / (1024.0 * 1024.0 * 1024.0)));
+                        tableWidget->cellWidget(i, 3)->setHidden(true);
                     }
                 }
-
-                tableWidget->cellWidget(i, 3)->setHidden(false);
-                //             else
-                //                 ti->setText("");
-            } else {
-                parent->StatsBuffer[i].offset = 0;
-                tableWidget->cellWidget(i, 3)->setHidden(true);
-                ti->setText("");
             }
-
-            QProgressBar *p = (QProgressBar *) tableWidget->cellWidget(i, 1);
-            p->setValue(parent->StatsBuffer[i].offset);
+            //
         }
 
+        /* else*/
+        if (parsing) {  // parsing
+            //
+            p = (QProgressBar *) tableWidget->cellWidget(0, 1);
+            p->setRange(0, 100);
+            p->setValue(parsing);
+            //             inprogress->m_sl0.SetRange(0, 100);
+            //             inprogress->m_sl0.SetPos(parsing);
+            QLabel *ti = (QLabel*) tableWidget->cellWidget(0, 0);
+            ti->setText(translateString(_SCANNING));
+            //             SetWindowTextCP(inprogress->element[0][0], LANG(LANG_F14 /*"scanning","parcours"*/));
+            p = (QProgressBar *) tableWidget->cellWidget(0, 1);
+            p->setFormat(parent->StatsBuffer[0].name);
 
-        //     i = 0;
-
-        for (int i = 0; i < parent->maxProgressRows/*NStatsBuffer*/; i++) {
-            QString stlocal, spfad;
-            QLabel *ti;
-            stlocal = parent->StatsBuffer[i].state; // state
-
-            if (stlocal.length() > 0) {
-                stlocal.replace("&", "&&");
-            }
-
-            ti = (QLabel*)tableWidget->cellWidget(i, 0);
-            ti->setText(stlocal);
-
-            stlocal = parent->StatsBuffer[i].name; // name or file
-
-            if (stlocal.length() > 0) {
-                stlocal.replace("&", "&&");
-            }
-
-            QProgressBar *p = (QProgressBar *) tableWidget->cellWidget(i, 1);
-            p->setFormat(stlocal);
-
-            spfad = parent->StatsBuffer[i].file;
-
-            if (spfad.length() > 0) {
-                spfad.replace("&", "&&");
-            }
-
-            ti->setToolTip(spfad);
+            //             tableWidget->cellWidget(0, 3)->setHidden(true);
+            //             SetWindowTextCP(inprogress->element[4][0], "");
+            //inprogress->element[0][1]->SetWindowTextCP(this, );
         }
     }
 
-#endif
 
-        QString info;
-        QTableWidgetItem * ti;
+    QString info;
+    QTableWidgetItem * ti;
 
-        if ((parent->SInfo.stat_nsocket == -1)) {
-            ti = tableWidget->item(0, 0);
+    if ((parent->SInfo.stat_nsocket == -1)) {
+        ti = tableWidget->item(0, 0);
 
-            if (ti == NULL) {
-                return;
-            }
+        if (ti == NULL) {
+            return;
+        }
 
-            ti->setText(translateString(_WAITSPECHOUR));
+        ti->setText(translateString(_WAITSPECHOUR));
 
-            if (isIconic == true /*&& ( !this_CSplitterFrame->iconifie )*/) {    // minimise mais pas en icone
-                info.sprintf("[%d s]", parent->SInfo.stat_time);
-                parent->trayIcon->setToolTip(info);
-            } else {
-                info =  translateString(_MIRRWAIT);
-                info.replace("%d", QString::number(parent->SInfo.stat_time));
-            }
+        if (isIconic == true /*&& ( !this_CSplitterFrame->iconifie )*/) {    // minimise mais pas en icone
+            info.sprintf("[%d s]", parent->SInfo.stat_time);
+            parent->trayIcon->setToolTip(info);
         } else {
-            if (isIconic == true ) {    // iconmodus
-                info = QString("[" +  lnk + "]");
-                parent->trayIcon->setToolTip(info);
+            info =  translateString(_MIRRWAIT);
+            info.replace("%d", QString::number(parent->SInfo.stat_time));
+        }
+    } else {
+        if (isIconic == true ) {    // iconmodus
+            info = QString("[" +  lnk + "]");
+            parent->trayIcon->setToolTip(info);
+        } else {
+            QString byteb;
+
+            if (parent->SInfo.stat_bytes > 1e6) {
+                byteb = QString().sprintf("%.2f MB", parent->SInfo.stat_bytes / 1e6);     // bytes
             } else {
-                QString byteb;
+                byteb = QString().sprintf("%d B", parent->SInfo.stat_bytes);
+            }
 
-                if (parent->SInfo.stat_bytes > 1e6) {
-                    byteb = QString().sprintf("%.2f MB", parent->SInfo.stat_bytes / 1e6);     // bytes
-                } else {
-                    byteb = QString().sprintf("%d B", parent->SInfo.stat_bytes);
-                }
+            info = translateString(_MIRRINPROGRESS);
 
-                info = translateString(_MIRRINPROGRESS);
-
-                if (byteb.length() > 0) {
-                    info.replace("%s,", QString(lnk + ","));
-                    info.replace("%s", QString(byteb));
-                } else {
-                    info.replace(", %s", lnk);
-                }
+            if (byteb.length() > 0) {
+                info.replace("%s,", QString(lnk + ","));
+                info.replace("%s", QString(byteb));
+            } else {
+                info.replace(", %s", lnk);
             }
         }
-
-        static QString last_info = "";
-
-        if (info != last_info) {    /* a change */
-            if (info.length() > 0) {
-                last_info = info;
-                parent->setWindowTitle(last_info);
-            }
-        }
-
-        //             parent->clearStatsBuffer();
     }
+
+    static QString last_info = "";
+
+    if (info != last_info) {    /* a change */
+        if (info.length() > 0) {
+            last_info = info;
+            parent->setWindowTitle(last_info);
+        }
+    }
+
+    //             parent->clearStatsBuffer();
+}
 
 
 

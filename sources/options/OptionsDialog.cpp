@@ -1,6 +1,6 @@
 /***************************************************************************
  * C++ Implementation:                                                     *
- * Copyright (C) 2012-2013 by Eduard Kalinowski                            *
+ * Copyright (C) 2012-2014 by Eduard Kalinowski                            *
  * Germany, Lower Saxony, Hanover                                          *
  * eduard_kalinowski@yahoo.de                                              *
  *                                                                         *
@@ -365,18 +365,28 @@ void OptionsDialog::setToGUI()
                         ((QComboBox*)(*ivec).wg)->setCurrentIndex(tInd);
                     }
                 } else {
-                    if ((*ivec).gui_ID != -1) {
-                        ((QComboBox*)(*ivec).wg)->addItem(translateString((*ivec).gui_ID));
+                    int num;
+
+                    if (((QComboBox*)(*ivec).wg)->findText("") == -1) {
+                        num = (*ivec).value.toInt();
+                        ((QComboBox*)(*ivec).wg)->setCurrentIndex(num);
+                        break;
                     }
 
-                    if ((*ivec).opttype == INTEGER) {
-                        int pos ;
+                    //                     if ((*ivec).gui_ID != -1) {
+                    //                         ((QComboBox*)(*ivec).wg)->addItem(translateString((*ivec).gui_ID));
+                    //                     }
 
-                        if ((*ivec).value.toInt() == -1) {
+                    if ((*ivec).opttype == INTEGER) {
+                        int pos;
+
+                        num = (*ivec).value.toInt();
+
+                        if ( num == -1) {
                             pos = ((QComboBox*)(*ivec).wg)->findText("");
                             ((QComboBox*)(*ivec).wg)->setCurrentIndex(pos);
                         } else {
-                            pos = ((QComboBox*)(*ivec).wg)->findText(QString::number((*ivec).value.toInt()));
+                            pos = ((QComboBox*)(*ivec).wg)->findText(QString::number(num));
 
                             if (pos >= 0) {
                                 ((QComboBox*)(*ivec).wg)->setCurrentIndex(pos);
@@ -388,6 +398,8 @@ void OptionsDialog::setToGUI()
                                 ((QComboBox*)(*ivec).wg)->setCurrentIndex(tInd);
                             }
                         }
+
+                        break;
                     }
 
                     if ((*ivec).opttype == FLOAT) {
@@ -410,6 +422,8 @@ void OptionsDialog::setToGUI()
                                 ((QComboBox*)(*ivec).wg)->setCurrentIndex(tInd);
                             }
                         }
+
+                        break;
                     }
                 }
 

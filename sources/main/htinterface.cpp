@@ -1,6 +1,6 @@
 /***************************************************************************
  * C++ Implementation:                                                     *
- * Copyright (C) 2012-2013 by Eduard Kalinowski                            *
+ * Copyright (C) 2012-2014 by Eduard Kalinowski                            *
  * Germany, Lower Saxony, Hanover                                          *
  * eduard_kalinowski@yahoo.de                                              *
  *                                                                         *
@@ -411,6 +411,7 @@ int __cdecl wrapper_loop(t_hts_callbackarg* carg, httrackp *opt, lien_back* back
 
     // parcourir registre des liens
     if (back_index < 0) {    // seulement si index pass�
+        mainWidget->SInfo.refresh = 1; // ???
         return (mainWidget->termine == 0);
     }
 
@@ -451,10 +452,6 @@ int __cdecl wrapper_loop(t_hts_callbackarg* carg, httrackp *opt, lien_back* back
                             mainWidget->StatsBuffer[index].state = translateString(_RECEIVE);
                             ok = true;
                         }
-
-                        //                         else{
-                        //                             qDebug() << "0 status" << back[i].status  <<  back[i].url_fil;
-                        //                         }
 
                         break;
                     }
@@ -498,7 +495,7 @@ int __cdecl wrapper_loop(t_hts_callbackarg* carg, httrackp *opt, lien_back* back
                             }
 
                             default:
-                                //                                 qDebug() << "1 status" << back[i].status  <<  back[i].url_fil;
+                                //qDebug() << "1 status" << back[i].status  <<  back[i].url_fil;
                                 break;
                         }
 
@@ -517,14 +514,10 @@ int __cdecl wrapper_loop(t_hts_callbackarg* carg, httrackp *opt, lien_back* back
                                 mainWidget->StatsBuffer[index].state = tempo;
                                 ok = true;
                             } else {
-                                //                                 mainWidget->StatsBuffer[index].state = translateString(_ERROR);
-                                //                                 ok = true;
+                                //mainWidget->StatsBuffer[index].state = translateString(_ERROR);
+                                //ok = true;
                             }
                         }
-
-                        //                         else{
-                        //                             qDebug() << "status" << back[i].status  <<  back[i].url_fil;
-                        //                         }
 
                         break;
                     }
@@ -532,9 +525,9 @@ int __cdecl wrapper_loop(t_hts_callbackarg* carg, httrackp *opt, lien_back* back
 
                 if (ok) {
                     QString s = "";
-                    //                     if (strlen(back[i].url_fil) > 0){
-                    //                         qDebug() << "k=" << k << "j=" << j << "status:" << back[i].status << "name" << back[i].url_fil << "totalsize" << back[i].r.totalsize << "size" << back[i].r.size;
-                    //                     }
+                    //if (strlen(back[i].url_fil) > 0){
+                    //    qDebug() << "k=" << k << "j=" << j << "status:" << back[i].status << "name" << back[i].url_fil << "totalsize" << back[i].r.totalsize << "size" << back[i].r.size;
+                    //}
 
                     mainWidget->StatsBuffer[index].back = i;      // index pour + d'infos
                     mainWidget->StatsBuffer[index].url_sav = back[i].url_sav; // pour cancel
@@ -565,9 +558,9 @@ int __cdecl wrapper_loop(t_hts_callbackarg* carg, httrackp *opt, lien_back* back
                                 s = "";
                             }
 
-                            //                             else{
-                            //                                 qDebug() << "url addr" << back[i].url_adr << "file" << back[i].url_fil;
-                            //                             }
+                            //else{
+                            //    qDebug() << "url addr" << back[i].url_adr << "file" << back[i].url_fil;
+                            //}
                         }
 
                         if (nm.length() > MAX_LEN_INPROGRESS) { // couper
