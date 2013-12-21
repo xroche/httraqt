@@ -365,10 +365,14 @@ void ProgressTab::inProcessRefresh()
 
                     if (st.length() == 0) {
                         //tableWidget->cellWidget(i, 3)->setHidden(true);
-                        tableWidget->setRowHidden(i, true);
+                        if (tableWidget->isRowHidden(i) == false){
+                            tableWidget->setRowHidden(i, true);
+                        }
                     } else {
                         //tableWidget->cellWidget(i, 3)->setHidden(false);
-                        tableWidget->setRowHidden(i, false);
+                        if (tableWidget->isRowHidden(i) == true){
+                            tableWidget->setRowHidden(i, false);
+                        }
                         ti->setText(st);
 
                         p = (QProgressBar *) tableWidget->cellWidget(i, 1);
