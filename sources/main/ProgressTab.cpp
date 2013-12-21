@@ -318,7 +318,6 @@ void ProgressTab::inProcessRefresh()
         }
 
         /*if (!parsing)*/
-        QProgressBar *p;
         {
             {
                 for(int i = 0; i < NStatsBuffer; i++) {
@@ -331,6 +330,8 @@ void ProgressTab::inProcessRefresh()
                     }
                 }
             }
+
+            QProgressBar *p;
 
             if (!parsing) {
                 p = (QProgressBar *) tableWidget->cellWidget(0, 1);
@@ -361,32 +362,40 @@ void ProgressTab::inProcessRefresh()
                     QLabel *ti = (QLabel*) tableWidget->cellWidget(i, 0);
                     st = parent->StatsBuffer[i].state;
                     st.replace("&", "&&");
-                    ti->setText(st);
 
-                    p = (QProgressBar *) tableWidget->cellWidget(i, 1);
-                    //ti = (QLabel*) tableWidget->cellWidget(i, 1);
-                    st = parent->StatsBuffer[i].name;
-                    st.replace("&", "&&");
-                    p->setFormat( st);
-
-                    st = parent->StatsBuffer[i].file;
-                    st.replace("&", "&&");
-                    p->setToolTip(st);
-
-                    if (!parsing) {
-                        if ((parent->StatsBuffer[i].state.length() == 0) != parent->StatsBuffer[i].actived) {
-                            parent->StatsBuffer[i].actived = !parent->StatsBuffer[i].actived;
-
-                            if (!parent->StatsBuffer[i].actived) {
-                                tableWidget->cellWidget(i, 3)->setHidden(true);
-                            } else {
-                                tableWidget->cellWidget(i, 3)->setHidden(false);
-                            }
-
-                            //                         inprogress->element[3][i]->RedrawWindow();
-                        }
+                    if (st.length() == 0) {
+                        //tableWidget->cellWidget(i, 3)->setHidden(true);
+                        tableWidget->setRowHidden(i, true);
                     } else {
-                        tableWidget->cellWidget(i, 3)->setHidden(true);
+                        //tableWidget->cellWidget(i, 3)->setHidden(false);
+                        tableWidget->setRowHidden(i, false);
+                        ti->setText(st);
+
+                        p = (QProgressBar *) tableWidget->cellWidget(i, 1);
+                        //ti = (QLabel*) tableWidget->cellWidget(i, 1);
+                        st = parent->StatsBuffer[i].name;
+                        st.replace("&", "&&");
+                        p->setFormat( st);
+
+                        st = parent->StatsBuffer[i].file;
+                        st.replace("&", "&&");
+                        p->setToolTip(st);
+
+                        if (!parsing) {
+                            if ((parent->StatsBuffer[i].state.length() == 0) != parent->StatsBuffer[i].actived) {
+                                parent->StatsBuffer[i].actived = !parent->StatsBuffer[i].actived;
+
+                                if (!parent->StatsBuffer[i].actived) {
+                                    tableWidget->cellWidget(i, 3)->setHidden(true);
+                                } else {
+                                    tableWidget->cellWidget(i, 3)->setHidden(false);
+                                }
+
+                                //                         inprogress->element[3][i]->RedrawWindow();
+                            }
+                        } else {
+                            tableWidget->cellWidget(i, 3)->setHidden(true);
+                        }
                     }
                 }
             }
@@ -396,6 +405,7 @@ void ProgressTab::inProcessRefresh()
         /* else*/
         if (parsing) {  // parsing
             //
+            QProgressBar *p;
             p = (QProgressBar *) tableWidget->cellWidget(0, 1);
             p->setRange(0, 100);
             p->setValue(parsing);

@@ -1099,6 +1099,7 @@ void HTTraQt::createActions()
 void HTTraQt::createTrayIcon()
 {
     if (!QSystemTrayIcon::isSystemTrayAvailable()) {
+        hideAct->setEnabled(false);
         return;
     }
 
