@@ -1,7 +1,7 @@
 #ifndef HTTVERSION_H
 #define HTTVERSION_H
 
-#define HTTQTVERSION  "1.2.0"
-#define PROGRAM_DATE  "30 Dez 2013"
+#define HTTQTVERSION  "1.2.1"
+#define PROGRAM_DATE  "01 Jan 2014"
 
 #endif
