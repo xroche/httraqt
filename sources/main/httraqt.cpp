@@ -106,37 +106,49 @@ bool readWIniFile(QIODevice &device, QSettings::SettingsMap &map)
     QDataStream in(&device);
 
     if ( device.isOpen () ) {
-        if ( ! map.empty() ) {
+        if ( !map.empty() ) {
             map.clear();
         }
 
         while ( ! device.atEnd() ) {
             QByteArray line = device.readLine().trimmed();
 
-            if ( ! line.startsWith ( "#" ) && line.contains ( "=" ) ) {
-                int pos = line.indexOf("=");
-                QString key = line.left(pos).trimmed ();// tmp.at ( 0 ).trimmed() );
-                QString val = line.mid(pos + 1).trimmed(); // tmp.at ( 1 ).trimmed() );
+            if ( line.startsWith ( "#" )) {
+                continue;
+            }
 
-                if (val.length() > 0) {
-                    if (val.indexOf("\"") == 0) {
-                        val.remove(0, 1);
-                    }
+            if ( !line.contains ( "=" )) {
+                continue;
+            }
 
-                    if (val.lastIndexOf("\"") == val.length() - 1) {
-                        val.remove(val.length() - 1, 1);
-                    }
+            int pos = line.indexOf("=");
+            QString key = line.left(pos);// tmp.at ( 0 ).trimmed() );
+            QString val = line.mid(pos + 1); // tmp.at ( 1 ).trimmed() );
 
-                    val.remove("%0d%0a");
+            if (val.length() > 0) {
+                if (val.indexOf("\"") == 0) {
+                    val.remove(0, 1);
                 }
 
-                if ( ! key.isEmpty() /*&& ! val.isEmpty()*/ ) {
+                if (val.lastIndexOf("\"") == val.length() - 1) {
+                    val.remove(val.length() - 1, 1);
+                }
+
+                val.remove("%0d%0a");
+            }
+
+            if ( ! key.isEmpty() ) {
+                if (val.length() > 0) {
                     if ( val.contains ( QRegExp ( "^[0-9]+$" ) ) ) {
                         map.insert ( key, QVariant ( val ).toInt() );
                     } else {
                         map.insert ( key, QVariant ( val ).toString() );
                     }
                 }
+
+                //                 else{
+                //                      map.insert ( key, 0 );
+                //                 }
             }
         }
 
@@ -1225,10 +1237,6 @@ void HTTraQt::resetToDefault()
 
 void HTTraQt::saveOptions(QSettings *s, bool gl)
 {
-    QVector<options>::iterator iopt;
-
-    //     s->registerFormat ("ini", readIniFile, writeIniFile);
-
     QString os, st;
     GetProfile("BrowserID", st);
     GetProfile("osID", os);
@@ -1241,9 +1249,9 @@ void HTTraQt::saveOptions(QSettings *s, bool gl)
         SetProfile("UserID", st);
     }
 
-    for (iopt = prOptions.begin(); iopt != prOptions.end(); ++iopt) {
+    for (QMap<QString, OptStruct>::const_iterator iopt = prOptions.constBegin(); iopt != prOptions.constEnd(); ++iopt) {
         if (gl == true) { // do not save as global
-            if ((*iopt).name == "CurrentUrl" || (*iopt).name == "CurrentURLList") { // only in project settings
+            if (iopt.key() == "CurrentUrl" || iopt.key() == "CurrentURLList") { // only in project settings
                 continue;
             }
         }
@@ -1251,27 +1259,27 @@ void HTTraQt::saveOptions(QSettings *s, bool gl)
         if ((*iopt).type == TEXT) {
             QString v = (*iopt).value.toString();
             profile_code(v);
-            //             qDebug() << "save" << v;
-            s->setValue((*iopt).name, v);
+            //qDebug() << "save" << v;
+            s->setValue(iopt.key(), v);
         }
 
         if ((*iopt).type == FLOAT) {
             if ((*iopt).value.toFloat() >= 0) {
                 float fTmp = (*iopt).value.toFloat();
                 QString fTxt;
-                fTxt = QString().sprintf("%.4f", fTmp);
-                //                 qDebug() << "save" << (*iopt).name << fTxt;
-                s->setValue((*iopt).name, (qint64)( fTxt.toFloat() * 1024.0 * 1024.0));
+                fTxt = QString().sprintf("%.6f", fTmp);
+                //qDebug() << "save" << (*iopt).name << fTxt;
+                s->setValue(iopt.key(), (qint64)( fTxt.toFloat() * 1024.0 * 1024.0));
             } else {
-                s->setValue((*iopt).name, "");
+                s->setValue(iopt.key(), "");
             }
         }
 
         if ((*iopt).type == INTEGER) {
             if ((*iopt).value.toInt() != -1) {
-                s->setValue((*iopt).name, (*iopt).value.toInt());
+                s->setValue(iopt.key(), (*iopt).value.toInt());
             } else {
-                s->setValue((*iopt).name, "");
+                s->setValue(iopt.key(), "");
             }
         }
     }
@@ -1283,37 +1291,31 @@ void HTTraQt::saveOptions(QSettings *s, bool gl)
 void HTTraQt::loadOptions(QSettings *s)
 {
     resetDefaultOptions();
+    //     qDebug() << "load";
 
-    //     s->registerFormat ("ini", readIniFile, writeIniFile);
-
-    // now reading of settings
-    QVector<options>::iterator iopt;
-
-    for (iopt = prOptions.begin(); iopt != prOptions.end(); ++iopt) {
-        int tInt;
-        QString tStr;
-        float tFloat;
-
+    for (QMap<QString, OptStruct>::iterator iopt = prOptions.begin(); iopt != prOptions.end(); ++iopt) {
         if ((*iopt).type == TEXT) {
-            tStr = s->value((*iopt).name, (*iopt).value).toString();
+            QString tStr;
+            tStr = s->value(iopt.key(), (*iopt).value).toString();
             profile_decode(tStr);
             (*iopt).value = tStr;
-
+            // qDebug() << iopt.key() << (*iopt).value;
             continue;
         }
 
         if ((*iopt).type == FLOAT) {
+            float tFloat;
             bool iOk;
-            tFloat = s->value((*iopt).name, (*iopt).value).toFloat(&iOk);
+            tFloat = s->value(iopt.key(), (*iopt).value).toFloat(&iOk);
 
             if (iOk == true) {
                 if (tFloat >= 0) {
                     QString tTxt;
-                    tTxt = QString().sprintf("%.4f", tFloat / (1024.0 * 1024.0));
+                    tTxt = QString().sprintf("%.6f", tFloat / (1024.0 * 1024.0));
                     tFloat = tTxt.toFloat();
                 }
 
-                //                 qDebug() << "load" << (*iopt).name << tFloat << (qint64)tFloat;
+                //qDebug() << "load" << (*iopt).name << tFloat << (qint64)tFloat;
                 (*iopt).value = tFloat; // overwrite the default value if right
             } else {
                 (*iopt).value = -1.0;
@@ -1323,8 +1325,9 @@ void HTTraQt::loadOptions(QSettings *s)
         }
 
         if ((*iopt).type == INTEGER) {
+            int tInt;
             bool iOk;
-            tInt = s->value((*iopt).name, (*iopt).value).toInt(&iOk);
+            tInt = s->value(iopt.key(), (*iopt).value).toInt(&iOk);
 
             if (iOk == true) {
                 (*iopt).value = tInt; // overwrite the default value if right
@@ -1482,10 +1485,10 @@ void HTTraQt::getOptions()
         readSettings(true); // global
     }
 
-    SetProfile("MaxTime", -1);
-    OptionsDialog *oDia = new OptionsDialog(this);
+    //     SetProfile("MaxTime", -1);
+    //     OptionsDialog *oDia = new OptionsDialog(this);
 
-    delete oDia;
+    //     delete oDia;
 }
 
 
@@ -1493,242 +1496,207 @@ void HTTraQt::resetDefaultOptions()
 {
     prOptions.clear();
 
-    prOptions << (options) {
-        "Near", INTEGER, 1
+    prOptions[ "Near" ] = (OptStruct) {
+        INTEGER, 1
     };
-    prOptions << (options) {
-        "ParseAll", INTEGER, 1
+    prOptions[ "ParseAll" ] = (OptStruct) {
+        INTEGER, 1
     };
-    prOptions << (options) {
-        "Test", INTEGER, 0
+    prOptions[ "Test" ] = (OptStruct) {
+        INTEGER, 0
     };
-    prOptions << (options) {
-        "HTMLFirst", INTEGER, 0
+    prOptions[ "HTMLFirst" ] = (OptStruct) {
+        INTEGER, 0
     };
-    prOptions << (options) {
-        "Dos", INTEGER, 0
+    prOptions[ "Dos" ] = (OptStruct) {
+        INTEGER, 0
     };
-    prOptions << (options) {
-        "ISO9660", INTEGER, 0
+    prOptions[ "ISO9660" ] = (OptStruct) {
+        INTEGER, 0
     };
-    prOptions << (options) {
-        "NoErrorPages", INTEGER, 0
+    prOptions[ "NoErrorPages" ] = (OptStruct) {
+        INTEGER, 0
     };
-    prOptions << (options) {
-        "NoExternalPages", INTEGER, 1
+    prOptions[ "NoExternalPages" ] = (OptStruct) {
+        INTEGER, 1
     };
-    prOptions << (options) {
-        "NoPwdInPages", INTEGER, 0
+    prOptions[ "NoPwdInPages" ] = (OptStruct) {
+        INTEGER, 0
     };
-    prOptions << (options) {
-        "NoQueryStrings", INTEGER, 1
+    prOptions[ "NoQueryStrings" ] = (OptStruct) {
+        INTEGER, 1
     };
-    prOptions << (options) {
-        "NoPurgeOldFiles", INTEGER, 0
+    prOptions[ "NoPurgeOldFiles" ] = (OptStruct) {
+        INTEGER, 0
     };
-    prOptions << (options) {
-        "Build", INTEGER, 0
+    prOptions[ "Build" ] = (OptStruct) {
+        INTEGER, 0
     };
-    prOptions << (options) {
-        "WildCardFilters", TEXT, "+*.png +*.gif +*.jpg +*.css +*.js -ad.doubleclick.net/*"
+    prOptions[ "WildCardFilters" ] = (OptStruct) {
+        TEXT, "+*.png +*.gif +*.jpg +*.css +*.js -ad.doubleclick.net/*"
     };
-    prOptions << (options) {
-        "Depth", INTEGER, -1
+    prOptions[ "Depth" ] = (OptStruct) {
+        INTEGER, -1
     };
-    prOptions << (options) {
-        "ExtDepth", INTEGER, 0
+    prOptions[ "ExtDepth" ] = (OptStruct) {
+        INTEGER, 0
     };
-    prOptions << (options) {
-        "CurrentAction", INTEGER, 0
+    prOptions[ "CurrentAction" ] = (OptStruct) {
+        INTEGER, 0
     };
-    prOptions << (options) {
-        "MaxHtml", FLOAT, -1
+    prOptions[ "MaxHtml" ] = (OptStruct) {
+        FLOAT, -1
     };
-    prOptions << (options) {
-        "MaxOther", FLOAT, -1
+    prOptions[ "MaxOther" ] = (OptStruct) {
+        FLOAT, -1
     };
-    prOptions << (options) {
-        "MaxAll", FLOAT, -1
+    prOptions[ "MaxAll" ] = (OptStruct) {
+        FLOAT, -1
     };
-    prOptions << (options) {
-        "MaxWait", INTEGER, 0
+    prOptions[ "MaxWait" ] = (OptStruct) {
+        INTEGER, 0
     };
-    prOptions << (options) {
-        "MaxTime", INTEGER, -1
+    prOptions[ "MaxTime" ] = (OptStruct) {
+        INTEGER, -1
     };
-    prOptions << (options) {
-        "MaxRate", FLOAT, -1
+    prOptions[ "MaxRate" ] = (OptStruct) {
+        FLOAT, -1
     };
-    prOptions << (options) {
-        "MaxConn", INTEGER, -1
+    prOptions[ "MaxConn" ] = (OptStruct) {
+        INTEGER, -1
     };
-    prOptions << (options) {
-        "MaxLinks", INTEGER, -1
+    prOptions[ "MaxLinks" ] = (OptStruct) {
+        INTEGER, -1
     };
-    prOptions << (options) {
-        "Proxy", TEXT, ""
+    prOptions[ "Proxy" ] = (OptStruct) {
+        TEXT, ""
     };
-    prOptions << (options) {
-        "CurrentUrl", TEXT, ""
+    prOptions[ "CurrentUrl" ] = (OptStruct) {
+        TEXT, ""
     };
-    prOptions << (options) {
-        "CurrentURLList", TEXT, ""
+    prOptions[ "CurrentURLList" ] = (OptStruct) {
+        TEXT, ""
     };
-    prOptions << (options) {
-        "Category", TEXT, ""
+    prOptions[ "Category" ] = (OptStruct) {
+        TEXT, ""
     };
-    prOptions << (options) {
-        "BuildString", TEXT, "%h%p/%n%q.%t"
+    prOptions[ "BuildString" ] = (OptStruct) {
+        TEXT, "%h%p/%n%q.%t"
     };
-    prOptions << (options) {
-        "UseHTTPProxyForFTP", INTEGER, 0
+    prOptions[ "UseHTTPProxyForFTP" ] = (OptStruct) {
+        INTEGER, 0
     };
-    prOptions << (options) {
-        "PrimaryScan", INTEGER, 4
+    prOptions[ "PrimaryScan" ] = (OptStruct) {
+        INTEGER, 4
     };
-    prOptions << (options) {
-        "Debug", INTEGER, 0
+    prOptions[ "Debug" ] = (OptStruct) {
+        INTEGER, 0
     };
-    prOptions << (options) {
-        "UserID", TEXT, "Mozilla/5.0 (X11; U; Linux i686; I; rv:17.0.1) Gecko/20100101 Firefox/17.0.1"
+    prOptions[ "UserID" ] = (OptStruct) {
+        TEXT, "Mozilla/5.0 (X11; U; Linux i686; I; rv:17.0.1) Gecko/20100101 Firefox/17.0.1"
     };
-    prOptions << (options) {
-        "BrowserID", TEXT, "Mozilla/5.0 (%s; rv:17.0.1) Gecko/20100101 Firefox/17.0.1"
+    prOptions[ "BrowserID" ] = (OptStruct) {
+        TEXT, "Mozilla/5.0 (%s; rv:17.0.1) Gecko/20100101 Firefox/17.0.1"
     };
-    prOptions << (options) {
-        "osID", TEXT, "X11; U; Linux i686; I"
+    prOptions[ "osID" ] = (OptStruct) {
+        TEXT, "X11; U; Linux i686; I"
     };
-    prOptions << (options) {
-        "Travel", INTEGER, 1
+    prOptions[ "Travel" ] = (OptStruct) {
+        INTEGER, 1
     };
-    prOptions << (options) {
-        "GlobalTravel", INTEGER, 0
+    prOptions[ "GlobalTravel" ] = (OptStruct) {
+        INTEGER, 0
     };
-    prOptions << (options) {
-        "RewriteLinks", INTEGER, 0
+    prOptions[ "RewriteLinks" ] = (OptStruct) {
+        INTEGER, 0
     };
-    prOptions << (options) {
-        "Footer", TEXT, "<!-- Mirrored from %s%s by HTTraQt Website Copier/1.x [Karbofos 2010-2014] %s -->"
+    prOptions[ "Footer" ] = (OptStruct) {
+        TEXT, "<!-- Mirrored from %s%s by HTTraQt Website Copier/1.x [Karbofos 2010-2014] %s -->"
     };
-    prOptions << (options) {
-        "Cache", INTEGER, 1
+    prOptions[ "Cache" ] = (OptStruct) {
+        INTEGER, 1
     };
-    prOptions << (options) {
-        "TimeOut", INTEGER, -1
+    prOptions[ "TimeOut" ] = (OptStruct) {
+        INTEGER, -1
     };
-    prOptions << (options) {
-        "Sockets", INTEGER, 8
+    prOptions[ "Sockets" ] = (OptStruct) {
+        INTEGER, 8
     };
-    prOptions << (options) {
-        "Retry", INTEGER, -1
+    prOptions[ "Retry" ] = (OptStruct) {
+        INTEGER, -1
     };
-    prOptions << (options) {
-        "KeepAlive", INTEGER, 1
+    prOptions[ "KeepAlive" ] = (OptStruct) {
+        INTEGER, 1
     };
-    prOptions << (options) {
-        "RemoveTimeout", INTEGER, 0
+    prOptions[ "RemoveTimeout" ] = (OptStruct) {
+        INTEGER, 0
     };
-    prOptions << (options) {
-        "RemoveRateout", INTEGER, 0
+    prOptions[ "RemoveRateout" ] = (OptStruct) {
+        INTEGER, 0
     };
-    prOptions << (options) {
-        "RateOut", INTEGER, 0
+    prOptions[ "RateOut" ] = (OptStruct) {
+        INTEGER, 0
     };
-    prOptions << (options) {
-        "StoreAllInCache", INTEGER, 0
+    prOptions[ "StoreAllInCache" ] = (OptStruct) {
+        INTEGER, 0
     };
-    prOptions << (options) {
-        "MIMEDefsMime1", TEXT, ""
+
+    for (int j = 1; j <= 8; ++j) {
+        QString n;
+        n = "MIMEDefsMime" + QString::number(j);
+        prOptions[ n ] = (OptStruct) {
+            TEXT, ""
+        };
+        n = "MIMEDefsExt" + QString::number(j);
+        prOptions[ n ] = (OptStruct) {
+            TEXT, ""
+        };
+    }
+
+    prOptions[ "NoRecatch" ] = (OptStruct) {
+        INTEGER, 0
     };
-    prOptions << (options) {
-        "MIMEDefsMime2", TEXT, ""
+    prOptions[ "Log" ] = (OptStruct) {
+        INTEGER, 0
     };
-    prOptions << (options) {
-        "MIMEDefsMime3", TEXT, ""
+    prOptions[ "Index" ] = (OptStruct) {
+        INTEGER, 1
     };
-    prOptions << (options) {
-        "MIMEDefsMime4", TEXT, ""
+    prOptions[ "BuildTopIndex" ] = (OptStruct) {
+        INTEGER, 1
     };
-    prOptions << (options) {
-        "MIMEDefsMime5", TEXT, ""
+    prOptions[ "WordIndex" ] = (OptStruct) {
+        INTEGER, 1
     };
-    prOptions << (options) {
-        "MIMEDefsMime6", TEXT, ""
+    prOptions[ "LogType" ] = (OptStruct) {
+        INTEGER, 0
     };
-    prOptions << (options) {
-        "MIMEDefsMime7", TEXT, ""
+    prOptions[ "URLHack" ] = (OptStruct) {
+        INTEGER, 1
     };
-    prOptions << (options) {
-        "MIMEDefsMime8", TEXT, ""
+    prOptions[ "Cookies" ] = (OptStruct) {
+        INTEGER, 1
     };
-    prOptions << (options) {
-        "MIMEDefsExt1", TEXT, ""
+    prOptions[ "UpdateHack" ] = (OptStruct) {
+        INTEGER, 1
     };
-    prOptions << (options) {
-        "MIMEDefsExt2", TEXT, ""
+    prOptions[ "ParseJava" ] = (OptStruct) {
+        INTEGER, 1
     };
-    prOptions << (options) {
-        "MIMEDefsExt3", TEXT, ""
+    prOptions[ "TolerantRequests" ] = (OptStruct) {
+        INTEGER, 0
     };
-    prOptions << (options) {
-        "MIMEDefsExt4", TEXT, ""
+    prOptions[ "HTTP10" ] = (OptStruct) {
+        INTEGER, 0
     };
-    prOptions << (options) {
-        "MIMEDefsExt5", TEXT, ""
+    prOptions[ "CheckType" ] = (OptStruct) {
+        INTEGER, 0
     };
-    prOptions << (options) {
-        "MIMEDefsExt6", TEXT, ""
+    prOptions[ "FollowRobotsTxt" ] = (OptStruct) {
+        INTEGER, 2
     };
-    prOptions << (options) {
-        "MIMEDefsExt7", TEXT, ""
-    };
-    prOptions << (options) {
-        "MIMEDefsExt8", TEXT, ""
-    };
-    prOptions << (options) {
-        "NoRecatch", INTEGER, 0
-    };
-    prOptions << (options) {
-        "Log", INTEGER, 0
-    };
-    prOptions << (options) {
-        "Index", INTEGER, 1
-    };
-    prOptions << (options) {
-        "BuildTopIndex", INTEGER, 1
-    };
-    prOptions << (options) {
-        "WordIndex", INTEGER, 1
-    };
-    prOptions << (options) {
-        "LogType", INTEGER, 0
-    };
-    prOptions << (options) {
-        "URLHack", INTEGER, 1
-    };
-    prOptions << (options) {
-        "Cookies", INTEGER, 1
-    };
-    prOptions << (options) {
-        "UpdateHack", INTEGER, 1
-    };
-    prOptions << (options) {
-        "ParseJava", INTEGER, 1
-    };
-    prOptions << (options) {
-        "TolerantRequests", INTEGER, 0
-    };
-    prOptions << (options) {
-        "HTTP10", INTEGER, 0
-    };
-    prOptions << (options) {
-        "CheckType", INTEGER, 0
-    };
-    prOptions << (options) {
-        "FollowRobotsTxt", INTEGER, 2
-    };
-    prOptions << (options) {
-        "ProxyPort", INTEGER, 21
+    prOptions[ "ProxyPort" ] = (OptStruct) {
+        INTEGER, 21
     };
 }
 
@@ -3114,135 +3082,108 @@ void HTTraQt::profile_decode(QString& from)
 }
 
 
-void HTTraQt::SetProfile(QString variName, float val)
+void HTTraQt::SetProfile(const QString& variName, float val)
 {
-    QVector<options>::iterator iopt;
-
     if (variName.length() < 1) {
         return;
     }
 
-    for (iopt = prOptions.begin(); iopt != prOptions.end(); ++iopt) {
-        if ((*iopt).name == variName) {
-            if ((*iopt).type != FLOAT) {
-                qDebug() << "Wrong type!" << (*iopt).name;
-                break;
-            }
+    OptStruct tmp = prOptions[variName];
 
-            (*iopt).value = val;
-            break;
-        }
+    if (tmp.type != FLOAT) {
+        qDebug() << "Wrong type, setProfile()" << variName << "was expected FLOAT!";
+        return;
     }
+
+    tmp.value = val;
+    prOptions[variName] = tmp;
 }
 
 
-void HTTraQt::SetProfile(QString variName, int val)
+void HTTraQt::SetProfile(const QString& variName, int val)
 {
-    QVector<options>::iterator iopt;
-
     if (variName.length() < 1) {
         return;
     }
 
-    for (iopt = prOptions.begin(); iopt != prOptions.end(); ++iopt) {
-        if ((*iopt).name == variName) {
-            if ((*iopt).type != INTEGER) {
-                qDebug() << "Wrong type!" << (*iopt).name;
-                break;
-            }
+    OptStruct tmp = prOptions[variName];
 
-            (*iopt).value = val;
-            break;
-        }
+    if (tmp.type != INTEGER) {
+        qDebug() << "Wrong type, setProfile()" << variName << "was expected INTEGER!";
+        return;
     }
+
+    tmp.value = val;
+    prOptions[variName] = tmp;
 }
 
 
-void  HTTraQt::SetProfile(QString variName, const QString &val)
+void  HTTraQt::SetProfile(const QString& variName, const QString &val)
 {
-    QVector<options>::iterator iopt;
-
     if (variName.length() < 1) {
         return;
     }
 
-    for (iopt = prOptions.begin(); iopt != prOptions.end(); ++iopt) {
-        if ((*iopt).name == variName) {
-            if ((*iopt).type != TEXT) {
-                qDebug() << "Wrong type!" << (*iopt).name;
-                break;
-            }
+    OptStruct tmp = prOptions[variName];
 
-            (*iopt).value = val;
-            break;
-        }
+    if (tmp.type != TEXT) {
+        qDebug() << "Wrong type, setProfile()" << variName << "was expected TEXT!";
+        return;
     }
+
+    tmp.value = val;
+    prOptions[variName] = tmp;
 }
 
 
-void HTTraQt::GetProfile(QString variName, float &val)
+void HTTraQt::GetProfile(const QString& variName, float &val)
 {
-    QVector<options>::iterator iopt;
-
     if (variName.length() < 1) {
         return;
     }
 
-    for (iopt = prOptions.begin(); iopt != prOptions.end(); ++iopt) {
-        if ((*iopt).name == variName) {
-            if ((*iopt).type != FLOAT) {
-                qDebug() << "Wrong type!" << (*iopt).name;
-                break;
-            }
+    OptStruct tmp = prOptions[variName];
 
-            val = (*iopt).value.toFloat();
-            break;
-        }
+    if (tmp.type != FLOAT) {
+        qDebug() << "Wrong type, getProfile()" << variName << "was expected FLOAT!";
+        return;
     }
+
+    val = tmp.value.toFloat();
 }
 
 
-void HTTraQt::GetProfile(QString variName, int &val)
+void HTTraQt::GetProfile(const QString& variName, int &val)
 {
-    QVector<options>::iterator iopt;
-
     if (variName.length() < 1) {
         return;
     }
 
-    for (iopt = prOptions.begin(); iopt != prOptions.end(); ++iopt) {
-        if ((*iopt).name == variName) {
-            if ((*iopt).type != INTEGER) {
-                qDebug() << "Wrong type!" << (*iopt).name;
-                break;
-            }
+    OptStruct tmp = prOptions[variName];
 
-            val = (*iopt).value.toInt();
-            break;
-        }
+    if (tmp.type != INTEGER) {
+        qDebug() << "Wrong type, getProfile()" << variName << "was expected INTEGER!";
+        return;
     }
+
+    val = tmp.value.toInt();
 }
 
 
-void HTTraQt::GetProfile(QString variName, QString &val)
+void HTTraQt::GetProfile(const QString& variName, QString &val)
 {
-    QVector<options>::iterator iopt;
-
     if (variName.length() < 1) {
         return;
     }
 
-    for (iopt = prOptions.begin(); iopt != prOptions.end(); ++iopt) {
-        if ((*iopt).name == variName) {
-            if ((*iopt).type != TEXT) {
-                qDebug() << "Wrong type!" << (*iopt).name;
-                break;
-            }
+    OptStruct tmp = prOptions[variName];
 
-            val = (*iopt).value.toString();
-            break;
-        }
+    if (tmp.type != TEXT) {
+        qDebug() << "Wrong type, getProfile()" << variName << "was expected TEXT!";
+        return;
     }
+
+    val = tmp.value.toString();
 }
 
 
@@ -4042,10 +3983,13 @@ void HTTraQt::cmdArgumentsOptions()
         cmdOpt += (" " + st);
     }
 
-    for (a = '1'; a < '9'; a++) {
+    for (int an = 1; an < 9; an++) {
         QString st1, st2;
-        GetProfile(("MIMEDefsMime" + a), st1);
-        GetProfile(("MIMEDefsExt" + a), st2);
+        QString n1, n2;
+        n1 = "MIMEDefsMime" + QString::number(an);
+        n2 = "MIMEDefsExt" + QString::number(an);
+        GetProfile(n1, st1);
+        GetProfile(n2, st2);
 
         if (st1.length() > 0 && st2.length() > 0) {
             cmdOpt += (" --assume " + st2 + "=" + st1 + " ");

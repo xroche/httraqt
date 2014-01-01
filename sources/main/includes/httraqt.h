@@ -79,12 +79,12 @@ struct hInfo {
 };
 
 
-struct options {
-    QString name;
-    short   type; // TEXT or INTEGER. if not number, default text
+struct OptStruct {
+    short   type; // TEXT, INTEGER or FLOAT. if not number, default text
     QVariant value;
 };
 
+// typedef QMap<QString, OptStruct> OptMap;
 
 typedef struct {
     QString name;
@@ -158,13 +158,13 @@ class HTTraQt: public QMainWindow, public Ui_MainWindow
         void writeSettings(bool global);
         void writeGUISettings(void);
 
-        void SetProfile(QString variName, float val);
-        void SetProfile(QString variName, int val);
-        void SetProfile(QString variName, const QString &val);
+        void SetProfile(const QString& variName, float val);
+        void SetProfile(const QString& variName, int val);
+        void SetProfile(const QString& variName, const QString &val);
 
-        void GetProfile(QString variName, int &val);
-        void GetProfile(QString variName, float &val);
-        void GetProfile(QString variName, QString &val);
+        void GetProfile(const QString& variName, int &val);
+        void GetProfile(const QString& variName, float &val);
+        void GetProfile(const QString& variName, QString &val);
         void clearStatsBuffer(void);
         void setFontForWidgets(void);
         void getOptions();
@@ -245,7 +245,8 @@ class HTTraQt: public QMainWindow, public Ui_MainWindow
         QTimer *timerProgressUpdate;
         QTimer *timerDirRefresh;
         QWidget *widgets[6];
-        QVector<options> prOptions;
+        //         QVector<options> prOptions;
+        QMap<QString, OptStruct> prOptions;
         buttonPanel* buttonsWidget;
         int maxProgressRows;
         int  m_todo;

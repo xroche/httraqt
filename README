@@ -19,7 +19,8 @@ make package-binary-rpm
 
 Version history
 
-1.2.0,  SystemTray mode was implemented, ProcessPage: raws will be hidden if no info
+1.2.1,  Options are moved from QVector to QMap; too often creating of OptionsDialog fixed
+1.2.0,  SystemTray mode was implemented, ProcessPage: rows will be hidden if no info
 1.1.11, limit options: comboboxes are editable
 1.1.10, closed tickets: #19, #22, #26, #21, #27
         version compatibile to WinHTTrack, webhttrack projects
