@@ -31,7 +31,7 @@ OptionsDialog::OptionsDialog(QWidget* parent, Qt::WFlags fl)
     setupUi(this);
 
     this->parent = (HTTraQt*)parent;
-    qDebug() << "init OptionsDialog";
+//     qDebug() << "init OptionsDialog";
     _tabTextInfos.clear();
 
     QToolButton* b[] = {buttonLinks, buttonBuild, buttonRulez, buttonLimits, buttonProxy,
@@ -106,7 +106,7 @@ OptionsDialog::OptionsDialog(QWidget* parent, Qt::WFlags fl)
 
 OptionsDialog::~OptionsDialog()
 {
-    qDebug() << "delete optionsdialog";
+//     qDebug() << "delete optionsdialog";
     delete pBuild;
     delete pBrowser;
     delete pFlow;
