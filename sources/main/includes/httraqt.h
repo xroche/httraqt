@@ -217,6 +217,8 @@ class HTTraQt: public QMainWindow, public Ui_MainWindow
         void iconActivated(QSystemTrayIcon::ActivationReason reason);
 
     private:
+        void shutdown();
+        void hibernate();
         void createTrayIcon();
         void renameOldToNew();
         void convertTranslateFile();
@@ -268,6 +270,7 @@ class HTTraQt: public QMainWindow, public Ui_MainWindow
         QActionGroup* langGroup;
         int dictFormat; // 0 no file, 1 old, 2 new
         // System tray icon
+        bool verbose;
 
         // System tray menu
         QMenu* trayIconMenu;

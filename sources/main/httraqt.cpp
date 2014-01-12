@@ -22,6 +22,7 @@
 #include <QtGui>
 #include <QSystemTrayIcon>
 #include <QApplication>
+#include <QDBusInterface>
 #include <QMenu>
 #include <QDir>
 #include <QIcon>
@@ -471,6 +472,8 @@ HTTraQt::HTTraQt(QWidget* parent, Qt::WindowFlags flags)
     fontSize = sysFont.pointSize();
 
     mth = NULL;
+
+    verbose = true; // for hibernate and shutdown debug messages only!
 
     readGUISettings();
 
@@ -1494,7 +1497,7 @@ void HTTraQt::getOptions()
 
 void HTTraQt::resetDefaultOptions()
 {
-    prOptions.clear();
+    //     prOptions.clear();
 
     prOptions[ "Near" ] = (OptStruct) {
         INTEGER, 1
@@ -2693,6 +2696,125 @@ void HTTraQt::convertTranslateFile()
             langTrFile.close();
         } else {
             qDebug() << "cannot open" <<  langTrFile.fileName();
+        }
+    }
+}
+
+// thanks to Leon
+// https://qt-project.org/forums/viewthread/5957
+//HIBERNATE
+void HTTraQt::hibernate()
+{
+    bool gnome_power1 = false;
+    bool gnome_power2 = false;
+    bool hal_works = false;
+    QDBusMessage response;
+
+    gnome_power1 = QProcess::startDetached("gnome-power-cmd.sh hibernate");
+    gnome_power2 = QProcess::startDetached("gnome-power-cmd hibernate");
+
+    if(!gnome_power1 && !gnome_power2 && verbose) {
+        qWarning() << "W: gnome-power-cmd and gnome-power-cmd.sh didn't work";
+    }
+
+    if(!gnome_power1 && !gnome_power2) {
+        QDBusInterface powermanagement("org.freedesktop.Hal",
+                                       "/org/freedesktop/Hal/devices/computer",
+                                       "org.freedesktop.Hal.Device.SystemPowerManagement",
+                                       QDBusConnection::systemBus());
+        response = powermanagement.call("Hibernate");
+
+        if(response.type() == QDBusMessage::ErrorMessage) {
+            if(verbose) {
+                qWarning() << "W: " << response.errorName() << ":" << response.errorMessage();
+            }
+        } else {
+            hal_works = true;
+        }
+    }
+
+    if(!hal_works && !gnome_power1 && !gnome_power2) {
+        QDBusInterface powermanagement("org.freedesktop.DeviceKit.Power", "/org/freedesktop/DeviceKit/Power",
+                                       "org.freedesktop.DeviceKit.Power", QDBusConnection::systemBus());
+
+        if(response.type() == QDBusMessage::ErrorMessage) {
+            if(verbose) {
+                qWarning() << "W: " << response.errorName() << ":" << response.errorMessage();
+            }
+        }
+    }
+}
+
+
+//SHUTDOWN
+void HTTraQt::shutdown()
+{
+    bool shutdown_works = false;
+    bool gnome_power1 = false;
+    bool gnome_power2 = false;
+    bool hal_works = false;
+    QDBusMessage response;
+
+    QDBusInterface gnomeSessionManager("org.gnome.SessionManager",
+                                       "/org/gnome/SessionManager", "org.gnome.SessionManager",
+                                       QDBusConnection::sessionBus());
+    response = gnomeSessionManager.call("RequestShutdown");
+
+    if(response.type() == QDBusMessage::ErrorMessage) {
+        if(verbose) {
+            qWarning() << "W: " << response.errorName() << ":" << response.errorMessage();
+        }
+
+        gnome_power1 = QProcess::startDetached("gnome-power-cmd.sh shutdown");
+        gnome_power2 = QProcess::startDetached("gnome-power-cmd shutdown");
+
+        if(verbose && !gnome_power1 && !gnome_power2) {
+            qWarning() << "W: gnome-power-cmd and gnome-power-cmd.sh didn't work";
+        }
+    } else {
+        shutdown_works = true;
+    }
+
+    QDBusInterface kdeSessionManager("org.kde.ksmserver", "/KSMServer",
+                                     "org.kde.KSMServerInterface", QDBusConnection::sessionBus());
+    response = kdeSessionManager.call("logout", 0, 2, 2);
+
+    if(response.type() == QDBusMessage::ErrorMessage) {
+        if(verbose) {
+            qWarning() << "W: " << response.errorName() << ":" << response.errorMessage();
+        }
+    } else {
+        shutdown_works = true;
+    }
+
+    if(!shutdown_works && !gnome_power1 && !gnome_power2) {
+        QDBusInterface powermanagement("org.freedesktop.Hal",
+                                       "/org/freedesktop/Hal/devices/computer",
+                                       "org.freedesktop.Hal.Device.SystemPowerManagement",
+                                       QDBusConnection::systemBus());
+        response = powermanagement.call("Shutdown");
+
+        if(response.type() == QDBusMessage::ErrorMessage) {
+            if(verbose) {
+                qWarning() << "W: " << response.errorName() << ":" << response.errorMessage();
+            }
+        } else {
+            hal_works = true;
+        }
+    }
+
+    if(!hal_works && !shutdown_works && !gnome_power1 && !gnome_power2) {
+        QDBusInterface powermanagement("org.freedesktop.ConsoleKit",
+                                       "/org/freedesktop/ConsoleKit/Manager", "org.freedesktop.ConsoleKit.Manager",
+                                       QDBusConnection::systemBus());
+        response = powermanagement.call("Stop");
+
+        if(response.type() == QDBusMessage::ErrorMessage) {
+            if(verbose) {
+                qWarning() << "W: " << response.errorName() << ":" << response.errorMessage();
+            }
+
+            QProcess::startDetached("sudo shutdown -P now");
         }
     }
 }
