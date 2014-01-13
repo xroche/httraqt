@@ -146,10 +146,6 @@ bool readWIniFile(QIODevice &device, QSettings::SettingsMap &map)
                         map.insert ( key, QVariant ( val ).toString() );
                     }
                 }
-
-                //                 else{
-                //                      map.insert ( key, 0 );
-                //                 }
             }
         }
 
@@ -199,10 +195,6 @@ QString translateString ( int id )
             break;
         }
     }
-
-    //     m.replace("&amp;", "&");
-    //     m.replace( "&gt;", ">");
-    //     m.replace( "&lt;", "<");
 
     return m;
 }
@@ -324,9 +316,6 @@ QVariant DirModel::headerData ( int section, Qt::Orientation orientation, int ro
             case 0:
                 return mainWidget->currentWorkDir;
 
-                //             case 1: return tr("My Size Header");
-                //             case 2: return tr("My Type Header");
-                //             case 3: return tr("My Modified Header");
             default:
                 return QVariant();
         }
@@ -382,12 +371,6 @@ void HTTraQt::launch()
     if (intHH > 0 || intMM > 0 || intSS > 0) {
         int mSec = 1000 * (intHH * 3600 + intMM * 60 + intSS);
         QTimer::singleShot(mSec, this, SLOT(onStopAll()));
-        //         TimerBox msgBox;
-        //         msgBox.setIcon(QMessageBox::Information);
-        //         msgBox.setStandardButtons(QMessageBox::Ok);
-        //         msgBox.setAutoClose(true);
-        //         msgBox.setTimeout(intHH * 3600 + intMM * 60 + intSS); //Closes after three seconds
-        //         msgBox.exec();
     }
 
     int result = 0;
@@ -428,9 +411,6 @@ void HTTraQt::launch()
 
     mth = new MyThread;
 
-    // options correcture after starting
-    //     QTimer::singleShot(1000, this, SLOT(setOptions()));
-
     connect(mth, SIGNAL(finished ()), this, SLOT(threadFinished()));
     connect(mth, SIGNAL(terminated ()), this, SLOT(threadFinished()));
 
@@ -456,7 +436,6 @@ HTTraQt::HTTraQt(QWidget* parent, Qt::WindowFlags flags)
 
     if (currentAppDir.lastIndexOf("/build") > 0) { // build dir detection
         currentAppDir.remove("/build");
-        //         currentAppDir = QDir::currentPath();
     }
 
     currentLang = "English";
@@ -466,8 +445,6 @@ HTTraQt::HTTraQt(QWidget* parent, Qt::WindowFlags flags)
 
     QFont sysFont = qApp->font();
     sysFont = sysFont;
-    // now it's depended from system settings ;)
-    //     sysFont.setPointSize(10);
 
     fontSize = sysFont.pointSize();
 
@@ -476,8 +453,6 @@ HTTraQt::HTTraQt(QWidget* parent, Qt::WindowFlags flags)
     verbose = true; // for hibernate and shutdown debug messages only!
 
     readGUISettings();
-
-    //     createFontSizeMenu();
 
     programStyleSheet = QString().sprintf("font-size: %dpt", fontSize);
 
@@ -535,9 +510,6 @@ HTTraQt::HTTraQt(QWidget* parent, Qt::WindowFlags flags)
     connect(timerProgressUpdate, SIGNAL(timeout()), widgets[4], SLOT(update()));
     connect(timerDirRefresh, SIGNAL(timeout()), this, SLOT(refreshDirModel()));
 
-
-    //     connect (groupMain, SIGNAL( resizeEvent(QResizeEvent*) ), this, SLOT(resizeTabs(QResizeEvent*)));
-
     // flag de termination
 
     termine = 0;
@@ -545,9 +517,6 @@ HTTraQt::HTTraQt(QWidget* parent, Qt::WindowFlags flags)
     termine_requested = 0;
     shell_terminated = 0;
     soft_term_requested = 0;
-
-    //     QVBoxLayout* layout = new QVBoxLayout(splitter_2);
-    //     layout->addWidget(splitter);
 
     setWindowIcon(QIcon(main_xpm));
 
@@ -671,8 +640,6 @@ void HTTraQt::threadFinished(void)
 
     delete mth;
     mth = NULL;
-
-    //     correctIndexHtml();
 }
 
 
@@ -923,26 +890,6 @@ void HTTraQt::onEndMirror()
 
         return; // nothing was found
     }
-
-#if 0
-
-    if (termine == 1 || termine_requested == 1) {
-        if (QFile::exists(projectDir + "hts-cache/old.zip") ||
-                ((QFile::exists(projectDir + "hts-cache/old.dat")) && (QFile::exists(projectDir + "hts-cache/old.ndx")))) {
-            QString info;
-            QString oldSizeTxt = sizeToText(oldSize);
-            QString newSizeTxt = sizeToText(newSize);
-
-            info = "\n\n" + translateString("File") + ": " + oldShort +  " " + translateString("size") + " = " + oldSizeTxt;
-            info += "\n" + translateString("File") + ": " + newShort +  " " + translateString("size") + " = " + newSizeTxt;
-
-            if (messageBox("Aborted", translateString(_MIRROR_ABORTED) + info, QMessageBox::Yes | QMessageBox::No) == QMessageBox::Yes) {
-                renameOldToNew();
-            }
-        }
-    }
-
-#endif
 }
 
 void HTTraQt::contextMenuEvent(QContextMenuEvent *)
@@ -1191,8 +1138,6 @@ void HTTraQt::newProject()
     QString app;
     app = qApp->applicationDirPath() + "/httraqt";
 
-    //     qDebug() << app;
-
     QProcess *myProcess = new QProcess();
     myProcess->start(app);
 }
@@ -1262,7 +1207,7 @@ void HTTraQt::saveOptions(QSettings *s, bool gl)
         if ((*iopt).type == TEXT) {
             QString v = (*iopt).value.toString();
             profile_code(v);
-            //qDebug() << "save" << v;
+
             s->setValue(iopt.key(), v);
         }
 
@@ -1302,7 +1247,7 @@ void HTTraQt::loadOptions(QSettings *s)
             tStr = s->value(iopt.key(), (*iopt).value).toString();
             profile_decode(tStr);
             (*iopt).value = tStr;
-            // qDebug() << iopt.key() << (*iopt).value;
+
             continue;
         }
 
@@ -1487,11 +1432,6 @@ void HTTraQt::getOptions()
     } else {
         readSettings(true); // global
     }
-
-    //     SetProfile("MaxTime", -1);
-    //     OptionsDialog *oDia = new OptionsDialog(this);
-
-    //     delete oDia;
 }
 
 
@@ -1888,7 +1828,7 @@ void HTTraQt::readGUISettings()
 {
     QSettings* s;
     s = new QSettings(QSettings::UserScope, "KarboSoft", "HTTraQt");
-    // qDebug() << "readGUISettings";
+
     QPoint pos = s->value("pos", QPoint(200, 200)).toPoint();
     QSize size = s->value("size", QSize(840, 640)).toSize();
     resize(size);
@@ -1899,8 +1839,8 @@ void HTTraQt::readGUISettings()
 
     currentLang = s->value("LANGUAGE", l).toString();
     currentProject = s->value("LASTPROJ").toString();
-    sysFont = sysFont.toString();//QFont(s->value("GUIFont", sysFont.toString()).toString());
-    //     qDebug() << sysFont;
+    sysFont = sysFont.toString();
+
     int sz = sysFont.pointSize();
 
     if ( sz == -1) {
@@ -1908,8 +1848,6 @@ void HTTraQt::readGUISettings()
     }
 
     fontSize = sz;
-
-    //     setFontForWidgets();
 
     for (int i = 0; i < 8; i++) {
         QString d = s->value("LASDIR" + QString::number(i)).toString();
@@ -2014,8 +1952,6 @@ void HTTraQt::activatePage(int pageNum)
             pauseOptAct->setEnabled(false);
             modifyOptAct->setEnabled(false);
 
-            //             menuMirror->setEnabled(false);
-            //             menuLog->setEnabled(false);
             break;
         }
 
@@ -2034,8 +1970,6 @@ void HTTraQt::activatePage(int pageNum)
             pauseOptAct->setEnabled(false);
             modifyOptAct->setEnabled(false);
 
-            //             menuMirror->setEnabled(false);
-            //             menuLog->setEnabled(false);
             break;
         }
 
@@ -2084,8 +2018,6 @@ void HTTraQt::activatePage(int pageNum)
             pauseOptAct->setEnabled(false);
             modifyOptAct->setEnabled(false);
 
-            //             menuMirror->setEnabled(false);
-            //             menuLog->setEnabled(false);
             break;
         }
 
@@ -2293,7 +2225,6 @@ void HTTraQt::createFontSizeMenu()
 
 bool HTTraQt::readLangDir()
 {
-    //     QString sSheet2 = QString("QMenuBar { %1; }").arg( programStyleSheet );
     bool found = false;
     QString lngDirName;
     QStringList dirsLang;
@@ -2332,11 +2263,9 @@ bool HTTraQt::readLangDir()
     found = false;
 
     langMenu = menuPreferences->addMenu(translateString(_LANGUAGE));
-    //     langMenu->setStyleSheet(sSheet2);
-
 
     langGroup = new QActionGroup(this);
-    //     langGroup->setFont(sysFont);
+
 
     for (QStringList::Iterator iL = fList.begin(); iL != fList.end(); iL++) {
         QFile fLang(lngDirName + *iL);
@@ -2377,7 +2306,6 @@ bool HTTraQt::readLangDir()
                     langFiles += (*iL) + ":" + nm;
                     QAction *tmpAction = new QAction(nm, langPrefAct);
                     tmpAction->setCheckable(true);
-                    //                     tmpAction->setFont(sysFont);
 
                     if (QFile::exists(iconName) == true) {
                         QFile flIcon(iconName);
@@ -2419,7 +2347,6 @@ bool HTTraQt::readLangDir()
 void HTTraQt::selectFontSize(QAction* mnu)
 {
     QString lngStr;
-    //     mnu = fsizeGroup->checkedAction();
 
     lngStr = mnu->text();
     fontSize = lngStr.toInt();
@@ -2429,27 +2356,17 @@ void HTTraQt::selectFontSize(QAction* mnu)
     int sz = sysFont.pointSize();
 
     // for lang menu and for fontsize menu
-    //     QString menuSheet, menuSheet2;
-
     if ( sz == -1) {
-        //         sz = sysFont.pixelSize();
         programStyleSheet = QString().sprintf("font-size: %dpx", fontSize);
-        //         menuSheet = QString().sprintf("QMenuBar { font-size: %dpx; }", fontSize);
-        //         menuSheet = QString().sprintf("QMenuBar { font-family %s; font-size: %dpx}", sysFont.family().data(), fontSize);
     } else {
         programStyleSheet = QString().sprintf("font-size: %dpt", fontSize);
-        //         menuSheet = QString().sprintf("QMenuBar { font-size: %dpt; }", fontSize);
-        //           menuSheet = QString().sprintf("QMenuBar { font-family %s; font-size: %dpt}", sysFont.family().data(), fontSize);
-        //         menuSheet2 = QString().sprintf("QMenuBar { font-weight: normal; font-style: normal; font-size: %dpx }", fontSize-1);
     }
 
     QString sSheet2 = QString("QMenu { %1; }").arg( programStyleSheet );
-    //     qDebug() << sysFont.family();
+
     setStyleSheet(programStyleSheet);
-    //     qDebug() << langMenu->styleSheet();
+
     langMenu->setStyleSheet(sSheet2);
-    //     langGroup->setStyleSheet(menuSheet);
-    //     fontSizeMenu->setStyleSheet(sSheet2);
 
     setFontForWidgets();
 }
@@ -2484,7 +2401,6 @@ void HTTraQt::convertTranslateFile()
     QVector<hInfo> hList;
 
     QFile hdrFile(currentAppDir + "/sources/main/includes/lang.h.orig");
-    //         qDebug() << hdrFile.fileName();
 
     if (hdrFile.open(QIODevice::ReadOnly)) {
         QTextStream stream(&hdrFile);
@@ -2529,7 +2445,6 @@ void HTTraQt::convertTranslateFile()
         hdrFile.close();
 
         QFile hdrOutFile(currentAppDir + "/sources/main/includes/lang.h.new");
-        //     qDebug() << langTrFile.fileName();
 
         if (hdrOutFile.open(QIODevice::WriteOnly)) {
             QTextStream stream(&hdrOutFile);
@@ -2591,8 +2506,6 @@ void HTTraQt::convertTranslateFile()
         qDebug() << (*iL) << "lines: " << dictionary.size();
         // #ifdef TRANSLATE_FILE
         QFile langTrFile(lngDirName + (*iL) + ".new");
-        //     qDebug() << langTrFile.fileName();
-        //         int n = 1;
         bool trBeg = false;
 
         if (langTrFile.open(QIODevice::WriteOnly)) {
@@ -2705,6 +2618,12 @@ void HTTraQt::convertTranslateFile()
 //HIBERNATE
 void HTTraQt::hibernate()
 {
+#ifdef WIN32 
+    // code for win systems
+#endif
+    
+#ifdef UNIX
+#ifndef APPLE
     bool gnome_power1 = false;
     bool gnome_power2 = false;
     bool hal_works = false;
@@ -2743,12 +2662,22 @@ void HTTraQt::hibernate()
             }
         }
     }
+#else // for APPLE
+    // code for mac systems
+#endif // ndef APPLE
+#endif // UNIX
 }
 
 
 //SHUTDOWN
 void HTTraQt::shutdown()
 {
+#ifdef WIN32 
+    // code for win systems
+#endif
+    
+#ifdef UNIX
+#ifndef APPLE
     bool shutdown_works = false;
     bool gnome_power1 = false;
     bool gnome_power2 = false;
@@ -2817,6 +2746,10 @@ void HTTraQt::shutdown()
             QProcess::startDetached("sudo shutdown -P now");
         }
     }
+#else // for APPLE
+    // code for mac systems
+#endif // ndef APPLE
+#endif // UNIX
 }
 
 
@@ -2870,7 +2803,6 @@ bool HTTraQt::getLangTable()
 
         while (!stream.atEnd()) {
             ll = stream.readLine();
-            //             qDebug() << ll;
 
             if (ll.length() > 0) {
                 ll.remove("\n");
@@ -2939,16 +2871,7 @@ void HTTraQt::setLangGUI()
     // actions translate
     translateActions();
 
-    //     dModel.setHeaderData(0, Qt::Horizontal, "Dir");
-    // // setHeaderData (0,Qt::Horizontal, tr("Display Date"));
-    //     dModel.setHeaderData (1,Qt::Horizontal, tr("Media File"));
-    //     dModel.setHeaderData (2,Qt::Horizontal, tr("Display time"));
-    //
-    //     dirView->setModel(&dModel);
-
     rebuildWorkDirView();
-
-    //      setFontForWidgets();
 }
 
 
@@ -2980,35 +2903,11 @@ void HTTraQt::translateActions(QAction* act, int id)
 
 void HTTraQt::translateActions()
 {
-    //     menubar;
-    //     QString sSheet;
-    //     int sz = sysFont.pointSize();
-    //
-    //     if ( sz == -1) {
-    //         sz = sysFont.pixelSize();
-    //         sSheet = QString("QMenuBar { font-size: %1px; }").arg( fontSize );
-    //     } else {
-    //         sSheet = QString("QMenuBar { font-size: %1pt; }").arg( fontSize );
-    //     }
-
     buttonsWidget->translate();
 
-    //     QString sSheet2 = QString("QMenuBar { font-size: %1px; }").arg( fontSize + 2 );
-    //     menubar->setStyleSheet(sSheet);
     menuFile->setTitle(translateString(_FILE));
-    //      menuFile->setStyleSheet(sSheet);
-    //     menuFile->setFont(sysFont);
+
     translateActions(newProjAct, _P18);
-    //     newProjAct->setStatusTip ( tr ( "Create a new project" ) );
-
-    //     translateActions(openProjAct, "&amp;Open...\\tCtrl+O");
-    //     openProjAct->setStatusTip ( tr ( "Open project" ) );
-
-    //     translateActions(saveProjAct, "&amp;Save\\tCtrl+S");
-    //     saveProjAct->setStatusTip ( tr ( "Save project" ) );
-
-    //     translateActions(delProjAct, "&amp;Delete...");
-    //     delProjAct->setStatusTip ( tr ( "Delete a project" ) );
 
     translateActions(browseAct, _P23);
     browsProjAct->setStatusTip ( translateString ( _BROWSEEXISTS ) );
@@ -3039,11 +2938,6 @@ void HTTraQt::translateActions()
     langMenu->setTitle(translateString(_LANGPREF));
     //     fontSizeMenu->setTitle(translateString(_SEL_FONT));
 
-    //     langMenu->setFont(sysFont);
-    //     langMenu->setStyleSheet(sSheet2);
-    // langGroup->setProperty()
-    //     langPrefAct->setStatusTip ( tr ( "Language preference..." ));
-
     menuMirror->setTitle(translateString(_MIRROR));
     // menuMirror->setStyleSheet(sSheet);
     translateActions(modifyOptAct, _MODIFYOPT);
@@ -3061,16 +2955,11 @@ void HTTraQt::translateActions()
     translateActions(viewErrLogAct, _VIEWERRLOG);
     //     viewErrLogAct->setStatusTip ( tr ( "View error log" ) );
 
-    //     translateActions(viewTransferAct,  _VIEWFILETRANSFERS);
-    //     viewTransferAct->setStatusTip ( tr ( "View file transfers" ) );
-
     menuWindow->setTitle(translateString(_WINDOW));
     //  menuWindow->setStyleSheet(sSheet);
     translateActions(hideAct, _HIDE);
     translateActions(restAct, _OPEN);
     //     hideAct->setStatusTip ( tr ( "Hide" ) );
-
-    //     winStatusAct->setStatusTip ( tr ( "Status Bar" ) );
 
     menuHelp->setTitle(translateString(_HELP));
     //     menuHelp->setStyleSheet(sSheet);
@@ -3107,7 +2996,6 @@ void HTTraQt::closeEvent(QCloseEvent* ce)
     }
 
     writeGUISettings();
-    //     writeSettings(false);
 
     ce->accept();
     return;
@@ -3313,21 +3201,11 @@ void HTTraQt::getMainOptionsFromGUI()
 {
     QString str;
     QStringList sList;
-    //     int val;
 
     // str = firstWidget->label1027->currentText();
     // SetProfileString(mainOptions, "Category", str);
     str = (*(OptionsTab*)widgets[2]).textEdit->toPlainText();
     SetProfile("CurrentUrl", str);
-
-    //     str.replace("\n", " ");
-    //   qDebug() << "set current" << str;
-    // interprate the combobox
-    //     val = (*(OptionsTab*)widgets[2]).comboAction->currentIndex();
-    //     str = translateString((*(OptionsTab*)widgets[2]).comb01);
-    //     sList = str.split("\n");
-    //     str = sList.at(val);
-    //     SetProfile("CurrentAction", val);
 
     //end of combobox
     str = (*(OptionsTab*)widgets[2]).label1286->text();
@@ -3371,7 +3249,6 @@ void HTTraQt::gOptions(bool dialog)
 
     if (dialog == true) {
         oDia = new OptionsDialog(this);
-        //         oDia->setFont(sysFont);
         oDia->exec();
     }
 
@@ -4127,7 +4004,6 @@ void HTTraQt::setMainOptionsToGUI()
 {
     QString str;
     QStringList sList;
-    //     int val;
 
     readSettings(true);
     // GetProfileString(mainOptions, "Category", str);
@@ -4139,13 +4015,6 @@ void HTTraQt::setMainOptionsToGUI()
 
     str = (*(OptionsTab*)widgets[2]).comb01;
     sList = str.split("\n");
-    //     GetProfile("CurrentAction", val);
-    //   val =0;
-    //   for (val = 0; val < sList.size(); val++){
-    //     if (sList.at(val) == str)
-    //       break;
-    //   }
-    //     (*(OptionsTab*)widgets[2]).comboAction->setCurrentIndex(val);
 
     GetProfile("CurrentURLList", str);
     (*(OptionsTab*)widgets[2]).label1286->setText(str);

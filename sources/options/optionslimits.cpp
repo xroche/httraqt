@@ -77,14 +77,6 @@ optionsLimits::optionsLimits(QWidget* parent, Qt::WFlags fl)
     limitsForm::labelMaxNHtml->setText("MB");
     limitsForm::labelMaxSize->setText("MB");
     limitsForm::labelMaxTransf->setText("MB/s");
-
-    frame->setHidden(true);
-
-    //     connect(limitsForm::radioButton1, SIGNAL(clicked(bool)), this, SLOT(unitChanged(bool)));
-    //     connect(limitsForm::radioButton2, SIGNAL(clicked(bool)), this, SLOT(unitChanged(bool)));
-    //     connect(limitsForm::radioButton3, SIGNAL(clicked(bool)), this, SLOT(unitChanged(bool)));
-    //
-    //     limitsForm::radioButton1->click();
 }
 
 
@@ -92,41 +84,6 @@ optionsLimits::~optionsLimits()
 {
 }
 
-#if 0
-void optionsLimits::unitChanged(bool on)
-{
-    QStringList maxTransferRate;
-    limitsForm::comboMaxTransf->clear();
-
-    QRadioButton* rb = (QRadioButton*)sender();
-
-    if (rb == limitsForm::radioButton1) {
-        limitsForm::labelMaxHtml->setText("MB");
-        limitsForm::labelMaxNHtml->setText("MB");
-        limitsForm::labelMaxSize->setText("MB");
-        limitsForm::labelMaxTransf->setText("MB/s");
-        maxTransferRate << "" << "1" << "5" << "20" << "50" << "75" << "100" << "250";
-    }
-
-    if (rb == limitsForm::radioButton2) {
-        limitsForm::labelMaxHtml->setText("kB");
-        limitsForm::labelMaxNHtml->setText("kB");
-        limitsForm::labelMaxSize->setText("kB");
-        limitsForm::labelMaxTransf->setText("kB/s");
-        maxTransferRate << "" << "500" << "2000" << "5000" << "25000" << "50000" << "100000" << "250000";
-    }
-
-    if (rb == limitsForm::radioButton3) {
-        limitsForm::labelMaxHtml->setText("B");
-        limitsForm::labelMaxNHtml->setText("B");
-        limitsForm::labelMaxSize->setText("B");
-        limitsForm::labelMaxTransf->setText("B/s");
-        maxTransferRate << "" << "500" << "2000" << "5000" << "25000" << "50000" << "100000" << "250000";
-    }
-
-    limitsForm::comboMaxTransf->insertItems(0, maxTransferRate);   // max transfer rate
-}
-#endif
 
 // check the entered value depended from combobox
 void optionsLimits::editingFinished()
@@ -243,9 +200,6 @@ void optionsLimits::initTextPoints()
     };
     *opts << (trWidgets) {
         limitsForm::label1209_2, _MAX_SIZE_NHTML, "", LABEL, NOTYPE, 0
-    };
-    *opts << (trWidgets) {
-        limitsForm::labelUnits, _UNITS, "", LABEL, NOTYPE, 0
     };
     *opts << (trWidgets) {
         limitsForm::label1206, _SIZE_LIMIT, "", LABEL, NOTYPE, 0
