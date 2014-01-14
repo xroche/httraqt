@@ -1215,7 +1215,7 @@ void HTTraQt::saveOptions(QSettings *s, bool gl)
             if ((*iopt).value.toFloat() >= 0) {
                 float fTmp = (*iopt).value.toFloat();
                 QString fTxt;
-                fTxt = QString().sprintf("%.6f", fTmp);
+                fTxt = QString().sprintf("%6.4f", fTmp);
                 //qDebug() << "save" << (*iopt).name << fTxt;
                 s->setValue(iopt.key(), (qint64)( fTxt.toFloat() * 1024.0 * 1024.0));
             } else {
@@ -1259,7 +1259,7 @@ void HTTraQt::loadOptions(QSettings *s)
             if (iOk == true) {
                 if (tFloat >= 0) {
                     QString tTxt;
-                    tTxt = QString().sprintf("%.6f", tFloat / (1024.0 * 1024.0));
+                    tTxt = QString().sprintf("%6.4f", tFloat / (1024.0 * 1024.0));
                     tFloat = tTxt.toFloat();
                 }
 
@@ -1677,6 +1677,7 @@ void HTTraQt::writeSettings(bool global)
 
     if (global == true) {
         s = new QSettings(QSettings::UserScope, "KarboSoft", "HTTraQt");
+        s->setDefaultFormat(WIniFormat);
         s->setValue("WorkDir", currentWorkDir);
         s->setValue("LANGUAGE", currentLang);
         //                 qDebug() << "writesettings global";
@@ -1828,7 +1829,7 @@ void HTTraQt::readGUISettings()
 {
     QSettings* s;
     s = new QSettings(QSettings::UserScope, "KarboSoft", "HTTraQt");
-
+    s->setDefaultFormat(WIniFormat);
     QPoint pos = s->value("pos", QPoint(200, 200)).toPoint();
     QSize size = s->value("size", QSize(840, 640)).toSize();
     resize(size);
@@ -1902,6 +1903,7 @@ void HTTraQt::readSettings(bool global)
 
     if (global == true) {
         s = new QSettings(QSettings::UserScope, "KarboSoft", "HTTraQt");
+        s->setDefaultFormat(WIniFormat);
         currentWorkDir = s->value("WorkDir", QDir::homePath() + "/My Web Sites").toString();
     } else {
         fname = currentWorkDir + "/" + currentProject + "/linprofile.ini";
@@ -1917,6 +1919,7 @@ void HTTraQt::readSettings(bool global)
 
     if (fname.length() == 0) { // file not found, global settings
         s = new QSettings(QSettings::UserScope, "KarboSoft", "HTTraQt");
+        s->setDefaultFormat(WIniFormat);
     } else {
         s = new QSettings(fname, WIniFormat);
     }
