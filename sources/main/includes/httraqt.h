@@ -84,22 +84,20 @@ struct OptStruct {
     QVariant value;
 };
 
-// typedef QMap<QString, OptStruct> OptMap;
 
 typedef struct {
     QString name;
     QString file;
-    QString state;
+    QString strStatus;
     QString url_sav;    // pour cancel
     QString url_adr;
     QString url_fil;
     qint64 size;
-    qint64 sizetot;
+    qint64 sizeTotal;
     int offset;
     int back;
     int actived;    // pour disabled
 } t_StatsBuffer;
-
 
 
 // QString translateString(const QString& id);

@@ -35,8 +35,6 @@
 #include <exception>
 #include <assert.h>
 
-// #include "./includes/htinterface.h"
-// #include "./includes/htsstrings.h"
 
 #include "htinterface.h"
 #include "htsstrings.h"
@@ -123,8 +121,8 @@ bool readWIniFile(QIODevice &device, QSettings::SettingsMap &map)
             }
 
             int pos = line.indexOf("=");
-            QString key = line.left(pos);// tmp.at ( 0 ).trimmed() );
-            QString val = line.mid(pos + 1); // tmp.at ( 1 ).trimmed() );
+            QString key = line.left(pos);
+            QString val = line.mid(pos + 1); 
 
             if (val.length() > 0) {
                 if (val.indexOf("\"") == 0) {
@@ -598,13 +596,13 @@ void HTTraQt::clearStatsBuffer(void)
 {
     // SInfo.refresh
     for (int i = 0; i < NStatsBuffer; i++) {
-        StatsBuffer[i].state = ""; // etat
+        StatsBuffer[i].strStatus = ""; // etat
         StatsBuffer[i].name = "";  // nom
         StatsBuffer[i].file = "";  // fichier
         StatsBuffer[i].url_sav = "";
         StatsBuffer[i].back = NULL;
         StatsBuffer[i].size = 0;
-        StatsBuffer[i].sizetot = 0;
+        StatsBuffer[i].sizeTotal = 0;
     }
 }
 
@@ -1677,7 +1675,7 @@ void HTTraQt::writeSettings(bool global)
 
     if (global == true) {
         s = new QSettings(QSettings::UserScope, "KarboSoft", "HTTraQt");
-        s->setDefaultFormat(WIniFormat);
+        //         s->setDefaultFormat(WIniFormat);
         s->setValue("WorkDir", currentWorkDir);
         s->setValue("LANGUAGE", currentLang);
         //                 qDebug() << "writesettings global";
@@ -1829,7 +1827,7 @@ void HTTraQt::readGUISettings()
 {
     QSettings* s;
     s = new QSettings(QSettings::UserScope, "KarboSoft", "HTTraQt");
-    s->setDefaultFormat(WIniFormat);
+    //     s->setDefaultFormat(WIniFormat);
     QPoint pos = s->value("pos", QPoint(200, 200)).toPoint();
     QSize size = s->value("size", QSize(840, 640)).toSize();
     resize(size);
@@ -1903,7 +1901,7 @@ void HTTraQt::readSettings(bool global)
 
     if (global == true) {
         s = new QSettings(QSettings::UserScope, "KarboSoft", "HTTraQt");
-        s->setDefaultFormat(WIniFormat);
+        //         s->setDefaultFormat(WIniFormat);
         currentWorkDir = s->value("WorkDir", QDir::homePath() + "/My Web Sites").toString();
     } else {
         fname = currentWorkDir + "/" + currentProject + "/linprofile.ini";
@@ -1919,7 +1917,7 @@ void HTTraQt::readSettings(bool global)
 
     if (fname.length() == 0) { // file not found, global settings
         s = new QSettings(QSettings::UserScope, "KarboSoft", "HTTraQt");
-        s->setDefaultFormat(WIniFormat);
+        //         s->setDefaultFormat(WIniFormat);
     } else {
         s = new QSettings(fname, WIniFormat);
     }
@@ -2621,10 +2619,10 @@ void HTTraQt::convertTranslateFile()
 //HIBERNATE
 void HTTraQt::hibernate()
 {
-#ifdef WIN32 
+#ifdef WIN32
     // code for win systems
 #endif
-    
+
 #ifdef UNIX
 #ifndef APPLE
     bool gnome_power1 = false;
@@ -2665,6 +2663,7 @@ void HTTraQt::hibernate()
             }
         }
     }
+
 #else // for APPLE
     // code for mac systems
 #endif // ndef APPLE
@@ -2675,10 +2674,10 @@ void HTTraQt::hibernate()
 //SHUTDOWN
 void HTTraQt::shutdown()
 {
-#ifdef WIN32 
+#ifdef WIN32
     // code for win systems
 #endif
-    
+
 #ifdef UNIX
 #ifndef APPLE
     bool shutdown_works = false;
@@ -2749,6 +2748,7 @@ void HTTraQt::shutdown()
             QProcess::startDetached("sudo shutdown -P now");
         }
     }
+
 #else // for APPLE
     // code for mac systems
 #endif // ndef APPLE

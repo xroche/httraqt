@@ -33,41 +33,41 @@ optionsLimits::optionsLimits(QWidget* parent, Qt::WFlags fl)
     QStringList maxTime;
     maxTime << "" << "120" << "900" << "1800" << "3600" << "7200";
     limitsForm::comboMaxTime->insertItems(0, maxTime);    // max time overall
+    limitsForm::comboMaxTime->setDuplicatesEnabled(true);
 
     connect (limitsForm::comboMaxTime->lineEdit(), SIGNAL(editingFinished()), this, SLOT(editingFinished()));
-    //     connect (limitsForm::comboMaxTime->lineEdit(), SIGNAL(returnPressed()), this, SLOT(editingFinished()));
 
     QStringList connSec;
     connSec << "" << "1" << "2" << "4" << "8" << "16" << "32" << "64" << "128";
     limitsForm::comboMaxConn->insertItems(0, connSec);    // max connections/sec
+    limitsForm::comboMaxConn->setDuplicatesEnabled(true);
 
     connect (limitsForm::comboMaxConn->lineEdit(), SIGNAL(editingFinished()), this, SLOT(editingFinished()));
-    //     connect (limitsForm::comboMaxConn->lineEdit(), SIGNAL(returnPressed()), this, SLOT(editingFinished()));
 
     limitsForm::comboMaxDep->insertItems(0, connSec); // max depth
+    limitsForm::comboMaxDep->setDuplicatesEnabled(true);
 
     connect (limitsForm::comboMaxDep->lineEdit(), SIGNAL(editingFinished()), this, SLOT(editingFinished()));
-    //     connect (limitsForm::comboMaxDep->lineEdit(), SIGNAL(returnPressed()), this, SLOT(editingFinished()));
 
     QStringList extD;
     extD << "" << "0" << "1" << "2" << "4" << "8" << "16" << "32" << "64" << "128";
     limitsForm::comboMaxExtDep->insertItems(0, extD); // max links
+    limitsForm::comboMaxExtDep->setDuplicatesEnabled(true);
     connect (limitsForm::comboMaxExtDep->lineEdit(), SIGNAL(editingFinished()), this, SLOT(editingFinished()));
-    //     connect (limitsForm::comboMaxExtDep->lineEdit(), SIGNAL(returnPressed()), this, SLOT(editingFinished()));
 
     QStringList maxLinks;
     maxLinks << "" << "100000" << "200000" << "1000000" << "5000000";
     limitsForm::comboMaxLinks->insertItems(0, maxLinks);    // max links
+    limitsForm::comboMaxLinks->setDuplicatesEnabled(true);
 
     connect (limitsForm::comboMaxLinks->lineEdit(), SIGNAL(editingFinished()), this, SLOT(editingFinished()));
-    //     connect (limitsForm::comboMaxLinks->lineEdit(), SIGNAL(returnPressed()), this, SLOT(editingFinished()));
 
     QStringList maxTransferRate;
     maxTransferRate << "" << "0.01" << "0.1" << "0.5" << "1" << "5" << "20" << "50" << "75" << "100" << "250";
     limitsForm::comboMaxTransf->insertItems(0, maxTransferRate);   // max transfer rate
+    limitsForm::comboMaxTransf->setDuplicatesEnabled(true);
 
     connect (limitsForm::comboMaxTransf->lineEdit(), SIGNAL(editingFinished()), this, SLOT(editingFinished()));
-    //     connect (limitsForm::comboMaxTransf->lineEdit(), SIGNAL(returnPressed()), this, SLOT(editingFinished()));
 
     opts = &((OptionsDialog*)(parentDialog))->_tabTextInfos;
 

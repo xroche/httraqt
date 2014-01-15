@@ -20,6 +20,7 @@
  ***************************************************************************/
 
 #include <QtGui>
+#include <QSettings>
 
 #include "../main/includes/httraqt.h"
 #include "includes/OptionsDialog.h"
@@ -31,7 +32,7 @@ OptionsDialog::OptionsDialog(QWidget* parent, Qt::WFlags fl)
     setupUi(this);
 
     this->parent = (HTTraQt*)parent;
-    //     qDebug() << "init OptionsDialog";
+
     _tabTextInfos.clear();
 
     QToolButton* b[] = {buttonLinks, buttonBuild, buttonRulez, buttonLimits, buttonProxy,
@@ -45,7 +46,6 @@ OptionsDialog::OptionsDialog(QWidget* parent, Qt::WFlags fl)
     memcpy(headers, h, OPTION_SITES * sizeof(int));
 
     for (int i = 0; i < OPTION_SITES; i++) {
-        //         headers[i] = buttons[i]->text();
         buttons[i]->setText(translateString(headers[i]));
     }
 
@@ -88,6 +88,12 @@ OptionsDialog::OptionsDialog(QWidget* parent, Qt::WFlags fl)
 
     setFontForWidgets();
 
+    QSettings s(QSettings::UserScope, "KarboSoft", "HTTraQt");
+    QPoint pos = s.value("posSettings", QPoint(200, 200)).toPoint();
+    QSize size = s.value("sizeSettings", QSize(830, 480)).toSize();
+    resize(size);
+    move(pos);
+
     connect(buttonOk, SIGNAL(clicked()), this, SLOT(onOk()));
     connect(buttonCancel, SIGNAL(clicked()), this, SLOT(reject()));
     connect(pushDefault, SIGNAL(clicked()), this, SLOT(onSaveDefOptions()));
@@ -106,7 +112,11 @@ OptionsDialog::OptionsDialog(QWidget* parent, Qt::WFlags fl)
 
 OptionsDialog::~OptionsDialog()
 {
-    //     qDebug() << "delete optionsdialog";
+    QSettings s(QSettings::UserScope, "KarboSoft", "HTTraQt");
+    s.setValue("posSettings", pos());
+    s.setValue("sizeSettings", size());
+    s.sync();
+
     delete pBuild;
     delete pBrowser;
     delete pFlow;

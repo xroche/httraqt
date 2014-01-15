@@ -136,36 +136,6 @@ void __cdecl wrapper_filesave2(t_hts_callbackarg* carg, httrackp *opt, const cha
 }
 
 
-int __cdecl wrapper_linkdetected(void* c, char* link)
-{
-    return 1;
-}
-
-
-int __cdecl wrapper_linkdetected2(t_hts_callbackarg *carg, httrackp *opt,  char* link, const char* start_tag)
-{
-    return 1;
-}
-
-
-int __cdecl wrapper_receiveheader(t_hts_callbackarg* carg, httrackp *opt,  char* buff, const char* adr, const char* fil, const char* referer_adr, const char* referer_fil, htsblk* incoming)
-{
-    return 1;
-}
-
-
-int __cdecl wrapper_xfrstatus(t_hts_callbackarg* carg, httrackp *opt, void* back)
-{
-    return 1;
-}
-
-
-int __cdecl wrapper_savename(void* c, char* adr_complete, char* fil_complete, char* referer_adr, char* referer_fil, char* save)
-{
-    return 1;
-}
-
-
 // void htcommandend(void)
 // {
 //     qDebug() << "htcommandend";
@@ -182,6 +152,54 @@ void *pth_showlog(void *threadid)
     //     printf(commande);
     //     system(commande);
     //     pthread_exit(NULL);
+}
+
+
+int __cdecl wrapper_linkdetected(t_hts_callbackarg * carg, httrackp * opt,
+                                 char *link)
+{
+    return 1;
+}
+
+
+int __cdecl wrapper_linkdetected2(t_hts_callbackarg * carg, httrackp * opt,
+                                  char *link, const char *start_tag)
+{
+    return 1;
+}
+
+
+int __cdecl wrapper_xfrstatus(t_hts_callbackarg * carg, httrackp * opt,
+                              lien_back * back)
+{
+    return 1;
+}
+
+
+int __cdecl wrapper_savename(t_hts_callbackarg * carg, httrackp * opt,
+                             const char *adr_complete, const char *fil_complete,
+                             const char *referer_adr, const char *referer_fil,
+                             char *save)
+{
+    return 1;
+}
+
+
+int __cdecl wrapper_sendheader(t_hts_callbackarg * carg, httrackp * opt,
+                               char *buff, const char *adr, const char *fil,
+                               const char *referer_adr, const char *referer_fil,
+                               htsblk * outgoing)
+{
+    return 1;
+}
+
+
+int __cdecl wrapper_receiveheader(t_hts_callbackarg * carg, httrackp * opt,
+                                  char *buff, const char *adr, const char *fil,
+                                  const char *referer_adr,
+                                  const char *referer_fil, htsblk * incoming)
+{
+    return 1;
 }
 
 
@@ -266,7 +284,7 @@ void __cdecl htinfo_mirror_info(char *c)
 }
 
 
-// appel� � chaque boucle de HTTrack
+// called each loop of HTTrack
 int __cdecl wrapper_loop(t_hts_callbackarg* carg, httrackp *opt, lien_back* back, int back_max, int back_index, int lien_tot,  int lien_ntot, int stat_time, hts_stat_struct* stats)
 {
     static TStamp prev_mytime = 0; /* ok */
@@ -449,7 +467,7 @@ int __cdecl wrapper_loop(t_hts_callbackarg* carg, httrackp *opt, lien_back* back
                 switch (j) {
                     case 0:  {   // prioritaire
                         if ((back[i].status > 0) && (back[i].status < 99)) {
-                            mainWidget->StatsBuffer[index].state = translateString(_RECEIVE);
+                            mainWidget->StatsBuffer[index].strStatus = translateString(_RECEIVE);
                             ok = true;
                         }
 
@@ -459,37 +477,37 @@ int __cdecl wrapper_loop(t_hts_callbackarg* carg, httrackp *opt, lien_back* back
                     case 1: {
                         switch (back[i].status) {
                             case STATUS_WAIT_HEADERS: { // 99
-                                mainWidget->StatsBuffer[index].state = translateString(_REQUEST);
+                                mainWidget->StatsBuffer[index].strStatus = translateString(_REQUEST);
                                 ok = true;
                                 break;
                             }
 
                             case STATUS_CONNECTING: {  // 100
-                                mainWidget->StatsBuffer[index].state = translateString(_CONNECT);
+                                mainWidget->StatsBuffer[index].strStatus = translateString(_CONNECT);
                                 ok = true;
                                 break;
                             }
 
                             case STATUS_WAIT_DNS: {  // 101
-                                mainWidget->StatsBuffer[index].state = translateString(_SEARCH);
+                                mainWidget->StatsBuffer[index].strStatus = translateString(_SEARCH);
                                 ok = true;
                                 break;
                             }
 
                             case STATUS_FTP_TRANSFER: {   // 1000
-                                mainWidget->StatsBuffer[index].state = QString("ftp: %1").arg(back[i].info);
+                                mainWidget->StatsBuffer[index].strStatus = QString("ftp: %1").arg(back[i].info);
                                 ok = true;
                                 break;
                             }
 
                             case STATUS_SSL_WAIT_HANDSHAKE: {       // 102
-                                mainWidget->StatsBuffer[index].state = translateString(_CONNECT);
+                                mainWidget->StatsBuffer[index].strStatus = translateString(_CONNECT);
                                 ok = true;
                                 break;
                             }
 
                             case STATUS_ALIVE: {       // waiting (keep-alive)
-                                mainWidget->StatsBuffer[index].state = translateString(_WAITING);
+                                mainWidget->StatsBuffer[index].strStatus = translateString(_WAITING);
                                 ok = true;
                                 break;
                             }
@@ -505,16 +523,16 @@ int __cdecl wrapper_loop(t_hts_callbackarg* carg, httrackp *opt, lien_back* back
                     default: {
                         if (back[i].status == STATUS_READY) {    // STATUS_READY
                             if ((back[i].r.statuscode == HTTP_OK)) {
-                                mainWidget->StatsBuffer[index].state = translateString(_READY);
+                                mainWidget->StatsBuffer[index].strStatus = translateString(_READY);
                                 ok = true;
                             } else if ((back[i].r.statuscode >= 100) && (back[i].r.statuscode <= 599)) {
                                 char tempo[256];
                                 tempo[0] = '\0';
                                 infostatuscode(tempo, back[i].r.statuscode);
-                                mainWidget->StatsBuffer[index].state = tempo;
+                                mainWidget->StatsBuffer[index].strStatus = tempo;
                                 ok = true;
                             } else {
-                                //mainWidget->StatsBuffer[index].state = translateString(_ERROR);
+                                //mainWidget->StatsBuffer[index].strStatus = translateString(_ERROR);
                                 //ok = true;
                             }
                         }
@@ -575,16 +593,16 @@ int __cdecl wrapper_loop(t_hts_callbackarg* carg, httrackp *opt, lien_back* back
                         mainWidget->StatsBuffer[index].file = s;
 
                         if (back[i].r.totalsize > 0) {    // taille prédéfinie
-                            mainWidget->StatsBuffer[index].sizetot = back[i].r.totalsize;
+                            mainWidget->StatsBuffer[index].sizeTotal = back[i].r.totalsize;
                             mainWidget->StatsBuffer[index].size = back[i].r.size;
 
                         } else { // pas de taille prédéfinie
                             if (back[i].status == 0) {    // STATUS_READY
-                                mainWidget->StatsBuffer[index].sizetot = back[i].r.size;
+                                mainWidget->StatsBuffer[index].sizeTotal = back[i].r.size;
                                 mainWidget->StatsBuffer[index].size = back[i].r.size;
 
                             } else {
-                                mainWidget->StatsBuffer[index].sizetot = 8192;
+                                mainWidget->StatsBuffer[index].sizeTotal = 8192;
                                 mainWidget->StatsBuffer[index].size = (back[i].r.size % 8192);
                             }
                         }
@@ -701,7 +719,12 @@ void httraq_main()
         CHAIN_FUNCTION(mainWidget->global_opt, pause,  wrapper_pause, NULL);
         CHAIN_FUNCTION(mainWidget->global_opt, filesave,  wrapper_filesave, NULL);
         CHAIN_FUNCTION(mainWidget->global_opt, filesave2,  wrapper_filesave2, NULL);
-
+        CHAIN_FUNCTION(mainWidget->global_opt, linkdetected, wrapper_linkdetected, NULL);
+        CHAIN_FUNCTION(mainWidget->global_opt, linkdetected2, wrapper_linkdetected2, NULL);
+        CHAIN_FUNCTION(mainWidget->global_opt, xfrstatus, wrapper_xfrstatus, NULL);
+        CHAIN_FUNCTION(mainWidget->global_opt, savename, wrapper_savename, NULL);
+        CHAIN_FUNCTION(mainWidget->global_opt, sendhead, wrapper_sendheader, NULL);
+        CHAIN_FUNCTION(mainWidget->global_opt, receivehead, wrapper_receiveheader, NULL);
 
         string cmdPar = mainWidget->cmdOpt.toAscii().data();
         //         qDebug() << mainWidget->cmdOpt;
