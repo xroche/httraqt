@@ -76,10 +76,10 @@ void optionsMime::initTextPoints()
 
     for (int i = 0; i < 8; i++) {
         *opts << (trWidgets) {
-            ident[i], -1, QString().sprintf("MIMEDefsExt%d", (i + 1)), COMBOBOX, TEXT, ""
+            ident[i], -1, QString().sprintf("MIMEDefsExt%d", (i + 1)), COMBOBOX, TEXT, NOWRAP, ""
         };
         *opts << (trWidgets) {
-            mime[i], -1, QString().sprintf("MIMEDefsMime%d", (i + 1)), COMBOBOX, TEXT, ""
+            mime[i], -1, QString().sprintf("MIMEDefsMime%d", (i + 1)), COMBOBOX, TEXT, NOWRAP, ""
         };
     }
 }

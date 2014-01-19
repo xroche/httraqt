@@ -53,6 +53,10 @@ class optionsFlow : public QWidget, private Ui::flowForm
 
     protected slots:
         /*$PROTECTED_SLOTS$*/
+        void editingFinished(void);
+
+    protected slots:
+        /*$PROTECTED_SLOTS$*/
     private:
         QVector<trWidgets>* opts;
 };

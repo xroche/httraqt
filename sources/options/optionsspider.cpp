@@ -54,34 +54,34 @@ optionsSpider::~optionsSpider()
 void optionsSpider::initTextPoints()
 {
     *opts << (trWidgets) {
-        spiderForm::label1245, _CHECK_DOC_TYPE, "", LABEL, NOTYPE, 0
+        spiderForm::label1245, _CHECK_DOC_TYPE, "", LABEL, NOTYPE, 50, 0
     };
     *opts << (trWidgets) {
-        spiderForm::label1256, _SPIDER, "", LABEL, NOTYPE, 0
+        spiderForm::label1256, _SPIDER, "", LABEL, NOTYPE, 50, 0
     };
     *opts << (trWidgets) {
-        spiderForm::label1237, _ACCEPT_COOK, "Cookies", CHECKBOX, BOOLEAN, 0
+        spiderForm::label1237, _ACCEPT_COOK, "Cookies", CHECKBOX, BOOLEAN, 50, 0
     };
     *opts << (trWidgets) {
-        spiderForm::label1239, _PARSE_JAVA, "ParseJava", CHECKBOX, BOOLEAN, 0
+        spiderForm::label1239, _PARSE_JAVA, "ParseJava", CHECKBOX, BOOLEAN, 50, 0
     };
     *opts << (trWidgets) {
-        spiderForm::label1242, _UPDATE_HACK, "UpdateHack", CHECKBOX, BOOLEAN, 0
+        spiderForm::label1242, _UPDATE_HACK, "UpdateHack", CHECKBOX, BOOLEAN, 50, 0
     };
     *opts << (trWidgets) {
-        spiderForm::label1243, _URL_HACK, "URLHack", CHECKBOX, BOOLEAN, 0
+        spiderForm::label1243, _URL_HACK, "URLHack", CHECKBOX, BOOLEAN, 50, 0
     };
     *opts << (trWidgets) {
-        spiderForm::label1241, _TOL_REQ, "TolerantRequests", CHECKBOX, BOOLEAN, 0
+        spiderForm::label1241, _TOL_REQ, "TolerantRequests", CHECKBOX, BOOLEAN, 50, 0
     };
     *opts << (trWidgets) {
-        spiderForm::label1240, _FORCE_OLD, "HTTP10", CHECKBOX, BOOLEAN, 0
+        spiderForm::label1240, _FORCE_OLD, "HTTP10", CHECKBOX, BOOLEAN, 50, 0
     };
     *opts << (trWidgets) {
-        spiderForm::label1238, -1, "CheckType", COMBOBOX, INTEGER, 0
+        spiderForm::label1238, -1, "CheckType", COMBOBOX, INTEGER, NOWRAP, 0
     };
     *opts << (trWidgets) {
-        spiderForm::label1033_2, -1, "FollowRobotsTxt", COMBOBOX, INTEGER, 0
+        spiderForm::label1033_2, -1, "FollowRobotsTxt", COMBOBOX, INTEGER, NOWRAP, 0
     };
 }
 

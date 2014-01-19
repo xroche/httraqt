@@ -304,6 +304,50 @@ void OptionsDialog::getFromGUI()
 }
 
 
+QString OptionsDialog::autoWrap(const QString &t, const int max)
+{
+    QString res;
+    QString tmp = t;
+
+    if (max == NOWRAP ) {
+        return tmp;
+    }
+
+    tmp.replace("\n", " ");
+    int pos;
+
+    if (t.length() == 0) {
+        return "";
+    }
+
+    if (t.length() < max) {
+        return tmp;
+    }
+
+    pos = tmp.lastIndexOf(" ", max);
+
+    if (pos <= 0 ) {
+        return tmp;
+    }
+
+    while (pos > 0) {
+        //         if (pos > 0){
+        res += tmp.left(pos) + "\n";
+        tmp = tmp.mid(pos + 1);
+        //         }
+        //         res += "\n";
+        pos = tmp.lastIndexOf(" ", max);
+
+        if (pos < 0) {
+            res += tmp;
+            break;
+        }
+    };
+
+    return res;
+}
+
+
 void OptionsDialog::setToGUI()
 {
     QVector<trWidgets>::iterator ivec;
@@ -312,7 +356,8 @@ void OptionsDialog::setToGUI()
         switch ((*ivec).wtype) {
             case LABEL: {
                 if((*ivec).gui_ID != -1) {
-                    ((QLabel*)(*ivec).wg)->setText(translateString((*ivec).gui_ID));
+                    QString t = autoWrap(translateString((*ivec).gui_ID), (*ivec).wrap); // autowrap
+                    ((QLabel*)(*ivec).wg)->setText(t);
                 } else {
                     ((QLabel*)(*ivec).wg)->setText(translateString((*ivec).value.toInt()));
                 }
@@ -335,7 +380,8 @@ void OptionsDialog::setToGUI()
 
             case CHECKBOX: {
                 if((*ivec).gui_ID != -1) {
-                    ((QCheckBox*)(*ivec).wg)->setText(translateString((*ivec).gui_ID));
+                    QString t = autoWrap(translateString((*ivec).gui_ID), (*ivec).wrap); // autowrap
+                    ((QCheckBox*)(*ivec).wg)->setText(t);
                 }
 
                 if ((*ivec).opttype != TEXT) {
@@ -443,7 +489,8 @@ void OptionsDialog::setToGUI()
 
             case RADIO: {
                 if((*ivec).gui_ID != -1) {
-                    ((QRadioButton*)(*ivec).wg)->setText(translateString((*ivec).gui_ID));
+                    QString t = autoWrap(translateString((*ivec).gui_ID), (*ivec).wrap); // autowrap
+                    ((QRadioButton*)(*ivec).wg)->setText(t);
                 }
 
                 break;

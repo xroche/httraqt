@@ -614,9 +614,15 @@ int __cdecl wrapper_loop(t_hts_callbackarg* carg, httrackp *opt, lien_back* back
         }
     }
 
-    //     for (int d=0; d <index; d++){
-    //         qDebug() << "index=" << d <<  mainWidget->StatsBuffer[d].file <<  mainWidget->StatsBuffer[d].size;
-    //     }
+#if 0
+
+    for (int d = 0; d < index; d++) {
+        if (mainWidget->StatsBuffer[d].strStatus.length() > 0) {
+            qDebug() << "index=" << d <<  mainWidget->StatsBuffer[d].file <<  mainWidget->StatsBuffer[d].size;
+        }
+    }
+
+#endif
     //     ((ProgressTab*)mainWidget->widgets[4])->inProcessRefresh();
     //     qDebug() << "index = " << index;
     mainWidget->mutex.unlock();

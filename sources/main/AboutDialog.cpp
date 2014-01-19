@@ -57,7 +57,6 @@ void AboutDialog::translate()
     QString str2 = translateString(_NOTIFY);
     str2.replace("\n", "<br>");
 
-    //    QString str3 = ;
     QString str4 = translateString(_VISITPAGE);
 
     QString outStr = QString().sprintf(PROGRAM_FULL_NAME, HTTQTVERSION) + "<br>" + str2 + "<br><br>" + str4;

@@ -39,15 +39,22 @@ optionsFlow::optionsFlow(QWidget* parent, Qt::WFlags fl)
         connections << QString::number(i);
     }
 
-    flowForm::label1051->insertItems(0, connections);
+    flowForm::labelConn->insertItems(0, connections);
 
     QStringList timeout;
     timeout << "" << "30" << "60" << "120" << "180" << "300" << "600" << "1200";
-    flowForm::label1052->insertItems(0, timeout);
+    flowForm::labelTimeout->insertItems(0, timeout);
+
+    flowForm::labelTimeout->setDuplicatesEnabled(true);
+
+    connect (flowForm::labelTimeout->lineEdit(), SIGNAL(editingFinished()), this, SLOT(editingFinished()));
 
     QStringList retries;
     retries << "" << "0" << "1" << "2" << "3" << "6";
-    flowForm::label1057->insertItems(0, retries);
+    flowForm::labelRetries->insertItems(0, retries);
+    flowForm::labelRetries->setDuplicatesEnabled(true);
+
+    connect (flowForm::labelRetries->lineEdit(), SIGNAL(editingFinished()), this, SLOT(editingFinished()));
 
     opts = &((OptionsDialog*)(parentDialog))->_tabTextInfos;
 
@@ -60,40 +67,98 @@ optionsFlow::~optionsFlow()
 }
 
 
+// check the entered value depended from combobox
+void optionsFlow::editingFinished()
+{
+    QLineEdit* from;
+    bool valGood;
+    QString t;
+    from = (QLineEdit*)sender();
+    QComboBox *par = (QComboBox*)from->parent();
+    t = from->text();
+
+    //     qDebug() << from << t;
+    if (t == "" || t == "\n") {
+        par->setCurrentIndex(0); // first element, = -1
+        return;
+    }
+
+    disconnect (from, SIGNAL(editingFinished()), this, SLOT(editingFinished()));
+
+    if (from == flowForm::labelTimeout->lineEdit()) { // int, range: space, 0..255
+        int tmp = t.toInt(&valGood);
+
+        if (valGood == true) {
+            if (!(tmp >= 0 && tmp <= 1200)) {
+                qDebug() << "wrong" << from << tmp;
+                valGood = false;
+            }
+        }
+    }
+
+    if (from == flowForm::labelRetries->lineEdit()) { // int, range: space, 0..9999
+        int tmp = t.toInt(&valGood);
+
+        if (valGood == true) {
+            if (!(tmp >= 0 && tmp <= 99)) {
+                qDebug() << "wrong" << from << tmp;
+                valGood = false;
+            }
+        }
+    }
+
+    if (valGood == true) {
+        //         qDebug() << "right" << t;
+        int currInd = par->findText(t);
+
+        if ( currInd < 0) {
+            par->addItem(t);
+            par->model()->sort(0);
+            int tInd = par->findText(t);
+            par->setCurrentIndex(tInd);
+        } else {
+            par->setCurrentIndex(currInd);
+        }
+    }
+
+    connect (from, SIGNAL(editingFinished()), this, SLOT(editingFinished()));
+}
+
+
 void optionsFlow::initTextPoints()
 {
     *opts << (trWidgets) {
-        flowForm::label1201_2, _NR_CONN, "", LABEL, NOTYPE, 0
+        flowForm::label1201_2, _NR_CONN, "", LABEL, NOTYPE, 50, 0
     };
     *opts << (trWidgets) {
-        flowForm::label1290, _TIMEOUTS, "", LABEL, NOTYPE, 0
+        flowForm::label1290, _TIMEOUTS, "", LABEL, NOTYPE, 50, 0
     };
     *opts << (trWidgets) {
-        flowForm::label1203, _RETRIES, "", LABEL, NOTYPE, 0
+        flowForm::label1203, _RETRIES, "", LABEL, NOTYPE, 50, 0
     };
     *opts << (trWidgets) {
-        flowForm::label1202_2, _MIN_RATE, "", LABEL, NOTYPE, 0
+        flowForm::label1202_2, _MIN_RATE, "", LABEL, NOTYPE, 50, 0
     };
     *opts << (trWidgets) {
-        flowForm::label1055, -1, "RateOut", EDITLINE, INTEGER, 0
+        flowForm::label1055, -1, "RateOut", EDITLINE, INTEGER, NOWRAP,  0
     };
     *opts << (trWidgets) {
-        flowForm::label1051, -1, "Sockets", COMBOBOX, INTEGER, 0
+        flowForm::labelConn, -1, "Sockets", COMBOBOX, INTEGER, NOWRAP,  0
     };
     *opts << (trWidgets) {
-        flowForm::label1052, -1, "TimeOut", COMBOBOX, INTEGER, 0
+        flowForm::labelTimeout, -1, "TimeOut", COMBOBOX, INTEGER, NOWRAP,  0
     };
     *opts << (trWidgets) {
-        flowForm::label1057, -1, "Retry", COMBOBOX, INTEGER, 0
+        flowForm::labelRetries, -1, "Retry", COMBOBOX, INTEGER, NOWRAP, 0
     };
     *opts << (trWidgets) {
-        flowForm::label1033, _KEEP_ALIVE, "KeepAlive", CHECKBOX, BOOLEAN, 0
+        flowForm::label1033, _KEEP_ALIVE, "KeepAlive", CHECKBOX, BOOLEAN, NOWRAP, 0
     };
     *opts << (trWidgets) {
-        flowForm::label1031_2, _CANCEL_TIMEOUT, "RemoveTimeout", CHECKBOX, BOOLEAN, 0
+        flowForm::label1031_2, _CANCEL_TIMEOUT, "RemoveTimeout", CHECKBOX, BOOLEAN, 50, 0
     };
     *opts << (trWidgets) {
-        flowForm::label1032, _CANCEL_SLOW, "RemoveRateout", CHECKBOX, BOOLEAN, 0
+        flowForm::label1032, _CANCEL_SLOW, "RemoveRateout", CHECKBOX, BOOLEAN, 50, 0
     };
 }
 

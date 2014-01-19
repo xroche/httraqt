@@ -122,7 +122,7 @@ bool readWIniFile(QIODevice &device, QSettings::SettingsMap &map)
 
             int pos = line.indexOf("=");
             QString key = line.left(pos);
-            QString val = line.mid(pos + 1); 
+            QString val = line.mid(pos + 1);
 
             if (val.length() > 0) {
                 if (val.indexOf("\"") == 0) {
@@ -1675,7 +1675,6 @@ void HTTraQt::writeSettings(bool global)
 
     if (global == true) {
         s = new QSettings(QSettings::UserScope, "KarboSoft", "HTTraQt");
-        //         s->setDefaultFormat(WIniFormat);
         s->setValue("WorkDir", currentWorkDir);
         s->setValue("LANGUAGE", currentLang);
         //                 qDebug() << "writesettings global";
@@ -1827,7 +1826,6 @@ void HTTraQt::readGUISettings()
 {
     QSettings* s;
     s = new QSettings(QSettings::UserScope, "KarboSoft", "HTTraQt");
-    //     s->setDefaultFormat(WIniFormat);
     QPoint pos = s->value("pos", QPoint(200, 200)).toPoint();
     QSize size = s->value("size", QSize(840, 640)).toSize();
     resize(size);
@@ -1901,7 +1899,7 @@ void HTTraQt::readSettings(bool global)
 
     if (global == true) {
         s = new QSettings(QSettings::UserScope, "KarboSoft", "HTTraQt");
-        //         s->setDefaultFormat(WIniFormat);
+
         currentWorkDir = s->value("WorkDir", QDir::homePath() + "/My Web Sites").toString();
     } else {
         fname = currentWorkDir + "/" + currentProject + "/linprofile.ini";
@@ -1917,7 +1915,6 @@ void HTTraQt::readSettings(bool global)
 
     if (fname.length() == 0) { // file not found, global settings
         s = new QSettings(QSettings::UserScope, "KarboSoft", "HTTraQt");
-        //         s->setDefaultFormat(WIniFormat);
     } else {
         s = new QSettings(fname, WIniFormat);
     }

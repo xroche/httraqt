@@ -23,7 +23,7 @@
    <item row="0" column="0">
     <layout class="QVBoxLayout" name="verticalLayout">
      <item>
-      <widget class="QLabel" name="label1197_2">
+      <widget class="QLabel" name="labelHelp">
        <property name="text">
         <string>Use wildcards to exclude or include URLs or links.
 You can put several scan strings on the same line.
@@ -165,7 +165,7 @@ Example: +*.zip -www.*.com -www.*.edu/cgi-bin/*.cgi</string>
       </widget>
      </item>
      <item>
-      <widget class="QLabel" name="label1198">
+      <widget class="QLabel" name="labelExt">
        <property name="text">
         <string>Tip: To have ALL GIF files included, use something like +www.someweb.com/*.gif.
 (+*.gif / -*.gif will include/exclude ALL GIFs from ALL sites)</string>

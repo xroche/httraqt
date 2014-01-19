@@ -28,11 +28,12 @@
 
 struct trWidgets {
     QWidget*  wg;
-    int       gui_ID;
+    short     gui_ID;
     QString   idString;
     short     wtype;
     short     opttype; // bool, num or string
-    QVariant  value;
+    short     wrap;
+    QVariant  value; // value or wrap length for GUI
 };
 
 #endif
@@ -58,6 +59,7 @@ struct trWidgets {
 
 #define OPTION_SITES 11
 
+#define NOWRAP   -1
 
 #define CHECKBOX 0
 #define LABEL    1
@@ -88,7 +90,6 @@ class optionsSpider;
 class optionsMime;
 
 
-
 class OptionsDialog: public QDialog, public Ui_OptionsDialog
 {
         Q_OBJECT
@@ -101,6 +102,7 @@ class OptionsDialog: public QDialog, public Ui_OptionsDialog
         void getFromGUI();
         void initOptions();
         void setFontForWidgets(void);
+        QString autoWrap(const QString &t, const int max);
 
     private slots:
         void onHelp();

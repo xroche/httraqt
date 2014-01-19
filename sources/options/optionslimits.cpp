@@ -63,7 +63,7 @@ optionsLimits::optionsLimits(QWidget* parent, Qt::WFlags fl)
     connect (limitsForm::comboMaxLinks->lineEdit(), SIGNAL(editingFinished()), this, SLOT(editingFinished()));
 
     QStringList maxTransferRate;
-    maxTransferRate << "" << "0.01" << "0.1" << "0.5" << "1" << "5" << "20" << "50" << "75" << "100" << "250";
+    maxTransferRate << "" << "0.0001" << "0.001" << "0.01" << "0.1" << "0.5" << "1" << "5" << "20" << "50" << "75" << "100" << "250";
     limitsForm::comboMaxTransf->insertItems(0, maxTransferRate);   // max transfer rate
     limitsForm::comboMaxTransf->setDuplicatesEnabled(true);
 
@@ -97,7 +97,7 @@ void optionsLimits::editingFinished()
 
     //     qDebug() << from << t;
     if (t == "" || t == "\n") {
-        limitsForm::comboMaxConn->setCurrentIndex(0); // first element, = -1
+        par->setCurrentIndex(0); // first element, = -1
         return;
     }
 
@@ -190,64 +190,64 @@ void optionsLimits::editingFinished()
 void optionsLimits::initTextPoints()
 {
     *opts << (trWidgets) {
-        limitsForm::label1141, _MAX_FROM_ROOT, "", LABEL, NOTYPE, 0
+        limitsForm::label1141, _MAX_FROM_ROOT, "", LABEL, NOTYPE, 45, 0
     };
     *opts << (trWidgets) {
-        limitsForm::label1143, _MAX_EXTERNAL, "", LABEL, NOTYPE, 0
+        limitsForm::label1143, _MAX_EXTERNAL, "", LABEL, NOTYPE, 45, 0
     };
     *opts << (trWidgets) {
-        limitsForm::label1205, _MAX_SIZE_HTML, "", LABEL, NOTYPE, 0
+        limitsForm::label1205, _MAX_SIZE_HTML, "", LABEL, NOTYPE, 45, 0
     };
     *opts << (trWidgets) {
-        limitsForm::label1209_2, _MAX_SIZE_NHTML, "", LABEL, NOTYPE, 0
+        limitsForm::label1209_2, _MAX_SIZE_NHTML, "", LABEL, NOTYPE, 45, 0
     };
     *opts << (trWidgets) {
-        limitsForm::label1206, _SIZE_LIMIT, "", LABEL, NOTYPE, 0
+        limitsForm::label1206, _SIZE_LIMIT, "", LABEL, NOTYPE, 45, 0
     };
     *opts << (trWidgets) {
-        limitsForm::label1210, _PAUSE_DOWN, "", LABEL, NOTYPE, 0
+        limitsForm::label1210, _PAUSE_DOWN, "", LABEL, NOTYPE, 45, 0
     };
     *opts << (trWidgets) {
-        limitsForm::label1207, _MAX_TIME, "", LABEL, NOTYPE, 0
+        limitsForm::label1207, _MAX_TIME, "", LABEL, NOTYPE, 45, 0
     };
     *opts << (trWidgets) {
-        limitsForm::label1208, _MAX_RATE, "", LABEL, NOTYPE, 0
+        limitsForm::label1208, _MAX_RATE, "", LABEL, NOTYPE, 45, 0
     };
     *opts << (trWidgets) {
-        limitsForm::label1211, _MAX_CONN_SEC, "", LABEL, NOTYPE, 0
+        limitsForm::label1211, _MAX_CONN_SEC, "", LABEL, NOTYPE, 45, 0
     };
     *opts << (trWidgets) {
-        limitsForm::label1212, _MAX_LINKS, "", LABEL, NOTYPE, 0
+        limitsForm::label1212, _MAX_LINKS, "", LABEL, NOTYPE, 45, 0
     };
     *opts << (trWidgets) {
-        limitsForm::comboMaxDep, -1, "Depth", COMBOBOX, INTEGER, 0
+        limitsForm::comboMaxDep, -1, "Depth", COMBOBOX, INTEGER, NOWRAP, 0
     };
     *opts << (trWidgets) {
-        limitsForm::comboMaxExtDep, -1, "ExtDepth", COMBOBOX, INTEGER, 0
+        limitsForm::comboMaxExtDep, -1, "ExtDepth", COMBOBOX, INTEGER, NOWRAP, 0
     };
     *opts << (trWidgets) {
-        limitsForm::comboMaxTime, -1, "MaxTime", COMBOBOX, INTEGER, 0
+        limitsForm::comboMaxTime, -1, "MaxTime", COMBOBOX, INTEGER, NOWRAP, 0
     };
     *opts << (trWidgets) {
-        limitsForm::comboMaxTransf, -1, "MaxRate", COMBOBOX, FLOAT, 0
+        limitsForm::comboMaxTransf, -1, "MaxRate", COMBOBOX, FLOAT, NOWRAP, 0
     };
     *opts << (trWidgets) {
-        limitsForm::comboMaxConn, -1, "MaxConn", COMBOBOX, INTEGER, 0
+        limitsForm::comboMaxConn, -1, "MaxConn", COMBOBOX, INTEGER, NOWRAP, 0
     };
     *opts << (trWidgets) {
-        limitsForm::comboMaxLinks, -1, "MaxLinks", COMBOBOX, INTEGER, 0
+        limitsForm::comboMaxLinks, -1, "MaxLinks", COMBOBOX, INTEGER, NOWRAP, 0
     };
     *opts << (trWidgets) {
-        limitsForm::editMaxHtml, -1, "MaxHtml", EDITLINE, FLOAT, 0
+        limitsForm::editMaxHtml, -1, "MaxHtml", EDITLINE, FLOAT, NOWRAP, 0
     };
     *opts << (trWidgets) {
-        limitsForm::editMaxNHtml, -1, "MaxOther", EDITLINE, FLOAT, 0
+        limitsForm::editMaxNHtml, -1, "MaxOther", EDITLINE, FLOAT, NOWRAP, 0
     };
     *opts << (trWidgets) {
-        limitsForm::editMaxSize, -1, "MaxAll", EDITLINE, FLOAT, 0
+        limitsForm::editMaxSize, -1, "MaxAll", EDITLINE, FLOAT, NOWRAP, 0
     };
     *opts << (trWidgets) {
-        limitsForm::editPause, -1, "MaxWait", EDITLINE, INTEGER, 0
+        limitsForm::editPause, -1, "MaxWait", EDITLINE, INTEGER, NOWRAP, 0
     };
 }
 
