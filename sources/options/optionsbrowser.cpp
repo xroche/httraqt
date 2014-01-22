@@ -139,22 +139,22 @@ optionsBrowser::~optionsBrowser()
 void optionsBrowser::initTextPoints()
 {
     *opts << (trWidgets) {
-        browserForm::label1196, _BROWS_ID, "", LABEL, NOTYPE, 50, 0
+        browserForm::label1196, _BROWS_ID, "", LABEL, NOTYPE, 0
     };
     *opts << (trWidgets) {
-        browserForm::label1196_2, _OS_ID, "", LABEL, NOTYPE, 50, 0
+        browserForm::label1196_2, _OS_ID, "", LABEL, NOTYPE,  0
     };
     *opts << (trWidgets) {
-        browserForm::label1197, _HTML_FOOT, "", LABEL, NOTYPE, 50, 0
+        browserForm::label1197, _HTML_FOOT, "", LABEL, NOTYPE, 0
     };
     *opts << (trWidgets) {
-        browserForm::label1053, -1, "BrowserID", COMBOBOX, TEXT, NOWRAP, ""
+        browserForm::label1053, -1, "BrowserID", COMBOBOX, TEXT,  ""
     };
     *opts << (trWidgets) {
-        browserForm::label1053_2, -1, "osID", COMBOBOX, TEXT, NOWRAP, ""
+        browserForm::label1053_2, -1, "osID", COMBOBOX, TEXT, ""
     };
     *opts << (trWidgets) {
-        browserForm::label1054, -1, "Footer", COMBOBOX, TEXT, NOWRAP, ""
+        browserForm::label1054, -1, "Footer", COMBOBOX, TEXT, ""
     };
 }
 

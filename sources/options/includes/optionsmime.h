@@ -40,7 +40,7 @@ class optionsMime : public QWidget, private Ui::mimeForm
         /*$PUBLIC_FUNCTIONS$*/
     private:
         void initTextPoints();
-        void update();
+        //         void update();
 
     public slots:
         /*$PUBLIC_SLOTS$*/

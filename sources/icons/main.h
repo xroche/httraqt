@@ -1,4 +1,5 @@
 /* XPM */
+#if 0
 static const char * main_xpm[] = {
     "16 16 8 1",
     " 	c None",
@@ -26,7 +27,7 @@ static const char * main_xpm[] = {
     ".+@@@#####$@@@+.",
     ".+@@@#####$@@@+."
 };
-
+#endif
 
 static const char * httraqt_icon[] = {
     "32 32 415 2",

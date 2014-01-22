@@ -50,6 +50,7 @@ class optionsProxy : public QWidget, private Ui::proxyForm
         OptionsDialog* parentDialog;
 
     protected slots:
+        void hidePass(bool f);
         /*$PROTECTED_SLOTS$*/
     private:
         QVector<trWidgets>* opts;

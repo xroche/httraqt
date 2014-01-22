@@ -50,41 +50,39 @@ OptionsDialog::OptionsDialog(QWidget* parent, Qt::WFlags fl)
     }
 
     pBuild = new optionsBuild(this);
-    gridLayoutM->addWidget((QWidget*)pBuild);
+    gridWidget->addWidget((QWidget*)pBuild);
 
     pBrowser = new optionsBrowser(this);
-    gridLayoutM->addWidget((QWidget*)pBrowser);
+    gridWidget->addWidget((QWidget*)pBrowser);
 
     pFlow = new optionsFlow(this);
-    gridLayoutM->addWidget((QWidget*)pFlow);
+    gridWidget->addWidget((QWidget*)pFlow);
 
     pLimits = new optionsLimits(this);
-    gridLayoutM->addWidget((QWidget*)pLimits);
+    gridWidget->addWidget((QWidget*)pLimits);
 
     pLinks = new optionsLinks(this);
-    gridLayoutM->addWidget((QWidget*)pLinks);
+    gridWidget->addWidget((QWidget*)pLinks);
 
     pProxy = new optionsProxy(this);
-    gridLayoutM->addWidget((QWidget*)pProxy);
+    gridWidget->addWidget((QWidget*)pProxy);
 
     pRulez = new optionsRulez(this);
-    gridLayoutM->addWidget((QWidget*)pRulez);
+    gridWidget->addWidget((QWidget*)pRulez);
 
     pExperts = new optionsExperts(this);
-    gridLayoutM->addWidget((QWidget*)pExperts);
+    gridWidget->addWidget((QWidget*)pExperts);
 
     pLog = new optionsLog(this);
-    gridLayoutM->addWidget((QWidget*)pLog);
+    gridWidget->addWidget((QWidget*)pLog);
 
     pSpider = new optionsSpider(this);
-    gridLayoutM->addWidget((QWidget*)pSpider);
+    gridWidget->addWidget((QWidget*)pSpider);
 
     pMime = new optionsMime(this);
-    gridLayoutM->addWidget((QWidget*)pMime);
+    gridWidget->addWidget((QWidget*)pMime);
 
     initOptions();
-
-    setToGUI();
 
     setFontForWidgets();
 
@@ -94,19 +92,29 @@ OptionsDialog::OptionsDialog(QWidget* parent, Qt::WFlags fl)
     resize(size);
     move(pos);
 
+    //      connect(gridWidget, SIGNAL(resizeEvent()), this, SLOT(onOk()));
+
     connect(buttonOk, SIGNAL(clicked()), this, SLOT(onOk()));
     connect(buttonCancel, SIGNAL(clicked()), this, SLOT(reject()));
     connect(pushDefault, SIGNAL(clicked()), this, SLOT(onSaveDefOptions()));
     connect(buttonHelp, SIGNAL(clicked()), this, SLOT(onHelp()));
 
     for (int i = 0; i < OPTION_SITES; i++) {
-        connect(buttons[i], SIGNAL(toggled(bool)), this, SLOT(switchPages()));
+        connect(buttons[i], SIGNAL(clicked(bool)), this, SLOT(switchPages()));
     }
 
     QWidget* p[] = {pLinks, pBuild, pRulez, pLimits, pProxy, pExperts, pMime, pFlow, pSpider, pBrowser, pLog};
     memcpy(pages, p, OPTION_SITES * sizeof(QWidget*));
 
-    buttons[0]->setChecked(true);
+    for (int i = 0; i < OPTION_SITES; i++) {
+        pages[i]->adjustSize();
+    }
+
+    update();
+
+    setToGUI();
+
+    buttons[0]->click();
 }
 
 
@@ -128,6 +136,58 @@ OptionsDialog::~OptionsDialog()
     delete pLog;
     delete pSpider;
     delete pMime;
+}
+
+
+void OptionsDialog::resizeEvent(QResizeEvent* se)
+{
+    // QSize s = gridWidget->sizeHint();
+
+    for (int i = 0; i < OPTION_SITES; i++) {
+        pages[i]->adjustSize();
+    }
+
+    QVector<trWidgets>::iterator ivec;
+
+    for (ivec = _tabTextInfos.begin(); ivec != _tabTextInfos.end(); ++ivec) {
+        switch ((*ivec).wtype) {
+            case LABEL: {
+                if((*ivec).gui_ID != -1) {
+                    QString t = autoWrap(translateString((*ivec).gui_ID), ((QLabel*)(*ivec).wg)->width() / 10.0); // autowrap
+                    //                     ((QLabel*)(*ivec).wg)->update();
+                    //                     qDebug() << "LABEL" << ((QLabel*)(*ivec).wg)->width();
+                    ((QLabel*)(*ivec).wg)->setText(t);
+                }
+
+                break;
+            }
+
+            case CHECKBOX: {
+                if((*ivec).gui_ID != -1) {
+                    QString t = autoWrap(translateString((*ivec).gui_ID), ((QCheckBox*)(*ivec).wg)->width() / 10.0); // autowrap
+                    //                     ((QCheckBox*)(*ivec).wg)->update();
+                    //                     qDebug() << "CHECKBOX" << ((QCheckBox*)(*ivec).wg)->width();
+                    ((QCheckBox*)(*ivec).wg)->setText(t);
+                }
+
+                break;
+            }
+
+            case RADIO: {
+                if((*ivec).gui_ID != -1) {
+                    QString t = autoWrap(translateString((*ivec).gui_ID), ((QRadioButton*)(*ivec).wg)->width() / 10.0); // autowrap
+                    //                     ((QRadioButton*)(*ivec).wg)->update();
+                    //                     qDebug() << "RADIO" << ((QRadioButton*)(*ivec).wg)->width();
+                    ((QRadioButton*)(*ivec).wg)->setText(t);
+                }
+
+                break;
+            }
+
+        }
+    }
+
+    QDialog::resizeEvent(se);
 }
 
 
@@ -309,9 +369,9 @@ QString OptionsDialog::autoWrap(const QString &t, const int max)
     QString res;
     QString tmp = t;
 
-    if (max == NOWRAP ) {
-        return tmp;
-    }
+    //     if (max == NOWRAP ) {
+    //         return tmp;
+    //     }
 
     tmp.replace("\n", " ");
     int pos;
@@ -356,7 +416,7 @@ void OptionsDialog::setToGUI()
         switch ((*ivec).wtype) {
             case LABEL: {
                 if((*ivec).gui_ID != -1) {
-                    QString t = autoWrap(translateString((*ivec).gui_ID), (*ivec).wrap); // autowrap
+                    QString t = autoWrap(translateString((*ivec).gui_ID), ((QLabel*)(*ivec).wg)->width() / 10); // autowrap
                     ((QLabel*)(*ivec).wg)->setText(t);
                 } else {
                     ((QLabel*)(*ivec).wg)->setText(translateString((*ivec).value.toInt()));
@@ -380,7 +440,7 @@ void OptionsDialog::setToGUI()
 
             case CHECKBOX: {
                 if((*ivec).gui_ID != -1) {
-                    QString t = autoWrap(translateString((*ivec).gui_ID), (*ivec).wrap); // autowrap
+                    QString t = autoWrap(translateString((*ivec).gui_ID), ((QCheckBox*)(*ivec).wg)->width() / 10); // autowrap
                     ((QCheckBox*)(*ivec).wg)->setText(t);
                 }
 
@@ -489,7 +549,7 @@ void OptionsDialog::setToGUI()
 
             case RADIO: {
                 if((*ivec).gui_ID != -1) {
-                    QString t = autoWrap(translateString((*ivec).gui_ID), (*ivec).wrap); // autowrap
+                    QString t = autoWrap(translateString((*ivec).gui_ID), ((QRadioButton*)(*ivec).wg)->width() / 10); // autowrap
                     ((QRadioButton*)(*ivec).wg)->setText(t);
                 }
 
@@ -546,27 +606,25 @@ void OptionsDialog::switchPages()
         return;
     }
 
-    pages[n]->show();
-    labelMain->setText(translateString(headers[n]));
-
     for (int i = 0; i < OPTION_SITES; i++) {
-        disconnect(buttons[i], SIGNAL(toggled(bool)), this, SLOT(switchPages()));
+        disconnect(buttons[i], SIGNAL(clicked(bool)), this, SLOT(switchPages()));
     }
 
     for (int i = 0; i < OPTION_SITES; i++) {
         if (i == n) {
+            labelMain->setText(translateString(headers[i]));
+            pages[i]->show();
+            //             pages[i]->adjustSize();
+            buttons[i]->setChecked(true);
             continue;
         }
 
         pages[i]->hide();
-
         buttons[i]->setChecked(false);
     }
 
-    buttons[n]->setChecked(true);
-
     for (int i = 0; i < OPTION_SITES; i++) {
-        connect(buttons[i], SIGNAL(toggled(bool)), this, SLOT(switchPages()));
+        connect(buttons[i], SIGNAL(clicked(bool)), this, SLOT(switchPages()));
     }
 }
 

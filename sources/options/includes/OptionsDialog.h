@@ -32,7 +32,7 @@ struct trWidgets {
     QString   idString;
     short     wtype;
     short     opttype; // bool, num or string
-    short     wrap;
+    //     short     dummy;
     QVariant  value; // value or wrap length for GUI
 };
 
@@ -59,7 +59,7 @@ struct trWidgets {
 
 #define OPTION_SITES 11
 
-#define NOWRAP   -1
+// #define NOWRAP   -1
 
 #define CHECKBOX 0
 #define LABEL    1
@@ -110,7 +110,8 @@ class OptionsDialog: public QDialog, public Ui_OptionsDialog
         void onSaveDefOptions();
         void onResetDefOptions();
         void switchPages();
-
+    private:
+        void resizeEvent(QResizeEvent* se);
     private:
         trWidgets* findId(const QString& k);
     private:

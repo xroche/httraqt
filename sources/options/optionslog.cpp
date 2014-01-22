@@ -48,25 +48,25 @@ optionsLog::~optionsLog()
 void optionsLog::initTextPoints()
 {
     *opts << (trWidgets) {
-        logForm::comboLogType, -1, "LogType", COMBOBOX, INTEGER, NOWRAP, 0
+        logForm::comboLogType, -1, "LogType", COMBOBOX, INTEGER, 0
     };
     *opts << (trWidgets) {
-        logForm::checkStoreAll, _STORE_CACHE, "StoreAllInCache", CHECKBOX, BOOLEAN, 80, 0
+        logForm::checkStoreAll, _STORE_CACHE, "StoreAllInCache", CHECKBOX, BOOLEAN, 0
     };
     *opts << (trWidgets) {
-        logForm::checkNoRecatch, _NO_REDOWNLOAD, "NoRecatch", CHECKBOX, BOOLEAN, 80, 0
+        logForm::checkNoRecatch, _NO_REDOWNLOAD, "NoRecatch", CHECKBOX, BOOLEAN, 0
     };
     *opts << (trWidgets) {
-        logForm::checkLogFiles, _CREATE_LOG, "Log", CHECKBOX, BOOLEAN, 40, 0
+        logForm::checkLogFiles, _CREATE_LOG, "Log", CHECKBOX, BOOLEAN, 0
     };
     *opts << (trWidgets) {
-        logForm::checkMakeIndex, _MAKE_INDEX, "Index", CHECKBOX, BOOLEAN, 80, 0
+        logForm::checkMakeIndex, _MAKE_INDEX, "Index", CHECKBOX, BOOLEAN, 0
     };
     *opts << (trWidgets) {
-        logForm::checkBuildTopIndex, _MAKE_TOPINDEX, "BuildTopIndex", CHECKBOX, BOOLEAN, 80, 0
+        logForm::checkBuildTopIndex, _MAKE_TOPINDEX, "BuildTopIndex", CHECKBOX, BOOLEAN, 0
     };
     *opts << (trWidgets) {
-        logForm::checkMakeWordbase, _MAKE_WORD_INDEX, "WordIndex", CHECKBOX, BOOLEAN, 80, 0
+        logForm::checkMakeWordbase, _MAKE_WORD_INDEX, "WordIndex", CHECKBOX, BOOLEAN, 0
     };
 }
 

@@ -32,51 +32,61 @@ optionsProxy::optionsProxy(QWidget* parent, Qt::WFlags fl)
 
     opts = &((OptionsDialog*)(parentDialog))->_tabTextInfos;
 
+    connect(proxyForm::labelHide, SIGNAL(toggled(bool)), this, SLOT(hidePass(bool)));
+
     initTextPoints();
 }
+
 
 optionsProxy::~optionsProxy()
 {
 }
 
 
+void optionsProxy::hidePass(bool f)
+{
+    if (f == true) {
+        proxyForm::editPass->setEchoMode(QLineEdit::Password);
+    } else {
+        proxyForm::editPass->setEchoMode(QLineEdit::Normal);
+    }
+}
+
+
 void optionsProxy::initTextPoints()
 {
     *opts << (trWidgets) {
-        proxyForm::label1223, _PROX_ADDR, "", LABEL, NOTYPE, 50, 0
+        proxyForm::labelProxy, _PROX_ADDR, "", LABEL, NOTYPE, 0
     };
     *opts << (trWidgets) {
-        proxyForm::label1224, _PRIM_SCAN, "", LABEL, NOTYPE, 50, 0
+        proxyForm::groupBox_2, _PROX_PORT, "", GROUPBOX, NOTYPE, 0
     };
     *opts << (trWidgets) {
-        proxyForm::groupBox_2, _PROX_PORT, "", GROUPBOX, NOTYPE, 50, 0
+        proxyForm::labelLogin, _LOGIN, "", LABEL, NOTYPE, 0
     };
     *opts << (trWidgets) {
-        proxyForm::label1223, _LOGIN, "", LABEL, NOTYPE, 50, 0
+        proxyForm::labelPort, _PROX_PORT, "", LABEL, NOTYPE, 0
     };
     *opts << (trWidgets) {
-        proxyForm::label1224, _PROX_PORT, "", LABEL, NOTYPE, 50, 0
+        proxyForm::labelPass, _PASS, "", LABEL, NOTYPE, 0
     };
     *opts << (trWidgets) {
-        proxyForm::label1227, _PASS, "", LABEL, NOTYPE, 50, 0
+        proxyForm::labelHide, _HIDE_PASS, "", CHECKBOX, NOTYPE, 0
     };
     *opts << (trWidgets) {
-        proxyForm::label1274, _HIDE_PASS, "", CHECKBOX, NOTYPE, 50, 0
+        proxyForm::labelFtp, _USE_PROXY, "UseHTTPProxyForFTP", CHECKBOX, BOOLEAN, 0
     };
     *opts << (trWidgets) {
-        proxyForm::label1021_4, _USE_PROXY, "UseHTTPProxyForFTP", CHECKBOX, BOOLEAN, NOWRAP, 0
+        proxyForm::editProxy, -1, "Proxy", EDITLINE, TEXT, ""
     };
     *opts << (trWidgets) {
-        proxyForm::label1036_2, -1, "Proxy", EDITLINE, TEXT, NOWRAP, ""
+        proxyForm::editPort, -1, "ProxyPort", EDITLINE, TEXT, ""
     };
     *opts << (trWidgets) {
-        proxyForm::label1222, -1, "ProxyPort", EDITLINE, TEXT, NOWRAP, ""
+        proxyForm::editLogin, -1, "ProxyLogin", EDITLINE, TEXT, ""
     };
     *opts << (trWidgets) {
-        proxyForm::label1038_2, -1, "ProxyLogin", EDITLINE, TEXT, NOWRAP, ""
-    };
-    *opts << (trWidgets) {
-        proxyForm::label1039, -1, "ProxyPass", EDITLINE, TEXT, NOWRAP, ""
+        proxyForm::editPass, -1, "ProxyPass", EDITLINE, TEXT, ""
     };
 }
 

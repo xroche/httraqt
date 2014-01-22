@@ -16,6 +16,12 @@
     <verstretch>0</verstretch>
    </sizepolicy>
   </property>
+  <property name="minimumSize">
+   <size>
+    <width>540</width>
+    <height>410</height>
+   </size>
+  </property>
   <property name="windowTitle">
    <string>Form</string>
   </property>
@@ -23,7 +29,13 @@
    <item row="0" column="0">
     <layout class="QGridLayout" name="gridLayout_3">
      <item row="3" column="0">
-      <widget class="QCheckBox" name="label1021_4">
+      <widget class="QCheckBox" name="labelFtp">
+       <property name="sizePolicy">
+        <sizepolicy hsizetype="Expanding" vsizetype="Fixed">
+         <horstretch>0</horstretch>
+         <verstretch>0</verstretch>
+        </sizepolicy>
+       </property>
        <property name="text">
         <string>Use proxy for ftp transfers</string>
        </property>
@@ -35,7 +47,13 @@
      <item row="1" column="0">
       <layout class="QGridLayout" name="gridLayout_2">
        <item row="0" column="0">
-        <widget class="QLabel" name="label1223">
+        <widget class="QLabel" name="labelProxy">
+         <property name="sizePolicy">
+          <sizepolicy hsizetype="Expanding" vsizetype="Preferred">
+           <horstretch>0</horstretch>
+           <verstretch>0</verstretch>
+          </sizepolicy>
+         </property>
          <property name="text">
           <string>Proxy address:</string>
          </property>
@@ -47,11 +65,14 @@
          </property>
         </widget>
        </item>
-       <item row="0" column="1" colspan="2">
-        <widget class="QLineEdit" name="label1036_2"/>
-       </item>
        <item row="1" column="0">
-        <widget class="QLabel" name="label1224">
+        <widget class="QLabel" name="labelPort">
+         <property name="sizePolicy">
+          <sizepolicy hsizetype="Expanding" vsizetype="Preferred">
+           <horstretch>0</horstretch>
+           <verstretch>0</verstretch>
+          </sizepolicy>
+         </property>
          <property name="text">
           <string>Proxy port:</string>
          </property>
@@ -63,10 +84,26 @@
          </property>
         </widget>
        </item>
-       <item row="1" column="1">
-        <widget class="QLineEdit" name="label1222"/>
-       </item>
        <item row="1" column="2">
+        <widget class="QLineEdit" name="editPort"/>
+       </item>
+       <item row="1" column="1">
+        <spacer name="horizontalSpacer_3">
+         <property name="orientation">
+          <enum>Qt::Horizontal</enum>
+         </property>
+         <property name="sizeHint" stdset="0">
+          <size>
+           <width>40</width>
+           <height>20</height>
+          </size>
+         </property>
+        </spacer>
+       </item>
+       <item row="0" column="1" colspan="2">
+        <widget class="QLineEdit" name="editProxy"/>
+       </item>
+       <item row="0" column="3" rowspan="2">
         <spacer name="horizontalSpacer_2">
          <property name="orientation">
           <enum>Qt::Horizontal</enum>
@@ -101,7 +138,13 @@
        </property>
        <layout class="QGridLayout" name="gridLayout">
         <item row="0" column="0">
-         <widget class="QLabel" name="label1226">
+         <widget class="QLabel" name="labelLogin">
+          <property name="sizePolicy">
+           <sizepolicy hsizetype="Expanding" vsizetype="Preferred">
+            <horstretch>0</horstretch>
+            <verstretch>0</verstretch>
+           </sizepolicy>
+          </property>
           <property name="text">
            <string>Login:</string>
           </property>
@@ -114,7 +157,7 @@
          </widget>
         </item>
         <item row="0" column="1">
-         <widget class="QLineEdit" name="label1038_2"/>
+         <widget class="QLineEdit" name="editLogin"/>
         </item>
         <item row="0" column="2">
          <spacer name="horizontalSpacer">
@@ -130,7 +173,13 @@
          </spacer>
         </item>
         <item row="1" column="0">
-         <widget class="QLabel" name="label1227">
+         <widget class="QLabel" name="labelPass">
+          <property name="sizePolicy">
+           <sizepolicy hsizetype="Expanding" vsizetype="Preferred">
+            <horstretch>0</horstretch>
+            <verstretch>0</verstretch>
+           </sizepolicy>
+          </property>
           <property name="text">
            <string>Password:</string>
           </property>
@@ -143,10 +192,16 @@
          </widget>
         </item>
         <item row="1" column="1">
-         <widget class="QLineEdit" name="label1039"/>
+         <widget class="QLineEdit" name="editPass"/>
         </item>
         <item row="1" column="2">
-         <widget class="QCheckBox" name="label1274">
+         <widget class="QCheckBox" name="labelHide">
+          <property name="sizePolicy">
+           <sizepolicy hsizetype="Expanding" vsizetype="Fixed">
+            <horstretch>0</horstretch>
+            <verstretch>0</verstretch>
+           </sizepolicy>
+          </property>
           <property name="text">
            <string>Hide password</string>
           </property>

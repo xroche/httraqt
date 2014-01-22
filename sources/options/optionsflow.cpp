@@ -128,37 +128,37 @@ void optionsFlow::editingFinished()
 void optionsFlow::initTextPoints()
 {
     *opts << (trWidgets) {
-        flowForm::label1201_2, _NR_CONN, "", LABEL, NOTYPE, 50, 0
+        flowForm::label1201_2, _NR_CONN, "", LABEL, NOTYPE, 0
     };
     *opts << (trWidgets) {
-        flowForm::label1290, _TIMEOUTS, "", LABEL, NOTYPE, 50, 0
+        flowForm::label1290, _TIMEOUTS, "", LABEL, NOTYPE, 0
     };
     *opts << (trWidgets) {
-        flowForm::label1203, _RETRIES, "", LABEL, NOTYPE, 50, 0
+        flowForm::label1203, _RETRIES, "", LABEL, NOTYPE, 0
     };
     *opts << (trWidgets) {
-        flowForm::label1202_2, _MIN_RATE, "", LABEL, NOTYPE, 50, 0
+        flowForm::label1202_2, _MIN_RATE, "", LABEL, NOTYPE, 0
     };
     *opts << (trWidgets) {
-        flowForm::label1055, -1, "RateOut", EDITLINE, INTEGER, NOWRAP,  0
+        flowForm::label1055, -1, "RateOut", EDITLINE, INTEGER, 0
     };
     *opts << (trWidgets) {
-        flowForm::labelConn, -1, "Sockets", COMBOBOX, INTEGER, NOWRAP,  0
+        flowForm::labelConn, -1, "Sockets", COMBOBOX, INTEGER, 0
     };
     *opts << (trWidgets) {
-        flowForm::labelTimeout, -1, "TimeOut", COMBOBOX, INTEGER, NOWRAP,  0
+        flowForm::labelTimeout, -1, "TimeOut", COMBOBOX, INTEGER, 0
     };
     *opts << (trWidgets) {
-        flowForm::labelRetries, -1, "Retry", COMBOBOX, INTEGER, NOWRAP, 0
+        flowForm::labelRetries, -1, "Retry", COMBOBOX, INTEGER, 0
     };
     *opts << (trWidgets) {
-        flowForm::label1033, _KEEP_ALIVE, "KeepAlive", CHECKBOX, BOOLEAN, NOWRAP, 0
+        flowForm::label1033, _KEEP_ALIVE, "KeepAlive", CHECKBOX, BOOLEAN, 0
     };
     *opts << (trWidgets) {
-        flowForm::label1031_2, _CANCEL_TIMEOUT, "RemoveTimeout", CHECKBOX, BOOLEAN, 50, 0
+        flowForm::label1031_2, _CANCEL_TIMEOUT, "RemoveTimeout", CHECKBOX, BOOLEAN, 0
     };
     *opts << (trWidgets) {
-        flowForm::label1032, _CANCEL_SLOW, "RemoveRateout", CHECKBOX, BOOLEAN, 50, 0
+        flowForm::label1032, _CANCEL_SLOW, "RemoveRateout", CHECKBOX, BOOLEAN, 0
     };
 }
 

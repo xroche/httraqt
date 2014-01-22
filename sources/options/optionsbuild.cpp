@@ -51,31 +51,31 @@ optionsBuild::~optionsBuild()
 void optionsBuild::initTextPoints()
 {
     *opts << (trWidgets) {
-        buildForm::label1192, _STRUCT_TYPE, "", LABEL, NOTYPE, 50, 0
+        buildForm::label1192, _STRUCT_TYPE, "", LABEL, NOTYPE, 0
     };
     *opts << (trWidgets) {
-        buildForm::label1030, _DOS_NAMES, "Dos", CHECKBOX, BOOLEAN, 50, 0
+        buildForm::label1030, _DOS_NAMES, "Dos", CHECKBOX, BOOLEAN, 0
     };
     *opts << (trWidgets) {
-        buildForm::label1034, _NO_ERR_PAG, "NoErrorPages", CHECKBOX, BOOLEAN, 50, 0
+        buildForm::label1034, _NO_ERR_PAG, "NoErrorPages", CHECKBOX, BOOLEAN, 0
     };
     *opts << (trWidgets) {
-        buildForm::label1035, _NO_EXTERAL, "NoExternalPages", CHECKBOX, BOOLEAN, 50, 0
+        buildForm::label1035, _NO_EXTERAL, "NoExternalPages", CHECKBOX, BOOLEAN, 0
     };
     *opts << (trWidgets) {
-        buildForm::label1037, _HIDE_PASS, "NoPwdInPages", CHECKBOX, BOOLEAN, 50, 0
+        buildForm::label1037, _HIDE_PASS, "NoPwdInPages", CHECKBOX, BOOLEAN, 0
     };
     *opts << (trWidgets) {
-        buildForm::label1038, _HIDE_QUERY, "NoQueryStrings", CHECKBOX, BOOLEAN, 50, 0
+        buildForm::label1038, _HIDE_QUERY, "NoQueryStrings", CHECKBOX, BOOLEAN, 0
     };
     *opts << (trWidgets) {
-        buildForm::label1036, _NOT_PURGE, "NoPurgeOldFiles", CHECKBOX, BOOLEAN, 50, 0
+        buildForm::label1036, _NOT_PURGE, "NoPurgeOldFiles", CHECKBOX, BOOLEAN, 0
     };
     *opts << (trWidgets) {
-        buildForm::label1031, _ISO9660_NAMES, "ISO9660", CHECKBOX, BOOLEAN, 50, 0
+        buildForm::label1031, _ISO9660_NAMES, "ISO9660", CHECKBOX, BOOLEAN, 0
     };
     *opts << (trWidgets) {
-        buildForm::label1045, -1, "Build", COMBOBOX, INTEGER, NOWRAP, 0
+        buildForm::label1045, -1, "Build", COMBOBOX, INTEGER, 0
     };
 }
 

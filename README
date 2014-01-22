@@ -19,6 +19,8 @@ make package-binary-rpm
 
 Version history
 
+1.2.3,  OptionsDialog: activation of first page after any button click fixed;
+        replaced "H" icon, #28; hide password on proxyoptions;
 1.2.2,  OptionsDialog: wrapping of text in widgets implemented.
 1.2.1,  Options are moved from QVector to QMap; too often creating of OptionsDialog fixed
 1.2.0,  SystemTray mode was implemented, ProcessPage: rows will be hidden if no info

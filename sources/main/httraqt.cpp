@@ -516,7 +516,7 @@ HTTraQt::HTTraQt(QWidget* parent, Qt::WindowFlags flags)
     shell_terminated = 0;
     soft_term_requested = 0;
 
-    setWindowIcon(QIcon(main_xpm));
+    setWindowIcon(QIcon(httraqt_icon));
 
     dModel.setReadOnly(true);
 

@@ -614,7 +614,7 @@ int __cdecl wrapper_loop(t_hts_callbackarg* carg, httrackp *opt, lien_back* back
         }
     }
 
-#if 0
+#ifdef MY_DEBUG
 
     for (int d = 0; d < index; d++) {
         if (mainWidget->StatsBuffer[d].strStatus.length() > 0) {

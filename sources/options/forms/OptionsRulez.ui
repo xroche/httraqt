@@ -16,6 +16,12 @@
     <verstretch>0</verstretch>
    </sizepolicy>
   </property>
+  <property name="minimumSize">
+   <size>
+    <width>540</width>
+    <height>410</height>
+   </size>
+  </property>
   <property name="windowTitle">
    <string>Form</string>
   </property>
@@ -24,6 +30,12 @@
     <layout class="QVBoxLayout" name="verticalLayout">
      <item>
       <widget class="QLabel" name="labelHelp">
+       <property name="sizePolicy">
+        <sizepolicy hsizetype="Expanding" vsizetype="Preferred">
+         <horstretch>0</horstretch>
+         <verstretch>0</verstretch>
+        </sizepolicy>
+       </property>
        <property name="text">
         <string>Use wildcards to exclude or include URLs or links.
 You can put several scan strings on the same line.
@@ -166,6 +178,12 @@ Example: +*.zip -www.*.com -www.*.edu/cgi-bin/*.cgi</string>
      </item>
      <item>
       <widget class="QLabel" name="labelExt">
+       <property name="sizePolicy">
+        <sizepolicy hsizetype="Expanding" vsizetype="Preferred">
+         <horstretch>0</horstretch>
+         <verstretch>0</verstretch>
+        </sizepolicy>
+       </property>
        <property name="text">
         <string>Tip: To have ALL GIF files included, use something like +www.someweb.com/*.gif.
 (+*.gif / -*.gif will include/exclude ALL GIFs from ALL sites)</string>

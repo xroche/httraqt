@@ -16,10 +16,29 @@
     <verstretch>0</verstretch>
    </sizepolicy>
   </property>
+  <property name="minimumSize">
+   <size>
+    <width>540</width>
+    <height>410</height>
+   </size>
+  </property>
   <property name="windowTitle">
    <string>Form</string>
   </property>
   <layout class="QGridLayout" name="gridLayout_2">
+   <item row="0" column="2" rowspan="3">
+    <spacer name="horizontalSpacer">
+     <property name="orientation">
+      <enum>Qt::Horizontal</enum>
+     </property>
+     <property name="sizeHint" stdset="0">
+      <size>
+       <width>40</width>
+       <height>20</height>
+      </size>
+     </property>
+    </spacer>
+   </item>
    <item row="0" column="0" rowspan="3">
     <spacer name="horizontalSpacer_2">
      <property name="orientation">
@@ -40,21 +59,8 @@
      </property>
      <property name="sizeHint" stdset="0">
       <size>
-       <width>498</width>
+       <width>495</width>
        <height>67</height>
-      </size>
-     </property>
-    </spacer>
-   </item>
-   <item row="0" column="2" rowspan="3">
-    <spacer name="horizontalSpacer">
-     <property name="orientation">
-      <enum>Qt::Horizontal</enum>
-     </property>
-     <property name="sizeHint" stdset="0">
-      <size>
-       <width>40</width>
-       <height>20</height>
       </size>
      </property>
     </spacer>
@@ -86,6 +92,12 @@
      </item>
      <item row="2" column="0">
       <widget class="QLabel" name="label1193">
+       <property name="sizePolicy">
+        <sizepolicy hsizetype="Expanding" vsizetype="Preferred">
+         <horstretch>0</horstretch>
+         <verstretch>0</verstretch>
+        </sizepolicy>
+       </property>
        <property name="text">
         <string>Primary Scan Rule (scan mode)</string>
        </property>
@@ -109,6 +121,12 @@
      </item>
      <item row="4" column="0">
       <widget class="QLabel" name="label1200">
+       <property name="sizePolicy">
+        <sizepolicy hsizetype="Expanding" vsizetype="Preferred">
+         <horstretch>0</horstretch>
+         <verstretch>0</verstretch>
+        </sizepolicy>
+       </property>
        <property name="text">
         <string>Travel mode</string>
        </property>
@@ -132,6 +150,12 @@
      </item>
      <item row="6" column="0">
       <widget class="QLabel" name="label1201">
+       <property name="sizePolicy">
+        <sizepolicy hsizetype="Expanding" vsizetype="Preferred">
+         <horstretch>0</horstretch>
+         <verstretch>0</verstretch>
+        </sizepolicy>
+       </property>
        <property name="text">
         <string>Global travel mode</string>
        </property>
@@ -155,6 +179,12 @@
      </item>
      <item row="8" column="0">
       <widget class="QLabel" name="label1202">
+       <property name="sizePolicy">
+        <sizepolicy hsizetype="Expanding" vsizetype="Preferred">
+         <horstretch>0</horstretch>
+         <verstretch>0</verstretch>
+        </sizepolicy>
+       </property>
        <property name="text">
         <string>Rewrite links: internal / external</string>
        </property>
@@ -192,7 +222,7 @@
      </property>
      <property name="sizeHint" stdset="0">
       <size>
-       <width>488</width>
+       <width>495</width>
        <height>67</height>
       </size>
      </property>
