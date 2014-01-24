@@ -31,7 +31,7 @@ optionsExperts::optionsExperts(QWidget* parent, Qt::WFlags fl)
 
     setupUi(this);
 
-    parentDialog = (OptionsDialog*)parent;
+    parentDialog = static_cast<OptionsDialog*>(parent);
 
     t = translateString(LISTDEF_4);
     sl = t.split("\n");
@@ -49,7 +49,7 @@ optionsExperts::optionsExperts(QWidget* parent, Qt::WFlags fl)
     sl = t.split("\n");
     expertsForm::label1049->addItems(sl);
 
-    opts = &((OptionsDialog*)(parentDialog))->_tabTextInfos;
+    opts = &(static_cast<OptionsDialog*>(parentDialog))->_tabTextInfos;
 
     initTextPoints();
 }

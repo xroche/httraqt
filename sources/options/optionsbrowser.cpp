@@ -31,7 +31,7 @@ optionsBrowser::optionsBrowser(QWidget* parent, Qt::WFlags fl)
 {
     setupUi(this);
 
-    parentDialog = (OptionsDialog*)parent;
+    parentDialog = static_cast<OptionsDialog*>(parent);
 
     // s. http://www.useragentstring.com/pages/useragentstring.php
     QStringList strl, os;
@@ -127,7 +127,7 @@ optionsBrowser::optionsBrowser(QWidget* parent, Qt::WFlags fl)
 
     browserForm::label1054->addItems(footer);
 
-    opts = &((OptionsDialog*)(parentDialog))->_tabTextInfos;
+    opts = &(static_cast<OptionsDialog*>(parentDialog))->_tabTextInfos;
 
     initTextPoints();
 }

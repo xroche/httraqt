@@ -32,7 +32,7 @@ StartTab::StartTab(QWidget *parent, Qt::WFlags fl)
 {
     setupUi(this);
 
-    this->parent = (HTTraQt*)parent;
+    this->parent = static_cast<HTTraQt*>(parent);
 
     label01->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Expanding);
 

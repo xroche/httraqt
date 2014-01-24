@@ -28,13 +28,13 @@ optionsLog::optionsLog(QWidget* parent, Qt::WFlags fl)
 {
     setupUi(this);
 
-    parentDialog = (OptionsDialog*)parent;
+    parentDialog = static_cast<OptionsDialog*>(parent);
 
     QString t = translateString(LISTDEF_9);
     QStringList sl = t.split("\n");
     logForm::comboLogType->addItems(sl);
 
-    opts = &((OptionsDialog*)(parentDialog))->_tabTextInfos;
+    opts = &(static_cast<OptionsDialog*>(parentDialog))->_tabTextInfos;
 
     initTextPoints();
 }

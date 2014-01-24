@@ -29,14 +29,14 @@ optionsBuild::optionsBuild(QWidget* parent, Qt::WFlags fl)
 {
     setupUi(this);
 
-    this->parentDialog = (OptionsDialog*)parent;
+    this->parentDialog = static_cast<OptionsDialog*>(parent);
 
     QString str = translateString(LISTDEF_3);
     QStringList strl = str.split("\n");
 
     buildForm::label1045->insertItems(0, strl);
 
-    opts = &((OptionsDialog*)(this->parentDialog))->_tabTextInfos;
+    opts = &(static_cast<OptionsDialog*>(this->parentDialog))->_tabTextInfos;
 
     initTextPoints();
 

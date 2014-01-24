@@ -28,9 +28,9 @@ optionsLinks::optionsLinks(QWidget* parent, Qt::WFlags fl)
 {
     setupUi(this);
 
-    parentDialog = (OptionsDialog*)parent;
+    parentDialog = static_cast<OptionsDialog*>(parent);
 
-    opts = &((OptionsDialog*)(parentDialog))->_tabTextInfos;
+    opts = &(static_cast<OptionsDialog*>(parentDialog))->_tabTextInfos;
 
     initTextPoints();
 }

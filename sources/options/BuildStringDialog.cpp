@@ -31,7 +31,7 @@ BuildStringDialog::BuildStringDialog(QWidget *parent)
 {
     setupUi(this);
 
-    this->parent = (HTTraQt*)parent;
+    this->parent = static_cast<HTTraQt*>(parent);
 
     initTextPoints();
 

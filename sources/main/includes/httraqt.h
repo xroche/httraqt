@@ -45,7 +45,6 @@ using namespace std;
 #include "ui_mainForm.h"
 
 
-// #define HTS_URLMAXSIZE      4096
 #define PROGRAM_NAME        "HTTraQt"
 #define PROGRAM_FULL_NAME   "HTTraQt Website Copier v.%s (Qt4 based)"
 
@@ -110,20 +109,6 @@ class DirModel : public QDirModel
         QVariant headerData ( int section, Qt::Orientation orientation, int role ) const;
 };
 
-
-class TimerBox : public QMessageBox
-{
-    public:
-        void showEvent ( QShowEvent * event );
-        void timerEvent(QTimerEvent *event);
-        void setAutoClose(bool v);
-        void setTimeout(int t);
-
-    private:
-        int timeout;
-        bool autoClose;
-        int currentTime;
-};
 
 class MyThread : public QThread
 {

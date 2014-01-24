@@ -31,7 +31,7 @@ optionsSpider::optionsSpider(QWidget* parent, Qt::WFlags fl)
     QString t;
     QStringList sl;
 
-    parentDialog = (OptionsDialog*)parent;
+    parentDialog = static_cast<OptionsDialog*>(parent);
 
     t = translateString(LISTDEF_7);
     sl = t.split("\n");
@@ -41,7 +41,7 @@ optionsSpider::optionsSpider(QWidget* parent, Qt::WFlags fl)
     sl = t.split("\n");
     spiderForm::label1033_2->addItems(sl);
 
-    opts = &((OptionsDialog*)(parentDialog))->_tabTextInfos;
+    opts = &(static_cast<OptionsDialog*>(parentDialog))->_tabTextInfos;
 
     initTextPoints();
 }

@@ -28,7 +28,7 @@ buttonPanel::buttonPanel(QWidget *parent, Qt::WFlags fl)
 {
     setupUi(this);
 
-    this->parent = (HTTraQt*)parent;
+    this->parent = static_cast<HTTraQt*>(parent);
 
     connect(backButton, SIGNAL(clicked()), this, SLOT(onBack()));
     connect(nextButton, SIGNAL(clicked()), this, SLOT(onNext()));
@@ -158,7 +158,7 @@ void buttonPanel::onNext()
     }
 
     if (parent->currentTab == 3) {
-        if ((*(ConfirmTab*)parent->widgets[3]).label01->isChecked() == false) {
+        if (static_cast<ConfirmTab*>(parent->widgets[3])->label01->isChecked() == false) {
             parent->getMainOptionsFromGUI();
             parent->writeSettings(false); // write project settings
             parent->activatePage(0);

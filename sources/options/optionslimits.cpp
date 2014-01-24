@@ -28,7 +28,7 @@ optionsLimits::optionsLimits(QWidget* parent, Qt::WFlags fl)
 {
     setupUi(this);
 
-    parentDialog = (OptionsDialog*)parent;
+    parentDialog = static_cast<OptionsDialog*>(parent);
 
     QStringList maxTime;
     maxTime << "" << "120" << "900" << "1800" << "3600" << "7200";
@@ -69,7 +69,7 @@ optionsLimits::optionsLimits(QWidget* parent, Qt::WFlags fl)
 
     connect (limitsForm::comboMaxTransf->lineEdit(), SIGNAL(editingFinished()), this, SLOT(editingFinished()));
 
-    opts = &((OptionsDialog*)(parentDialog))->_tabTextInfos;
+    opts = &(static_cast<OptionsDialog*>(parentDialog))->_tabTextInfos;
 
     initTextPoints();
 

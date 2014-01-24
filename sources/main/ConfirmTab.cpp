@@ -26,7 +26,7 @@ ConfirmTab::ConfirmTab(QWidget *parent, Qt::WFlags fl) : QWidget(parent, fl)
 {
     setupUi(this);
 
-    this->parent = (HTTraQt*)parent;
+    this->parent = static_cast<HTTraQt*>(parent);
 }
 
 void ConfirmTab::translate()

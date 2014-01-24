@@ -34,7 +34,7 @@ OptionsTab::OptionsTab(QWidget *parent, Qt::WFlags fl)
 {
     setupUi(this);
 
-    this->parent = (HTTraQt*)parent;
+    this->parent = static_cast<HTTraQt*>(parent);
 
     comb01 = LISTDEF_10;
 

@@ -110,10 +110,11 @@ class OptionsDialog: public QDialog, public Ui_OptionsDialog
         void onSaveDefOptions();
         void onResetDefOptions();
         void switchPages();
+
     private:
         void resizeEvent(QResizeEvent* se);
-    private:
         trWidgets* findId(const QString& k);
+
     private:
         optionsBuild*   pBuild;
         optionsBrowser* pBrowser;
@@ -130,7 +131,7 @@ class OptionsDialog: public QDialog, public Ui_OptionsDialog
         // max OPTION_SITES
         QToolButton*    buttons[OPTION_SITES];
         QWidget*        pages[OPTION_SITES];
-        int             headers[OPTION_SITES];
+        static int      headers[OPTION_SITES];
 
         QString         okText;
         QString         helpText;

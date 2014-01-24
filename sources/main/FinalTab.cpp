@@ -31,7 +31,7 @@ FinalTab::FinalTab(QWidget *parent, Qt::WFlags fl)
 {
     setupUi(this);
 
-    this->parent = (HTTraQt*)parent;
+    this->parent = static_cast<HTTraQt*>(parent);
 
     connect(label3, SIGNAL(clicked()), this, SLOT(onViewLog()));
     connect(label4, SIGNAL(clicked()), this, SLOT(onBrowseLocalWebsite()));

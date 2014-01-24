@@ -33,7 +33,7 @@ NewProjTab::NewProjTab(QWidget* parent, Qt::WFlags fl)
 
     setupUi(this);
 
-    this->parent = (HTTraQt*)parent;
+    this->parent = static_cast<HTTraQt*>(parent);
 
     label02->setEnabled(false);    // project category disabled
     comboProjCat->setEnabled(false);    // selection too

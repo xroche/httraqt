@@ -29,7 +29,7 @@ optionsRulez::optionsRulez(QWidget* parent, Qt::WFlags fl)
 {
     setupUi(this);
 
-    parentDialog = (OptionsDialog*)parent;
+    parentDialog = static_cast<OptionsDialog*>(parent);
 
     QString t = translateString(LISTDEF_1);
     QStringList sl = t.split("\n");
@@ -49,7 +49,7 @@ optionsRulez::optionsRulez(QWidget* parent, Qt::WFlags fl)
         connect(chk[i], SIGNAL(clicked()), this, SLOT(onInc()));
     }
 
-    opts = &((OptionsDialog*)(parentDialog))->_tabTextInfos;
+    opts = &(static_cast<OptionsDialog*>(parentDialog))->_tabTextInfos;
 
     initTextPoints();
 

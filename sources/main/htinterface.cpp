@@ -282,7 +282,42 @@ void __cdecl htinfo_mirror_info(char *c)
 {
     // status
 }
-
+/*
+ struct hts_stat_struct {
+  LLint HTS_TOTAL_RECV;         // received entering flux
+  LLint stat_bytes;             // bytes written on disc
+  // int HTS_TOTAL_RECV_STATE;  // status: 0 everything goes 1 well: decelerate a bit 2: decelerate 3: a lot
+  TStamp stat_timestart;        // start
+  //
+  LLint total_packed;           // flux entering compressed received
+  LLint total_unpacked;         // flux entering uncompressed received
+  int total_packedfiles;        // compressed files
+  //
+  TStamp istat_timestart[2];    // start for calculation instantanné
+  LLint istat_bytes[2];         // calculation for instantanné
+  TStamp istat_reference01;     // beep allots given by #0 - #1
+  int istat_idlasttimer;        // id from the timer who has recently given a stat
+  //
+  int stat_files;               // number of written files
+  int stat_updated_files;       // number of updated files
+  int stat_background;          // number of written background files
+  //
+  int stat_nrequests;           // number of requests on socket
+  int stat_sockid;              // number of sockets allocated in total
+  int stat_nsocket;             // number of sockets
+  int stat_errors;              // number of errors
+  int stat_errors_front;        // idem, mais au tout premier niveau
+  int stat_warnings;            // '' warnings
+  int stat_infos;               // '' infos
+  int nbk;                      // preliminary background files and ended
+  LLint nb;                     // data transferred currently (estimate)
+  //
+  LLint rate;
+  //
+  TStamp last_connect;          // last connect() call
+  TStamp last_request;          // last request issued
+};
+ */
 
 // called each loop of HTTrack
 int __cdecl wrapper_loop(t_hts_callbackarg* carg, httrackp *opt, lien_back* back, int back_max, int back_index, int lien_tot,  int lien_ntot, int stat_time, hts_stat_struct* stats)
@@ -290,7 +325,7 @@ int __cdecl wrapper_loop(t_hts_callbackarg* carg, httrackp *opt, lien_back* back
     static TStamp prev_mytime = 0; /* ok */
     TStamp mytime;
     long int rate = 0;
-    char st[256];
+    //     char st[256];
     //
     int stat_written = -1;
     int stat_updated = -1;
@@ -298,11 +333,12 @@ int __cdecl wrapper_loop(t_hts_callbackarg* carg, httrackp *opt, lien_back* back
     int stat_warnings = -1;
     int stat_infos = -1;
     int nbk = -1;
-    LLint nb = -1;
+    //     LLint nb = -1;
     int stat_nsocket = -1;
     LLint stat_bytes = -1;
     LLint stat_bytes_recv = -1;
     int irate = -1;
+
 
     ASSERT(stats)
 
@@ -315,7 +351,7 @@ int __cdecl wrapper_loop(t_hts_callbackarg* carg, httrackp *opt, lien_back* back
         nbk = stats->nbk;
         stat_nsocket = stats->stat_nsocket;
         irate = (int) stats->rate;
-        nb = stats->nb;
+        //         nb = stats->nb;
         stat_bytes = stats->nb;
         stat_bytes_recv = stats->HTS_TOTAL_RECV;
     }
@@ -417,217 +453,222 @@ int __cdecl wrapper_loop(t_hts_callbackarg* carg, httrackp *opt, lien_back* back
 
     strc_int2bytes2 strc, strc2, strc3;
 
-    if (!(((mytime - prev_mytime) > 100) || ((mytime - prev_mytime) < 0))) {
-        return (mainWidget->termine == 0);
-    }
+    if ((((mytime - prev_mytime) > 100) || ((mytime - prev_mytime) < 0))) {
+        //         return (mainWidget->termine == 0);
+        //     }
 
-    prev_mytime = mytime;
+        prev_mytime = mytime;
 
-    st[0] = '\0';
+        //     st[0] = '\0';
+        //
+        //     qsec2str(st, stat_time);
+        mainWidget->mutex.lock();
 
-    qsec2str(st, stat_time);
+        // parcourir registre des liens
+        if (back_index >= 0) {    // seulement si index pass�
+            //             mainWidget->SInfo.refresh = 1; // ???
+            //             return (mainWidget->termine == 0);
+            //         }
 
-    // parcourir registre des liens
-    if (back_index < 0) {    // seulement si index pass�
-        mainWidget->SInfo.refresh = 1; // ???
-        return (mainWidget->termine == 0);
-    }
+            //     mainWidget->clearStatsBuffer();
 
-    //     mainWidget->clearStatsBuffer();
+            int index = 0;
+            //   bool ok = false;       // idem
 
-    int index = 0;
-    //   bool ok = false;       // idem
+            // becouse we write into mainWidget->StatsBuffer
 
-    // becouse we write into mainWidget->StatsBuffer
-    mainWidget->mutex.lock();
 
-    mainWidget->clearStatsBuffer();
+            mainWidget->clearStatsBuffer();
 
-    // back_index is number of "Sockets", also max number of rows in the progressbar for displaying
-    for (int k = 0; k < 2; k++) {   // 0: aktuelle verbindung 1: andere verbindungen
-        for (int j = 0; (j < 3) && (index < NStatsBuffer); j++) {       // durchgang der priorität
-            int max = 1;
+            // back_index is number of "Sockets", also max number of rows in the progressbar for displaying
+            for (int k = 0; k < 2; k++) {   // 0: aktuelle verbindung 1: andere verbindungen
+                for (int j = 0; (j < 3) && (index < NStatsBuffer); j++) {       // durchgang der priorität
+                    int max = 1;
 
-            if ((back_max * k) > max) {
-                max = back_max * k;
-            }
+                    if ((back_max * k) > max) {
+                        max = back_max * k;
+                    }
 
-            for (int _i = 0 + k; (_i < max) && (index < NStatsBuffer); _i++) { // nummer der verbindung
-                int i = (back_index + _i) % back_max;    // anfang vom "ersten"
+                    for (int _i = 0 + k; (_i < max) && (index < NStatsBuffer); _i++) { // nummer der verbindung
+                        int i = (back_index + _i) % back_max;    // anfang vom "ersten"
 
-                if (back[i].status < 0) {    // signifie "lien actif"
-                    continue;
-                }
-
-                // if (strlen(back[i].url_fil) > 0){
-                //     qDebug() << "status " << (int)back[i].status << " name " << back[i].url_fil << " i=" << i << endl;
-                // }
-                bool ok = false;
-
-                switch (j) {
-                    case 0:  {   // prioritaire
-                        if ((back[i].status > 0) && (back[i].status < 99)) {
-                            mainWidget->StatsBuffer[index].strStatus = translateString(_RECEIVE);
-                            ok = true;
+                        if (back[i].status < 0) {    // signifie "lien actif"
+                            continue;
                         }
 
-                        break;
-                    }
+                        // if (strlen(back[i].url_fil) > 0){
+                        //     qDebug() << "status " << (int)back[i].status << " name " << back[i].url_fil << " i=" << i << endl;
+                        // }
+                        bool ok = false;
 
-                    case 1: {
-                        switch (back[i].status) {
-                            case STATUS_WAIT_HEADERS: { // 99
-                                mainWidget->StatsBuffer[index].strStatus = translateString(_REQUEST);
-                                ok = true;
+                        switch (j) {
+                            case 0:  {   // prioritaire
+                                if ((back[i].status > 0) && (back[i].status < 99)) {
+                                    mainWidget->StatsBuffer[index].strStatus = translateString(_RECEIVE);
+                                    ok = true;
+                                }
+
                                 break;
                             }
 
-                            case STATUS_CONNECTING: {  // 100
-                                mainWidget->StatsBuffer[index].strStatus = translateString(_CONNECT);
-                                ok = true;
+                            case 1: {
+                                switch (back[i].status) {
+                                    case STATUS_WAIT_HEADERS: { // 99
+                                        mainWidget->StatsBuffer[index].strStatus = translateString(_REQUEST);
+                                        ok = true;
+                                        break;
+                                    }
+
+                                    case STATUS_CONNECTING: {  // 100
+                                        mainWidget->StatsBuffer[index].strStatus = translateString(_CONNECT);
+                                        ok = true;
+                                        break;
+                                    }
+
+                                    case STATUS_WAIT_DNS: {  // 101
+                                        mainWidget->StatsBuffer[index].strStatus = translateString(_SEARCH);
+                                        ok = true;
+                                        break;
+                                    }
+
+                                    case STATUS_FTP_TRANSFER: {   // 1000
+                                        mainWidget->StatsBuffer[index].strStatus = QString("ftp: %1").arg(back[i].info);
+                                        ok = true;
+                                        break;
+                                    }
+
+                                    case STATUS_SSL_WAIT_HANDSHAKE: {       // 102
+                                        mainWidget->StatsBuffer[index].strStatus = translateString(_CONNECT);
+                                        ok = true;
+                                        break;
+                                    }
+
+                                    case STATUS_ALIVE: {       // waiting (keep-alive)
+                                        mainWidget->StatsBuffer[index].strStatus = translateString(_WAITING);
+                                        ok = true;
+                                        break;
+                                    }
+
+                                    default:
+                                        //qDebug() << "1 status" << back[i].status  <<  back[i].url_fil;
+                                        break;
+                                }
+
                                 break;
                             }
 
-                            case STATUS_WAIT_DNS: {  // 101
-                                mainWidget->StatsBuffer[index].strStatus = translateString(_SEARCH);
-                                ok = true;
+                            default: {
+                                if (back[i].status == STATUS_READY) {    // STATUS_READY
+                                    if ((back[i].r.statuscode == HTTP_OK)) {
+                                        mainWidget->StatsBuffer[index].strStatus = translateString(_READY);
+                                        ok = true;
+                                    } else if ((back[i].r.statuscode >= 100) && (back[i].r.statuscode <= 599)) {
+                                        char tempo[256];
+                                        tempo[0] = '\0';
+                                        infostatuscode(tempo, back[i].r.statuscode);
+                                        mainWidget->StatsBuffer[index].strStatus = tempo;
+                                        ok = true;
+                                    } else {
+                                        //                                         mainWidget->StatsBuffer[index].strStatus = translateString(_ERROR);
+                                        //                                         ok = true;
+                                    }
+                                }
+
                                 break;
                             }
-
-                            case STATUS_FTP_TRANSFER: {   // 1000
-                                mainWidget->StatsBuffer[index].strStatus = QString("ftp: %1").arg(back[i].info);
-                                ok = true;
-                                break;
-                            }
-
-                            case STATUS_SSL_WAIT_HANDSHAKE: {       // 102
-                                mainWidget->StatsBuffer[index].strStatus = translateString(_CONNECT);
-                                ok = true;
-                                break;
-                            }
-
-                            case STATUS_ALIVE: {       // waiting (keep-alive)
-                                mainWidget->StatsBuffer[index].strStatus = translateString(_WAITING);
-                                ok = true;
-                                break;
-                            }
-
-                            default:
-                                //qDebug() << "1 status" << back[i].status  <<  back[i].url_fil;
-                                break;
                         }
 
-                        break;
-                    }
-
-                    default: {
-                        if (back[i].status == STATUS_READY) {    // STATUS_READY
-                            if ((back[i].r.statuscode == HTTP_OK)) {
-                                mainWidget->StatsBuffer[index].strStatus = translateString(_READY);
-                                ok = true;
-                            } else if ((back[i].r.statuscode >= 100) && (back[i].r.statuscode <= 599)) {
-                                char tempo[256];
-                                tempo[0] = '\0';
-                                infostatuscode(tempo, back[i].r.statuscode);
-                                mainWidget->StatsBuffer[index].strStatus = tempo;
-                                ok = true;
-                            } else {
-                                //mainWidget->StatsBuffer[index].strStatus = translateString(_ERROR);
-                                //ok = true;
-                            }
-                        }
-
-                        break;
-                    }
-                }
-
-                if (ok) {
-                    QString s = "";
-                    //if (strlen(back[i].url_fil) > 0){
-                    //    qDebug() << "k=" << k << "j=" << j << "status:" << back[i].status << "name" << back[i].url_fil << "totalsize" << back[i].r.totalsize << "size" << back[i].r.size;
-                    //}
-
-                    mainWidget->StatsBuffer[index].back = i;      // index pour + d'infos
-                    mainWidget->StatsBuffer[index].url_sav = back[i].url_sav; // pour cancel
-
-                    if (strcmp(back[i].url_adr, "file://")) {
-                        s += back[i].url_adr;
-                    } else {
-                        s += "localhost";
-                    }
-
-                    if (back[i].url_fil[0] != '/') {
-                        s += "/";
-                    }
-
-                    s += back[i].url_fil;
-
-                    mainWidget->StatsBuffer[index].file = "";
-                    int pos;
-                    pos = s.lastIndexOf('/');
-
-                    if (pos >= 0) {
-                        QString nm = s.mid(pos + 1);
-
-                        if (nm.length() == 0) {
-                            if (s != "/") {
-                                nm = s;
-                            } else {
-                                s = "";
-                            }
-
-                            //else{
-                            //    qDebug() << "url addr" << back[i].url_adr << "file" << back[i].url_fil;
+                        if (ok) {
+                            QString s = "";
+                            //if (strlen(back[i].url_fil) > 0){
+                            //    qDebug() << "k=" << k << "j=" << j << "status:" << back[i].status << "name" << back[i].url_fil << "totalsize" << back[i].r.totalsize << "size" << back[i].r.size;
                             //}
-                        }
 
-                        if (nm.length() > MAX_LEN_INPROGRESS) { // couper
-                            nm = nm.left(16) + "..." + nm.right(16);
-                        }
+                            mainWidget->StatsBuffer[index].back = i;      // index pour + d'infos
+                            mainWidget->StatsBuffer[index].url_sav = back[i].url_sav; // pour cancel
 
-                        mainWidget->StatsBuffer[index].name = nm;
-                        //     qDebug() << "k=" << k << "j=" << j << "status:" << back[i].status << "name" << nm << "totalsize" << back[i].r.totalsize << "size" << back[i].r.size;
-                        //qDebug() << "name " << nm;
-                        //  }
-
-                        mainWidget->StatsBuffer[index].file = s;
-
-                        if (back[i].r.totalsize > 0) {    // taille prédéfinie
-                            mainWidget->StatsBuffer[index].sizeTotal = back[i].r.totalsize;
-                            mainWidget->StatsBuffer[index].size = back[i].r.size;
-
-                        } else { // pas de taille prédéfinie
-                            if (back[i].status == 0) {    // STATUS_READY
-                                mainWidget->StatsBuffer[index].sizeTotal = back[i].r.size;
-                                mainWidget->StatsBuffer[index].size = back[i].r.size;
-
+                            if (strcmp(back[i].url_adr, "file://")) {
+                                s += back[i].url_adr;
                             } else {
-                                mainWidget->StatsBuffer[index].sizeTotal = 8192;
-                                mainWidget->StatsBuffer[index].size = (back[i].r.size % 8192);
+                                s += "localhost";
                             }
+
+                            if (back[i].url_fil[0] != '/') {
+                                s += "/";
+                            }
+
+                            s += back[i].url_fil;
+
+                            mainWidget->StatsBuffer[index].file = "";
+                            int pos;
+                            pos = s.lastIndexOf('/');
+
+                            if (pos >= 0) {
+                                QString nm = s.mid(pos + 1);
+
+                                if (nm.length() == 0) {
+                                    if (s != "/") {
+                                        nm = s;
+                                    } else {
+                                        s = "";
+                                    }
+
+                                    //else{
+                                    //    qDebug() << "url addr" << back[i].url_adr << "file" << back[i].url_fil;
+                                    //}
+                                }
+
+                                if (nm.length() > MAX_LEN_INPROGRESS) { // couper
+                                    nm = nm.left(16) + "..." + nm.right(16);
+                                }
+
+                                mainWidget->StatsBuffer[index].name = nm;
+                                //     qDebug() << "k=" << k << "j=" << j << "status:" << back[i].status << "name" << nm << "totalsize" << back[i].r.totalsize << "size" << back[i].r.size;
+                                //qDebug() << "name " << nm;
+                                //  }
+
+                                mainWidget->StatsBuffer[index].file = s;
+
+                                if (back[i].r.totalsize > 0) {    // taille prédéfinie
+                                    mainWidget->StatsBuffer[index].sizeTotal = back[i].r.totalsize;
+                                    mainWidget->StatsBuffer[index].size = back[i].r.size;
+
+                                } else { // pas de taille prédéfinie
+                                    if (back[i].status == 0) {    // STATUS_READY
+                                        mainWidget->StatsBuffer[index].sizeTotal = back[i].r.size;
+                                        mainWidget->StatsBuffer[index].size = back[i].r.size;
+
+                                    } else {
+                                        mainWidget->StatsBuffer[index].sizeTotal = 8192;
+                                        mainWidget->StatsBuffer[index].size = (back[i].r.size % 8192);
+                                    }
+                                }
+                            }
+
+                            index++;
                         }
                     }
-
-                    index++;
                 }
             }
         }
-    }
+
+        mainWidget->mutex.unlock();
 
 #ifdef MY_DEBUG
 
-    for (int d = 0; d < index; d++) {
-        if (mainWidget->StatsBuffer[d].strStatus.length() > 0) {
-            qDebug() << "index=" << d <<  mainWidget->StatsBuffer[d].file <<  mainWidget->StatsBuffer[d].size;
+        for (int d = 0; d < index; d++) {
+            if (mainWidget->StatsBuffer[d].strStatus.length() > 0) {
+                qDebug() << "index=" << d <<  mainWidget->StatsBuffer[d].file <<  mainWidget->StatsBuffer[d].size;
+            }
         }
-    }
 
 #endif
-    //     ((ProgressTab*)mainWidget->widgets[4])->inProcessRefresh();
-    //     qDebug() << "index = " << index;
-    mainWidget->mutex.unlock();
+        //     ((ProgressTab*)mainWidget->widgets[4])->inProcessRefresh();
+        //     qDebug() << "index = " << index;
 
-    mainWidget->SInfo.refresh = 1;
+
+        mainWidget->SInfo.refresh = 1;
+    }
 
     return (mainWidget->termine == 0);
 }
@@ -693,7 +734,6 @@ void httraq_main()
     mainWidget->termine_requested = 0;
     mainWidget->shell_terminated = 0;
     mainWidget->soft_term_requested = 0;
-
 
     hts_init();
 

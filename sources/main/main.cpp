@@ -40,7 +40,7 @@ int main(int argc, char *argv[])
 #endif
 
     HTTraQt* mainWidget;
-    QString pName = QString().sprintf("%s v.%s", PROGRAM_NAME, HTTQTVERSION);
+    QString pName = QString(PROGRAM_NAME) + " v." + QString(HTTQTVERSION);
     mainWidget = new HTTraQt(0, Qt::Window);
     mainWidget->setLangGUI();
     mainWidget->setWindowTitle(pName);

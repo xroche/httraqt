@@ -250,59 +250,6 @@ void MyThread::run()
 }
 
 
-#if 0
-void TimerBox::showEvent ( QShowEvent * event )
-{
-    currentTime = 0;
-    QString s;
-    QTime t(0, 0, 0);
-    QTime n;
-    n = t.addSecs(timeout - currentTime);
-
-    s = translateString(_WAITTIME) + n.toString(" hh:mm:ss");
-    setText(s);
-
-    if (autoClose) {
-        this->startTimer(1000);
-    }
-}
-
-
-void TimerBox::setTimeout ( int t )
-{
-    if (t <= 0) {
-        timeout = 0;
-    } else {
-        timeout = t;
-    }
-}
-
-
-void TimerBox::setAutoClose ( bool a )
-{
-    autoClose = a;
-}
-
-
-void TimerBox::timerEvent(QTimerEvent *event)
-{
-    currentTime++;
-
-    if (currentTime >= timeout) {
-        this->done(0);
-    }
-
-    QString s;
-    QTime t(0, 0, 0);
-    QTime n;
-    n = t.addSecs(timeout - currentTime);
-
-    s = translateString(_WAITTIME) + n.toString(" hh:mm:ss");
-    setText(s);
-}
-#endif
-
-
 QVariant DirModel::headerData ( int section, Qt::Orientation orientation, int role ) const
 {
     if (orientation == Qt::Horizontal) {
@@ -335,9 +282,9 @@ void HTTraQt::launch()
     int  intHH, intMM, intSS;
     intHH = intMM = intSS = 0;
 
-    hh = (*(ConfirmTab*)widgets[3]).labelHH->text(); // HH
-    mm = (*(ConfirmTab*)widgets[3]).labelMM->text(); // MM
-    ss = (*(ConfirmTab*)widgets[3]).labelSS->text(); // SS
+    hh = (static_cast<ConfirmTab*>(widgets[3]))->labelHH->text(); // HH
+    mm = (static_cast<ConfirmTab*>(widgets[3]))->labelMM->text(); // MM
+    ss = (static_cast<ConfirmTab*>(widgets[3]))->labelSS->text(); // SS
 
     if (hh.length() > 0) {
         intHH = hh.toInt(&okHH);
@@ -1894,7 +1841,6 @@ void HTTraQt::readSettings(bool global)
     QSettings* s;
     QString fname;
 
-    int num;
     QString text;
 
     if (global == true) {
@@ -1955,8 +1901,8 @@ void HTTraQt::activatePage(int pageNum)
 
         case 1: { // new project tab or select project
             //             qDebug() << "seite 1: " << currentWorkDir;
-            (*(NewProjTab*)widgets[1]).editBasePath->setText(currentWorkDir);
-            (*(NewProjTab*)widgets[1]).selectProj(currentProject);
+            (static_cast<NewProjTab*>(widgets[1]))->editBasePath->setText(currentWorkDir);
+            (static_cast<NewProjTab*>(widgets[1]))->selectProj(currentProject);
 
             currentTab = 1;
 
@@ -1973,7 +1919,7 @@ void HTTraQt::activatePage(int pageNum)
 
         case 2: { // options tab
             if (currentTab == 1) {   // prüfe, ob die parameter i.o. sind: aus NewProjTab
-                if ((*(NewProjTab*)widgets[1]).testIt() == false) {   // projektname muss vorhanden sein
+                if ((static_cast<NewProjTab*>(widgets[1]))->testIt() == false) {   // projektname muss vorhanden sein
                     return;
                 }
             }
@@ -1982,18 +1928,18 @@ void HTTraQt::activatePage(int pageNum)
 
             QString url;
             GetProfile("CurrentUrl", url);
-            (*(OptionsTab*)widgets[2]).textEdit->setText(url);
+            (static_cast<OptionsTab*>(widgets[2]))->textEdit->setText(url);
 
             QString urlFile;
             GetProfile("CurrentURLList", urlFile);
-            (*(OptionsTab*)widgets[2]).label1286->setText(urlFile);
+            (static_cast<OptionsTab*>(widgets[2]))->label1286->setText(urlFile);
 
             if (nProj == false) {
-                (*(OptionsTab*)widgets[2]).updateLastAction();
+                (static_cast<OptionsTab*>(widgets[2]))->updateLastAction();
                 getOptions();
             } else {
                 m_todo = 0;
-                (*(OptionsTab*)widgets[2]).comboAction->setCurrentIndex(m_todo);
+                (static_cast<OptionsTab*>(widgets[2]))->comboAction->setCurrentIndex(m_todo);
                 readSettings(true); // global
                 m_todo = 0;
             }
@@ -2021,24 +1967,24 @@ void HTTraQt::activatePage(int pageNum)
 
         case 3: { // confirm tab with delay time
             if (currentTab == 2) {   // prüfe, ob die parameter i.o. sind: aus OptionsTab
-                if ((*(OptionsTab*)widgets[2]).testIt() == false) {    // die url liste muss vorhanden sein
+                if ((static_cast<OptionsTab*>(widgets[2]))->testIt() == false) {    // die url liste muss vorhanden sein
                     messageBox(translateString(_NOURL), translateString(_URLNOTCOMP), QMessageBox::Critical);
 
                     return;
                 }
             }
 
-            (*(OptionsTab*)widgets[2]).updateLastAction();
+            (static_cast<OptionsTab*>(widgets[2]))->updateLastAction();
 
-            QString url = (*(OptionsTab*)widgets[2]).textEdit->toPlainText();
+            QString url = (static_cast<OptionsTab*>(widgets[2]))->textEdit->toPlainText();
             SetProfile("CurrentUrl", url);
 
-            QString urlFile = (*(OptionsTab*)widgets[2]).label1286->text();
+            QString urlFile = (static_cast<OptionsTab*>(widgets[2]))->label1286->text();
             SetProfile("CurrentURLList", urlFile);
 
-            (*(ConfirmTab*)widgets[3]).labelHH->clear(); // HH
-            (*(ConfirmTab*)widgets[3]).labelMM->clear(); // MM
-            (*(ConfirmTab*)widgets[3]).labelSS->clear(); // SS
+            (static_cast<ConfirmTab*>(widgets[3]))->labelHH->clear(); // HH
+            (static_cast<ConfirmTab*>(widgets[3]))->labelMM->clear(); // MM
+            (static_cast<ConfirmTab*>(widgets[3]))->labelSS->clear(); // SS
 
             currentTab = 3;
 
@@ -2474,7 +2420,7 @@ void HTTraQt::convertTranslateFile()
     }
 
 
-    bool found = false;
+    //     bool found = false;
     QString lngDirName = currentAppDir + "/lang/";
     QDir dir(lngDirName);
 
@@ -2861,12 +2807,12 @@ bool HTTraQt::getLangTable()
 
 void HTTraQt::setLangGUI()
 {
-    (*(StartTab*)widgets[0]).translate();
-    (*(NewProjTab*)widgets[1]).translate();
-    (*(OptionsTab*)widgets[2]).translate();
-    (*(ConfirmTab*)widgets[3]).translate();
-    (*(ProgressTab*)widgets[4]).translate();
-    (*(FinalTab*)widgets[5]).translate();
+    (static_cast<StartTab*>(widgets[0]))->translate();
+    (static_cast<NewProjTab*>(widgets[1]))->translate();
+    (static_cast<OptionsTab*>(widgets[2]))->translate();
+    (static_cast<ConfirmTab*>(widgets[3]))->translate();
+    (static_cast<ProgressTab*>(widgets[4]))->translate();
+    (static_cast<FinalTab*>(widgets[5]))->translate();
 
     // actions translate
     translateActions();
@@ -3204,11 +3150,11 @@ void HTTraQt::getMainOptionsFromGUI()
 
     // str = firstWidget->label1027->currentText();
     // SetProfileString(mainOptions, "Category", str);
-    str = (*(OptionsTab*)widgets[2]).textEdit->toPlainText();
+    str = (static_cast<OptionsTab*>(widgets[2]))->textEdit->toPlainText();
     SetProfile("CurrentUrl", str);
 
     //end of combobox
-    str = (*(OptionsTab*)widgets[2]).label1286->text();
+    str = (static_cast<OptionsTab*>(widgets[2]))->label1286->text();
     SetProfile("CurrentURLList", str);
 }
 
@@ -3474,7 +3420,7 @@ void HTTraQt::cmdArgumentsOptions()
     int action;
 
     cmdOpt = "";
-    action = (*(OptionsTab*)widgets[2]).comboAction->currentIndex(); //GetProfile("CurrentAction", action);
+    action = (static_cast<OptionsTab*>(widgets[2]))->comboAction->currentIndex(); //GetProfile("CurrentAction", action);
 
     m_todo = action;
 
@@ -4011,13 +3957,13 @@ void HTTraQt::setMainOptionsToGUI()
     GetProfile("CurrentUrl", str);
     str.replace(" ", "\n");
 
-    (*(OptionsTab*)widgets[2]).textEdit->setText(str);
+    (static_cast<OptionsTab*>(widgets[2]))->textEdit->setText(str);
 
-    str = (*(OptionsTab*)widgets[2]).comb01;
+    str = (static_cast<OptionsTab*>(widgets[2]))->comb01;
     sList = str.split("\n");
 
     GetProfile("CurrentURLList", str);
-    (*(OptionsTab*)widgets[2]).label1286->setText(str);
+    (static_cast<OptionsTab*>(widgets[2]))->label1286->setText(str);
 }
 
 

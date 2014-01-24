@@ -59,7 +59,7 @@ ProgressTab::ProgressTab(QWidget *parent, Qt::WFlags fl)
 {
     setupUi(this);
 
-    this->parent = (HTTraQt*)parent;
+    this->parent = static_cast<HTTraQt*>(parent);
     this->parent->global_opt = NULL;
 
     tableWidget->setColumnCount(4);

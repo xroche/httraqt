@@ -26,12 +26,17 @@
 #include "includes/OptionsDialog.h"
 
 
+int OptionsDialog::headers[OPTION_SITES] = {_LINKS, _BUILD, _SCANRULEZ, _LIMITS, _PROXY, _EXPERTS, _MIMETYPES, _FLOWCONTROL,
+                                            _SPIDER, _BROWSERID, _LOGINDEX
+                                           };
+
+
 OptionsDialog::OptionsDialog(QWidget* parent, Qt::WFlags fl)
     : QDialog(parent, fl)
 {
     setupUi(this);
 
-    this->parent = (HTTraQt*)parent;
+    this->parent = static_cast<HTTraQt*>(parent);
 
     _tabTextInfos.clear();
 
@@ -39,11 +44,6 @@ OptionsDialog::OptionsDialog(QWidget* parent, Qt::WFlags fl)
                         buttonExperts, buttonMime, buttonFlow, buttonSpider, buttonBrowser, buttonLog
                        };
     memcpy(buttons, b, OPTION_SITES * sizeof(QToolButton*));
-
-    int h[] = {_LINKS, _BUILD, _SCANRULEZ, _LIMITS, _PROXY, _EXPERTS, _MIMETYPES, _FLOWCONTROL,
-               _SPIDER, _BROWSERID, _LOGINDEX
-              };
-    memcpy(headers, h, OPTION_SITES * sizeof(int));
 
     for (int i = 0; i < OPTION_SITES; i++) {
         buttons[i]->setText(translateString(headers[i]));
