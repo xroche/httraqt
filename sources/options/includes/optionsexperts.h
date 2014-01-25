@@ -46,7 +46,7 @@ class optionsExperts : public QWidget, private Ui::expertsForm
 
     protected:
         /*$PROTECTED_FUNCTIONS$*/
-        OptionsDialog* parentDialog;
+        OptionsDialog* parent;
 
     protected slots:
         /*$PROTECTED_SLOTS$*/

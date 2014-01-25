@@ -22,12 +22,13 @@
 #ifndef INSERTURL_H
 #define INSERTURL_H
 
+#include "httraqt.h"
 #include "ui_InsertUrlDialog.h"
 
 
 class HTTraQt;
 
-class InsertUrlDialog: public QDialog, public Ui_InsertUrlDialog
+class InsertUrlDialog: public QDialog, public Ui_InsertUrlDialog, public Translator
 {
         Q_OBJECT
     public:
@@ -35,7 +36,7 @@ class InsertUrlDialog: public QDialog, public Ui_InsertUrlDialog
 
     public slots:
         void onOk();
-        void translate();
+        void translateDialog();
 
     public:
         QString m_urllogin;

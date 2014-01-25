@@ -49,7 +49,7 @@ class optionsRulez : public QWidget, private Ui::rulezForm
 
     protected:
         /*$PROTECTED_FUNCTIONS$*/
-        OptionsDialog* parentDialog;
+        OptionsDialog* parent;
 
     protected slots:
         void setScanRulezToGUI();

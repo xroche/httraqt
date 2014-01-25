@@ -90,7 +90,7 @@ class optionsSpider;
 class optionsMime;
 
 
-class OptionsDialog: public QDialog, public Ui_OptionsDialog
+class OptionsDialog: public QDialog, public Ui_OptionsDialog, public Translator
 {
         Q_OBJECT
     public:

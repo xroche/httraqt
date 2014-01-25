@@ -22,17 +22,18 @@
 #ifndef BUTTONPANEL_H
 #define BUTTONPANEL_H
 
+#include "httraqt.h"
 #include "ui_buttonPanel.h"
 
 
 class HTTraQt;
 
-class buttonPanel: public QWidget, public Ui_buttonsForm
+class buttonPanel: public QWidget, public Ui_buttonsForm, public Translator
 {
         Q_OBJECT
     public:
         buttonPanel(QWidget *parent = 0, Qt::WFlags fl = 0);
-        void translate();
+        void translateButtons();
         void onButtons(int n);
 
     public slots:

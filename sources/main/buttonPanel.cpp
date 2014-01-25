@@ -41,11 +41,9 @@ buttonPanel::buttonPanel(QWidget *parent, Qt::WFlags fl)
 
 void buttonPanel::onStop()
 {
-    //     disconnect(stopButton, SIGNAL(clicked()), this, SLOT(onStop()));
-
     // progress tab
     if (parent->currentTab == 4) {
-        int ans = messageBox(translateString(_STOPQ), translateString(_STOPPROG), QMessageBox::Question);
+        int ans = MessageBox::exec(translate(_STOPQ), translate(_STOPPROG), QMessageBox::Question);
 
         if (ans == QMessageBox::Yes) {
             parent->onStopAll();
@@ -58,54 +56,52 @@ void buttonPanel::onStop()
         //         qDebug() << "QUIT???????";
         parent->onQuit();
     }
-
-    //     connect(stopButton, SIGNAL(clicked()), this, SLOT(onStop()));
 }
 
 
-void buttonPanel::translate()
+void buttonPanel::translateButtons()
 {
     if (parent->programStyleSheet.length() > 0) {
         setStyleSheet(parent->programStyleSheet);
     }
 
-    backButton->setText(translateString(_PREVIOUS));
-    helpButton->setText(translateString(_HELP));
+    backButton->setText(translate(_PREVIOUS));
+    helpButton->setText(translate(_HELP));
 
     switch (parent->currentTab) {
         case 0: { // start tab
-            nextButton->setText(translateString(_NEXT));
-            stopButton->setText(translateString(_EXIT));
+            nextButton->setText(translate(_NEXT));
+            stopButton->setText(translate(_EXIT));
             break;
         }
 
         case 1: { // select proj tab
-            nextButton->setText(translateString(_NEXT));
-            stopButton->setText(translateString(_EXIT));
+            nextButton->setText(translate(_NEXT));
+            stopButton->setText(translate(_EXIT));
             break;
         }
 
         case 2: { // options tab
-            nextButton->setText(translateString(_NEXT));
-            stopButton->setText(translateString(_EXIT));
+            nextButton->setText(translate(_NEXT));
+            stopButton->setText(translate(_EXIT));
             break;
         }
 
         case 3: { // confirm tab
-            nextButton->setText(translateString(_READY));
-            stopButton->setText(translateString(_EXIT));
+            nextButton->setText(translate(_READY));
+            stopButton->setText(translate(_EXIT));
             break;
         }
 
         case 4: { // progress tab
-            nextButton->setText(translateString(_NEXT));
-            stopButton->setText(translateString(_STOP));
+            nextButton->setText(translate(_NEXT));
+            stopButton->setText(translate(_STOP));
             break;
         }
 
         case 5: { // log tab
-            nextButton->setText(translateString(_READY));
-            stopButton->setText(translateString(_EXIT));
+            nextButton->setText(translate(_READY));
+            stopButton->setText(translate(_EXIT));
             break;
         }
 
@@ -127,7 +123,7 @@ void buttonPanel::onButtons(int n)
 
     m = mask[n];
 
-    translate();
+    translateButtons();
 
     backButton->setEnabled((m & 0x01));
     stopButton->setEnabled((m & 0x02));

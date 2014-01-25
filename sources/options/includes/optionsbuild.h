@@ -47,7 +47,7 @@ class optionsBuild : public QWidget, private Ui::buildForm
 
     protected:
         /*$PROTECTED_FUNCTIONS$*/
-        OptionsDialog* parentDialog;
+        OptionsDialog* parent;
 
     protected slots:
         virtual void callBuildStringDialog();

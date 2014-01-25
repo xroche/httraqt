@@ -46,7 +46,7 @@ class optionsSpider : public QWidget, private Ui::spiderForm
 
     protected:
         /*$PROTECTED_FUNCTIONS$*/
-        OptionsDialog* parentDialog;
+        OptionsDialog* parent;
 
     protected slots:
         /*$PROTECTED_SLOTS$*/

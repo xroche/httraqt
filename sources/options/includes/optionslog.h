@@ -47,7 +47,7 @@ class optionsLog : public QWidget, private Ui::logForm
 
     protected:
         /*$PROTECTED_FUNCTIONS$*/
-        OptionsDialog* parentDialog;
+        OptionsDialog* parent;
 
     protected slots:
         /*$PROTECTED_SLOTS$*/

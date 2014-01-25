@@ -1,6 +1,7 @@
 #CMakeLists.txt
 
-set(MAIN_SOURCES ${CMAKE_CURRENT_SOURCE_DIR}/httraqt.cpp
+set(MAIN_SOURCES ${CMAKE_CURRENT_SOURCE_DIR}/translator.cpp
+                 ${CMAKE_CURRENT_SOURCE_DIR}/httraqt.cpp
                  ${CMAKE_CURRENT_SOURCE_DIR}/AboutDialog.cpp
                  ${CMAKE_CURRENT_SOURCE_DIR}/buttonPanel.cpp
                  ${CMAKE_CURRENT_SOURCE_DIR}/ConfirmTab.cpp
@@ -15,7 +16,7 @@ set(MAIN_SOURCES ${CMAKE_CURRENT_SOURCE_DIR}/httraqt.cpp
                 PARENT_SCOPE)
 
 set(MAIN_HEADERS ${CMAKE_CURRENT_SOURCE_DIR}/includes/httraqt.h
-                 ${CMAKE_CURRENT_SOURCE_DIR}/includes/lang.h
+                 ${CMAKE_CURRENT_SOURCE_DIR}/includes/translator.h
                  ${CMAKE_CURRENT_SOURCE_DIR}/includes/AboutDialog.h
                  ${CMAKE_CURRENT_SOURCE_DIR}/includes/buttonPanel.h
                  ${CMAKE_CURRENT_SOURCE_DIR}/includes/FinalTab.h

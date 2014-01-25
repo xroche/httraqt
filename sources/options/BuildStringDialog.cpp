@@ -35,7 +35,7 @@ BuildStringDialog::BuildStringDialog(QWidget *parent)
 
     initTextPoints();
 
-    setWindowTitle(translateString(_USERDEFSTRUCT));
+    setWindowTitle(translate(_USERDEFSTRUCT));
     connect(okButton, SIGNAL(clicked()), this, SLOT(onOk()));
     connect(pushButton, SIGNAL(clicked()), this, SLOT(reject()));
 }
@@ -54,8 +54,8 @@ void BuildStringDialog::onOk()
 void BuildStringDialog::initTextPoints()
 {
     QString st;
-    label->setText(translateString(_Q2));
-    label_2->setText(translateString(_Q3));
+    label->setText(translate(_Q2));
+    label_2->setText(translate(_Q3));
 
     parent->GetProfile("BuildString", st);
     lineEdit->setText(st);

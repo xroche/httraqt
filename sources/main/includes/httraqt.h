@@ -26,6 +26,7 @@ using namespace std;
 #include <QCloseEvent>
 #include <QStringList>
 #include <QString>
+#include <QMessageBox>
 #include <QSystemTrayIcon>
 #include <QTreeView>
 #include <QTime>
@@ -40,7 +41,7 @@ using namespace std;
 
 #include "../../icons/main.h"
 
-#include "lang.h"
+#include "translator.h"
 
 #include "ui_mainForm.h"
 
@@ -99,9 +100,12 @@ typedef struct {
 } t_StatsBuffer;
 
 
-// QString translateString(const QString& id);
-QString translateString(int id);
-int  messageBox(const QString &title, const QString &text, int ticon);
+class MessageBox: public Translator
+{
+    public:
+    static int exec(const QString &title, const QString &text, int ticon);
+};
+
 
 class DirModel : public QDirModel
 {
@@ -116,7 +120,8 @@ class MyThread : public QThread
         void run();
 };
 
-class HTTraQt: public QMainWindow, public Ui_MainWindow
+
+class HTTraQt: public QMainWindow, public Ui_MainWindow, public Translator
 {
         Q_OBJECT
 
@@ -247,14 +252,12 @@ class HTTraQt: public QMainWindow, public Ui_MainWindow
         QVector<QAction*> actFSizeSelect;
         QMenu *langMenu;
         QAction* restAct;
-        //         QAction *actionExit;
-        //         QAction *actionHide;
-        //         QAction *actionRestore;
         QActionGroup* langGroup;
         int dictFormat; // 0 no file, 1 old, 2 new
         // System tray icon
         bool verbose;
-
+        bool pcShutdown;
+        bool pcHibernate;
         // System tray menu
         QMenu* trayIconMenu;
 
@@ -264,7 +267,7 @@ class HTTraQt: public QMainWindow, public Ui_MainWindow
         short argc;
         QProcess* process;
         QString cmdOpt;
-
+        QStringList translateTable;
         // flag de termination
         int termine;
         static int arretbrutal;
@@ -283,7 +286,7 @@ class HTTraQt: public QMainWindow, public Ui_MainWindow
         /*static*/
         t_InpInfo SInfo;
         t_StatsBuffer StatsBuffer[NStatsBuffer]; // interface to progres tab
-        QStringList translateTable;
+        
         QString currentProject;
         QStringList langFiles;
         DirModel dModel;

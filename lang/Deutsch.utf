@@ -324,8 +324,8 @@ Web Addresses: (URL)
 Web-Adressen (URLs):
 Stop HTTraQt?
 HTTraQt anhalten?
-No log files in %s!
-Keine Protokolldateien in %s!
+Hibernate
+Hibernate
 Pause Download?
 Übertragung unterbrechen?
 Stop the mirroring operation
@@ -944,3 +944,5 @@ Units
 Einheiten
 Open
 Öffnen
+PC off when finished
+Rechner auschalten nach dem Beenden

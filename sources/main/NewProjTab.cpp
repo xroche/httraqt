@@ -48,16 +48,16 @@ NewProjTab::NewProjTab(QWidget* parent, Qt::WFlags fl)
 }
 
 
-void NewProjTab::translate(void)
+void NewProjTab::translateTab(void)
 {
     if (parent->programStyleSheet.length() > 0) {
         setStyleSheet(parent->programStyleSheet);
     }
 
-    label01->setText(translateString(_PROJNAME));
-    label02->setText(translateString(_PROJCAT));
-    label04->setText(translateString(_BASEPATH));
-    label03->setText(translateString(_TYPENEWPROJ));
+    label01->setText(translate(_PROJNAME));
+    label02->setText(translate(_PROJCAT));
+    label04->setText(translate(_BASEPATH));
+    label03->setText(translate(_TYPENEWPROJ));
 }
 
 
@@ -72,7 +72,7 @@ bool NewProjTab::testIt()
     QString baseDir = editBasePath->text();
 
     if (baseDir.length() <= 0) {
-        messageBox(translateString(_NODIR), translateString(_TYPENEWPROJ), QMessageBox::Critical);
+        MessageBox::exec(translate(_NODIR), translate(_TYPENEWPROJ), QMessageBox::Critical);
         return (false);
     }
 
@@ -80,7 +80,7 @@ bool NewProjTab::testIt()
 
     if (verz.exists() == false) {
         if (verz.mkdir(baseDir) == false) {
-            messageBox(translateString(_CREATEERR), translateString(_CANOTCREATEDIR), QMessageBox::Critical);
+            MessageBox::exec(translate(_CREATEERR), translate(_CANOTCREATEDIR), QMessageBox::Critical);
 
             return (false);
         }
@@ -91,7 +91,7 @@ bool NewProjTab::testIt()
     QString projName = comboProjName->currentText();
 
     if (projName.length() <= 0) {
-        messageBox(translateString(_NOPROJ), translateString(_TYPENEWPROJ), QMessageBox::Critical);
+        MessageBox::exec(translate(_NOPROJ), translate(_TYPENEWPROJ), QMessageBox::Critical);
 
         return (false);
     }
@@ -104,7 +104,7 @@ bool NewProjTab::testIt()
 
     if (dr.exists() == false) {
         if (dr.mkpath(newPrDir) == false) {
-            messageBox(translateString(_CREATEERR), translateString(_CANOTCREATEDIR), QMessageBox::Critical);
+            MessageBox::exec(translate(_CREATEERR), translate(_CANOTCREATEDIR), QMessageBox::Critical);
 
             return false;
         }
@@ -114,7 +114,7 @@ bool NewProjTab::testIt()
 
     parent->writeSettings(false);
 
-    parent->setWindowTitle(QString(PROGRAM_NAME) +  " v." + HTTQTVERSION + " , " + translateString(_PROJ) + ": " + parent->currentProject);
+    parent->setWindowTitle(QString(PROGRAM_NAME) +  " v." + HTTQTVERSION + " , " + translate(_PROJ) + ": " + parent->currentProject);
 
     return (true);
 }
@@ -167,7 +167,7 @@ void NewProjTab::onBrowseProject()
         t = parent->currentWorkDir;
     }
 
-    QString s = QFileDialog::getExistingDirectory(NULL, translateString(_SELECTPATH), t,
+    QString s = QFileDialog::getExistingDirectory(NULL, translate(_SELECTPATH), t,
                 QFileDialog::ShowDirsOnly | QFileDialog::DontResolveSymlinks/* |  QFileDialog::DontUseNativeDialog*/);
 
 
@@ -226,10 +226,10 @@ void NewProjTab::onSelectBatchFile()
 
     setStyleSheet(sSheet);
 
-    fd = new QFileDialog(this, translateString("Choose a file"), parent->currentWorkDir, "Text (*.txt)");
+    fd = new QFileDialog(this, translate("Choose a file"), parent->currentWorkDir, "Text (*.txt)");
     //     fd->setFont(parent->systemFont);
     //     fd->exec();
-    QString s = fd->getOpenFileName();//QFileDialog::getOpenFileName(this, translateString("Choose a file"), parent->currentWorkDir, "Text (*.txt)");
+    QString s = fd->getOpenFileName();//QFileDialog::getOpenFileName(this, translate("Choose a file"), parent->currentWorkDir, "Text (*.txt)");
 }
 #endif
 
@@ -279,10 +279,10 @@ void NewProjTab::projectInfoSelected()
 
     if (exists == false) {
         //         parent->readSettings(true);
-        label03->setText(translateString(_NEWPROJECT));
+        label03->setText(translate(_NEWPROJECT));
 
     } else {
-        label03->setText(translateString(_TYPENEWPROJ));
+        label03->setText(translate(_TYPENEWPROJ));
     }
 
     parent->getOptions();
@@ -312,8 +312,8 @@ void NewProjTab::changeProjname(QString stl)      //kompletter name
     //
 
     if (stl.length() == 0 || stl.length() > HTS_URLMAXSIZE) {
-        label03->setText(translateString(_TYPENEWPROJ));
-        label01->setText(translateString(_PROJNAME));
+        label03->setText(translate(_TYPENEWPROJ));
+        label01->setText(translate(_PROJNAME));
     } else {
         st = editBasePath->text(); // current Directory
 
@@ -336,15 +336,15 @@ void NewProjTab::changeProjname(QString stl)      //kompletter name
 
         if (found == false) {
             //             parent->readSettings(true);
-            label03->setText(translateString(_NEWPROJECT));
-            label01->setText(translateString(_NEWPROJNAME));
+            label03->setText(translate(_NEWPROJECT));
+            label01->setText(translate(_NEWPROJNAME));
             //      parent->m_todo = 0;
         } else {
             parent->GetProfile("CurrentUrl", st);
             parent->GetProfile("Category", stl);
             //
             label03->setText(st);
-            label01->setText(translateString(_PROJNAME));
+            label01->setText(translate(_PROJNAME));
         }
 
     }

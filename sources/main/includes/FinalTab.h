@@ -22,19 +22,21 @@
 #ifndef FINWIDGET_H
 #define FINWIDGET_H
 
-#include <qwidget.h>
+#include <QWidget>
+
+#include "httraqt.h"
 #include "ui_FinalTab.h"
 
 
 class HTTraQt;
 
-class FinalTab: public QWidget, public Ui_FinalTab
+class FinalTab: public QWidget, public Ui_FinalTab, public Translator
 {
         Q_OBJECT
     public:
         FinalTab(QWidget *parent = 0, Qt::WFlags fl = 0);
     public slots:
-        void translate(void);
+        void translateTab(void);
     private slots:
         void onBrowseLocalWebsite();
         void onViewLog();

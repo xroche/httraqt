@@ -47,12 +47,12 @@ class optionsLimits : public QWidget, private Ui::limitsForm
         void selectOnCombo(QComboBox& cb, QStringList& sl, QString vari);
     protected:
         /*$PROTECTED_FUNCTIONS$*/
-        OptionsDialog* parentDialog;
+        OptionsDialog* parent;
 
     protected slots:
         /*$PROTECTED_SLOTS$*/
         void editingFinished(void);
-        //         void unitChanged(bool on);
+
     private:
         QVector<trWidgets>* opts;
 };

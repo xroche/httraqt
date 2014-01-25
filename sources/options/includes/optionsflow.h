@@ -49,7 +49,7 @@ class optionsFlow : public QWidget, private Ui::flowForm
 
     protected:
         /*$PROTECTED_FUNCTIONS$*/
-        OptionsDialog* parentDialog;
+        OptionsDialog* parent;
 
     protected slots:
         /*$PROTECTED_SLOTS$*/

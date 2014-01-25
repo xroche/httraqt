@@ -28,17 +28,18 @@
 #include <QString>
 #include <QStandardItemModel>
 
+#include "httraqt.h"
 #include "ui_ProgressTab.h"
 
 
 class HTTraQt;
 
-class ProgressTab: public QWidget, public Ui_ProgressTab
+class ProgressTab: public QWidget, public Ui_ProgressTab, public Translator
 {
         Q_OBJECT
     public:
         ProgressTab(QWidget *parent = 0, Qt::WFlags fl = 0);
-        void translate();
+        void translateTab();
         void inProcessRefresh();
 
     private slots:

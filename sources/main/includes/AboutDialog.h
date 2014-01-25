@@ -22,6 +22,7 @@
 #ifndef ABOUT_H
 #define ABOUT_H
 
+#include "httraqt.h"
 #include "ui_AboutDialog.h"
 
 
@@ -31,7 +32,7 @@ class HTTraQt;
 #define HTTRACK_STR "http://www.httrack.com"
 #define HTTRAQT_STR "http://httraqt.sourceforge.net"
 
-class AboutDialog: public QDialog, public Ui_AboutDialog
+class AboutDialog: public QDialog, public Ui_AboutDialog, public Translator
 {
         Q_OBJECT
     public:
@@ -39,7 +40,7 @@ class AboutDialog: public QDialog, public Ui_AboutDialog
 
 
     private:
-        void translate();
+        void translateDialog();
 
     private:
         HTTraQt* parent;

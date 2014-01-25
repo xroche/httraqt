@@ -44,7 +44,7 @@ class optionsLinks : public QWidget, private Ui::linksForm
         /*$PUBLIC_SLOTS$*/
 
     protected:
-        OptionsDialog* parentDialog;
+        OptionsDialog* parent;
         /*$PROTECTED_FUNCTIONS$*/
 
     protected slots:

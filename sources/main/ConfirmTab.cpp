@@ -27,19 +27,39 @@ ConfirmTab::ConfirmTab(QWidget *parent, Qt::WFlags fl) : QWidget(parent, fl)
     setupUi(this);
 
     this->parent = static_cast<HTTraQt*>(parent);
+
+#ifdef __WIN32__
+    // code for win systems
+//     qDebug() << "WIN32";
+    groupPCoff->setEnabled(false);
+#endif
+
+
+#ifdef __APPLE__
+    groupPCoff->setEnabled(false);
+#endif
+
+
+#ifdef __linux__
+//     qDebug() << "LINUX";
+    groupPCoff->setEnabled(true);
+#endif // LINUX
 }
 
-void ConfirmTab::translate()
+
+void ConfirmTab::translateTab()
 {
     if (parent->programStyleSheet.length() > 0) {
         setStyleSheet(parent->programStyleSheet);
     }
 
-    label01->setText(translateString(_ADJ));
-    label04->setText(translateString(_SHUTD));
-    label05->setText(translateString(_TR_SHED));
-    label06->setText(translateString(_SAV_SETTINGS));
-    group02->setTitle(translateString(_ON_HOLD));
+    label01->setText(translate(_ADJ));
+    radioShutdown->setText(translate(_SHUTD));
+    radioHibernate->setText(translate(_HIBER));
+    label05->setText(translate(_TR_SHED));
+    label06->setText(translate(_SAV_SETTINGS));
+    group02->setTitle(translate(_ON_HOLD));
+    groupPCoff->setTitle(translate(_PC_OFF));
 }
 
 

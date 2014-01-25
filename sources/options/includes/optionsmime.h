@@ -40,7 +40,6 @@ class optionsMime : public QWidget, private Ui::mimeForm
         /*$PUBLIC_FUNCTIONS$*/
     private:
         void initTextPoints();
-        //         void update();
 
     public slots:
         /*$PUBLIC_SLOTS$*/
@@ -50,7 +49,7 @@ class optionsMime : public QWidget, private Ui::mimeForm
 
     protected:
         /*$PROTECTED_FUNCTIONS$*/
-        OptionsDialog* parentDialog;
+        OptionsDialog* parent;
         QVector<QComboBox*> ident;
         QVector<QComboBox*> mime;
 

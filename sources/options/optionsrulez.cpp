@@ -29,9 +29,9 @@ optionsRulez::optionsRulez(QWidget* parent, Qt::WFlags fl)
 {
     setupUi(this);
 
-    parentDialog = static_cast<OptionsDialog*>(parent);
+    this->parent = static_cast<OptionsDialog*>(parent);
 
-    QString t = translateString(LISTDEF_1);
+    QString t = this->parent->translate(LISTDEF_1);
     QStringList sl = t.split("\n");
     rulezForm::comboBox2008->addItems(sl);
 
@@ -49,7 +49,7 @@ optionsRulez::optionsRulez(QWidget* parent, Qt::WFlags fl)
         connect(chk[i], SIGNAL(clicked()), this, SLOT(onInc()));
     }
 
-    opts = &(static_cast<OptionsDialog*>(parentDialog))->_tabTextInfos;
+    opts = &(static_cast<OptionsDialog*>(this->parent))->_tabTextInfos;
 
     initTextPoints();
 

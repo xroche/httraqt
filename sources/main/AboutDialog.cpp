@@ -20,7 +20,6 @@
  ***************************************************************************/
 
 #include <QtGui>
-// #include <QDesktopServices>
 #include <QUrl>
 
 #include "includes/httraqt.h"
@@ -38,7 +37,7 @@ AboutDialog::AboutDialog(QWidget *parent, Qt::WFlags fl)
 
     setStyleSheet(this->parent->programStyleSheet);
 
-    translate();
+    translateDialog();
     connect(pushButton, SIGNAL(clicked()), this, SLOT(reject()));
     label_2->setPixmap(QPixmap(httraq_xpm));
 
@@ -46,18 +45,18 @@ AboutDialog::AboutDialog(QWidget *parent, Qt::WFlags fl)
 }
 
 
-void AboutDialog::translate()
+void AboutDialog::translateDialog()
 {
     if (parent->programStyleSheet.length() > 0) {
         setStyleSheet(parent->programStyleSheet);
     }
 
-    pushButton->setText(translateString(_CLOSE));
+    pushButton->setText(translate(_CLOSE));
 
-    QString str2 = translateString(_NOTIFY);
+    QString str2 = translate(_NOTIFY);
     str2.replace("\n", "<br>");
 
-    QString str4 = translateString(_VISITPAGE);
+    QString str4 = translate(_VISITPAGE);
 
     QString outStr = QString().sprintf(PROGRAM_FULL_NAME, HTTQTVERSION) + "<br>" + str2 + "<br><br>" + str4;
     outStr += "<br>HTTrack <a href=\"" + QString(HTTRACK_STR) + "\">" + QString(HTTRACK_STR) + "</a>";
@@ -65,15 +64,11 @@ void AboutDialog::translate()
 
     label->setText(outStr);
 
-    // В знак благодарности вы можете:
-    // Поделиться ссылкой на программу
-    // Написать о неточностях, ошибках в программе
-    // Отблагодарить в денежном эквиваленте
     QString l = QString().sprintf(" <a href=\"%s\">PayPal link</a>", DONATE_STR);
-    QString t = "<b>" + translateString(_HOW_THANK) + "</b><br><br>"
-                "- " + translateString(_SHARE_LINK) + "<br>"
-                "- " + translateString(_REPORT_BUG) + "<br>"
-                "- " + translateString(_MAKE_DONATE) + l;
+    QString t = "<b>" + translate(_HOW_THANK) + "</b><br><br>"
+                "- " + translate(_SHARE_LINK) + "<br>"
+                "- " + translate(_REPORT_BUG) + "<br>"
+                "- " + translate(_MAKE_DONATE) + l;
 
     label_3->setText(t);
     label_3->setTextFormat(Qt::RichText);

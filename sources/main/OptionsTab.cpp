@@ -28,6 +28,7 @@
 
 class InsertUrlDialog;
 
+int OptionsTab::hl01[] = { _MOD00, _MOD01, _MOD02, _MOD03, _MOD04, _MOD05, _MOD06};
 
 OptionsTab::OptionsTab(QWidget *parent, Qt::WFlags fl)
     : QWidget(parent, fl)
@@ -38,22 +39,12 @@ OptionsTab::OptionsTab(QWidget *parent, Qt::WFlags fl)
 
     comb01 = LISTDEF_10;
 
-    QString tlist = translateString(comb01);
+    QString tlist = translate(comb01);
     QStringList lCombo = tlist.split("\n");
     comboAction->insertItems(0, lCombo);
 
-    //help text for the label10
-    hl01 << _MOD00
-         << _MOD01
-         << _MOD02
-         << _MOD03
-         << _MOD04
-         << _MOD05
-         << _MOD06;
-
-
     comboAction->setCurrentIndex(0);
-    label03_2->setText(translateString(hl01[0]));
+    label03_2->setText(translate(hl01[0]));
 
     connect(label01, SIGNAL(clicked()), this, SLOT(onSetOptions()));
     connect(label04, SIGNAL(clicked()), this, SLOT(onAddURL()));
@@ -110,7 +101,7 @@ void OptionsTab::onCaptureUrl()
 
         textEdit->setText(st);
     } else {
-        messageBox(translateString(_ERR), translateString(_WRONGURLS), QMessageBox::Warning);
+        MessageBox::exec(translate(_ERR), translate(_WRONGURLS), QMessageBox::Warning);
     }
 }
 
@@ -143,26 +134,26 @@ QString OptionsTab::getAndTestUrlString(const QString st)
 }
 
 
-void OptionsTab::translate()
+void OptionsTab::translateTab()
 {
     if (parent->programStyleSheet.length() > 0) {
         setStyleSheet(parent->programStyleSheet);
     }
 
-    QString tlist = translateString(comb01);
+    QString tlist = translate(comb01);
     QStringList lCombo = tlist.split("\n");
     comboAction->clear();
     comboAction->insertItems(0, lCombo);
 
-    label05_2->setText(translateString(_GETCLIPBOARD));
-    label->setText(translateString(_CAPTURL));
+    label05_2->setText(translate(_GETCLIPBOARD));
+    label->setText(translate(_CAPTURL));
 
-    label01->setText(translateString(_SET_OPT));
-    label02->setText(translateString(_ACTION));
-    label03->setText(translateString(_WEB_ADDR));
-    label04->setText(translateString(_ADD_URL));
-    label05->setText(translateString(_URLLIST));
-    label06->setText(translateString(_PREFS_OPT));
+    label01->setText(translate(_SET_OPT));
+    label02->setText(translate(_ACTION));
+    label03->setText(translate(_WEB_ADDR));
+    label04->setText(translate(_ADD_URL));
+    label05->setText(translate(_URLLIST));
+    label06->setText(translate(_PREFS_OPT));
 
     showHelp();
 }
@@ -195,7 +186,7 @@ void OptionsTab::onAddURL()
 
         textEdit->setText(st);
     } else {
-        messageBox(translateString(_ERR), translateString(_WRONGURLS), QMessageBox::Warning);
+        MessageBox::exec(translate(_ERR), translate(_WRONGURLS), QMessageBox::Warning);
     }
 
     delete dUrl;
@@ -206,19 +197,19 @@ void OptionsTab::showHelp()
 {
     int pos = comboAction->currentIndex();
     int origHelpID = hl01[pos];
-    QString translated = (translateString(origHelpID));
+    QString translated = (translate(origHelpID));
     label03_2->setText(translated);
 }
 
 
 void OptionsTab::onURLList()
 {
-    QString str = translateString(_URLLIST);
+    QString str = translate(_URLLIST);
     //     QFileDialog fd;
-    //     fd = new QFileDialog(this, translateString(_OPENFILE), parent->currentWorkDir, str);
+    //     fd = new QFileDialog(this, translate(_OPENFILE), parent->currentWorkDir, str);
     //     fd->setFont(parent->systemFont);
     //     fd->exec();
-    QString name = QFileDialog::getOpenFileName(NULL, translateString(_OPENFILE), parent->currentWorkDir, str);
+    QString name = QFileDialog::getOpenFileName(NULL, translate(_OPENFILE), parent->currentWorkDir, str);
 
     if (name == "" || name == "/" || name == "\\") {
         return;
@@ -254,7 +245,7 @@ void OptionsTab::onURLList()
     if (st.length() > 0) {
         textEdit->setText(st);
     } else {
-        messageBox(translateString(_ERR), translateString(_WRONGURLS), QMessageBox::Warning);
+        MessageBox::exec(translate(_ERR), translate(_WRONGURLS), QMessageBox::Warning);
     }
 }
 
@@ -289,7 +280,7 @@ bool OptionsTab::testIt()
     if (found == true) {
         parent->SetProfile("CurrentUrl", listOfUrls);
     } else {
-        messageBox(translateString(_ERR), translateString(_WRONGURLS), QMessageBox::Warning);
+        MessageBox::exec(translate(_ERR), translate(_WRONGURLS), QMessageBox::Warning);
     }
 
     QString urlFile = label1286->text();

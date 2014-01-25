@@ -28,14 +28,14 @@
 
 class HTTraQt;
 
-class NewProjTab : public QWidget, public Ui_NewProjTab
+class NewProjTab : public QWidget, public Ui_NewProjTab, public Translator
 {
         Q_OBJECT
 
     public:
         NewProjTab(QWidget* parent = 0, Qt::WFlags fl = 0);
         ~NewProjTab();
-        void translate();
+        void translateTab();
         bool testIt();
         void rebuildDirList();
         void selectProj(const QString& name);

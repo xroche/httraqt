@@ -30,7 +30,7 @@ optionsFlow::optionsFlow(QWidget* parent, Qt::WFlags fl)
 {
     setupUi(this);
 
-    parentDialog = static_cast<OptionsDialog*>(parent);
+    this->parent = static_cast<OptionsDialog*>(parent);
 
     QStringList connections;
     connections << "";
@@ -56,7 +56,7 @@ optionsFlow::optionsFlow(QWidget* parent, Qt::WFlags fl)
 
     connect (flowForm::labelRetries->lineEdit(), SIGNAL(editingFinished()), this, SLOT(editingFinished()));
 
-    opts = &(static_cast<OptionsDialog*>(parentDialog))->_tabTextInfos;
+    opts = &(static_cast<OptionsDialog*>(this->parent))->_tabTextInfos;
 
     initTextPoints();
 }

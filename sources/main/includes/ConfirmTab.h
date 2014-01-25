@@ -23,16 +23,18 @@
 #define CONFIRMWIDGET_H
 
 #include <QWidget>
+
+#include "httraqt.h"
 #include "ui_ConfirmTab.h"
 
 class HTTraQt;
 
-class ConfirmTab: public QWidget, public Ui_ConfirmTab
+class ConfirmTab: public QWidget, public Ui_ConfirmTab, public Translator
 {
         Q_OBJECT
     public:
         ConfirmTab(QWidget *parent = 0, Qt::WFlags fl = 0);
-        void translate();
+        void translateTab();
 
     private:
         HTTraQt* parent;

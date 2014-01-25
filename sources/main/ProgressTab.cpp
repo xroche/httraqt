@@ -83,7 +83,7 @@ ProgressTab::ProgressTab(QWidget *parent, Qt::WFlags fl)
 
         QPushButton *nb;
         nb = new QPushButton("X");
-        nb->setToolTip(translateString(_CANCEL)); // cancel downloading of current file
+        nb->setToolTip(translate(_CANCEL)); // cancel downloading of current file
         nb->setPalette(*palette1);
         nb->setHidden(true);
         cancelButtons << nb;
@@ -110,28 +110,28 @@ void ProgressTab::resizeEvent(QResizeEvent *event)
 }
 
 
-void ProgressTab::translate()
+void ProgressTab::translateTab()
 {
     //     int maxRows = 32;//parent->maxConnections;
     if (parent->programStyleSheet.length() > 0) {
         setStyleSheet(parent->programStyleSheet);
     }
 
-    l_process->setText(translateString(_INPROGRESS) + " " + parent->currentProject);
-    groupBox->setTitle(translateString(_INFO));
-    l_saved->setText(translateString(_BYTESSAVED));
-    l_time->setText(translateString(_TIME));
-    l_rate->setText(translateString(_TRRATE));
-    l_actconn->setText(translateString(_CONNECTIONS));
-    l_scanned->setText(translateString(_LINKSSCANNED));
-    l_written->setText(translateString(_FILESWR));
-    l_updated->setText(translateString(_FILESUP));
-    l_errors->setText(translateString(_ERRORS));
+    l_process->setText(translate(_INPROGRESS) + " " + parent->currentProject);
+    groupBox->setTitle(translate(_INFO));
+    l_saved->setText(translate(_BYTESSAVED));
+    l_time->setText(translate(_TIME));
+    l_rate->setText(translate(_TRRATE));
+    l_actconn->setText(translate(_CONNECTIONS));
+    l_scanned->setText(translate(_LINKSSCANNED));
+    l_written->setText(translate(_FILESWR));
+    l_updated->setText(translate(_FILESUP));
+    l_errors->setText(translate(_ERRORS));
 
     QStringList horzHeaders;
-    horzHeaders << translateString(_OP)
-                << QString(translateString(_FILE) + "/" + translateString(_PROGR))
-                << translateString(_SIZE)
+    horzHeaders << translate(_OP)
+                << QString(translate(_FILE) + "/" + translate(_PROGR))
+                << translate(_SIZE)
                 << "";
 
     tableWidget->setHorizontalHeaderLabels(horzHeaders);
@@ -196,7 +196,7 @@ void ProgressTab::inProcessRefresh()
 
     QString lnk;
 
-    l_process->setText(translateString(_INPROGRESS) + " " + parent->currentProject);
+    l_process->setText(translate(_INPROGRESS) + " " + parent->currentProject);
 
     if (parent->SInfo.stat_back) {
         lnk.sprintf("%d/%d (+%d)", parent->SInfo.lien_n, parent->SInfo.lien_tot - 1, parent->SInfo.stat_back);
@@ -213,44 +213,44 @@ void ProgressTab::inProcessRefresh()
         if (!parent->soft_term_requested) {
             if (!hts_setpause(parent->global_opt, -1)) {
                 if (!(parsing = hts_is_parsing(parent->global_opt, -1))) {
-                    inforun->setText(translateString(_RECFILES));
+                    inforun->setText(translate(_RECFILES));
                 } else {
                     switch (hts_is_testing(parent->global_opt)) {
                         case 0:
-                            inforun->setText(translateString(_PARSHTML));
+                            inforun->setText(translate(_PARSHTML));
                             break;
 
                         case 1:
-                            inforun->setText(translateString(_TESTINGLINKS));
+                            inforun->setText(translate(_TESTINGLINKS));
                             break;
 
                         case 2:
-                            inforun->setText(translateString(_PURG));
+                            inforun->setText(translate(_PURG));
                             break;
 
                         case 3:
-                            inforun->setText(translateString(_LCACHE));
+                            inforun->setText(translate(_LCACHE));
                             break;
 
                         case 4:
-                            inforun->setText(translateString(_WAITTIME));
+                            inforun->setText(translate(_WAITTIME));
                             break;
 
                         case 5:
-                            inforun->setText(translateString(_TRDATA));
+                            inforun->setText(translate(_TRDATA));
                             break;
                     }
                 }
             } else {
                 if (((toggle++) / 5) % 2) {
-                    inforun->setText(translateString(_PAUSED));
+                    inforun->setText(translate(_PAUSED));
                 } else {
                     inforun->setText("");
                 }
             }
         } else {
             if (((toggle++) / 5) % 2) {
-                inforun->setText(translateString(_STOPNOW));
+                inforun->setText(translate(_STOPNOW));
             } else {
                 inforun->setText("");
             }
@@ -418,7 +418,7 @@ void ProgressTab::inProcessRefresh()
             //             inprogress->m_sl0.SetRange(0, 100);
             //             inprogress->m_sl0.SetPos(parsing);
             QLabel *ti = (QLabel*) tableWidget->cellWidget(0, 0);
-            ti->setText(translateString(_SCANNING));
+            ti->setText(translate(_SCANNING));
             //             SetWindowTextCP(inprogress->element[0][0], LANG(LANG_F14 /*"scanning","parcours"*/));
             p = (QProgressBar *) tableWidget->cellWidget(0, 1);
             p->setFormat(parent->StatsBuffer[0].name);
@@ -440,13 +440,13 @@ void ProgressTab::inProcessRefresh()
             return;
         }
 
-        ti->setText(translateString(_WAITSPECHOUR));
+        ti->setText(translate(_WAITSPECHOUR));
 
         if (isIconic == true /*&& ( !this_CSplitterFrame->iconifie )*/) {    // minimise mais pas en icone
             info.sprintf("[%d s]", parent->SInfo.stat_time);
             parent->trayIcon->setToolTip(info);
         } else {
-            info =  translateString(_MIRRWAIT);
+            info =  translate(_MIRRWAIT);
             info.replace("%d", QString::number(parent->SInfo.stat_time));
         }
     } else {
@@ -462,7 +462,7 @@ void ProgressTab::inProcessRefresh()
                 byteb = QString().sprintf("%d B", parent->SInfo.stat_bytes);
             }
 
-            info = translateString(_MIRRINPROGRESS);
+            info = translate(_MIRRINPROGRESS);
 
             if (byteb.length() > 0) {
                 info.replace("%s,", QString(lnk + ","));

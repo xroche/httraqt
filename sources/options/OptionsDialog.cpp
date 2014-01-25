@@ -46,7 +46,7 @@ OptionsDialog::OptionsDialog(QWidget* parent, Qt::WFlags fl)
     memcpy(buttons, b, OPTION_SITES * sizeof(QToolButton*));
 
     for (int i = 0; i < OPTION_SITES; i++) {
-        buttons[i]->setText(translateString(headers[i]));
+        buttons[i]->setText(translate(headers[i]));
     }
 
     pBuild = new optionsBuild(this);
@@ -153,7 +153,7 @@ void OptionsDialog::resizeEvent(QResizeEvent* se)
         switch ((*ivec).wtype) {
             case LABEL: {
                 if((*ivec).gui_ID != -1) {
-                    QString t = autoWrap(translateString((*ivec).gui_ID), ((QLabel*)(*ivec).wg)->width() / 10.0); // autowrap
+                    QString t = autoWrap(translate((*ivec).gui_ID), ((QLabel*)(*ivec).wg)->width() / 10.0); // autowrap
                     //                     ((QLabel*)(*ivec).wg)->update();
                     //                     qDebug() << "LABEL" << ((QLabel*)(*ivec).wg)->width();
                     ((QLabel*)(*ivec).wg)->setText(t);
@@ -164,7 +164,7 @@ void OptionsDialog::resizeEvent(QResizeEvent* se)
 
             case CHECKBOX: {
                 if((*ivec).gui_ID != -1) {
-                    QString t = autoWrap(translateString((*ivec).gui_ID), ((QCheckBox*)(*ivec).wg)->width() / 10.0); // autowrap
+                    QString t = autoWrap(translate((*ivec).gui_ID), ((QCheckBox*)(*ivec).wg)->width() / 10.0); // autowrap
                     //                     ((QCheckBox*)(*ivec).wg)->update();
                     //                     qDebug() << "CHECKBOX" << ((QCheckBox*)(*ivec).wg)->width();
                     ((QCheckBox*)(*ivec).wg)->setText(t);
@@ -175,7 +175,7 @@ void OptionsDialog::resizeEvent(QResizeEvent* se)
 
             case RADIO: {
                 if((*ivec).gui_ID != -1) {
-                    QString t = autoWrap(translateString((*ivec).gui_ID), ((QRadioButton*)(*ivec).wg)->width() / 10.0); // autowrap
+                    QString t = autoWrap(translate((*ivec).gui_ID), ((QRadioButton*)(*ivec).wg)->width() / 10.0); // autowrap
                     //                     ((QRadioButton*)(*ivec).wg)->update();
                     //                     qDebug() << "RADIO" << ((QRadioButton*)(*ivec).wg)->width();
                     ((QRadioButton*)(*ivec).wg)->setText(t);
@@ -416,10 +416,10 @@ void OptionsDialog::setToGUI()
         switch ((*ivec).wtype) {
             case LABEL: {
                 if((*ivec).gui_ID != -1) {
-                    QString t = autoWrap(translateString((*ivec).gui_ID), ((QLabel*)(*ivec).wg)->width() / 10); // autowrap
+                    QString t = autoWrap(translate((*ivec).gui_ID), ((QLabel*)(*ivec).wg)->width() / 10); // autowrap
                     ((QLabel*)(*ivec).wg)->setText(t);
                 } else {
-                    ((QLabel*)(*ivec).wg)->setText(translateString((*ivec).value.toInt()));
+                    ((QLabel*)(*ivec).wg)->setText(translate((*ivec).value.toInt()));
                 }
 
                 break;
@@ -432,7 +432,7 @@ void OptionsDialog::setToGUI()
 
             case BUTTON: {
                 if((*ivec).gui_ID != -1) {
-                    ((QPushButton*)(*ivec).wg)->setText(translateString((*ivec).gui_ID));
+                    ((QPushButton*)(*ivec).wg)->setText(translate((*ivec).gui_ID));
                 }
 
                 break;
@@ -440,7 +440,7 @@ void OptionsDialog::setToGUI()
 
             case CHECKBOX: {
                 if((*ivec).gui_ID != -1) {
-                    QString t = autoWrap(translateString((*ivec).gui_ID), ((QCheckBox*)(*ivec).wg)->width() / 10); // autowrap
+                    QString t = autoWrap(translate((*ivec).gui_ID), ((QCheckBox*)(*ivec).wg)->width() / 10); // autowrap
                     ((QCheckBox*)(*ivec).wg)->setText(t);
                 }
 
@@ -458,7 +458,7 @@ void OptionsDialog::setToGUI()
 
             case GROUPBOX: {
                 if((*ivec).gui_ID != -1) {
-                    ((QGroupBox*)(*ivec).wg)->setTitle(translateString((*ivec).gui_ID));
+                    ((QGroupBox*)(*ivec).wg)->setTitle(translate((*ivec).gui_ID));
                 }
 
                 if ((*ivec).opttype == BOOLEAN) {
@@ -549,7 +549,7 @@ void OptionsDialog::setToGUI()
 
             case RADIO: {
                 if((*ivec).gui_ID != -1) {
-                    QString t = autoWrap(translateString((*ivec).gui_ID), ((QRadioButton*)(*ivec).wg)->width() / 10); // autowrap
+                    QString t = autoWrap(translate((*ivec).gui_ID), ((QRadioButton*)(*ivec).wg)->width() / 10); // autowrap
                     ((QRadioButton*)(*ivec).wg)->setText(t);
                 }
 
@@ -612,7 +612,7 @@ void OptionsDialog::switchPages()
 
     for (int i = 0; i < OPTION_SITES; i++) {
         if (i == n) {
-            labelMain->setText(translateString(headers[i]));
+            labelMain->setText(translate(headers[i]));
             pages[i]->show();
             //             pages[i]->adjustSize();
             buttons[i]->setChecked(true);

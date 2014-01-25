@@ -61,7 +61,7 @@ const char* __cdecl wrapper_query(t_hts_callbackarg* carg, httrackp *opt, const 
     //char* __cdecl htsshow_query(char* question) {
     QString q = QString("%1Press <Y><Enter> to confirm, <N><Enter> to abort").arg(question);
 
-    int ans = messageBox(translateString(_QUEST), q, QMessageBox::Question);
+    int ans = MessageBox::exec(Translator::translate(_QUEST), q, QMessageBox::Question);
 
     if (ans == QMessageBox::Yes) {
         return (char*)"Y";
@@ -76,7 +76,7 @@ const char* __cdecl wrapper_query2(t_hts_callbackarg* carg, httrackp *opt, const
     //char* __cdecl htsshow_query(char* question) {
     QString q = QString("%1Press <Y><Enter> to confirm, <N><Enter> to abort").arg(question);
 
-    int ans = messageBox(translateString(_QUEST), q, QMessageBox::Question);
+    int ans = MessageBox::exec(Translator::translate(_QUEST), q, QMessageBox::Question);
 
     if (ans == QMessageBox::Yes) {
         return (char*)"Y";
@@ -91,7 +91,7 @@ const char* __cdecl wrapper_query3(t_hts_callbackarg* carg, httrackp *opt, const
     //char* __cdecl htsshow_query(char* question) {
     QString q = QString("%1Press <Y><Enter> to confirm, <N><Enter> to abort").arg(question);
 
-    int ans = messageBox(translateString(_QUEST), q, QMessageBox::Question);
+    int ans = MessageBox::exec(Translator::translate(_QUEST), q, QMessageBox::Question);
 
     if (ans == QMessageBox::Yes) {
         return (char*)"Y";
@@ -257,7 +257,7 @@ int __cdecl wrapper_postprocesshtml(t_hts_callbackarg* carg, httrackp *opt, char
 
 int  __cdecl wrapper_end(t_hts_callbackarg* carg, httrackp *opt)
 {
-    htinfo_mirror_info((char*)translateString(_ENDMIRROR).data());
+    htinfo_mirror_info((char*)Translator::translate(_ENDMIRROR).data());
     // qDebug() << "termine after htinfo_mirror_info";
     mainWidget->termine = 1;
 
@@ -504,7 +504,7 @@ int __cdecl wrapper_loop(t_hts_callbackarg* carg, httrackp *opt, lien_back* back
                         switch (j) {
                             case 0:  {   // prioritaire
                                 if ((back[i].status > 0) && (back[i].status < 99)) {
-                                    mainWidget->StatsBuffer[index].strStatus = translateString(_RECEIVE);
+                                    mainWidget->StatsBuffer[index].strStatus = Translator::translate(_RECEIVE);
                                     ok = true;
                                 }
 
@@ -514,19 +514,19 @@ int __cdecl wrapper_loop(t_hts_callbackarg* carg, httrackp *opt, lien_back* back
                             case 1: {
                                 switch (back[i].status) {
                                     case STATUS_WAIT_HEADERS: { // 99
-                                        mainWidget->StatsBuffer[index].strStatus = translateString(_REQUEST);
+                                        mainWidget->StatsBuffer[index].strStatus = Translator::translate(_REQUEST);
                                         ok = true;
                                         break;
                                     }
 
                                     case STATUS_CONNECTING: {  // 100
-                                        mainWidget->StatsBuffer[index].strStatus = translateString(_CONNECT);
+                                        mainWidget->StatsBuffer[index].strStatus = Translator::translate(_CONNECT);
                                         ok = true;
                                         break;
                                     }
 
                                     case STATUS_WAIT_DNS: {  // 101
-                                        mainWidget->StatsBuffer[index].strStatus = translateString(_SEARCH);
+                                        mainWidget->StatsBuffer[index].strStatus = Translator::translate(_SEARCH);
                                         ok = true;
                                         break;
                                     }
@@ -538,13 +538,13 @@ int __cdecl wrapper_loop(t_hts_callbackarg* carg, httrackp *opt, lien_back* back
                                     }
 
                                     case STATUS_SSL_WAIT_HANDSHAKE: {       // 102
-                                        mainWidget->StatsBuffer[index].strStatus = translateString(_CONNECT);
+                                        mainWidget->StatsBuffer[index].strStatus = Translator::translate(_CONNECT);
                                         ok = true;
                                         break;
                                     }
 
                                     case STATUS_ALIVE: {       // waiting (keep-alive)
-                                        mainWidget->StatsBuffer[index].strStatus = translateString(_WAITING);
+                                        mainWidget->StatsBuffer[index].strStatus = Translator::translate(_WAITING);
                                         ok = true;
                                         break;
                                     }
@@ -560,7 +560,7 @@ int __cdecl wrapper_loop(t_hts_callbackarg* carg, httrackp *opt, lien_back* back
                             default: {
                                 if (back[i].status == STATUS_READY) {    // STATUS_READY
                                     if ((back[i].r.statuscode == HTTP_OK)) {
-                                        mainWidget->StatsBuffer[index].strStatus = translateString(_READY);
+                                        mainWidget->StatsBuffer[index].strStatus = Translator::translate(_READY);
                                         ok = true;
                                     } else if ((back[i].r.statuscode >= 100) && (back[i].r.statuscode <= 599)) {
                                         char tempo[256];
@@ -569,7 +569,7 @@ int __cdecl wrapper_loop(t_hts_callbackarg* carg, httrackp *opt, lien_back* back
                                         mainWidget->StatsBuffer[index].strStatus = tempo;
                                         ok = true;
                                     } else {
-                                        //                                         mainWidget->StatsBuffer[index].strStatus = translateString(_ERROR);
+                                        //                                         mainWidget->StatsBuffer[index].strStatus = Translator::translate(_ERROR);
                                         //                                         ok = true;
                                     }
                                 }

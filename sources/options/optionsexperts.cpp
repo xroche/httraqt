@@ -31,25 +31,25 @@ optionsExperts::optionsExperts(QWidget* parent, Qt::WFlags fl)
 
     setupUi(this);
 
-    parentDialog = static_cast<OptionsDialog*>(parent);
+    this->parent = static_cast<OptionsDialog*>(parent);
 
-    t = translateString(LISTDEF_4);
+    t = this->parent->translate(LISTDEF_4);
     sl = t.split("\n");
     expertsForm::label1046->addItems(sl);
 
-    t = translateString(LISTDEF_5);
+    t = this->parent->translate(LISTDEF_5);
     sl = t.split("\n");
     expertsForm::label1047->addItems(sl);
 
-    t = translateString(LISTDEF_6);
+    t = this->parent->translate(LISTDEF_6);
     sl = t.split("\n");
     expertsForm::label1048->addItems(sl);
 
-    t = translateString(LISTDEF_11);
+    t = this->parent->translate(LISTDEF_11);
     sl = t.split("\n");
     expertsForm::label1049->addItems(sl);
 
-    opts = &(static_cast<OptionsDialog*>(parentDialog))->_tabTextInfos;
+    opts = &(static_cast<OptionsDialog*>(this->parent))->_tabTextInfos;
 
     initTextPoints();
 }

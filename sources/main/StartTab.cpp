@@ -37,12 +37,10 @@ StartTab::StartTab(QWidget *parent, Qt::WFlags fl)
     label01->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Expanding);
 
     label->setPixmap(QPixmap(httraq_xpm));
-
-    //  guiText = label01->text();
 }
 
 
-void StartTab::translate(void)
+void StartTab::translateTab()
 {
     QString v;
 
@@ -50,7 +48,7 @@ void StartTab::translate(void)
         setStyleSheet(parent->programStyleSheet);
     }
 
-    label01->setText(translateString(_WELCOME));
+    label01->setText(translate(_WELCOME));
     v = QString().sprintf("%s v.%s (%s)", PROGRAM_NAME, HTTQTVERSION, PROGRAM_DATE);
     l_version->setText(v);
 }

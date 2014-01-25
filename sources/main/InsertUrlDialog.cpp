@@ -35,21 +35,21 @@ InsertUrlDialog::InsertUrlDialog(QWidget *parent)
     connect(label2, SIGNAL(clicked()), this, SLOT(close()));
     connect(label1, SIGNAL(clicked()), this, SLOT(onOk()));
 
-    translate();
+    translateDialog();
 }
 
 
-void InsertUrlDialog::translate()
+void InsertUrlDialog::translateDialog()
 {
     if (parent->programStyleSheet.length() > 0) {
         setStyleSheet(parent->programStyleSheet);
     }
 
-    groupBox->setTitle(translateString(_AUTH));
-    label1226->setText(translateString(_LOGIN));
-    label1227->setText(translateString(_PASS));
-    label2->setText(translateString(_CANCEL));
-    label1->setText(translateString(_OK));
+    groupBox->setTitle(translate(_AUTH));
+    label1226->setText(translate(_LOGIN));
+    label1227->setText(translate(_PASS));
+    label2->setText(translate(_CANCEL));
+    label1->setText(translate(_OK));
 }
 
 

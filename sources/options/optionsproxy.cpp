@@ -28,9 +28,9 @@ optionsProxy::optionsProxy(QWidget* parent, Qt::WFlags fl)
 {
     setupUi(this);
 
-    parentDialog = static_cast<OptionsDialog*>(parent);
+    this->parent = static_cast<OptionsDialog*>(parent);
 
-    opts = &(static_cast<OptionsDialog*>(parentDialog))->_tabTextInfos;
+    opts = &(static_cast<OptionsDialog*>(this->parent))->_tabTextInfos;
 
     connect(proxyForm::labelHide, SIGNAL(toggled(bool)), this, SLOT(hidePass(bool)));
 
@@ -59,7 +59,7 @@ void optionsProxy::initTextPoints()
         proxyForm::labelProxy, _PROX_ADDR, "", LABEL, NOTYPE, 0
     };
     *opts << (trWidgets) {
-        proxyForm::groupBox_2, _PROX_PORT, "", GROUPBOX, NOTYPE, 0
+        proxyForm::groupLogin, _PROX_DEFINE, "", GROUPBOX, NOTYPE, 0
     };
     *opts << (trWidgets) {
         proxyForm::labelLogin, _LOGIN, "", LABEL, NOTYPE, 0

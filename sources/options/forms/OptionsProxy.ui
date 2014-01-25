@@ -132,7 +132,7 @@
       </spacer>
      </item>
      <item row="2" column="0">
-      <widget class="QGroupBox" name="groupBox_2">
+      <widget class="QGroupBox" name="groupLogin">
        <property name="title">
         <string>Authentication (only if needed)</string>
        </property>

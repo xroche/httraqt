@@ -28,7 +28,7 @@ optionsMime::optionsMime(QWidget* parent, Qt::WFlags fl)
 {
     setupUi(this);
 
-    parentDialog = static_cast<OptionsDialog*>(parent);
+    this->parent = static_cast<OptionsDialog*>(parent);
 
     QStringList htmlMime;
     htmlMime << "" << "text/html" << "text/text" << "image/gif" << "image/jpeg" << "image/png" << "application/x-zip" << "application/x-tar.gz" << "application/x-rar" << "application/x-mp3" << "application/x-mov" << "application/octet-stream";
@@ -47,14 +47,11 @@ optionsMime::optionsMime(QWidget* parent, Qt::WFlags fl)
 
     for (int i = 0; i < mime.size(); i++) {
         mime[i]->insertItems(0, listeMime);
-        //         connect(mime[i], SIGNAL(activated(int)), this, SLOT(onMIME()));
     }
 
-    opts = &(static_cast<OptionsDialog*>(parentDialog))->_tabTextInfos;
+    opts = &(static_cast<OptionsDialog*>(this->parent))->_tabTextInfos;
 
     initTextPoints();
-
-    //     emit onMIME();
 }
 
 optionsMime::~optionsMime()

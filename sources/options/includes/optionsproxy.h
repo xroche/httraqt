@@ -47,7 +47,7 @@ class optionsProxy : public QWidget, private Ui::proxyForm
 
     protected:
         /*$PROTECTED_FUNCTIONS$*/
-        OptionsDialog* parentDialog;
+        OptionsDialog* parent;
 
     protected slots:
         void hidePass(bool f);

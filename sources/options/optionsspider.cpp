@@ -31,17 +31,17 @@ optionsSpider::optionsSpider(QWidget* parent, Qt::WFlags fl)
     QString t;
     QStringList sl;
 
-    parentDialog = static_cast<OptionsDialog*>(parent);
+    this->parent = static_cast<OptionsDialog*>(parent);
 
-    t = translateString(LISTDEF_7);
+    t = this->parent->translate(LISTDEF_7);
     sl = t.split("\n");
     spiderForm::label1238->addItems(sl);
 
-    t = translateString(LISTDEF_8);
+    t = this->parent->translate(LISTDEF_8);
     sl = t.split("\n");
     spiderForm::label1033_2->addItems(sl);
 
-    opts = &(static_cast<OptionsDialog*>(parentDialog))->_tabTextInfos;
+    opts = &(static_cast<OptionsDialog*>(this->parent))->_tabTextInfos;
 
     initTextPoints();
 }

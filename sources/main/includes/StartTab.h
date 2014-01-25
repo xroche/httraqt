@@ -22,21 +22,20 @@
 #ifndef STARTINFO_H
 #define STARTINFO_H
 
-
+#include "httraqt.h"
 #include "ui_StartTab.h"
 
 
 class HTTraQt;
 
-class StartTab: public QWidget, public Ui_StartTab
+class StartTab: public QWidget, public Ui_StartTab, public Translator
 {
         Q_OBJECT
     public:
         StartTab(QWidget *parent = 0, Qt::WFlags fl = 0);
-        void translate();
+        void translateTab();
 
     private:
-        //         QString guiText;
         HTTraQt* parent;
 };
 
