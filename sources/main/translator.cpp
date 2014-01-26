@@ -531,7 +531,7 @@ QString Translator::engText[] = {
     "Report to developer about bugs or mistakes in the program", // 456
     "Make a donation, click:", // 457
     "\n(Please notify us of any bug or problem)\n\nDevelopment:\n"
-    "Interface (Windows): Xavier Roche\nInterface (Qt4 based): Eduard Kalinowski\nSpider: Xavier Roche\n"
+    "Interface (Windows): Xavier Roche\nInterface (Qt4/Qt5 based): Eduard Kalinowski\nSpider: Xavier Roche\n"
     "JavaParserClasses: Yann Philippot\n\n(C)1998-2003 Xavier Roche and other contributors\n"
     "MANY THANKS for translation tips to:\nRobert Lagadec (rlagadec@yahoo.fr)", // 458
     "Get from the clipboard", // 459

@@ -11,8 +11,8 @@ IF(EXISTS "${HT_DIR}" AND IS_DIRECTORY "${HT_DIR}")
 ELSE()
     SET ( HT_DIR "/usr/local/include/httrack/" )
     IF(EXISTS "${HT_DIR}" AND IS_DIRECTORY "${HT_DIR}")
-	SET ( HTTRACK_INCLUDES_DIR "${HT_DIR}" )
-	INCLUDE_DIRECTORIES(${HTTRACK_INCLUDES_DIR})
+        SET ( HTTRACK_INCLUDES_DIR "${HT_DIR}" )
+        INCLUDE_DIRECTORIES(${HTTRACK_INCLUDES_DIR})
     ENDIF()
 ENDIF()
 
@@ -35,24 +35,24 @@ FIND_LIBRARY(
 
 IF(NOT HTTRACK_LIBRARY)
     MESSAGE(
-	FATAL_ERROR
-	"Could not find httrack library.\n"
-	"You may need to INSTALL a package named libhttrack-dev or similarly."
+        FATAL_ERROR
+        "Could not find httrack library.\n"
+        "You may need to INSTALL a package named libhttrack-dev or similarly."
     )
 ENDIF()
 
 IF(HTTRACK_FOUND)
-	SET(HTTRAQT_HTTRACK_INCLUDE_DIRS
-		${HTTRACK_INCLUDES_DIR}
-		)
+        SET(HTTRAQT_HTTRACK_INCLUDE_DIRS
+                ${HTTRACK_INCLUDES_DIR}
+                )
 
-	SET(HTTRAQT_HTTRACK_LIB_DIRS
-		${HTTRACK_LIBRARY_DIRS}
-		)
+        SET(HTTRAQT_HTTRACK_LIB_DIRS
+                ${HTTRACK_LIBRARY_DIRS}
+                )
 
-	SET(HTTRAQT_HTTRACK_LIBS
-		${HTTRACK_LIBRARIES}
-		)
+        SET(HTTRAQT_HTTRACK_LIBS
+                ${HTTRACK_LIBRARIES}
+                )
 
-	SET(HTTRAQT_HTTRACK_FOUND 1)
+        SET(HTTRAQT_HTTRACK_FOUND 1)
 ENDIF(HTTRACK_FOUND)

@@ -4,4 +4,6 @@
 #define HTTQTVERSION  "@HTTRAQT_VERSION@"
 #define PROGRAM_DATE  "@BUILD_DATE@"
 
+#define USE_QT_VERSION  @USE_QT_VERSION@
+
 #endif

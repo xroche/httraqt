@@ -47,7 +47,7 @@ using namespace std;
 
 
 #define PROGRAM_NAME        "HTTraQt"
-#define PROGRAM_FULL_NAME   "HTTraQt Website Copier v.%s (Qt4 based)"
+#define PROGRAM_FULL_NAME   "HTTraQt Website Copier v.%s (Qt4/Qt5 based)"
 
 #define LAST_ACTION         6
 

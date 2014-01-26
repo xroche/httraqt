@@ -395,6 +395,10 @@ HTTraQt::HTTraQt(QWidget* parent, Qt::WindowFlags flags)
 
     mainWidget = this;
 
+//#if USE_QT_VERSION == 4
+    qDebug() << "Qt" << USE_QT_VERSION;
+//#endif
+    
     currentAppDir = qApp->applicationDirPath();
 
     if (currentAppDir.lastIndexOf("/build") > 0) { // build dir detection
