@@ -45,7 +45,7 @@
     </spacer>
    </item>
    <item row="1" column="0">
-    <widget class="QRadioButton" name="label01">
+    <widget class="QRadioButton" name="radioStart">
      <property name="text">
       <string>Please adjust connection parameters if necessary,
 then press FINISH to launch the mirroring operation.</string>
@@ -196,7 +196,7 @@ then press FINISH to launch the mirroring operation.</string>
     </widget>
    </item>
    <item row="5" column="0">
-    <widget class="QRadioButton" name="label06">
+    <widget class="QRadioButton" name="radioSave">
      <property name="text">
       <string>Save settings only, do not launch download now.</string>
      </property>

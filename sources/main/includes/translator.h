@@ -9,14 +9,14 @@ class Translator
 {
     public:
         static QString translate(int id);
-    
+
     private:
         static QString engText[500];
 };
 
 
 enum TR_CONSTS {
-    _PROG_NAME=0,
+    _PROG_NAME = 0,
     _NR_CONN, //1
     _SEL_FONT, //2
     _TIMEOUTS, //3

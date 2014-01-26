@@ -161,6 +161,54 @@ static const QSettings::Format WIniFormat = QSettings:: registerFormat ("ini", r
 using namespace std;
 
 
+void MessageTimerBox::showEvent ( QShowEvent * event )
+{
+    currentTime = 0;
+
+    if (autoClose) {
+        this->startTimer(1000);
+    }
+}
+
+
+void MessageTimerBox::setDefaultText(const QString &t)
+{
+    defaultText = t;
+}
+
+
+void MessageTimerBox::setAutoClose(bool b)
+{
+    autoClose = b;
+}
+
+
+void MessageTimerBox::setTimeout(int t)
+{
+    timeout = t;
+    QString tx;
+
+    tx = defaultText;
+    tx.replace("%d", QString::number(timeout));
+    setText(tx);
+}
+
+
+void MessageTimerBox::timerEvent(QTimerEvent *event)
+{
+    QString t;
+    currentTime++;
+    t = defaultText;
+    t.replace("%d", QString::number(timeout - currentTime));
+
+    setText(t);
+
+    if (currentTime >= timeout) {
+        this->done(0);
+    }
+}
+
+
 int MessageBox::exec(const QString &title, const QString &text, int ticon)
 {
     int ret;
@@ -247,10 +295,11 @@ void HTTraQt::launch()
     hh = (static_cast<ConfirmTab*>(widgets[3]))->labelHH->text(); // HH
     mm = (static_cast<ConfirmTab*>(widgets[3]))->labelMM->text(); // MM
     ss = (static_cast<ConfirmTab*>(widgets[3]))->labelSS->text(); // SS
-    
+
     pcShutdown = false;
     pcHibernate = false;
-    if ((static_cast<ConfirmTab*>(widgets[3]))->groupPCoff->isChecked() == true){
+
+    if ((static_cast<ConfirmTab*>(widgets[3]))->groupPCoff->isChecked() == true) {
         pcShutdown = (static_cast<ConfirmTab*>(widgets[3]))->radioShutdown->isChecked();
         pcHibernate = (static_cast<ConfirmTab*>(widgets[3]))->radioHibernate->isChecked();
     }
@@ -382,7 +431,7 @@ HTTraQt::HTTraQt(QWidget* parent, Qt::WindowFlags flags)
 
     if (readLangDir() == false) { // init from langFiles variable in format "filename:language"
         MessageBox::exec(translate(_ERR),
-                   "Directory with other languages not found\nDefault GUI language is english", QMessageBox::Critical);
+                         "Directory with other languages not found\nDefault GUI language is english", QMessageBox::Critical);
     }
 
     currentTab = 0;
@@ -464,7 +513,7 @@ HTTraQt::HTTraQt(QWidget* parent, Qt::WindowFlags flags)
 
     if (getLangTable() == false) {
         MessageBox::exec(translate(_ERR),
-                   "Can't open language file!\nDefault GUI language is english", QMessageBox::Critical);
+                         "Can't open language file!\nDefault GUI language is english", QMessageBox::Critical);
 
         currentLang = "English";
     }
@@ -493,10 +542,10 @@ HTTraQt::HTTraQt(QWidget* parent, Qt::WindowFlags flags)
 }
 
 
-void HTTraQt::resizeTabs(QResizeEvent* se)
-{
-    qDebug() << "resize";
-}
+// void HTTraQt::resizeTabs(QResizeEvent* se)
+// {
+//     qDebug() << "resize";
+// }
 
 void HTTraQt::setFontForWidgets()
 {
@@ -554,12 +603,12 @@ void HTTraQt::threadFinished(void)
 
     delete mth;
     mth = NULL;
-    
-    if (pcShutdown == true){
+
+    if (pcShutdown == true) {
         shutdown();
     }
-    
-    if (pcHibernate == true){
+
+    if (pcHibernate == true) {
         hibernate();
     }
 }
@@ -1866,6 +1915,9 @@ void HTTraQt::activatePage(int pageNum)
             currentTab = 0;
 
             // actions
+            pcShutdown = false;
+            pcHibernate = false;
+
             browseAct->setEnabled(false);
 
             viewLogAct->setEnabled(false);
@@ -1959,6 +2011,8 @@ void HTTraQt::activatePage(int pageNum)
             QString urlFile = (static_cast<OptionsTab*>(widgets[2]))->label1286->text();
             SetProfile("CurrentURLList", urlFile);
 
+            (static_cast<ConfirmTab*>(widgets[3]))->groupPCoff->setChecked(false);
+
             (static_cast<ConfirmTab*>(widgets[3]))->labelHH->clear(); // HH
             (static_cast<ConfirmTab*>(widgets[3]))->labelMM->clear(); // MM
             (static_cast<ConfirmTab*>(widgets[3]))->labelSS->clear(); // SS
@@ -1997,6 +2051,9 @@ void HTTraQt::activatePage(int pageNum)
             modifyOptAct->setEnabled(true);
 
             menuPreferences->setEnabled(false);
+            for (int i = 1; i < NStatsBuffer; i++){
+                (static_cast<ProgressTab*>(widgets[4]))->tableWidget->setRowHidden(i, true);
+            }
 
             launch();
 
@@ -2539,6 +2596,20 @@ void HTTraQt::convertTranslateFile()
 //HIBERNATE
 void HTTraQt::hibernate()
 {
+    int ret;
+    MessageTimerBox msgBox;
+
+    msgBox.setDefaultText("Hibernate PC?\nAutoclose in %d seconds...");
+    msgBox.setIcon(QMessageBox::Question);
+    msgBox.setStandardButtons(QMessageBox::Yes | QMessageBox::No);
+    msgBox.setAutoClose(true);
+    msgBox.setTimeout(30); //Closes after three seconds
+    ret = msgBox.exec();
+
+    if (ret == QMessageBox::No) {
+        return;
+    }
+
 #ifdef __WIN32__
     // code for win systems
 #endif
@@ -2582,6 +2653,7 @@ void HTTraQt::hibernate()
             }
         }
     }
+
 #endif // LINUX
 
 #ifdef __APPLE__
@@ -2593,6 +2665,20 @@ void HTTraQt::hibernate()
 //SHUTDOWN
 void HTTraQt::shutdown()
 {
+    int ret;
+    MessageTimerBox msgBox;
+
+    msgBox.setDefaultText("Shutdown PC?\nAutoclose in %d seconds...");
+    msgBox.setIcon(QMessageBox::Question);
+    msgBox.setStandardButtons(QMessageBox::Yes | QMessageBox::No);
+    msgBox.setAutoClose(true);
+    msgBox.setTimeout(30); //Closes after three seconds
+    ret = msgBox.exec();
+
+    if (ret == QMessageBox::No) {
+        return; // no shutdown
+    }
+
 #ifdef __WIN32__
     // code for win systems
 #endif
@@ -2666,6 +2752,7 @@ void HTTraQt::shutdown()
             QProcess::startDetached("sudo shutdown -P now");
         }
     }
+
 #endif // UNIX
 
 #ifdef __APPLE__
@@ -2696,7 +2783,7 @@ bool HTTraQt::getLangTable()
 
     if (langFile.exists() == false) {
         MessageBox::exec(translate(_ERROR), "Language file not exists!\n\n"
-                   + langDir + "\n\n" + fileLang, QMessageBox::Warning);
+                         + langDir + "\n\n" + fileLang, QMessageBox::Warning);
 
         return (false);
     }
@@ -2895,10 +2982,13 @@ void HTTraQt::translateActions()
 void HTTraQt::quit()
 {
     int ans;
-    ans = MessageBox::exec(translate(_QUIT), translate(_REALLYQUIT), QMessageBox::Question);
 
-    if (ans == QMessageBox::No) {
-        return;
+    if (pcHibernate == false && pcShutdown == false ) {
+        ans = MessageBox::exec(translate(_QUIT), translate(_REALLYQUIT), QMessageBox::Question);
+
+        if (ans == QMessageBox::No) {
+            return;
+        }
     }
 
     writeGUISettings();
@@ -2909,11 +2999,15 @@ void HTTraQt::quit()
 
 void HTTraQt::closeEvent(QCloseEvent* ce)
 {
-    int ans = MessageBox::exec(translate(_QUIT), translate(_REALLYQUIT), QMessageBox::Question);
+    int ans;
 
-    if (ans == QMessageBox::No) {
-        ce->ignore();
-        return;
+    if (pcHibernate == false && pcShutdown == false ) {
+        ans = MessageBox::exec(translate(_QUIT), translate(_REALLYQUIT), QMessageBox::Question);
+
+        if (ans == QMessageBox::No) {
+            ce->ignore();
+            return;
+        }
     }
 
     writeGUISettings();

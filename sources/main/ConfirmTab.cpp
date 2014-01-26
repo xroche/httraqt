@@ -27,10 +27,13 @@ ConfirmTab::ConfirmTab(QWidget *parent, Qt::WFlags fl) : QWidget(parent, fl)
     setupUi(this);
 
     this->parent = static_cast<HTTraQt*>(parent);
+    
+    connect(radioSave, SIGNAL(toggled(bool)), this, SLOT(onRadio(bool)));
+    connect(radioStart, SIGNAL(toggled(bool)), this, SLOT(onRadio(bool)));
 
 #ifdef __WIN32__
     // code for win systems
-//     qDebug() << "WIN32";
+    //     qDebug() << "WIN32";
     groupPCoff->setEnabled(false);
 #endif
 
@@ -41,9 +44,30 @@ ConfirmTab::ConfirmTab(QWidget *parent, Qt::WFlags fl) : QWidget(parent, fl)
 
 
 #ifdef __linux__
-//     qDebug() << "LINUX";
+    //     qDebug() << "LINUX";
     groupPCoff->setEnabled(true);
 #endif // LINUX
+}
+
+
+void ConfirmTab::onRadio(bool b)
+{
+    QRadioButton* bu = (QRadioButton*) sender();
+    
+    disconnect(radioSave, SIGNAL(toggled(bool)), this, SLOT(onRadio(bool)));
+    disconnect(radioStart, SIGNAL(toggled(bool)), this, SLOT(onRadio(bool)));
+    
+    if (bu == radioSave){
+        bool ch = radioSave->isChecked();
+        radioStart->setChecked(!ch);
+    }
+    if (bu == radioStart){
+        bool ch = radioStart->isChecked();
+        radioSave->setChecked(!ch);
+    }
+    
+    connect(radioSave, SIGNAL(toggled(bool)), this, SLOT(onRadio(bool)));
+    connect(radioStart, SIGNAL(toggled(bool)), this, SLOT(onRadio(bool)));
 }
 
 
@@ -53,11 +77,11 @@ void ConfirmTab::translateTab()
         setStyleSheet(parent->programStyleSheet);
     }
 
-    label01->setText(translate(_ADJ));
+    radioStart->setText(translate(_ADJ));
     radioShutdown->setText(translate(_SHUTD));
     radioHibernate->setText(translate(_HIBER));
     label05->setText(translate(_TR_SHED));
-    label06->setText(translate(_SAV_SETTINGS));
+    radioSave->setText(translate(_SAV_SETTINGS));
     group02->setTitle(translate(_ON_HOLD));
     groupPCoff->setTitle(translate(_PC_OFF));
 }

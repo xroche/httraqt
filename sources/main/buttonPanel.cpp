@@ -38,7 +38,6 @@ buttonPanel::buttonPanel(QWidget *parent, Qt::WFlags fl)
     onButtons(0);
 }
 
-
 void buttonPanel::onStop()
 {
     // progress tab
@@ -154,7 +153,7 @@ void buttonPanel::onNext()
     }
 
     if (parent->currentTab == 3) {
-        if (static_cast<ConfirmTab*>(parent->widgets[3])->label01->isChecked() == false) {
+        if (static_cast<ConfirmTab*>(parent->widgets[3])->radioStart->isChecked() == false) {
             parent->getMainOptionsFromGUI();
             parent->writeSettings(false); // write project settings
             parent->activatePage(0);

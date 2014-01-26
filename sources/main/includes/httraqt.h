@@ -100,10 +100,30 @@ typedef struct {
 } t_StatsBuffer;
 
 
+class MessageTimerBox: public QMessageBox
+{
+    private:
+        int timeout;
+        bool autoClose;
+        int currentTime;
+        QString defaultText;
+
+    public:
+        void setTimeout(int t);
+        void setDefaultText(const QString &t);
+        void setAutoClose(bool a);
+        void showEvent ( QShowEvent * event );
+
+    private:
+        void timerEvent(QTimerEvent *event);
+        //     static int exec(const QString &title, const QString &text, int ticon, int timer);
+};
+
+
 class MessageBox: public Translator
 {
     public:
-    static int exec(const QString &title, const QString &text, int ticon);
+        static int exec(const QString &title, const QString &text, int ticon);
 };
 
 
@@ -169,7 +189,7 @@ class HTTraQt: public QMainWindow, public Ui_MainWindow, public Translator
         void displayProgressMsg();
         void processFinished(int exitCode, QProcess::ExitStatus exitStatus);
         bool treeItemClicked(const QModelIndex &m);
-        void resizeTabs(QResizeEvent* re);
+        //         void resizeTabs(QResizeEvent* re);
         void refreshDirModel();
 
     protected:
@@ -286,7 +306,7 @@ class HTTraQt: public QMainWindow, public Ui_MainWindow, public Translator
         /*static*/
         t_InpInfo SInfo;
         t_StatsBuffer StatsBuffer[NStatsBuffer]; // interface to progres tab
-        
+
         QString currentProject;
         QStringList langFiles;
         DirModel dModel;

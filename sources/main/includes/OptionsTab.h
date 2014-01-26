@@ -52,7 +52,7 @@ class OptionsTab: public QWidget, public Ui_OptionsTab, public Translator
     public:
         int comb01;
         static int hl01[7];
-        
+
     private:
         HTTraQt* parent;
 };
