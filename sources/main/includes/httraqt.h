@@ -26,6 +26,7 @@ using namespace std;
 #include <QCloseEvent>
 #include <QStringList>
 #include <QString>
+#include <QDirModel>
 #include <QMessageBox>
 #include <QSystemTrayIcon>
 #include <QTreeView>

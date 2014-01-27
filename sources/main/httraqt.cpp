@@ -22,12 +22,20 @@
 #include <QtGui>
 #include <QSystemTrayIcon>
 #include <QApplication>
-#include <QDBusInterface>
 #include <QMenu>
 #include <QDir>
 #include <QIcon>
 #include <QTreeView>
 #include <QSound>
+
+#if USE_QT_VERSION == 5
+// Qt5 part
+#endif
+
+#if USE_QT_VERSION == 4
+// Qt4 part
+#include <QDBusInterface>
+#endif
 
 #include <stdio.h>
 #include <stdlib.h>
@@ -394,10 +402,6 @@ HTTraQt::HTTraQt(QWidget* parent, Qt::WindowFlags flags)
     setupUi(this);
 
     mainWidget = this;
-
-//#if USE_QT_VERSION == 4
-    qDebug() << "Qt" << USE_QT_VERSION;
-//#endif
     
     currentAppDir = qApp->applicationDirPath();
 
