@@ -23,7 +23,7 @@
 #include "includes/optionslog.h"
 #include "../main/includes/httraqt.h"
 
-optionsLog::optionsLog(QWidget* parent, Qt::WFlags fl)
+optionsLog::optionsLog(QWidget* parent, Qt::WindowFlags fl)
     : QWidget(parent, fl), Ui::logForm()
 {
     setupUi(this);

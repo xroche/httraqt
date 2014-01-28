@@ -33,7 +33,7 @@ class NewProjTab : public QWidget, public Ui_NewProjTab, public Translator
         Q_OBJECT
 
     public:
-        NewProjTab(QWidget* parent = 0, Qt::WFlags fl = 0);
+        NewProjTab(QWidget* parent = 0, Qt::WindowFlags fl = 0);
         ~NewProjTab();
         void translateTab();
         bool testIt();

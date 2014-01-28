@@ -38,7 +38,7 @@ class ProgressTab: public QWidget, public Ui_ProgressTab, public Translator
 {
         Q_OBJECT
     public:
-        ProgressTab(QWidget *parent = 0, Qt::WFlags fl = 0);
+        ProgressTab(QWidget *parent = 0, Qt::WindowFlags fl = 0);
         void translateTab();
         void inProcessRefresh();
 

@@ -34,7 +34,7 @@ class optionsExperts : public QWidget, private Ui::expertsForm
         Q_OBJECT
 
     public:
-        optionsExperts(QWidget* parent = 0, Qt::WFlags fl = 0);
+        optionsExperts(QWidget* parent = 0, Qt::WindowFlags fl = 0);
         ~optionsExperts();
         /*$PUBLIC_FUNCTIONS$*/
     private:

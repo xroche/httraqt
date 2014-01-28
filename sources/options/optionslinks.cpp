@@ -23,7 +23,7 @@
 #include "includes/optionslinks.h"
 #include "../main/includes/httraqt.h"
 
-optionsLinks::optionsLinks(QWidget* parent, Qt::WFlags fl)
+optionsLinks::optionsLinks(QWidget* parent, Qt::WindowFlags fl)
     : QWidget(parent, fl), Ui::linksForm()
 {
     setupUi(this);

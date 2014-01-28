@@ -24,7 +24,7 @@
 #include "../main/includes/httraqt.h"
 
 
-optionsRulez::optionsRulez(QWidget* parent, Qt::WFlags fl)
+optionsRulez::optionsRulez(QWidget* parent, Qt::WindowFlags fl)
     : QWidget(parent, fl), Ui::rulezForm()
 {
     setupUi(this);

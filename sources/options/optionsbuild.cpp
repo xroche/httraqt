@@ -24,7 +24,7 @@
 #include "includes/optionsbuild.h"
 #include "../main/includes/httraqt.h"
 
-optionsBuild::optionsBuild(QWidget* parent, Qt::WFlags fl)
+optionsBuild::optionsBuild(QWidget* parent, Qt::WindowFlags fl)
     : QWidget(parent, fl), Ui::buildForm()
 {
     setupUi(this);

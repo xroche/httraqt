@@ -26,7 +26,7 @@
 #include "../version.h"
 
 
-optionsBrowser::optionsBrowser(QWidget* parent, Qt::WFlags fl)
+optionsBrowser::optionsBrowser(QWidget* parent, Qt::WindowFlags fl)
     : QWidget(parent, fl), Ui::browserForm()
 {
     setupUi(this);

@@ -94,7 +94,7 @@ class OptionsDialog: public QDialog, public Ui_OptionsDialog, public Translator
 {
         Q_OBJECT
     public:
-        OptionsDialog(QWidget * parent = 0, Qt::WFlags f = 0);
+        OptionsDialog(QWidget * parent = 0, Qt::WindowFlags f = 0);
         ~OptionsDialog();
 
         void onSetDefOptions();

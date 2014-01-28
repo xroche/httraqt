@@ -20,6 +20,7 @@
  ***************************************************************************/
 
 #include <QtGui>
+#include <QFileDialog>
 
 #include "includes/httraqt.h"
 #include "includes/OptionsTab.h"
@@ -30,7 +31,7 @@ class InsertUrlDialog;
 
 int OptionsTab::hl01[] = { _MOD00, _MOD01, _MOD02, _MOD03, _MOD04, _MOD05, _MOD06};
 
-OptionsTab::OptionsTab(QWidget *parent, Qt::WFlags fl)
+OptionsTab::OptionsTab(QWidget *parent, Qt::WindowFlags fl)
     : QWidget(parent, fl)
 {
     setupUi(this);

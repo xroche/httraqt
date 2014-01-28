@@ -20,6 +20,7 @@
  ***************************************************************************/
 
 #include <QtGui>
+#include <QFileDialog>
 #include <unistd.h>
 
 
@@ -27,7 +28,7 @@
 #include "../version.h"
 
 
-NewProjTab::NewProjTab(QWidget* parent, Qt::WFlags fl)
+NewProjTab::NewProjTab(QWidget* parent, Qt::WindowFlags fl)
     : QWidget(parent, fl)
 {
 

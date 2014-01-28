@@ -32,7 +32,7 @@ class StartTab: public QWidget, public Ui_StartTab, public Translator
 {
         Q_OBJECT
     public:
-        StartTab(QWidget *parent = 0, Qt::WFlags fl = 0);
+        StartTab(QWidget *parent = 0, Qt::WindowFlags fl = 0);
         void translateTab();
 
     private:

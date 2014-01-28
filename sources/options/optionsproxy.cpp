@@ -23,7 +23,7 @@
 #include "includes/optionsproxy.h"
 #include "../main/includes/httraqt.h"
 
-optionsProxy::optionsProxy(QWidget* parent, Qt::WFlags fl)
+optionsProxy::optionsProxy(QWidget* parent, Qt::WindowFlags fl)
     : QWidget(parent, fl), Ui::proxyForm()
 {
     setupUi(this);

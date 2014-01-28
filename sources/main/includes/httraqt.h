@@ -29,8 +29,8 @@ using namespace std;
 #include <QDirModel>
 #include <QMessageBox>
 #include <QSystemTrayIcon>
-#include <QTreeView>
-#include <QTime>
+// #include <QTreeView>
+#include <QTimer>
 #include <QtGui>
 #include <QGroupBox>
 #include <QtCore/QSharedMemory>

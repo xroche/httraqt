@@ -34,7 +34,7 @@ class FinalTab: public QWidget, public Ui_FinalTab, public Translator
 {
         Q_OBJECT
     public:
-        FinalTab(QWidget *parent = 0, Qt::WFlags fl = 0);
+        FinalTab(QWidget *parent = 0, Qt::WindowFlags fl = 0);
     public slots:
         void translateTab(void);
     private slots:

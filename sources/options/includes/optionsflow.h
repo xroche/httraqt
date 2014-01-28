@@ -35,7 +35,7 @@ class optionsFlow : public QWidget, private Ui::flowForm
         Q_OBJECT
 
     public:
-        optionsFlow(QWidget* parent = 0, Qt::WFlags fl = 0);
+        optionsFlow(QWidget* parent = 0, Qt::WindowFlags fl = 0);
         ~optionsFlow();
         /*$PUBLIC_FUNCTIONS$*/
     private:

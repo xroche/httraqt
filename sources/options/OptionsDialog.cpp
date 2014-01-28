@@ -21,6 +21,8 @@
 
 #include <QtGui>
 #include <QSettings>
+#include <QRadioButton>
+
 
 #include "../main/includes/httraqt.h"
 #include "includes/OptionsDialog.h"
@@ -31,7 +33,7 @@ int OptionsDialog::headers[OPTION_SITES] = {_LINKS, _BUILD, _SCANRULEZ, _LIMITS,
                                            };
 
 
-OptionsDialog::OptionsDialog(QWidget* parent, Qt::WFlags fl)
+OptionsDialog::OptionsDialog(QWidget* parent, Qt::WindowFlags fl)
     : QDialog(parent, fl)
 {
     setupUi(this);

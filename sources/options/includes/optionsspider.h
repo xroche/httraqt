@@ -35,7 +35,7 @@ class optionsSpider : public QWidget, private Ui::spiderForm
         Q_OBJECT
 
     public:
-        optionsSpider(QWidget* parent = 0, Qt::WFlags fl = 0);
+        optionsSpider(QWidget* parent = 0, Qt::WindowFlags fl = 0);
         ~optionsSpider();
         /*$PUBLIC_FUNCTIONS$*/
     private:

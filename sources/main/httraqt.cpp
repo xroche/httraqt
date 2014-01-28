@@ -19,22 +19,24 @@
  * License along with HTTraQt. If not, see  http://www.gnu.org/licenses    *
  ***************************************************************************/
 
+#include "../version.h"
+
+
 #include <QtGui>
 #include <QSystemTrayIcon>
 #include <QApplication>
 #include <QMenu>
 #include <QDir>
+#include <QFileDialog>
 #include <QIcon>
 #include <QTreeView>
 #include <QSound>
+#include <QDBusInterface>
 
 #if USE_QT_VERSION == 5
 // Qt5 part
-#endif
-
-#if USE_QT_VERSION == 4
+#else
 // Qt4 part
-#include <QDBusInterface>
 #endif
 
 #include <stdio.h>
@@ -48,7 +50,6 @@
 #include "htsstrings.h"
 
 #include "includes/translator.h"
-#include "../version.h"
 
 #include "includes/httraqt.h"
 
@@ -96,7 +97,7 @@ bool writeWIniFile(QIODevice &device, const QSettings::SettingsMap &map)
             buffer = QString ( "%1=%2\n" ).arg ( it.key(), val );
 
             if ( ! buffer.isEmpty() ) {
-                device.write ( buffer.toAscii() );
+                device.write ( buffer.toStdString().c_str() );
             }
 
             buffer.clear();
@@ -489,8 +490,13 @@ HTTraQt::HTTraQt(QWidget* parent, Qt::WindowFlags flags)
     shell_terminated = 0;
     soft_term_requested = 0;
 
+#if USE_QT_VERSION == 5
+//     QImage();
+    setWindowIcon(QIcon(QPixmap::fromImage(QImage(httraqt_icon))));
+#else
     setWindowIcon(QIcon(httraqt_icon));
-
+#endif
+    
     dModel.setReadOnly(true);
 
     dirView->setModel(&dModel);
@@ -1067,7 +1073,14 @@ void HTTraQt::createTrayIcon()
 
     trayIcon->setContextMenu(trayIconMenu);
 
+#if USE_QT_VERSION == 5
+//     QImage();
+    trayIcon->setIcon(QIcon(QPixmap::fromImage(QImage(httraqt_icon))));
+#else
     trayIcon->setIcon(QIcon(httraqt_icon));
+#endif
+    
+  
 }
 
 

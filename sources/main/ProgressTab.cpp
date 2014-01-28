@@ -24,6 +24,7 @@
 
 #include <QtGui>
 #include <QProgressBar>
+#include <QTableView>
 #include <QPushButton>
 
 #ifndef NStatsBuffer
@@ -50,11 +51,11 @@ extern int hts_is_exiting(httrackp *opt);
 
 
 
-#include "includes/ProgressTab.h"
 #include "includes/httraqt.h"
+#include "includes/ProgressTab.h"
 
 
-ProgressTab::ProgressTab(QWidget *parent, Qt::WFlags fl)
+ProgressTab::ProgressTab(QWidget *parent, Qt::WindowFlags fl)
     : QWidget(parent, fl)
 {
     setupUi(this);

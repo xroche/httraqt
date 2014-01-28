@@ -23,7 +23,7 @@
 #include "includes/optionsexperts.h"
 #include "../main/includes/httraqt.h"
 
-optionsExperts::optionsExperts(QWidget* parent, Qt::WFlags fl)
+optionsExperts::optionsExperts(QWidget* parent, Qt::WindowFlags fl)
     : QWidget(parent, fl), Ui::expertsForm()
 {
     QString t;

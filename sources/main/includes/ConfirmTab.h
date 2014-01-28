@@ -33,7 +33,7 @@ class ConfirmTab: public QWidget, public Ui_ConfirmTab, public Translator
 {
         Q_OBJECT
     public:
-        ConfirmTab(QWidget *parent = 0, Qt::WFlags fl = 0);
+        ConfirmTab(QWidget *parent = 0, Qt::WindowFlags fl = 0);
         void translateTab();
         
 private slots:

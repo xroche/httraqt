@@ -23,7 +23,7 @@
 #include "includes/optionsspider.h"
 #include "../main/includes/httraqt.h"
 
-optionsSpider::optionsSpider(QWidget* parent, Qt::WFlags fl)
+optionsSpider::optionsSpider(QWidget* parent, Qt::WindowFlags fl)
     : QWidget(parent, fl), Ui::spiderForm()
 {
     setupUi(this);

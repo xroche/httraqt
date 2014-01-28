@@ -25,7 +25,7 @@
 
 
 
-optionsFlow::optionsFlow(QWidget* parent, Qt::WFlags fl)
+optionsFlow::optionsFlow(QWidget* parent, Qt::WindowFlags fl)
     : QWidget(parent, fl), Ui::flowForm()
 {
     setupUi(this);

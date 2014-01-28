@@ -23,7 +23,7 @@
 #include "includes/ConfirmTab.h"
 #include "includes/buttonPanel.h"
 
-buttonPanel::buttonPanel(QWidget *parent, Qt::WFlags fl)
+buttonPanel::buttonPanel(QWidget *parent, Qt::WindowFlags fl)
     : QWidget(parent, fl)
 {
     setupUi(this);

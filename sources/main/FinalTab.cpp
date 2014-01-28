@@ -26,7 +26,7 @@
 #include "includes/FinalTab.h"
 
 
-FinalTab::FinalTab(QWidget *parent, Qt::WFlags fl)
+FinalTab::FinalTab(QWidget *parent, Qt::WindowFlags fl)
     : QWidget(parent, fl)
 {
     setupUi(this);

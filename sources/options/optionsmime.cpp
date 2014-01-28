@@ -23,7 +23,7 @@
 #include "includes/optionsmime.h"
 #include "../main/includes/httraqt.h"
 
-optionsMime::optionsMime(QWidget* parent, Qt::WFlags fl)
+optionsMime::optionsMime(QWidget* parent, Qt::WindowFlags fl)
     : QWidget(parent, fl), Ui::mimeForm()
 {
     setupUi(this);

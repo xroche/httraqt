@@ -772,7 +772,7 @@ void httraq_main()
         CHAIN_FUNCTION(mainWidget->global_opt, sendhead, wrapper_sendheader, NULL);
         CHAIN_FUNCTION(mainWidget->global_opt, receivehead, wrapper_receiveheader, NULL);
 
-        string cmdPar = mainWidget->cmdOpt.toAscii().data();
+        string cmdPar = mainWidget->cmdOpt.toStdString();
         //         qDebug() << mainWidget->cmdOpt;
         // couper en morceaux
         char **argv;

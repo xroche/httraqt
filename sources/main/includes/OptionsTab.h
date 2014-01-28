@@ -35,7 +35,7 @@ class OptionsTab: public QWidget, public Ui_OptionsTab, public Translator
 {
         Q_OBJECT
     public:
-        OptionsTab(QWidget *parent = 0, Qt::WFlags fl = 0);
+        OptionsTab(QWidget *parent = 0, Qt::WindowFlags fl = 0);
         bool testIt();
         void translateTab();
         void updateLastAction();

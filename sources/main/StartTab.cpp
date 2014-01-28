@@ -27,7 +27,7 @@
 #include "../version.h"
 
 
-StartTab::StartTab(QWidget *parent, Qt::WFlags fl)
+StartTab::StartTab(QWidget *parent, Qt::WindowFlags fl)
     : QWidget(parent, fl)
 {
     setupUi(this);

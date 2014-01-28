@@ -35,7 +35,7 @@ class optionsProxy : public QWidget, private Ui::proxyForm
         Q_OBJECT
 
     public:
-        optionsProxy(QWidget* parent = 0, Qt::WFlags fl = 0);
+        optionsProxy(QWidget* parent = 0, Qt::WindowFlags fl = 0);
         ~optionsProxy();
         /*$PUBLIC_FUNCTIONS$*/
     private:

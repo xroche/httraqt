@@ -23,7 +23,7 @@
 #include "includes/optionslimits.h"
 #include "../main/includes/httraqt.h"
 
-optionsLimits::optionsLimits(QWidget* parent, Qt::WFlags fl)
+optionsLimits::optionsLimits(QWidget* parent, Qt::WindowFlags fl)
     : QWidget(parent, fl), Ui::limitsForm()
 {
     setupUi(this);
