@@ -19,7 +19,9 @@ make package-binary-rpm
 
 Version history
 
-1.3.0,  Shutdown/Hibernate implemented
+1.3.0,  Shutdown/Hibernate have been implemented, Autoclose MessageBoxes for it;
+        Qt5 ready; for compiling with Qt5 change the row "SET(USE_QT_VERSION 4)" at beginning of CMakeLists.txt;
+        Additional switch definition in file version.h: USE_QT_VERSION, autogeneration depended from cmake option
 1.2.4,  first call of ProgressTab: no rows if initialisation
 1.2.3,  OptionsDialog: activation of first page after any button click fixed;
         replaced "H" icon, #28; hide password on proxyoptions;
