@@ -40,6 +40,7 @@ using namespace std;
 #include "../../icons/main.h"
 
 #include "translator.h"
+#include "options.h"
 
 #include "ui_mainForm.h"
 
@@ -77,11 +78,6 @@ struct hInfo {
 };
 
 
-struct OptStruct {
-    short   type; // TEXT, INTEGER or FLOAT. if not number, default text
-    QVariant value;
-};
-
 
 typedef struct {
     QString name;
@@ -118,7 +114,7 @@ class MessageTimerBox: public QMessageBox
 };
 
 
-class MessageBox: public Translator
+class MessageBox: public cTranslator
 {
     public:
         static int exec(const QString &title, const QString &text, int ticon);
@@ -139,7 +135,7 @@ class MyThread : public QThread
 };
 
 
-class HTTraQt: public QMainWindow, public Ui_MainWindow, public Translator
+class HTTraQt: public QMainWindow, public Ui::MainWindow, public cTranslator, public cOptions
 {
         Q_OBJECT
 
@@ -164,20 +160,13 @@ class HTTraQt: public QMainWindow, public Ui_MainWindow, public Translator
         void writeSettings(bool global);
         void writeGUISettings(void);
 
-        void SetProfile(const QString& variName, float val);
-        void SetProfile(const QString& variName, int val);
-        void SetProfile(const QString& variName, const QString &val);
-
-        void GetProfile(const QString& variName, int &val);
-        void GetProfile(const QString& variName, float &val);
-        void GetProfile(const QString& variName, QString &val);
         void clearStatsBuffer(void);
         void setFontForWidgets(void);
         void getOptions();
         void onEndMirror();
         bool checkContinue(bool msg);
         void afterChangepathlog();
-        void resetDefaultOptions();
+        //         void resetDefaultOptions();
         bool RemoveEmptyDir(QString path);
 
     public slots:
@@ -237,14 +226,10 @@ class HTTraQt: public QMainWindow, public Ui_MainWindow, public Translator
         void createActions();
         void createToolBars();
         void createStatusBar();
-        void loadOptions(QSettings *s);
-        void saveOptions(QSettings *s, bool gl);
 
-        void cmdArgumentsOptions();
-        void StripControls(QString& st);
+        //         void cmdArgumentsOptions();
+
         QString change(char* chaine, char c);
-        void profile_code(QString& from);
-        void profile_decode(QString& from);
         bool checkInstanceRuns();
 
         void contextMenuEvent(QContextMenuEvent *);
@@ -254,15 +239,15 @@ class HTTraQt: public QMainWindow, public Ui_MainWindow, public Translator
         QTimer *timerDirRefresh;
         QWidget *widgets[6];
         //         QVector<options> prOptions;
-        QMap<QString, OptStruct> prOptions;
+        //         QMap<QString, OptStruct> prOptions;
         buttonPanel* buttonsWidget;
-        int maxProgressRows;
+
         int  m_todo;
 
     private:
         QSharedMemory *_singular;
         QString filename;
-        QString selectedLang;
+
         MyThread* mth;
         QString agumentsLine;
         QStringList lastDirs;
@@ -305,15 +290,13 @@ class HTTraQt: public QMainWindow, public Ui_MainWindow, public Translator
         t_InpInfo SInfo;
         t_StatsBuffer StatsBuffer[NStatsBuffer]; // interface to progres tab
 
-        QString currentProject;
+
         QStringList langFiles;
         DirModel dModel;
 
         QMutex mutex;
         QString currentOptionsFile;
         QString defaultOptionsFile;
-        QString currentWorkDir;
-        QString currentAppDir;
         QString helpDir;
         QString langDir;
         QString currentLang;

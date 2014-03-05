@@ -27,7 +27,7 @@
 
 class HTTraQt;
 
-class buttonPanel: public QWidget, public Ui_buttonsForm, public Translator
+class buttonPanel: public QWidget, public Ui::buttonsForm, public cTranslator
 {
         Q_OBJECT
     public:

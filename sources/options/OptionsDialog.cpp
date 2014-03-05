@@ -31,7 +31,6 @@ int OptionsDialog::headers[OPTION_SITES] = {_LINKS, _BUILD, _SCANRULEZ, _LIMITS,
                                             _SPIDER, _BROWSERID, _LOGINDEX
                                            };
 
-
 OptionsDialog::OptionsDialog(QWidget* parent, Qt::WindowFlags fl)
     : QDialog(parent, fl)
 {
@@ -41,9 +40,11 @@ OptionsDialog::OptionsDialog(QWidget* parent, Qt::WindowFlags fl)
 
     _tabTextInfos.clear();
 
-    QToolButton* b[] = {buttonLinks, buttonBuild, buttonRulez, buttonLimits, buttonProxy,
-                        buttonExperts, buttonMime, buttonFlow, buttonSpider, buttonBrowser, buttonLog
+    QToolButton* b[] = {Ui::OptionsDialog::buttonLinks, Ui::OptionsDialog::buttonBuild, Ui::OptionsDialog::buttonRulez, Ui::OptionsDialog::buttonLimits,
+                        Ui::OptionsDialog::buttonProxy, Ui::OptionsDialog::buttonExperts, Ui::OptionsDialog::buttonMime, Ui::OptionsDialog::buttonFlow,
+                        Ui::OptionsDialog::buttonSpider, Ui::OptionsDialog::buttonBrowser, Ui::OptionsDialog::buttonLog
                        };
+
     memcpy(buttons, b, OPTION_SITES * sizeof(QToolButton*));
 
     for (int i = 0; i < OPTION_SITES; i++) {
@@ -83,7 +84,7 @@ OptionsDialog::OptionsDialog(QWidget* parent, Qt::WindowFlags fl)
     pMime = new optionsMime(this);
     gridWidget->addWidget((QWidget*)pMime);
 
-    initOptions();
+    initOptionsDialog();
 
     setFontForWidgets();
 
@@ -216,9 +217,9 @@ void OptionsDialog::setFontForWidgets(void)
 }
 
 
-void OptionsDialog::initOptions()
+void OptionsDialog::initOptionsDialog()
 {
-    for (QMap<QString, OptStruct>::const_iterator iopt = parent->prOptions.constBegin(); iopt != parent->prOptions.constEnd(); ++iopt) {
+    for (QMap<QString, OptStruct>::const_iterator iopt = prOptions.constBegin(); iopt != prOptions.constEnd(); ++iopt) {
         QString k = iopt.key();
         trWidgets* w = findId(k);
 
@@ -253,7 +254,7 @@ trWidgets *OptionsDialog::findId(const QString &k)
 
 void OptionsDialog::getFromGUI()
 {
-    for (QMap<QString, OptStruct>::iterator iopt = parent->prOptions.begin(); iopt != parent->prOptions.end(); ++iopt) {
+    for (QMap<QString, OptStruct>::iterator iopt = prOptions.begin(); iopt != prOptions.end(); ++iopt) {
         QString k = iopt.key();
         trWidgets* w = findId(k);
 
@@ -632,7 +633,7 @@ void OptionsDialog::switchPages()
 
 void OptionsDialog::onResetDefOptions()
 {
-    parent->resetDefaultOptions();
+    parent->initOptions();
     parent->writeSettings(true);
 }
 

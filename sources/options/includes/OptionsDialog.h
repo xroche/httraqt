@@ -41,6 +41,8 @@ struct trWidgets {
 #define OPTIONSDIALOG_H
 
 #include "../../main/includes/httraqt.h"
+#include "../../main/includes/options.h"
+
 #include "ui_OptionsDialog.h"
 // #include "ui_optionsBuild.h"
 
@@ -69,11 +71,6 @@ struct trWidgets {
 #define EDITLINE 7
 #define TEXTEDIT 8
 
-#define NOTYPE   0
-#define BOOLEAN  1
-#define INTEGER  2
-#define TEXT     3
-#define FLOAT    4
 
 
 class optionsBuild;
@@ -89,7 +86,7 @@ class optionsSpider;
 class optionsMime;
 
 
-class OptionsDialog: public QDialog, public Ui_OptionsDialog, public Translator
+class OptionsDialog: public QDialog, public Ui::OptionsDialog, public cTranslator, public cOptions
 {
         Q_OBJECT
     public:
@@ -99,7 +96,7 @@ class OptionsDialog: public QDialog, public Ui_OptionsDialog, public Translator
         void onSetDefOptions();
         void setToGUI();
         void getFromGUI();
-        void initOptions();
+        void initOptionsDialog();
         void setFontForWidgets(void);
         QString autoWrap(const QString &t, const int max);
 

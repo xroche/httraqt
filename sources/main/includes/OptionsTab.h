@@ -30,7 +30,7 @@
 
 class HTTraQt;
 
-class OptionsTab: public QWidget, public Ui_OptionsTab, public Translator
+class OptionsTab: public QWidget, public Ui::OptionsTab, public cTranslator
 {
         Q_OBJECT
     public:

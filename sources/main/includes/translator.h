@@ -25,7 +25,7 @@
 #include <QStringList>
 
 // QString translateString(const QString& id);
-class Translator
+class cTranslator
 {
     public:
         static QString translate(int id);

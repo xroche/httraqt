@@ -365,11 +365,13 @@ void ProgressTab::inProcessRefresh()
 
                     if (st.length() == 0) {
                         tableWidget->cellWidget(i, 3)->setHidden(true);
+
                         if (tableWidget->isRowHidden(i) == false) {
                             tableWidget->setRowHidden(i, true);
                         }
                     } else {
                         tableWidget->cellWidget(i, 3)->setHidden(false);
+
                         if (tableWidget->isRowHidden(i) == true) {
                             tableWidget->setRowHidden(i, false);
                         }
@@ -388,24 +390,25 @@ void ProgressTab::inProcessRefresh()
                         p->setToolTip(st);
 
                         if (!parsing) {
-//                             if (parent->StatsBuffer[i].strStatus.length() > 0){
-//                                 tableWidget->cellWidget(i, 3)->setHidden(false);
-//                             }
-//                             else{
-//                                 tableWidget->cellWidget(i, 3)->setHidden(true);
-//                             }
+                            //                             if (parent->StatsBuffer[i].strStatus.length() > 0){
+                            //                                 tableWidget->cellWidget(i, 3)->setHidden(false);
+                            //                             }
+                            //                             else{
+                            //                                 tableWidget->cellWidget(i, 3)->setHidden(true);
+                            //                             }
                             if ((parent->StatsBuffer[i].strStatus.length() == 0) != (parent->StatsBuffer[i].actived)) {
                                 parent->StatsBuffer[i].actived = !parent->StatsBuffer[i].actived;
 
-//                                 if (!parent->StatsBuffer[i].actived) {
-//                                     tableWidget->cellWidget(i, 3)->setHidden(true);
-//                                 } else {
-//                                     tableWidget->cellWidget(i, 3)->setHidden(false);
-//                                 }
+                                //                                 if (!parent->StatsBuffer[i].actived) {
+                                //                                     tableWidget->cellWidget(i, 3)->setHidden(true);
+                                //                                 } else {
+                                //                                     tableWidget->cellWidget(i, 3)->setHidden(false);
+                                //                                 }
 
                                 //                         inprogress->element[3][i]->RedrawWindow();
                             }
                         }/* else {
+
                             tableWidget->cellWidget(i, 3)->setHidden(true);
                         }*/
                     }

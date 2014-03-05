@@ -28,15 +28,15 @@
 
 class HTTraQt;
 
-class ConfirmTab: public QWidget, public Ui_ConfirmTab, public Translator
+class ConfirmTab: public QWidget, public Ui::ConfirmTab, public cTranslator
 {
         Q_OBJECT
     public:
         ConfirmTab(QWidget *parent = 0, Qt::WindowFlags fl = 0);
         void translateTab();
-        
-private slots:
-    void onRadio(bool t);
+
+    private slots:
+        void onRadio(bool t);
 
     private:
         HTTraQt* parent;

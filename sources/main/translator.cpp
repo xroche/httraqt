@@ -26,7 +26,7 @@
 
 extern HTTraQt* mainWidget;
 
-QString Translator::translate( int id )
+QString cTranslator::translate( int id )
 {
     QString m;
 
@@ -62,7 +62,7 @@ QString Translator::translate( int id )
 }
 
 
-QString Translator::engText[] = {
+QString cTranslator::engText[] = {
     "HTTraQt",   // 0
     "N# connections", // 1
     "Select font size", // 2

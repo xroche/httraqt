@@ -27,7 +27,7 @@
 
 class HTTraQt;
 
-class InsertUrlDialog: public QDialog, public Ui_InsertUrlDialog, public Translator
+class InsertUrlDialog: public QDialog, public Ui::InsertUrlDialog, public cTranslator
 {
         Q_OBJECT
     public:

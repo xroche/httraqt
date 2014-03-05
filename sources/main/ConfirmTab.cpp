@@ -26,7 +26,7 @@ ConfirmTab::ConfirmTab(QWidget *parent, Qt::WindowFlags fl) : QWidget(parent, fl
     setupUi(this);
 
     this->parent = static_cast<HTTraQt*>(parent);
-    
+
     connect(radioSave, SIGNAL(toggled(bool)), this, SLOT(onRadio(bool)));
     connect(radioStart, SIGNAL(toggled(bool)), this, SLOT(onRadio(bool)));
 
@@ -52,19 +52,20 @@ ConfirmTab::ConfirmTab(QWidget *parent, Qt::WindowFlags fl) : QWidget(parent, fl
 void ConfirmTab::onRadio(bool b)
 {
     QRadioButton* bu = (QRadioButton*) sender();
-    
+
     disconnect(radioSave, SIGNAL(toggled(bool)), this, SLOT(onRadio(bool)));
     disconnect(radioStart, SIGNAL(toggled(bool)), this, SLOT(onRadio(bool)));
-    
-    if (bu == radioSave){
+
+    if (bu == radioSave) {
         bool ch = radioSave->isChecked();
         radioStart->setChecked(!ch);
     }
-    if (bu == radioStart){
+
+    if (bu == radioStart) {
         bool ch = radioStart->isChecked();
         radioSave->setChecked(!ch);
     }
-    
+
     connect(radioSave, SIGNAL(toggled(bool)), this, SLOT(onRadio(bool)));
     connect(radioStart, SIGNAL(toggled(bool)), this, SLOT(onRadio(bool)));
 }

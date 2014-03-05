@@ -29,7 +29,7 @@
 
 class HTTraQt;
 
-class FinalTab: public QWidget, public Ui_FinalTab, public Translator
+class FinalTab: public QWidget, public Ui::FinalTab, public cTranslator
 {
         Q_OBJECT
     public:

@@ -33,7 +33,7 @@
 
 class HTTraQt;
 
-class ProgressTab: public QWidget, public Ui_ProgressTab, public Translator
+class ProgressTab: public QWidget, public Ui::ProgressTab, public cTranslator
 {
         Q_OBJECT
     public:

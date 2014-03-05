@@ -27,7 +27,7 @@
 
 class HTTraQt;
 
-class StartTab: public QWidget, public Ui_StartTab, public Translator
+class StartTab: public QWidget, public Ui::StartTab, public cTranslator
 {
         Q_OBJECT
     public:

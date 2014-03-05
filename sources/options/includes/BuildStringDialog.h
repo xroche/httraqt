@@ -27,7 +27,7 @@
 class HTTraQt;
 
 
-class BuildStringDialog: public QDialog, public Ui::BuildStringDialog, public Translator
+class BuildStringDialog: public QDialog, public Ui::BuildStringDialog, public cTranslator
 {
         Q_OBJECT
     public:

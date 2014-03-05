@@ -31,7 +31,7 @@ class HTTraQt;
 #define HTTRACK_STR "http://www.httrack.com"
 #define HTTRAQT_STR "http://httraqt.sourceforge.net"
 
-class AboutDialog: public QDialog, public Ui_AboutDialog, public Translator
+class AboutDialog: public QDialog, public Ui::AboutDialog, public cTranslator
 {
         Q_OBJECT
     public:

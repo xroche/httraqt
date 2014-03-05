@@ -27,7 +27,7 @@
 
 class HTTraQt;
 
-class NewProjTab : public QWidget, public Ui_NewProjTab, public Translator
+class NewProjTab : public QWidget, public Ui::NewProjTab, public cTranslator
 {
         Q_OBJECT
 
