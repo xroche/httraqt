@@ -50,8 +50,6 @@ struct OptStruct {
 class cOptions
 {
     public:
-        cOptions(); // constructor
-
         void initOptions(void);
         void loadOptions(QSettings *s);
         void saveOptions(QSettings *s, bool gl);

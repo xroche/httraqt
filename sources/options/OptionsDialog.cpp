@@ -40,17 +40,12 @@ OptionsDialog::OptionsDialog(QWidget* parent, Qt::WindowFlags fl)
 
     _tabTextInfos.clear();
 
-    QToolButton* b[] = {Ui::OptionsDialog::buttonLinks, Ui::OptionsDialog::buttonBuild, Ui::OptionsDialog::buttonRulez, Ui::OptionsDialog::buttonLimits,
-                        Ui::OptionsDialog::buttonProxy, Ui::OptionsDialog::buttonExperts, Ui::OptionsDialog::buttonMime, Ui::OptionsDialog::buttonFlow,
-                        Ui::OptionsDialog::buttonSpider, Ui::OptionsDialog::buttonBrowser, Ui::OptionsDialog::buttonLog
-                       };
-
-    memcpy(buttons, b, OPTION_SITES * sizeof(QToolButton*));
-
     for (int i = 0; i < OPTION_SITES; i++) {
-        buttons[i]->setText(translate(headers[i]));
+        tabBar->insertTab (i, translate(headers[i]));
     }
 
+    connect(tabBar, SIGNAL(currentChanged(int)), this, SLOT(switchPages(int)));
+     
     pBuild = new optionsBuild(this);
     gridWidget->addWidget((QWidget*)pBuild);
 
@@ -101,10 +96,6 @@ OptionsDialog::OptionsDialog(QWidget* parent, Qt::WindowFlags fl)
     connect(pushDefault, SIGNAL(clicked()), this, SLOT(onSaveDefOptions()));
     connect(buttonHelp, SIGNAL(clicked()), this, SLOT(onHelp()));
 
-    for (int i = 0; i < OPTION_SITES; i++) {
-        connect(buttons[i], SIGNAL(clicked(bool)), this, SLOT(switchPages()));
-    }
-
     QWidget* p[] = {pLinks, pBuild, pRulez, pLimits, pProxy, pExperts, pMime, pFlow, pSpider, pBrowser, pLog};
     memcpy(pages, p, OPTION_SITES * sizeof(QWidget*));
 
@@ -116,7 +107,7 @@ OptionsDialog::OptionsDialog(QWidget* parent, Qt::WindowFlags fl)
 
     setToGUI();
 
-    buttons[0]->click();
+    emit switchPages(0);
 }
 
 
@@ -213,7 +204,7 @@ void OptionsDialog::setFontForWidgets(void)
 
     QString sSheet = QString().sprintf("font-size: %dpt", parent->fontSize + 4);
 
-    labelMain->setStyleSheet(sSheet);
+//     labelMain->setStyleSheet(sSheet);
 }
 
 
@@ -592,41 +583,22 @@ void OptionsDialog::onHelp()
 }
 
 
-void OptionsDialog::switchPages()
+void OptionsDialog::switchPages(int n)
 {
-    int n = -1;
     QToolButton* s = (QToolButton*)sender();
-
-    for (int i = 0; i < OPTION_SITES; i++) {
-        if (buttons[i] == s) {
-            n = i;
-            break;
-        }
-    }
 
     if (n == -1) {
         return;
     }
 
     for (int i = 0; i < OPTION_SITES; i++) {
-        disconnect(buttons[i], SIGNAL(clicked(bool)), this, SLOT(switchPages()));
-    }
-
-    for (int i = 0; i < OPTION_SITES; i++) {
         if (i == n) {
-            labelMain->setText(translate(headers[i]));
             pages[i]->show();
             //             pages[i]->adjustSize();
-            buttons[i]->setChecked(true);
             continue;
         }
 
         pages[i]->hide();
-        buttons[i]->setChecked(false);
-    }
-
-    for (int i = 0; i < OPTION_SITES; i++) {
-        connect(buttons[i], SIGNAL(clicked(bool)), this, SLOT(switchPages()));
     }
 }
 

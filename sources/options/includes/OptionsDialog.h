@@ -105,7 +105,7 @@ class OptionsDialog: public QDialog, public Ui::OptionsDialog, public cTranslato
         void onOk();
         void onSaveDefOptions();
         void onResetDefOptions();
-        void switchPages();
+        void switchPages(int n);
 
     private:
         void resizeEvent(QResizeEvent* se);
@@ -125,7 +125,6 @@ class OptionsDialog: public QDialog, public Ui::OptionsDialog, public cTranslato
         optionsMime*    pMime;
 
         // max OPTION_SITES
-        QToolButton*    buttons[OPTION_SITES];
         QWidget*        pages[OPTION_SITES];
         static int      headers[OPTION_SITES];
 

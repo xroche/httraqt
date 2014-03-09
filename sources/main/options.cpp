@@ -29,12 +29,6 @@
 QMap<QString, OptStruct> cOptions::prOptions;
 
 
-cOptions::cOptions()
-{
-    initOptions();
-}
-
-
 void cOptions::initOptions()
 {
     prOptions = createMap();
