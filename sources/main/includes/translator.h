@@ -528,7 +528,8 @@ enum TR_CONSTS {
     _MAKE_TOPINDEX, //489
     _UNITS, //490
     _OPEN, //491
-    _PC_OFF // 492
+    _PC_OFF, // 492
+    _SHUTDOWN_COUNTER // 493
 };
 
 

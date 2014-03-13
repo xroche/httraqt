@@ -2308,12 +2308,19 @@ void HTTraQt::hibernate()
 {
     int ret;
     MessageTimerBox msgBox;
-
+    
+    bool num;
+    int minutes = (static_cast<ConfirmTab*>(widgets[3]))->lineEditCounter->text().toInt(&num);
+    
+    if (num == false){
+        minutes = 1;
+    }
+    
     msgBox.setDefaultText("Hibernate PC?\nAutoclose in %d seconds...");
     msgBox.setIcon(QMessageBox::Question);
     msgBox.setStandardButtons(QMessageBox::Yes | QMessageBox::No);
     msgBox.setAutoClose(true);
-    msgBox.setTimeout(30); //Closes after three seconds
+    msgBox.setTimeout(minutes*60); //Closes after x minutes
     ret = msgBox.exec();
 
     if (ret == QMessageBox::No) {
@@ -2377,12 +2384,19 @@ void HTTraQt::shutdown()
 {
     int ret;
     MessageTimerBox msgBox;
+    
+    bool num;
+    int minutes = (static_cast<ConfirmTab*>(widgets[3]))->lineEditCounter->text().toInt(&num);
+    
+    if (num == false){
+        minutes = 1;
+    }
 
     msgBox.setDefaultText("Shutdown PC?\nAutoclose in %d seconds...");
     msgBox.setIcon(QMessageBox::Question);
     msgBox.setStandardButtons(QMessageBox::Yes | QMessageBox::No);
     msgBox.setAutoClose(true);
-    msgBox.setTimeout(30); //Closes after three seconds
+    msgBox.setTimeout(minutes*60); //Closes after three seconds
     ret = msgBox.exec();
 
     if (ret == QMessageBox::No) {

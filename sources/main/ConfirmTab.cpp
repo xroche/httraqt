@@ -26,6 +26,8 @@ ConfirmTab::ConfirmTab(QWidget *parent, Qt::WindowFlags fl) : QWidget(parent, fl
     setupUi(this);
 
     this->parent = static_cast<HTTraQt*>(parent);
+    
+    lineEditCounter->setText("5");
 
     connect(radioSave, SIGNAL(toggled(bool)), this, SLOT(onRadio(bool)));
     connect(radioStart, SIGNAL(toggled(bool)), this, SLOT(onRadio(bool)));
@@ -84,6 +86,7 @@ void ConfirmTab::translateTab()
     radioSave->setText(translate(_SAV_SETTINGS));
     group02->setTitle(translate(_ON_HOLD));
     groupPCoff->setTitle(translate(_PC_OFF));
+    labelCounter->setText(translate(_SHUTDOWN_COUNTER));
 }
 
 

@@ -210,91 +210,63 @@ void OptionsDialog::setFontForWidgets(void)
 
 void OptionsDialog::initOptionsDialog()
 {
-    for (QMap<QString, OptStruct>::const_iterator iopt = prOptions.constBegin(); iopt != prOptions.constEnd(); ++iopt) {
-        QString k = iopt.key();
-        trWidgets* w = findId(k);
-
-        if (w != NULL) {
-            (*w).value = (*iopt).value;
-        }
-
-#ifdef MY_DEBUG
-
-        if (w == NULL) {
-            qDebug() << "set to gui" << iopt.key() << "not found in gui!";
-        }
-
-#endif
-    }
-}
-
-
-trWidgets *OptionsDialog::findId(const QString &k)
-{
     QVector<trWidgets>::iterator ivec;
 
     for (ivec = _tabTextInfos.begin(); ivec != _tabTextInfos.end(); ++ivec) {
-        if ((*ivec).idString == k) {
-            return ivec;
+         (*ivec).value = prOptions[ (*ivec).idString ].value;
+#ifdef MY_DEBUG
+        if ((*ivec).opttype != prOptions[ (*ivec).idString ].type) {
+            qDebug() << "set to gui" << iopt.key() << "not found in gui!";
         }
+#endif
     }
-
-    return NULL;
 }
 
 
 void OptionsDialog::getFromGUI()
 {
-    for (QMap<QString, OptStruct>::iterator iopt = prOptions.begin(); iopt != prOptions.end(); ++iopt) {
-        QString k = iopt.key();
-        trWidgets* w = findId(k);
+    QVector<trWidgets>::iterator ivec;
 
-        if (w == NULL) {
-#ifdef MY_DEBUG
-            qDebug() << "get from gui" << iopt.key() << "not found in gui!";
-#endif
-            continue;
-        }
-
-        switch ((*w).wtype) {
+    for (ivec = _tabTextInfos.begin(); ivec != _tabTextInfos.end(); ++ivec) {
+         switch ((*ivec).wtype) {
             case CHECKBOX:
-                (*w).value = ((QCheckBox*)(*w).wg)->isChecked() ? 1 : 0;
+                (*ivec).value = ((QCheckBox*)(*ivec).wg)->isChecked() ? 1 : 0;
                 break;
 
             case EDITLINE: {
-                if ((*w).opttype == INTEGER) {
-                    if (((QLineEdit*)(*w).wg)->text().length() > 0) {
-                        (*w).value = ((QLineEdit*)(*w).wg)->text().toInt();
+                if ((*ivec).opttype == INTEGER) {
+                    if (((QLineEdit*)(*ivec).wg)->text().length() > 0) {
+                        (*ivec).value = ((QLineEdit*)(*ivec).wg)->text().toInt();
                     }
                 } else {
-                    (*w).value = -1;
+                    (*ivec).value = -1;
                 }
 
-                if ((*w).opttype == FLOAT) {
-                    if (((QLineEdit*)(*w).wg)->text().length() > 0) {
-                        (*w).value = ((QLineEdit*)(*w).wg)->text().toFloat();
+                if ((*ivec).opttype == FLOAT) {
+                    if (((QLineEdit*)(*ivec).wg)->text().length() > 0) {
+                        (*ivec).value = ((QLineEdit*)(*ivec).wg)->text().toFloat();
                     } else {
-                        (*w).value = -1;
+                        (*ivec).value = -1;
                     }
                 }
 
-                if ((*w).opttype == TEXT) {
-                    (*w).value = ((QLineEdit*)(*w).wg)->text();
+                if ((*ivec).opttype == TEXT) {
+                    (*ivec).value = ((QLineEdit*)(*ivec).wg)->text();
                 }
 
                 break;
             }
 
             case LABEL: {
-                if ((*w).opttype == TEXT) {
-                    (*w).value = ((QLabel*)(*w).wg)->text();
+                if ((*ivec).opttype == TEXT) {
+                    (*ivec).value = ((QLabel*)(*ivec).wg)->text();
                 }
 
                 break;
             }
 
             case TEXTEDIT: { // this one only for rulez->scanList
-                (*w).value = ((QTextEdit*)(*w).wg)->toPlainText();
+                (*ivec).value = ((QTextEdit*)(*ivec).wg)->toPlainText();
                 break;
             }
 
@@ -302,47 +274,47 @@ void OptionsDialog::getFromGUI()
                 break;
 
             case GROUPBOX: {
-                if ((*w).opttype == BOOLEAN) {
-                    (*w).value = ((QGroupBox*)(*w).wg)->isChecked() ? 1 : 0;
+                if ((*ivec).opttype == BOOLEAN) {
+                    (*ivec).value = ((QGroupBox*)(*ivec).wg)->isChecked() ? 1 : 0;
                 }
 
                 break;
             }
 
             case COMBOBOX: {
-                if ((*w).opttype == TEXT) {
-                    (*w).value = ((QComboBox*)(*w).wg)->currentText();
+                if ((*ivec).opttype == TEXT) {
+                    (*ivec).value = ((QComboBox*)(*ivec).wg)->currentText();
                 }
 
-                if ((*w).opttype == INTEGER || (*w).opttype == FLOAT) {
+                if ((*ivec).opttype == INTEGER || (*ivec).opttype == FLOAT) {
                     bool ok;
-                    QString ct = ((QComboBox*)(*w).wg)->currentText();
+                    QString ct = ((QComboBox*)(*ivec).wg)->currentText();
 
                     if (ct == "" || ct == "-") {
-                        //                                 qDebug() << "get options combo" << (*w).idString << (*w).value;
-                        if ((*w).opttype == INTEGER ) {
-                            (*w).value = -1;
+                        //                                 qDebug() << "get options combo" << (*ivec).idString << (*ivec).value;
+                        if ((*ivec).opttype == INTEGER ) {
+                            (*ivec).value = -1;
                         }
 
-                        if ((*w).opttype == FLOAT ) {
-                            (*w).value = -1.0;
+                        if ((*ivec).opttype == FLOAT ) {
+                            (*ivec).value = -1.0;
                         }
                     } else {
-                        if ((*w).opttype == INTEGER ) {
+                        if ((*ivec).opttype == INTEGER ) {
                             int  num = ct.toInt(&ok);
 
                             if (ok == true) {
-                                (*w).value = num;
+                                (*ivec).value = num;
                             } else {
-                                (*w).value = ((QComboBox*)(*w).wg)->currentIndex();
+                                (*ivec).value = ((QComboBox*)(*ivec).wg)->currentIndex();
                             }
                         } else {
                             float  num = ct.toFloat(&ok);
 
                             if (ok == true) {
-                                (*w).value = num;
+                                (*ivec).value = num;
                             } else {
-                                (*w).value = ((QComboBox*)(*w).wg)->currentIndex();
+                                (*ivec).value = ((QComboBox*)(*ivec).wg)->currentIndex();
                             }
                         }
                     }
@@ -350,9 +322,8 @@ void OptionsDialog::getFromGUI()
 
                 break;
             }
-        }
-
-        (*iopt).value = (*w).value;
+         }
+         prOptions[ (*ivec).idString ].value = (*ivec).value;
     }
 }
 
@@ -474,7 +445,7 @@ void OptionsDialog::setToGUI()
                     } else {
                         QString t = (*ivec).value.toString();
                         ((QComboBox*)(*ivec).wg)->addItem(t);
-                        ((QComboBox*)(*ivec).wg)->model()->sort(0);
+//                         ((QComboBox*)(*ivec).wg)->model()->sort(0);
                         int tInd = ((QComboBox*)(*ivec).wg)->findText(t);
                         ((QComboBox*)(*ivec).wg)->setCurrentIndex(tInd);
                     }
@@ -503,7 +474,7 @@ void OptionsDialog::setToGUI()
                             } else {
                                 QString t = QString::number((*ivec).value.toInt());
                                 ((QComboBox*)(*ivec).wg)->addItem(t);
-                                ((QComboBox*)(*ivec).wg)->model()->sort(0);
+//                                 ((QComboBox*)(*ivec).wg)->model()->sort(0);
                                 int tInd = ((QComboBox*)(*ivec).wg)->findText(t);
                                 ((QComboBox*)(*ivec).wg)->setCurrentIndex(tInd);
                             }
@@ -527,7 +498,7 @@ void OptionsDialog::setToGUI()
                             } else {
                                 QString t = QString::number((*ivec).value.toFloat());
                                 ((QComboBox*)(*ivec).wg)->addItem(t);
-                                ((QComboBox*)(*ivec).wg)->model()->sort(0);
+//                                 ((QComboBox*)(*ivec).wg)->model()->sort(0);
                                 int tInd = ((QComboBox*)(*ivec).wg)->findText(t);
                                 ((QComboBox*)(*ivec).wg)->setCurrentIndex(tInd);
                             }

@@ -567,6 +567,7 @@ QString cTranslator::engText[] = {
     "Units", // 490
     "Open", // 491
     "PC off when finished", // 492
+    "Shutdown counter (minutes)", // 493
     ""
 };
 

@@ -29,12 +29,6 @@
 QMap<QString, OptStruct> cOptions::prOptions;
 
 
-void cOptions::initOptions()
-{
-    prOptions = createMap();
-}
-
-
 void cOptions::SetProfile(const QString& variName, float val)
 {
     if (variName.length() < 1) {
@@ -1041,213 +1035,211 @@ QString cOptions::cmdArgumentsOptions(int num)
 }
 
 
-QMap<QString, OptStruct> cOptions::createMap()
+void cOptions::initOptions()
 {
-    QMap<QString, OptStruct> m;
-    m[ "Near" ] = (OptStruct) {
+//     QMap<QString, OptStruct> m;
+    prOptions[ "Near" ] = (OptStruct) {
         INTEGER, 1
     };
-    m[ "ParseAll" ] = (OptStruct) {
+    prOptions[ "ParseAll" ] = (OptStruct) {
         INTEGER, 1
     };
-    m[ "Test" ] = (OptStruct) {
+    prOptions[ "Test" ] = (OptStruct) {
         INTEGER, 0
     };
-    m[ "HTMLFirst" ] = (OptStruct) {
+    prOptions[ "HTMLFirst" ] = (OptStruct) {
         INTEGER, 0
     };
-    m[ "Dos" ] = (OptStruct) {
+    prOptions[ "Dos" ] = (OptStruct) {
         INTEGER, 0
     };
-    m[ "ISO9660" ] = (OptStruct) {
+    prOptions[ "ISO9660" ] = (OptStruct) {
         INTEGER, 0
     };
-    m[ "NoErrorPages" ] = (OptStruct) {
+    prOptions[ "NoErrorPages" ] = (OptStruct) {
         INTEGER, 0
     };
-    m[ "NoExternalPages" ] = (OptStruct) {
+    prOptions[ "NoExternalPages" ] = (OptStruct) {
         INTEGER, 1
     };
-    m[ "NoPwdInPages" ] = (OptStruct) {
+    prOptions[ "NoPwdInPages" ] = (OptStruct) {
         INTEGER, 0
     };
-    m[ "NoQueryStrings" ] = (OptStruct) {
+    prOptions[ "NoQueryStrings" ] = (OptStruct) {
         INTEGER, 1
     };
-    m[ "NoPurgeOldFiles" ] = (OptStruct) {
+    prOptions[ "NoPurgeOldFiles" ] = (OptStruct) {
         INTEGER, 0
     };
-    m[ "Build" ] = (OptStruct) {
+    prOptions[ "Build" ] = (OptStruct) {
         INTEGER, 0
     };
-    m[ "WildCardFilters" ] = (OptStruct) {
+    prOptions[ "WildCardFilters" ] = (OptStruct) {
         TEXT, "+*.png +*.gif +*.jpg +*.css +*.js -ad.doubleclick.net/*"
     };
-    m[ "Depth" ] = (OptStruct) {
+    prOptions[ "Depth" ] = (OptStruct) {
         INTEGER, -1
     };
-    m[ "ExtDepth" ] = (OptStruct) {
+    prOptions[ "ExtDepth" ] = (OptStruct) {
         INTEGER, 0
     };
-    m[ "CurrentAction" ] = (OptStruct) {
+    prOptions[ "CurrentAction" ] = (OptStruct) {
         INTEGER, 0
     };
-    m[ "MaxHtml" ] = (OptStruct) {
+    prOptions[ "MaxHtml" ] = (OptStruct) {
         FLOAT, -1
     };
-    m[ "MaxOther" ] = (OptStruct) {
+    prOptions[ "MaxOther" ] = (OptStruct) {
         FLOAT, -1
     };
-    m[ "MaxAll" ] = (OptStruct) {
+    prOptions[ "MaxAll" ] = (OptStruct) {
         FLOAT, -1
     };
-    m[ "MaxWait" ] = (OptStruct) {
+    prOptions[ "MaxWait" ] = (OptStruct) {
         INTEGER, 0
     };
-    m[ "MaxTime" ] = (OptStruct) {
+    prOptions[ "MaxTime" ] = (OptStruct) {
         INTEGER, -1
     };
-    m[ "MaxRate" ] = (OptStruct) {
+    prOptions[ "MaxRate" ] = (OptStruct) {
         FLOAT, -1
     };
-    m[ "MaxConn" ] = (OptStruct) {
+    prOptions[ "MaxConn" ] = (OptStruct) {
         INTEGER, -1
     };
-    m[ "MaxLinks" ] = (OptStruct) {
+    prOptions[ "MaxLinks" ] = (OptStruct) {
         INTEGER, -1
     };
-    m[ "Proxy" ] = (OptStruct) {
+    prOptions[ "Proxy" ] = (OptStruct) {
         TEXT, ""
     };
-    m[ "CurrentUrl" ] = (OptStruct) {
+    prOptions[ "CurrentUrl" ] = (OptStruct) {
         TEXT, ""
     };
-    m[ "CurrentURLList" ] = (OptStruct) {
+    prOptions[ "CurrentURLList" ] = (OptStruct) {
         TEXT, ""
     };
-    m[ "Category" ] = (OptStruct) {
+    prOptions[ "Category" ] = (OptStruct) {
         TEXT, ""
     };
-    m[ "BuildString" ] = (OptStruct) {
+    prOptions[ "BuildString" ] = (OptStruct) {
         TEXT, "%h%p/%n%q.%t"
     };
-    m[ "UseHTTPProxyForFTP" ] = (OptStruct) {
+    prOptions[ "UseHTTPProxyForFTP" ] = (OptStruct) {
         INTEGER, 0
     };
-    m[ "PrimaryScan" ] = (OptStruct) {
+    prOptions[ "PrimaryScan" ] = (OptStruct) {
         INTEGER, 4
     };
-    m[ "Debug" ] = (OptStruct) {
+    prOptions[ "Debug" ] = (OptStruct) {
         INTEGER, 0
     };
-    m[ "UserID" ] = (OptStruct) {
+    prOptions[ "UserID" ] = (OptStruct) {
         TEXT, "Mozilla/5.0 (X11; U; Linux i686; I; rv:17.0.1) Gecko/20100101 Firefox/17.0.1"
     };
-    m[ "BrowserID" ] = (OptStruct) {
+    prOptions[ "BrowserID" ] = (OptStruct) {
         TEXT, "Mozilla/5.0 (%s; rv:17.0.1) Gecko/20100101 Firefox/17.0.1"
     };
-    m[ "osID" ] = (OptStruct) {
+    prOptions[ "osID" ] = (OptStruct) {
         TEXT, "X11; U; Linux i686; I"
     };
-    m[ "Travel" ] = (OptStruct) {
+    prOptions[ "Travel" ] = (OptStruct) {
         INTEGER, 1
     };
-    m[ "GlobalTravel" ] = (OptStruct) {
+    prOptions[ "GlobalTravel" ] = (OptStruct) {
         INTEGER, 0
     };
-    m[ "RewriteLinks" ] = (OptStruct) {
+    prOptions[ "RewriteLinks" ] = (OptStruct) {
         INTEGER, 0
     };
-    m[ "Footer" ] = (OptStruct) {
+    prOptions[ "Footer" ] = (OptStruct) {
         TEXT, "<!-- Mirrored from %s%s by HTTraQt Website Copier/1.x [Karbofos 2010-2014] %s -->"
     };
-    m[ "Cache" ] = (OptStruct) {
+    prOptions[ "Cache" ] = (OptStruct) {
         INTEGER, 1
     };
-    m[ "TimeOut" ] = (OptStruct) {
+    prOptions[ "TimeOut" ] = (OptStruct) {
         INTEGER, -1
     };
-    m[ "Sockets" ] = (OptStruct) {
+    prOptions[ "Sockets" ] = (OptStruct) {
         INTEGER, 8
     };
-    m[ "Retry" ] = (OptStruct) {
+    prOptions[ "Retry" ] = (OptStruct) {
         INTEGER, -1
     };
-    m[ "KeepAlive" ] = (OptStruct) {
+    prOptions[ "KeepAlive" ] = (OptStruct) {
         INTEGER, 1
     };
-    m[ "RemoveTimeout" ] = (OptStruct) {
+    prOptions[ "RemoveTimeout" ] = (OptStruct) {
         INTEGER, 0
     };
-    m[ "RemoveRateout" ] = (OptStruct) {
+    prOptions[ "RemoveRateout" ] = (OptStruct) {
         INTEGER, 0
     };
-    m[ "RateOut" ] = (OptStruct) {
+    prOptions[ "RateOut" ] = (OptStruct) {
         INTEGER, 0
     };
-    m[ "StoreAllInCache" ] = (OptStruct) {
+    prOptions[ "StoreAllInCache" ] = (OptStruct) {
         INTEGER, 0
     };
 
     for (int j = 1; j <= 8; ++j) {
         QString n;
         n = "MIMEDefsMime" + QString::number(j);
-        m[ n ] = (OptStruct) {
+        prOptions[ n ] = (OptStruct) {
             TEXT, ""
         };
         n = "MIMEDefsExt" + QString::number(j);
-        m[ n ] = (OptStruct) {
+        prOptions[ n ] = (OptStruct) {
             TEXT, ""
         };
     }
 
-    m[ "NoRecatch" ] = (OptStruct) {
+    prOptions[ "NoRecatch" ] = (OptStruct) {
         INTEGER, 0
     };
-    m[ "Log" ] = (OptStruct) {
+    prOptions[ "Log" ] = (OptStruct) {
         INTEGER, 0
     };
-    m[ "Index" ] = (OptStruct) {
+    prOptions[ "Index" ] = (OptStruct) {
         INTEGER, 1
     };
-    m[ "BuildTopIndex" ] = (OptStruct) {
+    prOptions[ "BuildTopIndex" ] = (OptStruct) {
         INTEGER, 1
     };
-    m[ "WordIndex" ] = (OptStruct) {
+    prOptions[ "WordIndex" ] = (OptStruct) {
         INTEGER, 1
     };
-    m[ "LogType" ] = (OptStruct) {
+    prOptions[ "LogType" ] = (OptStruct) {
         INTEGER, 0
     };
-    m[ "URLHack" ] = (OptStruct) {
+    prOptions[ "URLHack" ] = (OptStruct) {
         INTEGER, 1
     };
-    m[ "Cookies" ] = (OptStruct) {
+    prOptions[ "Cookies" ] = (OptStruct) {
         INTEGER, 1
     };
-    m[ "UpdateHack" ] = (OptStruct) {
+    prOptions[ "UpdateHack" ] = (OptStruct) {
         INTEGER, 1
     };
-    m[ "ParseJava" ] = (OptStruct) {
+    prOptions[ "ParseJava" ] = (OptStruct) {
         INTEGER, 1
     };
-    m[ "TolerantRequests" ] = (OptStruct) {
+    prOptions[ "TolerantRequests" ] = (OptStruct) {
         INTEGER, 0
     };
-    m[ "HTTP10" ] = (OptStruct) {
+    prOptions[ "HTTP10" ] = (OptStruct) {
         INTEGER, 0
     };
-    m[ "CheckType" ] = (OptStruct) {
+    prOptions[ "CheckType" ] = (OptStruct) {
         INTEGER, 0
     };
-    m[ "FollowRobotsTxt" ] = (OptStruct) {
+    prOptions[ "FollowRobotsTxt" ] = (OptStruct) {
         INTEGER, 2
     };
-    m[ "ProxyPort" ] = (OptStruct) {
+    prOptions[ "ProxyPort" ] = (OptStruct) {
         INTEGER, 21
     };
-
-    return m;
 }
 
 

@@ -30,8 +30,8 @@
   <property name="windowTitle">
    <string>ConfirmTab</string>
   </property>
-  <layout class="QGridLayout" name="gridLayout_2">
-   <item row="0" column="0">
+  <layout class="QVBoxLayout" name="verticalLayout">
+   <item>
     <spacer name="verticalSpacer_2">
      <property name="orientation">
       <enum>Qt::Vertical</enum>
@@ -44,7 +44,7 @@
      </property>
     </spacer>
    </item>
-   <item row="1" column="0">
+   <item>
     <widget class="QRadioButton" name="radioStart">
      <property name="text">
       <string>Please adjust connection parameters if necessary,
@@ -55,7 +55,7 @@ then press FINISH to launch the mirroring operation.</string>
      </property>
     </widget>
    </item>
-   <item row="2" column="0">
+   <item>
     <widget class="QGroupBox" name="groupPCoff">
      <property name="title">
       <string>PC off when finished</string>
@@ -66,8 +66,45 @@ then press FINISH to launch the mirroring operation.</string>
      <property name="checked">
       <bool>false</bool>
      </property>
-     <layout class="QHBoxLayout" name="horizontalLayout">
-      <item>
+     <layout class="QGridLayout" name="gridLayout_2">
+      <item row="1" column="1">
+       <widget class="QLabel" name="labelCounter">
+        <property name="text">
+         <string>Shutdown counter (minutes)</string>
+        </property>
+       </widget>
+      </item>
+      <item row="0" column="2">
+       <widget class="QRadioButton" name="radioHibernate">
+        <property name="text">
+         <string>Hibernate PC when finished</string>
+        </property>
+       </widget>
+      </item>
+      <item row="1" column="3">
+       <spacer name="horizontalSpacer_2">
+        <property name="orientation">
+         <enum>Qt::Horizontal</enum>
+        </property>
+        <property name="sizeHint" stdset="0">
+         <size>
+          <width>40</width>
+          <height>20</height>
+         </size>
+        </property>
+       </spacer>
+      </item>
+      <item row="1" column="2">
+       <widget class="QLineEdit" name="lineEditCounter">
+        <property name="maximumSize">
+         <size>
+          <width>75</width>
+          <height>16777215</height>
+         </size>
+        </property>
+       </widget>
+      </item>
+      <item row="0" column="1">
        <widget class="QRadioButton" name="radioShutdown">
         <property name="text">
          <string>Shutdown PC when finished</string>
@@ -77,17 +114,23 @@ then press FINISH to launch the mirroring operation.</string>
         </property>
        </widget>
       </item>
-      <item>
-       <widget class="QRadioButton" name="radioHibernate">
-        <property name="text">
-         <string>Hibernate PC when finished</string>
+      <item row="1" column="0">
+       <spacer name="horizontalSpacer_3">
+        <property name="orientation">
+         <enum>Qt::Horizontal</enum>
         </property>
-       </widget>
+        <property name="sizeHint" stdset="0">
+         <size>
+          <width>40</width>
+          <height>20</height>
+         </size>
+        </property>
+       </spacer>
       </item>
      </layout>
     </widget>
    </item>
-   <item row="3" column="0">
+   <item>
     <widget class="QGroupBox" name="group02">
      <property name="title">
       <string>On hold</string>
@@ -188,21 +231,21 @@ then press FINISH to launch the mirroring operation.</string>
      </layout>
     </widget>
    </item>
-   <item row="4" column="0">
+   <item>
     <widget class="Line" name="line">
      <property name="orientation">
       <enum>Qt::Horizontal</enum>
      </property>
     </widget>
    </item>
-   <item row="5" column="0">
+   <item>
     <widget class="QRadioButton" name="radioSave">
      <property name="text">
       <string>Save settings only, do not launch download now.</string>
      </property>
     </widget>
    </item>
-   <item row="6" column="0">
+   <item>
     <spacer name="verticalSpacer">
      <property name="orientation">
       <enum>Qt::Vertical</enum>

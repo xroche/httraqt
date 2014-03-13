@@ -109,7 +109,6 @@ class OptionsDialog: public QDialog, public Ui::OptionsDialog, public cTranslato
 
     private:
         void resizeEvent(QResizeEvent* se);
-        trWidgets* findId(const QString& k);
 
     private:
         optionsBuild*   pBuild;

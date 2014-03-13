@@ -74,9 +74,6 @@ class cOptions
         QString currentAppDir;
 
     private:
-        QMap<QString, OptStruct> createMap();
-
-    private:
         void StripControls(QString& st);
         void profile_code(QString& from);
         void profile_decode(QString& from);

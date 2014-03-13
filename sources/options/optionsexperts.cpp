@@ -22,6 +22,7 @@
 #include "includes/optionsexperts.h"
 #include "../main/includes/httraqt.h"
 
+
 optionsExperts::optionsExperts(QWidget* parent, Qt::WindowFlags fl)
     : QWidget(parent, fl), Ui::expertsForm()
 {
@@ -52,6 +53,7 @@ optionsExperts::optionsExperts(QWidget* parent, Qt::WindowFlags fl)
 
     initTextPoints();
 }
+
 
 optionsExperts::~optionsExperts()
 {
