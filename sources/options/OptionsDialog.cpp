@@ -449,66 +449,47 @@ void OptionsDialog::setToGUI()
                         int tInd = ((QComboBox*)(*ivec).wg)->findText(t);
                         ((QComboBox*)(*ivec).wg)->setCurrentIndex(tInd);
                     }
-                } else {
-                    int num;
+                    break;
+                }
+                
+                int num;
 
-                    if (((QComboBox*)(*ivec).wg)->findText("") == -1) {
-                        num = (*ivec).value.toInt();
-                        ((QComboBox*)(*ivec).wg)->setCurrentIndex(num);
-                        break;
-                    }
-
-                    if ((*ivec).opttype == INTEGER) {
-                        int pos;
-
-                        num = (*ivec).value.toInt();
-
-                        if ( num == -1) {
-                            pos = ((QComboBox*)(*ivec).wg)->findText("");
-                            ((QComboBox*)(*ivec).wg)->setCurrentIndex(pos);
-                        } else {
-                            pos = ((QComboBox*)(*ivec).wg)->findText(QString::number(num));
-
-                            if (pos >= 0) {
-                                ((QComboBox*)(*ivec).wg)->setCurrentIndex(pos);
-                            } else {
-                                QString t = QString::number((*ivec).value.toInt());
-                                ((QComboBox*)(*ivec).wg)->addItem(t);
-//                                 ((QComboBox*)(*ivec).wg)->model()->sort(0);
-                                int tInd = ((QComboBox*)(*ivec).wg)->findText(t);
-                                ((QComboBox*)(*ivec).wg)->setCurrentIndex(tInd);
-                            }
-                        }
-
-                        break;
-                    }
-
-                    if ((*ivec).opttype == FLOAT) {
-                        int pos;
-
-                        // qDebug() << "set to gui" << (*ivec).idString << (*ivec).value;
-                        if ((*ivec).value.toFloat() == -1.0) {
-                            pos = ((QComboBox*)(*ivec).wg)->findText("");
-                            ((QComboBox*)(*ivec).wg)->setCurrentIndex(pos);
-                        } else {
-                            pos = ((QComboBox*)(*ivec).wg)->findText(QString::number((*ivec).value.toFloat()));
-
-                            if (pos >= 0) {
-                                ((QComboBox*)(*ivec).wg)->setCurrentIndex(pos);
-                            } else {
-                                QString t = QString::number((*ivec).value.toFloat());
-                                ((QComboBox*)(*ivec).wg)->addItem(t);
-//                                 ((QComboBox*)(*ivec).wg)->model()->sort(0);
-                                int tInd = ((QComboBox*)(*ivec).wg)->findText(t);
-                                ((QComboBox*)(*ivec).wg)->setCurrentIndex(tInd);
-                            }
-                        }
-
-                        break;
-                    }
+                if (((QComboBox*)(*ivec).wg)->findText("") == -1) {
+                    num = (*ivec).value.toInt();
+                    ((QComboBox*)(*ivec).wg)->setCurrentIndex(num);
+                    break;
                 }
 
-                break;
+                if ((*ivec).opttype == INTEGER) {
+                    int pos;
+
+                    num = (*ivec).value.toInt();
+
+                    if ( num == -1) {
+                        pos = ((QComboBox*)(*ivec).wg)->findText("");
+                        ((QComboBox*)(*ivec).wg)->setCurrentIndex(pos);
+                    } else {
+                        QString st = QString::number(num);
+                        insertInCombo(*(QComboBox*)(*ivec).wg, st);
+                    }
+
+                    break;
+                }
+
+                if ((*ivec).opttype == FLOAT) {
+                    int pos;
+
+                    // qDebug() << "set to gui" << (*ivec).idString << (*ivec).value;
+                    if ((*ivec).value.toFloat() == -1.0) {
+                        pos = ((QComboBox*)(*ivec).wg)->findText("");
+                        ((QComboBox*)(*ivec).wg)->setCurrentIndex(pos);
+                    } else {
+                        QString st = QString::number((*ivec).value.toFloat());
+                        insertInCombo(*(QComboBox*)(*ivec).wg, st);
+                    }
+
+                    break;
+                }
             }
 
             case RADIO: {
@@ -527,6 +508,7 @@ void OptionsDialog::setToGUI()
                     } else {
                         ((QLineEdit*)(*ivec).wg)->setText(QString::number((*ivec).value.toInt()));
                     }
+                    break;
                 }
 
                 if ((*ivec).opttype == FLOAT) {
@@ -535,16 +517,56 @@ void OptionsDialog::setToGUI()
                     } else {
                         ((QLineEdit*)(*ivec).wg)->setText(QString::number((*ivec).value.toFloat()));
                     }
+                    break;
                 }
 
                 if ((*ivec).opttype == TEXT) {
                     ((QLineEdit*)(*ivec).wg)->setText((*ivec).value.toString());
+                    break;
                 }
-
-                break;
             }
         }
     }
+}
+
+
+void OptionsDialog::insertInCombo( QComboBox &box, const QString &s){
+    float tmp;
+    bool conv;
+    
+    tmp = s.toFloat(&conv);
+    if (conv == false){
+        qDebug() << "convert error" << s << "to float";
+        return;
+    }
+    
+    if (box.count() < 2){
+        return;
+    }
+
+    for(int ib = 1; ib != box.count()-1; ++ib){ // the first is "space" or -1
+        float a, b;
+        a = box.itemText(ib).toFloat();
+        if (tmp < a){
+            continue;
+        }
+        b = box.itemText(ib+1).toFloat();
+        if (tmp == a){
+            box.setCurrentIndex(ib);
+            return; // exists
+        }
+        if (tmp == b){
+            box.setCurrentIndex(ib+1);
+            return; // exists
+        }
+        
+        if (tmp < b){
+            box.insertItem(ib+1, s);
+            return;
+        }
+    }
+    
+//     qDebug() << "not found???" << s;
 }
 
 

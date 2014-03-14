@@ -108,6 +108,7 @@ class OptionsDialog: public QDialog, public Ui::OptionsDialog, public cTranslato
         void switchPages(int n);
 
     private:
+        void insertInCombo( QComboBox &b, const QString &s);
         void resizeEvent(QResizeEvent* se);
 
     private:
