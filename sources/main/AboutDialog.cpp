@@ -63,11 +63,10 @@ void AboutDialog::translateDialog()
 
     label->setText(outStr);
 
-    QString l = QString().sprintf(" <a href=\"%s\">PayPal link</a>", DONATE_STR);
     QString t = "<b>" + translate(_HOW_THANK) + "</b><br><br>"
                 "- " + translate(_SHARE_LINK) + "<br>"
                 "- " + translate(_REPORT_BUG) + "<br>"
-                "- " + translate(_MAKE_DONATE) + l;
+                "- " + translate(_MAKE_DONATE) + ". " + translate(_MAKE_TRANSLATION);
 
     label_3->setText(t);
     label_3->setTextFormat(Qt::RichText);

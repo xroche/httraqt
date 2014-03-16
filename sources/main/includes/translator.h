@@ -529,7 +529,8 @@ enum TR_CONSTS {
     _UNITS, //490
     _OPEN, //491
     _PC_OFF, // 492
-    _SHUTDOWN_COUNTER // 493
+    _SHUTDOWN_COUNTER, // 493
+    _MAKE_TRANSLATION // 494
 };
 
 

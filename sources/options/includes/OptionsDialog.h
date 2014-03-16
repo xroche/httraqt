@@ -98,7 +98,6 @@ class OptionsDialog: public QDialog, public Ui::OptionsDialog, public cTranslato
         void getFromGUI();
         void initOptionsDialog();
         void setFontForWidgets(void);
-        QString autoWrap(const QString &t, const int max);
 
     private slots:
         void onHelp();
@@ -109,7 +108,6 @@ class OptionsDialog: public QDialog, public Ui::OptionsDialog, public cTranslato
 
     private:
         void insertInCombo( QComboBox &b, const QString &s);
-        void resizeEvent(QResizeEvent* se);
 
     private:
         optionsBuild*   pBuild;

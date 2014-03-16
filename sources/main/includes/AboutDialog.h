@@ -27,7 +27,6 @@
 
 class HTTraQt;
 
-#define DONATE_STR "https://www.paypal.com/cgi-bin/webscr?cmd=_xclick&business=eduard_kalinowski@yahoo.de"
 #define HTTRACK_STR "http://www.httrack.com"
 #define HTTRAQT_STR "http://httraqt.sourceforge.net"
 

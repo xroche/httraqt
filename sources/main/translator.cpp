@@ -34,7 +34,7 @@ QString cTranslator::translate( int id )
         return "";
     }
 
-    if (id >= 0 && id < (sizeof(engText) / sizeof(char*))) {
+    if ((id >= 0) && (id < (int)(sizeof(engText) / sizeof(char*)))) {
         m = QString(engText[id]);
 
         if (id == 383 || id == 401) {
@@ -528,7 +528,7 @@ QString cTranslator::engText[] = {
     "How You can thank a developer:", // 454
     "Share the link to this program or to this project", // 455
     "Report to developer about bugs or mistakes in the program", // 456
-    "Make a donation, click:", // 457
+    "Donate", // 457
     "\n(Please notify us of any bug or problem)\n\nDevelopment:\n"
     "Interface (Windows): Xavier Roche\nInterface (Qt4/Qt5 based): Eduard Kalinowski\nSpider: Xavier Roche\n"
     "JavaParserClasses: Yann Philippot\n\n(C)1998-2003 Xavier Roche and other contributors\n"
@@ -568,6 +568,7 @@ QString cTranslator::engText[] = {
     "Open", // 491
     "PC off when finished", // 492
     "Shutdown counter (minutes)", // 493
+    "Make or correct translation", // 494
     ""
 };
 

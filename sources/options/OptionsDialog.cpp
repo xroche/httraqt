@@ -85,11 +85,9 @@ OptionsDialog::OptionsDialog(QWidget* parent, Qt::WindowFlags fl)
 
     QSettings s(QSettings::UserScope, "KarboSoft", "HTTraQt");
     QPoint pos = s.value("posSettings", QPoint(200, 200)).toPoint();
-    QSize size = s.value("sizeSettings", QSize(830, 480)).toSize();
+    QSize size = s.value("sizeSettings", QSize(700, 550)).toSize();
     resize(size);
     move(pos);
-
-    //      connect(gridWidget, SIGNAL(resizeEvent()), this, SLOT(onOk()));
 
     connect(buttonOk, SIGNAL(clicked()), this, SLOT(onOk()));
     connect(buttonCancel, SIGNAL(clicked()), this, SLOT(reject()));
@@ -132,58 +130,6 @@ OptionsDialog::~OptionsDialog()
 }
 
 
-void OptionsDialog::resizeEvent(QResizeEvent* se)
-{
-    // QSize s = gridWidget->sizeHint();
-
-    for (int i = 0; i < OPTION_SITES; i++) {
-        pages[i]->adjustSize();
-    }
-
-    QVector<trWidgets>::iterator ivec;
-
-    for (ivec = _tabTextInfos.begin(); ivec != _tabTextInfos.end(); ++ivec) {
-        switch ((*ivec).wtype) {
-            case LABEL: {
-                if((*ivec).gui_ID != -1) {
-                    QString t = autoWrap(translate((*ivec).gui_ID), ((QLabel*)(*ivec).wg)->width() / 10.0); // autowrap
-                    //                     ((QLabel*)(*ivec).wg)->update();
-                    //                     qDebug() << "LABEL" << ((QLabel*)(*ivec).wg)->width();
-                    ((QLabel*)(*ivec).wg)->setText(t);
-                }
-
-                break;
-            }
-
-            case CHECKBOX: {
-                if((*ivec).gui_ID != -1) {
-                    QString t = autoWrap(translate((*ivec).gui_ID), ((QCheckBox*)(*ivec).wg)->width() / 10.0); // autowrap
-                    //                     ((QCheckBox*)(*ivec).wg)->update();
-                    //                     qDebug() << "CHECKBOX" << ((QCheckBox*)(*ivec).wg)->width();
-                    ((QCheckBox*)(*ivec).wg)->setText(t);
-                }
-
-                break;
-            }
-
-            case RADIO: {
-                if((*ivec).gui_ID != -1) {
-                    QString t = autoWrap(translate((*ivec).gui_ID), ((QRadioButton*)(*ivec).wg)->width() / 10.0); // autowrap
-                    //                     ((QRadioButton*)(*ivec).wg)->update();
-                    //                     qDebug() << "RADIO" << ((QRadioButton*)(*ivec).wg)->width();
-                    ((QRadioButton*)(*ivec).wg)->setText(t);
-                }
-
-                break;
-            }
-
-        }
-    }
-
-    QDialog::resizeEvent(se);
-}
-
-
 void OptionsDialog::setFontForWidgets(void)
 {
     QFont f = parent->sysFont;
@@ -201,10 +147,6 @@ void OptionsDialog::setFontForWidgets(void)
     pLog->setFont(f);
     pSpider->setFont(f);
     pMime->setFont(f);
-
-    QString sSheet = QString().sprintf("font-size: %dpt", parent->fontSize + 4);
-
-//     labelMain->setStyleSheet(sSheet);
 }
 
 
@@ -328,50 +270,6 @@ void OptionsDialog::getFromGUI()
 }
 
 
-QString OptionsDialog::autoWrap(const QString &t, const int max)
-{
-    QString res;
-    QString tmp = t;
-
-    //     if (max == NOWRAP ) {
-    //         return tmp;
-    //     }
-
-    tmp.replace("\n", " ");
-    int pos;
-
-    if (t.length() == 0) {
-        return "";
-    }
-
-    if (t.length() < max) {
-        return tmp;
-    }
-
-    pos = tmp.lastIndexOf(" ", max);
-
-    if (pos <= 0 ) {
-        return tmp;
-    }
-
-    while (pos > 0) {
-        //         if (pos > 0){
-        res += tmp.left(pos) + "\n";
-        tmp = tmp.mid(pos + 1);
-        //         }
-        //         res += "\n";
-        pos = tmp.lastIndexOf(" ", max);
-
-        if (pos < 0) {
-            res += tmp;
-            break;
-        }
-    };
-
-    return res;
-}
-
-
 void OptionsDialog::setToGUI()
 {
     QVector<trWidgets>::iterator ivec;
@@ -380,10 +278,9 @@ void OptionsDialog::setToGUI()
         switch ((*ivec).wtype) {
             case LABEL: {
                 if((*ivec).gui_ID != -1) {
-                    QString t = autoWrap(translate((*ivec).gui_ID), ((QLabel*)(*ivec).wg)->width() / 10); // autowrap
-                    ((QLabel*)(*ivec).wg)->setText(t);
+                    ((QLabel*)(*ivec).wg)->setText(translate((*ivec).gui_ID).replace("\n", " "));
                 } else {
-                    ((QLabel*)(*ivec).wg)->setText(translate((*ivec).value.toInt()));
+                    ((QLabel*)(*ivec).wg)->setText(translate((*ivec).value.toInt()).replace("\n", " "));
                 }
 
                 break;
@@ -404,8 +301,7 @@ void OptionsDialog::setToGUI()
 
             case CHECKBOX: {
                 if((*ivec).gui_ID != -1) {
-                    QString t = autoWrap(translate((*ivec).gui_ID), ((QCheckBox*)(*ivec).wg)->width() / 10); // autowrap
-                    ((QCheckBox*)(*ivec).wg)->setText(t);
+                    ((QCheckBox*)(*ivec).wg)->setText(translate((*ivec).gui_ID).replace("\n", " "));
                 }
 
                 if ((*ivec).opttype != TEXT) {
@@ -445,7 +341,6 @@ void OptionsDialog::setToGUI()
                     } else {
                         QString t = (*ivec).value.toString();
                         ((QComboBox*)(*ivec).wg)->addItem(t);
-//                         ((QComboBox*)(*ivec).wg)->model()->sort(0);
                         int tInd = ((QComboBox*)(*ivec).wg)->findText(t);
                         ((QComboBox*)(*ivec).wg)->setCurrentIndex(tInd);
                     }
@@ -494,8 +389,7 @@ void OptionsDialog::setToGUI()
 
             case RADIO: {
                 if((*ivec).gui_ID != -1) {
-                    QString t = autoWrap(translate((*ivec).gui_ID), ((QRadioButton*)(*ivec).wg)->width() / 10); // autowrap
-                    ((QRadioButton*)(*ivec).wg)->setText(t);
+                    ((QRadioButton*)(*ivec).wg)->setText(translate((*ivec).gui_ID).replace("\n", " "));
                 }
 
                 break;
@@ -565,8 +459,6 @@ void OptionsDialog::insertInCombo( QComboBox &box, const QString &s){
             return;
         }
     }
-    
-//     qDebug() << "not found???" << s;
 }
 
 
@@ -587,7 +479,6 @@ void OptionsDialog::switchPages(int n)
     for (int i = 0; i < OPTION_SITES; i++) {
         if (i == n) {
             pages[i]->show();
-            //             pages[i]->adjustSize();
             continue;
         }
 
@@ -614,7 +505,7 @@ void OptionsDialog::onOk()
 {
     getFromGUI();
     parent->writeSettings(false); // project settings
-
+    
     reject();
 }
 

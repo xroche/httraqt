@@ -255,6 +255,8 @@ void OptionsTab::onSetOptions()
     OptionsDialog *oDia = new OptionsDialog(parent);
     //     oDia->setFont(parent->systemFont);
     oDia->exec();
+    
+    delete oDia;
 }
 
 
