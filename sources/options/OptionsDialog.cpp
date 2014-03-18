@@ -167,9 +167,7 @@ void OptionsDialog::initOptionsDialog()
 
 void OptionsDialog::getFromGUI()
 {
-    QVector<trWidgets>::iterator ivec;
-
-    for (ivec = _tabTextInfos.begin(); ivec != _tabTextInfos.end(); ++ivec) {
+    for (QVector<trWidgets>::iterator ivec = _tabTextInfos.begin(); ivec != _tabTextInfos.end(); ++ivec) {
          switch ((*ivec).wtype) {
             case CHECKBOX:
                 (*ivec).value = ((QCheckBox*)(*ivec).wg)->isChecked() ? 1 : 0;
@@ -272,9 +270,7 @@ void OptionsDialog::getFromGUI()
 
 void OptionsDialog::setToGUI()
 {
-    QVector<trWidgets>::iterator ivec;
-
-    for (ivec = _tabTextInfos.begin(); ivec != _tabTextInfos.end(); ++ivec) {
+    for (QVector<trWidgets>::iterator ivec = _tabTextInfos.begin(); ivec != _tabTextInfos.end(); ++ivec) {
         switch ((*ivec).wtype) {
             case LABEL: {
                 if((*ivec).gui_ID != -1) {
@@ -424,7 +420,8 @@ void OptionsDialog::setToGUI()
 }
 
 
-void OptionsDialog::insertInCombo( QComboBox &box, const QString &s){
+void OptionsDialog::insertInCombo( QComboBox &box, const QString &s)
+{
     float tmp;
     bool conv;
     

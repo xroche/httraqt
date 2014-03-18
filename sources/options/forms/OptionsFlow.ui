@@ -34,7 +34,7 @@
      <property name="sizeHint" stdset="0">
       <size>
        <width>20</width>
-       <height>88</height>
+       <height>67</height>
       </size>
      </property>
     </spacer>
@@ -317,7 +317,7 @@
      <property name="sizeHint" stdset="0">
       <size>
        <width>20</width>
-       <height>87</height>
+       <height>67</height>
       </size>
      </property>
     </spacer>
