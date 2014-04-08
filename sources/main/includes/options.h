@@ -37,6 +37,7 @@
 #define INTEGER  2
 #define TEXT     3
 #define FLOAT    4
+#define NONZERO  0x80
 
 
 

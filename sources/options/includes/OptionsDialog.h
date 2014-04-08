@@ -72,7 +72,6 @@ struct trWidgets {
 #define TEXTEDIT 8
 
 
-
 class optionsBuild;
 class optionsBrowser;
 class optionsFlow;
