@@ -21,6 +21,7 @@ export ARTISTIC_STYLE_OPTIONS="\
 --break-blocks \
 --pad-oper \
 --add-brackets \
+--align-reference=name \
 --convert-tabs \
 --formatted \
 --lineend=linux"

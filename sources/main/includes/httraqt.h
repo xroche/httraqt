@@ -220,9 +220,9 @@ class HTTraQt: public QMainWindow, public Ui::MainWindow, public cTranslator, pu
         QString sizeToText(qint64 s);
         void gOptions(bool d);
         QString getLocaleString();
-        int  removeFolder(QDir & dir);
-        bool getStrOption(const QString optName, QString& ret);
-        bool getIntOption(const QString optName, int& ret);
+        int  removeFolder(QDir &dir);
+        bool getStrOption(const QString optName, QString &ret);
+        bool getIntOption(const QString optName, int &ret);
         void createActions();
         void createToolBars();
         void createStatusBar();

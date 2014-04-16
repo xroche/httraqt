@@ -240,7 +240,7 @@ void NewProjTab::projectInfoEntered()
     editedName = temp;
 }
 
-void NewProjTab::selectProj(const QString& name)
+void NewProjTab::selectProj(const QString &name)
 {
     int pos = comboProjName->findText(name);
 

@@ -43,7 +43,7 @@ class optionsBrowser : public QWidget, private Ui::browserForm
     public slots:
         /*$PUBLIC_SLOTS$*/
     protected:
-        void selectOnCombo(QComboBox& cb, QStringList& sl, QString vari);
+        void selectOnCombo(QComboBox &cb, QStringList &sl, QString vari);
 
     protected:
         /*$PROTECTED_FUNCTIONS$*/

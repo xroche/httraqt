@@ -26,7 +26,7 @@ ConfirmTab::ConfirmTab(QWidget *parent, Qt::WindowFlags fl) : QWidget(parent, fl
     setupUi(this);
 
     this->parent = static_cast<HTTraQt*>(parent);
-    
+
     lineEditCounter->setText("5");
 
     connect(radioSave, SIGNAL(toggled(bool)), this, SLOT(onRadio(bool)));

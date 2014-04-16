@@ -37,7 +37,7 @@ class NewProjTab : public QWidget, public Ui::NewProjTab, public cTranslator
         void translateTab();
         bool testIt();
         void rebuildDirList();
-        void selectProj(const QString& name);
+        void selectProj(const QString &name);
         /*$PUBLIC_FUNCTIONS$*/
 
     protected:

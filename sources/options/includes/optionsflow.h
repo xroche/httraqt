@@ -44,7 +44,7 @@ class optionsFlow : public QWidget, private Ui::flowForm
         /*$PUBLIC_SLOTS$*/
 
     protected:
-        void selectOnCombo(QComboBox& cb, QStringList& sl, QString vari);
+        void selectOnCombo(QComboBox &cb, QStringList &sl, QString vari);
 
     protected:
         /*$PROTECTED_FUNCTIONS$*/

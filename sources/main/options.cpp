@@ -29,7 +29,7 @@
 QMap<QString, OptStruct> cOptions::prOptions;
 
 
-void cOptions::SetProfile(const QString& variName, float val)
+void cOptions::SetProfile(const QString &variName, float val)
 {
     if (variName.length() < 1) {
         return;
@@ -47,7 +47,7 @@ void cOptions::SetProfile(const QString& variName, float val)
 }
 
 
-void cOptions::SetProfile(const QString& variName, int val)
+void cOptions::SetProfile(const QString &variName, int val)
 {
     if (variName.length() < 1) {
         return;
@@ -65,7 +65,7 @@ void cOptions::SetProfile(const QString& variName, int val)
 }
 
 
-void  cOptions::SetProfile(const QString& variName, const QString &val)
+void  cOptions::SetProfile(const QString &variName, const QString &val)
 {
     if (variName.length() < 1) {
         return;
@@ -83,7 +83,7 @@ void  cOptions::SetProfile(const QString& variName, const QString &val)
 }
 
 
-void cOptions::GetProfile(const QString& variName, float &val)
+void cOptions::GetProfile(const QString &variName, float &val)
 {
     if (variName.length() < 1) {
         return;
@@ -100,7 +100,7 @@ void cOptions::GetProfile(const QString& variName, float &val)
 }
 
 
-void cOptions::GetProfile(const QString& variName, int &val)
+void cOptions::GetProfile(const QString &variName, int &val)
 {
     if (variName.length() < 1) {
         return;
@@ -117,7 +117,7 @@ void cOptions::GetProfile(const QString& variName, int &val)
 }
 
 
-void cOptions::GetProfile(const QString& variName, QString &val)
+void cOptions::GetProfile(const QString &variName, QString &val)
 {
     if (variName.length() < 1) {
         return;
@@ -201,7 +201,7 @@ void cOptions::StripControls(QString &st)
 
 
 // Ecriture profiles
-void cOptions::profile_code(QString& from)
+void cOptions::profile_code(QString &from)
 {
     from.replace("%%", "%");    // delete double entries
     from.replace("\n\n", "\n");    // delete double entries
@@ -212,7 +212,7 @@ void cOptions::profile_code(QString& from)
 }
 
 
-void cOptions::profile_decode(QString& from)
+void cOptions::profile_decode(QString &from)
 {
     from.replace("%0d%0a", "\n");
     from.replace("%0d", "\n");
@@ -1037,7 +1037,7 @@ QString cOptions::cmdArgumentsOptions(int num)
 
 void cOptions::initOptions()
 {
-//     QMap<QString, OptStruct> m;
+    //     QMap<QString, OptStruct> m;
     prOptions[ "Near" ] = (OptStruct) {
         INTEGER, 1
     };

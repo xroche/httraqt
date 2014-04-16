@@ -55,13 +55,13 @@ class cOptions
         void loadOptions(QSettings *s);
         void saveOptions(QSettings *s, bool gl);
 
-        void SetProfile(const QString& variName, float val);
-        void SetProfile(const QString& variName, int val);
-        void SetProfile(const QString& variName, const QString &val);
+        void SetProfile(const QString &variName, float val);
+        void SetProfile(const QString &variName, int val);
+        void SetProfile(const QString &variName, const QString &val);
 
-        void GetProfile(const QString& variName, int &val);
-        void GetProfile(const QString& variName, float &val);
-        void GetProfile(const QString& variName, QString &val);
+        void GetProfile(const QString &variName, int &val);
+        void GetProfile(const QString &variName, float &val);
+        void GetProfile(const QString &variName, QString &val);
 
         QString cmdArgumentsOptions(int num);
         void    getOptStruct(httrackp *opt);
@@ -75,9 +75,9 @@ class cOptions
         QString currentAppDir;
 
     private:
-        void StripControls(QString& st);
-        void profile_code(QString& from);
-        void profile_decode(QString& from);
+        void StripControls(QString &st);
+        void profile_code(QString &from);
+        void profile_decode(QString &from);
 };
 
 

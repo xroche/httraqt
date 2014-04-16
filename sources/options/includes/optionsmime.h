@@ -44,7 +44,7 @@ class optionsMime : public QWidget, private Ui::mimeForm
         /*$PUBLIC_SLOTS$*/
 
     protected:
-        void selectOnCombo(QComboBox& cb, QStringList& sl, QString vari);
+        void selectOnCombo(QComboBox &cb, QStringList &sl, QString vari);
 
     protected:
         /*$PROTECTED_FUNCTIONS$*/
