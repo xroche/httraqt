@@ -292,7 +292,7 @@ void cOptions::getOptStruct(httrackp *g_opt)
     opt->rateout = -1;
     opt->maxtime = -1;
     //     opt->check_type = 0;
-    opt->mms_maxtime = -1;
+//     opt->mms_maxtime = -1;
     opt->maxrate = -1;
     StringClear(opt->user_agent);
     opt->retry = -1;
