@@ -28,10 +28,13 @@
 class cTranslator
 {
     public:
+        bool loadTranslation(const QString fname);
+    public:
         static QString translate(int id);
-
-    private:
         static QString engText[500];
+        
+    private:
+        static QStringList translateTable;        
 };
 
 

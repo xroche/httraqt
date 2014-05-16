@@ -19,12 +19,97 @@
  ***************************************************************************/
 
 #include <QDir>
-
+#include <QString>
+#include <QStringList>
 
 #include "includes/translator.h"
 #include "includes/httraqt.h"
 
 extern HTTraQt* mainWidget;
+
+QStringList cTranslator::translateTable;
+
+bool cTranslator::loadTranslation(const QString fname)
+{
+    QFile langFile(fname);
+    
+    translateTable.clear();
+
+    if (!langFile.open(QIODevice::ReadOnly)) {
+        return false;
+    }
+    
+    QTextStream stream(&langFile);
+    stream.setCodec("UTF-8");
+
+    QString ll = stream.readLine();
+
+    if (ll.length() > 0) {
+        ll.remove("\n");
+    }
+
+    if (ll == "LANGUAGE_NAME") {
+        translateTable << ll;
+    } else {
+        MessageBox::exec(translate(_FILEERR), "File is not a language file!", QMessageBox::Warning);
+
+        langFile.close();
+        return (false);
+    }
+
+    while (!stream.atEnd()) {
+        ll = stream.readLine();
+
+        if (ll.length() > 0) {
+            ll.remove("\n");
+        }
+
+        if (ll.length() == 0) { // english original text not found
+            ll = stream.readLine();
+
+            if (stream.atEnd() == true) {
+                break;
+            } else {
+                continue;
+            }
+        }
+
+        if (ll.length() > 0) {
+            ll.replace( "\\r\\n", "\n");
+            ll.replace( "\\n", "\n");
+            ll.replace( "\\\\", "/");
+            ll.replace( "&amp;", "&");
+            ll.replace( "&gt;", ">");
+            ll.replace( "&lt;", "<");
+        }
+
+        if (ll.indexOf(QRegExp("t[0-9]{3}=")) == 0) {
+            qDebug() << "neues format";
+//             dictFormat = 2; // new format
+        }
+
+        if (ll.length() > 0) {
+            if (ll.indexOf("C:/") >= 0) {
+                ll.replace("C:/", QString(QDir::homePath() + "/"));
+            }
+
+            if (ll.indexOf("c:/") >= 0) {
+                ll.replace("c:/", QString(QDir::homePath() + "/"));
+            }
+
+            if (ll.indexOf("%HOME%") >= 0) {
+                ll.replace("%HOME%", QString(QDir::homePath() + "/"));
+            }
+        }
+
+        translateTable << ll;
+    }
+
+    langFile.close();
+
+    return (true);
+}
+
 
 QString cTranslator::translate( int id )
 {
@@ -42,11 +127,11 @@ QString cTranslator::translate( int id )
         }
     }
 
-    if (mainWidget->translateTable.size() == 0) {
+    if (translateTable.size() == 0) {
         return m;
     }
 
-    for (QStringList::Iterator iter = mainWidget->translateTable.begin(); iter != mainWidget->translateTable.end(); ++iter) {
+    for (QStringList::Iterator iter = translateTable.begin(); iter != translateTable.end(); ++iter) {
         if (m == (*iter)) {
             iter++;
 

@@ -216,7 +216,7 @@ class HTTraQt: public QMainWindow, public Ui::MainWindow, public cTranslator, pu
         void hibernate();
         void createTrayIcon();
         void renameOldToNew();
-        void convertTranslateFile();
+        void convertTranslateFiles();
         QString sizeToText(qint64 s);
         void gOptions(bool d);
         QString getLocaleString();
@@ -256,7 +256,7 @@ class HTTraQt: public QMainWindow, public Ui::MainWindow, public cTranslator, pu
         QMenu *langMenu;
         QAction* restAct;
         QActionGroup* langGroup;
-        int dictFormat; // 0 no file, 1 old, 2 new
+//         int dictFormat; // 0 no file, 1 old, 2 new
         // System tray icon
         bool verbose;
         bool pcShutdown;
@@ -270,7 +270,6 @@ class HTTraQt: public QMainWindow, public Ui::MainWindow, public cTranslator, pu
         short argc;
         QProcess* process;
         QString cmdOpt;
-        QStringList translateTable;
         // flag de termination
         int termine;
         static int arretbrutal;
