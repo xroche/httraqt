@@ -452,7 +452,7 @@ HTTraQt::HTTraQt(QWidget* parent, Qt::WindowFlags flags)
 
     // this function i need only for converting! normally is disabled
     // old help file format -> new
-//     convertTranslateFiles();
+    convertTranslateFiles();
 
     buttonsWidget = new buttonPanel(this);
     gridLayoutB->addWidget(buttonsWidget);
@@ -2112,36 +2112,47 @@ void HTTraQt::convertTranslateFiles()
         
         // #ifdef TRANSLATE_FILE
         QFile langTrFile(lngDirName + (*iL) + ".new");
-        bool trBeg = false;
+    
 
         if (langTrFile.open(QIODevice::WriteOnly)) {
+            bool trBeg = false;
             QTextStream streamOutput(&langTrFile);
             streamOutput.setCodec("UTF-8");
-            
-            QString line;
 
-            if (trBeg == false) {
+            while (trBeg == false) {
+                QString line;
                 line = streamInput.readLine();
                 if (line.length()> 0) {
-                    if (line.indexOf("OK") == 0) { // beg of translations detected
+                    if (line.indexOf("OK") == 0 || line.indexOf("Ok") == 0) { // beg of translations detected
                         trBeg = true;
+                        break;
                     }
                     else{
                         streamOutput << line << "\r\n";
                     }
                 }
             }
-            else {
+            
+            if (trBeg == true) {
                 for (int i = 0; engText[i] != ""; i++) {
-                    streamOutput << QString().sprintf("t%03d=", i) << translate(i) << "\r\n";
+                    QString ll = translate(i);
+                    if (ll.length() > 0) {
+                        ll.replace( "\n", "\\r\\n");
+                        ll.replace( "\n", "\\n");
+                        ll.replace( "/", "\\\\");
+                        ll.replace( "&", "&amp;");
+                        ll.replace( ">", "&gt;");
+                        ll.replace( "<", "&lt;");
+                        streamOutput << QString().sprintf("t%03d=", i) << ll << "\r\n";
+                    }
                 }
             }
-
-            langTrFile.close();
-            fLang.close();
         } else {
             qDebug() << "cannot open" <<  langTrFile.fileName();
         }
+        
+        langTrFile.close();
+        fLang.close();
     }
 }
 

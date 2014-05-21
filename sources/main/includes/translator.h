@@ -22,7 +22,8 @@
 #define LANGUAGE_HEADER
 
 #include <QString>
-#include <QStringList>
+#include <QVector>
+// #include <QStringList>
 
 // QString translateString(const QString& id);
 class cTranslator
@@ -32,9 +33,11 @@ class cTranslator
     public:
         static QString translate(int id);
         static QString engText[500];
+private:
+        QString convertString(const QString &s);
         
     private:
-        static QStringList translateTable;        
+        static QVector<QString> translateTable;        
 };
 
 
