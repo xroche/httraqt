@@ -38,6 +38,8 @@ bool cTranslator::loadTranslation(const QString fname)
         return false;
     }
     
+    qDebug() << fname;
+    
     QTextStream stream(&langFile);
     stream.setCodec("UTF-8");
 
@@ -98,65 +100,7 @@ bool cTranslator::loadTranslation(const QString fname)
             if (found == false){
                 qDebug() << "no translation found" << llEng;
             }
-//             translateTable[num] = llTranslate;
         }
-#if 0
-        QString llTranslate = "";
-
-        if (llEng.length() > 0) {
-            llEng.remove("\n");
-        }
-
-        if (llEng.length() == 0) { // english original text not found
-            llTranslate = stream.readLine();
-
-            if (stream.atEnd() == true) {
-                break;
-            } else {
-                continue;
-            }
-        }
-
-        if (llTranslate.length() == 0){
-            continue;
-        }
-        
-        if (llTranslate.length() > 0) {
-            llTranslate.replace( "\\r\\n", "\n");
-            llTranslate.replace( "\\n", "\n");
-            llTranslate.replace( "\\\\", "/");
-            llTranslate.replace( "&amp;", "&");
-            llTranslate.replace( "&gt;", ">");
-            llTranslate.replace( "&lt;", "<");
-        }
-         
-        if (llTranslate.length() == 0){
-            continue;
-        }
-
-        if (llTranslate.indexOf(QRegExp("t[0-9]{3}=")) == 0) {
-            qDebug() << "neues format";
-            do{
-            }while (!stream.atEnd());
-            break;
-//             dictFormat = 2; // new format
-        }
-        else{
-            if (llTranslate.indexOf("C:/") >= 0) {
-                llTranslate.replace("C:/", QString(QDir::homePath() + "/"));
-            }
-
-            if (llTranslate.indexOf("c:/") >= 0) {
-                llTranslate.replace("c:/", QString(QDir::homePath() + "/"));
-            }
-
-            if (llTranslate.indexOf("%HOME%") >= 0) {
-                llTranslate.replace("%HOME%", QString(QDir::homePath() + "/"));
-            }
-        }
-
-        translateTable << llTranslate;
-#endif
     }
 
     langFile.close();
@@ -175,6 +119,9 @@ QString cTranslator::convertString(const QString &s)
         res.replace( "&amp;", "&");
         res.replace( "&gt;", ">");
         res.replace( "&lt;", "<");
+    }
+    if (res.length() == 0){
+        return res;
     }
     if (res.indexOf("C:/") >= 0) {
         res.replace("C:/", QString(QDir::homePath() + "/"));

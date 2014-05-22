@@ -452,7 +452,7 @@ HTTraQt::HTTraQt(QWidget* parent, Qt::WindowFlags flags)
 
     // this function i need only for converting! normally is disabled
     // old help file format -> new
-    convertTranslateFiles();
+//     convertTranslateFiles();
 
     buttonsWidget = new buttonPanel(this);
     gridLayoutB->addWidget(buttonsWidget);
