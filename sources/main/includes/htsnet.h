@@ -248,7 +248,7 @@ struct SOCaddr {
 #endif
 
 #if 0
-// we don't need it 
+// we don't need it
 /* Buffer structure to copy various hostent structures */
 #ifndef HTS_DEF_FWSTRUCT_t_fullhostent
 #define HTS_DEF_FWSTRUCT_t_fullhostent

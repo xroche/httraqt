@@ -452,7 +452,7 @@ HTTraQt::HTTraQt(QWidget* parent, Qt::WindowFlags flags)
 
     // this function i need only for converting! normally is disabled
     // old help file format -> new
-//     convertTranslateFiles();
+    //     convertTranslateFiles();
 
     buttonsWidget = new buttonPanel(this);
     gridLayoutB->addWidget(buttonsWidget);
@@ -1390,10 +1390,10 @@ QString HTTraQt::getLocaleString()
     QLocale lSys = QLocale::system();
 
     switch (lSys.language()) {
-         case QLocale::Byelorussian:
+        case QLocale::Byelorussian:
             res = "Belarussian";
             break;
-            
+
         case QLocale::Bulgarian:
             res = "Bulgarian";
             break;
@@ -1922,7 +1922,7 @@ bool HTTraQt::readLangDir()
     QDir dir;
     dirsLang << "/usr/share/httraqt/" << "/usr/local/share/httraqt/" << currentAppDir;
 
-//     dictFormat = 0;
+    //     dictFormat = 0;
 
     foreach(QString entry, dirsLang) {
         lngDirName = entry + "/lang/";
@@ -2096,23 +2096,23 @@ void HTTraQt::convertTranslateFiles()
     QStringList fList = dir.entryList(QStringList("*.utf"));
 
     for (QStringList::Iterator iL = fList.begin(); iL != fList.end(); iL++) {
-        if (loadTranslation(lngDirName + *iL) == false){
+        if (loadTranslation(lngDirName + *iL) == false) {
             continue;
         }
 
         QFile fLang(lngDirName + *iL);
         QTextStream streamInput;
+
         if (fLang.open(QIODevice::ReadOnly)) {      //wird eingelesen
             streamInput.setDevice(&fLang);
             streamInput.setCodec("UTF-8");
-        }
-        else{
+        } else {
             continue;
         }
-        
+
         // #ifdef TRANSLATE_FILE
         QFile langTrFile(lngDirName + (*iL) + ".new");
-    
+
 
         if (langTrFile.open(QIODevice::WriteOnly)) {
             bool trBeg = false;
@@ -2122,20 +2122,21 @@ void HTTraQt::convertTranslateFiles()
             while (trBeg == false) {
                 QString line;
                 line = streamInput.readLine();
-                if (line.length()> 0) {
+
+                if (line.length() > 0) {
                     if (line.indexOf("OK") == 0 || line.indexOf("Ok") == 0) { // beg of translations detected
                         trBeg = true;
                         break;
-                    }
-                    else{
+                    } else {
                         streamOutput << line << "\r\n";
                     }
                 }
             }
-            
+
             if (trBeg == true) {
                 for (int i = 0; engText[i] != ""; i++) {
                     QString ll = translate(i);
+
                     if (ll.length() > 0) {
                         ll.replace( "\n", "\\r\\n");
                         ll.replace( "\n", "\\n");
@@ -2150,7 +2151,7 @@ void HTTraQt::convertTranslateFiles()
         } else {
             qDebug() << "cannot open" <<  langTrFile.fileName();
         }
-        
+
         langTrFile.close();
         fLang.close();
     }
@@ -2363,7 +2364,7 @@ bool HTTraQt::getLangTable()
 
         return (false);
     }
-    
+
     return loadTranslation(langDir + fileLang);
 }
 

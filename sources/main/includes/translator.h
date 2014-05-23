@@ -33,11 +33,11 @@ class cTranslator
     public:
         static QString translate(int id);
         static QString engText[500];
-private:
-        QString convertString(const QString &s);
-        
     private:
-        static QVector<QString> translateTable;        
+        QString convertString(const QString &s);
+
+    private:
+        static QVector<QString> translateTable;
 };
 
 

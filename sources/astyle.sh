@@ -26,9 +26,12 @@ export ARTISTIC_STYLE_OPTIONS="\
 --formatted \
 --lineend=linux"
 
-astyle $ARTISTIC_STYLE_OPTIONS $(find . -name "*.cpp")
-astyle $ARTISTIC_STYLE_OPTIONS $(find . -name "*.c")
-astyle $ARTISTIC_STYLE_OPTIONS $(find . -name "*.h")
+for i in $(find . -type f \( -name "*.cpp" -or -name "*.c"  -or -name "*.h" \));
+do
+    astyle $ARTISTIC_STYLE_OPTIONS "$i";
+done
 
-rm -if $(find . -name "*.orig")
-rm -if $(find . -name "*~")
+for i in $(find . -type f \( -name "*.orig" -or -name "*~" \));
+do
+    rm -if "$i";
+done
