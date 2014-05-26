@@ -522,16 +522,16 @@ N# connections
 Anzahl Verbindungen
 Abandon host if error
 Host bei Fehler aufgeben
-Minimum transfer rate (B/s)
-Minimale Übertragungsrate (B/s)
+Minimum transfer rate
+Minimale Übertragungsrate
 Abandon host if too slow
 Host aufgeben, wenn zu langsam
 Configure
 Konfigurieren
 Use proxy for ftp transfers
 Proxy für FTP-Übertragungen nutzen
-TimeOut(s)
-Timeout(s)
+TimeOut
+Timeout
 Persistent connections (Keep-Alive)
 Verbindungen halten (Keep-alive)
 Reduce connection time and type lookup time using persistent connections
@@ -540,7 +540,7 @@ Retries
 Wiederholungen
 Size limit
 Größenbegrenzung
-Max size of any HTML file (B)
+Max size of any HTML file
 Max. Anzahl Bytes von HTML-Dateien
 Max size of any non-HTML file
 Max. Größe einer Nicht-HTML-Datei

@@ -2140,7 +2140,10 @@ void HTTraQt::convertTranslateFiles()
                     if (ll.length() > 0) {
                         ll.replace( "\n", "\\r\\n");
                         ll.replace( "\n", "\\n");
+                        ll.replace( "\t", "\\t");
+#ifndef __WIN32__
                         ll.replace( "/", "\\\\");
+#endif
                         ll.replace( "&", "&amp;");
                         ll.replace( ">", "&gt;");
                         ll.replace( "<", "&lt;");

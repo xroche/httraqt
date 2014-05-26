@@ -512,16 +512,16 @@ N# connections
 N# bağlantı
 Abandon host if error
 Eğer hata oluşursa sunucuyu bırak
-Minimum transfer rate (B/s)
-Minimum transfer hızı (B/s)
+Minimum transfer rate
+Minimum transfer hızı
 Abandon host if too slow
 Eğer sunucu çok yavaşsa bırak
 Configure
 Yapılandır
 Use proxy for ftp transfers
 FTP transfeleri için vekil sunucu kullan
-TimeOut(s)
-Zaman Aşımı(s)
+TimeOut
+Zaman Aşımı
 Persistent connections (Keep-Alive)
 Aktif tutulan bağlantılar (Sürekli)
 Reduce connection time and type lookup time using persistent connections
@@ -530,8 +530,8 @@ Retries
 Tekrar Deneme
 Size limit
 Boyut sınırı
-Max size of any HTML file (B)
-HTML dosyaları için maksimum boyut (B)
+Max size of any HTML file
+HTML dosyaları için maksimum boyut
 Max size of any non-HTML file
 HTML olmayan dosyalar için maksimum boyut)
 Max site size

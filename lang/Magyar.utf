@@ -510,15 +510,15 @@ N# connections
 Csatlakozások száma
 Abandon host if error
 Hiba esetén leválik a kiszolgálóról
-Minimum transfer rate (B/s)
-Minimális átviteli sebesség (B/s)
+Minimum transfer rate
+Minimális átviteli sebesség
 Abandon host if too slow
 Leválik a kiszolgálóról, ha túl lassú
 Configure
 Beállítás
 Use proxy for ftp transfers
 Proxy használata FTP átvitelekhez
-TimeOut(s)
+TimeOut
 Időtúllépés
 Persistent connections (Keep-Alive)
 Folytonos kapcsolatok (Életben tartás)
@@ -528,8 +528,8 @@ Retries
 Próbák száma
 Size limit
 Mérethatár
-Max size of any HTML file (B)
-Bármilyen HTML fájl (B) max. mérete
+Max size of any HTML file
+Bármilyen HTML fájl max. mérete
 Max size of any non-HTML file
 Bármilyen nem HTML-fájl max. mérete
 Max site size

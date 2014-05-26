@@ -512,15 +512,15 @@ N# connections
 Počet spojení
 Abandon host if error
 V prípade chyby opusti zdroj
-Minimum transfer rate (B/s)
-Minimálna úroveň sahovania (B/s)
+Minimum transfer rate
+Minimálna úroveň sahovania
 Abandon host if too slow
 Opusti zdroj, ak je prenos príli pomalý
 Configure
 Konfigurova
 Use proxy for ftp transfers
 Pre prenosy cez ftp poui proxy
-TimeOut(s)
+TimeOut
 Interval(y) čakania
 Persistent connections (Keep-Alive)
 Trvalé spojenie (Udržať-živé)
@@ -530,8 +530,8 @@ Retries
 Opätovné pokusy
 Size limit
 Limity vežkosti
-Max size of any HTML file (B)
-Maximálna vežkos jednotlivého HTML súboru (B)
+Max size of any HTML file
+Maximálna vežkos jednotlivého HTML súboru
 Max size of any non-HTML file
 Maximálna vežkos iného ako HTML súboru
 Max site size

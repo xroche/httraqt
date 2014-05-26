@@ -510,15 +510,15 @@ N# connections
 Numãr de conexiuni
 Abandon host if error
 Abandoneazã gazdã în caz de eroare
-Minimum transfer rate (B/s)
-Ratã de transfer minimã (B/s)
+Minimum transfer rate
+Ratã de transfer minimã
 Abandon host if too slow
 Abandoneazã gazda dacã transferul este prea lent
 Configure
 Configureazã
 Use proxy for ftp transfers
 Foloseºte serverul proxy pentru transferurile FTP
-TimeOut(s)
+TimeOut
 TimeOut(-uri)
 Persistent connections (Keep-Alive)
 Conexiuni persistente [menþine active]
@@ -528,8 +528,8 @@ Retries
 Încercãri
 Size limit
 Limitã de dimensiune
-Max size of any HTML file (B)
-Dimensiune maximã a oricãrui fiºier HTML (B)
+Max size of any HTML file
+Dimensiune maximã a oricãrui fiºier HTML
 Max size of any non-HTML file
 Dimensiunea maximã a oricãrui fiºier non-HTML
 Max site size

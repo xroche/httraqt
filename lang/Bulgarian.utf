@@ -512,15 +512,15 @@ N# connections
 Брой връзки
 Abandon host if error
 Изостави хоста при грешка
-Minimum transfer rate (B/s)
-Мин. скорост на трансфер (Б/сек.)
+Minimum transfer rate
+Мин. скорост на трансфер
 Abandon host if too slow
 Изостави хоста ако е прекалено бавен
 Configure
 Настрой
 Use proxy for ftp transfers
 Използвай прокси за FTP трансфери
-TimeOut(s)
+TimeOut
 Прекъсване(ния)
 Persistent connections (Keep-Alive)
 Постоянни връзки (Keep-Alive)
@@ -530,10 +530,10 @@ Retries
 Повторни опити
 Size limit
 Ограничение на размера
-Max size of any HTML file (B)
-Макс. размер на HTML файл (Б)
+Max size of any HTML file
+Макс. размер на HTML файл
 Max size of any non-HTML file
-Макс. размер на не-HTML файл (Б)
+Макс. размер на не-HTML файл
 Max site size
 Максимален размер на сайта
 Max time

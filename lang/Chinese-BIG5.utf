@@ -512,15 +512,15 @@ N# connections
 連線數
 Abandon host if error
 若發生錯誤, 則放棄和主機的連線
-Minimum transfer rate (B/s)
-最小傳輸率 (byts/秒)
+Minimum transfer rate
+最小傳輸率
 Abandon host if too slow
 若傳輸過慢, 則放棄和主機的連線
 Configure
 配置
 Use proxy for ftp transfers
 使用proxy進行ftp傳輸
-TimeOut(s)
+TimeOut
 超時
 Persistent connections (Keep-Alive)
 持續連接(保持接通)
@@ -530,7 +530,7 @@ Retries
 重試
 Size limit
 大小限制
-Max size of any HTML file (B)
+Max size of any HTML file
 單個HTML檔案的最大size
 Max size of any non-HTML file
 單個非HTML檔案的最大size

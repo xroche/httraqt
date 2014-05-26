@@ -512,15 +512,15 @@ N# connections
 Yhteyksiä
 Abandon host if error
 Hylkää isäntä, jos virhe
-Minimum transfer rate (B/s)
-Vähimmäissiirtonopeus (t/s)
+Minimum transfer rate
+Vähimmäissiirtonopeus
 Abandon host if too slow
 Hylkää isäntä, jos liian hidas
 Configure
 Säädä
 Use proxy for ftp transfers
 Käytä välityspalvelinta ftp-siirtoihin
-TimeOut(s)
+TimeOut
 Aikakatkaisut
 Persistent connections (Keep-Alive)
 Pysyvät yhteydet (herkistele)
@@ -530,7 +530,7 @@ Retries
 Uudelleenyritykset
 Size limit
 Kokorajoitus
-Max size of any HTML file (B)
+Max size of any HTML file
 HTML-tiedostojen enimmäiskoko
 Max size of any non-HTML file
 Muiden kuin HTML:ien enimmäiskoko

@@ -510,16 +510,16 @@ N# connections
 N# verbindingen
 Abandon host if error
 Verbinding afbreken indien fout
-Minimum transfer rate (B/s)
-Minimum transfer snelheid (B/s)
+Minimum transfer rate
+Minimum transfer snelheid
 Abandon host if too slow
 Verbinding afbreken indien te langzaam
 Configure
 Instellen
 Use proxy for ftp transfers
 Gebruik de proxy voor ftp transfers
-TimeOut(s)
-TimeOut(s)
+TimeOut
+TimeOut
 Persistent connections (Keep-Alive)
 Aanhoudende verbindingen (Keep-Alive)
 Reduce connection time and type lookup time using persistent connections
@@ -528,7 +528,7 @@ Retries
 Herhalingen
 Size limit
 Berperking in grootte
-Max size of any HTML file (B)
+Max size of any HTML file
 Maimale HTML grootte
 Max size of any non-HTML file
 Andere maximale grootte

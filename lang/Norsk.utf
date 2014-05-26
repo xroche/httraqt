@@ -510,16 +510,16 @@ N# connections
 Antall forbindelser
 Abandon host if error
 Forlat verten hvis det oppstår feil
-Minimum transfer rate (B/s)
-Minimum overføringshastighet (bytes per sekund)
+Minimum transfer rate
+Minimum overføringshastighet
 Abandon host if too slow
 Forlat verten hvis den er for langsom
 Configure
 Konfigurer
 Use proxy for ftp transfers
 Bruk proxy til FTP-overføringer
-TimeOut(s)
-Time-out(s)
+TimeOut
+Time-out
 Persistent connections (Keep-Alive)
 
 Reduce connection time and type lookup time using persistent connections
@@ -528,8 +528,8 @@ Retries
 Forsøk
 Size limit
 Størrelsesbegrensning
-Max size of any HTML file (B)
-Maks. størrelse på hver HTML-fil (bytes)
+Max size of any HTML file
+Maks. størrelse på hver HTML-fil
 Max size of any non-HTML file
 Maks. størrelse på hver ikke-HTML-fil
 Max site size

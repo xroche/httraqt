@@ -99,14 +99,20 @@ bool cTranslator::loadTranslation(const QString fname)
             QString llTranslate = stream.readLine();
 
             if (stream.atEnd()) {
-                qDebug() << "stream at end" << llTranslate;
-                break;
+//                 qDebug() << "stream at end" << llTranslate;
+                if (llTranslate.length() == 0){
+                    break;
+                }
             }
 
             llTranslate = convertString(llTranslate);
 
             for(int i = 0; i < vecSize; i++) { // suche
-                if (engText[i] == llEng) {
+                QString tmpEng = engText[i];
+                if (tmpEng.indexOf("%HOME%") >= 0) {
+                    tmpEng.replace("%HOME%", QDir::homePath());
+                }
+                if ( tmpEng == llEng) {
                     translateTable[i] = llTranslate;
                     found = true;
                     break;
@@ -133,7 +139,10 @@ QString cTranslator::convertString(const QString &s)
     if (res.length() > 0) {
         res.replace( "\\r\\n", "\n");
         res.replace( "\\n", "\n");
+        res.replace( "\\t", "\t");
+#ifndef __WIN32__
         res.replace( "\\\\", "/");
+#endif
         res.replace( "&amp;", "&");
         res.replace( "&gt;", ">");
         res.replace( "&lt;", "<");
@@ -143,16 +152,20 @@ QString cTranslator::convertString(const QString &s)
         return res;
     }
 
+    if (res.indexOf("winhttrack") >= 0) {
+        res.replace("winhttrack", "httraqt");
+    }
+    
     if (res.indexOf("C:/") >= 0) {
-        res.replace("C:/", QString(QDir::homePath() + "/"));
+        res.replace("C:/", "%HOME%/");
     }
 
     if (res.indexOf("c:/") >= 0) {
-        res.replace("c:/", QString(QDir::homePath() + "/"));
+        res.replace("c:/", "%HOME%/");
     }
 
     if (res.indexOf("%HOME%") >= 0) {
-        res.replace("%HOME%", QString(QDir::homePath() + "/"));
+        res.replace("%HOME%", QDir::homePath());
     }
 
     return res;
@@ -178,8 +191,8 @@ QString cTranslator::translate( int id )
             m = translateTable[id];
         }
 
-        if (id == 383 || id == 401) {
-            m.replace("%HOME%", QString(QDir::homePath() + "/"));
+        if (m.indexOf("%HOME%") >= 0) {
+            m.replace("%HOME%", QDir::homePath());
         }
     }
 
@@ -191,7 +204,7 @@ QString cTranslator::engText[] = {
     "HTTraQt",   // 0
     "N# connections", // 1
     "Select font size", // 2
-    "TimeOut(s)", // 3
+    "TimeOut", // 3
     "Retries", // 4
     "Maximum transfer rate", // 5
     "Minimum transfer rate", // 6
@@ -228,7 +241,7 @@ QString cTranslator::engText[] = {
     "Activate Debugging Mode (httraqt.log)", // 37
     "Maximum mirroring depth from root address", // 38
     "Maximum mirroring depth for external/forbidden addresses (0, that is, none, is the default)", // 39
-    "Max size of any HTML file (B)", // 40
+    "Max size of any HTML file", // 40
     "Max size of any non-HTML file", // 41
     "Size limit", // 42
     "Pause after downloading..", // 43
@@ -577,7 +590,7 @@ QString cTranslator::engText[] = {
     "%h\tHost name (ex: www.someweb.com)\n%M\tMD5 URL (128 bits, 32 ascii bytes)\n"
     "%Q\tMD5 query string (128 bits, 32 ascii bytes)\n%q\tMD5 small query string (16 bits, 4 ascii bytes)\n"
     "\n%s?\tShort name (ex: %sN)", // 382
-    "Example:\t%h%p/%n%q.%t\n->\t%HOME%/mirror/www.someweb.com/someimages/image.gif", // 383
+    "Example:\t%h%p/%n%q.%t\n->\t\t%HOME%/mirror/www.someweb.com/someimages/image.gif", // 383
     "Proxy settings", // 384
     "Authentication (only if needed)", // 385
     "Enter proxy address here", // 386
@@ -612,7 +625,7 @@ QString cTranslator::engText[] = {
     "Please set temporary browser proxy settings to the following values (Copy/Paste Proxy Address and Port).\n"
     "Then click on the Form SUBMIT button in your browser page, or click on the specific link you want to capture.", // 415
     "This will send the desired link from your browser to HTTraQt.", // 416
-    "Abort", // 417
+    "ABORT", // 417
     "Copy/Paste the temporary proxy parameters here", // 418
     "Unable to find Help files!", // 419
     "Unable to save parameters!", // 420

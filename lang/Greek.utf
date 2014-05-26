@@ -514,7 +514,7 @@ N# connections
 Αριθμός συνδέσεων
 Abandon host if error
 Εγκατάλειψη τοποθεσίας σε σφάλμα
-Minimum transfer rate (B/s)
+Minimum transfer rate
 Ελάχιστος ρυθμός μεταφοράς
 Abandon host if too slow
 Εγκατάλειψη τοποθεσίας αν είναι πολύ αργή
@@ -522,7 +522,7 @@ Configure
 Ρύθμιση
 Use proxy for ftp transfers
 Χρήση proxy για ftp μεταφορές
-TimeOut(s)
+TimeOut
 Χρονικό περιθώριο
 Persistent connections (Keep-Alive)
 Συνεχείς συνδέσεις (διατήρηση)
@@ -532,7 +532,7 @@ Retries
 Προσπάθειες
 Size limit
 Όριο μεγέθους
-Max size of any HTML file (B)
+Max size of any HTML file
 Μέγιστο μέγεθος για κάθε HTML
 Max size of any non-HTML file
 Μέγιστο μέγεθος για κάθε μη HTML αρχείο

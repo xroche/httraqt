@@ -512,15 +512,15 @@ N# connections
 Počet spojení
 Abandon host if error
 Přerušit spojení, pokud dojde k chybě serveru
-Minimum transfer rate (B/s)
-Minimální přenosová rychlost (B/s)
+Minimum transfer rate
+Minimální přenosová rychlost
 Abandon host if too slow
 Přerušit spojení, pokud je přenos příliš pomalý
 Configure
 Konfigurace
 Use proxy for ftp transfers
 Použít proxy pro FTP přenos
-TimeOut(s)
+TimeOut
 Časové limity
 Persistent connections (Keep-Alive)
 
@@ -530,7 +530,7 @@ Retries
 Počet opakování
 Size limit
 Omezení velikosti
-Max size of any HTML file (B)
+Max size of any HTML file
 Maximální velikost HTML souboru
 Max size of any non-HTML file
 Maximální velikost ne-HTML souboru

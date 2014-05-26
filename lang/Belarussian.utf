@@ -532,7 +532,7 @@ Configure
 Наладзіць
 Use proxy for ftp transfers
 Выкарыстоўваць проксі для ftp-запампоўкі
-TimeOut(s)
+TimeOut
 Тайм-аўт
 Persistent connections (Keep-Alive)
 Пастаянныя злучэнні (Keep-Alive)
@@ -542,7 +542,7 @@ Retries
 Паўторныя спробы
 Size limit
 Абмежаванне па памерах
-Max size of any HTML file (B)
+Max size of any HTML file
 Макс. памер html -файла:
 Max size of any non-HTML file
 Макс. памер не-html:

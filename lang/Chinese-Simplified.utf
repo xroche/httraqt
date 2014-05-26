@@ -512,15 +512,15 @@ N# connections
 连接数
 Abandon host if error
 若发生错误, 则放弃和主机的连接
-Minimum transfer rate (B/s)
-最小传输率 (字节/秒)
+Minimum transfer rate
+最小传输率
 Abandon host if too slow
 若传输过慢, 则放弃和主机的连接
 Configure
 配置
 Use proxy for ftp transfers
 使用代理进行ftp传输
-TimeOut(s)
+TimeOut
 超时
 Persistent connections (Keep-Alive)
 
@@ -530,7 +530,7 @@ Retries
 重试
 Size limit
 大小限制
-Max size of any HTML file (B)
+Max size of any HTML file
 单个HTML文件的最大尺寸
 Max size of any non-HTML file
 单个非HTML文件的最大尺寸

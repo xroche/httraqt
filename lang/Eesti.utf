@@ -510,7 +510,7 @@ N# connections
 Ühenduste arv
 Abandon host if error
 Hülga host vea korral
-Minimum transfer rate (B/s)
+Minimum transfer rate
 Minimaalne ülekandekiirus
 Abandon host if too slow
 Hülga host, kui on liiga aeglane
@@ -518,7 +518,7 @@ Configure
 Konfigureeri
 Use proxy for ftp transfers
 Kasuta FTP ülekannete jaoks proxyt
-TimeOut(s)
+TimeOut
 Ooteaeg
 Persistent connections (Keep-Alive)
 Püsivad ühendused
@@ -528,7 +528,7 @@ Retries
 Kordusi
 Size limit
 Suuruse piirang
-Max size of any HTML file (B)
+Max size of any HTML file
 HTML-faili maksimaalne suurus
 Max size of any non-HTML file
 Mitte-HTML faili maksimaalne suurus
