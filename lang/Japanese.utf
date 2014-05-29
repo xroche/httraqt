@@ -10,921 +10,498 @@ LANGUAGE_CHARSET
 UTF-8
 LANGUAGE_WINDOWSID
 Japanese
-Ok
-Ok
-Cancel
-キャンセル
-Exit
-終了
-Close
-閉じる
-Cancel changes
-変更をキャンセル
-Click to confirm
-クリックして確認
-Click to get help!
-クリックしてヘルプ!
-Click to return to previous screen
-クリックして前の画面に戻る
-Click to go to next screen
-クリックして次の画面へ進む
-Hide password
-パスワードを隠す
-Save project
-プロジェクトを保存
-Close current project?
-現在のプロジェクトを保存しますか?
-Delete this project?
-このプロジェクトを削除しますか?
-Delete empty project %s?
-空白のプロジェクト%s を削除しますか?
-Action not yet implemented
-機能はまた実装されていません
-Error deleting this project
-このプロジェクトの削除に失敗しました
-Select a rule for the filter
-フィルタのルールを選択してください
-Enter keywords for the filter
-フィルタへのキーワードを入力してください
-Cancel
-キャンセル
-Add this rule
-このルールの追加
-Please enter one or several keyword(s) for the rule
-このルールのひとつ、またはいくつかのキーワードを入力してください
-Add Scan Rule
-スキャンルールの追加
-Criterion
-フィルタのルール
-String
-文字列
-Add
-追加
-Scan Rules
-スキャンルール
-Use wildcards to exclude or include URLs or links.\nYou can put several scan strings on the same line.\nUse spaces as separators.\n\nExample: +*.zip -www.*.com -www.*.edu/cgi-bin/*.cgi
-URLを含める、または除外するためにワイルドカードを使用します。\n\nいくつかのスキャン文字列を同じ行に置くことができます。\nスペース（空白）を分割のために使用してください。\n例: +*.zip -www.*.com -www.*.edu/cgi-bin/*.cgi
-Exclude links
-リンクの除外
-Include link(s)
-リンクを含める
-Tip: To have ALL GIF files included, use something like +www.someweb.com/*.gif. \n(+*.gif / -*.gif will include/exclude ALL GIFs from ALL sites)
-Tipp: 全てのGIFファイルを含めるためには、+www.someweb.com/*.gifのように書きます。 \n(+*.gif / -*.gif で全てのサイトの全てのGIFを 含み/排除し ます。)
-Save prefs
-設定の保存
-Matching links will be excluded:
-マッチしたリンクは排除される:
-Matching links will be included:
-マッチしたリンクは含まれる:
-Example:
-例:
-gif\r\nWill match all GIF files
-gif\r\n全てのGIFファイルにマッチ
-blue\r\nWill find all files with a matching 'blue' sub-string such as 'bluesky-small.jpeg'
-blue\r\n全ての'blue'を含むファイル（'bluesky-small.jpeg'のような）にマッチ
-bigfile.mov\r\nWill match the file 'bigfile.mov', but not 'bigfile2.mov'
-bigfile.mov\r\n は 'bigfile.mov' にマッチしますが、 'bigfile2.mov' にはマッチしません。
-cgi\r\nWill find links with folder name matching sub-string 'cgi' such as /cgi-bin/somecgi.cgi
-cgi\r\n は部分文字列 'cgi' を持つ /cgi-bin/somecgi.cgi のようなフォルダにマッチするリンクを見つけます。
-cgi-bin\r\nWill find links with folder name matching whole 'cgi-bin' string (but not cgi-bin-2, for example)
-cgi-bin\r\nFindet Links zu Ordnern namens 'cgi-bin'という完全な文字列をにマッチするフォルダ名をもつリンクを見つけます(しかし、'cgi-bin-2'のようなものは除く)。
-someweb.com\r\nWill find links with matching sub-string such as www.someweb.com, private.someweb.com etc.
-someweb.com\r\nwww.someweb.comやprivate.someweb.comといった部分文字列にマッチするリンクを見つけます。
-someweb\r\nWill find links with matching folder sub-string such as www.someweb.com, www.someweb.edu, private.someweb.otherweb.com etc.
-someweb\r\nwww.someweb.comやwww.someweb.edu, private.someweb.otherweb.comなどのような部分文字列にマッチするフォルダへのリンクを見つけます。
-www.someweb.com\r\nWill find links matching whole 'www.someweb.com' sub-string (but not links such as private.someweb.com/..)
-www.someweb.com\r\nwww.someweb.com/...のような完全な文字列にマッチするリンクを見つけます(しかし、private.someweb.com/...のようなものは除く)
-someweb\r\nWill find any links with matching sub-string such as www.someweb.com/.., www.test.abc/fromsomeweb/index.html, www.test.abc/test/someweb.html etc.
-someweb\r\nFindet Links wie www.someweb.com/.., www.test.abc/fromsomeweb/index.html, www.test.abc/test/someweb.html etc.
-www.test.com/test/someweb.html\r\nWill only find the 'www.test.com/test/someweb.html' file. Note that you have to type the complete path (URL + site path)
-www.test.com/test/someweb.html\r\n 'www.test.com/test/someweb.html'というファイルのみを見つけます。 完全なパス (URLとサイト内パス)の両方を入力しなければならないことに注意してください。
-All links will match
-全てのリンクにマッチ
-Add exclusion filter
-排除フィルタを追加
-Add inclusion filter
-含めるためのフィルタを追加
-Existing filters
-既存のフィルタ
-Cancel changes
-変更のキャンセル
-Save current preferences as default values
-現在の設定を規定値として保存
-Click to confirm
-クリックして確認
-No log files in %s!
-%s にはログファイルがありません!
-No 'index.html' file in %s!
-%s にはindex.htmlがありません!
-Click to quit HTTraQt Website Copier
-HTTraQt Website Copier を終わるにはここをクリックしてください
-View log files
-ログファイルを見る
-Browse HTML start page
-HTMLのスタートページをブラウズ
-End of mirror
-コピー（ミラー）の終了
-View log files
-ログファイルを見る
-Browse Mirrored Website
-ミラーされたサイトのブラウズ
-New project...
-新規プロジェクト...
-View error and warning reports
-エラーと警告のログを見る
-View report
-ログを見る
-Close the log file window
-ログファイルを閉じる
-Info type:
-情報の種類:
-Errors
-エラー
-Infos
-情報
-Find
-検索
-Find a word
-単語の検索
-Info log file
-ログファイル情報
-Warning/Errors log file
-警告/エラーログファイル
-Unable to initialize the OLE system
-OLE を初期化できません
-HTTraQt could not find any interrupted download file cache in the specified folder!
-HTTraQt は、特定されたフォルダには中断されたダウンロードキャッシュを見つけることができませんでした!
-Could not connect to provider
-プロバイダと接続できません
-receive
-受信
-request
-リクエスト
-connect
-接続
-search
-サーチ
-ready
-完了
-error
-エラー
-Receiving files..
-ファイルを受け取っています...
-Parsing HTML file..
-HTML ファイルの解析中...
-Purging files..
-ファイルの解析中...
-Loading cache in progress..
-
-Parsing HTML file (testing links)..
-HTML ファイルの解析中 (リンクのテスト)...
-Pause - Toggle [Mirror]/[Pause download] to resume operation
-中断 -  メニューの[ミラー]/[転送を中断]をクリックすると再開します
-Finishing pending transfers - Select [Cancel] to stop now!
-中断された転送の終了 - [キャンセル]ですぐに停止!
-scanning
-スキャン中
-Waiting for scheduled time..
-設定された開始時間を待っています..
-Connecting to provider
-プロバイダへ接続中
-[%d seconds] to go before start of operation
-開始まで[%d 秒]
-Site mirroring in progress [%s, %s]
-サイトのコピー（ミラー）進行中 [%s, %s]
-Site mirroring finished!
-サイトのコピー（ミラー）完了
-A problem occured during the mirroring operation\n
-コピー（ミラー）の際、問題が発生しました\n
-\nDuring:\n
-\r\n\n発生した箇所:\n
-\nSee the log file if necessary.\n\nClick FINISH to quit HTTraQt Website Copier.\n\nThanks for using HTTraQt!
-\r\n\n必要ならばログファイルをご覧になってください。\n\n'終了' をクリックすると HTTraQt Website Copier を終了します。\n\n HTTraQt をご利用いただきありがとうございました!
-Mirroring operation complete.\nClick Exit to quit HTTraQt.\nSee log file(s) if necessary to ensure that everything is OK.\n\nThanks for using HTTraQt!
-コピー（ミラー）は完了しました。\n「終了」で HTTraQtを終了します。\n必要なら全てがOKであることを確認するためにログファイルをご覧になってください。\n HTTraQt をご利用いただきありがとうございました!
-* * MIRROR ABORTED! * *\r\nThe current temporary cache is required for any update operation and only contains data downloaded during the present aborted session.\r\nThe former cache might contain more complete information; if you do not want to lose that information, you have to restore it and delete the current cache.\r\n[Note: This can easily be done here by erasing the hts-cache/new.* files]\r\n\r\nDo you think the former cache might contain more complete information, and do you want to restore it?
-* * コピー（ミラー）が中断されました! * *\r\n現在の一時的キャッシュはあらゆる更新作業に必要で、また現在の中断されたセッションにおけるデータしか持っていません。\r\n以前のキャッシュはもっと完全な情報を持っているかもしれません。; もし、その情報を失いたくない場合は、それを復元（リストア）して現在のキャッシュを削除する必要があります。\r\n[メモ: これは hts-cache/new.* であらわされるファイルを削除することで簡単に行うことができます]\r\n\r\n以前のキャッシュがより多い情報を持っていたと考えますか?そしてそれを復元したいと思いますか?
-* * MIRROR ERROR! * *\r\nHTTraQt has detected that the current mirror is empty. If it was an update, the previous mirror has been restored.\r\nReason: the first page(s) either could not be found, or a connection problem occured.\r\n=> Ensure that the website still exists, and/or check your proxy settings! <=
-* * コピー（ミラー）のエラー! * *\r\nHTTraQtは現在のコピー（ミラー）が空であると感知しました。もしこれが更新であるなら、以前のコピー（ミラー）が復元されます。\r\n原因:最初のページが見つからない、または接続に問題が発生しました。\r\n=> Webサイトがまだ存在すること、またはプロキシの設定を確認してください。<=
-\n\nTip: Click [View log file] to see warning or error messages
-\r\n\n\nTipp: [ログを見る] をクリックすると警告とエラーを見ることができます。
-Error deleting a hts-cache/new.* file, please do it manually
-hts-cache/new.* の中のファイル削除に失敗しました。マニュアルでの削除をお願いします。
-Do you really want to quit HTTraQt Website Copier?
-HTTraQt Website Copier を本当に終了しますか?
-- Mirroring Mode -\n\nEnter address(es) in URL box
-- コピー（ミラー）モード -\n\nアドレス を URL入力欄に入力してください
-- Interactive Wizard Mode (questions) -\n\nEnter address(es) in URL box
-- インタラクティブなウィザードモード -\n\nアドレスを URL入力欄に入力してください
-- File Download Mode -\n\nEnter file address(es) in URL box
-- ファイルダウンロードモード -\n\nDatei-Adresse(n) in das URL-Feld eingeben
-- Link Testing Mode -\n\nEnter Web address(es) with links to test in URL box
-- リンクテストモード -\n\nリンクと共にWebアドレスをURL記入欄に入力してください。
-- Update Mode -\n\nVerify address(es) in URL box, check parameters if necessary then click on 'NEXT' button
-- 更新モード -\n\n URL 入力欄のアドレスを確認してください。必要ならばパラメータをチェックして「次へ」ボタンをクリックしてください。
-- Resume Mode (Interrupted Operation) -\n\nVerify address(es) in URL box, check parameters if necessary then click on 'NEXT' button
-- 再開（レジューム）モード (中断された操作の再開) -\n\n URL入力欄のアドレスを確認してください。必要ならパラメータをチェックして「次へ」ボタンをクリックしてください。
-Log files Path
-ログファイルのパス
-Path
-ファイルのパス
-- Links List Mode -\n\nUse URL box to enter address(es) of page(s) containing links to mirror
--リンクリストモード -\n\nURL 入力欄にコピー（ミラー）するリンクを含むサイトのアドレスを入力してください。
-New project / Import?
-新規プロジェクト / 読み込み?
-Choose criterion
-基準の選択
-Maximum link scanning depth
-スキャンするリンクの階層
-Enter address(es) here
-アドレスをここに入力してください
-Define additional filtering rules
-追加するフィルタルールの定義
-Proxy Name (if needed)
-プロキシ名 (必要ならば)
-Proxy Port
-プロキシのポート
-Define proxy settings
-プロキシの設定
-Use standard HTTP proxy as FTP proxy
-標準のHTTPプロキシをFTPプロキシとして使う
-Path
-パス
-Select Path
-選択されたパス
-Path
-パス
-Select Path
-選択されたパス
-Quit HTTraQt Website Copier
-HTTraQtを終了
-About HTTraQt
-HTTraQtについて
-Save current preferences as default values
-現在のオプションを既定として保存
-Click to continue
-クリックして続けます
-Click to define options
-クリックしてオプションを設定します
-Click to add a URL
-クリックして URL を追加します
-Load URL(s) from text file
-テキストファイルからURLを読み込みます
-HTTraQt preferences (*.opt)|*.opt||
-HTTraQt 設定 (*.opt)|*.opt||
-Address List text file (*.txt)|*.txt||
-アドレスリストのテキストファイル (*.txt)|*.txt||
-File not found!
-ファイルが見つかりません!
-Do you really want to change the project name/path?
-本当にプロジェクト名/パスを変更しますか?
-Load user-default options?
-既定のオプションを読み込みますか?
-Save user-default options?
-ユーザ定義のオプションを保存しますか?
-Reset all default options?
-全ての既定のオプションをリセットしますか?
-Welcome to HTTraQt!
-HTTraQtへようこそ!
-Action:
-アクション:
-Max Depth
-最大階層:
-Maximum external depth:
-最大外部階層:
-Filters (refuse/accept links) :
-フィルタルール (含む/排除する リンク) :
-Paths
-パス
-Save prefs
-保存設定
-Define..
-定義...
-Set options..
-オプション設定...
-Preferences and mirror options:
-オプションとコピー（ミラー）オプション:
-Project name
-プロジェクト名
-Add a URL...
-URLの追加...
-Web Addresses: (URL)
-Webアドレス (URL):
-Stop HTTraQt?
-HTTraQtを停止しますか?
-No log files in %s!
-ログファイルが %s にはありません!
-Pause Download?
-ダウンロードを中断しますか?
-Stop the mirroring operation
-コピー（ミラー）を停止
-Minimize to System Tray
-システムトレイに最小化
-Click to skip a link or stop parsing
-クリックしてリンクを停止、または解析を停止
-Click to skip a link
-クリックしてリンクをスキップ
-Bytes saved
-保存したバイト数:
-Links scanned
-スキャンされたリンク
-Time:
-経過時間:
-Connections:
-接続:
-Running:
-動作中:
-Hide
-最小化
-Transfer rate
-接続レート:
-SKIP
-スキップ
-Information
-情報
-Files written:
-ファイル作成:
-Files updated:
-ファイル更新:
-Errors:
-エラー:
-In progress:
-進行中:
-Follow external links
-外部リンクの追跡
-Test all links in pages
-ページの全てのリンクのテスト
-Try to ferret out all links
-全てのリンクを探し出そうと試みる
-Download HTML files first (faster)
-HTMLファイルを最初にダウンロードする (より速い)
-Choose local site structure
-ローカルの保存フォルダの選択
-Set user-defined structure on disk
-ディスク上にユーザー定義のフォルダを設定する
-Use a cache for updates and retries
-更新（アップデート）とリトライにキャッシュを使用する
-Do not update zero size or user-erased files
-0サイズまたはユーザが消去したファイルの更新を行わない
-Create a Start Page
-スタートページの作成
-Create a word database of all html pages
-全てのHTMLページに単語データベースを作成する
-Create error logging and report files
-エラーログとレポートファイルを作成する
-Generate DOS 8-3 filenames ONLY
-DOSファイルネーム(8+3)のみ作成
-Generate ISO9660 filenames ONLY for CDROM medias
-
-Do not create HTML error pages
-HTMLエラーページを作成しない
-Select file types to be saved to disk
-保存するファイルの種類の選択
-Select parsing direction
-解析の方向の選択
-Select global parsing direction
-グローバルな解析の方向の選択
-Setup URL rewriting rules for internal links (downloaded ones) and external links (not downloaded ones)
-内部リンク（ダウンロードされたもの）と外部リンク（ダウンロードされていないもの）へのルールの再書き込みを設定する。
-Max simultaneous connections
-最大同時接続数
-File timeout
-ファイルタイムアウト
-Cancel all links from host if timeout occurs
-タイムアウトした場合、ホストからの全てのリンクをキャンセル
-Minimum admissible transfer rate
-最小許容転送レート
-Cancel all links from host if too slow
-あまりにも遅い場合、ホストからの全てのリンクをキャンセル
-Maximum number of retries on non-fatal errors
-致命的エラーでない場合の最大再試行数
-Maximum size for any single HTML file
-単一のHTMLファイルの最大サイズ
-Maximum size for any single non-HTML file
-単一の非HTMLファイルの最大サイズ
-Maximum amount of bytes to retrieve from the Web
-Webからの最大取得バイト数
-Make a pause after downloading this amount of bytes
-ダウンロードしてこのバイト数になったなら中断する
-Maximum duration time for the mirroring operation
-コピー（ミラー）の最大経過時間
-Maximum transfer rate
-最大転送レート
-Maximum connections/seconds (avoid server overload)
-最大の接続数/秒 (サーバの過負荷の回避)
-Maximum number of links that can be tested (not saved!)
-テストされる最大リンク数（保存されません!)
-Browser identity
-ブラウザID
-Comment to be placed in each HTML file
-どのHTMLファイルにも挿入されるコメント
-Back to starting page
-スタートページに戻る
-Save current preferences as default values
-現在の設定を既定として保存
-Click to continue
-クリックして続けます
-Click to cancel changes
-クリックして変更をキャンセル
-Follow local robots rules on sites
-サイトのロボット規則に従う
-Links to non-localised external pages will produce error pages
-ローカルコンピュータに保存されていない外部ページへのリンクはエラーページとする
-Do not erase obsolete files after update
-更新後古くなったファイルを消去しない
-Accept cookies?
-クッキーを許可しますか?
-Check document type when unknown?
-不明のファイルタイプをチェックしますか?
-Parse java applets to retrieve included files that must be downloaded?
-ダウンロードすべきファイルのためにJavaアプレットを解析しますか?
-Store all files in cache instead of HTML only
-HTMLファイルだけではなく、全てのキャッシュ内のファイルを保存する
-Log file type (if generated)
-ファイルの種類のログ (新規作成された場合)
-Maximum mirroring depth from root address
-ルートアドレスからの最大のコピー（ミラー）階層
-Maximum mirroring depth for external/forbidden addresses (0, that is, none, is the default)
-外部/禁止されたアドレスへの最大コピー（ミラー）階層 (既定は0, コピーをこころみない)
-Create a debugging file
-デバッグファイルの作成n
-Use non-standard requests to get round some server bugs
-いくつかのサーバのバグを回避するために標準でないリクエストを使用する
-Use old HTTP/1.0 requests (limits engine power!)
-以前の HTTP/1.0 リクエストを使用する (作業スピードの制限!)
-Attempt to limit retransfers through several tricks (file size test..)
-いくつかのトリック（ファイルサイズテストなど）による再転送制限を行ってみる
-Attempt to limit the number of links by skipping similar URLs (www.foo.com==foo.com, http=https ..)
-
-Write external links without login/password
-ログイン名/パスワードなしに外部リンクを書き出す
-Write internal links without query string
-内部リンクは検索文字列なしに書き出す
-Get non-HTML files related to a link, eg external .ZIP or pictures
-非HTMLファイルでリンクに関連するファイル、すなわち外部のZIPや画像ファイルを取得する
-Test all links (even forbidden ones)
-全てのリンクのテスト (禁止されているものについても)
-Try to catch all URLs (even in unknown tags/code)
-全てのURLを取得しようと試みる (不明なタグとスクリプトについても)
-Get HTML files first!
-HTMLファイルを先に取得する!
-Structure type (how links are saved)
-保存フォルダの設定 (リンクの保存方法)
-Use a cache for updates
-更新にキャッシュを使用する
-Do not re-download locally erased files
-ローカルで削除されたファイルは再ダウンロードしない
-Make an index
-インデックスの作成
-Make a word database
-単語データベースを作成する
-Log files
-ログファイル
-DOS names (8+3)
-DOS名 (8+3)
-ISO9660 names (CDROM)
-
-No error pages
-エラーページなし
-Primary Scan Rule
-優先されるスキャンルール
-Travel mode
-探索方法
-Global travel mode
-グローバルな探査方法
-These options should be modified only exceptionally
-これらのオプションは普通変更されるべきではありません。
-Activate Debugging Mode (winhttrack.log)
-デバッグモードを使う (winhttrack.log)
-Rewrite links: internal / external
-リンクを再書き込みする 内部 / 外部
-Flow control
-接続コントロール
-Limits
-リミット
-Identity
-ID
-HTML footer
-HTMLフッタ
-N# connections
-接続数
-Abandon host if error
-エラーの際にはホストを放棄
-Minimum transfer rate
-最小転送レート
-Abandon host if too slow
-あまりにも遅い場合にはホストを放棄
-Configure
-コンフィグ
-Use proxy for ftp transfers
-FTP転送にプロキシを使用する
-TimeOut
-タイムアウト
-Persistent connections (Keep-Alive)
-
-Reduce connection time and type lookup time using persistent connections
-
-Retries
-再試行数
-Size limit
-サイズの制限
-Max size of any HTML file
-HTMLファイルの最大バイト数
-Max size of any non-HTML file
-任意の非HTMLファイルの最大バイト数
-Max site size
-最大サイトサイズ
-Max time
-最大時間
-Save prefs
-設定の保存
-Max transfer rate
-最大転送レート
-Follow robots.txt
-robots.txt を追跡する
-No external pages
-外部ページなし
-Do not purge old files
-ふるいファイルを消去しない
-Accept cookies
-クッキーを受け入れる
-Check document type
-ドキュメントの種類をチェックする
-Parse java files
-JAVAファイルを解析する
-Store ALL files in cache
-全てのファイルをキャッシュに保存
-Tolerant requests (for servers)
-サーバの許容リクエスト数
-Update hack (limit re-transfers)
-更新のトリック (再転送制限)
-URL hacks (join similar URLs)
-
-Force old HTTP/1.0 requests (no 1.1)
-以前の HTTP/1.0 リクエストを強要する (1.1ではなく)
-Max connections / seconds
-最大接続数 / 秒
-Maximum number of links
-リンクの最大数
-Pause after downloading..
-ダウンロードのあとに中断する...
-Hide passwords
-パスワードを隠す
-Hide query strings
-検索文字列を隠す
-Links
-リンク
-Build
-ビルド
-Experts Only
-上級者向け
-Flow Control
-接続コントロール
-Limits
-接続制限
-Browser ID
-ブラウザ ID
-Scan Rules
-スキャンルール
-Spider
-スパイダー
-Log, Index, Cache
-ログ、インデックス、キャッシュ
-Proxy
-プロキシ
-MIME Types
-
-Do you really want to quit HTTraQt Website Copier?
-HTTraQtを本当に終了しますか?
-Do not connect to a provider (already connected)
-プロバイダと接続しない (すでに接続)
-Do not use remote access connection
-リモートアクセスを使わない
-Schedule the mirroring operation
-コピー（ミラー）のスケジュール設定
-Quit HTTraQt Website Copier
-HTTraQtを終了します
-Back to starting page
-スタートページに戻る
-Click to start!
-クリックして開始します!
-No saved password for this connection!
-この接続にはパスワードが保存されていません!
-Can not get remote connection settings
-リモート接続の設定を取得できません
-Select a connection provider
-接続プロバイダの選択
-Start
-開始
-Please adjust connection parameters if necessary,\nthen press FINISH to launch the mirroring operation.
-必要ならば接続パラメータを調整してください、\n「完了」を押すとコピー（ミラー）がはじまります。
-Save settings only, do not launch download now.
-設定のみで今はダウンロードを開始しない
-On hold
-中断中
-Transfer scheduled for: (hh/mm/ss)
-転送スケジュール: (hh/mm/ss)
-Start
-開始
-Connect to provider (RAS)
-プロバイダへの接続 (RAS)
-Connect to this provider
-このプロバイダへの接続
-Disconnect when finished
-終了したら接続を切断する
-Disconnect modem on completion
-完了したらモデムとの接続を切断する
-\r\n(Please notify us of any bug or problem)\r\n\r\nDevelopment:\r\nInterface (Windows): Xavier Roche\r\nSpider: Xavier Roche\r\nJavaParserClasses: Yann Philippot\r\n\r\n(C)1998-2003 Xavier Roche and other contributors\r\nMANY THANKS for translation tips to:\r\nRobert Lagadec (rlagadec@yahoo.fr)
-\r\n(バグまたは問題についてわれわれに知らせてください)\r\n\r\nDevelopment:\r\nInterface(Windows): Xavier Roche\r\nSpider: Xavier Roche\r\nJavaParserClasses: Yann Philippot\r\n\r\n(C)1998-2003 Xavier Roche and other contributors\r\nJapanese translation :TAPKAL(nakataka@mars.dti.ne.jp)
-About HTTraQt Website Copier
-HTTraQtについて
-Please visit our Web page
-われわれのウェブページにいらっしゃってください!
-Wizard query
-ウィザード
-Your answer:
-あなたのこたえ
-Link detected..
-リンクが検知されました...
-Choose a rule
-ルールの選択
-Ignore this link
-このリンクの無視
-Ignore directory
-ディレクトリの無視
-Ignore domain
-ドメインを無視する
-Catch this page only
-このページのみ取得
-Mirror site
-サイトのコピー（ミラー）
-Mirror domain
-ドメインのコピー（ミラー）
-Ignore all
-全て無視
-Wizard query
-ウィザード
-No
-いいえ
-File
-ファイル
-Options
-オプション
-Log
-ログ
-Window
-ウィンドウ
-Help
-ヘルプ
-Pause transfer
-転送を中断
-Exit
-終了
-Modify options
-オプションを修正する
-View log
-ログを見る
-View error log
-エラーログを見る
-View file transfers
-ファイル転送を見る
-Hide
-最小化
-About HTTraQt Website Copier
-HTTraQt Website Copierについて
-Check program updates...
-プログラム更新のチェック...
-&Toolbar
-&ツールバー
-&Status Bar
-&ステータスバー
-S&plit
-&分割
-File
-ファイル
-Preferences
-設定
-Mirror
-ミラー
-Log
-ログ
-Window
-ウィンドウ
-Help
-ヘルプ
-Exit
-終了
-Load default options
-規定のオプションの読み込み
-Save default options
-規定のオプションの保存
-Reset to default options
-規定のオプションにリセット
-Load options...
-オプションの読み込み...
-Save options as...
-オプションを名前を付けて保存...
-Language preference...
-言語設定...
-Contents...
-ヘルプのコンテンツ...
-About HTTraQt...
-HTTraQtについて...
-New project\tCtrl+N
-&新規プロジェクト\tAlt+N
-&Open...\tCtrl+O
-&開く...\tAlt+O
-&Save\tCtrl+S
-&保存\tAlt+S
-Save &As...
-名前を付けて保存 &名前...
-&Delete...
-&削除...
-&Browse sites...
-&サイトのブラウズ...
-User-defined structure
-ユーザ定義のフォルダ
-%n\tName of file without file type (ex: image)\r\n%N\tName of file including file type (ex: image.gif)\r\n%t\tFile type only (ex: gif)\r\n%p\tPath [without ending /] (ex: /someimages)\r\n%h\tHost name (ex: www.someweb.com)\r\n%M\tMD5 URL (128 bits, 32 ascii bytes)\r\n%Q\tMD5 query string (128 bits, 32 ascii bytes)\r\n%q\tMD5 small query string (16 bits, 4 ascii bytes)\r\n\r\n%s?\tShort name (ex: %sN)
-%n\tファイルの種類なしでファイル名のみ (例: gazou)\r\n%N\tファイル名とファイルの種類 (例: gazou.gif)\r\n%t\tファイルの種類 (例: gif)\r\n%p\tパス [最後の / なし] (例: /gazofile)\r\n%h\tドメイン名 (例: www.someweb.com)\r\n%M\tURL MD5 (128 Bits, 32 ASCII-Bytes)\r\n%Q\tMD5 クエリー文字列 (128 Bits, 32 ASCII-Bytes)\r\n%q\tスモールMD5クエリー文字列 (16 Bits, 4 ASCII-Bytes)\r\n\r\n%s?\tDOSファイル名(例: %sN)
-Example:\t%h%p/%n%q.%t\n->\t\tc:\\mirror\\www.someweb.com\\someimages\\image.gif
-例:\t%h%p/%n%q.%t\n->\t\tc:\\kagami\\www.someweb.com\\gazofile\\gazou.gif
-Proxy settings
-プロキシの設定
-Proxy address:
-プロキシのアドレス
-Proxy port:
-プロキシのポート
-Authentication (only if needed)
-権限設定 (必要があれば)
-Login
-ログイン名
-Password
-パスワード
-Enter proxy address here
-プロキシのアドレスをここに入力
-Enter proxy port here
-プロキシのポートをここに入力
-Enter proxy login
-プロキシのログイン名の入力
-Enter proxy password
-プロキシのパスワードの入力
-Enter project name here
-プロジェクト名をここに記入してください
-Enter saving path here
-保存するパスをここに入力
-Select existing project to update
-更新する既存のプロジェクトを選択
-Click here to select path
-ここをクリックしてパスの選択
-Select or create a new category name, to sort your mirrors in categories
-
-HTTraQt Project Wizard...
-HTTraQt プロジェクトウィザード
-New project name:
-新規プロジェクト名
-Existing project name:
-既存のプロジェクト名
-Project name:
-プロジェクト名
-Base path:
-基準パス
-Project category:
-
-C:\\My Web Sites
-C:\\My Web Sites
-Type a new project name, \r\nor select existing project to update/resume
-新しいプロジェクト名を記入してください。 \r\n既存のプロジェクトをアップデート/再開するには上のリストから選択してください。
-New project
-新規プロジェクト
-Insert URL
-URLの挿入
-URL:
-URL:
-Authentication (only if needed)
-権限設定 (必要があれば)
-Login
-ログイン名
-Password
-パスワード
-Forms or complex links:
-フォームまたは複雑なリンク:
-Capture URL...
-URLを取得しています...
-Enter URL address(es) here
-URLをここに入力してください
-Enter site login
-サイトのログイン名の入力
-Enter site password
-サイトのパスワード入力
-Use this capture tool for links that can only be accessed through forms or javascript code
-フォームまたはJava-Scriptによってのみアクセス可能なリンクを、このツールを使って取得する
-Choose language according to preference
-設定にしたがって言語を選択する
-Catch URL!
-URLの取得!
-Please set temporary browser proxy settings to the following values (Copy/Paste Proxy Address and Port).\nThen click on the Form SUBMIT button in your browser page, or click on the specific link you want to capture.
-現在のブラウザのプロキシ設定を次の値に入力してください (プロキシのアドレスとポートをコピー/ペーストします）\n次にKlicken Sie dann im Browser auf den Schalter Submit/Absenden o. . des Formulars oder auf die spezielle Verkn・fung, die Sie laden wollen.
-This will send the desired link from your browser to HTTraQt.
-これによって望ましいリンクをブラウザから HTTraQt に送ります。
-ABORT
-中断
-Copy/Paste the temporary proxy parameters here
-現在のプロキシのパラメータをコピー/ペーストし（よみこみ）ます
-Cancel
-キャンセル
-Unable to find Help files!
-ヘルプファイルを見つけることができません!
-Unable to save parameters!
-パラメータを保存できません!
-Please drag only one folder at a time
-１回にはひとつのフォルダをドラッグしてください
-Please drag only folders, not files
-ファイルではなくフォルダのみをドラッグしてください。
-Please drag folders only
-フォルダのみをドラッグしてください
-Select user-defined structure?
-ユーザ定義のフォルダを選択しますか?
-Please ensure that the user-defined-string is correct,\notherwise filenames will be bogus!
-ユーザ定義の文字列が正しいことを確認してください。 \n そうでなければファイル名が正しくありません。
-Do you really want to use a user-defined structure?
-本当にユーザ定義のフォルダを使用しますか?
-Too manu URLs, cannot handle so many links!!
-URLが多すぎます! これほど多くのリンクは処理できません!
-Not enough memory, fatal internal error..
-十分なメモリがありません。 致命的内部エラー...
-Unknown operation!
-不明なオペレーション!
-Add this URL?\r\n
-このURLを追加しますか?\r\n
-Warning: main process is still not responding, cannot add URL(s)..
-警告: メインプロセスがまだ応答しません。URLを追加できません..
-Type/MIME associations
-ファイルの種類/MIME関連
-File types:
-ファイルの種類
-MIME identity:
-MIME識別
-Select or modify your file type(s) here
-ここであなたのファイルの種類を選択または修正してください
-Select or modify your MIME type(s) here
-ここであたなたのMIMEの種類を選択または修正してください
-Go up
-上へ
-Go down
-下へ
-File download information
-ファイルダウンロード情報
-Freeze Window
-ウィンドウの固定
-More information:
-より深い情報
-Welcome to HTTraQt Website Copier!\n\nPlease click on the NEXT button to\n\n- start a new project\n- or resume a partial download
-HTTraQt Website Copierへようこそ!\n\n 新しいプロジェクトを開始するか\n または 部分ダウンロードを再開するには\n 「つぎへ」をクリックしてください
-File names with extension:\nFile names containing:\nThis file name:\nFolder names containing:\nThis folder name:\nLinks on this domain:\nLinks on domains containing:\nLinks from this host:\nLinks containing:\nThis link:\nALL LINKS
-拡張子付きファイル名:\n次を含むファイル名:\nこのファイル名:\n次を含むフォルダ名:\nこのフォルダ名:\nこのドメインのリンク:\n次を含むドメインのリンク:\nこのホストからのリンク:\n次を含むリンク:\nこのリンク:\n全てのリンク
-Show all\nHide debug\nHide infos\nHide debug and infos
-全てを表示\nデバッグを隠す\n情報を隠す\nデバッグと情報を隠す
-Site-structure (default)\nHtml in web/,       images/other files in web/images/\nHtml in web/html,   images/other in web/images\nHtml in web/,       images/other in web/\nHtml in web/,       images/other in web/xxx, where xxx is the file extension\nHtml in web/html,   images/other in web/xxx\nSite-structure, without www.domain.xxx/\nHtml in site_name/, images/other files in site_name/images/\nHtml in site_name/html, images/other in site_name/images\nHtml in site_name/, images/other in site_name/\nHtml in site_name/, images/other in site_name/xxx\nHtml in site_name/html, images/other in site_name/xxx\nAll files in web/, with random names (gadget !)\nAll files in site_name/, with random names (gadget !)\nUser-defined structure..
-サイトそのままの再現(既定)\nHtmlファイルをフォルダweb/, 画像ほかのファイルをweb/images/\nHtmlファイルをフォルダ/html, ウェブの画像ほかのファイルを/images\nHtmlファイルをルートフォルダ/, 画像ほかのファイルをweb/\nHtmlファイルをweb/, 画像ほかのファイルをweb/xxx, xxxはファイルの拡張子ごと\nHtmlファイルをweb/html, 画像ほかのファイルをweb/xxx\nwww.domain.xxx/なしでサイトの再現\nHtmlファイルをsite_name/, 画像ほかのファイルをsite_name/images/\nHtmlファイルをsite_name/html, 画像ほかをsite_name/images\nHtmlファイルをsite_name/, 画像ほかをsite_name/\nHtmlファイルを site_name/に, f画像そのほかを site_name/xxxに\nHtmlファイルを site_name/htmlに, 画像その他を site_name/xxxに\n全てのファイルを web/にランダムな名前を付けて(ガジェット!)\n全てのファイルを フォルダsite_name/にランダムな名前を付けて(ガジェット!)\nユーザ定義のフォルダ...
-Just scan\nStore html files\nStore non html files\nStore all files (default)\nStore html files first
-スキャンのみ\nHTMLファイルの保存\n非HTMLファイルの保存\n全てのファイルの保存 (既定)\n最初にHTMLファイルを保存
-Stay in the same directory\nCan go down (default)\nCan go up\nCan both go up & down
-同一ディレクトリにとどまる\n下のディレクトリへの移動を許可 (既定)\n上のディレクトリへの移動を許可\n上下のディレクトリへの移動を許可
-Stay on the same address (default)\nStay on the same domain\nStay on the same top level domain\nGo everywhere on the web
-同一アドレスにとどまる (既定)\n同一ドメインにとどまる\nトップレベルのドメインにとどまる\nWebのどこへでも行く
-Never\nIf unknown (except /)\nIf unknown
-拒否\n未知の場合 (/を除く)\n未知の場合
-no robots.txt rules\nrobots.txt except wizard\nfollow robots.txt rules
-robots.txt が無視される場合のルール\nウィザードを除き、robots.txtのルールに従う\nrobots.txtのルールに従う
-normal\nextended\ndebug
-既定\n拡張\nデバッグ
-Download web site(s)\nDownload web site(s) + questions\nGet individual files\nDownload all sites in pages (multiple mirror)\nTest links in pages (bookmark test)\n* Continue interrupted download\n* Update existing download
-ウェブサイトの自動ダウンロード\nウェブサイトの質問付きダウンロード\n分割ファイルの取得\nページ中全てのサイトのダウンロード (複数サイトのコピー(ミラー))\nページのリンクのテスト\n* 中断されたダウンロードの継続\n* 既存のダウンロードの更新
-Relative URI / Absolute URL (default)\nAbsolute URL / Absolute URL\nAbsolute URI / Absolute URL\nOriginal URL / Original URL
-相対URI(URI一部記述) / 絶対URL(URLフル記述)(既定)\n絶対URL / 絶対URL\n絶対URI / 絶対URL\nオリジナルのURL / オリジナルのURL
-Open Source offline browser
-
-Website Copier/Offline Browser. Copy remote websites to your computer. Free.
-
-httrack, winhttrack, webhttrack, offline browser
-
-URL list (.txt)
-
-Previous
-
-Next
-
-URLs
-
-Warning
-
-Your browser does not currently support javascript. For better results, please use a javascript-aware browser.
-
-Thank you
-
-You can now close this window
-
-Server terminated
-
-A fatal error has occured during this mirror
-
+t000=HTTraQt
+t001=接続数
+t002=Select font size
+t003=タイムアウト
+t004=再試行数
+t005=最大転送レート
+t006=最小転送レート
+t007=Persistent connections (Keep-Alive)
+t008=タイムアウトした場合、ホストからの全てのリンクをキャンセル
+t009=あまりにも遅い場合、ホストからの全てのリンクをキャンセル
+t010=ドキュメントの種類をチェックする
+t011=スパイダー
+t012=クッキーを受け入れる
+t013=JAVAファイルを解析する
+t014=更新のトリック (再転送制限)
+t015=URL hacks (join similar URLs)
+t016=サーバの許容リクエスト数
+t017=以前の HTTP\\1.0 リクエストを強要する (1.1ではなく)
+t018=ブラウザID
+t019=Operation system Identity
+t020=Operation
+t021=HTMLフッタ
+t022=保存フォルダの設定 (リンクの保存方法)
+t023=DOS名 (8+3)
+t024=エラーページなし
+t025=外部ページなし
+t026=パスワードを隠す
+t027=検索文字列を隠す
+t028=ふるいファイルを消去しない
+t029=ISO9660 names (CDROM)
+t030=ビルド
+t031=これらのオプションは普通変更されるべきではありません。
+t032=優先されるスキャンルール
+t033=探索方法
+t034=グローバルな探査方法
+t035=リンクを再書き込みする 内部 \\ 外部
+t036=更新（アップデート）とリトライにキャッシュを使用する
+t037=デバッグモードを使う (httraqt.log)
+t038=ルートアドレスからの最大のコピー（ミラー）階層
+t039=外部\\禁止されたアドレスへの最大コピー（ミラー）階層 (既定は0, コピーをこころみない)
+t040=HTMLファイルの最大バイト数
+t041=任意の非HTMLファイルの最大バイト数
+t042=サイズの制限
+t043=ダウンロードのあとに中断する...
+t044=最大時間
+t045=Size
+t046=最大接続数 \\ 秒
+t047=リンクの最大数
+t048=全てのリンクにマッチ
+t049=非HTMLファイルでリンクに関連するファイル、すなわち外部のZIPや画像ファイルを取得する
+t050=全てのリンクのテスト (禁止されているものについても)
+t051=HTMLファイルを先に取得する!
+t052=ファイルの種類\\MIME関連
+t053=ファイルの種類
+t054=MIME識別
+t055=プロキシのアドレス
+t056=プロキシのポート
+t057=ログイン名
+t058=パスワード
+t059=FTP転送にプロキシを使用する
+t060=URLを含める、または除外するためにワイルドカードを使用します。\r\n\r\nいくつかのスキャン文字列を同じ行に置くことができます。\r\nスペース（空白）を分割のために使用してください。\r\n例: +*.zip -www.*.com -www.*.edu\\cgi-bin\\*.cgi
+t061=フィルタのルール
+t062=文字列
+t063=Tipp: 全てのGIFファイルを含めるためには、+www.someweb.com\\*.gifのように書きます。 \r\n(+*.gif \\ -*.gif で全てのサイトの全てのGIFを 含み\\排除し ます。)
+t064=WildCardFilters
+t065=スキャンルールの追加
+t066=リンクの除外
+t067=リンクを含める
+t068=全てのファイルをキャッシュに保存
+t069=ローカルで削除されたファイルは再ダウンロードしない
+t070=Create Log files
+t071=インデックスの作成
+t072=単語データベースを作成する
+t073=拡張子付きファイル名:\r\n次を含むファイル名:\r\nこのファイル名:\r\n次を含むフォルダ名:\r\nこのフォルダ名:\r\nこのドメインのリンク:\r\n次を含むドメインのリンク:\r\nこのホストからのリンク:\r\n次を含むリンク:\r\nこのリンク:\r\n全てのリンク
+t074=全てを表示\r\nデバッグを隠す\r\n情報を隠す\r\nデバッグと情報を隠す
+t075=サイトそのままの再現(既定)\r\nHtmlファイルをフォルダweb\\, 画像ほかのファイルをweb\\images\\\r\nHtmlファイルをフォルダ\\html, ウェブの画像ほかのファイルを\\images\r\nHtmlファイルをルートフォルダ\\, 画像ほかのファイルをweb\\\r\nHtmlファイルをweb\\, 画像ほかのファイルをweb\\xxx, xxxはファイルの拡張子ごと\r\nHtmlファイルをweb\\html, 画像ほかのファイルをweb\\xxx\r\nwww.domain.xxx\\なしでサイトの再現\r\nHtmlファイルをsite_name\\, 画像ほかのファイルをsite_name\\images\\\r\nHtmlファイルをsite_name\\html, 画像ほかをsite_name\\images\r\nHtmlファイルをsite_name\\, 画像ほかをsite_name\\\r\nHtmlファイルを site_name\\に, f画像そのほかを site_name\\xxxに\r\nHtmlファイルを site_name\\htmlに, 画像その他を site_name\\xxxに\r\n全てのファイルを web\\にランダムな名前を付けて(ガジェット!)\r\n全てのファイルを フォルダsite_name\\にランダムな名前を付けて(ガジェット!)\r\nユーザ定義のフォルダ...
+t076=スキャンのみ\r\nHTMLファイルの保存\r\n非HTMLファイルの保存\r\n全てのファイルの保存 (既定)\r\n最初にHTMLファイルを保存
+t077=同一ディレクトリにとどまる\r\n下のディレクトリへの移動を許可 (既定)\r\n上のディレクトリへの移動を許可\r\n上下のディレクトリへの移動を許可
+t078=同一アドレスにとどまる (既定)\r\n同一ドメインにとどまる\r\nトップレベルのドメインにとどまる\r\nWebのどこへでも行く
+t079=拒否\r\n未知の場合 (\\を除く)\r\n未知の場合
+t080=robots.txt が無視される場合のルール\r\nウィザードを除き、robots.txtのルールに従う\r\nrobots.txtのルールに従う
+t081=既定\r\n拡張\r\nデバッグ
+t082=ウェブサイトの自動ダウンロード\r\nウェブサイトの質問付きダウンロード\r\n分割ファイルの取得\r\nページ中全てのサイトのダウンロード (複数サイトのコピー(ミラー))\r\nページのリンクのテスト\r\n* 中断されたダウンロードの継続\r\n* 既存のダウンロードの更新
+t083=相対URI(URI一部記述) \\ 絶対URL(URLフル記述)(既定)\r\n絶対URL \\ 絶対URL\r\n絶対URI \\ 絶対URL\r\nオリジナルのURL \\ オリジナルのURL
+t084=- コピー（ミラー）モード -\r\n\r\nアドレス を URL入力欄に入力してください
+t085=- インタラクティブなウィザードモード -\r\n\r\nアドレスを URL入力欄に入力してください
+t086=- ファイルダウンロードモード -\r\n\r\nDatei-Adresse(n) in das URL-Feld eingeben
+t087=-リンクリストモード -\r\n\r\nURL 入力欄にコピー（ミラー）するリンクを含むサイトのアドレスを入力してください。
+t088=- リンクテストモード -\r\n\r\nリンクと共にWebアドレスをURL記入欄に入力してください。
+t089=- 更新モード -\r\n\r\n URL 入力欄のアドレスを確認してください。必要ならばパラメータをチェックして「次へ」ボタンをクリックしてください。
+t090=- 再開（レジューム）モード (中断された操作の再開) -\r\n\r\n URL入力欄のアドレスを確認してください。必要ならパラメータをチェックして「次へ」ボタンをクリックしてください。
+t091=Ok
+t092=キャンセル
+t093=終了
+t094=閉じる
+t095=変更のキャンセル
+t096=クリックして確認
+t097=クリックしてヘルプ!
+t098=クリックして前の画面に戻る
+t099=クリックして次の画面へ進む
+t100=パスワードを隠す
+t101=プロジェクトを保存
+t102=現在のプロジェクトを保存しますか?
+t103=このプロジェクトを削除しますか?
+t104=空白のプロジェクト%s を削除しますか?
+t105=機能はまた実装されていません
+t106=このプロジェクトの削除に失敗しました
+t107=フィルタのルールを選択してください
+t108=フィルタへのキーワードを入力してください
+t109=このルールの追加
+t110=このルールのひとつ、またはいくつかのキーワードを入力してください
+t111=追加
+t112=スキャンルール
+t113=マッチしたリンクは排除される:
+t114=マッチしたリンクは含まれる:
+t115=例:
+t116=gif\r\n全てのGIFファイルにマッチ
+t117=blue\r\n全ての'blue'を含むファイル（'bluesky-small.jpeg'のような）にマッチ
+t118=bigfile.mov\r\n は 'bigfile.mov' にマッチしますが、 'bigfile2.mov' にはマッチしません。
+t119=cgi\r\n は部分文字列 'cgi' を持つ \\cgi-bin\\somecgi.cgi のようなフォルダにマッチするリンクを見つけます。
+t120=cgi-bin\r\nFindet Links zu Ordnern namens 'cgi-bin'という完全な文字列をにマッチするフォルダ名をもつリンクを見つけます(しかし、'cgi-bin-2'のようなものは除く)。
+t121=someweb.com\r\nwww.someweb.comやprivate.someweb.comといった部分文字列にマッチするリンクを見つけます。
+t122=someweb\r\nwww.someweb.comやwww.someweb.edu, private.someweb.otherweb.comなどのような部分文字列にマッチするフォルダへのリンクを見つけます。
+t123=www.someweb.com\r\nwww.someweb.com\\...のような完全な文字列にマッチするリンクを見つけます(しかし、private.someweb.com\\...のようなものは除く)
+t124=someweb\r\nFindet Links wie www.someweb.com\\.., www.test.abc\\fromsomeweb\\index.html, www.test.abc\\test\\someweb.html etc.
+t125=www.test.com\\test\\someweb.html\r\n 'www.test.com\\test\\someweb.html'というファイルのみを見つけます。 完全なパス (URLとサイト内パス)の両方を入力しなければならないことに注意してください。
+t126=排除フィルタを追加
+t127=含めるためのフィルタを追加
+t128=既存のフィルタ
+t129=Cancel changes
+t130=現在の設定を既定として保存
+t131=Click to confirm
+t132=ログファイルが %s にはありません!
+t133=%s にはindex.htmlがありません!
+t134=HTTraQt Website Copier を終わるにはここをクリックしてください
+t135=HTMLのスタートページをブラウズ
+t136=コピー（ミラー）の終了
+t137=ログファイルを見る
+t138=ミラーされたサイトのブラウズ
+t139=新規プロジェクト...
+t140=エラーと警告のログを見る
+t141=ログを見る
+t142=ログファイルを閉じる
+t143=情報の種類:
+t144=情報
+t145=検索
+t146=単語の検索
+t147=ログファイル情報
+t148=警告\\エラーログファイル
+t149=OLE を初期化できません
+t150=HTTraQt は、特定されたフォルダには中断されたダウンロードキャッシュを見つけることができませんでした!
+t151=プロバイダと接続できません
+t152=受信
+t153=リクエスト
+t154=接続
+t155=サーチ
+t156=Ready
+t157=完了
+t158=waiting
+t159=エラー
+t160=ファイルを受け取っています...
+t161=HTML ファイルの解析中...
+t162=ファイルの解析中...
+t163=Loading cache in progress..
+t164=HTML ファイルの解析中 (リンクのテスト)...
+t165=中断 -  メニューの[ミラー]\\[転送を中断]をクリックすると再開します
+t166=Paused (select [File]\\[Pause transfer] to continue)
+t167=中断された転送の終了 - [キャンセル]ですぐに停止!
+t168=スキャン中
+t169=設定された開始時間を待っています..
+t170=Transferring data..
+t171=プロバイダへ接続中
+t172=開始まで[%d 秒]
+t173=サイトのコピー（ミラー）進行中 [%s, %s]
+t174=サイトのコピー（ミラー）完了
+t175=コピー（ミラー）の際、問題が発生しました\r\n
+t176=\r\n\r\n発生した箇所:\r\n
+t177=\r\n\r\n必要ならばログファイルをご覧になってください。\r\n\r\n'終了' をクリックすると HTTraQt Website Copier を終了します。\r\n\r\n HTTraQt をご利用いただきありがとうございました!
+t178=コピー（ミラー）は完了しました。\r\n「終了」で HTTraQtを終了します。\r\n必要なら全てがOKであることを確認するためにログファイルをご覧になってください。\r\n HTTraQt をご利用いただきありがとうございました!
+t179=* * コピー（ミラー）が中断されました! * *\r\n現在の一時的キャッシュはあらゆる更新作業に必要で、また現在の中断されたセッションにおけるデータしか持っていません。\r\n以前のキャッシュはもっと完全な情報を持っているかもしれません。; もし、その情報を失いたくない場合は、それを復元（リストア）して現在のキャッシュを削除する必要があります。\r\n[メモ: これは hts-cache\\new.* であらわされるファイルを削除することで簡単に行うことができます]\r\n\r\n以前のキャッシュがより多い情報を持っていたと考えますか?そしてそれを復元したいと思いますか?
+t180=* * コピー（ミラー）のエラー! * *\r\nHTTraQtは現在のコピー（ミラー）が空であると感知しました。もしこれが更新であるなら、以前のコピー（ミラー）が復元されます。\r\n原因:最初のページが見つからない、または接続に問題が発生しました。\r\n=&gt; Webサイトがまだ存在すること、またはプロキシの設定を確認してください。&lt;=
+t181=\r\n\r\n\r\nTipp: [ログを見る] をクリックすると警告とエラーを見ることができます。
+t182=hts-cache\\new.* の中のファイル削除に失敗しました。マニュアルでの削除をお願いします。
+t183=HTTraQtを本当に終了しますか?
+t184=ログファイルのパス
+t185=新規プロジェクト \\ 読み込み?
+t186=基準の選択
+t187=スキャンするリンクの階層
+t188=アドレスをここに入力してください
+t189=追加するフィルタルールの定義
+t190=プロキシ名 (必要ならば)
+t191=プロキシのポート
+t192=プロキシの設定
+t193=標準のHTTPプロキシをFTPプロキシとして使う
+t194=パス
+t195=選択されたパス
+t196=HTTraQtを終了します
+t197=HTTraQtについて
+t198=Save current preferences as default values
+t199=クリックして続けます
+t200=クリックしてオプションを設定します
+t201=クリックして URL を追加します
+t202=テキストファイルからURLを読み込みます
+t203=HTTraQt 設定 (*.opt)|*.opt||
+t204=アドレスリストのテキストファイル (*.txt)|*.txt||
+t205=ファイルが見つかりません!
+t206=本当にプロジェクト名\\パスを変更しますか?
+t207=既定のオプションを読み込みますか?
+t208=ユーザ定義のオプションを保存しますか?
+t209=全ての既定のオプションをリセットしますか?
+t210=HTTraQtへようこそ!
+t211=アクション:
+t212=最大階層:
+t213=最大外部階層:
+t214=フィルタルール (含む\\排除する リンク) :
+t215=パス
+t216=定義...
+t217=オプション設定...
+t218=オプションとコピー（ミラー）オプション:
+t219=プロジェクト名
+t220=URLの追加...
+t221=Webアドレス (URL):
+t222=HTTraQtを停止しますか?
+t223=Hibernate
+t224=ダウンロードを中断しますか?
+t225=Pause
+t226=コピー（ミラー）を停止
+t227=システムトレイに最小化
+t228=クリックしてリンクを停止、または解析を停止
+t229=クリックしてリンクをスキップ
+t230=保存したバイト数:
+t231=Stop
+t232=スキャンされたリンク
+t233=経過時間:
+t234=接続:
+t235=動作中:
+t236=最小化
+t237=接続レート:
+t238=スキップ
+t239=情報
+t240=ファイル作成:
+t241=ファイル更新:
+t242=エラー:
+t243=エラー
+t244=進行中:
+t245=外部リンクの追跡
+t246=ページの全てのリンクのテスト
+t247=全てのリンクを探し出そうと試みる
+t248=HTMLファイルを最初にダウンロードする (より速い)
+t249=ローカルの保存フォルダの選択
+t250=ディスク上にユーザー定義のフォルダを設定する
+t251=0サイズまたはユーザが消去したファイルの更新を行わない
+t252=スタートページの作成
+t253=全てのHTMLページに単語データベースを作成する
+t254=エラーログとレポートファイルを作成する
+t255=DOSファイルネーム(8+3)のみ作成
+t256=Generate ISO9660 filenames ONLY for CDROM medias
+t257=HTMLエラーページを作成しない
+t258=保存するファイルの種類の選択
+t259=解析の方向の選択
+t260=グローバルな解析の方向の選択
+t261=内部リンク（ダウンロードされたもの）と外部リンク（ダウンロードされていないもの）へのルールの再書き込みを設定する。
+t262=最大同時接続数
+t263=ファイルタイムアウト
+t264=最小許容転送レート
+t265=致命的エラーでない場合の最大再試行数
+t266=単一のHTMLファイルの最大サイズ
+t267=単一の非HTMLファイルの最大サイズ
+t268=Webからの最大取得バイト数
+t269=ダウンロードしてこのバイト数になったなら中断する
+t270=コピー（ミラー）の最大経過時間
+t271=最大の接続数\\秒 (サーバの過負荷の回避)
+t272=テストされる最大リンク数（保存されません!)
+t273=どのHTMLファイルにも挿入されるコメント
+t274=スタートページに戻る
+t275=Save current preferences as default values
+t276=Click to continue
+t277=クリックして変更をキャンセル
+t278=サイトのロボット規則に従う
+t279=ローカルコンピュータに保存されていない外部ページへのリンクはエラーページとする
+t280=更新後古くなったファイルを消去しない
+t281=クッキーを許可しますか?
+t282=不明のファイルタイプをチェックしますか?
+t283=ダウンロードすべきファイルのためにJavaアプレットを解析しますか?
+t284=HTMLファイルだけではなく、全てのキャッシュ内のファイルを保存する
+t285=ファイルの種類のログ (新規作成された場合)
+t286=デバッグファイルの作成n
+t287=いくつかのサーバのバグを回避するために標準でないリクエストを使用する
+t288=以前の HTTP\\1.0 リクエストを使用する (作業スピードの制限!)
+t289=いくつかのトリック（ファイルサイズテストなど）による再転送制限を行ってみる
+t290=Attempt to limit the number of links by skipping similar URLs (www.foo.com==foo.com, http=https ..)
+t291=ログイン名\\パスワードなしに外部リンクを書き出す
+t292=内部リンクは検索文字列なしに書き出す
+t293=全てのURLを取得しようと試みる (不明なタグとスクリプトについても)
+t294=更新にキャッシュを使用する
+t295=ログファイル
+t296=Primary Scan Rule
+t297=接続コントロール
+t298=接続制限
+t299=ID
+t300=エラーの際にはホストを放棄
+t301=あまりにも遅い場合にはホストを放棄
+t302=コンフィグ
+t303=Reduce connection time and type lookup time using persistent connections
+t304=最大サイトサイズ
+t305=設定の保存
+t306=Save
+t307=最大転送レート
+t308=robots.txt を追跡する
+t309=リンク
+t310=上級者向け
+t311=接続コントロール
+t312=ブラウザ ID
+t313=Scan Rules
+t314=ログ、インデックス、キャッシュ
+t315=プロキシ
+t316=MIME Types
+t317=プロバイダと接続しない (すでに接続)
+t318=リモートアクセスを使わない
+t319=コピー（ミラー）のスケジュール設定
+t320=クリックして開始します!
+t321=この接続にはパスワードが保存されていません!
+t322=リモート接続の設定を取得できません
+t323=接続プロバイダの選択
+t324=開始
+t325=必要ならば接続パラメータを調整してください、\r\n「完了」を押すとコピー（ミラー）がはじまります。
+t326=設定のみで今はダウンロードを開始しない
+t327=中断中
+t328=Shutdown
+t329=転送スケジュール: (hh\\mm\\ss)
+t330=プロバイダへの接続 (RAS)
+t331=このプロバイダへの接続
+t332=終了したら接続を切断する
+t333=完了したらモデムとの接続を切断する
+t334=\r\n(バグまたは問題についてわれわれに知らせてください)\r\n\r\nDevelopment:\r\nInterface(Windows): Xavier Roche\r\nSpider: Xavier Roche\r\nJavaParserClasses: Yann Philippot\r\n\r\n(C)1998-2003 Xavier Roche and other contributors\r\nJapanese translation :TAPKAL(nakataka@mars.dti.ne.jp)
+t335=HTTraQt Website Copierについて
+t336=われわれのウェブページにいらっしゃってください!
+t337=ウィザード
+t338=あなたのこたえ
+t339=リンクが検知されました...
+t340=ルールの選択
+t341=このリンクの無視
+t342=ディレクトリの無視
+t343=ドメインを無視する
+t344=このページのみ取得
+t345=サイトのコピー（ミラー）
+t346=ドメインのコピー（ミラー）
+t347=全て無視
+t348=Wizard query
+t349=いいえ
+t350=オプション
+t351=転送を中断
+t352=オプションを修正する
+t353=ログを見る
+t354=エラーログを見る
+t355=ファイル転送を見る
+t356=プログラム更新のチェック...
+t357=&amp;ツールバー
+t358=&amp;ステータスバー
+t359=&amp;分割
+t360=ファイル
+t361=Progress
+t362=設定
+t363=ミラー
+t364=ログ
+t365=ウィンドウ
+t366=ヘルプ
+t367=規定のオプションの読み込み
+t368=規定のオプションの保存
+t369=規定のオプションにリセット
+t370=オプションの読み込み...
+t371=オプションを名前を付けて保存...
+t372=言語設定...
+t373=ヘルプのコンテンツ...
+t374=HTTraQtについて...
+t375=&amp;新規プロジェクト\tAlt+N
+t376=&amp;開く...\tAlt+O
+t377=&amp;保存\tAlt+S
+t378=名前を付けて保存 &amp;名前...
+t379=&amp;削除...
+t380=&amp;サイトのブラウズ...
+t381=ユーザ定義のフォルダ
+t382=%n\tファイルの種類なしでファイル名のみ (例: gazou)\r\n%N\tファイル名とファイルの種類 (例: gazou.gif)\r\n%t\tファイルの種類 (例: gif)\r\n%p\tパス [最後の \\ なし] (例: \\gazofile)\r\n%h\tドメイン名 (例: www.someweb.com)\r\n%M\tURL MD5 (128 Bits, 32 ASCII-Bytes)\r\n%Q\tMD5 クエリー文字列 (128 Bits, 32 ASCII-Bytes)\r\n%q\tスモールMD5クエリー文字列 (16 Bits, 4 ASCII-Bytes)\r\n\r\n%s?\tDOSファイル名(例: %sN)
+t383=例:\t%h%p\\%n%q.%t\r\n-&gt;\t\t\\home\\karbofos\\kagami\\www.someweb.com\\gazofile\\gazou.gif
+t384=プロキシの設定
+t385=権限設定 (必要があれば)
+t386=プロキシのアドレスをここに入力
+t387=プロキシのポートをここに入力
+t388=プロキシのログイン名の入力
+t389=プロキシのパスワードの入力
+t390=プロジェクト名をここに記入してください
+t391=保存するパスをここに入力
+t392=更新する既存のプロジェクトを選択
+t393=ここをクリックしてパスの選択
+t394=Select or create a new category name, to sort your mirrors in categories
+t395=HTTraQt プロジェクトウィザード
+t396=新規プロジェクト名
+t397=既存のプロジェクト名
+t398=プロジェクト名
+t399=基準パス
+t400=Project category:
+t401=\\home\\karbofos\\My Web Sites
+t402=新しいプロジェクト名を記入してください。 \r\n既存のプロジェクトをアップデート\\再開するには上のリストから選択してください。
+t403=新規プロジェクト
+t404=URLの挿入
+t405=URL:
+t406=Authentication (only if needed)
+t407=フォームまたは複雑なリンク:
+t408=URLを取得しています...
+t409=URLをここに入力してください
+t410=サイトのログイン名の入力
+t411=サイトのパスワード入力
+t412=フォームまたはJava-Scriptによってのみアクセス可能なリンクを、このツールを使って取得する
+t413=設定にしたがって言語を選択する
+t414=URLの取得!
+t415=現在のブラウザのプロキシ設定を次の値に入力してください (プロキシのアドレスとポートをコピー\\ペーストします）\r\n次にKlicken Sie dann im Browser auf den Schalter Submit\\Absenden o. . des Formulars oder auf die spezielle Verkn・fung, die Sie laden wollen.
+t416=これによって望ましいリンクをブラウザから HTTraQt に送ります。
+t417=中断
+t418=現在のプロキシのパラメータをコピー\\ペーストし（よみこみ）ます
+t419=ヘルプファイルを見つけることができません!
+t420=パラメータを保存できません!
+t421=１回にはひとつのフォルダをドラッグしてください
+t422=ファイルではなくフォルダのみをドラッグしてください。
+t423=フォルダのみをドラッグしてください
+t424=ユーザ定義のフォルダを選択しますか?
+t425=ユーザ定義の文字列が正しいことを確認してください。 \r\n そうでなければファイル名が正しくありません。
+t426=本当にユーザ定義のフォルダを使用しますか?
+t427=URLが多すぎます! これほど多くのリンクは処理できません!
+t428=十分なメモリがありません。 致命的内部エラー...
+t429=不明なオペレーション!
+t430=このURLを追加しますか?\r\n
+t431=警告: メインプロセスがまだ応答しません。URLを追加できません..
+t432=ここであなたのファイルの種類を選択または修正してください
+t433=ここであたなたのMIMEの種類を選択または修正してください
+t434=上へ
+t435=下へ
+t436=ファイルダウンロード情報
+t437=ウィンドウの固定
+t438=より深い情報
+t439=HTTraQt Website Copierへようこそ!\r\n\r\n 新しいプロジェクトを開始するか\r\n または 部分ダウンロードを再開するには\r\n 「つぎへ」をクリックしてください
+t440=Open Source offline browser
+t441=Website Copier\\Offline Browser. Copy remote websites to your computer. Free.
+t442=httrack, httraqt, webhttrack, offline browser
+t443=URL list (*.txt)
+t444=Previous
+t445=Next
+t446=URLs
+t447=Warning
+t448=Your browser does not currently support javascript. For better results, please use a javascript-aware browser.
+t449=Thank you
+t450=You can now close this window
+t451=Server terminated
+t452=A fatal error has occured during this mirror
+t453=Wrong URL(s)!
+t454=How You can thank a developer:
+t455=Share the link to this program or to this project
+t456=Report to developer about bugs or mistakes in the program
+t457=Donate
+t458=\r\n(Please notify us of any bug or problem)\r\n\r\nDevelopment:\r\nInterface (Windows): Xavier Roche\r\nInterface (Qt4\\Qt5 based): Eduard Kalinowski\r\nSpider: Xavier Roche\r\nJavaParserClasses: Yann Philippot\r\n\r\n(C)1998-2003 Xavier Roche and other contributors\r\nMANY THANKS for translation tips to:\r\nRobert Lagadec (rlagadec@yahoo.fr)
+t459=Get from the clipboard
+t460=Documents
+t461=Archives
+t462=Images
+t463=Multimedia
+t464=Open new GUI
+t465=Browse exists projects
+t466=Step by step...
+t467=To the project page...
+t468=About HTTraQt Website Copier...
+t469=About Qt
+t470=Question
+t471=Open File
+t472=No URL!
+t473=The URL list is not complete!
+t474=File error
+t475=remove
+t476=are you sure?
+t477=Any subdirectory not empty!
+t478=Save File
+t479=&amp;Language
+t480=Stop?
+t481=No directory
+t482=Creating error
+t483=Can not create directory!
+t484=No project
+t485=Waiting for specific hour to start
+t486=Mirror waiting [%d seconds]
+t487=Error
+t488=Yes
+t489=Build top Index
+t490=Units
+t491=Open
+t492=PC off when finished
+t493=Shutdown counter (minutes)
+t494=Make or correct translation

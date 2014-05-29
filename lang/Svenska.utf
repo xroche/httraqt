@@ -10,921 +10,498 @@ LANGUAGE_CHARSET
 UTF-8
 LANGUAGE_WINDOWSID
 Swedish
-Ok
-Ok
-Cancel
-Annulera
-Exit
-Avsluta
-Close
-Stäng
-Cancel changes
-Ĺngra ändringarna
-Click to confirm
-Klicka för att bekräfta
-Click to get help!
-Klicka för att fĺ hjälp!
-Click to return to previous screen
-Klicka för att gĺ till föregĺende bild
-Click to go to next screen
-Klicka för att se nästa bild
-Hide password
-Dölj lösenord
-Save project
-Spara projekt
-Close current project?
-Stäng aktuellt projekt?
-Delete this project?
-Radera detta projekt?
-Delete empty project %s?
-Radera tomt projekt %s?
-Action not yet implemented
-Denna funktion är inte utvecklad ännu
-Error deleting this project
-Ett fel uppstod vid radering av detta projekt
-Select a rule for the filter
-Välj vilken regel som skall gälla för detta filter
-Enter keywords for the filter
-Skriv in ett nyckelord för detta filter
-Cancel
-Annulera
-Add this rule
-Lägg till denna regel
-Please enter one or several keyword(s) for the rule
-Skriv in  en eller flera nykelord för denna regel
-Add Scan Rule
-Lägg till en sökregel
-Criterion
-Kriterie
-String
-Sträng
-Add
-Lägg till
-Scan Rules
-Sökregler
-Use wildcards to exclude or include URLs or links.\nYou can put several scan strings on the same line.\nUse spaces as separators.\n\nExample: +*.zip -www.*.com -www.*.edu/cgi-bin/*.cgi
-Använd  jokertecken  (*) till att inkludera/exkludera URLer eller länkar.\nDu kan använda flera söksträngar i samma rad.\nAnvänd mellanrum som separator.\n\nExempel: +*.zip -www.*.com -www.*.edu/cgi-bin/*.cgi
-Exclude links
-Uteslut länk(ar)
-Include link(s)
-Inkludera länk(ar)
-Tip: To have ALL GIF files included, use something like +www.someweb.com/*.gif. \n(+*.gif / -*.gif will include/exclude ALL GIFs from ALL sites)
-Tips: För att fĺ med ALLA GIF-filer, prova och använd: +www.someweb.com/*.gif. \n(+*.gif / -*.gif kommer att inkludera/exkludera ALLA GIF-filer frĺn ALLA webb-sajter)
-Save prefs
-Spara inställningar
-Matching links will be excluded:
-Matchande länkar kommer att uteslutas:
-Matching links will be included:
-Matchande länkar kommer att inkluderas:
-Example:
-Exempel:
-gif\nWill match all GIF files
-gif\n Kommer att matcha alla GIF-filer
-blue\nWill find all files with a matching 'blue' sub-string such as 'bluesky-small.jpeg'
-blue\nKommer att hitta alla filer med en matchande textsträng. Skriver du ex. vis 'blue' medtages 'bluesky-small.jpeg'
-bigfile.mov\nWill match the file 'bigfile.mov', but not 'bigfile2.mov'
-bigfile.mov\nKommer att ta med filen 'bigfile.mov',  men inte filen 'bigfile2.mov'
-cgi\nWill find links with folder name matching sub-string 'cgi' such as /cgi-bin/somecgi.cgi
-cgi\nKommer att hitta länkar med mappnamn som matchar textsträngen 'cgi', t.ex. /cgi-bin/somecgi.cgi
-cgi-bin\nWill find links with folder name matching whole 'cgi-bin' string (but not cgi-bin-2, for example)
-cgi-bin\nFinner länkar med mappnamn som matchar hela 'cgi-bin' textsträngen (men inte cgi-bin-2, som ett exempel)
-someweb.com\nWill find links with matching sub-string such as www.someweb.com, private.someweb.com etc.
-someweb.com\nHittar länkar med matchande sub-string t.ex. www.someweb.com, private.someweb.com etc.
-someweb\nWill find links with matching folder sub-string such as www.someweb.com, www.someweb.edu, private.someweb.otherweb.com etc.
-someweb\nHittar länkar med matchande mappnamn sub-string som t.ex. www.someweb.com, www.someweb.edu, private.someweb.otherweb.com etc.\n\n
-www.someweb.com\nWill find links matching whole 'www.someweb.com' sub-string (but not links such as private.someweb.com/..)
-www.someweb.com\nHittar länkar som matchar hela strängen 'www.someweb.com' , (men INTE länkar som: private.someweb.com/..)
-someweb\nWill find any links with matching sub-string such as www.someweb.com/.., www.test.abc/fromsomeweb/index.html, www.test.abc/test/someweb.html etc.
-someweb\nHittar möjliga länkar med matchande text-sträng som t.ex. www.someweb.com/.., www.test.abc/fromsomeweb/index.html, www.test.abc/test/someweb.html etc.\n
-www.test.com/test/someweb.html\nWill only find the 'www.test.com/test/someweb.html' file. Note that you have to type the complete path (URL + site path)
-www.test.com/test/someweb.html\nHittar bara 'www.test.com/test/someweb.html' filen. Notera att du skall skriva den fullständiga sökvägen[URL + sökväg]
-All links will match
-Alla länkar kommer att matcha
-Add exclusion filter
-Lägg till exkluderings-filter
-Add inclusion filter
-Lägg till inkluderings-filter
-Existing filters
-Existerande filter
-Cancel changes
-Upphäv ändringarna
-Save current preferences as default values
-Spara nuvarande inställningar som standardinställning
-Click to confirm
-Klicka för bekräfta
-No log files in %s!
-Det finns ingen log-fil i %s!
-No 'index.html' file in %s!
-Dettt finns ingen 'index.html'-fil i %s!
-Click to quit HTTraQt Website Copier
-Klicka för att avsluta HTTraQt Website Copier
-View log files
-Granska log filer
-Browse HTML start page
-Granska HTML startsida
-End of mirror
-Kopieringen av denna webb är klar
-View log files
-Visa logfiler
-Browse Mirrored Website
-Granska kopierad Webb
-New project...
-Nytt projekt...
-View error and warning reports
-Granska fel/varnings-rapporten
-View report
-Granska rapporten
-Close the log file window
-Lĺs loggfils fönstret
-Info type:
-Informationstyp:
-Errors
-Fel
-Infos
-Information
-Find
-Sök
-Find a word
-Sök efter ett ord
-Info log file
-Info loggfil
-Warning/Errors log file
-Varning/Fel loggfil
-Unable to initialize the OLE system
-Kan inte starta OLE-systemet
-HTTraQt could not find any interrupted download file cache in the specified folder!
-HTTraQt kan inte hitta nĺgon avbruten download fil-cache i den angivna mappen!\n
-Could not connect to provider
-Kan inte ansluta till Internet
-receive
-motagit
-request
-anmodan
-connect
-ansluta
-search
-söka
-ready
-klar
-error
-fel
-Receiving files..
-Tar emot filer...
-Parsing HTML file..
-Överför HTML fil...
-Purging files..
-Ta bort filer..
-Loading cache in progress..
-
-Parsing HTML file (testing links)..
-Överför HTML fil (testar länkar)....
-Pause - Toggle [Mirror]/[Pause download] to resume operation
-Pause - Välj frĺn menyn [Kopiera]/[Pause nerladdning] för att ĺteruppta överföringen
-Finishing pending transfers - Select [Cancel] to stop now!
-Avsluta pĺgĺende överföring - Välj [Avbryt] för att stoppa
-scanning
-sökning
-Waiting for scheduled time..
-Vänta pĺ planlagd tidpunkt...
-Connecting to provider
-Ansluter till Internet
-[%d seconds] to go before start of operation
-[%d sekunder] kvar till start av denna operation
-Site mirroring in progress [%s, %s]
-Webb kopieras nu  [%s, %s]
-Site mirroring finished!
-Kopieringen är avslutad !
-A problem occured during the mirroring operation\n
-Det uppstod ett problem under kopieringen
-\nDuring:\n
-\nUnder:\n
-\nSee the log file if necessary.\n\nClick FINISH to quit HTTraQt Website Copier.\n\nThanks for using HTTraQt!
-\nGranska eventuellt log filen.\n\nKlicka pĺ AVSLUTA för att stänga HTTraQt Website Copier.\n\nTack för att du använder HTTraQt!
-Mirroring operation complete.\nClick Exit to quit HTTraQt.\nSee log file(s) if necessary to ensure that everything is OK.\n\nThanks for using HTTraQt!
-Webb kopieringen är utförd. \nKlicka OK för att avsluta HTTraQt.\nGranska log-fil(erna) för att kontrollera att allt har fungerat.\n\nTack för att du avänder HTTraQt!\n
-* * MIRROR ABORTED! * *\nThe current temporary cache is required for any update operation and only contains data downloaded during the present aborted session.\nThe former cache might contain more complete information; if you do not want to lose that information, you have to restore it and delete the current cache.\n[Note: This can easily be done here by erasing the hts-cache/new.* files]\n\nDo you think the former cache might contain more complete information, and do you want to restore it?
-* * KOPIERINGEN ÄR AVBRUTEN! * *\nDen nuvarnde cachen är obligatorisk för alla uppdaterings operationer och innehĺller data frĺn senaste nerladdning med den aktuella avbrutna överföringen.\nDen tidigare cachen kan innehĺlla mera komplett information; on du önskar att spara den informationen, ska du ĺterskapa den och radera den aktuella cachen.\n[Note: Detta kan lättast göras genom att radera samtliga 'hts-cache/new.* filer]\n\nTror du att den tidigare cache-fil eventuellt innehĺler mera komplett information, och vill du ĺterställa den?
-* * MIRROR ERROR! * *\nHTTraQt has detected that the current mirror is empty. If it was an update, the previous mirror has been restored.\nReason: the first page(s) either could not be found, or a connection problem occured.\n=&gt; Ensure that the website still exists, and/or check your proxy settings! &lt;=
-* * KOPIERINGSFEL! * *\nHTTraQt har upptäckt att den nuvarande webb-kopieringen är tom. Om det var en uppdatering du utförde, har den gamla kopian ĺterskapats.\nMöjlig fel: Den första sidan kunde antingen inte hittas eller uppstod det ett problem med förbindelsen.\n=&gt; Kontrollera att webbservern finns och/eller kontrollera Proxy-inställningen! &lt;=
-\n\nTip: Click [View log file] to see warning or error messages
-\n\nTips: Klicka [Granska log fil]  för att granska varning/fel-meddelande
-Error deleting a hts-cache/new.* file, please do it manually
-Det uppstod ett fel vid radering av hts-cache/new.* file, radera filen manuellt.
-Do you really want to quit HTTraQt Website Copier?
-Vill du verklingen avsluta HTTraQt Website Copier?
-- Mirroring Mode -\n\nEnter address(es) in URL box
-- Kopiering av webb  -\n\nSkriv webb-adressen i URL fältet
-- Interactive Wizard Mode (questions) -\n\nEnter address(es) in URL box
-- Interaktiv guide (frĺgor) -\n\nSkriv webb-adressen i URL fältet
-- File Download Mode -\n\nEnter file address(es) in URL box
-- Filöverföring -\n\nSkriv webb-adressen i URL fältet
-- Link Testing Mode -\n\nEnter Web address(es) with links to test in URL box
-- Länk test -\n\nSkriv webb-adressen i URL fältet
-- Update Mode -\n\nVerify address(es) in URL box, check parameters if necessary then click on 'NEXT' button
-- Uppdatering -\n\nBekräfta webb-adressen i URL fältet. Kontrollera ev. dina inställingar och klicka sedan pĺ 'NÄSTA'.
-- Resume Mode (Interrupted Operation) -\n\nVerify address(es) in URL box, check parameters if necessary then click on 'NEXT' button
-- Ĺteruppta kopiering (där överföringen blev avbruten) -\n\nBekräfta webb-adressen i URL fältet. Kontrollera ev. dina inställingar och klicka sedan pĺ 'NÄSTA'.
-Log files Path
-Sökväg för log-fil
-Path
-Sökväg
-- Links List Mode -\n\nUse URL box to enter address(es) of page(s) containing links to mirror
-- Länklista- \n\nAnvänd URL fältet till att ange address(er) pĺ sidor där innehĺller länkar som skall kopieras.
-New project / Import?
-Nytt projekt / Import?
-Choose criterion
-Välj kriterier
-Maximum link scanning depth
-Max sökdjup för länkar
-Enter address(es) here
-Skriv in webb-adress(er) här
-Define additional filtering rules
-Definera ytterligare filtreringsregler
-Proxy Name (if needed)
-Proxy Namn (om det behövs)
-Proxy Port
-Proxy portnummer
-Define proxy settings
-Definera proxy-inställningar
-Use standard HTTP proxy as FTP proxy
-Använd standard HTTP proxy som FTP proxy
-Path
-Sökväg
-Select Path
-välj sökväg
-Path
-Sökväg
-Select Path
-Välj sökväg
-Quit HTTraQt Website Copier
-Avsluta HTTraQt Website Copier
-About HTTraQt
-Om HTTraQt
-Save current preferences as default values
-Spara nuvarande inställningar som standard
-Click to continue
-Klicka för att fortsätta
-Click to define options
-Klicka för att definera inställingar
-Click to add a URL
-Klicka för att lägga till URL
-Load URL(s) from text file
-Hämta URL frĺn text fil
-HTTraQt preferences (*.opt)|*.opt||
-HTTraQt inställingar (*.opt)|*.opt||
-Address List text file (*.txt)|*.txt||
-Adresslista text fil (*.txt)|*.txt||
-File not found!
-Filen hittades inte!
-Do you really want to change the project name/path?
-Är du säker pĺ att ändra projektnamn/sökväg?
-Load user-default options?
-Ladda användardefinierade standardinställningar?
-Save user-default options?
-Spara användardefinierade standardinställningar?
-Reset all default options?
-Nollställ alla standardinställningar?
-Welcome to HTTraQt!
-Välkommen till HTTraQt Website Copier!
-Action:
-Handling:
-Max Depth
-Max djup:
-Maximum external depth:
-Max externt djup:
-Filters (refuse/accept links) :
-Filtrerings-regel (utan/med länkar)
-Paths
-Sökväg
-Save prefs
-Spara inställningar
-Define..
-Definera...
-Set options..
-Bestäm inställningar...
-Preferences and mirror options:
-Inställningar och kopieringsval
-Project name
-Projektnamn
-Add a URL...
-Skriv URL...
-Web Addresses: (URL)
-Webb-adress (URL)
-Stop HTTraQt?
-Stoppa HTTraQt?
-No log files in %s!
-Ingen loggfil i %s!
-Pause Download?
-Paus i kopieringen?
-Stop the mirroring operation
-Stoppa kopieringen?
-Minimize to System Tray
-Minimera till verktygsfältet
-Click to skip a link or stop parsing
-Klicka för att hoppa över en länk eller stoppa överföringen
-Click to skip a link
-Klicka för att hoppa över en länk
-Bytes saved
-Bytes sparade:
-Links scanned
-Sökta länkar
-Time:
-Tid :
-Connections:
-Förbindelse:
-Running:
-I gĺng :
-Hide
-Gömma
-Transfer rate
-Överföringshastighet
-SKIP
-Hoppa över
-Information
-Information
-Files written:
-Filer skrivna:
-Files updated:
-Filer uppdaterade:
-Errors:
-Fel:
-In progress:
-Arbetar:
-Follow external links
-Följ externa länkar
-Test all links in pages
-Testa alla länkar pĺ sidan
-Try to ferret out all links
-Prova att utvidga alla länkar
-Download HTML files first (faster)
-Ladda HTML-filer först (snabbast)
-Choose local site structure
-Välj en lokal webb-struktur
-Set user-defined structure on disk
-Bestäm användardefinerade inställningar för lokal struktur
-Use a cache for updates and retries
-Använd cache till uppdateringar och uppdateringsförsök
-Do not update zero size or user-erased files
-Uppdatera inte filer med noll-värde eller filer som är raderade
-Create a Start Page
-Skapa en startsida
-Create a word database of all html pages
-Skapa en textbaserad databas över alla HTML-sidor
-Create error logging and report files
-Skapa felloggning och rapport-filer
-Generate DOS 8-3 filenames ONLY
-Skapa ENDAST filnamn i DOS 8-3-format
-Generate ISO9660 filenames ONLY for CDROM medias
-
-Do not create HTML error pages
-Skapa inte sidor med HTML felrapporter
-Select file types to be saved to disk
-Välj filtyp som ska sparas pĺ disken
-Select parsing direction
-Välj överföringsriktning
-Select global parsing direction
-Välj global överföringsriktning
-Setup URL rewriting rules for internal links (downloaded ones) and external links (not downloaded ones)
-Regler för hur överskrivning av URL skall ske för interna (nerladdade) och externa  (inte nerladdade) länkar
-Max simultaneous connections
-Max antal samtidiga förbindelser
-File timeout
-Fil timeout
-Cancel all links from host if timeout occurs
-Annulera alla länkar frĺn värd om timeout inträffar
-Minimum admissible transfer rate
-Min aceptabla överföringshastighet
-Cancel all links from host if too slow
-Annulera alla länkar när kommunikationen är för lĺngsam
-Maximum number of retries on non-fatal errors
-Max antal försök efter icke-fatala fel
-Maximum size for any single HTML file
-Max storlek för enskild HTML-fil
-Maximum size for any single non-HTML file
-Max storlek för enskils icke HTML-fil
-Maximum amount of bytes to retrieve from the Web
-Max antal bytes som hämtas frĺn webben
-Make a pause after downloading this amount of bytes
-Gör paus efter att ha laddat ned denna mängd bytes
-Maximum duration time for the mirroring operation
-Max överföringstid för kopieringen
-Maximum transfer rate
-Max överföringshastighet
-Maximum connections/seconds (avoid server overload)
-Max antal förbindelser/sekund (för att undvika överbelastning pĺ servern)
-Maximum number of links that can be tested (not saved!)
-Max antal länkar som kan bli testade (inte sparat!)
-Browser identity
-Webbläsare identitet
-Comment to be placed in each HTML file
-Kommentarer för infogas i varje HTML fil
-Back to starting page
-Tillbaka till startsidan
-Save current preferences as default values
-Spara nuvarande inställning som standard
-Click to continue
-Klicka för att fortsätta
-Click to cancel changes
-Klicka för att ĺngra ändringarna
-Follow local robots rules on sites
-Följ lokala sökregler pĺ webbsidan
-Links to non-localised external pages will produce error pages
-Länkar till icke funna externa sidor kommer att skapa felsida
-Do not erase obsolete files after update
-Radera inte överflödiga filer efter uppdatering
-Accept cookies?
-Acceptera cookies?
-Check document type when unknown?
-Kontrollera dokumenttyp när det är okänt?
-Parse java applets to retrieve included files that must be downloaded?
-Överföra java applets tillsammans med inkluderade filer som skall laddas ned?
-Store all files in cache instead of HTML only
-Lagra alla filer i chchen istället för enbart HTML?
-Log file type (if generated)
-Logga filtyp (om det genereras)
-Maximum mirroring depth from root address
-Max kopieringsdjup frĺn root adressen
-Maximum mirroring depth for external/forbidden addresses (0, that is, none, is the default)
-Max kopierngsdjup för externa/förbjuden adress (0, betyder ingen, är standard)
-Create a debugging file
-Skapar en felsökningsfil (debugg-fil)
-Use non-standard requests to get round some server bugs
-Använder icke-standard förfrĺgningar för att kringĺ serverfel
-Use old HTTP/1.0 requests (limits engine power!)
-Använder gamla HTTP/1.0 förfrĺgningar (begränsar effektiviteten!)
-Attempt to limit retransfers through several tricks (file size test..)
-Försöker att begränsa omsändningar genom att använda flera 'trick' (file size test..)
-Attempt to limit the number of links by skipping similar URLs (www.foo.com==foo.com, http=https ..)
-
-Write external links without login/password
-Skriver externa länkar utan att använda login/lösenord
-Write internal links without query string
-Skriver interna länkar utan frĺgesats
-Get non-HTML files related to a link, eg external .ZIP or pictures
-Hämtar icke-HTML filer relaterat till en länk, t.ex. .ZIP eller bilder
-Test all links (even forbidden ones)
-Testar alla länkar (även förbjudna)
-Try to catch all URLs (even in unknown tags/code)
-Försöker att fĺnga alla URLer (ocksĺ för okända tags/koder)
-Get HTML files first!
-Hämtar HTML filer först!
-Structure type (how links are saved)
-Anger struktur (hur länkar är sparade)
-Use a cache for updates
-Använd cache för uppdatering
-Do not re-download locally erased files
-Hämta inte filer som är lokalt raderade
-Make an index
-Gör ett index
-Make a word database
-Gör en textbaserad databas
-Log files
-Log filer
-DOS names (8+3)
-DOS namn (8+3)*/
-ISO9660 names (CDROM)
-
-No error pages
-Ingen felsida
-Primary Scan Rule
-Primär sökregel
-Travel mode
-Sökmetod
-Global travel mode
-Global sökmetod
-These options should be modified only exceptionally
-Dessa inställningar skall endast ändras undantagsvis!
-Activate Debugging Mode (winhttrack.log)
-Aktivera felsökningsloggen (winhttrack.log)
-Rewrite links: internal / external
-Skriv om länkar: interna / externa
-Flow control
-Flödeskontroll
-Limits
-Begränsningar
-Identity
-Identitet
-HTML footer
-HTML fot
-N# connections
-Antal förbindelser
-Abandon host if error
-Lämna värd om det uppstĺr fel
-Minimum transfer rate
-Min. överföringshastighet
-Abandon host if too slow
-Lämna värd om den är för lĺngsam
-Configure
-Konfigurera
-Use proxy for ftp transfers
-Använd proxy för FTP-överföringar
-TimeOut
-TimeOut
-Persistent connections (Keep-Alive)
-
-Reduce connection time and type lookup time using persistent connections
-
-Retries
-Antal försök
-Size limit
-Storleksbegränsning
-Max size of any HTML file
-Max storlek för HTML-fil
-Max size of any non-HTML file
-Max storlek för icke-HTML fil
-Max site size
-Max webbplats storlek
-Max time
-Max tid
-Save prefs
-Spara inställningar
-Max transfer rate
-Max överföringshastighet
-Follow robots.txt
-Följ reglerna i robots.txt
-No external pages
-Inga externa sidor
-Do not purge old files
-Radera inte gamla filer
-Accept cookies
-Acceptera cookies
-Check document type
-Kontrollera dokumenttypen
-Parse java files
-Överför javafiler
-Store ALL files in cache
-Lagra ALLA filer i cachen
-Tolerant requests (for servers)
-Acceptera förfrĺgningar (frĺn server)
-Update hack (limit re-transfers)
-Uppdatera avbrott (begränsa omsändningar)
-URL hacks (join similar URLs)
-
-Force old HTTP/1.0 requests (no 1.1)
-Forcera gamla HTTP/1.0 förfrĺgningar (inte 1.1)
-Max connections / seconds
-Max förbindelser/sekunder
-Maximum number of links
-Max antal länkar
-Pause after downloading..
-Paus efter överföring...
-Hide passwords
-Dölj lösenord
-Hide query strings
-Dölj frĺgesträngar
-Links
-Länkar
-Build
-Struktur
-Experts Only
-Inställningar för experter
-Flow Control
-Flödeskontroll
-Limits
-Begränsningar
-Browser ID
-Webbläsare Identitet
-Scan Rules
-Sökregler
-Spider
-Webbrobot
-Log, Index, Cache
-Log, Index, Cache
-Proxy
-Proxy
-MIME Types
-
-Do you really want to quit HTTraQt Website Copier?
-Vill du verklingen avsluta WinHTTTrack Website Copier?
-Do not connect to a provider (already connected)
-Anslut inte till Internet (Är redan ansluten)
-Do not use remote access connection
-Använd inte fjärranslutning (RAS)
-Schedule the mirroring operation
-Planlägg kopieringen
-Quit HTTraQt Website Copier
-Sluta WinHTTTrack Website Copier
-Back to starting page
-Ĺter startsida
-Click to start!
-Klicka för att starta!
-No saved password for this connection!
-Det finns inget sparat lösenord för denna förbindelse!
-Can not get remote connection settings
-Kan inte läsa värdens inloggningsinställningar
-Select a connection provider
-Välj en Internetuppkoppling
-Start
-Start
-Please adjust connection parameters if necessary,\nthen press FINISH to launch the mirroring operation.
-Justera inställningarna för förbindelsen, om nödvändigt\nKlicka pĺ UTFÖR för att starta kopieringen
-Save settings only, do not launch download now.
-Spara inställningarna, men starta inte överföringen nu.
-On hold
-Satt i väntan
-Transfer scheduled for: (hh/mm/ss)
-Överföringen planlagd till :(hh/mm/ss)
-Start
-Starta
-Connect to provider (RAS)
-Koppla upp till leverantör (RAS)
-Connect to this provider
-Koppla upp till Internet
-Disconnect when finished
-Koppla ner förbindelsen när överföringen är klar
-Disconnect modem on completion
-Koppla ned modemet efter avslutning
-\n(Please notify us of any bug or problem)\n\nDevelopment:\nInterface (Windows): Xavier Roche\nSpider: Xavier Roche\nJavaParserClasses: Yann Philippot\n\n(C)1998-2003 Xavier Roche and other contributors\nMANY THANKS for translation tips to:\nRobert Lagadec (rlagadec@yahoo.fr)
-\n(Hittar du fel eller uppstĺr det problem, kontakta oss)\n\nDevelopment:\nInterface (Windows): Xavier Roche\nSpider: Xavier Roche\nJavaParserClasses: Yann Philippot\n\n(C)1998-2003 Xavier Roche and other contributors\nMANY THANKS for Swedish translations to:\nStaffan Ström (staffan@fam-strom.org)
-About HTTraQt Website Copier
-Om HTTraQt Website Copier...
-Please visit our Web page
-Besök vĺr webb
-Wizard query
-Guidad frĺgeformulär
-Your answer:
-Ditt svar
-Link detected..
-Länk funnen
-Choose a rule
-Välj en regel
-Ignore this link
-Ignorera denna länk
-Ignore directory
-Ignorera denna mapp
-Ignore domain
-Ignorera domänen
-Catch this page only
-Hämta endast denna sida
-Mirror site
-Kopiera webbsidorna
-Mirror domain
-Kopiera domänen
-Ignore all
-Ignorera allt
-Wizard query
-Guidad frĺgeformulär
-No
-Nej
-File
-Fil
-Options
-Inställningar
-Log
-Log
-Window
-Fönster
-Help
-Hjälp
-Pause transfer
-Pause överföring
-Exit
-Avsluta
-Modify options
-Ändra inställningarna
-View log
-Visa loggen
-View error log
-Visa felloggen
-View file transfers
-Visa överföringsloggen
-Hide
-Dölj
-About HTTraQt Website Copier
-Om WinHTTTrack Website Copier
-Check program updates...
-Kontrollera program uppdateringar...
-&amp;Toolbar
-&amp;Verktygsrad
-&amp;Status Bar
-&amp;Statusrad
-S&amp;plit
-&amp;Dela
-File
-Fil
-Preferences
-Inställningar
-Mirror
-Kopiera webbsidor
-Log
-Logg
-Window
-Fönster
-Help
-Hjälp
-Exit
-Avsluta
-Load default options
-Ladda in standardinställningar
-Save default options
-Spara standard inställingar
-Reset to default options
-Ĺterställ till standardinställningar
-Load options...
-Ladda inställingar...
-Save options as...
-Spara inställingar som...
-Language preference...
-Valt sprĺk...
-Contents...
-Innehĺll...
-About HTTraQt...
-Om HTTraQt...
-New project\tCtrl+N
-Nytt projekt\tCtrl+N
-&amp;Open...\tCtrl+O
-&amp;Öppna...\tCtrl+O
-&amp;Save\tCtrl+S
-&amp;Spara\tCtrl+S
-Save &amp;As...
-Spara &amp;som...
-&amp;Delete...
-&amp;Radera...
-&amp;Browse sites...
-&amp;Gĺ igenom webbsidor
-User-defined structure
-Användardefinerad struktur
-%n\tName of file without file type (ex: image)\n%N\tName of file including file type (ex: image.gif)\n%t\tFile type only (ex: gif)\n%p\tPath [without ending /] (ex: /someimages)\n%h\tHost name (ex: www.someweb.com)\n%M\tMD5 URL (128 bits, 32 ascii bytes)\n%Q\tMD5 query string (128 bits, 32 ascii bytes)\n%q\tMD5 small query string (16 bits, 4 ascii bytes)\n\n%s?\tShort name (ex: %sN)
-%n\tFilnamn utan filtyp (ex: image)\n%N\tHela filnamnet inkl. filtyp (ex: image.gif)\n%t\tEnbart filtyp (ex: gif)\n%p\tSökväg [utan ändelsen /] (ex: /someimages)\n%h\tVärddator-namn (ex: www.someweb.com)\n%M\tMD5 URL (128 bits, 32 ascii bytes)\n%Q\tMD5 frĺgesträng (128 bits, 32 ascii bytes)\n%q\tMD5 kort frĺgesträng (16 bits, 4 ascii bytes)\n\n%s?\tKort namn (ex: %sN)
-Example:\t%h%p/%n%q.%t\n-&gt;\t\tc:\\mirror\\www.someweb.com\\someimages\\image.gif
-Exempel:\t%h%p/%n%q.%t\n-&gt;\t\tc:\\mirror\\www.someweb.com\\someimages\\image.gif
-Proxy settings
-Proxy inställningar
-Proxy address:
-Proxy adress
-Proxy port:
-Proxy port:
-Authentication (only if needed)
-Identifikation (om nödvändigt)
-Login
-Användarnamn
-Password
-Lösenord
-Enter proxy address here
-Skriv in proxy adressen här
-Enter proxy port here
-Skriv in proxy portnummer här
-Enter proxy login
-Skriv in proxy användarnamn/ login
-Enter proxy password
-Skriv in proxy lösenord
-Enter project name here
-Skriv in projektets namn här
-Enter saving path here
-Skriv in sökvägen där projektet skall sparas
-Select existing project to update
-Välj ett existerande projektnamn att uppdatera
-Click here to select path
-Klicka här för att välja sökväg
-Select or create a new category name, to sort your mirrors in categories
-
-HTTraQt Project Wizard...
-HTTraQt Projektassistent
-New project name:
-Nytt projektnamn:
-Existing project name:
-Existerande projektnamn:
-Project name:
-Projektnamn:
-Base path:
-Välj en fast sökväg till dina projekt:
-Project category:
-
-C:\\My Web Sites
-C:\\Mina webbsidor
-Type a new project name, \nor select existing project to update/resume
-Skriv namnet pĺ ett nytt projekt\neller\nvälj att uppdatera ett existerande projekt
-New project
-Nytt projekt
-Insert URL
-Skriv in URL
-URL:
-URL:
-Authentication (only if needed)
-Identifikation (om nödvändigt)
-Login
-Användarnamn/ Login
-Password
-Lösenord
-Forms or complex links:
-Formulär eller komplexa länkar:
-Capture URL...
-'Fĺnga' URL
-Enter URL address(es) here
-Skriv in URL adress(er) här
-Enter site login
-Skriv in webbsidornas Användarnamn
-Enter site password
-Skriv in websidornas Lösenord
-Use this capture tool for links that can only be accessed through forms or javascript code
-Använd detta verktyg för att 'fĺnga' länkar som endast kan nĺs via formulär eller javascript-kod
-Choose language according to preference
-Välj ditt förvalda sprĺk
-Catch URL!
-'Fĺnga' URL
-Please set temporary browser proxy settings to the following values (Copy/Paste Proxy Address and Port).\nThen click on the Form SUBMIT button in your browser page, or click on the specific link you want to capture.
-Sätt tillfälligt webbläsarens proxy till följande värden: (Kopiera/Klistra in Proxy Adress och Port).\nKlicka pĺ  Form SUBMIT knappen i din webbläsare, eller klicka pĺ den specifika länk du önskar att hämta.
-This will send the desired link from your browser to HTTraQt.
-Detta sänder den önskade länken frĺn din webbläsare til HTTraQt.
-ABORT
-AVBRYT
-Copy/Paste the temporary proxy parameters here
-Kopiera/Klistra in de temporära proxy parametrarna här
-Cancel
-Annullera
-Unable to find Help files!
-Kan inte hitta Hjälpfilerna!
-Unable to save parameters!
-Kan inte spara parametrana!
-Please drag only one folder at a time
-Drag enbart en mapp ĺt gĺngen!
-Please drag only folders, not files
-Drag enbart mappar, inte filer
-Please drag folders only
-Drag bara mappar
-Select user-defined structure?
-Välj användardefinierad struktur?
-Please ensure that the user-defined-string is correct,\notherwise filenames will be bogus!
-Var säker pĺ att den användardefinierade strängen är korrekt\nImotsat fall kommer filnamnen att vara ogiltiga!
-Do you really want to use a user-defined structure?
-Är du riktigt säker pĺ att använda en användardefinierad struktur?
-Too manu URLs, cannot handle so many links!!
-För mĺnga URLer, HTTraQt kan inte hantera sĺ mĺnga länkar!!!
-Not enough memory, fatal internal error..
-Det finns inte tillräckligt med minne, allvarligt internt fel har uppstĺtt..
-Unknown operation!
-Okänd handling!
-Add this URL?\n
-Addera denna URL?\n
-Warning: main process is still not responding, cannot add URL(s)..
-Varning:  Processen svarar inte, URLen kan inte adderas....
-Type/MIME associations
-Typ/MIME sammankoppling
-File types:
-Fil typer:
-MIME identity:
-MIME Identitet:
-Select or modify your file type(s) here
-Välj eller ändra dina filtyp(er) här
-Select or modify your MIME type(s) here
-Välj eller ändra dina MIME typ(er) här
-Go up
-Gĺ upp
-Go down
-Gĺ ned
-File download information
-Filöverföringsinformation
-Freeze Window
-Frys fönstret
-More information:
-Mera information:
-Welcome to HTTraQt Website Copier!\n\nPlease click on the NEXT button to\n\n- start a new project\n- or resume a partial download
-Välkommen till HTTraQt Website Copier!\n\Klicka pĺ 'Nästa' för att för att\n-Starta ett nytt projekt\n-eller uppdatera ett existerande projekt.
-File names with extension:\nFile names containing:\nThis file name:\nFolder names containing:\nThis folder name:\nLinks on this domain:\nLinks on domains containing:\nLinks from this host:\nLinks containing:\nThis link:\nALL LINKS
-Filnamn med filtilläg:\nFilnamn som innehĺller:\nDetta filnamn:\nMappnamn som innehĺller:\nDetta mappnamn:\nLänkar pĺ denna domän:\nLänkar pĺ denna domän som innehĺller:\nLänkar frĺn denna värd:\nLänkar som innehĺller:\nDenna Länk:\nAlla Länkar
-Show all\nHide debug\nHide infos\nHide debug and infos
-Visa alla\nGöm felhantering\nGöm information\nGöm felhantering och information
-Site-structure (default)\nHtml in web/,       images/other files in web/images/\nHtml in web/html,   images/other in web/images\nHtml in web/,       images/other in web/\nHtml in web/,       images/other in web/xxx, where xxx is the file extension\nHtml in web/html,   images/other in web/xxx\nSite-structure, without www.domain.xxx/\nHtml in site_name/, images/other files in site_name/images/\nHtml in site_name/html, images/other in site_name/images\nHtml in site_name/, images/other in site_name/\nHtml in site_name/, images/other in site_name/xxx\nHtml in site_name/html, images/other in site_name/xxx\nAll files in web/, with random names (gadget !)\nAll files in site_name/, with random names (gadget !)\nUser-defined structure..
-Webbplats-struktur (Standard)\nHtml i webb/, Bilder/andra filer i webb/bilder/\nHtml i webb/html, Bilder och annat i webb/bilder\nHtml i webb/, Bilder och annat i webb/\nHtml i webb/, Bilder och annat i webb/xxx, med xxx där Datatyp\nHtml i webb/html, Bilder och annat i webb/xxx\nWebbplats-struktur, utan www.domain.xxx/\nHtml i webbplats/, Bilder och andra i webbplats/images/\nHtml i webbplats/html, Bilder och andra i webbplats/images\nHtml i webbplats/, Bilder och andra i webbplats/\nHtml i webbplats/, Bilder och andra i webbplats/xxx\nHtml i webbplats/html, Bilder och andra i webbplats/xxx\nAlla filer i webbplats/, med slumpnamn \nAlla filer i webbplats/, med Slumpnamn \nAnvändardefinierad Struktur...
-Just scan\nStore html files\nStore non html files\nStore all files (default)\nStore html files first
-Bara sök\nSpara html filer\nSpara icke-html filer\nSpara alla filer (standard)\nSpara html filer först
-Stay in the same directory\nCan go down (default)\nCan go up\nCan both go up &amp; down
-Bli kvar i samma mapp\nKan gĺ ned(standard)\nKan gĺ upp\nKan gĺ bĺde upp och ned
-Stay on the same address (default)\nStay on the same domain\nStay on the same top level domain\nGo everywhere on the web
-Bli kvar pĺ samma adress [standard]\nBli kvar pĺ samma domän\nBli kvar pĺ samma toppnivĺ-domän\n Gĺ överallt pĺ Internet.
-Never\nIf unknown (except /)\nIf unknown
-Aldrig\nOm okänt (undantaget /]\nOm okänt
-no robots.txt rules\nrobots.txt except wizard\nfollow robots.txt rules
-Ingen robots.txt regel\nrobots.txt med undantag av guiden\nfölj robots.txt reglerna
-normal\nextended\ndebug
-Normal\nutvidgat\nfelsökning
-Download web site(s)\nDownload web site(s) + questions\nGet individual files\nDownload all sites in pages (multiple mirror)\nTest links in pages (bookmark test)\n* Continue interrupted download\n* Update existing download
-Ladda ner webbplats(er)\nLadda ner webplats(er) + frĺgor\nHämta separata filer\nÖverför alla sidor (multiple mirror)\nTesta länkarna pĺ sidorna (bookmark test)\n* Fortsätt avbrutet projekt\n* Uppdatera tidigare projekt
-Relative URI / Absolute URL (default)\nAbsolute URL / Absolute URL\nAbsolute URI / Absolute URL\nOriginal URL / Original URL
-Relativ URI / Fullständig URL (default)\nFullständig URL / Fullständig URL\nFullständig URI / Fullständig URL\nUrsprunglig URL / Ursprunglig URL
-Open Source offline browser
-
-Website Copier/Offline Browser. Copy remote websites to your computer. Free.
-
-httrack, winhttrack, webhttrack, offline browser
-
-URL list (*.txt)
-
-Previous
-
-Next
-
-URLs
-
-Warning
-
-Your browser does not currently support javascript. For better results, please use a javascript-aware browser.
-
-Thank you
-
-You can now close this window
-
-Server terminated
-
-A fatal error has occured during this mirror
-
+t000=HTTraQt
+t001=Antal förbindelser
+t002=Select font size
+t003=TimeOut
+t004=Antal försök
+t005=Max överföringshastighet
+t006=Min. överföringshastighet
+t007=Persistent connections (Keep-Alive)
+t008=Annulera alla länkar frĺn värd om timeout inträffar
+t009=Annulera alla länkar när kommunikationen är för lĺngsam
+t010=Kontrollera dokumenttypen
+t011=Webbrobot
+t012=Acceptera cookies
+t013=Överför javafiler
+t014=Uppdatera avbrott (begränsa omsändningar)
+t015=URL hacks (join similar URLs)
+t016=Acceptera förfrĺgningar (frĺn server)
+t017=Forcera gamla HTTP\\1.0 förfrĺgningar (inte 1.1)
+t018=Webbläsare identitet
+t019=Operation system Identity
+t020=Operation
+t021=HTML fot
+t022=Anger struktur (hur länkar är sparade)
+t023=DOS namn (8+3)*\\
+t024=Ingen felsida
+t025=Inga externa sidor
+t026=Dölj lösenord
+t027=Dölj frĺgesträngar
+t028=Radera inte gamla filer
+t029=ISO9660 names (CDROM)
+t030=Struktur
+t031=Dessa inställningar skall endast ändras undantagsvis!
+t032=Primär sökregel
+t033=Sökmetod
+t034=Global sökmetod
+t035=Skriv om länkar: interna \\ externa
+t036=Använd cache till uppdateringar och uppdateringsförsök
+t037=Aktivera felsökningsloggen (httraqt.log)
+t038=Max kopieringsdjup frĺn root adressen
+t039=Max kopierngsdjup för externa\\förbjuden adress (0, betyder ingen, är standard)
+t040=Max storlek för HTML-fil
+t041=Max storlek för icke-HTML fil
+t042=Storleksbegränsning
+t043=Paus efter överföring...
+t044=Max tid
+t045=Size
+t046=Max förbindelser\\sekunder
+t047=Max antal länkar
+t048=Alla länkar kommer att matcha
+t049=Hämtar icke-HTML filer relaterat till en länk, t.ex. .ZIP eller bilder
+t050=Testar alla länkar (även förbjudna)
+t051=Hämtar HTML filer först!
+t052=Typ\\MIME sammankoppling
+t053=Fil typer:
+t054=MIME Identitet:
+t055=Proxy adress
+t056=Proxy port:
+t057=Användarnamn\\ Login
+t058=Lösenord
+t059=Använd proxy för FTP-överföringar
+t060=Använd  jokertecken  (*) till att inkludera\\exkludera URLer eller länkar.\r\nDu kan använda flera söksträngar i samma rad.\r\nAnvänd mellanrum som separator.\r\n\r\nExempel: +*.zip -www.*.com -www.*.edu\\cgi-bin\\*.cgi
+t061=Kriterie
+t062=Sträng
+t063=Tips: För att fĺ med ALLA GIF-filer, prova och använd: +www.someweb.com\\*.gif. \r\n(+*.gif \\ -*.gif kommer att inkludera\\exkludera ALLA GIF-filer frĺn ALLA webb-sajter)
+t064=WildCardFilters
+t065=Lägg till en sökregel
+t066=Uteslut länk(ar)
+t067=Inkludera länk(ar)
+t068=Lagra ALLA filer i cachen
+t069=Hämta inte filer som är lokalt raderade
+t070=Create Log files
+t071=Gör ett index
+t072=Gör en textbaserad databas
+t073=Filnamn med filtilläg:\r\nFilnamn som innehĺller:\r\nDetta filnamn:\r\nMappnamn som innehĺller:\r\nDetta mappnamn:\r\nLänkar pĺ denna domän:\r\nLänkar pĺ denna domän som innehĺller:\r\nLänkar frĺn denna värd:\r\nLänkar som innehĺller:\r\nDenna Länk:\r\nAlla Länkar
+t074=Visa alla\r\nGöm felhantering\r\nGöm information\r\nGöm felhantering och information
+t075=Webbplats-struktur (Standard)\r\nHtml i webb\\, Bilder\\andra filer i webb\\bilder\\\r\nHtml i webb\\html, Bilder och annat i webb\\bilder\r\nHtml i webb\\, Bilder och annat i webb\\\r\nHtml i webb\\, Bilder och annat i webb\\xxx, med xxx där Datatyp\r\nHtml i webb\\html, Bilder och annat i webb\\xxx\r\nWebbplats-struktur, utan www.domain.xxx\\\r\nHtml i webbplats\\, Bilder och andra i webbplats\\images\\\r\nHtml i webbplats\\html, Bilder och andra i webbplats\\images\r\nHtml i webbplats\\, Bilder och andra i webbplats\\\r\nHtml i webbplats\\, Bilder och andra i webbplats\\xxx\r\nHtml i webbplats\\html, Bilder och andra i webbplats\\xxx\r\nAlla filer i webbplats\\, med slumpnamn \r\nAlla filer i webbplats\\, med Slumpnamn \r\nAnvändardefinierad Struktur...
+t076=Bara sök\r\nSpara html filer\r\nSpara icke-html filer\r\nSpara alla filer (standard)\r\nSpara html filer först
+t077=Bli kvar i samma mapp\r\nKan gĺ ned(standard)\r\nKan gĺ upp\r\nKan gĺ bĺde upp och ned
+t078=Bli kvar pĺ samma adress [standard]\r\nBli kvar pĺ samma domän\r\nBli kvar pĺ samma toppnivĺ-domän\r\n Gĺ överallt pĺ Internet.
+t079=Aldrig\r\nOm okänt (undantaget \\]\r\nOm okänt
+t080=Ingen robots.txt regel\r\nrobots.txt med undantag av guiden\r\nfölj robots.txt reglerna
+t081=Normal\r\nutvidgat\r\nfelsökning
+t082=Ladda ner webbplats(er)\r\nLadda ner webplats(er) + frĺgor\r\nHämta separata filer\r\nÖverför alla sidor (multiple mirror)\r\nTesta länkarna pĺ sidorna (bookmark test)\r\n* Fortsätt avbrutet projekt\r\n* Uppdatera tidigare projekt
+t083=Relativ URI \\ Fullständig URL (default)\r\nFullständig URL \\ Fullständig URL\r\nFullständig URI \\ Fullständig URL\r\nUrsprunglig URL \\ Ursprunglig URL
+t084=- Kopiering av webb  -\r\n\r\nSkriv webb-adressen i URL fältet
+t085=- Interaktiv guide (frĺgor) -\r\n\r\nSkriv webb-adressen i URL fältet
+t086=- Filöverföring -\r\n\r\nSkriv webb-adressen i URL fältet
+t087=- Länklista- \r\n\r\nAnvänd URL fältet till att ange address(er) pĺ sidor där innehĺller länkar som skall kopieras.
+t088=- Länk test -\r\n\r\nSkriv webb-adressen i URL fältet
+t089=- Uppdatering -\r\n\r\nBekräfta webb-adressen i URL fältet. Kontrollera ev. dina inställingar och klicka sedan pĺ 'NÄSTA'.
+t090=- Ĺteruppta kopiering (där överföringen blev avbruten) -\r\n\r\nBekräfta webb-adressen i URL fältet. Kontrollera ev. dina inställingar och klicka sedan pĺ 'NÄSTA'.
+t091=Ok
+t092=Annullera
+t093=Avsluta
+t094=Stäng
+t095=Upphäv ändringarna
+t096=Klicka för bekräfta
+t097=Klicka för att fĺ hjälp!
+t098=Klicka för att gĺ till föregĺende bild
+t099=Klicka för att se nästa bild
+t100=Dölj lösenord
+t101=Spara projekt
+t102=Stäng aktuellt projekt?
+t103=Radera detta projekt?
+t104=Radera tomt projekt %s?
+t105=Denna funktion är inte utvecklad ännu
+t106=Ett fel uppstod vid radering av detta projekt
+t107=Välj vilken regel som skall gälla för detta filter
+t108=Skriv in ett nyckelord för detta filter
+t109=Lägg till denna regel
+t110=Skriv in  en eller flera nykelord för denna regel
+t111=Lägg till
+t112=Sökregler
+t113=Matchande länkar kommer att uteslutas:
+t114=Matchande länkar kommer att inkluderas:
+t115=Exempel:
+t116=gif\r\n Kommer att matcha alla GIF-filer
+t117=blue\r\nKommer att hitta alla filer med en matchande textsträng. Skriver du ex. vis 'blue' medtages 'bluesky-small.jpeg'
+t118=bigfile.mov\r\nKommer att ta med filen 'bigfile.mov',  men inte filen 'bigfile2.mov'
+t119=cgi\r\nKommer att hitta länkar med mappnamn som matchar textsträngen 'cgi', t.ex. \\cgi-bin\\somecgi.cgi
+t120=cgi-bin\r\nFinner länkar med mappnamn som matchar hela 'cgi-bin' textsträngen (men inte cgi-bin-2, som ett exempel)
+t121=someweb.com\r\nHittar länkar med matchande sub-string t.ex. www.someweb.com, private.someweb.com etc.
+t122=someweb\r\nHittar länkar med matchande mappnamn sub-string som t.ex. www.someweb.com, www.someweb.edu, private.someweb.otherweb.com etc.\r\n\r\n
+t123=www.someweb.com\r\nHittar länkar som matchar hela strängen 'www.someweb.com' , (men INTE länkar som: private.someweb.com\\..)
+t124=someweb\r\nHittar möjliga länkar med matchande text-sträng som t.ex. www.someweb.com\\.., www.test.abc\\fromsomeweb\\index.html, www.test.abc\\test\\someweb.html etc.\r\n
+t125=www.test.com\\test\\someweb.html\r\nHittar bara 'www.test.com\\test\\someweb.html' filen. Notera att du skall skriva den fullständiga sökvägen[URL + sökväg]
+t126=Lägg till exkluderings-filter
+t127=Lägg till inkluderings-filter
+t128=Existerande filter
+t129=Cancel changes
+t130=Spara nuvarande inställning som standard
+t131=Click to confirm
+t132=Ingen loggfil i %s!
+t133=Dettt finns ingen 'index.html'-fil i %s!
+t134=Klicka för att avsluta HTTraQt Website Copier
+t135=Granska HTML startsida
+t136=Kopieringen av denna webb är klar
+t137=Visa logfiler
+t138=Granska kopierad Webb
+t139=Nytt projekt...
+t140=Granska fel\\varnings-rapporten
+t141=Granska rapporten
+t142=Lĺs loggfils fönstret
+t143=Informationstyp:
+t144=Information
+t145=Sök
+t146=Sök efter ett ord
+t147=Info loggfil
+t148=Varning\\Fel loggfil
+t149=Kan inte starta OLE-systemet
+t150=HTTraQt kan inte hitta nĺgon avbruten download fil-cache i den angivna mappen!\r\n
+t151=Kan inte ansluta till Internet
+t152=motagit
+t153=anmodan
+t154=ansluta
+t155=söka
+t156=Ready
+t157=klar
+t158=waiting
+t159=fel
+t160=Tar emot filer...
+t161=Överför HTML fil...
+t162=Ta bort filer..
+t163=Loading cache in progress..
+t164=Överför HTML fil (testar länkar)....
+t165=Pause - Välj frĺn menyn [Kopiera]\\[Pause nerladdning] för att ĺteruppta överföringen
+t166=Paused (select [File]\\[Pause transfer] to continue)
+t167=Avsluta pĺgĺende överföring - Välj [Avbryt] för att stoppa
+t168=sökning
+t169=Vänta pĺ planlagd tidpunkt...
+t170=Transferring data..
+t171=Ansluter till Internet
+t172=[%d sekunder] kvar till start av denna operation
+t173=Webb kopieras nu  [%s, %s]
+t174=Kopieringen är avslutad !
+t175=Det uppstod ett problem under kopieringen
+t176=\r\nUnder:\r\n
+t177=\r\nGranska eventuellt log filen.\r\n\r\nKlicka pĺ AVSLUTA för att stänga HTTraQt Website Copier.\r\n\r\nTack för att du använder HTTraQt!
+t178=Webb kopieringen är utförd. \r\nKlicka OK för att avsluta HTTraQt.\r\nGranska log-fil(erna) för att kontrollera att allt har fungerat.\r\n\r\nTack för att du avänder HTTraQt!\r\n
+t179=* * KOPIERINGEN ÄR AVBRUTEN! * *\r\nDen nuvarnde cachen är obligatorisk för alla uppdaterings operationer och innehĺller data frĺn senaste nerladdning med den aktuella avbrutna överföringen.\r\nDen tidigare cachen kan innehĺlla mera komplett information; on du önskar att spara den informationen, ska du ĺterskapa den och radera den aktuella cachen.\r\n[Note: Detta kan lättast göras genom att radera samtliga 'hts-cache\\new.* filer]\r\n\r\nTror du att den tidigare cache-fil eventuellt innehĺler mera komplett information, och vill du ĺterställa den?
+t180=* * KOPIERINGSFEL! * *\r\nHTTraQt har upptäckt att den nuvarande webb-kopieringen är tom. Om det var en uppdatering du utförde, har den gamla kopian ĺterskapats.\r\nMöjlig fel: Den första sidan kunde antingen inte hittas eller uppstod det ett problem med förbindelsen.\r\n=&gt; Kontrollera att webbservern finns och\\eller kontrollera Proxy-inställningen! &lt;=
+t181=\r\n\r\nTips: Klicka [Granska log fil]  för att granska varning\\fel-meddelande
+t182=Det uppstod ett fel vid radering av hts-cache\\new.* file, radera filen manuellt.
+t183=Vill du verklingen avsluta WinHTTTrack Website Copier?
+t184=Sökväg för log-fil
+t185=Nytt projekt \\ Import?
+t186=Välj kriterier
+t187=Max sökdjup för länkar
+t188=Skriv in webb-adress(er) här
+t189=Definera ytterligare filtreringsregler
+t190=Proxy Namn (om det behövs)
+t191=Proxy portnummer
+t192=Definera proxy-inställningar
+t193=Använd standard HTTP proxy som FTP proxy
+t194=Sökväg
+t195=Välj sökväg
+t196=Sluta WinHTTTrack Website Copier
+t197=Om HTTraQt
+t198=Save current preferences as default values
+t199=Klicka för att fortsätta
+t200=Klicka för att definera inställingar
+t201=Klicka för att lägga till URL
+t202=Hämta URL frĺn text fil
+t203=HTTraQt inställingar (*.opt)|*.opt||
+t204=Adresslista text fil (*.txt)|*.txt||
+t205=Filen hittades inte!
+t206=Är du säker pĺ att ändra projektnamn\\sökväg?
+t207=Ladda användardefinierade standardinställningar?
+t208=Spara användardefinierade standardinställningar?
+t209=Nollställ alla standardinställningar?
+t210=Välkommen till HTTraQt Website Copier!
+t211=Handling:
+t212=Max djup:
+t213=Max externt djup:
+t214=Filtrerings-regel (utan\\med länkar)
+t215=Sökväg
+t216=Definera...
+t217=Bestäm inställningar...
+t218=Inställningar och kopieringsval
+t219=Projektnamn
+t220=Skriv URL...
+t221=Webb-adress (URL)
+t222=Stoppa HTTraQt?
+t223=Hibernate
+t224=Paus i kopieringen?
+t225=Pause
+t226=Stoppa kopieringen?
+t227=Minimera till verktygsfältet
+t228=Klicka för att hoppa över en länk eller stoppa överföringen
+t229=Klicka för att hoppa över en länk
+t230=Bytes sparade:
+t231=Stop
+t232=Sökta länkar
+t233=Tid :
+t234=Förbindelse:
+t235=I gĺng :
+t236=Dölj
+t237=Överföringshastighet
+t238=Hoppa över
+t239=Information
+t240=Filer skrivna:
+t241=Filer uppdaterade:
+t242=Fel:
+t243=Fel
+t244=Arbetar:
+t245=Följ externa länkar
+t246=Testa alla länkar pĺ sidan
+t247=Prova att utvidga alla länkar
+t248=Ladda HTML-filer först (snabbast)
+t249=Välj en lokal webb-struktur
+t250=Bestäm användardefinerade inställningar för lokal struktur
+t251=Uppdatera inte filer med noll-värde eller filer som är raderade
+t252=Skapa en startsida
+t253=Skapa en textbaserad databas över alla HTML-sidor
+t254=Skapa felloggning och rapport-filer
+t255=Skapa ENDAST filnamn i DOS 8-3-format
+t256=Generate ISO9660 filenames ONLY for CDROM medias
+t257=Skapa inte sidor med HTML felrapporter
+t258=Välj filtyp som ska sparas pĺ disken
+t259=Välj överföringsriktning
+t260=Välj global överföringsriktning
+t261=Regler för hur överskrivning av URL skall ske för interna (nerladdade) och externa  (inte nerladdade) länkar
+t262=Max antal samtidiga förbindelser
+t263=Fil timeout
+t264=Min aceptabla överföringshastighet
+t265=Max antal försök efter icke-fatala fel
+t266=Max storlek för enskild HTML-fil
+t267=Max storlek för enskils icke HTML-fil
+t268=Max antal bytes som hämtas frĺn webben
+t269=Gör paus efter att ha laddat ned denna mängd bytes
+t270=Max överföringstid för kopieringen
+t271=Max antal förbindelser\\sekund (för att undvika överbelastning pĺ servern)
+t272=Max antal länkar som kan bli testade (inte sparat!)
+t273=Kommentarer för infogas i varje HTML fil
+t274=Ĺter startsida
+t275=Save current preferences as default values
+t276=Click to continue
+t277=Klicka för att ĺngra ändringarna
+t278=Följ lokala sökregler pĺ webbsidan
+t279=Länkar till icke funna externa sidor kommer att skapa felsida
+t280=Radera inte överflödiga filer efter uppdatering
+t281=Acceptera cookies?
+t282=Kontrollera dokumenttyp när det är okänt?
+t283=Överföra java applets tillsammans med inkluderade filer som skall laddas ned?
+t284=Lagra alla filer i chchen istället för enbart HTML?
+t285=Logga filtyp (om det genereras)
+t286=Skapar en felsökningsfil (debugg-fil)
+t287=Använder icke-standard förfrĺgningar för att kringĺ serverfel
+t288=Använder gamla HTTP\\1.0 förfrĺgningar (begränsar effektiviteten!)
+t289=Försöker att begränsa omsändningar genom att använda flera 'trick' (file size test..)
+t290=Attempt to limit the number of links by skipping similar URLs (www.foo.com==foo.com, http=https ..)
+t291=Skriver externa länkar utan att använda login\\lösenord
+t292=Skriver interna länkar utan frĺgesats
+t293=Försöker att fĺnga alla URLer (ocksĺ för okända tags\\koder)
+t294=Använd cache för uppdatering
+t295=Log filer
+t296=Primary Scan Rule
+t297=Flödeskontroll
+t298=Begränsningar
+t299=Identitet
+t300=Lämna värd om det uppstĺr fel
+t301=Lämna värd om den är för lĺngsam
+t302=Konfigurera
+t303=Reduce connection time and type lookup time using persistent connections
+t304=Max webbplats storlek
+t305=Spara inställningar
+t306=Save
+t307=Max överföringshastighet
+t308=Följ reglerna i robots.txt
+t309=Länkar
+t310=Inställningar för experter
+t311=Flödeskontroll
+t312=Webbläsare Identitet
+t313=Scan Rules
+t314=Log, Index, Cache
+t315=Proxy
+t316=MIME Types
+t317=Anslut inte till Internet (Är redan ansluten)
+t318=Använd inte fjärranslutning (RAS)
+t319=Planlägg kopieringen
+t320=Klicka för att starta!
+t321=Det finns inget sparat lösenord för denna förbindelse!
+t322=Kan inte läsa värdens inloggningsinställningar
+t323=Välj en Internetuppkoppling
+t324=Starta
+t325=Justera inställningarna för förbindelsen, om nödvändigt\r\nKlicka pĺ UTFÖR för att starta kopieringen
+t326=Spara inställningarna, men starta inte överföringen nu.
+t327=Satt i väntan
+t328=Shutdown
+t329=Överföringen planlagd till :(hh\\mm\\ss)
+t330=Koppla upp till leverantör (RAS)
+t331=Koppla upp till Internet
+t332=Koppla ner förbindelsen när överföringen är klar
+t333=Koppla ned modemet efter avslutning
+t334=\r\n(Hittar du fel eller uppstĺr det problem, kontakta oss)\r\n\r\nDevelopment:\r\nInterface (Windows): Xavier Roche\r\nSpider: Xavier Roche\r\nJavaParserClasses: Yann Philippot\r\n\r\n(C)1998-2003 Xavier Roche and other contributors\r\nMANY THANKS for Swedish translations to:\r\nStaffan Ström (staffan@fam-strom.org)
+t335=Om WinHTTTrack Website Copier
+t336=Besök vĺr webb
+t337=Guidad frĺgeformulär
+t338=Ditt svar
+t339=Länk funnen
+t340=Välj en regel
+t341=Ignorera denna länk
+t342=Ignorera denna mapp
+t343=Ignorera domänen
+t344=Hämta endast denna sida
+t345=Kopiera webbsidorna
+t346=Kopiera domänen
+t347=Ignorera allt
+t348=Wizard query
+t349=Nej
+t350=Inställningar
+t351=Pause överföring
+t352=Ändra inställningarna
+t353=Visa loggen
+t354=Visa felloggen
+t355=Visa överföringsloggen
+t356=Kontrollera program uppdateringar...
+t357=&amp;Verktygsrad
+t358=&amp;Statusrad
+t359=&amp;Dela
+t360=Fil
+t361=Progress
+t362=Inställningar
+t363=Kopiera webbsidor
+t364=Logg
+t365=Fönster
+t366=Hjälp
+t367=Ladda in standardinställningar
+t368=Spara standard inställingar
+t369=Ĺterställ till standardinställningar
+t370=Ladda inställingar...
+t371=Spara inställingar som...
+t372=Valt sprĺk...
+t373=Innehĺll...
+t374=Om HTTraQt...
+t375=Nytt projekt\tCtrl+N
+t376=&amp;Öppna...\tCtrl+O
+t377=&amp;Spara\tCtrl+S
+t378=Spara &amp;som...
+t379=&amp;Radera...
+t380=&amp;Gĺ igenom webbsidor
+t381=Användardefinerad struktur
+t382=%n\tFilnamn utan filtyp (ex: image)\r\n%N\tHela filnamnet inkl. filtyp (ex: image.gif)\r\n%t\tEnbart filtyp (ex: gif)\r\n%p\tSökväg [utan ändelsen \\] (ex: \\someimages)\r\n%h\tVärddator-namn (ex: www.someweb.com)\r\n%M\tMD5 URL (128 bits, 32 ascii bytes)\r\n%Q\tMD5 frĺgesträng (128 bits, 32 ascii bytes)\r\n%q\tMD5 kort frĺgesträng (16 bits, 4 ascii bytes)\r\n\r\n%s?\tKort namn (ex: %sN)
+t383=Exempel:\t%h%p\\%n%q.%t\r\n-&gt;\t\t\\home\\karbofos\\mirror\\www.someweb.com\\someimages\\image.gif
+t384=Proxy inställningar
+t385=Identifikation (om nödvändigt)
+t386=Skriv in proxy adressen här
+t387=Skriv in proxy portnummer här
+t388=Skriv in proxy användarnamn\\ login
+t389=Skriv in proxy lösenord
+t390=Skriv in projektets namn här
+t391=Skriv in sökvägen där projektet skall sparas
+t392=Välj ett existerande projektnamn att uppdatera
+t393=Klicka här för att välja sökväg
+t394=Select or create a new category name, to sort your mirrors in categories
+t395=HTTraQt Projektassistent
+t396=Nytt projektnamn:
+t397=Existerande projektnamn:
+t398=Projektnamn:
+t399=Välj en fast sökväg till dina projekt:
+t400=Project category:
+t401=\\home\\karbofos\\Mina webbsidor
+t402=Skriv namnet pĺ ett nytt projekt\r\neller\r\nvälj att uppdatera ett existerande projekt
+t403=Nytt projekt
+t404=Skriv in URL
+t405=URL:
+t406=Authentication (only if needed)
+t407=Formulär eller komplexa länkar:
+t408='Fĺnga' URL
+t409=Skriv in URL adress(er) här
+t410=Skriv in webbsidornas Användarnamn
+t411=Skriv in websidornas Lösenord
+t412=Använd detta verktyg för att 'fĺnga' länkar som endast kan nĺs via formulär eller javascript-kod
+t413=Välj ditt förvalda sprĺk
+t414='Fĺnga' URL
+t415=Sätt tillfälligt webbläsarens proxy till följande värden: (Kopiera\\Klistra in Proxy Adress och Port).\r\nKlicka pĺ  Form SUBMIT knappen i din webbläsare, eller klicka pĺ den specifika länk du önskar att hämta.
+t416=Detta sänder den önskade länken frĺn din webbläsare til HTTraQt.
+t417=AVBRYT
+t418=Kopiera\\Klistra in de temporära proxy parametrarna här
+t419=Kan inte hitta Hjälpfilerna!
+t420=Kan inte spara parametrana!
+t421=Drag enbart en mapp ĺt gĺngen!
+t422=Drag enbart mappar, inte filer
+t423=Drag bara mappar
+t424=Välj användardefinierad struktur?
+t425=Var säker pĺ att den användardefinierade strängen är korrekt\r\nImotsat fall kommer filnamnen att vara ogiltiga!
+t426=Är du riktigt säker pĺ att använda en användardefinierad struktur?
+t427=För mĺnga URLer, HTTraQt kan inte hantera sĺ mĺnga länkar!!!
+t428=Det finns inte tillräckligt med minne, allvarligt internt fel har uppstĺtt..
+t429=Okänd handling!
+t430=Addera denna URL?\r\n
+t431=Varning:  Processen svarar inte, URLen kan inte adderas....
+t432=Välj eller ändra dina filtyp(er) här
+t433=Välj eller ändra dina MIME typ(er) här
+t434=Gĺ upp
+t435=Gĺ ned
+t436=Filöverföringsinformation
+t437=Frys fönstret
+t438=Mera information:
+t439=Välkommen till HTTraQt Website Copier!\r\n\Klicka pĺ 'Nästa' för att för att\r\n-Starta ett nytt projekt\r\n-eller uppdatera ett existerande projekt.
+t440=Open Source offline browser
+t441=Website Copier\\Offline Browser. Copy remote websites to your computer. Free.
+t442=httrack, httraqt, webhttrack, offline browser
+t443=URL list (*.txt)
+t444=Previous
+t445=Next
+t446=URLs
+t447=Warning
+t448=Your browser does not currently support javascript. For better results, please use a javascript-aware browser.
+t449=Thank you
+t450=You can now close this window
+t451=Server terminated
+t452=A fatal error has occured during this mirror
+t453=Wrong URL(s)!
+t454=How You can thank a developer:
+t455=Share the link to this program or to this project
+t456=Report to developer about bugs or mistakes in the program
+t457=Donate
+t458=\r\n(Please notify us of any bug or problem)\r\n\r\nDevelopment:\r\nInterface (Windows): Xavier Roche\r\nInterface (Qt4\\Qt5 based): Eduard Kalinowski\r\nSpider: Xavier Roche\r\nJavaParserClasses: Yann Philippot\r\n\r\n(C)1998-2003 Xavier Roche and other contributors\r\nMANY THANKS for translation tips to:\r\nRobert Lagadec (rlagadec@yahoo.fr)
+t459=Get from the clipboard
+t460=Documents
+t461=Archives
+t462=Images
+t463=Multimedia
+t464=Open new GUI
+t465=Browse exists projects
+t466=Step by step...
+t467=To the project page...
+t468=About HTTraQt Website Copier...
+t469=About Qt
+t470=Question
+t471=Open File
+t472=No URL!
+t473=The URL list is not complete!
+t474=File error
+t475=remove
+t476=are you sure?
+t477=Any subdirectory not empty!
+t478=Save File
+t479=&amp;Language
+t480=Stop?
+t481=No directory
+t482=Creating error
+t483=Can not create directory!
+t484=No project
+t485=Waiting for specific hour to start
+t486=Mirror waiting [%d seconds]
+t487=Error
+t488=Yes
+t489=Build top Index
+t490=Units
+t491=Open
+t492=PC off when finished
+t493=Shutdown counter (minutes)
+t494=Make or correct translation

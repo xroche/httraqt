@@ -10,921 +10,498 @@ LANGUAGE_CHARSET
 UTF-8
 LANGUAGE_WINDOWSID
 Hungarian
-Ok
-Ok
-Cancel
-Mégse
-Exit
-Kilépés
-Close
-Bezárás
-Cancel changes
-Törli a módosításokat
-Click to confirm
-Kattintson rá a megerősítéshez
-Click to get help!
-Kattintson rá segítségért!
-Click to return to previous screen
-Az előző képernyőhöz visz vissza
-Click to go to next screen
-A következő képernyőre visz
-Hide password
-Jelszó titkosítása
-Save project
-Projekt mentése
-Close current project?
-Bezárja az aktuális projektet?
-Delete this project?
-Törli ezt a projektet?
-Delete empty project %s?
-Törli a(z) %s üres projektet?
-Action not yet implemented
-A művelet még nem használható
-Error deleting this project
-Hiba a projekt törlésekor
-Select a rule for the filter
-Jelöljön ki szabályt a szűrőhöz
-Enter keywords for the filter
-Itt írja be a szűrő kulcsszavait
-Cancel
-Mégse
-Add this rule
-Hozzáadja ezt a szabályt
-Please enter one or several keyword(s) for the rule
-Írjon be egy vagy több kulcsszót a szabályhoz
-Add Scan Rule
-Szűrő hozzáadása
-Criterion
-Válasszon szabályt
-String
-Kulcsszó beírása
-Add
-Hozzáadás
-Scan Rules
-Szűrők
-Use wildcards to exclude or include URLs or links.\nYou can put several scan strings on the same line.\nUse spaces as separators.\n\nExample: +*.zip -www.*.com -www.*.edu/cgi-bin/*.cgi
-Karakterhelyettesítők használatával kizárhat vagy elfogadhat URL-eket vagy hivatkozásokat.\nTegyen szóközt a szűrők közé.\n\nPéldául: +*.zip -www.*.com -www.*.edu/cgi-bin/*.cgi
-Exclude links
-Hivatkozás kizárása
-Include link(s)
-Hivatkozás elfogadása
-Tip: To have ALL GIF files included, use something like +www.someweb.com/*.gif. \n(+*.gif / -*.gif will include/exclude ALL GIFs from ALL sites)
-Tipp: Ha a webről minden gif fájlt fogadni akar, használjon ilyet +www.someweb.com/*.gif. \n(+*.gif / -*.gif elfogad/letilt MINDEN gifet MINDEN webhelyen)
-Save prefs
-Beállítások mentése
-Matching links will be excluded:
-A megegyező hivatkozások kizárásra kerülnek:
-Matching links will be included:
-A megegyező hivatkozásokat tartalmazni fogja:
-Example:
-Például:
-gif\nWill match all GIF files
-gif\nKiszűr minden GIF fájlt
-blue\nWill find all files with a matching 'blue' sub-string such as 'bluesky-small.jpeg'
-blue\nMegkeres minden olyan fájlt, ami tartalmazza a 'blue' szöveget, azaz 'bluesky-small.jpeg'
-bigfile.mov\nWill match the file 'bigfile.mov', but not 'bigfile2.mov'
-bigfile.mov\nKiszűri a 'bigfile.mov' fájlt, viszont a 'bigfile2.mov' fájlt nem
-cgi\nWill find links with folder name matching sub-string 'cgi' such as /cgi-bin/somecgi.cgi
-cgi\nMegkeres minden olyan mappanév hivatkozást, ami tartalmazza a 'cgi' szöveget, azaz /cgi-bin/somecgi.cgi
-cgi-bin\nWill find links with folder name matching whole 'cgi-bin' string (but not cgi-bin-2, for example)
-cgi-bin\nMegkeres minden olyan mappanév hivatkozást, ami tartalmazza a teljes 'cgi-bin' szöveget (de a cgi-bin-2 már nem)
-someweb.com\nWill find links with matching sub-string such as www.someweb.com, private.someweb.com etc.
-someweb.com\nMegkeres minden olyan hivatkozást, ami tartalmazza a www.someweb.com, private.someweb.com stb. szöveget
-someweb\nWill find links with matching folder sub-string such as www.someweb.com, www.someweb.edu, private.someweb.otherweb.com etc.
-someweb\nMegkeres minden olyan hivatkozást, ami tartalmazza a www.someweb.com, www.someweb.edu, private.someweb.otherweb.com stb. mappanév szöveget.
-www.someweb.com\nWill find links matching whole 'www.someweb.com' sub-string (but not links such as private.someweb.com/..)
-www.someweb.com\nMegkeres minden olyan hivatkozást, ami tartalmazza a teljes 'www.someweb.com' szöveget (de nem olyan hivatkozásokat, mint a private.someweb.com/..)
-someweb\nWill find any links with matching sub-string such as www.someweb.com/.., www.test.abc/fromsomeweb/index.html, www.test.abc/test/someweb.html etc.
-someweb\nMegkeres minden olyan hivatkozást, ami tartalmazza a www.someweb.com/.., www.test.abc/fromsomeweb/index.html, www.test.abc/test/someweb.html stb. szövegeket.
-www.test.com/test/someweb.html\nWill only find the 'www.test.com/test/someweb.html' file. Note that you have to type the complete path (URL + site path)
-www.test.com/test/someweb.html\nCsak a www.test.com/test/someweb.html fájlt keresi meg. Jegyezze meg, hogy be kell írnia a teljes útvonalat (URL + elérési út)
-All links will match
-Minden hivatkozást egyeztet
-Add exclusion filter
-Kizárás szűrő hozzáadása
-Add inclusion filter
-Belefoglalás szűrő hozzáadása
-Existing filters
-Létező szűrők
-Cancel changes
-Törli a módosításokat
-Save current preferences as default values
-Az aktuális beállítások mentése alapértelmezett értékekként
-Click to confirm
-Nyomja meg a megerősítéshez
-No log files in %s!
-%s nem tartalmaz naplófájlt!
-No 'index.html' file in %s!
-%s nem tartalmaz index.html fájlt
-Click to quit HTTraQt Website Copier
-Kattintson rá a HTTraQt webhely másolóból való kilépéshez
-View log files
-Naplófájlok megjelenítése
-Browse HTML start page
-HTML kezdőlap böngészése
-End of mirror
-Tükrözés vége
-View log files
-Naplófájlok megtekintése
-Browse Mirrored Website
-Tükrözött weblap böngésző
-New project...
-Új projekt...
-View error and warning reports
-Hiba- és figyelmeztetési jelentések megtekintése
-View report
-Jelentés megtekintése
-Close the log file window
-Naplófájl ablakának bezárása
-Info type:
-Adat típusa:
-Errors
-Hibák
-Infos
-Adatok
-Find
-Keresés
-Find a word
-Szó keresése
-Info log file
-Információs naplófájl
-Warning/Errors log file
-Figyelmeztetés/Hiba naplófájl
-Unable to initialize the OLE system
-Az OLE rendszer nem inicializálható
-HTTraQt could not find any interrupted download file cache in the specified folder!
-A HTTraQt nem talált megszakadt letöltési fájl gyorsítótárat a megadott mappában!
-Could not connect to provider
-Nem lehet csatlakozni a szolgáltatóhoz
-receive
-fogadás
-request
-kérés
-connect
-csatlakozás
-search
-keresés
-ready
-kész
-error
-hiba
-Receiving files..
-Fájlok fogadása
-Parsing HTML file..
-HTML fájl elemzése
-Purging files..
-Fájlok kiürítése
-Loading cache in progress..
-A gyorsítótár betöltése folyamatban..
-Parsing HTML file (testing links)..
-HTML fájl elemzése (hivatkozások tesztelése)
-Pause - Toggle [Mirror]/[Pause download] to resume operation
-Szünet - Kattintson a [Tükrözés]/[Letöltés szüneteltetése] parancsra a művelet folytatásához
-Finishing pending transfers - Select [Cancel] to stop now!
-Függőben lévő átvitelek befejezése - Leállítás a [Mégse] gombbal!
-scanning
-vizsgálat
-Waiting for scheduled time..
-Várakozás az ütemezett időpontra
-Connecting to provider
-Csatlakozás a szolgáltatóhoz
-[%d seconds] to go before start of operation
-[%d másodperc] van hátra a művelet megkezdéséhez
-Site mirroring in progress [%s, %s]
-A tükrözés folyamatban [%s, %s]
-Site mirroring finished!
-A webhely tükrözése befejeződött
-A problem occured during the mirroring operation\n
-A tükrözés közben hiba történt\n
-\nDuring:\n
-\nKözben:\n
-\nSee the log file if necessary.\n\nClick FINISH to quit HTTraQt Website Copier.\n\nThanks for using HTTraQt!
-\nNézze meg a naplófájlt, ha szükséges.\n\nKattintson a BEFEJEZÉS gombra a HTTraQt webhely másolóból való kilépéshez.\n\nKöszönet a HTTraQt használatáért!
-Mirroring operation complete.\nClick Exit to quit HTTraQt.\nSee log file(s) if necessary to ensure that everything is OK.\n\nThanks for using HTTraQt!
-A tükrözés befejeződött.\nKattintson az OK gombra a HTTraQt bezárásához.\nNézze meg a naplófájl(oka)t, ha szükséges, hogy meggyőződjön róla, minden rendben van-e.\n\nKöszönet a HTTraQt használatáért!
-* * MIRROR ABORTED! * *\nThe current temporary cache is required for any update operation and only contains data downloaded during the present aborted session.\nThe former cache might contain more complete information; if you do not want to lose that information, you have to restore it and delete the current cache.\n[Note: This can easily be done here by erasing the hts-cache/new.* files]\n\nDo you think the former cache might contain more complete information, and do you want to restore it?
-* * TÜKRÖZÉS MEGSZAKÍTVA! * *\nA frissítéshez az aktuális ideiglenes gyorsítótárra van szükség, és csak az imént megszakított művelettel letöltött adatokat tartalmazza.\nA régi gyorsítótár bizonyára több információt tartalmaz; ha nem akarja elveszíteni azt az információt, vissza kell állítania és törölnie a jelenlegi gyorsítótárat.\n[Megjegyzés: Ez könnyen elvégezhető itt a hts-cache/new fájlok* törlésével.]\n\nÚgy gondolja, hogy a régi gyorsítótár teljesebb információt tartalmazhat, és vissza kívánja állítani?
-* * MIRROR ERROR! * *\nHTTraQt has detected that the current mirror is empty. If it was an update, the previous mirror has been restored.\nReason: the first page(s) either could not be found, or a connection problem occured.\n=&gt; Ensure that the website still exists, and/or check your proxy settings! &lt;=
-* * TÜKRÖZÉSI HIBA! * *\nA HTTraQt felismerte, hogy az aktuális tükrözés üres. Ha frissítés volt, vissza lett állítva az előző tükrözés.\nOk: az első oldal(ak) vagy nem találhatók, vagy csatlakozási probléma lépett föl.\n=&gt; Nézze meg, hogy a webhely létezik-e még, és/vagy ellenőrizze a proxy beállításokat! &lt;=
-\n\nTip: Click [View log file] to see warning or error messages
-\nTipp: Kattintson a [Naplófájl megjelenítése] menüpontra a figyelmeztetések vagy hibaüzenetek megtekintéséhez
-Error deleting a hts-cache/new.* file, please do it manually
-Hiba a hts-cache/new.* fájl törléskor, végezze el kézzel
-Do you really want to quit HTTraQt Website Copier?
-Valóban ki kíván lépni a HTTraQt webhely másolóból?
-- Mirroring Mode -\n\nEnter address(es) in URL box
-- Tükrözés mód -\n\nÍrja be a cím(ek)et az URL mezőbe
-- Interactive Wizard Mode (questions) -\n\nEnter address(es) in URL box
-- Interaktív Varázsló mód (kérdések) -\n\nÍrja be a cím(ek)et az URL mezőbe
-- File Download Mode -\n\nEnter file address(es) in URL box
-- Fájl letöltés mód -\n\nÍrja be a fájl(ok) címe(i)t az URL mezőbe
-- Link Testing Mode -\n\nEnter Web address(es) with links to test in URL box
-- Hivatkozás tesztelési mód -\n\nÍrja be a tesztelendő hivatkozás(oka)t tartalmazó oldal(ak) címe(i)t az URL mezőbe
-- Update Mode -\n\nVerify address(es) in URL box, check parameters if necessary then click on 'NEXT' button
-- Frissítés mód -\n\nEllenőrizze a cím(ek)et az URL mezőben, s szükség esetén a paramétereket, majd kattintson a 'TOVÁBB' gombra.
-- Resume Mode (Interrupted Operation) -\n\nVerify address(es) in URL box, check parameters if necessary then click on 'NEXT' button
-- Folytatás mód (Megszakadt művelet) -\n\nEllenőrizze a címe(ke)t az URL mezőben, s szükség esetén a paramétereket, majd kattintson a 'TOVÁBB' gombra.
-Log files Path
-Naplófájlok útvonala
-Path
-Útvonal
-- Links List Mode -\n\nUse URL box to enter address(es) of page(s) containing links to mirror
-- Hivatkozásjegyzék mód -\n\nÍrja be az URL mezőbe azon oldal(ak) címe(i)t, melyek tükrözendő hivatkozásokat tartalmaznak
-New project / Import?
-Új projekt / importálás?
-Choose criterion
-Válassza ki a feltételt
-Maximum link scanning depth
-Maximális hivatkozási mélység
-Enter address(es) here
-Ide írja be a címe(ke)t
-Define additional filtering rules
-Kiegészítő szűrési szabályok meghatározása
-Proxy Name (if needed)
-Proxy neve (ha szükséges)
-Proxy Port
-Proxy port
-Define proxy settings
-Proxy beállításainak meghatározása
-Use standard HTTP proxy as FTP proxy
-A szabványos HTTP proxy FTP proxyként való használata
-Path
-Útvonal
-Select Path
-Útvonal kijelölése
-Path
-Útvonal
-Select Path
-Útvonal kijelölése
-Quit HTTraQt Website Copier
-Kilépés a HTTraQt webhely másolóból
-About HTTraQt
-HTTraQt névjegye
-Save current preferences as default values
-Aktuális beállítások mentése alapértelemezett értékekként
-Click to continue
-Nyomja meg a folytatáshoz
-Click to define options
-Nyomja meg az opciók meghatározásához
-Click to add a URL
-Nyomja meg URL hozzáadásához
-Load URL(s) from text file
-URL(-ek) betöltése szövegfájlból
-HTTraQt preferences (*.opt)|*.opt||
-HTTraQt beállítások (*.opt)|*.opt||
-Address List text file (*.txt)|*.txt||
-Címlista szövegfájl (*.txt)|*.txt||
-File not found!
-A fájl nem található!
-Do you really want to change the project name/path?
-Valóban módosítani kívánja a projekt nevét/útvonalát?
-Load user-default options?
-Betölti a felhasználó-alapértelmezett opciókat?
-Save user-default options?
-Menti a felhasználó-alapértelmezett opciókat?
-Reset all default options?
-Visszaállít minden alapértelmezett opciót?
-Welcome to HTTraQt!
-Üdvözli a HTTraQt webhely másoló!
-Action:
-Művelet:
-Max Depth
-Max. mélység:
-Maximum external depth:
-Maximális külső mélység:
-Filters (refuse/accept links) :
-Szűrők (hivatkozások kizárása/belefoglalása):
-Paths
-Útvonalak
-Save prefs
-Beállítások mentése
-Define..
-Meghatározás...
-Set options..
-Beállítások...
-Preferences and mirror options:
-Beállítások és tükrözési opciók:
-Project name
-Projekt neve
-Add a URL...
-URL hozzáadása...
-Web Addresses: (URL)
-Webcímek (URL):
-Stop HTTraQt?
-Leállítja a programot?
-No log files in %s!
-A(z) %s nem tartalmaz naplófájlt!
-Pause Download?
-Szünetelteti a letöltést?
-Stop the mirroring operation
-Tükrözés leállítása
-Minimize to System Tray
-Kis méretre zárás a tálcára
-Click to skip a link or stop parsing
-Nyomja meg hivatkozás kihagyásához vagy az elemzés leállításához
-Click to skip a link
-Nyomja meg hivatkozás kihagyásához
-Bytes saved
-Mentett bájt:
-Links scanned
-Vizsgált hivatkozás:
-Time:
-Idő:
-Connections:
-Csatlakozás:
-Running:
-Futtatás:
-Hide
-Elrejtés
-Transfer rate
-Átviteli sebesség
-SKIP
-KIHAGY
-Information
-Információ
-Files written:
-Írott fájl:
-Files updated:
-Frissített fájl:
-Errors:
-Hiba:
-In progress:
-Folyamatban:
-Follow external links
-Külső hivatkozások követése
-Test all links in pages
-Az oldal(ak) összes hivatkozásának tesztelése
-Try to ferret out all links
-Felismer minden hivatkozást
-Download HTML files first (faster)
-Előbb a HTML-fájlokat tölti le (gyorsabb)
-Choose local site structure
-Weblap helyi szerkezetének kiválasztása
-Set user-defined structure on disk
-Felhasználói meghatározású szerkezet beállítása a lemezen
-Use a cache for updates and retries
-Gyorsítótár használata a frissítésekhez és próbákhoz
-Do not update zero size or user-erased files
-Nem frissíti a nulla méretű vagy a felhasználó által törölt fájlokat
-Create a Start Page
-Kezdőlap létrehozása
-Create a word database of all html pages
-Az összes HTML oldal szóadatbázisának létrehozása
-Create error logging and report files
-Hibanapló- és jelentásfájl létrehozása
-Generate DOS 8-3 filenames ONLY
-CSAK 8-3 formátumú DOS-fájlnév generálása
-Generate ISO9660 filenames ONLY for CDROM medias
-ISO9660 fájlnevek generálása CSAK CDROM adathordozóhoz
-Do not create HTML error pages
-Nem hoz létre HTML hibaoldalakat
-Select file types to be saved to disk
-Jelölje ki a lemezre mentendő fájltípusokat
-Select parsing direction
-Jelölje ki az elemzés irányát
-Select global parsing direction
-Jelölje ki a globális elemzési irányt
-Setup URL rewriting rules for internal links (downloaded ones) and external links (not downloaded ones)
-Szabályok alkotása a belső (letöltött) hivatkozások és a külső (nem letöltött) hivatkozások átírásához
-Max simultaneous connections
-Egyidejű kapcsolatok max. száma
-File timeout
-Fájl időtúllépés
-Cancel all links from host if timeout occurs
-Minden hivatkozás törlése a kiszolgálóról időtúllépés esetén
-Minimum admissible transfer rate
-Minimális engedélyezett átviteli szint
-Cancel all links from host if too slow
-Minden hivatkozás törlése a kiszolgálóról, ha az túl lassú
-Maximum number of retries on non-fatal errors
-Próbálkozások maximális száma nem végzetes hiba esetén
-Maximum size for any single HTML file
-Bármilyen egyszerű HTML fájl maximális mérete
-Maximum size for any single non-HTML file
-Bármilyen egyszerű nem HTML-fájl maximális mérete
-Maximum amount of bytes to retrieve from the Web
-A webről letöltendő maximális bájt mennyiség
-Make a pause after downloading this amount of bytes
-Szüneteltetés ennyi mennyiségű bájt letöltése után
-Maximum duration time for the mirroring operation
-A tükrözés maximális időtartama
-Maximum transfer rate
-Maximális átviteli szint
-Maximum connections/seconds (avoid server overload)
-Max. csatlakozás/másodperc (a kiszolgáló túlterheltségének csökkentésére)
-Maximum number of links that can be tested (not saved!)
-A tesztelhető hivatkozások max. száma (nincs mentve!)
-Browser identity
-Böngésző beazonosítása
-Comment to be placed in each HTML file
-Mindegyik HTML fájlban elhelyezendő megjegyzés
-Back to starting page
-Vissza a kezdőlaphoz
-Save current preferences as default values
-Aktuális beállítások mentése alapértékekként
-Click to continue
-Nyomja meg a folytatáshoz
-Click to cancel changes
-Nyomja meg a módosítások törléséhez
-Follow local robots rules on sites
-Helyi robotok szabályainak követése a webhelyeken
-Links to non-localised external pages will produce error pages
-Meghatározatlan helyű külső weblapokra mutató hivatkozások hibaoldalakat eredményeznek
-Do not erase obsolete files after update
-Aktualizálás után nem törli a régi fájlokat
-Accept cookies?
-Fogadja a sütiket?
-Check document type when unknown?
-Ellenőrzi a dokumentum típusát, ha ismeretlen?
-Parse java applets to retrieve included files that must be downloaded?
-Elemzi a Java appleteket a letöltendő fájlok kikeresésének szempontjából?
-Store all files in cache instead of HTML only
-Minden fájlt csak a gyorsítótárban tárol a HTML helyett
-Log file type (if generated)
-Naplófájl típusa (generálás esetén)
-Maximum mirroring depth from root address
-Tükrözés maximális mélysége a gyökércímtől
-Maximum mirroring depth for external/forbidden addresses (0, that is, none, is the default)
-Maximum mirroring depth for external/fodbidden addresses (0, that is, none, is the default)
-Create a debugging file
-Hibakereső fájl létrehozása
-Use non-standard requests to get round some server bugs
-Nem szabványos kérések használata bizonyos kiszolgáló hibák elkerüléséhez
-Use old HTTP/1.0 requests (limits engine power!)
-Régi HTTP/1.0 kérések használata (korlátozza a motor energiáját!)
-Attempt to limit retransfers through several tricks (file size test..)
-Ismételt átvitel korlátozása különféle trükkökkel (fájlméret teszt...)
-Attempt to limit the number of links by skipping similar URLs (www.foo.com==foo.com, http=https ..)
-
-Write external links without login/password
-Külső hivatkozások felhasználónév/jelszó nélküli írása
-Write internal links without query string
-Belső hivatkozások írása lekérdezési szöveg nélkül
-Get non-HTML files related to a link, eg external .ZIP or pictures
-Hivatkozáshoz kapcsolódó nem HTML fájlok letöltése, pl. külső ZIP vagy képek
-Test all links (even forbidden ones)
-Minden hivatkozás tesztelése (a tiltottak is)
-Try to catch all URLs (even in unknown tags/code)
-Minden URL felfogása (ismeretlen tagekben/kódban is)
-Get HTML files first!
-Előbb töltse le a HTML-fájlokat!
-Structure type (how links are saved)
-Szerkezet típusa (a hivatkozások mentésének módja)
-Use a cache for updates
-Gyorsítótár használata a frissítésekhez
-Do not re-download locally erased files
-Nem tölti le ismét a helyben törölt fájlokat
-Make an index
-Mutató készítése
-Make a word database
-Szóadatbázis létrehozása
-Log files
-Naplófájlok
-DOS names (8+3)
-DOS nevek (8+3)
-ISO9660 names (CDROM)
-ISO9660 nevek (CDROM)
-No error pages
-Nincs hibaoldal
-Primary Scan Rule
-Fő keresési szabály
-Travel mode
-Közlekedési mód
-Global travel mode
-Globális közlekedési mód
-These options should be modified only exceptionally
-Csak kivételes esetben módosítsa ezeket az opciókat
-Activate Debugging Mode (winhttrack.log)
-Hibakereső mód aktiválása (winhttrack.log)
-Rewrite links: internal / external
-Hivatkozások átírása: belső / külső
-Flow control
-Forgalom szabályozás
-Limits
-Korlátozások
-Identity
-Azonosítás
-HTML footer
-HTML lábjegyzet
-N# connections
-Csatlakozások száma
-Abandon host if error
-Hiba esetén leválik a kiszolgálóról
-Minimum transfer rate
-Minimális átviteli sebesség
-Abandon host if too slow
-Leválik a kiszolgálóról, ha túl lassú
-Configure
-Beállítás
-Use proxy for ftp transfers
-Proxy használata FTP átvitelekhez
-TimeOut
-Időtúllépés
-Persistent connections (Keep-Alive)
-Folytonos kapcsolatok (Életben tartás)
-Reduce connection time and type lookup time using persistent connections
-A csatlakozási idő és típus keresési idő csökkentése folytonos kapcsolatokkal
-Retries
-Próbák száma
-Size limit
-Mérethatár
-Max size of any HTML file
-Bármilyen HTML fájl max. mérete
-Max size of any non-HTML file
-Bármilyen nem HTML-fájl max. mérete
-Max site size
-A webhely max. mérete
-Max time
-Max. időtartam
-Save prefs
-Beállítások mentése
-Max transfer rate
-Max. átviteli sebesség
-Follow robots.txt
-Robots.txt követése
-No external pages
-Nincs külső oldal
-Do not purge old files
-Nem üríti ki a régi fájlokat
-Accept cookies
-Sütik fogadása
-Check document type
-Dokumentum típus ellenőrzése
-Parse java files
-Java fájlok elemzése
-Store ALL files in cache
-MINDEN fájl tárolása a gyorsítótárban
-Tolerant requests (for servers)
-Türelmes kérések (kiszolgálók részére)
-Update hack (limit re-transfers)
-Ismételt átvitelek korlátozása
-URL hacks (join similar URLs)
-
-Force old HTTP/1.0 requests (no 1.1)
-Régi HTTP/1.0 (1.1 nem) kérések alkalmazása
-Max connections / seconds
-Max. csatlakozás/másodperc
-Maximum number of links
-Hivatkozások max. száma
-Pause after downloading..
-Szünet letöltés után
-Hide passwords
-Jelszavak elrejtése
-Hide query strings
-Lekérdezési szövegek elrejtése
-Links
-Hivatkozások
-Build
-Szerkezet
-Experts Only
-Csak szakembereknek
-Flow Control
-Forgalom szabályozás
-Limits
-Korlátozások
-Browser ID
-Böngésző beazonosítás
-Scan Rules
-Keresési szabályok
-Spider
-Indexelés
-Log, Index, Cache
-Napló, mutató, gyorsítótár
-Proxy
-Proxy
-MIME Types
-MIME-típusok
-Do you really want to quit HTTraQt Website Copier?
-Biztos, hogy bezárja a programot?
-Do not connect to a provider (already connected)
-nem csatlakozik szolgáltatóhoz (már csatlakozott)
-Do not use remote access connection
-Nem használ távoli elérésű kapcsolatot
-Schedule the mirroring operation
-Tükrözés ütemezése
-Quit HTTraQt Website Copier
-Kilépés a HTTraQt webhely másolóból
-Back to starting page
-Vissza a kezdőlaphoz
-Click to start!
-Nyomja meg az indításhoz!
-No saved password for this connection!
-Nem mentette el a jelszót ehhez a kapcsolathoz!
-Can not get remote connection settings
-A távoli kapcsolat beállításai nem hozzáférhetők
-Select a connection provider
-Válassza ki a szolgáltatót
-Start
-Indítás
-Please adjust connection parameters if necessary,\nthen press FINISH to launch the mirroring operation.
-Szükség esetén állítsa be a kapcsolat tulajdonságait,\nmajd nyomja meg a BEFEJEZÉS gombot a tükrözés megkezdéséhez.
-Save settings only, do not launch download now.
-Csak a beállításokat menti, nem indítja a letöltést.
-On hold
-Várakozás
-Transfer scheduled for: (hh/mm/ss)
-Átvitel ütemezése: (óó/pp/mm)
-Start
-Indítás
-Connect to provider (RAS)
-Csatlakozás a szolgáltatóhoz
-Connect to this provider
-Csatlakozás ehhez a szolgáltatóhoz
-Disconnect when finished
-Vonalbontás, ha kész
-Disconnect modem on completion
-Modem leválasztása, ha kész
-\n(Please notify us of any bug or problem)\n\nDevelopment:\nInterface (Windows): Xavier Roche\nSpider: Xavier Roche\nJavaParserClasses: Yann Philippot\n\n(C)1998-2003 Xavier Roche and other contributors\nMANY THANKS for translation tips to:\nRobert Lagadec (rlagadec@yahoo.fr)
-\n(Kérjük, jelezzen nekünk bármilyen hibát vagy problémát)\n\nFejlesztés:\nKezelőfelület (Windows): Xavier Roche\nIndexelés: Xavier Roche\nJavaElemzőOsztályok: Yann Philippot\n\n(C)1998-2003 Xavier Roche and other contributors\nEZER KÖSZÖNET a magyar fordításért:\nHerczeg József Tamásnak (hdodi@freemail.hu)
-About HTTraQt Website Copier
-HTTraQt webhely másoló névjegye
-Please visit our Web page
-Keresse fel weblapunkat!
-Wizard query
-Varázsló kérdése
-Your answer:
-Az ön válasza:
-Link detected..
-Hivatkozás található..
-Choose a rule
-Válasszon ki egy szabályt
-Ignore this link
-Kihagyja ezt a hivatkozást
-Ignore directory
-Mappa kihagyása
-Ignore domain
-Tartomány kihagyása
-Catch this page only
-Csak ezt az oldalt tölti le
-Mirror site
-Webhely tükrözése
-Mirror domain
-Tartomány tükrözése
-Ignore all
-Mindet kihagyja
-Wizard query
-Varázsló kérdése
-No
-Nem
-File
-Fájl
-Options
-Beállítások
-Log
-Napló
-Window
-Ablak
-Help
-Súgó
-Pause transfer
-Átvitel szüneteltetése
-Exit
-Kilépés
-Modify options
-Opciók módosítása
-View log
-Napló megjelenítése
-View error log
-Hibanapló megjelenítése
-View file transfers
-Fájlátvitelek megjelenítése
-Hide
-Elrejtés
-About HTTraQt Website Copier
-Névjegy
-Check program updates...
-Új verzió keresése...
-&amp;Toolbar
-&amp;Eszköztár
-&amp;Status Bar
-Állapot&amp;sor
-S&amp;plit
-&amp;Felosztás
-File
-Fájl
-Preferences
-Beállítások
-Mirror
-Tükrözés
-Log
-Napló
-Window
-Ablak
-Help
-Súgó
-Exit
-Kilépés
-Load default options
-Alapértelmezett opciók betöltése
-Save default options
-Alapértelmezett opciók visszaállítása
-Reset to default options
-Alaértelmezett opciók visszaállítása
-Load options...
-Opciók betöltése...
-Save options as...
-Opciók mentése másként...
-Language preference...
-Nyelv átváltása...
-Contents...
-Tartalomjegyzék...
-About HTTraQt...
-HTTraQt névjegye...
-New project\tCtrl+N
-Új projekt\tCtrl+N
-&amp;Open...\tCtrl+O
-M&amp;egnyitás...\tCtrl+O
-&amp;Save\tCtrl+S
-&amp;Mentés\tCtrl+S
-Save &amp;As...
-Menté&amp;s másként...
-&amp;Delete...
-&amp;Törlés...
-&amp;Browse sites...
-Webhelyek &amp;böngészése...
-User-defined structure
-Felhasználói meghatározású szerkezet
-%n\tName of file without file type (ex: image)\n%N\tName of file including file type (ex: image.gif)\n%t\tFile type only (ex: gif)\n%p\tPath [without ending /] (ex: /someimages)\n%h\tHost name (ex: www.someweb.com)\n%M\tMD5 URL (128 bits, 32 ascii bytes)\n%Q\tMD5 query string (128 bits, 32 ascii bytes)\n%q\tMD5 small query string (16 bits, 4 ascii bytes)\n\n%s?\tShort name (ex: %sN)
-%n\tFájlnév fájltípus nélkül (kiv: kép)\n%N\tFájlnév fájltípussal (kiv: kep.gif)\n%t\tCsak fájltípus (kiv: gif)\n%p\tÚtvonal [vég nélkül /] (kiv: /nehanykep)\n%h\tKiszolgáló neve (kiv: www.someweb.com)\n%M\tMD5 URL (128 bit, 32 ascii bájt)\n%Q\tMD5 keresendő szöveg (128 bit, 32 ascii bájt)\n%q\tMD5 kis keresési szöveg (16 bit, 4 ascii bájt)\n\n%s?\tRövid név (kiv: %sN)
-Example:\t%h%p/%n%q.%t\n-&gt;\t\tc:\\mirror\\www.someweb.com\\someimages\\image.gif
-Példa:\t%h%p/%n%q.%t\n-&gt;\t\tc:\\tukor\\www.someweb.com\\nehanykep\\kep.gif
-Proxy settings
-Proxy beállítások
-Proxy address:
-Proxy címe:
-Proxy port:
-Proxy port:
-Authentication (only if needed)
-Hitelesítés (csakszükség esetén)
-Login
-Felhasználó
-Password
-Jelszó
-Enter proxy address here
-Ide írja be a proxy címét
-Enter proxy port here
-Ide írja be a proxy portot
-Enter proxy login
-Ide írja be a proxy felhasználóját
-Enter proxy password
-Ide írja be a proxy jelszavát
-Enter project name here
-Ide írja be a projekt nevét
-Enter saving path here
-Ide írja be a projekt mentési útvonalát
-Select existing project to update
-Jelöljön ki egy létező, frissítendő projektet
-Click here to select path
-Nyomja meg az útvonal kijelöléséhez
-Select or create a new category name, to sort your mirrors in categories
-
-HTTraQt Project Wizard...
-HTTraQt Projekt Varázsló...
-New project name:
-Az új projekt neve:
-Existing project name:
-A létező projekt neve:
-Project name:
-Projekt neve:
-Base path:
-Útvonal:
-Project category:
-
-C:\\My Web Sites
-C:\\Letoltott weblapok
-Type a new project name, \nor select existing project to update/resume
-Írja be az új projekt nevét, \nvagy jelöljön ki létező projektet a frissítéshez/folytatáshoz
-New project
-Új projekt
-Insert URL
-URL beszúrása
-URL:
-URL:
-Authentication (only if needed)
-Hitelesítés (csak szükség esetén)
-Login
-Felhasználó
-Password
-Jelszó
-Forms or complex links:
-Űrlapok vagy összetett hivatkozások:
-Capture URL...
-URL átvétele...
-Enter URL address(es) here
-Ide írja be az URL-t
-Enter site login
-Írja be a webhely felhasználónevét
-Enter site password
-Írja be a webhely jelszavát
-Use this capture tool for links that can only be accessed through forms or javascript code
-Ezt az átvételt segítő eszközt olyan hivatkozásokhoz vegye igénybe, melyek csak űrlapokon vagy JavaScript kódon keresztül hozzáférhetők
-Choose language according to preference
-Válassza ki az ön által beszélt nyelvet
-Catch URL!
-URL átvétele!
-Please set temporary browser proxy settings to the following values (Copy/Paste Proxy Address and Port).\nThen click on the Form SUBMIT button in your browser page, or click on the specific link you want to capture.
-Módosítsa ideiglenesen a böngésző proxy beállításait a következő értékekre (a proxy cím és port másolásával/beillesztésével).\nEzután kattintson a böngészőben az űrlap SUBMIT gombjára, vagy kattintson az átvenni kívánt hivatkozásra.
-This will send the desired link from your browser to HTTraQt.
-Ez átküldi a böngészőből az óhajtott hivatkozást a HTTraQt programhoz.
-ABORT
-MÉGSE
-Copy/Paste the temporary proxy parameters here
-Az ideiglenes proxy beállítások másolása/beillesztése itt
-Cancel
-Mégse
-Unable to find Help files!
-Nem található a Súgó!
-Unable to save parameters!
-A paraméterek nem menthetők!
-Please drag only one folder at a time
-Egyszerre csak egy mappát húzzon át
-Please drag only folders, not files
-Csak mappát húzzon át, ne fájlt
-Please drag folders only
-Csak mappát húzzon át
-Select user-defined structure?
-Felhasználói meghatározású szerkezetet jelöl ki?
-Please ensure that the user-defined-string is correct,\notherwise filenames will be bogus!
-Ellenőrizze, hogy a felhasználó által meghatározott szöveg megfelelő-e,\nmert különben a fájlnevek hamisak lesznek!
-Do you really want to use a user-defined structure?
-Valóban felhasználó által meghatározott szerkezetet kíván kijelölni?
-Too manu URLs, cannot handle so many links!!
-Túl sok URL, ilyen sok hivatkozást nem lehet kezelni!!
-Not enough memory, fatal internal error..
-Nincs elég memória, végzetes belső hiba.
-Unknown operation!
-Ismeretlen művelet!
-Add this URL?\n
-Hozzáadja az URL-t?\n
-Warning: main process is still not responding, cannot add URL(s)..
-Figyelem! A fő folyamat még nem válaszol, nem lehet URL-(eke)t hozzáadni..
-Type/MIME associations
-Típus/MIME társítások
-File types:
-Fájltípusok:
-MIME identity:
-MIME azonosítás
-Select or modify your file type(s) here
-Itt jelölje ki vagy módosítsa a fájltípus(oka)t
-Select or modify your MIME type(s) here
-Itt jelölje ki vagy módosítsa a MIME típus(oka)t
-Go up
-Fel
-Go down
-Le
-File download information
-Fájl letöltési információk
-Freeze Window
-Ablak rögzítése
-More information:
-További információ:
-Welcome to HTTraQt Website Copier!\n\nPlease click on the NEXT button to\n\n- start a new project\n- or resume a partial download
-Üdvözli a HTTraQt webhely másoló!\n\nNyomja meg a TOVÁBB gombot\n\n- új projekt indításához\n- vagy megkezdett letöltés folytatásához.
-File names with extension:\nFile names containing:\nThis file name:\nFolder names containing:\nThis folder name:\nLinks on this domain:\nLinks on domains containing:\nLinks from this host:\nLinks containing:\nThis link:\nALL LINKS
-Fájlnév kiterjesztéssel:\nFájlnév, tartalmazva:\nIlyen fájlnév:\nMappanév, tartalmazva:\nIlyen mappanév:\nHivatkozások tartományokon:\nHivatkozások tartományokon, tartalmazva:\nHivatkozások erről a kiszolgálóról:\nHivatkozások, tartalmazva:\nIlyen hivatkozás:\nMINDEN HIVATKOZÁS
-Show all\nHide debug\nHide infos\nHide debug and infos
-Mind látszik\nHibakeresés elrejtése\nInfók elrejtése\nHibakeresés és infók elrejtése
-Site-structure (default)\nHtml in web/,       images/other files in web/images/\nHtml in web/html,   images/other in web/images\nHtml in web/,       images/other in web/\nHtml in web/,       images/other in web/xxx, where xxx is the file extension\nHtml in web/html,   images/other in web/xxx\nSite-structure, without www.domain.xxx/\nHtml in site_name/, images/other files in site_name/images/\nHtml in site_name/html, images/other in site_name/images\nHtml in site_name/, images/other in site_name/\nHtml in site_name/, images/other in site_name/xxx\nHtml in site_name/html, images/other in site_name/xxx\nAll files in web/, with random names (gadget !)\nAll files in site_name/, with random names (gadget !)\nUser-defined structure..
-Hely-szerkezet (alapértelmezett)\nHtml a web/,       képek/egyéb fájlok a web/kepek/\nHtml a web/html,   képek/egyebek a web/kepek\nHtml a web/,       képek/egyebek a web/\nHtml a web/,       képek/egyebek a web/xxx, ahol xxx a  fájlkiterjesztés\nHtml a web/html,   képek/egyebek a web/xxx\nHely-szerkezet, www.tartomany.xxx nélkül/\nHtml a hely_nev/, képek/egyéb fájlok a hely_nev/kepek/\nHtml a hely_nev/html, képek/egyebek a hely_nev/kepek\nHtml a hely_nev/, képek/egyebek a hely_nev/\nHtml a hely_nev/, képek/egyebek a hely_nev/xxx\nHtml a hely_nev/html, képek/egyebek a hely_nev/xxx\nMinden fájl a web/, véletlen nevekkel (bonyolult !)\nMinden fájl a hely_nev/, véletlen nevekkel (bonyolult !)\nFelhasználó által meghatározott szerkezet...
-Just scan\nStore html files\nStore non html files\nStore all files (default)\nStore html files first
-Csak keresés\nHTML fájlok tárolása\nNem HTML-fájlok tárolása\nMinden fájl tárolása (alapértelmezett)\nElőbb a HTML-fájlokat tárolja
-Stay in the same directory\nCan go down (default)\nCan go up\nCan both go up &amp; down
-Ugyanabban a mappában marad\nLemehet (alapértelmezett)\nFelmehet\nLe is, fel is mehet
-Stay on the same address (default)\nStay on the same domain\nStay on the same top level domain\nGo everywhere on the web
-Ugyanazon a címen marad (alapértelm.)\nUgyanazon a tartományon marad\nUgyanazon a felsőszintű tartományon m.\nMindenhova megy a weben
-Never\nIf unknown (except /)\nIf unknown
-Soha\nHa ismeretlen (kivéve /)\nHa ismeretlen
-no robots.txt rules\nrobots.txt except wizard\nfollow robots.txt rules
-nincs robot txt szabály\nrobots.txt a varázsló kivételével\nrobots.txt szabályok követése
-normal\nextended\ndebug
-normál\nkiterjesztett\nhibakeresés
-Download web site(s)\nDownload web site(s) + questions\nGet individual files\nDownload all sites in pages (multiple mirror)\nTest links in pages (bookmark test)\n* Continue interrupted download\n* Update existing download
-Webhely(ek) letöltése\nWebhely(ek) letöltése + kérdések\nÖnálló fájlok megszerzése\nMinden hely letöltése oldalakban (többszörös tükrözés)\nHivatkozások tesztelése az oldalakon (webcím teszt)\n* Megszakadt letöltés folytatása\n* Létező letöltés frissítrése
-Relative URI / Absolute URL (default)\nAbsolute URL / Absolute URL\nAbsolute URI / Absolute URL\nOriginal URL / Original URL
-Relatív URL / Abszolút URL (alapértelmezett)\nAbszolút URL / Abszolút URL\nAbszolút URL / Abszolút URL\nEredeti URL / Eredeti URL
-Open Source offline browser
-Nyílt forráskódú kapcsolat nélküli böngésző
-Website Copier/Offline Browser. Copy remote websites to your computer. Free.
-Weblapmásoló/Kapcsolat nélküli böngésző. A távoli webhelyek saját számítógépre másolásához. Ingyenes.
-httrack, winhttrack, webhttrack, offline browser
-httrack, winhttrack, webhttrack, kapcsolat nélküli böngésző
-URL list (*.txt)
-URL-lista (*.txt)
-Previous
-Előző
-Next
-Következő
-URLs
-URL-ek
-Warning
-Figyelmeztetés
-Your browser does not currently support javascript. For better results, please use a javascript-aware browser.
-Az ön böngészője jelenleg nem rendelkezik JavaScript támogatással. JavaScriptes böngésző használatával jobb eredményt érhet el.
-Thank you
-Köszönjük
-You can now close this window
-Mostmár bezárhatja ezt az ablakot
-Server terminated
-A kiszolgáló befejezte a kapcsolatot
-A fatal error has occured during this mirror
-Végzetes hiba történt a tükrözés közben
+t000=HTTraQt
+t001=Csatlakozások száma
+t002=Select font size
+t003=Időtúllépés
+t004=Próbák száma
+t005=Maximális átviteli szint
+t006=Minimális átviteli sebesség
+t007=Folytonos kapcsolatok (Életben tartás)
+t008=Minden hivatkozás törlése a kiszolgálóról időtúllépés esetén
+t009=Minden hivatkozás törlése a kiszolgálóról, ha az túl lassú
+t010=Dokumentum típus ellenőrzése
+t011=Indexelés
+t012=Sütik fogadása
+t013=Java fájlok elemzése
+t014=Ismételt átvitelek korlátozása
+t015=URL hacks (join similar URLs)
+t016=Türelmes kérések (kiszolgálók részére)
+t017=Régi HTTP\\1.0 (1.1 nem) kérések alkalmazása
+t018=Böngésző beazonosítása
+t019=Operation system Identity
+t020=Operation
+t021=HTML lábjegyzet
+t022=Szerkezet típusa (a hivatkozások mentésének módja)
+t023=DOS nevek (8+3)
+t024=Nincs hibaoldal
+t025=Nincs külső oldal
+t026=Jelszavak elrejtése
+t027=Lekérdezési szövegek elrejtése
+t028=Nem üríti ki a régi fájlokat
+t029=ISO9660 nevek (CDROM)
+t030=Szerkezet
+t031=Csak kivételes esetben módosítsa ezeket az opciókat
+t032=Fő keresési szabály
+t033=Közlekedési mód
+t034=Globális közlekedési mód
+t035=Hivatkozások átírása: belső \\ külső
+t036=Gyorsítótár használata a frissítésekhez és próbákhoz
+t037=Hibakereső mód aktiválása (httraqt.log)
+t038=Tükrözés maximális mélysége a gyökércímtől
+t039=Maximum mirroring depth for external\\fodbidden addresses (0, that is, none, is the default)
+t040=Bármilyen HTML fájl max. mérete
+t041=Bármilyen nem HTML-fájl max. mérete
+t042=Mérethatár
+t043=Szünet letöltés után
+t044=Max. időtartam
+t045=Size
+t046=Max. csatlakozás\\másodperc
+t047=Hivatkozások max. száma
+t048=Minden hivatkozást egyeztet
+t049=Hivatkozáshoz kapcsolódó nem HTML fájlok letöltése, pl. külső ZIP vagy képek
+t050=Minden hivatkozás tesztelése (a tiltottak is)
+t051=Előbb töltse le a HTML-fájlokat!
+t052=Típus\\MIME társítások
+t053=Fájltípusok:
+t054=MIME azonosítás
+t055=Proxy címe:
+t056=Proxy port:
+t057=Felhasználó
+t058=Jelszó
+t059=Proxy használata FTP átvitelekhez
+t060=Karakterhelyettesítők használatával kizárhat vagy elfogadhat URL-eket vagy hivatkozásokat.\r\nTegyen szóközt a szűrők közé.\r\n\r\nPéldául: +*.zip -www.*.com -www.*.edu\\cgi-bin\\*.cgi
+t061=Válasszon szabályt
+t062=Kulcsszó beírása
+t063=Tipp: Ha a webről minden gif fájlt fogadni akar, használjon ilyet +www.someweb.com\\*.gif. \r\n(+*.gif \\ -*.gif elfogad\\letilt MINDEN gifet MINDEN webhelyen)
+t064=WildCardFilters
+t065=Szűrő hozzáadása
+t066=Hivatkozás kizárása
+t067=Hivatkozás elfogadása
+t068=MINDEN fájl tárolása a gyorsítótárban
+t069=Nem tölti le ismét a helyben törölt fájlokat
+t070=Create Log files
+t071=Mutató készítése
+t072=Szóadatbázis létrehozása
+t073=Fájlnév kiterjesztéssel:\r\nFájlnév, tartalmazva:\r\nIlyen fájlnév:\r\nMappanév, tartalmazva:\r\nIlyen mappanév:\r\nHivatkozások tartományokon:\r\nHivatkozások tartományokon, tartalmazva:\r\nHivatkozások erről a kiszolgálóról:\r\nHivatkozások, tartalmazva:\r\nIlyen hivatkozás:\r\nMINDEN HIVATKOZÁS
+t074=Mind látszik\r\nHibakeresés elrejtése\r\nInfók elrejtése\r\nHibakeresés és infók elrejtése
+t075=Hely-szerkezet (alapértelmezett)\r\nHtml a web\\,       képek\\egyéb fájlok a web\\kepek\\\r\nHtml a web\\html,   képek\\egyebek a web\\kepek\r\nHtml a web\\,       képek\\egyebek a web\\\r\nHtml a web\\,       képek\\egyebek a web\\xxx, ahol xxx a  fájlkiterjesztés\r\nHtml a web\\html,   képek\\egyebek a web\\xxx\r\nHely-szerkezet, www.tartomany.xxx nélkül\\\r\nHtml a hely_nev\\, képek\\egyéb fájlok a hely_nev\\kepek\\\r\nHtml a hely_nev\\html, képek\\egyebek a hely_nev\\kepek\r\nHtml a hely_nev\\, képek\\egyebek a hely_nev\\\r\nHtml a hely_nev\\, képek\\egyebek a hely_nev\\xxx\r\nHtml a hely_nev\\html, képek\\egyebek a hely_nev\\xxx\r\nMinden fájl a web\\, véletlen nevekkel (bonyolult !)\r\nMinden fájl a hely_nev\\, véletlen nevekkel (bonyolult !)\r\nFelhasználó által meghatározott szerkezet...
+t076=Csak keresés\r\nHTML fájlok tárolása\r\nNem HTML-fájlok tárolása\r\nMinden fájl tárolása (alapértelmezett)\r\nElőbb a HTML-fájlokat tárolja
+t077=Ugyanabban a mappában marad\r\nLemehet (alapértelmezett)\r\nFelmehet\r\nLe is, fel is mehet
+t078=Ugyanazon a címen marad (alapértelm.)\r\nUgyanazon a tartományon marad\r\nUgyanazon a felsőszintű tartományon m.\r\nMindenhova megy a weben
+t079=Soha\r\nHa ismeretlen (kivéve \\)\r\nHa ismeretlen
+t080=nincs robot txt szabály\r\nrobots.txt a varázsló kivételével\r\nrobots.txt szabályok követése
+t081=normál\r\nkiterjesztett\r\nhibakeresés
+t082=Webhely(ek) letöltése\r\nWebhely(ek) letöltése + kérdések\r\nÖnálló fájlok megszerzése\r\nMinden hely letöltése oldalakban (többszörös tükrözés)\r\nHivatkozások tesztelése az oldalakon (webcím teszt)\r\n* Megszakadt letöltés folytatása\r\n* Létező letöltés frissítrése
+t083=Relatív URL \\ Abszolút URL (alapértelmezett)\r\nAbszolút URL \\ Abszolút URL\r\nAbszolút URL \\ Abszolút URL\r\nEredeti URL \\ Eredeti URL
+t084=- Tükrözés mód -\r\n\r\nÍrja be a cím(ek)et az URL mezőbe
+t085=- Interaktív Varázsló mód (kérdések) -\r\n\r\nÍrja be a cím(ek)et az URL mezőbe
+t086=- Fájl letöltés mód -\r\n\r\nÍrja be a fájl(ok) címe(i)t az URL mezőbe
+t087=- Hivatkozásjegyzék mód -\r\n\r\nÍrja be az URL mezőbe azon oldal(ak) címe(i)t, melyek tükrözendő hivatkozásokat tartalmaznak
+t088=- Hivatkozás tesztelési mód -\r\n\r\nÍrja be a tesztelendő hivatkozás(oka)t tartalmazó oldal(ak) címe(i)t az URL mezőbe
+t089=- Frissítés mód -\r\n\r\nEllenőrizze a cím(ek)et az URL mezőben, s szükség esetén a paramétereket, majd kattintson a 'TOVÁBB' gombra.
+t090=- Folytatás mód (Megszakadt művelet) -\r\n\r\nEllenőrizze a címe(ke)t az URL mezőben, s szükség esetén a paramétereket, majd kattintson a 'TOVÁBB' gombra.
+t091=Ok
+t092=Mégse
+t093=Kilépés
+t094=Bezárás
+t095=Törli a módosításokat
+t096=Nyomja meg a megerősítéshez
+t097=Kattintson rá segítségért!
+t098=Az előző képernyőhöz visz vissza
+t099=A következő képernyőre visz
+t100=Jelszó titkosítása
+t101=Projekt mentése
+t102=Bezárja az aktuális projektet?
+t103=Törli ezt a projektet?
+t104=Törli a(z) %s üres projektet?
+t105=A művelet még nem használható
+t106=Hiba a projekt törlésekor
+t107=Jelöljön ki szabályt a szűrőhöz
+t108=Itt írja be a szűrő kulcsszavait
+t109=Hozzáadja ezt a szabályt
+t110=Írjon be egy vagy több kulcsszót a szabályhoz
+t111=Hozzáadás
+t112=Keresési szabályok
+t113=A megegyező hivatkozások kizárásra kerülnek:
+t114=A megegyező hivatkozásokat tartalmazni fogja:
+t115=Például:
+t116=gif\r\nKiszűr minden GIF fájlt
+t117=blue\r\nMegkeres minden olyan fájlt, ami tartalmazza a 'blue' szöveget, azaz 'bluesky-small.jpeg'
+t118=bigfile.mov\r\nKiszűri a 'bigfile.mov' fájlt, viszont a 'bigfile2.mov' fájlt nem
+t119=cgi\r\nMegkeres minden olyan mappanév hivatkozást, ami tartalmazza a 'cgi' szöveget, azaz \\cgi-bin\\somecgi.cgi
+t120=cgi-bin\r\nMegkeres minden olyan mappanév hivatkozást, ami tartalmazza a teljes 'cgi-bin' szöveget (de a cgi-bin-2 már nem)
+t121=someweb.com\r\nMegkeres minden olyan hivatkozást, ami tartalmazza a www.someweb.com, private.someweb.com stb. szöveget
+t122=someweb\r\nMegkeres minden olyan hivatkozást, ami tartalmazza a www.someweb.com, www.someweb.edu, private.someweb.otherweb.com stb. mappanév szöveget.
+t123=www.someweb.com\r\nMegkeres minden olyan hivatkozást, ami tartalmazza a teljes 'www.someweb.com' szöveget (de nem olyan hivatkozásokat, mint a private.someweb.com\\..)
+t124=someweb\r\nMegkeres minden olyan hivatkozást, ami tartalmazza a www.someweb.com\\.., www.test.abc\\fromsomeweb\\index.html, www.test.abc\\test\\someweb.html stb. szövegeket.
+t125=www.test.com\\test\\someweb.html\r\nCsak a www.test.com\\test\\someweb.html fájlt keresi meg. Jegyezze meg, hogy be kell írnia a teljes útvonalat (URL + elérési út)
+t126=Kizárás szűrő hozzáadása
+t127=Belefoglalás szűrő hozzáadása
+t128=Létező szűrők
+t129=Cancel changes
+t130=Aktuális beállítások mentése alapértékekként
+t131=Click to confirm
+t132=A(z) %s nem tartalmaz naplófájlt!
+t133=%s nem tartalmaz index.html fájlt
+t134=Kattintson rá a HTTraQt webhely másolóból való kilépéshez
+t135=HTML kezdőlap böngészése
+t136=Tükrözés vége
+t137=Naplófájlok megtekintése
+t138=Tükrözött weblap böngésző
+t139=Új projekt...
+t140=Hiba- és figyelmeztetési jelentések megtekintése
+t141=Jelentés megtekintése
+t142=Naplófájl ablakának bezárása
+t143=Adat típusa:
+t144=Adatok
+t145=Keresés
+t146=Szó keresése
+t147=Információs naplófájl
+t148=Figyelmeztetés\\Hiba naplófájl
+t149=Az OLE rendszer nem inicializálható
+t150=A HTTraQt nem talált megszakadt letöltési fájl gyorsítótárat a megadott mappában!
+t151=Nem lehet csatlakozni a szolgáltatóhoz
+t152=fogadás
+t153=kérés
+t154=csatlakozás
+t155=keresés
+t156=Ready
+t157=kész
+t158=waiting
+t159=hiba
+t160=Fájlok fogadása
+t161=HTML fájl elemzése
+t162=Fájlok kiürítése
+t163=A gyorsítótár betöltése folyamatban..
+t164=HTML fájl elemzése (hivatkozások tesztelése)
+t165=Szünet - Kattintson a [Tükrözés]\\[Letöltés szüneteltetése] parancsra a művelet folytatásához
+t166=Paused (select [File]\\[Pause transfer] to continue)
+t167=Függőben lévő átvitelek befejezése - Leállítás a [Mégse] gombbal!
+t168=vizsgálat
+t169=Várakozás az ütemezett időpontra
+t170=Transferring data..
+t171=Csatlakozás a szolgáltatóhoz
+t172=[%d másodperc] van hátra a művelet megkezdéséhez
+t173=A tükrözés folyamatban [%s, %s]
+t174=A webhely tükrözése befejeződött
+t175=A tükrözés közben hiba történt\r\n
+t176=\r\nKözben:\r\n
+t177=\r\nNézze meg a naplófájlt, ha szükséges.\r\n\r\nKattintson a BEFEJEZÉS gombra a HTTraQt webhely másolóból való kilépéshez.\r\n\r\nKöszönet a HTTraQt használatáért!
+t178=A tükrözés befejeződött.\r\nKattintson az OK gombra a HTTraQt bezárásához.\r\nNézze meg a naplófájl(oka)t, ha szükséges, hogy meggyőződjön róla, minden rendben van-e.\r\n\r\nKöszönet a HTTraQt használatáért!
+t179=* * TÜKRÖZÉS MEGSZAKÍTVA! * *\r\nA frissítéshez az aktuális ideiglenes gyorsítótárra van szükség, és csak az imént megszakított művelettel letöltött adatokat tartalmazza.\r\nA régi gyorsítótár bizonyára több információt tartalmaz; ha nem akarja elveszíteni azt az információt, vissza kell állítania és törölnie a jelenlegi gyorsítótárat.\r\n[Megjegyzés: Ez könnyen elvégezhető itt a hts-cache\\new fájlok* törlésével.]\r\n\r\nÚgy gondolja, hogy a régi gyorsítótár teljesebb információt tartalmazhat, és vissza kívánja állítani?
+t180=* * TÜKRÖZÉSI HIBA! * *\r\nA HTTraQt felismerte, hogy az aktuális tükrözés üres. Ha frissítés volt, vissza lett állítva az előző tükrözés.\r\nOk: az első oldal(ak) vagy nem találhatók, vagy csatlakozási probléma lépett föl.\r\n=&gt; Nézze meg, hogy a webhely létezik-e még, és\\vagy ellenőrizze a proxy beállításokat! &lt;=
+t181=\r\nTipp: Kattintson a [Naplófájl megjelenítése] menüpontra a figyelmeztetések vagy hibaüzenetek megtekintéséhez
+t182=Hiba a hts-cache\\new.* fájl törléskor, végezze el kézzel
+t183=Biztos, hogy bezárja a programot?
+t184=Naplófájlok útvonala
+t185=Új projekt \\ importálás?
+t186=Válassza ki a feltételt
+t187=Maximális hivatkozási mélység
+t188=Ide írja be a címe(ke)t
+t189=Kiegészítő szűrési szabályok meghatározása
+t190=Proxy neve (ha szükséges)
+t191=Proxy port
+t192=Proxy beállításainak meghatározása
+t193=A szabványos HTTP proxy FTP proxyként való használata
+t194=Útvonal
+t195=Útvonal kijelölése
+t196=Kilépés a HTTraQt webhely másolóból
+t197=HTTraQt névjegye
+t198=Save current preferences as default values
+t199=Nyomja meg a folytatáshoz
+t200=Nyomja meg az opciók meghatározásához
+t201=Nyomja meg URL hozzáadásához
+t202=URL(-ek) betöltése szövegfájlból
+t203=HTTraQt beállítások (*.opt)|*.opt||
+t204=Címlista szövegfájl (*.txt)|*.txt||
+t205=A fájl nem található!
+t206=Valóban módosítani kívánja a projekt nevét\\útvonalát?
+t207=Betölti a felhasználó-alapértelmezett opciókat?
+t208=Menti a felhasználó-alapértelmezett opciókat?
+t209=Visszaállít minden alapértelmezett opciót?
+t210=Üdvözli a HTTraQt webhely másoló!
+t211=Művelet:
+t212=Max. mélység:
+t213=Maximális külső mélység:
+t214=Szűrők (hivatkozások kizárása\\belefoglalása):
+t215=Útvonalak
+t216=Meghatározás...
+t217=Beállítások...
+t218=Beállítások és tükrözési opciók:
+t219=Projekt neve
+t220=URL hozzáadása...
+t221=Webcímek (URL):
+t222=Leállítja a programot?
+t223=Hibernate
+t224=Szünetelteti a letöltést?
+t225=Pause
+t226=Tükrözés leállítása
+t227=Kis méretre zárás a tálcára
+t228=Nyomja meg hivatkozás kihagyásához vagy az elemzés leállításához
+t229=Nyomja meg hivatkozás kihagyásához
+t230=Mentett bájt:
+t231=Stop
+t232=Vizsgált hivatkozás:
+t233=Idő:
+t234=Csatlakozás:
+t235=Futtatás:
+t236=Elrejtés
+t237=Átviteli sebesség
+t238=KIHAGY
+t239=Információ
+t240=Írott fájl:
+t241=Frissített fájl:
+t242=Hiba:
+t243=Hibák
+t244=Folyamatban:
+t245=Külső hivatkozások követése
+t246=Az oldal(ak) összes hivatkozásának tesztelése
+t247=Felismer minden hivatkozást
+t248=Előbb a HTML-fájlokat tölti le (gyorsabb)
+t249=Weblap helyi szerkezetének kiválasztása
+t250=Felhasználói meghatározású szerkezet beállítása a lemezen
+t251=Nem frissíti a nulla méretű vagy a felhasználó által törölt fájlokat
+t252=Kezdőlap létrehozása
+t253=Az összes HTML oldal szóadatbázisának létrehozása
+t254=Hibanapló- és jelentásfájl létrehozása
+t255=CSAK 8-3 formátumú DOS-fájlnév generálása
+t256=ISO9660 fájlnevek generálása CSAK CDROM adathordozóhoz
+t257=Nem hoz létre HTML hibaoldalakat
+t258=Jelölje ki a lemezre mentendő fájltípusokat
+t259=Jelölje ki az elemzés irányát
+t260=Jelölje ki a globális elemzési irányt
+t261=Szabályok alkotása a belső (letöltött) hivatkozások és a külső (nem letöltött) hivatkozások átírásához
+t262=Egyidejű kapcsolatok max. száma
+t263=Fájl időtúllépés
+t264=Minimális engedélyezett átviteli szint
+t265=Próbálkozások maximális száma nem végzetes hiba esetén
+t266=Bármilyen egyszerű HTML fájl maximális mérete
+t267=Bármilyen egyszerű nem HTML-fájl maximális mérete
+t268=A webről letöltendő maximális bájt mennyiség
+t269=Szüneteltetés ennyi mennyiségű bájt letöltése után
+t270=A tükrözés maximális időtartama
+t271=Max. csatlakozás\\másodperc (a kiszolgáló túlterheltségének csökkentésére)
+t272=A tesztelhető hivatkozások max. száma (nincs mentve!)
+t273=Mindegyik HTML fájlban elhelyezendő megjegyzés
+t274=Vissza a kezdőlaphoz
+t275=Save current preferences as default values
+t276=Click to continue
+t277=Nyomja meg a módosítások törléséhez
+t278=Helyi robotok szabályainak követése a webhelyeken
+t279=Meghatározatlan helyű külső weblapokra mutató hivatkozások hibaoldalakat eredményeznek
+t280=Aktualizálás után nem törli a régi fájlokat
+t281=Fogadja a sütiket?
+t282=Ellenőrzi a dokumentum típusát, ha ismeretlen?
+t283=Elemzi a Java appleteket a letöltendő fájlok kikeresésének szempontjából?
+t284=Minden fájlt csak a gyorsítótárban tárol a HTML helyett
+t285=Naplófájl típusa (generálás esetén)
+t286=Hibakereső fájl létrehozása
+t287=Nem szabványos kérések használata bizonyos kiszolgáló hibák elkerüléséhez
+t288=Régi HTTP\\1.0 kérések használata (korlátozza a motor energiáját!)
+t289=Ismételt átvitel korlátozása különféle trükkökkel (fájlméret teszt...)
+t290=Attempt to limit the number of links by skipping similar URLs (www.foo.com==foo.com, http=https ..)
+t291=Külső hivatkozások felhasználónév\\jelszó nélküli írása
+t292=Belső hivatkozások írása lekérdezési szöveg nélkül
+t293=Minden URL felfogása (ismeretlen tagekben\\kódban is)
+t294=Gyorsítótár használata a frissítésekhez
+t295=Naplófájlok
+t296=Primary Scan Rule
+t297=Forgalom szabályozás
+t298=Korlátozások
+t299=Azonosítás
+t300=Hiba esetén leválik a kiszolgálóról
+t301=Leválik a kiszolgálóról, ha túl lassú
+t302=Beállítás
+t303=A csatlakozási idő és típus keresési idő csökkentése folytonos kapcsolatokkal
+t304=A webhely max. mérete
+t305=Beállítások mentése
+t306=Save
+t307=Max. átviteli sebesség
+t308=Robots.txt követése
+t309=Hivatkozások
+t310=Csak szakembereknek
+t311=Forgalom szabályozás
+t312=Böngésző beazonosítás
+t313=Scan Rules
+t314=Napló, mutató, gyorsítótár
+t315=Proxy
+t316=MIME-típusok
+t317=nem csatlakozik szolgáltatóhoz (már csatlakozott)
+t318=Nem használ távoli elérésű kapcsolatot
+t319=Tükrözés ütemezése
+t320=Nyomja meg az indításhoz!
+t321=Nem mentette el a jelszót ehhez a kapcsolathoz!
+t322=A távoli kapcsolat beállításai nem hozzáférhetők
+t323=Válassza ki a szolgáltatót
+t324=Indítás
+t325=Szükség esetén állítsa be a kapcsolat tulajdonságait,\r\nmajd nyomja meg a BEFEJEZÉS gombot a tükrözés megkezdéséhez.
+t326=Csak a beállításokat menti, nem indítja a letöltést.
+t327=Várakozás
+t328=Shutdown
+t329=Átvitel ütemezése: (óó\\pp\\mm)
+t330=Csatlakozás a szolgáltatóhoz
+t331=Csatlakozás ehhez a szolgáltatóhoz
+t332=Vonalbontás, ha kész
+t333=Modem leválasztása, ha kész
+t334=\r\n(Kérjük, jelezzen nekünk bármilyen hibát vagy problémát)\r\n\r\nFejlesztés:\r\nKezelőfelület (Windows): Xavier Roche\r\nIndexelés: Xavier Roche\r\nJavaElemzőOsztályok: Yann Philippot\r\n\r\n(C)1998-2003 Xavier Roche and other contributors\r\nEZER KÖSZÖNET a magyar fordításért:\r\nHerczeg József Tamásnak (hdodi@freemail.hu)
+t335=Névjegy
+t336=Keresse fel weblapunkat!
+t337=Varázsló kérdése
+t338=Az ön válasza:
+t339=Hivatkozás található..
+t340=Válasszon ki egy szabályt
+t341=Kihagyja ezt a hivatkozást
+t342=Mappa kihagyása
+t343=Tartomány kihagyása
+t344=Csak ezt az oldalt tölti le
+t345=Webhely tükrözése
+t346=Tartomány tükrözése
+t347=Mindet kihagyja
+t348=Wizard query
+t349=Nem
+t350=Beállítások
+t351=Átvitel szüneteltetése
+t352=Opciók módosítása
+t353=Napló megjelenítése
+t354=Hibanapló megjelenítése
+t355=Fájlátvitelek megjelenítése
+t356=Új verzió keresése...
+t357=&amp;Eszköztár
+t358=Állapot&amp;sor
+t359=&amp;Felosztás
+t360=Fájl
+t361=Progress
+t362=Beállítások
+t363=Tükrözés
+t364=Napló
+t365=Ablak
+t366=Súgó
+t367=Alapértelmezett opciók betöltése
+t368=Alapértelmezett opciók visszaállítása
+t369=Alaértelmezett opciók visszaállítása
+t370=Opciók betöltése...
+t371=Opciók mentése másként...
+t372=Nyelv átváltása...
+t373=Tartalomjegyzék...
+t374=HTTraQt névjegye...
+t375=Új projekt\tCtrl+N
+t376=M&amp;egnyitás...\tCtrl+O
+t377=&amp;Mentés\tCtrl+S
+t378=Menté&amp;s másként...
+t379=&amp;Törlés...
+t380=Webhelyek &amp;böngészése...
+t381=Felhasználói meghatározású szerkezet
+t382=%n\tFájlnév fájltípus nélkül (kiv: kép)\r\n%N\tFájlnév fájltípussal (kiv: kep.gif)\r\n%t\tCsak fájltípus (kiv: gif)\r\n%p\tÚtvonal [vég nélkül \\] (kiv: \\nehanykep)\r\n%h\tKiszolgáló neve (kiv: www.someweb.com)\r\n%M\tMD5 URL (128 bit, 32 ascii bájt)\r\n%Q\tMD5 keresendő szöveg (128 bit, 32 ascii bájt)\r\n%q\tMD5 kis keresési szöveg (16 bit, 4 ascii bájt)\r\n\r\n%s?\tRövid név (kiv: %sN)
+t383=Példa:\t%h%p\\%n%q.%t\r\n-&gt;\t\tc:\\tukor\\www.someweb.com\\r\nehanykep\\kep.gif
+t384=Proxy beállítások
+t385=Hitelesítés (csak szükség esetén)
+t386=Ide írja be a proxy címét
+t387=Ide írja be a proxy portot
+t388=Ide írja be a proxy felhasználóját
+t389=Ide írja be a proxy jelszavát
+t390=Ide írja be a projekt nevét
+t391=Ide írja be a projekt mentési útvonalát
+t392=Jelöljön ki egy létező, frissítendő projektet
+t393=Nyomja meg az útvonal kijelöléséhez
+t394=Select or create a new category name, to sort your mirrors in categories
+t395=HTTraQt Projekt Varázsló...
+t396=Az új projekt neve:
+t397=A létező projekt neve:
+t398=Projekt neve:
+t399=Útvonal:
+t400=Project category:
+t401=\\home\\karbofos\\Letoltott weblapok
+t402=Írja be az új projekt nevét, \r\nvagy jelöljön ki létező projektet a frissítéshez\\folytatáshoz
+t403=Új projekt
+t404=URL beszúrása
+t405=URL:
+t406=Authentication (only if needed)
+t407=Űrlapok vagy összetett hivatkozások:
+t408=URL átvétele...
+t409=Ide írja be az URL-t
+t410=Írja be a webhely felhasználónevét
+t411=Írja be a webhely jelszavát
+t412=Ezt az átvételt segítő eszközt olyan hivatkozásokhoz vegye igénybe, melyek csak űrlapokon vagy JavaScript kódon keresztül hozzáférhetők
+t413=Válassza ki az ön által beszélt nyelvet
+t414=URL átvétele!
+t415=Módosítsa ideiglenesen a böngésző proxy beállításait a következő értékekre (a proxy cím és port másolásával\\beillesztésével).\r\nEzután kattintson a böngészőben az űrlap SUBMIT gombjára, vagy kattintson az átvenni kívánt hivatkozásra.
+t416=Ez átküldi a böngészőből az óhajtott hivatkozást a HTTraQt programhoz.
+t417=MÉGSE
+t418=Az ideiglenes proxy beállítások másolása\\beillesztése itt
+t419=Nem található a Súgó!
+t420=A paraméterek nem menthetők!
+t421=Egyszerre csak egy mappát húzzon át
+t422=Csak mappát húzzon át, ne fájlt
+t423=Csak mappát húzzon át
+t424=Felhasználói meghatározású szerkezetet jelöl ki?
+t425=Ellenőrizze, hogy a felhasználó által meghatározott szöveg megfelelő-e,\r\nmert különben a fájlnevek hamisak lesznek!
+t426=Valóban felhasználó által meghatározott szerkezetet kíván kijelölni?
+t427=Túl sok URL, ilyen sok hivatkozást nem lehet kezelni!!
+t428=Nincs elég memória, végzetes belső hiba.
+t429=Ismeretlen művelet!
+t430=Hozzáadja az URL-t?\r\n
+t431=Figyelem! A fő folyamat még nem válaszol, nem lehet URL-(eke)t hozzáadni..
+t432=Itt jelölje ki vagy módosítsa a fájltípus(oka)t
+t433=Itt jelölje ki vagy módosítsa a MIME típus(oka)t
+t434=Fel
+t435=Le
+t436=Fájl letöltési információk
+t437=Ablak rögzítése
+t438=További információ:
+t439=Üdvözli a HTTraQt webhely másoló!\r\n\r\nNyomja meg a TOVÁBB gombot\r\n\r\n- új projekt indításához\r\n- vagy megkezdett letöltés folytatásához.
+t440=Nyílt forráskódú kapcsolat nélküli böngésző
+t441=Weblapmásoló\\Kapcsolat nélküli böngésző. A távoli webhelyek saját számítógépre másolásához. Ingyenes.
+t442=httrack, httraqt, webhttrack, kapcsolat nélküli böngésző
+t443=URL-lista (*.txt)
+t444=Előző
+t445=Következő
+t446=URL-ek
+t447=Figyelmeztetés
+t448=Az ön böngészője jelenleg nem rendelkezik JavaScript támogatással. JavaScriptes böngésző használatával jobb eredményt érhet el.
+t449=Köszönjük
+t450=Mostmár bezárhatja ezt az ablakot
+t451=A kiszolgáló befejezte a kapcsolatot
+t452=Végzetes hiba történt a tükrözés közben
+t453=Wrong URL(s)!
+t454=How You can thank a developer:
+t455=Share the link to this program or to this project
+t456=Report to developer about bugs or mistakes in the program
+t457=Donate
+t458=\r\n(Please notify us of any bug or problem)\r\n\r\nDevelopment:\r\nInterface (Windows): Xavier Roche\r\nInterface (Qt4\\Qt5 based): Eduard Kalinowski\r\nSpider: Xavier Roche\r\nJavaParserClasses: Yann Philippot\r\n\r\n(C)1998-2003 Xavier Roche and other contributors\r\nMANY THANKS for translation tips to:\r\nRobert Lagadec (rlagadec@yahoo.fr)
+t459=Get from the clipboard
+t460=Documents
+t461=Archives
+t462=Images
+t463=Multimedia
+t464=Open new GUI
+t465=Browse exists projects
+t466=Step by step...
+t467=To the project page...
+t468=About HTTraQt Website Copier...
+t469=About Qt
+t470=Question
+t471=Open File
+t472=No URL!
+t473=The URL list is not complete!
+t474=File error
+t475=remove
+t476=are you sure?
+t477=Any subdirectory not empty!
+t478=Save File
+t479=&amp;Language
+t480=Stop?
+t481=No directory
+t482=Creating error
+t483=Can not create directory!
+t484=No project
+t485=Waiting for specific hour to start
+t486=Mirror waiting [%d seconds]
+t487=Error
+t488=Yes
+t489=Build top Index
+t490=Units
+t491=Open
+t492=PC off when finished
+t493=Shutdown counter (minutes)
+t494=Make or correct translation

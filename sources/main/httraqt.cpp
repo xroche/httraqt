@@ -452,7 +452,7 @@ HTTraQt::HTTraQt(QWidget* parent, Qt::WindowFlags flags)
 
     // this function i need only for converting! normally is disabled
     // old help file format -> new
-    //     convertTranslateFiles();
+//         convertTranslateFiles();
 
     buttonsWidget = new buttonPanel(this);
     gridLayoutB->addWidget(buttonsWidget);
@@ -580,7 +580,7 @@ void HTTraQt::clearStatsBuffer(void)
         StatsBuffer[i].name = "";  // nom
         StatsBuffer[i].file = "";  // fichier
         StatsBuffer[i].url_sav = "";
-        StatsBuffer[i].back = NULL;
+        StatsBuffer[i].back = 0;
         StatsBuffer[i].size = 0;
         StatsBuffer[i].sizeTotal = 0;
     }
@@ -2096,6 +2096,7 @@ void HTTraQt::convertTranslateFiles()
     QStringList fList = dir.entryList(QStringList("*.utf"));
 
     for (QStringList::Iterator iL = fList.begin(); iL != fList.end(); iL++) {
+        qDebug() << "convert file:" << *iL;
         if (loadTranslation(lngDirName + *iL) == false) {
             continue;
         }
@@ -2141,9 +2142,7 @@ void HTTraQt::convertTranslateFiles()
                         ll.replace( "\n", "\\r\\n");
                         ll.replace( "\n", "\\n");
                         ll.replace( "\t", "\\t");
-#ifndef __WIN32__
                         ll.replace( "/", "\\\\");
-#endif
                         ll.replace( "&", "&amp;");
                         ll.replace( ">", "&gt;");
                         ll.replace( "<", "&lt;");

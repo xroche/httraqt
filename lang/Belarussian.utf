@@ -1,4 +1,4 @@
-﻿LANGUAGE_NAME
+LANGUAGE_NAME
 Belarussian
 LANGUAGE_FILE
 Belarussian
@@ -10,943 +10,498 @@ LANGUAGE_CHARSET
 UTF-8
 LANGUAGE_WINDOWSID
 Belarussian
-Ok
-Файна
-Yes
-Так
-Cancel
-Адмена
-Exit
-Выхад
-Close
-Зачыніць
-Cancel changes
-Скасаваць змены
-Click to confirm
-Пацвердзіць
-Click to get help!
-Атрымай дапамогу!
-Click to return to previous screen
-Назад
-Click to go to next screen
-Далей
-Hide password
-Схаваць пароль
-Save project
-Захаваць праект
-Close current project?
-Зачыніць бягучы праект?
-Delete this project?
-Выдаліць гэты праект?
-Delete empty project %s?
-Выдаліць пусты праект %s?
-Action not yet implemented
-Функцыя не рэалізавана
-Error deleting this project
-Памылка пры выдаленні праекта
-Select a rule for the filter
-Вызначыць правіла для фільтра
-Enter keywords for the filter
-Дадаць ключавыя словы для фільтра
-How You can thank a developer:
-Як Вы можаце падзякаваць распрацоўніка:
-Share the link to this program or to this project
-Дайце спасылку на гэтую старонку праграмы або да гэтага праекту
-Report to developer about bugs or mistakes in the program
-Паведаміць распрацоўніку пра заўважаныя памылкі ў праграме
-Donate
-Ахвяраваць
-Cancel
-Скасаваць
-Add this rule
-Дадаць правіла
-Please enter one or several keyword(s) for the rule
-Калі ласка, увядзіце адно ці некалькі ключавых сло(ва)ў для правіла
-Add Scan Rule
-Дадаць фільтр
-Criterion
-Крытэрый
-String
-Радок
-Add
-Дадаць
-Scan Rules
-Фільтры
-Use wildcards to exclude or include URLs or links.\nYou can put several scan strings on the same line.\nUse spaces as separators.\n\nExample: +*.zip -www.*.com -www.*.edu/cgi-bin/*.cgi
-Выкарыстоўваючы маскі, вы можаце выключыць/уключыць адразу некалькі адрасаў.\nУ якасці падзельніка фільтраў выкарыстоўвайце коскі або прабелы.\nПрыклад: +*.zip -www.*.com -www.*.edu/cgi-bin/*.cgi
-Exclude links
-Выключыць спасылкі
-Include link(s)
-Уключыць спасылку(і)
-Tip: To have ALL GIF files included, use something like +www.someweb.com/*.gif. \n(+*.gif / -*.gif will include/exclude ALL GIFs from ALL sites)
-Парада: Калі вы хочаце спампаваць усе gif-файлы, выкарыстоўвайце, напрыклад, такі фільтр: +www.someweb.com/*.gif.\n(+*.gif/-*.gif дазваляе/забараняе для запампоўкі УСЕ gif-файлы на ЎСІХ сайтах)
-Save prefs
-Захаваць налады
-Matching links will be excluded:
-Адпаведныя спасылкі будуць выключаны:
-Matching links will be included:
-Адпаведныя спасылкі будуць уключаны:
-Example:
-Прыклад:
-gif\nWill match all GIF files
-gif\nВыявіць усе GIF файлы
-blue\nWill find all files with a matching 'blue' sub-string such as 'bluesky-small.jpeg'
-blue\nЗнойдзе ўсе файлы, якія змяшчаюць у сваёй назве літаразлучэньне 'blue', напрыклад 'bluesky-small.jpeg'
-bigfile.mov\nWill match the file 'bigfile.mov', but not 'bigfile2.mov'
-bigfile.mov\nЗнойдзе файл 'bigfile.mov', але прапусціць 'bigfile.mov'
-cgi\nWill find links with folder name matching sub-string 'cgi' such as/cgi-bin/somecgi.cgi
-cgi\nЗнойдзе адрасы, якія змяшчаюць каталогі са словам 'cgi', такія як:/cgi-bin/somecgi.cgi
-cgi-bin\nWill find links with folder name matching whole 'cgi-bin' string (but not cgi-bin-2, for example)
-cgi-bin\nЗнойдзе адрасы з тэчкай 'cgi-bin' (але не cgi-bin-2, напрыклад)
-someweb.com\nWill find links with matching sub-string such as www.someweb.com, private.someweb.com etc.
-someweb.com\nЗнойдзе адрасы, якія змяшчаюць словы www.someweb.com, private.someweb.com etc.
-someweb\nWill find links with matching folder sub-string such as www.someweb.com, www.someweb.edu, private.someweb.otherweb.com etc.
-someweb\nЗнойдзе адрасы накшталт www.someweb.com, www.someweb.edu, private.someweb.otherweb.com etc.
-www.someweb.com\nWill find links matching whole 'www.someweb.com' sub-string (but not links such as private.someweb.com/..)
-www.someweb.com\nЗнойдзе адрасы накшталт 'www.someweb.com' (але не адшукае private.someweb.com/..)
-someweb\nWill find any links with matching sub-string such as www.someweb.com/.., www.test.abc/fromsomeweb/index.html, www.test.abc/test/someweb.html etc.
-someweb\nЗнойдзе ўсе спасылкі з назваю www.someweb.com/.., напрыклад: www.test.abc/fromsomeweb/index.html, www.test.abc/test/someweb.html etc.
-www.test.com/test/someweb.html\nWill only find the 'www.test.com/test/someweb.html' file. Note that you have to type the complete path (URL + site path)
-www.test.com/test/someweb.html\nЗнойдзе толькі 'www.test.com/test/someweb.html' файл. Заўвага! Неабходна ўвесці дакладны адрас сайта (www.site.com +/test/majastaronka.html)
-All links will match
-Усе спасылкі дазваляльныя
-Add exclusion filter
-Дадаць фільтр выключэнняў
-Add inclusion filter
-Дадаць фільтр уключэнняў
-Existing filters
-Існуючыя фільтры
-Cancel changes
-Скасаваць змены
-Save current preferences as default values
-Захаваць бягучыя перавагі, як значэнні па змаўчанні
-Click to confirm
-Пацвердзіць
-No log files in %s!
-Адсутнічаюць лог файлы ў %s!
-No 'index.html' file in %s!
-Няма 'index.html' файла ў %s!
-Click to quit HTTraQt Website Copier
-Выхад з праграмы HTTraQt Website Copier
-View log files
-Прагляд лог файлаў
-Browse HTML start page
-Паказаць стартавую HTML старонку
-End of mirror
-Стварэньне копіі вэб-старонкі скочана
-View log files
-Прагляд лог файлаў
-Browse Mirrored Website
-Прагляд копіі вэб-старонкі
-New project...
-Новы праект...
-View error and warning reports
-Прагляд памылак і папярэджанняў
-View report
-Прагляд справаздачы
-Close the log file window
-Зачыніць акно лог файла
-Info type:
-Тып інфармацыі:
-Errors
-Памылкі
-Infos
-Звесткі
-Find
-Знайсці
-Find a word
-Знайсці слова
-Info log file
-Інфармацыйная справаздача
-Warning/Errors log file
-Лог файл памылак/папярэджанняў
-Unable to initialize the OLE system
-Немагчыма ініцыялізаваць OLE сістэму
-HTTraQt could not find any interrupted download file cache in the specified folder!
-Ва ўказаным каталогу HTTraQt не можа знайсці ні воднага кэша перапыненай запампоўкі!
-Could not connect to provider
-Нема сувязі з правайдэрам
-receive
-атрыманне
-request
-запыт
-connect
-злучэнне
-search
-пошук
-ready
-напагатове
-error
-памылка
-Receiving files..
-Атрымоўваем файлы..
-Parsing HTML file..
-Разбіраем HTML файл..
-Purging files..
-Ачыстка файлаў..
-Loading cache in progress..
-Ідзе загрузка кэша..
-Parsing HTML file (testing links)..
-Аналізіруем HTML файл (тэставанне спасылак)..
-Pause-Toggle [Mirror]/[Pause download] to resume operation
-Спынена-каб аднавіць працу націсніце кнопку [Люстэрка]/[Прыпыніць запампоўку]
-Finishing pending transfers-Select [Cancel] to stop now!
-Завяршаюцца адкладзеныя запампоўкі-каб перапыніць, націсніце [Скасаваць]!
-scanning
-сканірванне
-Waiting for scheduled time..
-Чакаю пачатка заплянаваны час..
-Transferring data..
-Перадача дадзеных..
-Connecting to provider
-Злучэнне з правайдэрам
-[%d seconds] to go before start of operation
-Да пачатку аперацыі засталося [%d сэкундаў]
-Site mirroring in progress [%s, %s]
-Ствараецца люстэрка [%s, %s]
-Site mirroring finished!
-Стварэнне люстэрка скончана!
-A problem occured during the mirroring operation\n
-Падчас аперацыі люстравання адбылася памылка\n
-\nDuring:\n
-\nНа працягу:\n
-\nSee the log file if necessary.\n\nClick FINISH to quit HTTraQt Website Copier.\n\nThanks for using HTTraQt!
-\nУ выпадку неабходнасці, глядзі лог файл.\n\nКаб выйсьці з HTTraQt націсніце кнапку Файна.\n\nДзякуй за выкарыстанне HTTraQt!
-Mirroring operation complete.\nClick Exit to quit HTTraQt.\nSee log file(s) if necessary to ensure that everything is OK.\n\nThanks for using HTTraQt!
-Люстраванне скончана.\nНацісніце Выхад каб выйсьці з HTTraQt.\nКаб упэўніцца ў паспяховасці запампоўкі, зазірніце ў лог файл.\n\nДзякуй за карыстанне HTTraQt!
-* * MIRROR ABORTED! * *\nThe current temporary cache is required for any update operation and only contains data downloaded during the present aborted session.\nThe former cache might contain more complete information; if you do not want to lose that information, you have to restore it and delete the current cache.\n[Note: This can easily be done here by erasing the hts-cache/new.* files]\n\nDo you think the former cache might contain more complete information, and do you want to restore it?
-* * ЗАПАМПОЎКА ПЕРАПЫНЕНА! * *\nЧасовы кэш, створаны ў час бягучай сесіі, змяшчае дадзеныя, загружаныя толькі падчас дадзенай сесіі і патрэбен толькі ў выпадку аднаўлення запампоўкі.\nАле, папярэдні кэш можа змяшчаць больш поўную інфармацыю. Калі вы не жадаеце страціць гэтыя дадзеныя, вам трэба выдаліць бягучы кэш і аднавіць папярэдні.\nГэта можна лёгка зрабіць наўпрост тут, выдаліўшы файлы hts-cache/new.*]\n\nЯк вы лічыце, папярэдні кэш можа ўтрымліваць больш поўную інфармацыю і ці вы хочаце аднавіць яго?
-* * MIRROR ERROR! * *\nHTTraQt has detected that the current mirror is empty. If it was an update, the previous mirror has been restored.\nReason: the first page(s) either could not be found, or a connection problem occured.\n=> Ensure that the website still exists, and/or check your proxy settings! <=
-* * ПАМЫЛКА ЛЮСТЭРКА! * *\nБягучае люстэрка-пустое. Калі гэта было абнаўленне, папярэдняяя версія люстэрка адноўлена.\nНагода: першая старонка(і) або не знойдзена, або былі праблемы са злучэннем.\n=> Пераканайцеся, што вэбсайт усё-яшчэ існуе, і/або праверце ўсталёўкі проксі-сервера! <=
-\n\nTip: Click [View log file] to see warning or error messages
-\n\nПадказка: Для прагляду паведамленняў пра памылкі і папярэджанні націсніце [Прагляд лог файла]
-Error deleting a hts-cache/new.* file, please do it manually
-Памылка выдалення файла hts-cache/new.* калі ласка, выдаліце яго ручкамі
-Do you really want to quit HTTraQt Website Copier?
-Вы сапраўды хочаце выйсці з HTTraQt Website Copier?
-- Mirroring Mode -\n\nEnter address(es) in URL box
-- Рэжым люстравання -\n\nУвядзіце адрас(ы) у поле URL
-- Interactive Wizard Mode (questions) -\n\nEnter address(es) in URL box
-- Інтэрактыўны рэжым (пытанні) -\n\nУвядзіце адрас(ы) у поле URL
-- File Download Mode -\n\nEnter file address(es) in URL box
-- Рэжым запампоўкі файлаў -\n\nУвядзіце адрас(ы) у поле URL
-- Link Testing Mode -\n\nEnter Web address(es) with links to test in URL box
-- Рэжым тэставання лінкаў-\n\nУвядзіце вэб-адрас(ы) з спасылкамі ў поле URL
-- Update Mode -\n\nVerify address(es) in URL box, check parameters if necessary then click on 'NEXT' button
-- Рэжым абнаўлення -\n\nПраверце адрас(а) у поле URL, затым націсніце кнопку 'ДАЛЕЙ' і праверце параметры.
-- Resume Mode (Interrupted Operation) -\n\nVerify address(es) in URL box, check parameters if necessary then click on 'NEXT' button
-- Рэжым працягу раней перапыненага стварэння люстэрка-\n\nПраверце адрас(а) у поле URL, затым націсніце кнопку 'ДАЛЕЙ' і праверце параметры.
-Log files Path
-Шлях да лог файлаў
-Path
-Шлях
-- Links List Mode -\n\nUse URL box to enter address(es) of page(s) containing links to mirror
-- Рэжым стварэння люстэркаў з спісу -\n\nУ полі URL запоўніце адрасы старонак, якія змяшчаюць URL'ы, якія вы хочаце люстраваць
-New project / Import?
-Новы праект / Імпарт?
-Choose criterion
-Абярыце дзеянне
-Maximum link scanning depth
-Макс. глыбіня сканавання
-Enter address (es) here
-Калі ласка, увядзіце адрасы
-Define additional filtering rules
-Задаць дадатковыя фільтры
-Proxy Name (if needed)
-Імя проксі (калі патрабуецца)
-Proxy Port
-Нумар порта проксі-сервера
-Define proxy settings
-Задайце ўстаноўкі проксі
-Use standard HTTP proxy as FTP proxy
-Выкарыстоўваць HTTP проксі як FTP проксі
-Path
-Шлях
-Select Path
-Вылучыце шлях
-Path
-Шлях
-Select Path
-Вылучыце шлях
-Quit HTTraQt Website Copier
-Выйсці з HTTraQt Website Copier
-About HTTraQt
-Аб праграме HTTraQt
-Save current preferences as default values
-Захаваць бягучыя ўстаноўкі як параметры па змаўчанні
-Click to continue
-Працягнуць
-Click to define options
-Задаць параметры запампоўкі
-Click to add a URL
-Дадаць URL
-Load URL(s) from text file
-Загрузіць URL(ы) з тэкставага файла
-HTTraQt preferences (*.opt) | *.opt | |
-Налады HTTraQt (*.opt) | *.opt | |
-Address List text file (*.txt) | *.txt | |
-Тэкставы файл спісу адрасоў (*.txt) | *.txt | |
-File not found!
-Файл не знойдзены!
-Do you really want to change the project name/path?
-Вы сапраўды хочаце змяніць назву праекта/шлях?
-Load user-default options?
-Загрузіць ўстаноўкі па змаўчанні?
-Save user-default options?
-Захаваць налады?
-Reset all default options?
-Пераўсталяваць ўсе параметры па змаўчанні?
-Welcome to HTTraQt!
-HTTraQt вітае вас!
-Action:
-Тып працы:
-Max Depth
-Макс. глыбіня:
-Maximum external depth:
-Максімальная глыбіня знешніх сайтаў:
-Filters (refuse/accept links):
-Фільтры (ўключыць/выключыць спасылкі)
-Paths
-Шляхі
-Save prefs
-Захаваць налады
-Define..
-Задаць...
-Set options..
-Задаць параметры...
-Preferences and mirror options:
-Налады параметраў запампоўкі:
-Project name
-Назва праекта
-Add a URL...
-Дадаць URL...
-Web Addresses: (URL)
-Вэб адрасы: (URL)
-Stop HTTraQt?
-Перапыніць HTTraQt?
-No log files in%s!
-Няма лог файлаў у%s!
-Pause Download?
-Прыпыніць запампоўку?
-Stop the mirroring operation
-Перапыніць запампоўку
-Minimize to System Tray
-Схаваць у сістэмны трэй
-Click to skip a link or stop parsing
-Прапусціць лінк ці спыніць аналіз файлу
-Click to skip a link
-Прапусціць лінк
-Bytes saved
-Захавана байт:
-Links scanned
-Прасканавана лінкаў:
-Time:
-Час:
-Connections:
-Злучэнні:
-Running:
-Стан:
-Hide
-Схаваць
-Transfer rate
-Хуткасць запампоўкі:
-SKIP
-Прапусціць
-Information
-Інфармацыя
-Files written:
-Захавана файлаў:
-Files updated:
-Абноўлена файлаў:
-Errors:
-Памылак:
-In progress:
-У працэсе:
-Follow external links
-Запампаваць файлы з вонкавых лінкаў
-Test all links in pages
-Правяраць усе файлы на старонках
-Try to ferret out all links
-Старацца вызначыць усе спасылкі
-Download HTML files first (faster)
-Загрузіць спачатку HTML -файлы (хутчэй)
-Choose local site structure
-Выбраць лакальную структуру сайта
-Set user-defined structure on disk
-Усталяваць зададзеную лакальную структуру сайта
-Use a cache for updates and retries
-Выкарыстоўваць кэш для абнаўлення і дапампоўкі
-Do not update zero size or user-erased files
-Не пампаваць файлы, якія былі аднойчы папярэдне загружаныя, нават калі яны нулявой даўжыні або выдаленыя
-Create a Start Page
-Стварыць пачатковую старонку
-Create Log files
-Стварыць файл справаздачы
-Create a word database of all html pages
-Стварыць базу дадзеных слоў, якія змяшчаюцца ў html -старонках
-Create error logging and report files
-Стварыць лог файлы з інфармацыяй аб працы і памылках
-Generate DOS 8-3 filenames ONLY
-Ствараць файлы ў DOS -фармаце 8.3
-Generate ISO9660 filenames ONLY for CDROM medias
-Ствараць імёны файлаў у стандарце ISO9660 толькі для CDROM
-Do not create HTML error pages
-Не запісваць файлы html-памылак
-Select file types to be saved to disk
-Вылучыце тыпы файлаў, якія захоўваюцца на дыску
-Select parsing direction
-Вылучыце напрамак прасоўвання па сайту
-Select global parsing direction
-Вылучыце глабальнае кірунак прасоўвання па сайту
-Setup URL rewriting rules for internal links (downloaded ones) and external links (not downloaded ones)
-Ўсталяваць правілы перайменавання лінкаў як для ўнутраных (запампоўваем) так і для знешніх (не загружаных) адрасоў
-Max simultaneous connections
-Maксімальны лік злучэнняў
-File timeout
-Maксімальны час не актыўнасці запампоўкі
-Cancel all links from host if timeout occurs
-У выпадку перавышэння часу чакання адмяніць усе спасылкі з дадзенага хаста
-Minimum admissible transfer rate
-Mінімальна дапушчальная хуткасць запампоўкі
-Cancel all links from host if too slow
-У выпадку, калі хост занадта павольны, адмяніць усе спасылкі з дадзенага хаста
-Maximum number of retries on non-fatal errors
-Maксімальны лік паўторных спроб без фатальных памылак.
-Maximum size for any single HTML file
-Maксімальны памер любога html -файла
-Maximum size for any single non-HTML file
-Maксімальны памер любога не HTML -файла
-Maximum amount of bytes to retrieve from the Web
-Maксімальная колькасць байтаў, дапушчальных для запампоўкі
-Make a pause after downloading this amount of bytes
-Пасля загрузкі названага ліку байтаў, зрабіць паўзу
-Maximum duration time for the mirroring operation
-Maкс. працягласць люстравання
-Maximum transfer rate
-Макс. хуткасць запампоўкі
-Maximum connections/seconds (avoid server overload)
-Макс. колькасць злучэнняў у секунду (пазбегнуць перагрузкі сервера)
-Maximum number of links that can be tested (not saved!)
-Максімальны лік тэставых лінкаў (тэставых, якія не захоўваюцца!)
-Browser identity
-Ідэнтыфікацыя браўзэра (радок User- Agent)
-Comment to be placed in each HTML file
-Каментар, які размяшчаецца ў кожным HTML файле
-Back to starting page
-Назад на пачатковую старонку
-Save current preferences as default values
-Захаваць налады як значэнні па змаўчанні
-Click to continue
-Працягнуць
-Click to cancel changes
-Адмяніць змены
-Follow local robots rules on sites
-Падпарадкоўвацца правілам для робатаў, што ўстанаўліваюцца сайтамі
-Links to non-localised external pages will produce error pages
-Па спасылках на знешнія старонкі (не запампаваныя) будзе пераход да старонак памылак
-Do not erase obsolete files after update
-Не выдаляць старыя файлы пасля працэдуры абнаўлення люстэрка
-Accept cookies?
-Дазволіць cookies?
-Check document type when unknown?
-Правяраць тып дакумента, у выпадку калі ён не вядомы?
-Parse java applets to retrieve included files that must be downloaded?
-Аналізаваць ява- аплеты з мэтай вызначэння ўключаных файлаў?
-Store all files in cache instead of HTML only
-Прымусова захоўваць усе файлы ў кэшы, а не толькі файлы HTML
-Log file type (if generated)
-Тып лог фала
-Maximum mirroring depth from root address
-Макс. глыбіня стварэння люстэрка ад пачатковага адрасу
-Maximum mirroring depth for external/forbidden addresses (0, that is, none, is the default)
-Максімальная глыбіня запампоўкі для знешніх/забароненых адрасоў (0, г.зн., няма абмежаванняў, гэта значэнне па змаўчанні)
-Create a debugging file
-Стварыць файл пратаколу
-Use non-standard requests to get round some server bugs
-Паспрабаваць абысці памылкі некаторых сервераў, выкарыстоўваючы нестандартныя запыты
-Use old HTTP/1.0 requests (limits engine power!)
-Выкарыстоўваць стары пратакол HTTP/1.0 (абмяжуе магчымасці праграмы!)
-Attempt to limit retransfers through several tricks (file size test..)
-Спроба абмежаваць перапампоўку выкарыстоўвая некаторыя прыёмы (тэст на памер файла..)
-Attempt to limit the number of links by skipping similar URLs (www.foo.com==foo.com, http = https..)
-Абмежаваць лік лінкаў, выдаляючы аналагічныя спасылкі (www.foo.com==foo.com, http = https..)
-Write external links without login/password
-Захоўваць знешнія спасылкі без лагіна/пароля
-Write internal links without query string
-Захоўваць ўнутраныя спасылкі ўсечаным (да пытальніку?)
-Get non-HTML files related to a link, eg external .ZIP or pictures
-Пампаваць не-html файлы паблізу спасылкі (напр.: знешнія .ZIP або граф. Файлы)
-Test all links (even forbidden ones)
-Правяраць усе спасылкі (нават забароненыя да запампоўкі)
-Try to catch all URLs (even in unknown tags/code)
-Старацца вызначаць усе URL'ы (нават у неапазнаных тэгах/скрыптах)
-Get HTML files first!
-Атрымаць спачатку HTML файлы!
-Structure type (how links are saved)
-Тып лакальнай структуры люстэрка (спосаб захавання файлаў)
-Use a cache for updates
-Выкарыстоўваць кэш для абнаўлення
-Do not re-download locally erased files
-Не перапампоўваць лакальна выдаленыя файлы
-Make an index
-Стварыць індэкс
-Make a word database
-Стварыць базу дадзеных слоў
-Log files
-Лог файлы
-DOS names (8+3)
-DOS-імёны (8+3)
-ISO9660 names (CDROM)
-Імёны ў стандарце ISO9660 (CDROM)
-No error pages
-Без старонак памылак
-Primary Scan Rule
-Асноўны фільтр
-Travel mode
-Рэжым сканавання
-Global travel mode
-Глабальны рэжым сканавання
-These options should be modified only exceptionally
-Як правіла, гэтыя налады мяняць не варта
-Activate Debugging Mode (httraqt.log)
-Ўключыць рэжым адладкі (httraqt.log)
-Rewrite links: internal/external
-Перайменаваць спасылкі: ўнутраныя/вонкавыя
-Flow control
-Кантроль патокаў
-Limits
-Абмежаванні
-Identity
-Ідэнтыфікатар
-HTML footer
-Ніжні HTML калантытул
-N# connections
-N# злучэнняў
-Abandon host if error
-Спыніць запампоўку з хаста, у выпадку памылкі
-Minimum transfer rate
-Mінімальная хуткасць запампоўкі
-Abandon host if too slow
-Спыніць запампоўку з хаста, калі яна занадта павольная
-Configure
-Наладзіць
-Use proxy for ftp transfers
-Выкарыстоўваць проксі для ftp-запампоўкі
-TimeOut
-Тайм-аўт
-Persistent connections (Keep-Alive)
-Пастаянныя злучэнні (Keep-Alive)
-Reduce connection time and type lookup time using persistent connections
-Паменшыць часы злучэння і звароты выкарыстоўваючы пастаянныя злучэнні
-Retries
-Паўторныя спробы
-Size limit
-Абмежаванне па памерах
-Max size of any HTML file
-Макс. памер html -файла:
-Max size of any non-HTML file
-Макс. памер не-html:
-Max site size
-Макс. памер сайта
-Max time
-Макс. час запампоўкі
-Save prefs
-Захаваць налады
-Max transfer rate
-Макс. хуткасць запампоўкі
-Follow robots.txt
-Прытрымлівацца правілаў з robots.txt
-No external pages
-Без знешніх спасылак
-Do not purge old files
-Не выдаляць старыя файлы
-Accept cookies
-Дазволіць cookies
-Check document type
-Правяраць тып дакумента
-Parse java files
-Аналіз ява файлаў
-Store ALL files in cache
-Захоўваць УСЕ файлы ў кэшы
-Tolerant requests (for servers)
-Талерантныя запыты (да сервераў)
-Update hack (limit re-transfers)
-Update hack (абмежаванне паўторных запамповак)
-URL hacks (join similar URLs)
-Хак URL (аб'ядналі аналагічныя URLs)
-Force old HTTP/1.0 requests (no 1.1)
-Выкарыстоўваць стары пратакол HTTP/1.0 (Не 1.1)
-Max connections/seconds
-Макс. лік злучэнняў/сек.
-Maximum number of links
-Максімальны лік спасылак
-Pause after downloading..
-Паўза пасля загрузкі...
-Hide passwords
-Схаваць паролі
-Hide query strings
-Схаваць частку радка с запытам (усе, што пасля знака?)
-Links
-Спасылкі
-Build
-Структура
-Experts Only
-Толькі для экспертаў
-Flow Control
-Кіраванне запампоўкай
-Limits
-Абмежаванні
-Browser ID
-Ідэнтыфікацыя
-Scan Rules
-Фільтры
-Spider
-Павук
-Log, Index, Cache
-Лог, Індэкс, Кэш
-Proxy
-Проксі
-MIME Types
-MIME (Тыпы файлаў)
-Do you really want to quit HTTraQt Website Copier?
-Вы сапраўды жадаеце завяршыць працу з праграмай?
-Do not connect to a provider (already connected)
-Не злучаецца з правайдэрам (злучэнне ўжо ўстаноўлена)
-Do not use remote access connection
-Не выкарыстоўваць аддалёнае злучэнне
-Schedule the mirroring operation
-Запампоўванне па раскладзе
-Quit HTTraQt Website Copier
-Выйсці з HTTraQt Website Copier
-Back to starting page
-Назад да пачатковай старонцы
-Click to start!
-Пачаць!
-No saved password for this connection!
-Няма захаванага пароля для гэтага злучэння
-Can not get remote connection settings
-Не магу атрымаць устаноўкі аддалёнага злучэння
-Select a connection provider
-Вызначце правайдэра, да якога ўсталёўваеце злучэнне
-Start
-Пачаць
-Please adjust connection parameters if necessary,\nthen press FINISH to launch the mirroring operation.
-Вы можаце або пачаць запампоўку, націснуўшы кнопку СТАРТ, або можаце задаць дадатковыя параметры злучэнння.
-Save settings only, do not launch download now.
-Толькі захаваць ўстаноўкі, не пачынаць запампоўку.
-On hold
-Утрымліваць
-Transfer scheduled for: (hh/mm/ss)
-Абмежаваць час запампоўкі: (hh/mm/ss)
-Start
-Пачаць!
-Connect to provider (RAS)
-Злучыцца з правайдэрам (RAS)
-Connect to this provider
-Злучыцца з гэтым правайдэрам
-Disconnect when finished
-Раз'яднаць пры завяршэнні
-Disconnect modem on completion
-Раз'яднаць пры завяршэнні
-\n (Please notify us of any bug or problem)\n\nDevelopment:\nInterface (Windows): Xavier Roche\nSpider: Xavier Roche\nJavaParserClasses: Yann Philippot\n\n (C) 1998-2003 Xavier Roche and other contributors\nMANY THANKS for translation tips to:\nRobert Lagadec (rlagadec@yahoo.fr)
-\n (Паведаміце нам калі ласка пра заўважаныя праблемы і памылкі)\n\nРаспрацоўка:\nІнтэрфэйс (Windows): Xavier Roche\nПавук (spider): Xavier Roche\nПарсер ява- класаў: Yann Philippot\n\n (C) 1998-2003 Xavier Roche and other contributors\nMANY THANKS for Belarussian translations to:\nMudroŭ Maxim (dretles@mail.ru)
-About HTTraQt Website Copier
-Аб праграме HTTraQt Website Copier
-Please visit our Web page
-Калі ласка, наведайце нашу вэб-старонку
-Wizard query
-Пытанне майстры
-Your answer:
-Ваш адказ:
-Link detected..
-Знойдзены лінк
-Choose a rule
-Вызначце правіла
-Ignore this link
-Ігнараваць гэты лінк
-Ignore directory
-Ігнараваць дырэкторыю
-Ignore domain
-Ігнараваць дамен
-Catch this page only
-Спампаваць толькі гэтую старонку
-Mirror site
-Адюстраваць сайт
-Mirror domain
-Адюстраваць дамен
-Ignore all
-Ігнараваць усе
-Wizard query
-Пытанне майстры
-No
-Няма
-File
-Файл
-Options
-Налады
-Log
-Лог
-Window
-Акно
-Help
-Дапамога
-Pause transfer
-Прыпыніць запампоўку
-Exit
-Выхад
-Modify options
-Змяніць налады
-View log
-Прагледзець лог
-View error log
-Праглядзець лог памылак
-View file transfers
-Праглядзець працэс перадачы файлаў
-Hide
-Схаваць
-About HTTraQt Website Copier
-Аб праграме...
-Check program updates...
-Праверыць наяўнасць абнаўленняў праграмы...
-&amp;Toolbar
-Панэль інструментаў
-&amp;Status Bar
-Панэль стану
-S&amp;plit
-Падзяліць
-File
-Файл
-Preferences
-Налады
-Mirror
-Люстэрка
-Log
-Лог
-Window
-Акно
-Help
-Дапамога
-Exit
-Выхад
-Load default options
-Загрузіць значэнні параметраў па змаўчанні
-Save default options
-Захаваць значэнні па змаўчанні
-Reset to default options
-Ачысціць значэнні па змаўчанні
-Load options...
-Атрымаць настаўленні...
-Save options as...
-Захаваць налады як...
-Language preference...
-Выбар мовы
-Contents...
-Змест...
-About HTTraQt...
-Аб HTTraQt...
-New project\tCtrl+N
-Новы праект\tCtrl+N
-&amp;Open...\tCtrl+O
-&amp;Адкрыць...\tCtrl+O
-&amp;Save\tCtrl+S
-&amp;Захаваць\tCtrl+S
-Save &amp;As...
-Захаваць &amp;Як...
-&amp;Delete...
-&amp;Выдаліць...
-&amp;Browse sites...
-&amp;Прагляд сайтаў...
-User- defined structure
-Заданне структуры
-%n\tName of file without file type (ex: image)\n%N\tName of file including file type (ex: image.gif)\n%t\tFile type only (ex: gif)\n%p\tPath [ without ending/] (ex:/someimages)\n%h\tHost name (ex: www.someweb.com)\n%M\tMD5 URL (128 bits, 32 ascii bytes)\n%Q\tMD5 query string (128 bits, 32 ascii bytes)\n%q\tMD5 small query string (16 bits, 4 ascii bytes)\n\n%s?\tShort name (ex:%sN)
-%n\tІмя файлу без пашырэння (напр.: image)\n%N\tІмя файлу з пашырэннем (напр.: image.gif)\n%t\tПашырэнне файлу (напр.: gif)\n%p\tШлях да файлу [без ЗАКАНЧЭННЯ/] (напр.:/someimages)\n%h\tІмя хаста (напр.: www.someweb.com)\n%M\tURL MD5 (128 bits, 32 ascii bytes)\n%Q\tquery string MD5 (128 bits, 32 ascii bytes)\n%q\tsmall query string MD5 (16 bits, 4 ascii bytes)\n\n%s?\tDOS'кае імя (напр:%sN)
-Example:\t%h%p/%n%q.%T\n->\t\tc:\\mirror\\www.someweb.com\\someimages\\image.gif
-Прыклад:\t%h%p/%n%q.%T\n->\t\tc:\\mirror\\www.someweb.com\\someimages\\image.gif
-Proxy settings
-Наладжванне проксі
-Proxy address:
-Адрас проксі:
-Proxy port:
-Нумар порта:
-Authentication (only if needed)
-Аўтэнтыфікацыя (калі патрабуецца)
-Login
-Лагін
-Password
-Пароль
-Enter proxy address here
-Калі ласка, увядзіце адрас проксі сервера
-Enter proxy port here
-Калі ласка, увядзіце нумар порта проксі сервера
-Enter proxy login
-Увядзіце лагін проксі
-Enter proxy password
-Калі ласка, увядзіце пароль для проксі сервера
-Enter project name here
-Калі ласка, увядзіце імя праекта
-Enter saving path here
-Пакажыце каталог для захавання праекта
-Select existing project to update
-Для абнаўлення праекта, вылучыце яго са спісу
-Click here to select path
-Выбраць каталог праекта
-Select or create a new category name, to sort your mirrors in categories
-Выбраць або стварыць новую катэгорыю для сартавання люстэркаў па катэгорыях
-HTTraQt Project Wizard...
-Майстар стварэння праекта HTTraQt...
-New project name:
-Імя новага праекта:
-Existing project name:
-Назва існуючага праекта:
-Project name:
-Імя праекта:
-Base path:
-Каталог:
-Project category:
-Катэгорыя праекта:
-C:\\My Web Sites
-C:\\Мае Web Сайты
-Type a new project name,\nor select existing project to update/resume
-Задайце назву новага праекта,\nці, вылучыце існуючы праект для яго актуалізацыі/працяг
-New project
-Новы праект
-Insert URL
-Устаўце URL
-URL:
-URL:
-Authentication (only if needed)
-Аўтэнтыфікацыя (калі трэба)
-Login
-Лагін:
-Password
-Пароль:
-Forms or complex links:
-Складаныя спасылкі:
-Capture URL...
-Захоп URL...
-Enter URL address (es) here
-Калі ласка, увядзіце URL адрас
-Enter site login
-Калі ласка, увядзіце лагін для доступу да сайта
-Enter site password
-Калі ласка, увядзіце пароль для доступу да сайта
-Use this capture tool for links that can only be accessed through forms or javascript code
-Выкарыстоўвайце гэта сродак для пошуку дынамічных URL (javascript, формы і да т.п.)
-Choose language according to preference
-Выбар мовы
-Catch URL!
-Злавіць URL!
-Please set temporary browser proxy settings to the following values ​​(Copy/Paste Proxy Address and Port).\nThen click on the Form SUBMIT button in your browser page, or click on the specific link you want to capture.
-Часова ўсталюйце ў наладах проксі вашага браўзэра адзначаныя ніжэй значэнні адрасы і нумары порта.\nЗатым, ў браўзэры выканайце неабходныя дзеянні (паслаць форму, актывізаваць скрыпт і да т.п.).
-This will send the desired link from your browser to HTTraQt.
-Такім чынам вы зможаце перадаць жаданы лінк з браўзэра ў HTTraQt.
-ABORT
-Адмена
-Copy/Paste the temporary proxy parameters here
-Скапіруй/Устаў часовыя наладжванні проксі
-Cancel
-Адмена
-Unable to find Help files!
-Не знойдзены файлы дапамогі!
-Unable to save parameters!
-Не магчыма захаваць параметры!
-Please drag only one folder at a time
-Калі ласка, перацягвайце толькі адну тэчку
-Please drag only folders, not files
-Калі ласка, цягніце толькі тэчку, а не файл
-Please drag folders only
-Калі ласка, цягніце толькі тэчку
-Select user-defined structure?
-Выбраць зададзеную вамі структуру?
-Please ensure that the user-defined-string is correct,\notherwise filenames will be bogus!
-Праверце, што пэўная вамі структура правільная, у адваротным выпадку, імёны файлаў будуць непрадказальныя
-Do you really want to use a user-defined structure?
-Вы сапраўды хочаце выбраць зададзеную структуру?
-Too manu URLs, cannot handle so many links!!
-Занадта шмат URL'ов, не магу апрацаваць такую колькасць лінкаў!
-Not enough memory, fatal internal error..
-Не дастаткова памяці, фатальная ўнутраная памылка...
-Unknown operation!
-Невядомая аперацыя!
-Add this URL?\n
-Дадаць гэты URL?\n
-Warning: main process is still not responding, cannot add URL(s)..
-Увага: праграма не адказвае на запыты, не магчыма дадаць URL'ы...
-Type/MIME associations
-Адпаведнасць тыпу файлаў (Type/MIME)
-File types:
-Тыпы файлаў:
-MIME identity:
-MIME identity
-Select or modify your file type(s) here
-Выбраць ці змяніць тыпы файлаў
-Select or modify your MIME type(s) here
-Выбраць ці змяніць тыпы файлаў
-Go up
-Уверх
-Go down
-Уніз
-File download information
-Інфармацыя аб загрузцы файла
-Freeze Window
-Замарозіць акно
-More information:
-Дадатковая інфармацыя:
-Welcome to HTTraQt Website Copier!\n\nPlease click on the NEXT button to\n\n- start a new project\n- or resume a partial download
-Сардэчна запрашаем у праграму HTTraQt Website Copier!\n\nКалі ласка націсніце кнопку ДАЛЕЙ для таго, каб\n\n- пачаць новы праект\n- ці аднавіць частковую запампоўку
-File names with extension:\nFile names containing:\nThis file name:\nFolder names containing:\nThis folder name:\nLinks on this domain:\nLinks on domains containing:\nLinks from this host:\nLinks containing:\nThis link:\nALL LINKS
-Імёны файлаў з пашырэннем:\nИмёны файлаў, якія змяшчаюць:\nГэты файл:\nІмёны тэчак утрымліваюць:\nГэтую тэчку:\nСпасылкі з гэтага дамена:\nСпасылкі з даменаў, якія змяшчаюць:\nСпасылкі з гэтага хаста:\nСпасылкі якія змяшчаюць:\nГэты лінк:\nУсе Лінкі
-Show all\nHide debug\nHide infos\nHide debug and infos
-Паказаць усё\nСхаваць адладку\nСхаваць інфу\nСхаваць адладку і інфу
-Site-structure (default)\nHtml in web/,       images/other files in web/images/\nHtml in web/html,   images/other in web/images\nHtml in web/,       images/other in web/\nHtml in web/,       images/other in web/xxx, where xxx is the file extension\nHtml in web/html,   images/other in web/xxx\nSite-structure, without www.domain.xxx/\nHtml in site_name/, images/other files in site_name/images/\nHtml in site_name/html, images/other in site_name/images\nHtml in site_name/, images/other in site_name/\nHtml in site_name/, images/other in site_name/xxx\nHtml in site_name/html, images/other in site_name/xxx\nAll files in web/, with random names (gadget !)\nAll files in site_name/, with random names (gadget !)\nUser-defined structure..
-Структура сайту (па змаўчанні)\nHtml/,       файлы малюнкаў/іншыя файлы/файлы малюнкаў/\nHtml/html,   файлы малюнкаў/іншыя файлы/файлы малюнкаў\nHtml/, файлы малюнкаў/іншыя файлы/\nHtml/, файлы малюнкаў/іншыя файлы/xxx, дзе xxx-пашырэнне файла\nHtml, файлы малюнкаў/іншыя файлы/xxx\nСтруктура сайта без www.domain.xxx/\nHtml ў site_name/файлы малюнкаў/іншыя файлы ў site_name/файлы малюнкаў/\nHtml ў site_name/html, файлы малюнкаў/іншыя файлы ў site_name/файлы малюнкаў\nHtml ў site_name/, файлы малюнкаў/іншыя файлы ў site_name/\nHtml ў site_name/, файлы малюнкаў/іншыя файлы ў site_name/xxx\nHtml ў site_name/html, файлы малюнкаў/іншыя файлы ў site_name/xxx\nУсе файлы з вэба/, з адвольнымі імёнамі (навінка!)\nУсе файлы з site_name/, з адвольнымі імёнамі (навінка!)\nЗаданая карыстальнікам структура...
-Just scan\nStore html files\nStore non html files\nStore all files (default)\nStore html files first
-Толькі сканаваць\nЗахаваць html файлы\nЗахаваць  не html файлы\nЗахаваць усе файлы (па змаўчанні)\nЗахаваць спачатку html файлы
-Stay in the same directory\nCan go down (default)\nCan go up\nCan both go up &amp; down
-Заставацца ў той жа дырэкторыі\nМожна рухацца ўніз (па змаўчанні)\nМожна рухацца ўверх\nМожна рухацца ўверх і ўніз
-Stay on the same address (default)\nStay on the same domain\nStay on the same top level domain\nGo everywhere on the web
-Заставацца на тым жа адрасе (па змаўчанніt)\nЗаставацца на тым жа дамене\nЗаставацца на тым жа дамене верхняга ўзроўню\nІсці куды заўгодна
-Never\nIf unknown (except /)\nIf unknown
-Ніколі\nКалі невядома (акрамя /)\nКалі невядома
-no robots.txt rules\nrobots.txt except wizard\nfollow robots.txt rules
-не падпарадкоўвацца правілам robots.txt\nrobots.txt акрамя Майстры\nпадпарадкоўвацца правілам robots.txt
-normal\nextended\ndebug
-Звычайная\nпашыранная\nадладка
-Download web site(s)\nDownload web site(s) + questions\nGet individual files\nDownload all sites in pages (multiple mirror)\nTest links in pages (bookmark test)\n* Continue interrupted download\n* Update existing download
-Загрузіць сайт(ы)\nЦі хочаце атрымаць сайт(ы) + пытанні\nЦі хочаце атрымаць асобныя файлы\nЦі хочаце атрымаць усе сайты са старонкі (некалькі люстэркаў)\nТэставаць спасылкі са старонкі (тэст закладак)\n* Працягнуць перапыненую загрузку\n* Абнавіць існуючую запампоўку
-Relative URI / Absolute URL (default)\nAbsolute URL / Absolute URL\nAbsolute URI / Absolute URL\nOriginal URL / Original URL
-Адносны URL / Абсалютны URL (па-змаўчанні)\nАбсалютны URL / Абсалютны URL\nАбсалютны URL / Абсалютны URL\nПершапачатковы URL / Першапачатковы URL
-Open Source offline browser
-Open Source афлайн браўзэр
-Website Copier/Offline Browser. Copy remote websites to your computer. Free.
-Пампавалка вэбсайтаў/Офлайн браўзэр. Пампуе вэбсайты на ваш кампутар. Бясплатна.
-httrack, httraqt, webhttrack, offline browser
-httrack, httraqt, webhttrack, офлайн браўзэр
-URL list (*.txt)
-Ліст URL'ов (*.txt)
-Previous
-Назад
-Next
-Далей
-URLs
-URLs
-Warning
-Папярэджанне
-Your browser does not currently support javascript. For better results, please use a javascript-aware browser.
-Ваш браўзэр або не падтрымлівае javascript або яго падтрымка выключана. Для атрымання найлепшага выніку актывізуйце падтрымку javascript.
-Thank you
-Дзякуй
-You can now close this window
-Зараз Вы можаце зачыніць гэтае акно
-Server terminated
-Сервер сыняецца
-A fatal error has occured during this mirror
-Падчас бягучай запампоўкі адбылася фатальная памылка
-Units
-Адзінкі
-Open
-Адчыніць
-PC off when finished
-Кампутар выключыць пасля заканчэння
-Make or correct translation
-Зрабіце/выпраўце файл- пераклад
+t000=HTTraQt
+t001=N# злучэнняў
+t002=Select font size
+t003=Тайм-аўт
+t004=Паўторныя спробы
+t005=Макс. хуткасць запампоўкі
+t006=Mінімальная хуткасць запампоўкі
+t007=Пастаянныя злучэнні (Keep-Alive)
+t008=У выпадку перавышэння часу чакання адмяніць усе спасылкі з дадзенага хаста
+t009=У выпадку, калі хост занадта павольны, адмяніць усе спасылкі з дадзенага хаста
+t010=Правяраць тып дакумента
+t011=Павук
+t012=Дазволіць cookies
+t013=Аналіз ява файлаў
+t014=Update hack (абмежаванне паўторных запамповак)
+t015=Хак URL (аб'ядналі аналагічныя URLs)
+t016=Талерантныя запыты (да сервераў)
+t017=Выкарыстоўваць стары пратакол HTTP\\1.0 (Не 1.1)
+t018=Ідэнтыфікацыя браўзэра (радок User- Agent)
+t019=Operation system Identity
+t020=Operation
+t021=Ніжні HTML калантытул
+t022=Тып лакальнай структуры люстэрка (спосаб захавання файлаў)
+t023=DOS-імёны (8+3)
+t024=Без старонак памылак
+t025=Без знешніх спасылак
+t026=Схаваць паролі
+t027=Схаваць частку радка с запытам (усе, што пасля знака?)
+t028=Не выдаляць старыя файлы
+t029=Імёны ў стандарце ISO9660 (CDROM)
+t030=Структура
+t031=Як правіла, гэтыя налады мяняць не варта
+t032=Асноўны фільтр
+t033=Рэжым сканавання
+t034=Глабальны рэжым сканавання
+t035=Перайменаваць спасылкі: ўнутраныя \\ вонкавыя
+t036=Выкарыстоўваць кэш для абнаўлення і дапампоўкі
+t037=Ўключыць рэжым адладкі (httraqt.log)
+t038=Макс. глыбіня стварэння люстэрка ад пачатковага адрасу
+t039=Максімальная глыбіня запампоўкі для знешніх\\забароненых адрасоў (0, г.зн., няма абмежаванняў, гэта значэнне па змаўчанні)
+t040=Макс. памер html -файла:
+t041=Макс. памер не-html:
+t042=Абмежаванне па памерах
+t043=Паўза пасля загрузкі...
+t044=Макс. час запампоўкі
+t045=Size
+t046=Макс. лік злучэнняў \\ сек.
+t047=Максімальны лік спасылак
+t048=Усе спасылкі дазваляльныя
+t049=Пампаваць не-html файлы паблізу спасылкі (напр.: знешнія .ZIP або граф. Файлы)
+t050=Правяраць усе спасылкі (нават забароненыя да запампоўкі)
+t051=Атрымаць спачатку HTML файлы!
+t052=Адпаведнасць тыпу файлаў (Type\\MIME)
+t053=Тыпы файлаў:
+t054=MIME identity
+t055=Адрас проксі:
+t056=Нумар порта:
+t057=Лагін:
+t058=Пароль:
+t059=Выкарыстоўваць проксі для ftp-запампоўкі
+t060=Выкарыстоўваючы маскі, вы можаце выключыць\\уключыць адразу некалькі адрасаў.\r\nУ якасці падзельніка фільтраў выкарыстоўвайце коскі або прабелы.\r\nПрыклад: +*.zip -www.*.com -www.*.edu\\cgi-bin\\*.cgi
+t061=Крытэрый
+t062=Радок
+t063=Парада: Калі вы хочаце спампаваць усе gif-файлы, выкарыстоўвайце, напрыклад, такі фільтр: +www.someweb.com\\*.gif.\r\n(+*.gif\\-*.gif дазваляе\\забараняе для запампоўкі УСЕ gif-файлы на ЎСІХ сайтах)
+t064=WildCardFilters
+t065=Дадаць фільтр
+t066=Выключыць спасылкі
+t067=Уключыць спасылку(і)
+t068=Захоўваць УСЕ файлы ў кэшы
+t069=Не перапампоўваць лакальна выдаленыя файлы
+t070=Стварыць файл справаздачы
+t071=Стварыць індэкс
+t072=Стварыць базу дадзеных слоў
+t073=Імёны файлаў з пашырэннем:\r\nИмёны файлаў, якія змяшчаюць:\r\nГэты файл:\r\nІмёны тэчак утрымліваюць:\r\nГэтую тэчку:\r\nСпасылкі з гэтага дамена:\r\nСпасылкі з даменаў, якія змяшчаюць:\r\nСпасылкі з гэтага хаста:\r\nСпасылкі якія змяшчаюць:\r\nГэты лінк:\r\nУсе Лінкі
+t074=Паказаць усё\r\nСхаваць адладку\r\nСхаваць інфу\r\nСхаваць адладку і інфу
+t075=Структура сайту (па змаўчанні)\r\nHtml\\,       файлы малюнкаў\\іншыя файлы\\файлы малюнкаў\\\r\nHtml\\html,   файлы малюнкаў\\іншыя файлы\\файлы малюнкаў\r\nHtml\\, файлы малюнкаў\\іншыя файлы\\\r\nHtml\\, файлы малюнкаў\\іншыя файлы\\xxx, дзе xxx-пашырэнне файла\r\nHtml, файлы малюнкаў\\іншыя файлы\\xxx\r\nСтруктура сайта без www.domain.xxx\\\r\nHtml ў site_name\\файлы малюнкаў\\іншыя файлы ў site_name\\файлы малюнкаў\\\r\nHtml ў site_name\\html, файлы малюнкаў\\іншыя файлы ў site_name\\файлы малюнкаў\r\nHtml ў site_name\\, файлы малюнкаў\\іншыя файлы ў site_name\\\r\nHtml ў site_name\\, файлы малюнкаў\\іншыя файлы ў site_name\\xxx\r\nHtml ў site_name\\html, файлы малюнкаў\\іншыя файлы ў site_name\\xxx\r\nУсе файлы з вэба\\, з адвольнымі імёнамі (навінка!)\r\nУсе файлы з site_name\\, з адвольнымі імёнамі (навінка!)\r\nЗаданая карыстальнікам структура...
+t076=Толькі сканаваць\r\nЗахаваць html файлы\r\nЗахаваць  не html файлы\r\nЗахаваць усе файлы (па змаўчанні)\r\nЗахаваць спачатку html файлы
+t077=Заставацца ў той жа дырэкторыі\r\nМожна рухацца ўніз (па змаўчанні)\r\nМожна рухацца ўверх\r\nМожна рухацца ўверх і ўніз
+t078=Заставацца на тым жа адрасе (па змаўчанніt)\r\nЗаставацца на тым жа дамене\r\nЗаставацца на тым жа дамене верхняга ўзроўню\r\nІсці куды заўгодна
+t079=Ніколі\r\nКалі невядома (акрамя \\)\r\nКалі невядома
+t080=не падпарадкоўвацца правілам robots.txt\r\nrobots.txt акрамя Майстры\r\nпадпарадкоўвацца правілам robots.txt
+t081=Звычайная\r\nпашыранная\r\nадладка
+t082=Загрузіць сайт(ы)\r\nЦі хочаце атрымаць сайт(ы) + пытанні\r\nЦі хочаце атрымаць асобныя файлы\r\nЦі хочаце атрымаць усе сайты са старонкі (некалькі люстэркаў)\r\nТэставаць спасылкі са старонкі (тэст закладак)\r\n* Працягнуць перапыненую загрузку\r\n* Абнавіць існуючую запампоўку
+t083=Адносны URL \\ Абсалютны URL (па-змаўчанні)\r\nАбсалютны URL \\ Абсалютны URL\r\nАбсалютны URL \\ Абсалютны URL\r\nПершапачатковы URL \\ Першапачатковы URL
+t084=- Рэжым люстравання -\r\n\r\nУвядзіце адрас(ы) у поле URL
+t085=- Інтэрактыўны рэжым (пытанні) -\r\n\r\nУвядзіце адрас(ы) у поле URL
+t086=- Рэжым запампоўкі файлаў -\r\n\r\nУвядзіце адрас(ы) у поле URL
+t087=- Рэжым стварэння люстэркаў з спісу -\r\n\r\nУ полі URL запоўніце адрасы старонак, якія змяшчаюць URL'ы, якія вы хочаце люстраваць
+t088=- Рэжым тэставання лінкаў-\r\n\r\nУвядзіце вэб-адрас(ы) з спасылкамі ў поле URL
+t089=- Рэжым абнаўлення -\r\n\r\nПраверце адрас(а) у поле URL, затым націсніце кнопку 'ДАЛЕЙ' і праверце параметры.
+t090=- Рэжым працягу раней перапыненага стварэння люстэрка-\r\n\r\nПраверце адрас(а) у поле URL, затым націсніце кнопку 'ДАЛЕЙ' і праверце параметры.
+t091=Файна
+t092=Адмена
+t093=Выхад
+t094=Зачыніць
+t095=Скасаваць змены
+t096=Пацвердзіць
+t097=Атрымай дапамогу!
+t098=Назад
+t099=Далей
+t100=Схаваць пароль
+t101=Захаваць праект
+t102=Зачыніць бягучы праект?
+t103=Выдаліць гэты праект?
+t104=Выдаліць пусты праект %s?
+t105=Функцыя не рэалізавана
+t106=Памылка пры выдаленні праекта
+t107=Вызначыць правіла для фільтра
+t108=Дадаць ключавыя словы для фільтра
+t109=Дадаць правіла
+t110=Калі ласка, увядзіце адно ці некалькі ключавых сло(ва)ў для правіла
+t111=Дадаць
+t112=Фільтры
+t113=Адпаведныя спасылкі будуць выключаны:
+t114=Адпаведныя спасылкі будуць уключаны:
+t115=Прыклад:
+t116=gif\r\nВыявіць усе GIF файлы
+t117=blue\r\nЗнойдзе ўсе файлы, якія змяшчаюць у сваёй назве літаразлучэньне 'blue', напрыклад 'bluesky-small.jpeg'
+t118=bigfile.mov\r\nЗнойдзе файл 'bigfile.mov', але прапусціць 'bigfile.mov'
+t119=cgi\r\nЗнойдзе адрасы, якія змяшчаюць каталогі са словам 'cgi', такія як: \\cgi-bin\\somecgi.cgi
+t120=cgi-bin\r\nЗнойдзе адрасы з тэчкай 'cgi-bin' (але не cgi-bin-2, напрыклад)
+t121=someweb.com\r\nЗнойдзе адрасы, якія змяшчаюць словы www.someweb.com, private.someweb.com etc.
+t122=someweb\r\nЗнойдзе адрасы накшталт www.someweb.com, www.someweb.edu, private.someweb.otherweb.com etc.
+t123=www.someweb.com\r\nЗнойдзе адрасы накшталт 'www.someweb.com' (але не адшукае private.someweb.com\\..)
+t124=someweb\r\nЗнойдзе ўсе спасылкі з назваю www.someweb.com\\.., напрыклад: www.test.abc\\fromsomeweb\\index.html, www.test.abc\\test\\someweb.html etc.
+t125=www.test.com\\test\\someweb.html\r\nЗнойдзе толькі 'www.test.com\\test\\someweb.html' файл. Заўвага! Неабходна ўвесці дакладны адрас сайта (www.site.com +\\test\\majastaronka.html)
+t126=Дадаць фільтр выключэнняў
+t127=Дадаць фільтр уключэнняў
+t128=Існуючыя фільтры
+t129=Cancel changes
+t130=Захаваць налады як значэнні па змаўчанні
+t131=Click to confirm
+t132=Няма лог файлаў у %s!
+t133=Няма 'index.html' файла ў %s!
+t134=Выхад з праграмы HTTraQt Website Copier
+t135=Паказаць стартавую HTML старонку
+t136=Стварэньне копіі вэб-старонкі скочана
+t137=Прагляд лог файлаў
+t138=Прагляд копіі вэб-старонкі
+t139=Новы праект...
+t140=Прагляд памылак і папярэджанняў
+t141=Прагляд справаздачы
+t142=Зачыніць акно лог файла
+t143=Тып інфармацыі:
+t144=Звесткі
+t145=Знайсці
+t146=Знайсці слова
+t147=Інфармацыйная справаздача
+t148=Лог файл памылак\\папярэджанняў
+t149=Немагчыма ініцыялізаваць OLE сістэму
+t150=Ва ўказаным каталогу HTTraQt не можа знайсці ні воднага кэша перапыненай запампоўкі!
+t151=Нема сувязі з правайдэрам
+t152=атрыманне
+t153=запыт
+t154=злучэнне
+t155=пошук
+t156=Ready
+t157=напагатове
+t158=waiting
+t159=памылка
+t160=Атрымоўваем файлы..
+t161=Разбіраем HTML файл..
+t162=Ачыстка файлаў..
+t163=Ідзе загрузка кэша..
+t164=Аналізіруем HTML файл (тэставанне спасылак)..
+t165=Спынена - каб аднавіць працу націсніце кнопку [Люстэрка]\\[Прыпыніць запампоўку]
+t166=Paused (select [File]\\[Pause transfer] to continue)
+t167=Завяршаюцца адкладзеныя запампоўкі - каб перапыніць, націсніце [Скасаваць]!
+t168=сканірванне
+t169=Чакаю пачатка заплянаваны час..
+t170=Перадача дадзеных..
+t171=Злучэнне з правайдэрам
+t172=Да пачатку аперацыі засталося [%d сэкундаў]
+t173=Ствараецца люстэрка [%s, %s]
+t174=Стварэнне люстэрка скончана!
+t175=Падчас аперацыі люстравання адбылася памылка\r\n
+t176=\r\nНа працягу:\r\n
+t177=\r\nУ выпадку неабходнасці, глядзі лог файл.\r\n\r\nКаб выйсьці з HTTraQt націсніце кнапку Файна.\r\n\r\nДзякуй за выкарыстанне HTTraQt!
+t178=Люстраванне скончана.\r\nНацісніце Выхад каб выйсьці з HTTraQt.\r\nКаб упэўніцца ў паспяховасці запампоўкі, зазірніце ў лог файл.\r\n\r\nДзякуй за карыстанне HTTraQt!
+t179=* * ЗАПАМПОЎКА ПЕРАПЫНЕНА! * *\r\nЧасовы кэш, створаны ў час бягучай сесіі, змяшчае дадзеныя, загружаныя толькі падчас дадзенай сесіі і патрэбен толькі ў выпадку аднаўлення запампоўкі.\r\nАле, папярэдні кэш можа змяшчаць больш поўную інфармацыю. Калі вы не жадаеце страціць гэтыя дадзеныя, вам трэба выдаліць бягучы кэш і аднавіць папярэдні.\r\nГэта можна лёгка зрабіць наўпрост тут, выдаліўшы файлы hts-cache\\new.*]\r\n\r\nЯк вы лічыце, папярэдні кэш можа ўтрымліваць больш поўную інфармацыю і ці вы хочаце аднавіць яго?
+t180=* * ПАМЫЛКА ЛЮСТЭРКА! * *\r\nБягучае люстэрка-пустое. Калі гэта было абнаўленне, папярэдняяя версія люстэрка адноўлена.\r\nНагода: першая старонка(і) або не знойдзена, або былі праблемы са злучэннем.\r\n=&gt; Пераканайцеся, што вэбсайт усё-яшчэ існуе, і\\або праверце ўсталёўкі проксі-сервера! &lt;=
+t181=\r\n\r\nПадказка: Для прагляду паведамленняў пра памылкі і папярэджанні націсніце [Прагляд лог файла]
+t182=Памылка выдалення файла hts-cache\\new.* калі ласка, выдаліце яго ручкамі
+t183=Вы сапраўды жадаеце завяршыць працу з праграмай?
+t184=Шлях да лог файлаў
+t185=Новы праект \\ Імпарт?
+t186=Абярыце дзеянне
+t187=Макс. глыбіня сканавання
+t188=Калі ласка, увядзіце адрасы
+t189=Задаць дадатковыя фільтры
+t190=Імя проксі (калі патрабуецца)
+t191=Нумар порта проксі-сервера
+t192=Задайце ўстаноўкі проксі
+t193=Выкарыстоўваць HTTP проксі як FTP проксі
+t194=Шлях
+t195=Вылучыце шлях
+t196=Выйсці з HTTraQt Website Copier
+t197=Аб праграме HTTraQt
+t198=Save current preferences as default values
+t199=Працягнуць
+t200=Задаць параметры запампоўкі
+t201=Дадаць URL
+t202=Загрузіць URL(ы) з тэкставага файла
+t203=Налады HTTraQt (*.opt)|*.opt||
+t204=Тэкставы файл спісу адрасоў (*.txt)|*.txt||
+t205=Файл не знойдзены!
+t206=Вы сапраўды хочаце змяніць назву праекта\\шлях?
+t207=Загрузіць ўстаноўкі па змаўчанні?
+t208=Захаваць налады?
+t209=Пераўсталяваць ўсе параметры па змаўчанні?
+t210=HTTraQt вітае вас!
+t211=Тып працы:
+t212=Макс. глыбіня:
+t213=Максімальная глыбіня знешніх сайтаў:
+t214=Фільтры (ўключыць\\выключыць спасылкі)
+t215=Шляхі
+t216=Задаць...
+t217=Задаць параметры...
+t218=Налады параметраў запампоўкі:
+t219=Назва праекта
+t220=Дадаць URL...
+t221=Вэб адрасы: (URL)
+t222=Перапыніць HTTraQt?
+t223=Hibernate
+t224=Прыпыніць запампоўку?
+t225=Pause
+t226=Перапыніць запампоўку
+t227=Схаваць у сістэмны трэй
+t228=Прапусціць лінк ці спыніць аналіз файлу
+t229=Прапусціць лінк
+t230=Захавана байт:
+t231=Stop
+t232=Прасканавана лінкаў:
+t233=Час:
+t234=Злучэнні:
+t235=Стан:
+t236=Схаваць
+t237=Хуткасць запампоўкі:
+t238=Прапусціць
+t239=Інфармацыя
+t240=Захавана файлаў:
+t241=Абноўлена файлаў:
+t242=Памылак:
+t243=Памылкі
+t244=У працэсе:
+t245=Запампаваць файлы з вонкавых лінкаў
+t246=Правяраць усе файлы на старонках
+t247=Старацца вызначыць усе спасылкі
+t248=Загрузіць спачатку HTML -файлы (хутчэй)
+t249=Выбраць лакальную структуру сайта
+t250=Усталяваць зададзеную лакальную структуру сайта
+t251=Не пампаваць файлы, якія былі аднойчы папярэдне загружаныя, нават калі яны нулявой даўжыні або выдаленыя
+t252=Стварыць пачатковую старонку
+t253=Стварыць базу дадзеных слоў, якія змяшчаюцца ў html -старонках
+t254=Стварыць лог файлы з інфармацыяй аб працы і памылках
+t255=Ствараць файлы ў DOS -фармаце 8.3
+t256=Ствараць імёны файлаў у стандарце ISO9660 толькі для CDROM
+t257=Не запісваць файлы html-памылак
+t258=Вылучыце тыпы файлаў, якія захоўваюцца на дыску
+t259=Вылучыце напрамак прасоўвання па сайту
+t260=Вылучыце глабальнае кірунак прасоўвання па сайту
+t261=Ўсталяваць правілы перайменавання лінкаў як для ўнутраных (запампоўваем) так і для знешніх (не загружаных) адрасоў
+t262=Maксімальны лік злучэнняў
+t263=Maксімальны час не актыўнасці запампоўкі
+t264=Mінімальна дапушчальная хуткасць запампоўкі
+t265=Maксімальны лік паўторных спроб без фатальных памылак.
+t266=Maксімальны памер любога html -файла
+t267=Maксімальны памер любога не HTML -файла
+t268=Maксімальная колькасць байтаў, дапушчальных для запампоўкі
+t269=Пасля загрузкі названага ліку байтаў, зрабіць паўзу
+t270=Maкс. працягласць люстравання
+t271=Макс. колькасць злучэнняў у секунду (пазбегнуць перагрузкі сервера)
+t272=Максімальны лік тэставых лінкаў (тэставых, якія не захоўваюцца!)
+t273=Каментар, які размяшчаецца ў кожным HTML файле
+t274=Назад да пачатковай старонцы
+t275=Save current preferences as default values
+t276=Click to continue
+t277=Адмяніць змены
+t278=Падпарадкоўвацца правілам для робатаў, што ўстанаўліваюцца сайтамі
+t279=Па спасылках на знешнія старонкі (не запампаваныя) будзе пераход да старонак памылак
+t280=Не выдаляць старыя файлы пасля працэдуры абнаўлення люстэрка
+t281=Дазволіць cookies?
+t282=Правяраць тып дакумента, у выпадку калі ён не вядомы?
+t283=Аналізаваць ява- аплеты з мэтай вызначэння ўключаных файлаў?
+t284=Прымусова захоўваць усе файлы ў кэшы, а не толькі файлы HTML
+t285=Тып лог фала
+t286=Стварыць файл пратаколу
+t287=Паспрабаваць абысці памылкі некаторых сервераў, выкарыстоўваючы нестандартныя запыты
+t288=Выкарыстоўваць стары пратакол HTTP\\1.0 (абмяжуе магчымасці праграмы!)
+t289=Спроба абмежаваць перапампоўку выкарыстоўвая некаторыя прыёмы (тэст на памер файла..)
+t290=Абмежаваць лік лінкаў, выдаляючы аналагічныя спасылкі (www.foo.com==foo.com, http=https ..)
+t291=Захоўваць знешнія спасылкі без лагіна\\пароля
+t292=Захоўваць ўнутраныя спасылкі ўсечаным (да пытальніку?)
+t293=Старацца вызначаць усе URL'ы (нават у неапазнаных тэгах\\скрыптах)
+t294=Выкарыстоўваць кэш для абнаўлення
+t295=Лог файлы
+t296=Primary Scan Rule
+t297=Кантроль патокаў
+t298=Абмежаванні
+t299=Ідэнтыфікатар
+t300=Спыніць запампоўку з хаста, у выпадку памылкі
+t301=Спыніць запампоўку з хаста, калі яна занадта павольная
+t302=Наладзіць
+t303=Паменшыць часы злучэння і звароты выкарыстоўваючы пастаянныя злучэнні
+t304=Макс. памер сайта
+t305=Захаваць налады
+t306=Save
+t307=Макс. хуткасць запампоўкі
+t308=Прытрымлівацца правілаў з robots.txt
+t309=Спасылкі
+t310=Толькі для экспертаў
+t311=Кіраванне запампоўкай
+t312=Ідэнтыфікацыя
+t313=Scan Rules
+t314=Лог, Індэкс, Кэш
+t315=Проксі
+t316=MIME (Тыпы файлаў)
+t317=Не злучаецца з правайдэрам (злучэнне ўжо ўстаноўлена)
+t318=Не выкарыстоўваць аддалёнае злучэнне
+t319=Запампоўванне па раскладзе
+t320=Пачаць!
+t321=Няма захаванага пароля для гэтага злучэння
+t322=Не магу атрымаць устаноўкі аддалёнага злучэння
+t323=Вызначце правайдэра, да якога ўсталёўваеце злучэнне
+t324=Пачаць!
+t325=Вы можаце або пачаць запампоўку, націснуўшы кнопку СТАРТ, або можаце задаць дадатковыя параметры злучэнння.
+t326=Толькі захаваць ўстаноўкі, не пачынаць запампоўку.
+t327=Утрымліваць
+t328=Shutdown
+t329=Абмежаваць час запампоўкі: (hh\\mm\\ss)
+t330=Злучыцца з правайдэрам (RAS)
+t331=Злучыцца з гэтым правайдэрам
+t332=Раз'яднаць пры завяршэнні
+t333=Раз'яднаць пры завяршэнні
+t334=\r\n(Please notify us of any bug or problem)\r\n\r\nDevelopment:\r\nInterface (Windows): Xavier Roche\r\nSpider: Xavier Roche\r\nJavaParserClasses: Yann Philippot\r\n\r\n(C)1998-2003 Xavier Roche and other contributors\r\nMANY THANKS for translation tips to:\r\nRobert Lagadec (rlagadec@yahoo.fr)
+t335=Аб праграме...
+t336=Калі ласка, наведайце нашу вэб-старонку
+t337=Пытанне майстры
+t338=Ваш адказ:
+t339=Знойдзены лінк
+t340=Вызначце правіла
+t341=Ігнараваць гэты лінк
+t342=Ігнараваць дырэкторыю
+t343=Ігнараваць дамен
+t344=Спампаваць толькі гэтую старонку
+t345=Адюстраваць сайт
+t346=Адюстраваць дамен
+t347=Ігнараваць усе
+t348=Wizard query
+t349=Няма
+t350=Налады
+t351=Прыпыніць запампоўку
+t352=Змяніць налады
+t353=Прагледзець лог
+t354=Праглядзець лог памылак
+t355=Праглядзець працэс перадачы файлаў
+t356=Праверыць наяўнасць абнаўленняў праграмы...
+t357=Панэль інструментаў
+t358=Панэль стану
+t359=Падзяліць
+t360=Файл
+t361=Progress
+t362=Налады
+t363=Люстэрка
+t364=Лог
+t365=Акно
+t366=Дапамога
+t367=Загрузіць значэнні параметраў па змаўчанні
+t368=Захаваць значэнні па змаўчанні
+t369=Ачысціць значэнні па змаўчанні
+t370=Атрымаць настаўленні...
+t371=Захаваць налады як...
+t372=Выбар мовы
+t373=Змест...
+t374=Аб HTTraQt...
+t375=Новы праект\tCtrl+N
+t376=&amp;Адкрыць...\tCtrl+O
+t377=&amp;Захаваць\tCtrl+S
+t378=Захаваць &amp;Як...
+t379=&amp;Выдаліць...
+t380=&amp;Прагляд сайтаў...
+t381=Заданне структуры
+t382=%n\tІмя файлу без пашырэння (напр.: image)\r\n%N\tІмя файлу з пашырэннем (напр.: image.gif)\r\n%t\tПашырэнне файлу (напр.: gif)\r\n%p\tШлях да файлу [без ЗАКАНЧЭННЯ \\] (напр.: \\someimages)\r\n%h\tІмя хаста (напр.: www.someweb.com)\r\n%M\tURL MD5 (128 bits, 32 ascii bytes)\r\n%Q\tquery string MD5 (128 bits, 32 ascii bytes)\r\n%q\tsmall query string MD5 (16 bits, 4 ascii bytes)\r\n\r\n%s?\tDOS'кае імя (напр: %sN)
+t383=Прыклад:\t%h%p\\%n%q.%t\r\n-&gt;\t\t\\home\\karbofos\\mirror\\www.someweb.com\\someimages\\image.gif
+t384=Наладжванне проксі
+t385=Аўтэнтыфікацыя (калі трэба)
+t386=Калі ласка, увядзіце адрас проксі сервера
+t387=Калі ласка, увядзіце нумар порта проксі сервера
+t388=Увядзіце лагін проксі
+t389=Калі ласка, увядзіце пароль для проксі сервера
+t390=Калі ласка, увядзіце імя праекта
+t391=Пакажыце каталог для захавання праекта
+t392=Для абнаўлення праекта, вылучыце яго са спісу
+t393=Выбраць каталог праекта
+t394=Выбраць або стварыць новую катэгорыю для сартавання люстэркаў па катэгорыях
+t395=Майстар стварэння праекта HTTraQt...
+t396=Імя новага праекта:
+t397=Назва існуючага праекта:
+t398=Імя праекта:
+t399=Каталог:
+t400=Катэгорыя праекта:
+t401=\\home\\karbofos\\Мае Web Сайты
+t402=Задайце назву новага праекта, \r\nці, вылучыце існуючы праект для яго актуалізацыі\\працяг
+t403=Новы праект
+t404=Устаўце URL
+t405=URL:
+t406=Authentication (only if needed)
+t407=Складаныя спасылкі:
+t408=Захоп URL...
+t409=Калі ласка, увядзіце URL адрас
+t410=Калі ласка, увядзіце лагін для доступу да сайта
+t411=Калі ласка, увядзіце пароль для доступу да сайта
+t412=Выкарыстоўвайце гэта сродак для пошуку дынамічных URL (javascript, формы і да т.п.)
+t413=Выбар мовы
+t414=Злавіць URL!
+t415=Часова ўсталюйце ў наладах проксі вашага браўзэра адзначаныя ніжэй значэнні адрасы і нумары порта.\r\nЗатым, ў браўзэры выканайце неабходныя дзеянні (паслаць форму, актывізаваць скрыпт і да т.п.).
+t416=Такім чынам вы зможаце перадаць жаданы лінк з браўзэра ў HTTraQt.
+t417=Адмена
+t418=Скапіруй\\Устаў часовыя наладжванні проксі
+t419=Не знойдзены файлы дапамогі!
+t420=Не магчыма захаваць параметры!
+t421=Калі ласка, перацягвайце толькі адну тэчку
+t422=Калі ласка, цягніце толькі тэчку, а не файл
+t423=Калі ласка, цягніце толькі тэчку
+t424=Выбраць зададзеную вамі структуру?
+t425=Праверце, што пэўная вамі структура правільная, у адваротным выпадку, імёны файлаў будуць непрадказальныя
+t426=Вы сапраўды хочаце выбраць зададзеную структуру?
+t427=Занадта шмат URL'ов, не магу апрацаваць такую колькасць лінкаў!
+t428=Не дастаткова памяці, фатальная ўнутраная памылка...
+t429=Невядомая аперацыя!
+t430=Дадаць гэты URL?\r\n
+t431=Увага: праграма не адказвае на запыты, не магчыма дадаць URL'ы...
+t432=Выбраць ці змяніць тыпы файлаў
+t433=Выбраць ці змяніць тыпы файлаў
+t434=Уверх
+t435=Уніз
+t436=Інфармацыя аб загрузцы файла
+t437=Замарозіць акно
+t438=Дадатковая інфармацыя:
+t439=Сардэчна запрашаем у праграму HTTraQt Website Copier!\r\n\r\nКалі ласка націсніце кнопку ДАЛЕЙ для таго, каб\r\n\r\n- пачаць новы праект\r\n- ці аднавіць частковую запампоўку
+t440=Open Source афлайн браўзэр
+t441=Пампавалка вэбсайтаў\\Офлайн браўзэр. Пампуе вэбсайты на ваш кампутар. Бясплатна.
+t442=httrack, httraqt, webhttrack, офлайн браўзэр
+t443=Ліст URL'ов (*.txt)
+t444=Назад
+t445=Далей
+t446=URLs
+t447=Папярэджанне
+t448=Ваш браўзэр або не падтрымлівае javascript або яго падтрымка выключана. Для атрымання найлепшага выніку актывізуйце падтрымку javascript.
+t449=Дзякуй
+t450=Зараз Вы можаце зачыніць гэтае акно
+t451=Сервер сыняецца
+t452=Падчас бягучай запампоўкі адбылася фатальная памылка
+t453=Wrong URL(s)!
+t454=Як Вы можаце падзякаваць распрацоўніка:
+t455=Дайце спасылку на гэтую старонку праграмы або да гэтага праекту
+t456=Паведаміць распрацоўніку пра заўважаныя памылкі ў праграме
+t457=Ахвяраваць
+t458=\r\n(Паведаміце нам калі ласка пра заўважаныя праблемы і памылкі)\r\n\r\nРаспрацоўка:\r\nІнтэрфэйс (Windows): Xavier Roche\r\nІнтэрфэйс (Qt4\\Qt5): Eduard Kalinowski\r\nПавук (spider): Xavier Roche\r\nПарсер ява- класаў: Yann Philippot\r\n\r\n(C)1998-2003 Xavier Roche and other contributors\r\nMANY THANKS for Belarussian translations to:\r\nMudroŭ Maxim (dretles@mail.ru)
+t459=Get from the clipboard
+t460=Documents
+t461=Archives
+t462=Images
+t463=Multimedia
+t464=Open new GUI
+t465=Browse exists projects
+t466=Step by step...
+t467=To the project page...
+t468=About HTTraQt Website Copier...
+t469=About Qt
+t470=Question
+t471=Open File
+t472=No URL!
+t473=The URL list is not complete!
+t474=File error
+t475=remove
+t476=are you sure?
+t477=Any subdirectory not empty!
+t478=Save File
+t479=&amp;Language
+t480=Stop?
+t481=No directory
+t482=Creating error
+t483=Can not create directory!
+t484=No project
+t485=Waiting for specific hour to start
+t486=Mirror waiting [%d seconds]
+t487=Error
+t488=Так
+t489=Build top Index
+t490=Адзінкі
+t491=Адчыніць
+t492=Кампутар выключыць пасля заканчэння
+t493=Shutdown counter (minutes)
+t494=Зрабіце\\выпраўце файл- пераклад

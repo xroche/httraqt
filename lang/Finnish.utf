@@ -10,924 +10,498 @@ LANGUAGE_CHARSET
 UTF-8
 LANGUAGE_WINDOWSID
 Finnish
-Ok
-Ok
-Cancel
-Peruuta
-Exit
-Poistu
-Close
-Sulje
-Cancel changes
-Peruuta muutokset
-Click to confirm
-Hyväksy
-Click to get help!
-Apua!
-Click to return to previous screen
-Palaa edelliseen ruutuun
-Click to go to next screen
-Mene seuraavaan ruutuun
-Hide password
-Kätke salasana
-Save project
-Tallenna projekti
-Close current project?
-Sulje nykyinen projekti?
-Delete this project?
-Poista projekti?
-Delete empty project %s?
-Poista tyhjä projekti %s?
-Action not yet implemented
-Toimintoa ei toteutettu vielä
-Error deleting this project
-Virhe poistettaessa projektia
-Select a rule for the filter
-Valitse suodattimen sääntö
-Enter keywords for the filter
-Kirjoita suodattimen avainsanat
-Cancel
-Peruuta
-Add this rule
-Lisää sääntö
-Please enter one or several keyword(s) for the rule
-Valitse yksi tai useampi avainsana säännöksi
-Add Scan Rule
-Lisää lukusääntö
-Criterion
-Kriteeri
-String
-Teksti
-Add
-Lisää
-Scan Rules
-Lukusäännöt
-Use wildcards to exclude or include URLs or links.\nYou can put several scan strings on the same line.\nUse spaces as separators.\n\nExample: +*.zip -www.*.com -www.*.edu/cgi-bin/*.cgi
-Käytä jokerimerkkejä sisällyttääksesi URL:iä tai linkkejä.\nVoit kirjoittaa useita lukujonoja samalle riville.\nKäytä välilyöntiä erottelijana.\n\nEsimerkki: +*.zip -www.*.com -www.*.edu/cgi-bin/*.cgi
-Exclude links
-Hylkää linkkejä
-Include link(s)
-Sisällytä linkkejä
-Tip: To have ALL GIF files included, use something like +www.someweb.com/*.gif. \n(+*.gif / -*.gif will include/exclude ALL GIFs from ALL sites)
-Vinkki: Saadaksesi KAIKKI gif-tiedostot, kirjoita tähän tapaan: +www.jokin.fi/*.gif. \n(+*.gif / -*.gif sisällyttää/hylkää KAIKKi giffit kaikilta sivuilta)
-Save prefs
-Tallenna asetukset
-Matching links will be excluded:
-Sopivat linkit hylätään:
-Matching links will be included:
-Sopivat linkit sisällytetään:
-Example:
-Esimerkki:
-gif\nWill match all GIF files
-gif\nSopii kaikiin gif-tiedostoihin
-blue\nWill find all files with a matching 'blue' sub-string such as 'bluesky-small.jpeg'
-sini\nLöytää kaikki tiedostot, joissa on 'sini', myös sanan keskeltä kuten 'sinitaivas_pieni.jpeg'
-bigfile.mov\nWill match the file 'bigfile.mov', but not 'bigfile2.mov'
-iso.mov\nSopii tiedostoon 'iso.mov', muttei tiedostoon 'iso2.mov'
-cgi\nWill find links with folder name matching sub-string 'cgi' such as /cgi-bin/somecgi.cgi
-cgi\nLöytää linkit, joiden kansion nimi sisältää tekstin 'cgi' kuten /cgi-bin/jokincgi.cgi
-cgi-bin\nWill find links with folder name matching whole 'cgi-bin' string (but not cgi-bin-2, for example)
-cgi-bin\nLöytää linkit, joiden kansion nimessä on vain teksti 'cgi-bin' (mutta ei cgi-bin-2, esimerkiksi)
-someweb.com\nWill find links with matching sub-string such as www.someweb.com, private.someweb.com etc.
-jokinnetti.fi\nLöytää linkit, jotka sisältävät tekstin 'jokinnetti.fi', esimerkiksi www.jokinnetti.fi, yksityinen.jokinnetti.fi jne.
-someweb\nWill find links with matching folder sub-string such as www.someweb.com, www.someweb.edu, private.someweb.otherweb.com etc.
-jokinnetti\nLöytää linkit, joka sisältää tämän tekstin, kuten www.jokinnetti.fi, www.jokinnetti.eu, yksityinen.jokinnetti.toinennetti.fi jne.
-www.someweb.com\nWill find links matching whole 'www.someweb.com' sub-string (but not links such as private.someweb.com/..)
-www.jokinnetti.fi\nLöytää linkit, joissa on 'www.jokinnetti.fi' (mutta ei linkkejä yksityinen.jokinnetti.fi/...)
-someweb\nWill find any links with matching sub-string such as www.someweb.com/.., www.test.abc/fromsomeweb/index.html, www.test.abc/test/someweb.html etc.
-jokinnetti\nLöytää kaikki linkit, jotka sisältävät tämän tekstin, kuten www.jokinnetti.fi/..., www.testi.abc/fromjokinnetti/index.html, www.testi.abc/test/jokinnetti.html jne.
-www.test.com/test/someweb.html\nWill only find the 'www.test.com/test/someweb.html' file. Note that you have to type the complete path (URL + site path)
-www.testi.com/test/jokinnetti.html\nLöytää vain tiedoston 'www.testi.com/test/jokinnetti.html'. Huomaa, että sinun pitää kirjoittaa koko polku (URL + paikan polku)
-All links will match
-Kaikki linkit sopii
-Add exclusion filter
-Lisää hylkäävä suodatin
-Add inclusion filter
-Lisää sisällyttävä suodatin
-Existing filters
-Suodattimet
-Cancel changes
-Peruuta muutokset
-Save current preferences as default values
-Tallenna nykyiset asetukset vakioarvoiksi
-Click to confirm
-Hyväksy
-No log files in %s!
-Ei lokitiedostoja: %s!
-No 'index.html' file in %s!
-Ei 'index.html'-tiedostoa: %s!
-Click to quit HTTraQt Website Copier
-Poistu HTTraQt Website Copierista
-View log files
-Näytä lokitiedostot
-Browse HTML start page
-Selaa HTML-alkusivua
-End of mirror
-Peilin loppu
-View log files
-Näytä lokitiedostot
-Browse Mirrored Website
-Selaa peilisivua
-New project...
-Uusi projekti...
-View error and warning reports
-Näytä virhe- ja varoitusraportit
-View report
-Näytä raportti
-Close the log file window
-Sulje lokitiedostoikkuna
-Info type:
-Infotyyppi:
-Errors
-Virheet
-Infos
-Infot
-Find
-Etsi
-Find a word
-Etsi sana
-Info log file
-Infolokitiedosto
-Warning/Errors log file
-Varoitukset/virheet -loki
-Unable to initialize the OLE system
-Ei voi alustaa OLE-järjestelmää
-HTTraQt could not find any interrupted download file cache in the specified folder!
-HTTraQt ei voi löytää keskeytettyä latausta määritetystä kansiosta!
-Could not connect to provider
-Ei voi yhdistää tarjoajaan
-receive
-vastaanota
-request
-kutsu
-connect
-yhdistä
-search
-etsi
-ready
-valmis
-error
-virhe
-Receiving files..
-Vastaanottaa tiedostoja...
-Parsing HTML file..
-Parsii HTML-tiedostoa...
-Purging files..
-Puhdistaa tiedostoja...
-Loading cache in progress..
-Välimuistin lataus käynnissä...
-Parsing HTML file (testing links)..
-Parsii HTML-tiedostoa (testaa linkkejä)...
-Pause - Toggle [Mirror]/[Pause download] to resume operation
-Pysäytys - Vaihda [Peili]/[Pysäytä lataus] jatkaaksesi operaatiota
-Finishing pending transfers - Select [Cancel] to stop now!
-Päättää avoimia siirtoja - Valitse [Peruuta] lopettaaksesi nyt!
-scanning
-lukee
-Waiting for scheduled time..
-Odottaa ajoitettua hetkeä...
-Transferring data..
-Siirtää tietoa...
-Connecting to provider
-Yhdistää tarjoajaan
-[%d seconds] to go before start of operation
-[%d sekuntia] operaation alkuun
-Site mirroring in progress [%s, %s]
-Sivun peilaus käynnissä [%s, %s]
-Site mirroring finished!
-Sivun peilaus valmis!
-A problem occured during the mirroring operation\n
-Ongelma peilausoperaation aikana\n
-\nDuring:\n
-\nAikana:\n
-\nSee the log file if necessary.\n\nClick FINISH to quit HTTraQt Website Copier.\n\nThanks for using HTTraQt!
-\nKatso lokitiedostoa tarvittaessa.\n\nPaina VALMIS poistuaksesi HTTraQt Website Copierista.\n\nKiitoksia HTTraQtin käytöstä!
-Mirroring operation complete.\nClick Exit to quit HTTraQt.\nSee log file(s) if necessary to ensure that everything is OK.\n\nThanks for using HTTraQt!
-Peilausoperaatio valmis.\nPaina poistu sulkeaksesi HTTraQtin.\nKatso lokitiedosto(j)a varmistaaksesi, että kaikki on kunnossa.\n\nKiitoksia HTTraQtin käytöstä!
-* * MIRROR ABORTED! * *\nThe current temporary cache is required for any update operation and only contains data downloaded during the present aborted session.\nThe former cache might contain more complete information; if you do not want to lose that information, you have to restore it and delete the current cache.\n[Note: This can easily be done here by erasing the hts-cache/new.* files]\n\nDo you think the former cache might contain more complete information, and do you want to restore it?
-* * PEILI KESKEYTETTY! * *\nNykyistä välimuistia tarvitaan päivitysoperaatioihin ja se sisältää tietoa vain äsken keskeytetystä imuroinnista.\nAiempi välimuisti saattaa sisältää täydellisempää tietoa; jos et halua menettää tätä tietoa, sinun pitää palauttaa se ja poistaa nykyinen välimuisti.\n[Huomaa: Tämän voi helposti tehdä nyt poistamalla hts-cache/new.*-tiedostot]\n\nLuuletko, että edellinen välimuisti sisältäisi täydellisempää tietoa, ja että haluat palauttaa sen?
-* * MIRROR ERROR! * *\nHTTraQt has detected that the current mirror is empty. If it was an update, the previous mirror has been restored.\nReason: the first page(s) either could not be found, or a connection problem occured.\n=&gt; Ensure that the website still exists, and/or check your proxy settings! &lt;=
-* * PEILIVIRHE! * *\nHTTraQt huomasi, että nykyinen peili on tyhjä. Jos se oli päivitys, edellinen peli on palautettu.\nSyy: ensimmäiset sivut eivät löytyneet tai tapahtui yhteysvirhe.\n=&gt; Varmista että nettisivu on yhä olemassa ja tarkista välityspalvelinasetuksesi! &lt;=
-\n\nTip: Click [View log file] to see warning or error messages
-\n\nVinkki: Paina [Näytä lokitiedosto] nähdäksesi varoitus- ja virheviestit
-Error deleting a hts-cache/new.* file, please do it manually
-Virhe hts-cache/new.* -tiedostojen poistamisessa, tee se itse.
-Do you really want to quit HTTraQt Website Copier?
-Haluatko varmasti poistua HTTraQt Website Copierista?
-- Mirroring Mode -\n\nEnter address(es) in URL box
-- Peilaustapa -\n\nKirjoita osoitteet URL-laatikkoon
-- Interactive Wizard Mode (questions) -\n\nEnter address(es) in URL box
-- Vuorovaikutteisen velhon tapa (kysymyksiä) -\n\nKirjoita osoitteet URL-laatikkoon
-- File Download Mode -\n\nEnter file address(es) in URL box
-- Tiedoston lataus -tapa -\n\nKirjoita tiedostojen osoitteet URL-laatikkoon
-- Link Testing Mode -\n\nEnter Web address(es) with links to test in URL box
-- Linkkien testaus -tapa -\n\nKirjoita nettiosoitteet ja testattavat linkit URL-laatikkoon
-- Update Mode -\n\nVerify address(es) in URL box, check parameters if necessary then click on 'NEXT' button
-- Päivitystapa -\n\nTarkista URL-laatikon osoitteet, tarkista määritteet tarvittaessa ja paina 'SEURAAVA'
-- Resume Mode (Interrupted Operation) -\n\nVerify address(es) in URL box, check parameters if necessary then click on 'NEXT' button
-- Jatkamistapa (keskeytetyt operaatiot) -\n\nTarkista URL-laatikon osoitteet, tarkista määritteet tarvittaessa ja paina 'SEURAAVA'
-Log files Path
-Lokitiedostojen polku
-Path
-Polku
-- Links List Mode -\n\nUse URL box to enter address(es) of page(s) containing links to mirror
-- Linkkilistatapa -\n\nKirjoita URL-laatikkoon sivujen osoitteet, joilla on linkkejä peileihin
-New project / Import?
-Uusi projekti / Tuonti?
-Choose criterion
-Valitse kriteeri
-Maximum link scanning depth
-Linkkien lukemisen enimmäissyvyys
-Enter address(es) here
-Kirjoita osoitteet tähän
-Define additional filtering rules
-Määritä lisäsuodatinsäännöt
-Proxy Name (if needed)
-Välityspalvelimen nimi (tarvittaessa)
-Proxy Port
-Välityspalvelimen portti
-Define proxy settings
-Määritä välityspalvelinasetukset
-Use standard HTTP proxy as FTP proxy
-Käytä standardia HTTP-välityspalvelinta FTP-välityspalvelimena
-Path
-Polku
-Select Path
-Valitse polku
-Path
-Polku
-Select Path
-Valitse polku
-Quit HTTraQt Website Copier
-Poistu HTTraQt Website Copierista
-About HTTraQt
-Tietoja HTTraQt
-Save current preferences as default values
-Tallenna nykyiset asetukset vakioarvoiksi
-Click to continue
-Jatka
-Click to define options
-Määritä asetukset
-Click to add a URL
-Lisää URL
-Load URL(s) from text file
-Lataa URL:t tekstitiedostosta
-HTTraQt preferences (*.opt)|*.opt||
-HTTraQt-asetukset (*.opt)|*.opt||
-Address List text file (*.txt)|*.txt||
-Osoitelistaustekstitiedosto (*.txt)|*.txt||
-File not found!
-Tiedostoa ei löydy!
-Do you really want to change the project name/path?
-Haluatko varmasti vaihtaa projektin nimeä tai polkua?
-Load user-default options?
-Ladataanko käyttäjän vakioasetukset?
-Save user-default options?
-Tallennetaanko käyttäjän vakioasetukset?
-Reset all default options?
-Palautetaanko kaikki vakioasetukset?
-Welcome to HTTraQt!
-Tervetuloa HTTraQtiin!
-Action:
-Toiminto:
-Max Depth
-Enimmäissyvyys
-Maximum external depth:
-Ulkoinen enimmäissyvyys:
-Filters (refuse/accept links) :
-Suodattimet (hylkää/hyväksy linkit) :
-Paths
-Polut
-Save prefs
-Tallenna asetukset
-Define..
-Määritä...
-Set options..
-Asetukset...
-Preferences and mirror options:
-Asetukset ja peilivalinnat:
-Project name
-Projektin nimi
-Add a URL...
-Lisää URL...
-Web Addresses: (URL)
-Nettiosoitteet: (URL)
-Stop HTTraQt?
-Pysäytä HTTraQt?
-No log files in %s!
-Ei lokitiedostoja %s!
-Pause Download?
-Pysäytä imurointi?
-Stop the mirroring operation
-Pysäytä peilausoperaatio
-Minimize to System Tray
-Pienennä tehtäväpalkkiin
-Click to skip a link or stop parsing
-Ohita linkki tai pysäytä parsinta
-Click to skip a link
-Ohita linkki
-Bytes saved
-Tavuja tallennettu
-Links scanned
-Linkkejä luettu
-Time:
-Aika:
-Connections:
-Yhteydet:
-Running:
-Menossa:
-Hide
-Piilota
-Transfer rate
-Siirtonopeus
-SKIP
-OHITA
-Information
-Tiedot
-Files written:
-Kirjoitetut tiedostot:
-Files updated:
-Päivitetyt tiedostot:
-Errors:
-Virheet:
-In progress:
-Käynnissä:
-Follow external links
-Seuraa ulkoisia linkkejä
-Test all links in pages
-Testaa kaikki sivujen linkit
-Try to ferret out all links
-Yritä nuuskia kaikki linkit
-Download HTML files first (faster)
-Lataa HTML-tiedostot ensin (nopeampi)
-Choose local site structure
-Valitse paikallisen sivun rakenne
-Set user-defined structure on disk
-Aseta käyttäjän määrittelemä rakenne levyllä
-Use a cache for updates and retries
-Käytä välimuistia päivityksiin ja uudelleenyrityksiin
-Do not update zero size or user-erased files
-Älä päivitä tyhjiä tai käyttäjän luomia tiedostoja
-Create a Start Page
-Luo aloitussivu
-Create a word database of all html pages
-Luo sanatietokanta kaikista html-sivuista
-Create error logging and report files
-Luo virheloki- ja raporttitiedostot
-Generate DOS 8-3 filenames ONLY
-Kehitä VAIN DOSin 8-3 tiedostonimet
-Generate ISO9660 filenames ONLY for CDROM medias
-Kehitä ISO9660-tiedostonimet VAIN cd-rom-medioille
-Do not create HTML error pages
-Älä luo HTML-virhesivuja
-Select file types to be saved to disk
-Valitse levylle tallennettavat tiedostotyypit
-Select parsing direction
-Valitse parsintasuunta
-Select global parsing direction
-Valitse yleinen parsintasuunta
-Setup URL rewriting rules for internal links (downloaded ones) and external links (not downloaded ones)
-Aseta URL-uudelleenkirjoitusssäännöt sisäisille (ladatut) ja ulkoisille (ei ladattu) linkeille
-Max simultaneous connections
-Yhtäaikaisten yhteyksien enimmäismäärä
-File timeout
-Tiedoston aikakatkaisu
-Cancel all links from host if timeout occurs
-Peruuta kaikki linkit isännältä jos aikakatkaistaan
-Minimum admissible transfer rate
-Hyväksyttävä vähimmäissiirtonopeus
-Cancel all links from host if too slow
-Peruuta kaikki linkit isännältä jos liian hidasta
-Maximum number of retries on non-fatal errors
-Uudelleenyrittämisten enimmäismäärä vähemmän vakavissa virheissä
-Maximum size for any single HTML file
-Yksittäisen HTML-tiedoston enimmäiskoko
-Maximum size for any single non-HTML file
-Yksittäisen tiedoston enimmäiskoko (muu kuin HTML)
-Maximum amount of bytes to retrieve from the Web
-Netistä ladattavien tavujen enimmäismäärä
-Make a pause after downloading this amount of bytes
-Pysäytä, kun on ladattu tämän verran tavuja
-Maximum duration time for the mirroring operation
-Peilausoperaation enimmäiskesto
-Maximum transfer rate
-Enimmäissiirtonopeus
-Maximum connections/seconds (avoid server overload)
-Enimmillään yhteyksiä sekunnissa (välttää palvelimen ylikuormitusta)
-Maximum number of links that can be tested (not saved!)
-Testattavien linkkien enimmäismäärä (ei tallennettujen!)
-Browser identity
-Esittäydy selaimena
-Comment to be placed in each HTML file
-Jokaiseen HTML-tiedostoon pantava kommentti
-Back to starting page
-Palaa aloitussivulle
-Save current preferences as default values
-Tallenna nykyiset asetukset vakioarvoiksi
-Click to continue
-Paina jatkaaksesi
-Click to cancel changes
-Paina peruuttaaksesi muutokset
-Follow local robots rules on sites
-Noudata paikallisia robottisääntöjä sivuilla
-Links to non-localised external pages will produce error pages
-Linkit paikallisoimattoimiin ulkoisiin sivuihin antavat virhesivuja
-Do not erase obsolete files after update
-Älä poista vanhentuneita tiedostoja päivityksen jälkeen
-Accept cookies?
-Hyväksytäänkö evästeet?
-Check document type when unknown?
-Tarkistetaanko dokumentin tuntematon tyyppi?
-Parse java applets to retrieve included files that must be downloaded?
-Parsitaanko java-apletit saadaksesi ladattua myös tarvittavat sisällytetyt tiedostot?
-Store all files in cache instead of HTML only
-Tallenna kaikki tiedostot välimuistiin vain HTML-tiedostojen asemesta
-Log file type (if generated)
-Lokitiedoston tyyppi (jos luodaan)
-Maximum mirroring depth from root address
-Juuriosoitteesta peilauksen enimmäissyvyys
-Maximum mirroring depth for external/forbidden addresses (0, that is, none, is the default)
-Peilauksen enimmäissyvyys ulkoisiin/kielletyihin osoitteisiin (0 eli ei mitään on vakiona)
-Create a debugging file
-Luo debuggaustiedosto
-Use non-standard requests to get round some server bugs
-Käytä epästandardeja pyyntöjä kiertääksesi joitakin palvelinbugeja
-Use old HTTP/1.0 requests (limits engine power!)
-Käytä vanhoja HTTP/1.0-pyyntöjä (rajoittaa moottorin tehoa!)
-Attempt to limit retransfers through several tricks (file size test..)
-Yritä rajoittaa uudelleensiirtoja eri tempuilla (tiedostokoon testi, ...)
-Attempt to limit the number of links by skipping similar URLs (www.foo.com==foo.com, http=https ..)
-Yritä rajoittaa linkkien määrää hylkäämällä samankaltaiset URL:t (www.foo.com==foo.com, http=https ...)
-Write external links without login/password
-Kirjoita ulkoiset linkit ilman tunnusta ja salasanaa
-Write internal links without query string
-Kirjoita sisäiset linkit ilman kyselytekstiä
-Get non-HTML files related to a link, eg external .ZIP or pictures
-Ota linkkiä koskevat muut kuin HTML-tiedostot, esimerkiksi ulkoiset zipit tai kuvat
-Test all links (even forbidden ones)
-Testaa kaikki linkit (kielletytkin)
-Try to catch all URLs (even in unknown tags/code)
-Yritä napata kaikki URL:t (jopa tuntemattomissa tageissa/koodeissa)
-Get HTML files first!
-Ota HTML-tiedostot ensin!
-Structure type (how links are saved)
-Rakenteen tyyppi (kuinka linkit tallennetaan)
-Use a cache for updates
-Käytä välimuistia päivitykseen
-Do not re-download locally erased files
-Älä imuroi uudelleen paikallisesti poistettuja tiedostoja
-Make an index
-Tee indeksi
-Make a word database
-Tee sanatietokanta
-Log files
-Lokitiedostot
-DOS names (8+3)
-DOS-nimet (8+3)
-ISO9660 names (CDROM)
-ISO9660-nimet (CDROM)
-No error pages
-Ei virhesivuja
-Primary Scan Rule
-Päälukusääntö
-Travel mode
-Kulkutapa
-Global travel mode
-Yleinen kulkutapa
-These options should be modified only exceptionally
-Nämä asetukset pitäisi muuttaa poikkeustapauksissa
-Activate Debugging Mode (winhttrack.log)
-Aktivoi debuggaustapa (winhttrack.log)
-Rewrite links: internal / external
-Kirjoita linkit uudelleen: sisäiset / ulkoiset
-Flow control
-Datavuon ohjaus
-Limits
-Rajoitukset
-Identity
-Esittäydy
-HTML footer
-HTML-alatunniste
-N# connections
-Yhteyksiä
-Abandon host if error
-Hylkää isäntä, jos virhe
-Minimum transfer rate
-Vähimmäissiirtonopeus
-Abandon host if too slow
-Hylkää isäntä, jos liian hidas
-Configure
-Säädä
-Use proxy for ftp transfers
-Käytä välityspalvelinta ftp-siirtoihin
-TimeOut
-Aikakatkaisut
-Persistent connections (Keep-Alive)
-Pysyvät yhteydet (herkistele)
-Reduce connection time and type lookup time using persistent connections
-Vähennä yhteysaikaa ja tyypintarkastusaikaa käyttämällä pysyviä yhteyksiä
-Retries
-Uudelleenyritykset
-Size limit
-Kokorajoitus
-Max size of any HTML file
-HTML-tiedostojen enimmäiskoko
-Max size of any non-HTML file
-Muiden kuin HTML:ien enimmäiskoko
-Max site size
-Sivuston enimmäiskoko
-Max time
-Enimmäisaika
-Save prefs
-Tallenna asetukset
-Max transfer rate
-Enimmäissiirtonopeus
-Follow robots.txt
-Noudata robots.txt:tä
-No external pages
-Ei ulkoisia sivuja
-Do not purge old files
-Älä puhdista vanhoja tiedostoja
-Accept cookies
-Hyväksy evästeet
-Check document type
-Valitse dokumentin tyyppi
-Parse java files
-Parsi java-tiedostot
-Store ALL files in cache
-Tallenna KAIKKI tiedostot välimuistiin
-Tolerant requests (for servers)
-Hyväksyvät pyynnöt (palvelimille)
-Update hack (limit re-transfers)
-Päivityspilkeet (rajoita uudelleensiirtoja)
-URL hacks (join similar URLs)
-URL-pilkkeet (liitä samanlaiset URL:t)
-Force old HTTP/1.0 requests (no 1.1)
-Pakota vanhat HTTP/1.0-pyynnöt (ei 1.1)
-Max connections / seconds
-Yhteyksien enimmäismäärä sekunnissa
-Maximum number of links
-Linkkien enimmäismäärä
-Pause after downloading..
-Pysäytä, kun imuroitu...
-Hide passwords
-Kätke salasanat
-Hide query strings
-Kätke kyselytekstit
-Links
-Linkit
-Build
-Rakenna
-Experts Only
-Ammattilaisille
-Flow Control
-Datavuon ohjaus
-Limits
-Rajoitukset
-Browser ID
-Selaimen ID
-Scan Rules
-Lukusäännöt
-Spider
-Nettirobotti
-Log, Index, Cache
-Loki, indeksi, välimuisti
-Proxy
-Välityspalvelin
-MIME Types
-MIME-tyypit
-Do you really want to quit HTTraQt Website Copier?
-Haluatko varmasti poistua HTTraQt Website Copierista?
-Do not connect to a provider (already connected)
-Älä yhdistä tarjoajaan (on jo yhditetty)
-Do not use remote access connection
-Älä käytä etäyhteyttä
-Schedule the mirroring operation
-Ajoita peilausoperaatio
-Quit HTTraQt Website Copier
-Poistu HTTraQt Website Copierista
-Back to starting page
-Palaa aloitussivulle
-Click to start!
-Aloita!
-No saved password for this connection!
-Ei tallennettuja salasanoja tälle yhteydelle!
-Can not get remote connection settings
-Ei voi ottaa etäyhteyden asetuksia
-Select a connection provider
-Valitse puhelinverkkoyhteys
-Start
-Aloita
-Please adjust connection parameters if necessary,\nthen press FINISH to launch the mirroring operation.
-Säädä yhteysasetukset tarvittaessa,\nsen jälkeen paina VALMIS peilioperaation aloittamiseksi.
-Save settings only, do not launch download now.
-Tallenna vain asetukset, älä aloita lataamista vielä
-On hold
-Odottele
-Transfer scheduled for: (hh/mm/ss)
-Siirtäminen ajastettu: (tt/mm/ss)
-Start
-Aloita
-Connect to provider (RAS)
-Yhdistä tarjoajaan (RAS)
-Connect to this provider
-Yhdistä tähän tarjoajaan
-Disconnect when finished
-Katkaise yhteys, kun on valmista
-Disconnect modem on completion
-Katkaise modeemiyhteys, kun on valmista
-\n(Please notify us of any bug or problem)\n\nDevelopment:\nInterface (Windows): Xavier Roche\nSpider: Xavier Roche\nJavaParserClasses: Yann Philippot\n\n(C)1998-2003 Xavier Roche and other contributors\nMANY THANKS for translation tips to:\nRobert Lagadec (rlagadec@yahoo.fr)
-\n(Kerro meille bugeista ja ongelmista)\n\nKehitys:\nKäyttöliittymä (Windows): Xavier Roche\nNettirobotti: Xavier Roche\nJavaParserClasses: Yann Philippot\n\n(C) 1998-2003 Xavier Roche ja muut avustajat\nSuomentanut Mika Kähkönen 22.-24.7.2005\nmika.kahkonen@mbnet.fi\nhttp://koti.mbnet.fi/kahoset
-About HTTraQt Website Copier
-Tietoja HTTraQt Website Copier
-Please visit our Web page
-Käy nettisivuillamme
-Wizard query
-Velhokysely
-Your answer:
-Vastauksesi:
-Link detected..
-Linkki havaittu...
-Choose a rule
-Valitse sääntö
-Ignore this link
-Sivuuta tämä linkki
-Ignore directory
-Sivuuta hakemisto
-Ignore domain
-Sivuuta verkkotunnus
-Catch this page only
-Huomioi vain tämä sivu
-Mirror site
-Peilisivu
-Mirror domain
-Peiliverkkotunnus
-Ignore all
-Sivuuta kaikki
-Wizard query
-Velhokysely
-No
-Ei
-File
-&amp;Tiedosto
-Options
-&amp;Valinnat
-Log
-&amp;Loki
-Window
-&amp;Ikkuna
-Help
-O&amp;hje
-Pause transfer
-Pysäytä siirto
-Exit
-&amp;Poistu
-Modify options
-&amp;Muokkaa valintoja
-View log
-&amp;Näytä loki
-View error log
-Näytä &amp;virheloki
-View file transfers
-Näytä tiedostosiirrot
-Hide
-P&amp;iilota
-About HTTraQt Website Copier
-&amp;Tietoja HTTraQt Website Copier
-Check program updates...
-Tarkista ohjelman &amp;päivitykset...
-&amp;Toolbar
-&amp;Työkalupalkki
-&amp;Status Bar
-T&amp;ilapalkki
-S&amp;plit
-J&amp;ako
-File
-&amp;Tiedosto
-Preferences
-&amp;Asetukset
-Mirror
-P&amp;eili
-Log
-&amp;Loki
-Window
-&amp;Ikkuna
-Help
-O&amp;hje
-Exit
-&amp;Poistu
-Load default options
-&amp;Lataa vakioasetukset
-Save default options
-&amp;Tallenna vakioasetukset
-Reset to default options
-&amp;Palaa vakioasetuksiin
-Load options...
-Lataa &amp;valinnat...
-Save options as...
-Tallenna valinnat &amp;nimellä...
-Language preference...
-&amp;Kieliasetukset...
-Contents...
-&amp;Ohjeen aiheet...
-About HTTraQt...
-&amp;Tietoja HTTraQt...
-New project\tCtrl+N
-&amp;Uusi projekti\tCtrl+N
-&amp;Open...\tCtrl+O
-&amp;Avaa...\tCtrl+O
-&amp;Save\tCtrl+S
-&amp;Tallenna\tCtrl+S
-Save &amp;As...
-Tallenna &amp;nimellä...
-&amp;Delete...
-P&amp;oista...
-&amp;Browse sites...
-S&amp;elaa sivuja...
-User-defined structure
-Käyttäjän määrittelemä rakenne
-%n\tName of file without file type (ex: image)\n%N\tName of file including file type (ex: image.gif)\n%t\tFile type only (ex: gif)\n%p\tPath [without ending /] (ex: /someimages)\n%h\tHost name (ex: www.someweb.com)\n%M\tMD5 URL (128 bits, 32 ascii bytes)\n%Q\tMD5 query string (128 bits, 32 ascii bytes)\n%q\tMD5 small query string (16 bits, 4 ascii bytes)\n\n%s?\tShort name (ex: %sN)
-%n\tTiedostonimi ilman tyyppiä (esim: kuva)\n%N\tTiedostonimi ja tyyppi (esim: kuva.png)\n%t\tVain tiedostotyyppi (esim: png)\n%p\tPolku [loppuun ei /] (esim: /kuvia)\n%h\tIsäntänimi (esim: www.jokinnetti.fi)\n%M\tMD5-URL (128 bittiä, 32 ascii-tavua)\n%Q\tMD5-kyselyjono (128 bittiä, 32 ascii-tavua)\n%q\tPieni MD5-kyselyjono (16 bittiä, 4 ascii-tavua)\n\n%s?\tLyhyt nimi(esim: %sN)
-Example:\t%h%p/%n%q.%t\n-&gt;\t\tc:\\mirror\\www.someweb.com\\someimages\\image.gif
-Esimerkki:\t%h%p/%n%q.%t\n-&gt;\t\tc:\\peili\\www.jokinnetti.com\\jotainkuvia\\kuva.gif
-Proxy settings
-Välityspalvelinasetukset
-Proxy address:
-Välityspalvelimen osoite:
-Proxy port:
-Välityspalvelimen portti:
-Authentication (only if needed)
-Autentisointi (vain tarvittaessa)
-Login
-Kirjaudu
-Password
-Salasana
-Enter proxy address here
-Välityspalvelimen osoite
-Enter proxy port here
-Välityspalvelimen portti
-Enter proxy login
-Välityspalvelimen kirjautuminen
-Enter proxy password
-Välityspalvelimen salasana
-Enter project name here
-Projektin nimi
-Enter saving path here
-Tallennuspolku
-Select existing project to update
-Valitse päivitettävä projekti
-Click here to select path
-Valitse polku
-Select or create a new category name, to sort your mirrors in categories
-Valitse tai luo uusi luokka peilaustesi luokittelemiseen
-HTTraQt Project Wizard...
-HTTraQtin projektivelho...
-New project name:
-Uuden projektin nimi:
-Existing project name:
-Vanhan projektin nimi:
-Project name:
-Projektin nimi:
-Base path:
-Peruspolku:
-Project category:
-Projektin luokka:
-C:\\My Web Sites
-C:\\Nettisivuni
-Type a new project name, \nor select existing project to update/resume
-Kirjoita uuden projektin nimi, \r\tai valitse päivitettävä tai jatkettava projekti
-New project
-Uusi projekti
-Insert URL
-Lisää URL
-URL:
-URL:
-Authentication (only if needed)
-Autentisointi (vain tarvittaessa)
-Login
-Kirjaudu
-Password
-Salasana
-Forms or complex links:
-Lomakkeet tai monimutkaiset linkit:
-Capture URL...
-Kaappaa URL...
-Enter URL address(es) here
-Kirjoita URL-osoitteet tähän
-Enter site login
-Kirjoita sivun tunnus
-Enter site password
-Kirjoita sivun salasana
-Use this capture tool for links that can only be accessed through forms or javascript code
-Käytä tätä kaappaustyökalua linkkeihin, joihin voi päästä vain lomakkeiden tai javascript-koodien avulla
-Choose language according to preference
-Valitse asetettu kieli
-Catch URL!
-Nappaa URL!
-Please set temporary browser proxy settings to the following values (Copy/Paste Proxy Address and Port).\nThen click on the Form SUBMIT button in your browser page, or click on the specific link you want to capture.
-Aseta väliaikaisesti selaimen välityspalvelinasetukset seuraavilla arvoilla (Kopioi osoite ja portti).\nSen jälkeen paina lomakkeen Lähetä-painiketta selaimesi sivulla tai paina linkkiä, jonka haluat kaapata.
-This will send the desired link from your browser to HTTraQt.
-Tämä lähettää halutun linkit selaimeltasi HTTraQtiin.
-ABORT
-KESKEYTÄ
-Copy/Paste the temporary proxy parameters here
-Kopioi ja liitä väliaikaiset välityspalvelinparametrit tähän
-Cancel
-Peruuta
-Unable to find Help files!
-Ohje-tiedostoja ei löydy!
-Unable to save parameters!
-Ei voi tallentaa parametrejä!
-Please drag only one folder at a time
-Raahaa vain yksi kansio kerrallaan
-Please drag only folders, not files
-Raahaa vain kansiot, ei tiedostoja
-Please drag folders only
-Raahaa vain kansiot
-Select user-defined structure?
-Valitse käyttäjän määrittelemä rakenne?
-Please ensure that the user-defined-string is correct,\notherwise filenames will be bogus!
-Varmista, että käyttäjän määrittelemä merkkijono on oikea,\nmuutoin tiedostonimistä tulee roskaa!
-Do you really want to use a user-defined structure?
-Haluatko varmasti käyttää käyttäjän määrittelemää rakennetta?
-Too manu URLs, cannot handle so many links!!
-Liian monta URL:ä, ei voi käsitellä niin monta!!!
-Not enough memory, fatal internal error..
-Ei tarpeeksi muistia, vakava sisäinen virhe...
-Unknown operation!
-Tuntematon operaatio!
-Add this URL?\n
-Lisää URL?\n
-Warning: main process is still not responding, cannot add URL(s)..
-Varoitus: pääprosessi ei vieläkään vastaa, ei voi lisätä URL:iä...
-Type/MIME associations
-Tyyppi/MIME-kytkennät
-File types:
-Tiedostotyypit:
-MIME identity:
-MIME-identiteetti:
-Select or modify your file type(s) here
-Valitse tai muokkaa tiedostotyyppejäsi
-Select or modify your MIME type(s) here
-Valitse tai muokkaa MIME-tyyppejäsi
-Go up
-Ylös
-Go down
-Alas
-File download information
-Tiedoston imuroinnin tiedot
-Freeze Window
-Jäädytä ikkuna
-More information:
-Lisätietoa:
-Welcome to HTTraQt Website Copier!\n\nPlease click on the NEXT button to\n\n- start a new project\n- or resume a partial download
-Tervetuloa HTTraQt Website Copieriin!\n\Paina seuraava\n\n- aloittaaksesi uuden projektin\n- tai jatkaaksesi keskeytynyttä latausta
-File names with extension:\nFile names containing:\nThis file name:\nFolder names containing:\nThis folder name:\nLinks on this domain:\nLinks on domains containing:\nLinks from this host:\nLinks containing:\nThis link:\nALL LINKS
-Tiedostonimet, joilla pääte:\nTiedostonimet, joissa on:\nTämä tiedostonimi:\nKansionimet, joissa on:\nTämä kansionimi:\nTämän verkkotunnuksen linkit:\nLinkit verkkotunnuksissa, joissa on:\nLinkit tältä isännältä:\nLinkit, joissa on:\nTämä linkki:\nKAIKKI LINKIT
-Show all\nHide debug\nHide infos\nHide debug and infos
-Näytä kaikki\nKätke debug\nKätke infot\nKätke debug and infot
-Site-structure (default)\nHtml in web/,       images/other files in web/images/\nHtml in web/html,   images/other in web/images\nHtml in web/,       images/other in web/\nHtml in web/,       images/other in web/xxx, where xxx is the file extension\nHtml in web/html,   images/other in web/xxx\nSite-structure, without www.domain.xxx/\nHtml in site_name/, images/other files in site_name/images/\nHtml in site_name/html, images/other in site_name/images\nHtml in site_name/, images/other in site_name/\nHtml in site_name/, images/other in site_name/xxx\nHtml in site_name/html, images/other in site_name/xxx\nAll files in web/, with random names (gadget !)\nAll files in site_name/, with random names (gadget !)\nUser-defined structure..
-Sivuston rakenne (vakio)\nHtml:t kansioon web/,       kuvat ja muut web/images/\nHtml:t kansioon web/html/,   kuvat ja muut web/images/\nHtml:t kansioon web/,       kuvat ja muut web/\nHtml:t kansioon web/,       kuvat ja muut web/xxx/, missä xxx on tiedostopääte\nHtml:t kansioon web/html/,   kuvat ja muut web/xxx/\nSivuston rakenne, ilman www.domain.xxx/\nHtml:t kansioon sivuston_nimi/, kuvat ja muut sivuston_nimi/images/\nHtml:t kansioon sivuston_nimi/html/, kuvat ja muut sivuston_nimi/images/\nHtml:t kansioon sivuston_nimi/, kuvat ja muut sivuston_nimi/\nHtml:t kansioon sivuston_nimi/, kuvat ja muut sivuston_nimi/xxx/\nHtml:t kansioon sivuston_nimi/html/, kuvat ja muut sivuston_nimi/xxx/\nKaikki kansioon web/, luo satunnaiset nimet (!)\nKaikki kansioon sivuston_nimi/, luo satunnaiset nimet (!)\nKäyttäjän määrittelemä rakenne...
-Just scan\nStore html files\nStore non html files\nStore all files (default)\nStore html files first
-Vain lue\nSäilö html-tiedostot\nSäilö muut kuin html-tiedostot\nSäilö kaikki tiedostot (vakio)\nSäilö html-tiedostot ensin
-Stay in the same directory\nCan go down (default)\nCan go up\nCan both go up &amp; down
-Pysy samassa hakemistossa\nVoi mennä alas (vakio)\nVoi mennä ylös\nVoi mennä sekä ylös että alas
-Stay on the same address (default)\nStay on the same domain\nStay on the same top level domain\nGo everywhere on the web
-Pysy samassa osoitteessa (vakio)\nPysy samalla verkkotunnuksella\nPysy samalla ylimmän tason verkkotunnuksella\nMene kaikkialle nettiin
-Never\nIf unknown (except /)\nIf unknown
-Ei koskaan\nJos tuntematon (paitsi /)\nJos tuntematon
-no robots.txt rules\nrobots.txt except wizard\nfollow robots.txt rules
-ei robots.txt-sääntöjä\nrobots.txt paitsi velhoa\nnoudata robots.txt-sääntöjä
-normal\nextended\ndebug
-normaali\nlaajennettu\ndebug
-Download web site(s)\nDownload web site(s) + questions\nGet individual files\nDownload all sites in pages (multiple mirror)\nTest links in pages (bookmark test)\n* Continue interrupted download\n* Update existing download
-Imuroi nettisivut\nImuroi nettisivut ja kysymykset\nOta yksittäiset tiedostot\nImuroi kaikki sivut sivustolla (useat peilit)\nTestaa sivujen linkit (kirjanmerkkitestaus)\n* Jatka keskeytynyttä latausta\n* Päivitä jo imuroitu
-Relative URI / Absolute URL (default)\nAbsolute URL / Absolute URL\nAbsolute URI / Absolute URL\nOriginal URL / Original URL
-Suhteellinen URI / tarkka URL (vakio)\nTarkka URL / tarkka URL\nTarkka URI / tarkka URL\nAlkuperäinen URL / alkuperäinen URL
-Open Source offline browser
-Avoimen lähdekoodin yhteydetön selain
-Website Copier/Offline Browser. Copy remote websites to your computer. Free.
-Nettisivun lataaja/Offline-selain. Kopioi nettisivut koneellesi. Ilmainen.
-httrack, winhttrack, webhttrack, offline browser
-httrack, winhttrack, webhttrack, offline-selain
-URL list (*.txt)
-URL-luettelo (*.txt)
-Previous
-Edellinen
-Next
-Seuraava
-URLs
-URL:t
-Warning
-Varoitus
-Your browser does not currently support javascript. For better results, please use a javascript-aware browser.
-Selaimesi ei tue javascriptiä juuri nyt. Parempia tuloksia tulee javascriptiä käyttävällä selaimella.
-Thank you
-Kiitos
-You can now close this window
-Voit nyt sulkea tämän ikkunan
-Server terminated
-Palvelin lopetettu
-A fatal error has occured during this mirror
-Tällä peilillä tapahtui vakava virhe
-
+t000=HTTraQt
+t001=Yhteyksiä
+t002=Select font size
+t003=Aikakatkaisut
+t004=Uudelleenyritykset
+t005=Enimmäissiirtonopeus
+t006=Vähimmäissiirtonopeus
+t007=Pysyvät yhteydet (herkistele)
+t008=Peruuta kaikki linkit isännältä jos aikakatkaistaan
+t009=Peruuta kaikki linkit isännältä jos liian hidasta
+t010=Valitse dokumentin tyyppi
+t011=Nettirobotti
+t012=Hyväksy evästeet
+t013=Parsi java-tiedostot
+t014=Päivityspilkeet (rajoita uudelleensiirtoja)
+t015=URL-pilkkeet (liitä samanlaiset URL:t)
+t016=Hyväksyvät pyynnöt (palvelimille)
+t017=Pakota vanhat HTTP\\1.0-pyynnöt (ei 1.1)
+t018=Esittäydy selaimena
+t019=Operation system Identity
+t020=Operation
+t021=HTML-alatunniste
+t022=Rakenteen tyyppi (kuinka linkit tallennetaan)
+t023=DOS-nimet (8+3)
+t024=Ei virhesivuja
+t025=Ei ulkoisia sivuja
+t026=Kätke salasanat
+t027=Kätke kyselytekstit
+t028=Älä puhdista vanhoja tiedostoja
+t029=ISO9660-nimet (CDROM)
+t030=Rakenna
+t031=Nämä asetukset pitäisi muuttaa poikkeustapauksissa
+t032=Päälukusääntö
+t033=Kulkutapa
+t034=Yleinen kulkutapa
+t035=Kirjoita linkit uudelleen: sisäiset \\ ulkoiset
+t036=Käytä välimuistia päivityksiin ja uudelleenyrityksiin
+t037=Aktivoi debuggaustapa (httraqt.log)
+t038=Juuriosoitteesta peilauksen enimmäissyvyys
+t039=Peilauksen enimmäissyvyys ulkoisiin\\kielletyihin osoitteisiin (0 eli ei mitään on vakiona)
+t040=HTML-tiedostojen enimmäiskoko
+t041=Muiden kuin HTML:ien enimmäiskoko
+t042=Kokorajoitus
+t043=Pysäytä, kun imuroitu...
+t044=Enimmäisaika
+t045=Size
+t046=Yhteyksien enimmäismäärä sekunnissa
+t047=Linkkien enimmäismäärä
+t048=Kaikki linkit sopii
+t049=Ota linkkiä koskevat muut kuin HTML-tiedostot, esimerkiksi ulkoiset zipit tai kuvat
+t050=Testaa kaikki linkit (kielletytkin)
+t051=Ota HTML-tiedostot ensin!
+t052=Tyyppi\\MIME-kytkennät
+t053=Tiedostotyypit:
+t054=MIME-identiteetti:
+t055=Välityspalvelimen osoite:
+t056=Välityspalvelimen portti:
+t057=Kirjaudu
+t058=Salasana
+t059=Käytä välityspalvelinta ftp-siirtoihin
+t060=Käytä jokerimerkkejä sisällyttääksesi URL:iä tai linkkejä.\r\nVoit kirjoittaa useita lukujonoja samalle riville.\r\nKäytä välilyöntiä erottelijana.\r\n\r\nEsimerkki: +*.zip -www.*.com -www.*.edu\\cgi-bin\\*.cgi
+t061=Kriteeri
+t062=Teksti
+t063=Vinkki: Saadaksesi KAIKKI gif-tiedostot, kirjoita tähän tapaan: +www.jokin.fi\\*.gif. \r\n(+*.gif \\ -*.gif sisällyttää\\hylkää KAIKKi giffit kaikilta sivuilta)
+t064=WildCardFilters
+t065=Lisää lukusääntö
+t066=Hylkää linkkejä
+t067=Sisällytä linkkejä
+t068=Tallenna KAIKKI tiedostot välimuistiin
+t069=Älä imuroi uudelleen paikallisesti poistettuja tiedostoja
+t070=Create Log files
+t071=Tee indeksi
+t072=Tee sanatietokanta
+t073=Tiedostonimet, joilla pääte:\r\nTiedostonimet, joissa on:\r\nTämä tiedostonimi:\r\nKansionimet, joissa on:\r\nTämä kansionimi:\r\nTämän verkkotunnuksen linkit:\r\nLinkit verkkotunnuksissa, joissa on:\r\nLinkit tältä isännältä:\r\nLinkit, joissa on:\r\nTämä linkki:\r\nKAIKKI LINKIT
+t074=Näytä kaikki\r\nKätke debug\r\nKätke infot\r\nKätke debug and infot
+t075=Sivuston rakenne (vakio)\r\nHtml:t kansioon web\\,       kuvat ja muut web\\images\\\r\nHtml:t kansioon web\\html\\,   kuvat ja muut web\\images\\\r\nHtml:t kansioon web\\,       kuvat ja muut web\\\r\nHtml:t kansioon web\\,       kuvat ja muut web\\xxx\\, missä xxx on tiedostopääte\r\nHtml:t kansioon web\\html\\,   kuvat ja muut web\\xxx\\\r\nSivuston rakenne, ilman www.domain.xxx\\\r\nHtml:t kansioon sivuston_nimi\\, kuvat ja muut sivuston_nimi\\images\\\r\nHtml:t kansioon sivuston_nimi\\html\\, kuvat ja muut sivuston_nimi\\images\\\r\nHtml:t kansioon sivuston_nimi\\, kuvat ja muut sivuston_nimi\\\r\nHtml:t kansioon sivuston_nimi\\, kuvat ja muut sivuston_nimi\\xxx\\\r\nHtml:t kansioon sivuston_nimi\\html\\, kuvat ja muut sivuston_nimi\\xxx\\\r\nKaikki kansioon web\\, luo satunnaiset nimet (!)\r\nKaikki kansioon sivuston_nimi\\, luo satunnaiset nimet (!)\r\nKäyttäjän määrittelemä rakenne...
+t076=Vain lue\r\nSäilö html-tiedostot\r\nSäilö muut kuin html-tiedostot\r\nSäilö kaikki tiedostot (vakio)\r\nSäilö html-tiedostot ensin
+t077=Pysy samassa hakemistossa\r\nVoi mennä alas (vakio)\r\nVoi mennä ylös\r\nVoi mennä sekä ylös että alas
+t078=Pysy samassa osoitteessa (vakio)\r\nPysy samalla verkkotunnuksella\r\nPysy samalla ylimmän tason verkkotunnuksella\r\nMene kaikkialle nettiin
+t079=Ei koskaan\r\nJos tuntematon (paitsi \\)\r\nJos tuntematon
+t080=ei robots.txt-sääntöjä\r\nrobots.txt paitsi velhoa\r\nnoudata robots.txt-sääntöjä
+t081=normaali\r\nlaajennettu\r\ndebug
+t082=Imuroi nettisivut\r\nImuroi nettisivut ja kysymykset\r\nOta yksittäiset tiedostot\r\nImuroi kaikki sivut sivustolla (useat peilit)\r\nTestaa sivujen linkit (kirjanmerkkitestaus)\r\n* Jatka keskeytynyttä latausta\r\n* Päivitä jo imuroitu
+t083=Suhteellinen URI \\ tarkka URL (vakio)\r\nTarkka URL \\ tarkka URL\r\nTarkka URI \\ tarkka URL\r\nAlkuperäinen URL \\ alkuperäinen URL
+t084=- Peilaustapa -\r\n\r\nKirjoita osoitteet URL-laatikkoon
+t085=- Vuorovaikutteisen velhon tapa (kysymyksiä) -\r\n\r\nKirjoita osoitteet URL-laatikkoon
+t086=- Tiedoston lataus -tapa -\r\n\r\nKirjoita tiedostojen osoitteet URL-laatikkoon
+t087=- Linkkilistatapa -\r\n\r\nKirjoita URL-laatikkoon sivujen osoitteet, joilla on linkkejä peileihin
+t088=- Linkkien testaus -tapa -\r\n\r\nKirjoita nettiosoitteet ja testattavat linkit URL-laatikkoon
+t089=- Päivitystapa -\r\n\r\nTarkista URL-laatikon osoitteet, tarkista määritteet tarvittaessa ja paina 'SEURAAVA'
+t090=- Jatkamistapa (keskeytetyt operaatiot) -\r\n\r\nTarkista URL-laatikon osoitteet, tarkista määritteet tarvittaessa ja paina 'SEURAAVA'
+t091=Ok
+t092=Peruuta
+t093=&amp;Poistu
+t094=Sulje
+t095=Peruuta muutokset
+t096=Hyväksy
+t097=Apua!
+t098=Palaa edelliseen ruutuun
+t099=Mene seuraavaan ruutuun
+t100=Kätke salasana
+t101=Tallenna projekti
+t102=Sulje nykyinen projekti?
+t103=Poista projekti?
+t104=Poista tyhjä projekti %s?
+t105=Toimintoa ei toteutettu vielä
+t106=Virhe poistettaessa projektia
+t107=Valitse suodattimen sääntö
+t108=Kirjoita suodattimen avainsanat
+t109=Lisää sääntö
+t110=Valitse yksi tai useampi avainsana säännöksi
+t111=Lisää
+t112=Lukusäännöt
+t113=Sopivat linkit hylätään:
+t114=Sopivat linkit sisällytetään:
+t115=Esimerkki:
+t116=gif\r\nSopii kaikiin gif-tiedostoihin
+t117=sini\r\nLöytää kaikki tiedostot, joissa on 'sini', myös sanan keskeltä kuten 'sinitaivas_pieni.jpeg'
+t118=iso.mov\r\nSopii tiedostoon 'iso.mov', muttei tiedostoon 'iso2.mov'
+t119=cgi\r\nLöytää linkit, joiden kansion nimi sisältää tekstin 'cgi' kuten \\cgi-bin\\jokincgi.cgi
+t120=cgi-bin\r\nLöytää linkit, joiden kansion nimessä on vain teksti 'cgi-bin' (mutta ei cgi-bin-2, esimerkiksi)
+t121=jokinnetti.fi\r\nLöytää linkit, jotka sisältävät tekstin 'jokinnetti.fi', esimerkiksi www.jokinnetti.fi, yksityinen.jokinnetti.fi jne.
+t122=jokinnetti\r\nLöytää linkit, joka sisältää tämän tekstin, kuten www.jokinnetti.fi, www.jokinnetti.eu, yksityinen.jokinnetti.toinennetti.fi jne.
+t123=www.jokinnetti.fi\r\nLöytää linkit, joissa on 'www.jokinnetti.fi' (mutta ei linkkejä yksityinen.jokinnetti.fi\\...)
+t124=jokinnetti\r\nLöytää kaikki linkit, jotka sisältävät tämän tekstin, kuten www.jokinnetti.fi\\..., www.testi.abc\\fromjokinnetti\\index.html, www.testi.abc\\test\\jokinnetti.html jne.
+t125=www.testi.com\\test\\jokinnetti.html\r\nLöytää vain tiedoston 'www.testi.com\\test\\jokinnetti.html'. Huomaa, että sinun pitää kirjoittaa koko polku (URL + paikan polku)
+t126=Lisää hylkäävä suodatin
+t127=Lisää sisällyttävä suodatin
+t128=Suodattimet
+t129=Cancel changes
+t130=Tallenna nykyiset asetukset vakioarvoiksi
+t131=Click to confirm
+t132=Ei lokitiedostoja %s!
+t133=Ei 'index.html'-tiedostoa: %s!
+t134=Poistu HTTraQt Website Copierista
+t135=Selaa HTML-alkusivua
+t136=Peilin loppu
+t137=Näytä lokitiedostot
+t138=Selaa peilisivua
+t139=Uusi projekti...
+t140=Näytä virhe- ja varoitusraportit
+t141=Näytä raportti
+t142=Sulje lokitiedostoikkuna
+t143=Infotyyppi:
+t144=Infot
+t145=Etsi
+t146=Etsi sana
+t147=Infolokitiedosto
+t148=Varoitukset\\virheet -loki
+t149=Ei voi alustaa OLE-järjestelmää
+t150=HTTraQt ei voi löytää keskeytettyä latausta määritetystä kansiosta!
+t151=Ei voi yhdistää tarjoajaan
+t152=vastaanota
+t153=kutsu
+t154=yhdistä
+t155=etsi
+t156=Ready
+t157=valmis
+t158=waiting
+t159=virhe
+t160=Vastaanottaa tiedostoja...
+t161=Parsii HTML-tiedostoa...
+t162=Puhdistaa tiedostoja...
+t163=Välimuistin lataus käynnissä...
+t164=Parsii HTML-tiedostoa (testaa linkkejä)...
+t165=Pysäytys - Vaihda [Peili]\\[Pysäytä lataus] jatkaaksesi operaatiota
+t166=Paused (select [File]\\[Pause transfer] to continue)
+t167=Päättää avoimia siirtoja - Valitse [Peruuta] lopettaaksesi nyt!
+t168=lukee
+t169=Odottaa ajoitettua hetkeä...
+t170=Siirtää tietoa...
+t171=Yhdistää tarjoajaan
+t172=[%d sekuntia] operaation alkuun
+t173=Sivun peilaus käynnissä [%s, %s]
+t174=Sivun peilaus valmis!
+t175=Ongelma peilausoperaation aikana\r\n
+t176=\r\nAikana:\r\n
+t177=\r\nKatso lokitiedostoa tarvittaessa.\r\n\r\nPaina VALMIS poistuaksesi HTTraQt Website Copierista.\r\n\r\nKiitoksia HTTraQtin käytöstä!
+t178=Peilausoperaatio valmis.\r\nPaina poistu sulkeaksesi HTTraQtin.\r\nKatso lokitiedosto(j)a varmistaaksesi, että kaikki on kunnossa.\r\n\r\nKiitoksia HTTraQtin käytöstä!
+t179=* * PEILI KESKEYTETTY! * *\r\nNykyistä välimuistia tarvitaan päivitysoperaatioihin ja se sisältää tietoa vain äsken keskeytetystä imuroinnista.\r\nAiempi välimuisti saattaa sisältää täydellisempää tietoa; jos et halua menettää tätä tietoa, sinun pitää palauttaa se ja poistaa nykyinen välimuisti.\r\n[Huomaa: Tämän voi helposti tehdä nyt poistamalla hts-cache\\new.*-tiedostot]\r\n\r\nLuuletko, että edellinen välimuisti sisältäisi täydellisempää tietoa, ja että haluat palauttaa sen?
+t180=* * PEILIVIRHE! * *\r\nHTTraQt huomasi, että nykyinen peili on tyhjä. Jos se oli päivitys, edellinen peli on palautettu.\r\nSyy: ensimmäiset sivut eivät löytyneet tai tapahtui yhteysvirhe.\r\n=&gt; Varmista että nettisivu on yhä olemassa ja tarkista välityspalvelinasetuksesi! &lt;=
+t181=\r\n\r\nVinkki: Paina [Näytä lokitiedosto] nähdäksesi varoitus- ja virheviestit
+t182=Virhe hts-cache\\new.* -tiedostojen poistamisessa, tee se itse.
+t183=Haluatko varmasti poistua HTTraQt Website Copierista?
+t184=Lokitiedostojen polku
+t185=Uusi projekti \\ Tuonti?
+t186=Valitse kriteeri
+t187=Linkkien lukemisen enimmäissyvyys
+t188=Kirjoita osoitteet tähän
+t189=Määritä lisäsuodatinsäännöt
+t190=Välityspalvelimen nimi (tarvittaessa)
+t191=Välityspalvelimen portti
+t192=Määritä välityspalvelinasetukset
+t193=Käytä standardia HTTP-välityspalvelinta FTP-välityspalvelimena
+t194=Polku
+t195=Valitse polku
+t196=Poistu HTTraQt Website Copierista
+t197=Tietoja HTTraQt
+t198=Save current preferences as default values
+t199=Paina jatkaaksesi
+t200=Määritä asetukset
+t201=Lisää URL
+t202=Lataa URL:t tekstitiedostosta
+t203=HTTraQt-asetukset (*.opt)|*.opt||
+t204=Osoitelistaustekstitiedosto (*.txt)|*.txt||
+t205=Tiedostoa ei löydy!
+t206=Haluatko varmasti vaihtaa projektin nimeä tai polkua?
+t207=Ladataanko käyttäjän vakioasetukset?
+t208=Tallennetaanko käyttäjän vakioasetukset?
+t209=Palautetaanko kaikki vakioasetukset?
+t210=Tervetuloa HTTraQtiin!
+t211=Toiminto:
+t212=Enimmäissyvyys
+t213=Ulkoinen enimmäissyvyys:
+t214=Suodattimet (hylkää\\hyväksy linkit) :
+t215=Polut
+t216=Määritä...
+t217=Asetukset...
+t218=Asetukset ja peilivalinnat:
+t219=Projektin nimi
+t220=Lisää URL...
+t221=Nettiosoitteet: (URL)
+t222=Pysäytä HTTraQt?
+t223=Hibernate
+t224=Pysäytä imurointi?
+t225=Pause
+t226=Pysäytä peilausoperaatio
+t227=Pienennä tehtäväpalkkiin
+t228=Ohita linkki tai pysäytä parsinta
+t229=Ohita linkki
+t230=Tavuja tallennettu
+t231=Stop
+t232=Linkkejä luettu
+t233=Aika:
+t234=Yhteydet:
+t235=Menossa:
+t236=P&amp;iilota
+t237=Siirtonopeus
+t238=OHITA
+t239=Tiedot
+t240=Kirjoitetut tiedostot:
+t241=Päivitetyt tiedostot:
+t242=Virheet:
+t243=Virheet
+t244=Käynnissä:
+t245=Seuraa ulkoisia linkkejä
+t246=Testaa kaikki sivujen linkit
+t247=Yritä nuuskia kaikki linkit
+t248=Lataa HTML-tiedostot ensin (nopeampi)
+t249=Valitse paikallisen sivun rakenne
+t250=Aseta käyttäjän määrittelemä rakenne levyllä
+t251=Älä päivitä tyhjiä tai käyttäjän luomia tiedostoja
+t252=Luo aloitussivu
+t253=Luo sanatietokanta kaikista html-sivuista
+t254=Luo virheloki- ja raporttitiedostot
+t255=Kehitä VAIN DOSin 8-3 tiedostonimet
+t256=Kehitä ISO9660-tiedostonimet VAIN cd-rom-medioille
+t257=Älä luo HTML-virhesivuja
+t258=Valitse levylle tallennettavat tiedostotyypit
+t259=Valitse parsintasuunta
+t260=Valitse yleinen parsintasuunta
+t261=Aseta URL-uudelleenkirjoitusssäännöt sisäisille (ladatut) ja ulkoisille (ei ladattu) linkeille
+t262=Yhtäaikaisten yhteyksien enimmäismäärä
+t263=Tiedoston aikakatkaisu
+t264=Hyväksyttävä vähimmäissiirtonopeus
+t265=Uudelleenyrittämisten enimmäismäärä vähemmän vakavissa virheissä
+t266=Yksittäisen HTML-tiedoston enimmäiskoko
+t267=Yksittäisen tiedoston enimmäiskoko (muu kuin HTML)
+t268=Netistä ladattavien tavujen enimmäismäärä
+t269=Pysäytä, kun on ladattu tämän verran tavuja
+t270=Peilausoperaation enimmäiskesto
+t271=Enimmillään yhteyksiä sekunnissa (välttää palvelimen ylikuormitusta)
+t272=Testattavien linkkien enimmäismäärä (ei tallennettujen!)
+t273=Jokaiseen HTML-tiedostoon pantava kommentti
+t274=Palaa aloitussivulle
+t275=Save current preferences as default values
+t276=Click to continue
+t277=Paina peruuttaaksesi muutokset
+t278=Noudata paikallisia robottisääntöjä sivuilla
+t279=Linkit paikallisoimattoimiin ulkoisiin sivuihin antavat virhesivuja
+t280=Älä poista vanhentuneita tiedostoja päivityksen jälkeen
+t281=Hyväksytäänkö evästeet?
+t282=Tarkistetaanko dokumentin tuntematon tyyppi?
+t283=Parsitaanko java-apletit saadaksesi ladattua myös tarvittavat sisällytetyt tiedostot?
+t284=Tallenna kaikki tiedostot välimuistiin vain HTML-tiedostojen asemesta
+t285=Lokitiedoston tyyppi (jos luodaan)
+t286=Luo debuggaustiedosto
+t287=Käytä epästandardeja pyyntöjä kiertääksesi joitakin palvelinbugeja
+t288=Käytä vanhoja HTTP\\1.0-pyyntöjä (rajoittaa moottorin tehoa!)
+t289=Yritä rajoittaa uudelleensiirtoja eri tempuilla (tiedostokoon testi, ...)
+t290=Yritä rajoittaa linkkien määrää hylkäämällä samankaltaiset URL:t (www.foo.com==foo.com, http=https ...)
+t291=Kirjoita ulkoiset linkit ilman tunnusta ja salasanaa
+t292=Kirjoita sisäiset linkit ilman kyselytekstiä
+t293=Yritä napata kaikki URL:t (jopa tuntemattomissa tageissa\\koodeissa)
+t294=Käytä välimuistia päivitykseen
+t295=Lokitiedostot
+t296=Primary Scan Rule
+t297=Datavuon ohjaus
+t298=Rajoitukset
+t299=Esittäydy
+t300=Hylkää isäntä, jos virhe
+t301=Hylkää isäntä, jos liian hidas
+t302=Säädä
+t303=Vähennä yhteysaikaa ja tyypintarkastusaikaa käyttämällä pysyviä yhteyksiä
+t304=Sivuston enimmäiskoko
+t305=Tallenna asetukset
+t306=Save
+t307=Enimmäissiirtonopeus
+t308=Noudata robots.txt:tä
+t309=Linkit
+t310=Ammattilaisille
+t311=Datavuon ohjaus
+t312=Selaimen ID
+t313=Scan Rules
+t314=Loki, indeksi, välimuisti
+t315=Välityspalvelin
+t316=MIME-tyypit
+t317=Älä yhdistä tarjoajaan (on jo yhditetty)
+t318=Älä käytä etäyhteyttä
+t319=Ajoita peilausoperaatio
+t320=Aloita!
+t321=Ei tallennettuja salasanoja tälle yhteydelle!
+t322=Ei voi ottaa etäyhteyden asetuksia
+t323=Valitse puhelinverkkoyhteys
+t324=Aloita
+t325=Säädä yhteysasetukset tarvittaessa,\r\nsen jälkeen paina VALMIS peilioperaation aloittamiseksi.
+t326=Tallenna vain asetukset, älä aloita lataamista vielä
+t327=Odottele
+t328=Shutdown
+t329=Siirtäminen ajastettu: (tt\\mm\\ss)
+t330=Yhdistä tarjoajaan (RAS)
+t331=Yhdistä tähän tarjoajaan
+t332=Katkaise yhteys, kun on valmista
+t333=Katkaise modeemiyhteys, kun on valmista
+t334=\r\n(Kerro meille bugeista ja ongelmista)\r\n\r\nKehitys:\r\nKäyttöliittymä (Windows): Xavier Roche\r\nNettirobotti: Xavier Roche\r\nJavaParserClasses: Yann Philippot\r\n\r\n(C) 1998-2003 Xavier Roche ja muut avustajat\r\nSuomentanut Mika Kähkönen 22.-24.7.2005\r\nmika.kahkonen@mbnet.fi\r\nhttp:\\\\koti.mbnet.fi\\kahoset
+t335=&amp;Tietoja HTTraQt Website Copier
+t336=Käy nettisivuillamme
+t337=Velhokysely
+t338=Vastauksesi:
+t339=Linkki havaittu...
+t340=Valitse sääntö
+t341=Sivuuta tämä linkki
+t342=Sivuuta hakemisto
+t343=Sivuuta verkkotunnus
+t344=Huomioi vain tämä sivu
+t345=Peilisivu
+t346=Peiliverkkotunnus
+t347=Sivuuta kaikki
+t348=Wizard query
+t349=Ei
+t350=&amp;Valinnat
+t351=Pysäytä siirto
+t352=&amp;Muokkaa valintoja
+t353=&amp;Näytä loki
+t354=Näytä &amp;virheloki
+t355=Näytä tiedostosiirrot
+t356=Tarkista ohjelman &amp;päivitykset...
+t357=&amp;Työkalupalkki
+t358=T&amp;ilapalkki
+t359=J&amp;ako
+t360=&amp;Tiedosto
+t361=Progress
+t362=&amp;Asetukset
+t363=P&amp;eili
+t364=&amp;Loki
+t365=&amp;Ikkuna
+t366=O&amp;hje
+t367=&amp;Lataa vakioasetukset
+t368=&amp;Tallenna vakioasetukset
+t369=&amp;Palaa vakioasetuksiin
+t370=Lataa &amp;valinnat...
+t371=Tallenna valinnat &amp;nimellä...
+t372=&amp;Kieliasetukset...
+t373=&amp;Ohjeen aiheet...
+t374=&amp;Tietoja HTTraQt...
+t375=&amp;Uusi projekti\tCtrl+N
+t376=&amp;Avaa...\tCtrl+O
+t377=&amp;Tallenna\tCtrl+S
+t378=Tallenna &amp;nimellä...
+t379=P&amp;oista...
+t380=S&amp;elaa sivuja...
+t381=Käyttäjän määrittelemä rakenne
+t382=%n\tTiedostonimi ilman tyyppiä (esim: kuva)\r\n%N\tTiedostonimi ja tyyppi (esim: kuva.png)\r\n%t\tVain tiedostotyyppi (esim: png)\r\n%p\tPolku [loppuun ei \\] (esim: \\kuvia)\r\n%h\tIsäntänimi (esim: www.jokinnetti.fi)\r\n%M\tMD5-URL (128 bittiä, 32 ascii-tavua)\r\n%Q\tMD5-kyselyjono (128 bittiä, 32 ascii-tavua)\r\n%q\tPieni MD5-kyselyjono (16 bittiä, 4 ascii-tavua)\r\n\r\n%s?\tLyhyt nimi(esim: %sN)
+t383=Esimerkki:\t%h%p\\%n%q.%t\r\n-&gt;\t\t\\home\\karbofos\\peili\\www.jokinnetti.com\\jotainkuvia\\kuva.gif
+t384=Välityspalvelinasetukset
+t385=Autentisointi (vain tarvittaessa)
+t386=Välityspalvelimen osoite
+t387=Välityspalvelimen portti
+t388=Välityspalvelimen kirjautuminen
+t389=Välityspalvelimen salasana
+t390=Projektin nimi
+t391=Tallennuspolku
+t392=Valitse päivitettävä projekti
+t393=Valitse polku
+t394=Valitse tai luo uusi luokka peilaustesi luokittelemiseen
+t395=HTTraQtin projektivelho...
+t396=Uuden projektin nimi:
+t397=Vanhan projektin nimi:
+t398=Projektin nimi:
+t399=Peruspolku:
+t400=Projektin luokka:
+t401=\\home\\karbofos\\Nettisivuni
+t402=Kirjoita uuden projektin nimi, \r\tai valitse päivitettävä tai jatkettava projekti
+t403=Uusi projekti
+t404=Lisää URL
+t405=URL:
+t406=Authentication (only if needed)
+t407=Lomakkeet tai monimutkaiset linkit:
+t408=Kaappaa URL...
+t409=Kirjoita URL-osoitteet tähän
+t410=Kirjoita sivun tunnus
+t411=Kirjoita sivun salasana
+t412=Käytä tätä kaappaustyökalua linkkeihin, joihin voi päästä vain lomakkeiden tai javascript-koodien avulla
+t413=Valitse asetettu kieli
+t414=Nappaa URL!
+t415=Aseta väliaikaisesti selaimen välityspalvelinasetukset seuraavilla arvoilla (Kopioi osoite ja portti).\r\nSen jälkeen paina lomakkeen Lähetä-painiketta selaimesi sivulla tai paina linkkiä, jonka haluat kaapata.
+t416=Tämä lähettää halutun linkit selaimeltasi HTTraQtiin.
+t417=KESKEYTÄ
+t418=Kopioi ja liitä väliaikaiset välityspalvelinparametrit tähän
+t419=Ohje-tiedostoja ei löydy!
+t420=Ei voi tallentaa parametrejä!
+t421=Raahaa vain yksi kansio kerrallaan
+t422=Raahaa vain kansiot, ei tiedostoja
+t423=Raahaa vain kansiot
+t424=Valitse käyttäjän määrittelemä rakenne?
+t425=Varmista, että käyttäjän määrittelemä merkkijono on oikea,\r\nmuutoin tiedostonimistä tulee roskaa!
+t426=Haluatko varmasti käyttää käyttäjän määrittelemää rakennetta?
+t427=Liian monta URL:ä, ei voi käsitellä niin monta!!!
+t428=Ei tarpeeksi muistia, vakava sisäinen virhe...
+t429=Tuntematon operaatio!
+t430=Lisää URL?\r\n
+t431=Varoitus: pääprosessi ei vieläkään vastaa, ei voi lisätä URL:iä...
+t432=Valitse tai muokkaa tiedostotyyppejäsi
+t433=Valitse tai muokkaa MIME-tyyppejäsi
+t434=Ylös
+t435=Alas
+t436=Tiedoston imuroinnin tiedot
+t437=Jäädytä ikkuna
+t438=Lisätietoa:
+t439=Tervetuloa HTTraQt Website Copieriin!\r\n\Paina seuraava\r\n\r\n- aloittaaksesi uuden projektin\r\n- tai jatkaaksesi keskeytynyttä latausta
+t440=Avoimen lähdekoodin yhteydetön selain
+t441=Nettisivun lataaja\\Offline-selain. Kopioi nettisivut koneellesi. Ilmainen.
+t442=httrack, httraqt, webhttrack, offline-selain
+t443=URL-luettelo (*.txt)
+t444=Edellinen
+t445=Seuraava
+t446=URL:t
+t447=Varoitus
+t448=Selaimesi ei tue javascriptiä juuri nyt. Parempia tuloksia tulee javascriptiä käyttävällä selaimella.
+t449=Kiitos
+t450=Voit nyt sulkea tämän ikkunan
+t451=Palvelin lopetettu
+t452=Tällä peilillä tapahtui vakava virhe
+t453=Wrong URL(s)!
+t454=How You can thank a developer:
+t455=Share the link to this program or to this project
+t456=Report to developer about bugs or mistakes in the program
+t457=Donate
+t458=\r\n(Please notify us of any bug or problem)\r\n\r\nDevelopment:\r\nInterface (Windows): Xavier Roche\r\nInterface (Qt4\\Qt5 based): Eduard Kalinowski\r\nSpider: Xavier Roche\r\nJavaParserClasses: Yann Philippot\r\n\r\n(C)1998-2003 Xavier Roche and other contributors\r\nMANY THANKS for translation tips to:\r\nRobert Lagadec (rlagadec@yahoo.fr)
+t459=Get from the clipboard
+t460=Documents
+t461=Archives
+t462=Images
+t463=Multimedia
+t464=Open new GUI
+t465=Browse exists projects
+t466=Step by step...
+t467=To the project page...
+t468=About HTTraQt Website Copier...
+t469=About Qt
+t470=Question
+t471=Open File
+t472=No URL!
+t473=The URL list is not complete!
+t474=File error
+t475=remove
+t476=are you sure?
+t477=Any subdirectory not empty!
+t478=Save File
+t479=&amp;Language
+t480=Stop?
+t481=No directory
+t482=Creating error
+t483=Can not create directory!
+t484=No project
+t485=Waiting for specific hour to start
+t486=Mirror waiting [%d seconds]
+t487=Error
+t488=Yes
+t489=Build top Index
+t490=Units
+t491=Open
+t492=PC off when finished
+t493=Shutdown counter (minutes)
+t494=Make or correct translation

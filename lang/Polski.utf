@@ -10,921 +10,498 @@ LANGUAGE_CHARSET
 UTF-8
 LANGUAGE_WINDOWSID
 Polish
-Ok
-Ok
-Cancel
-Anuluj
-Exit
-Wyjcie
-Close
-Zamknij
-Cancel changes
-Cofnij zmiany
-Click to confirm
-Kliknij aby potwierdzić
-Click to get help!
-Kliknij aby uzyskać pomoc
-Click to return to previous screen
-Kliknij aby wrócić
-Click to go to next screen
-Kliknij aby kontynuować
-Hide password
-Ukryj hasło
-Save project
-Zachowaj projekt
-Close current project?
-Czy zamknšć ten projekt ?
-Delete this project?
-Czy usunšć ten projekt ?
-Delete empty project %s?
-Czy usunšć pusty projekt %s?
-Action not yet implemented
-Funcja jeszcze nie zaimplementowana.
-Error deleting this project
-Wystšpił błšd podczas usuwania tego projektu.
-Select a rule for the filter
-Wybierz regułę dla tego filtra
-Enter keywords for the filter
-Podaj słowa kluczowe dla filtra
-Cancel
-Anuluj
-Add this rule
-Dodaj ten filter
-Please enter one or several keyword(s) for the rule
-Proszę podać jedno lub wiele słów kluczowych dla tej reguły
-Add Scan Rule
-Dodaj filtr
-Criterion
-Wybierz regułę
-String
-Podaj słowo kluczowe
-Add
-Dodaj
-Scan Rules
-Filtry
-Use wildcards to exclude or include URLs or links.\nYou can put several scan strings on the same line.\nUse spaces as separators.\n\nExample: +*.zip -www.*.com -www.*.edu/cgi-bin/*.cgi
-Możesz teraz wykluczyć lub zaakceptować klika URLi lub łaczy, dzieki użyciu wildcards.\nMożesz użyć także spacji pomiędzy filtrami.\nPrzykład: +*.zip -www.*.com -www.*.edu/cgi-bin/*.cgi
-Exclude links
-Wyklucz łšcza
-Include link(s)
-Zaakceptuj łšcza
-Tip: To have ALL GIF files included, use something like +www.someweb.com/*.gif. \n(+*.gif / -*.gif will include/exclude ALL GIFs from ALL sites)
-Tip: Jeżeli chcesz zaakceptować wszystkie gify na stronie(nach) użyj czego w rodzaju +www.pewnastrona.com/*.gif.\n(+*.gif / -*.gif zaakceptuje/odrzuci WSZYSTKIE gify na WSZYSTKICH stornach)
-Save prefs
-Zapisz ustawienia
-Matching links will be excluded:
-Łšcza objęte tš regułš zostanš zignorowane (odrzucone):
-Matching links will be included:
-Łšcza objęte tš regułš zostanš zaakceptowane:
-Example:
-Przykład:
-gif\nWill match all GIF files
-gif\nZnajdzie wszystkie gify
-blue\nWill find all files with a matching 'blue' sub-string such as 'bluesky-small.jpeg'
-niebieskie\nZnajdzie wszystkie pliki zawierajšce człon 'niebieskie', takie jak 'niebieskieniebo-maly.jpeg'
-bigfile.mov\nWill match the file 'bigfile.mov', but not 'bigfile2.mov'
-duzyplik.mov\nZnajdzie plik 'duzyplik.mov', ale nie 'duzyplik.mov'
-cgi\nWill find links with folder name matching sub-string 'cgi' such as /cgi-bin/somecgi.cgi
-cgi\nZnajdzie łšcza z katalogiem zawierajšcym 'cgi' takie jak '/cgi-bin/pewnecgi.cgi'
-cgi-bin\nWill find links with folder name matching whole 'cgi-bin' string (but not cgi-bin-2, for example)
-cgi-bin\nZnajdzie łšcza z katalogiem zawierajšcym 'cgi-bin', ale na przykład nie 'cgi-bin-2'
-someweb.com\nWill find links with matching sub-string such as www.someweb.com, private.someweb.com etc.
-pewnastrona.com\nZnajdzie wszystkie łšcza takie jak www.pewnastrona.com, members.pewnastrona.com itd.
-someweb\nWill find links with matching folder sub-string such as www.someweb.com, www.someweb.edu, private.someweb.otherweb.com etc.
-pewnastrona\nZnajdzie wszystkie łšcza takie jak www.pewnastrona.com, www.pewnastrona.pl, www.pewnastrona.innastrona.edu itd.
-www.someweb.com\nWill find links matching whole 'www.someweb.com' sub-string (but not links such as private.someweb.com/..)
-www.pewnastrona.com\nZnajdzie wszystkie łšcza takie jak www.pewnastrona.com/ ... (lecz nie takie jak members.pewnastrona.com/...)
-someweb\nWill find any links with matching sub-string such as www.someweb.com/.., www.test.abc/fromsomeweb/index.html, www.test.abc/test/someweb.html etc.
-pewnastrona\nZnajdzie wszystkie łacza takie jak www.pewnastrona.com/.., www.test.abc/mojapewnastrona/index.html, www.test.abc/test/pewnastrona.html itd.
-www.test.com/test/someweb.html\nWill only find the 'www.test.com/test/someweb.html' file. Note that you have to type the complete path (URL + site path)
-www.test.com/test/pewnastrona.html\nZnajdzie tylko łšcza typu www.test.com/test/pewnastrona.html. Zauważ, że należy wpisać zarówno adres (www.xxx.yyy), jak i cieżkę (/test/pewnastrona.html)
-All links will match
-Wszystkie łacza będš akceptowane/ignorowane (odrzucone)
-Add exclusion filter
-Dodaj filtr, który będzie ignorował (odrzucał)
-Add inclusion filter
-Dodaj filtr, który bedzie akceptował.
-Existing filters
-Dodatkowe filtry
-Cancel changes
-Anuluj zmiany
-Save current preferences as default values
-Zapisz domylne ustawienia
-Click to confirm
-Kliknij aby potwierdzić
-No log files in %s!
-Brak plików z logami w %s!
-No 'index.html' file in %s!
-Brak pliku index.html w %s!
-Click to quit HTTraQt Website Copier
-Kliknij aby opucić HTTraQt Website Copier
-View log files
-Pokaż pliki z logami
-Browse HTML start page
-Pokaż stronę startowš html
-End of mirror
-Koniec tworzenia lustra (mirroru)
-View log files
-Pokaż logi
-Browse Mirrored Website
-Otwórz kopię strony Web
-New project...
-Nowy projekt
-View error and warning reports
-Pokaż raport o błędach i ostrzeżeniach
-View report
-Pokaż raport informacyjny
-Close the log file window
-Zamkinj okno z raportami
-Info type:
-Typ informacji
-Errors
-Błędy
-Infos
-Informacje
-Find
-Szukaj
-Find a word
-Znajd słowo
-Info log file
-Raport informacyjny
-Warning/Errors log file
-Raport o błędach i ostżerzeniach
-Unable to initialize the OLE system
-Nie moge zainicjalizowac OLE
-HTTraQt could not find any interrupted download file cache in the specified folder!
-W tym katalogu nie ma cache\nHTTraQt nie może znaleć żadnego przerwanego lustra (mirroru)
-Could not connect to provider
-Połšczenie z usługodawcš było niemożliwe
-receive
-odbieram
-request
-żšdam
-connect
-łšczenie
-search
-szukać
-ready
-gotów
-error
-błšd
-Receiving files..
-Pobieram pliki...
-Parsing HTML file..
-Parsowanie pliku HTML
-Purging files..
-Czyszczę pliki...
-Loading cache in progress..
-Trwa wczytywanie cache...
-Parsing HTML file (testing links)..
-Parsowanie pliku HTML (testowanie łšcz)
-Pause - Toggle [Mirror]/[Pause download] to resume operation
-Pauzuję (wybierz Lustro/Pauzuj transfer) aby kontunuować)
-Finishing pending transfers - Select [Cancel] to stop now!
-Zatrzymywanie transferów w trakcie realizacji - Wybierz [Anuluj] aby zatrzymać teraz!
-scanning
-skanuję
-Waiting for scheduled time..
-Czekam na okrelonš godzinę aby wystartować
-Connecting to provider
-Łšcze się z usługodawcš
-[%d seconds] to go before start of operation
-Lustro czeka (%d sekund(ę)) aby wystartować
-Site mirroring in progress [%s, %s]
-Tworzenie lustra w toku (%s, %s)
-Site mirroring finished!
-Zakończono tworzenie lustra (mirroru)
-A problem occured during the mirroring operation\n
-Poajwił się problem podczas tworzenia lustra\n
-\nDuring:\n
-Podczas:\n
-\nSee the log file if necessary.\n\nClick FINISH to quit HTTraQt Website Copier.\n\nThanks for using HTTraQt!
-Jeżeli jest to wymagane sprawd logi.\nKliknij OK aby wyjć z HTTraQt Website Copier.\nDziękujemy za używanie HTTraQt !
-Mirroring operation complete.\nClick Exit to quit HTTraQt.\nSee log file(s) if necessary to ensure that everything is OK.\n\nThanks for using HTTraQt!
-Zakończono tworzenie lustra.\nKliknij OK aby wyjć z HTTraQt.\nSprawd logi, upewnij się, czy wszystko przebiegło dobrze.\nDziękujemy za używanie HTTraQt !
-* * MIRROR ABORTED! * *\nThe current temporary cache is required for any update operation and only contains data downloaded during the present aborted session.\nThe former cache might contain more complete information; if you do not want to lose that information, you have to restore it and delete the current cache.\n[Note: This can easily be done here by erasing the hts-cache/new.* files]\n\nDo you think the former cache might contain more complete information, and do you want to restore it?
-* * TWORZENIE LUSTRA PRZERWANE! * *\nObecnie wykorzystywany cache, wymagany dla jakichkolwiek operacji uaktualniajšcych zawiera jedynie dane z obecnej przerwanej sesji.\nPoprzedni cache może zawierać bardziej kompletne dane; jeli nie chcesz ich stracić, przywróć je i usuń obecny cache.\n[Uwaga: Możesz to łatwo zrobić tutaj poprzez skasowanie htscache/new.* pliki]\nCzy uważasz, że poprzedni cache może zawierać bardziej kompletne informacje i czy przywrócić go ?
-* * MIRROR ERROR! * *\nHTTraQt has detected that the current mirror is empty. If it was an update, the previous mirror has been restored.\nReason: the first page(s) either could not be found, or a connection problem occured.\n=&gt; Ensure that the website still exists, and/or check your proxy settings! &lt;=
-* * BŁĄD LUSTRA! * *\nHTtrack stwierdza ze obecne lustro jest puste. Jeśli było to uaktualnienie, to przywrócono poprzednią wersję lustra. Powód: Nie można było odczytać pierwszych stron lub wystąpił błąd połączenia.\n=&gt; Upewnij się czy strona ciągle istnieje, lub też sprawdź ustawienia proxy! &lt;=
-\n\nTip: Click [View log file] to see warning or error messages
-Tip: Kliknij (Pokaż logi) aby zobaczyć informacje o błędach i ostrzeżeniach
-Error deleting a hts-cache/new.* file, please do it manually
-Błšd podczas kasowania hts-cache/new.* plik/ów, proszę zrobić to ręcznie
-Do you really want to quit HTTraQt Website Copier?
-Czy naprawdę chcesz wyjć z HTTraQt ?
-- Mirroring Mode -\n\nEnter address(es) in URL box
-- Tryb tworzenia lustra -\n\nPodaj adres(y) w miejscu na URL.
-- Interactive Wizard Mode (questions) -\n\nEnter address(es) in URL box
-- Tryb tworzenia lustra z kreatorem (zadaje pytania) -\n\nPodaj adres(y) w miejscu na URL.
-- File Download Mode -\n\nEnter file address(es) in URL box
-- Tryb pobierania plików -\n\nPodaj adres(y) w miejscu na URL.
-- Link Testing Mode -\n\nEnter Web address(es) with links to test in URL box
-- Tryb testowania łšcz -\n\nPodaj adres(y) stron zawierajšcy łšcza do testowania w miejscu na URL.
-- Update Mode -\n\nVerify address(es) in URL box, check parameters if necessary then click on 'NEXT' button
-- Uaktualnij/Kontunuuj tryb lustra -\n\nSprawd adres(y) w miejscu na URL, a następnie wcinij przycisk Następny' i sprawd parametry.
-- Resume Mode (Interrupted Operation) -\n\nVerify address(es) in URL box, check parameters if necessary then click on 'NEXT' button
-- Kontunuuj przerwany tryb lustra -\n\nSprawd adres(y) w miejscu na URL, a następnie wcinij przycisk Następny' i sprawd parametry.
-Log files Path
-cieżka dla raportów
-Path
-cieżka
-- Links List Mode -\n\nUse URL box to enter address(es) of page(s) containing links to mirror
-Tryb listy lustra, podaj adres(y) stron zawierajšce łšcza do lustra w miejscu na URL.
-New project / Import?
-Nowy projekt / importować ?
-Choose criterion
-Wybierz działanie
-Maximum link scanning depth
-Maksymalna głębokoć łšcz do skanowania
-Enter address(es) here
-Tutaj podaj adres
-Define additional filtering rules
-Zdefiniuj dodatkowe filtry
-Proxy Name (if needed)
-Proxy (jeżeli wymagane)
-Proxy Port
-Port proxy
-Define proxy settings
-Zdefiniuj ustawienia proxy
-Use standard HTTP proxy as FTP proxy
-Użyj standardowego proxy HTTP jako proxy FTP
-Path
-cieżka
-Select Path
-Wybierz cieżkę
-Path
-cieżka
-Select Path
-Wybierz cieżkę
-Quit HTTraQt Website Copier
-Wyjcie z HTTraQt Website Copier
-About HTTraQt
-O... HTTraQt
-Save current preferences as default values
-Zapisz domylne opcje
-Click to continue
-Kliknij, aby kontunować
-Click to define options
-Kliknij, aby zdefiniować opcję
-Click to add a URL
-Kliknij, aby dodać URL
-Load URL(s) from text file
-Wczytaj URLe z pliku tekstowego
-HTTraQt preferences (*.opt)|*.opt||
-Opcje HTTraQt (*.opt)|*.opt|\n
-Address List text file (*.txt)|*.txt||
-Tekstowy plik z adresami (*.txt)|*.txt||
-File not found!
-Nie odnaleziono pliku!
-Do you really want to change the project name/path?
-Czy naprawdę chesz zmienić nazwę projektu/cieżkę ?
-Load user-default options?
-Wczytać domylne opcje użytkownika ?
-Save user-default options?
-Zapisać domylne opcje użytkownika ?
-Reset all default options?
-Wyczycić wszystkie domylne opcje ?
-Welcome to HTTraQt!
-Witamy w HTTraQt Website Copier!
-Action:
-Działanie:
-Max Depth
-Maksymalna głębokoć
-Maximum external depth:
-Maksymalna głębokoć zewnętrzna:
-Filters (refuse/accept links) :
-Filtry (odrzuć/akceptuj łacza):
-Paths
-cieżki
-Save prefs
-Zapisz opcje
-Define..
-Definiuj
-Set options..
-Ustaw opcje
-Preferences and mirror options:
-Preferencje i opcje lustra
-Project name
-Nazwa projektu
-Add a URL...
-Dodaj URL...
-Web Addresses: (URL)
-Adres strony w Sieci: (URL)
-Stop HTTraQt?
-Zatrzymać HTTraQt?
-No log files in %s!
-Brak raportów w %s!
-Pause Download?
-Pauzować transfer?
-Stop the mirroring operation
-Zatrzymaj tworzenie lustra
-Minimize to System Tray
-Schowaj to okno do paseka systemowego
-Click to skip a link or stop parsing
-Kliknij aby pominšć łšcze lub przerwać parsowanie
-Click to skip a link
-Kliknij aby pominšć łšcze
-Bytes saved
-Zapisanych bajtów:
-Links scanned
-Zeskanowanych łšcz:
-Time:
-Czas:
-Connections:
-Połšczenia:
-Running:
-Uruchomione:
-Hide
-Schowaj
-Transfer rate
-Szybkoć transferu:
-SKIP
-POMIŃ
-Information
-Informacje
-Files written:
-Zapisane pliki:
-Files updated:
-Zaktualizowane pliki:
-Errors:
-Błędy:
-In progress:
-Podczas:
-Follow external links
-Pobierz pliki nawet jeli majš obcy (zwenętrzny) adres
-Test all links in pages
-Przetestuj wszystkie łšcza na stronach
-Try to ferret out all links
-Spróbuj znaleć (wykryć) wszystkie łšcza
-Download HTML files first (faster)
-Najpeirw pobierz pliki HTML (szybsze działanie)
-Choose local site structure
-Wybierz strukturę lokalnego serwisu
-Set user-defined structure on disk
-Ustaw zdefiniowanš przez użytkownika strukturę na dysku
-Use a cache for updates and retries
-Użyj cache dla uaktualnień i ponowień
-Do not update zero size or user-erased files
-Nie pobieraj plików już obecnych lokalnie, z zerowš wielkociš albo wymazancyh przez użytkownika
-Create a Start Page
-Utwórz stronę startowš
-Create a word database of all html pages
-Utwórz bazę słów występujących we wszystkich stronach HTML
-Create error logging and report files
-Utwórz pliki z raportem o błędach i informacjach
-Generate DOS 8-3 filenames ONLY
-Twórz TYLKO pliki z nazwš w formacie 8.3
-Generate ISO9660 filenames ONLY for CDROM medias
-Stwórz nazyw plików ISO9660 TYLKO dla CDROM
-Do not create HTML error pages
-Nie zapisuj stron html z informacjš o błędzie
-Select file types to be saved to disk
-Wybierz typy plików, które zostanš zapisane na dysku
-Select parsing direction
-Wybierz katalog lustra w tym serwisie
-Select global parsing direction
-Wybierz globalny katalog lustra w tym serwisie
-Setup URL rewriting rules for internal links (downloaded ones) and external links (not downloaded ones)
-Ustaw metody przepisywania URL'i dla lączy dostępnych lokalnie (pobranych) oraz łączy dostępnych przez Internet (niepobranych)
-Max simultaneous connections
-Maksymalna liczba połšczeń
-File timeout
-Maksymalna wartoć przekroczenia czasu oczekiwania dla pliku
-Cancel all links from host if timeout occurs
-Odwołaj wszelkie łšcza z hosta jeżeli ma miejsce przekroczenie czasu oczekiwanie
-Minimum admissible transfer rate
-Maksymalna tolerowana prędkoć transferu
-Cancel all links from host if too slow
-Odwołaj wszelkie łšcza z hosta jeżeli jest za wolny
-Maximum number of retries on non-fatal errors
-Maksymalna liczba ponowień jeżeli wydarzy się nie-fatalny błšd
-Maximum size for any single HTML file
-Maksymalny rozmiar strony html
-Maximum size for any single non-HTML file
-Maksymalna wielkoć pliku
-Maximum amount of bytes to retrieve from the Web
-Maksymalna iloć bajtów możliwych do transferu z Sieci Web
-Make a pause after downloading this amount of bytes
-Zrób pauzę po sicšgnięciu takiej iloci bajtów
-Maximum duration time for the mirroring operation
-Maksymalny czas dla lustra
-Maximum transfer rate
-Maksymalna prędkoć transferu
-Maximum connections/seconds (avoid server overload)
-Maksymalna iloć połšczeń na sekundę (zapobiwga przecšżeniu serwera)
-Maximum number of links that can be tested (not saved!)
-Maksymalna liczba łącz jakie mogą być przetestowane (zapisanych może być więcej!)
-Browser identity
-Identyfikacja przeglšdarki
-Comment to be placed in each HTML file
-Stopka do umieszczenia w każdym pliku HTML
-Back to starting page
-Z powortem do strony startowej
-Save current preferences as default values
-Zapisz domylne opcje
-Click to continue
-Kliknij, aby kontynuować
-Click to cancel changes
-Kliknij, aby anulować zmiany
-Follow local robots rules on sites
-Dostosuj się do praw robotów (robots) na serwisie
-Links to non-localised external pages will produce error pages
-Strony zewnętrzne (niepobrane) będš połšczone do stron z błędami
-Do not erase obsolete files after update
-Nie wymazuj starych plików po uaktualnieniu
-Accept cookies?
-Zaakceptować wysłane ciasteczka (cookies)?
-Check document type when unknown?
-Sprawdzać typy dokumentów jeżeli sš nieznane?
-Parse java applets to retrieve included files that must be downloaded?
-Parsować aplety Javy aby odnaleć zawarte w nich pliki do pobrania ?
-Store all files in cache instead of HTML only
-Zmu do zapisania plików w cache a nie tylko w plikach HTML
-Log file type (if generated)
-Raportujj typ plików jeżeli został wygenerowany
-Maximum mirroring depth from root address
-Maksymalna głębokoć lustra od pierwszych adresów
-Maximum mirroring depth for external/forbidden addresses (0, that is, none, is the default)
-Maksymalna głębokoć tworzenia lustra dla zewnętrznych/zakazanych adresów
-Create a debugging file
-Utwórz plik dla debuggera
-Use non-standard requests to get round some server bugs
-Spróbuj ominšć pewne błędy (bugs) serwera dzięki użyciu niestandardowych żšdań
-Use old HTTP/1.0 requests (limits engine power!)
-Użyj trybu zgodnoci z starszym standardem HTTP/1.0 (ogranicza moc silnika programu)
-Attempt to limit retransfers through several tricks (file size test..)
-Próba ograniczenia powtórnych transferów dzięki kilku trikom (test wielkości pliku)
-Attempt to limit the number of links by skipping similar URLs (www.foo.com==foo.com, http=https ..)
-Spróbuj ogranicznyc ilosc lacz poprzez  pomijanie podobnych URL'i (www.foo.com==foo.com, http=https ..)
-Write external links without login/password
-Zapisuj zewnętrzne łacza bez login/hasło
-Write internal links without query string
-Zapisuj wewnętrzne łšcza bez paska wyszukiwania
-Get non-HTML files related to a link, eg external .ZIP or pictures
-Pobierz pliki nie-html w pobliżu łšcza
-Test all links (even forbidden ones)
-Testuj wszystkie łšcza (nawet zabronione)
-Try to catch all URLs (even in unknown tags/code)
-Próbuj pozyskać wszystkie łšcza (nawet te w nieznaych tag'ach/kodzie)
-Get HTML files first!
-Pobierz najpierw pliki HTML
-Structure type (how links are saved)
-Typ struktury (sposób w jaki łšcza sš zapisywane)
-Use a cache for updates
-Użyj cache dla uaktualnień
-Do not re-download locally erased files
-Nie pobieraj lokalnie usuniętych plików
-Make an index
-Utwórz indeks
-Make a word database
-Utwórz bazę słów
-Log files
-Raportuj pobrane pliki
-DOS names (8+3)
-Nazwy DOSowe (8+3)
-ISO9660 names (CDROM)
-Nazwy ISO9660 (CDROM)
-No error pages
-Bez stron z błędami
-Primary Scan Rule
-Główny filtr
-Travel mode
-Tryb podóżniczy (mirror)
-Global travel mode
-Globalny tryb podróżniczy (mirror)
-These options should be modified only exceptionally
-Zwykle te opcje nie powinny być modyfikowane
-Activate Debugging Mode (winhttrack.log)
-Aktywacja trybu dla debuggera (winthhrack.log)
-Rewrite links: internal / external
-Przepisz łącza: na dostępne lokalnie (pobierane i lokalne)/ na dostępne przez Internet (zewnętrzne i niepobierane)
-Flow control
-Kontrola przepływu
-Limits
-Ograniczenia
-Identity
-Identyfikacja
-HTML footer
-Stopka HTML
-N# connections
-N# połšczeń
-Abandon host if error
-Gdy błšd, porzuć hosta
-Minimum transfer rate
-Minimalna szybkoć transferu
-Abandon host if too slow
-Anuluj połšczenie gdy transfer zbyt wolny
-Configure
-Konfiguruj
-Use proxy for ftp transfers
-Użyj proxy dla transferu przez FTP
-TimeOut
-Przekroczenie(a) czasu oczekiwania
-Persistent connections (Keep-Alive)
-Podtrzymywane poĹÄczenia (Keep-Alive)
-Reduce connection time and type lookup time using persistent connections
-Zmniejsz czas poĹÄczenia i czas sprawdzania typu dziÄki uĹźyciu podtrzymywanych poĹÄczeĹ
-Retries
-Ponowienia
-Size limit
-Ograniczenia wielkoci
-Max size of any HTML file
-Maksymalna wielkoć html
-Max size of any non-HTML file
-Maksymalna wielkoć innych
-Max site size
-Maksymalna wielkoć serwisu
-Max time
-Maksymalny czas
-Save prefs
-Zapisz opcje
-Max transfer rate
-Maksymalna szybkoć transferu
-Follow robots.txt
-Akceptuj prawa robots.txt
-No external pages
-Bez stron zewnętrznych
-Do not purge old files
-Nie wymazuj starych plików
-Accept cookies
-Akceptuj ciasteczka (cookies)
-Check document type
-Sprawd typ dokumentu
-Parse java files
-Parsuj pliki Javy
-Store ALL files in cache
-Zapisz wszystkie pliki w cache
-Tolerant requests (for servers)
-Tolerujšce żšdania (dla serwerów)
-Update hack (limit re-transfers)
-Dostrajanie uaktualnienia (limitowanie retransferów)
-URL hacks (join similar URLs)
-Triki URL
-Force old HTTP/1.0 requests (no 1.1)
-Użyj żšdań HTTP/1.0 (BEZ HTTP/1.1)
-Max connections / seconds
-Maksymalna iloć połšczeń na sekundę
-Maximum number of links
-Maksymalna liczba łącz
-Pause after downloading..
-Pauza po pobraniu
-Hide passwords
-Ukryj hasła
-Hide query strings
-Schowaj paski zapytań
-Links
-Łšcza
-Build
-Struktura
-Experts Only
-Tryb eksperta
-Flow Control
-Kontrola przepływu
-Limits
-Ograniczenia
-Browser ID
-ID przeglšdarki
-Scan Rules
-Filtry
-Spider
-Poszukiwacz (Pajšk)
-Log, Index, Cache
-Raport, indeks, cache
-Proxy
-Proxy
-MIME Types
-Typy MIME
-Do you really want to quit HTTraQt Website Copier?
-Czy naprawdę chcesz wyjć z HTTraQt Website Copier?
-Do not connect to a provider (already connected)
-Nie łšcz się z usługodawcš (jestem już połšczony)
-Do not use remote access connection
-Nie używaj połšczenia zewnętrznego
-Schedule the mirroring operation
-Zadania dla lustra (mirrora)
-Quit HTTraQt Website Copier
-Wyjd z HTTraQt Website Copier
-Back to starting page
-Z powrotem do strony startowej
-Click to start!
-Kliknij aby wystartować!
-No saved password for this connection!
-Nie zapisuj haseł dla tego połšczenia!
-Can not get remote connection settings
-Nie mogłem pobrać zdalnego ustawienia połšczenia
-Select a connection provider
-Wybierz usługodawcę z którym chcesz się połšczyć
-Start
-Start
-Please adjust connection parameters if necessary,\nthen press FINISH to launch the mirroring operation.
-Możesz teraz uruchomnić tworzenie lustra przez wcinięcie przycisku FINISH lub też zdefiniować więcej opcji połšczenia
-Save settings only, do not launch download now.
-Zapisz jedynie wybrane opcje, nie pobieraj żadnych plików
-On hold
-Opónienie
-Transfer scheduled for: (hh/mm/ss)
-Czekam do: (hh/mm/ss/)
-Start
-Start
-Connect to provider (RAS)
-Łšczę się z usługodawcš Internetu
-Connect to this provider
-Połšcz się z tym usługodawcš
-Disconnect when finished
-Zakończ połšczenie z usługodawcš po pobraniu
-Disconnect modem on completion
-Po pobraniu rozłšcz modem
-\n(Please notify us of any bug or problem)\n\nDevelopment:\nInterface (Windows): Xavier Roche\nSpider: Xavier Roche\nJavaParserClasses: Yann Philippot\n\n(C)1998-2003 Xavier Roche and other contributors\nMANY THANKS for translation tips to:\nRobert Lagadec (rlagadec@yahoo.fr)
-\n(proszę poinformować nas o jakichkolwiek błędach w działaniu programu)\n\nTwórcy:\nInterfejs(Windows): Xavier Roche\nMotor: Xavier Roche\nJavaParserClasses: Yann Philippot\n\n(C)1998-2003 Xavier Roche and other contributors\nPolska wersja językowa: Łukasz Jokiel (Opole University of Technology, Lukasz.Jokiel@po.opole.pl)
-About HTTraQt Website Copier
-O... HTTraQt Website Copier
-Please visit our Web page
-Prosimy o odwiedzenie naszej strony w Sieci
-Wizard query
-Pytania kreatora
-Your answer:
-Twoja odpowied:
-Link detected..
-Wykryłem łšcze
-Choose a rule
-Wybierz regułę
-Ignore this link
-Ignoruj to łšcze
-Ignore directory
-Ignoruj katalog
-Ignore domain
-Ignoruj domenę
-Catch this page only
-Pobierz tylko tę stronę
-Mirror site
-Lustro serwisu (mirror)
-Mirror domain
-Lustro domeny (mirror)
-Ignore all
-Ignoruj wszystko
-Wizard query
-Pytanie kreatora
-No
-Nie
-File
-Plik
-Options
-Opcje
-Log
-Raport
-Window
-Okno
-Help
-Pomoc
-Pause transfer
-Pauzuj transfer
-Exit
-Wyjcie
-Modify options
-Modyfikacja opcji
-View log
-Pokaż raport
-View error log
-Pokaż raport błędów
-View file transfers
-Pokaż transfer plików
-Hide
-Schowaj
-About HTTraQt Website Copier
-O... HTTraQt Website Copier
-Check program updates...
-Znajd nowszš wersję programu
-&amp;Toolbar
-Pasek narzędziowy
-&amp;Status Bar
-Pasek statusu
-S&amp;plit
-Podział
-File
-Plik
-Preferences
-Opcje
-Mirror
-Lustro
-Log
-Raport
-Window
-Okno
-Help
-Pomoc
-Exit
-Wyjcie
-Load default options
-Wczytaj domylne opcje
-Save default options
-Zapisz domylne opcje
-Reset to default options
-Wyczyć domylne opcje
-Load options...
-Wczytaj opcje
-Save options as...
-Zapisz opcje jako...
-Language preference...
-Wybór języka
-Contents...
-Zawartoć
-About HTTraQt...
-O... HTTraQt Website Copier
-New project\tCtrl+N
-Nowy projekt\tCtrl+N
-&amp;Open...\tCtrl+O
-&amp;Otwórz... \tCtrl+O
-&amp;Save\tCtrl+S
-Zapis&amp;z\tCtrl+S
-Save &amp;As...
-Zapisz j&amp;ako...
-&amp;Delete...
-&amp;Usuń
-&amp;Browse sites...
-&amp;Przeglądaj strony sieciowe...
-User-defined structure
-Struktura zdefiniowana przez użytkownika
-%n\tName of file without file type (ex: image)\n%N\tName of file including file type (ex: image.gif)\n%t\tFile type only (ex: gif)\n%p\tPath [without ending /] (ex: /someimages)\n%h\tHost name (ex: www.someweb.com)\n%M\tMD5 URL (128 bits, 32 ascii bytes)\n%Q\tMD5 query string (128 bits, 32 ascii bytes)\n%q\tMD5 small query string (16 bits, 4 ascii bytes)\n\n%s?\tShort name (ex: %sN)
-%n\nNazwa pliku bez typu pliku (np: image)\n%N\nNazwa wraz z typem pliku (np: image.gif)\n%t\nTyp pliku (np: .gif)\n%p\nScieżka [bez końcowego /] (np: /pewneobrazki)\n%h\nNazwa hosta (np: www.pewnyhost.com)\n%s?\n%M\tURL MD5 (128 bits, 32 ascii bytes)\n%Q\tquery string MD5 (128 bits, 32 ascii bytes)\n%q\tsmall query string MD5 (16 bits, 4 ascii bytes)\n\nKrótka wersja dla DOS (np: %sN)
-Example:\t%h%p/%n%q.%t\n-&gt;\t\tc:\\mirror\\www.someweb.com\\someimages\\image.gif
-Przykład:\n%h%p/%n%q.%t\n-&gt; \t\tc:\\mirror\\www.pewienhost.com\\pewneobrazki\\obrazek.gif
-Proxy settings
-Ustawienia proxy
-Proxy address:
-Adres proxy
-Proxy port:
-Port proxy
-Authentication (only if needed)
-Autentykacja (jeżeli wymagana)
-Login
-Login
-Password
-Hasło (pass)
-Enter proxy address here
-Tutaj podaj adres proxy
-Enter proxy port here
-Tutaj podaj port proxy
-Enter proxy login
-Tutaj podaj login proxy
-Enter proxy password
-Tutaj podaj hasło (pass) dla proxy
-Enter project name here
-Tutaj podaj nazwę projektu
-Enter saving path here
-Tutaj podaj cieżkę pod którš zostanie zapisany projekt
-Select existing project to update
-Tutaj wybierz istniejšcy projekt przeznaczony do aktualizacji
-Click here to select path
-Kliknij tutaj aby wybrać cieżkę
-Select or create a new category name, to sort your mirrors in categories
-Wybierz lub stwórz nowa kategorie, tak aby posortowac lustra w kategorie
-HTTraQt Project Wizard...
-Kreator projektu HTTraQt
-New project name:
-Nazwa nowego projektu:
-Existing project name:
-Nazwa istniejšcego projektu:
-Project name:
-Nazwa projektu:
-Base path:
-cieżka bazowa
-Project category:
-Projekt - kategoria:
-C:\\My Web Sites
-C:\\Moje Strony Web
-Type a new project name, \nor select existing project to update/resume
-Wpisz nazwę nowego projektu,\nalbo wybierz istniejšcy projekt, który chesz kontunuować/uaktualnić
-New project
-Nowy projekt
-Insert URL
-Wstaw URL
-URL:
-Adres URL:
-Authentication (only if needed)
-Autentykacja (jeżeli wymagana)
-Login
-Login
-Password
-Hasło (pass)
-Forms or complex links:
-Formularze lub skomplikowane łšcza:
-Capture URL...
-Pobierz (pochwyć) URL
-Enter URL address(es) here
-Tutaj podaj adres URL
-Enter site login
-Podaj login serwisu
-Enter site password
-Podaj hasło (pass) serwisu
-Use this capture tool for links that can only be accessed through forms or javascript code
-Użyj tego narzędzia aby pobrać łšcza, które sš dostępne tylko przez formularze lub łšcza z javascript'u
-Choose language according to preference
-Wybierz język
-Catch URL!
-Pobierz URL!
-Please set temporary browser proxy settings to the following values (Copy/Paste Proxy Address and Port).\nThen click on the Form SUBMIT button in your browser page, or click on the specific link you want to capture.
-Proszę tymczasowo ustawić proxy w Twojej przeglšdarce (lub Ustawieniach Internetowych) na następujšce: (wytnij/wstaw adres proxy oraz port).\nNastępnie w przeglšdarce, kliknij na formularzu lub kliknij łšcze, które chcesz pobrać.
-This will send the desired link from your browser to HTTraQt.
-Ta operacja przechwyci łšcze z Twojej przeglšdarki do HTTraQt'a
-ABORT
-ANULUJ
-Copy/Paste the temporary proxy parameters here
-Wytnij/wstaw tutaj tymczasowe ustawienia proxy
-Cancel
-Anuluj
-Unable to find Help files!
-Nie można znaleć plików pomocy
-Unable to save parameters!
-Zapisanie opcji niemożliwe
-Please drag only one folder at a time
-Proszę przecišgnšć tylko jeden folder
-Please drag only folders, not files
-Proszę przecišgnšć folder, a nie plik
-Please drag folders only
-Proszę przecišgnšć folder
-Select user-defined structure?
-Wybrać zdefiniowanš przez użytkownika strukturę ?
-Please ensure that the user-defined-string is correct,\notherwise filenames will be bogus!
-Upewnij się czy zdefiniowane przez użytkownika cišgi (strings) sš poprawne\nJeli tego nie zrobisz to nazwy plików będš wyglšdały bardzo dziwnie!
-Do you really want to use a user-defined structure?
-Czy naprawdę chcesz wybrać zdefiniowanš przez użytkownika strukturę?
-Too manu URLs, cannot handle so many links!!
-Zbyt dużo URLi, nie można obsłużyć tak wielu łšcz!!
-Not enough memory, fatal internal error..
-Za mało pamięci, fatalny błšd wewnętrzny...
-Unknown operation!
-Nieznana operacja!
-Add this URL?\n
-Dodać ten URL?\n
-Warning: main process is still not responding, cannot add URL(s)..
-Ostrzeżenie: główny proces cišgle nie odpowiada, nie można dodać URLi..
-Type/MIME associations
-Typ/MIME Skojarzenia
-File types:
-Typy plików:
-MIME identity:
-Tożsamoć MIME
-Select or modify your file type(s) here
-Wybierz lub zmodyfikuj tutaj swoje plik(i)
-Select or modify your MIME type(s) here
-Wybierz lub zmodyfikuj tutaj swoje typy MIME
-Go up
-Id w górę
-Go down
-Id w dół
-File download information
-Informacje o transferze plików
-Freeze Window
-Zachowaj układ okien
-More information:
-Dodatkowe informacje:
-Welcome to HTTraQt Website Copier!\n\nPlease click on the NEXT button to\n\n- start a new project\n- or resume a partial download
-Witamy w HTTraQt Website Copier!\n\nProszę wcisnš przycisk DALEJ aby\n\n- uruchomić nowy projekt\n- aby wznowić przerwany projekt
-File names with extension:\nFile names containing:\nThis file name:\nFolder names containing:\nThis folder name:\nLinks on this domain:\nLinks on domains containing:\nLinks from this host:\nLinks containing:\nThis link:\nALL LINKS
-Nazwy plików z rozszerzeniem:\nNazwy plików zawierajšce:\nTa nazwa pliku:\nNazwy folderów zawierajšce:\nTa nazwa folderu:\nŁšcza w tej domenie:\nŁšcza w domenie zawierajšce:\nŁšcza z tego hosta:\nŁšcza zawierajšce:\nTo łšcze:\nWSZYSTKIE ŁĽCZA
-Show all\nHide debug\nHide infos\nHide debug and infos
-Pokaż wszystko\nUkryj debugowanie\nUkryj informacje\nUkryj debugowanie i informacje
-Site-structure (default)\nHtml in web/,       images/other files in web/images/\nHtml in web/html,   images/other in web/images\nHtml in web/,       images/other in web/\nHtml in web/,       images/other in web/xxx, where xxx is the file extension\nHtml in web/html,   images/other in web/xxx\nSite-structure, without www.domain.xxx/\nHtml in site_name/, images/other files in site_name/images/\nHtml in site_name/html, images/other in site_name/images\nHtml in site_name/, images/other in site_name/\nHtml in site_name/, images/other in site_name/xxx\nHtml in site_name/html, images/other in site_name/xxx\nAll files in web/, with random names (gadget !)\nAll files in site_name/, with random names (gadget !)\nUser-defined structure..
-Struktura strony (domylnie))\nHtml w Web/,       obrazki/inne pliki w Web/obrazki/\nHtml na web/html,   obrazki/outros na web/imagens\nHtml na web/,       imagens/outros na web/\nHtml na web/,       imagens/outros na web/xxx, quando xxx é a extensăo do arquivo\nHtml na web/html,   imagens/outros na web/xxx\nEstrutura do site, sem www.dominio.xxx/\nHtml no nome_do_site/, imagens/outros no nome_do_site/imagens/\nHtml no nome_do_site/html, imagens/outros no nome_do_site/imagens\nHtml no nome_do_site/, imagens/outros no nome_do_site/\nHtml no nome_do_site/, imagens/outros no nome_do_site/xxx\nHtml no nome_do_site/html, imagens/outros no nome_do_site/xxx\nTodos os arquivos na web/, com nomes aleatórios (gadget !)\nTodos os arquivos no nome_do_site/, com nomes aleatórios (gadget !)\nEstrutura definida pelo usuário..
-Just scan\nStore html files\nStore non html files\nStore all files (default)\nStore html files first
-Skanuj\nZachowaj pliki html\nZachowaj pliki nie-html\nZachowaj wszystkie pliki (domylnie)\nNajpierw zachowaj pliki html
-Stay in the same directory\nCan go down (default)\nCan go up\nCan both go up &amp; down
-Pozostań w tym samym katalogu\nMoże ić w dół (domylnie)\nMoże ić w górę\nMoże ić w górę i w dół
-Stay on the same address (default)\nStay on the same domain\nStay on the same top level domain\nGo everywhere on the web
-Pozostań na tym samym adresie (domylnie)\nPozostań na tej samej domenie\nPozostań na domenie nadrzędnej\nId po całej sieci Web
-Never\nIf unknown (except /)\nIf unknown
-Nigdy\nJeli nieznane (bez /)\nJeli nieznane
-no robots.txt rules\nrobots.txt except wizard\nfollow robots.txt rules
-Ignoruj reguły robots.txt\nrobots.txt oprócz kreatora\npodšżaj za regułami robots.txt
-normal\nextended\ndebug
-normalny\nrozszerzony\ntestowy
-Download web site(s)\nDownload web site(s) + questions\nGet individual files\nDownload all sites in pages (multiple mirror)\nTest links in pages (bookmark test)\n* Continue interrupted download\n* Update existing download
-Pobierz stronę(y) Web\nPobierz stronę(y) Web + pytania\npobierz oddzielne pliki\nPobierz strony Web w stronach (wiele luster)\nTestuj łšcza na stronach (test zakładek)\n* Wznów tworzenie lustra\n* Uaktualnij lustro
-Relative URI / Absolute URL (default)\nAbsolute URL / Absolute URL\nAbsolute URI / Absolute URL\nOriginal URL / Original URL
-Relatywne URI / Absolutne URI (domyślnie)\nAbsolutne RRL / Absolutne URL\nAbsolutne URI / Absolutne URL\nOriginalne URL / Oryginalne URL
-Open Source offline browser
-Przegladarka Offline Open Source
-Website Copier/Offline Browser. Copy remote websites to your computer. Free.
-Program kopiujacy strony/Przegladarka Offline. Kopiuje strony WWW z Internetu na Twoj komputer. Darmowy.
-httrack, winhttrack, webhttrack, offline browser
-httrack, winhttrack, webhttrack, przegladarka offline.
-URL list (*.txt)
-Lista URL'i (*.txt)
-Previous
-Poprzedni
-Next
-Nastepny
-URLs
-URL'e
-Warning
-Ostrzezenie
-Your browser does not currently support javascript. For better results, please use a javascript-aware browser.
-Twoja przegladarka nie obsluguje jeszcze JavaScript. Aby lepiej wyswietlac strony uzyj przegladarki z obsluga JavaScript.
-Thank you
-Dziekuje
-You can now close this window
-Mozesz teraz zamknac to okno.
-Server terminated
-Serwer zakonczyl prace
-A fatal error has occured during this mirror
-Podczas tworzenia lustra wydarzyl sie fatalny blad.
+t000=HTTraQt
+t001=N# połšczeń
+t002=Select font size
+t003=Przekroczenie(a) czasu oczekiwania
+t004=Ponowienia
+t005=Maksymalna prędkoć transferu
+t006=Minimalna szybkoć transferu
+t007=Podtrzymywane poĹÄczenia (Keep-Alive)
+t008=Odwołaj wszelkie łšcza z hosta jeżeli ma miejsce przekroczenie czasu oczekiwanie
+t009=Odwołaj wszelkie łšcza z hosta jeżeli jest za wolny
+t010=Sprawd typ dokumentu
+t011=Poszukiwacz (Pajšk)
+t012=Akceptuj ciasteczka (cookies)
+t013=Parsuj pliki Javy
+t014=Dostrajanie uaktualnienia (limitowanie retransferów)
+t015=Triki URL
+t016=Tolerujšce żšdania (dla serwerów)
+t017=Użyj żšdań HTTP\\1.0 (BEZ HTTP\\1.1)
+t018=Identyfikacja przeglšdarki
+t019=Operation system Identity
+t020=Operation
+t021=Stopka HTML
+t022=Typ struktury (sposób w jaki łšcza sš zapisywane)
+t023=Nazwy DOSowe (8+3)
+t024=Bez stron z błędami
+t025=Bez stron zewnętrznych
+t026=Ukryj hasła
+t027=Schowaj paski zapytań
+t028=Nie wymazuj starych plików
+t029=Nazwy ISO9660 (CDROM)
+t030=Struktura
+t031=Zwykle te opcje nie powinny być modyfikowane
+t032=Główny filtr
+t033=Tryb podóżniczy (mirror)
+t034=Globalny tryb podróżniczy (mirror)
+t035=Przepisz łącza: na dostępne lokalnie (pobierane i lokalne)\\ na dostępne przez Internet (zewnętrzne i niepobierane)
+t036=Użyj cache dla uaktualnień i ponowień
+t037=Aktywacja trybu dla debuggera (winthhrack.log)
+t038=Maksymalna głębokoć lustra od pierwszych adresów
+t039=Maksymalna głębokoć tworzenia lustra dla zewnętrznych\\zakazanych adresów
+t040=Maksymalna wielkoć html
+t041=Maksymalna wielkoć innych
+t042=Ograniczenia wielkoci
+t043=Pauza po pobraniu
+t044=Maksymalny czas
+t045=Size
+t046=Maksymalna iloć połšczeń na sekundę
+t047=Maksymalna liczba łącz
+t048=Wszystkie łacza będš akceptowane\\ignorowane (odrzucone)
+t049=Pobierz pliki nie-html w pobliżu łšcza
+t050=Testuj wszystkie łšcza (nawet zabronione)
+t051=Pobierz najpierw pliki HTML
+t052=Typ\\MIME Skojarzenia
+t053=Typy plików:
+t054=Tożsamoć MIME
+t055=Adres proxy
+t056=Port proxy
+t057=Login
+t058=Hasło (pass)
+t059=Użyj proxy dla transferu przez FTP
+t060=Możesz teraz wykluczyć lub zaakceptować klika URLi lub łaczy, dzieki użyciu wildcards.\r\nMożesz użyć także spacji pomiędzy filtrami.\r\nPrzykład: +*.zip -www.*.com -www.*.edu\\cgi-bin\\*.cgi
+t061=Wybierz regułę
+t062=Podaj słowo kluczowe
+t063=Tip: Jeżeli chcesz zaakceptować wszystkie gify na stronie(nach) użyj czego w rodzaju +www.pewnastrona.com\\*.gif.\r\n(+*.gif \\ -*.gif zaakceptuje\\odrzuci WSZYSTKIE gify na WSZYSTKICH stornach)
+t064=WildCardFilters
+t065=Dodaj filtr
+t066=Wyklucz łšcza
+t067=Zaakceptuj łšcza
+t068=Zapisz wszystkie pliki w cache
+t069=Nie pobieraj lokalnie usuniętych plików
+t070=Create Log files
+t071=Utwórz indeks
+t072=Utwórz bazę słów
+t073=Nazwy plików z rozszerzeniem:\r\nNazwy plików zawierajšce:\r\nTa nazwa pliku:\r\nNazwy folderów zawierajšce:\r\nTa nazwa folderu:\r\nŁšcza w tej domenie:\r\nŁšcza w domenie zawierajšce:\r\nŁšcza z tego hosta:\r\nŁšcza zawierajšce:\r\nTo łšcze:\r\nWSZYSTKIE ŁĽCZA
+t074=Pokaż wszystko\r\nUkryj debugowanie\r\nUkryj informacje\r\nUkryj debugowanie i informacje
+t075=Struktura strony (domylnie))\r\nHtml w Web\\,       obrazki\\inne pliki w Web\\obrazki\\\r\nHtml na web\\html,   obrazki\\outros na web\\imagens\r\nHtml na web\\,       imagens\\outros na web\\\r\nHtml na web\\,       imagens\\outros na web\\xxx, quando xxx é a extensăo do arquivo\r\nHtml na web\\html,   imagens\\outros na web\\xxx\r\nEstrutura do site, sem www.dominio.xxx\\\r\nHtml no nome_do_site\\, imagens\\outros no nome_do_site\\imagens\\\r\nHtml no nome_do_site\\html, imagens\\outros no nome_do_site\\imagens\r\nHtml no nome_do_site\\, imagens\\outros no nome_do_site\\\r\nHtml no nome_do_site\\, imagens\\outros no nome_do_site\\xxx\r\nHtml no nome_do_site\\html, imagens\\outros no nome_do_site\\xxx\r\nTodos os arquivos na web\\, com nomes aleatórios (gadget !)\r\nTodos os arquivos no nome_do_site\\, com nomes aleatórios (gadget !)\r\nEstrutura definida pelo usuário..
+t076=Skanuj\r\nZachowaj pliki html\r\nZachowaj pliki nie-html\r\nZachowaj wszystkie pliki (domylnie)\r\nNajpierw zachowaj pliki html
+t077=Pozostań w tym samym katalogu\r\nMoże ić w dół (domylnie)\r\nMoże ić w górę\r\nMoże ić w górę i w dół
+t078=Pozostań na tym samym adresie (domylnie)\r\nPozostań na tej samej domenie\r\nPozostań na domenie nadrzędnej\r\nId po całej sieci Web
+t079=Nigdy\r\nJeli nieznane (bez \\)\r\nJeli nieznane
+t080=Ignoruj reguły robots.txt\r\nrobots.txt oprócz kreatora\r\npodšżaj za regułami robots.txt
+t081=normalny\r\nrozszerzony\r\ntestowy
+t082=Pobierz stronę(y) Web\r\nPobierz stronę(y) Web + pytania\r\npobierz oddzielne pliki\r\nPobierz strony Web w stronach (wiele luster)\r\nTestuj łšcza na stronach (test zakładek)\r\n* Wznów tworzenie lustra\r\n* Uaktualnij lustro
+t083=Relatywne URI \\ Absolutne URI (domyślnie)\r\nAbsolutne RRL \\ Absolutne URL\r\nAbsolutne URI \\ Absolutne URL\r\nOriginalne URL \\ Oryginalne URL
+t084=- Tryb tworzenia lustra -\r\n\r\nPodaj adres(y) w miejscu na URL.
+t085=- Tryb tworzenia lustra z kreatorem (zadaje pytania) -\r\n\r\nPodaj adres(y) w miejscu na URL.
+t086=- Tryb pobierania plików -\r\n\r\nPodaj adres(y) w miejscu na URL.
+t087=Tryb listy lustra, podaj adres(y) stron zawierajšce łšcza do lustra w miejscu na URL.
+t088=- Tryb testowania łšcz -\r\n\r\nPodaj adres(y) stron zawierajšcy łšcza do testowania w miejscu na URL.
+t089=- Uaktualnij\\Kontunuuj tryb lustra -\r\n\r\nSprawd adres(y) w miejscu na URL, a następnie wcinij przycisk Następny' i sprawd parametry.
+t090=- Kontunuuj przerwany tryb lustra -\r\n\r\nSprawd adres(y) w miejscu na URL, a następnie wcinij przycisk Następny' i sprawd parametry.
+t091=Ok
+t092=Anuluj
+t093=Wyjcie
+t094=Zamknij
+t095=Anuluj zmiany
+t096=Kliknij aby potwierdzić
+t097=Kliknij aby uzyskać pomoc
+t098=Kliknij aby wrócić
+t099=Kliknij aby kontynuować
+t100=Ukryj hasło
+t101=Zachowaj projekt
+t102=Czy zamknšć ten projekt ?
+t103=Czy usunšć ten projekt ?
+t104=Czy usunšć pusty projekt %s?
+t105=Funcja jeszcze nie zaimplementowana.
+t106=Wystšpił błšd podczas usuwania tego projektu.
+t107=Wybierz regułę dla tego filtra
+t108=Podaj słowa kluczowe dla filtra
+t109=Dodaj ten filter
+t110=Proszę podać jedno lub wiele słów kluczowych dla tej reguły
+t111=Dodaj
+t112=Filtry
+t113=Łšcza objęte tš regułš zostanš zignorowane (odrzucone):
+t114=Łšcza objęte tš regułš zostanš zaakceptowane:
+t115=Przykład:
+t116=gif\r\nZnajdzie wszystkie gify
+t117=niebieskie\r\nZnajdzie wszystkie pliki zawierajšce człon 'niebieskie', takie jak 'niebieskieniebo-maly.jpeg'
+t118=duzyplik.mov\r\nZnajdzie plik 'duzyplik.mov', ale nie 'duzyplik.mov'
+t119=cgi\r\nZnajdzie łšcza z katalogiem zawierajšcym 'cgi' takie jak '\\cgi-bin\\pewnecgi.cgi'
+t120=cgi-bin\r\nZnajdzie łšcza z katalogiem zawierajšcym 'cgi-bin', ale na przykład nie 'cgi-bin-2'
+t121=pewnastrona.com\r\nZnajdzie wszystkie łšcza takie jak www.pewnastrona.com, members.pewnastrona.com itd.
+t122=pewnastrona\r\nZnajdzie wszystkie łšcza takie jak www.pewnastrona.com, www.pewnastrona.pl, www.pewnastrona.innastrona.edu itd.
+t123=www.pewnastrona.com\r\nZnajdzie wszystkie łšcza takie jak www.pewnastrona.com\\ ... (lecz nie takie jak members.pewnastrona.com\\...)
+t124=pewnastrona\r\nZnajdzie wszystkie łacza takie jak www.pewnastrona.com\\.., www.test.abc\\mojapewnastrona\\index.html, www.test.abc\\test\\pewnastrona.html itd.
+t125=www.test.com\\test\\pewnastrona.html\r\nZnajdzie tylko łšcza typu www.test.com\\test\\pewnastrona.html. Zauważ, że należy wpisać zarówno adres (www.xxx.yyy), jak i cieżkę (\\test\\pewnastrona.html)
+t126=Dodaj filtr, który będzie ignorował (odrzucał)
+t127=Dodaj filtr, który bedzie akceptował.
+t128=Dodatkowe filtry
+t129=Cancel changes
+t130=Zapisz domylne opcje
+t131=Click to confirm
+t132=Brak raportów w %s!
+t133=Brak pliku index.html w %s!
+t134=Kliknij aby opucić HTTraQt Website Copier
+t135=Pokaż stronę startowš html
+t136=Koniec tworzenia lustra (mirroru)
+t137=Pokaż logi
+t138=Otwórz kopię strony Web
+t139=Nowy projekt
+t140=Pokaż raport o błędach i ostrzeżeniach
+t141=Pokaż raport informacyjny
+t142=Zamkinj okno z raportami
+t143=Typ informacji
+t144=Informacje
+t145=Szukaj
+t146=Znajd słowo
+t147=Raport informacyjny
+t148=Raport o błędach i ostżerzeniach
+t149=Nie moge zainicjalizowac OLE
+t150=W tym katalogu nie ma cache\r\nHTTraQt nie może znaleć żadnego przerwanego lustra (mirroru)
+t151=Połšczenie z usługodawcš było niemożliwe
+t152=odbieram
+t153=żšdam
+t154=łšczenie
+t155=szukać
+t156=Ready
+t157=gotów
+t158=waiting
+t159=błšd
+t160=Pobieram pliki...
+t161=Parsowanie pliku HTML
+t162=Czyszczę pliki...
+t163=Trwa wczytywanie cache...
+t164=Parsowanie pliku HTML (testowanie łšcz)
+t165=Pauzuję (wybierz Lustro\\Pauzuj transfer) aby kontunuować)
+t166=Paused (select [File]\\[Pause transfer] to continue)
+t167=Zatrzymywanie transferów w trakcie realizacji - Wybierz [Anuluj] aby zatrzymać teraz!
+t168=skanuję
+t169=Czekam na okrelonš godzinę aby wystartować
+t170=Transferring data..
+t171=Łšcze się z usługodawcš
+t172=Lustro czeka (%d sekund(ę)) aby wystartować
+t173=Tworzenie lustra w toku (%s, %s)
+t174=Zakończono tworzenie lustra (mirroru)
+t175=Poajwił się problem podczas tworzenia lustra\r\n
+t176=Podczas:\r\n
+t177=Jeżeli jest to wymagane sprawd logi.\r\nKliknij OK aby wyjć z HTTraQt Website Copier.\r\nDziękujemy za używanie HTTraQt !
+t178=Zakończono tworzenie lustra.\r\nKliknij OK aby wyjć z HTTraQt.\r\nSprawd logi, upewnij się, czy wszystko przebiegło dobrze.\r\nDziękujemy za używanie HTTraQt !
+t179=* * TWORZENIE LUSTRA PRZERWANE! * *\r\nObecnie wykorzystywany cache, wymagany dla jakichkolwiek operacji uaktualniajšcych zawiera jedynie dane z obecnej przerwanej sesji.\r\nPoprzedni cache może zawierać bardziej kompletne dane; jeli nie chcesz ich stracić, przywróć je i usuń obecny cache.\r\n[Uwaga: Możesz to łatwo zrobić tutaj poprzez skasowanie htscache\\new.* pliki]\r\nCzy uważasz, że poprzedni cache może zawierać bardziej kompletne informacje i czy przywrócić go ?
+t180=* * BŁĄD LUSTRA! * *\r\nHTtrack stwierdza ze obecne lustro jest puste. Jeśli było to uaktualnienie, to przywrócono poprzednią wersję lustra. Powód: Nie można było odczytać pierwszych stron lub wystąpił błąd połączenia.\r\n=&gt; Upewnij się czy strona ciągle istnieje, lub też sprawdź ustawienia proxy! &lt;=
+t181=Tip: Kliknij (Pokaż logi) aby zobaczyć informacje o błędach i ostrzeżeniach
+t182=Błšd podczas kasowania hts-cache\\new.* plik\\ów, proszę zrobić to ręcznie
+t183=Czy naprawdę chcesz wyjć z HTTraQt Website Copier?
+t184=cieżka dla raportów
+t185=Nowy projekt \\ importować ?
+t186=Wybierz działanie
+t187=Maksymalna głębokoć łšcz do skanowania
+t188=Tutaj podaj adres
+t189=Zdefiniuj dodatkowe filtry
+t190=Proxy (jeżeli wymagane)
+t191=Port proxy
+t192=Zdefiniuj ustawienia proxy
+t193=Użyj standardowego proxy HTTP jako proxy FTP
+t194=cieżka
+t195=Wybierz cieżkę
+t196=Wyjd z HTTraQt Website Copier
+t197=O... HTTraQt
+t198=Save current preferences as default values
+t199=Kliknij, aby kontynuować
+t200=Kliknij, aby zdefiniować opcję
+t201=Kliknij, aby dodać URL
+t202=Wczytaj URLe z pliku tekstowego
+t203=Opcje HTTraQt (*.opt)|*.opt|\r\n
+t204=Tekstowy plik z adresami (*.txt)|*.txt||
+t205=Nie odnaleziono pliku!
+t206=Czy naprawdę chesz zmienić nazwę projektu\\cieżkę ?
+t207=Wczytać domylne opcje użytkownika ?
+t208=Zapisać domylne opcje użytkownika ?
+t209=Wyczycić wszystkie domylne opcje ?
+t210=Witamy w HTTraQt Website Copier!
+t211=Działanie:
+t212=Maksymalna głębokoć
+t213=Maksymalna głębokoć zewnętrzna:
+t214=Filtry (odrzuć\\akceptuj łacza):
+t215=cieżki
+t216=Definiuj
+t217=Ustaw opcje
+t218=Preferencje i opcje lustra
+t219=Nazwa projektu
+t220=Dodaj URL...
+t221=Adres strony w Sieci: (URL)
+t222=Zatrzymać HTTraQt?
+t223=Hibernate
+t224=Pauzować transfer?
+t225=Pause
+t226=Zatrzymaj tworzenie lustra
+t227=Schowaj to okno do paseka systemowego
+t228=Kliknij aby pominšć łšcze lub przerwać parsowanie
+t229=Kliknij aby pominšć łšcze
+t230=Zapisanych bajtów:
+t231=Stop
+t232=Zeskanowanych łšcz:
+t233=Czas:
+t234=Połšczenia:
+t235=Uruchomione:
+t236=Schowaj
+t237=Szybkoć transferu:
+t238=POMIŃ
+t239=Informacje
+t240=Zapisane pliki:
+t241=Zaktualizowane pliki:
+t242=Błędy:
+t243=Błędy
+t244=Podczas:
+t245=Pobierz pliki nawet jeli majš obcy (zwenętrzny) adres
+t246=Przetestuj wszystkie łšcza na stronach
+t247=Spróbuj znaleć (wykryć) wszystkie łšcza
+t248=Najpeirw pobierz pliki HTML (szybsze działanie)
+t249=Wybierz strukturę lokalnego serwisu
+t250=Ustaw zdefiniowanš przez użytkownika strukturę na dysku
+t251=Nie pobieraj plików już obecnych lokalnie, z zerowš wielkociš albo wymazancyh przez użytkownika
+t252=Utwórz stronę startowš
+t253=Utwórz bazę słów występujących we wszystkich stronach HTML
+t254=Utwórz pliki z raportem o błędach i informacjach
+t255=Twórz TYLKO pliki z nazwš w formacie 8.3
+t256=Stwórz nazyw plików ISO9660 TYLKO dla CDROM
+t257=Nie zapisuj stron html z informacjš o błędzie
+t258=Wybierz typy plików, które zostanš zapisane na dysku
+t259=Wybierz katalog lustra w tym serwisie
+t260=Wybierz globalny katalog lustra w tym serwisie
+t261=Ustaw metody przepisywania URL'i dla lączy dostępnych lokalnie (pobranych) oraz łączy dostępnych przez Internet (niepobranych)
+t262=Maksymalna liczba połšczeń
+t263=Maksymalna wartoć przekroczenia czasu oczekiwania dla pliku
+t264=Maksymalna tolerowana prędkoć transferu
+t265=Maksymalna liczba ponowień jeżeli wydarzy się nie-fatalny błšd
+t266=Maksymalny rozmiar strony html
+t267=Maksymalna wielkoć pliku
+t268=Maksymalna iloć bajtów możliwych do transferu z Sieci Web
+t269=Zrób pauzę po sicšgnięciu takiej iloci bajtów
+t270=Maksymalny czas dla lustra
+t271=Maksymalna iloć połšczeń na sekundę (zapobiwga przecšżeniu serwera)
+t272=Maksymalna liczba łącz jakie mogą być przetestowane (zapisanych może być więcej!)
+t273=Stopka do umieszczenia w każdym pliku HTML
+t274=Z powrotem do strony startowej
+t275=Save current preferences as default values
+t276=Click to continue
+t277=Kliknij, aby anulować zmiany
+t278=Dostosuj się do praw robotów (robots) na serwisie
+t279=Strony zewnętrzne (niepobrane) będš połšczone do stron z błędami
+t280=Nie wymazuj starych plików po uaktualnieniu
+t281=Zaakceptować wysłane ciasteczka (cookies)?
+t282=Sprawdzać typy dokumentów jeżeli sš nieznane?
+t283=Parsować aplety Javy aby odnaleć zawarte w nich pliki do pobrania ?
+t284=Zmu do zapisania plików w cache a nie tylko w plikach HTML
+t285=Raportujj typ plików jeżeli został wygenerowany
+t286=Utwórz plik dla debuggera
+t287=Spróbuj ominšć pewne błędy (bugs) serwera dzięki użyciu niestandardowych żšdań
+t288=Użyj trybu zgodnoci z starszym standardem HTTP\\1.0 (ogranicza moc silnika programu)
+t289=Próba ograniczenia powtórnych transferów dzięki kilku trikom (test wielkości pliku)
+t290=Spróbuj ogranicznyc ilosc lacz poprzez  pomijanie podobnych URL'i (www.foo.com==foo.com, http=https ..)
+t291=Zapisuj zewnętrzne łacza bez login\\hasło
+t292=Zapisuj wewnętrzne łšcza bez paska wyszukiwania
+t293=Próbuj pozyskać wszystkie łšcza (nawet te w nieznaych tag'ach\\kodzie)
+t294=Użyj cache dla uaktualnień
+t295=Raportuj pobrane pliki
+t296=Primary Scan Rule
+t297=Kontrola przepływu
+t298=Ograniczenia
+t299=Identyfikacja
+t300=Gdy błšd, porzuć hosta
+t301=Anuluj połšczenie gdy transfer zbyt wolny
+t302=Konfiguruj
+t303=Zmniejsz czas poĹÄczenia i czas sprawdzania typu dziÄki uĹźyciu podtrzymywanych poĹÄczeĹ
+t304=Maksymalna wielkoć serwisu
+t305=Zapisz opcje
+t306=Save
+t307=Maksymalna szybkoć transferu
+t308=Akceptuj prawa robots.txt
+t309=Łšcza
+t310=Tryb eksperta
+t311=Kontrola przepływu
+t312=ID przeglšdarki
+t313=Scan Rules
+t314=Raport, indeks, cache
+t315=Proxy
+t316=Typy MIME
+t317=Nie łšcz się z usługodawcš (jestem już połšczony)
+t318=Nie używaj połšczenia zewnętrznego
+t319=Zadania dla lustra (mirrora)
+t320=Kliknij aby wystartować!
+t321=Nie zapisuj haseł dla tego połšczenia!
+t322=Nie mogłem pobrać zdalnego ustawienia połšczenia
+t323=Wybierz usługodawcę z którym chcesz się połšczyć
+t324=Start
+t325=Możesz teraz uruchomnić tworzenie lustra przez wcinięcie przycisku FINISH lub też zdefiniować więcej opcji połšczenia
+t326=Zapisz jedynie wybrane opcje, nie pobieraj żadnych plików
+t327=Opónienie
+t328=Shutdown
+t329=Czekam do: (hh\\mm\\ss\\)
+t330=Łšczę się z usługodawcš Internetu
+t331=Połšcz się z tym usługodawcš
+t332=Zakończ połšczenie z usługodawcš po pobraniu
+t333=Po pobraniu rozłšcz modem
+t334=\r\n(proszę poinformować nas o jakichkolwiek błędach w działaniu programu)\r\n\r\nTwórcy:\r\nInterfejs(Windows): Xavier Roche\r\nMotor: Xavier Roche\r\nJavaParserClasses: Yann Philippot\r\n\r\n(C)1998-2003 Xavier Roche and other contributors\r\nPolska wersja językowa: Łukasz Jokiel (Opole University of Technology, Lukasz.Jokiel@po.opole.pl)
+t335=O... HTTraQt Website Copier
+t336=Prosimy o odwiedzenie naszej strony w Sieci
+t337=Pytanie kreatora
+t338=Twoja odpowied:
+t339=Wykryłem łšcze
+t340=Wybierz regułę
+t341=Ignoruj to łšcze
+t342=Ignoruj katalog
+t343=Ignoruj domenę
+t344=Pobierz tylko tę stronę
+t345=Lustro serwisu (mirror)
+t346=Lustro domeny (mirror)
+t347=Ignoruj wszystko
+t348=Wizard query
+t349=Nie
+t350=Opcje
+t351=Pauzuj transfer
+t352=Modyfikacja opcji
+t353=Pokaż raport
+t354=Pokaż raport błędów
+t355=Pokaż transfer plików
+t356=Znajd nowszš wersję programu
+t357=Pasek narzędziowy
+t358=Pasek statusu
+t359=Podział
+t360=Plik
+t361=Progress
+t362=Opcje
+t363=Lustro
+t364=Raport
+t365=Okno
+t366=Pomoc
+t367=Wczytaj domylne opcje
+t368=Zapisz domylne opcje
+t369=Wyczyć domylne opcje
+t370=Wczytaj opcje
+t371=Zapisz opcje jako...
+t372=Wybór języka
+t373=Zawartoć
+t374=O... HTTraQt Website Copier
+t375=Nowy projekt\tCtrl+N
+t376=&amp;Otwórz... \tCtrl+O
+t377=Zapis&amp;z\tCtrl+S
+t378=Zapisz j&amp;ako...
+t379=&amp;Usuń
+t380=&amp;Przeglądaj strony sieciowe...
+t381=Struktura zdefiniowana przez użytkownika
+t382=%n\r\nNazwa pliku bez typu pliku (np: image)\r\n%N\r\nNazwa wraz z typem pliku (np: image.gif)\r\n%t\r\nTyp pliku (np: .gif)\r\n%p\r\nScieżka [bez końcowego \\] (np: \\pewneobrazki)\r\n%h\r\nNazwa hosta (np: www.pewnyhost.com)\r\n%s?\r\n%M\tURL MD5 (128 bits, 32 ascii bytes)\r\n%Q\tquery string MD5 (128 bits, 32 ascii bytes)\r\n%q\tsmall query string MD5 (16 bits, 4 ascii bytes)\r\n\r\nKrótka wersja dla DOS (np: %sN)
+t383=Przykład:\r\n%h%p\\%n%q.%t\r\n-&gt; \t\t\\home\\karbofos\\mirror\\www.pewienhost.com\\pewneobrazki\\obrazek.gif
+t384=Ustawienia proxy
+t385=Autentykacja (jeżeli wymagana)
+t386=Tutaj podaj adres proxy
+t387=Tutaj podaj port proxy
+t388=Tutaj podaj login proxy
+t389=Tutaj podaj hasło (pass) dla proxy
+t390=Tutaj podaj nazwę projektu
+t391=Tutaj podaj cieżkę pod którš zostanie zapisany projekt
+t392=Tutaj wybierz istniejšcy projekt przeznaczony do aktualizacji
+t393=Kliknij tutaj aby wybrać cieżkę
+t394=Wybierz lub stwórz nowa kategorie, tak aby posortowac lustra w kategorie
+t395=Kreator projektu HTTraQt
+t396=Nazwa nowego projektu:
+t397=Nazwa istniejšcego projektu:
+t398=Nazwa projektu:
+t399=cieżka bazowa
+t400=Projekt - kategoria:
+t401=\\home\\karbofos\\Moje Strony Web
+t402=Wpisz nazwę nowego projektu,\r\nalbo wybierz istniejšcy projekt, który chesz kontunuować\\uaktualnić
+t403=Nowy projekt
+t404=Wstaw URL
+t405=Adres URL:
+t406=Authentication (only if needed)
+t407=Formularze lub skomplikowane łšcza:
+t408=Pobierz (pochwyć) URL
+t409=Tutaj podaj adres URL
+t410=Podaj login serwisu
+t411=Podaj hasło (pass) serwisu
+t412=Użyj tego narzędzia aby pobrać łšcza, które sš dostępne tylko przez formularze lub łšcza z javascript'u
+t413=Wybierz język
+t414=Pobierz URL!
+t415=Proszę tymczasowo ustawić proxy w Twojej przeglšdarce (lub Ustawieniach Internetowych) na następujšce: (wytnij\\wstaw adres proxy oraz port).\r\nNastępnie w przeglšdarce, kliknij na formularzu lub kliknij łšcze, które chcesz pobrać.
+t416=Ta operacja przechwyci łšcze z Twojej przeglšdarki do HTTraQt'a
+t417=ANULUJ
+t418=Wytnij\\wstaw tutaj tymczasowe ustawienia proxy
+t419=Nie można znaleć plików pomocy
+t420=Zapisanie opcji niemożliwe
+t421=Proszę przecišgnšć tylko jeden folder
+t422=Proszę przecišgnšć folder, a nie plik
+t423=Proszę przecišgnšć folder
+t424=Wybrać zdefiniowanš przez użytkownika strukturę ?
+t425=Upewnij się czy zdefiniowane przez użytkownika cišgi (strings) sš poprawne\r\nJeli tego nie zrobisz to nazwy plików będš wyglšdały bardzo dziwnie!
+t426=Czy naprawdę chcesz wybrać zdefiniowanš przez użytkownika strukturę?
+t427=Zbyt dużo URLi, nie można obsłużyć tak wielu łšcz!!
+t428=Za mało pamięci, fatalny błšd wewnętrzny...
+t429=Nieznana operacja!
+t430=Dodać ten URL?\r\n
+t431=Ostrzeżenie: główny proces cišgle nie odpowiada, nie można dodać URLi..
+t432=Wybierz lub zmodyfikuj tutaj swoje plik(i)
+t433=Wybierz lub zmodyfikuj tutaj swoje typy MIME
+t434=Id w górę
+t435=Id w dół
+t436=Informacje o transferze plików
+t437=Zachowaj układ okien
+t438=Dodatkowe informacje:
+t439=Witamy w HTTraQt Website Copier!\r\n\r\nProszę wcisnš przycisk DALEJ aby\r\n\r\n- uruchomić nowy projekt\r\n- aby wznowić przerwany projekt
+t440=Przegladarka Offline Open Source
+t441=Program kopiujacy strony\\Przegladarka Offline. Kopiuje strony WWW z Internetu na Twoj komputer. Darmowy.
+t442=httrack, httraqt, webhttrack, przegladarka offline.
+t443=Lista URL'i (*.txt)
+t444=Poprzedni
+t445=Nastepny
+t446=URL'e
+t447=Ostrzezenie
+t448=Twoja przegladarka nie obsluguje jeszcze JavaScript. Aby lepiej wyswietlac strony uzyj przegladarki z obsluga JavaScript.
+t449=Dziekuje
+t450=Mozesz teraz zamknac to okno.
+t451=Serwer zakonczyl prace
+t452=Podczas tworzenia lustra wydarzyl sie fatalny blad.
+t453=Wrong URL(s)!
+t454=How You can thank a developer:
+t455=Share the link to this program or to this project
+t456=Report to developer about bugs or mistakes in the program
+t457=Donate
+t458=\r\n(Please notify us of any bug or problem)\r\n\r\nDevelopment:\r\nInterface (Windows): Xavier Roche\r\nInterface (Qt4\\Qt5 based): Eduard Kalinowski\r\nSpider: Xavier Roche\r\nJavaParserClasses: Yann Philippot\r\n\r\n(C)1998-2003 Xavier Roche and other contributors\r\nMANY THANKS for translation tips to:\r\nRobert Lagadec (rlagadec@yahoo.fr)
+t459=Get from the clipboard
+t460=Documents
+t461=Archives
+t462=Images
+t463=Multimedia
+t464=Open new GUI
+t465=Browse exists projects
+t466=Step by step...
+t467=To the project page...
+t468=About HTTraQt Website Copier...
+t469=About Qt
+t470=Question
+t471=Open File
+t472=No URL!
+t473=The URL list is not complete!
+t474=File error
+t475=remove
+t476=are you sure?
+t477=Any subdirectory not empty!
+t478=Save File
+t479=&amp;Language
+t480=Stop?
+t481=No directory
+t482=Creating error
+t483=Can not create directory!
+t484=No project
+t485=Waiting for specific hour to start
+t486=Mirror waiting [%d seconds]
+t487=Error
+t488=Yes
+t489=Build top Index
+t490=Units
+t491=Open
+t492=PC off when finished
+t493=Shutdown counter (minutes)
+t494=Make or correct translation

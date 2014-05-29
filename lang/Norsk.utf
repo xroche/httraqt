@@ -10,921 +10,498 @@ LANGUAGE_CHARSET
 UTF-8
 LANGUAGE_WINDOWSID
 Norwegian (Nynorsk)
-Ok
-Ok
-Cancel
-Avbryt
-Exit
-Avslutt
-Close
-Lukk
-Cancel changes
-Angre endringer
-Click to confirm
-Klikk for å bekrefte
-Click to get help!
-Klikk her for å få hjelp!
-Click to return to previous screen
-Klikk for å gå tilbake til forrige skjerm
-Click to go to next screen
-Klikk for å gå til neste skjerm
-Hide password
-Skjul passord
-Save project
-Lagre prosjekt
-Close current project?
-Vil du lukke prosjektet?
-Delete this project?
-Vil du slette dette prosjektet?
-Delete empty project %s?
-Vil du slette det tomme prosjektet %s?
-Action not yet implemented
-Denne funksjonen er ikke utviklet enda
-Error deleting this project
-Kunne ikke slette prosjektet
-Select a rule for the filter
-Velg en regel for dette filteret
-Enter keywords for the filter
-Skriv inn nøkkelord for dette filteret
-Cancel
-Avbryt
-Add this rule
-Legg til regel
-Please enter one or several keyword(s) for the rule
-Skriv inn et eller flere nøkkelord for denne regelen
-Add Scan Rule
-Legg til søkeregel
-Criterion
-Kriterier
-String
-Streng
-Add
-Legg til
-Scan Rules
-Søkeregler
-Use wildcards to exclude or include URLs or links.\nYou can put several scan strings on the same line.\nUse spaces as separators.\n\nExample: +*.zip -www.*.com -www.*.edu/cgi-bin/*.cgi
-Bruk jokertegn (* og ?) for å ekskludere eller inkludere URLer eller linker.\nDu kan sette inn flere søkeregler på samme linje.\nBruk mellomrom som separatortegn.\n\nEksempel: +*.zip -www.*.com -www.*.edu/cgi-bin/*.cgi
-Exclude links
-Ekskluder link(er)
-Include link(s)
-Inkluder link(er)
-Tip: To have ALL GIF files included, use something like +www.someweb.com/*.gif. \n(+*.gif / -*.gif will include/exclude ALL GIFs from ALL sites)
-Tips: For å inkludere ALLE GIF-filer, skriv noe sånt som +www.someweb.com/*.gif. \n(+*.gif / -*.gif inkluderer/ekskluderer ALLE GIF-filer fra ALLE sider)
-Save prefs
-Lagre innstillinger
-Matching links will be excluded:
-Følgende matchende linker vil bli utelukket:
-Matching links will be included:
-Følgende matchende linker vil bli inkludert:
-Example:
-Eksempel:
-gif\nWill match all GIF files
-gif\nMatcher alle GIF-filer
-blue\nWill find all files with a matching 'blue' sub-string such as 'bluesky-small.jpeg'
-blue\nFinner alle filer med matchende tekst. Skriver du f.eks. 'blue' lastes 'bluesky-small.jpeg' ned.
-bigfile.mov\nWill match the file 'bigfile.mov', but not 'bigfile2.mov'
-bigfile.mov\nFinner filen 'bigfile.mov', men ikke 'bigfile2.mov'
-cgi\nWill find links with folder name matching sub-string 'cgi' such as /cgi-bin/somecgi.cgi
-cgi\nFinner linker med mappenavn som matcher tekststrengen 'cgi', f.eks. /cgi-bin/somecgi.cgi
-cgi-bin\nWill find links with folder name matching whole 'cgi-bin' string (but not cgi-bin-2, for example)
-cgi-bin\nFinner linker med mappenavn som matcher hele 'cgi-bin'-strengen (men ikke cgi-bin-2, for eksempel)
-someweb.com\nWill find links with matching sub-string such as www.someweb.com, private.someweb.com etc.
-someweb.com\nFinner linker med matchende tekststreng, som f.eks www.someweb.com, private.someweb.com osv.
-someweb\nWill find links with matching folder sub-string such as www.someweb.com, www.someweb.edu, private.someweb.otherweb.com etc.
-someweb\nFinner linker med mappenavn som matcher tekststrengen 'someweb', for eksempel www.someweb.com, www.someweb.no, private.someweb.otherweb.com osv.
-www.someweb.com\nWill find links matching whole 'www.someweb.com' sub-string (but not links such as private.someweb.com/..)
-www.someweb.com\nFinner linker som matcher hele 'www.someweb.com'-strengen (men ikke linker som f.eks private.someweb.com/.. osv.)
-someweb\nWill find any links with matching sub-string such as www.someweb.com/.., www.test.abc/fromsomeweb/index.html, www.test.abc/test/someweb.html etc.
-someweb\nFinner alle linker med matchende tekststreng, som for eksempel www.someweb.com/.., www.test.abc/fromsomeweb/index.html, www.test.abc/test/someweb.html osv.
-www.test.com/test/someweb.html\nWill only find the 'www.test.com/test/someweb.html' file. Note that you have to type the complete path (URL + site path)
-www.test.com/test/someweb.html\nFinner bare filen 'www.test.com/test/someweb.html'. Legg merke til at du må skrive hele adressen (URL + mappenavn)
-All links will match
-Alle linker matcher
-Add exclusion filter
-Legg til ekskluderingsfilter
-Add inclusion filter
-Legg til inkluderingsfilter
-Existing filters
-Eksisterende filtre
-Cancel changes
-Angre endringer
-Save current preferences as default values
-Lagre nåværende innstillinger som standardinnstillinger
-Click to confirm
-Klikk for å bekrefte
-No log files in %s!
-Det finnes ingen logg-filer i %s!
-No 'index.html' file in %s!
-Det finnes ingen 'index.html'-fil i %s!
-Click to quit HTTraQt Website Copier
-Klikk for å avslutte HTTraQt Website Copier
-View log files
-Vis logg-filer
-Browse HTML start page
-Vis HTML-startside
-End of mirror
-Kopieringen er fullført
-View log files
-Vis logg-filer
-Browse Mirrored Website
-Vis den kopierte websiden
-New project...
-Nytt prosjekt...
-View error and warning reports
-Vis feil- og advarselsrapporter
-View report
-Vis rapport
-Close the log file window
-Lukk loggvinduet
-Info type:
-Informasjonstype:
-Errors
-Feil
-Infos
-Informasjon
-Find
-Søk
-Find a word
-Søk etter et ord
-Info log file
-Informasjonslogg
-Warning/Errors log file
-Advarsels- og feillogg
-Unable to initialize the OLE system
-Kan ikke starte OLE-systemet
-HTTraQt could not find any interrupted download file cache in the specified folder!
-HTTraQt kunne ikke finne noen avbrutte nedlastninger i den angitte mappen!
-Could not connect to provider
-Kunne ikke koble til leverandør
-receive
-mottar
-request
-tillatelse
-connect
-kobler til
-search
-søker
-ready
-klar
-error
-feil
-Receiving files..
-Mottar filer...
-Parsing HTML file..
-Overfører HTML-fil...
-Purging files..
-Sletter filer...
-Loading cache in progress..
-
-Parsing HTML file (testing links)..
-Overfører HTML-fil (tester linker)...
-Pause - Toggle [Mirror]/[Pause download] to resume operation
-Pause - Velg [Kopier]/[Pause nedlasting] for å fortsette nedlastingen
-Finishing pending transfers - Select [Cancel] to stop now!
-Avslutter aktive nedlastinger - velg [Avbryt] for å avslutte nå!
-scanning
-søker
-Waiting for scheduled time..
-Venter på planlagt tidspunkt...
-Connecting to provider
-Kobler til leverandør
-[%d seconds] to go before start of operation
-[%d sekunder] til start
-Site mirroring in progress [%s, %s]
-Kopiering pågår [%s, %s]
-Site mirroring finished!
-Kopieringen er fullført!
-A problem occured during the mirroring operation\n
-Et problem oppsto under kopieringen\n
-\nDuring:\n
-\nUnder:\n
-\nSee the log file if necessary.\n\nClick FINISH to quit HTTraQt Website Copier.\n\nThanks for using HTTraQt!
-\nVis loggen hvis nødvendig.\n\nKlikk på AVSLUTT for å avslutte HTTraQt Website Copier.\n\nTakk for at du brukte HTTraQt!
-Mirroring operation complete.\nClick Exit to quit HTTraQt.\nSee log file(s) if necessary to ensure that everything is OK.\n\nThanks for using HTTraQt!
-Kopieringen er fullført.\nKlikk AVSLUTT for å avslutte HTTraQt.\nVis loggfil(er) vis det er nødvendig, for å sjekke at alt er OK.\n\nTakk for at du brukte HTTraQt!
-* * MIRROR ABORTED! * *\nThe current temporary cache is required for any update operation and only contains data downloaded during the present aborted session.\nThe former cache might contain more complete information; if you do not want to lose that information, you have to restore it and delete the current cache.\n[Note: This can easily be done here by erasing the hts-cache/new.* files]\n\nDo you think the former cache might contain more complete information, and do you want to restore it?
-* * KOPIERINGEN ER AVBRUTT! * *\nDen nåværende midlertidige cachen er obligatorisk for alle oppdateringsoperasjoner, og inneholder bare data fra den siste avbrutte kopieringsprosessen.\nDen tidligere cachen kan inneholde fyldigere informasjon; hvis du ønsker å beholde den informasjonen må du gjenopprette den og slette den aktuelle cachen.\n[OBS: Dette kan lettest gjøres ved å slette alle 'hts-cache/new.*'-filer]\n\nTror du den tidligere cache-filen kanskje inneholder fyldigere informasjon, og vil du gjenopprette den?
-* * MIRROR ERROR! * *\nHTTraQt has detected that the current mirror is empty. If it was an update, the previous mirror has been restored.\nReason: the first page(s) either could not be found, or a connection problem occured.\n=&gt; Ensure that the website still exists, and/or check your proxy settings! &lt;=
-* * KOPIERINGSFEIL! * *\nHttrack har oppdaget at den gjeldende websiden er tom. Hvis du var i gang med å oppdatere enn kopi, vil det gamle innholdet bli gjenopprettet.\nMulig årsak: Den første siden kunne enten ikke finnes, eller det oppstod et problem med forbindelsen.\n=&gt; Kontroller at websiden fremdeles finnes, og/eller sjekk proxy-innstillingene dine! &lt;=
-\n\nTip: Click [View log file] to see warning or error messages
-\n\nTips: Klikk på [Vis loggfil] for å se advarsler og feilmeldinger
-Error deleting a hts-cache/new.* file, please do it manually
-Det oppstod en feil ved sletting av hts-cache/new.*-filen. Prøv å slett filen manuelt.
-Do you really want to quit HTTraQt Website Copier?
-Vil du virkelig avslutte HTTraQt Website Copier?
-- Mirroring Mode -\n\nEnter address(es) in URL box
-- Kopiering av webside -\n\nSkriv adressen(e) i URL-feltet
-- Interactive Wizard Mode (questions) -\n\nEnter address(es) in URL box
-- Interaktiv guide (spørsmål) -\n\nSkriv inn adressen(e) i URL-feltet
-- File Download Mode -\n\nEnter file address(es) in URL box
-- Filnedlasting -\n\nSkriv inn filen(e)s adresse(r) i URL-feltet
-- Link Testing Mode -\n\nEnter Web address(es) with links to test in URL box
-- Linktest -\n\nSkriv inn webadressen(e) du vil teste i URL-feltet
-- Update Mode -\n\nVerify address(es) in URL box, check parameters if necessary then click on 'NEXT' button
-- Oppdatering -\n\nBekreft adressen(e) i URL-feltet, sjekk eventuelt om innstillingene er riktige og trykk deretter på 'NESTE'
-- Resume Mode (Interrupted Operation) -\n\nVerify address(es) in URL box, check parameters if necessary then click on 'NEXT' button
-- Fortsett kopiering (hvis kopieringen ble avbrutt) -\n\nBekreft adressen(e) i URL-feltet, sjekk eventuelt om innstillingene er riktige og trykk deretter på 'NESTE'
-Log files Path
-Plassering av loggfil
-Path
-Bane
-- Links List Mode -\n\nUse URL box to enter address(es) of page(s) containing links to mirror
-- Linkliste -\n\nBruk URL-feltet til å angi adresse(r) på sider som inneholder linker som skal kopieres.
-New project / Import?
-Nytt prosjekt / importer prosjekt?
-Choose criterion
-Velg kriterier
-Maximum link scanning depth
-Maximum søkedybde på linker
-Enter address(es) here
-Skriv inn adressen(e) her
-Define additional filtering rules
-Velg ytterligere filtreringsregler
-Proxy Name (if needed)
-Proxy-navn (om nødvendig)
-Proxy Port
-Proxy-port
-Define proxy settings
-Velg proxy-innstillinger
-Use standard HTTP proxy as FTP proxy
-Bruk standard HTTP-proxy som FTP-proxy
-Path
-Bane
-Select Path
-Velg bane
-Path
-Bane
-Select Path
-Velg bane
-Quit HTTraQt Website Copier
-Avslutt HTTraQt Website Copier
-About HTTraQt
-Om HTTraQt
-Save current preferences as default values
-Lagre nåværende innstillinger som standardinnstillinger
-Click to continue
-Klikk for å fortsette
-Click to define options
-Klikk for å velge innstillinger
-Click to add a URL
-Klikk for å legge til en URL
-Load URL(s) from text file
-Hent URL(er) fra tekstfil
-HTTraQt preferences (*.opt)|*.opt||
-HTTraQt-innstillinger (*.opt)|*.opt||
-Address List text file (*.txt)|*.txt||
-Adresseliste (tekstfil) (*.txt)|*.txt||
-File not found!
-Finner ikke filen!
-Do you really want to change the project name/path?
-Vil du virkelig endre prosjektets navn / plassering?
-Load user-default options?
-Åpne egendefinerte innstillinger?
-Save user-default options?
-Lagre egendefinerte innstillinger?
-Reset all default options?
-Nullstill alle standardinnstillinger?
-Welcome to HTTraQt!
-Velkommen til HTTraQt!
-Action:
-Handling:
-Max Depth
-Maksimum dybde
-Maximum external depth:
-Maksimum ekstern dybde:
-Filters (refuse/accept links) :
-Filtre (ekskluder/inkluder linker):
-Paths
-Baner
-Save prefs
-Lagre innstillinger
-Define..
-Definer...
-Set options..
-Velg innstillinger...
-Preferences and mirror options:
-Instillinger og kopieringsvalg:
-Project name
-Prosjektnavn
-Add a URL...
-Legg til en URL...
-Web Addresses: (URL)
-Webadresser: (URL)
-Stop HTTraQt?
-Stopp HTTraQt?
-No log files in %s!
-%s inneholder ingen loggfiler!
-Pause Download?
-Pause kopieringen?
-Stop the mirroring operation
-Stopp kopieringsprosessen
-Minimize to System Tray
-Minimer til systemlinjen
-Click to skip a link or stop parsing
-Klikk for å hoppe over en link eller stoppe overføringen
-Click to skip a link
-Klikk for å hoppe over en link
-Bytes saved
-Bytes nedlastet
-Links scanned
-Gjennomsøkte linker
-Time:
-Tid:
-Connections:
-Tilkoblinger:
-Running:
-Kjører:
-Hide
-Minimer
-Transfer rate
-Overføringshastighet
-SKIP
-HOPP OVER
-Information
-Informasjon
-Files written:
-Kopierte filer:
-Files updated:
-Oppdaterte filer:
-Errors:
-Feil:
-In progress:
-Arbeider:
-Follow external links
-Følg eksterne linker
-Test all links in pages
-Test alle linker på siden
-Try to ferret out all links
-Prøv å utvide alle linker
-Download HTML files first (faster)
-Last ned HTML-filer først (raskere)
-Choose local site structure
-Velg lokal sidestruktur
-Set user-defined structure on disk
-Velg brukerdefinert sidestruktur på disken
-Use a cache for updates and retries
-Bruk cache til oppdateringer og oppdateringsforsøk
-Do not update zero size or user-erased files
-Ikke oppdater tomme filer eller filer slettet av bruker
-Create a Start Page
-Opprett en startside
-Create a word database of all html pages
-Opprett en ord-database over alle HTML-sider
-Create error logging and report files
-Opprett feillogging og rapporter
-Generate DOS 8-3 filenames ONLY
-Lag filnavn KUN i DOS 8-3-format
-Generate ISO9660 filenames ONLY for CDROM medias
-Lag filnavn i ISO9660-format KUN for CD-ROM
-Do not create HTML error pages
-Ikke opprett HTML-feilmeldinger
-Select file types to be saved to disk
-Velg filtyper som skal kopieres
-Select parsing direction
-Velg overføringsretning
-Select global parsing direction
-Velg global overføringsretning
-Setup URL rewriting rules for internal links (downloaded ones) and external links (not downloaded ones)
-Velg regler for omskrivning av URL for interne linker (nedlastede linker) og eksterne linker (ikke nedlastede)
-Max simultaneous connections
-Maksimum antall samtidige forbindelser
-File timeout
-Fil time-out
-Cancel all links from host if timeout occurs
-Avbryt alle linker fra vert hvis time-out oppstår
-Minimum admissible transfer rate
-Minimum akseptabel overføringshastighet
-Cancel all links from host if too slow
-Avbryt alle linker fra vert hvis overføringen er for langsom
-Maximum number of retries on non-fatal errors
-Maksimalt antall forsøk på ikke-fatale feil
-Maximum size for any single HTML file
-Maksimum filstørrelse for en enkelt HTML-fil
-Maximum size for any single non-HTML file
-Maksimum filstørrelse for en enkelt ikke-HTML-fil
-Maximum amount of bytes to retrieve from the Web
-Maksimum antall bytes som hentes fra internett
-Make a pause after downloading this amount of bytes
-Pause kopieringen når så mange bytes har blitt lastet ned:
-Maximum duration time for the mirroring operation
-Maksimal overføringstid på kopieringsprosessen
-Maximum transfer rate
-Maksimum overføringshastighet
-Maximum connections/seconds (avoid server overload)
-Maksimum antall forbindelser/sekunder (for å unngå overbelastning av serveren)
-Maximum number of links that can be tested (not saved!)
-Maksimalt antall linker som kan testes (ikke lagret!)
-Browser identity
-Nettleser-identitet
-Comment to be placed in each HTML file
-Sett inn kommentar i alle HTML-filer
-Back to starting page
-Tilbake til startside
-Save current preferences as default values
-Lagre nåværende innstillinger som standardinnstillinger
-Click to continue
-Klikk for å fortsette
-Click to cancel changes
-Klikk for å angre endringer
-Follow local robots rules on sites
-Følg lokale robots-regler på websiden
-Links to non-localised external pages will produce error pages
-Linker til eksterne sider som ikke finnes vil opprette en feilside
-Do not erase obsolete files after update
-Ikke slett unødvendige filer etter oppdatering
-Accept cookies?
-Aksepter informasjonskapsler (cookies)?
-Check document type when unknown?
-Sjekk dokumenttypen hvis ukjent?
-Parse java applets to retrieve included files that must be downloaded?
-Overfør java-appleter sammen med inkluderte filer som skal lastes ned?
-Store all files in cache instead of HTML only
-Lagre alle filer i cache i stedet for bare HTML
-Log file type (if generated)
-Loggfiltype (hvis den opprettes)
-Maximum mirroring depth from root address
-Maksimum kopieringsdybde fra rotadressen (root)
-Maximum mirroring depth for external/forbidden addresses (0, that is, none, is the default)
-Maksimum kopieringsdybde for eksterne/forbudte adresser (0, altså ingen, er standard)
-Create a debugging file
-Opprett en feilfinningsfil
-Use non-standard requests to get round some server bugs
-Bruk ikke-standarde forespørsler for å unngå serverfeil
-Use old HTTP/1.0 requests (limits engine power!)
-Bruk gamle HTTP/1.0-forespørsler (begrenser effektiviteten!)
-Attempt to limit retransfers through several tricks (file size test..)
-Prøv å begrense gjentakelser av samme overføring ved å bruke spesielle 'triks' (f.eks å teste filstørrelsen)
-Attempt to limit the number of links by skipping similar URLs (www.foo.com==foo.com, http=https ..)
-
-Write external links without login/password
-Skriv eksterne linker uten brukernavn/passord
-Write internal links without query string
-Skriv interne linker uten å spørre
-Get non-HTML files related to a link, eg external .ZIP or pictures
-Hent ikke-HTML-filer relatert til linker, f.eks eksterne .ZIP-filer eller bilder
-Test all links (even forbidden ones)
-Test alle linker (også forbudte linker)
-Try to catch all URLs (even in unknown tags/code)
-Prøv å kopiere alle URLer (selv i ukjente tags / ukjent kode)
-Get HTML files first!
-Kopier HTML-filer først!
-Structure type (how links are saved)
-Angi struktur (hvordan linker lagres)
-Use a cache for updates
-Bruk cache til oppdateringer
-Do not re-download locally erased files
-Ikke last ned filer som er slettet av bruker på nytt
-Make an index
-Opprett en forside
-Make a word database
-Opprett en ord-database
-Log files
-Loggfiler
-DOS names (8+3)
-DOS-filnavn (8+3)
-ISO9660 names (CDROM)
-ISO9660-filnavn (CD-ROM)
-No error pages
-Ingen feilsider
-Primary Scan Rule
-Primær søkeregel
-Travel mode
-Søkemetode
-Global travel mode
-Global reisemetode
-These options should be modified only exceptionally
-Disse innstillingene bør bare endres hvis noe ikke virker, og kun av eksperter :)
-Activate Debugging Mode (winhttrack.log)
-Aktiver feilsøking (winhttrack.log)
-Rewrite links: internal / external
-Skriv linker om igjen: internt / eksternt
-Flow control
-Flow-kontroll
-Limits
-Begrensninger
-Identity
-Identitet
-HTML footer
-HTML-fotnote
-N# connections
-Antall forbindelser
-Abandon host if error
-Forlat verten hvis det oppstår feil
-Minimum transfer rate
-Minimum overføringshastighet
-Abandon host if too slow
-Forlat verten hvis den er for langsom
-Configure
-Konfigurer
-Use proxy for ftp transfers
-Bruk proxy til FTP-overføringer
-TimeOut
-Time-out
-Persistent connections (Keep-Alive)
-
-Reduce connection time and type lookup time using persistent connections
-
-Retries
-Forsøk
-Size limit
-Størrelsesbegrensning
-Max size of any HTML file
-Maks. størrelse på hver HTML-fil
-Max size of any non-HTML file
-Maks. størrelse på hver ikke-HTML-fil
-Max site size
-Maksimum websidestørrelse
-Max time
-Maksimum tid
-Save prefs
-Lagre innstillinger
-Max transfer rate
-Maksimum overføringshastighet
-Follow robots.txt
-Følg reglene i robots.txt
-No external pages
-Ingen eksterne websider
-Do not purge old files
-Ikke slett gamle filer
-Accept cookies
-Aksepter informasjonskapsler (cookies)
-Check document type
-Sjekk dokumenttype
-Parse java files
-Overfør java-filer
-Store ALL files in cache
-Lagre ALLE filer i cache
-Tolerant requests (for servers)
-Aksepter forespørsler (for servere)
-Update hack (limit re-transfers)
-Oppdater hack (begrens gjen-overføringer)
-URL hacks (join similar URLs)
-
-Force old HTTP/1.0 requests (no 1.1)
-Gjennomtving gamle HTTP/1.0-forespørsler (ikke 1.1)
-Max connections / seconds
-Maksimum antall forbindelser / sekunder
-Maximum number of links
-Maksimum antall linker
-Pause after downloading..
-Pause etter nedlastning...
-Hide passwords
-Skjul passord
-Hide query strings
-Skjul forespørsels-strenger
-Links
-Linker
-Build
-Struktur
-Experts Only
-Kun for eksperter
-Flow Control
-Flow-kontroll
-Limits
-Begrensninger
-Browser ID
-Nettleser-ID
-Scan Rules
-Søkeregler
-Spider
-Webrobot
-Log, Index, Cache
-Logg, forside, cache
-Proxy
-Proxy
-MIME Types
-
-Do you really want to quit HTTraQt Website Copier?
-Vil du virkelig avslutte HTTraQt Website Copier?
-Do not connect to a provider (already connected)
-Ikke opprett tilkobling til leverandør (er allerede tilkoblet)
-Do not use remote access connection
-Ikke bruk fjernoppringning
-Schedule the mirroring operation
-Planlegg kopieringen
-Quit HTTraQt Website Copier
-Avslutt HTTraQt Website Copier
-Back to starting page
-Tilbake til startside
-Click to start!
-Klikk for å starte!
-No saved password for this connection!
-Ingen lagrede passord for denne tilkoblingen!
-Can not get remote connection settings
-Kan ikke lese oppringningsinnstillinger
-Select a connection provider
-Velg en internettleverandør
-Start
-Start
-Please adjust connection parameters if necessary,\nthen press FINISH to launch the mirroring operation.
-Vennligst endre tilkoblingsinnstillinger hvis det er nødvendig,\nog klikk på FULLFØR for å begynne kopieringsprosessen.
-Save settings only, do not launch download now.
-Bare lagre innstillingene, ikke begynn kopieringen.
-On hold
-Pause
-Transfer scheduled for: (hh/mm/ss)
-Kopiering planlagt på tidspunkt: (hh/mm/ss)
-Start
-Start
-Connect to provider (RAS)
-Koble til leverandør (RAS)
-Connect to this provider
-Koble til denne leverandøren
-Disconnect when finished
-Koble fra når fullført
-Disconnect modem on completion
-Koble fra modem når fullført
-\n(Please notify us of any bug or problem)\n\nDevelopment:\nInterface (Windows): Xavier Roche\nSpider: Xavier Roche\nJavaParserClasses: Yann Philippot\n\n(C)1998-2003 Xavier Roche and other contributors\nMANY THANKS for translation tips to:\nRobert Lagadec (rlagadec@yahoo.fr)
-\n(Vennligst fortell oss om feil eller problemer med programmet)\n\nUtvikling (Windows): Xavier Roche\nSpider: Xavier Roche\nJavaParserClasses: Yann Philippot\n\n(C)1998-2003 Xavier Roche og andre bidragsytere\n\nNorwegian translation:\nTobias "Spug" Langhoff ( spug_enigma@hotmail.com )
-About HTTraQt Website Copier
-Om HTTraQt Website Copier
-Please visit our Web page
-Vennligst besøk vår internettside
-Wizard query
-Guide-spørsmål
-Your answer:
-Ditt svar:
-Link detected..
-Link oppdaget...
-Choose a rule
-Velg en regel
-Ignore this link
-Ignorer denne linken
-Ignore directory
-Ignorer denne mappen
-Ignore domain
-Ignorer dette domenet
-Catch this page only
-Kopier bare denne siden
-Mirror site
-Kopier side
-Mirror domain
-Kopier domene
-Ignore all
-Ignorer alle
-Wizard query
-Guide-spørsmål
-No
-Nei
-File
-Fil
-Options
-Innstillinger
-Log
-Logg
-Window
-Vindu
-Help
-Hjelp
-Pause transfer
-Pause kopiering
-Exit
-Avslutt
-Modify options
-Endre innstillinger
-View log
-Vis logg
-View error log
-Vis feillogg
-View file transfers
-Vis filoverføringer
-Hide
-Minimer
-About HTTraQt Website Copier
-Om HTTraQt Website Copier
-Check program updates...
-Se etter programoppdateringer (krever internett-tilkobling)...
-&amp;Toolbar
-&amp;Verktøylinje
-&amp;Status Bar
-&amp;Statuslinje
-S&amp;plit
-&amp;Del
-File
-Fil
-Preferences
-Innstillinger
-Mirror
-Kopier webside
-Log
-Logg
-Window
-Vindu
-Help
-Hjelp
-Exit
-Avslutt
-Load default options
-Åpne standardinnstillinger
-Save default options
-Lagre standardinnstillinger
-Reset to default options
-Tilbakestill til standardinnstillinger
-Load options...
-Åpne innstillinger...
-Save options as...
-Lagre innstillinger som...
-Language preference...
-Språk...
-Contents...
-Hjelp (engelsk)...
-About HTTraQt...
-Om HTTraQt...
-New project\tCtrl+N
-&amp;Nytt prosjekt\tCtrl+N
-&amp;Open...\tCtrl+O
-Å&amp;pne...\tCtrl+O
-&amp;Save\tCtrl+S
-La&amp;gre\tCtrl+S
-Save &amp;As...
-Lagre &amp;som...
-&amp;Delete...
-Sl&amp;ett...
-&amp;Browse sites...
-Forhåndsvis webside...
-User-defined structure
-Brukerdefinert struktur
-%n\tName of file without file type (ex: image)\n%N\tName of file including file type (ex: image.gif)\n%t\tFile type only (ex: gif)\n%p\tPath [without ending /] (ex: /someimages)\n%h\tHost name (ex: www.someweb.com)\n%M\tMD5 URL (128 bits, 32 ascii bytes)\n%Q\tMD5 query string (128 bits, 32 ascii bytes)\n%q\tMD5 small query string (16 bits, 4 ascii bytes)\n\n%s?\tShort name (ex: %sN)
-%n\tFilnavn uten filtype (f.eks bilde)\n%N\tFilnavn MED filtype (f.eks bilde.gif)\n%t\tBare filtype (f.eks gif)\n%p\tBane [uten slutt-/] (f.eks /bilder)\n%h\tVertsnavn (f.eks www.someweb.com)\n%M\tMD5-URL (128-biters, 32 ASCII-bytes)\n%Q\tMD5-forespørsels-streng (128-biters, 32 ASCII-bytes(\n%q\tKort MD5-forespørsels-streng (16-biters, 4 ASCII-bytes)\n\n%s?\tKort navn (f.eks %sN)
-Example:\t%h%p/%n%q.%t\n-&gt;\t\tc:\\mirror\\www.someweb.com\\someimages\\image.gif
-Eksempel:\t%h%p/%n%q.%t\n-&gt;\t\tc:\\mirror\\www.someweb.com\\bilder\\bilde.gif
-Proxy settings
-Proxyinnstillinger
-Proxy address:
-Proxyadresse:
-Proxy port:
-Proxyport:
-Authentication (only if needed)
-Identifikasjon (hvis nødvendig)
-Login
-Brukernavn
-Password
-Passord
-Enter proxy address here
-Skriv inn proxyadresse her
-Enter proxy port here
-Skriv inn proxyport her
-Enter proxy login
-Skriv inn proxybrukernavn
-Enter proxy password
-Skriv inn proxypassord
-Enter project name here
-Skriv inn prosjektnavn her
-Enter saving path here
-Skriv inn banen der filene skal lagres
-Select existing project to update
-Velg eksisterende prosjekt som skal oppdateres
-Click here to select path
-Klikk her for å velge bane
-Select or create a new category name, to sort your mirrors in categories
-
-HTTraQt Project Wizard...
-HTTraQt prosjektguide...
-New project name:
-Nytt prosjektnavn:
-Existing project name:
-Eksisterende prosjektnavn:
-Project name:
-Prosjektnavn:
-Base path:
-Lagringsbane:
-Project category:
-
-C:\\My Web Sites
-C:\\Mine websider
-Type a new project name, \nor select existing project to update/resume
-Skriv inn et nytt prosjektnavn, \neller velg et eksisterende prosjekt du vil oppdatere/fortsette på
-New project
-Nytt prosjekt
-Insert URL
-Skriv inn URL
-URL:
-URL:
-Authentication (only if needed)
-Godkjennelse (bare hvis det trengs)
-Login
-Brukernavn
-Password
-Passord
-Forms or complex links:
-For skjemaer eller komplekse linker:
-Capture URL...
-'Fang' URL...
-Enter URL address(es) here
-Skriv inn URL-adresse(r) her
-Enter site login
-Skriv inn websidens brukernavn
-Enter site password
-Skriv inn websidens passord
-Use this capture tool for links that can only be accessed through forms or javascript code
-Bruk dette verktøyet for å 'fange' linker som bare kan nås via skjemaer eller JavaScript-koder
-Choose language according to preference
-Velg språket du vil bruke
-Catch URL!
-'Fang' URL!
-Please set temporary browser proxy settings to the following values (Copy/Paste Proxy Address and Port).\nThen click on the Form SUBMIT button in your browser page, or click on the specific link you want to capture.
-Vennligst sett nettleserens midlertidige proxy-innstillinger til følgende verdi (kopier/lim inn proxy-adresse og port).\nKlikk så på OK-knappen i nettleseren din, eller klikk på linken du vil 'fange'.
-This will send the desired link from your browser to HTTraQt.
-Dette vil sende linken fra nettleseren din til HTTraQt.
-ABORT
-AVBRYT
-Copy/Paste the temporary proxy parameters here
-Kopier/lim inn de midlertidige proxy-innstillingene her
-Cancel
-Avbryt
-Unable to find Help files!
-Finner ikke hjelpefiler!
-Unable to save parameters!
-Kan ikke lagre parameterne!
-Please drag only one folder at a time
-Bare dra én mappe om gangen!
-Please drag only folders, not files
-Bare dra mapper, ikke filer!
-Please drag folders only
-Bare dra mapper!
-Select user-defined structure?
-Velg bruker-definert struktur?
-Please ensure that the user-defined-string is correct,\notherwise filenames will be bogus!
-Pass på at den brukerdefinerte strengen stemmer,\nellers vil filnavnene være ugyldige!
-Do you really want to use a user-defined structure?
-Vil du bruke en brukerdefinert struktur?
-Too manu URLs, cannot handle so many links!!
-For mange URLer, kan ikke håndtere så mange!
-Not enough memory, fatal internal error..
-Ikke nok minne, fatal intern feil...
-Unknown operation!
-Ukjent kommando!
-Add this URL?\n
-Legg til denne URLen?\n
-Warning: main process is still not responding, cannot add URL(s)..
-Advarsel: hovedprosessen svarer fremdeles ikke, URLen(e) kan ikke legges til...
-Type/MIME associations
-Type/MIME-tilknytninger
-File types:
-Filtyper:
-MIME identity:
-MIME-identitet:
-Select or modify your file type(s) here
-Velg eller endre filtypen(e) dine her
-Select or modify your MIME type(s) here
-Velg eller endre MIME-typen(e) dine her
-Go up
-Gå opp
-Go down
-Gå ned
-File download information
-Nedlastningsinformasjon om fil
-Freeze Window
-Frys vinduet
-More information:
-Mer informasjon:
-Welcome to HTTraQt Website Copier!\n\nPlease click on the NEXT button to\n\n- start a new project\n- or resume a partial download
-Velkommen til HTTraQt Website Copier!\n\nVennligst klikk på NESTE-knappen for å\n\n- starte et nytt prosjekt\n- eller fortsette en tidligere avbrutt kopiering
-File names with extension:\nFile names containing:\nThis file name:\nFolder names containing:\nThis folder name:\nLinks on this domain:\nLinks on domains containing:\nLinks from this host:\nLinks containing:\nThis link:\nALL LINKS
-Filnavn med etternavn:\nFilnavn som inneholder:\nDette filnavnet:\nMappenavn som inneholder:\nDette mappenavnet:\nLinker i dette domenet:\nLinker i domener som inneholder:\nLinker fra denne verten:\nLinker som inneholder:\nDenne linken:\nALLE LINKER
-Show all\nHide debug\nHide infos\nHide debug and infos
-Vis alle\nSkjul filsøking\nSkjul informasjon\nSkjul filsøking og informasjon
-Site-structure (default)\nHtml in web/,       images/other files in web/images/\nHtml in web/html,   images/other in web/images\nHtml in web/,       images/other in web/\nHtml in web/,       images/other in web/xxx, where xxx is the file extension\nHtml in web/html,   images/other in web/xxx\nSite-structure, without www.domain.xxx/\nHtml in site_name/, images/other files in site_name/images/\nHtml in site_name/html, images/other in site_name/images\nHtml in site_name/, images/other in site_name/\nHtml in site_name/, images/other in site_name/xxx\nHtml in site_name/html, images/other in site_name/xxx\nAll files in web/, with random names (gadget !)\nAll files in site_name/, with random names (gadget !)\nUser-defined structure..
-Sidestruktur (standard)\nHTML i web/,       bilder/andre filer i web/bilder/\nHTML i web/HTML,   bilder/andre i web/bilder\nHTML i web/,       bilder/andre i web/\nHTML i web/,       bilder/andre i web/xxx, hvor xxx er filtypen\nHTML i web/HTML,   bilder/andre i web/xxx\nSidestruktur, uten www.domene.xxx/\nHTML i side_navn/, bilder/andre filer i side_navn/bilder/\nHTML i side_navn/HTML, bilder/andre i side_navn/bilder\nHTML i side_navn/, bilder/andre i side_navn/\nHTML i side_navn/, bilder/andre i side_navn/xxx\nHTML i side_navn/HTML, bilder/andre i side_navn/xxx\mAlle filer på nettet/, med tilfeldige navn (gadget !)\nAlle filer i side_navn/, med tilfeldige navn (gadget !)\nBruker-definert struktur...
-Just scan\nStore html files\nStore non html files\nStore all files (default)\nStore html files first
-Bare søk\nLagre HTML-filer\nLagre ikke-HTML-filer\nLagre alle filer (standard)\nLagre HTML-filer først
-Stay in the same directory\nCan go down (default)\nCan go up\nCan both go up &amp; down
-Bli i samme mappe\nKan gå ned (standard)\nKan gå opp\nKan gå både opp og ned
-Stay on the same address (default)\nStay on the same domain\nStay on the same top level domain\nGo everywhere on the web
-Bli på samme adresse (standard)\nBli på samme domene\nBli på samme toppnivå-domene\nGå hvor som helst på internett
-Never\nIf unknown (except /)\nIf unknown
-Aldri\nHvis ukjent (bortsett fra /)\nHvis ukjent
-no robots.txt rules\nrobots.txt except wizard\nfollow robots.txt rules
-ingen robots.txt-regler\nrobots.txt bortsett fra guide\nfølg robots.txt-regler
-normal\nextended\ndebug
-normal\nutvidet\nfeilsøk
-Download web site(s)\nDownload web site(s) + questions\nGet individual files\nDownload all sites in pages (multiple mirror)\nTest links in pages (bookmark test)\n* Continue interrupted download\n* Update existing download
-Last ned webside(r)\nLast ned webside(r) (spør meg)\nHent individuelle filer\nLast ned alle sidene (multiple mirror)\nTest linkene på sidene (bookmark test)\n* Fortsett avbrutt kopiering\n* Oppdater eksisterende kopi
-Relative URI / Absolute URL (default)\nAbsolute URL / Absolute URL\nAbsolute URI / Absolute URL\nOriginal URL / Original URL
-Relativ URL / Fullstendig URL (standard)\nFullstendig URL / Fullstendig URL\nFullstendig URL / Fullstendig URL\nOriginal URL / Original URL
-Open Source offline browser
-
-Website Copier/Offline Browser. Copy remote websites to your computer. Free.
-
-httrack, winhttrack, webhttrack, offline browser
-
-URL list (*.txt)
-
-Previous
-
-Next
-
-URLs
-
-Warning
-
-Your browser does not currently support javascript. For better results, please use a javascript-aware browser.
-
-Thank you
-
-You can now close this window
-
-Server terminated
-
-A fatal error has occured during this mirror
-
+t000=HTTraQt
+t001=Antall forbindelser
+t002=Select font size
+t003=Time-out
+t004=Forsøk
+t005=Maksimum overføringshastighet
+t006=Minimum overføringshastighet
+t007=Persistent connections (Keep-Alive)
+t008=Avbryt alle linker fra vert hvis time-out oppstår
+t009=Avbryt alle linker fra vert hvis overføringen er for langsom
+t010=Sjekk dokumenttype
+t011=Webrobot
+t012=Aksepter informasjonskapsler (cookies)
+t013=Overfør java-filer
+t014=Oppdater hack (begrens gjen-overføringer)
+t015=URL hacks (join similar URLs)
+t016=Aksepter forespørsler (for servere)
+t017=Gjennomtving gamle HTTP\\1.0-forespørsler (ikke 1.1)
+t018=Nettleser-identitet
+t019=Operation system Identity
+t020=Operation
+t021=HTML-fotnote
+t022=Angi struktur (hvordan linker lagres)
+t023=DOS-filnavn (8+3)
+t024=Ingen feilsider
+t025=Ingen eksterne websider
+t026=Skjul passord
+t027=Skjul forespørsels-strenger
+t028=Ikke slett gamle filer
+t029=ISO9660-filnavn (CD-ROM)
+t030=Struktur
+t031=Disse innstillingene bør bare endres hvis noe ikke virker, og kun av eksperter :)
+t032=Primær søkeregel
+t033=Søkemetode
+t034=Global reisemetode
+t035=Skriv linker om igjen: internt \\ eksternt
+t036=Bruk cache til oppdateringer og oppdateringsforsøk
+t037=Aktiver feilsøking (httraqt.log)
+t038=Maksimum kopieringsdybde fra rotadressen (root)
+t039=Maksimum kopieringsdybde for eksterne\\forbudte adresser (0, altså ingen, er standard)
+t040=Maks. størrelse på hver HTML-fil
+t041=Maks. størrelse på hver ikke-HTML-fil
+t042=Størrelsesbegrensning
+t043=Pause etter nedlastning...
+t044=Maksimum tid
+t045=Size
+t046=Maksimum antall forbindelser \\ sekunder
+t047=Maksimum antall linker
+t048=Alle linker matcher
+t049=Hent ikke-HTML-filer relatert til linker, f.eks eksterne .ZIP-filer eller bilder
+t050=Test alle linker (også forbudte linker)
+t051=Kopier HTML-filer først!
+t052=Type\\MIME-tilknytninger
+t053=Filtyper:
+t054=MIME-identitet:
+t055=Proxyadresse:
+t056=Proxyport:
+t057=Brukernavn
+t058=Passord
+t059=Bruk proxy til FTP-overføringer
+t060=Bruk jokertegn (* og ?) for å ekskludere eller inkludere URLer eller linker.\r\nDu kan sette inn flere søkeregler på samme linje.\r\nBruk mellomrom som separatortegn.\r\n\r\nEksempel: +*.zip -www.*.com -www.*.edu\\cgi-bin\\*.cgi
+t061=Kriterier
+t062=Streng
+t063=Tips: For å inkludere ALLE GIF-filer, skriv noe sånt som +www.someweb.com\\*.gif. \r\n(+*.gif \\ -*.gif inkluderer\\ekskluderer ALLE GIF-filer fra ALLE sider)
+t064=WildCardFilters
+t065=Legg til søkeregel
+t066=Ekskluder link(er)
+t067=Inkluder link(er)
+t068=Lagre ALLE filer i cache
+t069=Ikke last ned filer som er slettet av bruker på nytt
+t070=Create Log files
+t071=Opprett en forside
+t072=Opprett en ord-database
+t073=Filnavn med etternavn:\r\nFilnavn som inneholder:\r\nDette filnavnet:\r\nMappenavn som inneholder:\r\nDette mappenavnet:\r\nLinker i dette domenet:\r\nLinker i domener som inneholder:\r\nLinker fra denne verten:\r\nLinker som inneholder:\r\nDenne linken:\r\nALLE LINKER
+t074=Vis alle\r\nSkjul filsøking\r\nSkjul informasjon\r\nSkjul filsøking og informasjon
+t075=Sidestruktur (standard)\r\nHTML i web\\,       bilder\\andre filer i web\\bilder\\\r\nHTML i web\\HTML,   bilder\\andre i web\\bilder\r\nHTML i web\\,       bilder\\andre i web\\\r\nHTML i web\\,       bilder\\andre i web\\xxx, hvor xxx er filtypen\r\nHTML i web\\HTML,   bilder\\andre i web\\xxx\r\nSidestruktur, uten www.domene.xxx\\\r\nHTML i side_navn\\, bilder\\andre filer i side_navn\\bilder\\\r\nHTML i side_navn\\HTML, bilder\\andre i side_navn\\bilder\r\nHTML i side_navn\\, bilder\\andre i side_navn\\\r\nHTML i side_navn\\, bilder\\andre i side_navn\\xxx\r\nHTML i side_navn\\HTML, bilder\\andre i side_navn\\xxx\mAlle filer på nettet\\, med tilfeldige navn (gadget !)\r\nAlle filer i side_navn\\, med tilfeldige navn (gadget !)\r\nBruker-definert struktur...
+t076=Bare søk\r\nLagre HTML-filer\r\nLagre ikke-HTML-filer\r\nLagre alle filer (standard)\r\nLagre HTML-filer først
+t077=Bli i samme mappe\r\nKan gå ned (standard)\r\nKan gå opp\r\nKan gå både opp og ned
+t078=Bli på samme adresse (standard)\r\nBli på samme domene\r\nBli på samme toppnivå-domene\r\nGå hvor som helst på internett
+t079=Aldri\r\nHvis ukjent (bortsett fra \\)\r\nHvis ukjent
+t080=ingen robots.txt-regler\r\nrobots.txt bortsett fra guide\r\nfølg robots.txt-regler
+t081=normal\r\nutvidet\r\nfeilsøk
+t082=Last ned webside(r)\r\nLast ned webside(r) (spør meg)\r\nHent individuelle filer\r\nLast ned alle sidene (multiple mirror)\r\nTest linkene på sidene (bookmark test)\r\n* Fortsett avbrutt kopiering\r\n* Oppdater eksisterende kopi
+t083=Relativ URL \\ Fullstendig URL (standard)\r\nFullstendig URL \\ Fullstendig URL\r\nFullstendig URL \\ Fullstendig URL\r\nOriginal URL \\ Original URL
+t084=- Kopiering av webside -\r\n\r\nSkriv adressen(e) i URL-feltet
+t085=- Interaktiv guide (spørsmål) -\r\n\r\nSkriv inn adressen(e) i URL-feltet
+t086=- Filnedlasting -\r\n\r\nSkriv inn filen(e)s adresse(r) i URL-feltet
+t087=- Linkliste -\r\n\r\nBruk URL-feltet til å angi adresse(r) på sider som inneholder linker som skal kopieres.
+t088=- Linktest -\r\n\r\nSkriv inn webadressen(e) du vil teste i URL-feltet
+t089=- Oppdatering -\r\n\r\nBekreft adressen(e) i URL-feltet, sjekk eventuelt om innstillingene er riktige og trykk deretter på 'NESTE'
+t090=- Fortsett kopiering (hvis kopieringen ble avbrutt) -\r\n\r\nBekreft adressen(e) i URL-feltet, sjekk eventuelt om innstillingene er riktige og trykk deretter på 'NESTE'
+t091=Ok
+t092=Avbryt
+t093=Avslutt
+t094=Lukk
+t095=Angre endringer
+t096=Klikk for å bekrefte
+t097=Klikk her for å få hjelp!
+t098=Klikk for å gå tilbake til forrige skjerm
+t099=Klikk for å gå til neste skjerm
+t100=Skjul passord
+t101=Lagre prosjekt
+t102=Vil du lukke prosjektet?
+t103=Vil du slette dette prosjektet?
+t104=Vil du slette det tomme prosjektet %s?
+t105=Denne funksjonen er ikke utviklet enda
+t106=Kunne ikke slette prosjektet
+t107=Velg en regel for dette filteret
+t108=Skriv inn nøkkelord for dette filteret
+t109=Legg til regel
+t110=Skriv inn et eller flere nøkkelord for denne regelen
+t111=Legg til
+t112=Søkeregler
+t113=Følgende matchende linker vil bli utelukket:
+t114=Følgende matchende linker vil bli inkludert:
+t115=Eksempel:
+t116=gif\r\nMatcher alle GIF-filer
+t117=blue\r\nFinner alle filer med matchende tekst. Skriver du f.eks. 'blue' lastes 'bluesky-small.jpeg' ned.
+t118=bigfile.mov\r\nFinner filen 'bigfile.mov', men ikke 'bigfile2.mov'
+t119=cgi\r\nFinner linker med mappenavn som matcher tekststrengen 'cgi', f.eks. \\cgi-bin\\somecgi.cgi
+t120=cgi-bin\r\nFinner linker med mappenavn som matcher hele 'cgi-bin'-strengen (men ikke cgi-bin-2, for eksempel)
+t121=someweb.com\r\nFinner linker med matchende tekststreng, som f.eks www.someweb.com, private.someweb.com osv.
+t122=someweb\r\nFinner linker med mappenavn som matcher tekststrengen 'someweb', for eksempel www.someweb.com, www.someweb.no, private.someweb.otherweb.com osv.
+t123=www.someweb.com\r\nFinner linker som matcher hele 'www.someweb.com'-strengen (men ikke linker som f.eks private.someweb.com\\.. osv.)
+t124=someweb\r\nFinner alle linker med matchende tekststreng, som for eksempel www.someweb.com\\.., www.test.abc\\fromsomeweb\\index.html, www.test.abc\\test\\someweb.html osv.
+t125=www.test.com\\test\\someweb.html\r\nFinner bare filen 'www.test.com\\test\\someweb.html'. Legg merke til at du må skrive hele adressen (URL + mappenavn)
+t126=Legg til ekskluderingsfilter
+t127=Legg til inkluderingsfilter
+t128=Eksisterende filtre
+t129=Cancel changes
+t130=Lagre nåværende innstillinger som standardinnstillinger
+t131=Click to confirm
+t132=%s inneholder ingen loggfiler!
+t133=Det finnes ingen 'index.html'-fil i %s!
+t134=Klikk for å avslutte HTTraQt Website Copier
+t135=Vis HTML-startside
+t136=Kopieringen er fullført
+t137=Vis logg-filer
+t138=Vis den kopierte websiden
+t139=Nytt prosjekt...
+t140=Vis feil- og advarselsrapporter
+t141=Vis rapport
+t142=Lukk loggvinduet
+t143=Informasjonstype:
+t144=Informasjon
+t145=Søk
+t146=Søk etter et ord
+t147=Informasjonslogg
+t148=Advarsels- og feillogg
+t149=Kan ikke starte OLE-systemet
+t150=HTTraQt kunne ikke finne noen avbrutte nedlastninger i den angitte mappen!
+t151=Kunne ikke koble til leverandør
+t152=mottar
+t153=tillatelse
+t154=kobler til
+t155=søker
+t156=Ready
+t157=klar
+t158=waiting
+t159=feil
+t160=Mottar filer...
+t161=Overfører HTML-fil...
+t162=Sletter filer...
+t163=Loading cache in progress..
+t164=Overfører HTML-fil (tester linker)...
+t165=Pause - Velg [Kopier]\\[Pause nedlasting] for å fortsette nedlastingen
+t166=Paused (select [File]\\[Pause transfer] to continue)
+t167=Avslutter aktive nedlastinger - velg [Avbryt] for å avslutte nå!
+t168=søker
+t169=Venter på planlagt tidspunkt...
+t170=Transferring data..
+t171=Kobler til leverandør
+t172=[%d sekunder] til start
+t173=Kopiering pågår [%s, %s]
+t174=Kopieringen er fullført!
+t175=Et problem oppsto under kopieringen\r\n
+t176=\r\nUnder:\r\n
+t177=\r\nVis loggen hvis nødvendig.\r\n\r\nKlikk på AVSLUTT for å avslutte HTTraQt Website Copier.\r\n\r\nTakk for at du brukte HTTraQt!
+t178=Kopieringen er fullført.\r\nKlikk AVSLUTT for å avslutte HTTraQt.\r\nVis loggfil(er) vis det er nødvendig, for å sjekke at alt er OK.\r\n\r\nTakk for at du brukte HTTraQt!
+t179=* * KOPIERINGEN ER AVBRUTT! * *\r\nDen nåværende midlertidige cachen er obligatorisk for alle oppdateringsoperasjoner, og inneholder bare data fra den siste avbrutte kopieringsprosessen.\r\nDen tidligere cachen kan inneholde fyldigere informasjon; hvis du ønsker å beholde den informasjonen må du gjenopprette den og slette den aktuelle cachen.\r\n[OBS: Dette kan lettest gjøres ved å slette alle 'hts-cache\\new.*'-filer]\r\n\r\nTror du den tidligere cache-filen kanskje inneholder fyldigere informasjon, og vil du gjenopprette den?
+t180=* * KOPIERINGSFEIL! * *\r\nHttrack har oppdaget at den gjeldende websiden er tom. Hvis du var i gang med å oppdatere enn kopi, vil det gamle innholdet bli gjenopprettet.\r\nMulig årsak: Den første siden kunne enten ikke finnes, eller det oppstod et problem med forbindelsen.\r\n=&gt; Kontroller at websiden fremdeles finnes, og\\eller sjekk proxy-innstillingene dine! &lt;=
+t181=\r\n\r\nTips: Klikk på [Vis loggfil] for å se advarsler og feilmeldinger
+t182=Det oppstod en feil ved sletting av hts-cache\\new.*-filen. Prøv å slett filen manuelt.
+t183=Vil du virkelig avslutte HTTraQt Website Copier?
+t184=Plassering av loggfil
+t185=Nytt prosjekt \\ importer prosjekt?
+t186=Velg kriterier
+t187=Maximum søkedybde på linker
+t188=Skriv inn adressen(e) her
+t189=Velg ytterligere filtreringsregler
+t190=Proxy-navn (om nødvendig)
+t191=Proxy-port
+t192=Velg proxy-innstillinger
+t193=Bruk standard HTTP-proxy som FTP-proxy
+t194=Bane
+t195=Velg bane
+t196=Avslutt HTTraQt Website Copier
+t197=Om HTTraQt
+t198=Save current preferences as default values
+t199=Klikk for å fortsette
+t200=Klikk for å velge innstillinger
+t201=Klikk for å legge til en URL
+t202=Hent URL(er) fra tekstfil
+t203=HTTraQt-innstillinger (*.opt)|*.opt||
+t204=Adresseliste (tekstfil) (*.txt)|*.txt||
+t205=Finner ikke filen!
+t206=Vil du virkelig endre prosjektets navn \\ plassering?
+t207=Åpne egendefinerte innstillinger?
+t208=Lagre egendefinerte innstillinger?
+t209=Nullstill alle standardinnstillinger?
+t210=Velkommen til HTTraQt!
+t211=Handling:
+t212=Maksimum dybde
+t213=Maksimum ekstern dybde:
+t214=Filtre (ekskluder\\inkluder linker):
+t215=Baner
+t216=Definer...
+t217=Velg innstillinger...
+t218=Instillinger og kopieringsvalg:
+t219=Prosjektnavn
+t220=Legg til en URL...
+t221=Webadresser: (URL)
+t222=Stopp HTTraQt?
+t223=Hibernate
+t224=Pause kopieringen?
+t225=Pause
+t226=Stopp kopieringsprosessen
+t227=Minimer til systemlinjen
+t228=Klikk for å hoppe over en link eller stoppe overføringen
+t229=Klikk for å hoppe over en link
+t230=Bytes nedlastet
+t231=Stop
+t232=Gjennomsøkte linker
+t233=Tid:
+t234=Tilkoblinger:
+t235=Kjører:
+t236=Minimer
+t237=Overføringshastighet
+t238=HOPP OVER
+t239=Informasjon
+t240=Kopierte filer:
+t241=Oppdaterte filer:
+t242=Feil:
+t243=Feil
+t244=Arbeider:
+t245=Følg eksterne linker
+t246=Test alle linker på siden
+t247=Prøv å utvide alle linker
+t248=Last ned HTML-filer først (raskere)
+t249=Velg lokal sidestruktur
+t250=Velg brukerdefinert sidestruktur på disken
+t251=Ikke oppdater tomme filer eller filer slettet av bruker
+t252=Opprett en startside
+t253=Opprett en ord-database over alle HTML-sider
+t254=Opprett feillogging og rapporter
+t255=Lag filnavn KUN i DOS 8-3-format
+t256=Lag filnavn i ISO9660-format KUN for CD-ROM
+t257=Ikke opprett HTML-feilmeldinger
+t258=Velg filtyper som skal kopieres
+t259=Velg overføringsretning
+t260=Velg global overføringsretning
+t261=Velg regler for omskrivning av URL for interne linker (nedlastede linker) og eksterne linker (ikke nedlastede)
+t262=Maksimum antall samtidige forbindelser
+t263=Fil time-out
+t264=Minimum akseptabel overføringshastighet
+t265=Maksimalt antall forsøk på ikke-fatale feil
+t266=Maksimum filstørrelse for en enkelt HTML-fil
+t267=Maksimum filstørrelse for en enkelt ikke-HTML-fil
+t268=Maksimum antall bytes som hentes fra internett
+t269=Pause kopieringen når så mange bytes har blitt lastet ned:
+t270=Maksimal overføringstid på kopieringsprosessen
+t271=Maksimum antall forbindelser\\sekunder (for å unngå overbelastning av serveren)
+t272=Maksimalt antall linker som kan testes (ikke lagret!)
+t273=Sett inn kommentar i alle HTML-filer
+t274=Tilbake til startside
+t275=Save current preferences as default values
+t276=Click to continue
+t277=Klikk for å angre endringer
+t278=Følg lokale robots-regler på websiden
+t279=Linker til eksterne sider som ikke finnes vil opprette en feilside
+t280=Ikke slett unødvendige filer etter oppdatering
+t281=Aksepter informasjonskapsler (cookies)?
+t282=Sjekk dokumenttypen hvis ukjent?
+t283=Overfør java-appleter sammen med inkluderte filer som skal lastes ned?
+t284=Lagre alle filer i cache i stedet for bare HTML
+t285=Loggfiltype (hvis den opprettes)
+t286=Opprett en feilfinningsfil
+t287=Bruk ikke-standarde forespørsler for å unngå serverfeil
+t288=Bruk gamle HTTP\\1.0-forespørsler (begrenser effektiviteten!)
+t289=Prøv å begrense gjentakelser av samme overføring ved å bruke spesielle 'triks' (f.eks å teste filstørrelsen)
+t290=Attempt to limit the number of links by skipping similar URLs (www.foo.com==foo.com, http=https ..)
+t291=Skriv eksterne linker uten brukernavn\\passord
+t292=Skriv interne linker uten å spørre
+t293=Prøv å kopiere alle URLer (selv i ukjente tags \\ ukjent kode)
+t294=Bruk cache til oppdateringer
+t295=Loggfiler
+t296=Primary Scan Rule
+t297=Flow-kontroll
+t298=Begrensninger
+t299=Identitet
+t300=Forlat verten hvis det oppstår feil
+t301=Forlat verten hvis den er for langsom
+t302=Konfigurer
+t303=Reduce connection time and type lookup time using persistent connections
+t304=Maksimum websidestørrelse
+t305=Lagre innstillinger
+t306=Save
+t307=Maksimum overføringshastighet
+t308=Følg reglene i robots.txt
+t309=Linker
+t310=Kun for eksperter
+t311=Flow-kontroll
+t312=Nettleser-ID
+t313=Scan Rules
+t314=Logg, forside, cache
+t315=Proxy
+t316=MIME Types
+t317=Ikke opprett tilkobling til leverandør (er allerede tilkoblet)
+t318=Ikke bruk fjernoppringning
+t319=Planlegg kopieringen
+t320=Klikk for å starte!
+t321=Ingen lagrede passord for denne tilkoblingen!
+t322=Kan ikke lese oppringningsinnstillinger
+t323=Velg en internettleverandør
+t324=Start
+t325=Vennligst endre tilkoblingsinnstillinger hvis det er nødvendig,\r\nog klikk på FULLFØR for å begynne kopieringsprosessen.
+t326=Bare lagre innstillingene, ikke begynn kopieringen.
+t327=Pause
+t328=Shutdown
+t329=Kopiering planlagt på tidspunkt: (hh\\mm\\ss)
+t330=Koble til leverandør (RAS)
+t331=Koble til denne leverandøren
+t332=Koble fra når fullført
+t333=Koble fra modem når fullført
+t334=\r\n(Vennligst fortell oss om feil eller problemer med programmet)\r\n\r\nUtvikling (Windows): Xavier Roche\r\nSpider: Xavier Roche\r\nJavaParserClasses: Yann Philippot\r\n\r\n(C)1998-2003 Xavier Roche og andre bidragsytere\r\n\r\nNorwegian translation:\r\nTobias "Spug" Langhoff ( spug_enigma@hotmail.com )
+t335=Om HTTraQt Website Copier
+t336=Vennligst besøk vår internettside
+t337=Guide-spørsmål
+t338=Ditt svar:
+t339=Link oppdaget...
+t340=Velg en regel
+t341=Ignorer denne linken
+t342=Ignorer denne mappen
+t343=Ignorer dette domenet
+t344=Kopier bare denne siden
+t345=Kopier side
+t346=Kopier domene
+t347=Ignorer alle
+t348=Wizard query
+t349=Nei
+t350=Innstillinger
+t351=Pause kopiering
+t352=Endre innstillinger
+t353=Vis logg
+t354=Vis feillogg
+t355=Vis filoverføringer
+t356=Se etter programoppdateringer (krever internett-tilkobling)...
+t357=&amp;Verktøylinje
+t358=&amp;Statuslinje
+t359=&amp;Del
+t360=Fil
+t361=Progress
+t362=Innstillinger
+t363=Kopier webside
+t364=Logg
+t365=Vindu
+t366=Hjelp
+t367=Åpne standardinnstillinger
+t368=Lagre standardinnstillinger
+t369=Tilbakestill til standardinnstillinger
+t370=Åpne innstillinger...
+t371=Lagre innstillinger som...
+t372=Språk...
+t373=Hjelp (engelsk)...
+t374=Om HTTraQt...
+t375=&amp;Nytt prosjekt\tCtrl+N
+t376=Å&amp;pne...\tCtrl+O
+t377=La&amp;gre\tCtrl+S
+t378=Lagre &amp;som...
+t379=Sl&amp;ett...
+t380=Forhåndsvis webside...
+t381=Brukerdefinert struktur
+t382=%n\tFilnavn uten filtype (f.eks bilde)\r\n%N\tFilnavn MED filtype (f.eks bilde.gif)\r\n%t\tBare filtype (f.eks gif)\r\n%p\tBane [uten slutt-\\] (f.eks \\bilder)\r\n%h\tVertsnavn (f.eks www.someweb.com)\r\n%M\tMD5-URL (128-biters, 32 ASCII-bytes)\r\n%Q\tMD5-forespørsels-streng (128-biters, 32 ASCII-bytes(\r\n%q\tKort MD5-forespørsels-streng (16-biters, 4 ASCII-bytes)\r\n\r\n%s?\tKort navn (f.eks %sN)
+t383=Eksempel:\t%h%p\\%n%q.%t\r\n-&gt;\t\t\\home\\karbofos\\mirror\\www.someweb.com\\bilder\\bilde.gif
+t384=Proxyinnstillinger
+t385=Godkjennelse (bare hvis det trengs)
+t386=Skriv inn proxyadresse her
+t387=Skriv inn proxyport her
+t388=Skriv inn proxybrukernavn
+t389=Skriv inn proxypassord
+t390=Skriv inn prosjektnavn her
+t391=Skriv inn banen der filene skal lagres
+t392=Velg eksisterende prosjekt som skal oppdateres
+t393=Klikk her for å velge bane
+t394=Select or create a new category name, to sort your mirrors in categories
+t395=HTTraQt prosjektguide...
+t396=Nytt prosjektnavn:
+t397=Eksisterende prosjektnavn:
+t398=Prosjektnavn:
+t399=Lagringsbane:
+t400=Project category:
+t401=\\home\\karbofos\\Mine websider
+t402=Skriv inn et nytt prosjektnavn, \r\neller velg et eksisterende prosjekt du vil oppdatere\\fortsette på
+t403=Nytt prosjekt
+t404=Skriv inn URL
+t405=URL:
+t406=Authentication (only if needed)
+t407=For skjemaer eller komplekse linker:
+t408='Fang' URL...
+t409=Skriv inn URL-adresse(r) her
+t410=Skriv inn websidens brukernavn
+t411=Skriv inn websidens passord
+t412=Bruk dette verktøyet for å 'fange' linker som bare kan nås via skjemaer eller JavaScript-koder
+t413=Velg språket du vil bruke
+t414='Fang' URL!
+t415=Vennligst sett nettleserens midlertidige proxy-innstillinger til følgende verdi (kopier\\lim inn proxy-adresse og port).\r\nKlikk så på OK-knappen i nettleseren din, eller klikk på linken du vil 'fange'.
+t416=Dette vil sende linken fra nettleseren din til HTTraQt.
+t417=AVBRYT
+t418=Kopier\\lim inn de midlertidige proxy-innstillingene her
+t419=Finner ikke hjelpefiler!
+t420=Kan ikke lagre parameterne!
+t421=Bare dra én mappe om gangen!
+t422=Bare dra mapper, ikke filer!
+t423=Bare dra mapper!
+t424=Velg bruker-definert struktur?
+t425=Pass på at den brukerdefinerte strengen stemmer,\r\nellers vil filnavnene være ugyldige!
+t426=Vil du bruke en brukerdefinert struktur?
+t427=For mange URLer, kan ikke håndtere så mange!
+t428=Ikke nok minne, fatal intern feil...
+t429=Ukjent kommando!
+t430=Legg til denne URLen?\r\n
+t431=Advarsel: hovedprosessen svarer fremdeles ikke, URLen(e) kan ikke legges til...
+t432=Velg eller endre filtypen(e) dine her
+t433=Velg eller endre MIME-typen(e) dine her
+t434=Gå opp
+t435=Gå ned
+t436=Nedlastningsinformasjon om fil
+t437=Frys vinduet
+t438=Mer informasjon:
+t439=Velkommen til HTTraQt Website Copier!\r\n\r\nVennligst klikk på NESTE-knappen for å\r\n\r\n- starte et nytt prosjekt\r\n- eller fortsette en tidligere avbrutt kopiering
+t440=Open Source offline browser
+t441=Website Copier\\Offline Browser. Copy remote websites to your computer. Free.
+t442=httrack, httraqt, webhttrack, offline browser
+t443=URL list (*.txt)
+t444=Previous
+t445=Next
+t446=URLs
+t447=Warning
+t448=Your browser does not currently support javascript. For better results, please use a javascript-aware browser.
+t449=Thank you
+t450=You can now close this window
+t451=Server terminated
+t452=A fatal error has occured during this mirror
+t453=Wrong URL(s)!
+t454=How You can thank a developer:
+t455=Share the link to this program or to this project
+t456=Report to developer about bugs or mistakes in the program
+t457=Donate
+t458=\r\n(Please notify us of any bug or problem)\r\n\r\nDevelopment:\r\nInterface (Windows): Xavier Roche\r\nInterface (Qt4\\Qt5 based): Eduard Kalinowski\r\nSpider: Xavier Roche\r\nJavaParserClasses: Yann Philippot\r\n\r\n(C)1998-2003 Xavier Roche and other contributors\r\nMANY THANKS for translation tips to:\r\nRobert Lagadec (rlagadec@yahoo.fr)
+t459=Get from the clipboard
+t460=Documents
+t461=Archives
+t462=Images
+t463=Multimedia
+t464=Open new GUI
+t465=Browse exists projects
+t466=Step by step...
+t467=To the project page...
+t468=About HTTraQt Website Copier...
+t469=About Qt
+t470=Question
+t471=Open File
+t472=No URL!
+t473=The URL list is not complete!
+t474=File error
+t475=remove
+t476=are you sure?
+t477=Any subdirectory not empty!
+t478=Save File
+t479=&amp;Language
+t480=Stop?
+t481=No directory
+t482=Creating error
+t483=Can not create directory!
+t484=No project
+t485=Waiting for specific hour to start
+t486=Mirror waiting [%d seconds]
+t487=Error
+t488=Yes
+t489=Build top Index
+t490=Units
+t491=Open
+t492=PC off when finished
+t493=Shutdown counter (minutes)
+t494=Make or correct translation

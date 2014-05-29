@@ -10,923 +10,498 @@ LANGUAGE_CHARSET
 UTF-8
 LANGUAGE_WINDOWSID
 Slovak
-Ok
-Áno
-Yes
-Áno
-Cancel
-Zrui
-Exit
-Ukonči
-Close
-Zatvori
-Cancel changes
-Zrui zmeny
-Click to confirm
-Potvrdi zmeny
-Click to get help!
-Pomoc
-Click to return to previous screen
-Predchádzajúca obrazovka
-Click to go to next screen
-Nasledujúca obrazovka
-Hide password
-Skry heslo
-Save project
-Uloi projekt
-Close current project?
-Zatvori projekt?
-Delete this project?
-Vymaza projekt?
-Delete empty project %s?
-Vymaza prázdne projekty?
-Action not yet implemented
-Akcia zatiaž nebola zaradená
-Error deleting this project
-Chyba pri mazaní projektu
-Select a rule for the filter
-Vybra pravidlo filtra
-Enter keywords for the filter
-Vloi kžúčové slovo pre filter
-Cancel
-Zrui
-Add this rule
-Prida toto pravidlo
-Please enter one or several keyword(s) for the rule
-Vlo jedno alebo niekožko kžúčových slov pre pravidlo
-Add Scan Rule
-Pridaj previdlo pre vyhžadávanie
-Criterion
-Kritériá
-String
-Reazec
-Add
-Pridaj
-Scan Rules
-Pravidlá pre vyhžadávanie
-Use wildcards to exclude or include URLs or links.\nYou can put several scan strings on the same line.\nUse spaces as separators.\n\nExample: +*.zip -www.*.com -www.*.edu/cgi-bin/*.cgi
-Poui masky na vylúčenie alebo doplnenie URL alebo linkov. n\Do jedného riadku mono vloi aj viac reazcov.\nAko oddežovač poui medzeru.n\n\Napr.: +*.zip -www.*.com -www.*.edu/cgi-bin/*.cgi
-Exclude links
-Vylúči linky
-Include link(s)
-Prida linky
-Tip: To have ALL GIF files included, use something like +www.someweb.com/*.gif. \n(+*.gif / -*.gif will include/exclude ALL GIFs from ALL sites)
-Tip: Ak sa majú zaradi vetky GIFy, poui napr. *www.stránka.com/.gif.\n(+*.gif /-*.gif bude onsahova/vylúči veetky GIFy zo vetkých stránok).
-Save prefs
-Uloi nastavenia
-Matching links will be excluded:
-Zodpovedajúce linky budú vylúčené
-Matching links will be included:
-Zodpovedajúce linky budú zaradené
-Example:
-Napr.:
-gif\nWill match all GIF files
-gif\nZodpovedá vetkým GIF súborom
-blue\nWill find all files with a matching 'blue' sub-string such as 'bluesky-small.jpeg'
-blue\nNájde vetky súbory obsahujúce skupinu znakov 'blue' - napr. 'bluesky-small.jpeg'
-bigfile.mov\nWill match the file 'bigfile.mov', but not 'bigfile2.mov'
-bigfile.mov\nZodpovedá súborom 'bigfile.mov', ale nie 'bigfile2.mov'
-cgi\nWill find links with folder name matching sub-string 'cgi' such as /cgi-bin/somecgi.cgi
-cgi\nVyhžadá vetky linky s názvom adresára obsahujúcim skupinu znakov 'cgi'  - napr. /cgi-bin/somecgi.cgi
-cgi-bin\nWill find links with folder name matching whole 'cgi-bin' string (but not cgi-bin-2, for example)
-cgi-bin\nVyhžadá vetky linky s názvom adresára obsahujúcim skupinu znakov 'cgi-bin'  (ale u nie napr. cgi-bin-2)
-someweb.com\nWill find links with matching sub-string such as www.someweb.com, private.someweb.com etc.
-someweb.com\nVyhžadá vetky zhodné reazce napr.: www.someweb.com, private.someweb.com atď.
-someweb\nWill find links with matching folder sub-string such as www.someweb.com, www.someweb.edu, private.someweb.otherweb.com etc.
-someweb\nVyhžadá vetky adresáre obsahujúce reazec napr.: www.someweb.com, www.someweb.edu, private.someweb.otherweb.com atď.
-www.someweb.com\nWill find links matching whole 'www.someweb.com' sub-string (but not links such as private.someweb.com/..)
-www.someweb.com\nVyhžadá vetky linky obsahujúce úplný reazec napr.: 'www.someweb.com' (ale nie linky napr.: private.someweb.com/..)
-someweb\nWill find any links with matching sub-string such as www.someweb.com/.., www.test.abc/fromsomeweb/index.html, www.test.abc/test/someweb.html etc.
-someweb\nVyhžadá vetky linky obsahujúce reazec napr.: www.someweb.com/.., www.test.abc/fromsomeweb/index.html, www.test.abc/test/someweb.html atď.
-www.test.com/test/someweb.html\nWill only find the 'www.test.com/test/someweb.html' file. Note that you have to type the complete path (URL + site path)
-www.test.com/test/someweb.html\nVyhžadá iba súbor 'www.test.com/test/someweb.html'. POZOR!, musí sa napísa úplná cesta (URL + cesta v rámci truktúry)
-All links will match
-Vetky linky sa budú zhodova
-Add exclusion filter
-Zada filter pre vylúčenie
-Add inclusion filter
-Zada filter pre začlenenie
-Existing filters
-Existujúce filtre
-Cancel changes
-Zrui zmeny
-Save current preferences as default values
-Uloi aktuálne nastavenia ako základné hodnoty
-Click to confirm
-Potvrdi kliknutím
-No log files in %s!
-V %s neexistuje protokol!
-No 'index.html' file in %s!
-V %s neexistuje súbor 'index.html !
-Click to quit HTTraQt Website Copier
-Vystúpi z HTTraQt Website Copier
-View log files
-Zobrazi protokoly
-Browse HTML start page
-Prezrie úvodnú stránku HTML
-End of mirror
-Koniec sahovania
-View log files
-Zobrazi protokoly
-Browse Mirrored Website
-Prezrie stihnutú stránku
-New project...
-Nový projekt ...
-View error and warning reports
-Prezrie chybové a varovné hlásenia
-View report
-Pozrie hlásenie
-Close the log file window
-Zavrie okno protokolu
-Info type:
-Typ informácie:
-Errors
-Chyby
-Infos
-Informácie
-Find
-Nájs
-Find a word
-Nájs slovo
-Info log file
-Protokol informácií
-Warning/Errors log file
-Protokol chýb / varovaní
-Unable to initialize the OLE system
-Nedá sa incializova OLE systém
-HTTraQt could not find any interrupted download file cache in the specified folder!
-HTTraQt nenaiel iaden cache prerueného súboru v pecifikovanom adresári\n
-Could not connect to provider
-Nedá sa spoji s providerom
-receive
-Prijímanie
-request
-Poiadavka
-connect
-Spojenie
-search
-Hždanie
-ready
-Pripravené
-error
-Chyba
-Receiving files..
-Prijímanie súborov
-Parsing HTML file..
-Analýza HTML súboru...
-Purging files..
-Uvožnenie súboru
-Loading cache in progress..
-Prebieha napĺňanie chache..
-Parsing HTML file (testing links)..
-Analýza HTML súboru (testovanie linkov)
-Pause - Toggle [Mirror]/[Pause download] to resume operation
-Pauza - Pokračova [Stránka - Kópia]/[Zastavi kopírovanie]
-Finishing pending transfers - Select [Cancel] to stop now!
-Ukončenie prebiehajúcich prenosov - Zvoľ [Zrušiť]!
-scanning
-Skenovanie
-Waiting for scheduled time..
-Čakanie na plánovaný čas...
-Connecting to provider
-Pripájanie providera
-[%d seconds] to go before start of operation
-[%d sekúnd] chýba do začiatku operácie
-Site mirroring in progress [%s, %s]
-Prebieha kopírovanie stránky [%s, %s]
-Site mirroring finished!
-Kopírovanie stránky ukončené!
-A problem occured during the mirroring operation\n
-Počas kopírovania sa vyskytol problém\n
-\nDuring:\n
-\nPočas:\n
-\nSee the log file if necessary.\n\nClick FINISH to quit HTTraQt Website Copier.\n\nThanks for using HTTraQt!
-\nAk treba, pozrie protokol.\n\n\nKliknutím na KONIEC opusti HTTraQt Website Copier.\n\nVďaka za pouitie HTTraQt!\n
-Mirroring operation complete.\nClick Exit to quit HTTraQt.\nSee log file(s) if necessary to ensure that everything is OK.\n\nThanks for using HTTraQt!
-Operácia kopírovania ukončená.\nKliknutím na Exit opusti HTTraQt.\nPozrie protokoly súbor(y), ak sa treba uisti, e vetkoje v poriadku.\n\nVďaka za pouitie HTTraQt!\n
-* * MIRROR ABORTED! * *\nThe current temporary cache is required for any update operation and only contains data downloaded during the present aborted session.\nThe former cache might contain more complete information; if you do not want to lose that information, you have to restore it and delete the current cache.\n[Note: This can easily be done here by erasing the hts-cache/new.* files]\n\nDo you think the former cache might contain more complete information, and do you want to restore it?
-* * KOPÍROVANIE PRERUENÉ! * *\nAktuálna dočasná cache je potrebná prevetky aktualizačné operácie a obsahuje iba dáta stiahnuté počas tejto preruenej operácie\nPredchádzajúca chache môe obsahova kompletnejie informácie. Ak sa tieto informácie nemajú strati, treba ju obnovi a vymaza terajiu aktuálnu cache.\n[Poznámka: Dá sa to urobi teraz vymazaním  súborov hts-cache/new.* ]\n\nObsahuje predchádzajúca cache obsahuje kompletnejiu informáciu a má sa obnovi?\n
-* * MIRROR ERROR! * *\nHTTraQt has detected that the current mirror is empty. If it was an update, the previous mirror has been restored.\nReason: the first page(s) either could not be found, or a connection problem occured.\n=&gt; Ensure that the website still exists, and/or check your proxy settings! &lt;=
-* * CHYBA KOPÍROVANIA! * *\nHTTraQt zistil, e táto kópia je prázdna. Ak mala by aktualizovaná, predchádzajúca kópia bola obnovená.\nDôvod: Úvodná stránka buď nebola nájdená, alebo nastal problém so spojením.\n=&gt; Presvedči sa,  či webstránka ete existuje a/alebo skontrolova vlastné nastavenie proxy! &lt;=
-\n\nTip: Click [View log file] to see warning or error messages
-\n\nTip: Kliknú na [Zobrazi protokol] a pozrie na upozornania alebo chybové hlásenia
-Error deleting a hts-cache/new.* file, please do it manually
-Chyba pri mazaní súborov hts-cache/new.* . Vymaza ručne
-Do you really want to quit HTTraQt Website Copier?
-Naozaj opusti HTTraQt Website Copier?\n
-- Mirroring Mode -\n\nEnter address(es) in URL box
-- Mód kopírovania -\n\nUda adresu(y) do políčka URL
-- Interactive Wizard Mode (questions) -\n\nEnter address(es) in URL box
-- Mód interaktívneho pomocníka (otázky) -\n\nUda adresu(y) do políčka URL
-- File Download Mode -\n\nEnter file address(es) in URL box
-- Mód kopírovania súboru -\n\nUda adresu(y) súboru do políčka URL
-- Link Testing Mode -\n\nEnter Web address(es) with links to test in URL box
-- Mód testovania linkov -\n\nUda adresu(y) www s linkami na otestovanie do políčka URL
-- Update Mode -\n\nVerify address(es) in URL box, check parameters if necessary then click on 'NEXT' button
-- Mód aktualizácie -\n\nOveri si adresu(y) v políčku URL, ak je nutné, skontrolova parametre, potom kliknú na 'Next'
-- Resume Mode (Interrupted Operation) -\n\nVerify address(es) in URL box, check parameters if necessary then click on 'NEXT' button
-- Mód pokračovania (preruenej operácie) -\n\nOveri si adresu(y) v políčku URL, ak je nutné, skontrolova parametre, potom kliknú na 'Next'
-Log files Path
-Cesta k súborom s protokolmi
-Path
-Cesta
-- Links List Mode -\n\nUse URL box to enter address(es) of page(s) containing links to mirror
-- Mód zoznamu linkov -\n\nPoui políčko URL na zadanie adresy (adries) súboru(ov) obsahujúcich linky ku kópii\n
-New project / Import?
-Nový projekt / Import?
-Choose criterion
-Zvoli kritériá
-Maximum link scanning depth
-Maximálna hĺbka skenovania linkov
-Enter address(es) here
-Sem zada adresu(y)
-Define additional filtering rules
-Definova dodatočné pravidlá filtrovania
-Proxy Name (if needed)
-Meno proxy (ak je potrebné)
-Proxy Port
-Port proxy
-Define proxy settings
-Definova nastavenie proxy
-Use standard HTTP proxy as FTP proxy
-Poui tandardný HTTP proxy ako FTP proxy
-Path
-Cesta
-Select Path
-Vybra cestu
-Path
-Cesta
-Select Path
-Vyba cestu
-Quit HTTraQt Website Copier
-Ukonči HTTraQt Website Copier
-About HTTraQt
-O HTTraQt...
-Save current preferences as default values
-Uloi aktuálne nastavenia ako základné hodnoty
-Click to continue
-Kliknutím pokračova
-Click to define options
-Kliknú a definova nastavenia
-Click to add a URL
-Klikuntím vlož URL
-Load URL(s) from text file
-Načíta URL z textového súboru
-HTTraQt preferences (*.opt)|*.opt||
-HTTraQt - nastavenia (*.opt)|*.opt||
-Address List text file (*.txt)|*.txt||
-Textový súbor so zoznamom adries (*.txt)|*.txt||
-File not found!
-Súbor nenájdený!
-Do you really want to change the project name/path?
-Naozaj zmeni názov/umiestnenie projektu?
-Load user-default options?
-Načíta uívatežské - základné nastavenia?
-Save user-default options?
-Uloi uívatežské - základné nastavenia?
-Reset all default options?
-Obnovi vetky základné nastavenia?
-Welcome to HTTraQt!
-Vitaj vo HTTraQt!
-Action:
-Akcia:
-Max Depth
-Maximálna hĺbka:
-Maximum external depth:
-Maximálna externá hĺbka:
-Filters (refuse/accept links) :
-Filtre (odmietni/potvrď linky):
-Paths
-Cesty
-Save prefs
-Uloi nastavenia
-Define..
-Definova...
-Set options..
-Nastavi nastavenia...
-Preferences and mirror options:
-Nastavenia a nastavenia kópie:
-Project name
-Názov projektu
-Add a URL...
-Zadaj URL...
-Web Addresses: (URL)
-Adresa www: (URL)
-Stop HTTraQt?
-Zastavi HTTraQt?
-No log files in %s!
-iadne protokoly v %s!
-Pause Download?
-Pozastavi kopírovanie?
-Stop the mirroring operation
-Zastavi operáciu kopírovania
-Minimize to System Tray
-Minimalizova na systémovú litu
-Click to skip a link or stop parsing
-Klinutím preskoči link alebo zastavi analýzu
-Click to skip a link
-Kliknutím preskoči link
-Bytes saved
-Uloené byty
-Links scanned
-Skenované linky
-Time:
-Čas:
-Connections:
-Spojenia:
-Running:
-Prebieha:
-Hide
-Skry
-Transfer rate
-Úroveň prenosu:
-SKIP
-PRESKOČI
-Information
-Informácie
-Files written:
-Zapísané súbory:
-Files updated:
-Aktualizované súbory:
-Errors:
-Chyby:
-In progress:
-Spracováva sa:
-Follow external links
-Prehžada vonkajie linky
-Test all links in pages
-Testova vetky linky na stránkach
-Try to ferret out all links
-SKúsi prehžada vetky linky
-Download HTML files first (faster)
-Skopírova najprv súbory HTML (rýchlejie)
-Choose local site structure
-Zvoli vnútornú truktúru stránky
-Set user-defined structure on disk
-Nastavi uívatežsky definovnú truktúru na disku
-Use a cache for updates and retries
-Poui cache pre aktualizácie a obnovenia
-Do not update zero size or user-erased files
-Neaktualizova prázdne súbory alebo súbory vymazané uívatežom
-Create a Start Page
-Vytvori úvodnú stránku
-Create a word database of all html pages
-Vytvori databázu vetkých slov ako html stránky
-Create error logging and report files
-Vytvori protokoly chýb a hlásení
-Generate DOS 8-3 filenames ONLY
-Vytvori LEN DOS-ovské 8-3 názvy súborov
-Generate ISO9660 filenames ONLY for CDROM medias
-Vytvor názvy ISO9660 IBA PRE CD ROM.
-Do not create HTML error pages
-Nevytvára HTML chybové stránky
-Select file types to be saved to disk
-Vybra typy súborov, ktoré majú by uloené na disk
-Select parsing direction
-Vybra poradie anaklýzy
-Select global parsing direction
-Vybra globálnu analýzu
-Setup URL rewriting rules for internal links (downloaded ones) and external links (not downloaded ones)
-Nastav URL prepísaním pravidiel pre vnútorné linky (už skopírované) a vonkajšie linky (ešte neskopírované).
-Max simultaneous connections
-Maximum súčasných spojení
-File timeout
-Maximálna čakacia doba pre súbory
-Cancel all links from host if timeout occurs
-Po vypraní čakacej doby zrui vetky spojenia
-Minimum admissible transfer rate
-Najniia prípustná úroveň prenosu
-Cancel all links from host if too slow
-Zrui vetky spojenia, ak je prenos príli pomalý
-Maximum number of retries on non-fatal errors
-Maximálny počet pokusov pri nepodstatných chybách
-Maximum size for any single HTML file
-Maximálna vežkos jednotlivého HTML súboru
-Maximum size for any single non-HTML file
-Maximálna vežkos pre jednotlivý nie-HTML súbor
-Maximum amount of bytes to retrieve from the Web
-Maximálny počet bytov kopírovaných z www
-Make a pause after downloading this amount of bytes
-Po skopírovaní tohoto mnostva urobi pauzu
-Maximum duration time for the mirroring operation
-Maximálny čas pre kokpírovanie
-Maximum transfer rate
-Maximálna úroveň kopírovania
-Maximum connections/seconds (avoid server overload)
-Maximum spojení za sekundu (predchádza preaeniu servera)
-Maximum number of links that can be tested (not saved!)
-Maximum linkov, ktoré majú by testované (nie uloené!)
-Browser identity
-Identifikácia prehliadača
-Comment to be placed in each HTML file
-Komentár, ktorý má by umiestnený do kadého HTML súboru
-Back to starting page
-Spä na úvodnú stránku
-Save current preferences as default values
-Uloi aktuálne nastavenia ako základné hodnoty
-Click to continue
-Pokračova
-Click to cancel changes
-Zrui zmeny
-Follow local robots rules on sites
-Prija pravidlá lokálneho  robota  na stránkach
-Links to non-localised external pages will produce error pages
-Linky na nelokalizované externé stránky vyprodukujú chybné stránky
-Do not erase obsolete files after update
-Po aktualizácii nevymazáva prebytočné stránky
-Accept cookies?
-Prija  cookies  ?
-Check document type when unknown?
-Kontrolova dokumenty, ak nie je známy ich typ?
-Parse java applets to retrieve included files that must be downloaded?
-Analyzova Java applety, aby sa zistilo, ktoré súbory musia by kopírované?
-Store all files in cache instead of HTML only
-Uloi vetky súbory v cache, nie iba v HTML
-Log file type (if generated)
-Typ protokolu (ak bol vytvorený)
-Maximum mirroring depth from root address
-Maximálny hĺbka kopírovania od koreňovej adresy
-Maximum mirroring depth for external/forbidden addresses (0, that is, none, is the default)
-Maximálna hĺbka kopírovania externých/zakázaných adries (0 znamené iadna - základné nastavenie)
-Create a debugging file
-Vytvori debugovací súbor
-Use non-standard requests to get round some server bugs
-Poui netandardné poiadavky na obídenie jednotlivých chýb servera
-Use old HTTP/1.0 requests (limits engine power!)
-Poui staré HTTP/1.0 pouadavky (obmdzuje pracovné tempo!)
-Attempt to limit retransfers through several tricks (file size test..)
-Pokúsi sa rôznymi trikmi obmedzi opakované transféry (test vežkosti súborov).
-Attempt to limit the number of links by skipping similar URLs (www.foo.com==foo.com, http=https ..)
-
-Write external links without login/password
-Zada vonkajie linky bez uívatežského mena/hesla
-Write internal links without query string
-Písa vnútorné linky bez overovacích reazcov
-Get non-HTML files related to a link, eg external .ZIP or pictures
-Prebra iné, ne HTML súbory súvisiace s linkom, napr. externé ZIP súbory alebo obrázky
-Test all links (even forbidden ones)
-Testova vetky linky (aj zakázané)
-Try to catch all URLs (even in unknown tags/code)
-Pokúsi sa zachyti vetky URL (vrátane neznámych tagov/kódov)
-Get HTML files first!
-Prebra najprv HTML súbory!
-Structure type (how links are saved)
-Typ truktúry (ako budú linky uloené)
-Use a cache for updates
-Na aktualiizáciu poui cache
-Do not re-download locally erased files
-Nesahova znovu lokálne vymazané súbory
-Make an index
-Vytvori index
-Make a word database
-Vytvori slovnú databázu
-Log files
-Log súbory
-DOS names (8+3)
-DOS názvy (8+3)
-ISO9660 names (CDROM)
-Názvy ISO9660 (CD ROM)
-No error pages
-iadne chybové stránky
-Primary Scan Rule
-Základné skenovacie pravidlá
-Travel mode
-Vyhžadávací mód
-Global travel mode
-Globálny vyhžadávací mód
-These options should be modified only exceptionally
-Tieto pravidlá majú by upravované iba výnimočne
-Activate Debugging Mode (winhttrack.log)
-Aktivova mód vyhžadávania chýb (winhttrack.log)
-Rewrite links: internal / external
-Prepíš linky: vnútorné / vonkajšie
-Flow control
-Kontrola toku
-Limits
-Limity
-Identity
-Identita
-HTML footer
-Päta HTML
-N# connections
-Počet spojení
-Abandon host if error
-V prípade chyby opusti zdroj
-Minimum transfer rate
-Minimálna úroveň sahovania
-Abandon host if too slow
-Opusti zdroj, ak je prenos príli pomalý
-Configure
-Konfigurova
-Use proxy for ftp transfers
-Pre prenosy cez ftp poui proxy
-TimeOut
-Interval(y) čakania
-Persistent connections (Keep-Alive)
-Trvalé spojenie (Udržať-živé)
-Reduce connection time and type lookup time using persistent connections
-Zníž dobu pripojenia a zadaj čas vyhľadávania pri trvalých spojeniach
-Retries
-Opätovné pokusy
-Size limit
-Limity vežkosti
-Max size of any HTML file
-Maximálna vežkos jednotlivého HTML súboru
-Max size of any non-HTML file
-Maximálna vežkos iného ako HTML súboru
-Max site size
-Maximálna vežkos stránky
-Max time
-Maximálny čas
-Save prefs
-Uloi nastavenia
-Max transfer rate
-Maximálna úroveň prenosu
-Follow robots.txt
-Poui pravidlá z robots.txt
-No external pages
-iadne externé stránky
-Do not purge old files
-Nevyprázdňva staré súbory
-Accept cookies
-Prija  cookies
-Check document type
-Overi typ dokumentu
-Parse java files
-Analyzova súbory v Jave
-Store ALL files in cache
-Vetky súbory uloi do cahce
-Tolerant requests (for servers)
-Prípustné poiadavky (pre servery)
-Update hack (limit re-transfers)
-Trik pre aktualizáciu (obmedzenie opakovaných prenosov)
-URL hacks (join similar URLs)
-
-Force old HTTP/1.0 requests (no 1.1)
-Poui staré pravidlá HTTP/1.0 (nie 1.1)
-Max connections / seconds
-Maximálny počet spojení
-Maximum number of links
-Maximálny počet linkov
-Pause after downloading..
-Pauza po skopírovaní
-Hide passwords
-Skry heslo
-Hide query strings
-Skry vyhžadávacie reazce
-Links
-Linky
-Build
-Vytvori
-Experts Only
-Iba pre expertov
-Flow Control
-Kontrola toku
-Limits
-Limity
-Browser ID
-ID prehliadača
-Scan Rules
-Pravidlá skenovania
-Spider
-Pavúk
-Log, Index, Cache
-Log, index, cache
-Proxy
-Proxy
-MIME Types
-
-Do you really want to quit HTTraQt Website Copier?
-Naozaj chce ukonči HTTraQt Website Copier?
-Do not connect to a provider (already connected)
-Nepripája providera (u je pripojený)
-Do not use remote access connection
-Nepouiva spojenie diažkového ovládania
-Schedule the mirroring operation
-Naplánova kopírovanie
-Quit HTTraQt Website Copier
-Ukonči HTTraQt Website Copier
-Back to starting page
-Spä na tartovaciu stránku
-Click to start!
-Spusti!
-No saved password for this connection!
-Pre toto spojenie nie sú uloené iadne heslá!
-Can not get remote connection settings
-Nemono získa nastavenia pre vzdialené spojenie
-Select a connection provider
-Vybra poskytovateža spojenia
-Start
-tart
-Please adjust connection parameters if necessary,\nthen press FINISH to launch the mirroring operation.
-V prípade potreby nastavi parametre spojenia,\npotom stlači DOKONČI na spustenie kopírovania.
-Save settings only, do not launch download now.
-Uloi nastvenia, nespúa teraz kopírovanie.
-On hold
-Zastavi
-Transfer scheduled for: (hh/mm/ss)
-Kopírovanie naplánované na: (hh/mm/ss)
-Start
-tart!
-Connect to provider (RAS)
-Spoji s poskytovatežom (RAS)
-Connect to this provider
-Pripoji k tomuto poskytovatežovi
-Disconnect when finished
-Odpoji, ak je kopírovanie ukončené
-Disconnect modem on completion
-Odpoji modem po dokončení
-\n(Please notify us of any bug or problem)\n\nDevelopment:\nInterface (Windows): Xavier Roche\nSpider: Xavier Roche\nJavaParserClasses: Yann Philippot\n\n(C)1998-2003 Xavier Roche and other contributors\nMANY THANKS for translation tips to:\nRobert Lagadec (rlagadec@yahoo.fr)
-\n(Oznám nám akúkožvek chybu alebo problém)\n\nVývoj:\nProstredie (Windows): Xavier Roche\nPavúk: Xavier Roche\nKontrolór Javy: Yann Philippot\n\n(C)1998-2001 Xavier Roche a ostatní pomocníci\nVEźKÉ POĎAKOVANIE za preklady:\nDr. Martin Sereday (sereday@slovanet.sk)
-About HTTraQt Website Copier
-O HTTraQt Website Copier...
-Please visit our Web page
-Navtív nau web stránku
-Wizard query
-Otázky pomocníka
-Your answer:
-Tvoja odpoveď:
-Link detected..
-Nájdený link.
-Choose a rule
-Zvoli pravidlo
-Ignore this link
-Ignoroav tento link
-Ignore directory
-Ignorova adresár
-Ignore domain
-Ignorova doménu
-Catch this page only
-Prebra iba túto stranu
-Mirror site
-Umiestnenie zrkadla
-Mirror domain
-Doména zrkadla
-Ignore all
-Ignorova vetky
-Wizard query
-Otázka pomocníka
-No
-Nie
-File
-Súbor
-Options
-Vožby
-Log
-Protokol
-Window
-Okno
-Help
-Pomoc
-Pause transfer
-Prestávka kopírovania
-Exit
-Zavrie
-Modify options
-Upravi nastavenia
-View log
-Ukáza protokol
-View error log
-Ukáza protokol chýb
-View file transfers
-Ukáza prenosy súbporov
-Hide
-Skry
-About HTTraQt Website Copier
-O HTTraQt Website Copier...
-Check program updates...
-Skontrolova aktualizácie HTTraQt...
-&amp;Toolbar
-&amp;Nástrojová lita
-&amp;Status Bar
-&amp;Stavový riadok
-S&amp;plit
-R&amp;ozdeli
-File
-Súbor
-Preferences
-Nastavenia
-Mirror
-Zrkadlo
-Log
-Protokol
-Window
-Okno
-Help
-Pomoc
-Exit
-Zavrie
-Load default options
-Načíta povinné nastavenia
-Save default options
-Uloi povinné nastavenia
-Reset to default options
-Obnovi povinné nastavenia
-Load options...
-Načíta nastavenia...
-Save options as...
-Uloi nastavenia ako...
-Language preference...
-Nastavenia jazyka...
-Contents...
-Obsah...
-About HTTraQt...
-O Win HTTraQt...
-New project\tCtrl+N
-Nový projekt\tCtrl+N
-&amp;Open...\tCtrl+O
-&amp;Otvori...\tCtrl+O
-&amp;Save\tCtrl+S
-&amp;Uloi\tCtrl+S
-Save &amp;As...
-Uloi ako...
-&amp;Delete...
-&amp;Vymaza...
-&amp;Browse sites...
-&amp;Prezera stránky...
-User-defined structure
-truktúra definovaná uívatežom
-%n\tName of file without file type (ex: image)\n%N\tName of file including file type (ex: image.gif)\n%t\tFile type only (ex: gif)\n%p\tPath [without ending /] (ex: /someimages)\n%h\tHost name (ex: www.someweb.com)\n%M\tMD5 URL (128 bits, 32 ascii bytes)\n%Q\tMD5 query string (128 bits, 32 ascii bytes)\n%q\tMD5 small query string (16 bits, 4 ascii bytes)\n\n%s?\tShort name (ex: %sN)
-%n\tNázov súboru bez udania typu (napr.: obrázok)\n%N\tNázov súboru vrátane typu (napr.: obrázok.gif)\n%t\tIba typ súboru (napr.: gif)\n%p\tCesta bez ukončenia /] (napr.: /obrázky)\n%h\tNázov zdroja (napr.: www.someweb.com)\n%M\tMD5 URL (128 bitov, 32 ascii bytov)\n%Q\tMD5 vyhžadávací reazec (128 bitov, 32 ascii bytov)\n%q\tMD5 malý vyhžadávací reazec (16 bitov, 4 ascii bytov)\n\n%s?\tKrátky názov (napr.: %sN)
-Example:\t%h%p/%n%q.%t\n-&gt;\t\tc:\\mirror\\www.someweb.com\\someimages\\image.gif
-Príklad:\t%h%p/%n%q.%t\n-&gt;\t\tc:\\mirror\\www.someweb.com\\someimages\\image.gif
-Proxy settings
-Nastavenie proxy
-Proxy address:
-Adresa proxy
-Proxy port:
-Port proxy
-Authentication (only if needed)
-Autentifikácia (iba ak je potrebná)
-Login
-Login
-Password
-Heslo
-Enter proxy address here
-Sem vloi adresu proxy
-Enter proxy port here
-Sem vloi port proxy
-Enter proxy login
-Vloi login proxy
-Enter proxy password
-Vloi heslo proxy
-Enter project name here
-Sem vloi názov projektu
-Enter saving path here
-Sem vloi cestu uloenia
-Select existing project to update
-Vybra existujúci projekt, ktorý má by aktualizovaný
-Click here to select path
-Kliknú sem a vybra cestu
-Select or create a new category name, to sort your mirrors in categories
-
-HTTraQt Project Wizard...
-HTTraQt Project Wizard...
-New project name:
-Názov nového projektu:
-Existing project name:
-Názov existujúceho projektu:
-Project name:
-Názov porjektu:
-Base path:
-Základná cesta:
-Project category:
-
-C:\\My Web Sites
-C:\\My Web Sites
-Type a new project name, \nor select existing project to update/resume
-Napísa názov nového projektu, alebo zvoli existujúci projekt, \nv ktorom sa má pokračova alebo aktualizova\n
-New project
-Nový projekt
-Insert URL
-Vloi URL
-URL:
-URL:
-Authentication (only if needed)
-Autentifikácia (iba ak je potrebná)
-Login
-Login
-Password
-Heslo
-Forms or complex links:
-Formuláre alebo komplexné linky:
-Capture URL...
-Prebra URL...
-Enter URL address(es) here
-Sem vloi adresu(y) URL
-Enter site login
-Vloi login stránky
-Enter site password
-Vloi heslo stránky
-Use this capture tool for links that can only be accessed through forms or javascript code
-Poui tento snímací nástroj pre linky, ktoré môu by prístupné iba cez formuláre alebo java scripty
-Choose language according to preference
-Zvoli jazyk podža nastavení
-Catch URL!
-Prebra URL!
-Please set temporary browser proxy settings to the following values (Copy/Paste Proxy Address and Port).\nThen click on the Form SUBMIT button in your browser page, or click on the specific link you want to capture.
-Nastavi dočasne nastavenia proxy prehliadača na tieto hodnoty (Kopírova/Vloi adresa a port proxy).\n\rPotom kliknú na tlačidlo POLI na stránke prehliadača, alebo kliknú na konkrétny link, ktorý sa má prevzia.\n
-This will send the desired link from your browser to HTTraQt.
-Toto odole poadovaný link z tvojho prehliadača do HTTraQt.
-ABORT
-PRERUI
-Copy/Paste the temporary proxy parameters here
-Kopírova/Vloi sem dočasné parametre proxy
-Cancel
-Zrui
-Unable to find Help files!
-Neviem nájs súbory nápovedy!
-Unable to save parameters!
-Nemôem uloi parametre!
-Please drag only one folder at a time
-Sahova súčasne iba jediný adresár
-Please drag only folders, not files
-Sahova iba adresáre, nie súbory
-Please drag folders only
-Sahova iba adresáre
-Select user-defined structure?
-Vybra truktúru definovanú uívatežom?
-Please ensure that the user-defined-string is correct,\notherwise filenames will be bogus!
-Presvedči sa, e uívatežom definovaný reazec je správny,\ninak budú názvy súborov chybné!
-Do you really want to use a user-defined structure?
-Naozaj sa má poui uívatežom definovaná truktúra?
-Too manu URLs, cannot handle so many links!!
-Príli veža URL, neviem zvládnu tak veža linkov!
-Not enough memory, fatal internal error..
-Nedostatok pamäti, závaná interná chyba...
-Unknown operation!
-Neznáma operácia!
-Add this URL?\n
-Prida toto URL?\n
-Warning: main process is still not responding, cannot add URL(s)..
-Upozornenie: hlavný proces ete stále neodpovedá, nemôem prida URL..
-Type/MIME associations
-Typ/MIME priradenia
-File types:
-Typ súborov:
-MIME identity:
-Identita MIME:
-Select or modify your file type(s) here
-Vybra alebo upravi typ súboru(ov)
-Select or modify your MIME type(s) here
-Vybera alebo upravi MIME súboru(ov)
-Go up
-Nahor
-Go down
-Nadol
-File download information
-Informácie pre kopírovanie
-Freeze Window
-Fixova okno
-More information:
-Viac informácií
-Welcome to HTTraQt Website Copier!\n\nPlease click on the NEXT button to\n\n- start a new project\n- or resume a partial download
-Vitaj vo HTTraQt Website Copier!\n\nKliknú na tlačidlo NEXT \n\n- a spusti nový projekt\n- alebo pokračova v čiastočne skopírovanom
-File names with extension:\nFile names containing:\nThis file name:\nFolder names containing:\nThis folder name:\nLinks on this domain:\nLinks on domains containing:\nLinks from this host:\nLinks containing:\nThis link:\nALL LINKS
-Názvy súborov s príponou:\nNázvy súborov obsahujúcich:\nNázov tohoto súboru:\nNázvy adresárov obsahujúcich:\nNázov tohoto adresára:\nLinky na tejto doméne:\nLinky na doménach obsahujúcich:\nLinky z tohoto hostu:\nLinky obsahujúce:\nTento link:\nVETKY LINKY
-Show all\nHide debug\nHide infos\nHide debug and infos
-Ukáza vetko\nSkry ladenie\nSkry informácie\nSkry ladenie a informácie
-Site-structure (default)\nHtml in web/,       images/other files in web/images/\nHtml in web/html,   images/other in web/images\nHtml in web/,       images/other in web/\nHtml in web/,       images/other in web/xxx, where xxx is the file extension\nHtml in web/html,   images/other in web/xxx\nSite-structure, without www.domain.xxx/\nHtml in site_name/, images/other files in site_name/images/\nHtml in site_name/html, images/other in site_name/images\nHtml in site_name/, images/other in site_name/\nHtml in site_name/, images/other in site_name/xxx\nHtml in site_name/html, images/other in site_name/xxx\nAll files in web/, with random names (gadget !)\nAll files in site_name/, with random names (gadget !)\nUser-defined structure..
-truktúra stránky (default)\nHtml vo webe/,       obrázky/iné súbory vo webe/obrázky/\nHtml vo webe/html,   obrázky/iné vo webe/obrázky\nHtml vo webe/,       obrázky/iné vo webe/\nHtml vo webe/,       obrázky/iné vo webe/xxx, kde xxx je prípona súboru\nHtml vo webe/html,   obrázky/iné vo webe/xxx\ntruktúra stránky, bez www.doména.xxx/\nHtml v názve stránky/, obrázky/iné súbory v názve stránky/obrázky/\nHtml v názve stránky/html, obrázky/iné v názve stránky/obrázky\nHtml v názve stránky/, obrázky/iné v názve stránky/\nHtml v názve stránky/, obrázky/iné v názve stránky/xxx\nHtml v názve stránky/html, obrázky/iné v názve stránky/xxx\nVetky súbory vo webe/, s náhodnými menami (gadget !)\nVetky súbory v názve stránky/, s náhodnými menami (gadget !)\nUívatežom definovaná truktúra..
-Just scan\nStore html files\nStore non html files\nStore all files (default)\nStore html files first
-Iba skenova\nUloi html súbory\nUloi nie-html súbory\nUloi vetky súbory (default)\nUloi najprv html súbory
-Stay in the same directory\nCan go down (default)\nCan go up\nCan both go up &amp; down
-Osta v tom istom adresári\nMono ís niie (default)\nMono ís vyie\nMono ís niie aj vyie
-Stay on the same address (default)\nStay on the same domain\nStay on the same top level domain\nGo everywhere on the web
-Osta na tej istej adrese (default)\nOsta na tej istej doméne\nOsta -//- najvyej úrovne\nÍs hocikam na webe
-Never\nIf unknown (except /)\nIf unknown
-Nikdy\nAk nie je známe (s výnimkou/)\nAk nie je známe
-no robots.txt rules\nrobots.txt except wizard\nfollow robots.txt rules
-Ignorova pravidlá v robots.txt\nPrevza pravidlá -//- okrem filtrov\nPrevzia vetky pravidlá v -//-
-normal\nextended\ndebug
-normálny\nrozírený\nladenie
-Download web site(s)\nDownload web site(s) + questions\nGet individual files\nDownload all sites in pages (multiple mirror)\nTest links in pages (bookmark test)\n* Continue interrupted download\n* Update existing download
-Skopíruj web stránku(y)\nSkopíruj web stránku(y) + otázky\nPreber jednotlivé súbory\nSkopíruj všetky umiestnenia na stánkach (viacnásobné zrkadlo)\nOtestuj linky na stránkach (testuj záložky)\n* Pokračuj v prerušenom kopírovaní\n* Aktualizuj existujúce kópie
-Relative URI / Absolute URL (default)\nAbsolute URL / Absolute URL\nAbsolute URI / Absolute URL\nOriginal URL / Original URL
-Relatívna URI / Absolútna URL (prednastavené)\nABsolútna URL / Absolútna URL\nAbsolútna URL\nPôvodná URL / Pôvodná URL
-Open Source offline browser
-
-Website Copier/Offline Browser. Copy remote websites to your computer. Free.
-
-httrack, winhttrack, webhttrack, offline browser
-
-URL list (*.txt)
-
-Previous
-
-Next
-
-URLs
-
-Warning
-
-Your browser does not currently support javascript. For better results, please use a javascript-aware browser.
-
-Thank you
-
-You can now close this window
-
-Server terminated
-
-A fatal error has occured during this mirror
-
+t000=HTTraQt
+t001=Počet spojení
+t002=Select font size
+t003=Interval(y) čakania
+t004=Opätovné pokusy
+t005=Maximálna úroveň kopírovania
+t006=Minimálna úroveň sahovania
+t007=Trvalé spojenie (Udržať-živé)
+t008=Po vypraní čakacej doby zrui vetky spojenia
+t009=Zrui vetky spojenia, ak je prenos príli pomalý
+t010=Overi typ dokumentu
+t011=Pavúk
+t012=Prija  cookies
+t013=Analyzova súbory v Jave
+t014=Trik pre aktualizáciu (obmedzenie opakovaných prenosov)
+t015=URL hacks (join similar URLs)
+t016=Prípustné poiadavky (pre servery)
+t017=Poui staré pravidlá HTTP\\1.0 (nie 1.1)
+t018=Identifikácia prehliadača
+t019=Operation system Identity
+t020=Operation
+t021=Päta HTML
+t022=Typ truktúry (ako budú linky uloené)
+t023=DOS názvy (8+3)
+t024=iadne chybové stránky
+t025=iadne externé stránky
+t026=Skry heslo
+t027=Skry vyhžadávacie reazce
+t028=Nevyprázdňva staré súbory
+t029=Názvy ISO9660 (CD ROM)
+t030=Vytvori
+t031=Tieto pravidlá majú by upravované iba výnimočne
+t032=Základné skenovacie pravidlá
+t033=Vyhžadávací mód
+t034=Globálny vyhžadávací mód
+t035=Prepíš linky: vnútorné \\ vonkajšie
+t036=Poui cache pre aktualizácie a obnovenia
+t037=Aktivova mód vyhžadávania chýb (httraqt.log)
+t038=Maximálny hĺbka kopírovania od koreňovej adresy
+t039=Maximálna hĺbka kopírovania externých\\zakázaných adries (0 znamené iadna - základné nastavenie)
+t040=Maximálna vežkos jednotlivého HTML súboru
+t041=Maximálna vežkos iného ako HTML súboru
+t042=Limity vežkosti
+t043=Pauza po skopírovaní
+t044=Maximálny čas
+t045=Size
+t046=Maximálny počet spojení
+t047=Maximálny počet linkov
+t048=Vetky linky sa budú zhodova
+t049=Prebra iné, ne HTML súbory súvisiace s linkom, napr. externé ZIP súbory alebo obrázky
+t050=Testova vetky linky (aj zakázané)
+t051=Prebra najprv HTML súbory!
+t052=Typ\\MIME priradenia
+t053=Typ súborov:
+t054=Identita MIME:
+t055=Adresa proxy
+t056=Port proxy
+t057=Login
+t058=Heslo
+t059=Pre prenosy cez ftp poui proxy
+t060=Poui masky na vylúčenie alebo doplnenie URL alebo linkov. n\Do jedného riadku mono vloi aj viac reazcov.\r\nAko oddežovač poui medzeru.n\r\n\Napr.: +*.zip -www.*.com -www.*.edu\\cgi-bin\\*.cgi
+t061=Kritériá
+t062=Reazec
+t063=Tip: Ak sa majú zaradi vetky GIFy, poui napr. *www.stránka.com\\.gif.\r\n(+*.gif \\-*.gif bude onsahova\\vylúči veetky GIFy zo vetkých stránok).
+t064=WildCardFilters
+t065=Pridaj previdlo pre vyhžadávanie
+t066=Vylúči linky
+t067=Prida linky
+t068=Vetky súbory uloi do cahce
+t069=Nesahova znovu lokálne vymazané súbory
+t070=Create Log files
+t071=Vytvori index
+t072=Vytvori slovnú databázu
+t073=Názvy súborov s príponou:\r\nNázvy súborov obsahujúcich:\r\nNázov tohoto súboru:\r\nNázvy adresárov obsahujúcich:\r\nNázov tohoto adresára:\r\nLinky na tejto doméne:\r\nLinky na doménach obsahujúcich:\r\nLinky z tohoto hostu:\r\nLinky obsahujúce:\r\nTento link:\r\nVETKY LINKY
+t074=Ukáza vetko\r\nSkry ladenie\r\nSkry informácie\r\nSkry ladenie a informácie
+t075=truktúra stránky (default)\r\nHtml vo webe\\,       obrázky\\iné súbory vo webe\\obrázky\\\r\nHtml vo webe\\html,   obrázky\\iné vo webe\\obrázky\r\nHtml vo webe\\,       obrázky\\iné vo webe\\\r\nHtml vo webe\\,       obrázky\\iné vo webe\\xxx, kde xxx je prípona súboru\r\nHtml vo webe\\html,   obrázky\\iné vo webe\\xxx\r\ntruktúra stránky, bez www.doména.xxx\\\r\nHtml v názve stránky\\, obrázky\\iné súbory v názve stránky\\obrázky\\\r\nHtml v názve stránky\\html, obrázky\\iné v názve stránky\\obrázky\r\nHtml v názve stránky\\, obrázky\\iné v názve stránky\\\r\nHtml v názve stránky\\, obrázky\\iné v názve stránky\\xxx\r\nHtml v názve stránky\\html, obrázky\\iné v názve stránky\\xxx\r\nVetky súbory vo webe\\, s náhodnými menami (gadget !)\r\nVetky súbory v názve stránky\\, s náhodnými menami (gadget !)\r\nUívatežom definovaná truktúra..
+t076=Iba skenova\r\nUloi html súbory\r\nUloi nie-html súbory\r\nUloi vetky súbory (default)\r\nUloi najprv html súbory
+t077=Osta v tom istom adresári\r\nMono ís niie (default)\r\nMono ís vyie\r\nMono ís niie aj vyie
+t078=Osta na tej istej adrese (default)\r\nOsta na tej istej doméne\r\nOsta -\\\\- najvyej úrovne\r\nÍs hocikam na webe
+t079=Nikdy\r\nAk nie je známe (s výnimkou\\)\r\nAk nie je známe
+t080=Ignorova pravidlá v robots.txt\r\nPrevza pravidlá -\\\\- okrem filtrov\r\nPrevzia vetky pravidlá v -\\\\-
+t081=normálny\r\nrozírený\r\nladenie
+t082=Skopíruj web stránku(y)\r\nSkopíruj web stránku(y) + otázky\r\nPreber jednotlivé súbory\r\nSkopíruj všetky umiestnenia na stánkach (viacnásobné zrkadlo)\r\nOtestuj linky na stránkach (testuj záložky)\r\n* Pokračuj v prerušenom kopírovaní\r\n* Aktualizuj existujúce kópie
+t083=Relatívna URI \\ Absolútna URL (prednastavené)\r\nABsolútna URL \\ Absolútna URL\r\nAbsolútna URL\r\nPôvodná URL \\ Pôvodná URL
+t084=- Mód kopírovania -\r\n\r\nUda adresu(y) do políčka URL
+t085=- Mód interaktívneho pomocníka (otázky) -\r\n\r\nUda adresu(y) do políčka URL
+t086=- Mód kopírovania súboru -\r\n\r\nUda adresu(y) súboru do políčka URL
+t087=- Mód zoznamu linkov -\r\n\r\nPoui políčko URL na zadanie adresy (adries) súboru(ov) obsahujúcich linky ku kópii\r\n
+t088=- Mód testovania linkov -\r\n\r\nUda adresu(y) www s linkami na otestovanie do políčka URL
+t089=- Mód aktualizácie -\r\n\r\nOveri si adresu(y) v políčku URL, ak je nutné, skontrolova parametre, potom kliknú na 'Next'
+t090=- Mód pokračovania (preruenej operácie) -\r\n\r\nOveri si adresu(y) v políčku URL, ak je nutné, skontrolova parametre, potom kliknú na 'Next'
+t091=Áno
+t092=Zrui
+t093=Zavrie
+t094=Zatvori
+t095=Zrui zmeny
+t096=Potvrdi kliknutím
+t097=Pomoc
+t098=Predchádzajúca obrazovka
+t099=Nasledujúca obrazovka
+t100=Skry heslo
+t101=Uloi projekt
+t102=Zatvori projekt?
+t103=Vymaza projekt?
+t104=Vymaza prázdne projekty?
+t105=Akcia zatiaž nebola zaradená
+t106=Chyba pri mazaní projektu
+t107=Vybra pravidlo filtra
+t108=Vloi kžúčové slovo pre filter
+t109=Prida toto pravidlo
+t110=Vlo jedno alebo niekožko kžúčových slov pre pravidlo
+t111=Pridaj
+t112=Pravidlá skenovania
+t113=Zodpovedajúce linky budú vylúčené
+t114=Zodpovedajúce linky budú zaradené
+t115=Napr.:
+t116=gif\r\nZodpovedá vetkým GIF súborom
+t117=blue\r\nNájde vetky súbory obsahujúce skupinu znakov 'blue' - napr. 'bluesky-small.jpeg'
+t118=bigfile.mov\r\nZodpovedá súborom 'bigfile.mov', ale nie 'bigfile2.mov'
+t119=cgi\r\nVyhžadá vetky linky s názvom adresára obsahujúcim skupinu znakov 'cgi'  - napr. \\cgi-bin\\somecgi.cgi
+t120=cgi-bin\r\nVyhžadá vetky linky s názvom adresára obsahujúcim skupinu znakov 'cgi-bin'  (ale u nie napr. cgi-bin-2)
+t121=someweb.com\r\nVyhžadá vetky zhodné reazce napr.: www.someweb.com, private.someweb.com atď.
+t122=someweb\r\nVyhžadá vetky adresáre obsahujúce reazec napr.: www.someweb.com, www.someweb.edu, private.someweb.otherweb.com atď.
+t123=www.someweb.com\r\nVyhžadá vetky linky obsahujúce úplný reazec napr.: 'www.someweb.com' (ale nie linky napr.: private.someweb.com\\..)
+t124=someweb\r\nVyhžadá vetky linky obsahujúce reazec napr.: www.someweb.com\\.., www.test.abc\\fromsomeweb\\index.html, www.test.abc\\test\\someweb.html atď.
+t125=www.test.com\\test\\someweb.html\r\nVyhžadá iba súbor 'www.test.com\\test\\someweb.html'. POZOR!, musí sa napísa úplná cesta (URL + cesta v rámci truktúry)
+t126=Zada filter pre vylúčenie
+t127=Zada filter pre začlenenie
+t128=Existujúce filtre
+t129=Cancel changes
+t130=Uloi aktuálne nastavenia ako základné hodnoty
+t131=Click to confirm
+t132=iadne protokoly v %s!
+t133=V %s neexistuje súbor 'index.html !
+t134=Vystúpi z HTTraQt Website Copier
+t135=Prezrie úvodnú stránku HTML
+t136=Koniec sahovania
+t137=Zobrazi protokoly
+t138=Prezrie stihnutú stránku
+t139=Nový projekt ...
+t140=Prezrie chybové a varovné hlásenia
+t141=Pozrie hlásenie
+t142=Zavrie okno protokolu
+t143=Typ informácie:
+t144=Informácie
+t145=Nájs
+t146=Nájs slovo
+t147=Protokol informácií
+t148=Protokol chýb \\ varovaní
+t149=Nedá sa incializova OLE systém
+t150=HTTraQt nenaiel iaden cache prerueného súboru v pecifikovanom adresári\r\n
+t151=Nedá sa spoji s providerom
+t152=Prijímanie
+t153=Poiadavka
+t154=Spojenie
+t155=Hždanie
+t156=Ready
+t157=Pripravené
+t158=waiting
+t159=Chyba
+t160=Prijímanie súborov
+t161=Analýza HTML súboru...
+t162=Uvožnenie súboru
+t163=Prebieha napĺňanie chache..
+t164=Analýza HTML súboru (testovanie linkov)
+t165=Pauza - Pokračova [Stránka - Kópia]\\[Zastavi kopírovanie]
+t166=Paused (select [File]\\[Pause transfer] to continue)
+t167=Ukončenie prebiehajúcich prenosov - Zvoľ [Zrušiť]!
+t168=Skenovanie
+t169=Čakanie na plánovaný čas...
+t170=Transferring data..
+t171=Pripájanie providera
+t172=[%d sekúnd] chýba do začiatku operácie
+t173=Prebieha kopírovanie stránky [%s, %s]
+t174=Kopírovanie stránky ukončené!
+t175=Počas kopírovania sa vyskytol problém\r\n
+t176=\r\nPočas:\r\n
+t177=\r\nAk treba, pozrie protokol.\r\n\r\n\r\nKliknutím na KONIEC opusti HTTraQt Website Copier.\r\n\r\nVďaka za pouitie HTTraQt!\r\n
+t178=Operácia kopírovania ukončená.\r\nKliknutím na Exit opusti HTTraQt.\r\nPozrie protokoly súbor(y), ak sa treba uisti, e vetkoje v poriadku.\r\n\r\nVďaka za pouitie HTTraQt!\r\n
+t179=* * KOPÍROVANIE PRERUENÉ! * *\r\nAktuálna dočasná cache je potrebná prevetky aktualizačné operácie a obsahuje iba dáta stiahnuté počas tejto preruenej operácie\r\nPredchádzajúca chache môe obsahova kompletnejie informácie. Ak sa tieto informácie nemajú strati, treba ju obnovi a vymaza terajiu aktuálnu cache.\r\n[Poznámka: Dá sa to urobi teraz vymazaním  súborov hts-cache\\new.* ]\r\n\r\nObsahuje predchádzajúca cache obsahuje kompletnejiu informáciu a má sa obnovi?\r\n
+t180=* * CHYBA KOPÍROVANIA! * *\r\nHTTraQt zistil, e táto kópia je prázdna. Ak mala by aktualizovaná, predchádzajúca kópia bola obnovená.\r\nDôvod: Úvodná stránka buď nebola nájdená, alebo nastal problém so spojením.\r\n=&gt; Presvedči sa,  či webstránka ete existuje a\\alebo skontrolova vlastné nastavenie proxy! &lt;=
+t181=\r\n\r\nTip: Kliknú na [Zobrazi protokol] a pozrie na upozornania alebo chybové hlásenia
+t182=Chyba pri mazaní súborov hts-cache\\new.* . Vymaza ručne
+t183=Naozaj chce ukonči HTTraQt Website Copier?
+t184=Cesta k súborom s protokolmi
+t185=Nový projekt \\ Import?
+t186=Zvoli kritériá
+t187=Maximálna hĺbka skenovania linkov
+t188=Sem zada adresu(y)
+t189=Definova dodatočné pravidlá filtrovania
+t190=Meno proxy (ak je potrebné)
+t191=Port proxy
+t192=Definova nastavenie proxy
+t193=Poui tandardný HTTP proxy ako FTP proxy
+t194=Cesta
+t195=Vyba cestu
+t196=Ukonči HTTraQt Website Copier
+t197=O HTTraQt...
+t198=Save current preferences as default values
+t199=Pokračova
+t200=Kliknú a definova nastavenia
+t201=Klikuntím vlož URL
+t202=Načíta URL z textového súboru
+t203=HTTraQt - nastavenia (*.opt)|*.opt||
+t204=Textový súbor so zoznamom adries (*.txt)|*.txt||
+t205=Súbor nenájdený!
+t206=Naozaj zmeni názov\\umiestnenie projektu?
+t207=Načíta uívatežské - základné nastavenia?
+t208=Uloi uívatežské - základné nastavenia?
+t209=Obnovi vetky základné nastavenia?
+t210=Vitaj vo HTTraQt!
+t211=Akcia:
+t212=Maximálna hĺbka:
+t213=Maximálna externá hĺbka:
+t214=Filtre (odmietni\\potvrď linky):
+t215=Cesty
+t216=Definova...
+t217=Nastavi nastavenia...
+t218=Nastavenia a nastavenia kópie:
+t219=Názov projektu
+t220=Zadaj URL...
+t221=Adresa www: (URL)
+t222=Zastavi HTTraQt?
+t223=Hibernate
+t224=Pozastavi kopírovanie?
+t225=Pause
+t226=Zastavi operáciu kopírovania
+t227=Minimalizova na systémovú litu
+t228=Klinutím preskoči link alebo zastavi analýzu
+t229=Kliknutím preskoči link
+t230=Uloené byty
+t231=Stop
+t232=Skenované linky
+t233=Čas:
+t234=Spojenia:
+t235=Prebieha:
+t236=Skry
+t237=Úroveň prenosu:
+t238=PRESKOČI
+t239=Informácie
+t240=Zapísané súbory:
+t241=Aktualizované súbory:
+t242=Chyby:
+t243=Chyby
+t244=Spracováva sa:
+t245=Prehžada vonkajie linky
+t246=Testova vetky linky na stránkach
+t247=SKúsi prehžada vetky linky
+t248=Skopírova najprv súbory HTML (rýchlejie)
+t249=Zvoli vnútornú truktúru stránky
+t250=Nastavi uívatežsky definovnú truktúru na disku
+t251=Neaktualizova prázdne súbory alebo súbory vymazané uívatežom
+t252=Vytvori úvodnú stránku
+t253=Vytvori databázu vetkých slov ako html stránky
+t254=Vytvori protokoly chýb a hlásení
+t255=Vytvori LEN DOS-ovské 8-3 názvy súborov
+t256=Vytvor názvy ISO9660 IBA PRE CD ROM.
+t257=Nevytvára HTML chybové stránky
+t258=Vybra typy súborov, ktoré majú by uloené na disk
+t259=Vybra poradie anaklýzy
+t260=Vybra globálnu analýzu
+t261=Nastav URL prepísaním pravidiel pre vnútorné linky (už skopírované) a vonkajšie linky (ešte neskopírované).
+t262=Maximum súčasných spojení
+t263=Maximálna čakacia doba pre súbory
+t264=Najniia prípustná úroveň prenosu
+t265=Maximálny počet pokusov pri nepodstatných chybách
+t266=Maximálna vežkos jednotlivého HTML súboru
+t267=Maximálna vežkos pre jednotlivý nie-HTML súbor
+t268=Maximálny počet bytov kopírovaných z www
+t269=Po skopírovaní tohoto mnostva urobi pauzu
+t270=Maximálny čas pre kokpírovanie
+t271=Maximum spojení za sekundu (predchádza preaeniu servera)
+t272=Maximum linkov, ktoré majú by testované (nie uloené!)
+t273=Komentár, ktorý má by umiestnený do kadého HTML súboru
+t274=Spä na tartovaciu stránku
+t275=Save current preferences as default values
+t276=Click to continue
+t277=Zrui zmeny
+t278=Prija pravidlá lokálneho  robota  na stránkach
+t279=Linky na nelokalizované externé stránky vyprodukujú chybné stránky
+t280=Po aktualizácii nevymazáva prebytočné stránky
+t281=Prija  cookies  ?
+t282=Kontrolova dokumenty, ak nie je známy ich typ?
+t283=Analyzova Java applety, aby sa zistilo, ktoré súbory musia by kopírované?
+t284=Uloi vetky súbory v cache, nie iba v HTML
+t285=Typ protokolu (ak bol vytvorený)
+t286=Vytvori debugovací súbor
+t287=Poui netandardné poiadavky na obídenie jednotlivých chýb servera
+t288=Poui staré HTTP\\1.0 pouadavky (obmdzuje pracovné tempo!)
+t289=Pokúsi sa rôznymi trikmi obmedzi opakované transféry (test vežkosti súborov).
+t290=Attempt to limit the number of links by skipping similar URLs (www.foo.com==foo.com, http=https ..)
+t291=Zada vonkajie linky bez uívatežského mena\\hesla
+t292=Písa vnútorné linky bez overovacích reazcov
+t293=Pokúsi sa zachyti vetky URL (vrátane neznámych tagov\\kódov)
+t294=Na aktualiizáciu poui cache
+t295=Log súbory
+t296=Primary Scan Rule
+t297=Kontrola toku
+t298=Limity
+t299=Identita
+t300=V prípade chyby opusti zdroj
+t301=Opusti zdroj, ak je prenos príli pomalý
+t302=Konfigurova
+t303=Zníž dobu pripojenia a zadaj čas vyhľadávania pri trvalých spojeniach
+t304=Maximálna vežkos stránky
+t305=Uloi nastavenia
+t306=Save
+t307=Maximálna úroveň prenosu
+t308=Poui pravidlá z robots.txt
+t309=Linky
+t310=Iba pre expertov
+t311=Kontrola toku
+t312=ID prehliadača
+t313=Scan Rules
+t314=Log, index, cache
+t315=Proxy
+t316=MIME Types
+t317=Nepripája providera (u je pripojený)
+t318=Nepouiva spojenie diažkového ovládania
+t319=Naplánova kopírovanie
+t320=Spusti!
+t321=Pre toto spojenie nie sú uloené iadne heslá!
+t322=Nemono získa nastavenia pre vzdialené spojenie
+t323=Vybra poskytovateža spojenia
+t324=tart!
+t325=V prípade potreby nastavi parametre spojenia,\r\npotom stlači DOKONČI na spustenie kopírovania.
+t326=Uloi nastvenia, nespúa teraz kopírovanie.
+t327=Zastavi
+t328=Shutdown
+t329=Kopírovanie naplánované na: (hh\\mm\\ss)
+t330=Spoji s poskytovatežom (RAS)
+t331=Pripoji k tomuto poskytovatežovi
+t332=Odpoji, ak je kopírovanie ukončené
+t333=Odpoji modem po dokončení
+t334=\r\n(Oznám nám akúkožvek chybu alebo problém)\r\n\r\nVývoj:\r\nProstredie (Windows): Xavier Roche\r\nPavúk: Xavier Roche\r\nKontrolór Javy: Yann Philippot\r\n\r\n(C)1998-2001 Xavier Roche a ostatní pomocníci\r\nVEźKÉ POĎAKOVANIE za preklady:\r\nDr. Martin Sereday (sereday@slovanet.sk)
+t335=O HTTraQt Website Copier...
+t336=Navtív nau web stránku
+t337=Otázka pomocníka
+t338=Tvoja odpoveď:
+t339=Nájdený link.
+t340=Zvoli pravidlo
+t341=Ignoroav tento link
+t342=Ignorova adresár
+t343=Ignorova doménu
+t344=Prebra iba túto stranu
+t345=Umiestnenie zrkadla
+t346=Doména zrkadla
+t347=Ignorova vetky
+t348=Wizard query
+t349=Nie
+t350=Vožby
+t351=Prestávka kopírovania
+t352=Upravi nastavenia
+t353=Ukáza protokol
+t354=Ukáza protokol chýb
+t355=Ukáza prenosy súbporov
+t356=Skontrolova aktualizácie HTTraQt...
+t357=&amp;Nástrojová lita
+t358=&amp;Stavový riadok
+t359=R&amp;ozdeli
+t360=Súbor
+t361=Progress
+t362=Nastavenia
+t363=Zrkadlo
+t364=Protokol
+t365=Okno
+t366=Pomoc
+t367=Načíta povinné nastavenia
+t368=Uloi povinné nastavenia
+t369=Obnovi povinné nastavenia
+t370=Načíta nastavenia...
+t371=Uloi nastavenia ako...
+t372=Nastavenia jazyka...
+t373=Obsah...
+t374=O Win HTTraQt...
+t375=Nový projekt\tCtrl+N
+t376=&amp;Otvori...\tCtrl+O
+t377=&amp;Uloi\tCtrl+S
+t378=Uloi ako...
+t379=&amp;Vymaza...
+t380=&amp;Prezera stránky...
+t381=truktúra definovaná uívatežom
+t382=%n\tNázov súboru bez udania typu (napr.: obrázok)\r\n%N\tNázov súboru vrátane typu (napr.: obrázok.gif)\r\n%t\tIba typ súboru (napr.: gif)\r\n%p\tCesta bez ukončenia \\] (napr.: \\obrázky)\r\n%h\tNázov zdroja (napr.: www.someweb.com)\r\n%M\tMD5 URL (128 bitov, 32 ascii bytov)\r\n%Q\tMD5 vyhžadávací reazec (128 bitov, 32 ascii bytov)\r\n%q\tMD5 malý vyhžadávací reazec (16 bitov, 4 ascii bytov)\r\n\r\n%s?\tKrátky názov (napr.: %sN)
+t383=Príklad:\t%h%p\\%n%q.%t\r\n-&gt;\t\t\\home\\karbofos\\mirror\\www.someweb.com\\someimages\\image.gif
+t384=Nastavenie proxy
+t385=Autentifikácia (iba ak je potrebná)
+t386=Sem vloi adresu proxy
+t387=Sem vloi port proxy
+t388=Vloi login proxy
+t389=Vloi heslo proxy
+t390=Sem vloi názov projektu
+t391=Sem vloi cestu uloenia
+t392=Vybra existujúci projekt, ktorý má by aktualizovaný
+t393=Kliknú sem a vybra cestu
+t394=Select or create a new category name, to sort your mirrors in categories
+t395=HTTraQt Project Wizard...
+t396=Názov nového projektu:
+t397=Názov existujúceho projektu:
+t398=Názov porjektu:
+t399=Základná cesta:
+t400=Project category:
+t401=\\home\\karbofos\\My Web Sites
+t402=Napísa názov nového projektu, alebo zvoli existujúci projekt, \r\nv ktorom sa má pokračova alebo aktualizova\r\n
+t403=Nový projekt
+t404=Vloi URL
+t405=URL:
+t406=Authentication (only if needed)
+t407=Formuláre alebo komplexné linky:
+t408=Prebra URL...
+t409=Sem vloi adresu(y) URL
+t410=Vloi login stránky
+t411=Vloi heslo stránky
+t412=Poui tento snímací nástroj pre linky, ktoré môu by prístupné iba cez formuláre alebo java scripty
+t413=Zvoli jazyk podža nastavení
+t414=Prebra URL!
+t415=Nastavi dočasne nastavenia proxy prehliadača na tieto hodnoty (Kopírova\\Vloi adresa a port proxy).\r\n\rPotom kliknú na tlačidlo POLI na stránke prehliadača, alebo kliknú na konkrétny link, ktorý sa má prevzia.\r\n
+t416=Toto odole poadovaný link z tvojho prehliadača do HTTraQt.
+t417=PRERUI
+t418=Kopírova\\Vloi sem dočasné parametre proxy
+t419=Neviem nájs súbory nápovedy!
+t420=Nemôem uloi parametre!
+t421=Sahova súčasne iba jediný adresár
+t422=Sahova iba adresáre, nie súbory
+t423=Sahova iba adresáre
+t424=Vybra truktúru definovanú uívatežom?
+t425=Presvedči sa, e uívatežom definovaný reazec je správny,\r\ninak budú názvy súborov chybné!
+t426=Naozaj sa má poui uívatežom definovaná truktúra?
+t427=Príli veža URL, neviem zvládnu tak veža linkov!
+t428=Nedostatok pamäti, závaná interná chyba...
+t429=Neznáma operácia!
+t430=Prida toto URL?\r\n
+t431=Upozornenie: hlavný proces ete stále neodpovedá, nemôem prida URL..
+t432=Vybra alebo upravi typ súboru(ov)
+t433=Vybera alebo upravi MIME súboru(ov)
+t434=Nahor
+t435=Nadol
+t436=Informácie pre kopírovanie
+t437=Fixova okno
+t438=Viac informácií
+t439=Vitaj vo HTTraQt Website Copier!\r\n\r\nKliknú na tlačidlo NEXT \r\n\r\n- a spusti nový projekt\r\n- alebo pokračova v čiastočne skopírovanom
+t440=Open Source offline browser
+t441=Website Copier\\Offline Browser. Copy remote websites to your computer. Free.
+t442=httrack, httraqt, webhttrack, offline browser
+t443=URL list (*.txt)
+t444=Previous
+t445=Next
+t446=URLs
+t447=Warning
+t448=Your browser does not currently support javascript. For better results, please use a javascript-aware browser.
+t449=Thank you
+t450=You can now close this window
+t451=Server terminated
+t452=A fatal error has occured during this mirror
+t453=Wrong URL(s)!
+t454=How You can thank a developer:
+t455=Share the link to this program or to this project
+t456=Report to developer about bugs or mistakes in the program
+t457=Donate
+t458=\r\n(Please notify us of any bug or problem)\r\n\r\nDevelopment:\r\nInterface (Windows): Xavier Roche\r\nInterface (Qt4\\Qt5 based): Eduard Kalinowski\r\nSpider: Xavier Roche\r\nJavaParserClasses: Yann Philippot\r\n\r\n(C)1998-2003 Xavier Roche and other contributors\r\nMANY THANKS for translation tips to:\r\nRobert Lagadec (rlagadec@yahoo.fr)
+t459=Get from the clipboard
+t460=Documents
+t461=Archives
+t462=Images
+t463=Multimedia
+t464=Open new GUI
+t465=Browse exists projects
+t466=Step by step...
+t467=To the project page...
+t468=About HTTraQt Website Copier...
+t469=About Qt
+t470=Question
+t471=Open File
+t472=No URL!
+t473=The URL list is not complete!
+t474=File error
+t475=remove
+t476=are you sure?
+t477=Any subdirectory not empty!
+t478=Save File
+t479=&amp;Language
+t480=Stop?
+t481=No directory
+t482=Creating error
+t483=Can not create directory!
+t484=No project
+t485=Waiting for specific hour to start
+t486=Mirror waiting [%d seconds]
+t487=Error
+t488=Áno
+t489=Build top Index
+t490=Units
+t491=Open
+t492=PC off when finished
+t493=Shutdown counter (minutes)
+t494=Make or correct translation

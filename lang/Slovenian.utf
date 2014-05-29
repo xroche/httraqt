@@ -10,923 +10,498 @@ LANGUAGE_CHARSET
 UTF-8
 LANGUAGE_WINDOWSID
 Slovenian
-Ok
-Vredu
-Yes
-Vredu
-Cancel
-Opusti
-Exit
-Izhod
-Close
-Zapri
-Cancel changes
-Opusti spremembe
-Click to confirm
-Klikni za potrditev
-Click to get help!
-Klikni za pomoè!
-Click to return to previous screen
-Klikni za vrnitev na prejnji zaslon
-Click to go to next screen
-Klikni za prehod na naslednji zaslon
-Hide password
-Skrij geslo
-Save project
-Shrani projekt
-Close current project?
-Zaprem tekoèi projekt?
-Delete this project?
-Zbriem ta projekt?
-Delete empty project %s?
-Zbriem prazen projekt %s?
-Action not yet implemented
-Dogodek e ni predviden
-Error deleting this project
-Napaka med brisanjem tega projekta
-Select a rule for the filter
-Izberi pravilo za filtriranje
-Enter keywords for the filter
-Vpiite kljuèno besedo filtriranja
-Cancel
-Opusti
-Add this rule
-Dodaj to pravilo
-Please enter one or several keyword(s) for the rule
-Vpiite eno individualno besedo kljuèno besedo za pravilo
-Add Scan Rule
-Dodaj iskano besedo
-Criterion
-Pogoj
-String
-String
-Add
-Dodaj
-Scan Rules
-Ièi pravila
-Use wildcards to exclude or include URLs or links.\nYou can put several scan strings on the same line.\nUse spaces as separators.\n\nExample: +*.zip -www.*.com -www.*.edu/cgi-bin/*.cgi
-Uporabite joker za izkljuèitev/vkljuèitev URL-jev ali povezav.\nLahko vstavite posamièen string v eni vrstici.\nUporabite presledke ali separatorje.\n\nPrimer: +*.zip -www.*.com -www.*.edu/cgi-bin/*.cgi
-Exclude links
-Izkljuèi povezave
-Include link(s)
-Vkljuèi povezave
-Tip: To have ALL GIF files included, use something like +www.someweb.com/*.gif. \n(+*.gif / -*.gif will include/exclude ALL GIFs from ALL sites)
-Namig: Za vkljuèitev vseh GIF datotek uporabite kot npr. +www.spletnastran.com/*.gif. \n(+*.gif / -*.gif bo vkljuèil/izkljuèil vseh GIF-e z vseh spletnih strani)
-Save prefs
-Shrani lastnosti
-Matching links will be excluded:
-Zadete povezave bodo izkljuèene:
-Matching links will be included:
-Zadete povezave bodo vkljuèene:
-Example:
-Primer:
-gif\nWill match all GIF files
-gif\nBo vseboval vse GIF datoteke
-blue\nWill find all files with a matching 'blue' sub-string such as 'bluesky-small.jpeg'
-blue\nNael bo vse datoteke z zadetki 'modro' pod string kot 'bluesky-small.jpeg'
-bigfile.mov\nWill match the file 'bigfile.mov', but not 'bigfile2.mov'
-bigfile.mov\nBo zadel datoteko 'bigfile.mov' toda ne 'bigfile2.mov'
-cgi\nWill find links with folder name matching sub-string 'cgi' such as /cgi-bin/somecgi.cgi
-cgi\nNael bo povezave z mapo kot zadetek z imenom pod string 'cgi' kot /cgi-bin/poljubwencgi.cgi
-cgi-bin\nWill find links with folder name matching whole 'cgi-bin' string (but not cgi-bin-2, for example)
-cgi-bin\nNael bopovezave z zadetim imenom mapeing v celoti 'cgi-bin' string (toda ne cgi-bin-2, kot primer)
-someweb.com\nWill find links with matching sub-string such as www.someweb.com, private.someweb.com etc.
-someweb.com\nNael bo povezave z zadetim pod stringom kot www.spletnastran.com, private.spletnastran.com itn.
-someweb\nWill find links with matching folder sub-string such as www.someweb.com, www.someweb.edu, private.someweb.otherweb.com etc.
-someweb\nNael bo povezave z zadeto mapo podstringa kot www.spletnastran.com, www.semeweb.edu, private.someweb.otherweb.com etc.
-www.someweb.com\nWill find links matching whole 'www.someweb.com' sub-string (but not links such as private.someweb.com/..)
-www.someweb.com\nNael bo povezave zadete kot 'www.someweb.com' pod string (toda ne povezave kot so private.someweb.com/..)
-someweb\nWill find any links with matching sub-string such as www.someweb.com/.., www.test.abc/fromsomeweb/index.html, www.test.abc/test/someweb.html etc.
-someweb\nNael bo povezave zadetih pod stringom kot www.someweb.com/.., www.test.abc/fromsomeweb/index.html, www.test.abc/test/someweb.html etc.
-www.test.com/test/someweb.html\nWill only find the 'www.test.com/test/someweb.html' file. Note that you have to type the complete path (URL + site path)
-www.test.com/test/someweb.html\nNael bo le povezave kot 'www.test.com/test/someweb.html' datoteko. Pazite, da boste vpisali popolno pot (URL + pot spletne strani)
-All links will match
-Vse povezave bodo zadete
-Add exclusion filter
-Dodaj izkljuèitveni filter
-Add inclusion filter
-Dodaj vkljuètveni filter
-Existing filters
-Obstojeèi filtri
-Cancel changes
-Opusti spremembe
-Save current preferences as default values
-Shrani tekoèe lastnosti kot privzete vrednosti
-Click to confirm
-Kliknite za potrditev
-No log files in %s!
-Ni log datoteke znotraj %s!
-No 'index.html' file in %s!
-Ni 'index.html' datoteke znotraj %s!
-Click to quit HTTraQt Website Copier
-Kliknite za konec dela z HTTraQt Website Copierom
-View log files
-Preglej log datoteke
-Browse HTML start page
-Prebrskaj zaèetno HTML stran
-End of mirror
-Konec zrcaljenja
-View log files
-Preglej log datoteke
-Browse Mirrored Website
-Prebrskaj zrcaljeno stran
-New project...
-Novi projekt...
-View error and warning reports
-Preglej napake in varnostna poroèila
-View report
-Preglej poroèilo
-Close the log file window
-Zapri okno z log datoteko
-Info type:
-
-Errors
-Napake
-Infos
-Informacije
-Find
-Poièi
-Find a word
-Poièi besedo
-Info log file
-Informacije o log datoteki
-Warning/Errors log file
-Napaka/Napaka log datoteke
-Unable to initialize the OLE system
-Omogoèi inicializacijo OLE sistema
-HTTraQt could not find any interrupted download file cache in the specified folder!
-HTTraQt ne najde nobene prekinitve naloene datoteke v doloèeni mapi!
-Could not connect to provider
-Ne morem se povezati z oskrbovalcem
-receive
-prejem
-request
-zahteva
-connect
-povezava
-search
-iskanje
-ready
-pripravljen
-error
-napaka
-Receiving files..
-Prejete datoteke..
-Parsing HTML file..
-Razèlenjujem HTML datoteko..
-Purging files..
-Èistim datoteke..
-Loading cache in progress..
-
-Parsing HTML file (testing links)..
-Razèlenjujem HTML datoteko (preverjam povezave)..
-Pause - Toggle [Mirror]/[Pause download] to resume operation
-Pavza - Stikalo [Zrcaljenje]/[Pavza prenosa] za dokonèanje opravila
-Finishing pending transfers - Select [Cancel] to stop now!
-Dokonèanje prenosov - Izbor [Opusti] za takojnjo zavstavitev!
-scanning
-iskanje
-Waiting for scheduled time..
-Èakanje na èas razporejanja..
-Connecting to provider
-Povezava z oskrbovalcem
-[%d seconds] to go before start of operation
-[%d sekund] pred prièetkom opravila
-Site mirroring in progress [%s, %s]
-
-Site mirroring finished!
-Zrcaljenje strani je dokonèano!
-A problem occured during the mirroring operation\n
-Prilo je do napake med zrcaljenjem strani\n
-\nDuring:\n
-\nmed:\n
-\nSee the log file if necessary.\n\nClick FINISH to quit HTTraQt Website Copier.\n\nThanks for using HTTraQt!
-\nPreberite log datoteko, èe je potrebno.\n\nKliknite na gumb KONÈANO za konec dele z HTTraQt Website Copier.\n\nZahvaljujemo se za to, da ste uporabljali HTTraQt!
-Mirroring operation complete.\nClick Exit to quit HTTraQt.\nSee log file(s) if necessary to ensure that everything is OK.\n\nThanks for using HTTraQt!
-Zrcaljenje je popolnoma dokonèano.\nKliknite na gumb Izhod za konec dela s programom HTTraQt.\nPreberite log datoteko(e), èe se elite preprièati, da je bilo vse vredu.\n\nZahvaljujemo se za to, da ste uporabljali HTTraQt!
-* * MIRROR ABORTED! * *\nThe current temporary cache is required for any update operation and only contains data downloaded during the present aborted session.\nThe former cache might contain more complete information; if you do not want to lose that information, you have to restore it and delete the current cache.\n[Note: This can easily be done here by erasing the hts-cache/new.* files]\n\nDo you think the former cache might contain more complete information, and do you want to restore it?
-* * ZRCALJENJE JE PREKINJENO! * *\nTekoèi zaèasni predpomnilnik je bil zahtevan za kaktere koli postopke nadgradnje in vsebuje le preneene podatke znotraj prekinjene seje.\nOblikovani predpomnilnik vsebuje veè popolnih informacij; èe ne elite izgubiti teh podatkov jih lahko obnovite in zbriete tekoèi predpomnilnik.\n[Opomba: To lahko enostavneje storite, èe boste roèno zbrisali hts-cache/ nemudoma * datoteke]\n\nMislite, da oblikovani predpomnilnik vsebuje veè popolnih informacij in jih elite obnoviti?
-* * MIRROR ERROR! * *\nHTTraQt has detected that the current mirror is empty. If it was an update, the previous mirror has been restored.\nReason: the first page(s) either could not be found, or a connection problem occured.\n=&gt; Ensure that the website still exists, and/or check your proxy settings! &lt;=
-* * NAPAKA MED ZRCALJENJEM! * *\nHTTraQt je ugotovil, da je aktivno zrcaljenje prazno. Èe je bilo nadgrajeno bo obnovljeno prejnje zrcaljenje.\nVzrok: prva stran ni bila najdena ali pa vsebuje napake.\n=&gt; Preprièajte se ali spletna stran sploh obstaja in/ ali ste preverili vae nastavitve proxy strenika! &lt;=
-\n\nTip: Click [View log file] to see warning or error messages
-\n\nNamig: Kliknite na [Preglej log datoteko] kjer boste lahko prebrali vsa opozorila in sporoèila o napakah
-Error deleting a hts-cache/new.* file, please do it manually
-Napaka med brisanjem hts-cache/ je nastala.* datotek, storite to roèno!
-Do you really want to quit HTTraQt Website Copier?
-Zares elite konèadi delo z HTTraQt Website Copierom?
-- Mirroring Mode -\n\nEnter address(es) in URL box
-- Naèin z zrcaljenjem -\n\nVpiite naslov(e) v URL okence
-- Interactive Wizard Mode (questions) -\n\nEnter address(es) in URL box
-- Naèin z interaktivnim èarovnikom (vpraanja) -\n\nVpiite naslov(e) v URL okence
-- File Download Mode -\n\nEnter file address(es) in URL box
-- Naèin s prenosom datotek -\n\nVpiite naslov(e) v URL okence
-- Link Testing Mode -\n\nEnter Web address(es) with links to test in URL box
-- Naèin s preverjanjem povezav -\n\nVpiite spletni naslov(e) s povezavami za preverjanje znotraj URL okenca
-- Update Mode -\n\nVerify address(es) in URL box, check parameters if necessary then click on 'NEXT' button
-- Nadgrajevalni naèin -\n\nPreverite naslov(e) znotraj URL okenca, preverite parametre, èe je to potrebno in kliknite na gumb 'NAPREJ' !
-- Resume Mode (Interrupted Operation) -\n\nVerify address(es) in URL box, check parameters if necessary then click on 'NEXT' button
-- Strnjeni naèin (Prekinjena opravila) -\n\nPreverite naslov(e) znotraj URL okenca, preverite parametre, èe je to potrebno in kliknite na gumb 'NAPREJ' !
-Log files Path
-Pot do log datotek
-Path
-Pot
-- Links List Mode -\n\nUse URL box to enter address(es) of page(s) containing links to mirror
-- Naèin z seznamom povezav -\n\nUporabite URL okence za vpis naslova (ov spletne (straneh) za povezovanje zrcaljenja
-New project / Import?
-Novi projekt / Uvoz?
-Choose criterion
-Izberite pogoj
-Maximum link scanning depth
-Najveèja globina iskanja povezav
-Enter address(es) here
-Tukaj vpiite naslov(e)
-Define additional filtering rules
-Doloèite dodatna pravila filtriranja
-Proxy Name (if needed)
-Ime Proxy strenika (èe je potrebno)
-Proxy Port
-Vrata Proxy-ja
-Define proxy settings
-Doloèi nastavitve za proxy
-Use standard HTTP proxy as FTP proxy
-Uporabi obièajni HTTP proxy kot FTP proxy
-Path
-Pot
-Select Path
-Izberite pot
-Path
-Pot
-Select Path
-Izberite pot
-Quit HTTraQt Website Copier
-Konec dela z HTTraQt Website Copier
-About HTTraQt
-Vizitka
-Save current preferences as default values
-Shrani tekoèe nastavitve kot privzete vrednosti
-Click to continue
-Kliknite za nadaljevanje
-Click to define options
-Kliknite za doloèitev opcij
-Click to add a URL
-Kliknite za dodajanje URL naslova
-Load URL(s) from text file
-Naloi URL(je) iz besedilne datoteke
-HTTraQt preferences (*.opt)|*.opt||
-HTTraQt nastavitve (*.opt)|*.opt||
-Address List text file (*.txt)|*.txt||
-Besedilna datoteka z seznamom naslovov (*.txt)|*.txt||
-File not found!
-Ni datoteke!
-Do you really want to change the project name/path?
-Zares elite spremeniti ime projekta/pot?
-Load user-default options?
-Naj naloim privzete uporabnike nastavitve?
-Save user-default options?
-Naj shranim privzete uporabnike nastavitve?
-Reset all default options?
-Naj obnovim vse privzete nastavitve?
-Welcome to HTTraQt!
-Dobrodoli pri delu z HTTraQt!
-Action:
-Opravilo:
-Max Depth
-Najveèja globina
-Maximum external depth:
-Najveèja zunanja globina:
-Filters (refuse/accept links) :
-Filtri (zlitje/uvaevanje povezav) :
-Paths
-Poti
-Save prefs
-Shrani nastavitve
-Define..
-Doloèi..
-Set options..
-Nastavi opcije..
-Preferences and mirror options:
-Opcije nastavitev in zrcaljenja:
-Project name
-Ime projekta
-Add a URL...
-Dodaj URL...
-Web Addresses: (URL)
-Spletni naslovi: (URL)
-Stop HTTraQt?
-Naj ustavim HTTraQt?
-No log files in %s!
-Ni log datotek v %s!
-Pause Download?
-Zaèsno zaustavim prenos?
-Stop the mirroring operation
-Ustavi postopek zrcaljenja
-Minimize to System Tray
-Pomanjaj v sistemsko programsko vrstico
-Click to skip a link or stop parsing
-Kliknite za preskok povezave ali zavstavitev razèlenitve
-Click to skip a link
-Kliknite za preskok povezave
-Bytes saved
-Shranjenih Bytov
-Links scanned
-Preiskanih povezav
-Time:
-Èas:
-Connections:
-Povezave:
-Running:
-Poteka:
-Hide
-Skrij
-Transfer rate
-Prenosna hitrost
-SKIP
-PRESKOÈI
-Information
-Informacije
-Files written:
-Zapisanih datotek:
-Files updated:
-Nadgrajenih datotek:
-Errors:
-Napake:
-In progress:
-Poteka:
-Follow external links
-Sledi zunanjim povezavam
-Test all links in pages
-Preverjaj vse povezave znotraj strani
-Try to ferret out all links
-Poskusi zavreèi vse skrite povezave
-Download HTML files first (faster)
-Najprej prenesi HTML datoteke (hitreje)
-Choose local site structure
-Izberi strukturo lokalne strani
-Set user-defined structure on disk
-Nastavi uporabniko strukturo na disk
-Use a cache for updates and retries
-Uporabi predpomnilnik za nadgraditev in ponovitve
-Do not update zero size or user-erased files
-Ne nadgrajuj strani z nièelno velikostjo ali uporabniko zbrisanih datotek
-Create a Start Page
-Naredi Zaèetno stran
-Create a word database of all html pages
-Naredi besedilno bazo podatkov vseh html strani
-Create error logging and report files
-Naredi zgodovino napak (log) in datoteke s poroèili
-Generate DOS 8-3 filenames ONLY
-Generiraj LE DOS 8-3 imena datotek
-Generate ISO9660 filenames ONLY for CDROM medias
-Generiraj LE ISO9660 imena datotek za CDROM medije
-Do not create HTML error pages
-Ne pripravi HTML strani z napakami
-Select file types to be saved to disk
-Izberi tipe datotek, ki bodo shranjene na disk
-Select parsing direction
-Izberi smer razèlenjevanja
-Select global parsing direction
-Izberi splono smer razèlenjevanja
-Setup URL rewriting rules for internal links (downloaded ones) and external links (not downloaded ones)
-Namesti pravila URL ponovnega branja za notranje povezave (prenesi enkrat) in zunanje povezave (ne prenesi enkrat)
-Max simultaneous connections
-Najveè soèasnih prikljuèitev/povezav
-File timeout
-Pretek èasa za datoteko
-Cancel all links from host if timeout occurs
-Opusti vse povezave z gostiteljem, èe je potekal èas
-Minimum admissible transfer rate
-Najkraji sprejemljivi prenosni èas
-Cancel all links from host if too slow
-Opusti vse povezave z gostiteljem, èe je le-ta prepoèasen
-Maximum number of retries on non-fatal errors
-Najveèje tevilo ponovitev on obièajnih napakah (ne fatalnih)
-Maximum size for any single HTML file
-Najveèja velikost posamezne HTML datoteke
-Maximum size for any single non-HTML file
-Najveèja velikost posamezne ne-HTML datoteke
-Maximum amount of bytes to retrieve from the Web
-Najveèa kolièina bytov za obnovo z spleta
-Make a pause after downloading this amount of bytes
-Naredi pavzo po renosu te kolièine bitov
-Maximum duration time for the mirroring operation
-Najdalji èas trajanja zrcaljenja
-Maximum transfer rate
-Najveèja hitrost prenosa
-Maximum connections/seconds (avoid server overload)
-Najveè povezav/sekund (izogibanje preobremenitvam strenika)
-Maximum number of links that can be tested (not saved!)
-Najveèje tevilo povezav, ki jih je mono preverjati (ne shranjenih!)
-Browser identity
-Istovetnost brskalnika
-Comment to be placed in each HTML file
-Opombe bodo vstavljene v HTML dattekah
-Back to starting page
-Pojdi na zaèetno stran
-Save current preferences as default values
-Shrani tekoèe nastavitve kot privzete vrednosti
-Click to continue
-Klikni za nadaljevanje
-Click to cancel changes
-Klikni za opustitev sprememb
-Follow local robots rules on sites
-Zasleduj lokalnim robotovim pravilom na straneh
-Links to non-localised external pages will produce error pages
-Povezave z ne lokaliziranimi zunanjimi stranmi bodo povzroèile napake strani
-Do not erase obsolete files after update
-Ne brii zastarelih datotek po nadgradnji
-Accept cookies?
-Uveljavim pikote?
-Check document type when unknown?
-Preveri tip dokumenta, èe je neznan?
-Parse java applets to retrieve included files that must be downloaded?
-Razèlenjuj java applete za obnovo vklljuèenih datotek kadar morajo biti le-te preneene?
-Store all files in cache instead of HTML only
-Shrani vse datoteke v predpomnilnik namesto le HTML dokumenta
-Log file type (if generated)
-Tip log datoteke (èe je bila narejena)
-Maximum mirroring depth from root address
-Najveèja globina zrcaljenja z korenskega naslova
-Maximum mirroring depth for external/forbidden addresses (0, that is, none, is the default)
-Najveèja globina zrcaljenja za zunanje/prepovedane naslove (0= da, ne = privzeto)
-Create a debugging file
-Naredi razhroèevalno datoteko
-Use non-standard requests to get round some server bugs
-Uporabi neobièajne zahteve posamiènih napak strenika
-Use old HTTP/1.0 requests (limits engine power!)
-Uporabi stareje HTTP/1.0 zahteve (omejuje moè naprav!)
-Attempt to limit retransfers through several tricks (file size test..)
-Opozori na omejitve ponovnega prenosa z naigi (preverjanje doline datotek..)
-Attempt to limit the number of links by skipping similar URLs (www.foo.com==foo.com, http=https ..)
-
-Write external links without login/password
-apii zunanje povezave brez prijave/gesla
-Write internal links without query string
-Zapii notranje povezave brez poizvedovalnih stringov
-Get non-HTML files related to a link, eg external .ZIP or pictures
-Vzemi ne-HTML datoteke pridruene s povezavo, npr. zunanje .ZIP ali sklike
-Test all links (even forbidden ones)
-Preverjaj vse povezave (prviè e prepovedane)
-Try to catch all URLs (even in unknown tags/code)
-Poskusi zgrabiti vse URL-je (z ne znanimi tagi/kodo)
-Get HTML files first!
-Najprej vzemi HTML datoteke!
-Structure type (how links are saved)
-Tip strukture (kako so shranjene povezave)
-Use a cache for updates
-Uporabi predpomnilnik za nadgradnje
-Do not re-download locally erased files
-Ne nalagaj ponovno lokalno zbrisanih datotek
-Make an index
-Naredi indeks
-Make a word database
-Naredi podatkovno bazo besed
-Log files
-Log datoteke
-DOS names (8+3)
-DOS imena (8+3)
-ISO9660 names (CDROM)
-ISO9660 imena (CDROM)
-No error pages
-Ni napak strani
-Primary Scan Rule
-Primarno pravilo iskanja
-Travel mode
-Prenosni naèin
-Global travel mode
-Sploni prenosni naèin
-These options should be modified only exceptionally
-Te nastavitve spreminjajte le izjemoma
-Activate Debugging Mode (winhttrack.log)
-Aktiviraj Razhroèevalni naèin (winhttrack.log)
-Rewrite links: internal / external
-Ponovno zapii povezave: notranje / zunanje
-Flow control
-Nadzor poteka
-Limits
-Omejitve
-Identity
-Istovetnost
-HTML footer
-Glava HTML dokumenta
-N# connections
-tevilo prikljuèitev
-Abandon host if error
-Zapusti gostitelja v primeru napake
-Minimum transfer rate
-Najmanja hitrost prenosa
-Abandon host if too slow
-Zapusti gostitelja, èe je prepoèasen
-Configure
-Nastavi
-Use proxy for ftp transfers
-Uporabi proxy za ftp prenose
-TimeOut
-Premorov
-Persistent connections (Keep-Alive)
-
-Reduce connection time and type lookup time using persistent connections
-
-Retries
-Ponovitev
-Size limit
-Omejitev velikosti
-Max size of any HTML file
-Najveèja velikost katere koli HTML datoteke
-Max size of any non-HTML file
-Najveèja velikost katere koli ne-HTML datoteke
-Max site size
-Najveèja velikost strani
-Max time
-Najdalji èas
-Save prefs
-Shrani lastnosti
-Max transfer rate
-Najveèja hitrost prenosa
-Follow robots.txt
-Zasleduj robots.txt
-No external pages
-Ni zunanjih strani
-Do not purge old files
-Ne poèisti stare datoteke
-Accept cookies
-Sprejmi pikote
-Check document type
-Prevarjaj tip dokumenta
-Parse java files
-Razèlenjuj java datoteke
-Store ALL files in cache
-Shrani VSE datoteke v predpomnilnik
-Tolerant requests (for servers)
-Toleriraj zahteve (za strenike)
-Update hack (limit re-transfers)
-Nadgradi pokaljevanje (omejitev ponovnih prenosov)
-URL hacks (join similar URLs)
-
-Force old HTTP/1.0 requests (no 1.1)
-Vsili stareje HTTP/1.0 zahteve (ne 1.1)
-Max connections / seconds
-Najveè prikljuèitev / sekund
-Maximum number of links
-Najveèje tevilo povezav
-Pause after downloading..
-Odmor po konèanem prenosu..
-Hide passwords
-Skrij gesla
-Hide query strings
-Skrij poizvedovalne stringe
-Links
-Povezave
-Build
-Izgradnja
-Experts Only
-Le za eksperte
-Flow Control
-Nadzor poteka
-Limits
-Omejitve
-Browser ID
-ID brskalnika
-Scan Rules
-Iskanje pravil
-Spider
-Hitrost
-Log, Index, Cache
-Log, Indeks, predpomnilnik
-Proxy
-Proxy
-MIME Types
-
-Do you really want to quit HTTraQt Website Copier?
-Zares elite konèati delo z HTTraQt Website Copier?
-Do not connect to a provider (already connected)
-Ne povei se oskrbovalcem (povezava je e vspostavljena)
-Do not use remote access connection
-Ne uporabi oddaljeni dostop povezave
-Schedule the mirroring operation
-Razporedi opravila zrcaljenja
-Quit HTTraQt Website Copier
-Konec dela z HTTraQt Website Copier
-Back to starting page
-Nazaj na zaèetno stran
-Click to start!
-Kliknite za zaèetek!
-No saved password for this connection!
-Ni shranjenih gesel za to povezavo!
-Can not get remote connection settings
-Ne morem prevzeti nastavitev oddaljene povezave
-Select a connection provider
-Izberite oskrbovalca povezave
-Start
-Zaèni
-Please adjust connection parameters if necessary,\nthen press FINISH to launch the mirroring operation.
-Prosimo, da izravnate parametre povezovanja, èe je potrebno \nter pritisnite na gumb KONEC za zagon zrcaljenja.
-Save settings only, do not launch download now.
-Le shrani nastavitve, ne poeni takoj prenosa.
-On hold
-Ob pritisku
-Transfer scheduled for: (hh/mm/ss)
-Razpored prenosov za: (uu/mm/ss)
-Start
-Zaèni
-Connect to provider (RAS)
-Povei se z oskrbnikom (RAS)
-Connect to this provider
-Povei se zs tem oskrbnikom
-Disconnect when finished
-Prekini povezavo, ko bo konèano
-Disconnect modem on completion
-Izkljuèi modem ob dokonèanju
-\n(Please notify us of any bug or problem)\n\nDevelopment:\nInterface (Windows): Xavier Roche\nSpider: Xavier Roche\nJavaParserClasses: Yann Philippot\n\n(C)1998-2003 Xavier Roche and other contributors\nMANY THANKS for translation tips to:\nRobert Lagadec (rlagadec@yahoo.fr)
-\n(Prosimo Vas, da nas obvestite o kakrnih koli teavah ali napakah)\n\nRazvoj:\nVmesnik (Okna): Xavier Roche\nHitrost: Xavier Roche\nJavaParserRazredi: Yann Philippot\n\n(C)1998-2003 Xavier Roche in drugi sodelujoèi\nVELIKA ZAHVALA za namige prevodov gre:\nRobertu Lagadecu (rlagadec@yahoo.fr)
-About HTTraQt Website Copier
-O programu HTTraQt Website Copier
-Please visit our Web page
-Prosimo, da obièete nao spletno stran
-Wizard query
-Èarovnik poizvedb
-Your answer:
-Va odgovor:
-Link detected..
-Ugotovljena povezava..
-Choose a rule
-Izberite pravilo
-Ignore this link
-Prezri to povezavo
-Ignore directory
-Prezri mapo
-Ignore domain
-Prezri domeno
-Catch this page only
-Zagrabi le to stran
-Mirror site
-Zrcaljena stran
-Mirror domain
-Zrcaljena domena
-Ignore all
-Prezri vse
-Wizard query
-Èarovnik poizvedb
-No
-Ne
-File
-Datoteka
-Options
-Monosti
-Log
-Log datoteka
-Window
-Okna
-Help
-Pomoè
-Pause transfer
-Pavza med prenosom
-Exit
-Izhod
-Modify options
-Sprememba monosti
-View log
-Preglej zgodovino
-View error log
-Preglej zgodovino napak
-View file transfers
-View file transfers
-Hide
-Skrij
-About HTTraQt Website Copier
-O programu HTTraQt Website Copier
-Check program updates...
-Preveri monost nadgradnje programa...
-&amp;Toolbar
-&amp;Orodjarna
-&amp;Status Bar
-&amp;Statusna vrstica
-S&amp;plit
-&amp;Razdeli
-File
-Datoteka
-Preferences
-Nastavitve
-Mirror
-Zrcaljena stran
-Log
-Log datoteka
-Window
-Okno
-Help
-Pomoè
-Exit
-Izhod
-Load default options
-Naloi privzete nastavitve
-Save default options
-Shrani privzete nastavitve
-Reset to default options
-Obnovi privzete nastavitve
-Load options...
-Naloi monosti...
-Save options as...
-Shrani monosti kot...
-Language preference...
-Jezikovne nastavitve...
-Contents...
-Vsebine...
-About HTTraQt...
-Vizitka...
-New project\tCtrl+N
-Novi Projekt\tCtrl+N
-&amp;Open...\tCtrl+O
-&amp;Odpri...\tCtrl+O
-&amp;Save\tCtrl+S
-&amp;Shrani\tCtrl+S
-Save &amp;As...
-Shrani &amp;Kot...
-&amp;Delete...
-&amp;Zbrii...
-&amp;Browse sites...
-&amp;Prebrskaj spletne strani...
-User-defined structure
-Uporabniko doloèena struktura
-%n\tName of file without file type (ex: image)\n%N\tName of file including file type (ex: image.gif)\n%t\tFile type only (ex: gif)\n%p\tPath [without ending /] (ex: /someimages)\n%h\tHost name (ex: www.someweb.com)\n%M\tMD5 URL (128 bits, 32 ascii bytes)\n%Q\tMD5 query string (128 bits, 32 ascii bytes)\n%q\tMD5 small query string (16 bits, 4 ascii bytes)\n\n%s?\tShort name (ex: %sN)
-%n\tIme datoteke brez konènice (npr.: slika)\n%N\tIme datoteko s konènico (npr: slika.gif)\n%t\tLe konènica datoteke (npr: gif)\n%p\tPot [brez zakljuèka /] (primer: /poljubnaslika)\n%h\tIme gostitelja (npr: www.poljubnastran.com)\n%M\tMD5 URL (128 bitov, 32 ascii bytov)\n%Q\tMD5 poizvedovalni string (128 bitov, 32 ascii bytov)\n%q\tMD5 majhen poizvedovalni string (16 bitov, 4 ascii bytov)\n\n%s?\tKratko ime (Npr.: %sN)
-Example:\t%h%p/%n%q.%t\n-&gt;\t\tc:\\mirror\\www.someweb.com\\someimages\\image.gif
-
-Proxy settings
-Proxy nastavitve
-Proxy address:
-Proxy naslovi:
-Proxy port:
-Proxy vrata:
-Authentication (only if needed)
-Ugotavljanje pristnosti (le, èe je potrebno)
-Login
-Prijava
-Password
-Geslo
-Enter proxy address here
-Tukaj vpiite naslov proxy-ja
-Enter proxy port here
-Tukaj vpiite vrata proxy-ja
-Enter proxy login
-Vpiite prijavo za proxy
-Enter proxy password
-Vpiite geslo za proxy
-Enter project name here
-Tukaj vpiite ime projekta
-Enter saving path here
-Tukaj vpiite pot shranjevanja
-Select existing project to update
-Izberite obstojeèi projekt za nadgradnjo
-Click here to select path
-Tukaj kliknite za izbor poti
-Select or create a new category name, to sort your mirrors in categories
-
-HTTraQt Project Wizard...
-Èarovnik HTTraQt projektov...
-New project name:
-Novo ime projekta:
-Existing project name:
-Ime obstojeèega projekta:
-Project name:
-Naziv projekta:
-Base path:
-Osnovna pot:
-Project category:
-
-C:\\My Web Sites
-C:\\Moje spletne strani
-Type a new project name, \nor select existing project to update/resume
-Vpiite novo ime projekta, \nali izberite obstojeèe za nadgradnjo/prevzem
-New project
-Novi projekt
-Insert URL
-Vpiite URL
-URL:
-URL:
-Authentication (only if needed)
-Ugotavljanje pristnosti(le, èe je zahtevano)
-Login
-Prijava
-Password
-Geslo
-Forms or complex links:
-Obrazci ali kompleksne povezave:
-Capture URL...
-Zagrabi URL...
-Enter URL address(es) here
-Tukaj vnesite URL naslov(e)
-Enter site login
-Vpis prijava na spletno stran
-Enter site password
-Vpiite geslo
-Use this capture tool for links that can only be accessed through forms or javascript code
-Uporabite to orodje za grabe za povezave, ki lahko izbajajo obrazce ali javascript codo
-Choose language according to preference
-Izberite jezik za izbor lastnosti
-Catch URL!
-Zagrabi URL!
-Please set temporary browser proxy settings to the following values (Copy/Paste Proxy Address and Port).\nThen click on the Form SUBMIT button in your browser page, or click on the specific link you want to capture.
-Prosimo, da nastavte zaèasne nastavitve proxy brskalnika z naslednjimi vrednostmi (Kopiraj/Prilepi vrata in naslove Proxy-ja).\nPotem kliknite na gumb Opusti obrazca znotraj vae spletne strani ali pa kliknite na doloèeno povezavo, ki jo elite zagrabiti.
-This will send the desired link from your browser to HTTraQt.
-To bo poslalo izbrano povezavo z vaega brskalnika k HTTraQt.
-ABORT
-PREKINITEV
-Copy/Paste the temporary proxy parameters here
-Tukaj Kopiraj/Prilepi zaèasne proxy parametre
-Cancel
-Opusti
-Unable to find Help files!
-Omogoèi iskanje datotek s pomoèjo!
-Unable to save parameters!
-Omogoèi shranjevanje parametrov!
-Please drag only one folder at a time
-Prosimo, da zagrabite istoèasno le eno mapo
-Please drag only folders, not files
-Prosimo, da zagrabite le mape, ne pa datotek
-Please drag folders only
-Prosimo, da zagrabite le mape
-Select user-defined structure?
-Naj izberem uporabniko doloèeno strukturo?
-Please ensure that the user-defined-string is correct,\notherwise filenames will be bogus!
-Preverite pravilnost uporabniko doloèenega stringa,\ ker bodo imena ponarejena!
-Do you really want to use a user-defined structure?
-Resnièno elite uporabljati uporabniko doloèeno strukturo?
-Too manu URLs, cannot handle so many links!!
-Preveè URL-jev, ne morem rokovati s tem tevilom povezav!!
-Not enough memory, fatal internal error..
-Ni dovolj pomnilnika, usodna notranja napaka...
-Unknown operation!
-Neznano opravilo!
-Add this URL?\n
-Dodaj ta URL?\n
-Warning: main process is still not responding, cannot add URL(s)..
-Opozorilo: glavni proces je nepremièen in ne morem dodati URL(je)..
-Type/MIME associations
-Tip/MIME zdruevanja
-File types:
-Datoteèni tipi:
-MIME identity:
-MIME pristnost:
-Select or modify your file type(s) here
-Tukaj izberite ali urejajte va tip datotek
-Select or modify your MIME type(s) here
-Tukaj izberite Izbor ali uredite vae MIME tipe
-Go up
-Pojdi gor
-Go down
-Pojdi dol
-File download information
-Informacije o naloeni datoteki
-Freeze Window
-Zmrzni Okna
-More information:
-Veè podatkov:
-Welcome to HTTraQt Website Copier!\n\nPlease click on the NEXT button to\n\n- start a new project\n- or resume a partial download
-Dobrodoli pri delu z HTTraQt Website Copierom!\n\nKliknite na gumb NAPREJ za\n\n- zaèetek novega projekta\n- ali dokonèanje posameznih prenosov
-File names with extension:\nFile names containing:\nThis file name:\nFolder names containing:\nThis folder name:\nLinks on this domain:\nLinks on domains containing:\nLinks from this host:\nLinks containing:\nThis link:\nALL LINKS
-Datoteke z podaljkom:\nImena datotek vsebujejo:\nTo ime datoteke:\nVsebina map z imenom:\nTo ime mape:\nPovezava z domeno:\nVsebina povezave z domeno:\nPovezava s tem gostiteljem:\nVebina povezave:\nTa povezava:\nVSE POVEZAVE
-Show all\nHide debug\nHide infos\nHide debug and infos
-Prikai vse\nSkrij razhroèevanje\nSkrij informacije\nSkrij razhroèevanje in informacije
-Site-structure (default)\nHtml in web/,       images/other files in web/images/\nHtml in web/html,   images/other in web/images\nHtml in web/,       images/other in web/\nHtml in web/,       images/other in web/xxx, where xxx is the file extension\nHtml in web/html,   images/other in web/xxx\nSite-structure, without www.domain.xxx/\nHtml in site_name/, images/other files in site_name/images/\nHtml in site_name/html, images/other in site_name/images\nHtml in site_name/, images/other in site_name/\nHtml in site_name/, images/other in site_name/xxx\nHtml in site_name/html, images/other in site_name/xxx\nAll files in web/, with random names (gadget !)\nAll files in site_name/, with random names (gadget !)\nUser-defined structure..
-
-Just scan\nStore html files\nStore non html files\nStore all files (default)\nStore html files first
-Just scan\nStore html files\nStore non html files\nStore all files (default)\nStore html files first
-Stay in the same directory\nCan go down (default)\nCan go up\nCan both go up &amp; down
-Stay in the same directory\nCan go down (default)\nCan go up\nCan both go up &amp; down
-Stay on the same address (default)\nStay on the same domain\nStay on the same top level domain\nGo everywhere on the web
-Stay on the same address (default)\nStay on the same domain\nStay on the same top level domain\nGo everywhere on the web
-Never\nIf unknown (except /)\nIf unknown
-Nikoli\nÈe je neznan (uveljavi /)\nÈe je neznan
-no robots.txt rules\nrobots.txt except wizard\nfollow robots.txt rules
-ni robots.txt pravil\nrobots.txt izloèen èarovnik\nzasleduj robots.txt pravila
-normal\nextended\ndebug
-obièajno\nrazirjeno\nrazhroèevanje
-Download web site(s)\nDownload web site(s) + questions\nGet individual files\nDownload all sites in pages (multiple mirror)\nTest links in pages (bookmark test)\n* Continue interrupted download\n* Update existing download
-Prenos spletne (nih) strani\nPrenos spletne (nih) strani) + vpraanja\nPrevzem posameznih datotek\nPrenos vseh posamiènih strani (veèkratno zrcaljenje)\nPreverjanje povezav znotraj strani (preverjanje zaznamkov)\n* Nadaljevanje prekinjenih prenosov\n* Nadgradnja obstojeèih prenosov
-Relative URI / Absolute URL (default)\nAbsolute URL / Absolute URL\nAbsolute URI / Absolute URL\nOriginal URL / Original URL
-Relativni URL / Absolutni URL (privzeto)\nAbsolutni URL / Absolutni URL\nAbsolutni URI / Absolutni URL\nOriginalni URL / Originalni URL
-Open Source offline browser
-
-Website Copier/Offline Browser. Copy remote websites to your computer. Free.
-
-httrack, winhttrack, webhttrack, offline browser
-
-URL list (*.txt)
-
-Previous
-
-Next
-
-URLs
-
-Warning
-
-Your browser does not currently support javascript. For better results, please use a javascript-aware browser.
-
-Thank you
-
-You can now close this window
-
-Server terminated
-
-A fatal error has occured during this mirror
-
+t000=HTTraQt
+t001=tevilo prikljuèitev
+t002=Select font size
+t003=Premorov
+t004=Ponovitev
+t005=Najveèja hitrost prenosa
+t006=Najmanja hitrost prenosa
+t007=Persistent connections (Keep-Alive)
+t008=Opusti vse povezave z gostiteljem, èe je potekal èas
+t009=Opusti vse povezave z gostiteljem, èe je le-ta prepoèasen
+t010=Prevarjaj tip dokumenta
+t011=Hitrost
+t012=Sprejmi pikote
+t013=Razèlenjuj java datoteke
+t014=Nadgradi pokaljevanje (omejitev ponovnih prenosov)
+t015=URL hacks (join similar URLs)
+t016=Toleriraj zahteve (za strenike)
+t017=Vsili stareje HTTP\\1.0 zahteve (ne 1.1)
+t018=Istovetnost brskalnika
+t019=Operation system Identity
+t020=Operation
+t021=Glava HTML dokumenta
+t022=Tip strukture (kako so shranjene povezave)
+t023=DOS imena (8+3)
+t024=Ni napak strani
+t025=Ni zunanjih strani
+t026=Skrij gesla
+t027=Skrij poizvedovalne stringe
+t028=Ne poèisti stare datoteke
+t029=ISO9660 imena (CDROM)
+t030=Izgradnja
+t031=Te nastavitve spreminjajte le izjemoma
+t032=Primarno pravilo iskanja
+t033=Prenosni naèin
+t034=Sploni prenosni naèin
+t035=Ponovno zapii povezave: notranje \\ zunanje
+t036=Uporabi predpomnilnik za nadgraditev in ponovitve
+t037=Aktiviraj Razhroèevalni naèin (httraqt.log)
+t038=Najveèja globina zrcaljenja z korenskega naslova
+t039=Najveèja globina zrcaljenja za zunanje\\prepovedane naslove (0= da, ne = privzeto)
+t040=Najveèja velikost katere koli HTML datoteke
+t041=Najveèja velikost katere koli ne-HTML datoteke
+t042=Omejitev velikosti
+t043=Odmor po konèanem prenosu..
+t044=Najdalji èas
+t045=Size
+t046=Najveè prikljuèitev \\ sekund
+t047=Najveèje tevilo povezav
+t048=Vse povezave bodo zadete
+t049=Vzemi ne-HTML datoteke pridruene s povezavo, npr. zunanje .ZIP ali sklike
+t050=Preverjaj vse povezave (prviè e prepovedane)
+t051=Najprej vzemi HTML datoteke!
+t052=Tip\\MIME zdruevanja
+t053=Datoteèni tipi:
+t054=MIME pristnost:
+t055=Proxy naslovi:
+t056=Proxy vrata:
+t057=Prijava
+t058=Geslo
+t059=Uporabi proxy za ftp prenose
+t060=Uporabite joker za izkljuèitev\\vkljuèitev URL-jev ali povezav.\r\nLahko vstavite posamièen string v eni vrstici.\r\nUporabite presledke ali separatorje.\r\n\r\nPrimer: +*.zip -www.*.com -www.*.edu\\cgi-bin\\*.cgi
+t061=Pogoj
+t062=String
+t063=Namig: Za vkljuèitev vseh GIF datotek uporabite kot npr. +www.spletnastran.com\\*.gif. \r\n(+*.gif \\ -*.gif bo vkljuèil\\izkljuèil vseh GIF-e z vseh spletnih strani)
+t064=WildCardFilters
+t065=Dodaj iskano besedo
+t066=Izkljuèi povezave
+t067=Vkljuèi povezave
+t068=Shrani VSE datoteke v predpomnilnik
+t069=Ne nalagaj ponovno lokalno zbrisanih datotek
+t070=Create Log files
+t071=Naredi indeks
+t072=Naredi podatkovno bazo besed
+t073=Datoteke z podaljkom:\r\nImena datotek vsebujejo:\r\nTo ime datoteke:\r\nVsebina map z imenom:\r\nTo ime mape:\r\nPovezava z domeno:\r\nVsebina povezave z domeno:\r\nPovezava s tem gostiteljem:\r\nVebina povezave:\r\nTa povezava:\r\nVSE POVEZAVE
+t074=Prikai vse\r\nSkrij razhroèevanje\r\nSkrij informacije\r\nSkrij razhroèevanje in informacije
+t075=Site-structure (default)\r\nHtml in web\\,       images\\other files in web\\images\\\r\nHtml in web\\html,   images\\other in web\\images\r\nHtml in web\\,       images\\other in web\\\r\nHtml in web\\,       images\\other in web\\xxx, where xxx is the file extension\r\nHtml in web\\html,   images\\other in web\\xxx\r\nSite-structure, without www.domain.xxx\\\r\nHtml in site_name\\, images\\other files in site_name\\images\\\r\nHtml in site_name\\html, images\\other in site_name\\images\r\nHtml in site_name\\, images\\other in site_name\\\r\nHtml in site_name\\, images\\other in site_name\\xxx\r\nHtml in site_name\\html, images\\other in site_name\\xxx\r\nAll files in web\\, with random names (gadget !)\r\nAll files in site_name\\, with random names (gadget !)\r\nUser-defined structure..
+t076=Just scan\r\nStore html files\r\nStore non html files\r\nStore all files (default)\r\nStore html files first
+t077=Stay in the same directory\r\nCan go down (default)\r\nCan go up\r\nCan both go up &amp; down
+t078=Stay on the same address (default)\r\nStay on the same domain\r\nStay on the same top level domain\r\nGo everywhere on the web
+t079=Nikoli\r\nÈe je neznan (uveljavi \\)\r\nÈe je neznan
+t080=ni robots.txt pravil\r\nrobots.txt izloèen èarovnik\r\nzasleduj robots.txt pravila
+t081=obièajno\r\nrazirjeno\r\nrazhroèevanje
+t082=Prenos spletne (nih) strani\r\nPrenos spletne (nih) strani) + vpraanja\r\nPrevzem posameznih datotek\r\nPrenos vseh posamiènih strani (veèkratno zrcaljenje)\r\nPreverjanje povezav znotraj strani (preverjanje zaznamkov)\r\n* Nadaljevanje prekinjenih prenosov\r\n* Nadgradnja obstojeèih prenosov
+t083=Relativni URL \\ Absolutni URL (privzeto)\r\nAbsolutni URL \\ Absolutni URL\r\nAbsolutni URI \\ Absolutni URL\r\nOriginalni URL \\ Originalni URL
+t084=- Naèin z zrcaljenjem -\r\n\r\nVpiite naslov(e) v URL okence
+t085=- Naèin z interaktivnim èarovnikom (vpraanja) -\r\n\r\nVpiite naslov(e) v URL okence
+t086=- Naèin s prenosom datotek -\r\n\r\nVpiite naslov(e) v URL okence
+t087=- Naèin z seznamom povezav -\r\n\r\nUporabite URL okence za vpis naslova (ov spletne (straneh) za povezovanje zrcaljenja
+t088=- Naèin s preverjanjem povezav -\r\n\r\nVpiite spletni naslov(e) s povezavami za preverjanje znotraj URL okenca
+t089=- Nadgrajevalni naèin -\r\n\r\nPreverite naslov(e) znotraj URL okenca, preverite parametre, èe je to potrebno in kliknite na gumb 'NAPREJ' !
+t090=- Strnjeni naèin (Prekinjena opravila) -\r\n\r\nPreverite naslov(e) znotraj URL okenca, preverite parametre, èe je to potrebno in kliknite na gumb 'NAPREJ' !
+t091=Vredu
+t092=Opusti
+t093=Izhod
+t094=Zapri
+t095=Opusti spremembe
+t096=Kliknite za potrditev
+t097=Klikni za pomoè!
+t098=Klikni za vrnitev na prejnji zaslon
+t099=Klikni za prehod na naslednji zaslon
+t100=Skrij geslo
+t101=Shrani projekt
+t102=Zaprem tekoèi projekt?
+t103=Zbriem ta projekt?
+t104=Zbriem prazen projekt %s?
+t105=Dogodek e ni predviden
+t106=Napaka med brisanjem tega projekta
+t107=Izberi pravilo za filtriranje
+t108=Vpiite kljuèno besedo filtriranja
+t109=Dodaj to pravilo
+t110=Vpiite eno individualno besedo kljuèno besedo za pravilo
+t111=Dodaj
+t112=Iskanje pravil
+t113=Zadete povezave bodo izkljuèene:
+t114=Zadete povezave bodo vkljuèene:
+t115=Primer:
+t116=gif\r\nBo vseboval vse GIF datoteke
+t117=blue\r\nNael bo vse datoteke z zadetki 'modro' pod string kot 'bluesky-small.jpeg'
+t118=bigfile.mov\r\nBo zadel datoteko 'bigfile.mov' toda ne 'bigfile2.mov'
+t119=cgi\r\nNael bo povezave z mapo kot zadetek z imenom pod string 'cgi' kot \\cgi-bin\\poljubwencgi.cgi
+t120=cgi-bin\r\nNael bopovezave z zadetim imenom mapeing v celoti 'cgi-bin' string (toda ne cgi-bin-2, kot primer)
+t121=someweb.com\r\nNael bo povezave z zadetim pod stringom kot www.spletnastran.com, private.spletnastran.com itn.
+t122=someweb\r\nNael bo povezave z zadeto mapo podstringa kot www.spletnastran.com, www.semeweb.edu, private.someweb.otherweb.com etc.
+t123=www.someweb.com\r\nNael bo povezave zadete kot 'www.someweb.com' pod string (toda ne povezave kot so private.someweb.com\\..)
+t124=someweb\r\nNael bo povezave zadetih pod stringom kot www.someweb.com\\.., www.test.abc\\fromsomeweb\\index.html, www.test.abc\\test\\someweb.html etc.
+t125=www.test.com\\test\\someweb.html\r\nNael bo le povezave kot 'www.test.com\\test\\someweb.html' datoteko. Pazite, da boste vpisali popolno pot (URL + pot spletne strani)
+t126=Dodaj izkljuèitveni filter
+t127=Dodaj vkljuètveni filter
+t128=Obstojeèi filtri
+t129=Cancel changes
+t130=Shrani tekoèe nastavitve kot privzete vrednosti
+t131=Click to confirm
+t132=Ni log datotek v %s!
+t133=Ni 'index.html' datoteke znotraj %s!
+t134=Kliknite za konec dela z HTTraQt Website Copierom
+t135=Prebrskaj zaèetno HTML stran
+t136=Konec zrcaljenja
+t137=Preglej log datoteke
+t138=Prebrskaj zrcaljeno stran
+t139=Novi projekt...
+t140=Preglej napake in varnostna poroèila
+t141=Preglej poroèilo
+t142=Zapri okno z log datoteko
+t143=Info type:
+t144=Informacije
+t145=Poièi
+t146=Poièi besedo
+t147=Informacije o log datoteki
+t148=Napaka\\Napaka log datoteke
+t149=Omogoèi inicializacijo OLE sistema
+t150=HTTraQt ne najde nobene prekinitve naloene datoteke v doloèeni mapi!
+t151=Ne morem se povezati z oskrbovalcem
+t152=prejem
+t153=zahteva
+t154=povezava
+t155=iskanje
+t156=Ready
+t157=pripravljen
+t158=waiting
+t159=napaka
+t160=Prejete datoteke..
+t161=Razèlenjujem HTML datoteko..
+t162=Èistim datoteke..
+t163=Loading cache in progress..
+t164=Razèlenjujem HTML datoteko (preverjam povezave)..
+t165=Pavza - Stikalo [Zrcaljenje]\\[Pavza prenosa] za dokonèanje opravila
+t166=Paused (select [File]\\[Pause transfer] to continue)
+t167=Dokonèanje prenosov - Izbor [Opusti] za takojnjo zavstavitev!
+t168=iskanje
+t169=Èakanje na èas razporejanja..
+t170=Transferring data..
+t171=Povezava z oskrbovalcem
+t172=[%d sekund] pred prièetkom opravila
+t173=Site mirroring in progress [%s, %s]
+t174=Zrcaljenje strani je dokonèano!
+t175=Prilo je do napake med zrcaljenjem strani\r\n
+t176=\r\nmed:\r\n
+t177=\r\nPreberite log datoteko, èe je potrebno.\r\n\r\nKliknite na gumb KONÈANO za konec dele z HTTraQt Website Copier.\r\n\r\nZahvaljujemo se za to, da ste uporabljali HTTraQt!
+t178=Zrcaljenje je popolnoma dokonèano.\r\nKliknite na gumb Izhod za konec dela s programom HTTraQt.\r\nPreberite log datoteko(e), èe se elite preprièati, da je bilo vse vredu.\r\n\r\nZahvaljujemo se za to, da ste uporabljali HTTraQt!
+t179=* * ZRCALJENJE JE PREKINJENO! * *\r\nTekoèi zaèasni predpomnilnik je bil zahtevan za kaktere koli postopke nadgradnje in vsebuje le preneene podatke znotraj prekinjene seje.\r\nOblikovani predpomnilnik vsebuje veè popolnih informacij; èe ne elite izgubiti teh podatkov jih lahko obnovite in zbriete tekoèi predpomnilnik.\r\n[Opomba: To lahko enostavneje storite, èe boste roèno zbrisali hts-cache\\ nemudoma * datoteke]\r\n\r\nMislite, da oblikovani predpomnilnik vsebuje veè popolnih informacij in jih elite obnoviti?
+t180=* * NAPAKA MED ZRCALJENJEM! * *\r\nHTTraQt je ugotovil, da je aktivno zrcaljenje prazno. Èe je bilo nadgrajeno bo obnovljeno prejnje zrcaljenje.\r\nVzrok: prva stran ni bila najdena ali pa vsebuje napake.\r\n=&gt; Preprièajte se ali spletna stran sploh obstaja in\\ ali ste preverili vae nastavitve proxy strenika! &lt;=
+t181=\r\n\r\nNamig: Kliknite na [Preglej log datoteko] kjer boste lahko prebrali vsa opozorila in sporoèila o napakah
+t182=Napaka med brisanjem hts-cache\\ je nastala.* datotek, storite to roèno!
+t183=Zares elite konèati delo z HTTraQt Website Copier?
+t184=Pot do log datotek
+t185=Novi projekt \\ Uvoz?
+t186=Izberite pogoj
+t187=Najveèja globina iskanja povezav
+t188=Tukaj vpiite naslov(e)
+t189=Doloèite dodatna pravila filtriranja
+t190=Ime Proxy strenika (èe je potrebno)
+t191=Vrata Proxy-ja
+t192=Doloèi nastavitve za proxy
+t193=Uporabi obièajni HTTP proxy kot FTP proxy
+t194=Pot
+t195=Izberite pot
+t196=Konec dela z HTTraQt Website Copier
+t197=Vizitka
+t198=Save current preferences as default values
+t199=Klikni za nadaljevanje
+t200=Kliknite za doloèitev opcij
+t201=Kliknite za dodajanje URL naslova
+t202=Naloi URL(je) iz besedilne datoteke
+t203=HTTraQt nastavitve (*.opt)|*.opt||
+t204=Besedilna datoteka z seznamom naslovov (*.txt)|*.txt||
+t205=Ni datoteke!
+t206=Zares elite spremeniti ime projekta\\pot?
+t207=Naj naloim privzete uporabnike nastavitve?
+t208=Naj shranim privzete uporabnike nastavitve?
+t209=Naj obnovim vse privzete nastavitve?
+t210=Dobrodoli pri delu z HTTraQt!
+t211=Opravilo:
+t212=Najveèja globina
+t213=Najveèja zunanja globina:
+t214=Filtri (zlitje\\uvaevanje povezav) :
+t215=Poti
+t216=Doloèi..
+t217=Nastavi opcije..
+t218=Opcije nastavitev in zrcaljenja:
+t219=Ime projekta
+t220=Dodaj URL...
+t221=Spletni naslovi: (URL)
+t222=Naj ustavim HTTraQt?
+t223=Hibernate
+t224=Zaèsno zaustavim prenos?
+t225=Pause
+t226=Ustavi postopek zrcaljenja
+t227=Pomanjaj v sistemsko programsko vrstico
+t228=Kliknite za preskok povezave ali zavstavitev razèlenitve
+t229=Kliknite za preskok povezave
+t230=Shranjenih Bytov
+t231=Stop
+t232=Preiskanih povezav
+t233=Èas:
+t234=Povezave:
+t235=Poteka:
+t236=Skrij
+t237=Prenosna hitrost
+t238=PRESKOÈI
+t239=Informacije
+t240=Zapisanih datotek:
+t241=Nadgrajenih datotek:
+t242=Napake:
+t243=Napake
+t244=Poteka:
+t245=Sledi zunanjim povezavam
+t246=Preverjaj vse povezave znotraj strani
+t247=Poskusi zavreèi vse skrite povezave
+t248=Najprej prenesi HTML datoteke (hitreje)
+t249=Izberi strukturo lokalne strani
+t250=Nastavi uporabniko strukturo na disk
+t251=Ne nadgrajuj strani z nièelno velikostjo ali uporabniko zbrisanih datotek
+t252=Naredi Zaèetno stran
+t253=Naredi besedilno bazo podatkov vseh html strani
+t254=Naredi zgodovino napak (log) in datoteke s poroèili
+t255=Generiraj LE DOS 8-3 imena datotek
+t256=Generiraj LE ISO9660 imena datotek za CDROM medije
+t257=Ne pripravi HTML strani z napakami
+t258=Izberi tipe datotek, ki bodo shranjene na disk
+t259=Izberi smer razèlenjevanja
+t260=Izberi splono smer razèlenjevanja
+t261=Namesti pravila URL ponovnega branja za notranje povezave (prenesi enkrat) in zunanje povezave (ne prenesi enkrat)
+t262=Najveè soèasnih prikljuèitev\\povezav
+t263=Pretek èasa za datoteko
+t264=Najkraji sprejemljivi prenosni èas
+t265=Najveèje tevilo ponovitev on obièajnih napakah (ne fatalnih)
+t266=Najveèja velikost posamezne HTML datoteke
+t267=Najveèja velikost posamezne ne-HTML datoteke
+t268=Najveèa kolièina bytov za obnovo z spleta
+t269=Naredi pavzo po renosu te kolièine bitov
+t270=Najdalji èas trajanja zrcaljenja
+t271=Najveè povezav\\sekund (izogibanje preobremenitvam strenika)
+t272=Najveèje tevilo povezav, ki jih je mono preverjati (ne shranjenih!)
+t273=Opombe bodo vstavljene v HTML dattekah
+t274=Nazaj na zaèetno stran
+t275=Save current preferences as default values
+t276=Click to continue
+t277=Klikni za opustitev sprememb
+t278=Zasleduj lokalnim robotovim pravilom na straneh
+t279=Povezave z ne lokaliziranimi zunanjimi stranmi bodo povzroèile napake strani
+t280=Ne brii zastarelih datotek po nadgradnji
+t281=Uveljavim pikote?
+t282=Preveri tip dokumenta, èe je neznan?
+t283=Razèlenjuj java applete za obnovo vklljuèenih datotek kadar morajo biti le-te preneene?
+t284=Shrani vse datoteke v predpomnilnik namesto le HTML dokumenta
+t285=Tip log datoteke (èe je bila narejena)
+t286=Naredi razhroèevalno datoteko
+t287=Uporabi neobièajne zahteve posamiènih napak strenika
+t288=Uporabi stareje HTTP\\1.0 zahteve (omejuje moè naprav!)
+t289=Opozori na omejitve ponovnega prenosa z naigi (preverjanje doline datotek..)
+t290=Attempt to limit the number of links by skipping similar URLs (www.foo.com==foo.com, http=https ..)
+t291=apii zunanje povezave brez prijave\\gesla
+t292=Zapii notranje povezave brez poizvedovalnih stringov
+t293=Poskusi zgrabiti vse URL-je (z ne znanimi tagi\\kodo)
+t294=Uporabi predpomnilnik za nadgradnje
+t295=Log datoteke
+t296=Primary Scan Rule
+t297=Nadzor poteka
+t298=Omejitve
+t299=Istovetnost
+t300=Zapusti gostitelja v primeru napake
+t301=Zapusti gostitelja, èe je prepoèasen
+t302=Nastavi
+t303=Reduce connection time and type lookup time using persistent connections
+t304=Najveèja velikost strani
+t305=Shrani lastnosti
+t306=Save
+t307=Najveèja hitrost prenosa
+t308=Zasleduj robots.txt
+t309=Povezave
+t310=Le za eksperte
+t311=Nadzor poteka
+t312=ID brskalnika
+t313=Scan Rules
+t314=Log, Indeks, predpomnilnik
+t315=Proxy
+t316=MIME Types
+t317=Ne povei se oskrbovalcem (povezava je e vspostavljena)
+t318=Ne uporabi oddaljeni dostop povezave
+t319=Razporedi opravila zrcaljenja
+t320=Kliknite za zaèetek!
+t321=Ni shranjenih gesel za to povezavo!
+t322=Ne morem prevzeti nastavitev oddaljene povezave
+t323=Izberite oskrbovalca povezave
+t324=Zaèni
+t325=Prosimo, da izravnate parametre povezovanja, èe je potrebno \r\nter pritisnite na gumb KONEC za zagon zrcaljenja.
+t326=Le shrani nastavitve, ne poeni takoj prenosa.
+t327=Ob pritisku
+t328=Shutdown
+t329=Razpored prenosov za: (uu\\mm\\ss)
+t330=Povei se z oskrbnikom (RAS)
+t331=Povei se zs tem oskrbnikom
+t332=Prekini povezavo, ko bo konèano
+t333=Izkljuèi modem ob dokonèanju
+t334=\r\n(Prosimo Vas, da nas obvestite o kakrnih koli teavah ali napakah)\r\n\r\nRazvoj:\r\nVmesnik (Okna): Xavier Roche\r\nHitrost: Xavier Roche\r\nJavaParserRazredi: Yann Philippot\r\n\r\n(C)1998-2003 Xavier Roche in drugi sodelujoèi\r\nVELIKA ZAHVALA za namige prevodov gre:\r\nRobertu Lagadecu (rlagadec@yahoo.fr)
+t335=O programu HTTraQt Website Copier
+t336=Prosimo, da obièete nao spletno stran
+t337=Èarovnik poizvedb
+t338=Va odgovor:
+t339=Ugotovljena povezava..
+t340=Izberite pravilo
+t341=Prezri to povezavo
+t342=Prezri mapo
+t343=Prezri domeno
+t344=Zagrabi le to stran
+t345=Zrcaljena stran
+t346=Zrcaljena domena
+t347=Prezri vse
+t348=Wizard query
+t349=Ne
+t350=Monosti
+t351=Pavza med prenosom
+t352=Sprememba monosti
+t353=Preglej zgodovino
+t354=Preglej zgodovino napak
+t355=View file transfers
+t356=Preveri monost nadgradnje programa...
+t357=&amp;Orodjarna
+t358=&amp;Statusna vrstica
+t359=&amp;Razdeli
+t360=Datoteka
+t361=Progress
+t362=Nastavitve
+t363=Zrcaljena stran
+t364=Log datoteka
+t365=Okno
+t366=Pomoè
+t367=Naloi privzete nastavitve
+t368=Shrani privzete nastavitve
+t369=Obnovi privzete nastavitve
+t370=Naloi monosti...
+t371=Shrani monosti kot...
+t372=Jezikovne nastavitve...
+t373=Vsebine...
+t374=Vizitka...
+t375=Novi Projekt\tCtrl+N
+t376=&amp;Odpri...\tCtrl+O
+t377=&amp;Shrani\tCtrl+S
+t378=Shrani &amp;Kot...
+t379=&amp;Zbrii...
+t380=&amp;Prebrskaj spletne strani...
+t381=Uporabniko doloèena struktura
+t382=%n\tIme datoteke brez konènice (npr.: slika)\r\n%N\tIme datoteko s konènico (npr: slika.gif)\r\n%t\tLe konènica datoteke (npr: gif)\r\n%p\tPot [brez zakljuèka \\] (primer: \\poljubnaslika)\r\n%h\tIme gostitelja (npr: www.poljubnastran.com)\r\n%M\tMD5 URL (128 bitov, 32 ascii bytov)\r\n%Q\tMD5 poizvedovalni string (128 bitov, 32 ascii bytov)\r\n%q\tMD5 majhen poizvedovalni string (16 bitov, 4 ascii bytov)\r\n\r\n%s?\tKratko ime (Npr.: %sN)
+t383=Example:\t%h%p\\%n%q.%t\r\n-&gt;\t\t\\home\\karbofos\\mirror\\www.someweb.com\\someimages\\image.gif
+t384=Proxy nastavitve
+t385=Ugotavljanje pristnosti(le, èe je zahtevano)
+t386=Tukaj vpiite naslov proxy-ja
+t387=Tukaj vpiite vrata proxy-ja
+t388=Vpiite prijavo za proxy
+t389=Vpiite geslo za proxy
+t390=Tukaj vpiite ime projekta
+t391=Tukaj vpiite pot shranjevanja
+t392=Izberite obstojeèi projekt za nadgradnjo
+t393=Tukaj kliknite za izbor poti
+t394=Select or create a new category name, to sort your mirrors in categories
+t395=Èarovnik HTTraQt projektov...
+t396=Novo ime projekta:
+t397=Ime obstojeèega projekta:
+t398=Naziv projekta:
+t399=Osnovna pot:
+t400=Project category:
+t401=\\home\\karbofos\\Moje spletne strani
+t402=Vpiite novo ime projekta, \r\nali izberite obstojeèe za nadgradnjo\\prevzem
+t403=Novi projekt
+t404=Vpiite URL
+t405=URL:
+t406=Authentication (only if needed)
+t407=Obrazci ali kompleksne povezave:
+t408=Zagrabi URL...
+t409=Tukaj vnesite URL naslov(e)
+t410=Vpis prijava na spletno stran
+t411=Vpiite geslo
+t412=Uporabite to orodje za grabe za povezave, ki lahko izbajajo obrazce ali javascript codo
+t413=Izberite jezik za izbor lastnosti
+t414=Zagrabi URL!
+t415=Prosimo, da nastavte zaèasne nastavitve proxy brskalnika z naslednjimi vrednostmi (Kopiraj\\Prilepi vrata in naslove Proxy-ja).\r\nPotem kliknite na gumb Opusti obrazca znotraj vae spletne strani ali pa kliknite na doloèeno povezavo, ki jo elite zagrabiti.
+t416=To bo poslalo izbrano povezavo z vaega brskalnika k HTTraQt.
+t417=PREKINITEV
+t418=Tukaj Kopiraj\\Prilepi zaèasne proxy parametre
+t419=Omogoèi iskanje datotek s pomoèjo!
+t420=Omogoèi shranjevanje parametrov!
+t421=Prosimo, da zagrabite istoèasno le eno mapo
+t422=Prosimo, da zagrabite le mape, ne pa datotek
+t423=Prosimo, da zagrabite le mape
+t424=Naj izberem uporabniko doloèeno strukturo?
+t425=Preverite pravilnost uporabniko doloèenega stringa,\ ker bodo imena ponarejena!
+t426=Resnièno elite uporabljati uporabniko doloèeno strukturo?
+t427=Preveè URL-jev, ne morem rokovati s tem tevilom povezav!!
+t428=Ni dovolj pomnilnika, usodna notranja napaka...
+t429=Neznano opravilo!
+t430=Dodaj ta URL?\r\n
+t431=Opozorilo: glavni proces je nepremièen in ne morem dodati URL(je)..
+t432=Tukaj izberite ali urejajte va tip datotek
+t433=Tukaj izberite Izbor ali uredite vae MIME tipe
+t434=Pojdi gor
+t435=Pojdi dol
+t436=Informacije o naloeni datoteki
+t437=Zmrzni Okna
+t438=Veè podatkov:
+t439=Dobrodoli pri delu z HTTraQt Website Copierom!\r\n\r\nKliknite na gumb NAPREJ za\r\n\r\n- zaèetek novega projekta\r\n- ali dokonèanje posameznih prenosov
+t440=Open Source offline browser
+t441=Website Copier\\Offline Browser. Copy remote websites to your computer. Free.
+t442=httrack, httraqt, webhttrack, offline browser
+t443=URL list (*.txt)
+t444=Previous
+t445=Next
+t446=URLs
+t447=Warning
+t448=Your browser does not currently support javascript. For better results, please use a javascript-aware browser.
+t449=Thank you
+t450=You can now close this window
+t451=Server terminated
+t452=A fatal error has occured during this mirror
+t453=Wrong URL(s)!
+t454=How You can thank a developer:
+t455=Share the link to this program or to this project
+t456=Report to developer about bugs or mistakes in the program
+t457=Donate
+t458=\r\n(Please notify us of any bug or problem)\r\n\r\nDevelopment:\r\nInterface (Windows): Xavier Roche\r\nInterface (Qt4\\Qt5 based): Eduard Kalinowski\r\nSpider: Xavier Roche\r\nJavaParserClasses: Yann Philippot\r\n\r\n(C)1998-2003 Xavier Roche and other contributors\r\nMANY THANKS for translation tips to:\r\nRobert Lagadec (rlagadec@yahoo.fr)
+t459=Get from the clipboard
+t460=Documents
+t461=Archives
+t462=Images
+t463=Multimedia
+t464=Open new GUI
+t465=Browse exists projects
+t466=Step by step...
+t467=To the project page...
+t468=About HTTraQt Website Copier...
+t469=About Qt
+t470=Question
+t471=Open File
+t472=No URL!
+t473=The URL list is not complete!
+t474=File error
+t475=remove
+t476=are you sure?
+t477=Any subdirectory not empty!
+t478=Save File
+t479=&amp;Language
+t480=Stop?
+t481=No directory
+t482=Creating error
+t483=Can not create directory!
+t484=No project
+t485=Waiting for specific hour to start
+t486=Mirror waiting [%d seconds]
+t487=Error
+t488=Vredu
+t489=Build top Index
+t490=Units
+t491=Open
+t492=PC off when finished
+t493=Shutdown counter (minutes)
+t494=Make or correct translation

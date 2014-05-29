@@ -65,27 +65,21 @@ bool cTranslator::loadTranslation(const QString fname)
         llEng = convertString(llEng);
 
         if (llEng.indexOf(QRegExp("t[0-9]{3}=")) == 0) {
-            qDebug() << "neues format";
+            int num, pos;
+            QString str;
+            pos = llEng.indexOf("=");
 
-            do {
-                int num, pos;
-                QString str;
-                pos = llEng.indexOf("=");
-
-                if (pos > 0) {
-                    str = llEng.mid(pos);
-                    //
-                    num = llEng.mid(1, pos - 2).toShort();
-
-                    if (num >= vecSize) {
-                        qDebug() << "size too big";
-                    } else {
-                        translateTable[num] = str;
-                    }
+            if (pos > 0) {
+                str = llEng.mid(pos+1);
+                //
+                num = llEng.mid(1, pos - 1).toShort();
+//                     qDebug() << num << str;
+                if (num >= vecSize) {
+                    qDebug() << "size too big";
+                } else {
+                    translateTable[num] = str;
                 }
-            } while (!stream.atEnd());
-
-            break;
+            }
         } else {
             if (llEng == "Ok") { // translation part beginns with "Ok"
                 begTranslation = true;
@@ -98,11 +92,8 @@ bool cTranslator::loadTranslation(const QString fname)
             bool found = false;
             QString llTranslate = stream.readLine();
 
-            if (stream.atEnd()) {
-//                 qDebug() << "stream at end" << llTranslate;
-                if (llTranslate.length() == 0){
-                    break;
-                }
+            if (llTranslate.length() == 0){
+                continue;
             }
 
             llTranslate = convertString(llTranslate);
@@ -140,9 +131,7 @@ QString cTranslator::convertString(const QString &s)
         res.replace( "\\r\\n", "\n");
         res.replace( "\\n", "\n");
         res.replace( "\\t", "\t");
-#ifndef __WIN32__
         res.replace( "\\\\", "/");
-#endif
         res.replace( "&amp;", "&");
         res.replace( "&gt;", ">");
         res.replace( "&lt;", "<");

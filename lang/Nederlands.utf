@@ -10,921 +10,498 @@ LANGUAGE_CHARSET
 UTF-8
 LANGUAGE_WINDOWSID
 Dutch (Netherlands)
-Ok
-Ok
-Cancel
-Annuleren
-Exit
-Beëindigen
-Close
-Sluiten
-Cancel changes
-Veranderingen annuleren
-Click to confirm
-Veranderingen bevestigen
-Click to get help!
-Klik hier voor help
-Click to return to previous screen
-Klik voor vorig scherm
-Click to go to next screen
-Klik voor volgend scherm
-Hide password
-Verberg wachtwoord
-Save project
-Project wegschrijven
-Close current project?
-Actueel project sluiten?
-Delete this project?
-Dit project wissen?
-Delete empty project %s?
-Leeg project %s wissen?
-Action not yet implemented
-Functie nog niet ter beschikking.
-Error deleting this project
-Fout bij het wissen van dit project.
-Select a rule for the filter
-Kies een regel voor de filter
-Enter keywords for the filter
-Geef hier de sleutelwoorden voor deze filter
-Cancel
-Annuleren
-Add this rule
-Deze regel toevoegen
-Please enter one or several keyword(s) for the rule
-Eén of meerdere sleutelwoord(en) voor deze regel in te geven
-Add Scan Rule
-Filter toevoegen
-Criterion
-Kies een regel:
-String
-Geef een sleutelwoord:
-Add
-Toevoegen
-Scan Rules
-Filter
-Use wildcards to exclude or include URLs or links.\nYou can put several scan strings on the same line.\nUse spaces as separators.\n\nExample: +*.zip -www.*.com -www.*.edu/cgi-bin/*.cgi
-Je kunt verschillende URLs of links door gebruik van jokers uitsluiten of aanvaarden\nJe kunt ofwel een spatie tussen de filters gebruiken\n\nVoorbeeld: +*.zip -www.*.com -www.*.edu/cgi-bin/*.cgi
-Exclude links
-Links uitsluiten:
-Include link(s)
-Links aanvaarden
-Tip: To have ALL GIF files included, use something like +www.someweb.com/*.gif. \n(+*.gif / -*.gif will include/exclude ALL GIFs from ALL sites)
-Raad: Indien je alle gif bestanden van een site wilt aanvaarden, probeer iets in de aard van +www.someweb.com/*.gif \n(+*.gif / -*.gif zal ALLE gifs aanvaarden/uitsluiten van ALLE sites)
-Save prefs
-Instellingen wegschrijven
-Matching links will be excluded:
-Links volgens deze regel worden uitgesloten:
-Matching links will be included:
-Links volgens deze regel worden aanvaard:
-Example:
-Voorbeeld:
-gif\nWill match all GIF files
-gif\nZal alle gif (of GIF) bestanden vinden
-blue\nWill find all files with a matching 'blue' sub-string such as 'bluesky-small.jpeg'
-blue\nZal alle bestanden met blue vinden, zoals 'bluesky-small.jpeg'
-bigfile.mov\nWill match the file 'bigfile.mov', but not 'bigfile2.mov'
-bigfile.mov\nZal het bestand 'bigfile.mov' vinden, maar niet 'bigfile2.mov'
-cgi\nWill find links with folder name matching sub-string 'cgi' such as /cgi-bin/somecgi.cgi
-cgi\nZal links vinden met directories die 'cgi' bevatten, zoals /cgi-bin/somecgi.cgi
-cgi-bin\nWill find links with folder name matching whole 'cgi-bin' string (but not cgi-bin-2, for example)
-cgi-bin\nZal links vinden met directory naam 'cgi-bin' (maar niet bevoorbeeld: cgi-bin-2)
-someweb.com\nWill find links with matching sub-string such as www.someweb.com, private.someweb.com etc.
-someweb.com\nZal alle links vinden zoals www.someweb.com, private.someweb.com etc.
-someweb\nWill find links with matching folder sub-string such as www.someweb.com, www.someweb.edu, private.someweb.otherweb.com etc.
-someweb\nZal alle links vinden zoals www.someweb.com, www.someweb.edu, private.someweb.otherweb.com etc.
-www.someweb.com\nWill find links matching whole 'www.someweb.com' sub-string (but not links such as private.someweb.com/..)
-www.someweb.com\nZal alle links vinden zoals www.someweb.com/... (maar geen links zoals private.someweb.com/..)
-someweb\nWill find any links with matching sub-string such as www.someweb.com/.., www.test.abc/fromsomeweb/index.html, www.test.abc/test/someweb.html etc.
-someweb\nZal alle links vinden zoals www.someweb.com/.., www.test.abc/fromsomeweb/index.html, www.test.abc/test/someweb.html etc.
-www.test.com/test/someweb.html\nWill only find the 'www.test.com/test/someweb.html' file. Note that you have to type the complete path (URL + site path)
-www.test.com/test/someweb.html\nZal enkel de link www.test.com/test/someweb.html vinden. Merk op dat je zowel het adres (www.xxx.yyy) alsook de pad (/test/someweb.html)
-All links will match
-Alle links zullen uitgesloten/aanvaard worden
-Add exclusion filter
-Toevoegen van een uitsluiten-filter
-Add inclusion filter
-Toevoegen van een aanvaarden-filter
-Existing filters
-Bijkomende filters
-Cancel changes
-Veranderingen annuleren
-Save current preferences as default values
-Instellingen als standaard wegschrijven
-Click to confirm
-Klik voor bevestiging
-No log files in %s!
-Geen protocolbestanden in %s!
-No 'index.html' file in %s!
-Geen index.html in %s!
-Click to quit HTTraQt Website Copier
-Klik om HTTraQt Website Copier te beëindigen
-View log files
-Toon protocolbestanden
-Browse HTML start page
-Toon de html startpagina
-End of mirror
-Einde van de spiegeling
-View log files
-Toon protocolbestand
-Browse Mirrored Website
-Toon web
-New project...
-Nieuw project...
-View error and warning reports
-Toon fouten en mededelingen
-View report
-Toon protocolverslag
-Close the log file window
-Sluit het protocolvenster
-Info type:
-Type van informatie:
-Errors
-Fouten
-Infos
-Informaties
-Find
-Zoek
-Find a word
-Zoek een woord
-Info log file
-Info-protocolbestand
-Warning/Errors log file
-Waarschuwingen/Fouten-protocolbestand
-Unable to initialize the OLE system
-Onmogelijk het OLE systeem te initialiseren
-HTTraQt could not find any interrupted download file cache in the specified folder!
-Er geen cache in de aangegeven directory\nHTTraQt kan geen afgebroken spiegelingen vinden!
-Could not connect to provider
-Geen verbindung met de provider
-receive
-ontvangen
-request
-verzoek
-connect
-verbinden
-search
-zoeken
-ready
-klaar
-error
-fout
-Receiving files..
-Ontvang bestanden.
-Parsing HTML file..
-Doorlopen van het HTML bestand...
-Purging files..
-Verwijder bestanden...
-Loading cache in progress..
-Cache wordt geladen...
-Parsing HTML file (testing links)..
-Doorlopen van het HTML bestand (test links)...
-Pause - Toggle [Mirror]/[Pause download] to resume operation
-Gepauzeerd (Kies [Spiegeling]/[Pauzeer transfer] om verder te gaan)
-Finishing pending transfers - Select [Cancel] to stop now!
-Beëindig lopende transfers - Kies [Cancel] om direkt te stoppen!
-scanning
-scanning
-Waiting for scheduled time..
-Wacht op voorgegeven uur om te starten
-Connecting to provider
-Maak verbinding met de provider
-[%d seconds] to go before start of operation
-Spiegeling wachtend [%d seconden]
-Site mirroring in progress [%s, %s]
-Spiegeling is bezig... [%s, %s]
-Site mirroring finished!
-Spiegeling beëindigd!
-A problem occured during the mirroring operation\n
-Een probleem is opgetreden tijdens de spiegeling\n
-\nDuring:\n
-\n\nTijdens:\n\n
-\nSee the log file if necessary.\n\nClick FINISH to quit HTTraQt Website Copier.\n\nThanks for using HTTraQt!
-Indien noodzakelijk, zie in het protocolbestand.\n\nKlik OK om HTTraQt Website Copier te beëindigen.\n\nAlvast bedankt voor het gebruik van HTTraQt!
-Mirroring operation complete.\nClick Exit to quit HTTraQt.\nSee log file(s) if necessary to ensure that everything is OK.\n\nThanks for using HTTraQt!
-De spiegeling is uitgevoerd.\nKlik OK om HTTraQt te beëindigen.\nIndien nodig, zie protocolbestand(en) om zeker te gaan dat alles OK is\n\nAlvast bedankt voor het gebruik van HTTraQt!
-* * MIRROR ABORTED! * *\nThe current temporary cache is required for any update operation and only contains data downloaded during the present aborted session.\nThe former cache might contain more complete information; if you do not want to lose that information, you have to restore it and delete the current cache.\n[Note: This can easily be done here by erasing the hts-cache/new.* files]\n\nDo you think the former cache might contain more complete information, and do you want to restore it?
-* * SPIEGELING AFGEBROKEN! * *\nDe aktuele tijdelijke cache is noodzakelijk voor gelijkwelke update operatie en bevat enkel data gedownload gedurende de zoeven afgebroken sessie.\nDe eerste cache kan juistere informaties bevatten; indien je deze informatie niet wenst te verliezen, dan moet je deze restoren and de aktuele cache wissen.\n[Opmerking: Dit is het eenvoudigst door het wissen van de hts-cache/new.* bestanden]\n\nDenk je dat de eerste cache juistere informaties bevat, en wil je deze restoren?
-* * MIRROR ERROR! * *\nHTTraQt has detected that the current mirror is empty. If it was an update, the previous mirror has been restored.\nReason: the first page(s) either could not be found, or a connection problem occured.\n=&gt; Ensure that the website still exists, and/or check your proxy settings! &lt;=
-* * FOUT MET DE SPIEGELING * *\nHTTraQt heeft vastgesteld dat de aktuele spiegeling leeg is. Indien het een update was, is de vorige copie terug actueel.\nReden: de eerste pagina(s) konden ofwel niet gevonden worden, of er was een probleem met de connectie.\n=&gt; Verzeker je ervan, dat de website nog steeds bestaat en/of je proxy settings correct zijn! &lt;=
-\n\nTip: Click [View log file] to see warning or error messages
-:\n\n\nTip: Klik [Toon protocolbestand] voor de fouten en mededelingen\n
-Error deleting a hts-cache/new.* file, please do it manually
-Het wissen van hts-cache/new.* bestanden is niet gelukt, gelieve dit manueel te doen
-Do you really want to quit HTTraQt Website Copier?
-Wil je werkelijk HTTraQt Website Copier beëindigen?
-- Mirroring Mode -\n\nEnter address(es) in URL box
-- Spiegelmodus -\n\nVul de adressen in het URL venster in
-- Interactive Wizard Mode (questions) -\n\nEnter address(es) in URL box
-- Spielgelmodus met navraag -\n\nVul de adressen in het URL venster in
-- File Download Mode -\n\nEnter file address(es) in URL box
-- Haal-bestand-modus -\n\nVul de adressen in het URL venster in
-- Link Testing Mode -\n\nEnter Web address(es) with links to test in URL box
-- Test-links-modus -\n\nVul de adressen van de paginas met links in het URL venster in
-- Update Mode -\n\nVerify address(es) in URL box, check parameters if necessary then click on 'NEXT' button
-- Herzien/voortzetten van de spiegelmodus -\n\nKontroleer de adressen in het URL venster. Daarna klik 'VERDER' en konrtrolleer de parameters.
-- Resume Mode (Interrupted Operation) -\n\nVerify address(es) in URL box, check parameters if necessary then click on 'NEXT' button
-- Voortzetten van de spiegelmodus -\n\nKontroleer de adressen in het URL venster. Daarna klik 'VERDER' en konrtrolleer de parameters.
-Log files Path
-Protocoldirectory
-Path
-Pad
-- Links List Mode -\n\nUse URL box to enter address(es) of page(s) containing links to mirror
-Spiegellijst-modus, vul de adressen van de paginas met links om te spiegelen in het URL venster in
-New project / Import?
-Nieuw project / import?
-Choose criterion
-Kies een actie
-Maximum link scanning depth
-Maximale linkdiepte om te scannen
-Enter address(es) here
-Vul hier de adressen in
-Define additional filtering rules
-Definiëer bijkomende filters
-Proxy Name (if needed)
-Proxy indien nodig
-Proxy Port
-Proxy poort
-Define proxy settings
-Definiëer proxy instellingen
-Use standard HTTP proxy as FTP proxy
-Gebruik de standaard HTTP proxy voor FTP proxy
-Path
-Pad
-Select Path
-Kies een pad
-Path
-Pad
-Select Path
-Kies een pad
-Quit HTTraQt Website Copier
-HTTraQt Website Copier beëindigen
-About HTTraQt
-Info's over HTTraQt
-Save current preferences as default values
-Schrijf voorkeur weg als standaard waarden.
-Click to continue
-Klik om verder te gaan
-Click to define options
-Klik om instellingen te definiëeren.
-Click to add a URL
-Klik om een URL toetevoegen
-Load URL(s) from text file
-Lees URL(s) vanaf een tekstbestand
-HTTraQt preferences (*.opt)|*.opt||
-HTTraQt voorkeursinstellingen (*.opt)|*.opt||
-Address List text file (*.txt)|*.txt||
-Tekstbestand met de lijst van adressen (*.txt)|*.txt||
-File not found!
-Bestand niet gevonden!
-Do you really want to change the project name/path?
-Will je werkelijk de projectnaam/pad veranderen?
-Load user-default options?
-Standaard instellingen van de gebruiker laden?
-Save user-default options?
-Standaard instellingen van de gebruiker wegschrijven?
-Reset all default options?
-Alle standaard instellingen wissen?
-Welcome to HTTraQt!
-Hartelijk welkom bij HTTraQt Website Copier!
-Action:
-Acties:
-Max Depth
-Maximale diepte:
-Maximum external depth:
-Maximum externe diepte:
-Filters (refuse/accept links) :
-Filters (links uitsluiten/aanvaarden):
-Paths
-Paths
-Save prefs
-Instellingen wegschrijven
-Define..
-Definiëren...
-Set options..
-Instellingen definiëren...
-Preferences and mirror options:
-Voorkeur en instellingen van de spiegelingen:
-Project name
-Projectnaam
-Add a URL...
-Toevoegen van een URL...
-Web Addresses: (URL)
-Webadres: (URL)
-Stop HTTraQt?
-Stoppen van HTTraQt?
-No log files in %s!
-Geen protocolbestanden in %s!
-Pause Download?
-Transfer pauzeren?
-Stop the mirroring operation
-Stop de spiegeling.
-Minimize to System Tray
-Verberg dit venster onder de systeembalk
-Click to skip a link or stop parsing
-Klik om een link over te slaan of om de doorloop te onderbreken
-Click to skip a link
-Klik om een link over te slaan
-Bytes saved
-Bytes weggeschreven:
-Links scanned
-Links doorlopen:
-Time:
-Tijd:
-Connections:
-Verbindingen:
-Running:
-Lopende:
-Hide
-Verbergen
-Transfer rate
-Transfer snelheid:
-SKIP
-OVERSLAAN
-Information
-Informaties
-Files written:
-Geschreven bestanden:
-Files updated:
-Bijgewerkte bestanden:
-Errors:
-Fouten:
-In progress:
-Bezig:
-Follow external links
-Haal bestanden ook uit externe links
-Test all links in pages
-Test alle links in de paginas
-Try to ferret out all links
-Probeer alle links te vinden
-Download HTML files first (faster)
-Eerst HTML-bestanden downloaden (sneller)
-Choose local site structure
-Kies een struktuur voor de lokale bestanden
-Set user-defined structure on disk
-Definiëer de struktuur van een site op disk
-Use a cache for updates and retries
-Gebruik een cache voor updates en herhalingen
-Do not update zero size or user-erased files
-Geen bestanden herladen indien deze nul bytes groot of door de gebruiker gewist zijn
-Create a Start Page
-Startpagina aanmaken
-Create a word database of all html pages
-Kreëer een woorden-gegevensbank van alle HTML paginas
-Create error logging and report files
-Aanmaken van Protokolbestanden voor fouten en mededelingen.
-Generate DOS 8-3 filenames ONLY
-Genereer enkel 8+3 bestandsnamen
-Generate ISO9660 filenames ONLY for CDROM medias
-Genereer ISO9660 bestandsnamen ENKEL voor CDROMs
-Do not create HTML error pages
-Schrijf geen html foutenpaginas
-Select file types to be saved to disk
-Kies de bestandtypes om weg te schrijven
-Select parsing direction
-Kies de doorlooprichting van de spiegeling
-Select global parsing direction
-Kies de globale doorlooprichting in de site
-Setup URL rewriting rules for internal links (downloaded ones) and external links (not downloaded ones)
-Instellingen voor het herschrijven van URLs voor interne (gedownloaded) en externe (niet gedownloaded) links
-Max simultaneous connections
-Maximum aantal connecties
-File timeout
-Maximum wachttijd voor een bestand
-Cancel all links from host if timeout occurs
-Annuleer alle links van een host bij een timeout
-Minimum admissible transfer rate
-Minimale transfer snelheid
-Cancel all links from host if too slow
-Annuleer alle links van een te langsame host
-Maximum number of retries on non-fatal errors
-Maximum aantal herhalingen indien een niet fatale fout gebeurt
-Maximum size for any single HTML file
-Maximale grootte voor een html pagina
-Maximum size for any single non-HTML file
-Maximale grootte voor een bestand
-Maximum amount of bytes to retrieve from the Web
-Maximaal aantal bytes voor de spiegeling
-Make a pause after downloading this amount of bytes
-Pauzeer na download van dit aantal bytes
-Maximum duration time for the mirroring operation
-Maximale tijd voor de spiegeling
-Maximum transfer rate
-Maximale transfer snelheid
-Maximum connections/seconds (avoid server overload)
-Maximale verbindingen/seconde (vermijd overbelasting van de server)
-Maximum number of links that can be tested (not saved!)
-Maximum aantal links dat kan getest worden (niet gesaved!)
-Browser identity
-Browser identiteit
-Comment to be placed in each HTML file
-Voetnoot in elk HTML bestand
-Back to starting page
-Terug naar de startpagina
-Save current preferences as default values
-Instellingen als standaard wegschrijven
-Click to continue
-Klick om verder te gaan
-Click to cancel changes
-Klik om veranderingen te annuleren
-Follow local robots rules on sites
-Volg de lokale robotregels van de site
-Links to non-localised external pages will produce error pages
-Externe paginas (niet opgenomen) linken naar foutenpaginas
-Do not erase obsolete files after update
-Geen oude bestanden wissen na update
-Accept cookies?
-Aangeboden cookies aanvaarden?
-Check document type when unknown?
-Onbekende document types testen?
-Parse java applets to retrieve included files that must be downloaded?
-Java applets doorzoeken naar inbegrepen bestanden
-Store all files in cache instead of HTML only
-Alle bestanden in cache wegschrijven in plaats van enkel de HTML bestanden
-Log file type (if generated)
-Type protocolbestand indien gegenereerd
-Maximum mirroring depth from root address
-Maximum diepte van de spiegeling vanaf het eerste adres
-Maximum mirroring depth for external/forbidden addresses (0, that is, none, is the default)
-Maximum spiegelingdiepte voor externe/verboden adressen (0 is geen [default])
-Create a debugging file
-Debug bestand aanmaken
-Use non-standard requests to get round some server bugs
-Probeer somige server bugs te vermijden door gebruik van niet gestandaardiseerde aanvragen
-Use old HTTP/1.0 requests (limits engine power!)
-Gebruik de oude HTTP/1.0 aanvragen (beperkt de zoekfunctie)
-Attempt to limit retransfers through several tricks (file size test..)
-Probeer, met verschillende trukjes, het aantal 're-transfers' te beperken (test grootte van het bestand...)
-Attempt to limit the number of links by skipping similar URLs (www.foo.com==foo.com, http=https ..)
-
-Write external links without login/password
-Schrijf externe links zonder login/wachtwoord
-Write internal links without query string
-Schrijf interne links zonder zoekaanvraag
-Get non-HTML files related to a link, eg external .ZIP or pictures
-Opnemen van niet HTML-bestanden dicht bij een link (bv. .ZIP of grafieken buitenuit geplaatst)
-Test all links (even forbidden ones)
-Test alle links (ook de niet toegelatenen)
-Try to catch all URLs (even in unknown tags/code)
-Probeer alle URLs te krijgen (ook in onbekende tags/code)
-Get HTML files first!
-Haalt eerst de HTML-bestanden!
-Structure type (how links are saved)
-Struktuurtype (hoe links weggeschreven worden)
-Use a cache for updates
-Gebruik een cache voor de updates
-Do not re-download locally erased files
-Lokaal gewiste bestanden niet nogmaals laden
-Make an index
-Maak een index
-Make a word database
-Kreëer een woorden-gegevensbank
-Log files
-Protocolbestanden
-DOS names (8+3)
-DOS namen (8+3)
-ISO9660 names (CDROM)
-ISO9660 namen (CDROM)
-No error pages
-Geen fouten paginas
-Primary Scan Rule
-Hoofdfilter
-Travel mode
-Doorloopmodus
-Global travel mode
-Globale doorloopmodus
-These options should be modified only exceptionally
-Normaalgezien moeten deze instellingen niet aangepast worden
-Activate Debugging Mode (winhttrack.log)
-Aktiveer de debug modus (winhttrack.log)
-Rewrite links: internal / external
-Herschrijf links: intern / extern
-Flow control
-Stroom controle
-Limits
-Begrenzingen
-Identity
-Identiteit
-HTML footer
-HTML voetnota
-N# connections
-N# verbindingen
-Abandon host if error
-Verbinding afbreken indien fout
-Minimum transfer rate
-Minimum transfer snelheid
-Abandon host if too slow
-Verbinding afbreken indien te langzaam
-Configure
-Instellen
-Use proxy for ftp transfers
-Gebruik de proxy voor ftp transfers
-TimeOut
-TimeOut
-Persistent connections (Keep-Alive)
-Aanhoudende verbindingen (Keep-Alive)
-Reduce connection time and type lookup time using persistent connections
-Verbindingstijd en nakijktijd verminderen door konstante verbindung met de server
-Retries
-Herhalingen
-Size limit
-Berperking in grootte
-Max size of any HTML file
-Maimale HTML grootte
-Max size of any non-HTML file
-Andere maximale grootte
-Max site size
-Maximale site grootte
-Max time
-Maximale tijd
-Save prefs
-Instellingen wegschrijven
-Max transfer rate
-Maximale transfer snelheid
-Follow robots.txt
-Volg de regels in robot.txt
-No external pages
-Geen externe pagina's
-Do not purge old files
-Geen oude pagina's wissen
-Accept cookies
-Cookies aanvaarden
-Check document type
-Kontroleer document type
-Parse java files
-Analiseren van JAVA bestanden
-Store ALL files in cache
-Alle bestanden in cache wegschrijven
-Tolerant requests (for servers)
-Tolerante aanvragen (voor servers)
-Update hack (limit re-transfers)
-Update hack (limiteert de re-transfers)
-URL hacks (join similar URLs)
-
-Force old HTTP/1.0 requests (no 1.1)
-Gebruik oude HTTP/1.0 verzoeken (geen 1.0)
-Max connections / seconds
-Max verbindingen / seconden
-Maximum number of links
-Maximum aantal links
-Pause after downloading..
-Pauze na download...
-Hide passwords
-Wachtwoorden verbergen
-Hide query strings
-Verberg zoekaanvragen
-Links
-Links
-Build
-Struktuur
-Experts Only
-Expert
-Flow Control
-Stroomcontrole
-Limits
-Beperkingen
-Browser ID
-Browser ID
-Scan Rules
-Filters
-Spider
-Spider
-Log, Index, Cache
-Protocol, Index, Cache
-Proxy
-Proxy
-MIME Types
-MIME typen
-Do you really want to quit HTTraQt Website Copier?
-Wil je werkelijk HTTraQt Website Copier beëindigen?
-Do not connect to a provider (already connected)
-Geen verbinding met een provider (reeds verbonden)
-Do not use remote access connection
-Geen gebruik van een remote verbinding
-Schedule the mirroring operation
-Programeer de spiegeling
-Quit HTTraQt Website Copier
-Beeindige HTTraQt Website Copier
-Back to starting page
-Terug naar startpagina
-Click to start!
-Klik om te starten!
-No saved password for this connection!
-Geen weggeschreven wachtwoord voor deze verbinding
-Can not get remote connection settings
-Krijg geen instelling van der remote verbinding
-Select a connection provider
-Kies hier een provider voor de verbinding
-Start
-Start
-Please adjust connection parameters if necessary,\nthen press FINISH to launch the mirroring operation.
-Je kan de spiegeling starten, als je de FINISH knop klikt of definiëer meer instellingen voor de verbinding
-Save settings only, do not launch download now.
-Enkel de instellingen wegschrijven, download nu niet lanceren
-On hold
-Vertragen
-Transfer scheduled for: (hh/mm/ss)
-Wachtend tot: (hh/mm/ss)
-Start
-START!
-Connect to provider (RAS)
-Verbind met de provider (RAS)
-Connect to this provider
-Verbind met deze provider
-Disconnect when finished
-Indien gedaan verbinding verbreken
-Disconnect modem on completion
-Indien gedaan modemverbinding verbreken
-\n(Please notify us of any bug or problem)\n\nDevelopment:\nInterface (Windows): Xavier Roche\nSpider: Xavier Roche\nJavaParserClasses: Yann Philippot\n\n(C)1998-2003 Xavier Roche and other contributors\nMANY THANKS for translation tips to:\nRobert Lagadec (rlagadec@yahoo.fr)
-\n(Ons fouten en problemen mede te delen)\n\nOntwikkeling:\nInterface (Windows): Xavier Roche\nSpider: Xavier Roche\nJavaParserClasses: Yann Philippot\n\n(C)1998-2003 Xavier Roche and other contributors\nMANY THANKS for Dutch translations to:\nRudi Ferrari (Wyando@netcologne.de)
-About HTTraQt Website Copier
-Over HTTraQt Website Copier
-Please visit our Web page
-Bezoek onze webpagina
-Wizard query
-Wizard vraagstelling
-Your answer:
-Je antwoord:
-Link detected..
-Een link werd gevonden
-Choose a rule
-Kies een regel:
-Ignore this link
-Deze link uitsluiten
-Ignore directory
-Deze directory uitsluiten
-Ignore domain
-Deze domain uitsluiten
-Catch this page only
-Haal enkel deze pagina
-Mirror site
-Site-spiegeling
-Mirror domain
-Domain-spiegeling
-Ignore all
-Sluit alles uit
-Wizard query
-Wizard vraagstelling
-No
-Neen
-File
-Bestand
-Options
-Instellingen
-Log
-Protocol
-Window
-Venster
-Help
-Help
-Pause transfer
-Pauzeer transfer
-Exit
-Beëindigen
-Modify options
-Instellingen veranderen
-View log
-Toon protocol
-View error log
-Toon foutenprotocol
-View file transfers
-Toon transfer van de bestanden
-Hide
-Verstoppen
-About HTTraQt Website Copier
-Over HTTraQt Website Copier
-Check program updates...
-Verifiëer programma updates...
-&amp;Toolbar
-Toolmenu
-&amp;Status Bar
-Statusmenu
-S&amp;plit
-Verdeel
-File
-Bestand
-Preferences
-Instellingen
-Mirror
-Spiegeling
-Log
-Protocol
-Window
-Venster
-Help
-Help
-Exit
-Beëindigen
-Load default options
-Standaard opties laden
-Save default options
-Standaard opties wegschrijven
-Reset to default options
-Standaard opties wissen
-Load options...
-Opties laden
-Save options as...
-Opties wegschrijven als...
-Language preference...
-Taalopties...
-Contents...
-Inhoud...
-About HTTraQt...
-Over HTTraQt Website Copier...
-New project\tCtrl+N
-Nieuw project\tCtrl+N
-&amp;Open...\tCtrl+O
-&amp;Open...\tCtrl+O
-&amp;Save\tCtrl+S
-Weg&amp;Schrijven\tCtrl+S
-Save &amp;As...
-Wegschrijven &amp;als...
-&amp;Delete...
-&amp;Wissen
-&amp;Browse sites...
-We&amp;bpaginas aantonen...
-User-defined structure
-Struktuur door de gebruiker gedefiniëerd
-%n\tName of file without file type (ex: image)\n%N\tName of file including file type (ex: image.gif)\n%t\tFile type only (ex: gif)\n%p\tPath [without ending /] (ex: /someimages)\n%h\tHost name (ex: www.someweb.com)\n%M\tMD5 URL (128 bits, 32 ascii bytes)\n%Q\tMD5 query string (128 bits, 32 ascii bytes)\n%q\tMD5 small query string (16 bits, 4 ascii bytes)\n\n%s?\tShort name (ex: %sN)
-%n\tNaam van het bestand zonder extensie (bv: image)\n%N\tNaam van het bestand met extensie (bv: image.gif)\n%t\tBestandstype (bv: gif)\n%p\tPath [zonder / op het einde] (bv: /someimages)\n%h\tHost naam (ex: www.someweb.com)\n%M\tURL MD5 (128 bits, 32 ascii bytes)\n%Q\tquery string MD5 (128 bits, 32 ascii bytes)\n%q\tsmall query string MD5 (16 bits, 4 ascii bytes)\n\n%s?\tkorte naam versie (ex: %sN)
-Example:\t%h%p/%n%q.%t\n-&gt;\t\tc:\\mirror\\www.someweb.com\\someimages\\image.gif
-Voorbeeld:\t%h%p/%n%q.%t\n-&gt;\t\tc:\\mirror\\www.someweb.com\\someimages\\image.gif
-Proxy settings
-Proxy instellingen
-Proxy address:
-Proxy adres
-Proxy port:
-Proxy poort
-Authentication (only if needed)
-Identificatie (enkel indien nodig)
-Login
-Login
-Password
-Wachtwoord
-Enter proxy address here
-Hier een proxy adres ingeven
-Enter proxy port here
-Hier proxy poort ingeven
-Enter proxy login
-Proxy login ingeven
-Enter proxy password
-Proxy wachtwoord ingeven
-Enter project name here
-Hier de projectnaam ingeven
-Enter saving path here
-Hier een pad voor het wegschrijven van het project ingeven
-Select existing project to update
-Kies hier een bestaand project voor update
-Click here to select path
-Klik hier om een pad te kiezen
-Select or create a new category name, to sort your mirrors in categories
-
-HTTraQt Project Wizard...
-HTTraQt project wizard
-New project name:
-Nieuw projectnaam:
-Existing project name:
-Bestaand projectnaam:
-Project name:
-Projectnaam:
-Base path:
-Basis pad
-Project category:
-
-C:\\My Web Sites
-C:\\Mijn Web paginas
-Type a new project name, \nor select existing project to update/resume
-Geef een nieuw projectnaam, \nof kies een bestaand project voor update/voortzetting\n
-New project
-Nieuw project
-Insert URL
-Toevoegen van een URL
-URL:
-URL:
-Authentication (only if needed)
-Identificatie (enkel indien nodig)
-Login
-Login:
-Password
-Password:
-Forms or complex links:
-Ingaveschermen of complexe links:
-Capture URL...
-Haal URL...
-Enter URL address(es) here
-Hier URL adres ingeven
-Enter site login
-Site login ingeven
-Enter site password
-Site wachtwoord ingeven
-Use this capture tool for links that can only be accessed through forms or javascript code
-Gebruik deze tool om links te halen die enkel via ingaveschermen of javascripts te krijgen zijn
-Choose language according to preference
-Kies je taal hier
-Catch URL!
-Haal de URL!
-Please set temporary browser proxy settings to the following values (Copy/Paste Proxy Address and Port).\nThen click on the Form SUBMIT button in your browser page, or click on the specific link you want to capture.
-Tijdelijk je proxyinstellingen in de browser op volgende waarden zetten: (knip/plak proxyadres en poort).\nDan, in de browser, klik op de verzendknop van het ingavescherm, of klik op de specifieke link die je wilt halen
-This will send the desired link from your browser to HTTraQt.
-Dit haalt de gewenste link van je browser naar HTTraQt.
-ABORT
-ANNULEREN
-Copy/Paste the temporary proxy parameters here
-Knip/plak hier de tijdelijke proxy-instellingen
-Cancel
-Annuleren
-Unable to find Help files!
-Hulpbestanden kunnen niet gevonden worden!
-Unable to save parameters!
-Onmogelijk de parameterers weg te schrijven!
-Please drag only one folder at a time
-Enkel 1 directory toevoegen
-Please drag only folders, not files
-Enkel een directory toe te voegen, geen bestanden
-Please drag folders only
-Enkel een directory toe te voegen
-Select user-defined structure?
-Gebruikersdefiniëeerde struktuur kiezen?
-Please ensure that the user-defined-string is correct,\notherwise filenames will be bogus!
-Verzeker je ervan, dat de gebruikersdefiniëeerde struktuur correct is.\nIndien niet, zullen de bestandsnamen verkeerd zijn.\n
-Do you really want to use a user-defined structure?
-Wil je werkelijk de gebruikersdefiniëerde struktuur kiezen?
-Too manu URLs, cannot handle so many links!!
-Veel te veel URLs, onmogelijk zoveel links te behandelen!!
-Not enough memory, fatal internal error..
-Niet genoeg geheugen, fatale interne fout...
-Unknown operation!
-Onbekende operatie!
-Add this URL?\n
-Deze URL toevoegen?\r
-Warning: main process is still not responding, cannot add URL(s)..
-Waarschuwing: hoofd proces antwoord niet, kann geen URLs toevoegen
-Type/MIME associations
-Associaties type/MIME
-File types:
-Bestandtype(s):
-MIME identity:
-MIME identiteit
-Select or modify your file type(s) here
-Kies of verander je bestandtype(s) hier
-Select or modify your MIME type(s) here
-Kies of verander je MIME type(s) hier
-Go up
-Omhoog
-Go down
-Omlaag
-File download information
-Informaties over de bestanden gedownload
-Freeze Window
-Venster invriezen
-More information:
-Bijkomende informaties
-Welcome to HTTraQt Website Copier!\n\nPlease click on the NEXT button to\n\n- start a new project\n- or resume a partial download
-Welkom bij HTTraQt Website Copier!\n\nGelieve NEXT te klikken om\n\n- een nieuw project te starten\n\n- of vervoledig een gedeeltelijke download
-File names with extension:\nFile names containing:\nThis file name:\nFolder names containing:\nThis folder name:\nLinks on this domain:\nLinks on domains containing:\nLinks from this host:\nLinks containing:\nThis link:\nALL LINKS
-Bestandsnamen met extentie:\nBestandsnamen bevattend:\nDit bestandsnaam:\nDirectory-namen bevattend:\nDeze directory:\nLinks op dit domein:\nLinks op domein:\nLinks van deze host:\nLinks bevattend:\nDeze link:\nALLE LINKS
-Show all\nHide debug\nHide infos\nHide debug and infos
-Toon alles\nVerstop debug\nverstop informaties\nVerstop debug en informaties
-Site-structure (default)\nHtml in web/,       images/other files in web/images/\nHtml in web/html,   images/other in web/images\nHtml in web/,       images/other in web/\nHtml in web/,       images/other in web/xxx, where xxx is the file extension\nHtml in web/html,   images/other in web/xxx\nSite-structure, without www.domain.xxx/\nHtml in site_name/, images/other files in site_name/images/\nHtml in site_name/html, images/other in site_name/images\nHtml in site_name/, images/other in site_name/\nHtml in site_name/, images/other in site_name/xxx\nHtml in site_name/html, images/other in site_name/xxx\nAll files in web/, with random names (gadget !)\nAll files in site_name/, with random names (gadget !)\nUser-defined structure..
-Site-struktuur (default)\nHtml in web/,     images/andere bestanden in web/images/\nHtml in web/html,   images/andere in web/images\nHtml in web/,    images/other in web/\nHtml in web/,    images/other in web/xxx, waarbij xxx de extentie is\nHtml in web/html,    images/andere in web/xxx\nSite-struktuur, zonder www.domain.xxx/\nHtml in site_naam/, images/andere files in site_naam/images/\nHtml in site_naam/html, images/andere in site_naam/images\nHtml in site_naam, images/andere in site_name/\nHtml in site_naam/, images/andere in site_naam/xxx\nHtml in site_naam/html, images/andere in site_naam/xxx\nAlle bestenden in web/, met toevallige namen\nAlle bestanden in site_naam/, met toevallige namen\nGebruikers-gedefiniëerde struktuur...
-Just scan\nStore html files\nStore non html files\nStore all files (default)\nStore html files first
-Enkel scannen\nHtml-bestanden wegschrijven\nNiet-Html-bestanden wegschrijven\nAlle bestanden wegschrijven (default)\nEerst Html-bestanden wegschrijven
-Stay in the same directory\nCan go down (default)\nCan go up\nCan both go up &amp; down
-In dezelfde directory blijven\nKan dieper gaan (default)\nCan omhoog gaan\nKan zowel dieper als omhoog gaan
-Stay on the same address (default)\nStay on the same domain\nStay on the same top level domain\nGo everywhere on the web
-Op hetzelfde adres blijven (default)\nOp dezelfde domain blijven\nOp dezelfde top level domain blijven\nNaar overal in de web gaan
-Never\nIf unknown (except /)\nIf unknown
-Nooit\nIndien onbekend (uitgezonderd /)\nIndien onbekend
-no robots.txt rules\nrobots.txt except wizard\nfollow robots.txt rules
-Geen robots.txt regels\nrobots.txt uitgezonderd wizard\nvolg robots.txt regels
-normal\nextended\ndebug
-normaal\nuitgebreid\ndebug
-Download web site(s)\nDownload web site(s) + questions\nGet individual files\nDownload all sites in pages (multiple mirror)\nTest links in pages (bookmark test)\n* Continue interrupted download\n* Update existing download
-Download web site(s)\nDownload web site(s) + vragen\nHaal losse bestanden\nDownload alle sites in paginas (veelvuldige spiegeling)\nTest links in paginas (bookmark test)\n* onderbroken download verder doen\n* update bestaande download
-Relative URI / Absolute URL (default)\nAbsolute URL / Absolute URL\nAbsolute URI / Absolute URL\nOriginal URL / Original URL
-Relative URI / Absolute URL (default)\n Absolute URL / Absolute URL\nAbsolute URI / Absolute URL\nURL van oorsprong / URL van oorsprong
-Open Source offline browser
-Open Source offline browser
-Website Copier/Offline Browser. Copy remote websites to your computer. Free.
-Website Copier/Offline Browser. Kopieer websites op je computer. Gratis.
-httrack, winhttrack, webhttrack, offline browser
-httrack, winhttrack, webhttrack, offline browser
-URL list (*.txt)
-URL lijst (*.txt)
-Previous
-Vorige
-Next
-Volgende
-URLs
-URLs
-Warning
-Opgelet
-Your browser does not currently support javascript. For better results, please use a javascript-aware browser.
-Je browser support momenteel geen javascript. Voor betere resultaten, gelieve een browser met javascript mogelijkheid gebruiken.
-Thank you
-Dankjewel
-You can now close this window
-Je kunt dit verster nu sluiten
-Server terminated
-Server beeindigd
-A fatal error has occured during this mirror
-Een fatale fout is opgetreden tijdens deze spiegeling
+t000=HTTraQt
+t001=N# verbindingen
+t002=Select font size
+t003=TimeOut
+t004=Herhalingen
+t005=Maximale transfer snelheid
+t006=Minimum transfer snelheid
+t007=Aanhoudende verbindingen (Keep-Alive)
+t008=Annuleer alle links van een host bij een timeout
+t009=Annuleer alle links van een te langsame host
+t010=Kontroleer document type
+t011=Spider
+t012=Cookies aanvaarden
+t013=Analiseren van JAVA bestanden
+t014=Update hack (limiteert de re-transfers)
+t015=URL hacks (join similar URLs)
+t016=Tolerante aanvragen (voor servers)
+t017=Gebruik oude HTTP\\1.0 verzoeken (geen 1.0)
+t018=Browser identiteit
+t019=Operation system Identity
+t020=Operation
+t021=HTML voetnota
+t022=Struktuurtype (hoe links weggeschreven worden)
+t023=DOS namen (8+3)
+t024=Geen fouten paginas
+t025=Geen externe pagina's
+t026=Wachtwoorden verbergen
+t027=Verberg zoekaanvragen
+t028=Geen oude pagina's wissen
+t029=ISO9660 namen (CDROM)
+t030=Struktuur
+t031=Normaalgezien moeten deze instellingen niet aangepast worden
+t032=Hoofdfilter
+t033=Doorloopmodus
+t034=Globale doorloopmodus
+t035=Herschrijf links: intern \\ extern
+t036=Gebruik een cache voor updates en herhalingen
+t037=Aktiveer de debug modus (httraqt.log)
+t038=Maximum diepte van de spiegeling vanaf het eerste adres
+t039=Maximum spiegelingdiepte voor externe\\verboden adressen (0 is geen [default])
+t040=Maimale HTML grootte
+t041=Andere maximale grootte
+t042=Berperking in grootte
+t043=Pauze na download...
+t044=Maximale tijd
+t045=Size
+t046=Max verbindingen \\ seconden
+t047=Maximum aantal links
+t048=Alle links zullen uitgesloten\\aanvaard worden
+t049=Opnemen van niet HTML-bestanden dicht bij een link (bv. .ZIP of grafieken buitenuit geplaatst)
+t050=Test alle links (ook de niet toegelatenen)
+t051=Haalt eerst de HTML-bestanden!
+t052=Associaties type\\MIME
+t053=Bestandtype(s):
+t054=MIME identiteit
+t055=Proxy adres
+t056=Proxy poort
+t057=Login:
+t058=Password:
+t059=Gebruik de proxy voor ftp transfers
+t060=Je kunt verschillende URLs of links door gebruik van jokers uitsluiten of aanvaarden\r\nJe kunt ofwel een spatie tussen de filters gebruiken\r\n\r\nVoorbeeld: +*.zip -www.*.com -www.*.edu\\cgi-bin\\*.cgi
+t061=Kies een regel:
+t062=Geef een sleutelwoord:
+t063=Raad: Indien je alle gif bestanden van een site wilt aanvaarden, probeer iets in de aard van +www.someweb.com\\*.gif \r\n(+*.gif \\ -*.gif zal ALLE gifs aanvaarden\\uitsluiten van ALLE sites)
+t064=WildCardFilters
+t065=Filter toevoegen
+t066=Links uitsluiten:
+t067=Links aanvaarden
+t068=Alle bestanden in cache wegschrijven
+t069=Lokaal gewiste bestanden niet nogmaals laden
+t070=Create Log files
+t071=Maak een index
+t072=Kreëer een woorden-gegevensbank
+t073=Bestandsnamen met extentie:\r\nBestandsnamen bevattend:\r\nDit bestandsnaam:\r\nDirectory-namen bevattend:\r\nDeze directory:\r\nLinks op dit domein:\r\nLinks op domein:\r\nLinks van deze host:\r\nLinks bevattend:\r\nDeze link:\r\nALLE LINKS
+t074=Toon alles\r\nVerstop debug\r\nverstop informaties\r\nVerstop debug en informaties
+t075=Site-struktuur (default)\r\nHtml in web\\,     images\\andere bestanden in web\\images\\\r\nHtml in web\\html,   images\\andere in web\\images\r\nHtml in web\\,    images\\other in web\\\r\nHtml in web\\,    images\\other in web\\xxx, waarbij xxx de extentie is\r\nHtml in web\\html,    images\\andere in web\\xxx\r\nSite-struktuur, zonder www.domain.xxx\\\r\nHtml in site_naam\\, images\\andere files in site_naam\\images\\\r\nHtml in site_naam\\html, images\\andere in site_naam\\images\r\nHtml in site_naam, images\\andere in site_name\\\r\nHtml in site_naam\\, images\\andere in site_naam\\xxx\r\nHtml in site_naam\\html, images\\andere in site_naam\\xxx\r\nAlle bestenden in web\\, met toevallige namen\r\nAlle bestanden in site_naam\\, met toevallige namen\r\nGebruikers-gedefiniëerde struktuur...
+t076=Enkel scannen\r\nHtml-bestanden wegschrijven\r\nNiet-Html-bestanden wegschrijven\r\nAlle bestanden wegschrijven (default)\r\nEerst Html-bestanden wegschrijven
+t077=In dezelfde directory blijven\r\nKan dieper gaan (default)\r\nCan omhoog gaan\r\nKan zowel dieper als omhoog gaan
+t078=Op hetzelfde adres blijven (default)\r\nOp dezelfde domain blijven\r\nOp dezelfde top level domain blijven\r\nNaar overal in de web gaan
+t079=Nooit\r\nIndien onbekend (uitgezonderd \\)\r\nIndien onbekend
+t080=Geen robots.txt regels\r\nrobots.txt uitgezonderd wizard\r\nvolg robots.txt regels
+t081=normaal\r\nuitgebreid\r\ndebug
+t082=Download web site(s)\r\nDownload web site(s) + vragen\r\nHaal losse bestanden\r\nDownload alle sites in paginas (veelvuldige spiegeling)\r\nTest links in paginas (bookmark test)\r\n* onderbroken download verder doen\r\n* update bestaande download
+t083=Relative URI \\ Absolute URL (default)\r\n Absolute URL \\ Absolute URL\r\nAbsolute URI \\ Absolute URL\r\nURL van oorsprong \\ URL van oorsprong
+t084=- Spiegelmodus -\r\n\r\nVul de adressen in het URL venster in
+t085=- Spielgelmodus met navraag -\r\n\r\nVul de adressen in het URL venster in
+t086=- Haal-bestand-modus -\r\n\r\nVul de adressen in het URL venster in
+t087=Spiegellijst-modus, vul de adressen van de paginas met links om te spiegelen in het URL venster in
+t088=- Test-links-modus -\r\n\r\nVul de adressen van de paginas met links in het URL venster in
+t089=- Herzien\\voortzetten van de spiegelmodus -\r\n\r\nKontroleer de adressen in het URL venster. Daarna klik 'VERDER' en konrtrolleer de parameters.
+t090=- Voortzetten van de spiegelmodus -\r\n\r\nKontroleer de adressen in het URL venster. Daarna klik 'VERDER' en konrtrolleer de parameters.
+t091=Ok
+t092=Annuleren
+t093=Beëindigen
+t094=Sluiten
+t095=Veranderingen annuleren
+t096=Klik voor bevestiging
+t097=Klik hier voor help
+t098=Klik voor vorig scherm
+t099=Klik voor volgend scherm
+t100=Verberg wachtwoord
+t101=Project wegschrijven
+t102=Actueel project sluiten?
+t103=Dit project wissen?
+t104=Leeg project %s wissen?
+t105=Functie nog niet ter beschikking.
+t106=Fout bij het wissen van dit project.
+t107=Kies een regel voor de filter
+t108=Geef hier de sleutelwoorden voor deze filter
+t109=Deze regel toevoegen
+t110=Eén of meerdere sleutelwoord(en) voor deze regel in te geven
+t111=Toevoegen
+t112=Filters
+t113=Links volgens deze regel worden uitgesloten:
+t114=Links volgens deze regel worden aanvaard:
+t115=Voorbeeld:
+t116=gif\r\nZal alle gif (of GIF) bestanden vinden
+t117=blue\r\nZal alle bestanden met blue vinden, zoals 'bluesky-small.jpeg'
+t118=bigfile.mov\r\nZal het bestand 'bigfile.mov' vinden, maar niet 'bigfile2.mov'
+t119=cgi\r\nZal links vinden met directories die 'cgi' bevatten, zoals \\cgi-bin\\somecgi.cgi
+t120=cgi-bin\r\nZal links vinden met directory naam 'cgi-bin' (maar niet bevoorbeeld: cgi-bin-2)
+t121=someweb.com\r\nZal alle links vinden zoals www.someweb.com, private.someweb.com etc.
+t122=someweb\r\nZal alle links vinden zoals www.someweb.com, www.someweb.edu, private.someweb.otherweb.com etc.
+t123=www.someweb.com\r\nZal alle links vinden zoals www.someweb.com\\... (maar geen links zoals private.someweb.com\\..)
+t124=someweb\r\nZal alle links vinden zoals www.someweb.com\\.., www.test.abc\\fromsomeweb\\index.html, www.test.abc\\test\\someweb.html etc.
+t125=www.test.com\\test\\someweb.html\r\nZal enkel de link www.test.com\\test\\someweb.html vinden. Merk op dat je zowel het adres (www.xxx.yyy) alsook de pad (\\test\\someweb.html)
+t126=Toevoegen van een uitsluiten-filter
+t127=Toevoegen van een aanvaarden-filter
+t128=Bijkomende filters
+t129=Cancel changes
+t130=Instellingen als standaard wegschrijven
+t131=Click to confirm
+t132=Geen protocolbestanden in %s!
+t133=Geen index.html in %s!
+t134=Klik om HTTraQt Website Copier te beëindigen
+t135=Toon de html startpagina
+t136=Einde van de spiegeling
+t137=Toon protocolbestand
+t138=Toon web
+t139=Nieuw project...
+t140=Toon fouten en mededelingen
+t141=Toon protocolverslag
+t142=Sluit het protocolvenster
+t143=Type van informatie:
+t144=Informaties
+t145=Zoek
+t146=Zoek een woord
+t147=Info-protocolbestand
+t148=Waarschuwingen\\Fouten-protocolbestand
+t149=Onmogelijk het OLE systeem te initialiseren
+t150=Er geen cache in de aangegeven directory\r\nHTTraQt kan geen afgebroken spiegelingen vinden!
+t151=Geen verbindung met de provider
+t152=ontvangen
+t153=verzoek
+t154=verbinden
+t155=zoeken
+t156=Ready
+t157=klaar
+t158=waiting
+t159=fout
+t160=Ontvang bestanden.
+t161=Doorlopen van het HTML bestand...
+t162=Verwijder bestanden...
+t163=Cache wordt geladen...
+t164=Doorlopen van het HTML bestand (test links)...
+t165=Gepauzeerd (Kies [Spiegeling]\\[Pauzeer transfer] om verder te gaan)
+t166=Paused (select [File]\\[Pause transfer] to continue)
+t167=Beëindig lopende transfers - Kies [Cancel] om direkt te stoppen!
+t168=scanning
+t169=Wacht op voorgegeven uur om te starten
+t170=Transferring data..
+t171=Maak verbinding met de provider
+t172=Spiegeling wachtend [%d seconden]
+t173=Spiegeling is bezig... [%s, %s]
+t174=Spiegeling beëindigd!
+t175=Een probleem is opgetreden tijdens de spiegeling\r\n
+t176=\r\n\r\nTijdens:\r\n\r\n
+t177=Indien noodzakelijk, zie in het protocolbestand.\r\n\r\nKlik OK om HTTraQt Website Copier te beëindigen.\r\n\r\nAlvast bedankt voor het gebruik van HTTraQt!
+t178=De spiegeling is uitgevoerd.\r\nKlik OK om HTTraQt te beëindigen.\r\nIndien nodig, zie protocolbestand(en) om zeker te gaan dat alles OK is\r\n\r\nAlvast bedankt voor het gebruik van HTTraQt!
+t179=* * SPIEGELING AFGEBROKEN! * *\r\nDe aktuele tijdelijke cache is noodzakelijk voor gelijkwelke update operatie en bevat enkel data gedownload gedurende de zoeven afgebroken sessie.\r\nDe eerste cache kan juistere informaties bevatten; indien je deze informatie niet wenst te verliezen, dan moet je deze restoren and de aktuele cache wissen.\r\n[Opmerking: Dit is het eenvoudigst door het wissen van de hts-cache\\new.* bestanden]\r\n\r\nDenk je dat de eerste cache juistere informaties bevat, en wil je deze restoren?
+t180=* * FOUT MET DE SPIEGELING * *\r\nHTTraQt heeft vastgesteld dat de aktuele spiegeling leeg is. Indien het een update was, is de vorige copie terug actueel.\r\nReden: de eerste pagina(s) konden ofwel niet gevonden worden, of er was een probleem met de connectie.\r\n=&gt; Verzeker je ervan, dat de website nog steeds bestaat en\\of je proxy settings correct zijn! &lt;=
+t181=:\r\n\r\n\r\nTip: Klik [Toon protocolbestand] voor de fouten en mededelingen\r\n
+t182=Het wissen van hts-cache\\new.* bestanden is niet gelukt, gelieve dit manueel te doen
+t183=Wil je werkelijk HTTraQt Website Copier beëindigen?
+t184=Protocoldirectory
+t185=Nieuw project \\ import?
+t186=Kies een actie
+t187=Maximale linkdiepte om te scannen
+t188=Vul hier de adressen in
+t189=Definiëer bijkomende filters
+t190=Proxy indien nodig
+t191=Proxy poort
+t192=Definiëer proxy instellingen
+t193=Gebruik de standaard HTTP proxy voor FTP proxy
+t194=Pad
+t195=Kies een pad
+t196=Beeindige HTTraQt Website Copier
+t197=Info's over HTTraQt
+t198=Save current preferences as default values
+t199=Klick om verder te gaan
+t200=Klik om instellingen te definiëeren.
+t201=Klik om een URL toetevoegen
+t202=Lees URL(s) vanaf een tekstbestand
+t203=HTTraQt voorkeursinstellingen (*.opt)|*.opt||
+t204=Tekstbestand met de lijst van adressen (*.txt)|*.txt||
+t205=Bestand niet gevonden!
+t206=Will je werkelijk de projectnaam\\pad veranderen?
+t207=Standaard instellingen van de gebruiker laden?
+t208=Standaard instellingen van de gebruiker wegschrijven?
+t209=Alle standaard instellingen wissen?
+t210=Hartelijk welkom bij HTTraQt Website Copier!
+t211=Acties:
+t212=Maximale diepte:
+t213=Maximum externe diepte:
+t214=Filters (links uitsluiten\\aanvaarden):
+t215=Paths
+t216=Definiëren...
+t217=Instellingen definiëren...
+t218=Voorkeur en instellingen van de spiegelingen:
+t219=Projectnaam
+t220=Toevoegen van een URL...
+t221=Webadres: (URL)
+t222=Stoppen van HTTraQt?
+t223=Hibernate
+t224=Transfer pauzeren?
+t225=Pause
+t226=Stop de spiegeling.
+t227=Verberg dit venster onder de systeembalk
+t228=Klik om een link over te slaan of om de doorloop te onderbreken
+t229=Klik om een link over te slaan
+t230=Bytes weggeschreven:
+t231=Stop
+t232=Links doorlopen:
+t233=Tijd:
+t234=Verbindingen:
+t235=Lopende:
+t236=Verstoppen
+t237=Transfer snelheid:
+t238=OVERSLAAN
+t239=Informaties
+t240=Geschreven bestanden:
+t241=Bijgewerkte bestanden:
+t242=Fouten:
+t243=Fouten
+t244=Bezig:
+t245=Haal bestanden ook uit externe links
+t246=Test alle links in de paginas
+t247=Probeer alle links te vinden
+t248=Eerst HTML-bestanden downloaden (sneller)
+t249=Kies een struktuur voor de lokale bestanden
+t250=Definiëer de struktuur van een site op disk
+t251=Geen bestanden herladen indien deze nul bytes groot of door de gebruiker gewist zijn
+t252=Startpagina aanmaken
+t253=Kreëer een woorden-gegevensbank van alle HTML paginas
+t254=Aanmaken van Protokolbestanden voor fouten en mededelingen.
+t255=Genereer enkel 8+3 bestandsnamen
+t256=Genereer ISO9660 bestandsnamen ENKEL voor CDROMs
+t257=Schrijf geen html foutenpaginas
+t258=Kies de bestandtypes om weg te schrijven
+t259=Kies de doorlooprichting van de spiegeling
+t260=Kies de globale doorlooprichting in de site
+t261=Instellingen voor het herschrijven van URLs voor interne (gedownloaded) en externe (niet gedownloaded) links
+t262=Maximum aantal connecties
+t263=Maximum wachttijd voor een bestand
+t264=Minimale transfer snelheid
+t265=Maximum aantal herhalingen indien een niet fatale fout gebeurt
+t266=Maximale grootte voor een html pagina
+t267=Maximale grootte voor een bestand
+t268=Maximaal aantal bytes voor de spiegeling
+t269=Pauzeer na download van dit aantal bytes
+t270=Maximale tijd voor de spiegeling
+t271=Maximale verbindingen\\seconde (vermijd overbelasting van de server)
+t272=Maximum aantal links dat kan getest worden (niet gesaved!)
+t273=Voetnoot in elk HTML bestand
+t274=Terug naar startpagina
+t275=Save current preferences as default values
+t276=Click to continue
+t277=Klik om veranderingen te annuleren
+t278=Volg de lokale robotregels van de site
+t279=Externe paginas (niet opgenomen) linken naar foutenpaginas
+t280=Geen oude bestanden wissen na update
+t281=Aangeboden cookies aanvaarden?
+t282=Onbekende document types testen?
+t283=Java applets doorzoeken naar inbegrepen bestanden
+t284=Alle bestanden in cache wegschrijven in plaats van enkel de HTML bestanden
+t285=Type protocolbestand indien gegenereerd
+t286=Debug bestand aanmaken
+t287=Probeer somige server bugs te vermijden door gebruik van niet gestandaardiseerde aanvragen
+t288=Gebruik de oude HTTP\\1.0 aanvragen (beperkt de zoekfunctie)
+t289=Probeer, met verschillende trukjes, het aantal 're-transfers' te beperken (test grootte van het bestand...)
+t290=Attempt to limit the number of links by skipping similar URLs (www.foo.com==foo.com, http=https ..)
+t291=Schrijf externe links zonder login\\wachtwoord
+t292=Schrijf interne links zonder zoekaanvraag
+t293=Probeer alle URLs te krijgen (ook in onbekende tags\\code)
+t294=Gebruik een cache voor de updates
+t295=Protocolbestanden
+t296=Primary Scan Rule
+t297=Stroom controle
+t298=Beperkingen
+t299=Identiteit
+t300=Verbinding afbreken indien fout
+t301=Verbinding afbreken indien te langzaam
+t302=Instellen
+t303=Verbindingstijd en nakijktijd verminderen door konstante verbindung met de server
+t304=Maximale site grootte
+t305=Instellingen wegschrijven
+t306=Save
+t307=Maximale transfer snelheid
+t308=Volg de regels in robot.txt
+t309=Links
+t310=Expert
+t311=Stroomcontrole
+t312=Browser ID
+t313=Scan Rules
+t314=Protocol, Index, Cache
+t315=Proxy
+t316=MIME typen
+t317=Geen verbinding met een provider (reeds verbonden)
+t318=Geen gebruik van een remote verbinding
+t319=Programeer de spiegeling
+t320=Klik om te starten!
+t321=Geen weggeschreven wachtwoord voor deze verbinding
+t322=Krijg geen instelling van der remote verbinding
+t323=Kies hier een provider voor de verbinding
+t324=START!
+t325=Je kan de spiegeling starten, als je de FINISH knop klikt of definiëer meer instellingen voor de verbinding
+t326=Enkel de instellingen wegschrijven, download nu niet lanceren
+t327=Vertragen
+t328=Shutdown
+t329=Wachtend tot: (hh\\mm\\ss)
+t330=Verbind met de provider (RAS)
+t331=Verbind met deze provider
+t332=Indien gedaan verbinding verbreken
+t333=Indien gedaan modemverbinding verbreken
+t334=\r\n(Ons fouten en problemen mede te delen)\r\n\r\nOntwikkeling:\r\nInterface (Windows): Xavier Roche\r\nSpider: Xavier Roche\r\nJavaParserClasses: Yann Philippot\r\n\r\n(C)1998-2003 Xavier Roche and other contributors\r\nMANY THANKS for Dutch translations to:\r\nRudi Ferrari (Wyando@netcologne.de)
+t335=Over HTTraQt Website Copier
+t336=Bezoek onze webpagina
+t337=Wizard vraagstelling
+t338=Je antwoord:
+t339=Een link werd gevonden
+t340=Kies een regel:
+t341=Deze link uitsluiten
+t342=Deze directory uitsluiten
+t343=Deze domain uitsluiten
+t344=Haal enkel deze pagina
+t345=Site-spiegeling
+t346=Domain-spiegeling
+t347=Sluit alles uit
+t348=Wizard query
+t349=Neen
+t350=Instellingen
+t351=Pauzeer transfer
+t352=Instellingen veranderen
+t353=Toon protocol
+t354=Toon foutenprotocol
+t355=Toon transfer van de bestanden
+t356=Verifiëer programma updates...
+t357=Toolmenu
+t358=Statusmenu
+t359=Verdeel
+t360=Bestand
+t361=Progress
+t362=Instellingen
+t363=Spiegeling
+t364=Protocol
+t365=Venster
+t366=Help
+t367=Standaard opties laden
+t368=Standaard opties wegschrijven
+t369=Standaard opties wissen
+t370=Opties laden
+t371=Opties wegschrijven als...
+t372=Taalopties...
+t373=Inhoud...
+t374=Over HTTraQt Website Copier...
+t375=Nieuw project\tCtrl+N
+t376=&amp;Open...\tCtrl+O
+t377=Weg&amp;Schrijven\tCtrl+S
+t378=Wegschrijven &amp;als...
+t379=&amp;Wissen
+t380=We&amp;bpaginas aantonen...
+t381=Struktuur door de gebruiker gedefiniëerd
+t382=%n\tNaam van het bestand zonder extensie (bv: image)\r\n%N\tNaam van het bestand met extensie (bv: image.gif)\r\n%t\tBestandstype (bv: gif)\r\n%p\tPath [zonder \\ op het einde] (bv: \\someimages)\r\n%h\tHost naam (ex: www.someweb.com)\r\n%M\tURL MD5 (128 bits, 32 ascii bytes)\r\n%Q\tquery string MD5 (128 bits, 32 ascii bytes)\r\n%q\tsmall query string MD5 (16 bits, 4 ascii bytes)\r\n\r\n%s?\tkorte naam versie (ex: %sN)
+t383=Voorbeeld:\t%h%p\\%n%q.%t\r\n-&gt;\t\t\\home\\karbofos\\mirror\\www.someweb.com\\someimages\\image.gif
+t384=Proxy instellingen
+t385=Identificatie (enkel indien nodig)
+t386=Hier een proxy adres ingeven
+t387=Hier proxy poort ingeven
+t388=Proxy login ingeven
+t389=Proxy wachtwoord ingeven
+t390=Hier de projectnaam ingeven
+t391=Hier een pad voor het wegschrijven van het project ingeven
+t392=Kies hier een bestaand project voor update
+t393=Klik hier om een pad te kiezen
+t394=Select or create a new category name, to sort your mirrors in categories
+t395=HTTraQt project wizard
+t396=Nieuw projectnaam:
+t397=Bestaand projectnaam:
+t398=Projectnaam:
+t399=Basis pad
+t400=Project category:
+t401=\\home\\karbofos\\Mijn Web paginas
+t402=Geef een nieuw projectnaam, \r\nof kies een bestaand project voor update\\voortzetting\r\n
+t403=Nieuw project
+t404=Toevoegen van een URL
+t405=URL:
+t406=Authentication (only if needed)
+t407=Ingaveschermen of complexe links:
+t408=Haal URL...
+t409=Hier URL adres ingeven
+t410=Site login ingeven
+t411=Site wachtwoord ingeven
+t412=Gebruik deze tool om links te halen die enkel via ingaveschermen of javascripts te krijgen zijn
+t413=Kies je taal hier
+t414=Haal de URL!
+t415=Tijdelijk je proxyinstellingen in de browser op volgende waarden zetten: (knip\\plak proxyadres en poort).\r\nDan, in de browser, klik op de verzendknop van het ingavescherm, of klik op de specifieke link die je wilt halen
+t416=Dit haalt de gewenste link van je browser naar HTTraQt.
+t417=ANNULEREN
+t418=Knip\\plak hier de tijdelijke proxy-instellingen
+t419=Hulpbestanden kunnen niet gevonden worden!
+t420=Onmogelijk de parameterers weg te schrijven!
+t421=Enkel 1 directory toevoegen
+t422=Enkel een directory toe te voegen, geen bestanden
+t423=Enkel een directory toe te voegen
+t424=Gebruikersdefiniëeerde struktuur kiezen?
+t425=Verzeker je ervan, dat de gebruikersdefiniëeerde struktuur correct is.\r\nIndien niet, zullen de bestandsnamen verkeerd zijn.\r\n
+t426=Wil je werkelijk de gebruikersdefiniëerde struktuur kiezen?
+t427=Veel te veel URLs, onmogelijk zoveel links te behandelen!!
+t428=Niet genoeg geheugen, fatale interne fout...
+t429=Onbekende operatie!
+t430=Deze URL toevoegen?\r
+t431=Waarschuwing: hoofd proces antwoord niet, kann geen URLs toevoegen
+t432=Kies of verander je bestandtype(s) hier
+t433=Kies of verander je MIME type(s) hier
+t434=Omhoog
+t435=Omlaag
+t436=Informaties over de bestanden gedownload
+t437=Venster invriezen
+t438=Bijkomende informaties
+t439=Welkom bij HTTraQt Website Copier!\r\n\r\nGelieve NEXT te klikken om\r\n\r\n- een nieuw project te starten\r\n\r\n- of vervoledig een gedeeltelijke download
+t440=Open Source offline browser
+t441=Website Copier\\Offline Browser. Kopieer websites op je computer. Gratis.
+t442=httrack, httraqt, webhttrack, offline browser
+t443=URL lijst (*.txt)
+t444=Vorige
+t445=Volgende
+t446=URLs
+t447=Opgelet
+t448=Je browser support momenteel geen javascript. Voor betere resultaten, gelieve een browser met javascript mogelijkheid gebruiken.
+t449=Dankjewel
+t450=Je kunt dit verster nu sluiten
+t451=Server beeindigd
+t452=Een fatale fout is opgetreden tijdens deze spiegeling
+t453=Wrong URL(s)!
+t454=How You can thank a developer:
+t455=Share the link to this program or to this project
+t456=Report to developer about bugs or mistakes in the program
+t457=Donate
+t458=\r\n(Please notify us of any bug or problem)\r\n\r\nDevelopment:\r\nInterface (Windows): Xavier Roche\r\nInterface (Qt4\\Qt5 based): Eduard Kalinowski\r\nSpider: Xavier Roche\r\nJavaParserClasses: Yann Philippot\r\n\r\n(C)1998-2003 Xavier Roche and other contributors\r\nMANY THANKS for translation tips to:\r\nRobert Lagadec (rlagadec@yahoo.fr)
+t459=Get from the clipboard
+t460=Documents
+t461=Archives
+t462=Images
+t463=Multimedia
+t464=Open new GUI
+t465=Browse exists projects
+t466=Step by step...
+t467=To the project page...
+t468=About HTTraQt Website Copier...
+t469=About Qt
+t470=Question
+t471=Open File
+t472=No URL!
+t473=The URL list is not complete!
+t474=File error
+t475=remove
+t476=are you sure?
+t477=Any subdirectory not empty!
+t478=Save File
+t479=&amp;Language
+t480=Stop?
+t481=No directory
+t482=Creating error
+t483=Can not create directory!
+t484=No project
+t485=Waiting for specific hour to start
+t486=Mirror waiting [%d seconds]
+t487=Error
+t488=Yes
+t489=Build top Index
+t490=Units
+t491=Open
+t492=PC off when finished
+t493=Shutdown counter (minutes)
+t494=Make or correct translation
