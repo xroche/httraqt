@@ -21,7 +21,6 @@
 #include <QtGui>
 
 #include "includes/StartTab.h"
-#include "../icons/httraqt_icon.h"
 #include "includes/httraqt.h"
 #include "../version.h"
 
@@ -35,7 +34,7 @@ StartTab::StartTab(QWidget *parent, Qt::WindowFlags fl)
 
     label01->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Expanding);
 
-    label->setPixmap(QPixmap(httraq_xpm));
+    label->setPixmap(*(this->parent->mainpix));
 }
 
 

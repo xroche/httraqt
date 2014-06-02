@@ -25,6 +25,7 @@ using namespace std;
 #include <QStringList>
 #include <QString>
 #include <QDirModel>
+#include <QPixmap>
 #include <QMessageBox>
 #include <QSystemTrayIcon>
 #include <QTimer>
@@ -37,7 +38,7 @@ using namespace std;
 #define HTTRAQ_H
 
 
-#include "../../icons/main.h"
+// #include "../../icons/main.h"
 
 #include "translator.h"
 #include "options.h"
@@ -235,6 +236,8 @@ class HTTraQt: public QMainWindow, public Ui::MainWindow, public cTranslator, pu
         void contextMenuEvent(QContextMenuEvent *);
 
     public:
+        QPixmap *mainpix;
+        QPixmap *mainicon;
         QTimer *timerProgressUpdate;
         QTimer *timerDirRefresh;
         QWidget *widgets[6];

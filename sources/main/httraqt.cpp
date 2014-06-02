@@ -44,6 +44,10 @@
 #include <exception>
 #include <assert.h>
 
+#include "../icons/line.h"
+#include "../icons/name.h"
+#include "../icons/opensource.h"
+#include "../icons/pump.h"
 
 #include "htinterface.h"
 #include "htsstrings.h"
@@ -428,6 +432,20 @@ HTTraQt::HTTraQt(QWidget* parent, Qt::WindowFlags flags)
 
     readGUISettings();
 
+    QPixmap line = QPixmap(line_xpm);
+    mainpix = new QPixmap();
+    *mainpix = line.scaled(479, 100);
+
+    QPainter painterPix(mainpix);
+    painterPix.drawPixmap(25, 5, QPixmap(pump_xpm));
+    painterPix.drawPixmap(122, 78, QPixmap(opensource_xpm));
+    painterPix.drawPixmap(142, 17, QPixmap(name_xpm));
+
+    mainicon = new QPixmap(100, 100);
+    mainicon->fill(Qt::transparent);
+    QPainter painterIcon(mainicon);
+    painterIcon.drawPixmap(25, 5, QPixmap(pump_xpm));
+
     programStyleSheet = QString().sprintf("font-size: %dpt", fontSize);
 
     if ( fontSize == -1) {
@@ -452,7 +470,7 @@ HTTraQt::HTTraQt(QWidget* parent, Qt::WindowFlags flags)
 
     // this function i need only for converting! normally is disabled
     // old help file format -> new
-//         convertTranslateFiles();
+    //         convertTranslateFiles();
 
     buttonsWidget = new buttonPanel(this);
     gridLayoutB->addWidget(buttonsWidget);
@@ -493,9 +511,9 @@ HTTraQt::HTTraQt(QWidget* parent, Qt::WindowFlags flags)
 
 #if USE_QT_VERSION == 5
     //     QImage();
-    setWindowIcon(QIcon(QPixmap::fromImage(QImage(httraqt_icon))));
+    setWindowIcon(QIcon(QPixmap::fromImage(QImage(*mainicon))));
 #else
-    setWindowIcon(QIcon(httraqt_icon));
+    setWindowIcon(QIcon(*mainicon));
 #endif
 
     dModel.setReadOnly(true);
@@ -1076,9 +1094,9 @@ void HTTraQt::createTrayIcon()
 
 #if USE_QT_VERSION == 5
     //     QImage();
-    trayIcon->setIcon(QIcon(QPixmap::fromImage(QImage(httraqt_icon))));
+    trayIcon->setIcon(QIcon(QPixmap::fromImage(QImage(*mainicon))));
 #else
-    trayIcon->setIcon(QIcon(httraqt_icon));
+    trayIcon->setIcon(QIcon(*mainicon));
 #endif
 
 
@@ -2096,7 +2114,6 @@ void HTTraQt::convertTranslateFiles()
     QStringList fList = dir.entryList(QStringList("*.utf"));
 
     for (QStringList::Iterator iL = fList.begin(); iL != fList.end(); iL++) {
-        qDebug() << "convert file:" << *iL;
         if (loadTranslation(lngDirName + *iL) == false) {
             continue;
         }

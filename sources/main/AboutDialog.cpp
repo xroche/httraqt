@@ -23,7 +23,7 @@
 
 #include "includes/httraqt.h"
 #include "includes/AboutDialog.h"
-#include "../icons/httraqt_icon.h"
+// #include "../icons/httraqt_icon.h"
 #include "../version.h"
 
 
@@ -38,7 +38,7 @@ AboutDialog::AboutDialog(QWidget *parent, Qt::WindowFlags fl)
 
     translateDialog();
     connect(pushButton, SIGNAL(clicked()), this, SLOT(reject()));
-    label_2->setPixmap(QPixmap(httraq_xpm));
+    label_2->setPixmap(*(this->parent->mainpix));
 
     adjustSize();
 }
