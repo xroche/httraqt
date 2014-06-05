@@ -19,6 +19,7 @@ make package-binary-rpm
 
 Version history
 
+1.4.2,  patched for HTTrack 3.48-10, thanks to Xavier Roche
 1.4.1,  overworked icons handling
 1.4.0,  support of new translation file format, short form.
 1.3.4,  translation correctures
