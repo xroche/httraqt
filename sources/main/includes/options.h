@@ -30,9 +30,6 @@ extern "C"
 {
 #endif
 
-// #include "includes/htinterface.h"
-
-
 #include <httrack-library.h>
 #include <htsglobal.h>
 #include <htswrap.h>

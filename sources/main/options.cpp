@@ -21,8 +21,7 @@
 #include <QDir>
 #include <QDebug>
 
-// #include "includes/htinterface.h"
-// #include "includes/htsstrings.h"
+#include <htsstrings.h>
 #include "includes/options.h"
 
 
