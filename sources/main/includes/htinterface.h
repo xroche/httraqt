@@ -34,15 +34,16 @@ extern "C" {
 #include <htswrap.h>
 // #include <htscore.h>
 
-
+#if 0
 typedef struct {
     int active;
     char name[1024];
     int port;
     char bindhost[256];   // bind this host
 } htsrequest_proxy;
+#endif
 
-
+#if 0
 #ifndef HTS_DEF_FWSTRUCT_htsrequest
 #define HTS_DEF_FWSTRUCT_htsrequest
 typedef struct htsrequest htsrequest;
@@ -60,8 +61,9 @@ struct htsrequest {
     char lang_iso[64];
     htsrequest_proxy proxy;       // proxy
 };
+#endif
 
-
+#if 0
 // structure pour retour d'une connexion/prise d'en tête
 #ifndef HTS_DEF_FWSTRUCT_htsblk
 #define HTS_DEF_FWSTRUCT_htsblk
@@ -107,10 +109,10 @@ struct htsblk {
     htsrequest req;        // paramètres pour la requête
     /*char digest[32+2];   // digest md5 généré par le moteur ("" si non généré)*/
 };
+#endif
 
 
-
-
+#if 0
 // chargement de fichiers en 'arrière plan'
 #ifndef HTS_DEF_FWSTRUCT_lien_back
 #define HTS_DEF_FWSTRUCT_lien_back
@@ -162,7 +164,7 @@ struct lien_back {
     char magic2;
 #endif
 };
-
+#endif
 
 #include <htsdefines.h>
 

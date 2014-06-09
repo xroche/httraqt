@@ -49,8 +49,8 @@
 #include "../icons/opensource.h"
 #include "../icons/pump.h"
 
-#include "htinterface.h"
-#include "htsstrings.h"
+// #include "htinterface.h"
+// #include "htsstrings.h"
 
 #include "includes/translator.h"
 

@@ -23,7 +23,27 @@
 
 
 #include "htinterface.h"
-#include "htsstrings.h"
+// #include "htsstrings.h"
+
+#ifdef __cplusplus
+extern "C"
+{
+#endif
+
+// #include "includes/htinterface.h"
+
+
+#include <httrack-library.h>
+#include <htsglobal.h>
+#include <htswrap.h>
+#include <htsstrings.h>
+#include <htsopt.h>
+#include <htsdefines.h>
+
+
+#ifdef __cplusplus
+}
+#endif
 
 #include <QString>
 #include <QVariant>

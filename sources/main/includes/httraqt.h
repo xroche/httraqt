@@ -59,6 +59,25 @@ using namespace std;
 
 #endif
 
+#ifdef __cplusplus
+extern "C"
+{
+#endif
+
+// #include "includes/htinterface.h"
+
+
+#include <httrack-library.h>
+#include <htsglobal.h>
+#include <htswrap.h>
+#include <htsopt.h>
+#include <htsdefines.h>
+
+
+#ifdef __cplusplus
+}
+#endif
+
 
 #define NStatsBuffer     14
 #define MAX_LEN_INPROGRESS 40
