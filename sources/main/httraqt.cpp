@@ -222,37 +222,23 @@ void MessageTimerBox::timerEvent(QTimerEvent *event)
 }
 
 
-int MessageBox::exec(const QString &title, const QString &text, int ticon)
+int MessageBox::exec(void* p, const QString &title, const QString &text, int ticon)
 {
     int ret;
     QMessageBox* msgBox = NULL;
 
-    if (ticon == QMessageBox::Question) {
-        msgBox = new QMessageBox(QMessageBox::Question, title, text, QMessageBox::Yes | QMessageBox::No);
+    msgBox = new QMessageBox((QWidget*)p);
+    msgBox->setIcon((QMessageBox::Icon)ticon);
+    msgBox->setWindowTitle(title);
+    msgBox->setText(text);
 
+    if (ticon == QMessageBox::Question) {
+        msgBox->setStandardButtons(QMessageBox::Yes | QMessageBox::No);
         msgBox->setButtonText(QMessageBox::Yes, translate(_YES));
         msgBox->setButtonText(QMessageBox::No, translate(_NO));
-    }
-
-    if (ticon == QMessageBox::Critical || ticon == QMessageBox::Warning || QMessageBox::Information) {
-        if (ticon == QMessageBox::Critical) {
-            msgBox = new QMessageBox(QMessageBox::Critical, title, text, QMessageBox::Ok);
-        }
-
-        if (ticon == QMessageBox::Warning) {
-            msgBox = new QMessageBox(QMessageBox::Warning, title, text, QMessageBox::Ok);
-        }
-
-        if (ticon == QMessageBox::Information) {
-            msgBox = new QMessageBox(QMessageBox::Information, title, text, QMessageBox::Ok);
-        }
-
-        msgBox->setButtonText(QMessageBox::Ok, translate(_OK));
-    }
-
-    if (msgBox == NULL) {
-        //         qDebug() << "not found dialog" << ticon;
-        return 0;
+    } else {
+        msgBox->setStandardButtons(QMessageBox::Yes);
+        msgBox->setButtonText(QMessageBox::Yes, translate(_OK));
     }
 
     if (mainWidget->programStyleSheet.length() > 0) {
@@ -262,7 +248,7 @@ int MessageBox::exec(const QString &title, const QString &text, int ticon)
     ret = msgBox->exec();
 
     delete msgBox;
-    //     qDebug() << "mydialog" << ret;
+
     return ret;
 }
 
@@ -458,7 +444,7 @@ HTTraQt::HTTraQt(QWidget* parent, Qt::WindowFlags flags)
     }
 
     if (readLangDir() == false) { // init from langFiles variable in format "filename:language"
-        MessageBox::exec(translate(_ERR),
+        MessageBox::exec(this, translate(_ERR),
                          "Directory with other languages not found\nDefault GUI language is english", QMessageBox::Critical);
     }
 
@@ -545,7 +531,7 @@ HTTraQt::HTTraQt(QWidget* parent, Qt::WindowFlags flags)
     createTrayIcon();
 
     if (getLangTable() == false) {
-        MessageBox::exec(translate(_ERR),
+        MessageBox::exec(this, translate(_ERR),
                          "Can't open language file!\nDefault GUI language is english", QMessageBox::Critical);
 
         currentLang = "English";
@@ -723,7 +709,7 @@ bool HTTraQt::checkContinue(bool msg)
     }
 
     if ( msg == true) {
-        MessageBox::exec(translate(_ERR), translate(_CANTFIND), QMessageBox::Critical);
+        MessageBox::exec(this, translate(_ERR), translate(_CANTFIND), QMessageBox::Critical);
     }
 
     return false;
@@ -802,21 +788,21 @@ void HTTraQt::renameOldToNew()
 
     if (QFile::exists(projectDir + "hts-cache/old.dat") && QFile::exists(projectDir + "hts-cache/old.ndx")) {
         if (QFile::remove(projectDir + "hts-cache/new.dat") == false) {
-            MessageBox::exec(translate(_ERR), translate(_ERRDELETING), QMessageBox::Warning);
+            MessageBox::exec(this, translate(_ERR), translate(_ERRDELETING), QMessageBox::Warning);
         }
 
         if ( QFile::remove(projectDir + "hts-cache/new.ndx") == false) {
-            MessageBox::exec(translate(_ERR), translate(_ERRDELETING), QMessageBox::Warning);
+            MessageBox::exec(this, translate(_ERR), translate(_ERRDELETING), QMessageBox::Warning);
         }
     }
 
     if (QFile::remove(projectDir + "hts-cache/new.lst") == false ) {
-        MessageBox::exec(translate(_ERR), translate(_ERRDELETING), QMessageBox::Warning);
+        MessageBox::exec(this, translate(_ERR), translate(_ERRDELETING), QMessageBox::Warning);
     }
 
     if (QFile::exists(projectDir + "hts-cache/old.zip")) {
         if (QFile::remove(projectDir + "hts-cache/new.zip") == false ) {
-            MessageBox::exec(translate(_ERR), translate(_ERRDELETING), QMessageBox::Warning);
+            MessageBox::exec(this, translate(_ERR), translate(_ERRDELETING), QMessageBox::Warning);
         }
     }
 
@@ -890,7 +876,7 @@ void HTTraQt::onEndMirror()
     }
 
     if (newSize == -1) {
-        MessageBox::exec(translate(_ERR), translate(_MIRROR_ERR), QMessageBox::Warning);
+        MessageBox::exec(this, translate(_ERR), translate(_MIRROR_ERR), QMessageBox::Warning);
 
         return; // nothing was found
     }
@@ -1166,7 +1152,7 @@ void HTTraQt::browseSites()
 
 void HTTraQt::loadDefaultOptions()
 {
-    int ans = MessageBox::exec(translate(_QUEST), translate(_LOADDEFAULT), QMessageBox::Question);
+    int ans = MessageBox::exec(this, translate(_QUEST), translate(_LOADDEFAULT), QMessageBox::Question);
 
     if (ans == QMessageBox::Yes) {
         readSettings(true);
@@ -1176,7 +1162,7 @@ void HTTraQt::loadDefaultOptions()
 
 void HTTraQt::saveDefaultOptions()
 {
-    int ans = MessageBox::exec(translate(_QUEST), translate(_SAVEDEFAULT), QMessageBox::Question);
+    int ans = MessageBox::exec(this, translate(_QUEST), translate(_SAVEDEFAULT), QMessageBox::Question);
 
     if (ans == QMessageBox::Yes) {
         writeSettings(true); // global options
@@ -1186,7 +1172,7 @@ void HTTraQt::saveDefaultOptions()
 
 void HTTraQt::resetToDefault()
 {
-    int ans = MessageBox::exec(translate(_QUEST), translate(_RESETDEFAULT), QMessageBox::Question);
+    int ans = MessageBox::exec(this, translate(_QUEST), translate(_RESETDEFAULT), QMessageBox::Question);
 
     if (ans == QMessageBox::Yes) {
         initOptions();
@@ -1199,7 +1185,7 @@ void HTTraQt::loadOptionsFromFile()
 {
     QSettings* s;
 
-    QString fileName = QFileDialog::getOpenFileName(NULL, translate(_OPENFILE),
+    QString fileName = QFileDialog::getOpenFileName(this, translate(_OPENFILE),
                        currentWorkDir, "HTTrack Settings (linprofile.ini winprofile.ini)");
 
     if (fileName.length() == 0) {
@@ -1232,7 +1218,7 @@ void HTTraQt::saveOptionsAs()
 {
     QSettings* s;
 
-    QString fileName = QFileDialog::getSaveFileName(NULL, translate(_SAVEFILE),
+    QString fileName = QFileDialog::getSaveFileName(this, translate(_SAVEFILE),
                        currentWorkDir, "winprofile.ini");
 
     if (fileName.length() == 0) {
@@ -1727,7 +1713,7 @@ void HTTraQt::activatePage(int pageNum)
         case 3: { // confirm tab with delay time
             if (currentTab == 2) {   // prüfe, ob die parameter i.o. sind: aus OptionsTab
                 if ((static_cast<OptionsTab*>(widgets[2]))->testIt() == false) {    // die url liste muss vorhanden sein
-                    MessageBox::exec(translate(_NOURL), translate(_URLNOTCOMP), QMessageBox::Critical);
+                    MessageBox::exec(this, translate(_NOURL), translate(_URLNOTCOMP), QMessageBox::Critical);
 
                     return;
                 }
@@ -1783,7 +1769,7 @@ void HTTraQt::activatePage(int pageNum)
             menuPreferences->setEnabled(false);
 
             for (int i = 1; i < NStatsBuffer; i++) {
-                (static_cast<ProgressTab*>(widgets[4]))->tableWidget->setRowHidden(i, true);
+                (static_cast<ProgressTab*>(widgets[4]))->progressSheet->setRowHidden(i, true);
             }
 
             launch();
@@ -1886,7 +1872,7 @@ void HTTraQt::viewLog()
     QString l = translate(_NOLOGFILES);
     l.replace("%s", currentProject);
 
-    MessageBox::exec(translate(_ERROR), l, QMessageBox::Warning);
+    MessageBox::exec(this, translate(_ERROR), l, QMessageBox::Warning);
 }
 
 
@@ -1901,7 +1887,7 @@ void HTTraQt::viewErrorLog()
 
     QString l = translate(_NOLOGFILES);
     l.replace("%s", currentProject);
-    MessageBox::exec(translate(_ERROR), l, QMessageBox::Warning);
+    MessageBox::exec(this, translate(_ERROR), l, QMessageBox::Warning);
 }
 
 #if 0
@@ -2378,7 +2364,7 @@ bool HTTraQt::getLangTable()
     }
 
     if (QFile::exists(langDir + fileLang) == false) {
-        MessageBox::exec(translate(_ERROR), "Language file not exists!\n\n"
+        MessageBox::exec(this, translate(_ERROR), "Language file not exists!\n\n"
                          + langDir + "\n\n" + fileLang, QMessageBox::Warning);
 
         return (false);
@@ -2504,7 +2490,7 @@ void HTTraQt::quit()
     int ans;
 
     if (pcHibernate == false && pcShutdown == false ) {
-        ans = MessageBox::exec(translate(_QUIT), translate(_REALLYQUIT), QMessageBox::Question);
+        ans = MessageBox::exec(this, translate(_QUIT), translate(_REALLYQUIT), QMessageBox::Question);
 
         if (ans == QMessageBox::No) {
             return;
@@ -2522,7 +2508,7 @@ void HTTraQt::closeEvent(QCloseEvent* ce)
     int ans;
 
     if (pcHibernate == false && pcShutdown == false ) {
-        ans = MessageBox::exec(translate(_QUIT), translate(_REALLYQUIT), QMessageBox::Question);
+        ans = MessageBox::exec(this, translate(_QUIT), translate(_REALLYQUIT), QMessageBox::Question);
 
         if (ans == QMessageBox::No) {
             ce->ignore();
@@ -2669,7 +2655,7 @@ void HTTraQt::setMainOptionsToGUI()
 
 bool HTTraQt::RemoveEmptyDir(QString path)
 {
-    int ans = MessageBox::exec(translate(_REMOVE), translate(_SURE), QMessageBox::Question);
+    int ans = MessageBox::exec(this, translate(_REMOVE), translate(_SURE), QMessageBox::Question);
 
     if (ans == QMessageBox::No) {
         return false;
@@ -2689,7 +2675,7 @@ bool HTTraQt::RemoveEmptyDir(QString path)
         QDir subd(fullPath);
 
         if (subd.rmdir(fullPath) == false) {
-            MessageBox::exec(translate(_ERR), translate(_ANYDIRNOTEMPTY), QMessageBox::Warning);
+            MessageBox::exec(this, translate(_ERR), translate(_ANYDIRNOTEMPTY), QMessageBox::Warning);
 
             return false;
         }

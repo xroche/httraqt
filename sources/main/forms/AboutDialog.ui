@@ -161,9 +161,6 @@
   </layout>
  </widget>
  <layoutdefault spacing="6" margin="11"/>
- <resources>
-  <include location="../../icons/application.qrc"/>
-  <include location="../../../../qprof/sources/resource/qprofui.qrc"/>
- </resources>
+ <resources/>
  <connections/>
 </ui>

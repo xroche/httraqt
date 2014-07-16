@@ -137,7 +137,7 @@ class MessageTimerBox: public QMessageBox
 class MessageBox: public cTranslator
 {
     public:
-        static int exec(const QString &title, const QString &text, int ticon);
+        static int exec(void* p, const QString &title, const QString &text, int ticon);
 };
 
 

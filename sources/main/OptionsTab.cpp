@@ -101,7 +101,7 @@ void OptionsTab::onCaptureUrl()
 
         textEdit->setText(st);
     } else {
-        MessageBox::exec(translate(_ERR), translate(_WRONGURLS), QMessageBox::Warning);
+        MessageBox::exec(this, translate(_ERR), translate(_WRONGURLS), QMessageBox::Warning);
     }
 }
 
@@ -186,7 +186,7 @@ void OptionsTab::onAddURL()
 
         textEdit->setText(st);
     } else {
-        MessageBox::exec(translate(_ERR), translate(_WRONGURLS), QMessageBox::Warning);
+        MessageBox::exec(this, translate(_ERR), translate(_WRONGURLS), QMessageBox::Warning);
     }
 
     delete dUrl;
@@ -209,7 +209,7 @@ void OptionsTab::onURLList()
     //     fd = new QFileDialog(this, translate(_OPENFILE), parent->currentWorkDir, str);
     //     fd->setFont(parent->systemFont);
     //     fd->exec();
-    QString name = QFileDialog::getOpenFileName(NULL, translate(_OPENFILE), parent->currentWorkDir, str);
+    QString name = QFileDialog::getOpenFileName(this, translate(_OPENFILE), parent->currentWorkDir, str);
 
     if (name == "" || name == "/" || name == "\\") {
         return;
@@ -245,7 +245,7 @@ void OptionsTab::onURLList()
     if (st.length() > 0) {
         textEdit->setText(st);
     } else {
-        MessageBox::exec(translate(_ERR), translate(_WRONGURLS), QMessageBox::Warning);
+        MessageBox::exec(this, translate(_ERR), translate(_WRONGURLS), QMessageBox::Warning);
     }
 }
 
@@ -282,7 +282,7 @@ bool OptionsTab::testIt()
     if (found == true) {
         parent->SetProfile("CurrentUrl", listOfUrls);
     } else {
-        MessageBox::exec(translate(_ERR), translate(_WRONGURLS), QMessageBox::Warning);
+        MessageBox::exec(this, translate(_ERR), translate(_WRONGURLS), QMessageBox::Warning);
     }
 
     QString urlFile = label1286->text();

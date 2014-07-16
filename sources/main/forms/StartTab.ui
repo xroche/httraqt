@@ -210,9 +210,6 @@ Please click on the NEXT button to
   </layout>
  </widget>
  <layoutdefault spacing="6" margin="11"/>
- <resources>
-  <include location="../../icons/application.qrc"/>
-  <include location="../../icons/application.qrc"/>
- </resources>
+ <resources/>
  <connections/>
 </ui>

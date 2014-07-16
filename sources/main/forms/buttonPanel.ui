@@ -188,8 +188,6 @@
    </item>
   </layout>
  </widget>
- <resources>
-  <include location="../../icons/application.qrc"/>
- </resources>
+ <resources/>
  <connections/>
 </ui>

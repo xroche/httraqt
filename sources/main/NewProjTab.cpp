@@ -72,7 +72,7 @@ bool NewProjTab::testIt()
     QString baseDir = editBasePath->text();
 
     if (baseDir.length() <= 0) {
-        MessageBox::exec(translate(_NODIR), translate(_TYPENEWPROJ), QMessageBox::Critical);
+        MessageBox::exec(this, translate(_NODIR), translate(_TYPENEWPROJ), QMessageBox::Critical);
         return (false);
     }
 
@@ -80,7 +80,7 @@ bool NewProjTab::testIt()
 
     if (verz.exists() == false) {
         if (verz.mkdir(baseDir) == false) {
-            MessageBox::exec(translate(_CREATEERR), translate(_CANOTCREATEDIR), QMessageBox::Critical);
+            MessageBox::exec(this, translate(_CREATEERR), translate(_CANOTCREATEDIR), QMessageBox::Critical);
 
             return (false);
         }
@@ -91,7 +91,7 @@ bool NewProjTab::testIt()
     QString projName = comboProjName->currentText();
 
     if (projName.length() <= 0) {
-        MessageBox::exec(translate(_NOPROJ), translate(_TYPENEWPROJ), QMessageBox::Critical);
+        MessageBox::exec(this, translate(_NOPROJ), translate(_TYPENEWPROJ), QMessageBox::Critical);
 
         return (false);
     }
@@ -104,7 +104,7 @@ bool NewProjTab::testIt()
 
     if (dr.exists() == false) {
         if (dr.mkpath(newPrDir) == false) {
-            MessageBox::exec(translate(_CREATEERR), translate(_CANOTCREATEDIR), QMessageBox::Critical);
+            MessageBox::exec(this, translate(_CREATEERR), translate(_CANOTCREATEDIR), QMessageBox::Critical);
 
             return false;
         }
@@ -167,7 +167,7 @@ void NewProjTab::onBrowseProject()
         t = parent->currentWorkDir;
     }
 
-    QString s = QFileDialog::getExistingDirectory(NULL, translate(_SELECTPATH), t,
+    QString s = QFileDialog::getExistingDirectory(this, translate(_SELECTPATH), t,
                 QFileDialog::ShowDirsOnly | QFileDialog::DontResolveSymlinks/* |  QFileDialog::DontUseNativeDialog*/);
 
 

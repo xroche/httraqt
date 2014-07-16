@@ -41,7 +41,7 @@ void buttonPanel::onStop()
 {
     // progress tab
     if (parent->currentTab == 4) {
-        int ans = MessageBox::exec(translate(_STOPQ), translate(_STOPPROG), QMessageBox::Question);
+        int ans = MessageBox::exec(this, translate(_STOPQ), translate(_STOPPROG), QMessageBox::Question);
 
         if (ans == QMessageBox::Yes) {
             parent->onStopAll();

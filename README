@@ -19,6 +19,7 @@ make package-binary-rpm
 
 Version history
 
+1.4.4,  Icons for Dialogs are fixed
 1.4.3,  patched for HTTrack 3.48-13
 1.4.2,  patched for HTTrack 3.48-10, thanks to Xavier Roche
 1.4.1,  overworked icons handling

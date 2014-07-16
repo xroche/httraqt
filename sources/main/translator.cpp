@@ -52,7 +52,7 @@ bool cTranslator::loadTranslation(const QString fname)
     if (llEng == "LANGUAGE_NAME") {
         translateTable << llEng;
     } else {
-        MessageBox::exec(translate(_FILEERR), "File is not a language file!", QMessageBox::Warning);
+        MessageBox::exec(this, translate(_FILEERR), "File is not a language file!", QMessageBox::Warning);
 
         langFile.close();
         return (false);
@@ -70,10 +70,11 @@ bool cTranslator::loadTranslation(const QString fname)
             pos = llEng.indexOf("=");
 
             if (pos > 0) {
-                str = llEng.mid(pos+1);
+                str = llEng.mid(pos + 1);
                 //
                 num = llEng.mid(1, pos - 1).toShort();
-//                     qDebug() << num << str;
+
+                //                     qDebug() << num << str;
                 if (num >= vecSize) {
                     qDebug() << "size too big";
                 } else {
@@ -92,7 +93,7 @@ bool cTranslator::loadTranslation(const QString fname)
             bool found = false;
             QString llTranslate = stream.readLine();
 
-            if (llTranslate.length() == 0){
+            if (llTranslate.length() == 0) {
                 continue;
             }
 
@@ -100,9 +101,11 @@ bool cTranslator::loadTranslation(const QString fname)
 
             for(int i = 0; i < vecSize; i++) { // suche
                 QString tmpEng = engText[i];
+
                 if (tmpEng.indexOf("%HOME%") >= 0) {
                     tmpEng.replace("%HOME%", QDir::homePath());
                 }
+
                 if ( tmpEng == llEng) {
                     translateTable[i] = llTranslate;
                     found = true;
@@ -144,7 +147,7 @@ QString cTranslator::convertString(const QString &s)
     if (res.indexOf("winhttrack") >= 0) {
         res.replace("winhttrack", "httraqt");
     }
-    
+
     if (res.indexOf("C:/") >= 0) {
         res.replace("C:/", "%HOME%/");
     }

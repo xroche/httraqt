@@ -49,7 +49,7 @@
        </property>
        <layout class="QGridLayout" name="gridLayout_2">
         <item row="0" column="0">
-         <widget class="QTableWidget" name="tableWidget">
+         <widget class="QTableWidget" name="progressSheet">
           <attribute name="verticalHeaderDefaultSectionSize">
            <number>25</number>
           </attribute>
