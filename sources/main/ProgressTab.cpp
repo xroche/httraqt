@@ -334,12 +334,14 @@ void ProgressTab::inProcessRefresh()
                         qint64 sz = parent->StatsBuffer[i].sizeTotal;
                         QString s;
 
-                        if (sz < 1024) { // bytes
-                            s.sprintf("%d B", (float)sz);
-                        } else if (sz > 1024 && sz < 1024 * 1024) { // kBytes
-                            s.sprintf("%d kB", (float)sz / 1024.0);
+                        if (sz < 1e3) { // bytes
+                            s.sprintf("%4.1f B", (float)sz);
+                        } else if ((sz >= 1000) && (sz < 1e6)) { // kBytes
+                            s.sprintf("%4.1f kB", (float)(sz / 1024.0));
+                        } else if ((sz >= 1e6) && (sz < 1e9)) { // kBytes
+                            s.sprintf("%4.1f MB", (float)(sz / (1024.0 * 1024.0)));
                         } else { // mbytes
-                            s.sprintf("%d MB", (float)sz / (1024.0 * 1024.0));
+                            s.sprintf("%4.1f GB", (float)(sz / (1024.0 * 1024.0 * 1024.0)));
                         }
 
                         if (s.length() > 0) {
