@@ -2518,10 +2518,10 @@ void HTTraQt::closeEvent(QCloseEvent* ce)
 
     writeGUISettings();
 
-//     ce->accept();
-    
+    //     ce->accept();
+
     qApp->quit();
-//     return;
+    //     return;
 }
 
 

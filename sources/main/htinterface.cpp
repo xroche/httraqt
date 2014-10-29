@@ -296,7 +296,7 @@ int __cdecl wrapper_loop(t_hts_callbackarg* carg, httrackp *opt, lien_back* back
     int stat_warnings = -1;
     int stat_infos = -1;
     int nbk = -1;
-//     LLint nb = -1;
+    //     LLint nb = -1;
     int stat_nsocket = -1;
     LLint stat_bytes = -1;
     LLint stat_bytes_recv = -1;
@@ -314,7 +314,7 @@ int __cdecl wrapper_loop(t_hts_callbackarg* carg, httrackp *opt, lien_back* back
         nbk = stats->nbk;
         stat_nsocket = stats->stat_nsocket;
         irate = (int) stats->rate;
-//         nb = stats->nb;
+        //         nb = stats->nb;
         stat_bytes = stats->nb;
         stat_bytes_recv = stats->HTS_TOTAL_RECV;
     }
@@ -533,7 +533,7 @@ int __cdecl wrapper_loop(t_hts_callbackarg* carg, httrackp *opt, lien_back* back
                                         ok = true;
                                     } else {
                                         //                                         mainWidget->StatsBuffer[index].strStatus = cTranslator::translate(_ERROR);
-//                                                                                 ok = true;
+                                        //                                                                                 ok = true;
                                     }
                                 }
 
@@ -705,13 +705,13 @@ void httraq_main()
         mainWidget->global_opt = NULL;
     }
 
-// #ifndef _DEBUG
-//     __try
-// #endif
-    
+    // #ifndef _DEBUG
+    //     __try
+    // #endif
+
     mainWidget->global_opt = hts_create_opt();
 
-//     ASSERT(mainWidget->global_opt->size_httrackp == sizeof(httrackp))
+    //     ASSERT(mainWidget->global_opt->size_httrackp == sizeof(httrackp))
 
 
     {

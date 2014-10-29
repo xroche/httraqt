@@ -412,26 +412,27 @@ void ProgressTab::inProcessRefresh()
                         p->setToolTip(st);
 
 
-//                         if (!parsing) {
-                            //                             if (parent->StatsBuffer[i].strStatus.length() > 0){
-                            //                                 progressSheet->cellWidget(i, CANCEL_COLUMN)->setHidden(false);
-                            //                             }
-                            //                             else{
-                            //                                 progressSheet->cellWidget(i, CANCEL_COLUMN)->setHidden(true);
-                            //                             }
-                            if ((parent->StatsBuffer[i].strStatus.length() == 0) != (parent->StatsBuffer[i].actived)) {
-                                parent->StatsBuffer[i].actived = !parent->StatsBuffer[i].actived;
+                        //                         if (!parsing) {
+                        //                             if (parent->StatsBuffer[i].strStatus.length() > 0){
+                        //                                 progressSheet->cellWidget(i, CANCEL_COLUMN)->setHidden(false);
+                        //                             }
+                        //                             else{
+                        //                                 progressSheet->cellWidget(i, CANCEL_COLUMN)->setHidden(true);
+                        //                             }
+                        if ((parent->StatsBuffer[i].strStatus.length() == 0) != (parent->StatsBuffer[i].actived)) {
+                            parent->StatsBuffer[i].actived = !parent->StatsBuffer[i].actived;
 
-                                if (!parent->StatsBuffer[i].actived) {
-                                    progressSheet->cellWidget(i, CANCEL_COLUMN)->setHidden(true);
-                                } else {
-                                    progressSheet->cellWidget(i, CANCEL_COLUMN)->setHidden(false);
-                                }
+                            if (!parent->StatsBuffer[i].actived) {
+                                progressSheet->cellWidget(i, CANCEL_COLUMN)->setHidden(true);
+                            } else {
+                                progressSheet->cellWidget(i, CANCEL_COLUMN)->setHidden(false);
                             }
-                  /*      } else {
+                        }
 
-                            progressSheet->cellWidget(i, CANCEL_COLUMN)->setHidden(true);
-                        }*/
+                        /*      } else {
+
+                                  progressSheet->cellWidget(i, CANCEL_COLUMN)->setHidden(true);
+                              }*/
                     }
                 }
             }
