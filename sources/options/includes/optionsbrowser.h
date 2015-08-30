@@ -1,6 +1,6 @@
 /***************************************************************************
  * C++ Implementation:                                                     *
- * Copyright (C) 2012-2014 by Eduard Kalinowski                            *
+ * Copyright (C) 2012-2015 by Eduard Kalinowski                            *
  * Germany, Lower Saxony, Hanover                                          *
  * eduard_kalinowski@yahoo.de                                              *
  *                                                                         *
@@ -51,8 +51,11 @@ class optionsBrowser : public QWidget, private Ui::browserForm
 
     protected slots:
         /*$PROTECTED_SLOTS$*/
+        void brwserChanged(int n);
+
     private:
         QVector<trWidgets>* opts;
+        QStringList brws_list[7];
 };
 
 #endif

@@ -42,6 +42,16 @@
       </spacer>
      </item>
      <item>
+      <widget class="QLabel" name="label1196_1">
+       <property name="text">
+        <string>Select browser</string>
+       </property>
+      </widget>
+     </item>
+     <item>
+      <widget class="QComboBox" name="label1053_1"/>
+     </item>
+     <item>
       <widget class="QLabel" name="label1196">
        <property name="sizePolicy">
         <sizepolicy hsizetype="Expanding" vsizetype="Preferred">
@@ -84,6 +94,31 @@
      </item>
      <item>
       <widget class="QComboBox" name="label1053_2"/>
+     </item>
+     <item>
+      <widget class="QGroupBox" name="groupBox">
+       <property name="title">
+        <string>Edit UserAgent</string>
+       </property>
+       <property name="checkable">
+        <bool>true</bool>
+       </property>
+       <property name="checked">
+        <bool>false</bool>
+       </property>
+       <layout class="QGridLayout" name="gridLayout_2">
+        <item row="0" column="0">
+         <widget class="QLineEdit" name="lineEdit"/>
+        </item>
+       </layout>
+      </widget>
+     </item>
+     <item>
+      <widget class="Line" name="line">
+       <property name="orientation">
+        <enum>Qt::Horizontal</enum>
+       </property>
+      </widget>
      </item>
      <item>
       <widget class="QLabel" name="label1197">

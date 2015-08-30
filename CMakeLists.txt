@@ -45,6 +45,7 @@ EXECUTE_PROCESS (
    OUTPUT_STRIP_TRAILING_WHITESPACE)
 
 
+
 IF(NOT DESCRIBE_STRING)
         SET(DESCRIBE_STRING "no valid git tag for ${PROJECT_NAME} found")
 ELSE()
@@ -53,6 +54,10 @@ ELSE()
                 SET(DESCRIBE_STRING "no valid git tag ${PROJECT_NAME}-x.x.x found")
         ENDIF()
 ENDIF()
+
+
+set(APP_RESOURCES  "${PROJECT_SOURCE_DIR}/sources/httraqt.qrc")
+
 
 MESSAGE("-- Version info: ${HTTRAQT_VERSION}") 
 SET(VERSION ${HTTRAQT_VERSION})

@@ -1,6 +1,6 @@
 /***************************************************************************
  * C++ Implementation:                                                     *
- * Copyright (C) 2012-2014 by Eduard Kalinowski                            *
+ * Copyright (C) 2012-2015 by Eduard Kalinowski                            *
  * Germany, Lower Saxony, Hanover                                          *
  * eduard_kalinowski@yahoo.de                                              *
  *                                                                         *
@@ -26,170 +26,6 @@
 extern HTTraQt* mainWidget;
 
 QVector<QString> cTranslator::translateTable;
-
-bool cTranslator::loadTranslation(const QString fname)
-{
-    QFile langFile(fname);
-    short vecSize = (short)(sizeof(engText) / sizeof(char*));
-    translateTable.clear();
-    translateTable.resize(vecSize + 1);
-
-    if (!langFile.open(QIODevice::ReadOnly)) {
-        return false;
-    }
-
-    //     qDebug() << fname;
-
-    QTextStream stream(&langFile);
-    stream.setCodec("UTF-8");
-
-    QString llEng = stream.readLine();
-
-    if (llEng.length() > 0) {
-        llEng.remove("\n");
-    }
-
-    if (llEng == "LANGUAGE_NAME") {
-        translateTable << llEng;
-    } else {
-        MessageBox::exec(this, translate(_FILEERR), "File is not a language file!", QMessageBox::Warning);
-
-        langFile.close();
-        return (false);
-    }
-
-    bool begTranslation = false;
-
-    while (!stream.atEnd()) {
-        llEng = stream.readLine();
-        llEng = convertString(llEng);
-
-        if (llEng.indexOf(QRegExp("t[0-9]{3}=")) == 0) {
-            int num, pos;
-            QString str;
-            pos = llEng.indexOf("=");
-
-            if (pos > 0) {
-                str = llEng.mid(pos + 1);
-                //
-                num = llEng.mid(1, pos - 1).toShort();
-
-                //                     qDebug() << num << str;
-                if (num >= vecSize) {
-                    qDebug() << "size too big";
-                } else {
-                    translateTable[num] = str;
-                }
-            }
-        } else {
-            if (llEng == "Ok") { // translation part beginns with "Ok"
-                begTranslation = true;
-            }
-
-            if (begTranslation == false) {
-                continue;
-            }
-
-            bool found = false;
-            QString llTranslate = stream.readLine();
-
-            if (llTranslate.length() == 0) {
-                continue;
-            }
-
-            llTranslate = convertString(llTranslate);
-
-            for(int i = 0; i < vecSize; i++) { // suche
-                QString tmpEng = engText[i];
-
-                if (tmpEng.indexOf("%HOME%") >= 0) {
-                    tmpEng.replace("%HOME%", QDir::homePath());
-                }
-
-                if ( tmpEng == llEng) {
-                    translateTable[i] = llTranslate;
-                    found = true;
-                    break;
-                }
-            }
-
-            if (found == false) {
-                qDebug() << "no translation found" << llEng;
-            }
-
-        }
-    }
-
-    langFile.close();
-
-    return (true);
-}
-
-
-QString cTranslator::convertString(const QString &s)
-{
-    QString res = s;
-
-    if (res.length() > 0) {
-        res.replace( "\\r\\n", "\n");
-        res.replace( "\\n", "\n");
-        res.replace( "\\t", "\t");
-        res.replace( "\\\\", "/");
-        res.replace( "&amp;", "&");
-        res.replace( "&gt;", ">");
-        res.replace( "&lt;", "<");
-    }
-
-    if (res.length() == 0) {
-        return res;
-    }
-
-    if (res.indexOf("winhttrack") >= 0) {
-        res.replace("winhttrack", "httraqt");
-    }
-
-    if (res.indexOf("C:/") >= 0) {
-        res.replace("C:/", "%HOME%/");
-    }
-
-    if (res.indexOf("c:/") >= 0) {
-        res.replace("c:/", "%HOME%/");
-    }
-
-    if (res.indexOf("%HOME%") >= 0) {
-        res.replace("%HOME%", QDir::homePath());
-    }
-
-    return res;
-}
-
-
-QString cTranslator::translate( int id )
-{
-    QString m;
-
-    if (id < 0) {
-        return "";
-    }
-
-    if (translateTable.size() == 0) {
-        return QString(engText[id]);
-    }
-
-    if ((id >= 0) && (id < (int)(sizeof(engText) / sizeof(char*)))) {
-        if(translateTable[id].length() == 0) {
-            m = QString(engText[id]);
-        } else {
-            m = translateTable[id];
-        }
-
-        if (m.indexOf("%HOME%") >= 0) {
-            m.replace("%HOME%", QDir::homePath());
-        }
-    }
-
-    return m;
-}
 
 
 QString cTranslator::engText[] = {
@@ -699,7 +535,175 @@ QString cTranslator::engText[] = {
     "PC off when finished", // 492
     "Shutdown counter (minutes)", // 493
     "Make or correct translation", // 494
+    "Browser name", // 495
     ""
 };
+
+
+bool cTranslator::loadTranslation(const QString fname)
+{
+    QFile langFile(fname);
+    short vecSize = (short)(sizeof(engText) / sizeof(char*));
+    translateTable.clear();
+    translateTable.resize(vecSize + 1);
+
+    if (!langFile.open(QIODevice::ReadOnly)) {
+        return false;
+    }
+
+    //     qDebug() << fname;
+
+    QTextStream stream(&langFile);
+    stream.setCodec("UTF-8");
+
+    QString llEng = stream.readLine();
+
+    if (llEng.length() > 0) {
+        llEng.remove("\n");
+    }
+
+    if (llEng == "LANGUAGE_NAME") {
+        translateTable << llEng;
+    } else {
+        MessageBox::exec(this, translate(_FILEERR), "File is not a language file!", QMessageBox::Warning);
+
+        langFile.close();
+        return (false);
+    }
+
+    bool begTranslation = false;
+
+    while (!stream.atEnd()) {
+        llEng = stream.readLine();
+        llEng = convertString(llEng);
+
+        if (llEng.indexOf(QRegExp("t[0-9]{3}=")) == 0) {
+            int num, pos;
+            QString str;
+            pos = llEng.indexOf("=");
+
+            if (pos > 0) {
+                str = llEng.mid(pos + 1);
+                //
+                num = llEng.mid(1, pos - 1).toShort();
+
+                //                     qDebug() << num << str;
+                if (num >= vecSize) {
+                    qDebug() << "size too big";
+                } else {
+                    translateTable[num] = str;
+                }
+            }
+        } else {
+            if (llEng == "Ok") { // translation part beginns with "Ok"
+                begTranslation = true;
+            }
+
+            if (begTranslation == false) {
+                continue;
+            }
+
+            bool found = false;
+            QString llTranslate = stream.readLine();
+
+            if (llTranslate.length() == 0) {
+                continue;
+            }
+
+            llTranslate = convertString(llTranslate);
+
+            for(int i = 0; i < vecSize; i++) { // suche
+                QString tmpEng = engText[i];
+
+                if (tmpEng.indexOf("%HOME%") >= 0) {
+                    tmpEng.replace("%HOME%", QDir::homePath());
+                }
+
+                if ( tmpEng == llEng) {
+                    translateTable[i] = llTranslate;
+                    found = true;
+                    break;
+                }
+            }
+
+            if (found == false) {
+                qDebug() << "no translation found" << llEng;
+            }
+
+        }
+    }
+
+    langFile.close();
+
+    return (true);
+}
+
+
+QString cTranslator::convertString(const QString &s)
+{
+    QString res = s;
+
+    if (res.length() > 0) {
+        res.replace( "\\r\\n", "\n");
+        res.replace( "\\n", "\n");
+        res.replace( "\\t", "\t");
+        res.replace( "\\\\", "/");
+        res.replace( "&amp;", "&");
+        res.replace( "&gt;", ">");
+        res.replace( "&lt;", "<");
+    }
+
+    if (res.length() == 0) {
+        return res;
+    }
+
+    if (res.indexOf("winhttrack") >= 0) {
+        res.replace("winhttrack", "httraqt");
+    }
+
+    if (res.indexOf("C:/") >= 0) {
+        res.replace("C:/", "%HOME%/");
+    }
+
+    if (res.indexOf("c:/") >= 0) {
+        res.replace("c:/", "%HOME%/");
+    }
+
+    if (res.indexOf("%HOME%") >= 0) {
+        res.replace("%HOME%", QDir::homePath());
+    }
+
+    return res;
+}
+
+
+QString cTranslator::translate( int id )
+{
+    QString m;
+
+    if (id < 0) {
+        return "";
+    }
+
+    if (translateTable.size() == 0) {
+        return QString(engText[id]);
+    }
+
+    if ((id >= 0) && (id < (int)(sizeof(engText) / sizeof(char*)))) {
+        if(translateTable[id].length() == 0) {
+            m = QString(engText[id]);
+        } else {
+            m = translateTable[id];
+        }
+
+        if (m.indexOf("%HOME%") >= 0) {
+            m.replace("%HOME%", QDir::homePath());
+        }
+    }
+
+    return m;
+}
+
+
 
 

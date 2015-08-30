@@ -1,6 +1,6 @@
 /***************************************************************************
  * C++ Implementation:                                                     *
- * Copyright (C) 2012-2014 by Eduard Kalinowski                            *
+ * Copyright (C) 2012-2015 by Eduard Kalinowski                            *
  * Germany, Lower Saxony, Hanover                                          *
  * eduard_kalinowski@yahoo.de                                              *
  *                                                                         *
@@ -46,12 +46,7 @@ void buttonPanel::onStop()
         if (ans == QMessageBox::Yes) {
             parent->onStopAll();
         }
-
-        return;
-    }
-
-    if (parent->currentTab == 5 || parent->currentTab >= 0 || parent->currentTab <= 3) {
-        //         qDebug() << "QUIT???????";
+    } else {
         parent->onQuit();
     }
 }

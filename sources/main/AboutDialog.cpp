@@ -1,6 +1,6 @@
 /***************************************************************************
  * C++ Implementation:                                                     *
- * Copyright (C) 2012-2014 by Eduard Kalinowski                            *
+ * Copyright (C) 2012-2015 by Eduard Kalinowski                            *
  * Germany, Lower Saxony, Hanover                                          *
  * eduard_kalinowski@yahoo.de                                              *
  *                                                                         *
@@ -23,7 +23,6 @@
 
 #include "includes/httraqt.h"
 #include "includes/AboutDialog.h"
-// #include "../icons/httraqt_icon.h"
 #include "../version.h"
 
 
