@@ -144,7 +144,7 @@ bool readWIniFile(QIODevice &device, QSettings::SettingsMap &map)
                 }
 
                 val.replace("%0d%0a", "\n");
-//                 val.remove("%0d%0a");
+                //                 val.remove("%0d%0a");
             }
 
             if ( ! key.isEmpty() ) {
@@ -491,12 +491,7 @@ HTTraQt::HTTraQt(QWidget* parent, Qt::WindowFlags flags)
     shell_terminated = 0;
     soft_term_requested = 0;
 
-#if USE_QT_VERSION == 5
-    //     QImage();
-    setWindowIcon(QIcon(QPixmap::fromImage(QImage(*mainicon))));
-#else
     setWindowIcon(QIcon(*mainicon));
-#endif
 
     dModel.setReadOnly(true);
 
@@ -1072,14 +1067,7 @@ void HTTraQt::createTrayIcon()
 
     trayIcon->setContextMenu(trayIconMenu);
 
-#if USE_QT_VERSION == 5
-    //     QImage();
-    trayIcon->setIcon(QIcon(QPixmap::fromImage(QImage(*mainicon))));
-#else
     trayIcon->setIcon(QIcon(*mainicon));
-#endif
-
-
 }
 
 

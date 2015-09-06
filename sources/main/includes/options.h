@@ -42,6 +42,7 @@ extern "C"
 }
 #endif
 
+#include <QWidget>
 #include <QString>
 #include <QVariant>
 #include <QMap>

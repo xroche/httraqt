@@ -21,6 +21,7 @@
 using namespace std;
 
 #include <QMainWindow>
+#include <QWidget>
 #include <QCloseEvent>
 #include <QStringList>
 #include <QString>

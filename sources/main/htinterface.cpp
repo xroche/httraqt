@@ -18,13 +18,14 @@
  * License along with HTTraQt. If not, see  http://www.gnu.org/licenses    *
  ***************************************************************************/
 
+
 #include "includes/httraqt.h"
 #include "includes/ProgressTab.h"
 
-// #ifdef __cplusplus
-// extern "C"
-// {
-// #endif
+#ifdef __cplusplus
+extern "C"
+{
+#endif
 
 #include "includes/htinterface.h"
 
@@ -36,9 +37,9 @@
 #include <htsdefines.h>
 
 
-// #ifdef __cplusplus
-// }
-// #endif
+#ifdef __cplusplus
+}
+#endif
 
 
 extern HTTraQt* mainWidget;

@@ -21,6 +21,10 @@
 #ifndef HTINTERFACE_H
 #define HTINTERFACE_H
 
+#ifdef __cplusplus
+extern "C"
+{
+#endif
 
 #include <httrack-library.h>
 #include <htsopt.h>
@@ -28,6 +32,12 @@
 #include <htswrap.h>
 
 #include <htsdefines.h>
+
+
+
+// #ifdef __cplusplus
+// }
+// #endif
 
 
 // #ifndef DEBUG
@@ -95,10 +105,19 @@
 #endif
 
 
-
-#ifdef __cplusplus
-extern "C" {
+// hotfix for the htsglobal macros
+// to disable
+#ifdef maximum
+#undef maximum
 #endif
+
+#ifdef minimum
+#undef minimum
+#endif
+
+// #ifdef __cplusplus
+// extern "C" {
+// #endif
 
 
 #if __WIN32
