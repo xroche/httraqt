@@ -1,5 +1,5 @@
 # Detect the word-size for the current platform ...
-MESSAGE(STATUS "checking the width of std::vector<>::size_type for this platform")
+MESSAGE(STATUS "checking the width of int* for this platform")
 
 TRY_RUN(
     HTTRAQT_PLATFORM_SIZE_TYPE
@@ -7,7 +7,7 @@ TRY_RUN(
     ${CMAKE_CURRENT_BINARY_DIR}
     ${CMAKE_CURRENT_SOURCE_DIR}/configuration/size_type.cpp)
 
-MESSAGE(STATUS "  std::vector<>::size_type is ${HTTRAQT_PLATFORM_SIZE_TYPE} bits")
+MESSAGE(STATUS "  int* is ${HTTRAQT_PLATFORM_SIZE_TYPE} bits")
 
 IF(HTTRAQT_PLATFORM_SIZE_TYPE EQUAL 32)
     SET(HTTRAQT_UINT_T_32_BITS 1)
