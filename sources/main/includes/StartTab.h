@@ -34,6 +34,9 @@ class StartTab: public QWidget, public Ui::StartTab, public cTranslator
         StartTab(QWidget *parent = 0, Qt::WindowFlags fl = 0);
         void translateTab();
 
+    protected:
+        void resizeEvent(QResizeEvent *event);
+
     private:
         HTTraQt* parent;
 };

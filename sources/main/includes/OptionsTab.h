@@ -39,6 +39,9 @@ class OptionsTab: public QWidget, public Ui::OptionsTab, public cTranslator
         void translateTab();
         void updateLastAction();
 
+    protected:
+        void resizeEvent(QResizeEvent *event);
+
     private slots:
         void onSetOptions();
         void onURLList();

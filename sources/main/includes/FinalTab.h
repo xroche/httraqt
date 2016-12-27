@@ -36,6 +36,10 @@ class FinalTab: public QWidget, public Ui::FinalTab, public cTranslator
         FinalTab(QWidget *parent = 0, Qt::WindowFlags fl = 0);
     public slots:
         void translateTab(void);
+
+    protected:
+        void resizeEvent(QResizeEvent *event);
+
     private slots:
         void onBrowseLocalWebsite();
         void onViewLog();

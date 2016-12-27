@@ -1811,6 +1811,7 @@ int HTTraQt::removeFolder(QDir &dir)
     QStringList lstDirs  = dir.entryList(QDir::Dirs | QDir::AllDirs | QDir::NoDotAndDotDot);
     //file list
     QStringList lstFiles = dir.entryList(QDir::Files);
+
     //rm files
     foreach(QString entry, lstFiles) {
         QString entryAbsPath = dir.absolutePath() + "/" + entry;

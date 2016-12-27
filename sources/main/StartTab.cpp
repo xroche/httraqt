@@ -38,8 +38,13 @@ StartTab::StartTab(QWidget *parent, Qt::WindowFlags fl)
 }
 
 
+void StartTab::resizeEvent(QResizeEvent *event)
+{
+}
+
 void StartTab::translateTab()
 {
+    setMinimumSize(510, 250);
     QString v;
 
     if (parent->programStyleSheet.length() > 0) {

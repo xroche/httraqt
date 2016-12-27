@@ -44,12 +44,13 @@ NewProjTab::NewProjTab(QWidget* parent, Qt::WindowFlags fl)
     connect(comboProjName->lineEdit(), SIGNAL(returnPressed()), this, SLOT(projectInfoEntered()));
     connect(comboProjName, SIGNAL(activated(int)), this, SLOT(projectInfoSelected()));
     connect(label1228, SIGNAL(clicked()), this, SLOT(onBrowseProject()));
-
 }
 
 
 void NewProjTab::translateTab(void)
 {
+    setMinimumSize(510, 250);
+
     if (parent->programStyleSheet.length() > 0) {
         setStyleSheet(parent->programStyleSheet);
     }
@@ -66,6 +67,10 @@ NewProjTab::~NewProjTab()
     //   cout << "will be deleted" << endl;
 }
 
+
+void NewProjTab::resizeEvent(QResizeEvent *event)
+{
+}
 
 bool NewProjTab::testIt()
 {

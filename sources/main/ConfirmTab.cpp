@@ -72,6 +72,9 @@ void ConfirmTab::onRadio(bool b)
     connect(radioStart, SIGNAL(toggled(bool)), this, SLOT(onRadio(bool)));
 }
 
+void ConfirmTab::resizeEvent(QResizeEvent *event)
+{
+}
 
 void ConfirmTab::translateTab()
 {

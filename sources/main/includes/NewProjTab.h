@@ -44,6 +44,9 @@ class NewProjTab : public QWidget, public Ui::NewProjTab, public cTranslator
         QStringList currentsubdirs;
         /*$PROTECTED_FUNCTIONS$*/
 
+    protected:
+        void resizeEvent(QResizeEvent *event);
+
     protected slots:
         /*$PROTECTED_SLOTS$*/
     private:
