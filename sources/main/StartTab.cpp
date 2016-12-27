@@ -44,7 +44,7 @@ void StartTab::resizeEvent(QResizeEvent *event)
 
 void StartTab::translateTab()
 {
-    setMinimumSize(510, 250);
+    setMinimumSize(410, 250);
     QString v;
 
     if (parent->programStyleSheet.length() > 0) {

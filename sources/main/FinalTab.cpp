@@ -43,7 +43,7 @@ void FinalTab::resizeEvent(QResizeEvent *event)
 
 void FinalTab::translateTab(void)
 {
-    setMinimumSize(510, 250);
+    setMinimumSize(410, 250);
 
     if (parent->programStyleSheet.length() > 0) {
         setStyleSheet(parent->programStyleSheet);

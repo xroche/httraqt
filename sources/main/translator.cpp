@@ -677,7 +677,7 @@ QString cTranslator::convertString(const QString &s)
 }
 
 
-QString cTranslator::translate( int id )
+const QString cTranslator::translate( int id )
 {
     QString m;
 

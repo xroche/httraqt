@@ -31,7 +31,7 @@ class cTranslator
     public:
         bool loadTranslation(const QString fname);
     public:
-        static QString translate(int id);
+        static const QString translate(int id);
         static QString engText[];
     private:
         QString convertString(const QString &s);

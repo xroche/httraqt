@@ -49,7 +49,7 @@ NewProjTab::NewProjTab(QWidget* parent, Qt::WindowFlags fl)
 
 void NewProjTab::translateTab(void)
 {
-    setMinimumSize(510, 250);
+    setMinimumSize(410, 250);
 
     if (parent->programStyleSheet.length() > 0) {
         setStyleSheet(parent->programStyleSheet);

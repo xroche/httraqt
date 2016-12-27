@@ -210,7 +210,7 @@ void OptionsDialog::getFromGUI()
             }
 
             case TEXTEDIT: { // this one only for rulez->scanList
-                (*ivec).value = (((QTextEdit*)(*ivec).wg)->toPlainText()).replace("\n"," ").simplified();
+                (*ivec).value = (((QTextEdit*)(*ivec).wg)->toPlainText()).replace("\n", " ").simplified();
                 break;
             }
 
@@ -282,9 +282,11 @@ void OptionsDialog::setToGUI()
         switch ((*ivec).wtype) {
             case LABEL: {
                 if((*ivec).gui_ID != -1) {
-                    ((QLabel*)(*ivec).wg)->setText(translate((*ivec).gui_ID).replace("\n", " "));
+                    QString t = translate((*ivec).gui_ID);
+                    ((QLabel*)(*ivec).wg)->setText(t.replace("\n", " "));
                 } else {
-                    ((QLabel*)(*ivec).wg)->setText(translate((*ivec).value.toInt()).replace("\n", " "));
+                    QString t = translate((*ivec).value.toInt());
+                    ((QLabel*)(*ivec).wg)->setText(t.replace("\n", " "));
                 }
 
                 break;
@@ -305,7 +307,8 @@ void OptionsDialog::setToGUI()
 
             case CHECKBOX: {
                 if((*ivec).gui_ID != -1) {
-                    ((QCheckBox*)(*ivec).wg)->setText(translate((*ivec).gui_ID).replace("\n", " "));
+                    QString t = translate((*ivec).gui_ID);
+                    ((QCheckBox*)(*ivec).wg)->setText(t.replace("\n", " "));
                 }
 
                 if (optTypeLo != TEXT) {
@@ -394,7 +397,8 @@ void OptionsDialog::setToGUI()
 
             case RADIO: {
                 if((*ivec).gui_ID != -1) {
-                    ((QRadioButton*)(*ivec).wg)->setText(translate((*ivec).gui_ID).replace("\n", " "));
+                    QString t = translate((*ivec).gui_ID);
+                    ((QRadioButton*)(*ivec).wg)->setText(t.replace("\n", " "));
                 }
 
                 break;

@@ -116,7 +116,7 @@ void ProgressTab::resizeEvent(QResizeEvent *event)
 
 void ProgressTab::translateTab()
 {
-    setMinimumSize(510, 250);
+    setMinimumSize(410, 250);
 
     // ajust size(hight) to content
     //     progressSheet->setFixedHeight(progressSheet->document()->size().height() + progressSheet->contentsMargins().top()*2);

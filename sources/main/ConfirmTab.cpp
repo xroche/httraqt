@@ -78,6 +78,8 @@ void ConfirmTab::resizeEvent(QResizeEvent *event)
 
 void ConfirmTab::translateTab()
 {
+    setMinimumSize(410, 250);
+
     if (parent->programStyleSheet.length() > 0) {
         setStyleSheet(parent->programStyleSheet);
     }
