@@ -1,6 +1,6 @@
 /***************************************************************************
  * C++ Implementation:                                                     *
- * Copyright (C) 2012-2015 by Eduard Kalinowski                            *
+ * Copyright (C) 2012-2017 by Eduard Kalinowski                            *
  * Germany, Lower Saxony, Hanover                                          *
  * eduard_kalinowski@yahoo.de                                              *
  *                                                                         *
@@ -1158,7 +1158,7 @@ void cOptions::initOptions()
         INTEGER, 0
     };
     prOptions[ "Footer" ] = (OptStruct) {
-        TEXT, "<!-- Mirrored from %s%s by HTTraQt Website Copier/1.x [Karbofos 2012-2015] %s -->"
+        TEXT, "<!-- Mirrored from %s%s by HTTraQt Website Copier/1.x [Karbofos 2012-2017] %s -->"
     };
     prOptions[ "Cache" ] = (OptStruct) {
         INTEGER, 1
