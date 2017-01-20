@@ -19,6 +19,7 @@ make package-binary-rpm
 
 Version history
 
+1.4.8,  Main GUI fixed for displays with small resolution
 1.4.7,  Ticket 34, rulez seperated by newline insteed of space
 1.4.6,  Hotfix for Qt5 compiling
 1.4.5,  Icons as files, #32 overworked code, #33 multiple urls are fixed
