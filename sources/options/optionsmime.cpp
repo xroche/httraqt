@@ -61,21 +61,21 @@ optionsMime::~optionsMime()
 void optionsMime::initTextPoints()
 {
     *opts << (trWidgets) {
-        mimeForm::groupBox_3, _MIME_ASSOC, "", GROUPBOX, NOTYPE, 0
+        mimeForm::groupBox_3, _MIME_ASSOC, "", GROUPBOX,  0
     };
     *opts << (trWidgets) {
-        mimeForm::label1294, _FILE_TYPES, "", LABEL, NOTYPE, 0
+        mimeForm::label1294, _FILE_TYPES, "", LABEL,  0
     };
     *opts << (trWidgets) {
-        mimeForm::label1295, _MIME_ID, "", LABEL, NOTYPE, 0
+        mimeForm::label1295, _MIME_ID, "", LABEL,  0
     };
 
     for (int i = 0; i < 8; i++) {
         *opts << (trWidgets) {
-            ident[i], -1, QString().sprintf("MIMEDefsExt%d", (i + 1)), COMBOBOX, TEXT, ""
+            ident[i], -1, QString().sprintf("MIMEDefsExt%d", (i + 1)), COMBOBOX, ""
         };
         *opts << (trWidgets) {
-            mime[i], -1, QString().sprintf("MIMEDefsMime%d", (i + 1)), COMBOBOX, TEXT, ""
+            mime[i], -1, QString().sprintf("MIMEDefsMime%d", (i + 1)), COMBOBOX, ""
         };
     }
 }

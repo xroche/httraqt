@@ -27,10 +27,10 @@
 
 struct trWidgets {
     QWidget*  wg;
-    short     gui_ID;
+    short     idTr; // for translations
     QString   idString;
-    short     wtype;
-    short     opttype; // bool, num or string
+    short     wtype; // EDITLINE, TEXTEDIT, CHECKBOX, LABEL, RADIO, COMBOBOX
+    //     short     opttype; // bool, num or string
     //     short     dummy;
     QVariant  value; // value or wrap length for GUI
 };

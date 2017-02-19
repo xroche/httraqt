@@ -155,7 +155,7 @@ void OptionsDialog::initOptionsDialog()
     QVector<trWidgets>::iterator ivec;
 
     for (ivec = _tabTextInfos.begin(); ivec != _tabTextInfos.end(); ++ivec) {
-        (*ivec).value = prOptions[ (*ivec).idString ].value;
+        (*ivec).value = prOptions[ (*ivec).idString ];
 #ifdef MY_DEBUG
 
         if ((*ivec).opttype != prOptions[ (*ivec).idString ].type) {
@@ -170,7 +170,7 @@ void OptionsDialog::initOptionsDialog()
 void OptionsDialog::getFromGUI()
 {
     for (QVector<trWidgets>::iterator ivec = _tabTextInfos.begin(); ivec != _tabTextInfos.end(); ++ivec) {
-        short optType = ((*ivec).opttype & 0x0f);
+        QMetaType::Type optType = (QMetaType::Type)(*ivec).value.type();
 
         switch ((*ivec).wtype) {
             case CHECKBOX:
@@ -178,7 +178,7 @@ void OptionsDialog::getFromGUI()
                 break;
 
             case EDITLINE: {
-                if ( optType == INTEGER) {
+                if ( optType == QMetaType::Int) {
                     if (((QLineEdit*)(*ivec).wg)->text().length() > 0) {
                         (*ivec).value = ((QLineEdit*)(*ivec).wg)->text().toInt();
                     }
@@ -186,15 +186,15 @@ void OptionsDialog::getFromGUI()
                     (*ivec).value = -1;
                 }
 
-                if (optType == FLOAT) {
+                if (optType == QMetaType::Float) {
                     if (((QLineEdit*)(*ivec).wg)->text().length() > 0) {
                         (*ivec).value = ((QLineEdit*)(*ivec).wg)->text().toFloat();
                     } else {
-                        (*ivec).value = -1;
+                        (*ivec).value = -1.0;
                     }
                 }
 
-                if (optType == TEXT) {
+                if (optType == QMetaType::QString) {
                     (*ivec).value = ((QLineEdit*)(*ivec).wg)->text();
                 }
 
@@ -202,7 +202,7 @@ void OptionsDialog::getFromGUI()
             }
 
             case LABEL: {
-                if (optType == TEXT) {
+                if (optType == QMetaType::QString) {
                     (*ivec).value = ((QLabel*)(*ivec).wg)->text();
                 }
 
@@ -218,7 +218,7 @@ void OptionsDialog::getFromGUI()
                 break;
 
             case GROUPBOX: {
-                if (optType == BOOLEAN) {
+                if (optType == QMetaType::Int) {
                     (*ivec).value = ((QGroupBox*)(*ivec).wg)->isChecked() ? 1 : 0;
                 }
 
@@ -226,25 +226,25 @@ void OptionsDialog::getFromGUI()
             }
 
             case COMBOBOX: {
-                if (optType == TEXT) {
+                if (optType == QMetaType::QString) {
                     (*ivec).value = ((QComboBox*)(*ivec).wg)->currentText();
                 }
 
-                if (optType == INTEGER || optType == FLOAT) {
+                if (optType == QMetaType::Int || optType == QMetaType::Float) {
                     bool ok;
                     QString ct = ((QComboBox*)(*ivec).wg)->currentText();
 
                     if (ct == "" || ct == "-") {
                         //                                 qDebug() << "get options combo" << (*ivec).idString << (*ivec).value;
-                        if (optType == INTEGER ) {
+                        if (optType == QMetaType::Int ) {
                             (*ivec).value = -1;
                         }
 
-                        if (optType == FLOAT ) {
+                        if (optType == QMetaType::Float ) {
                             (*ivec).value = -1.0;
                         }
                     } else {
-                        if (optType == INTEGER ) {
+                        if (optType == QMetaType::Int ) {
                             int  num = ct.toInt(&ok);
 
                             if (ok == true) {
@@ -268,7 +268,7 @@ void OptionsDialog::getFromGUI()
             }
         }
 
-        prOptions[ (*ivec).idString ].value = (*ivec).value;
+        prOptions[ (*ivec).idString ] = (*ivec).value;
     }
 }
 
@@ -276,13 +276,13 @@ void OptionsDialog::getFromGUI()
 void OptionsDialog::setToGUI()
 {
     for (QVector<trWidgets>::iterator ivec = _tabTextInfos.begin(); ivec != _tabTextInfos.end(); ++ivec) {
-        short optTypeLo = (*ivec).opttype & 0x0f;
-        bool nonZero = (((*ivec).opttype & 0x80) != 0);
+        QMetaType::Type optTypeLo = (QMetaType::Type)(*ivec).value.type();// & 0x0f;
+        //         bool nonZero = (((*ivec).opttype & 0x80) != 0);
 
         switch ((*ivec).wtype) {
             case LABEL: {
-                if((*ivec).gui_ID != -1) {
-                    QString t = translate((*ivec).gui_ID);
+                if((*ivec).idTr != -1) {
+                    QString t = translate((*ivec).idTr);
                     ((QLabel*)(*ivec).wg)->setText(t.replace("\n", " "));
                 } else {
                     QString t = translate((*ivec).value.toInt());
@@ -298,20 +298,20 @@ void OptionsDialog::setToGUI()
             }
 
             case BUTTON: {
-                if((*ivec).gui_ID != -1) {
-                    ((QPushButton*)(*ivec).wg)->setText(translate((*ivec).gui_ID));
+                if((*ivec).idTr != -1) {
+                    ((QPushButton*)(*ivec).wg)->setText(translate((*ivec).idTr));
                 }
 
                 break;
             }
 
             case CHECKBOX: {
-                if((*ivec).gui_ID != -1) {
-                    QString t = translate((*ivec).gui_ID);
+                if((*ivec).idTr != -1) {
+                    QString t = translate((*ivec).idTr);
                     ((QCheckBox*)(*ivec).wg)->setText(t.replace("\n", " "));
                 }
 
-                if (optTypeLo != TEXT) {
+                if (optTypeLo != QMetaType::QString) {
                     if ((*ivec).value.toInt() == 1) {
                         ((QCheckBox*)(*ivec).wg)->setCheckState(Qt::Checked);
                     } else {
@@ -324,11 +324,11 @@ void OptionsDialog::setToGUI()
             }
 
             case GROUPBOX: {
-                if((*ivec).gui_ID != -1) {
-                    ((QGroupBox*)(*ivec).wg)->setTitle(translate((*ivec).gui_ID));
+                if((*ivec).idTr != -1) {
+                    ((QGroupBox*)(*ivec).wg)->setTitle(translate((*ivec).idTr));
                 }
 
-                if (optTypeLo == BOOLEAN) {
+                if (optTypeLo == QMetaType::Int) {
                     if ((*ivec).value.toInt() == 1) {
                         ((QGroupBox*)(*ivec).wg)->setChecked(true);
                     } else {
@@ -340,7 +340,7 @@ void OptionsDialog::setToGUI()
             }
 
             case COMBOBOX: {
-                if (optTypeLo == TEXT) {
+                if (optTypeLo == QMetaType::QString) {
                     int index = ((QComboBox*)(*ivec).wg)->findText((*ivec).value.toString());
 
                     if (index >= 0) {
@@ -363,12 +363,12 @@ void OptionsDialog::setToGUI()
                     break;
                 }
 
-                if (optTypeLo == INTEGER) {
+                if (optTypeLo == QMetaType::Int) {
                     int pos;
 
                     num = (*ivec).value.toInt();
 
-                    if ( num == -1 || nonZero) {
+                    if ( num == -1 ) {
                         pos = ((QComboBox*)(*ivec).wg)->findText("");
                         ((QComboBox*)(*ivec).wg)->setCurrentIndex(pos);
                     } else {
@@ -379,11 +379,11 @@ void OptionsDialog::setToGUI()
                     break;
                 }
 
-                if (optTypeLo == FLOAT) {
+                if (optTypeLo == QMetaType::Float) {
                     int pos;
 
                     // qDebug() << "set to gui" << (*ivec).idString << (*ivec).value;
-                    if ((*ivec).value.toFloat() == -1.0 || nonZero) {
+                    if ((*ivec).value.toFloat() == -1.0 ) {
                         pos = ((QComboBox*)(*ivec).wg)->findText("");
                         ((QComboBox*)(*ivec).wg)->setCurrentIndex(pos);
                     } else {
@@ -396,8 +396,8 @@ void OptionsDialog::setToGUI()
             }
 
             case RADIO: {
-                if((*ivec).gui_ID != -1) {
-                    QString t = translate((*ivec).gui_ID);
+                if((*ivec).idTr != -1) {
+                    QString t = translate((*ivec).idTr);
                     ((QRadioButton*)(*ivec).wg)->setText(t.replace("\n", " "));
                 }
 
@@ -405,8 +405,8 @@ void OptionsDialog::setToGUI()
             }
 
             case EDITLINE: {// no translate for edit widget
-                if (optTypeLo == INTEGER) {
-                    if ((*ivec).value.toInt() == -1 || nonZero) {
+                if (optTypeLo == QMetaType::Int) {
+                    if ((*ivec).value.toInt() == -1 ) {
                         ((QLineEdit*)(*ivec).wg)->setText("");
                     } else {
                         ((QLineEdit*)(*ivec).wg)->setText(QString::number((*ivec).value.toInt()));
@@ -415,8 +415,8 @@ void OptionsDialog::setToGUI()
                     break;
                 }
 
-                if (optTypeLo == FLOAT) {
-                    if ((*ivec).value.toFloat() == -1.0 || nonZero) {
+                if (optTypeLo == QMetaType::Float) {
+                    if ((*ivec).value.toFloat() == -1.0 ) {
                         ((QLineEdit*)(*ivec).wg)->setText("");
                     } else {
                         ((QLineEdit*)(*ivec).wg)->setText(QString::number((*ivec).value.toFloat()));
@@ -425,7 +425,7 @@ void OptionsDialog::setToGUI()
                     break;
                 }
 
-                if (optTypeLo == TEXT) {
+                if (optTypeLo == QMetaType::QString) {
                     ((QLineEdit*)(*ivec).wg)->setText((*ivec).value.toString());
                     break;
                 }

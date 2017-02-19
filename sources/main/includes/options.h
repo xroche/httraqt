@@ -50,22 +50,6 @@ extern "C"
 #include <QStringList>
 
 
-#define NOTYPE   0
-#define BOOLEAN  1
-#define INTEGER  2
-#define TEXT     3
-#define FLOAT    4
-#define NONZERO  0x80
-
-
-
-struct OptStruct {
-    short   type; // TEXT, INTEGER or FLOAT. if not number, default text
-    QVariant value;
-};
-
-
-
 class cOptions
 {
     public:
@@ -77,15 +61,19 @@ class cOptions
         void SetProfile(const QString &variName, int val);
         void SetProfile(const QString &variName, const QString &val);
 
+        void SetProfile(const QString &variName, const QVariant &val);
+
         void GetProfile(const QString &variName, int &val);
         void GetProfile(const QString &variName, float &val);
         void GetProfile(const QString &variName, QString &val);
+
+        QVariant GetProfile(const QString &variName);
 
         QString cmdArgumentsOptions(int num);
         void    getOptStruct(httrackp *opt);
 
     public:
-        static QMap<QString, OptStruct> prOptions;
+        static QMap<QString, QVariant> prOptions;
         int maxProgressRows;
         QString selectedLang;
         QString currentProject;

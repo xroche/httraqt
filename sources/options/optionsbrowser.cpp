@@ -181,28 +181,28 @@ void optionsBrowser::brwserChanged(int n)
 void optionsBrowser::initTextPoints()
 {
     *opts << (trWidgets) {
-        browserForm::label1196, _BROWS_ID, "", LABEL, NOTYPE, 0
+        browserForm::label1196, _BROWS_ID, "", LABEL, 0
     };
     *opts << (trWidgets) {
-        browserForm::label1196_1, _BROWS_NAME, "", LABEL, NOTYPE, 0
+        browserForm::label1196_1, _BROWS_NAME, "", LABEL, 0
     };
     *opts << (trWidgets) {
-        browserForm::label1196_2, _OS_ID, "", LABEL, NOTYPE,  0
+        browserForm::label1196_2, _OS_ID, "", LABEL, 0
     };
     *opts << (trWidgets) {
-        browserForm::label1197, _HTML_FOOT, "", LABEL, NOTYPE, 0
+        browserForm::label1197, _HTML_FOOT, "", LABEL, 0
     };
     *opts << (trWidgets) {
-        browserForm::label1053, -1, "BrowserID", COMBOBOX, TEXT,  ""
+        browserForm::label1053, -1, "BrowserID", COMBOBOX, ""
     };
     *opts << (trWidgets) {
-        browserForm::label1053_1, -1, "BrowserName", COMBOBOX, TEXT,  ""
+        browserForm::label1053_1, -1, "BrowserName", COMBOBOX, ""
     };
     *opts << (trWidgets) {
-        browserForm::label1053_2, -1, "osID", COMBOBOX, TEXT, ""
+        browserForm::label1053_2, -1, "osID", COMBOBOX, ""
     };
     *opts << (trWidgets) {
-        browserForm::label1054, -1, "Footer", COMBOBOX, TEXT, ""
+        browserForm::label1054, -1, "Footer", COMBOBOX, ""
     };
 }
 
@@ -210,28 +210,28 @@ void optionsBrowser::initTextPoints()
 void optionsBrowser::initTextPoints()
 {
     *opts << (trWidgets) {
-        browserForm::label1196, _BROWS_ID, "", LABEL, NOTYPE, 0
+        browserForm::label1196, _BROWS_ID, "", LABEL,  0
     };
     *opts << (trWidgets) {
-        browserForm::label1196_1, _BROWS_NAME, "", LABEL, NOTYPE, 0
+        browserForm::label1196_1, _BROWS_NAME, "", LABEL,  0
     };
     *opts << (trWidgets) {
-        browserForm::label1196_2, _OS_ID, "", LABEL, NOTYPE,  0
+        browserForm::label1196_2, _OS_ID, "", LABEL,   0
     };
     *opts << (trWidgets) {
-        browserForm::label1197, _HTML_FOOT, "", LABEL, NOTYPE, 0
+        browserForm::label1197, _HTML_FOOT, "", LABEL,  0
     };
     *opts << (trWidgets) {
-        browserForm::label1053, -1, "BrowserID", COMBOBOX, TEXT,  ""
+        browserForm::label1053, -1, "BrowserID", COMBOBOX,  ""
     };
     *opts << (trWidgets) {
-        browserForm::label1053_1, -1, "BrowserName", COMBOBOX, TEXT,  ""
+        browserForm::label1053_1, -1, "BrowserName", COMBOBOX,  ""
     };
     *opts << (trWidgets) {
-        browserForm::label1053_2, -1, "osID", COMBOBOX, TEXT, ""
+        browserForm::label1053_2, -1, "osID", COMBOBOX, ""
     };
     *opts << (trWidgets) {
-        browserForm::label1054, -1, "Footer", COMBOBOX, TEXT, ""
+        browserForm::label1054, -1, "Footer", COMBOBOX, ""
     };
 }
 #endif

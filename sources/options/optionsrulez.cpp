@@ -67,34 +67,34 @@ optionsRulez::~optionsRulez()
 void optionsRulez::initTextPoints()
 {
     *opts << (trWidgets) {
-        rulezForm::labelHelp, _USE_WILDCARDS, "", LABEL, NOTYPE, 0
+        rulezForm::labelHelp, _USE_WILDCARDS, "", LABEL,  0
     };
     *opts << (trWidgets) {
-        rulezForm::textLabel1, _CRITERION, "", LABEL, NOTYPE, 0
+        rulezForm::textLabel1, _CRITERION, "", LABEL,  0
     };
     *opts << (trWidgets) {
-        rulezForm::textLabel2, _STRING, "", LABEL, NOTYPE, 0
+        rulezForm::textLabel2, _STRING, "", LABEL,  0
     };
     *opts << (trWidgets) {
-        rulezForm::labelExt, _TIP_GIF, "", LABEL, NOTYPE, 0
+        rulezForm::labelExt, _TIP_GIF, "", LABEL,  0
     };
     *opts << (trWidgets) {
-        rulezForm::scanList, -1, "WildCardFilters", TEXTEDIT, TEXT, ""
+        rulezForm::scanList, -1, "WildCardFilters", TEXTEDIT,  ""
     };
     *opts << (trWidgets) {
-        rulezForm::groupAddScan, _ADD_SCAN_RULE, "", GROUPBOX, NOTYPE, 0
+        rulezForm::groupAddScan, _ADD_SCAN_RULE, "", GROUPBOX,  0
     };
     *opts << (trWidgets) {
-        rulezForm::label1023_2, _DOCUMENTS, "", CHECKBOX, TEXT, 0
+        rulezForm::label1023_2, _DOCUMENTS, "", CHECKBOX,  0
     };
     *opts << (trWidgets) {
-        rulezForm::label1022_2, _ARCHIVES, "", CHECKBOX, TEXT, 0
+        rulezForm::label1022_2, _ARCHIVES, "", CHECKBOX,  0
     };
     *opts << (trWidgets) {
-        rulezForm::label1021_3, _IMAGES, "", CHECKBOX, TEXT, 0
+        rulezForm::label1021_3, _IMAGES, "", CHECKBOX,  0
     };
     *opts << (trWidgets) {
-        rulezForm::label1023, _MULTIMEDIA, "", CHECKBOX, TEXT, 0
+        rulezForm::label1023, _MULTIMEDIA, "", CHECKBOX,  0
     };
 }
 

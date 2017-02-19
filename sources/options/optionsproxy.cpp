@@ -55,37 +55,37 @@ void optionsProxy::hidePass(bool f)
 void optionsProxy::initTextPoints()
 {
     *opts << (trWidgets) {
-        proxyForm::labelProxy, _PROX_ADDR, "", LABEL, NOTYPE, 0
+        proxyForm::labelProxy, _PROX_ADDR, "", LABEL, 0
     };
     *opts << (trWidgets) {
-        proxyForm::groupLogin, _PROX_DEFINE, "", GROUPBOX, NOTYPE, 0
+        proxyForm::groupLogin, _PROX_DEFINE, "", GROUPBOX, 0
     };
     *opts << (trWidgets) {
-        proxyForm::labelLogin, _LOGIN, "", LABEL, NOTYPE, 0
+        proxyForm::labelLogin, _LOGIN, "", LABEL, 0
     };
     *opts << (trWidgets) {
-        proxyForm::labelPort, _PROX_PORT, "", LABEL, NOTYPE, 0
+        proxyForm::labelPort, _PROX_PORT, "", LABEL, 0
     };
     *opts << (trWidgets) {
-        proxyForm::labelPass, _PASS, "", LABEL, NOTYPE, 0
+        proxyForm::labelPass, _PASS, "", LABEL, 0
     };
     *opts << (trWidgets) {
-        proxyForm::labelHide, _HIDE_PASS, "", CHECKBOX, NOTYPE, 0
+        proxyForm::labelHide, _HIDE_PASS, "", CHECKBOX, 0
     };
     *opts << (trWidgets) {
-        proxyForm::labelFtp, _USE_PROXY, "UseHTTPProxyForFTP", CHECKBOX, BOOLEAN, 0
+        proxyForm::labelFtp, _USE_PROXY, "UseHTTPProxyForFTP", CHECKBOX, 0
     };
     *opts << (trWidgets) {
-        proxyForm::editProxy, -1, "Proxy", EDITLINE, TEXT, ""
+        proxyForm::editProxy, -1, "Proxy", EDITLINE,  ""
     };
     *opts << (trWidgets) {
-        proxyForm::editPort, -1, "ProxyPort", EDITLINE, TEXT, ""
+        proxyForm::editPort, -1, "ProxyPort", EDITLINE,  ""
     };
     *opts << (trWidgets) {
-        proxyForm::editLogin, -1, "ProxyLogin", EDITLINE, TEXT, ""
+        proxyForm::editLogin, -1, "ProxyLogin", EDITLINE,  ""
     };
     *opts << (trWidgets) {
-        proxyForm::editPass, -1, "ProxyPass", EDITLINE, TEXT, ""
+        proxyForm::editPass, -1, "ProxyPass", EDITLINE,  ""
     };
 }
 

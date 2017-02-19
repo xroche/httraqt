@@ -63,37 +63,37 @@ optionsExperts::~optionsExperts()
 void optionsExperts::initTextPoints()
 {
     *opts << (trWidgets) {
-        expertsForm::label1257, _ONLY_EXPERTS, "", LABEL, NOTYPE, 0
+        expertsForm::label1257, _ONLY_EXPERTS, "", LABEL, 0
     };
     *opts << (trWidgets) {
-        expertsForm::label1193, _PRIM_SCAN, "", LABEL, NOTYPE, 0
+        expertsForm::label1193, _PRIM_SCAN, "", LABEL, 0
     };
     *opts << (trWidgets) {
-        expertsForm::label1200, _TRAVEL_MODE, "", LABEL, NOTYPE, 0
+        expertsForm::label1200, _TRAVEL_MODE, "", LABEL, 0
     };
     *opts << (trWidgets) {
-        expertsForm::label1201, _GLOBAL_TRAVEL, "", LABEL, NOTYPE, 0
+        expertsForm::label1201, _GLOBAL_TRAVEL, "", LABEL, 0
     };
     *opts << (trWidgets) {
-        expertsForm::label1202, _REWRITE_LINKS, "", LABEL, NOTYPE, 0
+        expertsForm::label1202, _REWRITE_LINKS, "", LABEL, 0
     };
     *opts << (trWidgets) {
-        expertsForm::label1046, -1, "PrimaryScan", COMBOBOX, INTEGER, 0
+        expertsForm::label1046, -1, "PrimaryScan", COMBOBOX, 0
     };
     *opts << (trWidgets) {
-        expertsForm::label1047, -1, "Travel", COMBOBOX, INTEGER, 0
+        expertsForm::label1047, -1, "Travel", COMBOBOX, 0
     };
     *opts << (trWidgets) {
-        expertsForm::label1048, -1, "GlobalTravel", COMBOBOX, INTEGER, 0
+        expertsForm::label1048, -1, "GlobalTravel", COMBOBOX, 0
     };
     *opts << (trWidgets) {
-        expertsForm::label1049, -1, "RewriteLinks", COMBOBOX, INTEGER, 0
+        expertsForm::label1049, -1, "RewriteLinks", COMBOBOX, 0
     };
     *opts << (trWidgets) {
-        expertsForm::label1029, _USE_CACHE, "Cache", CHECKBOX, BOOLEAN, 0
+        expertsForm::label1029, _USE_CACHE, "Cache", CHECKBOX, 0
     };
     *opts << (trWidgets) {
-        expertsForm::label1021_2, _DEBUG_MODE, "Debug", CHECKBOX, BOOLEAN, 0
+        expertsForm::label1021_2, _DEBUG_MODE, "Debug", CHECKBOX, 0
     };
 }
 
