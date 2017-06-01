@@ -19,6 +19,9 @@ make package-binary-rpm
 
 Version history
 
+1.4.9,  added options QT_USE_FAST_CONCATENATION, QT_USE_FAST_OPERATOR_PLUS
+        fixed generation of package dependencies list 
+        fixed cmakelists settings for Qt5 version
 1.4.8,  Main GUI fixed for displays with small resolution
 1.4.7,  Ticket 34, rulez seperated by newline insteed of space
 1.4.6,  Hotfix for Qt5 compiling
