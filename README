@@ -19,6 +19,8 @@ make package-binary-rpm
 
 Version history
 
+1.4.10, russian translation fixed
+        cmakelists bugfix 
 1.4.9,  added options QT_USE_FAST_CONCATENATION, QT_USE_FAST_OPERATOR_PLUS
         fixed generation of package dependencies list 
         fixed cmakelists settings for Qt5 version
