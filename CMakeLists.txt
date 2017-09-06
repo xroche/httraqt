@@ -6,17 +6,19 @@ CMAKE_POLICY(SET CMP0003 OLD)
 CMAKE_POLICY(SET CMP0015 OLD)
 
 # if you use the version 5, please change it to 5
-SET(USE_QT_VERSION 5)
+# SET(USE_QT_VERSION 5)
 
-MESSAGE("Qt version for compiling: " ${USE_QT_VERSION})
+OPTION (USE_QT5 "Using of Qt5 version for compiling" ON)
 
-IF(NOT ${USE_QT_VERSION} MATCHES "4" AND NOT ${USE_QT_VERSION} MATCHES "5")
-    MESSAGE(FATAL_ERROR "-- Qt version must be set to 4 or 5!")
-ENDIF()
+IF(${USE_QT5})
+    SET(USE_QT_VERSION 5)
+ELSE(${USE_QT5})
+    SET(USE_QT_VERSION 4)
+ENDIF(${USE_QT5})
 
 
 OPTION (USE_DEBUGGER "Include in binary file debug information" OFF)
-SET(USE_DEBUGGER false)
+# SET(USE_DEBUGGER false)
 
 #enable or disable profiling info
 # SET(USE_PROFILER false)
