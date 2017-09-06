@@ -6,81 +6,13 @@
 	<meta name="keywords" content="httrack, HTTRACK, HTTrack, winhttrack, WINHTTRACK, WinHTTrack, offline browser, web mirror utility, aspirateur web, surf offline, web capture, www mirror utility, browse offline, local  site builder, website mirroring, aspirateur www, internet grabber, capture de site web, internet tool, hors connexion, unix, dos, windows 95, windows 98, solaris, ibm580, AIX 4.0, HTS, HTGet, web aspirator, web aspirateur, libre, GPL, GNU, free software" />
 	<title>HTTrack Website Copier - Offline Browser</title>
 
-	<style type="text/css">
-	<!--
-
-body {
-	margin: 0;  padding: 0;  margin-bottom: 15px;  margin-top: 8px;
-	background: #77b;
-}
-body, td {
-	font: 14px "Trebuchet MS", Verdana, Arial, Helvetica, sans-serif;
-	}
-
-#subTitle {
-	background: #000;  color: #fff;  padding: 4px;  font-weight: bold; 
-	}
-
-#siteNavigation a, #siteNavigation .current {
-	font-weight: bold;  color: #448;
-	}
-#siteNavigation a:link    { text-decoration: none; }
-#siteNavigation a:visited { text-decoration: none; }
-
-#siteNavigation .current { background-color: #ccd; }
-
-#siteNavigation a:hover   { text-decoration: none;  background-color: #fff;  color: #000; }
-#siteNavigation a:active  { text-decoration: none;  background-color: #ccc; }
-
-
-a:link    { text-decoration: underline;  color: #00f; }
-a:visited { text-decoration: underline;  color: #000; }
-a:hover   { text-decoration: underline;  color: #c00; }
-a:active  { text-decoration: underline; }
-
-#pageContent {
-	clear: both;
-	border-bottom: 6px solid #000;
-	padding: 10px;  padding-top: 20px;
-	line-height: 1.65em;
-	background-image: url(images/bg_rings.gif);
-	background-repeat: no-repeat;
-	background-position: top right;
-	}
-
-#pageContent, #siteNavigation {
-	background-color: #ccd;
-	}
-
-
-.imgLeft  { float: left;   margin-right: 10px;  margin-bottom: 10px; }
-.imgRight { float: right;  margin-left: 10px;   margin-bottom: 10px; }
-
-hr { height: 1px;  color: #000;  background-color: #000;  margin-bottom: 15px; }
-
-h1 { margin: 0;  font-weight: bold;  font-size: 2em; }
-h2 { margin: 0;  font-weight: bold;  font-size: 1.6em; }
-h3 { margin: 0;  font-weight: bold;  font-size: 1.3em; }
-h4 { margin: 0;  font-weight: bold;  font-size: 1.18em; }
-
-.blak { background-color: #000; }
-.hide { display: none; }
-.tableWidth { min-width: 573px; }
-
-.tblRegular       { border-collapse: collapse; }
-.tblRegular td    { padding: 6px;  background-image: url(fade.gif);  border: 2px solid #99c; }
-.tblHeaderColor, .tblHeaderColor td { background: #99c; }
-.tblNoBorder td   { border: 0; }
-
-
-// -->
-</style>
+	<link rel="stylesheet" href="httrack.css" type="text/css" />
 
 </head>
 
 <table width="76%" border="0" align="center" cellspacing="0" cellpadding="0" class="tableWidth">
 	<tr>
-	<td><img src="images/header_title_4.gif" width="573" height="34" alt="HTTrack Website Copier" title="" border="0" id="title" /></td>
+	<td><img src="images/header_title_4.png" width="573" height="34" alt="HTTrack Website Copier" title="" border="0" id="title" /></td>
 	</tr>
 </table>
 <table width="76%" border="0" align="center" cellspacing="0" cellpadding="3" class="tableWidth">
@@ -288,7 +220,7 @@ Expert options:
  %H  debug HTTP headers in logfile (--debug-headers)
 
 Guru options: (do NOT use)
- #0  Filter test (-#0 '*.gif' 'www.bar.com/foo.gif')
+ #0  Filter test (-#0 '*.png' 'www.bar.com/foo.png')
  #f  Always flush log files
  #FN Maximum number of filters
  #h  Version info
@@ -329,7 +261,7 @@ Details: Option N
   N1099 Identical to N99 exept that there is no "web" directory
 Details: User-defined option N
   %n Name of file without file type (ex: image) (--do-not-recatch)
-  %N Name of file, including file type (ex: image.gif)
+  %N Name of file, including file type (ex: image.png)
   %t File type (ex: gif)
   %p Path [without ending /] (ex: /someimages)
   %h Host name (ex: www.someweb.com) (--http-10)
@@ -928,14 +860,14 @@ Links options:
 followed and what links are not as well as to provide long lists of
 links to investigate.  Any setting other than the default for this
 option forces the engine to use less reliable and more complex parsing. 
-'Dirty' parsing means that links like 'xsgfd syaze="foo.gif"' will cause
-HTTrack to download foo.gif, even if HTTrack don't know what the "xsgfd
+'Dirty' parsing means that links like 'xsgfd syaze="foo.png"' will cause
+HTTrack to download foo.png, even if HTTrack don't know what the "xsgfd
 syaze=" tag actually means! This option is powerful because some links
 might otherwise be missed, but it can cause errors in HTML or javascript.
 
 <p align=justify> This will direct the program to NOT search Javascript
 for unknown tag fields (e.g., it will find things like
-foo.location="bar.html"; but will not find things like bar="foo.gif";). 
+foo.location="bar.html"; but will not find things like bar="foo.png";). 
 While I have never had a reason to use this, some users may decide that
 they want to be more conservative in their searches.  As a note,
 javascript imported files (.js) are not currently searched for URLs.
@@ -1047,7 +979,7 @@ options follows:
 
 <ul><pre>
 %n      Name of file without file type (ex: image)
-%N      Name of file, including file type (ex: image.gif)
+%N      Name of file, including file type (ex: image.png)
 %t      File type (ex: gif)
 %p      Path [without ending /] (ex: /someimages)
 %h      Host name (ex: www.all.net)
@@ -1250,7 +1182,7 @@ httrack http://www.shoesizes.com -O /tmp/shoesizes -%h
 
 <p align=justify> Some servers give responses not strictly within the
 requirements of the official http protocol.  These 'Bogus' responses can
-be accepted by using this option.  For example, when requesting foo.gif
+be accepted by using this option.  For example, when requesting foo.png
 (5132 bytes), the server can, optionally, add:
 <pre>
 Content-length: 5132
@@ -1707,14 +1639,14 @@ documented options".  You can use them, in fact, do not believe what is
 written above!
 
 <pre>
- #0  Filter test (-#0 '*.gif' 'www.bar.com/foo.gif')
+ #0  Filter test (-#0 '*.png' 'www.bar.com/foo.png')
 </pre>
 
 <p align=justify>  To test the filter system. Example:
 
 <pre>
-$ httrack -#0 'www.*.com/*foo*bar.gif' 'www.mysite.com/test/foo4bar.gif'
-www.mysite.com/test/foo4bar.gif does match www.*.com/*foo*bar.gif
+$ httrack -#0 'www.*.com/*foo*bar.png' 'www.mysite.com/test/foo4bar.png'
+www.mysite.com/test/foo4bar.png does match www.*.com/*foo*bar.png
 </pre>
 
 <pre>
@@ -1976,12 +1908,12 @@ are in reverse priority order.  Here's an example:
 
     <table BORDER="1" CELLPADDING="2">
     <tr><td>
-    <b>+*.gif -image*.gif</b>
+    <b>+*.png -image*.png</b>
     </td><td>
-    Will accept all gif files BUT image1.gif,imageblue.gif,imagery.gif and so on
+    Will accept all gif files BUT image1.png,imageblue.png,imagery.png and so on
     </tr>
     <tr><td>
-    <b>-image*.gif +*.gif</b>
+    <b>-image*.png +*.png</b>
     </td><td>
     Will accept all gif files, because the second pattern is prioritary (because it is defined AFTER the first one)
     </tr>
@@ -2072,7 +2004,7 @@ generated automatically using the interface)
 	will not match this filter)</td>
       </tr>
 	<tr>
-		<td> <b> -*.gif*[&gt 5] -*.zip +*.zip*[&lt 10]</b></td>
+		<td> <b> -*.png*[&gt 5] -*.zip +*.zip*[&lt 10]</b></td>
 		<td> refuse all gif files smaller than 5KB, exlude all zip files, EXCEPT zip files smaller than 10KB </td>
 	</tr>
     </table>
@@ -2138,7 +2070,7 @@ the first occurence used:
 set sockets=8
 set index on
 retries=2
-allow *.gif
+allow *.png
 deny ad.doubleclick.net/*
 </i></b></pre></ul>
 
@@ -2152,7 +2084,7 @@ respectively.  Therefore, the example .httrackrc above is equivalent to:
 sockets=8
 index=1
 retries=2
-allow=*.gif
+allow=*.png
 deny=ad.doubleclick.net/*
 </i></b></pre></ul>
 
@@ -2161,14 +2093,14 @@ assignment (the option can be defined more than once to define more than
 one filter) the following .httrackrc:
 
 <ul><pre><b><i>
-allow *.gif
+allow *.png
 allow *.jpg
 </i></b></pre></ul>
 
 <p align=justify> looks better for a human than:
 
 <ul><pre><b><i>
-allow=*.gif
+allow=*.png
 allow=*.jpg
 </i></b></pre></ul>
 
@@ -2177,10 +2109,10 @@ allow=*.jpg
 <ul><pre><b><i>
 $ httrack ghost
 $ cat hts-cache/doit.log
--c8 -C1 -R2 +*.gif -ad.doubleclick.net/* ghost
+-c8 -C1 -R2 +*.png -ad.doubleclick.net/* ghost
 </i></b></pre></ul>
 
-<p align=justify> The "-c8 -C1 -R2 +*.gif -ad.doubleclick.net/*" was
+<p align=justify> The "-c8 -C1 -R2 +*.png -ad.doubleclick.net/*" was
 added by the .httrackrc
 
 <hr>
@@ -2197,24 +2129,24 @@ can override them.
 
 <p align=justify> Note for the -N option: "%h%p/%n%q.%t" will be now be
 used if possible.  In normal cases, when a file does not have any
-parameters (www.foo.com/bar.gif) the %q option does not add anything, so
+parameters (www.foo.com/bar.png) the %q option does not add anything, so
 there are no differences in file names.  But when parameters are present
-(for example, www.foo.com/bar.cgi?FileCollection=133.gif), the
-additionnal query string (in this case, FileCollection=133.gif) will be
+(for example, www.foo.com/bar.cgi?FileCollection=133.png), the
+additionnal query string (in this case, FileCollection=133.png) will be
 "hashed" and added to the filename.  For example:
 
-<pre><i><b>'www.all.net/bar.cgi?FileCollection=133.gif'</b></i></pre>
+<pre><i><b>'www.all.net/bar.cgi?FileCollection=133.png'</b></i></pre>
 <p align=justify> will be named
-<pre><i><b>'/tmp/mysite/bar4F2E.gif'</b></i></pre>
+<pre><i><b>'/tmp/mysite/bar4F2E.png'</b></i></pre>
 
 <p align=justify> The additionnal 4 letters/digits are VERY useful in
 cases where there are a substantial number of identical files:
 
 <pre><i><b>
-www.all.net/bar.cgi?FileCollection=133.gif
-www.all.net/bar.cgi?FileCollection=rose.gif
-www.all.net/bar.cgi?FileCollection=plant4.gif
-www.all.net/bar.cgi?FileCollection=silver.gif
+www.all.net/bar.cgi?FileCollection=133.png
+www.all.net/bar.cgi?FileCollection=rose.png
+www.all.net/bar.cgi?FileCollection=plant4.png
+www.all.net/bar.cgi?FileCollection=silver.png
 and so on...
 </b></i></pre>
 
@@ -2418,7 +2350,7 @@ remote files.  This is useful when links like
 <b>http://www.all.net/foo.cgi?id=1</b> can be either HTML pages, images or
 anything else.  Locally, foo.cgi will not be recognized as an html page,
 or as an image, by your browser.  HTTrack has to rename the file as
-foo.html or foo.gif so that it can be viewed. 
+foo.html or foo.png so that it can be viewed. 
 
 <p align=justify> Sometimes, however, some data files are seen by the
 remote server as html files, or images : in this case HTTrack is being
@@ -2551,7 +2483,7 @@ list.
 <p align=justify><b>Q: I don't want to load gif files..  but what may
 happen if I watch the page? </b>
 
-<p align=justify> A: If you have filtered gif files (<b>-*.gif</b>),
+<p align=justify> A: If you have filtered gif files (<b>-*.png</b>),
 links to gif files will be rebuild so that your browser can find them on
 the server. 
 
@@ -2565,7 +2497,7 @@ authorized links.  To avoid that, define filters like
 +&lt;website&gt;/ +*.&lt;type wanted&gt;</b></b>
 
 <p align=justify> Example: <b>httrack www.all.net/index.html -*
-+www.all.net/*.htm* +www.all.net/*.gif +www.all.net/*.jpg</b>
++www.all.net/*.htm* +www.all.net/*.png +www.all.net/*.jpg</b>
 
 <p align=justify><b>Q: When I use filters, I get too many files! </b>
 
