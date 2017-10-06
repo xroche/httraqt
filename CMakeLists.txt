@@ -49,9 +49,9 @@ SET(CMAKE_MODULE_PATH "${CMAKE_CURRENT_SOURCE_DIR}/cmake")
 
 SET(CURRENT_BUILD_DIR ${CMAKE_CURRENT_BINARY_DIR})
 
-INCLUDE(HTTRAQTOutOfSourceBuild) # Disallow in-source builds
-INCLUDE(HTTRAQTGenerateDEF) # Convenience macro for linking Win32 DLLs using MSVC
-INCLUDE(HTTRAQTDependencies)
+INCLUDE(OutOfSourceBuild) # Disallow in-source builds
+INCLUDE(GenerateDEF) # Convenience macro for linking Win32 DLLs using MSVC
+INCLUDE(Dependencies)
 # INCLUDE(HTTRAQTWordSize) # Detect 32/64 bit platform
 # INCLUDE(HTTRAQTCompiler) # Detect problematic compilers
 
@@ -148,7 +148,7 @@ ELSE()
 ENDIF()
 
 
-INCLUDE(HTTRAQTFindHttrack)
+INCLUDE(FindHttrack)
 
 SET( HTTRACK_INCLUDES_DIR "" )
 
@@ -276,7 +276,7 @@ HTTRAQT_CHECK_REQUIRED_DEPENDENCY(HTTRAQT_HTTRACK_FOUND "libhttrack2" "http://ww
 # HTTRAQT_CHECK_OPTIONAL_DEPENDENCY(HTTRAQT_BUILD_3DS_IO_MODULE HTTRAQT_3DS_FOUND "lib3ds")
 
 # Capture system configuration
-INCLUDE(HTTRAQTSystemConfiguration)
+INCLUDE(SystemConfiguration)
 
 # Win32 configuration
 IF(WIN32)
