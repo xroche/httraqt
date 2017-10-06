@@ -10,7 +10,7 @@ CMAKE_POLICY(SET CMP0015 OLD)
 
 OPTION (USE_QT5 "Using of Qt5 version for compiling" ON)
 
-IF(${USE_QT5})
+IF(USE_QT5)
     SET(USE_QT_VERSION 5)
 ELSE(${USE_QT5})
     SET(USE_QT_VERSION 4)
@@ -27,7 +27,7 @@ OPTION (USE_PROFILER "Include in binary file profiling information" OFF)
 
 
 
-IF(${USE_DEBUGGER})
+IF(USE_DEBUGGER)
   SET(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS_DEBUG} -Wall")
 ELSE()
   SET(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS_RELEASE} -Wall")
@@ -52,8 +52,8 @@ SET(CURRENT_BUILD_DIR ${CMAKE_CURRENT_BINARY_DIR})
 INCLUDE(HTTRAQTOutOfSourceBuild) # Disallow in-source builds
 INCLUDE(HTTRAQTGenerateDEF) # Convenience macro for linking Win32 DLLs using MSVC
 INCLUDE(HTTRAQTDependencies)
-INCLUDE(HTTRAQTWordSize) # Detect 32/64 bit platform
-INCLUDE(HTTRAQTCompiler) # Detect problematic compilers
+# INCLUDE(HTTRAQTWordSize) # Detect 32/64 bit platform
+# INCLUDE(HTTRAQTCompiler) # Detect problematic compilers
 
 # Set the HTTraQt version
 #cat README | grep -E  '^[0-9]+\.[0-9]+\.[0-9]+' | head -n 1
@@ -106,7 +106,7 @@ SET(HTTRAQT_INSTALL_PREFIX ${CMAKE_INSTALL_PREFIX})
 SET(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} -std=c++11 -fno-exceptions -fno-rtti")
 
 # options for gprof 
-IF(${USE_PROFILER})
+IF(USE_PROFILER)
   SET(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} -pg")
   SET(CMAKE_EXE_LINKER_FLAGS "${CMAKE_EXE_LINKER_FLAGS} -pg")
   SET(CMAKE_SHARED_LINKER_FLAGS "${CMAKE_SHARED_LINKER_FLAGS} -pg")
