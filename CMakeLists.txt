@@ -2,8 +2,8 @@ PROJECT(httraqt)
 
 # Configure CMake ...
 CMAKE_MINIMUM_REQUIRED(VERSION 2.6 FATAL_ERROR)
-CMAKE_POLICY(SET CMP0003 OLD)
-CMAKE_POLICY(SET CMP0015 OLD)
+#CMAKE_POLICY(SET CMP0003 OLD)
+#CMAKE_POLICY(SET CMP0015 OLD)
 
 # if you use the version 5, please change it to 5
 # SET(USE_QT_VERSION 5)
@@ -12,9 +12,9 @@ OPTION (USE_QT5 "Using of Qt5 version for compiling" ON)
 
 IF(USE_QT5)
     SET(USE_QT_VERSION 5)
-ELSE(${USE_QT5})
+ELSE(USE_QT5)
     SET(USE_QT_VERSION 4)
-ENDIF(${USE_QT5})
+ENDIF(USE_QT5)
 
 
 OPTION (USE_DEBUGGER "Include in binary file debug information" OFF)
