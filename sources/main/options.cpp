@@ -1110,7 +1110,7 @@ void cOptions::initOptions()
     prOptions[ "Travel" ] = 1;
     prOptions[ "GlobalTravel" ] = 0;
     prOptions[ "RewriteLinks" ] = 0;
-    prOptions[ "Footer" ] = "<!-- Mirrored from %s%s by HTTraQt Website Copier/1.x [Karbofos 2012-2017] %s -->";
+    prOptions[ "Footer" ] = "<!-- Mirrored from %s%s by HTTraQt Website Copier/1.x [Karbofos 2012-2023] %s -->";
     prOptions[ "Cache" ] = 1;
     prOptions[ "TimeOut" ] = -1;
     prOptions[ "Sockets" ] = 8;

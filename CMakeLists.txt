@@ -1,7 +1,7 @@
 PROJECT(httraqt)
 
 # Configure CMake ...
-CMAKE_MINIMUM_REQUIRED(VERSION 2.6 FATAL_ERROR)
+CMAKE_MINIMUM_REQUIRED(VERSION 2.8 FATAL_ERROR)
 #CMAKE_POLICY(SET CMP0003 OLD)
 #CMAKE_POLICY(SET CMP0015 OLD)
 
@@ -22,12 +22,10 @@ OPTION (USE_PROFILER "Include in binary file profiling information" OFF)
 
 
 IF(USE_DEBUGGER)
-  SET(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS_DEBUG} -Wall")
+  SET(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} ${CMAKE_CXX_FLAGS_DEBUG} -Wall")
 ELSE()
-  SET(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS_RELEASE} -Wall")
+  SET(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} ${CMAKE_CXX_FLAGS_RELEASE} -Wall")
 ENDIF()
-
-MESSAGE(STATUS "CMAKE_CXX_FLAGS ${CMAKE_CXX_FLAGS}")
 
 
 # INCLUDE(CPack)
@@ -72,7 +70,7 @@ ELSE()
 ENDIF()
 
 
-set(APP_RESOURCES  "${PROJECT_SOURCE_DIR}/sources/httraqt.qrc")
+SET(APP_RESOURCES  "${PROJECT_SOURCE_DIR}/sources/httraqt.qrc")
 
 
 MESSAGE("-- Version info: ${HTTRAQT_VERSION}") 
@@ -117,13 +115,14 @@ ELSE()
   MESSAGE(STATUS "Compile without profiling information")
 ENDIF()
 
+MESSAGE(STATUS "CMAKE_CXX_FLAGS: ${CMAKE_CXX_FLAGS}")
 
 # Setup high-level build options
 IF(WIN32 AND MSVC)
     SET(HTTRAQT_ENABLE_SYMBOL_VISIBILITY_DEFAULT ON)
-ELSE(WIN32 AND MSVC)
+ELSE()
     SET(HTTRAQT_ENABLE_SYMBOL_VISIBILITY_DEFAULT OFF)
-ENDIF(WIN32 AND MSVC)
+ENDIF()
 
 
 IF(${USE_QT_VERSION} MATCHES "4")
@@ -134,7 +133,7 @@ IF(${USE_QT_VERSION} MATCHES "4")
         MESSAGE(FATAL_ERROR "Qt4 could not be found. "
         "If it's INSTALLed in a non-standard location, specify the path to qmake in QT_QMAKE_EXECUTABLE. "
         "You can do it in interactive mode (ccmake instead of cmake) or using -DVAR=VAL syntax.")
-    ENDIF(NOT QT4_FOUND)
+    ENDIF()
 ENDIF()
 
 IF(${USE_QT_VERSION} MATCHES "5")
@@ -146,7 +145,7 @@ IF(${USE_QT_VERSION} MATCHES "5")
         MESSAGE(FATAL_ERROR "Qt5 could not be found. "
         "If it's INSTALLed in a non-standard location, specify the path to qmake in QT_QMAKE_EXECUTABLE. "
         "You can do it in interactive mode (ccmake instead of cmake) or using -DVAR=VAL syntax.")
-    ENDIF(NOT Qt5Widgets_FOUND)
+    ENDIF()
 ENDIF()
 
 IF(${USE_QT_VERSION} MATCHES "6")
@@ -158,7 +157,7 @@ IF(${USE_QT_VERSION} MATCHES "6")
         MESSAGE(FATAL_ERROR "Qt6 could not be found. "
         "If it's INSTALLed in a non-standard location, specify the path to qmake in QT_QMAKE_EXECUTABLE. "
         "You can do it in interactive mode (ccmake instead of cmake) or using -DVAR=VAL syntax.")
-    ENDIF(NOT Qt6Widgets_FOUND)
+    ENDIF()
 ENDIF()
 
 INCLUDE(FindHttrack)
@@ -281,19 +280,19 @@ IF(WIN32)
     SET(HTTRAQT_BUILD_GLX_MODULE_DEFAULT OFF)
     SET(HTTRAQT_BUILD_OSX_MODULE_DEFAULT OFF)
     SET(HTTRAQT_BUILD_VIRTUAL_OFFSCREEN_MODULE_DEFAULT OFF)
-ENDIF(WIN32)
+ENDIF()
 
 IF(UNIX AND NOT APPLE)
     SET(HTTRAQT_BUILD_GLX_MODULE_DEFAULT OFF)
     SET(HTTRAQT_BUILD_OSX_MODULE_DEFAULT OFF)
     SET(HTTRAQT_BUILD_VIRTUAL_OFFSCREEN_MODULE_DEFAULT OFF)
-ENDIF(UNIX AND NOT APPLE)
+ENDIF()
 
 IF(APPLE)
     SET(HTTRAQT_BUILD_GLX_MODULE_DEFAULT OFF)
     SET(HTTRAQT_BUILD_OSX_MODULE_DEFAULT ON)
     SET(HTTRAQT_BUILD_VIRTUAL_OFFSCREEN_MODULE_DEFAULT OFF)
-ENDIF(APPLE)
+ENDIF()
 
 
 OPTION(HTTRAQT_ENABLE_SYMBOL_VISIBILITY "Minimize the number of symbols exported from shared libraries." ${HTTRAQT_ENABLE_SYMBOL_VISIBILITY_DEFAULT})
@@ -320,8 +319,8 @@ IF(WIN32)
     IF(NOT MSVC)
         SET(CMAKE_EXE_LINKER_FLAGS "-Wl,--enable-runtime-pseudo-reloc" CACHE STRING "" FORCE)
         SET(CMAKE_SHARED_LINKER_FLAGS "-Wl,--enable-runtime-pseudo-reloc -Wl,--export-all-symbols" CACHE STRING "" FORCE)
-    ENDIF(NOT MSVC)
-ENDIF(WIN32)
+    ENDIF()
+ENDIF()
 
 # Setup output directories ...
 SET(CMAKE_RUNTIME_OUTPUT_DIRECTORY ${HTTRAQT_BINARY_DIR}/bin)
@@ -329,9 +328,9 @@ SET(CMAKE_RUNTIME_OUTPUT_DIRECTORY ${HTTRAQT_BINARY_DIR}/bin)
 SET(HTTRAQT_LIBDIR lib) # Allows us to handle 64-bit libs if/when it becomes necessary.
 IF(WIN32)
     SET(CMAKE_LIBRARY_OUTPUT_DIRECTORY ${HTTRAQT_BINARY_DIR}/bin)
-ELSE(WIN32)
+ELSE()
     SET(CMAKE_LIBRARY_OUTPUT_DIRECTORY ${HTTRAQT_BINARY_DIR}/${HTTRAQT_LIBDIR})
-ENDIF(WIN32)
+ENDIF()
 
 # Setup a macro for compiling resources ...
 MACRO(HTTRAQT_COMPILE_RESOURCE OUTPUT INPUT RESOURCE_PATH)
