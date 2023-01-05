@@ -34,7 +34,7 @@ class optionsLog : public QWidget, private Ui::logForm
         Q_OBJECT
 
     public:
-        optionsLog(QWidget* parent = 0, Qt::WindowFlags fl = 0);
+        optionsLog(QWidget* parent = 0, Qt::WindowFlags fl = Qt::WindowType::Widget);
         ~optionsLog();
         /*$PUBLIC_FUNCTIONS$*/
     private:

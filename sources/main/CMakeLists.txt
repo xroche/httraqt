@@ -34,7 +34,6 @@ set(MAIN_HEADERS ${CMAKE_CURRENT_SOURCE_DIR}/includes/httraqt.h
                  ${CMAKE_CURRENT_SOURCE_DIR}/includes/StartTab.h
                 PARENT_SCOPE)
 
-
 set(MAIN_FORMS  ${CMAKE_CURRENT_SOURCE_DIR}/forms/AboutDialog.ui
                 ${CMAKE_CURRENT_SOURCE_DIR}/forms/buttonPanel.ui
                 ${CMAKE_CURRENT_SOURCE_DIR}/forms/ConfirmTab.ui

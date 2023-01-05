@@ -23,6 +23,7 @@
 
 #include <htsstrings.h>
 #include "includes/options.h"
+#include "../version.h"
 
 // init of static object
 QMap<QString, QVariant> cOptions::prOptions;
@@ -188,7 +189,11 @@ void cOptions::saveOptions(QSettings *s, bool gl)
             if ((*iopt).toFloat() >= 0) {
                 float fTmp = (*iopt).toFloat();
                 QString fTxt;
+#if USE_QT_VERSION == 6
+                fTxt = QString().asprintf("%6.4f", fTmp);
+#else
                 fTxt = QString().sprintf("%6.4f", fTmp);
+#endif
                 //qDebug() << "save" << (*iopt).name << fTxt;
                 s->setValue(iopt.key(), (qint64)( fTxt.toFloat() * 1024.0 * 1024.0));
             } else {
@@ -268,7 +273,11 @@ void cOptions::loadOptions(QSettings *s)
             if (iOk == true) {
                 if (tFloat >= 0) {
                     QString tTxt;
+#if USE_QT_VERSION == 6
+                    tTxt = QString().asprintf("%6.4f", tFloat / (1024.0 * 1024.0));
+#else
                     tTxt = QString().sprintf("%6.4f", tFloat / (1024.0 * 1024.0));
+#endif
                     tFloat = tTxt.toFloat();
                 }
 

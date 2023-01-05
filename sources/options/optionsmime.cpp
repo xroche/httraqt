@@ -71,12 +71,21 @@ void optionsMime::initTextPoints()
     };
 
     for (int i = 0; i < 8; i++) {
+#if USE_QT_VERSION == 6
+        *opts << (trWidgets) {
+            ident[i], -1, QString().asprintf("MIMEDefsExt%d", (i + 1)), COMBOBOX, ""
+        };
+        *opts << (trWidgets) {
+            mime[i], -1, QString().asprintf("MIMEDefsMime%d", (i + 1)), COMBOBOX, ""
+        };
+#else
         *opts << (trWidgets) {
             ident[i], -1, QString().sprintf("MIMEDefsExt%d", (i + 1)), COMBOBOX, ""
         };
         *opts << (trWidgets) {
             mime[i], -1, QString().sprintf("MIMEDefsMime%d", (i + 1)), COMBOBOX, ""
         };
+#endif
     }
 }
 

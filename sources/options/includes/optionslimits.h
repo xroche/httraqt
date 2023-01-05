@@ -33,7 +33,7 @@ class optionsLimits : public QWidget, private Ui::limitsForm
         Q_OBJECT
 
     public:
-        optionsLimits(QWidget* parent = 0, Qt::WindowFlags fl = 0);
+        optionsLimits(QWidget* parent = 0, Qt::WindowFlags fl = Qt::WindowType::Widget);
         ~optionsLimits();
         /*$PUBLIC_FUNCTIONS$*/
     private:

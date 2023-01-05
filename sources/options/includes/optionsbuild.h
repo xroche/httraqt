@@ -33,7 +33,7 @@ class optionsBuild : public QWidget, private Ui::buildForm
         Q_OBJECT
 
     public:
-        optionsBuild(QWidget* parent = 0, Qt::WindowFlags fl = 0);
+        optionsBuild(QWidget* parent = 0, Qt::WindowFlags fl = Qt::WindowType::Widget);
         ~optionsBuild();
         /*$PUBLIC_FUNCTIONS$*/
     private:

@@ -31,7 +31,7 @@ class buttonPanel: public QWidget, public Ui::buttonsForm, public cTranslator
 {
         Q_OBJECT
     public:
-        buttonPanel(QWidget *parent = 0, Qt::WindowFlags fl = 0);
+        buttonPanel(QWidget *parent = 0, Qt::WindowFlags fl = Qt::WindowType::Widget);
         void translateButtons();
         void onButtons(int n);
 

@@ -55,8 +55,11 @@ void AboutDialog::translateDialog()
     str2.replace("\n", "<br>");
 
     QString str4 = translate(_VISITPAGE);
-
+#if USE_QT_VERSION == 6
+    QString outStr = QString().asprintf(PROGRAM_FULL_NAME, HTTQTVERSION) + "<br>" + str2 + "<br><br>" + str4;
+#else
     QString outStr = QString().sprintf(PROGRAM_FULL_NAME, HTTQTVERSION) + "<br>" + str2 + "<br><br>" + str4;
+#endif
     outStr += "<br>HTTrack <a href=\"" + QString(HTTRACK_STR) + "\">" + QString(HTTRACK_STR) + "</a>";
     outStr += "<br>HTTraQt <a href=\"" + QString(HTTRAQT_STR) + "\">" + QString(HTTRAQT_STR) + "</a>";
 

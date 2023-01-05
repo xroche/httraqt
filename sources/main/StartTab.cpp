@@ -52,7 +52,11 @@ void StartTab::translateTab()
     }
 
     label01->setText(translate(_WELCOME));
+#if USE_QT_VERSION == 6
+    v = QString().asprintf("%s v.%s (%s)", PROGRAM_NAME, HTTQTVERSION, PROGRAM_DATE);
+#else
     v = QString().sprintf("%s v.%s (%s)", PROGRAM_NAME, HTTQTVERSION, PROGRAM_DATE);
+#endif
     l_version->setText(v);
 }
 

@@ -34,7 +34,7 @@ class optionsRulez : public QWidget, private Ui::rulezForm
         Q_OBJECT
 
     public:
-        optionsRulez(QWidget* parent = 0, Qt::WindowFlags fl = 0);
+        optionsRulez(QWidget* parent = 0, Qt::WindowFlags fl = Qt::WindowType::Widget);
         ~optionsRulez();
         /*$PUBLIC_FUNCTIONS$*/
 

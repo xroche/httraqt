@@ -1,16 +1,17 @@
 #!/bin/bash
 
-CPPCHCK=$(type -p astyle)
+CMD=`type -p astyle`
 
-if [ ! -f "$CPPCHCK" ]; then
+if [ ! -x "$CMD" ]; then
    # not found exit
    echo "please install astyle and restart this script"
-   exit 0
+   exit 1
 fi
 
-set -e
+ASTYLE2_VERSION="Artistic Style Version 2."
+ASTYLE3_VERSION="Artistic Style Version 3."
  
-export ARTISTIC_STYLE_OPTIONS="\
+ARTISTIC_STYLE_OPTIONS=" \
 --mode=c \
 --style=k&r \
 --indent=spaces=4 \
@@ -23,6 +24,21 @@ export ARTISTIC_STYLE_OPTIONS="\
 --add-brackets \
 --convert-tabs \
 --formatted \
---lineend=linux"
+--lineend=linux "
 
-astyle $ARTISTIC_STYLE_OPTIONS --suffix=none --recursive  "sources/*.cpp" "sources/*.h";
+if [[ "`$CMD --version 2>&1`" == ${ASTYLE3_VERSION}* ]]; then
+
+ARTISTIC_STYLE_OPTIONS="$ARTISTIC_STYLE_OPTIONS --pad-comma --add-braces"
+
+elif [[ "`$CMD --version 2>&1`" == ${ASTYLE2_VERSION}* ]]; then
+
+ARTISTIC_STYLE_OPTIONS="$ARTISTIC_STYLE_OPTIONS --add-brackets"
+
+else
+	echo "Requested version 2 or 3"
+	exit 2
+fi
+
+set -e
+
+$CMD $ARTISTIC_STYLE_OPTIONS --suffix=none --recursive  "sources/*.cpp" "sources/*.h"
