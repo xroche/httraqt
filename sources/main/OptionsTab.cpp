@@ -241,7 +241,11 @@ void OptionsTab::onURLList()
     label1286->setText(name);
 
     QTextStream in(&fileName);
+#if USE_QT_VERSION == 6
+    in.setEncoding(QStringConverter::Utf8);
+#else
     in.setCodec("UTF-8");
+#endif
 
     while (!in.atEnd()) {
         QString line = in.readLine();

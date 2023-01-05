@@ -554,7 +554,11 @@ bool cTranslator::loadTranslation(const QString fname)
     //     qDebug() << fname;
 
     QTextStream stream(&langFile);
+#if USE_QT_VERSION == 6
+    stream.setEncoding(QStringConverter::Utf8);
+#else
     stream.setCodec("UTF-8");
+#endif
 
     QString llEng = stream.readLine();
 
@@ -576,8 +580,13 @@ bool cTranslator::loadTranslation(const QString fname)
     while (!stream.atEnd()) {
         llEng = stream.readLine();
         llEng = convertString(llEng);
+#if USE_QT_VERSION == 6
+        QRegularExpression r = QRegularExpression("t[0-9]{3}=");
+#else
+        QRegExp r = QRegExp("t[0-9]{3}=");
+#endif
 
-        if (llEng.indexOf(QRegExp("t[0-9]{3}=")) == 0) {
+        if (llEng.indexOf(r) == 0) {
             int num, pos;
             QString str;
             pos = llEng.indexOf("=");

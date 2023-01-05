@@ -1,9 +1,9 @@
 #ifndef HTTVERSION_H
 #define HTTVERSION_H
 
-#define HTTQTVERSION  "1.4.10"
-#define PROGRAM_DATE  "16 Mär 2019"
+#define HTTQTVERSION  "1.4.11"
+#define PROGRAM_DATE  "05 Jan 2023"
 
-#define USE_QT_VERSION  5
+#define USE_QT_VERSION  6
 
 #endif

@@ -89,7 +89,7 @@ class OptionsDialog: public QDialog, public Ui::OptionsDialog, public cTranslato
 {
         Q_OBJECT
     public:
-        OptionsDialog(QWidget * parent = 0, Qt::WindowFlags f = 0);
+        OptionsDialog(QWidget * parent = 0, Qt::WindowFlags f = Qt::WindowType::Widget);
         ~OptionsDialog();
 
         void onSetDefOptions();

@@ -32,7 +32,7 @@ class ConfirmTab: public QWidget, public Ui::ConfirmTab, public cTranslator
 {
         Q_OBJECT
     public:
-        ConfirmTab(QWidget *parent = 0, Qt::WindowFlags fl = 0);
+        ConfirmTab(QWidget *parent = 0, Qt::WindowFlags fl = Qt::WindowType::Widget);
         void translateTab();
 
     protected:

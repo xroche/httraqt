@@ -30,7 +30,6 @@ set(OPT_HEADERS ${CMAKE_CURRENT_SOURCE_DIR}/includes/optionsbrowser.h
 		${CMAKE_CURRENT_SOURCE_DIR}/includes/optionsspider.h
                 PARENT_SCOPE)
 
-
 set(OPT_FORMS ${CMAKE_CURRENT_SOURCE_DIR}/forms/OptionsBrowser.ui
 	      ${CMAKE_CURRENT_SOURCE_DIR}/forms/OptionsBuild.ui
 	      ${CMAKE_CURRENT_SOURCE_DIR}/forms/BuildStringDialog.ui

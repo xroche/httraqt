@@ -18,9 +18,6 @@
  * License along with HTTraQt. If not, see  http://www.gnu.org/licenses    *
  ***************************************************************************/
 
-#include "../version.h"
-
-
 #include <QtGui>
 #include <QSystemTrayIcon>
 #include <QApplication>
@@ -29,7 +26,7 @@
 #include <QFileDialog>
 #include <QIcon>
 #include <QTreeView>
-#include <QSound>
+// #include <QSound>
 #include <QDBusInterface>
 
 #if USE_QT_VERSION == 5
@@ -149,11 +146,23 @@ bool readWIniFile(QIODevice &device, QSettings::SettingsMap &map)
 
             if ( ! key.isEmpty() ) {
                 if (val.length() > 0) {
+#if USE_QT_VERSION == 6
+
+                    if ( val.contains ( QRegularExpression ( "^[0-9]+$" ) ) ) {
+                        map.insert ( key, QVariant ( val ).toInt() );
+                    } else {
+                        map.insert ( key, QVariant ( val ).toString() );
+                    }
+
+#else
+
                     if ( val.contains ( QRegExp ( "^[0-9]+$" ) ) ) {
                         map.insert ( key, QVariant ( val ).toInt() );
                     } else {
                         map.insert ( key, QVariant ( val ).toString() );
                     }
+
+#endif
                 }
             }
         }
@@ -381,7 +390,11 @@ void HTTraQt::launch()
 
 void HTTraQt::refreshDirModel()
 {
+#if USE_QT_VERSION == 6
+    dModel.setRootPath(currentWorkDir);
+#else
     dModel.refresh();
+#endif
     statusBar()->showMessage("Update dir list", 1000);
 }
 
@@ -427,12 +440,19 @@ HTTraQt::HTTraQt(QWidget* parent, Qt::WindowFlags flags)
     mainicon->fill(Qt::transparent);
     QPainter painterIcon(mainicon);
     painterIcon.drawPixmap(25, 5, QPixmap(":/icons/pump.png"));
-
+#if USE_QT_VERSION == 6
+    programStyleSheet = QString().asprintf("font-size: %dpt", fontSize);
+#else
     programStyleSheet = QString().sprintf("font-size: %dpt", fontSize);
+#endif
 
     if ( fontSize == -1) {
         fontSize = sysFont.pixelSize();
+#if USE_QT_VERSION == 6
+        programStyleSheet = QString().asprintf("font-size: %dpx", fontSize);
+#else
         programStyleSheet = QString().sprintf("font-size: %dpx", fontSize);
+#endif
     }
 
     if (programStyleSheet.length() > 0) {
@@ -650,7 +670,11 @@ bool HTTraQt::rebuildWorkDirView()
 
     dirView->reset();
     dirView->setRootIndex(dModel.index(currentWorkDir));
+#if USE_QT_VERSION == 6
+    dModel.setRootPath(currentWorkDir);
+#else
     dModel.refresh();
+#endif
 
     // something in hts-cache?
     if (checkContinue(false) == false) {
@@ -1956,7 +1980,11 @@ bool HTTraQt::readLangDir()
 
         if (fLang.open(QIODevice::ReadOnly)) {      //wird eingelesen
             QTextStream stream(&fLang);
+#if USE_QT_VERSION == 6
+            stream.setEncoding(QStringConverter::Utf8);
+#else
             stream.setCodec("UTF-8");
+#endif
             QString line, nm;
 
             int lines = 0;
@@ -2028,7 +2056,7 @@ void HTTraQt::selectFontSize(QAction* mnu)
 
     lngStr = mnu->text();
     lngStr.remove(QChar('&'));
-    
+
     fontSize = lngStr.toInt();
 
     mnu->setChecked(true);
@@ -2036,11 +2064,23 @@ void HTTraQt::selectFontSize(QAction* mnu)
     int sz = sysFont.pointSize();
 
     // for lang menu and for fontsize menu
+#if USE_QT_VERSION == 6
+
+    if ( sz == -1) {
+        programStyleSheet = QString().asprintf("font-size: %dpx", fontSize);
+    } else {
+        programStyleSheet = QString().asprintf("font-size: %dpt", fontSize);
+    }
+
+#else
+
     if ( sz == -1) {
         programStyleSheet = QString().sprintf("font-size: %dpx", fontSize);
     } else {
         programStyleSheet = QString().sprintf("font-size: %dpt", fontSize);
     }
+
+#endif
 
     QString sSheet2 = QString("QMenu { %1; }").arg( programStyleSheet );
 
@@ -2094,7 +2134,11 @@ void HTTraQt::convertTranslateFiles()
 
         if (fLang.open(QIODevice::ReadOnly)) {      //wird eingelesen
             streamInput.setDevice(&fLang);
+#if USE_QT_VERSION == 6
+            streamInput.setEncoding(QStringConverter::Utf8);
+#else
             streamInput.setCodec("UTF-8");
+#endif
         } else {
             continue;
         }
@@ -2106,7 +2150,11 @@ void HTTraQt::convertTranslateFiles()
         if (langTrFile.open(QIODevice::WriteOnly)) {
             bool trBeg = false;
             QTextStream streamOutput(&langTrFile);
+#if USE_QT_VERSION == 6
+            streamInput.setEncoding(QStringConverter::Utf8);
+#else
             streamOutput.setCodec("UTF-8");
+#endif
 
             while (trBeg == false) {
                 QString line;
@@ -2134,7 +2182,11 @@ void HTTraQt::convertTranslateFiles()
                         ll.replace( "&", "&amp;");
                         ll.replace( ">", "&gt;");
                         ll.replace( "<", "&lt;");
+#if USE_QT_VERSION == 6
+                        streamOutput << QString().asprintf("t%03d=", i) << ll << "\r\n";
+#else
                         streamOutput << QString().sprintf("t%03d=", i) << ll << "\r\n";
+#endif
                     }
                 }
             }
@@ -2632,7 +2684,7 @@ void HTTraQt::setMainOptionsToGUI()
 
     (static_cast<OptionsTab*>(widgets[2]))->textEdit->setText(str);
 
-    str = (static_cast<OptionsTab*>(widgets[2]))->comb01;
+    str = translate((static_cast<OptionsTab*>(widgets[2]))->comb01);
     sList = str.split("\n");
 
     GetProfile("CurrentURLList", str);

@@ -33,7 +33,7 @@ class optionsBrowser : public QWidget, private Ui::browserForm
         Q_OBJECT
 
     public:
-        optionsBrowser(QWidget* parent = 0, Qt::WindowFlags fl = 0);
+        optionsBrowser(QWidget* parent = 0, Qt::WindowFlags fl = Qt::WindowType::Widget);
         ~optionsBrowser();
         /*$PUBLIC_FUNCTIONS$*/
     private:

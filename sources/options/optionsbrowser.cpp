@@ -107,12 +107,17 @@ optionsBrowser::optionsBrowser(QWidget* parent, Qt::WindowFlags fl)
 
     //     brws_list[5] << "Mozilla/4.05 [fr] (%s; I)";
     brws_list[5] << "Lynx/2.8rel.3 libwww-FM/2.14";
-
+#if USE_QT_VERSION == 6
+    brws_list[6] << "Mozilla/4.5 (compatible; HTTraQt 1.0x; %s)"
+                 << "HyperBrowser (%s)"
+                 //          << QString(PROGRAM_NAME + " " + PROGRAM_VERSION)
+                 << QString().asprintf(PROGRAM_FULL_NAME, HTTQTVERSION) + " (offline browser; web mirror utility)";
+#else
     brws_list[6] << "Mozilla/4.5 (compatible; HTTraQt 1.0x; %s)"
                  << "HyperBrowser (%s)"
                  //          << QString(PROGRAM_NAME + " " + PROGRAM_VERSION)
                  << QString().sprintf(PROGRAM_FULL_NAME, HTTQTVERSION) + " (offline browser; web mirror utility)";
-
+#endif
 
     //     selectOnCombo ( *label1053, brws_list, "UserID" );
 
@@ -149,7 +154,7 @@ optionsBrowser::optionsBrowser(QWidget* parent, Qt::WindowFlags fl)
     browserForm::label1053_2->insertItems(0, os);
 
     QStringList footer;
-    footer << "<!-- Mirrored from %s%s by HTTraQt Website Copier/1.x [Karbofos 2012-2017] %s -->"
+    footer << "<!-- Mirrored from %s%s by HTTraQt Website Copier/1.x [Karbofos 2012-2023] %s -->"
            << "<!-- Page mirrored from %s%s, file %s. Archive date: %s -->"
            << "<!-- Mirrored by HTTrack Website Copier/3.x [XR/YP'2000] -->"
            << "<!-- Mirrored from %s%s by HTTrack Website Copier/3.x [XR/YP'2000] -->"

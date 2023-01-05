@@ -20,12 +20,21 @@
 
 using namespace std;
 
+#include "../../version.h"
+
 #include <QMainWindow>
 #include <QWidget>
 #include <QCloseEvent>
 #include <QStringList>
 #include <QString>
+
+#if USE_QT_VERSION == 6
+#include <QFileSystemModel>
+#else
 #include <QDirModel>
+#endif
+
+
 #include <QPixmap>
 #include <QMessageBox>
 #include <QSystemTrayIcon>
@@ -142,12 +151,19 @@ class MessageBox: public cTranslator
 };
 
 
+#if USE_QT_VERSION == 6
+class DirModel : public QFileSystemModel
+{
+    public:
+        QVariant headerData ( int section, Qt::Orientation orientation, int role ) const;
+};
+#else
 class DirModel : public QDirModel
 {
     public:
         QVariant headerData ( int section, Qt::Orientation orientation, int role ) const;
 };
-
+#endif
 
 class MyThread : public QThread
 {
@@ -161,7 +177,7 @@ class HTTraQt: public QMainWindow, public Ui::MainWindow, public cTranslator, pu
         Q_OBJECT
 
     public:
-        HTTraQt(QWidget* parent = 0, Qt::WindowFlags flags = 0);
+        HTTraQt(QWidget* parent = 0, Qt::WindowFlags flags = Qt::WindowType::Widget);
         ~HTTraQt();
         bool rebuildWorkDirView();
         void activatePage(int pagenum);

@@ -206,11 +206,23 @@ void ProgressTab::inProcessRefresh()
 
     l_process->setText(translate(_INPROGRESS) + " " + parent->currentProject);
 
+#if USE_QT_VERSION == 6
+
+    if (parent->SInfo.stat_back) {
+        lnk.asprintf("%d/%d (+%d)", parent->SInfo.lien_n, parent->SInfo.lien_tot - 1, parent->SInfo.stat_back);
+    } else {
+        lnk.asprintf("%d/%d", parent->SInfo.lien_n, parent->SInfo.lien_tot - 1);
+    }
+
+#else
+
     if (parent->SInfo.stat_back) {
         lnk.sprintf("%d/%d (+%d)", parent->SInfo.lien_n, parent->SInfo.lien_tot - 1, parent->SInfo.stat_back);
     } else {
         lnk.sprintf("%d/%d", parent->SInfo.lien_n, parent->SInfo.lien_tot - 1);
     }
+
+#endif
 
     bool isIconic = parent->trayIcon->isVisible();
 
@@ -273,6 +285,17 @@ void ProgressTab::inProcessRefresh()
         }
 
         float mbytes = parent->SInfo.stat_bytes / (1024.0 * 1024.0);
+#if USE_QT_VERSION == 6
+
+        if (mbytes > 1.0 && mbytes < 1024.0) {
+            i0->setText(QString().asprintf("%.2f MB", mbytes));       // bytes
+        } else if (mbytes > 1024.0) {
+            i0->setText(QString().asprintf("%.4f GB", mbytes / 1024.0));     // bytes
+        } else {
+            i0->setText(QString::number(parent->SInfo.stat_bytes));
+        }
+
+#else
 
         if (mbytes > 1.0 && mbytes < 1024.0) {
             i0->setText(QString().sprintf("%.2f MB", mbytes));       // bytes
@@ -282,6 +305,7 @@ void ProgressTab::inProcessRefresh()
             i0->setText(QString::number(parent->SInfo.stat_bytes));
         }
 
+#endif
         i2->setText(lnk);    // scanned
 
         if (parent->SInfo.stat_nsocket > 0 /*&& parent->SInfo.stat_nsocket < 32*/) {
@@ -297,8 +321,11 @@ void ProgressTab::inProcessRefresh()
             parent->SInfo.rate = 0;
         }
 
+#if USE_QT_VERSION == 6
+        st.asprintf("%d (%d)", parent->SInfo.irate, parent->SInfo.rate);
+#else
         st.sprintf("%d (%d)", parent->SInfo.irate, parent->SInfo.rate);
-
+#endif
         i4->setText(st);    // rate
 
         i5->setText(QString::number(parent->SInfo.stat_errors));
@@ -312,12 +339,23 @@ void ProgressTab::inProcessRefresh()
             pc = (int)((parent->SInfo.stat_updated * 100) / (parent->SInfo.stat_written));
         }
 
+#if USE_QT_VERSION == 6
+
+        if (pc) {
+            tempo.asprintf("%d (%d%%)", parent->SInfo.stat_updated, pc);
+        } else {
+            tempo.asprintf("%d", parent->SInfo.stat_updated);
+        }
+
+#else
+
         if (pc) {
             tempo.sprintf("%d (%d%%)", parent->SInfo.stat_updated, pc);
         } else {
             tempo.sprintf("%d", parent->SInfo.stat_updated);
         }
 
+#endif
         i7->setText(tempo);
 
         //         for (int j = 0; j < NStatsBuffer; j++) {
@@ -337,6 +375,19 @@ void ProgressTab::inProcessRefresh()
                         QLabel *tsize = (QLabel*) progressSheet->cellWidget(i, SIZE_COLUMN);
                         qint64 sz = parent->StatsBuffer[i].sizeTotal;
                         QString s;
+#if USE_QT_VERSION == 6
+
+                        if (sz < 1e3) { // bytes
+                            s.asprintf("%4.1f B", (float)sz);
+                        } else if ((sz >= 1000) && (sz < 1e6)) { // kBytes
+                            s.asprintf("%4.1f kB", (float)(sz / 1024.0));
+                        } else if ((sz >= 1e6) && (sz < 1e9)) { // kBytes
+                            s.asprintf("%4.1f MB", (float)(sz / (1024.0 * 1024.0)));
+                        } else { // mbytes
+                            s.asprintf("%4.1f GB", (float)(sz / (1024.0 * 1024.0 * 1024.0)));
+                        }
+
+#else
 
                         if (sz < 1e3) { // bytes
                             s.sprintf("%4.1f B", (float)sz);
@@ -347,6 +398,8 @@ void ProgressTab::inProcessRefresh()
                         } else { // mbytes
                             s.sprintf("%4.1f GB", (float)(sz / (1024.0 * 1024.0 * 1024.0)));
                         }
+
+#endif
 
                         if (s.length() > 0) {
                             tsize->setText(s);
@@ -472,6 +525,17 @@ void ProgressTab::inProcessRefresh()
         }
 
         ti->setText(translate(_WAITSPECHOUR));
+#if USE_QT_VERSION == 6
+
+        if (isIconic == true /*&& ( !this_CSplitterFrame->iconifie )*/) {    // minimise mais pas en icone
+            info.asprintf("[%d s]", parent->SInfo.stat_time);
+            parent->trayIcon->setToolTip(info);
+        } else {
+            info =  translate(_MIRRWAIT);
+            info.replace("%d", QString::number(parent->SInfo.stat_time));
+        }
+
+#else
 
         if (isIconic == true /*&& ( !this_CSplitterFrame->iconifie )*/) {    // minimise mais pas en icone
             info.sprintf("[%d s]", parent->SInfo.stat_time);
@@ -480,12 +544,23 @@ void ProgressTab::inProcessRefresh()
             info =  translate(_MIRRWAIT);
             info.replace("%d", QString::number(parent->SInfo.stat_time));
         }
+
+#endif
     } else {
         if (isIconic == true ) {    // iconmodus
             info = QString("[" +  lnk + "]");
             parent->trayIcon->setToolTip(info);
         } else {
             QString byteb;
+#if USE_QT_VERSION == 6
+
+            if (parent->SInfo.stat_bytes > (1024.0 * 1024.0)) {
+                byteb = QString().asprintf("%.2f MB", parent->SInfo.stat_bytes / (1024.0 * 1024.0));     // bytes
+            } else {
+                byteb = QString().asprintf("%d B", parent->SInfo.stat_bytes);
+            }
+
+#else
 
             if (parent->SInfo.stat_bytes > (1024.0 * 1024.0)) {
                 byteb = QString().sprintf("%.2f MB", parent->SInfo.stat_bytes / (1024.0 * 1024.0));     // bytes
@@ -493,6 +568,7 @@ void ProgressTab::inProcessRefresh()
                 byteb = QString().sprintf("%d B", parent->SInfo.stat_bytes);
             }
 
+#endif
             info = translate(_MIRRINPROGRESS);
 
             if (byteb.length() > 0) {

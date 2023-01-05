@@ -34,7 +34,7 @@ class optionsMime : public QWidget, private Ui::mimeForm
         Q_OBJECT
 
     public:
-        optionsMime(QWidget* parent = 0, Qt::WindowFlags fl = 0);
+        optionsMime(QWidget* parent = 0, Qt::WindowFlags fl = Qt::WindowType::Widget);
         ~optionsMime();
         /*$PUBLIC_FUNCTIONS$*/
     private:

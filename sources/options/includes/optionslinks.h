@@ -33,7 +33,7 @@ class optionsLinks : public QWidget, private Ui::linksForm
         Q_OBJECT
 
     public:
-        optionsLinks(QWidget* parent = 0, Qt::WindowFlags fl = 0);
+        optionsLinks(QWidget* parent = 0, Qt::WindowFlags fl = Qt::WindowType::Widget);
         ~optionsLinks();
         /*$PUBLIC_FUNCTIONS$*/
     private:
