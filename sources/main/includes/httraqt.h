@@ -212,7 +212,6 @@ class HTTraQt: public QMainWindow, public Ui::MainWindow, public cTranslator, pu
         void displayOutputMsg();
         void displayProgressMsg();
         void processFinished(int exitCode, QProcess::ExitStatus exitStatus);
-        bool treeItemClicked(const QModelIndex &m);
         //         void resizeTabs(QResizeEvent* re);
         void refreshDirModel();
 
