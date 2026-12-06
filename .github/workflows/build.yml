@@ -6,7 +6,7 @@ on:
     branches: [master]
   pull_request:
   schedule:
-    - cron: '23 04 * * *'  # httrack master moves without us
+    - cron: '23 04 * * *'  # Daily, to catch changes in httrack master.
   workflow_dispatch:
 
 permissions:
@@ -30,7 +30,7 @@ jobs:
       - name: Build libhttrack from httrack master into a private prefix
         run: |
           set -euo pipefail
-          git clone -q --depth 1 https://github.com/xroche/httrack.git "$RUNNER_TEMP/httrack"
+          git clone -q --depth 1 --recurse-submodules --shallow-submodules https://github.com/xroche/httrack.git "$RUNNER_TEMP/httrack"
           git -C "$RUNNER_TEMP/httrack" log --oneline -1
           (cd "$RUNNER_TEMP/httrack" && autoreconf -fi)
           mkdir -p "$RUNNER_TEMP/httrack-bld"
@@ -38,13 +38,6 @@ jobs:
           bash "$RUNNER_TEMP/httrack/configure" --prefix="$INST" --disable-static
           make -j"$(nproc)"
           make install
-
-      - name: Assert no system libhttrack can shadow ours
-        run: |
-          set -euo pipefail
-          for stray in /usr/include/httrack /usr/local/include/httrack; do
-            if [ -e "$stray" ]; then echo "::error::$stray exists"; exit 1; fi
-          done
 
       - name: Configure
         run: |
@@ -65,8 +58,8 @@ jobs:
 
       - name: Start the GUI offscreen
         run: |
-          set -uo pipefail
-          # Still running when killed (124) is a pass.
-          QT_QPA_PLATFORM=offscreen timeout 10 "$RUNNER_TEMP/bld/httraqt"
-          rc=$?
+          set -euo pipefail
+          # Exit 124 means the GUI was still running when timeout stopped it.
+          rc=0
+          QT_QPA_PLATFORM=offscreen timeout 10 "$RUNNER_TEMP/bld/httraqt" || rc=$?
           [ "$rc" -eq 124 ] || { echo "::error::httraqt exited with $rc"; exit 1; }

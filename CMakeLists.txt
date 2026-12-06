@@ -1,4 +1,4 @@
-# 3.18 for the ALIAS of an imported target in FindHttrack.cmake.
+# FindHttrack.cmake aliases an imported target, which needs 3.18.
 CMAKE_MINIMUM_REQUIRED(VERSION 3.18)
 PROJECT(httraqt)
 
@@ -74,7 +74,7 @@ SET(APP_RESOURCES  "${PROJECT_SOURCE_DIR}/sources/httraqt.qrc")
 MESSAGE("-- Version info: ${HTTRAQT_VERSION}") 
 SET(VERSION ${HTTRAQT_VERSION})
 
-# Honors SOURCE_DATE_EPOCH, for reproducible builds.
+# STRING(TIMESTAMP) honors SOURCE_DATE_EPOCH and ignores the locale.
 STRING(TIMESTAMP BUILD_DATE "%d %b %Y" UTC)
 
 MESSAGE("-- Version build date: ${BUILD_DATE}")

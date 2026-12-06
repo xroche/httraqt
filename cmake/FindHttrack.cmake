@@ -1,6 +1,4 @@
-# Defines the target Httrack::httrack. Point PKG_CONFIG_PATH at a private libhttrack to build against it.
-SET(HTTRAQT_HTTRACK_FOUND 0)
-
+# Defines Httrack::httrack. Set PKG_CONFIG_PATH to use a private libhttrack.
 FIND_PACKAGE(PkgConfig QUIET)
 IF(PKG_CONFIG_FOUND)
     PKG_CHECK_MODULES(HTTRACK QUIET IMPORTED_TARGET libhttrack)
@@ -10,15 +8,19 @@ IF(HTTRACK_FOUND)
     ADD_LIBRARY(Httrack::httrack ALIAS PkgConfig::HTTRACK)
     SET(HTTRACK_INCLUDES_DIR "${HTTRACK_INCLUDEDIR}/httrack/")
 ELSE()
-    # Old libhttrack without a .pc file.
-    FIND_PATH(HTTRACK_INCLUDES_DIR httrack-library.h
-        PATHS /usr/include/httrack /usr/local/include/httrack)
-    FIND_LIBRARY(HTTRACK_LIBRARY NAMES httrack libhttrack.lib
-        PATHS /usr/local/lib /usr/lib)
-    IF(NOT HTTRACK_INCLUDES_DIR OR NOT HTTRACK_LIBRARY)
+    # Fallback for a libhttrack without a .pc file. Headers and library come from one prefix.
+    FIND_PATH(HTTRACK_INCLUDE_ROOT httrack/httrack-library.h
+        PATHS /usr/include /usr/local/include)
+    IF(HTTRACK_INCLUDE_ROOT)
+        GET_FILENAME_COMPONENT(HTTRACK_PREFIX "${HTTRACK_INCLUDE_ROOT}" DIRECTORY)
+        FIND_LIBRARY(HTTRACK_LIBRARY NAMES httrack
+            HINTS "${HTTRACK_PREFIX}/lib/${CMAKE_LIBRARY_ARCHITECTURE}" "${HTTRACK_PREFIX}/lib"
+            NO_DEFAULT_PATH)
+    ENDIF()
+    IF(NOT HTTRACK_INCLUDE_ROOT OR NOT HTTRACK_LIBRARY)
         MESSAGE(FATAL_ERROR "libhttrack not found: install libhttrack-dev, or set PKG_CONFIG_PATH")
     ENDIF()
-    SET(HTTRACK_INCLUDES_DIR "${HTTRACK_INCLUDES_DIR}/")
+    SET(HTTRACK_INCLUDES_DIR "${HTTRACK_INCLUDE_ROOT}/httrack/")
     ADD_LIBRARY(Httrack::httrack INTERFACE IMPORTED)
     SET_TARGET_PROPERTIES(Httrack::httrack PROPERTIES
         INTERFACE_INCLUDE_DIRECTORIES "${HTTRACK_INCLUDES_DIR}"
