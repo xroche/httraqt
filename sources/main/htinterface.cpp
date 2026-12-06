@@ -142,18 +142,6 @@ void __cdecl wrapper_filesave2(t_hts_callbackarg* carg, httrackp *opt, const cha
 // }
 
 
-void *pth_showlog(void *threadid)
-{
-    char commande[1024] ;
-    //     sprintf(commande, "kwrite %s/%s/hts-log.txt &\n",
-    //             kMirrorViewGlobal->project->s_project.gene_projectPath,
-    //             kMirrorViewGlobal->project->s_project.gene_projectName);
-    //     printf(commande);
-    //     system(commande);
-    //     pthread_exit(NULL);
-}
-
-
 int __cdecl wrapper_linkdetected(t_hts_callbackarg * carg, httrackp * opt,
                                  char *link)
 {

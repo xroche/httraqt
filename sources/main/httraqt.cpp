@@ -280,6 +280,8 @@ QVariant DirModel::headerData ( int section, Qt::Orientation orientation, int ro
                 return QVariant();
         }
     }
+
+    return QVariant();
 }
 
 
@@ -526,9 +528,6 @@ HTTraQt::HTTraQt(QWidget* parent, Qt::WindowFlags flags)
     dirView->setIndentation(20);
     dirView->setSortingEnabled(true);
 
-    connect(dirView, SIGNAL(expanded(const QModelIndex &)), this, SLOT(treeItemClicked(const QModelIndex &)));
-    connect(dirView, SIGNAL(collapsed(const QModelIndex &)), this, SLOT(treeItemClicked(const QModelIndex &)));
-
     initOptions();
 
     readSettings(true); // global settings
@@ -643,12 +642,6 @@ void HTTraQt::threadFinished(void)
     }
 }
 
-
-//
-bool HTTraQt::treeItemClicked(const QModelIndex &m)
-{
-    //     dirView->resizeColumnToContents(0);
-}
 
 
 // true if new project
