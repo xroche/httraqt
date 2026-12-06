@@ -23,7 +23,7 @@
 
 #include "includes/httraqt.h"
 #include "includes/AboutDialog.h"
-#include "../version.h"
+#include "version.h"
 
 
 AboutDialog::AboutDialog(QWidget *parent, Qt::WindowFlags fl)

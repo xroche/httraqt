@@ -22,7 +22,7 @@
 
 #include "includes/StartTab.h"
 #include "includes/httraqt.h"
-#include "../version.h"
+#include "version.h"
 
 
 StartTab::StartTab(QWidget *parent, Qt::WindowFlags fl)

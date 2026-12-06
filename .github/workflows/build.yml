@@ -1,0 +1,65 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+name: Build
+
+on:
+  push:
+    branches: [master]
+  pull_request:
+  schedule:
+    - cron: '23 04 * * *'  # Daily, to catch changes in httrack master.
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Install build dependencies
+        run: |
+          echo "INST=$RUNNER_TEMP/httrack-inst" >> "$GITHUB_ENV"
+          sudo apt-get update || true
+          sudo apt-get install -y --no-install-recommends \
+            build-essential autoconf automake libtool autoconf-archive \
+            zlib1g-dev libssl-dev libbrotli-dev libzstd-dev \
+            cmake pkg-config qt6-base-dev qt6-multimedia-dev
+
+      - name: Build libhttrack from httrack master into a private prefix
+        run: |
+          set -euo pipefail
+          git clone -q --depth 1 --recurse-submodules --shallow-submodules https://github.com/xroche/httrack.git "$RUNNER_TEMP/httrack"
+          git -C "$RUNNER_TEMP/httrack" log --oneline -1
+          (cd "$RUNNER_TEMP/httrack" && autoreconf -fi)
+          mkdir -p "$RUNNER_TEMP/httrack-bld"
+          cd "$RUNNER_TEMP/httrack-bld"
+          bash "$RUNNER_TEMP/httrack/configure" --prefix="$INST" --disable-static
+          make -j"$(nproc)"
+          make install
+
+      - name: Configure
+        run: |
+          set -euo pipefail
+          # FindHttrack.cmake prints its header path on stderr.
+          PKG_CONFIG_PATH="$INST/lib/pkgconfig" \
+            cmake -S . -B "$RUNNER_TEMP/bld" 2>&1 | tee "$RUNNER_TEMP/cmake.log"
+          grep -qF "httrack header directory found: $INST/include/httrack/" "$RUNNER_TEMP/cmake.log"
+
+      - name: Build
+        run: cmake --build "$RUNNER_TEMP/bld" -j"$(nproc)"
+
+      - name: Assert it linked against our libhttrack
+        run: |
+          set -euo pipefail
+          ldd "$RUNNER_TEMP/bld/httraqt" | grep -E "libhttrack\.so.* => $INST/lib/" \
+            || { ldd "$RUNNER_TEMP/bld/httraqt"; exit 1; }
+
+      - name: Start the GUI offscreen
+        run: |
+          set -euo pipefail
+          # Exit 124 means the GUI was still running when timeout stopped it.
+          rc=0
+          QT_QPA_PLATFORM=offscreen timeout 10 "$RUNNER_TEMP/bld/httraqt" || rc=$?
+          [ "$rc" -eq 124 ] || { echo "::error::httraqt exited with $rc"; exit 1; }

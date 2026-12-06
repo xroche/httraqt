@@ -20,7 +20,7 @@
 
 using namespace std;
 
-#include "../../version.h"
+#include "version.h"
 
 #include <QMainWindow>
 #include <QWidget>
