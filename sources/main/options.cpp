@@ -1002,7 +1002,7 @@ QString cOptions::cmdArgumentsOptions(int num)
 
     if (st.length() > 0) {
         GetProfile("ProxyPort", n);
-        cmdOpt += (" -P " + st + ":" + QString::number(n) + " ");
+        cmdOpt += (" -P " + quoteCommandArg(st + ":" + QString::number(n)) + " ");
     }
 
     // lang iso
