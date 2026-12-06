@@ -50,6 +50,9 @@ jobs:
       - name: Build
         run: cmake --build "$RUNNER_TEMP/bld" -j"$(nproc)"
 
+      - name: Run the tests
+        run: ctest --test-dir "$RUNNER_TEMP/bld" --output-on-failure
+
       - name: Assert it linked against our libhttrack
         run: |
           set -euo pipefail

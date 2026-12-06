@@ -23,6 +23,7 @@
 
 #include <htsstrings.h>
 #include "includes/options.h"
+#include "includes/cmdquote.h"
 #include "version.h"
 
 // init of static object
@@ -570,7 +571,7 @@ QString cOptions::cmdArgumentsOptions(int num)
     }
 
     if (urllist.length() > 0) {
-        cmdOpt += (" -%L \"" + urllist + "\" ");
+        cmdOpt += (" -%L " + quoteCommandArg(urllist) + " ");
     }
 
     GetProfile("Depth", n);
@@ -728,7 +729,7 @@ QString cOptions::cmdArgumentsOptions(int num)
 
         if (n == 14) {   // i.O.
             GetProfile("BuildString", st);
-            bld = ("-N \"" + st + "\"");
+            bld = ("-N " + quoteCommandArg(st));
             //             cmdOpt += bld;
         } else {
             if (n >= 0 && n <= 5) {
@@ -988,14 +989,13 @@ QString cOptions::cmdArgumentsOptions(int num)
         }
 
         // qDebug() << "cmd" << st;
-        cmdOpt += (" -F \"" + st + "\" ");
+        cmdOpt += (" -F " + quoteCommandArg(st) + " ");
     }
 
     GetProfile("Footer", st);
 
     if (st.length() > 0) {
-        QString stTmp = st;
-        cmdOpt += (" -%F \"" + stTmp + "\" ");
+        cmdOpt += (" -%F " + quoteCommandArg(st) + " ");
     }
 
     GetProfile("Proxy", st);
@@ -1009,13 +1009,11 @@ QString cOptions::cmdArgumentsOptions(int num)
     QString lng_iso = selectedLang;//translate("LANGUAGE_ISO");
 
     if (lng_iso.length() > 0) {
-        cmdOpt +=  " -%l \"" + lng_iso;
-
         if (lng_iso != "en") {
-            cmdOpt += ",en";
+            lng_iso += ",en";
         }
 
-        cmdOpt += "\" ";
+        cmdOpt += " -%l " + quoteCommandArg(lng_iso) + " ";
     }
 
     // end of lang
@@ -1026,7 +1024,7 @@ QString cOptions::cmdArgumentsOptions(int num)
     }
 
     if (currentProject.length() > 0) {
-        cmdOpt += " -O \"" + currentWorkDir + "/" + currentProject + "/\" ";
+        cmdOpt += " -O " + quoteCommandArg(currentWorkDir + "/" + currentProject + "/") + " ";
     }
 
     GetProfile("WildCardFilters", st);
