@@ -21,7 +21,7 @@
 #include <QApplication>
 #include <QtGui>
 #include "includes/httraqt.h"
-#include "../version.h"
+#include "version.h"
 
 
 int main(int argc, char *argv[])

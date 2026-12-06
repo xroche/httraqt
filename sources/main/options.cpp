@@ -23,7 +23,7 @@
 
 #include <htsstrings.h>
 #include "includes/options.h"
-#include "../version.h"
+#include "version.h"
 
 // init of static object
 QMap<QString, QVariant> cOptions::prOptions;

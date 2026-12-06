@@ -24,7 +24,7 @@
 
 
 #include "includes/NewProjTab.h"
-#include "../version.h"
+#include "version.h"
 
 
 NewProjTab::NewProjTab(QWidget* parent, Qt::WindowFlags fl)

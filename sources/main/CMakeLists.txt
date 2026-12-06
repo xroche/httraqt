@@ -25,7 +25,6 @@ set(MAIN_HEADERS ${CMAKE_CURRENT_SOURCE_DIR}/includes/httraqt.h
                  ${CMAKE_CURRENT_SOURCE_DIR}/includes/AboutDialog.h
                  ${CMAKE_CURRENT_SOURCE_DIR}/includes/buttonPanel.h
                  ${CMAKE_CURRENT_SOURCE_DIR}/includes/FinalTab.h
-                 ${CMAKE_CURRENT_SOURCE_DIR}/../version.h
                  ${CMAKE_CURRENT_SOURCE_DIR}/includes/InsertUrlDialog.h
                  ${CMAKE_CURRENT_SOURCE_DIR}/includes/NewProjTab.h
                  ${CMAKE_CURRENT_SOURCE_DIR}/includes/ProgressTab.h

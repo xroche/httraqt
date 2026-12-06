@@ -23,7 +23,7 @@
 #include "includes/OptionsDialog.h"
 #include "includes/optionsbrowser.h"
 #include "../main/includes/httraqt.h"
-#include "../version.h"
+#include "version.h"
 
 
 optionsBrowser::optionsBrowser(QWidget* parent, Qt::WindowFlags fl)

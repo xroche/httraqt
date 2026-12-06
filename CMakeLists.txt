@@ -74,17 +74,14 @@ SET(APP_RESOURCES  "${PROJECT_SOURCE_DIR}/sources/httraqt.qrc")
 MESSAGE("-- Version info: ${HTTRAQT_VERSION}") 
 SET(VERSION ${HTTRAQT_VERSION})
 
-EXECUTE_PROCESS (
-      COMMAND date +"%d %b %Y"
-      COMMAND sed -e "s/\"//g"
-      OUTPUT_VARIABLE BUILD_DATE
-      OUTPUT_STRIP_TRAILING_WHITESPACE)
+# Honors SOURCE_DATE_EPOCH, for reproducible builds.
+STRING(TIMESTAMP BUILD_DATE "%d %b %Y" UTC)
 
 MESSAGE("-- Version build date: ${BUILD_DATE}")
 
 configure_file (
   "${PROJECT_SOURCE_DIR}/sources/version.h.in"
-  "${PROJECT_SOURCE_DIR}/sources/version.h" )
+  "${CMAKE_CURRENT_BINARY_DIR}/version.h" )
 
 # 
 SET(HTTRAQT_PACKAGE httraqt)
