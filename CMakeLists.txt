@@ -1,9 +1,6 @@
+# 3.18 for the ALIAS of an imported target in FindHttrack.cmake.
+CMAKE_MINIMUM_REQUIRED(VERSION 3.18)
 PROJECT(httraqt)
-
-# Configure CMake ...
-CMAKE_MINIMUM_REQUIRED(VERSION 2.8 FATAL_ERROR)
-#CMAKE_POLICY(SET CMP0003 OLD)
-#CMAKE_POLICY(SET CMP0015 OLD)
 
 # Qt versions to set: 4, 5, 6
 SET(USE_QT_VERSION 6)
