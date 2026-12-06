@@ -142,8 +142,6 @@ void __cdecl wrapper_filesave2(t_hts_callbackarg* carg, httrackp *opt, const cha
 // }
 
 
-
-
 int __cdecl wrapper_linkdetected(t_hts_callbackarg * carg, httrackp * opt,
                                  char *link)
 {

@@ -528,7 +528,6 @@ HTTraQt::HTTraQt(QWidget* parent, Qt::WindowFlags flags)
     dirView->setIndentation(20);
     dirView->setSortingEnabled(true);
 
-
     initOptions();
 
     readSettings(true); // global settings
