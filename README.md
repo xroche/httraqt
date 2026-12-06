@@ -1,0 +1,24 @@
+# HTTraQt
+
+HTTraQt is a Qt desktop GUI for [HTTrack](https://www.httrack.com), the website copier. Eduard Kalinowski wrote it and published it on [SourceForge](https://sourceforge.net/projects/httraqt/).
+
+This repository is the maintained continuation of his project. The SourceForge tree has had no commits since January 2023. We could not reach its author, so the HTTrack project now looks after it here. The full upstream history is kept. If Eduard wants the project back, we will hand it over.
+
+## Building
+
+You need a C++17 compiler, CMake, Qt 6 (Widgets, Multimedia, DBus) and the HTTrack development headers (`libhttrack-dev` on Debian and Ubuntu).
+
+```
+cmake -S . -B build -DCMAKE_POLICY_VERSION_MINIMUM=3.5
+cmake --build build
+```
+
+The `-DCMAKE_POLICY_VERSION_MINIMUM` option is needed with CMake 4 until the minimum version in `CMakeLists.txt` is raised. The older notes in [README](README) still describe the packaging targets.
+
+## Reporting bugs
+
+Open an issue in this repository. A bug in the crawl itself, rather than in the GUI, belongs to [HTTrack](https://github.com/xroche/httrack/issues).
+
+## License
+
+GPL version 3 only, see [LICENSE](LICENSE). The files Eduard Kalinowski wrote keep his copyright notices.
