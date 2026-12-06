@@ -18,6 +18,7 @@
  * License along with HTTraQt. If not, see  http://www.gnu.org/licenses    *
  ***************************************************************************/
 
+#include <utility>
 #include <QDir>
 #include <QDebug>
 
@@ -215,14 +216,27 @@ void cOptions::saveOptions(QSettings *s, bool gl)
 
 
 
-// modif RX 10/10/98 pour gestion des , et des tabs
+// Collapse whitespace between arguments, but keep quoted values such as paths intact.
 void cOptions::StripControls(QString &st)
 {
-    //     st.replace(0x09, " ");
-    //     st.replace(0x0a, " ");
-    //     st.replace(0x0d, " ");
-    st.simplified();
-    //     st.replace("  ", " ");
+    QString out;
+    bool quoted = false;
+
+    for (const QChar c : std::as_const(st)) {
+        if (c == QLatin1Char('"')) {
+            quoted = !quoted;
+        } else if (!quoted && c.isSpace()) {
+            if (!out.isEmpty() && !out.endsWith(QLatin1Char(' '))) {
+                out += QLatin1Char(' ');
+            }
+
+            continue;
+        }
+
+        out += c;
+    }
+
+    st = out.trimmed();
 }
 
 
@@ -568,8 +582,7 @@ QString cOptions::cmdArgumentsOptions(int num)
 
     QString url, urllist;
     GetProfile("CurrentUrl", url);
-    url.replace("\n", " ");
-    url.simplified();
+    url = url.simplified();
 
     GetProfile("CurrentURLList", urllist);
 
