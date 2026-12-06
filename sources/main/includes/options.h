@@ -81,7 +81,6 @@ class cOptions
         QString currentAppDir;
 
     private:
-        void StripControls(QString &st);
         void profile_code(QString &from);
         void profile_decode(QString &from);
 };
