@@ -259,6 +259,12 @@ ENDIF()
 
 IF(${USE_QT_VERSION} MATCHES "6")
     TARGET_LINK_LIBRARIES(${CMAKE_PROJECT_NAME} ${Qt6Widgets_LIBRARIES} ${Qt6DBus_LIBRARIES} Httrack::httrack)
+
+    ENABLE_TESTING()
+    ADD_EXECUTABLE(cmdquote_test tests/cmdquote_test.cpp)
+    TARGET_LINK_LIBRARIES(cmdquote_test Qt6::Core Httrack::httrack)
+    ADD_TEST(NAME cmdquote COMMAND cmdquote_test)
+    SET_TESTS_PROPERTIES(cmdquote PROPERTIES SKIP_RETURN_CODE 77)
 ENDIF()
 
 ADD_CUSTOM_TARGET (tags

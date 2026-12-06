@@ -626,6 +626,7 @@ int __cdecl wrapper_loop(t_hts_callbackarg* carg, httrackp *opt, lien_back* back
 }
 
 
+#ifndef HTTRACK_VERSION_NUMBER
 char* next_token(char* p, int flag)
 {
     int detect = 0;
@@ -676,6 +677,7 @@ char* next_token(char* p, int flag)
 
     return p;
 }
+#endif
 
 
 void httraq_main()
@@ -729,8 +731,17 @@ void httraq_main()
         CHAIN_FUNCTION(mainWidget->global_opt, receivehead, wrapper_receiveheader, NULL);
 
         string cmdPar = mainWidget->cmdOpt.toStdString();
-        //         qDebug() << mainWidget->cmdOpt;
-        // couper en morceaux
+#ifdef HTTRACK_VERSION_NUMBER
+        int argc = 0;
+        char **argv = hts_split_command("httraqt", cmdPar.c_str(), &argc);
+
+        if (argv != NULL) {
+            r = hts_main2(argc, argv, mainWidget->global_opt);
+            hts_free(argv);
+        }
+
+        sleep(1);
+#else
         char **argv;
         int argvAlloc = 1024;
         int argc = 1;
@@ -765,6 +776,7 @@ void httraq_main()
 
         sleep(1);
         free(argv);
+#endif
     }
     // qDebug() << "termine after hts_main2";
     mainWidget->termine = 1;

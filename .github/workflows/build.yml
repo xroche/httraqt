@@ -15,6 +15,11 @@ permissions:
 jobs:
   build:
     runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        # The latest httrack release and httrack master are both supported.
+        httrack-ref: [master, 3.52.0]
     steps:
       - uses: actions/checkout@v7
 
@@ -27,10 +32,10 @@ jobs:
             zlib1g-dev libssl-dev libbrotli-dev libzstd-dev \
             cmake pkg-config qt6-base-dev qt6-multimedia-dev
 
-      - name: Build libhttrack from httrack master into a private prefix
+      - name: Build libhttrack ${{ matrix.httrack-ref }} into a private prefix
         run: |
           set -euo pipefail
-          git clone -q --depth 1 --recurse-submodules --shallow-submodules https://github.com/xroche/httrack.git "$RUNNER_TEMP/httrack"
+          git clone -q --depth 1 --branch "${{ matrix.httrack-ref }}" --recurse-submodules --shallow-submodules https://github.com/xroche/httrack.git "$RUNNER_TEMP/httrack"
           git -C "$RUNNER_TEMP/httrack" log --oneline -1
           (cd "$RUNNER_TEMP/httrack" && autoreconf -fi)
           mkdir -p "$RUNNER_TEMP/httrack-bld"
@@ -49,6 +54,9 @@ jobs:
 
       - name: Build
         run: cmake --build "$RUNNER_TEMP/bld" -j"$(nproc)"
+
+      - name: Run the tests
+        run: ctest --test-dir "$RUNNER_TEMP/bld" --output-on-failure
 
       - name: Assert it linked against our libhttrack
         run: |
