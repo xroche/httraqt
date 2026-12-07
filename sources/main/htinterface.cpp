@@ -503,22 +503,6 @@ void httraq_main()
     mainWidget->shell_terminated = 0;
     mainWidget->soft_term_requested = 0;
 
-    hts_init();
-
-    if (mainWidget->global_opt != NULL) {
-        hts_free_opt(mainWidget->global_opt);
-        mainWidget->global_opt = NULL;
-    }
-
-    // #ifndef _DEBUG
-    //     __try
-    // #endif
-
-    mainWidget->global_opt = hts_create_opt();
-
-    //     ASSERT(mainWidget->global_opt->size_httrackp == sizeof(httrackp))
-
-
     {
         CHAIN_FUNCTION(mainWidget->global_opt, init, wrapper_init, NULL);
         CHAIN_FUNCTION(mainWidget->global_opt, end,  wrapper_end, NULL);
@@ -533,9 +517,11 @@ void httraq_main()
         if (argv != NULL) {
             r = hts_main2(argc, argv, mainWidget->global_opt);
             hts_free(argv);
-        }
 
-        sleep(1);
+            // threadFinished() frees the opt, so the engine's FTP workers must be gone first.
+            while (!hts_wait_stopped(mainWidget->global_opt, 1000)) {
+            }
+        }
 #else
         char **argv;
         int argvAlloc = 1024;
@@ -573,22 +559,6 @@ void httraq_main()
         free(argv);
 #endif
     }
-    // qDebug() << "termine after hts_main2";
     mainWidget->termine = 1;
-
-    if (mainWidget->global_opt != NULL) {
-        hts_free_opt(mainWidget->global_opt);
-        mainWidget->global_opt = NULL;
-    }
-
-    //     sleep(1);
-    // #ifndef _DEBUG
-    //     __catch(ExcFilter_(GetExceptionCode(), GetExceptionInformation()))
-    //     {
-    //         r = -100;
-    //     }
-    // #endif
-    //     htsthread_wait_n(1);
-    hts_uninit();
 }
 
