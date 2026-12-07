@@ -55,190 +55,17 @@ void __cdecl wrapper_init(t_hts_callbackarg * carg)
 }
 
 
-const char* __cdecl wrapper_query(t_hts_callbackarg* carg, httrackp *opt, const char* question)
-{
-    //char* __cdecl htsshow_query(char* question) {
-    QString q = QString("%1Press <Y><Enter> to confirm, <N><Enter> to abort").arg(question);
-
-    int ans = MessageBox::exec(NULL, cTranslator::translate(_QUEST), q, QMessageBox::Question);
-
-    if (ans == QMessageBox::Yes) {
-        return (char*)"Y";
-    }
-
-    return (char*)"N";
-}
-
-
 const char* __cdecl wrapper_query2(t_hts_callbackarg* carg, httrackp *opt, const char* question)
 {
-    //char* __cdecl htsshow_query(char* question) {
-    QString q = QString("%1Press <Y><Enter> to confirm, <N><Enter> to abort").arg(question);
+    // Called on the engine thread, and Qt widgets live on the GUI thread.
+    const QString q = QString::fromUtf8(question);
+    int ans = QMessageBox::No;
 
-    int ans = MessageBox::exec(NULL, cTranslator::translate(_QUEST), q, QMessageBox::Question);
+    QMetaObject::invokeMethod(mainWidget, [&q, &ans]() {
+        ans = MessageBox::exec(NULL, cTranslator::translate(_QUEST), q, QMessageBox::Question);
+    }, Qt::BlockingQueuedConnection);
 
-    if (ans == QMessageBox::Yes) {
-        return (char*)"Y";
-    }
-
-    return (char*)"N";
-}
-
-
-const char* __cdecl wrapper_query3(t_hts_callbackarg* carg, httrackp *opt, const char* question)
-{
-    //char* __cdecl htsshow_query(char* question) {
-    QString q = QString("%1Press <Y><Enter> to confirm, <N><Enter> to abort").arg(question);
-
-    int ans = MessageBox::exec(NULL, cTranslator::translate(_QUEST), q, QMessageBox::Question);
-
-    if (ans == QMessageBox::Yes) {
-        return (char*)"Y";
-    }
-
-    return (char*)"N";
-}
-
-
-int __cdecl wrapper_check(t_hts_callbackarg* carg, httrackp *opt, const char* adr, const char* fil, int status)
-{
-    /* testprgm** printf("Link status tested: http://%s%s\n",adr,fil);
-    mirror_testc("Link status tested"); */
-    return -1;
-}
-
-
-int __cdecl wrapper_check_mime(t_hts_callbackarg* carg, httrackp *opt, const char* adr, const char* fil, const char* mime, int status) // appelé par le wizard
-{
-    //     ATLTRACE(__FUNCTION__ " : check %s%s : <%s>\r\n", adr, fil, mime);
-    return -1;
-}
-
-
-void __cdecl wrapper_pause(t_hts_callbackarg* carg, httrackp *opt, const char* lockfile)
-{
-    //void __cdecl htsshow_pause(char* lockfile) {
-    while (QFile::exists(lockfile)) {
-        sleep(1000);
-    }
-}
-
-
-void __cdecl wrapper_filesave(t_hts_callbackarg* carg, httrackp *opt, const char* file)
-{
-}
-
-
-void __cdecl wrapper_filesave2(t_hts_callbackarg* carg, httrackp *opt, const char* adr, const char* fil, const char* save, int is_new, int is_modified, int not_updated)
-{
-    //     ATLTRACE(__FUNCTION__ " : saving %s%s as %s (new=%d, modified=%d, notupdated=%d)\r\n", adr, fil, save, is_new, is_modified, not_updated);
-}
-
-
-// void htcommandend(void)
-// {
-//     qDebug() << "htcommandend";
-//     mainWidget->endMirror();
-// }
-
-
-int __cdecl wrapper_linkdetected(t_hts_callbackarg * carg, httrackp * opt,
-                                 char *link)
-{
-    return 1;
-}
-
-
-int __cdecl wrapper_linkdetected2(t_hts_callbackarg * carg, httrackp * opt,
-                                  char *link, const char *start_tag)
-{
-    return 1;
-}
-
-
-int __cdecl wrapper_xfrstatus(t_hts_callbackarg * carg, httrackp * opt,
-                              lien_back * back)
-{
-    return 1;
-}
-
-
-int __cdecl wrapper_savename(t_hts_callbackarg * carg, httrackp * opt,
-                             const char *adr_complete, const char *fil_complete,
-                             const char *referer_adr, const char *referer_fil,
-                             char *save)
-{
-    return 1;
-}
-
-
-int __cdecl wrapper_sendheader(t_hts_callbackarg * carg, httrackp * opt,
-                               char *buff, const char *adr, const char *fil,
-                               const char *referer_adr, const char *referer_fil,
-                               htsblk * outgoing)
-{
-    return 1;
-}
-
-
-int __cdecl wrapper_receiveheader(t_hts_callbackarg * carg, httrackp * opt,
-                                  char *buff, const char *adr, const char *fil,
-                                  const char *referer_adr,
-                                  const char *referer_fil, htsblk * incoming)
-{
-    return 1;
-}
-
-
-void __cdecl wrapper_uninit(t_hts_callbackarg *carg)
-{
-    //printf("Engine exited\n");
-    htinfo_mirror_info((char*)"Engine exited");
-
-    //     htcommandend();
-    // #ifdef _WIN32
-    //     WSACleanup();
-    // #endif
-}
-
-
-//
-int __cdecl wrapper_start(t_hts_callbackarg *carg, httrackp *opt)
-{
-    htinfo_mirror_info((char*)"Started");
-
-    //   use_show=0;
-
-    if (mainWidget->global_opt->verbosedisplay == 2) {
-        //     use_show=1;
-        //einbauen status display crear
-        // vt_clear();
-    }
-
-    return 1;
-}
-
-
-int __cdecl wrapper_chopt(t_hts_callbackarg* carg, httrackp *opt)
-{
-    return wrapper_start(carg, opt);
-}
-
-
-int __cdecl wrapper_preprocesshtml(t_hts_callbackarg* carg, httrackp *opt, char** html, int* len, const char* url_address, const char* url_file)
-{
-    //     ATLTRACE(__FUNCTION__ " : preprocessing %s%s (%d bytes)\r\n", url_address, url_file, *len);
-    return 1;
-}
-
-
-int __cdecl wrapper_postprocesshtml(t_hts_callbackarg* carg, httrackp *opt, char** html, int* len, const char* url_address, const char* url_file)
-{
-    //     ATLTRACE(__FUNCTION__ " : postprocessing %s%s (%d bytes)\r\n", url_address, url_file, *len);
-    //char *old = *html;
-    //*html = hts_strdup(*html);
-    //hts_free(old);
-    return 1;
+    return ans == QMessageBox::Yes ? "Y" : "N";
 }
 
 
@@ -248,19 +75,6 @@ int  __cdecl wrapper_end(t_hts_callbackarg* carg, httrackp *opt)
     // qDebug() << "termine after htinfo_mirror_info";
     mainWidget->termine = 1;
 
-    return 1;
-}
-
-
-int __cdecl wrapper_checkhtml(t_hts_callbackarg * carg, httrackp * opt,
-                              char *html, int len, const char *url_address,
-                              const char *url_file)
-{
-    return 1;
-    char chaine[1024] ;
-    sprintf(chaine, "%s%s", url_address, url_file);
-    //printf("Parsing html file \"%s\": http://%s%s\n",html,url_adresse,url_fichier);
-    htinfo_state_url(chaine);
     return 1;
 }
 
@@ -707,28 +521,9 @@ void httraq_main()
 
     {
         CHAIN_FUNCTION(mainWidget->global_opt, init, wrapper_init, NULL);
-        CHAIN_FUNCTION(mainWidget->global_opt, uninit,  wrapper_uninit, NULL);
-        CHAIN_FUNCTION(mainWidget->global_opt, start,  wrapper_start, NULL);
         CHAIN_FUNCTION(mainWidget->global_opt, end,  wrapper_end, NULL);
-        CHAIN_FUNCTION(mainWidget->global_opt, chopt,  wrapper_chopt, NULL); // change options
-        CHAIN_FUNCTION(mainWidget->global_opt, preprocess, wrapper_preprocesshtml, NULL);
-        CHAIN_FUNCTION(mainWidget->global_opt, postprocess, wrapper_postprocesshtml, NULL);
-        CHAIN_FUNCTION(mainWidget->global_opt, check_html,  wrapper_checkhtml, NULL);
-        CHAIN_FUNCTION(mainWidget->global_opt, query, wrapper_query, NULL);
         CHAIN_FUNCTION(mainWidget->global_opt, query2, wrapper_query2, NULL);
-        CHAIN_FUNCTION(mainWidget->global_opt, query3, wrapper_query3, NULL);
         CHAIN_FUNCTION(mainWidget->global_opt, loop,  wrapper_loop, NULL);
-        CHAIN_FUNCTION(mainWidget->global_opt, check_link,  wrapper_check, NULL);
-        CHAIN_FUNCTION(mainWidget->global_opt, check_mime, wrapper_check_mime, NULL);
-        CHAIN_FUNCTION(mainWidget->global_opt, pause,  wrapper_pause, NULL);
-        CHAIN_FUNCTION(mainWidget->global_opt, filesave,  wrapper_filesave, NULL);
-        CHAIN_FUNCTION(mainWidget->global_opt, filesave2,  wrapper_filesave2, NULL);
-        CHAIN_FUNCTION(mainWidget->global_opt, linkdetected, wrapper_linkdetected, NULL);
-        CHAIN_FUNCTION(mainWidget->global_opt, linkdetected2, wrapper_linkdetected2, NULL);
-        CHAIN_FUNCTION(mainWidget->global_opt, xfrstatus, wrapper_xfrstatus, NULL);
-        CHAIN_FUNCTION(mainWidget->global_opt, savename, wrapper_savename, NULL);
-        CHAIN_FUNCTION(mainWidget->global_opt, sendhead, wrapper_sendheader, NULL);
-        CHAIN_FUNCTION(mainWidget->global_opt, receivehead, wrapper_receiveheader, NULL);
 
         string cmdPar = mainWidget->cmdOpt.toStdString();
 #ifdef HTTRACK_VERSION_NUMBER
