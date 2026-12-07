@@ -152,6 +152,10 @@ void ProgressTab::translateTab()
 
 void ProgressTab::cancelDwnload()
 {
+    if (parent->global_opt == NULL) {
+        return;
+    }
+
     QObject *p;
     p = sender();
 

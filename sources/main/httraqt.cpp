@@ -369,7 +369,7 @@ void HTTraQt::launch()
     termine = 0;
     termine_requested = 0;
 
-    // Only the GUI thread creates and frees global_opt (see threadFinished), so its timers never read a freed one.
+    // Only the GUI thread creates and frees global_opt, so its timers never see a freed one.
     hts_init();
     global_opt = hts_create_opt();
 
@@ -381,7 +381,6 @@ void HTTraQt::launch()
     mth = new MyThread;
 
     connect(mth, SIGNAL(finished ()), this, SLOT(threadFinished()));
-    connect(mth, SIGNAL(terminated ()), this, SLOT(threadFinished()));
 
     mth->start();
 }
@@ -1229,6 +1228,10 @@ void HTTraQt::saveOptionsAs()
 
 void HTTraQt::pauseTransfer()
 {
+    if (global_opt == NULL) {
+        return;
+    }
+
     if (pauseOptAct->isChecked() == true) {
         hts_setpause(global_opt, 1);
     } else {
