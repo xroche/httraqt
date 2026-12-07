@@ -126,34 +126,14 @@ extern "C"
 #endif
 
 void httraq_main();
-void htinfo_state_url(char* c);
 void htinfo_mirror_info(char* c);
 
 //     int scan_end(void);
 void __cdecl wrapper_init(t_hts_callbackarg* carg);
-void __cdecl wrapper_uninit(t_hts_callbackarg* carg);
-int __cdecl wrapper_start(t_hts_callbackarg* carg, httrackp *opt);
-int __cdecl wrapper_chopt(t_hts_callbackarg* carg, httrackp *opt);
 int __cdecl wrapper_end(t_hts_callbackarg* carg, httrackp *opt);
-int __cdecl wrapper_checkhtml(t_hts_callbackarg* carg, httrackp *opt, char* html, int len, char* url_adresse, char* url_fichier);
-int __cdecl wrapper_preprocesshtml(t_hts_callbackarg* carg, httrackp *opt, char** html, int* len, const char* url_address, const char* url_file);
-int __cdecl wrapper_postprocesshtml(t_hts_callbackarg* carg, httrackp *opt, char** html, int* len, const char* url_address, const char* url_file);
 int __cdecl wrapper_loop(t_hts_callbackarg* carg, httrackp *opt, lien_back* back, int back_max, int back_index, int lien_tot, int lien_ntot, int stat_time, hts_stat_struct* stats); // appel� � chaque boucle de HTTrack
 //     int __cdecl wrapper_loop ( void* _back, int back_max, int back_index, int lien_n, int lien_tot, int stat_time, hts_stat_struct* stats );
-const char* __cdecl wrapper_query(t_hts_callbackarg* carg, httrackp *opt, const char* question);
 const char* __cdecl wrapper_query2(t_hts_callbackarg* carg, httrackp *opt, const char* question);
-const char* __cdecl wrapper_query3(t_hts_callbackarg* carg, httrackp *opt, const char* question);
-int __cdecl wrapper_check(t_hts_callbackarg* carg, httrackp *opt, const char* adr, const char* fil, int status);
-int __cdecl wrapper_check_mime(t_hts_callbackarg* carg, httrackp *opt, const char* adr, const char* fil, const char* mime, int status);
-void __cdecl wrapper_pause(t_hts_callbackarg* carg, httrackp *opt, const char* lockfile);
-void __cdecl wrapper_filesave(t_hts_callbackarg* carg, httrackp *opt, const char* file);
-void __cdecl wrapper_filesave2(t_hts_callbackarg* carg, httrackp *opt, const char* adr, const char* fil, const char* save, int is_new, int is_modified, int not_updated);
-int __cdecl wrapper_linkdetected(t_hts_callbackarg* carg, httrackp *opt, char* link);
-int __cdecl wrapper_linkdetected2(t_hts_callbackarg* carg, httrackp *opt,  char* link, const char* start_tag);
-int __cdecl wrapper_xfrstatus(t_hts_callbackarg* carg, httrackp *opt, void* back);
-int __cdecl wrapper_savename(t_hts_callbackarg* carg, httrackp *opt, char* adr_complete, char* fil_complete, char* referer_adr, char* referer_fil, char* save);
-int __cdecl wrapper_sendheader(t_hts_callbackarg* carg, httrackp *opt,  char* buff, const char* adr, const char* fil, const char* referer_adr, const char* referer_fil, htsblk* outgoing);
-int __cdecl wrapper_receiveheader(t_hts_callbackarg* carg, httrackp *opt,  char* buff, const char* adr, const char* fil, const char* referer_adr, const char* referer_fil, htsblk* incoming);
 //   void htinfo_errors ( char* chaine );
 //   void htinfo_active_connections ( char* chaine );
 //   void htinfo_files_updated ( char* chaine );
