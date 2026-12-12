@@ -101,9 +101,12 @@ bool readWIniFile(QIODevice &device, QSettings::SettingsMap &map)
 
             if ( ! key.isEmpty() ) {
                 if (val.length() > 0) {
-                    if ( val.contains ( QRegularExpression ( "^[0-9]+$" ) ) ) {
-                        // Byte limits such as MaxAll can pass 2 GB.
-                        map.insert ( key, QVariant ( val ).toLongLong() );
+                    bool isNum = false;
+                    const qlonglong num = val.toLongLong ( &isNum );
+
+                    // Byte limits such as MaxAll can pass 2 GB, and a number too big for 64 bits stays a string.
+                    if ( isNum && val.contains ( QRegularExpression ( "^[0-9]+$" ) ) ) {
+                        map.insert ( key, num );
                     } else {
                         map.insert ( key, QVariant ( val ).toString() );
                     }

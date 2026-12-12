@@ -57,7 +57,7 @@ class cOptions
         void loadOptions(QSettings *s);
         void saveOptions(QSettings *s, bool gl);
 
-        void SetProfile(const QString &variName, float val);
+        void SetProfile(const QString &variName, double val);
         void SetProfile(const QString &variName, int val);
         void SetProfile(const QString &variName, const QString &val);
 
@@ -65,7 +65,7 @@ class cOptions
 
         // Always set val: 0 (int) or -1 (float, "no limit") when the value is missing or not a number.
         void GetProfile(const QString &variName, int &val);
-        void GetProfile(const QString &variName, float &val);
+        void GetProfile(const QString &variName, double &val);
         void GetProfile(const QString &variName, QString &val);
 
         QVariant GetProfile(const QString &variName);

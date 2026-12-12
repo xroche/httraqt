@@ -20,6 +20,9 @@
 
 #include <QDir>
 #include <QDebug>
+#include <algorithm>
+#include <climits>
+#include <cmath>
 
 #include <htsstrings.h>
 #include "includes/options.h"
@@ -29,8 +32,28 @@
 // init of static object
 QMap<QString, QVariant> cOptions::prOptions;
 
+// 2^53, because larger byte counts are not exact in a double and would overflow the casts below.
+static const double maxLimitBytes = 9007199254740992.0;
 
-void cOptions::SetProfile(const QString &variName, float val)
+// Converts a limit in MB to bytes, at most max, or gives -1 when the limit is unset or not finite.
+static qint64 limitBytes(double mb, double max = maxLimitBytes)
+{
+    if (!std::isfinite(mb) || mb < 0) {
+        return -1;
+    }
+
+    return qRound64(std::min(mb * 1048576.0, max));
+}
+
+// Only a positive limit is passed on, and -1 tells the engine there is none.
+static qint64 limitOrNone(double mb, double max = maxLimitBytes)
+{
+    const qint64 bytes = limitBytes(mb, max);
+    return bytes > 0 ? bytes : -1;
+}
+
+
+void cOptions::SetProfile(const QString &variName, double val)
 {
     if (variName.length() < 1) {
         return;
@@ -38,8 +61,8 @@ void cOptions::SetProfile(const QString &variName, float val)
 
     QVariant tmp = prOptions[variName];
 
-    if (tmp.type() != QMetaType::Float) {
-        qDebug() << "Wrong type, setProfile()" << variName << "was expected FLOAT!";
+    if (tmp.type() != QMetaType::Double) {
+        qDebug() << "Wrong type, setProfile()" << variName << "was expected DOUBLE!";
         return;
     }
 
@@ -106,15 +129,15 @@ QVariant cOptions::GetProfile(const QString &variName)
 }
 
 
-void cOptions::GetProfile(const QString &variName, float &val)
+void cOptions::GetProfile(const QString &variName, double &val)
 {
     bool ok = false;
 
-    // Convert, because a value read from a profile may be a string.
-    val = prOptions.value(variName).toFloat(&ok);
+    // A value read from a profile may be a string.
+    val = prOptions.value(variName).toDouble(&ok);
 
     if (!ok) {
-        qDebug() << "Wrong type, getProfile()" << variName << "was expected FLOAT!";
+        qDebug() << "Wrong type, getProfile()" << variName << "was expected DOUBLE!";
         val = -1.0;
     }
 }
@@ -179,17 +202,11 @@ void cOptions::saveOptions(QSettings *s, bool gl)
             s->setValue(iopt.key(), v);
         }
 
-        if ((*iopt).type() == QMetaType::Float) {
-            if ((*iopt).toFloat() >= 0) {
-                float fTmp = (*iopt).toFloat();
-                QString fTxt;
-#if USE_QT_VERSION == 6
-                fTxt = QString().asprintf("%6.4f", fTmp);
-#else
-                fTxt = QString().sprintf("%6.4f", fTmp);
-#endif
-                //qDebug() << "save" << (*iopt).name << fTxt;
-                s->setValue(iopt.key(), (qint64)( fTxt.toFloat() * 1024.0 * 1024.0));
+        if ((*iopt).type() == QMetaType::Double) {
+            const qint64 bytes = limitBytes((*iopt).toDouble());
+
+            if (bytes >= 0) {
+                s->setValue(iopt.key(), bytes);
             } else {
                 s->setValue(iopt.key(), "");
             }
@@ -247,24 +264,12 @@ void cOptions::loadOptions(QSettings *s)
             continue;
         }
 
-        if ((*iopt).type() == QMetaType::Float) {
-            float tFloat;
+        if ((*iopt).type() == QMetaType::Double) {
             bool iOk;
-            tFloat = s->value(iopt.key(), (*iopt).toFloat()).toFloat(&iOk);
+            const double bytes = s->value(iopt.key(), (*iopt).toDouble()).toDouble(&iOk);
 
-            if (iOk == true) {
-                if (tFloat >= 0) {
-                    QString tTxt;
-#if USE_QT_VERSION == 6
-                    tTxt = QString().asprintf("%6.4f", tFloat / (1024.0 * 1024.0));
-#else
-                    tTxt = QString().sprintf("%6.4f", tFloat / (1024.0 * 1024.0));
-#endif
-                    tFloat = tTxt.toFloat();
-                }
-
-                //qDebug() << "load" << (*iopt).name << tFloat << (qint64)tFloat;
-                (*iopt) = tFloat; // overwrite the default value if right
+            if (iOk == true && std::isfinite(bytes) && bytes >= 0) {
+                (*iopt) = bytes / 1048576.0;
             } else {
                 (*iopt) = -1.0;
             }
@@ -319,7 +324,7 @@ void cOptions::getOptStruct(httrackp *g_opt)
     opt->travel = 0;       // NOTE: NE SERA PRIS EN COMPTE QUE LE BIT 8
 
     int n;
-    float nf;
+    double nf;
     GetProfile("Test", n);
 
     if (n) {
@@ -402,30 +407,15 @@ void cOptions::getOptStruct(httrackp *g_opt)
 
     // maxfile_nonhtml
     GetProfile("MaxOther", nf);
-
-    if (nf > 0) {
-        opt->maxfile_nonhtml = (qint64)(nf * 1024.0 * 1024.0);
-    } else {
-        opt->maxfile_nonhtml = -1;
-    }
+    opt->maxfile_nonhtml = limitOrNone(nf);
 
     // maxfile_html
     GetProfile("MaxHtml", nf);
-
-    if (nf > 0) {
-        opt->maxfile_html = (qint64)nf * 1024.0 * 1024.0;
-    } else {
-        opt->maxfile_html = -1;
-    }
+    opt->maxfile_html = limitOrNone(nf);
 
     // maxsite
     GetProfile("MaxAll", nf);
-
-    if (nf > 0) {
-        opt->maxsite = (qint64)(nf * 1024.0 * 1024.0);
-    } else {
-        opt->maxsite = -1;
-    }
+    opt->maxsite = limitOrNone(nf);
 
     // fragment
     GetProfile("MaxWait", n);
@@ -465,12 +455,7 @@ void cOptions::getOptStruct(httrackp *g_opt)
 
     // maxrate
     GetProfile("MaxRate", nf);
-
-    if (nf > 0) {
-        opt->maxrate = (int)(nf * 1024.0 * 1024.0);
-    } else {
-        opt->maxrate = -1;
-    }
+    opt->maxrate = (int)limitOrNone(nf, INT_MAX);
 
     // max. connect
     GetProfile("MaxConn", n);
@@ -517,7 +502,7 @@ QString cOptions::cmdArgumentsOptions(int num)
 {
     QString st;
     int n;
-    float nf;
+    double nf;
     int n1;
     char choixdeb;
     int action;
@@ -832,8 +817,8 @@ QString cOptions::cmdArgumentsOptions(int num)
     //sizemax
     GetProfile("MaxAll", nf);
 
-    if (nf > 0) {
-        cmdOpt += ("-M" + QString::number((qint64)(nf * 1024.0 * 1024.0)) + " ");
+    if (limitOrNone(nf) > 0) {
+        cmdOpt += ("-M" + QString::number(limitOrNone(nf)) + " ");
     }
 
     //pausebytes
@@ -843,21 +828,21 @@ QString cOptions::cmdArgumentsOptions(int num)
         cmdOpt += ("-G" + QString::number(n) + " ");
     }
 
-    float nf1;
+    double nf1;
     GetProfile("MaxHtml", nf);
     GetProfile("MaxOther", nf1);
 
-    if (nf >= 0 ||  nf1 >= 0) {
+    if (limitBytes(nf) >= 0 ||  limitBytes(nf1) >= 0) {
         cmdOpt += "-m";
 
-        if (nf1 > 0) {
-            cmdOpt += QString::number((qint64)(nf1 * 1024.0 * 1024.0));
+        if (limitBytes(nf1) > 0) {
+            cmdOpt += QString::number(limitBytes(nf1));
         } else {
             cmdOpt += "0";
         }
 
-        if (nf > 0) {
-            cmdOpt += ("," + QString::number((qint64)(nf * 1024.0 * 1024.0)));
+        if (limitBytes(nf) > 0) {
+            cmdOpt += ("," + QString::number(limitBytes(nf)));
         } else {
             cmdOpt += ",0";
         }
@@ -941,8 +926,8 @@ QString cOptions::cmdArgumentsOptions(int num)
 
     GetProfile("MaxRate", nf);
 
-    if (nf > 0.0) {
-        cmdOpt += ("-A" + QString::number((int)(nf * 1024.0 * 1024.0)) + " ");     // max rate
+    if (limitOrNone(nf, INT_MAX) > 0) {
+        cmdOpt += ("-A" + QString::number(limitOrNone(nf, INT_MAX)) + " ");     // max rate
     }
 
     //     maxConnections = 0;
@@ -1062,13 +1047,13 @@ void cOptions::initOptions()
     prOptions[ "Depth" ] = -1;
     prOptions[ "ExtDepth" ] = 0;
     prOptions[ "CurrentAction" ] = 0;
-    // Store floats, not doubles, because the load, save and dialog code test for Float. Values are in MB.
-    prOptions[ "MaxHtml" ] = -1.0f;
-    prOptions[ "MaxOther" ] = -1.0f;
-    prOptions[ "MaxAll" ] = -1.0f;
+    // In MB, as doubles so that any byte count round-trips.
+    prOptions[ "MaxHtml" ] = -1.0;
+    prOptions[ "MaxOther" ] = -1.0;
+    prOptions[ "MaxAll" ] = -1.0;
     prOptions[ "MaxWait" ] = 0;
     prOptions[ "MaxTime" ] = -1;
-    prOptions[ "MaxRate" ] = -1.0f;
+    prOptions[ "MaxRate" ] = -1.0;
     prOptions[ "MaxConn" ] = -1;
     prOptions[ "MaxLinks" ] = -1;
     prOptions[ "Proxy" ] = "";

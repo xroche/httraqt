@@ -17,9 +17,9 @@ static void expectInt(cOptions &o, const char *name, int expected)
     }
 }
 
-static void expectFloat(cOptions &o, const char *name, float expected)
+static void expectFloat(cOptions &o, const char *name, double expected)
 {
-    float f = 12345;
+    double f = 12345;
     o.GetProfile(name, f);
 
     if (f != expected) {
@@ -45,8 +45,8 @@ int main()
     expectInt(o, "Sockets", 0);
     cOptions::prOptions["MaxHtml"] = QString("garbage");
     expectFloat(o, "MaxHtml", -1);
-    cOptions::prOptions["MaxHtml"] = 2.5f;
-    expectFloat(o, "MaxHtml", 2.5f);
+    cOptions::prOptions["MaxHtml"] = 2.5;
+    expectFloat(o, "MaxHtml", 2.5);
 
     return failures != 0;
 }

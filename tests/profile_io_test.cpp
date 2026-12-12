@@ -9,9 +9,9 @@
 
 static int failures = 0;
 
-static void expectFloat(cOptions &o, const char *name, float expected)
+static void expectFloat(cOptions &o, const char *name, double expected)
 {
-    float f = 12345;
+    double f = 12345;
     o.GetProfile(name, f);
 
     if (f != expected) {
@@ -29,9 +29,9 @@ int main()
     {
         cOptions o;
         o.initOptions();
-        cOptions::prOptions["MaxHtml"] = 2.5f;
-        cOptions::prOptions["MaxOther"] = 0.25f;
-        cOptions::prOptions["MaxAll"] = 4096.0f;
+        cOptions::prOptions["MaxHtml"] = 2.5;
+        cOptions::prOptions["MaxOther"] = 0.25;
+        cOptions::prOptions["MaxAll"] = 4096.0;
         QSettings s(path, fmt);
         o.saveOptions(&s, false);
     }
@@ -55,9 +55,9 @@ int main()
     cOptions o;
     QSettings s(copy, fmt);
     o.loadOptions(&s);
-    expectFloat(o, "MaxHtml", 2.5f);
-    expectFloat(o, "MaxOther", 0.25f);
-    expectFloat(o, "MaxAll", 4096.0f);
+    expectFloat(o, "MaxHtml", 2.5);
+    expectFloat(o, "MaxOther", 0.25);
+    expectFloat(o, "MaxAll", 4096.0);
     expectFloat(o, "MaxRate", -1);
 
     return failures != 0;

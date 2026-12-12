@@ -186,9 +186,9 @@ void OptionsDialog::getFromGUI()
                     (*ivec).value = -1;
                 }
 
-                if (optType == QMetaType::Float) {
+                if (optType == QMetaType::Double) {
                     if (((QLineEdit*)(*ivec).wg)->text().length() > 0) {
-                        (*ivec).value = ((QLineEdit*)(*ivec).wg)->text().toFloat();
+                        (*ivec).value = ((QLineEdit*)(*ivec).wg)->text().toDouble();
                     } else {
                         (*ivec).value = -1.0;
                     }
@@ -230,7 +230,7 @@ void OptionsDialog::getFromGUI()
                     (*ivec).value = ((QComboBox*)(*ivec).wg)->currentText();
                 }
 
-                if (optType == QMetaType::Int || optType == QMetaType::Float) {
+                if (optType == QMetaType::Int || optType == QMetaType::Double) {
                     bool ok;
                     QString ct = ((QComboBox*)(*ivec).wg)->currentText();
 
@@ -240,7 +240,7 @@ void OptionsDialog::getFromGUI()
                             (*ivec).value = -1;
                         }
 
-                        if (optType == QMetaType::Float ) {
+                        if (optType == QMetaType::Double ) {
                             (*ivec).value = -1.0;
                         }
                     } else {
@@ -253,7 +253,7 @@ void OptionsDialog::getFromGUI()
                                 (*ivec).value = ((QComboBox*)(*ivec).wg)->currentIndex();
                             }
                         } else {
-                            float  num = ct.toFloat(&ok);
+                            double  num = ct.toDouble(&ok);
 
                             if (ok == true) {
                                 (*ivec).value = num;
@@ -379,15 +379,16 @@ void OptionsDialog::setToGUI()
                     break;
                 }
 
-                if (optTypeLo == QMetaType::Float) {
+                if (optTypeLo == QMetaType::Double) {
                     int pos;
 
                     // qDebug() << "set to gui" << (*ivec).idString << (*ivec).value;
-                    if ((*ivec).value.toFloat() == -1.0 ) {
+                    if ((*ivec).value.toDouble() == -1.0 ) {
                         pos = ((QComboBox*)(*ivec).wg)->findText("");
                         ((QComboBox*)(*ivec).wg)->setCurrentIndex(pos);
                     } else {
-                        QString st = QString::number((*ivec).value.toFloat());
+                        // 15 digits, so that saving the shown value gives back the same bytes.
+                        QString st = QString::number((*ivec).value.toDouble(), 'g', 15);
                         insertInCombo(*(QComboBox*)(*ivec).wg, st);
                     }
 
@@ -415,11 +416,11 @@ void OptionsDialog::setToGUI()
                     break;
                 }
 
-                if (optTypeLo == QMetaType::Float) {
-                    if ((*ivec).value.toFloat() == -1.0 ) {
+                if (optTypeLo == QMetaType::Double) {
+                    if ((*ivec).value.toDouble() == -1.0 ) {
                         ((QLineEdit*)(*ivec).wg)->setText("");
                     } else {
-                        ((QLineEdit*)(*ivec).wg)->setText(QString::number((*ivec).value.toFloat()));
+                        ((QLineEdit*)(*ivec).wg)->setText(QString::number((*ivec).value.toDouble(), 'g', 15));
                     }
 
                     break;
@@ -437,10 +438,10 @@ void OptionsDialog::setToGUI()
 
 void OptionsDialog::insertInCombo( QComboBox &box, const QString &s)
 {
-    float tmp;
+    double tmp;
     bool conv;
 
-    tmp = s.toFloat(&conv);
+    tmp = s.toDouble(&conv);
 
     if (conv == false) {
         qDebug() << "convert error" << s << "to float";
@@ -452,14 +453,14 @@ void OptionsDialog::insertInCombo( QComboBox &box, const QString &s)
     }
 
     for(int ib = 1; ib != box.count() - 1; ++ib) { // the first is "space" or -1
-        float a, b;
-        a = box.itemText(ib).toFloat();
+        double a, b;
+        a = box.itemText(ib).toDouble();
 
         if (tmp < a) {
             continue;
         }
 
-        b = box.itemText(ib + 1).toFloat();
+        b = box.itemText(ib + 1).toDouble();
 
         if (tmp == a) {
             box.setCurrentIndex(ib);
