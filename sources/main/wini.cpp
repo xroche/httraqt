@@ -96,7 +96,6 @@ bool readWIniFile(QIODevice &device, QSettings::SettingsMap &map)
                 }
 
                 val.replace("%0d%0a", "\n");
-                //                 val.remove("%0d%0a");
             }
 
             if ( ! key.isEmpty() ) {

@@ -238,7 +238,7 @@ void HTTraQt::launch()
     }
 
     if (intHH > 0 || intMM > 0 || intSS > 0) {
-        // The engine waits until this time of day before it starts, as WinHTTrack does.
+        // -#u makes the engine wait until this time of day before it starts.
         cmdOpt += " -#u" + QString::number(intHH * 3600 + intMM * 60 + intSS);
     }
 

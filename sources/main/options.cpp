@@ -151,7 +151,6 @@ void cOptions::GetProfile(const QString &variName, int &val)
 
     if (!ok) {
         qDebug() << "Wrong type, getProfile()" << variName << "was expected INTEGER!";
-        val = 0;
     }
 }
 
