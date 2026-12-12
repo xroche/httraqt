@@ -1,7 +1,10 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Xavier Roche
 
+#include <cmath>
+#include <climits>
 #include <cstdio>
+#include <QBuffer>
 #include <QFile>
 #include <QTemporaryDir>
 #include "options.h"
@@ -10,6 +13,7 @@
 static int failures = 0;
 static QSettings::Format iniFormat;
 static QTemporaryDir *tmpDir;
+static const char *clamp = "9007199254740992"; // 2^53
 
 static void expect(bool ok, const QString &what, const QString &detail)
 {
@@ -26,7 +30,7 @@ static void expectInt(cOptions &o, const char *name, int expected)
     expect(n == expected, name, QString("int %1, expected %2").arg(n).arg(expected));
 }
 
-static void expectFloat(cOptions &o, const char *name, double expected)
+static void expectMB(cOptions &o, const char *name, double expected)
 {
     double f = 12345;
     o.GetProfile(name, f);
@@ -64,11 +68,30 @@ static QByteArray save(cOptions &o)
     return f.readAll();
 }
 
-static void expectArg(cOptions &o, const char *what, const QString &arg, bool present = true)
+static QString cmdLine(cOptions &o)
 {
     cOptions::prOptions["CurrentUrl"] = QString("http://example.com/");
-    const QString argv = o.cmdArgumentsOptions(0);
-    expect(argv.contains(arg) == present, what, QString("%1 %2 in %3").arg(arg, present ? "missing" : "found", argv));
+    return o.cmdArgumentsOptions(0);
+}
+
+static void expectArg(cOptions &o, const char *what, const QString &arg)
+{
+    const QString argv = cmdLine(o);
+    expect(argv.contains(arg), what, QString("%1 missing in %2").arg(arg, argv));
+}
+
+static void expectNoArg(cOptions &o, const char *what, const QString &arg)
+{
+    const QString argv = cmdLine(o);
+    expect(!argv.contains(arg), what, QString("%1 found in %2").arg(arg, argv));
+}
+
+static void expectMaxsite(cOptions &o, const char *what, qint64 expected)
+{
+    httrackp *opt = hts_create_opt();
+    o.getOptStruct(opt);
+    expect(opt->maxsite == expected, what, QString("maxsite %1, expected %2").arg(opt->maxsite).arg(expected));
+    hts_free_opt(opt);
 }
 
 // Byte limits must come back exact after load, save and on the command line.
@@ -107,30 +130,45 @@ static void testSave(cOptions &o)
     }
 }
 
-// A hostile value must not give a negative or wrapped number on the command line.
+// Non-finite, negative, huge and non-numeric limits are unset or clamped.
 static void testHostile(cOptions &o)
 {
-    for (const char *line : {"MaxAll=inf\n", "MaxAll=nan\n", "MaxAll=-inf\n"}) {
+    for (const char *line : {"MaxAll=inf\n", "MaxAll=nan\n", "MaxAll=-inf\n", "MaxAll=-5\n"}) {
         load(o, line);
-        expectFloat(o, "MaxAll", -1);
-        expectArg(o, line, "-M", false);
+        expectMB(o, "MaxAll", -1);
+        expectNoArg(o, line, "-M");
+    }
+
+    // The dialog reads "inf" and "nan" as doubles, so they can reach prOptions unfiltered.
+    for (double mb : {INFINITY, NAN}) {
+        o.initOptions();
+        cOptions::prOptions["MaxAll"] = mb;
+        expectNoArg(o, "non-finite MaxAll", "-M");
+        expectMaxsite(o, "non-finite MaxAll", -1);
     }
 
     load(o, "MaxRate=4294967296\n");
     expectArg(o, "MaxRate=4294967296", "-A2147483647 ");
+    httrackp *opt = hts_create_opt();
+    opt->bypass_limits = HTS_TRUE; // or the engine caps maxrate itself
+    o.getOptStruct(opt);
+    expect(opt->maxrate == INT_MAX, "MaxRate=4294967296", QString("maxrate %1").arg(opt->maxrate));
+    hts_free_opt(opt);
+
     load(o, "MaxAll=99999999999999999999\n");
-    expectArg(o, "MaxAll=99999999999999999999", "-M9007199254740992 ");
+    expectArg(o, "MaxAll=99999999999999999999", QString("-M%1 ").arg(clamp));
     load(o, "MaxHtml=99999999999999999999\nMaxOther=99999999999999999999\n");
-    expectArg(o, "huge MaxHtml and MaxOther", "-m9007199254740992,9007199254740992 ");
+    expectArg(o, "huge MaxHtml and MaxOther", QString("-m%1,%1 ").arg(clamp));
 
     load(o, "MaxRate=abc\n");
-    expectFloat(o, "MaxRate", -1);
+    expectMB(o, "MaxRate", -1);
     load(o, "MaxAll=0\n");
-    expectFloat(o, "MaxAll", 0);
+    expectMB(o, "MaxAll", 0);
     expect(save(o).contains("MaxAll=0\n"), "MaxAll=0", "not saved back as 0");
+    expectMaxsite(o, "MaxAll=0", -1);
 }
 
-// The options dialog stores -1.0 for a limit the user clears.
+// Sets -1, as the options dialog stores for an empty field.
 static void testClear(cOptions &o)
 {
     load(o, "MaxAll=123456789\n");
@@ -138,7 +176,32 @@ static void testClear(cOptions &o)
     const QByteArray ini = save(o);
     expect(ini.contains("MaxAll=\n"), "cleared MaxAll", "not saved as empty");
     load(o, ini);
-    expectArg(o, "cleared MaxAll", "-M", false);
+    expectNoArg(o, "cleared MaxAll", "-M");
+}
+
+// 0.1 MB is 104857.6 bytes, which must round up rather than truncate.
+static void testRounding(cOptions &o)
+{
+    o.initOptions();
+    cOptions::prOptions["MaxAll"] = 0.1;
+    expectArg(o, "MaxAll=0.1 MB", "-M104858 ");
+    expect(save(o).contains("MaxAll=104858\n"), "MaxAll=0.1 MB", "not saved as 104858");
+}
+
+// Only plain digits load as numbers, so a sign keeps the value a string.
+static void testWiniSign()
+{
+    QByteArray ini("A=-5\nB=+5\nC=5\n");
+    QBuffer buf(&ini);
+    buf.open(QIODevice::ReadOnly);
+    QSettings::SettingsMap map;
+    readWIniFile(buf, map);
+
+    for (const char *key : {"A", "B"}) {
+        expect(map[key].typeId() == QMetaType::QString, key, "signed value did not stay a string");
+    }
+
+    expect(map["C"].typeId() == QMetaType::LongLong, "C", "5 did not load as a number");
 }
 
 static void testArgs(cOptions &o)
@@ -162,6 +225,25 @@ static void testArgs(cOptions &o)
     hts_free_opt(opt);
 }
 
+static void testGetProfile(cOptions &o)
+{
+    o.initOptions();
+    expectInt(o, "Depth", -1);
+    expectInt(o, "Test", 0);
+    expectInt(o, "NoSuchOption", 0);
+    expectMB(o, "MaxRate", -1);
+    expectMB(o, "NoSuchOption", -1);
+
+    cOptions::prOptions["Sockets"] = QString("6");
+    expectInt(o, "Sockets", 6);
+    cOptions::prOptions["Sockets"] = QString("garbage");
+    expectInt(o, "Sockets", 0);
+    cOptions::prOptions["MaxHtml"] = QString("garbage");
+    expectMB(o, "MaxHtml", -1);
+    cOptions::prOptions["MaxHtml"] = QString("2.5");
+    expectMB(o, "MaxHtml", 2.5);
+}
+
 int main()
 {
     QTemporaryDir dir;
@@ -169,28 +251,14 @@ int main()
     iniFormat = QSettings::registerFormat("ini", readWIniFile, writeWIniFile);
 
     cOptions o;
-    o.initOptions();
-
-    expectInt(o, "Depth", -1);
-    expectInt(o, "Test", 0);
-    expectInt(o, "NoSuchOption", 0);
-    expectFloat(o, "MaxRate", -1);
-    expectFloat(o, "NoSuchOption", -1);
-
-    cOptions::prOptions["Sockets"] = QString("6");
-    expectInt(o, "Sockets", 6);
-    cOptions::prOptions["Sockets"] = QString("garbage");
-    expectInt(o, "Sockets", 0);
-    cOptions::prOptions["MaxHtml"] = QString("garbage");
-    expectFloat(o, "MaxHtml", -1);
-    cOptions::prOptions["MaxHtml"] = QString("2.5");
-    expectFloat(o, "MaxHtml", 2.5);
-
+    testGetProfile(o);
     testRoundTrip(o);
     testSave(o);
     testHostile(o);
     testClear(o);
     testArgs(o);
+    testRounding(o);
+    testWiniSign();
 
     return failures != 0;
 }
