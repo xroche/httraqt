@@ -699,16 +699,14 @@ const QString cTranslator::translate( int id )
         return QString(engText[id]);
     }
 
-    if ((id >= 0) && (id < (int)std::size(engText))) {
-        if(translateTable[id].length() == 0) {
-            m = QString(engText[id]);
-        } else {
-            m = translateTable[id];
-        }
+    if (translateTable[id].length() == 0) {
+        m = QString(engText[id]);
+    } else {
+        m = translateTable[id];
+    }
 
-        if (m.indexOf("%HOME%") >= 0) {
-            m.replace("%HOME%", QDir::homePath());
-        }
+    if (m.indexOf("%HOME%") >= 0) {
+        m.replace("%HOME%", QDir::homePath());
     }
 
     return m;

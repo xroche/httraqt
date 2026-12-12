@@ -32,7 +32,7 @@
 // init of static object
 QMap<QString, QVariant> cOptions::prOptions;
 
-// 2^53, because larger byte counts are not exact in a double and would overflow the casts below.
+// Byte counts above 2^53 lose precision in a double and overflow the casts below.
 static const double maxLimitBytes = 9007199254740992.0;
 
 // Converts a limit in MB to bytes, at most max, or gives -1 when the limit is unset or not finite.
@@ -45,8 +45,8 @@ static qint64 limitBytes(double mb, double max = maxLimitBytes)
     return qRound64(std::min(mb * 1048576.0, max));
 }
 
-// Only a positive limit is passed on, and -1 tells the engine there is none.
-static qint64 limitOrNone(double mb, double max = maxLimitBytes)
+// Gives the limit in bytes, or -1 when it is zero or unset.
+static qint64 engineLimit(double mb, double max = maxLimitBytes)
 {
     const qint64 bytes = limitBytes(mb, max);
     return bytes > 0 ? bytes : -1;
@@ -406,15 +406,15 @@ void cOptions::getOptStruct(httrackp *g_opt)
 
     // maxfile_nonhtml
     GetProfile("MaxOther", nf);
-    opt->maxfile_nonhtml = limitOrNone(nf);
+    opt->maxfile_nonhtml = engineLimit(nf);
 
     // maxfile_html
     GetProfile("MaxHtml", nf);
-    opt->maxfile_html = limitOrNone(nf);
+    opt->maxfile_html = engineLimit(nf);
 
     // maxsite
     GetProfile("MaxAll", nf);
-    opt->maxsite = limitOrNone(nf);
+    opt->maxsite = engineLimit(nf);
 
     // fragment
     GetProfile("MaxWait", n);
@@ -454,7 +454,7 @@ void cOptions::getOptStruct(httrackp *g_opt)
 
     // maxrate
     GetProfile("MaxRate", nf);
-    opt->maxrate = (int)limitOrNone(nf, INT_MAX);
+    opt->maxrate = (int)engineLimit(nf, INT_MAX);
 
     // max. connect
     GetProfile("MaxConn", n);
@@ -815,9 +815,10 @@ QString cOptions::cmdArgumentsOptions(int num)
 
     //sizemax
     GetProfile("MaxAll", nf);
+    const qint64 maxAll = engineLimit(nf);
 
-    if (limitOrNone(nf) > 0) {
-        cmdOpt += ("-M" + QString::number(limitOrNone(nf)) + " ");
+    if (maxAll > 0) {
+        cmdOpt += ("-M" + QString::number(maxAll) + " ");
     }
 
     //pausebytes
@@ -827,26 +828,13 @@ QString cOptions::cmdArgumentsOptions(int num)
         cmdOpt += ("-G" + QString::number(n) + " ");
     }
 
-    double nf1;
     GetProfile("MaxHtml", nf);
-    GetProfile("MaxOther", nf1);
+    const qint64 html = limitBytes(nf);
+    GetProfile("MaxOther", nf);
+    const qint64 other = limitBytes(nf);
 
-    if (limitBytes(nf) >= 0 ||  limitBytes(nf1) >= 0) {
-        cmdOpt += "-m";
-
-        if (limitBytes(nf1) > 0) {
-            cmdOpt += QString::number(limitBytes(nf1));
-        } else {
-            cmdOpt += "0";
-        }
-
-        if (limitBytes(nf) > 0) {
-            cmdOpt += ("," + QString::number(limitBytes(nf)));
-        } else {
-            cmdOpt += ",0";
-        }
-
-        cmdOpt += " ";
+    if (html >= 0 || other >= 0) {
+        cmdOpt += ("-m" + QString::number(qMax(other, (qint64)0)) + "," + QString::number(qMax(html, (qint64)0)) + " ");
     }
 
     GetProfile("Sockets", n);
@@ -924,9 +912,10 @@ QString cOptions::cmdArgumentsOptions(int num)
     }
 
     GetProfile("MaxRate", nf);
+    const qint64 maxRate = engineLimit(nf, INT_MAX);
 
-    if (limitOrNone(nf, INT_MAX) > 0) {
-        cmdOpt += ("-A" + QString::number(limitOrNone(nf, INT_MAX)) + " ");     // max rate
+    if (maxRate > 0) {
+        cmdOpt += ("-A" + QString::number(maxRate) + " ");     // max rate
     }
 
     //     maxConnections = 0;
@@ -1046,7 +1035,7 @@ void cOptions::initOptions()
     prOptions[ "Depth" ] = -1;
     prOptions[ "ExtDepth" ] = 0;
     prOptions[ "CurrentAction" ] = 0;
-    // In MB, as doubles so that any byte count round-trips.
+    // Limits are in MB, stored as doubles so that byte counts round-trip.
     prOptions[ "MaxHtml" ] = -1.0;
     prOptions[ "MaxOther" ] = -1.0;
     prOptions[ "MaxAll" ] = -1.0;
