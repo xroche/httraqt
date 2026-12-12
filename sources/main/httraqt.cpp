@@ -50,6 +50,7 @@
 
 #include "includes/httraqt.h"
 #include "includes/options.h"
+#include "includes/wini.h"
 
 #include "ui_mainForm.h"
 
@@ -68,111 +69,6 @@ class OptionsDialog;
 
 class ProgressTab;
 
-
-bool writeWIniFile(QIODevice &device, const QSettings::SettingsMap &map)
-{
-    QDataStream out(&device);
-
-    if ( device.isOpen () && ! map.empty() ) {
-        QMap<QString, QVariant>::const_iterator it;
-
-        for ( it = map.begin(); it != map.end(); ++it ) {
-            QString buffer;
-            QString val = it.value().toString();
-
-            if (val.length() > 0) {
-                if (val.indexOf("\"") == 0) {
-                    val.remove(0, 1);
-                }
-
-                if (val.lastIndexOf("\"") == val.length() - 1) {
-                    val.remove(val.length() - 1, 1);
-                }
-
-                val.replace("\n", "%0d%0a");
-            }
-
-            buffer = QString ( "%1=%2\n" ).arg ( it.key(), val );
-
-            if ( ! buffer.isEmpty() ) {
-                device.write ( buffer.toStdString().c_str() );
-            }
-
-            buffer.clear();
-        }
-
-        return true;
-    }
-
-    return false;
-}
-
-
-bool readWIniFile(QIODevice &device, QSettings::SettingsMap &map)
-{
-    QDataStream in(&device);
-
-    if ( device.isOpen () ) {
-        if ( !map.empty() ) {
-            map.clear();
-        }
-
-        while ( ! device.atEnd() ) {
-            QByteArray line = device.readLine().trimmed();
-
-            if ( line.startsWith ( "#" )) {
-                continue;
-            }
-
-            if ( !line.contains ( "=" )) {
-                continue;
-            }
-
-            int pos = line.indexOf("=");
-            QString key = line.left(pos);
-            QString val = line.mid(pos + 1);
-
-            if (val.length() > 0) {
-                if (val.indexOf("\"") == 0) {
-                    val.remove(0, 1);
-                }
-
-                if (val.lastIndexOf("\"") == val.length() - 1) {
-                    val.remove(val.length() - 1, 1);
-                }
-
-                val.replace("%0d%0a", "\n");
-                //                 val.remove("%0d%0a");
-            }
-
-            if ( ! key.isEmpty() ) {
-                if (val.length() > 0) {
-#if USE_QT_VERSION == 6
-
-                    if ( val.contains ( QRegularExpression ( "^[0-9]+$" ) ) ) {
-                        map.insert ( key, QVariant ( val ).toInt() );
-                    } else {
-                        map.insert ( key, QVariant ( val ).toString() );
-                    }
-
-#else
-
-                    if ( val.contains ( QRegExp ( "^[0-9]+$" ) ) ) {
-                        map.insert ( key, QVariant ( val ).toInt() );
-                    } else {
-                        map.insert ( key, QVariant ( val ).toString() );
-                    }
-
-#endif
-                }
-            }
-        }
-
-        return true;
-    }
-
-    return false;
-}
 
 HTTraQt* mainWidget;
 

@@ -110,7 +110,7 @@ void cOptions::GetProfile(const QString &variName, float &val)
 {
     bool ok = false;
 
-    // The float defaults are stored as double, so convert rather than test the type.
+    // Convert, because a value read from a profile may be a string.
     val = prOptions.value(variName).toFloat(&ok);
 
     if (!ok) {
@@ -247,7 +247,7 @@ void cOptions::loadOptions(QSettings *s)
             continue;
         }
 
-        if ((*iopt).type() == QMetaType::QString) {
+        if ((*iopt).type() == QMetaType::Float) {
             float tFloat;
             bool iOk;
             tFloat = s->value(iopt.key(), (*iopt).toFloat()).toFloat(&iOk);
@@ -832,7 +832,7 @@ QString cOptions::cmdArgumentsOptions(int num)
     //sizemax
     GetProfile("MaxAll", nf);
 
-    if (n > 0) {
+    if (nf > 0) {
         cmdOpt += ("-M" + QString::number((qint64)(nf * 1024.0 * 1024.0)) + " ");
     }
 
@@ -1062,12 +1062,13 @@ void cOptions::initOptions()
     prOptions[ "Depth" ] = -1;
     prOptions[ "ExtDepth" ] = 0;
     prOptions[ "CurrentAction" ] = 0;
-    prOptions[ "MaxHtml" ] = -1.0;
-    prOptions[ "MaxOther" ] = -1.0;
-    prOptions[ "MaxAll" ] = -1.0;
+    // Store floats, not doubles, because the load, save and dialog code test for Float. Values are in MB.
+    prOptions[ "MaxHtml" ] = -1.0f;
+    prOptions[ "MaxOther" ] = -1.0f;
+    prOptions[ "MaxAll" ] = -1.0f;
     prOptions[ "MaxWait" ] = 0;
     prOptions[ "MaxTime" ] = -1;
-    prOptions[ "MaxRate" ] = -1.0;
+    prOptions[ "MaxRate" ] = -1.0f;
     prOptions[ "MaxConn" ] = -1;
     prOptions[ "MaxLinks" ] = -1;
     prOptions[ "Proxy" ] = "";
