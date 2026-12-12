@@ -341,8 +341,8 @@ void HTTraQt::launch()
     }
 
     if (intHH > 0 || intMM > 0 || intSS > 0) {
-        int mSec = 1000 * (intHH * 3600 + intMM * 60 + intSS);
-        QTimer::singleShot(mSec, this, SLOT(onStopAll()));
+        // The engine waits until this time of day before it starts, as WinHTTrack does.
+        cmdOpt += " -#u" + QString::number(intHH * 3600 + intMM * 60 + intSS);
     }
 
     int result = 0;
