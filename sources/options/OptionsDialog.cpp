@@ -25,6 +25,7 @@
 
 #include "../main/includes/httraqt.h"
 #include "includes/OptionsDialog.h"
+#include "includes/limitfield.h"
 
 
 int OptionsDialog::headers[OPTION_SITES] = {_LINKS, _BUILD, _SCANRULEZ, _LIMITS, _PROXY, _EXPERTS, _MIMETYPES, _FLOWCONTROL,
@@ -187,11 +188,7 @@ void OptionsDialog::getFromGUI()
                 }
 
                 if (optType == QMetaType::Double) {
-                    if (((QLineEdit*)(*ivec).wg)->text().length() > 0) {
-                        (*ivec).value = ((QLineEdit*)(*ivec).wg)->text().toDouble();
-                    } else {
-                        (*ivec).value = -1.0;
-                    }
+                    (*ivec).value = readLimit(((QLineEdit*)(*ivec).wg)->text());
                 }
 
                 if (optType == QMetaType::QString) {
@@ -253,13 +250,7 @@ void OptionsDialog::getFromGUI()
                                 (*ivec).value = ((QComboBox*)(*ivec).wg)->currentIndex();
                             }
                         } else {
-                            double  num = ct.toDouble(&ok);
-
-                            if (ok == true) {
-                                (*ivec).value = num;
-                            } else {
-                                (*ivec).value = ((QComboBox*)(*ivec).wg)->currentIndex();
-                            }
+                            (*ivec).value = readLimit(ct);
                         }
                     }
                 }
@@ -380,18 +371,7 @@ void OptionsDialog::setToGUI()
                 }
 
                 if (optTypeLo == QMetaType::Double) {
-                    int pos;
-
-                    // qDebug() << "set to gui" << (*ivec).idString << (*ivec).value;
-                    if ((*ivec).value.toDouble() == -1.0 ) {
-                        pos = ((QComboBox*)(*ivec).wg)->findText("");
-                        ((QComboBox*)(*ivec).wg)->setCurrentIndex(pos);
-                    } else {
-                        // 15 digits, so that saving the shown value gives back the same bytes.
-                        QString st = QString::number((*ivec).value.toDouble(), 'g', 15);
-                        insertInCombo(*(QComboBox*)(*ivec).wg, st);
-                    }
-
+                    setLimit(*(QComboBox*)(*ivec).wg, (*ivec).value.toDouble());
                     break;
                 }
             }
@@ -417,12 +397,7 @@ void OptionsDialog::setToGUI()
                 }
 
                 if (optTypeLo == QMetaType::Double) {
-                    if ((*ivec).value.toDouble() == -1.0 ) {
-                        ((QLineEdit*)(*ivec).wg)->setText("");
-                    } else {
-                        ((QLineEdit*)(*ivec).wg)->setText(QString::number((*ivec).value.toDouble(), 'g', 15));
-                    }
-
+                    setLimit(*(QLineEdit*)(*ivec).wg, (*ivec).value.toDouble());
                     break;
                 }
 
@@ -431,50 +406,6 @@ void OptionsDialog::setToGUI()
                     break;
                 }
             }
-        }
-    }
-}
-
-
-void OptionsDialog::insertInCombo( QComboBox &box, const QString &s)
-{
-    double tmp;
-    bool conv;
-
-    tmp = s.toDouble(&conv);
-
-    if (conv == false) {
-        qDebug() << "convert error" << s << "to float";
-        return;
-    }
-
-    if (box.count() < 2) {
-        return;
-    }
-
-    for(int ib = 1; ib != box.count() - 1; ++ib) { // the first is "space" or -1
-        double a, b;
-        a = box.itemText(ib).toDouble();
-
-        if (tmp < a) {
-            continue;
-        }
-
-        b = box.itemText(ib + 1).toDouble();
-
-        if (tmp == a) {
-            box.setCurrentIndex(ib);
-            return; // exists
-        }
-
-        if (tmp == b) {
-            box.setCurrentIndex(ib + 1);
-            return; // exists
-        }
-
-        if (tmp < b) {
-            box.insertItem(ib + 1, s);
-            return;
         }
     }
 }

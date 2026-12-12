@@ -7,6 +7,7 @@ set(OPT_SOURCES ${CMAKE_CURRENT_SOURCE_DIR}/optionsbrowser.cpp
 		${CMAKE_CURRENT_SOURCE_DIR}/optionsexperts.cpp
 		${CMAKE_CURRENT_SOURCE_DIR}/optionsflow.cpp
 		${CMAKE_CURRENT_SOURCE_DIR}/optionslimits.cpp
+		${CMAKE_CURRENT_SOURCE_DIR}/limitfield.cpp
 		${CMAKE_CURRENT_SOURCE_DIR}/optionslinks.cpp
 		${CMAKE_CURRENT_SOURCE_DIR}/optionslog.cpp
 		${CMAKE_CURRENT_SOURCE_DIR}/optionsmime.cpp
@@ -22,6 +23,7 @@ set(OPT_HEADERS ${CMAKE_CURRENT_SOURCE_DIR}/includes/optionsbrowser.h
 		${CMAKE_CURRENT_SOURCE_DIR}/includes/optionsexperts.h
 		${CMAKE_CURRENT_SOURCE_DIR}/includes/optionsflow.h
 		${CMAKE_CURRENT_SOURCE_DIR}/includes/optionslimits.h
+		${CMAKE_CURRENT_SOURCE_DIR}/includes/limitfield.h
 		${CMAKE_CURRENT_SOURCE_DIR}/includes/optionslinks.h
 		${CMAKE_CURRENT_SOURCE_DIR}/includes/optionslog.h
 		${CMAKE_CURRENT_SOURCE_DIR}/includes/optionsmime.h

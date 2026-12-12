@@ -274,6 +274,11 @@ IF(${USE_QT_VERSION} MATCHES "6")
     ADD_EXECUTABLE(translator_test tests/translator_test.cpp ${CMAKE_CURRENT_SOURCE_DIR}/sources/main/translator.cpp ${APP_FORMS_HEADERS})
     TARGET_LINK_LIBRARIES(translator_test Qt6::Widgets Httrack::httrack)
     ADD_TEST(NAME translator COMMAND translator_test)
+
+    ADD_EXECUTABLE(limitfield_test tests/limitfield_test.cpp ${CMAKE_CURRENT_SOURCE_DIR}/sources/options/limitfield.cpp)
+    TARGET_LINK_LIBRARIES(limitfield_test Qt6::Widgets)
+    ADD_TEST(NAME limitfield COMMAND limitfield_test)
+    SET_TESTS_PROPERTIES(limitfield PROPERTIES ENVIRONMENT QT_QPA_PLATFORM=offscreen)
 ENDIF()
 
 ADD_CUSTOM_TARGET (tags
