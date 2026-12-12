@@ -265,6 +265,15 @@ IF(${USE_QT_VERSION} MATCHES "6")
     TARGET_LINK_LIBRARIES(cmdquote_test Qt6::Core Httrack::httrack)
     ADD_TEST(NAME cmdquote COMMAND cmdquote_test)
     SET_TESTS_PROPERTIES(cmdquote PROPERTIES SKIP_RETURN_CODE 77)
+
+    ADD_EXECUTABLE(profile_test tests/profile_test.cpp ${CMAKE_CURRENT_SOURCE_DIR}/sources/main/options.cpp)
+    TARGET_LINK_LIBRARIES(profile_test Qt6::Widgets Httrack::httrack)
+    ADD_TEST(NAME profile COMMAND profile_test)
+
+    # httraqt.h includes the generated ui_mainForm.h.
+    ADD_EXECUTABLE(translator_test tests/translator_test.cpp ${CMAKE_CURRENT_SOURCE_DIR}/sources/main/translator.cpp ${APP_FORMS_HEADERS})
+    TARGET_LINK_LIBRARIES(translator_test Qt6::Widgets Httrack::httrack)
+    ADD_TEST(NAME translator COMMAND translator_test)
 ENDIF()
 
 ADD_CUSTOM_TARGET (tags
