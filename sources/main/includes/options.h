@@ -63,6 +63,7 @@ class cOptions
 
         void SetProfile(const QString &variName, const QVariant &val);
 
+        // Always set val: 0 (int) or -1 (float, "no limit") when the value is missing or not a number.
         void GetProfile(const QString &variName, int &val);
         void GetProfile(const QString &variName, float &val);
         void GetProfile(const QString &variName, QString &val);

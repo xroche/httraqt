@@ -108,35 +108,28 @@ QVariant cOptions::GetProfile(const QString &variName)
 
 void cOptions::GetProfile(const QString &variName, float &val)
 {
-    if (variName.length() < 1) {
-        return;
-    }
+    bool ok = false;
 
-    QVariant tmp = prOptions[variName];
+    // The float defaults are stored as double, so convert rather than test the type.
+    val = prOptions.value(variName).toFloat(&ok);
 
-    if (tmp.type() != QMetaType::Float) {
+    if (!ok) {
         qDebug() << "Wrong type, getProfile()" << variName << "was expected FLOAT!";
-        return;
+        val = -1.0;
     }
-
-    val = tmp.toFloat();
 }
 
 
 void cOptions::GetProfile(const QString &variName, int &val)
 {
-    if (variName.length() < 1) {
-        return;
-    }
+    bool ok = false;
 
-    QVariant tmp = prOptions[variName];
+    val = prOptions.value(variName).toInt(&ok);
 
-    if (tmp.type() != QMetaType::Int) {
+    if (!ok) {
         qDebug() << "Wrong type, getProfile()" << variName << "was expected INTEGER!";
-        return;
+        val = 0;
     }
-
-    val = tmp.toInt();
 }
 
 
