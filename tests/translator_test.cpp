@@ -2,32 +2,52 @@
 // Copyright (C) 2026 Xavier Roche
 
 #include <cstdio>
+#include <QFile>
+#include <QTemporaryDir>
 #include "httraqt.h"
-
-HTTraQt *mainWidget = nullptr;
 
 int MessageBox::exec(void *, const QString &, const QString &, int)
 {
     return 0;
 }
 
-int main()
+static int failures = 0;
+
+// Ids outside the table must give an empty string.
+static void expectOutOfRangeEmpty(const char *branch)
 {
     const int count = _BROWS_NAME + 2; // engText ends with an empty entry
-    int failures = 0;
 
-    if (cTranslator::translate(_PROG_NAME) != "HTTraQt" || cTranslator::translate(_BROWS_NAME) != "Browser name") {
-        std::printf("FAIL: the first or last entry is wrong\n");
-        failures++;
-    }
-
-    // Past the end of the table: the old bound accepted ids up to 3 times the size.
-    for (int id : {count, count + 1, 2 * count, 3 * count - 1, -1}) {
+    for (int id : {count, count + 1, 3 * count, -1}) {
         if (!cTranslator::translate(id).isEmpty()) {
-            std::printf("FAIL: translate(%d) of %d is not empty\n", id, count);
+            std::printf("FAIL: %s translate(%d) is not empty (table size %d)\n", branch, id, count);
             failures++;
         }
     }
+}
+
+int main()
+{
+    if (cTranslator::translate(_PROG_NAME) != "HTTraQt" || cTranslator::translate(_BROWS_NAME) != "Browser name") {
+        std::printf("FAIL: translate(_PROG_NAME) or translate(_BROWS_NAME) is wrong\n");
+        failures++;
+    }
+
+    expectOutOfRangeEmpty("untranslated:");
+
+    QTemporaryDir dir;
+    QFile catalog(dir.filePath("test.utf"));
+    catalog.open(QIODevice::WriteOnly);
+    catalog.write("LANGUAGE_NAME\nTest\nt000=Translated\n");
+    catalog.close();
+    cTranslator tr;
+
+    if (!tr.loadTranslation(catalog.fileName()) || cTranslator::translate(_PROG_NAME) != "Translated") {
+        std::printf("FAIL: the test catalog did not load\n");
+        failures++;
+    }
+
+    expectOutOfRangeEmpty("translated:");
 
     return failures != 0;
 }
