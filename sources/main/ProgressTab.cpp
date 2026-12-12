@@ -228,7 +228,8 @@ void ProgressTab::inProcessRefresh()
 
 #endif
 
-    bool isIconic = parent->trayIcon->isVisible();
+    // trayIcon stays null when the desktop has no system tray.
+    bool isIconic = parent->trayIcon != nullptr && parent->trayIcon->isVisible();
 
     // not Iconmodus
     if (isIconic == false) {

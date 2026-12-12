@@ -106,8 +106,7 @@ int __cdecl wrapper_loop(t_hts_callbackarg* carg, httrackp *opt, lien_back* back
     int irate = -1;
 
 
-    ASSERT(stats)
-
+    // stats is NULL while the engine waits for the scheduled start time.
     if (stats) {
         stat_written = stats->stat_files;
         stat_updated = stats->stat_updated_files;
