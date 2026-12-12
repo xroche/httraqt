@@ -25,6 +25,7 @@
 
 #include "../main/includes/httraqt.h"
 #include "includes/OptionsDialog.h"
+#include "includes/limitfield.h"
 
 
 int OptionsDialog::headers[OPTION_SITES] = {_LINKS, _BUILD, _SCANRULEZ, _LIMITS, _PROXY, _EXPERTS, _MIMETYPES, _FLOWCONTROL,
@@ -186,12 +187,8 @@ void OptionsDialog::getFromGUI()
                     (*ivec).value = -1;
                 }
 
-                if (optType == QMetaType::Float) {
-                    if (((QLineEdit*)(*ivec).wg)->text().length() > 0) {
-                        (*ivec).value = ((QLineEdit*)(*ivec).wg)->text().toFloat();
-                    } else {
-                        (*ivec).value = -1.0;
-                    }
+                if (optType == QMetaType::Double) {
+                    (*ivec).value = readLimit(((QLineEdit*)(*ivec).wg)->text());
                 }
 
                 if (optType == QMetaType::QString) {
@@ -230,7 +227,7 @@ void OptionsDialog::getFromGUI()
                     (*ivec).value = ((QComboBox*)(*ivec).wg)->currentText();
                 }
 
-                if (optType == QMetaType::Int || optType == QMetaType::Float) {
+                if (optType == QMetaType::Int || optType == QMetaType::Double) {
                     bool ok;
                     QString ct = ((QComboBox*)(*ivec).wg)->currentText();
 
@@ -240,7 +237,7 @@ void OptionsDialog::getFromGUI()
                             (*ivec).value = -1;
                         }
 
-                        if (optType == QMetaType::Float ) {
+                        if (optType == QMetaType::Double ) {
                             (*ivec).value = -1.0;
                         }
                     } else {
@@ -253,13 +250,7 @@ void OptionsDialog::getFromGUI()
                                 (*ivec).value = ((QComboBox*)(*ivec).wg)->currentIndex();
                             }
                         } else {
-                            float  num = ct.toFloat(&ok);
-
-                            if (ok == true) {
-                                (*ivec).value = num;
-                            } else {
-                                (*ivec).value = ((QComboBox*)(*ivec).wg)->currentIndex();
-                            }
+                            (*ivec).value = readLimit(ct);
                         }
                     }
                 }
@@ -379,18 +370,8 @@ void OptionsDialog::setToGUI()
                     break;
                 }
 
-                if (optTypeLo == QMetaType::Float) {
-                    int pos;
-
-                    // qDebug() << "set to gui" << (*ivec).idString << (*ivec).value;
-                    if ((*ivec).value.toFloat() == -1.0 ) {
-                        pos = ((QComboBox*)(*ivec).wg)->findText("");
-                        ((QComboBox*)(*ivec).wg)->setCurrentIndex(pos);
-                    } else {
-                        QString st = QString::number((*ivec).value.toFloat());
-                        insertInCombo(*(QComboBox*)(*ivec).wg, st);
-                    }
-
+                if (optTypeLo == QMetaType::Double) {
+                    setLimit(*(QComboBox*)(*ivec).wg, (*ivec).value.toDouble());
                     break;
                 }
             }
@@ -415,13 +396,8 @@ void OptionsDialog::setToGUI()
                     break;
                 }
 
-                if (optTypeLo == QMetaType::Float) {
-                    if ((*ivec).value.toFloat() == -1.0 ) {
-                        ((QLineEdit*)(*ivec).wg)->setText("");
-                    } else {
-                        ((QLineEdit*)(*ivec).wg)->setText(QString::number((*ivec).value.toFloat()));
-                    }
-
+                if (optTypeLo == QMetaType::Double) {
+                    setLimit(*(QLineEdit*)(*ivec).wg, (*ivec).value.toDouble());
                     break;
                 }
 
@@ -430,50 +406,6 @@ void OptionsDialog::setToGUI()
                     break;
                 }
             }
-        }
-    }
-}
-
-
-void OptionsDialog::insertInCombo( QComboBox &box, const QString &s)
-{
-    float tmp;
-    bool conv;
-
-    tmp = s.toFloat(&conv);
-
-    if (conv == false) {
-        qDebug() << "convert error" << s << "to float";
-        return;
-    }
-
-    if (box.count() < 2) {
-        return;
-    }
-
-    for(int ib = 1; ib != box.count() - 1; ++ib) { // the first is "space" or -1
-        float a, b;
-        a = box.itemText(ib).toFloat();
-
-        if (tmp < a) {
-            continue;
-        }
-
-        b = box.itemText(ib + 1).toFloat();
-
-        if (tmp == a) {
-            box.setCurrentIndex(ib);
-            return; // exists
-        }
-
-        if (tmp == b) {
-            box.setCurrentIndex(ib + 1);
-            return; // exists
-        }
-
-        if (tmp < b) {
-            box.insertItem(ib + 1, s);
-            return;
         }
     }
 }

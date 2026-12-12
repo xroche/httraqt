@@ -300,7 +300,7 @@ class HTTraQt: public QMainWindow, public Ui::MainWindow, public cTranslator, pu
         bool pcShutdown;
         bool pcHibernate;
         // System tray menu
-        QMenu* trayIconMenu;
+        QMenu* trayIconMenu = nullptr;
 
     public:
         QStringList lst;
@@ -321,7 +321,7 @@ class HTTraQt: public QMainWindow, public Ui::MainWindow, public cTranslator, pu
         QFont sysFont;
         short fontSize;
         QString programStyleSheet;
-        QSystemTrayIcon* trayIcon;
+        QSystemTrayIcon* trayIcon = nullptr;
 
         /*static*/
         t_InpInfo SInfo;

@@ -14,6 +14,7 @@ set(MAIN_SOURCES ${CMAKE_CURRENT_SOURCE_DIR}/translator.cpp
                  ${CMAKE_CURRENT_SOURCE_DIR}/OptionsTab.cpp
                  ${CMAKE_CURRENT_SOURCE_DIR}/ProgressTab.cpp
                  ${CMAKE_CURRENT_SOURCE_DIR}/StartTab.cpp
+                 ${CMAKE_CURRENT_SOURCE_DIR}/wini.cpp
                 PARENT_SCOPE)
 
 set(MAIN_HEADERS ${CMAKE_CURRENT_SOURCE_DIR}/includes/httraqt.h

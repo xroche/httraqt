@@ -19,6 +19,7 @@
  ***************************************************************************/
 
 #include <QDir>
+#include <iterator>
 
 #include "includes/translator.h"
 #include "includes/httraqt.h"
@@ -543,7 +544,7 @@ QString cTranslator::engText[] = {
 bool cTranslator::loadTranslation(const QString fname)
 {
     QFile langFile(fname);
-    short vecSize = (short)(sizeof(engText) / sizeof(char*));
+    const int vecSize = (int)std::size(engText);
     translateTable.clear();
     translateTable.resize(vecSize + 1);
 
@@ -690,7 +691,7 @@ const QString cTranslator::translate( int id )
 {
     QString m;
 
-    if (id < 0) {
+    if (id < 0 || id >= (int)std::size(engText)) {
         return "";
     }
 
@@ -698,16 +699,14 @@ const QString cTranslator::translate( int id )
         return QString(engText[id]);
     }
 
-    if ((id >= 0) && (id < (int)(sizeof(engText) / sizeof(char*)))) {
-        if(translateTable[id].length() == 0) {
-            m = QString(engText[id]);
-        } else {
-            m = translateTable[id];
-        }
+    if (translateTable[id].length() == 0) {
+        m = QString(engText[id]);
+    } else {
+        m = translateTable[id];
+    }
 
-        if (m.indexOf("%HOME%") >= 0) {
-            m.replace("%HOME%", QDir::homePath());
-        }
+    if (m.indexOf("%HOME%") >= 0) {
+        m.replace("%HOME%", QDir::homePath());
     }
 
     return m;

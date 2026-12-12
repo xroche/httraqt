@@ -147,7 +147,7 @@ void optionsLimits::editingFinished()
     }
 
     if (from == limitsForm::comboMaxTransf->lineEdit()) { // float, range: space, 0..1000 MB/s
-        float tmp = t.toFloat(&valGood);
+        double tmp = t.toDouble(&valGood);
 
         if (valGood == true) {
             if (!(tmp >= 0 && tmp <= 1000)) {

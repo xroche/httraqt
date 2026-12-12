@@ -39,6 +39,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include <exception>
+#include <memory>
 #include <assert.h>
 
 //
@@ -49,6 +50,7 @@
 
 #include "includes/httraqt.h"
 #include "includes/options.h"
+#include "includes/wini.h"
 
 #include "ui_mainForm.h"
 
@@ -67,111 +69,6 @@ class OptionsDialog;
 
 class ProgressTab;
 
-
-bool writeWIniFile(QIODevice &device, const QSettings::SettingsMap &map)
-{
-    QDataStream out(&device);
-
-    if ( device.isOpen () && ! map.empty() ) {
-        QMap<QString, QVariant>::const_iterator it;
-
-        for ( it = map.begin(); it != map.end(); ++it ) {
-            QString buffer;
-            QString val = it.value().toString();
-
-            if (val.length() > 0) {
-                if (val.indexOf("\"") == 0) {
-                    val.remove(0, 1);
-                }
-
-                if (val.lastIndexOf("\"") == val.length() - 1) {
-                    val.remove(val.length() - 1, 1);
-                }
-
-                val.replace("\n", "%0d%0a");
-            }
-
-            buffer = QString ( "%1=%2\n" ).arg ( it.key(), val );
-
-            if ( ! buffer.isEmpty() ) {
-                device.write ( buffer.toStdString().c_str() );
-            }
-
-            buffer.clear();
-        }
-
-        return true;
-    }
-
-    return false;
-}
-
-
-bool readWIniFile(QIODevice &device, QSettings::SettingsMap &map)
-{
-    QDataStream in(&device);
-
-    if ( device.isOpen () ) {
-        if ( !map.empty() ) {
-            map.clear();
-        }
-
-        while ( ! device.atEnd() ) {
-            QByteArray line = device.readLine().trimmed();
-
-            if ( line.startsWith ( "#" )) {
-                continue;
-            }
-
-            if ( !line.contains ( "=" )) {
-                continue;
-            }
-
-            int pos = line.indexOf("=");
-            QString key = line.left(pos);
-            QString val = line.mid(pos + 1);
-
-            if (val.length() > 0) {
-                if (val.indexOf("\"") == 0) {
-                    val.remove(0, 1);
-                }
-
-                if (val.lastIndexOf("\"") == val.length() - 1) {
-                    val.remove(val.length() - 1, 1);
-                }
-
-                val.replace("%0d%0a", "\n");
-                //                 val.remove("%0d%0a");
-            }
-
-            if ( ! key.isEmpty() ) {
-                if (val.length() > 0) {
-#if USE_QT_VERSION == 6
-
-                    if ( val.contains ( QRegularExpression ( "^[0-9]+$" ) ) ) {
-                        map.insert ( key, QVariant ( val ).toInt() );
-                    } else {
-                        map.insert ( key, QVariant ( val ).toString() );
-                    }
-
-#else
-
-                    if ( val.contains ( QRegExp ( "^[0-9]+$" ) ) ) {
-                        map.insert ( key, QVariant ( val ).toInt() );
-                    } else {
-                        map.insert ( key, QVariant ( val ).toString() );
-                    }
-
-#endif
-                }
-            }
-        }
-
-        return true;
-    }
-
-    return false;
-}
 
 HTTraQt* mainWidget;
 
@@ -341,8 +238,8 @@ void HTTraQt::launch()
     }
 
     if (intHH > 0 || intMM > 0 || intSS > 0) {
-        int mSec = 1000 * (intHH * 3600 + intMM * 60 + intSS);
-        QTimer::singleShot(mSec, this, SLOT(onStopAll()));
+        // -#u makes the engine wait until this time of day before it starts.
+        cmdOpt += " -#u" + QString::number(intHH * 3600 + intMM * 60 + intSS);
     }
 
     int result = 0;
@@ -1178,8 +1075,6 @@ void HTTraQt::resetToDefault()
 
 void HTTraQt::loadOptionsFromFile()
 {
-    QSettings* s;
-
     QString fileName = QFileDialog::getOpenFileName(this, translate(_OPENFILE),
                        currentWorkDir, "HTTrack Settings (linprofile.ini winprofile.ini)");
 
@@ -1187,9 +1082,9 @@ void HTTraQt::loadOptionsFromFile()
         return;
     }
 
-    s = new QSettings(fileName, WIniFormat);
+    QSettings s(fileName, WIniFormat);
 
-    loadOptions(s);
+    loadOptions(&s);
 }
 
 
@@ -1211,8 +1106,6 @@ bool HTTraQt::checkInstanceRuns()
 
 void HTTraQt::saveOptionsAs()
 {
-    QSettings* s;
-
     QString fileName = QFileDialog::getSaveFileName(this, translate(_SAVEFILE),
                        currentWorkDir, "winprofile.ini");
 
@@ -1220,9 +1113,9 @@ void HTTraQt::saveOptionsAs()
         return;
     }
 
-    s = new QSettings(fileName, WIniFormat);
+    QSettings s(fileName, WIniFormat);
 
-    saveOptions(s, false);
+    saveOptions(&s, false);
 }
 
 
@@ -1328,13 +1221,12 @@ void HTTraQt::getOptions()
 
 void HTTraQt::writeGUISettings(void)
 {
-    QSettings* s;
-    s = new QSettings(QSettings::UserScope, "KarboSoft", "HTTraQt");
-    s->setValue("pos", pos());
-    s->setValue("size", size());
-    s->setValue("WorkDir", currentWorkDir);
-    s->setValue("LANGUAGE", currentLang);
-    s->setValue("LASTPROJ", currentProject);
+    QSettings s(QSettings::UserScope, "KarboSoft", "HTTraQt");
+    s.setValue("pos", pos());
+    s.setValue("size", size());
+    s.setValue("WorkDir", currentWorkDir);
+    s.setValue("LANGUAGE", currentLang);
+    s.setValue("LASTPROJ", currentProject);
     //     s->setValue("FontSize", fontSize);
     //     s->setValue("GUIFont", sysFont);
     // qDebug() << "writeGUISettings";
@@ -1345,20 +1237,20 @@ void HTTraQt::writeGUISettings(void)
             break;
         }
 
-        s->setValue("LASDIR" + QString::number(i), (*iDir));
+        s.setValue("LASDIR" + QString::number(i), (*iDir));
     }
 
-    s->sync();
+    s.sync();
 }
 
 
 void HTTraQt::writeSettings(bool global)
 {
-    QSettings* s;
+    std::unique_ptr<QSettings> s;
     QString fname;
 
     if (global == true) {
-        s = new QSettings(QSettings::UserScope, "KarboSoft", "HTTraQt");
+        s.reset(new QSettings(QSettings::UserScope, "KarboSoft", "HTTraQt"));
         s->setValue("WorkDir", currentWorkDir);
         s->setValue("LANGUAGE", currentLang);
         //                 qDebug() << "writesettings global";
@@ -1380,10 +1272,10 @@ void HTTraQt::writeSettings(bool global)
 
         fname += "/hts-cache/winprofile.ini";
         //         qDebug() << "writesettings local" << fname;
-        s = new QSettings(fname, WIniFormat);
+        s.reset(new QSettings(fname, WIniFormat));
     }
 
-    saveOptions(s, global);
+    saveOptions(s.get(), global);
 }
 
 // to get locale and convert to internal string
@@ -1512,18 +1404,17 @@ QString HTTraQt::getLocaleString()
 
 void HTTraQt::readGUISettings()
 {
-    QSettings* s;
-    s = new QSettings(QSettings::UserScope, "KarboSoft", "HTTraQt");
-    QPoint pos = s->value("pos", QPoint(200, 200)).toPoint();
-    QSize size = s->value("size", QSize(840, 640)).toSize();
+    QSettings s(QSettings::UserScope, "KarboSoft", "HTTraQt");
+    QPoint pos = s.value("pos", QPoint(200, 200)).toPoint();
+    QSize size = s.value("size", QSize(840, 640)).toSize();
     resize(size);
     move(pos);
 
     QString l;
     l = getLocaleString();
 
-    currentLang = s->value("LANGUAGE", l).toString();
-    currentProject = s->value("LASTPROJ").toString();
+    currentLang = s.value("LANGUAGE", l).toString();
+    currentProject = s.value("LASTPROJ").toString();
     sysFont = sysFont.toString();
 
     int sz = sysFont.pointSize();
@@ -1535,7 +1426,7 @@ void HTTraQt::readGUISettings()
     fontSize = sz;
 
     for (int i = 0; i < 8; i++) {
-        QString d = s->value("LASDIR" + QString::number(i)).toString();
+        QString d = s.value("LASDIR" + QString::number(i)).toString();
         QDir dr;
 
         if (d.length() == 0) {
@@ -1579,15 +1470,15 @@ void HTTraQt::readGUISettings()
 
 void HTTraQt::readSettings(bool global)
 {
-    QSettings* s;
+    std::unique_ptr<QSettings> s;
     QString fname;
 
     QString text;
 
     if (global == true) {
-        s = new QSettings(QSettings::UserScope, "KarboSoft", "HTTraQt");
+        QSettings g(QSettings::UserScope, "KarboSoft", "HTTraQt");
 
-        currentWorkDir = s->value(QString("WorkDir"), QString(QDir::homePath() + "/My Web Sites")).toString();
+        currentWorkDir = g.value(QString("WorkDir"), QString(QDir::homePath() + "/My Web Sites")).toString();
     } else {
         fname = currentWorkDir + "/" + currentProject + "/linprofile.ini";
 
@@ -1601,14 +1492,14 @@ void HTTraQt::readSettings(bool global)
     }
 
     if (fname.length() == 0) { // file not found, global settings
-        s = new QSettings(QSettings::UserScope, "KarboSoft", "HTTraQt");
+        s.reset(new QSettings(QSettings::UserScope, "KarboSoft", "HTTraQt"));
     } else {
-        s = new QSettings(fname, WIniFormat);
+        s.reset(new QSettings(fname, WIniFormat));
     }
 
     currentOptionsFile = fname;
 
-    loadOptions(s);
+    loadOptions(s.get());
 }
 
 
