@@ -87,6 +87,8 @@ class cOptions
         QString currentAppDir;
 
     private:
+        /// Returns BrowserID with %s replaced by osID, on one line.
+        QString userAgent();
         void profile_code(QString &from);
         void profile_decode(QString &from);
 };

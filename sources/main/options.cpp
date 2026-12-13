@@ -172,18 +172,25 @@ void cOptions::GetProfile(const QString &variName, QString &val)
 }
 
 
+QString cOptions::userAgent()
+{
+    QString st, os;
+    GetProfile("BrowserID", st);
+    GetProfile("osID", os);
+    st.replace("%s", os);
+    // A line break would add a header to every request.
+    st.replace(QLatin1Char('\t'), QLatin1Char(' '));
+    st.replace(QLatin1Char('\r'), QLatin1Char(' '));
+    st.replace(QLatin1Char('\n'), QLatin1Char(' '));
+    return st;
+}
+
+
 void cOptions::saveOptions(QSettings *s, bool gl)
 {
-    QString os, st, br;
-    GetProfile("BrowserID", st);
-    GetProfile("BrowserName", br);
-    GetProfile("osID", os);
+    const QString st = userAgent();
 
     if (st.length() > 0) {
-        if (st.contains("%s")) {
-            st.replace("%s", os);
-        }
-
         SetProfile("UserID", st);
     }
 
@@ -328,7 +335,7 @@ QStringList cOptions::liveOptionArgs()
     GetProfile("Sockets", n);
     args << "-c" + QString::number(n >= 0 ? n : 8);
 
-    // 0 clears a byte, size or time limit.
+    // 0 clears a limit.
     GetProfile("MaxOther", nf);
     const qint64 other = qMax(engineLimit(nf), (qint64)0);
     GetProfile("MaxHtml", nf);
@@ -353,16 +360,8 @@ QStringList cOptions::liveOptionArgs()
     GetProfile("MaxConn", n);
     args << "-%c" + (n > 0 ? QString::number(n) : QString::number(def->maxconn));
 
-    QString st;
-    GetProfile("BrowserID", st);
-
-    if (st.length() > 0) {
-        QString os;
-        GetProfile("osID", os);
-        st.replace("%s", os);
-        SetProfile("UserID", st);
-        args << "-F " + st;
-    }
+    const QString ua = userAgent();
+    args << "-F " + (ua.length() > 0 ? ua : QString(StringBuff(def->user_agent)));
 
     hts_free_opt(def);
     return args;
@@ -371,10 +370,6 @@ QStringList cOptions::liveOptionArgs()
 
 void cOptions::getOptStruct(httrackp *g_opt)
 {
-    if (g_opt == NULL) {
-        return;
-    }
-
     for (const QString &arg : liveOptionArgs()) {
         switch (hts_set_live_option(g_opt, arg.toUtf8().constData())) {
             case HTS_LIVE_UNKNOWN:
@@ -382,7 +377,9 @@ void cOptions::getOptStruct(httrackp *g_opt)
                 qWarning() << "The engine refused the live option" << arg;
                 break;
 
-            default: // NOT_LIVE: no mirror runs, and the next one reads the command line
+            case HTS_LIVE_OK:
+            case HTS_LIVE_CLAMPED:
+            case HTS_LIVE_NOT_LIVE:
                 break;
         }
     }
@@ -943,7 +940,7 @@ QString cOptions::cmdArgumentsOptions(int num)
         maxProgressRows = 8;
     }
 
-    cmdOpt += ("-c" + QString::number(n) + " ");
+    cmdOpt += ("-c" + QString::number(maxProgressRows) + " ");
 
     GetProfile("TimeOut", n);
 
@@ -1042,17 +1039,9 @@ QString cOptions::cmdArgumentsOptions(int num)
 
     //     cmdOpt += "#f";  // flush
 
-    QString os, br;
-    GetProfile("BrowserID", st);
-    GetProfile("BrowserName", br);
-    GetProfile("osID", os);
+    st = userAgent();
 
     if (st.length() > 0) {
-        if (st.contains("%s")) {
-            st.replace("%s", os);
-        }
-
-        // qDebug() << "cmd" << st;
         cmdOpt += (" -F " + quoteCommandArg(st) + " ");
     }
 
