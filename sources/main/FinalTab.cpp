@@ -31,6 +31,7 @@ FinalTab::FinalTab(QWidget *parent, Qt::WindowFlags fl)
     setupUi(this);
 
     this->parent = static_cast<HTTraQt*>(parent);
+    endState = NoMirror;
 
     connect(label3, SIGNAL(clicked()), this, SLOT(onViewLog()));
     connect(label4, SIGNAL(clicked()), this, SLOT(onBrowseLocalWebsite()));
@@ -51,6 +52,17 @@ void FinalTab::translateTab(void)
 
     label3->setText(translate(_VIEWLOG));
     label4->setText(translate(_BROWSEWEBSITE));
+
+    if (endState != NoMirror) {
+        label1176->setText(translate(endState == Completed ? _F22 : _MIRROR_STOPPED));
+    }
+}
+
+
+void FinalTab::showEndState(bool completed)
+{
+    endState = completed ? Completed : Stopped;
+    translateTab();
 }
 
 

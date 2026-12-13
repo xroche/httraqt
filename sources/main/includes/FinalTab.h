@@ -36,6 +36,8 @@ class FinalTab: public QWidget, public Ui::FinalTab, public cTranslator
         FinalTab(QWidget *parent = 0, Qt::WindowFlags fl = Qt::WindowType::Widget);
     public slots:
         void translateTab(void);
+        /// Shows on this page whether the mirror ran to the end.
+        void showEndState(bool completed);
 
     protected:
         void resizeEvent(QResizeEvent *event);
@@ -46,6 +48,7 @@ class FinalTab: public QWidget, public Ui::FinalTab, public cTranslator
 
     private:
         HTTraQt* parent;
+        enum { NoMirror, Completed, Stopped } endState;
 };
 
 #endif
