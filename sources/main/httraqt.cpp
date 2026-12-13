@@ -64,6 +64,7 @@
 #include "includes/ProgressTab.h"
 #include "includes/FinalTab.h"
 #include "includes/stoprequest.h"
+#include "includes/mirrorend.h"
 
 
 class OptionsDialog;
@@ -498,11 +499,14 @@ void HTTraQt::clearStatsBuffer(void)
 
 void HTTraQt::threadFinished(void)
 {
+    const bool completed = mirrorCompleted(global_opt, soft_term_requested || termine_requested);
+
     if (global_opt != NULL) {
         hts_free_opt(global_opt);
         global_opt = NULL;
     }
 
+    (static_cast<FinalTab*>(widgets[5]))->showEndState(completed);
     buttonsWidget->onNext(); // to log page
     onEndMirror();
 
@@ -514,7 +518,7 @@ void HTTraQt::threadFinished(void)
         QString projectDir;
         projectDir =  currentWorkDir + "/" + currentProject + "/";
 
-        if (soft_term_requested || termine_requested) {
+        if (!completed) {
             QFile fl(projectDir + "hts-cache/interrupted.lock");
 
             if (fl.open(QFile::WriteOnly) == true) {

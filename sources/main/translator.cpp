@@ -537,6 +537,7 @@ QString cTranslator::engText[] = {
     "Shutdown counter (minutes)", // 493
     "Make or correct translation", // 494
     "Browser name", // 495
+    "Mirroring operation stopped before the end.\nThe files already downloaded are kept.\nSee log file(s) if necessary.\n\nThanks for using HTTraQt!", // 496
     ""
 };
 
