@@ -567,16 +567,9 @@ void cOptions::getOptStruct(httrackp *g_opt)
     }
 
     // user_agent
-    QString os, st, br;
-    GetProfile("BrowserID", st);
-    GetProfile("BrowserName", br);
-    GetProfile("osID", os);
+    const QString st = userAgent();
 
     if (st.length() > 0) {
-        if (st.contains("%s")) {
-            st.replace("%s", os);
-        }
-
         SetProfile("UserID", st);
         StringCopy(opt->user_agent, st.toLatin1().data());
     }

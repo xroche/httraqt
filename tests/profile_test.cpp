@@ -250,6 +250,18 @@ static void testArgs(cOptions &o)
 }
 
 #ifdef HTTRACK_VERSION_NUMBER
+// Lists the live fields, so that a failure names the field that broke.
+static QString liveFields(const httrackp *opt)
+{
+    return QString("test-all %1 parseall %2 near %3 errpage %4 external %5 delete_old %6 hostcontrol %7 maxsoc %8 "
+                   "nonhtml %9 html %10 maxsite %11 fragment %12 maxtime %13 timeout %14 rateout %15 retry %16 "
+                   "maxrate %17 maxconn %18")
+           .arg((opt->travel & HTS_TRAVEL_TEST_ALL) != 0).arg(opt->parseall).arg(opt->nearlink).arg(opt->errpage)
+           .arg(opt->external).arg(opt->delete_old).arg(opt->hostcontrol).arg(opt->maxsoc).arg(opt->maxfile_nonhtml)
+           .arg(opt->maxfile_html).arg(opt->maxsite).arg(opt->fragment).arg(opt->maxtime).arg(opt->timeout)
+           .arg(opt->rateout).arg(opt->retry).arg(opt->maxrate).arg(opt->maxconn);
+}
+
 static void testLive(cOptions &o)
 {
     o.initOptions();
@@ -281,15 +293,15 @@ static void testLive(cOptions &o)
     expectArg(o, "Sockets=3", "-c3 ");
     opt = liveOpt(o);
     expect((opt->travel & HTS_TRAVEL_TEST_ALL) != 0 && !opt->parseall && !opt->nearlink && !opt->errpage
-           && !opt->external && !opt->delete_old, "changed switches", "a switch kept its default");
+           && !opt->external && !opt->delete_old, "changed switches", liveFields(opt));
     expect(opt->hostcontrol == 3, "RemoveTimeout and RemoveRateout", QString::number(opt->hostcontrol));
     expect(opt->maxsoc == 3, "Sockets=3", QString::number(opt->maxsoc));
     expect(opt->maxfile_nonhtml == 1048576 && opt->maxfile_html == 2097152 && opt->maxsite == 3145728,
-           "MaxOther, MaxHtml and MaxAll", QString::number(opt->maxsite));
-    expect(opt->fragment == 1000 && opt->maxtime == 60, "MaxWait and MaxTime", QString::number(opt->maxtime));
+           "MaxOther, MaxHtml and MaxAll", liveFields(opt));
+    expect(opt->fragment == 1000 && opt->maxtime == 60, "MaxWait and MaxTime", liveFields(opt));
     expect(opt->timeout == 30 && opt->rateout == 7 && opt->retry == 5, "TimeOut, RateOut and Retry",
-           QString::number(opt->timeout));
-    expect(opt->maxrate == 524288 && opt->maxconn == 2, "MaxRate and MaxConn", QString::number(opt->maxrate));
+           liveFields(opt));
+    expect(opt->maxrate == 524288 && opt->maxconn == 2, "MaxRate and MaxConn", liveFields(opt));
     expect(strcmp(StringBuff(opt->user_agent), "Agent (Linux)  X-Evil: 1") == 0, "BrowserID on one line",
            StringBuff(opt->user_agent));
 
@@ -301,12 +313,12 @@ static void testLive(cOptions &o)
     applyLive(o, opt);
     httrackp *def = hts_create_opt();
     expect((opt->travel & HTS_TRAVEL_TEST_ALL) == 0 && opt->parseall && opt->nearlink && opt->errpage
-           && opt->external && opt->delete_old, "default switches", "a switch kept its change");
-    expect(opt->hostcontrol == 0 && opt->maxsoc == 8, "hostcontrol and Sockets", QString::number(opt->maxsoc));
+           && opt->external && opt->delete_old, "default switches", liveFields(opt));
+    expect(opt->hostcontrol == 0 && opt->maxsoc == 8, "hostcontrol and Sockets", liveFields(opt));
     expect(opt->maxfile_nonhtml <= 0 && opt->maxfile_html <= 0 && opt->maxsite <= 0 && opt->fragment <= 0
-           && opt->maxtime <= 0, "cleared limits", "a limit stayed");
+           && opt->maxtime <= 0, "cleared limits", liveFields(opt));
     expect(opt->timeout == def->timeout && opt->rateout == def->rateout && opt->retry == def->retry
-           && opt->maxrate == def->maxrate && opt->maxconn == def->maxconn, "engine defaults", "not the defaults");
+           && opt->maxrate == def->maxrate && opt->maxconn == def->maxconn, "engine defaults", liveFields(opt));
     expect(strcmp(StringBuff(opt->user_agent), StringBuff(def->user_agent)) == 0, "empty BrowserID",
            StringBuff(opt->user_agent));
     hts_free_opt(def);
