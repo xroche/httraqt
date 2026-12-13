@@ -71,7 +71,12 @@ class cOptions
         QVariant GetProfile(const QString &variName);
 
         QString cmdArgumentsOptions(int num);
+        /// Applies the profile's live options to the mirror running on @p opt.
         void    getOptStruct(httrackp *opt);
+#ifdef HTTRACK_VERSION_NUMBER
+        /// Returns the profile's live options as hts_set_live_option() arguments.
+        QStringList liveOptionArgs();
+#endif
 
     public:
         static QMap<QString, QVariant> prOptions;
@@ -82,6 +87,8 @@ class cOptions
         QString currentAppDir;
 
     private:
+        /// Returns BrowserID with %s replaced by osID, on one line.
+        QString userAgent();
         void profile_code(QString &from);
         void profile_decode(QString &from);
 };
