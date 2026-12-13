@@ -297,6 +297,8 @@ IF(${USE_QT_VERSION} MATCHES "6")
     ADD_EXECUTABLE(enginelog_test tests/enginelog_test.cpp ${CMAKE_CURRENT_SOURCE_DIR}/sources/main/enginelog.cpp)
     TARGET_LINK_LIBRARIES(enginelog_test Qt6::Core Httrack::httrack)
     ADD_TEST(NAME enginelog COMMAND enginelog_test)
+
+    ADD_TEST(NAME asprintf_result COMMAND ${CMAKE_COMMAND} -DSRC=${CMAKE_CURRENT_SOURCE_DIR} -P ${CMAKE_CURRENT_SOURCE_DIR}/tests/asprintf_result.cmake)
 ENDIF()
 
 ADD_CUSTOM_TARGET (tags

@@ -277,9 +277,9 @@ void ProgressTab::inProcessRefresh()
 #if USE_QT_VERSION == 6
 
     if (parent->SInfo.stat_back) {
-        lnk.asprintf("%d/%d (+%d)", parent->SInfo.lien_n, parent->SInfo.lien_tot - 1, parent->SInfo.stat_back);
+        lnk = QString::asprintf("%d/%d (+%d)", parent->SInfo.lien_n, parent->SInfo.lien_tot - 1, parent->SInfo.stat_back);
     } else {
-        lnk.asprintf("%d/%d", parent->SInfo.lien_n, parent->SInfo.lien_tot - 1);
+        lnk = QString::asprintf("%d/%d", parent->SInfo.lien_n, parent->SInfo.lien_tot - 1);
     }
 
 #else
@@ -391,7 +391,7 @@ void ProgressTab::inProcessRefresh()
         }
 
 #if USE_QT_VERSION == 6
-        st.asprintf("%d (%d)", parent->SInfo.irate, parent->SInfo.rate);
+        st = QString::asprintf("%d (%d)", parent->SInfo.irate, parent->SInfo.rate);
 #else
         st.sprintf("%d (%d)", parent->SInfo.irate, parent->SInfo.rate);
 #endif
@@ -411,9 +411,9 @@ void ProgressTab::inProcessRefresh()
 #if USE_QT_VERSION == 6
 
         if (pc) {
-            tempo.asprintf("%d (%d%%)", parent->SInfo.stat_updated, pc);
+            tempo = QString::asprintf("%d (%d%%)", parent->SInfo.stat_updated, pc);
         } else {
-            tempo.asprintf("%d", parent->SInfo.stat_updated);
+            tempo = QString::asprintf("%d", parent->SInfo.stat_updated);
         }
 
 #else
@@ -447,13 +447,13 @@ void ProgressTab::inProcessRefresh()
 #if USE_QT_VERSION == 6
 
                         if (sz < 1e3) { // bytes
-                            s.asprintf("%4.1f B", (float)sz);
+                            s = QString::asprintf("%4.1f B", (float)sz);
                         } else if ((sz >= 1000) && (sz < 1e6)) { // kBytes
-                            s.asprintf("%4.1f kB", (float)(sz / 1024.0));
+                            s = QString::asprintf("%4.1f kB", (float)(sz / 1024.0));
                         } else if ((sz >= 1e6) && (sz < 1e9)) { // kBytes
-                            s.asprintf("%4.1f MB", (float)(sz / (1024.0 * 1024.0)));
+                            s = QString::asprintf("%4.1f MB", (float)(sz / (1024.0 * 1024.0)));
                         } else { // mbytes
-                            s.asprintf("%4.1f GB", (float)(sz / (1024.0 * 1024.0 * 1024.0)));
+                            s = QString::asprintf("%4.1f GB", (float)(sz / (1024.0 * 1024.0 * 1024.0)));
                         }
 
 #else
@@ -597,7 +597,7 @@ void ProgressTab::inProcessRefresh()
 #if USE_QT_VERSION == 6
 
         if (isIconic == true /*&& ( !this_CSplitterFrame->iconifie )*/) {    // minimise mais pas en icone
-            info.asprintf("[%d s]", parent->SInfo.stat_time);
+            info = QString::asprintf("[%d s]", parent->SInfo.stat_time);
             parent->trayIcon->setToolTip(info);
         } else {
             info =  translate(_MIRRWAIT);
@@ -626,7 +626,7 @@ void ProgressTab::inProcessRefresh()
             if (parent->SInfo.stat_bytes > (1024.0 * 1024.0)) {
                 byteb = QString().asprintf("%.2f MB", parent->SInfo.stat_bytes / (1024.0 * 1024.0));     // bytes
             } else {
-                byteb = QString().asprintf("%d B", parent->SInfo.stat_bytes);
+                byteb = QString::asprintf("%lld B", (long long) parent->SInfo.stat_bytes);
             }
 
 #else
