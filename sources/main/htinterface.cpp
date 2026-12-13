@@ -21,6 +21,7 @@
 
 #include "includes/httraqt.h"
 #include "includes/ProgressTab.h"
+#include "includes/transferrow.h"
 
 #include <time.h>
 #include <vector>
@@ -87,54 +88,6 @@ void __cdecl htinfo_mirror_info(char *c)
     // status
 }
 
-
-// Fills a progress row's name, tooltip path and progress from a transfer.
-static void fillStatsRow(t_StatsBuffer &row, const char *url_adr, const char *url_fil,
-                         qint64 size, qint64 total, bool ready)
-{
-    QString s = strcmp(url_adr, "file://") ? QString(url_adr) : QString("localhost");
-
-    if (url_fil[0] != '/') {
-        s += "/";
-    }
-
-    s += url_fil;
-    row.file = "";
-    int pos = s.lastIndexOf('/');
-
-    if (pos < 0) {
-        return;
-    }
-
-    QString nm = s.mid(pos + 1);
-
-    if (nm.length() == 0) {
-        if (s != "/") {
-            nm = s;
-        } else {
-            s = "";
-        }
-    }
-
-    if (nm.length() > MAX_LEN_INPROGRESS) {
-        nm = nm.left(16) + "..." + nm.right(16);
-    }
-
-    row.name = nm;
-    row.file = s;
-
-    if (total > 0) {
-        row.sizeTotal = total;
-        row.size = size;
-    } else if (ready) {
-        row.sizeTotal = size;
-        row.size = size;
-    } else {
-        // Unknown length: show a bar that cycles every 8 KiB.
-        row.sizeTotal = 8192;
-        row.size = size % 8192;
-    }
-}
 
 
 #ifndef HTTRACK_VERSION_NUMBER
@@ -398,7 +351,7 @@ int __cdecl wrapper_loop(t_hts_callbackarg* carg, httrackp *opt, lien_back* back
 
                         if (ok) {
                             t_StatsBuffer &row = mainWidget->StatsBuffer[index];
-                            row.back = i;
+                            row.slot = i;
                             row.url_sav = back[i].url_sav;
                             fillStatsRow(row, back[i].url_adr, back[i].url_fil, back[i].r.size,
                                          back[i].r.totalsize, back[i].status == STATUS_READY);
@@ -432,7 +385,7 @@ int __cdecl wrapper_loop(t_hts_callbackarg* carg, httrackp *opt, lien_back* back
 
 #else
 
-// The GUI thread reads progress through pollEngine(), so the hook only answers "go on?".
+// pollEngine() reads progress, so this hook only says whether to go on.
 int __cdecl wrapper_loop(t_hts_callbackarg* carg, httrackp *opt, lien_back* back, int back_max, int back_index, int lien_tot,  int lien_ntot, int stat_time, hts_stat_struct* stats)
 {
     if (mainWidget->termine || mainWidget->termine_requested) {
@@ -440,67 +393,16 @@ int __cdecl wrapper_loop(t_hts_callbackarg* carg, httrackp *opt, lien_back* back
         return 0;
     }
 
+    // The wait for a scheduled start passes no statistics, and the seconds left in stat_time.
+    if (stats == NULL && back_max > 0) {
+        mainWidget->mutex.lock();
+        mainWidget->SInfo.stat_nsocket = -1;
+        mainWidget->SInfo.stat_time = stat_time;
+        mainWidget->SInfo.refresh = 1;
+        mainWidget->mutex.unlock();
+    }
+
     return 1;
-}
-
-
-// Status label of a transfer, or an empty string to leave the row out.
-static QString transferStatus(const hts_transfer &t)
-{
-    switch (t.state) {
-        case HTS_TRANSFER_RECEIVE:
-            return cTranslator::translate(_RECEIVE);
-
-        case HTS_TRANSFER_REQUEST:
-            return cTranslator::translate(_REQUEST);
-
-        case HTS_TRANSFER_CONNECTING:
-        case HTS_TRANSFER_TLS:
-            return cTranslator::translate(_CONNECT);
-
-        case HTS_TRANSFER_DNS:
-            return cTranslator::translate(_SEARCH);
-
-        case HTS_TRANSFER_FTP:
-            return QString("ftp: %1").arg(t.info);
-
-        case HTS_TRANSFER_KEEPALIVE:
-            return cTranslator::translate(_WAITING);
-
-        case HTS_TRANSFER_DONE: {
-            if (t.statuscode == HTTP_OK) {
-                return cTranslator::translate(_READY);
-            }
-
-            if (t.statuscode >= 100 && t.statuscode <= 599) {
-                char tempo[256];
-                tempo[0] = '\0';
-                infostatuscode(tempo, t.statuscode);
-                return tempo;
-            }
-
-            return QString();
-        }
-
-        default:
-            return QString();
-    }
-}
-
-
-// Display order: receiving first, then setting up, then finished.
-static int transferRank(hts_transfer_state state)
-{
-    switch (state) {
-        case HTS_TRANSFER_RECEIVE:
-            return 0;
-
-        case HTS_TRANSFER_DONE:
-            return 2;
-
-        default:
-            return 1;
-    }
 }
 
 
@@ -530,50 +432,39 @@ void pollEngine()
     info.lien_n = ms.lien_n;
     info.irate = (int) st.rate;
 
-    if (stat_time > 0 && st.HTS_TOTAL_RECV > 0) {
+    if (stat_time > 0) {
         info.rate = (int)(st.HTS_TOTAL_RECV / stat_time);
     }
 
-    // The first call only turns the copy on, and the count may grow between the two calls.
-    static std::vector<hts_transfer> rows;
+    // The count may grow between the two calls.
+    std::vector<hts_transfer> rows;
     int n = HTS_GET_TRANSFERS(opt, (hts_transfer *) NULL, 0);
 
     if (n > 0) {
         rows.resize(n);
-        n = HTS_GET_TRANSFERS(opt, rows.data(), rows.size());
-        n = qMin(n, (int) rows.size());
+        n = qMin(HTS_GET_TRANSFERS(opt, rows.data(), rows.size()), (int) rows.size());
     }
 
     mainWidget->clearStatsBuffer();
     int index = 0;
 
-    // The slot the engine waits on comes first, as the old back[] walk did.
-    for (int current = 1; current >= 0; current--) {
-        for (int rank = 0; rank < 3; rank++) {
-            for (int r = 0; r < n && index < NStatsBuffer; r++) {
-                const hts_transfer &t = rows[r];
+    for (const hts_transfer *t : transferDisplayOrder(rows.data(), n)) {
+        QString status = transferStatus(*t);
 
-                if ((t.current ? 1 : 0) != current || transferRank(t.state) != rank) {
-                    continue;
-                }
-
-                QString status = transferStatus(t);
-
-                if (status.isEmpty()) {
-                    continue;
-                }
-
-                t_StatsBuffer &row = mainWidget->StatsBuffer[index];
-                row.strStatus = status;
-                row.back = t.slot;
-                row.slot = t.slot;
-                row.id = t.id;
-                row.url_sav = t.url_sav;
-                fillStatsRow(row, t.url_adr, t.url_fil, t.size_done, t.size_total,
-                             t.state == HTS_TRANSFER_DONE);
-                index++;
-            }
+        if (status.isEmpty()) {
+            continue;
         }
+
+        if (index == NStatsBuffer) {
+            break;
+        }
+
+        t_StatsBuffer &row = mainWidget->StatsBuffer[index++];
+        row.strStatus = status;
+        row.slot = t->slot;
+        row.id = t->id;
+        fillStatsRow(row, t->url_adr, t->url_fil, t->size_done, t->size_total,
+                     t->state == HTS_TRANSFER_DONE);
     }
 
     info.refresh = 1;

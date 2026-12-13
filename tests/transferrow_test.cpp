@@ -1,0 +1,130 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Copyright (C) 2026 Xavier Roche
+
+#include <cstdio>
+#include <cstring>
+#include "transferrow.h"
+
+int MessageBox::exec(void *, const QString &, const QString &, int)
+{
+    return 0;
+}
+
+static int failures = 0;
+
+static void expect(bool ok, const char *what)
+{
+    if (!ok) {
+        std::printf("FAIL: %s\n", what);
+        failures++;
+    }
+}
+
+static void testFillStatsRow()
+{
+    t_StatsBuffer row;
+
+    fillStatsRow(row, "file://", "/tmp/a.html", 10, 100, false);
+    expect(row.file == "localhost/tmp/a.html" && row.name == "a.html", "file:// shows as localhost");
+    expect(row.size == 10 && row.sizeTotal == 100, "a known length is the bar's range");
+
+    fillStatsRow(row, "example.com", "x.bin", 9000, -1, false);
+    expect(row.file == "example.com/x.bin", "a path without a leading slash gets one");
+    expect(row.size == 9000 - 8192 && row.sizeTotal == 8192, "an unknown length cycles every 8 KiB");
+
+    fillStatsRow(row, "example.com", "/x.bin", 9000, -1, true);
+    expect(row.size == 9000 && row.sizeTotal == 9000, "a complete transfer fills the bar");
+
+    fillStatsRow(row, "example.com", "/", 0, -1, false);
+    expect(row.name == "example.com/", "a directory URL shows the whole URL");
+
+    const QString longName(MAX_LEN_INPROGRESS + 1, QLatin1Char('n'));
+    fillStatsRow(row, "example.com", ("/" + longName).toLatin1().constData(), 0, -1, false);
+    expect(row.name.length() == 16 + 3 + 16 && row.name.contains("..."), "a long name is cut in the middle");
+}
+
+#ifdef HTTRACK_VERSION_NUMBER
+
+static hts_transfer transfer(int slot, hts_transfer_state state, bool current = false, int statuscode = 0)
+{
+    hts_transfer t;
+    std::memset(&t, 0, sizeof(t));
+    t.slot = slot;
+    t.state = state;
+    t.current = current ? HTS_TRUE : HTS_FALSE;
+    t.statuscode = statuscode;
+    return t;
+}
+
+static void testTransferStatus()
+{
+    expect(transferStatus(transfer(0, HTS_TRANSFER_RECEIVE)) == cTranslator::translate(_RECEIVE), "receiving");
+    expect(transferStatus(transfer(0, HTS_TRANSFER_TLS)) == cTranslator::translate(_CONNECT), "TLS shows as connecting");
+    expect(transferStatus(transfer(0, HTS_TRANSFER_DONE, false, 200)) == cTranslator::translate(_READY), "200 is ready");
+
+    const QString notFound = transferStatus(transfer(0, HTS_TRANSFER_DONE, false, 404));
+    expect(!notFound.isEmpty() && notFound != cTranslator::translate(_READY), "404 shows the engine's text");
+
+    expect(transferStatus(transfer(0, HTS_TRANSFER_DONE, false, -2)).isEmpty(), "an engine error code is hidden");
+    expect(transferStatus(transfer(0, HTS_TRANSFER_KEEPALIVE)).isEmpty(), "an idle keep-alive socket is hidden");
+    expect(transferStatus(transfer(0, HTS_TRANSFER_OTHER)).isEmpty(), "an unknown state is hidden");
+
+    hts_transfer ftp = transfer(0, HTS_TRANSFER_FTP);
+    std::strcpy(ftp.info, "LIST");
+    expect(transferStatus(ftp) == "ftp: LIST", "FTP shows its info text");
+}
+
+static void testTransferDisplayOrder()
+{
+    const hts_transfer rows[] = {
+        transfer(0, HTS_TRANSFER_DONE),
+        transfer(1, HTS_TRANSFER_CONNECTING),
+        transfer(2, HTS_TRANSFER_RECEIVE),
+        transfer(3, HTS_TRANSFER_DONE, true),
+        transfer(4, HTS_TRANSFER_DNS),
+        transfer(5, HTS_TRANSFER_RECEIVE),
+    };
+    const int expected[] = {3, 2, 5, 1, 4, 0};
+    std::vector<const hts_transfer *> order = transferDisplayOrder(rows, 6);
+    bool same = order.size() == 6;
+
+    for (size_t i = 0; same && i < order.size(); i++) {
+        same = order[i]->slot == expected[i];
+    }
+
+    expect(same, "current slot first, then receiving, setting up and finished, each in engine order");
+    expect(transferDisplayOrder(rows, 0).empty(), "no rows give an empty order");
+
+    // std::sort is stable below 17 rows, so only a longer list shows a lost engine order.
+    std::vector<hts_transfer> many;
+
+    for (int i = 0; i < 40; i++) {
+        many.push_back(transfer(i, i % 2 ? HTS_TRANSFER_DONE : HTS_TRANSFER_RECEIVE));
+    }
+
+    order = transferDisplayOrder(many.data(), (int) many.size());
+    same = order.size() == many.size();
+
+    for (size_t i = 0; same && i < order.size(); i++) {
+        same = order[i]->slot == (int)(i < 20 ? 2 * i : 2 * (i - 20) + 1);
+    }
+
+    expect(same, "rows of one rank keep the engine order");
+}
+
+#endif
+
+int main()
+{
+    testFillStatsRow();
+#ifdef HTTRACK_VERSION_NUMBER
+    testTransferStatus();
+    testTransferDisplayOrder();
+#endif
+
+    if (failures == 0) {
+        std::printf("transferrow: all tests passed\n");
+    }
+
+    return failures == 0 ? 0 : 1;
+}
