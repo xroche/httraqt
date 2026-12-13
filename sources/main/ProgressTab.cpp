@@ -69,6 +69,13 @@ ProgressTab::ProgressTab(QWidget *parent, Qt::WindowFlags fl)
     progressSheet->setColumnCount(4);
     //     progressSheet->setColumnHidden(3 , true);
     progressSheet->setRowCount(NStatsBuffer);
+    logView->setMaximumBlockCount(EngineLog::capacity);
+
+#ifndef HTTRACK_VERSION_NUMBER
+    // httrack 3.52.0 has no log and linkfailed hooks.
+    tabWidget->removeTab(tabWidget->indexOf(tabFailed));
+    tabWidget->removeTab(tabWidget->indexOf(tabLog));
+#endif
 
     QPalette* palette1 = new QPalette();
     palette1->setColor(QPalette::ButtonText, Qt::red);
@@ -175,9 +182,55 @@ void ProgressTab::cancelDwnload()
 }
 
 
+void ProgressTab::showLog()
+{
+    const EngineLog::Batch batch = parent->engineLog.take();
+
+    for (const EngineLog::Line &line : batch.lines) {
+        logView->appendPlainText(EngineLog::format(line));
+    }
+
+    for (const EngineLog::FailedLink &link : batch.failed) {
+        if (failedSheet->rowCount() >= EngineLog::capacity) {
+            failedSheet->removeRow(0);
+        }
+
+        const int row = failedSheet->rowCount();
+        failedSheet->insertRow(row);
+        failedSheet->setItem(row, 0, new QTableWidgetItem(link.url));
+        failedSheet->setItem(row, 1, new QTableWidgetItem(link.reason));
+    }
+}
+
+
+void ProgressTab::clearLog()
+{
+    logView->clear();
+    failedSheet->setRowCount(0);
+}
+
+
+void ProgressTab::moveLogPages(QTabWidget *from, QTabWidget *to)
+{
+    for (QWidget *page : {static_cast<QWidget *>(tabLog), static_cast<QWidget *>(tabFailed)}) {
+        const int i = from->indexOf(page);
+
+        if (i >= 0) {
+            const QString title = from->tabText(i);
+            from->removeTab(i);
+            to->addTab(page, title);
+        }
+    }
+
+    to->setVisible(to->count() > 0);
+}
+
+
 // Refresh
 void ProgressTab::update()
 {
+    showLog();
+
     if (parent->global_opt == NULL) {
         return;
     }

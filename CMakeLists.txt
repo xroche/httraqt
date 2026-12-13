@@ -293,6 +293,10 @@ IF(${USE_QT_VERSION} MATCHES "6")
     TARGET_LINK_LIBRARIES(mirrorend_test Qt6::Core Httrack::httrack)
     ADD_TEST(NAME mirrorend COMMAND mirrorend_test)
     SET_TESTS_PROPERTIES(mirrorend PROPERTIES SKIP_RETURN_CODE 77)
+
+    ADD_EXECUTABLE(enginelog_test tests/enginelog_test.cpp ${CMAKE_CURRENT_SOURCE_DIR}/sources/main/enginelog.cpp)
+    TARGET_LINK_LIBRARIES(enginelog_test Qt6::Core Httrack::httrack)
+    ADD_TEST(NAME enginelog COMMAND enginelog_test)
 ENDIF()
 
 ADD_CUSTOM_TARGET (tags

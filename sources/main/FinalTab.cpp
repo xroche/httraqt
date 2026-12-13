@@ -32,6 +32,7 @@ FinalTab::FinalTab(QWidget *parent, Qt::WindowFlags fl)
 
     this->parent = static_cast<HTTraQt*>(parent);
     endState = NoMirror;
+    logTabs->hide();
 
     connect(label3, SIGNAL(clicked()), this, SLOT(onViewLog()));
     connect(label4, SIGNAL(clicked()), this, SLOT(onBrowseLocalWebsite()));

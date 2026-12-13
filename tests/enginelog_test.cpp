@@ -1,0 +1,145 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Copyright (C) 2026 Xavier Roche
+
+#include <atomic>
+#include <cstdio>
+#include <string>
+#include <thread>
+#include <vector>
+#include <QTemporaryDir>
+#include "enginelog.h"
+
+static int failures = 0;
+
+static void expect(bool ok, const char *what)
+{
+    if (!ok) {
+        std::printf("FAIL: %s\n", what);
+        failures++;
+    }
+}
+
+static void testCap()
+{
+    EngineLog log;
+
+    for (int i = 0; i < EngineLog::capacity + 5; i++) {
+        log.addLine(LOG_WARNING, std::to_string(i).c_str());
+        log.addFailedLink("example.com", ("/" + std::to_string(i)).c_str(), "Connect error");
+    }
+
+    EngineLog::Batch batch = log.take();
+    expect(batch.lines.size() == EngineLog::capacity, "the cap kept the wrong number of lines");
+    expect(batch.lines.first().text == "5" && batch.lines.last().text == QString::number(EngineLog::capacity + 4),
+           "the cap kept other lines than the newest");
+    expect(batch.lines.first().level == LOG_WARNING, "a line lost its level");
+    expect(batch.failed.size() == EngineLog::capacity, "the cap kept the wrong number of failed links");
+    expect(batch.failed.first().url == "example.com/5" && batch.failed.first().reason == "Connect error",
+           "the cap kept other failed links than the newest, or lost their URL or reason");
+
+    batch = log.take();
+    expect(batch.lines.isEmpty() && batch.failed.isEmpty(), "a second take() returned the same entries again");
+}
+
+static void testFormat()
+{
+    const struct {
+        int level;
+        const char *text;
+    } cases[] = {
+        {-1, "Log: x"}, {LOG_PANIC, "Panic: x"}, {LOG_ERROR, "Error: x"}, {LOG_WARNING, "Warning: x"},
+        {LOG_NOTICE, "Info: x"}, {LOG_INFO, "Info: x"}, {LOG_DEBUG, "Debug: x"}, {LOG_TRACE, "Trace: x"},
+        {LOG_TRACE + 1, "Log: x"},
+    };
+
+    for (const auto &c : cases) {
+        expect(EngineLog::format({c.level, "x"}) == c.text, c.text);
+    }
+}
+
+// Writers add while a reader takes, so every lock is exercised.
+static void testThreads()
+{
+    EngineLog log;
+    std::atomic<bool> done(false);
+    int lines = 0, failed = 0;
+
+    std::thread reader([&]() {
+        bool last = false;
+
+        while (!last) {
+            last = done;
+            const EngineLog::Batch batch = log.take();
+            lines += batch.lines.size();
+            failed += batch.failed.size();
+        }
+    });
+
+    std::vector<std::thread> writers;
+
+    for (int t = 0; t < 4; t++) {
+        writers.emplace_back([&log, t]() {
+            for (int i = 0; i < 300; i++) {
+                if (t % 2 == 0) {
+                    log.addLine(LOG_INFO, "line");
+                } else {
+                    log.addFailedLink("example.com", "/", "reason");
+                }
+            }
+        });
+    }
+
+    for (std::thread &t : writers) {
+        t.join();
+    }
+
+    done = true;
+    reader.join();
+    expect(lines == 600 && failed == 600, "entries from several threads were lost");
+}
+
+#ifdef HTTRACK_VERSION_NUMBER
+// Nothing listens on port 1, so the connection fails. The path carries the token of a header the engine masks.
+static void testHooks()
+{
+    QTemporaryDir dir;
+    EngineLog log;
+    httrackp *opt = hts_create_opt();
+    installEngineLogHooks(opt, &log);
+
+    const std::string out = dir.path().toStdString();
+    const char *argv[] = {"enginelog_test", "http://127.0.0.1:1/s3cretpw.html", "-O", out.c_str(), "-q", "-Q", "-c1",
+                          "-R0", "-%X", "Authorization: Bearer s3cretpw"
+                         };
+    (void) hts_main2(sizeof(argv) / sizeof(argv[0]), (char **) argv, opt);
+    hts_free_opt(opt);
+
+    const EngineLog::Batch batch = log.take();
+    bool error = false;
+
+    for (const EngineLog::Line &line : batch.lines) {
+        error = error || (line.level == LOG_ERROR && line.text.contains("127.0.0.1:1"));
+    }
+
+    expect(error, "the log hook missed the connection error");
+    expect(batch.failed.size() == 1, "the linkfailed hook did not fire once");
+
+    if (batch.failed.size() == 1) {
+        const EngineLog::FailedLink &link = batch.failed.first();
+        expect(link.url == "127.0.0.1:1/***.html", "the failed link has the wrong URL, or shows the token");
+        expect(!link.reason.isEmpty(), "the failed link has no reason");
+    }
+}
+#endif
+
+int main()
+{
+    testCap();
+    testFormat();
+    testThreads();
+#ifdef HTTRACK_VERSION_NUMBER
+    hts_init();
+    testHooks();
+#endif
+    return failures != 0;
+}
