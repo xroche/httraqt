@@ -469,9 +469,6 @@
            <property name="lineWrapMode">
             <enum>QPlainTextEdit::NoWrap</enum>
            </property>
-           <property name="maximumBlockCount">
-            <number>2000</number>
-           </property>
           </widget>
          </item>
         </layout>

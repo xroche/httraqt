@@ -3,16 +3,18 @@
 
 #include "includes/enginelog.h"
 
+#include <cstring>
+#include <string>
+#include <utility>
 #include <QMutexLocker>
 
 #include <htsdefines.h>
 #include <htsopt.h>
 
-template <typename T> static void push(QVector<T> &queue, T &&item, int &dropped)
+template <typename T> static void push(QVector<T> &queue, T &&item)
 {
     if (queue.size() >= EngineLog::capacity) {
         queue.removeFirst();
-        dropped++;
     }
 
     queue.append(std::move(item));
@@ -20,56 +22,54 @@ template <typename T> static void push(QVector<T> &queue, T &&item, int &dropped
 
 void EngineLog::addLine(int level, const char *msg)
 {
-    Line line{level, QString::fromUtf8(msg != NULL ? msg : "")};
+    Line line{level, QString::fromUtf8(msg)};
     QMutexLocker lock(&mutex);
-    push(lines, std::move(line), dropped);
+    push(queued.lines, std::move(line));
 }
 
 void EngineLog::addFailedLink(const char *adr, const char *fil, const char *msg)
 {
-    FailedLink link{QString::fromUtf8(adr != NULL ? adr : "") + QString::fromUtf8(fil != NULL ? fil : ""),
-                    QString::fromUtf8(msg != NULL ? msg : "")};
+    FailedLink link{QString::fromUtf8(adr) + QString::fromUtf8(fil), QString::fromUtf8(msg)};
     QMutexLocker lock(&mutex);
-    push(links, std::move(link), dropped);
+    push(queued.failed, std::move(link));
 }
 
-int EngineLog::take(QVector<Line> &outLines, QVector<FailedLink> &outLinks)
+EngineLog::Batch EngineLog::take()
 {
     QMutexLocker lock(&mutex);
-    outLines.swap(lines);
-    outLinks.swap(links);
-    lines.clear();
-    links.clear();
-    const int n = dropped;
-    dropped = 0;
-    return n;
-}
-
-void EngineLog::clear()
-{
-    QVector<Line> l;
-    QVector<FailedLink> k;
-    (void) take(l, k);
+    return std::exchange(queued, Batch());
 }
 
 QString EngineLog::format(const Line &line)
 {
-    static const char *const names[] = {"Panic", "Error", "Warning", "Notice", "Info", "Debug", "Trace"};
-    const int n = sizeof(names) / sizeof(names[0]);
-    const char *name = line.level >= 0 && line.level < n ? names[line.level] : "Log";
+    // The table follows hts_log_type, and the log file writes a notice as "Info".
+    static const char *const names[] = {"Panic", "Error", "Warning", "Info", "Info", "Debug", "Trace"};
+    const unsigned n = sizeof(names) / sizeof(names[0]);
+    const char *name = static_cast<unsigned>(line.level) < n ? names[line.level] : "Log";
     return QString::fromLatin1(name) + ": " + line.text;
 }
 
 #ifdef HTTRACK_VERSION_NUMBER
+// The engine masks secrets in log lines, but not in the path and reason it gives this hook.
+static std::string hidden(httrackp *opt, const char *s)
+{
+    std::string buf(s);
+    buf.resize(buf.size() * 2 + 4);
+    hts_hide_secrets(opt, &buf[0], buf.size());
+    buf.resize(std::strlen(buf.c_str()));
+    return buf;
+}
+
 static void __cdecl onLog(t_hts_callbackarg *carg, httrackp *, int level, const char *msg)
 {
     static_cast<EngineLog *>(CALLBACKARG_USERDEF(carg))->addLine(level, msg);
 }
 
-static void __cdecl onLinkFailed(t_hts_callbackarg *carg, httrackp *, const char *adr, const char *fil, int,
+static void __cdecl onLinkFailed(t_hts_callbackarg *carg, httrackp *opt, const char *adr, const char *fil, int,
                                  const char *msg)
 {
-    static_cast<EngineLog *>(CALLBACKARG_USERDEF(carg))->addFailedLink(adr, fil, msg);
+    static_cast<EngineLog *>(CALLBACKARG_USERDEF(carg))->addFailedLink(adr, hidden(opt, fil).c_str(),
+                                                                         hidden(opt, msg).c_str());
 }
 
 void installEngineLogHooks(httrackp *opt, EngineLog *log)

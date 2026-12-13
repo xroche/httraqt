@@ -22,30 +22,30 @@ class EngineLog
             QString url;
             QString reason;
         };
+        struct Batch {
+            QVector<Line> lines;
+            QVector<FailedLink> failed;
+        };
 
-        /// The queue keeps at most this many lines and this many failed links, and a new one past it drops the oldest.
-        static const int capacity = 2000;
+        /// The queue and the views keep the newest `capacity` lines and the newest `capacity` failed links.
+        static constexpr int capacity = 2000;
 
         void addLine(int level, const char *msg);
         void addFailedLink(const char *adr, const char *fil, const char *msg);
 
-        /// Moves everything queued since the last call into @p lines and @p links.
-        /// @return how many lines and links the cap dropped since the last call.
-        int take(QVector<Line> &lines, QVector<FailedLink> &links);
-        void clear();
+        /// Takes everything queued since the last call.
+        Batch take();
 
-        /// Prefixes the text of @p line with its level name, as the log file does.
+        /// Prefixes the text of @p line with the level name the log file uses.
         static QString format(const Line &line);
 
     private:
         QMutex mutex;
-        QVector<Line> lines;
-        QVector<FailedLink> links;
-        int dropped = 0;
+        Batch queued;
 };
 
 #ifdef HTTRACK_VERSION_NUMBER
-/// Chains the log and linkfailed hooks of @p opt into @p log, before hts_main2().
+/// Chains the log and linkfailed hooks of @p opt into @p log. Call it before hts_main2().
 void installEngineLogHooks(httrackp *opt, EngineLog *log);
 #endif
 

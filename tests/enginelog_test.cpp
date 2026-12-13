@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Xavier Roche
 
+#include <atomic>
 #include <cstdio>
 #include <string>
 #include <thread>
@@ -18,59 +19,87 @@ static void expect(bool ok, const char *what)
     }
 }
 
-static void testQueue()
+static void testCap()
 {
     EngineLog log;
-    QVector<EngineLog::Line> lines;
-    QVector<EngineLog::FailedLink> links;
 
     for (int i = 0; i < EngineLog::capacity + 5; i++) {
-        log.addLine(LOG_INFO, std::to_string(i).c_str());
+        log.addLine(LOG_WARNING, std::to_string(i).c_str());
+        log.addFailedLink("example.com", ("/" + std::to_string(i)).c_str(), "Connect error");
     }
 
-    log.addFailedLink("example.com", "/a.html", "Connect error");
-    expect(log.take(lines, links) == 5, "the cap dropped the wrong number of lines");
-    expect(lines.size() == EngineLog::capacity, "the cap kept the wrong number of lines");
-    expect(lines.size() > 0 && lines.first().text == "5", "the cap dropped the newest lines");
-    expect(links.size() == 1 && links.first().url == "example.com/a.html", "the failed link lost its URL");
-    expect(log.take(lines, links) == 0 && lines.isEmpty() && links.isEmpty(), "take() left lines behind");
+    EngineLog::Batch batch = log.take();
+    expect(batch.lines.size() == EngineLog::capacity, "the cap kept the wrong number of lines");
+    expect(batch.lines.first().text == "5" && batch.lines.last().text == QString::number(EngineLog::capacity + 4),
+           "the cap kept other lines than the newest");
+    expect(batch.lines.first().level == LOG_WARNING, "a line lost its level");
+    expect(batch.failed.size() == EngineLog::capacity, "the cap kept the wrong number of failed links");
+    expect(batch.failed.first().url == "example.com/5" && batch.failed.first().reason == "Connect error",
+           "the cap kept other failed links than the newest, or lost their URL or reason");
 
-    log.addLine(LOG_ERROR, NULL);
-    log.clear();
-    expect(log.take(lines, links) == 0 && lines.isEmpty(), "clear() left lines behind");
+    batch = log.take();
+    expect(batch.lines.isEmpty() && batch.failed.isEmpty(), "a second take() returned the same entries again");
 }
 
 static void testFormat()
 {
-    expect(EngineLog::format({LOG_ERROR, "x"}) == "Error: x", "an error line lost its prefix");
-    expect(EngineLog::format({LOG_TRACE, "x"}) == "Trace: x", "a trace line lost its prefix");
-    expect(EngineLog::format({99, "x"}) == "Log: x", "an unknown level broke the prefix");
+    const struct {
+        int level;
+        const char *text;
+    } cases[] = {
+        {-1, "Log: x"}, {LOG_PANIC, "Panic: x"}, {LOG_ERROR, "Error: x"}, {LOG_WARNING, "Warning: x"},
+        {LOG_NOTICE, "Info: x"}, {LOG_INFO, "Info: x"}, {LOG_DEBUG, "Debug: x"}, {LOG_TRACE, "Trace: x"},
+        {LOG_TRACE + 1, "Log: x"},
+    };
+
+    for (const auto &c : cases) {
+        expect(EngineLog::format({c.level, "x"}) == c.text, c.text);
+    }
 }
 
+// Writers add while a reader takes, so every lock is exercised.
 static void testThreads()
 {
     EngineLog log;
-    std::vector<std::thread> threads;
+    std::atomic<bool> done(false);
+    int lines = 0, failed = 0;
+
+    std::thread reader([&]() {
+        bool last = false;
+
+        while (!last) {
+            last = done;
+            const EngineLog::Batch batch = log.take();
+            lines += batch.lines.size();
+            failed += batch.failed.size();
+        }
+    });
+
+    std::vector<std::thread> writers;
 
     for (int t = 0; t < 4; t++) {
-        threads.emplace_back([&log]() {
+        writers.emplace_back([&log, t]() {
             for (int i = 0; i < 300; i++) {
-                log.addLine(LOG_INFO, "line");
+                if (t % 2 == 0) {
+                    log.addLine(LOG_INFO, "line");
+                } else {
+                    log.addFailedLink("example.com", "/", "reason");
+                }
             }
         });
     }
 
-    for (std::thread &t : threads) {
+    for (std::thread &t : writers) {
         t.join();
     }
 
-    QVector<EngineLog::Line> lines;
-    QVector<EngineLog::FailedLink> links;
-    expect(log.take(lines, links) == 0 && lines.size() == 1200, "lines from several threads were lost");
+    done = true;
+    reader.join();
+    expect(lines == 600 && failed == 600, "entries from several threads were lost");
 }
 
 #ifdef HTTRACK_VERSION_NUMBER
-// Nothing listens on port 1, so the connection fails.
+// Nothing listens on port 1, so the connection fails. The path carries the token of a header the engine masks.
 static void testHooks()
 {
     QTemporaryDir dir;
@@ -79,30 +108,33 @@ static void testHooks()
     installEngineLogHooks(opt, &log);
 
     const std::string out = dir.path().toStdString();
-    const char *argv[] = {"enginelog_test", "http://127.0.0.1:1/", "-O", out.c_str(), "-q", "-Q", "-c1", "-R0", NULL};
-    (void) hts_main2(8, (char **) argv, opt);
+    const char *argv[] = {"enginelog_test", "http://127.0.0.1:1/s3cretpw.html", "-O", out.c_str(), "-q", "-Q", "-c1",
+                          "-R0", "-%X", "Authorization: Bearer s3cretpw"
+                         };
+    (void) hts_main2(sizeof(argv) / sizeof(argv[0]), (char **) argv, opt);
     hts_free_opt(opt);
 
-    QVector<EngineLog::Line> lines;
-    QVector<EngineLog::FailedLink> links;
-    (void) log.take(lines, links);
-
+    const EngineLog::Batch batch = log.take();
     bool error = false;
 
-    for (const EngineLog::Line &line : lines) {
+    for (const EngineLog::Line &line : batch.lines) {
         error = error || (line.level == LOG_ERROR && line.text.contains("127.0.0.1:1"));
     }
 
     expect(error, "the log hook missed the connection error");
-    expect(links.size() == 1, "the linkfailed hook did not fire once");
-    expect(links.size() == 1 && links.first().url == "127.0.0.1:1/", "the failed link has the wrong URL");
-    expect(links.size() == 1 && !links.first().reason.isEmpty(), "the failed link has no reason");
+    expect(batch.failed.size() == 1, "the linkfailed hook did not fire once");
+
+    if (batch.failed.size() == 1) {
+        const EngineLog::FailedLink &link = batch.failed.first();
+        expect(link.url == "127.0.0.1:1/***.html", "the failed link has the wrong URL, or shows the token");
+        expect(!link.reason.isEmpty(), "the failed link has no reason");
+    }
 }
 #endif
 
 int main()
 {
-    testQueue();
+    testCap();
     testFormat();
     testThreads();
 #ifdef HTTRACK_VERSION_NUMBER

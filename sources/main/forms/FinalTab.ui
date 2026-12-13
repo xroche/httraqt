@@ -137,6 +137,9 @@
      </item>
     </layout>
    </item>
+   <item row="3" column="0">
+    <widget class="QTabWidget" name="logTabs"/>
+   </item>
   </layout>
  </widget>
  <layoutdefault spacing="6" margin="11"/>

@@ -272,8 +272,9 @@ void HTTraQt::launch()
     hts_init();
     global_opt = hts_create_opt();
 
-    engineLog.clear();
-    (static_cast<ProgressTab*>(widgets[4]))->clearLog();
+    ProgressTab *progress = static_cast<ProgressTab*>(widgets[4]);
+    progress->moveLogPages((static_cast<FinalTab*>(widgets[5]))->logTabs, progress->tabWidget);
+    progress->clearLog();
 #ifdef HTTRACK_VERSION_NUMBER
     installEngineLogHooks(global_opt, &engineLog);
 #endif
@@ -507,12 +508,15 @@ void HTTraQt::threadFinished(void)
 {
     const bool completed = mirrorCompleted(global_opt, soft_term_requested || termine_requested);
 
-    (static_cast<ProgressTab*>(widgets[4]))->showLog();
-
     if (global_opt != NULL) {
         hts_free_opt(global_opt);
         global_opt = NULL;
     }
+
+    // The final page keeps the log in view once the mirror is over.
+    ProgressTab *progress = static_cast<ProgressTab*>(widgets[4]);
+    progress->showLog();
+    progress->moveLogPages(progress->tabWidget, (static_cast<FinalTab*>(widgets[5]))->logTabs);
 
     (static_cast<FinalTab*>(widgets[5]))->showEndState(completed);
     buttonsWidget->onNext(); // to log page
