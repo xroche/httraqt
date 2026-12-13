@@ -1138,13 +1138,25 @@ void HTTraQt::onStopAll()
 {
     pauseOptAct->setChecked(false);
 
-    // qDebug() << "onStopAll";
+#ifdef HTTRACK_VERSION_NUMBER
+    // The engine lets transfers finish on the first call and cuts them on the second.
+    hts_request_stop(global_opt, HTS_FALSE);
+
+    if (soft_term_requested) {
+        termine_requested = 1;
+    }
+
+    soft_term_requested = 1;
+#else
+
     if (soft_term_requested) {
         termine_requested = 1;
     } else {
         soft_term_requested = 1;
         hts_request_stop(mainWidget->global_opt, 0);
     }
+
+#endif
 }
 
 

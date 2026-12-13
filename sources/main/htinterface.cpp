@@ -385,14 +385,9 @@ int __cdecl wrapper_loop(t_hts_callbackarg* carg, httrackp *opt, lien_back* back
 
 #else
 
-// pollEngine() reads progress, so this hook only says whether to go on.
+// pollEngine() reads progress and onStopAll() stops the mirror, so this hook only shows the start countdown.
 int __cdecl wrapper_loop(t_hts_callbackarg* carg, httrackp *opt, lien_back* back, int back_max, int back_index, int lien_tot,  int lien_ntot, int stat_time, hts_stat_struct* stats)
 {
-    if (mainWidget->termine || mainWidget->termine_requested) {
-        mainWidget->termine_requested = 1;
-        return 0;
-    }
-
     // The wait for a scheduled start passes no statistics, and the seconds left in stat_time.
     if (stats == NULL && back_max > 0) {
         mainWidget->mutex.lock();
