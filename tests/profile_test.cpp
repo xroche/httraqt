@@ -4,6 +4,7 @@
 #include <cmath>
 #include <climits>
 #include <cstdio>
+#include <cstring>
 #include <QBuffer>
 #include <QFile>
 #include <QTemporaryDir>
@@ -86,11 +87,25 @@ static void expectNoArg(cOptions &o, const char *what, const QString &arg)
     expect(!argv.contains(arg), what, QString("%1 found in %2").arg(arg, argv));
 }
 
-static void expectMaxsite(cOptions &o, const char *what, qint64 expected)
+// Returns an opt the profile's live options were applied to, as during a mirror.
+static httrackp *liveOpt(cOptions &o)
 {
     httrackp *opt = hts_create_opt();
+#ifdef HTTRACK_VERSION_NUMBER
+    opt->state._hts_in_mirror = 1;
+#endif
     o.getOptStruct(opt);
-    expect(opt->maxsite == expected, what, QString("maxsite %1, expected %2").arg(opt->maxsite).arg(expected));
+#ifdef HTTRACK_VERSION_NUMBER
+    opt->state._hts_in_mirror = 0;
+#endif
+    return opt;
+}
+
+static void expectMaxsite(cOptions &o, const char *what, qint64 expected)
+{
+    httrackp *opt = liveOpt(o);
+    // The live setter clears a limit to 0, and copy_htsopt to -1.
+    expect(expected == -1 ? opt->maxsite <= 0 : opt->maxsite == expected, what, QString("maxsite %1, expected %2").arg(opt->maxsite).arg(expected));
     hts_free_opt(opt);
 }
 
@@ -151,6 +166,9 @@ static void testHostile(cOptions &o)
     expectArg(o, "MaxRate=4294967296", "-A2147483647 ");
     httrackp *opt = hts_create_opt();
     opt->bypass_limits = HTS_TRUE; // or the engine caps maxrate itself
+#ifdef HTTRACK_VERSION_NUMBER
+    opt->state._hts_in_mirror = 1;
+#endif
     o.getOptStruct(opt);
     expect(opt->maxrate == INT_MAX, "MaxRate=4294967296", QString("maxrate %1").arg(opt->maxrate));
     hts_free_opt(opt);
@@ -216,14 +234,76 @@ static void testArgs(cOptions &o)
     expectArg(o, "MaxHtml and MaxOther", "-m262144,2621440 ");
     expectArg(o, "MaxRate", "-A524288 ");
 
-    httrackp *opt = hts_create_opt();
-    o.getOptStruct(opt);
+    httrackp *opt = liveOpt(o);
     expect(opt->maxsite == 1048576, "maxsite", QString::number(opt->maxsite));
     expect(opt->maxfile_html == 2621440, "maxfile_html", QString::number(opt->maxfile_html));
     expect(opt->maxfile_nonhtml == 262144, "maxfile_nonhtml", QString::number(opt->maxfile_nonhtml));
     expect(opt->maxrate == 524288, "maxrate", QString::number(opt->maxrate));
     hts_free_opt(opt);
 }
+
+#ifdef HTTRACK_VERSION_NUMBER
+// Every live option must apply, and a cleared limit must clear the running one.
+static void testLive(cOptions &o)
+{
+    o.initOptions();
+    httrackp *opt = hts_create_opt();
+    opt->state._hts_in_mirror = 1;
+
+    for (const QString &arg : o.liveOptionArgs()) {
+        const hts_live_result r = hts_set_live_option(opt, arg.toUtf8().constData());
+        expect(r == HTS_LIVE_OK || r == HTS_LIVE_CLAMPED, arg, QString("refused: %1").arg(r));
+    }
+
+    opt->state._hts_in_mirror = 0;
+    hts_free_opt(opt);
+
+    cOptions::prOptions["NoPurgeOldFiles"] = 1;
+    cOptions::prOptions["NoErrorPages"] = 1;
+    cOptions::prOptions["NoExternalPages"] = 1;
+    cOptions::prOptions["Test"] = 1;
+    cOptions::prOptions["ParseAll"] = 0;
+    cOptions::prOptions["RemoveTimeout"] = 1;
+    cOptions::prOptions["TimeOut"] = 30;
+    cOptions::prOptions["MaxConn"] = 2;
+    cOptions::prOptions["BrowserID"] = QString("Agent (%s)");
+    cOptions::prOptions["osID"] = QString("Linux");
+    opt = liveOpt(o);
+    expect(!opt->delete_old, "NoPurgeOldFiles=1", "delete_old set");
+    expect(!opt->errpage, "NoErrorPages=1", "errpage set");
+    expect(opt->external, "NoExternalPages=1", "external not set");
+    expect((opt->travel & HTS_TRAVEL_TEST_ALL) != 0, "Test=1", "travel lacks test-all");
+    expect(!opt->parseall, "ParseAll=0", "parseall set");
+    expect(opt->hostcontrol == 1, "RemoveTimeout=1", QString::number(opt->hostcontrol));
+    expect(opt->timeout == 30, "TimeOut=30", QString::number(opt->timeout));
+    expect(opt->maxconn == 2, "MaxConn=2", QString::number(opt->maxconn));
+    expect(strcmp(StringBuff(opt->user_agent), "Agent (Linux)") == 0, "BrowserID", StringBuff(opt->user_agent));
+
+    // Back to the profile defaults, and to the engine's for the empty fields.
+    o.initOptions();
+    opt->state._hts_in_mirror = 1;
+    o.getOptStruct(opt);
+    httrackp *def = hts_create_opt();
+    expect(opt->delete_old && opt->errpage && opt->external && opt->parseall, "default switches", "not the defaults");
+    expect((opt->travel & HTS_TRAVEL_TEST_ALL) == 0, "cleared Test", "travel keeps test-all");
+    expect(opt->timeout == def->timeout, "cleared TimeOut", QString::number(opt->timeout));
+    expect(opt->maxconn == def->maxconn, "cleared MaxConn", QString::number(opt->maxconn));
+    expect(opt->maxtime <= 0 && opt->fragment <= 0 && opt->maxfile_html <= 0, "cleared limits", "a limit stayed");
+    hts_free_opt(def);
+    opt->state._hts_in_mirror = 0;
+    hts_free_opt(opt);
+
+    // A limit set, then cleared, during one mirror.
+    load(o, "MaxAll=123456789\n");
+    opt = liveOpt(o);
+    opt->state._hts_in_mirror = 1;
+    load(o, "");
+    o.getOptStruct(opt);
+    expect(opt->maxsite <= 0, "MaxAll cleared mid-mirror", QString::number(opt->maxsite));
+    opt->state._hts_in_mirror = 0;
+    hts_free_opt(opt);
+}
+#endif
 
 static void testGetProfile(cOptions &o)
 {
@@ -258,6 +338,9 @@ int main()
     testClear(o);
     testArgs(o);
     testRounding(o);
+#ifdef HTTRACK_VERSION_NUMBER
+    testLive(o);
+#endif
     testWiniSign();
 
     return failures != 0;

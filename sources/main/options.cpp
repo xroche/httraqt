@@ -293,6 +293,101 @@ void cOptions::loadOptions(QSettings *s)
 }
 
 
+#ifdef HTTRACK_VERSION_NUMBER
+QStringList cOptions::liveOptionArgs()
+{
+    // Unset fields take the engine's default, as on the command line.
+    httrackp *def = hts_create_opt();
+    QStringList args;
+    int n;
+    double nf;
+    auto onOff = [&args](const char *name, bool on) {
+        args << QString(name) + (on ? "" : "0");
+    };
+
+    GetProfile("Test", n);
+    onOff("-t", n == 1);
+    GetProfile("ParseAll", n);
+    onOff("-%P", n == 1);
+    GetProfile("Near", n);
+    onOff("-n", n == 1);
+    GetProfile("NoErrorPages", n);
+    onOff("-o", n <= 0);
+    GetProfile("NoExternalPages", n);
+    onOff("-x", n != 0);
+    GetProfile("NoPurgeOldFiles", n);
+    onOff("-X", n == 0);
+
+    int hostcontrol = 0;
+    GetProfile("RemoveTimeout", n);
+    hostcontrol += n > 0 ? 1 : 0;
+    GetProfile("RemoveRateout", n);
+    hostcontrol += n > 0 ? 2 : 0;
+    args << "-H" + QString::number(hostcontrol);
+
+    GetProfile("Sockets", n);
+    args << "-c" + QString::number(n >= 0 ? n : 8);
+
+    // 0 clears a byte, size or time limit.
+    GetProfile("MaxOther", nf);
+    const qint64 other = qMax(engineLimit(nf), (qint64)0);
+    GetProfile("MaxHtml", nf);
+    const qint64 html = qMax(engineLimit(nf), (qint64)0);
+    args << "-m" + QString::number(other) + "," + QString::number(html);
+    GetProfile("MaxAll", nf);
+    args << "-M" + QString::number(qMax(engineLimit(nf), (qint64)0));
+    GetProfile("MaxWait", n);
+    args << "-G" + QString::number(qMax(n, 0));
+    GetProfile("MaxTime", n);
+    args << "-E" + QString::number(qMax(n, 0));
+
+    GetProfile("TimeOut", n);
+    args << "-T" + QString::number(n > 0 ? n : def->timeout);
+    GetProfile("RateOut", n);
+    args << "-J" + QString::number(n > 0 ? n : def->rateout);
+    GetProfile("Retry", n);
+    args << "-R" + QString::number(n > 0 ? n : def->retry);
+    GetProfile("MaxRate", nf);
+    const qint64 maxRate = engineLimit(nf, INT_MAX);
+    args << "-A" + QString::number(maxRate > 0 ? maxRate : def->maxrate);
+    GetProfile("MaxConn", n);
+    args << "-%c" + (n > 0 ? QString::number(n) : QString::number(def->maxconn));
+
+    QString st;
+    GetProfile("BrowserID", st);
+
+    if (st.length() > 0) {
+        QString os;
+        GetProfile("osID", os);
+        st.replace("%s", os);
+        SetProfile("UserID", st);
+        args << "-F " + st;
+    }
+
+    hts_free_opt(def);
+    return args;
+}
+
+
+void cOptions::getOptStruct(httrackp *g_opt)
+{
+    if (g_opt == NULL) {
+        return;
+    }
+
+    for (const QString &arg : liveOptionArgs()) {
+        switch (hts_set_live_option(g_opt, arg.toUtf8().constData())) {
+            case HTS_LIVE_UNKNOWN:
+            case HTS_LIVE_BAD_VALUE:
+                qWarning() << "The engine refused the live option" << arg;
+                break;
+
+            default: // NOT_LIVE: no mirror runs, and the next one reads the command line
+                break;
+        }
+    }
+}
+#else
 void cOptions::getOptStruct(httrackp *g_opt)
 {
     httrackp *opt = hts_create_opt();
@@ -495,6 +590,9 @@ void cOptions::getOptStruct(httrackp *g_opt)
 
     hts_free_opt(opt);
 }
+
+
+#endif
 
 
 QString cOptions::cmdArgumentsOptions(int num)
