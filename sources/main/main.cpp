@@ -59,6 +59,15 @@ int main(int argc, char *argv[])
 #endif
 #endif
 
+#ifdef HTS_ABI_CHECK
+    // A library built from other headers would corrupt the structs we read.
+    if (const char *mismatch = HTS_ABI_CHECK()) {
+        QMessageBox::critical(nullptr, PROGRAM_NAME,
+                              QString("This build of %1 does not match the installed libhttrack:\n%2")
+                              .arg(PROGRAM_NAME, QString::fromUtf8(mismatch)));
+        return 1;
+    }
+#endif
 
     HTTraQt* mainWidget;
     QString pName = QString(PROGRAM_NAME) + " v." + QString(HTTQTVERSION);
