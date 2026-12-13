@@ -63,6 +63,7 @@
 #include "includes/ConfirmTab.h"
 #include "includes/ProgressTab.h"
 #include "includes/FinalTab.h"
+#include "includes/stoprequest.h"
 
 
 class OptionsDialog;
@@ -1138,12 +1139,8 @@ void HTTraQt::onStopAll()
 {
     pauseOptAct->setChecked(false);
 
-    // qDebug() << "onStopAll";
-    if (soft_term_requested) {
+    if (requestStop(global_opt, soft_term_requested)) {
         termine_requested = 1;
-    } else {
-        soft_term_requested = 1;
-        hts_request_stop(mainWidget->global_opt, 0);
     }
 }
 
