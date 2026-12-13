@@ -282,6 +282,11 @@ IF(${USE_QT_VERSION} MATCHES "6")
     ADD_EXECUTABLE(transferrow_test tests/transferrow_test.cpp ${CMAKE_CURRENT_SOURCE_DIR}/sources/main/transferrow.cpp ${CMAKE_CURRENT_SOURCE_DIR}/sources/main/translator.cpp ${APP_FORMS_HEADERS})
     TARGET_LINK_LIBRARIES(transferrow_test Qt6::Widgets Httrack::httrack)
     ADD_TEST(NAME transferrow COMMAND transferrow_test)
+
+    ADD_EXECUTABLE(stoprequest_test tests/stoprequest_test.cpp ${CMAKE_CURRENT_SOURCE_DIR}/sources/main/stoprequest.cpp)
+    TARGET_LINK_LIBRARIES(stoprequest_test Httrack::httrack)
+    ADD_TEST(NAME stoprequest COMMAND stoprequest_test)
+    SET_TESTS_PROPERTIES(stoprequest PROPERTIES SKIP_RETURN_CODE 77)
     SET_TESTS_PROPERTIES(limitfield PROPERTIES ENVIRONMENT QT_QPA_PLATFORM=offscreen)
 ENDIF()
 

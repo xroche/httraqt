@@ -15,6 +15,7 @@ set(MAIN_SOURCES ${CMAKE_CURRENT_SOURCE_DIR}/translator.cpp
                  ${CMAKE_CURRENT_SOURCE_DIR}/ProgressTab.cpp
                  ${CMAKE_CURRENT_SOURCE_DIR}/StartTab.cpp
                  ${CMAKE_CURRENT_SOURCE_DIR}/transferrow.cpp
+                 ${CMAKE_CURRENT_SOURCE_DIR}/stoprequest.cpp
                  ${CMAKE_CURRENT_SOURCE_DIR}/wini.cpp
                 PARENT_SCOPE)
 
