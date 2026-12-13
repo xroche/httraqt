@@ -28,9 +28,9 @@ static void testFillStatsRow()
     expect(row.file == "localhost/tmp/a.html" && row.name == "a.html", "file:// shows as localhost");
     expect(row.size == 10 && row.sizeTotal == 100, "a known length is the bar's range");
 
-    fillStatsRow(row, "example.com", "x.bin", 9000, -1, false);
+    fillStatsRow(row, "example.com", "x.bin", 20000, -1, false);
     expect(row.file == "example.com/x.bin", "a path without a leading slash gets one");
-    expect(row.size == 9000 - 8192 && row.sizeTotal == 8192, "an unknown length cycles every 8 KiB");
+    expect(row.size == 20000 % 8192 && row.sizeTotal == 8192, "an unknown length cycles every 8 KiB");
 
     fillStatsRow(row, "example.com", "/x.bin", 9000, -1, true);
     expect(row.size == 9000 && row.sizeTotal == 9000, "a complete transfer fills the bar");
@@ -38,9 +38,9 @@ static void testFillStatsRow()
     fillStatsRow(row, "example.com", "/", 0, -1, false);
     expect(row.name == "example.com/", "a directory URL shows the whole URL");
 
-    const QString longName(MAX_LEN_INPROGRESS + 1, QLatin1Char('n'));
+    const QString longName = QString(MAX_LEN_INPROGRESS, QLatin1Char('a')) + "-end.html";
     fillStatsRow(row, "example.com", ("/" + longName).toLatin1().constData(), 0, -1, false);
-    expect(row.name.length() == 16 + 3 + 16 && row.name.contains("..."), "a long name is cut in the middle");
+    expect(row.name == longName.left(16) + "..." + longName.right(16), "a long name keeps its first and last 16 characters");
 }
 
 #ifdef HTTRACK_VERSION_NUMBER
@@ -59,11 +59,17 @@ static hts_transfer transfer(int slot, hts_transfer_state state, bool current = 
 static void testTransferStatus()
 {
     expect(transferStatus(transfer(0, HTS_TRANSFER_RECEIVE)) == cTranslator::translate(_RECEIVE), "receiving");
+    expect(transferStatus(transfer(0, HTS_TRANSFER_REQUEST)) == cTranslator::translate(_REQUEST), "request");
+    expect(transferStatus(transfer(0, HTS_TRANSFER_CONNECTING)) == cTranslator::translate(_CONNECT), "connecting");
     expect(transferStatus(transfer(0, HTS_TRANSFER_TLS)) == cTranslator::translate(_CONNECT), "TLS shows as connecting");
+    expect(transferStatus(transfer(0, HTS_TRANSFER_DNS)) == cTranslator::translate(_SEARCH), "DNS");
     expect(transferStatus(transfer(0, HTS_TRANSFER_DONE, false, 200)) == cTranslator::translate(_READY), "200 is ready");
 
     const QString notFound = transferStatus(transfer(0, HTS_TRANSFER_DONE, false, 404));
-    expect(!notFound.isEmpty() && notFound != cTranslator::translate(_READY), "404 shows the engine's text");
+    char engineText[256];
+    infostatuscode_sized(engineText, sizeof(engineText), 404);
+    expect(notFound == engineText && notFound != cTranslator::translate(_READY), "404 shows the engine's text");
+    expect(transferStatus(transfer(0, HTS_TRANSFER_DONE, false, 600)).isEmpty(), "a code above 599 is hidden");
 
     expect(transferStatus(transfer(0, HTS_TRANSFER_DONE, false, -2)).isEmpty(), "an engine error code is hidden");
     expect(transferStatus(transfer(0, HTS_TRANSFER_KEEPALIVE)).isEmpty(), "an idle keep-alive socket is hidden");
@@ -95,7 +101,7 @@ static void testTransferDisplayOrder()
     expect(same, "current slot first, then receiving, setting up and finished, each in engine order");
     expect(transferDisplayOrder(rows, 0).empty(), "no rows give an empty order");
 
-    // std::sort is stable below 17 rows, so only a longer list shows a lost engine order.
+    // A short list can hide an unstable sort.
     std::vector<hts_transfer> many;
 
     for (int i = 0; i < 40; i++) {

@@ -8,8 +8,8 @@
 #include "httraqt.h"
 
 /// Sets a progress row's name, tooltip path and bar from one transfer.
-/// @param done bytes read so far.
-/// @param total the announced length, or 0 or less when it is unknown.
+/// @param done is the number of bytes read so far.
+/// @param total is the announced length, or 0 or less when it is unknown.
 /// @param complete is the transfer over, so that @p done is the whole file?
 void fillStatsRow(t_StatsBuffer &row, const char *url_adr, const char *url_fil, qint64 done, qint64 total,
                   bool complete);

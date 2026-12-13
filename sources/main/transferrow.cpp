@@ -88,7 +88,7 @@ QString transferStatus(const hts_transfer &t)
             return QString();
         }
 
-        // An idle keep-alive socket transfers nothing, so it gets no row.
+        // An idle keep-alive socket transfers nothing, so it gets no row, like an unknown state.
         default:
             return QString();
     }
