@@ -518,7 +518,8 @@ void HTTraQt::threadFinished(void)
         QString projectDir;
         projectDir =  currentWorkDir + "/" + currentProject + "/";
 
-        if (!completed) {
+        // A failed update also reads as not completed, and Continue would then trust the restored cache.
+        if (soft_term_requested || termine_requested) {
             QFile fl(projectDir + "hts-cache/interrupted.lock");
 
             if (fl.open(QFile::WriteOnly) == true) {

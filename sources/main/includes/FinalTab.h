@@ -48,7 +48,7 @@ class FinalTab: public QWidget, public Ui::FinalTab, public cTranslator
 
     private:
         HTTraQt* parent;
-        int endState; // -1 before any mirror, else 0 or 1 for completed
+        enum { NoMirror, Completed, Stopped } endState;
 };
 
 #endif

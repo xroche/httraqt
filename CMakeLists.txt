@@ -287,12 +287,12 @@ IF(${USE_QT_VERSION} MATCHES "6")
     TARGET_LINK_LIBRARIES(stoprequest_test Httrack::httrack)
     ADD_TEST(NAME stoprequest COMMAND stoprequest_test)
     SET_TESTS_PROPERTIES(stoprequest PROPERTIES SKIP_RETURN_CODE 77)
+    SET_TESTS_PROPERTIES(limitfield PROPERTIES ENVIRONMENT QT_QPA_PLATFORM=offscreen)
 
     ADD_EXECUTABLE(mirrorend_test tests/mirrorend_test.cpp ${CMAKE_CURRENT_SOURCE_DIR}/sources/main/mirrorend.cpp)
     TARGET_LINK_LIBRARIES(mirrorend_test Qt6::Core Httrack::httrack)
     ADD_TEST(NAME mirrorend COMMAND mirrorend_test)
     SET_TESTS_PROPERTIES(mirrorend PROPERTIES SKIP_RETURN_CODE 77)
-    SET_TESTS_PROPERTIES(limitfield PROPERTIES ENVIRONMENT QT_QPA_PLATFORM=offscreen)
 ENDIF()
 
 ADD_CUSTOM_TARGET (tags
