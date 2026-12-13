@@ -51,6 +51,7 @@ using namespace std;
 // #include "../../icons/main.h"
 
 #include "translator.h"
+#include "enginelog.h"
 #include "options.h"
 
 #include "ui_mainForm.h"
@@ -333,6 +334,7 @@ class HTTraQt: public QMainWindow, public Ui::MainWindow, public cTranslator, pu
         DirModel dModel;
 
         QMutex mutex;
+        EngineLog engineLog;
         QString currentOptionsFile;
         QString defaultOptionsFile;
         QString helpDir;

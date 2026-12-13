@@ -70,6 +70,12 @@ ProgressTab::ProgressTab(QWidget *parent, Qt::WindowFlags fl)
     //     progressSheet->setColumnHidden(3 , true);
     progressSheet->setRowCount(NStatsBuffer);
 
+#ifndef HTTRACK_VERSION_NUMBER
+    // httrack 3.52.0 has no log and linkfailed hooks.
+    tabWidget->removeTab(tabWidget->indexOf(tabFailed));
+    tabWidget->removeTab(tabWidget->indexOf(tabLog));
+#endif
+
     QPalette* palette1 = new QPalette();
     palette1->setColor(QPalette::ButtonText, Qt::red);
 
@@ -175,9 +181,45 @@ void ProgressTab::cancelDwnload()
 }
 
 
+void ProgressTab::showLog()
+{
+    QVector<EngineLog::Line> lines;
+    QVector<EngineLog::FailedLink> links;
+    const int dropped = parent->engineLog.take(lines, links);
+
+    if (dropped > 0) {
+        logView->appendPlainText(QString("(%1 entries dropped)").arg(dropped));
+    }
+
+    for (const EngineLog::Line &line : lines) {
+        logView->appendPlainText(EngineLog::format(line));
+    }
+
+    for (const EngineLog::FailedLink &link : links) {
+        if (failedSheet->rowCount() >= EngineLog::capacity) {
+            failedSheet->removeRow(0);
+        }
+
+        const int row = failedSheet->rowCount();
+        failedSheet->insertRow(row);
+        failedSheet->setItem(row, 0, new QTableWidgetItem(link.url));
+        failedSheet->setItem(row, 1, new QTableWidgetItem(link.reason));
+    }
+}
+
+
+void ProgressTab::clearLog()
+{
+    logView->clear();
+    failedSheet->setRowCount(0);
+}
+
+
 // Refresh
 void ProgressTab::update()
 {
+    showLog();
+
     if (parent->global_opt == NULL) {
         return;
     }

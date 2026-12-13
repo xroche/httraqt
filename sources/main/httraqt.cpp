@@ -272,6 +272,12 @@ void HTTraQt::launch()
     hts_init();
     global_opt = hts_create_opt();
 
+    engineLog.clear();
+    (static_cast<ProgressTab*>(widgets[4]))->clearLog();
+#ifdef HTTRACK_VERSION_NUMBER
+    installEngineLogHooks(global_opt, &engineLog);
+#endif
+
     timerProgressUpdate->start(1000); //progress tab ones per second to update
 
     timerDirRefresh->start(10000); // ones per 10 seconds
@@ -500,6 +506,8 @@ void HTTraQt::clearStatsBuffer(void)
 void HTTraQt::threadFinished(void)
 {
     const bool completed = mirrorCompleted(global_opt, soft_term_requested || termine_requested);
+
+    (static_cast<ProgressTab*>(widgets[4]))->showLog();
 
     if (global_opt != NULL) {
         hts_free_opt(global_opt);
