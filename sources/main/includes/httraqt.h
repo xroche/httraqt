@@ -113,13 +113,14 @@ typedef struct {
     QString name;
     QString file;
     QString strStatus;
-    QString url_sav;    // pour cancel
+    QString url_sav;    // cancel key for httrack 3.52.0
+    int slot;           // slot and id: cancel key for httrack master
+    unsigned int id;
     QString url_adr;
     QString url_fil;
     qint64 size;
     qint64 sizeTotal;
     int offset;
-    int back;
     int actived;    // pour disabled
 } t_StatsBuffer;
 

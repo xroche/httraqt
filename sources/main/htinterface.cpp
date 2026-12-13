@@ -21,6 +21,10 @@
 
 #include "includes/httraqt.h"
 #include "includes/ProgressTab.h"
+#include "includes/transferrow.h"
+
+#include <time.h>
+#include <vector>
 
 #ifdef __cplusplus
 extern "C"
@@ -85,6 +89,8 @@ void __cdecl htinfo_mirror_info(char *c)
 }
 
 
+
+#ifndef HTTRACK_VERSION_NUMBER
 // called each loop of HTTrack
 int __cdecl wrapper_loop(t_hts_callbackarg* carg, httrackp *opt, lien_back* back, int back_max, int back_index, int lien_tot,  int lien_ntot, int stat_time, hts_stat_struct* stats)
 {
@@ -344,72 +350,11 @@ int __cdecl wrapper_loop(t_hts_callbackarg* carg, httrackp *opt, lien_back* back
                         }
 
                         if (ok) {
-                            QString s = "";
-                            //if (strlen(back[i].url_fil) > 0){
-                            //    qDebug() << "k=" << k << "j=" << j << "status:" << back[i].status << "name" << back[i].url_fil << "totalsize" << back[i].r.totalsize << "size" << back[i].r.size;
-                            //}
-
-                            mainWidget->StatsBuffer[index].back = i;      // index pour + d'infos
-                            mainWidget->StatsBuffer[index].url_sav = back[i].url_sav; // pour cancel
-
-                            if (strcmp(back[i].url_adr, "file://")) {
-                                s += back[i].url_adr;
-                            } else {
-                                s += "localhost";
-                            }
-
-                            if (back[i].url_fil[0] != '/') {
-                                s += "/";
-                            }
-
-                            s += back[i].url_fil;
-
-                            mainWidget->StatsBuffer[index].file = "";
-                            int pos;
-                            pos = s.lastIndexOf('/');
-
-                            if (pos >= 0) {
-                                QString nm = s.mid(pos + 1);
-
-                                if (nm.length() == 0) {
-                                    if (s != "/") {
-                                        nm = s;
-                                    } else {
-                                        s = "";
-                                    }
-
-                                    //else{
-                                    //    qDebug() << "url addr" << back[i].url_adr << "file" << back[i].url_fil;
-                                    //}
-                                }
-
-                                if (nm.length() > MAX_LEN_INPROGRESS) { // couper
-                                    nm = nm.left(16) + "..." + nm.right(16);
-                                }
-
-                                mainWidget->StatsBuffer[index].name = nm;
-                                //     qDebug() << "k=" << k << "j=" << j << "status:" << back[i].status << "name" << nm << "totalsize" << back[i].r.totalsize << "size" << back[i].r.size;
-                                //qDebug() << "name " << nm;
-                                //  }
-
-                                mainWidget->StatsBuffer[index].file = s;
-
-                                if (back[i].r.totalsize > 0) {    // taille prédéfinie
-                                    mainWidget->StatsBuffer[index].sizeTotal = back[i].r.totalsize;
-                                    mainWidget->StatsBuffer[index].size = back[i].r.size;
-
-                                } else { // pas de taille prédéfinie
-                                    if (back[i].status == 0) {    // STATUS_READY
-                                        mainWidget->StatsBuffer[index].sizeTotal = back[i].r.size;
-                                        mainWidget->StatsBuffer[index].size = back[i].r.size;
-
-                                    } else {
-                                        mainWidget->StatsBuffer[index].sizeTotal = 8192;
-                                        mainWidget->StatsBuffer[index].size = (back[i].r.size % 8192);
-                                    }
-                                }
-                            }
-
+                            t_StatsBuffer &row = mainWidget->StatsBuffer[index];
+                            row.slot = i;
+                            row.url_sav = back[i].url_sav;
+                            fillStatsRow(row, back[i].url_adr, back[i].url_fil, back[i].r.size,
+                                         back[i].r.totalsize, back[i].status == STATUS_READY);
                             index++;
                         }
                     }
@@ -437,6 +382,95 @@ int __cdecl wrapper_loop(t_hts_callbackarg* carg, httrackp *opt, lien_back* back
 
     return (mainWidget->termine == 0);
 }
+
+#else
+
+// pollEngine() reads progress, so this hook only says whether to go on.
+int __cdecl wrapper_loop(t_hts_callbackarg* carg, httrackp *opt, lien_back* back, int back_max, int back_index, int lien_tot,  int lien_ntot, int stat_time, hts_stat_struct* stats)
+{
+    if (mainWidget->termine || mainWidget->termine_requested) {
+        mainWidget->termine_requested = 1;
+        return 0;
+    }
+
+    // The wait for a scheduled start passes no statistics, and the seconds left in stat_time.
+    if (stats == NULL && back_max > 0) {
+        mainWidget->mutex.lock();
+        mainWidget->SInfo.stat_nsocket = -1;
+        mainWidget->SInfo.stat_time = stat_time;
+        mainWidget->SInfo.refresh = 1;
+        mainWidget->mutex.unlock();
+    }
+
+    return 1;
+}
+
+
+void pollEngine()
+{
+    httrackp *opt = mainWidget->global_opt;
+    hts_mirror_stats ms;
+
+    if (opt == NULL || HTS_GET_STATS_COPY(opt, &ms) != 1) {
+        return;
+    }
+
+    const hts_stat_struct &st = ms.stat;
+    t_InpInfo &info = mainWidget->SInfo;
+    int stat_time = st.stat_timestart > 0 ? (int)(time(NULL) - st.stat_timestart) : 0;
+
+    info.stat_written = st.stat_files;
+    info.stat_updated = st.stat_updated_files;
+    info.stat_errors = st.stat_errors;
+    info.stat_warnings = st.stat_warnings;
+    info.stat_infos = st.stat_infos;
+    info.stat_back = st.nbk;
+    info.stat_nsocket = st.stat_nsocket;
+    info.stat_bytes = st.nb;
+    info.stat_time = stat_time;
+    info.lien_tot = ms.lien_tot;
+    info.lien_n = ms.lien_n;
+    info.irate = (int) st.rate;
+
+    if (stat_time > 0) {
+        info.rate = (int)(st.HTS_TOTAL_RECV / stat_time);
+    }
+
+    // The count may grow between the two calls.
+    std::vector<hts_transfer> rows;
+    int n = HTS_GET_TRANSFERS(opt, (hts_transfer *) NULL, 0);
+
+    if (n > 0) {
+        rows.resize(n);
+        n = qMin(HTS_GET_TRANSFERS(opt, rows.data(), rows.size()), (int) rows.size());
+    }
+
+    mainWidget->clearStatsBuffer();
+    int index = 0;
+
+    for (const hts_transfer *t : transferDisplayOrder(rows.data(), n)) {
+        QString status = transferStatus(*t);
+
+        if (status.isEmpty()) {
+            continue;
+        }
+
+        if (index == NStatsBuffer) {
+            break;
+        }
+
+        t_StatsBuffer &row = mainWidget->StatsBuffer[index++];
+        row.strStatus = status;
+        row.slot = t->slot;
+        row.id = t->id;
+        fillStatsRow(row, t->url_adr, t->url_fil, t->size_done, t->size_total,
+                     t->state == HTS_TRANSFER_DONE);
+    }
+
+    info.refresh = 1;
+}
+
+#endif
 
 
 #ifndef HTTRACK_VERSION_NUMBER

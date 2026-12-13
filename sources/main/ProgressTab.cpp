@@ -161,7 +161,14 @@ void ProgressTab::cancelDwnload()
 
     for(int i = 0; i < cancelButtons.count(); ++i) {
         if (p == cancelButtons[i]) {
+#ifdef HTTRACK_VERSION_NUMBER
+            // A refused cancel needs no action.
+            hts_boolean queued = hts_cancel_transfer(parent->global_opt, parent->StatsBuffer[i].slot,
+                                                     parent->StatsBuffer[i].id);
+            Q_UNUSED(queued);
+#else
             hts_cancel_file_push(parent->global_opt, parent->StatsBuffer[i].url_sav.toLatin1());
+#endif
             break;
         }
     }
@@ -177,9 +184,13 @@ void ProgressTab::update()
 
     parent->mutex.lock();
 
+#ifdef HTTRACK_VERSION_NUMBER
+    pollEngine();
+#endif
+
     if (!parent->termine) {
         if (parent->SInfo.refresh) {
-            hts_is_parsing(parent->global_opt, 0);        // refresh demandé si en mode parsing
+            hts_is_parsing(parent->global_opt, 0);        // refresh while parsing
 
             // while(INFILLMEM_LOCKED) Sleep(10);    // attendre au cas où
             if (!parent->termine) {
