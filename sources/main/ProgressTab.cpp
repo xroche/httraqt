@@ -161,7 +161,14 @@ void ProgressTab::cancelDwnload()
 
     for(int i = 0; i < cancelButtons.count(); ++i) {
         if (p == cancelButtons[i]) {
+#ifdef HTTRACK_VERSION_NUMBER
+            // HTS_FALSE means the transfer already ended, so there is nothing left to do.
+            hts_boolean queued = hts_cancel_transfer(parent->global_opt, parent->StatsBuffer[i].slot,
+                                                     parent->StatsBuffer[i].id);
+            Q_UNUSED(queued);
+#else
             hts_cancel_file_push(parent->global_opt, parent->StatsBuffer[i].url_sav.toLatin1());
+#endif
             break;
         }
     }
@@ -176,6 +183,10 @@ void ProgressTab::update()
     }
 
     parent->mutex.lock();
+
+#ifdef HTTRACK_VERSION_NUMBER
+    pollEngine();
+#endif
 
     if (!parent->termine) {
         if (parent->SInfo.refresh) {

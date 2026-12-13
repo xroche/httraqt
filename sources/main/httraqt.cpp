@@ -488,6 +488,8 @@ void HTTraQt::clearStatsBuffer(void)
         StatsBuffer[i].file = "";  // fichier
         StatsBuffer[i].url_sav = "";
         StatsBuffer[i].back = 0;
+        StatsBuffer[i].slot = -1;
+        StatsBuffer[i].id = 0;
         StatsBuffer[i].size = 0;
         StatsBuffer[i].sizeTotal = 0;
     }

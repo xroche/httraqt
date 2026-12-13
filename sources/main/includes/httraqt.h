@@ -114,6 +114,8 @@ typedef struct {
     QString file;
     QString strStatus;
     QString url_sav;    // pour cancel
+    int slot;           // for hts_cancel_transfer()
+    unsigned int id;
     QString url_adr;
     QString url_fil;
     qint64 size;
