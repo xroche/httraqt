@@ -6,7 +6,7 @@ This repository is the maintained continuation of his project. The SourceForge t
 
 ## Building
 
-You need a C++17 compiler, CMake, Qt 6 (Widgets, Multimedia, DBus) and the HTTrack development headers (`libhttrack-dev` on Debian and Ubuntu).
+You need a C++17 compiler, CMake, Qt 6 (Widgets, DBus) and the HTTrack development headers (`libhttrack-dev` on Debian and Ubuntu).
 
 ```
 cmake -S . -B build -DCMAKE_POLICY_VERSION_MINIMUM=3.5
