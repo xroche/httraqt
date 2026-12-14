@@ -126,26 +126,6 @@ typedef struct {
 } t_StatsBuffer;
 
 
-class MessageTimerBox: public QMessageBox
-{
-    private:
-        int timeout;
-        bool autoClose;
-        int currentTime;
-        QString defaultText;
-
-    public:
-        void setTimeout(int t);
-        void setDefaultText(const QString &t);
-        void setAutoClose(bool a);
-        void showEvent ( QShowEvent * event );
-
-    private:
-        void timerEvent(QTimerEvent *event);
-        //     static int exec(const QString &title, const QString &text, int ticon, int timer);
-};
-
-
 class MessageBox: public cTranslator
 {
     public:
@@ -250,8 +230,6 @@ class HTTraQt: public QMainWindow, public Ui::MainWindow, public cTranslator, pu
         void iconActivated(QSystemTrayIcon::ActivationReason reason);
 
     private:
-        void shutdown();
-        void hibernate();
         void createTrayIcon();
         void renameOldToNew();
         void convertTranslateFiles();
@@ -298,9 +276,6 @@ class HTTraQt: public QMainWindow, public Ui::MainWindow, public cTranslator, pu
         QActionGroup* langGroup;
         //         int dictFormat; // 0 no file, 1 old, 2 new
         // System tray icon
-        bool verbose;
-        bool pcShutdown;
-        bool pcHibernate;
         // System tray menu
         QMenu* trayIconMenu = nullptr;
 
