@@ -21,6 +21,7 @@
 #ifndef FINWIDGET_H
 #define FINWIDGET_H
 
+#include <optional>
 #include <QWidget>
 
 #include "httraqt.h"
@@ -37,7 +38,6 @@ class FinalTab: public QWidget, public Ui::FinalTab, public cTranslator
         FinalTab(QWidget *parent = 0, Qt::WindowFlags fl = Qt::WindowType::Widget);
     public slots:
         void translateTab(void);
-        /// Shows on this page how the mirror ended.
         void showEndState(MirrorEnd end);
 
     protected:
@@ -48,12 +48,8 @@ class FinalTab: public QWidget, public Ui::FinalTab, public cTranslator
         void onViewLog();
 
     private:
-        /// The translator id of the finish text for @p end.
-        static int endText(MirrorEnd end);
-
         HTTraQt* parent;
-        bool mirrorEnded;
-        MirrorEnd endState;
+        std::optional<MirrorEnd> endState; ///< unset until a mirror ends
 };
 
 #endif

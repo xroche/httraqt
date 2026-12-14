@@ -6,12 +6,18 @@
 
 #include <httrack-library.h>
 
-/// How a mirror ended, as the finish page shows it.
+/// Each way a mirror can end, as the finish page tells them apart.
 enum class MirrorEnd { Complete, Capped, Stopped, RolledBack, Failed };
 
 /// How did the mirror that ran on @p opt end?
 /// Call it after hts_main2() returned and before hts_free_opt().
-/// @p stopPressed tells whether the user pressed Stop, the only hint httrack 3.52.0 gives.
-MirrorEnd mirrorEnd(httrackp *opt, bool stopPressed);
+/// @p stopPressed is the only hint httrack 3.52.0 gives.
+MirrorEnd readMirrorEnd(httrackp *opt, bool stopPressed);
+
+/// Returns the translator id of the finish page text for @p end.
+int mirrorEndTextId(MirrorEnd end);
+
+/// Should the next run offer to continue this mirror from its cache?
+bool mirrorEndResumable(MirrorEnd end);
 
 #endif
