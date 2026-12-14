@@ -508,7 +508,7 @@ void HTTraQt::clearStatsBuffer(void)
 
 void HTTraQt::threadFinished(void)
 {
-    const bool completed = mirrorCompleted(global_opt, soft_term_requested || termine_requested);
+    const MirrorEnd end = readMirrorEnd(global_opt, soft_term_requested || termine_requested);
 
     if (global_opt != NULL) {
         hts_free_opt(global_opt);
@@ -520,7 +520,7 @@ void HTTraQt::threadFinished(void)
     progress->showLog();
     progress->moveLogPages(progress->tabWidget, (static_cast<FinalTab*>(widgets[5]))->logTabs);
 
-    (static_cast<FinalTab*>(widgets[5]))->showEndState(completed);
+    (static_cast<FinalTab*>(widgets[5]))->showEndState(end);
     buttonsWidget->onNext(); // to log page
     onEndMirror();
 
@@ -532,8 +532,8 @@ void HTTraQt::threadFinished(void)
         QString projectDir;
         projectDir =  currentWorkDir + "/" + currentProject + "/";
 
-        // A failed update also reads as not completed, and Continue would then trust the restored cache.
-        if (soft_term_requested || termine_requested) {
+        // The lock makes the next run preselect "Continue interrupted download".
+        if (mirrorEndResumable(end)) {
             QFile fl(projectDir + "hts-cache/interrupted.lock");
 
             if (fl.open(QFile::WriteOnly) == true) {

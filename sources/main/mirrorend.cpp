@@ -2,14 +2,62 @@
 // Copyright (C) 2026 Xavier Roche
 
 #include "mirrorend.h"
+#include "translator.h"
 
-bool mirrorCompleted(httrackp *opt, bool stopPressed)
+MirrorEnd readMirrorEnd(httrackp *opt, bool stopPressed)
 {
 #ifdef HTTRACK_VERSION_NUMBER
     (void) stopPressed;
-    return opt != NULL && hts_mirror_completed(opt) == HTS_TRUE;
+
+    switch (hts_get_mirror_outcome(opt, NULL)) {
+        case HTS_MIRROR_COMPLETE:
+            return MirrorEnd::Complete;
+
+        case HTS_MIRROR_CAPPED:
+            return MirrorEnd::Capped;
+
+        case HTS_MIRROR_INTERRUPTED:
+            return MirrorEnd::Stopped;
+
+        case HTS_MIRROR_ROLLED_BACK:
+            return MirrorEnd::RolledBack;
+
+        default: // also a run that never started, and values from a newer engine
+            return MirrorEnd::Failed;
+    }
+
 #else
     (void) opt;
-    return !stopPressed;
+    return stopPressed ? MirrorEnd::Stopped : MirrorEnd::Complete;
 #endif
+}
+
+
+int mirrorEndTextId(MirrorEnd end)
+{
+    switch (end) {
+        case MirrorEnd::Complete:
+            return _F22;
+
+        case MirrorEnd::Capped:
+            return _MIRROR_CAPPED;
+
+        case MirrorEnd::Stopped:
+            return _MIRROR_STOPPED;
+
+        case MirrorEnd::RolledBack:
+            return _MIRROR_ROLLED_BACK;
+
+        case MirrorEnd::Failed:
+            break;
+    }
+
+    return _MIRROR_FAILED;
+}
+
+
+bool mirrorEndResumable(MirrorEnd end)
+{
+    // A capped or rolled-back mirror needs an update, because a continue would stop at the same limit or trust the restored cache.
+    return end == MirrorEnd::Stopped;
 }

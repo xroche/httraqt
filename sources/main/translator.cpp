@@ -538,8 +538,13 @@ QString cTranslator::engText[] = {
     "Make or correct translation", // 494
     "Browser name", // 495
     "Mirroring operation stopped before the end.\nThe files already downloaded are kept.\nSee log file(s) if necessary.\n\nThanks for using HTTraQt!", // 496
+    "Mirroring operation stopped at its size or time limit.\nThe files already downloaded are kept.\nSee log file(s) if necessary.\n\nThanks for using HTTraQt!", // 497
+    "The update downloaded nothing new, so the previous mirror was restored.\nSee log file(s) for the reason.\n\nThanks for using HTTraQt!", // 498
+    "Mirroring operation failed.\nSee log file(s) for the reason.\n\nThanks for using HTTraQt!", // 499
     ""
 };
+static_assert(std::size(cTranslator::engText) == _MIRROR_FAILED + 2, "one English text per id, plus the empty end marker");
+
 
 
 bool cTranslator::loadTranslation(const QString fname)
