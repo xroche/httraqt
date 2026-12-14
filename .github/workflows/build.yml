@@ -68,6 +68,8 @@ jobs:
         run: |
           set -euo pipefail
           # Exit 124 means the GUI was still running when timeout stopped it.
+          # The GUI looks for lang/ and help/ beside its binary, and opens a modal box without them.
+          ln -s "$GITHUB_WORKSPACE/lang" "$GITHUB_WORKSPACE/help" "$RUNNER_TEMP/bld/"
           rc=0
           QT_QPA_PLATFORM=offscreen timeout 10 "$RUNNER_TEMP/bld/httraqt" || rc=$?
           [ "$rc" -eq 124 ] || { echo "::error::httraqt exited with $rc"; exit 1; }
@@ -92,7 +94,7 @@ jobs:
           (cd "$RUNNER_TEMP/httrack" && autoreconf -fi)
           mkdir -p "$RUNNER_TEMP/httrack-bld"
           cd "$RUNNER_TEMP/httrack-bld"
-          # openssl@4 and the brew prefix are keg-only paths, as in httrack's own macOS job.
+          # Homebrew keeps openssl@4 out of the default paths, so pass its prefix and brew's own.
           ssl="$(brew --prefix openssl@4)"
           brewp="$(brew --prefix)"
           bash "$RUNNER_TEMP/httrack/configure" --prefix="$INST" --disable-static \
@@ -125,7 +127,8 @@ jobs:
       - name: Start the GUI offscreen
         run: |
           set -euo pipefail
-          # macOS has no timeout(1): the GUI must still be running after 10 seconds.
+          # macOS has no timeout(1), so the job checks that the GUI is still running after 10 seconds.
+          ln -s "$GITHUB_WORKSPACE/lang" "$GITHUB_WORKSPACE/help" "$RUNNER_TEMP/bld/"
           QT_QPA_PLATFORM=offscreen "$RUNNER_TEMP/bld/httraqt" &
           pid=$!
           sleep 10
@@ -135,4 +138,4 @@ jobs:
             echo "::error::httraqt exited with $rc"
             exit 1
           fi
-          kill "$pid"
+          kill "$pid" || true
