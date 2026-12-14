@@ -116,8 +116,11 @@ jobs:
       - name: Assert it linked against our libhttrack
         run: |
           set -euo pipefail
-          otool -L "$RUNNER_TEMP/bld/httraqt" | grep -F "$INST/lib/libhttrack" \
-            || { otool -L "$RUNNER_TEMP/bld/httraqt"; exit 1; }
+          bin="$RUNNER_TEMP/bld/httraqt"
+          # libhttrack's install name is @rpath/..., so the rpath must name our prefix.
+          otool -L "$bin" | grep -F "@rpath/libhttrack" || { otool -L "$bin"; exit 1; }
+          otool -l "$bin" | grep -A2 LC_RPATH | grep -F "path $INST/lib " \
+            || { otool -l "$bin" | grep -A2 LC_RPATH; exit 1; }
 
       - name: Start the GUI offscreen
         run: |
