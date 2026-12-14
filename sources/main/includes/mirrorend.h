@@ -6,9 +6,12 @@
 
 #include <httrack-library.h>
 
-/// Did the mirror that ran on @p opt reach the end of its crawl?
+/// How a mirror ended, as the finish page shows it.
+enum class MirrorEnd { Complete, Capped, Stopped, RolledBack, Failed };
+
+/// How did the mirror that ran on @p opt end?
 /// Call it after hts_main2() returned and before hts_free_opt().
 /// @p stopPressed tells whether the user pressed Stop, the only hint httrack 3.52.0 gives.
-bool mirrorCompleted(httrackp *opt, bool stopPressed);
+MirrorEnd mirrorEnd(httrackp *opt, bool stopPressed);
 
 #endif
