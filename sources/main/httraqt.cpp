@@ -65,6 +65,7 @@
 #include "includes/FinalTab.h"
 #include "includes/stoprequest.h"
 #include "includes/mirrorend.h"
+#include "includes/resourcedirs.h"
 
 
 class OptionsDialog;
@@ -364,6 +365,7 @@ HTTraQt::HTTraQt(QWidget* parent, Qt::WindowFlags flags)
     }
 
     if (readLangDir() == false) { // init from langFiles variable in format "filename:language"
+        qWarning("httraqt: no lang/ folder found");
         MessageBox::exec(this, translate(_ERR),
                          "Directory with other languages not found\nDefault GUI language is english", QMessageBox::Critical);
     }
@@ -1043,11 +1045,8 @@ void HTTraQt::restoreWindow()
 
 void HTTraQt::newProject()
 {
-    QString app;
-    app = qApp->applicationDirPath() + "/httraqt";
-
     QProcess *myProcess = new QProcess();
-    myProcess->start(app);
+    myProcess->start(QCoreApplication::applicationFilePath());
 }
 
 
@@ -1453,33 +1452,9 @@ void HTTraQt::readGUISettings()
         }
     }
 
-    QDir dir;
-    QStringList dirsLang;
-    dirsLang << "/usr/share/httraqt/" << "/usr/local/share/httraqt/" << currentAppDir;
-
-    foreach(QString entry, dirsLang) {
-        helpDir = entry + "/help/";
-
-        dir = QDir(helpDir);
-
-        if (dir.exists() == true) {
-            break;
-        } else {
-            helpDir = "";
-        }
-    }
-
-    foreach(QString entry, dirsLang) {
-        langDir = entry + "/lang/";
-
-        dir = QDir(langDir);
-
-        if (dir.exists() == true) {
-            break;
-        } else {
-            langDir = "";
-        }
-    }
+    const QStringList roots = resourceRoots(currentAppDir);
+    helpDir = findResourceDir(roots, "help");
+    langDir = findResourceDir(roots, "lang");
 }
 
 
@@ -1830,7 +1805,7 @@ bool HTTraQt::readLangDir()
     QString lngDirName;
     QStringList dirsLang;
     QDir dir;
-    dirsLang << "/usr/share/httraqt/" << "/usr/local/share/httraqt/" << currentAppDir;
+    dirsLang = resourceRoots(currentAppDir);
 
     //     dictFormat = 0;
 

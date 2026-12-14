@@ -247,6 +247,36 @@ ADD_EXECUTABLE(${CMAKE_PROJECT_NAME}
     ${APP_RESOURCES_RCC}
 )
 
+IF(APPLE)
+    # HTTraQt.app carries lang/ and help/ in Contents/Resources, where resourceRoots() looks first.
+    SET(ICONSET "${CMAKE_CURRENT_BINARY_DIR}/HTTraQt.iconset")
+    SET(ICNS "${CMAKE_CURRENT_BINARY_DIR}/HTTraQt.icns")
+    SET(PNG32 "${PROJECT_SOURCE_DIR}/icons/hicolor/32x32/apps/httraqt.png")
+    SET(PNG64 "${PROJECT_SOURCE_DIR}/icons/hicolor/64x64/apps/httraqt.png")
+    ADD_CUSTOM_COMMAND(OUTPUT "${ICNS}"
+        COMMAND ${CMAKE_COMMAND} -E make_directory "${ICONSET}"
+        COMMAND ${CMAKE_COMMAND} -E copy "${PNG32}" "${ICONSET}/icon_16x16@2x.png"
+        COMMAND ${CMAKE_COMMAND} -E copy "${PNG32}" "${ICONSET}/icon_32x32.png"
+        COMMAND ${CMAKE_COMMAND} -E copy "${PNG64}" "${ICONSET}/icon_32x32@2x.png"
+        COMMAND iconutil -c icns -o "${ICNS}" "${ICONSET}"
+        DEPENDS "${PNG32}" "${PNG64}")
+    TARGET_SOURCES(${CMAKE_PROJECT_NAME} PRIVATE "${ICNS}")
+    SET_SOURCE_FILES_PROPERTIES("${ICNS}" PROPERTIES MACOSX_PACKAGE_LOCATION Resources)
+
+    SET_TARGET_PROPERTIES(${CMAKE_PROJECT_NAME} PROPERTIES
+        MACOSX_BUNDLE TRUE
+        OUTPUT_NAME HTTraQt
+        MACOSX_BUNDLE_INFO_PLIST "${PROJECT_SOURCE_DIR}/distribution/macos/Info.plist.in"
+        MACOSX_BUNDLE_GUI_IDENTIFIER com.httrack.httraqt
+        MACOSX_BUNDLE_ICON_FILE HTTraQt.icns
+        MACOSX_BUNDLE_SHORT_VERSION_STRING "${HTTRAQT_VERSION}"
+        MACOSX_BUNDLE_BUNDLE_VERSION "${HTTRAQT_VERSION}")
+
+    ADD_CUSTOM_COMMAND(TARGET ${CMAKE_PROJECT_NAME} POST_BUILD
+        COMMAND ${CMAKE_COMMAND} -E copy_directory "${PROJECT_SOURCE_DIR}/lang" "$<TARGET_BUNDLE_CONTENT_DIR:${CMAKE_PROJECT_NAME}>/Resources/lang"
+        COMMAND ${CMAKE_COMMAND} -E copy_directory "${PROJECT_SOURCE_DIR}/help" "$<TARGET_BUNDLE_CONTENT_DIR:${CMAKE_PROJECT_NAME}>/Resources/help")
+ENDIF()
+
 
 IF(${USE_QT_VERSION} MATCHES "4")
     TARGET_LINK_LIBRARIES(${CMAKE_PROJECT_NAME} ${QT_LIBRARIES} Httrack::httrack)
@@ -296,6 +326,10 @@ IF(${USE_QT_VERSION} MATCHES "6")
     ADD_EXECUTABLE(enginelog_test tests/enginelog_test.cpp ${CMAKE_CURRENT_SOURCE_DIR}/sources/main/enginelog.cpp)
     TARGET_LINK_LIBRARIES(enginelog_test Qt6::Core Httrack::httrack)
     ADD_TEST(NAME enginelog COMMAND enginelog_test)
+
+    ADD_EXECUTABLE(resourcedirs_test tests/resourcedirs_test.cpp ${CMAKE_CURRENT_SOURCE_DIR}/sources/main/resourcedirs.cpp)
+    TARGET_LINK_LIBRARIES(resourcedirs_test Qt6::Core)
+    ADD_TEST(NAME resourcedirs COMMAND resourcedirs_test)
 
     ADD_TEST(NAME asprintf_result COMMAND ${CMAKE_COMMAND} -DSRC=${CMAKE_CURRENT_SOURCE_DIR} -P ${CMAKE_CURRENT_SOURCE_DIR}/tests/asprintf_result.cmake)
 ENDIF()

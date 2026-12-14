@@ -118,24 +118,46 @@ jobs:
       - name: Assert it linked against our libhttrack
         run: |
           set -euo pipefail
-          bin="$RUNNER_TEMP/bld/httraqt"
+          bin="$RUNNER_TEMP/bld/HTTraQt.app/Contents/MacOS/HTTraQt"
           # libhttrack's install name is @rpath/..., so the rpath must name our prefix.
           otool -L "$bin" | grep -F "@rpath/libhttrack" || { otool -L "$bin"; exit 1; }
           otool -l "$bin" | grep -A2 LC_RPATH | grep -F "path $INST/lib " \
             || { otool -l "$bin" | grep -A2 LC_RPATH; exit 1; }
 
-      - name: Start the GUI offscreen
+      - name: Make the app self-contained
+        run: MACDEPLOYQT="$(brew --prefix qtbase)/bin/macdeployqt" bash distribution/macos/make-app.sh "$RUNNER_TEMP/bld" "$INST/lib"
+
+      - name: Start the app with the engine prefix hidden
         run: |
           set -euo pipefail
-          # macOS has no timeout(1), so the job checks that the GUI is still running after 10 seconds.
-          ln -s "$GITHUB_WORKSPACE/lang" "$GITHUB_WORKSPACE/help" "$RUNNER_TEMP/bld/"
-          QT_QPA_PLATFORM=offscreen "$RUNNER_TEMP/bld/httraqt" &
+          app="$RUNNER_TEMP/bld/HTTraQt.app"
+          log="$RUNNER_TEMP/app.log"
+          mv "$INST" "$INST.hidden"
+          # macOS has no timeout(1), so the job checks that the app is still running after 10 seconds.
+          DYLD_PRINT_LIBRARIES=1 "$app/Contents/MacOS/HTTraQt" >"$log" 2>&1 &
           pid=$!
           sleep 10
           if ! kill -0 "$pid"; then
             rc=0
             wait "$pid" || rc=$?
-            echo "::error::httraqt exited with $rc"
+            cat "$log"
+            echo "::error::HTTraQt exited with $rc"
             exit 1
           fi
           kill "$pid" || true
+          mv "$INST.hidden" "$INST"
+          grep -F "$app/Contents/Frameworks/libhttrack" "$log" || { cat "$log"; echo "::error::libhttrack was not loaded from the bundle"; exit 1; }
+          if grep -E "/opt/homebrew/|/usr/local/(opt|Cellar)/|$INST/" "$log"; then
+            echo "::error::a library was loaded from outside the bundle"
+            exit 1
+          fi
+          if grep -F "no lang/ folder" "$log"; then
+            echo "::error::the app did not find Resources/lang"
+            exit 1
+          fi
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: HTTraQt-macos-arm64
+          path: ${{ runner.temp }}/bld/HTTraQt.dmg
+          if-no-files-found: error
