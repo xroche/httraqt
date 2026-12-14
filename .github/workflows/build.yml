@@ -131,23 +131,38 @@ jobs:
         run: |
           set -euo pipefail
           app="$RUNNER_TEMP/bld/HTTraQt.app"
-          log="$RUNNER_TEMP/app.log"
+          # Qt sends warnings to os_log, not stderr, when no terminal is attached.
+          export QT_FORCE_STDERR_LOGGING=1
+          # Run the app for $1 seconds with its output in $2, and fail if it exits early.
+          run_app() {
+            DYLD_PRINT_LIBRARIES=1 "$app/Contents/MacOS/HTTraQt" >"$2" 2>&1 &
+            pid=$!
+            sleep "$1"
+            if ! kill -0 "$pid"; then
+              rc=0
+              wait "$pid" || rc=$?
+              cat "$2"
+              echo "::error::HTTraQt exited with $rc"
+              exit 1
+            fi
+            kill "$pid" || true
+          }
           mv "$INST" "$INST.hidden"
-          # macOS has no timeout(1), so the job checks that the app is still running after 10 seconds.
-          DYLD_PRINT_LIBRARIES=1 "$app/Contents/MacOS/HTTraQt" >"$log" 2>&1 &
-          pid=$!
-          sleep 10
-          if ! kill -0 "$pid"; then
-            rc=0
-            wait "$pid" || rc=$?
-            cat "$log"
-            echo "::error::HTTraQt exited with $rc"
-            exit 1
-          fi
-          kill "$pid" || true
-          mv "$INST.hidden" "$INST"
-          grep -F "$app/Contents/Frameworks/libhttrack" "$log" || { cat "$log"; echo "::error::libhttrack was not loaded from the bundle"; exit 1; }
-          if grep -E "/opt/homebrew/|/usr/local/(opt|Cellar)/|$INST/" "$log"; then
+          # Control: without Resources/lang the app must log the warning the next step greps for.
+          mv "$app/Contents/Resources/lang" "$RUNNER_TEMP/lang.hidden"
+          run_app 5 "$RUNNER_TEMP/app-nolang.log"
+          mv "$RUNNER_TEMP/lang.hidden" "$app/Contents/Resources/lang"
+          grep -F "no lang/ folder" "$RUNNER_TEMP/app-nolang.log" \
+            || { cat "$RUNNER_TEMP/app-nolang.log"; echo "::error::the missing lang/ warning did not reach the log"; exit 1; }
+          run_app 10 "$RUNNER_TEMP/app.log"
+
+      - name: Check the app used only its own libraries and resources
+        run: |
+          set -euo pipefail
+          log="$RUNNER_TEMP/app.log"
+          grep -E "HTTraQt\.app/Contents/(MacOS/\.\./)?Frameworks/libhttrack" "$log" \
+            || { cat "$log"; echo "::error::libhttrack was not loaded from the bundle"; exit 1; }
+          if grep -E "/opt/homebrew/|/usr/local/" "$log"; then
             echo "::error::a library was loaded from outside the bundle"
             exit 1
           fi

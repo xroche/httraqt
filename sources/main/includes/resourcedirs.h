@@ -8,7 +8,7 @@
 #include <QStringList>
 
 /// The folders that may hold lang/ and help/, searched in this order.
-/// @p appDir is the folder of the executable; inside a macOS bundle it is Contents/MacOS.
+/// @p appDir is the executable's folder, which is Contents/MacOS in a macOS bundle.
 QStringList resourceRoots(const QString &appDir);
 
 /// The first "<root>/<sub>/" of @p roots that exists, or an empty string when none does.

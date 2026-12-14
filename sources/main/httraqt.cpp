@@ -1802,36 +1802,18 @@ void HTTraQt::createFontSizeMenu()
 bool HTTraQt::readLangDir()
 {
     bool found = false;
-    QString lngDirName;
-    QStringList dirsLang;
-    QDir dir;
-    dirsLang = resourceRoots(currentAppDir);
+    const QStringList roots = resourceRoots(currentAppDir);
+    QString lngDirName = findResourceDir(roots, "lang");
 
-    //     dictFormat = 0;
-
-    foreach(QString entry, dirsLang) {
-        lngDirName = entry + "/lang/";
-
-        dir = QDir(lngDirName);
-
-        if (dir.exists() == true) {
-            found = true;
-            break;
-        }
-
-        lngDirName = entry + "/language/";
-        dir = QDir(lngDirName);
-
-        if (dir.exists() == true) {
-            found = true;
-            break;
-        }
+    if (lngDirName.isEmpty()) {
+        lngDirName = findResourceDir(roots, "language");
     }
 
-    if(found == false) {
+    if (lngDirName.isEmpty()) {
         return false;
     }
 
+    QDir dir(lngDirName);
     langFiles.clear();
 
     QStringList fList = dir.entryList(QStringList("*.utf"));
