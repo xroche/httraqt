@@ -27,27 +27,8 @@ ConfirmTab::ConfirmTab(QWidget *parent, Qt::WindowFlags fl) : QWidget(parent, fl
 
     this->parent = static_cast<HTTraQt*>(parent);
 
-    lineEditCounter->setText("5");
-
     connect(radioSave, SIGNAL(toggled(bool)), this, SLOT(onRadio(bool)));
     connect(radioStart, SIGNAL(toggled(bool)), this, SLOT(onRadio(bool)));
-
-#ifdef __WIN32__
-    // code for win systems
-    //     qDebug() << "WIN32";
-    groupPCoff->setEnabled(false);
-#endif
-
-
-#ifdef __APPLE__
-    groupPCoff->setEnabled(false);
-#endif
-
-
-#ifdef __linux__
-    //     qDebug() << "LINUX";
-    groupPCoff->setEnabled(true);
-#endif // LINUX
 }
 
 
@@ -85,13 +66,9 @@ void ConfirmTab::translateTab()
     }
 
     radioStart->setText(translate(_ADJ));
-    radioShutdown->setText(translate(_SHUTD));
-    radioHibernate->setText(translate(_HIBER));
     label05->setText(translate(_TR_SHED));
     radioSave->setText(translate(_SAV_SETTINGS));
     group02->setTitle(translate(_ON_HOLD));
-    groupPCoff->setTitle(translate(_PC_OFF));
-    labelCounter->setText(translate(_SHUTDOWN_COUNTER));
 }
 
 

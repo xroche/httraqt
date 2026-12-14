@@ -27,7 +27,6 @@
 #include <QIcon>
 #include <QTreeView>
 // #include <QSound>
-#include <QDBusInterface>
 
 #if USE_QT_VERSION == 5
 // Qt5 part
@@ -78,54 +77,6 @@ HTTraQt* mainWidget;
 static const QSettings::Format WIniFormat = QSettings:: registerFormat ("ini", readWIniFile, writeWIniFile);
 
 using namespace std;
-
-
-void MessageTimerBox::showEvent ( QShowEvent * event )
-{
-    currentTime = 0;
-
-    if (autoClose) {
-        this->startTimer(1000);
-    }
-}
-
-
-void MessageTimerBox::setDefaultText(const QString &t)
-{
-    defaultText = t;
-}
-
-
-void MessageTimerBox::setAutoClose(bool b)
-{
-    autoClose = b;
-}
-
-
-void MessageTimerBox::setTimeout(int t)
-{
-    timeout = t;
-    QString tx;
-
-    tx = defaultText;
-    tx.replace("%d", QString::number(timeout));
-    setText(tx);
-}
-
-
-void MessageTimerBox::timerEvent(QTimerEvent *event)
-{
-    QString t;
-    currentTime++;
-    t = defaultText;
-    t.replace("%d", QString::number(timeout - currentTime));
-
-    setText(t);
-
-    if (currentTime >= timeout) {
-        this->done(0);
-    }
-}
 
 
 int MessageBox::exec(void* p, const QString &title, const QString &text, int ticon)
@@ -204,14 +155,6 @@ void HTTraQt::launch()
     hh = (static_cast<ConfirmTab*>(widgets[3]))->labelHH->text(); // HH
     mm = (static_cast<ConfirmTab*>(widgets[3]))->labelMM->text(); // MM
     ss = (static_cast<ConfirmTab*>(widgets[3]))->labelSS->text(); // SS
-
-    pcShutdown = false;
-    pcHibernate = false;
-
-    if ((static_cast<ConfirmTab*>(widgets[3]))->groupPCoff->isChecked() == true) {
-        pcShutdown = (static_cast<ConfirmTab*>(widgets[3]))->radioShutdown->isChecked();
-        pcHibernate = (static_cast<ConfirmTab*>(widgets[3]))->radioHibernate->isChecked();
-    }
 
     if (hh.length() > 0) {
         intHH = hh.toInt(&okHH);
@@ -328,8 +271,6 @@ HTTraQt::HTTraQt(QWidget* parent, Qt::WindowFlags flags)
     fontSize = sysFont.pointSize();
 
     mth = NULL;
-
-    verbose = true; // for hibernate and shutdown debug messages only!
 
     readGUISettings();
 
@@ -546,14 +487,6 @@ void HTTraQt::threadFinished(void)
 
     delete mth;
     mth = NULL;
-
-    if (pcShutdown == true) {
-        shutdown();
-    }
-
-    if (pcHibernate == true) {
-        hibernate();
-    }
 }
 
 
@@ -1511,9 +1444,6 @@ void HTTraQt::activatePage(int pageNum)
             currentTab = 0;
 
             // actions
-            pcShutdown = false;
-            pcHibernate = false;
-
             browseAct->setEnabled(false);
 
             viewLogAct->setEnabled(false);
@@ -1606,8 +1536,6 @@ void HTTraQt::activatePage(int pageNum)
 
             QString urlFile = (static_cast<OptionsTab*>(widgets[2]))->label1286->text();
             SetProfile("CurrentURLList", urlFile);
-
-            (static_cast<ConfirmTab*>(widgets[3]))->groupPCoff->setChecked(false);
 
             (static_cast<ConfirmTab*>(widgets[3]))->labelHH->clear(); // HH
             (static_cast<ConfirmTab*>(widgets[3]))->labelMM->clear(); // MM
@@ -2055,189 +1983,6 @@ void HTTraQt::convertTranslateFiles()
     }
 }
 
-// thanks to Leon
-// https://qt-project.org/forums/viewthread/5957
-//HIBERNATE
-void HTTraQt::hibernate()
-{
-    int ret;
-    MessageTimerBox msgBox;
-
-    bool num;
-    int minutes = (static_cast<ConfirmTab*>(widgets[3]))->lineEditCounter->text().toInt(&num);
-
-    if (num == false) {
-        minutes = 1;
-    }
-
-    msgBox.setDefaultText("Hibernate PC?\nAutoclose in %d seconds...");
-    msgBox.setIcon(QMessageBox::Question);
-    msgBox.setStandardButtons(QMessageBox::Yes | QMessageBox::No);
-    msgBox.setAutoClose(true);
-    msgBox.setTimeout(minutes * 60); //Closes after x minutes
-    ret = msgBox.exec();
-
-    if (ret == QMessageBox::No) {
-        return;
-    }
-
-#ifdef __WIN32__
-    // code for win systems
-#endif
-
-#ifdef __linux__
-    bool gnome_power1 = false;
-    bool gnome_power2 = false;
-    bool hal_works = false;
-    QDBusMessage response;
-
-    gnome_power1 = QProcess::startDetached("gnome-power-cmd.sh hibernate");
-    gnome_power2 = QProcess::startDetached("gnome-power-cmd hibernate");
-
-    if(!gnome_power1 && !gnome_power2 && verbose) {
-        qWarning() << "W: gnome-power-cmd and gnome-power-cmd.sh didn't work";
-    }
-
-    if(!gnome_power1 && !gnome_power2) {
-        QDBusInterface powermanagement("org.freedesktop.Hal",
-                                       "/org/freedesktop/Hal/devices/computer",
-                                       "org.freedesktop.Hal.Device.SystemPowerManagement",
-                                       QDBusConnection::systemBus());
-        response = powermanagement.call("Hibernate");
-
-        if(response.type() == QDBusMessage::ErrorMessage) {
-            if(verbose) {
-                qWarning() << "W: " << response.errorName() << ":" << response.errorMessage();
-            }
-        } else {
-            hal_works = true;
-        }
-    }
-
-    if(!hal_works && !gnome_power1 && !gnome_power2) {
-        QDBusInterface powermanagement("org.freedesktop.DeviceKit.Power", "/org/freedesktop/DeviceKit/Power",
-                                       "org.freedesktop.DeviceKit.Power", QDBusConnection::systemBus());
-
-        if(response.type() == QDBusMessage::ErrorMessage) {
-            if(verbose) {
-                qWarning() << "W: " << response.errorName() << ":" << response.errorMessage();
-            }
-        }
-    }
-
-#endif // LINUX
-
-#ifdef __APPLE__
-
-#endif
-}
-
-
-//SHUTDOWN
-void HTTraQt::shutdown()
-{
-    int ret;
-    MessageTimerBox msgBox;
-
-    bool num;
-    int minutes = (static_cast<ConfirmTab*>(widgets[3]))->lineEditCounter->text().toInt(&num);
-
-    if (num == false) {
-        minutes = 1;
-    }
-
-    msgBox.setDefaultText("Shutdown PC?\nAutoclose in %d seconds...");
-    msgBox.setIcon(QMessageBox::Question);
-    msgBox.setStandardButtons(QMessageBox::Yes | QMessageBox::No);
-    msgBox.setAutoClose(true);
-    msgBox.setTimeout(minutes * 60); //Closes after three seconds
-    ret = msgBox.exec();
-
-    if (ret == QMessageBox::No) {
-        return; // no shutdown
-    }
-
-#ifdef __WIN32__
-    // code for win systems
-#endif
-
-#ifdef __linux__
-    bool shutdown_works = false;
-    bool gnome_power1 = false;
-    bool gnome_power2 = false;
-    bool hal_works = false;
-    QDBusMessage response;
-
-    QDBusInterface gnomeSessionManager("org.gnome.SessionManager",
-                                       "/org/gnome/SessionManager", "org.gnome.SessionManager",
-                                       QDBusConnection::sessionBus());
-    response = gnomeSessionManager.call("RequestShutdown");
-
-    if(response.type() == QDBusMessage::ErrorMessage) {
-        if(verbose) {
-            qWarning() << "W: " << response.errorName() << ":" << response.errorMessage();
-        }
-
-        gnome_power1 = QProcess::startDetached("gnome-power-cmd.sh shutdown");
-        gnome_power2 = QProcess::startDetached("gnome-power-cmd shutdown");
-
-        if(verbose && !gnome_power1 && !gnome_power2) {
-            qWarning() << "W: gnome-power-cmd and gnome-power-cmd.sh didn't work";
-        }
-    } else {
-        shutdown_works = true;
-    }
-
-    QDBusInterface kdeSessionManager("org.kde.ksmserver", "/KSMServer",
-                                     "org.kde.KSMServerInterface", QDBusConnection::sessionBus());
-    response = kdeSessionManager.call("logout", 0, 2, 2);
-
-    if(response.type() == QDBusMessage::ErrorMessage) {
-        if(verbose) {
-            qWarning() << "W: " << response.errorName() << ":" << response.errorMessage();
-        }
-    } else {
-        shutdown_works = true;
-    }
-
-    if(!shutdown_works && !gnome_power1 && !gnome_power2) {
-        QDBusInterface powermanagement("org.freedesktop.Hal",
-                                       "/org/freedesktop/Hal/devices/computer",
-                                       "org.freedesktop.Hal.Device.SystemPowerManagement",
-                                       QDBusConnection::systemBus());
-        response = powermanagement.call("Shutdown");
-
-        if(response.type() == QDBusMessage::ErrorMessage) {
-            if(verbose) {
-                qWarning() << "W: " << response.errorName() << ":" << response.errorMessage();
-            }
-        } else {
-            hal_works = true;
-        }
-    }
-
-    if(!hal_works && !shutdown_works && !gnome_power1 && !gnome_power2) {
-        QDBusInterface powermanagement("org.freedesktop.ConsoleKit",
-                                       "/org/freedesktop/ConsoleKit/Manager", "org.freedesktop.ConsoleKit.Manager",
-                                       QDBusConnection::systemBus());
-        response = powermanagement.call("Stop");
-
-        if(response.type() == QDBusMessage::ErrorMessage) {
-            if(verbose) {
-                qWarning() << "W: " << response.errorName() << ":" << response.errorMessage();
-            }
-
-            QProcess::startDetached("sudo shutdown -P now");
-        }
-    }
-
-#endif // UNIX
-
-#ifdef __APPLE__
-
-#endif
-}
-
 
 bool HTTraQt::getLangTable()
 {
@@ -2382,12 +2127,10 @@ void HTTraQt::quit()
 {
     int ans;
 
-    if (pcHibernate == false && pcShutdown == false ) {
-        ans = MessageBox::exec(this, translate(_QUIT), translate(_REALLYQUIT), QMessageBox::Question);
+    ans = MessageBox::exec(this, translate(_QUIT), translate(_REALLYQUIT), QMessageBox::Question);
 
-        if (ans == QMessageBox::No) {
-            return;
-        }
+    if (ans == QMessageBox::No) {
+        return;
     }
 
     writeGUISettings();
@@ -2400,13 +2143,11 @@ void HTTraQt::closeEvent(QCloseEvent* ce)
 {
     int ans;
 
-    if (pcHibernate == false && pcShutdown == false ) {
-        ans = MessageBox::exec(this, translate(_QUIT), translate(_REALLYQUIT), QMessageBox::Question);
+    ans = MessageBox::exec(this, translate(_QUIT), translate(_REALLYQUIT), QMessageBox::Question);
 
-        if (ans == QMessageBox::No) {
-            ce->ignore();
-            return;
-        }
+    if (ans == QMessageBox::No) {
+        ce->ignore();
+        return;
     }
 
     writeGUISettings();
