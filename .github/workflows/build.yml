@@ -118,24 +118,61 @@ jobs:
       - name: Assert it linked against our libhttrack
         run: |
           set -euo pipefail
-          bin="$RUNNER_TEMP/bld/httraqt"
+          bin="$RUNNER_TEMP/bld/HTTraQt.app/Contents/MacOS/HTTraQt"
           # libhttrack's install name is @rpath/..., so the rpath must name our prefix.
           otool -L "$bin" | grep -F "@rpath/libhttrack" || { otool -L "$bin"; exit 1; }
           otool -l "$bin" | grep -A2 LC_RPATH | grep -F "path $INST/lib " \
             || { otool -l "$bin" | grep -A2 LC_RPATH; exit 1; }
 
-      - name: Start the GUI offscreen
+      - name: Make the app self-contained
+        run: MACDEPLOYQT="$(brew --prefix qtbase)/bin/macdeployqt" bash distribution/macos/make-app.sh "$RUNNER_TEMP/bld" "$INST/lib"
+
+      - name: Start the app with the engine prefix hidden
         run: |
           set -euo pipefail
-          # macOS has no timeout(1), so the job checks that the GUI is still running after 10 seconds.
-          ln -s "$GITHUB_WORKSPACE/lang" "$GITHUB_WORKSPACE/help" "$RUNNER_TEMP/bld/"
-          QT_QPA_PLATFORM=offscreen "$RUNNER_TEMP/bld/httraqt" &
-          pid=$!
-          sleep 10
-          if ! kill -0 "$pid"; then
-            rc=0
-            wait "$pid" || rc=$?
-            echo "::error::httraqt exited with $rc"
+          app="$RUNNER_TEMP/bld/HTTraQt.app"
+          # Qt sends warnings to os_log, not stderr, when no terminal is attached.
+          export QT_FORCE_STDERR_LOGGING=1
+          # Run the app for $1 seconds with its output in $2, and fail if it exits early.
+          run_app() {
+            DYLD_PRINT_LIBRARIES=1 "$app/Contents/MacOS/HTTraQt" >"$2" 2>&1 &
+            pid=$!
+            sleep "$1"
+            if ! kill -0 "$pid"; then
+              rc=0
+              wait "$pid" || rc=$?
+              cat "$2"
+              echo "::error::HTTraQt exited with $rc"
+              exit 1
+            fi
+            kill "$pid" || true
+          }
+          mv "$INST" "$INST.hidden"
+          # Control: without Resources/lang the app must log the warning the next step greps for.
+          mv "$app/Contents/Resources/lang" "$RUNNER_TEMP/lang.hidden"
+          run_app 5 "$RUNNER_TEMP/app-nolang.log"
+          mv "$RUNNER_TEMP/lang.hidden" "$app/Contents/Resources/lang"
+          grep -F "no lang/ folder" "$RUNNER_TEMP/app-nolang.log" \
+            || { cat "$RUNNER_TEMP/app-nolang.log"; echo "::error::the missing lang/ warning did not reach the log"; exit 1; }
+          run_app 10 "$RUNNER_TEMP/app.log"
+
+      - name: Check the app used only its own libraries and resources
+        run: |
+          set -euo pipefail
+          log="$RUNNER_TEMP/app.log"
+          grep -E "HTTraQt\.app/Contents/(MacOS/\.\./)?Frameworks/libhttrack" "$log" \
+            || { cat "$log"; echo "::error::libhttrack was not loaded from the bundle"; exit 1; }
+          if grep -E "/opt/homebrew/|/usr/local/" "$log"; then
+            echo "::error::a library was loaded from outside the bundle"
             exit 1
           fi
-          kill "$pid" || true
+          if grep -F "no lang/ folder" "$log"; then
+            echo "::error::the app did not find Resources/lang"
+            exit 1
+          fi
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: HTTraQt-macos-arm64
+          path: ${{ runner.temp }}/bld/HTTraQt.dmg
+          if-no-files-found: error

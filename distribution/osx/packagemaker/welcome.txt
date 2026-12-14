@@ -1,3 +1,0 @@
-HTTraQt is a complete free GUI for website downloading library httrack.
-
-
