@@ -43,7 +43,6 @@ bool writeWIniFile(QIODevice &device, const QSettings::SettingsMap &map)
                     val.remove(val.length() - 1, 1);
                 }
 
-                val.replace("\n", "%0d%0a");
             }
 
             buffer = QString ( "%1=%2\n" ).arg ( it.key(), val );
@@ -95,7 +94,6 @@ bool readWIniFile(QIODevice &device, QSettings::SettingsMap &map)
                     val.remove(val.length() - 1, 1);
                 }
 
-                val.replace("%0d%0a", "\n");
             }
 
             if ( ! key.isEmpty() ) {

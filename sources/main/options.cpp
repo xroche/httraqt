@@ -187,11 +187,11 @@ QString cOptions::userAgent()
 }
 
 
-// HTTraQt leaves these to the engine at 0, where the engine takes 0 as typed.
+// HTTraQt runs these at 0 with the engine default, so 0 is saved as unset.
 static const QStringList zeroIsUnset = {"MaxAll", "MaxRate", "MaxWait", "MaxTime", "MaxConn", "MaxLinks", "TimeOut", "Retry", "RateOut"};
 
 
-QList<QPair<QString, QString> > cOptions::profileEntries(bool gl, bool engine)
+QList<QPair<QString, QString> > cOptions::profileEntries(bool gl)
 {
     QList<QPair<QString, QString> > entries;
     entries << qMakePair(QString("Charset"), QString("UTF-8"));
@@ -201,32 +201,33 @@ QList<QPair<QString, QString> > cOptions::profileEntries(bool gl, bool engine)
         const QString key = iopt.key();
         QString v;
 
-        if (gl == true && (key == "CurrentUrl" || key == "CurrentURLList")) { // only in project settings
+        if ((gl == true && (key == "CurrentUrl" || key == "CurrentURLList")) || key == "ISO9660") {
             continue;
         }
 
-        if (key == "ISO9660") { // bit 1 of Dos, as WinHTTrack stores it
-            continue;
-        }
-
-        if (key == "UserID" && !userAgent().isEmpty()) {
+        if (key == "UserID") {
             v = userAgent();
+        } else if (key == "Proxy") {
+            v = (*iopt).toString().trimmed();
         } else if ((*iopt).typeId() == QMetaType::QString) {
             v = (*iopt).toString();
         } else if ((*iopt).typeId() == QMetaType::Double) {
             // The engine refuses a rate above INT_MAX rather than capping it.
-            const double max = engine && key == "MaxRate" ? INT_MAX : maxLimitBytes;
-            const bool unset = engine && zeroIsUnset.contains(key);
-            const qint64 bytes = unset ? engineLimit((*iopt).toDouble(), max) : limitBytes((*iopt).toDouble(), max);
+            const double max = key == "MaxRate" ? INT_MAX : maxLimitBytes;
+            const qint64 bytes = zeroIsUnset.contains(key) ? engineLimit((*iopt).toDouble(), max) : limitBytes((*iopt).toDouble(), max);
             v = bytes >= 0 ? QString::number(bytes) : QString();
         } else if ((*iopt).typeId() == QMetaType::Int) {
             int n = (*iopt).toInt();
 
-            if (key == "Dos") {
+            if (key == "Dos") { // WinHTTrack keeps the ISO 9660 box in bit 1
                 n = (n > 0 ? 1 : 0) | (prOptions.value("ISO9660").toInt() > 0 ? 2 : 0);
+            } else if (key == "Sockets" && n < 0) { // as liveOptionArgs()
+                n = 8;
+            } else if (n == 0 && zeroIsUnset.contains(key)) {
+                n = -1;
             }
 
-            v = n != -1 && !(n == 0 && engine && zeroIsUnset.contains(key)) ? QString::number(n) : QString();
+            v = n != -1 ? QString::number(n) : QString();
         } else {
             continue;
         }
@@ -247,10 +248,15 @@ void cOptions::saveOptions(QSettings *s, bool gl)
         SetProfile("UserID", st);
     }
 
-    const QList<QPair<QString, QString> > entries = profileEntries(gl, false);
+    const QList<QPair<QString, QString> > entries = profileEntries(gl);
 
     for (const QPair<QString, QString> &e : entries) {
         s->setValue(e.first, e.second);
+    }
+
+    // QSettings keeps the keys a file already has.
+    for (const char *old : {"ISO9660", "ProxyPort", "Debug"}) {
+        s->remove(old);
     }
 
     s->sync();
@@ -260,7 +266,7 @@ void cOptions::saveOptions(QSettings *s, bool gl)
 QByteArray cOptions::profileText()
 {
     QByteArray text;
-    const QList<QPair<QString, QString> > entries = profileEntries(false, true);
+    const QList<QPair<QString, QString> > entries = profileEntries(false);
 
     for (const QPair<QString, QString> &e : entries) {
         text += (e.first + "=" + e.second + "\r\n").toUtf8();
@@ -332,6 +338,7 @@ void cOptions::loadOptions(QSettings *s)
             QString tStr;
             tStr = s->value(iopt.key(), (*iopt).toString()).toString();
             profile_decode(tStr);
+            tStr.replace("\r\n", "\n"); // the dialogs use LF
             (*iopt) = tStr;
 
             continue;
@@ -363,7 +370,7 @@ void cOptions::loadOptions(QSettings *s)
         }
     }
 
-    // Keys older HTTraQt versions wrote under their own names.
+    // Older HTTraQt versions wrote these keys under other names.
     static const char *const renamed[][2] = {{"Port", "ProxyPort"}, {"DebugMode", "Debug"}};
 
     for (const auto &r : renamed) {
@@ -375,7 +382,7 @@ void cOptions::loadOptions(QSettings *s)
         }
     }
 
-    // HTTraQt 1.4 sent these four keys wrong, so keep what its profiles ran with.
+    // HTTraQt 1.4 ran these four options with other values than it showed, so load those.
     if (s->contains("BuildTopIndex") && !s->contains("ProfileFormat")) {
         if (prOptions["CheckType"].toInt() == 0) {
             prOptions["CheckType"] = 1;
@@ -698,6 +705,13 @@ QStringList cOptions::engineArguments(int num)
     }
 
     const QByteArray text = profileText();
+
+    for (const QByteArray &line : text.split('\n')) {
+        if (line.size() >= 32000) { // the engine cuts it, maybe inside a scan rule
+            return args;
+        }
+    }
+
     int argc = 0;
     char **argv = hts_winprofile_argv(text.constData(), text.size(), &argc);
 
@@ -726,19 +740,16 @@ QStringList cOptions::engineArguments(int num)
         args << "-%L" << urllist;
     }
 
-    // Continue trusts the cache.
-    bool cache = false;
+    static const QRegularExpression structure("^-N[0-9]*$");
 
     for (int i = 0; i < argc; i++) {
         const QString w = QString::fromUtf8(argv[i]);
 
-        if (action == '/' && w.startsWith("--cache=")) {
-            cache = true;
+        if (action == '/' && w.startsWith("--cache=")) { // Continue trusts the cache
             args << "-C1";
-        } else if (action == 'g' && w.startsWith("-N")) {
-            // -g saves the files without a structure. The engine sends no option as a value.
+        } else if (action == 'g' && structure.match(w).hasMatch()) { // -g saves no structure
             if (w == "-N") {
-                i++;
+                i++; // the custom structure
             }
         } else {
             args << w;
@@ -747,16 +758,8 @@ QStringList cOptions::engineArguments(int num)
 
     hts_winprofile_argv_free(argv);
 
-    if (action == '/' && !cache) {
-        args << "-C1";
-    }
-
     GetProfile("Sockets", n);
     maxProgressRows = n >= 0 ? n : 8;
-
-    if (n < 0) { // as liveOptionArgs()
-        args << "-c8";
-    }
 
     if (selectedLang.length() > 0) {
         args << "-%l" << (selectedLang != "en" ? selectedLang + ",en" : selectedLang);

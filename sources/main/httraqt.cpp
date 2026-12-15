@@ -142,6 +142,13 @@ void HTTraQt::launch()
 
     cmdOpt = cmdArgumentsOptions(m_todo);
 
+    if (cmdOpt.isEmpty()) {
+        MessageBox::exec(this, translate(_ERR), "The engine could not read the project settings. "
+                         "A scan rule list over 32000 bytes is refused.", QMessageBox::Critical);
+        activatePage(3);
+        return;
+    }
+
     writeSettings(false);
 
     initSInfo();

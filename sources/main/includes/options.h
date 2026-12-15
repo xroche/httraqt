@@ -83,7 +83,8 @@ class cOptions
         /// Returns the engine command line for the action index @p num, or "" without a URL.
         QString cmdArgumentsOptions(int num);
 #ifdef HTTRACK_VERSION_NUMBER
-        /// Returns the engine arguments for the action index @p num, or none without a URL.
+        /// Returns the engine arguments for the Action combo index @p num, and sets maxProgressRows.
+        /// Returns none without a URL, or if the engine cannot read the profile.
         QStringList engineArguments(int num);
 #endif
         /// Applies the profile's live options to the mirror running on @p opt.
@@ -104,9 +105,8 @@ class cOptions
     private:
         /// Returns BrowserID with %s replaced by osID, on one line.
         QString userAgent();
-        /// Returns the encoded winprofile.ini entries, without the URLs if @p gl, and with
-        /// the engine's reading of a 0 limit and a huge rate if @p engine.
-        QList<QPair<QString, QString> > profileEntries(bool gl, bool engine);
+        /// Returns the encoded winprofile.ini entries. @p gl leaves out the URLs.
+        QList<QPair<QString, QString> > profileEntries(bool gl);
 };
 
 
