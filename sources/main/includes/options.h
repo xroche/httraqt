@@ -48,6 +48,9 @@ extern "C"
 #include <QMap>
 #include <QSettings>
 #include <QStringList>
+#include <QByteArray>
+#include <QList>
+#include <QPair>
 
 
 class cOptions
@@ -70,7 +73,20 @@ class cOptions
 
         QVariant GetProfile(const QString &variName);
 
+        /// Escapes a winprofile.ini value as WinHTTrack, WebHTTrack and Android all do.
+        static void profile_code(QString &from);
+        /// Reverses profile_code(), passing any other %xx through.
+        static void profile_decode(QString &from);
+        /// Returns the profile as winprofile.ini text for hts_winprofile_argv(), without the URLs.
+        QByteArray profileText();
+
+        /// Returns the engine command line for the action index @p num, or "" without a URL.
         QString cmdArgumentsOptions(int num);
+#ifdef HTTRACK_VERSION_NUMBER
+        /// Returns the engine arguments for the Action combo index @p num, and sets maxProgressRows.
+        /// Returns none without a URL, or if the engine cannot read the profile.
+        QStringList engineArguments(int num);
+#endif
         /// Applies the profile's live options to the mirror running on @p opt.
         void    getOptStruct(httrackp *opt);
 #ifdef HTTRACK_VERSION_NUMBER
@@ -89,8 +105,8 @@ class cOptions
     private:
         /// Returns BrowserID with %s replaced by osID, on one line.
         QString userAgent();
-        void profile_code(QString &from);
-        void profile_decode(QString &from);
+        /// Returns the encoded winprofile.ini entries. @p gl leaves out the URLs.
+        QList<QPair<QString, QString> > profileEntries(bool gl);
 };
 
 

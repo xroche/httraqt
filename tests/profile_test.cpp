@@ -72,7 +72,7 @@ static QByteArray save(cOptions &o)
 static QString cmdLine(cOptions &o)
 {
     cOptions::prOptions["CurrentUrl"] = QString("http://example.com/");
-    return o.cmdArgumentsOptions(0);
+    return o.cmdArgumentsOptions(0) + " "; // The space lets "-cN " match the last word.
 }
 
 static void expectArg(cOptions &o, const char *what, const QString &arg)
@@ -189,7 +189,7 @@ static void testHostile(cOptions &o)
     expectMB(o, "MaxRate", -1);
     load(o, "MaxAll=0\n");
     expectMB(o, "MaxAll", 0);
-    expect(save(o).contains("MaxAll=0\n"), "MaxAll=0", "not saved back as 0");
+    expect(save(o).contains("MaxAll=\n"), "MaxAll=0", "not saved as unset");
     expectMaxsite(o, "MaxAll=0", -1);
 }
 
@@ -326,6 +326,231 @@ static void testLive(cOptions &o)
 }
 #endif
 
+// The vectors all three front ends agree on (httrack's data/winprofile-escapes.tsv).
+static void testCodec()
+{
+    const struct {
+        const char *raw;
+        const char *encoded;
+    } cases[] = {
+        {"", ""}, {"abc", "abc"}, {"a b", "a b"}, {"100%", "100%%"}, {"%%", "%%%%"}, {"a\rb", "a%0db"},
+        {"a\nb", "a%0ab"}, {"a\tb", "a%09b"}, {"\r\n", "%0d%0a"}, {"a\r\nb", "a%0d%0ab"}, {"-", "-"},
+    };
+
+    for (const auto &c : cases) {
+        QString v = c.raw;
+        cOptions::profile_code(v);
+        expect(v == c.encoded, "encode", QString("%1, expected %2").arg(v, c.encoded));
+        v = c.encoded;
+        cOptions::profile_decode(v);
+        expect(v == c.raw, "decode", QString("%1 gave %2").arg(c.encoded, v));
+    }
+
+    QString v = "%41 %0D %zz %";
+    cOptions::profile_decode(v);
+    expect(v == "%41 \r %zz %", "other escapes pass", v);
+}
+
+// Old HTTraQt keys load, and a save writes the WinHTTrack keys.
+static void testKeys(cOptions &o)
+{
+    load(o, "ProxyPort=8080\nDebug=1\nDos=0\nISO9660=1\n");
+    expectInt(o, "Port", 8080);
+    expectInt(o, "DebugMode", 1);
+    expectInt(o, "ISO9660", 1);
+    const QByteArray ini = save(o);
+    expect(ini.contains("\nDos=2\n") && !ini.contains("ISO9660") && ini.contains("\nPort=8080\n")
+           && ini.contains("\nDebugMode=1\n") && ini.contains("ProfileFormat=1\n"), "WinHTTrack keys", ini);
+
+    // A save drops the old keys from the file it rewrites.
+    const QString path = newPath();
+    QFile f(path);
+    f.open(QIODevice::WriteOnly);
+    f.write("BuildTopIndex=1\nDos=0\nISO9660=1\nProxyPort=8080\nDebug=1\n");
+    f.close();
+    {
+        QSettings s(path, iniFormat);
+        o.loadOptions(&s);
+        cOptions::prOptions["ISO9660"] = 0;
+        o.saveOptions(&s, false);
+    }
+    f.open(QIODevice::ReadOnly);
+    const QByteArray resaved = f.readAll();
+    f.close();
+    expect(resaved.contains("\nDos=0\n") && !resaved.contains("ISO9660") && !resaved.contains("ProxyPort")
+           && !resaved.contains("Debug="), "old keys removed", resaved);
+
+    // Other front ends must read 0 and an unset socket count as HTTraQt runs them.
+    o.initOptions();
+    cOptions::prOptions["Retry"] = 0;
+    cOptions::prOptions["MaxRate"] = 0.0;
+    cOptions::prOptions["Sockets"] = -1;
+    const QByteArray unset = save(o);
+    expect(unset.contains("\nRetry=\n") && unset.contains("\nMaxRate=\n") && unset.contains("\nSockets=8\n"),
+           "unset values", unset);
+
+    // Values survive the file, not only the codec.
+    o.initOptions();
+    cOptions::prOptions["Footer"] = QString("a%0d\nb 100%%");
+    load(o, save(o));
+    QString footer;
+    o.GetProfile("Footer", footer);
+    expect(footer == "a%0d\nb 100%%", "Footer round trip", footer);
+
+    load(o, "Port=81\nProxyPort=8080\nDos=3\n");
+    expectInt(o, "Port", 81);
+    expectInt(o, "Dos", 1);
+    expectInt(o, "ISO9660", 1);
+
+    // HTTraQt 1.4 ran these four keys as the engine's defaults, whatever it showed.
+    const char *const old = "BuildTopIndex=1\nCheckType=0\nUseHTTPProxyForFTP=0\nWordIndex=1\nNoQueryStrings=1\n";
+    load(o, old);
+    expectInt(o, "CheckType", 1);
+    expectInt(o, "UseHTTPProxyForFTP", 1);
+    expectInt(o, "WordIndex", 0);
+    expectInt(o, "NoQueryStrings", 0);
+    load(o, QByteArray(old) + "CheckType=2\n");
+    expectInt(o, "CheckType", 2);
+    load(o, QByteArray(old).mid(strlen("BuildTopIndex=1\n")));
+    expectInt(o, "WordIndex", 1); // not an HTTraQt file
+    load(o, "ProxyPort=abc\n");
+    expectInt(o, "Port", 21);
+    o.initOptions();
+    expectInt(o, "CheckType", 1);
+    expectInt(o, "NoQueryStrings", 0);
+    expectInt(o, "UseHTTPProxyForFTP", 1);
+    expectInt(o, "WordIndex", 0);
+
+    o.initOptions();
+    cOptions::prOptions["CurrentUrl"] = QString("http://example.com/");
+    cOptions::prOptions["Footer"] = QString::fromUtf8("\xc3\xa9t\xc3\xa9");
+    QByteArray global;
+    {
+        const QString path = newPath();
+        {
+            QSettings s(path, iniFormat);
+            o.saveOptions(&s, true);
+        }
+        QFile g(path);
+        g.open(QIODevice::ReadOnly);
+        global = g.readAll();
+    }
+    expect(!global.contains("CurrentUrl") && global.contains("Charset=UTF-8\n")
+           && global.contains(QByteArray("Footer=\xc3\xa9t\xc3\xa9\n")), "global settings", global);
+
+    load(o, QByteArray(old) + "ProfileFormat=1\n");
+    expectInt(o, "CheckType", 0);
+    expectInt(o, "UseHTTPProxyForFTP", 0);
+    expectInt(o, "WordIndex", 1);
+    expectInt(o, "NoQueryStrings", 1);
+}
+
+#ifdef HTTRACK_VERSION_NUMBER
+static QStringList engineArgs(cOptions &o, int action)
+{
+    cOptions::prOptions["CurrentUrl"] = QString("http://example.com/ http://example.org/");
+    return o.engineArguments(action);
+}
+
+// The engine builds the options, and HTTraQt adds the action, the URLs and the paths.
+static void testEngineArgs(cOptions &o)
+{
+    o.initOptions();
+    o.currentWorkDir = "/w";
+    o.currentProject = "my proj";
+    o.selectedLang = "de";
+    cOptions::prOptions["Build"] = 14;
+    cOptions::prOptions["BuildString"] = QString("%h/%n.%t");
+    cOptions::prOptions["Proxy"] = QString("proxy.example");
+    cOptions::prOptions["Port"] = 3128;
+    cOptions::prOptions["Retry"] = 0;
+    cOptions::prOptions["WildCardFilters"] = QString("+*.zip -V touch\n-*.exe");
+    cOptions::prOptions["Footer"] = QString("50% \"off\"");
+
+    QStringList a = engineArgs(o, 0);
+    const QString all = a.join('|');
+    expect(a.mid(0, 5) == QStringList({"-q", "-%i", "-w", "http://example.com/", "http://example.org/"}), "head", all);
+    expect(all.contains("|-N|%h/%n.%t|") && all.contains("|-P|proxy.example:3128|") && all.contains("|-%F|50% \"off\"|")
+           && all.contains("|--cache=2|"), "engine options", all);
+    expect(all.contains("|+*.zip|-*.exe|") && !all.contains("touch") && !all.contains("-V"), "filters", all);
+    expect(!all.contains("-R"), "Retry=0 leaves the engine default", all);
+    expect(all.endsWith("|-%l|de,en|-O|/w/my proj/"), "tail", all);
+    expect(o.cmdArgumentsOptions(0).contains("\"/w/my proj/\""), "quoted path", o.cmdArgumentsOptions(0));
+
+    a = engineArgs(o, 5); // continue
+    expect(a.contains("-i") && a.contains("-C1") && !a.join(' ').contains("--cache"), "continue", a.join('|'));
+    cOptions::prOptions["WildCardFilters"] = QString("-News/* +*.zip");
+    a = engineArgs(o, 2); // separate files
+    expect(a.contains("-g") && !a.contains("-N") && !a.contains("%h/%n.%t") && a.contains("-News/*"),
+           "-g drops -N", a.join('|'));
+    a = engineArgs(o, 1);
+    expect(!a.contains("-q") && a.contains("-W"), "-W asks the user", a.join('|'));
+    a = engineArgs(o, 4);
+    expect(a.contains("--testlinks") && !a.contains("-!"), "test links", a.join('|'));
+
+    cOptions::prOptions["Proxy"] = QString(" proxy.example ");
+    cOptions::prOptions["BrowserID"] = QString();
+    a = engineArgs(o, 0);
+    expect(a.join('|').contains("|-P|proxy.example:3128|") && !a.contains("-F"), "trimmed proxy, engine agent",
+           a.join('|'));
+
+    // The engine would cut this line, maybe inside a rule.
+    cOptions::prOptions["WildCardFilters"] = QString("+*.zip ").repeated(5000);
+    expect(engineArgs(o, 0).isEmpty(), "huge filter list refused", "");
+    const QString kept = QString("WildCardFilters=") + QString("x").repeated(31999 - 16);
+    cOptions::prOptions["WildCardFilters"] = kept.mid(16);
+    expect(!engineArgs(o, 0).isEmpty(), "31999-byte line kept", "");
+    cOptions::prOptions["WildCardFilters"] = QString("+*.zip");
+    cOptions::prOptions["CurrentUrl"] = QString("http://example.com/x ").repeated(2000);
+    expect(o.engineArguments(0).size() > 2000, "URLs are not in the profile line", "");
+
+    o.initOptions();
+    cOptions::prOptions["BuildTopIndex"] = 0;
+    cOptions::prOptions["MaxAll"] = 0.0;
+    cOptions::prOptions["MaxConn"] = 0;
+    cOptions::prOptions["TimeOut"] = 0;
+    cOptions::prOptions["Depth"] = -1;
+    cOptions::prOptions["Sockets"] = 3;
+    o.selectedLang = "en";
+    cOptions::prOptions["CurrentUrl"] = QString("http://a.example/\nhttp://b.example/");
+    a = o.engineArguments(3);
+    const QString mirror = a.join('|');
+    expect(a.contains("-%i0") && a.contains("-Y") && a.contains("--mirrorlinks") && a.contains("http://b.example/")
+           && mirror.contains("|-%l|en|"), "action 3", mirror);
+    expect(!mirror.contains("|-M") && !mirror.contains("|-%c") && !mirror.contains("|-T") && !mirror.contains("|-r"),
+           "0 and -1 leave the engine default", mirror);
+    expect(o.maxProgressRows == 3, "maxProgressRows", QString::number(o.maxProgressRows));
+    cOptions::prOptions["CurrentUrl"] = QString();
+    cOptions::prOptions["CurrentURLList"] = QString("/tmp/my list.txt");
+    expect(o.engineArguments(0).join('|').contains("|-%L|/tmp/my list.txt|"), "URL list alone", "");
+    cOptions::prOptions["CurrentURLList"] = QString();
+
+    cOptions::prOptions["CurrentUrl"] = QString(" ");
+    expect(o.engineArguments(0).isEmpty() && o.cmdArgumentsOptions(0).isEmpty(), "no URL", "");
+    cOptions::prOptions["CurrentUrl"] = QString("http://example.com/");
+    expect(o.engineArguments(7).isEmpty() && o.engineArguments(-1).isEmpty(), "bad action", "");
+}
+#endif
+
+#ifndef HTTRACK_VERSION_NUMBER
+// The old builder sends the four boxes as shown, under the WinHTTrack key names.
+static void testOldBuilder(cOptions &o)
+{
+    o.initOptions();
+    cOptions::prOptions["NoQueryStrings"] = 1;
+    cOptions::prOptions["WordIndex"] = 1;
+    cOptions::prOptions["UseHTTPProxyForFTP"] = 0;
+    cOptions::prOptions["CheckType"] = 0;
+    cOptions::prOptions["Proxy"] = QString("proxy.example");
+    cOptions::prOptions["Port"] = 3128;
+    cOptions::prOptions["LogType"] = 1;
+    cOptions::prOptions["DebugMode"] = 1;
+    for (const char *arg : {"-%q0 ", "-%I ", "-%f0 ", "-u0 ", "proxy.example:3128", "-%H "}) {
+        expectArg(o, arg, arg);
+    }
+}
+#endif
+
 static void testGetProfile(cOptions &o)
 {
     o.initOptions();
@@ -363,6 +588,13 @@ int main()
     testLive(o);
 #endif
     testWiniSign();
+    testCodec();
+    testKeys(o);
+#ifdef HTTRACK_VERSION_NUMBER
+    testEngineArgs(o);
+#else
+    testOldBuilder(o);
+#endif
 
     return failures != 0;
 }

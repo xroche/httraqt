@@ -93,7 +93,7 @@ void optionsExperts::initTextPoints()
         expertsForm::label1029, _USE_CACHE, "Cache", CHECKBOX, 0
     };
     *opts << (trWidgets) {
-        expertsForm::label1021_2, _DEBUG_MODE, "Debug", CHECKBOX, 0
+        expertsForm::label1021_2, _DEBUG_MODE, "DebugMode", CHECKBOX, 0
     };
 }
 

@@ -19,6 +19,7 @@
  ***************************************************************************/
 
 #include <QDir>
+#include <QRegularExpression>
 #include <QDebug>
 #include <algorithm>
 #include <climits>
@@ -186,6 +187,59 @@ QString cOptions::userAgent()
 }
 
 
+// HTTraQt runs these at 0 with the engine default, so 0 is saved as unset.
+static const QStringList zeroIsUnset = {"MaxAll", "MaxRate", "MaxWait", "MaxTime", "MaxConn", "MaxLinks", "TimeOut", "Retry", "RateOut"};
+
+
+QList<QPair<QString, QString> > cOptions::profileEntries(bool gl)
+{
+    QList<QPair<QString, QString> > entries;
+    entries << qMakePair(QString("Charset"), QString("UTF-8"));
+    entries << qMakePair(QString("ProfileFormat"), QString("1"));
+
+    for (QMap<QString, QVariant>::const_iterator iopt = prOptions.constBegin(); iopt != prOptions.constEnd(); ++iopt) {
+        const QString key = iopt.key();
+        QString v;
+
+        if ((gl == true && (key == "CurrentUrl" || key == "CurrentURLList")) || key == "ISO9660") {
+            continue;
+        }
+
+        if (key == "UserID") {
+            v = userAgent();
+        } else if (key == "Proxy") {
+            v = (*iopt).toString().trimmed();
+        } else if ((*iopt).typeId() == QMetaType::QString) {
+            v = (*iopt).toString();
+        } else if ((*iopt).typeId() == QMetaType::Double) {
+            // The engine refuses a rate above INT_MAX rather than capping it.
+            const double max = key == "MaxRate" ? INT_MAX : maxLimitBytes;
+            const qint64 bytes = zeroIsUnset.contains(key) ? engineLimit((*iopt).toDouble(), max) : limitBytes((*iopt).toDouble(), max);
+            v = bytes >= 0 ? QString::number(bytes) : QString();
+        } else if ((*iopt).typeId() == QMetaType::Int) {
+            int n = (*iopt).toInt();
+
+            if (key == "Dos") { // WinHTTrack keeps the ISO 9660 box in bit 1
+                n = (n > 0 ? 1 : 0) | (prOptions.value("ISO9660").toInt() > 0 ? 2 : 0);
+            } else if (key == "Sockets" && n < 0) { // as liveOptionArgs()
+                n = 8;
+            } else if (n == 0 && zeroIsUnset.contains(key)) {
+                n = -1;
+            }
+
+            v = n != -1 ? QString::number(n) : QString();
+        } else {
+            continue;
+        }
+
+        profile_code(v);
+        entries << qMakePair(key, v);
+    }
+
+    return entries;
+}
+
+
 void cOptions::saveOptions(QSettings *s, bool gl)
 {
     const QString st = userAgent();
@@ -194,63 +248,82 @@ void cOptions::saveOptions(QSettings *s, bool gl)
         SetProfile("UserID", st);
     }
 
-    for (QMap<QString, QVariant>::const_iterator iopt = prOptions.constBegin(); iopt != prOptions.constEnd(); ++iopt) {
-        if (gl == true) { // do not save as global
-            if (iopt.key() == "CurrentUrl" || iopt.key() == "CurrentURLList") { // only in project settings
-                continue;
-            }
-        }
+    const QList<QPair<QString, QString> > entries = profileEntries(gl);
 
-        if ((*iopt).type() == QMetaType::QString) {
-            QString v = (*iopt).toString();
-            profile_code(v);
+    for (const QPair<QString, QString> &e : entries) {
+        s->setValue(e.first, e.second);
+    }
 
-            s->setValue(iopt.key(), v);
-        }
-
-        if ((*iopt).type() == QMetaType::Double) {
-            const qint64 bytes = limitBytes((*iopt).toDouble());
-
-            if (bytes >= 0) {
-                s->setValue(iopt.key(), bytes);
-            } else {
-                s->setValue(iopt.key(), "");
-            }
-        }
-
-        if ((*iopt).type() == QMetaType::Int) {
-            if ((*iopt).toInt() != -1) {
-                s->setValue(iopt.key(), (*iopt).toInt());
-            } else {
-                s->setValue(iopt.key(), "");
-            }
-        }
+    // QSettings keeps the keys a file already has.
+    for (const char *old : {"ISO9660", "ProxyPort", "Debug"}) {
+        s->remove(old);
     }
 
     s->sync();
 }
 
 
+QByteArray cOptions::profileText()
+{
+    QByteArray text;
+    const QList<QPair<QString, QString> > entries = profileEntries(true); // URLs go on the command line
 
-// Ecriture profiles
+    for (const QPair<QString, QString> &e : entries) {
+        text += (e.first + "=" + e.second + "\r\n").toUtf8();
+    }
+
+    return text;
+}
+
+
 void cOptions::profile_code(QString &from)
 {
-    from.replace("%%", "%");    // delete double entries
-    from.replace("\n\n", "\n");    // delete double entries
-    from.replace("%", "%%");
-    from.replace("\r", "%0a");
-    from.replace("\n", "%0d%0a");
-    from.replace("\t", "%09");
+    QString to;
+
+    for (const QChar c : from) {
+        if (c == QLatin1Char('%')) {
+            to += "%%";
+        } else if (c == QLatin1Char('\r')) {
+            to += "%0d";
+        } else if (c == QLatin1Char('\n')) {
+            to += "%0a";
+        } else if (c == QLatin1Char('\t')) {
+            to += "%09";
+        } else {
+            to += c;
+        }
+    }
+
+    from = to;
 }
 
 
 void cOptions::profile_decode(QString &from)
 {
-    from.replace("%0d%0a", "\n");
-    from.replace("%0d", "\n");
-    from.replace("%0a", "\r");
-    from.replace("%09", "\t");
-    from.replace("%%", "%");
+    QString to;
+
+    for (int i = 0; i < from.length(); i++) {
+        if (from.at(i) == QLatin1Char('%') && i + 1 < from.length()) {
+            if (from.at(i + 1) == QLatin1Char('%')) {
+                to += QLatin1Char('%');
+                i++;
+                continue;
+            }
+
+            const QString hex = from.mid(i + 1, 2).toLower();
+            const char c = hex == "0d" ? '\r' : hex == "0a" ? '\n' : hex == "09" ? '\t' : 0;
+
+            if (c != 0) {
+                to += QLatin1Char(c);
+                i += 2;
+                continue;
+            }
+        }
+
+        to += from.at(i);
+    }
+
+    from = to;
 }
 
 
@@ -265,6 +338,7 @@ void cOptions::loadOptions(QSettings *s)
             QString tStr;
             tStr = s->value(iopt.key(), (*iopt).toString()).toString();
             profile_decode(tStr);
+            tStr.replace("\r\n", "\n"); // the dialogs use LF
             (*iopt) = tStr;
 
             continue;
@@ -296,7 +370,36 @@ void cOptions::loadOptions(QSettings *s)
         }
     }
 
-    // to implement the checking of options file!
+    // Older HTTraQt versions wrote these keys under other names.
+    static const char *const renamed[][2] = {{"Port", "ProxyPort"}, {"DebugMode", "Debug"}};
+
+    for (const auto &r : renamed) {
+        bool ok;
+        const int n = s->value(r[1]).toInt(&ok);
+
+        if (!s->contains(r[0]) && ok) {
+            prOptions[r[0]] = n;
+        }
+    }
+
+    // HTTraQt 1.4 ran these four options with other values than it showed, so load those.
+    if (s->contains("BuildTopIndex") && !s->contains("ProfileFormat")) {
+        if (prOptions["CheckType"].toInt() == 0) {
+            prOptions["CheckType"] = 1;
+        }
+
+        prOptions["UseHTTPProxyForFTP"] = 1;
+        prOptions["WordIndex"] = 0;
+        prOptions["NoQueryStrings"] = 0;
+    }
+
+    // WinHTTrack keeps the ISO 9660 box in bit 1 of Dos.
+    const int dos = prOptions["Dos"].toInt();
+    prOptions["Dos"] = (dos & 1) != 0 ? 1 : 0;
+
+    if ((dos & 2) != 0) {
+        prOptions["ISO9660"] = 1;
+    }
 }
 
 
@@ -585,6 +688,110 @@ void cOptions::getOptStruct(httrackp *g_opt)
 #endif
 
 
+#ifdef HTTRACK_VERSION_NUMBER
+QStringList cOptions::engineArguments(int num)
+{
+    static const char actions[] = "wWgY!/i";
+    QStringList args;
+    QString url, urllist;
+    int n;
+
+    GetProfile("CurrentUrl", url);
+    GetProfile("CurrentURLList", urllist);
+    const QStringList urls = url.split(QRegularExpression("\\s+"), Qt::SkipEmptyParts);
+
+    if (num < 0 || num >= (int) strlen(actions) || (urls.isEmpty() && urllist.isEmpty())) {
+        return args;
+    }
+
+    const QByteArray text = profileText();
+
+    for (const QByteArray &line : text.split('\n')) {
+        if (line.size() - 1 > 31999) { // the engine cuts it, maybe inside a scan rule
+            return args;
+        }
+    }
+
+    int argc = 0;
+    char **argv = hts_winprofile_argv(text.constData(), text.size(), &argc);
+
+    if (argv == nullptr) {
+        return args;
+    }
+
+    const char action = actions[num];
+
+    if (action != 'W') {
+        args << "-q";
+    }
+
+    GetProfile("BuildTopIndex", n);
+    args << (n == 0 ? "-%i0" : "-%i");
+
+    if (action == '/') {
+        args << "-i";
+    } else if (action != '!') {
+        args << QString("-") + action;
+    }
+
+    args << urls;
+
+    if (urllist.length() > 0) {
+        args << "-%L" << urllist;
+    }
+
+    static const QRegularExpression structure("^-N[0-9]*$");
+
+    for (int i = 0; i < argc; i++) {
+        const QString w = QString::fromUtf8(argv[i]);
+
+        if (action == '/' && w.startsWith("--cache=")) { // Continue trusts the cache
+            args << "-C1";
+        } else if (action == 'g' && structure.match(w).hasMatch()) { // -g saves no structure
+            if (w == "-N") {
+                i++; // the custom structure
+            }
+        } else {
+            args << w;
+        }
+    }
+
+    hts_winprofile_argv_free(argv);
+
+    GetProfile("Sockets", n);
+    maxProgressRows = n >= 0 ? n : 8;
+
+    if (selectedLang.length() > 0) {
+        args << "-%l" << (selectedLang != "en" ? selectedLang + ",en" : selectedLang);
+    }
+
+    if (action == '!') {
+        args << "--testlinks";
+    } else if (action == 'Y') {
+        args << "--mirrorlinks";
+    }
+
+    if (currentProject.length() > 0) {
+        args << "-O" << currentWorkDir + "/" + currentProject + "/";
+    }
+
+    return args;
+}
+
+
+QString cOptions::cmdArgumentsOptions(int num)
+{
+    QStringList quoted;
+
+    for (const QString &w : engineArguments(num)) {
+        quoted << quoteCommandArg(w);
+    }
+
+    return quoted.join(QLatin1Char(' '));
+}
+
+
+#else
 QString cOptions::cmdArgumentsOptions(int num)
 {
     QString st;
@@ -709,8 +916,8 @@ QString cOptions::cmdArgumentsOptions(int num)
 
     GetProfile("NoQueryStrings", n);
 
-    if (n != 1) { // include-query-string
-        cmdOpt += "-%q ";
+    if (n == 1) {
+        cmdOpt += "-%q0 ";
     }
 
     GetProfile("FollowRobotsTxt", n);
@@ -727,7 +934,7 @@ QString cOptions::cmdArgumentsOptions(int num)
 
     GetProfile("CheckType", n);
 
-    if (n > 0) {
+    if (n >= 0) {
         cmdOpt += ("-u" + QString::number(n) + " ");
     }
 
@@ -747,14 +954,14 @@ QString cOptions::cmdArgumentsOptions(int num)
 
     if (n == 1) {
         cmdOpt += "-z ";
-        GetProfile("Debug", n);
+        GetProfile("DebugMode", n);
 
         if (n == 1) {
             cmdOpt += "-%H ";
         }
     } else if (n == 2) {
         cmdOpt += "-Z ";
-        GetProfile("Debug", n);
+        GetProfile("DebugMode", n);
 
         if (n == 1) {
             cmdOpt += "-%H ";
@@ -832,10 +1039,9 @@ QString cOptions::cmdArgumentsOptions(int num)
 
     if (n == 0) {
         cmdOpt += "-%I0 ";
-    } /*else {
-
+    } else {
         cmdOpt += "-%I ";
-    }*/
+    }
     /*
         GetProfile("HTMLFirst", n);
 
@@ -1025,10 +1231,9 @@ QString cOptions::cmdArgumentsOptions(int num)
 
     if (n > 0) {
         cmdOpt += "-%f ";
-    } /*else {
-
+    } else {
         cmdOpt += "-%f0 ";
-    }*/
+    }
 
     //     cmdOpt += "#f";  // flush
 
@@ -1047,7 +1252,7 @@ QString cOptions::cmdArgumentsOptions(int num)
     GetProfile("Proxy", st);
 
     if (st.length() > 0) {
-        GetProfile("ProxyPort", n);
+        GetProfile("Port", n);
         cmdOpt += (" -P " + quoteCommandArg(st + ":" + QString::number(n)) + " ");
     }
 
@@ -1094,6 +1299,7 @@ QString cOptions::cmdArgumentsOptions(int num)
 
     return cmdOpt;
 }
+#endif
 
 
 void cOptions::initOptions()
@@ -1108,7 +1314,7 @@ void cOptions::initOptions()
     prOptions[ "NoErrorPages" ] = 0;
     prOptions[ "NoExternalPages" ] = 1;
     prOptions[ "NoPwdInPages" ] = 0;
-    prOptions[ "NoQueryStrings" ] = 1;
+    prOptions[ "NoQueryStrings" ] = 0;
     prOptions[ "NoPurgeOldFiles" ] = 0;
     prOptions[ "Build" ] = 0;
     prOptions[ "WildCardFilters" ] = "+*.png +*.gif +*.jpg +*.css +*.js -ad.doubleclick.net/*";
@@ -1129,9 +1335,9 @@ void cOptions::initOptions()
     prOptions[ "CurrentURLList" ] = "";
     prOptions[ "Category" ] = "";
     prOptions[ "BuildString" ] = "%h%p/%n%q.%t";
-    prOptions[ "UseHTTPProxyForFTP" ] = 0;
+    prOptions[ "UseHTTPProxyForFTP" ] = 1;
     prOptions[ "PrimaryScan" ] = 4;
-    prOptions[ "Debug" ] = 0;
+    prOptions[ "DebugMode" ] = 0;
     prOptions[ "UserID" ] = "Mozilla/5.0 (X11; U; Linux i686; I; rv:17.0.1) Gecko/20100101 Firefox/17.0.1";
     prOptions[ "BrowserName" ] = "Firefox";
     prOptions[ "BrowserID" ] = "Mozilla/5.0 (%s; rv:17.0.1) Gecko/20100101 Firefox/17.0.1";
@@ -1162,7 +1368,7 @@ void cOptions::initOptions()
     prOptions[ "Log" ] = 0;
     prOptions[ "Index" ] = 1;
     prOptions[ "BuildTopIndex" ] = 1;
-    prOptions[ "WordIndex" ] = 1;
+    prOptions[ "WordIndex" ] = 0;
     prOptions[ "LogType" ] = 0;
     prOptions[ "URLHack" ] = 1;
     prOptions[ "Cookies" ] = 1;
@@ -1170,9 +1376,9 @@ void cOptions::initOptions()
     prOptions[ "ParseJava" ] = 1;
     prOptions[ "TolerantRequests" ] = 0;
     prOptions[ "HTTP10" ] = 0;
-    prOptions[ "CheckType" ] = 0;
+    prOptions[ "CheckType" ] = 1;
     prOptions[ "FollowRobotsTxt" ] = 2;
-    prOptions[ "ProxyPort" ] = 21;
+    prOptions[ "Port" ] = 21;
 }
 
 
