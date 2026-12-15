@@ -142,13 +142,6 @@ void HTTraQt::launch()
 
     cmdOpt = cmdArgumentsOptions(m_todo);
 
-    if (cmdOpt.isEmpty()) {
-        MessageBox::exec(this, translate(_ERR), "The engine could not read the project settings. "
-                         "A scan rule list over 32000 bytes is refused.", QMessageBox::Critical);
-        activatePage(3);
-        return;
-    }
-
     writeSettings(false);
 
     initSInfo();
@@ -1570,6 +1563,12 @@ void HTTraQt::activatePage(int pageNum)
         }
 
         case 4: { // progress tab
+            // Refuse before leaving the confirm page.
+            if (cmdArgumentsOptions((static_cast<OptionsTab*>(widgets[2]))->comboAction->currentIndex()).isEmpty()) {
+                MessageBox::exec(this, translate(_ERR), "The engine could not read the project settings. "
+                                 "A scan rule list over 32000 bytes is refused.", QMessageBox::Critical);
+                return;
+            }
 
             currentTab = 4;
 

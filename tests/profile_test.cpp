@@ -497,6 +497,12 @@ static void testEngineArgs(cOptions &o)
     // The engine would cut this line, maybe inside a rule.
     cOptions::prOptions["WildCardFilters"] = QString("+*.zip ").repeated(5000);
     expect(engineArgs(o, 0).isEmpty(), "huge filter list refused", "");
+    const QString kept = QString("WildCardFilters=") + QString("x").repeated(31999 - 16);
+    cOptions::prOptions["WildCardFilters"] = kept.mid(16);
+    expect(!engineArgs(o, 0).isEmpty(), "31999-byte line kept", "");
+    cOptions::prOptions["WildCardFilters"] = QString("+*.zip");
+    cOptions::prOptions["CurrentUrl"] = QString("http://example.com/x ").repeated(2000);
+    expect(o.engineArguments(0).size() > 2000, "URLs are not in the profile line", "");
 
     o.initOptions();
     cOptions::prOptions["BuildTopIndex"] = 0;

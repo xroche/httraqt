@@ -77,7 +77,7 @@ class cOptions
         static void profile_code(QString &from);
         /// Reverses profile_code(), passing any other %xx through.
         static void profile_decode(QString &from);
-        /// Returns the profile as winprofile.ini text for hts_winprofile_argv(), URLs included.
+        /// Returns the profile as winprofile.ini text for hts_winprofile_argv(), without the URLs.
         QByteArray profileText();
 
         /// Returns the engine command line for the action index @p num, or "" without a URL.

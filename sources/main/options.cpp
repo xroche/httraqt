@@ -266,7 +266,7 @@ void cOptions::saveOptions(QSettings *s, bool gl)
 QByteArray cOptions::profileText()
 {
     QByteArray text;
-    const QList<QPair<QString, QString> > entries = profileEntries(false);
+    const QList<QPair<QString, QString> > entries = profileEntries(true); // URLs go on the command line
 
     for (const QPair<QString, QString> &e : entries) {
         text += (e.first + "=" + e.second + "\r\n").toUtf8();
@@ -707,7 +707,7 @@ QStringList cOptions::engineArguments(int num)
     const QByteArray text = profileText();
 
     for (const QByteArray &line : text.split('\n')) {
-        if (line.size() >= 32000) { // the engine cuts it, maybe inside a scan rule
+        if (line.size() - 1 > 31999) { // the engine cuts it, maybe inside a scan rule
             return args;
         }
     }
