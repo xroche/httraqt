@@ -1566,7 +1566,8 @@ void HTTraQt::activatePage(int pageNum)
             // Refuse before leaving the confirm page.
             if (cmdArgumentsOptions((static_cast<OptionsTab*>(widgets[2]))->comboAction->currentIndex()).isEmpty()) {
                 MessageBox::exec(this, translate(_ERR), "The engine could not read the project settings. "
-                                 "A scan rule list over 32000 bytes is refused.", QMessageBox::Critical);
+                                 "Check the proxy address and port, "
+                                 "and keep each setting under 32000 bytes.", QMessageBox::Critical);
                 return;
             }
 
