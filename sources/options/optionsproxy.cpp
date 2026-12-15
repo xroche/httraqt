@@ -79,7 +79,7 @@ void optionsProxy::initTextPoints()
         proxyForm::editProxy, -1, "Proxy", EDITLINE,  ""
     };
     *opts << (trWidgets) {
-        proxyForm::editPort, -1, "ProxyPort", EDITLINE,  ""
+        proxyForm::editPort, -1, "Port", EDITLINE,  ""
     };
     *opts << (trWidgets) {
         proxyForm::editLogin, -1, "ProxyLogin", EDITLINE,  ""

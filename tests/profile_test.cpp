@@ -72,7 +72,7 @@ static QByteArray save(cOptions &o)
 static QString cmdLine(cOptions &o)
 {
     cOptions::prOptions["CurrentUrl"] = QString("http://example.com/");
-    return o.cmdArgumentsOptions(0);
+    return o.cmdArgumentsOptions(0) + " "; // so "-cN " also matches the last word
 }
 
 static void expectArg(cOptions &o, const char *what, const QString &arg)
@@ -326,6 +326,111 @@ static void testLive(cOptions &o)
 }
 #endif
 
+// The vectors all three front ends agree on (httrack's data/winprofile-escapes.tsv).
+static void testCodec()
+{
+    const struct {
+        const char *raw;
+        const char *encoded;
+    } cases[] = {
+        {"", ""}, {"abc", "abc"}, {"a b", "a b"}, {"100%", "100%%"}, {"%%", "%%%%"}, {"a\rb", "a%0db"},
+        {"a\nb", "a%0ab"}, {"a\tb", "a%09b"}, {"\r\n", "%0d%0a"}, {"a\r\nb", "a%0d%0ab"}, {"-", "-"},
+    };
+
+    for (const auto &c : cases) {
+        QString v = c.raw;
+        cOptions::profile_code(v);
+        expect(v == c.encoded, "encode", QString("%1, expected %2").arg(v, c.encoded));
+        v = c.encoded;
+        cOptions::profile_decode(v);
+        expect(v == c.raw, "decode", QString("%1 gave %2").arg(c.encoded, v));
+    }
+
+    QString v = "%41 %0D %zz %";
+    cOptions::profile_decode(v);
+    expect(v == "%41 \r %zz %", "other escapes pass", v);
+}
+
+// Old HTTraQt keys load, and a save writes WinHTTrack's.
+static void testKeys(cOptions &o)
+{
+    load(o, "ProxyPort=8080\nDebug=1\nDos=0\nISO9660=1\n");
+    expectInt(o, "Port", 8080);
+    expectInt(o, "DebugMode", 1);
+    expectInt(o, "ISO9660", 1);
+    const QByteArray ini = save(o);
+    expect(ini.contains("\nDos=2\n") && !ini.contains("ISO9660") && ini.contains("\nPort=8080\n")
+           && ini.contains("\nDebugMode=1\n") && ini.contains("ProfileFormat=1\n"), "WinHTTrack keys", ini);
+
+    load(o, "Port=81\nProxyPort=8080\nDos=3\n");
+    expectInt(o, "Port", 81);
+    expectInt(o, "Dos", 1);
+    expectInt(o, "ISO9660", 1);
+
+    // HTTraQt 1.4 ran these four keys as the engine's defaults, whatever it showed.
+    const char *const old = "BuildTopIndex=1\nCheckType=0\nUseHTTPProxyForFTP=0\nWordIndex=1\nNoQueryStrings=1\n";
+    load(o, old);
+    expectInt(o, "CheckType", 1);
+    expectInt(o, "UseHTTPProxyForFTP", 1);
+    expectInt(o, "WordIndex", 0);
+    expectInt(o, "NoQueryStrings", 0);
+    load(o, QByteArray(old) + "CheckType=2\n");
+    expectInt(o, "CheckType", 2);
+    load(o, QByteArray(old) + "ProfileFormat=1\n");
+    expectInt(o, "CheckType", 0);
+    expectInt(o, "UseHTTPProxyForFTP", 0);
+    expectInt(o, "WordIndex", 1);
+    expectInt(o, "NoQueryStrings", 1);
+}
+
+#ifdef HTTRACK_VERSION_NUMBER
+static QStringList engineArgs(cOptions &o, int action)
+{
+    cOptions::prOptions["CurrentUrl"] = QString("http://example.com/ http://example.org/");
+    return o.engineArguments(action);
+}
+
+// The engine builds the options, and HTTraQt adds the action, the URLs and the paths.
+static void testEngineArgs(cOptions &o)
+{
+    o.initOptions();
+    o.currentWorkDir = "/w";
+    o.currentProject = "my proj";
+    o.selectedLang = "de";
+    cOptions::prOptions["Build"] = 14;
+    cOptions::prOptions["BuildString"] = QString("%h/%n.%t");
+    cOptions::prOptions["Proxy"] = QString("proxy.example");
+    cOptions::prOptions["Port"] = 3128;
+    cOptions::prOptions["Retry"] = 0;
+    cOptions::prOptions["WildCardFilters"] = QString("+*.zip -V touch\n-*.exe");
+    cOptions::prOptions["Footer"] = QString("50% \"off\"");
+
+    QStringList a = engineArgs(o, 0);
+    const QString all = a.join('|');
+    expect(a.mid(0, 5) == QStringList({"-q", "-%i", "-w", "http://example.com/", "http://example.org/"}), "head", all);
+    expect(all.contains("|-N|%h/%n.%t|") && all.contains("|-P|proxy.example:3128|") && all.contains("|-%F|50% \"off\"|")
+           && all.contains("|--cache=2|"), "engine options", all);
+    expect(all.contains("|+*.zip|-*.exe|") && !all.contains("touch") && !all.contains("-V"), "filters", all);
+    expect(!all.contains("-R"), "Retry=0 leaves the engine default", all);
+    expect(all.endsWith("|-%l|de,en|-O|/w/my proj/"), "tail", all);
+    expect(o.cmdArgumentsOptions(0).contains("\"/w/my proj/\""), "quoted path", o.cmdArgumentsOptions(0));
+
+    a = engineArgs(o, 5); // continue
+    expect(a.contains("-i") && a.contains("-C1") && !a.join(' ').contains("--cache"), "continue", a.join('|'));
+    a = engineArgs(o, 2); // separate files
+    expect(a.contains("-g") && !a.join(' ').contains("-N"), "-g drops -N", a.join('|'));
+    a = engineArgs(o, 1);
+    expect(!a.contains("-q") && a.contains("-W"), "-W asks the user", a.join('|'));
+    a = engineArgs(o, 4);
+    expect(a.contains("--testlinks") && !a.contains("-!"), "test links", a.join('|'));
+
+    cOptions::prOptions["CurrentUrl"] = QString(" ");
+    expect(o.engineArguments(0).isEmpty() && o.cmdArgumentsOptions(0).isEmpty(), "no URL", "");
+    cOptions::prOptions["CurrentUrl"] = QString("http://example.com/");
+    expect(o.engineArguments(7).isEmpty() && o.engineArguments(-1).isEmpty(), "bad action", "");
+}
+#endif
+
 static void testGetProfile(cOptions &o)
 {
     o.initOptions();
@@ -363,6 +468,11 @@ int main()
     testLive(o);
 #endif
     testWiniSign();
+    testCodec();
+    testKeys(o);
+#ifdef HTTRACK_VERSION_NUMBER
+    testEngineArgs(o);
+#endif
 
     return failures != 0;
 }
