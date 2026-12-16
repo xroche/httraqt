@@ -550,6 +550,18 @@ enum TR_CONSTS {
     _WARC_CDX_TIP, //505
     _WACZ, //506
     _WACZ_TIP, //507
+    _CHECK_CERT, //508
+    _CHECK_CERT_TIP, //509
+    _NO_COMPRESSION, //510
+    _IP_VERSION, //511
+    _IP_VERSION_LIST, //512
+    _MPTCP, //513
+    _MPTCP_LIST, //514
+    _BIND, //515
+    _BROWSER_HEADERS, //516
+    _BROWSER_HEADERS_TIP, //517
+    _FROM_EMAIL, //518
+    _UTF8_LINKS, //519
     _ENG_TEXT_END // the empty end marker
 };
 

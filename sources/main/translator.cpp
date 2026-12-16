@@ -550,6 +550,19 @@ QString cTranslator::engText[] = {
     "Also write a sorted CDXJ index listing every record in the WARC archive, for replay tools.", // 505
     "Package the crawl as a WACZ file", // 506
     "Bundle the WARC archive, its CDXJ index and the mirrored pages into a single WACZ file; implies the WARC archive and the CDXJ index.", // 507
+    // 508-519 have no engine catalog entry yet.
+    "Check HTTPS certificates", // 508
+    "Refuse a server whose certificate the system does not trust or that names another host.", // 509
+    "Do not ask servers for compressed pages", // 510
+    "Internet protocol:", // 511
+    "IPv4 and IPv6\nIPv4 only\nIPv6 only", // 512
+    "Multipath TCP:", // 513
+    "System default\nUse it where the system offers it\nDo not use it", // 514
+    "Local address to send requests from:", // 515
+    "Send the other headers of the chosen browser", // 516
+    "Also send the Accept values, header order and Sec-Fetch headers of the browser, and its client hints over HTTPS.", // 517
+    "E-mail address for the From header:", // 518
+    "Convert links to UTF-8", // 519
     ""
 };
 static_assert(std::size(cTranslator::engText) == _ENG_TEXT_END + 1, "one English text per id, plus the empty end marker");

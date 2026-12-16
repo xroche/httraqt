@@ -307,6 +307,53 @@
        </property>
       </widget>
      </item>
+     <item row="7" column="0" colspan="4">
+      <widget class="QCheckBox" name="checkCheckCert">
+       <property name="text">
+        <string>Check HTTPS certificates</string>
+       </property>
+      </widget>
+     </item>
+     <item row="8" column="0" colspan="4">
+      <widget class="QCheckBox" name="checkNoCompression">
+       <property name="text">
+        <string>Do not ask servers for compressed pages</string>
+       </property>
+      </widget>
+     </item>
+     <item row="9" column="0">
+      <widget class="QLabel" name="labelIPVersion">
+       <property name="text">
+        <string>Internet protocol:</string>
+       </property>
+      </widget>
+     </item>
+     <item row="9" column="1">
+      <widget class="QComboBox" name="comboIPVersion">
+      </widget>
+     </item>
+     <item row="10" column="0">
+      <widget class="QLabel" name="labelMptcp">
+       <property name="text">
+        <string>Multipath TCP:</string>
+       </property>
+      </widget>
+     </item>
+     <item row="10" column="1">
+      <widget class="QComboBox" name="comboMptcp">
+      </widget>
+     </item>
+     <item row="11" column="0">
+      <widget class="QLabel" name="labelBind">
+       <property name="text">
+        <string>Local address to send requests from:</string>
+       </property>
+      </widget>
+     </item>
+     <item row="11" column="1" colspan="3">
+      <widget class="QLineEdit" name="editBind">
+      </widget>
+     </item>
     </layout>
    </item>
    <item row="2" column="0">
