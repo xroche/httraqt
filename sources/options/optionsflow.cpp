@@ -21,6 +21,7 @@
 #include "includes/optionsflow.h"
 #include "includes/OptionsDialog.h"
 #include "../main/includes/httraqt.h"
+#include "includes/hostfield.h"
 
 
 
@@ -54,6 +55,11 @@ optionsFlow::optionsFlow(QWidget* parent, Qt::WindowFlags fl)
     flowForm::labelRetries->setDuplicatesEnabled(true);
 
     connect (flowForm::labelRetries->lineEdit(), SIGNAL(editingFinished()), this, SLOT(editingFinished()));
+
+    flowForm::comboIPVersion->addItems(this->parent->translate(_IP_VERSION_LIST).split("\n"));
+    flowForm::comboMptcp->addItems(this->parent->translate(_MPTCP_LIST).split("\n"));
+    flowForm::checkCheckCert->setToolTip(this->parent->translate(_CHECK_CERT_TIP));
+    setHostField(*flowForm::editBind);
 
     opts = &(static_cast<OptionsDialog*>(this->parent))->_tabTextInfos;
 
@@ -158,6 +164,30 @@ void optionsFlow::initTextPoints()
     };
     *opts << (trWidgets) {
         flowForm::label1032, _CANCEL_SLOW, "RemoveRateout", CHECKBOX, 0
+    };
+    *opts << (trWidgets) {
+        flowForm::checkCheckCert, _CHECK_CERT, "CheckCert", CHECKBOX, 0
+    };
+    *opts << (trWidgets) {
+        flowForm::checkNoCompression, _NO_COMPRESSION, "NoCompression", CHECKBOX, 0
+    };
+    *opts << (trWidgets) {
+        flowForm::labelIPVersion, _IP_VERSION, "", LABEL, 0
+    };
+    *opts << (trWidgets) {
+        flowForm::comboIPVersion, -1, "IPVersion", COMBOBOX, 0
+    };
+    *opts << (trWidgets) {
+        flowForm::labelMptcp, _MPTCP, "", LABEL, 0
+    };
+    *opts << (trWidgets) {
+        flowForm::comboMptcp, -1, "Mptcp", COMBOBOX, 0
+    };
+    *opts << (trWidgets) {
+        flowForm::labelBind, _BIND, "", LABEL, 0
+    };
+    *opts << (trWidgets) {
+        flowForm::editBind, -1, "BindAddress", EDITLINE, ""
     };
 }
 

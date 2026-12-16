@@ -6,6 +6,7 @@
 #include <cstdio>
 #include <cstring>
 #include <QBuffer>
+#include <QRegularExpression>
 #include <QFile>
 #include <QTemporaryDir>
 #include "options.h"
@@ -476,6 +477,52 @@ template<typename Line> static void testWarcArgs(cOptions &o, Line line)
     cOptions::prOptions["Wacz"] = 0;
 }
 
+// The connection and header boxes send a flag only away from the engine default.
+template<typename Line> static void testNetArgs(cOptions &o, Line line)
+{
+    const char *flags[] = {"--check-cert", "--browser-headers", "--utf8-conversion", "--disable-compression",
+                           "--protocol", "--mptcp", "--from", "--bind"};
+    QString l = line();
+    for (const char *f : flags) {
+        expect(!l.contains(f), "default sends no flag", QString(f) + " in " + l);
+    }
+
+    cOptions::prOptions["CheckCert"] = 1;
+    cOptions::prOptions["BrowserHeaders"] = 0;
+    cOptions::prOptions["Utf8Conversion"] = 0;
+    cOptions::prOptions["NoCompression"] = 1;
+    cOptions::prOptions["IPVersion"] = 2;
+    cOptions::prOptions["Mptcp"] = 2;
+    cOptions::prOptions["FromEmail"] = QString(" me@example.com ");
+    cOptions::prOptions["BindAddress"] = QString("host.example");
+    l = line();
+    for (const char *arg : {"--check-cert ", "--browser-headers=0 ", "--utf8-conversion=0 ", "--disable-compression ",
+                            "--protocol=6 ", "--mptcp=0 ", "--from me@example.com ", "--bind host.example "}) {
+        expect(l.contains(arg), "flag sent", QString(arg) + "not in " + l);
+    }
+
+    cOptions::prOptions["IPVersion"] = 1;
+    cOptions::prOptions["Mptcp"] = 1;
+    l = line();
+    expect(l.contains("--protocol=4 ") && l.contains("--mptcp ") && !l.contains("--mptcp=0"), "IPv4, MPTCP on", l);
+
+    cOptions::prOptions["IPVersion"] = 3;
+    cOptions::prOptions["Mptcp"] = 3;
+    l = line();
+    expect(!l.contains("--protocol") && !l.contains("--mptcp"), "no flag for an unknown list entry", l);
+
+    for (const char *bad : {"(none)", " ", "--x"}) {
+        cOptions::prOptions["FromEmail"] = QString(bad);
+        cOptions::prOptions["BindAddress"] = QString(bad);
+        l = line();
+        // An empty value is fine, because it unsets the option.
+        static const QRegularExpression valued("--(from|bind) [^ ]");
+        expect(!l.contains(valued), "no --from or --bind value", QString(bad) + " in " + l);
+    }
+
+    o.initOptions();
+}
+
 #ifdef HTTRACK_VERSION_NUMBER
 static QStringList engineArgs(cOptions &o, int action)
 {
@@ -557,6 +604,7 @@ static void testEngineArgs(cOptions &o)
     cOptions::prOptions["CurrentURLList"] = QString();
 
     testWarcArgs(o, [&o]() -> QString { return engineArgs(o, 0).join(' ') + ' '; });
+    testNetArgs(o, [&o]() -> QString { return engineArgs(o, 0).join(' ') + ' '; });
 
     cOptions::prOptions["CurrentUrl"] = QString(" ");
     expect(o.engineArguments(0).isEmpty() && o.cmdArgumentsOptions(0).isEmpty(), "no URL", "");
@@ -586,6 +634,10 @@ static void testOldBuilder(cOptions &o)
     cOptions::prOptions["Warc"] = 1;
     cOptions::prOptions["WarcFile"] = QString("a\" --wacz \"b");
     expectNoArg(o, "3.52.0 cannot quote a '\"' in the WARC name", "--wacz");
+
+    testNetArgs(o, [&o]() -> QString { return cmdLine(o).remove('"'); });
+    cOptions::prOptions["FromEmail"] = QString("a\" --check-cert \"b");
+    expectNoArg(o, "3.52.0 cannot quote a '\"' in the From address", "--check-cert");
 }
 #endif
 

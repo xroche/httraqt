@@ -108,6 +108,13 @@
        </property>
       </widget>
      </item>
+     <item row="4" column="0">
+      <widget class="QCheckBox" name="checkUtf8Links">
+       <property name="text">
+        <string>Convert links to UTF-8</string>
+       </property>
+      </widget>
+     </item>
     </layout>
    </item>
    <item row="2" column="0">

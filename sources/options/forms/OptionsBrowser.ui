@@ -114,6 +114,24 @@
       </widget>
      </item>
      <item>
+      <widget class="QCheckBox" name="checkBrowserHeaders">
+       <property name="text">
+        <string>Send the other headers of the chosen browser</string>
+       </property>
+      </widget>
+     </item>
+     <item>
+      <widget class="QLabel" name="labelFromEmail">
+       <property name="text">
+        <string>E-mail address for the From header:</string>
+       </property>
+      </widget>
+     </item>
+     <item>
+      <widget class="QLineEdit" name="editFromEmail">
+      </widget>
+     </item>
+     <item>
       <widget class="Line" name="line">
        <property name="orientation">
         <enum>Qt::Horizontal</enum>

@@ -23,6 +23,7 @@
 #include "includes/OptionsDialog.h"
 #include "includes/optionsbrowser.h"
 #include "../main/includes/httraqt.h"
+#include "includes/hostfield.h"
 #include "version.h"
 
 
@@ -166,6 +167,9 @@ optionsBrowser::optionsBrowser(QWidget* parent, Qt::WindowFlags fl)
 
     connect(browserForm::label1053_1, SIGNAL(currentIndexChanged ( int )), this, SLOT( brwserChanged(int)));
 
+    browserForm::checkBrowserHeaders->setToolTip(this->parent->translate(_BROWSER_HEADERS_TIP));
+    setHostField(*browserForm::editFromEmail);
+
     opts = &(static_cast<OptionsDialog*>(this->parent))->_tabTextInfos;
 
     initTextPoints();
@@ -208,6 +212,15 @@ void optionsBrowser::initTextPoints()
     };
     *opts << (trWidgets) {
         browserForm::label1054, -1, "Footer", COMBOBOX, ""
+    };
+    *opts << (trWidgets) {
+        browserForm::checkBrowserHeaders, _BROWSER_HEADERS, "BrowserHeaders", CHECKBOX, 0
+    };
+    *opts << (trWidgets) {
+        browserForm::labelFromEmail, _FROM_EMAIL, "", LABEL, 0
+    };
+    *opts << (trWidgets) {
+        browserForm::editFromEmail, -1, "FromEmail", EDITLINE, ""
     };
 }
 

@@ -269,9 +269,7 @@ QByteArray cOptions::profileText()
     const QList<QPair<QString, QString> > entries = profileEntries(true); // URLs go on the command line
 
     for (const QPair<QString, QString> &e : entries) {
-        // TODO: drop once the engine reads Wacz only with Warc, as WinHTTrack does.
-        const bool orphanWacz = e.first == "Wacz" && prOptions.value("Warc").toInt() == 0;
-        text += (e.first + "=" + (orphanWacz ? QString("0") : e.second) + "\r\n").toUtf8();
+        text += (e.first + "=" + e.second + "\r\n").toUtf8();
     }
 
     return text;
@@ -794,6 +792,15 @@ QString cOptions::cmdArgumentsOptions(int num)
 
 
 #else
+// Can 3.52.0 take ST as a value? It must not be one the engine drops from a profile, nor hold '"', which 3.52.0 cannot quote.
+static bool oldValueOk(const QString &st)
+{
+    static const QRegularExpression bad("\"|^-|^\\(none\\)$");
+
+    return st.length() > 0 && st.toUtf8().size() < 1024 && !st.contains(bad);
+}
+
+
 QString cOptions::cmdArgumentsOptions(int num)
 {
     QString st;
@@ -960,10 +967,9 @@ QString cOptions::cmdArgumentsOptions(int num)
         GetProfile("WarcFile", st);
         st = st.trimmed();
 
-        // The names the engine drops from a profile, plus '"', which 3.52.0 cannot quote.
-        static const QRegularExpression badName("[/\\\\:\"]|^-|^\\(none\\)$");
+        static const QRegularExpression pathChar("[/\\\\:]");
 
-        if (st.length() > 0 && st.toUtf8().size() < 1024 && !st.contains(badName)) {
+        if (oldValueOk(st) && !st.contains(pathChar)) {
             cmdOpt += "--warc-file " + quoteCommandArg(st) + " ";
         }
 
@@ -978,6 +984,56 @@ QString cOptions::cmdArgumentsOptions(int num)
         if (n != 0) {
             cmdOpt += "--wacz ";
         }
+    }
+
+    GetProfile("CheckCert", n);
+
+    if (n != 0) {
+        cmdOpt += "--check-cert ";
+    }
+
+    GetProfile("BrowserHeaders", n);
+
+    if (n == 0) {
+        cmdOpt += "--browser-headers=0 ";
+    }
+
+    GetProfile("Utf8Conversion", n);
+
+    if (n == 0) {
+        cmdOpt += "--utf8-conversion=0 ";
+    }
+
+    GetProfile("NoCompression", n);
+
+    if (n != 0) {
+        cmdOpt += "--disable-compression ";
+    }
+
+    GetProfile("IPVersion", n);
+
+    if (n == 1 || n == 2) {
+        cmdOpt += (n == 1 ? "--protocol=4 " : "--protocol=6 ");
+    }
+
+    GetProfile("Mptcp", n);
+
+    if (n == 1 || n == 2) {
+        cmdOpt += (n == 1 ? "--mptcp " : "--mptcp=0 ");
+    }
+
+    GetProfile("FromEmail", st);
+    st = st.trimmed();
+
+    if (oldValueOk(st)) {
+        cmdOpt += "--from " + quoteCommandArg(st) + " ";
+    }
+
+    GetProfile("BindAddress", st);
+    st = st.trimmed();
+
+    if (oldValueOk(st)) {
+        cmdOpt += "--bind " + quoteCommandArg(st) + " ";
     }
 
     GetProfile("LogType", n);
@@ -1388,6 +1444,14 @@ void cOptions::initOptions()
     prOptions[ "Warc" ] = 0;
     prOptions[ "WarcFile" ] = "";
     prOptions[ "WarcCdx" ] = 0;
+    prOptions[ "CheckCert" ] = 0;
+    prOptions[ "BrowserHeaders" ] = 1;
+    prOptions[ "Utf8Conversion" ] = 1;
+    prOptions[ "NoCompression" ] = 0;
+    prOptions[ "FromEmail" ] = "";
+    prOptions[ "BindAddress" ] = "";
+    prOptions[ "IPVersion" ] = 0;
+    prOptions[ "Mptcp" ] = 0;
     prOptions[ "Wacz" ] = 0;
 
     for (int j = 1; j <= 8; ++j) {

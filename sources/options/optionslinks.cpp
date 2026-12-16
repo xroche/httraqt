@@ -55,6 +55,9 @@ void optionsLinks::initTextPoints()
     *opts << (trWidgets) {
         linksForm::label1024, _GET_HTML_FIRST, "HTMLFirst", CHECKBOX, 0
     };
+    *opts << (trWidgets) {
+        linksForm::checkUtf8Links, _UTF8_LINKS, "Utf8Conversion", CHECKBOX, 0
+    };
 }
 
 
