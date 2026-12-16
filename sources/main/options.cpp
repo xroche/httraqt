@@ -950,6 +950,31 @@ QString cOptions::cmdArgumentsOptions(int num)
         cmdOpt += "-k ";
     }
 
+    // As the engine reads the profile: the name and the index need the WARC box, WACZ does not.
+    GetProfile("Warc", n);
+
+    if (n != 0) {
+        cmdOpt += "--warc ";
+        GetProfile("WarcFile", st);
+        st = st.trimmed();
+
+        if (st.length() > 0 && !st.contains(QRegularExpression("[/\\\\:]"))) {
+            cmdOpt += "--warc-file " + quoteCommandArg(st) + " ";
+        }
+
+        GetProfile("WarcCdx", n);
+
+        if (n != 0) {
+            cmdOpt += "--warc-cdx ";
+        }
+    }
+
+    GetProfile("Wacz", n);
+
+    if (n != 0) {
+        cmdOpt += "--wacz ";
+    }
+
     GetProfile("LogType", n);
 
     if (n == 1) {
@@ -1355,6 +1380,10 @@ void cOptions::initOptions()
     prOptions[ "RemoveRateout" ] = 0;
     prOptions[ "RateOut" ] = 0;
     prOptions[ "StoreAllInCache" ] = 0;
+    prOptions[ "Warc" ] = 0;
+    prOptions[ "WarcFile" ] = "";
+    prOptions[ "WarcCdx" ] = 0;
+    prOptions[ "Wacz" ] = 0;
 
     for (int j = 1; j <= 8; ++j) {
         QString n;

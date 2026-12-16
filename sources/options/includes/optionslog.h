@@ -40,6 +40,9 @@ class optionsLog : public QWidget, private Ui::logForm
     private:
         void initTextPoints();
 
+    private slots:
+        void warcToggled(bool on);
+
 
     public slots:
         /*$PUBLIC_SLOTS$*/

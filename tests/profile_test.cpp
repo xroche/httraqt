@@ -445,6 +445,33 @@ static void testKeys(cOptions &o)
     expectInt(o, "NoQueryStrings", 1);
 }
 
+// The name and the index go out only with the WARC box, and WACZ goes out alone.
+template<typename Line> static void testWarcArgs(cOptions &o, Line line)
+{
+    cOptions::prOptions["Warc"] = 1;
+    cOptions::prOptions["WarcFile"] = QString(" arch ");
+    cOptions::prOptions["WarcCdx"] = 1;
+    QString l = line();
+    expect(l.contains("--warc ") && l.contains("--warc-file arch ") && l.contains("--warc-cdx ")
+           && !l.contains("--wacz"), "WARC with name and index", l);
+
+    cOptions::prOptions["WarcFile"] = QString("../arch");
+    l = line();
+    expect(l.contains("--warc ") && !l.contains("--warc-file"), "a path is not a WARC name", l);
+
+    cOptions::prOptions["Warc"] = 0;
+    cOptions::prOptions["WarcFile"] = QString("arch");
+    cOptions::prOptions["Wacz"] = 1;
+    l = line();
+    expect(l.contains("--wacz ") && !l.contains("--warc"), "WACZ alone", l);
+
+    cOptions::prOptions["Wacz"] = 0;
+    l = line();
+    expect(!l.contains("--warc") && !l.contains("--wacz"), "no archive by default", l);
+    cOptions::prOptions["WarcFile"] = QString();
+    cOptions::prOptions["WarcCdx"] = 0;
+}
+
 #ifdef HTTRACK_VERSION_NUMBER
 static QStringList engineArgs(cOptions &o, int action)
 {
@@ -525,6 +552,8 @@ static void testEngineArgs(cOptions &o)
     expect(o.engineArguments(0).join('|').contains("|-%L|/tmp/my list.txt|"), "URL list alone", "");
     cOptions::prOptions["CurrentURLList"] = QString();
 
+    testWarcArgs(o, [&o]() { return engineArgs(o, 0).join(' ') + ' '; });
+
     cOptions::prOptions["CurrentUrl"] = QString(" ");
     expect(o.engineArguments(0).isEmpty() && o.cmdArgumentsOptions(0).isEmpty(), "no URL", "");
     cOptions::prOptions["CurrentUrl"] = QString("http://example.com/");
@@ -548,6 +577,8 @@ static void testOldBuilder(cOptions &o)
     for (const char *arg : {"-%q0 ", "-%I ", "-%f0 ", "-u0 ", "proxy.example:3128", "-%H "}) {
         expectArg(o, arg, arg);
     }
+
+    testWarcArgs(o, [&o]() { return cmdLine(o).remove('"'); });
 }
 #endif
 

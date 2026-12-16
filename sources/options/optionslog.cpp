@@ -22,6 +22,8 @@
 #include "includes/optionslog.h"
 #include "../main/includes/httraqt.h"
 
+#include <QRegularExpressionValidator>
+
 optionsLog::optionsLog(QWidget* parent, Qt::WindowFlags fl)
     : QWidget(parent, fl), Ui::logForm()
 {
@@ -36,6 +38,24 @@ optionsLog::optionsLog(QWidget* parent, Qt::WindowFlags fl)
     opts = &(static_cast<OptionsDialog*>(this->parent))->_tabTextInfos;
 
     initTextPoints();
+
+    logForm::checkWarc->setToolTip(this->parent->translate(_WARC_TIP));
+    logForm::editWarcFile->setToolTip(this->parent->translate(_WARC_NAME_TIP));
+    logForm::checkWarcCdx->setToolTip(this->parent->translate(_WARC_CDX_TIP));
+    logForm::checkWacz->setToolTip(this->parent->translate(_WACZ_TIP));
+    // The engine drops a name that is not a bare file name.
+    logForm::editWarcFile->setValidator(new QRegularExpressionValidator(QRegularExpression("[^/\\\\:]*"), this));
+    connect(logForm::checkWarc, &QCheckBox::toggled, this, &optionsLog::warcToggled);
+    warcToggled(logForm::checkWarc->isChecked());
+}
+
+
+// The name and the index need the WARC box, as the engine reads them.
+void optionsLog::warcToggled(bool on)
+{
+    logForm::labelWarcFile->setEnabled(on);
+    logForm::editWarcFile->setEnabled(on);
+    logForm::checkWarcCdx->setEnabled(on);
 }
 
 
@@ -66,6 +86,21 @@ void optionsLog::initTextPoints()
     };
     *opts << (trWidgets) {
         logForm::checkMakeWordbase, _MAKE_WORD_INDEX, "WordIndex", CHECKBOX, 0
+    };
+    *opts << (trWidgets) {
+        logForm::checkWarc, _WARC, "Warc", CHECKBOX, 0
+    };
+    *opts << (trWidgets) {
+        logForm::labelWarcFile, _WARC_NAME, "", LABEL, 0
+    };
+    *opts << (trWidgets) {
+        logForm::editWarcFile, -1, "WarcFile", EDITLINE, ""
+    };
+    *opts << (trWidgets) {
+        logForm::checkWarcCdx, _WARC_CDX, "WarcCdx", CHECKBOX, 0
+    };
+    *opts << (trWidgets) {
+        logForm::checkWacz, _WACZ, "Wacz", CHECKBOX, 0
     };
 }
 

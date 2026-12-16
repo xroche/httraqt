@@ -16,7 +16,7 @@ static int failures = 0;
 // Ids outside the table must give an empty string.
 static void expectOutOfRangeEmpty(const char *branch)
 {
-    const int count = _MIRROR_FAILED + 2; // engText ends with an empty entry
+    const int count = _ENG_TEXT_END + 1; // engText ends with an empty entry
 
     for (int id : {count, count + 1, 3 * count, -1}) {
         if (!cTranslator::translate(id).isEmpty()) {

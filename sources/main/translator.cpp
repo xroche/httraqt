@@ -541,9 +541,18 @@ QString cTranslator::engText[] = {
     "Mirroring operation stopped at its size or time limit.\nThe files already downloaded are kept.\nSee log file(s) if necessary.\n\nThanks for using HTTraQt!", // 497
     "The update downloaded nothing new, so the previous mirror was restored.\nSee log file(s) for the reason.\n\nThanks for using HTTraQt!", // 498
     "Mirroring operation failed.\nSee log file(s) for the reason.\n\nThanks for using HTTraQt!", // 499
+    // 500-507 are WinHTTrack's texts, so the engine catalogs translate them.
+    "Write a WARC archive of the crawl", // 500
+    "Also save every fetched response into an ISO-28500 WARC/1.1 archive, next to the mirror.", // 501
+    "WARC archive name:", // 502
+    "Optional base name for the WARC archive; leave blank to auto-name it under the output directory.", // 503
+    "Write a CDXJ index of the WARC archive", // 504
+    "Also write a sorted CDXJ index listing every record in the WARC archive, for replay tools.", // 505
+    "Package the crawl as a WACZ file", // 506
+    "Bundle the WARC archive, its CDXJ index and the mirrored pages into a single WACZ file; implies the WARC archive and the CDXJ index.", // 507
     ""
 };
-static_assert(std::size(cTranslator::engText) == _MIRROR_FAILED + 2, "one English text per id, plus the empty end marker");
+static_assert(std::size(cTranslator::engText) == _ENG_TEXT_END + 1, "one English text per id, plus the empty end marker");
 
 
 
