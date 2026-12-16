@@ -43,19 +43,21 @@ optionsLog::optionsLog(QWidget* parent, Qt::WindowFlags fl)
     logForm::editWarcFile->setToolTip(this->parent->translate(_WARC_NAME_TIP));
     logForm::checkWarcCdx->setToolTip(this->parent->translate(_WARC_CDX_TIP));
     logForm::checkWacz->setToolTip(this->parent->translate(_WACZ_TIP));
-    // The engine drops a name that is not a bare file name.
-    logForm::editWarcFile->setValidator(new QRegularExpressionValidator(QRegularExpression("[^/\\\\:]*"), this));
+    // A bare file name, since the engine drops a path or an option-like name.
+    logForm::editWarcFile->setValidator(new QRegularExpressionValidator(QRegularExpression("(?!-)[^/\\\\:\"]*"), this));
+    logForm::editWarcFile->setMaxLength(255);
     connect(logForm::checkWarc, &QCheckBox::toggled, this, &optionsLog::warcToggled);
     warcToggled(logForm::checkWarc->isChecked());
 }
 
 
-// The name and the index need the WARC box, as the engine reads them.
+// The engine ignores the name, the index and WACZ without the WARC box.
 void optionsLog::warcToggled(bool on)
 {
     logForm::labelWarcFile->setEnabled(on);
     logForm::editWarcFile->setEnabled(on);
     logForm::checkWarcCdx->setEnabled(on);
+    logForm::checkWacz->setEnabled(on);
 }
 
 

@@ -445,31 +445,35 @@ static void testKeys(cOptions &o)
     expectInt(o, "NoQueryStrings", 1);
 }
 
-// The name and the index go out only with the WARC box, and WACZ goes out alone.
+// The name, the index and WACZ go out only with the WARC box.
 template<typename Line> static void testWarcArgs(cOptions &o, Line line)
 {
     cOptions::prOptions["Warc"] = 1;
     cOptions::prOptions["WarcFile"] = QString(" arch ");
     cOptions::prOptions["WarcCdx"] = 1;
+    cOptions::prOptions["Wacz"] = 1;
     QString l = line();
-    expect(l.contains("--warc ") && l.contains("--warc-file arch ") && l.contains("--warc-cdx ")
-           && !l.contains("--wacz"), "WARC with name and index", l);
+    expect(l.contains("--warc ") && l.contains("--warc-file arch ") && l.contains("--warc-cdx ") && l.contains("--wacz "),
+           "WARC with name, index and WACZ", l);
 
-    cOptions::prOptions["WarcFile"] = QString("../arch");
-    l = line();
-    expect(l.contains("--warc ") && !l.contains("--warc-file"), "a path is not a WARC name", l);
+    cOptions::prOptions["WarcCdx"] = 0;
+    cOptions::prOptions["Wacz"] = 0;
+    for (const char *bad : {"../arch", "a\\b", "c:x", "-x", "(none)", " "}) {
+        cOptions::prOptions["WarcFile"] = QString(bad);
+        l = line();
+        expect(l.contains("--warc ") && !l.contains("--warc-file") && !l.contains("--warc-cdx") && !l.contains("--wacz"),
+               "WARC alone, no name", QString(bad) + " in " + l);
+    }
 
     cOptions::prOptions["Warc"] = 0;
     cOptions::prOptions["WarcFile"] = QString("arch");
+    cOptions::prOptions["WarcCdx"] = 1;
     cOptions::prOptions["Wacz"] = 1;
     l = line();
-    expect(l.contains("--wacz ") && !l.contains("--warc"), "WACZ alone", l);
-
-    cOptions::prOptions["Wacz"] = 0;
-    l = line();
-    expect(!l.contains("--warc") && !l.contains("--wacz"), "no archive by default", l);
+    expect(!l.contains("--warc") && !l.contains("--wacz"), "nothing without the WARC box", l);
     cOptions::prOptions["WarcFile"] = QString();
     cOptions::prOptions["WarcCdx"] = 0;
+    cOptions::prOptions["Wacz"] = 0;
 }
 
 #ifdef HTTRACK_VERSION_NUMBER
@@ -579,6 +583,9 @@ static void testOldBuilder(cOptions &o)
     }
 
     testWarcArgs(o, [&o]() { return cmdLine(o).remove('"'); });
+    cOptions::prOptions["Warc"] = 1;
+    cOptions::prOptions["WarcFile"] = QString("a\" --wacz \"b");
+    expectNoArg(o, "3.52.0 cannot quote a '\"' in the WARC name", "--wacz");
 }
 #endif
 

@@ -269,7 +269,9 @@ QByteArray cOptions::profileText()
     const QList<QPair<QString, QString> > entries = profileEntries(true); // URLs go on the command line
 
     for (const QPair<QString, QString> &e : entries) {
-        text += (e.first + "=" + e.second + "\r\n").toUtf8();
+        // TODO: drop once the engine reads Wacz only with Warc, as WinHTTrack does.
+        const bool orphanWacz = e.first == "Wacz" && prOptions.value("Warc").toInt() == 0;
+        text += (e.first + "=" + (orphanWacz ? QString("0") : e.second) + "\r\n").toUtf8();
     }
 
     return text;
@@ -950,7 +952,7 @@ QString cOptions::cmdArgumentsOptions(int num)
         cmdOpt += "-k ";
     }
 
-    // As the engine reads the profile: the name and the index need the WARC box, WACZ does not.
+    // The name, the index and WACZ go out only with the WARC box, as in WinHTTrack.
     GetProfile("Warc", n);
 
     if (n != 0) {
@@ -958,7 +960,10 @@ QString cOptions::cmdArgumentsOptions(int num)
         GetProfile("WarcFile", st);
         st = st.trimmed();
 
-        if (st.length() > 0 && !st.contains(QRegularExpression("[/\\\\:]"))) {
+        // The names the engine drops from a profile, plus '"', which 3.52.0 cannot quote.
+        static const QRegularExpression badName("[/\\\\:\"]|^-|^\\(none\\)$");
+
+        if (st.length() > 0 && st.toUtf8().size() < 1024 && !st.contains(badName)) {
             cmdOpt += "--warc-file " + quoteCommandArg(st) + " ";
         }
 
@@ -967,12 +972,12 @@ QString cOptions::cmdArgumentsOptions(int num)
         if (n != 0) {
             cmdOpt += "--warc-cdx ";
         }
-    }
 
-    GetProfile("Wacz", n);
+        GetProfile("Wacz", n);
 
-    if (n != 0) {
-        cmdOpt += "--wacz ";
+        if (n != 0) {
+            cmdOpt += "--wacz ";
+        }
     }
 
     GetProfile("LogType", n);

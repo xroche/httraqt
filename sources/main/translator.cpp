@@ -541,7 +541,7 @@ QString cTranslator::engText[] = {
     "Mirroring operation stopped at its size or time limit.\nThe files already downloaded are kept.\nSee log file(s) if necessary.\n\nThanks for using HTTraQt!", // 497
     "The update downloaded nothing new, so the previous mirror was restored.\nSee log file(s) for the reason.\n\nThanks for using HTTraQt!", // 498
     "Mirroring operation failed.\nSee log file(s) for the reason.\n\nThanks for using HTTraQt!", // 499
-    // 500-507 are WinHTTrack's texts, so the engine catalogs translate them.
+    // 500-507 are WinHTTrack's texts, so the engine catalogs can translate them.
     "Write a WARC archive of the crawl", // 500
     "Also save every fetched response into an ISO-28500 WARC/1.1 archive, next to the mirror.", // 501
     "WARC archive name:", // 502
