@@ -23,7 +23,7 @@
 #include "includes/OptionsDialog.h"
 #include "includes/optionsbrowser.h"
 #include "../main/includes/httraqt.h"
-#include "includes/hostfield.h"
+#include "includes/onewordfield.h"
 #include "version.h"
 
 
@@ -168,7 +168,7 @@ optionsBrowser::optionsBrowser(QWidget* parent, Qt::WindowFlags fl)
     connect(browserForm::label1053_1, SIGNAL(currentIndexChanged ( int )), this, SLOT( brwserChanged(int)));
 
     browserForm::checkBrowserHeaders->setToolTip(this->parent->translate(_BROWSER_HEADERS_TIP));
-    setHostField(*browserForm::editFromEmail);
+    setOneWordField(*browserForm::editFromEmail);
 
     opts = &(static_cast<OptionsDialog*>(this->parent))->_tabTextInfos;
 

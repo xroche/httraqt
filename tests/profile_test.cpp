@@ -491,8 +491,8 @@ template<typename Line> static void testNetArgs(cOptions &o, Line line)
     cOptions::prOptions["BrowserHeaders"] = 0;
     cOptions::prOptions["Utf8Conversion"] = 0;
     cOptions::prOptions["NoCompression"] = 1;
-    cOptions::prOptions["IPVersion"] = 2;
-    cOptions::prOptions["Mptcp"] = 2;
+    cOptions::prOptions["IPVersion"] = 2; // IPv6 only
+    cOptions::prOptions["Mptcp"] = 2; // off
     cOptions::prOptions["FromEmail"] = QString(" me@example.com ");
     cOptions::prOptions["BindAddress"] = QString("host.example");
     l = line();
@@ -506,17 +506,26 @@ template<typename Line> static void testNetArgs(cOptions &o, Line line)
     l = line();
     expect(l.contains("--protocol=4 ") && l.contains("--mptcp ") && !l.contains("--mptcp=0"), "IPv4, MPTCP on", l);
 
-    cOptions::prOptions["IPVersion"] = 3;
+    cOptions::prOptions["IPVersion"] = 3; // past the end of the list
     cOptions::prOptions["Mptcp"] = 3;
     l = line();
     expect(!l.contains("--protocol") && !l.contains("--mptcp"), "no flag for an unknown list entry", l);
 
-    for (const char *bad : {"(none)", " ", "--x"}) {
-        cOptions::prOptions["FromEmail"] = QString(bad);
-        cOptions::prOptions["BindAddress"] = QString(bad);
+    cOptions::prOptions["CheckCert"] = -1; // saved as unset
+    cOptions::prOptions["NoCompression"] = -1;
+    l = line();
+    expect(!l.contains("--check-cert") && !l.contains("--disable-compression"), "-1 is unset", l);
+
+    // An empty value is fine, because it unsets the option.
+    static const QRegularExpression valued("--(from|bind) [^ ]");
+    const QString longest = QString("a").repeated(HTS_FROMEMAIL_MAXSIZE - 1);
+    cOptions::prOptions["FromEmail"] = longest;
+    expect(line().contains("--from " + longest + " "), "longest From address", "");
+    for (const QString &bad : {QString("(none)"), QString(" "), QString("--x"), QString("a\tb"), QString("a\nb"),
+                               QString(longest + "a"), QString("\u00e9").repeated(HTS_FROMEMAIL_MAXSIZE / 2)}) {
+        cOptions::prOptions["FromEmail"] = bad;
+        cOptions::prOptions["BindAddress"] = bad;
         l = line();
-        // An empty value is fine, because it unsets the option.
-        static const QRegularExpression valued("--(from|bind) [^ ]");
         expect(!l.contains(valued), "no --from or --bind value", QString(bad) + " in " + l);
     }
 

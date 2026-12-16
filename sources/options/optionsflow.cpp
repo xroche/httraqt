@@ -21,7 +21,7 @@
 #include "includes/optionsflow.h"
 #include "includes/OptionsDialog.h"
 #include "../main/includes/httraqt.h"
-#include "includes/hostfield.h"
+#include "includes/onewordfield.h"
 
 
 
@@ -59,7 +59,7 @@ optionsFlow::optionsFlow(QWidget* parent, Qt::WindowFlags fl)
     flowForm::comboIPVersion->addItems(this->parent->translate(_IP_VERSION_LIST).split("\n"));
     flowForm::comboMptcp->addItems(this->parent->translate(_MPTCP_LIST).split("\n"));
     flowForm::checkCheckCert->setToolTip(this->parent->translate(_CHECK_CERT_TIP));
-    setHostField(*flowForm::editBind);
+    setOneWordField(*flowForm::editBind);
 
     opts = &(static_cast<OptionsDialog*>(this->parent))->_tabTextInfos;
 

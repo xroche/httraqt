@@ -792,12 +792,13 @@ QString cOptions::cmdArgumentsOptions(int num)
 
 
 #else
-// Can 3.52.0 take ST as a value? It must not be one the engine drops from a profile, nor hold '"', which 3.52.0 cannot quote.
-static bool oldValueOk(const QString &st)
+// Can the 3.52.0 builder send ST? The engine drops a profile value that is too long, a control byte,
+// a leading '-' or "(none)", and 3.52.0 cannot quote '"'.
+static bool oldBuilderValueOk(const QString &st, int maxBytes)
 {
-    static const QRegularExpression bad("\"|^-|^\\(none\\)$");
+    static const QRegularExpression bad("[\\x00-\\x1f\"]|^-|^\\(none\\)$");
 
-    return st.length() > 0 && st.toUtf8().size() < 1024 && !st.contains(bad);
+    return st.length() > 0 && st.toUtf8().size() < maxBytes && !st.contains(bad);
 }
 
 
@@ -969,7 +970,7 @@ QString cOptions::cmdArgumentsOptions(int num)
 
         static const QRegularExpression pathChar("[/\\\\:]");
 
-        if (oldValueOk(st) && !st.contains(pathChar)) {
+        if (oldBuilderValueOk(st, 1024) && !st.contains(pathChar)) {
             cmdOpt += "--warc-file " + quoteCommandArg(st) + " ";
         }
 
@@ -988,7 +989,7 @@ QString cOptions::cmdArgumentsOptions(int num)
 
     GetProfile("CheckCert", n);
 
-    if (n != 0) {
+    if (n != 0 && n != -1) { // profileEntries() sends -1 as unset
         cmdOpt += "--check-cert ";
     }
 
@@ -1006,33 +1007,37 @@ QString cOptions::cmdArgumentsOptions(int num)
 
     GetProfile("NoCompression", n);
 
-    if (n != 0) {
+    if (n != 0 && n != -1) {
         cmdOpt += "--disable-compression ";
     }
 
     GetProfile("IPVersion", n);
 
-    if (n == 1 || n == 2) {
-        cmdOpt += (n == 1 ? "--protocol=4 " : "--protocol=6 ");
+    if (n == 1) {
+        cmdOpt += "--protocol=4 ";
+    } else if (n == 2) {
+        cmdOpt += "--protocol=6 ";
     }
 
     GetProfile("Mptcp", n);
 
-    if (n == 1 || n == 2) {
-        cmdOpt += (n == 1 ? "--mptcp " : "--mptcp=0 ");
+    if (n == 1) {
+        cmdOpt += "--mptcp ";
+    } else if (n == 2) {
+        cmdOpt += "--mptcp=0 ";
     }
 
     GetProfile("FromEmail", st);
     st = st.trimmed();
 
-    if (oldValueOk(st)) {
+    if (oldBuilderValueOk(st, HTS_FROMEMAIL_MAXSIZE)) {
         cmdOpt += "--from " + quoteCommandArg(st) + " ";
     }
 
     GetProfile("BindAddress", st);
     st = st.trimmed();
 
-    if (oldValueOk(st)) {
+    if (oldBuilderValueOk(st, HTS_BINDHOST_MAXSIZE)) {
         cmdOpt += "--bind " + quoteCommandArg(st) + " ";
     }
 
