@@ -556,7 +556,7 @@ static void testEngineArgs(cOptions &o)
     expect(o.engineArguments(0).join('|').contains("|-%L|/tmp/my list.txt|"), "URL list alone", "");
     cOptions::prOptions["CurrentURLList"] = QString();
 
-    testWarcArgs(o, [&o]() { return engineArgs(o, 0).join(' ') + ' '; });
+    testWarcArgs(o, [&o]() -> QString { return engineArgs(o, 0).join(' ') + ' '; });
 
     cOptions::prOptions["CurrentUrl"] = QString(" ");
     expect(o.engineArguments(0).isEmpty() && o.cmdArgumentsOptions(0).isEmpty(), "no URL", "");
@@ -582,7 +582,7 @@ static void testOldBuilder(cOptions &o)
         expectArg(o, arg, arg);
     }
 
-    testWarcArgs(o, [&o]() { return cmdLine(o).remove('"'); });
+    testWarcArgs(o, [&o]() -> QString { return cmdLine(o).remove('"'); });
     cOptions::prOptions["Warc"] = 1;
     cOptions::prOptions["WarcFile"] = QString("a\" --wacz \"b");
     expectNoArg(o, "3.52.0 cannot quote a '\"' in the WARC name", "--wacz");
