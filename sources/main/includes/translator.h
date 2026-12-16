@@ -541,7 +541,16 @@ enum TR_CONSTS {
     _MIRROR_STOPPED, //496
     _MIRROR_CAPPED, //497
     _MIRROR_ROLLED_BACK, //498
-    _MIRROR_FAILED //499
+    _MIRROR_FAILED, //499
+    _WARC, //500
+    _WARC_TIP, //501
+    _WARC_NAME, //502
+    _WARC_NAME_TIP, //503
+    _WARC_CDX, //504
+    _WARC_CDX_TIP, //505
+    _WACZ, //506
+    _WACZ_TIP, //507
+    _ENG_TEXT_END // the empty end marker
 };
 
 
