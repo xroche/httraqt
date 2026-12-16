@@ -552,7 +552,7 @@ QString cTranslator::engText[] = {
     "Bundle the WARC archive, its CDXJ index and the mirrored pages into a single WACZ file; implies the WARC archive and the CDXJ index.", // 507
     // 508-519 have no engine catalog entry yet.
     "Check HTTPS certificates", // 508
-    "Refuse a server whose certificate the system does not trust, or whose certificate names another host.", // 509
+    "Refuse a server whose certificate the system does not trust or that names another host.", // 509
     "Do not ask servers for compressed pages", // 510
     "Internet protocol:", // 511
     "IPv4 and IPv6\nIPv4 only\nIPv6 only", // 512

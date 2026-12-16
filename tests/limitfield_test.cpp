@@ -6,6 +6,7 @@
 #include <QComboBox>
 #include <QLineEdit>
 #include "limitfield.h"
+#include "onewordfield.h"
 
 static int failures = 0;
 
@@ -38,6 +39,30 @@ int main(int argc, char **argv)
         QLineEdit edit;
         setLimit(edit, mb);
         expectSame("line edit", bytes, mb, edit.text());
+    }
+
+    // A From or bind field takes one word that cannot read as an option.
+    QLineEdit word;
+    setOneWordField(word);
+    for (const char *text : {"me@example.com", "::1", "a-b", ""}) {
+        QString s(text);
+        int pos = s.size();
+        if (word.validator()->validate(s, pos) == QValidator::Invalid) {
+            std::printf("FAIL: one-word field refuses \"%s\"\n", text);
+            failures++;
+        }
+    }
+    for (const char *text : {"-x", "a b", "a\"b", "a\tb"}) {
+        QString s(text);
+        int pos = s.size();
+        if (word.validator()->validate(s, pos) != QValidator::Invalid) {
+            std::printf("FAIL: one-word field takes \"%s\"\n", text);
+            failures++;
+        }
+    }
+    if (word.maxLength() != HTS_FROMEMAIL_MAXSIZE - 1) {
+        std::printf("FAIL: one-word field length %d\n", word.maxLength());
+        failures++;
     }
 
     return failures != 0;
