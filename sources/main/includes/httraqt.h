@@ -53,6 +53,7 @@ using namespace std;
 #include "translator.h"
 #include "enginelog.h"
 #include "options.h"
+#include "loginbundle.h"
 
 #include "ui_mainForm.h"
 
@@ -229,9 +230,16 @@ class HTTraQt: public QMainWindow, public Ui::MainWindow, public cTranslator, pu
         void aboutQt();
         void iconActivated(QSystemTrayIcon::ActivationReason reason);
 
+    public:
+        /// Keeps a browser login until the project is saved, replacing an earlier one of the same name.
+        void holdLogin(const LoginBundle &login);
+
     private:
+        QList<LoginBundle> heldLogins;
         /// Sets cookiesJar for the next mirror, or warns when the cookies file cannot be copied.
         void prepareCookiesJar();
+        /// Writes the held browser logins into the project's bundle folder, and sets bundleDir when it has bundles.
+        void writeHeldLogins();
         void createTrayIcon();
         void renameOldToNew();
         void convertTranslateFiles();

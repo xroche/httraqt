@@ -49,6 +49,7 @@ class OptionsTab: public QWidget, public Ui::OptionsTab, public cTranslator
         void removeSpaceLines();
         void onCaptureUrl();
         void onAddURL();
+        void onBrowserLogin();
         QString getAndTestUrlString(const QString st);
 
     public:
@@ -57,6 +58,7 @@ class OptionsTab: public QWidget, public Ui::OptionsTab, public cTranslator
 
     private:
         HTTraQt* parent;
+        QPushButton *loginButton;
 };
 
 #endif

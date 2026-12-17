@@ -20,6 +20,11 @@ jobs:
       matrix:
         # The latest httrack release and httrack master are both supported.
         httrack-ref: [master, 3.52.0]
+        login-browser: ['ON']
+        include:
+          # Without Qt WebEngine, the login button is absent and everything else must build.
+          - httrack-ref: master
+            login-browser: 'OFF'
     steps:
       - uses: actions/checkout@v7
 
@@ -31,6 +36,9 @@ jobs:
             build-essential autoconf automake libtool autoconf-archive \
             zlib1g-dev libssl-dev libbrotli-dev libzstd-dev \
             cmake pkg-config qt6-base-dev
+          if [ "${{ matrix.login-browser }}" = ON ]; then
+            sudo apt-get install -y --no-install-recommends qt6-webengine-dev
+          fi
 
       - name: Build libhttrack ${{ matrix.httrack-ref }} into a private prefix
         run: |
@@ -49,8 +57,12 @@ jobs:
           set -euo pipefail
           # FindHttrack.cmake prints its header path on stderr.
           PKG_CONFIG_PATH="$INST/lib/pkgconfig" \
-            cmake -S . -B "$RUNNER_TEMP/bld" 2>&1 | tee "$RUNNER_TEMP/cmake.log"
+            cmake -S . -B "$RUNNER_TEMP/bld" -DHTTRAQT_LOGIN_BROWSER=${{ matrix.login-browser }} 2>&1 | tee "$RUNNER_TEMP/cmake.log"
           grep -qF "httrack header directory found: $INST/include/httrack/" "$RUNNER_TEMP/cmake.log"
+          # A missing WebEngine must not pass as an ON build.
+          want="Browser login: on"
+          [ "${{ matrix.login-browser }}" = ON ] || want="Browser login: off"
+          grep -qF "$want" "$RUNNER_TEMP/cmake.log" || { echo "::error::expected '$want'"; exit 1; }
 
       - name: Build
         run: cmake --build "$RUNNER_TEMP/bld" -j"$(nproc)"

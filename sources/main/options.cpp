@@ -772,6 +772,10 @@ QStringList cOptions::engineArguments(int num)
         args << "--cookies-file" << cookiesJar;
     }
 
+    if (!bundleDir.isEmpty()) {
+        args << "--bundle-dir" << bundleDir;
+    }
+
     GetProfile("Sockets", n);
     maxProgressRows = n >= 0 ? n : 8;
 
@@ -1223,6 +1227,10 @@ QString cOptions::cmdArgumentsOptions(int num)
 
     if (oldBuilderValueOk(cookiesJar, 1024)) {
         cmdOpt += "--cookies-file " + quoteCommandArg(cookiesJar) + " ";
+    }
+
+    if (oldBuilderValueOk(bundleDir, 1024)) {
+        cmdOpt += "--bundle-dir " + quoteCommandArg(bundleDir) + " ";
     }
 
     GetProfile("LogType", n);
