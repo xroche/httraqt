@@ -24,7 +24,8 @@ std::optional<QString> copyCookiesIntoProject(const QString &chosen, const QStri
         return std::nullopt;
     }
 
-    if (from.canonicalFilePath() != QFileInfo(jar).canonicalFilePath()) {
+    // A link at the copy's place would let the engine rewrite the file it points to.
+    if (QFileInfo(jar).isSymLink() || from.canonicalFilePath() != QFileInfo(jar).canonicalFilePath()) {
         QDir().mkpath(QFileInfo(jar).absolutePath());
         QFile::remove(jar);
 

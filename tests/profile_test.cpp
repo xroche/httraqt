@@ -897,6 +897,8 @@ static void testOldBuilder(cOptions &o)
         cOptions::prOptions["OtherHeaders"] = QString(bad);
         expectNoArg(o, "3.52.0 cannot send a header with '\"' or a leading '-'", "-%X");
     }
+    o.cookiesJar = "/" + QString(1023, 'j');
+    expectNoArg(o, "3.52.0 aborts on a cookies file of 1024 bytes", "--cookies-file");
     o.cookiesJar = "/" + QString(1022, 'j');
     expect(cmdLine(o).contains("--cookies-file \"/jjj"), "3.52.0 takes a cookies file of 1023 bytes", cmdLine(o));
     o.cookiesJar.clear();

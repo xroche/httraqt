@@ -4,6 +4,7 @@
 #include <cstdio>
 #include <QDir>
 #include <QFile>
+#include <QFileInfo>
 #include <QTemporaryDir>
 #include "cookiesjar.h"
 
@@ -59,6 +60,10 @@ int main()
 
     expect(copyCookiesIntoProject(project + "/./hts-cache/cookies.txt", project) == jar && read(jar) == "two\n",
            "choosing the copy itself keeps it");
+
+    QFile::remove(jar);
+    expect(QFile::link(chosen, jar) && copyCookiesIntoProject(chosen, project) == jar && !QFileInfo(jar).isSymLink()
+           && read(chosen) == "two\n", "a link to the chosen file is replaced by a copy");
 
     expect(!copyCookiesIntoProject(tmp.filePath("absent.txt"), project), "a missing file fails");
     expect(!copyCookiesIntoProject(tmp.path(), project), "a folder fails");
