@@ -121,14 +121,35 @@
       </widget>
      </item>
      <item>
-      <widget class="QLabel" name="labelFromEmail">
+      <layout class="QHBoxLayout" name="layoutFromEmail">
+       <item>
+        <widget class="QLabel" name="labelFromEmail">
+         <property name="text">
+          <string>E-mail address for the From header:</string>
+         </property>
+        </widget>
+       </item>
+       <item>
+        <widget class="QLineEdit" name="editFromEmail">
+        </widget>
+       </item>
+      </layout>
+     </item>
+     <item>
+      <widget class="QLabel" name="labelOtherHeaders">
        <property name="text">
-        <string>E-mail address for the From header:</string>
+        <string>Additional HTTP Headers</string>
        </property>
       </widget>
      </item>
      <item>
-      <widget class="QLineEdit" name="editFromEmail">
+      <widget class="QPlainTextEdit" name="editOtherHeaders">
+       <property name="minimumSize">
+        <size>
+         <width>0</width>
+         <height>50</height>
+        </size>
+       </property>
       </widget>
      </item>
      <item>

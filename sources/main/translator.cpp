@@ -563,6 +563,19 @@ QString cTranslator::engText[] = {
     "Also send the Accept values, header order and Sec-Fetch headers of the browser, and its client hints over HTTPS.", // 517
     "E-mail address for the From header:", // 518
     "Convert links to UTF-8", // 519
+    // 520-531 are WinHTTrack's and WebHTTrack's texts, so the engine catalogs can translate them.
+    "Inline assets as data: URIs (self-contained pages)", // 520
+    "Once the mirror is finished, rewrite every saved page with its stylesheets, scripts, images and fonts embedded, so a page can also be opened on its own.", // 521
+    "Largest inlined asset (bytes):", // 522
+    "An asset above this size keeps an ordinary link; leave blank for the 10485760-byte default.", // 523
+    "Seed the crawl from the site's sitemap", // 524
+    "Read the site's sitemap (robots.txt Sitemap: lines, then /sitemap.xml) and add every URL it lists as a start URL.", // 525
+    "Sitemap address:", // 526
+    "Address of a sitemap to read instead of probing the site; leave blank to probe robots.txt then /sitemap.xml.", // 527
+    "Pause between files:", // 528
+    "Random delay between file downloads, in seconds. Use MIN:MAX for a random range (e.g. 2:8).", // 529
+    "Additional HTTP Headers", // 530
+    "Additional HTTP headers to be sent in each requests", // 531
     ""
 };
 static_assert(std::size(cTranslator::engText) == _ENG_TEXT_END + 1, "one English text per id, plus the empty end marker");

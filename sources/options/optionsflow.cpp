@@ -60,6 +60,8 @@ optionsFlow::optionsFlow(QWidget* parent, Qt::WindowFlags fl)
     flowForm::comboMptcp->addItems(this->parent->translate(_MPTCP_LIST).split("\n"));
     flowForm::checkCheckCert->setToolTip(this->parent->translate(_CHECK_CERT_TIP));
     setOneWordField(*flowForm::editBind);
+    flowForm::editPauseFiles->setToolTip(this->parent->translate(_PAUSE_FILES_TIP));
+    flowForm::editPauseFiles->setValidator(new QRegularExpressionValidator(QRegularExpression("([0-9]{1,5}(\\.[0-9]{0,3})?(:[0-9]{1,5}(\\.[0-9]{0,3})?)?)?"), this));
 
     opts = &(static_cast<OptionsDialog*>(this->parent))->_tabTextInfos;
 
@@ -188,6 +190,12 @@ void optionsFlow::initTextPoints()
     };
     *opts << (trWidgets) {
         flowForm::editBind, -1, "BindAddress", EDITLINE, ""
+    };
+    *opts << (trWidgets) {
+        flowForm::labelPauseFiles, _PAUSE_FILES, "", LABEL, 0
+    };
+    *opts << (trWidgets) {
+        flowForm::editPauseFiles, -1, "PauseFiles", EDITLINE, ""
     };
 }
 

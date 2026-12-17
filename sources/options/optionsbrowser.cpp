@@ -169,6 +169,7 @@ optionsBrowser::optionsBrowser(QWidget* parent, Qt::WindowFlags fl)
 
     browserForm::checkBrowserHeaders->setToolTip(this->parent->translate(_BROWSER_HEADERS_TIP));
     setOneWordField(*browserForm::editFromEmail);
+    browserForm::editOtherHeaders->setToolTip(this->parent->translate(_OTHER_HEADERS_TIP));
 
     opts = &(static_cast<OptionsDialog*>(this->parent))->_tabTextInfos;
 
@@ -221,6 +222,12 @@ void optionsBrowser::initTextPoints()
     };
     *opts << (trWidgets) {
         browserForm::editFromEmail, -1, "FromEmail", EDITLINE, ""
+    };
+    *opts << (trWidgets) {
+        browserForm::labelOtherHeaders, _OTHER_HEADERS, "", LABEL, 0
+    };
+    *opts << (trWidgets) {
+        browserForm::editOtherHeaders, -1, "OtherHeaders", TEXTLINES, ""
     };
 }
 

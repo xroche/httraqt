@@ -21,6 +21,7 @@
 #include <QtGui>
 #include <QSettings>
 #include <QRadioButton>
+#include "includes/textlines.h"
 
 
 #include "../main/includes/httraqt.h"
@@ -211,6 +212,10 @@ void OptionsDialog::getFromGUI()
                 break;
             }
 
+            case TEXTLINES:
+                (*ivec).value = textLines(*(QPlainTextEdit*)(*ivec).wg);
+                break;
+
             case RADIO: // not exists
                 break;
 
@@ -287,6 +292,10 @@ void OptionsDialog::setToGUI()
                 ((QTextEdit*)(*ivec).wg)->setText((*ivec).value.toString());
                 break;
             }
+
+            case TEXTLINES:
+                ((QPlainTextEdit*)(*ivec).wg)->setPlainText((*ivec).value.toString());
+                break;
 
             case BUTTON: {
                 if((*ivec).idTr != -1) {

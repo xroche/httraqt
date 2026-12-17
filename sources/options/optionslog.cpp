@@ -48,6 +48,11 @@ optionsLog::optionsLog(QWidget* parent, Qt::WindowFlags fl)
     logForm::editWarcFile->setMaxLength(255);
     connect(logForm::checkWarc, &QCheckBox::toggled, this, &optionsLog::warcToggled);
     warcToggled(logForm::checkWarc->isChecked());
+    logForm::checkSingleFile->setToolTip(this->parent->translate(_SINGLE_FILE_TIP));
+    logForm::editSingleFileMax->setToolTip(this->parent->translate(_SINGLE_FILE_MAX_TIP));
+    logForm::editSingleFileMax->setValidator(new QRegularExpressionValidator(QRegularExpression("[0-9]{0,18}"), this));
+    connect(logForm::checkSingleFile, &QCheckBox::toggled, this, &optionsLog::singleFileToggled);
+    singleFileToggled(logForm::checkSingleFile->isChecked());
 }
 
 
@@ -58,6 +63,14 @@ void optionsLog::warcToggled(bool on)
     logForm::editWarcFile->setEnabled(on);
     logForm::checkWarcCdx->setEnabled(on);
     logForm::checkWacz->setEnabled(on);
+}
+
+
+// The engine ignores the size without the single-file box.
+void optionsLog::singleFileToggled(bool on)
+{
+    logForm::labelSingleFileMax->setEnabled(on);
+    logForm::editSingleFileMax->setEnabled(on);
 }
 
 
@@ -103,6 +116,15 @@ void optionsLog::initTextPoints()
     };
     *opts << (trWidgets) {
         logForm::checkWacz, _WACZ, "Wacz", CHECKBOX, 0
+    };
+    *opts << (trWidgets) {
+        logForm::checkSingleFile, _SINGLE_FILE, "SingleFile", CHECKBOX, 0
+    };
+    *opts << (trWidgets) {
+        logForm::labelSingleFileMax, _SINGLE_FILE_MAX, "", LABEL, 0
+    };
+    *opts << (trWidgets) {
+        logForm::editSingleFileMax, -1, "SingleFileMaxSize", EDITLINE, ""
     };
 }
 

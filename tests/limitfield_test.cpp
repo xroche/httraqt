@@ -7,6 +7,7 @@
 #include <QLineEdit>
 #include "limitfield.h"
 #include "onewordfield.h"
+#include "textlines.h"
 
 static int failures = 0;
 
@@ -62,6 +63,14 @@ int main(int argc, char **argv)
     }
     if (word.maxLength() != HTS_FROMEMAIL_MAXSIZE - 1) {
         std::printf("FAIL: one-word field length %d\n", word.maxLength());
+        failures++;
+    }
+
+    // A WinHTTrack value shows one header per line and saves back as it was.
+    QPlainTextEdit headers;
+    headers.setPlainText("X-A: 1\r\nX-B: 2");
+    if (headers.toPlainText() != "X-A: 1\nX-B: 2" || textLines(headers) != "X-A: 1\r\nX-B: 2") {
+        std::printf("FAIL: headers box shows \"%s\"\n", qPrintable(headers.toPlainText()));
         failures++;
     }
 

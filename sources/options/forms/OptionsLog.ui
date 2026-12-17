@@ -172,6 +172,23 @@
        </property>
       </widget>
      </item>
+     <item row="10" column="0" colspan="2">
+      <widget class="QCheckBox" name="checkSingleFile">
+       <property name="text">
+        <string>Inline assets as data: URIs (self-contained pages)</string>
+       </property>
+      </widget>
+     </item>
+     <item row="11" column="0">
+      <widget class="QLabel" name="labelSingleFileMax">
+       <property name="text">
+        <string>Largest inlined asset (bytes):</string>
+       </property>
+      </widget>
+     </item>
+     <item row="11" column="1">
+      <widget class="QLineEdit" name="editSingleFileMax"/>
+     </item>
     </layout>
    </item>
    <item>
