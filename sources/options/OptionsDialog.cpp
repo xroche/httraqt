@@ -111,6 +111,23 @@ OptionsDialog::OptionsDialog(QWidget* parent, Qt::WindowFlags fl)
 }
 
 
+void OptionsDialog::fitPages()
+{
+    // Hidden pages do not size the layout, so fit the tallest one.
+    const QMargins m = widgetOptions->layout()->contentsMargins();
+    int fit = widgetOptions->minimumHeight();
+
+    for (int i = 0; i < OPTION_SITES; i++) {
+        fit = qMax(fit, pages[i]->minimumSizeHint().height() + m.top() + m.bottom());
+    }
+
+    widgetOptions->setMaximumHeight(qMax(widgetOptions->maximumHeight(), fit));
+    widgetOptions->setMinimumHeight(fit);
+    setMinimumHeight(qMax(minimumHeight(), layout()->totalMinimumSize().height()));
+    resize(QWidget::size().expandedTo(minimumSize()));
+}
+
+
 OptionsDialog::~OptionsDialog()
 {
     QSettings s(QSettings::UserScope, "KarboSoft", "HTTraQt");
@@ -442,6 +459,9 @@ void OptionsDialog::switchPages(int n)
 
         pages[i]->hide();
     }
+
+    // A page can need more room once shown, for example with a CJK font.
+    fitPages();
 }
 
 

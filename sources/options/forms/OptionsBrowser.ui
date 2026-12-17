@@ -136,6 +136,21 @@
       </layout>
      </item>
      <item>
+      <layout class="QHBoxLayout" name="layoutAcceptLanguage">
+       <item>
+        <widget class="QLabel" name="labelAcceptLanguage">
+         <property name="text">
+          <string>Languages</string>
+         </property>
+        </widget>
+       </item>
+       <item>
+        <widget class="QLineEdit" name="editAcceptLanguage">
+        </widget>
+       </item>
+      </layout>
+     </item>
+     <item>
       <widget class="QLabel" name="labelOtherHeaders">
        <property name="text">
         <string>Additional HTTP Headers</string>
@@ -151,6 +166,21 @@
         </size>
        </property>
       </widget>
+     </item>
+     <item>
+      <layout class="QHBoxLayout" name="layoutDefaultReferer">
+       <item>
+        <widget class="QLabel" name="labelDefaultReferer">
+         <property name="text">
+          <string>Default referer URL</string>
+         </property>
+        </widget>
+       </item>
+       <item>
+        <widget class="QLineEdit" name="editDefaultReferer">
+        </widget>
+       </item>
+      </layout>
      </item>
      <item>
       <widget class="Line" name="line">

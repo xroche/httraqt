@@ -390,6 +390,7 @@ HTTraQt::HTTraQt(QWidget* parent, Qt::WindowFlags flags)
                          "Can't open language file!\nDefault GUI language is english", QMessageBox::Critical);
 
         currentLang = "English";
+        selectedLang = "en";
     }
 
     for (QVector<QAction*>::iterator itL = actLangSelect.begin(); itL != actLangSelect.end(); ++itL) {
@@ -1793,7 +1794,6 @@ bool HTTraQt::readLangDir()
 
                 if (line == "LANGUAGE_ISO") {
                     line = stream.readLine();
-                    selectedLang = line;
                     lines++;
 
                     iconName = lngDirName + "flags/" + line + ".png";
@@ -1803,6 +1803,7 @@ bool HTTraQt::readLangDir()
                     langFiles += (*iL) + ":" + nm;
                     QAction *tmpAction = new QAction(nm, langPrefAct);
                     tmpAction->setCheckable(true);
+                    tmpAction->setData(line);
 
                     if (QFile::exists(iconName) == true) {
                         QFile flIcon(iconName);
@@ -2015,7 +2016,21 @@ bool HTTraQt::getLangTable()
         return (false);
     }
 
-    return loadTranslation(langDir + fileLang);
+    // A failed load leaves the English texts.
+    selectedLang = "en";
+
+    if (loadTranslation(langDir + fileLang) == false) {
+        return false;
+    }
+
+    for (QAction *a : actLangSelect) {
+        if (a->text() == lang) {
+            selectedLang = a->data().toString();
+            break;
+        }
+    }
+
+    return true;
 }
 
 

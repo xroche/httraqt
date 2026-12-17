@@ -187,6 +187,15 @@ QString cOptions::userAgent()
 }
 
 
+QString cOptions::uiAcceptLanguage() const
+{
+    // Some catalogs use a country code, which is not a language tag.
+    static const QMap<QString, QString> tags = {{"cz", "cs"}, {"cs", "zh-CN"}, {"ct", "zh-TW"}, {"jp", "ja"}, {"si", "sl"}, {"ua", "uk"}};
+    const QString tag = tags.value(selectedLang, selectedLang);
+    return tag.isEmpty() || tag == "en" ? tag : tag + ",en";
+}
+
+
 // HTTraQt runs these at 0 with the engine default, so 0 is saved as unset.
 static const QStringList zeroIsUnset = {"MaxAll", "MaxRate", "MaxWait", "MaxTime", "MaxConn", "MaxLinks", "TimeOut", "Retry", "RateOut"};
 
@@ -207,7 +216,7 @@ QList<QPair<QString, QString> > cOptions::profileEntries(bool gl)
 
         if (key == "UserID") {
             v = userAgent();
-        } else if (key == "Proxy") {
+        } else if (key == "Proxy" || key == "AcceptLanguage") {
             v = (*iopt).toString().trimmed();
         } else if ((*iopt).typeId() == QMetaType::QString) {
             v = (*iopt).toString();
@@ -693,7 +702,7 @@ QStringList cOptions::engineArguments(int num)
 {
     static const char actions[] = "wWgY!/i";
     QStringList args;
-    QString url, urllist;
+    QString url, urllist, st;
     int n;
 
     GetProfile("CurrentUrl", url);
@@ -761,8 +770,10 @@ QStringList cOptions::engineArguments(int num)
     GetProfile("Sockets", n);
     maxProgressRows = n >= 0 ? n : 8;
 
-    if (selectedLang.length() > 0) {
-        args << "-%l" << (selectedLang != "en" ? selectedLang + ",en" : selectedLang);
+    GetProfile("AcceptLanguage", st);
+
+    if (st.trimmed().isEmpty() && !uiAcceptLanguage().isEmpty()) {
+        args << "-%l" << uiAcceptLanguage();
     }
 
     if (action == '!') {
@@ -1142,6 +1153,38 @@ QString cOptions::cmdArgumentsOptions(int num)
         }
     }
 
+    GetProfile("DefaultReferer", st);
+
+    if (oldBuilderValueOk(st, HTS_REFERER_MAXSIZE)) {
+        cmdOpt += "-%R " + quoteCommandArg(st) + " ";
+    }
+
+    GetProfile("MaxRetryAfter", st);
+    st = st.trimmed();
+    static const QRegularExpression seconds("^[0-9]+$");
+    bool secondsOk = false;
+
+    if (st.contains(seconds) && st.toInt(&secondsOk) <= HTS_MAX_RETRY_AFTER_LIMIT && secondsOk) {
+        cmdOpt += "--max-retry-after " + st + " ";
+    }
+
+    GetProfile("StripQuery", st);
+
+    if (oldBuilderValueOk(st, HTS_CDLMAXSIZE)) {
+        cmdOpt += "--strip-query " + quoteCommandArg(st) + " ";
+    }
+
+    GetProfile("HostAlias", st);
+    // Like the engine, drop the blanks around ',' and '=' so that each word is one rule.
+    static const QRegularExpression aliasGlue("\\s*([,=])\\s*");
+    static const QRegularExpression blanks("\\s+");
+
+    for (const QString &rule : st.replace(aliasGlue, "\\1").split(blanks, Qt::SkipEmptyParts)) {
+        if (oldBuilderValueOk(rule, HTS_URLMAXSIZE) && hts_host_alias_rule_ok(rule.toUtf8().constData())) {
+            cmdOpt += "--host-alias " + quoteCommandArg(rule) + " ";
+        }
+    }
+
     GetProfile("LogType", n);
 
     if (n == 1) {
@@ -1448,18 +1491,17 @@ QString cOptions::cmdArgumentsOptions(int num)
         cmdOpt += (" -P " + quoteCommandArg(st + ":" + QString::number(n)) + " ");
     }
 
-    // lang iso
-    QString lng_iso = selectedLang;//translate("LANGUAGE_ISO");
+    GetProfile("AcceptLanguage", st);
+    st = st.trimmed();
 
-    if (lng_iso.length() > 0) {
-        if (lng_iso != "en") {
-            lng_iso += ",en";
-        }
-
-        cmdOpt += " -%l " + quoteCommandArg(lng_iso) + " ";
+    if (st.isEmpty()) {
+        st = uiAcceptLanguage();
     }
 
-    // end of lang
+    if (oldBuilderValueOk(st, HTS_LANGISO_MAXSIZE)) {
+        cmdOpt += " -%l " + quoteCommandArg(st) + " ";
+    }
+
     if (choixdeb == '!') {
         cmdOpt += " --testlinks ";
     } else if (choixdeb == 'Y') {
@@ -1569,6 +1611,11 @@ void cOptions::initOptions()
     prOptions[ "MailIndex" ] = 0;
     prOptions[ "Changes" ] = 0;
     prOptions[ "OtherHeaders" ] = "";
+    prOptions[ "AcceptLanguage" ] = "";
+    prOptions[ "DefaultReferer" ] = "";
+    prOptions[ "MaxRetryAfter" ] = "";
+    prOptions[ "StripQuery" ] = "";
+    prOptions[ "HostAlias" ] = "";
     prOptions[ "Wacz" ] = 0;
 
     for (int j = 1; j <= 8; ++j) {
