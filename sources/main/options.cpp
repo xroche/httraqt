@@ -311,7 +311,7 @@ void cOptions::profile_decode(QString &from)
             }
 
             const QString hex = from.mid(i + 1, 2).toLower();
-            const char c = hex == "0d" ? '\r' : hex == "0a" ? '\n' : hex == "09" ? '\t' : 0;
+            const char c = hex == "0d" ? '\r' : hex == "0a" ? '\n' : hex == "09" ? '\t' : hex == "3d" ? '=' : 0;
 
             if (c != 0) {
                 to += QLatin1Char(c);
@@ -805,7 +805,9 @@ static bool oldBuilderValueOk(const QString &st, int maxBytes)
 // Is ST the MIN[:MAX] seconds --pause takes?
 static bool pauseRangeOk(const QString &st)
 {
-    static const QRegularExpression range("^([0-9]+(\\.[0-9]*)?)(:([0-9]+(\\.[0-9]*)?))?$");
+    // At most 3 decimals, because the engine rounds longer ones differently and then refuses the range.
+    static const QRegularExpression range("^([0-9]{1,5}(\\.[0-9]{0,3})?)(:([0-9]{1,5}(\\.[0-9]{0,3})?))?$");
+    static const double maxPauseSeconds = 86400; // the engine's cap
     const QRegularExpressionMatch m = range.match(st);
 
     if (!m.hasMatch()) {
@@ -814,7 +816,15 @@ static bool pauseRangeOk(const QString &st)
 
     const double min = m.captured(1).toDouble();
     const double max = m.captured(4).isEmpty() ? min : m.captured(4).toDouble();
-    return min <= max && max <= 86400;
+    return min <= max && max <= maxPauseSeconds;
+}
+
+
+// Is ST a plain web address the 3.52.0 engine reads as typed? It also reads file: and %XX escapes.
+static bool sitemapUrlOk(const QString &st)
+{
+    static const QRegularExpression webUrl("^(?i)(https?|ftp)://[^\\s\"%]+$");
+    return st.contains(webUrl) && !st.contains("file:", Qt::CaseInsensitive) && oldBuilderValueOk(st, HTS_URLMAXSIZE);
 }
 
 
@@ -1064,10 +1074,10 @@ QString cOptions::cmdArgumentsOptions(int num)
         GetProfile("SingleFileMaxSize", st);
         st = st.trimmed();
         bool ok = false;
-
         static const QRegularExpression digits("^[0-9]+$");
+        const qint64 size = st.toLongLong(&ok);
 
-        if (st.contains(digits) && st.toLongLong(&ok) >= 1 && ok) {
+        if (ok && size >= 1 && st.contains(digits)) {
             cmdOpt += "--single-file-max-size " + st + " ";
         }
     }
@@ -1075,12 +1085,10 @@ QString cOptions::cmdArgumentsOptions(int num)
     GetProfile("Sitemap", n);
 
     if (n == 1) {
-        // A plain web address only: the engine reads file: and %XX escapes in it.
-        static const QRegularExpression webUrl("^(?i)(https?|ftp)://[^\\s\"%]+$");
         GetProfile("SitemapUrl", st);
         st = st.trimmed();
 
-        if (st.contains(webUrl) && !st.contains("file:", Qt::CaseInsensitive) && oldBuilderValueOk(st, HTS_URLMAXSIZE)) {
+        if (sitemapUrlOk(st)) {
             cmdOpt += "--sitemap-url " + quoteCommandArg(st) + " ";
         } else {
             cmdOpt += "--sitemap ";

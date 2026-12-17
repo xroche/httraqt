@@ -34,17 +34,6 @@ bool writeWIniFile(QIODevice &device, const QSettings::SettingsMap &map)
             QString buffer;
             QString val = it.value().toString();
 
-            if (val.length() > 0) {
-                if (val.indexOf("\"") == 0) {
-                    val.remove(0, 1);
-                }
-
-                if (val.lastIndexOf("\"") == val.length() - 1) {
-                    val.remove(val.length() - 1, 1);
-                }
-
-            }
-
             buffer = QString ( "%1=%2\n" ).arg ( it.key(), val );
 
             if ( ! buffer.isEmpty() ) {
@@ -84,17 +73,6 @@ bool readWIniFile(QIODevice &device, QSettings::SettingsMap &map)
             int pos = line.indexOf("=");
             QString key = line.left(pos);
             QString val = line.mid(pos + 1);
-
-            if (val.length() > 0) {
-                if (val.indexOf("\"") == 0) {
-                    val.remove(0, 1);
-                }
-
-                if (val.lastIndexOf("\"") == val.length() - 1) {
-                    val.remove(val.length() - 1, 1);
-                }
-
-            }
 
             if ( ! key.isEmpty() ) {
                 if (val.length() > 0) {

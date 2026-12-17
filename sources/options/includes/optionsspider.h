@@ -40,6 +40,9 @@ class optionsSpider : public QWidget, private Ui::spiderForm
     private:
         void initTextPoints();
 
+    private slots:
+        void sitemapToggled(bool on);
+
     public slots:
         /*$PUBLIC_SLOTS$*/
 

@@ -127,6 +127,11 @@ static void testRoundTrip(cOptions &o)
     expect(cOptions::prOptions.value("OtherHeaders").toString() == "X-A: 1\nX-B: 2", "headers decoded",
            cOptions::prOptions.value("OtherHeaders").toString());
     expect(save(o).contains("OtherHeaders=X-A: 1%0aX-B: 2\n"), "headers saved back", "");
+    // WinHTTrack writes '"' raw and '=' as %3d.
+    load(o, "OtherHeaders=If-None-Match: \"a%3db\"\n");
+    expect(cOptions::prOptions.value("OtherHeaders").toString() == "If-None-Match: \"a=b\"", "quotes and %3d read",
+           cOptions::prOptions.value("OtherHeaders").toString());
+    expect(save(o).contains("OtherHeaders=If-None-Match: \"a=b\"\n"), "quotes saved back", "");
 
     const struct {
         const char *line;
@@ -572,7 +577,7 @@ template<typename Line> static void testPageArgs(cOptions &o, Line line)
     cOptions::prOptions["SingleFile"] = 1;
     l = line();
     expect(l.contains("--single-file ") && l.contains("--single-file-max-size 2048 "), "single file with size", l);
-    for (const char *bad : {"0", "abc", "-5", "1.5"}) {
+    for (const char *bad : {"0", "abc", "-5", "1.5", "+5"}) {
         cOptions::prOptions["SingleFileMaxSize"] = QString(bad);
         l = line();
         expect(l.contains("--single-file ") && !l.contains("--single-file-max-size"), QString("size ") + bad + " dropped", l);
@@ -591,7 +596,8 @@ template<typename Line> static void testPageArgs(cOptions &o, Line line)
         const char *value;
         const char *arg;
     } pauses[] = {{"5", "--pause 5 "}, {" 2:8 ", "--pause 2:8 "}, {"0.5:1.5", "--pause 0.5:1.5 "}, {"86400", "--pause 86400 "},
-        {"8:2", nullptr}, {"86401", nullptr}, {"abc", nullptr}, {"1:", nullptr}, {":", nullptr}};
+        {"1.125:2", "--pause 1.125:2 "},
+        {"8:2", nullptr}, {"86401", nullptr}, {"86400.0000000000072", nullptr}, {"abc", nullptr}, {"1:", nullptr}};
     for (const auto &p : pauses) {
         cOptions::prOptions["PauseFiles"] = QString(p.value);
         l = line().simplified() + ' '; // the engine sends the value untrimmed
@@ -720,6 +726,22 @@ static void testOldBuilder(cOptions &o)
 
     testNetArgs(o, [&o]() -> QString { return cmdLine(o).remove('"'); });
     testPageArgs(o, [&o]() -> QString { return cmdLine(o).remove('"'); });
+    // 3.52.0 reads file: and %XX in the sitemap address, and rounds a 4th pause decimal differently.
+    cOptions::prOptions["Sitemap"] = 1;
+    const QString longUrl = "https://a/" + QString(HTS_URLMAXSIZE, 'x');
+    for (const QString &bad : {QString("/etc/passwd"), QString("https://a/?u=file:b"), QString("https://a/%66ile:b"), QString("https://a/\x01"), longUrl}) {
+        cOptions::prOptions["SitemapUrl"] = QString(bad);
+        expectNoArg(o, qPrintable("3.52.0 probes instead of " + bad.left(40)), "--sitemap-url");
+    }
+    cOptions::prOptions["SitemapUrl"] = QString(" https://a/s.xml ");
+    expect(cmdLine(o).contains("--sitemap-url \"https://a/s.xml\""), "3.52.0 trims the sitemap address", cmdLine(o));
+    for (const char *bad : {"X-A: \"1\"", "-X-A: 1"}) {
+        cOptions::prOptions["OtherHeaders"] = QString(bad);
+        expectNoArg(o, "3.52.0 cannot send a header with '\"' or a leading '-'", "-%X");
+    }
+    cOptions::prOptions["PauseFiles"] = QString("1.1234");
+    expectNoArg(o, "3.52.0 gets at most 3 pause decimals", "--pause");
+    o.initOptions();
     for (const char *key : {"FromEmail", "BindAddress"}) {
         cOptions::prOptions[key] = QString("a\" --zzz \"b");
         expectNoArg(o, "3.52.0 cannot quote a '\"'", "--zzz");

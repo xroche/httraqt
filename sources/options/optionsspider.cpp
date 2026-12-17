@@ -48,12 +48,16 @@ optionsSpider::optionsSpider(QWidget* parent, Qt::WindowFlags fl)
     spiderForm::checkSitemap->setToolTip(this->parent->translate(_SITEMAP_TIP));
     spiderForm::editSitemapUrl->setToolTip(this->parent->translate(_SITEMAP_URL_TIP));
     setOneWordField(*spiderForm::editSitemapUrl, HTS_URLMAXSIZE - 1);
-    auto sitemapToggled = [this](bool on) {
-        spiderForm::labelSitemapUrl->setEnabled(on);
-        spiderForm::editSitemapUrl->setEnabled(on);
-    };
-    connect(spiderForm::checkSitemap, &QCheckBox::toggled, this, sitemapToggled);
+    connect(spiderForm::checkSitemap, &QCheckBox::toggled, this, &optionsSpider::sitemapToggled);
     sitemapToggled(spiderForm::checkSitemap->isChecked());
+}
+
+
+// The engine ignores the address without the sitemap box.
+void optionsSpider::sitemapToggled(bool on)
+{
+    spiderForm::labelSitemapUrl->setEnabled(on);
+    spiderForm::editSitemapUrl->setEnabled(on);
 }
 
 optionsSpider::~optionsSpider()

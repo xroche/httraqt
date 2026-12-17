@@ -146,7 +146,7 @@
       <widget class="QLineEdit" name="editSitemapUrl">
       </widget>
      </item>
-     <item row="12" column="0" colspan="2">
+     <item row="11" column="0" colspan="2">
       <spacer name="verticalSpacer">
        <property name="orientation">
         <enum>Qt::Vertical</enum>

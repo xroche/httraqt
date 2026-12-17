@@ -42,6 +42,7 @@ class optionsLog : public QWidget, private Ui::logForm
 
     private slots:
         void warcToggled(bool on);
+        void singleFileToggled(bool on);
 
     public slots:
         /*$PUBLIC_SLOTS$*/

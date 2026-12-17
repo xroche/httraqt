@@ -61,7 +61,7 @@ optionsFlow::optionsFlow(QWidget* parent, Qt::WindowFlags fl)
     flowForm::checkCheckCert->setToolTip(this->parent->translate(_CHECK_CERT_TIP));
     setOneWordField(*flowForm::editBind);
     flowForm::editPauseFiles->setToolTip(this->parent->translate(_PAUSE_FILES_TIP));
-    flowForm::editPauseFiles->setValidator(new QRegularExpressionValidator(QRegularExpression("[0-9.]{0,20}(:[0-9.]{0,20})?"), this));
+    flowForm::editPauseFiles->setValidator(new QRegularExpressionValidator(QRegularExpression("([0-9]{1,5}(\\.[0-9]{0,3})?(:[0-9]{1,5}(\\.[0-9]{0,3})?)?)?"), this));
 
     opts = &(static_cast<OptionsDialog*>(this->parent))->_tabTextInfos;
 

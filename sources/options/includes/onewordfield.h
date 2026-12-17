@@ -8,7 +8,7 @@
 #include <QRegularExpressionValidator>
 #include <httrack-library.h>
 
-// Limits a field to one word that fits the engine and cannot read as an option, such as a host name or an e-mail address.
+// Limits a field to one word that fits the engine and cannot read as an option, such as a host name, an e-mail address or a URL.
 inline void setOneWordField(QLineEdit &edit, int maxLength = HTS_FROMEMAIL_MAXSIZE - 1)
 {
     edit.setValidator(new QRegularExpressionValidator(QRegularExpression("(?!-)[^\\s\"]*"), &edit));
