@@ -690,6 +690,26 @@ template<typename Line> static void testTextArgs(cOptions &o, Line line)
     cOptions::prOptions["StripQuery"] = QString("sid,utm_source");
     expect(line().contains("--strip-query sid,utm_source "), "strip query", line());
 
+    expect(!line().contains("--accept"), "Automatic rows send no --accept", line());
+    cOptions::prOptions["AcceptImage"] = QString(" image/png ");
+    cOptions::prOptions["AcceptDefault"] = QString("text/html");
+    l = line();
+    expect(l.count("--accept") == 2 && l.contains("--accept image=image/png ") && l.contains("--accept text/html "),
+           "one --accept per row, the kind first", l);
+    cOptions::prOptions["AcceptDefault"] = QString("image=text/html");
+    expect(line().count("--accept") == 1, "the Default row cannot name a kind", line());
+    cOptions::prOptions["AcceptDefault"] = QString("imagex=y");
+    expect(line().contains("--accept imagex=y "), "a word that is not a kind is a Default value", line());
+    cOptions::prOptions["AcceptDefault"] = QString();
+    cOptions::prOptions["AcceptImage"] = QString("a\tb");
+    cOptions::prOptions["AcceptEmbed"] = QString(HTS_ACCEPT_MAXSIZE, 'x');
+    cOptions::prOptions["AcceptFont"] = QString(HTS_ACCEPT_MAXSIZE - 1, 'y');
+    l = line();
+    expect(l.count("--accept") == 1 && l.contains("--accept font=yyy"), "a row with a tab or too long is dropped", l);
+    for (const char *k : {"AcceptImage", "AcceptEmbed", "AcceptFont"}) {
+        cOptions::prOptions[k] = QString();
+    }
+
     cOptions::prOptions["HostAlias"] = QString("www2.example.com,m.example.com=example.com\r\n  old.example.org = example.org \r\nbad/path=example.net\n");
     l = line();
     expect(l.count("--host-alias") == 2 && l.contains("--host-alias www2.example.com,m.example.com=example.com ")

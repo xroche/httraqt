@@ -35,7 +35,8 @@ class optionsBrowser : public QWidget, private Ui::browserForm
     public:
         optionsBrowser(QWidget* parent = 0, Qt::WindowFlags fl = Qt::WindowType::Widget);
         ~optionsBrowser();
-        /*$PUBLIC_FUNCTIONS$*/
+        void setAcceptToGUI();
+        void getAcceptFromGUI();
     private:
         void initTextPoints();
 
@@ -52,10 +53,12 @@ class optionsBrowser : public QWidget, private Ui::browserForm
     protected slots:
         /*$PROTECTED_SLOTS$*/
         void brwserChanged(int n);
+        void editAcceptHeaders();
 
     private:
         QVector<trWidgets>* opts;
         QStringList brws_list[7];
+        QMap<QString, QString> accept; // the Accept rows, saved with the other options
 };
 
 #endif

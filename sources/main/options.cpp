@@ -28,6 +28,7 @@
 #include <htsstrings.h>
 #include "includes/options.h"
 #include "includes/cmdquote.h"
+#include "../options/includes/acceptrows.h"
 #include "version.h"
 
 // init of static object
@@ -1159,6 +1160,29 @@ QString cOptions::cmdArgumentsOptions(int num)
         cmdOpt += "-%R " + quoteCommandArg(st) + " ";
     }
 
+    // One --accept per row. A Default row starting with "kind=" would be filed under that kind.
+    const char *const *kinds = hts_accept_kinds();
+    GetProfile(acceptProfileKey(nullptr), st);
+    st = st.trimmed();
+    bool defaultOk = oldBuilderValueOk(st, HTS_ACCEPT_MAXSIZE);
+
+    for (const char *const *k = kinds; *k != nullptr && defaultOk; k++) {
+        defaultOk = !st.contains('=') || st.section('=', 0, 0) != QLatin1String(*k);
+    }
+
+    if (defaultOk) {
+        cmdOpt += "--accept " + quoteCommandArg(st) + " ";
+    }
+
+    for (const char *const *k = kinds; *k != nullptr; k++) {
+        GetProfile(acceptProfileKey(*k), st);
+        st = st.trimmed();
+
+        if (oldBuilderValueOk(st, HTS_ACCEPT_MAXSIZE)) {
+            cmdOpt += "--accept " + quoteCommandArg(QLatin1String(*k) + "=" + st) + " ";
+        }
+    }
+
     GetProfile("MaxRetryAfter", st);
     st = st.trimmed();
     static const QRegularExpression seconds("^[0-9]+$");
@@ -1613,6 +1637,12 @@ void cOptions::initOptions()
     prOptions[ "OtherHeaders" ] = "";
     prOptions[ "AcceptLanguage" ] = "";
     prOptions[ "DefaultReferer" ] = "";
+    prOptions[ acceptProfileKey(nullptr) ] = "";
+
+    for (const char *const *k = hts_accept_kinds(); *k != nullptr; k++) {
+        prOptions[ acceptProfileKey(*k) ] = "";
+    }
+
     prOptions[ "MaxRetryAfter" ] = "";
     prOptions[ "StripQuery" ] = "";
     prOptions[ "HostAlias" ] = "";

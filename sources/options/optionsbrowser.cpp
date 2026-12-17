@@ -24,6 +24,8 @@
 #include "includes/optionsbrowser.h"
 #include "../main/includes/httraqt.h"
 #include "includes/onewordfield.h"
+#include "includes/AcceptDialog.h"
+#include "includes/acceptrows.h"
 #include "version.h"
 
 
@@ -176,6 +178,9 @@ optionsBrowser::optionsBrowser(QWidget* parent, Qt::WindowFlags fl)
     browserForm::editAcceptLanguage->setPlaceholderText(this->parent->parent->uiAcceptLanguage());
     browserForm::editDefaultReferer->setToolTip(this->parent->translate(_DEFAULT_REFERER_TIP));
     setOneWordField(*browserForm::editDefaultReferer, HTS_REFERER_MAXSIZE - 1);
+    browserForm::buttonAcceptHeaders->setText(this->parent->translate(_ACCEPT_HEADERS));
+    browserForm::buttonAcceptHeaders->setToolTip(this->parent->translate(_ACCEPT_HEADERS_TIP));
+    connect(browserForm::buttonAcceptHeaders, &QPushButton::clicked, this, &optionsBrowser::editAcceptHeaders);
 
     opts = &(static_cast<OptionsDialog*>(this->parent))->_tabTextInfos;
 
@@ -281,3 +286,30 @@ void optionsBrowser::initTextPoints()
 /*$SPECIALIZATION$*/
 
 
+void optionsBrowser::editAcceptHeaders()
+{
+    AcceptDialog dialog(this, accept);
+    dialog.exec();
+}
+
+
+void optionsBrowser::setAcceptToGUI()
+{
+    QString st;
+    accept.clear();
+    parent->GetProfile(acceptProfileKey(nullptr), st);
+    accept[acceptProfileKey(nullptr)] = st;
+
+    for (const char *const *k = hts_accept_kinds(); *k != nullptr; k++) {
+        parent->GetProfile(acceptProfileKey(*k), st);
+        accept[acceptProfileKey(*k)] = st;
+    }
+}
+
+
+void optionsBrowser::getAcceptFromGUI()
+{
+    for (auto i = accept.constBegin(); i != accept.constEnd(); ++i) {
+        parent->SetProfile(i.key(), i.value());
+    }
+}

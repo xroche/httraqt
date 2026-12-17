@@ -1,0 +1,108 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Copyright (C) 2026 Xavier Roche
+
+#include <QComboBox>
+#include <QDialogButtonBox>
+#include <QFormLayout>
+#include <QLabel>
+#include <QLineEdit>
+#include <QVBoxLayout>
+
+#include <httrack-library.h>
+
+#include "../main/includes/translator.h"
+#include "includes/AcceptDialog.h"
+#include "includes/acceptrows.h"
+
+static int kindLabel(const char *kind)
+{
+    static const struct {
+        const char *kind;
+        int label;
+    } labels[] = {{"document", _ACCEPT_DOCUMENT}, {"iframe", _ACCEPT_IFRAME}, {"frame", _ACCEPT_FRAME},
+        {"image", _ACCEPT_IMAGE}, {"style", _ACCEPT_STYLE}, {"script", _ACCEPT_SCRIPT}, {"font", _ACCEPT_FONT},
+        {"audio", _ACCEPT_AUDIO}, {"video", _ACCEPT_VIDEO}, {"object", _ACCEPT_OBJECT}, {"embed", _ACCEPT_EMBED}};
+
+    for (const auto &l : labels) {
+        if (qstrcmp(l.kind, kind) == 0) {
+            return l.label;
+        }
+    }
+
+    return -1;
+}
+
+AcceptDialog::AcceptDialog(QWidget *parent, QMap<QString, QString> &values)
+    : QDialog(parent), values(values)
+{
+    setWindowTitle(cTranslator::translate(_ACCEPT_HEADERS));
+
+    QVBoxLayout *top = new QVBoxLayout(this);
+    QLabel *tip = new QLabel(cTranslator::translate(_ACCEPT_HEADERS_TIP));
+    tip->setWordWrap(true);
+    top->addWidget(tip);
+
+    QFormLayout *form = new QFormLayout;
+    top->addLayout(form);
+
+    kinds << nullptr;
+
+    for (const char *const *k = hts_accept_kinds(); *k != nullptr; k++) {
+        kinds << *k;
+    }
+
+    for (const char *kind : kinds) {
+        QComboBox *row = new QComboBox;
+        row->setEditable(true);
+        row->setInsertPolicy(QComboBox::NoInsert);
+        row->setSizeAdjustPolicy(QComboBox::AdjustToMinimumContentsLengthWithIcon);
+        row->setMinimumContentsLength(48);
+        row->lineEdit()->setMaxLength(HTS_ACCEPT_MAXSIZE - 1);
+        row->addItem(cTranslator::translate(_ACCEPT_AUTO));
+        row->addItems(acceptChoices(kind));
+
+        const QString v = values.value(acceptProfileKey(kind));
+
+        if (v.isEmpty()) {
+            row->setCurrentIndex(0);
+        } else {
+            row->setCurrentText(v);
+        }
+
+        connect(row, &QComboBox::editTextChanged, this, &AcceptDialog::showPresets);
+        const int label = kind != nullptr ? kindLabel(kind) : _ACCEPT_DEFAULT;
+        form->addRow(label >= 0 ? cTranslator::translate(label) : QString::fromLatin1(kind), row);
+        rows << row;
+    }
+
+    QDialogButtonBox *buttons = new QDialogButtonBox(QDialogButtonBox::Ok | QDialogButtonBox::Cancel);
+    connect(buttons, &QDialogButtonBox::accepted, this, &AcceptDialog::onOk);
+    connect(buttons, &QDialogButtonBox::rejected, this, &QDialog::reject);
+    top->addWidget(buttons);
+
+    showPresets();
+}
+
+// Each row's tooltip names the browsers that send its text.
+void AcceptDialog::showPresets()
+{
+    for (int i = 0; i < rows.size(); i++) {
+        QStringList names;
+
+        for (const QString &b : acceptPresetBrowsers(kinds[i], rows[i]->currentText())) {
+            names << (b == "chrome" ? QString("Chrome") : b == "firefox" ? QString("Firefox") : cTranslator::translate(_ACCEPT_LEGACY));
+        }
+
+        rows[i]->setToolTip(rows[i]->currentText() == cTranslator::translate(_ACCEPT_AUTO) ? cTranslator::translate(_ACCEPT_HEADERS_TIP) : names.join(", "));
+    }
+}
+
+void AcceptDialog::onOk()
+{
+    for (int i = 0; i < rows.size(); i++) {
+        const QString t = rows[i]->currentText();
+        values[acceptProfileKey(kinds[i])] = t == cTranslator::translate(_ACCEPT_AUTO) ? QString() : t;
+    }
+
+    accept();
+}

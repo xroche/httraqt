@@ -563,7 +563,7 @@ QString cTranslator::engText[] = {
     "Also send the Accept values, header order and Sec-Fetch headers of the browser, and its client hints over HTTPS.", // 517
     "E-mail address for the From header:", // 518
     "Convert links to UTF-8", // 519
-    // 520-551 are WinHTTrack's and WebHTTrack's texts, so the engine catalogs can translate them.
+    // 520-567 are WinHTTrack's and WebHTTrack's texts, so the engine catalogs can translate them.
     "Inline assets as data: URIs (self-contained pages)", // 520
     "Once the mirror is finished, rewrite every saved page with its stylesheets, scripts, images and fonts embedded, so a page can also be opened on its own.", // 521
     "Largest inlined asset (bytes):", // 522
@@ -596,6 +596,22 @@ QString cTranslator::engText[] = {
     "Comma-separated query keys to drop from the saved-file naming (e.g. sid,utm_source).", // 549
     "Host aliases:", // 550
     "Other hostnames serving this same site, folded onto one, one rule per line (e.g. www2.example.com,m.example.com=example.com).", // 551
+    "Accept headers", // 552
+    "The Accept header sent for each kind of link. Automatic sends what the chosen browser sends.", // 553
+    "Automatic", // 554
+    "Old HTTrack value", // 555
+    "Default", // 556
+    "Pages", // 557
+    "Inline frames", // 558
+    "Frames", // 559
+    "Images", // 560
+    "Style sheets", // 561
+    "Scripts", // 562
+    "Fonts", // 563
+    "Audio", // 564
+    "Video", // 565
+    "Objects", // 566
+    "Embedded content", // 567
     ""
 };
 static_assert(std::size(cTranslator::engText) == _ENG_TEXT_END + 1, "one English text per id, plus the empty end marker");
