@@ -73,10 +73,17 @@ int main()
     expect(!copyCookiesIntoProject(chosen, tmp.filePath("file")), "a project that is a file fails");
 
     // "/hts-cache/cookies.txt" adds 22 bytes.
-    // ASCII, because macOS stores 'é' in three bytes and its paths stop at 1023.
-    expect(copyCookiesIntoProject(chosen, pathOfBytes(tmp.path(), 1001, 'a')).value_or(QString()).toUtf8().size() == 1023,
-           "a 1023-byte copy path is used");
-    const QString tooLong = pathOfBytes(tmp.path(), 1002, QChar(0xe9));
+    // Resolved, because macOS counts its 1023-byte path limit after the /var link.
+    const QString base = QDir(tmp.path()).canonicalPath();
+    const QString fits = pathOfBytes(base, 1001, 'a');
+    const bool fitsOk = copyCookiesIntoProject(chosen, fits).value_or(QString()).toUtf8().size() == 1023;
+    if (!fitsOk) {
+        QFile probe(fits + "/hts-cache/cookies.txt");
+        std::printf("1023-byte copy path: %s (%s)\n", qPrintable(probe.fileName()),
+                    probe.open(QIODevice::WriteOnly) ? "writable" : qPrintable(probe.errorString()));
+    }
+    expect(fitsOk, "a 1023-byte copy path is used");
+    const QString tooLong = pathOfBytes(base, 1002, QChar(0xe9));
     expect(tooLong.size() + 22 < 1024 && !copyCookiesIntoProject(chosen, tooLong), "a copy path of 1024 bytes fails");
 
     QFile::setPermissions(chosen, QFileDevice::Permissions());
