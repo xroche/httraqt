@@ -30,13 +30,13 @@ static QByteArray read(const QString &path)
     return f.open(QIODevice::ReadOnly) ? f.readAll() : QByteArray("<missing>");
 }
 
-// Returns BASE followed by folders, mostly of 'é', so that the path is BYTES long in UTF-8.
-static QString pathOfBytes(const QString &base, int bytes)
+// Returns BASE followed by folders, mostly of FILL, so that the path is BYTES long in UTF-8.
+static QString pathOfBytes(const QString &base, int bytes, QChar fill)
 {
     QString p = base;
 
     while (bytes - p.toUtf8().size() > 202) {
-        p += "/" + QString(100, QChar(0xe9));
+        p += "/" + QString(100, fill);
     }
 
     return p + "/" + QString(bytes - p.toUtf8().size() - 1, 'a');
@@ -73,9 +73,10 @@ int main()
     expect(!copyCookiesIntoProject(chosen, tmp.filePath("file")), "a project that is a file fails");
 
     // "/hts-cache/cookies.txt" adds 22 bytes.
-    expect(copyCookiesIntoProject(chosen, pathOfBytes(tmp.path(), 1001)).value_or(QString()).toUtf8().size() == 1023,
+    // ASCII, because macOS stores 'é' in three bytes and its paths stop at 1023.
+    expect(copyCookiesIntoProject(chosen, pathOfBytes(tmp.path(), 1001, 'a')).value_or(QString()).toUtf8().size() == 1023,
            "a 1023-byte copy path is used");
-    const QString tooLong = pathOfBytes(tmp.path(), 1002);
+    const QString tooLong = pathOfBytes(tmp.path(), 1002, QChar(0xe9));
     expect(tooLong.size() + 22 < 1024 && !copyCookiesIntoProject(chosen, tooLong), "a copy path of 1024 bytes fails");
 
     QFile::setPermissions(chosen, QFileDevice::Permissions());
