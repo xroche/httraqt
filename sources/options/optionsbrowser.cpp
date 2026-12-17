@@ -170,6 +170,12 @@ optionsBrowser::optionsBrowser(QWidget* parent, Qt::WindowFlags fl)
     browserForm::checkBrowserHeaders->setToolTip(this->parent->translate(_BROWSER_HEADERS_TIP));
     setOneWordField(*browserForm::editFromEmail);
     browserForm::editOtherHeaders->setToolTip(this->parent->translate(_OTHER_HEADERS_TIP));
+    browserForm::editAcceptLanguage->setToolTip(this->parent->translate(_ACCEPT_LANGUAGE_TIP));
+    browserForm::editAcceptLanguage->setValidator(new QRegularExpressionValidator(QRegularExpression("(?!-)[^\"]*"), this));
+    browserForm::editAcceptLanguage->setMaxLength(HTS_LANGISO_MAXSIZE - 1);
+    browserForm::editAcceptLanguage->setPlaceholderText(this->parent->parent->uiAcceptLanguage());
+    browserForm::editDefaultReferer->setToolTip(this->parent->translate(_DEFAULT_REFERER_TIP));
+    setOneWordField(*browserForm::editDefaultReferer, HTS_REFERER_MAXSIZE - 1);
 
     opts = &(static_cast<OptionsDialog*>(this->parent))->_tabTextInfos;
 
@@ -228,6 +234,18 @@ void optionsBrowser::initTextPoints()
     };
     *opts << (trWidgets) {
         browserForm::editOtherHeaders, -1, "OtherHeaders", TEXTLINES, ""
+    };
+    *opts << (trWidgets) {
+        browserForm::labelAcceptLanguage, _ACCEPT_LANGUAGE, "", LABEL, 0
+    };
+    *opts << (trWidgets) {
+        browserForm::editAcceptLanguage, -1, "AcceptLanguage", EDITLINE, ""
+    };
+    *opts << (trWidgets) {
+        browserForm::labelDefaultReferer, _DEFAULT_REFERER, "", LABEL, 0
+    };
+    *opts << (trWidgets) {
+        browserForm::editDefaultReferer, -1, "DefaultReferer", EDITLINE, ""
     };
 }
 

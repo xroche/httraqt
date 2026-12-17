@@ -87,6 +87,8 @@ class cOptions
         /// Returns none without a URL, or if the engine cannot read the profile.
         QStringList engineArguments(int num);
 #endif
+        /// Returns the Accept-Language sent when the profile has none: the UI language, then English.
+        QString uiAcceptLanguage() const;
         /// Applies the profile's live options to the mirror running on @p opt.
         void    getOptStruct(httrackp *opt);
 #ifdef HTTRACK_VERSION_NUMBER

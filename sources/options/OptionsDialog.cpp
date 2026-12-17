@@ -99,9 +99,17 @@ OptionsDialog::OptionsDialog(QWidget* parent, Qt::WindowFlags fl)
     QWidget* p[] = {pLinks, pBuild, pRulez, pLimits, pProxy, pExperts, pMime, pFlow, pSpider, pBrowser, pLog};
     memcpy(pages, p, OPTION_SITES * sizeof(QWidget*));
 
+    int fit = widgetOptions->minimumHeight();
+
     for (int i = 0; i < OPTION_SITES; i++) {
         pages[i]->adjustSize();
+        fit = qMax(fit, pages[i]->minimumSizeHint().height());
     }
+
+    // The forms' fixed minimums would let a full page squash its rows.
+    widgetOptions->setMinimumHeight(fit);
+    setMinimumHeight(qMax(minimumHeight(), layout()->totalMinimumSize().height()));
+    resize(QWidget::size().expandedTo(minimumSize()));
 
     update();
 

@@ -21,6 +21,7 @@
 #include "includes/OptionsDialog.h"
 #include "includes/optionsexperts.h"
 #include "../main/includes/httraqt.h"
+#include "includes/onewordfield.h"
 
 
 optionsExperts::optionsExperts(QWidget* parent, Qt::WindowFlags fl)
@@ -52,6 +53,9 @@ optionsExperts::optionsExperts(QWidget* parent, Qt::WindowFlags fl)
     opts = &(static_cast<OptionsDialog*>(this->parent))->_tabTextInfos;
 
     initTextPoints();
+
+    expertsForm::editStripQuery->setToolTip(this->parent->translate(_STRIP_QUERY_TIP));
+    setOneWordField(*expertsForm::editStripQuery, HTS_CDLMAXSIZE - 1);
 }
 
 
@@ -94,6 +98,12 @@ void optionsExperts::initTextPoints()
     };
     *opts << (trWidgets) {
         expertsForm::label1021_2, _DEBUG_MODE, "DebugMode", CHECKBOX, 0
+    };
+    *opts << (trWidgets) {
+        expertsForm::labelStripQuery, _STRIP_QUERY, "", LABEL, 0
+    };
+    *opts << (trWidgets) {
+        expertsForm::editStripQuery, -1, "StripQuery", EDITLINE, ""
     };
 }
 

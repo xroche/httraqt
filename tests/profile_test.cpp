@@ -638,6 +638,50 @@ template<typename Line> static void testPageArgs(cOptions &o, Line line)
     o.initOptions();
 }
 
+// Language, referer, Retry-After cap, query keys and host aliases, as each engine path sends them.
+template<typename Line> static void testTextArgs(cOptions &o, Line line)
+{
+    o.initOptions();
+    o.selectedLang = "fr";
+    QString l = line();
+    expect(l.count("-%l") == 1 && l.contains("-%l fr,en "), "the UI language by default", l);
+    for (const char *f : {"-%R", "--max-retry-after", "--strip-query", "--host-alias"}) {
+        expect(!l.contains(f), "default sends no flag", QString(f) + " in " + l);
+    }
+
+    cOptions::prOptions["AcceptLanguage"] = QString("de, en, *");
+    l = line();
+    expect(l.count("-%l") == 1 && l.contains("-%l de, en, * "), "the profile language wins", l);
+    cOptions::prOptions["AcceptLanguage"] = QString("  ");
+    expect(line().contains("-%l fr,en "), "a blank language is unset", line());
+
+    cOptions::prOptions["DefaultReferer"] = QString("https://example.com/from");
+    expect(line().contains("-%R https://example.com/from "), "referer", line());
+    cOptions::prOptions["DefaultReferer"] = QString("-x");
+    expect(!line().contains("-%R"), "a referer starting with '-' is dropped", line());
+
+    const struct {
+        const char *value;
+        const char *arg;
+    } waits[] = {{"0", "--max-retry-after 0 "}, {" 120 ", "--max-retry-after 120 "}, {"3600", "--max-retry-after 3600 "},
+        {"3601", nullptr}, {"-1", nullptr}, {"abc", nullptr}, {"1.5", nullptr}};
+    for (const auto &w : waits) {
+        cOptions::prOptions["MaxRetryAfter"] = QString(w.value);
+        l = line();
+        expect(w.arg != nullptr ? l.contains(w.arg) : !l.contains("--max-retry-after"), QString("Retry-After '") + w.value + "'", l);
+    }
+
+    cOptions::prOptions["StripQuery"] = QString("sid,utm_source");
+    expect(line().contains("--strip-query sid,utm_source "), "strip query", line());
+
+    cOptions::prOptions["HostAlias"] = QString("www2.example.com,m.example.com=example.com\r\n  old.example.org = example.org \r\nbad/path=example.net\n");
+    l = line();
+    expect(l.count("--host-alias") == 2 && l.contains("--host-alias www2.example.com,m.example.com=example.com ")
+           && l.contains("--host-alias old.example.org=example.org "), "one --host-alias per valid rule", l);
+
+    o.initOptions();
+}
+
 #ifdef HTTRACK_VERSION_NUMBER
 static QStringList engineArgs(cOptions &o, int action)
 {
@@ -722,6 +766,7 @@ static void testEngineArgs(cOptions &o)
     testNetArgs(o, [&o]() -> QString { return engineArgs(o, 0).join(' ') + ' '; });
     testPageArgs(o, [&o]() -> QString { return engineArgs(o, 0).join(' ') + ' '; });
     testBoxArgs(o, [&o]() -> QString { return engineArgs(o, 0).join(' ') + ' '; });
+    testTextArgs(o, [&o]() -> QString { return engineArgs(o, 0).join(' ') + ' '; });
 
     cOptions::prOptions["CurrentUrl"] = QString(" ");
     expect(o.engineArguments(0).isEmpty() && o.cmdArgumentsOptions(0).isEmpty(), "no URL", "");
@@ -755,6 +800,7 @@ static void testOldBuilder(cOptions &o)
     testNetArgs(o, [&o]() -> QString { return cmdLine(o).remove('"'); });
     testPageArgs(o, [&o]() -> QString { return cmdLine(o).remove('"'); });
     testBoxArgs(o, [&o]() -> QString { return cmdLine(o).remove('"'); });
+    testTextArgs(o, [&o]() -> QString { return cmdLine(o).remove('"'); });
     // 3.52.0 reads file: and %XX in the sitemap address, and rounds a 4th pause decimal differently.
     cOptions::prOptions["Sitemap"] = 1;
     const QString longUrl = "https://a/" + QString(HTS_URLMAXSIZE, 'x');

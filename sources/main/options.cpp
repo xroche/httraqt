@@ -187,6 +187,12 @@ QString cOptions::userAgent()
 }
 
 
+QString cOptions::uiAcceptLanguage() const
+{
+    return selectedLang.isEmpty() || selectedLang == "en" ? selectedLang : selectedLang + ",en";
+}
+
+
 // HTTraQt runs these at 0 with the engine default, so 0 is saved as unset.
 static const QStringList zeroIsUnset = {"MaxAll", "MaxRate", "MaxWait", "MaxTime", "MaxConn", "MaxLinks", "TimeOut", "Retry", "RateOut"};
 
@@ -693,7 +699,7 @@ QStringList cOptions::engineArguments(int num)
 {
     static const char actions[] = "wWgY!/i";
     QStringList args;
-    QString url, urllist;
+    QString url, urllist, st;
     int n;
 
     GetProfile("CurrentUrl", url);
@@ -761,8 +767,10 @@ QStringList cOptions::engineArguments(int num)
     GetProfile("Sockets", n);
     maxProgressRows = n >= 0 ? n : 8;
 
-    if (selectedLang.length() > 0) {
-        args << "-%l" << (selectedLang != "en" ? selectedLang + ",en" : selectedLang);
+    GetProfile("AcceptLanguage", st);
+
+    if (st.trimmed().isEmpty() && !uiAcceptLanguage().isEmpty()) {
+        args << "-%l" << uiAcceptLanguage();
     }
 
     if (action == '!') {
@@ -1142,6 +1150,37 @@ QString cOptions::cmdArgumentsOptions(int num)
         }
     }
 
+    GetProfile("DefaultReferer", st);
+
+    if (oldBuilderValueOk(st, HTS_REFERER_MAXSIZE)) {
+        cmdOpt += "-%R " + quoteCommandArg(st) + " ";
+    }
+
+    GetProfile("MaxRetryAfter", st);
+    st = st.trimmed();
+    static const QRegularExpression seconds("^[0-9]{1,4}$");
+
+    if (st.contains(seconds) && st.toInt() <= HTS_MAX_RETRY_AFTER_LIMIT) {
+        cmdOpt += "--max-retry-after " + st + " ";
+    }
+
+    GetProfile("StripQuery", st);
+
+    if (oldBuilderValueOk(st, HTS_CDLMAXSIZE)) {
+        cmdOpt += "--strip-query " + quoteCommandArg(st) + " ";
+    }
+
+    GetProfile("HostAlias", st);
+    // One rule per word, the blanks around ',' and '=' joining it as the engine does.
+    static const QRegularExpression aliasGlue("\\s*([,=])\\s*");
+    static const QRegularExpression blanks("\\s+");
+
+    for (const QString &rule : st.replace(aliasGlue, "\\1").split(blanks, Qt::SkipEmptyParts)) {
+        if (oldBuilderValueOk(rule, HTS_URLMAXSIZE) && hts_host_alias_rule_ok(rule.toUtf8().constData())) {
+            cmdOpt += "--host-alias " + quoteCommandArg(rule) + " ";
+        }
+    }
+
     GetProfile("LogType", n);
 
     if (n == 1) {
@@ -1448,18 +1487,17 @@ QString cOptions::cmdArgumentsOptions(int num)
         cmdOpt += (" -P " + quoteCommandArg(st + ":" + QString::number(n)) + " ");
     }
 
-    // lang iso
-    QString lng_iso = selectedLang;//translate("LANGUAGE_ISO");
+    GetProfile("AcceptLanguage", st);
+    st = st.trimmed();
 
-    if (lng_iso.length() > 0) {
-        if (lng_iso != "en") {
-            lng_iso += ",en";
-        }
-
-        cmdOpt += " -%l " + quoteCommandArg(lng_iso) + " ";
+    if (st.isEmpty()) {
+        st = uiAcceptLanguage();
     }
 
-    // end of lang
+    if (oldBuilderValueOk(st, HTS_LANGISO_MAXSIZE)) {
+        cmdOpt += " -%l " + quoteCommandArg(st) + " ";
+    }
+
     if (choixdeb == '!') {
         cmdOpt += " --testlinks ";
     } else if (choixdeb == 'Y') {
@@ -1569,6 +1607,11 @@ void cOptions::initOptions()
     prOptions[ "MailIndex" ] = 0;
     prOptions[ "Changes" ] = 0;
     prOptions[ "OtherHeaders" ] = "";
+    prOptions[ "AcceptLanguage" ] = "";
+    prOptions[ "DefaultReferer" ] = "";
+    prOptions[ "MaxRetryAfter" ] = "";
+    prOptions[ "StripQuery" ] = "";
+    prOptions[ "HostAlias" ] = "";
     prOptions[ "Wacz" ] = 0;
 
     for (int j = 1; j <= 8; ++j) {

@@ -563,7 +563,7 @@ QString cTranslator::engText[] = {
     "Also send the Accept values, header order and Sec-Fetch headers of the browser, and its client hints over HTTPS.", // 517
     "E-mail address for the From header:", // 518
     "Convert links to UTF-8", // 519
-    // 520-541 are WinHTTrack's and WebHTTrack's texts, so the engine catalogs can translate them.
+    // 520-551 are WinHTTrack's and WebHTTrack's texts, so the engine catalogs can translate them.
     "Inline assets as data: URIs (self-contained pages)", // 520
     "Once the mirror is finished, rewrite every saved page with its stylesheets, scripts, images and fonts embedded, so a page can also be opened on its own.", // 521
     "Largest inlined asset (bytes):", // 522
@@ -586,6 +586,16 @@ QString cTranslator::engText[] = {
     "Build a complete RFC822 mail (MHT/EML) archive of the mirror", // 539
     "Report what changed since the previous mirror", // 540
     "Also write hts-changes.json listing what this crawl left new, changed, unchanged and gone compared to the previous mirror.", // 541
+    "Languages", // 542
+    "Languages accepted by the browser", // 543
+    "Default referer URL", // 544
+    "HTTP referer to be sent for initial URLs", // 545
+    "Max Retry-After(s)", // 546
+    "Longest delay to obey when a server sends a Retry-After header. Use 0 to retry without waiting.", // 547
+    "Strip query keys:", // 548
+    "Comma-separated query keys to drop from the saved-file naming (e.g. sid,utm_source).", // 549
+    "Host aliases:", // 550
+    "Other hostnames serving this same site, folded onto one, one rule per line (e.g. www2.example.com,m.example.com=example.com).", // 551
     ""
 };
 static_assert(std::size(cTranslator::engText) == _ENG_TEXT_END + 1, "one English text per id, plus the empty end marker");

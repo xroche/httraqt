@@ -48,6 +48,7 @@ optionsSpider::optionsSpider(QWidget* parent, Qt::WindowFlags fl)
     spiderForm::checkSitemap->setToolTip(this->parent->translate(_SITEMAP_TIP));
     spiderForm::editSitemapUrl->setToolTip(this->parent->translate(_SITEMAP_URL_TIP));
     setOneWordField(*spiderForm::editSitemapUrl, HTS_URLMAXSIZE - 1);
+    spiderForm::editHostAlias->setToolTip(this->parent->translate(_HOST_ALIAS_TIP));
     connect(spiderForm::checkSitemap, &QCheckBox::toggled, this, &optionsSpider::sitemapToggled);
     sitemapToggled(spiderForm::checkSitemap->isChecked());
 }
@@ -105,6 +106,12 @@ void optionsSpider::initTextPoints()
     };
     *opts << (trWidgets) {
         spiderForm::editSitemapUrl, -1, "SitemapUrl", EDITLINE, ""
+    };
+    *opts << (trWidgets) {
+        spiderForm::labelHostAlias, _HOST_ALIAS, "", LABEL, 0
+    };
+    *opts << (trWidgets) {
+        spiderForm::editHostAlias, -1, "HostAlias", TEXTLINES, ""
     };
 }
 
