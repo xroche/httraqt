@@ -205,6 +205,24 @@
       </widget>
      </item>
      <item>
+      <widget class="QCheckBox" name="checkSingleFile">
+       <property name="text">
+        <string>Inline assets as data: URIs (self-contained pages)</string>
+       </property>
+      </widget>
+     </item>
+     <item>
+      <widget class="QLabel" name="labelSingleFileMax">
+       <property name="text">
+        <string>Largest inlined asset (bytes):</string>
+       </property>
+      </widget>
+     </item>
+     <item>
+      <widget class="QLineEdit" name="editSingleFileMax">
+      </widget>
+     </item>
+     <item>
       <spacer name="verticalSpacer">
        <property name="orientation">
         <enum>Qt::Vertical</enum>

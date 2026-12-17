@@ -802,6 +802,22 @@ static bool oldBuilderValueOk(const QString &st, int maxBytes)
 }
 
 
+// Is ST the MIN[:MAX] seconds --pause takes?
+static bool pauseRangeOk(const QString &st)
+{
+    static const QRegularExpression range("^([0-9]+(\\.[0-9]*)?)(:([0-9]+(\\.[0-9]*)?))?$");
+    const QRegularExpressionMatch m = range.match(st);
+
+    if (!m.hasMatch()) {
+        return false;
+    }
+
+    const double min = m.captured(1).toDouble();
+    const double max = m.captured(4).isEmpty() ? min : m.captured(4).toDouble();
+    return min <= max && max <= 86400;
+}
+
+
 QString cOptions::cmdArgumentsOptions(int num)
 {
     QString st;
@@ -1039,6 +1055,53 @@ QString cOptions::cmdArgumentsOptions(int num)
 
     if (oldBuilderValueOk(st, HTS_BINDHOST_MAXSIZE)) {
         cmdOpt += "--bind " + quoteCommandArg(st) + " ";
+    }
+
+    GetProfile("SingleFile", n);
+
+    if (n == 1) {
+        cmdOpt += "--single-file ";
+        GetProfile("SingleFileMaxSize", st);
+        st = st.trimmed();
+        bool ok = false;
+
+        static const QRegularExpression digits("^[0-9]+$");
+
+        if (st.contains(digits) && st.toLongLong(&ok) >= 1 && ok) {
+            cmdOpt += "--single-file-max-size " + st + " ";
+        }
+    }
+
+    GetProfile("Sitemap", n);
+
+    if (n == 1) {
+        // A plain web address only: the engine reads file: and %XX escapes in it.
+        static const QRegularExpression webUrl("^(?i)(https?|ftp)://[^\\s\"%]+$");
+        GetProfile("SitemapUrl", st);
+        st = st.trimmed();
+
+        if (st.contains(webUrl) && !st.contains("file:", Qt::CaseInsensitive) && oldBuilderValueOk(st, HTS_URLMAXSIZE)) {
+            cmdOpt += "--sitemap-url " + quoteCommandArg(st) + " ";
+        } else {
+            cmdOpt += "--sitemap ";
+        }
+    }
+
+    GetProfile("PauseFiles", st);
+    st = st.trimmed();
+
+    if (pauseRangeOk(st)) {
+        cmdOpt += "--pause " + st + " ";
+    }
+
+    GetProfile("OtherHeaders", st);
+
+    for (const QString &line : st.split('\n')) {
+        const QString h = line.trimmed();
+
+        if (oldBuilderValueOk(h, HTS_CDLMAXSIZE)) {
+            cmdOpt += "-%X " + quoteCommandArg(h) + " ";
+        }
     }
 
     GetProfile("LogType", n);
@@ -1457,6 +1520,12 @@ void cOptions::initOptions()
     prOptions[ "BindAddress" ] = "";
     prOptions[ "IPVersion" ] = 0;
     prOptions[ "Mptcp" ] = 0;
+    prOptions[ "SingleFile" ] = 0;
+    prOptions[ "SingleFileMaxSize" ] = "";
+    prOptions[ "Sitemap" ] = 0;
+    prOptions[ "SitemapUrl" ] = "";
+    prOptions[ "PauseFiles" ] = "";
+    prOptions[ "OtherHeaders" ] = "";
     prOptions[ "Wacz" ] = 0;
 
     for (int j = 1; j <= 8; ++j) {

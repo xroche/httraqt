@@ -22,6 +22,7 @@
 #include "includes/OptionsDialog.h"
 #include "includes/optionsbuild.h"
 #include "../main/includes/httraqt.h"
+#include <QRegularExpressionValidator>
 
 optionsBuild::optionsBuild(QWidget* parent, Qt::WindowFlags fl)
     : QWidget(parent, fl), Ui::buildForm()
@@ -38,6 +39,16 @@ optionsBuild::optionsBuild(QWidget* parent, Qt::WindowFlags fl)
     opts = &(static_cast<OptionsDialog*>(this->parent))->_tabTextInfos;
 
     initTextPoints();
+
+    buildForm::checkSingleFile->setToolTip(this->parent->translate(_SINGLE_FILE_TIP));
+    buildForm::editSingleFileMax->setToolTip(this->parent->translate(_SINGLE_FILE_MAX_TIP));
+    buildForm::editSingleFileMax->setValidator(new QRegularExpressionValidator(QRegularExpression("[0-9]{0,18}"), this));
+    auto singleFileToggled = [this](bool on) {
+        buildForm::labelSingleFileMax->setEnabled(on);
+        buildForm::editSingleFileMax->setEnabled(on);
+    };
+    connect(buildForm::checkSingleFile, &QCheckBox::toggled, this, singleFileToggled);
+    singleFileToggled(buildForm::checkSingleFile->isChecked());
 
     connect(buildForm::label1209, SIGNAL(clicked()), this, SLOT(callBuildStringDialog()));
 }
@@ -76,6 +87,15 @@ void optionsBuild::initTextPoints()
     };
     *opts << (trWidgets) {
         buildForm::label1045, -1, "Build", COMBOBOX, 0
+    };
+    *opts << (trWidgets) {
+        buildForm::checkSingleFile, _SINGLE_FILE, "SingleFile", CHECKBOX, 0
+    };
+    *opts << (trWidgets) {
+        buildForm::labelSingleFileMax, _SINGLE_FILE_MAX, "", LABEL, 0
+    };
+    *opts << (trWidgets) {
+        buildForm::editSingleFileMax, -1, "SingleFileMaxSize", EDITLINE, ""
     };
 }
 

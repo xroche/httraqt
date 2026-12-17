@@ -123,6 +123,11 @@ static void expectMaxsite(cOptions &o, const char *what, qint64 expected)
 // Byte limits must come back exact after load, save and on the command line.
 static void testRoundTrip(cOptions &o)
 {
+    load(o, "OtherHeaders=X-A: 1%0aX-B: 2\n");
+    expect(cOptions::prOptions.value("OtherHeaders").toString() == "X-A: 1\nX-B: 2", "headers decoded",
+           cOptions::prOptions.value("OtherHeaders").toString());
+    expect(save(o).contains("OtherHeaders=X-A: 1%0aX-B: 2\n"), "headers saved back", "");
+
     const struct {
         const char *line;
         const char *arg;
@@ -552,6 +557,54 @@ template<typename Line> static void testNetArgs(cOptions &o, Line line)
     o.initOptions();
 }
 
+// Single-file, sitemap, pause and header values, as each engine path sends them.
+template<typename Line> static void testPageArgs(cOptions &o, Line line)
+{
+    QString l = line();
+    for (const char *f : {"--single-file", "--sitemap", "--pause", "-%X"}) {
+        expect(!l.contains(f), "default sends no flag", QString(f) + " in " + l);
+    }
+
+    cOptions::prOptions["SingleFileMaxSize"] = QString(" 2048 ");
+    cOptions::prOptions["SitemapUrl"] = QString("https://example.com/s.xml");
+    expect(!line().contains("--single-file") && !line().contains("--sitemap"), "a cleared box sends no value", line());
+
+    cOptions::prOptions["SingleFile"] = 1;
+    l = line();
+    expect(l.contains("--single-file ") && l.contains("--single-file-max-size 2048 "), "single file with size", l);
+    for (const char *bad : {"0", "abc", "-5", "1.5"}) {
+        cOptions::prOptions["SingleFileMaxSize"] = QString(bad);
+        l = line();
+        expect(l.contains("--single-file ") && !l.contains("--single-file-max-size"), QString("size ") + bad + " dropped", l);
+    }
+
+    cOptions::prOptions["Sitemap"] = 1;
+    l = line();
+    expect(l.contains("--sitemap-url https://example.com/s.xml ") && !l.contains("--sitemap "), "sitemap address", l);
+    for (const char *bad : {"", " ", "file:///etc/passwd", "-x"}) {
+        cOptions::prOptions["SitemapUrl"] = QString(bad);
+        l = line();
+        expect(l.contains("--sitemap ") && !l.contains("--sitemap-url"), QString("sitemap address '") + bad + "' probes", l);
+    }
+
+    const struct {
+        const char *value;
+        const char *arg;
+    } pauses[] = {{"5", "--pause 5 "}, {" 2:8 ", "--pause 2:8 "}, {"0.5:1.5", "--pause 0.5:1.5 "}, {"86400", "--pause 86400 "},
+        {"8:2", nullptr}, {"86401", nullptr}, {"abc", nullptr}, {"1:", nullptr}, {":", nullptr}};
+    for (const auto &p : pauses) {
+        cOptions::prOptions["PauseFiles"] = QString(p.value);
+        l = line().simplified() + ' '; // the engine sends the value untrimmed
+        expect(p.arg != nullptr ? l.contains(p.arg) : !l.contains("--pause"), QString("pause '") + p.value + "'", l);
+    }
+
+    cOptions::prOptions["OtherHeaders"] = QString("X-A: 1\r\n\n  X-B: 2 \n");
+    l = line();
+    expect(l.count("-%X") == 2 && l.contains("-%X X-A: 1 -%X X-B: 2 "), "one -%X per non-blank line", l);
+
+    o.initOptions();
+}
+
 #ifdef HTTRACK_VERSION_NUMBER
 static QStringList engineArgs(cOptions &o, int action)
 {
@@ -634,6 +687,7 @@ static void testEngineArgs(cOptions &o)
 
     testWarcArgs(o, [&o]() -> QString { return engineArgs(o, 0).join(' ') + ' '; });
     testNetArgs(o, [&o]() -> QString { return engineArgs(o, 0).join(' ') + ' '; });
+    testPageArgs(o, [&o]() -> QString { return engineArgs(o, 0).join(' ') + ' '; });
 
     cOptions::prOptions["CurrentUrl"] = QString(" ");
     expect(o.engineArguments(0).isEmpty() && o.cmdArgumentsOptions(0).isEmpty(), "no URL", "");
@@ -665,6 +719,7 @@ static void testOldBuilder(cOptions &o)
     expectNoArg(o, "3.52.0 cannot quote a '\"' in the WARC name", "--wacz");
 
     testNetArgs(o, [&o]() -> QString { return cmdLine(o).remove('"'); });
+    testPageArgs(o, [&o]() -> QString { return cmdLine(o).remove('"'); });
     for (const char *key : {"FromEmail", "BindAddress"}) {
         cOptions::prOptions[key] = QString("a\" --zzz \"b");
         expectNoArg(o, "3.52.0 cannot quote a '\"'", "--zzz");

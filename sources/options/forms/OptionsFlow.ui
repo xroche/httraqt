@@ -354,6 +354,17 @@
       <widget class="QLineEdit" name="editBind">
       </widget>
      </item>
+     <item row="12" column="0">
+      <widget class="QLabel" name="labelPauseFiles">
+       <property name="text">
+        <string>Pause between files:</string>
+       </property>
+      </widget>
+     </item>
+     <item row="12" column="1" colspan="3">
+      <widget class="QLineEdit" name="editPauseFiles">
+      </widget>
+     </item>
     </layout>
    </item>
    <item row="2" column="0">

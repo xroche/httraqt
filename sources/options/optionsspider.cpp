@@ -21,6 +21,7 @@
 #include "includes/OptionsDialog.h"
 #include "includes/optionsspider.h"
 #include "../main/includes/httraqt.h"
+#include "includes/onewordfield.h"
 
 optionsSpider::optionsSpider(QWidget* parent, Qt::WindowFlags fl)
     : QWidget(parent, fl), Ui::spiderForm()
@@ -43,6 +44,16 @@ optionsSpider::optionsSpider(QWidget* parent, Qt::WindowFlags fl)
     opts = &(static_cast<OptionsDialog*>(this->parent))->_tabTextInfos;
 
     initTextPoints();
+
+    spiderForm::checkSitemap->setToolTip(this->parent->translate(_SITEMAP_TIP));
+    spiderForm::editSitemapUrl->setToolTip(this->parent->translate(_SITEMAP_URL_TIP));
+    setOneWordField(*spiderForm::editSitemapUrl, HTS_URLMAXSIZE - 1);
+    auto sitemapToggled = [this](bool on) {
+        spiderForm::labelSitemapUrl->setEnabled(on);
+        spiderForm::editSitemapUrl->setEnabled(on);
+    };
+    connect(spiderForm::checkSitemap, &QCheckBox::toggled, this, sitemapToggled);
+    sitemapToggled(spiderForm::checkSitemap->isChecked());
 }
 
 optionsSpider::~optionsSpider()
@@ -81,6 +92,15 @@ void optionsSpider::initTextPoints()
     };
     *opts << (trWidgets) {
         spiderForm::label1033_2, -1, "FollowRobotsTxt", COMBOBOX,  0
+    };
+    *opts << (trWidgets) {
+        spiderForm::checkSitemap, _SITEMAP, "Sitemap", CHECKBOX, 0
+    };
+    *opts << (trWidgets) {
+        spiderForm::labelSitemapUrl, _SITEMAP_URL, "", LABEL, 0
+    };
+    *opts << (trWidgets) {
+        spiderForm::editSitemapUrl, -1, "SitemapUrl", EDITLINE, ""
     };
 }
 

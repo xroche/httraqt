@@ -129,6 +129,24 @@
       </widget>
      </item>
      <item row="9" column="0" colspan="2">
+      <widget class="QCheckBox" name="checkSitemap">
+       <property name="text">
+        <string>Seed the crawl from the site's sitemap</string>
+       </property>
+      </widget>
+     </item>
+     <item row="10" column="0">
+      <widget class="QLabel" name="labelSitemapUrl">
+       <property name="text">
+        <string>Sitemap address:</string>
+       </property>
+      </widget>
+     </item>
+     <item row="10" column="1">
+      <widget class="QLineEdit" name="editSitemapUrl">
+      </widget>
+     </item>
+     <item row="12" column="0" colspan="2">
       <spacer name="verticalSpacer">
        <property name="orientation">
         <enum>Qt::Vertical</enum>

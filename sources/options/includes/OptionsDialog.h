@@ -29,7 +29,7 @@ struct trWidgets {
     QWidget*  wg;
     short     idTr; // for translations
     QString   idString;
-    short     wtype; // EDITLINE, TEXTEDIT, CHECKBOX, LABEL, RADIO, COMBOBOX
+    short     wtype; // EDITLINE, TEXTEDIT, TEXTLINES, CHECKBOX, LABEL, RADIO, COMBOBOX
     //     short     opttype; // bool, num or string
     //     short     dummy;
     QVariant  value; // value or wrap length for GUI
@@ -70,6 +70,7 @@ struct trWidgets {
 #define BUTTON   6
 #define EDITLINE 7
 #define TEXTEDIT 8
+#define TEXTLINES 9 // a QPlainTextEdit that keeps its line breaks
 
 
 class optionsBuild;
