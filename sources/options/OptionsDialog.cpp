@@ -107,8 +107,6 @@ OptionsDialog::OptionsDialog(QWidget* parent, Qt::WindowFlags fl)
 
     setToGUI();
 
-    fitPages();
-
     emit switchPages(0);
 }
 
@@ -462,7 +460,7 @@ void OptionsDialog::switchPages(int n)
         pages[i]->hide();
     }
 
-    // A shown page can need more room, for example with a CJK fallback font.
+    // A page can need more room once shown, for example with a CJK font.
     fitPages();
 }
 

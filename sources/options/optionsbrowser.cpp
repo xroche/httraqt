@@ -171,7 +171,7 @@ optionsBrowser::optionsBrowser(QWidget* parent, Qt::WindowFlags fl)
     setOneWordField(*browserForm::editFromEmail);
     browserForm::editOtherHeaders->setToolTip(this->parent->translate(_OTHER_HEADERS_TIP));
     browserForm::editAcceptLanguage->setToolTip(this->parent->translate(_ACCEPT_LANGUAGE_TIP));
-    browserForm::editAcceptLanguage->setValidator(new QRegularExpressionValidator(QRegularExpression("(?!-)[^\"]*"), this));
+    browserForm::editAcceptLanguage->setValidator(new QRegularExpressionValidator(QRegularExpression("(?!\\s*-)[^\"]*"), this));
     browserForm::editAcceptLanguage->setMaxLength(HTS_LANGISO_MAXSIZE - 1);
     browserForm::editAcceptLanguage->setPlaceholderText(this->parent->parent->uiAcceptLanguage());
     browserForm::editDefaultReferer->setToolTip(this->parent->translate(_DEFAULT_REFERER_TIP));
