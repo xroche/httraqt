@@ -638,7 +638,7 @@ template<typename Line> static void testPageArgs(cOptions &o, Line line)
     o.initOptions();
 }
 
-// Language, referer, Retry-After cap, query keys and host aliases, as each engine path sends them.
+// Each engine path sends the language, referer, Retry-After cap, query keys and host aliases.
 template<typename Line> static void testTextArgs(cOptions &o, Line line)
 {
     o.initOptions();
@@ -654,6 +654,10 @@ template<typename Line> static void testTextArgs(cOptions &o, Line line)
     expect(l.count("-%l") == 1 && l.contains("-%l de, en, * "), "the profile language wins", l);
     cOptions::prOptions["AcceptLanguage"] = QString("  ");
     expect(line().contains("-%l fr,en "), "a blank language is unset", line());
+    cOptions::prOptions["AcceptLanguage"] = QString();
+    o.selectedLang = "";
+    expect(!line().contains("-%l"), "no UI language sends none", line());
+    o.selectedLang = "fr";
 
     cOptions::prOptions["DefaultReferer"] = QString("https://example.com/from");
     expect(line().contains("-%R https://example.com/from "), "referer", line());
@@ -664,7 +668,8 @@ template<typename Line> static void testTextArgs(cOptions &o, Line line)
         const char *value;
         const char *arg;
     } waits[] = {{"0", "--max-retry-after 0 "}, {" 120 ", "--max-retry-after 120 "}, {"3600", "--max-retry-after 3600 "},
-        {"3601", nullptr}, {"-1", nullptr}, {"abc", nullptr}, {"1.5", nullptr}};
+        {"00007", "--max-retry-after 00007 "},
+        {"3601", nullptr}, {"99999999999", nullptr}, {"-1", nullptr}, {"abc", nullptr}, {"1.5", nullptr}};
     for (const auto &w : waits) {
         cOptions::prOptions["MaxRetryAfter"] = QString(w.value);
         l = line();
@@ -810,6 +815,19 @@ static void testOldBuilder(cOptions &o)
     }
     cOptions::prOptions["SitemapUrl"] = QString(" https://a/s.xml ");
     expect(cmdLine(o).contains("--sitemap-url \"https://a/s.xml\""), "3.52.0 trims the sitemap address", cmdLine(o));
+    const QString longValue(HTS_CDLMAXSIZE, 'x');
+    const struct {
+        const char *key;
+        const char *flag;
+    } texts[] = {{"AcceptLanguage", "-%l"}, {"DefaultReferer", "-%R"}, {"StripQuery", "--strip-query"}, {"HostAlias", "--host-alias"}};
+    for (const auto &t : texts) {
+        for (const QString &bad : {QString("-q"), QString("a\"b=c"), QString(longValue + "=c")}) {
+            o.initOptions();
+            cOptions::prOptions[t.key] = bad;
+            expectNoArg(o, qPrintable(QString("3.52.0 drops a bad ") + t.key), t.flag);
+        }
+    }
+    o.initOptions();
     for (const char *bad : {"X-A: \"1\"", "-X-A: 1"}) {
         cOptions::prOptions["OtherHeaders"] = QString(bad);
         expectNoArg(o, "3.52.0 cannot send a header with '\"' or a leading '-'", "-%X");

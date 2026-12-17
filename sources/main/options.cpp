@@ -1158,9 +1158,10 @@ QString cOptions::cmdArgumentsOptions(int num)
 
     GetProfile("MaxRetryAfter", st);
     st = st.trimmed();
-    static const QRegularExpression seconds("^[0-9]{1,4}$");
+    static const QRegularExpression seconds("^[0-9]+$");
+    bool secondsOk = false;
 
-    if (st.contains(seconds) && st.toInt() <= HTS_MAX_RETRY_AFTER_LIMIT) {
+    if (st.contains(seconds) && st.toInt(&secondsOk) <= HTS_MAX_RETRY_AFTER_LIMIT && secondsOk) {
         cmdOpt += "--max-retry-after " + st + " ";
     }
 
@@ -1171,7 +1172,7 @@ QString cOptions::cmdArgumentsOptions(int num)
     }
 
     GetProfile("HostAlias", st);
-    // One rule per word, the blanks around ',' and '=' joining it as the engine does.
+    // Like the engine, drop the blanks around ',' and '=' so that each word is one rule.
     static const QRegularExpression aliasGlue("\\s*([,=])\\s*");
     static const QRegularExpression blanks("\\s+");
 

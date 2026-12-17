@@ -63,7 +63,7 @@ optionsFlow::optionsFlow(QWidget* parent, Qt::WindowFlags fl)
     flowForm::editPauseFiles->setToolTip(this->parent->translate(_PAUSE_FILES_TIP));
     flowForm::editPauseFiles->setValidator(new QRegularExpressionValidator(QRegularExpression("([0-9]{1,5}(\\.[0-9]{0,3})?(:[0-9]{1,5}(\\.[0-9]{0,3})?)?)?"), this));
     flowForm::editMaxRetryAfter->setToolTip(this->parent->translate(_MAX_RETRY_AFTER_TIP));
-    flowForm::editMaxRetryAfter->setValidator(new QIntValidator(0, HTS_MAX_RETRY_AFTER_LIMIT, this));
+    flowForm::editMaxRetryAfter->setValidator(new QRegularExpressionValidator(QRegularExpression("[0-9]{0,4}"), this));
     flowForm::editMaxRetryAfter->setPlaceholderText(QString::number(HTS_DEFAULT_MAX_RETRY_AFTER));
 
     opts = &(static_cast<OptionsDialog*>(this->parent))->_tabTextInfos;
