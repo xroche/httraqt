@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 # Documentation screenshots: walk the wizard and capture every screen.
-# It runs by hand and does not gate the build.
+# It runs by hand, and on a push that changes it. It never gates a PR.
 name: screenshots
 
 on:
@@ -15,10 +15,6 @@ on:
         description: 'httrack commit, branch or tag to build against'
         required: false
         default: 'master'
-      scale:
-        description: 'Qt scale factor'
-        required: false
-        default: '1'
 
 permissions:
   contents: read
@@ -66,8 +62,7 @@ jobs:
           # The GUI looks for lang/ and help/ beside its binary.
           ln -s "$GITHUB_WORKSPACE/lang" "$GITHUB_WORKSPACE/help" "$RUNNER_TEMP/bld/"
 
-      # The address is on screen and names the mirror folder, so the crawl uses
-      # a presentable host. example.com is reserved for documentation (RFC 2606).
+      # The host is on screen, so use www.example.com (reserved by RFC 2606).
       - name: Serve the demo site as www.example.com on port 80
         run: |
           set -euo pipefail
@@ -77,10 +72,8 @@ jobs:
           sleep 1
           curl -fsS -o /dev/null http://www.example.com/
 
-      # The project folder is on screen, so HOME is a short neutral path with no settings.
+      # The project folder is on screen, so HOME is short and empty.
       - name: Capture
-        env:
-          QT_SCALE_FACTOR: ${{ inputs.scale || '1' }}
         run: |
           set -euo pipefail
           sudo mkdir /home/user
@@ -90,7 +83,6 @@ jobs:
           {
             echo "httraqt=$(git rev-parse HEAD)"
             echo "engine=$ENGINE_SHA"
-            echo "scale=$QT_SCALE_FACTOR"
           } >shots/BUILD.txt
 
       - uses: actions/upload-artifact@v7

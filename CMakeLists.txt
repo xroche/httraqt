@@ -344,14 +344,12 @@ IF(${USE_QT_VERSION} MATCHES "6")
 
     ADD_TEST(NAME asprintf_result COMMAND ${CMAKE_COMMAND} -DSRC=${CMAKE_CURRENT_SOURCE_DIR} -P ${CMAKE_CURRENT_SOURCE_DIR}/tests/asprintf_result.cmake)
 
-    # The app with tools/screenshots/shoot.cpp in place of main.cpp.
     OPTION(HTTRAQT_SCREENSHOTS "Build httraqt-shots, which captures the documentation screenshots." OFF)
     IF(HTTRAQT_SCREENSHOTS)
         SET(SHOTS_SOURCES ${MAIN_SOURCES})
         LIST(REMOVE_ITEM SHOTS_SOURCES ${CMAKE_CURRENT_SOURCE_DIR}/sources/main/main.cpp)
-        ADD_EXECUTABLE(httraqt-shots tools/screenshots/shoot.cpp ${SHOTS_SOURCES} ${OPT_SOURCES}
+        ADD_EXECUTABLE(httraqt-shots EXCLUDE_FROM_ALL tools/screenshots/shoot.cpp ${SHOTS_SOURCES} ${OPT_SOURCES}
             ${APP_HEADERS_MOC} ${APP_FORMS_HEADERS} ${APP_RESOURCES_RCC})
-        TARGET_INCLUDE_DIRECTORIES(httraqt-shots PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/sources/main)
         TARGET_LINK_LIBRARIES(httraqt-shots Qt6::Widgets Httrack::httrack)
     ENDIF()
 ENDIF()

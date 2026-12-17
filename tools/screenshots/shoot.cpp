@@ -17,14 +17,18 @@
 #include <QTabBar>
 #include <QTextEdit>
 #include <QTimer>
-#include "includes/httraqt.h"
-#include "includes/buttonPanel.h"
+#include "httraqt.h"
+#include "buttonPanel.h"
+#include "FinalTab.h"
 #include "version.h"
 
 namespace
 {
+// Wizard pages, as HTTraQt::currentTab and HTTraQt::widgets number them.
+enum Page { Start, NewProject, Options, Confirm, Progress, Final };
+
 struct Step {
-    const char *what;
+    QString what;
     std::function<bool()> ready; // polled until true, then act runs once
     std::function<void()> act;
 };
@@ -34,8 +38,7 @@ QString outDir;
 QString siteUrl;
 std::vector<Step> steps;
 size_t current;
-QElapsedTimer stepClock;
-QStringList saved;
+QElapsedTimer sinceLastStep;
 
 [[noreturn]] void fail(const QString &why)
 {
@@ -68,10 +71,14 @@ QDialog *modal()
     return qobject_cast<QDialog *>(QApplication::activeModalWidget());
 }
 
-// Is a dialog of this class on top?
 bool onTop(const char *cls)
 {
     return modal() != nullptr && qstrcmp(modal()->metaObject()->className(), cls) == 0;
+}
+
+bool onPage(Page p)
+{
+    return app->currentTab == p;
 }
 
 void shoot(QWidget *w, const QString &stem)
@@ -82,7 +89,6 @@ void shoot(QWidget *w, const QString &stem)
         fail("cannot write " + file);
     }
 
-    saved << stem;
     std::printf("shot %s\n", qPrintable(stem));
 }
 
@@ -92,110 +98,131 @@ void clickLater(QAbstractButton *b)
     QTimer::singleShot(0, b, &QAbstractButton::click);
 }
 
-// The page must show for a moment before it is drawn, so layouts settle.
+// Wait 400 ms so layouts settle before the shot.
 bool settled()
 {
-    return stepClock.elapsed() >= 400;
+    return sinceLastStep.elapsed() >= 400;
 }
 
-void add(const char *what, std::function<bool()> ready, std::function<void()> act)
+void add(const QString &what, std::function<bool()> ready, std::function<void()> act)
 {
     steps.push_back({what, std::move(ready), std::move(act)});
 }
 
-// Waits for a dialog of this class on top, then shoots it.
+// Runs act on the next tick.
+void add(const QString &what, std::function<void()> act)
+{
+    add(what, [] { return true; }, std::move(act));
+}
+
 void addDialogShot(const char *cls, const QString &stem)
 {
-    add(cls, [cls] {
-        return onTop(cls) && settled();
-    }, [stem] {
-        shoot(modal(), stem);
-    });
+    add(stem, [cls] { return onTop(cls) && settled(); }, [stem] { shoot(modal(), stem); });
 }
 
 void buildWalk()
 {
-    // Option tabs in OptionsDialog::headers order.
-    static const char *optionTabs[] = {
-        "04_options_links", "05_options_build", "06_options_scan_rules", "07_options_limits",
-        "08_options_proxy", "09_options_experts_only", "10_options_mime_types",
-        "11_options_flow_control", "12_options_spider", "13_options_browser_id",
-        "14_options_log_index_cache"
+    // OptionsDialog tabs in order, with their English names.
+    static const struct {
+        const char *name;
+        const char *stem;
+    } optionTabs[] = {
+        {"Links", "04_options_links"},
+        {"Build", "05_options_build"},
+        {"Scan Rules", "06_options_scan_rules"},
+        {"Limits", "07_options_limits"},
+        {"Proxy", "08_options_proxy"},
+        {"Experts Only", "09_options_experts_only"},
+        {"MIME Types", "10_options_mime_types"},
+        {"Flow Control", "11_options_flow_control"},
+        {"Spider", "12_options_spider"},
+        {"Browser ID", "13_options_browser_id"},
+        {"Log, Index, Cache", "14_options_log_index_cache"},
     };
-    const int browserTab = 9;
+    const int tabCount = int(sizeof(optionTabs) / sizeof(*optionTabs));
 
-    add("start page", settled, [] {
+    add("01_startup", settled, [] {
         shoot(app, "01_startup");
         clickLater(app->buttonsWidget->nextButton);
     });
-    add("project name", [] { return app->currentTab == 1 && settled(); }, [] {
-        QComboBox *name = find<QComboBox>(app->widgets[1], "comboProjName");
-        name->setEditText("Example");
+    add("02_project_name", [] { return onPage(NewProject) && settled(); }, [] {
+        find<QComboBox>(app->widgets[NewProject], "comboProjName")->setEditText("Example");
         shoot(app, "02_project_name");
         clickLater(app->buttonsWidget->nextButton);
     });
-    add("project setup", [] { return app->currentTab == 2 && settled(); }, [] {
-        find<QTextEdit>(app->widgets[2], "textEdit")->setText(siteUrl);
+    add("03_project_setup", [] { return onPage(Options) && settled(); }, [] {
+        find<QTextEdit>(app->widgets[Options], "textEdit")->setText(siteUrl);
         shoot(app, "03_project_setup");
-        clickLater(find<QAbstractButton>(app->widgets[2], "label04")); // Add URL
+        clickLater(find<QAbstractButton>(app->widgets[Options], "label04")); // Add URL
     });
-    add("add URL", [] {
-        return onTop("InsertUrlDialog");
-    }, [] {
-        find<QLineEdit>(modal(), "label1234")->setText(siteUrl);
+    add("type the URL", [] { return onTop("InsertUrlDialog"); }, [] {
+        find<QLineEdit>(modal(), "label1234")->setText(siteUrl); // the address field
     });
     addDialogShot("InsertUrlDialog", "03b_add_url");
-    add("close add URL", [] { return true; }, [] {
+    add("close add URL", [] {
         modal()->reject();
-        clickLater(find<QAbstractButton>(app->widgets[2], "label01")); // Set options
+        clickLater(find<QAbstractButton>(app->widgets[Options], "label01")); // Set options
     });
 
-    for (int i = 0; i < int(sizeof(optionTabs) / sizeof(*optionTabs)); i++) {
-        add("options tab", [] {
-            return onTop("OptionsDialog");
-        }, [i] {
-            find<QTabBar>(modal(), "tabBar")->setCurrentIndex(i);
-        });
-        addDialogShot("OptionsDialog", optionTabs[i]);
+    for (int i = 0; i < tabCount; i++) {
+        add(optionTabs[i].stem, [] { return onTop("OptionsDialog"); }, [i, tabCount] {
+            QTabBar *bar = find<QTabBar>(modal(), "tabBar");
+            QString name = bar->tabText(i);
 
-        if (i == browserTab) {
-            add("accept headers", [] { return true; }, [] {
+            // A new or moved tab would give every later shot the wrong name.
+            if (bar->count() != tabCount || name != optionTabs[i].name) {
+                fail(QString("options tab %1 is \"%2\" of %3, expected \"%4\" of %5")
+                     .arg(i).arg(name).arg(bar->count()).arg(optionTabs[i].name).arg(tabCount));
+            }
+
+            bar->setCurrentIndex(i);
+        });
+        addDialogShot("OptionsDialog", optionTabs[i].stem);
+
+        if (qstrcmp(optionTabs[i].name, "Browser ID") == 0) {
+            add("open accept headers", [] {
                 clickLater(find<QAbstractButton>(modal(), "buttonAcceptHeaders"));
             });
             addDialogShot("AcceptDialog", "13b_options_accept_headers");
-            add("close accept headers", [] { return true; }, [] {
-                modal()->reject();
-            });
+            add("close accept headers", [] { modal()->reject(); });
         }
     }
 
-    add("close options", [] {
-        return onTop("OptionsDialog");
-    }, [] {
+    add("close options", [] { return onTop("OptionsDialog"); }, [] {
         modal()->reject();
         clickLater(app->buttonsWidget->nextButton);
     });
-    add("ready", [] { return app->currentTab == 3 && modal() == nullptr && settled(); }, [] {
+    add("15_ready_to_start", [] { return onPage(Confirm) && settled(); }, [] {
         shoot(app, "15_ready_to_start");
         clickLater(app->buttonsWidget->nextButton);
     });
-    // Five seconds into the slow demo crawl, the counters have moved.
-    add("progress", [] {
-        if (app->currentTab == 5) {
+    // The counters need a few seconds to move.
+    add("16_mirror_progress", [] {
+        if (onPage(Final)) {
             fail("the mirror ended before the progress shot");
         }
 
-        return app->currentTab == 4 && stepClock.elapsed() >= 5000;
+        return onPage(Progress) && sinceLastStep.elapsed() >= 5000;
     }, [] {
         shoot(app, "16_mirror_progress");
     });
-    add("finished", [] { return app->currentTab == 5 && settled(); }, [] {
+    add("wait for the end", [] { return onPage(Final); }, [] {});
+    add("17_mirror_finished", settled, [] {
+        std::optional<MirrorEnd> end = static_cast<FinalTab *>(app->widgets[Final])->lastEnd();
+
+        // A failed crawl still reaches the final page.
+        if (end != MirrorEnd::Complete) {
+            fail("the mirror did not complete");
+        }
+
         shoot(app, "17_mirror_finished");
+        QApplication::exit(0);
     });
 }
 
 void tick()
 {
+    // exit() lets the loop dispatch a few more events before it stops.
     if (current >= steps.size()) {
         return;
     }
@@ -209,27 +236,14 @@ void tick()
         }
     }
 
-    if (stepClock.elapsed() > 120000) {
+    if (sinceLastStep.elapsed() > 120000) {
         fail(QString("timed out in step \"%1\"").arg(steps[current].what));
     }
 
-    if (!steps[current].ready()) {
-        return;
-    }
-
-    steps[current].act();
-    current++;
-    stepClock.restart();
-
-    if (current == steps.size()) {
-        QFile list(outDir + "/shots.txt");
-
-        if (!list.open(QFile::WriteOnly) || list.write((saved.join("\n") + "\n").toUtf8()) < 0) {
-            fail("cannot write shots.txt");
-        }
-
-        list.close();
-        QApplication::exit(0);
+    if (steps[current].ready()) {
+        steps[current].act();
+        current++;
+        sinceLastStep.restart();
     }
 }
 }
@@ -254,12 +268,12 @@ int main(int argc, char *argv[])
     app = new HTTraQt(0, Qt::Window);
     app->setLangGUI();
     app->setWindowTitle(QString(PROGRAM_NAME) + " v." + QString(HTTQTVERSION));
-    // The other GUI sets are about 1024 pixels wide.
+    // Match the 1024 px width of the other GUI sets.
     app->resize(1024, 720);
     app->show();
 
     buildWalk();
-    stepClock.start();
+    sinceLastStep.start();
     QTimer timer;
     QObject::connect(&timer, &QTimer::timeout, tick);
     timer.start(100);

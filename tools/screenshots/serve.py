@@ -8,7 +8,6 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 N = 30
 DELAY = 1.0
-PORT = int(sys.argv[1]) if len(sys.argv) > 1 else 8099
 
 
 def page(i):
@@ -23,17 +22,13 @@ def page(i):
     ).encode()
 
 
-class H(BaseHTTPRequestHandler):
+class DemoHandler(BaseHTTPRequestHandler):
     def do_GET(self):
         time.sleep(DELAY)
-        path = self.path.split("?")[0]
-        if path in ("/", "/index.html"):
+        if self.path == "/":
             i = 0
-        elif path.startswith("/page") and path.endswith(".html"):
-            try:
-                i = int(path[5:-5])
-            except ValueError:
-                i = 0
+        elif self.path[5:-5].isdigit() and self.path.startswith("/page"):
+            i = int(self.path[5:-5])
         else:
             self.send_error(404)
             return
@@ -49,5 +44,6 @@ class H(BaseHTTPRequestHandler):
 
 
 if __name__ == "__main__":
-    print(f"serving {N} pages on :{PORT}", flush=True)
-    ThreadingHTTPServer(("0.0.0.0", PORT), H).serve_forever()
+    port = int(sys.argv[1])
+    print(f"serving {N} pages on :{port}", flush=True)
+    ThreadingHTTPServer(("0.0.0.0", port), DemoHandler).serve_forever()
