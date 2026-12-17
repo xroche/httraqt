@@ -45,6 +45,7 @@
 // #include "htinterface.h"
 // #include "htsstrings.h"
 
+#include "includes/cookiesjar.h"
 #include "includes/translator.h"
 
 #include "includes/httraqt.h"
@@ -136,10 +137,23 @@ QVariant DirModel::headerData ( int section, Qt::Orientation orientation, int ro
 }
 
 
+void HTTraQt::prepareCookiesJar()
+{
+    const QString projectDir = currentProject.isEmpty() ? QString() : currentWorkDir + "/" + currentProject;
+    const std::optional<QString> jar = copyCookiesIntoProject(GetProfile("CookiesFile").toString(), projectDir);
+    cookiesJar = jar.value_or(QString());
+
+    if (!jar) {
+        MessageBox::exec(this, translate(_WARNING), translate(_COOKIES_FILE_NOT_COPIED), QMessageBox::Warning);
+    }
+}
+
+
 void HTTraQt::launch()
 {
     m_todo = (static_cast<OptionsTab*>(widgets[2]))->comboAction->currentIndex();
 
+    prepareCookiesJar();
     cmdOpt = cmdArgumentsOptions(m_todo);
 
     writeSettings(false);

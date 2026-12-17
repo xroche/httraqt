@@ -768,6 +768,10 @@ QStringList cOptions::engineArguments(int num)
 
     hts_winprofile_argv_free(argv);
 
+    if (!cookiesJar.isEmpty()) {
+        args << "--cookies-file" << cookiesJar;
+    }
+
     GetProfile("Sockets", n);
     maxProgressRows = n >= 0 ? n : 8;
 
@@ -1217,6 +1221,10 @@ QString cOptions::cmdArgumentsOptions(int num)
         }
     }
 
+    if (oldBuilderValueOk(cookiesJar, 1024)) {
+        cmdOpt += "--cookies-file " + quoteCommandArg(cookiesJar) + " ";
+    }
+
     GetProfile("LogType", n);
 
     if (n == 1) {
@@ -1652,6 +1660,7 @@ void cOptions::initOptions()
     prOptions[ "MaxRetryAfter" ] = "";
     prOptions[ "StripQuery" ] = "";
     prOptions[ "HostAlias" ] = "";
+    prOptions[ "CookiesFile" ] = "";
     prOptions[ "Wacz" ] = 0;
 
     for (int j = 1; j <= 8; ++j) {

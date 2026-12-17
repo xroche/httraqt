@@ -42,6 +42,7 @@ class optionsSpider : public QWidget, private Ui::spiderForm
 
     private slots:
         void sitemapToggled(bool on);
+        void browseCookiesFile();
 
     public slots:
         /*$PUBLIC_SLOTS$*/

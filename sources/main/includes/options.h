@@ -100,6 +100,8 @@ class cOptions
         static QMap<QString, QVariant> prOptions;
         int maxProgressRows;
         QString selectedLang;
+        /// The project's copy of the cookies file for the next mirror, or empty.
+        QString cookiesJar;
         QString currentProject;
         QString currentWorkDir;
         QString currentAppDir;

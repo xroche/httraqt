@@ -23,6 +23,10 @@
 #include "../main/includes/httraqt.h"
 #include "includes/onewordfield.h"
 
+#include <QDir>
+#include <QFileDialog>
+#include <QFileInfo>
+
 optionsSpider::optionsSpider(QWidget* parent, Qt::WindowFlags fl)
     : QWidget(parent, fl), Ui::spiderForm()
 {
@@ -49,6 +53,8 @@ optionsSpider::optionsSpider(QWidget* parent, Qt::WindowFlags fl)
     spiderForm::editSitemapUrl->setToolTip(this->parent->translate(_SITEMAP_URL_TIP));
     setOneWordField(*spiderForm::editSitemapUrl, HTS_URLMAXSIZE - 1);
     spiderForm::editHostAlias->setToolTip(this->parent->translate(_HOST_ALIAS_TIP));
+    spiderForm::editCookiesFile->setToolTip(this->parent->translate(_COOKIES_FILE_TIP));
+    connect(spiderForm::browseCookiesFile, &QToolButton::clicked, this, &optionsSpider::browseCookiesFile);
     connect(spiderForm::checkSitemap, &QCheckBox::toggled, this, &optionsSpider::sitemapToggled);
     sitemapToggled(spiderForm::checkSitemap->isChecked());
 }
@@ -60,6 +66,18 @@ void optionsSpider::sitemapToggled(bool on)
     spiderForm::labelSitemapUrl->setEnabled(on);
     spiderForm::editSitemapUrl->setEnabled(on);
 }
+
+void optionsSpider::browseCookiesFile()
+{
+    const QString current = spiderForm::editCookiesFile->text().trimmed();
+    const QString dir = current.isEmpty() ? QDir::homePath() : QFileInfo(current).absolutePath();
+    const QString name = QFileDialog::getOpenFileName(this, this->parent->translate(_OPENFILE), dir, "cookies.txt (*.txt);;* (*)");
+
+    if (!name.isEmpty()) {
+        spiderForm::editCookiesFile->setText(QDir::toNativeSeparators(name));
+    }
+}
+
 
 optionsSpider::~optionsSpider()
 {
@@ -112,6 +130,12 @@ void optionsSpider::initTextPoints()
     };
     *opts << (trWidgets) {
         spiderForm::editHostAlias, -1, "HostAlias", TEXTLINES, ""
+    };
+    *opts << (trWidgets) {
+        spiderForm::labelCookiesFile, _COOKIES_FILE, "", LABEL, 0
+    };
+    *opts << (trWidgets) {
+        spiderForm::editCookiesFile, -1, "CookiesFile", EDITLINE, ""
     };
 }
 
