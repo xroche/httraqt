@@ -19,12 +19,17 @@ jobs:
       fail-fast: false
       matrix:
         # The latest httrack release and httrack master are both supported.
-        httrack-ref: [master, 3.52.0]
-        login-browser: ['ON']
+        # login-line is what CMake must print: 3.52.0 has no login bundle calls, and OFF has no WebEngine.
         include:
-          # Without Qt WebEngine, the login button is absent and everything else must build.
+          - httrack-ref: master
+            login-browser: 'ON'
+            login-line: 'Browser login: on'
+          - httrack-ref: 3.52.0
+            login-browser: 'ON'
+            login-line: 'Browser login: off, this libhttrack has no login bundle calls'
           - httrack-ref: master
             login-browser: 'OFF'
+            login-line: 'Browser login: off, HTTRAQT_LOGIN_BROWSER is OFF'
     steps:
       - uses: actions/checkout@v7
 
@@ -60,9 +65,7 @@ jobs:
             cmake -S . -B "$RUNNER_TEMP/bld" -DHTTRAQT_LOGIN_BROWSER=${{ matrix.login-browser }} 2>&1 | tee "$RUNNER_TEMP/cmake.log"
           grep -qF "httrack header directory found: $INST/include/httrack/" "$RUNNER_TEMP/cmake.log"
           # A missing WebEngine must not pass as an ON build.
-          want="Browser login: on"
-          [ "${{ matrix.login-browser }}" = ON ] || want="Browser login: off"
-          grep -qF "$want" "$RUNNER_TEMP/cmake.log" || { echo "::error::expected '$want'"; exit 1; }
+          grep -qF "${{ matrix.login-line }}" "$RUNNER_TEMP/cmake.log" || { echo "::error::expected '${{ matrix.login-line }}'"; exit 1; }
 
       - name: Build
         run: cmake --build "$RUNNER_TEMP/bld" -j"$(nproc)"

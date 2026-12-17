@@ -27,7 +27,7 @@
 #include "includes/InsertUrlDialog.h"
 #include "includes/loginbundle.h"
 
-#ifdef HTTRAQT_LOGIN_BROWSER
+#ifdef HTTRAQT_LOGIN_BROWSER_BUILT
 #include "includes/browserlogin.h"
 #endif
 
@@ -58,11 +58,13 @@ OptionsTab::OptionsTab(QWidget *parent, Qt::WindowFlags fl)
     connect(comboAction, SIGNAL(activated(int)), this, SLOT(showHelp()));
     connect(textEdit, SIGNAL(textChanged ()), this, SLOT(removeSpaceLines()));
 
-#ifdef HTTRAQT_LOGIN_BROWSER
+#ifdef HTTRAQT_LOGIN_BROWSER_BUILT
     loginButton = new QPushButton(this);
     loginButton->setMinimumSize(150, 25);
     gridLayout->addWidget(loginButton, 2, 2);
-    connect(loginButton, SIGNAL(clicked()), this, SLOT(onBrowserLogin()));
+    connect(loginButton, &QPushButton::clicked, this, [this]() {
+        browserLogin();
+    });
 #endif
 }
 
@@ -222,13 +224,13 @@ void OptionsTab::onAddURL()
 }
 
 
-#ifdef HTTRAQT_LOGIN_BROWSER
-void OptionsTab::onBrowserLogin()
+#ifdef HTTRAQT_LOGIN_BROWSER_BUILT
+void OptionsTab::browserLogin()
 {
     const int blockNumber = textEdit->textCursor().blockNumber();
     QUrl start(textEdit->textCursor().block().text().trimmed());
 
-    if (!start.isValid() || (start.scheme() != "http" && start.scheme() != "https") || start.host().isEmpty()) {
+    if (!start.isValid() || !isWebUrl(start)) {
         MessageBox::exec(this, translate(_ERR), translate(_LOGIN_NO_ADDRESS), QMessageBox::Warning);
         return;
     }
@@ -236,31 +238,27 @@ void OptionsTab::onBrowserLogin()
     // An address kept by an earlier login carries the bundle suffix as its fragment.
     start.setFragment(QString());
 
-    BrowserLoginWindow *win = new BrowserLoginWindow(start, translate(_LOGIN_BROWSER), translate(_LOGIN_DONE), parent);
+    BrowserLoginWindow *win = new BrowserLoginWindow(start, translate(_LOGIN_BROWSER), translate(_LOGIN_DONE),
+            translate(_LOGIN_TLS_ERROR), translate(_LOGIN_BROWSER_DIED), parent);
     win->setAttribute(Qt::WA_DeleteOnClose);
-    win->tlsMessage = translate(_LOGIN_TLS_ERROR);
-    win->crashMessage = translate(_LOGIN_BROWSER_DIED);
     loginButton->setEnabled(false);
 
-    // The window never blocks: closing it, even after a browser crash, ends the login.
-    connect(win, &QDialog::finished, this, [this, win, start, blockNumber]() {
+    connect(win, &QDialog::finished, this, [this, win, start, blockNumber](int result) {
         loginButton->setEnabled(true);
 
-        LoginBundle b;
-        QUrl landed = win->landedUrl();
-
-        if ((landed.scheme() != "http" && landed.scheme() != "https") || landed.host().isEmpty()) {
-            landed = start;
+        // Closing the window cancels, and only the Done button accepts.
+        if (result != QDialog::Accepted) {
+            return;
         }
 
-        int skipped = 0;
-        b.url = loginSafeUrl(landed);
+        LoginBundle b;
+        b.url = loginSafeUrl(pickLanded(win->landedUrl(), start));
         b.agent = win->userAgent();
-        b.hosts = loginHostList(win->hostUrls(), 1000);
-        b.paste = loginCookiesText(win->cookies(), &skipped);
+        b.hosts = loginHostList(win->hostUrls(), loginMaxHosts);
+        b.paste = loginCookiesText(win->cookies(), nullptr);
 
         hts_init();
-        const LoginBundleResult r = loginBundleRun(b, QString(), true);
+        const LoginBundleResult r = loginBundleCheck(b);
 
         if (!r.ok) {
             MessageBox::exec(this, translate(_ERR), translate(_LOGIN_REFUSED) + " " + r.error, QMessageBox::Warning);
@@ -277,10 +275,6 @@ void OptionsTab::onBrowserLogin()
     });
 
     win->open();
-}
-#else
-void OptionsTab::onBrowserLogin()
-{
 }
 #endif
 

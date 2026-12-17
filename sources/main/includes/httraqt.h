@@ -231,15 +231,19 @@ class HTTraQt: public QMainWindow, public Ui::MainWindow, public cTranslator, pu
         void iconActivated(QSystemTrayIcon::ActivationReason reason);
 
     public:
-        /// Keeps a browser login until the project is saved, replacing an earlier one of the same name.
+        /// Keeps a browser login until the mirror starts or the project is saved, replacing an earlier one of the same name.
         void holdLogin(const LoginBundle &login);
+        /// Forgets the held logins, because they belong to the project they were made for.
+        void dropHeldLogins();
+        /// Writes the held logins into the project's bundle folder. Call it only when the user launches or saves.
+        void writeLoginBundles();
 
     private:
         QList<LoginBundle> heldLogins;
         /// Sets cookiesJar for the next mirror, or warns when the cookies file cannot be copied.
         void prepareCookiesJar();
-        /// Writes the held browser logins into the project's bundle folder, and sets bundleDir when it has bundles.
-        void writeHeldLogins();
+        /// Sets bundleDir to the project's bundle folder when it holds a bundle, else clears it.
+        void updateBundleDir();
         void createTrayIcon();
         void renameOldToNew();
         void convertTranslateFiles();

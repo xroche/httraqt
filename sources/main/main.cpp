@@ -23,21 +23,14 @@
 #include "includes/httraqt.h"
 #include "version.h"
 
-#ifdef HTTRAQT_LOGIN_BROWSER
-#include "includes/browserlogin.h"
-#endif
-
 
 int main(int argc, char *argv[])
 {
-#ifdef HTTRAQT_LOGIN_BROWSER
+#ifdef HTTRAQT_LOGIN_BROWSER_BUILT
     // QtWebEngine needs this before the application exists.
     QCoreApplication::setAttribute(Qt::AA_ShareOpenGLContexts);
 #endif
     QApplication app(argc, argv);
-#ifdef HTTRAQT_LOGIN_BROWSER
-    sweepLoginProfiles();
-#endif
 #if 0
     QPixmap logo(":/images/splash.png");
     QPainter painter(&logo);

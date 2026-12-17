@@ -5,8 +5,9 @@
 
 #include <QDateTime>
 #include <QNetworkCookie>
+#include <QDir>
+#include <QFile>
 #include <QRegularExpression>
-#include <QUrlQuery>
 #include <cstring>
 #include <set>
 
@@ -15,37 +16,37 @@
 #include <httrack-library.h>
 #endif
 
-// Domain and path caps, and the name plus value budget, of the engine's cookies.txt reader.
-static const int maxDomain = 255;
-static const int maxPath = 255;
-static const int maxNameValue = 4096;
-
-static bool secretName(const QString &name)
+bool isWebUrl(const QUrl &url)
 {
-    static const QRegularExpression secret("(pass|pwd|secret|token|auth|session|sess|sid|key|sig|code|ticket|jwt|otp|credential)",
-                                           QRegularExpression::CaseInsensitiveOption);
-    return secret.match(name).hasMatch();
+    return (url.scheme() == "http" || url.scheme() == "https") && !url.host().isEmpty();
+}
+
+QUrl pickLanded(const QUrl &landed, const QUrl &start)
+{
+    return isWebUrl(landed) ? landed : start;
 }
 
 QString loginSafeUrl(const QUrl &url)
 {
-    QUrl u = url;
-    u.setUserInfo(QString());
-    u.setFragment(QString());
-
-    if (u.hasQuery()) {
-        QUrlQuery in(u);
-        QUrlQuery out;
-
-        for (const auto &item : in.queryItems(QUrl::FullyEncoded)) {
-            if (!secretName(QUrl::fromPercentEncoding(item.first.toUtf8()))) {
-                out.addQueryItem(item.first, item.second);
-            }
-        }
-
-        u.setQuery(out);
+    if (!isWebUrl(url)) {
+        return QString();
     }
 
+    QStringList segments = url.path(QUrl::FullyEncoded).split('/');
+
+    for (QString &s : segments) {
+        const int semi = s.indexOf(';');
+
+        if (semi >= 0) {
+            s.truncate(semi);
+        }
+    }
+
+    QUrl u;
+    u.setScheme(url.scheme());
+    u.setHost(url.host());
+    u.setPort(url.port());
+    u.setPath(segments.join('/'));
     return QString::fromUtf8(u.toEncoded());
 }
 
@@ -55,13 +56,13 @@ QString loginHostList(const QList<QUrl> &urls, int maxBytes)
     QString list;
 
     for (const QUrl &u : urls) {
-        if (u.scheme() != "http" && u.scheme() != "https") {
+        if (!isWebUrl(u)) {
             continue;
         }
 
         const QString host = QString::fromLatin1(QUrl::toAce(u.host())).toLower();
 
-        if (host.isEmpty() || host.contains(',') || !seen.insert(host).second) {
+        if (host.isEmpty() || !seen.insert(host).second) {
             continue;
         }
 
@@ -101,8 +102,8 @@ QString loginCookiesText(const QList<QNetworkCookie> &cookies, int *skipped)
         const bool domainCookie = c.domain().startsWith('.');
         const QString shown = domainCookie ? "." + domain : domain;
 
-        if (name.isEmpty() || domain.isEmpty() || !plainHost(shown) || shown.toUtf8().size() > maxDomain
-                || path.toUtf8().size() > maxPath || c.name().size() + c.value().size() > maxNameValue
+        if (name.isEmpty() || !plainHost(shown) || shown.toUtf8().size() > loginMaxDomain
+                || path.toUtf8().size() > loginMaxPath || c.name().size() + c.value().size() > loginMaxNameValue
                 || !noControl(name) || !noControl(value) || !noControl(path)) {
             bad++;
             continue;
@@ -122,8 +123,30 @@ QString loginCookiesText(const QList<QNetworkCookie> &cookies, int *skipped)
     return text;
 }
 
+void upsertLogin(QList<LoginBundle> &logins, const LoginBundle &login)
+{
+    for (LoginBundle &b : logins) {
+        if (b.name == login.name) {
+            b = login;
+            return;
+        }
+    }
+
+    logins.append(login);
+}
+
+QString loginBundleDir(const QString &projectDir)
+{
+    if (projectDir.isEmpty()) {
+        return QString();
+    }
+
+    const QString dir = projectDir + "/hts-bundles";
+    return QDir(dir).entryList(QStringList("*.hts"), QDir::Files).isEmpty() ? QString() : dir;
+}
+
 #ifdef HTTRAQT_HAVE_BUNDLES
-LoginBundleResult loginBundleRun(const LoginBundle &bundle, const QString &folder, bool dryRun)
+static LoginBundleResult bundleRun(const LoginBundle &bundle, const QString &folder, bool dryRun)
 {
     LoginBundleResult r;
     hts_paste_result res;
@@ -142,10 +165,31 @@ LoginBundleResult loginBundleRun(const LoginBundle &bundle, const QString &folde
             hosts.isEmpty() ? nullptr : hosts.constData(), flags, &res);
     r.name = QString::fromUtf8(res.name);
     r.url = QString::fromUtf8(res.url);
-    r.agent = QString::fromUtf8(res.agent);
     r.error = QString::fromUtf8(res.error);
-    r.cookies = res.cookies;
-    r.dropped = res.dropped;
     return r;
+}
+
+LoginBundleResult loginBundleCheck(const LoginBundle &bundle)
+{
+    return bundleRun(bundle, QString(), true);
+}
+
+QStringList loginWriteBundles(const QList<LoginBundle> &logins, const QString &dir)
+{
+    QStringList errors;
+
+    // The files hold session cookies, so the folder is private too.
+    QDir().mkpath(dir);
+    QFile::setPermissions(dir, QFileDevice::ReadOwner | QFileDevice::WriteOwner | QFileDevice::ExeOwner);
+
+    for (const LoginBundle &b : logins) {
+        const LoginBundleResult r = bundleRun(b, dir, false);
+
+        if (!r.ok) {
+            errors << r.error;
+        }
+    }
+
+    return errors;
 }
 #endif

@@ -152,46 +152,52 @@ void HTTraQt::prepareCookiesJar()
 
 void HTTraQt::holdLogin(const LoginBundle &login)
 {
-    for (LoginBundle &b : heldLogins) {
-        if (b.name == login.name) {
-            b = login;
-            return;
-        }
-    }
-
-    heldLogins.append(login);
+    upsertLogin(heldLogins, login);
 }
 
 
-void HTTraQt::writeHeldLogins()
+void HTTraQt::dropHeldLogins()
 {
-    const QString projectDir = currentProject.isEmpty() ? QString() : currentWorkDir + "/" + currentProject;
-    const QString dir = projectDir + "/hts-bundles";
+    heldLogins.clear();
+}
 
+
+void HTTraQt::writeLoginBundles()
+{
 #ifdef HTTRAQT_HAVE_BUNDLES
 
-    if (!heldLogins.isEmpty() && !projectDir.isEmpty()) {
-        hts_init();
-        QDir().mkpath(dir);
+    if (heldLogins.isEmpty() || currentProject.isEmpty()) {
+        return;
+    }
 
-        // A refused login is dropped after one warning, so the next save does not repeat it.
-        for (const LoginBundle &b : std::exchange(heldLogins, QList<LoginBundle>())) {
-            const LoginBundleResult r = loginBundleRun(b, dir, false);
+    hts_init();
 
-            if (!r.ok) {
-                MessageBox::exec(this, translate(_WARNING), translate(_LOGIN_NOT_SAVED) + " " + r.error, QMessageBox::Warning);
-            }
-        }
+    // A refused login is dropped after one warning, so the next save does not repeat it.
+    const QStringList errors = loginWriteBundles(std::exchange(heldLogins, QList<LoginBundle>()),
+                               currentWorkDir + "/" + currentProject + "/hts-bundles");
+
+    for (const QString &e : errors) {
+        MessageBox::exec(this, translate(_WARNING), translate(_LOGIN_NOT_SAVED) + " " + e, QMessageBox::Warning);
     }
 
 #endif
-    bundleDir = !projectDir.isEmpty() && QDir(dir).exists() ? dir : QString();
+}
+
+
+void HTTraQt::updateBundleDir()
+{
+#ifdef HTTRAQT_HAVE_BUNDLES
+    bundleDir = loginBundleDir(currentProject.isEmpty() ? QString() : currentWorkDir + "/" + currentProject);
+#else
+    bundleDir.clear();
+#endif
 }
 
 
 void HTTraQt::launch()
 {
-    writeHeldLogins();
+    writeLoginBundles();
+    updateBundleDir();
     m_todo = (static_cast<OptionsTab*>(widgets[2]))->comboAction->currentIndex();
 
     prepareCookiesJar();
@@ -1273,7 +1279,6 @@ void HTTraQt::writeSettings(bool global)
             qDebug() << "can not create";
         }
 
-        writeHeldLogins();
         fname += "/hts-cache/winprofile.ini";
         //         qDebug() << "writesettings local" << fname;
         s.reset(new QSettings(fname, WIniFormat));

@@ -11,56 +11,36 @@
 #include <QUrl>
 
 class QLabel;
-class QLockFile;
 class QLineEdit;
 class QPushButton;
 class QWebEnginePage;
 class QWebEngineProfile;
 class QWebEngineView;
 
-/// Removes the profile folders that earlier runs left, when no running process owns them.
-void sweepLoginProfiles();
-
-/// A browser window for logging in to a site, with a private profile that is deleted on close.
-/// It never blocks: the owner connects to finished(), then reads what the browser kept.
+/// A browser window for logging in to a site. Its profile is off the record, so nothing reaches the disk.
+/// The window never blocks: the owner connects to finished(), then reads what the browser kept.
+/// Only the Done button accepts, so closing the window cancels the login.
 class BrowserLoginWindow : public QDialog
 {
         Q_OBJECT
 
     public:
-        BrowserLoginWindow(const QUrl &start, const QString &title, const QString &doneText, QWidget *parent);
+        BrowserLoginWindow(const QUrl &start, const QString &title, const QString &doneText,
+                           const QString &tlsMessage, const QString &crashMessage, QWidget *parent);
         ~BrowserLoginWindow();
 
-        /// The page the browser is on.
+        /// Returns the page the browser is on.
         QUrl landedUrl() const;
-        /// Every page the browser went through, redirects included, in order.
-        QList<QUrl> visitedUrls() const {
-            return visited;
-        }
-        /// The pages above, then one per cookie domain.
+        /// Returns the pages the browser went through, redirects included, followed by one page per cookie domain.
         QList<QUrl> hostUrls() const;
+        /// Returns the cookies the browser holds.
         QList<QNetworkCookie> cookies() const {
             return jar.values();
         }
-        /// The User-Agent the browser sent.
+        /// Returns the User-Agent the browser sent.
         QString userAgent() const;
-        /// Texts for a refused certificate and for a dead browser, set by the owner.
-        QString tlsMessage;
-        QString crashMessage;
-        /// Did the browser process die?
-        bool crashed() const {
-            return browserDied;
-        }
-
-    private slots:
-        void onUrlChanged(const QUrl &url);
-        void onCertificateError(const QString &text);
-        void onCrashed();
-        void finishSoon();
 
     private:
-        QString profileDir;
-        QLockFile *lockFile;
         QWebEngineProfile *profile;
         QWebEnginePage *page;
         QWebEngineView *view;
@@ -69,7 +49,6 @@ class BrowserLoginWindow : public QDialog
         QPushButton *done;
         QMap<QString, QNetworkCookie> jar;
         QList<QUrl> visited;
-        bool browserDied;
 };
 
 #endif
