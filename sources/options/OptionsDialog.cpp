@@ -284,7 +284,7 @@ void OptionsDialog::getFromGUI()
         prOptions[ (*ivec).idString ] = (*ivec).value;
     }
 
-    pBrowser->getAcceptFromGUI();
+    pBrowser->saveAccept();
 }
 
 
@@ -437,7 +437,7 @@ void OptionsDialog::setToGUI()
         }
     }
 
-    pBrowser->setAcceptToGUI();
+    pBrowser->loadAccept();
 }
 
 

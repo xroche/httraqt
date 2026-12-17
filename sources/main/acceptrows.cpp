@@ -7,6 +7,17 @@
 
 static const char *const acceptBrowsers[] = {"chrome", "firefox", "legacy"};
 
+QVector<const char *> acceptRows()
+{
+    QVector<const char *> rows(1, nullptr);
+
+    for (const char *const *k = hts_accept_kinds(); *k != nullptr; k++) {
+        rows << *k;
+    }
+
+    return rows;
+}
+
 QString acceptProfileKey(const char *kind)
 {
     if (kind == nullptr) {
@@ -25,7 +36,7 @@ QStringList acceptChoices(const char *kind)
         for (const char *browser : acceptBrowsers) {
             const char *v = hts_accept_preset(browser, kind);
 
-            if (v != nullptr && *v != '\0' && !choices.contains(QString::fromLatin1(v))) {
+            if (v != nullptr && !choices.contains(QString::fromLatin1(v))) { // null: that browser has no value
                 choices << QString::fromLatin1(v);
             }
         }
@@ -49,7 +60,7 @@ QStringList acceptPresetBrowsers(const char *kind, const QString &value)
     for (const char *browser : acceptBrowsers) {
         const char *v = hts_accept_preset(browser, kind);
 
-        if (v != nullptr && *v != '\0' && value == QLatin1String(v)) {
+        if (v != nullptr && value == QLatin1String(v)) {
             found << browser;
         }
     }

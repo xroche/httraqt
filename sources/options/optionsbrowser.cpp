@@ -25,7 +25,7 @@
 #include "../main/includes/httraqt.h"
 #include "includes/onewordfield.h"
 #include "includes/AcceptDialog.h"
-#include "includes/acceptrows.h"
+#include "../main/includes/acceptrows.h"
 #include "version.h"
 
 
@@ -289,25 +289,25 @@ void optionsBrowser::initTextPoints()
 void optionsBrowser::editAcceptHeaders()
 {
     AcceptDialog dialog(this, accept);
-    dialog.exec();
-}
 
-
-void optionsBrowser::setAcceptToGUI()
-{
-    QString st;
-    accept.clear();
-    parent->GetProfile(acceptProfileKey(nullptr), st);
-    accept[acceptProfileKey(nullptr)] = st;
-
-    for (const char *const *k = hts_accept_kinds(); *k != nullptr; k++) {
-        parent->GetProfile(acceptProfileKey(*k), st);
-        accept[acceptProfileKey(*k)] = st;
+    if (dialog.exec() == QDialog::Accepted) {
+        accept = dialog.values();
     }
 }
 
 
-void optionsBrowser::getAcceptFromGUI()
+void optionsBrowser::loadAccept()
+{
+    QString st;
+
+    for (const char *kind : acceptRows()) {
+        parent->GetProfile(acceptProfileKey(kind), st);
+        accept[acceptProfileKey(kind)] = st;
+    }
+}
+
+
+void optionsBrowser::saveAccept()
 {
     for (auto i = accept.constBegin(); i != accept.constEnd(); ++i) {
         parent->SetProfile(i.key(), i.value());

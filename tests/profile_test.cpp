@@ -690,7 +690,15 @@ template<typename Line> static void testTextArgs(cOptions &o, Line line)
     cOptions::prOptions["StripQuery"] = QString("sid,utm_source");
     expect(line().contains("--strip-query sid,utm_source "), "strip query", line());
 
+    cOptions::prOptions["DefaultReferer"] = QString("https://example.com/r");
     expect(!line().contains("--accept"), "Automatic rows send no --accept", line());
+    cOptions::prOptions["DefaultReferer"] = QString();
+    cOptions::prOptions["AcceptDocument"] = QString("text/html");
+    cOptions::prOptions["AcceptEmbed"] = QString("*/*");
+    l = line();
+    expect(l.contains("--accept document=text/html ") && l.contains("--accept embed=*/* "), "the first and last kinds", l);
+    cOptions::prOptions["AcceptDocument"] = QString();
+    cOptions::prOptions["AcceptEmbed"] = QString();
     cOptions::prOptions["AcceptImage"] = QString(" image/png ");
     cOptions::prOptions["AcceptDefault"] = QString("text/html");
     l = line();
@@ -700,13 +708,24 @@ template<typename Line> static void testTextArgs(cOptions &o, Line line)
     expect(line().count("--accept") == 1, "the Default row cannot name a kind", line());
     cOptions::prOptions["AcceptDefault"] = QString("imagex=y");
     expect(line().contains("--accept imagex=y "), "a word that is not a kind is a Default value", line());
+    cOptions::prOptions["AcceptDefault"] = QString("image");
+    expect(line().contains("--accept image "), "a kind with no '=' is a Default value", line());
+    cOptions::prOptions["AcceptDefault"] = QString(" text/plain ");
+    expect(line().contains("--accept text/plain "), "the Default row is trimmed", line());
+    cOptions::prOptions["AcceptDefault"] = QString(HTS_ACCEPT_MAXSIZE, 'z');
+    expect(!line().contains("--accept zzz"), "a too long Default row is dropped", line());
     cOptions::prOptions["AcceptDefault"] = QString();
     cOptions::prOptions["AcceptImage"] = QString("a\tb");
     cOptions::prOptions["AcceptEmbed"] = QString(HTS_ACCEPT_MAXSIZE, 'x');
     cOptions::prOptions["AcceptFont"] = QString(HTS_ACCEPT_MAXSIZE - 1, 'y');
     l = line();
     expect(l.count("--accept") == 1 && l.contains("--accept font=yyy"), "a row with a tab or too long is dropped", l);
-    for (const char *k : {"AcceptImage", "AcceptEmbed", "AcceptFont"}) {
+    cOptions::prOptions["AcceptFont"] = QString();
+    cOptions::prOptions["AcceptImage"] = QString(" x\u3000\r\n");
+    cOptions::prOptions["AcceptStyle"] = QString("x\v");
+    l = line();
+    expect(l.count("--accept") == 1 && l.contains(QString("--accept image=x\u3000")), "only blank, tab, CR and LF are trimmed", l);
+    for (const char *k : {"AcceptImage", "AcceptEmbed", "AcceptFont", "AcceptStyle"}) {
         cOptions::prOptions[k] = QString();
     }
 

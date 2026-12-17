@@ -6,9 +6,14 @@
 
 #include <QString>
 #include <QStringList>
+#include <QVector>
 
-/// Returns the profile key of an Accept row: AcceptDefault for a null KIND,
-/// else "Accept" and KIND capitalized (AcceptImage for "image").
+/// Returns the Accept rows in display order: null for the Default row, then
+/// each kind of hts_accept_kinds().
+QVector<const char *> acceptRows();
+
+/// Returns the profile key of an acceptRows() entry: AcceptDefault for the
+/// Default row, else "Accept" and KIND capitalized (AcceptImage for "image").
 QString acceptProfileKey(const char *kind);
 
 /// Returns the values a row offers after "Automatic": the Chrome, Firefox and

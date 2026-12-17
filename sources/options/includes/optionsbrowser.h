@@ -35,8 +35,9 @@ class optionsBrowser : public QWidget, private Ui::browserForm
     public:
         optionsBrowser(QWidget* parent = 0, Qt::WindowFlags fl = Qt::WindowType::Widget);
         ~optionsBrowser();
-        void setAcceptToGUI();
-        void getAcceptFromGUI();
+        /*$PUBLIC_FUNCTIONS$*/
+        void loadAccept(); // from the profile, with setToGUI()
+        void saveAccept(); // to the profile, with getFromGUI()
     private:
         void initTextPoints();
 

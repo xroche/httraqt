@@ -28,7 +28,7 @@
 #include <htsstrings.h>
 #include "includes/options.h"
 #include "includes/cmdquote.h"
-#include "../options/includes/acceptrows.h"
+#include "includes/acceptrows.h"
 #include "version.h"
 
 // init of static object
@@ -814,6 +814,29 @@ static bool oldBuilderValueOk(const QString &st, int maxBytes)
 }
 
 
+// Returns ST without the blanks the engine trims, which are fewer than QString::trimmed() drops.
+static QString engineTrimmed(const QString &st)
+{
+    static const QRegularExpression ends("^[ \\t\\r\\n]+|[ \\t\\r\\n]+$");
+    return QString(st).remove(ends);
+}
+
+
+// Would the engine file this Default value under a kind, as "image=..."?
+static bool startsWithAcceptKind(const QString &st)
+{
+    const QString head = st.section('=', 0, 0);
+
+    for (const char *const *k = hts_accept_kinds(); *k != nullptr; k++) {
+        if (st.contains('=') && head == QLatin1String(*k)) {
+            return true;
+        }
+    }
+
+    return false;
+}
+
+
 // Is ST the MIN[:MAX] seconds --pause takes?
 static bool pauseRangeOk(const QString &st)
 {
@@ -1160,26 +1183,11 @@ QString cOptions::cmdArgumentsOptions(int num)
         cmdOpt += "-%R " + quoteCommandArg(st) + " ";
     }
 
-    // One --accept per row. A Default row starting with "kind=" would be filed under that kind.
-    const char *const *kinds = hts_accept_kinds();
-    GetProfile(acceptProfileKey(nullptr), st);
-    st = st.trimmed();
-    bool defaultOk = oldBuilderValueOk(st, HTS_ACCEPT_MAXSIZE);
+    for (const char *kind : acceptRows()) {
+        const QString v = engineTrimmed(GetProfile(acceptProfileKey(kind)).toString());
 
-    for (const char *const *k = kinds; *k != nullptr && defaultOk; k++) {
-        defaultOk = !st.contains('=') || st.section('=', 0, 0) != QLatin1String(*k);
-    }
-
-    if (defaultOk) {
-        cmdOpt += "--accept " + quoteCommandArg(st) + " ";
-    }
-
-    for (const char *const *k = kinds; *k != nullptr; k++) {
-        GetProfile(acceptProfileKey(*k), st);
-        st = st.trimmed();
-
-        if (oldBuilderValueOk(st, HTS_ACCEPT_MAXSIZE)) {
-            cmdOpt += "--accept " + quoteCommandArg(QLatin1String(*k) + "=" + st) + " ";
+        if (oldBuilderValueOk(v, HTS_ACCEPT_MAXSIZE) && (kind != nullptr || !startsWithAcceptKind(v))) {
+            cmdOpt += "--accept " + quoteCommandArg(kind != nullptr ? QLatin1String(kind) + "=" + v : v) + " ";
         }
     }
 
@@ -1637,10 +1645,8 @@ void cOptions::initOptions()
     prOptions[ "OtherHeaders" ] = "";
     prOptions[ "AcceptLanguage" ] = "";
     prOptions[ "DefaultReferer" ] = "";
-    prOptions[ acceptProfileKey(nullptr) ] = "";
-
-    for (const char *const *k = hts_accept_kinds(); *k != nullptr; k++) {
-        prOptions[ acceptProfileKey(*k) ] = "";
+    for (const char *kind : acceptRows()) {
+        prOptions[ acceptProfileKey(kind) ] = "";
     }
 
     prOptions[ "MaxRetryAfter" ] = "";

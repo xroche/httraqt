@@ -18,15 +18,15 @@ static void expect(bool ok, const char *what)
 int main()
 {
     // WinHTTrack writes these keys, so a profile reads the same in both.
-    QStringList keys(acceptProfileKey(nullptr));
-    for (const char *const *k = hts_accept_kinds(); *k != nullptr; k++) {
-        keys << acceptProfileKey(*k);
+    QStringList keys;
+    for (const char *kind : acceptRows()) {
+        keys << acceptProfileKey(kind);
     }
     expect(keys == QStringList({"AcceptDefault", "AcceptDocument", "AcceptIframe", "AcceptFrame", "AcceptImage", "AcceptStyle",
                                 "AcceptScript", "AcceptFont", "AcceptAudio", "AcceptVideo", "AcceptObject", "AcceptEmbed"}), "profile keys");
 
     expect(acceptChoices(nullptr) == QStringList("*/*"), "the Default row offers only */*");
-    expect(acceptPresetBrowsers(nullptr, "*/*").isEmpty(), "the Default row has no browser");
+    expect(acceptPresetBrowsers(nullptr, hts_accept_preset("legacy", nullptr)).isEmpty(), "the Default row has no browser");
 
     for (const char *const *k = hts_accept_kinds(); *k != nullptr; k++) {
         QStringList c = acceptChoices(*k);
@@ -44,7 +44,8 @@ int main()
     const char *firefox = hts_accept_preset("firefox", "image");
     expect(chrome != nullptr && firefox != nullptr && qstrcmp(chrome, firefox) != 0, "the image presets differ");
     expect(acceptPresetBrowsers("image", chrome) == QStringList("chrome"), "only Chrome sends its image value");
-    expect(acceptPresetBrowsers("image", "text/plain").isEmpty(), "custom text names no browser");
+    expect(acceptPresetBrowsers("image", QString(chrome).chopped(1)).isEmpty(), "a preset's prefix names no browser");
+    expect(acceptChoices("image").mid(0, 2) == QStringList({chrome, firefox}), "Chrome first, then Firefox");
 
     return failures == 0 ? 0 : 1;
 }

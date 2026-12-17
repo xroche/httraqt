@@ -3,6 +3,7 @@
 set(MAIN_SOURCES ${CMAKE_CURRENT_SOURCE_DIR}/translator.cpp
                  ${CMAKE_CURRENT_SOURCE_DIR}/htinterface.cpp
                  ${CMAKE_CURRENT_SOURCE_DIR}/options.cpp
+                 ${CMAKE_CURRENT_SOURCE_DIR}/acceptrows.cpp
                  ${CMAKE_CURRENT_SOURCE_DIR}/httraqt.cpp
                  ${CMAKE_CURRENT_SOURCE_DIR}/AboutDialog.cpp
                  ${CMAKE_CURRENT_SOURCE_DIR}/buttonPanel.cpp
@@ -27,6 +28,7 @@ set(MAIN_HEADERS ${CMAKE_CURRENT_SOURCE_DIR}/includes/httraqt.h
                 ${CMAKE_CURRENT_SOURCE_DIR}/includes/htinterface.h
 #                 ${CMAKE_CURRENT_SOURCE_DIR}/includes/htsstrings.h
                  ${CMAKE_CURRENT_SOURCE_DIR}/includes/options.h
+                 ${CMAKE_CURRENT_SOURCE_DIR}/includes/acceptrows.h
                  ${CMAKE_CURRENT_SOURCE_DIR}/includes/translator.h
                  ${CMAKE_CURRENT_SOURCE_DIR}/includes/AboutDialog.h
                  ${CMAKE_CURRENT_SOURCE_DIR}/includes/buttonPanel.h

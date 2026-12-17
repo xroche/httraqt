@@ -12,7 +12,7 @@
 
 #include "../main/includes/translator.h"
 #include "includes/AcceptDialog.h"
-#include "includes/acceptrows.h"
+#include "../main/includes/acceptrows.h"
 
 static int kindLabel(const char *kind)
 {
@@ -32,8 +32,13 @@ static int kindLabel(const char *kind)
     return -1;
 }
 
-AcceptDialog::AcceptDialog(QWidget *parent, QMap<QString, QString> &values)
-    : QDialog(parent), values(values)
+static QString browserLabel(const QString &browser)
+{
+    return browser == "chrome" ? QString("Chrome") : browser == "firefox" ? QString("Firefox") : cTranslator::translate(_ACCEPT_LEGACY);
+}
+
+AcceptDialog::AcceptDialog(QWidget *parent, const QMap<QString, QString> &values)
+    : QDialog(parent), kinds(acceptRows())
 {
     setWindowTitle(cTranslator::translate(_ACCEPT_HEADERS));
 
@@ -44,12 +49,6 @@ AcceptDialog::AcceptDialog(QWidget *parent, QMap<QString, QString> &values)
 
     QFormLayout *form = new QFormLayout;
     top->addLayout(form);
-
-    kinds << nullptr;
-
-    for (const char *const *k = hts_accept_kinds(); *k != nullptr; k++) {
-        kinds << *k;
-    }
 
     for (const char *kind : kinds) {
         QComboBox *row = new QComboBox;
@@ -76,7 +75,7 @@ AcceptDialog::AcceptDialog(QWidget *parent, QMap<QString, QString> &values)
     }
 
     QDialogButtonBox *buttons = new QDialogButtonBox(QDialogButtonBox::Ok | QDialogButtonBox::Cancel);
-    connect(buttons, &QDialogButtonBox::accepted, this, &AcceptDialog::onOk);
+    connect(buttons, &QDialogButtonBox::accepted, this, &QDialog::accept);
     connect(buttons, &QDialogButtonBox::rejected, this, &QDialog::reject);
     top->addWidget(buttons);
 
@@ -90,19 +89,22 @@ void AcceptDialog::showPresets()
         QStringList names;
 
         for (const QString &b : acceptPresetBrowsers(kinds[i], rows[i]->currentText())) {
-            names << (b == "chrome" ? QString("Chrome") : b == "firefox" ? QString("Firefox") : cTranslator::translate(_ACCEPT_LEGACY));
+            names << browserLabel(b);
         }
 
-        rows[i]->setToolTip(rows[i]->currentText() == cTranslator::translate(_ACCEPT_AUTO) ? cTranslator::translate(_ACCEPT_HEADERS_TIP) : names.join(", "));
+        const bool automatic = rows[i]->currentText() == cTranslator::translate(_ACCEPT_AUTO);
+        rows[i]->setToolTip(automatic ? cTranslator::translate(_ACCEPT_HEADERS_TIP) : names.join(", "));
     }
 }
 
-void AcceptDialog::onOk()
+QMap<QString, QString> AcceptDialog::values() const
 {
+    QMap<QString, QString> v;
+
     for (int i = 0; i < rows.size(); i++) {
         const QString t = rows[i]->currentText();
-        values[acceptProfileKey(kinds[i])] = t == cTranslator::translate(_ACCEPT_AUTO) ? QString() : t;
+        v[acceptProfileKey(kinds[i])] = t == cTranslator::translate(_ACCEPT_AUTO) ? QString() : t;
     }
 
-    accept();
+    return v;
 }
