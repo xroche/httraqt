@@ -1069,31 +1069,31 @@ QString cOptions::cmdArgumentsOptions(int num)
 
     GetProfile("KeepWww", n);
 
-    if (n == 1) {
+    if (n != 0 && n != -1) {
         cmdOpt += "--keep-www-prefix ";
     }
 
     GetProfile("KeepSlashes", n);
 
-    if (n == 1) {
+    if (n != 0 && n != -1) {
         cmdOpt += "--keep-double-slashes ";
     }
 
     GetProfile("KeepQueryOrder", n);
 
-    if (n == 1) {
+    if (n != 0 && n != -1) {
         cmdOpt += "--keep-query-order ";
     }
 
     GetProfile("MailIndex", n);
 
-    if (n == 1) {
+    if (n != 0 && n != -1) {
         cmdOpt += "--mime-html ";
     }
 
     GetProfile("Changes", n);
 
-    if (n == 1) {
+    if (n != 0 && n != -1) {
         cmdOpt += "--changes ";
     }
 

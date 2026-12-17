@@ -562,7 +562,6 @@ template<typename Line> static void testNetArgs(cOptions &o, Line line)
     o.initOptions();
 }
 
-// Single-file, sitemap, pause and header values, as each engine path sends them.
 // Each box sends its own flag and no other, and the defaults send none.
 template<typename Line> static void testBoxArgs(cOptions &o, Line line)
 {
@@ -577,15 +576,20 @@ template<typename Line> static void testBoxArgs(cOptions &o, Line line)
         expect(!l.contains(b.flag), "default sends no flag", QString(b.flag) + "in " + l);
     }
     for (const auto &b : boxes) {
-        cOptions::prOptions[b.key] = 1;
-        l = line();
-        for (const auto &other : boxes) {
-            expect(l.contains(other.flag) == (&other == &b), QString("only ") + b.key, l);
+        for (int on : {1, 2}) { // the engine reads any non-zero value as ticked
+            cOptions::prOptions[b.key] = on;
+            l = line();
+            for (const auto &other : boxes) {
+                expect(l.contains(other.flag) == (&other == &b), QString("only ") + b.key, l);
+            }
         }
+        cOptions::prOptions[b.key] = -1; // unset
+        expect(!line().contains(b.flag), QString("-1 sends no flag: ") + b.key, line());
         o.initOptions();
     }
 }
 
+// Single-file, sitemap, pause and header values, as each engine path sends them.
 template<typename Line> static void testPageArgs(cOptions &o, Line line)
 {
     QString l = line();
