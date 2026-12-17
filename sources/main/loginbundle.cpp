@@ -46,7 +46,7 @@ QString loginSafeUrl(const QUrl &url)
     u.setScheme(url.scheme());
     u.setHost(url.host());
     u.setPort(url.port());
-    u.setPath(segments.join('/'));
+    u.setPath(segments.join('/'), QUrl::StrictMode);
     return QString::fromUtf8(u.toEncoded());
 }
 
@@ -89,10 +89,9 @@ static bool noControl(const QString &s)
     return !s.contains('\t') && !s.contains('\r') && !s.contains('\n') && !s.contains(QChar(0));
 }
 
-QString loginCookiesText(const QList<QNetworkCookie> &cookies, int *skipped)
+QString loginCookiesText(const QList<QNetworkCookie> &cookies)
 {
     QString text = "# Netscape HTTP Cookie File\n";
-    int bad = 0;
 
     for (const QNetworkCookie &c : cookies) {
         const QString domain = QString::fromLatin1(QUrl::toAce(c.domain().startsWith('.') ? c.domain().mid(1) : c.domain()));
@@ -105,7 +104,6 @@ QString loginCookiesText(const QList<QNetworkCookie> &cookies, int *skipped)
         if (name.isEmpty() || !plainHost(shown) || shown.toUtf8().size() > loginMaxDomain
                 || path.toUtf8().size() > loginMaxPath || c.name().size() + c.value().size() > loginMaxNameValue
                 || !noControl(name) || !noControl(value) || !noControl(path)) {
-            bad++;
             continue;
         }
 
@@ -116,11 +114,12 @@ QString loginCookiesText(const QList<QNetworkCookie> &cookies, int *skipped)
                      c.isSecure() ? "TRUE" : "FALSE", QString::number(expires), name, value);
     }
 
-    if (skipped) {
-        *skipped = bad;
-    }
-
     return text;
+}
+
+bool loginsHeldFor(const QString &heldDir, const QString &projectDir)
+{
+    return !heldDir.isEmpty() && !projectDir.isEmpty() && QDir::cleanPath(heldDir) == QDir::cleanPath(projectDir);
 }
 
 void upsertLogin(QList<LoginBundle> &logins, const LoginBundle &login)

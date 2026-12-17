@@ -19,14 +19,14 @@ jobs:
       fail-fast: false
       matrix:
         # The latest httrack release and httrack master are both supported.
-        # login-line is what CMake must print: 3.52.0 has no login bundle calls, and OFF has no WebEngine.
+        # login-line is what CMake must print: OFF has no WebEngine.
         include:
           - httrack-ref: master
             login-browser: 'ON'
             login-line: 'Browser login: on'
           - httrack-ref: 3.52.0
             login-browser: 'ON'
-            login-line: 'Browser login: off, this libhttrack has no login bundle calls'
+            login-line: 'Browser login: on'
           - httrack-ref: master
             login-browser: 'OFF'
             login-line: 'Browser login: off, HTTRAQT_LOGIN_BROWSER is OFF'

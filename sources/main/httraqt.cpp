@@ -140,8 +140,7 @@ QVariant DirModel::headerData ( int section, Qt::Orientation orientation, int ro
 
 void HTTraQt::prepareCookiesJar()
 {
-    const QString projectDir = currentProject.isEmpty() ? QString() : currentWorkDir + "/" + currentProject;
-    const std::optional<QString> jar = copyCookiesIntoProject(GetProfile("CookiesFile").toString(), projectDir);
+    const std::optional<QString> jar = copyCookiesIntoProject(GetProfile("CookiesFile").toString(), currentProjectDir());
     cookiesJar = jar.value_or(QString());
 
     if (!jar) {
@@ -150,15 +149,20 @@ void HTTraQt::prepareCookiesJar()
 }
 
 
-void HTTraQt::holdLogin(const LoginBundle &login)
+QString HTTraQt::currentProjectDir() const
 {
-    upsertLogin(heldLogins, login);
+    return currentProject.isEmpty() ? QString() : currentWorkDir + "/" + currentProject;
 }
 
 
-void HTTraQt::dropHeldLogins()
+void HTTraQt::holdLogin(const LoginBundle &login)
 {
-    heldLogins.clear();
+    if (!loginsHeldFor(heldLoginsDir, currentProjectDir())) {
+        heldLogins.clear();
+    }
+
+    heldLoginsDir = currentProjectDir();
+    upsertLogin(heldLogins, login);
 }
 
 
@@ -166,15 +170,24 @@ void HTTraQt::writeLoginBundles()
 {
 #ifdef HTTRAQT_HAVE_BUNDLES
 
-    if (heldLogins.isEmpty() || currentProject.isEmpty()) {
+    if (heldLogins.isEmpty()) {
+        return;
+    }
+
+    // The logins belong to the project they were made for, not to whichever one is open now.
+    const QString projectDir = currentProjectDir();
+    const bool mine = loginsHeldFor(heldLoginsDir, projectDir);
+    QList<LoginBundle> logins = std::exchange(heldLogins, QList<LoginBundle>());
+    heldLoginsDir.clear();
+
+    if (!mine) {
         return;
     }
 
     hts_init();
 
     // A refused login is dropped after one warning, so the next save does not repeat it.
-    const QStringList errors = loginWriteBundles(std::exchange(heldLogins, QList<LoginBundle>()),
-                               currentWorkDir + "/" + currentProject + "/hts-bundles");
+    const QStringList errors = loginWriteBundles(logins, projectDir + "/hts-bundles");
 
     for (const QString &e : errors) {
         MessageBox::exec(this, translate(_WARNING), translate(_LOGIN_NOT_SAVED) + " " + e, QMessageBox::Warning);
@@ -187,7 +200,7 @@ void HTTraQt::writeLoginBundles()
 void HTTraQt::updateBundleDir()
 {
 #ifdef HTTRAQT_HAVE_BUNDLES
-    bundleDir = loginBundleDir(currentProject.isEmpty() ? QString() : currentWorkDir + "/" + currentProject);
+    bundleDir = loginBundleDir(currentProjectDir());
 #else
     bundleDir.clear();
 #endif

@@ -230,7 +230,7 @@ void OptionsTab::browserLogin()
     const int blockNumber = textEdit->textCursor().blockNumber();
     QUrl start(textEdit->textCursor().block().text().trimmed());
 
-    if (!start.isValid() || !isWebUrl(start)) {
+    if (!isWebUrl(start)) {
         MessageBox::exec(this, translate(_ERR), translate(_LOGIN_NO_ADDRESS), QMessageBox::Warning);
         return;
     }
@@ -255,7 +255,7 @@ void OptionsTab::browserLogin()
         b.url = loginSafeUrl(pickLanded(win->landedUrl(), start));
         b.agent = win->userAgent();
         b.hosts = loginHostList(win->hostUrls(), loginMaxHosts);
-        b.paste = loginCookiesText(win->cookies(), nullptr);
+        b.paste = loginCookiesText(win->cookies());
 
         hts_init();
         const LoginBundleResult r = loginBundleCheck(b);

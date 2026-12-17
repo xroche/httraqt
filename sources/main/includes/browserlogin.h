@@ -46,7 +46,7 @@ class BrowserLoginWindow : public QDialog
         QWebEngineView *view;
         QLineEdit *address;
         QLabel *status;
-        QPushButton *done;
+        QPushButton *doneButton;
         QMap<QString, QNetworkCookie> jar;
         QList<QUrl> visited;
 };

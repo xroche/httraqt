@@ -36,17 +36,17 @@ BrowserLoginWindow::BrowserLoginWindow(const QUrl &start, const QString &title, 
     address->setReadOnly(true);
     status = new QLabel(this);
     status->setWordWrap(true);
-    done = new QPushButton(doneText, this);
+    doneButton = new QPushButton(doneText, this);
 
     QVBoxLayout *layout = new QVBoxLayout(this);
     layout->addWidget(address);
     layout->addWidget(view, 1);
     layout->addWidget(status);
-    layout->addWidget(done);
+    layout->addWidget(doneButton);
 
-    connect(done, &QPushButton::clicked, this, [this]() {
+    connect(doneButton, &QPushButton::clicked, this, [this]() {
         // Cookies arrive from the browser process on their own, so give the last ones a moment.
-        done->setEnabled(false);
+        doneButton->setEnabled(false);
         QTimer::singleShot(300, this, &QDialog::accept);
     });
     connect(view, &QWebEngineView::urlChanged, this, [this](const QUrl & url) {

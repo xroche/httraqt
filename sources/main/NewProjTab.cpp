@@ -102,10 +102,6 @@ bool NewProjTab::testIt()
     }
 
     QString newPrDir = baseDir + "/" + projName + "/hts-cache/";
-    if (parent->currentProject != projName) {
-        parent->dropHeldLogins();
-    }
-
     parent->currentProject = projName;
     //     qDebug() << "new projtab" << projName;
 
@@ -268,10 +264,6 @@ void NewProjTab::projectInfoSelected()
     QString temp = comboProjName->currentText();
 
     editedName = temp;
-
-    if (parent->currentProject != temp) {
-        parent->dropHeldLogins();
-    }
 
     parent->currentProject = temp;
 

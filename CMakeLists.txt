@@ -154,7 +154,7 @@ ENDIF()
 
 INCLUDE(FindHttrack)
 
-# The login bundle calls arrived after 3.52.0.
+# Does this libhttrack have the login bundle calls?
 INCLUDE(CheckCXXSourceCompiles)
 # The probe result is cached, so a new libhttrack must run it again.
 UNSET(HTTRAQT_HAVE_BUNDLES CACHE)

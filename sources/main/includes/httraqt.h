@@ -233,13 +233,15 @@ class HTTraQt: public QMainWindow, public Ui::MainWindow, public cTranslator, pu
     public:
         /// Keeps a browser login until the mirror starts or the project is saved, replacing an earlier one of the same name.
         void holdLogin(const LoginBundle &login);
-        /// Forgets the held logins, because they belong to the project they were made for.
-        void dropHeldLogins();
-        /// Writes the held logins into the project's bundle folder. Call it only when the user launches or saves.
+        /// Writes the held logins into the project's bundle folder, and drops them. Call it only when the user launches or saves.
+        /// It writes nothing when the project folder is no longer the one they were made for.
         void writeLoginBundles();
 
     private:
         QList<LoginBundle> heldLogins;
+        QString heldLoginsDir;  ///< the project folder the held logins were made for
+        /// Returns the open project's folder, or "" when no project is open.
+        QString currentProjectDir() const;
         /// Sets cookiesJar for the next mirror, or warns when the cookies file cannot be copied.
         void prepareCookiesJar();
         /// Sets bundleDir to the project's bundle folder when it holds a bundle, else clears it.

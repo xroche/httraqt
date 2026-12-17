@@ -50,6 +50,7 @@ static void testSafeUrl()
     expect(safe("https://example.com/a?sid=1&code=2") == "https://example.com/a", "drops sid and code");
     expect(safe("https://example.com") == "https://example.com", "keeps an address without a path");
     expect(safe("https://xn--bcher-kva.example/a") == "https://xn--bcher-kva.example/a", "keeps an ACE host");
+    expect(safe("https://example.com/a%2Fb%20c/d") == "https://example.com/a%2Fb%20c/d", "keeps an encoded slash and space in the path");
     expect(safe("about:blank").isEmpty(), "refuses a non-web address");
     expect(safe("file:///etc/passwd").isEmpty(), "refuses a file address");
     // Control: the check must be able to see a secret.
@@ -81,6 +82,10 @@ static void testHosts()
     expect(loginHostList(two, 19) == "a.example,b.example", "a list of exactly the budget fits");
     expect(loginHostList(two, 18) == "a.example", "a list one byte over the budget is cut");
 
+    // A host that overflows the budget ends the list, even when a shorter one follows.
+    const QList<QUrl> skip = {QUrl("https://a.example/"), QUrl("https://long-host-name.example/"), QUrl("https://b.ex/")};
+    expect(loginHostList(skip, 20) == "a.example", "a short host after an overflowing one is not added");
+
     QUrl comma;
     comma.setScheme("https");
     comma.setHost("a,b.example", QUrl::TolerantMode);
@@ -111,21 +116,21 @@ static void testCookies()
     QNetworkCookie badHost = cookie("n", "v", "evil.com@example.com");
     QNetworkCookie big = cookie("n", QByteArray(5000, 'x'), "example.com");
 
-    int skipped = 0;
-    const QString text = loginCookiesText({hostOnly, wide, badName, badHost, big}, &skipped);
+    const QString text = loginCookiesText({hostOnly, wide, badName, badHost, big});
     const QStringList lines = text.split('\n', Qt::SkipEmptyParts);
 
-    expect(skipped == 3, "skips a tab in a name, a host with @ and a value over the budget");
-    expect(lines.size() == 3, "a header and two cookie lines");
+    expect(lines.size() == 3, "a header and two cookie lines, so a tab in a name, a host with @ and a big value are skipped");
     expect(lines.value(1) == "www.example.com\tFALSE\t/\tFALSE\t0\tsid\tabc", "a session cookie is host-only");
     expect(lines.value(2) == "#HttpOnly_.example.com\tTRUE\t/\tTRUE\t2000000000\tpref\t1", "a domain cookie keeps HttpOnly, Secure and expiry");
-    expect(loginCookiesText({}, nullptr) == "# Netscape HTTP Cookie File\n", "no cookie, only the header");
+    expect(loginCookiesText({}) == "# Netscape HTTP Cookie File\n", "no cookie, only the header");
 
     auto kept = [](const QNetworkCookie & c) {
-        int n = 0;
-        loginCookiesText({c}, &n);
-        return n == 0;
+        return loginCookiesText({c}).count('\n') == 2;
     };
+
+    QNetworkCookie noPath = cookie("n", "v", "example.com");
+    noPath.setPath(QString());
+    expect(loginCookiesText({noPath}).contains("example.com\tFALSE\t/\tFALSE\t0\tn\tv"), "an empty path is written as /");
 
     // Each cap passes at its limit and fails one byte over.
     expect(kept(cookie("n", "v", hostOf(4, 63))) && hostOf(4, 63).size() == loginMaxDomain, "a 255-byte domain is kept");
@@ -151,7 +156,7 @@ static void testCookies()
     expect(!kept(cookie("n", "v", "a b.example")), "a domain with a space is skipped");
     expect(kept(cookie("n", "", "example.com")), "an empty value is kept");
     expect(kept(cookie("n", "v", "b\xc3\xbc" "cher.example")), "an IDN domain is kept as ACE");
-    expect(loginCookiesText({cookie("n", "v", "b\xc3\xbc" "cher.example")}, nullptr).contains("xn--bcher-kva.example"), "an IDN domain is written as ACE");
+    expect(loginCookiesText({cookie("n", "v", "b\xc3\xbc" "cher.example")}).contains("xn--bcher-kva.example"), "an IDN domain is written as ACE");
 }
 
 static void testUpsert()
@@ -183,6 +188,9 @@ static void testBundleDir()
     QDir().mkpath(tmp.path() + "/hts-bundles");
     expect(loginBundleDir(tmp.path()).isEmpty(), "an empty folder is not passed");
 
+    QDir().mkpath(tmp.path() + "/hts-bundles/x.hts");
+    expect(loginBundleDir(tmp.path()).isEmpty(), "a folder named x.hts is not a bundle");
+
     QFile other(tmp.path() + "/hts-bundles/notes.txt");
     expect(other.open(QIODevice::WriteOnly), "write a stray file");
     other.close();
@@ -194,6 +202,17 @@ static void testBundleDir()
     expect(loginBundleDir(tmp.path()) == tmp.path() + "/hts-bundles", "a folder with a bundle is passed");
 }
 
+static void testHeldFor()
+{
+    expect(loginsHeldFor("/A/site", "/A/site"), "the same folder keeps the logins");
+    expect(loginsHeldFor("/A/site", "/A//site/"), "a different spelling of the folder keeps the logins");
+    expect(!loginsHeldFor("/A/site", "/B/site"), "a new base folder with the same name drops the logins");
+    expect(!loginsHeldFor("/A/site", "/A/other"), "a new name drops the logins");
+    expect(!loginsHeldFor("", "/A/site"), "logins held for nothing are dropped");
+    expect(!loginsHeldFor("/A/site", ""), "no open project drops the logins");
+    expect(!loginsHeldFor("", ""), "nothing matches nothing");
+}
+
 #ifdef HTTRAQT_HAVE_BUNDLES
 static void testEngine()
 {
@@ -203,7 +222,7 @@ static void testEngine()
     b.url = "https://www.example.com/account";
     b.agent = "TestAgent/1.0";
     b.hosts = "www.example.com,sso.example.org";
-    b.paste = loginCookiesText({cookie("sid", "abc", "www.example.com"), cookie("idp", "1", "sso.example.org")}, nullptr);
+    b.paste = loginCookiesText({cookie("sid", "abc", "www.example.com"), cookie("idp", "1", "sso.example.org")});
 
     const LoginBundleResult r = loginBundleCheck(b);
     expect(r.ok, "the engine accepts a login");
@@ -211,7 +230,7 @@ static void testEngine()
     expect(r.url.startsWith("https://www.example.com/account") && r.url.contains("#httrack-bundle=example.com"), "the address carries the suffix");
 
     LoginBundle empty = b;
-    empty.paste = loginCookiesText({}, nullptr);
+    empty.paste = loginCookiesText({});
     expect(loginBundleCheck(empty).ok, "a login with no cookie is kept");
 
     // Control: the check must be able to fail.
@@ -220,6 +239,10 @@ static void testEngine()
     const LoginBundleResult br = loginBundleCheck(bad);
     expect(!br.ok, "the engine refuses a bad address");
     expect(!br.error.isEmpty(), "a refusal says why");
+    QStringList errs;
+    errs << br.error;
+    QTemporaryDir tmpErr;
+    expect(loginWriteBundles({bad}, tmpErr.path() + "/hts-bundles") == errs, "the write returns the engine's error text");
 
     // A check writes nothing, and a write does.
     QTemporaryDir tmp;
@@ -228,6 +251,10 @@ static void testEngine()
     expect(!QDir(dir).exists(), "a check leaves no folder");
     expect(loginWriteBundles({b}, dir).isEmpty(), "the write succeeds");
     expect(QFile::exists(dir + "/example.com.hts"), "the write makes the bundle file");
+    QFile written(dir + "/example.com.hts");
+    expect(written.open(QIODevice::ReadOnly), "the bundle file opens");
+    const QByteArray content = written.readAll();
+    expect(content.contains("www.example.com") && content.contains("sso.example.org") && content.contains("TestAgent/1.0"), "the bundle holds the hosts and the agent");
     expect(loginBundleDir(tmp.path()) == dir, "the folder then counts as holding a bundle");
 #ifndef Q_OS_WIN
     const QFileDevice::Permissions others = QFileDevice::ReadGroup | QFileDevice::WriteGroup | QFileDevice::ExeGroup
@@ -251,6 +278,7 @@ int main()
     testCookies();
     testUpsert();
     testBundleDir();
+    testHeldFor();
 #ifdef HTTRAQT_HAVE_BUNDLES
     testEngine();
 #endif
