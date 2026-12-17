@@ -210,6 +210,8 @@ static void testHeldFor()
     expect(!loginsHeldFor("/A/site", "/A/other"), "a new name drops the logins");
     expect(!loginsHeldFor("", "/A/site"), "logins held for nothing are dropped");
     expect(!loginsHeldFor("/A/site", ""), "no open project drops the logins");
+    expect(!loginsHeldFor("/A/site", "/A/link/../site"), "a .. that may cross a symlink drops the logins");
+    expect(!loginsHeldFor("/A/link/../site", "/A/site"), "logins held through a .. are dropped");
     expect(!loginsHeldFor("", ""), "nothing matches nothing");
 }
 

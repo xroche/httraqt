@@ -53,7 +53,7 @@ struct LoginBundle {
     QString hosts;
 };
 
-/// Are logins held for HELDDIR meant for PROJECTDIR? Both must be set and name the same folder.
+/// Are logins held for HELDDIR meant for PROJECTDIR? Both must be set, name the same folder, and hold no "..".
 bool loginsHeldFor(const QString &heldDir, const QString &projectDir);
 
 /// Keeps LOGIN in LOGINS, replacing the one of the same name.

@@ -119,7 +119,13 @@ QString loginCookiesText(const QList<QNetworkCookie> &cookies)
 
 bool loginsHeldFor(const QString &heldDir, const QString &projectDir)
 {
-    return !heldDir.isEmpty() && !projectDir.isEmpty() && QDir::cleanPath(heldDir) == QDir::cleanPath(projectDir);
+    // Refuse "..": cleanPath folds it lexically, but the kernel resolves it after symlinks.
+    const auto hasDotDot = [](const QString &p) {
+        return QDir::fromNativeSeparators(p).split('/').contains("..");
+    };
+
+    return !heldDir.isEmpty() && !projectDir.isEmpty() && !hasDotDot(heldDir) && !hasDotDot(projectDir)
+           && QDir::cleanPath(heldDir) == QDir::cleanPath(projectDir);
 }
 
 void upsertLogin(QList<LoginBundle> &logins, const LoginBundle &login)
