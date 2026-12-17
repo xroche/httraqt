@@ -562,6 +562,33 @@ template<typename Line> static void testNetArgs(cOptions &o, Line line)
     o.initOptions();
 }
 
+// Each box sends its own flag and no other, and the defaults send none.
+template<typename Line> static void testBoxArgs(cOptions &o, Line line)
+{
+    const struct {
+        const char *key;
+        const char *flag;
+    } boxes[] = {{"KeepWww", "--keep-www-prefix "}, {"KeepSlashes", "--keep-double-slashes "},
+        {"KeepQueryOrder", "--keep-query-order "}, {"MailIndex", "--mime-html "}, {"Changes", "--changes "}};
+    o.initOptions();
+    QString l = line();
+    for (const auto &b : boxes) {
+        expect(!l.contains(b.flag), "default sends no flag", QString(b.flag) + "in " + l);
+    }
+    for (const auto &b : boxes) {
+        for (int on : {1, 2}) { // the engine reads any non-zero value as ticked
+            cOptions::prOptions[b.key] = on;
+            l = line();
+            for (const auto &other : boxes) {
+                expect(l.contains(other.flag) == (&other == &b), QString("only ") + b.key, l);
+            }
+        }
+        cOptions::prOptions[b.key] = -1; // unset
+        expect(!line().contains(b.flag), QString("-1 sends no flag: ") + b.key, line());
+        o.initOptions();
+    }
+}
+
 // Single-file, sitemap, pause and header values, as each engine path sends them.
 template<typename Line> static void testPageArgs(cOptions &o, Line line)
 {
@@ -694,6 +721,7 @@ static void testEngineArgs(cOptions &o)
     testWarcArgs(o, [&o]() -> QString { return engineArgs(o, 0).join(' ') + ' '; });
     testNetArgs(o, [&o]() -> QString { return engineArgs(o, 0).join(' ') + ' '; });
     testPageArgs(o, [&o]() -> QString { return engineArgs(o, 0).join(' ') + ' '; });
+    testBoxArgs(o, [&o]() -> QString { return engineArgs(o, 0).join(' ') + ' '; });
 
     cOptions::prOptions["CurrentUrl"] = QString(" ");
     expect(o.engineArguments(0).isEmpty() && o.cmdArgumentsOptions(0).isEmpty(), "no URL", "");
@@ -726,6 +754,7 @@ static void testOldBuilder(cOptions &o)
 
     testNetArgs(o, [&o]() -> QString { return cmdLine(o).remove('"'); });
     testPageArgs(o, [&o]() -> QString { return cmdLine(o).remove('"'); });
+    testBoxArgs(o, [&o]() -> QString { return cmdLine(o).remove('"'); });
     // 3.52.0 reads file: and %XX in the sitemap address, and rounds a 4th pause decimal differently.
     cOptions::prOptions["Sitemap"] = 1;
     const QString longUrl = "https://a/" + QString(HTS_URLMAXSIZE, 'x');
@@ -756,7 +785,8 @@ static void testGetProfile(cOptions &o)
     // GetProfile() reads a missing key as 0, so check that each default exists.
     for (const QPair<const char *, QVariant> &d : QList<QPair<const char *, QVariant> >({{"CheckCert", 0},
         {"NoCompression", 0}, {"IPVersion", 0}, {"Mptcp", 0}, {"BrowserHeaders", 1}, {"Utf8Conversion", 1},
-        {"FromEmail", QString()}, {"BindAddress", QString()}})) {
+        {"FromEmail", QString()}, {"BindAddress", QString()}, {"KeepWww", 0}, {"KeepSlashes", 0},
+        {"KeepQueryOrder", 0}, {"MailIndex", 0}, {"Changes", 0}})) {
         expect(cOptions::prOptions.value(d.first, QVariant(QMetaType(QMetaType::QByteArray))) == d.second, "default", d.first);
     }
     expectInt(o, "Depth", -1);

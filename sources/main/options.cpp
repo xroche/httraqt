@@ -1067,6 +1067,36 @@ QString cOptions::cmdArgumentsOptions(int num)
         cmdOpt += "--bind " + quoteCommandArg(st) + " ";
     }
 
+    GetProfile("KeepWww", n);
+
+    if (n != 0 && n != -1) {
+        cmdOpt += "--keep-www-prefix ";
+    }
+
+    GetProfile("KeepSlashes", n);
+
+    if (n != 0 && n != -1) {
+        cmdOpt += "--keep-double-slashes ";
+    }
+
+    GetProfile("KeepQueryOrder", n);
+
+    if (n != 0 && n != -1) {
+        cmdOpt += "--keep-query-order ";
+    }
+
+    GetProfile("MailIndex", n);
+
+    if (n != 0 && n != -1) {
+        cmdOpt += "--mime-html ";
+    }
+
+    GetProfile("Changes", n);
+
+    if (n != 0 && n != -1) {
+        cmdOpt += "--changes ";
+    }
+
     GetProfile("SingleFile", n);
 
     if (n == 1) {
@@ -1533,6 +1563,11 @@ void cOptions::initOptions()
     prOptions[ "Sitemap" ] = 0;
     prOptions[ "SitemapUrl" ] = "";
     prOptions[ "PauseFiles" ] = "";
+    prOptions[ "KeepWww" ] = 0;
+    prOptions[ "KeepSlashes" ] = 0;
+    prOptions[ "KeepQueryOrder" ] = 0;
+    prOptions[ "MailIndex" ] = 0;
+    prOptions[ "Changes" ] = 0;
     prOptions[ "OtherHeaders" ] = "";
     prOptions[ "Wacz" ] = 0;
 
