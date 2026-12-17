@@ -48,6 +48,8 @@ optionsLog::optionsLog(QWidget* parent, Qt::WindowFlags fl)
     logForm::editWarcFile->setMaxLength(255);
     connect(logForm::checkWarc, &QCheckBox::toggled, this, &optionsLog::warcToggled);
     warcToggled(logForm::checkWarc->isChecked());
+    logForm::checkMailIndex->setToolTip(this->parent->translate(_MAIL_INDEX_TIP));
+    logForm::checkChanges->setToolTip(this->parent->translate(_CHANGES_TIP));
     logForm::checkSingleFile->setToolTip(this->parent->translate(_SINGLE_FILE_TIP));
     logForm::editSingleFileMax->setToolTip(this->parent->translate(_SINGLE_FILE_MAX_TIP));
     logForm::editSingleFileMax->setValidator(new QRegularExpressionValidator(QRegularExpression("[0-9]{0,18}"), this));
@@ -118,6 +120,9 @@ void optionsLog::initTextPoints()
         logForm::checkWacz, _WACZ, "Wacz", CHECKBOX, 0
     };
     *opts << (trWidgets) {
+        logForm::checkMailIndex, _MAIL_INDEX, "MailIndex", CHECKBOX, 0
+    };
+    *opts << (trWidgets) {
         logForm::checkSingleFile, _SINGLE_FILE, "SingleFile", CHECKBOX, 0
     };
     *opts << (trWidgets) {
@@ -125,6 +130,9 @@ void optionsLog::initTextPoints()
     };
     *opts << (trWidgets) {
         logForm::editSingleFileMax, -1, "SingleFileMaxSize", EDITLINE, ""
+    };
+    *opts << (trWidgets) {
+        logForm::checkChanges, _CHANGES, "Changes", CHECKBOX, 0
     };
 }
 

@@ -32,6 +32,10 @@ optionsLinks::optionsLinks(QWidget* parent, Qt::WindowFlags fl)
     opts = &(static_cast<OptionsDialog*>(this->parent))->_tabTextInfos;
 
     initTextPoints();
+
+    linksForm::checkKeepWww->setToolTip(this->parent->translate(_KEEP_WWW_TIP));
+    linksForm::checkKeepSlashes->setToolTip(this->parent->translate(_KEEP_SLASHES_TIP));
+    linksForm::checkKeepQueryOrder->setToolTip(this->parent->translate(_KEEP_QUERY_ORDER_TIP));
 }
 
 optionsLinks::~optionsLinks()
@@ -57,6 +61,15 @@ void optionsLinks::initTextPoints()
     };
     *opts << (trWidgets) {
         linksForm::checkUtf8Links, _UTF8_LINKS, "Utf8Conversion", CHECKBOX, 0
+    };
+    *opts << (trWidgets) {
+        linksForm::checkKeepWww, _KEEP_WWW, "KeepWww", CHECKBOX, 0
+    };
+    *opts << (trWidgets) {
+        linksForm::checkKeepSlashes, _KEEP_SLASHES, "KeepSlashes", CHECKBOX, 0
+    };
+    *opts << (trWidgets) {
+        linksForm::checkKeepQueryOrder, _KEEP_QUERY_ORDER, "KeepQueryOrder", CHECKBOX, 0
     };
 }
 

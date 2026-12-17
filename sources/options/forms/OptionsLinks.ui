@@ -115,6 +115,27 @@
        </property>
       </widget>
      </item>
+     <item row="5" column="0">
+      <widget class="QCheckBox" name="checkKeepWww">
+       <property name="text">
+        <string>Keep the www. prefix (do not merge www.host with host)</string>
+       </property>
+      </widget>
+     </item>
+     <item row="6" column="0">
+      <widget class="QCheckBox" name="checkKeepSlashes">
+       <property name="text">
+        <string>Keep double slashes in URLs</string>
+       </property>
+      </widget>
+     </item>
+     <item row="7" column="0">
+      <widget class="QCheckBox" name="checkKeepQueryOrder">
+       <property name="text">
+        <string>Keep the original query-string order</string>
+       </property>
+      </widget>
+     </item>
     </layout>
    </item>
    <item row="2" column="0">

@@ -563,7 +563,7 @@ QString cTranslator::engText[] = {
     "Also send the Accept values, header order and Sec-Fetch headers of the browser, and its client hints over HTTPS.", // 517
     "E-mail address for the From header:", // 518
     "Convert links to UTF-8", // 519
-    // 520-531 are WinHTTrack's and WebHTTrack's texts, so the engine catalogs can translate them.
+    // 520-541 are WinHTTrack's and WebHTTrack's texts, so the engine catalogs can translate them.
     "Inline assets as data: URIs (self-contained pages)", // 520
     "Once the mirror is finished, rewrite every saved page with its stylesheets, scripts, images and fonts embedded, so a page can also be opened on its own.", // 521
     "Largest inlined asset (bytes):", // 522
@@ -576,6 +576,16 @@ QString cTranslator::engText[] = {
     "Random delay between file downloads, in seconds. Use MIN:MAX for a random range (e.g. 2:8).", // 529
     "Additional HTTP Headers", // 530
     "Additional HTTP headers to be sent in each requests", // 531
+    "Keep the www. prefix (do not merge www.host with host)", // 532
+    "Do not treat www.host and host as the same site.", // 533
+    "Keep double slashes in URLs", // 534
+    "Do not collapse duplicate slashes in URLs.", // 535
+    "Keep the original query-string order", // 536
+    "Do not reorder query-string parameters when deduplicating URLs.", // 537
+    "Build a mail archive", // 538
+    "Build a complete RFC822 mail (MHT/EML) archive of the mirror", // 539
+    "Report what changed since the previous mirror", // 540
+    "Also write hts-changes.json listing what this crawl left new, changed, unchanged and gone compared to the previous mirror.", // 541
     ""
 };
 static_assert(std::size(cTranslator::engText) == _ENG_TEXT_END + 1, "one English text per id, plus the empty end marker");

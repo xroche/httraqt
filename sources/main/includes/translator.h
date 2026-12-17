@@ -574,6 +574,16 @@ enum TR_CONSTS {
     _PAUSE_FILES_TIP, //529
     _OTHER_HEADERS, //530
     _OTHER_HEADERS_TIP, //531
+    _KEEP_WWW, //532
+    _KEEP_WWW_TIP, //533
+    _KEEP_SLASHES, //534
+    _KEEP_SLASHES_TIP, //535
+    _KEEP_QUERY_ORDER, //536
+    _KEEP_QUERY_ORDER_TIP, //537
+    _MAIL_INDEX, //538
+    _MAIL_INDEX_TIP, //539
+    _CHANGES, //540
+    _CHANGES_TIP, //541
     _ENG_TEXT_END // the empty end marker
 };
 
