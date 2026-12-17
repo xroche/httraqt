@@ -230,7 +230,7 @@ class HTTraQt: public QMainWindow, public Ui::MainWindow, public cTranslator, pu
         void iconActivated(QSystemTrayIcon::ActivationReason reason);
 
     private:
-        /// Copies the profile's cookies file into the project and sets cookiesJar, or warns and clears it.
+        /// Sets cookiesJar for the next mirror, or warns when the cookies file cannot be copied.
         void prepareCookiesJar();
         void createTrayIcon();
         void renameOldToNew();

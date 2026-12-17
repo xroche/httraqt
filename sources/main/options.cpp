@@ -1221,7 +1221,6 @@ QString cOptions::cmdArgumentsOptions(int num)
         }
     }
 
-    // 3.52.0 aborts the whole run on a path of 1024 bytes or more.
     if (oldBuilderValueOk(cookiesJar, 1024)) {
         cmdOpt += "--cookies-file " + quoteCommandArg(cookiesJar) + " ";
     }

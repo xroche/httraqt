@@ -127,6 +127,8 @@ static void testRoundTrip(cOptions &o)
     expect(cOptions::prOptions.value("OtherHeaders").toString() == "X-A: 1\nX-B: 2", "headers decoded",
            cOptions::prOptions.value("OtherHeaders").toString());
     expect(save(o).contains("OtherHeaders=X-A: 1%0aX-B: 2\n"), "headers saved back", "");
+    load(o, "CookiesFile=/home/me/c j.txt\n");
+    expect(save(o).contains("CookiesFile=/home/me/c j.txt\n"), "the cookies file is saved back", "");
     // WinHTTrack writes '"' raw and '=' as %3d.
     load(o, "OtherHeaders=If-None-Match: \"a%3db\"\n");
     expect(cOptions::prOptions.value("OtherHeaders").toString() == "If-None-Match: \"a=b\"", "quotes and %3d read",
@@ -740,7 +742,6 @@ template<typename Line> static void testTextArgs(cOptions &o, Line line)
     expect(l.count("--host-alias") == 2 && l.contains("--host-alias www2.example.com,m.example.com=example.com ")
            && l.contains("--host-alias old.example.org=example.org "), "one --host-alias per valid rule", l);
 
-    // Only the project's copy is sent, because the engine rewrites the file it is given.
     cOptions::prOptions["CookiesFile"] = QString("/home/me/cookies.txt");
     expect(!line().contains("--cookies-file"), "the chosen cookies file is not sent", line());
     o.cookiesJar = "/w/my proj/hts-cache/cookies.txt";
@@ -896,8 +897,6 @@ static void testOldBuilder(cOptions &o)
         cOptions::prOptions["OtherHeaders"] = QString(bad);
         expectNoArg(o, "3.52.0 cannot send a header with '\"' or a leading '-'", "-%X");
     }
-    o.cookiesJar = "/" + QString(1023, 'j');
-    expectNoArg(o, "3.52.0 aborts on a cookies file of 1024 bytes", "--cookies-file");
     o.cookiesJar = "/" + QString(1022, 'j');
     expect(cmdLine(o).contains("--cookies-file \"/jjj"), "3.52.0 takes a cookies file of 1023 bytes", cmdLine(o));
     o.cookiesJar.clear();

@@ -7,28 +7,31 @@
 #include <QFile>
 #include <QFileInfo>
 
-QString cookiesJarPath(const QString &projectDir)
+std::optional<QString> copyCookiesIntoProject(const QString &chosen, const QString &projectDir)
 {
-    // In hts-cache, because the engine preloads a cookies.txt in the project itself even when the field is cleared.
-    return projectDir.isEmpty() ? QString() : QDir(projectDir).filePath("hts-cache/cookies.txt");
-}
+    const QString path = chosen.trimmed();
 
-
-bool copyCookiesJar(const QString &chosen, const QString &jar)
-{
-    const QFileInfo from(chosen), to(jar);
-
-    if (chosen.isEmpty() || jar.isEmpty() || !from.isFile()) {
-        return false;
+    if (path.isEmpty()) {
+        return QString();
     }
 
-    if (to.exists() && from.canonicalFilePath() == to.canonicalFilePath()) {
-        return true;
+    // Not the project folder itself: the engine preloads a cookies.txt there even when the field is blank.
+    const QString jar = QDir(projectDir).filePath("hts-cache/cookies.txt");
+    const QFileInfo from(path);
+
+    // Every engine refuses a --cookies-file path of 1024 bytes or more.
+    if (projectDir.isEmpty() || jar.toUtf8().size() >= 1024 || !from.isFile()) {
+        return std::nullopt;
     }
 
-    if (!QDir().mkpath(to.absolutePath()) || (to.exists() && !QFile::remove(jar))) {
-        return false;
+    if (from.canonicalFilePath() != QFileInfo(jar).canonicalFilePath()) {
+        QDir().mkpath(QFileInfo(jar).absolutePath());
+        QFile::remove(jar);
+
+        if (!QFile::copy(path, jar)) {
+            return std::nullopt;
+        }
     }
 
-    return QFile::copy(chosen, jar);
+    return jar;
 }

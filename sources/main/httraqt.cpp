@@ -137,23 +137,13 @@ QVariant DirModel::headerData ( int section, Qt::Orientation orientation, int ro
 }
 
 
-// The engine rewrites the jar it is given, so it gets a fresh copy of the user's file.
 void HTTraQt::prepareCookiesJar()
 {
-    QString chosen;
-    GetProfile("CookiesFile", chosen);
-    chosen = chosen.trimmed();
-    cookiesJar.clear();
+    const QString projectDir = currentProject.isEmpty() ? QString() : currentWorkDir + "/" + currentProject;
+    const std::optional<QString> jar = copyCookiesIntoProject(GetProfile("CookiesFile").toString(), projectDir);
+    cookiesJar = jar.value_or(QString());
 
-    if (chosen.isEmpty()) {
-        return;
-    }
-
-    const QString jar = cookiesJarPath(currentProject.isEmpty() ? QString() : currentWorkDir + "/" + currentProject);
-
-    if (copyCookiesJar(chosen, jar)) {
-        cookiesJar = jar;
-    } else {
+    if (!jar) {
         MessageBox::exec(this, translate(_WARNING), translate(_COOKIES_FILE_NOT_COPIED), QMessageBox::Warning);
     }
 }
