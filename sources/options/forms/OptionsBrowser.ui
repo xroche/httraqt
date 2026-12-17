@@ -183,6 +183,24 @@
       </layout>
      </item>
      <item>
+      <layout class="QHBoxLayout" name="layoutAcceptHeaders">
+       <item>
+        <widget class="QPushButton" name="buttonAcceptHeaders">
+         <property name="text">
+          <string>Accept headers</string>
+         </property>
+        </widget>
+       </item>
+       <item>
+        <spacer name="spacerAcceptHeaders">
+         <property name="orientation">
+          <enum>Qt::Horizontal</enum>
+         </property>
+        </spacer>
+       </item>
+      </layout>
+     </item>
+     <item>
       <widget class="Line" name="line">
        <property name="orientation">
         <enum>Qt::Horizontal</enum>

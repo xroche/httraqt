@@ -292,7 +292,7 @@ IF(${USE_QT_VERSION} MATCHES "6")
     ADD_TEST(NAME cmdquote COMMAND cmdquote_test)
     SET_TESTS_PROPERTIES(cmdquote PROPERTIES SKIP_RETURN_CODE 77)
 
-    ADD_EXECUTABLE(profile_test tests/profile_test.cpp ${CMAKE_CURRENT_SOURCE_DIR}/sources/main/options.cpp ${CMAKE_CURRENT_SOURCE_DIR}/sources/main/wini.cpp)
+    ADD_EXECUTABLE(profile_test tests/profile_test.cpp ${CMAKE_CURRENT_SOURCE_DIR}/sources/main/options.cpp ${CMAKE_CURRENT_SOURCE_DIR}/sources/main/wini.cpp ${CMAKE_CURRENT_SOURCE_DIR}/sources/main/acceptrows.cpp)
     TARGET_LINK_LIBRARIES(profile_test Qt6::Widgets Httrack::httrack)
     ADD_TEST(NAME profile COMMAND profile_test)
 
@@ -304,6 +304,17 @@ IF(${USE_QT_VERSION} MATCHES "6")
     ADD_EXECUTABLE(limitfield_test tests/limitfield_test.cpp ${CMAKE_CURRENT_SOURCE_DIR}/sources/options/limitfield.cpp)
     TARGET_LINK_LIBRARIES(limitfield_test Qt6::Widgets Httrack::httrack)
     ADD_TEST(NAME limitfield COMMAND limitfield_test)
+
+    ADD_EXECUTABLE(acceptrows_test tests/acceptrows_test.cpp ${CMAKE_CURRENT_SOURCE_DIR}/sources/main/acceptrows.cpp)
+    TARGET_LINK_LIBRARIES(acceptrows_test Qt6::Core Httrack::httrack)
+    ADD_TEST(NAME acceptrows COMMAND acceptrows_test)
+
+    QT6_WRAP_CPP(ACCEPTDIALOG_MOC ${CMAKE_CURRENT_SOURCE_DIR}/sources/options/includes/AcceptDialog.h)
+    ADD_EXECUTABLE(acceptdialog_test tests/acceptdialog_test.cpp ${CMAKE_CURRENT_SOURCE_DIR}/sources/options/AcceptDialog.cpp ${ACCEPTDIALOG_MOC}
+        ${CMAKE_CURRENT_SOURCE_DIR}/sources/main/acceptrows.cpp ${CMAKE_CURRENT_SOURCE_DIR}/sources/main/translator.cpp ${APP_FORMS_HEADERS})
+    TARGET_LINK_LIBRARIES(acceptdialog_test Qt6::Widgets Httrack::httrack)
+    ADD_TEST(NAME acceptdialog COMMAND acceptdialog_test)
+    SET_TESTS_PROPERTIES(acceptdialog PROPERTIES ENVIRONMENT QT_QPA_PLATFORM=offscreen)
 
     ADD_EXECUTABLE(transferrow_test tests/transferrow_test.cpp ${CMAKE_CURRENT_SOURCE_DIR}/sources/main/transferrow.cpp ${CMAKE_CURRENT_SOURCE_DIR}/sources/main/translator.cpp ${APP_FORMS_HEADERS})
     TARGET_LINK_LIBRARIES(transferrow_test Qt6::Widgets Httrack::httrack)
