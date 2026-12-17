@@ -1793,7 +1793,6 @@ bool HTTraQt::readLangDir()
 
                 if (line == "LANGUAGE_ISO") {
                     line = stream.readLine();
-                    selectedLang = line;
                     lines++;
 
                     iconName = lngDirName + "flags/" + line + ".png";
@@ -1803,6 +1802,7 @@ bool HTTraQt::readLangDir()
                     langFiles += (*iL) + ":" + nm;
                     QAction *tmpAction = new QAction(nm, langPrefAct);
                     tmpAction->setCheckable(true);
+                    tmpAction->setData(line);
 
                     if (QFile::exists(iconName) == true) {
                         QFile flIcon(iconName);
@@ -1995,6 +1995,14 @@ bool HTTraQt::getLangTable()
 {
     QString lang = currentLang;
     QString fileLang = "";
+
+    selectedLang.clear();
+
+    for (QAction *a : actLangSelect) {
+        if (a->text() == lang) {
+            selectedLang = a->data().toString();
+        }
+    }
 
     for (QStringList::Iterator iLang = langFiles.begin(); iLang != langFiles.end(); iLang++) {
         if ((*iLang).contains(":" + lang) > 0) {

@@ -107,6 +107,8 @@ class OptionsDialog: public QDialog, public Ui::OptionsDialog, public cTranslato
         void switchPages(int n);
 
     private:
+        void fitPages();
+
         optionsBuild*   pBuild;
         optionsBrowser* pBrowser;
         optionsFlow*    pFlow;

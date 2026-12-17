@@ -189,7 +189,10 @@ QString cOptions::userAgent()
 
 QString cOptions::uiAcceptLanguage() const
 {
-    return selectedLang.isEmpty() || selectedLang == "en" ? selectedLang : selectedLang + ",en";
+    // Some catalogs use a country code, which is not a language tag.
+    static const QMap<QString, QString> tags = {{"cz", "cs"}, {"cs", "zh-CN"}, {"ct", "zh-TW"}, {"jp", "ja"}, {"si", "sl"}, {"ua", "uk"}};
+    const QString tag = tags.value(selectedLang, selectedLang);
+    return tag.isEmpty() || tag == "en" ? tag : tag + ",en";
 }
 
 
@@ -213,7 +216,7 @@ QList<QPair<QString, QString> > cOptions::profileEntries(bool gl)
 
         if (key == "UserID") {
             v = userAgent();
-        } else if (key == "Proxy") {
+        } else if (key == "Proxy" || key == "AcceptLanguage") {
             v = (*iopt).toString().trimmed();
         } else if ((*iopt).typeId() == QMetaType::QString) {
             v = (*iopt).toString();
