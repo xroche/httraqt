@@ -1,0 +1,102 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Documentation screenshots: walk the wizard and capture every screen.
+# It runs by hand, and on a push that changes it. It never gates a PR.
+name: screenshots
+
+on:
+  # workflow_dispatch needs this file on the default branch, so a push runs it before that.
+  push:
+    paths:
+      - '.github/workflows/screenshots.yml'
+      - 'tools/screenshots/**'
+  workflow_dispatch:
+    inputs:
+      engine:
+        description: 'httrack commit, branch or tag to build against'
+        required: false
+        default: 'master'
+
+permissions:
+  contents: read
+
+jobs:
+  capture:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Install build dependencies
+        run: |
+          echo "INST=$RUNNER_TEMP/httrack-inst" >> "$GITHUB_ENV"
+          sudo apt-get update || true
+          sudo apt-get install -y --no-install-recommends \
+            build-essential autoconf automake libtool autoconf-archive \
+            zlib1g-dev libssl-dev libbrotli-dev libzstd-dev \
+            cmake pkg-config qt6-base-dev fonts-dejavu-core
+
+      - name: Build libhttrack into a private prefix
+        env:
+          ENGINE: ${{ inputs.engine || 'master' }}
+        run: |
+          set -euo pipefail
+          git init -q "$RUNNER_TEMP/httrack"
+          cd "$RUNNER_TEMP/httrack"
+          git fetch -q --depth 1 https://github.com/xroche/httrack.git -- "$ENGINE"
+          git checkout -q --detach FETCH_HEAD
+          git submodule update -q --init --recursive --depth 1
+          echo "ENGINE_SHA=$(git rev-parse HEAD)" >> "$GITHUB_ENV"
+          autoreconf -fi
+          mkdir -p "$RUNNER_TEMP/httrack-bld"
+          cd "$RUNNER_TEMP/httrack-bld"
+          bash "$RUNNER_TEMP/httrack/configure" --prefix="$INST" --disable-static
+          make -j"$(nproc)"
+          make install
+
+      - name: Build the walk
+        run: |
+          set -euo pipefail
+          PKG_CONFIG_PATH="$INST/lib/pkgconfig" \
+            cmake -S . -B "$RUNNER_TEMP/bld" -DHTTRAQT_SCREENSHOTS=ON
+          cmake --build "$RUNNER_TEMP/bld" -j"$(nproc)" --target httraqt-shots
+          # The GUI looks for lang/ and help/ beside its binary.
+          ln -s "$GITHUB_WORKSPACE/lang" "$GITHUB_WORKSPACE/help" "$RUNNER_TEMP/bld/"
+
+      # The host is on screen, so use www.example.com (reserved by RFC 2606).
+      - name: Serve the demo site as www.example.com on port 80
+        run: |
+          set -euo pipefail
+          echo "127.0.0.1 www.example.com" | sudo tee -a /etc/hosts
+          sudo sysctl -w net.ipv4.ip_unprivileged_port_start=80
+          python3 -I tools/screenshots/serve.py 80 >serve.log 2>&1 &
+          sleep 1
+          curl -fsS -o /dev/null http://www.example.com/
+
+      # The project folder is on screen, so HOME is short and empty.
+      - name: Capture
+        run: |
+          set -euo pipefail
+          sudo mkdir /home/user
+          sudo chown "$(id -u):$(id -g)" /home/user
+          HOME=/home/user LC_ALL=C.UTF-8 LANG=C.UTF-8 QT_QPA_PLATFORM=offscreen \
+            timeout 10m "$RUNNER_TEMP/bld/httraqt-shots" shots http://www.example.com/
+          {
+            echo "httraqt=$(git rev-parse HEAD)"
+            echo "engine=$ENGINE_SHA"
+          } >shots/BUILD.txt
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: screenshots
+          path: shots
+          if-no-files-found: error
+
+      # A failed walk leaves a short set, so it must not carry the real name.
+      - uses: actions/upload-artifact@v7
+        if: failure()
+        with:
+          name: screenshots-partial
+          path: |
+            shots
+            serve.log
+          if-no-files-found: ignore

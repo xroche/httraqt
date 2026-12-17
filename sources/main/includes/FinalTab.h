@@ -39,6 +39,12 @@ class FinalTab: public QWidget, public Ui::FinalTab, public cTranslator
     public slots:
         void translateTab(void);
         void showEndState(MirrorEnd end);
+    public:
+        /// How did the last mirror end? Unset until one ends.
+        std::optional<MirrorEnd> lastEnd() const
+        {
+            return endState;
+        }
 
     protected:
         void resizeEvent(QResizeEvent *event);
