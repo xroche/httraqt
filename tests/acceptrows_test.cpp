@@ -44,7 +44,8 @@ int main()
     const char *firefox = hts_accept_preset("firefox", "image");
     expect(chrome != nullptr && firefox != nullptr && qstrcmp(chrome, firefox) != 0, "the image presets differ");
     expect(acceptPresetBrowsers("image", chrome) == QStringList("chrome"), "only Chrome sends its image value");
-    expect(acceptPresetBrowsers("image", QString(chrome).chopped(1)).isEmpty(), "a preset's prefix names no browser");
+    expect(acceptPresetBrowsers("image", QString(chrome).chopped(1)).isEmpty() && acceptPresetBrowsers("image", QString(chrome) + "x").isEmpty(),
+           "only the exact preset names a browser");
     expect(acceptChoices("image").mid(0, 2) == QStringList({chrome, firefox}), "Chrome first, then Firefox");
 
     return failures == 0 ? 0 : 1;

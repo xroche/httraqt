@@ -407,6 +407,12 @@ static void testKeys(cOptions &o)
     QString footer;
     o.GetProfile("Footer", footer);
     expect(footer == "a%0d\nb 100%%", "Footer round trip", footer);
+    o.initOptions();
+    cOptions::prOptions["AcceptDefault"] = QString("text/html;q=0.9, */*");
+    cOptions::prOptions["AcceptEmbed"] = QString("a=b");
+    load(o, save(o));
+    expect(o.GetProfile("AcceptDefault").toString() == "text/html;q=0.9, */*" && o.GetProfile("AcceptEmbed").toString() == "a=b",
+           "Accept round trip", o.GetProfile("AcceptDefault").toString());
 
     load(o, "Port=81\nProxyPort=8080\nDos=3\n");
     expectInt(o, "Port", 81);
@@ -690,9 +696,7 @@ template<typename Line> static void testTextArgs(cOptions &o, Line line)
     cOptions::prOptions["StripQuery"] = QString("sid,utm_source");
     expect(line().contains("--strip-query sid,utm_source "), "strip query", line());
 
-    cOptions::prOptions["DefaultReferer"] = QString("https://example.com/r");
     expect(!line().contains("--accept"), "Automatic rows send no --accept", line());
-    cOptions::prOptions["DefaultReferer"] = QString();
     cOptions::prOptions["AcceptDocument"] = QString("text/html");
     cOptions::prOptions["AcceptEmbed"] = QString("*/*");
     l = line();
@@ -704,8 +708,10 @@ template<typename Line> static void testTextArgs(cOptions &o, Line line)
     l = line();
     expect(l.count("--accept") == 2 && l.contains("--accept image=image/png ") && l.contains("--accept text/html "),
            "one --accept per row, the kind first", l);
-    cOptions::prOptions["AcceptDefault"] = QString("image=text/html");
-    expect(line().count("--accept") == 1, "the Default row cannot name a kind", line());
+    for (const char *bad : {"image=text/html", "document=text/html"}) {
+        cOptions::prOptions["AcceptDefault"] = QString(bad);
+        expect(line().count("--accept") == 1, "the Default row cannot name a kind", line());
+    }
     cOptions::prOptions["AcceptDefault"] = QString("imagex=y");
     expect(line().contains("--accept imagex=y "), "a word that is not a kind is a Default value", line());
     cOptions::prOptions["AcceptDefault"] = QString("image");

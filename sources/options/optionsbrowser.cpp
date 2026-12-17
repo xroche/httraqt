@@ -298,11 +298,8 @@ void optionsBrowser::editAcceptHeaders()
 
 void optionsBrowser::loadAccept()
 {
-    QString st;
-
     for (const char *kind : acceptRows()) {
-        parent->GetProfile(acceptProfileKey(kind), st);
-        accept[acceptProfileKey(kind)] = st;
+        accept[acceptProfileKey(kind)] = parent->GetProfile(acceptProfileKey(kind)).toString();
     }
 }
 

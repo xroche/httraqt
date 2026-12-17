@@ -36,16 +36,23 @@ int main(int argc, char **argv)
     AcceptDialog d(nullptr, in);
     const QList<QComboBox *> rows = d.findChildren<QComboBox *>();
     expect(rows.size() == acceptRows().size(), "one row per Accept key");
-    int image = -1;
-    for (int i = 0; i < acceptRows().size(); i++) {
-        image = acceptRows()[i] != nullptr && qstrcmp(acceptRows()[i], "image") == 0 ? i : image;
-    }
+    const QVector<const char *> kinds = acceptRows();
+    auto rowOf = [&kinds](const char *kind) {
+        for (int i = 1; i < kinds.size(); i++) {
+            if (qstrcmp(kinds[i], kind) == 0) {
+                return i;
+            }
+        }
+        return -1;
+    };
+    const int image = rowOf("image");
+    const int font = rowOf("font");
     const QString automatic = cTranslator::translate(_ACCEPT_AUTO);
 
-    if (rows.size() == acceptRows().size() && image >= 0) {
+    if (rows.size() == acceptRows().size() && image >= 0 && font >= 0) {
         expect(rows[0]->currentText() == automatic && rows[0]->count() == 2, "an empty Default row shows Automatic and */*");
         expect(rows[image]->currentText() == chrome && rows[image]->toolTip() == "Chrome", "a preset row names its browser");
-        expect(rows[image + 3]->currentText() == "x/y" && rows[7]->toolTip().isEmpty(), "custom text names no browser");
+        expect(rows[font]->currentText() == "x/y" && rows[7]->toolTip().isEmpty(), "custom text names no browser");
 
         QMap<QString, QString> out = d.values();
         expect(out.size() == acceptRows().size() && out["AcceptDefault"].isEmpty() && out["AcceptImage"] == chrome
