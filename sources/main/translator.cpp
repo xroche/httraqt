@@ -612,6 +612,9 @@ QString cTranslator::engText[] = {
     "Video", // 565
     "Objects", // 566
     "Embedded content", // 567
+    "Load cookies from file:", // 568
+    "Use a Netscape cookies.txt file as the cookie jar. HTTrack loads it before crawling, and writes it back at the end unless a line in it could not be loaded.", // 569
+    "The cookies file could not be copied into the project, so the cookies you chose were not used.", // 570
     ""
 };
 static_assert(std::size(cTranslator::engText) == _ENG_TEXT_END + 1, "one English text per id, plus the empty end marker");

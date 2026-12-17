@@ -45,6 +45,7 @@
 // #include "htinterface.h"
 // #include "htsstrings.h"
 
+#include "includes/cookiesjar.h"
 #include "includes/translator.h"
 
 #include "includes/httraqt.h"
@@ -136,10 +137,33 @@ QVariant DirModel::headerData ( int section, Qt::Orientation orientation, int ro
 }
 
 
+// The engine rewrites the jar it is given, so it gets a fresh copy of the user's file.
+void HTTraQt::prepareCookiesJar()
+{
+    QString chosen;
+    GetProfile("CookiesFile", chosen);
+    chosen = chosen.trimmed();
+    cookiesJar.clear();
+
+    if (chosen.isEmpty()) {
+        return;
+    }
+
+    const QString jar = cookiesJarPath(currentProject.isEmpty() ? QString() : currentWorkDir + "/" + currentProject);
+
+    if (copyCookiesJar(chosen, jar)) {
+        cookiesJar = jar;
+    } else {
+        MessageBox::exec(this, translate(_WARNING), translate(_COOKIES_FILE_NOT_COPIED), QMessageBox::Warning);
+    }
+}
+
+
 void HTTraQt::launch()
 {
     m_todo = (static_cast<OptionsTab*>(widgets[2]))->comboAction->currentIndex();
 
+    prepareCookiesJar();
     cmdOpt = cmdArgumentsOptions(m_todo);
 
     writeSettings(false);

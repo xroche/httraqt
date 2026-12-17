@@ -610,6 +610,9 @@ enum TR_CONSTS {
     _ACCEPT_VIDEO, //565
     _ACCEPT_OBJECT, //566
     _ACCEPT_EMBED, //567
+    _COOKIES_FILE, //568
+    _COOKIES_FILE_TIP, //569
+    _COOKIES_FILE_NOT_COPIED, //570
     _ENG_TEXT_END // the empty end marker
 };
 
