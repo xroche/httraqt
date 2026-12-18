@@ -129,7 +129,7 @@ jobs:
           set -euo pipefail
           PKG_CONFIG_PATH="$INST/lib/pkgconfig" \
             cmake -S . -B "$RUNNER_TEMP/bld" -DCMAKE_PREFIX_PATH="$(brew --prefix qtbase)" \
-            -DQT_ADDITIONAL_PACKAGES_PREFIX_PATH="$(brew --prefix qtwebengine)" 2>&1 | tee "$RUNNER_TEMP/cmake.log"
+            -DQT_ADDITIONAL_PACKAGES_PREFIX_PATH="$(brew --prefix)" 2>&1 | tee "$RUNNER_TEMP/cmake.log"
           grep -qF "httrack header directory found: $INST/include/httrack/" "$RUNNER_TEMP/cmake.log"
           # The macOS app always has the login browser.
           grep -qxF -- "-- Browser login: on" "$RUNNER_TEMP/cmake.log"
