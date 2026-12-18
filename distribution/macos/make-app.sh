@@ -62,10 +62,16 @@ for f in "${machos[@]}"; do
     out=$(
         otool -L "$f" | awk -v f="$f" -v id="$id" '/^\t/ && $1 != id && $1 !~ /^(@|\/System\/|\/usr\/lib\/)/ { print f ": " $1 }'
         otool -l "$f" | awk -v f="$f" '$1 == "path" && $2 !~ /^@/ { print f ": rpath " $2 }'
-        # Every library is in Frameworks, so an @rpath name with no file there cannot load.
-        otool -L "$f" | awk -v id="$id" '/^\t/ && $1 != id && $1 ~ /^@rpath\// { print substr($1, 8) }' | while IFS= read -r rel; do
-            if [ ! -e "$fw/$rel" ]; then
-                echo "$f: @rpath/$rel is not in the bundle"
+        # Every library is in Frameworks, so a relative name with no file behind it cannot load.
+        otool -L "$f" | awk -v id="$id" '/^\t/ && $1 != id && $1 ~ /^@/ { print $1 }' | while IFS= read -r dep; do
+            case $dep in
+            @rpath/*) target="$fw/${dep#@rpath/}" ;;
+            @executable_path/../Frameworks/*) target="$fw/${dep#@executable_path/../Frameworks/}" ;;
+            @loader_path/*) target="$(dirname "$f")/${dep#@loader_path/}" ;;
+            *) target="" ;;
+            esac
+            if [ ! -e "$target" ]; then
+                echo "$f: $dep is not in the bundle"
             fi
         done
     )

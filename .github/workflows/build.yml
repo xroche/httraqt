@@ -127,11 +127,9 @@ jobs:
       - name: Configure
         run: |
           set -euo pipefail
-          # macdeployqt resolves @rpath through the app's rpaths, and a Qt plugin needs QtSvg from its own keg.
           PKG_CONFIG_PATH="$INST/lib/pkgconfig" \
             cmake -S . -B "$RUNNER_TEMP/bld" -DCMAKE_PREFIX_PATH="$(brew --prefix qtbase)" \
-            -DQT_ADDITIONAL_PACKAGES_PREFIX_PATH="$(brew --prefix)" \
-            -DCMAKE_BUILD_RPATH="$(brew --prefix qtsvg)/lib" 2>&1 | tee "$RUNNER_TEMP/cmake.log"
+            -DQT_ADDITIONAL_PACKAGES_PREFIX_PATH="$(brew --prefix)" 2>&1 | tee "$RUNNER_TEMP/cmake.log"
           grep -qF "httrack header directory found: $INST/include/httrack/" "$RUNNER_TEMP/cmake.log"
           # The macOS app always has the login browser.
           grep -qxF -- "-- Browser login: on" "$RUNNER_TEMP/cmake.log"
@@ -152,7 +150,13 @@ jobs:
             || { otool -l "$bin" | grep -A2 LC_RPATH; exit 1; }
 
       - name: Make the app self-contained
-        run: MACDEPLOYQT="$(brew --prefix qtbase)/bin/macdeployqt" bash distribution/macos/make-app.sh "$RUNNER_TEMP/bld" "$INST/lib"
+        run: |
+          set -euo pipefail
+          # macdeployqt resolves @rpath through the app's rpaths, and the SVG icon plugin needs QtSvg from its own keg.
+          bin="$RUNNER_TEMP/bld/HTTraQt.app/Contents/MacOS/HTTraQt"
+          install_name_tool -add_rpath "$(brew --prefix qtsvg)/lib" "$bin"
+          otool -l "$bin" | grep -A2 LC_RPATH
+          MACDEPLOYQT="$(brew --prefix qtbase)/bin/macdeployqt" bash distribution/macos/make-app.sh "$RUNNER_TEMP/bld" "$INST/lib"
 
       - name: Log in through the bundled WebEngine helper
         timeout-minutes: 5
