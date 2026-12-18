@@ -10,8 +10,14 @@ set -euo pipefail
 bld=$1
 libdir=$2
 app="$bld/HTTraQt.app"
+fw="$app/Contents/Frameworks"
 
 "${MACDEPLOYQT:-macdeployqt}" "$app" -libpath="$libdir" -always-overwrite
+
+# HTTraQt has no SVG icons, and macdeployqt cannot find QtSvg for Homebrew's SVG icon plugin.
+if [ ! -e "$fw/QtSvg.framework" ]; then
+    rm -f "$app/Contents/PlugIns/iconengines/libqsvgicon.dylib"
+fi
 
 machos=()
 while IFS= read -r f; do
@@ -19,6 +25,31 @@ while IFS= read -r f; do
         machos+=("$f")
     fi
 done < <(find "$app" -type f)
+
+# Reach bundled libraries through @rpath, because the WebEngine helper is an executable of its own.
+# macdeployqt leaves it linked to the build's Qt, and @executable_path/../Frameworks misses from it.
+for f in "${machos[@]}"; do
+    changed=""
+    while IFS= read -r dep; do
+        if [[ $dep == @executable_path/../Frameworks/* ]]; then
+            rel=${dep#@executable_path/../Frameworks/}
+        elif [[ $dep =~ ([^/]+\.framework/.*)$ ]]; then
+            rel=${BASH_REMATCH[1]}
+        else
+            rel=${dep##*/}
+        fi
+        if [ -e "$fw/$rel" ]; then
+            install_name_tool -change "$dep" "@rpath/$rel" "$f"
+            changed=1
+        fi
+    done < <(otool -L "$f" | awk 'NR > 1 && ($1 ~ /^@executable_path\/\.\.\/Frameworks\// || ($1 ~ /^\// && $1 !~ /^(\/System\/|\/usr\/lib\/)/)) { print $1 }')
+    if [ -n "$changed" ]; then
+        rp="@loader_path/$(python3 -c 'import os, sys; print(os.path.relpath(sys.argv[1], sys.argv[2]))' "$fw" "$(dirname "$f")")"
+        if ! otool -l "$f" | awk '$1 == "path" { print $2 }' | grep -qxF "$rp"; then
+            install_name_tool -add_rpath "$rp" "$f"
+        fi
+    fi
+done
 
 # Drop rpaths outside the bundle: our engine prefix, and Homebrew's Cellar, which could load a user's own copies.
 for f in "${machos[@]}"; do
@@ -36,6 +67,20 @@ for f in "${machos[@]}"; do
     out=$(
         otool -L "$f" | awk -v f="$f" -v id="$id" '/^\t/ && $1 != id && $1 !~ /^(@|\/System\/|\/usr\/lib\/)/ { print f ": " $1 }'
         otool -l "$f" | awk -v f="$f" '$1 == "path" && $2 !~ /^@/ { print f ": rpath " $2 }'
+        # Every library is in Frameworks, so a relative name with no file behind it cannot load.
+        otool -L "$f" | awk -v id="$id" '/^\t/ && $1 != id && $1 ~ /^@/ { print $1 }' | while IFS= read -r dep; do
+            target=""
+            if [[ $dep == @rpath/* ]]; then
+                target="$fw/${dep#@rpath/}"
+            elif [[ $dep == @executable_path/../Frameworks/* ]]; then
+                target="$fw/${dep#@executable_path/../Frameworks/}"
+            elif [[ $dep == @loader_path/* ]]; then
+                target="$(dirname "$f")/${dep#@loader_path/}"
+            fi
+            if [ ! -e "$target" ]; then
+                echo "$f: $dep is not in the bundle"
+            fi
+        done
     )
     if [ -n "$out" ]; then
         bad+="$out"$'\n'

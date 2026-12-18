@@ -70,6 +70,13 @@ jobs:
       - name: Build
         run: cmake --build "$RUNNER_TEMP/bld" -j"$(nproc)"
 
+      - name: Check that the login test runs under the user-namespace restriction
+        if: matrix.login-browser == 'ON'
+        run: |
+          set -euo pipefail
+          # loginbrowser then shows that Ubuntu's QtWebEngineProcess AppArmor profile lets the sandbox start.
+          test "$(sysctl -n kernel.apparmor_restrict_unprivileged_userns)" = 1
+
       - name: Run the tests
         run: ctest --test-dir "$RUNNER_TEMP/bld" --output-on-failure
 
@@ -99,7 +106,7 @@ jobs:
         run: |
           set -euo pipefail
           echo "INST=$RUNNER_TEMP/httrack-inst" >> "$GITHUB_ENV"
-          brew install autoconf automake libtool autoconf-archive brotli zstd qtbase
+          brew install autoconf automake libtool autoconf-archive brotli zstd qtbase qtwebengine
 
       - name: Build libhttrack master into a private prefix
         run: |
@@ -121,8 +128,11 @@ jobs:
         run: |
           set -euo pipefail
           PKG_CONFIG_PATH="$INST/lib/pkgconfig" \
-            cmake -S . -B "$RUNNER_TEMP/bld" -DCMAKE_PREFIX_PATH="$(brew --prefix qtbase)" 2>&1 | tee "$RUNNER_TEMP/cmake.log"
+            cmake -S . -B "$RUNNER_TEMP/bld" -DCMAKE_PREFIX_PATH="$(brew --prefix qtbase)" \
+            -DQT_ADDITIONAL_PACKAGES_PREFIX_PATH="$(brew --prefix)" 2>&1 | tee "$RUNNER_TEMP/cmake.log"
           grep -qF "httrack header directory found: $INST/include/httrack/" "$RUNNER_TEMP/cmake.log"
+          # The macOS app always has the login browser.
+          grep -qxF -- "-- Browser login: on" "$RUNNER_TEMP/cmake.log"
 
       - name: Build
         run: cmake --build "$RUNNER_TEMP/bld" -j"$(sysctl -n hw.ncpu)"
@@ -141,6 +151,30 @@ jobs:
 
       - name: Make the app self-contained
         run: MACDEPLOYQT="$(brew --prefix qtbase)/bin/macdeployqt" bash distribution/macos/make-app.sh "$RUNNER_TEMP/bld" "$INST/lib"
+
+      - name: Log in through the bundled WebEngine helper
+        timeout-minutes: 5
+        run: |
+          set -euo pipefail
+          # Run the test from inside a copy of the app, so every Qt library and the helper come from the bundle.
+          probe="$RUNNER_TEMP/probe/HTTraQt.app"
+          mkdir -p "$RUNNER_TEMP/probe"
+          cp -R "$RUNNER_TEMP/bld/HTTraQt.app" "$probe"
+          cp "$RUNNER_TEMP/bld/loginbrowser_test" "$probe/Contents/MacOS/"
+          helper="$probe/Contents/Frameworks/QtWebEngineCore.framework/Helpers/QtWebEngineProcess.app/Contents/MacOS/QtWebEngineProcess"
+          test -f "$helper"
+          log="$RUNNER_TEMP/loginbrowser.log"
+          rc=0
+          DYLD_PRINT_LIBRARIES=1 DYLD_FRAMEWORK_PATH="$probe/Contents/Frameworks" QTWEBENGINEPROCESS_PATH="$helper" \
+            "$probe/Contents/MacOS/loginbrowser_test" >"$log" 2>&1 || rc=$?
+          grep -vF "dyld[" "$log" || true
+          test "$rc" = 0
+          if grep -E "dyld.*(/opt/homebrew/|/usr/local/)" "$log"; then
+            echo "::error::the login test loaded a library from outside the bundle"
+            exit 1
+          fi
+          # A log without dyld lines would pass the check above.
+          grep -qF "$probe/Contents/Frameworks/QtWebEngineCore.framework" "$log"
 
       - name: Start the app with the engine prefix hidden
         run: |
