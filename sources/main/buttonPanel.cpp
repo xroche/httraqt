@@ -150,6 +150,7 @@ void buttonPanel::onNext()
         if (static_cast<ConfirmTab*>(parent->widgets[3])->radioStart->isChecked() == false) {
             parent->getMainOptionsFromGUI();
             parent->writeSettings(false); // write project settings
+            parent->writeLoginBundles();
             parent->activatePage(0);
             return;
         }

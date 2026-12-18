@@ -102,6 +102,8 @@ class cOptions
         QString selectedLang;
         /// The project's copy of the cookies file for the next mirror, or empty.
         QString cookiesJar;
+        /// The project's folder of login bundles for --bundle-dir, or empty.
+        QString bundleDir;
         QString currentProject;
         QString currentWorkDir;
         QString currentAppDir;

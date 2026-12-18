@@ -615,6 +615,14 @@ QString cTranslator::engText[] = {
     "Load cookies from file:", // 568
     "Use a Netscape cookies.txt file as the cookie jar. HTTrack loads it before crawling, and writes it back at the end unless a line in it could not be loaded.", // 569
     "The cookies file could not be copied into the project, so the cookies you chose were not used.", // 570
+    "Log in with a browser...", // 571
+    "Open a browser window on the address under the cursor. Log in there, then close it: HTTrack uses your login for this project.", // 572
+    "Put the address of the login page in the box, with the cursor on its line.", // 573
+    "Done", // 574
+    "Certificate error, the page was not loaded:", // 575
+    "The browser stopped working. Click Done to keep what it had.", // 576
+    "The login was not kept:", // 577
+    "The login could not be saved in the project, so the mirror runs without it:", // 578
     ""
 };
 static_assert(std::size(cTranslator::engText) == _ENG_TEXT_END + 1, "one English text per id, plus the empty end marker");

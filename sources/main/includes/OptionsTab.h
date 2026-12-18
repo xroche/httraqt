@@ -56,7 +56,12 @@ class OptionsTab: public QWidget, public Ui::OptionsTab, public cTranslator
         static int hl01[7];
 
     private:
+#ifdef HTTRAQT_LOGIN_BROWSER_BUILT
+        /// Opens the browser window for the address on the cursor's line.
+        void browserLogin();
+#endif
         HTTraQt* parent;
+        QPushButton *loginButton;
 };
 
 #endif

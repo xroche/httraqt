@@ -18,6 +18,7 @@
  * License along with HTTraQt. If not, see  http://www.gnu.org/licenses    *
  ***************************************************************************/
 
+#include <utility>
 #include <QtGui>
 #include <QSystemTrayIcon>
 #include <QApplication>
@@ -139,8 +140,7 @@ QVariant DirModel::headerData ( int section, Qt::Orientation orientation, int ro
 
 void HTTraQt::prepareCookiesJar()
 {
-    const QString projectDir = currentProject.isEmpty() ? QString() : currentWorkDir + "/" + currentProject;
-    const std::optional<QString> jar = copyCookiesIntoProject(GetProfile("CookiesFile").toString(), projectDir);
+    const std::optional<QString> jar = copyCookiesIntoProject(GetProfile("CookiesFile").toString(), currentProjectDir());
     cookiesJar = jar.value_or(QString());
 
     if (!jar) {
@@ -149,8 +149,68 @@ void HTTraQt::prepareCookiesJar()
 }
 
 
+QString HTTraQt::currentProjectDir() const
+{
+    return currentProject.isEmpty() ? QString() : currentWorkDir + "/" + currentProject;
+}
+
+
+void HTTraQt::holdLogin(const LoginBundle &login)
+{
+    if (!loginsHeldFor(heldLoginsDir, currentProjectDir())) {
+        heldLogins.clear();
+    }
+
+    heldLoginsDir = currentProjectDir();
+    upsertLogin(heldLogins, login);
+}
+
+
+void HTTraQt::writeLoginBundles()
+{
+#ifdef HTTRAQT_HAVE_BUNDLES
+
+    if (heldLogins.isEmpty()) {
+        return;
+    }
+
+    // The logins belong to the project they were made for, not to whichever one is open now.
+    const QString projectDir = currentProjectDir();
+    const bool mine = loginsHeldFor(heldLoginsDir, projectDir);
+    QList<LoginBundle> logins = std::exchange(heldLogins, QList<LoginBundle>());
+    heldLoginsDir.clear();
+
+    if (!mine) {
+        return;
+    }
+
+    hts_init();
+
+    // A refused login is dropped after one warning, so the next save does not repeat it.
+    const QStringList errors = loginWriteBundles(logins, projectDir + "/hts-bundles");
+
+    for (const QString &e : errors) {
+        MessageBox::exec(this, translate(_WARNING), translate(_LOGIN_NOT_SAVED) + " " + e, QMessageBox::Warning);
+    }
+
+#endif
+}
+
+
+void HTTraQt::updateBundleDir()
+{
+#ifdef HTTRAQT_HAVE_BUNDLES
+    bundleDir = loginBundleDir(currentProjectDir());
+#else
+    bundleDir.clear();
+#endif
+}
+
+
 void HTTraQt::launch()
 {
+    writeLoginBundles();
+    updateBundleDir();
     m_todo = (static_cast<OptionsTab*>(widgets[2]))->comboAction->currentIndex();
 
     prepareCookiesJar();

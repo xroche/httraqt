@@ -143,7 +143,7 @@ IF(${USE_QT_VERSION} MATCHES "5")
 ENDIF()
 
 IF(${USE_QT_VERSION} MATCHES "6")
-    FIND_PACKAGE (Qt6 REQUIRED COMPONENTS Widgets)
+    FIND_PACKAGE (Qt6 REQUIRED COMPONENTS Widgets Network)
 
     IF(NOT Qt6Widgets_FOUND)
         MESSAGE(FATAL_ERROR "Qt6 could not be found. "
@@ -153,6 +153,47 @@ IF(${USE_QT_VERSION} MATCHES "6")
 ENDIF()
 
 INCLUDE(FindHttrack)
+
+# Does this libhttrack have the login bundle calls?
+INCLUDE(CheckCXXSourceCompiles)
+# The probe result is cached, so a new libhttrack must run it again.
+UNSET(HTTRAQT_HAVE_BUNDLES CACHE)
+SET(CMAKE_REQUIRED_INCLUDES ${HTTRACK_INCLUDES_DIR})
+SET(CMAKE_REQUIRED_LIBRARIES Httrack::httrack)
+CHECK_CXX_SOURCE_COMPILES("
+#include <httrack-library.h>
+int main() { hts_paste_result r; return hts_bundle_from_paste_hosts_checked(0, 0, 0, 0, 0, HTS_PASTE_KEEP_EMPTY, &r) ? 0 : 1; }
+" HTTRAQT_HAVE_BUNDLES)
+UNSET(CMAKE_REQUIRED_INCLUDES)
+UNSET(CMAKE_REQUIRED_LIBRARIES)
+
+OPTION(HTTRAQT_LOGIN_BROWSER "Add the Log in with a browser button, which needs Qt WebEngine." ON)
+SET(HTTRAQT_LOGIN_BROWSER_BUILT OFF)
+
+IF(NOT HTTRAQT_LOGIN_BROWSER)
+    MESSAGE(STATUS "Browser login: off, HTTRAQT_LOGIN_BROWSER is OFF")
+ELSE()
+    IF(NOT HTTRAQT_HAVE_BUNDLES)
+        MESSAGE(STATUS "Browser login: off, this libhttrack has no login bundle calls")
+    ELSE()
+        FIND_PACKAGE(Qt6 QUIET COMPONENTS WebEngineWidgets)
+
+        IF(Qt6WebEngineWidgets_FOUND)
+            SET(HTTRAQT_LOGIN_BROWSER_BUILT ON)
+            MESSAGE(STATUS "Browser login: on")
+        ELSE()
+            MESSAGE(STATUS "Browser login: off, Qt WebEngine not found")
+        ENDIF()
+    ENDIF()
+ENDIF()
+
+IF(HTTRAQT_HAVE_BUNDLES)
+    ADD_DEFINITIONS(-DHTTRAQT_HAVE_BUNDLES)
+ENDIF()
+
+IF(HTTRAQT_LOGIN_BROWSER_BUILT)
+    ADD_DEFINITIONS(-DHTTRAQT_LOGIN_BROWSER_BUILT)
+ENDIF()
 
 SET( HTTRACK_INCLUDES_DIR "" )
 
@@ -235,6 +276,12 @@ IF(${USE_QT_VERSION} MATCHES "6")
     ADD_DEFINITIONS( ${Qt6Widgets_DEFINITIONS})
 ENDIF()
 
+IF(HTTRAQT_LOGIN_BROWSER_BUILT)
+    LIST(APPEND MAIN_SOURCES ${CMAKE_CURRENT_SOURCE_DIR}/sources/main/browserlogin.cpp)
+    QT6_WRAP_CPP(BROWSERLOGIN_MOC ${CMAKE_CURRENT_SOURCE_DIR}/sources/main/includes/browserlogin.h)
+    LIST(APPEND APP_HEADERS_MOC ${BROWSERLOGIN_MOC})
+ENDIF()
+
 ADD_EXECUTABLE(${CMAKE_PROJECT_NAME}
     ${APP_SOURCES} 
     ${MAIN_SOURCES}
@@ -284,7 +331,11 @@ IF(${USE_QT_VERSION} MATCHES "5")
 ENDIF()
 
 IF(${USE_QT_VERSION} MATCHES "6")
-    TARGET_LINK_LIBRARIES(${CMAKE_PROJECT_NAME} ${Qt6Widgets_LIBRARIES} Httrack::httrack)
+    TARGET_LINK_LIBRARIES(${CMAKE_PROJECT_NAME} ${Qt6Widgets_LIBRARIES} Qt6::Network Httrack::httrack)
+
+    IF(HTTRAQT_LOGIN_BROWSER_BUILT)
+        TARGET_LINK_LIBRARIES(${CMAKE_PROJECT_NAME} Qt6::WebEngineWidgets)
+    ENDIF()
 
     ENABLE_TESTING()
     ADD_EXECUTABLE(cmdquote_test tests/cmdquote_test.cpp)
@@ -341,6 +392,10 @@ IF(${USE_QT_VERSION} MATCHES "6")
     ADD_EXECUTABLE(resourcedirs_test tests/resourcedirs_test.cpp ${CMAKE_CURRENT_SOURCE_DIR}/sources/main/resourcedirs.cpp)
     TARGET_LINK_LIBRARIES(resourcedirs_test Qt6::Core)
     ADD_TEST(NAME resourcedirs COMMAND resourcedirs_test)
+
+    ADD_EXECUTABLE(loginbundle_test tests/loginbundle_test.cpp ${CMAKE_CURRENT_SOURCE_DIR}/sources/main/loginbundle.cpp)
+    TARGET_LINK_LIBRARIES(loginbundle_test Qt6::Network Httrack::httrack)
+    ADD_TEST(NAME loginbundle COMMAND loginbundle_test)
 
     ADD_TEST(NAME asprintf_result COMMAND ${CMAKE_COMMAND} -DSRC=${CMAKE_CURRENT_SOURCE_DIR} -P ${CMAKE_CURRENT_SOURCE_DIR}/tests/asprintf_result.cmake)
 

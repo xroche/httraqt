@@ -5,6 +5,7 @@ set(MAIN_SOURCES ${CMAKE_CURRENT_SOURCE_DIR}/translator.cpp
                  ${CMAKE_CURRENT_SOURCE_DIR}/options.cpp
                  ${CMAKE_CURRENT_SOURCE_DIR}/acceptrows.cpp
                  ${CMAKE_CURRENT_SOURCE_DIR}/cookiesjar.cpp
+                 ${CMAKE_CURRENT_SOURCE_DIR}/loginbundle.cpp
                  ${CMAKE_CURRENT_SOURCE_DIR}/httraqt.cpp
                  ${CMAKE_CURRENT_SOURCE_DIR}/AboutDialog.cpp
                  ${CMAKE_CURRENT_SOURCE_DIR}/buttonPanel.cpp

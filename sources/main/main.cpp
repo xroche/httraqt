@@ -26,6 +26,10 @@
 
 int main(int argc, char *argv[])
 {
+#ifdef HTTRAQT_LOGIN_BROWSER_BUILT
+    // QtWebEngine needs this before the application exists.
+    QCoreApplication::setAttribute(Qt::AA_ShareOpenGLContexts);
+#endif
     QApplication app(argc, argv);
 #if 0
     QPixmap logo(":/images/splash.png");
