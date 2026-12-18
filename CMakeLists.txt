@@ -343,8 +343,7 @@ IF(${USE_QT_VERSION} MATCHES "6")
     ADD_TEST(NAME cmdquote COMMAND cmdquote_test)
     SET_TESTS_PROPERTIES(cmdquote PROPERTIES SKIP_RETURN_CODE 77)
 
-    ADD_EXECUTABLE(profile_test tests/profile_test.cpp ${CMAKE_CURRENT_SOURCE_DIR}/sources/main/options.cpp ${CMAKE_CURRENT_SOURCE_DIR}/sources/main/wini.cpp ${CMAKE_CURRENT_SOURCE_DIR}/sources/main/acceptrows.cpp
-        ${CMAKE_CURRENT_SOURCE_DIR}/sources/main/proxyfield.cpp)
+    ADD_EXECUTABLE(profile_test tests/profile_test.cpp ${CMAKE_CURRENT_SOURCE_DIR}/sources/main/options.cpp ${CMAKE_CURRENT_SOURCE_DIR}/sources/main/wini.cpp ${CMAKE_CURRENT_SOURCE_DIR}/sources/main/acceptrows.cpp ${CMAKE_CURRENT_SOURCE_DIR}/sources/main/proxyfield.cpp)
     TARGET_LINK_LIBRARIES(profile_test Qt6::Widgets Httrack::httrack)
     ADD_TEST(NAME profile COMMAND profile_test)
 

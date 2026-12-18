@@ -100,7 +100,7 @@ void optionsProxy::loadProxy()
     proxyForm::editPass->setText(p.pass);
     proxyForm::editProxy->setText(p.host);
 
-    if (proxyForm::comboProxyType->currentIndex() < 0) {
+    if (proxyForm::comboProxyType->currentIndex() < 0) { // an unknown ProxyType runs as HTTP
         proxyForm::comboProxyType->setCurrentIndex(0);
     }
 }

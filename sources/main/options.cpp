@@ -400,7 +400,7 @@ void cOptions::loadOptions(QSettings *s)
     profile_decode(pass);
     ProxyParts proxy = splitProxy(prOptions["Proxy"].toString());
 
-    if (proxy.login.isEmpty() && !login.isEmpty() && !proxy.host.trimmed().isEmpty()) {
+    if (proxy.login.isEmpty() && !login.isEmpty()) {
         proxy.login = login;
         proxy.pass = pass;
         prOptions["Proxy"] = joinProxy(proxy);
@@ -1560,7 +1560,11 @@ QString cOptions::cmdArgumentsOptions(int num)
         GetProfile("ProxyType", n);
         st = proxyScheme(n) + st;
         GetProfile("Port", n);
-        cmdOpt += (" -P " + quoteCommandArg(st + ":" + QString::number(n)) + " ");
+        st += ":" + QString::number(n);
+
+        if (oldBuilderValueOk(st, HTS_CDLMAXSIZE)) {
+            cmdOpt += (" -P " + quoteCommandArg(st) + " ");
+        }
     }
 
     GetProfile("AcceptLanguage", st);

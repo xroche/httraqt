@@ -418,19 +418,20 @@ static void testKeys(cOptions &o)
            "Accept round trip", o.GetProfile("AcceptDefault").toString());
 
     // The proxy login of older versions moves into Proxy, and its keys leave the file.
-    load(o, "Proxy=h\nProxyLogin=u\nProxyPass=p w%%\n");
+    load(o, "Proxy=h\nProxyLogin=u%%1\nProxyPass=p w%%\n");
     QString proxy;
     o.GetProfile("Proxy", proxy);
-    expect(proxy == "u:p w%@h", "old proxy login", proxy);
-    const QByteArray moved = save(o);
-    expect(moved.contains("\nProxy=u:p w%%@h\n") && !moved.contains("ProxyLogin") && !moved.contains("ProxyPass"),
-           "old proxy login saved", moved);
+    expect(proxy == "u%251:p%20w%25@h", "old proxy login", proxy);
+    expect(save(o).contains("\nProxy=u%%251:p%%20w%%25@h\n"), "old proxy login saved", proxy);
+    load(o, "Proxy=:p@h\n");
+    o.GetProfile("Proxy", proxy);
+    expect(proxy == ":p@h", "no old login, Proxy kept", proxy);
     load(o, "Proxy=a:b@h\nProxyLogin=u\nProxyPass=p\n");
     o.GetProfile("Proxy", proxy);
     expect(proxy == "a:b@h", "a login in Proxy wins", proxy);
-    load(o, "Proxy=\nProxyLogin=u\nProxyPass=p\n");
+    load(o, "Proxy=socks5://\nProxyLogin=u\nProxyPass=p\n");
     o.GetProfile("Proxy", proxy);
-    expect(proxy.isEmpty(), "no proxy, no login", proxy);
+    expect(proxy == "socks5://", "no proxy host, no login", proxy);
 
     load(o, "Port=81\nProxyPort=8080\nDos=3\n");
     expectInt(o, "Port", 81);
@@ -511,7 +512,7 @@ template<typename Line> static void testWarcArgs(cOptions &o, Line line)
     cOptions::prOptions["Wacz"] = 0;
 }
 
-// The connection and header boxes send a flag only away from the engine default.
+// ProxyType adds the scheme to -P.
 template<typename Line> static void testProxyArgs(cOptions &o, Line line)
 {
     o.initOptions();
@@ -525,6 +526,7 @@ template<typename Line> static void testProxyArgs(cOptions &o, Line line)
     o.initOptions();
 }
 
+// The connection and header boxes send a flag only away from the engine default.
 template<typename Line> static void testNetArgs(cOptions &o, Line line)
 {
     const char *flags[] = {"--check-cert", "--browser-headers", "--utf8-conversion", "--disable-compression",
@@ -928,6 +930,9 @@ static void testOldBuilder(cOptions &o)
         cOptions::prOptions["OtherHeaders"] = QString(bad);
         expectNoArg(o, "3.52.0 cannot send a header with '\"' or a leading '-'", "-%X");
     }
+    cOptions::prOptions["Proxy"] = QString("h\" --zzz \"");
+    expectNoArg(o, "3.52.0 cannot quote a '\"' in the proxy", "--zzz");
+    cOptions::prOptions["Proxy"] = QString();
     o.cookiesJar = "/" + QString(1023, 'j');
     expectNoArg(o, "3.52.0 aborts on a cookies file of 1024 bytes", "--cookies-file");
     o.cookiesJar = "/" + QString(1022, 'j');

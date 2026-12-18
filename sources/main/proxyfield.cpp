@@ -1,12 +1,16 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Xavier Roche
 
+#include <QRegularExpression>
+#include <QUrl>
 #include "includes/proxyfield.h"
 
+// Returns where the part after "scheme://" starts, or 0.
 static int hostStart(const QString &proxy)
 {
-    const int scheme = proxy.indexOf("://");
-    return scheme >= 0 ? scheme + 3 : 0;
+    static const QRegularExpression scheme("^[A-Za-z][A-Za-z0-9+.-]*://");
+    const QRegularExpressionMatch m = scheme.match(proxy);
+    return m.hasMatch() ? m.capturedLength() : 0;
 }
 
 
@@ -15,30 +19,35 @@ ProxyParts splitProxy(const QString &proxy)
     const int start = hostStart(proxy);
     const int at = proxy.lastIndexOf('@');
 
-    if (at < start) {
+    if (at < 0) {
         return {QString(), QString(), proxy};
     }
 
     const QString userInfo = proxy.mid(start, at - start);
     const int colon = userInfo.indexOf(':');
     const QString host = proxy.left(start) + proxy.mid(at + 1);
+    const auto decoded = [](const QString &s) {
+        return QUrl::fromPercentEncoding(s.toUtf8());
+    };
 
     if (colon < 0) {
-        return {userInfo, QString(), host};
+        return {decoded(userInfo), QString(), host};
     }
 
-    return {userInfo.left(colon), userInfo.mid(colon + 1), host};
+    return {decoded(userInfo.left(colon)), decoded(userInfo.mid(colon + 1)), host};
 }
 
 
 QString joinProxy(const ProxyParts &parts)
 {
-    if (parts.login.isEmpty()) {
+    const int start = hostStart(parts.host);
+
+    if (parts.login.isEmpty() || parts.host.mid(start).trimmed().isEmpty()) {
         return parts.host;
     }
 
-    const int start = hostStart(parts.host);
-    return parts.host.left(start) + parts.login + ":" + parts.pass + "@" + parts.host.mid(start);
+    const QByteArray userInfo = QUrl::toPercentEncoding(parts.login) + ":" + QUrl::toPercentEncoding(parts.pass);
+    return parts.host.left(start) + QString::fromLatin1(userInfo) + "@" + parts.host.mid(start);
 }
 
 

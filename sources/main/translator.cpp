@@ -615,8 +615,6 @@ QString cTranslator::engText[] = {
     "Load cookies from file:", // 568
     "Use a Netscape cookies.txt file as the cookie jar. HTTrack loads it before crawling, and writes it back at the end unless a line in it could not be loaded.", // 569
     "The cookies file could not be copied into the project, so the cookies you chose were not used.", // 570
-    "Proxy type:", // 571
-    "Proxy protocol. HTTP: standard proxy. HTTP (CONNECT tunnel): sends every request through a CONNECT tunnel, for CONNECT-only proxies like Tor's HTTPTunnelPort. SOCKS5: default port 1080.", // 572
     "Log in with a browser...", // 571
     "Open a browser window on the address under the cursor. Log in there, then close it: HTTrack uses your login for this project.", // 572
     "Put the address of the login page in the box, with the cursor on its line.", // 573
@@ -625,6 +623,8 @@ QString cTranslator::engText[] = {
     "The browser stopped working. Click Done to keep what it had.", // 576
     "The login was not kept:", // 577
     "The login could not be saved in the project, so the mirror runs without it:", // 578
+    "Proxy type:", // 579
+    "Choose the proxy protocol. Use the CONNECT tunnel for proxies that only accept CONNECT, such as Tor's HTTPTunnelPort. SOCKS5 proxies usually listen on port 1080.", // 580
     ""
 };
 static_assert(std::size(cTranslator::engText) == _ENG_TEXT_END + 1, "one English text per id, plus the empty end marker");
