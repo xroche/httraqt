@@ -14,6 +14,11 @@ fw="$app/Contents/Frameworks"
 
 "${MACDEPLOYQT:-macdeployqt}" "$app" -libpath="$libdir" -always-overwrite
 
+# HTTraQt has no SVG icons, and macdeployqt cannot find QtSvg for Homebrew's SVG icon plugin.
+if [ ! -e "$fw/QtSvg.framework" ]; then
+    rm -f "$app/Contents/PlugIns/iconengines/libqsvgicon.dylib"
+fi
+
 machos=()
 while IFS= read -r f; do
     if [[ $(file -b "$f") == Mach-O* ]]; then
@@ -64,12 +69,14 @@ for f in "${machos[@]}"; do
         otool -l "$f" | awk -v f="$f" '$1 == "path" && $2 !~ /^@/ { print f ": rpath " $2 }'
         # Every library is in Frameworks, so a relative name with no file behind it cannot load.
         otool -L "$f" | awk -v id="$id" '/^\t/ && $1 != id && $1 ~ /^@/ { print $1 }' | while IFS= read -r dep; do
-            case $dep in
-            @rpath/*) target="$fw/${dep#@rpath/}" ;;
-            @executable_path/../Frameworks/*) target="$fw/${dep#@executable_path/../Frameworks/}" ;;
-            @loader_path/*) target="$(dirname "$f")/${dep#@loader_path/}" ;;
-            *) target="" ;;
-            esac
+            target=""
+            if [[ $dep == @rpath/* ]]; then
+                target="$fw/${dep#@rpath/}"
+            elif [[ $dep == @executable_path/../Frameworks/* ]]; then
+                target="$fw/${dep#@executable_path/../Frameworks/}"
+            elif [[ $dep == @loader_path/* ]]; then
+                target="$(dirname "$f")/${dep#@loader_path/}"
+            fi
             if [ ! -e "$target" ]; then
                 echo "$f: $dep is not in the bundle"
             fi

@@ -150,13 +150,7 @@ jobs:
             || { otool -l "$bin" | grep -A2 LC_RPATH; exit 1; }
 
       - name: Make the app self-contained
-        run: |
-          set -euo pipefail
-          # macdeployqt resolves @rpath through the app's rpaths, and the SVG icon plugin needs QtSvg from its own keg.
-          bin="$RUNNER_TEMP/bld/HTTraQt.app/Contents/MacOS/HTTraQt"
-          install_name_tool -add_rpath "$(brew --prefix qtsvg)/lib" "$bin"
-          otool -l "$bin" | grep -A2 LC_RPATH
-          MACDEPLOYQT="$(brew --prefix qtbase)/bin/macdeployqt" bash distribution/macos/make-app.sh "$RUNNER_TEMP/bld" "$INST/lib"
+        run: MACDEPLOYQT="$(brew --prefix qtbase)/bin/macdeployqt" bash distribution/macos/make-app.sh "$RUNNER_TEMP/bld" "$INST/lib"
 
       - name: Log in through the bundled WebEngine helper
         timeout-minutes: 5
