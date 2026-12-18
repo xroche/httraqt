@@ -401,6 +401,17 @@ IF(${USE_QT_VERSION} MATCHES "6")
     TARGET_LINK_LIBRARIES(loginbundle_test Qt6::Network Httrack::httrack)
     ADD_TEST(NAME loginbundle COMMAND loginbundle_test)
 
+    IF(HTTRAQT_LOGIN_BROWSER_BUILT)
+        ADD_EXECUTABLE(loginbrowser_test tests/loginbrowser_test.cpp
+            ${CMAKE_CURRENT_SOURCE_DIR}/sources/main/browserlogin.cpp ${BROWSERLOGIN_MOC})
+        TARGET_LINK_LIBRARIES(loginbrowser_test Qt6::WebEngineWidgets)
+        ADD_TEST(NAME loginbrowser COMMAND loginbrowser_test)
+
+        IF(NOT APPLE)
+            SET_TESTS_PROPERTIES(loginbrowser PROPERTIES ENVIRONMENT QT_QPA_PLATFORM=offscreen)
+        ENDIF()
+    ENDIF()
+
     ADD_TEST(NAME asprintf_result COMMAND ${CMAKE_COMMAND} -DSRC=${CMAKE_CURRENT_SOURCE_DIR} -P ${CMAKE_CURRENT_SOURCE_DIR}/tests/asprintf_result.cmake)
 
     OPTION(HTTRAQT_SCREENSHOTS "Build httraqt-shots, which captures the documentation screenshots." OFF)

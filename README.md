@@ -15,6 +15,8 @@ cmake --build build
 
 On macOS the build makes `build/HTTraQt.app`. To copy Qt and libhttrack into the app and pack it as `build/HTTraQt.dmg`, run `distribution/macos/make-app.sh build <libhttrack lib dir>`. The app has no Apple developer signature, so macOS asks you to confirm the first time you open it.
 
+The "Log in with a browser" button needs Qt WebEngine (`qt6-webengine-dev` on Debian and Ubuntu, `qtwebengine` in Homebrew). Without it the build leaves the button out, and `-DHTTRAQT_LOGIN_BROWSER=OFF` leaves it out on purpose. Google accounts refuse to sign in from an embedded browser, so that login does not work.
+
 The `-DCMAKE_POLICY_VERSION_MINIMUM` option is needed with CMake 4 until the minimum version in `CMakeLists.txt` is raised. The older notes in [README](README) still describe the packaging targets.
 
 ## Reporting bugs
