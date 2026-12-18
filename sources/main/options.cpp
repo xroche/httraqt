@@ -1558,7 +1558,7 @@ QString cOptions::cmdArgumentsOptions(int num)
 
     if (st.length() > 0) {
         GetProfile("ProxyType", n);
-        st = proxyScheme(n) + st;
+        st = proxyScheme(n) + (st.startsWith('-') ? "%2D" + st.mid(1) : st); // else read as an option
         GetProfile("Port", n);
         st += ":" + QString::number(n);
 

@@ -22,8 +22,8 @@ ProxyParts splitProxy(const QString &proxy);
 /// because the engine decodes them. A blank login or host drops both.
 QString joinProxy(const ProxyParts &parts);
 
-/// Returns LOADED when FIELDS are what splitProxy() gave for it, so that an odd
-/// value nobody edited is kept byte for byte. Else returns joinProxy(FIELDS).
+/// Returns LOADED with the FIELDS the user changed from splitProxy(LOADED).
+/// Unchanged fields keep their bytes, so an odd value keeps its meaning.
 QString editedProxy(const QString &loaded, const ProxyParts &fields);
 
 /// Returns the -P prefix of a ProxyType: "", "socks5://" or "connect://".

@@ -55,29 +55,48 @@ ProxyParts splitProxy(const QString &proxy)
 }
 
 
-QString joinProxy(const ProxyParts &parts)
+// Joins HOST with LOGIN and PASS, which are already encoded.
+static QString joinEncoded(const QString &host, const QString &login, const QString &pass)
 {
-    const int start = hostStart(parts.host);
+    const int start = hostStart(host);
 
-    if (parts.login.isEmpty() || parts.host.mid(start).trimmed().isEmpty()) {
-        return parts.host;
+    if (login.isEmpty() || host.mid(start).trimmed().isEmpty()) {
+        return host;
     }
 
-    // A leading '-' would read as an option on 3.52.0.
-    const QByteArray userInfo = QUrl::toPercentEncoding(parts.login, QByteArray(), "-") + ":" + QUrl::toPercentEncoding(parts.pass);
-    return parts.host.left(start) + QString::fromLatin1(userInfo) + "@" + parts.host.mid(start);
+    return host.left(start) + login + ":" + pass + "@" + host.mid(start);
+}
+
+
+static QString encoded(const QString &field)
+{
+    return QString::fromLatin1(QUrl::toPercentEncoding(field));
+}
+
+
+QString joinProxy(const ProxyParts &parts)
+{
+    return joinEncoded(parts.host, encoded(parts.login), encoded(parts.pass));
 }
 
 
 QString editedProxy(const QString &loaded, const ProxyParts &fields)
 {
     const ProxyParts was = splitProxy(loaded);
+    const int start = hostStart(loaded);
+    const int at = loaded.lastIndexOf('@');
+    const QString userInfo = at < 0 ? QString() : loaded.mid(start, at - start);
+    const int colon = userInfo.indexOf(':');
+    const QString rawLogin = colon < 0 ? userInfo : userInfo.left(colon);
+    const QString rawPass = colon < 0 ? QString() : userInfo.mid(colon + 1);
 
     if (fields.login == was.login && fields.pass == was.pass && fields.host == was.host.trimmed()) {
         return loaded;
     }
 
-    return joinProxy(fields);
+    // An unedited field keeps its own encoding, which splitProxy() may have left raw.
+    return joinEncoded(fields.host, fields.login == was.login ? rawLogin : encoded(fields.login),
+                       fields.pass == was.pass ? rawPass : encoded(fields.pass));
 }
 
 

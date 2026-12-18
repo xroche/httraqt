@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Xavier Roche
 #include <cstdio>
+#include <QList>
 #include "proxyfield.h"
 
 static int failures = 0;
@@ -46,13 +47,18 @@ int main()
     }
     expect(joinProxy({"", "p", "h"}) == "h", "a blank login drops the password");
     expect(joinProxy({"u", "", "h"}) == "u:@h", "a login with no password");
-    expect(joinProxy({"-u", "\u00e9", "h"}) == "%2Du:%C3%A9@h", "a leading '-' and UTF-8 are encoded");
+    expect(joinProxy({"-u", "\u00e9", "h"}) == "-u:%C3%A9@h", "UTF-8 is encoded");
     for (const char *proxy : {"u:50%off@h", "u:%E9@h", "u@h", ":p@h", "a@b@h"}) {
         expect(editedProxy(proxy, splitProxy(proxy)) == proxy, QString("unedited ") + proxy);
     }
     ProxyParts edited = splitProxy("u:50%off@h");
     edited.pass = "60%";
     expect(editedProxy("u:50%off@h", edited) == "u:60%25@h", "edited " + editedProxy("u:50%off@h", edited));
+    for (const auto &e : QList<QPair<ProxyParts, QString> >({{{"u", "%E9%41", "h2"}, "u:%E9%41@h2"},
+        {{"v", "%E9%41", "h"}, "v:%E9%41@h"}, {{"u", "q", "h"}, "u:q@h"}, {{"u", "%E9%41", ""}, ""}})) {
+        expect(editedProxy("u:%E9%41@h", e.first) == e.second, "unedited fields keep their bytes " + e.second);
+    }
+    expect(editedProxy("%E9:p@h", {"%E9", "q", "h"}) == "%E9:q@h", "an unedited login keeps its bytes");
     ProxyParts trimmed = splitProxy("u:p@h ");
     trimmed.host = trimmed.host.trimmed(); // as the dialog saves it
     expect(editedProxy("u:p@h ", trimmed) == "u:p@h ", "a trimmed host is not an edit");

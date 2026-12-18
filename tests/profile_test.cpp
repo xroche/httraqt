@@ -930,6 +930,8 @@ static void testOldBuilder(cOptions &o)
         cOptions::prOptions["OtherHeaders"] = QString(bad);
         expectNoArg(o, "3.52.0 cannot send a header with '\"' or a leading '-'", "-%X");
     }
+    cOptions::prOptions["Proxy"] = QString("-u:p@h");
+    expectArg(o, "3.52.0 encodes a leading '-' in the proxy", "%2Du:p@h:");
     cOptions::prOptions["Proxy"] = QString("h\" --zzz \"");
     expectNoArg(o, "3.52.0 cannot quote a '\"' in the proxy", "--zzz");
     cOptions::prOptions["Proxy"] = QString();
