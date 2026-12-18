@@ -165,13 +165,13 @@ LoginBundleResult loginBundleCheck(const LoginBundle &bundle)
     return bundleRun(bundle, QString(), true);
 }
 
-QList<LoginBundle> loginsInUse(const QList<LoginBundle> &logins, const QString &urls, const QString &listFile,
-                               QString *error)
+QList<LoginBundle> takeLoginsInUse(QList<LoginBundle> &held, const QString &urls, const QString &listFile,
+                                   QString *error)
 {
     QList<LoginBundle> used;
     error->clear();
 
-    if (logins.isEmpty()) {
+    if (held.isEmpty()) {
         return used;
     }
 
@@ -189,16 +189,23 @@ QList<LoginBundle> loginsInUse(const QList<LoginBundle> &logins, const QString &
         return used;
     }
 
-    for (const LoginBundle &b : logins) {
-        for (int i = 0; names[i] != nullptr; i++) {
-            if (b.name == QString::fromUtf8(names[i])) {
-                used.append(b);
-                break;
-            }
-        }
+    QStringList inUse;
+
+    for (int i = 0; names[i] != nullptr; i++) {
+        inUse << QString::fromUtf8(names[i]);
     }
 
     hts_bundle_names_free(names);
+
+    for (auto it = held.begin(); it != held.end();) {
+        if (inUse.contains(it->name)) {
+            used.append(*it);
+            it = held.erase(it);
+        } else {
+            ++it;
+        }
+    }
+
     return used;
 }
 

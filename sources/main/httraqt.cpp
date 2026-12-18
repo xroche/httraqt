@@ -176,21 +176,20 @@ void HTTraQt::writeLoginBundles()
 
     // The logins belong to the project they were made for, not to whichever one is open now.
     const QString projectDir = currentProjectDir();
-    const bool mine = loginsHeldFor(heldLoginsDir, projectDir);
-    QList<LoginBundle> logins = std::exchange(heldLogins, QList<LoginBundle>());
-    heldLoginsDir.clear();
 
-    if (!mine) {
+    if (!loginsHeldFor(heldLoginsDir, projectDir)) {
+        heldLogins.clear();
+        heldLoginsDir.clear();
         return;
     }
 
     hts_init();
 
-    // Like WinHTTrack, write only the logins the crawl will use.
+    // Like WinHTTrack, write only the logins the crawl will use, and keep the rest for a later save.
     QString url, urllist, refused;
     GetProfile("CurrentUrl", url);
     GetProfile("CurrentURLList", urllist);
-    logins = loginsInUse(logins, url, urllist, &refused);
+    const QList<LoginBundle> logins = takeLoginsInUse(heldLogins, url, urllist, &refused);
 
     if (!refused.isEmpty()) {
         MessageBox::exec(this, translate(_WARNING), translate(_LOGIN_NOT_SAVED) + " " + refused, QMessageBox::Warning);

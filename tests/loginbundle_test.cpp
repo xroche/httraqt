@@ -8,6 +8,9 @@
 #include <QTemporaryDir>
 #include <QNetworkCookie>
 #include <cstdio>
+#ifndef Q_OS_WIN
+#include <sys/stat.h>
+#endif
 #include "loginbundle.h"
 
 #ifdef HTTRAQT_HAVE_BUNDLES
@@ -271,51 +274,83 @@ static void testEngine()
 #endif
 
 #ifdef HTTRAQT_HAVE_BUNDLES
-static QStringList inUse(const QList<LoginBundle> &logins, const QString &urls, const QString &listFile,
-                         QString *error)
+static QStringList names(const QList<LoginBundle> &logins)
 {
-    QStringList names;
+    QStringList n;
 
-    for (const LoginBundle &b : loginsInUse(logins, urls, listFile, error)) {
-        names << b.name;
+    for (const LoginBundle &b : logins) {
+        n << b.name;
     }
 
-    return names;
+    return n;
+}
+
+// Returns the names taken from a fresh held list of example.org, example.co and example.com; KEPT gets the rest.
+static QStringList taken(const QString &urls, const QString &listFile, QString *error, QStringList *kept = nullptr)
+{
+    LoginBundle a, b, c;
+    a.name = "example.org";
+    b.name = "example.co";
+    c.name = "example.com";
+    QList<LoginBundle> held = {a, b, c};
+    const QStringList used = names(takeLoginsInUse(held, urls, listFile, error));
+
+    if (kept != nullptr) {
+        *kept = names(held);
+    }
+
+    return used;
 }
 
 static void testInUse()
 {
     hts_init();
 
-    LoginBundle a, b;
-    a.name = "example.com";
-    b.name = "example.org";
-    const QList<LoginBundle> held = {a, b};
     const QString urlA = "https://www.example.com/#httrack-bundle=example.com";
     const QString urlB = "https://www.example.org/#httrack-bundle=example.org";
     QString error;
+    QStringList kept;
 
-    expect(inUse(held, urlA, "", &error) == QStringList({"example.com"}), "a login the box names is written");
+    expect(taken(urlA, "", &error, &kept) == QStringList({"example.com"}), "a login the box names is taken");
+    expect(kept == QStringList({"example.org", "example.co"}), "a login the box does not name stays held");
     expect(error.isEmpty(), "a used login is no error");
-    expect(inUse(held, "https://www.example.com/", "", &error).isEmpty(), "a login the box no longer names is dropped");
-    expect(error.isEmpty(), "a dropped login is no error");
-    expect(inUse(held, urlB + "\n" + urlA, "", &error) == QStringList({"example.com", "example.org"}),
-           "logins on several lines are kept in held order");
+    expect(taken("https://www.example.com/", "", &error, &kept).isEmpty() && kept.size() == 3,
+           "a login the box no longer names stays held, unwritten");
+    expect(error.isEmpty(), "an unused login is no error");
+    expect(taken(urlA + "\n" + urlB, "", &error, &kept) == QStringList({"example.org", "example.com"})
+           && kept == QStringList({"example.co"}),
+           "logins on several lines are taken in held order");
 
     QTemporaryDir tmp;
     const QString list = tmp.path() + "/urls.txt";
     QFile f(list);
     expect(f.open(QIODevice::WriteOnly) && f.write(urlB.toUtf8() + "\n") > 0, "write the list file");
     f.close();
-    expect(inUse(held, "https://www.example.com/", list, &error) == QStringList({"example.org"}), "a login the -%L file names is written");
-    expect(inUse(held, urlA, tmp.path() + "/missing.txt", &error) == QStringList({"example.com"}) && error.isEmpty(),
+    expect(taken("https://www.example.com/", list, &error) == QStringList({"example.org"}),
+           "a login the -%L file names is taken");
+    expect(taken(urlA, tmp.path() + "/missing.txt", &error) == QStringList({"example.com"}) && error.isEmpty(),
            "a missing -%L file names no login and is no error");
-    expect(inUse(held, urlA, tmp.path(), &error) == QStringList({"example.com"}) && error.isEmpty(),
+    expect(taken(urlA, tmp.path(), &error) == QStringList({"example.com"}) && error.isEmpty(),
            "a -%L folder names no login and is no error");
 
-    expect(inUse(held, urlA + " -O /tmp", "", &error).isEmpty(), "addresses the crawl refuses write nothing");
-    expect(!error.isEmpty(), "a refusal says why");
-    expect(inUse({}, "-O", "", &error).isEmpty() && error.isEmpty(), "no held login never meets a refusal");
+    expect(taken(urlA + " -O /tmp", "", &error, &kept).isEmpty() && kept.size() == 3,
+           "addresses the crawl refuses take nothing and keep every login held");
+    expect(error.contains("option"), "a refusal gives the engine's reason");
+
+#ifndef Q_OS_WIN
+    const QString locked = tmp.path() + "/locked.txt";
+    QFile::copy(list, locked);
+    QFile::setPermissions(locked, QFileDevice::Permissions());
+    expect(QFile(locked).open(QIODevice::ReadOnly) || taken(urlA, locked, &error) == QStringList({"example.com"}),
+           "an unreadable -%L file names no login");
+    expect(error.isEmpty(), "an unreadable -%L file is no error");
+    const QString fifo = tmp.path() + "/fifo";
+    expect(mkfifo(QFile::encodeName(fifo).constData(), 0600) == 0, "make a fifo");
+    expect(taken(urlA, fifo, &error) == QStringList({"example.com"}), "a -%L fifo is not opened, so nothing blocks");
+#endif
+
+    QList<LoginBundle> none;
+    expect(takeLoginsInUse(none, "-O", "", &error).isEmpty() && error.isEmpty(), "no held login never meets a refusal");
 }
 #endif
 
