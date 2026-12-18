@@ -9,6 +9,7 @@ on:
     paths:
       - '.github/workflows/screenshots.yml'
       - 'tools/screenshots/**'
+      - '**/CMakeLists.txt'
   workflow_dispatch:
     inputs:
       engine:

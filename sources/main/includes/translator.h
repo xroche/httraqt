@@ -621,6 +621,8 @@ enum TR_CONSTS {
     _LOGIN_BROWSER_DIED, //576
     _LOGIN_REFUSED, //577
     _LOGIN_NOT_SAVED, //578
+    _PROXY_TYPE, //579
+    _PROXY_TYPE_TIP, //580
     _ENG_TEXT_END // the empty end marker
 };
 

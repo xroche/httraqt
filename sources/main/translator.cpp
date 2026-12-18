@@ -623,6 +623,8 @@ QString cTranslator::engText[] = {
     "The browser stopped working. Click Done to keep what it had.", // 576
     "The login was not kept:", // 577
     "The login could not be saved in the project, so the mirror runs without it:", // 578
+    "Proxy type:", // 579
+    "Choose the proxy protocol. Use the CONNECT tunnel for proxies that only accept CONNECT, such as Tor's HTTPTunnelPort. SOCKS5 proxies usually listen on port 1080.", // 580
     ""
 };
 static_assert(std::size(cTranslator::engText) == _ENG_TEXT_END + 1, "one English text per id, plus the empty end marker");

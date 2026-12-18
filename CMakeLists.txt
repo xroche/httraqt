@@ -343,7 +343,7 @@ IF(${USE_QT_VERSION} MATCHES "6")
     ADD_TEST(NAME cmdquote COMMAND cmdquote_test)
     SET_TESTS_PROPERTIES(cmdquote PROPERTIES SKIP_RETURN_CODE 77)
 
-    ADD_EXECUTABLE(profile_test tests/profile_test.cpp ${CMAKE_CURRENT_SOURCE_DIR}/sources/main/options.cpp ${CMAKE_CURRENT_SOURCE_DIR}/sources/main/wini.cpp ${CMAKE_CURRENT_SOURCE_DIR}/sources/main/acceptrows.cpp)
+    ADD_EXECUTABLE(profile_test tests/profile_test.cpp ${CMAKE_CURRENT_SOURCE_DIR}/sources/main/options.cpp ${CMAKE_CURRENT_SOURCE_DIR}/sources/main/wini.cpp ${CMAKE_CURRENT_SOURCE_DIR}/sources/main/acceptrows.cpp ${CMAKE_CURRENT_SOURCE_DIR}/sources/main/proxyfield.cpp)
     TARGET_LINK_LIBRARIES(profile_test Qt6::Widgets Httrack::httrack)
     ADD_TEST(NAME profile COMMAND profile_test)
 
@@ -381,6 +381,10 @@ IF(${USE_QT_VERSION} MATCHES "6")
     TARGET_LINK_LIBRARIES(cookiesjar_test Qt6::Core)
     ADD_TEST(NAME cookiesjar COMMAND cookiesjar_test)
 
+    ADD_EXECUTABLE(proxyfield_test tests/proxyfield_test.cpp ${CMAKE_CURRENT_SOURCE_DIR}/sources/main/proxyfield.cpp)
+    TARGET_LINK_LIBRARIES(proxyfield_test Qt6::Core)
+    ADD_TEST(NAME proxyfield COMMAND proxyfield_test)
+
     ADD_EXECUTABLE(mirrorend_test tests/mirrorend_test.cpp ${CMAKE_CURRENT_SOURCE_DIR}/sources/main/mirrorend.cpp)
     TARGET_LINK_LIBRARIES(mirrorend_test Qt6::Core Httrack::httrack)
     ADD_TEST(NAME mirrorend COMMAND mirrorend_test)
@@ -405,7 +409,11 @@ IF(${USE_QT_VERSION} MATCHES "6")
         LIST(REMOVE_ITEM SHOTS_SOURCES ${CMAKE_CURRENT_SOURCE_DIR}/sources/main/main.cpp)
         ADD_EXECUTABLE(httraqt-shots EXCLUDE_FROM_ALL tools/screenshots/shoot.cpp ${SHOTS_SOURCES} ${OPT_SOURCES}
             ${APP_HEADERS_MOC} ${APP_FORMS_HEADERS} ${APP_RESOURCES_RCC})
-        TARGET_LINK_LIBRARIES(httraqt-shots Qt6::Widgets Httrack::httrack)
+        TARGET_LINK_LIBRARIES(httraqt-shots Qt6::Widgets Qt6::Network Httrack::httrack)
+
+        IF(HTTRAQT_LOGIN_BROWSER_BUILT)
+            TARGET_LINK_LIBRARIES(httraqt-shots Qt6::WebEngineWidgets)
+        ENDIF()
     ENDIF()
 ENDIF()
 

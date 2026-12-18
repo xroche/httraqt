@@ -379,7 +379,7 @@ static void testKeys(cOptions &o)
     const QString path = newPath();
     QFile f(path);
     f.open(QIODevice::WriteOnly);
-    f.write("BuildTopIndex=1\nDos=0\nISO9660=1\nProxyPort=8080\nDebug=1\n");
+    f.write("BuildTopIndex=1\nDos=0\nISO9660=1\nProxyPort=8080\nDebug=1\nProxyLogin=u\nProxyPass=p\n");
     f.close();
     {
         QSettings s(path, iniFormat);
@@ -391,7 +391,8 @@ static void testKeys(cOptions &o)
     const QByteArray resaved = f.readAll();
     f.close();
     expect(resaved.contains("\nDos=0\n") && !resaved.contains("ISO9660") && !resaved.contains("ProxyPort")
-           && !resaved.contains("Debug="), "old keys removed", resaved);
+           && !resaved.contains("Debug=") && !resaved.contains("ProxyLogin")
+           && !resaved.contains("ProxyPass"), "old keys removed", resaved);
 
     // Other front ends must read 0 and an unset socket count as HTTraQt runs them.
     o.initOptions();
@@ -415,6 +416,22 @@ static void testKeys(cOptions &o)
     load(o, save(o));
     expect(o.GetProfile("AcceptDefault").toString() == "text/html;q=0.9, */*" && o.GetProfile("AcceptEmbed").toString() == "a=b",
            "Accept round trip", o.GetProfile("AcceptDefault").toString());
+
+    // The proxy login of older versions moves into Proxy, and its keys leave the file.
+    load(o, "Proxy=h\nProxyLogin=u%%1\nProxyPass=p w%%\n");
+    QString proxy;
+    o.GetProfile("Proxy", proxy);
+    expect(proxy == "u%251:p%20w%25@h", "old proxy login", proxy);
+    expect(save(o).contains("\nProxy=u%%251:p%%20w%%25@h\n"), "old proxy login saved", proxy);
+    load(o, "Proxy=:p@h\n");
+    o.GetProfile("Proxy", proxy);
+    expect(proxy == ":p@h", "no old login, Proxy kept", proxy);
+    load(o, "Proxy=a:b@h\nProxyLogin=u\nProxyPass=p\n");
+    o.GetProfile("Proxy", proxy);
+    expect(proxy == "a:b@h", "a login in Proxy wins", proxy);
+    load(o, "Proxy=socks5://\nProxyLogin=u\nProxyPass=p\n");
+    o.GetProfile("Proxy", proxy);
+    expect(proxy == "socks5://", "no proxy host, no login", proxy);
 
     load(o, "Port=81\nProxyPort=8080\nDos=3\n");
     expectInt(o, "Port", 81);
@@ -493,6 +510,20 @@ template<typename Line> static void testWarcArgs(cOptions &o, Line line)
     cOptions::prOptions["WarcFile"] = QString();
     cOptions::prOptions["WarcCdx"] = 0;
     cOptions::prOptions["Wacz"] = 0;
+}
+
+// ProxyType adds the scheme to -P.
+template<typename Line> static void testProxyArgs(cOptions &o, Line line)
+{
+    o.initOptions();
+    cOptions::prOptions["Proxy"] = QString("u:p@h");
+    cOptions::prOptions["Port"] = 3128;
+    for (const auto &t : QList<QPair<int, QString> >({{0, "-P u:p@h:3128 "}, {1, "-P socks5://u:p@h:3128 "},
+        {2, "-P connect://u:p@h:3128 "}, {9, "-P u:p@h:3128 "}})) {
+        cOptions::prOptions["ProxyType"] = t.first;
+        expect(line().contains(t.second), QString("ProxyType %1").arg(t.first), line());
+    }
+    o.initOptions();
 }
 
 // The connection and header boxes send a flag only away from the engine default.
@@ -834,6 +865,7 @@ static void testEngineArgs(cOptions &o)
 
     testWarcArgs(o, [&o]() -> QString { return engineArgs(o, 0).join(' ') + ' '; });
     testNetArgs(o, [&o]() -> QString { return engineArgs(o, 0).join(' ') + ' '; });
+    testProxyArgs(o, [&o]() -> QString { return engineArgs(o, 0).join(' ') + ' '; });
     testPageArgs(o, [&o]() -> QString { return engineArgs(o, 0).join(' ') + ' '; });
     testBoxArgs(o, [&o]() -> QString { return engineArgs(o, 0).join(' ') + ' '; });
     testTextArgs(o, [&o]() -> QString { return engineArgs(o, 0).join(' ') + ' '; });
@@ -868,6 +900,7 @@ static void testOldBuilder(cOptions &o)
     expectNoArg(o, "3.52.0 cannot quote a '\"' in the WARC name", "--wacz");
 
     testNetArgs(o, [&o]() -> QString { return cmdLine(o).remove('"'); });
+    testProxyArgs(o, [&o]() -> QString { return cmdLine(o).remove('"'); });
     testPageArgs(o, [&o]() -> QString { return cmdLine(o).remove('"'); });
     testBoxArgs(o, [&o]() -> QString { return cmdLine(o).remove('"'); });
     testTextArgs(o, [&o]() -> QString { return cmdLine(o).remove('"'); });
@@ -897,6 +930,11 @@ static void testOldBuilder(cOptions &o)
         cOptions::prOptions["OtherHeaders"] = QString(bad);
         expectNoArg(o, "3.52.0 cannot send a header with '\"' or a leading '-'", "-%X");
     }
+    cOptions::prOptions["Proxy"] = QString("-u:p@h");
+    expectArg(o, "3.52.0 encodes a leading '-' in the proxy", "%2Du:p@h:");
+    cOptions::prOptions["Proxy"] = QString("h\" --zzz \"");
+    expectNoArg(o, "3.52.0 cannot quote a '\"' in the proxy", "--zzz");
+    cOptions::prOptions["Proxy"] = QString();
     o.cookiesJar = "/" + QString(1023, 'j');
     expectNoArg(o, "3.52.0 aborts on a cookies file of 1024 bytes", "--cookies-file");
     o.cookiesJar = "/" + QString(1022, 'j');
@@ -920,7 +958,7 @@ static void testGetProfile(cOptions &o)
     for (const QPair<const char *, QVariant> &d : QList<QPair<const char *, QVariant> >({{"CheckCert", 0},
         {"NoCompression", 0}, {"IPVersion", 0}, {"Mptcp", 0}, {"BrowserHeaders", 1}, {"Utf8Conversion", 1},
         {"FromEmail", QString()}, {"BindAddress", QString()}, {"KeepWww", 0}, {"KeepSlashes", 0},
-        {"KeepQueryOrder", 0}, {"MailIndex", 0}, {"Changes", 0}})) {
+        {"KeepQueryOrder", 0}, {"MailIndex", 0}, {"Changes", 0}, {"ProxyType", 0}})) {
         expect(cOptions::prOptions.value(d.first, QVariant(QMetaType(QMetaType::QByteArray))) == d.second, "default", d.first);
     }
     expectInt(o, "Depth", -1);
