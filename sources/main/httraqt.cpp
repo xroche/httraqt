@@ -186,6 +186,21 @@ void HTTraQt::writeLoginBundles()
 
     hts_init();
 
+    // Like WinHTTrack, write only the logins the crawl will use.
+    QString url, urllist, refused;
+    GetProfile("CurrentUrl", url);
+    GetProfile("CurrentURLList", urllist);
+    logins = loginsInUse(logins, url, urllist, &refused);
+
+    if (!refused.isEmpty()) {
+        MessageBox::exec(this, translate(_WARNING), translate(_LOGIN_NOT_SAVED) + " " + refused, QMessageBox::Warning);
+        return;
+    }
+
+    if (logins.isEmpty()) {
+        return;
+    }
+
     // A refused login is dropped after one warning, so the next save does not repeat it.
     const QStringList errors = loginWriteBundles(logins, projectDir + "/hts-bundles");
 

@@ -270,6 +270,55 @@ static void testEngine()
 }
 #endif
 
+#ifdef HTTRAQT_HAVE_BUNDLES
+static QStringList inUse(const QList<LoginBundle> &logins, const QString &urls, const QString &listFile,
+                         QString *error)
+{
+    QStringList names;
+
+    for (const LoginBundle &b : loginsInUse(logins, urls, listFile, error)) {
+        names << b.name;
+    }
+
+    return names;
+}
+
+static void testInUse()
+{
+    hts_init();
+
+    LoginBundle a, b;
+    a.name = "example.com";
+    b.name = "example.org";
+    const QList<LoginBundle> held = {a, b};
+    const QString urlA = "https://www.example.com/#httrack-bundle=example.com";
+    const QString urlB = "https://www.example.org/#httrack-bundle=example.org";
+    QString error;
+
+    expect(inUse(held, urlA, "", &error) == QStringList({"example.com"}), "a login the box names is written");
+    expect(error.isEmpty(), "a used login is no error");
+    expect(inUse(held, "https://www.example.com/", "", &error).isEmpty(), "a login the box no longer names is dropped");
+    expect(error.isEmpty(), "a dropped login is no error");
+    expect(inUse(held, urlB + "\n" + urlA, "", &error) == QStringList({"example.com", "example.org"}),
+           "logins on several lines are kept in held order");
+
+    QTemporaryDir tmp;
+    const QString list = tmp.path() + "/urls.txt";
+    QFile f(list);
+    expect(f.open(QIODevice::WriteOnly) && f.write(urlB.toUtf8() + "\n") > 0, "write the list file");
+    f.close();
+    expect(inUse(held, "https://www.example.com/", list, &error) == QStringList({"example.org"}), "a login the -%L file names is written");
+    expect(inUse(held, urlA, tmp.path() + "/missing.txt", &error) == QStringList({"example.com"}) && error.isEmpty(),
+           "a missing -%L file names no login and is no error");
+    expect(inUse(held, urlA, tmp.path(), &error) == QStringList({"example.com"}) && error.isEmpty(),
+           "a -%L folder names no login and is no error");
+
+    expect(inUse(held, urlA + " -O /tmp", "", &error).isEmpty(), "addresses the crawl refuses write nothing");
+    expect(!error.isEmpty(), "a refusal says why");
+    expect(inUse({}, "-O", "", &error).isEmpty() && error.isEmpty(), "no held login never meets a refusal");
+}
+#endif
+
 int main()
 {
     testSafeUrl();
@@ -281,6 +330,7 @@ int main()
     testHeldFor();
 #ifdef HTTRAQT_HAVE_BUNDLES
     testEngine();
+    testInUse();
 #endif
 
     if (failures == 0) {
