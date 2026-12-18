@@ -24,11 +24,14 @@ while IFS= read -r f; do
     fi
 done < <(find "$app" -type f)
 
-# macdeployqt leaves the WebEngine helper linked to the build's Qt, so point every reference to a bundled library into the bundle.
+# Reach bundled libraries through @rpath, because the WebEngine helper is an executable of its own.
+# macdeployqt leaves it linked to the build's Qt, and @executable_path/../Frameworks misses from it.
 for f in "${machos[@]}"; do
     changed=""
     while IFS= read -r dep; do
-        if [[ $dep =~ ([^/]+\.framework/.*)$ ]]; then
+        if [[ $dep == @executable_path/../Frameworks/* ]]; then
+            rel=${dep#@executable_path/../Frameworks/}
+        elif [[ $dep =~ ([^/]+\.framework/.*)$ ]]; then
             rel=${BASH_REMATCH[1]}
         else
             rel=${dep##*/}
@@ -37,7 +40,7 @@ for f in "${machos[@]}"; do
             install_name_tool -change "$dep" "@rpath/$rel" "$f"
             changed=1
         fi
-    done < <(otool -L "$f" | awk 'NR > 1 && $1 ~ /^\// && $1 !~ /^(\/System\/|\/usr\/lib\/)/ { print $1 }')
+    done < <(otool -L "$f" | awk 'NR > 1 && ($1 ~ /^@executable_path\/\.\.\/Frameworks\// || ($1 ~ /^\// && $1 !~ /^(\/System\/|\/usr\/lib\/)/)) { print $1 }')
     if [ -n "$changed" ]; then
         rp="@loader_path/$(python3 -c 'import os, sys; print(os.path.relpath(sys.argv[1], sys.argv[2]))' "$fw" "$(dirname "$f")")"
         if ! otool -l "$f" | awk '$1 == "path" { print $2 }' | grep -qxF "$rp"; then
