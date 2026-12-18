@@ -24,10 +24,8 @@ bool isWebUrl(const QUrl &url);
 /// Returns the address a login starts from: LANDED when it is a web address, else START.
 QUrl pickLanded(const QUrl &landed, const QUrl &start);
 
-/// Returns URL as scheme, host, port and path only, because the address box is saved in clear.
-/// It drops userinfo, query, fragment and `;param` segments, and returns "" for a non-web address.
-/// A token inside a path segment, such as /reset/TOKEN, still passes.
-/// It mirrors WinHTTrack's browserLoginSafeUrl.
+/// Returns URL without userinfo and fragment, or "" for a non-web address.
+/// The query stays because a crawl start can need it, as in WinHTTrack's browserLoginSafeUrl.
 QString loginSafeUrl(const QUrl &url);
 
 /// Returns the http and https hosts of URLS, each once, as a comma-separated list under MAXBYTES bytes.

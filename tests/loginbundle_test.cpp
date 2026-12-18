@@ -39,22 +39,18 @@ static QString safe(const char *url)
 
 static void testSafeUrl()
 {
-    expect(safe("https://user:pw@example.com/a?x=1#frag") == "https://example.com/a", "drops userinfo, query and fragment");
+    expect(safe("https://user:pw@example.com/a?x=1#frag") == "https://example.com/a?x=1", "drops userinfo and fragment, keeps the query");
     expect(safe("https://example.com:8443/p/q") == "https://example.com:8443/p/q", "keeps scheme, host, port and path");
-    expect(safe("https://example.com/a?a=1;token=abc") == "https://example.com/a", "drops a token after a semicolon in the query");
-    expect(safe("https://example.com/x;jsessionid=A?q=1") == "https://example.com/x", "drops a path parameter");
-    expect(safe("https://example.com/a;x=1/b;y=2/c") == "https://example.com/a/b/c", "drops a parameter in each segment");
-    expect(safe("https://example.com/cb?SAMLResponse=PHNhbWw%2B") == "https://example.com/cb", "drops a SAML response");
-    expect(safe("https://example.com/a?%2574oken=abc") == "https://example.com/a", "drops a doubly encoded name");
-    expect(safe("https://example.com/a?redirect=https%3A%2F%2Fx.org%2F%3Ftoken%3Dabc") == "https://example.com/a", "drops a nested address");
-    expect(safe("https://example.com/a?sid=1&code=2") == "https://example.com/a", "drops sid and code");
+    expect(safe("https://example.com/s?q=1") == "https://example.com/s?q=1", "keeps a query, as WinHTTrack does");
+    expect(safe("https://example.com/x;jsessionid=A?q=1") == "https://example.com/x;jsessionid=A?q=1", "keeps a path parameter");
+    expect(safe("https://example.com/a?b=%2Fc#t=1") == "https://example.com/a?b=%2Fc", "keeps an encoded query byte, drops the fragment");
+    expect(safe("https://user@example.com/") == "https://example.com/", "drops a user name alone");
+    expect(safe("https://example.com/a@b/c") == "https://example.com/a@b/c", "keeps an @ in the path");
     expect(safe("https://example.com") == "https://example.com", "keeps an address without a path");
     expect(safe("https://xn--bcher-kva.example/a") == "https://xn--bcher-kva.example/a", "keeps an ACE host");
     expect(safe("https://example.com/a%2Fb%20c/d") == "https://example.com/a%2Fb%20c/d", "keeps an encoded slash and space in the path");
     expect(safe("about:blank").isEmpty(), "refuses a non-web address");
     expect(safe("file:///etc/passwd").isEmpty(), "refuses a file address");
-    // Control: the check must be able to see a secret.
-    expect(safe("https://example.com/reset/TOKEN") == "https://example.com/reset/TOKEN", "a token in a path segment still passes");
 }
 
 static void testPick()

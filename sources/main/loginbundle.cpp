@@ -32,22 +32,7 @@ QString loginSafeUrl(const QUrl &url)
         return QString();
     }
 
-    QStringList segments = url.path(QUrl::FullyEncoded).split('/');
-
-    for (QString &s : segments) {
-        const int semi = s.indexOf(';');
-
-        if (semi >= 0) {
-            s.truncate(semi);
-        }
-    }
-
-    QUrl u;
-    u.setScheme(url.scheme());
-    u.setHost(url.host());
-    u.setPort(url.port());
-    u.setPath(segments.join('/'), QUrl::StrictMode);
-    return QString::fromUtf8(u.toEncoded());
+    return QString::fromUtf8(url.toEncoded(QUrl::RemoveUserInfo | QUrl::RemoveFragment));
 }
 
 QString loginHostList(const QList<QUrl> &urls, int maxBytes)
