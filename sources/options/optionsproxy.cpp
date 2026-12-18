@@ -95,7 +95,8 @@ void optionsProxy::initTextPoints()
 
 void optionsProxy::loadProxy()
 {
-    const ProxyParts p = splitProxy(proxyForm::editProxy->text());
+    loadedProxy = proxyForm::editProxy->text();
+    const ProxyParts p = splitProxy(loadedProxy);
     proxyForm::editLogin->setText(p.login);
     proxyForm::editPass->setText(p.pass);
     proxyForm::editProxy->setText(p.host);
@@ -109,7 +110,7 @@ void optionsProxy::loadProxy()
 void optionsProxy::saveProxy()
 {
     const ProxyParts p = {proxyForm::editLogin->text(), proxyForm::editPass->text(), proxyForm::editProxy->text().trimmed()};
-    parent->SetProfile("Proxy", joinProxy(p));
+    parent->SetProfile("Proxy", editedProxy(loadedProxy, p));
 }
 
 

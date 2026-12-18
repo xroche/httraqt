@@ -30,6 +30,10 @@ int main()
         {"socks5://h", "", "", "socks5://h"},
         {":p@h", "", "p", "h"},
         {"@h", "", "", "h"},
+        {"u:50%off@h", "u", "50%off", "h"},
+        {"u:%E9@h", "u", "%E9", "h"},
+        {"u:%4g@h", "u", "%4g", "h"},
+        {"%C3%A9:%c3%a9%41@h", "\u00e9", "\u00e9A", "h"},
     };
     for (const auto &c : cases) {
         const ProxyParts p = splitProxy(c.proxy);
@@ -42,6 +46,16 @@ int main()
     }
     expect(joinProxy({"", "p", "h"}) == "h", "a blank login drops the password");
     expect(joinProxy({"u", "", "h"}) == "u:@h", "a login with no password");
+    expect(joinProxy({"-u", "\u00e9", "h"}) == "%2Du:%C3%A9@h", "a leading '-' and UTF-8 are encoded");
+    for (const char *proxy : {"u:50%off@h", "u:%E9@h", "u@h", ":p@h", "a@b@h"}) {
+        expect(editedProxy(proxy, splitProxy(proxy)) == proxy, QString("unedited ") + proxy);
+    }
+    ProxyParts edited = splitProxy("u:50%off@h");
+    edited.pass = "60%";
+    expect(editedProxy("u:50%off@h", edited) == "u:60%25@h", "edited " + editedProxy("u:50%off@h", edited));
+    ProxyParts trimmed = splitProxy("u:p@h ");
+    trimmed.host = trimmed.host.trimmed(); // as the dialog saves it
+    expect(editedProxy("u:p@h ", trimmed) == "u:p@h ", "a trimmed host is not an edit");
     expect(joinProxy({"u", "p", " "}) == " " && joinProxy({"u", "p", "socks5://"}) == "socks5://", "no host, no login");
     const QString odd = joinProxy({"a:b@c", "p w\"://x%", "h"});
     expect(odd == "a%3Ab%40c:p%20w%22%3A%2F%2Fx%25@h", "encoded " + odd);

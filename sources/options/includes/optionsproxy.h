@@ -55,6 +55,7 @@ class optionsProxy : public QWidget, private Ui::proxyForm
         /*$PROTECTED_SLOTS$*/
     private:
         QVector<trWidgets>* opts;
+        QString loadedProxy; // the Proxy value loadProxy() split
 };
 
 #endif
