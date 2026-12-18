@@ -70,6 +70,13 @@ jobs:
       - name: Build
         run: cmake --build "$RUNNER_TEMP/bld" -j"$(nproc)"
 
+      - name: Check that the login test runs under the user-namespace restriction
+        if: matrix.login-browser == 'ON'
+        run: |
+          set -euo pipefail
+          # loginbrowser then shows that Ubuntu's QtWebEngineProcess AppArmor profile lets the sandbox start.
+          test "$(sysctl -n kernel.apparmor_restrict_unprivileged_userns)" = 1
+
       - name: Run the tests
         run: ctest --test-dir "$RUNNER_TEMP/bld" --output-on-failure
 
@@ -146,11 +153,14 @@ jobs:
         run: MACDEPLOYQT="$(brew --prefix qtbase)/bin/macdeployqt" bash distribution/macos/make-app.sh "$RUNNER_TEMP/bld" "$INST/lib"
 
       - name: Log in through the bundled WebEngine helper
+        timeout-minutes: 5
         run: |
           set -euo pipefail
           helper="$RUNNER_TEMP/bld/HTTraQt.app/Contents/Frameworks/QtWebEngineCore.framework/Helpers/QtWebEngineProcess.app/Contents/MacOS/QtWebEngineProcess"
           test -f "$helper"
-          QTWEBENGINEPROCESS_PATH="$helper" "$RUNNER_TEMP/bld/loginbrowser_test"
+          # Load the app's own Qt frameworks, so the helper finds the data files the app ships.
+          DYLD_FRAMEWORK_PATH="$RUNNER_TEMP/bld/HTTraQt.app/Contents/Frameworks" QTWEBENGINEPROCESS_PATH="$helper" \
+            "$RUNNER_TEMP/bld/loginbrowser_test"
 
       - name: Start the app with the engine prefix hidden
         run: |
