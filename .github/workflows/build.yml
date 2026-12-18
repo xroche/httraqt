@@ -150,7 +150,7 @@ jobs:
             || { otool -l "$bin" | grep -A2 LC_RPATH; exit 1; }
 
       - name: Make the app self-contained
-        run: MACDEPLOYQT="$(brew --prefix qtbase)/bin/macdeployqt" bash distribution/macos/make-app.sh "$RUNNER_TEMP/bld" "$INST/lib"
+        run: MACDEPLOYQT="$(brew --prefix qtbase)/bin/macdeployqt" bash distribution/macos/make-app.sh "$RUNNER_TEMP/bld" "$INST/lib" "$(brew --prefix)/lib"
 
       - name: Log in through the bundled WebEngine helper
         timeout-minutes: 5

@@ -3,15 +3,19 @@
 # Copyright (C) 2026 Xavier Roche
 #
 # Make <build dir>/HTTraQt.app self-contained, then pack it as <build dir>/HTTraQt.dmg.
-# Usage: make-app.sh <build dir> <libhttrack lib dir>
+# Usage: make-app.sh <build dir> <libhttrack lib dir> [more lib dirs for macdeployqt]
 # Set MACDEPLOYQT when macdeployqt is not in PATH.
 set -euo pipefail
 
 bld=$1
-libdir=$2
 app="$bld/HTTraQt.app"
+fw="$app/Contents/Frameworks"
+libpaths=()
+for d in "${@:2}"; do
+    libpaths+=("-libpath=$d")
+done
 
-"${MACDEPLOYQT:-macdeployqt}" "$app" -libpath="$libdir" -always-overwrite
+"${MACDEPLOYQT:-macdeployqt}" "$app" "${libpaths[@]}" -always-overwrite
 
 machos=()
 while IFS= read -r f; do
@@ -19,6 +23,28 @@ while IFS= read -r f; do
         machos+=("$f")
     fi
 done < <(find "$app" -type f)
+
+# macdeployqt leaves the WebEngine helper linked to the build's Qt, so point every reference to a bundled library into the bundle.
+for f in "${machos[@]}"; do
+    changed=""
+    while IFS= read -r dep; do
+        if [[ $dep =~ ([^/]+\.framework/.*)$ ]]; then
+            rel=${BASH_REMATCH[1]}
+        else
+            rel=${dep##*/}
+        fi
+        if [ -e "$fw/$rel" ]; then
+            install_name_tool -change "$dep" "@rpath/$rel" "$f"
+            changed=1
+        fi
+    done < <(otool -L "$f" | awk 'NR > 1 && $1 ~ /^\// && $1 !~ /^(\/System\/|\/usr\/lib\/)/ { print $1 }')
+    if [ -n "$changed" ]; then
+        rp="@loader_path/$(python3 -c 'import os, sys; print(os.path.relpath(sys.argv[1], sys.argv[2]))' "$fw" "$(dirname "$f")")"
+        if ! otool -l "$f" | awk '$1 == "path" { print $2 }' | grep -qxF "$rp"; then
+            install_name_tool -add_rpath "$rp" "$f"
+        fi
+    fi
+done
 
 # Drop rpaths outside the bundle: our engine prefix, and Homebrew's Cellar, which could load a user's own copies.
 for f in "${machos[@]}"; do
