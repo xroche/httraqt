@@ -3,19 +3,16 @@
 # Copyright (C) 2026 Xavier Roche
 #
 # Make <build dir>/HTTraQt.app self-contained, then pack it as <build dir>/HTTraQt.dmg.
-# Usage: make-app.sh <build dir> <libhttrack lib dir> [more lib dirs for macdeployqt]
+# Usage: make-app.sh <build dir> <libhttrack lib dir>
 # Set MACDEPLOYQT when macdeployqt is not in PATH.
 set -euo pipefail
 
 bld=$1
+libdir=$2
 app="$bld/HTTraQt.app"
 fw="$app/Contents/Frameworks"
-libpaths=()
-for d in "${@:2}"; do
-    libpaths+=("-libpath=$d")
-done
 
-"${MACDEPLOYQT:-macdeployqt}" "$app" "${libpaths[@]}" -always-overwrite
+"${MACDEPLOYQT:-macdeployqt}" "$app" -libpath="$libdir" -always-overwrite
 
 machos=()
 while IFS= read -r f; do
@@ -65,6 +62,12 @@ for f in "${machos[@]}"; do
     out=$(
         otool -L "$f" | awk -v f="$f" -v id="$id" '/^\t/ && $1 != id && $1 !~ /^(@|\/System\/|\/usr\/lib\/)/ { print f ": " $1 }'
         otool -l "$f" | awk -v f="$f" '$1 == "path" && $2 !~ /^@/ { print f ": rpath " $2 }'
+        # Every library is in Frameworks, so an @rpath name with no file there cannot load.
+        otool -L "$f" | awk -v id="$id" '/^\t/ && $1 != id && $1 ~ /^@rpath\// { print substr($1, 8) }' | while IFS= read -r rel; do
+            if [ ! -e "$fw/$rel" ]; then
+                echo "$f: @rpath/$rel is not in the bundle"
+            fi
+        done
     )
     if [ -n "$out" ]; then
         bad+="$out"$'\n'
