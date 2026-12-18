@@ -36,6 +36,8 @@ class optionsProxy : public QWidget, private Ui::proxyForm
     public:
         optionsProxy(QWidget* parent = 0, Qt::WindowFlags fl = Qt::WindowType::Widget);
         ~optionsProxy();
+        void loadProxy(); // splits the Proxy value into its fields, after setToGUI()
+        void saveProxy(); // joins them back into the Proxy value, after getFromGUI()
         /*$PUBLIC_FUNCTIONS$*/
     private:
         void initTextPoints();

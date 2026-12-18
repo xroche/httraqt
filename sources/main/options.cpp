@@ -29,6 +29,7 @@
 #include "includes/options.h"
 #include "includes/cmdquote.h"
 #include "includes/acceptrows.h"
+#include "includes/proxyfield.h"
 #include "version.h"
 
 // init of static object
@@ -265,7 +266,7 @@ void cOptions::saveOptions(QSettings *s, bool gl)
     }
 
     // QSettings keeps the keys a file already has.
-    for (const char *old : {"ISO9660", "ProxyPort", "Debug"}) {
+    for (const char *old : {"ISO9660", "ProxyPort", "Debug", "ProxyLogin", "ProxyPass"}) {
         s->remove(old);
     }
 
@@ -390,6 +391,19 @@ void cOptions::loadOptions(QSettings *s)
         if (!s->contains(r[0]) && ok) {
             prOptions[r[0]] = n;
         }
+    }
+
+    // Older HTTraQt versions kept the proxy login apart and never sent it.
+    QString login = s->value("ProxyLogin").toString();
+    QString pass = s->value("ProxyPass").toString();
+    profile_decode(login);
+    profile_decode(pass);
+    ProxyParts proxy = splitProxy(prOptions["Proxy"].toString());
+
+    if (proxy.login.isEmpty() && !login.isEmpty() && !proxy.host.trimmed().isEmpty()) {
+        proxy.login = login;
+        proxy.pass = pass;
+        prOptions["Proxy"] = joinProxy(proxy);
     }
 
     // HTTraQt 1.4 ran these four options with other values than it showed, so load those.
@@ -1543,6 +1557,8 @@ QString cOptions::cmdArgumentsOptions(int num)
     GetProfile("Proxy", st);
 
     if (st.length() > 0) {
+        GetProfile("ProxyType", n);
+        st = proxyScheme(n) + st;
         GetProfile("Port", n);
         cmdOpt += (" -P " + quoteCommandArg(st + ":" + QString::number(n)) + " ");
     }
@@ -1621,6 +1637,7 @@ void cOptions::initOptions()
     prOptions[ "MaxConn" ] = -1;
     prOptions[ "MaxLinks" ] = -1;
     prOptions[ "Proxy" ] = "";
+    prOptions[ "ProxyType" ] = 0;
     prOptions[ "CurrentUrl" ] = "";
     prOptions[ "CurrentURLList" ] = "";
     prOptions[ "Category" ] = "";

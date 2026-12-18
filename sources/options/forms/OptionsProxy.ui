@@ -142,6 +142,32 @@
          </property>
         </spacer>
        </item>
+       <item row="2" column="0">
+        <widget class="QLabel" name="labelProxyType">
+         <property name="text">
+          <string>Proxy type:</string>
+         </property>
+        </widget>
+       </item>
+       <item row="2" column="1" colspan="2">
+        <widget class="QComboBox" name="comboProxyType">
+         <item>
+          <property name="text">
+           <string notr="true">HTTP</string>
+          </property>
+         </item>
+         <item>
+          <property name="text">
+           <string notr="true">SOCKS5</string>
+          </property>
+         </item>
+         <item>
+          <property name="text">
+           <string notr="true">HTTP (CONNECT tunnel)</string>
+          </property>
+         </item>
+        </widget>
+       </item>
       </layout>
      </item>
      <item row="4" column="0">

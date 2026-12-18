@@ -615,6 +615,8 @@ QString cTranslator::engText[] = {
     "Load cookies from file:", // 568
     "Use a Netscape cookies.txt file as the cookie jar. HTTrack loads it before crawling, and writes it back at the end unless a line in it could not be loaded.", // 569
     "The cookies file could not be copied into the project, so the cookies you chose were not used.", // 570
+    "Proxy type:", // 571
+    "Proxy protocol. HTTP: standard proxy. HTTP (CONNECT tunnel): sends every request through a CONNECT tunnel, for CONNECT-only proxies like Tor's HTTPTunnelPort. SOCKS5: default port 1080.", // 572
     "Log in with a browser...", // 571
     "Open a browser window on the address under the cursor. Log in there, then close it: HTTrack uses your login for this project.", // 572
     "Put the address of the login page in the box, with the cursor on its line.", // 573

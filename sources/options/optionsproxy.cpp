@@ -21,6 +21,7 @@
 #include "includes/OptionsDialog.h"
 #include "includes/optionsproxy.h"
 #include "../main/includes/httraqt.h"
+#include "../main/includes/proxyfield.h"
 
 optionsProxy::optionsProxy(QWidget* parent, Qt::WindowFlags fl)
     : QWidget(parent, fl), Ui::proxyForm()
@@ -34,6 +35,8 @@ optionsProxy::optionsProxy(QWidget* parent, Qt::WindowFlags fl)
     connect(proxyForm::labelHide, SIGNAL(toggled(bool)), this, SLOT(hidePass(bool)));
 
     initTextPoints();
+
+    proxyForm::comboProxyType->setToolTip(this->parent->translate(_PROXY_TYPE_TIP));
 }
 
 
@@ -82,11 +85,31 @@ void optionsProxy::initTextPoints()
         proxyForm::editPort, -1, "Port", EDITLINE,  ""
     };
     *opts << (trWidgets) {
-        proxyForm::editLogin, -1, "ProxyLogin", EDITLINE,  ""
+        proxyForm::labelProxyType, _PROXY_TYPE, "", LABEL, 0
     };
     *opts << (trWidgets) {
-        proxyForm::editPass, -1, "ProxyPass", EDITLINE,  ""
+        proxyForm::comboProxyType, -1, "ProxyType", COMBOBOX, 0
     };
+}
+
+
+void optionsProxy::loadProxy()
+{
+    const ProxyParts p = splitProxy(proxyForm::editProxy->text());
+    proxyForm::editLogin->setText(p.login);
+    proxyForm::editPass->setText(p.pass);
+    proxyForm::editProxy->setText(p.host);
+
+    if (proxyForm::comboProxyType->currentIndex() < 0) {
+        proxyForm::comboProxyType->setCurrentIndex(0);
+    }
+}
+
+
+void optionsProxy::saveProxy()
+{
+    const ProxyParts p = {proxyForm::editLogin->text(), proxyForm::editPass->text(), proxyForm::editProxy->text().trimmed()};
+    parent->SetProfile("Proxy", joinProxy(p));
 }
 
 
