@@ -41,8 +41,9 @@ static void testSafeUrl()
 {
     expect(safe("https://user:pw@example.com/a?x=1#frag") == "https://example.com/a?x=1", "drops userinfo and fragment, keeps the query");
     expect(safe("https://example.com:8443/p/q") == "https://example.com:8443/p/q", "keeps scheme, host, port and path");
-    expect(safe("https://example.com/s?q=1") == "https://example.com/s?q=1", "keeps a query, as WinHTTrack does");
-    expect(safe("https://example.com/x;jsessionid=A?q=1") == "https://example.com/x;jsessionid=A?q=1", "keeps a path parameter");
+    expect(safe("http://example.com/s?a=1&b=2+c") == "http://example.com/s?a=1&b=2+c", "keeps http and a query of several parts");
+    expect(safe("https://example.com/a?r=https%3A%2F%2Fx.org%2F%3Ft%3D1") == "https://example.com/a?r=https%3A%2F%2Fx.org%2F%3Ft%3D1", "keeps a nested address in the query");
+    expect(safe("https://example.com/a;x=1/b;y=2?q=1") == "https://example.com/a;x=1/b;y=2?q=1", "keeps a parameter in each path segment");
     expect(safe("https://example.com/a?b=%2Fc#t=1") == "https://example.com/a?b=%2Fc", "keeps an encoded query byte, drops the fragment");
     expect(safe("https://user@example.com/") == "https://example.com/", "drops a user name alone");
     expect(safe("https://example.com/a@b/c") == "https://example.com/a@b/c", "keeps an @ in the path");
@@ -50,6 +51,7 @@ static void testSafeUrl()
     expect(safe("https://xn--bcher-kva.example/a") == "https://xn--bcher-kva.example/a", "keeps an ACE host");
     expect(safe("https://example.com/a%2Fb%20c/d") == "https://example.com/a%2Fb%20c/d", "keeps an encoded slash and space in the path");
     expect(safe("about:blank").isEmpty(), "refuses a non-web address");
+    expect(safe("https:///x").isEmpty(), "refuses an address without a host");
     expect(safe("file:///etc/passwd").isEmpty(), "refuses a file address");
 }
 
