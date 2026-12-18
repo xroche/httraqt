@@ -156,11 +156,23 @@ jobs:
         timeout-minutes: 5
         run: |
           set -euo pipefail
-          helper="$RUNNER_TEMP/bld/HTTraQt.app/Contents/Frameworks/QtWebEngineCore.framework/Helpers/QtWebEngineProcess.app/Contents/MacOS/QtWebEngineProcess"
+          # Run the test from inside a copy of the app, so every Qt library and the helper come from the bundle.
+          probe="$RUNNER_TEMP/probe/HTTraQt.app"
+          mkdir -p "$RUNNER_TEMP/probe"
+          cp -R "$RUNNER_TEMP/bld/HTTraQt.app" "$probe"
+          cp "$RUNNER_TEMP/bld/loginbrowser_test" "$probe/Contents/MacOS/"
+          helper="$probe/Contents/Frameworks/QtWebEngineCore.framework/Helpers/QtWebEngineProcess.app/Contents/MacOS/QtWebEngineProcess"
           test -f "$helper"
-          # Load the app's own Qt frameworks, so the helper finds the data files the app ships.
-          DYLD_FRAMEWORK_PATH="$RUNNER_TEMP/bld/HTTraQt.app/Contents/Frameworks" QTWEBENGINEPROCESS_PATH="$helper" \
-            "$RUNNER_TEMP/bld/loginbrowser_test"
+          log="$RUNNER_TEMP/loginbrowser.log"
+          rc=0
+          DYLD_PRINT_LIBRARIES=1 DYLD_FRAMEWORK_PATH="$probe/Contents/Frameworks" QTWEBENGINEPROCESS_PATH="$helper" \
+            "$probe/Contents/MacOS/loginbrowser_test" >"$log" 2>&1 || rc=$?
+          grep -vF "dyld[" "$log" || true
+          test "$rc" = 0
+          if grep -E "dyld.*(/opt/homebrew/|/usr/local/)" "$log"; then
+            echo "::error::the login test loaded a library from outside the bundle"
+            exit 1
+          fi
 
       - name: Start the app with the engine prefix hidden
         run: |
