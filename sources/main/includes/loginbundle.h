@@ -64,6 +64,11 @@ QString loginBundleDir(const QString &projectDir);
 /// Names and checks BUNDLE with the engine, and writes nothing. Needs hts_init() to have run.
 LoginBundleResult loginBundleCheck(const LoginBundle &bundle);
 
+/// Moves out of HELD the logins whose bundle the start addresses URLS or the -%L file LISTFILE name, in held order.
+/// When the engine refuses the addresses, as the crawl would, moves nothing and sets ERROR to why.
+QList<LoginBundle> takeLoginsInUse(QList<LoginBundle> &held, const QString &urls, const QString &listFile,
+                                   QString *error);
+
 /// Writes each of LOGINS into DIR, which is created owner-only, and returns the engine's error for each refused one.
 /// Needs hts_init() to have run.
 QStringList loginWriteBundles(const QList<LoginBundle> &logins, const QString &dir);

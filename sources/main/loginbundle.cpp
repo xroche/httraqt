@@ -7,6 +7,7 @@
 #include <QNetworkCookie>
 #include <QDir>
 #include <QFile>
+#include <QFileInfo>
 #include <QRegularExpression>
 #include <cstring>
 #include <set>
@@ -162,6 +163,50 @@ static LoginBundleResult bundleRun(const LoginBundle &bundle, const QString &fol
 LoginBundleResult loginBundleCheck(const LoginBundle &bundle)
 {
     return bundleRun(bundle, QString(), true);
+}
+
+QList<LoginBundle> takeLoginsInUse(QList<LoginBundle> &held, const QString &urls, const QString &listFile,
+                                   QString *error)
+{
+    QList<LoginBundle> used;
+    error->clear();
+
+    if (held.isEmpty()) {
+        return used;
+    }
+
+    // The crawl only logs a -%L file it cannot read, so that file names no login.
+    QFile list(listFile);
+    const QByteArray path = !listFile.isEmpty() && QFileInfo(listFile).isFile() && list.open(QIODevice::ReadOnly)
+                            ? listFile.toUtf8() : QByteArray();
+    const QByteArray words = urls.toUtf8();
+    char **names = nullptr;
+    char why[256] = "";
+
+    if (hts_bundle_names_in_use_checked(words.constData(), path.isEmpty() ? nullptr : path.constData(), &names, why,
+                                        sizeof(why)) < 0) {
+        *error = why[0] != '\0' ? QString::fromUtf8(why) : QString("the addresses were refused");
+        return used;
+    }
+
+    QStringList inUse;
+
+    for (int i = 0; names[i] != nullptr; i++) {
+        inUse << QString::fromUtf8(names[i]);
+    }
+
+    hts_bundle_names_free(names);
+
+    for (auto it = held.begin(); it != held.end();) {
+        if (inUse.contains(it->name)) {
+            used.append(*it);
+            it = held.erase(it);
+        } else {
+            ++it;
+        }
+    }
+
+    return used;
 }
 
 QStringList loginWriteBundles(const QList<LoginBundle> &logins, const QString &dir)
