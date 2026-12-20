@@ -325,7 +325,7 @@ void HTTraQt::rewriteRelogin(const ReloginRequest &request, const LoginBundle &l
         return;
     }
 
-    // TODO: drop the deadline once the engine applies a reload during a pause (reported on httrack #2722).
+    // A paused crawl can wait for headers where the engine never applies a reload, so resume after 30 s.
     const int generation = reloginGeneration;
     const QDeadlineTimer deadline(30000);
     reloginTimer = new QTimer(this);
