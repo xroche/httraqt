@@ -56,8 +56,9 @@ int main()
 
     expect(!q.post(a), "a queue not yet open refuses");
     q.open();
-    expect(q.post(a) && q.post(b), "two bundles queue");
-    expect(!q.post(a), "a bundle has one re-login per crawl");
+    expect(q.post(a) && q.post(b) && pauses == QList<bool>({true, true}), "two bundles queue, and each pauses");
+    expect(!q.post(a) && pauses.size() == 2, "a bundle has one re-login per crawl");
+    pauses.clear();
     q.setUserPause(false);
     expect(pauses == QList<bool>({true}), "unpausing keeps a login wall paused");
 
@@ -69,6 +70,8 @@ int main()
     expect(!q.next(true) && !q.busy(), "no wall left");
     expect(pauses == QList<bool>({true, true}), "the user's pause outlives the last wall");
     expect(!q.next(false) && pauses.last() == false, "with no user pause, the last wall resumes");
+    const ReloginRequest c{"example.org", "", QUrl("https://example.org/login")};
+    expect(q.post(c) && pauses.last() == true, "a wall posted after that resume pauses again");
 
     q.open();
     expect(q.post(a) && q.post(b), "a new crawl allows a new re-login");
@@ -76,7 +79,8 @@ int main()
     pauses.clear();
     q.close(false);
     expect(pauses == QList<bool>({false}) && !q.busy() && !q.next(false), "a close drops the walls and resumes");
-    expect(!q.post(b), "a closed queue refuses, so the crawl does not pause after a stop");
+    pauses.clear();
+    expect(!q.post(b) && pauses.isEmpty(), "a closed queue refuses, so the crawl does not pause after a stop");
 
     if (failures == 0) {
         std::printf("relogin: all passed\n");

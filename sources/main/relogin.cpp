@@ -66,6 +66,8 @@ bool ReloginQueue::post(const ReloginRequest &request)
 
     spent.insert(request.bundle);
     queue.append(request);
+    // The engine lets a resume made during the hook win, and next() may have just resumed.
+    setPause(true);
     return true;
 }
 

@@ -23,7 +23,6 @@
 #include <QSystemTrayIcon>
 #include <QApplication>
 #include <QMenu>
-#include <QDeadlineTimer>
 #include <QDir>
 #include <QFileDialog>
 #include <QIcon>
@@ -325,11 +324,9 @@ void HTTraQt::rewriteRelogin(const ReloginRequest &request, const LoginBundle &l
         return;
     }
 
-    // A paused crawl can wait for headers where the engine never applies a reload, so resume after 30 s.
     const int generation = reloginGeneration;
-    const QDeadlineTimer deadline(30000);
     reloginTimer = new QTimer(this);
-    connect(reloginTimer, &QTimer::timeout, this, [this, bundle, before, generation, deadline]() {
+    connect(reloginTimer, &QTimer::timeout, this, [this, bundle, before, generation]() {
         if (generation != reloginGeneration) {
             return;
         }
@@ -338,7 +335,7 @@ void HTTraQt::rewriteRelogin(const ReloginRequest &request, const LoginBundle &l
         char why[256] = "";
         const bool loaded = hts_reload_status(global_opt, &done, why, sizeof(why));
 
-        if (done == before && !deadline.hasExpired()) {
+        if (done == before) {
             return;
         }
 
@@ -346,10 +343,7 @@ void HTTraQt::rewriteRelogin(const ReloginRequest &request, const LoginBundle &l
         reloginTimer->deleteLater();
         reloginTimer = NULL;
 
-        if (done == before) {
-            hts_log_print(global_opt, LOG_WARNING, "New login for bundle %s not loaded in 30 seconds. The crawl resumes.",
-                          bundle.constData());
-        } else if (loaded) {
+        if (loaded) {
             hts_log_print(global_opt, LOG_NOTICE, "New login for bundle %s loaded. The crawl resumes.", bundle.constData());
         } else {
             hts_log_print(global_opt, LOG_WARNING, "New login for bundle %s did not load (%s). The crawl resumes anyway.",
