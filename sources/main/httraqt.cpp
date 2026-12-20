@@ -226,49 +226,34 @@ void HTTraQt::updateBundleDir()
 
 
 #ifdef HTTRAQT_HAVE_RELOGIN
-void HTTraQt::postRelogin(const ReloginRequest &request)
+bool HTTraQt::postRelogin(const ReloginRequest &request)
 {
-    {
-        QMutexLocker lock(&reloginMutex);
-        reloginQueue.append(request);
+    if (!reloginQueue.post(request)) {
+        return false;
     }
 
     QMetaObject::invokeMethod(this, [this]() {
-        pumpRelogin();
+        if (!reloginQueue.busy()) {
+            nextRelogin();
+        }
     }, Qt::QueuedConnection);
-}
-
-
-void HTTraQt::pumpRelogin()
-{
-    // The crawl may have ended, and freed its options, before this queued call ran.
-    if (global_opt != NULL && !reloginBusy && !termine_requested && !soft_term_requested) {
-        nextRelogin();
-    }
+    return true;
 }
 
 
 void HTTraQt::nextRelogin()
 {
-    ReloginRequest request;
+    const std::optional<ReloginRequest> next = reloginQueue.next(pauseOptAct->isChecked());
 
-    {
-        // The hook queues under this lock before the engine pauses, so an empty queue here means no pause is pending.
-        QMutexLocker lock(&reloginMutex);
-
-        if (reloginQueue.isEmpty()) {
-            reloginBusy = false;
-            hts_setpause(global_opt, pauseOptAct->isChecked() ? 1 : 0);
-            return;
-        }
-
-        reloginBusy = true;
-        request = reloginQueue.takeFirst();
+    if (!next) {
+        return;
     }
 
+    const ReloginRequest request = *next;
+    const QByteArray bundle = request.bundle.toUtf8();
     const int generation = reloginGeneration;
-    hts_log_print(global_opt, LOG_NOTICE, "Login wall for bundle %s at %s, asking for a new login",
-                  request.bundle.toUtf8().constData(), loginSafeUrl(request.open).toUtf8().constData());
+    hts_log_print(global_opt, LOG_NOTICE, "Login wall for bundle %s at %s. Asking for a new login.",
+                  bundle.constData(), loginSafeUrl(request.open).toUtf8().constData());
 
     const int ans = MessageBox::exec(this, translate(_QUEST),
                                      translate(_RELOGIN_ASK) + "\n\n" + loginSafeUrl(request.open), QMessageBox::Question);
@@ -279,8 +264,7 @@ void HTTraQt::nextRelogin()
     }
 
     if (ans != QMessageBox::Yes) {
-        hts_log_print(global_opt, LOG_NOTICE, "New login for bundle %s declined, the crawl goes on",
-                      request.bundle.toUtf8().constData());
+        hts_log_print(global_opt, LOG_NOTICE, "New login for bundle %s declined. The crawl goes on.", bundle.constData());
         nextRelogin();
         return;
     }
@@ -290,27 +274,20 @@ void HTTraQt::nextRelogin()
     win->setAttribute(Qt::WA_DeleteOnClose);
     reloginWindow = win;
 
-    connect(win, &QDialog::finished, this, [this, win, request, generation](int result) {
+    connect(win, &QDialog::finished, this, [this, win, request, bundle, generation](int result) {
         if (generation != reloginGeneration) {
             return;
         }
 
         if (result != QDialog::Accepted) {
-            hts_log_print(global_opt, LOG_NOTICE, "New login for bundle %s cancelled, the crawl goes on",
-                          request.bundle.toUtf8().constData());
+            hts_log_print(global_opt, LOG_NOTICE, "New login for bundle %s cancelled. The crawl goes on.",
+                          bundle.constData());
             nextRelogin();
             return;
         }
 
-        LoginBundle b;
-        QString urls;
-        GetProfile("CurrentUrl", urls);
         // The bundle keeps its name only when written from the address that named it, not from where the login landed.
-        b.url = reloginStartAddress(urls, request.bundle);
-        b.agent = win->userAgent();
-        b.hosts = loginHostList(win->hostUrls(), loginMaxHosts);
-        b.paste = loginCookiesText(win->cookies());
-        rewriteRelogin(request, b);
+        rewriteRelogin(request, win->login(reloginStartAddress(crawlUrls, request.bundle)));
     });
 
     win->open();
@@ -330,9 +307,7 @@ static unsigned int reloadsDone(httrackp *opt)
 void HTTraQt::rewriteRelogin(const ReloginRequest &request, const LoginBundle &login)
 {
     const QByteArray bundle = request.bundle.toUtf8();
-    const LoginBundleResult r = login.url.isEmpty()
-                                ? LoginBundleResult{false, QString(), QString(), "no start address names the bundle"}
-                                : loginRewriteBundle(login, request.login, bundleDir, request.bundle);
+    const LoginBundleResult r = loginRewriteBundle(login, request.login, bundleDir, request.bundle);
 
     if (!r.ok) {
         hts_log_print(global_opt, LOG_WARNING, "New login for bundle %s not saved: %s", bundle.constData(),
@@ -344,40 +319,40 @@ void HTTraQt::rewriteRelogin(const ReloginRequest &request, const LoginBundle &l
     const unsigned int before = reloadsDone(global_opt);
 
     if (hts_reload_bundles(global_opt) != HTS_LIVE_OK) {
-        hts_log_print(global_opt, LOG_WARNING, "New login for bundle %s saved, but the crawl could not reload it",
+        hts_log_print(global_opt, LOG_WARNING, "New login for bundle %s saved, but the crawl could not reload it.",
                       bundle.constData());
         nextRelogin();
         return;
     }
 
-    // The engine reloads on its own thread, even while paused, and counts each reload it finishes.
+    // TODO: drop the deadline once the engine applies a reload during a pause (reported on httrack #2722).
     const int generation = reloginGeneration;
     const QDeadlineTimer deadline(30000);
     reloginTimer = new QTimer(this);
     connect(reloginTimer, &QTimer::timeout, this, [this, bundle, before, generation, deadline]() {
-        unsigned int done = 0;
-        char why[256] = "";
-
         if (generation != reloginGeneration) {
             return;
         }
 
+        unsigned int done = 0;
+        char why[256] = "";
         const bool loaded = hts_reload_status(global_opt, &done, why, sizeof(why));
 
         if (done == before && !deadline.hasExpired()) {
             return;
         }
 
+        reloginTimer->stop();
         reloginTimer->deleteLater();
-        reloginTimer = nullptr;
+        reloginTimer = NULL;
 
         if (done == before) {
-            hts_log_print(global_opt, LOG_WARNING, "New login for bundle %s not loaded in 30 seconds, the crawl resumes",
+            hts_log_print(global_opt, LOG_WARNING, "New login for bundle %s not loaded in 30 seconds. The crawl resumes.",
                           bundle.constData());
         } else if (loaded) {
-            hts_log_print(global_opt, LOG_NOTICE, "New login for bundle %s loaded, the crawl resumes", bundle.constData());
+            hts_log_print(global_opt, LOG_NOTICE, "New login for bundle %s loaded. The crawl resumes.", bundle.constData());
         } else {
-            hts_log_print(global_opt, LOG_WARNING, "New login for bundle %s did not load (%s), the crawl resumes anyway",
+            hts_log_print(global_opt, LOG_WARNING, "New login for bundle %s did not load (%s). The crawl resumes anyway.",
                           bundle.constData(), why);
         }
 
@@ -392,32 +367,17 @@ void HTTraQt::abortRelogin()
 {
     reloginGeneration++;
 
-    if (reloginTimer != nullptr) {
+    if (reloginTimer != NULL) {
+        reloginTimer->stop();
         reloginTimer->deleteLater();
-        reloginTimer = nullptr;
+        reloginTimer = NULL;
     }
 
     if (reloginWindow) {
         reloginWindow->close();
     }
 
-    QMutexLocker lock(&reloginMutex);
-    reloginQueue.clear();
-    reloginBusy = false;
-
-    if (global_opt != NULL) {
-        hts_setpause(global_opt, pauseOptAct->isChecked() ? 1 : 0);
-    }
-}
-
-
-void HTTraQt::applyPause()
-{
-    QMutexLocker lock(&reloginMutex);
-
-    if (global_opt != NULL) {
-        hts_setpause(global_opt, pauseOptAct->isChecked() || reloginBusy || !reloginQueue.isEmpty() ? 1 : 0);
-    }
+    reloginQueue.close(pauseOptAct->isChecked());
 }
 
 
@@ -425,7 +385,8 @@ void HTTraQt::launch()
 {
     writeLoginBundles();
     updateBundleDir();
-    reloginGate.reset();
+    GetProfile("CurrentUrl", crawlUrls);
+    reloginQueue.open();
 #ifdef HTTRAQT_HAVE_RELOGIN
     reloginOn = !bundleDir.isEmpty() && hts_has_feature("challenge-hook") && hts_has_feature("live-login")
                 && hts_has_feature("bundle-login");
@@ -541,7 +502,11 @@ void HTTraQt::refreshDirModel()
 
 
 HTTraQt::HTTraQt(QWidget* parent, Qt::WindowFlags flags)
-    : QMainWindow(parent, flags)
+    : QMainWindow(parent, flags), reloginQueue([this](bool paused) {
+    if (global_opt != NULL) {
+        hts_setpause(global_opt, paused ? 1 : 0);
+    }
+})
 {
     setupUi(this);
 
@@ -1367,8 +1332,7 @@ void HTTraQt::saveOptionsAs()
 
 void HTTraQt::pauseTransfer()
 {
-    // A login wall keeps the crawl paused even when the user resumes.
-    applyPause();
+    reloginQueue.setUserPause(pauseOptAct->isChecked());
 }
 
 

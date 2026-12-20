@@ -37,8 +37,6 @@ int main()
              "https://sso.example.org/auth", "absolute location");
     expectEq(reloginOpenUrl("https://example.com/a", "/login", true).toString(),
              "https://example.com/a", "a bot challenge opens the URL asked");
-    expectEq(reloginOpenUrl("https://example.com/a", "", false).toString(),
-             "https://example.com/a", "no location opens the URL asked");
 
     const QString urls = "https://other.org/\n  https://example.com/home?x=1#httrack-bundle=example.com\t"
                          "https://example.net/#httrack-bundle=example.net";
@@ -46,15 +44,39 @@ int main()
     expectEq(reloginStartAddress(urls, "example.net"), "https://example.net/", "last address");
     expectEq(reloginStartAddress(urls, "ample.com"), "", "a name that only ends another one");
     expectEq(reloginStartAddress(urls, "other.org"), "", "an address with no suffix");
-    expectEq(reloginStartAddress(urls, ""), "", "an empty name");
+    expectEq(reloginStartAddress("https://example.org/#httrack-bundle=", ""), "", "an empty name matches no address");
     expectEq(reloginStartAddress("#httrack-bundle=example.com", "example.com"), "", "a suffix with no address");
 
-    ReloginGate gate;
-    expect(gate.claim("example.com"), "first claim");
-    expect(!gate.claim("example.com"), "second claim of the same bundle");
-    expect(gate.claim("example.net"), "another bundle");
-    gate.reset();
-    expect(gate.claim("example.com"), "a new crawl");
+    QList<bool> pauses;
+    ReloginQueue q([&pauses](bool paused) {
+        pauses << paused;
+    });
+    const ReloginRequest a{"example.com", "", QUrl("https://example.com/login")};
+    const ReloginRequest b{"example.net", "", QUrl("https://example.net/login")};
+
+    expect(!q.post(a), "a queue not yet open refuses");
+    q.open();
+    expect(q.post(a) && q.post(b), "two bundles queue");
+    expect(!q.post(a), "a bundle has one re-login per crawl");
+    q.setUserPause(false);
+    expect(pauses == QList<bool>({true}), "unpausing keeps a login wall paused");
+
+    pauses.clear();
+    expect(q.next(false)->bundle == "example.com" && q.busy(), "the first wall is handled first");
+    expect(q.next(false)->bundle == "example.net" && pauses.isEmpty(), "taking a wall never resumes");
+    q.setUserPause(false);
+    expect(pauses == QList<bool>({true}), "unpausing keeps a handled wall paused");
+    expect(!q.next(true) && !q.busy(), "no wall left");
+    expect(pauses == QList<bool>({true, true}), "the user's pause outlives the last wall");
+    expect(!q.next(false) && pauses.last() == false, "with no user pause, the last wall resumes");
+
+    q.open();
+    expect(q.post(a) && q.post(b), "a new crawl allows a new re-login");
+    expect(q.next(false) && q.busy(), "a wall is handled when the stop comes");
+    pauses.clear();
+    q.close(false);
+    expect(pauses == QList<bool>({false}) && !q.busy() && !q.next(false), "a close drops the walls and resumes");
+    expect(!q.post(b), "a closed queue refuses, so the crawl does not pause after a stop");
 
     if (failures == 0) {
         std::printf("relogin: all passed\n");

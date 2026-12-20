@@ -110,3 +110,14 @@ QString BrowserLoginWindow::userAgent() const
 {
     return profile->httpUserAgent();
 }
+
+
+LoginBundle BrowserLoginWindow::login(const QString &url) const
+{
+    LoginBundle b;
+    b.url = url;
+    b.agent = userAgent();
+    b.hosts = loginHostList(hostUrls(), loginMaxHosts);
+    b.paste = loginCookiesText(cookies());
+    return b;
+}

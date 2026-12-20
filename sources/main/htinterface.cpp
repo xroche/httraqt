@@ -529,22 +529,20 @@ static hts_challenge_action __cdecl wrapper_challenge(t_hts_callbackarg *carg, h
 {
     (void) carg;
     (void) opt;
+    const bool hasBundle = c->bundle != NULL;
+    const bool hitsLogin = c->hits_login != HTS_FALSE;
+    const bool looksLikeLogin = c->looks_like_login != HTS_FALSE;
     const bool bot = c->reason == HTS_CHALLENGE_BOT;
 
-    // A stop must not leave the crawl paused on a login nobody will be asked for.
-    if (mainWidget->termine_requested || mainWidget->soft_term_requested
-            || !reloginWanted(c->bundle != NULL, c->hits_login != HTS_FALSE, c->looks_like_login != HTS_FALSE, bot)
-            || !mainWidget->reloginGate.claim(QString::fromUtf8(c->bundle))) {
+    if (!reloginWanted(hasBundle, hitsLogin, looksLikeLogin, bot)) {
         return HTS_CHALLENGE_CONTINUE;
     }
 
     ReloginRequest r;
     r.bundle = QString::fromUtf8(c->bundle);
-    r.login = c->login != NULL ? QString::fromUtf8(c->login) : QString();
+    r.login = QString::fromUtf8(c->login);
     r.open = reloginOpenUrl(QString::fromUtf8(c->url), QString::fromUtf8(c->location), bot);
-
-    mainWidget->postRelogin(r);
-    return HTS_CHALLENGE_PAUSE;
+    return mainWidget->postRelogin(r) ? HTS_CHALLENGE_PAUSE : HTS_CHALLENGE_CONTINUE;
 }
 #endif
 

@@ -7,7 +7,7 @@
 
 #include "relogin.h"
 
-// The engine's HTS_BUNDLE_SUFFIX, which is not in its public headers.
+// The engine keeps HTS_BUNDLE_SUFFIX out of its public headers, so it is repeated here.
 static const QString bundleSuffix = QStringLiteral("#httrack-bundle=");
 
 bool reloginWanted(bool hasBundle, bool hitsLogin, bool looksLikeLogin, bool bot)
@@ -19,7 +19,7 @@ QUrl reloginOpenUrl(const QString &url, const QString &location, bool bot)
 {
     const QUrl base(url.contains("://") ? url : "http://" + url);
 
-    if (bot || location.isEmpty()) {
+    if (bot) {
         return base;
     }
 
@@ -43,20 +43,63 @@ QString reloginStartAddress(const QString &urls, const QString &name)
     return QString();
 }
 
-void ReloginGate::reset()
+ReloginQueue::ReloginQueue(std::function<void(bool)> setPause) : setPause(std::move(setPause))
 {
-    QMutexLocker lock(&mutex);
-    spent.clear();
 }
 
-bool ReloginGate::claim(const QString &name)
+void ReloginQueue::open()
+{
+    QMutexLocker lock(&mutex);
+    queue.clear();
+    spent.clear();
+    handling = false;
+    closed = false;
+}
+
+bool ReloginQueue::post(const ReloginRequest &request)
 {
     QMutexLocker lock(&mutex);
 
-    if (spent.contains(name)) {
+    if (closed || spent.contains(request.bundle)) {
         return false;
     }
 
-    spent.insert(name);
+    spent.insert(request.bundle);
+    queue.append(request);
     return true;
+}
+
+std::optional<ReloginRequest> ReloginQueue::next(bool userPaused)
+{
+    QMutexLocker lock(&mutex);
+
+    if (queue.isEmpty()) {
+        handling = false;
+        setPause(userPaused);
+        return std::nullopt;
+    }
+
+    handling = true;
+    return queue.takeFirst();
+}
+
+bool ReloginQueue::busy()
+{
+    QMutexLocker lock(&mutex);
+    return handling;
+}
+
+void ReloginQueue::close(bool userPaused)
+{
+    QMutexLocker lock(&mutex);
+    queue.clear();
+    handling = false;
+    closed = true;
+    setPause(userPaused);
+}
+
+void ReloginQueue::setUserPause(bool userPaused)
+{
+    QMutexLocker lock(&mutex);
+    setPause(userPaused || handling || !queue.isEmpty());
 }

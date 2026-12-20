@@ -239,30 +239,24 @@ class HTTraQt: public QMainWindow, public Ui::MainWindow, public cTranslator, pu
         /// It writes nothing when the project folder is no longer the one they were made for.
         void writeLoginBundles();
 
-        /// Queues a login wall the crawl paused on, and tells the GUI thread. Crawl thread, before the engine pauses.
-        void postRelogin(const ReloginRequest &request);
+        /// Crawl thread: queues a login wall and tells the GUI thread. Returns true when the crawl must pause.
+        bool postRelogin(const ReloginRequest &request);
         /// Is the challenge hook installed for this crawl? Set before the crawl thread starts.
         bool reloginOn = false;
-        ReloginGate reloginGate;
 
     private:
-        /// Starts on the queued login walls unless one is already open.
-        void pumpRelogin();
-        /// Takes the next queued login wall: asks, opens the browser, rewrites the bundle, reloads it.
+        /// Handles the next queued login wall: asks, opens the browser, rewrites the bundle, reloads it.
         /// Resumes the crawl when none is left.
         void nextRelogin();
         /// Writes the new login over its bundle, and asks the engine to reload the bundles.
         void rewriteRelogin(const ReloginRequest &request, const LoginBundle &login);
-        /// Drops every login wall, closes the browser and resumes, for a stop or the end of the mirror.
+        /// Drops every login wall, closes the browser and resumes the crawl.
         void abortRelogin();
-        /// Sets the engine's pause flag from the user's pause and a pending login.
-        void applyPause();
-        QMutex reloginMutex;  ///< guards the queue, the busy flag, and the pause decided from them
-        QList<ReloginRequest> reloginQueue;
-        bool reloginBusy = false;   ///< a login wall is being handled, so the crawl stays paused
+        ReloginQueue reloginQueue;
         int reloginGeneration = 0;  ///< bumped by abortRelogin(), so stale callbacks do nothing
         QPointer<QDialog> reloginWindow;
         QTimer *reloginTimer = nullptr;
+        QString crawlUrls;  ///< the start addresses of the running crawl
         QList<LoginBundle> heldLogins;
         QString heldLoginsDir;  ///< the project folder the held logins were made for
         /// Returns the open project's folder, or "" when no project is open.

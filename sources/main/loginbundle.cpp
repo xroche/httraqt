@@ -137,7 +137,9 @@ QString loginBundleDir(const QString &projectDir)
 }
 
 #ifdef HTTRAQT_HAVE_BUNDLES
-static LoginBundleResult bundleRun(const LoginBundle &bundle, const QString &folder, bool dryRun)
+/// Runs the engine's bundle writer on BUNDLE, into FOLDER unless DRYRUN. LOGIN is the login line, "" for none.
+static LoginBundleResult bundleRun(const LoginBundle &bundle, const QString &folder, bool dryRun,
+                                   const QString &login = QString())
 {
     LoginBundleResult r;
     hts_paste_result res;
@@ -150,10 +152,25 @@ static LoginBundleResult bundleRun(const LoginBundle &bundle, const QString &fol
     const QByteArray url = bundle.url.toUtf8();
     const QByteArray hosts = bundle.hosts.toUtf8();
     const unsigned int flags = HTS_PASTE_KEEP_EMPTY | (dryRun ? HTS_PASTE_DRY_RUN : 0u);
-
+#ifdef HTTRAQT_HAVE_RELOGIN
+    const QByteArray page = login.toUtf8();
+    hts_bundle_args args;
+    memset(&args, 0, sizeof(args));
+    args.size = sizeof(args);
+    args.paste = paste.constData();
+    args.folder = dir.isEmpty() ? nullptr : dir.constData();
+    args.agent = agent.isEmpty() ? nullptr : agent.constData();
+    args.url = url.constData();
+    args.hosts = hosts.isEmpty() ? nullptr : hosts.constData();
+    args.flags = flags;
+    args.login = page.isEmpty() ? nullptr : page.constData();
+    r.ok = hts_bundle_write(&args, &res);
+#else
+    (void) login;
     r.ok = hts_bundle_from_paste_hosts_checked(paste.constData(), dir.isEmpty() ? nullptr : dir.constData(),
             agent.isEmpty() ? nullptr : agent.constData(), url.constData(),
             hosts.isEmpty() ? nullptr : hosts.constData(), flags, &res);
+#endif
     r.name = QString::fromUtf8(res.name);
     r.url = QString::fromUtf8(res.url);
     r.error = QString::fromUtf8(res.error);
@@ -230,49 +247,23 @@ QStringList loginWriteBundles(const QList<LoginBundle> &logins, const QString &d
 #endif
 
 #ifdef HTTRAQT_HAVE_RELOGIN
-static LoginBundleResult rewriteRun(const LoginBundle &bundle, const QString &login, const QString &folder,
-                                    bool dryRun)
-{
-    LoginBundleResult r;
-    hts_paste_result res;
-    memset(&res, 0, sizeof(res));
-    res.size = sizeof(res);
-
-    const QByteArray paste = bundle.paste.toUtf8();
-    const QByteArray dir = folder.toUtf8();
-    const QByteArray agent = bundle.agent.toUtf8();
-    const QByteArray url = bundle.url.toUtf8();
-    const QByteArray hosts = bundle.hosts.toUtf8();
-    const QByteArray page = login.toUtf8();
-
-    hts_bundle_args args;
-    memset(&args, 0, sizeof(args));
-    args.size = sizeof(args);
-    args.paste = paste.constData();
-    args.folder = dir.isEmpty() ? nullptr : dir.constData();
-    args.agent = agent.isEmpty() ? nullptr : agent.constData();
-    args.url = url.constData();
-    args.hosts = hosts.isEmpty() ? nullptr : hosts.constData();
-    args.flags = HTS_PASTE_KEEP_EMPTY | (dryRun ? HTS_PASTE_DRY_RUN : 0u);
-    args.login = page.isEmpty() ? nullptr : page.constData();
-
-    r.ok = hts_bundle_write(&args, &res);
-    r.name = QString::fromUtf8(res.name);
-    r.url = QString::fromUtf8(res.url);
-    r.error = QString::fromUtf8(res.error);
-    return r;
-}
-
 LoginBundleResult loginRewriteBundle(const LoginBundle &bundle, const QString &login, const QString &dir,
                                      const QString &name)
 {
-    LoginBundleResult r = rewriteRun(bundle, login, QString(), true);
+    LoginBundleResult r;
+
+    if (bundle.url.isEmpty()) {
+        r.error = "no start address names the bundle";
+        return r;
+    }
+
+    r = bundleRun(bundle, QString(), true, login);
 
     if (r.ok && r.name != name) {
         r.ok = false;
         r.error = QString("the login is named %1, not %2").arg(r.name, name);
     }
 
-    return r.ok ? rewriteRun(bundle, login, dir, false) : r;
+    return r.ok ? bundleRun(bundle, dir, false, login) : r;
 }
 #endif

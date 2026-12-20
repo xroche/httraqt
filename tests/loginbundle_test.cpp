@@ -381,8 +381,8 @@ static void testRewrite()
     LoginBundleResult r = loginRewriteBundle(b, "https://www.example.com/signin?next=/x", dir, "example.com");
     expect(r.ok && r.name == "example.com", "a re-login rewrites its bundle");
     QByteArray text = bundleText(file);
-    expect(text.contains("NewAgent/2.0") && text.contains("new") && !text.contains("OldAgent"),
-           "the rewrite replaces the cookies and the agent");
+    expect(text.contains("NewAgent/2.0") && text.contains("\tnew") && !text.contains("OldAgent")
+           && !text.contains("\told"), "the rewrite replaces the cookies and the agent");
     expect(text.contains("login https://www.example.com/signin") && !text.contains("next="),
            "the login line is kept, without its query");
 
@@ -394,13 +394,19 @@ static void testRewrite()
     sso.url = "https://accounts.example.org/";
     sso.agent = "SsoAgent/3.0";
     r = loginRewriteBundle(sso, "", dir, "example.com");
-    expect(!r.ok && r.error.contains("example.org"), "a login named otherwise is refused");
+    expect(!r.ok && r.error == "the login is named example.org, not example.com", "a login named otherwise is refused");
     expect(!QFile::exists(dir + "/example.org.hts") && !bundleText(file).contains("SsoAgent"),
            "a refused re-login writes nothing");
 
     LoginBundle bad = b;
     bad.url = "not a url";
-    expect(!loginRewriteBundle(bad, "", dir, "example.com").ok, "the engine's refusal is passed on");
+    r = loginRewriteBundle(bad, "", dir, "example.com");
+    expect(!r.ok && !r.error.isEmpty() && !r.error.contains("is named"), "the engine's refusal is passed on");
+    r = loginRewriteBundle(b, "https://user:pw@www.example.com/signin", dir, "example.com");
+    expect(!r.ok && bundleText(file).contains("NewAgent/2.0"), "a refused login line writes nothing");
+    bad.url.clear();
+    r = loginRewriteBundle(bad, "", dir, "example.com");
+    expect(!r.ok && r.error == "no start address names the bundle", "an empty address is refused before the engine");
 }
 #endif
 
