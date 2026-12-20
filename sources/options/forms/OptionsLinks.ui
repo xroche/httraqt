@@ -32,12 +32,12 @@
       <enum>Qt::Vertical</enum>
      </property>
      <property name="sizeType">
-      <enum>QSizePolicy::Expanding</enum>
+      <enum>QSizePolicy::Fixed</enum>
      </property>
      <property name="sizeHint" stdset="0">
       <size>
        <width>518</width>
-       <height>158</height>
+       <height>40</height>
       </size>
      </property>
     </spacer>

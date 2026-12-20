@@ -92,8 +92,8 @@ void buttonPanel::translateButtons()
             break;
         }
 
-        case 5: { // log tab
-            nextButton->setText(translate(_READY));
+        case 5: { // log tab, back to the start page
+            nextButton->setText(translate(_FINISH));
             stopButton->setText(translate(_EXIT));
             break;
         }
