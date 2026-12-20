@@ -625,6 +625,7 @@ enum TR_CONSTS {
     _PROXY_TYPE_TIP, //580
     _LOG_EMPTY, //581
     _FINISH, //582
+    _RELOGIN_ASK, //583
     _ENG_TEXT_END // the empty end marker
 };
 

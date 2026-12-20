@@ -354,6 +354,56 @@ static void testInUse()
 }
 #endif
 
+#ifdef HTTRAQT_HAVE_RELOGIN
+static QByteArray bundleText(const QString &file)
+{
+    QFile f(file);
+    return f.open(QIODevice::ReadOnly) ? f.readAll() : QByteArray();
+}
+
+static void testRewrite()
+{
+    hts_init();
+
+    QTemporaryDir tmp;
+    const QString dir = tmp.path() + "/hts-bundles";
+    const QString file = dir + "/example.com.hts";
+    LoginBundle b;
+    b.url = "https://www.example.com/account";
+    b.agent = "OldAgent/1.0";
+    b.hosts = "www.example.com";
+    b.paste = loginCookiesText({cookie("sid", "old", "www.example.com")});
+    expect(loginWriteBundles({b}, dir).isEmpty(), "write the first login");
+    expect(!bundleText(file).contains("\nlogin "), "a first login has no login line");
+
+    b.agent = "NewAgent/2.0";
+    b.paste = loginCookiesText({cookie("sid", "new", "www.example.com")});
+    LoginBundleResult r = loginRewriteBundle(b, "https://www.example.com/signin?next=/x", dir, "example.com");
+    expect(r.ok && r.name == "example.com", "a re-login rewrites its bundle");
+    QByteArray text = bundleText(file);
+    expect(text.contains("NewAgent/2.0") && text.contains("new") && !text.contains("OldAgent"),
+           "the rewrite replaces the cookies and the agent");
+    expect(text.contains("login https://www.example.com/signin") && !text.contains("next="),
+           "the login line is kept, without its query");
+
+    r = loginRewriteBundle(b, "", dir, "example.com");
+    expect(r.ok && !bundleText(file).contains("\nlogin "), "an empty login writes no login line");
+
+    // An address on another domain would make another bundle, so nothing is written.
+    LoginBundle sso = b;
+    sso.url = "https://accounts.example.org/";
+    sso.agent = "SsoAgent/3.0";
+    r = loginRewriteBundle(sso, "", dir, "example.com");
+    expect(!r.ok && r.error.contains("example.org"), "a login named otherwise is refused");
+    expect(!QFile::exists(dir + "/example.org.hts") && !bundleText(file).contains("SsoAgent"),
+           "a refused re-login writes nothing");
+
+    LoginBundle bad = b;
+    bad.url = "not a url";
+    expect(!loginRewriteBundle(bad, "", dir, "example.com").ok, "the engine's refusal is passed on");
+}
+#endif
+
 int main()
 {
     testSafeUrl();
@@ -366,6 +416,9 @@ int main()
 #ifdef HTTRAQT_HAVE_BUNDLES
     testEngine();
     testInUse();
+#endif
+#ifdef HTTRAQT_HAVE_RELOGIN
+    testRewrite();
 #endif
 
     if (failures == 0) {

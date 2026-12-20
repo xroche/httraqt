@@ -522,6 +522,33 @@ char* next_token(char* p, int flag)
 #endif
 
 
+#ifdef HTTRAQT_HAVE_RELOGIN
+// Crawl thread: pauses for a login wall on a bundle's host, once per bundle, and hands it to the GUI.
+static hts_challenge_action __cdecl wrapper_challenge(t_hts_callbackarg *carg, httrackp *opt,
+        const hts_challenge *c)
+{
+    (void) carg;
+    (void) opt;
+    const bool bot = c->reason == HTS_CHALLENGE_BOT;
+
+    // A stop must not leave the crawl paused on a login nobody will be asked for.
+    if (mainWidget->termine_requested || mainWidget->soft_term_requested
+            || !reloginWanted(c->bundle != NULL, c->hits_login != HTS_FALSE, c->looks_like_login != HTS_FALSE, bot)
+            || !mainWidget->reloginGate.claim(QString::fromUtf8(c->bundle))) {
+        return HTS_CHALLENGE_CONTINUE;
+    }
+
+    ReloginRequest r;
+    r.bundle = QString::fromUtf8(c->bundle);
+    r.login = c->login != NULL ? QString::fromUtf8(c->login) : QString();
+    r.open = reloginOpenUrl(QString::fromUtf8(c->url), QString::fromUtf8(c->location), bot);
+
+    mainWidget->postRelogin(r);
+    return HTS_CHALLENGE_PAUSE;
+}
+#endif
+
+
 void httraq_main()
 {
     int r; // result
@@ -536,6 +563,13 @@ void httraq_main()
         CHAIN_FUNCTION(mainWidget->global_opt, end,  wrapper_end, NULL);
         CHAIN_FUNCTION(mainWidget->global_opt, query2, wrapper_query2, NULL);
         CHAIN_FUNCTION(mainWidget->global_opt, loop,  wrapper_loop, NULL);
+#ifdef HTTRAQT_HAVE_RELOGIN
+
+        if (mainWidget->reloginOn) {
+            CHAIN_FUNCTION(mainWidget->global_opt, challenge, wrapper_challenge, NULL);
+        }
+
+#endif
 
         string cmdPar = mainWidget->cmdOpt.toStdString();
 #ifdef HTTRACK_VERSION_NUMBER
