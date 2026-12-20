@@ -142,6 +142,7 @@ void ProgressTab::translateTab()
     l_written->setText(translate(_FILESWR));
     l_updated->setText(translate(_FILESUP));
     l_errors->setText(translate(_ERRORS));
+    logView->setPlaceholderText(translate(_LOG_EMPTY));
 
     QStringList horzHeaders;
     horzHeaders << translate(_OP)
