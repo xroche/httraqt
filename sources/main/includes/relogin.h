@@ -40,7 +40,7 @@ class ReloginQueue
         /// Empties the queue and accepts login walls again, for a new crawl.
         void open();
         /// Crawl thread: queues REQUEST unless the queue is closed or its bundle already had its re-login.
-        /// Returns true when queued, and the crawl must then pause.
+        /// Returns true when queued, after pausing the crawl.
         bool post(const ReloginRequest &request);
         /// Takes the next login wall. When none is left, resumes the crawl unless USERPAUSED.
         std::optional<ReloginRequest> next(bool userPaused);
