@@ -74,4 +74,11 @@ QList<LoginBundle> takeLoginsInUse(QList<LoginBundle> &held, const QString &urls
 QStringList loginWriteBundles(const QList<LoginBundle> &logins, const QString &dir);
 #endif
 
+#ifdef HTTRAQT_HAVE_RELOGIN
+/// Writes BUNDLE over bundle NAME in DIR, with LOGIN as its login line ("" for none).
+/// Writes nothing and sets the error when the engine refuses it or would name it otherwise.
+LoginBundleResult loginRewriteBundle(const LoginBundle &bundle, const QString &login, const QString &dir,
+                                     const QString &name);
+#endif
+
 #endif

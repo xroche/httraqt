@@ -165,7 +165,8 @@ jobs:
           test -f "$helper"
           log="$RUNNER_TEMP/loginbrowser.log"
           rc=0
-          DYLD_PRINT_LIBRARIES=1 DYLD_FRAMEWORK_PATH="$probe/Contents/Frameworks" QTWEBENGINEPROCESS_PATH="$helper" \
+          DYLD_PRINT_LIBRARIES=1 DYLD_FRAMEWORK_PATH="$probe/Contents/Frameworks" DYLD_LIBRARY_PATH="$probe/Contents/Frameworks" \
+            QTWEBENGINEPROCESS_PATH="$helper" \
             "$probe/Contents/MacOS/loginbrowser_test" >"$log" 2>&1 || rc=$?
           grep -vF "dyld[" "$log" || true
           test "$rc" = 0

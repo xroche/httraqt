@@ -251,11 +251,7 @@ void OptionsTab::browserLogin()
             return;
         }
 
-        LoginBundle b;
-        b.url = loginSafeUrl(pickLanded(win->landedUrl(), start));
-        b.agent = win->userAgent();
-        b.hosts = loginHostList(win->hostUrls(), loginMaxHosts);
-        b.paste = loginCookiesText(win->cookies());
+        LoginBundle b = win->login(loginSafeUrl(pickLanded(win->landedUrl(), start)));
 
         hts_init();
         const LoginBundleResult r = loginBundleCheck(b);

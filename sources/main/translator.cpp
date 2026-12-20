@@ -627,6 +627,7 @@ QString cTranslator::engText[] = {
     "Choose the proxy protocol. Use the CONNECT tunnel for proxies that only accept CONNECT, such as Tor's HTTPTunnelPort. SOCKS5 proxies usually listen on port 1080.", // 580
     "No errors or warnings.", // 581
     "Finish", // 582
+    "The crawl is paused because the site asks for a new login. Log in now in a browser window? If you say no, the crawl goes on without it.", // 583
     ""
 };
 static_assert(std::size(cTranslator::engText) == _ENG_TEXT_END + 1, "one English text per id, plus the empty end marker");

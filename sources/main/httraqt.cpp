@@ -23,6 +23,7 @@
 #include <QSystemTrayIcon>
 #include <QApplication>
 #include <QMenu>
+#include <QDeadlineTimer>
 #include <QDir>
 #include <QFileDialog>
 #include <QIcon>
@@ -67,6 +68,9 @@
 #include "includes/stoprequest.h"
 #include "includes/mirrorend.h"
 #include "includes/resourcedirs.h"
+#ifdef HTTRAQT_HAVE_RELOGIN
+#include "includes/browserlogin.h"
+#endif
 
 
 class OptionsDialog;
@@ -221,10 +225,172 @@ void HTTraQt::updateBundleDir()
 }
 
 
+#ifdef HTTRAQT_HAVE_RELOGIN
+bool HTTraQt::postRelogin(const ReloginRequest &request)
+{
+    if (!reloginQueue.post(request)) {
+        return false;
+    }
+
+    QMetaObject::invokeMethod(this, [this]() {
+        if (!reloginQueue.busy()) {
+            nextRelogin();
+        }
+    }, Qt::QueuedConnection);
+    return true;
+}
+
+
+void HTTraQt::nextRelogin()
+{
+    const std::optional<ReloginRequest> next = reloginQueue.next(pauseOptAct->isChecked());
+
+    if (!next) {
+        return;
+    }
+
+    const ReloginRequest request = *next;
+    const QByteArray bundle = request.bundle.toUtf8();
+    const int generation = reloginGeneration;
+    hts_log_print(global_opt, LOG_NOTICE, "Login wall for bundle %s at %s. Asking for a new login.",
+                  bundle.constData(), loginSafeUrl(request.open).toUtf8().constData());
+
+    const int ans = MessageBox::exec(this, translate(_QUEST),
+                                     translate(_RELOGIN_ASK) + "\n\n" + loginSafeUrl(request.open), QMessageBox::Question);
+
+    // A stop or the end of the mirror while the question was open has dropped this login wall.
+    if (generation != reloginGeneration) {
+        return;
+    }
+
+    if (ans != QMessageBox::Yes) {
+        hts_log_print(global_opt, LOG_NOTICE, "New login for bundle %s declined. The crawl goes on.", bundle.constData());
+        nextRelogin();
+        return;
+    }
+
+    BrowserLoginWindow *win = new BrowserLoginWindow(request.open, translate(_LOGIN_BROWSER), translate(_LOGIN_DONE),
+            translate(_LOGIN_TLS_ERROR), translate(_LOGIN_BROWSER_DIED), this);
+    win->setAttribute(Qt::WA_DeleteOnClose);
+    reloginWindow = win;
+
+    connect(win, &QDialog::finished, this, [this, win, request, bundle, generation](int result) {
+        if (generation != reloginGeneration) {
+            return;
+        }
+
+        if (result != QDialog::Accepted) {
+            hts_log_print(global_opt, LOG_NOTICE, "New login for bundle %s cancelled. The crawl goes on.",
+                          bundle.constData());
+            nextRelogin();
+            return;
+        }
+
+        // The bundle keeps its name only when written from the address that named it, not from where the login landed.
+        rewriteRelogin(request, win->login(reloginStartAddress(crawlUrls, request.bundle)));
+    });
+
+    win->open();
+}
+
+
+/// Returns how many bundle reloads the engine has finished on OPT.
+static unsigned int reloadsDone(httrackp *opt)
+{
+    unsigned int done = 0;
+    const bool lastLoaded = hts_reload_status(opt, &done, NULL, 0);
+    (void) lastLoaded;
+    return done;
+}
+
+
+void HTTraQt::rewriteRelogin(const ReloginRequest &request, const LoginBundle &login)
+{
+    const QByteArray bundle = request.bundle.toUtf8();
+    const LoginBundleResult r = loginRewriteBundle(login, request.login, bundleDir, request.bundle);
+
+    if (!r.ok) {
+        hts_log_print(global_opt, LOG_WARNING, "New login for bundle %s not saved: %s", bundle.constData(),
+                      r.error.toUtf8().constData());
+        nextRelogin();
+        return;
+    }
+
+    const unsigned int before = reloadsDone(global_opt);
+
+    if (hts_reload_bundles(global_opt) != HTS_LIVE_OK) {
+        hts_log_print(global_opt, LOG_WARNING, "New login for bundle %s saved, but the crawl could not reload it.",
+                      bundle.constData());
+        nextRelogin();
+        return;
+    }
+
+    // A paused crawl can wait for headers where the engine never applies a reload, so resume after 30 s.
+    const int generation = reloginGeneration;
+    const QDeadlineTimer deadline(30000);
+    reloginTimer = new QTimer(this);
+    connect(reloginTimer, &QTimer::timeout, this, [this, bundle, before, generation, deadline]() {
+        if (generation != reloginGeneration) {
+            return;
+        }
+
+        unsigned int done = 0;
+        char why[256] = "";
+        const bool loaded = hts_reload_status(global_opt, &done, why, sizeof(why));
+
+        if (done == before && !deadline.hasExpired()) {
+            return;
+        }
+
+        reloginTimer->stop();
+        reloginTimer->deleteLater();
+        reloginTimer = NULL;
+
+        if (done == before) {
+            hts_log_print(global_opt, LOG_WARNING, "New login for bundle %s not loaded in 30 seconds. The crawl resumes.",
+                          bundle.constData());
+        } else if (loaded) {
+            hts_log_print(global_opt, LOG_NOTICE, "New login for bundle %s loaded. The crawl resumes.", bundle.constData());
+        } else {
+            hts_log_print(global_opt, LOG_WARNING, "New login for bundle %s did not load (%s). The crawl resumes anyway.",
+                          bundle.constData(), why);
+        }
+
+        nextRelogin();
+    });
+    reloginTimer->start(100);
+}
+#endif
+
+
+void HTTraQt::abortRelogin()
+{
+    reloginGeneration++;
+
+    if (reloginTimer != NULL) {
+        reloginTimer->stop();
+        reloginTimer->deleteLater();
+        reloginTimer = NULL;
+    }
+
+    if (reloginWindow) {
+        reloginWindow->close();
+    }
+
+    reloginQueue.close(pauseOptAct->isChecked());
+}
+
+
 void HTTraQt::launch()
 {
     writeLoginBundles();
     updateBundleDir();
+    GetProfile("CurrentUrl", crawlUrls);
+    reloginQueue.open();
+#ifdef HTTRAQT_HAVE_RELOGIN
+    reloginOn = !bundleDir.isEmpty() && hts_has_feature("challenge-hook") && hts_has_feature("live-login")
+                && hts_has_feature("bundle-login");
+#endif
     m_todo = (static_cast<OptionsTab*>(widgets[2]))->comboAction->currentIndex();
 
     prepareCookiesJar();
@@ -336,7 +502,11 @@ void HTTraQt::refreshDirModel()
 
 
 HTTraQt::HTTraQt(QWidget* parent, Qt::WindowFlags flags)
-    : QMainWindow(parent, flags)
+    : QMainWindow(parent, flags), reloginQueue([this](bool paused) {
+    if (global_opt != NULL) {
+        hts_setpause(global_opt, paused ? 1 : 0);
+    }
+})
 {
     setupUi(this);
 
@@ -539,6 +709,7 @@ void HTTraQt::clearStatsBuffer(void)
 void HTTraQt::threadFinished(void)
 {
     const MirrorEnd end = readMirrorEnd(global_opt, soft_term_requested || termine_requested);
+    abortRelogin();
 
     if (global_opt != NULL) {
         hts_free_opt(global_opt);
@@ -1161,21 +1332,14 @@ void HTTraQt::saveOptionsAs()
 
 void HTTraQt::pauseTransfer()
 {
-    if (global_opt == NULL) {
-        return;
-    }
-
-    if (pauseOptAct->isChecked() == true) {
-        hts_setpause(global_opt, 1);
-    } else {
-        hts_setpause(global_opt, 0);
-    }
+    reloginQueue.setUserPause(pauseOptAct->isChecked());
 }
 
 
 void HTTraQt::onStopAll()
 {
     pauseOptAct->setChecked(false);
+    abortRelogin();
 
     if (requestStop(global_opt, soft_term_requested)) {
         termine_requested = 1;

@@ -39,6 +39,7 @@ using namespace std;
 #include <QMessageBox>
 #include <QSystemTrayIcon>
 #include <QTimer>
+#include <QPointer>
 #include <QtGui>
 #include <QGroupBox>
 #include <QtCore/QSharedMemory>
@@ -54,6 +55,7 @@ using namespace std;
 #include "enginelog.h"
 #include "options.h"
 #include "loginbundle.h"
+#include "relogin.h"
 
 #include "ui_mainForm.h"
 
@@ -237,7 +239,24 @@ class HTTraQt: public QMainWindow, public Ui::MainWindow, public cTranslator, pu
         /// It writes nothing when the project folder is no longer the one they were made for.
         void writeLoginBundles();
 
+        /// Crawl thread: queues a login wall and tells the GUI thread. Returns true when the crawl must pause.
+        bool postRelogin(const ReloginRequest &request);
+        /// Is the challenge hook installed for this crawl? Set before the crawl thread starts.
+        bool reloginOn = false;
+
     private:
+        /// Handles the next queued login wall: asks, opens the browser, rewrites the bundle, reloads it.
+        /// Resumes the crawl when none is left.
+        void nextRelogin();
+        /// Writes the new login over its bundle, and asks the engine to reload the bundles.
+        void rewriteRelogin(const ReloginRequest &request, const LoginBundle &login);
+        /// Drops every login wall, closes the browser and resumes the crawl.
+        void abortRelogin();
+        ReloginQueue reloginQueue;
+        int reloginGeneration = 0;  ///< bumped by abortRelogin(), so stale callbacks do nothing
+        QPointer<QDialog> reloginWindow;
+        QTimer *reloginTimer = nullptr;
+        QString crawlUrls;  ///< the start addresses of the running crawl
         QList<LoginBundle> heldLogins;
         QString heldLoginsDir;  ///< the project folder the held logins were made for
         /// Returns the open project's folder, or "" when no project is open.

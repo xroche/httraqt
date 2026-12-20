@@ -9,6 +9,7 @@
 #include <QMap>
 #include <QNetworkCookie>
 #include <QUrl>
+#include "loginbundle.h"
 
 class QLabel;
 class QLineEdit;
@@ -39,6 +40,8 @@ class BrowserLoginWindow : public QDialog
         }
         /// Returns the User-Agent the browser sent.
         QString userAgent() const;
+        /// Returns what the browser kept as a login to write for URL, still unnamed.
+        LoginBundle login(const QString &url) const;
 
     private:
         QWebEngineProfile *profile;
