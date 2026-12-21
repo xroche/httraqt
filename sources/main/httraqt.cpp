@@ -1855,12 +1855,7 @@ bool HTTraQt::readLangDir()
 {
     catalogs = listCatalogs(langRoots(currentAppDir), findResourceDir(resourceRoots(currentAppDir), "lang"));
 
-    int at = findCatalog(catalogs, currentLang);
-
-    if (at < 0) {
-        at = catalogForLocale(catalogs, QLocale::system());
-    }
-
+    const int at = pickCatalog(catalogs, currentLang, QLocale::system());
     currentLang = at < 0 ? QString("English") : catalogs[at].fileBase;
 
     langMenu = menuPreferences->addMenu(translate(_LANGUAGE));

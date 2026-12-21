@@ -29,6 +29,9 @@ int findCatalog(const QVector<LangCatalog> &catalogs, const QString &saved);
 /// Returns the index of the catalog for @p locale, or -1 when none fits.
 int catalogForLocale(const QVector<LangCatalog> &catalogs, const QLocale &locale);
 
+/// Returns the catalog to load: the saved one, else the one for @p locale, else English, else -1.
+int pickCatalog(const QVector<LangCatalog> &catalogs, const QString &saved, const QLocale &locale);
+
 /// Reads an engine catalog into a map from decoded English text to decoded translation.
 /// Blank translations are left out.
 QHash<QString, QString> readEnginePairs(const QString &file);

@@ -166,6 +166,17 @@ int findCatalog(const QVector<LangCatalog> &catalogs, const QString &saved)
     return -1;
 }
 
+int pickCatalog(const QVector<LangCatalog> &catalogs, const QString &saved, const QLocale &locale)
+{
+    int at = findCatalog(catalogs, saved);
+
+    if (at < 0) {
+        at = catalogForLocale(catalogs, locale);
+    }
+
+    return at < 0 ? findCatalog(catalogs, "English") : at;
+}
+
 int catalogForLocale(const QVector<LangCatalog> &catalogs, const QLocale &locale)
 {
     QString full = locale.name();
