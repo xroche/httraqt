@@ -138,8 +138,9 @@ QString loginBundleDir(const QString &projectDir)
 
 #ifdef HTTRAQT_HAVE_BUNDLES
 /// Runs the engine's bundle writer on BUNDLE, into FOLDER unless DRYRUN. LOGIN is the login line, "" for none.
+/// NAME, when set, is the bundle to merge into.
 static LoginBundleResult bundleRun(const LoginBundle &bundle, const QString &folder, bool dryRun,
-                                   const QString &login = QString())
+                                   const QString &login = QString(), const QString &name = QString())
 {
     LoginBundleResult r;
     hts_paste_result res;
@@ -154,6 +155,7 @@ static LoginBundleResult bundleRun(const LoginBundle &bundle, const QString &fol
     const unsigned int flags = HTS_PASTE_KEEP_EMPTY | (dryRun ? HTS_PASTE_DRY_RUN : 0u);
 #ifdef HTTRAQT_HAVE_RELOGIN
     const QByteArray page = login.toUtf8();
+    const QByteArray given = name.toUtf8();
     hts_bundle_args args;
     memset(&args, 0, sizeof(args));
     args.size = sizeof(args);
@@ -162,11 +164,14 @@ static LoginBundleResult bundleRun(const LoginBundle &bundle, const QString &fol
     args.agent = agent.isEmpty() ? nullptr : agent.constData();
     args.url = url.constData();
     args.hosts = hosts.isEmpty() ? nullptr : hosts.constData();
-    args.flags = flags;
+    args.flags = flags | (given.isEmpty() ? 0u : HTS_PASTE_MERGE);
     args.login = page.isEmpty() ? nullptr : page.constData();
+    args.name = given.isEmpty() ? nullptr : given.constData();
     r.ok = hts_bundle_write(&args, &res);
+    r.note = QString::fromUtf8(res.note);
 #else
     (void) login;
+    (void) name;
     r.ok = hts_bundle_from_paste_hosts_checked(paste.constData(), dir.isEmpty() ? nullptr : dir.constData(),
             agent.isEmpty() ? nullptr : agent.constData(), url.constData(),
             hosts.isEmpty() ? nullptr : hosts.constData(), flags, &res);
@@ -250,20 +255,13 @@ QStringList loginWriteBundles(const QList<LoginBundle> &logins, const QString &d
 LoginBundleResult loginRewriteBundle(const LoginBundle &bundle, const QString &login, const QString &dir,
                                      const QString &name)
 {
-    LoginBundleResult r;
-
-    if (bundle.url.isEmpty()) {
-        r.error = "no start address names the bundle";
+    // An empty name would let the engine name the file from the address.
+    if (name.isEmpty()) {
+        LoginBundleResult r;
+        r.error = "the bundle has no name";
         return r;
     }
 
-    r = bundleRun(bundle, QString(), true, login);
-
-    if (r.ok && r.name != name) {
-        r.ok = false;
-        r.error = QString("the login is named %1, not %2").arg(r.name, name);
-    }
-
-    return r.ok ? bundleRun(bundle, dir, false, login) : r;
+    return bundleRun(bundle, dir, false, login, name);
 }
 #endif

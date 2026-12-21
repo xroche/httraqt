@@ -40,6 +40,7 @@ struct LoginBundleResult {
     QString name;
     QString url;    ///< the start URL to use, ending with the bundle suffix
     QString error;
+    QString note;   ///< why an update in place wrote a plain bundle instead, or ""
 };
 
 /// The login a user did in the browser window, kept until the project is launched or saved.
@@ -75,8 +76,9 @@ QStringList loginWriteBundles(const QList<LoginBundle> &logins, const QString &d
 #endif
 
 #ifdef HTTRAQT_HAVE_RELOGIN
-/// Writes BUNDLE over bundle NAME in DIR, with LOGIN as its login line ("" for none).
-/// Writes nothing and sets the error when the engine refuses it or would name it otherwise.
+/// Merges BUNDLE's login into bundle NAME in DIR. LOGIN replaces its login line, and "" keeps the old one.
+/// When the engine cannot merge, it writes the plain bundle and the result's note says why.
+/// Writes nothing and sets the error when the engine refuses it.
 LoginBundleResult loginRewriteBundle(const LoginBundle &bundle, const QString &login, const QString &dir,
                                      const QString &name);
 #endif

@@ -256,7 +256,6 @@ class HTTraQt: public QMainWindow, public Ui::MainWindow, public cTranslator, pu
         int reloginGeneration = 0;  ///< bumped by abortRelogin(), so stale callbacks do nothing
         QPointer<QDialog> reloginWindow;
         QTimer *reloginTimer = nullptr;
-        QString crawlUrls;  ///< the start addresses of the running crawl
         QList<LoginBundle> heldLogins;
         QString heldLoginsDir;  ///< the project folder the held logins were made for
         /// Returns the open project's folder, or "" when no project is open.
