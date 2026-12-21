@@ -43,7 +43,7 @@ int main()
         f.write(body);
         return f.fileName();
     };
-    const QString utf = write("Test.utf", "LANGUAGE_NAME\nTest\nt999=Past the end\nt000=Translated\nt495=Nom du navigateur\nt001=Utf only\nt222=Arr\xc3\xaater HTTraQt ?\n");
+    const QString utf = write("Test.utf", "LANGUAGE_NAME\nTest\nt999=Past the end\nt017=HTTP\\\\1.0 c:\\\\x\nt000=Translated\nt495=Nom du navigateur\nt001=Utf only\nt222=Arr\xc3\xaater HTTraQt ?\n");
     cTranslator tr;
 
     if (!tr.loadTranslation(QString(), utf) || cTranslator::translate(_PROG_NAME) != "Translated") {
@@ -65,7 +65,7 @@ int main()
 
     const QList<QPair<int, QString> > want = {{_BROWS_NAME, "Navigateur"}, {_G30, "Bienvenue dans HTTraQt !"}, {_MIRROR_ERR, "Vide"},
         {_PROG_NAME, "Translated"}, {_NR_CONN, "Utf only"},
-        {_STOPPROG, "Arr\u00eater HTTraQt ?"}, {L_K2, "A propos de HTTraQt"}, {_WORKDIR, QDir::homePath() + "/Mes Sites Web"}, {_TIMEOUTS, "TimeOut(s)"}, {_MAX_RATE, "Maximum transfer rate"}};
+        {17, "HTTP/1.0 " + QDir::homePath() + "/x"}, {_STOPPROG, "Arr\u00eater HTTraQt ?"}, {L_K2, "A propos de HTTraQt"}, {_WORKDIR, QDir::homePath() + "/Mes Sites Web"}, {_TIMEOUTS, "TimeOut(s)"}, {_MAX_RATE, "Maximum transfer rate"}};
 
     for (const QPair<int, QString> &w : want) {
         if (cTranslator::translate(w.first) != w.second) {

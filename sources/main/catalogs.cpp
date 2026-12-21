@@ -69,11 +69,12 @@ QString decodeCatalogText(const QString &s)
     static const QRegularExpression win("winhttrack", QRegularExpression::CaseInsensitiveOption);
     res.replace(win, "HTTraQt");
 
-    const int drive = res.indexOf(":\\");
+    static const QRegularExpression drive("(^|[^A-Za-z])[Cc]:[\\\\/]");
+    const QRegularExpressionMatch m = drive.match(res);
 
-    if (drive > 0 && (res[drive - 1] == 'C' || res[drive - 1] == 'c')) {
+    if (m.hasMatch()) {
         res.replace('\\', '/');
-        res.replace(drive - 1, 2, QDir::homePath());
+        res.replace(m.capturedEnd() - 3, 2, QDir::homePath());
     }
 
     return res;

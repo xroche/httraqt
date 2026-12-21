@@ -679,7 +679,8 @@ bool cTranslator::loadTranslation(const QString &engineFile, const QString &utfF
         const int num = m.hasMatch() ? m.captured(1).toInt() : -1;
 
         if (num >= 0 && num < vecSize && translateTable[num].isEmpty()) {
-            translateTable[num] = decodeCatalogText(line.mid(m.capturedLength()));
+            // The .utf files write a slash as \\.
+            translateTable[num] = decodeCatalogText(line.mid(m.capturedLength()).replace("\\\\", "/"));
         }
     }
 
