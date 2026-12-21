@@ -25,6 +25,7 @@
 
 
 #include "../main/includes/httraqt.h"
+#include "../main/includes/resourcedirs.h"
 #include "includes/OptionsDialog.h"
 #include "includes/limitfield.h"
 
@@ -445,7 +446,21 @@ void OptionsDialog::setToGUI()
 
 void OptionsDialog::onHelp()
 {
-    QDesktopServices::openUrl(QUrl::fromLocalFile(qPrintable( parent->helpDir + "/step9.html")));
+    // The guide's section for each page, in the order of pages[].
+    static const char *const anchors[OPTION_SITES] = {"opt-links", "opt-build", "opt-scan-rules", "opt-limits", "opt-proxy",
+                                                       "opt-experts-only", "opt-mime-types", "opt-flow-control", "opt-spider",
+                                                       "opt-browser-id", "opt-log-index-cache"
+                                                      };
+    QString page = "guide.html#win/options";
+
+    for (int i = 0; i < OPTION_SITES; i++) {
+        if (!pages[i]->isHidden()) {
+            page = QString("guide.html#win/") + anchors[i];
+            break;
+        }
+    }
+
+    QDesktopServices::openUrl(helpUrl(parent->helpDirs, page));
 }
 
 

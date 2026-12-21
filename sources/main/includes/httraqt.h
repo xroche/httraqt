@@ -346,7 +346,7 @@ class HTTraQt: public QMainWindow, public Ui::MainWindow, public cTranslator, pu
         EngineLog engineLog;
         QString currentOptionsFile;
         QString defaultOptionsFile;
-        QString helpDir;
+        QStringList helpDirs;
         QString langDir;
         QString currentLang;
 };

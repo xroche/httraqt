@@ -7,6 +7,7 @@ ENDIF()
 IF(HTTRACK_FOUND)
     ADD_LIBRARY(Httrack::httrack ALIAS PkgConfig::HTTRACK)
     SET(HTTRACK_INCLUDES_DIR "${HTTRACK_INCLUDEDIR}/httrack/")
+    PKG_GET_VARIABLE(HTTRACK_PC_HTMLDIR libhttrack htmldir)
 ELSE()
     # Fallback for a libhttrack without a .pc file. Headers and library come from one prefix.
     FIND_PATH(HTTRACK_INCLUDE_ROOT httrack/httrack-library.h
@@ -26,6 +27,12 @@ ELSE()
         INTERFACE_INCLUDE_DIRECTORIES "${HTTRACK_INCLUDES_DIR}"
         INTERFACE_LINK_LIBRARIES "${HTTRACK_LIBRARY}")
 ENDIF()
+
+# The engine's help pages. An older .pc file has no htmldir, so guess httrack's default.
+IF(NOT HTTRACK_PC_HTMLDIR)
+    SET(HTTRACK_PC_HTMLDIR "${HTTRACK_PREFIX}/share/doc/httrack/html")
+ENDIF()
+SET(HTTRAQT_HTMLDIR "${HTTRACK_PC_HTMLDIR}" CACHE PATH "Folder of the engine's help pages")
 
 # httrack's CI greps this line to check which headers were used.
 MESSAGE("httrack header directory found: " ${HTTRACK_INCLUDES_DIR})

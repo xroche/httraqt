@@ -23,7 +23,7 @@ Never publish that set.
 ## Run it locally
 
 Configure with `-DHTTRAQT_SCREENSHOTS=ON`, build the `httraqt-shots` target, and
-link `lang/` and `help/` into the build folder. Then:
+link `lang/` into the build folder. Then:
 
 ```sh
 python3 tools/screenshots/serve.py 8099 &

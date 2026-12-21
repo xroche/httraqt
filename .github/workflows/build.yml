@@ -90,8 +90,8 @@ jobs:
         run: |
           set -euo pipefail
           # Exit 124 means the GUI was still running when timeout stopped it.
-          # The GUI looks for lang/ and help/ beside its binary, and opens a modal box without them.
-          ln -s "$GITHUB_WORKSPACE/lang" "$GITHUB_WORKSPACE/help" "$RUNNER_TEMP/bld/"
+          # The GUI looks for lang/ beside its binary, and opens a modal box without it.
+          ln -s "$GITHUB_WORKSPACE/lang" "$RUNNER_TEMP/bld/"
           rc=0
           QT_QPA_PLATFORM=offscreen timeout 10 "$RUNNER_TEMP/bld/httraqt" || rc=$?
           [ "$rc" -eq 124 ] || { echo "::error::httraqt exited with $rc"; exit 1; }
