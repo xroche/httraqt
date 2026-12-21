@@ -49,6 +49,7 @@ int main()
     expect(help.indexOf(contents + "/MacOS/../Resources/help") == 0, "the bundle's help comes first");
 #ifdef HTTRAQT_ENGINE_HTMLDIR
     expect(help.indexOf(HTTRAQT_ENGINE_HTMLDIR) == 1, "then the engine's htmldir");
+    expect(help.size() == 2, "no other help folder");
 #endif
 
     const QString first = tmp.path() + "/first";

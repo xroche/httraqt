@@ -29,10 +29,14 @@ ELSE()
 ENDIF()
 
 # The engine's help pages. An older .pc file has no htmldir, so guess httrack's default.
-IF(NOT HTTRACK_PC_HTMLDIR)
-    SET(HTTRACK_PC_HTMLDIR "${HTTRACK_PREFIX}/share/doc/httrack/html")
+SET(HTTRAQT_HTMLDIR "" CACHE PATH "Folder of the engine's help pages, if not the one libhttrack gives")
+IF(HTTRAQT_HTMLDIR)
+    SET(HTTRACK_HTMLDIR "${HTTRAQT_HTMLDIR}")
+ELSEIF(HTTRACK_PC_HTMLDIR)
+    SET(HTTRACK_HTMLDIR "${HTTRACK_PC_HTMLDIR}")
+ELSE()
+    SET(HTTRACK_HTMLDIR "${HTTRACK_PREFIX}/share/doc/httrack/html")
 ENDIF()
-SET(HTTRAQT_HTMLDIR "${HTTRACK_PC_HTMLDIR}" CACHE PATH "Folder of the engine's help pages")
 
 # httrack's CI greps this line to check which headers were used.
 MESSAGE("httrack header directory found: " ${HTTRACK_INCLUDES_DIR})

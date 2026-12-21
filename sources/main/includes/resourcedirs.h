@@ -15,10 +15,10 @@ QStringList resourceRoots(const QString &appDir);
 /// The first "<root>/<sub>/" of @p roots that exists, or an empty string when none does.
 QString findResourceDir(const QStringList &roots, const QString &sub);
 
-/// The folders that may hold the engine's help pages: the macOS bundle copy, then the engine's htmldir.
+/// Returns the folders that may hold the engine's help pages, the macOS bundle copy first.
 QStringList helpRoots(const QString &appDir);
 
-/// The URL of help @p page, a file name with an optional "#anchor".
+/// Returns the URL of help @p page, a file name with an optional "#anchor".
 /// It is the first copy found in @p roots, or else the copy on www.httrack.com.
 QUrl helpUrl(const QStringList &roots, const QString &page);
 

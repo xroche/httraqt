@@ -451,16 +451,8 @@ void OptionsDialog::onHelp()
                                                        "opt-experts-only", "opt-mime-types", "opt-flow-control", "opt-spider",
                                                        "opt-browser-id", "opt-log-index-cache"
                                                       };
-    QString page = "guide.html#win/options";
-
-    for (int i = 0; i < OPTION_SITES; i++) {
-        if (!pages[i]->isHidden()) {
-            page = QString("guide.html#win/") + anchors[i];
-            break;
-        }
-    }
-
-    QDesktopServices::openUrl(helpUrl(parent->helpDirs, page));
+    const int n = qBound(0, tabBar->currentIndex(), OPTION_SITES - 1);
+    QDesktopServices::openUrl(helpUrl(parent->helpDirs, QString("guide.html#win/") + anchors[n]));
 }
 
 
