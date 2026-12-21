@@ -1,9 +1,11 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Xavier Roche
 
+#include <algorithm>
 #include <QDir>
 #include <QFile>
 #include <QFileInfo>
+#include <QRegularExpression>
 #include "catalogs.h"
 
 // The catalogs are pairs of lines, the LANGUAGE_* header included.
@@ -57,15 +59,15 @@ QString decodeCatalogText(const QString &s)
             res += '\n';
         } else if (c == 't') {
             res += '\t';
-        } else if (c == 'r') {
-            // \r\n is one line break.
-        } else {
+        } else if (c != 'r') {
             res += c;
         }
     }
 
     res.replace("&amp;", "&").replace("&gt;", ">").replace("&lt;", "<");
-    res.replace("WinHTTrack", "HTTraQt").replace("winhttrack", "httraqt");
+    // Some catalogs spell it WINHTTrack.
+    static const QRegularExpression win("winhttrack", QRegularExpression::CaseInsensitiveOption);
+    res.replace(win, "HTTraQt");
 
     const int drive = res.indexOf(":\\");
 
@@ -83,8 +85,12 @@ QHash<QString, QString> readEnginePairs(const QString &file)
     QHash<QString, QString> pairs;
 
     for (int i = 0; i + 1 < lines.size(); i += 2) {
-        if (!lines[i + 1].trimmed().isEmpty()) {
-            pairs.insert(decodeCatalogText(lines[i]), decodeCatalogText(lines[i + 1]));
+        const QString key = decodeCatalogText(lines[i]);
+        const QString value = decodeCatalogText(lines[i + 1]);
+
+        // An untranslated pair repeats the English. The engine keeps the first of a repeated key.
+        if (!value.trimmed().isEmpty() && value != key && !pairs.contains(key)) {
+            pairs.insert(key, value);
         }
     }
 
@@ -119,18 +125,23 @@ QVector<LangCatalog> listCatalogs(const QStringList &engineDirs, const QString &
     const QFileInfoList utfs = QDir(utfDir).entryInfoList(QStringList("*.utf"), QDir::Files, QDir::Name);
 
     for (const QFileInfo &fi : utfs) {
-        const int at = findCatalog(list, fi.completeBaseName());
+        auto same = std::find_if(list.begin(), list.end(), [&fi](const LangCatalog &c) {
+            return c.fileBase == fi.completeBaseName();
+        });
 
-        if (at >= 0 && list[at].fileBase == fi.completeBaseName()) {
-            list[at].utfFile = fi.filePath();
+        if (same != list.end()) {
+            same->utfFile = fi.filePath();
             continue;
         }
 
         const QStringList head = readLines(fi.filePath(), 16);
         const QString name = headerValue(head, "LANGUAGE_NAME");
+        // Some .utf files carry a country code, and "cs" there is Chinese.
+        static const QHash<QString, QString> isos = {{"cz", "cs"}, {"cs", "zh"}, {"ct", "zh_TW"}, {"jp", "ja"}, {"si", "sl"}, {"ua", "uk"}};
+        const QString iso = headerValue(head, "LANGUAGE_ISO");
 
         if (!name.isEmpty()) {
-            list.append({name, headerValue(head, "LANGUAGE_ISO"), fi.completeBaseName(), QString(), fi.filePath()});
+            list.append({name, isos.value(iso, iso), fi.completeBaseName(), QString(), fi.filePath()});
         }
     }
 
@@ -140,14 +151,14 @@ QVector<LangCatalog> listCatalogs(const QStringList &engineDirs, const QString &
 int findCatalog(const QVector<LangCatalog> &catalogs, const QString &saved)
 {
     for (int i = 0; i < catalogs.size(); i++) {
-        if (catalogs[i].name == saved) {
+        if (catalogs[i].fileBase.compare(saved, Qt::CaseInsensitive) == 0) {
             return i;
         }
     }
 
-    // A setting saved before the engine catalogs holds the English name, which is the file base name.
+    // Older versions saved the menu name.
     for (int i = 0; i < catalogs.size(); i++) {
-        if (catalogs[i].fileBase.compare(saved, Qt::CaseInsensitive) == 0) {
+        if (catalogs[i].name == saved) {
             return i;
         }
     }

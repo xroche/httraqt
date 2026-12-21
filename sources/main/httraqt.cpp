@@ -645,7 +645,7 @@ HTTraQt::HTTraQt(QWidget* parent, Qt::WindowFlags flags)
     }
 
     for (QVector<QAction*>::iterator itL = actLangSelect.begin(); itL != actLangSelect.end(); ++itL) {
-        if ((*itL)->text() == currentLang) {
+        if ((*itL)->data().toString() == currentLang) {
             (*itL)->setChecked(true);
             break;
         }
@@ -1861,7 +1861,7 @@ bool HTTraQt::readLangDir()
         at = catalogForLocale(catalogs, QLocale::system());
     }
 
-    currentLang = at < 0 ? QString("English") : catalogs[at].name;
+    currentLang = at < 0 ? QString("English") : catalogs[at].fileBase;
 
     langMenu = menuPreferences->addMenu(translate(_LANGUAGE));
     langGroup = new QActionGroup(this);
@@ -1869,8 +1869,8 @@ bool HTTraQt::readLangDir()
     for (const LangCatalog &c : catalogs) {
         QAction *tmpAction = new QAction(c.name, langPrefAct);
         tmpAction->setCheckable(true);
-        tmpAction->setData(c.iso);
-        tmpAction->setChecked(c.name == currentLang);
+        tmpAction->setData(c.fileBase);
+        tmpAction->setChecked(c.fileBase == currentLang);
         langGroup->addAction(tmpAction);
         langMenu->addAction(tmpAction);
         actLangSelect.push_back(tmpAction);
@@ -1926,11 +1926,8 @@ void HTTraQt::selectFontSize(QAction* mnu)
 
 void HTTraQt::setLang(QAction* mnu)
 {
-    QString lngStr;
     mnu = langGroup->checkedAction();
-
-    lngStr = mnu->text();
-    currentLang = lngStr;
+    currentLang = mnu->data().toString();
 
     if (getLangTable() == false) {
         qDebug() << "setLang" << false;

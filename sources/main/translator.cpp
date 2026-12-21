@@ -648,7 +648,7 @@ bool cTranslator::loadTranslation(const QString &engineFile, const QString &utfF
     if (!engineFile.isEmpty()) {
         const QHash<QString, QString> pairs = readEnginePairs(engineFile);
 
-        for (int i = 0; i < vecSize && !pairs.isEmpty(); i++) {
+        for (int i = 0; i < vecSize; i++) {
             QString eng = engText[i];
             eng.replace("%HOME%", QDir::homePath());
             translateTable[i] = pairs.value(eng);
@@ -679,49 +679,11 @@ bool cTranslator::loadTranslation(const QString &engineFile, const QString &utfF
         const int num = m.hasMatch() ? m.captured(1).toInt() : -1;
 
         if (num >= 0 && num < vecSize && translateTable[num].isEmpty()) {
-            translateTable[num] = convertString(line.mid(m.capturedLength()));
+            translateTable[num] = decodeCatalogText(line.mid(m.capturedLength()));
         }
     }
 
     return true;
-}
-
-
-QString cTranslator::convertString(const QString &s)
-{
-    QString res = s;
-
-    if (res.length() > 0) {
-        res.replace( "\\r\\n", "\n");
-        res.replace( "\\n", "\n");
-        res.replace( "\\t", "\t");
-        res.replace( "\\\\", "/");
-        res.replace( "&amp;", "&");
-        res.replace( "&gt;", ">");
-        res.replace( "&lt;", "<");
-    }
-
-    if (res.length() == 0) {
-        return res;
-    }
-
-    if (res.indexOf("winhttrack") >= 0) {
-        res.replace("winhttrack", "httraqt");
-    }
-
-    if (res.indexOf("C:/") >= 0) {
-        res.replace("C:/", "%HOME%/");
-    }
-
-    if (res.indexOf("c:/") >= 0) {
-        res.replace("c:/", "%HOME%/");
-    }
-
-    if (res.indexOf("%HOME%") >= 0) {
-        res.replace("%HOME%", QDir::homePath());
-    }
-
-    return res;
 }
 
 

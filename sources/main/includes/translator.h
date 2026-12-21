@@ -36,9 +36,6 @@ class cTranslator
         static const QString translate(int id);
         static QString engText[];
     private:
-        QString convertString(const QString &s);
-
-    private:
         static QVector<QString> translateTable;
 };
 

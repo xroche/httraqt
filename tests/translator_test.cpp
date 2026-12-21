@@ -43,7 +43,7 @@ int main()
         f.write(body);
         return f.fileName();
     };
-    const QString utf = write("Test.utf", "LANGUAGE_NAME\nTest\nt000=Translated\nt495=Nom du navigateur\nt001=Utf only\n");
+    const QString utf = write("Test.utf", "LANGUAGE_NAME\nTest\nt000=Translated\nt495=Nom du navigateur\nt001=Utf only\nt222=Arr\xc3\xaater HTTraQt ?\n");
     cTranslator tr;
 
     if (!tr.loadTranslation(QString(), utf) || cTranslator::translate(_PROG_NAME) != "Translated") {
@@ -51,9 +51,10 @@ int main()
         failures++;
     }
 
-    // Pairs of lines; WinHTTrack becomes HTTraQt on both sides, and a blank translation keeps the English.
+    // WinHTTrack becomes HTTraQt. The first of a repeated key wins, and an untranslated pair lets the .utf fill in.
     const QString engine = write("Test.txt", "LANGUAGE_NAME\r\nTest\r\nBrowser name\r\nNavigateur\r\n"
-                                 "Welcome to WinHTTrack!\r\nBienvenue dans WinHTTrack !\r\n"
+                                 "Welcome to WinHTTrack!\r\nBienvenue dans WinHTTrack !\r\nBrowser name\r\nSecond\r\n"
+                                 "Stop WinHTTrack?\r\nStop WinHTTrack?\r\nAbout WinHTTrack Website Copier\r\nA propos de WINHTTrack\r\n"
                                  "TimeOut(s)\r\n \r\n"
                                  "* * MIRROR ERROR! * *\\r\\nHTTrack has detected that the current mirror is empty. If it was an update, the previous mirror has been restored.\\r\\nReason: the first page(s) either could not be found, or a connection problem occurred.\\r\\n=> Ensure that the website still exists, and/or check your proxy settings! <=\r\nVide\r\n");
 
@@ -63,7 +64,8 @@ int main()
     }
 
     const QList<QPair<int, QString> > want = {{_BROWS_NAME, "Navigateur"}, {_G30, "Bienvenue dans HTTraQt !"}, {_MIRROR_ERR, "Vide"},
-        {_PROG_NAME, "Translated"}, {_NR_CONN, "Utf only"}, {_TIMEOUTS, "TimeOut(s)"}, {_MAX_RATE, "Maximum transfer rate"}};
+        {_PROG_NAME, "Translated"}, {_NR_CONN, "Utf only"},
+        {_STOPPROG, "Arr\u00eater HTTraQt ?"}, {L_K2, "A propos de HTTraQt"}, {_TIMEOUTS, "TimeOut(s)"}, {_MAX_RATE, "Maximum transfer rate"}};
 
     for (const QPair<int, QString> &w : want) {
         if (cTranslator::translate(w.first) != w.second) {
@@ -82,7 +84,7 @@ int main()
         failures++;
     }
 
-    // An older engine catalog: the .utf name list joins it by file name, and a .utf-only language is added.
+    // A .utf joins the engine catalog with the same file name, or else adds a language.
     write("English.txt", "LANGUAGE_NAME\nEnglish\nLANGUAGE_ISO\nen\n");
     write("Russian.txt", "LANGUAGE_NAME\n\xd0\xa0\xd1\x83\xd1\x81\xd1\x81\xd0\xba\xd0\xb8\xd0\xb9\nLANGUAGE_ISO\nru\n");
     write("Chinese-BIG5.txt", "LANGUAGE_NAME\nTrad\nLANGUAGE_ISO\nzh_TW\n");
@@ -96,12 +98,17 @@ int main()
     be.open(QIODevice::WriteOnly);
     be.write("LANGUAGE_NAME\nBelarussian\nLANGUAGE_ISO\nbe\n");
     be.close();
+    QFile old(utfDir.filePath("OldChinese.utf"));
+    old.open(QIODevice::WriteOnly);
+    old.write("LANGUAGE_NAME\nOldChinese\nLANGUAGE_ISO\ncs\n");
+    old.close();
     const QVector<LangCatalog> cats = listCatalogs(QStringList() << dir.filePath("empty") << dir.path(), utfDir.path());
     const int r = findCatalog(cats, "Russian");
 
     if (r < 0 || cats[r].engineFile.isEmpty() || cats[r].utfFile.isEmpty() || cats[r].iso != "ru"
-            || findCatalog(cats, cats[r].name) != r || findCatalog(cats, "Belarussian") < 0
-            || !cats[findCatalog(cats, "Belarussian")].engineFile.isEmpty() || findCatalog(cats, "Klingon") != -1) {
+            || findCatalog(cats, cats[r].name) != r || findCatalog(cats, "russian") != r || findCatalog(cats, "Belarussian") < 0
+            || !cats[findCatalog(cats, "Belarussian")].engineFile.isEmpty() || findCatalog(cats, "Klingon") != -1
+            || findCatalog(cats, "OldChinese") < 0 || cats[findCatalog(cats, "OldChinese")].iso != "zh") {
         std::printf("FAIL: listCatalogs or findCatalog\n");
         failures++;
     }
