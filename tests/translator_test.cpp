@@ -2,6 +2,7 @@
 // Copyright (C) 2026 Xavier Roche
 
 #include <cstdio>
+#include <QDir>
 #include <QFile>
 #include <QTemporaryDir>
 #include "httraqt.h"
@@ -36,17 +37,93 @@ int main()
     expectOutOfRangeEmpty("untranslated:");
 
     QTemporaryDir dir;
-    QFile catalog(dir.filePath("test.utf"));
-    catalog.open(QIODevice::WriteOnly);
-    catalog.write("LANGUAGE_NAME\nTest\nt000=Translated\n");
-    catalog.close();
+    auto write = [&dir](const char *name, const QByteArray &body) {
+        QFile f(dir.filePath(name));
+        f.open(QIODevice::WriteOnly);
+        f.write(body);
+        return f.fileName();
+    };
+    const QString utf = write("Test.utf", "LANGUAGE_NAME\nTest\nt000=Translated\nt495=Nom du navigateur\nt001=Utf only\n");
     cTranslator tr;
 
-    if (!tr.loadTranslation(catalog.fileName()) || cTranslator::translate(_PROG_NAME) != "Translated") {
+    if (!tr.loadTranslation(QString(), utf) || cTranslator::translate(_PROG_NAME) != "Translated") {
         std::printf("FAIL: the test catalog did not load\n");
         failures++;
     }
 
+    // Pairs of lines; WinHTTrack becomes HTTraQt on both sides, and a blank translation keeps the English.
+    const QString engine = write("Test.txt", "LANGUAGE_NAME\r\nTest\r\nBrowser name\r\nNavigateur\r\n"
+                                 "Welcome to WinHTTrack!\r\nBienvenue dans WinHTTrack !\r\n"
+                                 "TimeOut(s)\r\n \r\n"
+                                 "* * MIRROR ERROR! * *\\r\\nHTTrack has detected that the current mirror is empty. If it was an update, the previous mirror has been restored.\\r\\nReason: the first page(s) either could not be found, or a connection problem occurred.\\r\\n=> Ensure that the website still exists, and/or check your proxy settings! <=\r\nVide\r\n");
+
+    if (!tr.loadTranslation(engine, utf)) {
+        std::printf("FAIL: the engine catalog did not load\n");
+        failures++;
+    }
+
+    const QList<QPair<int, QString> > want = {{_BROWS_NAME, "Navigateur"}, {_G30, "Bienvenue dans HTTraQt !"}, {_MIRROR_ERR, "Vide"},
+        {_PROG_NAME, "Translated"}, {_NR_CONN, "Utf only"}, {_TIMEOUTS, "TimeOut(s)"}, {_MAX_RATE, "Maximum transfer rate"}};
+
+    for (const QPair<int, QString> &w : want) {
+        if (cTranslator::translate(w.first) != w.second) {
+            std::printf("FAIL: text %d is \"%s\", not \"%s\"\n", w.first, qPrintable(cTranslator::translate(w.first)), qPrintable(w.second));
+            failures++;
+        }
+    }
+
+    if (decodeCatalogText("C:\\\\My Web Sites") != QDir::homePath() + "/My Web Sites" || decodeCatalogText("a\\\\nb") != "a\\nb") {
+        std::printf("FAIL: decodeCatalogText(\"%s\")\n", qPrintable(decodeCatalogText("a\\\\nb")));
+        failures++;
+    }
+
+    if (tr.loadTranslation(dir.filePath("none.txt"), dir.filePath("none.utf")) || cTranslator::translate(_BROWS_NAME) != "Browser name") {
+        std::printf("FAIL: a missing catalog must leave English\n");
+        failures++;
+    }
+
+    // An older engine catalog: the .utf name list joins it by file name, and a .utf-only language is added.
+    write("English.txt", "LANGUAGE_NAME\nEnglish\nLANGUAGE_ISO\nen\n");
+    write("Russian.txt", "LANGUAGE_NAME\n\xd0\xa0\xd1\x83\xd1\x81\xd1\x81\xd0\xba\xd0\xb8\xd0\xb9\nLANGUAGE_ISO\nru\n");
+    write("Chinese-BIG5.txt", "LANGUAGE_NAME\nTrad\nLANGUAGE_ISO\nzh_TW\n");
+    write("Chinese-Simplified.txt", "LANGUAGE_NAME\nSimp\nLANGUAGE_ISO\nzh\n");
+    write("Norsk.txt", "LANGUAGE_NAME\nNorsk\nLANGUAGE_ISO\nno\n");
+    QTemporaryDir utfDir;
+    QFile ru(utfDir.filePath("Russian.utf")), be(utfDir.filePath("Belarussian.utf"));
+    ru.open(QIODevice::WriteOnly);
+    ru.write("LANGUAGE_NAME\nRussian\nLANGUAGE_ISO\nru\n");
+    ru.close();
+    be.open(QIODevice::WriteOnly);
+    be.write("LANGUAGE_NAME\nBelarussian\nLANGUAGE_ISO\nbe\n");
+    be.close();
+    const QVector<LangCatalog> cats = listCatalogs(QStringList() << dir.filePath("empty") << dir.path(), utfDir.path());
+    const int r = findCatalog(cats, "Russian");
+
+    if (r < 0 || cats[r].engineFile.isEmpty() || cats[r].utfFile.isEmpty() || cats[r].iso != "ru"
+            || findCatalog(cats, cats[r].name) != r || findCatalog(cats, "Belarussian") < 0
+            || !cats[findCatalog(cats, "Belarussian")].engineFile.isEmpty() || findCatalog(cats, "Klingon") != -1) {
+        std::printf("FAIL: listCatalogs or findCatalog\n");
+        failures++;
+    }
+
+    const QList<QPair<const char *, const char *> > locales = {{"zh_TW", "zh_TW"}, {"zh_HK", "zh_TW"}, {"zh_CN", "zh"},
+        {"ru_UA", "ru"}, {"en_GB", "en"}, {"be_BY", "be"}, {"nb_NO", "no"}, {"nn_NO", "no"}};
+
+    for (const QPair<const char *, const char *> &l : locales) {
+        const int at = catalogForLocale(cats, QLocale(l.first));
+
+        if (at < 0 || cats[at].iso != l.second) {
+            std::printf("FAIL: locale %s gives \"%s\", not %s\n", l.first, at < 0 ? "none" : qPrintable(cats[at].iso), l.second);
+            failures++;
+        }
+    }
+
+    if (catalogForLocale(cats, QLocale("fr_FR")) != -1) {
+        std::printf("FAIL: a locale with no catalog must give -1\n");
+        failures++;
+    }
+
+    tr.loadTranslation(QString(), utf);
     expectOutOfRangeEmpty("translated:");
 
     return failures != 0;

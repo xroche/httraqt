@@ -52,6 +52,7 @@ using namespace std;
 // #include "../../icons/main.h"
 
 #include "translator.h"
+#include "catalogs.h"
 #include "enginelog.h"
 #include "options.h"
 #include "loginbundle.h"
@@ -266,10 +267,8 @@ class HTTraQt: public QMainWindow, public Ui::MainWindow, public cTranslator, pu
         void updateBundleDir();
         void createTrayIcon();
         void renameOldToNew();
-        void convertTranslateFiles();
         QString sizeToText(qint64 s);
         void gOptions(bool d);
-        QString getLocaleString();
         int  removeFolder(QDir &dir);
         bool getStrOption(const QString optName, QString &ret);
         bool getIntOption(const QString optName, int &ret);
@@ -339,7 +338,7 @@ class HTTraQt: public QMainWindow, public Ui::MainWindow, public cTranslator, pu
         t_StatsBuffer StatsBuffer[NStatsBuffer]; // interface to progres tab
 
 
-        QStringList langFiles;
+        QVector<LangCatalog> catalogs;
         DirModel dModel;
 
         QMutex mutex;
@@ -347,7 +346,6 @@ class HTTraQt: public QMainWindow, public Ui::MainWindow, public cTranslator, pu
         QString currentOptionsFile;
         QString defaultOptionsFile;
         QStringList helpDirs;
-        QString langDir;
         QString currentLang;
 };
 

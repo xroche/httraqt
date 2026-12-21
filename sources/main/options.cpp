@@ -191,9 +191,8 @@ QString cOptions::userAgent()
 
 QString cOptions::uiAcceptLanguage() const
 {
-    // Some catalogs use a country code, which is not a language tag.
-    static const QMap<QString, QString> tags = {{"cz", "cs"}, {"cs", "zh-CN"}, {"ct", "zh-TW"}, {"jp", "ja"}, {"si", "sl"}, {"ua", "uk"}};
-    const QString tag = tags.value(selectedLang, selectedLang);
+    // The catalogs give "zh_TW" or "pt_BR", and "zh" for simplified Chinese.
+    const QString tag = selectedLang == "zh" ? QString("zh-CN") : QString(selectedLang).replace('_', '-');
     return tag.isEmpty() || tag == "en" ? tag : tag + ",en";
 }
 

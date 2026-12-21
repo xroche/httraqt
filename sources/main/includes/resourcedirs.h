@@ -18,6 +18,9 @@ QString findResourceDir(const QStringList &roots, const QString &sub);
 /// Returns the folders that may hold the engine's help pages, the macOS bundle copy first.
 QStringList helpRoots(const QString &appDir);
 
+/// Returns the folders that may hold the engine's language catalogs, the macOS bundle copy first.
+QStringList langRoots(const QString &appDir);
+
 /// Returns the URL of help @p page, a file name with an optional "#anchor".
 /// It is the first copy found in @p roots, or else the copy on www.httrack.com.
 QUrl helpUrl(const QStringList &roots, const QString &page);
