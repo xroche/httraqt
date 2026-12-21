@@ -21,13 +21,15 @@ class QWebEngineView;
 /// A browser window for logging in to a site. Its profile is off the record, so nothing reaches the disk.
 /// The window never blocks: the owner connects to finished(), then reads what the browser kept.
 /// Only the Done button accepts, so closing the window cancels the login.
+/// The Help button opens helpPage in the desktop browser.
 class BrowserLoginWindow : public QDialog
 {
         Q_OBJECT
 
     public:
         BrowserLoginWindow(const QUrl &start, const QString &title, const QString &doneText,
-                           const QString &tlsMessage, const QString &crashMessage, QWidget *parent);
+                           const QString &tlsMessage, const QString &crashMessage, const QString &helpText,
+                           const QUrl &helpPage, QWidget *parent);
         ~BrowserLoginWindow();
 
         /// Returns the page the browser is on.

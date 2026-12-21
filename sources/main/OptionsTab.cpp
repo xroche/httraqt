@@ -26,6 +26,7 @@
 #include "../options/includes/OptionsDialog.h"
 #include "includes/InsertUrlDialog.h"
 #include "includes/loginbundle.h"
+#include "includes/resourcedirs.h"
 
 #ifdef HTTRAQT_LOGIN_BROWSER_BUILT
 #include "includes/browserlogin.h"
@@ -239,7 +240,8 @@ void OptionsTab::browserLogin()
     start.setFragment(QString());
 
     BrowserLoginWindow *win = new BrowserLoginWindow(start, translate(_LOGIN_BROWSER), translate(_LOGIN_DONE),
-            translate(_LOGIN_TLS_ERROR), translate(_LOGIN_BROWSER_DIED), parent);
+            translate(_LOGIN_TLS_ERROR), translate(_LOGIN_BROWSER_DIED), translate(_HELP),
+            helpUrl(parent->helpDirs, "login.html#httraqt"), parent);
     win->setAttribute(Qt::WA_DeleteOnClose);
     loginButton->setEnabled(false);
 
