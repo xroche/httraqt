@@ -2,45 +2,12 @@
 // Copyright (C) 2026 Xavier Roche
 
 #include <QMutexLocker>
-#include <QRegularExpression>
-#include <QStringList>
 
 #include "relogin.h"
-
-// The engine keeps HTS_BUNDLE_SUFFIX out of its public headers, so it is repeated here.
-static const QString bundleSuffix = QStringLiteral("#httrack-bundle=");
 
 bool reloginWanted(bool hasBundle, bool hitsLogin, bool looksLikeLogin, bool bot)
 {
     return hasBundle && (hitsLogin || looksLikeLogin || bot);
-}
-
-QUrl reloginOpenUrl(const QString &url, const QString &location, bool bot)
-{
-    const QUrl base(url.contains("://") ? url : "http://" + url);
-
-    if (bot) {
-        return base;
-    }
-
-    return base.resolved(QUrl(location));
-}
-
-QString reloginStartAddress(const QString &urls, const QString &name)
-{
-    if (name.isEmpty()) {
-        return QString();
-    }
-
-    const QString suffix = bundleSuffix + name;
-
-    for (const QString &word : urls.split(QRegularExpression("\\s+"), Qt::SkipEmptyParts)) {
-        if (word.endsWith(suffix)) {
-            return word.left(word.size() - suffix.size());
-        }
-    }
-
-    return QString();
 }
 
 ReloginQueue::ReloginQueue(std::function<void(bool)> setPause) : setPause(std::move(setPause))

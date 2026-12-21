@@ -17,17 +17,11 @@ struct ReloginRequest {
     QString bundle; ///< the bundle covering the host
     QString login;  ///< the bundle's login line, or "" for none
     QUrl open;      ///< where the login browser opens
+    QString start;  ///< the start address that names the bundle, without the bundle suffix
 };
 
 /// Should a challenge pause the crawl for a new login? Only a host with a bundle qualifies.
 bool reloginWanted(bool hasBundle, bool hitsLogin, bool looksLikeLogin, bool bot);
-
-/// Returns where the login browser opens: LOCATION resolved against URL, or URL itself for a bot challenge.
-/// URL may lack a scheme, as the engine writes it, and then counts as http.
-QUrl reloginOpenUrl(const QString &url, const QString &location, bool bot);
-
-/// Returns the start address in URLS that names bundle NAME by its suffix, without that suffix, or "" when none does.
-QString reloginStartAddress(const QString &urls, const QString &name);
 
 /// The login walls of one crawl, between the crawl thread and the GUI thread. Thread-safe.
 /// Each method that can resume the crawl sets the pause under the same lock post() takes.

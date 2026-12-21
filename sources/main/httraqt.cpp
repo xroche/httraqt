@@ -285,8 +285,7 @@ void HTTraQt::nextRelogin()
             return;
         }
 
-        // The bundle keeps its name only when written from the address that named it, not from where the login landed.
-        rewriteRelogin(request, win->login(reloginStartAddress(crawlUrls, request.bundle)));
+        rewriteRelogin(request, win->login(request.start));
     });
 
     win->open();
@@ -313,6 +312,11 @@ void HTTraQt::rewriteRelogin(const ReloginRequest &request, const LoginBundle &l
                       r.error.toUtf8().constData());
         nextRelogin();
         return;
+    }
+
+    if (!r.note.isEmpty()) {
+        hts_log_print(global_opt, LOG_WARNING, "New login for bundle %s: %s", bundle.constData(),
+                      r.note.toUtf8().constData());
     }
 
     const unsigned int before = reloadsDone(global_opt);
@@ -379,11 +383,10 @@ void HTTraQt::launch()
 {
     writeLoginBundles();
     updateBundleDir();
-    GetProfile("CurrentUrl", crawlUrls);
     reloginQueue.open();
 #ifdef HTTRAQT_HAVE_RELOGIN
     reloginOn = !bundleDir.isEmpty() && hts_has_feature("challenge-hook") && hts_has_feature("live-login")
-                && hts_has_feature("bundle-login");
+                && hts_has_feature("bundle-login") && hts_has_feature("challenge-target");
 #endif
     m_todo = (static_cast<OptionsTab*>(widgets[2]))->comboAction->currentIndex();
 

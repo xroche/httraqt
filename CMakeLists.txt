@@ -194,7 +194,7 @@ ENDIF()
 IF(HTTRAQT_LOGIN_BROWSER_BUILT)
     ADD_DEFINITIONS(-DHTTRAQT_LOGIN_BROWSER_BUILT)
 
-    # Does this libhttrack have the challenge hook and the bundle login line, for a re-login mid-crawl?
+    # Does this libhttrack have the challenge hook, the bundle login line and the challenge target, for a re-login?
     UNSET(HTTRAQT_HAVE_RELOGIN CACHE)
     SET(CMAKE_REQUIRED_INCLUDES ${HTTRACK_INCLUDES_DIR})
     SET(CMAKE_REQUIRED_LIBRARIES Httrack::httrack)
@@ -202,9 +202,9 @@ IF(HTTRAQT_LOGIN_BROWSER_BUILT)
 #include <httrack-library.h>
 #include <htsdefines.h>
 int main() {
-    hts_challenge c; c.bundle = 0; c.login = 0; c.hits_login = HTS_FALSE;
-    hts_bundle_args a; a.login = 0;
-    hts_paste_result r;
+    hts_challenge c; c.bundle = 0; c.login = 0; c.hits_login = HTS_FALSE; c.target = 0; c.bundle_url = 0;
+    hts_bundle_args a; a.login = 0; a.name = 0; a.flags = HTS_PASTE_MERGE;
+    hts_paste_result r; r.note[0] = 0;
     t_hts_htmlcheck_challenge f = 0; (void) f;
     unsigned int done = 0;
     return hts_bundle_write(&a, &r) && hts_reload_bundles(0) == HTS_LIVE_OK && hts_reload_status(0, &done, 0, 0) ? 0 : 1;
@@ -217,7 +217,7 @@ int main() {
         ADD_DEFINITIONS(-DHTTRAQT_HAVE_RELOGIN)
         MESSAGE(STATUS "Re-login mid-crawl: on")
     ELSE()
-        MESSAGE(STATUS "Re-login mid-crawl: off, this libhttrack has no bundle login line")
+        MESSAGE(STATUS "Re-login mid-crawl: off, this libhttrack has no challenge target")
     ENDIF()
 ENDIF()
 

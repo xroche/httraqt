@@ -14,14 +14,6 @@ static void expect(bool ok, const char *what)
     }
 }
 
-static void expectEq(const QString &got, const char *want, const char *what)
-{
-    if (got != QString::fromUtf8(want)) {
-        std::printf("FAIL: %s: got \"%s\", want \"%s\"\n", what, got.toUtf8().constData(), want);
-        failures++;
-    }
-}
-
 int main()
 {
     // A host with no bundle never pauses, whatever the engine guessed.
@@ -30,22 +22,6 @@ int main()
     expect(reloginWanted(true, true, false, false), "a hit of the login page");
     expect(reloginWanted(true, false, true, false), "a guessed login page");
     expect(reloginWanted(true, false, false, true), "a bot challenge");
-
-    expectEq(reloginOpenUrl("example.com/a/b.html", "../login?next=%2Fa", false).toString(),
-             "http://example.com/login?next=%2Fa", "relative location against a scheme-less http URL");
-    expectEq(reloginOpenUrl("https://example.com/a", "https://sso.example.org/auth", false).toString(),
-             "https://sso.example.org/auth", "absolute location");
-    expectEq(reloginOpenUrl("https://example.com/a", "/login", true).toString(),
-             "https://example.com/a", "a bot challenge opens the URL asked");
-
-    const QString urls = "https://other.org/\n  https://example.com/home?x=1#httrack-bundle=example.com\t"
-                         "https://example.net/#httrack-bundle=example.net";
-    expectEq(reloginStartAddress(urls, "example.com"), "https://example.com/home?x=1", "address of a bundle");
-    expectEq(reloginStartAddress(urls, "example.net"), "https://example.net/", "last address");
-    expectEq(reloginStartAddress(urls, "ample.com"), "", "a name that only ends another one");
-    expectEq(reloginStartAddress(urls, "other.org"), "", "an address with no suffix");
-    expectEq(reloginStartAddress("https://example.org/#httrack-bundle=", ""), "", "an empty name matches no address");
-    expectEq(reloginStartAddress("#httrack-bundle=example.com", "example.com"), "", "a suffix with no address");
 
     QList<bool> pauses;
     ReloginQueue q([&pauses](bool paused) {

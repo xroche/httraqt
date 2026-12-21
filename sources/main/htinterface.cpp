@@ -541,7 +541,8 @@ static hts_challenge_action __cdecl wrapper_challenge(t_hts_callbackarg *carg, h
     ReloginRequest r;
     r.bundle = QString::fromUtf8(c->bundle);
     r.login = QString::fromUtf8(c->login);
-    r.open = reloginOpenUrl(QString::fromUtf8(c->url), QString::fromUtf8(c->location), bot);
+    r.open = QUrl(QString::fromUtf8(c->target));
+    r.start = QString::fromUtf8(c->bundle_url);
     return mainWidget->postRelogin(r) ? HTS_CHALLENGE_PAUSE : HTS_CHALLENGE_CONTINUE;
 }
 #endif

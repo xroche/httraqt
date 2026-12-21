@@ -371,42 +371,46 @@ static void testRewrite()
     LoginBundle b;
     b.url = "https://www.example.com/account";
     b.agent = "OldAgent/1.0";
-    b.hosts = "www.example.com";
-    b.paste = loginCookiesText({cookie("sid", "old", "www.example.com")});
+    b.hosts = "www.example.com,accounts.example.org";
+    b.paste = loginCookiesText({cookie("sid", "old", "www.example.com"), cookie("sso", "old", "accounts.example.org")});
     expect(loginWriteBundles({b}, dir).isEmpty(), "write the first login");
     expect(!bundleText(file).contains("\nlogin "), "a first login has no login line");
 
+    // The new login went through no SSO host, so only the old scope covers it.
     b.agent = "NewAgent/2.0";
+    b.hosts = "www.example.com";
     b.paste = loginCookiesText({cookie("sid", "new", "www.example.com")});
     LoginBundleResult r = loginRewriteBundle(b, "https://www.example.com/signin?next=/x", dir, "example.com");
-    expect(r.ok && r.name == "example.com", "a re-login rewrites its bundle");
+    expect(r.ok && r.name == "example.com" && r.note.isEmpty(), "a re-login updates its bundle");
     QByteArray text = bundleText(file);
     expect(text.contains("NewAgent/2.0") && text.contains("\tnew") && !text.contains("OldAgent")
-           && !text.contains("\told"), "the rewrite replaces the cookies and the agent");
+           && !text.contains("\told"), "the update replaces the cookies and the agent");
+    expect(text.contains("scope example.org"), "the update keeps the old scope");
     expect(text.contains("login https://www.example.com/signin") && !text.contains("next="),
-           "the login line is kept, without its query");
+           "the login line is written, without its query");
 
     r = loginRewriteBundle(b, "", dir, "example.com");
-    expect(r.ok && !bundleText(file).contains("\nlogin "), "an empty login writes no login line");
+    expect(r.ok && bundleText(file).contains("login https://www.example.com/signin"),
+           "an empty login keeps the old login line");
 
-    // An address on another domain would make another bundle, so nothing is written.
-    LoginBundle sso = b;
-    sso.url = "https://accounts.example.org/";
-    sso.agent = "SsoAgent/3.0";
-    r = loginRewriteBundle(sso, "", dir, "example.com");
-    expect(!r.ok && r.error == "the login is named example.org, not example.com", "a login named otherwise is refused");
-    expect(!QFile::exists(dir + "/example.org.hts") && !bundleText(file).contains("SsoAgent"),
-           "a refused re-login writes nothing");
+    // The name, not the address, picks the file.
+    r = loginRewriteBundle(b, "", dir, "fresh.example");
+    expect(r.ok && r.name == "fresh.example" && QFile::exists(dir + "/fresh.example.hts"), "the name picks the file");
 
     LoginBundle bad = b;
+    bad.agent = "BadAgent/0";
     bad.url = "not a url";
     r = loginRewriteBundle(bad, "", dir, "example.com");
-    expect(!r.ok && !r.error.isEmpty() && !r.error.contains("is named"), "the engine's refusal is passed on");
-    r = loginRewriteBundle(b, "https://user:pw@www.example.com/signin", dir, "example.com");
-    expect(!r.ok && bundleText(file).contains("NewAgent/2.0"), "a refused login line writes nothing");
+    expect(!r.ok && !r.error.isEmpty(), "the engine's refusal is passed on");
     bad.url.clear();
     r = loginRewriteBundle(bad, "", dir, "example.com");
-    expect(!r.ok && r.error == "no start address names the bundle", "an empty address is refused before the engine");
+    expect(!r.ok && !r.error.isEmpty(), "an empty address is refused");
+    r = loginRewriteBundle(b, "", dir, "../example.com");
+    expect(!r.ok && !r.error.isEmpty(), "a bad name is refused");
+    r = loginRewriteBundle(b, "https://user:pw@www.example.com/signin", dir, "example.com");
+    expect(!r.ok, "a login line with a password is refused");
+    expect(!bundleText(file).contains("BadAgent") && !bundleText(file).contains("user:pw"),
+           "a refused re-login writes nothing");
 }
 #endif
 
