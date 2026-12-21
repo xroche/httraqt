@@ -21,6 +21,10 @@
 #include <QDir>
 #include <iterator>
 
+#include <QRegularExpression>
+#include <QTextStream>
+
+#include "includes/catalogs.h"
 #include "includes/translator.h"
 #include "includes/httraqt.h"
 
@@ -33,7 +37,7 @@ QString cTranslator::engText[] = {
     "HTTraQt",   // 0
     "N# connections", // 1
     "Select font size", // 2
-    "TimeOut", // 3
+    "TimeOut(s)", // 3
     "Retries", // 4
     "Maximum transfer rate", // 5
     "Minimum transfer rate", // 6
@@ -210,7 +214,7 @@ QString cTranslator::engText[] = {
     "\nSee the log file if necessary.\n\nClick FINISH to quit HTTraQt Website Copier.\n\nThanks for using HTTraQt!", // 177
     "Mirroring operation complete.\nClick Exit to quit HTTraQt.\nSee log file(s) if necessary to ensure that everything is OK.\n\nThanks for using HTTraQt!", // 178
     "* * MIRROR ABORTED! * *\nThe current temporary cache is required for any update operation and only contains data downloaded during the present aborted session.\nThe former cache might contain more complete information; if you do not want to lose that information, you have to restore it and delete the current cache.\n[Note: This can easily be done here by erasing the hts-cache/new.* files]\n\nDo you think the former cache might contain more complete information, and do you want to restore it?", // 179
-    "* * MIRROR ERROR! * *\nHTTraQt has detected that the current mirror is empty. If it was an update, the previous mirror has been restored.\nReason: the first page(s) either could not be found, or a connection problem occured.\n=> Ensure that the website still exists, and/or check your proxy settings! <=", // 180
+    "* * MIRROR ERROR! * *\nHTTrack has detected that the current mirror is empty. If it was an update, the previous mirror has been restored.\nReason: the first page(s) either could not be found, or a connection problem occurred.\n=> Ensure that the website still exists, and/or check your proxy settings! <=", // 180
     "\n\nTip: Click [View log file] to see warning or error messages", // 181
     "Error deleting a hts-cache/new.* file, please do it manually", // 182
     "Do you really want to quit HTTraQt Website Copier?", // 183
@@ -537,10 +541,10 @@ QString cTranslator::engText[] = {
     "Shutdown counter (minutes)", // 493
     "Make or correct translation", // 494
     "Browser name", // 495
-    "Mirroring operation stopped before the end.\nThe files already downloaded are kept.\nSee log file(s) if necessary.\n\nThanks for using HTTraQt!", // 496
-    "Mirroring operation stopped at its size or time limit.\nThe files already downloaded are kept.\nSee log file(s) if necessary.\n\nThanks for using HTTraQt!", // 497
-    "The update downloaded nothing new, so the previous mirror was restored.\nSee log file(s) for the reason.\n\nThanks for using HTTraQt!", // 498
-    "Mirroring operation failed.\nSee log file(s) for the reason.\n\nThanks for using HTTraQt!", // 499
+    "Mirroring operation stopped before the end.\nThe files already downloaded are kept.\nSee log file(s) if necessary.", // 496
+    "Mirroring operation stopped at its size or time limit.\nThe files already downloaded are kept.\nSee log file(s) if necessary.", // 497
+    "The update downloaded nothing new, so the previous mirror was restored.\nSee log file(s) for the reason.", // 498
+    "Mirroring operation failed.\nSee log file(s) for the reason.", // 499
     // 500-507 are WinHTTrack's texts, so the engine catalogs can translate them.
     "Write a WARC archive of the crawl", // 500
     "Also save every fetched response into an ISO-28500 WARC/1.1 archive, next to the mirror.", // 501
@@ -634,149 +638,53 @@ static_assert(std::size(cTranslator::engText) == _ENG_TEXT_END + 1, "one English
 
 
 
-bool cTranslator::loadTranslation(const QString fname)
+bool cTranslator::loadTranslation(const QString &engineFile, const QString &utfFile)
 {
-    QFile langFile(fname);
     const int vecSize = (int)std::size(engText);
     translateTable.clear();
-    translateTable.resize(vecSize + 1);
+    translateTable.resize(vecSize);
+    bool loaded = false;
 
-    if (!langFile.open(QIODevice::ReadOnly)) {
-        return false;
+    if (!engineFile.isEmpty()) {
+        const QHash<QString, QString> pairs = readEnginePairs(engineFile);
+
+        for (int i = 0; i < vecSize; i++) {
+            QString eng = engText[i];
+            eng.replace("%HOME%", QDir::homePath());
+            translateTable[i] = pairs.value(eng);
+        }
+
+        loaded = !pairs.isEmpty();
     }
 
-    //     qDebug() << fname;
+    // HTTraQt's own catalog only fills the texts the engine catalog lacks.
+    QFile langFile(utfFile);
+
+    if (utfFile.isEmpty() || !langFile.open(QIODevice::ReadOnly)) {
+        return loaded;
+    }
 
     QTextStream stream(&langFile);
-#if USE_QT_VERSION == 6
     stream.setEncoding(QStringConverter::Utf8);
-#else
-    stream.setCodec("UTF-8");
-#endif
 
-    QString llEng = stream.readLine();
-
-    if (llEng.length() > 0) {
-        llEng.remove("\n");
+    if (stream.readLine() != "LANGUAGE_NAME") {
+        return loaded;
     }
 
-    if (llEng == "LANGUAGE_NAME") {
-        translateTable << llEng;
-    } else {
-        MessageBox::exec(this, translate(_FILEERR), "File is not a language file!", QMessageBox::Warning);
-
-        langFile.close();
-        return (false);
-    }
-
-    bool begTranslation = false;
+    const QRegularExpression r("^t([0-9]{3})=");
 
     while (!stream.atEnd()) {
-        llEng = stream.readLine();
-        llEng = convertString(llEng);
-#if USE_QT_VERSION == 6
-        QRegularExpression r = QRegularExpression("t[0-9]{3}=");
-#else
-        QRegExp r = QRegExp("t[0-9]{3}=");
-#endif
+        const QString line = stream.readLine();
+        const QRegularExpressionMatch m = r.match(line);
+        const int num = m.hasMatch() ? m.captured(1).toInt() : -1;
 
-        if (llEng.indexOf(r) == 0) {
-            int num, pos;
-            QString str;
-            pos = llEng.indexOf("=");
-
-            if (pos > 0) {
-                str = llEng.mid(pos + 1);
-                //
-                num = llEng.mid(1, pos - 1).toShort();
-
-                //                     qDebug() << num << str;
-                if (num >= vecSize) {
-                    qDebug() << "size too big";
-                } else {
-                    translateTable[num] = str;
-                }
-            }
-        } else {
-            if (llEng == "Ok") { // translation part beginns with "Ok"
-                begTranslation = true;
-            }
-
-            if (begTranslation == false) {
-                continue;
-            }
-
-            bool found = false;
-            QString llTranslate = stream.readLine();
-
-            if (llTranslate.length() == 0) {
-                continue;
-            }
-
-            llTranslate = convertString(llTranslate);
-
-            for(int i = 0; i < vecSize; i++) { // suche
-                QString tmpEng = engText[i];
-
-                if (tmpEng.indexOf("%HOME%") >= 0) {
-                    tmpEng.replace("%HOME%", QDir::homePath());
-                }
-
-                if ( tmpEng == llEng) {
-                    translateTable[i] = llTranslate;
-                    found = true;
-                    break;
-                }
-            }
-
-            if (found == false) {
-                qDebug() << "no translation found" << llEng;
-            }
-
+        if (num >= 0 && num < vecSize && translateTable[num].isEmpty()) {
+            // The .utf files write a slash as \\.
+            translateTable[num] = decodeCatalogText(line.mid(m.capturedLength()).replace("\\\\", "/"));
         }
     }
 
-    langFile.close();
-
-    return (true);
-}
-
-
-QString cTranslator::convertString(const QString &s)
-{
-    QString res = s;
-
-    if (res.length() > 0) {
-        res.replace( "\\r\\n", "\n");
-        res.replace( "\\n", "\n");
-        res.replace( "\\t", "\t");
-        res.replace( "\\\\", "/");
-        res.replace( "&amp;", "&");
-        res.replace( "&gt;", ">");
-        res.replace( "&lt;", "<");
-    }
-
-    if (res.length() == 0) {
-        return res;
-    }
-
-    if (res.indexOf("winhttrack") >= 0) {
-        res.replace("winhttrack", "httraqt");
-    }
-
-    if (res.indexOf("C:/") >= 0) {
-        res.replace("C:/", "%HOME%/");
-    }
-
-    if (res.indexOf("c:/") >= 0) {
-        res.replace("c:/", "%HOME%/");
-    }
-
-    if (res.indexOf("%HOME%") >= 0) {
-        res.replace("%HOME%", QDir::homePath());
-    }
-
-    return res;
+    return true;
 }
 
 

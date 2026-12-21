@@ -695,9 +695,8 @@ template<typename Line> static void testTextArgs(cOptions &o, Line line)
     l = line();
     expect(l.count("-%l") == 1 && l.contains("-%l fr,en "), "a blank language is unset", l);
     cOptions::prOptions["AcceptLanguage"] = QString();
-    // "cs" is the Chinese catalog, not Czech.
-    for (const QPair<const char *, const char *> &c : QList<QPair<const char *, const char *> >({{"cz", "cs"},
-        {"cs", "zh-CN"}, {"ct", "zh-TW"}, {"jp", "ja"}, {"si", "sl"}, {"ua", "uk"}, {"de", "de"}})) {
+    for (const QPair<const char *, const char *> &c : QList<QPair<const char *, const char *> >({{"cs", "cs"},
+        {"zh", "zh-CN"}, {"zh_TW", "zh-TW"}, {"pt_BR", "pt-BR"}, {"uk", "uk"}, {"de", "de"}})) {
         o.selectedLang = c.first;
         l = line();
         expect(l.count("-%l") == 1 && l.contains(QString("-%l ") + c.second + ",en "), "a catalog code becomes a language tag", l);

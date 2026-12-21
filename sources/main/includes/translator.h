@@ -29,13 +29,12 @@
 class cTranslator
 {
     public:
-        bool loadTranslation(const QString fname);
+        /// Loads a language from the engine's catalog @p engineFile, then fills the gaps from HTTraQt's @p utfFile.
+        /// Either may be empty. Returns false when neither gave a text, which leaves English.
+        bool loadTranslation(const QString &engineFile, const QString &utfFile);
     public:
         static const QString translate(int id);
         static QString engText[];
-    private:
-        QString convertString(const QString &s);
-
     private:
         static QVector<QString> translateTable;
 };

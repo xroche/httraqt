@@ -191,6 +191,9 @@ ENDIF()
 STRING(REPLACE "\\" "\\\\" HTTRAQT_HTMLDIR_C "${HTTRACK_HTMLDIR}")
 STRING(REPLACE "\"" "\\\"" HTTRAQT_HTMLDIR_C "${HTTRAQT_HTMLDIR_C}")
 ADD_COMPILE_DEFINITIONS(HTTRAQT_ENGINE_HTMLDIR="${HTTRAQT_HTMLDIR_C}")
+STRING(REPLACE "\\" "\\\\" HTTRAQT_LANGDIR_C "${HTTRACK_LANGDIR}")
+STRING(REPLACE "\"" "\\\"" HTTRAQT_LANGDIR_C "${HTTRAQT_LANGDIR_C}")
+ADD_COMPILE_DEFINITIONS(HTTRAQT_ENGINE_LANGDIR="${HTTRAQT_LANGDIR_C}")
 
 IF(HTTRAQT_HAVE_BUNDLES)
     ADD_DEFINITIONS(-DHTTRAQT_HAVE_BUNDLES)
@@ -356,6 +359,12 @@ IF(APPLE)
     ELSE()
         MESSAGE(WARNING "No engine help pages in ${HTTRACK_HTMLDIR}: the app opens help on www.httrack.com")
     ENDIF()
+    IF(EXISTS "${HTTRACK_LANGDIR}/English.txt")
+        ADD_CUSTOM_COMMAND(TARGET ${CMAKE_PROJECT_NAME} POST_BUILD
+            COMMAND ${CMAKE_COMMAND} -E copy_directory "${HTTRACK_LANGDIR}" "$<TARGET_BUNDLE_CONTENT_DIR:${CMAKE_PROJECT_NAME}>/Resources/engine-lang")
+    ELSE()
+        MESSAGE(WARNING "No engine catalogs in ${HTTRACK_LANGDIR}: the app uses its own lang/ files")
+    ENDIF()
 ENDIF()
 
 
@@ -385,7 +394,7 @@ IF(${USE_QT_VERSION} MATCHES "6")
     ADD_TEST(NAME profile COMMAND profile_test)
 
     # httraqt.h includes the generated ui_mainForm.h.
-    ADD_EXECUTABLE(translator_test tests/translator_test.cpp ${CMAKE_CURRENT_SOURCE_DIR}/sources/main/translator.cpp ${APP_FORMS_HEADERS})
+    ADD_EXECUTABLE(translator_test tests/translator_test.cpp ${CMAKE_CURRENT_SOURCE_DIR}/sources/main/translator.cpp ${CMAKE_CURRENT_SOURCE_DIR}/sources/main/catalogs.cpp ${APP_FORMS_HEADERS})
     TARGET_LINK_LIBRARIES(translator_test Qt6::Widgets Httrack::httrack)
     ADD_TEST(NAME translator COMMAND translator_test)
 
@@ -399,12 +408,12 @@ IF(${USE_QT_VERSION} MATCHES "6")
 
     QT6_WRAP_CPP(ACCEPTDIALOG_MOC ${CMAKE_CURRENT_SOURCE_DIR}/sources/options/includes/AcceptDialog.h)
     ADD_EXECUTABLE(acceptdialog_test tests/acceptdialog_test.cpp ${CMAKE_CURRENT_SOURCE_DIR}/sources/options/AcceptDialog.cpp ${ACCEPTDIALOG_MOC}
-        ${CMAKE_CURRENT_SOURCE_DIR}/sources/main/acceptrows.cpp ${CMAKE_CURRENT_SOURCE_DIR}/sources/main/translator.cpp ${APP_FORMS_HEADERS})
+        ${CMAKE_CURRENT_SOURCE_DIR}/sources/main/acceptrows.cpp ${CMAKE_CURRENT_SOURCE_DIR}/sources/main/translator.cpp ${CMAKE_CURRENT_SOURCE_DIR}/sources/main/catalogs.cpp ${APP_FORMS_HEADERS})
     TARGET_LINK_LIBRARIES(acceptdialog_test Qt6::Widgets Httrack::httrack)
     ADD_TEST(NAME acceptdialog COMMAND acceptdialog_test)
     SET_TESTS_PROPERTIES(acceptdialog PROPERTIES ENVIRONMENT QT_QPA_PLATFORM=offscreen)
 
-    ADD_EXECUTABLE(transferrow_test tests/transferrow_test.cpp ${CMAKE_CURRENT_SOURCE_DIR}/sources/main/transferrow.cpp ${CMAKE_CURRENT_SOURCE_DIR}/sources/main/translator.cpp ${APP_FORMS_HEADERS})
+    ADD_EXECUTABLE(transferrow_test tests/transferrow_test.cpp ${CMAKE_CURRENT_SOURCE_DIR}/sources/main/transferrow.cpp ${CMAKE_CURRENT_SOURCE_DIR}/sources/main/translator.cpp ${CMAKE_CURRENT_SOURCE_DIR}/sources/main/catalogs.cpp ${APP_FORMS_HEADERS})
     TARGET_LINK_LIBRARIES(transferrow_test Qt6::Widgets Httrack::httrack)
     ADD_TEST(NAME transferrow COMMAND transferrow_test)
 

@@ -561,8 +561,8 @@ HTTraQt::HTTraQt(QWidget* parent, Qt::WindowFlags flags)
         setStyleSheet(programStyleSheet);
     }
 
-    if (readLangDir() == false) { // init from langFiles variable in format "filename:language"
-        qWarning("httraqt: no lang/ folder found");
+    if (readLangDir() == false) {
+        qWarning("httraqt: no language catalog found");
         MessageBox::exec(this, translate(_ERR),
                          "Directory with other languages not found\nDefault GUI language is english", QMessageBox::Critical);
     }
@@ -572,10 +572,6 @@ HTTraQt::HTTraQt(QWidget* parent, Qt::WindowFlags flags)
     groupMain->setFont(sysFont);
     groupButtons->setFont(sysFont);
     dirView->setFont(sysFont);
-
-    // this function i need only for converting! normally is disabled
-    // old help file format -> new
-    //         convertTranslateFiles();
 
     buttonsWidget = new buttonPanel(this);
     gridLayoutB->addWidget(buttonsWidget);
@@ -650,7 +646,7 @@ HTTraQt::HTTraQt(QWidget* parent, Qt::WindowFlags flags)
     }
 
     for (QVector<QAction*>::iterator itL = actLangSelect.begin(); itL != actLangSelect.end(); ++itL) {
-        if ((*itL)->text() == currentLang) {
+        if ((*itL)->data().toString() == currentLang) {
             (*itL)->setChecked(true);
             break;
         }
@@ -1476,130 +1472,6 @@ void HTTraQt::writeSettings(bool global)
     saveOptions(s.get(), global);
 }
 
-// to get locale and convert to internal string
-QString HTTraQt::getLocaleString()
-{
-    QString res;
-    QLocale lSys = QLocale::system();
-
-    switch (lSys.language()) {
-        case QLocale::Byelorussian:
-            res = "Belarussian";
-            break;
-
-        case QLocale::Bulgarian:
-            res = "Bulgarian";
-            break;
-
-        case QLocale::Spanish:
-            res = "Castellano";
-            break;
-
-        case QLocale::Czech:
-            res = "Česky";
-            break;
-
-        case QLocale::Chinese:
-            res = "Chinese-Simplified";
-            break;
-
-        case QLocale::Danish:
-            res = "Dansk";
-            break;
-
-        case QLocale::German:
-            res = "Deutsch";
-            break;
-
-        case QLocale::Estonian:
-            res = "Eesti";
-            break;
-
-        case QLocale::C:
-            res = "English";
-            break;
-
-        case QLocale::Finnish:
-            res = "Finnish";
-            break;
-
-        case QLocale::French:
-            res = "Français";
-            break;
-
-        case QLocale::Greek:
-            res = "Greek";
-            break;
-
-        case QLocale::Italian:
-            res = "Italiano";
-            break;
-
-        case QLocale::Japanese:
-            res = "Japanese";
-            break;
-
-        case QLocale::Hungarian:
-            res = "Magyar";
-            break;
-
-        case QLocale::Netherlands:
-            res = "Nederlands";
-            break;
-
-        case QLocale::NorwegianNynorsk:
-            res = "Norsk";
-            break;
-
-        case QLocale::Polish:
-            res = "Polski";
-            break;
-
-        case QLocale::Brazil:
-            res = "Português-Brasil";
-            break;
-
-        case QLocale::Portuguese:
-            res = "Português";
-            break;
-
-        case QLocale::Romanian:
-            res = "Romanian";
-            break;
-
-        case QLocale::Russian:
-            res = "Russian";
-            break;
-
-        case QLocale::Slovak:
-            res = "Slovak";
-            break;
-
-        case QLocale::Slovenian:
-            res = "Slovenian";
-            break;
-
-        case QLocale::Swedish:
-            res = "Svenska";
-            break;
-
-        case QLocale::Turkish:
-            res = "Turkish";
-            break;
-
-        case QLocale::Ukrainian:
-            res = "Ukrainian";
-            break;
-
-        default:
-            res = "English";
-            break;
-    }
-
-    return res;
-}
-
-
 void HTTraQt::readGUISettings()
 {
     QSettings s(QSettings::UserScope, "KarboSoft", "HTTraQt");
@@ -1608,10 +1480,7 @@ void HTTraQt::readGUISettings()
     resize(size);
     move(pos);
 
-    QString l;
-    l = getLocaleString();
-
-    currentLang = s.value("LANGUAGE", l).toString();
+    currentLang = s.value("LANGUAGE").toString();
     currentProject = s.value("LASTPROJ").toString();
     sysFont = sysFont.toString();
 
@@ -1636,9 +1505,7 @@ void HTTraQt::readGUISettings()
         }
     }
 
-    const QStringList roots = resourceRoots(currentAppDir);
     helpDirs = helpRoots(currentAppDir);
-    langDir = findResourceDir(roots, "lang");
 }
 
 
@@ -1987,108 +1854,27 @@ void HTTraQt::createFontSizeMenu()
 
 bool HTTraQt::readLangDir()
 {
-    bool found = false;
-    const QStringList roots = resourceRoots(currentAppDir);
-    QString lngDirName = findResourceDir(roots, "lang");
+    catalogs = listCatalogs(langRoots(currentAppDir), findResourceDir(resourceRoots(currentAppDir), "lang"));
 
-    if (lngDirName.isEmpty()) {
-        lngDirName = findResourceDir(roots, "language");
-    }
-
-    if (lngDirName.isEmpty()) {
-        return false;
-    }
-
-    QDir dir(lngDirName);
-    langFiles.clear();
-
-    QStringList fList = dir.entryList(QStringList("*.utf"));
-
-    found = false;
+    const int at = pickCatalog(catalogs, currentLang, QLocale::system());
+    currentLang = at < 0 ? QString("English") : catalogs[at].fileBase;
 
     langMenu = menuPreferences->addMenu(translate(_LANGUAGE));
-
     langGroup = new QActionGroup(this);
 
-
-    for (QStringList::Iterator iL = fList.begin(); iL != fList.end(); iL++) {
-        QFile fLang(lngDirName + *iL);
-
-        if (fLang.exists() == false) {
-            continue;
-        }
-
-        QString iconName;
-
-        if (fLang.open(QIODevice::ReadOnly)) {      //wird eingelesen
-            QTextStream stream(&fLang);
-#if USE_QT_VERSION == 6
-            stream.setEncoding(QStringConverter::Utf8);
-#else
-            stream.setCodec("UTF-8");
-#endif
-            QString line, nm;
-
-            int lines = 0;
-
-            while (!stream.atEnd()) {
-                line = stream.readLine(); // line of text excluding '\n'
-                lines++;
-
-                if (line == "LANGUAGE_NAME") {
-                    line = stream.readLine();
-                    lines++;
-                    nm = line;
-                    continue;
-                }
-
-                if (line == "LANGUAGE_ISO") {
-                    line = stream.readLine();
-                    lines++;
-
-                    iconName = lngDirName + "flags/" + line + ".png";
-
-                    found = true;
-
-                    langFiles += (*iL) + ":" + nm;
-                    QAction *tmpAction = new QAction(nm, langPrefAct);
-                    tmpAction->setCheckable(true);
-                    tmpAction->setData(line);
-
-                    if (QFile::exists(iconName) == true) {
-                        QFile flIcon(iconName);
-
-                        if (flIcon.size() < 1024 ) { // checking of filesize
-                            tmpAction->setIcon(QIcon(iconName));
-                        }
-                    }
-
-                    langGroup->addAction(tmpAction);
-                    langMenu->addAction(tmpAction);
-
-                    if (currentLang == nm) {
-                        tmpAction->setChecked(true);
-                    }
-
-                    actLangSelect.push_back(tmpAction);
-                    break;
-                }
-
-                if (lines > 8) {
-                    break;
-                }
-            }
-
-            fLang.close();
-
-        } else {
-            continue;
-        }
+    for (const LangCatalog &c : catalogs) {
+        QAction *tmpAction = new QAction(c.name, langPrefAct);
+        tmpAction->setCheckable(true);
+        tmpAction->setData(c.fileBase);
+        tmpAction->setChecked(c.fileBase == currentLang);
+        langGroup->addAction(tmpAction);
+        langMenu->addAction(tmpAction);
+        actLangSelect.push_back(tmpAction);
     }
 
     connect(langGroup, SIGNAL(triggered(QAction*)), this, SLOT(setLang(QAction*)));
 
-    return (found);
+    return !catalogs.isEmpty();
 }
 
 
@@ -2136,11 +1922,8 @@ void HTTraQt::selectFontSize(QAction* mnu)
 
 void HTTraQt::setLang(QAction* mnu)
 {
-    QString lngStr;
     mnu = langGroup->checkedAction();
-
-    lngStr = mnu->text();
-    currentLang = lngStr;
+    currentLang = mnu->data().toString();
 
     if (getLangTable() == false) {
         qDebug() << "setLang" << false;
@@ -2158,128 +1941,18 @@ void HTTraQt::setLang(QAction* mnu)
 }
 
 
-void HTTraQt::convertTranslateFiles()
-{
-    //     bool found = false;
-    QString lngDirName = currentAppDir + "/lang/";
-    QDir dir(lngDirName);
-
-    QStringList fList = dir.entryList(QStringList("*.utf"));
-
-    for (QStringList::Iterator iL = fList.begin(); iL != fList.end(); iL++) {
-        if (loadTranslation(lngDirName + *iL) == false) {
-            continue;
-        }
-
-        QFile fLang(lngDirName + *iL);
-        QTextStream streamInput;
-
-        if (fLang.open(QIODevice::ReadOnly)) {      //wird eingelesen
-            streamInput.setDevice(&fLang);
-#if USE_QT_VERSION == 6
-            streamInput.setEncoding(QStringConverter::Utf8);
-#else
-            streamInput.setCodec("UTF-8");
-#endif
-        } else {
-            continue;
-        }
-
-        // #ifdef TRANSLATE_FILE
-        QFile langTrFile(lngDirName + (*iL) + ".new");
-
-
-        if (langTrFile.open(QIODevice::WriteOnly)) {
-            bool trBeg = false;
-            QTextStream streamOutput(&langTrFile);
-#if USE_QT_VERSION == 6
-            streamInput.setEncoding(QStringConverter::Utf8);
-#else
-            streamOutput.setCodec("UTF-8");
-#endif
-
-            while (trBeg == false) {
-                QString line;
-                line = streamInput.readLine();
-
-                if (line.length() > 0) {
-                    if (line.indexOf("OK") == 0 || line.indexOf("Ok") == 0) { // beg of translations detected
-                        trBeg = true;
-                        break;
-                    } else {
-                        streamOutput << line << "\r\n";
-                    }
-                }
-            }
-
-            if (trBeg == true) {
-                for (int i = 0; engText[i] != ""; i++) {
-                    QString ll = translate(i);
-
-                    if (ll.length() > 0) {
-                        ll.replace( "\n", "\\r\\n");
-                        ll.replace( "\n", "\\n");
-                        ll.replace( "\t", "\\t");
-                        ll.replace( "/", "\\\\");
-                        ll.replace( "&", "&amp;");
-                        ll.replace( ">", "&gt;");
-                        ll.replace( "<", "&lt;");
-#if USE_QT_VERSION == 6
-                        streamOutput << QString().asprintf("t%03d=", i) << ll << "\r\n";
-#else
-                        streamOutput << QString().sprintf("t%03d=", i) << ll << "\r\n";
-#endif
-                    }
-                }
-            }
-        } else {
-            qDebug() << "cannot open" <<  langTrFile.fileName();
-        }
-
-        langTrFile.close();
-        fLang.close();
-    }
-}
-
-
 bool HTTraQt::getLangTable()
 {
-    QString lang = currentLang;
-    QString fileLang = "";
-
-    for (QStringList::Iterator iLang = langFiles.begin(); iLang != langFiles.end(); iLang++) {
-        if ((*iLang).contains(":" + lang) > 0) {
-            fileLang = *iLang;
-            fileLang.remove(":" + lang);
-            break;
-        }
-    }
-
-    if (fileLang == "") {
-        return (false);
-    }
-
-    if (QFile::exists(langDir + fileLang) == false) {
-        MessageBox::exec(this, translate(_ERROR), "Language file not exists!\n\n"
-                         + langDir + "\n\n" + fileLang, QMessageBox::Warning);
-
-        return (false);
-    }
+    const int at = findCatalog(catalogs, currentLang);
 
     // A failed load leaves the English texts.
     selectedLang = "en";
 
-    if (loadTranslation(langDir + fileLang) == false) {
+    if (at < 0 || !loadTranslation(catalogs[at].engineFile, catalogs[at].utfFile)) {
         return false;
     }
 
-    for (QAction *a : actLangSelect) {
-        if (a->text() == lang) {
-            selectedLang = a->data().toString();
-            break;
-        }
-    }
-
+    selectedLang = catalogs[at].iso;
     return true;
 }
 

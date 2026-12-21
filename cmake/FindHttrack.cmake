@@ -8,6 +8,7 @@ IF(HTTRACK_FOUND)
     ADD_LIBRARY(Httrack::httrack ALIAS PkgConfig::HTTRACK)
     SET(HTTRACK_INCLUDES_DIR "${HTTRACK_INCLUDEDIR}/httrack/")
     PKG_GET_VARIABLE(HTTRACK_PC_HTMLDIR libhttrack htmldir)
+    PKG_GET_VARIABLE(HTTRACK_PC_LANGDIR libhttrack langdir)
 ELSE()
     # Fallback for a libhttrack without a .pc file. Headers and library come from one prefix.
     FIND_PATH(HTTRACK_INCLUDE_ROOT httrack/httrack-library.h
@@ -36,6 +37,16 @@ ELSEIF(HTTRACK_PC_HTMLDIR)
     SET(HTTRACK_HTMLDIR "${HTTRACK_PC_HTMLDIR}")
 ELSE()
     SET(HTTRACK_HTMLDIR "${HTTRACK_PREFIX}/share/doc/httrack/html")
+ENDIF()
+
+# The engine's language catalogs, found the same way.
+SET(HTTRAQT_LANGDIR "" CACHE PATH "Folder of the engine's language catalogs, if not the one libhttrack gives")
+IF(HTTRAQT_LANGDIR)
+    SET(HTTRACK_LANGDIR "${HTTRAQT_LANGDIR}")
+ELSEIF(HTTRACK_PC_LANGDIR)
+    SET(HTTRACK_LANGDIR "${HTTRACK_PC_LANGDIR}")
+ELSE()
+    SET(HTTRACK_LANGDIR "${HTTRACK_PREFIX}/share/httrack/lang")
 ENDIF()
 
 # httrack's CI greps this line to check which headers were used.

@@ -33,6 +33,15 @@ QStringList helpRoots(const QString &appDir)
     return roots;
 }
 
+QStringList langRoots(const QString &appDir)
+{
+    QStringList roots = QStringList() << appDir + "/../Resources/engine-lang";
+#ifdef HTTRAQT_ENGINE_LANGDIR
+    roots << HTTRAQT_ENGINE_LANGDIR;
+#endif
+    return roots;
+}
+
 QUrl helpUrl(const QStringList &roots, const QString &page)
 {
     const int hash = page.indexOf('#');
