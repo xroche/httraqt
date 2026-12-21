@@ -326,7 +326,7 @@ ADD_EXECUTABLE(${CMAKE_PROJECT_NAME}
 )
 
 IF(APPLE)
-    # HTTraQt.app carries lang/ and the engine help in Contents/Resources, where resourceRoots() and helpRoots() look first.
+    # HTTraQt.app carries the engine help and catalogs in Contents/Resources, where helpRoots() and langRoots() look first.
     SET(ICONSET "${CMAKE_CURRENT_BINARY_DIR}/HTTraQt.iconset")
     SET(ICNS "${CMAKE_CURRENT_BINARY_DIR}/HTTraQt.icns")
     SET(PNG32 "${PROJECT_SOURCE_DIR}/icons/hicolor/32x32/apps/httraqt.png")
@@ -350,8 +350,6 @@ IF(APPLE)
         MACOSX_BUNDLE_SHORT_VERSION_STRING "${HTTRAQT_VERSION}"
         MACOSX_BUNDLE_BUNDLE_VERSION "${HTTRAQT_VERSION}")
 
-    ADD_CUSTOM_COMMAND(TARGET ${CMAKE_PROJECT_NAME} POST_BUILD
-        COMMAND ${CMAKE_COMMAND} -E copy_directory "${PROJECT_SOURCE_DIR}/lang" "$<TARGET_BUNDLE_CONTENT_DIR:${CMAKE_PROJECT_NAME}>/Resources/lang")
     # Help opens from the engine's pages, so the app carries a copy of them.
     IF(EXISTS "${HTTRACK_HTMLDIR}/index.html")
         ADD_CUSTOM_COMMAND(TARGET ${CMAKE_PROJECT_NAME} POST_BUILD
@@ -363,7 +361,7 @@ IF(APPLE)
         ADD_CUSTOM_COMMAND(TARGET ${CMAKE_PROJECT_NAME} POST_BUILD
             COMMAND ${CMAKE_COMMAND} -E copy_directory "${HTTRACK_LANGDIR}" "$<TARGET_BUNDLE_CONTENT_DIR:${CMAKE_PROJECT_NAME}>/Resources/engine-lang")
     ELSE()
-        MESSAGE(WARNING "No engine catalogs in ${HTTRACK_LANGDIR}: the app uses its own lang/ files")
+        MESSAGE(WARNING "No engine catalogs in ${HTTRACK_LANGDIR}: the app is in English only")
     ENDIF()
 ENDIF()
 
