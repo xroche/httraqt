@@ -198,12 +198,14 @@ jobs:
             kill "$pid" || true
           }
           mv "$INST" "$INST.hidden"
-          # Control: without Resources/lang the app must log the warning the next step greps for.
+          # Control: without its catalogs the app must log the warning the next step greps for.
           mv "$app/Contents/Resources/lang" "$RUNNER_TEMP/lang.hidden"
+          mv "$app/Contents/Resources/engine-lang" "$RUNNER_TEMP/engine-lang.hidden"
           run_app 5 "$RUNNER_TEMP/app-nolang.log"
           mv "$RUNNER_TEMP/lang.hidden" "$app/Contents/Resources/lang"
-          grep -F "no lang/ folder" "$RUNNER_TEMP/app-nolang.log" \
-            || { cat "$RUNNER_TEMP/app-nolang.log"; echo "::error::the missing lang/ warning did not reach the log"; exit 1; }
+          mv "$RUNNER_TEMP/engine-lang.hidden" "$app/Contents/Resources/engine-lang"
+          grep -F "no language catalog found" "$RUNNER_TEMP/app-nolang.log" \
+            || { cat "$RUNNER_TEMP/app-nolang.log"; echo "::error::the missing catalogs warning did not reach the log"; exit 1; }
           run_app 10 "$RUNNER_TEMP/app.log"
 
       - name: Check the app used only its own libraries and resources
@@ -216,8 +218,10 @@ jobs:
             echo "::error::a library was loaded from outside the bundle"
             exit 1
           fi
-          if grep -F "no lang/ folder" "$log"; then
-            echo "::error::the app did not find Resources/lang"
+          test -f "$RUNNER_TEMP/bld/HTTraQt.app/Contents/Resources/engine-lang/English.txt" \
+            || { echo "::error::the app carries no engine catalogs"; exit 1; }
+          if grep -F "no language catalog found" "$log"; then
+            echo "::error::the app did not find its catalogs"
             exit 1
           fi
 
