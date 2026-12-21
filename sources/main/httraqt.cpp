@@ -1359,16 +1359,16 @@ void HTTraQt::checkUpdates()
 }
 
 
-// zeige hilfe
 void HTTraQt::contens()
 {
-    QDesktopServices::openUrl(QUrl::fromLocalFile(qPrintable( helpDir + "/index.html")));
+    QDesktopServices::openUrl(helpUrl(helpDirs, "index.html"));
 }
 
 
 void HTTraQt::stepByStep()
 {
-    QDesktopServices::openUrl(QUrl::fromLocalFile(qPrintable( helpDir + "/step.html")));
+    // HTTraQt copies WinHTTrack, so the guide shows its text.
+    QDesktopServices::openUrl(helpUrl(helpDirs, "guide.html#win"));
 }
 
 
@@ -1636,7 +1636,7 @@ void HTTraQt::readGUISettings()
     }
 
     const QStringList roots = resourceRoots(currentAppDir);
-    helpDir = findResourceDir(roots, "help");
+    helpDirs = helpRoots(currentAppDir);
     langDir = findResourceDir(roots, "lang");
 }
 

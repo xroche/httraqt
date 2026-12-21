@@ -187,6 +187,11 @@ ELSE()
     ENDIF()
 ENDIF()
 
+# Escaped, because the path becomes a C string.
+STRING(REPLACE "\\" "\\\\" HTTRAQT_HTMLDIR_C "${HTTRACK_HTMLDIR}")
+STRING(REPLACE "\"" "\\\"" HTTRAQT_HTMLDIR_C "${HTTRAQT_HTMLDIR_C}")
+ADD_COMPILE_DEFINITIONS(HTTRAQT_ENGINE_HTMLDIR="${HTTRAQT_HTMLDIR_C}")
+
 IF(HTTRAQT_HAVE_BUNDLES)
     ADD_DEFINITIONS(-DHTTRAQT_HAVE_BUNDLES)
 ENDIF()
@@ -318,7 +323,7 @@ ADD_EXECUTABLE(${CMAKE_PROJECT_NAME}
 )
 
 IF(APPLE)
-    # HTTraQt.app carries lang/ and help/ in Contents/Resources, where resourceRoots() looks first.
+    # HTTraQt.app carries lang/ and the engine help in Contents/Resources, where resourceRoots() and helpRoots() look first.
     SET(ICONSET "${CMAKE_CURRENT_BINARY_DIR}/HTTraQt.iconset")
     SET(ICNS "${CMAKE_CURRENT_BINARY_DIR}/HTTraQt.icns")
     SET(PNG32 "${PROJECT_SOURCE_DIR}/icons/hicolor/32x32/apps/httraqt.png")
@@ -343,8 +348,14 @@ IF(APPLE)
         MACOSX_BUNDLE_BUNDLE_VERSION "${HTTRAQT_VERSION}")
 
     ADD_CUSTOM_COMMAND(TARGET ${CMAKE_PROJECT_NAME} POST_BUILD
-        COMMAND ${CMAKE_COMMAND} -E copy_directory "${PROJECT_SOURCE_DIR}/lang" "$<TARGET_BUNDLE_CONTENT_DIR:${CMAKE_PROJECT_NAME}>/Resources/lang"
-        COMMAND ${CMAKE_COMMAND} -E copy_directory "${PROJECT_SOURCE_DIR}/help" "$<TARGET_BUNDLE_CONTENT_DIR:${CMAKE_PROJECT_NAME}>/Resources/help")
+        COMMAND ${CMAKE_COMMAND} -E copy_directory "${PROJECT_SOURCE_DIR}/lang" "$<TARGET_BUNDLE_CONTENT_DIR:${CMAKE_PROJECT_NAME}>/Resources/lang")
+    # Help opens from the engine's pages, so the app carries a copy of them.
+    IF(EXISTS "${HTTRACK_HTMLDIR}/index.html")
+        ADD_CUSTOM_COMMAND(TARGET ${CMAKE_PROJECT_NAME} POST_BUILD
+            COMMAND ${CMAKE_COMMAND} -E copy_directory "${HTTRACK_HTMLDIR}" "$<TARGET_BUNDLE_CONTENT_DIR:${CMAKE_PROJECT_NAME}>/Resources/help")
+    ELSE()
+        MESSAGE(WARNING "No engine help pages in ${HTTRACK_HTMLDIR}: the app opens help on www.httrack.com")
+    ENDIF()
 ENDIF()
 
 

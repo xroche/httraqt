@@ -60,8 +60,8 @@ jobs:
           PKG_CONFIG_PATH="$INST/lib/pkgconfig" \
             cmake -S . -B "$RUNNER_TEMP/bld" -DHTTRAQT_SCREENSHOTS=ON
           cmake --build "$RUNNER_TEMP/bld" -j"$(nproc)" --target httraqt-shots
-          # The GUI looks for lang/ and help/ beside its binary.
-          ln -s "$GITHUB_WORKSPACE/lang" "$GITHUB_WORKSPACE/help" "$RUNNER_TEMP/bld/"
+          # The GUI looks for lang/ beside its binary.
+          ln -s "$GITHUB_WORKSPACE/lang" "$RUNNER_TEMP/bld/"
 
       # The host is on screen, so use www.example.com (reserved by RFC 2606).
       - name: Serve the demo site as www.example.com on port 80
