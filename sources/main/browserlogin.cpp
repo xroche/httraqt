@@ -3,6 +3,8 @@
 
 #include "includes/browserlogin.h"
 
+#include <QDesktopServices>
+#include <QHBoxLayout>
 #include <QLabel>
 #include <QLineEdit>
 #include <QPushButton>
@@ -20,7 +22,8 @@ static QString cookieKey(const QNetworkCookie &c)
 }
 
 BrowserLoginWindow::BrowserLoginWindow(const QUrl &start, const QString &title, const QString &doneText,
-                                       const QString &tlsMessage, const QString &crashMessage, QWidget *parent)
+                                       const QString &tlsMessage, const QString &crashMessage, const QString &helpText,
+                                       const QUrl &helpPage, QWidget *parent)
     : QDialog(parent), profile(nullptr), page(nullptr)
 {
     setWindowTitle(title);
@@ -36,13 +39,22 @@ BrowserLoginWindow::BrowserLoginWindow(const QUrl &start, const QString &title, 
     address->setReadOnly(true);
     status = new QLabel(this);
     status->setWordWrap(true);
+    QPushButton *helpButton = new QPushButton(helpText, this);
     doneButton = new QPushButton(doneText, this);
+    doneButton->setDefault(true);
 
     QVBoxLayout *layout = new QVBoxLayout(this);
     layout->addWidget(address);
     layout->addWidget(view, 1);
     layout->addWidget(status);
-    layout->addWidget(doneButton);
+    QHBoxLayout *buttons = new QHBoxLayout();
+    buttons->addWidget(helpButton);
+    buttons->addWidget(doneButton, 1);
+    layout->addLayout(buttons);
+
+    connect(helpButton, &QPushButton::clicked, this, [helpPage]() {
+        QDesktopServices::openUrl(helpPage);
+    });
 
     connect(doneButton, &QPushButton::clicked, this, [this]() {
         // Cookies arrive from the browser process on their own, so give the last ones a moment.

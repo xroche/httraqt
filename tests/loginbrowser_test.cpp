@@ -5,8 +5,11 @@
 
 #include <QApplication>
 #include <QDeadlineTimer>
+#include <QDesktopServices>
+#include <QPushButton>
 #include <QTcpServer>
 #include <QTcpSocket>
+#include <QTextBrowser>
 #include <cstdio>
 #include "browserlogin.h"
 
@@ -101,7 +104,8 @@ int main(int argc, char *argv[])
     });
 
     const QUrl start(QString("http://127.0.0.1:%1/login").arg(server.serverPort()));
-    BrowserLoginWindow win(start, "login", "Done", "tls", "crash", nullptr);
+    const QUrl help("httraqt-test:login.html#httraqt");
+    BrowserLoginWindow win(start, "login", "Done", "tls", "crash", "Help", help, nullptr);
     win.show();
 
     // A cold WebEngine start on a CI runner can take several seconds.
@@ -131,6 +135,31 @@ int main(int argc, char *argv[])
     expect(win.hostUrls().contains(cookieHost), "the cookie domain is among the hosts to log in to");
     expect(!sentUserAgent.isEmpty() && win.userAgent() == QString::fromUtf8(sentUserAgent),
            "the reported User-Agent is the one the browser sent");
+
+    // QTextBrowser::setSource is a slot taking a QUrl, so it records what Help opens.
+    QTextBrowser opened;
+    QDesktopServices::setUrlHandler("httraqt-test", &opened, "setSource");
+    QPushButton *helpButton = nullptr;
+    QPushButton *doneButton = nullptr;
+
+    for (QPushButton *b : win.findChildren<QPushButton *>()) {
+        if (b->text() == "Help") {
+            helpButton = b;
+        } else if (b->text() == "Done") {
+            doneButton = b;
+        }
+    }
+
+    expect(helpButton != nullptr, "the window has a Help button");
+
+    if (helpButton != nullptr) {
+        helpButton->click();
+    }
+
+    expect(opened.source() == help, "Help opens the page it was given");
+    expect(win.isVisible() && win.result() == 0, "Help leaves the login open");
+    expect(doneButton != nullptr && doneButton->isDefault(), "Enter still means Done");
+    QDesktopServices::unsetUrlHandler("httraqt-test");
 
     if (failures == 0) {
         std::printf("loginbrowser: all checks passed\n");
