@@ -17,7 +17,7 @@ struct ReloginRequest {
     QString bundle; ///< the bundle covering the host
     QString login;  ///< the bundle's login line, or "" for none
     QUrl open;      ///< where the login browser opens
-    QString start;  ///< the start address that names the bundle, without the bundle suffix
+    QString start;  ///< the start address that names the bundle, without its suffix, or "" for none
 };
 
 /// Should a challenge pause the crawl for a new login? Only a host with a bundle qualifies.

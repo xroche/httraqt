@@ -315,7 +315,7 @@ void HTTraQt::rewriteRelogin(const ReloginRequest &request, const LoginBundle &l
     }
 
     if (!r.note.isEmpty()) {
-        hts_log_print(global_opt, LOG_WARNING, "New login for bundle %s: %s", bundle.constData(),
+        hts_log_print(global_opt, LOG_NOTICE, "New login for bundle %s: %s", bundle.constData(),
                       r.note.toUtf8().constData());
     }
 

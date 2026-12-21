@@ -138,7 +138,7 @@ QString loginBundleDir(const QString &projectDir)
 
 #ifdef HTTRAQT_HAVE_BUNDLES
 /// Runs the engine's bundle writer on BUNDLE, into FOLDER unless DRYRUN. LOGIN is the login line, "" for none.
-/// NAME, when set, is the bundle to update in place.
+/// NAME, when set, is the bundle to merge into.
 static LoginBundleResult bundleRun(const LoginBundle &bundle, const QString &folder, bool dryRun,
                                    const QString &login = QString(), const QString &name = QString())
 {
@@ -255,6 +255,13 @@ QStringList loginWriteBundles(const QList<LoginBundle> &logins, const QString &d
 LoginBundleResult loginRewriteBundle(const LoginBundle &bundle, const QString &login, const QString &dir,
                                      const QString &name)
 {
+    // An empty name would let the engine name the file from the address.
+    if (name.isEmpty()) {
+        LoginBundleResult r;
+        r.error = "the bundle has no name";
+        return r;
+    }
+
     return bundleRun(bundle, dir, false, login, name);
 }
 #endif

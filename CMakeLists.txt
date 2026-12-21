@@ -217,7 +217,7 @@ int main() {
         ADD_DEFINITIONS(-DHTTRAQT_HAVE_RELOGIN)
         MESSAGE(STATUS "Re-login mid-crawl: on")
     ELSE()
-        MESSAGE(STATUS "Re-login mid-crawl: off, this libhttrack has no challenge target")
+        MESSAGE(STATUS "Re-login mid-crawl: off, this libhttrack is older than the challenge target")
     ENDIF()
 ENDIF()
 

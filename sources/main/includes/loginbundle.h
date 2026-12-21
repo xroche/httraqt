@@ -76,7 +76,8 @@ QStringList loginWriteBundles(const QList<LoginBundle> &logins, const QString &d
 #endif
 
 #ifdef HTTRAQT_HAVE_RELOGIN
-/// Updates bundle NAME in DIR with BUNDLE's login, keeping its scope. LOGIN is its login line ("" for none).
+/// Merges BUNDLE's login into bundle NAME in DIR. LOGIN replaces its login line, and "" keeps the old one.
+/// When the engine cannot merge, it writes the plain bundle and the result's note says why.
 /// Writes nothing and sets the error when the engine refuses it.
 LoginBundleResult loginRewriteBundle(const LoginBundle &bundle, const QString &login, const QString &dir,
                                      const QString &name);

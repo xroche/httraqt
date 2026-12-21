@@ -389,28 +389,43 @@ static void testRewrite()
     expect(text.contains("login https://www.example.com/signin") && !text.contains("next="),
            "the login line is written, without its query");
 
+    b.agent = "ThirdAgent/3.0";
     r = loginRewriteBundle(b, "", dir, "example.com");
-    expect(r.ok && bundleText(file).contains("login https://www.example.com/signin"),
+    text = bundleText(file);
+    expect(r.ok && text.contains("ThirdAgent/3.0") && text.contains("login https://www.example.com/signin"),
            "an empty login keeps the old login line");
 
-    // The name, not the address, picks the file.
-    r = loginRewriteBundle(b, "", dir, "fresh.example");
-    expect(r.ok && r.name == "fresh.example" && QFile::exists(dir + "/fresh.example.hts"), "the name picks the file");
-
+    // Each refusal must leave the folder byte for byte as it was.
+    const QByteArray before = bundleText(file);
+    const QStringList files = QDir(dir).entryList(QDir::Files);
     LoginBundle bad = b;
     bad.agent = "BadAgent/0";
     bad.url = "not a url";
     r = loginRewriteBundle(bad, "", dir, "example.com");
-    expect(!r.ok && !r.error.isEmpty(), "the engine's refusal is passed on");
-    bad.url.clear();
-    r = loginRewriteBundle(bad, "", dir, "example.com");
-    expect(!r.ok && !r.error.isEmpty(), "an empty address is refused");
-    r = loginRewriteBundle(b, "", dir, "../example.com");
-    expect(!r.ok && !r.error.isEmpty(), "a bad name is refused");
-    r = loginRewriteBundle(b, "https://user:pw@www.example.com/signin", dir, "example.com");
-    expect(!r.ok, "a login line with a password is refused");
-    expect(!bundleText(file).contains("BadAgent") && !bundleText(file).contains("user:pw"),
-           "a refused re-login writes nothing");
+    expect(!r.ok && !r.error.isEmpty() && r.name.isEmpty(), "the engine's refusal is passed on");
+    expect(bundleText(file) == before && QDir(dir).entryList(QDir::Files) == files, "a refused address writes nothing");
+    bad.url = b.url;
+    r = loginRewriteBundle(bad, "", dir, "../example.com");
+    expect(!r.ok && bundleText(file) == before && QDir(dir).entryList(QDir::Files) == files,
+           "a bad name is refused and writes nothing");
+    r = loginRewriteBundle(bad, "https://user:pw@www.example.com/signin", dir, "example.com");
+    expect(!r.ok && bundleText(file) == before && QDir(dir).entryList(QDir::Files) == files,
+           "a login line with a password is refused and writes nothing");
+    r = loginRewriteBundle(bad, "", dir, "");
+    expect(!r.ok && QDir(dir).entryList(QDir::Files) == files, "an empty name is refused and writes nothing");
+
+    // The name, not the address, picks the file.
+    r = loginRewriteBundle(bad, "", dir, "fresh.example");
+    expect(r.ok && r.name == "fresh.example" && bundleText(dir + "/fresh.example.hts").contains("BadAgent")
+           && bundleText(file) == before, "the name picks the file");
+
+    // A host such as localhost has no scope line, so the engine replaces the file and says why.
+    LoginBundle local;
+    local.url = "http://localhost:8080/";
+    local.paste = loginCookiesText({cookie("sid", "old", "localhost")});
+    expect(loginWriteBundles({local}, dir).isEmpty(), "write a localhost login");
+    r = loginRewriteBundle(local, "", dir, "localhost");
+    expect(r.ok && !r.note.isEmpty(), "the engine's note is passed on");
 }
 #endif
 
