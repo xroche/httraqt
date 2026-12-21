@@ -39,8 +39,9 @@ BrowserLoginWindow::BrowserLoginWindow(const QUrl &start, const QString &title, 
     address->setReadOnly(true);
     status = new QLabel(this);
     status->setWordWrap(true);
-    doneButton = new QPushButton(doneText, this);
     QPushButton *helpButton = new QPushButton(helpText, this);
+    doneButton = new QPushButton(doneText, this);
+    doneButton->setDefault(true);
 
     QVBoxLayout *layout = new QVBoxLayout(this);
     layout->addWidget(address);

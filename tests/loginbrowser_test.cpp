@@ -140,10 +140,13 @@ int main(int argc, char *argv[])
     QTextBrowser opened;
     QDesktopServices::setUrlHandler("httraqt-test", &opened, "setSource");
     QPushButton *helpButton = nullptr;
+    QPushButton *doneButton = nullptr;
 
     for (QPushButton *b : win.findChildren<QPushButton *>()) {
         if (b->text() == "Help") {
             helpButton = b;
+        } else if (b->text() == "Done") {
+            doneButton = b;
         }
     }
 
@@ -154,6 +157,8 @@ int main(int argc, char *argv[])
     }
 
     expect(opened.source() == help, "Help opens the page it was given");
+    expect(win.isVisible() && win.result() == 0, "Help leaves the login open");
+    expect(doneButton != nullptr && doneButton->isDefault(), "Enter still means Done");
     QDesktopServices::unsetUrlHandler("httraqt-test");
 
     if (failures == 0) {
