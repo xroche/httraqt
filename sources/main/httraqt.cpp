@@ -61,7 +61,6 @@
 #include "includes/ProgressTab.h"
 #include "includes/FinalTab.h"
 #include "includes/stoprequest.h"
-#include "includes/sessionend.h"
 #include "includes/addurls.h"
 #include "includes/mirrorend.h"
 #include "includes/resourcedirs.h"
@@ -460,6 +459,7 @@ void HTTraQt::launch()
 
     termine = 0;
     termine_requested = 0;
+    soft_term_requested = 0;
 
     // Only the GUI thread creates and frees global_opt, so its timers never see a freed one.
     hts_init();
@@ -588,7 +588,7 @@ HTTraQt::HTTraQt(QWidget* parent, Qt::WindowFlags flags)
 
     // A log-off or shutdown stops the mirror, so that the engine marks it as interrupted.
     connect(qApp, &QGuiApplication::commitDataRequest, this, [this](QSessionManager &) {
-        if (sessionEndStops(global_opt, termine != 0, soft_term_requested)) {
+        if (mirrorStoppable(global_opt, termine != 0, soft_term_requested != 0)) {
             onStopAll();
         }
     });
@@ -1271,17 +1271,20 @@ void HTTraQt::addDroppedUrls(const QStringList &urls)
         return;
     }
 
-    addUrlsToMirror(this, [this]() {
-        return (termine || soft_term_requested) ? NULL : global_opt;
-    }, urls, [this]() {
+    auto liveOpt = [this]() {
+        return mirrorStoppable(global_opt, termine != 0, soft_term_requested != 0) ? global_opt : NULL;
+    };
+    auto resume = [this]() {
         reloginQueue.setUserPause(false);
-    }, [this](AddUrlsResult res) {
+    };
+    auto done = [this](AddUrlsResult res) {
         reloginQueue.setUserPause(pauseOptAct->isChecked());
 
         if (res != AddUrlsResult::Added) {
             MessageBox::exec(this, translate(_WARNING), translate(_ADDURLFAIL), QMessageBox::Warning);
         }
-    });
+    };
+    addUrlsToMirror(this, liveOpt, urls, resume, done);
 }
 
 

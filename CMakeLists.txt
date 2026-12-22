@@ -311,10 +311,7 @@ ADD_EXECUTABLE(stoprequest_test tests/stoprequest_test.cpp ${CMAKE_CURRENT_SOURC
 TARGET_LINK_LIBRARIES(stoprequest_test Httrack::httrack)
 ADD_TEST(NAME stoprequest COMMAND stoprequest_test)
 SET_TESTS_PROPERTIES(stoprequest PROPERTIES SKIP_RETURN_CODE 77)
-
-ADD_EXECUTABLE(sessionend_test tests/sessionend_test.cpp ${CMAKE_CURRENT_SOURCE_DIR}/sources/main/sessionend.cpp ${CMAKE_CURRENT_SOURCE_DIR}/sources/main/stoprequest.cpp)
-TARGET_LINK_LIBRARIES(sessionend_test Httrack::httrack)
-ADD_TEST(NAME sessionend COMMAND sessionend_test)
+SET_TESTS_PROPERTIES(limitfield PROPERTIES ENVIRONMENT QT_QPA_PLATFORM=offscreen)
 
 ADD_EXECUTABLE(droppedurls_test tests/droppedurls_test.cpp ${CMAKE_CURRENT_SOURCE_DIR}/sources/main/droppedurls.cpp)
 TARGET_LINK_LIBRARIES(droppedurls_test Qt6::Gui)
@@ -324,7 +321,6 @@ SET_TESTS_PROPERTIES(droppedurls PROPERTIES ENVIRONMENT QT_QPA_PLATFORM=offscree
 ADD_EXECUTABLE(addurls_test tests/addurls_test.cpp ${CMAKE_CURRENT_SOURCE_DIR}/sources/main/addurls.cpp)
 TARGET_LINK_LIBRARIES(addurls_test Qt6::Core Httrack::httrack)
 ADD_TEST(NAME addurls COMMAND addurls_test)
-SET_TESTS_PROPERTIES(limitfield PROPERTIES ENVIRONMENT QT_QPA_PLATFORM=offscreen)
 
 ADD_EXECUTABLE(cookiesjar_test tests/cookiesjar_test.cpp ${CMAKE_CURRENT_SOURCE_DIR}/sources/main/cookiesjar.cpp)
 TARGET_LINK_LIBRARIES(cookiesjar_test Qt6::Core)

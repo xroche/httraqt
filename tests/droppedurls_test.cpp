@@ -20,6 +20,28 @@ static void expect(const QStringList &got, const QStringList &want, const char *
     }
 }
 
+// Counts the drag events that get past the filters installed after it, as the widget would.
+class Widget : public QObject
+{
+    public:
+        int seen = 0;
+    protected:
+        bool eventFilter(QObject *, QEvent *e) override
+        {
+            seen += e->type() == QEvent::DragEnter || e->type() == QEvent::Drop;
+            return false;
+        }
+};
+
+// Sends a drag entering TARGET with MIME, and returns whether a filter accepted it.
+static bool enter(QObject *target, QMimeData *mime)
+{
+    QDragEnterEvent e(QPoint(1, 1), Qt::CopyAction, mime, Qt::LeftButton, Qt::NoModifier);
+    e.setAccepted(false);
+    QCoreApplication::sendEvent(target, &e);
+    return e.isAccepted();
+}
+
 // Sends a drop of MIME to TARGET, and returns whether a filter took it.
 static bool drop(QObject *target, QMimeData *mime)
 {
@@ -39,7 +61,7 @@ int main(int argc, char **argv)
     {
         QFile f(shortcut);
         f.open(QIODevice::WriteOnly);
-        f.write("[InternetShortcut]\r\nIDList=\r\nURL=https://example.com/x?y=1\r\n");
+        f.write("[InternetShortcut]\r\nIDList=\r\nURL= https://example.com/x?y=1 \r\n");
     }
     const QString empty = dir.path() + "/empty.url";
     QFile(empty).open(QIODevice::WriteOnly);
@@ -55,35 +77,47 @@ int main(int argc, char **argv)
     }, "files and links");
 
     QMimeData text;
-    text.setText(" www.a.com \r\n \t \r\nb.org\n");
-    expect(droppedUrls(&text), {"www.a.com", "b.org"}, "text lines");
+    text.setText(" www.a.com \r\n \t \rb.org c.net\n");
+    expect(droppedUrls(&text), {"www.a.com", "b.org", "c.net"}, "text words");
     expect(droppedUrls(nullptr), {}, "no data");
+    QMimeData useless;
+    useless.setUrls({QUrl::fromLocalFile(empty)});
+
 
     QObject target;
+    Widget widget;
+    target.installEventFilter(&widget);
     QStringList got;
-    UrlDropFilter *urlsOnly = new UrlDropFilter(&target, true, [&got](const QStringList & u) {
+    UrlDropFilter *urlsOnly = new UrlDropFilter(&target, UrlDropFilter::FilesAndLinks, [&got](const QStringList & u) {
         got = u;
     });
     target.installEventFilter(urlsOnly);
 
-    if (drop(&target, &text) || !got.isEmpty()) {
-        std::printf("FAIL: a text drop is left to the widget\n");
+    if (enter(&target, &text) || drop(&target, &text) || !got.isEmpty() || widget.seen != 2) {
+        std::printf("FAIL: a text drag is left to the widget\n");
         failures++;
     }
 
-    if (!drop(&target, &files) || got.size() != 3) {
-        std::printf("FAIL: a file drop is taken\n");
+    widget.seen = 0;
+
+    if (!enter(&target, &files) || !drop(&target, &files) || got != droppedUrls(&files) || widget.seen != 0) {
+        std::printf("FAIL: a file drag is taken, and the widget does not see it\n");
+        failures++;
+    }
+
+    if (enter(&target, &useless) || drop(&target, &useless)) {
+        std::printf("FAIL: a drag with no usable address is not taken\n");
         failures++;
     }
 
     target.removeEventFilter(urlsOnly);
-    UrlDropFilter any(&target, false, [&got](const QStringList & u) {
+    UrlDropFilter any(&target, UrlDropFilter::FilesLinksAndText, [&got](const QStringList & u) {
         got = u;
     });
     target.installEventFilter(&any);
     got.clear();
 
-    if (!drop(&target, &text) || got != QStringList({"www.a.com", "b.org"})) {
+    if (!drop(&target, &text) || got != droppedUrls(&text)) {
         std::printf("FAIL: a text drop is taken without urlsOnly\n");
         failures++;
     }
@@ -93,7 +127,7 @@ int main(int argc, char **argv)
     };
     got.clear();
 
-    if (drop(&target, &files) || !got.isEmpty()) {
+    if (enter(&target, &files) || drop(&target, &files) || !got.isEmpty()) {
         std::printf("FAIL: a disabled filter takes nothing\n");
         failures++;
     }

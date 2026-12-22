@@ -60,8 +60,8 @@ OptionsTab::OptionsTab(QWidget *parent, Qt::WindowFlags fl)
     connect(comboAction, SIGNAL(activated(int)), this, SLOT(showHelp()));
     connect(textEdit, SIGNAL(textChanged ()), this, SLOT(removeSpaceLines()));
 
-    // A dropped file becomes a file:// URL. QTextEdit already takes dropped text.
-    textEdit->viewport()->installEventFilter(new UrlDropFilter(textEdit, true, [this](const QStringList & urls) {
+    // QTextEdit already takes dropped text.
+    textEdit->viewport()->installEventFilter(new UrlDropFilter(textEdit, UrlDropFilter::FilesAndLinks, [this](const QStringList & urls) {
         QString st = textEdit->toPlainText();
 
         if (!st.isEmpty() && !st.endsWith('\n')) {

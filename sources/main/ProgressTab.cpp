@@ -58,6 +58,7 @@ extern int hts_is_exiting(httrackp *opt);
 #include "includes/httraqt.h"
 #include "includes/ProgressTab.h"
 #include "includes/droppedurls.h"
+#include "includes/stoprequest.h"
 
 
 ProgressTab::ProgressTab(QWidget *parent, Qt::WindowFlags fl)
@@ -73,15 +74,14 @@ ProgressTab::ProgressTab(QWidget *parent, Qt::WindowFlags fl)
     progressSheet->setRowCount(NStatsBuffer);
     logView->setMaximumBlockCount(EngineLog::capacity);
 
-    // URLs dropped on a running mirror are added to it.
-    UrlDropFilter *drop = new UrlDropFilter(this, false, [this](const QStringList & urls) {
-        // Asked after the drop returns, so the drag source is not held by the question.
+    UrlDropFilter *drop = new UrlDropFilter(this, UrlDropFilter::FilesLinksAndText, [this](const QStringList & urls) {
+        // Ask after the drop returns, so the question does not block the drag source.
         QTimer::singleShot(0, this->parent, [p = this->parent, urls]() {
             p->addDroppedUrls(urls);
         });
     });
     drop->enabled = [this]() {
-        return this->parent->global_opt != NULL && !this->parent->termine && !this->parent->soft_term_requested;
+        return mirrorStoppable(this->parent->global_opt, this->parent->termine != 0, this->parent->soft_term_requested != 0);
     };
     installEventFilter(drop);
     setAcceptDrops(true);

@@ -8,7 +8,7 @@
 #include <QUrl>
 #include "droppedurls.h"
 
-// The URL= line of an [InternetShortcut] file, or "" when it has none.
+// Returns the URL= value of a .url file, or "" if none.
 static QString shortcutTarget(const QString &path)
 {
     QFile f(path);
@@ -17,7 +17,7 @@ static QString shortcutTarget(const QString &path)
         return QString();
     }
 
-    // A shortcut is a few lines, so a large file is not one.
+    // A shortcut is short, so read only 64 lines.
     for (int i = 0; i < 64 && !f.atEnd(); i++) {
         const QString line = QString::fromUtf8(f.readLine(4096)).trimmed();
 
@@ -51,24 +51,21 @@ QStringList droppedUrls(const QMimeData *mime)
     }
 
     if (mime->hasText()) {
-        for (const QString &l : mime->text().split(QRegularExpression("[\r\n]"), Qt::SkipEmptyParts)) {
-            if (!l.trimmed().isEmpty()) {
-                res << l.trimmed();
-            }
-        }
+        // The engine splits the address list on blanks too.
+        res = mime->text().split(QRegularExpression("\\s+"), Qt::SkipEmptyParts);
     }
 
     return res;
 }
 
-UrlDropFilter::UrlDropFilter(QObject *parent, bool urlsOnly, std::function<void(const QStringList &)> onDrop)
-    : QObject(parent), urlsOnly(urlsOnly), onDrop(std::move(onDrop))
+UrlDropFilter::UrlDropFilter(QObject *parent, Accepts accepts, std::function<void(const QStringList &)> onDrop)
+    : QObject(parent), accepts(accepts), onDrop(std::move(onDrop))
 {
 }
 
 bool UrlDropFilter::takes(const QMimeData *mime) const
 {
-    if (mime == NULL || (urlsOnly && !mime->hasUrls()) || (enabled && !enabled())) {
+    if (mime == NULL || (accepts == FilesAndLinks && !mime->hasUrls()) || (enabled && !enabled())) {
         return false;
     }
 

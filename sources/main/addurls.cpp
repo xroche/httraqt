@@ -25,13 +25,14 @@ static bool queueUrls(httrackp *opt, const QStringList &urls)
     return hts_addurl(opt, list.data()) != 0;
 }
 
-void addUrlsToMirror(QObject *ctx, std::function<httrackp*()> opt, const QStringList &urls,
+void addUrlsToMirror(QObject *ctx, std::function<httrackp*()> liveOpt, const QStringList &urls,
                      const std::function<void()> &resume, std::function<void(AddUrlsResult)> done,
                      int tries, int intervalMs)
 {
-    httrackp *const o = opt();
+    httrackp *const o = liveOpt();
 
-    if (o == NULL || urls.isEmpty() || !queueUrls(o, urls)) {
+    // A timeout withdraws the whole pending list, so a second add must not join a first one.
+    if (o == NULL || hts_addurl(o, NULL) || !queueUrls(o, urls)) {
         done(AddUrlsResult::Refused);
         return;
     }
@@ -41,8 +42,8 @@ void addUrlsToMirror(QObject *ctx, std::function<httrackp*()> opt, const QString
     QTimer *timer = new QTimer(ctx);
     auto left = std::make_shared<int>(tries);
     timer->setInterval(intervalMs);
-    QObject::connect(timer, &QTimer::timeout, ctx, [timer, opt, done, left]() {
-        httrackp *const o = opt();
+    QObject::connect(timer, &QTimer::timeout, ctx, [timer, liveOpt, done, left]() {
+        httrackp *const o = liveOpt();
         AddUrlsResult res;
 
         if (o == NULL) {
