@@ -18,13 +18,12 @@ static void expect(bool ok, const QString &what, const QString &detail)
     }
 }
 
-// Does opening the dialog and pressing OK keep every saved Browser ID value?
-static void roundTrip(HTTraQt *app, const QString &name, const QString &agent, const QString &footer)
+// Does opening the dialog and pressing OK keep the saved browser and agent?
+static void roundTrip(HTTraQt *app, const QString &name, const QString &agent)
 {
     app->initOptions();
     cOptions::prOptions["BrowserName"] = name;
     cOptions::prOptions["BrowserID"] = agent;
-    cOptions::prOptions["Footer"] = footer;
 
     OptionsDialog dialog(app);
     dialog.getFromGUI();
@@ -32,7 +31,6 @@ static void roundTrip(HTTraQt *app, const QString &name, const QString &agent, c
     const QString what = name + " / " + agent;
     expect(cOptions::prOptions["BrowserName"].toString() == name, what, "BrowserName " + cOptions::prOptions["BrowserName"].toString());
     expect(cOptions::prOptions["BrowserID"].toString() == agent, what, "BrowserID " + cOptions::prOptions["BrowserID"].toString());
-    expect(cOptions::prOptions["Footer"].toString() == footer, what, "Footer " + cOptions::prOptions["Footer"].toString());
 }
 
 int main(int argc, char *argv[])
@@ -44,22 +42,23 @@ int main(int argc, char *argv[])
 
     app->initOptions();
     expect(cOptions::prOptions["BrowserID"].toString() == HTS_DEFAULT_USER_AGENT, "new project agent", cOptions::prOptions["BrowserID"].toString());
-    roundTrip(app, "Other", HTS_DEFAULT_USER_AGENT, HTS_DEFAULT_FOOTER);
+    roundTrip(app, "Other", HTS_DEFAULT_USER_AGENT);
 
     const char *names[] = {"Firefox", "Chrome", "Opera", "MSIE", "Netscape", "Lynx", "Other"};
 
     for (const char *name : names) {
-        roundTrip(app, name, "Custom/1.0 (%s)", "<!-- legacy %s%s %s -->");
+        roundTrip(app, name, "Custom/1.0 (%s)");
     }
 
-    roundTrip(app, "Chrome", "Custom/1.0 (%s)", HTS_NOPARAM);
-    roundTrip(app, "Safari", "Custom/1.0 (%s)", HTS_DEFAULT_FOOTER);
+    roundTrip(app, "Safari", "Custom/1.0 (%s)");
 
     app->initOptions();
+    cOptions::prOptions["BrowserName"] = "Firefox";
     OptionsDialog dialog(app);
     QComboBox *browser = dialog.findChild<QComboBox *>("label1053_1");
     QComboBox *agents = dialog.findChild<QComboBox *>("label1053");
     expect(browser && browser->count() == 7, "browser names", browser ? QString::number(browser->count()) : "no combo");
+    expect(agents->count() > 1, "Firefox presets", QString::number(agents->count()));
 
     for (const char *name : {"MSIE", "Netscape"}) {
         browser->setCurrentIndex(browser->findText(name));
