@@ -137,73 +137,73 @@ void optionsFlow::editingFinished()
 
 void optionsFlow::initTextPoints()
 {
-    *opts << (trWidgets) {
+    *opts << trWidgets {
         flowForm::label1201_2, _NR_CONN, "", LABEL,  0
     };
-    *opts << (trWidgets) {
+    *opts << trWidgets {
         flowForm::label1290, _TIMEOUTS, "", LABEL,  0
     };
-    *opts << (trWidgets) {
+    *opts << trWidgets {
         flowForm::label1203, _RETRIES, "", LABEL,  0
     };
-    *opts << (trWidgets) {
+    *opts << trWidgets {
         flowForm::label1202_2, _MIN_RATE, "", LABEL,  0
     };
-    *opts << (trWidgets) {
+    *opts << trWidgets {
         flowForm::label1055, -1, "RateOut", EDITLINE,  0
     };
-    *opts << (trWidgets) {
+    *opts << trWidgets {
         flowForm::labelConn, -1, "Sockets", COMBOBOX,  0
     };
-    *opts << (trWidgets) {
+    *opts << trWidgets {
         flowForm::labelTimeout, -1, "TimeOut", COMBOBOX,  0
     };
-    *opts << (trWidgets) {
+    *opts << trWidgets {
         flowForm::labelRetries, -1, "Retry", COMBOBOX,  0
     };
-    *opts << (trWidgets) {
+    *opts << trWidgets {
         flowForm::label1033, _KEEP_ALIVE, "KeepAlive", CHECKBOX, 0
     };
-    *opts << (trWidgets) {
+    *opts << trWidgets {
         flowForm::label1031_2, _CANCEL_TIMEOUT, "RemoveTimeout", CHECKBOX, 0
     };
-    *opts << (trWidgets) {
+    *opts << trWidgets {
         flowForm::label1032, _CANCEL_SLOW, "RemoveRateout", CHECKBOX, 0
     };
-    *opts << (trWidgets) {
+    *opts << trWidgets {
         flowForm::checkCheckCert, _CHECK_CERT, "CheckCert", CHECKBOX, 0
     };
-    *opts << (trWidgets) {
+    *opts << trWidgets {
         flowForm::checkNoCompression, _NO_COMPRESSION, "NoCompression", CHECKBOX, 0
     };
-    *opts << (trWidgets) {
+    *opts << trWidgets {
         flowForm::labelIPVersion, _IP_VERSION, "", LABEL, 0
     };
-    *opts << (trWidgets) {
+    *opts << trWidgets {
         flowForm::comboIPVersion, -1, "IPVersion", COMBOBOX, 0
     };
-    *opts << (trWidgets) {
+    *opts << trWidgets {
         flowForm::labelMptcp, _MPTCP, "", LABEL, 0
     };
-    *opts << (trWidgets) {
+    *opts << trWidgets {
         flowForm::comboMptcp, -1, "Mptcp", COMBOBOX, 0
     };
-    *opts << (trWidgets) {
+    *opts << trWidgets {
         flowForm::labelBind, _BIND, "", LABEL, 0
     };
-    *opts << (trWidgets) {
+    *opts << trWidgets {
         flowForm::editBind, -1, "BindAddress", EDITLINE, ""
     };
-    *opts << (trWidgets) {
+    *opts << trWidgets {
         flowForm::labelPauseFiles, _PAUSE_FILES, "", LABEL, 0
     };
-    *opts << (trWidgets) {
+    *opts << trWidgets {
         flowForm::editPauseFiles, -1, "PauseFiles", EDITLINE, ""
     };
-    *opts << (trWidgets) {
+    *opts << trWidgets {
         flowForm::labelMaxRetryAfter, _MAX_RETRY_AFTER, "", LABEL, 0
     };
-    *opts << (trWidgets) {
+    *opts << trWidgets {
         flowForm::editMaxRetryAfter, -1, "MaxRetryAfter", EDITLINE, ""
     };
 }

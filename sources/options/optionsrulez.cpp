@@ -66,34 +66,34 @@ optionsRulez::~optionsRulez()
 
 void optionsRulez::initTextPoints()
 {
-    *opts << (trWidgets) {
+    *opts << trWidgets {
         rulezForm::labelHelp, _USE_WILDCARDS, "", LABEL,  0
     };
-    *opts << (trWidgets) {
+    *opts << trWidgets {
         rulezForm::textLabel1, _CRITERION, "", LABEL,  0
     };
-    *opts << (trWidgets) {
+    *opts << trWidgets {
         rulezForm::textLabel2, _STRING, "", LABEL,  0
     };
-    *opts << (trWidgets) {
+    *opts << trWidgets {
         rulezForm::labelExt, _TIP_GIF, "", LABEL,  0
     };
-    *opts << (trWidgets) {
+    *opts << trWidgets {
         rulezForm::scanList, -1, "WildCardFilters", TEXTEDIT,  ""
     };
-    *opts << (trWidgets) {
+    *opts << trWidgets {
         rulezForm::groupAddScan, _ADD_SCAN_RULE, "", GROUPBOX,  0
     };
-    *opts << (trWidgets) {
+    *opts << trWidgets {
         rulezForm::label1023_2, _DOCUMENTS, "", CHECKBOX,  0
     };
-    *opts << (trWidgets) {
+    *opts << trWidgets {
         rulezForm::label1022_2, _ARCHIVES, "", CHECKBOX,  0
     };
-    *opts << (trWidgets) {
+    *opts << trWidgets {
         rulezForm::label1021_3, _IMAGES, "", CHECKBOX,  0
     };
-    *opts << (trWidgets) {
+    *opts << trWidgets {
         rulezForm::label1023, _MULTIMEDIA, "", CHECKBOX,  0
     };
 }
