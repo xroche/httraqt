@@ -234,6 +234,8 @@ class HTTraQt: public QMainWindow, public Ui::MainWindow, public cTranslator, pu
         bool reloginOn = false;
 
     private:
+        /// Opens the log window of the current project, or says it has no log.
+        void showLogWindow(bool errors);
         /// Handles the next queued login wall: asks, opens the browser, rewrites the bundle, reloads it.
         /// Resumes the crawl when none is left.
         void nextRelogin();
