@@ -1,6 +1,6 @@
 # FindHttrack.cmake aliases an imported target, which needs 3.18.
 CMAKE_MINIMUM_REQUIRED(VERSION 3.18)
-PROJECT(httraqt)
+PROJECT(httraqt VERSION 2.0.0)
 
 
 OPTION (USE_DEBUGGER "Include in binary file debug information" OFF)
@@ -40,33 +40,11 @@ INCLUDE(Dependencies)
 # INCLUDE(HTTRAQTWordSize) # Detect 32/64 bit platform
 # INCLUDE(HTTRAQTCompiler) # Detect problematic compilers
 
-# Set the HTTraQt version
-#cat README | grep -E  '^[0-9]+\.[0-9]+\.[0-9]+' | head -n 1
-EXECUTE_PROCESS (
-   COMMAND cat README
-   COMMAND grep -E  "^[0-9]+\\.[0-9]+\\.[0-9]+"
-   COMMAND head -n 1
-   WORKING_DIRECTORY ${PROJECT_SOURCE_DIR}
-   RESULT_VARIABLE HTTQTVERSION
-   OUTPUT_VARIABLE DESCRIBE_STRING
-   OUTPUT_STRIP_TRAILING_WHITESPACE)
-
-
-
-IF(NOT DESCRIBE_STRING)
-        SET(DESCRIBE_STRING "no valid git tag for ${PROJECT_NAME} found")
-ELSE()
-        STRING(REGEX MATCH "([0-9]+\\.[0-9]+\\.[0-9]+)" HTTRAQT_VERSION "${DESCRIBE_STRING}" )
-        IF (NOT HTTRAQT_VERSION)
-                SET(DESCRIBE_STRING "no valid git tag ${PROJECT_NAME}-x.x.x found")
-        ENDIF()
-ENDIF()
-
-
 SET(APP_RESOURCES  "${PROJECT_SOURCE_DIR}/sources/httraqt.qrc")
 
 
-MESSAGE("-- Version info: ${HTTRAQT_VERSION}") 
+SET(HTTRAQT_VERSION ${PROJECT_VERSION})
+MESSAGE("-- Version info: ${HTTRAQT_VERSION}")
 SET(VERSION ${HTTRAQT_VERSION})
 
 # STRING(TIMESTAMP) honors SOURCE_DATE_EPOCH and ignores the locale.
