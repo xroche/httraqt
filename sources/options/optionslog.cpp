@@ -83,55 +83,55 @@ optionsLog::~optionsLog()
 
 void optionsLog::initTextPoints()
 {
-    *opts << (trWidgets) {
+    *opts << trWidgets {
         logForm::comboLogType, -1, "LogType", COMBOBOX, 0
     };
-    *opts << (trWidgets) {
+    *opts << trWidgets {
         logForm::checkStoreAll, _STORE_CACHE, "StoreAllInCache", CHECKBOX, 0
     };
-    *opts << (trWidgets) {
+    *opts << trWidgets {
         logForm::checkNoRecatch, _NO_REDOWNLOAD, "NoRecatch", CHECKBOX, 0
     };
-    *opts << (trWidgets) {
+    *opts << trWidgets {
         logForm::checkLogFiles, _CREATE_LOG, "Log", CHECKBOX, 0
     };
-    *opts << (trWidgets) {
+    *opts << trWidgets {
         logForm::checkMakeIndex, _MAKE_INDEX, "Index", CHECKBOX, 0
     };
-    *opts << (trWidgets) {
+    *opts << trWidgets {
         logForm::checkBuildTopIndex, _MAKE_TOPINDEX, "BuildTopIndex", CHECKBOX, 0
     };
-    *opts << (trWidgets) {
+    *opts << trWidgets {
         logForm::checkMakeWordbase, _MAKE_WORD_INDEX, "WordIndex", CHECKBOX, 0
     };
-    *opts << (trWidgets) {
+    *opts << trWidgets {
         logForm::checkWarc, _WARC, "Warc", CHECKBOX, 0
     };
-    *opts << (trWidgets) {
+    *opts << trWidgets {
         logForm::labelWarcFile, _WARC_NAME, "", LABEL, 0
     };
-    *opts << (trWidgets) {
+    *opts << trWidgets {
         logForm::editWarcFile, -1, "WarcFile", EDITLINE, ""
     };
-    *opts << (trWidgets) {
+    *opts << trWidgets {
         logForm::checkWarcCdx, _WARC_CDX, "WarcCdx", CHECKBOX, 0
     };
-    *opts << (trWidgets) {
+    *opts << trWidgets {
         logForm::checkWacz, _WACZ, "Wacz", CHECKBOX, 0
     };
-    *opts << (trWidgets) {
+    *opts << trWidgets {
         logForm::checkMailIndex, _MAIL_INDEX, "MailIndex", CHECKBOX, 0
     };
-    *opts << (trWidgets) {
+    *opts << trWidgets {
         logForm::checkSingleFile, _SINGLE_FILE, "SingleFile", CHECKBOX, 0
     };
-    *opts << (trWidgets) {
+    *opts << trWidgets {
         logForm::labelSingleFileMax, _SINGLE_FILE_MAX, "", LABEL, 0
     };
-    *opts << (trWidgets) {
+    *opts << trWidgets {
         logForm::editSingleFileMax, -1, "SingleFileMaxSize", EDITLINE, ""
     };
-    *opts << (trWidgets) {
+    *opts << trWidgets {
         logForm::checkChanges, _CHANGES, "Changes", CHECKBOX, 0
     };
 }

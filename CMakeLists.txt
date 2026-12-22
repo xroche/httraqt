@@ -14,12 +14,19 @@ OPTION (USE_PROFILER "Include in binary file profiling information" OFF)
 
 
 IF(USE_DEBUGGER)
-  SET(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} ${CMAKE_CXX_FLAGS_DEBUG} -Wall")
+  SET(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} ${CMAKE_CXX_FLAGS_DEBUG}")
 ELSE()
-  SET(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} ${CMAKE_CXX_FLAGS_RELEASE} -Wall")
+  SET(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} ${CMAKE_CXX_FLAGS_RELEASE}")
 ENDIF()
 
-SET(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} -Werror=return-type")
+IF(MSVC)
+  # /Wall floods on the Qt headers. Drop CMake's /GR so /GR- turns RTTI off. Exceptions stay on for the MSVC STL.
+  # _CRT_SECURE_NO_WARNINGS silences the strcpy_s advice, as libhttrack.vcxproj does.
+  STRING(REGEX REPLACE "/GR( |$)" "" CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS}")
+  SET(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} /W3 /GR- /D_CRT_SECURE_NO_WARNINGS")
+ELSE()
+  SET(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} -Wall -Werror=return-type")
+ENDIF()
 
 # INCLUDE(CPack)
 INCLUDE(CheckIncludeFile)
@@ -35,7 +42,6 @@ SET(CMAKE_MODULE_PATH "${CMAKE_CURRENT_SOURCE_DIR}/cmake")
 SET(CURRENT_BUILD_DIR ${CMAKE_CURRENT_BINARY_DIR})
 
 INCLUDE(OutOfSourceBuild) # Disallow in-source builds
-INCLUDE(GenerateDEF) # Convenience macro for linking Win32 DLLs using MSVC
 INCLUDE(Dependencies)
 # INCLUDE(HTTRAQTWordSize) # Detect 32/64 bit platform
 # INCLUDE(HTTRAQTCompiler) # Detect problematic compilers
@@ -63,7 +69,11 @@ SET(HTTRAQT_HOST ${CMAKE_SYSTEM} ${CMAKE_SYSTEM_PROCESSOR})
 SET(HTTRAQT_COPYRIGHT "Copyright (c) 2012-2023, Eduard Kalinowski. All Rights Reserved.")
 SET(HTTRAQT_INSTALL_PREFIX ${CMAKE_INSTALL_PREFIX})
 
-SET(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} -std=c++17 -fno-exceptions -fno-rtti")
+IF(MSVC)
+  SET(CMAKE_CXX_STANDARD 17)
+ELSE()
+  SET(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} -std=c++17 -fno-exceptions -fno-rtti")
+ENDIF()
 
 # options for gprof 
 IF(USE_PROFILER)
@@ -487,9 +497,6 @@ MACRO(HTTRAQT_COMPILE_RESOURCE OUTPUT INPUT RESOURCE_PATH)
     LIST(APPEND ${OUTPUT} ${OUTPUT_FILE})
 
 ENDMACRO(HTTRAQT_COMPILE_RESOURCE)
-
-# Setup subdirectories ...
-HTTRAQT_CONDITIONAL_BUILD(MSVC gendef)
 
 OPTION(HTTRAQT_ENABLE_DISTRIBUTION "Enable distribution targets." ON)
 HTTRAQT_CONDITIONAL_BUILD(HTTRAQT_ENABLE_DISTRIBUTION distribution)
