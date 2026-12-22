@@ -1574,9 +1574,11 @@ void HTTraQt::readSettings(bool global)
     QString text;
 
     if (global == true) {
-        QSettings g(QSettings::UserScope, "KarboSoft", "HTTraQt");
-
-        currentWorkDir = g.value(QString("WorkDir"), QString(QDir::homePath() + "/My Web Sites")).toString();
+        // Only the first load picks the base folder, so loading defaults keeps the open project's.
+        if (currentWorkDir.isEmpty()) {
+            QSettings g(QSettings::UserScope, "KarboSoft", "HTTraQt");
+            currentWorkDir = g.value(QString("WorkDir"), QString(QDir::homePath() + "/My Web Sites")).toString();
+        }
     } else {
         fname = currentWorkDir + "/" + currentProject + "/linprofile.ini";
 
@@ -1670,7 +1672,7 @@ void HTTraQt::activatePage(int pageNum)
             } else {
                 m_todo = 0;
                 (static_cast<OptionsTab*>(widgets[2]))->comboAction->setCurrentIndex(m_todo);
-                readSettings(true); // global
+                getOptions(); // a project not mirrored yet keeps its saved options
                 m_todo = 0;
             }
 
