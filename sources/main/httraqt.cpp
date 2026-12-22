@@ -29,11 +29,6 @@
 #include <QTreeView>
 // #include <QSound>
 
-#if USE_QT_VERSION == 5
-// Qt5 part
-#else
-// Qt4 part
-#endif
 
 #include <stdio.h>
 #include <stdlib.h>
@@ -490,11 +485,7 @@ void HTTraQt::launch()
 
 void HTTraQt::refreshDirModel()
 {
-#if USE_QT_VERSION == 6
     dModel.setRootPath(currentWorkDir);
-#else
-    dModel.refresh();
-#endif
     statusBar()->showMessage("Update dir list", 1000);
 }
 
@@ -542,19 +533,11 @@ HTTraQt::HTTraQt(QWidget* parent, Qt::WindowFlags flags)
     mainicon->fill(Qt::transparent);
     QPainter painterIcon(mainicon);
     painterIcon.drawPixmap(25, 5, QPixmap(":/icons/pump.png"));
-#if USE_QT_VERSION == 6
     programStyleSheet = QString().asprintf("font-size: %dpt", fontSize);
-#else
-    programStyleSheet = QString().sprintf("font-size: %dpt", fontSize);
-#endif
 
     if ( fontSize == -1) {
         fontSize = sysFont.pixelSize();
-#if USE_QT_VERSION == 6
         programStyleSheet = QString().asprintf("font-size: %dpx", fontSize);
-#else
-        programStyleSheet = QString().sprintf("font-size: %dpx", fontSize);
-#endif
     }
 
     if (programStyleSheet.length() > 0) {
@@ -764,11 +747,7 @@ bool HTTraQt::rebuildWorkDirView()
 
     dirView->reset();
     dirView->setRootIndex(dModel.index(currentWorkDir));
-#if USE_QT_VERSION == 6
     dModel.setRootPath(currentWorkDir);
-#else
-    dModel.refresh();
-#endif
 
     // something in hts-cache?
     if (checkContinue(false) == false) {
@@ -1892,7 +1871,6 @@ void HTTraQt::selectFontSize(QAction* mnu)
     int sz = sysFont.pointSize();
 
     // for lang menu and for fontsize menu
-#if USE_QT_VERSION == 6
 
     if ( sz == -1) {
         programStyleSheet = QString().asprintf("font-size: %dpx", fontSize);
@@ -1900,15 +1878,6 @@ void HTTraQt::selectFontSize(QAction* mnu)
         programStyleSheet = QString().asprintf("font-size: %dpt", fontSize);
     }
 
-#else
-
-    if ( sz == -1) {
-        programStyleSheet = QString().sprintf("font-size: %dpx", fontSize);
-    } else {
-        programStyleSheet = QString().sprintf("font-size: %dpt", fontSize);
-    }
-
-#endif
 
     QString sSheet2 = QString("QMenu { %1; }").arg( programStyleSheet );
 

@@ -28,11 +28,7 @@ using namespace std;
 #include <QStringList>
 #include <QString>
 
-#if USE_QT_VERSION == 6
 #include <QFileSystemModel>
-#else
-#include <QDirModel>
-#endif
 
 
 #include <QPixmap>
@@ -137,19 +133,11 @@ class MessageBox: public cTranslator
 };
 
 
-#if USE_QT_VERSION == 6
 class DirModel : public QFileSystemModel
 {
     public:
         QVariant headerData ( int section, Qt::Orientation orientation, int role ) const;
 };
-#else
-class DirModel : public QDirModel
-{
-    public:
-        QVariant headerData ( int section, Qt::Orientation orientation, int role ) const;
-};
-#endif
 
 class MyThread : public QThread
 {
