@@ -248,10 +248,10 @@ jobs:
           echo "VCPKG_KEY=$(sha1sum "$RUNNER_TEMP/httrack/src/vcpkg.json" | cut -c1-12)" >> "$GITHUB_ENV"
 
       - name: Restore the vcpkg binary archives
-        uses: actions/cache@v6
+        uses: actions/cache/restore@v6
         with:
           path: ${{ github.workspace }}\vcpkg_cache
-          key: vcpkg-x64-${{ env.VCPKG_KEY }}-${{ github.run_id }}
+          key: vcpkg-x64-${{ env.VCPKG_KEY }}-${{ github.run_id }}-${{ github.run_attempt }}
           restore-keys: |
             vcpkg-x64-${{ env.VCPKG_KEY }}-
             vcpkg-x64-
@@ -272,6 +272,13 @@ jobs:
           $msbuild = & $vswhere -latest -products * -requires Microsoft.Component.MSBuild -find MSBuild\**\Bin\MSBuild.exe | Select-Object -First 1
           & $msbuild "$env:HTTRACK\src\libhttrack.vcxproj" /m /p:Configuration=Release /p:Platform=x64 /p:VcpkgEnableManifest=true
           if ($LASTEXITCODE -ne 0) { throw "libhttrack failed" }
+
+      # Saved here, not at job end, so a later failing step still keeps the vcpkg ports.
+      - name: Save the vcpkg binary archives
+        uses: actions/cache/save@v6
+        with:
+          path: ${{ github.workspace }}\vcpkg_cache
+          key: vcpkg-x64-${{ env.VCPKG_KEY }}-${{ github.run_id }}-${{ github.run_attempt }}
 
       # The layout FindHttrack.cmake expects from a prefix without a .pc file.
       - name: Install libhttrack into a private prefix

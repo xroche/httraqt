@@ -21,6 +21,7 @@ ENDIF()
 
 IF(MSVC)
   # /Wall is unusable with the Qt headers. Keep exceptions on, as the MSVC STL expects them.
+  STRING(REGEX REPLACE "/GR( |$)" "" CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS}")
   SET(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} /W3 /utf-8 /GR- /D_CRT_SECURE_NO_WARNINGS")
 ELSE()
   SET(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} -Wall -Werror=return-type")
@@ -40,7 +41,6 @@ SET(CMAKE_MODULE_PATH "${CMAKE_CURRENT_SOURCE_DIR}/cmake")
 SET(CURRENT_BUILD_DIR ${CMAKE_CURRENT_BINARY_DIR})
 
 INCLUDE(OutOfSourceBuild) # Disallow in-source builds
-INCLUDE(GenerateDEF) # Convenience macro for linking Win32 DLLs using MSVC
 INCLUDE(Dependencies)
 # INCLUDE(HTTRAQTWordSize) # Detect 32/64 bit platform
 # INCLUDE(HTTRAQTCompiler) # Detect problematic compilers
@@ -464,9 +464,6 @@ MACRO(HTTRAQT_COMPILE_RESOURCE OUTPUT INPUT RESOURCE_PATH)
     LIST(APPEND ${OUTPUT} ${OUTPUT_FILE})
 
 ENDMACRO(HTTRAQT_COMPILE_RESOURCE)
-
-# Setup subdirectories ...
-HTTRAQT_CONDITIONAL_BUILD(MSVC gendef)
 
 OPTION(HTTRAQT_ENABLE_DISTRIBUTION "Enable distribution targets." ON)
 HTTRAQT_CONDITIONAL_BUILD(HTTRAQT_ENABLE_DISTRIBUTION distribution)
