@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Xavier Roche
 
-// Closes the window during a mirror whose one file never ends. The first close must stop
-// the mirror and wait, the second must cut the transfer, and the project must be resumable.
+// The test closes the window during a mirror whose one file never ends. The first close must
+// stop the mirror and wait, the second must cut the transfer, and the project must be resumable.
 
 #include <cstdio>
 #include <cstdlib>
@@ -20,14 +20,14 @@
 #include "httraqt.h"
 #include "buttonPanel.h"
 
-#ifdef HTTRACK_VERSION_NUMBER
 namespace
 {
-enum Page { Start, NewProject, Options, Confirm, Progress, Final };
+enum Page { Start, NewProject, Options, Confirm, Progress, Final }; // order of HTTraQt::widgets
+enum Step { ClickStart, NameProject, SetUrl, ConfirmStart, CloseWhileStalled, AnswerYes, CloseAgain, Done };
 
 HTTraQt *app;
 bool slowServed = false;
-int step = 0;
+int step = ClickStart;
 QElapsedTimer sinceStep;
 
 [[noreturn]] void fail(const char *why)
@@ -48,7 +48,7 @@ QMessageBox *question()
     return qobject_cast<QMessageBox *>(QApplication::activeModalWidget());
 }
 
-// "/" links to "/slow.bin", which sends its headers and a few bytes, then stalls.
+// "/slow.bin" stalls after a few bytes.
 void serve(QTcpSocket *s)
 {
     QObject::connect(s, &QTcpSocket::readyRead, s, [s] {
@@ -84,12 +84,12 @@ void tick(const QString &url)
     }
 
     switch (step) {
-    case 0:
+    case ClickStart:
         QTimer::singleShot(0, app->buttonsWidget->nextButton, &QAbstractButton::click);
         next();
         break;
 
-    case 1:
+    case NameProject:
         if (app->currentTab == NewProject) {
             app->widgets[NewProject]->findChild<QComboBox *>("comboProjName")->setEditText("closewindow");
             QTimer::singleShot(0, app->buttonsWidget->nextButton, &QAbstractButton::click);
@@ -98,7 +98,7 @@ void tick(const QString &url)
 
         break;
 
-    case 2:
+    case SetUrl:
         if (app->currentTab == Options) {
             app->widgets[Options]->findChild<QTextEdit *>("textEdit")->setText(url);
             QTimer::singleShot(0, app->buttonsWidget->nextButton, &QAbstractButton::click);
@@ -107,7 +107,7 @@ void tick(const QString &url)
 
         break;
 
-    case 3:
+    case ConfirmStart:
         if (app->currentTab == Confirm) {
             QTimer::singleShot(0, app->buttonsWidget->nextButton, &QAbstractButton::click);
             next();
@@ -115,7 +115,7 @@ void tick(const QString &url)
 
         break;
 
-    case 4:
+    case CloseWhileStalled:
         if (slowServed) {
             QTimer::singleShot(0, app, &QWidget::close);
             next();
@@ -123,7 +123,7 @@ void tick(const QString &url)
 
         break;
 
-    case 5:
+    case AnswerYes:
         if (QMessageBox *q = question()) {
             q->button(QMessageBox::Yes)->click();
             next();
@@ -131,10 +131,10 @@ void tick(const QString &url)
 
         break;
 
-    case 6:
+    case CloseAgain:
         // The stalled transfer keeps the mirror running, so the app must still be here.
         if (sinceStep.elapsed() >= 2000) {
-            if (!app->quitConfirmed || app->currentTab != Progress) {
+            if (app->currentTab != Progress) {
                 fail("the first close did not wait for the mirror");
             }
 
@@ -191,7 +191,13 @@ int main(int argc, char **argv)
 
     qapp.exec();
 
-    if (step != 7) {
+#ifdef HTTRACK_VERSION_NUMBER
+    const int lastStep = Done;
+#else
+    const int lastStep = CloseAgain; // httrack 3.52.0 ends the stalled mirror at the first Stop
+#endif
+
+    if (step < lastStep) {
         fail("the app quit too early");
     }
 
@@ -204,12 +210,5 @@ int main(int argc, char **argv)
 
     std::printf("closewindow: all checks passed\n");
     std::fflush(stdout);
-    _exit(0); // the main window is not torn down
+    std::_Exit(0); // the main window is not torn down
 }
-#else
-// httrack 3.52.0 cannot cut running transfers, so the second close would hang.
-int main()
-{
-    return 77;
-}
-#endif

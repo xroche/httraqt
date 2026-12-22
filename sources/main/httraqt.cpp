@@ -2020,20 +2020,16 @@ void HTTraQt::translateActions()
 
 void HTTraQt::quit()
 {
-    if (quitConfirmed) {
-        if (mth != NULL) {
-            onStopAll();
+    if (!quitConfirmed) {
+        // A tray Exit can confirm while this box is open, and must not press Stop twice.
+        if (MessageBox::exec(this, translate(_QUIT), translate(_REALLYQUIT), QMessageBox::Question) == QMessageBox::No
+                || quitConfirmed) {
+            return;
         }
 
-        return;
+        writeGUISettings();
+        quitConfirmed = true;
     }
-
-    if (MessageBox::exec(this, translate(_QUIT), translate(_REALLYQUIT), QMessageBox::Question) == QMessageBox::No) {
-        return;
-    }
-
-    writeGUISettings();
-    quitConfirmed = true;
 
     // The engine must end the mirror itself, so that the next run can continue it.
     if (mth != NULL) {
