@@ -18,4 +18,10 @@ QStringList langRoots(const QString &appDir);
 /// It is the first copy found in @p roots, or else the copy on www.httrack.com.
 QUrl helpUrl(const QStringList &roots, const QString &page);
 
+/// Returns the URL of section @p topic of the guide, in its Windows variant like the program's pages.
+QUrl guideUrl(const QStringList &roots, const QString &topic);
+
+/// Returns the guide section of wizard page @p page, from 0 (start) to 5 (done), or nullptr.
+const char *wizardHelpTopic(int page);
+
 #endif

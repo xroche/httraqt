@@ -232,7 +232,7 @@ QList<QPair<QString, QString> > cOptions::profileEntries(bool gl)
             if (key == "Dos") { // WinHTTrack keeps the ISO 9660 box in bit 1
                 n = (n > 0 ? 1 : 0) | (prOptions.value("ISO9660").toInt() > 0 ? 2 : 0);
             } else if (key == "Sockets" && n < 0) { // as liveOptionArgs()
-                n = 8;
+                n = defaultSockets;
             } else if (n == 0 && zeroIsUnset.contains(key)) {
                 n = -1;
             }
@@ -459,7 +459,7 @@ QStringList cOptions::liveOptionArgs()
     args << "-H" + QString::number(hostcontrol);
 
     GetProfile("Sockets", n);
-    args << "-c" + QString::number(n >= 0 ? n : 8);
+    args << "-c" + QString::number(n >= 0 ? n : defaultSockets);
 
     // 0 clears a limit.
     GetProfile("MaxOther", nf);
@@ -618,8 +618,8 @@ void cOptions::getOptStruct(httrackp *g_opt)
         opt->maxsoc = n;
         maxProgressRows = n;
     } else {
-        maxProgressRows = 8;
-        opt->maxsoc = 8;
+        maxProgressRows = defaultSockets;
+        opt->maxsoc = defaultSockets;
     }
 
     // maxfile_nonhtml
@@ -794,7 +794,7 @@ QStringList cOptions::engineArguments(int num)
 #endif
 
     GetProfile("Sockets", n);
-    maxProgressRows = n >= 0 ? n : 8;
+    maxProgressRows = n >= 0 ? n : defaultSockets;
 
     GetProfile("AcceptLanguage", st);
 
@@ -1440,7 +1440,7 @@ QString cOptions::cmdArgumentsOptions(int num)
     if (n >= 0) {
         maxProgressRows = n;
     } else {
-        maxProgressRows = 8;
+        maxProgressRows = defaultSockets;
     }
 
     cmdOpt += ("-c" + QString::number(maxProgressRows) + " ");
@@ -1658,7 +1658,7 @@ void cOptions::initOptions()
     prOptions[ "Footer" ] = "<!-- Mirrored from %s%s by HTTraQt Website Copier/1.x [Karbofos 2012-2023] %s -->";
     prOptions[ "Cache" ] = 1;
     prOptions[ "TimeOut" ] = -1;
-    prOptions[ "Sockets" ] = 8;
+    prOptions[ "Sockets" ] = defaultSockets;
     prOptions[ "Retry" ] = -1;
     prOptions[ "KeepAlive" ] = 1;
     prOptions[ "RemoveTimeout" ] = 0;

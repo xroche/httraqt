@@ -23,6 +23,7 @@
 
 #include "includes/httraqt.h"
 #include "includes/AboutDialog.h"
+#include "includes/engineinfo.h"
 #include "version.h"
 
 
@@ -55,7 +56,8 @@ void AboutDialog::translateDialog()
     str2.replace("\n", "<br>");
 
     QString str4 = translate(_VISITPAGE);
-    QString outStr = QString().asprintf(PROGRAM_FULL_NAME, HTTQTVERSION) + "<br>" + str2 + "<br><br>" + str4;
+    QString outStr = QString().asprintf(PROGRAM_FULL_NAME, HTTQTVERSION) + "<br>HTTrack engine "
+                     + engineVersionText(hts_version(), hts_is_available()).toHtmlEscaped() + "<br>" + str2 + "<br><br>" + str4;
     outStr += "<br>HTTrack <a href=\"" + QString(HTTRACK_STR) + "\">" + QString(HTTRACK_STR) + "</a>";
     outStr += "<br>HTTraQt <a href=\"" + QString(HTTRAQT_STR) + "\">" + QString(HTTRAQT_STR) + "</a>";
 

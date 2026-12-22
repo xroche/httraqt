@@ -19,4 +19,14 @@ double readLimit(const QString &text);
 // Selects s in a combo sorted by value after its empty first item, and inserts s in order when missing.
 void insertInCombo(QComboBox &box, const QString &s);
 
+// Gives the text of an engine default: a whole number in full, else up to 7 significant digits.
+QString defaultCueText(double value);
+
+// Shows value in grey while the field is empty, as the value the engine uses then.
+void setDefaultCue(QComboBox &box, double value);
+void setDefaultCue(QLineEdit &edit, double value);
+
+// Shows an engine default rate in bytes per second, in MB like the field.
+void setDefaultRateCue(QComboBox &box, double bytes);
+
 #endif

@@ -74,5 +74,40 @@ int main(int argc, char **argv)
         failures++;
     }
 
+    // An engine default shows in grey while the field is empty, and writes nothing.
+    const struct {
+        double value;
+        const char *text;
+    } cues[] = {{9999, "9999"}, {0, "0"}, {5.0f, "5"}, {1234567, "1234567"}, {0.25, "0.25"}, {1.0 / 3, "0.3333333"}};
+
+    for (const auto &c : cues) {
+        if (defaultCueText(c.value) != c.text) {
+            std::printf("FAIL: default %.17g shown as \"%s\", expected \"%s\"\n", c.value, qPrintable(defaultCueText(c.value)), c.text);
+            failures++;
+        }
+    }
+
+    QComboBox cued;
+    cued.setEditable(true);
+    cued.addItems({"", "1", "2"});
+    setDefaultCue(cued, 4);
+    if (cued.lineEdit()->placeholderText() != "4" || !cued.currentText().isEmpty()) {
+        std::printf("FAIL: combo cue \"%s\", text \"%s\"\n", qPrintable(cued.lineEdit()->placeholderText()), qPrintable(cued.currentText()));
+        failures++;
+    }
+
+    setDefaultRateCue(cued, 100000);
+    if (cued.lineEdit()->placeholderText() != "0.09536743") {
+        std::printf("FAIL: rate cue \"%s\", expected the MB value\n", qPrintable(cued.lineEdit()->placeholderText()));
+        failures++;
+    }
+
+    QLineEdit cuedEdit;
+    setDefaultCue(cuedEdit, 60);
+    if (cuedEdit.placeholderText() != "60" || !cuedEdit.text().isEmpty()) {
+        std::printf("FAIL: line edit cue \"%s\"\n", qPrintable(cuedEdit.placeholderText()));
+        failures++;
+    }
+
     return failures != 0;
 }

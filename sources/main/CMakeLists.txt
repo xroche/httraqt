@@ -24,6 +24,7 @@ set(MAIN_SOURCES ${CMAKE_CURRENT_SOURCE_DIR}/translator.cpp
                  ${CMAKE_CURRENT_SOURCE_DIR}/mirrorend.cpp
                  ${CMAKE_CURRENT_SOURCE_DIR}/enginelog.cpp
                  ${CMAKE_CURRENT_SOURCE_DIR}/resourcedirs.cpp
+                 ${CMAKE_CURRENT_SOURCE_DIR}/engineinfo.cpp
                  ${CMAKE_CURRENT_SOURCE_DIR}/catalogs.cpp
                  ${CMAKE_CURRENT_SOURCE_DIR}/wini.cpp
                 PARENT_SCOPE)

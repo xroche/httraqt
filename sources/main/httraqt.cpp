@@ -62,6 +62,7 @@
 #include "includes/stoprequest.h"
 #include "includes/mirrorend.h"
 #include "includes/resourcedirs.h"
+#include "includes/engineinfo.h"
 #ifdef HTTRAQT_HAVE_RELOGIN
 #include "includes/browserlogin.h"
 #endif
@@ -1265,7 +1266,7 @@ void HTTraQt::viewTransfers()
 // normal updates only from repository
 void HTTraQt::checkUpdates()
 {
-    QDesktopServices::openUrl(QUrl("http://httraqt.sourceforge.net/", QUrl::TolerantMode));
+    QDesktopServices::openUrl(updateUrl(currentLang));
 }
 
 

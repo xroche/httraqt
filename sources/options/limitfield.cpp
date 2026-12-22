@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Xavier Roche
 
+#include <climits>
 #include <QComboBox>
 #include <QLineEdit>
 #include <QLocale>
@@ -60,4 +61,31 @@ void insertInCombo(QComboBox &box, const QString &s)
 
     box.insertItem(ib, s);
     box.setCurrentIndex(ib);
+}
+
+QString defaultCueText(double value)
+{
+    // %g writes a whole number past six digits in exponent form.
+    if (value >= INT_MIN && value <= INT_MAX && value == static_cast<int>(value)) {
+        return QString::number(static_cast<int>(value));
+    }
+
+    return QString::number(value, 'g', 7);
+}
+
+void setDefaultCue(QComboBox &box, double value)
+{
+    if (box.lineEdit() != nullptr) {
+        setDefaultCue(*box.lineEdit(), value);
+    }
+}
+
+void setDefaultCue(QLineEdit &edit, double value)
+{
+    edit.setPlaceholderText(defaultCueText(value));
+}
+
+void setDefaultRateCue(QComboBox &box, double bytes)
+{
+    setDefaultCue(box, bytes / 1048576.0);
 }

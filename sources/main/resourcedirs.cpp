@@ -46,3 +46,15 @@ QUrl helpUrl(const QStringList &roots, const QString &page)
 
     return url;
 }
+
+QUrl guideUrl(const QStringList &roots, const QString &topic)
+{
+    return helpUrl(roots, "guide.html#win/" + topic);
+}
+
+const char *wizardHelpTopic(int page)
+{
+    static const char *const topics[] = {"step-start", "step-project", "step-address", "step-ready", "step-run", "step-done"};
+
+    return page >= 0 && page < static_cast<int>(sizeof(topics) / sizeof(topics[0])) ? topics[page] : nullptr;
+}
