@@ -677,6 +677,7 @@ void HTTraQt::clearStatsBuffer(void)
         StatsBuffer[i].id = 0;
         StatsBuffer[i].size = 0;
         StatsBuffer[i].sizeTotal = 0;
+        StatsBuffer[i].details = "";
     }
 }
 

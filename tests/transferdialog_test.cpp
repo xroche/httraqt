@@ -1,0 +1,83 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Copyright (C) 2026 Xavier Roche
+
+#include <cstdio>
+#include <QApplication>
+#include <QCheckBox>
+#include <QComboBox>
+#include <QPlainTextEdit>
+#include <QProgressBar>
+#include "TransferDialog.h"
+
+int MessageBox::exec(void *, const QString &, const QString &, int)
+{
+    return 0;
+}
+
+static int failures = 0;
+
+static void expect(bool ok, const char *what)
+{
+    if (!ok) {
+        std::printf("FAIL: %s\n", what);
+        failures++;
+    }
+}
+
+static t_StatsBuffer row(unsigned int id, const char *file, qint64 size, qint64 total)
+{
+    t_StatsBuffer r;
+    r.id = id;
+    r.file = file;
+    r.size = size;
+    r.sizeTotal = total;
+    r.details = QString("details of ") + file;
+    return r;
+}
+
+int main(int argc, char **argv)
+{
+    QApplication app(argc, argv);
+    QVector<t_StatsBuffer> rows = {row(1, "a.html", 0, 0), row(2, "b.png", 50, 200)};
+    TransferDialog dialog([&rows]() {
+        return rows;
+    }, "2", nullptr);
+    QComboBox *list = dialog.findChild<QComboBox *>();
+    QPlainTextEdit *text = dialog.findChild<QPlainTextEdit *>();
+    QProgressBar *bar = dialog.findChild<QProgressBar *>();
+    QCheckBox *freeze = dialog.findChild<QCheckBox *>();
+
+    expect(list->count() == 2 && list->currentIndex() == 1, "the clicked transfer is selected");
+    expect(text->toPlainText() == "details of b.png" && bar->value() == 25, "its details and progress show");
+
+    int removed = 0;
+    QObject::connect(list->model(), &QAbstractItemModel::rowsRemoved, [&removed]() {
+        removed++;
+    });
+    rows = {row(1, "a.html", 0, 0), row(2, "b.png", 60, 200)};
+    dialog.refresh();
+    expect(removed == 0 && bar->value() == 30, "the same transfers keep the list, so an open list stays open");
+
+    rows = {row(3, "c.css", 0, 0), row(2, "b.png", 100, 200)};
+    dialog.refresh();
+    expect(list->currentIndex() == 1 && list->currentText() == "b.png" && bar->value() == 50,
+           "the window follows the transfer when the rows move");
+
+    list->setCurrentIndex(0);
+    expect(text->toPlainText() == "details of c.css" && bar->value() == 0, "picking another transfer shows it");
+
+    freeze->setChecked(true);
+    rows = {row(2, "b.png", 100, 200)};
+    dialog.refresh();
+    expect(text->toPlainText() == "details of c.css" && list->count() == 2, "a frozen window does not change");
+
+    freeze->setChecked(false);
+    dialog.refresh();
+    expect(text->toPlainText() == "This transfer is over." && list->currentIndex() == -1, "an ended transfer says so");
+
+    if (failures == 0) {
+        std::printf("transferdialog: all checks passed\n");
+    }
+
+    return failures == 0 ? 0 : 1;
+}

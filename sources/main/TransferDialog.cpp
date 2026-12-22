@@ -1,0 +1,95 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Copyright (C) 2026 Xavier Roche
+
+#include <QCheckBox>
+#include <QComboBox>
+#include <QDialogButtonBox>
+#include <QLabel>
+#include <QPlainTextEdit>
+#include <QProgressBar>
+#include <QPushButton>
+#include <QSignalBlocker>
+#include <QTimer>
+#include <QVBoxLayout>
+
+#include "includes/TransferDialog.h"
+#include "includes/transferrow.h"
+#include "includes/translator.h"
+
+TransferDialog::TransferDialog(std::function<QVector<t_StatsBuffer>()> rows, const QString &key, QWidget *parent)
+    : QDialog(parent), rows(rows), key(key)
+{
+    setWindowTitle(cTranslator::translate(_TRANSFER_INFO));
+    list = new QComboBox(this);
+    bar = new QProgressBar(this);
+    bar->setRange(0, 100);
+    text = new QPlainTextEdit(this);
+    text->setReadOnly(true);
+    text->setMinimumSize(420, 300);
+    freeze = new QCheckBox(cTranslator::translate(_FREEZE_WINDOW), this);
+    QDialogButtonBox *buttons = new QDialogButtonBox(QDialogButtonBox::Close, this);
+    buttons->button(QDialogButtonBox::Close)->setText(cTranslator::translate(_CLOSE));
+
+    QVBoxLayout *layout = new QVBoxLayout(this);
+    layout->addWidget(list);
+    layout->addWidget(bar);
+    layout->addWidget(new QLabel(cTranslator::translate(_MORE_INFO), this));
+    layout->addWidget(text);
+    layout->addWidget(freeze);
+    layout->addWidget(buttons);
+
+    connect(list, SIGNAL(currentIndexChanged(int)), this, SLOT(pick(int)));
+    connect(buttons, SIGNAL(rejected()), this, SLOT(reject()));
+    QTimer *timer = new QTimer(this);
+    connect(timer, SIGNAL(timeout()), this, SLOT(refresh()));
+    timer->start(250);
+    refresh();
+}
+
+void TransferDialog::refresh()
+{
+    if (freeze->isChecked()) {
+        return;
+    }
+
+    const QVector<t_StatsBuffer> now = rows();
+    QStringList nowKeys;
+
+    for (const t_StatsBuffer &row : now) {
+        nowKeys << transferKey(row);
+    }
+
+    const QSignalBlocker block(list);
+
+    if (nowKeys != keys) {
+        keys = nowKeys;
+        list->clear();
+
+        for (const t_StatsBuffer &row : now) {
+            list->addItem(row.file);
+        }
+    }
+
+    const int at = keys.indexOf(key);
+    list->setCurrentIndex(at);
+
+    if (at < 0) {
+        text->setPlainText("This transfer is over.");
+        return;
+    }
+
+    const t_StatsBuffer &row = now[at];
+    bar->setValue(row.sizeTotal > 0 ? int(100 * row.size / row.sizeTotal) : 0);
+
+    if (text->toPlainText() != row.details) {
+        text->setPlainText(row.details);
+    }
+}
+
+void TransferDialog::pick(int index)
+{
+    if (index >= 0 && index < keys.size()) {
+        key = keys[index];
+        refresh();
+    }
+}

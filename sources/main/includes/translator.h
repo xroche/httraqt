@@ -366,6 +366,9 @@ enum TR_CONSTS {
     _LOG_EMPTY,
     _FINISH,
     _RELOGIN_ASK,
+    _TRANSFER_INFO,
+    _FREEZE_WINDOW,
+    _MORE_INFO,
     _ENG_TEXT_END // the empty end marker
 };
 
