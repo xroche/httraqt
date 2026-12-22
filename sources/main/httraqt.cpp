@@ -46,6 +46,7 @@
 
 #include "includes/httraqt.h"
 #include "includes/options.h"
+#include "includes/scanrules.h"
 #include "includes/wini.h"
 
 #include "ui_mainForm.h"
@@ -677,6 +678,7 @@ void HTTraQt::clearStatsBuffer(void)
         StatsBuffer[i].id = 0;
         StatsBuffer[i].size = 0;
         StatsBuffer[i].sizeTotal = 0;
+        StatsBuffer[i].details = "";
     }
 }
 
@@ -1152,11 +1154,21 @@ void HTTraQt::newProject()
 
 void HTTraQt::browseSites()
 {
-    QString name = currentWorkDir + "/" + currentProject + "/index.html";
+    if (currentTab > 1) {
+        const QString name = browseIndex(currentWorkDir, currentProject);
 
-    if (QFile::exists(name) == true ) {
-        QDesktopServices::openUrl(QUrl::fromLocalFile(qPrintable( name )));
+        if (!name.isEmpty()) {
+            QDesktopServices::openUrl(QUrl::fromLocalFile(name));
+        }
+
+        return;
     }
+
+    // No project is open yet, so show the index of all projects in the base path the project page shows,
+    // or the folder itself when it has no index.
+    const QString base = currentTab == 1 ? static_cast<NewProjTab*>(widgets[1])->editBasePath->text() : currentWorkDir;
+    const QString top = browseIndex(base, QString());
+    QDesktopServices::openUrl(QUrl::fromLocalFile(top.isEmpty() ? base : top));
 }
 
 
@@ -1475,7 +1487,7 @@ void HTTraQt::activatePage(int pageNum)
             currentTab = 0;
 
             // actions
-            browseAct->setEnabled(false);
+            browseAct->setEnabled(true);
 
             viewLogAct->setEnabled(false);
             viewErrLogAct->setEnabled(false);
@@ -1493,7 +1505,7 @@ void HTTraQt::activatePage(int pageNum)
             currentTab = 1;
 
             //actions
-            browseAct->setEnabled(false);
+            browseAct->setEnabled(true);
 
             viewLogAct->setEnabled(false);
             viewErrLogAct->setEnabled(false);
@@ -1599,6 +1611,16 @@ void HTTraQt::activatePage(int pageNum)
                 MessageBox::exec(this, translate(_ERR), "The engine could not read the project settings. "
                                  "Check the proxy address and port, "
                                  "and keep each setting under 32000 bytes.", QMessageBox::Critical);
+                return;
+            }
+
+            // an address word the engine refuses aborts the mirror, so name it while the box can be edited
+            QString url;
+            GetProfile("CurrentUrl", url);
+            const QString word = refusedLaunchWord(url);
+
+            if (!word.isEmpty()) {
+                MessageBox::exec(this, translate(_ERR), translate(_LAUNCH_URL_REFUSED).arg(word), QMessageBox::Critical);
                 return;
             }
 

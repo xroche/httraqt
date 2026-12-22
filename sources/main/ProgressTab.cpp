@@ -25,6 +25,7 @@
 #include <QProgressBar>
 #include <QTableView>
 #include <QPushButton>
+#include <QMutexLocker>
 
 #ifndef NStatsBuffer
 #define NStatsBuffer  14
@@ -51,6 +52,8 @@ extern "C" {
 
 #include "includes/httraqt.h"
 #include "includes/ProgressTab.h"
+#include "includes/TransferDialog.h"
+#include "includes/transferrow.h"
 
 
 ProgressTab::ProgressTab(QWidget *parent, Qt::WindowFlags fl)
@@ -103,6 +106,8 @@ ProgressTab::ProgressTab(QWidget *parent, Qt::WindowFlags fl)
     //     for (int i = 0; i < NStatsBuffer; i++) {
     //         progressSheet->setRowHidden(i, (i >= this->parent->maxProgressRows));
     //     }
+
+    connect(progressSheet, SIGNAL(cellClicked(int, int)), this, SLOT(showTransfer(int, int)));
 }
 
 
@@ -150,6 +155,41 @@ void ProgressTab::translateTab()
     //     for (int i = 0; i < NStatsBuffer; i++) {
     //         progressSheet->setRowHidden(i, (i >= parent->maxProgressRows));
     //     }
+}
+
+
+void ProgressTab::showTransfer(int row, int column)
+{
+    if (column == CANCEL_COLUMN) {
+        return;
+    }
+
+    HTTraQt *const main = parent;
+    auto activeRows = [main]() {
+        QVector<t_StatsBuffer> rows;
+        QMutexLocker lock(&main->mutex);
+
+        for (const t_StatsBuffer &r : main->StatsBuffer) {
+            if (!r.strStatus.isEmpty()) {
+                rows << r;
+            }
+        }
+
+        return rows;
+    };
+
+    parent->mutex.lock();
+    const bool active = !parent->StatsBuffer[row].strStatus.isEmpty();
+    const QString key = transferKey(parent->StatsBuffer[row]);
+    parent->mutex.unlock();
+
+    if (!active) {
+        return;
+    }
+
+    TransferDialog *dialog = new TransferDialog(activeRows, key, this);
+    dialog->setAttribute(Qt::WA_DeleteOnClose);
+    dialog->show();
 }
 
 
