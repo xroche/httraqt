@@ -5,10 +5,15 @@
 #include <QApplication>
 #include <QCheckBox>
 #include <QComboBox>
+#include <QDir>
+#include <QFileInfo>
+#include <QSettings>
+#include <QTemporaryDir>
 #include <QPushButton>
 #include <QTextEdit>
 #include "httraqt.h"
 #include "OptionsDialog.h"
+#include "projectfiles.h"
 
 static int failures = 0;
 
@@ -33,6 +38,30 @@ static void roundTrip(HTTraQt *app, const QString &name, const QString &agent)
     const QString what = name + " / " + agent;
     expect(cOptions::prOptions["BrowserName"].toString() == name, what, "BrowserName " + cOptions::prOptions["BrowserName"].toString());
     expect(cOptions::prOptions["BrowserID"].toString() == agent, what, "BrowserID " + cOptions::prOptions["BrowserID"].toString());
+}
+
+// Does a project named on the command line open at the options page, and is its .whtt saved beside it?
+static void openFromPath(HTTraQt *app)
+{
+    QTemporaryDir base;
+    const QString dir = base.path() + "/site";
+    QDir().mkpath(dir + "/hts-cache");
+
+    if (!projectFromPath(dir)) {
+        expect(false, "project path", dir);
+        return;
+    }
+
+    expect(app->openProjectPath(dir), "open project", dir);
+    expect(app->currentTab == 2, "opened at the options page", QString::number(app->currentTab));
+    expect(app->currentWorkDir == base.path() && app->currentProject == "site", "project kept",
+           app->currentWorkDir + " " + app->currentProject);
+
+    app->rememberProject();
+    const QString whtt = QDir::cleanPath(base.path() + "/site.whtt");
+    expect(QFileInfo::exists(whtt), ".whtt beside the project folder", whtt);
+    const QStringList recent = QSettings(QSettings::UserScope, "KarboSoft", "HTTraQt").value("RecentProjects").toStringList();
+    expect(!recent.isEmpty() && recent.first() == whtt, "first recent project", recent.join(" "));
 }
 
 int main(int argc, char *argv[])
@@ -88,6 +117,11 @@ int main(int argc, char *argv[])
         imagesBox->click();
         expect(box->toPlainText() == typed, "rules that look like HTML stay as typed");
     }
+
+    QAction *open = app->findChild<QAction *>("openProjAct");
+    expect(open && open->shortcut() == QKeySequence("Ctrl+O"), "Open shortcut", open ? open->shortcut().toString() : "no action");
+
+    openFromPath(app);
 
     // Never delete app: its destructor asks "really quit?" in a modal box.
     std::printf("%s\n", failures == 0 ? "PASS" : "FAILED");
