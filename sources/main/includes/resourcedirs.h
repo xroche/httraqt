@@ -8,10 +8,10 @@
 #include <QStringList>
 #include <QUrl>
 
-/// Returns the folders that may hold the engine's help pages, the macOS bundle copy first.
+/// Returns the folders that may hold the engine's help pages, the packaged copy first.
 QStringList helpRoots(const QString &appDir);
 
-/// Returns the folders that may hold the engine's language catalogs, the macOS bundle copy first.
+/// Returns the folders that may hold the engine's language catalogs, the packaged copy first.
 QStringList langRoots(const QString &appDir);
 
 /// Returns the URL of help @p page, a file name with an optional "#anchor".

@@ -339,3 +339,50 @@ jobs:
           Stop-Process -Id $p.Id
           if (-not $dll) { throw "httraqt did not load libhttrack.dll" }
           if (-not $dll.FileName.StartsWith("$env:INST\bin\", [StringComparison]::OrdinalIgnoreCase)) { throw "libhttrack.dll came from $($dll.FileName)" }
+
+      - name: Make the package
+        shell: pwsh
+        run: |
+          & distribution\windows\make-package.ps1 -Build "$env:RUNNER_TEMP\bld" -Prefix $env:INST
+          $setup = Get-ChildItem "$env:RUNNER_TEMP\bld\HTTraQt-*-setup.exe"
+          $p = Start-Process -FilePath $setup.FullName -ArgumentList "/VERYSILENT", "/SUPPRESSMSGBOXES", "/CURRENTUSER", "/DIR=$env:RUNNER_TEMP\installed" -Wait -PassThru
+          if ($p.ExitCode -ne 0) { throw "the installer exited with $($p.ExitCode)" }
+
+      - name: Start the installed app with the engine prefix hidden
+        shell: pwsh
+        run: |
+          $app = "$env:RUNNER_TEMP\installed"
+          # Qt sends warnings to the debugger, not stderr, when no console is attached.
+          $env:QT_FORCE_STDERR_LOGGING = "1"
+          $env:QT_QPA_PLATFORM = "offscreen"
+          # Run the app for $seconds with its stderr in $log, fail if it exits early, and return where it loaded libhttrack.dll from.
+          function Run-App($seconds, $log) {
+            $p = Start-Process -FilePath "$app\httraqt.exe" -RedirectStandardError $log -PassThru
+            Start-Sleep -Seconds $seconds
+            if ($p.HasExited) { Get-Content $log; throw "httraqt exited with $($p.ExitCode)" }
+            $dll = $p.Modules | Where-Object { $_.ModuleName -eq "libhttrack.dll" } | Select-Object -First 1
+            Stop-Process -Id $p.Id
+            $p.WaitForExit()
+            return $dll.FileName
+          }
+          Rename-Item $env:INST "$env:INST.hidden"
+          # Control: without its catalogs the app must log the warning checked below.
+          Rename-Item "$app\lang" "$app\lang.hidden"
+          Run-App 5 "$env:RUNNER_TEMP\app-nolang.log" | Out-Null
+          Rename-Item "$app\lang.hidden" "$app\lang"
+          if (-not (Select-String -SimpleMatch -Quiet -Path "$env:RUNNER_TEMP\app-nolang.log" -Pattern "no language catalog found")) {
+            Get-Content "$env:RUNNER_TEMP\app-nolang.log"; throw "the missing catalogs warning did not reach the log"
+          }
+          $from = Run-App 10 "$env:RUNNER_TEMP\app.log"
+          if (-not $from -or -not $from.StartsWith("$app\", [StringComparison]::OrdinalIgnoreCase)) { throw "libhttrack.dll came from '$from'" }
+          if (Select-String -SimpleMatch -Quiet -Path "$env:RUNNER_TEMP\app.log" -Pattern "no language catalog found") {
+            Get-Content "$env:RUNNER_TEMP\app.log"; throw "the app did not find its catalogs"
+          }
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: HTTraQt-windows-x64
+          path: |
+            ${{ runner.temp }}/bld/HTTraQt-*-windows-x64.zip
+            ${{ runner.temp }}/bld/HTTraQt-*-windows-x64-setup.exe
+          if-no-files-found: error

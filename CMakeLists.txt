@@ -236,6 +236,11 @@ ADD_EXECUTABLE(${CMAKE_PROJECT_NAME}
     ${APP_RESOURCES_RCC}
 )
 
+IF(WIN32)
+    # A GUI program: no console window behind it.
+    SET_TARGET_PROPERTIES(${CMAKE_PROJECT_NAME} PROPERTIES WIN32_EXECUTABLE TRUE)
+ENDIF()
+
 IF(APPLE)
     # HTTraQt.app carries the engine help and catalogs in Contents/Resources, where helpRoots() and langRoots() look first.
     SET(ICONSET "${CMAKE_CURRENT_BINARY_DIR}/HTTraQt.iconset")
