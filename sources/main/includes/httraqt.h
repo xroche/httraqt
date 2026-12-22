@@ -123,7 +123,7 @@ typedef struct {
     qint64 sizeTotal;
     int offset;
     int actived;    // pour disabled
-    QString details; // the transfer details window's text
+    QString details; // the text of the transfer details window
 } t_StatsBuffer;
 
 

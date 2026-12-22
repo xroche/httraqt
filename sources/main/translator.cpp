@@ -368,6 +368,7 @@ QString cTranslator::engText[] = {
     "File download information",
     "Freeze Window",
     "More information:",
+    "This transfer is over.",
     ""
 };
 static_assert(std::size(cTranslator::engText) == _ENG_TEXT_END + 1, "one English text per id, plus the empty end marker");

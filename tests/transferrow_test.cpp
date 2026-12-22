@@ -100,15 +100,20 @@ static void testTransferDetails()
 
     std::strcpy(t.location, "http://example.com/b.html");
     std::strcpy(t.msg, "Moved");
-    t.chunked = t.in_chunk = t.test_mode = t.not_modified = t.is_file = HTS_TRUE;
-    t.is_write = t.http11 = HTS_FALSE;
+    t.http11 = t.is_write = HTS_FALSE;
+    t.in_chunk = t.test_mode = t.is_file = HTS_TRUE;
     t.size_total = 20;
-    const QString all = transferDetailsText(transferDetails(t));
-    expect(all.contains("\nMoveToLocation: http://example.com/b.html\n") && all.contains("\nStatusMessage: Moved\n")
-           && all.contains("\nCurrentChunkSize: 99\n") && all.contains("\nHTTP/1.1: no\nChunkMode: yes\n")
-           && all.contains("\nTestMode: yes\nHeadRequest: no\nNotModified: yes\nWriteToDisk: no\nLocalFile: yes\n")
-           && all.endsWith("\nTotalSize: 20"),
-           "each flag and optional line");
+    const QString inChunk = transferDetailsText(transferDetails(t));
+    expect(inChunk.contains("\nMoveToLocation: http://example.com/b.html\n") && inChunk.contains("\nStatusMessage: Moved\n")
+           && inChunk.contains("\nHTTP/1.1: no\nChunkMode: no\nCurrentChunkSize: 99\nTestMode: yes\nHeadRequest: no\n"
+                               "NotModified: no\nWriteToDisk: no\nLocalFile: yes\n")
+           && inChunk.endsWith("\nTotalSize: 20"),
+           "inside a chunk, a test, from a file");
+
+    t.in_chunk = t.test_mode = t.is_file = HTS_FALSE;
+    t.chunked = t.head_request = t.not_modified = HTS_TRUE;
+    expect(transferDetailsText(transferDetails(t)).contains("\nChunkMode: yes\nTestMode: no\nHeadRequest: yes\nNotModified: yes\n"),
+           "a chunked reply between chunks, a HEAD, not modified");
 }
 
 static void testTransferDisplayOrder()
@@ -159,6 +164,14 @@ int main()
     testTransferDisplayOrder();
     testTransferDetails();
 #endif
+
+    TransferDetails d;
+    d.host = "h";
+    d.state = "s";
+    d.statusCode = 404;
+    expect(transferDetailsText(d) == "Host: h\nFile: \nName: \nContentType: \nStatusCode: 404\nInternalStatus: s\n"
+           "HTTP/1.1: no\nChunkMode: no\nTestMode: no\nHeadRequest: no\nNotModified: no\nWriteToDisk: no\n"
+           "LocalFile: no\nSize: 0\nTotalSize: unknown", "the text on every engine");
 
     t_StatsBuffer row;
     row.id = 7;

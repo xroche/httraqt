@@ -165,7 +165,7 @@ void ProgressTab::translateTab()
 
 void ProgressTab::showTransfer(int row, int column)
 {
-    if (column == CANCEL_COLUMN || row < 0 || row >= NStatsBuffer) {
+    if (column == CANCEL_COLUMN) {
         return;
     }
 

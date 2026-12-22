@@ -18,7 +18,7 @@ void fillStatsRow(t_StatsBuffer &row, const char *url_adr, const char *url_fil, 
 struct TransferDetails {
     QString host, file, savedAs, location, contentType, message, state;
     int statusCode = 0;
-    qint64 size = 0, total = -1, chunkSize = -1; // -1: unknown, or not inside a chunk
+    qint64 size = 0, total = -1, chunkSize = -1; // -1 means unknown (total) or no current chunk (chunkSize)
     bool http11 = false, chunked = false, testMode = false, headRequest = false;
     bool notModified = false, toDisk = false, localFile = false;
 };

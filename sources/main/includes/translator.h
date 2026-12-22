@@ -369,6 +369,7 @@ enum TR_CONSTS {
     _TRANSFER_INFO,
     _FREEZE_WINDOW,
     _MORE_INFO,
+    _TRANSFER_OVER,
     _ENG_TEXT_END // the empty end marker
 };
 

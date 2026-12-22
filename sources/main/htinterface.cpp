@@ -91,7 +91,7 @@ void __cdecl htinfo_mirror_info(char *c)
 
 
 #ifndef HTTRACK_VERSION_NUMBER
-// Gives the details of a slot of httrack 3.52.0, which has no transfer copy.
+// Gives the details of a slot of httrack 3.52.0, as master copies them into hts_transfer.
 static TransferDetails backDetails(const lien_back &b, const QString &state)
 {
     TransferDetails d;
@@ -104,10 +104,10 @@ static TransferDetails backDetails(const lien_back &b, const QString &state)
     d.state = state;
     d.statusCode = b.r.statuscode;
     d.size = b.r.size;
-    d.total = b.r.totalsize > 0 ? b.r.totalsize : -1;
-    d.chunkSize = b.chunk_adr != NULL ? b.chunk_size : -1;
+    d.total = b.r.totalsize;
+    d.chunkSize = b.is_chunk ? b.chunk_size : -1;
     d.http11 = b.http11 != 0;
-    d.chunked = b.is_chunk != 0;
+    d.chunked = b.r.is_chunk != 0;
     d.testMode = b.testmode != 0;
     d.headRequest = b.head_request != 0;
     d.notModified = b.r.notmodified != 0;

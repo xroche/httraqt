@@ -74,7 +74,8 @@ void TransferDialog::refresh()
     list->setCurrentIndex(at);
 
     if (at < 0) {
-        text->setPlainText("This transfer is over.");
+        text->setPlainText(cTranslator::translate(_TRANSFER_OVER));
+        bar->setValue(0);
         return;
     }
 
@@ -88,8 +89,6 @@ void TransferDialog::refresh()
 
 void TransferDialog::pick(int index)
 {
-    if (index >= 0 && index < keys.size()) {
-        key = keys[index];
-        refresh();
-    }
+    key = keys.value(index);
+    refresh();
 }

@@ -5,6 +5,10 @@
 #include <QApplication>
 #include <QCheckBox>
 #include <QComboBox>
+#include <QDialogButtonBox>
+#include <QEventLoop>
+#include <QPushButton>
+#include <QTimer>
 #include <QPlainTextEdit>
 #include <QProgressBar>
 #include "TransferDialog.h"
@@ -58,13 +62,13 @@ int main(int argc, char **argv)
     dialog.refresh();
     expect(removed == 0 && bar->value() == 30, "the same transfers keep the list, so an open list stays open");
 
-    rows = {row(3, "c.css", 0, 0), row(2, "b.png", 100, 200)};
+    rows = {row(3, "c.css", 20, 100), row(2, "b.png", 100, 200)};
     dialog.refresh();
     expect(list->currentIndex() == 1 && list->currentText() == "b.png" && bar->value() == 50,
            "the window follows the transfer when the rows move");
 
     list->setCurrentIndex(0);
-    expect(text->toPlainText() == "details of c.css" && bar->value() == 0, "picking another transfer shows it");
+    expect(text->toPlainText() == "details of c.css" && bar->value() == 20, "picking another transfer shows it");
 
     freeze->setChecked(true);
     rows = {row(2, "b.png", 100, 200)};
@@ -73,7 +77,21 @@ int main(int argc, char **argv)
 
     freeze->setChecked(false);
     dialog.refresh();
-    expect(text->toPlainText() == "This transfer is over." && list->currentIndex() == -1, "an ended transfer says so");
+    expect(text->toPlainText() == cTranslator::translate(_TRANSFER_OVER) && list->currentIndex() == -1 && bar->value() == 0,
+           "an ended transfer says so");
+
+    rows = {row(4, "d.js", 10, 100)};
+    dialog.refresh();
+    list->setCurrentIndex(0);
+    rows = {row(4, "d.js", 90, 100)};
+    QEventLoop wait;
+    QTimer::singleShot(400, &wait, &QEventLoop::quit);
+    wait.exec();
+    expect(bar->value() == 90, "the window refreshes by itself");
+
+    dialog.show();
+    dialog.findChild<QDialogButtonBox *>()->button(QDialogButtonBox::Close)->click();
+    expect(dialog.isHidden(), "Close closes the window");
 
     if (failures == 0) {
         std::printf("transferdialog: all checks passed\n");
