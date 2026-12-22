@@ -87,6 +87,19 @@ jobs:
           ldd "$RUNNER_TEMP/bld/httraqt" | grep -E "libhttrack\.so.* => $INST/lib/" \
             || { ldd "$RUNNER_TEMP/bld/httraqt"; exit 1; }
 
+      - name: Check that the install follows the prefix
+        run: |
+          set -euo pipefail
+          stage="$RUNNER_TEMP/stage"
+          DESTDIR="$stage" cmake --install "$RUNNER_TEMP/bld" --prefix /opt/hq
+          (cd "$stage" && find . -type f | sort) | tee "$RUNNER_TEMP/installed.txt"
+          if grep -v '^\./opt/hq/' "$RUNNER_TEMP/installed.txt"; then
+            echo "::error::files installed outside the prefix"; exit 1
+          fi
+          for f in bin/httraqt share/applications/httraqt.desktop share/icons/hicolor/64x64/apps/httraqt.png; do
+            test -f "$stage/opt/hq/$f" || { echo "::error::missing $f"; exit 1; }
+          done
+
       - name: Start the GUI offscreen
         run: |
           set -euo pipefail
