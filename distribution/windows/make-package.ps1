@@ -54,6 +54,8 @@ if ($bad) { throw "imports found neither in the package nor in Windows:`n$($bad 
 foreach ($need in @("libhttrack.dll", "Qt6Core.dll", "Qt6WebEngineCore.dll", "QtWebEngineProcess.exe", "html\index.html", "lang\English.txt", "platforms\qwindows.dll")) {
     if (-not (Test-Path (Join-Path $stage $need))) { throw "the package has no $need" }
 }
+Add-Type -Namespace HttraqtPackage -Name Shell -MemberDefinition '[DllImport("shell32.dll", CharSet = CharSet.Unicode)] public static extern uint ExtractIconEx(string file, int index, IntPtr[] large, IntPtr[] small, uint count);'
+if ([HttraqtPackage.Shell]::ExtractIconEx("$stage\httraqt.exe", -1, $null, $null, 0) -lt 1) { throw "httraqt.exe carries no icon" }
 Write-Output "make-package.ps1: $($pe.Count) PE files checked"
 
 $zip = Join-Path $Build "HTTraQt-$version-windows-x64.zip"

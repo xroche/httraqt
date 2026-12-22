@@ -17,6 +17,7 @@ OutputBaseFilename=HTTraQt-{#AppVersion}-windows-x64-setup
 ArchitecturesAllowed=x64compatible
 ArchitecturesInstallIn64BitMode=x64compatible
 PrivilegesRequiredOverridesAllowed=dialog
+SetupIconFile=httraqt.ico
 UninstallDisplayIcon={app}\httraqt.exe
 Compression=lzma2
 SolidCompression=yes
