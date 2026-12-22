@@ -56,8 +56,7 @@ extern "C"
 // #endif
 
 
-#if __WIN32
-#else
+#ifndef _WIN32
 #define __cdecl
 #endif
 
