@@ -46,3 +46,15 @@ QUrl helpUrl(const QStringList &roots, const QString &page)
 
     return url;
 }
+
+QString browseIndex(const QString &workDir, const QString &project)
+{
+    const QString projectIndex = workDir + "/" + project + "/index.html";
+    const QString topIndex = workDir + "/index.html";
+
+    if (!project.isEmpty() && QFileInfo(projectIndex).isFile()) {
+        return projectIndex;
+    }
+
+    return QFileInfo(topIndex).isFile() ? topIndex : QString();
+}

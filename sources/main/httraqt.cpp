@@ -1152,10 +1152,11 @@ void HTTraQt::newProject()
 
 void HTTraQt::browseSites()
 {
-    QString name = currentWorkDir + "/" + currentProject + "/index.html";
+    // On the start and project pages no project is open yet, so show the index of all projects.
+    const QString name = browseIndex(currentWorkDir, currentTab <= 1 ? QString() : currentProject);
 
-    if (QFile::exists(name) == true ) {
-        QDesktopServices::openUrl(QUrl::fromLocalFile(qPrintable( name )));
+    if (!name.isEmpty()) {
+        QDesktopServices::openUrl(QUrl::fromLocalFile(name));
     }
 }
 
@@ -1475,7 +1476,7 @@ void HTTraQt::activatePage(int pageNum)
             currentTab = 0;
 
             // actions
-            browseAct->setEnabled(false);
+            browseAct->setEnabled(!browseIndex(currentWorkDir, QString()).isEmpty());
 
             viewLogAct->setEnabled(false);
             viewErrLogAct->setEnabled(false);
@@ -1493,7 +1494,7 @@ void HTTraQt::activatePage(int pageNum)
             currentTab = 1;
 
             //actions
-            browseAct->setEnabled(false);
+            browseAct->setEnabled(!browseIndex(currentWorkDir, QString()).isEmpty());
 
             viewLogAct->setEnabled(false);
             viewErrLogAct->setEnabled(false);
