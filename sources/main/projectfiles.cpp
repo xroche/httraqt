@@ -48,6 +48,15 @@ std::optional<ProjectRef> projectFromPath(const QString &path)
     return ProjectRef{QFileInfo(dir).absolutePath(), name};
 }
 
+std::optional<ProjectRef> droppedProject(const QList<QUrl> &urls)
+{
+    if (urls.size() != 1 || !urls.first().isLocalFile()) {
+        return std::nullopt;
+    }
+
+    return projectFromPath(urls.first().toLocalFile());
+}
+
 static bool isLink(const QFileInfo &fi)
 {
     return fi.isSymLink() || fi.isJunction();

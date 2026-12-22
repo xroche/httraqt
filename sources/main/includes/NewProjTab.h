@@ -48,6 +48,8 @@ class NewProjTab : public QWidget, public Ui::NewProjTab, public cTranslator
 
     protected:
         void resizeEvent(QResizeEvent *event);
+        void dragEnterEvent(QDragEnterEvent *event) override;
+        void dropEvent(QDropEvent *event) override;
 
     protected slots:
         /*$PROTECTED_SLOTS$*/

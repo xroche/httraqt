@@ -7,6 +7,7 @@
 #include <optional>
 #include <QString>
 #include <QStringList>
+#include <QUrl>
 
 /// A project is the folder <baseDir>/<name>, with the file <baseDir>/<name>.whtt beside it.
 struct ProjectRef {
@@ -20,6 +21,9 @@ struct ProjectRef {
 /// Returns the project that @p path names: a .whtt file, a project folder,
 /// or the winprofile.ini or linprofile.ini inside one. Only a folder path must exist.
 std::optional<ProjectRef> projectFromPath(const QString &path);
+
+/// Returns the project that a drop of @p urls names: one local file or folder that projectFromPath() accepts.
+std::optional<ProjectRef> droppedProject(const QList<QUrl> &urls);
 
 /// Does @p project's folder hold a real hts-cache folder or linprofile.ini file, not a link to one?
 bool isProjectDir(const ProjectRef &project);

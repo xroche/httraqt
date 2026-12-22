@@ -121,6 +121,11 @@ int main()
     QFile::setPermissions(locked.dir() + "/hts-cache/sub", QFile::ReadOwner | QFile::WriteOwner | QFile::ExeOwner);
 #endif
 
+    expect(refersTo(droppedProject({QUrl::fromLocalFile(base + "/site.whtt")}), base, "site"), "a dropped .whtt");
+    expect(!droppedProject({QUrl::fromLocalFile(base + "/a.whtt"), QUrl::fromLocalFile(base + "/b.whtt")}), "two dropped files");
+    expect(!droppedProject({QUrl("https://example.com/site.whtt")}), "a dropped web address");
+    expect(!droppedProject({}), "an empty drop");
+
     QStringList recent = addRecentProject({}, "a", 4);
     recent = addRecentProject(recent, "b", 4);
     recent = addRecentProject(recent, "a", 4);
