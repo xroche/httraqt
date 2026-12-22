@@ -20,3 +20,8 @@ bool requestStop(httrackp *opt, int &softRequested)
     softRequested = 1;
     return again;
 }
+
+bool mirrorStoppable(const httrackp *opt, bool ended, bool stopAsked)
+{
+    return opt != NULL && !ended && !stopAsked;
+}

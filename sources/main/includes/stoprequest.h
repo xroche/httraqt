@@ -11,4 +11,7 @@
 /// @return true from the second press on.
 bool requestStop(httrackp *opt, int &softRequested);
 
+/// Is a mirror running on @p opt with no Stop pressed yet? A second press would cut its transfers.
+bool mirrorStoppable(const httrackp *opt, bool ended, bool stopAsked);
+
 #endif

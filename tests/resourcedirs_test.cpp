@@ -60,6 +60,21 @@ int main()
            "a missing page opens on www.httrack.com");
     expect(helpUrl(QStringList(), "index.html") == QUrl("https://www.httrack.com/html/index.html"), "no roots at all");
 
+    const QString work = tmp.path() + "/sites";
+    expect(QDir().mkpath(work + "/proj"), "mkpath sites/proj");
+    expect(browseIndex(work, "proj").isEmpty() && browseIndex(work, QString()).isEmpty(), "nothing to browse yet");
+    QFile top(work + "/index.html");
+    expect(top.open(QIODevice::WriteOnly), "write the top index");
+    top.close();
+    expect(browseIndex(work, "proj") == work + "/index.html", "a project without its index shows the top index");
+    expect(browseIndex(work, QString()) == work + "/index.html", "no project shows the top index");
+    QFile own(work + "/proj/index.html");
+    expect(own.open(QIODevice::WriteOnly), "write the project index");
+    own.close();
+    expect(browseIndex(work, "proj") == work + "/proj/index.html", "an open project shows its own index");
+    expect(browseIndex(work, QString()) == work + "/index.html", "and no project still shows the top index");
+    expect(browseIndex(work + "/", "proj") == work + "/proj/index.html", "a base path ending with a slash");
+
     if (failures == 0) {
         std::printf("resourcedirs: all checks passed\n");
     }

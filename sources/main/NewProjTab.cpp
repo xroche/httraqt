@@ -20,7 +20,6 @@
 
 #include <QtGui>
 #include <QFileDialog>
-#include <unistd.h>
 
 
 #include "includes/NewProjTab.h"

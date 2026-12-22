@@ -30,6 +30,7 @@
 // #include <QSound>
 
 
+#include <QSessionManager>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -46,6 +47,7 @@
 
 #include "includes/httraqt.h"
 #include "includes/options.h"
+#include "includes/scanrules.h"
 #include "includes/wini.h"
 
 #include "ui_mainForm.h"
@@ -60,8 +62,10 @@
 #include "includes/ProgressTab.h"
 #include "includes/FinalTab.h"
 #include "includes/stoprequest.h"
+#include "includes/addurls.h"
 #include "includes/mirrorend.h"
 #include "includes/resourcedirs.h"
+#include "includes/LogDialog.h"
 #include "includes/projectfiles.h"
 #ifdef HTTRAQT_HAVE_RELOGIN
 #include "includes/browserlogin.h"
@@ -458,6 +462,7 @@ void HTTraQt::launch()
 
     termine = 0;
     termine_requested = 0;
+    soft_term_requested = 0;
 
     // Only the GUI thread creates and frees global_opt, so its timers never see a freed one.
     hts_init();
@@ -584,6 +589,13 @@ HTTraQt::HTTraQt(QWidget* parent, Qt::WindowFlags flags)
     connect(timerProgressUpdate, SIGNAL(timeout()), widgets[4], SLOT(update()));
     connect(timerDirRefresh, SIGNAL(timeout()), this, SLOT(refreshDirModel()));
 
+    // A log-off or shutdown stops the mirror, so that the engine marks it as interrupted.
+    connect(qApp, &QGuiApplication::commitDataRequest, this, [this](QSessionManager &) {
+        if (mirrorStoppable(global_opt, termine != 0, soft_term_requested != 0)) {
+            onStopAll();
+        }
+    });
+
     // flag de termination
 
     termine = 0;
@@ -678,6 +690,7 @@ void HTTraQt::clearStatsBuffer(void)
         StatsBuffer[i].id = 0;
         StatsBuffer[i].size = 0;
         StatsBuffer[i].sizeTotal = 0;
+        StatsBuffer[i].details = "";
     }
 }
 
@@ -1296,11 +1309,21 @@ void HTTraQt::openRecent(QAction *act)
 
 void HTTraQt::browseSites()
 {
-    QString name = currentWorkDir + "/" + currentProject + "/index.html";
+    if (currentTab > 1) {
+        const QString name = browseIndex(currentWorkDir, currentProject);
 
-    if (QFile::exists(name) == true ) {
-        QDesktopServices::openUrl(QUrl::fromLocalFile(qPrintable( name )));
+        if (!name.isEmpty()) {
+            QDesktopServices::openUrl(QUrl::fromLocalFile(name));
+        }
+
+        return;
     }
+
+    // No project is open yet, so show the index of all projects in the base path the project page shows,
+    // or the folder itself when it has no index.
+    const QString base = currentTab == 1 ? static_cast<NewProjTab*>(widgets[1])->editBasePath->text() : currentWorkDir;
+    const QString top = browseIndex(base, QString());
+    QDesktopServices::openUrl(QUrl::fromLocalFile(top.isEmpty() ? base : top));
 }
 
 
@@ -1395,6 +1418,30 @@ void HTTraQt::onStopAll()
     if (requestStop(global_opt, soft_term_requested)) {
         termine_requested = 1;
     }
+}
+
+
+void HTTraQt::addDroppedUrls(const QStringList &urls)
+{
+    if (MessageBox::exec(this, translate(_QUEST), translate(_ADDURLQ) + urls.join("\n"),
+                         QMessageBox::Question) != QMessageBox::Yes) {
+        return;
+    }
+
+    auto liveOpt = [this]() {
+        return mirrorStoppable(global_opt, termine != 0, soft_term_requested != 0) ? global_opt : NULL;
+    };
+    auto resume = [this]() {
+        reloginQueue.setUserPause(false);
+    };
+    auto done = [this](AddUrlsResult res) {
+        reloginQueue.setUserPause(pauseOptAct->isChecked());
+
+        if (res != AddUrlsResult::Added) {
+            MessageBox::exec(this, translate(_WARNING), translate(_ADDURLFAIL), QMessageBox::Warning);
+        }
+    };
+    addUrlsToMirror(this, liveOpt, urls, resume, done);
 }
 
 
@@ -1621,7 +1668,7 @@ void HTTraQt::activatePage(int pageNum)
             currentTab = 0;
 
             // actions
-            browseAct->setEnabled(false);
+            browseAct->setEnabled(true);
 
             viewLogAct->setEnabled(false);
             viewErrLogAct->setEnabled(false);
@@ -1639,7 +1686,7 @@ void HTTraQt::activatePage(int pageNum)
             currentTab = 1;
 
             //actions
-            browseAct->setEnabled(false);
+            browseAct->setEnabled(true);
 
             viewLogAct->setEnabled(false);
             viewErrLogAct->setEnabled(false);
@@ -1748,6 +1795,16 @@ void HTTraQt::activatePage(int pageNum)
                 return;
             }
 
+            // an address word the engine refuses aborts the mirror, so name it while the box can be edited
+            QString url;
+            GetProfile("CurrentUrl", url);
+            const QString word = refusedLaunchWord(url);
+
+            if (!word.isEmpty()) {
+                MessageBox::exec(this, translate(_ERR), translate(_LAUNCH_URL_REFUSED).arg(word), QMessageBox::Critical);
+                return;
+            }
+
             currentTab = 4;
 
             //actions
@@ -1816,34 +1873,24 @@ HTTraQt::~HTTraQt()
 
 void HTTraQt::viewLog()
 {
-    QString name = currentWorkDir + "/" + currentProject + "/"  "hts-log.txt";
-
-    // fichier log existe ou on est télécommandé par un !
-    if (QFile::exists(name) == true ) {
-        QDesktopServices::openUrl(QUrl::fromLocalFile(qPrintable( name )));
-        return;
-    }
-
-    //     name = currentWorkDir + "/" + currentProject + "/"  "hts-err.txt";
-    //
-    //     if (QFile::exists(name) == true ) {
-    //         QDesktopServices::openUrl(QUrl::fromLocalFile(qPrintable( name )));
-    //         return;
-    //     }
-
-    QString l = translate(_NOLOGFILES);
-    l.replace("%s", currentProject);
-
-    MessageBox::exec(this, translate(_ERROR), l, QMessageBox::Warning);
+    showLogWindow(false);
 }
 
 
 void HTTraQt::viewErrorLog()
 {
-    QString name = currentWorkDir + "/" + currentProject + "/"  "hts-err.txt";
+    showLogWindow(true);
+}
 
-    if (QFile::exists(name) == true ) {
-        QDesktopServices::openUrl(QUrl::fromLocalFile(qPrintable( name )));
+
+void HTTraQt::showLogWindow(bool errors)
+{
+    const QString dir = currentWorkDir + "/" + currentProject;
+
+    if (QFile::exists(dir + "/hts-log.txt") || QFile::exists(dir + "/hts-err.txt")) {
+        LogDialog *dialog = new LogDialog(dir, errors, this);
+        dialog->setAttribute(Qt::WA_DeleteOnClose);
+        dialog->show();
         return;
     }
 

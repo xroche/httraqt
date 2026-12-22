@@ -87,6 +87,19 @@ jobs:
           ldd "$RUNNER_TEMP/bld/httraqt" | grep -E "libhttrack\.so.* => $INST/lib/" \
             || { ldd "$RUNNER_TEMP/bld/httraqt"; exit 1; }
 
+      - name: Check that the install follows the prefix
+        run: |
+          set -euo pipefail
+          stage="$RUNNER_TEMP/stage"
+          DESTDIR="$stage" cmake --install "$RUNNER_TEMP/bld" --prefix /opt/hq
+          (cd "$stage" && find . -type f | sort) | tee "$RUNNER_TEMP/installed.txt"
+          if grep -v '^\./opt/hq/' "$RUNNER_TEMP/installed.txt"; then
+            echo "::error::files installed outside the prefix"; exit 1
+          fi
+          for f in bin/httraqt share/applications/httraqt.desktop share/icons/hicolor/64x64/apps/httraqt.png; do
+            test -f "$stage/opt/hq/$f" || { echo "::error::missing $f"; exit 1; }
+          done
+
       - name: Start the GUI offscreen
         run: |
           set -euo pipefail
@@ -227,3 +240,115 @@ jobs:
           name: HTTraQt-macos-arm64
           path: ${{ runner.temp }}/bld/HTTraQt.dmg
           if-no-files-found: error
+
+  windows:
+    name: build (Windows x64, httrack master)
+    runs-on: windows-2022
+    env:
+      VCPKG_DEFAULT_BINARY_CACHE: ${{ github.workspace }}\vcpkg_cache
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Fetch httrack master
+        shell: bash
+        run: |
+          set -euo pipefail
+          echo "HTTRACK=$RUNNER_TEMP\\httrack" >> "$GITHUB_ENV"
+          echo "INST=$RUNNER_TEMP\\httrack-inst" >> "$GITHUB_ENV"
+          git clone -q --depth 1 --recurse-submodules --shallow-submodules https://github.com/xroche/httrack.git "$RUNNER_TEMP/httrack"
+          git -C "$RUNNER_TEMP/httrack" log --oneline -1
+          mkdir -p "$GITHUB_WORKSPACE/vcpkg_cache"
+          echo "VCPKG_KEY=$(sha1sum < "$RUNNER_TEMP/httrack/src/vcpkg.json" | cut -c1-12)" >> "$GITHUB_ENV"
+
+      - name: Restore the vcpkg binary archives
+        uses: actions/cache/restore@v6
+        with:
+          path: ${{ github.workspace }}\vcpkg_cache
+          key: vcpkg-x64-${{ env.VCPKG_KEY }}-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: |
+            vcpkg-x64-${{ env.VCPKG_KEY }}-
+            vcpkg-x64-
+
+      # As in httrack's windows-build.yml.
+      - name: Build libhttrack master
+        shell: pwsh
+        run: |
+          $root = $env:VCPKG_INSTALLATION_ROOT
+          $baseline = (Get-Content "$env:HTTRACK\src\vcpkg.json" -Raw | ConvertFrom-Json).'builtin-baseline'
+          git -C $root fetch --no-tags origin $baseline
+          if ($LASTEXITCODE -ne 0) { throw "could not fetch vcpkg baseline $baseline" }
+          git -C $root checkout $baseline -- versions
+          if ($LASTEXITCODE -ne 0) { throw "could not check out the vcpkg versions" }
+          vcpkg integrate install
+          $vswhere = "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe"
+          $msbuild = & $vswhere -latest -products * -requires Microsoft.Component.MSBuild -find MSBuild\**\Bin\MSBuild.exe | Select-Object -First 1
+          & $msbuild "$env:HTTRACK\src\libhttrack.vcxproj" /m /p:Configuration=Release /p:Platform=x64 /p:VcpkgEnableManifest=true
+          if ($LASTEXITCODE -ne 0) { throw "libhttrack failed" }
+
+      # Saved here, not at job end, so a later failing step still keeps the vcpkg ports.
+      - name: Save the vcpkg binary archives
+        uses: actions/cache/save@v6
+        with:
+          path: ${{ github.workspace }}\vcpkg_cache
+          key: vcpkg-x64-${{ env.VCPKG_KEY }}-${{ github.run_id }}-${{ github.run_attempt }}
+
+      # The layout FindHttrack.cmake expects from a prefix without a .pc file.
+      - name: Install libhttrack into a private prefix
+        shell: bash
+        run: |
+          set -euo pipefail
+          src="$HTTRACK/src"
+          inst="$INST"
+          mkdir -p "$inst/include/httrack" "$inst/lib" "$inst/bin" "$inst/share/httrack" "$inst/share/doc/httrack"
+          # The headers httrack's src/Makefile.am installs. Windows never reads htsfeatures.h.
+          hdrs=$(sed -n '/^DevIncludes_DATA/,/[^\\]$/p' "$src/Makefile.am" | tr -d '\\' | tr -s ' \t' '\n' | grep '\.h$' | grep -v '/')
+          for h in $hdrs; do cp "$src/$h" "$inst/include/httrack/"; done
+          test -f "$inst/include/httrack/httrack-library.h"
+          # htsbasenet.h includes the OpenSSL headers.
+          ssl=$(dirname "$(dirname "$(find "$src/vcpkg_installed" -path '*/include/openssl/ssl.h' | head -1)")")
+          cp -r "$ssl/openssl" "$inst/include/"
+          cp "$src/x64/Release/libhttrack.lib" "$inst/lib/"
+          cp "$src"/x64/Release/*.dll "$inst/bin/"
+          ls "$inst/bin"
+          cp -r "$HTTRACK/lang" "$inst/share/httrack/lang"
+          cp -r "$HTTRACK/html" "$inst/share/doc/httrack/html"
+          echo "$inst\\bin" >> "$GITHUB_PATH"
+
+      - uses: jurplel/install-qt-action@v4
+        with:
+          version: '6.8.3'
+          arch: win64_msvc2022_64
+          modules: qtwebengine qtwebchannel qtpositioning
+          cache: true
+
+      - name: Configure and build
+        shell: pwsh
+        run: |
+          # Setting CMAKE_CXX_FLAGS for /WX would drop MSVC defaults such as /EHsc.
+          cmake -S . -B "$env:RUNNER_TEMP\bld" -G "Visual Studio 17 2022" -A x64 `
+            -DCMAKE_PREFIX_PATH="$env:INST" -DCMAKE_COMPILE_WARNING_AS_ERROR=ON 2>&1 | Tee-Object "$env:RUNNER_TEMP\cmake.log"
+          if ($LASTEXITCODE -ne 0) { throw "cmake failed" }
+          $want = "httrack header directory found: " + ($env:INST -replace '\\', '/') + "/include/httrack/"
+          if (-not (Select-String -SimpleMatch -Quiet -Path "$env:RUNNER_TEMP\cmake.log" -Pattern $want)) { throw "expected '$want'" }
+          if (-not (Select-String -SimpleMatch -Quiet -Path "$env:RUNNER_TEMP\cmake.log" -Pattern "-- Browser login: on")) { throw "expected the login browser" }
+          foreach ($proj in @("httraqt", "profile_test")) {
+            if (-not (Select-String -SimpleMatch -Quiet -Path "$env:RUNNER_TEMP\bld\$proj.vcxproj" -Pattern "<TreatWarningAsError>true</TreatWarningAsError>")) { throw "$proj does not build with /WX" }
+          }
+          cmake --build "$env:RUNNER_TEMP\bld" --config Release --parallel
+          if ($LASTEXITCODE -ne 0) { throw "build failed" }
+
+      - name: Run the tests
+        run: ctest --test-dir "$env:RUNNER_TEMP\bld" -C Release --output-on-failure
+
+      - name: Start the GUI offscreen
+        shell: pwsh
+        run: |
+          $env:QT_QPA_PLATFORM = "offscreen"
+          $p = Start-Process -FilePath "$env:RUNNER_TEMP\bld\Release\httraqt.exe" -PassThru
+          Start-Sleep -Seconds 10
+          if ($p.HasExited) { throw "httraqt exited with $($p.ExitCode)" }
+          # A missing DLL leaves a dialog up and the process alive, so check what it loaded.
+          $dll = $p.Modules | Where-Object { $_.ModuleName -eq "libhttrack.dll" } | Select-Object -First 1
+          Stop-Process -Id $p.Id
+          if (-not $dll) { throw "httraqt did not load libhttrack.dll" }
+          if (-not $dll.FileName.StartsWith("$env:INST\bin\", [StringComparison]::OrdinalIgnoreCase)) { throw "libhttrack.dll came from $($dll.FileName)" }

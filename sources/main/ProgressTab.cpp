@@ -25,6 +25,8 @@
 #include <QProgressBar>
 #include <QTableView>
 #include <QPushButton>
+#include <QMutexLocker>
+#include <QTimer>
 
 #ifndef NStatsBuffer
 #define NStatsBuffer  14
@@ -39,11 +41,6 @@ extern "C" {
 #include "httrack-library.h"
 #include "htsopt.h"
 
-extern int hts_is_parsing(httrackp *opt, int flag);
-extern int hts_setpause(httrackp *opt, int flag);
-extern int hts_is_testing(httrackp *opt);
-extern int hts_is_exiting(httrackp *opt);
-
 #ifdef __cplusplus
 }
 #endif
@@ -56,6 +53,10 @@ extern int hts_is_exiting(httrackp *opt);
 
 #include "includes/httraqt.h"
 #include "includes/ProgressTab.h"
+#include "includes/TransferDialog.h"
+#include "includes/transferrow.h"
+#include "includes/droppedurls.h"
+#include "includes/stoprequest.h"
 
 
 ProgressTab::ProgressTab(QWidget *parent, Qt::WindowFlags fl)
@@ -70,6 +71,18 @@ ProgressTab::ProgressTab(QWidget *parent, Qt::WindowFlags fl)
     //     progressSheet->setColumnHidden(3 , true);
     progressSheet->setRowCount(NStatsBuffer);
     logView->setMaximumBlockCount(EngineLog::capacity);
+
+    UrlDropFilter *drop = new UrlDropFilter(this, UrlDropFilter::FilesLinksAndText, [this](const QStringList & urls) {
+        // Ask after the drop returns, so the question does not block the drag source.
+        QTimer::singleShot(0, this->parent, [p = this->parent, urls]() {
+            p->addDroppedUrls(urls);
+        });
+    });
+    drop->enabled = [this]() {
+        return mirrorStoppable(this->parent->global_opt, this->parent->termine != 0, this->parent->soft_term_requested != 0);
+    };
+    installEventFilter(drop);
+    setAcceptDrops(true);
 
 #ifndef HTTRACK_VERSION_NUMBER
     // httrack 3.52.0 has no log and linkfailed hooks.
@@ -108,6 +121,8 @@ ProgressTab::ProgressTab(QWidget *parent, Qt::WindowFlags fl)
     //     for (int i = 0; i < NStatsBuffer; i++) {
     //         progressSheet->setRowHidden(i, (i >= this->parent->maxProgressRows));
     //     }
+
+    connect(progressSheet, SIGNAL(cellClicked(int, int)), this, SLOT(showTransfer(int, int)));
 }
 
 
@@ -155,6 +170,41 @@ void ProgressTab::translateTab()
     //     for (int i = 0; i < NStatsBuffer; i++) {
     //         progressSheet->setRowHidden(i, (i >= parent->maxProgressRows));
     //     }
+}
+
+
+void ProgressTab::showTransfer(int row, int column)
+{
+    if (column == CANCEL_COLUMN) {
+        return;
+    }
+
+    HTTraQt *const main = parent;
+    auto activeRows = [main]() {
+        QVector<t_StatsBuffer> rows;
+        QMutexLocker lock(&main->mutex);
+
+        for (const t_StatsBuffer &r : main->StatsBuffer) {
+            if (!r.strStatus.isEmpty()) {
+                rows << r;
+            }
+        }
+
+        return rows;
+    };
+
+    parent->mutex.lock();
+    const bool active = !parent->StatsBuffer[row].strStatus.isEmpty();
+    const QString key = transferKey(parent->StatsBuffer[row]);
+    parent->mutex.unlock();
+
+    if (!active) {
+        return;
+    }
+
+    TransferDialog *dialog = new TransferDialog(activeRows, key, this);
+    dialog->setAttribute(Qt::WA_DeleteOnClose);
+    dialog->show();
 }
 
 

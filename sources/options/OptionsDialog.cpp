@@ -310,7 +310,7 @@ void OptionsDialog::setToGUI()
             }
 
             case TEXTEDIT: { // this one only for rulez->scanList, without translation
-                ((QTextEdit*)(*ivec).wg)->setText((*ivec).value.toString());
+                ((QTextEdit*)(*ivec).wg)->setPlainText((*ivec).value.toString()); // rules are not HTML
                 break;
             }
 
@@ -332,7 +332,8 @@ void OptionsDialog::setToGUI()
                     ((QCheckBox*)(*ivec).wg)->setText(t.replace("\n", " "));
                 }
 
-                if (optTypeLo != QMetaType::QString) {
+                // a box with no profile key, such as a rule preset, keeps the state its page gave it
+                if (optTypeLo != QMetaType::QString && !(*ivec).idString.isEmpty()) {
                     if ((*ivec).value.toInt() == 1) {
                         ((QCheckBox*)(*ivec).wg)->setCheckState(Qt::Checked);
                     } else {

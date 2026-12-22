@@ -44,31 +44,31 @@ optionsLinks::~optionsLinks()
 
 void optionsLinks::initTextPoints()
 {
-    *opts << (trWidgets) {
+    *opts << trWidgets {
         linksForm::label1023, _ALL_LINKS_MATCH, "ParseAll", CHECKBOX, 0
     };
 
-    *opts << (trWidgets) {
+    *opts << trWidgets {
         linksForm::label1022, _GET_NHTML, "Near", CHECKBOX, 0
     };
 
-    *opts << (trWidgets) {
+    *opts << trWidgets {
         linksForm::label1021, _TEST_LINKS, "Test", CHECKBOX, 0
     };
 
-    *opts << (trWidgets) {
+    *opts << trWidgets {
         linksForm::label1024, _GET_HTML_FIRST, "HTMLFirst", CHECKBOX, 0
     };
-    *opts << (trWidgets) {
+    *opts << trWidgets {
         linksForm::checkUtf8Links, _UTF8_LINKS, "Utf8Conversion", CHECKBOX, 0
     };
-    *opts << (trWidgets) {
+    *opts << trWidgets {
         linksForm::checkKeepWww, _KEEP_WWW, "KeepWww", CHECKBOX, 0
     };
-    *opts << (trWidgets) {
+    *opts << trWidgets {
         linksForm::checkKeepSlashes, _KEEP_SLASHES, "KeepSlashes", CHECKBOX, 0
     };
-    *opts << (trWidgets) {
+    *opts << trWidgets {
         linksForm::checkKeepQueryOrder, _KEEP_QUERY_ORDER, "KeepQueryOrder", CHECKBOX, 0
     };
 }

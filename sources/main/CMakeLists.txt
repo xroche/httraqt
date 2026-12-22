@@ -8,6 +8,7 @@ set(MAIN_SOURCES ${CMAKE_CURRENT_SOURCE_DIR}/translator.cpp
                  ${CMAKE_CURRENT_SOURCE_DIR}/proxyfield.cpp
                  ${CMAKE_CURRENT_SOURCE_DIR}/loginbundle.cpp
                  ${CMAKE_CURRENT_SOURCE_DIR}/relogin.cpp
+                 ${CMAKE_CURRENT_SOURCE_DIR}/scanrules.cpp
                  ${CMAKE_CURRENT_SOURCE_DIR}/httraqt.cpp
                  ${CMAKE_CURRENT_SOURCE_DIR}/AboutDialog.cpp
                  ${CMAKE_CURRENT_SOURCE_DIR}/buttonPanel.cpp
@@ -20,7 +21,11 @@ set(MAIN_SOURCES ${CMAKE_CURRENT_SOURCE_DIR}/translator.cpp
                  ${CMAKE_CURRENT_SOURCE_DIR}/ProgressTab.cpp
                  ${CMAKE_CURRENT_SOURCE_DIR}/StartTab.cpp
                  ${CMAKE_CURRENT_SOURCE_DIR}/transferrow.cpp
+                 ${CMAKE_CURRENT_SOURCE_DIR}/TransferDialog.cpp
+                 ${CMAKE_CURRENT_SOURCE_DIR}/LogDialog.cpp
                  ${CMAKE_CURRENT_SOURCE_DIR}/stoprequest.cpp
+                 ${CMAKE_CURRENT_SOURCE_DIR}/droppedurls.cpp
+                 ${CMAKE_CURRENT_SOURCE_DIR}/addurls.cpp
                  ${CMAKE_CURRENT_SOURCE_DIR}/mirrorend.cpp
                  ${CMAKE_CURRENT_SOURCE_DIR}/enginelog.cpp
                  ${CMAKE_CURRENT_SOURCE_DIR}/resourcedirs.cpp
@@ -44,6 +49,8 @@ set(MAIN_HEADERS ${CMAKE_CURRENT_SOURCE_DIR}/includes/httraqt.h
                  ${CMAKE_CURRENT_SOURCE_DIR}/includes/InsertUrlDialog.h
                  ${CMAKE_CURRENT_SOURCE_DIR}/includes/NewProjTab.h
                  ${CMAKE_CURRENT_SOURCE_DIR}/includes/ProgressTab.h
+                 ${CMAKE_CURRENT_SOURCE_DIR}/includes/TransferDialog.h
+                 ${CMAKE_CURRENT_SOURCE_DIR}/includes/LogDialog.h
                  ${CMAKE_CURRENT_SOURCE_DIR}/includes/ConfirmTab.h
                  ${CMAKE_CURRENT_SOURCE_DIR}/includes/OptionsTab.h
                  ${CMAKE_CURRENT_SOURCE_DIR}/includes/StartTab.h

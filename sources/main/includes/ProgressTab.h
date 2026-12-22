@@ -49,6 +49,8 @@ class ProgressTab: public QWidget, public Ui::ProgressTab, public cTranslator
     private slots:
         void update();
         void cancelDwnload();
+        /// Opens the details window of the transfer on row @p row.
+        void showTransfer(int row, int column);
 
     protected:
         void resizeEvent(QResizeEvent *event);
