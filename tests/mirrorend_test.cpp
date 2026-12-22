@@ -65,6 +65,13 @@ static MirrorEnd runMirror(const std::string &url, const QString &out, const cha
     hts_free_opt(opt);
     return end;
 }
+
+// Did the mirror in ROOT save NAME? The engine picks the folder from the URL, and it differs per OS.
+static bool saved(const QString &root, const QString &name)
+{
+    QDirIterator it(root, QStringList() << name, QDir::Files, QDirIterator::Subdirectories);
+    return it.hasNext();
+}
 #endif
 
 // Checks the finish text and the Continue offer for each way a mirror can end.
@@ -81,13 +88,6 @@ static void expectEndTexts()
     }
 
     expect(mirrorEndResumable(MirrorEnd::Stopped), "a stopped mirror does not offer Continue");
-}
-
-// Did the mirror in ROOT save NAME? The engine picks the folder from the URL, and it differs per OS.
-static bool saved(const QString &root, const QString &name)
-{
-    QDirIterator it(root, QStringList() << name, QDir::Files, QDirIterator::Subdirectories);
-    return it.hasNext();
 }
 
 int main()
