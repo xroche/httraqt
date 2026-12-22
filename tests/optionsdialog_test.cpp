@@ -1,0 +1,55 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Copyright (C) 2026 Xavier Roche
+
+#include <cstdio>
+#include <QApplication>
+#include <QCheckBox>
+#include <QPushButton>
+#include <QTextEdit>
+#include "httraqt.h"
+#include "OptionsDialog.h"
+
+static int failures = 0;
+
+static void expect(bool ok, const char *what)
+{
+    if (!ok) {
+        std::printf("FAIL: %s\n", what);
+        failures++;
+    }
+}
+
+int main(int argc, char **argv)
+{
+    QApplication app(argc, argv);
+    HTTraQt *w = new HTTraQt(0, Qt::Window);
+    const QString images = "+*.gif +*.jpg +*.png +*.jpeg +*.ico +*.tif +*.bmp";
+
+    {
+        OptionsDialog d(w);
+        d.findChild<QTextEdit *>("scanList")->setPlainText(images);
+        d.findChild<QPushButton *>("buttonOk")->click();
+    }
+    {
+        OptionsDialog d(w);
+        expect(d.findChild<QCheckBox *>("label1021_3")->isChecked(), "Images stays ticked when the dialog opens again");
+    }
+    {
+        OptionsDialog d(w);
+        QTextEdit *box = d.findChild<QTextEdit *>("scanList");
+        QCheckBox *imagesBox = d.findChild<QCheckBox *>("label1021_3");
+        const QString typed = "-*<b>*\n+*a&lt;b*";
+
+        box->setPlainText(typed);
+        imagesBox->click();
+        imagesBox->click();
+        expect(box->toPlainText() == typed, "rules that look like HTML stay as typed");
+    }
+
+    if (failures == 0) {
+        std::printf("optionsdialog: all checks passed\n");
+    }
+
+    std::fflush(stdout);
+    _exit(failures == 0 ? 0 : 1); // the main window is not torn down
+}

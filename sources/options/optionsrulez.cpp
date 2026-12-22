@@ -127,11 +127,7 @@ void optionsRulez::onInc()
         }
     }
 
-    if (pos == 4) {
-        return;
-    }
-
-    rulezForm::scanList->setText(applyRulePreset(rulezForm::scanList->toPlainText(), ext[pos], chk[pos]->isChecked()));
+    rulezForm::scanList->setPlainText(applyRulePreset(rulezForm::scanList->toPlainText(), ext[pos], chk[pos]->isChecked()));
 }
 
 // true for include, false for exclude
@@ -145,28 +141,12 @@ void optionsRulez::onChangeLinks(bool incl)
         return;
     }
 
-    le.remove("*.");
-
     if (!rulesForKeywords(action, incl, le, rules)) {
         MessageBox::exec(this, parent->translate(_ERR), parent->translate(_RULE_KEYWORDS), QMessageBox::Information);
         return;
     }
 
-    // the same rules with either sign give way to the new ones
-    QStringList drop;
-
-    for (const QString &r : rules) {
-        drop << "+" + r.mid(1) << "-" + r.mid(1);
-    }
-
-    const QString kept = applyRulePreset(rulezForm::scanList->toPlainText(), drop.join(' '), false);
-    QString box = rules.join(' ');
-
-    if (!kept.isEmpty()) {
-        box += " " + kept;
-    }
-
-    rulezForm::scanList->setText(box);
+    rulezForm::scanList->setPlainText(addRules(rulezForm::scanList->toPlainText(), rules));
 
     rulezForm::lineEdit356->setText("");
 }

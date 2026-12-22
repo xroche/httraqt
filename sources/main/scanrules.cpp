@@ -38,12 +38,6 @@ QStringList engineWords(const QString &text)
 }
 
 
-bool rulesHoldRule(const QString &list, const QString &rule)
-{
-    return engineWords(list).contains(rule);
-}
-
-
 bool rulesHoldPreset(const QString &box, const QString &preset)
 {
     const QStringList rules = engineWords(preset);
@@ -63,7 +57,7 @@ bool rulesHoldPreset(const QString &box, const QString &preset)
 }
 
 
-// Returns LINE without the rules in DROP, the spacing typed between the others kept.
+// Drops the DROP rules from LINE, keeping the other spacing.
 static QString keepRulesInLine(const QString &line, const QStringList &drop)
 {
     const int n = line.size();
@@ -107,36 +101,31 @@ static QString keepRulesInLine(const QString &line, const QStringList &drop)
 }
 
 
-QString applyRulePreset(const QString &box, const QString &preset, bool checked)
+QString withoutRules(const QString &box, const QStringList &rules)
 {
-    const QStringList drop = engineWords(preset);
     QStringList lines;
 
     for (const QString &line : box.split('\n')) {
-        const QString kept = keepRulesInLine(line, drop);
+        const QString kept = keepRulesInLine(line, rules);
 
         if (!kept.isEmpty()) {
             lines << kept;
         }
     }
 
-    if (checked) {
-        lines << preset;
-    }
-
     return lines.join('\n');
 }
 
 
-// Would the engine read ARG, a word starting with '-', as options rather than as a scan rule?
-static bool readAsOptions(const QString &arg)
+QString applyRulePreset(const QString &box, const QString &preset, bool checked)
 {
-#ifdef HTTRACK_VERSION_NUMBER
-    return hts_rule_would_be_read_as_opt(arg.toUtf8().constData()) != HTS_FALSE;
-#else
-    // the engine's own test, for engines that do not export it
-    return arg.startsWith('-') && (arg.contains('%') || !(arg.contains('/') || arg.contains('*') || arg.contains('.')));
-#endif
+    const QString kept = withoutRules(box, engineWords(preset));
+
+    if (!checked) {
+        return kept;
+    }
+
+    return kept.isEmpty() ? preset : kept + '\n' + preset;
 }
 
 
@@ -159,8 +148,8 @@ bool rulesForKeywords(int type, bool accept, const QString &field, QStringList &
         QString rule;
 
         switch (type) {
-            case 0: // file names with extension
-                rule = "*." + k;
+            case 0: // file names with extension, typed with or without "*."
+                rule = "*." + (k.startsWith("*.") ? k.mid(2) : k);
                 break;
 
             case 1: // file names containing
@@ -184,7 +173,7 @@ bool rulesForKeywords(int type, bool accept, const QString &field, QStringList &
                 break;
 
             case 6: // links on domains containing
-                rule = "*[name].*[name]" + k + "[name].*[name]/*";
+                rule = "*[name].*[name]" + k + "*[name].*[name]/*";
                 break;
 
             case 7: // links from this host
@@ -196,7 +185,7 @@ bool rulesForKeywords(int type, bool accept, const QString &field, QStringList &
                 break;
 
             case 9: // this link, which must not read as options once signed '-'
-                if (readAsOptions("-" + k)) {
+                if (hts_rule_would_be_read_as_opt(("-" + k).toUtf8().constData())) {
                     every = false;
                     continue;
                 }
@@ -215,18 +204,37 @@ bool rulesForKeywords(int type, bool accept, const QString &field, QStringList &
 }
 
 
-QString refusedLaunchWord(const QStringList &words)
+QString addRules(const QString &box, const QStringList &rules)
+{
+    QStringList drop;
+
+    for (const QString &r : rules) {
+        drop << "+" + r.mid(1) << "-" + r.mid(1);
+    }
+
+    const QString kept = withoutRules(box, drop);
+    QString added = rules.join(' ');
+
+    if (!kept.isEmpty()) {
+        added += " " + kept;
+    }
+
+    return added;
+}
+
+
+QString refusedLaunchWord(const QString &field)
 {
 #ifdef HTTRACK_VERSION_NUMBER
 
-    for (const QString &w : words) {
+    for (const QString &w : engineWords(field)) {
         if (hts_check_option(w.toUtf8().constData()) != HTS_LIVE_OK) {
-            return w;
+            return w.size() > 200 ? w.left(200) + "..." : w;
         }
     }
 
 #else
-    Q_UNUSED(words);
+    Q_UNUSED(field);
 #endif
     return QString();
 }

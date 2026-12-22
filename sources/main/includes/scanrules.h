@@ -9,26 +9,27 @@
 
 #include <httrack-library.h>
 
-/// Splits @p text into words at the bytes the engine ends a scan rule on.
+/// Splits @p text into words as the engine splits scan rules, on blanks.
 QStringList engineWords(const QString &text);
-
-/// Does the rule list @p list hold @p rule as a whole word?
-bool rulesHoldRule(const QString &list, const QString &rule);
 
 /// Does @p box hold every rule of @p preset? An empty preset is never held.
 bool rulesHoldPreset(const QString &box, const QString &preset);
 
-/// Returns @p box without the rules of @p preset, and with @p preset added on its own line when
-/// @p checked. The spacing around the rules that stay is kept, and lines left empty are dropped.
+/// Returns @p box without each whole-word copy of @p rules. Other rules keep their spacing, and empty lines go.
+QString withoutRules(const QString &box, const QStringList &rules);
+
+/// Returns @p box without the rules of @p preset, plus @p preset on its own line when @p checked.
 QString applyRulePreset(const QString &box, const QString &preset, bool checked);
 
-/// Puts in @p rules the rule that the "Add scan rule" criterion @p type (0 to 10, as in the combo box)
-/// makes of each keyword of @p field, signed '+' when @p accept, else '-'. Keywords are separated by
-/// blanks or commas. @return false when a keyword cannot make a rule, or when @p field holds none.
+/// Makes in @p rules one rule per keyword of @p field (split on blanks or commas) for combo criterion
+/// @p type (0-10), signed '+' if @p accept, else '-'. @return false if a keyword cannot make a rule, or there is none.
 bool rulesForKeywords(int type, bool accept, const QString &field, QStringList &rules);
 
-/// Returns the first of @p words that the engine command line would refuse, or an empty string.
+/// Returns @p rules, then @p box without any copy of them under either sign.
+QString addRules(const QString &box, const QStringList &rules);
+
+/// Returns the first word of @p field the engine command line would refuse, cut to 200 characters, or "".
 /// With an engine older than hts_check_option(), it refuses nothing.
-QString refusedLaunchWord(const QStringList &words);
+QString refusedLaunchWord(const QString &field);
 
 #endif

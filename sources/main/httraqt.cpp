@@ -1603,24 +1603,13 @@ void HTTraQt::activatePage(int pageNum)
                 return;
             }
 
-            // a word the engine refuses aborts the mirror, so name it while the boxes can be edited
-            QString url, rules;
+            // an address word the engine refuses aborts the mirror, so name it while the box can be edited
+            QString url;
             GetProfile("CurrentUrl", url);
-            GetProfile("WildCardFilters", rules);
-            QString word = refusedLaunchWord(engineWords(url));
-            int refusal = _LAUNCH_URL_REFUSED;
-
-            if (word.isEmpty()) {
-                word = refusedLaunchWord(engineWords(rules));
-                refusal = _LAUNCH_RULE_REFUSED;
-            }
+            const QString word = refusedLaunchWord(url);
 
             if (!word.isEmpty()) {
-                if (word.size() > 200) {
-                    word = word.left(200) + "...";
-                }
-
-                MessageBox::exec(this, translate(_ERR), translate(refusal).arg(word), QMessageBox::Critical);
+                MessageBox::exec(this, translate(_ERR), translate(_LAUNCH_URL_REFUSED).arg(word), QMessageBox::Critical);
                 return;
             }
 

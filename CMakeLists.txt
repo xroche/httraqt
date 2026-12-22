@@ -345,6 +345,18 @@ ADD_EXECUTABLE(scanrules_test tests/scanrules_test.cpp ${CMAKE_CURRENT_SOURCE_DI
 TARGET_LINK_LIBRARIES(scanrules_test Qt6::Core Httrack::httrack)
 ADD_TEST(NAME scanrules COMMAND scanrules_test)
 
+# The options dialog needs the main window, so this test builds the whole app.
+SET(DIALOG_TEST_SOURCES ${MAIN_SOURCES})
+LIST(REMOVE_ITEM DIALOG_TEST_SOURCES ${CMAKE_CURRENT_SOURCE_DIR}/sources/main/main.cpp)
+ADD_EXECUTABLE(optionsdialog_test tests/optionsdialog_test.cpp ${DIALOG_TEST_SOURCES} ${OPT_SOURCES}
+    ${APP_HEADERS_MOC} ${APP_FORMS_HEADERS} ${APP_RESOURCES_RCC})
+TARGET_LINK_LIBRARIES(optionsdialog_test Qt6::Widgets Qt6::Network Httrack::httrack)
+IF(HTTRAQT_LOGIN_BROWSER_BUILT)
+    TARGET_LINK_LIBRARIES(optionsdialog_test Qt6::WebEngineWidgets)
+ENDIF()
+ADD_TEST(NAME optionsdialog COMMAND optionsdialog_test)
+SET_TESTS_PROPERTIES(optionsdialog PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen;HOME=${CMAKE_CURRENT_BINARY_DIR}/optionsdialog-home")
+
 IF(HTTRAQT_LOGIN_BROWSER_BUILT)
     ADD_EXECUTABLE(loginbrowser_test tests/loginbrowser_test.cpp
         ${CMAKE_CURRENT_SOURCE_DIR}/sources/main/browserlogin.cpp ${BROWSERLOGIN_MOC}
