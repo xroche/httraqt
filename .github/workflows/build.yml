@@ -353,44 +353,59 @@ jobs:
           if (-not $dll) { throw "httraqt did not load libhttrack.dll" }
           if (-not $dll.FileName.StartsWith("$env:INST\bin\", [StringComparison]::OrdinalIgnoreCase)) { throw "libhttrack.dll came from $($dll.FileName)" }
 
-      - name: Make the package
+      - name: Make and install the package
         shell: pwsh
         run: |
-          & distribution\windows\make-package.ps1 -Build "$env:RUNNER_TEMP\bld" -Prefix $env:INST
+          & distribution\windows\make-package.ps1 -Build "$env:RUNNER_TEMP\bld" -HttrackPrefix $env:INST
           $setup = Get-ChildItem "$env:RUNNER_TEMP\bld\HTTraQt-*-setup.exe"
           $p = Start-Process -FilePath $setup.FullName -ArgumentList "/VERYSILENT", "/SUPPRESSMSGBOXES", "/CURRENTUSER", "/DIR=$env:RUNNER_TEMP\installed" -Wait -PassThru
           if ($p.ExitCode -ne 0) { throw "the installer exited with $($p.ExitCode)" }
 
-      - name: Start the installed app with the engine prefix hidden
+      - name: Start the installed app with the engine and Qt hidden
         shell: pwsh
         run: |
           $app = "$env:RUNNER_TEMP\installed"
+          $noLangLog = "$env:RUNNER_TEMP\app-nolang.log"
+          $log = "$env:RUNNER_TEMP\app.log"
           # Qt sends warnings to the debugger, not stderr, when no console is attached.
           $env:QT_FORCE_STDERR_LOGGING = "1"
           $env:QT_QPA_PLATFORM = "offscreen"
-          # Run the app for $seconds with its stderr in $log, fail if it exits early, and return where it loaded libhttrack.dll from.
+          # Run the app for $seconds with its stderr in $log, fail if it exits early or loads a DLL from outside the install folder and Windows,
+          # and return where it loaded libhttrack.dll from.
           function Run-App($seconds, $log) {
             $p = Start-Process -FilePath "$app\httraqt.exe" -RedirectStandardError $log -PassThru
             Start-Sleep -Seconds $seconds
             if ($p.HasExited) { Get-Content $log; throw "httraqt exited with $($p.ExitCode)" }
+            $outside = $p.Modules | Where-Object { -not $_.FileName.StartsWith("$app\", [StringComparison]::OrdinalIgnoreCase) -and -not $_.FileName.StartsWith("$env:SystemRoot\", [StringComparison]::OrdinalIgnoreCase) }
             $dll = $p.Modules | Where-Object { $_.ModuleName -eq "libhttrack.dll" } | Select-Object -First 1
             Stop-Process -Id $p.Id
+            if ($outside) { throw "httraqt loaded DLLs from outside the install folder:`n$(($outside | ForEach-Object FileName) -join "`n")" }
             $p.WaitForExit()
             return $dll.FileName
           }
+          # The offscreen plugin and the login test are for this step only. windeployqt ships qwindows alone.
+          Copy-Item "$env:QT_ROOT_DIR\plugins\platforms\qoffscreen.dll" "$app\platforms\"
+          Copy-Item "$env:RUNNER_TEMP\bld\Release\loginbrowser_test.exe" $app
+          # Hide the engine and the runner's Qt, so only the package's own files can load.
           Rename-Item $env:INST "$env:INST.hidden"
+          Rename-Item $env:QT_ROOT_DIR "$env:QT_ROOT_DIR.hidden"
+          Remove-Item Env:QT_PLUGIN_PATH -ErrorAction SilentlyContinue
           # Control: without its catalogs the app must log the warning checked below.
           Rename-Item "$app\lang" "$app\lang.hidden"
-          Run-App 5 "$env:RUNNER_TEMP\app-nolang.log" | Out-Null
+          Run-App 5 $noLangLog | Out-Null
           Rename-Item "$app\lang.hidden" "$app\lang"
-          if (-not (Select-String -SimpleMatch -Quiet -Path "$env:RUNNER_TEMP\app-nolang.log" -Pattern "no language catalog found")) {
-            Get-Content "$env:RUNNER_TEMP\app-nolang.log"; throw "the missing catalogs warning did not reach the log"
+          if (-not (Select-String -SimpleMatch -Quiet -Path $noLangLog -Pattern "no language catalog found")) {
+            Get-Content $noLangLog; throw "the missing catalogs warning did not reach the log"
           }
-          $from = Run-App 10 "$env:RUNNER_TEMP\app.log"
+          $from = Run-App 10 $log
           if (-not $from -or -not $from.StartsWith("$app\", [StringComparison]::OrdinalIgnoreCase)) { throw "libhttrack.dll came from '$from'" }
-          if (Select-String -SimpleMatch -Quiet -Path "$env:RUNNER_TEMP\app.log" -Pattern "no language catalog found") {
-            Get-Content "$env:RUNNER_TEMP\app.log"; throw "the app did not find its catalogs"
+          if (Select-String -SimpleMatch -Quiet -Path $log -Pattern "no language catalog found") {
+            Get-Content $log; throw "the app did not find its catalogs"
           }
+          # The login browser needs the WebEngine helper and data files, which no import table names.
+          & "$app\loginbrowser_test.exe"
+          if ($LASTEXITCODE -ne 0) { throw "the login browser test failed from the install folder" }
+          Rename-Item "$env:QT_ROOT_DIR.hidden" $env:QT_ROOT_DIR
 
       - uses: actions/upload-artifact@v7
         with:

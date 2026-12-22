@@ -5,21 +5,18 @@
 #include <QFileInfo>
 #include "resourcedirs.h"
 
-// The copy the package carries: WinHTTrack's layout next to the .exe, or the macOS bundle's Resources.
-static QString packaged(const QString &appDir, const char *windows, const char *macos)
-{
+// The package puts its copy next to the .exe on Windows, as WinHTTrack does, and in Resources on macOS.
 #ifdef _WIN32
-    Q_UNUSED(macos);
-    return appDir + "/" + windows;
+#define PACKAGED_HELP "/html"
+#define PACKAGED_LANG "/lang"
 #else
-    Q_UNUSED(windows);
-    return appDir + "/../Resources/" + macos;
+#define PACKAGED_HELP "/../Resources/help"
+#define PACKAGED_LANG "/../Resources/engine-lang"
 #endif
-}
 
 QStringList helpRoots(const QString &appDir)
 {
-    QStringList roots = QStringList() << packaged(appDir, "html", "help");
+    QStringList roots = QStringList() << appDir + PACKAGED_HELP;
 #ifdef HTTRAQT_ENGINE_HTMLDIR
     roots << HTTRAQT_ENGINE_HTMLDIR;
 #endif
@@ -28,7 +25,7 @@ QStringList helpRoots(const QString &appDir)
 
 QStringList langRoots(const QString &appDir)
 {
-    QStringList roots = QStringList() << packaged(appDir, "lang", "engine-lang");
+    QStringList roots = QStringList() << appDir + PACKAGED_LANG;
 #ifdef HTTRAQT_ENGINE_LANGDIR
     roots << HTTRAQT_ENGINE_LANGDIR;
 #endif

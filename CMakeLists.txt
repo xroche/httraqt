@@ -237,7 +237,7 @@ ADD_EXECUTABLE(${CMAKE_PROJECT_NAME}
 )
 
 IF(WIN32)
-    # A GUI program: no console window behind it.
+    # No console window opens behind the GUI.
     SET_TARGET_PROPERTIES(${CMAKE_PROJECT_NAME} PROPERTIES WIN32_EXECUTABLE TRUE)
     TARGET_SOURCES(${CMAKE_PROJECT_NAME} PRIVATE "${PROJECT_SOURCE_DIR}/distribution/windows/httraqt.rc")
 ENDIF()

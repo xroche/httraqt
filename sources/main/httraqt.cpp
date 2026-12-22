@@ -504,10 +504,6 @@ HTTraQt::HTTraQt(QWidget* parent, Qt::WindowFlags flags)
 
     currentAppDir = qApp->applicationDirPath();
 
-    if (currentAppDir.lastIndexOf("/build") > 0) { // build dir detection
-        currentAppDir.remove("/build");
-    }
-
     currentLang = "English";
 
     _singular = new QSharedMemory("HTTraQt", this);

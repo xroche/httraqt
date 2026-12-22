@@ -1,3 +1,4 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// httraqt.ico is WinHTTrack's Shell.ico, made by httrack-works/brand/gen/export.py windows.
+// Copyright (C) 2026 Xavier Roche
+// httraqt.ico is WinHTTrack's Shell.ico.
 IDI_ICON1 ICON "httraqt.ico"

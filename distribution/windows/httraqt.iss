@@ -4,7 +4,7 @@
 ; Inno Setup script for the folder make-package.ps1 stages. It needs /DAppVersion and /DStageDir.
 
 [Setup]
-; Never change the AppId: upgrades and the uninstaller find the installed copy by it.
+; Never change AppId, because upgrades and the uninstaller find the installed copy by it.
 AppId={{8A515CBF-B447-4CDE-AE76-DA053CD2C4CC}
 AppName=HTTraQt
 AppVersion={#AppVersion}
