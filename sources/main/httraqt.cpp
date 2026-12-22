@@ -2111,11 +2111,10 @@ void HTTraQt::gOptions(bool dialog)
     if (global_opt != NULL && accepted) {
         const LiveReport live = applyLiveOptions(global_opt);
         GetProfile("WildCardFilters", rules);
-        const QStringList liveRules = scanRulesOf(rules);
 
-        // hts_setfilters() replaces every rule, so send only a changed list
-        if (liveRules != scanRulesOf(rulesBefore) && !setLiveScanRules(global_opt, liveRules)) {
+        if (!sendChangedRules(global_opt, rulesBefore, rules)) {
             SetProfile("WildCardFilters", rulesBefore); // the profile must not show rules the mirror lacks
+            MessageBox::exec(this, translate(_ERR), translate(_LIVE_RULES_BAD), QMessageBox::Warning);
         }
 
         QStringList report;

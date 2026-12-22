@@ -371,6 +371,7 @@ QString cTranslator::engText[] = {
     "These options were lowered to the safety limits:",
     "The rules you set here apply to the mirror now running. Removing a rule lets new links through again, but a link it already refused will not come back in this run.",
     "The mirror now uses at most %1 connections, %2 bytes/s and %3 new connections per second.",
+    "This scan rule cannot be used. A rule starts with + or -, then a pattern, and holds one short line.",
     ""
 };
 static_assert(std::size(cTranslator::engText) == _ENG_TEXT_END + 1, "one English text per id, plus the empty end marker");

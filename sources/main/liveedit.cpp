@@ -7,17 +7,24 @@
 #include <vector>
 
 #include "includes/options.h"
+#include "includes/scanrules.h"
 
+#ifdef HTTRACK_VERSION_NUMBER
 // Returns the words hts_winprofile_argv() makes of a profile whose only key is WildCardFilters=BOX.
-static QStringList winprofileWords(const QString &box)
+static std::optional<QStringList> winprofileWords(const QString &box)
 {
     QString value = box;
     cOptions::profile_code(value);
     const QByteArray text = ("WildCardFilters=" + value + "\r\n").toUtf8();
-    QStringList words;
     char **argv = hts_winprofile_argv(text.constData(), text.size(), nullptr);
 
-    for (char **w = argv; w != nullptr && *w != nullptr; w++) {
+    if (argv == nullptr) { // a line too long, for example
+        return std::nullopt;
+    }
+
+    QStringList words;
+
+    for (char **w = argv; *w != nullptr; w++) {
         words << QString::fromUtf8(*w);
     }
 
@@ -26,12 +33,18 @@ static QStringList winprofileWords(const QString &box)
 }
 
 
-QStringList scanRulesOf(const QString &box)
+std::optional<QStringList> scanRulesOf(const QString &box)
 {
-    const QStringList defaults = winprofileWords(QString());
+    const std::optional<QStringList> defaults = winprofileWords(QString());
+    const std::optional<QStringList> words = winprofileWords(box);
+
+    if (!defaults || !words) {
+        return std::nullopt;
+    }
+
     QStringList rules;
 
-    for (const QString &w : winprofileWords(box).mid(defaults.size())) { // the box's words follow the defaults
+    for (const QString &w : words->mid(defaults->size())) { // the box's words follow the defaults
         if (w.startsWith('+') || w.startsWith('-')) { // the others are addresses
             rules << w;
         }
@@ -39,6 +52,22 @@ QStringList scanRulesOf(const QString &box)
 
     return rules;
 }
+#else
+std::optional<QStringList> scanRulesOf(const QString &box)
+{
+    QStringList rules;
+
+    for (const QString &w : engineWords(box)) { // launch puts the box on the command line
+        const QByteArray b = w.toUtf8();
+
+        if ((w.startsWith('+') || w.startsWith('-')) && !hts_rule_would_be_read_as_opt(b.constData()) && hts_filter_rule_ok(b.constData())) {
+            rules << w;
+        }
+    }
+
+    return rules;
+}
+#endif
 
 
 bool setLiveScanRules(httrackp *opt, const QStringList &rules)
@@ -56,6 +85,18 @@ bool setLiveScanRules(httrackp *opt, const QStringList &rules)
 
     list.push_back(nullptr);
     return hts_setfilters(opt, list.data()) != HTS_FALSE;
+}
+
+
+bool sendChangedRules(httrackp *opt, const QString &before, const QString &after)
+{
+    const std::optional<QStringList> rules = scanRulesOf(after);
+
+    if (!rules) {
+        return false;
+    }
+
+    return rules == scanRulesOf(before) || setLiveScanRules(opt, *rules); // hts_setfilters() replaces every rule
 }
 
 
