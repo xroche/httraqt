@@ -200,6 +200,8 @@ class HTTraQt: public QMainWindow, public Ui::MainWindow, public cTranslator, pu
         void newProject();
         void browseSites();
         void setLang(QAction* mnu);
+        /// Asks "Really quit?", then quits, or stops a running mirror and quits when it ends.
+        /// A call while that stop is pending presses Stop again, which cuts the transfers.
         void quit();
         void loadDefaultOptions();
         void saveDefaultOptions();
@@ -315,6 +317,7 @@ class HTTraQt: public QMainWindow, public Ui::MainWindow, public cTranslator, pu
         int shell_terminated;
         bool use_show;
         int soft_term_requested;
+        bool quitConfirmed = false;
         httrackp *global_opt;
         bool inprogress;
         int currentTab;
