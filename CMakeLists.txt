@@ -345,8 +345,10 @@ ADD_EXECUTABLE(scanrules_test tests/scanrules_test.cpp ${CMAKE_CURRENT_SOURCE_DI
 TARGET_LINK_LIBRARIES(scanrules_test Qt6::Core Httrack::httrack)
 ADD_TEST(NAME scanrules COMMAND scanrules_test)
 
-ADD_EXECUTABLE(liveedit_test tests/liveedit_test.cpp ${CMAKE_CURRENT_SOURCE_DIR}/sources/main/liveedit.cpp ${CMAKE_CURRENT_SOURCE_DIR}/sources/main/scanrules.cpp)
-TARGET_LINK_LIBRARIES(liveedit_test Qt6::Core Httrack::httrack)
+ADD_EXECUTABLE(liveedit_test tests/liveedit_test.cpp ${CMAKE_CURRENT_SOURCE_DIR}/sources/main/liveedit.cpp ${CMAKE_CURRENT_SOURCE_DIR}/sources/main/options.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/sources/main/wini.cpp ${CMAKE_CURRENT_SOURCE_DIR}/sources/main/acceptrows.cpp ${CMAKE_CURRENT_SOURCE_DIR}/sources/main/proxyfield.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/sources/main/scanrules.cpp)
+TARGET_LINK_LIBRARIES(liveedit_test Qt6::Widgets Httrack::httrack)
 ADD_TEST(NAME liveedit COMMAND liveedit_test)
 
 # The options dialog needs the main window, so this test builds the whole app.

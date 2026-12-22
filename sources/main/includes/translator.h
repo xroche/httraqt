@@ -371,7 +371,7 @@ enum TR_CONSTS {
     _LIVE_REFUSED,
     _LIVE_LOWERED,
     _LIVE_RULES,
-    _LIVE_RULES_BAD,
+    _LIVE_CAPS,
     _ENG_TEXT_END // the empty end marker
 };
 

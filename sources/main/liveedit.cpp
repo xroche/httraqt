@@ -6,26 +6,47 @@
 #include <QByteArray>
 #include <vector>
 
-#include "includes/scanrules.h"
+#include "includes/options.h"
 
-QString refusedLiveRule(const QString &rules)
+// Returns the words hts_winprofile_argv() makes of a profile whose only key is WildCardFilters=BOX.
+static QStringList winprofileWords(const QString &box)
 {
-    for (const QString &rule : engineWords(rules)) {
-        if (!hts_filter_rule_ok(rule.toUtf8().constData())) {
-            return rule;
-        }
+    QString value = box;
+    cOptions::profile_code(value);
+    const QByteArray text = ("WildCardFilters=" + value + "\r\n").toUtf8();
+    QStringList words;
+    char **argv = hts_winprofile_argv(text.constData(), text.size(), nullptr);
+
+    for (char **w = argv; w != nullptr && *w != nullptr; w++) {
+        words << QString::fromUtf8(*w);
     }
 
-    return QString();
+    hts_winprofile_argv_free(argv);
+    return words;
 }
 
 
-bool setLiveScanRules(httrackp *opt, const QString &rules)
+QStringList scanRulesOf(const QString &box)
+{
+    const QStringList defaults = winprofileWords(QString());
+    QStringList rules;
+
+    for (const QString &w : winprofileWords(box).mid(defaults.size())) { // the box's words follow the defaults
+        if (w.startsWith('+') || w.startsWith('-')) { // the others are addresses
+            rules << w;
+        }
+    }
+
+    return rules;
+}
+
+
+bool setLiveScanRules(httrackp *opt, const QStringList &rules)
 {
     std::vector<QByteArray> bytes;
     std::vector<const char *> list;
 
-    for (const QString &rule : engineWords(rules)) {
+    for (const QString &rule : rules) {
         bytes.push_back(rule.toUtf8());
     }
 
@@ -44,9 +65,7 @@ LiveReport sendChangedOptions(QStringList &applied, const QStringList &after,
 {
     LiveReport report;
 
-    while (applied.size() < after.size()) {
-        applied << QString();
-    }
+    applied.resize(after.size());
 
     for (int i = 0; i < after.size(); i++) {
         if (after[i] == applied[i]) {
@@ -55,8 +74,10 @@ LiveReport sendChangedOptions(QStringList &applied, const QStringList &after,
 
         switch (set(after[i])) {
             case HTS_LIVE_OK:
-            case HTS_LIVE_NOT_LIVE: // the mirror ended meanwhile
                 applied[i] = after[i];
+                break;
+
+            case HTS_LIVE_NOT_LIVE: // not in the mirror yet, or any more: the next OK sends it again
                 break;
 
             case HTS_LIVE_CLAMPED:

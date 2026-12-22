@@ -28,7 +28,6 @@
 #include "../main/includes/resourcedirs.h"
 #include "includes/OptionsDialog.h"
 #include "includes/limitfield.h"
-#include "../main/includes/liveedit.h"
 
 
 int OptionsDialog::headers[OPTION_SITES] = {_LINKS, _BUILD, _SCANRULEZ, _LIMITS, _PROXY, _EXPERTS, _MIMETYPES, _FLOWCONTROL,
@@ -108,7 +107,6 @@ OptionsDialog::OptionsDialog(QWidget* parent, Qt::WindowFlags fl)
     update();
 
     setToGUI();
-    rulesAtOpen = pRulez->findChild<QTextEdit *>("scanList")->toPlainText();
 
     if (this->parent->global_opt != NULL) {
         pRulez->findChild<QLabel *>("labelExt")->setText(translate(_LIVE_RULES));
@@ -499,19 +497,10 @@ void OptionsDialog::onSaveDefOptions()
 
 void OptionsDialog::onOk()
 {
-    const QString rules = pRulez->findChild<QTextEdit *>("scanList")->toPlainText();
-    const QString refused = parent->global_opt != NULL && rules != rulesAtOpen ? refusedLiveRule(rules) : QString();
-
-    if (!refused.isEmpty()) { // the running mirror would refuse the whole box
-        tabBar->setCurrentIndex(2);
-        MessageBox::exec(this, translate(_ERR), translate(_LIVE_RULES_BAD) + "\n\n" + refused, QMessageBox::Warning);
-        return;
-    }
-
     getFromGUI();
     parent->writeSettings(false); // project settings
 
-    reject();
+    accept();
 }
 
 

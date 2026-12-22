@@ -47,7 +47,6 @@
 #include "includes/httraqt.h"
 #include "includes/options.h"
 #include "includes/scanrules.h"
-#include "includes/liveedit.h"
 #include "includes/wini.h"
 
 #include "ui_mainForm.h"
@@ -2102,20 +2101,21 @@ void HTTraQt::gOptions(bool dialog)
     OptionsDialog *oDia = nullptr;
     QString rulesBefore, rules;
     GetProfile("WildCardFilters", rulesBefore);
+    bool accepted = true;
 
     if (dialog == true) {
         oDia = new OptionsDialog(this);
-        oDia->exec();
+        accepted = oDia->exec() == QDialog::Accepted;
     }
 
-    if (global_opt != NULL) {
-        const LiveReport live = getOptStruct(global_opt);
+    if (global_opt != NULL && accepted) {
+        const LiveReport live = applyLiveOptions(global_opt);
         GetProfile("WildCardFilters", rules);
+        const QStringList liveRules = scanRulesOf(rules);
 
-        // the engine takes the whole box or nothing, so send it only when it changed
-        if (rules != rulesBefore && !setLiveScanRules(global_opt, rules)) {
-            SetProfile("WildCardFilters", rulesBefore);
-            MessageBox::exec(this, translate(_ERR), translate(_LIVE_RULES_BAD), QMessageBox::Warning);
+        // hts_setfilters() replaces every rule, so send only a changed list
+        if (liveRules != scanRulesOf(rulesBefore) && !setLiveScanRules(global_opt, liveRules)) {
+            SetProfile("WildCardFilters", rulesBefore); // the profile must not show rules the mirror lacks
         }
 
         QStringList report;
@@ -2125,7 +2125,8 @@ void HTTraQt::gOptions(bool dialog)
         }
 
         if (!live.lowered.isEmpty()) {
-            report << translate(_LIVE_LOWERED) + "\n    " + live.lowered.join("\n    ");
+            report << translate(_LIVE_LOWERED) + "\n    " + live.lowered.join("\n    ") + "\n"
+                   + translate(_LIVE_CAPS).arg(global_opt->maxsoc).arg(global_opt->maxrate).arg(global_opt->maxconn);
         }
 
         if (!report.isEmpty()) {

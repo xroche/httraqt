@@ -29,25 +29,28 @@ static QStringList queuedRules(const httrackp *opt)
 
 int main()
 {
-    expect(refusedLiveRule("+*.gif\n-*.zip  -mime:video/*") == "", "good rules pass");
-    expect(refusedLiveRule("+*.gif foo -*.zip") == "foo", "a word with no sign");
-    expect(refusedLiveRule("+*.gif -") == "-", "a bare sign");
-    expect(refusedLiveRule(" \n ") == "", "an empty box");
+    // the rules the launch command line takes from the same box
+    expect(scanRulesOf("+*.gif\n-*.zip  -mime:video/*") == QStringList({"+*.gif", "-*.zip", "-mime:video/*"}), "rules, in order");
+    expect(scanRulesOf("-*.zip -r6 -localhost +*.png") == QStringList({"-*.zip", "+*.png"}), "options are left out");
+    expect(scanRulesOf("+*.gif www.example.com/x") == QStringList({"+*.gif"}), "addresses are left out");
+    expect(scanRulesOf("+*.gif\n-*.zip") == scanRulesOf("+*.gif -*.zip"), "line breaks change nothing");
+    expect(scanRulesOf(" \n ").isEmpty(), "an empty box");
+    expect(scanRulesOf("+*.gif - \"+*.png\"") == QStringList({"+*.gif"}), "rules the engine refuses are left out");
 
     httrackp *opt = hts_create_opt();
-    expect(setLiveScanRules(opt, "+*.gif\n-*.zip"), "rules are queued");
-    expect(queuedRules(opt) == QStringList({"+*.gif", "-*.zip"}), "one rule per word, in order");
-    expect(!setLiveScanRules(opt, "+*.png foo"), "a bad rule refuses the box");
-    expect(queuedRules(opt) == QStringList({"+*.gif", "-*.zip"}), "a refused box changes nothing");
-    expect(setLiveScanRules(opt, ""), "an empty box is queued");
-    expect(opt->live_filters_set != nullptr && queuedRules(opt).isEmpty(), "an empty box removes every rule");
+    expect(setLiveScanRules(opt, {"+*.gif", "-*.zip"}), "rules are queued");
+    expect(queuedRules(opt) == QStringList({"+*.gif", "-*.zip"}), "in order");
+    expect(!setLiveScanRules(opt, {"+*.png", "-"}), "a bad rule refuses the list");
+    expect(queuedRules(opt) == QStringList({"+*.gif", "-*.zip"}), "a refused list changes nothing");
+    expect(setLiveScanRules(opt, {}), "an empty list is queued");
+    expect(opt->live_filters_set != nullptr && queuedRules(opt).isEmpty(), "an empty list removes every rule");
     hts_free_opt(opt);
 
 #ifdef HTTRACK_VERSION_NUMBER
     QStringList sent;
     auto engine = [&sent](const QString & arg) {
         sent << arg;
-        return arg == "-x" ? HTS_LIVE_BAD_VALUE : arg == "-c9" ? HTS_LIVE_CLAMPED : HTS_LIVE_OK;
+        return arg == "-x" ? HTS_LIVE_BAD_VALUE : arg == "-c9" ? HTS_LIVE_CLAMPED : arg == "-T5" ? HTS_LIVE_NOT_LIVE : HTS_LIVE_OK;
     };
     QStringList applied = {"-c4", "-A1"};
     LiveReport report = sendChangedOptions(applied, {"-c9", "-A1", "-x"}, engine);
@@ -59,6 +62,10 @@ int main()
     report = sendChangedOptions(applied, {"-c9", "-A1", "-x"}, engine);
     expect(sent == QStringList({"-x"}), "a refused option is sent again");
     expect(report.lowered.isEmpty(), "a lowered option is told once");
+
+    applied = {"-T1"};
+    report = sendChangedOptions(applied, {"-T5"}, engine);
+    expect(applied == QStringList({"-T1"}) && report.refused.isEmpty(), "with no mirror, an option waits silently for the next OK");
 #endif
 
     if (failures == 0) {

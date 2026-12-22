@@ -91,8 +91,8 @@ class cOptions
 #endif
         /// Returns the Accept-Language sent when the profile has none: the UI language, then English.
         QString uiAcceptLanguage() const;
-        /// Applies the profile's live options to the mirror running on @p opt, and returns what did not apply as asked.
-        LiveReport getOptStruct(httrackp *opt);
+        /// Applies the live options to @p opt. Returns those that did not apply as asked.
+        LiveReport applyLiveOptions(httrackp *opt);
 #ifdef HTTRACK_VERSION_NUMBER
         /// Returns the profile's live options as hts_set_live_option() arguments.
         QStringList liveOptionArgs();
@@ -109,7 +109,7 @@ class cOptions
         QString currentProject;
         QString currentWorkDir;
         QString currentAppDir;
-        /// The live options the running mirror has, as liveOptionArgs() gives them.
+        /// Which live options does the mirror have? In liveOptionArgs() form.
         QStringList liveApplied;
 
     private:
