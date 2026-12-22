@@ -2,6 +2,7 @@
 // Copyright (C) 2026 Xavier Roche
 
 #include <cstdio>
+#include <type_traits>
 #include <QDropEvent>
 #include <QFile>
 #include <QGuiApplication>
@@ -36,7 +37,10 @@ class Widget : public QObject
 // Sends a drag entering TARGET with MIME, and returns whether a filter accepted it.
 static bool enter(QObject *target, QMimeData *mime)
 {
-    QDragEnterEvent e(QPoint(1, 1), Qt::CopyAction, mime, Qt::LeftButton, Qt::NoModifier);
+    // Newer Qt deprecates the QPoint constructor for one taking QPointF.
+    using Pos = std::conditional_t<std::is_constructible_v<QDragEnterEvent, QPointF, Qt::DropActions, const QMimeData *,
+          Qt::MouseButtons, Qt::KeyboardModifiers>, QPointF, QPoint>;
+    QDragEnterEvent e(Pos(1, 1), Qt::CopyAction, mime, Qt::LeftButton, Qt::NoModifier);
     e.setAccepted(false);
     QCoreApplication::sendEvent(target, &e);
     return e.isAccepted();
@@ -56,15 +60,23 @@ int main(int argc, char **argv)
     QGuiApplication app(argc, argv);
     QTemporaryDir dir;
     const QString file = dir.path() + "/a b#c?.html";
-    QFile(file).open(QIODevice::WriteOnly);
+    if (!QFile(file).open(QIODevice::WriteOnly)) {
+        return 2;
+    }
+
     const QString shortcut = dir.path() + "/site.URL";
     {
         QFile f(shortcut);
-        f.open(QIODevice::WriteOnly);
+        if (!f.open(QIODevice::WriteOnly)) {
+            return 2;
+        }
+
         f.write("[InternetShortcut]\r\nIDList=\r\nURL= https://example.com/x?y=1 \r\n");
     }
     const QString empty = dir.path() + "/empty.url";
-    QFile(empty).open(QIODevice::WriteOnly);
+    if (!QFile(empty).open(QIODevice::WriteOnly)) {
+        return 2;
+    }
 
     QMimeData files;
     files.setUrls({QUrl::fromLocalFile(file), QUrl::fromLocalFile(shortcut), QUrl::fromLocalFile(empty),
