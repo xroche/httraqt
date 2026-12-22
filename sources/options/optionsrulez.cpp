@@ -21,6 +21,7 @@
 #include "includes/optionsrulez.h"
 #include "includes/OptionsDialog.h"
 #include "../main/includes/httraqt.h"
+#include "../main/includes/scanrules.h"
 
 
 optionsRulez::optionsRulez(QWidget* parent, Qt::WindowFlags fl)
@@ -101,39 +102,23 @@ void optionsRulez::initTextPoints()
 
 void optionsRulez::setScanRulezToGUI()
 {
-    QString st;
-    disconnect(rulezForm::scanList, SIGNAL(textChanged()), this, SLOT(setScanRulezToGUI()));
-    st = rulezForm::scanList->toPlainText().replace("\n", " ");
+    const QString st = rulezForm::scanList->toPlainText();
 
     // set the widgets
     for (int i = 0; i < 4; i++) {
         detectTypeInc(st, i);
     }
-
-    connect(rulezForm::scanList, SIGNAL(textChanged()), this, SLOT(setScanRulezToGUI()));
 }
 
 
 void optionsRulez::detectTypeInc(const QString &st, int i)
 {
-    //     QString editString = scanList->toPlainText();
-    QStringList lst = ext[i].split(" ");
-
-    for (QStringList::Iterator j = lst.begin(); j != lst.end(); j++) {
-        if (st.indexOf((*j)) < 0) {
-            return;
-        }
-    }
-
-    disconnect(chk[i], SIGNAL(clicked()), this, SLOT(onInc()));
-    chk[i]->setChecked(true);
-    connect(chk[i], SIGNAL(clicked()), this, SLOT(onInc()));
+    chk[i]->setChecked(rulesHoldPreset(st, ext[i]));
 }
 
 
 void optionsRulez::onInc()
 {
-    QString editString = rulezForm::scanList->toPlainText();
     int pos = 0;
 
     for (; pos < 4; pos++) {
@@ -142,113 +127,30 @@ void optionsRulez::onInc()
         }
     }
 
-    QStringList lst = ext[pos].split(" ");
-
-    if (chk[pos]->isChecked() == true) {
-        for (QStringList::Iterator i = lst.begin(); i != lst.end(); i++) {
-            if (editString.contains(*i) == false) {
-                editString = (*i) + " " + editString;
-            }
-        }
-    } else {
-        for (QStringList::Iterator i = lst.begin(); i != lst.end(); i++) {
-            if (editString.contains(*i) == true) {
-                editString.remove(((*i) + " "));
-                editString.remove(((*i) + "\n"));
-            }
-        }
+    if (pos == 4) { // ext[] and chk[] have 4 entries
+        return;
     }
 
-    rulezForm::scanList->setText(editString);
+    rulezForm::scanList->setPlainText(applyRulePreset(rulezForm::scanList->toPlainText(), ext[pos], chk[pos]->isChecked()));
 }
 
 // true for include, false for exclude
 void optionsRulez::onChangeLinks(bool incl)
 {
     int action = rulezForm::comboBox2008->currentIndex();
-    QString act;
     QString le = rulezForm::lineEdit356->text();
+    QStringList rules;
 
     if (le == "" && action != 10) {
         return;
     }
 
-    disconnect(rulezForm::scanList, SIGNAL(textChanged()), this, SLOT(setScanRulezToGUI()));
-
-    if (le.indexOf("*.") >= 0) {
-        le.remove("*.");
+    if (!rulesForKeywords(action, incl, le, rules)) {
+        MessageBox::exec(this, parent->translate(_ERR), parent->translate(_RULE_KEYWORDS), QMessageBox::Information);
+        return;
     }
 
-    switch (action) {
-
-        case 0://File names with extension
-            act = "*." + le;
-            break;
-
-        case 1://File names containing
-            act = "*/*" + le + "*";
-            break;
-
-        case 2://This file name
-            act = "*/" + le;
-            break;
-
-        case 3://Folder names containing
-            act = "*/*" + le + "*/*";
-            break;
-
-        case 4://This folder name
-            act = "*/" + le + "/*";
-            break;
-
-        case 5://Links on this domain
-            act = "*[name]." + le + "/*";
-            break;
-
-        case 6://Links on domains containing
-            act = "*[name].*[name]" + le + "[name].*[name]/*";
-            break;
-
-        case 7://Links from this host
-            act = le + "/*";
-            break;
-
-        case 8://Links containing
-            act = "*" + le + "*";
-            break;
-
-        case 9://This link
-            act = le;
-            break;
-
-        case 10://ALL LINKS
-            act = "*";
-            break;
-    }
-
-    QString editor;
-
-    editor = rulezForm::scanList->toPlainText();
-
-    if (editor.contains("+" + act + " ") == true) {
-        editor.remove("+" + act + " ");
-        editor.remove("+" + act + "\n");
-    }
-
-    if (editor.contains("-" + act + " ") == true) {
-        editor.remove("-" + act + " ");
-        editor.remove("-" + act + "\n");
-    }
-
-    if (incl) {
-        editor = "+" + act + " " + editor;
-    } else {
-        editor = "-" + act + " " + editor;
-    }
-
-    rulezForm::scanList->setText(editor);
-
-    connect(rulezForm::scanList, SIGNAL(textChanged()), this, SLOT(setScanRulezToGUI()));
+    rulezForm::scanList->setPlainText(addRules(rulezForm::scanList->toPlainText(), rules));
 
     rulezForm::lineEdit356->setText("");
 }
