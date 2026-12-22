@@ -62,7 +62,7 @@ int main()
 
     const QString work = tmp.path() + "/sites";
     expect(QDir().mkpath(work + "/proj"), "mkpath sites/proj");
-    expect(browseIndex(work, "proj").isEmpty(), "nothing to browse yet");
+    expect(browseIndex(work, "proj").isEmpty() && browseIndex(work, QString()).isEmpty(), "nothing to browse yet");
     QFile top(work + "/index.html");
     expect(top.open(QIODevice::WriteOnly), "write the top index");
     top.close();
@@ -73,6 +73,7 @@ int main()
     own.close();
     expect(browseIndex(work, "proj") == work + "/proj/index.html", "an open project shows its own index");
     expect(browseIndex(work, QString()) == work + "/index.html", "and no project still shows the top index");
+    expect(browseIndex(work + "/", "proj") == work + "/proj/index.html", "a base path ending with a slash");
 
     if (failures == 0) {
         std::printf("resourcedirs: all checks passed\n");

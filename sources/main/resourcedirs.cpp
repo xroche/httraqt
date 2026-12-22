@@ -49,10 +49,10 @@ QUrl helpUrl(const QStringList &roots, const QString &page)
 
 QString browseIndex(const QString &workDir, const QString &project)
 {
-    const QString projectIndex = workDir + "/" + project + "/index.html";
-    const QString topIndex = workDir + "/index.html";
+    const QString projectIndex = QDir::cleanPath(workDir + "/" + project + "/index.html");
+    const QString topIndex = QDir::cleanPath(workDir + "/index.html");
 
-    if (!project.isEmpty() && QFileInfo(projectIndex).isFile()) {
+    if (QFileInfo(projectIndex).isFile()) {
         return projectIndex;
     }
 
