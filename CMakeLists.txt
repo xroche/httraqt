@@ -355,11 +355,21 @@ ENDIF()
 
 ADD_TEST(NAME asprintf_result COMMAND ${CMAKE_COMMAND} -DSRC=${CMAKE_CURRENT_SOURCE_DIR} -P ${CMAKE_CURRENT_SOURCE_DIR}/tests/asprintf_result.cmake)
 
+# The whole app without main(), to drive real dialogs offscreen.
+SET(GUITEST_SOURCES ${MAIN_SOURCES})
+LIST(REMOVE_ITEM GUITEST_SOURCES ${CMAKE_CURRENT_SOURCE_DIR}/sources/main/main.cpp)
+ADD_EXECUTABLE(optionsdialog_test tests/optionsdialog_test.cpp ${GUITEST_SOURCES} ${OPT_SOURCES}
+    ${APP_HEADERS_MOC} ${APP_FORMS_HEADERS} ${APP_RESOURCES_RCC})
+TARGET_LINK_LIBRARIES(optionsdialog_test Qt6::Widgets Qt6::Network Httrack::httrack)
+IF(HTTRAQT_LOGIN_BROWSER_BUILT)
+    TARGET_LINK_LIBRARIES(optionsdialog_test Qt6::WebEngineWidgets)
+ENDIF()
+ADD_TEST(NAME optionsdialog COMMAND optionsdialog_test)
+SET_TESTS_PROPERTIES(optionsdialog PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen;LC_ALL=C.UTF-8")
+
 OPTION(HTTRAQT_SCREENSHOTS "Build httraqt-shots, which captures the documentation screenshots." OFF)
 IF(HTTRAQT_SCREENSHOTS)
-    SET(SHOTS_SOURCES ${MAIN_SOURCES})
-    LIST(REMOVE_ITEM SHOTS_SOURCES ${CMAKE_CURRENT_SOURCE_DIR}/sources/main/main.cpp)
-    ADD_EXECUTABLE(httraqt-shots EXCLUDE_FROM_ALL tools/screenshots/shoot.cpp ${SHOTS_SOURCES} ${OPT_SOURCES}
+    ADD_EXECUTABLE(httraqt-shots EXCLUDE_FROM_ALL tools/screenshots/shoot.cpp ${GUITEST_SOURCES} ${OPT_SOURCES}
         ${APP_HEADERS_MOC} ${APP_FORMS_HEADERS} ${APP_RESOURCES_RCC})
     TARGET_LINK_LIBRARIES(httraqt-shots Qt6::Widgets Qt6::Network Httrack::httrack)
 

@@ -42,8 +42,8 @@ optionsBrowser::optionsBrowser(QWidget* parent, Qt::WindowFlags fl)
     brws << "Firefox" // 0
          << "Chrome"  // 1
          << "Opera"   // 2
-         << "MSIE"    // 3
-         << "Netscape"// 4
+         << "Netscape"// 3
+         << "MSIE"    // 4
          << "Lynx"    // 5
          << "Other";  // 6
 
@@ -159,7 +159,9 @@ optionsBrowser::optionsBrowser(QWidget* parent, Qt::WindowFlags fl)
 
     browserForm::label1054->addItems(footer);
 
+    browserForm::label1053_1->addItems(brws);
     connect(browserForm::label1053_1, SIGNAL(currentIndexChanged ( int )), this, SLOT( brwserChanged(int)));
+    brwserChanged(0);
 
     browserForm::checkBrowserHeaders->setToolTip(this->parent->translate(_BROWSER_HEADERS_TIP));
     setOneWordField(*browserForm::editFromEmail);
@@ -187,7 +189,11 @@ optionsBrowser::~optionsBrowser()
 void optionsBrowser::brwserChanged(int n)
 {
     browserForm::label1053->clear();
-    browserForm::label1053->insertItems(0, brws_list[n]);
+
+    // A name saved by hand is appended past the known browsers.
+    if (n >= 0 && n < (int)(sizeof(brws_list) / sizeof(brws_list[0]))) {
+        browserForm::label1053->insertItems(0, brws_list[n]);
+    }
 }
 
 
