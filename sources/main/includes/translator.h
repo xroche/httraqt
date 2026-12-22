@@ -30,7 +30,7 @@ class cTranslator
 {
     public:
         /// Loads a language from the engine's catalog @p engineFile.
-        /// Returns false when it gave no text, which leaves English.
+        /// Returns false when the file holds no pair, which leaves English.
         bool loadTranslation(const QString &engineFile);
     public:
         static const QString translate(int id);
