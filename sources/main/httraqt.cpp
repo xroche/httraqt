@@ -46,6 +46,7 @@
 
 #include "includes/httraqt.h"
 #include "includes/options.h"
+#include "includes/scanrules.h"
 #include "includes/wini.h"
 
 #include "ui_mainForm.h"
@@ -1599,6 +1600,27 @@ void HTTraQt::activatePage(int pageNum)
                 MessageBox::exec(this, translate(_ERR), "The engine could not read the project settings. "
                                  "Check the proxy address and port, "
                                  "and keep each setting under 32000 bytes.", QMessageBox::Critical);
+                return;
+            }
+
+            // a word the engine refuses aborts the mirror, so name it while the boxes can be edited
+            QString url, rules;
+            GetProfile("CurrentUrl", url);
+            GetProfile("WildCardFilters", rules);
+            QString word = refusedLaunchWord(engineWords(url));
+            int refusal = _LAUNCH_URL_REFUSED;
+
+            if (word.isEmpty()) {
+                word = refusedLaunchWord(engineWords(rules));
+                refusal = _LAUNCH_RULE_REFUSED;
+            }
+
+            if (!word.isEmpty()) {
+                if (word.size() > 200) {
+                    word = word.left(200) + "...";
+                }
+
+                MessageBox::exec(this, translate(_ERR), translate(refusal).arg(word), QMessageBox::Critical);
                 return;
             }
 
