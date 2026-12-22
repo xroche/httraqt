@@ -18,8 +18,6 @@
  * License along with HTTraQt. If not, see  http://www.gnu.org/licenses    *
  ***************************************************************************/
 
-using namespace std;
-
 #include "version.h"
 
 #include <QMainWindow>
@@ -39,6 +37,8 @@ using namespace std;
 #include <QtGui>
 #include <QGroupBox>
 #include <QtCore/QSharedMemory>
+
+using namespace std;
 
 
 #ifndef HTTRAQ_H
@@ -176,7 +176,6 @@ class HTTraQt: public QMainWindow, public Ui::MainWindow, public cTranslator, pu
         void getOptions();
         void onEndMirror();
         bool checkContinue(bool msg);
-        void afterChangepathlog();
         //         void resetDefaultOptions();
         bool RemoveEmptyDir(QString path);
 

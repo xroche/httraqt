@@ -64,7 +64,7 @@ void cOptions::SetProfile(const QString &variName, double val)
 
     QVariant tmp = prOptions[variName];
 
-    if (tmp.type() != QMetaType::Double) {
+    if (tmp.typeId() != QMetaType::Double) {
         qDebug() << "Wrong type, setProfile()" << variName << "was expected DOUBLE!";
         return;
     }
@@ -94,7 +94,7 @@ void cOptions::SetProfile(const QString &variName, int val)
 
     QVariant tmp = prOptions[variName];
 
-    if (tmp.type() != QMetaType::Int) {
+    if (tmp.typeId() != QMetaType::Int) {
         qDebug() << "Wrong type, setProfile()" << variName << "was expected INTEGER!";
         return;
     }
@@ -112,7 +112,7 @@ void  cOptions::SetProfile(const QString &variName, const QString &val)
 
     QVariant tmp = prOptions[variName];
 
-    if (tmp.type() != QMetaType::QString) {
+    if (tmp.typeId() != QMetaType::QString) {
         qDebug() << "Wrong type, setProfile()" << variName << "was expected TEXT!";
         return;
     }
@@ -166,7 +166,7 @@ void cOptions::GetProfile(const QString &variName, QString &val)
 
     QVariant tmp = prOptions[variName];
 
-    if (tmp.type() != QMetaType::QString) {
+    if (tmp.typeId() != QMetaType::QString) {
         qDebug() << "Wrong type, getProfile()" << variName << "was expected TEXT!";
         return;
     }
@@ -344,7 +344,7 @@ void cOptions::loadOptions(QSettings *s)
     //     qDebug() << "load";
 
     for (QMap<QString, QVariant>::iterator iopt = prOptions.begin(); iopt != prOptions.end(); ++iopt) {
-        if ((*iopt).type() == QMetaType::QString) {
+        if ((*iopt).typeId() == QMetaType::QString) {
             QString tStr;
             tStr = s->value(iopt.key(), (*iopt).toString()).toString();
             profile_decode(tStr);
@@ -354,7 +354,7 @@ void cOptions::loadOptions(QSettings *s)
             continue;
         }
 
-        if ((*iopt).type() == QMetaType::Double) {
+        if ((*iopt).typeId() == QMetaType::Double) {
             bool iOk;
             const double bytes = s->value(iopt.key(), (*iopt).toDouble()).toDouble(&iOk);
 
@@ -367,7 +367,7 @@ void cOptions::loadOptions(QSettings *s)
             continue;
         }
 
-        if ((*iopt).type() == QMetaType::Int) {
+        if ((*iopt).typeId() == QMetaType::Int) {
             int tInt;
             bool iOk;
             tInt = s->value(iopt.key(), (*iopt).toInt()).toInt(&iOk);

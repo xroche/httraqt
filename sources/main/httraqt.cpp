@@ -91,11 +91,11 @@ int MessageBox::exec(void* p, const QString &title, const QString &text, int tic
 
     if (ticon == QMessageBox::Question) {
         msgBox->setStandardButtons(QMessageBox::Yes | QMessageBox::No);
-        msgBox->setButtonText(QMessageBox::Yes, translate(_YES));
-        msgBox->setButtonText(QMessageBox::No, translate(_NO));
+        msgBox->button(QMessageBox::Yes)->setText(translate(_YES));
+        msgBox->button(QMessageBox::No)->setText(translate(_NO));
     } else {
         msgBox->setStandardButtons(QMessageBox::Yes);
-        msgBox->setButtonText(QMessageBox::Yes, translate(_OK));
+        msgBox->button(QMessageBox::Yes)->setText(translate(_OK));
     }
 
     if (mainWidget->programStyleSheet.length() > 0) {
@@ -435,7 +435,6 @@ void HTTraQt::launch()
         cmdOpt += " -#u" + QString::number(intHH * 3600 + intMM * 60 + intSS);
     }
 
-    int result = 0;
     {
         QString projectDir;
         projectDir =  currentWorkDir + "/" + currentProject + "/";
@@ -513,7 +512,6 @@ HTTraQt::HTTraQt(QWidget* parent, Qt::WindowFlags flags)
 
 
     QFont sysFont = qApp->font();
-    sysFont = sysFont;
 
     fontSize = sysFont.pointSize();
 
@@ -801,70 +799,6 @@ bool HTTraQt::checkContinue(bool msg)
     }
 
     return false;
-}
-
-
-void HTTraQt::afterChangepathlog()
-{
-    QString st = "";
-    char tempo[8192];
-    bool modify;
-    QString projectDir;
-    projectDir =  currentWorkDir + "/" + currentProject + "/";
-#if 0
-
-    if (fexist(fconcat(catbuff, tempo, "winprofile.ini"))) {  // un cache est présent
-        if (fsize(fconcat(catbuff, tempo, "winprofile.ini")) > 0) { // taille log contrôle>0
-            int i;
-
-            for(i = 0; i < (int) strlen(tempo); i++) {
-                if (tempo[i] == '/') {
-                    tempo[i] = '\\';
-                }
-            }
-
-            Read_profile(fconcat(catbuff, tempo, "winprofile.ini"), 0);
-
-            // peut on modifier?
-            int pos = m_ctl_todo.GetCurSel();
-
-            if ((pos == LAST_ACTION) || (pos == LAST_ACTION - 1) || (pos == 0)) {
-                modify = true;
-            } else {
-                modify = false;
-            }
-
-            // existe: update
-            if (fexist(fconcat(catbuff, tempo, "hts-cache/new.zip")) ||
-                    (fexist(fconcat(catbuff, tempo, "hts-cache/new.dat"))) && (fexist(fconcat(catbuff, tempo, "hts-cache/new.ndx")))
-               ) {  // il existe déja un cache précédent.. renommer
-                if (modify) {
-                    if ((!fexist(fconcat(catbuff, tempo, "hts-in_progress.lock"))) &&
-                            (!fexist(fconcat(catbuff, tempo, "hts-cache/interrupted.lock")))
-                       ) {
-                        m_ctl_todo.SetCurSel(LAST_ACTION);
-                    } else {
-                        m_ctl_todo.SetCurSel(LAST_ACTION - 1);
-                    }
-                }
-
-                log_flip = 1;
-            } else if (log_flip) {
-                if (modify) {
-                    m_ctl_todo.SetCurSel(0);
-                }
-
-                log_flip = 0;
-            }
-
-            OnSelchangetodo();
-        }
-    } else if (log_flip) {
-        m_ctl_todo.SetCurSel(0);
-        log_flip = 0;
-    }
-
-#endif
 }
 
 
@@ -1897,8 +1831,6 @@ void HTTraQt::setLang(QAction* mnu)
     if (getLangTable() == false) {
         qDebug() << "setLang" << false;
     }
-
-    QVector<QAction*>::iterator itL;
 
     disconnect(langGroup, SIGNAL(triggered(QAction*)), this, SLOT(setLang(QAction*)));
 

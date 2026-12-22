@@ -550,8 +550,6 @@ static hts_challenge_action __cdecl wrapper_challenge(t_hts_callbackarg *carg, h
 
 void httraq_main()
 {
-    int r; // result
-
     mainWidget->termine = 0;
     mainWidget->termine_requested = 0;
     mainWidget->shell_terminated = 0;
@@ -576,7 +574,7 @@ void httraq_main()
         char **argv = hts_split_command("httraqt", cmdPar.c_str(), &argc);
 
         if (argv != NULL) {
-            r = hts_main2(argc, argv, mainWidget->global_opt);
+            hts_main2(argc, argv, mainWidget->global_opt);
             hts_free(argv);
 
             // threadFinished() frees the opt, so the engine's FTP workers must be gone first.
@@ -614,7 +612,7 @@ void httraq_main()
             } while (p != NULL);
         }
 
-        r = hts_main2(argc, argv, mainWidget->global_opt);
+        hts_main2(argc, argv, mainWidget->global_opt);
 
         sleep(1);
         free(argv);
