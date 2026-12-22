@@ -69,13 +69,7 @@ optionsLimits::optionsLimits(QWidget* parent, Qt::WindowFlags fl)
     limitsForm::comboMaxTransf->setDuplicatesEnabled(false);
 
     connect (limitsForm::comboMaxTransf->lineEdit(), SIGNAL(editingFinished()), this, SLOT(editingFinished()));
-
-    const httrackp *const defaults = engineDefaults();
-    setDefaultCue(*limitsForm::comboMaxDep, defaults->depth);
-    setDefaultCue(*limitsForm::comboMaxExtDep, defaults->extdepth);
-    setDefaultRateCue(*limitsForm::comboMaxTransf, defaults->maxrate);
-    setDefaultCue(*limitsForm::comboMaxConn, defaults->maxconn);
-    setDefaultCue(*limitsForm::comboMaxLinks, defaults->maxlink);
+    setLimitsCues(*this, *engineDefaults());
 
     opts = &(static_cast<OptionsDialog*>(this->parent))->_tabTextInfos;
 

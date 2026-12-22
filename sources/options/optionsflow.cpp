@@ -66,12 +66,7 @@ optionsFlow::optionsFlow(QWidget* parent, Qt::WindowFlags fl)
     flowForm::editPauseFiles->setValidator(new QRegularExpressionValidator(QRegularExpression("([0-9]{1,5}(\\.[0-9]{0,3})?(:[0-9]{1,5}(\\.[0-9]{0,3})?)?)?"), this));
     flowForm::editMaxRetryAfter->setToolTip(this->parent->translate(_MAX_RETRY_AFTER_TIP));
     flowForm::editMaxRetryAfter->setValidator(new QRegularExpressionValidator(QRegularExpression("[0-9]{0,4}"), this));
-
-    const httrackp *const defaults = engineDefaults();
-    setDefaultCue(*flowForm::labelConn, cOptions::defaultSockets);
-    setDefaultCue(*flowForm::labelTimeout, defaults->timeout);
-    setDefaultCue(*flowForm::labelRetries, defaults->retry);
-    setDefaultCue(*flowForm::editMaxRetryAfter, defaults->max_retry_after);
+    setFlowCues(*this, *engineDefaults());
 
     opts = &(static_cast<OptionsDialog*>(this->parent))->_tabTextInfos;
 

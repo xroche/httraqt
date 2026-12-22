@@ -60,13 +60,14 @@ int main()
            "a missing page opens on www.httrack.com");
     expect(helpUrl(QStringList(), "index.html") == QUrl("https://www.httrack.com/html/index.html"), "no roots at all");
 
-    expect(guideUrl(QStringList(), "step-done") == QUrl("https://www.httrack.com/html/guide.html#win/step-done"),
+    const QUrl step = guideUrl(dirs, "step-done");
+    expect(QFileInfo(step.toLocalFile()) == QFileInfo(second + "/guide.html") && step.fragment() == "win/step-done",
            "a guide section opens in its Windows variant");
     const char *const steps[] = {"step-start", "step-project", "step-address", "step-ready", "step-run", "step-done"};
     for (int page = 0; page < 6; ++page) {
-        expect(wizardHelpTopic(page) != nullptr && QString(wizardHelpTopic(page)) == steps[page], steps[page]);
+        expect(wizardHelpTopic(page) == steps[page], steps[page]);
     }
-    expect(wizardHelpTopic(-1) == nullptr && wizardHelpTopic(6) == nullptr, "no topic past the wizard pages");
+    expect(wizardHelpTopic(-1).isEmpty() && wizardHelpTopic(6).isEmpty(), "no topic past the wizard pages");
 
     if (failures == 0) {
         std::printf("resourcedirs: all checks passed\n");

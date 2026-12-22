@@ -129,11 +129,7 @@ void buttonPanel::onButtons(int n)
 
 void buttonPanel::onHelp()
 {
-    const char *const topic = wizardHelpTopic(parent->currentTab);
-
-    if (topic != nullptr) {
-        QDesktopServices::openUrl(guideUrl(parent->helpDirs, topic));
-    }
+    QDesktopServices::openUrl(guideUrl(parent->helpDirs, wizardHelpTopic(parent->currentTab)));
 }
 
 

@@ -56,9 +56,6 @@ extern "C"
 class cOptions
 {
     public:
-        // The sockets an empty field gives, rather than the engine's own default.
-        static constexpr int defaultSockets = 8;
-
         void initOptions(void);
         void loadOptions(QSettings *s);
         void saveOptions(QSettings *s, bool gl);

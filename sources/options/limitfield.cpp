@@ -1,12 +1,17 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Xavier Roche
 
-#include <climits>
+#include <cmath>
 #include <QComboBox>
 #include <QLineEdit>
 #include <QLocale>
 
+#include <htsglobal.h>
+#include <htsopt.h>
+
 #include "includes/limitfield.h"
+#include "ui_OptionsFlow.h"
+#include "ui_OptionsLimits.h"
 
 // The shortest text that reads back as the same double, so the saved bytes do not change.
 static QString limitText(double mb)
@@ -65,27 +70,36 @@ void insertInCombo(QComboBox &box, const QString &s)
 
 QString defaultCueText(double value)
 {
-    // %g writes a whole number past six digits in exponent form.
-    if (value >= INT_MIN && value <= INT_MAX && value == static_cast<int>(value)) {
-        return QString::number(static_cast<int>(value));
+    // %g writes a whole number past seven digits in exponent form.
+    if (value == std::trunc(value)) {
+        return QString::number(value, 'f', 0);
     }
 
     return QString::number(value, 'g', 7);
 }
 
-void setDefaultCue(QComboBox &box, double value)
-{
-    if (box.lineEdit() != nullptr) {
-        setDefaultCue(*box.lineEdit(), value);
-    }
-}
-
-void setDefaultCue(QLineEdit &edit, double value)
+static void setCue(QLineEdit &edit, double value)
 {
     edit.setPlaceholderText(defaultCueText(value));
 }
 
-void setDefaultRateCue(QComboBox &box, double bytes)
+static void setCue(QComboBox &box, double value)
 {
-    setDefaultCue(box, bytes / 1048576.0);
+    setCue(*box.lineEdit(), value);
+}
+
+void setLimitsCues(Ui::limitsForm &form, const httrackp &defaults)
+{
+    setCue(*form.comboMaxDep, defaults.depth);
+    setCue(*form.comboMaxExtDep, defaults.extdepth);
+    setCue(*form.comboMaxTransf, defaults.maxrate / 1048576.0); // the field is in MB/s
+    setCue(*form.comboMaxConn, defaults.maxconn);
+    setCue(*form.comboMaxLinks, defaults.maxlink);
+}
+
+void setFlowCues(Ui::flowForm &form, const httrackp &defaults)
+{
+    setCue(*form.labelTimeout, defaults.timeout);
+    setCue(*form.labelRetries, defaults.retry);
+    setCue(*form.editMaxRetryAfter, defaults.max_retry_after);
 }

@@ -15,7 +15,7 @@ QString engineVersionText(const char *version, const char *features);
 /// Returns the engine's update-check URL for the catalog basename @p language, such as "English".
 QUrl updateUrl(const QString &language);
 
-/// Returns the engine's default options. It is shared and never freed. Call it after hts_init().
+/// Returns the engine's default options. It is shared and never freed.
 const httrackp *engineDefaults();
 
 #endif

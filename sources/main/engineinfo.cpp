@@ -9,7 +9,7 @@
 
 QString engineVersionText(const char *version, const char *features)
 {
-    QString text = QString::fromUtf8(version != nullptr ? version : "");
+    QString text = QString::fromUtf8(version);
 
     if (features != nullptr && *features != '\0') {
         text += " (" + QString::fromUtf8(features) + ")";
@@ -27,12 +27,12 @@ QUrl updateUrl(const QString &language)
     const int platform = 1;
 #endif
 
-    return QUrl(QString::asprintf(HTS_UPDATE_WEBSITE, platform, qPrintable(language)));
+    return QUrl(QString::asprintf(HTS_UPDATE_WEBSITE, platform, language.toUtf8().constData()));
 }
 
 const httrackp *engineDefaults()
 {
-    static const httrackp *const defaults = hts_create_opt();
+    static const httrackp *const defaults = (hts_init(), hts_create_opt());
 
     return defaults;
 }

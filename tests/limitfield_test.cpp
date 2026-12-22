@@ -8,6 +8,11 @@
 #include "limitfield.h"
 #include "onewordfield.h"
 #include "textlines.h"
+#include "ui_OptionsFlow.h"
+#include "ui_OptionsLimits.h"
+#include <httrack-library.h>
+#include <htsglobal.h>
+#include <htsopt.h>
 
 static int failures = 0;
 
@@ -78,7 +83,7 @@ int main(int argc, char **argv)
     const struct {
         double value;
         const char *text;
-    } cues[] = {{9999, "9999"}, {0, "0"}, {5.0f, "5"}, {1234567, "1234567"}, {0.25, "0.25"}, {1.0 / 3, "0.3333333"}};
+    } cues[] = {{9999, "9999"}, {12345678, "12345678"}, {1.0 / 3, "0.3333333"}, {1e10, "10000000000"}};
 
     for (const auto &c : cues) {
         if (defaultCueText(c.value) != c.text) {
@@ -87,27 +92,49 @@ int main(int argc, char **argv)
         }
     }
 
-    QComboBox cued;
-    cued.setEditable(true);
-    cued.addItems({"", "1", "2"});
-    setDefaultCue(cued, 4);
-    if (cued.lineEdit()->placeholderText() != "4" || !cued.currentText().isEmpty()) {
-        std::printf("FAIL: combo cue \"%s\", text \"%s\"\n", qPrintable(cued.lineEdit()->placeholderText()), qPrintable(cued.currentText()));
+    httrackp *const defaults = hts_create_opt();
+    defaults->depth = 11;
+    defaults->extdepth = 12;
+    defaults->maxrate = 2.5 * 1048576;
+    defaults->maxconn = 1.5f;
+    defaults->maxlink = 13;
+    defaults->timeout = 14;
+    defaults->retry = 15;
+    defaults->max_retry_after = 16;
+
+    QWidget limitsPage;
+    Ui::limitsForm limits;
+    limits.setupUi(&limitsPage);
+    limits.comboMaxDep->setEditText("2");
+    setLimitsCues(limits, *defaults);
+    QWidget flowPage;
+    Ui::flowForm flow;
+    flow.setupUi(&flowPage);
+    setFlowCues(flow, *defaults);
+
+    const struct {
+        QLineEdit *field;
+        const char *cue;
+    } fields[] = {{limits.comboMaxDep->lineEdit(), "11"}, {limits.comboMaxExtDep->lineEdit(), "12"},
+        {limits.comboMaxTransf->lineEdit(), "2.5"}, {limits.comboMaxConn->lineEdit(), "1.5"},
+        {limits.comboMaxLinks->lineEdit(), "13"},
+        {flow.labelTimeout->lineEdit(), "14"}, {flow.labelRetries->lineEdit(), "15"}, {flow.editMaxRetryAfter, "16"}
+    };
+
+    for (const auto &f : fields) {
+        if (f.field->placeholderText() != f.cue) {
+            std::printf("FAIL: %s shows \"%s\", expected \"%s\"\n", qPrintable(f.field->parent()->objectName()),
+                        qPrintable(f.field->placeholderText()), f.cue);
+            failures++;
+        }
+    }
+
+    if (limits.comboMaxDep->currentText() != "2") {
+        std::printf("FAIL: the cue replaced the depth \"%s\"\n", qPrintable(limits.comboMaxDep->currentText()));
         failures++;
     }
 
-    setDefaultRateCue(cued, 100000);
-    if (cued.lineEdit()->placeholderText() != "0.09536743") {
-        std::printf("FAIL: rate cue \"%s\", expected the MB value\n", qPrintable(cued.lineEdit()->placeholderText()));
-        failures++;
-    }
-
-    QLineEdit cuedEdit;
-    setDefaultCue(cuedEdit, 60);
-    if (cuedEdit.placeholderText() != "60" || !cuedEdit.text().isEmpty()) {
-        std::printf("FAIL: line edit cue \"%s\"\n", qPrintable(cuedEdit.placeholderText()));
-        failures++;
-    }
+    hts_free_opt(defaults);
 
     return failures != 0;
 }
