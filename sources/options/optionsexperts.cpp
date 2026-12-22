@@ -66,43 +66,43 @@ optionsExperts::~optionsExperts()
 
 void optionsExperts::initTextPoints()
 {
-    *opts << (trWidgets) {
+    *opts << trWidgets {
         expertsForm::label1257, _ONLY_EXPERTS, "", LABEL, 0
     };
-    *opts << (trWidgets) {
+    *opts << trWidgets {
         expertsForm::label1193, _PRIM_SCAN, "", LABEL, 0
     };
-    *opts << (trWidgets) {
+    *opts << trWidgets {
         expertsForm::label1200, _TRAVEL_MODE, "", LABEL, 0
     };
-    *opts << (trWidgets) {
+    *opts << trWidgets {
         expertsForm::label1201, _GLOBAL_TRAVEL, "", LABEL, 0
     };
-    *opts << (trWidgets) {
+    *opts << trWidgets {
         expertsForm::label1202, _REWRITE_LINKS, "", LABEL, 0
     };
-    *opts << (trWidgets) {
+    *opts << trWidgets {
         expertsForm::label1046, -1, "PrimaryScan", COMBOBOX, 0
     };
-    *opts << (trWidgets) {
+    *opts << trWidgets {
         expertsForm::label1047, -1, "Travel", COMBOBOX, 0
     };
-    *opts << (trWidgets) {
+    *opts << trWidgets {
         expertsForm::label1048, -1, "GlobalTravel", COMBOBOX, 0
     };
-    *opts << (trWidgets) {
+    *opts << trWidgets {
         expertsForm::label1049, -1, "RewriteLinks", COMBOBOX, 0
     };
-    *opts << (trWidgets) {
+    *opts << trWidgets {
         expertsForm::label1029, _USE_CACHE, "Cache", CHECKBOX, 0
     };
-    *opts << (trWidgets) {
+    *opts << trWidgets {
         expertsForm::label1021_2, _DEBUG_MODE, "DebugMode", CHECKBOX, 0
     };
-    *opts << (trWidgets) {
+    *opts << trWidgets {
         expertsForm::labelStripQuery, _STRIP_QUERY, "", LABEL, 0
     };
-    *opts << (trWidgets) {
+    *opts << trWidgets {
         expertsForm::editStripQuery, -1, "StripQuery", EDITLINE, ""
     };
 }
