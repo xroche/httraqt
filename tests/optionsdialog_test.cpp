@@ -54,11 +54,13 @@ int main(int argc, char **argv)
         expect(d.findChild<QLabel *>("labelExt")->text() != cTranslator::translate(_LIVE_RULES), "with no mirror, the rules tip is the usual one");
     }
 
+#ifdef HTTRACK_VERSION_NUMBER
     {
         w->global_opt = hts_create_opt(); // as during a mirror
         OptionsDialog d(w);
         expect(d.findChild<QLabel *>("labelExt")->text() == cTranslator::translate(_LIVE_RULES), "the rules tip says they apply now");
     }
+#endif
 
     if (failures == 0) {
         std::printf("optionsdialog: all checks passed\n");

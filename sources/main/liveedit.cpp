@@ -7,7 +7,6 @@
 #include <vector>
 
 #include "includes/options.h"
-#include "includes/scanrules.h"
 
 #ifdef HTTRACK_VERSION_NUMBER
 // Returns the words hts_winprofile_argv() makes of a profile whose only key is WildCardFilters=BOX.
@@ -52,21 +51,6 @@ std::optional<QStringList> scanRulesOf(const QString &box)
 
     return rules;
 }
-#else
-std::optional<QStringList> scanRulesOf(const QString &box)
-{
-    QStringList rules;
-
-    for (const QString &w : engineWords(box)) { // launch puts the box on the command line
-        const QByteArray b = w.toUtf8();
-
-        if ((w.startsWith('+') || w.startsWith('-')) && !hts_rule_would_be_read_as_opt(b.constData()) && hts_filter_rule_ok(b.constData())) {
-            rules << w;
-        }
-    }
-
-    return rules;
-}
 #endif
 
 
@@ -90,6 +74,7 @@ bool setLiveScanRules(httrackp *opt, const QStringList &rules)
 
 bool sendChangedRules(httrackp *opt, const QString &before, const QString &after)
 {
+#ifdef HTTRACK_VERSION_NUMBER
     const std::optional<QStringList> rules = scanRulesOf(after);
 
     if (!rules) {
@@ -97,6 +82,10 @@ bool sendChangedRules(httrackp *opt, const QString &before, const QString &after
     }
 
     return rules == scanRulesOf(before) || setLiveScanRules(opt, *rules); // hts_setfilters() replaces every rule
+#else
+    (void) opt, (void) before, (void) after; // the rules apply from the next run
+    return true;
+#endif
 }
 
 

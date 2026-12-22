@@ -11,15 +11,17 @@
 
 #include <httrack-library.h>
 
+#ifdef HTTRACK_VERSION_NUMBER
 /// Returns the scan rules the engine takes from the rule box @p box at launch, or nothing if it cannot read the box.
 /// Options, addresses and rules the engine would refuse are left out.
 std::optional<QStringList> scanRulesOf(const QString &box);
+#endif
 
 /// Replaces the running mirror's scan rules with @p rules. Returns false if the engine refuses them.
 bool setLiveScanRules(httrackp *opt, const QStringList &rules);
 
 /// Sends the scan rules of box @p after to the mirror if they differ from those of @p before.
-/// Returns false if the engine refused them, or cannot read @p after.
+/// Returns false if the engine refused them, or cannot read @p after. Sends nothing on httrack 3.52.0.
 bool sendChangedRules(httrackp *opt, const QString &before, const QString &after);
 
 /// Which options did not apply as asked?
