@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Xavier Roche
 
-// The test closes the window during a mirror whose one file never ends. The first close must
-// stop the mirror and wait, the second must cut the transfer, and the project must be resumable.
+// The test closes the window during a mirror whose one file never ends. No must leave the mirror
+// running, Yes must stop it and wait, the next close must cut the transfer, and the lock must exist.
 
 #include <cstdio>
 #include <cstdlib>
@@ -23,7 +23,9 @@
 namespace
 {
 enum Page { Start, NewProject, Options, Confirm, Progress, Final }; // order of HTTraQt::widgets
-enum Step { ClickStart, NameProject, SetUrl, ConfirmStart, CloseWhileStalled, AnswerYes, CloseAgain, Done };
+enum Step {
+    ClickStart, NameProject, SetUrl, ConfirmStart, CloseWhileStalled, AnswerNo, CloseAfterNo, AnswerYes, CloseAgain, Done
+};
 
 HTTraQt *app;
 bool slowServed = false;
@@ -123,7 +125,31 @@ void tick(const QString &url)
 
         break;
 
+    case AnswerNo:
+        if (QMessageBox *q = question()) {
+            q->button(QMessageBox::No)->click();
+            next();
+        }
+
+        break;
+
+    case CloseAfterNo:
+        if (sinceStep.elapsed() >= 500) {
+            if (app->currentTab != Progress || app->soft_term_requested != 0) {
+                fail("No did not leave the mirror running");
+            }
+
+            QTimer::singleShot(0, app, &QWidget::close);
+            next();
+        }
+
+        break;
+
     case AnswerYes:
+        if (app->soft_term_requested != 0) {
+            fail("the close after No stopped the mirror without asking");
+        }
+
         if (QMessageBox *q = question()) {
             q->button(QMessageBox::Yes)->click();
             next();
@@ -134,8 +160,8 @@ void tick(const QString &url)
     case CloseAgain:
         // The stalled transfer keeps the mirror running, so the app must still be here.
         if (sinceStep.elapsed() >= 2000) {
-            if (app->currentTab != Progress) {
-                fail("the first close did not wait for the mirror");
+            if (app->currentTab != Progress || app->soft_term_requested == 0) {
+                fail("Yes did not press Stop and wait for the mirror");
             }
 
             QTimer::singleShot(0, app, &QWidget::close);
