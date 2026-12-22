@@ -8,6 +8,9 @@
 #include <QLineEdit>
 #include <QPlainTextEdit>
 #include <QPushButton>
+#include <QScrollBar>
+#include <QTimer>
+#include <QEventLoop>
 #include <QTemporaryDir>
 #include <QTextCursor>
 #include "httraqt.h"
@@ -39,15 +42,15 @@ int main(int argc, char **argv)
 {
     QApplication app(argc, argv);
 
-    const QString lines = "a Debug: d\nb Info: i\nc Error: e";
-    expect(filterLog(lines, 0) == lines, "show all");
-    expect(filterLog(lines, 1) == "b Info: i\nc Error: e", "hide debug");
-    expect(filterLog(lines, 2) == "a Debug: d\nc Error: e", "hide infos");
-    expect(filterLog(lines, 3) == "c Error: e", "hide both");
+    const QString lines = "1\tDebug: \td\n2\tInfo: \ti\n3\tError: \thttp://w/Info:x\n";
+    expect(filterLog(lines, 0).join('\n') == lines, "show all, blank last line included");
+    expect(filterLog(lines, HideDebug).join('\n') == "2\tInfo: \ti\n3\tError: \thttp://w/Info:x\n", "hide debug");
+    expect(filterLog(lines, HideInfo).join('\n') == "1\tDebug: \td\n3\tError: \thttp://w/Info:x\n",
+           "hide infos, but not an error whose message says Info:");
+    expect(filterLog(lines, HideDebug | HideInfo).join('\n') == "3\tError: \thttp://w/Info:x\n", "hide both");
 
     QTemporaryDir dir;
     const QString log = dir.path() + "/hts-log.txt";
-    append(log, "one Info: x\r\ntwo Debug: y\nthr");
     LogDialog dialog(dir.path(), true, nullptr);
     QPlainTextEdit *text = dialog.findChild<QPlainTextEdit *>();
     QComboBox *filter = dialog.findChild<QComboBox *>();
@@ -59,31 +62,36 @@ int main(int argc, char **argv)
         }
     }
 
-    expect(text->toPlainText() == "one Info: x\ntwo Debug: y", "no error log shows the log, without a partial line");
-    expect(switchButton != nullptr && !switchButton->isEnabled(), "no error log to switch to");
+    expect(text->toPlainText().isEmpty() && switchButton != nullptr && !switchButton->isEnabled(), "no log yet");
+    append(log, "one\tInfo: \tx\r\r\ntwo\tDebug: \ty\nthr");
+    dialog.readMore();
+    expect(text->toPlainText() == "one\tInfo: \tx\ntwo\tDebug: \ty", "a log created later shows, without CR or a partial line");
 
     append(log, "ee\n");
     dialog.readMore();
-    expect(text->toPlainText() == "one Info: x\ntwo Debug: y\nthree", "the rest of a line shows once it ends");
+    expect(text->toPlainText() == "one\tInfo: \tx\ntwo\tDebug: \ty\nthree", "the rest of a line shows once it ends");
 
     append(log, "fo");
     dialog.readMore();
-    filter->setCurrentIndex(1);
-    expect(text->toPlainText() == "one Info: x\nthree", "the filter reloads the file");
+    filter->setCurrentIndex(HideDebug);
+    expect(text->toPlainText() == "one\tInfo: \tx\nthree", "the filter reloads the file");
     append(log, "ur\n");
     dialog.readMore();
-    append(log, "five Debug: q\n");
+    append(log, "five\tDebug: \tq\n");
     dialog.readMore();
-    expect(text->toPlainText() == "one Info: x\nthree\nfour", "a reload drops the old partial line, and hidden lines add nothing");
+    expect(text->toPlainText() == "one\tInfo: \tx\nthree\nfour", "a reload drops the old partial line, and hidden lines add nothing");
+    append(log, "\n");
+    dialog.readMore();
+    expect(text->toPlainText() == "one\tInfo: \tx\nthree\nfour\n", "a blank line shows");
 
-    append(dir.path() + "/hts-err.txt", "bad Error: z\n");
+    append(dir.path() + "/hts-err.txt", "bad\tError: \tz\n");
     filter->setCurrentIndex(0);
     expect(switchButton->isEnabled(), "an error log can be shown");
     switchButton->click();
-    expect(text->toPlainText() == "bad Error: z" && dialog.windowTitle() == cTranslator::translate(_VIEWERRLOG),
+    expect(text->toPlainText() == "bad\tError: \tz" && dialog.windowTitle() == cTranslator::translate(_VIEWERRLOG),
            "the switch shows the error log");
     switchButton->click();
-    expect(text->toPlainText().startsWith("one Info: x"), "and back");
+    expect(text->toPlainText().startsWith("one\tInfo"), "and back");
 
     QLineEdit *find = dialog.findChild<QLineEdit *>();
     find->setText("THREE");
@@ -92,6 +100,35 @@ int main(int argc, char **argv)
     text->moveCursor(QTextCursor::End);
     emit find->returnPressed();
     expect(text->textCursor().selectedText() == "three", "find wraps to the top");
+    append(log, "six\n");
+    dialog.readMore();
+    find->setText("six");
+    emit find->returnPressed();
+    text->verticalScrollBar()->setValue(text->verticalScrollBar()->maximum());
+    append(log, "seven\n");
+    dialog.readMore();
+    expect(text->textCursor().selectedText() == "six", "a new line at the end keeps the find selection");
+
+    QFile::remove(log);
+    append(log, "new run\n");
+    dialog.readMore();
+    expect(text->toPlainText() == "new run", "a new mirror's log replaces the old one");
+
+    dialog.show();
+    QByteArray many;
+    for (int i = 0; i < 500; i++) {
+        many += "line\n";
+    }
+    append(log, many);
+    dialog.readMore();
+    QScrollBar *scroll = text->verticalScrollBar();
+    expect(scroll->maximum() > 0 && scroll->value() == scroll->maximum(), "the window follows the end");
+    scroll->setValue(0);
+    append(log, "more\n");
+    QEventLoop wait;
+    QTimer::singleShot(700, &wait, &QEventLoop::quit);
+    wait.exec();
+    expect(text->toPlainText().endsWith("\nmore") && scroll->value() == 0, "the timer reads, and a scrolled view stays");
 
     if (failures == 0) {
         std::printf("logdialog: all checks passed\n");

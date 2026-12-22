@@ -7,15 +7,19 @@
 #include <QByteArray>
 #include <QDialog>
 #include <QFile>
+#include <QStringList>
 
 class QComboBox;
 class QLineEdit;
 class QPlainTextEdit;
 class QPushButton;
 
-/// Returns the lines of @p text without the "Debug:" lines when @p hide has bit 1,
-/// and without the "Info:" lines when it has bit 2, as WinHTTrack's log filter does.
-QString filterLog(const QString &text, int hide);
+/// The lines filterLog() hides. The log window's filter list gives them in this order.
+enum LogHide { HideDebug = 1, HideInfo = 2 };
+
+/// Returns the lines of @p text without the Debug lines when @p hide has HideDebug,
+/// and without the Info lines when it has HideInfo, as WinHTTrack's log filter does.
+QStringList filterLog(const QString &text, int hide);
 
 /// Shows a project's hts-log.txt or hts-err.txt, and the lines the engine adds to it,
 /// like WinHTTrack's log window.
