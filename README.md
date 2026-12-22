@@ -9,7 +9,7 @@ This repository is the maintained continuation of his project. The SourceForge t
 You need a C++17 compiler, CMake, Qt 6 (Widgets) and the HTTrack development headers (`libhttrack-dev` on Debian and Ubuntu).
 
 ```
-cmake -S . -B build -DCMAKE_POLICY_VERSION_MINIMUM=3.5
+cmake -S . -B build
 cmake --build build
 ```
 
@@ -17,7 +17,7 @@ On macOS the build makes `build/HTTraQt.app`. To copy Qt and libhttrack into the
 
 The "Log in with a browser" button needs Qt WebEngine (`qt6-webengine-dev` on Debian and Ubuntu, `qtwebengine` in Homebrew). Without it, or with `-DHTTRAQT_LOGIN_BROWSER=OFF`, the build has no button. Google sign-in does not work in that browser, because Google refuses embedded browsers.
 
-The `-DCMAKE_POLICY_VERSION_MINIMUM` option is needed with CMake 4 until the minimum version in `CMakeLists.txt` is raised. The older notes in [README](README) still describe the packaging targets.
+The older notes in [README](README) still describe the packaging targets.
 
 ## Reporting bugs
 
