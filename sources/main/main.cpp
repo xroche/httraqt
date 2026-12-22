@@ -60,6 +60,11 @@ int main(int argc, char *argv[])
 
     mainWidget->show();
 
+    // A project file or folder, from a double-click or another HTTraQt.
+    if (argc > 1) {
+        mainWidget->openProjectPath(QString::fromLocal8Bit(argv[1]));
+    }
+
     return app.exec();
 }
 

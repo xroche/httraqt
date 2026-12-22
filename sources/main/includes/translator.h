@@ -366,6 +366,12 @@ enum TR_CONSTS {
     _LOG_EMPTY,
     _FINISH,
     _RELOGIN_ASK,
+    _OPENPROJ,
+    _DELPROJ,
+    _RECENTPROJ,
+    _DELETECONF,
+    _DELETEERR,
+    _FILENOTFOUND,
     _ENG_TEXT_END // the empty end marker
 };
 

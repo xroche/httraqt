@@ -178,6 +178,11 @@ class HTTraQt: public QMainWindow, public Ui::MainWindow, public cTranslator, pu
         bool checkContinue(bool msg);
         //         void resetDefaultOptions();
         bool RemoveEmptyDir(QString path);
+        /// Opens the project that @p path names (see projectFromPath()) at its options page.
+        /// After the project page it starts another HTTraQt on it instead. Returns false and says so if it is not found.
+        bool openProjectPath(const QString &path);
+        /// Writes the open project's .whtt file and puts it first in the recent projects.
+        void rememberProject();
 
     public slots:
         void pauseTransfer();
@@ -195,6 +200,9 @@ class HTTraQt: public QMainWindow, public Ui::MainWindow, public cTranslator, pu
     private slots:
         void threadFinished();
         void newProject();
+        void openProject();
+        void deleteProject();
+        void openRecent(QAction *act);
         void browseSites();
         void setLang(QAction* mnu);
         void quit();
@@ -256,7 +264,9 @@ class HTTraQt: public QMainWindow, public Ui::MainWindow, public cTranslator, pu
         void renameOldToNew();
         QString sizeToText(qint64 s);
         void gOptions(bool d);
-        int  removeFolder(QDir &dir);
+        /// Fills the recent projects menu from the settings, leaving out projects that are gone.
+        void rebuildRecentMenu();
+        QMenu *recentMenu = nullptr;
         bool getStrOption(const QString optName, QString &ret);
         bool getIntOption(const QString optName, int &ret);
         void createActions();

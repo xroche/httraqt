@@ -118,6 +118,7 @@ bool NewProjTab::testIt()
     parent->getOptions();
 
     parent->writeSettings(false);
+    parent->rememberProject();
 
     parent->setWindowTitle(QString(PROGRAM_NAME) +  " v." + HTTQTVERSION + " , " + translate(_PROJ) + ": " + parent->currentProject);
 
@@ -243,6 +244,13 @@ void NewProjTab::projectInfoEntered()
     QString temp = comboProjName->currentText();
 
     editedName = temp;
+}
+
+void NewProjTab::showProject(const QString &name)
+{
+    editedName = name;
+    rebuildDirList();
+    selectProj(name);
 }
 
 void NewProjTab::selectProj(const QString &name)

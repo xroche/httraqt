@@ -62,6 +62,7 @@
 #include "includes/stoprequest.h"
 #include "includes/mirrorend.h"
 #include "includes/resourcedirs.h"
+#include "includes/projectfiles.h"
 #ifdef HTTRAQT_HAVE_RELOGIN
 #include "includes/browserlogin.h"
 #endif
@@ -970,17 +971,13 @@ void HTTraQt::createActions()
     newProjAct->setStatusTip(translate(_OPENGUI));
     connect(newProjAct, SIGNAL(triggered()), this, SLOT(newProject()));
 
-    //     openProjAct->setShortcut ( tr ( "Ctrl+O" ) );
-    //     openProjAct->setStatusTip(translate("Open project"));
-    //     connect(openProjAct, SIGNAL(triggered()), this, SLOT(openProject()));
+    connect(openProjAct, SIGNAL(triggered()), this, SLOT(openProject()));
 
     //     saveProjAct->setShortcut ( tr ( "Ctrl+S" ) );
     //     saveProjAct->setStatusTip(translate("Save project"));
     //     connect(saveProjAct, SIGNAL(triggered()), this, SLOT(saveProject()));
 
-    //     delProjAct->setShortcut ( tr ( "Ctrl+D" ) );
-    //     delProjAct->setStatusTip(translate("Delete a project"));
-    //     connect(delProjAct, SIGNAL(triggered()), this, SLOT(deleteProject()));
+    connect(delProjAct, SIGNAL(triggered()), this, SLOT(deleteProject()));
 
 
     browseAct->setShortcut ( tr ( "Ctrl+B" ) );
@@ -1001,9 +998,11 @@ void HTTraQt::createActions()
     loadOptAct->setStatusTip(translate(_LOADOPT));
     connect(loadOptAct, SIGNAL(triggered()), this, SLOT(loadOptionsFromFile()));
 
-    //     recentAct->setShortcut ( tr ( "Ctrl+R" ) );
-    //     recentAct->setStatusTip(translate("Recent file"));
-    //     connect(recentAct, SIGNAL(triggered()), this, SLOT(recent()));
+    recentMenu = new QMenu(this);
+    menuFile->insertMenu(exitAct, recentMenu);
+    menuFile->insertSeparator(exitAct);
+    connect(recentMenu, SIGNAL(triggered(QAction*)), this, SLOT(openRecent(QAction*)));
+    rebuildRecentMenu();
 
     //     exitAct->setShortcut ( tr ( "Ctrl+X" ) );
     exitAct->setStatusTip(translate(_EXIT));
@@ -1147,6 +1146,151 @@ void HTTraQt::newProject()
 {
     QProcess *myProcess = new QProcess();
     myProcess->start(QCoreApplication::applicationFilePath());
+}
+
+
+static QString projectFilter()
+{
+    return "HTTrack project (*.whtt winprofile.ini linprofile.ini)";
+}
+
+
+/// Returns the project @p path names when its .whtt or folder exists, else says it is not found.
+static std::optional<ProjectRef> existingProject(QWidget *parent, const QString &path)
+{
+    const std::optional<ProjectRef> project = projectFromPath(path);
+
+    if (!project || (!QFileInfo::exists(project->whtt()) && !isProjectDir(*project))) {
+        MessageBox::exec(parent, cTranslator::translate(_ERR), cTranslator::translate(_FILENOTFOUND) + "\n" + QDir::toNativeSeparators(path), QMessageBox::Warning);
+        return std::nullopt;
+    }
+
+    return project;
+}
+
+
+void HTTraQt::openProject()
+{
+    const QString path = QFileDialog::getOpenFileName(this, QString(translate(_OPENPROJ)).remove('&').section('\t', 0, 0),
+                         currentWorkDir, projectFilter());
+
+    if (!path.isEmpty()) {
+        openProjectPath(path);
+    }
+}
+
+
+bool HTTraQt::openProjectPath(const QString &path)
+{
+    const std::optional<ProjectRef> project = existingProject(this, path);
+
+    if (!project) {
+        return false;
+    }
+
+    // Past the project page this window holds a project, so the other one gets its own window.
+    if (currentTab >= 2) {
+        if (QDir::cleanPath(project->dir()) == QDir::cleanPath(currentProjectDir())) {
+            return true;
+        }
+
+        return QProcess::startDetached(QCoreApplication::applicationFilePath(), QStringList(path));
+    }
+
+    currentWorkDir = project->baseDir;
+    currentProject = project->name;
+    activatePage(1);
+    (static_cast<NewProjTab*>(widgets[1]))->showProject(project->name);
+    activatePage(2);
+    return true;
+}
+
+
+void HTTraQt::deleteProject()
+{
+    const QString path = QFileDialog::getOpenFileName(this, QString(translate(_DELPROJ)).remove('&'), currentWorkDir, projectFilter());
+
+    if (path.isEmpty()) {
+        return;
+    }
+
+    const std::optional<ProjectRef> project = existingProject(this, path);
+
+    if (!project) {
+        return;
+    }
+
+    const bool open = QDir::cleanPath(project->dir()) == QDir::cleanPath(currentProjectDir());
+
+    if (open && currentTab >= 2) {
+        MessageBox::exec(this, translate(_ERR), translate(_DELETEERR) + "\n" + QDir::toNativeSeparators(project->dir()), QMessageBox::Warning);
+        return;
+    }
+
+    const QString shown = QDir::toNativeSeparators(isProjectDir(*project) ? project->dir() : project->whtt());
+
+    if (MessageBox::exec(this, translate(_QUEST), translate(_DELETECONF) + "\n" + shown, QMessageBox::Question) != QMessageBox::Yes) {
+        return;
+    }
+
+    QString failed;
+
+    if (!removeProject(*project, &failed)) {
+        MessageBox::exec(this, translate(_ERR), translate(_DELETEERR) + "\n" + QDir::toNativeSeparators(failed), QMessageBox::Warning);
+    }
+
+    rebuildRecentMenu();
+
+    if (currentTab == 1) {
+        activatePage(1);
+    }
+}
+
+
+void HTTraQt::rememberProject()
+{
+    const ProjectRef project{currentWorkDir, currentProject};
+
+    if (!writeProjectFile(project)) {
+        qWarning() << "cannot write" << project.whtt();
+        return;
+    }
+
+    QSettings s(QSettings::UserScope, "KarboSoft", "HTTraQt");
+    s.setValue("RecentProjects", addRecentProject(s.value("RecentProjects").toStringList(), QDir::cleanPath(project.whtt()), 4));
+    rebuildRecentMenu();
+}
+
+
+void HTTraQt::rebuildRecentMenu()
+{
+    QSettings s(QSettings::UserScope, "KarboSoft", "HTTraQt");
+    QStringList recent;
+
+    for (const QString &whtt : s.value("RecentProjects").toStringList()) {
+        if (QFileInfo::exists(whtt)) {
+            recent << whtt;
+        }
+    }
+
+    if (s.contains("RecentProjects")) {
+        s.setValue("RecentProjects", recent);
+    }
+
+    recentMenu->clear();
+
+    for (int i = 0; i < recent.size(); i++) {
+        QAction *act = recentMenu->addAction(QString("&%1 %2").arg(i + 1).arg(QDir::toNativeSeparators(recent.at(i))));
+        act->setData(recent.at(i));
+    }
+
+    recentMenu->setEnabled(!recent.isEmpty());
+}
+
+
+void HTTraQt::openRecent(QAction *act)
+{
+    openProjectPath(act->data().toString());
 }
 
 
@@ -1668,37 +1812,6 @@ HTTraQt::~HTTraQt()
 }
 
 
-int HTTraQt::removeFolder(QDir &dir)
-{
-    int res = 0;
-    //list of dirs
-    QStringList lstDirs  = dir.entryList(QDir::Dirs | QDir::AllDirs | QDir::NoDotAndDotDot);
-    //file list
-    QStringList lstFiles = dir.entryList(QDir::Files);
-
-    //rm files
-    foreach(QString entry, lstFiles) {
-        QString entryAbsPath = dir.absolutePath() + "/" + entry;
-        QFile::remove(entryAbsPath);
-    }
-
-    //for directories recursive
-    foreach(QString entry, lstDirs) {
-        QString entryAbsPath = dir.absolutePath() + "/" + entry;
-        QDir dr;
-        dr = QDir(entryAbsPath);
-        removeFolder(dr);
-    }
-
-    //deleting of directory
-    if (!QDir().rmdir(dir.absolutePath())) {
-        res = 1;
-    }
-
-    return res;
-}
-
-
 void HTTraQt::viewLog()
 {
     QString name = currentWorkDir + "/" + currentProject + "/"  "hts-log.txt";
@@ -1884,15 +1997,13 @@ void HTTraQt::translateActions(QAction* act, int id)
         return;
     }
 
-    posTab = str.indexOf("\\t");
+    posTab = str.indexOf('\t');
     tmp = translate(id);
 
     if (posTab > 0) {
-        QString shrtcut = str.mid(posTab + 2);
-        QStringList tmpC = tmp.split("\\t");
-        act->setText(tmpC.at(0));
+        act->setText(str.left(posTab));
         act->setFont(sysFont);
-        act->setShortcut(shrtcut);
+        act->setShortcut(QKeySequence(str.mid(posTab + 1).trimmed()));
     } else {
         act->setText(tmp);
         act->setFont(sysFont);
@@ -1908,6 +2019,9 @@ void HTTraQt::translateActions()
 
     translateActions(newProjAct, _P18);
 
+    translateActions(openProjAct, _OPENPROJ);
+    translateActions(delProjAct, _DELPROJ);
+    recentMenu->setTitle(translate(_RECENTPROJ));
     translateActions(browseAct, _P23);
     browsProjAct->setStatusTip ( translate ( _BROWSEEXISTS ) );
 
