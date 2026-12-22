@@ -46,6 +46,7 @@
 
 #include "includes/httraqt.h"
 #include "includes/options.h"
+#include "includes/scanrules.h"
 #include "includes/wini.h"
 
 #include "ui_mainForm.h"
@@ -1599,6 +1600,16 @@ void HTTraQt::activatePage(int pageNum)
                 MessageBox::exec(this, translate(_ERR), "The engine could not read the project settings. "
                                  "Check the proxy address and port, "
                                  "and keep each setting under 32000 bytes.", QMessageBox::Critical);
+                return;
+            }
+
+            // an address word the engine refuses aborts the mirror, so name it while the box can be edited
+            QString url;
+            GetProfile("CurrentUrl", url);
+            const QString word = refusedLaunchWord(url);
+
+            if (!word.isEmpty()) {
+                MessageBox::exec(this, translate(_ERR), translate(_LAUNCH_URL_REFUSED).arg(word), QMessageBox::Critical);
                 return;
             }
 
