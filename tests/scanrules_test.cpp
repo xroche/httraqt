@@ -90,6 +90,7 @@ int main()
            && rules == QStringList({"-www.x.com/*.html", "-*.gif"}), "this link: a \"*.\" is kept");
     expect(rulesForKeywords(extension, true, "gif, *.png", rules) && rules == QStringList({"+*.gif", "+*.png"}),
            "extension: two keywords, with or without \"*.\"");
+    expect(rulesForKeywords(extension, true, "a*.b", rules) && rules == QStringList({"+*.a*.b"}), "extension: only a leading \"*.\" goes");
     expect(rulesForKeywords(everyLink, false, "", rules) && rules == QStringList({"-*"}), "every link");
     expect(!rulesForKeywords(extension, true, " , ", rules), "extension: no keyword");
     expect(!rulesForKeywords(11, true, "x", rules), "no such criterion");

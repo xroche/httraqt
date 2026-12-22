@@ -127,6 +127,10 @@ void optionsRulez::onInc()
         }
     }
 
+    if (pos == 4) { // ext[] and chk[] have 4 entries
+        return;
+    }
+
     rulezForm::scanList->setPlainText(applyRulePreset(rulezForm::scanList->toPlainText(), ext[pos], chk[pos]->isChecked()));
 }
 

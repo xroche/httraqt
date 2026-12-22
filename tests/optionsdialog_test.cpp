@@ -23,15 +23,16 @@ int main(int argc, char **argv)
 {
     QApplication app(argc, argv);
     HTTraQt *w = new HTTraQt(0, Qt::Window);
-    const QString images = "+*.gif +*.jpg +*.png +*.jpeg +*.ico +*.tif +*.bmp";
+    const QString saved = "-*<b>* +*.gif +*.jpg +*.png +*.jpeg +*.ico +*.tif +*.bmp";
 
     {
         OptionsDialog d(w);
-        d.findChild<QTextEdit *>("scanList")->setPlainText(images);
+        d.findChild<QTextEdit *>("scanList")->setPlainText(saved);
         d.findChild<QPushButton *>("buttonOk")->click();
     }
     {
         OptionsDialog d(w);
+        expect(d.findChild<QTextEdit *>("scanList")->toPlainText() == saved, "saved rules come back as typed");
         expect(d.findChild<QCheckBox *>("label1021_3")->isChecked(), "Images stays ticked when the dialog opens again");
     }
     {
