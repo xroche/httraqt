@@ -41,11 +41,6 @@ extern "C" {
 #include "httrack-library.h"
 #include "htsopt.h"
 
-extern int hts_is_parsing(httrackp *opt, int flag);
-extern int hts_setpause(httrackp *opt, int flag);
-extern int hts_is_testing(httrackp *opt);
-extern int hts_is_exiting(httrackp *opt);
-
 #ifdef __cplusplus
 }
 #endif

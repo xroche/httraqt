@@ -65,6 +65,7 @@
 #include "includes/addurls.h"
 #include "includes/mirrorend.h"
 #include "includes/resourcedirs.h"
+#include "includes/LogDialog.h"
 #ifdef HTTRAQT_HAVE_RELOGIN
 #include "includes/browserlogin.h"
 #endif
@@ -1759,34 +1760,24 @@ int HTTraQt::removeFolder(QDir &dir)
 
 void HTTraQt::viewLog()
 {
-    QString name = currentWorkDir + "/" + currentProject + "/"  "hts-log.txt";
-
-    // fichier log existe ou on est télécommandé par un !
-    if (QFile::exists(name) == true ) {
-        QDesktopServices::openUrl(QUrl::fromLocalFile(qPrintable( name )));
-        return;
-    }
-
-    //     name = currentWorkDir + "/" + currentProject + "/"  "hts-err.txt";
-    //
-    //     if (QFile::exists(name) == true ) {
-    //         QDesktopServices::openUrl(QUrl::fromLocalFile(qPrintable( name )));
-    //         return;
-    //     }
-
-    QString l = translate(_NOLOGFILES);
-    l.replace("%s", currentProject);
-
-    MessageBox::exec(this, translate(_ERROR), l, QMessageBox::Warning);
+    showLogWindow(false);
 }
 
 
 void HTTraQt::viewErrorLog()
 {
-    QString name = currentWorkDir + "/" + currentProject + "/"  "hts-err.txt";
+    showLogWindow(true);
+}
 
-    if (QFile::exists(name) == true ) {
-        QDesktopServices::openUrl(QUrl::fromLocalFile(qPrintable( name )));
+
+void HTTraQt::showLogWindow(bool errors)
+{
+    const QString dir = currentWorkDir + "/" + currentProject;
+
+    if (QFile::exists(dir + "/hts-log.txt") || QFile::exists(dir + "/hts-err.txt")) {
+        LogDialog *dialog = new LogDialog(dir, errors, this);
+        dialog->setAttribute(Qt::WA_DeleteOnClose);
+        dialog->show();
         return;
     }
 

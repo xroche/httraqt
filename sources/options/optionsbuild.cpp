@@ -50,31 +50,31 @@ optionsBuild::~optionsBuild()
 
 void optionsBuild::initTextPoints()
 {
-    *opts << (trWidgets) {
+    *opts << trWidgets {
         buildForm::label1192, _STRUCT_TYPE, "", LABEL, 0
     };
-    *opts << (trWidgets) {
+    *opts << trWidgets {
         buildForm::label1030, _DOS_NAMES, "Dos", CHECKBOX, 0
     };
-    *opts << (trWidgets) {
+    *opts << trWidgets {
         buildForm::label1034, _NO_ERR_PAG, "NoErrorPages", CHECKBOX, 0
     };
-    *opts << (trWidgets) {
+    *opts << trWidgets {
         buildForm::label1035, _NO_EXTERAL, "NoExternalPages", CHECKBOX, 0
     };
-    *opts << (trWidgets) {
+    *opts << trWidgets {
         buildForm::label1037, _HIDE_PASS, "NoPwdInPages", CHECKBOX, 0
     };
-    *opts << (trWidgets) {
+    *opts << trWidgets {
         buildForm::label1038, _HIDE_QUERY, "NoQueryStrings", CHECKBOX, 0
     };
-    *opts << (trWidgets) {
+    *opts << trWidgets {
         buildForm::label1036, _NOT_PURGE, "NoPurgeOldFiles", CHECKBOX, 0
     };
-    *opts << (trWidgets) {
+    *opts << trWidgets {
         buildForm::label1031, _ISO9660_NAMES, "ISO9660", CHECKBOX, 0
     };
-    *opts << (trWidgets) {
+    *opts << trWidgets {
         buildForm::label1045, -1, "Build", COMBOBOX, 0
     };
 }
