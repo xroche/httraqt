@@ -18,17 +18,17 @@ struct ProjectRef {
 };
 
 /// Returns the project that @p path names: a .whtt file, a project folder,
-/// or the winprofile.ini or linprofile.ini inside one. Nothing need exist.
+/// or the winprofile.ini or linprofile.ini inside one. Only a folder path must exist.
 std::optional<ProjectRef> projectFromPath(const QString &path);
 
-/// Does @p project's folder hold HTTrack settings or a cache?
+/// Does @p project's folder hold a real hts-cache folder or linprofile.ini file, not a link to one?
 bool isProjectDir(const ProjectRef &project);
 
 /// Creates @p project's empty .whtt file if it is missing. Returns false if it cannot.
 bool writeProjectFile(const ProjectRef &project);
 
-/// Removes @p project's .whtt file, and its folder when isProjectDir() says so. A link inside
-/// the folder, or the folder itself when it is a link, is removed without touching its target.
+/// Removes @p project's .whtt file, and its folder when it is a link or isProjectDir() says so.
+/// A link is removed, never followed.
 /// Returns false and sets @p failed to the first path that could not be removed.
 bool removeProject(const ProjectRef &project, QString *failed);
 

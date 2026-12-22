@@ -24,7 +24,7 @@ static bool touch(const QString &path)
     return f.open(QIODevice::WriteOnly);
 }
 
-static bool names(const std::optional<ProjectRef> &p, const QString &base, const QString &name)
+static bool refersTo(const std::optional<ProjectRef> &p, const QString &base, const QString &name)
 {
     return p && p->baseDir == base && p->name == name;
 }
@@ -36,20 +36,25 @@ int main()
     const QString base = QFileInfo(tmp.path()).canonicalFilePath();
     const QString proj = base + "/site";
 
-    expect(names(projectFromPath(base + "/site.whtt"), base, "site"), "a .whtt names the folder beside it");
-    expect(names(projectFromPath(base + "/site.WHTT"), base, "site"), "the extension ignores case");
-    expect(names(projectFromPath(proj + "/hts-cache/winprofile.ini"), base, "site"), "winprofile.ini names its project");
-    expect(names(projectFromPath(proj + "/linprofile.ini"), base, "site"), "linprofile.ini names its project");
+    expect(refersTo(projectFromPath(base + "/site.whtt"), base, "site"), "a .whtt names the folder beside it");
+    expect(refersTo(projectFromPath(base + "/site.WHTT"), base, "site"), "the extension ignores case");
+    expect(refersTo(projectFromPath(proj + "/hts-cache/winprofile.ini"), base, "site"), "winprofile.ini names its project");
+    expect(refersTo(projectFromPath(proj + "/linprofile.ini"), base, "site"), "linprofile.ini names its project");
     expect(!projectFromPath(proj + "/winprofile.ini"), "winprofile.ini outside hts-cache");
     expect(!projectFromPath(base + "/notes.txt"), "another file");
+    expect(refersTo(projectFromPath(proj + "/hts-cache/WINPROFILE.INI"), base, "site"), "the profile name ignores case");
     expect(!projectFromPath(base + "/.whtt"), "a .whtt with no name");
+    expect(!projectFromPath(base + "/..whtt"), "a project named .");
+    expect(!projectFromPath(base + "/...whtt"), "a project named ..");
     expect(!projectFromPath(""), "empty path");
     expect(!projectFromPath("/"), "the root");
 
     expect(!projectFromPath(proj), "a folder that does not exist");
     expect(QDir().mkpath(proj + "/hts-cache"), "mkpath");
-    expect(names(projectFromPath(proj + "/"), base, "site"), "a project folder");
+    expect(refersTo(projectFromPath(proj + "/"), base, "site"), "a project folder");
     expect(isProjectDir(ProjectRef{base, "site"}), "hts-cache makes a project");
+    expect(QDir().mkpath(base + "/old") && touch(base + "/old/linprofile.ini"), "linprofile project");
+    expect(isProjectDir(ProjectRef{base, "old"}), "linprofile.ini makes a project");
 
     const ProjectRef site{base, "site"};
     expect(site.whtt() == base + "/site.whtt", "whtt path");
@@ -88,6 +93,29 @@ int main()
     expect(QFile::exists(outside + "/keep.txt"), "a folder with no project is kept");
 
     expect(removeProject(ProjectRef{base, "never"}, &failed), "nothing to remove");
+
+    // Links named like HTTrack files do not make a folder a project.
+    const ProjectRef fake{base, "fake"};
+    expect(QDir().mkpath(fake.dir()) && touch(fake.dir() + "/mine.txt"), "fake folder");
+    expect(QFile::link(base + "/old", fake.dir() + "/hts-cache"), "hts-cache link");
+    expect(QFile::link(base + "/old/linprofile.ini", fake.dir() + "/linprofile.ini"), "linprofile.ini link");
+    expect(!isProjectDir(fake), "links named hts-cache or linprofile.ini are no project");
+    expect(touch(fake.whtt()) && removeProject(fake, &failed), "removes the fake .whtt");
+    expect(QFile::exists(fake.dir() + "/mine.txt"), "the fake folder is kept");
+
+    // A dangling .whtt link goes too.
+    expect(QFile::link(base + "/missing", base + "/dangling.whtt"), "dangling .whtt link");
+    expect(removeProject(ProjectRef{base, "dangling"}, &failed), "removes a dangling .whtt");
+    expect(!QFileInfo(base + "/dangling.whtt").isSymLink(), "the dangling .whtt is gone");
+
+    // A file that cannot be removed stops the delete and is named.
+    const ProjectRef locked{base, "locked"};
+    expect(QDir().mkpath(locked.dir() + "/hts-cache/sub") && touch(locked.dir() + "/hts-cache/sub/f"), "locked project");
+    expect(QFile::setPermissions(locked.dir() + "/hts-cache/sub", QFile::ReadOwner | QFile::ExeOwner), "lock sub");
+    failed.clear();
+    expect(!removeProject(locked, &failed), "a locked file fails the delete");
+    expect(failed == locked.dir() + "/hts-cache/sub/f", "the locked file is named");
+    QFile::setPermissions(locked.dir() + "/hts-cache/sub", QFile::ReadOwner | QFile::WriteOwner | QFile::ExeOwner);
 
     QStringList recent = addRecentProject({}, "a", 4);
     recent = addRecentProject(recent, "b", 4);

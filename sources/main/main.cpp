@@ -60,7 +60,7 @@ int main(int argc, char *argv[])
 
     mainWidget->show();
 
-    // A project file or folder, from a double-click or another HTTraQt.
+    // Open the project file or folder passed on the command line.
     if (argc > 1) {
         mainWidget->openProjectPath(QString::fromLocal8Bit(argv[1]));
     }

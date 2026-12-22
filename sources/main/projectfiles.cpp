@@ -23,7 +23,7 @@ std::optional<ProjectRef> projectFromPath(const QString &path)
         return std::nullopt;
     }
 
-    const QFileInfo fi(QDir::cleanPath(QDir(QDir::fromNativeSeparators(path)).absolutePath()));
+    const QFileInfo fi(QDir(QDir::fromNativeSeparators(path)).absolutePath());
     QString dir = fi.absoluteFilePath();
     const QString file = fi.fileName();
     const QString parent = fi.absolutePath();
@@ -40,18 +40,24 @@ std::optional<ProjectRef> projectFromPath(const QString &path)
 
     const QString name = QFileInfo(dir).fileName();
 
-    // A root or drive has no name, and no parent to hold a .whtt.
-    if (name.isEmpty() || name == "." || name == "..") {
+    // A root, a drive or a Windows share has no parent to hold a .whtt.
+    if (name.isEmpty() || name == "." || name == ".." || QDir(dir).isRoot()) {
         return std::nullopt;
     }
 
     return ProjectRef{QFileInfo(dir).absolutePath(), name};
 }
 
+static bool isLink(const QFileInfo &fi)
+{
+    return fi.isSymLink() || fi.isJunction();
+}
+
 bool isProjectDir(const ProjectRef &project)
 {
-    const QString dir = project.dir();
-    return QFileInfo(dir + "/hts-cache").isDir() || QFileInfo::exists(dir + "/linprofile.ini");
+    const QFileInfo cache(project.dir() + "/hts-cache");
+    const QFileInfo profile(project.dir() + "/linprofile.ini");
+    return (cache.isDir() && !isLink(cache)) || (profile.isFile() && !isLink(profile));
 }
 
 bool writeProjectFile(const ProjectRef &project)
@@ -63,11 +69,6 @@ bool writeProjectFile(const ProjectRef &project)
     }
 
     return f.open(QIODevice::WriteOnly);
-}
-
-static bool isLink(const QFileInfo &fi)
-{
-    return fi.isSymLink() || fi.isJunction();
 }
 
 static bool removeEntry(const QFileInfo &fi, QString *failed)
@@ -96,7 +97,7 @@ static bool removeEntry(const QFileInfo &fi, QString *failed)
         ok = QFile::remove(path);
     }
 
-    if (!ok && failed) {
+    if (!ok) {
         *failed = path;
     }
 
@@ -108,10 +109,7 @@ bool removeProject(const ProjectRef &project, QString *failed)
     QFileInfo whtt(project.whtt());
 
     if ((whtt.exists() || whtt.isSymLink()) && !QFile::remove(whtt.absoluteFilePath())) {
-        if (failed) {
-            *failed = whtt.absoluteFilePath();
-        }
-
+        *failed = whtt.absoluteFilePath();
         return false;
     }
 

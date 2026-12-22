@@ -1155,8 +1155,8 @@ static QString projectFilter()
 }
 
 
-/// Returns the project @p path names when its .whtt or folder exists, else says it is not found.
-static std::optional<ProjectRef> existingProject(QWidget *parent, const QString &path)
+/// Returns the project @p path names, or shows "File not found!" and returns nothing.
+static std::optional<ProjectRef> findProjectOrWarn(QWidget *parent, const QString &path)
 {
     const std::optional<ProjectRef> project = projectFromPath(path);
 
@@ -1182,13 +1182,13 @@ void HTTraQt::openProject()
 
 bool HTTraQt::openProjectPath(const QString &path)
 {
-    const std::optional<ProjectRef> project = existingProject(this, path);
+    const std::optional<ProjectRef> project = findProjectOrWarn(this, path);
 
     if (!project) {
         return false;
     }
 
-    // Past the project page this window holds a project, so the other one gets its own window.
+    // A window past the project page already holds a project, so this one opens in a new window.
     if (currentTab >= 2) {
         if (QDir::cleanPath(project->dir()) == QDir::cleanPath(currentProjectDir())) {
             return true;
@@ -1214,15 +1214,15 @@ void HTTraQt::deleteProject()
         return;
     }
 
-    const std::optional<ProjectRef> project = existingProject(this, path);
+    const std::optional<ProjectRef> project = findProjectOrWarn(this, path);
 
     if (!project) {
         return;
     }
 
-    const bool open = QDir::cleanPath(project->dir()) == QDir::cleanPath(currentProjectDir());
+    const bool isOpen = QDir::cleanPath(project->dir()) == QDir::cleanPath(currentProjectDir());
 
-    if (open && currentTab >= 2) {
+    if (isOpen && currentTab >= 2) {
         MessageBox::exec(this, translate(_ERR), translate(_DELETEERR) + "\n" + QDir::toNativeSeparators(project->dir()), QMessageBox::Warning);
         return;
     }
