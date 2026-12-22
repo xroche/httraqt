@@ -1833,7 +1833,7 @@ void HTTraQt::createFontSizeMenu()
 
 bool HTTraQt::readLangDir()
 {
-    catalogs = listCatalogs(langRoots(currentAppDir), findResourceDir(resourceRoots(currentAppDir), "lang"));
+    catalogs = listCatalogs(langRoots(currentAppDir));
 
     const int at = pickCatalog(catalogs, currentLang, QLocale::system());
     currentLang = at < 0 ? QString("English") : catalogs[at].fileBase;
@@ -1917,7 +1917,7 @@ bool HTTraQt::getLangTable()
     // A failed load leaves the English texts.
     selectedLang = "en";
 
-    if (at < 0 || !loadTranslation(catalogs[at].engineFile, catalogs[at].utfFile)) {
+    if (at < 0 || !loadTranslation(catalogs[at].engineFile)) {
         return false;
     }
 

@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Xavier Roche
 
-#include <algorithm>
 #include <QDir>
 #include <QFile>
 #include <QFileInfo>
@@ -89,8 +88,8 @@ QHash<QString, QString> readEnginePairs(const QString &file)
         const QString key = decodeCatalogText(lines[i]);
         const QString value = decodeCatalogText(lines[i + 1]);
 
-        // An untranslated pair repeats the English. The engine keeps the first of a repeated key.
-        if (!value.trimmed().isEmpty() && value != key && !pairs.contains(key)) {
+        // The engine keeps the first of a repeated key.
+        if (!value.trimmed().isEmpty() && !pairs.contains(key)) {
             pairs.insert(key, value);
         }
     }
@@ -98,7 +97,7 @@ QHash<QString, QString> readEnginePairs(const QString &file)
     return pairs;
 }
 
-QVector<LangCatalog> listCatalogs(const QStringList &engineDirs, const QString &utfDir)
+QVector<LangCatalog> listCatalogs(const QStringList &engineDirs)
 {
     QVector<LangCatalog> list;
 
@@ -110,39 +109,12 @@ QVector<LangCatalog> listCatalogs(const QStringList &engineDirs, const QString &
             const QString name = headerValue(head, "LANGUAGE_NAME");
 
             if (!name.isEmpty()) {
-                list.append({name, headerValue(head, "LANGUAGE_ISO"), fi.completeBaseName(), fi.filePath(), QString()});
+                list.append({name, headerValue(head, "LANGUAGE_ISO"), fi.completeBaseName(), fi.filePath()});
             }
         }
 
         if (!list.isEmpty()) {
             break;
-        }
-    }
-
-    if (utfDir.isEmpty()) {
-        return list;
-    }
-
-    const QFileInfoList utfs = QDir(utfDir).entryInfoList(QStringList("*.utf"), QDir::Files, QDir::Name);
-
-    for (const QFileInfo &fi : utfs) {
-        auto same = std::find_if(list.begin(), list.end(), [&fi](const LangCatalog &c) {
-            return c.fileBase == fi.completeBaseName();
-        });
-
-        if (same != list.end()) {
-            same->utfFile = fi.filePath();
-            continue;
-        }
-
-        const QStringList head = readLines(fi.filePath(), 16);
-        const QString name = headerValue(head, "LANGUAGE_NAME");
-        // Some .utf files carry a country code, and "cs" there is Chinese.
-        static const QHash<QString, QString> isos = {{"cz", "cs"}, {"cs", "zh"}, {"ct", "zh_TW"}, {"jp", "ja"}, {"si", "sl"}, {"ua", "uk"}};
-        const QString iso = headerValue(head, "LANGUAGE_ISO");
-
-        if (!name.isEmpty()) {
-            list.append({name, isos.value(iso, iso), fi.completeBaseName(), QString(), fi.filePath()});
         }
     }
 

@@ -10,18 +10,16 @@
 #include <QStringList>
 #include <QVector>
 
-/// One language of the menu. engineFile is the engine's catalog, utfFile HTTraQt's own; either may be empty.
+/// One language of the menu, read from an engine catalog.
 struct LangCatalog {
     QString name; // LANGUAGE_NAME, shown in the menu
     QString iso;
     QString fileBase; // the catalog's file name without extension, saved as the LANGUAGE setting
     QString engineFile;
-    QString utfFile;
 };
 
 /// Lists the engine catalogs of the first folder in @p engineDirs that has any.
-/// A .utf of @p utfDir joins the engine catalog with its file name. A .utf with no engine catalog adds a language.
-QVector<LangCatalog> listCatalogs(const QStringList &engineDirs, const QString &utfDir);
+QVector<LangCatalog> listCatalogs(const QStringList &engineDirs);
 
 /// Returns the index of the catalog whose file base name or menu name is @p saved, or -1.
 int findCatalog(const QVector<LangCatalog> &catalogs, const QString &saved);
