@@ -14,6 +14,14 @@ int MessageBox::exec(void *, const QString &, const QString &, int)
 
 static int failures = 0;
 
+static void expect(bool ok, const char *what)
+{
+    if (!ok) {
+        std::printf("FAIL: %s\n", what);
+        failures++;
+    }
+}
+
 // Ids outside the table must give an empty string.
 static void expectOutOfRangeEmpty(const char *branch)
 {
@@ -39,7 +47,7 @@ int main()
     QTemporaryDir dir;
     auto write = [&dir](const char *name, const QByteArray &body) {
         QFile f(dir.filePath(name));
-        f.open(QIODevice::WriteOnly);
+        expect(f.open(QIODevice::WriteOnly), "write a catalog fixture");
         f.write(body);
         return f.fileName();
     };
@@ -88,7 +96,7 @@ int main()
     // Only the first folder that has catalogs counts.
     QTemporaryDir later;
     QFile extra(later.filePath("Extra.txt"));
-    extra.open(QIODevice::WriteOnly);
+    expect(extra.open(QIODevice::WriteOnly), "write Extra.txt");
     extra.write("LANGUAGE_NAME\nExtra\nLANGUAGE_ISO\nxx\n");
     extra.close();
     const QVector<LangCatalog> cats = listCatalogs(QStringList() << dir.filePath("empty") << dir.path() << later.path());

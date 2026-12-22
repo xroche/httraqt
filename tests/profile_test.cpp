@@ -50,7 +50,7 @@ static void load(cOptions &o, const QByteArray &ini)
 {
     const QString path = newPath();
     QFile f(path);
-    f.open(QIODevice::WriteOnly);
+    expect(f.open(QIODevice::WriteOnly), "open the profile", path);
     f.write(ini);
     f.close();
     cOptions::prOptions.clear();
@@ -66,7 +66,7 @@ static QByteArray save(cOptions &o)
         o.saveOptions(&s, false);
     }
     QFile f(path);
-    f.open(QIODevice::ReadOnly);
+    expect(f.open(QIODevice::ReadOnly), "read the profile", path);
     return f.readAll();
 }
 
@@ -378,7 +378,7 @@ static void testKeys(cOptions &o)
     // A save drops the old keys from the file it rewrites.
     const QString path = newPath();
     QFile f(path);
-    f.open(QIODevice::WriteOnly);
+    expect(f.open(QIODevice::WriteOnly), "open the profile", path);
     f.write("BuildTopIndex=1\nDos=0\nISO9660=1\nProxyPort=8080\nDebug=1\nProxyLogin=u\nProxyPass=p\n");
     f.close();
     {
@@ -387,7 +387,7 @@ static void testKeys(cOptions &o)
         cOptions::prOptions["ISO9660"] = 0;
         o.saveOptions(&s, false);
     }
-    f.open(QIODevice::ReadOnly);
+    expect(f.open(QIODevice::ReadOnly), "read the resaved profile", path);
     const QByteArray resaved = f.readAll();
     f.close();
     expect(resaved.contains("\nDos=0\n") && !resaved.contains("ISO9660") && !resaved.contains("ProxyPort")
@@ -468,7 +468,7 @@ static void testKeys(cOptions &o)
             o.saveOptions(&s, true);
         }
         QFile g(path);
-        g.open(QIODevice::ReadOnly);
+        expect(g.open(QIODevice::ReadOnly), "read the global profile", path);
         global = g.readAll();
     }
     expect(!global.contains("CurrentUrl") && global.contains("Charset=UTF-8\n")

@@ -98,7 +98,7 @@ int main()
 
     for (int i = 0; i < 20; i++) {
         QFile page(site + QString("/p%1.html").arg(i));
-        page.open(QIODevice::WriteOnly);
+        expect(page.open(QIODevice::WriteOnly), "write a site page");
 
         if (i < 19) {
             page.write(QString("<a href=\"p%1.html\">next</a>\n").arg(i + 1).toUtf8());

@@ -222,7 +222,6 @@ int __cdecl wrapper_loop(t_hts_callbackarg* carg, httrackp *opt, lien_back* back
         mainWidget->SInfo.stat_back = nbk;
     }
 
-    strc_int2bytes2 strc, strc2, strc3;
 
     if ((((mytime - prev_mytime) > 100) || ((mytime - prev_mytime) < 0))) {
         //         return (mainWidget->termine == 0);
@@ -336,7 +335,7 @@ int __cdecl wrapper_loop(t_hts_callbackarg* carg, httrackp *opt, lien_back* back
                                     } else if ((back[i].r.statuscode >= 100) && (back[i].r.statuscode <= 599)) {
                                         char tempo[256];
                                         tempo[0] = '\0';
-                                        infostatuscode(tempo, back[i].r.statuscode);
+                                        infostatuscode_sized(tempo, sizeof(tempo), back[i].r.statuscode);
                                         mainWidget->StatsBuffer[index].strStatus = tempo;
                                         ok = true;
                                     } else {
