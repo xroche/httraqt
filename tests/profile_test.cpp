@@ -873,6 +873,13 @@ static void testEngineArgs(cOptions &o)
     expect(o.engineArguments(0).isEmpty() && o.cmdArgumentsOptions(0).isEmpty(), "no URL", "");
     cOptions::prOptions["CurrentUrl"] = QString("http://example.com/");
     expect(o.engineArguments(7).isEmpty() && o.engineArguments(-1).isEmpty(), "bad action", "");
+
+    o.initOptions(); // a new project gets the engine's agent and footer, and WinHTTrack's rules
+    a = engineArgs(o, 0);
+    expect(a.join('|').contains("|-F|" HTS_DEFAULT_USER_AGENT "|") && a.join('|').contains("|-%F|" HTS_DEFAULT_FOOTER "|")
+           && a.contains("+*.webp") && a.contains("+*.woff2") && a.contains("+*.webm"), "new-project defaults", a.join('|'));
+    cOptions::prOptions["Footer"] = QString(HTS_NOPARAM);
+    expect(engineArgs(o, 0).join('|').contains("|-%F||"), "no footer", engineArgs(o, 0).join('|'));
 }
 #endif
 
