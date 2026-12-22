@@ -371,6 +371,8 @@ QString cTranslator::engText[] = {
     "Freeze Window",
     "More information:",
     "This transfer is over.",
+    "Find",
+    "Show all\nHide debug\nHide infos\nHide debug and infos", // four lines, in the order of the LogHide bits
     ""
 };
 static_assert(std::size(cTranslator::engText) == _ENG_TEXT_END + 1, "one English text per id, plus the empty end marker");

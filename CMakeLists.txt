@@ -330,6 +330,13 @@ TARGET_LINK_LIBRARIES(transferdialog_test Qt6::Widgets Httrack::httrack)
 ADD_TEST(NAME transferdialog COMMAND transferdialog_test)
 SET_TESTS_PROPERTIES(transferdialog PROPERTIES ENVIRONMENT QT_QPA_PLATFORM=offscreen)
 
+QT6_WRAP_CPP(LOGDIALOG_MOC ${CMAKE_CURRENT_SOURCE_DIR}/sources/main/includes/LogDialog.h)
+ADD_EXECUTABLE(logdialog_test tests/logdialog_test.cpp ${CMAKE_CURRENT_SOURCE_DIR}/sources/main/LogDialog.cpp ${LOGDIALOG_MOC}
+    ${CMAKE_CURRENT_SOURCE_DIR}/sources/main/translator.cpp ${CMAKE_CURRENT_SOURCE_DIR}/sources/main/catalogs.cpp ${APP_FORMS_HEADERS})
+TARGET_LINK_LIBRARIES(logdialog_test Qt6::Widgets Httrack::httrack)
+ADD_TEST(NAME logdialog COMMAND logdialog_test)
+SET_TESTS_PROPERTIES(logdialog PROPERTIES ENVIRONMENT QT_QPA_PLATFORM=offscreen)
+
 ADD_EXECUTABLE(stoprequest_test tests/stoprequest_test.cpp ${CMAKE_CURRENT_SOURCE_DIR}/sources/main/stoprequest.cpp)
 TARGET_LINK_LIBRARIES(stoprequest_test Httrack::httrack)
 ADD_TEST(NAME stoprequest COMMAND stoprequest_test)
