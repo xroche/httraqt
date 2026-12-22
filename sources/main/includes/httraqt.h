@@ -179,6 +179,8 @@ class HTTraQt: public QMainWindow, public Ui::MainWindow, public cTranslator, pu
         bool checkContinue(bool msg);
         //         void resetDefaultOptions();
         bool RemoveEmptyDir(QString path);
+        /// Asks the user, then adds URLS to the running mirror.
+        void addDroppedUrls(const QStringList &urls);
 
     public slots:
         void pauseTransfer();
@@ -234,6 +236,8 @@ class HTTraQt: public QMainWindow, public Ui::MainWindow, public cTranslator, pu
         bool reloginOn = false;
 
     private:
+        /// Opens the log window of the current project, or says it has no log.
+        void showLogWindow(bool errors);
         /// Handles the next queued login wall: asks, opens the browser, rewrites the bundle, reloads it.
         /// Resumes the crawl when none is left.
         void nextRelogin();

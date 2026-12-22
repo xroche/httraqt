@@ -199,56 +199,56 @@ void optionsBrowser::brwserChanged(int n)
 
 void optionsBrowser::initTextPoints()
 {
-    *opts << (trWidgets) {
+    *opts << trWidgets {
         browserForm::label1196, _BROWS_ID, "", LABEL, 0
     };
-    *opts << (trWidgets) {
+    *opts << trWidgets {
         browserForm::label1196_1, _BROWS_NAME, "", LABEL, 0
     };
-    *opts << (trWidgets) {
+    *opts << trWidgets {
         browserForm::label1196_2, _OS_ID, "", LABEL, 0
     };
-    *opts << (trWidgets) {
+    *opts << trWidgets {
         browserForm::label1197, _HTML_FOOT, "", LABEL, 0
     };
     // BrowserName first: changing it refills the BrowserID list.
-    *opts << (trWidgets) {
+    *opts << trWidgets {
         browserForm::label1053_1, -1, "BrowserName", COMBOBOX, ""
     };
-    *opts << (trWidgets) {
+    *opts << trWidgets {
         browserForm::label1053, -1, "BrowserID", COMBOBOX, ""
     };
-    *opts << (trWidgets) {
+    *opts << trWidgets {
         browserForm::label1053_2, -1, "osID", COMBOBOX, ""
     };
-    *opts << (trWidgets) {
+    *opts << trWidgets {
         browserForm::label1054, -1, "Footer", COMBOBOX, ""
     };
-    *opts << (trWidgets) {
+    *opts << trWidgets {
         browserForm::checkBrowserHeaders, _BROWSER_HEADERS, "BrowserHeaders", CHECKBOX, 0
     };
-    *opts << (trWidgets) {
+    *opts << trWidgets {
         browserForm::labelFromEmail, _FROM_EMAIL, "", LABEL, 0
     };
-    *opts << (trWidgets) {
+    *opts << trWidgets {
         browserForm::editFromEmail, -1, "FromEmail", EDITLINE, ""
     };
-    *opts << (trWidgets) {
+    *opts << trWidgets {
         browserForm::labelOtherHeaders, _OTHER_HEADERS, "", LABEL, 0
     };
-    *opts << (trWidgets) {
+    *opts << trWidgets {
         browserForm::editOtherHeaders, -1, "OtherHeaders", TEXTLINES, ""
     };
-    *opts << (trWidgets) {
+    *opts << trWidgets {
         browserForm::labelAcceptLanguage, _ACCEPT_LANGUAGE, "", LABEL, 0
     };
-    *opts << (trWidgets) {
+    *opts << trWidgets {
         browserForm::editAcceptLanguage, -1, "AcceptLanguage", EDITLINE, ""
     };
-    *opts << (trWidgets) {
+    *opts << trWidgets {
         browserForm::labelDefaultReferer, _DEFAULT_REFERER, "", LABEL, 0
     };
-    *opts << (trWidgets) {
+    *opts << trWidgets {
         browserForm::editDefaultReferer, -1, "DefaultReferer", EDITLINE, ""
     };
 }
@@ -256,28 +256,28 @@ void optionsBrowser::initTextPoints()
 #if 0
 void optionsBrowser::initTextPoints()
 {
-    *opts << (trWidgets) {
+    *opts << trWidgets {
         browserForm::label1196, _BROWS_ID, "", LABEL,  0
     };
-    *opts << (trWidgets) {
+    *opts << trWidgets {
         browserForm::label1196_1, _BROWS_NAME, "", LABEL,  0
     };
-    *opts << (trWidgets) {
+    *opts << trWidgets {
         browserForm::label1196_2, _OS_ID, "", LABEL,   0
     };
-    *opts << (trWidgets) {
+    *opts << trWidgets {
         browserForm::label1197, _HTML_FOOT, "", LABEL,  0
     };
-    *opts << (trWidgets) {
+    *opts << trWidgets {
         browserForm::label1053, -1, "BrowserID", COMBOBOX,  ""
     };
-    *opts << (trWidgets) {
+    *opts << trWidgets {
         browserForm::label1053_1, -1, "BrowserName", COMBOBOX,  ""
     };
-    *opts << (trWidgets) {
+    *opts << trWidgets {
         browserForm::label1053_2, -1, "osID", COMBOBOX, ""
     };
-    *opts << (trWidgets) {
+    *opts << trWidgets {
         browserForm::label1054, -1, "Footer", COMBOBOX, ""
     };
 }
