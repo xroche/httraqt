@@ -368,6 +368,10 @@ enum TR_CONSTS {
     _RELOGIN_ASK,
     _RULE_KEYWORDS,
     _LAUNCH_URL_REFUSED,
+    _TRANSFER_INFO,
+    _FREEZE_WINDOW,
+    _MORE_INFO,
+    _TRANSFER_OVER,
     _ADDURLQ,
     _ADDURLFAIL,
     _ENG_TEXT_END // the empty end marker
