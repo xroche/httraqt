@@ -42,8 +42,8 @@ optionsBrowser::optionsBrowser(QWidget* parent, Qt::WindowFlags fl)
     brws << "Firefox" // 0
          << "Chrome"  // 1
          << "Opera"   // 2
-         << "MSIE"    // 3
-         << "Netscape"// 4
+         << "Netscape"// 3
+         << "MSIE"    // 4
          << "Lynx"    // 5
          << "Other";  // 6
 
@@ -110,7 +110,8 @@ optionsBrowser::optionsBrowser(QWidget* parent, Qt::WindowFlags fl)
 
     //     brws_list[5] << "Mozilla/4.05 [fr] (%s; I)";
     brws_list[5] << "Lynx/2.8rel.3 libwww-FM/2.14";
-    brws_list[6] << "Mozilla/4.5 (compatible; HTTraQt 1.0x; %s)"
+    brws_list[6] << HTS_DEFAULT_USER_AGENT
+                 << "Mozilla/4.5 (compatible; HTTraQt 1.0x; %s)"
                  << "HyperBrowser (%s)"
                  //          << QString(PROGRAM_NAME + " " + PROGRAM_VERSION)
                  << QString().asprintf(PROGRAM_FULL_NAME, HTTQTVERSION) + " (offline browser; web mirror utility)";
@@ -150,17 +151,17 @@ optionsBrowser::optionsBrowser(QWidget* parent, Qt::WindowFlags fl)
     browserForm::label1053_2->insertItems(0, os);
 
     QStringList footer;
-    footer << "<!-- Mirrored from %s%s by HTTraQt Website Copier/1.x [Karbofos 2012-2023] %s -->"
-           << "<!-- Page mirrored from %s%s, file %s. Archive date: %s -->"
-           << "<!-- Mirrored by HTTrack Website Copier/3.x [XR/YP'2000] -->"
-           << "<!-- Mirrored from %s%s by HTTrack Website Copier/3.x [XR/YP'2000] -->"
-           << "<!-- Mirrored from %s%s, %s by HTTrack Website Copier/3.x [XR/YP'2000] -->"
-           << "<!-- Mirrored by: HTTrack Website Copier/3.x. Site: %s. File: %s. Date: %s -->"
-           << "";
+    footer << HTS_DEFAULT_FOOTER
+           << "<!-- Mirrored by HTTrack Website Copier/" HTTRACK_AFF_VERSION " " HTTRACK_AFF_AUTHORS " -->"
+           << "<!-- Mirrored from {addr}{path} by HTTrack Website Copier/{version} " HTTRACK_AFF_AUTHORS ", {date} -->"
+           << "<!-- Mirrored from {url} by HTTrack Website Copier/{version} " HTTRACK_AFF_AUTHORS ", {date}; last modified: {lastmodified} -->"
+           << HTS_NOPARAM;
 
     browserForm::label1054->addItems(footer);
 
+    browserForm::label1053_1->addItems(brws);
     connect(browserForm::label1053_1, SIGNAL(currentIndexChanged ( int )), this, SLOT( brwserChanged(int)));
+    brwserChanged(0);
 
     browserForm::checkBrowserHeaders->setToolTip(this->parent->translate(_BROWSER_HEADERS_TIP));
     setOneWordField(*browserForm::editFromEmail);
@@ -188,7 +189,11 @@ optionsBrowser::~optionsBrowser()
 void optionsBrowser::brwserChanged(int n)
 {
     browserForm::label1053->clear();
-    browserForm::label1053->insertItems(0, brws_list[n]);
+
+    // A name saved by hand is appended past the known browsers.
+    if (n >= 0 && n < (int)(sizeof(brws_list) / sizeof(brws_list[0]))) {
+        browserForm::label1053->insertItems(0, brws_list[n]);
+    }
 }
 
 
@@ -206,11 +211,12 @@ void optionsBrowser::initTextPoints()
     *opts << trWidgets {
         browserForm::label1197, _HTML_FOOT, "", LABEL, 0
     };
-    *opts << trWidgets {
-        browserForm::label1053, -1, "BrowserID", COMBOBOX, ""
-    };
+    // BrowserName first: changing it refills the BrowserID list.
     *opts << trWidgets {
         browserForm::label1053_1, -1, "BrowserName", COMBOBOX, ""
+    };
+    *opts << trWidgets {
+        browserForm::label1053, -1, "BrowserID", COMBOBOX, ""
     };
     *opts << trWidgets {
         browserForm::label1053_2, -1, "osID", COMBOBOX, ""
