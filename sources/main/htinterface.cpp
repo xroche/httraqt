@@ -91,6 +91,31 @@ void __cdecl htinfo_mirror_info(char *c)
 
 
 #ifndef HTTRACK_VERSION_NUMBER
+// Gives the details of a slot of httrack 3.52.0, as master copies them into hts_transfer.
+static TransferDetails backDetails(const lien_back &b, const QString &state)
+{
+    TransferDetails d;
+    d.host = QString::fromUtf8(b.url_adr);
+    d.file = QString::fromUtf8(b.url_fil);
+    d.savedAs = QString::fromUtf8(b.url_sav);
+    d.location = QString::fromUtf8(b.r.location != NULL ? b.r.location : "");
+    d.contentType = QString::fromUtf8(b.r.contenttype);
+    d.message = QString::fromUtf8(b.r.msg);
+    d.state = state;
+    d.statusCode = b.r.statuscode;
+    d.size = b.r.size;
+    d.total = b.r.totalsize;
+    d.chunkSize = b.is_chunk ? b.chunk_size : -1;
+    d.http11 = b.http11 != 0;
+    d.chunked = b.r.is_chunk != 0;
+    d.testMode = b.testmode != 0;
+    d.headRequest = b.head_request != 0;
+    d.notModified = b.r.notmodified != 0;
+    d.toDisk = b.r.is_write != 0;
+    d.localFile = b.r.is_file != 0;
+    return d;
+}
+
 // called each loop of HTTrack
 int __cdecl wrapper_loop(t_hts_callbackarg* carg, httrackp *opt, lien_back* back, int back_max, int back_index, int lien_tot,  int lien_ntot, int stat_time, hts_stat_struct* stats)
 {
@@ -354,6 +379,7 @@ int __cdecl wrapper_loop(t_hts_callbackarg* carg, httrackp *opt, lien_back* back
                             row.url_sav = back[i].url_sav;
                             fillStatsRow(row, back[i].url_adr, back[i].url_fil, back[i].r.size,
                                          back[i].r.totalsize, back[i].status == STATUS_READY);
+                            row.details = transferDetailsText(backDetails(back[i], row.strStatus));
                             index++;
                         }
                     }
@@ -459,6 +485,7 @@ void pollEngine()
         row.id = t->id;
         fillStatsRow(row, t->url_adr, t->url_fil, t->size_done, t->size_total,
                      t->state == HTS_TRANSFER_DONE);
+        row.details = transferDetailsText(transferDetails(*t));
     }
 
     info.refresh = 1;
