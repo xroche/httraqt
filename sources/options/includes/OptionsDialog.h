@@ -125,6 +125,8 @@ class OptionsDialog: public QDialog, public Ui::OptionsDialog, public cTranslato
         QWidget*        pages[OPTION_SITES];
         static int      headers[OPTION_SITES];
 
+        /// The scan rules as the dialog opened, which a running mirror already has.
+        QString         rulesAtOpen;
         QString         okText;
         QString         helpText;
         QString         cancelText;

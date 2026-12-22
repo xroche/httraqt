@@ -31,6 +31,7 @@
 #include "includes/acceptrows.h"
 #include "includes/proxyfield.h"
 #include "includes/scanrules.h"
+#include "includes/liveedit.h"
 #include "version.h"
 
 // init of static object
@@ -495,24 +496,14 @@ QStringList cOptions::liveOptionArgs()
 }
 
 
-void cOptions::getOptStruct(httrackp *g_opt)
+LiveReport cOptions::getOptStruct(httrackp *g_opt)
 {
-    for (const QString &arg : liveOptionArgs()) {
-        switch (hts_set_live_option(g_opt, arg.toUtf8().constData())) {
-            case HTS_LIVE_UNKNOWN:
-            case HTS_LIVE_BAD_VALUE:
-                qWarning() << "The engine refused the live option" << arg;
-                break;
-
-            case HTS_LIVE_OK:
-            case HTS_LIVE_CLAMPED:
-            case HTS_LIVE_NOT_LIVE:
-                break;
-        }
-    }
+    return sendChangedOptions(liveApplied, liveOptionArgs(), [g_opt](const QString & arg) {
+        return hts_set_live_option(g_opt, arg.toUtf8().constData());
+    });
 }
 #else
-void cOptions::getOptStruct(httrackp *g_opt)
+LiveReport cOptions::getOptStruct(httrackp *g_opt)
 {
     httrackp *opt = hts_create_opt();
 
@@ -706,6 +697,7 @@ void cOptions::getOptStruct(httrackp *g_opt)
     }
 
     hts_free_opt(opt);
+    return LiveReport();
 }
 
 

@@ -4,6 +4,8 @@
 #include <cstdio>
 #include <QApplication>
 #include <QCheckBox>
+#include <QLabel>
+#include <QTimer>
 #include <QPushButton>
 #include <QTextEdit>
 #include "httraqt.h"
@@ -45,6 +47,19 @@ int main(int argc, char **argv)
         imagesBox->click();
         imagesBox->click();
         expect(box->toPlainText() == typed, "rules that look like HTML stay as typed");
+    }
+
+    {
+        w->global_opt = hts_create_opt(); // as during a mirror
+        OptionsDialog d(w);
+        d.show();
+        expect(d.findChild<QLabel *>("labelExt")->text() == cTranslator::translate(_LIVE_RULES), "the rules tip says they apply now");
+        d.findChild<QTextEdit *>("scanList")->setPlainText("+*.gif nosign");
+        QTimer::singleShot(0, [] {
+            QApplication::activeModalWidget()->close();
+        });
+        d.findChild<QPushButton *>("buttonOk")->click();
+        expect(d.isVisible(), "a rule the mirror would refuse keeps the dialog open");
     }
 
     if (failures == 0) {

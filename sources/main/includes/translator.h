@@ -368,6 +368,10 @@ enum TR_CONSTS {
     _RELOGIN_ASK,
     _RULE_KEYWORDS,
     _LAUNCH_URL_REFUSED,
+    _LIVE_REFUSED,
+    _LIVE_LOWERED,
+    _LIVE_RULES,
+    _LIVE_RULES_BAD,
     _ENG_TEXT_END // the empty end marker
 };
 

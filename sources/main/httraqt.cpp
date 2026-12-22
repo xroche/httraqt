@@ -47,6 +47,7 @@
 #include "includes/httraqt.h"
 #include "includes/options.h"
 #include "includes/scanrules.h"
+#include "includes/liveedit.h"
 #include "includes/wini.h"
 
 #include "ui_mainForm.h"
@@ -389,6 +390,9 @@ void HTTraQt::launch()
 
     prepareCookiesJar();
     cmdOpt = cmdArgumentsOptions(m_todo);
+#ifdef HTTRACK_VERSION_NUMBER
+    liveApplied = liveOptionArgs();
+#endif
 
     writeSettings(false);
 
@@ -2095,7 +2099,9 @@ void HTTraQt::gOptions(bool dialog)
         return;
     }
 
-    OptionsDialog *oDia;
+    OptionsDialog *oDia = nullptr;
+    QString rulesBefore, rules;
+    GetProfile("WildCardFilters", rulesBefore);
 
     if (dialog == true) {
         oDia = new OptionsDialog(this);
@@ -2103,7 +2109,28 @@ void HTTraQt::gOptions(bool dialog)
     }
 
     if (global_opt != NULL) {
-        getOptStruct(global_opt);
+        const LiveReport live = getOptStruct(global_opt);
+        GetProfile("WildCardFilters", rules);
+
+        // the engine takes the whole box or nothing, so send it only when it changed
+        if (rules != rulesBefore && !setLiveScanRules(global_opt, rules)) {
+            SetProfile("WildCardFilters", rulesBefore);
+            MessageBox::exec(this, translate(_ERR), translate(_LIVE_RULES_BAD), QMessageBox::Warning);
+        }
+
+        QStringList report;
+
+        if (!live.refused.isEmpty()) {
+            report << translate(_LIVE_REFUSED) + "\n    " + live.refused.join("\n    ");
+        }
+
+        if (!live.lowered.isEmpty()) {
+            report << translate(_LIVE_LOWERED) + "\n    " + live.lowered.join("\n    ");
+        }
+
+        if (!report.isEmpty()) {
+            MessageBox::exec(this, translate(_WARNING), report.join("\n\n"), QMessageBox::Warning);
+        }
     }
 
     if (dialog == true) {

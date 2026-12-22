@@ -94,7 +94,8 @@ static void applyLive(cOptions &o, httrackp *opt)
 #ifdef HTTRACK_VERSION_NUMBER
     opt->state._hts_in_mirror = 1;
 #endif
-    o.getOptStruct(opt);
+    o.liveApplied.clear(); // a fresh opt has none of the profile's options yet
+    (void) o.getOptStruct(opt);
 #ifdef HTTRACK_VERSION_NUMBER
     opt->state._hts_in_mirror = 0;
 #endif

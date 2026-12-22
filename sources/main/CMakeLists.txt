@@ -9,6 +9,7 @@ set(MAIN_SOURCES ${CMAKE_CURRENT_SOURCE_DIR}/translator.cpp
                  ${CMAKE_CURRENT_SOURCE_DIR}/loginbundle.cpp
                  ${CMAKE_CURRENT_SOURCE_DIR}/relogin.cpp
                  ${CMAKE_CURRENT_SOURCE_DIR}/scanrules.cpp
+                 ${CMAKE_CURRENT_SOURCE_DIR}/liveedit.cpp
                  ${CMAKE_CURRENT_SOURCE_DIR}/httraqt.cpp
                  ${CMAKE_CURRENT_SOURCE_DIR}/AboutDialog.cpp
                  ${CMAKE_CURRENT_SOURCE_DIR}/buttonPanel.cpp
