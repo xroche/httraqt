@@ -245,7 +245,7 @@ jobs:
           git clone -q --depth 1 --recurse-submodules --shallow-submodules https://github.com/xroche/httrack.git "$RUNNER_TEMP/httrack"
           git -C "$RUNNER_TEMP/httrack" log --oneline -1
           mkdir -p "$GITHUB_WORKSPACE/vcpkg_cache"
-          echo "VCPKG_KEY=$(sha1sum "$RUNNER_TEMP/httrack/src/vcpkg.json" | cut -c1-12)" >> "$GITHUB_ENV"
+          echo "VCPKG_KEY=$(sha1sum < "$RUNNER_TEMP/httrack/src/vcpkg.json" | cut -c1-12)" >> "$GITHUB_ENV"
 
       - name: Restore the vcpkg binary archives
         uses: actions/cache/restore@v6
@@ -256,12 +256,11 @@ jobs:
             vcpkg-x64-${{ env.VCPKG_KEY }}-
             vcpkg-x64-
 
-      # The engine's own Windows build: MSVC and vcpkg, as in httrack's windows-build.yml.
+      # As in httrack's windows-build.yml.
       - name: Build libhttrack master
         shell: pwsh
         run: |
-          $ErrorActionPreference = "Stop"
-          $root = if ($env:VCPKG_INSTALLATION_ROOT) { $env:VCPKG_INSTALLATION_ROOT } else { "C:\vcpkg" }
+          $root = $env:VCPKG_INSTALLATION_ROOT
           $baseline = (Get-Content "$env:HTTRACK\src\vcpkg.json" -Raw | ConvertFrom-Json).'builtin-baseline'
           git -C $root fetch --no-tags origin $baseline
           if ($LASTEXITCODE -ne 0) { throw "could not fetch vcpkg baseline $baseline" }
@@ -312,14 +311,16 @@ jobs:
       - name: Configure and build
         shell: pwsh
         run: |
-          $ErrorActionPreference = "Stop"
-          # CMAKE_CXX_FLAGS on the command line would drop MSVC's defaults such as /EHsc, so ask for /WX this way.
+          # Setting CMAKE_CXX_FLAGS for /WX would drop MSVC defaults such as /EHsc.
           cmake -S . -B "$env:RUNNER_TEMP\bld" -G "Visual Studio 17 2022" -A x64 `
             -DCMAKE_PREFIX_PATH="$env:INST" -DCMAKE_COMPILE_WARNING_AS_ERROR=ON 2>&1 | Tee-Object "$env:RUNNER_TEMP\cmake.log"
           if ($LASTEXITCODE -ne 0) { throw "cmake failed" }
           $want = "httrack header directory found: " + ($env:INST -replace '\\', '/') + "/include/httrack/"
           if (-not (Select-String -SimpleMatch -Quiet -Path "$env:RUNNER_TEMP\cmake.log" -Pattern $want)) { throw "expected '$want'" }
           if (-not (Select-String -SimpleMatch -Quiet -Path "$env:RUNNER_TEMP\cmake.log" -Pattern "-- Browser login: on")) { throw "expected the login browser" }
+          foreach ($proj in @("httraqt", "profile_test")) {
+            if (-not (Select-String -SimpleMatch -Quiet -Path "$env:RUNNER_TEMP\bld\$proj.vcxproj" -Pattern "<TreatWarningAsError>true</TreatWarningAsError>")) { throw "$proj does not build with /WX" }
+          }
           cmake --build "$env:RUNNER_TEMP\bld" --config Release --parallel
           if ($LASTEXITCODE -ne 0) { throw "build failed" }
 
@@ -333,4 +334,8 @@ jobs:
           $p = Start-Process -FilePath "$env:RUNNER_TEMP\bld\Release\httraqt.exe" -PassThru
           Start-Sleep -Seconds 10
           if ($p.HasExited) { throw "httraqt exited with $($p.ExitCode)" }
+          # A missing DLL leaves a dialog up and the process alive, so check what it loaded.
+          $dll = $p.Modules | Where-Object { $_.ModuleName -eq "libhttrack.dll" } | Select-Object -First 1
           Stop-Process -Id $p.Id
+          if (-not $dll) { throw "httraqt did not load libhttrack.dll" }
+          if (-not $dll.FileName.StartsWith("$env:INST\bin\", [StringComparison]::OrdinalIgnoreCase)) { throw "libhttrack.dll came from $($dll.FileName)" }

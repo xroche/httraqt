@@ -66,7 +66,7 @@ static MirrorEnd runMirror(const std::string &url, const QString &out, const cha
     return end;
 }
 
-// Did the mirror in ROOT save NAME? The engine picks the folder from the URL, and it differs per OS.
+// Did the mirror in @p root save @p name? Its folder differs per OS.
 static bool saved(const QString &root, const QString &name)
 {
     QDirIterator it(root, QStringList() << name, QDir::Files, QDirIterator::Subdirectories);

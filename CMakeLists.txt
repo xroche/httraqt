@@ -20,9 +20,10 @@ ELSE()
 ENDIF()
 
 IF(MSVC)
-  # /Wall is unusable with the Qt headers. Keep exceptions on, as the MSVC STL expects them.
+  # /Wall floods on the Qt headers. Drop CMake's /GR so /GR- turns RTTI off. Exceptions stay on for the MSVC STL.
+  # _CRT_SECURE_NO_WARNINGS silences the strcpy_s advice, as libhttrack.vcxproj does.
   STRING(REGEX REPLACE "/GR( |$)" "" CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS}")
-  SET(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} /W3 /utf-8 /GR- /D_CRT_SECURE_NO_WARNINGS")
+  SET(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} /W3 /GR- /D_CRT_SECURE_NO_WARNINGS")
 ELSE()
   SET(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} -Wall -Werror=return-type")
 ENDIF()

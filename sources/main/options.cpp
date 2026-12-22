@@ -279,25 +279,10 @@ QByteArray cOptions::profileText()
     const QList<QPair<QString, QString> > entries = profileEntries(true); // URLs go on the command line
 
     for (const QPair<QString, QString> &e : entries) {
-        // The engine refuses a whole profile holding a flag it cannot honour.
-        if (e.first == "CheckCert" && !canCheckCert()) {
-            continue;
-        }
-
         text += (e.first + "=" + e.second + "\r\n").toUtf8();
     }
 
     return text;
-}
-
-
-bool cOptions::canCheckCert()
-{
-#ifdef HTTRACK_VERSION_NUMBER
-    return hts_check_option("--check-cert") == HTS_LIVE_OK;
-#else
-    return true;
-#endif
 }
 
 
