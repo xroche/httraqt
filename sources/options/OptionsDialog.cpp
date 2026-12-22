@@ -190,7 +190,7 @@ void OptionsDialog::initOptionsDialog()
 void OptionsDialog::getFromGUI()
 {
     for (QVector<trWidgets>::iterator ivec = _tabTextInfos.begin(); ivec != _tabTextInfos.end(); ++ivec) {
-        QMetaType::Type optType = (QMetaType::Type)(*ivec).value.type();
+        QMetaType::Type optType = (QMetaType::Type)(*ivec).value.typeId();
 
         switch ((*ivec).wtype) {
             case CHECKBOX:
@@ -293,7 +293,7 @@ void OptionsDialog::getFromGUI()
 void OptionsDialog::setToGUI()
 {
     for (QVector<trWidgets>::iterator ivec = _tabTextInfos.begin(); ivec != _tabTextInfos.end(); ++ivec) {
-        QMetaType::Type optTypeLo = (QMetaType::Type)(*ivec).value.type();// & 0x0f;
+        QMetaType::Type optTypeLo = (QMetaType::Type)(*ivec).value.typeId();// & 0x0f;
         //         bool nonZero = (((*ivec).opttype & 0x80) != 0);
 
         switch ((*ivec).wtype) {
@@ -458,8 +458,6 @@ void OptionsDialog::onHelp()
 
 void OptionsDialog::switchPages(int n)
 {
-    QToolButton* s = (QToolButton*)sender();
-
     if (n == -1) {
         return;
     }

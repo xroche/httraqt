@@ -537,7 +537,7 @@ void ProgressTab::inProcessRefresh()
     QString info;
     QTableWidgetItem * ti;
 
-    if ((parent->SInfo.stat_nsocket == -1)) {
+    if (parent->SInfo.stat_nsocket == -1) {
         ti = progressSheet->item(0, DESCR_COLUMN);
 
         if (ti == NULL) {

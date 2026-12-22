@@ -222,7 +222,6 @@ int __cdecl wrapper_loop(t_hts_callbackarg* carg, httrackp *opt, lien_back* back
         mainWidget->SInfo.stat_back = nbk;
     }
 
-    strc_int2bytes2 strc, strc2, strc3;
 
     if ((((mytime - prev_mytime) > 100) || ((mytime - prev_mytime) < 0))) {
         //         return (mainWidget->termine == 0);
@@ -336,7 +335,7 @@ int __cdecl wrapper_loop(t_hts_callbackarg* carg, httrackp *opt, lien_back* back
                                     } else if ((back[i].r.statuscode >= 100) && (back[i].r.statuscode <= 599)) {
                                         char tempo[256];
                                         tempo[0] = '\0';
-                                        infostatuscode(tempo, back[i].r.statuscode);
+                                        infostatuscode_sized(tempo, sizeof(tempo), back[i].r.statuscode);
                                         mainWidget->StatsBuffer[index].strStatus = tempo;
                                         ok = true;
                                     } else {
@@ -550,8 +549,6 @@ static hts_challenge_action __cdecl wrapper_challenge(t_hts_callbackarg *carg, h
 
 void httraq_main()
 {
-    int r; // result
-
     mainWidget->termine = 0;
     mainWidget->termine_requested = 0;
     mainWidget->shell_terminated = 0;
@@ -576,7 +573,7 @@ void httraq_main()
         char **argv = hts_split_command("httraqt", cmdPar.c_str(), &argc);
 
         if (argv != NULL) {
-            r = hts_main2(argc, argv, mainWidget->global_opt);
+            hts_main2(argc, argv, mainWidget->global_opt);
             hts_free(argv);
 
             // threadFinished() frees the opt, so the engine's FTP workers must be gone first.
@@ -614,7 +611,7 @@ void httraq_main()
             } while (p != NULL);
         }
 
-        r = hts_main2(argc, argv, mainWidget->global_opt);
+        hts_main2(argc, argv, mainWidget->global_opt);
 
         sleep(1);
         free(argv);
