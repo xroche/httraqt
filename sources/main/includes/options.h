@@ -79,6 +79,8 @@ class cOptions
         static void profile_decode(QString &from);
         /// Returns the profile as winprofile.ini text for hts_winprofile_argv(), without the URLs.
         QByteArray profileText();
+        // Does the engine take --check-cert? Windows builds refuse it.
+        static bool canCheckCert();
 
         /// Returns the engine command line for the action index @p num, or "" without a URL.
         QString cmdArgumentsOptions(int num);

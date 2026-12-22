@@ -6,8 +6,10 @@
 #include <string>
 #include <thread>
 #include <QDir>
+#include <QDirIterator>
 #include <QFile>
 #include <QTemporaryDir>
+#include <QUrl>
 #include "mirrorend.h"
 #include "translator.h"
 
@@ -81,6 +83,13 @@ static void expectEndTexts()
     expect(mirrorEndResumable(MirrorEnd::Stopped), "a stopped mirror does not offer Continue");
 }
 
+// Did the mirror in ROOT save NAME? The engine picks the folder from the URL, and it differs per OS.
+static bool saved(const QString &root, const QString &name)
+{
+    QDirIterator it(root, QStringList() << name, QDir::Files, QDirIterator::Subdirectories);
+    return it.hasNext();
+}
+
 int main()
 {
     expectEndTexts();
@@ -105,8 +114,7 @@ int main()
         }
     }
 
-    const std::string url = "file://" + site.toStdString() + "/p0.html";
-    const QString mirrored = "/file" + site; // where a file:// mirror puts the pages
+    const std::string url = QUrl::fromLocalFile(site + "/p0.html").toString().toStdString();
 
     expect(verdict(NULL) == MirrorEnd::Failed, "a NULL opt does not read as failed");
 
@@ -115,11 +123,11 @@ int main()
     hts_free_opt(fresh);
 
     expect(runMirror(url, dir.filePath("full"), NULL, NULL) == MirrorEnd::Complete, "a mirror that ran to the end does not read as complete");
-    expect(QFile::exists(dir.filePath("full") + mirrored + "/p19.html"), "the full mirror missed the last page");
+    expect(saved(dir.filePath("full"), "p19.html"), "the full mirror missed the last page");
 
     expect(runMirror(url, dir.filePath("stopped"), NULL, stopAfterTwoFiles) == MirrorEnd::Stopped, "a mirror stopped midway does not read as stopped");
-    expect(QFile::exists(dir.filePath("stopped") + mirrored + "/p0.html"), "the stopped mirror stopped before any page");
-    expect(!QFile::exists(dir.filePath("stopped") + mirrored + "/p19.html"), "the stopped mirror ran to the end");
+    expect(saved(dir.filePath("stopped"), "p0.html"), "the stopped mirror stopped before any page");
+    expect(!saved(dir.filePath("stopped"), "p19.html"), "the stopped mirror ran to the end");
 
     expect(runMirror(url, dir.filePath("capped"), "-E1", crawlSlowly) == MirrorEnd::Capped, "a mirror that hit its time limit does not read as capped");
 

@@ -59,6 +59,7 @@ optionsFlow::optionsFlow(QWidget* parent, Qt::WindowFlags fl)
     flowForm::comboIPVersion->addItems(this->parent->translate(_IP_VERSION_LIST).split("\n"));
     flowForm::comboMptcp->addItems(this->parent->translate(_MPTCP_LIST).split("\n"));
     flowForm::checkCheckCert->setToolTip(this->parent->translate(_CHECK_CERT_TIP));
+    flowForm::checkCheckCert->setEnabled(cOptions::canCheckCert());
     setOneWordField(*flowForm::editBind);
     flowForm::editPauseFiles->setToolTip(this->parent->translate(_PAUSE_FILES_TIP));
     flowForm::editPauseFiles->setValidator(new QRegularExpressionValidator(QRegularExpression("([0-9]{1,5}(\\.[0-9]{0,3})?(:[0-9]{1,5}(\\.[0-9]{0,3})?)?)?"), this));

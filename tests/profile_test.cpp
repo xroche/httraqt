@@ -542,11 +542,16 @@ template<typename Line> static void testNetArgs(cOptions &o, Line line)
         const char *flag;
     } boxes[] = {{"CheckCert", 1, "--check-cert "}, {"NoCompression", 1, "--disable-compression "},
         {"BrowserHeaders", 0, "--browser-headers=0 "}, {"Utf8Conversion", 0, "--utf8-conversion=0 "}};
+    // A Windows engine refuses --check-cert, so the box must then send nothing and break nothing.
+    const bool cert = cOptions::canCheckCert();
+    const auto sent = [cert](const char *flag) {
+        return cert || strcmp(flag, "--check-cert ") != 0;
+    };
     for (const auto &b : boxes) {
         cOptions::prOptions[b.key] = b.value;
         l = line();
         for (const auto &other : boxes) {
-            expect(l.contains(other.flag) == (&other == &b), QString("only ") + b.key, l);
+            expect(l.contains(other.flag) == (&other == &b && sent(other.flag)), QString("only ") + b.key, l);
         }
         o.initOptions();
     }
@@ -562,7 +567,7 @@ template<typename Line> static void testNetArgs(cOptions &o, Line line)
     l = line();
     for (const char *arg : {"--check-cert ", "--browser-headers=0 ", "--utf8-conversion=0 ", "--disable-compression ",
                             "--protocol=6 ", "--mptcp=0 ", "--from me@example.com ", "--bind host.example "}) {
-        expect(l.contains(arg), "flag sent", QString(arg) + "not in " + l);
+        expect(l.contains(arg) == sent(arg), "flag sent", QString(arg) + "not in " + l);
     }
 
     cOptions::prOptions["IPVersion"] = 1;
