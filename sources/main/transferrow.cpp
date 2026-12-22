@@ -117,3 +117,66 @@ std::vector<const hts_transfer *> transferDisplayOrder(const hts_transfer *rows,
 }
 
 #endif
+
+QString transferDetailsText(const TransferDetails &d)
+{
+    auto yesNo = [](bool b) {
+        return QString(b ? "yes" : "no");
+    };
+    QString s = "Host: " + d.host + "\nFile: " + d.file + "\nName: " + d.savedAs + "\n";
+
+    if (!d.location.isEmpty()) {
+        s += "MoveToLocation: " + d.location + "\n";
+    }
+
+    s += "ContentType: " + d.contentType + "\nStatusCode: " + QString::number(d.statusCode) + "\n";
+    s += "InternalStatus: " + d.state + "\n";
+
+    if (!d.message.isEmpty()) {
+        s += "StatusMessage: " + d.message + "\n";
+    }
+
+    s += "HTTP/1.1: " + yesNo(d.http11) + "\nChunkMode: " + yesNo(d.chunked) + "\n";
+
+    if (d.chunkSize >= 0) {
+        s += "CurrentChunkSize: " + QString::number(d.chunkSize) + "\n";
+    }
+
+    s += "TestMode: " + yesNo(d.testMode) + "\nHeadRequest: " + yesNo(d.headRequest) + "\n";
+    s += "NotModified: " + yesNo(d.notModified) + "\nWriteToDisk: " + yesNo(d.toDisk) + "\n";
+    s += "LocalFile: " + yesNo(d.localFile) + "\nSize: " + QString::number(d.size) + "\n";
+    s += "TotalSize: " + (d.total >= 0 ? QString::number(d.total) : QString("unknown"));
+    return s;
+}
+
+QString transferKey(const t_StatsBuffer &row)
+{
+    // httrack 3.52.0 has no transfer id, and its rows keep url_sav.
+    return row.id != 0 ? QString::number(row.id) : row.url_sav;
+}
+
+#ifdef HTTRACK_VERSION_NUMBER
+TransferDetails transferDetails(const hts_transfer &t)
+{
+    TransferDetails d;
+    d.host = QString::fromUtf8(t.url_adr);
+    d.file = QString::fromUtf8(t.url_fil);
+    d.savedAs = QString::fromUtf8(t.url_sav);
+    d.location = QString::fromUtf8(t.location);
+    d.contentType = QString::fromUtf8(t.mime);
+    d.message = QString::fromUtf8(t.msg);
+    d.state = transferStatus(t);
+    d.statusCode = t.statuscode;
+    d.size = t.size_done;
+    d.total = t.size_total;
+    d.chunkSize = t.in_chunk ? t.chunk_size : -1;
+    d.http11 = t.http11 != HTS_FALSE;
+    d.chunked = t.chunked != HTS_FALSE;
+    d.testMode = t.test_mode != HTS_FALSE;
+    d.headRequest = t.head_request != HTS_FALSE;
+    d.notModified = t.not_modified != HTS_FALSE;
+    d.toDisk = t.is_write != HTS_FALSE;
+    d.localFile = t.is_file != HTS_FALSE;
+    return d;
+}
+#endif

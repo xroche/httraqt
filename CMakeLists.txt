@@ -279,7 +279,7 @@ TARGET_LINK_LIBRARIES(cmdquote_test Qt6::Core Httrack::httrack)
 ADD_TEST(NAME cmdquote COMMAND cmdquote_test)
 SET_TESTS_PROPERTIES(cmdquote PROPERTIES SKIP_RETURN_CODE 77)
 
-ADD_EXECUTABLE(profile_test tests/profile_test.cpp ${CMAKE_CURRENT_SOURCE_DIR}/sources/main/options.cpp ${CMAKE_CURRENT_SOURCE_DIR}/sources/main/wini.cpp ${CMAKE_CURRENT_SOURCE_DIR}/sources/main/acceptrows.cpp ${CMAKE_CURRENT_SOURCE_DIR}/sources/main/proxyfield.cpp)
+ADD_EXECUTABLE(profile_test tests/profile_test.cpp ${CMAKE_CURRENT_SOURCE_DIR}/sources/main/options.cpp ${CMAKE_CURRENT_SOURCE_DIR}/sources/main/wini.cpp ${CMAKE_CURRENT_SOURCE_DIR}/sources/main/acceptrows.cpp ${CMAKE_CURRENT_SOURCE_DIR}/sources/main/proxyfield.cpp ${CMAKE_CURRENT_SOURCE_DIR}/sources/main/scanrules.cpp)
 TARGET_LINK_LIBRARIES(profile_test Qt6::Widgets Httrack::httrack)
 ADD_TEST(NAME profile COMMAND profile_test)
 
@@ -306,6 +306,13 @@ SET_TESTS_PROPERTIES(acceptdialog PROPERTIES ENVIRONMENT QT_QPA_PLATFORM=offscre
 ADD_EXECUTABLE(transferrow_test tests/transferrow_test.cpp ${CMAKE_CURRENT_SOURCE_DIR}/sources/main/transferrow.cpp ${CMAKE_CURRENT_SOURCE_DIR}/sources/main/translator.cpp ${CMAKE_CURRENT_SOURCE_DIR}/sources/main/catalogs.cpp ${APP_FORMS_HEADERS})
 TARGET_LINK_LIBRARIES(transferrow_test Qt6::Widgets Httrack::httrack)
 ADD_TEST(NAME transferrow COMMAND transferrow_test)
+
+QT6_WRAP_CPP(TRANSFERDIALOG_MOC ${CMAKE_CURRENT_SOURCE_DIR}/sources/main/includes/TransferDialog.h)
+ADD_EXECUTABLE(transferdialog_test tests/transferdialog_test.cpp ${CMAKE_CURRENT_SOURCE_DIR}/sources/main/TransferDialog.cpp ${TRANSFERDIALOG_MOC}
+    ${CMAKE_CURRENT_SOURCE_DIR}/sources/main/transferrow.cpp ${CMAKE_CURRENT_SOURCE_DIR}/sources/main/translator.cpp ${CMAKE_CURRENT_SOURCE_DIR}/sources/main/catalogs.cpp ${APP_FORMS_HEADERS})
+TARGET_LINK_LIBRARIES(transferdialog_test Qt6::Widgets Httrack::httrack)
+ADD_TEST(NAME transferdialog COMMAND transferdialog_test)
+SET_TESTS_PROPERTIES(transferdialog PROPERTIES ENVIRONMENT QT_QPA_PLATFORM=offscreen)
 
 ADD_EXECUTABLE(stoprequest_test tests/stoprequest_test.cpp ${CMAKE_CURRENT_SOURCE_DIR}/sources/main/stoprequest.cpp)
 TARGET_LINK_LIBRARIES(stoprequest_test Httrack::httrack)
@@ -341,6 +348,24 @@ ADD_EXECUTABLE(relogin_test tests/relogin_test.cpp ${CMAKE_CURRENT_SOURCE_DIR}/s
 TARGET_LINK_LIBRARIES(relogin_test Qt6::Core)
 ADD_TEST(NAME relogin COMMAND relogin_test)
 
+ADD_EXECUTABLE(scanrules_test tests/scanrules_test.cpp ${CMAKE_CURRENT_SOURCE_DIR}/sources/main/scanrules.cpp)
+TARGET_LINK_LIBRARIES(scanrules_test Qt6::Core Httrack::httrack)
+ADD_TEST(NAME scanrules COMMAND scanrules_test)
+
+# The options dialog needs the main window, so this test builds the whole app.
+SET(DIALOG_TEST_SOURCES ${MAIN_SOURCES})
+LIST(REMOVE_ITEM DIALOG_TEST_SOURCES ${CMAKE_CURRENT_SOURCE_DIR}/sources/main/main.cpp)
+ADD_EXECUTABLE(optionsdialog_test tests/optionsdialog_test.cpp ${DIALOG_TEST_SOURCES} ${OPT_SOURCES}
+    ${APP_HEADERS_MOC} ${APP_FORMS_HEADERS} ${APP_RESOURCES_RCC})
+TARGET_LINK_LIBRARIES(optionsdialog_test Qt6::Widgets Qt6::Network Httrack::httrack)
+IF(HTTRAQT_LOGIN_BROWSER_BUILT)
+    TARGET_LINK_LIBRARIES(optionsdialog_test Qt6::WebEngineWidgets)
+ENDIF()
+ADD_TEST(NAME optionsdialog COMMAND optionsdialog_test)
+SET(DIALOG_TEST_HOME ${CMAKE_CURRENT_BINARY_DIR}/optionsdialog-home)
+SET_TESTS_PROPERTIES(optionsdialog PROPERTIES ENVIRONMENT
+    "QT_QPA_PLATFORM=offscreen;LC_ALL=C.UTF-8;HOME=${DIALOG_TEST_HOME};XDG_CONFIG_HOME=${DIALOG_TEST_HOME}/.config;CFFIXED_USER_HOME=${DIALOG_TEST_HOME}")
+
 IF(HTTRAQT_LOGIN_BROWSER_BUILT)
     ADD_EXECUTABLE(loginbrowser_test tests/loginbrowser_test.cpp
         ${CMAKE_CURRENT_SOURCE_DIR}/sources/main/browserlogin.cpp ${BROWSERLOGIN_MOC}
@@ -355,21 +380,9 @@ ENDIF()
 
 ADD_TEST(NAME asprintf_result COMMAND ${CMAKE_COMMAND} -DSRC=${CMAKE_CURRENT_SOURCE_DIR} -P ${CMAKE_CURRENT_SOURCE_DIR}/tests/asprintf_result.cmake)
 
-# The whole app without main(), to drive real dialogs offscreen.
-SET(GUITEST_SOURCES ${MAIN_SOURCES})
-LIST(REMOVE_ITEM GUITEST_SOURCES ${CMAKE_CURRENT_SOURCE_DIR}/sources/main/main.cpp)
-ADD_EXECUTABLE(optionsdialog_test tests/optionsdialog_test.cpp ${GUITEST_SOURCES} ${OPT_SOURCES}
-    ${APP_HEADERS_MOC} ${APP_FORMS_HEADERS} ${APP_RESOURCES_RCC})
-TARGET_LINK_LIBRARIES(optionsdialog_test Qt6::Widgets Qt6::Network Httrack::httrack)
-IF(HTTRAQT_LOGIN_BROWSER_BUILT)
-    TARGET_LINK_LIBRARIES(optionsdialog_test Qt6::WebEngineWidgets)
-ENDIF()
-ADD_TEST(NAME optionsdialog COMMAND optionsdialog_test)
-SET_TESTS_PROPERTIES(optionsdialog PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen;LC_ALL=C.UTF-8")
-
 OPTION(HTTRAQT_SCREENSHOTS "Build httraqt-shots, which captures the documentation screenshots." OFF)
 IF(HTTRAQT_SCREENSHOTS)
-    ADD_EXECUTABLE(httraqt-shots EXCLUDE_FROM_ALL tools/screenshots/shoot.cpp ${GUITEST_SOURCES} ${OPT_SOURCES}
+    ADD_EXECUTABLE(httraqt-shots EXCLUDE_FROM_ALL tools/screenshots/shoot.cpp ${DIALOG_TEST_SOURCES} ${OPT_SOURCES}
         ${APP_HEADERS_MOC} ${APP_FORMS_HEADERS} ${APP_RESOURCES_RCC})
     TARGET_LINK_LIBRARIES(httraqt-shots Qt6::Widgets Qt6::Network Httrack::httrack)
 

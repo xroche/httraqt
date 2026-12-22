@@ -30,6 +30,7 @@
 #include "includes/cmdquote.h"
 #include "includes/acceptrows.h"
 #include "includes/proxyfield.h"
+#include "includes/scanrules.h"
 #include "version.h"
 
 // init of static object
@@ -721,7 +722,7 @@ QStringList cOptions::engineArguments(int num)
 
     GetProfile("CurrentUrl", url);
     GetProfile("CurrentURLList", urllist);
-    const QStringList urls = url.split(QRegularExpression("\\s+"), Qt::SkipEmptyParts);
+    const QStringList urls = engineWords(url);
 
     if (num < 0 || num >= (int) strlen(actions) || (urls.isEmpty() && urllist.isEmpty())) {
         return args;

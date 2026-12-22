@@ -80,6 +80,42 @@ static void testTransferStatus()
     expect(transferStatus(ftp) == "ftp: LIST", "FTP shows its info text");
 }
 
+static void testTransferDetails()
+{
+    hts_transfer t = transfer(3, HTS_TRANSFER_RECEIVE, false, 200);
+    std::strcpy(t.url_adr, "example.com");
+    std::strcpy(t.url_fil, "/a.html");
+    std::strcpy(t.url_sav, "/tmp/a.html");
+    std::strcpy(t.mime, "text/html");
+    t.size_done = 10;
+    t.size_total = -1;
+    t.http11 = HTS_TRUE;
+    t.is_write = HTS_TRUE;
+    t.chunk_size = 99; // ignored outside a chunk
+    const QString text = transferDetailsText(transferDetails(t));
+    expect(text == "Host: example.com\nFile: /a.html\nName: /tmp/a.html\nContentType: text/html\nStatusCode: 200\n"
+           "InternalStatus: " + cTranslator::translate(_RECEIVE) + "\nHTTP/1.1: yes\nChunkMode: no\nTestMode: no\n"
+           "HeadRequest: no\nNotModified: no\nWriteToDisk: yes\nLocalFile: no\nSize: 10\nTotalSize: unknown",
+           "a receiving transfer, with no optional line");
+
+    std::strcpy(t.location, "http://example.com/b.html");
+    std::strcpy(t.msg, "Moved");
+    t.http11 = t.is_write = HTS_FALSE;
+    t.in_chunk = t.test_mode = t.is_file = HTS_TRUE;
+    t.size_total = 20;
+    const QString inChunk = transferDetailsText(transferDetails(t));
+    expect(inChunk.contains("\nMoveToLocation: http://example.com/b.html\n") && inChunk.contains("\nStatusMessage: Moved\n")
+           && inChunk.contains("\nHTTP/1.1: no\nChunkMode: no\nCurrentChunkSize: 99\nTestMode: yes\nHeadRequest: no\n"
+                               "NotModified: no\nWriteToDisk: no\nLocalFile: yes\n")
+           && inChunk.endsWith("\nTotalSize: 20"),
+           "inside a chunk, a test, from a file");
+
+    t.in_chunk = t.test_mode = t.is_file = HTS_FALSE;
+    t.chunked = t.head_request = t.not_modified = HTS_TRUE;
+    expect(transferDetailsText(transferDetails(t)).contains("\nChunkMode: yes\nTestMode: no\nHeadRequest: yes\nNotModified: yes\n"),
+           "a chunked reply between chunks, a HEAD, not modified");
+}
+
 static void testTransferDisplayOrder()
 {
     const hts_transfer rows[] = {
@@ -126,7 +162,23 @@ int main()
 #ifdef HTTRACK_VERSION_NUMBER
     testTransferStatus();
     testTransferDisplayOrder();
+    testTransferDetails();
 #endif
+
+    TransferDetails d;
+    d.host = "h";
+    d.state = "s";
+    d.statusCode = 404;
+    expect(transferDetailsText(d) == "Host: h\nFile: \nName: \nContentType: \nStatusCode: 404\nInternalStatus: s\n"
+           "HTTP/1.1: no\nChunkMode: no\nTestMode: no\nHeadRequest: no\nNotModified: no\nWriteToDisk: no\n"
+           "LocalFile: no\nSize: 0\nTotalSize: unknown", "the text on every engine");
+
+    t_StatsBuffer row;
+    row.id = 7;
+    row.url_sav = "/tmp/a.html";
+    expect(transferKey(row) == "7", "the engine id finds a transfer");
+    row.id = 0;
+    expect(transferKey(row) == "/tmp/a.html", "httrack 3.52.0 has only the saved name");
 
     if (failures == 0) {
         std::printf("transferrow: all tests passed\n");

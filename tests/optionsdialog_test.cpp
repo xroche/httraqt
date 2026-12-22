@@ -3,14 +3,16 @@
 
 #include <cstdio>
 #include <QApplication>
+#include <QCheckBox>
 #include <QComboBox>
-#include <QTemporaryDir>
+#include <QPushButton>
+#include <QTextEdit>
 #include "httraqt.h"
 #include "OptionsDialog.h"
 
 static int failures = 0;
 
-static void expect(bool ok, const QString &what, const QString &detail)
+static void expect(bool ok, const QString &what, const QString &detail = QString())
 {
     if (!ok) {
         std::printf("FAIL: %s: %s\n", qPrintable(what), qPrintable(detail));
@@ -35,8 +37,6 @@ static void roundTrip(HTTraQt *app, const QString &name, const QString &agent)
 
 int main(int argc, char *argv[])
 {
-    QTemporaryDir home;
-    qputenv("HOME", home.path().toLocal8Bit());
     QApplication qapp(argc, argv);
     HTTraQt *app = new HTTraQt(0, Qt::Window);
 
@@ -65,7 +65,32 @@ int main(int argc, char *argv[])
         expect(agents->count() > 0 && agents->itemText(0).contains(name), QString("presets for ") + name, agents->itemText(0));
     }
 
+    const QString saved = "-*<b>* +*.gif +*.jpg +*.png +*.jpeg +*.ico +*.tif +*.bmp";
+    app->initOptions();
+    {
+        OptionsDialog d(app);
+        d.findChild<QTextEdit *>("scanList")->setPlainText(saved);
+        d.findChild<QPushButton *>("buttonOk")->click();
+    }
+    {
+        OptionsDialog d(app);
+        expect(d.findChild<QTextEdit *>("scanList")->toPlainText() == saved, "saved rules come back as typed");
+        expect(d.findChild<QCheckBox *>("label1021_3")->isChecked(), "Images stays ticked when the dialog opens again");
+    }
+    {
+        OptionsDialog d(app);
+        QTextEdit *box = d.findChild<QTextEdit *>("scanList");
+        QCheckBox *imagesBox = d.findChild<QCheckBox *>("label1021_3");
+        const QString typed = "-*<b>*\n+*a&lt;b*";
+
+        box->setPlainText(typed);
+        imagesBox->click();
+        imagesBox->click();
+        expect(box->toPlainText() == typed, "rules that look like HTML stay as typed");
+    }
+
     // Never delete app: its destructor asks "really quit?" in a modal box.
     std::printf("%s\n", failures == 0 ? "PASS" : "FAILED");
-    return failures == 0 ? 0 : 1;
+    std::fflush(stdout);
+    _exit(failures == 0 ? 0 : 1);
 }
