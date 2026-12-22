@@ -374,6 +374,8 @@ enum TR_CONSTS {
     _TRANSFER_OVER,
     _FIND,
     _LOG_FILTER_LIST,
+    _ADDURLQ,
+    _ADDURLFAIL,
     _ENG_TEXT_END // the empty end marker
 };
 

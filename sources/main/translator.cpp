@@ -373,6 +373,8 @@ QString cTranslator::engText[] = {
     "This transfer is over.",
     "Find",
     "Show all\nHide debug\nHide infos\nHide debug and infos", // four lines, in the order of the LogHide bits
+    "Add this URL?\n",
+    "Warning: main process is still not responding, cannot add URL(s)..",
     ""
 };
 static_assert(std::size(cTranslator::engText) == _ENG_TEXT_END + 1, "one English text per id, plus the empty end marker");

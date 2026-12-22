@@ -30,6 +30,7 @@
 // #include <QSound>
 
 
+#include <QSessionManager>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -61,6 +62,7 @@
 #include "includes/ProgressTab.h"
 #include "includes/FinalTab.h"
 #include "includes/stoprequest.h"
+#include "includes/addurls.h"
 #include "includes/mirrorend.h"
 #include "includes/resourcedirs.h"
 #include "includes/LogDialog.h"
@@ -459,6 +461,7 @@ void HTTraQt::launch()
 
     termine = 0;
     termine_requested = 0;
+    soft_term_requested = 0;
 
     // Only the GUI thread creates and frees global_opt, so its timers never see a freed one.
     hts_init();
@@ -584,6 +587,13 @@ HTTraQt::HTTraQt(QWidget* parent, Qt::WindowFlags flags)
 
     connect(timerProgressUpdate, SIGNAL(timeout()), widgets[4], SLOT(update()));
     connect(timerDirRefresh, SIGNAL(timeout()), this, SLOT(refreshDirModel()));
+
+    // A log-off or shutdown stops the mirror, so that the engine marks it as interrupted.
+    connect(qApp, &QGuiApplication::commitDataRequest, this, [this](QSessionManager &) {
+        if (mirrorStoppable(global_opt, termine != 0, soft_term_requested != 0)) {
+            onStopAll();
+        }
+    });
 
     // flag de termination
 
@@ -1264,6 +1274,30 @@ void HTTraQt::onStopAll()
     if (requestStop(global_opt, soft_term_requested)) {
         termine_requested = 1;
     }
+}
+
+
+void HTTraQt::addDroppedUrls(const QStringList &urls)
+{
+    if (MessageBox::exec(this, translate(_QUEST), translate(_ADDURLQ) + urls.join("\n"),
+                         QMessageBox::Question) != QMessageBox::Yes) {
+        return;
+    }
+
+    auto liveOpt = [this]() {
+        return mirrorStoppable(global_opt, termine != 0, soft_term_requested != 0) ? global_opt : NULL;
+    };
+    auto resume = [this]() {
+        reloginQueue.setUserPause(false);
+    };
+    auto done = [this](AddUrlsResult res) {
+        reloginQueue.setUserPause(pauseOptAct->isChecked());
+
+        if (res != AddUrlsResult::Added) {
+            MessageBox::exec(this, translate(_WARNING), translate(_ADDURLFAIL), QMessageBox::Warning);
+        }
+    };
+    addUrlsToMirror(this, liveOpt, urls, resume, done);
 }
 
 

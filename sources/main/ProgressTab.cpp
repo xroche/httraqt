@@ -26,6 +26,7 @@
 #include <QTableView>
 #include <QPushButton>
 #include <QMutexLocker>
+#include <QTimer>
 
 #ifndef NStatsBuffer
 #define NStatsBuffer  14
@@ -54,6 +55,8 @@ extern "C" {
 #include "includes/ProgressTab.h"
 #include "includes/TransferDialog.h"
 #include "includes/transferrow.h"
+#include "includes/droppedurls.h"
+#include "includes/stoprequest.h"
 
 
 ProgressTab::ProgressTab(QWidget *parent, Qt::WindowFlags fl)
@@ -68,6 +71,18 @@ ProgressTab::ProgressTab(QWidget *parent, Qt::WindowFlags fl)
     //     progressSheet->setColumnHidden(3 , true);
     progressSheet->setRowCount(NStatsBuffer);
     logView->setMaximumBlockCount(EngineLog::capacity);
+
+    UrlDropFilter *drop = new UrlDropFilter(this, UrlDropFilter::FilesLinksAndText, [this](const QStringList & urls) {
+        // Ask after the drop returns, so the question does not block the drag source.
+        QTimer::singleShot(0, this->parent, [p = this->parent, urls]() {
+            p->addDroppedUrls(urls);
+        });
+    });
+    drop->enabled = [this]() {
+        return mirrorStoppable(this->parent->global_opt, this->parent->termine != 0, this->parent->soft_term_requested != 0);
+    };
+    installEventFilter(drop);
+    setAcceptDrops(true);
 
 #ifndef HTTRACK_VERSION_NUMBER
     // httrack 3.52.0 has no log and linkfailed hooks.
