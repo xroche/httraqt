@@ -30,6 +30,7 @@
 // #include <QSound>
 
 
+#include <QSessionManager>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -60,6 +61,8 @@
 #include "includes/ProgressTab.h"
 #include "includes/FinalTab.h"
 #include "includes/stoprequest.h"
+#include "includes/sessionend.h"
+#include "includes/addurls.h"
 #include "includes/mirrorend.h"
 #include "includes/resourcedirs.h"
 #ifdef HTTRAQT_HAVE_RELOGIN
@@ -582,6 +585,13 @@ HTTraQt::HTTraQt(QWidget* parent, Qt::WindowFlags flags)
 
     connect(timerProgressUpdate, SIGNAL(timeout()), widgets[4], SLOT(update()));
     connect(timerDirRefresh, SIGNAL(timeout()), this, SLOT(refreshDirModel()));
+
+    // A log-off or shutdown stops the mirror, so that the engine marks it as interrupted.
+    connect(qApp, &QGuiApplication::commitDataRequest, this, [this](QSessionManager &) {
+        if (sessionEndStops(global_opt, termine != 0, soft_term_requested)) {
+            onStopAll();
+        }
+    });
 
     // flag de termination
 
@@ -1251,6 +1261,27 @@ void HTTraQt::onStopAll()
     if (requestStop(global_opt, soft_term_requested)) {
         termine_requested = 1;
     }
+}
+
+
+void HTTraQt::addDroppedUrls(const QStringList &urls)
+{
+    if (MessageBox::exec(this, translate(_QUEST), translate(_ADDURLQ) + urls.join("\n"),
+                         QMessageBox::Question) != QMessageBox::Yes) {
+        return;
+    }
+
+    addUrlsToMirror(this, [this]() {
+        return (termine || soft_term_requested) ? NULL : global_opt;
+    }, urls, [this]() {
+        reloginQueue.setUserPause(false);
+    }, [this](AddUrlsResult res) {
+        reloginQueue.setUserPause(pauseOptAct->isChecked());
+
+        if (res != AddUrlsResult::Added) {
+            MessageBox::exec(this, translate(_WARNING), translate(_ADDURLFAIL), QMessageBox::Warning);
+        }
+    });
 }
 
 

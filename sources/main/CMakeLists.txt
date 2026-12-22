@@ -21,6 +21,9 @@ set(MAIN_SOURCES ${CMAKE_CURRENT_SOURCE_DIR}/translator.cpp
                  ${CMAKE_CURRENT_SOURCE_DIR}/StartTab.cpp
                  ${CMAKE_CURRENT_SOURCE_DIR}/transferrow.cpp
                  ${CMAKE_CURRENT_SOURCE_DIR}/stoprequest.cpp
+                 ${CMAKE_CURRENT_SOURCE_DIR}/sessionend.cpp
+                 ${CMAKE_CURRENT_SOURCE_DIR}/droppedurls.cpp
+                 ${CMAKE_CURRENT_SOURCE_DIR}/addurls.cpp
                  ${CMAKE_CURRENT_SOURCE_DIR}/mirrorend.cpp
                  ${CMAKE_CURRENT_SOURCE_DIR}/enginelog.cpp
                  ${CMAKE_CURRENT_SOURCE_DIR}/resourcedirs.cpp

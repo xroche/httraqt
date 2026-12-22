@@ -365,6 +365,8 @@ QString cTranslator::engText[] = {
     "No errors or warnings.",
     "Finish",
     "The crawl is paused because the site asks for a new login. Log in now in a browser window? If you say no, the crawl goes on without it.",
+    "Add this URL?\n",
+    "Warning: main process is still not responding, cannot add URL(s)..",
     ""
 };
 static_assert(std::size(cTranslator::engText) == _ENG_TEXT_END + 1, "one English text per id, plus the empty end marker");

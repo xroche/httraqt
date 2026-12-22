@@ -178,6 +178,8 @@ class HTTraQt: public QMainWindow, public Ui::MainWindow, public cTranslator, pu
         bool checkContinue(bool msg);
         //         void resetDefaultOptions();
         bool RemoveEmptyDir(QString path);
+        /// Asks the user, then adds URLS to the running mirror.
+        void addDroppedUrls(const QStringList &urls);
 
     public slots:
         void pauseTransfer();
