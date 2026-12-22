@@ -679,6 +679,7 @@ void HTTraQt::clearStatsBuffer(void)
         StatsBuffer[i].id = 0;
         StatsBuffer[i].size = 0;
         StatsBuffer[i].sizeTotal = 0;
+        StatsBuffer[i].details = "";
     }
 }
 
@@ -1154,11 +1155,21 @@ void HTTraQt::newProject()
 
 void HTTraQt::browseSites()
 {
-    QString name = currentWorkDir + "/" + currentProject + "/index.html";
+    if (currentTab > 1) {
+        const QString name = browseIndex(currentWorkDir, currentProject);
 
-    if (QFile::exists(name) == true ) {
-        QDesktopServices::openUrl(QUrl::fromLocalFile(qPrintable( name )));
+        if (!name.isEmpty()) {
+            QDesktopServices::openUrl(QUrl::fromLocalFile(name));
+        }
+
+        return;
     }
+
+    // No project is open yet, so show the index of all projects in the base path the project page shows,
+    // or the folder itself when it has no index.
+    const QString base = currentTab == 1 ? static_cast<NewProjTab*>(widgets[1])->editBasePath->text() : currentWorkDir;
+    const QString top = browseIndex(base, QString());
+    QDesktopServices::openUrl(QUrl::fromLocalFile(top.isEmpty() ? base : top));
 }
 
 
@@ -1477,7 +1488,7 @@ void HTTraQt::activatePage(int pageNum)
             currentTab = 0;
 
             // actions
-            browseAct->setEnabled(false);
+            browseAct->setEnabled(true);
 
             viewLogAct->setEnabled(false);
             viewErrLogAct->setEnabled(false);
@@ -1495,7 +1506,7 @@ void HTTraQt::activatePage(int pageNum)
             currentTab = 1;
 
             //actions
-            browseAct->setEnabled(false);
+            browseAct->setEnabled(true);
 
             viewLogAct->setEnabled(false);
             viewErrLogAct->setEnabled(false);

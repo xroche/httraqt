@@ -307,6 +307,13 @@ ADD_EXECUTABLE(transferrow_test tests/transferrow_test.cpp ${CMAKE_CURRENT_SOURC
 TARGET_LINK_LIBRARIES(transferrow_test Qt6::Widgets Httrack::httrack)
 ADD_TEST(NAME transferrow COMMAND transferrow_test)
 
+QT6_WRAP_CPP(TRANSFERDIALOG_MOC ${CMAKE_CURRENT_SOURCE_DIR}/sources/main/includes/TransferDialog.h)
+ADD_EXECUTABLE(transferdialog_test tests/transferdialog_test.cpp ${CMAKE_CURRENT_SOURCE_DIR}/sources/main/TransferDialog.cpp ${TRANSFERDIALOG_MOC}
+    ${CMAKE_CURRENT_SOURCE_DIR}/sources/main/transferrow.cpp ${CMAKE_CURRENT_SOURCE_DIR}/sources/main/translator.cpp ${CMAKE_CURRENT_SOURCE_DIR}/sources/main/catalogs.cpp ${APP_FORMS_HEADERS})
+TARGET_LINK_LIBRARIES(transferdialog_test Qt6::Widgets Httrack::httrack)
+ADD_TEST(NAME transferdialog COMMAND transferdialog_test)
+SET_TESTS_PROPERTIES(transferdialog PROPERTIES ENVIRONMENT QT_QPA_PLATFORM=offscreen)
+
 QT6_WRAP_CPP(LOGDIALOG_MOC ${CMAKE_CURRENT_SOURCE_DIR}/sources/main/includes/LogDialog.h)
 ADD_EXECUTABLE(logdialog_test tests/logdialog_test.cpp ${CMAKE_CURRENT_SOURCE_DIR}/sources/main/LogDialog.cpp ${LOGDIALOG_MOC}
     ${CMAKE_CURRENT_SOURCE_DIR}/sources/main/translator.cpp ${CMAKE_CURRENT_SOURCE_DIR}/sources/main/catalogs.cpp ${APP_FORMS_HEADERS})
