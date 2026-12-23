@@ -23,7 +23,7 @@ struct ProjectRef {
 std::optional<ProjectRef> projectFromPath(const QString &path);
 
 /// Returns the profile the project folder @p dir uses: hts-cache/winprofile.ini, which saving writes,
-/// else linprofile.ini from HTTraQt 1.4, else "" if it has neither. A profile reached through a link is skipped.
+/// else linprofile.ini from HTTraQt 1.4, else "". A profile file that is a link is skipped.
 QString projectProfile(const QString &dir);
 
 /// Returns the project named by a drop of one local .whtt file or project folder, or nothing.
@@ -32,19 +32,37 @@ std::optional<ProjectRef> droppedProject(const QList<QUrl> &urls);
 /// Does @p project's folder hold a real hts-cache folder or linprofile.ini file, not a link to one?
 bool isProjectDir(const ProjectRef &project);
 
-/// Is the path @p rel inside the project folder @p dir, or a folder on the way to it, a link?
-/// HTTraQt never writes through one, because a downloaded project could point it outside.
-bool linkInProject(const QString &dir, const QString &rel);
+/// Is @p path itself a symbolic link or junction? A link in a parent folder does not count.
+bool isLinkFile(const QString &path);
 
-/// Replaces @p rel inside the project folder @p dir with a new empty file.
-/// Returns false, changing nothing, if linkInProject() is true or the file cannot be made.
-bool newProjectFile(const QString &dir, const QString &rel);
+/// Writes @p data to @p path as a new file that only its owner can read on Unix. It replaces a regular file.
+/// Returns false if @p path is a link or a folder, or if the write fails.
+bool writePrivateFile(const QString &path, const QByteArray &data = QByteArray());
 
-/// Makes the file @p path readable by its owner only, creating it empty if missing.
-/// Returns false if it cannot. Windows keeps its own access rules, so there it does nothing.
+/// Makes the regular file @p path readable by its owner only on Unix. Returns false if it is a link or the change fails.
 bool makePrivateFile(const QString &path);
 
-/// Creates @p project's empty .whtt file if it is missing. Returns false if it cannot, or if it is a dangling link.
+/// Gets @p path ready for QSettings to rewrite, which keeps the file's mode.
+/// A missing file is created owner-only. An existing one is made owner-only, and a failure there only warns.
+/// Returns false if @p path is a link or not a regular file.
+bool prepareSettingsFile(const QString &path);
+
+/// Creates the hts-cache folder of the project folder @p dir and readies its winprofile.ini with prepareSettingsFile().
+/// Returns the profile path, or nothing if it must not be saved.
+std::optional<QString> readyProjectProfile(const QString &dir);
+
+/// Makes the settings file @p path owner-only, creating it and its folder if missing. A link is left alone.
+void makeConfigPrivate(const QString &path);
+
+/// Empties hts-cache/doit.log in the project folder @p dir when a cache exists, so the engine drops the old options.
+/// Returns the log path, "" when there is no cache, or nothing if the log could not be written.
+std::optional<QString> resetOptionsLog(const QString &dir);
+
+/// Creates hts-cache/interrupted.lock in the project folder @p dir if @p resumable, else removes it.
+/// Returns false if the lock could not be created.
+bool markInterrupted(const QString &dir, bool resumable);
+
+/// Creates @p project's empty .whtt file if it is missing. Returns false if it cannot.
 bool writeProjectFile(const ProjectRef &project);
 
 /// Removes @p project's .whtt file, and its folder when it is a link or isProjectDir() says so.

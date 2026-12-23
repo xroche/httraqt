@@ -25,14 +25,21 @@ std::optional<QString> copyCookiesIntoProject(const QString &chosen, const QStri
         return std::nullopt;
     }
 
-    // A link at the copy's place would let the engine rewrite the file it points to.
-    if (QFileInfo(jar).isSymLink() || from.canonicalFilePath() != QFileInfo(jar).canonicalFilePath()) {
-        QDir().mkpath(QFileInfo(jar).absolutePath());
-        QFile::remove(jar);
+    // The engine rewrites the jar at the end, so it must never be a link.
+    if (isLinkFile(jar)) {
+        return std::nullopt;
+    }
 
-        if (!QFile::copy(path, jar) || !makePrivateFile(jar)) {
-            return std::nullopt;
-        }
+    if (from.canonicalFilePath() == QFileInfo(jar).canonicalFilePath()) {
+        makePrivateFile(jar);
+        return jar;
+    }
+
+    QFile in(path);
+    QDir().mkpath(QFileInfo(jar).absolutePath());
+
+    if (!in.open(QIODevice::ReadOnly) || !writePrivateFile(jar, in.readAll())) {
+        return std::nullopt;
     }
 
     return jar;

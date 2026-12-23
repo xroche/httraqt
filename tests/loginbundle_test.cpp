@@ -270,6 +270,16 @@ static void testEngine()
     QTemporaryDir tmp2;
     expect(loginWriteBundles({bad}, tmp2.path() + "/hts-bundles").size() == 1, "a refused login is reported");
     expect(loginBundleDir(tmp2.path()).isEmpty(), "a refused login leaves no bundle");
+
+#ifndef Q_OS_WIN
+    const QString elsewhere = tmp2.path() + "/elsewhere";
+    expect(QDir().mkpath(elsewhere) && QFile::setPermissions(elsewhere, QFileDevice::ReadOwner | QFileDevice::WriteOwner
+                                                                            | QFileDevice::ExeOwner | QFileDevice::ReadOther | QFileDevice::ExeOther),
+           "a shared folder");
+    expect(QFile::link(elsewhere, tmp2.path() + "/linked"), "hts-bundles link");
+    expect(loginWriteBundles({b}, tmp2.path() + "/linked").size() == 1, "a bundle folder that is a link is refused");
+    expect(QDir(elsewhere).isEmpty() && (QFileInfo(elsewhere).permissions() & QFileDevice::ReadOther), "the link target is untouched");
+#endif
 }
 #endif
 

@@ -130,7 +130,10 @@ bool NewProjTab::testIt()
 
     categoryEdited = false;
 
-    parent->writeSettings(false);
+    if (!parent->writeSettings(false)) {
+        return false;
+    }
+
     parent->rememberProject();
 
     parent->setWindowTitle(QString(PROGRAM_NAME) +  " v." + HTTQTVERSION + " , " + translate(_PROJ) + ": " + parent->currentProject);

@@ -384,6 +384,11 @@ void HTTraQt::abortRelogin()
 
 void HTTraQt::launch()
 {
+    // Nothing is copied into the project, and no engine runs, unless the options are saved.
+    if (!writeSettings(false)) {
+        return;
+    }
+
     writeLoginBundles();
     updateBundleDir();
     reloginQueue.open();
@@ -398,8 +403,6 @@ void HTTraQt::launch()
 #ifdef HTTRACK_VERSION_NUMBER
     liveApplied = liveOptionArgs();
 #endif
-
-    writeSettings(false);
 
     initSInfo();
 
@@ -444,17 +447,6 @@ void HTTraQt::launch()
         // -#u makes the engine wait until this time of day before it starts.
         cmdOpt += " -#u" + QString::number(intHH * 3600 + intMM * 60 + intSS);
     }
-
-    {
-        QString projectDir;
-        projectDir =  currentWorkDir + "/" + currentProject + "/";
-
-        // With a cache, an empty doit.log makes the engine drop the old options for the new ones.
-        if (QFile::exists(projectDir + "hts-cache/new.zip") || QFile::exists(projectDir + "hts-cache/new.ndx")) {
-            newProjectFile(currentProjectDir(), "hts-cache/doit.log");
-        }
-    }
-
 
     termine = 0;
     termine_requested = 0;
@@ -716,16 +708,9 @@ void HTTraQt::threadFinished(void)
     timerDirRefresh->stop();
 
     /* Aborted mirror or finished? */
-    {
-        QString projectDir;
-        projectDir =  currentWorkDir + "/" + currentProject + "/";
-
-        // The lock makes the next run preselect "Continue interrupted download".
-        if (mirrorEndResumable(end)) {
-            newProjectFile(currentProjectDir(), "hts-cache/interrupted.lock");
-        } else {
-            QFile::remove(projectDir + "hts-cache/interrupted.lock");
-        }
+    // The lock makes the next run preselect "Continue interrupted download", so losing it is only a warning.
+    if (!markInterrupted(currentProjectDir(), mirrorEndResumable(end))) {
+        qWarning() << "cannot write the interrupted.lock of" << currentProjectDir();
     }
 
     delete mth;
@@ -813,40 +798,6 @@ bool HTTraQt::checkContinue(bool msg)
     return false;
 }
 
-
-
-void HTTraQt::renameOldToNew()
-{
-    QString projectDir;
-    projectDir =  currentWorkDir + "/" + currentProject + "/";
-
-    if (QFile::exists(projectDir + "hts-cache/old.dat") && QFile::exists(projectDir + "hts-cache/old.ndx")) {
-        if (QFile::remove(projectDir + "hts-cache/new.dat") == false) {
-            MessageBox::exec(this, translate(_ERR), translate(_ERRDELETING), QMessageBox::Warning);
-        }
-
-        if ( QFile::remove(projectDir + "hts-cache/new.ndx") == false) {
-            MessageBox::exec(this, translate(_ERR), translate(_ERRDELETING), QMessageBox::Warning);
-        }
-    }
-
-    if (QFile::remove(projectDir + "hts-cache/new.lst") == false ) {
-        MessageBox::exec(this, translate(_ERR), translate(_ERRDELETING), QMessageBox::Warning);
-    }
-
-    if (QFile::exists(projectDir + "hts-cache/old.zip")) {
-        if (QFile::remove(projectDir + "hts-cache/new.zip") == false ) {
-            MessageBox::exec(this, translate(_ERR), translate(_ERRDELETING), QMessageBox::Warning);
-        }
-    }
-
-    QFile::remove(projectDir + "hts-cache/new.txt");
-    QFile::rename(projectDir + "hts-cache/old.zip", projectDir + "hts-cache/new.zip");
-    QFile::rename(projectDir + "hts-cache/old.dat", projectDir + "hts-cache/new.dat");
-    QFile::rename(projectDir + "hts-cache/old.ndx", projectDir + "hts-cache/new.ndx");
-    QFile::rename(projectDir + "hts-cache/old.lst", projectDir + "hts-cache/new.lst");
-    QFile::rename(projectDir + "hts-cache/old.txt", projectDir + "hts-cache/new.txt");
-}
 
 
 QString HTTraQt::sizeToText(long long int s)
@@ -1418,10 +1369,27 @@ void HTTraQt::saveOptionsAs()
         return;
     }
 
-    makePrivateFile(fileName);
-    QSettings s(fileName, WIniFormat);
+    saveOptionsTo(fileName);
+}
 
+
+bool HTTraQt::saveOptionsTo(const QString &fileName)
+{
+    if (!prepareSettingsFile(fileName)) {
+        MessageBox::exec(this, translate(_ERR), translate(_FILE_NOT_SAVED).arg(QDir::toNativeSeparators(fileName)), QMessageBox::Warning);
+        return false;
+    }
+
+    QSettings s(fileName, WIniFormat);
     saveOptions(&s, false);
+    s.sync();
+
+    if (s.status() != QSettings::NoError) {
+        MessageBox::exec(this, translate(_ERR), translate(_FILE_NOT_SAVED).arg(QDir::toNativeSeparators(fileName)), QMessageBox::Warning);
+        return false;
+    }
+
+    return true;
 }
 
 
@@ -1554,62 +1522,37 @@ void HTTraQt::writeGUISettings(void)
 }
 
 
-// The global settings may hold the proxy password. Windows keeps them in the registry, macOS owner-only.
-static void makeSettingsPrivate(const QSettings &s)
+bool HTTraQt::writeSettings(bool global)
 {
-#if !defined(Q_OS_WIN) && !defined(Q_OS_DARWIN)
-    QDir().mkpath(QFileInfo(s.fileName()).absolutePath());
-    makePrivateFile(s.fileName());
-#else
-    Q_UNUSED(s);
-#endif
-}
-
-
-void HTTraQt::writeSettings(bool global)
-{
-    std::unique_ptr<QSettings> s;
-    QString fname;
-
-    if (global == true) {
-        s.reset(new QSettings(QSettings::UserScope, "KarboSoft", "HTTraQt"));
-        makeSettingsPrivate(*s);
-        s->setValue("WorkDir", currentWorkDir);
-        s->setValue("LANGUAGE", currentLang);
-        //                 qDebug() << "writesettings global";
-    } else {
-        if (currentProject.length() == 0) {
-            return;
-        }
-
-        fname = currentWorkDir + "/" + currentProject/* + "/hts-cache"*/;
-        QDir d(fname);
-
-        if (d.exists() == false) {
-            d.mkpath((const QString) fname);
-        }
-
-        if (d.mkpath(fname + "/hts-cache") == false) {
-            qDebug() << "can not create";
-        }
-
-        const QString profile = "hts-cache/winprofile.ini";
-
-        if (linkInProject(fname, profile) || !makePrivateFile(fname + "/" + profile)) {
-            MessageBox::exec(this, translate(_ERR), translate(_PROFILE_NOT_SAVED).arg(QDir::toNativeSeparators(fname + "/" + profile)), QMessageBox::Warning);
-            return;
-        }
-
-        s.reset(new QSettings(fname + "/" + profile, WIniFormat));
+    if (global) {
+        QSettings s(QSettings::UserScope, "KarboSoft", "HTTraQt");
+        s.setValue("WorkDir", currentWorkDir);
+        s.setValue("LANGUAGE", currentLang);
+        saveOptions(&s, true);
+        return true;
     }
 
-    saveOptions(s.get(), global);
+    if (currentProject.isEmpty()) {
+        return true;
+    }
+
+    const std::optional<QString> profile = readyProjectProfile(currentProjectDir());
+
+    if (!profile) {
+        MessageBox::exec(this, translate(_ERR), translate(_FILE_NOT_SAVED).arg(QDir::toNativeSeparators(currentProjectDir() + "/hts-cache/winprofile.ini")), QMessageBox::Warning);
+        return false;
+    }
+
+    return saveOptionsTo(*profile);
 }
 
 void HTTraQt::readGUISettings()
 {
     QSettings s(QSettings::UserScope, "KarboSoft", "HTTraQt");
-    makeSettingsPrivate(s);
+#if !defined(Q_OS_WIN) && !defined(Q_OS_DARWIN)
+    // It may hold the proxy password. Windows keeps it in the registry, and macOS makes it owner-only.
+    makeConfigPrivate(s.fileName());
+#endif
     QPoint pos = s.value("pos", QPoint(200, 200)).toPoint();
     QSize size = s.value("size", QSize(840, 640)).toSize();
     resize(size);
@@ -1664,6 +1607,8 @@ void HTTraQt::readSettings(bool global)
     if (fname.length() == 0) { // file not found, global settings
         s.reset(new QSettings(QSettings::UserScope, "KarboSoft", "HTTraQt"));
     } else {
+        // A profile saved by an older version may still be readable by others.
+        makePrivateFile(fname);
         s.reset(new QSettings(fname, WIniFormat));
     }
 
@@ -1825,6 +1770,15 @@ void HTTraQt::activatePage(int pageNum)
 
             if (!word.isEmpty()) {
                 MessageBox::exec(this, translate(_ERR), translate(_LAUNCH_URL_REFUSED).arg(word), QMessageBox::Critical);
+                return;
+            }
+
+            if (!writeSettings(false)) {
+                return;
+            }
+
+            if (!resetOptionsLog(currentProjectDir())) {
+                MessageBox::exec(this, translate(_ERR), translate(_FILE_NOT_SAVED).arg(QDir::toNativeSeparators(currentProjectDir() + "/hts-cache/doit.log")), QMessageBox::Warning);
                 return;
             }
 

@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Xavier Roche
 
+#include <QDebug>
 #include <QDir>
 #include <QDirIterator>
 #include <QFile>
@@ -22,54 +23,141 @@ static bool isLink(const QFileInfo &fi)
     return fi.isSymLink() || fi.isJunction();
 }
 
-bool linkInProject(const QString &dir, const QString &rel)
+bool isLinkFile(const QString &path)
 {
-    QString path = dir;
-
-    for (const QString &part : rel.split('/', Qt::SkipEmptyParts)) {
-        path += "/" + part;
-
-        if (isLink(QFileInfo(path))) {
-            return true;
-        }
-    }
-
-    return false;
+    return isLink(QFileInfo(path));
 }
 
-bool newProjectFile(const QString &dir, const QString &rel)
+#ifndef Q_OS_WIN
+static const QFileDevice::Permissions ownerOnly = QFileDevice::ReadOwner | QFileDevice::WriteOwner;
+#endif
+
+// NewOnly refuses a link put there after the check, and the file is never readable by others.
+static bool createNew(QFile &f)
 {
-    if (linkInProject(dir, rel)) {
+#ifdef Q_OS_WIN
+    return f.open(QIODevice::WriteOnly | QIODevice::NewOnly);
+#else
+    return f.open(QIODevice::WriteOnly | QIODevice::NewOnly, ownerOnly);
+#endif
+}
+
+bool writePrivateFile(const QString &path, const QByteArray &data)
+{
+    const QFileInfo fi(path);
+
+    if (isLink(fi) || (fi.exists() && !fi.isFile())) {
         return false;
     }
 
-    QFile f(dir + "/" + rel);
-    f.remove();
-    return f.open(QIODevice::WriteOnly | QIODevice::NewOnly);
+    QFile f(path);
+
+    if (fi.exists() && !f.remove()) {
+        return false;
+    }
+
+    if (!createNew(f)) {
+        return false;
+    }
+
+    if (f.write(data) != data.size() || !f.flush()) {
+        f.close();
+        f.remove();
+        return false;
+    }
+
+    return true;
 }
 
 bool makePrivateFile(const QString &path)
 {
-#ifdef Q_OS_WIN
-    Q_UNUSED(path);
-    return true;
-#else
-    const QFileDevice::Permissions owner = QFileDevice::ReadOwner | QFileDevice::WriteOwner;
-    QFile f(path);
+    const QFileInfo fi(path);
 
-    if (!f.exists()) {
-        return f.open(QIODevice::WriteOnly | QIODevice::NewOnly, owner);
+    if (isLink(fi) || !fi.isFile()) {
+        return false;
     }
 
-    return f.setPermissions(owner);
+#ifdef Q_OS_WIN
+    return true;
+#else
+    return QFile::setPermissions(path, ownerOnly);
 #endif
+}
+
+bool prepareSettingsFile(const QString &path)
+{
+    const QFileInfo fi(path);
+
+    if (isLink(fi)) {
+        return false;
+    }
+
+    if (!fi.exists()) {
+        QFile f(path);
+        return createNew(f);
+    }
+
+    if (!fi.isFile()) {
+        return false;
+    }
+
+    if (!makePrivateFile(path)) {
+        qWarning() << "cannot make" << path << "readable by its owner only";
+    }
+
+    return true;
+}
+
+std::optional<QString> readyProjectProfile(const QString &dir)
+{
+    QDir().mkpath(dir + "/hts-cache");
+    const QString profile = dir + "/hts-cache/winprofile.ini";
+
+    if (!prepareSettingsFile(profile)) {
+        return std::nullopt;
+    }
+
+    return profile;
+}
+
+void makeConfigPrivate(const QString &path)
+{
+    QDir().mkpath(QFileInfo(path).absolutePath());
+    prepareSettingsFile(path);
+}
+
+std::optional<QString> resetOptionsLog(const QString &dir)
+{
+    const QString cache = dir + "/hts-cache/";
+
+    if (!QFile::exists(cache + "new.zip") && !QFile::exists(cache + "new.ndx")) {
+        return QString();
+    }
+
+    if (!writePrivateFile(cache + "doit.log")) {
+        return std::nullopt;
+    }
+
+    return cache + "doit.log";
+}
+
+bool markInterrupted(const QString &dir, bool resumable)
+{
+    const QString lock = dir + "/hts-cache/interrupted.lock";
+
+    if (resumable) {
+        return writePrivateFile(lock);
+    }
+
+    QFile::remove(lock);
+    return true;
 }
 
 QString projectProfile(const QString &dir)
 {
-    for (const char *name : {"hts-cache/winprofile.ini", "linprofile.ini"}) {
-        if (QFile::exists(dir + "/" + name) && !linkInProject(dir, name)) {
-            return dir + "/" + name;
+    for (const char *name : {"/hts-cache/winprofile.ini", "/linprofile.ini"}) {
+        if (QFile::exists(dir + name) && !isLinkFile(dir + name)) {
+            return dir + name;
         }
     }
 

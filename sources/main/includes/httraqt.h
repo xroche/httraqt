@@ -169,7 +169,10 @@ class HTTraQt: public QMainWindow, public Ui::MainWindow, public cTranslator, pu
 
         void readGUISettings();
         void readSettings(bool global);
-        void writeSettings(bool global);
+        /// Saves the options to the global settings, or to the open project. Returns false, after telling the user, if the project file was not saved.
+        bool writeSettings(bool global);
+        /// Saves the options to the profile @p fileName, never through a link. Returns false, after telling the user, if it fails.
+        bool saveOptionsTo(const QString &fileName);
         void writeGUISettings(void);
 
         void clearStatsBuffer(void);
@@ -272,7 +275,6 @@ class HTTraQt: public QMainWindow, public Ui::MainWindow, public cTranslator, pu
         /// Sets bundleDir to the project's bundle folder when it holds a bundle, else clears it.
         void updateBundleDir();
         void createTrayIcon();
-        void renameOldToNew();
         QString sizeToText(qint64 s);
         void gOptions(bool d);
         /// Fills the recent projects menu from the settings, leaving out projects that are gone.

@@ -367,7 +367,7 @@ QString cTranslator::engText[] = {
     "The crawl is paused because the site asks for a new login. Log in now in a browser window? If you say no, the crawl goes on without it.",
     "Please enter one or several keyword(s) for the rule",
     "The mirror was not started, because HTTrack cannot use this word from the Web Addresses box:\n\n%1\n\nCorrect or remove this word, then try again. Do not put double quotes around an address.",
-    "The project settings were not saved, because HTTraQt cannot write this file, or it is a link:\n\n%1",
+    "This file was not saved, because HTTraQt cannot write it, or it is a link:\n\n%1",
     "File download information",
     "Freeze Window",
     "More information:",

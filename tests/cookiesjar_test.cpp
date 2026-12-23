@@ -8,6 +8,15 @@
 #include <QTemporaryDir>
 #include "cookiesjar.h"
 
+#ifndef Q_OS_WIN
+static bool isPrivate(const QString &path)
+{
+    const QFileDevice::Permissions others = QFileDevice::ReadGroup | QFileDevice::WriteGroup | QFileDevice::ExeGroup
+                                            | QFileDevice::ReadOther | QFileDevice::WriteOther | QFileDevice::ExeOther;
+    return QFileInfo::exists(path) && (QFileInfo(path).permissions() & others) == 0;
+}
+#endif
+
 static int failures = 0;
 
 static void expect(bool ok, const char *what)
@@ -55,11 +64,10 @@ int main()
     write(chosen, "one\n");
     expect(copyCookiesIntoProject(" " + chosen + " ", project) == jar && read(jar) == "one\n", "the first copy makes hts-cache");
 #ifndef Q_OS_WIN
-    const QFileDevice::Permissions others = QFileDevice::ReadGroup | QFileDevice::WriteGroup | QFileDevice::ExeGroup
-                                            | QFileDevice::ReadOther | QFileDevice::WriteOther | QFileDevice::ExeOther;
     expect(QFile::setPermissions(chosen, QFileDevice::ReadOwner | QFileDevice::WriteOwner | QFileDevice::ReadOther)
-           && copyCookiesIntoProject(chosen, project) == jar && (QFileInfo(jar).permissions() & others) == 0,
-           "the copy is private");
+           && copyCookiesIntoProject(chosen, project) == jar && isPrivate(jar), "the copy is private");
+    expect(QFile::setPermissions(jar, QFileDevice::ReadOwner | QFileDevice::WriteOwner | QFileDevice::ReadOther)
+           && copyCookiesIntoProject(jar, project) == jar && isPrivate(jar), "a reused jar becomes private");
 #endif
     write(chosen, "two\n");
     expect(copyCookiesIntoProject(chosen, project) == jar && read(jar) == "two\n", "each mirror copies afresh");
@@ -69,8 +77,19 @@ int main()
            "choosing the copy itself keeps it");
 
     QFile::remove(jar);
-    expect(QFile::link(chosen, jar) && copyCookiesIntoProject(chosen, project) == jar && !QFileInfo(jar).isSymLink()
-           && read(chosen) == "two\n", "a link to the chosen file is replaced by a copy");
+    expect(QFile::link(chosen, jar) && !copyCookiesIntoProject(chosen, project) && QFileInfo(jar).isSymLink()
+           && read(chosen) == "two\n", "a cookies.txt link is refused");
+    QFile::remove(jar);
+    expect(copyCookiesIntoProject(chosen, project) == jar, "a plain jar again");
+
+#ifndef Q_OS_WIN
+    // A linked hts-cache folder is followed, as the engine does.
+    const QString linked = tmp.filePath("linked");
+    const QString moved = tmp.filePath("moved");
+    expect(QDir().mkpath(linked) && QDir().mkpath(moved) && QFile::link(moved, linked + "/hts-cache"), "hts-cache link");
+    expect(copyCookiesIntoProject(chosen, linked) == linked + "/hts-cache/cookies.txt" && read(moved + "/cookies.txt") == "two\n"
+           && isPrivate(moved + "/cookies.txt"), "a linked cache folder gets a private copy");
+#endif
 
     expect(!copyCookiesIntoProject(tmp.filePath("absent.txt"), project), "a missing file fails");
     expect(!copyCookiesIntoProject(tmp.path(), project), "a folder fails");
