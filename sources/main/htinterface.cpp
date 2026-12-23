@@ -22,6 +22,7 @@
 #include "includes/httraqt.h"
 #include "includes/ProgressTab.h"
 #include "includes/transferrow.h"
+#include "includes/LinkDialog.h"
 
 #include <time.h>
 #include <vector>
@@ -70,6 +71,15 @@ const char* __cdecl wrapper_query2(t_hts_callbackarg* carg, httrackp *opt, const
     }, Qt::BlockingQueuedConnection);
 
     return ans == QMessageBox::Yes ? "Y" : "N";
+}
+
+
+const char* __cdecl wrapper_query3(t_hts_callbackarg* carg, httrackp *opt, const char* question)
+{
+    // The engine reads the answer after this returns, and only its own thread calls here.
+    static QByteArray answer;
+    answer = LinkDialog::ask(mainWidget, question);
+    return answer.constData();
 }
 
 
@@ -584,6 +594,7 @@ void httraq_main()
         CHAIN_FUNCTION(mainWidget->global_opt, init, wrapper_init, NULL);
         CHAIN_FUNCTION(mainWidget->global_opt, end,  wrapper_end, NULL);
         CHAIN_FUNCTION(mainWidget->global_opt, query2, wrapper_query2, NULL);
+        CHAIN_FUNCTION(mainWidget->global_opt, query3, wrapper_query3, NULL);
         CHAIN_FUNCTION(mainWidget->global_opt, loop,  wrapper_loop, NULL);
 #ifdef HTTRAQT_HAVE_RELOGIN
 
