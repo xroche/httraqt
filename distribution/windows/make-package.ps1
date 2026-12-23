@@ -26,7 +26,8 @@ Copy-Item "$Build\Release\httraqt.exe" $stage
 Copy-Item "$HttrackPrefix\bin\*.dll" $stage
 # The runtime sits next to the .exe, so the zip runs where the Visual C++ redistributable is not installed.
 Copy-Item "$($crtDir.FullName)\*.dll" $stage
-& windeployqt --release --no-compiler-runtime "$stage\httraqt.exe"
+# The NMEA GPS plugin needs Qt6SerialPort, which the package does not ship.
+& windeployqt --release --no-compiler-runtime --exclude-plugins qtposition_nmea "$stage\httraqt.exe"
 if ($LASTEXITCODE -ne 0) { throw "windeployqt failed" }
 # helpRoots() and langRoots() look here first.
 Copy-Item -Recurse "$HttrackPrefix\share\doc\httrack\html" "$stage\html"
