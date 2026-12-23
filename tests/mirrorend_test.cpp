@@ -23,13 +23,10 @@ static void expect(bool ok, const char *what)
     }
 }
 
-#ifdef HTTRACK_VERSION_NUMBER
-// Returns the engine's verdict on @p opt and checks that the Stop hint does not change it.
+// Returns the engine's verdict on @p opt.
 static MirrorEnd verdict(httrackp *opt)
 {
-    const MirrorEnd end = readMirrorEnd(opt, false);
-    expect(readMirrorEnd(opt, true) == end, "the verdict follows the Stop hint");
-    return end;
+    return readMirrorEnd(opt);
 }
 
 static int stopAfterTwoFiles(t_hts_callbackarg *, httrackp *opt, lien_back *, int, int, int, int, int, hts_stat_struct *stats)
@@ -72,7 +69,6 @@ static bool saved(const QString &root, const QString &name)
     QDirIterator it(root, QStringList() << name, QDir::Files, QDirIterator::Subdirectories);
     return it.hasNext();
 }
-#endif
 
 // Checks the finish text and the Continue offer for each way a mirror can end.
 static void expectEndTexts()
@@ -94,12 +90,6 @@ int main()
 {
     expectEndTexts();
 
-#ifndef HTTRACK_VERSION_NUMBER
-    // httrack 3.52.0 only knows whether Stop was pressed.
-    expect(readMirrorEnd(NULL, true) == MirrorEnd::Stopped, "a Stop press does not read as stopped");
-    expect(readMirrorEnd(NULL, false) == MirrorEnd::Complete, "no Stop press does not read as complete");
-    return failures != 0;
-#else
     hts_init();
     QTemporaryDir dir;
     const QString site = dir.filePath("site");
@@ -138,5 +128,4 @@ int main()
     expect(runMirror(url, dir.filePath("full"), "--update", NULL) == MirrorEnd::RolledBack, "an update of a vanished site does not read as rolled back");
 
     return failures != 0;
-#endif
 }

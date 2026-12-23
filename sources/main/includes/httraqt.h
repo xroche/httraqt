@@ -114,7 +114,6 @@ typedef struct {
     QString name;
     QString file;
     QString strStatus;
-    QString url_sav;    // cancel key for httrack 3.52.0
     int slot;           // slot and id: cancel key for httrack master
     unsigned int id;
     QString url_adr;

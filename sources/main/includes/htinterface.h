@@ -86,11 +86,9 @@ const char* __cdecl wrapper_query3(t_hts_callbackarg* carg, httrackp *opt, const
 }
 #endif
 
-#ifdef HTTRACK_VERSION_NUMBER
 /// Copies the running mirror's statistics and transfers into the progress page.
 /// Call it on the GUI thread with mainWidget->mutex held.
 void pollEngine();
-#endif
 
 
 typedef struct {

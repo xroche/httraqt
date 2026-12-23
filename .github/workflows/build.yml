@@ -18,13 +18,10 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        # The latest httrack release and httrack master are both supported.
+        # HTTraQt follows httrack master only.
         # login-line is what CMake must print: OFF has no WebEngine.
         include:
           - httrack-ref: master
-            login-browser: 'ON'
-            login-line: 'Browser login: on'
-          - httrack-ref: 3.52.0
             login-browser: 'ON'
             login-line: 'Browser login: on'
           - httrack-ref: master

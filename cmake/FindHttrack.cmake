@@ -52,4 +52,24 @@ ENDIF()
 
 # httrack's CI greps this line to check which headers were used.
 MESSAGE("httrack header directory found: " ${HTTRACK_INCLUDES_DIR})
+
+# HTTraQt follows httrack master: refuse an older engine here rather than with compile errors.
+INCLUDE(CheckCXXSourceCompiles)
+UNSET(HTTRAQT_ENGINE_RECENT CACHE)
+SET(CMAKE_REQUIRED_INCLUDES ${HTTRACK_INCLUDES_DIR})
+SET(CMAKE_REQUIRED_LIBRARIES Httrack::httrack)
+CHECK_CXX_SOURCE_COMPILES("
+#include <httrack-library.h>
+#ifndef HTTRACK_VERSION_NUMBER
+#error no HTTRACK_VERSION_NUMBER
+#endif
+int main() { int argc = 0; char **argv = hts_winprofile_argv(\"\", 0, &argc); hts_winprofile_argv_free(argv); return argc; }
+" HTTRAQT_ENGINE_RECENT)
+UNSET(CMAKE_REQUIRED_INCLUDES)
+UNSET(CMAKE_REQUIRED_LIBRARIES)
+IF(NOT HTTRAQT_ENGINE_RECENT)
+    MESSAGE(FATAL_ERROR "This libhttrack (${HTTRACK_INCLUDES_DIR}) is too old: HTTraQt needs httrack master, "
+        "newer than 3.52.0. Build it from https://github.com/xroche/httrack and set PKG_CONFIG_PATH.")
+ENDIF()
+
 SET(HTTRAQT_HTTRACK_FOUND 1)

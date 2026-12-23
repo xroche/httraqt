@@ -395,9 +395,7 @@ void HTTraQt::launch()
 
     prepareCookiesJar();
     cmdOpt = cmdArgumentsOptions(m_todo);
-#ifdef HTTRACK_VERSION_NUMBER
     liveApplied = liveOptionArgs();
-#endif
 
     writeSettings(false);
 
@@ -476,9 +474,7 @@ void HTTraQt::launch()
     ProgressTab *progress = static_cast<ProgressTab*>(widgets[4]);
     progress->moveLogPages((static_cast<FinalTab*>(widgets[5]))->logTabs, progress->tabWidget);
     progress->clearLog();
-#ifdef HTTRACK_VERSION_NUMBER
     installEngineLogHooks(global_opt, &engineLog);
-#endif
 
     timerProgressUpdate->start(1000); //progress tab ones per second to update
 
@@ -692,7 +688,6 @@ void HTTraQt::clearStatsBuffer(void)
         StatsBuffer[i].strStatus = ""; // etat
         StatsBuffer[i].name = "";  // nom
         StatsBuffer[i].file = "";  // fichier
-        StatsBuffer[i].url_sav = "";
         StatsBuffer[i].slot = -1;
         StatsBuffer[i].id = 0;
         StatsBuffer[i].size = 0;
@@ -704,7 +699,7 @@ void HTTraQt::clearStatsBuffer(void)
 
 void HTTraQt::threadFinished(void)
 {
-    const MirrorEnd end = readMirrorEnd(global_opt, soft_term_requested || termine_requested);
+    const MirrorEnd end = readMirrorEnd(global_opt);
     abortRelogin();
 
     if (global_opt != NULL) {

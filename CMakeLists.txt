@@ -293,7 +293,6 @@ ENABLE_TESTING()
 ADD_EXECUTABLE(cmdquote_test tests/cmdquote_test.cpp)
 TARGET_LINK_LIBRARIES(cmdquote_test Qt6::Core Httrack::httrack)
 ADD_TEST(NAME cmdquote COMMAND cmdquote_test)
-SET_TESTS_PROPERTIES(cmdquote PROPERTIES SKIP_RETURN_CODE 77)
 
 ADD_EXECUTABLE(profile_test tests/profile_test.cpp ${CMAKE_CURRENT_SOURCE_DIR}/sources/main/options.cpp ${CMAKE_CURRENT_SOURCE_DIR}/sources/main/wini.cpp ${CMAKE_CURRENT_SOURCE_DIR}/sources/main/acceptrows.cpp ${CMAKE_CURRENT_SOURCE_DIR}/sources/main/proxyfield.cpp ${CMAKE_CURRENT_SOURCE_DIR}/sources/main/scanrules.cpp ${CMAKE_CURRENT_SOURCE_DIR}/sources/main/liveedit.cpp)
 TARGET_LINK_LIBRARIES(profile_test Qt6::Widgets Httrack::httrack)
@@ -347,7 +346,6 @@ SET_TESTS_PROPERTIES(linkdialog PROPERTIES ENVIRONMENT QT_QPA_PLATFORM=offscreen
 ADD_EXECUTABLE(stoprequest_test tests/stoprequest_test.cpp ${CMAKE_CURRENT_SOURCE_DIR}/sources/main/stoprequest.cpp)
 TARGET_LINK_LIBRARIES(stoprequest_test Httrack::httrack)
 ADD_TEST(NAME stoprequest COMMAND stoprequest_test)
-SET_TESTS_PROPERTIES(stoprequest PROPERTIES SKIP_RETURN_CODE 77)
 SET_TESTS_PROPERTIES(limitfield PROPERTIES ENVIRONMENT QT_QPA_PLATFORM=offscreen)
 
 ADD_EXECUTABLE(droppedurls_test tests/droppedurls_test.cpp ${CMAKE_CURRENT_SOURCE_DIR}/sources/main/droppedurls.cpp)
