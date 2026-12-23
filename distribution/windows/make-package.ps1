@@ -3,7 +3,8 @@
 #
 # Stage a self-contained HTTraQt folder in <build dir>\HTTraQt, then pack it as a zip and an Inno Setup installer.
 # Usage: make-package.ps1 <build dir> <libhttrack prefix>
-# windeployqt must be in PATH, and Inno Setup 6 installed.
+# windeployqt and Python 3 must be in PATH, and Inno Setup 6 installed.
+# third-party-notices.py downloads license texts from SPDX's GitHub repository.
 param(
     [Parameter(Mandatory)][string]$Build,
     [Parameter(Mandatory)][string]$HttrackPrefix
@@ -35,9 +36,24 @@ Copy-Item -Recurse "$HttrackPrefix\share\doc\httrack\html" "$stage\html"
 Copy-Item -Recurse "$HttrackPrefix\share\httrack\lang" "$stage\lang"
 Copy-Item "$src\LICENSE" "$stage\LICENSE.txt"
 
+# Every DLL beside the .exe needs a notice: Qt's from its SBOM, the engine's from the prefix, the rest from an --extra.
+$crtNames = Get-ChildItem "$($crtDir.FullName)\*.dll" | ForEach-Object { $_.Name }
+$engineNames = Get-ChildItem "$HttrackPrefix\bin\*.dll" | ForEach-Object { $_.Name }
+$covered = @($engineNames) + @($crtNames) + @("opengl32sw.dll", "D3Dcompiler_47.dll")
+$qtModules = @()
+$uncovered = @()
+foreach ($f in Get-ChildItem "$stage\*.dll") {
+    if ($f.Name -match '^Qt6(\w+)\.dll$') { $qtModules += "--qt-module", $Matches[1] }
+    elseif ($covered -notcontains $f.Name) { $uncovered += $f.Name }
+}
+if ($uncovered) { throw "no third-party notice covers $($uncovered -join ', ')" }
+$qtSbom = Join-Path (Split-Path (Split-Path (Get-Command windeployqt).Source)) "sbom"
+& python "$src\distribution\third-party-notices.py" --licenses "$HttrackPrefix\share\licenses" --qt-sbom $qtSbom @qtModules `
+    --extra chromium --extra mesa --extra msvc -o "$stage\THIRD-PARTY-NOTICES.txt"
+if ($LASTEXITCODE -ne 0) { throw "third-party-notices.py failed" }
+
 # Every DLL a packaged file imports must be in the package or be part of Windows.
 $system = "$env:SystemRoot\System32"
-$crtNames = Get-ChildItem "$($crtDir.FullName)\*.dll" | ForEach-Object { $_.Name }
 $pe = Get-ChildItem -Recurse -File $stage -Include *.exe, *.dll
 $unresolved = @()
 $exeDeps = @()
@@ -59,7 +75,7 @@ if ($unresolved) { throw "imports found neither in the package nor in Windows:`n
 if ($exeDeps -notcontains "libhttrack.dll") { throw "dumpbin found no libhttrack.dll import in httraqt.exe" }
 
 # No import table names these files.
-$need = @("html\index.html", "lang\English.txt", "platforms\qwindows.dll")
+$need = @("html\index.html", "lang\English.txt", "platforms\qwindows.dll", "THIRD-PARTY-NOTICES.txt")
 if ($exeDeps -contains "Qt6WebEngineWidgets.dll") { $need += "QtWebEngineProcess.exe" }
 foreach ($n in $need) {
     if (-not (Test-Path (Join-Path $stage $n))) { throw "the package has no $n" }

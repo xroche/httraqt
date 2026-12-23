@@ -312,6 +312,24 @@ jobs:
           ls "$inst/bin"
           cp -r "$HTTRACK/lang" "$inst/share/httrack/lang"
           cp -r "$HTTRACK/html" "$inst/share/doc/httrack/html"
+          # One folder per component, for the package's THIRD-PARTY-NOTICES.txt.
+          lic="$inst/share/licenses"
+          mkdir -p "$lic/httrack"
+          cp "$HTTRACK/debian/copyright" "$lic/httrack/copyright"
+          # vcpkg nests its tree one level down, as vcpkg_installed/<triplet>/.
+          info=$(find "$src/vcpkg_installed" -type d -path '*/vcpkg/info' | head -1)
+          test -n "$info"
+          for dll in "$inst"/bin/*.dll; do
+            name=$(basename "$dll")
+            test "$name" = libhttrack.dll && continue
+            # Run from the folder, so the file name carries no "D:" before grep's colon.
+            hit=$(cd "$info" && grep -H -i -x "[^/]*/bin/$name" ./*.list | head -1) ||
+              { echo "::error::no vcpkg port installs $name"; exit 1; }
+            port=${hit#./}; port=${port%%_*}
+            triplet=${hit#*:}; triplet=${triplet%%/*}
+            mkdir -p "$lic/$port"
+            cp "${info%/vcpkg/info}/$triplet/share/$port/copyright" "$lic/$port/"
+          done
           echo "$inst\\bin" >> "$GITHUB_PATH"
 
       - uses: jurplel/install-qt-action@v4
