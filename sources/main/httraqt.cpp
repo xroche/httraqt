@@ -725,6 +725,7 @@ void HTTraQt::threadFinished(void)
     progress->moveLogPages(progress->tabWidget, (static_cast<FinalTab*>(widgets[5]))->logTabs);
 
     (static_cast<FinalTab*>(widgets[5]))->showEndState(end);
+    notifyMirrorEnd(end);
     buttonsWidget->onNext(); // to log page
     onEndMirror();
 
@@ -1026,6 +1027,10 @@ void HTTraQt::createActions()
     resetOptToDefAct->setStatusTip(translate(_RESETTODEF));
     connect(resetOptToDefAct, SIGNAL(triggered()), this, SLOT(resetToDefault()));
 
+    connect(endNoticeAct, &QAction::toggled, this, [](bool on) {
+        QSettings(QSettings::UserScope, "KarboSoft", "HTTraQt").setValue("EndNotice", on);
+    });
+
     loadOptAct->setStatusTip(translate(_LOADOPT));
     connect(loadOptAct, SIGNAL(triggered()), this, SLOT(loadOptionsFromFile()));
 
@@ -1175,8 +1180,7 @@ void HTTraQt::restoreWindow()
 
 void HTTraQt::newProject()
 {
-    QProcess *myProcess = new QProcess();
-    myProcess->start(QCoreApplication::applicationFilePath());
+    QProcess::startDetached(QCoreApplication::applicationFilePath(), {});
 }
 
 
@@ -1619,6 +1623,7 @@ void HTTraQt::readGUISettings()
 
     currentLang = s.value("LANGUAGE").toString();
     currentProject = s.value("LASTPROJ").toString();
+    endNoticeAct->setChecked(s.value("EndNotice", false).toBool()); // off by default, because WinHTTrack binds no sound
     sysFont = sysFont.toString();
 
     int sz = sysFont.pointSize();
@@ -1912,6 +1917,21 @@ void HTTraQt::viewErrorLog()
 }
 
 
+void HTTraQt::notifyMirrorEnd(MirrorEnd end)
+{
+    if (!endNoticeAct->isChecked()) {
+        return;
+    }
+
+    QApplication::beep();
+    QApplication::alert(this);
+
+    if (trayIcon != nullptr && trayIcon->isVisible()) {
+        trayIcon->showMessage(PROGRAM_NAME, translate(mirrorEndTextId(end)).section('\n', 0, 0));
+    }
+}
+
+
 void HTTraQt::showLogWindow(bool errors)
 {
     const QString dir = currentWorkDir + "/" + currentProject;
@@ -2116,6 +2136,7 @@ void HTTraQt::translateActions()
 
     translateActions(resetOptToDefAct, _RESETTODEF);
     //     resetOptToDefAct->setStatusTip ( tr ( "Reset to default options" ) );
+    translateActions(endNoticeAct, _END_NOTICE);
 
     translateActions(loadOptAct,  _LOADOPT);
     //     loadOptAct->setStatusTip ( tr ( "Load options..." ) );
@@ -2290,12 +2311,7 @@ void HTTraQt::gOptions(bool dialog)
     if (global_opt != NULL && accepted) {
         const LiveReport live = applyLiveOptions(global_opt);
         GetProfile("WildCardFilters", rules);
-
-        if (!sendChangedRules(global_opt, rulesBefore, rules)) {
-            SetProfile("WildCardFilters", rulesBefore); // the profile must not show rules the mirror lacks
-            MessageBox::exec(this, translate(_ERR), translate(_LIVE_RULES_BAD), QMessageBox::Warning);
-        }
-
+        const bool rulesSent = sendChangedRules(global_opt, rulesBefore, rules);
         QStringList report;
 
         if (!live.refused.isEmpty()) {
@@ -2305,6 +2321,12 @@ void HTTraQt::gOptions(bool dialog)
         if (!live.lowered.isEmpty()) {
             report << translate(_LIVE_LOWERED) + "\n    " + live.lowered.join("\n    ") + "\n"
                    + translate(_LIVE_CAPS).arg(global_opt->maxsoc).arg(global_opt->maxrate).arg(global_opt->maxconn);
+        }
+
+        // global_opt can be freed from here on, because the mirror may end while a box is open.
+        if (!rulesSent) {
+            SetProfile("WildCardFilters", rulesBefore); // the profile must not show rules the mirror lacks
+            MessageBox::exec(this, translate(_ERR), translate(_LIVE_RULES_BAD), QMessageBox::Warning);
         }
 
         if (!report.isEmpty()) {
