@@ -543,14 +543,15 @@ HTTraQt::HTTraQt(QWidget* parent, Qt::WindowFlags flags)
         setStyleSheet(programStyleSheet);
     }
 
+    // Before the language check, whose message box blocks until it is closed.
+    if (!helpUrl(helpDirs, "index.html").isLocalFile()) {
+        qWarning("httraqt: no local help pages found");
+    }
+
     if (readLangDir() == false) {
         qWarning("httraqt: no language catalog found");
         MessageBox::exec(this, translate(_ERR),
                          "Directory with other languages not found\nDefault GUI language is english", QMessageBox::Critical);
-    }
-
-    if (!helpUrl(helpDirs, "index.html").isLocalFile()) {
-        qWarning("httraqt: no local help pages found");
     }
 
     currentTab = 0;
