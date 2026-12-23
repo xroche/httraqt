@@ -22,6 +22,7 @@ UninstallDisplayIcon={app}\httraqt.exe
 Compression=lzma2
 SolidCompression=yes
 WizardStyle=modern
+ChangesAssociations=yes
 
 [Files]
 ; An upgrade keeps the files of the old version, so a file a later version stops shipping needs an [InstallDelete] row.
@@ -34,5 +35,35 @@ Name: "{autodesktop}\HTTraQt"; Filename: "{app}\httraqt.exe"; Tasks: desktopicon
 [Tasks]
 Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{cm:AdditionalIcons}"; Flags: unchecked
 
+[Registry]
+; HTTraQt always joins "Open with" for .whtt, but takes the double-click only when no other program (WinHTTrack) owns it.
+Root: HKA; Subkey: "Software\Classes\HTTraQt.Project"; ValueType: string; ValueName: ""; ValueData: "HTTrack project"; Flags: uninsdeletekey
+Root: HKA; Subkey: "Software\Classes\HTTraQt.Project\DefaultIcon"; ValueType: string; ValueName: ""; ValueData: "{app}\httraqt.exe,0"
+Root: HKA; Subkey: "Software\Classes\HTTraQt.Project\shell\open\command"; ValueType: string; ValueName: ""; ValueData: """{app}\httraqt.exe"" ""%1"""
+Root: HKA; Subkey: "Software\Classes\.whtt"; Flags: uninsdeletekeyifempty
+Root: HKA; Subkey: "Software\Classes\.whtt\OpenWithProgids"; ValueType: string; ValueName: "HTTraQt.Project"; ValueData: ""; Flags: uninsdeletevalue uninsdeletekeyifempty
+; No uninsdeletevalue here, because the default may belong to another program by uninstall time.
+Root: HKA; Subkey: "Software\Classes\.whtt"; ValueType: string; ValueName: ""; ValueData: "HTTraQt.Project"; Check: WhttDefaultIsFree
+
 [Run]
 Filename: "{app}\httraqt.exe"; Description: "{cm:LaunchProgram,HTTraQt}"; Flags: nowait postinstall skipifsilent
+
+[Code]
+const
+  WhttProgId = 'HTTraQt.Project';
+
+function WhttDefaultIsFree: Boolean;
+var
+  Owner: String;
+begin
+  { HKCR merges the per-user and machine keys, so an all-users WinHTTrack is seen from a per-user install. }
+  Result := not RegQueryStringValue(HKCR, '.whtt', '', Owner) or (Owner = '') or (Owner = WhttProgId);
+end;
+
+procedure CurUninstallStepChanged(CurUninstallStep: TUninstallStep);
+var
+  Owner: String;
+begin
+  if (CurUninstallStep = usUninstall) and RegQueryStringValue(HKA, 'Software\Classes\.whtt', '', Owner) and (Owner = WhttProgId) then
+    RegDeleteValue(HKA, 'Software\Classes\.whtt', '');
+end;
