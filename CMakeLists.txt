@@ -366,6 +366,10 @@ ADD_EXECUTABLE(resourcedirs_test tests/resourcedirs_test.cpp ${CMAKE_CURRENT_SOU
 TARGET_LINK_LIBRARIES(resourcedirs_test Qt6::Core)
 ADD_TEST(NAME resourcedirs COMMAND resourcedirs_test)
 
+ADD_EXECUTABLE(projectfiles_test tests/projectfiles_test.cpp ${CMAKE_CURRENT_SOURCE_DIR}/sources/main/projectfiles.cpp)
+TARGET_LINK_LIBRARIES(projectfiles_test Qt6::Core)
+ADD_TEST(NAME projectfiles COMMAND projectfiles_test)
+
 ADD_EXECUTABLE(loginbundle_test tests/loginbundle_test.cpp ${CMAKE_CURRENT_SOURCE_DIR}/sources/main/loginbundle.cpp)
 TARGET_LINK_LIBRARIES(loginbundle_test Qt6::Network Httrack::httrack)
 ADD_TEST(NAME loginbundle COMMAND loginbundle_test)
@@ -398,6 +402,17 @@ SET(DIALOG_TEST_HOME ${CMAKE_CURRENT_BINARY_DIR}/optionsdialog-home)
 SET_TESTS_PROPERTIES(optionsdialog PROPERTIES ENVIRONMENT
     "QT_QPA_PLATFORM=offscreen;LC_ALL=C.UTF-8;HOME=${DIALOG_TEST_HOME};XDG_CONFIG_HOME=${DIALOG_TEST_HOME}/.config;CFFIXED_USER_HOME=${DIALOG_TEST_HOME}")
 
+ADD_EXECUTABLE(closewindow_test tests/closewindow_test.cpp ${DIALOG_TEST_SOURCES} ${OPT_SOURCES}
+    ${APP_HEADERS_MOC} ${APP_FORMS_HEADERS} ${APP_RESOURCES_RCC})
+TARGET_LINK_LIBRARIES(closewindow_test Qt6::Widgets Qt6::Network Httrack::httrack)
+IF(HTTRAQT_LOGIN_BROWSER_BUILT)
+    TARGET_LINK_LIBRARIES(closewindow_test Qt6::WebEngineWidgets)
+ENDIF()
+ADD_TEST(NAME closewindow COMMAND closewindow_test)
+SET(CLOSE_TEST_HOME ${CMAKE_CURRENT_BINARY_DIR}/closewindow-home)
+SET_TESTS_PROPERTIES(closewindow PROPERTIES ENVIRONMENT
+    "QT_QPA_PLATFORM=offscreen;HOME=${CLOSE_TEST_HOME};XDG_CONFIG_HOME=${CLOSE_TEST_HOME}/.config;CFFIXED_USER_HOME=${CLOSE_TEST_HOME}")
+
 IF(HTTRAQT_LOGIN_BROWSER_BUILT)
     ADD_EXECUTABLE(loginbrowser_test tests/loginbrowser_test.cpp
         ${CMAKE_CURRENT_SOURCE_DIR}/sources/main/browserlogin.cpp ${BROWSERLOGIN_MOC}
@@ -415,7 +430,7 @@ ENDIF()
 ADD_CUSTOM_TARGET(httraqt_generated DEPENDS ${APP_HEADERS_MOC} ${APP_FORMS_HEADERS} ${APP_RESOURCES_RCC}
     ${ACCEPTDIALOG_MOC} ${TRANSFERDIALOG_MOC} ${LOGDIALOG_MOC})
 SET(HTTRAQT_GENERATED_USERS ${CMAKE_PROJECT_NAME} translator_test acceptdialog_test transferrow_test
-    transferdialog_test logdialog_test optionsdialog_test)
+    transferdialog_test logdialog_test optionsdialog_test closewindow_test)
 IF(HTTRAQT_LOGIN_BROWSER_BUILT)
     LIST(APPEND HTTRAQT_GENERATED_USERS loginbrowser_test)
 ENDIF()

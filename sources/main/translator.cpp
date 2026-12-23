@@ -375,6 +375,12 @@ QString cTranslator::engText[] = {
     "Show all\nHide debug\nHide infos\nHide debug and infos", // four lines, in the order of the LogHide bits
     "Add this URL?\n",
     "Warning: main process is still not responding, cannot add URL(s)..",
+    "&Open...\tCtrl+O",
+    "&Delete...",
+    "Recent projects",
+    "Delete this project?",
+    "Error deleting this project",
+    "File not found!",
     "These options were refused and did not change:",
     "These options were lowered to the safety limits:",
     "The rules you set here apply to the mirror now running. Removing a rule lets new links through again, but a link it already refused will not come back in this run.",
