@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Xavier Roche
 
-// The test runs a "+ questions" mirror of a page with two foreign links, answers each
-// "Link detected" question, and checks the engine log records both answers.
+// The test runs a "+ questions" mirror of a page with two foreign links. It answers the
+// first "Link detected" question, presses Stop at the second, and checks the engine log.
 
 #include <cstdio>
 #include <cstdlib>
@@ -28,11 +28,10 @@
 namespace
 {
 enum Page { Start, NewProject, Options, Confirm, Progress, Final }; // order of HTTraQt::widgets
-enum Step { ClickStart, NameProject, SetUrl, ConfirmStart, Answer, Done };
+enum Step { ClickStart, NameProject, SetUrl, ConfirmStart, Answer, StopAtSecond, WaitEnd, Done };
 
 HTTraQt *app;
 int step = ClickStart;
-int answered = 0;
 QElapsedTimer sinceStep;
 
 [[noreturn]] void fail(const char *why)
@@ -67,28 +66,14 @@ void serve(QTcpSocket *s)
     });
 }
 
-// Ignores sub.example.com and below for the first link, and the domain of the second.
-void answer(LinkDialog *d)
+LinkDialog *linkDialog()
 {
-    QString question;
+    return qobject_cast<LinkDialog *>(QApplication::activeModalWidget());
+}
 
-    for (QLabel *l : d->findChildren<QLabel *>()) {
-        question += l->text();
-    }
-
-    const QList<QRadioButton *> rows = d->findChildren<QRadioButton *>();
-
-    if (question.startsWith("www.sub.example.com/x.html")) {
-        QComboBox *scope = d->findChild<QComboBox *>();
-        scope->setCurrentIndex(scope->findText("sub.example.com"));
-        rows[LinkDialog::IgnoreBelow]->click();
-    } else if (question.startsWith("other.example.org/y.html")) {
-        rows[LinkDialog::IgnoreDomain]->click();
-    } else {
-        fail("unexpected question");
-    }
-
-    d->findChild<QDialogButtonBox *>()->button(QDialogButtonBox::Ok)->click();
+QString question(LinkDialog *d)
+{
+    return d->findChild<QLabel *>()->text();
 }
 
 void tick(const QString &url, const QString &base)
@@ -134,13 +119,36 @@ void tick(const QString &url, const QString &base)
         break;
 
     case Answer:
-        if (LinkDialog *d = qobject_cast<LinkDialog *>(QApplication::activeModalWidget())) {
-            answered++;
-            QTimer::singleShot(0, d, [d] {
-                answer(d);
-            });
-            sinceStep.restart();
-        } else if (app->currentTab == Final) {
+        if (LinkDialog *d = linkDialog()) {
+            if (!question(d).startsWith("www.sub.example.com/x.html")) {
+                fail("the first question is not the first link");
+            }
+
+            QComboBox *scope = d->findChild<QComboBox *>();
+            scope->setCurrentIndex(scope->findText("sub.example.com"));
+            d->findChildren<QRadioButton *>()[LinkDialog::IgnoreBelow]->click();
+            QTimer::singleShot(0, d->findChild<QDialogButtonBox *>()->button(QDialogButtonBox::Ok), &QAbstractButton::click);
+            next();
+        }
+
+        break;
+
+    case StopAtSecond:
+        if (LinkDialog *d = linkDialog()) {
+            if (question(d).startsWith("other.example.org/y.html")) {
+                QTimer::singleShot(0, app, &HTTraQt::onStopAll);
+                next();
+            }
+        }
+
+        break;
+
+    case WaitEnd:
+        if (sinceStep.elapsed() > 10000) {
+            fail("Stop left the question open");
+        }
+
+        if (linkDialog() == nullptr && app->currentTab == Final) {
             next();
             qApp->exit();
         }
@@ -191,12 +199,12 @@ int main(int argc, char **argv)
     }
 
     const QByteArray text = log.readAll();
-    // Each answer is logged with the filter it added.
-    const bool ok = answered == 2 && text.contains("answer '2001'") && text.contains("*.sub.example.com")
-                    && text.contains("answer '2'") && text.contains("other.example.org");
+    // 2001 ignores sub.example.com and below (scope 1); Stop answers "" (ignore the link).
+    const bool ok = text.contains("answer '2001' (n=2001) for www.sub.example.com/x.html: forbidden, filters: -*.sub.example.com/*")
+                    && text.contains("answer '' (n=0) for other.example.org/y.html: forbidden");
 
     if (!ok) {
-        std::printf("FAIL: %d questions answered, log:\n%s\n", answered, text.constData());
+        std::printf("FAIL: log:\n%s\n", text.constData());
         return 1;
     }
 

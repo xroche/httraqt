@@ -7,9 +7,9 @@
 #include <QGridLayout>
 #include <QGroupBox>
 #include <QLabel>
-#include <QMetaObject>
 #include <QPushButton>
 #include <QRadioButton>
+#include <iterator>
 #include <QVBoxLayout>
 #include <httrack-library.h>
 #include <htsdefines.h>
@@ -63,30 +63,38 @@ LinkDialog::LinkDialog(const QString &question, const QStringList &scopes, QWidg
                                  _LINK_PAGE_ONLY, _LINK_MIRROR_SITE, _LINK_MIRROR_DOMAIN,
                                  _LINK_IGNORE_BELOW, _LINK_MIRROR_BELOW
                                };
+    // {row, column} per Rule: ignore rules on the left, take rules on the right, as in WinHTTrack.
+    static const int cell[][2] = { {0, 0}, {1, 0}, {2, 0}, {0, 1}, {1, 1}, {2, 1}, {3, 0}, {3, 1} };
+    static_assert(std::size(texts) == MirrorBelow + 1 && std::size(cell) == MirrorBelow + 1, "one entry per Rule");
 
     for (int r = IgnoreLink; r <= MirrorBelow; r++) {
         QRadioButton *b = new QRadioButton(cTranslator::translate(texts[r]), box);
         group->addButton(b, r);
-        rows << b;
-        // Ignore rules on the left, take rules on the right, as in WinHTTrack.
-        grid->addWidget(b, r == IgnoreBelow || r == MirrorBelow ? 3 : r % 3,
-                        r == MirrorBelow || (r >= PageOnly && r <= MirrorDomain) ? 1 : 0);
+        grid->addWidget(b, cell[r][0], cell[r][1]);
     }
 
-    belowTexts << rows[IgnoreBelow]->text() << rows[MirrorBelow]->text();
-    scope = new QComboBox(box);
-    scope->addItems(scopes);
-    grid->addWidget(scope, 4, 0, 1, 2);
-    rows[IgnoreLink]->setChecked(true);
+    QAbstractButton *ignoreBelow = group->button(IgnoreBelow);
+    QAbstractButton *mirrorBelow = group->button(MirrorBelow);
+    const QString ignoreText = ignoreBelow->text(); // "%s" stands for the chosen host
+    const QString mirrorText = mirrorBelow->text();
+    scopeMenu = new QComboBox(box);
+    scopeMenu->addItems(scopes);
+    grid->addWidget(scopeMenu, 4, 0, 1, 2);
+    group->button(IgnoreLink)->setChecked(true);
 
     if (scopes.isEmpty()) {
-        rows[IgnoreBelow]->hide();
-        rows[MirrorBelow]->hide();
-        scope->hide();
+        ignoreBelow->hide();
+        mirrorBelow->hide();
+        scopeMenu->hide();
     }
 
-    connect(scope, &QComboBox::currentIndexChanged, this, &LinkDialog::scopeChanged);
-    scopeChanged();
+    auto nameHost = [this, ignoreBelow, mirrorBelow, ignoreText, mirrorText]() {
+        const QString host = scopeMenu->currentText().replace("&", "&&"); // not a mnemonic
+        ignoreBelow->setText(QString(ignoreText).replace("%s", host));
+        mirrorBelow->setText(QString(mirrorText).replace("%s", host));
+    };
+    connect(scopeMenu, &QComboBox::currentIndexChanged, this, nameHost);
+    nameHost();
 
     QDialogButtonBox *buttons = new QDialogButtonBox(QDialogButtonBox::Ok, this);
     buttons->button(QDialogButtonBox::Ok)->setText(cTranslator::translate(_OK));
@@ -103,13 +111,6 @@ LinkDialog::LinkDialog(const QString &question, const QStringList &scopes, QWidg
     layout->addWidget(buttons);
 }
 
-void LinkDialog::scopeChanged()
-{
-    const QString host = scope->currentText();
-    rows[IgnoreBelow]->setText(QString(belowTexts[0]).replace("%s", host));
-    rows[MirrorBelow]->setText(QString(belowTexts[1]).replace("%s", host));
-}
-
 QByteArray LinkDialog::answer() const
 {
     if (ignoreAll) {
@@ -120,21 +121,5 @@ QByteArray LinkDialog::answer() const
         return "";
     }
 
-    return ruleAnswer(group->checkedId(), scope->currentIndex());
-}
-
-QByteArray LinkDialog::ask(QObject *guiObject, const char *question)
-{
-    // The engine splits the host, so the menu and the filter it later adds agree.
-    const QStringList scopes = hostScopes(question);
-    const QString q = QString::fromUtf8(question);
-    QByteArray ans;
-
-    QMetaObject::invokeMethod(guiObject, [guiObject, &q, &scopes, &ans]() {
-        LinkDialog d(q, scopes, qobject_cast<QWidget *>(guiObject));
-        d.exec();
-        ans = d.answer();
-    }, Qt::BlockingQueuedConnection);
-
-    return ans;
+    return ruleAnswer(group->checkedId(), scopeMenu->currentIndex());
 }

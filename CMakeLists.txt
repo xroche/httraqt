@@ -333,7 +333,7 @@ SET_TESTS_PROPERTIES(logdialog PROPERTIES ENVIRONMENT QT_QPA_PLATFORM=offscreen)
 
 QT6_WRAP_CPP(LINKDIALOG_MOC ${CMAKE_CURRENT_SOURCE_DIR}/sources/main/includes/LinkDialog.h)
 ADD_EXECUTABLE(linkdialog_test tests/linkdialog_test.cpp ${CMAKE_CURRENT_SOURCE_DIR}/sources/main/LinkDialog.cpp ${LINKDIALOG_MOC}
-    ${CMAKE_CURRENT_SOURCE_DIR}/sources/main/translator.cpp ${CMAKE_CURRENT_SOURCE_DIR}/sources/main/catalogs.cpp)
+    ${CMAKE_CURRENT_SOURCE_DIR}/sources/main/translator.cpp ${CMAKE_CURRENT_SOURCE_DIR}/sources/main/catalogs.cpp ${APP_FORMS_HEADERS})
 TARGET_LINK_LIBRARIES(linkdialog_test Qt6::Widgets Httrack::httrack)
 ADD_TEST(NAME linkdialog COMMAND linkdialog_test)
 SET_TESTS_PROPERTIES(linkdialog PROPERTIES ENVIRONMENT QT_QPA_PLATFORM=offscreen)

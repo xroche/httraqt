@@ -76,10 +76,24 @@ const char* __cdecl wrapper_query2(t_hts_callbackarg* carg, httrackp *opt, const
 
 const char* __cdecl wrapper_query3(t_hts_callbackarg* carg, httrackp *opt, const char* question)
 {
+    // The engine splits the host, so the menu matches the filter it adds.
+    const QStringList scopes = LinkDialog::hostScopes(question);
+    const QString q = QString::fromUtf8(question);
     // The engine reads the answer after this returns, and only its own thread calls here.
-    static QByteArray answer;
-    answer = LinkDialog::ask(mainWidget, question);
-    return answer.constData();
+    static QByteArray ans;
+    ans = "";
+
+    QMetaObject::invokeMethod(mainWidget, [&q, &scopes]() {
+        if (mainWidget->soft_term_requested) {
+            return; // a stopped mirror asks nobody, and ignores the link
+        }
+
+        LinkDialog d(q, scopes, mainWidget);
+        d.exec();
+        ans = d.answer();
+    }, Qt::BlockingQueuedConnection);
+
+    return ans.constData();
 }
 
 

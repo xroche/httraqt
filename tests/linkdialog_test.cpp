@@ -22,6 +22,7 @@ static void expect(bool ok, const char *what)
     }
 }
 
+// The buttons come back in creation order, which is Rule order.
 static QList<QRadioButton *> rows(LinkDialog &d)
 {
     return d.findChildren<QRadioButton *>();
@@ -47,22 +48,33 @@ int main(int argc, char **argv)
 {
     QApplication app(argc, argv);
 
-    const char *const fixed[] = { "0", "1", "2", "4", "5", "6" };
-
-    for (int r = LinkDialog::IgnoreLink; r <= LinkDialog::MirrorDomain; r++) {
-        expect(LinkDialog::ruleAnswer(r, -1) == fixed[r], "each fixed row gives its engine answer");
-    }
-
+    expect(LinkDialog::ruleAnswer(LinkDialog::IgnoreLink, -1) == "0", "Ignore this link gives 0");
+    expect(LinkDialog::ruleAnswer(LinkDialog::IgnoreDir, -1) == "1", "Ignore directory gives 1");
+    expect(LinkDialog::ruleAnswer(LinkDialog::IgnoreDomain, -1) == "2", "Ignore domain gives 2");
+    expect(LinkDialog::ruleAnswer(LinkDialog::PageOnly, -1) == "4", "Catch this page only gives 4");
+    expect(LinkDialog::ruleAnswer(LinkDialog::MirrorSite, -1) == "5", "Mirror site gives 5");
+    expect(LinkDialog::ruleAnswer(LinkDialog::MirrorDomain, -1) == "6", "Mirror domain gives 6");
     expect(LinkDialog::ruleAnswer(LinkDialog::IgnoreBelow, 2) == "2002", "Ignore below gives 2000 + k");
     expect(LinkDialog::ruleAnswer(LinkDialog::MirrorBelow, 0) == "1000", "Mirror below gives 1000 + k");
     expect(LinkDialog::ruleAnswer(LinkDialog::MirrorBelow, -1) == "", "a scope row with no scope gives nothing");
-    expect(LinkDialog::ruleAnswer(-1, 0) == "" && LinkDialog::ruleAnswer(8, 0) == "", "no row gives nothing");
+    expect(LinkDialog::ruleAnswer(-1, 0) == "" && LinkDialog::ruleAnswer(LinkDialog::MirrorBelow + 1, 0) == "", "no row gives nothing");
 
     expect(LinkDialog::hostScopes("download.example.co.uk/x")
            == QStringList({"download.example.co.uk", "example.co.uk", "co.uk"}), "the engine's scopes, narrowest first");
     expect(LinkDialog::hostScopes("127.0.0.1/x").isEmpty(), "an IP address has no scope");
 
     const QStringList scopes = {"a.b.example.com", "b.example.com", "example.com"};
+
+    {
+        LinkDialog d("a.b.example.com/x", scopes);
+        const QStringList labels = {"Ignore this link", "Ignore directory", "Ignore domain",
+                                    "Catch this page only", "Mirror site", "Mirror domain"
+                                   };
+
+        for (int r = LinkDialog::IgnoreLink; r <= LinkDialog::MirrorDomain; r++) {
+            expect(rows(d)[r]->text() == labels[r], "each fixed row is labelled for its answer");
+        }
+    }
 
     expect(run("a.b.example.com/x", scopes, ok) == "0", "OK alone ignores the link");
     expect(run("a.b.example.com/x", scopes, [](LinkDialog &d) {
@@ -87,11 +99,17 @@ int main(int argc, char **argv)
                 b->click();
             }
         }
-    }) == "*", "Ignore all stops the questions");
+    }) == "*", "Ignore all gives *");
     expect(run("a.b.example.com/x", scopes, [](LinkDialog &d) {
         rows(d)[LinkDialog::MirrorSite]->click();
         d.reject();
     }) == "", "closing the window ignores the link");
+
+    {
+        LinkDialog d("a&b.example.com/x", {"a&b.example.com", "example.com"});
+        expect(rows(d)[LinkDialog::MirrorBelow]->text() == "Mirror a&&b.example.com and every host below it",
+               "a & in the host is not a mnemonic");
+    }
 
     {
         LinkDialog d("<b>10.0.0.1</b>/x", QStringList());
