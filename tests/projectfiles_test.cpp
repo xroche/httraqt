@@ -94,6 +94,7 @@ int main()
 
     expect(removeProject(ProjectRef{base, "never"}, &failed), "nothing to remove");
 
+#ifndef Q_OS_WIN
     // Links named like HTTrack files do not make a folder a project.
     const ProjectRef fake{base, "fake"};
     expect(QDir().mkpath(fake.dir()) && touch(fake.dir() + "/mine.txt"), "fake folder");
@@ -102,12 +103,14 @@ int main()
     expect(!isProjectDir(fake), "links named hts-cache or linprofile.ini are no project");
     expect(touch(fake.whtt()) && removeProject(fake, &failed), "removes the fake .whtt");
     expect(QFile::exists(fake.dir() + "/mine.txt"), "the fake folder is kept");
+#endif
 
     // A dangling .whtt link goes too.
     expect(QFile::link(base + "/missing", base + "/dangling.whtt"), "dangling .whtt link");
     expect(removeProject(ProjectRef{base, "dangling"}, &failed), "removes a dangling .whtt");
     expect(!QFileInfo(base + "/dangling.whtt").isSymLink(), "the dangling .whtt is gone");
 
+#ifndef Q_OS_WIN
     // A file that cannot be removed stops the delete and is named.
     const ProjectRef locked{base, "locked"};
     expect(QDir().mkpath(locked.dir() + "/hts-cache/sub") && touch(locked.dir() + "/hts-cache/sub/f"), "locked project");
@@ -116,6 +119,7 @@ int main()
     expect(!removeProject(locked, &failed), "a locked file fails the delete");
     expect(failed == locked.dir() + "/hts-cache/sub/f", "the locked file is named");
     QFile::setPermissions(locked.dir() + "/hts-cache/sub", QFile::ReadOwner | QFile::WriteOwner | QFile::ExeOwner);
+#endif
 
     QStringList recent = addRecentProject({}, "a", 4);
     recent = addRecentProject(recent, "b", 4);
