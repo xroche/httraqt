@@ -64,6 +64,7 @@
 #include "includes/stoprequest.h"
 #include "includes/addurls.h"
 #include "includes/mirrorend.h"
+#include "includes/keepawake.h"
 #include "includes/resourcedirs.h"
 #include "includes/LogDialog.h"
 #include "includes/projectfiles.h"
@@ -489,6 +490,7 @@ void HTTraQt::launch()
 
     connect(mth, SIGNAL(finished ()), this, SLOT(threadFinished()));
 
+    keepAwakeStart();
     mth->start();
 }
 
@@ -705,6 +707,7 @@ void HTTraQt::clearStatsBuffer(void)
 void HTTraQt::threadFinished(void)
 {
     const MirrorEnd end = readMirrorEnd(global_opt, soft_term_requested || termine_requested);
+    keepAwakeStop();
     abortRelogin();
 
     if (global_opt != NULL) {
