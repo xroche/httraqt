@@ -11,6 +11,7 @@
 #include <QDropEvent>
 #include <QKeyEvent>
 #include <QLineEdit>
+#include <QMessageBox>
 #include <QMimeData>
 #include <QFileInfo>
 #include <QLabel>
@@ -258,6 +259,41 @@ static void projectCategory(HTTraQt *app)
     app->activatePage(0); // the start page
 }
 
+// Does a typed project name stay one folder inside the base path?
+static void projectNameCleaned(HTTraQt *app)
+{
+    QTemporaryDir base;
+    app->currentWorkDir = QDir::homePath();
+    app->activatePage(1); // the project page
+    NewProjTab *tab = static_cast<NewProjTab *>(app->widgets[1]);
+    tab->editBasePath->setText(base.path() + "/in");
+
+    QLineEdit *name = tab->comboProjName->lineEdit();
+    type(name, "ab");
+    name->setCursorPosition(1);
+    QKeyEvent slash(QEvent::KeyPress, 0, Qt::NoModifier, "/");
+    QCoreApplication::sendEvent(name, &slash);
+    expect(name->text() == "a_b" && name->cursorPosition() == 2, "typing cleans the name and keeps the cursor", name->text());
+
+    tab->comboProjName->setEditText(" ../out "); // a name set without typing
+    app->activatePage(2); // Next
+    expect(QDir(base.path() + "/in/.._out/hts-cache").exists(), "Next uses the cleaned name");
+    expect(app->currentProject == ".._out" && name->text() == ".._out", "the page shows the name used", app->currentProject);
+    expect(QDir(base.path()).entryList(QDir::Dirs | QDir::NoDotAndDotDot) == QStringList{"in"}, "nothing outside the base path");
+    app->activatePage(1); // Back
+
+    expect(QDir().mkpath(base.path() + "/in/a~b/hts-cache"), "mkpath");
+    tab->showProject("a~b");
+    app->activatePage(2); // Next
+    expect(QFile::exists(base.path() + "/in/a~b/hts-cache/winprofile.ini") && !QDir(base.path() + "/in/a_b").exists(),
+           "an existing project opens as itself",
+           app->currentProject);
+
+    app->activatePage(1); // Back
+    app->currentProject = "";
+    app->activatePage(0); // the start page
+}
+
 // Does the category box keep what the user picked or typed?
 static void chosenCategory(HTTraQt *app)
 {
@@ -299,6 +335,45 @@ static void winprofileFirst(HTTraQt *app)
 
     app->currentProject = "";
 }
+
+// Does the second warning survive a mirror that ends while the first one is open?
+static void mirrorEndsUnderWarning(HTTraQt *app)
+{
+    app->initOptions();
+    cOptions::prOptions["Sockets"] = 99; // above the cap, so the second box reports it
+    cOptions::prOptions["WildCardFilters"] = QString("+*.gif " + QString(32000, 'a')); // unreadable, so refused
+    MyThread thread;
+    app->mth = &thread;
+    app->global_opt = hts_create_opt();
+    app->global_opt->state._hts_in_mirror = 1;
+
+    QStringList boxes;
+    QString caps;
+    QTimer closer;
+    QObject::connect(&closer, &QTimer::timeout, [app, &boxes, &caps] {
+        QMessageBox *box = qobject_cast<QMessageBox *>(QApplication::activeModalWidget());
+
+        if (box == nullptr) {
+            return;
+        }
+
+        boxes << box->text();
+
+        if (app->global_opt != NULL) { // as threadFinished() does
+            caps = cTranslator::translate(_LIVE_CAPS).arg(app->global_opt->maxsoc).arg(app->global_opt->maxrate).arg(app->global_opt->maxconn);
+            hts_free_opt(app->global_opt);
+            app->global_opt = NULL;
+        }
+
+        box->button(QMessageBox::Yes)->click();
+    });
+    closer.start(20);
+    QMetaObject::invokeMethod(app, "setOptions");
+    app->mth = nullptr;
+    expect(boxes.size() == 2 && boxes.value(1).contains("-c99"), "both warnings show after the mirror ends", boxes.join(" | "));
+    expect(!caps.isEmpty() && boxes.value(1).contains(caps), "the second warning gives the caps", caps);
+}
+
 
 int main(int argc, char *argv[])
 {
@@ -361,6 +436,7 @@ int main(int argc, char *argv[])
     treeDoubleClick(app);
     browseProject(app);
     projectCategory(app);
+    projectNameCleaned(app);
     chosenCategory(app);
     winprofileFirst(app);
     dropOnProjectPage(app);
@@ -376,6 +452,8 @@ int main(int argc, char *argv[])
         OptionsDialog d(app);
         expect(d.findChild<QLabel *>("labelExt")->text() == cTranslator::translate(_LIVE_RULES), "the rules tip says they apply now");
     }
+    hts_free_opt(app->global_opt);
+    mirrorEndsUnderWarning(app);
 
     // Never delete app: its destructor asks "really quit?" in a modal box.
     std::printf("%s\n", failures == 0 ? "PASS" : "FAILED");
