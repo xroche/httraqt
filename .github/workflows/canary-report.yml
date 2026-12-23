@@ -1,0 +1,80 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# A red daily build is seen by nobody, so this files an issue and closes it on the next green run.
+name: Canary report
+
+on:
+  workflow_run:
+    workflows: [Build]
+    types: [completed]
+
+permissions:
+  issues: write
+  actions: read
+
+concurrency:
+  group: canary-report-${{ github.event.workflow_run.name }}
+
+jobs:
+  report:
+    name: report ${{ github.event.workflow_run.name }}
+    # A green dispatch may close the issue, because that is how a fix gets confirmed.
+    if: >-
+      github.repository == 'xroche/httraqt' &&
+      (github.event.workflow_run.event == 'schedule' ||
+       github.event.workflow_run.event == 'workflow_dispatch')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - name: Open, update or close the canary issue
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPO: ${{ github.repository }}
+          WF: ${{ github.event.workflow_run.name }}
+          EVENT: ${{ github.event.workflow_run.event }}
+          RESULT: ${{ github.event.workflow_run.conclusion }}
+          RUN_URL: ${{ github.event.workflow_run.html_url }}
+          RUN_ID: ${{ github.event.workflow_run.id }}
+          LABEL: ci-canary
+        run: |
+          set -euo pipefail
+          gh label create "$LABEL" --color fbca04 \
+            --description "The daily build is failing" || true
+
+          # Search by label, because the search index lags a new issue.
+          open=$(gh issue list --state open --label "$LABEL" --limit 1 \
+            --json number --jq '.[0].number // empty')
+
+          if [ "$RESULT" = success ]; then
+            test -n "$open" || { echo "green, nothing open"; exit 0; }
+            gh issue comment "$open" --body "\`$WF\` is green again: [that run]($RUN_URL)."
+            gh issue close "$open" --reason completed
+            exit 0
+          fi
+
+          test "$EVENT" = schedule || { echo "$EVENT ended as $RESULT, not reporting"; exit 0; }
+
+          # A whole-run cancel is not a red. A cancelled leg inside a failed run still reports.
+          case "$RESULT" in
+          cancelled | skipped) echo "ended as $RESULT, nothing to report"; exit 0 ;;
+          esac
+
+          legs=$(gh run view "$RUN_ID" --json jobs \
+            --jq '.jobs[] | select(.conclusion != "success" and .conclusion != "skipped") | "- " + .name + " (" + .conclusion + ")"')
+          {
+            echo "The scheduled \`$WF\` run ended as \`$RESULT\`: [the run]($RUN_URL)."
+            if [ -n "$legs" ]; then
+              echo
+              echo "Legs that did not succeed:"
+              echo "$legs"
+            fi
+            echo
+            echo "A macOS leg cancelled after hours in the queue is a runner problem: re-run it."
+            echo "This issue closes itself on the next green run."
+          } >"$RUNNER_TEMP/body.md"
+
+          if [ -n "$open" ]; then
+            gh issue comment "$open" --body-file "$RUNNER_TEMP/body.md"
+          else
+            gh issue create --label "$LABEL" --title "CI canary: $WF is failing" \
+              --body-file "$RUNNER_TEMP/body.md"
+          fi

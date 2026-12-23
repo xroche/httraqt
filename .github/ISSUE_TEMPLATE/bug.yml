@@ -1,0 +1,47 @@
+name: Bug report
+description: Something in the HTTraQt window does not work.
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened, and what did you expect?
+      description: Give the steps, and the URL you copied if you can share it.
+    validations:
+      required: true
+  - type: input
+    id: httraqt
+    attributes:
+      label: HTTraQt version
+      description: Help > About HTTraQt, or the package version.
+    validations:
+      required: true
+  - type: input
+    id: httrack
+    attributes:
+      label: HTTrack (libhttrack) version
+    validations:
+      required: true
+  - type: input
+    id: os
+    attributes:
+      label: Operating system and Qt version
+      placeholder: Debian 13, Qt 6.8
+    validations:
+      required: true
+  - type: dropdown
+    id: source
+    attributes:
+      label: Where did you get HTTraQt?
+      options:
+        - Distribution package (Debian, Ubuntu, Arch, Nix, ...)
+        - A release from this repository
+        - Built from source
+    validations:
+      required: true
+  - type: textarea
+    id: log
+    attributes:
+      label: Log
+      description: The end of hts-log.txt in the project folder, if it helps.
+      render: text
