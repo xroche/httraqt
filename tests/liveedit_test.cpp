@@ -37,6 +37,12 @@ int main()
     expect(*scanRulesOf("+*.gif\n-*.zip") == *scanRulesOf("+*.gif -*.zip"), "line breaks change nothing");
     expect(scanRulesOf(" \n ")->isEmpty(), "an empty box");
     expect(scanRulesOf("+*.gif - \"+*.png\"") == QStringList({"+*.gif"}), "rules the engine refuses are left out");
+
+    // the words those rules leave out, as typed
+    expect(droppedScanWords("+*.gif -*.zip")->isEmpty(), "nothing dropped");
+    expect(droppedScanWords("-*.zip -r6 +*.png \"+*.jpg\"") == QStringList({"-r6", "\"+*.jpg\""}), "an option and a quoted rule are dropped");
+    expect(droppedScanWords("+*.gif\n\"+é*.png\"") == QStringList({"\"+é*.png\""}), "a dropped word keeps its non-ASCII letters");
+    expect(!droppedScanWords("+*.gif " + QString(32000, 'a')), "an unreadable box has no answer");
 #endif
 
     httrackp *opt = hts_create_opt();

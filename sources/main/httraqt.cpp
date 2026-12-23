@@ -1821,6 +1821,18 @@ void HTTraQt::activatePage(int pageNum)
                 return;
             }
 
+#ifdef HTTRACK_VERSION_NUMBER
+            QString rules;
+            GetProfile("WildCardFilters", rules);
+            const QStringList dropped = droppedScanWords(rules).value_or(QStringList());
+
+            if (!dropped.isEmpty()
+                    && MessageBox::exec(this, translate(_WARNING), translate(_RULES_DROPPED) + "\n    " + dropped.join("\n    ")
+                                        + "\n\n" + translate(_START_ANYWAY), QMessageBox::Question) != QMessageBox::Yes) {
+                return;
+            }
+#endif
+
             currentTab = 4;
 
             //actions
@@ -2275,12 +2287,30 @@ void HTTraQt::gOptions(bool dialog)
         const LiveReport live = applyLiveOptions(global_opt);
         GetProfile("WildCardFilters", rules);
 
-        if (!sendChangedRules(global_opt, rulesBefore, rules)) {
+        const bool rulesSent = sendChangedRules(global_opt, rulesBefore, rules);
+
+        if (!rulesSent) {
             SetProfile("WildCardFilters", rulesBefore); // the profile must not show rules the mirror lacks
             MessageBox::exec(this, translate(_ERR), translate(_LIVE_RULES_BAD), QMessageBox::Warning);
         }
 
         QStringList report;
+
+#ifdef HTTRACK_VERSION_NUMBER
+        // only words this edit added, because the launch already named the others
+        const QStringList droppedBefore = droppedScanWords(rulesBefore).value_or(QStringList());
+        QStringList dropped;
+
+        for (const QString &w : rulesSent ? droppedScanWords(rules).value_or(QStringList()) : QStringList()) {
+            if (!droppedBefore.contains(w)) {
+                dropped << w;
+            }
+        }
+
+        if (!dropped.isEmpty()) {
+            report << translate(_RULES_DROPPED) + "\n    " + dropped.join("\n    ");
+        }
+#endif
 
         if (!live.refused.isEmpty()) {
             report << translate(_LIVE_REFUSED) + "\n    " + live.refused.join("\n    ");

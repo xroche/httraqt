@@ -9,26 +9,52 @@
 #include "includes/options.h"
 
 #ifdef HTTRACK_VERSION_NUMBER
-// Returns the words hts_winprofile_argv() makes of a profile whose only key is WildCardFilters=BOX.
-static std::optional<QStringList> winprofileWords(const QString &box)
+static QStringList takeWords(char **argv)
 {
-    QString value = box;
-    cOptions::profile_code(value);
-    const QByteArray text = ("WildCardFilters=" + value + "\r\n").toUtf8();
-    char **argv = hts_winprofile_argv(text.constData(), text.size(), nullptr);
-
-    if (argv == nullptr) { // a line too long, for example
-        return std::nullopt;
-    }
-
     QStringList words;
 
-    for (char **w = argv; *w != nullptr; w++) {
+    for (char **w = argv; w != nullptr && *w != nullptr; w++) {
         words << QString::fromUtf8(*w);
     }
 
     hts_winprofile_argv_free(argv);
     return words;
+}
+
+
+// Returns the words hts_winprofile_argv() makes of a profile whose only key is WildCardFilters=BOX,
+// and in @p dropped, if not null, the words of BOX it refused.
+static std::optional<QStringList> winprofileWords(const QString &box, QStringList *dropped = nullptr)
+{
+    QString value = box;
+    cOptions::profile_code(value);
+    const QByteArray text = ("WildCardFilters=" + value + "\r\n").toUtf8();
+    char **refused = nullptr;
+    char **argv = hts_winprofile_argv_dropped(text.constData(), text.size(), nullptr, &refused);
+
+    if (argv == nullptr) { // a line too long, for example
+        return std::nullopt;
+    }
+
+    const QStringList left = takeWords(refused);
+
+    if (dropped != nullptr) {
+        *dropped = left;
+    }
+
+    return takeWords(argv);
+}
+
+
+std::optional<QStringList> droppedScanWords(const QString &box)
+{
+    QStringList dropped;
+
+    if (!winprofileWords(box, &dropped)) {
+        return std::nullopt;
+    }
+
+    return dropped;
 }
 
 

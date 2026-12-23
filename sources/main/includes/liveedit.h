@@ -15,6 +15,9 @@
 /// Returns the scan rules the engine takes from the rule box @p box at launch, or nothing if it cannot read the box.
 /// Options, addresses and rules the engine would refuse are left out.
 std::optional<QStringList> scanRulesOf(const QString &box);
+
+/// Returns the words of the rule box @p box the engine refuses at launch, as typed, or nothing if it cannot read the box.
+std::optional<QStringList> droppedScanWords(const QString &box);
 #endif
 
 /// Replaces the running mirror's scan rules with @p rules. Returns false if the engine refuses them.
