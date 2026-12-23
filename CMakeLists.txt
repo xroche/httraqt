@@ -469,7 +469,7 @@ SET_TESTS_PROPERTIES(transfersmenu PROPERTIES ENVIRONMENT
 IF(HTTRAQT_LOGIN_BROWSER_BUILT)
     ADD_EXECUTABLE(loginbrowser_test tests/loginbrowser_test.cpp
         ${CMAKE_CURRENT_SOURCE_DIR}/sources/main/browserlogin.cpp ${BROWSERLOGIN_MOC}
-        ${CMAKE_CURRENT_SOURCE_DIR}/sources/main/loginbundle.cpp)
+        ${CMAKE_CURRENT_SOURCE_DIR}/sources/main/loginbundle.cpp ${CMAKE_CURRENT_SOURCE_DIR}/sources/main/projectfiles.cpp)
     TARGET_LINK_LIBRARIES(loginbrowser_test Qt6::WebEngineWidgets Httrack::httrack)
     ADD_TEST(NAME loginbrowser COMMAND loginbrowser_test)
 
