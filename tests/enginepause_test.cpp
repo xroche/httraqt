@@ -19,8 +19,7 @@ static void check(bool ok, const char *what)
 static void makeLock(const QString &path)
 {
     QFile f(path);
-    f.open(QIODevice::WriteOnly);
-    f.write("Pause\n");
+    check(f.open(QIODevice::WriteOnly) && f.write("Pause\n") == 6, "write the pause lock");
 }
 
 int main()
