@@ -343,6 +343,15 @@ ADD_TEST(NAME stoprequest COMMAND stoprequest_test)
 SET_TESTS_PROPERTIES(stoprequest PROPERTIES SKIP_RETURN_CODE 77)
 SET_TESTS_PROPERTIES(limitfield PROPERTIES ENVIRONMENT QT_QPA_PLATFORM=offscreen)
 
+ADD_EXECUTABLE(droppedurls_test tests/droppedurls_test.cpp ${CMAKE_CURRENT_SOURCE_DIR}/sources/main/droppedurls.cpp)
+TARGET_LINK_LIBRARIES(droppedurls_test Qt6::Gui)
+ADD_TEST(NAME droppedurls COMMAND droppedurls_test)
+SET_TESTS_PROPERTIES(droppedurls PROPERTIES ENVIRONMENT QT_QPA_PLATFORM=offscreen)
+
+ADD_EXECUTABLE(addurls_test tests/addurls_test.cpp ${CMAKE_CURRENT_SOURCE_DIR}/sources/main/addurls.cpp)
+TARGET_LINK_LIBRARIES(addurls_test Qt6::Core Httrack::httrack)
+ADD_TEST(NAME addurls COMMAND addurls_test)
+
 ADD_EXECUTABLE(cookiesjar_test tests/cookiesjar_test.cpp ${CMAKE_CURRENT_SOURCE_DIR}/sources/main/cookiesjar.cpp)
 TARGET_LINK_LIBRARIES(cookiesjar_test Qt6::Core)
 ADD_TEST(NAME cookiesjar COMMAND cookiesjar_test)
@@ -387,7 +396,7 @@ ENDIF()
 ADD_TEST(NAME optionsdialog COMMAND optionsdialog_test)
 SET(DIALOG_TEST_HOME ${CMAKE_CURRENT_BINARY_DIR}/optionsdialog-home)
 SET_TESTS_PROPERTIES(optionsdialog PROPERTIES ENVIRONMENT
-    "QT_QPA_PLATFORM=offscreen;HOME=${DIALOG_TEST_HOME};XDG_CONFIG_HOME=${DIALOG_TEST_HOME}/.config;CFFIXED_USER_HOME=${DIALOG_TEST_HOME}")
+    "QT_QPA_PLATFORM=offscreen;LC_ALL=C.UTF-8;HOME=${DIALOG_TEST_HOME};XDG_CONFIG_HOME=${DIALOG_TEST_HOME}/.config;CFFIXED_USER_HOME=${DIALOG_TEST_HOME}")
 
 IF(HTTRAQT_LOGIN_BROWSER_BUILT)
     ADD_EXECUTABLE(loginbrowser_test tests/loginbrowser_test.cpp
@@ -401,15 +410,27 @@ IF(HTTRAQT_LOGIN_BROWSER_BUILT)
     ENDIF()
 ENDIF()
 
+# Several targets list the same moc, uic and rcc outputs. Making them once, before any of those
+# targets, stops parallel builds racing to write one file, which Visual Studio reports as "Permission denied".
+ADD_CUSTOM_TARGET(httraqt_generated DEPENDS ${APP_HEADERS_MOC} ${APP_FORMS_HEADERS} ${APP_RESOURCES_RCC}
+    ${ACCEPTDIALOG_MOC} ${TRANSFERDIALOG_MOC} ${LOGDIALOG_MOC})
+SET(HTTRAQT_GENERATED_USERS ${CMAKE_PROJECT_NAME} translator_test acceptdialog_test transferrow_test
+    transferdialog_test logdialog_test optionsdialog_test)
+IF(HTTRAQT_LOGIN_BROWSER_BUILT)
+    LIST(APPEND HTTRAQT_GENERATED_USERS loginbrowser_test)
+ENDIF()
+FOREACH(user ${HTTRAQT_GENERATED_USERS})
+    ADD_DEPENDENCIES(${user} httraqt_generated)
+ENDFOREACH()
+
 ADD_TEST(NAME asprintf_result COMMAND ${CMAKE_COMMAND} -DSRC=${CMAKE_CURRENT_SOURCE_DIR} -P ${CMAKE_CURRENT_SOURCE_DIR}/tests/asprintf_result.cmake)
 
 OPTION(HTTRAQT_SCREENSHOTS "Build httraqt-shots, which captures the documentation screenshots." OFF)
 IF(HTTRAQT_SCREENSHOTS)
-    SET(SHOTS_SOURCES ${MAIN_SOURCES})
-    LIST(REMOVE_ITEM SHOTS_SOURCES ${CMAKE_CURRENT_SOURCE_DIR}/sources/main/main.cpp)
-    ADD_EXECUTABLE(httraqt-shots EXCLUDE_FROM_ALL tools/screenshots/shoot.cpp ${SHOTS_SOURCES} ${OPT_SOURCES}
+    ADD_EXECUTABLE(httraqt-shots EXCLUDE_FROM_ALL tools/screenshots/shoot.cpp ${DIALOG_TEST_SOURCES} ${OPT_SOURCES}
         ${APP_HEADERS_MOC} ${APP_FORMS_HEADERS} ${APP_RESOURCES_RCC})
     TARGET_LINK_LIBRARIES(httraqt-shots Qt6::Widgets Qt6::Network Httrack::httrack)
+    ADD_DEPENDENCIES(httraqt-shots httraqt_generated)
 
     IF(HTTRAQT_LOGIN_BROWSER_BUILT)
         TARGET_LINK_LIBRARIES(httraqt-shots Qt6::WebEngineWidgets)

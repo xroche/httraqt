@@ -27,6 +27,7 @@
 #include "includes/InsertUrlDialog.h"
 #include "includes/loginbundle.h"
 #include "includes/resourcedirs.h"
+#include "includes/droppedurls.h"
 
 #ifdef HTTRAQT_LOGIN_BROWSER_BUILT
 #include "includes/browserlogin.h"
@@ -58,6 +59,17 @@ OptionsTab::OptionsTab(QWidget *parent, Qt::WindowFlags fl)
     connect(label12, SIGNAL(clicked()), this, SLOT(onURLList()));
     connect(comboAction, SIGNAL(activated(int)), this, SLOT(showHelp()));
     connect(textEdit, SIGNAL(textChanged ()), this, SLOT(removeSpaceLines()));
+
+    // QTextEdit already takes dropped text.
+    textEdit->viewport()->installEventFilter(new UrlDropFilter(textEdit, UrlDropFilter::FilesAndLinks, [this](const QStringList & urls) {
+        QString st = textEdit->toPlainText();
+
+        if (!st.isEmpty() && !st.endsWith('\n')) {
+            st += '\n';
+        }
+
+        textEdit->setPlainText(st + urls.join('\n') + '\n');
+    }));
 
 #ifdef HTTRAQT_LOGIN_BROWSER_BUILT
     loginButton = new QPushButton(this);
