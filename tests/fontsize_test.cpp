@@ -358,6 +358,27 @@ int main(int argc, char *argv[])
         expect(app->dirView->width() >= tree || full, QString("page%1 tree").arg(i), QString("%1 < %2").arg(app->dirView->width()).arg(tree));
     }
 
+    // Going back and forth to the ready page keeps the window on the screen, and its width after the first visit.
+    int ready = 0;
+
+    for (int i = 0; i < 4; i++) {
+        showPage(app, 3, false);
+        const int width = app->frameGeometry().width();
+        expect(width <= app->screen()->availableGeometry().width(), QString("ready visit %1 width").arg(i), QString::number(width));
+        expect(i == 0 || width == ready, QString("ready visit %1 grows").arg(i), QString("%1 != %2").arg(width).arg(ready));
+        ready = width;
+        showPage(app, 0, false);
+    }
+
+    // A wide project tree must not push a full-width window past the screen.
+    app->resize(app->screen()->availableGeometry().width() - (app->frameGeometry().width() - app->width()), app->height());
+    app->move(app->screen()->availableGeometry().topLeft());
+    settle();
+    app->splitter_2->setSizes({app->splitter_2->width() / 2, app->splitter_2->width() / 2});
+    settle();
+    showPage(app, 3, false);
+    checkFits(app, "wide tree");
+
     app->initOptions();
     {
         OptionsDialog dialog(app);

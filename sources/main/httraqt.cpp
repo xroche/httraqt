@@ -567,6 +567,9 @@ HTTraQt::HTTraQt(QWidget* parent, Qt::WindowFlags flags)
     // The cap keeps the splitter from giving the buttons spare room, but must not cut a large font.
     groupButtons->setMaximumHeight(qMax(groupButtons->maximumHeight(), groupButtons->sizeHint().height()));
     pagesScroll = wrapInScrollArea(groupMain);
+    // Width the window gains or frees goes to the page, so the project tree keeps its width.
+    splitter_2->setStretchFactor(0, 0);
+    splitter_2->setStretchFactor(1, 1);
 
     timerProgressUpdate = new QTimer(this);
     timerDirRefresh =  new QTimer(this);
