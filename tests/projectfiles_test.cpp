@@ -55,6 +55,10 @@ int main()
     expect(isProjectDir(ProjectRef{base, "site"}), "hts-cache makes a project");
     expect(QDir().mkpath(base + "/old") && touch(base + "/old/linprofile.ini"), "linprofile project");
     expect(isProjectDir(ProjectRef{base, "old"}), "linprofile.ini makes a project");
+    expect(projectProfile(base + "/old") == base + "/old/linprofile.ini", "a 1.4 project uses linprofile.ini");
+    expect(QDir().mkpath(base + "/old/hts-cache") && touch(base + "/old/hts-cache/winprofile.ini"), "winprofile beside linprofile");
+    expect(projectProfile(base + "/old") == base + "/old/hts-cache/winprofile.ini", "winprofile.ini wins, as saving writes it");
+    expect(projectProfile(proj).isEmpty(), "no profile");
 
     const ProjectRef site{base, "site"};
     expect(site.whtt() == base + "/site.whtt", "whtt path");

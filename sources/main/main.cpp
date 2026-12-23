@@ -86,8 +86,9 @@ int main(int argc, char *argv[])
     app.installEventFilter(&fileOpen);
 
     // Open the project file or folder passed on the command line.
-    if (argc > 1) {
-        mainWidget->openProjectPath(QString::fromLocal8Bit(argv[1]));
+    // arguments() reads the wide command line on Windows, so non-ANSI paths survive.
+    if (app.arguments().size() > 1) {
+        mainWidget->openProjectPath(app.arguments().at(1));
     }
 
     return app.exec();

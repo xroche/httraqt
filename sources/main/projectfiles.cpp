@@ -17,6 +17,17 @@ QString ProjectRef::whtt() const
     return dir() + ".whtt";
 }
 
+QString projectProfile(const QString &dir)
+{
+    for (const char *name : {"/hts-cache/winprofile.ini", "/linprofile.ini"}) {
+        if (QFile::exists(dir + name)) {
+            return dir + name;
+        }
+    }
+
+    return QString();
+}
+
 std::optional<ProjectRef> projectFromPath(const QString &path)
 {
     if (path.isEmpty()) {

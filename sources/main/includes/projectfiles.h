@@ -22,6 +22,10 @@ struct ProjectRef {
 /// or the winprofile.ini or linprofile.ini inside one. Only a folder path must exist.
 std::optional<ProjectRef> projectFromPath(const QString &path);
 
+/// Returns the profile the project folder @p dir uses: hts-cache/winprofile.ini, which saving writes,
+/// else linprofile.ini from HTTraQt 1.4, else "" if it has neither.
+QString projectProfile(const QString &dir);
+
 /// Returns the project named by a drop of one local .whtt file or project folder, or nothing.
 std::optional<ProjectRef> droppedProject(const QList<QUrl> &urls);
 
