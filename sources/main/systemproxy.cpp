@@ -2,6 +2,7 @@
 // Copyright (C) 2026 Xavier Roche
 
 #include "includes/systemproxy.h"
+#include <QRegularExpression>
 #include <QStringList>
 
 #ifdef Q_OS_WIN
@@ -62,7 +63,10 @@ SystemProxy environmentProxy(const QString &url)
         rest = rest.mid(7);
     }
 
-    return splitPort(rest.left(rest.indexOf('/')));
+    // The authority ends at the first '/', '?' or '#' after the login.
+    const int from = rest.lastIndexOf('@') + 1;
+    const int end = rest.indexOf(QRegularExpression("[/?#]"), from);
+    return splitPort(rest.left(end));
 }
 
 SystemProxy systemProxy()

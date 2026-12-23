@@ -320,13 +320,21 @@ static void systemProxyOffer(HTTraQt *app)
     expect(offer != nullptr, "http_proxy is offered");
     expect(host->text().isEmpty() && port->text() == cOptions::prOptions["Port"].toString(), "the offer fills nothing by itself", port->text());
 
+    QComboBox *type = d.findChild<QComboBox *>("comboProxyType");
+    type->setCurrentIndex(1);
+
     if (offer) {
-        expect(offer->toolTip().contains("proxy.lan:3128"), "the offer names the proxy", offer->toolTip());
+        expect(offer->toolTip() == "Use the system proxy: proxy.lan:3128", "the offer names the proxy", offer->toolTip());
         offer->trigger();
     }
 
+    expect(type->currentIndex() == 0, "picking it sets the type to HTTP");
+
     expect(host->text() == "proxy.lan" && port->text() == "3128", "picking it fills host and port", host->text() + " " + port->text());
     expect(d.findChild<QLineEdit *>("editLogin")->text() == "u" && d.findChild<QLineEdit *>("editPass")->text() == "p@x", "and the decoded login");
+    d.findChild<QPushButton *>("buttonOk")->click();
+    expect(cOptions::prOptions["Proxy"].toString() == "u:p%40x@proxy.lan", "OK saves the proxy", cOptions::prOptions["Proxy"].toString());
+    expect(cOptions::prOptions["Port"].toString() == "3128", "OK saves the port", cOptions::prOptions["Port"].toString());
     qunsetenv("http_proxy");
 }
 
