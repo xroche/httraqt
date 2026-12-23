@@ -69,6 +69,7 @@
 #include "includes/projectfiles.h"
 #include "includes/engineinfo.h"
 #include "includes/LinkDialog.h"
+#include "includes/fitscreen.h"
 #ifdef HTTRAQT_LOGIN_BROWSER_BUILT
 #include "includes/browserlogin.h"
 #endif
@@ -103,10 +104,6 @@ int MessageBox::exec(void* p, const QString &title, const QString &text, int tic
     } else {
         msgBox->setStandardButtons(QMessageBox::Yes);
         msgBox->button(QMessageBox::Yes)->setText(translate(_OK));
-    }
-
-    if (mainWidget->programStyleSheet.length() > 0) {
-        msgBox->setStyleSheet(mainWidget->programStyleSheet);
     }
 
     ret = msgBox->exec();
@@ -391,8 +388,6 @@ void HTTraQt::launch()
     cmdOpt = cmdArgumentsOptions(m_todo);
     liveApplied = liveOptionArgs();
 
-    writeSettings(false);
-
     initSInfo();
 
     // wait time, if entered
@@ -436,26 +431,6 @@ void HTTraQt::launch()
         // -#u makes the engine wait until this time of day before it starts.
         cmdOpt += " -#u" + QString::number(intHH * 3600 + intMM * 60 + intSS);
     }
-
-    {
-        QString projectDir;
-        projectDir =  currentWorkDir + "/" + currentProject + "/";
-
-        // on efface le doit.log, pour annuler les parametres anciens et en redéfinir de nouveaux
-        // c'est ici une logique qui diffère de la version en ligne de commande
-        if (QFile::exists(projectDir + "hts-cache/new.zip") || QFile::exists(projectDir + "hts-cache/new.ndx")) {    // un cache est présent
-            QFile fl(projectDir + "hts-cache/doit.log");
-
-            if (fl.exists()) {
-                fl.remove();
-            }
-
-            if (fl.open(QFile::WriteOnly) == true) {
-                fl.close();
-            }
-        }
-    }
-
 
     termine = 0;
     termine_requested = 0;
@@ -507,11 +482,6 @@ HTTraQt::HTTraQt(QWidget* parent, Qt::WindowFlags flags)
 
     _singular = new QSharedMemory("HTTraQt", this);
 
-
-    QFont sysFont = qApp->font();
-
-    fontSize = sysFont.pointSize();
-
     mth = NULL;
 
     readGUISettings();
@@ -528,17 +498,6 @@ HTTraQt::HTTraQt(QWidget* parent, Qt::WindowFlags flags)
     mainicon->fill(Qt::transparent);
     QPainter painterIcon(mainicon);
     painterIcon.drawPixmap(25, 5, QPixmap(":/icons/pump.png"));
-    programStyleSheet = QString().asprintf("font-size: %dpt", fontSize);
-
-    if ( fontSize == -1) {
-        fontSize = sysFont.pixelSize();
-        programStyleSheet = QString().asprintf("font-size: %dpx", fontSize);
-    }
-
-    if (programStyleSheet.length() > 0) {
-        setStyleSheet(programStyleSheet);
-    }
-
     // Before the language check, whose message box blocks until it is closed.
     if (!helpUrl(helpDirs, "index.html").isLocalFile()) {
         qWarning("httraqt: no local help pages found");
@@ -551,10 +510,6 @@ HTTraQt::HTTraQt(QWidget* parent, Qt::WindowFlags flags)
     }
 
     currentTab = 0;
-
-    groupMain->setFont(sysFont);
-    groupButtons->setFont(sysFont);
-    dirView->setFont(sysFont);
 
     buttonsWidget = new buttonPanel(this);
     gridLayoutB->addWidget(buttonsWidget);
@@ -577,7 +532,12 @@ HTTraQt::HTTraQt(QWidget* parent, Qt::WindowFlags flags)
     widgets[5] = new FinalTab(this);
     gridLayoutM->addWidget(widgets[5]);
 
-    setFontForWidgets();
+    // The cap keeps the splitter from giving the buttons spare room, but must not cut a large font.
+    groupButtons->setMaximumHeight(qMax(groupButtons->maximumHeight(), groupButtons->sizeHint().height()));
+    pagesScroll = wrapInScrollArea(groupMain);
+    // Width the window gains or frees goes to the page, so the project tree keeps its width.
+    splitter_2->setStretchFactor(0, 0);
+    splitter_2->setStretchFactor(1, 1);
 
     timerProgressUpdate = new QTimer(this);
     timerDirRefresh =  new QTimer(this);
@@ -665,16 +625,6 @@ HTTraQt::HTTraQt(QWidget* parent, Qt::WindowFlags flags)
 //     qDebug() << "resize";
 // }
 
-void HTTraQt::setFontForWidgets()
-{
-    buttonsWidget->setStyleSheet(programStyleSheet);
-
-    for (int i = 0; i < 6; i++) {
-        widgets[i]->setStyleSheet(programStyleSheet);
-    }
-}
-
-
 void HTTraQt::clearStatsBuffer(void)
 {
     // SInfo.refresh
@@ -720,20 +670,9 @@ void HTTraQt::threadFinished(void)
     timerDirRefresh->stop();
 
     /* Aborted mirror or finished? */
-    {
-        QString projectDir;
-        projectDir =  currentWorkDir + "/" + currentProject + "/";
-
-        // The lock makes the next run preselect "Continue interrupted download".
-        if (mirrorEndResumable(end)) {
-            QFile fl(projectDir + "hts-cache/interrupted.lock");
-
-            if (fl.open(QFile::WriteOnly) == true) {
-                fl.close();
-            }
-        } else {
-            QFile::remove(projectDir + "hts-cache/interrupted.lock");
-        }
+    // The lock makes the next run preselect "Continue interrupted download", so losing it is only a warning.
+    if (!markInterrupted(currentProjectDir(), mirrorEndResumable(end))) {
+        qWarning() << "cannot write the interrupted.lock of" << currentProjectDir();
     }
 
     delete mth;
@@ -821,40 +760,6 @@ bool HTTraQt::checkContinue(bool msg)
     return false;
 }
 
-
-
-void HTTraQt::renameOldToNew()
-{
-    QString projectDir;
-    projectDir =  currentWorkDir + "/" + currentProject + "/";
-
-    if (QFile::exists(projectDir + "hts-cache/old.dat") && QFile::exists(projectDir + "hts-cache/old.ndx")) {
-        if (QFile::remove(projectDir + "hts-cache/new.dat") == false) {
-            MessageBox::exec(this, translate(_ERR), translate(_ERRDELETING), QMessageBox::Warning);
-        }
-
-        if ( QFile::remove(projectDir + "hts-cache/new.ndx") == false) {
-            MessageBox::exec(this, translate(_ERR), translate(_ERRDELETING), QMessageBox::Warning);
-        }
-    }
-
-    if (QFile::remove(projectDir + "hts-cache/new.lst") == false ) {
-        MessageBox::exec(this, translate(_ERR), translate(_ERRDELETING), QMessageBox::Warning);
-    }
-
-    if (QFile::exists(projectDir + "hts-cache/old.zip")) {
-        if (QFile::remove(projectDir + "hts-cache/new.zip") == false ) {
-            MessageBox::exec(this, translate(_ERR), translate(_ERRDELETING), QMessageBox::Warning);
-        }
-    }
-
-    QFile::remove(projectDir + "hts-cache/new.txt");
-    QFile::rename(projectDir + "hts-cache/old.zip", projectDir + "hts-cache/new.zip");
-    QFile::rename(projectDir + "hts-cache/old.dat", projectDir + "hts-cache/new.dat");
-    QFile::rename(projectDir + "hts-cache/old.ndx", projectDir + "hts-cache/new.ndx");
-    QFile::rename(projectDir + "hts-cache/old.lst", projectDir + "hts-cache/new.lst");
-    QFile::rename(projectDir + "hts-cache/old.txt", projectDir + "hts-cache/new.txt");
-}
 
 
 QString HTTraQt::sizeToText(long long int s)
@@ -1033,13 +938,7 @@ void HTTraQt::createActions()
 
     saveOptAsAct->setStatusTip(translate(_SAVEOPTAS));
     connect(saveOptAsAct, SIGNAL(triggered()), this, SLOT(saveOptionsAs()));
-
-    //     selectFontAct->setStatusTip(translate(_SEL_FONT));
-    //     connect(selectFontAct, SIGNAL(triggered()), this, SLOT(selectFontSize()));
-
-    // fontSizePrefAct->setStatusTip(translate(_SEL_FONT));
     langPrefAct->setStatusTip(translate(_LANGPREF));
-    //     fontPrefAct->setStatusTip(translate(_SEL_FONT));
     //     connect(langPrefAct, SIGNAL(triggered()), this, SLOT(langPreference()));
 
     //     modifyOptAct->setShortcut ( tr ( "Ctrl+M" ) );
@@ -1085,7 +984,6 @@ void HTTraQt::createActions()
     connect(aboutAct, SIGNAL(triggered()), this, SLOT(about()));
 
     aboutQtAct->setStatusTip(translate(_ABOUTQT));
-    aboutQtAct->setFont(sysFont);
     connect(aboutQtAct, SIGNAL(triggered()), this, SLOT(aboutQt()));
 }
 
@@ -1429,9 +1327,27 @@ void HTTraQt::saveOptionsAs()
         return;
     }
 
-    QSettings s(fileName, WIniFormat);
+    saveOptionsTo(fileName);
+}
 
+
+bool HTTraQt::saveOptionsTo(const QString &fileName)
+{
+    if (!prepareSettingsFile(fileName)) {
+        MessageBox::exec(this, translate(_ERR), translate(_FILE_NOT_SAVED).arg(QDir::toNativeSeparators(fileName)), QMessageBox::Warning);
+        return false;
+    }
+
+    QSettings s(fileName, WIniFormat);
     saveOptions(&s, false);
+    s.sync();
+
+    if (s.status() != QSettings::NoError) {
+        MessageBox::exec(this, translate(_ERR), translate(_FILE_NOT_SAVED).arg(QDir::toNativeSeparators(fileName)), QMessageBox::Warning);
+        return false;
+    }
+
+    return true;
 }
 
 
@@ -1549,8 +1465,6 @@ void HTTraQt::writeGUISettings(void)
     s.setValue("WorkDir", currentWorkDir);
     s.setValue("LANGUAGE", currentLang);
     s.setValue("LASTPROJ", currentProject);
-    //     s->setValue("FontSize", fontSize);
-    //     s->setValue("GUIFont", sysFont);
     // qDebug() << "writeGUISettings";
     int i = 0;
 
@@ -1566,43 +1480,32 @@ void HTTraQt::writeGUISettings(void)
 }
 
 
-void HTTraQt::writeSettings(bool global)
+bool HTTraQt::writeSettings(bool global)
 {
-    std::unique_ptr<QSettings> s;
-    QString fname;
-
-    if (global == true) {
-        s.reset(new QSettings(QSettings::UserScope, "KarboSoft", "HTTraQt"));
-        s->setValue("WorkDir", currentWorkDir);
-        s->setValue("LANGUAGE", currentLang);
-        //                 qDebug() << "writesettings global";
-    } else {
-        if (currentProject.length() == 0) {
-            return;
-        }
-
-        fname = currentWorkDir + "/" + currentProject/* + "/hts-cache"*/;
-        QDir d(fname);
-
-        if (d.exists() == false) {
-            d.mkpath((const QString) fname);
-        }
-
-        if (d.mkpath(fname + "/hts-cache") == false) {
-            qDebug() << "can not create";
-        }
-
-        fname += "/hts-cache/winprofile.ini";
-        //         qDebug() << "writesettings local" << fname;
-        s.reset(new QSettings(fname, WIniFormat));
+    if (global) {
+        QSettings s(QSettings::UserScope, "KarboSoft", "HTTraQt");
+        s.setValue("WorkDir", currentWorkDir);
+        s.setValue("LANGUAGE", currentLang);
+        saveOptions(&s, true);
+        return true;
     }
 
-    saveOptions(s.get(), global);
+    if (currentProject.isEmpty()) {
+        return true;
+    }
+
+    QDir().mkpath(currentProjectDir() + "/hts-cache");
+    return saveOptionsTo(currentProjectDir() + "/hts-cache/winprofile.ini");
 }
 
 void HTTraQt::readGUISettings()
 {
     QSettings s(QSettings::UserScope, "KarboSoft", "HTTraQt");
+#if !defined(Q_OS_WIN) && !defined(Q_OS_DARWIN)
+    // It may hold the proxy password. Windows keeps it in the registry, and macOS makes it owner-only.
+    QDir().mkpath(QFileInfo(s.fileName()).absolutePath());
+    prepareSettingsFile(s.fileName());
+#endif
     QPoint pos = s.value("pos", QPoint(200, 200)).toPoint();
     QSize size = s.value("size", QSize(840, 640)).toSize();
     resize(size);
@@ -1611,16 +1514,6 @@ void HTTraQt::readGUISettings()
     currentLang = s.value("LANGUAGE").toString();
     currentProject = s.value("LASTPROJ").toString();
     endNoticeAct->setChecked(s.value("EndNotice", false).toBool()); // off by default, because WinHTTrack binds no sound
-    sysFont = sysFont.toString();
-
-    int sz = sysFont.pointSize();
-
-    if ( sz == -1) {
-        sz = sysFont.pixelSize();
-    }
-
-    fontSize = sz;
-
     for (int i = 0; i < 8; i++) {
         QString d = s.value("LASDIR" + QString::number(i)).toString();
         QDir dr;
@@ -1658,6 +1551,8 @@ void HTTraQt::readSettings(bool global)
     if (fname.length() == 0) { // file not found, global settings
         s.reset(new QSettings(QSettings::UserScope, "KarboSoft", "HTTraQt"));
     } else {
+        // A profile saved by an older version may still be readable by others.
+        makePrivateFile(fname);
         s.reset(new QSettings(fname, WIniFormat));
     }
 
@@ -1826,6 +1721,16 @@ void HTTraQt::activatePage(int pageNum)
                 return;
             }
 
+            // The one save before a launch: nothing is copied into the project, and no engine runs, without it.
+            if (!writeSettings(false)) {
+                return;
+            }
+
+            if (!resetOptionsLog(currentProjectDir())) {
+                MessageBox::exec(this, translate(_ERR), translate(_FILE_NOT_SAVED).arg(QDir::toNativeSeparators(currentProjectDir() + "/hts-cache/doit.log")), QMessageBox::Warning);
+                return;
+            }
+
             currentTab = 4;
 
             //actions
@@ -1881,6 +1786,7 @@ void HTTraQt::activatePage(int pageNum)
     }
 
     buttonsWidget->onButtons(pageNum);
+    fitScrollArea(pagesScroll);
 }
 
 
@@ -1935,34 +1841,6 @@ void HTTraQt::showLogWindow(bool errors)
     MessageBox::exec(this, translate(_ERROR), l, QMessageBox::Warning);
 }
 
-#if 0
-void HTTraQt::createFontSizeMenu()
-{
-    fontSizeMenu = menuPreferences->addMenu(translate(_SEL_FONT));
-    fsizeGroup = new QActionGroup(this);
-    QStringList szList;
-    szList << "9" << "10" << "12" << "14" << "16" << "18" << "20";
-
-    foreach(QString entry, szList) {
-        QAction *tmpAction = new QAction(entry, fontSizePrefAct);
-        tmpAction->setCheckable(true);
-
-        fontSizeMenu->addAction(tmpAction);
-        fsizeGroup->addAction(tmpAction);
-
-        if (fontSize == entry.toInt()) {
-            tmpAction->setChecked(true);
-        }
-
-        actFSizeSelect.push_back(tmpAction);
-    }
-
-    connect(fsizeGroup, SIGNAL(triggered(QAction*)), this, SLOT(selectFontSize(QAction*)));
-}
-#endif
-
-
-
 bool HTTraQt::readLangDir()
 {
     catalogs = listCatalogs(langRoots(currentAppDir));
@@ -1986,38 +1864,6 @@ bool HTTraQt::readLangDir()
     connect(langGroup, SIGNAL(triggered(QAction*)), this, SLOT(setLang(QAction*)));
 
     return !catalogs.isEmpty();
-}
-
-
-void HTTraQt::selectFontSize(QAction* mnu)
-{
-    QString lngStr;
-
-    lngStr = mnu->text();
-    lngStr.remove(QChar('&'));
-
-    fontSize = lngStr.toInt();
-
-    mnu->setChecked(true);
-
-    int sz = sysFont.pointSize();
-
-    // for lang menu and for fontsize menu
-
-    if ( sz == -1) {
-        programStyleSheet = QString().asprintf("font-size: %dpx", fontSize);
-    } else {
-        programStyleSheet = QString().asprintf("font-size: %dpt", fontSize);
-    }
-
-
-    QString sSheet2 = QString("QMenu { %1; }").arg( programStyleSheet );
-
-    setStyleSheet(programStyleSheet);
-
-    langMenu->setStyleSheet(sSheet2);
-
-    setFontForWidgets();
 }
 
 
@@ -2087,11 +1933,9 @@ void HTTraQt::translateActions(QAction* act, int id)
 
     if (posTab > 0) {
         act->setText(str.left(posTab));
-        act->setFont(sysFont);
         act->setShortcut(QKeySequence(str.mid(posTab + 1).trimmed()));
     } else {
         act->setText(tmp);
-        act->setFont(sysFont);
     }
 }
 
@@ -2132,10 +1976,8 @@ void HTTraQt::translateActions()
     //     recentAct->setStatusTip ( tr ( "Recent file" ) );
 
     translateActions(saveOptAsAct, _SAVEOPTAS);
-    //     translateActions(selectFontAct, _SEL_FONT);
     //     saveOptAsAct->setStatusTip ( tr ( "Save options as..." ) );
     langMenu->setTitle(translate(_LANGPREF));
-    //     fontSizeMenu->setTitle(translate(_SEL_FONT));
 
     menuMirror->setTitle(translate(_MIRROR));
     // menuMirror->setStyleSheet(sSheet);

@@ -10,11 +10,6 @@
     <height>190</height>
    </rect>
   </property>
-  <property name="font">
-   <font>
-    <pointsize>8</pointsize>
-   </font>
-  </property>
   <property name="windowTitle">
    <string>Insert URL</string>
   </property>

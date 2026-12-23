@@ -132,15 +132,9 @@ void ProgressTab::resizeEvent(QResizeEvent *event)
 
 void ProgressTab::translateTab()
 {
-    setMinimumSize(410, 250);
-
     // ajust size(hight) to content
     //     progressSheet->setFixedHeight(progressSheet->document()->size().height() + progressSheet->contentsMargins().top()*2);
     //     int maxRows = 32;//parent->maxConnections;
-    if (parent->programStyleSheet.length() > 0) {
-        setStyleSheet(parent->programStyleSheet);
-    }
-
     l_process->setText(translate(_INPROGRESS) + " " + parent->currentProject);
     //     groupBox->setTitle(translate(_INFO));
     l_saved->setText(translate(_BYTESSAVED));

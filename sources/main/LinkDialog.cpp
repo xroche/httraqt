@@ -10,11 +10,14 @@
 #include <QPushButton>
 #include <QRadioButton>
 #include <iterator>
+#include <QScreen>
+#include <QStyle>
 #include <QVBoxLayout>
 #include <httrack-library.h>
 #include <htsdefines.h>
 
 #include "includes/LinkDialog.h"
+#include "includes/fitscreen.h"
 #include "includes/translator.h"
 
 QStringList LinkDialog::hostScopes(const char *question)
@@ -107,10 +110,24 @@ LinkDialog::LinkDialog(const QString &question, const QStringList &scopes, QWidg
         reject();
     });
 
+    // With a large font, two columns of rules can be wider than the screen.
+    const int margins = style()->pixelMetric(QStyle::PM_LayoutLeftMargin) + style()->pixelMetric(QStyle::PM_LayoutRightMargin);
+
+    if (box->sizeHint().width() + margins > screen()->availableGeometry().width()) {
+        for (int r = IgnoreLink; r <= MirrorBelow; r++) {
+            grid->removeWidget(group->button(r));
+            grid->addWidget(group->button(r), cell[r][0] + 4 * cell[r][1], 0);
+        }
+
+        grid->removeWidget(scopeMenu);
+        grid->addWidget(scopeMenu, 8, 0);
+    }
+
     QVBoxLayout *layout = new QVBoxLayout(this);
     layout->addWidget(link);
     layout->addWidget(box);
     layout->addWidget(buttons);
+    fitWindow(this);
 }
 
 QByteArray LinkDialog::answer() const
