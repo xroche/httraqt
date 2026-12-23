@@ -84,7 +84,6 @@ ProgressTab::ProgressTab(QWidget *parent, Qt::WindowFlags fl)
     installEventFilter(drop);
     setAcceptDrops(true);
 
-
     QPalette* palette1 = new QPalette();
     palette1->setColor(QPalette::ButtonText, Qt::red);
 

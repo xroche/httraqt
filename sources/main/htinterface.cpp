@@ -113,8 +113,6 @@ void __cdecl htinfo_mirror_info(char *c)
 }
 
 
-
-
 // This hook only shows the start countdown.
 int __cdecl wrapper_loop(t_hts_callbackarg* carg, httrackp *opt, lien_back* back, int back_max, int back_index, int lien_tot,  int lien_ntot, int stat_time, hts_stat_struct* stats)
 {
@@ -197,10 +195,7 @@ void pollEngine()
 }
 
 
-
-
-
-#ifdef HTTRAQT_HAVE_RELOGIN
+#ifdef HTTRAQT_LOGIN_BROWSER_BUILT
 // Crawl thread: pauses for a login wall on a bundle's host, once per bundle, and hands it to the GUI.
 static hts_challenge_action __cdecl wrapper_challenge(t_hts_callbackarg *carg, httrackp *opt,
         const hts_challenge *c)
@@ -238,7 +233,7 @@ void httraq_main()
         CHAIN_FUNCTION(mainWidget->global_opt, query2, wrapper_query2, NULL);
         CHAIN_FUNCTION(mainWidget->global_opt, query3, wrapper_query3, NULL);
         CHAIN_FUNCTION(mainWidget->global_opt, loop,  wrapper_loop, NULL);
-#ifdef HTTRAQT_HAVE_RELOGIN
+#ifdef HTTRAQT_LOGIN_BROWSER_BUILT
 
         if (mainWidget->reloginOn) {
             CHAIN_FUNCTION(mainWidget->global_opt, challenge, wrapper_challenge, NULL);

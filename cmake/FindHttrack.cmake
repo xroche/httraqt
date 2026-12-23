@@ -55,21 +55,34 @@ MESSAGE("httrack header directory found: " ${HTTRACK_INCLUDES_DIR})
 
 # HTTraQt follows httrack master: refuse an older engine here rather than with compile errors.
 INCLUDE(CheckCXXSourceCompiles)
+INCLUDE(CMakePushCheckState)
 UNSET(HTTRAQT_ENGINE_RECENT CACHE)
+CMAKE_PUSH_CHECK_STATE(RESET)
 SET(CMAKE_REQUIRED_INCLUDES ${HTTRACK_INCLUDES_DIR})
 SET(CMAKE_REQUIRED_LIBRARIES Httrack::httrack)
 CHECK_CXX_SOURCE_COMPILES("
 #include <httrack-library.h>
+#include <htsdefines.h>
 #ifndef HTTRACK_VERSION_NUMBER
 #error no HTTRACK_VERSION_NUMBER
 #endif
-int main() { int argc = 0; char **argv = hts_winprofile_argv(\"\", 0, &argc); hts_winprofile_argv_free(argv); return argc; }
+int main() {
+    int argc = 0;
+    char **argv = hts_winprofile_argv(\"\", 0, &argc);
+    hts_winprofile_argv_free(argv);
+    hts_challenge c; c.bundle = 0; c.login = 0; c.hits_login = HTS_FALSE; c.target = 0; c.bundle_url = 0; (void) c;
+    hts_bundle_args a; a.login = 0; a.name = 0; a.flags = HTS_PASTE_MERGE | HTS_PASTE_KEEP_EMPTY;
+    hts_paste_result r; r.note[0] = 0;
+    t_hts_htmlcheck_challenge f = 0; (void) f;
+    unsigned int done = 0;
+    return hts_bundle_write(&a, &r) && hts_reload_bundles(0) == HTS_LIVE_OK && hts_reload_status(0, &done, 0, 0) ? 0 : 1;
+}
 " HTTRAQT_ENGINE_RECENT)
-UNSET(CMAKE_REQUIRED_INCLUDES)
-UNSET(CMAKE_REQUIRED_LIBRARIES)
+CMAKE_POP_CHECK_STATE()
 IF(NOT HTTRAQT_ENGINE_RECENT)
-    MESSAGE(FATAL_ERROR "This libhttrack (${HTTRACK_INCLUDES_DIR}) is too old: HTTraQt needs httrack master, "
-        "newer than 3.52.0. Build it from https://github.com/xroche/httrack and set PKG_CONFIG_PATH.")
+    MESSAGE(FATAL_ERROR "This libhttrack (${HTTRACK_INCLUDES_DIR}) is too old: HTTraQt needs httrack master "
+        "(no release has these calls yet). Build it from https://github.com/xroche/httrack and set PKG_CONFIG_PATH, "
+        "or delete CMakeCache.txt if this build folder found an older libhttrack before.")
 ENDIF()
 
 SET(HTTRAQT_HTTRACK_FOUND 1)

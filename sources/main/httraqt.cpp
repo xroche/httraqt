@@ -69,7 +69,7 @@
 #include "includes/projectfiles.h"
 #include "includes/engineinfo.h"
 #include "includes/LinkDialog.h"
-#ifdef HTTRAQT_HAVE_RELOGIN
+#ifdef HTTRAQT_LOGIN_BROWSER_BUILT
 #include "includes/browserlogin.h"
 #endif
 
@@ -173,7 +173,6 @@ void HTTraQt::holdLogin(const LoginBundle &login)
 
 void HTTraQt::writeLoginBundles()
 {
-#ifdef HTTRAQT_HAVE_BUNDLES
 
     if (heldLogins.isEmpty()) {
         return;
@@ -212,21 +211,16 @@ void HTTraQt::writeLoginBundles()
         MessageBox::exec(this, translate(_WARNING), translate(_LOGIN_NOT_SAVED) + " " + e, QMessageBox::Warning);
     }
 
-#endif
 }
 
 
 void HTTraQt::updateBundleDir()
 {
-#ifdef HTTRAQT_HAVE_BUNDLES
     bundleDir = loginBundleDir(currentProjectDir());
-#else
-    bundleDir.clear();
-#endif
 }
 
 
-#ifdef HTTRAQT_HAVE_RELOGIN
+#ifdef HTTRAQT_LOGIN_BROWSER_BUILT
 bool HTTraQt::postRelogin(const ReloginRequest &request)
 {
     if (!reloginQueue.post(request)) {
@@ -387,7 +381,7 @@ void HTTraQt::launch()
     writeLoginBundles();
     updateBundleDir();
     reloginQueue.open();
-#ifdef HTTRAQT_HAVE_RELOGIN
+#ifdef HTTRAQT_LOGIN_BROWSER_BUILT
     reloginOn = !bundleDir.isEmpty() && hts_has_feature("challenge-hook") && hts_has_feature("live-login")
                 && hts_has_feature("bundle-login") && hts_has_feature("challenge-target");
 #endif

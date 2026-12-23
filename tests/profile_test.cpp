@@ -892,7 +892,6 @@ static void testEngineArgs(cOptions &o)
     expect(engineArgs(o, 0).join('|').contains("|-%F||"), "no footer", engineArgs(o, 0).join('|'));
 }
 
-
 static void testGetProfile(cOptions &o)
 {
     o.initOptions();

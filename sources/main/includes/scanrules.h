@@ -29,7 +29,6 @@ bool rulesForKeywords(int type, bool accept, const QString &field, QStringList &
 QString addRules(const QString &box, const QStringList &rules);
 
 /// Returns the first word of @p field the engine command line would refuse, cut to 200 characters, or "".
-/// With an engine older than hts_check_option(), it refuses nothing.
 QString refusedLaunchWord(const QString &field);
 
 #endif

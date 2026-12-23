@@ -43,7 +43,6 @@ static void testFillStatsRow()
     expect(row.name == longName.left(16) + "..." + longName.right(16), "a long name keeps its first and last 16 characters");
 }
 
-
 static hts_transfer transfer(int slot, hts_transfer_state state, bool current = false, int statuscode = 0)
 {
     hts_transfer t;
@@ -152,7 +151,6 @@ static void testTransferDisplayOrder()
 
     expect(same, "rows of one rank keep the engine order");
 }
-
 
 int main()
 {

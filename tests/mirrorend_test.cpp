@@ -23,12 +23,6 @@ static void expect(bool ok, const char *what)
     }
 }
 
-// Returns the engine's verdict on @p opt.
-static MirrorEnd verdict(httrackp *opt)
-{
-    return readMirrorEnd(opt);
-}
-
 static int stopAfterTwoFiles(t_hts_callbackarg *, httrackp *opt, lien_back *, int, int, int, int, int, hts_stat_struct *stats)
 {
     if (stats != NULL && stats->stat_files >= 2) {
@@ -58,7 +52,7 @@ static MirrorEnd runMirror(const std::string &url, const QString &out, const cha
     const char *argv[] = {"mirrorend_test", url.c_str(), "-O", path.c_str(), "-q", "-Q", "-c1", extra, NULL};
     (void) hts_main2(extra != NULL ? 8 : 7, (char **) argv, opt);
 
-    const MirrorEnd end = verdict(opt);
+    const MirrorEnd end = readMirrorEnd(opt);
     hts_free_opt(opt);
     return end;
 }
@@ -106,10 +100,10 @@ int main()
 
     const std::string url = QUrl::fromLocalFile(site + "/p0.html").toString().toStdString();
 
-    expect(verdict(NULL) == MirrorEnd::Failed, "a NULL opt does not read as failed");
+    expect(readMirrorEnd(NULL) == MirrorEnd::Failed, "a NULL opt does not read as failed");
 
     httrackp *fresh = hts_create_opt();
-    expect(verdict(fresh) == MirrorEnd::Failed, "an opt that never ran a mirror does not read as failed");
+    expect(readMirrorEnd(fresh) == MirrorEnd::Failed, "an opt that never ran a mirror does not read as failed");
     hts_free_opt(fresh);
 
     expect(runMirror(url, dir.filePath("full"), NULL, NULL) == MirrorEnd::Complete, "a mirror that ran to the end does not read as complete");

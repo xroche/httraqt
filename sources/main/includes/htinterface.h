@@ -90,7 +90,6 @@ const char* __cdecl wrapper_query3(t_hts_callbackarg* carg, httrackp *opt, const
 /// Call it on the GUI thread with mainWidget->mutex held.
 void pollEngine();
 
-
 typedef struct {
     //     int ask_refresh;
     int refresh;
