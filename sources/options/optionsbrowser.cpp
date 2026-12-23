@@ -35,6 +35,9 @@ optionsBrowser::optionsBrowser(QWidget* parent, Qt::WindowFlags fl)
     setupUi(this);
 
     this->parent = static_cast<OptionsDialog*>(parent);
+    // Four lines are enough, and its default height would make the page scroll on a 768 px screen.
+    QPlainTextEdit *headers = browserForm::editOtherHeaders;
+    headers->setMaximumHeight(4 * headers->fontMetrics().lineSpacing() + 2 * (headers->frameWidth() + qRound(headers->document()->documentMargin())));
 
     // s. http://www.useragentstring.com/pages/useragentstring.php
     //     QStringList brws_list[6];

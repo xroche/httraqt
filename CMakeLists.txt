@@ -293,6 +293,7 @@ ADD_TEST(NAME acceptrows COMMAND acceptrows_test)
 
 QT6_WRAP_CPP(ACCEPTDIALOG_MOC ${CMAKE_CURRENT_SOURCE_DIR}/sources/options/includes/AcceptDialog.h)
 ADD_EXECUTABLE(acceptdialog_test tests/acceptdialog_test.cpp ${CMAKE_CURRENT_SOURCE_DIR}/sources/options/AcceptDialog.cpp ${ACCEPTDIALOG_MOC}
+    ${CMAKE_CURRENT_SOURCE_DIR}/sources/main/fitscreen.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/sources/main/acceptrows.cpp ${CMAKE_CURRENT_SOURCE_DIR}/sources/main/translator.cpp ${CMAKE_CURRENT_SOURCE_DIR}/sources/main/catalogs.cpp ${APP_FORMS_HEADERS})
 TARGET_LINK_LIBRARIES(acceptdialog_test Qt6::Widgets Httrack::httrack)
 ADD_TEST(NAME acceptdialog COMMAND acceptdialog_test)
@@ -318,7 +319,8 @@ SET_TESTS_PROPERTIES(logdialog PROPERTIES ENVIRONMENT QT_QPA_PLATFORM=offscreen)
 
 QT6_WRAP_CPP(LINKDIALOG_MOC ${CMAKE_CURRENT_SOURCE_DIR}/sources/main/includes/LinkDialog.h)
 ADD_EXECUTABLE(linkdialog_test tests/linkdialog_test.cpp ${CMAKE_CURRENT_SOURCE_DIR}/sources/main/LinkDialog.cpp ${LINKDIALOG_MOC}
-    ${CMAKE_CURRENT_SOURCE_DIR}/sources/main/translator.cpp ${CMAKE_CURRENT_SOURCE_DIR}/sources/main/catalogs.cpp ${APP_FORMS_HEADERS})
+    ${CMAKE_CURRENT_SOURCE_DIR}/sources/main/translator.cpp ${CMAKE_CURRENT_SOURCE_DIR}/sources/main/catalogs.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/sources/main/fitscreen.cpp ${APP_FORMS_HEADERS})
 TARGET_LINK_LIBRARIES(linkdialog_test Qt6::Widgets Httrack::httrack)
 ADD_TEST(NAME linkdialog COMMAND linkdialog_test)
 SET_TESTS_PROPERTIES(linkdialog PROPERTIES ENVIRONMENT QT_QPA_PLATFORM=offscreen)
@@ -449,6 +451,26 @@ SET(END_TEST_HOME ${CMAKE_CURRENT_BINARY_DIR}/endpage-home)
 SET_TESTS_PROPERTIES(endpage PROPERTIES ENVIRONMENT
     "QT_QPA_PLATFORM=offscreen;HOME=${END_TEST_HOME};XDG_CONFIG_HOME=${END_TEST_HOME}/.config;CFFIXED_USER_HOME=${END_TEST_HOME}")
 
+ADD_EXECUTABLE(fontsize_test tests/fontsize_test.cpp ${DIALOG_TEST_SOURCES} ${OPT_SOURCES}
+    ${APP_HEADERS_MOC} ${APP_FORMS_HEADERS} ${APP_RESOURCES_RCC})
+TARGET_LINK_LIBRARIES(fontsize_test Qt6::Widgets Qt6::Network Httrack::httrack)
+IF(HTTRAQT_LOGIN_BROWSER_BUILT)
+    TARGET_LINK_LIBRARIES(fontsize_test Qt6::WebEngineWidgets)
+ENDIF()
+ADD_TEST(NAME fontsize COMMAND fontsize_test)
+ADD_TEST(NAME fontsize_de COMMAND fontsize_test Deutsch)
+FOREACH(test fontsize fontsize_de)
+    SET(FONT_TEST_HOME ${CMAKE_CURRENT_BINARY_DIR}/${test}-home)
+    # Qt splits the platform argument at each colon, so a Windows drive letter cannot be in it.
+    SET(FONT_TEST_ENV "QT_QPA_PLATFORM=offscreen:configfile=screen768.json;QT_FORCE_STDERR_LOGGING=1;LC_ALL=C.UTF-8;HOME=${FONT_TEST_HOME};XDG_CONFIG_HOME=${FONT_TEST_HOME}/.config;CFFIXED_USER_HOME=${FONT_TEST_HOME}")
+    IF(WIN32)
+        # Without a font folder, the offscreen platform on Windows draws every letter as a square box.
+        FILE(TO_CMAKE_PATH "$ENV{SystemRoot}/Fonts" FONT_TEST_FONTS)
+        LIST(APPEND FONT_TEST_ENV "QT_QPA_FONTDIR=${FONT_TEST_FONTS}")
+    ENDIF()
+    SET_TESTS_PROPERTIES(${test} PROPERTIES WORKING_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}/tests ENVIRONMENT "${FONT_TEST_ENV}")
+ENDFOREACH()
+
 ADD_EXECUTABLE(transfersmenu_test tests/transfersmenu_test.cpp ${DIALOG_TEST_SOURCES} ${OPT_SOURCES}
     ${APP_HEADERS_MOC} ${APP_FORMS_HEADERS} ${APP_RESOURCES_RCC})
 TARGET_LINK_LIBRARIES(transfersmenu_test Qt6::Widgets Qt6::Network Httrack::httrack)
@@ -491,7 +513,7 @@ ADD_CUSTOM_TARGET(httraqt_generated DEPENDS ${APP_HEADERS_MOC} ${APP_FORMS_HEADE
     ${ACCEPTDIALOG_MOC} ${TRANSFERDIALOG_MOC} ${LOGDIALOG_MOC} ${LINKDIALOG_MOC})
 SET(HTTRAQT_GENERATED_USERS ${CMAKE_PROJECT_NAME} translator_test acceptdialog_test transferrow_test
     transferdialog_test logdialog_test linkdialog_test optionsdialog_test closewindow_test linkwizard_test endpage_test transfersmenu_test
-    endnotice_test)
+    endnotice_test fontsize_test)
 IF(HTTRAQT_LOGIN_BROWSER_BUILT)
     LIST(APPEND HTTRAQT_GENERATED_USERS loginbrowser_test)
 ENDIF()
