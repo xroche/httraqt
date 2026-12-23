@@ -314,6 +314,7 @@ ADD_TEST(NAME acceptrows COMMAND acceptrows_test)
 
 QT6_WRAP_CPP(ACCEPTDIALOG_MOC ${CMAKE_CURRENT_SOURCE_DIR}/sources/options/includes/AcceptDialog.h)
 ADD_EXECUTABLE(acceptdialog_test tests/acceptdialog_test.cpp ${CMAKE_CURRENT_SOURCE_DIR}/sources/options/AcceptDialog.cpp ${ACCEPTDIALOG_MOC}
+    ${CMAKE_CURRENT_SOURCE_DIR}/sources/main/fitscreen.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/sources/main/acceptrows.cpp ${CMAKE_CURRENT_SOURCE_DIR}/sources/main/translator.cpp ${CMAKE_CURRENT_SOURCE_DIR}/sources/main/catalogs.cpp ${APP_FORMS_HEADERS})
 TARGET_LINK_LIBRARIES(acceptdialog_test Qt6::Widgets Httrack::httrack)
 ADD_TEST(NAME acceptdialog COMMAND acceptdialog_test)
@@ -339,7 +340,8 @@ SET_TESTS_PROPERTIES(logdialog PROPERTIES ENVIRONMENT QT_QPA_PLATFORM=offscreen)
 
 QT6_WRAP_CPP(LINKDIALOG_MOC ${CMAKE_CURRENT_SOURCE_DIR}/sources/main/includes/LinkDialog.h)
 ADD_EXECUTABLE(linkdialog_test tests/linkdialog_test.cpp ${CMAKE_CURRENT_SOURCE_DIR}/sources/main/LinkDialog.cpp ${LINKDIALOG_MOC}
-    ${CMAKE_CURRENT_SOURCE_DIR}/sources/main/translator.cpp ${CMAKE_CURRENT_SOURCE_DIR}/sources/main/catalogs.cpp ${APP_FORMS_HEADERS})
+    ${CMAKE_CURRENT_SOURCE_DIR}/sources/main/translator.cpp ${CMAKE_CURRENT_SOURCE_DIR}/sources/main/catalogs.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/sources/main/fitscreen.cpp ${APP_FORMS_HEADERS})
 TARGET_LINK_LIBRARIES(linkdialog_test Qt6::Widgets Httrack::httrack)
 ADD_TEST(NAME linkdialog COMMAND linkdialog_test)
 SET_TESTS_PROPERTIES(linkdialog PROPERTIES ENVIRONMENT QT_QPA_PLATFORM=offscreen)
@@ -450,8 +452,9 @@ ADD_TEST(NAME fontsize COMMAND fontsize_test)
 ADD_TEST(NAME fontsize_de COMMAND fontsize_test Deutsch)
 FOREACH(test fontsize fontsize_de)
     SET(FONT_TEST_HOME ${CMAKE_CURRENT_BINARY_DIR}/${test}-home)
-    SET_TESTS_PROPERTIES(${test} PROPERTIES ENVIRONMENT
-        "QT_QPA_PLATFORM=offscreen:configfile=${CMAKE_CURRENT_SOURCE_DIR}/tests/screen768.json;LC_ALL=C.UTF-8;HOME=${FONT_TEST_HOME};XDG_CONFIG_HOME=${FONT_TEST_HOME}/.config;CFFIXED_USER_HOME=${FONT_TEST_HOME}")
+    # Qt splits the platform argument at each colon, so a Windows drive letter cannot be in it.
+    SET_TESTS_PROPERTIES(${test} PROPERTIES WORKING_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}/tests ENVIRONMENT
+        "QT_QPA_PLATFORM=offscreen:configfile=screen768.json;LC_ALL=C.UTF-8;HOME=${FONT_TEST_HOME};XDG_CONFIG_HOME=${FONT_TEST_HOME}/.config;CFFIXED_USER_HOME=${FONT_TEST_HOME}")
 ENDFOREACH()
 
 ADD_EXECUTABLE(transfersmenu_test tests/transfersmenu_test.cpp ${DIALOG_TEST_SOURCES} ${OPT_SOURCES}

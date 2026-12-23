@@ -47,11 +47,14 @@ QScrollArea *wrapInScrollArea(QWidget *content)
     return area;
 }
 
-void fitScrollArea(QScrollArea *area, const QSize &avail)
+// Grows @p area and its window to fit the content, but keeps the window within @p avail.
+static void fitScrollArea(QScrollArea *area, const QSize &avail)
 {
     QWidget *content = area->widget();
     QWidget *top = area->window();
     const int frame = 2 * area->frameWidth();
+    // A page shown just before must count in the content's minimum.
+    settleLayout(top);
     // Like the layout's own minimum, but without measuring wrapped text at the narrowest width.
     const QSizePolicy policy = content->sizePolicy();
     QSize need = content->minimumSizeHint();
@@ -91,7 +94,28 @@ void fitScrollArea(QScrollArea *area, const QSize &avail)
     // Keep a width the user chose, even past the screen, but never let the height leave it.
     const QSize min = top->minimumSizeHint();
     const int width = start.width() >= min.width() ? start.width() : qMin(min.width(), avail.width());
-    top->resize(width, qMin(qMax(start.height(), min.height()), avail.height()));
+    int height = qMax(start.height(), min.height());
+
+    // Wrapped text outside the area needs more height when the width is less than its own.
+    if (top->hasHeightForWidth()) {
+        height = qMax(height, top->heightForWidth(width));
+    }
+
+    top->resize(width, qMin(height, avail.height()));
+    area->setProperty("fittedMinimum", content->minimumSizeHint());
+}
+
+// Grows @p top to its minimum, with the height its wrapped text needs, but keeps it within @p avail.
+static void fitWindow(QWidget *top, const QSize &avail)
+{
+    top->layout()->activate();
+    QSize s = top->size().expandedTo(top->minimumSizeHint());
+
+    if (top->hasHeightForWidth()) {
+        s.setHeight(qMax(s.height(), top->heightForWidth(s.width())));
+    }
+
+    top->resize(s.boundedTo(avail));
 }
 
 // A window that grew must not push its buttons off the screen.
@@ -123,8 +147,45 @@ static void whenShown(QWidget *top, QObject *context, const std::function<void()
     }
 }
 
+// Fits the area again when text set after the fit changes what its content needs.
+class RefitOnChange : public QObject
+{
+    public:
+        explicit RefitOnChange(QScrollArea *area) : QObject(area), area(area)
+        {
+            area->widget()->installEventFilter(this);
+        }
+
+    protected:
+        bool eventFilter(QObject *watched, QEvent *event) override
+        {
+            if (event->type() == QEvent::LayoutRequest && watched == area->widget() && !pending) {
+                pending = true;
+                QTimer::singleShot(0, this, [this]() {
+                    pending = false;
+                    QWidget *top = area->window();
+
+                    if (top->isVisible() && area->widget()->minimumSizeHint() != area->property("fittedMinimum").toSize()) {
+                        fitScrollArea(area, availableFor(top));
+                        keepOnScreen(top);
+                    }
+                });
+            }
+
+            return false;
+        }
+
+    private:
+        QScrollArea *area;
+        bool pending = false;
+};
+
 void fitScrollArea(QScrollArea *area)
 {
+    if (area->findChild<QObject *>("refitOnChange", Qt::FindDirectChildrenOnly) == nullptr) {
+        (new RefitOnChange(area))->setObjectName("refitOnChange");
+    }
+
     whenShown(area->window(), area, [area]() {
         fitScrollArea(area, availableFor(area->window()));
     });
@@ -135,20 +196,4 @@ void fitWindow(QWidget *top)
     whenShown(top, top, [top]() {
         fitWindow(top, availableFor(top));
     });
-}
-
-void fitWindow(QWidget *top, const QSize &avail)
-{
-    top->layout()->activate();
-    QSize s = top->size().expandedTo(top->sizeHint());
-
-    if (top->hasHeightForWidth()) {
-        while (top->heightForWidth(s.width()) > avail.height() && s.width() < avail.width()) {
-            s.setWidth(qMin(avail.width(), s.width() * 5 / 4));
-        }
-
-        s.setHeight(qMax(s.height(), top->heightForWidth(s.width())));
-    }
-
-    top->resize(s.boundedTo(avail));
 }

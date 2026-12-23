@@ -169,8 +169,6 @@ QString OptionsTab::getAndTestUrlString(const QString st)
 
 void OptionsTab::translateTab()
 {
-    setMinimumSize(410, 250);
-
     // ajust size(hight) to content
     textEdit->setFixedHeight(textEdit->document()->size().height() + textEdit->contentsMargins().top() * 2);
 

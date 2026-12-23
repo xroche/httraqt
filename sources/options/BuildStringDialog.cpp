@@ -56,7 +56,21 @@ void BuildStringDialog::initTextPoints()
 {
     QString st;
     label->setText(translate(_Q2));
-    label_2->setText(translate(_Q3));
+    // A long mirror path must not make the dialog wider than the help above it.
+    const QString text = translate(_Q3);
+    const int tab = text.lastIndexOf('\t') + 1;
+    label_2->setText(text.left(tab));
+    label->setWordWrap(false);
+    const int room = qMax(label->sizeHint().width(), label_2->sizeHint().width());
+    label->setWordWrap(true);
+    label_2->setText(text);
+    const int over = label_2->sizeHint().width() - room;
+
+    if (over > 0) {
+        const QString path = text.mid(tab);
+        const QFontMetrics fm(label_2->font());
+        label_2->setText(text.left(tab) + fm.elidedText(path, Qt::ElideMiddle, fm.horizontalAdvance(path) - over));
+    }
 
     parent->GetProfile("BuildString", st);
     lineEdit->setText(st);

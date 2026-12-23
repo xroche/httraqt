@@ -59,8 +59,6 @@ void ConfirmTab::resizeEvent(QResizeEvent *event)
 
 void ConfirmTab::translateTab()
 {
-    setMinimumSize(410, 250);
-
     radioStart->setText(translate(_ADJ));
     label05->setText(translate(_TR_SHED));
     radioSave->setText(translate(_SAV_SETTINGS));

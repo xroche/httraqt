@@ -48,8 +48,6 @@ NewProjTab::NewProjTab(QWidget* parent, Qt::WindowFlags fl)
 
 void NewProjTab::translateTab(void)
 {
-    setMinimumSize(410, 250);
-
     label01->setText(translate(_PROJNAME));
     label02->setText(translate(_PROJCAT));
     label04->setText(translate(_BASEPATH));

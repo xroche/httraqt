@@ -44,8 +44,6 @@ void FinalTab::resizeEvent(QResizeEvent *event)
 
 void FinalTab::translateTab(void)
 {
-    setMinimumSize(410, 250);
-
     label3->setText(translate(_VIEWLOG));
     label4->setText(translate(_BROWSEWEBSITE));
 

@@ -44,7 +44,6 @@ void StartTab::resizeEvent(QResizeEvent *event)
 
 void StartTab::translateTab()
 {
-    setMinimumSize(410, 250);
     QString v;
 
     label01->setText(translate(_WELCOME));

@@ -17,6 +17,7 @@
 #include <htsdefines.h>
 
 #include "includes/LinkDialog.h"
+#include "includes/fitscreen.h"
 #include "includes/translator.h"
 
 QStringList LinkDialog::hostScopes(const char *question)
@@ -135,6 +136,7 @@ LinkDialog::LinkDialog(const QString &question, const QStringList &scopes, QWidg
     layout->addWidget(link);
     layout->addWidget(box);
     layout->addWidget(buttons);
+    fitWindow(this);
 }
 
 QByteArray LinkDialog::answer() const
