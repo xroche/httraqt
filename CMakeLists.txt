@@ -373,6 +373,10 @@ ADD_EXECUTABLE(resourcedirs_test tests/resourcedirs_test.cpp ${CMAKE_CURRENT_SOU
 TARGET_LINK_LIBRARIES(resourcedirs_test Qt6::Core)
 ADD_TEST(NAME resourcedirs COMMAND resourcedirs_test)
 
+ADD_EXECUTABLE(projectfiles_test tests/projectfiles_test.cpp ${CMAKE_CURRENT_SOURCE_DIR}/sources/main/projectfiles.cpp)
+TARGET_LINK_LIBRARIES(projectfiles_test Qt6::Core)
+ADD_TEST(NAME projectfiles COMMAND projectfiles_test)
+
 ADD_EXECUTABLE(loginbundle_test tests/loginbundle_test.cpp ${CMAKE_CURRENT_SOURCE_DIR}/sources/main/loginbundle.cpp)
 TARGET_LINK_LIBRARIES(loginbundle_test Qt6::Network Httrack::httrack)
 ADD_TEST(NAME loginbundle COMMAND loginbundle_test)

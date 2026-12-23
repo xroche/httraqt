@@ -60,6 +60,11 @@ int main(int argc, char *argv[])
 
     mainWidget->show();
 
+    // Open the project file or folder passed on the command line.
+    if (argc > 1) {
+        mainWidget->openProjectPath(QString::fromLocal8Bit(argv[1]));
+    }
+
     return app.exec();
 }
 
