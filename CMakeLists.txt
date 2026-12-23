@@ -298,7 +298,7 @@ ADD_EXECUTABLE(translator_test tests/translator_test.cpp ${CMAKE_CURRENT_SOURCE_
 TARGET_LINK_LIBRARIES(translator_test Qt6::Widgets Httrack::httrack)
 ADD_TEST(NAME translator COMMAND translator_test)
 
-ADD_EXECUTABLE(limitfield_test tests/limitfield_test.cpp ${CMAKE_CURRENT_SOURCE_DIR}/sources/options/limitfield.cpp)
+ADD_EXECUTABLE(limitfield_test tests/limitfield_test.cpp ${CMAKE_CURRENT_SOURCE_DIR}/sources/options/limitfield.cpp ${APP_FORMS_HEADERS})
 TARGET_LINK_LIBRARIES(limitfield_test Qt6::Widgets Httrack::httrack)
 ADD_TEST(NAME limitfield COMMAND limitfield_test)
 
@@ -369,6 +369,9 @@ ADD_TEST(NAME resourcedirs COMMAND resourcedirs_test)
 ADD_EXECUTABLE(projectfiles_test tests/projectfiles_test.cpp ${CMAKE_CURRENT_SOURCE_DIR}/sources/main/projectfiles.cpp)
 TARGET_LINK_LIBRARIES(projectfiles_test Qt6::Core)
 ADD_TEST(NAME projectfiles COMMAND projectfiles_test)
+ADD_EXECUTABLE(engineinfo_test tests/engineinfo_test.cpp ${CMAKE_CURRENT_SOURCE_DIR}/sources/main/engineinfo.cpp)
+TARGET_LINK_LIBRARIES(engineinfo_test Qt6::Core Httrack::httrack)
+ADD_TEST(NAME engineinfo COMMAND engineinfo_test)
 
 ADD_EXECUTABLE(loginbundle_test tests/loginbundle_test.cpp ${CMAKE_CURRENT_SOURCE_DIR}/sources/main/loginbundle.cpp)
 TARGET_LINK_LIBRARIES(loginbundle_test Qt6::Network Httrack::httrack)

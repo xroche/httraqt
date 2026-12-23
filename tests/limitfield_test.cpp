@@ -8,6 +8,11 @@
 #include "limitfield.h"
 #include "onewordfield.h"
 #include "textlines.h"
+#include "ui_OptionsFlow.h"
+#include "ui_OptionsLimits.h"
+#include <httrack-library.h>
+#include <htsglobal.h>
+#include <htsopt.h>
 
 static int failures = 0;
 
@@ -73,6 +78,63 @@ int main(int argc, char **argv)
         std::printf("FAIL: headers box shows \"%s\"\n", qPrintable(headers.toPlainText()));
         failures++;
     }
+
+    // An engine default shows in grey while the field is empty, and writes nothing.
+    const struct {
+        double value;
+        const char *text;
+    } cues[] = {{9999, "9999"}, {12345678, "12345678"}, {1.0 / 3, "0.3333333"}, {1e10, "10000000000"}};
+
+    for (const auto &c : cues) {
+        if (defaultCueText(c.value) != c.text) {
+            std::printf("FAIL: default %.17g shown as \"%s\", expected \"%s\"\n", c.value, qPrintable(defaultCueText(c.value)), c.text);
+            failures++;
+        }
+    }
+
+    httrackp *const defaults = hts_create_opt();
+    defaults->depth = 11;
+    defaults->extdepth = 12;
+    defaults->maxrate = 2.5 * 1048576;
+    defaults->maxconn = 1.5f;
+    defaults->maxlink = 13;
+    defaults->timeout = 14;
+    defaults->retry = 15;
+    defaults->max_retry_after = 16;
+
+    QWidget limitsPage;
+    Ui::limitsForm limits;
+    limits.setupUi(&limitsPage);
+    limits.comboMaxDep->setEditText("2");
+    setLimitsCues(limits, *defaults);
+    QWidget flowPage;
+    Ui::flowForm flow;
+    flow.setupUi(&flowPage);
+    setFlowCues(flow, *defaults);
+
+    const struct {
+        QLineEdit *field;
+        const char *cue;
+    } fields[] = {{limits.comboMaxDep->lineEdit(), "11"}, {limits.comboMaxExtDep->lineEdit(), "12"},
+        {limits.comboMaxTransf->lineEdit(), "2.5"}, {limits.comboMaxConn->lineEdit(), "1.5"},
+        {limits.comboMaxLinks->lineEdit(), "13"},
+        {flow.labelTimeout->lineEdit(), "14"}, {flow.labelRetries->lineEdit(), "15"}, {flow.editMaxRetryAfter, "16"}
+    };
+
+    for (const auto &f : fields) {
+        if (f.field->placeholderText() != f.cue) {
+            std::printf("FAIL: %s shows \"%s\", expected \"%s\"\n", qPrintable(f.field->parent()->objectName()),
+                        qPrintable(f.field->placeholderText()), f.cue);
+            failures++;
+        }
+    }
+
+    if (limits.comboMaxDep->currentText() != "2") {
+        std::printf("FAIL: the cue replaced the depth \"%s\"\n", qPrintable(limits.comboMaxDep->currentText()));
+        failures++;
+    }
+
+    hts_free_opt(defaults);
 
     return failures != 0;
 }

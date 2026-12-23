@@ -22,6 +22,8 @@
 #include "includes/OptionsDialog.h"
 #include "../main/includes/httraqt.h"
 #include "includes/onewordfield.h"
+#include "../main/includes/engineinfo.h"
+#include "includes/limitfield.h"
 
 
 
@@ -64,7 +66,7 @@ optionsFlow::optionsFlow(QWidget* parent, Qt::WindowFlags fl)
     flowForm::editPauseFiles->setValidator(new QRegularExpressionValidator(QRegularExpression("([0-9]{1,5}(\\.[0-9]{0,3})?(:[0-9]{1,5}(\\.[0-9]{0,3})?)?)?"), this));
     flowForm::editMaxRetryAfter->setToolTip(this->parent->translate(_MAX_RETRY_AFTER_TIP));
     flowForm::editMaxRetryAfter->setValidator(new QRegularExpressionValidator(QRegularExpression("[0-9]{0,4}"), this));
-    flowForm::editMaxRetryAfter->setPlaceholderText(QString::number(HTS_DEFAULT_MAX_RETRY_AFTER));
+    setFlowCues(*this, *engineDefaults());
 
     opts = &(static_cast<OptionsDialog*>(this->parent))->_tabTextInfos;
 
