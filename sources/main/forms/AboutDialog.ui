@@ -28,12 +28,6 @@
        <verstretch>0</verstretch>
       </sizepolicy>
      </property>
-     <property name="minimumSize">
-      <size>
-       <width>400</width>
-       <height>100</height>
-      </size>
-     </property>
      <property name="frameShape">
       <enum>QFrame::Box</enum>
      </property>

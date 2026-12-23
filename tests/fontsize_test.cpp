@@ -7,6 +7,7 @@
 #include <QAbstractButton>
 #include <QApplication>
 #include <QComboBox>
+#include <QDir>
 #include <QLabel>
 #include <QLineEdit>
 #include <QMessageBox>
@@ -18,6 +19,7 @@
 #include <QStyle>
 #include <QTabBar>
 #include <QTimer>
+#include <functional>
 #include "httraqt.h"
 #include "AboutDialog.h"
 #include "AcceptDialog.h"
@@ -185,8 +187,13 @@ static void checkColumn(QWidget *page, const QStringList &names)
     }
 }
 
-static void checkDialog(QWidget *dialog, const QString &where)
+// Shows @p dialog, opened at the screen's corner when it is one that @p moves back onto the screen.
+static void checkDialog(QWidget *dialog, const QString &where, bool moves = false)
 {
+    if (moves) {
+        dialog->move(dialog->screen()->availableGeometry().bottomRight() - QPoint(50, 50));
+    }
+
     dialog->show();
     checkShown(dialog, where);
     checkFits(dialog, where);
@@ -206,6 +213,46 @@ static void checkModal(const QString &where)
     });
 }
 
+// Does Build String show its help unwrapped, and the example path whole when the screen has room?
+static void checkBuildString(BuildStringDialog *build, const QString &where)
+{
+    QLabel plain(build->label->text());
+    plain.setFont(build->label->font());
+    expect(build->label->width() >= plain.sizeHint().width(), where + " help wraps", sizeText(build->label->size()));
+    QLabel whole(build->translate(_Q3));
+    whole.setFont(build->label_2->font());
+    const int width = whole.sizeHint().width();
+    const int screen = build->screen()->availableGeometry().width();
+    expect(width > screen * 3 / 4 || build->label_2->text() == whole.text(), where + " path cut", build->label_2->text());
+    expect(width <= screen || build->label_2->text().contains(QChar(0x2026)), where + " path not cut", build->label_2->text());
+    // The file name at the end is what the example shows.
+    expect(build->label_2->text().endsWith(".gif"), where + " file name", build->label_2->text());
+}
+
+// Checks Build String with the home folder @p home, when the language's example shows it.
+static void withHome(HTTraQt *app, const QString &home, const QString &where, const std::function<void(BuildStringDialog *)> &more)
+{
+    const QByteArray saved = qgetenv("HOME");
+    const QByteArray profile = qgetenv("USERPROFILE");
+    qputenv("HOME", home.toLocal8Bit());
+    qputenv("USERPROFILE", home.toLocal8Bit());
+    // The catalogs put the home folder in their texts when they load.
+    app->getLangTable();
+
+    if (app->translate(_Q3).contains(home)) {
+        BuildStringDialog build(app);
+        build.show();
+        checkBuildString(&build, where);
+        checkFits(&build, where);
+        checkNoScroll(build.findChild<QScrollArea *>("label_2Scroll"), where);
+        more(&build);
+    }
+
+    qputenv("HOME", saved);
+    qputenv("USERPROFILE", profile);
+    app->getLangTable();
+}
+
 // Shrinks the window of @p area past a corner of the screen, for the next fit to undo.
 static void unfit(QScrollArea *area)
 {
@@ -218,9 +265,11 @@ static void unfit(QScrollArea *area)
 }
 
 // Shows wizard page @p page as the mirror would, without starting one.
-static void showPage(HTTraQt *app, int page)
+static void showPage(HTTraQt *app, int page, bool fromUnfit = true)
 {
-    unfit(app->pagesScroll);
+    if (fromUnfit) {
+        unfit(app->pagesScroll);
+    }
 
     if (page == 0 || page == 1 || page == 5) {
         app->activatePage(page);
@@ -289,6 +338,26 @@ int main(int argc, char *argv[])
     checkFits(app, "progress");
     checkScroll(app->pagesScroll, "progress");
 
+    // A refit that does not grow the window leaves it where the user moved it.
+    app->move(-200, app->y());
+    settle();
+    const QPoint moved = app->pos();
+    const QSize fitted = app->pagesScroll->property("fittedMinimum").toSize();
+    progress->l_rate->setText("1");
+    settle();
+    expect(app->pagesScroll->property("fittedMinimum").toSize() != fitted, "progress refit", "did not run");
+    expect(app->pos() == moved, "progress refit position", QString("%1,%2").arg(app->x()).arg(app->y()));
+
+    // A wider page grows the window rather than taking the project tree's width.
+    showPage(app, 0, false);
+    const int tree = app->dirView->width();
+
+    for (int i = 1; i < 6; i++) {
+        showPage(app, i, false);
+        const bool full = app->frameGeometry().width() >= app->screen()->availableGeometry().width();
+        expect(app->dirView->width() >= tree || full, QString("page%1 tree").arg(i), QString("%1 < %2").arg(app->dirView->width()).arg(tree));
+    }
+
     app->initOptions();
     {
         OptionsDialog dialog(app);
@@ -320,14 +389,17 @@ int main(int argc, char *argv[])
         checkFits(&about, "about");
         checkScroll(about.findChild<QScrollArea *>("labelScroll"), "about");
         InsertUrlDialog url(app);
-        checkDialog(&url, "inserturl");
+        checkDialog(&url, "inserturl", true);
         BuildStringDialog build(app);
         build.show();
         checkShown(&build, "buildstring");
         checkFits(&build, "buildstring");
         checkNoScroll(build.findChild<QScrollArea *>("label_2Scroll"), "buildstring");
+        checkBuildString(&build, "buildstring");
+        // A short example must not make the help wrap.
+        withHome(app, "/x5h", "short buildstring", [](BuildStringDialog *) {});
         LinkDialog link("a.html", LinkDialog::hostScopes("www.example.com"), app);
-        checkDialog(&link, "link");
+        checkDialog(&link, "link", true);
         LogDialog log(QDir::tempPath(), false, app);
         checkDialog(&log, "log");
         TransferDialog transfers([]() {
@@ -335,7 +407,7 @@ int main(int argc, char *argv[])
         }, QString(), app);
         checkDialog(&transfers, "transfers");
         AcceptDialog accept(app, QMap<QString, QString>());
-        checkDialog(&accept, "accept");
+        checkDialog(&accept, "accept", true);
 #if defined(HTTRAQT_LOGIN_BROWSER_BUILT) && !defined(Q_OS_MACOS)
         BrowserLoginWindow login(QUrl("about:blank"), "Log in", "Done", "tls", "crash", "Help", QUrl("about:blank"), app);
         checkDialog(&login, "login");
@@ -360,6 +432,26 @@ int main(int argc, char *argv[])
         url.show();
         settle();
         expect(url.size() == designed, "9 pt inserturl size", sizeText(url.size()) + " != " + sizeText(designed));
+    }
+
+    {
+        AboutDialog about(app);
+        about.show();
+        settle();
+        expect(about.label_2->width() >= about.label_2->sizeHint().width(), "9 pt about logo", sizeText(about.label_2->size()));
+        BuildStringDialog build(app);
+        build.show();
+        checkBuildString(&build, "9 pt buildstring");
+        checkFits(&build, "9 pt buildstring");
+    }
+
+    {
+        // A home path wider than the screen is cut in its middle.
+        const QString deep = QDir::tempPath() + "/" + QString("deep/").repeated(100) + "home";
+        withHome(app, deep, "9 pt deep buildstring", [deep](BuildStringDialog *build) {
+            expect(build->label_2->text().contains(deep.left(deep.indexOf("deep") + 5)), "9 pt deep buildstring start", build->label_2->text());
+            expect(!build->label_2->text().contains(deep), "9 pt deep buildstring elided", build->label_2->text());
+        });
     }
 
     {

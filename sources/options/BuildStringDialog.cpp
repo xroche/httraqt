@@ -56,17 +56,17 @@ void BuildStringDialog::initTextPoints()
 {
     QString st;
     label->setText(translate(_Q2));
-    // A long mirror path must not make the dialog wider than the help above it.
-    const QString text = translate(_Q3);
-    const int tab = text.lastIndexOf('\t') + 1;
-    label_2->setText(text.left(tab));
+    // Text wider than the screen is cut, so wrap or elide only what does not fit it.
+    const QMargins margins = layout()->contentsMargins();
+    const int room = screen()->availableGeometry().width() - 2 * (margins.left() + margins.right());
     label->setWordWrap(false);
-    const int room = qMax(label->sizeHint().width(), label_2->sizeHint().width());
-    label->setWordWrap(true);
+    label->setWordWrap(label->sizeHint().width() > room);
+    const QString text = translate(_Q3);
     label_2->setText(text);
     const int over = label_2->sizeHint().width() - room;
 
     if (over > 0) {
+        const int tab = text.lastIndexOf('\t') + 1;
         const QString path = text.mid(tab);
         const QFontMetrics fm(label_2->font());
         label_2->setText(text.left(tab) + fm.elidedText(path, Qt::ElideMiddle, fm.horizontalAdvance(path) - over));

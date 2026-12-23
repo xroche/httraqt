@@ -76,6 +76,7 @@ static void fitScrollArea(QScrollArea *area, const QSize &avail)
 
     // Setting the minimum can grow the window, so remember the size it had.
     const QSize start = top->size();
+    const int areaStart = area->width();
     area->setMinimumSize(need);
     settleLayout(top);
     QSize over = top->minimumSizeHint() - avail;
@@ -93,7 +94,9 @@ static void fitScrollArea(QScrollArea *area, const QSize &avail)
     settleLayout(top);
     // Keep a width the user chose, even past the screen, but never let the height leave it.
     const QSize min = top->minimumSizeHint();
-    const int width = start.width() >= min.width() ? start.width() : qMin(min.width(), avail.width());
+    int width = start.width() >= min.width() ? start.width() : qMin(min.width(), avail.width());
+    // The area grows the window rather than taking the width of its neighbours, such as the project tree.
+    width = qMax(width, qMin(start.width() + area->minimumWidth() - areaStart, avail.width()));
     int height = qMax(start.height(), min.height());
 
     // Wrapped text outside the area needs more height when the width is less than its own.
@@ -166,8 +169,13 @@ class RefitOnChange : public QObject
                     QWidget *top = area->window();
 
                     if (top->isVisible() && area->widget()->minimumSizeHint() != area->property("fittedMinimum").toSize()) {
+                        const QSize before = top->size();
                         fitScrollArea(area, availableFor(top));
-                        keepOnScreen(top);
+
+                        // A window the user moved stays where it is unless it grew.
+                        if (top->size() != before) {
+                            keepOnScreen(top);
+                        }
                     }
                 });
             }
