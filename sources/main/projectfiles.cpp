@@ -81,9 +81,9 @@ bool makePrivateFile(const QString &path)
     return true;
 #else
     // Only take rights away, so a read-only profile stays read-only.
-    const QFileDevice::Permissions others = QFileDevice::ReadGroup | QFileDevice::WriteGroup | QFileDevice::ExeGroup
-                                            | QFileDevice::ReadOther | QFileDevice::WriteOther | QFileDevice::ExeOther;
-    return QFile::setPermissions(path, fi.permissions() & ~others);
+    // The *User flags are the caller's access, so root would see a 0400 file as writable.
+    const QFileDevice::Permissions owner = QFileDevice::ReadOwner | QFileDevice::WriteOwner | QFileDevice::ExeOwner;
+    return QFile::setPermissions(path, fi.permissions() & owner);
 #endif
 }
 
@@ -228,9 +228,16 @@ std::optional<ProjectRef> droppedProject(const QList<QUrl> &urls)
 
 bool isProjectDir(const ProjectRef &project)
 {
-    // A linked hts-cache folder counts, as the engine follows it, but a linked profile file does not.
     const QFileInfo cache(project.dir() + "/hts-cache");
     const QFileInfo profile(project.dir() + "/linprofile.ini");
+
+    // A linked hts-cache counts only with a cache in it, so Delete never takes a user folder with a stray link.
+    if (cache.isDir() && isLink(cache)) {
+        const QDir target(cache.absoluteFilePath());
+        return QFileInfo(target.filePath("new.zip")).isFile() || QFileInfo(target.filePath("new.ndx")).isFile()
+               || QFileInfo(target.filePath("winprofile.ini")).isFile();
+    }
+
     return cache.isDir() || (profile.isFile() && !isLink(profile));
 }
 

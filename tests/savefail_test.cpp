@@ -130,6 +130,20 @@ int main(int argc, char **argv)
     app->getOptions();
     expect(isPrivate(base + "/r/hts-cache/winprofile.ini"), "opening a project makes its profile private");
 
+    // "Save settings only" and Start with a project that can be saved.
+    app->currentProject = "q";
+    app->currentTab = 3;
+    app->buttonsWidget->onNext();
+    expect(app->currentTab == 0 && boxes.isEmpty(), "Save settings only goes back to the first page");
+
+    static_cast<ConfirmTab *>(app->widgets[3])->radioStart->setChecked(true);
+    app->SetProfile("CurrentUrl", QString("http://127.0.0.1:9/")); // the pages above read the empty form
+    app->SetProfile("CookiesFile", chosen);
+    app->currentTab = 3;
+    app->activatePage(4);
+    expect(app->currentTab == 4 && boxes.isEmpty(), "Start launches a project that can be saved");
+    expect(read(base + "/q/hts-cache/cookies.txt") == "cookie\n", "and copies its cookies");
+
     if (failures == 0) {
         std::printf("savefail: all checks passed\n");
     } else {

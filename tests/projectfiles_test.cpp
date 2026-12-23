@@ -25,6 +25,15 @@ static bool touch(const QString &path)
     return f.open(QIODevice::WriteOnly);
 }
 
+// The owner, group and other bits only: the *User flags vary with who runs the test.
+static QFileDevice::Permissions ownerMode(const QString &path)
+{
+    const QFileDevice::Permissions all = QFileDevice::ReadOwner | QFileDevice::WriteOwner | QFileDevice::ExeOwner
+                                         | QFileDevice::ReadGroup | QFileDevice::WriteGroup | QFileDevice::ExeGroup
+                                         | QFileDevice::ReadOther | QFileDevice::WriteOther | QFileDevice::ExeOther;
+    return QFileInfo(path).permissions() & all;
+}
+
 static bool refersTo(const std::optional<ProjectRef> &p, const QString &base, const QString &name)
 {
     return p && p->baseDir == base && p->name == name;
@@ -72,6 +81,8 @@ int main()
     expect(isProjectDir(ProjectRef{base, "site"}), "hts-cache makes a project");
     expect(QDir().mkpath(base + "/old") && touch(base + "/old/linprofile.ini"), "linprofile project");
     expect(isProjectDir(ProjectRef{base, "old"}), "linprofile.ini makes a project");
+    expect(QDir().mkpath(base + "/notproj") && touch(base + "/notproj/hts-cache") && !isProjectDir(ProjectRef{base, "notproj"}),
+           "a file named hts-cache makes no project");
     expect(projectProfile(base + "/old") == base + "/old/linprofile.ini", "a 1.4 project uses linprofile.ini");
     expect(QDir().mkpath(base + "/old/hts-cache") && touch(base + "/old/hts-cache/winprofile.ini"), "winprofile beside linprofile");
     expect(projectProfile(base + "/old") == base + "/old/hts-cache/winprofile.ini", "winprofile.ini wins, as saving writes it");
@@ -126,11 +137,19 @@ int main()
 
     // A linked hts-cache folder, for example on another disk, makes a project. Deleting it removes the link only.
     const ProjectRef linkedCache{base, "movedcache"};
-    expect(QDir().mkpath(linkedCache.dir()) && QFile::link(base + "/old", linkedCache.dir() + "/hts-cache"), "hts-cache link");
+    expect(QDir().mkpath(base + "/othercache") && touch(base + "/othercache/new.ndx"), "a cache on another disk");
+    expect(QDir().mkpath(linkedCache.dir()) && QFile::link(base + "/othercache", linkedCache.dir() + "/hts-cache"), "hts-cache link");
     expect(isProjectDir(linkedCache), "a linked hts-cache makes a project");
     expect(refersTo(droppedProject({QUrl::fromLocalFile(linkedCache.dir())}), base, "movedcache"), "and can be dropped");
     expect(removeProject(linkedCache, &failed) && !QFileInfo(linkedCache.dir()).exists(), "removes it");
-    expect(QFile::exists(base + "/old/linprofile.ini"), "the linked folder is kept");
+    expect(QFile::exists(base + "/othercache/new.ndx"), "the linked folder is kept");
+
+    // An hts-cache link to a folder with no cache does not make a user folder a project.
+    const ProjectRef stray{base, "stray"};
+    expect(QDir().mkpath(stray.dir()) && touch(stray.dir() + "/mine.txt") && QFile::link(base + "/x", stray.dir() + "/hts-cache"),
+           "a stray hts-cache link");
+    expect(!isProjectDir(stray), "a linked hts-cache with no cache is no project");
+    expect(touch(stray.whtt()) && removeProject(stray, &failed) && QFile::exists(stray.dir() + "/mine.txt"), "Delete keeps that folder");
 #endif
 
     // A dangling .whtt link goes too.
@@ -203,6 +222,12 @@ int main()
            && makePrivateFile(lp + "/readonly.ini")
            && QFileInfo(lp + "/readonly.ini").permissions() == (QFileDevice::ReadOwner | QFileDevice::ReadUser),
            "a read-only file stays read-only");
+    expect(touch(lp + "/open.ini") && QFile::setPermissions(lp + "/open.ini", sharedMode | QFileDevice::WriteGroup | QFileDevice::WriteOther)
+           && makePrivateFile(lp + "/open.ini") && ownerMode(lp + "/open.ini") == (QFileDevice::ReadOwner | QFileDevice::WriteOwner),
+           "a file anyone can write loses every right of others");
+    expect(touch(lp + "/owner-ro.ini") && QFile::setPermissions(lp + "/owner-ro.ini", QFileDevice::ReadOwner)
+           && makePrivateFile(lp + "/owner-ro.ini") && ownerMode(lp + "/owner-ro.ini") == QFileDevice::ReadOwner,
+           "a 0400 file stays 0400");
 
     const QString plain = base + "/plain-project";
     expect(QDir().mkpath(plain + "/hts-cache"), "plain project");
@@ -223,7 +248,7 @@ int main()
     expect(touch(moved + "/winprofile.ini") && projectProfile(cacheLink) == cacheLink + "/hts-cache/winprofile.ini",
            "a profile in a linked folder is read");
     expect(QFile::setPermissions(moved + "/winprofile.ini", sharedMode) && prepareSettingsFile(cacheLink + "/hts-cache/winprofile.ini")
-           && isPrivate(moved + "/winprofile.ini"), "and saved");
+           && isPrivate(moved + "/winprofile.ini"), "and readied");
     expect(markInterrupted(cacheLink, true) && QFile::exists(moved + "/interrupted.lock"), "a lock goes there too");
 
     expect(QFile::link(base + "/made.txt", base + "/trap.whtt"), "dangling .whtt link");

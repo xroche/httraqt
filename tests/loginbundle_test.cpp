@@ -275,10 +275,11 @@ static void testEngine()
     expect(QDir().mkpath(elsewhere) && QFile::setPermissions(elsewhere, QFileDevice::ReadOwner | QFileDevice::WriteOwner
                                                                             | QFileDevice::ExeOwner | QFileDevice::ReadOther | QFileDevice::ExeOther),
            "a shared folder");
+    const QFileDevice::Permissions shared = QFileInfo(elsewhere).permissions();
     expect(QFile::link(elsewhere, tmp2.path() + "/linked"), "hts-bundles link");
     expect(loginWriteBundles({b}, tmp2.path() + "/linked").isEmpty(), "a linked bundle folder is followed");
     expect(isPrivate(elsewhere + "/example.com.hts"), "the bundle there is private");
-    expect(QFileInfo(elsewhere).permissions() & QFileDevice::ReadOther, "the linked folder keeps its mode");
+    expect(QFileInfo(elsewhere).permissions() == shared, "the linked folder keeps its mode");
 #endif
 }
 #endif

@@ -37,7 +37,7 @@ QString projectProfile(const QString &dir);
 /// Returns the project named by a drop of one local .whtt file or project folder, or nothing.
 std::optional<ProjectRef> droppedProject(const QList<QUrl> &urls);
 
-/// Does @p project's folder hold an hts-cache folder, or a linprofile.ini file that is not a link?
+/// Does @p project's folder hold an hts-cache folder (if a link, one with a cache in it), or a linprofile.ini file that is not a link?
 bool isProjectDir(const ProjectRef &project);
 
 /// Is @p path itself a symbolic link or junction? A link in a parent folder does not count.
