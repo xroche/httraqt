@@ -8,6 +8,8 @@
 #include <QApplication>
 #include <QComboBox>
 #include <QDir>
+#include <QFontInfo>
+#include <QFontMetrics>
 #include <QLabel>
 #include <QLineEdit>
 #include <QMessageBox>
@@ -312,6 +314,10 @@ int main(int argc, char *argv[])
     QSettings(QSettings::UserScope, "KarboSoft", "HTTraQt").setValue("LANGUAGE", language);
 
     setPointSize(pt);
+    // The font in use explains a failure on another platform.
+    const QFontInfo info(QApplication::font());
+    std::printf("font: %s, %d px, \"Action:\" is %d px wide\n", qPrintable(info.family()), info.pixelSize(),
+                QFontMetrics(QApplication::font()).horizontalAdvance("Action:"));
     HTTraQt *app = new HTTraQt(0, Qt::Window);
     app->setLangGUI();
 

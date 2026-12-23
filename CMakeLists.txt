@@ -453,8 +453,13 @@ ADD_TEST(NAME fontsize_de COMMAND fontsize_test Deutsch)
 FOREACH(test fontsize fontsize_de)
     SET(FONT_TEST_HOME ${CMAKE_CURRENT_BINARY_DIR}/${test}-home)
     # Qt splits the platform argument at each colon, so a Windows drive letter cannot be in it.
-    SET_TESTS_PROPERTIES(${test} PROPERTIES WORKING_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}/tests ENVIRONMENT
-        "QT_QPA_PLATFORM=offscreen:configfile=screen768.json;LC_ALL=C.UTF-8;HOME=${FONT_TEST_HOME};XDG_CONFIG_HOME=${FONT_TEST_HOME}/.config;CFFIXED_USER_HOME=${FONT_TEST_HOME}")
+    SET(FONT_TEST_ENV "QT_QPA_PLATFORM=offscreen:configfile=screen768.json;QT_FORCE_STDERR_LOGGING=1;LC_ALL=C.UTF-8;HOME=${FONT_TEST_HOME};XDG_CONFIG_HOME=${FONT_TEST_HOME}/.config;CFFIXED_USER_HOME=${FONT_TEST_HOME}")
+    IF(WIN32)
+        # Without a font folder, the offscreen platform on Windows draws every letter as a square box.
+        FILE(TO_CMAKE_PATH "$ENV{SystemRoot}/Fonts" FONT_TEST_FONTS)
+        LIST(APPEND FONT_TEST_ENV "QT_QPA_FONTDIR=${FONT_TEST_FONTS}")
+    ENDIF()
+    SET_TESTS_PROPERTIES(${test} PROPERTIES WORKING_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}/tests ENVIRONMENT "${FONT_TEST_ENV}")
 ENDFOREACH()
 
 ADD_EXECUTABLE(transfersmenu_test tests/transfersmenu_test.cpp ${DIALOG_TEST_SOURCES} ${OPT_SOURCES}

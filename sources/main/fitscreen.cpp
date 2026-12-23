@@ -105,6 +105,22 @@ static void fitScrollArea(QScrollArea *area, const QSize &avail)
     }
 
     top->resize(width, qMin(height, avail.height()));
+    settleLayout(top);
+
+    // Wrapped content can need more height at the width the area got in the end.
+    if (content->hasHeightForWidth()) {
+        const int missing = content->heightForWidth(area->width() - frame) + frame - area->height();
+
+        if (missing > 0) {
+            top->resize(top->width(), qMin(top->height() + missing, avail.height()));
+            settleLayout(top);
+        }
+    }
+
+    // A scroll bar shown while the window was smaller narrows wrapped content, which then keeps needing it.
+    const Qt::ScrollBarPolicy policyV = area->verticalScrollBarPolicy();
+    area->setVerticalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
+    area->setVerticalScrollBarPolicy(policyV);
     area->setProperty("fittedMinimum", content->minimumSizeHint());
 }
 
