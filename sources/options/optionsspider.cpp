@@ -62,6 +62,7 @@ optionsSpider::optionsSpider(QWidget* parent, Qt::WindowFlags fl)
     spiderForm::label1242->setToolTip(this->parent->translate(_RETRANSFERS_TIP));
     spiderForm::label1243->setToolTip(this->parent->translate(_SIMILAR_URLS_TIP));
     spiderForm::label1033_2->setToolTip(this->parent->translate(_ROBOTS_TIP));
+    spiderForm::browseCookiesFile->setToolTip(this->parent->translate(_BROWSE_COOKIES_TIP));
     connect(spiderForm::browseCookiesFile, &QToolButton::clicked, this, &optionsSpider::browseCookiesFile);
     connect(spiderForm::checkSitemap, &QCheckBox::toggled, this, &optionsSpider::sitemapToggled);
     sitemapToggled(spiderForm::checkSitemap->isChecked());

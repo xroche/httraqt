@@ -126,12 +126,6 @@ static const QSet<QString> toolTipGaps = {
     "optionsLinks::label1022",
     "optionsLinks::label1023",
     "optionsLinks::label1024",
-    "optionsLog::checkBuildTopIndex",
-    "optionsRulez::label1021_3",
-    "optionsRulez::label1022_2",
-    "optionsRulez::label1023",
-    "optionsRulez::label1023_2",
-    "optionsSpider::browseCookiesFile",
 };
 
 // Controls whose label says everything, so a tooltip would only repeat it.

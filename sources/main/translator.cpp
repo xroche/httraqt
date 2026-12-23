@@ -425,6 +425,9 @@ QString cTranslator::engText[] = {
     "Attempt to limit retransfers through several tricks (file size test..)",
     "Attempt to limit the number of links by skipping similar URLs (www.foo.com==foo.com, http=https ..)",
     "Follow local robots rules on sites",
+    "Write an index.html in the base path that lists all your projects",
+    "Add or remove the scan rules for this kind of file",
+    "Choose the cookies file",
     ""
 };
 static_assert(std::size(cTranslator::engText) == _ENG_TEXT_END + 1, "one English text per id, plus the empty end marker");

@@ -426,6 +426,9 @@ enum TR_CONSTS {
     _RETRANSFERS_TIP,
     _SIMILAR_URLS_TIP,
     _ROBOTS_TIP,
+    _TOP_INDEX_TIP,
+    _SCAN_TYPE_TIP,
+    _BROWSE_COOKIES_TIP,
     _ENG_TEXT_END // the empty end marker
 };
 
