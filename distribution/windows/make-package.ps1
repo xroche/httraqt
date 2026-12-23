@@ -39,7 +39,7 @@ Copy-Item "$src\LICENSE" "$stage\LICENSE.txt"
 # Every DLL beside the .exe needs a notice: Qt's from its SBOM, the engine's from the prefix, the rest from an --extra.
 $crtNames = Get-ChildItem "$($crtDir.FullName)\*.dll" | ForEach-Object { $_.Name }
 $engineNames = Get-ChildItem "$HttrackPrefix\bin\*.dll" | ForEach-Object { $_.Name }
-$covered = $engineNames + $crtNames + @("opengl32sw.dll", "D3Dcompiler_47.dll")
+$covered = @($engineNames) + @($crtNames) + @("opengl32sw.dll", "D3Dcompiler_47.dll")
 $qtModules = @()
 $uncovered = @()
 foreach ($f in Get-ChildItem "$stage\*.dll") {
