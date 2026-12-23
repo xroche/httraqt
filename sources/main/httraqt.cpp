@@ -67,6 +67,8 @@
 #include "includes/resourcedirs.h"
 #include "includes/LogDialog.h"
 #include "includes/projectfiles.h"
+#include "includes/engineinfo.h"
+#include "includes/LinkDialog.h"
 #ifdef HTTRAQT_HAVE_RELOGIN
 #include "includes/browserlogin.h"
 #endif
@@ -511,10 +513,6 @@ HTTraQt::HTTraQt(QWidget* parent, Qt::WindowFlags flags)
 
     currentAppDir = qApp->applicationDirPath();
 
-    if (currentAppDir.lastIndexOf("/build") > 0) { // build dir detection
-        currentAppDir.remove("/build");
-    }
-
     currentLang = "English";
 
     _singular = new QSharedMemory("HTTraQt", this);
@@ -549,6 +547,11 @@ HTTraQt::HTTraQt(QWidget* parent, Qt::WindowFlags flags)
 
     if (programStyleSheet.length() > 0) {
         setStyleSheet(programStyleSheet);
+    }
+
+    // Before the language check, whose message box blocks until it is closed.
+    if (!helpUrl(helpDirs, "index.html").isLocalFile()) {
+        qWarning("httraqt: no local help pages found");
     }
 
     if (readLangDir() == false) {
@@ -621,6 +624,7 @@ HTTraQt::HTTraQt(QWidget* parent, Qt::WindowFlags flags)
     dirView->setAnimated(false);
     dirView->setIndentation(20);
     dirView->setSortingEnabled(true);
+    connect(dirView, &QTreeView::doubleClicked, this, &HTTraQt::openTreeItem);
 
     initOptions();
 
@@ -1319,10 +1323,7 @@ void HTTraQt::browseSites()
     if (currentTab > 1) {
         const QString name = browseIndex(currentWorkDir, currentProject);
 
-        if (!name.isEmpty()) {
-            QDesktopServices::openUrl(QUrl::fromLocalFile(name));
-        }
-
+        QDesktopServices::openUrl(QUrl::fromLocalFile(name.isEmpty() ? currentProjectDir() : name));
         return;
     }
 
@@ -1331,6 +1332,31 @@ void HTTraQt::browseSites()
     const QString base = currentTab == 1 ? static_cast<NewProjTab*>(widgets[1])->editBasePath->text() : currentWorkDir;
     const QString top = browseIndex(base, QString());
     QDesktopServices::openUrl(QUrl::fromLocalFile(top.isEmpty() ? base : top));
+}
+
+
+void HTTraQt::openTreeItem(const QModelIndex &index)
+{
+    // fileInfo() can return "//tmp/x", which makes the URL file://tmp/x with "tmp" as the host.
+    const QFileInfo info(dModel.filePath(index));
+
+    if (!info.isFile()) {
+        return;
+    }
+
+    if (info.suffix().compare("whtt", Qt::CaseInsensitive) == 0) {
+        openProjectPath(info.filePath());
+    } else {
+        QDesktopServices::openUrl(QUrl::fromLocalFile(info.filePath()));
+    }
+}
+
+
+QString HTTraQt::profileCategory(const QString &dir)
+{
+    QString category = QSettings(projectProfile(dir), WIniFormat).value("Category").toString();
+    profile_decode(category);
+    return category;
 }
 
 
@@ -1422,6 +1448,11 @@ void HTTraQt::onStopAll()
     pauseOptAct->setChecked(false);
     abortRelogin();
 
+    // The engine waits for an open question, so answer it.
+    for (LinkDialog *d : findChildren<LinkDialog *>()) {
+        d->reject();
+    }
+
     if (requestStop(global_opt, soft_term_requested)) {
         termine_requested = 1;
     }
@@ -1463,7 +1494,7 @@ void HTTraQt::viewTransfers()
 // normal updates only from repository
 void HTTraQt::checkUpdates()
 {
-    QDesktopServices::openUrl(QUrl("http://httraqt.sourceforge.net/", QUrl::TolerantMode));
+    QDesktopServices::openUrl(updateUrl(currentLang));
 }
 
 
@@ -1500,21 +1531,7 @@ void HTTraQt::createStatusBar()
 
 void HTTraQt::getOptions()
 {
-    currentOptionsFile = "";
-
-    if (currentProject.length() > 0) {
-        QString linname, winname;
-        linname = currentWorkDir + "/" + currentProject + "/linprofile.ini";
-        winname = currentWorkDir + "/" + currentProject + "/hts-cache/winprofile.ini";
-
-        if (QFile::exists(linname) == true) {
-            currentOptionsFile = linname;
-        }
-
-        if (QFile::exists(winname) == true) {
-            currentOptionsFile = winname;
-        }
-    }
+    currentOptionsFile = projectProfile(currentProjectDir());
 
     if (currentOptionsFile.length() > 0) {
         readSettings(false); // project
@@ -1634,15 +1651,7 @@ void HTTraQt::readSettings(bool global)
             currentWorkDir = g.value(QString("WorkDir"), QString(QDir::homePath() + "/My Web Sites")).toString();
         }
     } else {
-        fname = currentWorkDir + "/" + currentProject + "/linprofile.ini";
-
-        if (QFile::exists(fname) == false) { // exists
-            fname = currentWorkDir + "/" + currentProject + "/hts-cache/winprofile.ini";
-
-            if (QFile::exists(fname) == false) { // exists
-                fname = "";
-            }
-        }
+        fname = projectProfile(currentProjectDir());
     }
 
     if (fname.length() == 0) { // file not found, global settings

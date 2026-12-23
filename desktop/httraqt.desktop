@@ -4,9 +4,10 @@ Name=HTTraQt
 Comment=Web copier
 GenericName=HTTraQt
 TryExec=httraqt
-Exec=httraqt
+Exec=httraqt %f
 Terminal=false
 Icon=httraqt
 Type=Application
 Categories=Network;Qt;
+MimeType=application/x-httrack-project;
 

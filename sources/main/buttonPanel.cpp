@@ -21,6 +21,9 @@
 #include "includes/httraqt.h"
 #include "includes/ConfirmTab.h"
 #include "includes/buttonPanel.h"
+#include "includes/resourcedirs.h"
+
+#include <QDesktopServices>
 
 buttonPanel::buttonPanel(QWidget *parent, Qt::WindowFlags fl)
     : QWidget(parent, fl)
@@ -126,6 +129,7 @@ void buttonPanel::onButtons(int n)
 
 void buttonPanel::onHelp()
 {
+    QDesktopServices::openUrl(guideUrl(parent->helpDirs, wizardHelpTopic(parent->currentTab)));
 }
 
 

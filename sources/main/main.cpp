@@ -24,6 +24,28 @@
 #include "version.h"
 
 
+// Opens the project file macOS hands over on a double-click in the Finder.
+class FileOpenFilter : public QObject
+{
+    public:
+        explicit FileOpenFilter(HTTraQt *window) : window(window) {}
+
+    protected:
+        bool eventFilter(QObject *obj, QEvent *event) override
+        {
+            if (event->type() == QEvent::FileOpen) {
+                window->openProjectPath(static_cast<QFileOpenEvent *>(event)->file());
+                return true;
+            }
+
+            return QObject::eventFilter(obj, event);
+        }
+
+    private:
+        HTTraQt *window;
+};
+
+
 int main(int argc, char *argv[])
 {
 #ifdef HTTRAQT_LOGIN_BROWSER_BUILT
@@ -60,9 +82,13 @@ int main(int argc, char *argv[])
 
     mainWidget->show();
 
+    FileOpenFilter fileOpen(mainWidget);
+    app.installEventFilter(&fileOpen);
+
     // Open the project file or folder passed on the command line.
-    if (argc > 1) {
-        mainWidget->openProjectPath(QString::fromLocal8Bit(argv[1]));
+    // arguments() reads the wide command line on Windows, so non-ANSI paths survive.
+    if (app.arguments().size() > 1) {
+        mainWidget->openProjectPath(app.arguments().at(1));
     }
 
     return app.exec();

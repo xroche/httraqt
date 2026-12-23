@@ -55,6 +55,10 @@ int main()
     expect(isProjectDir(ProjectRef{base, "site"}), "hts-cache makes a project");
     expect(QDir().mkpath(base + "/old") && touch(base + "/old/linprofile.ini"), "linprofile project");
     expect(isProjectDir(ProjectRef{base, "old"}), "linprofile.ini makes a project");
+    expect(projectProfile(base + "/old") == base + "/old/linprofile.ini", "a 1.4 project uses linprofile.ini");
+    expect(QDir().mkpath(base + "/old/hts-cache") && touch(base + "/old/hts-cache/winprofile.ini"), "winprofile beside linprofile");
+    expect(projectProfile(base + "/old") == base + "/old/hts-cache/winprofile.ini", "winprofile.ini wins, as saving writes it");
+    expect(projectProfile(proj).isEmpty(), "no profile");
 
     const ProjectRef site{base, "site"};
     expect(site.whtt() == base + "/site.whtt", "whtt path");
@@ -120,6 +124,15 @@ int main()
     expect(failed == locked.dir() + "/hts-cache/sub/f", "the locked file is named");
     QFile::setPermissions(locked.dir() + "/hts-cache/sub", QFile::ReadOwner | QFile::WriteOwner | QFile::ExeOwner);
 #endif
+
+    expect(!droppedProject({QUrl::fromLocalFile(base + "/gone.whtt")}), "a dropped missing .whtt");
+    expect(touch(base + "/site.whtt") && refersTo(droppedProject({QUrl::fromLocalFile(base + "/site.whtt")}), base, "site"), "a dropped .whtt");
+    expect(!droppedProject({QUrl::fromLocalFile(base + "/a.whtt"), QUrl::fromLocalFile(base + "/b.whtt")}), "two dropped files");
+    expect(!droppedProject({QUrl("https://example.com/site.whtt")}), "a dropped web address");
+    expect(QDir().mkpath(base + "/plain") && !droppedProject({QUrl::fromLocalFile(base + "/plain")}), "a dropped plain folder");
+    expect(QDir().mkpath(base + "/cached/hts-cache") && refersTo(droppedProject({QUrl::fromLocalFile(base + "/cached")}), base, "cached"),
+           "a dropped project folder");
+    expect(!droppedProject({}), "an empty drop");
 
     QStringList recent = addRecentProject({}, "a", 4);
     recent = addRecentProject(recent, "b", 4);

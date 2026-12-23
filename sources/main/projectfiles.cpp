@@ -17,6 +17,17 @@ QString ProjectRef::whtt() const
     return dir() + ".whtt";
 }
 
+QString projectProfile(const QString &dir)
+{
+    for (const char *name : {"/hts-cache/winprofile.ini", "/linprofile.ini"}) {
+        if (QFile::exists(dir + name)) {
+            return dir + name;
+        }
+    }
+
+    return QString();
+}
+
 std::optional<ProjectRef> projectFromPath(const QString &path)
 {
     if (path.isEmpty()) {
@@ -46,6 +57,21 @@ std::optional<ProjectRef> projectFromPath(const QString &path)
     }
 
     return ProjectRef{QFileInfo(dir).absolutePath(), name};
+}
+
+std::optional<ProjectRef> droppedProject(const QList<QUrl> &urls)
+{
+    if (urls.size() != 1) {
+        return std::nullopt;
+    }
+
+    const std::optional<ProjectRef> project = projectFromPath(urls.first().toLocalFile());
+
+    if (project && !QFileInfo::exists(project->whtt()) && !isProjectDir(*project)) {
+        return std::nullopt;
+    }
+
+    return project;
 }
 
 static bool isLink(const QFileInfo &fi)
