@@ -432,6 +432,12 @@ enum TR_CONSTS {
     _GET_NHTML_TIP,
     _TEST_LINKS_TIP,
     _GET_HTML_FIRST_TIP,
+    _NAME_PATTERN_TIP,
+    _UA_BROWSER_TIP,
+    _UA_OS_TIP,
+    _UA_CUSTOM_TIP,
+    _UA_TEXT_TIP,
+    _MPTCP_TIP,
     _ENG_TEXT_END // the empty end marker
 };
 

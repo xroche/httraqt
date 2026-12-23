@@ -55,6 +55,7 @@ void BuildStringDialog::initTextPoints()
     QString st;
     label->setText(translate(_Q2));
     label_2->setText(translate(_Q3));
+    lineEdit->setToolTip(translate(_NAME_PATTERN_TIP));
 
     parent->GetProfile("BuildString", st);
     lineEdit->setText(st);

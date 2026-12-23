@@ -428,9 +428,15 @@ QString cTranslator::engText[] = {
     "Make a pause after downloading this amount of bytes",
     "Maximum size for any single HTML file",
     "Try to ferret out all links",
-    "Follow external links",
+    "Get non-HTML files linked from a page, even on other sites",
     "Test all links in pages",
     "Download HTML files first (faster)",
+    "Pattern for the local file names, for example %h%p/%n.%t",
+    "Browser that HTTrack says it is, in the User-Agent header",
+    "Operating system named in the User-Agent header",
+    "Type your own User-Agent text instead of the one built from the lists above",
+    "User-Agent header sent to the servers",
+    "Use Multipath TCP when the system and the server support it",
     ""
 };
 static_assert(std::size(cTranslator::engText) == _ENG_TEXT_END + 1, "one English text per id, plus the empty end marker");

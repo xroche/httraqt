@@ -60,6 +60,7 @@ optionsFlow::optionsFlow(QWidget* parent, Qt::WindowFlags fl)
 
     flowForm::comboIPVersion->addItems(this->parent->translate(_IP_VERSION_LIST).split("\n"));
     flowForm::comboMptcp->addItems(this->parent->translate(_MPTCP_LIST).split("\n"));
+    flowForm::comboMptcp->setToolTip(this->parent->translate(_MPTCP_TIP));
     flowForm::labelConn->setToolTip(this->parent->translate(_CONNECTIONS_TIP));
     flowForm::labelTimeout->setToolTip(this->parent->translate(_TIMEOUT_TIP));
     flowForm::labelRetries->setToolTip(this->parent->translate(_RETRIES_TIP));
