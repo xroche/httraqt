@@ -39,10 +39,15 @@ int main()
     expect(scanRulesOf("+*.gif - \"+*.png\"") == QStringList({"+*.gif"}), "rules the engine refuses are left out");
 
     // the words those rules leave out, as typed
-    expect(droppedScanWords("+*.gif -*.zip")->isEmpty(), "nothing dropped");
+    expect(droppedScanWords("+*.gif -*.zip").isEmpty(), "nothing dropped");
     expect(droppedScanWords("-*.zip -r6 +*.png \"+*.jpg\"") == QStringList({"-r6", "\"+*.jpg\""}), "an option and a quoted rule are dropped");
     expect(droppedScanWords("+*.gif\n\"+é*.png\"") == QStringList({"\"+é*.png\""}), "a dropped word keeps its non-ASCII letters");
-    expect(!droppedScanWords("+*.gif " + QString(32000, 'a')), "an unreadable box has no answer");
+    expect(droppedScanWords("-r6 +*.png -r6 javascript:x -A9") == QStringList({"-r6", "-r6", "javascript:x", "-A9"}),
+           "every dropped word, repeats and addresses included");
+    expect(droppedScanWords("-r6 " + QString(32000, 'a')).isEmpty(), "an unreadable box names no word");
+    expect(newDroppedScanWords("+*.gif -r6", "+*.gif -r6 -A9 +*.png") == QStringList({"-A9"}), "only a newly dropped word is new");
+    expect(newDroppedScanWords("+*.gif -r6", "+*.gif").isEmpty(), "a removed word is not new");
+    expect(newDroppedScanWords("-r6 " + QString(32000, 'a'), "-r6") == QStringList({"-r6"}), "an unreadable box drops nothing");
 #endif
 
     httrackp *opt = hts_create_opt();

@@ -9,6 +9,7 @@
 #include "includes/options.h"
 
 #ifdef HTTRACK_VERSION_NUMBER
+// Converts the engine's word array to a list and frees it.
 static QStringList takeWords(char **argv)
 {
     QStringList words;
@@ -28,33 +29,43 @@ static std::optional<QStringList> winprofileWords(const QString &box, QStringLis
 {
     QString value = box;
     cOptions::profile_code(value);
-    const QByteArray text = ("WildCardFilters=" + value + "\r\n").toUtf8();
+    const QByteArray text = ("Charset=UTF-8\r\nWildCardFilters=" + value + "\r\n").toUtf8(); // else Windows reads ANSI
     char **refused = nullptr;
     char **argv = hts_winprofile_argv_dropped(text.constData(), text.size(), nullptr, &refused);
+    const QStringList refusedWords = takeWords(refused);
 
     if (argv == nullptr) { // a line too long, for example
         return std::nullopt;
     }
 
-    const QStringList left = takeWords(refused);
-
     if (dropped != nullptr) {
-        *dropped = left;
+        *dropped = refusedWords;
     }
 
     return takeWords(argv);
 }
 
 
-std::optional<QStringList> droppedScanWords(const QString &box)
+QStringList droppedScanWords(const QString &box)
 {
     QStringList dropped;
+    (void) winprofileWords(box, &dropped);
+    return dropped;
+}
 
-    if (!winprofileWords(box, &dropped)) {
-        return std::nullopt;
+
+QStringList newDroppedScanWords(const QString &before, const QString &after)
+{
+    const QStringList old = droppedScanWords(before);
+    QStringList added;
+
+    for (const QString &w : droppedScanWords(after)) {
+        if (!old.contains(w)) {
+            added << w;
+        }
     }
 
-    return dropped;
+    return added;
 }
 
 

@@ -397,7 +397,7 @@ QString cTranslator::engText[] = {
     "The rules you set here apply to the mirror now running. Removing a rule lets new links through again, but a link it already refused will not come back in this run.",
     "The mirror now uses at most %1 connections, %2 bytes/s and %3 new connections per second.",
     "This scan rule cannot be used. A rule starts with + or -, then a pattern, and holds one short line.",
-    "The engine ignores these words of the scan rules:",
+    "HTTrack ignores these words from the Scan Rules box:",
     "Start the mirror anyway?",
     ""
 };

@@ -1824,10 +1824,10 @@ void HTTraQt::activatePage(int pageNum)
 #ifdef HTTRACK_VERSION_NUMBER
             QString rules;
             GetProfile("WildCardFilters", rules);
-            const QStringList dropped = droppedScanWords(rules).value_or(QStringList());
+            const QStringList dropped = droppedScanWords(rules);
 
             if (!dropped.isEmpty()
-                    && MessageBox::exec(this, translate(_WARNING), translate(_RULES_DROPPED) + "\n    " + dropped.join("\n    ")
+                    && MessageBox::exec(this, translate(_QUEST), translate(_RULES_DROPPED) + "\n    " + dropped.join("\n    ")
                                         + "\n\n" + translate(_START_ANYWAY), QMessageBox::Question) != QMessageBox::Yes) {
                 return;
             }
@@ -2298,14 +2298,7 @@ void HTTraQt::gOptions(bool dialog)
 
 #ifdef HTTRACK_VERSION_NUMBER
         // only words this edit added, because the launch already named the others
-        const QStringList droppedBefore = droppedScanWords(rulesBefore).value_or(QStringList());
-        QStringList dropped;
-
-        for (const QString &w : rulesSent ? droppedScanWords(rules).value_or(QStringList()) : QStringList()) {
-            if (!droppedBefore.contains(w)) {
-                dropped << w;
-            }
-        }
+        const QStringList dropped = rulesSent ? newDroppedScanWords(rulesBefore, rules) : QStringList();
 
         if (!dropped.isEmpty()) {
             report << translate(_RULES_DROPPED) + "\n    " + dropped.join("\n    ");
