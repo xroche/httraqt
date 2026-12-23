@@ -22,7 +22,7 @@ struct ProjectRef {
 /// or the winprofile.ini or linprofile.ini inside one. Only a folder path must exist.
 std::optional<ProjectRef> projectFromPath(const QString &path);
 
-/// Returns the project that a drop of @p urls names: one local file or folder that projectFromPath() accepts.
+/// Returns the project named by a drop of one local .whtt file or project folder, or nothing.
 std::optional<ProjectRef> droppedProject(const QList<QUrl> &urls);
 
 /// Does @p project's folder hold a real hts-cache folder or linprofile.ini file, not a link to one?

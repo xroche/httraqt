@@ -4,6 +4,8 @@
 <dict>
 	<key>CFBundleDevelopmentRegion</key>
 	<string>en</string>
+	<key>CFBundleDisplayName</key>
+	<string>HTTraQt</string>
 	<key>CFBundleDocumentTypes</key>
 	<array>
 		<dict>
@@ -19,28 +21,6 @@
 			</array>
 		</dict>
 	</array>
-	<key>UTExportedTypeDeclarations</key>
-	<array>
-		<dict>
-			<key>UTTypeIdentifier</key>
-			<string>com.httrack.whtt</string>
-			<key>UTTypeDescription</key>
-			<string>HTTrack project</string>
-			<key>UTTypeConformsTo</key>
-			<array>
-				<string>public.data</string>
-			</array>
-			<key>UTTypeTagSpecification</key>
-			<dict>
-				<key>public.filename-extension</key>
-				<array>
-					<string>whtt</string>
-				</array>
-			</dict>
-		</dict>
-	</array>
-	<key>CFBundleDisplayName</key>
-	<string>HTTraQt</string>
 	<key>CFBundleExecutable</key>
 	<string>${MACOSX_BUNDLE_EXECUTABLE_NAME}</string>
 	<key>CFBundleIconFile</key>
@@ -63,5 +43,25 @@
 	<true/>
 	<key>NSPrincipalClass</key>
 	<string>NSApplication</string>
+	<key>UTExportedTypeDeclarations</key>
+	<array>
+		<dict>
+			<key>UTTypeIdentifier</key>
+			<string>com.httrack.whtt</string>
+			<key>UTTypeDescription</key>
+			<string>HTTrack project</string>
+			<key>UTTypeConformsTo</key>
+			<array>
+				<string>public.data</string>
+			</array>
+			<key>UTTypeTagSpecification</key>
+			<dict>
+				<key>public.filename-extension</key>
+				<array>
+					<string>whtt</string>
+				</array>
+			</dict>
+		</dict>
+	</array>
 </dict>
 </plist>

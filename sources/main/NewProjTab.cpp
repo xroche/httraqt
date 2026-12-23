@@ -254,7 +254,7 @@ void NewProjTab::dragEnterEvent(QDragEnterEvent *event)
     }
 }
 
-// Like WinHTTrack, a dropped project fills the path and name, and the user goes on with Next.
+// Unlike openProjectPath(), a drop only fills the fields, as in WinHTTrack.
 void NewProjTab::dropEvent(QDropEvent *event)
 {
     const std::optional<ProjectRef> project = droppedProject(event->mimeData()->urls());
