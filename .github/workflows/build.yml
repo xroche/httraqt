@@ -80,13 +80,20 @@ jobs:
               cmake -S . -B "$dir" "${args[@]}" -DHTTRAQT_LOGIN_BROWSER=OFF -DCMAKE_EXPORT_COMPILE_COMMANDS=ON > /dev/null
             cmd=$(grep '"command".*sources/main/main\.cpp' "$dir/compile_commands.json")
             echo "$type: $cmd"
-            grep -q -- ' -DQT_USE_QSTRINGBUILDER ' <<< "$cmd"
-            grep -q -- ' -fno-exceptions ' <<< "$cmd"
-            if [ "$type" = default ]; then
-              grep -q -- ' -O3 -DNDEBUG ' <<< "$cmd"
-            elif grep -qE -- ' -(O3|DNDEBUG)( |")' <<< "$cmd"; then
-              echo "::error::$type build overrides the builder's flags"; exit 1
-            fi
+            fail() { echo "::error::$type: $1"; exit 1; }
+            for flag in -O1 -DQT_USE_QSTRINGBUILDER -std=c++17 -fno-exceptions -fno-rtti; do
+              grep -qF -- " $flag " <<< "$cmd" || fail "$flag is missing"
+            done
+            # Only the default type may add an optimization level of its own.
+            levels=$(grep -oE -- ' -O[^ "]*' <<< "$cmd" | tr -d ' \n')
+            want=-O1
+            [ "$type" != default ] || want=-O1-O3
+            [ "$levels" = "$want" ] || fail "optimization flags are $levels, expected $want"
+            ndebug=no
+            ! grep -qF -- ' -DNDEBUG ' <<< "$cmd" || ndebug=yes
+            want=no
+            [ "$type" != default ] || want=yes
+            [ "$ndebug" = "$want" ] || fail "-DNDEBUG present: $ndebug, expected $want"
           done
 
       - name: Build

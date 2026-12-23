@@ -3,17 +3,21 @@ CMAKE_MINIMUM_REQUIRED(VERSION 3.18)
 PROJECT(httraqt VERSION 2.0.0)
 
 
+IF(DEFINED USE_DEBUGGER OR DEFINED USE_PROFILER)
+  MESSAGE(WARNING "USE_DEBUGGER and USE_PROFILER are ignored. For a debug build, pass -DCMAKE_BUILD_TYPE=Debug.")
+ENDIF()
+
 # A bare configure stays optimized. Distro tools pass their own type, such as None.
 IF(NOT CMAKE_BUILD_TYPE AND NOT CMAKE_CONFIGURATION_TYPES)
   SET(CMAKE_BUILD_TYPE Release CACHE STRING "Build type" FORCE)
 ENDIF()
 
-# The engine headers need C++17 without GNU extensions.
+# Qt 6 needs C++17.
 SET(CMAKE_CXX_STANDARD 17)
 SET(CMAKE_CXX_STANDARD_REQUIRED ON)
 SET(CMAKE_CXX_EXTENSIONS OFF)
 
-# Every build type, so a dangling `auto` of a QString sum shows up in Debug too.
+# QStringBuilder in every build type, so Debug also catches a dangling `auto` of a QString sum.
 ADD_COMPILE_DEFINITIONS(QT_USE_QSTRINGBUILDER $<$<NOT:$<CONFIG:Debug>>:QT_NO_DEBUG_OUTPUT>)
 
 IF(MSVC)
