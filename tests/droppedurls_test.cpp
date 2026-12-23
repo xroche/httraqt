@@ -21,6 +21,18 @@ static void expect(const QStringList &got, const QStringList &want, const char *
     }
 }
 
+static bool create(const QString &path, const QByteArray &data = QByteArray())
+{
+    QFile f(path);
+
+    if (!f.open(QIODevice::WriteOnly) || f.write(data) != data.size()) {
+        std::printf("FAIL: cannot create %s\n", qPrintable(path));
+        return false;
+    }
+
+    return true;
+}
+
 // Counts the drag events that get past the filters installed after it, as the widget would.
 class Widget : public QObject
 {
@@ -59,22 +71,12 @@ int main(int argc, char **argv)
 {
     QGuiApplication app(argc, argv);
     QTemporaryDir dir;
-    const QString file = dir.path() + "/a b#c?.html";
-    if (!QFile(file).open(QIODevice::WriteOnly)) {
-        return 2;
-    }
-
+    const QString file = dir.path() + "/a b#c%.html"; // Windows forbids '?' in a file name
     const QString shortcut = dir.path() + "/site.URL";
-    {
-        QFile f(shortcut);
-        if (!f.open(QIODevice::WriteOnly)) {
-            return 2;
-        }
-
-        f.write("[InternetShortcut]\r\nIDList=\r\nURL= https://example.com/x?y=1 \r\n");
-    }
     const QString empty = dir.path() + "/empty.url";
-    if (!QFile(empty).open(QIODevice::WriteOnly)) {
+
+    if (!create(file) || !create(shortcut, "[InternetShortcut]\r\nIDList=\r\nURL= https://example.com/x?y=1 \r\n")
+            || !create(empty)) {
         return 2;
     }
 
@@ -84,7 +86,7 @@ int main(int argc, char **argv)
                   });
     files.setText("ignored");
     expect(droppedUrls(&files), {
-        QUrl::fromLocalFile(dir.path()).toString(QUrl::FullyEncoded) + "/a%20b%23c%3F.html",
+        QUrl::fromLocalFile(dir.path()).toString(QUrl::FullyEncoded) + "/a%20b%23c%25.html",
         "https://example.com/x?y=1", "https://example.org/p%20q"
     }, "files and links");
 
