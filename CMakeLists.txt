@@ -346,6 +346,10 @@ ADD_EXECUTABLE(proxyfield_test tests/proxyfield_test.cpp ${CMAKE_CURRENT_SOURCE_
 TARGET_LINK_LIBRARIES(proxyfield_test Qt6::Core)
 ADD_TEST(NAME proxyfield COMMAND proxyfield_test)
 
+ADD_EXECUTABLE(systemproxy_test tests/systemproxy_test.cpp ${CMAKE_CURRENT_SOURCE_DIR}/sources/main/systemproxy.cpp)
+TARGET_LINK_LIBRARIES(systemproxy_test Qt6::Core)
+ADD_TEST(NAME systemproxy COMMAND systemproxy_test)
+
 ADD_EXECUTABLE(mirrorend_test tests/mirrorend_test.cpp ${CMAKE_CURRENT_SOURCE_DIR}/sources/main/mirrorend.cpp)
 TARGET_LINK_LIBRARIES(mirrorend_test Qt6::Core Httrack::httrack)
 ADD_TEST(NAME mirrorend COMMAND mirrorend_test)
