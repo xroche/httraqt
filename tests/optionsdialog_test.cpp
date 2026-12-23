@@ -11,6 +11,7 @@
 #include <QDropEvent>
 #include <QKeyEvent>
 #include <QLineEdit>
+#include <QMessageBox>
 #include <QMimeData>
 #include <QFileInfo>
 #include <QLabel>
@@ -300,6 +301,45 @@ static void winprofileFirst(HTTraQt *app)
     app->currentProject = "";
 }
 
+#ifdef HTTRACK_VERSION_NUMBER
+// Does the second warning survive a mirror that ends while the first one is open?
+static void mirrorEndsUnderWarning(HTTraQt *app)
+{
+    app->initOptions();
+    cOptions::prOptions["Sockets"] = 99; // above the cap, so the second box reports it
+    cOptions::prOptions["WildCardFilters"] = QString("+*.gif " + QString(32000, 'a')); // unreadable, so refused
+    app->liveApplied.clear();
+    MyThread thread;
+    app->mth = &thread;
+    app->global_opt = hts_create_opt();
+    app->global_opt->state._hts_in_mirror = 1;
+
+    QStringList boxes;
+    QTimer closer;
+    QObject::connect(&closer, &QTimer::timeout, [app, &boxes] {
+        QMessageBox *box = qobject_cast<QMessageBox *>(QApplication::activeModalWidget());
+
+        if (box == nullptr) {
+            return;
+        }
+
+        boxes << box->text();
+
+        if (app->global_opt != NULL) { // as threadFinished() does
+            hts_free_opt(app->global_opt);
+            app->global_opt = NULL;
+        }
+
+        box->button(QMessageBox::Yes)->click();
+    });
+    closer.start(20);
+    QMetaObject::invokeMethod(app, "setOptions");
+    app->mth = nullptr;
+    expect(boxes.size() == 2 && boxes.value(1).contains("-c99"), "both warnings show after the mirror ends", boxes.join(" | "));
+}
+#endif
+
+
 int main(int argc, char *argv[])
 {
     QApplication qapp(argc, argv);
@@ -377,6 +417,8 @@ int main(int argc, char *argv[])
         OptionsDialog d(app);
         expect(d.findChild<QLabel *>("labelExt")->text() == cTranslator::translate(_LIVE_RULES), "the rules tip says they apply now");
     }
+    hts_free_opt(app->global_opt);
+    mirrorEndsUnderWarning(app);
 #endif
 
     // Never delete app: its destructor asks "really quit?" in a modal box.

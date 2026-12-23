@@ -306,7 +306,6 @@ class HTTraQt: public QMainWindow, public Ui::MainWindow, public cTranslator, pu
         QSharedMemory *_singular;
         QString filename;
 
-        MyThread* mth;
         QString agumentsLine;
         QStringList lastDirs;
         QVector<QAction*> actLangSelect;
@@ -321,6 +320,7 @@ class HTTraQt: public QMainWindow, public Ui::MainWindow, public cTranslator, pu
         QMenu* trayIconMenu = nullptr;
 
     public:
+        MyThread* mth;
         QStringList lst;
         char* argv[256];
         short argc;
