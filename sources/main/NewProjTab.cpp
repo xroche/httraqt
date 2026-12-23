@@ -23,6 +23,7 @@
 
 
 #include "includes/NewProjTab.h"
+#include "includes/projectfiles.h"
 #include "version.h"
 
 
@@ -43,6 +44,7 @@ NewProjTab::NewProjTab(QWidget* parent, Qt::WindowFlags fl)
     connect(comboProjName->lineEdit(), SIGNAL(returnPressed()), this, SLOT(projectInfoEntered()));
     connect(comboProjName, SIGNAL(activated(int)), this, SLOT(projectInfoSelected()));
     connect(label1228, SIGNAL(clicked()), this, SLOT(onBrowseProject()));
+    setAcceptDrops(true);
 }
 
 
@@ -243,6 +245,28 @@ void NewProjTab::projectInfoEntered()
     QString temp = comboProjName->currentText();
 
     editedName = temp;
+}
+
+void NewProjTab::dragEnterEvent(QDragEnterEvent *event)
+{
+    if (droppedProject(event->mimeData()->urls())) {
+        event->acceptProposedAction();
+    }
+}
+
+// Unlike openProjectPath(), a drop only fills the fields, as in WinHTTrack.
+void NewProjTab::dropEvent(QDropEvent *event)
+{
+    const std::optional<ProjectRef> project = droppedProject(event->mimeData()->urls());
+
+    if (!project) {
+        return;
+    }
+
+    parent->currentWorkDir = project->baseDir;
+    editBasePath->setText(project->baseDir);
+    showProject(project->name);
+    event->acceptProposedAction();
 }
 
 void NewProjTab::showProject(const QString &name)
