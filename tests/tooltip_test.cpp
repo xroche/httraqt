@@ -2,6 +2,8 @@
 // Copyright (C) 2026 Xavier Roche
 
 // Every visible input control needs a tooltip that says more than its label.
+// To fix a failure, edit one of the two lists below. A key is Owner::objectName,
+// or Owner::Class#N for a control built in C++ without a name.
 // The tooltip work is done when toolTipGaps is empty.
 
 #include <cstdio>
@@ -13,6 +15,10 @@
 #include <QCheckBox>
 #include <QComboBox>
 #include <QDialog>
+#include <QFormLayout>
+#include <QGridLayout>
+#include <QGroupBox>
+#include <QHBoxLayout>
 #include <QHeaderView>
 #include <QLabel>
 #include <QLineEdit>
@@ -21,6 +27,7 @@
 #include <QPushButton>
 #include <QScrollBar>
 #include <QSet>
+#include <QStackedWidget>
 #include <QTemporaryDir>
 #include <QTextDocumentFragment>
 #include <QTextEdit>
@@ -33,18 +40,6 @@
 #include "LogDialog.h"
 #include "OptionsDialog.h"
 #include "TransferDialog.h"
-
-static int failures = 0;
-static bool quiet = false;
-
-static void fail(const QString &key, const char *why)
-{
-    if (!quiet) {
-        std::printf("FAIL: %s: %s\n", qPrintable(key), why);
-    }
-
-    failures++;
-}
 
 // Controls with no tooltip yet. A tooltip PR removes its controls from here.
 static const QSet<QString> toolTipGaps = {
@@ -87,12 +82,15 @@ static const QSet<QString> toolTipGaps = {
     "OptionsTab::label04",
     "OptionsTab::label12",
     "OptionsTab::textEdit",
+    "ProgressTab::failedSheet",
+    "ProgressTab::progressSheet",
     "TransferDialog::QCheckBox#1",
     "TransferDialog::QComboBox#1",
     "TransferDialog::QPushButton#1",
     "buttonPanel::backButton",
     "buttonPanel::helpButton",
     "buttonPanel::nextButton",
+    "optionsBrowser::groupBox",
     "optionsBrowser::label1053_1",
     "optionsBrowser::label1053_2",
     "optionsBrowser::label1054",
@@ -210,13 +208,14 @@ static const QSet<QString> labelSuffices = {
 // Is @p w something the user types in, picks or presses?
 static bool isInput(const QWidget *w)
 {
-    if (qobject_cast<const QScrollBar *>(w) || qobject_cast<const QHeaderView *>(w) || w->objectName().startsWith("qt_")) {
+    if (qobject_cast<const QScrollBar *>(w) || qobject_cast<const QHeaderView *>(w) || w->objectName().startsWith("qt_")
+            || qobject_cast<const QAbstractItemView *>(w->parentWidget())) { // a view's corner button; cell widgets sit in its viewport
         return false;
     }
 
-    for (const QWidget *p = w->parentWidget(); p != nullptr; p = p->parentWidget()) { // the parts of a Qt control
+    for (const QWidget *p = w->parentWidget(); p != nullptr; p = p->parentWidget()) {
         if (qobject_cast<const QComboBox *>(p) || qobject_cast<const QAbstractSpinBox *>(p)) {
-            return false;
+            return false; // a part of a combo box or spin box, not a control of its own
         }
     }
 
@@ -228,12 +227,16 @@ static bool isInput(const QWidget *w)
         return !t->isReadOnly();
     }
 
+    if (const QGroupBox *g = qobject_cast<const QGroupBox *>(w)) {
+        return g->isCheckable();
+    }
+
     return qobject_cast<const QLineEdit *>(w) || qobject_cast<const QAbstractButton *>(w) || qobject_cast<const QComboBox *>(w)
            || qobject_cast<const QAbstractSpinBox *>(w) || qobject_cast<const QAbstractSlider *>(w)
            || qobject_cast<const QAbstractItemView *>(w);
 }
 
-// Returns the page or dialog around @p w: the nearest HTTraQt class, whose name the inventory uses.
+// Returns the page or dialog around @p w, the nearest HTTraQt class, whose name starts each list key.
 static QWidget *ownerOf(QWidget *w)
 {
     for (QWidget *p = w->parentWidget(); p != nullptr; p = p->parentWidget()) {
@@ -245,52 +248,118 @@ static QWidget *ownerOf(QWidget *w)
     return w->window();
 }
 
+// Would @p w show when its owner shows? A page of a stack or a tab counts as shown.
+static bool shownIn(const QWidget *w, const QWidget *owner)
+{
+    for (const QWidget *p = w; p != owner; p = p->parentWidget()) {
+        if (p->isHidden() && !qobject_cast<const QStackedWidget *>(p->parentWidget())) {
+            return false;
+        }
+    }
+
+    return true;
+}
+
+// Reduces a label or tooltip to lower-case plain text without '&' and ':', so the two compare.
 static QString plain(const QString &text)
 {
     const QString t = Qt::mightBeRichText(text) ? QTextDocumentFragment::fromHtml(text).toPlainText() : text;
     return QString(t).remove('&').remove(':').trimmed().toLower();
 }
 
-// Checks every input control in @p top, and records in @p seen the keys it found.
-static void checkWindow(QWidget *top, QSet<QString> &seen)
+// Returns the visible text of @p w as a button or a group box, or "".
+static QString ownText(const QWidget *w)
 {
-    QMap<const QWidget *, QString> buddyText;
-    QMap<QString, int> unnamed;
+    if (const QAbstractButton *b = qobject_cast<const QAbstractButton *>(w)) {
+        return b->text();
+    }
 
-    for (const QLabel *l : top->findChildren<QLabel *>()) {
-        if (l->buddy() != nullptr) {
-            buddyText[l->buddy()] = l->text();
+    if (const QGroupBox *g = qobject_cast<const QGroupBox *>(w)) {
+        return g->title();
+    }
+
+    return QString();
+}
+
+// Returns the layout under @p layout that holds @p w directly, or nullptr.
+static QLayout *layoutHolding(QLayout *layout, const QWidget *w)
+{
+    for (int i = 0; layout != nullptr && i < layout->count(); i++) {
+        if (layout->itemAt(i)->widget() == w) {
+            return layout;
+        }
+
+        if (QLayout *inner = layoutHolding(layout->itemAt(i)->layout(), w)) {
+            return inner;
         }
     }
+
+    return nullptr;
+}
+
+// Returns the text of the label that names @p w: its buddy, its form label, or the label just before it.
+static QString labelOf(const QWidget *w)
+{
+    for (const QLabel *l : w->window()->findChildren<QLabel *>()) {
+        if (l->buddy() == w) {
+            return l->text();
+        }
+    }
+
+    QLayout *layout = w->parentWidget() != nullptr ? layoutHolding(w->parentWidget()->layout(), w) : nullptr;
+    const QWidget *before = nullptr;
+
+    if (QFormLayout *form = qobject_cast<QFormLayout *>(layout)) {
+        before = form->labelForField(const_cast<QWidget *>(w));
+    } else if (QGridLayout *grid = qobject_cast<QGridLayout *>(layout)) {
+        int row, column, rows, columns;
+        grid->getItemPosition(grid->indexOf(w), &row, &column, &rows, &columns);
+        QLayoutItem *item = column > 0 ? grid->itemAtPosition(row, column - 1) : nullptr;
+        before = item != nullptr ? item->widget() : nullptr;
+    } else if (layout != nullptr && layout->indexOf(w) > 0) {
+        before = layout->itemAt(layout->indexOf(w) - 1)->widget();
+    }
+
+    const QLabel *label = qobject_cast<const QLabel *>(before);
+    return label != nullptr ? label->text() : QString();
+}
+
+// Checks every input control of window @p top, adds the keys it finds to @p seen, and returns one line per failure.
+static QStringList checkWindow(QWidget *top, QSet<QString> &seen)
+{
+    QStringList failures;
+    QMap<QString, int> unnamed;
 
     for (QWidget *w : top->findChildren<QWidget *>()) {
         QWidget *owner = ownerOf(w);
 
-        if (w->window() != top || !isInput(w) || !w->isVisibleTo(owner)) { // a hidden page still counts
+        if (w->window() != top || !isInput(w) || !shownIn(w, owner)) {
             continue;
         }
 
         QString key = QString(owner->metaObject()->className()) + "::" + w->objectName();
 
-        if (w->objectName().isEmpty()) { // a control built in C++: its class and rank, in creation order
+        if (w->objectName().isEmpty()) { // so the key uses the class and the creation rank
             key += QString(w->metaObject()->className()) + "#" + QString::number(++unnamed[key + w->metaObject()->className()]);
         }
 
         const QString tip = plain(w->toolTip());
-        const QAbstractButton *b = qobject_cast<const QAbstractButton *>(w);
-        const QString label = plain(b != nullptr ? b->text() : buddyText.value(w));
         seen << key;
 
-        if (labelSuffices.contains(key)) {
+        if (labelSuffices.contains(key) && !tip.isEmpty()) {
+            failures << key + ": has a tooltip, so remove it from labelSuffices";
+        } else if (labelSuffices.contains(key)) {
             continue;
         } else if (tip.isEmpty() && !toolTipGaps.contains(key)) {
-            fail(key, "no tooltip");
+            failures << key + ": no tooltip, so add one, or list the control in labelSuffices";
         } else if (!tip.isEmpty() && toolTipGaps.contains(key)) {
-            fail(key, "has a tooltip now, so remove it from toolTipGaps");
-        } else if (!tip.isEmpty() && tip == label) {
-            fail(key, "the tooltip only repeats the label");
+            failures << key + ": has a tooltip now, so remove it from toolTipGaps";
+        } else if (!tip.isEmpty() && (tip == plain(ownText(w)) || tip == plain(labelOf(w)))) {
+            failures << key + ": the tooltip only repeats a label, so rewrite it, or list the control in labelSuffices";
         }
     }
+
+    return failures;
 }
 
 int main(int argc, char *argv[])
@@ -300,7 +369,31 @@ int main(int argc, char *argv[])
     HTTraQt *app = new HTTraQt(0, Qt::Window);
     app->initOptions();
 
-    QList<QWidget *> windows = {
+    // The checker itself must flag a bare button, and tooltips repeating the control's text or the label before it.
+    QDialog probe;
+    QHBoxLayout *row = new QHBoxLayout(&probe);
+    QCheckBox *repeats = new QCheckBox("&Get images:");
+    repeats->setObjectName("repeats");
+    repeats->setToolTip("get images");
+    QLineEdit *edit = new QLineEdit;
+    edit->setObjectName("edit");
+    edit->setToolTip("<b>Name</b>");
+    QPushButton *bare = new QPushButton;
+    bare->setObjectName("bare");
+    row->addWidget(repeats);
+    row->addWidget(new QLabel("&Name:"));
+    row->addWidget(edit);
+    row->addWidget(bare);
+    QSet<QString> probeSeen;
+    const QStringList probeFailures = checkWindow(&probe, probeSeen);
+
+    if (probeFailures.size() != 3 || probeSeen.size() != 3) {
+        std::printf("FAIL: self-test: the checker flagged %d of 3 bad controls and saw %d of 3\n",
+                    int(probeFailures.size()), int(probeSeen.size()));
+        return 1;
+    }
+
+    const QList<QWidget *> windows = {
         app,
         new OptionsDialog(app),
         new AcceptDialog(app, {}),
@@ -312,43 +405,25 @@ int main(int argc, char *argv[])
         new TransferDialog([]() { return QVector<t_StatsBuffer>(); }, QString(), app),
     };
     QSet<QString> seen;
-
-    // the checker must catch a missing tooltip and one that repeats a label or a buddy label
-    QDialog probe;
-    QCheckBox *repeats = new QCheckBox("&Get images:", &probe);
-    repeats->setObjectName("repeats");
-    repeats->setToolTip("get images");
-    QLabel *buddy = new QLabel("&Name:", &probe);
-    QLineEdit *edit = new QLineEdit(&probe);
-    edit->setObjectName("edit");
-    edit->setToolTip("<b>Name</b>");
-    buddy->setBuddy(edit);
-    (new QPushButton(&probe))->setObjectName("bare");
-    QSet<QString> probeSeen;
-    quiet = true;
-    checkWindow(&probe, probeSeen);
-    quiet = false;
-
-    if (failures != 3 || probeSeen.size() != 3) {
-        std::printf("FAIL: the checker found %d of 3 bad controls in %d\n", failures, int(probeSeen.size()));
-        return 1;
-    }
-
-    failures = 0;
+    QStringList failures;
 
     for (QWidget *w : windows) {
-        checkWindow(w, seen);
+        failures << checkWindow(w, seen);
     }
 
     for (const QString &key : toolTipGaps + labelSuffices) {
         if (!seen.contains(key)) {
-            fail(key, "is listed but no visible control has this name");
+            failures << key + ": is listed in toolTipGaps or labelSuffices, but no visible control has this key";
         }
     }
 
-    if (failures == 0) {
+    for (const QString &f : failures) {
+        std::printf("FAIL: %s\n", qPrintable(f));
+    }
+
+    if (failures.isEmpty()) {
         std::printf("tooltip: all checks passed (%d gaps left)\n", int(toolTipGaps.size()));
     }
 
-    return failures == 0 ? 0 : 1;
+    return failures.isEmpty() ? 0 : 1;
 }
