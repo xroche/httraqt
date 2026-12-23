@@ -718,6 +718,7 @@ void HTTraQt::threadFinished(void)
     progress->moveLogPages(progress->tabWidget, (static_cast<FinalTab*>(widgets[5]))->logTabs);
 
     (static_cast<FinalTab*>(widgets[5]))->showEndState(end);
+    notifyMirrorEnd(end);
     buttonsWidget->onNext(); // to log page
     onEndMirror();
 
@@ -1018,6 +1019,10 @@ void HTTraQt::createActions()
     //     resetOptToDefAct->setShortcut ( tr ( "Ctrl+R" ) );
     resetOptToDefAct->setStatusTip(translate(_RESETTODEF));
     connect(resetOptToDefAct, SIGNAL(triggered()), this, SLOT(resetToDefault()));
+
+    connect(endNoticeAct, &QAction::toggled, this, [](bool on) {
+        QSettings(QSettings::UserScope, "KarboSoft", "HTTraQt").setValue("EndNotice", on);
+    });
 
     loadOptAct->setStatusTip(translate(_LOADOPT));
     connect(loadOptAct, SIGNAL(triggered()), this, SLOT(loadOptionsFromFile()));
@@ -1612,6 +1617,7 @@ void HTTraQt::readGUISettings()
 
     currentLang = s.value("LANGUAGE").toString();
     currentProject = s.value("LASTPROJ").toString();
+    endNoticeAct->setChecked(s.value("EndNotice", false).toBool()); // off by default, because WinHTTrack binds no sound
     sysFont = sysFont.toString();
 
     int sz = sysFont.pointSize();
@@ -1905,6 +1911,21 @@ void HTTraQt::viewErrorLog()
 }
 
 
+void HTTraQt::notifyMirrorEnd(MirrorEnd end)
+{
+    if (!endNoticeAct->isChecked()) {
+        return;
+    }
+
+    QApplication::beep();
+    QApplication::alert(this);
+
+    if (trayIcon != nullptr && trayIcon->isVisible()) {
+        trayIcon->showMessage(PROGRAM_NAME, translate(mirrorEndTextId(end)).section('\n', 0, 0));
+    }
+}
+
+
 void HTTraQt::showLogWindow(bool errors)
 {
     const QString dir = currentWorkDir + "/" + currentProject;
@@ -2109,6 +2130,7 @@ void HTTraQt::translateActions()
 
     translateActions(resetOptToDefAct, _RESETTODEF);
     //     resetOptToDefAct->setStatusTip ( tr ( "Reset to default options" ) );
+    translateActions(endNoticeAct, _END_NOTICE);
 
     translateActions(loadOptAct,  _LOADOPT);
     //     loadOptAct->setStatusTip ( tr ( "Load options..." ) );
