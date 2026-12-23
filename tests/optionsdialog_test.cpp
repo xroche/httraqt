@@ -308,15 +308,15 @@ static void mirrorEndsUnderWarning(HTTraQt *app)
     app->initOptions();
     cOptions::prOptions["Sockets"] = 99; // above the cap, so the second box reports it
     cOptions::prOptions["WildCardFilters"] = QString("+*.gif " + QString(32000, 'a')); // unreadable, so refused
-    app->liveApplied.clear();
     MyThread thread;
     app->mth = &thread;
     app->global_opt = hts_create_opt();
     app->global_opt->state._hts_in_mirror = 1;
 
     QStringList boxes;
+    QString caps;
     QTimer closer;
-    QObject::connect(&closer, &QTimer::timeout, [app, &boxes] {
+    QObject::connect(&closer, &QTimer::timeout, [app, &boxes, &caps] {
         QMessageBox *box = qobject_cast<QMessageBox *>(QApplication::activeModalWidget());
 
         if (box == nullptr) {
@@ -326,6 +326,7 @@ static void mirrorEndsUnderWarning(HTTraQt *app)
         boxes << box->text();
 
         if (app->global_opt != NULL) { // as threadFinished() does
+            caps = cTranslator::translate(_LIVE_CAPS).arg(app->global_opt->maxsoc).arg(app->global_opt->maxrate).arg(app->global_opt->maxconn);
             hts_free_opt(app->global_opt);
             app->global_opt = NULL;
         }
@@ -336,6 +337,7 @@ static void mirrorEndsUnderWarning(HTTraQt *app)
     QMetaObject::invokeMethod(app, "setOptions");
     app->mth = nullptr;
     expect(boxes.size() == 2 && boxes.value(1).contains("-c99"), "both warnings show after the mirror ends", boxes.join(" | "));
+    expect(!caps.isEmpty() && boxes.value(1).contains(caps), "the second warning gives the caps", caps);
 }
 #endif
 
