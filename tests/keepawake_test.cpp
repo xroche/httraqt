@@ -18,6 +18,7 @@
 #define LOGIND
 #include <QDBusArgument>
 #include <QDBusConnection>
+#include <QDBusConnectionInterface>
 #include <QDBusMessage>
 #endif
 
@@ -30,10 +31,23 @@ namespace
     std::_Exit(1);
 }
 
+#ifdef LOGIND
+/// Is @p service on the session bus? keepAwakeStart() then may use it rather than logind.
+bool onSessionBus(const char *service)
+{
+    const QDBusConnection bus = QDBusConnection::sessionBus();
+    return bus.isConnected() && bus.interface()->isServiceRegistered(service);
+}
+#endif
+
 /// How many requests does the system list for this process, or -1 where it cannot tell?
 int listed()
 {
 #ifdef LOGIND
+    if (onSessionBus("org.gnome.SessionManager") || onSessionBus("org.freedesktop.PowerManagement")) {
+        return -1; // the desktop may hold the request, and it keeps its own list
+    }
+
     const QDBusMessage reply = QDBusConnection::systemBus().call(QDBusMessage::createMethodCall(
                                    "org.freedesktop.login1", "/org/freedesktop/login1", "org.freedesktop.login1.Manager", "ListInhibitors"));
 
@@ -82,15 +96,16 @@ int listed()
 #endif
 }
 
-/// Does logind refuse every program here, as in a remote or headless session, or is it missing? Then the test cannot run.
-bool loginRefusesAll()
+/// Is there no way to ask, as in a remote or headless session? Then the test cannot run.
+bool noWayToAsk()
 {
 #ifdef LOGIND
     QDBusMessage call = QDBusMessage::createMethodCall("org.freedesktop.login1", "/org/freedesktop/login1",
                         "org.freedesktop.login1.Manager", "Inhibit");
-    call << QString("sleep:idle") << QString("keepawake_test") << QString("probe") << QString("block");
+    call << QString("sleep") << QString("keepawake_test") << QString("probe") << QString("block");
     const QDBusMessage reply = QDBusConnection::systemBus().call(call);
-    return reply.type() != QDBusMessage::ReplyMessage;
+    return reply.type() != QDBusMessage::ReplyMessage && !onSessionBus("org.gnome.SessionManager")
+           && !onSessionBus("org.freedesktop.PowerManagement");
 #else
     return false;
 #endif
@@ -118,8 +133,8 @@ int main(int argc, char **argv)
     QCoreApplication app(argc, argv);
 
     if (!keepAwakeStart()) {
-        if (loginRefusesAll()) {
-            std::printf("SKIP: logind refuses inhibitors in this session\n");
+        if (noWayToAsk()) {
+            std::printf("SKIP: no desktop session, and logind refuses inhibitors here\n");
             return 77;
         }
 
