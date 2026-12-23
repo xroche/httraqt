@@ -2,6 +2,7 @@
 // Copyright (C) 2026 Xavier Roche
 
 #include <cstdio>
+#include <QAction>
 #include <QApplication>
 #include <QCheckBox>
 #include <QComboBox>
@@ -11,6 +12,7 @@
 #include <QDropEvent>
 #include <QKeyEvent>
 #include <QLineEdit>
+#include <QMessageBox>
 #include <QMimeData>
 #include <QFileInfo>
 #include <QLabel>
@@ -26,6 +28,7 @@
 #include "OptionsDialog.h"
 #include "NewProjTab.h"
 #include "projectfiles.h"
+#include "systemproxy.h"
 
 static int failures = 0;
 
@@ -335,6 +338,90 @@ static void winprofileFirst(HTTraQt *app)
     app->currentProject = "";
 }
 
+// Does the Proxy page offer the system proxy, and fill nothing until it is picked?
+static void systemProxyOffer(HTTraQt *app)
+{
+    app->initOptions();
+#ifdef Q_OS_WIN
+    // Windows reads the proxy from the registry, which a test cannot set.
+    OptionsDialog w(app);
+    expect((w.findChild<QAction *>("systemProxyAct") != nullptr) == !systemProxy().isEmpty(), "the offer shows when Internet Settings has a proxy");
+#else
+    qunsetenv("http_proxy");
+    qunsetenv("HTTP_PROXY");
+    {
+        OptionsDialog d(app);
+        expect(d.findChild<QAction *>("systemProxyAct") == nullptr, "no system proxy, no offer");
+    }
+
+    qputenv("http_proxy", "http://u:p%40x@proxy.lan:3128/");
+    OptionsDialog d(app);
+    QAction *offer = d.findChild<QAction *>("systemProxyAct");
+    QLineEdit *host = d.findChild<QLineEdit *>("editProxy");
+    QLineEdit *port = d.findChild<QLineEdit *>("editPort");
+    expect(offer != nullptr, "http_proxy is offered");
+    expect(host->text().isEmpty() && port->text() == cOptions::prOptions["Port"].toString(), "the offer fills nothing by itself", port->text());
+
+    QComboBox *type = d.findChild<QComboBox *>("comboProxyType");
+    type->setCurrentIndex(1);
+
+    if (offer) {
+        expect(offer->toolTip() == "Use the system proxy: proxy.lan:3128", "the offer names the proxy", offer->toolTip());
+        offer->trigger();
+    }
+
+    expect(type->currentIndex() == 0, "picking it sets the type to HTTP");
+
+    expect(host->text() == "proxy.lan" && port->text() == "3128", "picking it fills host and port", host->text() + " " + port->text());
+    expect(d.findChild<QLineEdit *>("editLogin")->text() == "u" && d.findChild<QLineEdit *>("editPass")->text() == "p@x", "and the decoded login");
+    d.findChild<QPushButton *>("buttonOk")->click();
+    expect(cOptions::prOptions["Proxy"].toString() == "u:p%40x@proxy.lan", "OK saves the proxy", cOptions::prOptions["Proxy"].toString());
+    expect(cOptions::prOptions["Port"].toString() == "3128", "OK saves the port", cOptions::prOptions["Port"].toString());
+    qunsetenv("http_proxy");
+#endif
+}
+
+#ifdef HTTRACK_VERSION_NUMBER
+// Does the second warning survive a mirror that ends while the first one is open?
+static void mirrorEndsUnderWarning(HTTraQt *app)
+{
+    app->initOptions();
+    cOptions::prOptions["Sockets"] = 99; // above the cap, so the second box reports it
+    cOptions::prOptions["WildCardFilters"] = QString("+*.gif " + QString(32000, 'a')); // unreadable, so refused
+    MyThread thread;
+    app->mth = &thread;
+    app->global_opt = hts_create_opt();
+    app->global_opt->state._hts_in_mirror = 1;
+
+    QStringList boxes;
+    QString caps;
+    QTimer closer;
+    QObject::connect(&closer, &QTimer::timeout, [app, &boxes, &caps] {
+        QMessageBox *box = qobject_cast<QMessageBox *>(QApplication::activeModalWidget());
+
+        if (box == nullptr) {
+            return;
+        }
+
+        boxes << box->text();
+
+        if (app->global_opt != NULL) { // as threadFinished() does
+            caps = cTranslator::translate(_LIVE_CAPS).arg(app->global_opt->maxsoc).arg(app->global_opt->maxrate).arg(app->global_opt->maxconn);
+            hts_free_opt(app->global_opt);
+            app->global_opt = NULL;
+        }
+
+        box->button(QMessageBox::Yes)->click();
+    });
+    closer.start(20);
+    QMetaObject::invokeMethod(app, "setOptions");
+    app->mth = nullptr;
+    expect(boxes.size() == 2 && boxes.value(1).contains("-c99"), "both warnings show after the mirror ends", boxes.join(" | "));
+    expect(!caps.isEmpty() && boxes.value(1).contains(caps), "the second warning gives the caps", caps);
+}
+#endif
+
+
 int main(int argc, char *argv[])
 {
     QApplication qapp(argc, argv);
@@ -413,7 +500,11 @@ int main(int argc, char *argv[])
         OptionsDialog d(app);
         expect(d.findChild<QLabel *>("labelExt")->text() == cTranslator::translate(_LIVE_RULES), "the rules tip says they apply now");
     }
+    hts_free_opt(app->global_opt);
+    mirrorEndsUnderWarning(app);
 #endif
+
+    systemProxyOffer(app);
 
     // Never delete app: its destructor asks "really quit?" in a modal box.
     std::printf("%s\n", failures == 0 ? "PASS" : "FAILED");

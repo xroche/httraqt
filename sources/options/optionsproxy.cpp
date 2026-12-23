@@ -22,6 +22,9 @@
 #include "includes/optionsproxy.h"
 #include "../main/includes/httraqt.h"
 #include "../main/includes/proxyfield.h"
+#include "../main/includes/systemproxy.h"
+#include <QAction>
+#include <QStyle>
 
 optionsProxy::optionsProxy(QWidget* parent, Qt::WindowFlags fl)
     : QWidget(parent, fl), Ui::proxyForm()
@@ -37,6 +40,28 @@ optionsProxy::optionsProxy(QWidget* parent, Qt::WindowFlags fl)
     initTextPoints();
 
     proxyForm::comboProxyType->setToolTip(this->parent->translate(_PROXY_TYPE_TIP));
+    offerSystemProxy(systemProxy());
+}
+
+
+void optionsProxy::offerSystemProxy(const SystemProxy &sys)
+{
+    if (sys.isEmpty()) {
+        return;
+    }
+
+    // As in WinHTTrack, the system proxy is offered, never filled in by itself.
+    QAction *act = proxyForm::editProxy->addAction(style()->standardIcon(QStyle::SP_ArrowDown), QLineEdit::TrailingPosition);
+    act->setObjectName("systemProxyAct");
+    const ProxyParts p = splitProxy(sys.proxy);
+    act->setToolTip(parent->translate(_SYSTEM_PROXY).arg(sys.port.isEmpty() ? p.host : p.host + ":" + sys.port));
+    connect(act, &QAction::triggered, this, [this, p, sys] {
+        proxyForm::editLogin->setText(p.login);
+        proxyForm::editPass->setText(p.pass);
+        proxyForm::editProxy->setText(p.host);
+        proxyForm::editPort->setText(sys.port);
+        proxyForm::comboProxyType->setCurrentIndex(0);
+    });
 }
 
 
