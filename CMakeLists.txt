@@ -365,6 +365,10 @@ ADD_EXECUTABLE(resourcedirs_test tests/resourcedirs_test.cpp ${CMAKE_CURRENT_SOU
 TARGET_LINK_LIBRARIES(resourcedirs_test Qt6::Core)
 ADD_TEST(NAME resourcedirs COMMAND resourcedirs_test)
 
+ADD_EXECUTABLE(qtcatalog_test tests/qtcatalog_test.cpp ${CMAKE_CURRENT_SOURCE_DIR}/sources/main/qtcatalog.cpp)
+TARGET_LINK_LIBRARIES(qtcatalog_test Qt6::Core)
+ADD_TEST(NAME qtcatalog COMMAND qtcatalog_test)
+
 ADD_EXECUTABLE(projectfiles_test tests/projectfiles_test.cpp ${CMAKE_CURRENT_SOURCE_DIR}/sources/main/projectfiles.cpp)
 TARGET_LINK_LIBRARIES(projectfiles_test Qt6::Core)
 ADD_TEST(NAME projectfiles COMMAND projectfiles_test)
