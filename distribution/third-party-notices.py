@@ -139,7 +139,7 @@ def main():
     out.append(
         "Copyright (C) The Qt Company Ltd. and other contributors.\n"
         "HTTraQt uses Qt under the GNU Lesser General Public License version 3\n"
-        "(LGPL-3.0-only). You can replace the Qt DLLs with your own build. The\n"
+        "(LGPL-3.0-only). You can replace the Qt libraries with your own build. The\n"
         f"source is at https://download.qt.io/archive/qt/{series}/{version}/\n\n"
         "Qt contains the libraries below.\n"
     )
@@ -159,7 +159,8 @@ def main():
         out.append(section(f"License text: {lid}"))
         out.append(license_text(lid, refs).rstrip() + "\n")
 
-    args.output.write_text("".join(out), encoding="utf-8", newline="\r\n")
+    # CRLF on Windows, LF elsewhere.
+    args.output.write_text("".join(out), encoding="utf-8")
     print(
         f"{args.output}: {len(args.notices)} notices files, "
         f"{len(attributions)} Qt attributions, "
