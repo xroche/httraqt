@@ -40,6 +40,9 @@ NewProjTab::NewProjTab(QWidget* parent, Qt::WindowFlags fl)
     connect(editBasePath, SIGNAL(textChanged(QString)), this, SLOT(workDirChanged()));
     connect(comboProjName->lineEdit(), SIGNAL(returnPressed()), this, SLOT(projectInfoEntered()));
     connect(comboProjName, SIGNAL(activated(int)), this, SLOT(projectInfoSelected()));
+    connect(comboProjName->lineEdit(), SIGNAL(textEdited(QString)), this, SLOT(projectNameEdited(QString)));
+    connect(comboProjCat->lineEdit(), &QLineEdit::textEdited, this, [this] { categoryEdited = true; });
+    connect(comboProjCat, &QComboBox::activated, this, [this] { categoryEdited = true; });
     connect(label1228, SIGNAL(clicked()), this, SLOT(onBrowseProject()));
     setAcceptDrops(true);
 }
@@ -113,8 +116,19 @@ bool NewProjTab::testIt()
         }
     }
 
+    const bool isNew = projectProfile(baseDir + "/" + projName).isEmpty();
     parent->getOptions();
-    parent->SetProfile("Category", comboProjCat->currentText());
+
+    // An untouched box may still show the category of the project shown before.
+    if (isNew || categoryEdited) {
+        parent->SetProfile("Category", comboProjCat->currentText());
+    } else {
+        QString category;
+        parent->GetProfile("Category", category);
+        comboProjCat->setCurrentText(category);
+    }
+
+    categoryEdited = false;
 
     parent->writeSettings(false);
     parent->rememberProject();
@@ -141,10 +155,11 @@ void NewProjTab::rebuildDirList()
     for (int i = 0; i < finfolist.size(); ++i) {
         QString tmpNm =  finfolist.at(i).fileName();
 
-        if (QFile::exists(parent->currentWorkDir + "/" + tmpNm + "/linprofile.ini") == true ||
-                QFile::exists(parent->currentWorkDir + "/" + tmpNm + "/hts-cache/winprofile.ini") == true ) {
+        const QString dir = parent->currentWorkDir + "/" + tmpNm;
+
+        if (!projectProfile(dir).isEmpty()) {
             currentsubdirs << tmpNm;
-            const QString found = HTTraQt::profileCategory(parent->currentWorkDir + "/" + tmpNm);
+            const QString found = HTTraQt::profileCategory(dir);
 
             if (!found.isEmpty() && comboProjCat->findText(found) < 0) {
                 comboProjCat->addItem(found);
@@ -294,10 +309,15 @@ void NewProjTab::selectProj(const QString &name)
     }
 }
 
+void NewProjTab::projectNameEdited(const QString &name)
+{
+    if (currentsubdirs.contains(name)) {
+        comboProjCat->setCurrentText(HTTraQt::profileCategory(parent->currentWorkDir + "/" + name));
+    }
+}
+
 void NewProjTab::projectInfoSelected()
 {
-    bool exists = false;
-
     //     disconnect(editBasePath, SIGNAL(textChanged (QString)), this, SLOT(projectInfoSelected()));
 
     QString temp = comboProjName->currentText();
@@ -307,19 +327,7 @@ void NewProjTab::projectInfoSelected()
     parent->currentProject = temp;
 
     QString fileName = parent->currentWorkDir + "/" + temp;
-    QDir dir = fileName;
-
-    if (QFile::exists(fileName + "/linprofile.ini")) {
-        if (dir.exists() == true) {
-            exists = true;
-        }
-    }
-
-    if (QFile::exists(fileName + "/hts-cache/winprofile.ini")) {
-        if (dir.exists() == true) {
-            exists = true;
-        }
-    }
+    const bool exists = !projectProfile(fileName).isEmpty();
 
     if (exists == false) {
         //         parent->readSettings(true);
@@ -361,22 +369,8 @@ void NewProjTab::changeProjname(QString stl)      //kompletter name
     } else {
         st = editBasePath->text(); // current Directory
 
-        tempName = (stl + "/linprofile.ini");
-
-        QFile setlin(tempName);
-
-        if (setlin.exists() == true  &&  // un cache est pr�sent
-                (setlin.size()) > 0) {      // taille log contr�le>0
-            found = true;
-        } else {
-            tempName = (stl + "/hts-cache/winprofile.ini");
-            QFile setwin(tempName);
-
-            if (setwin.exists() == true  &&  // un cache est pr�sent
-                    (setwin.size()) > 0) {      // taille log contr�le>0
-                found = true;
-            }
-        }
+        tempName = projectProfile(stl);
+        found = !tempName.isEmpty() && QFileInfo(tempName).size() > 0;
 
         if (found == false) {
             //             parent->readSettings(true);

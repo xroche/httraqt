@@ -56,11 +56,13 @@ class NewProjTab : public QWidget, public Ui::NewProjTab, public cTranslator
     private:
         QString editedName;
         HTTraQt* parent;
+        bool categoryEdited = false; // Did the user change the category since Next last ran?
 
     private slots:
         void workDirChanged();
         void projectInfoSelected();
         void projectInfoEntered();
+        void projectNameEdited(const QString &name);
         //         void onSelectBatchFile();
 
         void onBrowseProject();

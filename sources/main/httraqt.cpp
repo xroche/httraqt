@@ -1334,7 +1334,8 @@ void HTTraQt::browseSites()
 
 void HTTraQt::openTreeItem(const QModelIndex &index)
 {
-    const QFileInfo info = dModel.fileInfo(index);
+    // fileInfo() can return "//tmp/x", which makes the URL file://tmp/x with "tmp" as the host.
+    const QFileInfo info(dModel.filePath(index));
 
     if (!info.isFile()) {
         return;
@@ -2240,7 +2241,8 @@ void HTTraQt::getMainOptionsFromGUI()
     QString str;
     QStringList sList;
 
-    SetProfile("Category", (static_cast<NewProjTab*>(widgets[1]))->comboProjCat->currentText());
+    // str = firstWidget->label1027->currentText();
+    // SetProfileString(mainOptions, "Category", str);
     str = (static_cast<OptionsTab*>(widgets[2]))->textEdit->toPlainText();
     SetProfile("CurrentUrl", str);
 
