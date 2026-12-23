@@ -505,10 +505,16 @@ jobs:
     needs: [build, macos, windows]
     runs-on: ubuntu-24.04
     steps:
-      - name: Fail unless every leg succeeded
+      - name: Fail unless every leg succeeded, or macOS got no runner
         env:
           NEEDS: ${{ toJSON(needs) }}
         run: |
           set -euo pipefail
-          bad=$(jq -r 'to_entries[] | select(.value.result != "success") | "\(.key): \(.value.result)"' <<<"$NEEDS")
+          # A macOS job GitHub never gave a runner ends as "abandoned", which a failure never does.
+          if [ "$(jq -r .macos.result <<<"$NEEDS")" = abandoned ]; then
+            echo "::warning::No macOS runner was free, so macOS went untested."
+          fi
+          bad=$(jq -r 'to_entries[] | select(.value.result != "success")
+            | select(.key != "macos" or .value.result != "abandoned")
+            | "\(.key): \(.value.result)"' <<<"$NEEDS")
           test -z "$bad" || { echo "$bad"; exit 1; }
