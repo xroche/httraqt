@@ -236,13 +236,12 @@ QStringList loginWriteBundles(const QList<LoginBundle> &logins, const QString &d
 {
     QStringList errors;
 
-    // The files hold session cookies, so the folder is private too, and never a link to somewhere else.
-    if (isLinkFile(dir)) {
-        return {QDir::toNativeSeparators(dir)};
-    }
-
+    // The files hold session cookies, so the folder is private too. A linked folder is the user's, so its mode stays.
     QDir().mkpath(dir);
-    QFile::setPermissions(dir, QFileDevice::ReadOwner | QFileDevice::WriteOwner | QFileDevice::ExeOwner);
+
+    if (!isLinkFile(dir)) {
+        QFile::setPermissions(dir, QFileDevice::ReadOwner | QFileDevice::WriteOwner | QFileDevice::ExeOwner);
+    }
 
     for (const LoginBundle &b : logins) {
         const LoginBundleResult r = bundleRun(b, dir, false);

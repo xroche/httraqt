@@ -29,7 +29,7 @@ QString projectProfile(const QString &dir);
 /// Returns the project named by a drop of one local .whtt file or project folder, or nothing.
 std::optional<ProjectRef> droppedProject(const QList<QUrl> &urls);
 
-/// Does @p project's folder hold a real hts-cache folder or linprofile.ini file, not a link to one?
+/// Does @p project's folder hold an hts-cache folder, or a linprofile.ini file that is not a link?
 bool isProjectDir(const ProjectRef &project);
 
 /// Is @p path itself a symbolic link or junction? A link in a parent folder does not count.
@@ -39,24 +39,17 @@ bool isLinkFile(const QString &path);
 /// Returns false if @p path is a link or a folder, or if the write fails.
 bool writePrivateFile(const QString &path, const QByteArray &data = QByteArray());
 
-/// Makes the regular file @p path readable by its owner only on Unix. Returns false if it is a link or the change fails.
+/// Removes the group and other rights of the regular file @p path on Unix. Returns false if it is a link or the change fails.
 bool makePrivateFile(const QString &path);
 
-/// Gets @p path ready for QSettings to rewrite, which keeps the file's mode.
-/// A missing file is created owner-only. An existing one is made owner-only, and a failure there only warns.
+/// Gets @p path ready for QSettings, which keeps the mode of the file it rewrites.
+/// A missing file is created owner-only. An existing one loses its group and other rights, and a failure there only warns.
 /// Returns false if @p path is a link or not a regular file.
 bool prepareSettingsFile(const QString &path);
 
-/// Creates the hts-cache folder of the project folder @p dir and readies its winprofile.ini with prepareSettingsFile().
-/// Returns the profile path, or nothing if it must not be saved.
-std::optional<QString> readyProjectProfile(const QString &dir);
-
-/// Makes the settings file @p path owner-only, creating it and its folder if missing. A link is left alone.
-void makeConfigPrivate(const QString &path);
-
 /// Empties hts-cache/doit.log in the project folder @p dir when a cache exists, so the engine drops the old options.
-/// Returns the log path, "" when there is no cache, or nothing if the log could not be written.
-std::optional<QString> resetOptionsLog(const QString &dir);
+/// Returns false if the log could not be written.
+bool resetOptionsLog(const QString &dir);
 
 /// Creates hts-cache/interrupted.lock in the project folder @p dir if @p resumable, else removes it.
 /// Returns false if the lock could not be created.

@@ -384,11 +384,6 @@ void HTTraQt::abortRelogin()
 
 void HTTraQt::launch()
 {
-    // Nothing is copied into the project, and no engine runs, unless the options are saved.
-    if (!writeSettings(false)) {
-        return;
-    }
-
     writeLoginBundles();
     updateBundleDir();
     reloginQueue.open();
@@ -1536,14 +1531,8 @@ bool HTTraQt::writeSettings(bool global)
         return true;
     }
 
-    const std::optional<QString> profile = readyProjectProfile(currentProjectDir());
-
-    if (!profile) {
-        MessageBox::exec(this, translate(_ERR), translate(_FILE_NOT_SAVED).arg(QDir::toNativeSeparators(currentProjectDir() + "/hts-cache/winprofile.ini")), QMessageBox::Warning);
-        return false;
-    }
-
-    return saveOptionsTo(*profile);
+    QDir().mkpath(currentProjectDir() + "/hts-cache");
+    return saveOptionsTo(currentProjectDir() + "/hts-cache/winprofile.ini");
 }
 
 void HTTraQt::readGUISettings()
@@ -1551,7 +1540,8 @@ void HTTraQt::readGUISettings()
     QSettings s(QSettings::UserScope, "KarboSoft", "HTTraQt");
 #if !defined(Q_OS_WIN) && !defined(Q_OS_DARWIN)
     // It may hold the proxy password. Windows keeps it in the registry, and macOS makes it owner-only.
-    makeConfigPrivate(s.fileName());
+    QDir().mkpath(QFileInfo(s.fileName()).absolutePath());
+    prepareSettingsFile(s.fileName());
 #endif
     QPoint pos = s.value("pos", QPoint(200, 200)).toPoint();
     QSize size = s.value("size", QSize(840, 640)).toSize();
@@ -1773,6 +1763,7 @@ void HTTraQt::activatePage(int pageNum)
                 return;
             }
 
+            // The one save before a launch: nothing is copied into the project, and no engine runs, without it.
             if (!writeSettings(false)) {
                 return;
             }

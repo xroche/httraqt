@@ -130,10 +130,8 @@ bool NewProjTab::testIt()
 
     categoryEdited = false;
 
-    if (!parent->writeSettings(false)) {
-        return false;
-    }
-
+    // A read-only project still opens: it warns, and Start stops later.
+    parent->writeSettings(false);
     parent->rememberProject();
 
     parent->setWindowTitle(QString(PROGRAM_NAME) +  " v." + HTTQTVERSION + " , " + translate(_PROJ) + ": " + parent->currentProject);

@@ -12,6 +12,7 @@
 #include <sys/stat.h>
 #endif
 #include "loginbundle.h"
+#include "testperms.h"
 
 #ifdef HTTRAQT_HAVE_BUNDLES
 #include <httrack-library.h>
@@ -260,11 +261,9 @@ static void testEngine()
     expect(content.contains("www.example.com") && content.contains("sso.example.org") && content.contains("TestAgent/1.0"), "the bundle holds the hosts and the agent");
     expect(loginBundleDir(tmp.path()) == dir, "the folder then counts as holding a bundle");
 #ifndef Q_OS_WIN
-    const QFileDevice::Permissions others = QFileDevice::ReadGroup | QFileDevice::WriteGroup | QFileDevice::ExeGroup
-                                            | QFileDevice::ReadOther | QFileDevice::WriteOther | QFileDevice::ExeOther;
     const QFileDevice::Permissions mode = QFileInfo(dir).permissions();
     expect((mode & QFileDevice::ReadOwner) && (mode & QFileDevice::WriteOwner) && (mode & QFileDevice::ExeOwner), "the owner uses the folder");
-    expect(!(mode & others), "nobody else reaches the folder");
+    expect(isPrivate(dir), "nobody else reaches the folder");
 #endif
 
     QTemporaryDir tmp2;
@@ -277,8 +276,9 @@ static void testEngine()
                                                                             | QFileDevice::ExeOwner | QFileDevice::ReadOther | QFileDevice::ExeOther),
            "a shared folder");
     expect(QFile::link(elsewhere, tmp2.path() + "/linked"), "hts-bundles link");
-    expect(loginWriteBundles({b}, tmp2.path() + "/linked").size() == 1, "a bundle folder that is a link is refused");
-    expect(QDir(elsewhere).isEmpty() && (QFileInfo(elsewhere).permissions() & QFileDevice::ReadOther), "the link target is untouched");
+    expect(loginWriteBundles({b}, tmp2.path() + "/linked").isEmpty(), "a linked bundle folder is followed");
+    expect(isPrivate(elsewhere + "/example.com.hts"), "the bundle there is private");
+    expect(QFileInfo(elsewhere).permissions() & QFileDevice::ReadOther, "the linked folder keeps its mode");
 #endif
 }
 #endif

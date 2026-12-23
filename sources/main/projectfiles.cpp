@@ -80,7 +80,10 @@ bool makePrivateFile(const QString &path)
 #ifdef Q_OS_WIN
     return true;
 #else
-    return QFile::setPermissions(path, ownerOnly);
+    // Only take rights away, so a read-only profile stays read-only.
+    const QFileDevice::Permissions others = QFileDevice::ReadGroup | QFileDevice::WriteGroup | QFileDevice::ExeGroup
+                                            | QFileDevice::ReadOther | QFileDevice::WriteOther | QFileDevice::ExeOther;
+    return QFile::setPermissions(path, fi.permissions() & ~others);
 #endif
 }
 
@@ -108,37 +111,15 @@ bool prepareSettingsFile(const QString &path)
     return true;
 }
 
-std::optional<QString> readyProjectProfile(const QString &dir)
-{
-    QDir().mkpath(dir + "/hts-cache");
-    const QString profile = dir + "/hts-cache/winprofile.ini";
-
-    if (!prepareSettingsFile(profile)) {
-        return std::nullopt;
-    }
-
-    return profile;
-}
-
-void makeConfigPrivate(const QString &path)
-{
-    QDir().mkpath(QFileInfo(path).absolutePath());
-    prepareSettingsFile(path);
-}
-
-std::optional<QString> resetOptionsLog(const QString &dir)
+bool resetOptionsLog(const QString &dir)
 {
     const QString cache = dir + "/hts-cache/";
 
     if (!QFile::exists(cache + "new.zip") && !QFile::exists(cache + "new.ndx")) {
-        return QString();
+        return true;
     }
 
-    if (!writePrivateFile(cache + "doit.log")) {
-        return std::nullopt;
-    }
-
-    return cache + "doit.log";
+    return writePrivateFile(cache + "doit.log");
 }
 
 bool markInterrupted(const QString &dir, bool resumable)
@@ -212,9 +193,10 @@ std::optional<ProjectRef> droppedProject(const QList<QUrl> &urls)
 
 bool isProjectDir(const ProjectRef &project)
 {
+    // A linked hts-cache folder counts, as the engine follows it, but a linked profile file does not.
     const QFileInfo cache(project.dir() + "/hts-cache");
     const QFileInfo profile(project.dir() + "/linprofile.ini");
-    return (cache.isDir() && !isLink(cache)) || (profile.isFile() && !isLink(profile));
+    return cache.isDir() || (profile.isFile() && !isLink(profile));
 }
 
 bool writeProjectFile(const ProjectRef &project)

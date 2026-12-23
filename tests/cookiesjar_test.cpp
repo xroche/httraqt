@@ -7,15 +7,7 @@
 #include <QFileInfo>
 #include <QTemporaryDir>
 #include "cookiesjar.h"
-
-#ifndef Q_OS_WIN
-static bool isPrivate(const QString &path)
-{
-    const QFileDevice::Permissions others = QFileDevice::ReadGroup | QFileDevice::WriteGroup | QFileDevice::ExeGroup
-                                            | QFileDevice::ReadOther | QFileDevice::WriteOther | QFileDevice::ExeOther;
-    return QFileInfo::exists(path) && (QFileInfo(path).permissions() & others) == 0;
-}
-#endif
+#include "testperms.h"
 
 static int failures = 0;
 
@@ -64,9 +56,9 @@ int main()
     write(chosen, "one\n");
     expect(copyCookiesIntoProject(" " + chosen + " ", project) == jar && read(jar) == "one\n", "the first copy makes hts-cache");
 #ifndef Q_OS_WIN
-    expect(QFile::setPermissions(chosen, QFileDevice::ReadOwner | QFileDevice::WriteOwner | QFileDevice::ReadOther)
+    expect(QFile::setPermissions(chosen, sharedMode)
            && copyCookiesIntoProject(chosen, project) == jar && isPrivate(jar), "the copy is private");
-    expect(QFile::setPermissions(jar, QFileDevice::ReadOwner | QFileDevice::WriteOwner | QFileDevice::ReadOther)
+    expect(QFile::setPermissions(jar, sharedMode)
            && copyCookiesIntoProject(jar, project) == jar && isPrivate(jar), "a reused jar becomes private");
 #endif
     write(chosen, "two\n");

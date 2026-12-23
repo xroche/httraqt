@@ -1,21 +1,29 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Xavier Roche
 
-// A profile that is a link is never saved, and a launch then stops before it copies anything into the project.
+// A project file that is a link, or that cannot be written, is never saved: the user is told,
+// and Start stays on its page before it copies anything into the project.
 
 #include <cstdio>
 #include <cstdlib>
 #include <QAbstractButton>
 #include <QApplication>
+#include <QComboBox>
 #include <QDir>
 #include <QFile>
 #include <QFileInfo>
+#include <QLineEdit>
 #include <QMessageBox>
+#include <QSettings>
 #include <QTimer>
 #include "httraqt.h"
+#include "buttonPanel.h"
+#include "ConfirmTab.h"
+#include "NewProjTab.h"
+#include "testperms.h"
 
 static int failures = 0;
-static int boxes = 0;
+static QStringList boxes;
 
 static void expect(bool ok, const char *what)
 {
@@ -37,59 +45,95 @@ static QByteArray read(const QString &path)
     return f.open(QIODevice::ReadOnly) ? f.readAll() : QByteArray();
 }
 
-static bool isPrivate(const QString &path)
+// Did exactly one box name @p path as not saved? It clears the list.
+static bool toldNotSaved(const QString &path)
 {
-    const QFileDevice::Permissions others = QFileDevice::ReadGroup | QFileDevice::WriteGroup | QFileDevice::ExeGroup
-                                            | QFileDevice::ReadOther | QFileDevice::WriteOther | QFileDevice::ExeOther;
-    return QFileInfo::exists(path) && (QFileInfo(path).permissions() & others) == 0;
+    const bool ok = boxes == QStringList{cTranslator::translate(_FILE_NOT_SAVED).arg(QDir::toNativeSeparators(path))};
+    boxes.clear();
+    return ok;
 }
 
 int main(int argc, char **argv)
 {
     QApplication qapp(argc, argv);
-    const QFileDevice::Permissions shared = QFileDevice::ReadOwner | QFileDevice::WriteOwner | QFileDevice::ReadOther;
     const QString base = QCoreApplication::applicationDirPath() + "/savefail-base";
     QDir(base).removeRecursively();
     const QString victim = base + "/victim.txt";
     const QString chosen = base + "/cookies-src.txt";
-    expect(write(victim, "keep\n") && QFile::setPermissions(victim, shared), "victim file");
+    expect(write(victim, "keep\n") && QFile::setPermissions(victim, sharedMode), "victim file");
     expect(write(chosen, "cookie\n"), "chosen cookies");
-    expect(QDir().mkpath(base + "/p/hts-cache") && QFile::link(victim, base + "/p/hts-cache/winprofile.ini"), "profile link");
+
+    const QString conf = QSettings(QSettings::UserScope, "KarboSoft", "HTTraQt").fileName();
+    expect(write(conf, "[General]\n") && QFile::setPermissions(conf, sharedMode), "a shared global config");
 
     HTTraQt *app = new HTTraQt(0, Qt::Window);
+    expect(isPrivate(conf), "the global config becomes private at startup");
 
     QTimer answer;
     QObject::connect(&answer, &QTimer::timeout, [] {
         if (QMessageBox *m = qobject_cast<QMessageBox *>(QApplication::activeModalWidget())) {
-            boxes++;
+            boxes << m->text();
             m->button(QMessageBox::Yes)->click();
         }
     });
     answer.start(50);
-
     app->currentWorkDir = base;
-    app->currentProject = "p";
+    app->SetProfile("CurrentUrl", QString("http://127.0.0.1:9/"));
     app->SetProfile("CookiesFile", chosen);
-    expect(!app->writeSettings(false), "a profile link is not saved");
-    expect(boxes == 1, "the user is told");
-    app->launch();
-    expect(boxes == 2, "the launch tells the user too");
-    expect(!QFile::exists(base + "/p/hts-cache/cookies.txt"), "the launch stops before the cookies copy");
-    expect(!QFile::exists(base + "/p/hts-log.txt"), "the launch stops before the engine");
-    expect(!app->saveOptionsTo(base + "/p/hts-cache/winprofile.ini"), "Save options as refuses the link");
-    expect(read(victim) == "keep\n" && !isPrivate(victim), "the link target is untouched");
+
+    // Start with a profile that is a link.
+    const QString linked = base + "/p/hts-cache/winprofile.ini";
+    expect(QDir().mkpath(base + "/p/hts-cache") && QFile::link(victim, linked), "profile link");
+    app->currentProject = "p";
+    app->currentTab = 3;
+    app->activatePage(4);
+    expect(app->currentTab == 3 && toldNotSaved(linked), "Start stays on its page after a refused save");
+    expect(!QFile::exists(base + "/p/hts-cache/cookies.txt"), "and copies no cookies");
+
+    // Start with a doit.log that is a link.
+    const QString log = base + "/d/hts-cache/doit.log";
+    expect(write(base + "/d/hts-cache/new.zip", "") && QFile::link(victim, log), "doit.log link");
+    app->currentProject = "d";
+    app->activatePage(4);
+    expect(app->currentTab == 3 && toldNotSaved(log), "Start stays on its page after a refused doit.log");
+    expect(!QFile::exists(base + "/d/hts-cache/cookies.txt"), "and copies no cookies either");
+
+    // "Save settings only" with a profile that is a link.
+    app->currentProject = "p";
+    static_cast<ConfirmTab *>(app->widgets[3])->radioSave->setChecked(true);
+    app->buttonsWidget->onNext();
+    expect(app->currentTab == 3 && toldNotSaved(linked), "Save settings only stays on its page after a refused save");
+
+    expect(!app->saveOptionsTo(linked) && toldNotSaved(linked), "Save options as refuses a link");
+    expect(read(victim) == "keep\n" && !isPrivate(victim), "the link target keeps its content and mode");
+
+    // A failed write is reported too.
+    const QString ro = base + "/w/hts-cache";
+    expect(write(ro + "/winprofile.ini", "") && QFile::setPermissions(ro, QFileDevice::ReadOwner | QFileDevice::ExeOwner), "read-only cache");
+    app->currentProject = "w";
+    expect(!app->writeSettings(false) && toldNotSaved(ro + "/winprofile.ini"), "a profile that cannot be written is reported");
+    expect(!app->saveOptionsTo(ro + "/winprofile.ini") && toldNotSaved(ro + "/winprofile.ini"), "and so is Save options as");
+    QFile::setPermissions(ro, QFileDevice::ReadOwner | QFileDevice::WriteOwner | QFileDevice::ExeOwner);
+
+    // Opening a project whose profile is refused warns, and goes on.
+    NewProjTab *page = static_cast<NewProjTab *>(app->widgets[1]);
+    page->editBasePath->setText(base);
+    page->comboProjName->setEditText("p");
+    expect(page->testIt() && toldNotSaved(linked), "opening a project that cannot be saved warns and goes on");
 
     app->currentProject = "q";
     expect(app->writeSettings(false) && isPrivate(base + "/q/hts-cache/winprofile.ini"), "a new profile is private");
 
     expect(write(base + "/r/hts-cache/winprofile.ini", "[Main]\n")
-           && QFile::setPermissions(base + "/r/hts-cache/winprofile.ini", shared), "an old profile");
+           && QFile::setPermissions(base + "/r/hts-cache/winprofile.ini", sharedMode), "an old profile");
     app->currentProject = "r";
     app->getOptions();
     expect(isPrivate(base + "/r/hts-cache/winprofile.ini"), "opening a project makes its profile private");
 
     if (failures == 0) {
         std::printf("savefail: all checks passed\n");
+    } else {
+        std::printf("boxes left: %s\n", qPrintable(boxes.join(" | ")));
     }
 
     std::fflush(stdout);
