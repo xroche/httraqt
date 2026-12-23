@@ -220,6 +220,7 @@
     <addaction name="loadOptAct"/>
     <addaction name="saveOptAsAct"/>
     <addaction name="separator"/>
+    <addaction name="endNoticeAct"/>
    </widget>
    <widget class="QMenu" name="menuMirror">
     <property name="title">
@@ -360,6 +361,14 @@
   <action name="modifyOptAct">
    <property name="text">
     <string>Modify options</string>
+   </property>
+  </action>
+  <action name="endNoticeAct">
+   <property name="checkable">
+    <bool>true</bool>
+   </property>
+   <property name="text">
+    <string>Sound and notice when a mirror ends</string>
    </property>
   </action>
   <action name="pauseOptAct">
