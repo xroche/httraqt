@@ -21,6 +21,8 @@
 #include "includes/OptionsDialog.h"
 #include "includes/optionslimits.h"
 #include "../main/includes/httraqt.h"
+#include "../main/includes/engineinfo.h"
+#include "includes/limitfield.h"
 
 optionsLimits::optionsLimits(QWidget* parent, Qt::WindowFlags fl)
     : QWidget(parent, fl), Ui::limitsForm()
@@ -67,6 +69,7 @@ optionsLimits::optionsLimits(QWidget* parent, Qt::WindowFlags fl)
     limitsForm::comboMaxTransf->setDuplicatesEnabled(false);
 
     connect (limitsForm::comboMaxTransf->lineEdit(), SIGNAL(editingFinished()), this, SLOT(editingFinished()));
+    setLimitsCues(*this, *engineDefaults());
 
     opts = &(static_cast<OptionsDialog*>(this->parent))->_tabTextInfos;
 

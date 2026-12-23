@@ -352,3 +352,130 @@ jobs:
           Stop-Process -Id $p.Id
           if (-not $dll) { throw "httraqt did not load libhttrack.dll" }
           if (-not $dll.FileName.StartsWith("$env:INST\bin\", [StringComparison]::OrdinalIgnoreCase)) { throw "libhttrack.dll came from $($dll.FileName)" }
+
+      - name: Make and install the package
+        shell: pwsh
+        run: |
+          & distribution\windows\make-package.ps1 -Build "$env:RUNNER_TEMP\bld" -HttrackPrefix $env:INST
+          $setup = Get-ChildItem "$env:RUNNER_TEMP\bld\HTTraQt-*-setup.exe"
+          $p = Start-Process -FilePath $setup.FullName -ArgumentList "/VERYSILENT", "/SUPPRESSMSGBOXES", "/CURRENTUSER", "/DIR=$env:RUNNER_TEMP\installed" -Wait -PassThru
+          if ($p.ExitCode -ne 0) { throw "the installer exited with $($p.ExitCode)" }
+
+      - name: Start the installed app with the engine and Qt hidden
+        shell: pwsh
+        run: |
+          $app = "$env:RUNNER_TEMP\installed"
+          $noDataLog = "$env:RUNNER_TEMP\app-nodata.log"
+          $log = "$env:RUNNER_TEMP\app.log"
+          # Qt sends warnings to the debugger, not stderr, when no console is attached.
+          $env:QT_FORCE_STDERR_LOGGING = "1"
+          $env:QT_QPA_PLATFORM = "offscreen"
+          # Returns libhttrack.dll's path, and fails on an early exit or a DLL from outside the install folder and Windows.
+          function Run-App($seconds, $stderrLog) {
+            $p = Start-Process -FilePath "$app\httraqt.exe" -RedirectStandardError $stderrLog -PassThru
+            Start-Sleep -Seconds $seconds
+            if ($p.HasExited) { Get-Content $stderrLog; throw "httraqt exited with $($p.ExitCode)" }
+            $outside = $p.Modules | Where-Object { -not $_.FileName.StartsWith("$app\", [StringComparison]::OrdinalIgnoreCase) -and -not $_.FileName.StartsWith("$env:SystemRoot\", [StringComparison]::OrdinalIgnoreCase) }
+            $dll = $p.Modules | Where-Object { $_.ModuleName -eq "libhttrack.dll" } | Select-Object -First 1
+            Stop-Process -Id $p.Id
+            if ($outside) { throw "httraqt loaded DLLs from outside the install folder:`n$(($outside | ForEach-Object FileName) -join "`n")" }
+            $p.WaitForExit()
+            return $dll.FileName
+          }
+          # windeployqt ships only qwindows, so add qoffscreen and the login test for this step.
+          Copy-Item "$env:QT_ROOT_DIR\plugins\platforms\qoffscreen.dll" "$app\platforms\"
+          Copy-Item "$env:RUNNER_TEMP\bld\Release\loginbrowser_test.exe" $app
+          Rename-Item $env:INST "$env:INST.hidden"
+          Rename-Item $env:QT_ROOT_DIR "$env:QT_ROOT_DIR.hidden"
+          $missing = "no language catalog found", "no local help pages found"
+          # Control: without its catalogs and help the app must log the warnings checked below.
+          Rename-Item "$app\lang" "$app\lang.hidden"
+          Rename-Item "$app\html" "$app\html.hidden"
+          Run-App -seconds 5 -stderrLog $noDataLog | Out-Null
+          Rename-Item "$app\lang.hidden" "$app\lang"
+          Rename-Item "$app\html.hidden" "$app\html"
+          foreach ($m in $missing) {
+            if (-not (Select-String -SimpleMatch -Quiet -Path $noDataLog -Pattern $m)) { Get-Content $noDataLog; throw "the control run did not log '$m'" }
+          }
+          $from = Run-App -seconds 10 -stderrLog $log
+          if (-not $from -or -not $from.StartsWith("$app\", [StringComparison]::OrdinalIgnoreCase)) { throw "libhttrack.dll came from '$from'" }
+          foreach ($m in $missing) {
+            if (Select-String -SimpleMatch -Quiet -Path $log -Pattern $m) { Get-Content $log; throw "the installed app logged '$m'" }
+          }
+          # The login browser needs the WebEngine helper and data files, which no import table names.
+          & "$app\loginbrowser_test.exe"
+          if ($LASTEXITCODE -ne 0) { throw "the login browser test failed from the install folder" }
+          # The Qt cache save after the job needs the folder back.
+          Rename-Item "$env:QT_ROOT_DIR.hidden" $env:QT_ROOT_DIR
+
+      - name: Check the .whtt association on install and uninstall
+        shell: pwsh
+        run: |
+          $app = "$env:RUNNER_TEMP\installed"
+          $setup = (Get-ChildItem "$env:RUNNER_TEMP\bld\HTTraQt-*-setup.exe").FullName
+          $ext = "HKCU:\Software\Classes\.whtt"
+          $prog = "HKCU:\Software\Classes\HTTraQt.Project"
+          $machine = "HKLM:\Software\Classes\.whtt"
+          $other = "WinHTTrackProject"
+          function Owner { (Get-Item $ext -ErrorAction SilentlyContinue)?.GetValue("") }
+          function Install([string]$mode = "/CURRENTUSER") {
+            $p = Start-Process -FilePath $setup -ArgumentList "/VERYSILENT", "/SUPPRESSMSGBOXES", $mode, "/DIR=$app" -Wait -PassThru
+            if ($p.ExitCode -ne 0) { throw "the installer exited with $($p.ExitCode)" }
+          }
+          function Uninstall {
+            $p = Start-Process -FilePath "$app\unins000.exe" -ArgumentList "/VERYSILENT", "/SUPPRESSMSGBOXES" -Wait -PassThru
+            if ($p.ExitCode -ne 0) { throw "the uninstaller exited with $($p.ExitCode)" }
+            # The uninstaller hands over to a copy of itself, which deletes unins000.exe last.
+            for ($i = 0; Test-Path "$app\unins000.exe"; $i++) {
+              if ($i -ge 60) { throw "the uninstaller did not finish" }
+              Start-Sleep -Seconds 1
+            }
+            if (Test-Path $prog) { throw "the uninstaller left HTTraQt.Project" }
+          }
+          # The first install, from the step above, found .whtt free.
+          if ((Owner) -ne "HTTraQt.Project") { throw ".whtt opens with '$(Owner)' after a clean install" }
+          $cmd = (Get-Item "$prog\shell\open\command").GetValue("")
+          if ($cmd -ne "`"$app\httraqt.exe`" `"%1`"") { throw "the open command is '$cmd'" }
+          Install
+          if ((Owner) -ne "HTTraQt.Project") { throw ".whtt opens with '$(Owner)' after a reinstall" }
+          Uninstall
+          if (Test-Path $ext) { throw "the uninstaller left the .whtt key" }
+          # Another program owns .whtt first, so the installer keeps it and only joins Open with.
+          New-Item $ext -Force -Value $other | Out-Null
+          New-ItemProperty (New-Item "$ext\OpenWithProgids" -Force).PSPath -Name $other -Value "" | Out-Null
+          Install
+          if ((Owner) -ne $other) { throw "the installer took .whtt from $other" }
+          if ($null -eq (Get-Item "$ext\OpenWithProgids").GetValue("HTTraQt.Project")) { throw "HTTraQt is missing from Open with" }
+          Uninstall
+          if ((Owner) -ne $other) { throw "the uninstaller removed the default of $other" }
+          if ($null -eq (Get-Item "$ext\OpenWithProgids").GetValue($other)) { throw "the uninstaller removed $other from Open with" }
+          Remove-Item $ext -Recurse
+          # An all-users program owns .whtt, so a per-user install must not hide it.
+          New-Item $machine -Force -Value $other | Out-Null
+          Install
+          if ($null -ne (Owner)) { throw "a per-user install took .whtt from the all-users $other" }
+          $merged = (Get-Item "Registry::HKEY_CLASSES_ROOT\.whtt").GetValue("")
+          if ($merged -ne $other) { throw "a per-user install hid the all-users $other, .whtt opens with '$merged'" }
+          Uninstall
+          # An all-users install must not take HKLM when only the user's own key names HTTraQt.
+          New-Item $ext -Force -Value "HTTraQt.Project" | Out-Null
+          Install "/ALLUSERS"
+          if ((Get-Item $machine).GetValue("") -ne $other) { throw "an all-users install took .whtt from $other" }
+          Uninstall
+          if ((Get-Item $machine).GetValue("") -ne $other) { throw "an all-users uninstall removed the default of $other" }
+          Remove-Item $machine -Recurse
+          Remove-Item $ext -Recurse
+          # Another program takes .whtt after HTTraQt, so the uninstaller must leave it.
+          Install
+          Set-ItemProperty $ext -Name "(default)" -Value $other
+          Uninstall
+          if ((Owner) -ne $other) { throw "the uninstaller removed the default $other set after the install" }
+          Remove-Item $ext -Recurse
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: HTTraQt-windows-x64
+          path: |
+            ${{ runner.temp }}/bld/HTTraQt-*-windows-x64.zip
+            ${{ runner.temp }}/bld/HTTraQt-*-windows-x64-setup.exe
+          if-no-files-found: error

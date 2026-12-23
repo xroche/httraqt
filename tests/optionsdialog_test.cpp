@@ -7,6 +7,8 @@
 #include <QComboBox>
 #include <QDesktopServices>
 #include <QDir>
+#include <QDropEvent>
+#include <QMimeData>
 #include <QFileInfo>
 #include <QLineEdit>
 #include <QSettings>
@@ -44,6 +46,29 @@ static void roundTrip(HTTraQt *app, const QString &name, const QString &agent)
     const QString what = name + " / " + agent;
     expect(cOptions::prOptions["BrowserName"].toString() == name, what, "BrowserName " + cOptions::prOptions["BrowserName"].toString());
     expect(cOptions::prOptions["BrowserID"].toString() == agent, what, "BrowserID " + cOptions::prOptions["BrowserID"].toString());
+}
+
+// Does a project dropped on the project page fill its base path and name?
+static void dropOnProjectPage(HTTraQt *app)
+{
+    QTemporaryDir base;
+    QDir().mkpath(base.path() + "/dropped/hts-cache");
+    NewProjTab *tab = app->findChild<NewProjTab *>();
+    QMimeData mime;
+    mime.setUrls({QUrl::fromLocalFile(base.path() + "/dropped")});
+#if QT_VERSION >= QT_VERSION_CHECK(6, 12, 0)
+    const QPointF at(1, 1); // Newer Qt deprecates the QPoint constructor.
+#else
+    const QPoint at(1, 1);
+#endif
+    QDragEnterEvent enter(at, Qt::CopyAction, &mime, Qt::LeftButton, Qt::NoModifier);
+    QCoreApplication::sendEvent(tab, &enter);
+    QDropEvent drop(QPointF(1, 1), Qt::CopyAction, &mime, Qt::LeftButton, Qt::NoModifier);
+    QCoreApplication::sendEvent(tab, &drop);
+
+    const QString path = tab->findChild<QLineEdit *>("editBasePath")->text();
+    const QString name = tab->findChild<QComboBox *>("comboProjName")->currentText();
+    expect(enter.isAccepted() && drop.isAccepted() && path == base.path() && name == "dropped", "dropped project", path + " " + name);
 }
 
 // Does a project named on the command line open at the options page, and is its .whtt saved beside it?
@@ -251,6 +276,7 @@ int main(int argc, char *argv[])
     treeDoubleClick(app);
     browseProject(app);
     projectCategory(app);
+    dropOnProjectPage(app);
     openFromPath(app);
 
     // Never delete app: its destructor asks "really quit?" in a modal box.

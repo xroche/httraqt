@@ -381,6 +381,17 @@ QString cTranslator::engText[] = {
     "Delete this project?",
     "Error deleting this project",
     "File not found!",
+    "Link detected..",
+    "Choose a rule",
+    "Ignore this link",
+    "Ignore directory",
+    "Ignore domain",
+    "Catch this page only",
+    "Mirror site",
+    "Mirror domain",
+    "Ignore %s and every host below it",
+    "Mirror %s and every host below it",
+    "Ignore all",
     ""
 };
 static_assert(std::size(cTranslator::engText) == _ENG_TEXT_END + 1, "one English text per id, plus the empty end marker");

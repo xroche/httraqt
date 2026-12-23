@@ -5,9 +5,18 @@
 #include <QFileInfo>
 #include "resourcedirs.h"
 
+// Packaged help and catalogs sit next to the .exe on Windows, as in WinHTTrack, and in Resources on macOS.
+#ifdef _WIN32
+#define PACKAGED_HELP "/html"
+#define PACKAGED_LANG "/lang"
+#else
+#define PACKAGED_HELP "/../Resources/help"
+#define PACKAGED_LANG "/../Resources/engine-lang"
+#endif
+
 QStringList helpRoots(const QString &appDir)
 {
-    QStringList roots = QStringList() << appDir + "/../Resources/help";
+    QStringList roots = QStringList() << appDir + PACKAGED_HELP;
 #ifdef HTTRAQT_ENGINE_HTMLDIR
     roots << HTTRAQT_ENGINE_HTMLDIR;
 #endif
@@ -16,7 +25,7 @@ QStringList helpRoots(const QString &appDir)
 
 QStringList langRoots(const QString &appDir)
 {
-    QStringList roots = QStringList() << appDir + "/../Resources/engine-lang";
+    QStringList roots = QStringList() << appDir + PACKAGED_LANG;
 #ifdef HTTRAQT_ENGINE_LANGDIR
     roots << HTTRAQT_ENGINE_LANGDIR;
 #endif
@@ -57,4 +66,16 @@ QString browseIndex(const QString &workDir, const QString &project)
     }
 
     return QFileInfo(topIndex).isFile() ? topIndex : QString();
+}
+
+QUrl guideUrl(const QStringList &roots, const QString &topic)
+{
+    return helpUrl(roots, "guide.html#win/" + topic);
+}
+
+QString wizardHelpTopic(int page)
+{
+    static const char *const topics[] = {"step-start", "step-project", "step-address", "step-ready", "step-run", "step-done"};
+
+    return page >= 0 && page < static_cast<int>(sizeof(topics) / sizeof(topics[0])) ? topics[page] : "";
 }
