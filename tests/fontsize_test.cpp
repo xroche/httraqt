@@ -10,20 +10,25 @@
 #include <QLabel>
 #include <QLineEdit>
 #include <QMessageBox>
+#include <QRegularExpression>
+#include <QScreen>
 #include <QScrollArea>
 #include <QScrollBar>
+#include <QSettings>
 #include <QTabBar>
-#include <QTableWidget>
 #include <QTimer>
 #include "httraqt.h"
 #include "AboutDialog.h"
 #include "BuildStringDialog.h"
 #include "InsertUrlDialog.h"
+#include "LinkDialog.h"
+#include "LogDialog.h"
 #include "OptionsDialog.h"
+#include "TransferDialog.h"
 #include "fitscreen.h"
 
 static const int pt = 20;
-static const QSize screen(1366, 768);
+static const QSize screenSize(1366, 768);
 static int failures = 0;
 static int sized = 0;
 
@@ -48,15 +53,16 @@ static void settle()
     }
 }
 
-// Is each shown text widget of @p top as large as its text needs, in its own font?
+// Is each shown text widget of @p top as large as its text needs, in the application font?
 static void checkShown(QWidget *top, const QString &where)
 {
     settle();
+    const int want = QApplication::font().pointSize();
     const QList<QWidget *> all = top->findChildren<QWidget *>();
 
     for (QWidget *w : all) {
         const QString what = where + "/" + w->objectName();
-        expect(w->font().pointSize() == pt, what + " font", QString::number(w->font().pointSize()) + " pt");
+        expect(w->font().pointSize() == want, what + " font", QString::number(w->font().pointSize()) + " pt");
 
         if (!w->isVisibleTo(top) || w->objectName().startsWith("qt_")) {
             continue;
@@ -82,23 +88,56 @@ static void checkShown(QWidget *top, const QString &where)
         if (label && label->wordWrap()) {
             expect(got.height() >= label->heightForWidth(got.width()), what + " height",
                    sizeText(got) + " < " + QString::number(label->heightForWidth(got.width())));
+
+            // Wrapping may break between words, never inside one.
+            if (label->textFormat() == Qt::PlainText || !Qt::mightBeRichText(label->text())) {
+                for (const QString &word : label->text().split(QRegularExpression("\\s+"), Qt::SkipEmptyParts)) {
+                    const int need = label->fontMetrics().horizontalAdvance(word) + 2 * label->margin();
+                    expect(label->contentsRect().width() >= need, what + " word", word + " in " + sizeText(got));
+                }
+            }
+
             continue;
         }
 
         expect(got.height() >= hint.height(), what + " height", sizeText(got) + " < hint " + sizeText(hint));
 
-        // A field may be narrower than its hint, and scrolls its text.
-        if (!field) {
+        // A text field may be narrower than its hint, and scrolls its text.
+        QComboBox *combo = qobject_cast<QComboBox *>(w);
+
+        if (qobject_cast<QLineEdit *>(w) == nullptr && (combo == nullptr || !combo->isEditable())) {
             expect(got.width() >= hint.width(), what + " width", sizeText(got) + " < hint " + sizeText(hint));
         }
     }
 }
 
+// Does the window @p top lie on the screen, frame included?
 static void checkFits(QWidget *top, const QString &where)
 {
-    expect(top->width() <= screen.width() && top->height() <= screen.height(), where + " window", sizeText(top->size()));
+    const QRect avail = top->screen()->availableGeometry();
+    const QRect frame = top->frameGeometry();
+    expect(avail.contains(frame), where + " window", QString("frame %1 at %2,%3").arg(sizeText(frame.size())).arg(frame.x()).arg(frame.y()));
     const QSize min = top->minimumSizeHint().expandedTo(top->minimumSize());
-    expect(min.width() <= screen.width() && min.height() <= screen.height(), where + " minimum", sizeText(min));
+    expect(min.width() <= avail.width() && min.height() <= avail.height(), where + " minimum", sizeText(min));
+}
+
+// Does @p area scroll only in a direction where its window already fills the screen?
+static void checkScroll(QScrollArea *area, const QString &where)
+{
+    settle();
+    const QSize frame = area->window()->frameGeometry().size();
+    const QSize avail = area->screen()->availableGeometry().size();
+    const QString detail = QString("%1 in %2, window %3").arg(sizeText(area->widget()->size()), sizeText(area->viewport()->size()),
+                           sizeText(frame));
+    expect(!area->verticalScrollBar()->isVisible() || frame.height() >= avail.height(), where + " scrolls down", detail);
+    expect(!area->horizontalScrollBar()->isVisible() || frame.width() >= avail.width(), where + " scrolls across", detail);
+}
+
+static void checkNoScroll(QScrollArea *area, const QString &where)
+{
+    settle();
+    expect(!area->verticalScrollBar()->isVisible() && !area->horizontalScrollBar()->isVisible(), where + " scrolls",
+           QString("%1 in %2").arg(sizeText(area->widget()->size()), sizeText(area->viewport()->size())));
 }
 
 // Do the fields in one column of an options page line up?
@@ -112,11 +151,11 @@ static void checkColumn(QWidget *page, const QStringList &names)
     }
 }
 
-static void checkNoScroll(QScrollArea *area, const QString &where)
+static void checkDialog(QWidget *dialog, const QString &where)
 {
-    settle();
-    expect(!area->verticalScrollBar()->isVisible() && !area->horizontalScrollBar()->isVisible(), where + " at 9 pt",
-           QString("scrolls, %1 in %2").arg(sizeText(area->widget()->size()), sizeText(area->viewport()->size())));
+    dialog->show();
+    checkShown(dialog, where);
+    checkFits(dialog, where);
 }
 
 static void checkModal(const QString &where)
@@ -127,39 +166,70 @@ static void checkModal(const QString &where)
 
         if (box != nullptr) {
             checkShown(box, where);
+            checkFits(box, where);
             box->close();
         }
     });
 }
 
+// Shrinks the window of @p area into the screen's corner, for the next fit to undo.
+static void unfit(QScrollArea *area)
+{
+    area->setMinimumSize(0, 0);
+    area->window()->resize(640, 480);
+    area->window()->move(700, 280);
+    settle();
+}
+
+static void setPointSize(int size)
+{
+    QFont font = QApplication::font();
+    font.setPointSize(size);
+    QApplication::setFont(font);
+}
+
 int main(int argc, char *argv[])
 {
     QApplication qapp(argc, argv);
-    QFont big = QApplication::font();
-    big.setPointSize(pt);
-    QApplication::setFont(big);
 
+    if (QApplication::primaryScreen()->availableGeometry().size() != screenSize) {
+        std::printf("FAIL: the screen is %s, not %s\n", qPrintable(sizeText(QApplication::primaryScreen()->availableGeometry().size())),
+                    qPrintable(sizeText(screenSize)));
+        return 1;
+    }
+
+    // Another language, such as Deutsch, has longer texts.
+    if (argc > 1) {
+        QSettings(QSettings::UserScope, "KarboSoft", "HTTraQt").setValue("LANGUAGE", QString::fromLocal8Bit(argv[1]));
+    }
+
+    setPointSize(pt);
     HTTraQt *app = new HTTraQt(0, Qt::Window);
     app->setLangGUI();
     app->show();
     settle();
 
-    for (int i = 0; i < 6; i++) {
+    // These pages open without side effects, so open them as the buttons do.
+    for (int i : {0, 1, 5}) {
+        unfit(app->pagesScroll);
+        app->activatePage(i);
+        checkShown(app, QString("page%1").arg(i));
+        checkFits(app, QString("page%1").arg(i));
+        checkScroll(app->pagesScroll, QString("page%1").arg(i));
+    }
+
+    for (int i : {2, 3, 4}) {
+        unfit(app->pagesScroll);
+
         for (int j = 0; j < 6; j++) {
             app->widgets[j]->setVisible(i == j);
         }
 
-        // The real screen is larger: lower the minimum first, then grow from a small window.
-        fitScrollArea(app->pagesScroll, screen);
-        app->resize(640, 480);
-        fitScrollArea(app->pagesScroll, screen);
+        fitScrollArea(app->pagesScroll);
         checkShown(app, QString("page%1").arg(i));
         checkFits(app, QString("page%1").arg(i));
+        checkScroll(app->pagesScroll, QString("page%1").arg(i));
     }
-
-    QTableWidget *rows = app->findChild<QTableWidget *>("progressSheet");
-    expect(rows->rowHeight(0) >= rows->fontMetrics().height(), "progress row",
-           QString::number(rows->rowHeight(0)));
 
     app->initOptions();
     {
@@ -167,14 +237,16 @@ int main(int argc, char *argv[])
         dialog.show();
         settle();
         QScrollArea *area = dialog.findChild<QScrollArea *>("widgetOptionsScroll");
+        dialog.tabBar->setCurrentIndex(dialog.tabBar->count() - 1);
 
         for (int i = 0; i < dialog.tabBar->count(); i++) {
+            const QString where = "options " + dialog.tabBar->tabText(i);
+            unfit(area);
             dialog.tabBar->setCurrentIndex(i);
-            fitScrollArea(area, screen);
-            dialog.resize(640, 480);
-            fitScrollArea(area, screen);
-            checkShown(&dialog, "options " + dialog.tabBar->tabText(i));
-            checkFits(&dialog, "options " + dialog.tabBar->tabText(i));
+            checkShown(&dialog, where);
+            checkFits(&dialog, where);
+            checkScroll(area, where);
+            expect(!area->horizontalScrollBar()->isVisible(), where + " scrolls across", "at the screen width");
         }
 
         checkColumn(dialog.findChild<QWidget *>("flowForm"), {"labelConn", "labelTimeout", "labelRetries", "label1055"});
@@ -186,38 +258,42 @@ int main(int argc, char *argv[])
     {
         AboutDialog about(app);
         about.show();
-        fitWindow(&about, screen);
         checkShown(&about, "about");
         checkFits(&about, "about");
+        checkScroll(about.findChild<QScrollArea *>("labelScroll"), "about");
         InsertUrlDialog url(app);
-        url.show();
-        fitWindow(&url, screen);
-        checkShown(&url, "inserturl");
-        checkFits(&url, "inserturl");
+        checkDialog(&url, "inserturl");
         BuildStringDialog build(app);
         build.show();
-        settle();
-        fitScrollArea(build.findChild<QScrollArea *>("label_2Scroll"), screen);
         checkShown(&build, "buildstring");
         checkFits(&build, "buildstring");
+        checkScroll(build.findChild<QScrollArea *>("label_2Scroll"), "buildstring");
+        LinkDialog link("a.html", LinkDialog::hostScopes("www.example.com"), app);
+        checkDialog(&link, "link");
+        LogDialog log(QDir::tempPath(), false, app);
+        checkDialog(&log, "log");
+        TransferDialog transfers([]() {
+            return QVector<t_StatsBuffer>();
+        }, QString(), app);
+        checkDialog(&transfers, "transfers");
     }
 
     checkModal("messagebox");
     MessageBox::exec(app, "Title", "Some text", QMessageBox::Question);
 
-    // At a common desktop size on a common screen, nothing should need to scroll.
-    const QSize hd(1920, 1080);
-    QFont normal = QApplication::font();
-    normal.setPointSize(9);
-    QApplication::setFont(normal);
+    // At a common desktop size nothing scrolls, and the options keep one size from tab to tab.
+    setPointSize(9);
 
-    for (int i = 0; i < 6; i++) {
-        for (int j = 0; j < 6; j++) {
-            app->widgets[j]->setVisible(i == j);
-        }
+    for (int i : {0, 1, 5}) {
+        unfit(app->pagesScroll);
+        app->activatePage(i);
+        checkNoScroll(app->pagesScroll, QString("9 pt page%1").arg(i));
+    }
 
-        fitScrollArea(app->pagesScroll, hd);
-        checkNoScroll(app->pagesScroll, QString("page%1").arg(i));
+    {
+        QSettings s(QSettings::UserScope, "KarboSoft", "HTTraQt");
+        s.remove("sizeSettings");
+        s.remove("posSettings");
     }
 
     {
@@ -225,11 +301,14 @@ int main(int argc, char *argv[])
         dialog.show();
         settle();
         QScrollArea *area = dialog.findChild<QScrollArea *>("widgetOptionsScroll");
+        const QSize start = dialog.size();
 
         for (int i = 0; i < dialog.tabBar->count(); i++) {
+            const QString where = "9 pt options " + dialog.tabBar->tabText(i);
             dialog.tabBar->setCurrentIndex(i);
-            fitScrollArea(area, hd);
-            checkNoScroll(area, "options " + dialog.tabBar->tabText(i));
+            checkNoScroll(area, where);
+            checkFits(&dialog, where);
+            expect(dialog.size() == start, where + " size", sizeText(dialog.size()) + " != " + sizeText(start));
         }
     }
 

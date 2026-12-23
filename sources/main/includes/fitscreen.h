@@ -9,21 +9,19 @@
 class QScrollArea;
 class QWidget;
 
-/// Moves @p content into a new frameless scroll area that takes its place in its parent layout or splitter.
-/// The window can then be smaller than @p content needs. Returns the scroll area, which the old parent owns.
+/// Moves @p content into a new scroll area in its place, so the window can be smaller, and returns the area.
 QScrollArea *wrapInScrollArea(QWidget *content);
 
-/// Gives @p area the room its content needs, unless the window would then not fit in @p avail.
-/// Then grows the window up to @p avail to fit both. Call it again when the content changes.
+/// Grows @p area and its window to fit the content, but keeps the window within @p avail.
 void fitScrollArea(QScrollArea *area, const QSize &avail);
 
-/// Calls fitScrollArea() with the available size of the window's screen, once the window is shown.
+/// Calls fitScrollArea() for the window's screen once the window is shown, and keeps the window on it.
 void fitScrollArea(QScrollArea *area);
 
-/// Grows the window @p top to show all its text, widening it when wrapped text would be taller than the screen.
+/// Calls fitWindow() for the screen of @p top once it is shown, and keeps it on that screen.
 void fitWindow(QWidget *top);
 
-/// Same as fitWindow(), for a screen whose available size is @p avail.
+/// Grows @p top to show all its text within @p avail, widening it when wrapped text would be too tall.
 void fitWindow(QWidget *top, const QSize &avail);
 
 #endif

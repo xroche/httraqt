@@ -101,6 +101,8 @@ OptionsDialog::OptionsDialog(QWidget* parent, Qt::WindowFlags fl)
     memcpy(pages, p, OPTION_SITES * sizeof(QWidget*));
 
     for (int i = 0; i < OPTION_SITES; i++) {
+        // A fixed minimum would hide from the layout what the page's text needs.
+        pages[i]->setMinimumSize(0, 0);
         pages[i]->adjustSize();
     }
 
@@ -122,23 +124,31 @@ OptionsDialog::OptionsDialog(QWidget* parent, Qt::WindowFlags fl)
 
 void OptionsDialog::fitPages()
 {
-    // Hidden pages do not size the layout, so fit the tallest one.
-    const QMargins m = widgetOptions->layout()->contentsMargins();
-    int fit = widgetOptions->minimumHeight();
-
-    for (int i = 0; i < OPTION_SITES; i++) {
-        fit = qMax(fit, pages[i]->minimumSizeHint().height() + m.top() + m.bottom());
-    }
-
-    widgetOptions->setMinimumHeight(fit);
-
-    // A page's own minimum width can be smaller than its text needs.
-    for (int i = 0; i < OPTION_SITES; i++) {
-        if (!pages[i]->isHidden()) {
-            widgetOptions->setMinimumWidth(qMax(widgetOptions->minimumSizeHint().width(), pages[i]->minimumSizeHint().width() + m.left() + m.right()));
-        }
-    }
     fitScrollArea(pagesScroll);
+
+    if (openHeightSet) {
+        return;
+    }
+
+    // Open as tall as the tallest page, so the height stays the same from tab to tab.
+    openHeightSet = true;
+    QTimer::singleShot(0, this, [this]() {
+        if (!isVisible()) {
+            return;
+        }
+
+        const QMargins m = widgetOptions->layout()->contentsMargins();
+        const int width = widgetOptions->width() - m.left() - m.right();
+        int tallest = 0;
+
+        for (QWidget *page : pages) {
+            tallest = qMax(tallest, page->hasHeightForWidth() ? page->heightForWidth(width) : page->minimumSizeHint().height());
+        }
+
+        widgetOptions->setMinimumHeight(tallest + m.top() + m.bottom());
+        fitScrollArea(pagesScroll);
+        widgetOptions->setMinimumHeight(0);
+    });
 }
 
 

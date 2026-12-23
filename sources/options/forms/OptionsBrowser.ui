@@ -49,7 +49,14 @@
       </widget>
      </item>
      <item>
-      <widget class="QComboBox" name="label1053_1"/>
+      <widget class="QComboBox" name="label1053_1">
+       <property name="sizeAdjustPolicy">
+        <enum>QComboBox::AdjustToMinimumContentsLengthWithIcon</enum>
+       </property>
+       <property name="minimumContentsLength">
+        <number>40</number>
+       </property>
+      </widget>
      </item>
      <item>
       <widget class="QLabel" name="label1196">
@@ -71,7 +78,14 @@
       </widget>
      </item>
      <item>
-      <widget class="QComboBox" name="label1053"/>
+      <widget class="QComboBox" name="label1053">
+       <property name="sizeAdjustPolicy">
+        <enum>QComboBox::AdjustToMinimumContentsLengthWithIcon</enum>
+       </property>
+       <property name="minimumContentsLength">
+        <number>40</number>
+       </property>
+      </widget>
      </item>
      <item>
       <widget class="QLabel" name="label1196_2">
@@ -93,7 +107,14 @@
       </widget>
      </item>
      <item>
-      <widget class="QComboBox" name="label1053_2"/>
+      <widget class="QComboBox" name="label1053_2">
+       <property name="sizeAdjustPolicy">
+        <enum>QComboBox::AdjustToMinimumContentsLengthWithIcon</enum>
+       </property>
+       <property name="minimumContentsLength">
+        <number>40</number>
+       </property>
+      </widget>
      </item>
      <item>
       <widget class="QGroupBox" name="groupBox">
@@ -227,7 +248,14 @@
       </widget>
      </item>
      <item>
-      <widget class="QComboBox" name="label1054"/>
+      <widget class="QComboBox" name="label1054">
+       <property name="sizeAdjustPolicy">
+        <enum>QComboBox::AdjustToMinimumContentsLengthWithIcon</enum>
+       </property>
+       <property name="minimumContentsLength">
+        <number>40</number>
+       </property>
+      </widget>
      </item>
      <item>
       <spacer name="verticalSpacer">

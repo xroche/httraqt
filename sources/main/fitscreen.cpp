@@ -7,8 +7,10 @@
 #include <QLayout>
 #include <QScreen>
 #include <QScrollArea>
+#include <QScrollBar>
 #include <QSplitter>
 #include <QTimer>
+#include <functional>
 
 static QSize availableFor(const QWidget *top)
 {
@@ -73,7 +75,17 @@ void fitScrollArea(QScrollArea *area, const QSize &avail)
     const QSize start = top->size();
     area->setMinimumSize(need);
     settleLayout(top);
-    const QSize over = top->minimumSizeHint() - avail;
+    QSize over = top->minimumSizeHint() - avail;
+
+    // A capped side brings a scroll bar, which must not take the room the other side needs.
+    if (over.height() > 0 || over.width() > 0) {
+        need += QSize(over.height() > 0 ? area->verticalScrollBar()->sizeHint().width() : 0,
+                      over.width() > 0 ? area->horizontalScrollBar()->sizeHint().height() : 0);
+        area->setMinimumSize(need);
+        settleLayout(top);
+        over = top->minimumSizeHint() - avail;
+    }
+
     area->setMinimumSize(qMax(0, need.width() - qMax(0, over.width())), qMax(0, need.height() - qMax(0, over.height())));
     settleLayout(top);
     // Keep a width the user chose, even past the screen, but never let the height leave it.
@@ -82,24 +94,47 @@ void fitScrollArea(QScrollArea *area, const QSize &avail)
     top->resize(width, qMin(qMax(start.height(), min.height()), avail.height()));
 }
 
+// A window that grew must not push its buttons off the screen.
+static void keepOnScreen(QWidget *top)
+{
+    const QRect avail = top->screen()->availableGeometry();
+    QRect frame = top->frameGeometry();
+    frame.moveRight(qMin(frame.right(), avail.right()));
+    frame.moveBottom(qMin(frame.bottom(), avail.bottom()));
+    frame.moveLeft(qMax(frame.left(), avail.left()));
+    frame.moveTop(qMax(frame.top(), avail.top()));
+    top->move(frame.topLeft());
+}
+
+// Sizes and the window frame are not known before the window is shown, so run @p fit once it is.
+static void whenShown(QWidget *top, QObject *context, const std::function<void()> &fit)
+{
+    auto run = [top, fit]() {
+        if (top->isVisible()) {
+            fit();
+            keepOnScreen(top);
+        }
+    };
+
+    if (top->isVisible()) {
+        run();
+    } else {
+        QTimer::singleShot(0, context, run);
+    }
+}
+
 void fitScrollArea(QScrollArea *area)
 {
-    // Sizes are not settled before the window is shown, so fit once it is.
-    if (!area->window()->isVisible()) {
-        QTimer::singleShot(0, area, [area]() {
-            if (area->window()->isVisible()) {
-                fitScrollArea(area, availableFor(area->window()));
-            }
-        });
-        return;
-    }
-
-    fitScrollArea(area, availableFor(area->window()));
+    whenShown(area->window(), area, [area]() {
+        fitScrollArea(area, availableFor(area->window()));
+    });
 }
 
 void fitWindow(QWidget *top)
 {
-    fitWindow(top, availableFor(top));
+    whenShown(top, top, [top]() {
+        fitWindow(top, availableFor(top));
+    });
 }
 
 void fitWindow(QWidget *top, const QSize &avail)

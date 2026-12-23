@@ -34,7 +34,6 @@
 #include <QSystemTrayIcon>
 #include <QTimer>
 
-class QScrollArea;
 #include <QPointer>
 #include <QtGui>
 #include <QGroupBox>
@@ -59,6 +58,7 @@ using namespace std;
 
 #include "ui_mainForm.h"
 
+class QScrollArea;
 
 #define PROGRAM_NAME        "HTTraQt"
 #define PROGRAM_FULL_NAME   "HTTraQt Website Copier v.%s (Qt4/Qt5 based)"
