@@ -6,6 +6,7 @@
 #include <QCheckBox>
 #include <QComboBox>
 #include <QDesktopServices>
+#include <QDialog>
 #include <QDir>
 #include <QDropEvent>
 #include <QKeyEvent>
@@ -13,6 +14,8 @@
 #include <QMimeData>
 #include <QFileInfo>
 #include <QSettings>
+#include <QTextStream>
+#include <QTimer>
 #include <QTemporaryDir>
 #include <QPushButton>
 #include <QTextBrowser>
@@ -119,6 +122,14 @@ static void treeDoubleClick(HTTraQt *app)
     QTextBrowser desktop;
     QDesktopServices::setUrlHandler("file", &desktop, "setSource");
     app->activatePage(0); // the start page
+    QTimer noModal; // a wrongly opened file shows a modal box, which would hang the test
+    QObject::connect(&noModal, &QTimer::timeout, [] {
+        if (QDialog *box = qobject_cast<QDialog *>(QApplication::activeModalWidget())) {
+            expect(false, "no modal box from a double-click", box->windowTitle());
+            box->done(0);
+        }
+    });
+    noModal.start(100);
 
     emit app->dirView->doubleClicked(app->dModel.index(base.path() + "/site"));
     expect(desktop.source().isEmpty() && app->currentTab == 0, "a folder opens nothing", desktop.source().toString());
@@ -156,6 +167,34 @@ static void browseProject(HTTraQt *app)
     QDesktopServices::unsetUrlHandler("file");
 }
 
+static bool writeText(const QString &path, const QByteArray &text)
+{
+    QFile f(path);
+    return f.open(QIODevice::WriteOnly) && f.write(text) == text.size();
+}
+
+// Returns the raw Category line value of a project's winprofile.ini, read without the product's parser.
+static QString savedCategory(const QString &projectDir)
+{
+    QFile f(projectDir + "/hts-cache/winprofile.ini");
+
+    if (!f.open(QIODevice::ReadOnly | QIODevice::Text)) {
+        return "(no profile)";
+    }
+
+    QTextStream in(&f);
+
+    while (!in.atEnd()) {
+        const QString line = in.readLine();
+
+        if (line.startsWith("Category=")) {
+            return line.mid(9);
+        }
+    }
+
+    return "(no Category)";
+}
+
 static void writeProjects(HTTraQt *app, const QString &base, const QList<QPair<QString, QString>> &projectCategories)
 {
     app->currentWorkDir = base;
@@ -183,10 +222,10 @@ static void type(QLineEdit *edit, const QString &text)
 static void projectCategory(HTTraQt *app)
 {
     QTemporaryDir base, other;
-    writeProjects(app, base.path(), {{"a", "Art & Café 100%"}, {"b", "News"}, {"c", "News"}});
+    writeProjects(app, base.path(), {{"a", "Art & Café 100%"}, {"b", "News"}, {"c", "News"}, {"e", ""}});
     writeProjects(app, other.path(), {{"a", "Zed"}});
     const auto saved = [](const QTemporaryDir &dir, const QString &project) {
-        return HTTraQt::profileCategory(dir.path() + "/" + project);
+        return savedCategory(dir.path() + "/" + project);
     };
 
     app->currentWorkDir = QDir::homePath(); // so typing a base path below changes the work folder
@@ -198,8 +237,11 @@ static void projectCategory(HTTraQt *app)
     expect(combo->count() == 1 && combo->itemText(0) == "Zed", "only this folder's categories", QString::number(combo->count()));
     tab->editBasePath->setText(base.path());
     expect(app->currentWorkDir == base.path(), "a typed base path is the work folder", app->currentWorkDir);
+    tab->editBasePath->setText("");
+    expect(app->currentWorkDir == base.path(), "an empty base path keeps the work folder", app->currentWorkDir);
+    tab->editBasePath->setText(base.path());
     expect(combo->isEnabled() && combo->count() == 2 && combo->findText("Art & Café 100%") >= 0 && combo->findText("News") >= 0,
-           "categories listed once each", QString::number(combo->count()));
+           "categories listed once each, and no blank one", QString::number(combo->count()));
 
     tab->selectProj("a");
     expect(combo->currentText() == "Art & Café 100%", "the project's category is shown", combo->currentText());
@@ -225,8 +267,39 @@ static void projectCategory(HTTraQt *app)
     expect(saved(other, "a") == "Zed" && combo->currentText() == "Zed", "Next keeps a category the user did not change",
            saved(other, "a") + " / " + combo->currentText());
 
+    app->activatePage(1); // Back
+    tab->editBasePath->setText(base.path());
+    tab->selectProj("b");
+    type(combo->lineEdit(), "Sport");
+    app->activatePage(2); // Next
+    app->activatePage(1); // Back
+    expect(combo->currentText() == "Sport", "Back keeps a typed category", combo->currentText());
+
+    type(combo->lineEdit(), "Unsaved");
+    tab->editBasePath->setText(other.path());
+    expect(combo->currentText() == "Unsaved", "a new base path keeps a typed category", combo->currentText());
+
     app->currentProject = "";
     app->activatePage(0); // the start page
+}
+
+// Does a project holding both profiles load hts-cache/winprofile.ini, which saving writes?
+static void winprofileFirst(HTTraQt *app)
+{
+    QTemporaryDir base;
+    const QString dir = base.path() + "/both";
+    expect(QDir().mkpath(dir + "/hts-cache") && writeText(dir + "/hts-cache/winprofile.ini", "Category=Win\n")
+           && writeText(dir + "/linprofile.ini", "Category=Lin\n"), "both profiles", dir);
+    app->currentWorkDir = base.path();
+    app->currentProject = "both";
+
+    app->getOptions();
+    QString category;
+    app->GetProfile("Category", category);
+    expect(category == "Win", "winprofile.ini beats linprofile.ini", category);
+    expect(app->currentOptionsFile.endsWith("/hts-cache/winprofile.ini"), "options file", app->currentOptionsFile);
+
+    app->currentProject = "";
 }
 
 int main(int argc, char *argv[])
@@ -289,6 +362,7 @@ int main(int argc, char *argv[])
     treeDoubleClick(app);
     browseProject(app);
     projectCategory(app);
+    winprofileFirst(app);
     dropOnProjectPage(app);
     openFromPath(app);
 
