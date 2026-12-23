@@ -54,6 +54,14 @@ optionsSpider::optionsSpider(QWidget* parent, Qt::WindowFlags fl)
     setOneWordField(*spiderForm::editSitemapUrl, HTS_URLMAXSIZE - 1);
     spiderForm::editHostAlias->setToolTip(this->parent->translate(_HOST_ALIAS_TIP));
     spiderForm::editCookiesFile->setToolTip(this->parent->translate(_COOKIES_FILE_TIP));
+    spiderForm::label1237->setToolTip(this->parent->translate(_COOKIES_TIP));
+    spiderForm::label1238->setToolTip(this->parent->translate(_CHECK_TYPE_TIP));
+    spiderForm::label1239->setToolTip(this->parent->translate(_JAVA_TIP));
+    spiderForm::label1240->setToolTip(this->parent->translate(_HTTP10_TIP));
+    spiderForm::label1241->setToolTip(this->parent->translate(_SERVER_BUGS_TIP));
+    spiderForm::label1242->setToolTip(this->parent->translate(_RETRANSFERS_TIP));
+    spiderForm::label1243->setToolTip(this->parent->translate(_SIMILAR_URLS_TIP));
+    spiderForm::label1033_2->setToolTip(this->parent->translate(_ROBOTS_TIP));
     connect(spiderForm::browseCookiesFile, &QToolButton::clicked, this, &optionsSpider::browseCookiesFile);
     connect(spiderForm::checkSitemap, &QCheckBox::toggled, this, &optionsSpider::sitemapToggled);
     sitemapToggled(spiderForm::checkSitemap->isChecked());

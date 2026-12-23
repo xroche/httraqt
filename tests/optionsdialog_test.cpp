@@ -339,6 +339,17 @@ static void winprofileFirst(HTTraQt *app)
 }
 
 // Does the Proxy page offer the system proxy, and fill nothing until it is picked?
+// Does each MIME column offer what it saves: extensions under File types, types under MIME identity?
+static void mimePresets(HTTraQt *app)
+{
+    app->initOptions();
+    OptionsDialog d(app);
+    QComboBox *ext = d.findChild<QComboBox *>("ident01");
+    QComboBox *mime = d.findChild<QComboBox *>("mime01");
+    expect(ext->findText("php") >= 0 && ext->findText("text/html") < 0, "File types offers extensions");
+    expect(mime->findText("text/html") >= 0 && mime->findText("php") < 0, "MIME identity offers types");
+}
+
 static void systemProxyOffer(HTTraQt *app)
 {
     app->initOptions();
@@ -505,6 +516,7 @@ int main(int argc, char *argv[])
 #endif
 
     systemProxyOffer(app);
+    mimePresets(app);
 
     // Never delete app: its destructor asks "really quit?" in a modal box.
     std::printf("%s\n", failures == 0 ? "PASS" : "FAILED");

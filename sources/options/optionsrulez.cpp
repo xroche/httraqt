@@ -49,6 +49,12 @@ optionsRulez::optionsRulez(QWidget* parent, Qt::WindowFlags fl)
         connect(chk[i], SIGNAL(clicked()), this, SLOT(onInc()));
     }
 
+    rulezForm::scanList->setToolTip(this->parent->translate(_FILTERS_TIP));
+    rulezForm::comboBox2008->setToolTip(this->parent->translate(_FILTER_RULE_TIP));
+    rulezForm::lineEdit356->setToolTip(this->parent->translate(_FILTER_KEYWORDS_TIP));
+    rulezForm::label1094->setToolTip(this->parent->translate(_ADD_INCLUDE_TIP));
+    rulezForm::label1093->setToolTip(this->parent->translate(_ADD_EXCLUDE_TIP));
+
     opts = &(static_cast<OptionsDialog*>(this->parent))->_tabTextInfos;
 
     initTextPoints();

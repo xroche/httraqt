@@ -43,6 +43,12 @@ optionsLog::optionsLog(QWidget* parent, Qt::WindowFlags fl)
     logForm::editWarcFile->setToolTip(this->parent->translate(_WARC_NAME_TIP));
     logForm::checkWarcCdx->setToolTip(this->parent->translate(_WARC_CDX_TIP));
     logForm::checkWacz->setToolTip(this->parent->translate(_WACZ_TIP));
+    logForm::checkStoreAll->setToolTip(this->parent->translate(_STORE_ALL_TIP));
+    logForm::checkNoRecatch->setToolTip(this->parent->translate(_NO_RECATCH_TIP));
+    logForm::checkLogFiles->setToolTip(this->parent->translate(_LOG_FILES_TIP));
+    logForm::comboLogType->setToolTip(this->parent->translate(_LOG_TYPE_TIP));
+    logForm::checkMakeIndex->setToolTip(this->parent->translate(_MAKE_INDEX_TIP));
+    logForm::checkMakeWordbase->setToolTip(this->parent->translate(_WORDBASE_TIP));
     // A bare file name, since the engine drops a path or an option-like name.
     logForm::editWarcFile->setValidator(new QRegularExpressionValidator(QRegularExpression("(?!-)[^/\\\\:\"]*"), this));
     logForm::editWarcFile->setMaxLength(255);
