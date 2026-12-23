@@ -324,6 +324,12 @@
      </item>
      <item row="9" column="1">
       <widget class="QComboBox" name="comboIPVersion">
+       <property name="sizeAdjustPolicy">
+        <enum>QComboBox::AdjustToMinimumContentsLengthWithIcon</enum>
+       </property>
+       <property name="minimumContentsLength">
+        <number>24</number>
+       </property>
       </widget>
      </item>
      <item row="10" column="0">
@@ -335,6 +341,12 @@
      </item>
      <item row="10" column="1">
       <widget class="QComboBox" name="comboMptcp">
+       <property name="sizeAdjustPolicy">
+        <enum>QComboBox::AdjustToMinimumContentsLengthWithIcon</enum>
+       </property>
+       <property name="minimumContentsLength">
+        <number>24</number>
+       </property>
       </widget>
      </item>
      <item row="11" column="0">
