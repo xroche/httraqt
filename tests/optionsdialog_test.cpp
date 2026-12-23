@@ -52,7 +52,12 @@ static void dropOnProjectPage(HTTraQt *app)
     NewProjTab *tab = app->findChild<NewProjTab *>();
     QMimeData mime;
     mime.setUrls({QUrl::fromLocalFile(base.path() + "/dropped")});
-    QDragEnterEvent enter(QPoint(1, 1), Qt::CopyAction, &mime, Qt::LeftButton, Qt::NoModifier);
+#if QT_VERSION >= QT_VERSION_CHECK(6, 12, 0)
+    const QPointF at(1, 1); // Newer Qt deprecates the QPoint constructor.
+#else
+    const QPoint at(1, 1);
+#endif
+    QDragEnterEvent enter(at, Qt::CopyAction, &mime, Qt::LeftButton, Qt::NoModifier);
     QCoreApplication::sendEvent(tab, &enter);
     QDropEvent drop(QPointF(1, 1), Qt::CopyAction, &mime, Qt::LeftButton, Qt::NoModifier);
     QCoreApplication::sendEvent(tab, &drop);
