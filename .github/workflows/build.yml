@@ -418,8 +418,8 @@ jobs:
           $machine = "HKLM:\Software\Classes\.whtt"
           $other = "WinHTTrackProject"
           function Owner { (Get-Item $ext -ErrorAction SilentlyContinue)?.GetValue("") }
-          function Install {
-            $p = Start-Process -FilePath $setup -ArgumentList "/VERYSILENT", "/SUPPRESSMSGBOXES", "/CURRENTUSER", "/DIR=$app" -Wait -PassThru
+          function Install([string]$mode = "/CURRENTUSER") {
+            $p = Start-Process -FilePath $setup -ArgumentList "/VERYSILENT", "/SUPPRESSMSGBOXES", $mode, "/DIR=$app" -Wait -PassThru
             if ($p.ExitCode -ne 0) { throw "the installer exited with $($p.ExitCode)" }
           }
           function Uninstall {
@@ -454,8 +454,17 @@ jobs:
           New-Item $machine -Force -Value $other | Out-Null
           Install
           if ($null -ne (Owner)) { throw "a per-user install took .whtt from the all-users $other" }
+          $merged = (Get-Item "Registry::HKEY_CLASSES_ROOT\.whtt").GetValue("")
+          if ($merged -ne $other) { throw "a per-user install hid the all-users $other, .whtt opens with '$merged'" }
           Uninstall
+          # An all-users install must not take HKLM when only the user's own key names HTTraQt.
+          New-Item $ext -Force -Value "HTTraQt.Project" | Out-Null
+          Install "/ALLUSERS"
+          if ((Get-Item $machine).GetValue("") -ne $other) { throw "an all-users install took .whtt from $other" }
+          Uninstall
+          if ((Get-Item $machine).GetValue("") -ne $other) { throw "an all-users uninstall removed the default of $other" }
           Remove-Item $machine -Recurse
+          Remove-Item $ext -Recurse
           # Another program takes .whtt after HTTraQt, so the uninstaller must leave it.
           Install
           Set-ItemProperty $ext -Name "(default)" -Value $other
