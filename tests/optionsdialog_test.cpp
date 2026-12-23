@@ -2,6 +2,7 @@
 // Copyright (C) 2026 Xavier Roche
 
 #include <cstdio>
+#include <QAction>
 #include <QApplication>
 #include <QCheckBox>
 #include <QComboBox>
@@ -300,6 +301,35 @@ static void winprofileFirst(HTTraQt *app)
     app->currentProject = "";
 }
 
+// Does the Proxy page offer the system proxy, and fill nothing until it is picked?
+static void systemProxyOffer(HTTraQt *app)
+{
+    qunsetenv("http_proxy");
+    qunsetenv("HTTP_PROXY");
+    app->initOptions();
+    {
+        OptionsDialog d(app);
+        expect(d.findChild<QAction *>("systemProxyAct") == nullptr, "no system proxy, no offer");
+    }
+
+    qputenv("http_proxy", "http://u:p%40x@proxy.lan:3128/");
+    OptionsDialog d(app);
+    QAction *offer = d.findChild<QAction *>("systemProxyAct");
+    QLineEdit *host = d.findChild<QLineEdit *>("editProxy");
+    QLineEdit *port = d.findChild<QLineEdit *>("editPort");
+    expect(offer != nullptr, "http_proxy is offered");
+    expect(host->text().isEmpty() && port->text() == cOptions::prOptions["Port"].toString(), "the offer fills nothing by itself", port->text());
+
+    if (offer) {
+        expect(offer->toolTip().contains("proxy.lan:3128"), "the offer names the proxy", offer->toolTip());
+        offer->trigger();
+    }
+
+    expect(host->text() == "proxy.lan" && port->text() == "3128", "picking it fills host and port", host->text() + " " + port->text());
+    expect(d.findChild<QLineEdit *>("editLogin")->text() == "u" && d.findChild<QLineEdit *>("editPass")->text() == "p@x", "and the decoded login");
+    qunsetenv("http_proxy");
+}
+
 int main(int argc, char *argv[])
 {
     QApplication qapp(argc, argv);
@@ -378,6 +408,8 @@ int main(int argc, char *argv[])
         expect(d.findChild<QLabel *>("labelExt")->text() == cTranslator::translate(_LIVE_RULES), "the rules tip says they apply now");
     }
 #endif
+
+    systemProxyOffer(app);
 
     // Never delete app: its destructor asks "really quit?" in a modal box.
     std::printf("%s\n", failures == 0 ? "PASS" : "FAILED");
