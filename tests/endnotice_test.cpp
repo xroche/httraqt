@@ -42,6 +42,10 @@ int main(int argc, char **argv)
         fail("no checkable endNoticeAct");
     }
 
+    if (act->text() != "Sound and notice when a mirror ends") {
+        fail("the menu item shows another text, so the translator ids and texts are out of step");
+    }
+
     if (act->isChecked() != savedOn) {
         fail(savedOn ? "the saved setting was not read" : "the notice is on by default");
     }
