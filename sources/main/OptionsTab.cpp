@@ -175,10 +175,6 @@ void OptionsTab::translateTab()
     textEdit->setFixedHeight(textEdit->document()->size().height() + textEdit->contentsMargins().top() * 2);
 
 
-    if (parent->programStyleSheet.length() > 0) {
-        setStyleSheet(parent->programStyleSheet);
-    }
-
     QString tlist = translate(comb01);
     QStringList lCombo = tlist.split("\n");
     comboAction->clear();

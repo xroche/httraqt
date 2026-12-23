@@ -97,7 +97,6 @@ class OptionsDialog: public QDialog, public Ui::OptionsDialog, public cTranslato
         void setToGUI();
         void getFromGUI();
         void initOptionsDialog();
-        void setFontForWidgets(void);
 
     private slots:
         void onHelp();

@@ -173,7 +173,6 @@ class HTTraQt: public QMainWindow, public Ui::MainWindow, public cTranslator, pu
         void writeGUISettings(void);
 
         void clearStatsBuffer(void);
-        void setFontForWidgets(void);
         void getOptions();
         void onEndMirror();
         bool checkContinue(bool msg);
@@ -220,7 +219,6 @@ class HTTraQt: public QMainWindow, public Ui::MainWindow, public cTranslator, pu
         void resetToDefault();
         void loadOptionsFromFile();
         void saveOptionsAs();
-        void selectFontSize(QAction* mnu);
         void modifyOptions();
         void setOptions();
         void viewLog();
@@ -228,7 +226,6 @@ class HTTraQt: public QMainWindow, public Ui::MainWindow, public cTranslator, pu
         void viewTransfers();
         void hideWindow();
         void restoreWindow();
-        //         void createFontSizeMenu();
         bool readLangDir();
         void checkUpdates();
         void contens();
@@ -310,7 +307,6 @@ class HTTraQt: public QMainWindow, public Ui::MainWindow, public cTranslator, pu
         QString agumentsLine;
         QStringList lastDirs;
         QVector<QAction*> actLangSelect;
-        QVector<QAction*> actFSizeSelect;
         QMenu *langMenu;
         QMenu *recentMenu = nullptr;
         QAction* restAct;
@@ -337,9 +333,6 @@ class HTTraQt: public QMainWindow, public Ui::MainWindow, public cTranslator, pu
         httrackp *global_opt;
         bool inprogress;
         int currentTab;
-        QFont sysFont;
-        short fontSize;
-        QString programStyleSheet;
         QSystemTrayIcon* trayIcon = nullptr;
 
         /*static*/

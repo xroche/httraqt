@@ -34,8 +34,6 @@ AboutDialog::AboutDialog(QWidget *parent, Qt::WindowFlags fl)
 
     this->parent = static_cast<HTTraQt*>(parent);
 
-    setStyleSheet(this->parent->programStyleSheet);
-
     translateDialog();
     connect(pushButton, SIGNAL(clicked()), this, SLOT(reject()));
     label_2->setPixmap(*(this->parent->mainpix));
@@ -46,10 +44,6 @@ AboutDialog::AboutDialog(QWidget *parent, Qt::WindowFlags fl)
 
 void AboutDialog::translateDialog()
 {
-    if (parent->programStyleSheet.length() > 0) {
-        setStyleSheet(parent->programStyleSheet);
-    }
-
     pushButton->setText(translate(_CLOSE));
 
     QString str2 = translate(_NOTIFY);

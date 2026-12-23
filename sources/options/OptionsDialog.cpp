@@ -84,8 +84,6 @@ OptionsDialog::OptionsDialog(QWidget* parent, Qt::WindowFlags fl)
 
     initOptionsDialog();
 
-    setFontForWidgets();
-
     QSettings s(QSettings::UserScope, "KarboSoft", "HTTraQt");
     QPoint pos = s.value("posSettings", QPoint(200, 200)).toPoint();
     QSize size = s.value("sizeSettings", QSize(700, 550)).toSize();
@@ -155,26 +153,6 @@ OptionsDialog::~OptionsDialog()
     delete pLog;
     delete pSpider;
     delete pMime;
-}
-
-
-void OptionsDialog::setFontForWidgets(void)
-{
-    QFont f = parent->sysFont;
-
-    setFont(f);
-
-    pBuild->setFont(f);
-    pBrowser->setFont(f);
-    pFlow->setFont(f);
-    pLimits->setFont(f);
-    pLinks->setFont(f);
-    pProxy->setFont(f);
-    pRulez->setFont(f);
-    pExperts->setFont(f);
-    pLog->setFont(f);
-    pSpider->setFont(f);
-    pMime->setFont(f);
 }
 
 

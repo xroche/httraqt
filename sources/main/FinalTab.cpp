@@ -46,10 +46,6 @@ void FinalTab::translateTab(void)
 {
     setMinimumSize(410, 250);
 
-    if (parent->programStyleSheet.length() > 0) {
-        setStyleSheet(parent->programStyleSheet);
-    }
-
     label3->setText(translate(_VIEWLOG));
     label4->setText(translate(_BROWSEWEBSITE));
 

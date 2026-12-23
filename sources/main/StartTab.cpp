@@ -47,10 +47,6 @@ void StartTab::translateTab()
     setMinimumSize(410, 250);
     QString v;
 
-    if (parent->programStyleSheet.length() > 0) {
-        setStyleSheet(parent->programStyleSheet);
-    }
-
     label01->setText(translate(_WELCOME));
     v = QString().asprintf("%s v.%s (%s)", PROGRAM_NAME, HTTQTVERSION, PROGRAM_DATE);
     l_version->setText(v);

@@ -105,10 +105,6 @@ int MessageBox::exec(void* p, const QString &title, const QString &text, int tic
         msgBox->button(QMessageBox::Yes)->setText(translate(_OK));
     }
 
-    if (mainWidget->programStyleSheet.length() > 0) {
-        msgBox->setStyleSheet(mainWidget->programStyleSheet);
-    }
-
     ret = msgBox->exec();
 
     delete msgBox;
@@ -517,11 +513,6 @@ HTTraQt::HTTraQt(QWidget* parent, Qt::WindowFlags flags)
 
     _singular = new QSharedMemory("HTTraQt", this);
 
-
-    QFont sysFont = qApp->font();
-
-    fontSize = sysFont.pointSize();
-
     mth = NULL;
 
     readGUISettings();
@@ -538,17 +529,6 @@ HTTraQt::HTTraQt(QWidget* parent, Qt::WindowFlags flags)
     mainicon->fill(Qt::transparent);
     QPainter painterIcon(mainicon);
     painterIcon.drawPixmap(25, 5, QPixmap(":/icons/pump.png"));
-    programStyleSheet = QString().asprintf("font-size: %dpt", fontSize);
-
-    if ( fontSize == -1) {
-        fontSize = sysFont.pixelSize();
-        programStyleSheet = QString().asprintf("font-size: %dpx", fontSize);
-    }
-
-    if (programStyleSheet.length() > 0) {
-        setStyleSheet(programStyleSheet);
-    }
-
     // Before the language check, whose message box blocks until it is closed.
     if (!helpUrl(helpDirs, "index.html").isLocalFile()) {
         qWarning("httraqt: no local help pages found");
@@ -561,10 +541,6 @@ HTTraQt::HTTraQt(QWidget* parent, Qt::WindowFlags flags)
     }
 
     currentTab = 0;
-
-    groupMain->setFont(sysFont);
-    groupButtons->setFont(sysFont);
-    dirView->setFont(sysFont);
 
     buttonsWidget = new buttonPanel(this);
     gridLayoutB->addWidget(buttonsWidget);
@@ -586,8 +562,6 @@ HTTraQt::HTTraQt(QWidget* parent, Qt::WindowFlags flags)
 
     widgets[5] = new FinalTab(this);
     gridLayoutM->addWidget(widgets[5]);
-
-    setFontForWidgets();
 
     timerProgressUpdate = new QTimer(this);
     timerDirRefresh =  new QTimer(this);
@@ -674,16 +648,6 @@ HTTraQt::HTTraQt(QWidget* parent, Qt::WindowFlags flags)
 // {
 //     qDebug() << "resize";
 // }
-
-void HTTraQt::setFontForWidgets()
-{
-    buttonsWidget->setStyleSheet(programStyleSheet);
-
-    for (int i = 0; i < 6; i++) {
-        widgets[i]->setStyleSheet(programStyleSheet);
-    }
-}
-
 
 void HTTraQt::clearStatsBuffer(void)
 {
@@ -1034,13 +998,7 @@ void HTTraQt::createActions()
 
     saveOptAsAct->setStatusTip(translate(_SAVEOPTAS));
     connect(saveOptAsAct, SIGNAL(triggered()), this, SLOT(saveOptionsAs()));
-
-    //     selectFontAct->setStatusTip(translate(_SEL_FONT));
-    //     connect(selectFontAct, SIGNAL(triggered()), this, SLOT(selectFontSize()));
-
-    // fontSizePrefAct->setStatusTip(translate(_SEL_FONT));
     langPrefAct->setStatusTip(translate(_LANGPREF));
-    //     fontPrefAct->setStatusTip(translate(_SEL_FONT));
     //     connect(langPrefAct, SIGNAL(triggered()), this, SLOT(langPreference()));
 
     //     modifyOptAct->setShortcut ( tr ( "Ctrl+M" ) );
@@ -1086,7 +1044,6 @@ void HTTraQt::createActions()
     connect(aboutAct, SIGNAL(triggered()), this, SLOT(about()));
 
     aboutQtAct->setStatusTip(translate(_ABOUTQT));
-    aboutQtAct->setFont(sysFont);
     connect(aboutQtAct, SIGNAL(triggered()), this, SLOT(aboutQt()));
 }
 
@@ -1549,8 +1506,6 @@ void HTTraQt::writeGUISettings(void)
     s.setValue("WorkDir", currentWorkDir);
     s.setValue("LANGUAGE", currentLang);
     s.setValue("LASTPROJ", currentProject);
-    //     s->setValue("FontSize", fontSize);
-    //     s->setValue("GUIFont", sysFont);
     // qDebug() << "writeGUISettings";
     int i = 0;
 
@@ -1610,16 +1565,6 @@ void HTTraQt::readGUISettings()
 
     currentLang = s.value("LANGUAGE").toString();
     currentProject = s.value("LASTPROJ").toString();
-    sysFont = sysFont.toString();
-
-    int sz = sysFont.pointSize();
-
-    if ( sz == -1) {
-        sz = sysFont.pixelSize();
-    }
-
-    fontSize = sz;
-
     for (int i = 0; i < 8; i++) {
         QString d = s.value("LASDIR" + QString::number(i)).toString();
         QDir dr;
@@ -1913,34 +1858,6 @@ void HTTraQt::showLogWindow(bool errors)
     MessageBox::exec(this, translate(_ERROR), l, QMessageBox::Warning);
 }
 
-#if 0
-void HTTraQt::createFontSizeMenu()
-{
-    fontSizeMenu = menuPreferences->addMenu(translate(_SEL_FONT));
-    fsizeGroup = new QActionGroup(this);
-    QStringList szList;
-    szList << "9" << "10" << "12" << "14" << "16" << "18" << "20";
-
-    foreach(QString entry, szList) {
-        QAction *tmpAction = new QAction(entry, fontSizePrefAct);
-        tmpAction->setCheckable(true);
-
-        fontSizeMenu->addAction(tmpAction);
-        fsizeGroup->addAction(tmpAction);
-
-        if (fontSize == entry.toInt()) {
-            tmpAction->setChecked(true);
-        }
-
-        actFSizeSelect.push_back(tmpAction);
-    }
-
-    connect(fsizeGroup, SIGNAL(triggered(QAction*)), this, SLOT(selectFontSize(QAction*)));
-}
-#endif
-
-
-
 bool HTTraQt::readLangDir()
 {
     catalogs = listCatalogs(langRoots(currentAppDir));
@@ -1964,38 +1881,6 @@ bool HTTraQt::readLangDir()
     connect(langGroup, SIGNAL(triggered(QAction*)), this, SLOT(setLang(QAction*)));
 
     return !catalogs.isEmpty();
-}
-
-
-void HTTraQt::selectFontSize(QAction* mnu)
-{
-    QString lngStr;
-
-    lngStr = mnu->text();
-    lngStr.remove(QChar('&'));
-
-    fontSize = lngStr.toInt();
-
-    mnu->setChecked(true);
-
-    int sz = sysFont.pointSize();
-
-    // for lang menu and for fontsize menu
-
-    if ( sz == -1) {
-        programStyleSheet = QString().asprintf("font-size: %dpx", fontSize);
-    } else {
-        programStyleSheet = QString().asprintf("font-size: %dpt", fontSize);
-    }
-
-
-    QString sSheet2 = QString("QMenu { %1; }").arg( programStyleSheet );
-
-    setStyleSheet(programStyleSheet);
-
-    langMenu->setStyleSheet(sSheet2);
-
-    setFontForWidgets();
 }
 
 
@@ -2065,11 +1950,9 @@ void HTTraQt::translateActions(QAction* act, int id)
 
     if (posTab > 0) {
         act->setText(str.left(posTab));
-        act->setFont(sysFont);
         act->setShortcut(QKeySequence(str.mid(posTab + 1).trimmed()));
     } else {
         act->setText(tmp);
-        act->setFont(sysFont);
     }
 }
 
@@ -2109,10 +1992,8 @@ void HTTraQt::translateActions()
     //     recentAct->setStatusTip ( tr ( "Recent file" ) );
 
     translateActions(saveOptAsAct, _SAVEOPTAS);
-    //     translateActions(selectFontAct, _SEL_FONT);
     //     saveOptAsAct->setStatusTip ( tr ( "Save options as..." ) );
     langMenu->setTitle(translate(_LANGPREF));
-    //     fontSizeMenu->setTitle(translate(_SEL_FONT));
 
     menuMirror->setTitle(translate(_MIRROR));
     // menuMirror->setStyleSheet(sSheet);

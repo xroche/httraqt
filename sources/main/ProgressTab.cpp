@@ -93,13 +93,15 @@ ProgressTab::ProgressTab(QWidget *parent, Qt::WindowFlags fl)
     QPalette* palette1 = new QPalette();
     palette1->setColor(QPalette::ButtonText, Qt::red);
 
+    // Rows grow with the font, so large text is not cut.
+    const int rowHeight = qMax(20, progressSheet->fontMetrics().height() + 4);
     // qDebug() << "progresstab" << NStatsBuffer;
     for (int i = 0; i < NStatsBuffer; i++) {
         progressSheet->setCellWidget(i, 0, new QLabel());
 
         QProgressBar* pb = new QProgressBar();
         pb->setRange(0, 1000);
-        progressSheet->setRowHeight(i, 20);
+        progressSheet->setRowHeight(i, rowHeight);
         progressSheet->setCellWidget(i, 1, pb);
 
         progressSheet->setCellWidget(i, 2, new QLabel());
@@ -143,10 +145,6 @@ void ProgressTab::translateTab()
     // ajust size(hight) to content
     //     progressSheet->setFixedHeight(progressSheet->document()->size().height() + progressSheet->contentsMargins().top()*2);
     //     int maxRows = 32;//parent->maxConnections;
-    if (parent->programStyleSheet.length() > 0) {
-        setStyleSheet(parent->programStyleSheet);
-    }
-
     l_process->setText(translate(_INPROGRESS) + " " + parent->currentProject);
     //     groupBox->setTitle(translate(_INFO));
     l_saved->setText(translate(_BYTESSAVED));
