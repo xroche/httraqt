@@ -338,18 +338,21 @@ static void winprofileFirst(HTTraQt *app)
     app->currentProject = "";
 }
 
-// Does the Proxy page offer the system proxy, and fill nothing until it is picked?
 // Does each MIME column offer what it saves: extensions under File types, types under MIME identity?
 static void mimePresets(HTTraQt *app)
 {
     app->initOptions();
     OptionsDialog d(app);
-    QComboBox *ext = d.findChild<QComboBox *>("ident01");
-    QComboBox *mime = d.findChild<QComboBox *>("mime01");
-    expect(ext->findText("php") >= 0 && ext->findText("text/html") < 0, "File types offers extensions");
-    expect(mime->findText("text/html") >= 0 && mime->findText("php") < 0, "MIME identity offers types");
+
+    for (int row = 1; row <= 8; row++) {
+        QComboBox *ext = d.findChild<QComboBox *>(QString("ident%1").arg(row, 2, 10, QChar('0')));
+        QComboBox *mime = d.findChild<QComboBox *>(QString("mime%1").arg(row, 2, 10, QChar('0')));
+        expect(ext->findText("php") >= 0 && ext->findText("text/html") < 0, "File types offers extensions", QString::number(row));
+        expect(mime->findText("text/html") >= 0 && mime->findText("php") < 0, "MIME identity offers types", QString::number(row));
+    }
 }
 
+// Does the Proxy page offer the system proxy, and fill nothing until it is picked?
 static void systemProxyOffer(HTTraQt *app)
 {
     app->initOptions();
