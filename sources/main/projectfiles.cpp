@@ -28,6 +28,41 @@ QString projectProfile(const QString &dir)
     return QString();
 }
 
+QString cleanProjectName(const QString &typed)
+{
+    QString name = typed;
+
+    for (QChar &c : name) {
+        if (c == '"') {
+            c = '\'';
+        } else if (c.unicode() < 32) {
+            c = ' ';
+        } else if (QStringLiteral("~\\/:*?<>|,").contains(c)) {
+            c = '_';
+        }
+    }
+
+    return name;
+}
+
+QString usableProjectName(const QString &baseDir, const QString &typed)
+{
+    // An existing project keeps its name, which may hold characters cleaning would replace.
+    if (!QDir::fromNativeSeparators(typed).contains('/') && typed != "." && typed != ".."
+            && isProjectDir(ProjectRef{baseDir, typed})) {
+        return typed;
+    }
+
+    QString name = cleanProjectName(typed).trimmed();
+
+    // Windows drops trailing dots and spaces, so "a." would be "a", and ".." the parent folder.
+    while (name.endsWith('.') || name.endsWith(' ')) {
+        name.chop(1);
+    }
+
+    return name;
+}
+
 std::optional<ProjectRef> projectFromPath(const QString &path)
 {
     if (path.isEmpty()) {
