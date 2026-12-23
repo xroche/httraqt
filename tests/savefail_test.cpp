@@ -63,11 +63,15 @@ int main(int argc, char **argv)
     expect(write(victim, "keep\n") && QFile::setPermissions(victim, sharedMode), "victim file");
     expect(write(chosen, "cookie\n"), "chosen cookies");
 
+#ifndef Q_OS_MACOS // cfprefsd owns the plist's mode there, inside an owner-only ~/Library
     const QString conf = QSettings(QSettings::UserScope, "KarboSoft", "HTTraQt").fileName();
     expect(write(conf, "[General]\n") && QFile::setPermissions(conf, sharedMode), "a shared global config");
+#endif
 
     HTTraQt *app = new HTTraQt(0, Qt::Window);
+#ifndef Q_OS_MACOS
     expect(isPrivate(conf), "the global config becomes private at startup");
+#endif
 
     QTimer answer;
     QObject::connect(&answer, &QTimer::timeout, [] {
