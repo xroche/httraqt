@@ -3,8 +3,8 @@
 # Copyright (C) 2026 Xavier Roche
 """Write THIRD-PARTY-NOTICES.txt for a binary package of HTTraQt.
 
-Each folder under --licenses is one component, and its files are copied as
-they are. --qt-sbom reads the libraries Qt bundles from Qt's SPDX files, and
+Each --notices file, such as the engine's own notices, is copied as it is.
+--qt-sbom reads the libraries Qt bundles from Qt's SPDX files, and
 fails when a module named by --qt-module has none. --extra adds a component
 that ships no license file. License texts come from the SPDX license list.
 """
@@ -113,7 +113,7 @@ def entry_text(e):
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__)
-    ap.add_argument("--licenses", type=pathlib.Path, required=True)
+    ap.add_argument("--notices", type=pathlib.Path, action="append", required=True)
     ap.add_argument("--qt-sbom", type=pathlib.Path, required=True)
     ap.add_argument("--qt-module", action="append", default=[])
     ap.add_argument("--extra", action="append", default=[], choices=sorted(EXTRAS))
@@ -128,15 +128,10 @@ def main():
     ]
     needed = set()
 
-    components = sorted(d for d in args.licenses.iterdir() if d.is_dir())
-    if not components:
-        sys.exit(f"no component folders in {args.licenses}")
-    for comp in components:
-        out.append(section(comp.name))
-        for f in sorted(comp.iterdir()):
-            out.append(
-                f.read_text(encoding="utf-8", errors="replace").rstrip() + "\n\n"
-            )
+    for f in args.notices:
+        out.append(
+            "\n\n" + f.read_text(encoding="utf-8", errors="replace").rstrip() + "\n"
+        )
 
     version, attributions, refs = qt_attributions(args.qt_sbom, args.qt_module)
     series = version.rsplit(".", 1)[0]
@@ -166,7 +161,7 @@ def main():
 
     args.output.write_text("".join(out), encoding="utf-8", newline="\r\n")
     print(
-        f"{args.output}: {len(components)} components, "
+        f"{args.output}: {len(args.notices)} notices files, "
         f"{len(attributions)} Qt attributions, "
         f"{len(needed)} license texts"
     )

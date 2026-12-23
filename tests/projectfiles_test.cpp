@@ -49,6 +49,22 @@ int main()
     expect(!projectFromPath(""), "empty path");
     expect(!projectFromPath("/"), "the root");
 
+    expect(cleanProjectName("a/b\\c:d*e?f<g>h|i~j,k") == "a_b_c_d_e_f_g_h_i_j_k", "folder and -O characters become _");
+    expect(cleanProjectName("say \"hi\"\tnow ") == "say 'hi' now ", "quotes and controls, spaces kept while typing");
+    expect(cleanProjectName("Café ünï") == "Café ünï", "other characters stay");
+    expect(usableProjectName(base, "  ../up  ") == ".._up", "trimmed, and no / is left");
+    expect(usableProjectName(base, "..").isEmpty() && usableProjectName(base, " . . ").isEmpty(), "dots alone name no folder");
+    expect(usableProjectName(base, "site.. ") == "site", "trailing dots go, as Windows drops them");
+    expect(usableProjectName(base, " \t ").isEmpty(), "blank");
+    expect(usableProjectName(base, "v1.0") == "v1.0", "dots inside a name");
+    expect(QDir().mkpath(base + "/a~ b /hts-cache") && QDir().mkpath(base + "/x/y/hts-cache"), "mkpath existing projects");
+    expect(usableProjectName(base, "a~ b ") == "a~ b ", "an existing project keeps its name");
+    expect(usableProjectName(base, "x/y") == "x_y", "a project in a subfolder is not kept");
+    expect(usableProjectName(base, "x\\y") == "x_y", "a project behind a backslash is not kept");
+    expect(QDir().mkpath(base + "/x/hts-cache") && usableProjectName(base + "/x/y", "..").isEmpty(), "a parent project is not kept");
+    expect(usableProjectName(base + "/x", ".").isEmpty(), "the base project is not kept");
+    expect(usableProjectName(base, "\x01" "a\n") == "a", "control characters become spaces, then trimmed");
+
     expect(!projectFromPath(proj), "a folder that does not exist");
     expect(QDir().mkpath(proj + "/hts-cache"), "mkpath");
     expect(refersTo(projectFromPath(proj + "/"), base, "site"), "a project folder");
@@ -142,6 +158,10 @@ int main()
         recent = addRecentProject(recent, p, 4);
     }
     expect(recent == QStringList({"e", "d", "c", "a"}), "the oldest drops past the maximum");
+
+    expect(projectArgument({}).isEmpty() && projectArgument({"httraqt"}).isEmpty(), "no project argument");
+    expect(projectArgument({"httraqt", "a.whtt"}) == "a.whtt", "one project argument");
+    expect(projectArgument({"httraqt", "a.whtt", "b.whtt"}) == "a.whtt", "only the first argument is the project");
 
     if (failures == 0) {
         std::printf("PASS\n");

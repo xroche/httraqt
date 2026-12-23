@@ -398,6 +398,7 @@ enum TR_CONSTS {
     _LIVE_RULES,
     _LIVE_CAPS,
     _LIVE_RULES_BAD,
+    _END_NOTICE,
     _RULES_DROPPED,
     _START_ANYWAY,
     _ENG_TEXT_END // the empty end marker

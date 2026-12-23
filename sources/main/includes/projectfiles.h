@@ -18,6 +18,14 @@ struct ProjectRef {
     QString whtt() const;
 };
 
+/// Returns @p typed with '"' made "'", control characters made spaces, and ~ \ / : * ? < > | , made "_".
+/// WinHTTrack replaces the same characters except ',', which the engine's -O option splits on.
+QString cleanProjectName(const QString &typed);
+
+/// Returns the name Next uses: @p typed itself if it is a project folder in @p baseDir,
+/// else @p typed cleaned and trimmed, or "" if nothing is left.
+QString usableProjectName(const QString &baseDir, const QString &typed);
+
 /// Returns the project that @p path names: a .whtt file, a project folder,
 /// or the winprofile.ini or linprofile.ini inside one. Only a folder path must exist.
 std::optional<ProjectRef> projectFromPath(const QString &path);
@@ -39,6 +47,9 @@ bool writeProjectFile(const ProjectRef &project);
 /// A link is removed, never followed.
 /// Returns false and sets @p failed to the first path that could not be removed.
 bool removeProject(const ProjectRef &project, QString *failed);
+
+/// Returns the project path in the command line @p args, the first argument after the program, or "".
+QString projectArgument(const QStringList &args);
 
 /// Returns @p recent with @p whtt moved to the front, cut to @p max entries.
 QStringList addRecentProject(QStringList recent, const QString &whtt, int max);
