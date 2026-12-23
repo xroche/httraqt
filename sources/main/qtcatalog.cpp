@@ -6,12 +6,15 @@
 #include <QCoreApplication>
 #include <QDir>
 #include <QFileInfo>
+#include <QLibraryInfo>
 #include <QPointer>
 #include <QTranslator>
 
+static QString translationsDir;
+
 QString qtLocaleName(const QString &iso)
 {
-    // The engine names these by the bare language, Qt by a regional or written variant.
+    // Qt names the Chinese and Portuguese files by country, the engine by language.
     if (iso == "zh") {
         return "zh_CN";
     }
@@ -20,23 +23,21 @@ QString qtLocaleName(const QString &iso)
         return "pt_PT";
     }
 
-    if (iso == "no") {
-        return "nb";
-    }
-
-    return QString(iso).replace('-', '_');
+    return iso;
 }
 
-QString qtCatalogFile(const QString &iso, const QString &dir)
+void setQtTranslationsDir(const QString &dir)
 {
+    translationsDir = dir;
+}
+
+static QString qtCatalogFile(const QString &iso)
+{
+    const QDir dir(translationsDir.isEmpty() ? QLibraryInfo::path(QLibraryInfo::TranslationsPath) : translationsDir);
     const QString locale = qtLocaleName(iso);
 
-    if (locale.isEmpty()) {
-        return QString();
-    }
-
     for (const char *prefix : {"qtbase_", "qt_"}) {
-        const QString path = QDir(dir).filePath(prefix + locale + ".qm");
+        const QString path = dir.filePath(prefix + locale + ".qm");
 
         if (QFileInfo(path).isFile()) {
             return path;
@@ -46,7 +47,7 @@ QString qtCatalogFile(const QString &iso, const QString &dir)
     return QString();
 }
 
-bool setQtTranslation(const QString &iso, const QString &dir)
+bool setQtTranslation(const QString &iso)
 {
     static QPointer<QTranslator> current;
 
@@ -55,7 +56,7 @@ bool setQtTranslation(const QString &iso, const QString &dir)
         delete current;
     }
 
-    const QString file = qtCatalogFile(iso, dir);
+    const QString file = qtCatalogFile(iso);
 
     if (file.isEmpty()) {
         return false;
