@@ -350,6 +350,10 @@ ADD_EXECUTABLE(proxyfield_test tests/proxyfield_test.cpp ${CMAKE_CURRENT_SOURCE_
 TARGET_LINK_LIBRARIES(proxyfield_test Qt6::Core)
 ADD_TEST(NAME proxyfield COMMAND proxyfield_test)
 
+ADD_EXECUTABLE(systemproxy_test tests/systemproxy_test.cpp ${CMAKE_CURRENT_SOURCE_DIR}/sources/main/systemproxy.cpp)
+TARGET_LINK_LIBRARIES(systemproxy_test Qt6::Core)
+ADD_TEST(NAME systemproxy COMMAND systemproxy_test)
+
 ADD_EXECUTABLE(mirrorend_test tests/mirrorend_test.cpp ${CMAKE_CURRENT_SOURCE_DIR}/sources/main/mirrorend.cpp)
 TARGET_LINK_LIBRARIES(mirrorend_test Qt6::Core Httrack::httrack)
 ADD_TEST(NAME mirrorend COMMAND mirrorend_test)
@@ -402,7 +406,7 @@ SET_TESTS_PROPERTIES(optionsdialog PROPERTIES ENVIRONMENT
     "QT_QPA_PLATFORM=offscreen;LC_ALL=C.UTF-8;HOME=${DIALOG_TEST_HOME};XDG_CONFIG_HOME=${DIALOG_TEST_HOME}/.config;CFFIXED_USER_HOME=${DIALOG_TEST_HOME}")
 
 # Each of these runs the whole main window against a private home.
-FOREACH(t closewindow linkwizard pausewizard transfersmenu)
+FOREACH(t closewindow linkwizard endpage pausewizard transfersmenu)
     ADD_EXECUTABLE(${t}_test tests/${t}_test.cpp ${DIALOG_TEST_SOURCES} ${OPT_SOURCES}
         ${APP_HEADERS_MOC} ${APP_FORMS_HEADERS} ${APP_RESOURCES_RCC})
     TARGET_LINK_LIBRARIES(${t}_test Qt6::Widgets Qt6::Network Httrack::httrack)
@@ -445,7 +449,7 @@ ENDFOREACH()
 ADD_CUSTOM_TARGET(httraqt_generated DEPENDS ${APP_HEADERS_MOC} ${APP_FORMS_HEADERS} ${APP_RESOURCES_RCC}
     ${ACCEPTDIALOG_MOC} ${TRANSFERDIALOG_MOC} ${LOGDIALOG_MOC} ${LINKDIALOG_MOC})
 SET(HTTRAQT_GENERATED_USERS ${CMAKE_PROJECT_NAME} translator_test acceptdialog_test transferrow_test
-    transferdialog_test logdialog_test linkdialog_test optionsdialog_test closewindow_test linkwizard_test pausewizard_test
+    transferdialog_test logdialog_test linkdialog_test optionsdialog_test closewindow_test linkwizard_test endpage_test pausewizard_test
     transfersmenu_test endnotice_test)
 IF(HTTRAQT_LOGIN_BROWSER_BUILT)
     LIST(APPEND HTTRAQT_GENERATED_USERS loginbrowser_test)
