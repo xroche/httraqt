@@ -68,6 +68,7 @@
 #include "includes/LogDialog.h"
 #include "includes/projectfiles.h"
 #include "includes/engineinfo.h"
+#include "includes/LinkDialog.h"
 #ifdef HTTRAQT_HAVE_RELOGIN
 #include "includes/browserlogin.h"
 #endif
@@ -1419,6 +1420,11 @@ void HTTraQt::onStopAll()
 {
     pauseOptAct->setChecked(false);
     abortRelogin();
+
+    // The engine waits for an open question, so answer it.
+    for (LinkDialog *d : findChildren<LinkDialog *>()) {
+        d->reject();
+    }
 
     if (requestStop(global_opt, soft_term_requested)) {
         termine_requested = 1;
