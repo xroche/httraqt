@@ -108,6 +108,14 @@ OptionsDialog::OptionsDialog(QWidget* parent, Qt::WindowFlags fl)
 
     setToGUI();
 
+#ifdef HTTRACK_VERSION_NUMBER
+
+    if (this->parent->global_opt != NULL) {
+        pRulez->findChild<QLabel *>("labelExt")->setText(translate(_LIVE_RULES));
+    }
+
+#endif
+
     emit switchPages(0);
 }
 
@@ -496,7 +504,7 @@ void OptionsDialog::onOk()
     getFromGUI();
     parent->writeSettings(false); // project settings
 
-    reject();
+    accept();
 }
 
 

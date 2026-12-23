@@ -12,6 +12,7 @@
 #include <QLineEdit>
 #include <QMimeData>
 #include <QFileInfo>
+#include <QLabel>
 #include <QSettings>
 #include <QTemporaryDir>
 #include <QPushButton>
@@ -265,6 +266,7 @@ int main(int argc, char *argv[])
         OptionsDialog d(app);
         d.findChild<QTextEdit *>("scanList")->setPlainText(saved);
         d.findChild<QPushButton *>("buttonOk")->click();
+        expect(d.result() == QDialog::Accepted, "OK accepts, so a running mirror gets the change");
     }
     {
         OptionsDialog d(app);
@@ -291,6 +293,19 @@ int main(int argc, char *argv[])
     projectCategory(app);
     dropOnProjectPage(app);
     openFromPath(app);
+
+    {
+        OptionsDialog d(app);
+        expect(d.findChild<QLabel *>("labelExt")->text() != cTranslator::translate(_LIVE_RULES), "with no mirror, the rules tip is the usual one");
+    }
+
+#ifdef HTTRACK_VERSION_NUMBER
+    {
+        app->global_opt = hts_create_opt(); // as during a mirror
+        OptionsDialog d(app);
+        expect(d.findChild<QLabel *>("labelExt")->text() == cTranslator::translate(_LIVE_RULES), "the rules tip says they apply now");
+    }
+#endif
 
     // Never delete app: its destructor asks "really quit?" in a modal box.
     std::printf("%s\n", failures == 0 ? "PASS" : "FAILED");
