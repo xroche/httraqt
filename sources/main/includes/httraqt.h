@@ -181,6 +181,11 @@ class HTTraQt: public QMainWindow, public Ui::MainWindow, public cTranslator, pu
         bool RemoveEmptyDir(QString path);
         /// Asks the user, then adds URLS to the running mirror.
         void addDroppedUrls(const QStringList &urls);
+        /// Opens the project @p path names (see projectFromPath()) at its options page, or in a new HTTraQt
+        /// after the project page. Returns false and shows an error if it is not found.
+        bool openProjectPath(const QString &path);
+        /// Writes the open project's .whtt file and puts it first in the recent projects.
+        void rememberProject();
 
     public slots:
         void pauseTransfer();
@@ -198,6 +203,9 @@ class HTTraQt: public QMainWindow, public Ui::MainWindow, public cTranslator, pu
     private slots:
         void threadFinished();
         void newProject();
+        void openProject();
+        void deleteProject();
+        void openRecent(QAction *act);
         void browseSites();
         void setLang(QAction* mnu);
         /// It asks "Really quit?" once, then quits when no mirror runs, or else presses Stop.
@@ -263,7 +271,8 @@ class HTTraQt: public QMainWindow, public Ui::MainWindow, public cTranslator, pu
         void renameOldToNew();
         QString sizeToText(qint64 s);
         void gOptions(bool d);
-        int  removeFolder(QDir &dir);
+        /// Fills the recent projects menu from the settings, leaving out projects that are gone.
+        void rebuildRecentMenu();
         bool getStrOption(const QString optName, QString &ret);
         bool getIntOption(const QString optName, int &ret);
         void createActions();
@@ -299,6 +308,7 @@ class HTTraQt: public QMainWindow, public Ui::MainWindow, public cTranslator, pu
         QVector<QAction*> actLangSelect;
         QVector<QAction*> actFSizeSelect;
         QMenu *langMenu;
+        QMenu *recentMenu = nullptr;
         QAction* restAct;
         QActionGroup* langGroup;
         //         int dictFormat; // 0 no file, 1 old, 2 new

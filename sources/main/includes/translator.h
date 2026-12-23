@@ -376,6 +376,12 @@ enum TR_CONSTS {
     _LOG_FILTER_LIST,
     _ADDURLQ,
     _ADDURLFAIL,
+    _OPENPROJ,
+    _DELPROJ,
+    _RECENTPROJ,
+    _DELETECONF,
+    _DELETEERR,
+    _FILENOTFOUND,
     _ENG_TEXT_END // the empty end marker
 };
 
