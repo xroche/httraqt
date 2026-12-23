@@ -258,6 +258,41 @@ static void projectCategory(HTTraQt *app)
     app->activatePage(0); // the start page
 }
 
+// Does a typed project name stay one folder inside the base path?
+static void projectNameCleaned(HTTraQt *app)
+{
+    QTemporaryDir base;
+    app->currentWorkDir = QDir::homePath();
+    app->activatePage(1); // the project page
+    NewProjTab *tab = static_cast<NewProjTab *>(app->widgets[1]);
+    tab->editBasePath->setText(base.path() + "/in");
+
+    QLineEdit *name = tab->comboProjName->lineEdit();
+    type(name, "ab");
+    name->setCursorPosition(1);
+    QKeyEvent slash(QEvent::KeyPress, 0, Qt::NoModifier, "/");
+    QCoreApplication::sendEvent(name, &slash);
+    expect(name->text() == "a_b" && name->cursorPosition() == 2, "typing cleans the name and keeps the cursor", name->text());
+
+    tab->comboProjName->setEditText(" ../out "); // a name set without typing
+    app->activatePage(2); // Next
+    expect(QDir(base.path() + "/in/.._out/hts-cache").exists(), "Next uses the cleaned name");
+    expect(app->currentProject == ".._out" && name->text() == ".._out", "the page shows the name used", app->currentProject);
+    expect(QDir(base.path()).entryList(QDir::Dirs | QDir::NoDotAndDotDot) == QStringList{"in"}, "nothing outside the base path");
+    app->activatePage(1); // Back
+
+    expect(QDir().mkpath(base.path() + "/in/a~b/hts-cache"), "mkpath");
+    tab->showProject("a~b");
+    app->activatePage(2); // Next
+    expect(QFile::exists(base.path() + "/in/a~b/hts-cache/winprofile.ini") && !QDir(base.path() + "/in/a_b").exists(),
+           "an existing project opens as itself",
+           app->currentProject);
+
+    app->activatePage(1); // Back
+    app->currentProject = "";
+    app->activatePage(0); // the start page
+}
+
 // Does the category box keep what the user picked or typed?
 static void chosenCategory(HTTraQt *app)
 {
@@ -361,6 +396,7 @@ int main(int argc, char *argv[])
     treeDoubleClick(app);
     browseProject(app);
     projectCategory(app);
+    projectNameCleaned(app);
     chosenCategory(app);
     winprofileFirst(app);
     dropOnProjectPage(app);
