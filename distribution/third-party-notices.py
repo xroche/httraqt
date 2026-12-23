@@ -5,8 +5,10 @@
 
 Each --notices file, such as the engine's own notices, is copied as it is.
 --qt-sbom reads the libraries Qt bundles from Qt's SPDX files, and
-fails when a module named by --qt-module has none. --extra adds a component
-that ships no license file. License texts come from the SPDX license list.
+fails when a module named by --qt-module has none. Without it, --qt-version
+names Qt and a link lists its libraries. --extra and --component add a
+component that ships no license file. License texts come from the SPDX
+license list.
 """
 import argparse
 import collections
@@ -103,7 +105,7 @@ def section(title):
 
 
 def entry_text(e):
-    text = f"{e.copyright}\n"
+    text = f"{e.copyright}\n" if e.copyright else ""
     if e.license:
         text += f"License: {e.license}\n"
     if e.note:
@@ -114,9 +116,18 @@ def entry_text(e):
 def main():
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("--notices", type=pathlib.Path, action="append", required=True)
-    ap.add_argument("--qt-sbom", type=pathlib.Path, required=True)
+    qt = ap.add_mutually_exclusive_group(required=True)
+    qt.add_argument("--qt-sbom", type=pathlib.Path)
+    qt.add_argument("--qt-version")
     ap.add_argument("--qt-module", action="append", default=[])
     ap.add_argument("--extra", action="append", default=[], choices=sorted(EXTRAS))
+    ap.add_argument(
+        "--component",
+        nargs=3,
+        action="append",
+        default=[],
+        metavar=("NAME", "VERSION", "SPDX"),
+    )
     ap.add_argument("-o", "--output", type=pathlib.Path, required=True)
     args = ap.parse_args()
 
@@ -133,7 +144,10 @@ def main():
             "\n\n" + f.read_text(encoding="utf-8", errors="replace").rstrip() + "\n"
         )
 
-    version, attributions, refs = qt_attributions(args.qt_sbom, args.qt_module)
+    if args.qt_sbom:
+        version, attributions, refs = qt_attributions(args.qt_sbom, args.qt_module)
+    else:
+        version, attributions, refs = args.qt_version, {}, {}
     series = version.rsplit(".", 1)[0]
     out.append(section(f"Qt {version}"))
     out.append(
@@ -141,12 +155,25 @@ def main():
         "HTTraQt uses Qt under the GNU Lesser General Public License version 3\n"
         "(LGPL-3.0-only). You can replace the Qt libraries with your own build. The\n"
         f"source is at https://download.qt.io/archive/qt/{series}/{version}/\n\n"
-        "Qt contains the libraries below.\n"
     )
+    if attributions:
+        out.append("Qt contains the libraries below.\n")
+    else:
+        out.append(
+            "Qt contains libraries listed at\n"
+            f"https://doc.qt.io/qt-{version.split('.')[0]}/licenses-used-in-qt.html\n"
+        )
     needed.add("LGPL-3.0-only")
     for e in sorted(attributions.values(), key=lambda e: e.name.lower()):
         out.append(f"\n--- {e.name} {e.version}".rstrip() + "\n" + entry_text(e))
         needed.update(license_ids(e.license))
+
+    for name, cversion, lic in args.component:
+        out.append(
+            section(f"{name} {cversion}")
+            + entry_text(Entry(name, cversion, "", lic, ""))
+        )
+        needed.update(license_ids(lic))
 
     for key in args.extra:
         e = EXTRAS[key]

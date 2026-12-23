@@ -4,7 +4,7 @@
 #
 # Write <app>/Contents/Resources/THIRD-PARTY-NOTICES.txt and LICENSE.txt, fetching license texts from SPDX.
 # Usage: notices.sh <app> <libhttrack lib dir>
-# Set QT_SBOM when Qt's SBOM files are not in $(brew --prefix)/share/qt/sbom.
+# Set QT_SBOM to Qt's SBOM folder, when it has one: Homebrew's Qt has none.
 set -euo pipefail
 
 app=$1
@@ -23,6 +23,7 @@ brewnotes="$tmp/homebrew-notices.txt"
 : >"$brewnotes"
 qtmods=()
 kegs=()
+components=()
 uncovered=()
 for f in "$fw"/*; do
     name=${f##*/}
@@ -44,7 +45,13 @@ for keg in $(printf '%s\n' "${kegs[@]%%|*}" | sort -u); do
         licenses+=("$l")
     done < <(find "$brewp/Cellar/$keg" -maxdepth 1 -type f \( -iname 'licen[cs]e*' -o -iname 'copying*' -o -iname 'notice*' \) | sort)
     if [ "${#licenses[@]}" -eq 0 ]; then
-        uncovered+=("$files (Homebrew ${keg%/*} has no license file)")
+        # Some kegs, such as glib's, have no license file, so fall back to the formula's SPDX id.
+        lic=$(brew info --json=v2 --formula "${keg%/*}" | python3 -c 'import json, sys; l = json.load(sys.stdin)["formulae"][0]["license"]; print(l if isinstance(l, str) else "")')
+        if [ -z "$lic" ]; then
+            uncovered+=("$files (Homebrew ${keg%/*} has no license file or single SPDX license)")
+        else
+            components+=(--component "${keg%/*} ($files)" "${keg#*/}" "$lic")
+        fi
         continue
     fi
     {
@@ -55,8 +62,13 @@ for keg in $(printf '%s\n' "${kegs[@]%%|*}" | sort -u); do
         done
     } >>"$brewnotes"
 done
-if ! compgen -G "$qtsbom/*.spdx.json" >/dev/null; then
-    uncovered+=("Qt (no SBOM in $qtsbom)")
+# Homebrew's Qt ships no SBOM, so name its version and link to its list of libraries.
+if compgen -G "$qtsbom/*.spdx.json" >/dev/null; then
+    qt=(--qt-sbom "$qtsbom" ${qtmods[@]+"${qtmods[@]}"})
+elif [[ $(realpath "$brewp/opt/qtbase") =~ /Cellar/qtbase/([^/]+)$ ]]; then
+    qt=(--qt-version "${BASH_REMATCH[1]}")
+else
+    uncovered+=("Qt (no SBOM in $qtsbom, no Homebrew qtbase)")
 fi
 if [ ! -f "$engine" ]; then
     uncovered+=("libhttrack (no $engine)")
@@ -67,4 +79,4 @@ if [ "${#uncovered[@]}" -gt 0 ]; then
 fi
 cp "$src_dir/LICENSE" "$res/LICENSE.txt"
 python3 "$src_dir/distribution/third-party-notices.py" --notices "$engine" --notices "$brewnotes" \
-    --qt-sbom "$qtsbom" "${qtmods[@]}" --extra chromium -o "$res/THIRD-PARTY-NOTICES.txt"
+    "${qt[@]}" ${components[@]+"${components[@]}"} --extra chromium -o "$res/THIRD-PARTY-NOTICES.txt"
