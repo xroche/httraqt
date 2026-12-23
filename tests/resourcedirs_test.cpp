@@ -87,6 +87,15 @@ int main()
     expect(browseIndex(work, QString()) == work + "/index.html", "and no project still shows the top index");
     expect(browseIndex(work + "/", "proj") == work + "/proj/index.html", "a base path ending with a slash");
 
+    const QUrl step = guideUrl(dirs, "step-done");
+    expect(QFileInfo(step.toLocalFile()) == QFileInfo(second + "/guide.html") && step.fragment() == "win/step-done",
+           "a guide section opens in its Windows variant");
+    const char *const steps[] = {"step-start", "step-project", "step-address", "step-ready", "step-run", "step-done"};
+    for (int page = 0; page < 6; ++page) {
+        expect(wizardHelpTopic(page) == steps[page], steps[page]);
+    }
+    expect(wizardHelpTopic(-1).isEmpty() && wizardHelpTopic(6).isEmpty(), "no topic past the wizard pages");
+
     if (failures == 0) {
         std::printf("resourcedirs: all checks passed\n");
     }

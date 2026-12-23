@@ -38,6 +38,8 @@ class NewProjTab : public QWidget, public Ui::NewProjTab, public cTranslator
         bool testIt();
         void rebuildDirList();
         void selectProj(const QString &name);
+        /// Lists project @p name in the current base folder, even with no settings yet, and selects it.
+        void showProject(const QString &name);
         /*$PUBLIC_FUNCTIONS$*/
 
     protected:

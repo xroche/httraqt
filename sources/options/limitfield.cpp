@@ -1,11 +1,17 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Xavier Roche
 
+#include <cmath>
 #include <QComboBox>
 #include <QLineEdit>
 #include <QLocale>
 
+#include <htsglobal.h>
+#include <htsopt.h>
+
 #include "includes/limitfield.h"
+#include "ui_OptionsFlow.h"
+#include "ui_OptionsLimits.h"
 
 // The shortest text that reads back as the same double, so the saved bytes do not change.
 static QString limitText(double mb)
@@ -60,4 +66,40 @@ void insertInCombo(QComboBox &box, const QString &s)
 
     box.insertItem(ib, s);
     box.setCurrentIndex(ib);
+}
+
+QString defaultCueText(double value)
+{
+    // %g writes a whole number past seven digits in exponent form.
+    if (value == std::trunc(value)) {
+        return QString::number(value, 'f', 0);
+    }
+
+    return QString::number(value, 'g', 7);
+}
+
+static void setCue(QLineEdit &edit, double value)
+{
+    edit.setPlaceholderText(defaultCueText(value));
+}
+
+static void setCue(QComboBox &box, double value)
+{
+    setCue(*box.lineEdit(), value);
+}
+
+void setLimitsCues(Ui::limitsForm &form, const httrackp &defaults)
+{
+    setCue(*form.comboMaxDep, defaults.depth);
+    setCue(*form.comboMaxExtDep, defaults.extdepth);
+    setCue(*form.comboMaxTransf, defaults.maxrate / 1048576.0); // the field is in MB/s
+    setCue(*form.comboMaxConn, defaults.maxconn);
+    setCue(*form.comboMaxLinks, defaults.maxlink);
+}
+
+void setFlowCues(Ui::flowForm &form, const httrackp &defaults)
+{
+    setCue(*form.labelTimeout, defaults.timeout);
+    setCue(*form.labelRetries, defaults.retry);
+    setCue(*form.editMaxRetryAfter, defaults.max_retry_after);
 }

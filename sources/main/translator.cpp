@@ -375,6 +375,23 @@ QString cTranslator::engText[] = {
     "Show all\nHide debug\nHide infos\nHide debug and infos", // four lines, in the order of the LogHide bits
     "Add this URL?\n",
     "Warning: main process is still not responding, cannot add URL(s)..",
+    "&Open...\tCtrl+O",
+    "&Delete...",
+    "Recent projects",
+    "Delete this project?",
+    "Error deleting this project",
+    "File not found!",
+    "Link detected..",
+    "Choose a rule",
+    "Ignore this link",
+    "Ignore directory",
+    "Ignore domain",
+    "Catch this page only",
+    "Mirror site",
+    "Mirror domain",
+    "Ignore %s and every host below it",
+    "Mirror %s and every host below it",
+    "Ignore all",
     ""
 };
 static_assert(std::size(cTranslator::engText) == _ENG_TEXT_END + 1, "one English text per id, plus the empty end marker");

@@ -22,4 +22,10 @@ QUrl helpUrl(const QStringList &roots, const QString &page);
 /// in @p workDir, or an empty string when neither exists. An empty @p project asks for the top index.
 QString browseIndex(const QString &workDir, const QString &project);
 
+/// Returns the URL of guide section @p topic, in its Windows (#win/) form.
+QUrl guideUrl(const QStringList &roots, const QString &topic);
+
+/// Returns the guide section of wizard page @p page, from 0 (start) to 5 (done), or an empty string.
+QString wizardHelpTopic(int page);
+
 #endif
