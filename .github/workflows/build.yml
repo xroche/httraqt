@@ -68,6 +68,27 @@ jobs:
           # A missing WebEngine must not pass as an ON build.
           grep -qF "${{ matrix.login-line }}" "$RUNNER_TEMP/cmake.log" || { echo "::error::expected '${{ matrix.login-line }}'"; exit 1; }
 
+      - name: Check the compile flags of each build type
+        run: |
+          set -euo pipefail
+          # -O1 stands for the flags a distro passes.
+          for type in Debug None default; do
+            args=()
+            [ "$type" = default ] || args=(-DCMAKE_BUILD_TYPE="$type")
+            dir="$RUNNER_TEMP/flags-$type"
+            CXXFLAGS=-O1 PKG_CONFIG_PATH="$INST/lib/pkgconfig" \
+              cmake -S . -B "$dir" "${args[@]}" -DHTTRAQT_LOGIN_BROWSER=OFF -DCMAKE_EXPORT_COMPILE_COMMANDS=ON > /dev/null
+            cmd=$(grep '"command".*sources/main/main\.cpp' "$dir/compile_commands.json")
+            echo "$type: $cmd"
+            grep -q -- ' -DQT_USE_QSTRINGBUILDER ' <<< "$cmd"
+            grep -q -- ' -fno-exceptions ' <<< "$cmd"
+            if [ "$type" = default ]; then
+              grep -q -- ' -O3 -DNDEBUG ' <<< "$cmd"
+            elif grep -qE -- ' -(O3|DNDEBUG)( |")' <<< "$cmd"; then
+              echo "::error::$type build overrides the builder's flags"; exit 1
+            fi
+          done
+
       - name: Build
         run: cmake --build "$RUNNER_TEMP/bld" -j"$(nproc)"
 

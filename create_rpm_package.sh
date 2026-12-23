@@ -31,7 +31,7 @@ fi
 if [ -d "$DIRECTORY" ]; then
     cd "$DIRECTORY"
     rm * -rf
-    cmake -DUSE_DEBUGGER=OFF ..
+    cmake ..
     make -j$CPU_NUM
     make package-binary-rpm
     cd ..
