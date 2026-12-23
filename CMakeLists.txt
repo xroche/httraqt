@@ -452,12 +452,23 @@ IF(HTTRAQT_LOGIN_BROWSER_BUILT)
     ENDIF()
 ENDIF()
 
+ADD_EXECUTABLE(resetdefaults_test tests/resetdefaults_test.cpp ${DIALOG_TEST_SOURCES} ${OPT_SOURCES}
+    ${APP_HEADERS_MOC} ${APP_FORMS_HEADERS} ${APP_RESOURCES_RCC})
+TARGET_LINK_LIBRARIES(resetdefaults_test Qt6::Widgets Qt6::Network Httrack::httrack)
+IF(HTTRAQT_LOGIN_BROWSER_BUILT)
+    TARGET_LINK_LIBRARIES(resetdefaults_test Qt6::WebEngineWidgets)
+ENDIF()
+ADD_TEST(NAME resetdefaults COMMAND resetdefaults_test)
+SET(RESET_TEST_HOME ${CMAKE_CURRENT_BINARY_DIR}/resetdefaults-home)
+SET_TESTS_PROPERTIES(resetdefaults PROPERTIES ENVIRONMENT
+    "QT_QPA_PLATFORM=offscreen;HOME=${RESET_TEST_HOME};XDG_CONFIG_HOME=${RESET_TEST_HOME}/.config;CFFIXED_USER_HOME=${RESET_TEST_HOME}")
 # Several targets list the same moc, uic and rcc outputs. Making them once, before any of those
 # targets, stops parallel builds racing to write one file, which Visual Studio reports as "Permission denied".
 ADD_CUSTOM_TARGET(httraqt_generated DEPENDS ${APP_HEADERS_MOC} ${APP_FORMS_HEADERS} ${APP_RESOURCES_RCC}
     ${ACCEPTDIALOG_MOC} ${TRANSFERDIALOG_MOC} ${LOGDIALOG_MOC} ${LINKDIALOG_MOC})
 SET(HTTRAQT_GENERATED_USERS ${CMAKE_PROJECT_NAME} translator_test acceptdialog_test transferrow_test
-    transferdialog_test logdialog_test linkdialog_test optionsdialog_test closewindow_test linkwizard_test)
+    transferdialog_test logdialog_test linkdialog_test optionsdialog_test closewindow_test linkwizard_test
+    resetdefaults_test)
 IF(HTTRAQT_LOGIN_BROWSER_BUILT)
     LIST(APPEND HTTRAQT_GENERATED_USERS loginbrowser_test)
 ENDIF()

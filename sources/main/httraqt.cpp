@@ -1386,6 +1386,7 @@ void HTTraQt::resetToDefault()
 
     if (ans == QMessageBox::Yes) {
         initOptions();
+        writeSettings(true); // as WinHTTrack, the reset becomes the saved defaults
     }
 }
 
