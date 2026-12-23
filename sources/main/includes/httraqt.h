@@ -53,6 +53,7 @@ using namespace std;
 #include "options.h"
 #include "loginbundle.h"
 #include "relogin.h"
+#include "mirrorend.h"
 
 #include "ui_mainForm.h"
 
@@ -250,6 +251,8 @@ class HTTraQt: public QMainWindow, public Ui::MainWindow, public cTranslator, pu
         bool reloginOn = false;
 
     private:
+        /// When the menu item is checked, beeps, asks for attention, and shows @p end in a visible tray icon.
+        void notifyMirrorEnd(MirrorEnd end);
         /// Opens the log window of the current project, or says it has no log.
         void showLogWindow(bool errors);
         /// Handles the next queued login wall: asks, opens the browser, rewrites the bundle, reloads it.
@@ -306,7 +309,6 @@ class HTTraQt: public QMainWindow, public Ui::MainWindow, public cTranslator, pu
         QSharedMemory *_singular;
         QString filename;
 
-        MyThread* mth;
         QString agumentsLine;
         QStringList lastDirs;
         QVector<QAction*> actLangSelect;
@@ -321,6 +323,7 @@ class HTTraQt: public QMainWindow, public Ui::MainWindow, public cTranslator, pu
         QMenu* trayIconMenu = nullptr;
 
     public:
+        MyThread* mth;
         QStringList lst;
         char* argv[256];
         short argc;
