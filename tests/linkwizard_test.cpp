@@ -58,8 +58,8 @@ void serve(QTcpSocket *s)
 
         s->readAll();
         const QByteArray body = req.split(' ').value(1) != "/" ? QByteArray() :
-            "<html><body><a href=\"http://www.sub.example.com/x.html\">x</a>"
-            "<a href=\"http://other.example.org/y.html\">y</a></body></html>";
+            QByteArray("<html><body><a href=\"http://www.sub.example.com/x.html\">x</a>"
+            "<a href=\"http://other.example.org/y.html\">y</a></body></html>");
         s->write("HTTP/1.0 200 OK\r\nContent-Type: text/html\r\nContent-Length: "
                  + QByteArray::number(body.size()) + "\r\n\r\n" + body);
         s->disconnectFromHost();
