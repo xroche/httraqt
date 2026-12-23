@@ -27,6 +27,7 @@
 #include "OptionsDialog.h"
 #include "NewProjTab.h"
 #include "projectfiles.h"
+#include "systemproxy.h"
 
 static int failures = 0;
 
@@ -304,9 +305,14 @@ static void winprofileFirst(HTTraQt *app)
 // Does the Proxy page offer the system proxy, and fill nothing until it is picked?
 static void systemProxyOffer(HTTraQt *app)
 {
+    app->initOptions();
+#ifdef Q_OS_WIN
+    // Windows reads the proxy from the registry, which a test cannot set.
+    OptionsDialog w(app);
+    expect((w.findChild<QAction *>("systemProxyAct") != nullptr) == !systemProxy().isEmpty(), "the offer shows when Internet Settings has a proxy");
+#else
     qunsetenv("http_proxy");
     qunsetenv("HTTP_PROXY");
-    app->initOptions();
     {
         OptionsDialog d(app);
         expect(d.findChild<QAction *>("systemProxyAct") == nullptr, "no system proxy, no offer");
@@ -336,6 +342,7 @@ static void systemProxyOffer(HTTraQt *app)
     expect(cOptions::prOptions["Proxy"].toString() == "u:p%40x@proxy.lan", "OK saves the proxy", cOptions::prOptions["Proxy"].toString());
     expect(cOptions::prOptions["Port"].toString() == "3128", "OK saves the port", cOptions::prOptions["Port"].toString());
     qunsetenv("http_proxy");
+#endif
 }
 
 int main(int argc, char *argv[])
