@@ -2,8 +2,8 @@
 // Copyright (C) 2026 Xavier Roche
 
 #include <cstdio>
-#include <QDir>
 #include <QFile>
+#include <QTemporaryDir>
 #include "enginepause.h"
 
 static int failures = 0;
@@ -25,17 +25,22 @@ static void makeLock(const QString &path)
 
 int main()
 {
-    const QString lock = QDir::temp().filePath("enginepause_test-hts-paused.lock");
+    QTemporaryDir dir;
+    const QString lock = dir.filePath("hts-paused.lock");
     int calls = 0;
 
+    // Each predicate gives up after 50 calls, so a broken wait fails rather than hangs.
     makeLock(lock);
-    waitEnginePause(lock, [&calls]() {
-        return ++calls < 3;
+    waitEnginePause(lock, [&calls, &lock]() {
+        if (++calls == 50) {
+            QFile::remove(lock);
+        }
+
+        return calls < 3;
     });
     check(calls == 3, "the wait ends when the predicate turns false");
     check(!QFile::exists(lock), "the lock is removed when the predicate turns false");
 
-    // The predicates below give up after 50 calls, so a broken wait fails rather than hangs.
     makeLock(lock);
     calls = 0;
     waitEnginePause(lock, [&calls, &lock]() {

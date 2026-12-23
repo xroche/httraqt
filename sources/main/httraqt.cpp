@@ -384,6 +384,9 @@ void HTTraQt::abortRelogin()
 
 void HTTraQt::launch()
 {
+    // A mirror that ended on its own may have left Pause ticked.
+    pauseOptAct->setChecked(false);
+    pauseHeld = false;
     writeLoginBundles();
     updateBundleDir();
     reloginQueue.open();
@@ -1473,9 +1476,11 @@ void HTTraQt::addDroppedUrls(const QStringList &urls)
     };
     auto resume = [this]() {
         reloginQueue.setUserPause(false);
+        pauseHeld = false;
     };
     auto done = [this](AddUrlsResult res) {
         reloginQueue.setUserPause(pauseOptAct->isChecked());
+        pauseHeld = pauseOptAct->isChecked();
 
         if (res != AddUrlsResult::Added) {
             MessageBox::exec(this, translate(_WARNING), translate(_ADDURLFAIL), QMessageBox::Warning);

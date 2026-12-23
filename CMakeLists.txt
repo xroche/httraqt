@@ -422,38 +422,19 @@ SET(DIALOG_TEST_HOME ${CMAKE_CURRENT_BINARY_DIR}/optionsdialog-home)
 SET_TESTS_PROPERTIES(optionsdialog PROPERTIES ENVIRONMENT
     "QT_QPA_PLATFORM=offscreen;LC_ALL=C.UTF-8;HOME=${DIALOG_TEST_HOME};XDG_CONFIG_HOME=${DIALOG_TEST_HOME}/.config;CFFIXED_USER_HOME=${DIALOG_TEST_HOME}")
 
-ADD_EXECUTABLE(closewindow_test tests/closewindow_test.cpp ${DIALOG_TEST_SOURCES} ${OPT_SOURCES}
-    ${APP_HEADERS_MOC} ${APP_FORMS_HEADERS} ${APP_RESOURCES_RCC})
-TARGET_LINK_LIBRARIES(closewindow_test Qt6::Widgets Qt6::Network Httrack::httrack)
-IF(HTTRAQT_LOGIN_BROWSER_BUILT)
-    TARGET_LINK_LIBRARIES(closewindow_test Qt6::WebEngineWidgets)
-ENDIF()
-ADD_TEST(NAME closewindow COMMAND closewindow_test)
-SET(CLOSE_TEST_HOME ${CMAKE_CURRENT_BINARY_DIR}/closewindow-home)
-SET_TESTS_PROPERTIES(closewindow PROPERTIES ENVIRONMENT
-    "QT_QPA_PLATFORM=offscreen;HOME=${CLOSE_TEST_HOME};XDG_CONFIG_HOME=${CLOSE_TEST_HOME}/.config;CFFIXED_USER_HOME=${CLOSE_TEST_HOME}")
-
-ADD_EXECUTABLE(linkwizard_test tests/linkwizard_test.cpp ${DIALOG_TEST_SOURCES} ${OPT_SOURCES}
-    ${APP_HEADERS_MOC} ${APP_FORMS_HEADERS} ${APP_RESOURCES_RCC})
-TARGET_LINK_LIBRARIES(linkwizard_test Qt6::Widgets Qt6::Network Httrack::httrack)
-IF(HTTRAQT_LOGIN_BROWSER_BUILT)
-    TARGET_LINK_LIBRARIES(linkwizard_test Qt6::WebEngineWidgets)
-ENDIF()
-ADD_TEST(NAME linkwizard COMMAND linkwizard_test)
-SET(LINK_TEST_HOME ${CMAKE_CURRENT_BINARY_DIR}/linkwizard-home)
-SET_TESTS_PROPERTIES(linkwizard PROPERTIES ENVIRONMENT
-    "QT_QPA_PLATFORM=offscreen;HOME=${LINK_TEST_HOME};XDG_CONFIG_HOME=${LINK_TEST_HOME}/.config;CFFIXED_USER_HOME=${LINK_TEST_HOME}")
-
-ADD_EXECUTABLE(pausewizard_test tests/pausewizard_test.cpp ${DIALOG_TEST_SOURCES} ${OPT_SOURCES}
-    ${APP_HEADERS_MOC} ${APP_FORMS_HEADERS} ${APP_RESOURCES_RCC})
-TARGET_LINK_LIBRARIES(pausewizard_test Qt6::Widgets Qt6::Network Httrack::httrack)
-IF(HTTRAQT_LOGIN_BROWSER_BUILT)
-    TARGET_LINK_LIBRARIES(pausewizard_test Qt6::WebEngineWidgets)
-ENDIF()
-ADD_TEST(NAME pausewizard COMMAND pausewizard_test)
-SET(PAUSE_TEST_HOME ${CMAKE_CURRENT_BINARY_DIR}/pausewizard-home)
-SET_TESTS_PROPERTIES(pausewizard PROPERTIES ENVIRONMENT
-    "QT_QPA_PLATFORM=offscreen;HOME=${PAUSE_TEST_HOME};XDG_CONFIG_HOME=${PAUSE_TEST_HOME}/.config;CFFIXED_USER_HOME=${PAUSE_TEST_HOME}")
+# Each of these runs the whole main window against a private home.
+FOREACH(t closewindow linkwizard pausewizard)
+    ADD_EXECUTABLE(${t}_test tests/${t}_test.cpp ${DIALOG_TEST_SOURCES} ${OPT_SOURCES}
+        ${APP_HEADERS_MOC} ${APP_FORMS_HEADERS} ${APP_RESOURCES_RCC})
+    TARGET_LINK_LIBRARIES(${t}_test Qt6::Widgets Qt6::Network Httrack::httrack)
+    IF(HTTRAQT_LOGIN_BROWSER_BUILT)
+        TARGET_LINK_LIBRARIES(${t}_test Qt6::WebEngineWidgets)
+    ENDIF()
+    ADD_TEST(NAME ${t} COMMAND ${t}_test)
+    SET(home ${CMAKE_CURRENT_BINARY_DIR}/${t}-home)
+    SET_TESTS_PROPERTIES(${t} PROPERTIES TIMEOUT 120 ENVIRONMENT
+        "QT_QPA_PLATFORM=offscreen;HOME=${home};XDG_CONFIG_HOME=${home}/.config;CFFIXED_USER_HOME=${home}")
+ENDFOREACH()
 
 IF(HTTRAQT_LOGIN_BROWSER_BUILT)
     ADD_EXECUTABLE(loginbrowser_test tests/loginbrowser_test.cpp

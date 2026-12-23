@@ -1,137 +1,169 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Xavier Roche
 
-// The test runs a mirror that pauses every 1000 bytes. It resumes the first pause with
-// File > Pause transfer, presses Stop at the second, and checks the lock file each time.
+// The test runs a mirror that pauses after each page, then at each pause in turn: resumes with
+// File > Pause transfer, sends a second pause while Pause is ticked, deletes the lock file,
+// adds a URL, and presses Stop.
 
-#include <cstdio>
-#include <cstdlib>
-#include <QAbstractButton>
-#include <QApplication>
-#include <QComboBox>
-#include <QDir>
-#include <QElapsedTimer>
 #include <QFile>
-#include <QLineEdit>
-#include <QPushButton>
-#include <QTcpServer>
-#include <QTcpSocket>
-#include <QTextEdit>
-#include <QTimer>
-#include "httraqt.h"
-#include "buttonPanel.h"
+#include <QMessageBox>
+#include <QThread>
+#include "wizardtest.h"
+#include "htinterface.h"
+
+using namespace wizard;
 
 namespace
 {
-enum Page { Start, NewProject, Options, Confirm, Progress, Final }; // order of HTTraQt::widgets
-enum Step { ClickStart, NameProject, SetUrl, ConfirmStart, Resume, StopAtSecond, WaitEnd, Done };
+enum OwnStep { Resume = Running, SecondCallback, HeldPause, DeleteLock, Resumed, AddAtPause, ConfirmAdd, AddTaken,
+               WaitAdded, StopAtPause, WaitEnd, Done
+             };
 
-HTTraQt *app;
-int step = ClickStart;
-QElapsedTimer sinceStep;
 QByteArrayList requests;
 qsizetype requestsAtPause = 0;
+int heldTicks = 0;
+QThread *secondCallback;
 
-[[noreturn]] void fail(const char *why)
+QByteArray serve(const QByteArray &path)
 {
-    std::printf("FAIL: step %d: %s\n", step, why);
-    std::fflush(nullptr);
-    std::_Exit(1);
-}
+    requests << path;
+    QByteArray body = "<html><body>";
 
-void next()
-{
-    step++;
-    sinceStep.restart();
-}
-
-void serve(QTcpSocket *s)
-{
-    QObject::connect(s, &QTcpSocket::readyRead, s, [s] {
-        const QByteArray req = s->peek(s->bytesAvailable());
-
-        if (!req.contains("\r\n\r\n")) {
-            return;
+    if (path == "/") {
+        for (int i = 1; i <= 12; i++) {
+            body += "<a href=\"p" + QByteArray::number(i) + ".html\">p</a>";
         }
+    }
 
-        s->readAll();
-        const QByteArray path = req.split(' ').value(1);
-        requests << path;
-        QByteArray body = "<html><body>";
-
-        if (path == "/") {
-            for (int i = 1; i <= 4; i++) {
-                body += "<a href=\"p" + QByteArray::number(i) + ".html\">p</a>";
-            }
-        }
-
-        body += "<!--" + QByteArray(3000, 'x') + "--></body></html>"; // each page outgrows the 1000-byte pause
-        s->write("HTTP/1.0 200 OK\r\nContent-Type: text/html\r\nContent-Length: "
-                 + QByteArray::number(body.size()) + "\r\n\r\n" + body);
-        s->disconnectFromHost();
-    });
+    return body + "<!--" + QByteArray(3000, 'x') + "--></body></html>"; // each page outgrows the 1000-byte pause
 }
 
-bool paused(const QString &lock)
+void setup(Page page)
 {
-    return app->pauseOptAct->isChecked() && QFile::exists(lock);
+    if (page == Confirm) {
+        app->SetProfile("MaxWait", 1000); // -G1000
+        app->SetProfile("Sockets", 1); // one page per pause
+    }
+}
+
+QMessageBox *messageBox()
+{
+    return qobject_cast<QMessageBox *>(QApplication::activeModalWidget());
 }
 
 void tick(const QString &url, const QString &base)
 {
     const QString lock = base + "/pausewizard/hts-paused.lock";
+    const QString held = base + "/held.lock";
+    const bool paused = app->pauseOptAct->isChecked() && QFile::exists(lock);
 
-    if (sinceStep.elapsed() > 60000) {
-        fail("timed out");
-    }
+    startTick(url, base, "pausewizard", setup);
 
     switch (step) {
-    case ClickStart:
-        QTimer::singleShot(0, app->buttonsWidget->nextButton, &QAbstractButton::click);
-        next();
-        break;
-
-    case NameProject:
-        if (app->currentTab == NewProject) {
-            app->widgets[NewProject]->findChild<QLineEdit *>("editBasePath")->setText(base);
-            app->widgets[NewProject]->findChild<QComboBox *>("comboProjName")->setEditText("pausewizard");
-            QTimer::singleShot(0, app->buttonsWidget->nextButton, &QAbstractButton::click);
-            next();
-        }
-
-        break;
-
-    case SetUrl:
-        if (app->currentTab == Options) {
-            app->currentWorkDir = base; // page 2 of a new project reloads the stored base folder
-            app->widgets[Options]->findChild<QTextEdit *>("textEdit")->setText(url);
-            QTimer::singleShot(0, app->buttonsWidget->nextButton, &QAbstractButton::click);
-            next();
-        }
-
-        break;
-
-    case ConfirmStart:
-        if (app->currentTab == Confirm) {
-            app->SetProfile("MaxWait", 1000); // -G1000
-            QTimer::singleShot(0, app->buttonsWidget->nextButton, &QAbstractButton::click);
-            next();
-        }
-
-        break;
-
     case Resume:
-        if (paused(lock)) {
-            requestsAtPause = requests.size();
-            QTimer::singleShot(0, app->pauseOptAct, &QAction::trigger);
+        if (paused) {
+            app->pauseOptAct->trigger();
             next();
         }
 
         break;
 
-    case StopAtSecond:
-        // A new request proves the first pause resumed, and this pause is the next one.
-        if (requests.size() > requestsAtPause && paused(lock)) {
+    // The engine never pauses while Pause holds its requests, so a second call stands in for that race.
+    case SecondCallback:
+        if (paused) {
+            QFile f(held);
+
+            if (!f.open(QIODevice::WriteOnly)) {
+                fail("cannot write the second lock");
+            }
+
+            secondCallback = QThread::create([held] {
+                wrapper_pause(nullptr, nullptr, held.toUtf8().constData());
+            });
+            secondCallback->start();
+            next();
+        }
+
+        break;
+
+    case HeldPause:
+        if (!app->pauseOptAct->isChecked() || !QFile::exists(held)) {
+            fail("a pause callback unticked a user pause");
+        }
+
+        if (++heldTicks == 10) {
+            app->pauseOptAct->trigger();
+            next();
+        }
+
+        break;
+
+    case DeleteLock:
+        if (paused && secondCallback->isFinished()) {
+            if (QFile::exists(held)) {
+                fail("the second lock is left behind");
+            }
+
+            requestsAtPause = requests.size();
+            QFile::remove(lock);
+            next();
+        }
+
+        break;
+
+    case Resumed:
+        // Pause ticked would hold every new request.
+        if (requests.size() > requestsAtPause) {
+            next();
+        }
+
+        break;
+
+    case AddAtPause:
+        if (paused) {
+            requestsAtPause = requests.size();
+            QTimer::singleShot(0, app, [url] {
+                app->addDroppedUrls({url + "added.html"});
+            });
+            next();
+        }
+
+        break;
+
+    case ConfirmAdd:
+        if (QMessageBox *q = messageBox()) {
+            QTimer::singleShot(0, q->button(QMessageBox::Yes), &QAbstractButton::click);
+            next();
+        }
+
+        break;
+
+    case AddTaken:
+        if (messageBox() != nullptr) {
+            fail("Add URL failed");
+        }
+
+        // Pause is still ticked, so a new request too proves the add released the engine.
+        if (!QFile::exists(lock) || requests.size() > requestsAtPause) {
+            app->pauseOptAct->trigger();
+            next();
+        }
+
+        break;
+
+    case WaitAdded:
+        if (paused) {
+            app->pauseOptAct->trigger();
+        }
+
+        if (requests.contains("/added.html")) {
+            next();
+        }
+
+        break;
+
+    case StopAtPause:
+        if (paused) {
             QTimer::singleShot(0, app, &HTTraQt::onStopAll);
             next();
         }
@@ -144,10 +176,6 @@ void tick(const QString &url, const QString &base)
         }
 
         if (app->currentTab == Final) {
-            if (QFile::exists(lock)) {
-                fail("the lock file is left behind");
-            }
-
             next();
             qApp->exit();
         }
@@ -158,40 +186,14 @@ void tick(const QString &url, const QString &base)
         break;
     }
 }
+
+int finish(const QString &)
+{
+    return 0;
+}
 }
 
 int main(int argc, char **argv)
 {
-    QApplication qapp(argc, argv);
-
-    QTcpServer server;
-
-    if (!server.listen(QHostAddress::LocalHost)) {
-        fail("cannot listen");
-    }
-
-    QObject::connect(&server, &QTcpServer::newConnection, [&server] {
-        while (QTcpSocket *s = server.nextPendingConnection()) {
-            serve(s);
-        }
-    });
-    const QString url = QString("http://127.0.0.1:%1/").arg(server.serverPort());
-
-    const QString base = QCoreApplication::applicationDirPath() + "/pausewizard-base";
-    QDir(base).removeRecursively();
-    app = new HTTraQt(0, Qt::Window);
-    app->show();
-
-    sinceStep.start();
-    QTimer timer;
-    QObject::connect(&timer, &QTimer::timeout, [url, base] {
-        tick(url, base);
-    });
-    timer.start(100);
-
-    qapp.exec();
-
-    std::printf("pausewizard: all checks passed\n");
-    std::fflush(stdout);
-    std::_Exit(0); // the main window is not torn down
+    run(argc, argv, "pausewizard", serve, tick, finish);
 }

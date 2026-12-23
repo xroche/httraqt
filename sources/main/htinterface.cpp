@@ -100,7 +100,6 @@ const char* __cdecl wrapper_query3(t_hts_callbackarg* carg, httrackp *opt, const
 
 void __cdecl wrapper_pause(t_hts_callbackarg* carg, httrackp *opt, const char* lockfile)
 {
-    // lockfile is an engine buffer that later calls overwrite.
     const QString lock = QString::fromUtf8(lockfile);
 
     QMetaObject::invokeMethod(mainWidget, []() {
@@ -109,9 +108,19 @@ void __cdecl wrapper_pause(t_hts_callbackarg* carg, httrackp *opt, const char* l
         }
     }, Qt::BlockingQueuedConnection);
 
-    waitEnginePause(lock, []() {
-        return mainWidget->pauseHeld.load();
+    bool held = true;
+    waitEnginePause(lock, [&held]() {
+        return held = mainWidget->pauseHeld.load();
     });
+
+    // The lock was deleted by hand, which resumes the mirror as in WinHTTrack.
+    if (held) {
+        QMetaObject::invokeMethod(mainWidget, []() {
+            if (!mainWidget->soft_term_requested && mainWidget->pauseOptAct->isChecked()) {
+                mainWidget->pauseOptAct->trigger();
+            }
+        });
+    }
 }
 
 

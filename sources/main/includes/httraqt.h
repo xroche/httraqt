@@ -20,11 +20,12 @@
 
 #include "version.h"
 
+#include <atomic>
+
 #include <QMainWindow>
 #include <QWidget>
 #include <QCloseEvent>
 #include <QStringList>
-#include <atomic>
 #include <QString>
 
 #include <QFileSystemModel>
