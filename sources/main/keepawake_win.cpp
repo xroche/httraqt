@@ -4,7 +4,7 @@
 #include <windows.h>
 #include "keepawake.h"
 
-// The state belongs to the calling thread, so start and stop must run on the same one.
+// The state belongs to the calling thread.
 static bool held = false;
 
 bool keepAwakeStart()

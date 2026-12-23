@@ -20,7 +20,7 @@ bool keepAwakeStart()
     QDBusMessage call = QDBusMessage::createMethodCall("org.freedesktop.login1", "/org/freedesktop/login1",
                         "org.freedesktop.login1.Manager", "Inhibit");
     call << QString("sleep:idle") << QString("HTTraQt") << QString("A mirror is running") << QString("block");
-    const QDBusReply<QDBusUnixFileDescriptor> reply = QDBusConnection::systemBus().call(call);
+    const QDBusReply<QDBusUnixFileDescriptor> reply = QDBusConnection::systemBus().call(call, QDBus::Block, 2000); // ms, so a stuck bus cannot freeze the window
 
     if (reply.isValid() && reply.value().isValid()) {
         inhibitor = ::dup(reply.value().fileDescriptor()); // the reply closes its own copy

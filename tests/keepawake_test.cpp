@@ -6,14 +6,16 @@
 #include <cstdio>
 #include <cstdlib>
 #include <QCoreApplication>
+#include <QThread>
 #include "keepawake.h"
-#if defined(Q_OS_LINUX) || defined(Q_OS_MACOS)
+#ifdef Q_OS_UNIX
 #include <unistd.h>
 #endif
 #ifdef Q_OS_MACOS
 #include <IOKit/pwr_mgt/IOPMLib.h>
 #endif
-#ifdef Q_OS_LINUX
+#if defined(Q_OS_UNIX) && !defined(Q_OS_MACOS) // as CMake picks keepawake_linux.cpp
+#define LOGIND
 #include <QDBusArgument>
 #include <QDBusConnection>
 #include <QDBusMessage>
@@ -31,7 +33,7 @@ namespace
 /// How many requests does the system list for this process, or -1 where it cannot tell?
 int listed()
 {
-#ifdef Q_OS_LINUX
+#ifdef LOGIND
     const QDBusMessage reply = QDBusConnection::systemBus().call(QDBusMessage::createMethodCall(
                                    "org.freedesktop.login1", "/org/freedesktop/login1", "org.freedesktop.login1.Manager", "ListInhibitors"));
 
@@ -80,28 +82,34 @@ int listed()
 #endif
 }
 
-/// Does logind refuse every program here, as in a remote or headless session? Then the test cannot run.
+/// Does logind refuse every program here, as in a remote or headless session, or is it missing? Then the test cannot run.
 bool loginRefusesAll()
 {
-#ifdef Q_OS_LINUX
+#ifdef LOGIND
     QDBusMessage call = QDBusMessage::createMethodCall("org.freedesktop.login1", "/org/freedesktop/login1",
                         "org.freedesktop.login1.Manager", "Inhibit");
     call << QString("sleep:idle") << QString("keepawake_test") << QString("probe") << QString("block");
     const QDBusMessage reply = QDBusConnection::systemBus().call(call);
-    return reply.type() == QDBusMessage::ErrorMessage
-           && (reply.errorName() == "org.freedesktop.DBus.Error.AccessDenied" || !QDBusConnection::systemBus().isConnected());
+    return reply.type() != QDBusMessage::ReplyMessage;
 #else
     return false;
 #endif
 }
 
+// The system may drop a request a moment after it is released, so poll for 2 s.
 void expectListed(int expected, const char *why)
 {
-    const int n = listed();
+    for (int tries = 0; tries < 20; tries++) {
+        const int n = listed();
 
-    if (n >= 0 && n != expected) {
-        fail(why);
+        if (n < 0 || n == expected) {
+            return;
+        }
+
+        QThread::msleep(100);
     }
+
+    fail(why);
 }
 }
 

@@ -227,7 +227,6 @@ IF(HTTRAQT_LOGIN_BROWSER_BUILT)
     LIST(APPEND APP_HEADERS_MOC ${BROWSERLOGIN_MOC})
 ENDIF()
 
-# Each OS asks the system to stay awake in its own way, see keepawake.h.
 IF(WIN32)
     ADD_LIBRARY(keepawake STATIC sources/main/keepawake_win.cpp)
 ELSEIF(APPLE)

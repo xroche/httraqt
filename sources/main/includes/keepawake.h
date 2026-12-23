@@ -4,11 +4,9 @@
 #ifndef KEEPAWAKE_H
 #define KEEPAWAKE_H
 
-// While a mirror runs, the system must not sleep on idle. As in WinHTTrack, the screen may still turn off.
-// Each OS has its own keepawake_*.cpp. Call both functions from the GUI thread.
+// Call both functions from the GUI thread. As in WinHTTrack, the screen may still turn off.
 
-/// Asks the system not to sleep on idle. A second call keeps the one request.
-/// Returns true when the system holds the request.
+/// Asks the system not to sleep on idle, and returns true when it holds the request. A second call adds none.
 bool keepAwakeStart();
 
 /// Drops the request, if one is held.
