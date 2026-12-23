@@ -49,6 +49,15 @@ int main()
     expect(!projectFromPath(""), "empty path");
     expect(!projectFromPath("/"), "the root");
 
+    expect(cleanProjectName("a/b\\c:d*e?f<g>h|i~j") == "a_b_c_d_e_f_g_h_i_j", "folder characters become _");
+    expect(cleanProjectName("say \"hi\"\tnow ") == "say 'hi' now ", "quotes and controls, spaces kept while typing");
+    expect(cleanProjectName("Café ünï") == "Café ünï", "other characters stay");
+    expect(usableProjectName("  ../up  ") == ".._up", "trimmed, and no / is left");
+    expect(usableProjectName("..").isEmpty() && usableProjectName(" . ").isEmpty() && usableProjectName("...").isEmpty(),
+           "dots alone name no folder");
+    expect(usableProjectName(" \t ").isEmpty(), "blank");
+    expect(usableProjectName("v1.0") == "v1.0", "dots inside a name");
+
     expect(!projectFromPath(proj), "a folder that does not exist");
     expect(QDir().mkpath(proj + "/hts-cache"), "mkpath");
     expect(refersTo(projectFromPath(proj + "/"), base, "site"), "a project folder");

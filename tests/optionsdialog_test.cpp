@@ -229,6 +229,29 @@ static void projectCategory(HTTraQt *app)
     app->activatePage(0); // the start page
 }
 
+// Does a typed project name stay one folder inside the base path?
+static void projectNameCleaned(HTTraQt *app)
+{
+    QTemporaryDir base;
+    app->currentWorkDir = QDir::homePath();
+    app->activatePage(1); // the project page
+    NewProjTab *tab = static_cast<NewProjTab *>(app->widgets[1]);
+    tab->editBasePath->setText(base.path() + "/in");
+
+    type(tab->comboProjName->lineEdit(), "../out");
+    expect(tab->comboProjName->currentText() == ".._out", "typing cleans the name", tab->comboProjName->currentText());
+    tab->comboProjName->setEditText(" a/b "); // a name set without typing
+    app->activatePage(2); // Next
+    expect(QDir(base.path() + "/in/a_b/hts-cache").exists() && !QDir(base.path() + "/in/a").exists(), "Next uses the cleaned name");
+    expect(app->currentProject == "a_b" && tab->comboProjName->currentText() == "a_b", "the page shows the name used",
+           app->currentProject);
+    expect(QDir(base.path()).entryList(QDir::Dirs | QDir::NoDotAndDotDot) == QStringList{"in"}, "nothing outside the base path");
+
+    app->activatePage(1); // Back
+    app->currentProject = "";
+    app->activatePage(0); // the start page
+}
+
 int main(int argc, char *argv[])
 {
     QApplication qapp(argc, argv);
@@ -289,6 +312,7 @@ int main(int argc, char *argv[])
     treeDoubleClick(app);
     browseProject(app);
     projectCategory(app);
+    projectNameCleaned(app);
     dropOnProjectPage(app);
     openFromPath(app);
 

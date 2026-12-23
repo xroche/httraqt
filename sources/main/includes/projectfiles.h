@@ -18,6 +18,13 @@ struct ProjectRef {
     QString whtt() const;
 };
 
+/// Returns @p typed with the characters a folder name cannot hold replaced, as WinHTTrack does:
+/// '"' becomes "'", a control character a space, and ~ \ / : * ? < > | an underscore.
+QString cleanProjectName(const QString &typed);
+
+/// Returns @p typed cleaned and trimmed, or "" if it cannot name a folder inside the base path.
+QString usableProjectName(const QString &typed);
+
 /// Returns the project that @p path names: a .whtt file, a project folder,
 /// or the winprofile.ini or linprofile.ini inside one. Only a folder path must exist.
 std::optional<ProjectRef> projectFromPath(const QString &path);

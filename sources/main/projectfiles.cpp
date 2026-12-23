@@ -28,6 +28,30 @@ QString projectProfile(const QString &dir)
     return QString();
 }
 
+QString cleanProjectName(const QString &typed)
+{
+    QString name = typed;
+
+    for (QChar &c : name) {
+        if (c == '"') {
+            c = '\'';
+        } else if (c.unicode() < 32) {
+            c = ' ';
+        } else if (QStringLiteral("~\\/:*?<>|").contains(c)) {
+            c = '_';
+        }
+    }
+
+    return name;
+}
+
+QString usableProjectName(const QString &typed)
+{
+    const QString name = cleanProjectName(typed).trimmed();
+    // "." and ".." name the base path and its parent, and Windows drops trailing dots.
+    return name.count('.') == name.size() ? QString() : name;
+}
+
 std::optional<ProjectRef> projectFromPath(const QString &path)
 {
     if (path.isEmpty()) {
