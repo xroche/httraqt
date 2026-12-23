@@ -338,7 +338,8 @@ ADD_EXECUTABLE(addurls_test tests/addurls_test.cpp ${CMAKE_CURRENT_SOURCE_DIR}/s
 TARGET_LINK_LIBRARIES(addurls_test Qt6::Core Httrack::httrack)
 ADD_TEST(NAME addurls COMMAND addurls_test)
 
-ADD_EXECUTABLE(cookiesjar_test tests/cookiesjar_test.cpp ${CMAKE_CURRENT_SOURCE_DIR}/sources/main/cookiesjar.cpp)
+ADD_EXECUTABLE(cookiesjar_test tests/cookiesjar_test.cpp ${CMAKE_CURRENT_SOURCE_DIR}/sources/main/cookiesjar.cpp
+               ${CMAKE_CURRENT_SOURCE_DIR}/sources/main/projectfiles.cpp)
 TARGET_LINK_LIBRARIES(cookiesjar_test Qt6::Core)
 ADD_TEST(NAME cookiesjar COMMAND cookiesjar_test)
 
@@ -369,7 +370,8 @@ ADD_EXECUTABLE(engineinfo_test tests/engineinfo_test.cpp ${CMAKE_CURRENT_SOURCE_
 TARGET_LINK_LIBRARIES(engineinfo_test Qt6::Core Httrack::httrack)
 ADD_TEST(NAME engineinfo COMMAND engineinfo_test)
 
-ADD_EXECUTABLE(loginbundle_test tests/loginbundle_test.cpp ${CMAKE_CURRENT_SOURCE_DIR}/sources/main/loginbundle.cpp)
+ADD_EXECUTABLE(loginbundle_test tests/loginbundle_test.cpp ${CMAKE_CURRENT_SOURCE_DIR}/sources/main/loginbundle.cpp
+               ${CMAKE_CURRENT_SOURCE_DIR}/sources/main/projectfiles.cpp)
 TARGET_LINK_LIBRARIES(loginbundle_test Qt6::Network Httrack::httrack)
 ADD_TEST(NAME loginbundle COMMAND loginbundle_test)
 
@@ -423,6 +425,19 @@ SET(LINK_TEST_HOME ${CMAKE_CURRENT_BINARY_DIR}/linkwizard-home)
 SET_TESTS_PROPERTIES(linkwizard PROPERTIES ENVIRONMENT
     "QT_QPA_PLATFORM=offscreen;HOME=${LINK_TEST_HOME};XDG_CONFIG_HOME=${LINK_TEST_HOME}/.config;CFFIXED_USER_HOME=${LINK_TEST_HOME}")
 
+IF(NOT WIN32)
+    ADD_EXECUTABLE(savefail_test tests/savefail_test.cpp ${DIALOG_TEST_SOURCES} ${OPT_SOURCES}
+        ${APP_HEADERS_MOC} ${APP_FORMS_HEADERS} ${APP_RESOURCES_RCC})
+    TARGET_LINK_LIBRARIES(savefail_test Qt6::Widgets Qt6::Network Httrack::httrack)
+    IF(HTTRAQT_LOGIN_BROWSER_BUILT)
+        TARGET_LINK_LIBRARIES(savefail_test Qt6::WebEngineWidgets)
+    ENDIF()
+    ADD_TEST(NAME savefail COMMAND savefail_test)
+    SET(SAVEFAIL_TEST_HOME ${CMAKE_CURRENT_BINARY_DIR}/savefail-home)
+    SET_TESTS_PROPERTIES(savefail PROPERTIES ENVIRONMENT
+        "QT_QPA_PLATFORM=offscreen;HOME=${SAVEFAIL_TEST_HOME};XDG_CONFIG_HOME=${SAVEFAIL_TEST_HOME}/.config;CFFIXED_USER_HOME=${SAVEFAIL_TEST_HOME}")
+ENDIF()
+
 ADD_EXECUTABLE(endpage_test tests/endpage_test.cpp ${DIALOG_TEST_SOURCES} ${OPT_SOURCES}
     ${APP_HEADERS_MOC} ${APP_FORMS_HEADERS} ${APP_RESOURCES_RCC})
 TARGET_LINK_LIBRARIES(endpage_test Qt6::Widgets Qt6::Network Httrack::httrack)
@@ -448,7 +463,7 @@ SET_TESTS_PROPERTIES(transfersmenu PROPERTIES ENVIRONMENT
 IF(HTTRAQT_LOGIN_BROWSER_BUILT)
     ADD_EXECUTABLE(loginbrowser_test tests/loginbrowser_test.cpp
         ${CMAKE_CURRENT_SOURCE_DIR}/sources/main/browserlogin.cpp ${BROWSERLOGIN_MOC}
-        ${CMAKE_CURRENT_SOURCE_DIR}/sources/main/loginbundle.cpp)
+        ${CMAKE_CURRENT_SOURCE_DIR}/sources/main/loginbundle.cpp ${CMAKE_CURRENT_SOURCE_DIR}/sources/main/projectfiles.cpp)
     TARGET_LINK_LIBRARIES(loginbrowser_test Qt6::WebEngineWidgets Httrack::httrack)
     ADD_TEST(NAME loginbrowser COMMAND loginbrowser_test)
 
