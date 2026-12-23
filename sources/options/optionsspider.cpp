@@ -86,55 +86,55 @@ optionsSpider::~optionsSpider()
 
 void optionsSpider::initTextPoints()
 {
-    *opts << (trWidgets) {
+    *opts << trWidgets {
         spiderForm::label1245, _CHECK_DOC_TYPE, "", LABEL,  0
     };
-    *opts << (trWidgets) {
+    *opts << trWidgets {
         spiderForm::label1256, _SPIDER, "", LABEL,  0
     };
-    *opts << (trWidgets) {
+    *opts << trWidgets {
         spiderForm::label1237, _ACCEPT_COOK, "Cookies", CHECKBOX,  0
     };
-    *opts << (trWidgets) {
+    *opts << trWidgets {
         spiderForm::label1239, _PARSE_JAVA, "ParseJava", CHECKBOX,  0
     };
-    *opts << (trWidgets) {
+    *opts << trWidgets {
         spiderForm::label1242, _UPDATE_HACK, "UpdateHack", CHECKBOX,  0
     };
-    *opts << (trWidgets) {
+    *opts << trWidgets {
         spiderForm::label1243, _URL_HACK, "URLHack", CHECKBOX,  0
     };
-    *opts << (trWidgets) {
+    *opts << trWidgets {
         spiderForm::label1241, _TOL_REQ, "TolerantRequests", CHECKBOX,  0
     };
-    *opts << (trWidgets) {
+    *opts << trWidgets {
         spiderForm::label1240, _FORCE_OLD, "HTTP10", CHECKBOX,  0
     };
-    *opts << (trWidgets) {
+    *opts << trWidgets {
         spiderForm::label1238, -1, "CheckType", COMBOBOX,  0
     };
-    *opts << (trWidgets) {
+    *opts << trWidgets {
         spiderForm::label1033_2, -1, "FollowRobotsTxt", COMBOBOX,  0
     };
-    *opts << (trWidgets) {
+    *opts << trWidgets {
         spiderForm::checkSitemap, _SITEMAP, "Sitemap", CHECKBOX, 0
     };
-    *opts << (trWidgets) {
+    *opts << trWidgets {
         spiderForm::labelSitemapUrl, _SITEMAP_URL, "", LABEL, 0
     };
-    *opts << (trWidgets) {
+    *opts << trWidgets {
         spiderForm::editSitemapUrl, -1, "SitemapUrl", EDITLINE, ""
     };
-    *opts << (trWidgets) {
+    *opts << trWidgets {
         spiderForm::labelHostAlias, _HOST_ALIAS, "", LABEL, 0
     };
-    *opts << (trWidgets) {
+    *opts << trWidgets {
         spiderForm::editHostAlias, -1, "HostAlias", TEXTLINES, ""
     };
-    *opts << (trWidgets) {
+    *opts << trWidgets {
         spiderForm::labelCookiesFile, _COOKIES_FILE, "", LABEL, 0
     };
-    *opts << (trWidgets) {
+    *opts << trWidgets {
         spiderForm::editCookiesFile, -1, "CookiesFile", EDITLINE, ""
     };
 }

@@ -579,7 +579,6 @@ void httraq_main()
     mainWidget->termine = 0;
     mainWidget->termine_requested = 0;
     mainWidget->shell_terminated = 0;
-    mainWidget->soft_term_requested = 0;
 
     {
         CHAIN_FUNCTION(mainWidget->global_opt, init, wrapper_init, NULL);

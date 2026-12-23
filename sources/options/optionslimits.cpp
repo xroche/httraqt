@@ -191,64 +191,64 @@ void optionsLimits::editingFinished()
 
 void optionsLimits::initTextPoints()
 {
-    *opts << (trWidgets) {
+    *opts << trWidgets {
         limitsForm::label1141, _MAX_FROM_ROOT, "", LABEL, 0
     };
-    *opts << (trWidgets) {
+    *opts << trWidgets {
         limitsForm::label1143, _MAX_EXTERNAL, "", LABEL, 0
     };
-    *opts << (trWidgets) {
+    *opts << trWidgets {
         limitsForm::label1205, _MAX_SIZE_HTML, "", LABEL, 0
     };
-    *opts << (trWidgets) {
+    *opts << trWidgets {
         limitsForm::label1209_2, _MAX_SIZE_NHTML, "", LABEL, 0
     };
-    *opts << (trWidgets) {
+    *opts << trWidgets {
         limitsForm::label1206, _SIZE_LIMIT, "", LABEL, 0
     };
-    *opts << (trWidgets) {
+    *opts << trWidgets {
         limitsForm::label1210, _PAUSE_DOWN, "", LABEL, 0
     };
-    *opts << (trWidgets) {
+    *opts << trWidgets {
         limitsForm::label1207, _MAX_TIME, "", LABEL, 0
     };
-    *opts << (trWidgets) {
+    *opts << trWidgets {
         limitsForm::label1208, _MAX_RATE, "", LABEL, 0
     };
-    *opts << (trWidgets) {
+    *opts << trWidgets {
         limitsForm::label1211, _MAX_CONN_SEC, "", LABEL, 0
     };
-    *opts << (trWidgets) {
+    *opts << trWidgets {
         limitsForm::label1212, _MAX_LINKS, "", LABEL, 0
     };
-    *opts << (trWidgets) {
+    *opts << trWidgets {
         limitsForm::comboMaxDep, -1, "Depth", COMBOBOX, 0
     };
-    *opts << (trWidgets) {
+    *opts << trWidgets {
         limitsForm::comboMaxExtDep, -1, "ExtDepth", COMBOBOX, 0
     };
-    *opts << (trWidgets) {
+    *opts << trWidgets {
         limitsForm::comboMaxTime, -1, "MaxTime", COMBOBOX, 0
     };
-    *opts << (trWidgets) {
+    *opts << trWidgets {
         limitsForm::comboMaxTransf, -1, "MaxRate", COMBOBOX, 0.0
     };
-    *opts << (trWidgets) {
+    *opts << trWidgets {
         limitsForm::comboMaxConn, -1, "MaxConn", COMBOBOX, 0
     };
-    *opts << (trWidgets) {
+    *opts << trWidgets {
         limitsForm::comboMaxLinks, -1, "MaxLinks", COMBOBOX, 0
     };
-    *opts << (trWidgets) {
+    *opts << trWidgets {
         limitsForm::editMaxHtml, -1, "MaxHtml", EDITLINE, 0.0
     };
-    *opts << (trWidgets) {
+    *opts << trWidgets {
         limitsForm::editMaxNHtml, -1, "MaxOther", EDITLINE, 0.0
     };
-    *opts << (trWidgets) {
+    *opts << trWidgets {
         limitsForm::editMaxSize, -1, "MaxAll", EDITLINE, 0.0
     };
-    *opts << (trWidgets) {
+    *opts << trWidgets {
         limitsForm::editPause, -1, "MaxWait", EDITLINE, 0
     };
 }

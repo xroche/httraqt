@@ -108,9 +108,15 @@ int main(int argc, char **argv)
     append(log, "seven\n");
     dialog.readMore();
     expect(text->textCursor().selectedText() == "six", "a new line at the end keeps the find selection");
+    dialog.readMore();
+    expect(text->textCursor().selectedText() == "six", "an idle log keeps the find selection");
 
+    // Rewrite the log as the engine does. On Windows the remove fails while the dialog holds the log open.
     QFile::remove(log);
-    append(log, "new run\n");
+    QFile rewrite(log);
+    expect(rewrite.open(QIODevice::WriteOnly | QIODevice::Truncate), "rewrite the log");
+    rewrite.write("new run\n");
+    rewrite.close();
     dialog.readMore();
     expect(text->toPlainText() == "new run", "a new mirror's log replaces the old one");
 

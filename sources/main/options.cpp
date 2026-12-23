@@ -1627,7 +1627,9 @@ void cOptions::initOptions()
     prOptions[ "NoQueryStrings" ] = 0;
     prOptions[ "NoPurgeOldFiles" ] = 0;
     prOptions[ "Build" ] = 0;
-    prOptions[ "WildCardFilters" ] = "+*.png +*.gif +*.jpg +*.css +*.js -ad.doubleclick.net/*";
+    prOptions[ "WildCardFilters" ] = "+*.png +*.gif +*.jpg +*.jpeg +*.webp +*.avif +*.svg +*.css +*.js"
+                                     " +*.woff2 +*.woff +*.ttf +*.otf +*.mp4 +*.webm"
+                                     " -ad.doubleclick.net/* -mime:application/foobar";
     prOptions[ "Depth" ] = -1;
     prOptions[ "ExtDepth" ] = 0;
     prOptions[ "CurrentAction" ] = 0;
@@ -1649,14 +1651,14 @@ void cOptions::initOptions()
     prOptions[ "UseHTTPProxyForFTP" ] = 1;
     prOptions[ "PrimaryScan" ] = 4;
     prOptions[ "DebugMode" ] = 0;
-    prOptions[ "UserID" ] = "Mozilla/5.0 (X11; U; Linux i686; I; rv:17.0.1) Gecko/20100101 Firefox/17.0.1";
-    prOptions[ "BrowserName" ] = "Firefox";
-    prOptions[ "BrowserID" ] = "Mozilla/5.0 (%s; rv:17.0.1) Gecko/20100101 Firefox/17.0.1";
+    prOptions[ "UserID" ] = HTS_DEFAULT_USER_AGENT;
+    prOptions[ "BrowserName" ] = "Other";
+    prOptions[ "BrowserID" ] = HTS_DEFAULT_USER_AGENT;
     prOptions[ "osID" ] = "X11; U; Linux i686; I";
     prOptions[ "Travel" ] = 1;
     prOptions[ "GlobalTravel" ] = 0;
     prOptions[ "RewriteLinks" ] = 0;
-    prOptions[ "Footer" ] = "<!-- Mirrored from %s%s by HTTraQt Website Copier/1.x [Karbofos 2012-2023] %s -->";
+    prOptions[ "Footer" ] = HTS_DEFAULT_FOOTER;
     prOptions[ "Cache" ] = 1;
     prOptions[ "TimeOut" ] = -1;
     prOptions[ "Sockets" ] = 8;
