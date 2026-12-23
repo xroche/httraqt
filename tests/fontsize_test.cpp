@@ -309,6 +309,11 @@ int main(int argc, char *argv[])
             checkNoScroll(area, where);
             checkFits(&dialog, where);
             expect(dialog.size() == start, where + " size", sizeText(dialog.size()) + " != " + sizeText(start));
+
+            // The page, not the tabs or the buttons, takes the spare height.
+            for (QWidget *w : {static_cast<QWidget *>(dialog.buttonOk), dialog.findChild<QWidget *>("stackedWidget")}) {
+                expect(w->height() <= w->sizeHint().height(), where + "/" + w->objectName() + " grows", sizeText(w->size()));
+            }
         }
     }
 
