@@ -368,6 +368,7 @@ QString cTranslator::engText[] = {
     "Please enter one or several keyword(s) for the rule",
     "The mirror was not started, because HTTrack cannot use this word from the Web Addresses box:\n\n%1\n\nCorrect or remove this word, then try again. Do not put double quotes around an address.",
     "This file was not saved, because HTTraQt cannot write it, or it is a link:\n\n%1",
+    "The mirror was not started. HTTrack does not allow the following in the Web Addresses box, because it can act outside the project folder:\n\n%1\n\nRemove it, then try again.",
     "File download information",
     "Freeze Window",
     "More information:",

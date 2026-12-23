@@ -482,6 +482,23 @@ SET(TRANSFERS_TEST_HOME ${CMAKE_CURRENT_BINARY_DIR}/transfersmenu-home)
 SET_TESTS_PROPERTIES(transfersmenu PROPERTIES ENVIRONMENT
     "QT_QPA_PLATFORM=offscreen;HOME=${TRANSFERS_TEST_HOME};XDG_CONFIG_HOME=${TRANSFERS_TEST_HOME}/.config;CFFIXED_USER_HOME=${TRANSFERS_TEST_HOME}")
 
+ADD_EXECUTABLE(launchcheck_test tests/launchcheck_test.cpp ${DIALOG_TEST_SOURCES} ${OPT_SOURCES}
+    ${APP_HEADERS_MOC} ${APP_FORMS_HEADERS} ${APP_RESOURCES_RCC})
+TARGET_LINK_LIBRARIES(launchcheck_test Qt6::Widgets Qt6::Network Httrack::httrack)
+IF(HTTRAQT_LOGIN_BROWSER_BUILT)
+    TARGET_LINK_LIBRARIES(launchcheck_test Qt6::WebEngineWidgets)
+ENDIF()
+FOREACH(mode refuse hostport login file intranet bundle)
+    ADD_TEST(NAME launchcheck_${mode} COMMAND launchcheck_test ${mode})
+    SET(LAUNCH_TEST_HOME ${CMAKE_CURRENT_BINARY_DIR}/launchcheck-${mode}-home)
+    SET_TESTS_PROPERTIES(launchcheck_${mode} PROPERTIES ENVIRONMENT
+        "QT_QPA_PLATFORM=offscreen;HOME=${LAUNCH_TEST_HOME};XDG_CONFIG_HOME=${LAUNCH_TEST_HOME}/.config;CFFIXED_USER_HOME=${LAUNCH_TEST_HOME}")
+ENDFOREACH()
+# TODO: hts_words_dangerous() still flags these addresses (httrack #2862, #2865). Once it stops, they pass,
+# WILL_FAIL turns CI red, and this line must go. #85 must not merge before.
+SET_TESTS_PROPERTIES(launchcheck_hostport launchcheck_login launchcheck_file launchcheck_intranet
+    launchcheck_bundle PROPERTIES WILL_FAIL TRUE)
+
 IF(HTTRAQT_LOGIN_BROWSER_BUILT)
     ADD_EXECUTABLE(loginbrowser_test tests/loginbrowser_test.cpp
         ${CMAKE_CURRENT_SOURCE_DIR}/sources/main/browserlogin.cpp ${BROWSERLOGIN_MOC}
@@ -513,7 +530,7 @@ ADD_CUSTOM_TARGET(httraqt_generated DEPENDS ${APP_HEADERS_MOC} ${APP_FORMS_HEADE
     ${ACCEPTDIALOG_MOC} ${TRANSFERDIALOG_MOC} ${LOGDIALOG_MOC} ${LINKDIALOG_MOC})
 SET(HTTRAQT_GENERATED_USERS ${CMAKE_PROJECT_NAME} translator_test acceptdialog_test transferrow_test
     transferdialog_test logdialog_test linkdialog_test optionsdialog_test closewindow_test linkwizard_test endpage_test transfersmenu_test
-    endnotice_test fontsize_test)
+    endnotice_test fontsize_test launchcheck_test)
 IF(HTTRAQT_LOGIN_BROWSER_BUILT)
     LIST(APPEND HTTRAQT_GENERATED_USERS loginbrowser_test)
 ENDIF()

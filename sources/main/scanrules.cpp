@@ -4,6 +4,7 @@
 #include "includes/scanrules.h"
 
 #include <QByteArray>
+#include <QList>
 #include <QRegularExpression>
 
 // The bytes hts_scan_token() ends a word on.
@@ -223,13 +224,110 @@ QString addRules(const QString &box, const QStringList &rules)
 }
 
 
+// Is w[colon] a port separator, as in "host:80/x@y", rather than the start of a password?
+static bool isPort(const QString &w, int colon, int at)
+{
+    int end = w.indexOf('/', colon);
+    end = end < 0 ? w.size() : end;
+
+    if (end > at || end == colon + 1) {
+        return false;
+    }
+
+    for (int i = colon + 1; i < end; i++) {
+        if (!w[i].isDigit()) {
+            return false;
+        }
+    }
+
+    return true;
+}
+
+
+QString shownLaunchWord(const QString &word)
+{
+    QString w = word;
+    const int firstAt = w.indexOf('@');
+    const int scheme = w.indexOf("://");
+    const int start = w.startsWith("//") ? 2 : scheme >= 0 && (firstAt < 0 || scheme < firstAt) ? scheme + 3 : 0;
+    const int colon = w.indexOf(':', start);
+    const int slash = w.indexOf('/', start);
+    const int at = colon < 0 ? -1 : w.indexOf('@', colon);
+
+    if (at > colon && (slash < 0 || slash > colon) && !isPort(w, colon, at)) {
+        // a password may hold '@' and '/', so it runs to the last '@' before the host's '/'
+        const int end = w.indexOf('/', at);
+        const int last = w.lastIndexOf('@', end < 0 ? -1 : end - 1);
+        w.replace(colon + 1, last - colon - 1, "***");
+    }
+
+    QString shown;
+
+    for (int i = 0; i < w.size(); i++) {
+        char32_t u = w[i].unicode();
+
+        if (w[i].isHighSurrogate() && i + 1 < w.size() && w[i + 1].isLowSurrogate()) {
+            u = QChar::surrogateToUcs4(w[i], w[i + 1]);
+        }
+
+        const QChar::Category cat = QChar::category(u);
+
+        if (cat == QChar::Other_Control || cat == QChar::Other_Format || cat == QChar::Separator_Line
+                || cat == QChar::Separator_Paragraph) {
+            shown += "<U+" + QString::number(u, 16).toUpper().rightJustified(4, '0') + ">";
+        } else {
+            shown += QString::fromUcs4(&u, 1);
+        }
+
+        if (u > 0xFFFF) {
+            i++;
+        }
+    }
+
+    if (shown.size() <= 80) {
+        return shown;
+    }
+
+    // keep both ends readable, and never split a surrogate pair
+    int left = 40, right = 37;
+
+    if (shown[left - 1].isHighSurrogate()) {
+        left--;
+    }
+
+    if (shown[shown.size() - right].isLowSurrogate()) {
+        right--;
+    }
+
+    return shown.left(left) + "..." + shown.right(right);
+}
+
+
+QString wrappableWord(const QString &word)
+{
+    QString res;
+    int run = 0;
+
+    for (int i = 0; i < word.size(); i++) {
+        res += word[i];
+
+        if (++run >= 20 && i + 1 < word.size() && !word[i].isHighSurrogate()) {
+            res += QChar(0x200B);
+            run = 0;
+        }
+    }
+
+    return res;
+}
+
+
 QString refusedLaunchWord(const QString &field)
 {
 #ifdef HTTRACK_VERSION_NUMBER
 
     for (const QString &w : engineWords(field)) {
         if (hts_check_option(w.toUtf8().constData()) != HTS_LIVE_OK) {
-            return w.size() > 200 ? w.left(200) + "..." : w;
+            return shownLaunchWord(w);
         }
     }
 
@@ -237,4 +335,28 @@ QString refusedLaunchWord(const QString &field)
     Q_UNUSED(field);
 #endif
     return QString();
+}
+
+
+QString dangerousLaunchWord(const QString &field)
+{
+    const QStringList words = engineWords(field);
+    QList<QByteArray> bytes;
+    QList<const char *> ptrs;
+
+    for (const QString &w : words) {
+        bytes << w.toUtf8();
+    }
+
+    for (const QByteArray &b : bytes) {
+        ptrs << b.constData();
+    }
+
+    int bad = -1;
+
+    if (!hts_words_dangerous(int(ptrs.size()), ptrs.constData(), &bad)) {
+        return QString();
+    }
+
+    return shownLaunchWord(bad >= 0 && bad < words.size() ? words[bad] : field);
 }

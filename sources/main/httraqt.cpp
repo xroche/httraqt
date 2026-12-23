@@ -1730,7 +1730,15 @@ void HTTraQt::activatePage(int pageNum)
             const QString word = refusedLaunchWord(url);
 
             if (!word.isEmpty()) {
-                MessageBox::exec(this, translate(_ERR), translate(_LAUNCH_URL_REFUSED).arg(word), QMessageBox::Critical);
+                MessageBox::exec(this, translate(_ERR), translate(_LAUNCH_URL_REFUSED).arg(wrappableWord(word)), QMessageBox::Critical);
+                return;
+            }
+
+            // the box may come from a project made elsewhere
+            const QString dangerous = dangerousLaunchWord(url);
+
+            if (!dangerous.isEmpty()) {
+                MessageBox::exec(this, translate(_ERR), translate(_LAUNCH_URL_DANGEROUS).arg(wrappableWord(dangerous)), QMessageBox::Critical);
                 return;
             }
 

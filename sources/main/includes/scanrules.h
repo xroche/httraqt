@@ -28,8 +28,18 @@ bool rulesForKeywords(int type, bool accept, const QString &field, QStringList &
 /// Returns @p rules, then @p box without any copy of them under either sign.
 QString addRules(const QString &box, const QStringList &rules);
 
-/// Returns the first word of @p field the engine command line would refuse, cut to 200 characters, or "".
+/// Returns @p word as a message box may show it: a password masked, control and bidi characters
+/// shown as <U+XXXX>, and the middle of a word over 80 characters replaced by "...".
+QString shownLaunchWord(const QString &word);
+
+/// Returns @p word with a zero-width space every 20 characters, so a message box can wrap it.
+QString wrappableWord(const QString &word);
+
+/// Returns the first word of @p field the engine command line would refuse, as shownLaunchWord() shows it, or "".
 /// With an engine older than hts_check_option(), it refuses nothing.
 QString refusedLaunchWord(const QString &field);
+
+/// Returns the first word of @p field that hts_words_dangerous() refuses, as shownLaunchWord() shows it, or "".
+QString dangerousLaunchWord(const QString &field);
 
 #endif

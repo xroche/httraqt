@@ -104,8 +104,41 @@ int main()
                "the first quoted address");
     expectText(refusedLaunchWord("https://a.example/ --no-such-option"), "--no-such-option", "an unknown option");
     expectText(refusedLaunchWord("+*.png\r\n-"), "-", "a bare sign");
-    expectText(refusedLaunchWord("--" + QString(300, 'x')), "--" + QString(198, 'x') + "...", "a long word is cut");
+    expectText(refusedLaunchWord("--" + QString(300, 'x')), "--" + QString(38, 'x') + "..." + QString(37, 'x'), "a long word is cut");
 #endif
+
+    // addresses, filters and harmless options pass
+    expectText(dangerousLaunchWord("https://a.example/\r\n+*.png -*.gif\r\n+a.example/*"), "", "addresses and filters");
+    expectText(dangerousLaunchWord("https://a.example/ -r3 -X0 -c8"), "", "harmless options");
+    expectText(dangerousLaunchWord(""), "", "no word");
+    expectText(dangerousLaunchWord("https://a.example/\n\n\n-V x"), "-V", "-V below blank lines");
+    expectText(dangerousLaunchWord("https://a.example/ -%W x"), "-%W", "-%W");
+    expectText(dangerousLaunchWord("-O x https://a.example/"), "-O", "-O");
+    expectText(dangerousLaunchWord("https://a.example/ --cookies-file x"), "--cookies-file", "--cookies-file");
+    expectText(dangerousLaunchWord("https://a.example/ -r3 +a +b +c +d -V x"), "-V", "a late word after a safe option");
+    expectText(dangerousLaunchWord("https://a.example/ -V" + QString(300, 'x')), "-V" + QString(38, 'x') + "..." + QString(37, 'x'),
+               "a long word is cut");
+
+    expectText(shownLaunchWord("bob:s3cret@http://a.example/"), "bob:***@http://a.example/", "a password is masked");
+    expectText(shownLaunchWord("http://bob:s3cret@a.example/x:y@z"), "http://bob:***@a.example/x:y@z", "a password after the scheme");
+    expectText(shownLaunchWord("http://a.example:80/x@y"), "http://a.example:80/x@y", "an @ in the path");
+    expectText(shownLaunchWord("bob:p@ss@a.example/x@y"), "bob:***@a.example/x@y", "a password with an @");
+    expectText(shownLaunchWord("http://bob:p@ss@a.example/"), "http://bob:***@a.example/", "a password with an @ after the scheme");
+    expectText(shownLaunchWord("bob:pa/ss@a.example/"), "bob:***@a.example/", "a password with a /");
+    expectText(shownLaunchWord("//bob:s3cret@a.example/"), "//bob:***@a.example/", "a password after //");
+    expectText(shownLaunchWord("http://a.example/x:y@z"), "http://a.example/x:y@z", "a colon in the path");
+    expectText(shownLaunchWord("a" + QString::fromUcs4(U"\U000E0041") + "b"), "a<U+E0041>b", "a format character past U+FFFF");
+    expectText(wrappableWord(QString(45, 'W')), QString(20, 'W') + QChar(0x200B) + QString(20, 'W') + QChar(0x200B) + QString(5, 'W'),
+               "a long word can wrap");
+    expectText(wrappableWord(QString(19, 'a') + QString::fromUcs4(U"\U0001F600") + "b"),
+               QString(19, 'a') + QString::fromUcs4(U"\U0001F600") + QChar(0x200B) + "b", "no break inside a surrogate pair");
+    expectText(shownLaunchWord(QString("a") + QChar(0x202E) + "b" + QChar(0x2028) + "c" + QChar(1) + "d" + QChar(0xE9)),
+               QString("a<U+202E>b<U+2028>c<U+0001>d") + QChar(0xE9), "control and bidi characters are shown as codes");
+    const QString smile = QString::fromUcs4(U"\U0001F600");
+    expectText(shownLaunchWord(QString(39, 'a') + smile + QString(60, 'b')), QString(39, 'a') + "..." + QString(37, 'b'),
+               "no half surrogate pair on the left");
+    expectText(shownLaunchWord(QString(60, 'a') + smile + QString(36, 'b')), QString(40, 'a') + "..." + QString(36, 'b'),
+               "no half surrogate pair on the right");
 
     if (failures == 0) {
         std::printf("scanrules: all checks passed\n");
