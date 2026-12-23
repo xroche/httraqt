@@ -34,6 +34,8 @@ if ($LASTEXITCODE -ne 0) { throw "windeployqt failed" }
 # helpRoots() and langRoots() look here first.
 Copy-Item -Recurse "$HttrackPrefix\share\doc\httrack\html" "$stage\html"
 Copy-Item -Recurse "$HttrackPrefix\share\httrack\lang" "$stage\lang"
+# The engine looks for templates\ beside the .exe, else it uses built-in copies.
+Copy-Item -Recurse "$HttrackPrefix\share\httrack\templates" "$stage\templates"
 Copy-Item "$src\LICENSE" "$stage\LICENSE.txt"
 
 # Every DLL beside the .exe needs a notice: Qt's from its SBOM, the engine's from the prefix, the rest from an --extra.
@@ -48,7 +50,7 @@ foreach ($f in Get-ChildItem "$stage\*.dll") {
 }
 if ($uncovered) { throw "no third-party notice covers $($uncovered -join ', ')" }
 $qtSbom = Join-Path (Split-Path (Split-Path (Get-Command windeployqt).Source)) "sbom"
-& python "$src\distribution\third-party-notices.py" --licenses "$HttrackPrefix\share\licenses" --qt-sbom $qtSbom @qtModules `
+& python "$src\distribution\third-party-notices.py" --notices "$HttrackPrefix\share\doc\httrack\THIRD-PARTY-NOTICES.txt" --qt-sbom $qtSbom @qtModules `
     --extra chromium --extra mesa --extra msvc -o "$stage\THIRD-PARTY-NOTICES.txt"
 if ($LASTEXITCODE -ne 0) { throw "third-party-notices.py failed" }
 
@@ -75,7 +77,7 @@ if ($unresolved) { throw "imports found neither in the package nor in Windows:`n
 if ($exeDeps -notcontains "libhttrack.dll") { throw "dumpbin found no libhttrack.dll import in httraqt.exe" }
 
 # No import table names these files.
-$need = @("html\index.html", "lang\English.txt", "platforms\qwindows.dll", "THIRD-PARTY-NOTICES.txt")
+$need = @("html\index.html", "lang\English.txt", "platforms\qwindows.dll", "THIRD-PARTY-NOTICES.txt", "templates\index-header.html")
 if ($exeDeps -contains "Qt6WebEngineWidgets.dll") { $need += "QtWebEngineProcess.exe" }
 foreach ($n in $need) {
     if (-not (Test-Path (Join-Path $stage $n))) { throw "the package has no $n" }
