@@ -8,6 +8,7 @@
 #include <cstdlib>
 #include <QAbstractButton>
 #include <QApplication>
+#include <QStandardPaths>
 #include <QComboBox>
 #include <QDir>
 #include <QElapsedTimer>
@@ -185,6 +186,7 @@ void tick(const QString &url, const QString &base)
 
 int main(int argc, char **argv)
 {
+    QStandardPaths::setTestModeEnabled(true); // a run outside ctest must not touch the real settings
     QApplication qapp(argc, argv);
 
     QTcpServer server;

@@ -10,6 +10,7 @@
 #include <cstdlib>
 #include <QAbstractButton>
 #include <QApplication>
+#include <QStandardPaths>
 #include <QComboBox>
 #include <QDir>
 #include <QElapsedTimer>
@@ -78,6 +79,7 @@ inline void startTick(const QString &url, const QString &base, const char *proje
 [[noreturn]] inline void run(int argc, char **argv, const char *project, QByteArray (*serve)(const QByteArray &path),
                              void (*tick)(const QString &url, const QString &base), int (*finish)(const QString &base))
 {
+    QStandardPaths::setTestModeEnabled(true); // a run outside ctest must not touch the real settings
     QApplication qapp(argc, argv);
     QTcpServer server;
 
