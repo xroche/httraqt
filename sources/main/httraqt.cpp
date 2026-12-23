@@ -1173,8 +1173,7 @@ void HTTraQt::restoreWindow()
 
 void HTTraQt::newProject()
 {
-    QProcess *myProcess = new QProcess();
-    myProcess->start(QCoreApplication::applicationFilePath());
+    QProcess::startDetached(QCoreApplication::applicationFilePath(), {});
 }
 
 
@@ -2305,12 +2304,7 @@ void HTTraQt::gOptions(bool dialog)
     if (global_opt != NULL && accepted) {
         const LiveReport live = applyLiveOptions(global_opt);
         GetProfile("WildCardFilters", rules);
-
-        if (!sendChangedRules(global_opt, rulesBefore, rules)) {
-            SetProfile("WildCardFilters", rulesBefore); // the profile must not show rules the mirror lacks
-            MessageBox::exec(this, translate(_ERR), translate(_LIVE_RULES_BAD), QMessageBox::Warning);
-        }
-
+        const bool rulesSent = sendChangedRules(global_opt, rulesBefore, rules);
         QStringList report;
 
         if (!live.refused.isEmpty()) {
@@ -2320,6 +2314,12 @@ void HTTraQt::gOptions(bool dialog)
         if (!live.lowered.isEmpty()) {
             report << translate(_LIVE_LOWERED) + "\n    " + live.lowered.join("\n    ") + "\n"
                    + translate(_LIVE_CAPS).arg(global_opt->maxsoc).arg(global_opt->maxrate).arg(global_opt->maxconn);
+        }
+
+        // global_opt can be freed from here on, because the mirror may end while a box is open.
+        if (!rulesSent) {
+            SetProfile("WildCardFilters", rulesBefore); // the profile must not show rules the mirror lacks
+            MessageBox::exec(this, translate(_ERR), translate(_LIVE_RULES_BAD), QMessageBox::Warning);
         }
 
         if (!report.isEmpty()) {
