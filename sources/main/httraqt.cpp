@@ -696,6 +696,11 @@ void HTTraQt::threadFinished(void)
     const MirrorEnd end = readMirrorEnd(global_opt);
     abortRelogin();
 
+    // The last poll can be a second old, and the end page needs the final error count.
+    mutex.lock();
+    pollEngine();
+    mutex.unlock();
+
     if (global_opt != NULL) {
         hts_free_opt(global_opt);
         global_opt = NULL;

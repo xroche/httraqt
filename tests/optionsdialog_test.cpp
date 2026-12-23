@@ -2,6 +2,7 @@
 // Copyright (C) 2026 Xavier Roche
 
 #include <cstdio>
+#include <QAction>
 #include <QApplication>
 #include <QCheckBox>
 #include <QComboBox>
@@ -27,6 +28,7 @@
 #include "OptionsDialog.h"
 #include "NewProjTab.h"
 #include "projectfiles.h"
+#include "systemproxy.h"
 
 static int failures = 0;
 
@@ -336,6 +338,49 @@ static void winprofileFirst(HTTraQt *app)
     app->currentProject = "";
 }
 
+// Does the Proxy page offer the system proxy, and fill nothing until it is picked?
+static void systemProxyOffer(HTTraQt *app)
+{
+    app->initOptions();
+#ifdef Q_OS_WIN
+    // Windows reads the proxy from the registry, which a test cannot set.
+    OptionsDialog w(app);
+    expect((w.findChild<QAction *>("systemProxyAct") != nullptr) == !systemProxy().isEmpty(), "the offer shows when Internet Settings has a proxy");
+#else
+    qunsetenv("http_proxy");
+    qunsetenv("HTTP_PROXY");
+    {
+        OptionsDialog d(app);
+        expect(d.findChild<QAction *>("systemProxyAct") == nullptr, "no system proxy, no offer");
+    }
+
+    qputenv("http_proxy", "http://u:p%40x@proxy.lan:3128/");
+    OptionsDialog d(app);
+    QAction *offer = d.findChild<QAction *>("systemProxyAct");
+    QLineEdit *host = d.findChild<QLineEdit *>("editProxy");
+    QLineEdit *port = d.findChild<QLineEdit *>("editPort");
+    expect(offer != nullptr, "http_proxy is offered");
+    expect(host->text().isEmpty() && port->text() == cOptions::prOptions["Port"].toString(), "the offer fills nothing by itself", port->text());
+
+    QComboBox *type = d.findChild<QComboBox *>("comboProxyType");
+    type->setCurrentIndex(1);
+
+    if (offer) {
+        expect(offer->toolTip() == "Use the system proxy: proxy.lan:3128", "the offer names the proxy", offer->toolTip());
+        offer->trigger();
+    }
+
+    expect(type->currentIndex() == 0, "picking it sets the type to HTTP");
+
+    expect(host->text() == "proxy.lan" && port->text() == "3128", "picking it fills host and port", host->text() + " " + port->text());
+    expect(d.findChild<QLineEdit *>("editLogin")->text() == "u" && d.findChild<QLineEdit *>("editPass")->text() == "p@x", "and the decoded login");
+    d.findChild<QPushButton *>("buttonOk")->click();
+    expect(cOptions::prOptions["Proxy"].toString() == "u:p%40x@proxy.lan", "OK saves the proxy", cOptions::prOptions["Proxy"].toString());
+    expect(cOptions::prOptions["Port"].toString() == "3128", "OK saves the port", cOptions::prOptions["Port"].toString());
+    qunsetenv("http_proxy");
+#endif
+}
+
 // Does the second warning survive a mirror that ends while the first one is open?
 static void mirrorEndsUnderWarning(HTTraQt *app)
 {
@@ -454,6 +499,8 @@ int main(int argc, char *argv[])
     }
     hts_free_opt(app->global_opt);
     mirrorEndsUnderWarning(app);
+
+    systemProxyOffer(app);
 
     // Never delete app: its destructor asks "really quit?" in a modal box.
     std::printf("%s\n", failures == 0 ? "PASS" : "FAILED");
