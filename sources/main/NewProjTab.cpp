@@ -94,7 +94,7 @@ bool NewProjTab::testIt()
 
     parent->currentWorkDir = baseDir;
 
-    const QString projName = usableProjectName(comboProjName->currentText());
+    const QString projName = usableProjectName(baseDir, comboProjName->currentText());
 
     if (projName.isEmpty()) {
         MessageBox::exec(this, translate(_NOPROJ), translate(_TYPENEWPROJ), QMessageBox::Critical);
