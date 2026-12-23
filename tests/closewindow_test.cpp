@@ -12,6 +12,7 @@
 #include <QDir>
 #include <QElapsedTimer>
 #include <QFile>
+#include <QLineEdit>
 #include <QMessageBox>
 #include <QTcpServer>
 #include <QTcpSocket>
@@ -79,7 +80,7 @@ void serve(QTcpSocket *s)
     });
 }
 
-void tick(const QString &url)
+void tick(const QString &url, const QString &base)
 {
     if (sinceStep.elapsed() > 60000) {
         fail("timed out");
@@ -93,6 +94,7 @@ void tick(const QString &url)
 
     case NameProject:
         if (app->currentTab == NewProject) {
+            app->widgets[NewProject]->findChild<QLineEdit *>("editBasePath")->setText(base);
             app->widgets[NewProject]->findChild<QComboBox *>("comboProjName")->setEditText("closewindow");
             QTimer::singleShot(0, app->buttonsWidget->nextButton, &QAbstractButton::click);
             next();
@@ -102,6 +104,7 @@ void tick(const QString &url)
 
     case SetUrl:
         if (app->currentTab == Options) {
+            app->currentWorkDir = base; // page 2 of a new project reloads the stored base folder
             app->widgets[Options]->findChild<QTextEdit *>("textEdit")->setText(url);
             QTimer::singleShot(0, app->buttonsWidget->nextButton, &QAbstractButton::click);
             next();
@@ -184,12 +187,6 @@ int main(int argc, char **argv)
 {
     QApplication qapp(argc, argv);
 
-    // The test deletes its project folder, so it must run in the home ctest gives it.
-    if (!QDir::homePath().endsWith("closewindow-home")) {
-        std::printf("FAIL: run through ctest, HOME is %s\n", qPrintable(QDir::homePath()));
-        return 1;
-    }
-
     QTcpServer server;
 
     if (!server.listen(QHostAddress::LocalHost)) {
@@ -203,15 +200,16 @@ int main(int argc, char **argv)
     });
     const QString url = QString("http://127.0.0.1:%1/").arg(server.serverPort());
 
-    const QString project = QDir::homePath() + "/My Web Sites/closewindow";
-    QDir(project).removeRecursively();
+    const QString base = QCoreApplication::applicationDirPath() + "/closewindow-base";
+    const QString project = base + "/closewindow";
+    QDir(base).removeRecursively();
     app = new HTTraQt(0, Qt::Window);
     app->show();
 
     sinceStep.start();
     QTimer timer;
-    QObject::connect(&timer, &QTimer::timeout, [url] {
-        tick(url);
+    QObject::connect(&timer, &QTimer::timeout, [url, base] {
+        tick(url, base);
     });
     timer.start(100);
 
