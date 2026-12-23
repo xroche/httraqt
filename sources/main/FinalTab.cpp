@@ -44,7 +44,8 @@ void FinalTab::resizeEvent(QResizeEvent *event)
 
 void FinalTab::translateTab(void)
 {
-    label3->setText(translate(_VIEWLOG));
+    // As in WinHTTrack, the button names the error log when the mirror had errors.
+    label3->setText(translate(hadErrors() ? _VIEWERRLOG : _VIEWLOG));
     label4->setText(translate(_BROWSEWEBSITE));
 
     if (endState) {
@@ -60,9 +61,19 @@ void FinalTab::showEndState(MirrorEnd end)
 }
 
 
+bool FinalTab::hadErrors() const
+{
+    return endState && parent->SInfo.stat_errors > 0;
+}
+
+
 void FinalTab::onViewLog()
 {
-    QDesktopServices::openUrl(QUrl::fromLocalFile(qPrintable( parent->currentWorkDir + "/" + parent->currentProject + "/hts-log.txt")));
+    if (hadErrors()) {
+        parent->viewErrorLog();
+    } else {
+        parent->viewLog();
+    }
 }
 
 void FinalTab::onBrowseLocalWebsite()

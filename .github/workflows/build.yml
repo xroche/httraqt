@@ -68,6 +68,34 @@ jobs:
           # A missing WebEngine must not pass as an ON build.
           grep -qF "${{ matrix.login-line }}" "$RUNNER_TEMP/cmake.log" || { echo "::error::expected '${{ matrix.login-line }}'"; exit 1; }
 
+      - name: Check the compile flags of each build type
+        run: |
+          set -euo pipefail
+          # -O1 stands for the flags a distro passes.
+          for type in Debug None default; do
+            args=()
+            [ "$type" = default ] || args=(-DCMAKE_BUILD_TYPE="$type")
+            dir="$RUNNER_TEMP/flags-$type"
+            CXXFLAGS=-O1 PKG_CONFIG_PATH="$INST/lib/pkgconfig" \
+              cmake -S . -B "$dir" "${args[@]}" -DHTTRAQT_LOGIN_BROWSER=OFF -DCMAKE_EXPORT_COMPILE_COMMANDS=ON > /dev/null
+            cmd=$(grep '"command".*sources/main/main\.cpp' "$dir/compile_commands.json")
+            echo "$type: $cmd"
+            fail() { echo "::error::$type: $1"; exit 1; }
+            for flag in -O1 -DQT_USE_QSTRINGBUILDER -std=c++17 -fno-exceptions -fno-rtti; do
+              grep -qF -- " $flag " <<< "$cmd" || fail "$flag is missing"
+            done
+            # Only the default type may add an optimization level of its own.
+            levels=$(grep -oE -- ' -O[^ "]*' <<< "$cmd" | tr -d ' \n')
+            want=-O1
+            [ "$type" != default ] || want=-O1-O3
+            [ "$levels" = "$want" ] || fail "optimization flags are $levels, expected $want"
+            ndebug=no
+            ! grep -qF -- ' -DNDEBUG ' <<< "$cmd" || ndebug=yes
+            want=no
+            [ "$type" != default ] || want=yes
+            [ "$ndebug" = "$want" ] || fail "-DNDEBUG present: $ndebug, expected $want"
+          done
+
       - name: Build
         run: cmake --build "$RUNNER_TEMP/bld" -j"$(nproc)"
 
