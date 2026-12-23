@@ -24,6 +24,7 @@
 #include <QWidget>
 #include <QCloseEvent>
 #include <QStringList>
+#include <atomic>
 #include <QString>
 
 #include <QFileSystemModel>
@@ -333,6 +334,8 @@ class HTTraQt: public QMainWindow, public Ui::MainWindow, public cTranslator, pu
         int shell_terminated;
         bool use_show;
         int soft_term_requested;
+        /// Is File > Pause transfer ticked? The crawl thread reads it while the engine is paused.
+        std::atomic<bool> pauseHeld{false};
         bool quitConfirmed = false;
         httrackp *global_opt;
         bool inprogress;

@@ -26,6 +26,7 @@ set(MAIN_SOURCES ${CMAKE_CURRENT_SOURCE_DIR}/translator.cpp
                  ${CMAKE_CURRENT_SOURCE_DIR}/LinkDialog.cpp
                  ${CMAKE_CURRENT_SOURCE_DIR}/LogDialog.cpp
                  ${CMAKE_CURRENT_SOURCE_DIR}/stoprequest.cpp
+                 ${CMAKE_CURRENT_SOURCE_DIR}/enginepause.cpp
                  ${CMAKE_CURRENT_SOURCE_DIR}/droppedurls.cpp
                  ${CMAKE_CURRENT_SOURCE_DIR}/addurls.cpp
                  ${CMAKE_CURRENT_SOURCE_DIR}/mirrorend.cpp

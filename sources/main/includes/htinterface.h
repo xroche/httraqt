@@ -71,6 +71,7 @@ int __cdecl wrapper_loop(t_hts_callbackarg* carg, httrackp *opt, lien_back* back
 //     int __cdecl wrapper_loop ( void* _back, int back_max, int back_index, int lien_n, int lien_tot, int stat_time, hts_stat_struct* stats );
 const char* __cdecl wrapper_query2(t_hts_callbackarg* carg, httrackp *opt, const char* question);
 const char* __cdecl wrapper_query3(t_hts_callbackarg* carg, httrackp *opt, const char* question);
+void __cdecl wrapper_pause(t_hts_callbackarg* carg, httrackp *opt, const char* lockfile);
 //   void htinfo_errors ( char* chaine );
 //   void htinfo_active_connections ( char* chaine );
 //   void htinfo_files_updated ( char* chaine );

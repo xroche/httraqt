@@ -1439,6 +1439,7 @@ void HTTraQt::saveOptionsAs()
 
 void HTTraQt::pauseTransfer()
 {
+    pauseHeld = pauseOptAct->isChecked();
     reloginQueue.setUserPause(pauseOptAct->isChecked());
 }
 
@@ -1446,6 +1447,7 @@ void HTTraQt::pauseTransfer()
 void HTTraQt::onStopAll()
 {
     pauseOptAct->setChecked(false);
+    pauseHeld = false; // Stop also ends an engine pause
     abortRelogin();
 
     // The engine waits for an open question, so answer it.

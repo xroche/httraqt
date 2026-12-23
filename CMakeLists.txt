@@ -350,6 +350,10 @@ ADD_TEST(NAME stoprequest COMMAND stoprequest_test)
 SET_TESTS_PROPERTIES(stoprequest PROPERTIES SKIP_RETURN_CODE 77)
 SET_TESTS_PROPERTIES(limitfield PROPERTIES ENVIRONMENT QT_QPA_PLATFORM=offscreen)
 
+ADD_EXECUTABLE(enginepause_test tests/enginepause_test.cpp ${CMAKE_CURRENT_SOURCE_DIR}/sources/main/enginepause.cpp)
+TARGET_LINK_LIBRARIES(enginepause_test Qt6::Core)
+ADD_TEST(NAME enginepause COMMAND enginepause_test)
+
 ADD_EXECUTABLE(droppedurls_test tests/droppedurls_test.cpp ${CMAKE_CURRENT_SOURCE_DIR}/sources/main/droppedurls.cpp)
 TARGET_LINK_LIBRARIES(droppedurls_test Qt6::Gui)
 ADD_TEST(NAME droppedurls COMMAND droppedurls_test)
@@ -440,6 +444,17 @@ SET(LINK_TEST_HOME ${CMAKE_CURRENT_BINARY_DIR}/linkwizard-home)
 SET_TESTS_PROPERTIES(linkwizard PROPERTIES ENVIRONMENT
     "QT_QPA_PLATFORM=offscreen;HOME=${LINK_TEST_HOME};XDG_CONFIG_HOME=${LINK_TEST_HOME}/.config;CFFIXED_USER_HOME=${LINK_TEST_HOME}")
 
+ADD_EXECUTABLE(pausewizard_test tests/pausewizard_test.cpp ${DIALOG_TEST_SOURCES} ${OPT_SOURCES}
+    ${APP_HEADERS_MOC} ${APP_FORMS_HEADERS} ${APP_RESOURCES_RCC})
+TARGET_LINK_LIBRARIES(pausewizard_test Qt6::Widgets Qt6::Network Httrack::httrack)
+IF(HTTRAQT_LOGIN_BROWSER_BUILT)
+    TARGET_LINK_LIBRARIES(pausewizard_test Qt6::WebEngineWidgets)
+ENDIF()
+ADD_TEST(NAME pausewizard COMMAND pausewizard_test)
+SET(PAUSE_TEST_HOME ${CMAKE_CURRENT_BINARY_DIR}/pausewizard-home)
+SET_TESTS_PROPERTIES(pausewizard PROPERTIES ENVIRONMENT
+    "QT_QPA_PLATFORM=offscreen;HOME=${PAUSE_TEST_HOME};XDG_CONFIG_HOME=${PAUSE_TEST_HOME}/.config;CFFIXED_USER_HOME=${PAUSE_TEST_HOME}")
+
 IF(HTTRAQT_LOGIN_BROWSER_BUILT)
     ADD_EXECUTABLE(loginbrowser_test tests/loginbrowser_test.cpp
         ${CMAKE_CURRENT_SOURCE_DIR}/sources/main/browserlogin.cpp ${BROWSERLOGIN_MOC}
@@ -457,7 +472,7 @@ ENDIF()
 ADD_CUSTOM_TARGET(httraqt_generated DEPENDS ${APP_HEADERS_MOC} ${APP_FORMS_HEADERS} ${APP_RESOURCES_RCC}
     ${ACCEPTDIALOG_MOC} ${TRANSFERDIALOG_MOC} ${LOGDIALOG_MOC} ${LINKDIALOG_MOC})
 SET(HTTRAQT_GENERATED_USERS ${CMAKE_PROJECT_NAME} translator_test acceptdialog_test transferrow_test
-    transferdialog_test logdialog_test linkdialog_test optionsdialog_test closewindow_test linkwizard_test)
+    transferdialog_test logdialog_test linkdialog_test optionsdialog_test closewindow_test linkwizard_test pausewizard_test)
 IF(HTTRAQT_LOGIN_BROWSER_BUILT)
     LIST(APPEND HTTRAQT_GENERATED_USERS loginbrowser_test)
 ENDIF()
