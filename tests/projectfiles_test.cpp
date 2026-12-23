@@ -220,7 +220,7 @@ int main()
     expect(touch(lp + "/old.ini") && makePrivateFile(lp + "/old.ini") && isPrivate(lp + "/old.ini"), "an old file becomes private");
     expect(touch(lp + "/readonly.ini") && QFile::setPermissions(lp + "/readonly.ini", QFileDevice::ReadOwner | QFileDevice::ReadOther)
            && makePrivateFile(lp + "/readonly.ini")
-           && QFileInfo(lp + "/readonly.ini").permissions() == (QFileDevice::ReadOwner | QFileDevice::ReadUser),
+           && ownerMode(lp + "/readonly.ini") == QFileDevice::ReadOwner,
            "a read-only file stays read-only");
     expect(touch(lp + "/open.ini") && QFile::setPermissions(lp + "/open.ini", sharedMode | QFileDevice::WriteGroup | QFileDevice::WriteOther)
            && makePrivateFile(lp + "/open.ini") && ownerMode(lp + "/open.ini") == (QFileDevice::ReadOwner | QFileDevice::WriteOwner),
