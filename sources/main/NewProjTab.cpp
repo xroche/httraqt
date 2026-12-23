@@ -35,8 +35,6 @@ NewProjTab::NewProjTab(QWidget* parent, Qt::WindowFlags fl)
 
     this->parent = static_cast<HTTraQt*>(parent);
 
-    //     setStyleSheet(this->parent->programStyleSheet);
-
     connect(editBasePath, SIGNAL(textChanged(QString)), this, SLOT(workDirChanged()));
     connect(comboProjName->lineEdit(), SIGNAL(returnPressed()), this, SLOT(projectInfoEntered()));
     connect(comboProjName, SIGNAL(activated(int)), this, SLOT(projectInfoSelected()));
@@ -50,12 +48,6 @@ NewProjTab::NewProjTab(QWidget* parent, Qt::WindowFlags fl)
 
 void NewProjTab::translateTab(void)
 {
-    setMinimumSize(410, 250);
-
-    if (parent->programStyleSheet.length() > 0) {
-        setStyleSheet(parent->programStyleSheet);
-    }
-
     label01->setText(translate(_PROJNAME));
     label02->setText(translate(_PROJCAT));
     label04->setText(translate(_BASEPATH));
@@ -94,14 +86,15 @@ bool NewProjTab::testIt()
 
     parent->currentWorkDir = baseDir;
 
-    QString projName = comboProjName->currentText();
+    const QString projName = usableProjectName(baseDir, comboProjName->currentText());
 
-    if (projName.length() <= 0) {
+    if (projName.isEmpty()) {
         MessageBox::exec(this, translate(_NOPROJ), translate(_TYPENEWPROJ), QMessageBox::Critical);
 
         return (false);
     }
 
+    comboProjName->setEditText(projName);
     QString newPrDir = baseDir + "/" + projName + "/hts-cache/";
     parent->currentProject = projName;
     //     qDebug() << "new projtab" << projName;
@@ -130,6 +123,7 @@ bool NewProjTab::testIt()
 
     categoryEdited = false;
 
+    // A read-only project still opens: it warns, and Start stops later.
     parent->writeSettings(false);
     parent->rememberProject();
 
@@ -309,8 +303,17 @@ void NewProjTab::selectProj(const QString &name)
     }
 }
 
-void NewProjTab::projectNameEdited(const QString &name)
+void NewProjTab::projectNameEdited(const QString &typed)
 {
+    const QString name = cleanProjectName(typed);
+
+    if (name != typed) {
+        QLineEdit *edit = comboProjName->lineEdit();
+        const int cursor = edit->cursorPosition();
+        edit->setText(name);
+        edit->setCursorPosition(cursor);
+    }
+
     if (currentsubdirs.contains(name)) {
         comboProjCat->setCurrentText(HTTraQt::profileCategory(parent->currentWorkDir + "/" + name));
     }

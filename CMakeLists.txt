@@ -3,21 +3,22 @@ CMAKE_MINIMUM_REQUIRED(VERSION 3.18)
 PROJECT(httraqt VERSION 2.0.0)
 
 
-OPTION (USE_DEBUGGER "Include in binary file debug information" OFF)
-# SET(USE_DEBUGGER false)
-
-#enable or disable profiling info
-# SET(USE_PROFILER false)
-
-OPTION (USE_PROFILER "Include in binary file profiling information" OFF)
-
-
-
-IF(USE_DEBUGGER)
-  SET(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} ${CMAKE_CXX_FLAGS_DEBUG}")
-ELSE()
-  SET(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} ${CMAKE_CXX_FLAGS_RELEASE}")
+IF(DEFINED USE_DEBUGGER OR DEFINED USE_PROFILER)
+  MESSAGE(WARNING "USE_DEBUGGER and USE_PROFILER are ignored. For a debug build, pass -DCMAKE_BUILD_TYPE=Debug.")
 ENDIF()
+
+# A bare configure stays optimized. Distro tools pass their own type, such as None.
+IF(NOT CMAKE_BUILD_TYPE AND NOT CMAKE_CONFIGURATION_TYPES)
+  SET(CMAKE_BUILD_TYPE Release CACHE STRING "Build type" FORCE)
+ENDIF()
+
+# Qt 6 needs C++17.
+SET(CMAKE_CXX_STANDARD 17)
+SET(CMAKE_CXX_STANDARD_REQUIRED ON)
+SET(CMAKE_CXX_EXTENSIONS OFF)
+
+# QStringBuilder in every build type, so Debug also catches a dangling `auto` of a QString sum.
+ADD_COMPILE_DEFINITIONS(QT_USE_QSTRINGBUILDER $<$<NOT:$<CONFIG:Debug>>:QT_NO_DEBUG_OUTPUT>)
 
 IF(MSVC)
   # /Wall floods on the Qt headers. Drop CMake's /GR so /GR- turns RTTI off. Exceptions stay on for the MSVC STL.
@@ -26,6 +27,7 @@ IF(MSVC)
   SET(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} /W3 /GR- /D_CRT_SECURE_NO_WARNINGS")
 ELSE()
   SET(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} -Wall -Werror=return-type")
+  ADD_COMPILE_OPTIONS(-fno-exceptions -fno-rtti)
 ENDIF()
 
 # INCLUDE(CPack)
@@ -69,25 +71,7 @@ SET(HTTRAQT_HOST ${CMAKE_SYSTEM} ${CMAKE_SYSTEM_PROCESSOR})
 SET(HTTRAQT_COPYRIGHT "Copyright (c) 2012-2023, Eduard Kalinowski. All Rights Reserved.")
 SET(HTTRAQT_INSTALL_PREFIX ${CMAKE_INSTALL_PREFIX})
 
-IF(MSVC)
-  SET(CMAKE_CXX_STANDARD 17)
-ELSE()
-  SET(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} -std=c++17 -fno-exceptions -fno-rtti")
-ENDIF()
-
-# options for gprof 
-IF(USE_PROFILER)
-  SET(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} -pg")
-  SET(CMAKE_EXE_LINKER_FLAGS "${CMAKE_EXE_LINKER_FLAGS} -pg")
-  SET(CMAKE_SHARED_LINKER_FLAGS "${CMAKE_SHARED_LINKER_FLAGS} -pg")
-  # after execution of program: gprof ./build/ponyprog
-  # and get the information from gprof.txt file
-  MESSAGE(STATUS "Compile with profiling information")
-ELSE()
-  MESSAGE(STATUS "Compile without profiling information")
-ENDIF()
-
-MESSAGE(STATUS "CMAKE_CXX_FLAGS: ${CMAKE_CXX_FLAGS}")
+MESSAGE(STATUS "Build type: ${CMAKE_BUILD_TYPE}, CMAKE_CXX_FLAGS: ${CMAKE_CXX_FLAGS}")
 
 # Setup high-level build options
 IF(WIN32 AND MSVC)
@@ -214,11 +198,6 @@ SOURCE_GROUP( "Generated Files" FILES
     ${APP_RESOURCES_RCC}
 )
 
-IF(NOT ${USE_DEBUGGER})
-    ADD_DEFINITIONS(${QT_DEFINITIONS} -DQT_NO_DEBUG_OUTPUT -DQT_USE_FAST_CONCATENATION -DQT_USE_FAST_OPERATOR_PLUS)
-    #ADD_DEFINITIONS(${QT_DEFINITIONS} -DQT_NO_DEBUG_OUTPUT)
-ENDIF()
-
 ADD_DEFINITIONS( ${Qt6Widgets_DEFINITIONS})
 
 IF(HTTRAQT_LOGIN_BROWSER_BUILT)
@@ -325,6 +304,7 @@ ADD_TEST(NAME acceptrows COMMAND acceptrows_test)
 
 QT6_WRAP_CPP(ACCEPTDIALOG_MOC ${CMAKE_CURRENT_SOURCE_DIR}/sources/options/includes/AcceptDialog.h)
 ADD_EXECUTABLE(acceptdialog_test tests/acceptdialog_test.cpp ${CMAKE_CURRENT_SOURCE_DIR}/sources/options/AcceptDialog.cpp ${ACCEPTDIALOG_MOC}
+    ${CMAKE_CURRENT_SOURCE_DIR}/sources/main/fitscreen.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/sources/main/acceptrows.cpp ${CMAKE_CURRENT_SOURCE_DIR}/sources/main/translator.cpp ${CMAKE_CURRENT_SOURCE_DIR}/sources/main/catalogs.cpp ${APP_FORMS_HEADERS})
 TARGET_LINK_LIBRARIES(acceptdialog_test Qt6::Widgets Httrack::httrack)
 ADD_TEST(NAME acceptdialog COMMAND acceptdialog_test)
@@ -350,7 +330,8 @@ SET_TESTS_PROPERTIES(logdialog PROPERTIES ENVIRONMENT QT_QPA_PLATFORM=offscreen)
 
 QT6_WRAP_CPP(LINKDIALOG_MOC ${CMAKE_CURRENT_SOURCE_DIR}/sources/main/includes/LinkDialog.h)
 ADD_EXECUTABLE(linkdialog_test tests/linkdialog_test.cpp ${CMAKE_CURRENT_SOURCE_DIR}/sources/main/LinkDialog.cpp ${LINKDIALOG_MOC}
-    ${CMAKE_CURRENT_SOURCE_DIR}/sources/main/translator.cpp ${CMAKE_CURRENT_SOURCE_DIR}/sources/main/catalogs.cpp ${APP_FORMS_HEADERS})
+    ${CMAKE_CURRENT_SOURCE_DIR}/sources/main/translator.cpp ${CMAKE_CURRENT_SOURCE_DIR}/sources/main/catalogs.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/sources/main/fitscreen.cpp ${APP_FORMS_HEADERS})
 TARGET_LINK_LIBRARIES(linkdialog_test Qt6::Widgets Httrack::httrack)
 ADD_TEST(NAME linkdialog COMMAND linkdialog_test)
 SET_TESTS_PROPERTIES(linkdialog PROPERTIES ENVIRONMENT QT_QPA_PLATFORM=offscreen)
@@ -370,13 +351,18 @@ ADD_EXECUTABLE(addurls_test tests/addurls_test.cpp ${CMAKE_CURRENT_SOURCE_DIR}/s
 TARGET_LINK_LIBRARIES(addurls_test Qt6::Core Httrack::httrack)
 ADD_TEST(NAME addurls COMMAND addurls_test)
 
-ADD_EXECUTABLE(cookiesjar_test tests/cookiesjar_test.cpp ${CMAKE_CURRENT_SOURCE_DIR}/sources/main/cookiesjar.cpp)
+ADD_EXECUTABLE(cookiesjar_test tests/cookiesjar_test.cpp ${CMAKE_CURRENT_SOURCE_DIR}/sources/main/cookiesjar.cpp
+               ${CMAKE_CURRENT_SOURCE_DIR}/sources/main/projectfiles.cpp)
 TARGET_LINK_LIBRARIES(cookiesjar_test Qt6::Core)
 ADD_TEST(NAME cookiesjar COMMAND cookiesjar_test)
 
 ADD_EXECUTABLE(proxyfield_test tests/proxyfield_test.cpp ${CMAKE_CURRENT_SOURCE_DIR}/sources/main/proxyfield.cpp)
 TARGET_LINK_LIBRARIES(proxyfield_test Qt6::Core)
 ADD_TEST(NAME proxyfield COMMAND proxyfield_test)
+
+ADD_EXECUTABLE(systemproxy_test tests/systemproxy_test.cpp ${CMAKE_CURRENT_SOURCE_DIR}/sources/main/systemproxy.cpp)
+TARGET_LINK_LIBRARIES(systemproxy_test Qt6::Core)
+ADD_TEST(NAME systemproxy COMMAND systemproxy_test)
 
 ADD_EXECUTABLE(mirrorend_test tests/mirrorend_test.cpp ${CMAKE_CURRENT_SOURCE_DIR}/sources/main/mirrorend.cpp)
 TARGET_LINK_LIBRARIES(mirrorend_test Qt6::Core Httrack::httrack)
@@ -397,7 +383,8 @@ ADD_EXECUTABLE(engineinfo_test tests/engineinfo_test.cpp ${CMAKE_CURRENT_SOURCE_
 TARGET_LINK_LIBRARIES(engineinfo_test Qt6::Core Httrack::httrack)
 ADD_TEST(NAME engineinfo COMMAND engineinfo_test)
 
-ADD_EXECUTABLE(loginbundle_test tests/loginbundle_test.cpp ${CMAKE_CURRENT_SOURCE_DIR}/sources/main/loginbundle.cpp)
+ADD_EXECUTABLE(loginbundle_test tests/loginbundle_test.cpp ${CMAKE_CURRENT_SOURCE_DIR}/sources/main/loginbundle.cpp
+               ${CMAKE_CURRENT_SOURCE_DIR}/sources/main/projectfiles.cpp)
 TARGET_LINK_LIBRARIES(loginbundle_test Qt6::Network Httrack::httrack)
 ADD_TEST(NAME loginbundle COMMAND loginbundle_test)
 
@@ -456,10 +443,65 @@ SET(LINK_TEST_HOME ${CMAKE_CURRENT_BINARY_DIR}/linkwizard-home)
 SET_TESTS_PROPERTIES(linkwizard PROPERTIES ENVIRONMENT
     "QT_QPA_PLATFORM=offscreen;HOME=${LINK_TEST_HOME};XDG_CONFIG_HOME=${LINK_TEST_HOME}/.config;CFFIXED_USER_HOME=${LINK_TEST_HOME}")
 
+IF(NOT WIN32)
+    ADD_EXECUTABLE(savefail_test tests/savefail_test.cpp ${DIALOG_TEST_SOURCES} ${OPT_SOURCES}
+        ${APP_HEADERS_MOC} ${APP_FORMS_HEADERS} ${APP_RESOURCES_RCC})
+    TARGET_LINK_LIBRARIES(savefail_test Qt6::Widgets Qt6::Network Httrack::httrack keepawake)
+    IF(HTTRAQT_LOGIN_BROWSER_BUILT)
+        TARGET_LINK_LIBRARIES(savefail_test Qt6::WebEngineWidgets)
+    ENDIF()
+    ADD_TEST(NAME savefail COMMAND savefail_test)
+    SET(SAVEFAIL_TEST_HOME ${CMAKE_CURRENT_BINARY_DIR}/savefail-home)
+    SET_TESTS_PROPERTIES(savefail PROPERTIES ENVIRONMENT
+        "QT_QPA_PLATFORM=offscreen;HOME=${SAVEFAIL_TEST_HOME};XDG_CONFIG_HOME=${SAVEFAIL_TEST_HOME}/.config;CFFIXED_USER_HOME=${SAVEFAIL_TEST_HOME}")
+ENDIF()
+
+ADD_EXECUTABLE(endpage_test tests/endpage_test.cpp ${DIALOG_TEST_SOURCES} ${OPT_SOURCES}
+    ${APP_HEADERS_MOC} ${APP_FORMS_HEADERS} ${APP_RESOURCES_RCC})
+TARGET_LINK_LIBRARIES(endpage_test Qt6::Widgets Qt6::Network Httrack::httrack keepawake)
+IF(HTTRAQT_LOGIN_BROWSER_BUILT)
+    TARGET_LINK_LIBRARIES(endpage_test Qt6::WebEngineWidgets)
+ENDIF()
+ADD_TEST(NAME endpage COMMAND endpage_test)
+SET(END_TEST_HOME ${CMAKE_CURRENT_BINARY_DIR}/endpage-home)
+SET_TESTS_PROPERTIES(endpage PROPERTIES ENVIRONMENT
+    "QT_QPA_PLATFORM=offscreen;HOME=${END_TEST_HOME};XDG_CONFIG_HOME=${END_TEST_HOME}/.config;CFFIXED_USER_HOME=${END_TEST_HOME}")
+
+ADD_EXECUTABLE(fontsize_test tests/fontsize_test.cpp ${DIALOG_TEST_SOURCES} ${OPT_SOURCES}
+    ${APP_HEADERS_MOC} ${APP_FORMS_HEADERS} ${APP_RESOURCES_RCC})
+TARGET_LINK_LIBRARIES(fontsize_test Qt6::Widgets Qt6::Network Httrack::httrack keepawake)
+IF(HTTRAQT_LOGIN_BROWSER_BUILT)
+    TARGET_LINK_LIBRARIES(fontsize_test Qt6::WebEngineWidgets)
+ENDIF()
+ADD_TEST(NAME fontsize COMMAND fontsize_test)
+ADD_TEST(NAME fontsize_de COMMAND fontsize_test Deutsch)
+FOREACH(test fontsize fontsize_de)
+    SET(FONT_TEST_HOME ${CMAKE_CURRENT_BINARY_DIR}/${test}-home)
+    # Qt splits the platform argument at each colon, so a Windows drive letter cannot be in it.
+    SET(FONT_TEST_ENV "QT_QPA_PLATFORM=offscreen:configfile=screen768.json;QT_FORCE_STDERR_LOGGING=1;LC_ALL=C.UTF-8;HOME=${FONT_TEST_HOME};XDG_CONFIG_HOME=${FONT_TEST_HOME}/.config;CFFIXED_USER_HOME=${FONT_TEST_HOME}")
+    IF(WIN32)
+        # Without a font folder, the offscreen platform on Windows draws every letter as a square box.
+        FILE(TO_CMAKE_PATH "$ENV{SystemRoot}/Fonts" FONT_TEST_FONTS)
+        LIST(APPEND FONT_TEST_ENV "QT_QPA_FONTDIR=${FONT_TEST_FONTS}")
+    ENDIF()
+    SET_TESTS_PROPERTIES(${test} PROPERTIES WORKING_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}/tests ENVIRONMENT "${FONT_TEST_ENV}")
+ENDFOREACH()
+
+ADD_EXECUTABLE(transfersmenu_test tests/transfersmenu_test.cpp ${DIALOG_TEST_SOURCES} ${OPT_SOURCES}
+    ${APP_HEADERS_MOC} ${APP_FORMS_HEADERS} ${APP_RESOURCES_RCC})
+TARGET_LINK_LIBRARIES(transfersmenu_test Qt6::Widgets Qt6::Network Httrack::httrack keepawake)
+IF(HTTRAQT_LOGIN_BROWSER_BUILT)
+    TARGET_LINK_LIBRARIES(transfersmenu_test Qt6::WebEngineWidgets)
+ENDIF()
+ADD_TEST(NAME transfersmenu COMMAND transfersmenu_test)
+SET(TRANSFERS_TEST_HOME ${CMAKE_CURRENT_BINARY_DIR}/transfersmenu-home)
+SET_TESTS_PROPERTIES(transfersmenu PROPERTIES ENVIRONMENT
+    "QT_QPA_PLATFORM=offscreen;HOME=${TRANSFERS_TEST_HOME};XDG_CONFIG_HOME=${TRANSFERS_TEST_HOME}/.config;CFFIXED_USER_HOME=${TRANSFERS_TEST_HOME}")
+
 IF(HTTRAQT_LOGIN_BROWSER_BUILT)
     ADD_EXECUTABLE(loginbrowser_test tests/loginbrowser_test.cpp
         ${CMAKE_CURRENT_SOURCE_DIR}/sources/main/browserlogin.cpp ${BROWSERLOGIN_MOC}
-        ${CMAKE_CURRENT_SOURCE_DIR}/sources/main/loginbundle.cpp)
+        ${CMAKE_CURRENT_SOURCE_DIR}/sources/main/loginbundle.cpp ${CMAKE_CURRENT_SOURCE_DIR}/sources/main/projectfiles.cpp)
     TARGET_LINK_LIBRARIES(loginbrowser_test Qt6::WebEngineWidgets Httrack::httrack)
     ADD_TEST(NAME loginbrowser COMMAND loginbrowser_test)
 
@@ -468,12 +510,26 @@ IF(HTTRAQT_LOGIN_BROWSER_BUILT)
     ENDIF()
 ENDIF()
 
+ADD_EXECUTABLE(endnotice_test tests/endnotice_test.cpp ${DIALOG_TEST_SOURCES} ${OPT_SOURCES}
+    ${APP_HEADERS_MOC} ${APP_FORMS_HEADERS} ${APP_RESOURCES_RCC})
+TARGET_LINK_LIBRARIES(endnotice_test Qt6::Widgets Qt6::Network Httrack::httrack keepawake)
+IF(HTTRAQT_LOGIN_BROWSER_BUILT)
+    TARGET_LINK_LIBRARIES(endnotice_test Qt6::WebEngineWidgets)
+ENDIF()
+FOREACH(saved off on)
+    ADD_TEST(NAME endnotice_${saved} COMMAND endnotice_test ${saved})
+    SET(END_TEST_HOME ${CMAKE_CURRENT_BINARY_DIR}/endnotice-${saved}-home)
+    SET_TESTS_PROPERTIES(endnotice_${saved} PROPERTIES ENVIRONMENT
+        "QT_QPA_PLATFORM=offscreen;HOME=${END_TEST_HOME};XDG_CONFIG_HOME=${END_TEST_HOME}/.config;CFFIXED_USER_HOME=${END_TEST_HOME}")
+ENDFOREACH()
+
 # Several targets list the same moc, uic and rcc outputs. Making them once, before any of those
 # targets, stops parallel builds racing to write one file, which Visual Studio reports as "Permission denied".
 ADD_CUSTOM_TARGET(httraqt_generated DEPENDS ${APP_HEADERS_MOC} ${APP_FORMS_HEADERS} ${APP_RESOURCES_RCC}
     ${ACCEPTDIALOG_MOC} ${TRANSFERDIALOG_MOC} ${LOGDIALOG_MOC} ${LINKDIALOG_MOC})
 SET(HTTRAQT_GENERATED_USERS ${CMAKE_PROJECT_NAME} translator_test acceptdialog_test transferrow_test
-    transferdialog_test logdialog_test linkdialog_test optionsdialog_test closewindow_test linkwizard_test)
+    transferdialog_test logdialog_test linkdialog_test optionsdialog_test closewindow_test linkwizard_test endpage_test transfersmenu_test
+    endnotice_test fontsize_test)
 IF(HTTRAQT_LOGIN_BROWSER_BUILT)
     LIST(APPEND HTTRAQT_GENERATED_USERS loginbrowser_test)
 ENDIF()

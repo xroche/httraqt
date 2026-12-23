@@ -169,15 +169,9 @@ QString OptionsTab::getAndTestUrlString(const QString st)
 
 void OptionsTab::translateTab()
 {
-    setMinimumSize(410, 250);
-
     // ajust size(hight) to content
     textEdit->setFixedHeight(textEdit->document()->size().height() + textEdit->contentsMargins().top() * 2);
 
-
-    if (parent->programStyleSheet.length() > 0) {
-        setStyleSheet(parent->programStyleSheet);
-    }
 
     QString tlist = translate(comb01);
     QStringList lCombo = tlist.split("\n");

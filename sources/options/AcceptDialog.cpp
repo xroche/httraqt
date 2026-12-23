@@ -12,6 +12,7 @@
 
 #include "../main/includes/translator.h"
 #include "includes/AcceptDialog.h"
+#include "../main/includes/fitscreen.h"
 #include "../main/includes/acceptrows.h"
 
 static int kindLabel(const char *kind)
@@ -80,6 +81,7 @@ AcceptDialog::AcceptDialog(QWidget *parent, const QMap<QString, QString> &values
     top->addWidget(buttons);
 
     showPresets();
+    fitWindow(this);
 }
 
 // Each row's tooltip names the browsers that send its text.

@@ -368,6 +368,7 @@ enum TR_CONSTS {
     _RELOGIN_ASK,
     _RULE_KEYWORDS,
     _LAUNCH_URL_REFUSED,
+    _FILE_NOT_SAVED,
     _TRANSFER_INFO,
     _FREEZE_WINDOW,
     _MORE_INFO,
@@ -398,6 +399,8 @@ enum TR_CONSTS {
     _LIVE_RULES,
     _LIVE_CAPS,
     _LIVE_RULES_BAD,
+    _END_NOTICE,
+    _SYSTEM_PROXY,
     _ENG_TEXT_END // the empty end marker
 };
 

@@ -24,6 +24,7 @@
 #include "includes/httraqt.h"
 #include "includes/AboutDialog.h"
 #include "includes/engineinfo.h"
+#include "includes/fitscreen.h"
 #include "version.h"
 
 
@@ -34,22 +35,16 @@ AboutDialog::AboutDialog(QWidget *parent, Qt::WindowFlags fl)
 
     this->parent = static_cast<HTTraQt*>(parent);
 
-    setStyleSheet(this->parent->programStyleSheet);
-
     translateDialog();
     connect(pushButton, SIGNAL(clicked()), this, SLOT(reject()));
     label_2->setPixmap(*(this->parent->mainpix));
 
-    adjustSize();
+    fitScrollArea(wrapInScrollArea(label));
 }
 
 
 void AboutDialog::translateDialog()
 {
-    if (parent->programStyleSheet.length() > 0) {
-        setStyleSheet(parent->programStyleSheet);
-    }
-
     pushButton->setText(translate(_CLOSE));
 
     QString str2 = translate(_NOTIFY);
