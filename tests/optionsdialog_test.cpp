@@ -255,7 +255,8 @@ static void projectNameCleaned(HTTraQt *app)
     expect(QDir().mkpath(base.path() + "/in/a~b/hts-cache"), "mkpath");
     tab->showProject("a~b");
     app->activatePage(2); // Next
-    expect(app->currentProject == "a~b" && !QDir(base.path() + "/in/a_b").exists(), "an existing project opens as itself",
+    expect(QFile::exists(base.path() + "/in/a~b/hts-cache/winprofile.ini") && !QDir(base.path() + "/in/a_b").exists(),
+           "an existing project opens as itself",
            app->currentProject);
 
     app->activatePage(1); // Back

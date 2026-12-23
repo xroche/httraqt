@@ -60,7 +60,10 @@ int main()
     expect(QDir().mkpath(base + "/a~ b /hts-cache") && QDir().mkpath(base + "/x/y/hts-cache"), "mkpath existing projects");
     expect(usableProjectName(base, "a~ b ") == "a~ b ", "an existing project keeps its name");
     expect(usableProjectName(base, "x/y") == "x_y", "a project in a subfolder is not kept");
+    expect(usableProjectName(base, "x\\y") == "x_y", "a project behind a backslash is not kept");
     expect(QDir().mkpath(base + "/x/hts-cache") && usableProjectName(base + "/x/y", "..").isEmpty(), "a parent project is not kept");
+    expect(usableProjectName(base + "/x", ".").isEmpty(), "the base project is not kept");
+    expect(usableProjectName(base, "\x01" "a\n") == "a", "control characters become spaces, then trimmed");
 
     expect(!projectFromPath(proj), "a folder that does not exist");
     expect(QDir().mkpath(proj + "/hts-cache"), "mkpath");
