@@ -68,6 +68,13 @@ int main(int argc, char *argv[])
     pick(app, "Deutsch");
     expectQt("Abbrechen", 1, "switch back to Deutsch");
 
+    for (auto &c : app->catalogs) {
+        c.engineFile = tmp.filePath("missing.txt");
+    }
+
+    app->getLangTable();
+    expectQt("Cancel", 0, "a failed engine load");
+
     delete app;
 
     if (failures == 0) {
