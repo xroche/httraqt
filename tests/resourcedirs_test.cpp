@@ -22,15 +22,27 @@ int main()
 {
     QTemporaryDir tmp;
     expect(tmp.isValid(), "temporary folder");
-    const QString contents = tmp.path() + "/HTTraQt.app/Contents";
-    const QString macos = contents + "/MacOS";
-    expect(QDir().mkpath(macos), "mkpath MacOS");
+#ifdef _WIN32
+    const QString appDir = tmp.path() + "/HTTraQt";
+    const QString packagedHelp = appDir + "/html";
+    const QString packagedLang = appDir + "/lang";
+#else
+    const QString appDir = tmp.path() + "/HTTraQt.app/Contents/MacOS";
+    const QString packagedHelp = appDir + "/../Resources/help";
+    const QString packagedLang = appDir + "/../Resources/engine-lang";
+#endif
 
-    const QStringList help = helpRoots(macos);
-    expect(help.indexOf(contents + "/MacOS/../Resources/help") == 0, "the bundle's help comes first");
+    const QStringList help = helpRoots(appDir);
+    expect(help.indexOf(packagedHelp) == 0, "the packaged help comes first");
+    const QStringList lang = langRoots(appDir);
+    expect(lang.indexOf(packagedLang) == 0, "the packaged catalogs come first");
 #ifdef HTTRAQT_ENGINE_HTMLDIR
     expect(help.indexOf(HTTRAQT_ENGINE_HTMLDIR) == 1, "then the engine's htmldir");
     expect(help.size() == 2, "no other help folder");
+#endif
+#ifdef HTTRAQT_ENGINE_LANGDIR
+    expect(lang.indexOf(HTTRAQT_ENGINE_LANGDIR) == 1, "then the engine's langdir");
+    expect(lang.size() == 2, "no other catalog folder");
 #endif
 
     const QString first = tmp.path() + "/first";

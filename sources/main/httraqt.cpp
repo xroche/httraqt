@@ -510,10 +510,6 @@ HTTraQt::HTTraQt(QWidget* parent, Qt::WindowFlags flags)
 
     currentAppDir = qApp->applicationDirPath();
 
-    if (currentAppDir.lastIndexOf("/build") > 0) { // build dir detection
-        currentAppDir.remove("/build");
-    }
-
     currentLang = "English";
 
     _singular = new QSharedMemory("HTTraQt", this);
@@ -548,6 +544,11 @@ HTTraQt::HTTraQt(QWidget* parent, Qt::WindowFlags flags)
 
     if (programStyleSheet.length() > 0) {
         setStyleSheet(programStyleSheet);
+    }
+
+    // Before the language check, whose message box blocks until it is closed.
+    if (!helpUrl(helpDirs, "index.html").isLocalFile()) {
+        qWarning("httraqt: no local help pages found");
     }
 
     if (readLangDir() == false) {
