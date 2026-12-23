@@ -312,6 +312,25 @@ jobs:
           ls "$inst/bin"
           cp -r "$HTTRACK/lang" "$inst/share/httrack/lang"
           cp -r "$HTTRACK/html" "$inst/share/doc/httrack/html"
+          # One folder per component, for the package's THIRD-PARTY-NOTICES.txt.
+          lic="$inst/share/licenses"
+          mkdir -p "$lic/httrack"
+          printf '%s\n' "libhttrack.dll: Copyright (C) 1998 Xavier Roche and other contributors" \
+              "License: GPL-3.0-or-later, see LICENSE.txt" "" \
+              "It contains coucal, under the license below, and minizip (Zlib license)." >"$lic/httrack/NOTICE.txt"
+          cp "$src/coucal/LICENSE" "$lic/httrack/coucal-LICENSE.txt"
+          cp "$HTTRACK/license-psl.txt" "$lic/httrack/"
+          for dll in "$inst"/bin/*.dll; do
+            name=$(basename "$dll")
+            test "$name" = libhttrack.dll && continue
+            hit=$(grep -H -i -x "[^/]*/bin/$name" "$src"/vcpkg_installed/vcpkg/info/*.list | head -1) ||
+              { echo "::error::no vcpkg port installs $name"; exit 1; }
+            port=$(basename "${hit%%:*}"); port=${port%%_*}
+            triplet=${hit#*:}; triplet=${triplet%%/*}
+            mkdir -p "$lic/$port"
+            cp "$src/vcpkg_installed/$triplet/share/$port/copyright" "$lic/$port/"
+          done
+          ls "$lic"
           echo "$inst\\bin" >> "$GITHUB_PATH"
 
       - uses: jurplel/install-qt-action@v4

@@ -3,7 +3,7 @@
 #
 # Stage a self-contained HTTraQt folder in <build dir>\HTTraQt, then pack it as a zip and an Inno Setup installer.
 # Usage: make-package.ps1 <build dir> <libhttrack prefix>
-# windeployqt must be in PATH, and Inno Setup 6 installed.
+# windeployqt and Python 3 must be in PATH, and Inno Setup 6 installed. The notices fetch license texts from spdx.org's GitHub.
 param(
     [Parameter(Mandatory)][string]$Build,
     [Parameter(Mandatory)][string]$HttrackPrefix
@@ -34,6 +34,10 @@ if ($LASTEXITCODE -ne 0) { throw "windeployqt failed" }
 Copy-Item -Recurse "$HttrackPrefix\share\doc\httrack\html" "$stage\html"
 Copy-Item -Recurse "$HttrackPrefix\share\httrack\lang" "$stage\lang"
 Copy-Item "$src\LICENSE" "$stage\LICENSE.txt"
+$qtSbom = Join-Path (Split-Path (Split-Path (Get-Command windeployqt).Source)) "sbom"
+& python "$src\distribution\third-party-notices.py" --licenses "$HttrackPrefix\share\licenses" --qt-sbom $qtSbom `
+    --extra chromium --extra mesa --extra msvc --spdx-cache "$Build\spdx" -o "$stage\THIRD-PARTY-NOTICES.txt"
+if ($LASTEXITCODE -ne 0) { throw "third-party-notices.py failed" }
 
 # Every DLL a packaged file imports must be in the package or be part of Windows.
 $system = "$env:SystemRoot\System32"
@@ -59,7 +63,7 @@ if ($unresolved) { throw "imports found neither in the package nor in Windows:`n
 if ($exeDeps -notcontains "libhttrack.dll") { throw "dumpbin found no libhttrack.dll import in httraqt.exe" }
 
 # No import table names these files.
-$need = @("html\index.html", "lang\English.txt", "platforms\qwindows.dll")
+$need = @("html\index.html", "lang\English.txt", "platforms\qwindows.dll", "THIRD-PARTY-NOTICES.txt")
 if ($exeDeps -contains "Qt6WebEngineWidgets.dll") { $need += "QtWebEngineProcess.exe" }
 foreach ($n in $need) {
     if (-not (Test-Path (Join-Path $stage $n))) { throw "the package has no $n" }
