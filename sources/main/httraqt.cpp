@@ -1347,13 +1347,7 @@ void HTTraQt::openTreeItem(const QModelIndex &index)
 
 QString HTTraQt::profileCategory(const QString &dir)
 {
-    QString name = dir + "/hts-cache/winprofile.ini";
-
-    if (!QFile::exists(name)) {
-        name = dir + "/linprofile.ini";
-    }
-
-    QString category = QSettings(name, WIniFormat).value("Category").toString();
+    QString category = QSettings(projectProfile(dir), WIniFormat).value("Category").toString();
     profile_decode(category);
     return category;
 }
@@ -1525,21 +1519,7 @@ void HTTraQt::createStatusBar()
 
 void HTTraQt::getOptions()
 {
-    currentOptionsFile = "";
-
-    if (currentProject.length() > 0) {
-        QString linname, winname;
-        linname = currentWorkDir + "/" + currentProject + "/linprofile.ini";
-        winname = currentWorkDir + "/" + currentProject + "/hts-cache/winprofile.ini";
-
-        if (QFile::exists(linname) == true) {
-            currentOptionsFile = linname;
-        }
-
-        if (QFile::exists(winname) == true) {
-            currentOptionsFile = winname;
-        }
-    }
+    currentOptionsFile = projectProfile(currentProjectDir());
 
     if (currentOptionsFile.length() > 0) {
         readSettings(false); // project
@@ -1659,15 +1639,7 @@ void HTTraQt::readSettings(bool global)
             currentWorkDir = g.value(QString("WorkDir"), QString(QDir::homePath() + "/My Web Sites")).toString();
         }
     } else {
-        fname = currentWorkDir + "/" + currentProject + "/linprofile.ini";
-
-        if (QFile::exists(fname) == false) { // exists
-            fname = currentWorkDir + "/" + currentProject + "/hts-cache/winprofile.ini";
-
-            if (QFile::exists(fname) == false) { // exists
-                fname = "";
-            }
-        }
+        fname = projectProfile(currentProjectDir());
     }
 
     if (fname.length() == 0) { // file not found, global settings

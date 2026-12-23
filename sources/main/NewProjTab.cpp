@@ -112,6 +112,7 @@ bool NewProjTab::testIt()
     }
 
     parent->getOptions();
+    parent->SetProfile("Category", comboProjCat->currentText());
 
     parent->writeSettings(false);
     parent->rememberProject();
@@ -126,7 +127,7 @@ void NewProjTab::rebuildDirList()
 {
     currentsubdirs.clear();
     comboProjName->clear();
-    const QString category = comboProjCat->currentText();
+    const QString selected = comboProjCat->currentText();
     comboProjCat->clear();
 
     QFileInfoList finfolist;
@@ -141,15 +142,15 @@ void NewProjTab::rebuildDirList()
         if (QFile::exists(parent->currentWorkDir + "/" + tmpNm + "/linprofile.ini") == true ||
                 QFile::exists(parent->currentWorkDir + "/" + tmpNm + "/hts-cache/winprofile.ini") == true ) {
             currentsubdirs << tmpNm;
-            const QString c = HTTraQt::profileCategory(parent->currentWorkDir + "/" + tmpNm);
+            const QString found = HTTraQt::profileCategory(parent->currentWorkDir + "/" + tmpNm);
 
-            if (!c.isEmpty() && comboProjCat->findText(c) < 0) {
-                comboProjCat->addItem(c);
+            if (!found.isEmpty() && comboProjCat->findText(found) < 0) {
+                comboProjCat->addItem(found);
             }
         }
     }
 
-    comboProjCat->setCurrentText(category);
+    comboProjCat->setCurrentText(selected);
 
     if (editedName.size() > 0) {
         if (currentsubdirs.indexOf(editedName) == -1) {
@@ -213,7 +214,7 @@ void NewProjTab::workDirChanged()
     QString dr = editBasePath->text();
     QDir d(dr);
 
-    if (d.exists() == false) {
+    if (dr.isEmpty() || d.exists() == false) {
         return;
     }
 
@@ -360,8 +361,9 @@ void NewProjTab::changeProjname(QString stl)      //kompletter name
             //      parent->m_todo = 0;
         } else {
             parent->GetProfile("CurrentUrl", st);
-            parent->GetProfile("Category", stl);
-            comboProjCat->setCurrentText(stl);
+            QString category;
+            parent->GetProfile("Category", category);
+            comboProjCat->setCurrentText(category);
             label03->setText(st);
             label01->setText(translate(_PROJNAME));
         }

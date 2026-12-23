@@ -76,18 +76,22 @@ static bool touch(const QString &path)
     return f.open(QIODevice::WriteOnly);
 }
 
+// QTextBrowser::setSource takes a QUrl, so as a URL handler it records what the desktop would open.
+// It turns file:///tmp/x into file://tmp/x, so only the end of the path is compared.
+static bool opens(const QTextBrowser &opened, const QTemporaryDir &base, const QString &file)
+{
+    return opened.source().toString().endsWith(QFileInfo(base.path()).fileName() + "/" + file);
+}
+
 // Does a double-click in the tree open a .whtt as a project and any other file on the desktop?
 static void treeDoubleClick(HTTraQt *app)
 {
     QTemporaryDir base;
     const QString notes = base.path() + "/notes.txt";
-    const QString whtt = base.path() + "/site.whtt";
+    const QString whtt = base.path() + "/site.WHTT";
     expect(QDir().mkpath(base.path() + "/site/hts-cache") && touch(notes) && touch(whtt), "tree files", base.path());
 
-    // QTextBrowser::setSource is a slot taking a QUrl, so it records what the desktop would open.
-    // It turns file:///tmp/x into file://tmp/x, so only the end of the path is compared.
     QTextBrowser opened;
-    const QString notesEnd = QFileInfo(base.path()).fileName() + "/notes.txt";
     QDesktopServices::setUrlHandler("file", &opened, "setSource");
     app->activatePage(0);
 
@@ -95,44 +99,70 @@ static void treeDoubleClick(HTTraQt *app)
     expect(opened.source().isEmpty() && app->currentTab == 0, "a folder opens nothing", opened.source().toString());
 
     emit app->dirView->doubleClicked(app->dModel.index(notes));
-    expect(opened.source().toString().endsWith(notesEnd), "a file opens on the desktop", opened.source().toString());
+    expect(opens(opened, base, "notes.txt"), "a file opens on the desktop", opened.source().toString());
     expect(app->currentTab == 0, "a file keeps the page", QString::number(app->currentTab));
 
     emit app->dirView->doubleClicked(app->dModel.index(whtt));
-    expect(app->currentTab == 2 && app->currentProject == "site", "a .whtt opens its project",
+    expect(app->currentTab == 2 && app->currentProject == "site", "a .WHTT opens its project",
            QString::number(app->currentTab) + " " + app->currentProject);
-    expect(opened.source().toString().endsWith(notesEnd), "a .whtt is not sent to the desktop", opened.source().toString());
-
-    app->activatePage(5);
-    app->browseAct->trigger();
-    const QString siteEnd = QFileInfo(base.path()).fileName() + "/site";
-    expect(opened.source().toString().endsWith(siteEnd), "Browse with no index opens the project folder", opened.source().toString());
+    expect(opens(opened, base, "notes.txt"), "a .whtt is not sent to the desktop", opened.source().toString());
 
     QDesktopServices::unsetUrlHandler("file");
     app->activatePage(0);
 }
 
-// Does the project page list the saved categories, show the open project's, and save a typed one?
-static void projectCategory(HTTraQt *app)
+// Does Browse after a mirror open the project's index, or its folder when it has none?
+static void browseProject(HTTraQt *app)
 {
     QTemporaryDir base;
-    const QString cats[] = {"Art & Café 100%", "News", "News"};
-    const QString names[] = {"a", "b", "c"};
-
+    expect(QDir().mkpath(base.path() + "/site/hts-cache"), "project folder", base.path());
+    QTextBrowser opened;
+    QDesktopServices::setUrlHandler("file", &opened, "setSource");
     app->currentWorkDir = base.path();
+    app->currentProject = "site";
+    app->activatePage(5);
 
-    for (int i = 0; i < 3; i++) {
+    app->browseAct->trigger();
+    expect(opens(opened, base, "site"), "Browse with no index opens the project folder", opened.source().toString());
+
+    expect(touch(base.path() + "/site/index.html"), "index", base.path());
+    app->browseAct->trigger();
+    expect(opens(opened, base, "site/index.html"), "Browse opens the project index", opened.source().toString());
+
+    QDesktopServices::unsetUrlHandler("file");
+    app->currentProject = "";
+    app->activatePage(0);
+}
+
+// Writes one project per name into @p base, each with its category.
+static void writeProjects(HTTraQt *app, const QString &base, const QStringList &names, const QStringList &categories)
+{
+    app->currentWorkDir = base;
+
+    for (int i = 0; i < names.size(); i++) {
         app->currentProject = names[i];
         app->initOptions();
-        app->SetProfile("Category", cats[i]);
+        app->SetProfile("Category", categories[i]);
         app->writeSettings(false);
     }
 
     app->currentProject = "";
-    app->currentWorkDir = QDir::homePath();
-    app->activatePage(0);
+}
+
+// Does the project page list the saved categories, show the open project's, and save a typed one?
+static void projectCategory(HTTraQt *app)
+{
+    QTemporaryDir base, other;
+    writeProjects(app, base.path(), {"a", "b", "c"}, {"Art & Café 100%", "News", "News"});
+    writeProjects(app, other.path(), {"z"}, {"Zed"});
+
+    app->currentWorkDir = QDir::homePath(); // so typing a base path below changes the work folder
+    app->activatePage(1);
     NewProjTab *tab = static_cast<NewProjTab *>(app->widgets[1]);
     QComboBox *combo = tab->comboProjCat;
+
+    tab->editBasePath->setText(other.path());
+    expect(combo->count() == 1 && combo->itemText(0) == "Zed", "only this folder's categories", QString::number(combo->count()));
     tab->editBasePath->setText(base.path());
     expect(app->currentWorkDir == base.path(), "a typed base path is the work folder", app->currentWorkDir);
     expect(combo->isEnabled() && combo->count() == 2 && combo->findText("Art & Café 100%") >= 0 && combo->findText("News") >= 0,
@@ -142,9 +172,19 @@ static void projectCategory(HTTraQt *app)
     expect(combo->currentText() == "Art & Café 100%", "the project's category is shown", combo->currentText());
 
     combo->setCurrentText("Travel");
+    app->activatePage(2);
+    expect(HTTraQt::profileCategory(base.path() + "/a") == "Travel", "Next saves a typed category",
+           HTTraQt::profileCategory(base.path() + "/a"));
+    app->activatePage(1);
+    expect(combo->currentText() == "Travel", "Back keeps a typed category", combo->currentText());
+    tab->selectProj("b");
+    expect(combo->currentText() == "News", "another project shows its own category", combo->currentText());
+    tab->selectProj("a");
+
+    combo->setCurrentText("Hike");
     app->getMainOptionsFromGUI();
     app->writeSettings(false);
-    expect(HTTraQt::profileCategory(base.path() + "/a") == "Travel", "a typed category is saved",
+    expect(HTTraQt::profileCategory(base.path() + "/a") == "Hike", "starting the mirror saves the category",
            HTTraQt::profileCategory(base.path() + "/a"));
 
     app->currentProject = "";
@@ -209,6 +249,7 @@ int main(int argc, char *argv[])
     expect(open && open->shortcut() == QKeySequence("Ctrl+O"), "Open shortcut", open ? open->shortcut().toString() : "no action");
 
     treeDoubleClick(app);
+    browseProject(app);
     projectCategory(app);
     openFromPath(app);
 

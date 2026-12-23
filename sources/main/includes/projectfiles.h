@@ -21,6 +21,10 @@ struct ProjectRef {
 /// or the winprofile.ini or linprofile.ini inside one. Only a folder path must exist.
 std::optional<ProjectRef> projectFromPath(const QString &path);
 
+/// Returns the profile the project folder @p dir uses: hts-cache/winprofile.ini, which saving writes,
+/// else linprofile.ini from HTTraQt 1.4, else "" if it has neither.
+QString projectProfile(const QString &dir);
+
 /// Does @p project's folder hold a real hts-cache folder or linprofile.ini file, not a link to one?
 bool isProjectDir(const ProjectRef &project);
 
