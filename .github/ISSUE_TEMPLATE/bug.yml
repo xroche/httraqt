@@ -43,5 +43,5 @@ body:
     id: log
     attributes:
       label: Log
-      description: The end of hts-log.txt in the project folder, if it helps.
+      description: Paste the end of the project's hts-log.txt.
       render: text

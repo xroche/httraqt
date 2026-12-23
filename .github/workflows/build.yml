@@ -498,7 +498,7 @@ jobs:
             ${{ runner.temp }}/bld/HTTraQt-*-windows-x64-setup.exe
           if-no-files-found: error
 
-  # The one required check, so renaming a matrix leg cannot drop a required check.
+  # Require only this job, so a renamed matrix leg stays required.
   gate:
     name: ci gate
     if: always()

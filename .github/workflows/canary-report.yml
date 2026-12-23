@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
-# A red daily build is seen by nobody, so this files an issue and closes it on the next green run.
+# Nobody sees a red daily build, so file an issue and close it on the next green run.
 name: Canary report
 
 on:
@@ -20,6 +20,7 @@ jobs:
     # A green dispatch may close the issue, because that is how a fix gets confirmed.
     if: >-
       github.repository == 'xroche/httraqt' &&
+      github.event.workflow_run.head_branch == 'master' &&
       (github.event.workflow_run.event == 'schedule' ||
        github.event.workflow_run.event == 'workflow_dispatch')
     runs-on: ubuntu-24.04
@@ -40,7 +41,7 @@ jobs:
           gh label create "$LABEL" --color fbca04 \
             --description "The daily build is failing" || true
 
-          # Search by label, because the search index lags a new issue.
+          # Use the label, as search lags new issues.
           open=$(gh issue list --state open --label "$LABEL" --limit 1 \
             --json number --jq '.[0].number // empty')
 
@@ -55,11 +56,11 @@ jobs:
 
           # A whole-run cancel is not a red. A cancelled leg inside a failed run still reports.
           case "$RESULT" in
-          cancelled | skipped) echo "ended as $RESULT, nothing to report"; exit 0 ;;
+          cancelled) echo "the whole run was cancelled, nothing to report"; exit 0 ;;
           esac
 
           legs=$(gh run view "$RUN_ID" --json jobs \
-            --jq '.jobs[] | select(.conclusion != "success" and .conclusion != "skipped") | "- " + .name + " (" + .conclusion + ")"')
+            --jq '.jobs[] | select(.conclusion != "success") | "- " + .name + " (" + .conclusion + ")"')
           {
             echo "The scheduled \`$WF\` run ended as \`$RESULT\`: [the run]($RUN_URL)."
             if [ -n "$legs" ]; then
@@ -68,7 +69,7 @@ jobs:
               echo "$legs"
             fi
             echo
-            echo "A macOS leg cancelled after hours in the queue is a runner problem: re-run it."
+            echo "Re-run a macOS leg cancelled after hours in the queue."
             echo "This issue closes itself on the next green run."
           } >"$RUNNER_TEMP/body.md"
 
