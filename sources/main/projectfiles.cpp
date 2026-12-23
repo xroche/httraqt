@@ -184,6 +184,11 @@ bool removeProject(const ProjectRef &project, QString *failed)
     return removeEntry(dir, failed);
 }
 
+QString projectArgument(const QStringList &args)
+{
+    return args.size() > 1 ? args.at(1) : QString();
+}
+
 QStringList addRecentProject(QStringList recent, const QString &whtt, int max)
 {
     recent.removeAll(whtt);

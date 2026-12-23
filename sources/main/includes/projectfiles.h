@@ -48,6 +48,9 @@ bool writeProjectFile(const ProjectRef &project);
 /// Returns false and sets @p failed to the first path that could not be removed.
 bool removeProject(const ProjectRef &project, QString *failed);
 
+/// Returns the project path in the command line @p args, the first argument after the program, or "".
+QString projectArgument(const QStringList &args);
+
 /// Returns @p recent with @p whtt moved to the front, cut to @p max entries.
 QStringList addRecentProject(QStringList recent, const QString &whtt, int max);
 

@@ -395,6 +395,9 @@ void HTTraQt::launch()
 
     prepareCookiesJar();
     cmdOpt = cmdArgumentsOptions(m_todo);
+#ifdef HTTRACK_VERSION_NUMBER
+    liveApplied = liveOptionArgs();
+#endif
 
     writeSettings(false);
 
@@ -2258,15 +2261,39 @@ void HTTraQt::gOptions(bool dialog)
         return;
     }
 
-    OptionsDialog *oDia;
+    OptionsDialog *oDia = nullptr;
+    QString rulesBefore, rules;
+    GetProfile("WildCardFilters", rulesBefore);
+    bool accepted = true;
 
     if (dialog == true) {
         oDia = new OptionsDialog(this);
-        oDia->exec();
+        accepted = oDia->exec() == QDialog::Accepted;
     }
 
-    if (global_opt != NULL) {
-        getOptStruct(global_opt);
+    if (global_opt != NULL && accepted) {
+        const LiveReport live = applyLiveOptions(global_opt);
+        GetProfile("WildCardFilters", rules);
+
+        if (!sendChangedRules(global_opt, rulesBefore, rules)) {
+            SetProfile("WildCardFilters", rulesBefore); // the profile must not show rules the mirror lacks
+            MessageBox::exec(this, translate(_ERR), translate(_LIVE_RULES_BAD), QMessageBox::Warning);
+        }
+
+        QStringList report;
+
+        if (!live.refused.isEmpty()) {
+            report << translate(_LIVE_REFUSED) + "\n    " + live.refused.join("\n    ");
+        }
+
+        if (!live.lowered.isEmpty()) {
+            report << translate(_LIVE_LOWERED) + "\n    " + live.lowered.join("\n    ") + "\n"
+                   + translate(_LIVE_CAPS).arg(global_opt->maxsoc).arg(global_opt->maxrate).arg(global_opt->maxconn);
+        }
+
+        if (!report.isEmpty()) {
+            MessageBox::exec(this, translate(_WARNING), report.join("\n\n"), QMessageBox::Warning);
+        }
     }
 
     if (dialog == true) {

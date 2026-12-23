@@ -159,6 +159,10 @@ int main()
     }
     expect(recent == QStringList({"e", "d", "c", "a"}), "the oldest drops past the maximum");
 
+    expect(projectArgument({}).isEmpty() && projectArgument({"httraqt"}).isEmpty(), "no project argument");
+    expect(projectArgument({"httraqt", "a.whtt"}) == "a.whtt", "one project argument");
+    expect(projectArgument({"httraqt", "a.whtt", "b.whtt"}) == "a.whtt", "only the first argument is the project");
+
     if (failures == 0) {
         std::printf("PASS\n");
     }

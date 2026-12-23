@@ -393,6 +393,11 @@ enum TR_CONSTS {
     _LINK_IGNORE_BELOW,
     _LINK_MIRROR_BELOW,
     _LINK_IGNORE_ALL,
+    _LIVE_REFUSED,
+    _LIVE_LOWERED,
+    _LIVE_RULES,
+    _LIVE_CAPS,
+    _LIVE_RULES_BAD,
     _ENG_TEXT_END // the empty end marker
 };
 

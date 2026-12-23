@@ -6,13 +6,16 @@
 #include <QCheckBox>
 #include <QComboBox>
 #include <QDesktopServices>
+#include <QDialog>
 #include <QDir>
 #include <QDropEvent>
 #include <QKeyEvent>
 #include <QLineEdit>
 #include <QMimeData>
 #include <QFileInfo>
+#include <QLabel>
 #include <QSettings>
+#include <QTimer>
 #include <QTemporaryDir>
 #include <QPushButton>
 #include <QTextBrowser>
@@ -96,10 +99,10 @@ static void openFromPath(HTTraQt *app)
     expect(!recent.isEmpty() && recent.first() == whtt, "first recent project", recent.join(" "));
 }
 
-static bool touch(const QString &path)
+static bool writeText(const QString &path, const QByteArray &text = {})
 {
     QFile f(path);
-    return f.open(QIODevice::WriteOnly);
+    return f.open(QIODevice::WriteOnly) && f.write(text) == text.size();
 }
 
 // As the file URL handler, a QTextBrowser records what the desktop would open.
@@ -114,11 +117,19 @@ static void treeDoubleClick(HTTraQt *app)
     QTemporaryDir base;
     const QString notes = base.path() + "/notes.txt";
     const QString whtt = base.path() + "/site.WHTT";
-    expect(QDir().mkpath(base.path() + "/site/hts-cache") && touch(notes) && touch(whtt), "tree files", base.path());
+    expect(QDir().mkpath(base.path() + "/site/hts-cache") && writeText(notes) && writeText(whtt), "tree files", base.path());
 
     QTextBrowser desktop;
     QDesktopServices::setUrlHandler("file", &desktop, "setSource");
     app->activatePage(0); // the start page
+    QTimer noModal; // a wrongly opened file shows a modal box, which would hang the test
+    QObject::connect(&noModal, &QTimer::timeout, [] {
+        if (QDialog *box = qobject_cast<QDialog *>(QApplication::activeModalWidget())) {
+            expect(false, "no modal box from a double-click", box->windowTitle());
+            box->done(0);
+        }
+    });
+    noModal.start(100);
 
     emit app->dirView->doubleClicked(app->dModel.index(base.path() + "/site"));
     expect(desktop.source().isEmpty() && app->currentTab == 0, "a folder opens nothing", desktop.source().toString());
@@ -149,11 +160,26 @@ static void browseProject(HTTraQt *app)
     app->browseAct->trigger();
     expect(opens(desktop, site), "Browse with no index opens the project folder", desktop.source().toString());
 
-    expect(touch(site + "/index.html"), "index", base.path());
+    expect(writeText(site + "/index.html"), "index", base.path());
     app->browseAct->trigger();
     expect(opens(desktop, site + "/index.html"), "Browse opens the project index", desktop.source().toString());
 
     QDesktopServices::unsetUrlHandler("file");
+}
+
+// Returns the raw value of @p key in a project's winprofile.ini, or "(none)", read without the product's parser.
+static QString saved(const QTemporaryDir &base, const QString &project, const QString &key = "Category")
+{
+    QFile f(base.path() + "/" + project + "/hts-cache/winprofile.ini");
+    const QString text = f.open(QIODevice::ReadOnly | QIODevice::Text) ? QString::fromUtf8(f.readAll()) : QString();
+
+    for (const QString &line : text.split('\n')) {
+        if (line.startsWith(key + "=")) {
+            return line.mid(key.size() + 1);
+        }
+    }
+
+    return "(none)";
 }
 
 static void writeProjects(HTTraQt *app, const QString &base, const QList<QPair<QString, QString>> &projectCategories)
@@ -183,11 +209,10 @@ static void type(QLineEdit *edit, const QString &text)
 static void projectCategory(HTTraQt *app)
 {
     QTemporaryDir base, other;
-    writeProjects(app, base.path(), {{"a", "Art & Café 100%"}, {"b", "News"}, {"c", "News"}});
-    writeProjects(app, other.path(), {{"a", "Zed"}});
-    const auto saved = [](const QTemporaryDir &dir, const QString &project) {
-        return HTTraQt::profileCategory(dir.path() + "/" + project);
-    };
+    writeProjects(app, base.path(), {{"a", "Art & Café 100%"}, {"b", "News"}, {"c", "News"}, {"nocat", ""}});
+    // Hand-written, so a Next that saves nothing leaves out the Near key.
+    expect(QDir().mkpath(other.path() + "/a/hts-cache") && writeText(other.path() + "/a/hts-cache/winprofile.ini", "Category=Zed\n"),
+           "other/a profile", other.path());
 
     app->currentWorkDir = QDir::homePath(); // so typing a base path below changes the work folder
     app->activatePage(1); // the project page
@@ -198,8 +223,12 @@ static void projectCategory(HTTraQt *app)
     expect(combo->count() == 1 && combo->itemText(0) == "Zed", "only this folder's categories", QString::number(combo->count()));
     tab->editBasePath->setText(base.path());
     expect(app->currentWorkDir == base.path(), "a typed base path is the work folder", app->currentWorkDir);
+    tab->editBasePath->setText("");
+    tab->editBasePath->setText(base.path() + "/missing");
+    expect(app->currentWorkDir == base.path(), "an empty or missing base path keeps the work folder", app->currentWorkDir);
+    tab->editBasePath->setText(base.path());
     expect(combo->isEnabled() && combo->count() == 2 && combo->findText("Art & Café 100%") >= 0 && combo->findText("News") >= 0,
-           "categories listed once each", QString::number(combo->count()));
+           "categories listed once each, and no blank one", QString::number(combo->count()));
 
     tab->selectProj("a");
     expect(combo->currentText() == "Art & Café 100%", "the project's category is shown", combo->currentText());
@@ -222,8 +251,8 @@ static void projectCategory(HTTraQt *app)
     tab->selectProj("a");
     tab->editBasePath->setText(other.path()); // lists other/a, while the box still shows base/a's category
     app->activatePage(2); // Next
-    expect(saved(other, "a") == "Zed" && combo->currentText() == "Zed", "Next keeps a category the user did not change",
-           saved(other, "a") + " / " + combo->currentText());
+    expect(saved(other, "a") == "Zed" && saved(other, "a", "Near") == "1" && combo->currentText() == "Zed",
+           "Next keeps a category the user did not change", saved(other, "a") + " / " + combo->currentText());
 
     app->currentProject = "";
     app->activatePage(0); // the start page
@@ -264,6 +293,48 @@ static void projectNameCleaned(HTTraQt *app)
     app->activatePage(0); // the start page
 }
 
+// Does the category box keep what the user picked or typed?
+static void chosenCategory(HTTraQt *app)
+{
+    QTemporaryDir base, other;
+    writeProjects(app, base.path(), {{"a", "News"}, {"b", "Sport"}});
+    app->currentProject = "a";
+    app->activatePage(1); // the project page
+    NewProjTab *tab = static_cast<NewProjTab *>(app->widgets[1]);
+    QComboBox *combo = tab->comboProjCat;
+
+    QKeyEvent down(QEvent::KeyPress, Qt::Key_Down, Qt::NoModifier);
+    QCoreApplication::sendEvent(combo, &down);
+    app->activatePage(2); // Next
+    expect(saved(base, "a") == "Sport", "Next saves a category picked from the list", saved(base, "a"));
+
+    app->activatePage(1); // Back
+    type(combo->lineEdit(), "Unsaved");
+    tab->editBasePath->setText(other.path());
+    expect(combo->currentText() == "Unsaved", "a new base path keeps a typed category", combo->currentText());
+
+    app->currentProject = "";
+    app->activatePage(0); // the start page
+}
+
+// Does a project holding both profiles load hts-cache/winprofile.ini, which saving writes?
+static void winprofileFirst(HTTraQt *app)
+{
+    QTemporaryDir base;
+    const QString dir = base.path() + "/both";
+    expect(QDir().mkpath(dir + "/hts-cache") && writeText(dir + "/hts-cache/winprofile.ini", "Category=Win\n")
+           && writeText(dir + "/linprofile.ini", "Category=Lin\n"), "both profiles", dir);
+    app->currentWorkDir = base.path();
+    app->currentProject = "both";
+
+    app->getOptions();
+    QString category;
+    app->GetProfile("Category", category);
+    expect(category == "Win", "winprofile.ini beats linprofile.ini", category);
+
+    app->currentProject = "";
+}
+
 int main(int argc, char *argv[])
 {
     QApplication qapp(argc, argv);
@@ -300,6 +371,7 @@ int main(int argc, char *argv[])
         OptionsDialog d(app);
         d.findChild<QTextEdit *>("scanList")->setPlainText(saved);
         d.findChild<QPushButton *>("buttonOk")->click();
+        expect(d.result() == QDialog::Accepted, "OK accepts, so a running mirror gets the change");
     }
     {
         OptionsDialog d(app);
@@ -325,8 +397,23 @@ int main(int argc, char *argv[])
     browseProject(app);
     projectCategory(app);
     projectNameCleaned(app);
+    chosenCategory(app);
+    winprofileFirst(app);
     dropOnProjectPage(app);
     openFromPath(app);
+
+    {
+        OptionsDialog d(app);
+        expect(d.findChild<QLabel *>("labelExt")->text() != cTranslator::translate(_LIVE_RULES), "with no mirror, the rules tip is the usual one");
+    }
+
+#ifdef HTTRACK_VERSION_NUMBER
+    {
+        app->global_opt = hts_create_opt(); // as during a mirror
+        OptionsDialog d(app);
+        expect(d.findChild<QLabel *>("labelExt")->text() == cTranslator::translate(_LIVE_RULES), "the rules tip says they apply now");
+    }
+#endif
 
     // Never delete app: its destructor asks "really quit?" in a modal box.
     std::printf("%s\n", failures == 0 ? "PASS" : "FAILED");
