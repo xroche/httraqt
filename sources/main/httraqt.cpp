@@ -735,6 +735,10 @@ void HTTraQt::threadFinished(void)
 
     delete mth;
     mth = NULL;
+
+    if (quitConfirmed) {
+        qApp->quit();
+    }
 }
 
 
@@ -1720,8 +1724,6 @@ HTTraQt::~HTTraQt()
     if(_singular->isAttached()) {
         _singular->detach();
     }
-
-    quit();
 }
 
 
@@ -2018,15 +2020,22 @@ void HTTraQt::translateActions()
 
 void HTTraQt::quit()
 {
-    int ans;
+    if (!quitConfirmed) {
+        // A tray Exit can confirm while this box is open, and must not press Stop twice.
+        if (MessageBox::exec(this, translate(_QUIT), translate(_REALLYQUIT), QMessageBox::Question) == QMessageBox::No
+                || quitConfirmed) {
+            return;
+        }
 
-    ans = MessageBox::exec(this, translate(_QUIT), translate(_REALLYQUIT), QMessageBox::Question);
-
-    if (ans == QMessageBox::No) {
-        return;
+        writeGUISettings();
+        quitConfirmed = true;
     }
 
-    writeGUISettings();
+    // The engine must end the mirror itself, so that the next run can continue it.
+    if (mth != NULL) {
+        onStopAll();
+        return;
+    }
 
     qApp->quit();
 }
@@ -2034,21 +2043,14 @@ void HTTraQt::quit()
 
 void HTTraQt::closeEvent(QCloseEvent* ce)
 {
-    int ans;
-
-    ans = MessageBox::exec(this, translate(_QUIT), translate(_REALLYQUIT), QMessageBox::Question);
-
-    if (ans == QMessageBox::No) {
-        ce->ignore();
+    // Qt 6 sends this event again from qApp->quit().
+    if (quitConfirmed && mth == NULL) {
+        ce->accept();
         return;
     }
 
-    writeGUISettings();
-
-    //     ce->accept();
-
-    qApp->quit();
-    //     return;
+    ce->ignore();
+    quit();
 }
 
 
