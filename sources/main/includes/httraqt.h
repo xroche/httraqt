@@ -198,6 +198,8 @@ class HTTraQt: public QMainWindow, public Ui::MainWindow, public cTranslator, pu
         void processFinished(int exitCode, QProcess::ExitStatus exitStatus);
         //         void resizeTabs(QResizeEvent* re);
         void refreshDirModel();
+        void viewLog();
+        void viewErrorLog();
 
     protected:
         void closeEvent(QCloseEvent *event);
@@ -224,8 +226,6 @@ class HTTraQt: public QMainWindow, public Ui::MainWindow, public cTranslator, pu
         void selectFontSize(QAction* mnu);
         void modifyOptions();
         void setOptions();
-        void viewLog();
-        void viewErrorLog();
         void viewTransfers();
         void hideWindow();
         void restoreWindow();
@@ -309,7 +309,6 @@ class HTTraQt: public QMainWindow, public Ui::MainWindow, public cTranslator, pu
         QSharedMemory *_singular;
         QString filename;
 
-        MyThread* mth;
         QString agumentsLine;
         QStringList lastDirs;
         QVector<QAction*> actLangSelect;
@@ -324,6 +323,7 @@ class HTTraQt: public QMainWindow, public Ui::MainWindow, public cTranslator, pu
         QMenu* trayIconMenu = nullptr;
 
     public:
+        MyThread* mth;
         QStringList lst;
         char* argv[256];
         short argc;
