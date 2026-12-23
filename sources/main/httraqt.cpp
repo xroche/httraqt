@@ -1064,8 +1064,8 @@ void HTTraQt::createActions()
     viewErrLogAct->setStatusTip(translate(_VIEWERRLOG));
     connect(viewErrLogAct, SIGNAL(triggered()), this, SLOT(viewErrorLog()));
 
-    //     viewTransferAct->setStatusTip(translate(_VIEWFILETRANSFERS));
-    //     connect(viewTransferAct, SIGNAL(triggered()), this, SLOT(viewTransfers()));
+    viewTransferAct->setStatusTip(translate(_VIEWFILETRANSFERS));
+    connect(viewTransferAct, SIGNAL(triggered()), this, SLOT(viewTransfers()));
 
     //     hideAct->setShortcut ( tr ( "Ctrl+H" ) );
     hideAct->setStatusTip(translate(_HIDE));
@@ -1492,6 +1492,8 @@ void HTTraQt::addDroppedUrls(const QStringList &urls)
 
 void HTTraQt::viewTransfers()
 {
+    // As in WinHTTrack, this shows the first transfer row, and nothing when it is empty.
+    static_cast<ProgressTab *>(widgets[4])->showTransfer(0, 0);
 }
 
 
@@ -1696,6 +1698,7 @@ void HTTraQt::activatePage(int pageNum)
             viewLogAct->setEnabled(false);
             viewErrLogAct->setEnabled(false);
             pauseOptAct->setEnabled(false);
+            viewTransferAct->setEnabled(false);
             modifyOptAct->setEnabled(false);
 
             break;
@@ -1714,6 +1717,7 @@ void HTTraQt::activatePage(int pageNum)
             viewLogAct->setEnabled(false);
             viewErrLogAct->setEnabled(false);
             pauseOptAct->setEnabled(false);
+            viewTransferAct->setEnabled(false);
             modifyOptAct->setEnabled(false);
 
             break;
@@ -1762,6 +1766,7 @@ void HTTraQt::activatePage(int pageNum)
             viewLogAct->setEnabled(false);
             viewErrLogAct->setEnabled(false);
             pauseOptAct->setEnabled(false);
+            viewTransferAct->setEnabled(false);
             modifyOptAct->setEnabled(false);
 
             break;
@@ -1803,6 +1808,7 @@ void HTTraQt::activatePage(int pageNum)
             viewLogAct->setEnabled(false);
             viewErrLogAct->setEnabled(false);
             pauseOptAct->setEnabled(false);
+            viewTransferAct->setEnabled(false);
             modifyOptAct->setEnabled(false);
 
             menuPreferences->setEnabled(true);
@@ -1836,6 +1842,7 @@ void HTTraQt::activatePage(int pageNum)
             viewLogAct->setEnabled(true);
             viewErrLogAct->setEnabled(true);
             pauseOptAct->setEnabled(true);
+            viewTransferAct->setEnabled(true);
             modifyOptAct->setEnabled(true);
 
             menuPreferences->setEnabled(false);
@@ -1858,6 +1865,7 @@ void HTTraQt::activatePage(int pageNum)
             viewLogAct->setEnabled(false);
             viewErrLogAct->setEnabled(false);
             pauseOptAct->setEnabled(false);
+            viewTransferAct->setEnabled(false);
             modifyOptAct->setEnabled(false);
 
             menuPreferences->setEnabled(true);
@@ -2136,6 +2144,7 @@ void HTTraQt::translateActions()
     //     viewLogAct->setStatusTip ( translate("View log" ) );
 
     translateActions(viewErrLogAct, _VIEWERRLOG);
+    translateActions(viewTransferAct, _VIEWFILETRANSFERS);
     //     viewErrLogAct->setStatusTip ( tr ( "View error log" ) );
 
     menuWindow->setTitle(translate(_WINDOW));

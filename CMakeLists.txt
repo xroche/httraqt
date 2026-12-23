@@ -451,6 +451,17 @@ SET(END_TEST_HOME ${CMAKE_CURRENT_BINARY_DIR}/endpage-home)
 SET_TESTS_PROPERTIES(endpage PROPERTIES ENVIRONMENT
     "QT_QPA_PLATFORM=offscreen;HOME=${END_TEST_HOME};XDG_CONFIG_HOME=${END_TEST_HOME}/.config;CFFIXED_USER_HOME=${END_TEST_HOME}")
 
+ADD_EXECUTABLE(transfersmenu_test tests/transfersmenu_test.cpp ${DIALOG_TEST_SOURCES} ${OPT_SOURCES}
+    ${APP_HEADERS_MOC} ${APP_FORMS_HEADERS} ${APP_RESOURCES_RCC})
+TARGET_LINK_LIBRARIES(transfersmenu_test Qt6::Widgets Qt6::Network Httrack::httrack)
+IF(HTTRAQT_LOGIN_BROWSER_BUILT)
+    TARGET_LINK_LIBRARIES(transfersmenu_test Qt6::WebEngineWidgets)
+ENDIF()
+ADD_TEST(NAME transfersmenu COMMAND transfersmenu_test)
+SET(TRANSFERS_TEST_HOME ${CMAKE_CURRENT_BINARY_DIR}/transfersmenu-home)
+SET_TESTS_PROPERTIES(transfersmenu PROPERTIES ENVIRONMENT
+    "QT_QPA_PLATFORM=offscreen;HOME=${TRANSFERS_TEST_HOME};XDG_CONFIG_HOME=${TRANSFERS_TEST_HOME}/.config;CFFIXED_USER_HOME=${TRANSFERS_TEST_HOME}")
+
 IF(HTTRAQT_LOGIN_BROWSER_BUILT)
     ADD_EXECUTABLE(loginbrowser_test tests/loginbrowser_test.cpp
         ${CMAKE_CURRENT_SOURCE_DIR}/sources/main/browserlogin.cpp ${BROWSERLOGIN_MOC}
@@ -468,7 +479,7 @@ ENDIF()
 ADD_CUSTOM_TARGET(httraqt_generated DEPENDS ${APP_HEADERS_MOC} ${APP_FORMS_HEADERS} ${APP_RESOURCES_RCC}
     ${ACCEPTDIALOG_MOC} ${TRANSFERDIALOG_MOC} ${LOGDIALOG_MOC} ${LINKDIALOG_MOC})
 SET(HTTRAQT_GENERATED_USERS ${CMAKE_PROJECT_NAME} translator_test acceptdialog_test transferrow_test
-    transferdialog_test logdialog_test linkdialog_test optionsdialog_test closewindow_test linkwizard_test endpage_test)
+    transferdialog_test logdialog_test linkdialog_test optionsdialog_test closewindow_test linkwizard_test endpage_test transfersmenu_test)
 IF(HTTRAQT_LOGIN_BROWSER_BUILT)
     LIST(APPEND HTTRAQT_GENERATED_USERS loginbrowser_test)
 ENDIF()
