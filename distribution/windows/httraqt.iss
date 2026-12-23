@@ -52,12 +52,17 @@ Filename: "{app}\httraqt.exe"; Description: "{cm:LaunchProgram,HTTraQt}"; Flags:
 const
   WhttProgId = 'HTTraQt.Project';
 
-function WhttDefaultIsFree: Boolean;
+function WhttFreeIn(Root: Integer): Boolean;
 var
   Owner: String;
 begin
-  { HKCR merges the per-user and machine keys, so an all-users WinHTTrack is seen from a per-user install. }
-  Result := not RegQueryStringValue(HKCR, '.whtt', '', Owner) or (Owner = '') or (Owner = WhttProgId);
+  Result := not RegQueryStringValue(Root, 'Software\Classes\.whtt', '', Owner) or (Owner = '');
+end;
+
+function WhttDefaultIsFree: Boolean;
+begin
+  { Read both hives, because an install writes one hive but either one can hold another program's default. }
+  Result := WhttFreeIn(HKCU) and WhttFreeIn(HKLM);
 end;
 
 procedure CurUninstallStepChanged(CurUninstallStep: TUninstallStep);
