@@ -94,14 +94,15 @@ bool NewProjTab::testIt()
 
     parent->currentWorkDir = baseDir;
 
-    QString projName = comboProjName->currentText();
+    const QString projName = usableProjectName(baseDir, comboProjName->currentText());
 
-    if (projName.length() <= 0) {
+    if (projName.isEmpty()) {
         MessageBox::exec(this, translate(_NOPROJ), translate(_TYPENEWPROJ), QMessageBox::Critical);
 
         return (false);
     }
 
+    comboProjName->setEditText(projName);
     QString newPrDir = baseDir + "/" + projName + "/hts-cache/";
     parent->currentProject = projName;
     //     qDebug() << "new projtab" << projName;
@@ -309,8 +310,17 @@ void NewProjTab::selectProj(const QString &name)
     }
 }
 
-void NewProjTab::projectNameEdited(const QString &name)
+void NewProjTab::projectNameEdited(const QString &typed)
 {
+    const QString name = cleanProjectName(typed);
+
+    if (name != typed) {
+        QLineEdit *edit = comboProjName->lineEdit();
+        const int cursor = edit->cursorPosition();
+        edit->setText(name);
+        edit->setCursorPosition(cursor);
+    }
+
     if (currentsubdirs.contains(name)) {
         comboProjCat->setCurrentText(HTTraQt::profileCategory(parent->currentWorkDir + "/" + name));
     }
