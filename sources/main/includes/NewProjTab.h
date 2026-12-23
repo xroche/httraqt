@@ -62,7 +62,7 @@ class NewProjTab : public QWidget, public Ui::NewProjTab, public cTranslator
         void workDirChanged();
         void projectInfoSelected();
         void projectInfoEntered();
-        void projectNameEdited(const QString &name);
+        void projectNameEdited(const QString &typed);
         //         void onSelectBatchFile();
 
         void onBrowseProject();
