@@ -284,6 +284,8 @@ TARGET_LINK_LIBRARIES(translator_test Qt6::Widgets Httrack::httrack)
 ADD_TEST(NAME translator COMMAND translator_test)
 IF(EXISTS "${HTTRACK_LANGDIR}/English.txt")
     ADD_TEST(NAME translator_catalog COMMAND translator_test "${HTTRACK_LANGDIR}")
+ELSE()
+    MESSAGE(WARNING "No ${HTTRACK_LANGDIR}/English.txt: the translator_catalog test does not run")
 ENDIF()
 
 ADD_EXECUTABLE(limitfield_test tests/limitfield_test.cpp ${CMAKE_CURRENT_SOURCE_DIR}/sources/options/limitfield.cpp ${APP_FORMS_HEADERS})

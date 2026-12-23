@@ -4,8 +4,8 @@
 #include <cstdio>
 #include <QDir>
 #include <QFile>
-#include <QSet>
 #include <QTemporaryDir>
+#include "catalogs.h"
 #include "httraqt.h"
 
 int MessageBox::exec(void *, const QString &, const QString &, int)
@@ -36,26 +36,13 @@ static void expectOutOfRangeEmpty(const char *branch)
     }
 }
 
-// Each tooltip id must be a key of the engine catalog, or it never gets translated.
+// The English text of each new tooltip must be an engine catalog key, or it stays untranslated.
 static void expectTooltipsInCatalog(const QString &langDir)
 {
-    QFile f(langDir + "/English.txt");
-
-    if (!f.open(QIODevice::ReadOnly)) {
-        std::printf("FAIL: cannot read %s\n", qPrintable(f.fileName()));
-        failures++;
-        return;
-    }
-
-    const QList<QByteArray> lines = f.readAll().replace('\r', "").split('\n');
-    QSet<QString> keys;
-
-    for (int i = 0; i < lines.size(); i += 2) {
-        keys.insert(QString::fromUtf8(lines[i]));
-    }
+    const QHash<QString, QString> pairs = readEnginePairs(langDir + "/English.txt");
 
     for (int id = _SCHEDULE_TIP; id <= _CLOSE_LOG_TIP; id++) {
-        if (!keys.contains(cTranslator::engText[id])) {
+        if (!pairs.contains(cTranslator::engText[id])) {
             std::printf("FAIL: tooltip %d is not in the engine catalog: %s\n", id, qPrintable(cTranslator::engText[id]));
             failures++;
         }
