@@ -398,6 +398,7 @@ QString cTranslator::engText[] = {
     "The mirror now uses at most %1 connections, %2 bytes/s and %3 new connections per second.",
     "This scan rule cannot be used. A rule starts with + or -, then a pattern, and holds one short line.",
     "Sound and notice when a mirror ends",
+    "Use the system proxy: %1",
     "Schedule the mirroring operation",
     "Browse HTML start page",
     "Enter URL address(es) here",
