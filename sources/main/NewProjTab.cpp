@@ -60,6 +60,10 @@ void NewProjTab::translateTab(void)
     label02->setText(translate(_PROJCAT));
     label04->setText(translate(_BASEPATH));
     label03->setText(translate(_TYPENEWPROJ));
+    comboProjName->setToolTip(translate(_PROJNAME_TIP));
+    comboProjCat->setToolTip(translate(_PROJCAT_TIP));
+    editBasePath->setToolTip(translate(_BASEPATH_TIP));
+    label1228->setToolTip(translate(_SELECT_PATH_TIP));
 }
 
 

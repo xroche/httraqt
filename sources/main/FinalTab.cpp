@@ -52,6 +52,7 @@ void FinalTab::translateTab(void)
 
     label3->setText(translate(_VIEWLOG));
     label4->setText(translate(_BROWSEWEBSITE));
+    label4->setToolTip(translate(_BROWSE_START_TIP));
 
     if (endState) {
         label1176->setText(translate(mirrorEndTextId(*endState)));

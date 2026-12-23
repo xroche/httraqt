@@ -4,6 +4,7 @@
 #include <cstdio>
 #include <QDir>
 #include <QFile>
+#include <QSet>
 #include <QTemporaryDir>
 #include "httraqt.h"
 
@@ -35,8 +36,39 @@ static void expectOutOfRangeEmpty(const char *branch)
     }
 }
 
-int main()
+// Each tooltip id must be a key of the engine catalog, or it never gets translated.
+static void expectTooltipsInCatalog(const QString &langDir)
 {
+    QFile f(langDir + "/English.txt");
+
+    if (!f.open(QIODevice::ReadOnly)) {
+        std::printf("FAIL: cannot read %s\n", qPrintable(f.fileName()));
+        failures++;
+        return;
+    }
+
+    const QList<QByteArray> lines = f.readAll().replace('\r', "").split('\n');
+    QSet<QString> keys;
+
+    for (int i = 0; i < lines.size(); i += 2) {
+        keys.insert(QString::fromUtf8(lines[i]));
+    }
+
+    for (int id = _SCHEDULE_TIP; id <= _CLOSE_LOG_TIP; id++) {
+        if (!keys.contains(cTranslator::engText[id])) {
+            std::printf("FAIL: tooltip %d is not in the engine catalog: %s\n", id, qPrintable(cTranslator::engText[id]));
+            failures++;
+        }
+    }
+}
+
+int main(int argc, char **argv)
+{
+    if (argc > 1) {
+        expectTooltipsInCatalog(QString::fromLocal8Bit(argv[1]));
+        return failures != 0;
+    }
+
     if (cTranslator::translate(_PROG_NAME) != "HTTraQt" || cTranslator::translate(_BROWS_NAME) != "Browser name") {
         std::printf("FAIL: translate(_PROG_NAME) or translate(_BROWS_NAME) is wrong\n");
         failures++;

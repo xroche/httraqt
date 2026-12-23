@@ -193,6 +193,11 @@ void OptionsTab::translateTab()
     label04->setText(translate(_ADD_URL));
     label05->setText(translate(_URLLIST));
     label06->setText(translate(_PREFS_OPT));
+    label12->setToolTip(translate(_URL_FILE_TIP));
+    label01->setToolTip(translate(_SET_OPT_TIP));
+    comboAction->setToolTip(translate(_ACTION_TIP));
+    label04->setToolTip(translate(_ADD_URL_TIP));
+    textEdit->setToolTip(translate(_WEB_ADDR_TIP));
 
     if (loginButton) {
         loginButton->setText(translate(_LOGIN_BROWSER));
