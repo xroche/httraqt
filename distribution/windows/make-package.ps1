@@ -3,6 +3,7 @@
 #
 # Stage a self-contained HTTraQt folder in <build dir>\HTTraQt, then pack it as a zip and an Inno Setup installer.
 # Usage: make-package.ps1 <build dir> <libhttrack prefix>
+# windeployqt must be in PATH, and Inno Setup 6 installed.
 param(
     [Parameter(Mandatory)][string]$Build,
     [Parameter(Mandatory)][string]$HttrackPrefix
@@ -47,20 +48,23 @@ foreach ($f in $pe) {
     foreach ($d in $deps) {
         if ($d -match '^(api|ext)-ms-') { continue }
         if (Test-Path (Join-Path $stage $d)) { continue }
-        if (Test-Path (Join-Path $f.DirectoryName $d)) { continue }
         # The runner has the runtime in System32, so only the package's own copy counts for it.
         if ($crtNames -notcontains $d -and (Test-Path (Join-Path $system $d))) { continue }
         $unresolved += "$($f.FullName): $d"
     }
 }
 if ($unresolved) { throw "imports found neither in the package nor in Windows:`n$($unresolved -join "`n")" }
+
 # A parse that read no imports, or a partial package, would pass that scan.
 if ($exeDeps -notcontains "libhttrack.dll") { throw "dumpbin found no libhttrack.dll import in httraqt.exe" }
-$need = @("libhttrack.dll", "Qt6Core.dll", "html\index.html", "lang\English.txt", "platforms\qwindows.dll")
-if ($exeDeps -contains "Qt6WebEngineWidgets.dll") { $need += "Qt6WebEngineCore.dll", "QtWebEngineProcess.exe" }
+
+# No import table names these files.
+$need = @("html\index.html", "lang\English.txt", "platforms\qwindows.dll")
+if ($exeDeps -contains "Qt6WebEngineWidgets.dll") { $need += "QtWebEngineProcess.exe" }
 foreach ($n in $need) {
     if (-not (Test-Path (Join-Path $stage $n))) { throw "the package has no $n" }
 }
+
 if (-not (& $dumpbin /nologo /headers "$stage\httraqt.exe" | Select-String -SimpleMatch -Quiet "(Windows GUI)")) { throw "httraqt.exe is not a GUI program" }
 Add-Type -Namespace HttraqtPackage -Name Shell -MemberDefinition '[DllImport("shell32.dll", CharSet = CharSet.Unicode)] public static extern uint ExtractIconEx(string file, int index, IntPtr[] large, IntPtr[] small, uint count);'
 if ([HttraqtPackage.Shell]::ExtractIconEx("$stage\httraqt.exe", -1, $null, $null, 0) -lt 1) { throw "httraqt.exe carries no icon" }

@@ -1,4 +1,4 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Xavier Roche
-// httraqt.ico is WinHTTrack's Shell.ico.
+// httraqt.ico is WinHTTrack's icon (WinHTTrack/res/Shell.ico in httrack-windows).
 IDI_ICON1 ICON "httraqt.ico"

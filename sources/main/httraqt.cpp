@@ -549,6 +549,10 @@ HTTraQt::HTTraQt(QWidget* parent, Qt::WindowFlags flags)
                          "Directory with other languages not found\nDefault GUI language is english", QMessageBox::Critical);
     }
 
+    if (!helpUrl(helpDirs, "index.html").isLocalFile()) {
+        qWarning("httraqt: no local help pages found");
+    }
+
     currentTab = 0;
 
     groupMain->setFont(sysFont);

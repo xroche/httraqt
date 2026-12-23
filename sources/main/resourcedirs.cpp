@@ -5,7 +5,7 @@
 #include <QFileInfo>
 #include "resourcedirs.h"
 
-// The package puts its copy next to the .exe on Windows, as WinHTTrack does, and in Resources on macOS.
+// Packaged help and catalogs sit next to the .exe on Windows, as in WinHTTrack, and in Resources on macOS.
 #ifdef _WIN32
 #define PACKAGED_HELP "/html"
 #define PACKAGED_LANG "/lang"

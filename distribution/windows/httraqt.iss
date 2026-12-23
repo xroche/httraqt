@@ -24,6 +24,7 @@ SolidCompression=yes
 WizardStyle=modern
 
 [Files]
+; An upgrade keeps the files of the old version, so a file a later version stops shipping needs an [InstallDelete] row.
 Source: "{#StageDir}\*"; DestDir: "{app}"; Flags: recursesubdirs ignoreversion
 
 [Icons]
