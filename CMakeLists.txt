@@ -236,6 +236,12 @@ ADD_EXECUTABLE(${CMAKE_PROJECT_NAME}
     ${APP_RESOURCES_RCC}
 )
 
+IF(WIN32)
+    # No console window opens behind the GUI.
+    SET_TARGET_PROPERTIES(${CMAKE_PROJECT_NAME} PROPERTIES WIN32_EXECUTABLE TRUE)
+    TARGET_SOURCES(${CMAKE_PROJECT_NAME} PRIVATE "${PROJECT_SOURCE_DIR}/distribution/windows/httraqt.rc")
+ENDIF()
+
 IF(APPLE)
     # HTTraQt.app carries the engine help and catalogs in Contents/Resources, where helpRoots() and langRoots() look first.
     SET(ICONSET "${CMAKE_CURRENT_BINARY_DIR}/HTTraQt.iconset")
@@ -298,7 +304,7 @@ ADD_EXECUTABLE(translator_test tests/translator_test.cpp ${CMAKE_CURRENT_SOURCE_
 TARGET_LINK_LIBRARIES(translator_test Qt6::Widgets Httrack::httrack)
 ADD_TEST(NAME translator COMMAND translator_test)
 
-ADD_EXECUTABLE(limitfield_test tests/limitfield_test.cpp ${CMAKE_CURRENT_SOURCE_DIR}/sources/options/limitfield.cpp)
+ADD_EXECUTABLE(limitfield_test tests/limitfield_test.cpp ${CMAKE_CURRENT_SOURCE_DIR}/sources/options/limitfield.cpp ${APP_FORMS_HEADERS})
 TARGET_LINK_LIBRARIES(limitfield_test Qt6::Widgets Httrack::httrack)
 ADD_TEST(NAME limitfield COMMAND limitfield_test)
 
@@ -330,6 +336,13 @@ ADD_EXECUTABLE(logdialog_test tests/logdialog_test.cpp ${CMAKE_CURRENT_SOURCE_DI
 TARGET_LINK_LIBRARIES(logdialog_test Qt6::Widgets Httrack::httrack)
 ADD_TEST(NAME logdialog COMMAND logdialog_test)
 SET_TESTS_PROPERTIES(logdialog PROPERTIES ENVIRONMENT QT_QPA_PLATFORM=offscreen)
+
+QT6_WRAP_CPP(LINKDIALOG_MOC ${CMAKE_CURRENT_SOURCE_DIR}/sources/main/includes/LinkDialog.h)
+ADD_EXECUTABLE(linkdialog_test tests/linkdialog_test.cpp ${CMAKE_CURRENT_SOURCE_DIR}/sources/main/LinkDialog.cpp ${LINKDIALOG_MOC}
+    ${CMAKE_CURRENT_SOURCE_DIR}/sources/main/translator.cpp ${CMAKE_CURRENT_SOURCE_DIR}/sources/main/catalogs.cpp ${APP_FORMS_HEADERS})
+TARGET_LINK_LIBRARIES(linkdialog_test Qt6::Widgets Httrack::httrack)
+ADD_TEST(NAME linkdialog COMMAND linkdialog_test)
+SET_TESTS_PROPERTIES(linkdialog PROPERTIES ENVIRONMENT QT_QPA_PLATFORM=offscreen)
 
 ADD_EXECUTABLE(stoprequest_test tests/stoprequest_test.cpp ${CMAKE_CURRENT_SOURCE_DIR}/sources/main/stoprequest.cpp)
 TARGET_LINK_LIBRARIES(stoprequest_test Httrack::httrack)
@@ -369,6 +382,9 @@ ADD_TEST(NAME resourcedirs COMMAND resourcedirs_test)
 ADD_EXECUTABLE(projectfiles_test tests/projectfiles_test.cpp ${CMAKE_CURRENT_SOURCE_DIR}/sources/main/projectfiles.cpp)
 TARGET_LINK_LIBRARIES(projectfiles_test Qt6::Core)
 ADD_TEST(NAME projectfiles COMMAND projectfiles_test)
+ADD_EXECUTABLE(engineinfo_test tests/engineinfo_test.cpp ${CMAKE_CURRENT_SOURCE_DIR}/sources/main/engineinfo.cpp)
+TARGET_LINK_LIBRARIES(engineinfo_test Qt6::Core Httrack::httrack)
+ADD_TEST(NAME engineinfo COMMAND engineinfo_test)
 
 ADD_EXECUTABLE(loginbundle_test tests/loginbundle_test.cpp ${CMAKE_CURRENT_SOURCE_DIR}/sources/main/loginbundle.cpp)
 TARGET_LINK_LIBRARIES(loginbundle_test Qt6::Network Httrack::httrack)
@@ -407,6 +423,17 @@ SET(CLOSE_TEST_HOME ${CMAKE_CURRENT_BINARY_DIR}/closewindow-home)
 SET_TESTS_PROPERTIES(closewindow PROPERTIES ENVIRONMENT
     "QT_QPA_PLATFORM=offscreen;HOME=${CLOSE_TEST_HOME};XDG_CONFIG_HOME=${CLOSE_TEST_HOME}/.config;CFFIXED_USER_HOME=${CLOSE_TEST_HOME}")
 
+ADD_EXECUTABLE(linkwizard_test tests/linkwizard_test.cpp ${DIALOG_TEST_SOURCES} ${OPT_SOURCES}
+    ${APP_HEADERS_MOC} ${APP_FORMS_HEADERS} ${APP_RESOURCES_RCC})
+TARGET_LINK_LIBRARIES(linkwizard_test Qt6::Widgets Qt6::Network Httrack::httrack)
+IF(HTTRAQT_LOGIN_BROWSER_BUILT)
+    TARGET_LINK_LIBRARIES(linkwizard_test Qt6::WebEngineWidgets)
+ENDIF()
+ADD_TEST(NAME linkwizard COMMAND linkwizard_test)
+SET(LINK_TEST_HOME ${CMAKE_CURRENT_BINARY_DIR}/linkwizard-home)
+SET_TESTS_PROPERTIES(linkwizard PROPERTIES ENVIRONMENT
+    "QT_QPA_PLATFORM=offscreen;HOME=${LINK_TEST_HOME};XDG_CONFIG_HOME=${LINK_TEST_HOME}/.config;CFFIXED_USER_HOME=${LINK_TEST_HOME}")
+
 IF(HTTRAQT_LOGIN_BROWSER_BUILT)
     ADD_EXECUTABLE(loginbrowser_test tests/loginbrowser_test.cpp
         ${CMAKE_CURRENT_SOURCE_DIR}/sources/main/browserlogin.cpp ${BROWSERLOGIN_MOC}
@@ -422,9 +449,9 @@ ENDIF()
 # Several targets list the same moc, uic and rcc outputs. Making them once, before any of those
 # targets, stops parallel builds racing to write one file, which Visual Studio reports as "Permission denied".
 ADD_CUSTOM_TARGET(httraqt_generated DEPENDS ${APP_HEADERS_MOC} ${APP_FORMS_HEADERS} ${APP_RESOURCES_RCC}
-    ${ACCEPTDIALOG_MOC} ${TRANSFERDIALOG_MOC} ${LOGDIALOG_MOC})
+    ${ACCEPTDIALOG_MOC} ${TRANSFERDIALOG_MOC} ${LOGDIALOG_MOC} ${LINKDIALOG_MOC})
 SET(HTTRAQT_GENERATED_USERS ${CMAKE_PROJECT_NAME} translator_test acceptdialog_test transferrow_test
-    transferdialog_test logdialog_test optionsdialog_test closewindow_test)
+    transferdialog_test logdialog_test linkdialog_test optionsdialog_test closewindow_test linkwizard_test)
 IF(HTTRAQT_LOGIN_BROWSER_BUILT)
     LIST(APPEND HTTRAQT_GENERATED_USERS loginbrowser_test)
 ENDIF()
