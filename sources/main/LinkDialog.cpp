@@ -29,13 +29,24 @@ QStringList LinkDialog::hostScopes(const char *question)
     return scopes;
 }
 
+#ifndef HTS_WIZARD_MIRROR_LINK // engines before httrack #2848
+#define HTS_WIZARD_IGNORE_LINK 0
+#define HTS_WIZARD_IGNORE_DIR 1
+#define HTS_WIZARD_IGNORE_HOST 2
+#define HTS_WIZARD_GET_PAGE 4
+#define HTS_WIZARD_MIRROR_LINK 5
+#define HTS_WIZARD_MIRROR_HOST 6
+#endif
+
 QByteArray LinkDialog::ruleAnswer(int rule, int scope)
 {
-    // The engine has no answer 3.
-    static const char *const fixed[] = { "0", "1", "2", "4", "5", "6" };
+    static const int fixed[] = { HTS_WIZARD_IGNORE_LINK, HTS_WIZARD_IGNORE_DIR, HTS_WIZARD_IGNORE_HOST,
+                                 HTS_WIZARD_GET_PAGE, HTS_WIZARD_MIRROR_LINK, HTS_WIZARD_MIRROR_HOST
+                               };
+    static_assert(std::size(fixed) == MirrorDomain + 1, "one answer per fixed Rule");
 
     if (rule >= IgnoreLink && rule <= MirrorDomain) {
-        return fixed[rule];
+        return QByteArray::number(fixed[rule]);
     }
 
     if ((rule == IgnoreBelow || rule == MirrorBelow) && scope >= 0) {
