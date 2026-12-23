@@ -408,6 +408,70 @@ jobs:
           # The Qt cache save after the job needs the folder back.
           Rename-Item "$env:QT_ROOT_DIR.hidden" $env:QT_ROOT_DIR
 
+      - name: Check the .whtt association on install and uninstall
+        shell: pwsh
+        run: |
+          $app = "$env:RUNNER_TEMP\installed"
+          $setup = (Get-ChildItem "$env:RUNNER_TEMP\bld\HTTraQt-*-setup.exe").FullName
+          $ext = "HKCU:\Software\Classes\.whtt"
+          $prog = "HKCU:\Software\Classes\HTTraQt.Project"
+          $machine = "HKLM:\Software\Classes\.whtt"
+          $other = "WinHTTrackProject"
+          function Owner { (Get-Item $ext -ErrorAction SilentlyContinue)?.GetValue("") }
+          function Install([string]$mode = "/CURRENTUSER") {
+            $p = Start-Process -FilePath $setup -ArgumentList "/VERYSILENT", "/SUPPRESSMSGBOXES", $mode, "/DIR=$app" -Wait -PassThru
+            if ($p.ExitCode -ne 0) { throw "the installer exited with $($p.ExitCode)" }
+          }
+          function Uninstall {
+            $p = Start-Process -FilePath "$app\unins000.exe" -ArgumentList "/VERYSILENT", "/SUPPRESSMSGBOXES" -Wait -PassThru
+            if ($p.ExitCode -ne 0) { throw "the uninstaller exited with $($p.ExitCode)" }
+            # The uninstaller hands over to a copy of itself, which deletes unins000.exe last.
+            for ($i = 0; Test-Path "$app\unins000.exe"; $i++) {
+              if ($i -ge 60) { throw "the uninstaller did not finish" }
+              Start-Sleep -Seconds 1
+            }
+            if (Test-Path $prog) { throw "the uninstaller left HTTraQt.Project" }
+          }
+          # The first install, from the step above, found .whtt free.
+          if ((Owner) -ne "HTTraQt.Project") { throw ".whtt opens with '$(Owner)' after a clean install" }
+          $cmd = (Get-Item "$prog\shell\open\command").GetValue("")
+          if ($cmd -ne "`"$app\httraqt.exe`" `"%1`"") { throw "the open command is '$cmd'" }
+          Install
+          if ((Owner) -ne "HTTraQt.Project") { throw ".whtt opens with '$(Owner)' after a reinstall" }
+          Uninstall
+          if (Test-Path $ext) { throw "the uninstaller left the .whtt key" }
+          # Another program owns .whtt first, so the installer keeps it and only joins Open with.
+          New-Item $ext -Force -Value $other | Out-Null
+          New-ItemProperty (New-Item "$ext\OpenWithProgids" -Force).PSPath -Name $other -Value "" | Out-Null
+          Install
+          if ((Owner) -ne $other) { throw "the installer took .whtt from $other" }
+          if ($null -eq (Get-Item "$ext\OpenWithProgids").GetValue("HTTraQt.Project")) { throw "HTTraQt is missing from Open with" }
+          Uninstall
+          if ((Owner) -ne $other) { throw "the uninstaller removed the default of $other" }
+          if ($null -eq (Get-Item "$ext\OpenWithProgids").GetValue($other)) { throw "the uninstaller removed $other from Open with" }
+          Remove-Item $ext -Recurse
+          # An all-users program owns .whtt, so a per-user install must not hide it.
+          New-Item $machine -Force -Value $other | Out-Null
+          Install
+          if ($null -ne (Owner)) { throw "a per-user install took .whtt from the all-users $other" }
+          $merged = (Get-Item "Registry::HKEY_CLASSES_ROOT\.whtt").GetValue("")
+          if ($merged -ne $other) { throw "a per-user install hid the all-users $other, .whtt opens with '$merged'" }
+          Uninstall
+          # An all-users install must not take HKLM when only the user's own key names HTTraQt.
+          New-Item $ext -Force -Value "HTTraQt.Project" | Out-Null
+          Install "/ALLUSERS"
+          if ((Get-Item $machine).GetValue("") -ne $other) { throw "an all-users install took .whtt from $other" }
+          Uninstall
+          if ((Get-Item $machine).GetValue("") -ne $other) { throw "an all-users uninstall removed the default of $other" }
+          Remove-Item $machine -Recurse
+          Remove-Item $ext -Recurse
+          # Another program takes .whtt after HTTraQt, so the uninstaller must leave it.
+          Install
+          Set-ItemProperty $ext -Name "(default)" -Value $other
+          Uninstall
+          if ((Owner) -ne $other) { throw "the uninstaller removed the default $other set after the install" }
+          Remove-Item $ext -Recurse
+
       - uses: actions/upload-artifact@v7
         with:
           name: HTTraQt-windows-x64
