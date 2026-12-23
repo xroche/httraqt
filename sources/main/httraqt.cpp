@@ -69,6 +69,7 @@
 #include "includes/projectfiles.h"
 #include "includes/engineinfo.h"
 #include "includes/LinkDialog.h"
+#include "includes/fitscreen.h"
 #ifdef HTTRAQT_HAVE_RELOGIN
 #include "includes/browserlogin.h"
 #endif
@@ -562,6 +563,10 @@ HTTraQt::HTTraQt(QWidget* parent, Qt::WindowFlags flags)
 
     widgets[5] = new FinalTab(this);
     gridLayoutM->addWidget(widgets[5]);
+
+    // The cap keeps the splitter from giving the buttons spare room, but must not cut a large font.
+    groupButtons->setMaximumHeight(qMax(groupButtons->maximumHeight(), groupButtons->sizeHint().height()));
+    pagesScroll = wrapInScrollArea(groupMain);
 
     timerProgressUpdate = new QTimer(this);
     timerDirRefresh =  new QTimer(this);
@@ -1819,6 +1824,7 @@ void HTTraQt::activatePage(int pageNum)
     }
 
     buttonsWidget->onButtons(pageNum);
+    fitScrollArea(pagesScroll);
 }
 
 

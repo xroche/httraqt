@@ -22,6 +22,7 @@
 
 #include "includes/httraqt.h"
 #include "includes/InsertUrlDialog.h"
+#include "includes/fitscreen.h"
 
 
 InsertUrlDialog::InsertUrlDialog(QWidget *parent)
@@ -35,6 +36,7 @@ InsertUrlDialog::InsertUrlDialog(QWidget *parent)
     connect(label1, SIGNAL(clicked()), this, SLOT(onOk()));
 
     translateDialog();
+    fitWindow(this);
 }
 
 

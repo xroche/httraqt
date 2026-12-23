@@ -33,6 +33,8 @@
 #include <QMessageBox>
 #include <QSystemTrayIcon>
 #include <QTimer>
+
+class QScrollArea;
 #include <QPointer>
 #include <QtGui>
 #include <QGroupBox>
@@ -334,6 +336,8 @@ class HTTraQt: public QMainWindow, public Ui::MainWindow, public cTranslator, pu
         bool inprogress;
         int currentTab;
         QSystemTrayIcon* trayIcon = nullptr;
+        /// Scrolls the wizard page when the screen is too small for it.
+        QScrollArea *pagesScroll = nullptr;
 
         /*static*/
         t_InpInfo SInfo;

@@ -23,6 +23,7 @@
 
 #include "../main/includes/httraqt.h"
 #include "includes/BuildStringDialog.h"
+#include "../main/includes/fitscreen.h"
 
 
 BuildStringDialog::BuildStringDialog(QWidget *parent)
@@ -37,6 +38,7 @@ BuildStringDialog::BuildStringDialog(QWidget *parent)
     setWindowTitle(translate(_USERDEFSTRUCT));
     connect(okButton, SIGNAL(clicked()), this, SLOT(onOk()));
     connect(pushButton, SIGNAL(clicked()), this, SLOT(reject()));
+    fitScrollArea(wrapInScrollArea(label_2));
 }
 
 

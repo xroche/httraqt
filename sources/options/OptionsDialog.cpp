@@ -28,6 +28,7 @@
 #include "../main/includes/resourcedirs.h"
 #include "includes/OptionsDialog.h"
 #include "includes/limitfield.h"
+#include "../main/includes/fitscreen.h"
 
 
 int OptionsDialog::headers[OPTION_SITES] = {_LINKS, _BUILD, _SCANRULEZ, _LIMITS, _PROXY, _EXPERTS, _MIMETYPES, _FLOWCONTROL,
@@ -40,6 +41,7 @@ OptionsDialog::OptionsDialog(QWidget* parent, Qt::WindowFlags fl)
     setupUi(this);
 
     this->parent = static_cast<HTTraQt*>(parent);
+    pagesScroll = wrapInScrollArea(widgetOptions);
 
     _tabTextInfos.clear();
 
@@ -128,10 +130,15 @@ void OptionsDialog::fitPages()
         fit = qMax(fit, pages[i]->minimumSizeHint().height() + m.top() + m.bottom());
     }
 
-    widgetOptions->setMaximumHeight(qMax(widgetOptions->maximumHeight(), fit));
     widgetOptions->setMinimumHeight(fit);
-    setMinimumHeight(qMax(minimumHeight(), layout()->totalMinimumSize().height()));
-    resize(QWidget::size().expandedTo(minimumSize()));
+
+    // A page's own minimum width can be smaller than its text needs.
+    for (int i = 0; i < OPTION_SITES; i++) {
+        if (!pages[i]->isHidden()) {
+            widgetOptions->setMinimumWidth(qMax(widgetOptions->minimumSizeHint().width(), pages[i]->minimumSizeHint().width() + m.left() + m.right()));
+        }
+    }
+    fitScrollArea(pagesScroll);
 }
 
 

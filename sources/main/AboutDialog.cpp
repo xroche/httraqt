@@ -24,6 +24,7 @@
 #include "includes/httraqt.h"
 #include "includes/AboutDialog.h"
 #include "includes/engineinfo.h"
+#include "includes/fitscreen.h"
 #include "version.h"
 
 
@@ -38,7 +39,8 @@ AboutDialog::AboutDialog(QWidget *parent, Qt::WindowFlags fl)
     connect(pushButton, SIGNAL(clicked()), this, SLOT(reject()));
     label_2->setPixmap(*(this->parent->mainpix));
 
-    adjustSize();
+    wrapInScrollArea(label);
+    fitWindow(this);
 }
 
 
