@@ -618,6 +618,7 @@ HTTraQt::HTTraQt(QWidget* parent, Qt::WindowFlags flags)
     dirView->setAnimated(false);
     dirView->setIndentation(20);
     dirView->setSortingEnabled(true);
+    connect(dirView, &QTreeView::doubleClicked, this, &HTTraQt::openTreeItem);
 
     initOptions();
 
@@ -1316,10 +1317,7 @@ void HTTraQt::browseSites()
     if (currentTab > 1) {
         const QString name = browseIndex(currentWorkDir, currentProject);
 
-        if (!name.isEmpty()) {
-            QDesktopServices::openUrl(QUrl::fromLocalFile(name));
-        }
-
+        QDesktopServices::openUrl(QUrl::fromLocalFile(name.isEmpty() ? currentProjectDir() : name));
         return;
     }
 
@@ -1328,6 +1326,36 @@ void HTTraQt::browseSites()
     const QString base = currentTab == 1 ? static_cast<NewProjTab*>(widgets[1])->editBasePath->text() : currentWorkDir;
     const QString top = browseIndex(base, QString());
     QDesktopServices::openUrl(QUrl::fromLocalFile(top.isEmpty() ? base : top));
+}
+
+
+void HTTraQt::openTreeItem(const QModelIndex &index)
+{
+    const QFileInfo info = dModel.fileInfo(index);
+
+    if (!info.isFile()) {
+        return;
+    }
+
+    if (info.suffix().compare("whtt", Qt::CaseInsensitive) == 0) {
+        openProjectPath(info.filePath());
+    } else {
+        QDesktopServices::openUrl(QUrl::fromLocalFile(info.filePath()));
+    }
+}
+
+
+QString HTTraQt::profileCategory(const QString &dir)
+{
+    QString name = dir + "/hts-cache/winprofile.ini";
+
+    if (!QFile::exists(name)) {
+        name = dir + "/linprofile.ini";
+    }
+
+    QString category = QSettings(name, WIniFormat).value("Category").toString();
+    profile_decode(category);
+    return category;
 }
 
 
@@ -2232,8 +2260,7 @@ void HTTraQt::getMainOptionsFromGUI()
     QString str;
     QStringList sList;
 
-    // str = firstWidget->label1027->currentText();
-    // SetProfileString(mainOptions, "Category", str);
+    SetProfile("Category", (static_cast<NewProjTab*>(widgets[1]))->comboProjCat->currentText());
     str = (static_cast<OptionsTab*>(widgets[2]))->textEdit->toPlainText();
     SetProfile("CurrentUrl", str);
 

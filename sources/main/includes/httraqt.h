@@ -186,6 +186,8 @@ class HTTraQt: public QMainWindow, public Ui::MainWindow, public cTranslator, pu
         bool openProjectPath(const QString &path);
         /// Writes the open project's .whtt file and puts it first in the recent projects.
         void rememberProject();
+        /// Returns the category saved in the profile of the project folder @p dir, or "" if it has none.
+        static QString profileCategory(const QString &dir);
 
     public slots:
         void pauseTransfer();
@@ -207,6 +209,8 @@ class HTTraQt: public QMainWindow, public Ui::MainWindow, public cTranslator, pu
         void deleteProject();
         void openRecent(QAction *act);
         void browseSites();
+        /// As in WinHTTrack, a double-clicked .whtt opens as a project and any other file in its own program.
+        void openTreeItem(const QModelIndex &index);
         void setLang(QAction* mnu);
         /// It asks "Really quit?" once, then quits when no mirror runs, or else presses Stop.
         /// A later call presses Stop again, which cuts the transfers. threadFinished() quits.

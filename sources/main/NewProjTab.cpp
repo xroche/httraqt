@@ -34,9 +34,6 @@ NewProjTab::NewProjTab(QWidget* parent, Qt::WindowFlags fl)
 
     this->parent = static_cast<HTTraQt*>(parent);
 
-    label02->setEnabled(false);    // project category disabled
-    comboProjCat->setEnabled(false);    // selection too
-
     //     setStyleSheet(this->parent->programStyleSheet);
 
     connect(editBasePath, SIGNAL(textChanged(QString)), this, SLOT(workDirChanged()));
@@ -129,6 +126,8 @@ void NewProjTab::rebuildDirList()
 {
     currentsubdirs.clear();
     comboProjName->clear();
+    const QString category = comboProjCat->currentText();
+    comboProjCat->clear();
 
     QFileInfoList finfolist;
     QDir dr(parent->currentWorkDir);
@@ -142,8 +141,15 @@ void NewProjTab::rebuildDirList()
         if (QFile::exists(parent->currentWorkDir + "/" + tmpNm + "/linprofile.ini") == true ||
                 QFile::exists(parent->currentWorkDir + "/" + tmpNm + "/hts-cache/winprofile.ini") == true ) {
             currentsubdirs << tmpNm;
+            const QString c = HTTraQt::profileCategory(parent->currentWorkDir + "/" + tmpNm);
+
+            if (!c.isEmpty() && comboProjCat->findText(c) < 0) {
+                comboProjCat->addItem(c);
+            }
         }
     }
+
+    comboProjCat->setCurrentText(category);
 
     if (editedName.size() > 0) {
         if (currentsubdirs.indexOf(editedName) == -1) {
@@ -211,6 +217,7 @@ void NewProjTab::workDirChanged()
         return;
     }
 
+    parent->currentWorkDir = dr;
     rebuildDirList();
 
     parent->dirView->setRootIndex(parent->dModel.index(dr));
@@ -354,7 +361,7 @@ void NewProjTab::changeProjname(QString stl)      //kompletter name
         } else {
             parent->GetProfile("CurrentUrl", st);
             parent->GetProfile("Category", stl);
-            //
+            comboProjCat->setCurrentText(stl);
             label03->setText(st);
             label01->setText(translate(_PROJNAME));
         }
