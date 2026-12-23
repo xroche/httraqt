@@ -15,7 +15,7 @@ using namespace wizard;
 
 namespace
 {
-enum OwnStep { Answer = Running, StopAtSecond, WaitEnd, Done };
+enum OwnStep { Answer = MirrorStarted, StopAtSecond, WaitEnd, Done };
 
 QByteArray serve(const QByteArray &path)
 {
@@ -45,7 +45,7 @@ QString question(LinkDialog *d)
 
 void tick(const QString &url, const QString &base)
 {
-    startTick(url, base, "linkwizard", setup);
+    fillWizard(url, base, "linkwizard", setup);
 
     switch (step) {
     case Answer:

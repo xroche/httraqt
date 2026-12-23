@@ -15,7 +15,7 @@ using namespace wizard;
 
 namespace
 {
-enum OwnStep { Resume = Running, SecondCallback, HeldPause, DeleteLock, Resumed, AddAtPause, ConfirmAdd, AddTaken,
+enum OwnStep { Resume = MirrorStarted, SecondCallback, HeldPause, DeleteLock, Resumed, AddAtPause, ConfirmAdd, AddTaken,
                WaitAdded, StopAtPause, WaitEnd, Done
              };
 
@@ -26,13 +26,17 @@ QThread *secondCallback;
 
 QByteArray serve(const QByteArray &path)
 {
+    if (requests.isEmpty() && app->pauseOptAct->isChecked()) {
+        fail("a new mirror kept Pause ticked");
+    }
+
     requests << path;
     QByteArray body = "<html><body>";
+    const int page = path.mid(2, path.indexOf('.') - 2).toInt(); // "/p7.html" is 7, any other path 0
 
-    if (path == "/") {
-        for (int i = 1; i <= 12; i++) {
-            body += "<a href=\"p" + QByteArray::number(i) + ".html\">p</a>";
-        }
+    // A chain always leaves a next page to prove a resume with.
+    if (page < 50) {
+        body += "<a href=\"p" + QByteArray::number(page + 1) + ".html\">p</a>";
     }
 
     return body + "<!--" + QByteArray(3000, 'x') + "--></body></html>"; // each page outgrows the 1000-byte pause
@@ -43,6 +47,8 @@ void setup(Page page)
     if (page == Confirm) {
         app->SetProfile("MaxWait", 1000); // -G1000
         app->SetProfile("Sockets", 1); // one page per pause
+        app->pauseOptAct->setChecked(true); // left from a previous mirror
+        app->pauseHeld = true;
     }
 }
 
@@ -57,7 +63,11 @@ void tick(const QString &url, const QString &base)
     const QString held = base + "/held.lock";
     const bool paused = app->pauseOptAct->isChecked() && QFile::exists(lock);
 
-    startTick(url, base, "pausewizard", setup);
+    fillWizard(url, base, "pausewizard", setup);
+
+    if (step > ConfirmAdd && messageBox() != nullptr) {
+        fail("Add URL failed");
+    }
 
     switch (step) {
     case Resume:
@@ -139,10 +149,6 @@ void tick(const QString &url, const QString &base)
         break;
 
     case AddTaken:
-        if (messageBox() != nullptr) {
-            fail("Add URL failed");
-        }
-
         // Pause is still ticked, so a new request too proves the add released the engine.
         if (!QFile::exists(lock) || requests.size() > requestsAtPause) {
             app->pauseOptAct->trigger();

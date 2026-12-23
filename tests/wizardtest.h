@@ -25,7 +25,7 @@
 namespace wizard
 {
 enum Page { Start, NewProject, Options, Confirm, Progress, Final }; // order of HTTraQt::widgets
-enum Step { ClickStart, NameProject, SetUrl, ConfirmStart, Running }; // a test's own steps start at Running
+enum Step { ClickStart, NameProject, SetUrl, ConfirmStart, MirrorStarted }; // a test's own steps start at MirrorStarted
 
 inline HTTraQt *app;
 inline int step = ClickStart;
@@ -50,8 +50,8 @@ inline void clickNext()
     next();
 }
 
-/// Runs the wizard steps up to Running; @p setup tunes the Options and Confirm pages before they are left.
-inline void startTick(const QString &url, const QString &base, const char *project, void (*setup)(Page))
+/// Runs the wizard steps up to MirrorStarted; @p setup tunes the Options and Confirm pages before they are left.
+inline void fillWizard(const QString &url, const QString &base, const char *project, void (*setup)(Page))
 {
     if (sinceStep.elapsed() > 60000) {
         fail("timed out");

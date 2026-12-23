@@ -1479,8 +1479,7 @@ void HTTraQt::addDroppedUrls(const QStringList &urls)
         pauseHeld = false;
     };
     auto done = [this](AddUrlsResult res) {
-        reloginQueue.setUserPause(pauseOptAct->isChecked());
-        pauseHeld = pauseOptAct->isChecked();
+        pauseTransfer();
 
         if (res != AddUrlsResult::Added) {
             MessageBox::exec(this, translate(_WARNING), translate(_ADDURLFAIL), QMessageBox::Warning);

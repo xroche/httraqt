@@ -113,7 +113,7 @@ void __cdecl wrapper_pause(t_hts_callbackarg* carg, httrackp *opt, const char* l
         return held = mainWidget->pauseHeld.load();
     });
 
-    // The lock was deleted by hand, which resumes the mirror as in WinHTTrack.
+    // Only a hand-deleted lock unticks Pause, because an untick or Add URL clears held.
     if (held) {
         QMetaObject::invokeMethod(mainWidget, []() {
             if (!mainWidget->soft_term_requested && mainWidget->pauseOptAct->isChecked()) {
