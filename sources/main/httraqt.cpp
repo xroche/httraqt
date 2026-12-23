@@ -449,18 +449,9 @@ void HTTraQt::launch()
         QString projectDir;
         projectDir =  currentWorkDir + "/" + currentProject + "/";
 
-        // on efface le doit.log, pour annuler les parametres anciens et en redéfinir de nouveaux
-        // c'est ici une logique qui diffère de la version en ligne de commande
-        if (QFile::exists(projectDir + "hts-cache/new.zip") || QFile::exists(projectDir + "hts-cache/new.ndx")) {    // un cache est présent
-            QFile fl(projectDir + "hts-cache/doit.log");
-
-            if (fl.exists()) {
-                fl.remove();
-            }
-
-            if (fl.open(QFile::WriteOnly) == true) {
-                fl.close();
-            }
+        // With a cache, an empty doit.log makes the engine drop the old options for the new ones.
+        if (QFile::exists(projectDir + "hts-cache/new.zip") || QFile::exists(projectDir + "hts-cache/new.ndx")) {
+            newProjectFile(currentProjectDir(), "hts-cache/doit.log");
         }
     }
 
@@ -731,11 +722,7 @@ void HTTraQt::threadFinished(void)
 
         // The lock makes the next run preselect "Continue interrupted download".
         if (mirrorEndResumable(end)) {
-            QFile fl(projectDir + "hts-cache/interrupted.lock");
-
-            if (fl.open(QFile::WriteOnly) == true) {
-                fl.close();
-            }
+            newProjectFile(currentProjectDir(), "hts-cache/interrupted.lock");
         } else {
             QFile::remove(projectDir + "hts-cache/interrupted.lock");
         }
@@ -1431,6 +1418,7 @@ void HTTraQt::saveOptionsAs()
         return;
     }
 
+    makePrivateFile(fileName);
     QSettings s(fileName, WIniFormat);
 
     saveOptions(&s, false);
@@ -1566,6 +1554,18 @@ void HTTraQt::writeGUISettings(void)
 }
 
 
+// The global settings may hold the proxy password. Windows keeps them in the registry, macOS owner-only.
+static void makeSettingsPrivate(const QSettings &s)
+{
+#if !defined(Q_OS_WIN) && !defined(Q_OS_DARWIN)
+    QDir().mkpath(QFileInfo(s.fileName()).absolutePath());
+    makePrivateFile(s.fileName());
+#else
+    Q_UNUSED(s);
+#endif
+}
+
+
 void HTTraQt::writeSettings(bool global)
 {
     std::unique_ptr<QSettings> s;
@@ -1573,6 +1573,7 @@ void HTTraQt::writeSettings(bool global)
 
     if (global == true) {
         s.reset(new QSettings(QSettings::UserScope, "KarboSoft", "HTTraQt"));
+        makeSettingsPrivate(*s);
         s->setValue("WorkDir", currentWorkDir);
         s->setValue("LANGUAGE", currentLang);
         //                 qDebug() << "writesettings global";
@@ -1592,9 +1593,14 @@ void HTTraQt::writeSettings(bool global)
             qDebug() << "can not create";
         }
 
-        fname += "/hts-cache/winprofile.ini";
-        //         qDebug() << "writesettings local" << fname;
-        s.reset(new QSettings(fname, WIniFormat));
+        const QString profile = "hts-cache/winprofile.ini";
+
+        if (linkInProject(fname, profile) || !makePrivateFile(fname + "/" + profile)) {
+            MessageBox::exec(this, translate(_ERR), translate(_PROFILE_NOT_SAVED).arg(QDir::toNativeSeparators(fname + "/" + profile)), QMessageBox::Warning);
+            return;
+        }
+
+        s.reset(new QSettings(fname + "/" + profile, WIniFormat));
     }
 
     saveOptions(s.get(), global);
@@ -1603,6 +1609,7 @@ void HTTraQt::writeSettings(bool global)
 void HTTraQt::readGUISettings()
 {
     QSettings s(QSettings::UserScope, "KarboSoft", "HTTraQt");
+    makeSettingsPrivate(s);
     QPoint pos = s.value("pos", QPoint(200, 200)).toPoint();
     QSize size = s.value("size", QSize(840, 640)).toSize();
     resize(size);

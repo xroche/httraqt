@@ -54,6 +54,13 @@ int main()
 
     write(chosen, "one\n");
     expect(copyCookiesIntoProject(" " + chosen + " ", project) == jar && read(jar) == "one\n", "the first copy makes hts-cache");
+#ifndef Q_OS_WIN
+    const QFileDevice::Permissions others = QFileDevice::ReadGroup | QFileDevice::WriteGroup | QFileDevice::ExeGroup
+                                            | QFileDevice::ReadOther | QFileDevice::WriteOther | QFileDevice::ExeOther;
+    expect(QFile::setPermissions(chosen, QFileDevice::ReadOwner | QFileDevice::WriteOwner | QFileDevice::ReadOther)
+           && copyCookiesIntoProject(chosen, project) == jar && (QFileInfo(jar).permissions() & others) == 0,
+           "the copy is private");
+#endif
     write(chosen, "two\n");
     expect(copyCookiesIntoProject(chosen, project) == jar && read(jar) == "two\n", "each mirror copies afresh");
     expect(read(chosen) == "two\n", "the chosen file is left alone");

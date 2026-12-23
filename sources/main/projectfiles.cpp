@@ -17,11 +17,59 @@ QString ProjectRef::whtt() const
     return dir() + ".whtt";
 }
 
+static bool isLink(const QFileInfo &fi)
+{
+    return fi.isSymLink() || fi.isJunction();
+}
+
+bool linkInProject(const QString &dir, const QString &rel)
+{
+    QString path = dir;
+
+    for (const QString &part : rel.split('/', Qt::SkipEmptyParts)) {
+        path += "/" + part;
+
+        if (isLink(QFileInfo(path))) {
+            return true;
+        }
+    }
+
+    return false;
+}
+
+bool newProjectFile(const QString &dir, const QString &rel)
+{
+    if (linkInProject(dir, rel)) {
+        return false;
+    }
+
+    QFile f(dir + "/" + rel);
+    f.remove();
+    return f.open(QIODevice::WriteOnly | QIODevice::NewOnly);
+}
+
+bool makePrivateFile(const QString &path)
+{
+#ifdef Q_OS_WIN
+    Q_UNUSED(path);
+    return true;
+#else
+    const QFileDevice::Permissions owner = QFileDevice::ReadOwner | QFileDevice::WriteOwner;
+    QFile f(path);
+
+    if (!f.exists()) {
+        return f.open(QIODevice::WriteOnly | QIODevice::NewOnly, owner);
+    }
+
+    return f.setPermissions(owner);
+#endif
+}
+
 QString projectProfile(const QString &dir)
 {
-    for (const char *name : {"/hts-cache/winprofile.ini", "/linprofile.ini"}) {
-        if (QFile::exists(dir + name)) {
-            return dir + name;
+    for (const char *name : {"hts-cache/winprofile.ini", "linprofile.ini"}) {
+        if (QFile::exists(dir + "/" + name) && !linkInProject(dir, name)) {
+            return dir + "/" + name;
         }
     }
 
@@ -74,11 +122,6 @@ std::optional<ProjectRef> droppedProject(const QList<QUrl> &urls)
     return project;
 }
 
-static bool isLink(const QFileInfo &fi)
-{
-    return fi.isSymLink() || fi.isJunction();
-}
-
 bool isProjectDir(const ProjectRef &project)
 {
     const QFileInfo cache(project.dir() + "/hts-cache");
@@ -88,13 +131,13 @@ bool isProjectDir(const ProjectRef &project)
 
 bool writeProjectFile(const ProjectRef &project)
 {
-    QFile f(project.whtt());
-
-    if (f.exists()) {
+    if (QFileInfo::exists(project.whtt())) {
         return true;
     }
 
-    return f.open(QIODevice::WriteOnly);
+    // NewOnly refuses a dangling link, which would create its target.
+    QFile f(project.whtt());
+    return f.open(QIODevice::WriteOnly | QIODevice::NewOnly);
 }
 
 static bool removeEntry(const QFileInfo &fi, QString *failed)

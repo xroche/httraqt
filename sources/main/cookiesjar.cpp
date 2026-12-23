@@ -2,6 +2,7 @@
 // Copyright (C) 2026 Xavier Roche
 
 #include "includes/cookiesjar.h"
+#include "includes/projectfiles.h"
 
 #include <QDir>
 #include <QFile>
@@ -29,7 +30,7 @@ std::optional<QString> copyCookiesIntoProject(const QString &chosen, const QStri
         QDir().mkpath(QFileInfo(jar).absolutePath());
         QFile::remove(jar);
 
-        if (!QFile::copy(path, jar)) {
+        if (!QFile::copy(path, jar) || !makePrivateFile(jar)) {
             return std::nullopt;
         }
     }

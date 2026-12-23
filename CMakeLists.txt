@@ -359,7 +359,8 @@ ADD_EXECUTABLE(addurls_test tests/addurls_test.cpp ${CMAKE_CURRENT_SOURCE_DIR}/s
 TARGET_LINK_LIBRARIES(addurls_test Qt6::Core Httrack::httrack)
 ADD_TEST(NAME addurls COMMAND addurls_test)
 
-ADD_EXECUTABLE(cookiesjar_test tests/cookiesjar_test.cpp ${CMAKE_CURRENT_SOURCE_DIR}/sources/main/cookiesjar.cpp)
+ADD_EXECUTABLE(cookiesjar_test tests/cookiesjar_test.cpp ${CMAKE_CURRENT_SOURCE_DIR}/sources/main/cookiesjar.cpp
+               ${CMAKE_CURRENT_SOURCE_DIR}/sources/main/projectfiles.cpp)
 TARGET_LINK_LIBRARIES(cookiesjar_test Qt6::Core)
 ADD_TEST(NAME cookiesjar COMMAND cookiesjar_test)
 
