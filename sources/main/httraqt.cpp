@@ -1615,7 +1615,7 @@ void HTTraQt::readGUISettings()
 
     currentLang = s.value("LANGUAGE").toString();
     currentProject = s.value("LASTPROJ").toString();
-    endNoticeAct->setChecked(s.value("EndNotice", false).toBool()); // off, as WinHTTrack binds no sound
+    endNoticeAct->setChecked(s.value("EndNotice", false).toBool()); // off by default, because WinHTTrack binds no sound
     sysFont = sysFont.toString();
 
     int sz = sysFont.pointSize();
@@ -2121,8 +2121,8 @@ void HTTraQt::translateActions()
     //     saveOptAct->setStatusTip ( tr ( "Save default options" ) );
 
     translateActions(resetOptToDefAct, _RESETTODEF);
-    translateActions(endNoticeAct, _END_NOTICE);
     //     resetOptToDefAct->setStatusTip ( tr ( "Reset to default options" ) );
+    translateActions(endNoticeAct, _END_NOTICE);
 
     translateActions(loadOptAct,  _LOADOPT);
     //     loadOptAct->setStatusTip ( tr ( "Load options..." ) );

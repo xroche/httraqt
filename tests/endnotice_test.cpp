@@ -1,8 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Xavier Roche
 
-// The end-of-mirror notice is off unless saved on, as WinHTTrack binds no sound, and a toggle is saved.
-// Run with "off" (nothing saved) or "on" (saved on).
+// Run with "off" (nothing saved) or "on": the menu item must load that state and save a toggle.
 
 #include <cstdio>
 #include <cstdlib>

@@ -251,7 +251,7 @@ class HTTraQt: public QMainWindow, public Ui::MainWindow, public cTranslator, pu
         bool reloginOn = false;
 
     private:
-        /// If the user asked for it, beeps and asks for attention, and shows @p end in the tray when the window is hidden there.
+        /// When the menu item is checked, beeps, asks for attention, and shows @p end in a visible tray icon.
         void notifyMirrorEnd(MirrorEnd end);
         /// Opens the log window of the current project, or says it has no log.
         void showLogWindow(bool errors);
