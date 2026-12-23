@@ -68,9 +68,11 @@ int main()
     expect(copyCookiesIntoProject(project + "/./hts-cache/cookies.txt", project) == jar && read(jar) == "two\n",
            "choosing the copy itself keeps it");
 
+#ifndef Q_OS_WIN
     QFile::remove(jar);
     expect(QFile::link(chosen, jar) && !copyCookiesIntoProject(chosen, project) && QFileInfo(jar).isSymLink()
            && read(chosen) == "two\n", "a cookies.txt link is refused");
+#endif
     QFile::remove(jar);
     expect(copyCookiesIntoProject(chosen, project) == jar, "a plain jar again");
 
