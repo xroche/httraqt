@@ -22,7 +22,6 @@
 #define FINWIDGET_H
 
 #include <optional>
-#include <QTimer>
 #include <QWidget>
 
 #include "httraqt.h"
@@ -60,12 +59,11 @@ class FinalTab: public QWidget, public Ui::FinalTab, public cTranslator
     private:
         /// Names the log button after the mirror's errors, and blinks it while the page shows them.
         void updateLogButton();
-        /// Shows or hides the log button's text, keeping its size.
+        /// Shows or hides the log button's text, keeping its size and shortcut.
         void showLogText(bool shown);
         QTimer *logBlink;
         bool logTextShown = true;
-
-    private:
+        QSize logMinSize; ///< the minimum size the form gives the log button
         /// Did the mirror shown on this page log any error?
         bool hadErrors() const;
         HTTraQt* parent;
