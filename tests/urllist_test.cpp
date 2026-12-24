@@ -1,0 +1,82 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Copyright (C) 2026 Xavier Roche
+
+// A URL list file goes to the engine as -%L only, and Next accepts it with an empty address box.
+
+#include <cstdio>
+#include <QApplication>
+#include <QDir>
+#include <QFile>
+#include <QFileDialog>
+#include <QMessageBox>
+#include <QStandardPaths>
+#include <QTextEdit>
+#include <QTimer>
+#include "httraqt.h"
+#include "OptionsTab.h"
+
+static int failures = 0;
+static QStringList boxes;
+static QString pick;
+
+static void expect(bool ok, const char *what)
+{
+    if (!ok) {
+        std::printf("FAIL: %s\n", what);
+        failures++;
+    }
+}
+
+int main(int argc, char **argv)
+{
+    QStandardPaths::setTestModeEnabled(true);
+    QApplication qapp(argc, argv);
+    const QString base = QCoreApplication::applicationDirPath() + "/urllist-base";
+    QDir(base).removeRecursively();
+    QDir().mkpath(base + "/p");
+    const QString list = base + "/list.txt";
+    QFile f(list);
+    expect(f.open(QIODevice::WriteOnly) && f.write("http://127.0.0.1:9/fromlist\n") > 0, "list file");
+    f.close();
+
+    HTTraQt *app = new HTTraQt(0, Qt::Window);
+    OptionsTab *tab = static_cast<OptionsTab *>(app->widgets[2]);
+
+    QTimer answer;
+    QObject::connect(&answer, &QTimer::timeout, [] {
+        QWidget *w = QApplication::activeModalWidget();
+
+        if (QFileDialog *d = qobject_cast<QFileDialog *>(w)) {
+            d->selectFile(pick);
+            d->accept();
+        } else if (QMessageBox *m = qobject_cast<QMessageBox *>(w)) {
+            boxes << m->text();
+            m->accept();
+        }
+    });
+    answer.start(50);
+
+    tab->textEdit->setPlainText("http://127.0.0.1:9/typed\n");
+    pick = list;
+    expect(QMetaObject::invokeMethod(tab, "onURLList"), "browse slot");
+    expect(tab->label1286->text() == list, "Browse fills the list field");
+    expect(tab->textEdit->toPlainText() == "http://127.0.0.1:9/typed\n", "Browse leaves the address box alone");
+
+    tab->textEdit->clear();
+    app->currentWorkDir = base;
+    app->currentProject = "p";
+    app->currentTab = 2;
+    app->activatePage(3);
+    expect(app->currentTab == 3 && boxes.isEmpty(), "Next accepts a list file with an empty box");
+
+    const QStringList args = app->engineArguments(0);
+    expect(args.count("-%L") == 1 && args.indexOf("-%L") + 1 < args.size() && args[args.indexOf("-%L") + 1] == list,
+           "the engine gets the list file once");
+    expect(!args.join(' ').contains("fromlist"), "the engine does not get the list's addresses as arguments");
+
+    if (failures == 0) {
+        std::printf("urllist: all tests passed\n");
+    }
+
+    return failures == 0 ? 0 : 1;
+}

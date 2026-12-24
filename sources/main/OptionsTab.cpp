@@ -306,41 +306,9 @@ void OptionsTab::onURLList()
     //     fd->exec();
     QString name = QFileDialog::getOpenFileName(this, translate(_OPENFILE), parent->currentWorkDir, str);
 
-    if (name == "" || name == "/" || name == "\\") {
-        return;
-    }
-
-    QFile fileName(name);
-
-    if (!fileName.open(QIODevice::ReadOnly | QIODevice::Text)) {
-        return;
-    }
-
-    QString st = "";
-
-    textEdit->clear();
-    label1286->setText("");
-
-    label1286->setText(name);
-
-    QTextStream in(&fileName);
-    in.setEncoding(QStringConverter::Utf8);
-
-    while (!in.atEnd()) {
-        QString line = in.readLine();
-        line = getAndTestUrlString(line);
-
-        if (line.length() > 0) {
-            st = st + line + "\n";
-        }
-    }
-
-    fileName.close();
-
-    if (st.length() > 0) {
-        textEdit->setText(st);
-    } else {
-        MessageBox::exec(this, translate(_ERR), translate(_WRONGURLS), QMessageBox::Warning);
+    // The engine reads the file itself (-%L), so its addresses stay out of the box.
+    if (!name.isEmpty()) {
+        label1286->setText(name);
     }
 }
 
@@ -359,7 +327,8 @@ bool OptionsTab::testIt()
 {
     QString listOfUrls;
     QStringList urls;
-    bool found = false;
+    // A URL list file alone is enough to start.
+    bool found = !label1286->text().trimmed().isEmpty();
 
     listOfUrls = textEdit->toPlainText();
     urls = listOfUrls.split("\n");
