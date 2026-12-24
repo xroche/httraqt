@@ -263,7 +263,7 @@ void ProgressTab::moveLogPages(QTabWidget *from, QTabWidget *to)
 
 void ProgressTab::setTrayToolTip(const QString &text)
 {
-    // The tray may send each change over D-Bus, and the page refreshes ten times a second.
+    // The page refreshes ten times a second, and the tooltip rarely changes.
     if (parent->trayIcon->toolTip() != text) {
         parent->trayIcon->setToolTip(text);
     }
