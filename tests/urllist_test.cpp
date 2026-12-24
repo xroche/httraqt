@@ -49,6 +49,11 @@ int main(int argc, char **argv)
 
         if (QFileDialog *d = qobject_cast<QFileDialog *>(w)) {
             // selectFile() does not reach getOpenFileName() offscreen, but typing the name does.
+            if (pick.isEmpty()) {
+                d->reject();
+                return;
+            }
+
             if (QLineEdit *e = d->findChild<QLineEdit *>("fileNameEdit")) {
                 e->setText(pick);
             }
@@ -67,9 +72,20 @@ int main(int argc, char **argv)
     expect(tab->label1286->text() == list, "Browse fills the list field");
     expect(tab->textEdit->toPlainText() == "http://127.0.0.1:9/typed\n", "Browse leaves the address box alone");
 
+    pick.clear();
+    expect(QMetaObject::invokeMethod(tab, "onURLList"), "browse slot, cancelled");
+    expect(tab->label1286->text() == list, "a cancelled Browse keeps the list field");
+
     tab->textEdit->clear();
     app->currentWorkDir = base;
     app->currentProject = "p";
+    tab->label1286->clear();
+    app->currentTab = 2;
+    app->activatePage(3);
+    expect(app->currentTab == 2 && !boxes.isEmpty(), "Next refuses an empty box with no list file");
+
+    boxes.clear();
+    tab->label1286->setText(" " + list + " ");
     app->currentTab = 2;
     app->activatePage(3);
     expect(app->currentTab == 3 && boxes.isEmpty(), "Next accepts a list file with an empty box");
@@ -78,6 +94,12 @@ int main(int argc, char **argv)
     expect(args.count("-%L") == 1 && args.indexOf("-%L") + 1 < args.size() && args[args.indexOf("-%L") + 1] == list,
            "the engine gets the list file once");
     expect(!args.join(' ').contains("fromlist"), "the engine does not get the list's addresses as arguments");
+
+    tab->label1286->clear();
+    tab->textEdit->setPlainText("http://127.0.0.1:9/typed\n");
+    app->currentTab = 2;
+    app->activatePage(3);
+    expect(app->currentTab == 3 && !app->engineArguments(0).contains("-%L"), "an emptied list field drops the file");
 
     if (failures == 0) {
         std::printf("urllist: all tests passed\n");
