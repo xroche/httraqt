@@ -18,6 +18,7 @@
  * License along with HTTraQt. If not, see  http://www.gnu.org/licenses    *
  ***************************************************************************/
 
+#include <algorithm>
 #include <QtGui>
 #include <QSettings>
 #include <QRadioButton>
@@ -112,9 +113,38 @@ OptionsDialog::OptionsDialog(QWidget* parent, Qt::WindowFlags fl)
 
     if (this->parent->global_opt != NULL) {
         pRulez->findChild<QLabel *>("labelExt")->setText(translate(_LIVE_RULES));
+        greyOfflinePages();
     }
 
     emit switchPages(0);
+}
+
+
+void OptionsDialog::greyOfflinePages()
+{
+    // the boxes of these pages that liveOptionArgs() sends to a running mirror
+    static const QStringList liveKeys = {"ParseAll", "Near", "Test", "NoErrorPages", "NoExternalPages", "NoPurgeOldFiles"};
+    QList<QWidget *> live;
+
+    for (const trWidgets &t : std::as_const(_tabTextInfos)) {
+        if (liveKeys.contains(t.idString)) {
+            live << t.wg;
+        }
+    }
+
+    const QList<QWidget *> offline = {pLinks, pBuild, pExperts, pSpider, pLog, pProxy, pMime};
+
+    for (QWidget *page : offline) {
+        for (QWidget *w : page->findChildren<QWidget *>()) {
+            const bool holdsLive = std::any_of(live.cbegin(), live.cend(), [w](QWidget * l) {
+                return w == l || w->isAncestorOf(l);
+            });
+
+            if (!holdsLive) {
+                w->setEnabled(false);
+            }
+        }
+    }
 }
 
 

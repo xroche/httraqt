@@ -109,6 +109,8 @@ class OptionsDialog: public QDialog, public Ui::OptionsDialog, public cTranslato
 
     private:
         void fitPages();
+        // Greys what a running mirror cannot take, on the pages WinHTTrack greys.
+        void greyOfflinePages();
 
         optionsBuild*   pBuild;
         optionsBrowser* pBrowser;

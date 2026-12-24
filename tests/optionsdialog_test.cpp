@@ -435,6 +435,81 @@ static void mirrorEndsUnderWarning(HTTraQt *app)
 }
 
 
+// Lists the inputs of each page whose enabled state is not @p expected, but for @p live inputs, which stay enabled.
+static QStringList wrongInputs(const OptionsDialog &d, const QStringList &pageNames, bool expected, const QStringList &liveKeys = {})
+{
+    QList<QWidget *> live;
+
+    for (const trWidgets &t : d._tabTextInfos) {
+        if (liveKeys.contains(t.idString)) {
+            live << t.wg;
+        }
+    }
+
+    QStringList wrong;
+
+    for (const QString &name : pageNames) {
+        QWidget *page = d.findChild<QWidget *>(name);
+
+        if (page == nullptr) {
+            wrong << name + " missing";
+            continue;
+        }
+
+        int inputs = 0;
+
+        for (QWidget *w : page->findChildren<QWidget *>()) {
+            if (!w->inherits("QAbstractButton") && !w->inherits("QComboBox") && !w->inherits("QLineEdit")
+                    && !w->inherits("QTextEdit") && !w->inherits("QPlainTextEdit") && !w->inherits("QAbstractSpinBox")) {
+                continue;
+            }
+
+            inputs++;
+            const bool want = live.contains(w) || expected;
+
+            if (w->isEnabledTo(&const_cast<OptionsDialog &>(d)) != want) {
+                wrong << name + "/" + w->objectName();
+            }
+        }
+
+        if (inputs == 0) {
+            wrong << name + " has no inputs";
+        }
+    }
+
+    return wrong;
+}
+
+// During a mirror, are the pages WinHTTrack greys greyed, but for the boxes the engine takes live?
+static void livePages(HTTraQt *app)
+{
+    const QStringList offline = {"linksForm", "buildForm", "expertsForm", "spiderForm", "logForm", "proxyForm", "mimeForm"};
+    const QStringList editable = {"rulezForm", "limitsForm", "flowForm", "browserForm"};
+    const QStringList liveKeys = {"ParseAll", "Near", "Test", "NoErrorPages", "NoExternalPages", "NoPurgeOldFiles"};
+
+    app->initOptions();
+    cOptions::prOptions["Sitemap"] = 1; // so their dependent inputs start enabled
+    cOptions::prOptions["Warc"] = 1;
+    cOptions::prOptions["SingleFile"] = 1;
+    {
+        OptionsDialog d(app);
+        const QStringList wrong = wrongInputs(d, offline + editable, true);
+        expect(wrong.isEmpty(), "with no mirror, every input is enabled", wrong.join(" "));
+    }
+
+    app->global_opt = hts_create_opt(); // as during a mirror
+    {
+        OptionsDialog d(app);
+        QStringList wrong = wrongInputs(d, offline, false, liveKeys);
+        expect(wrong.isEmpty(), "during a mirror, only live inputs stay enabled", wrong.join(" "));
+        wrong = wrongInputs(d, editable, true);
+        expect(wrong.isEmpty(), "during a mirror, the live pages stay enabled", wrong.join(" "));
+    }
+    hts_free_opt(app->global_opt);
+    app->global_opt = NULL;
+}
+
+
 int main(int argc, char *argv[])
 {
     QStandardPaths::setTestModeEnabled(true); // a run outside ctest must not touch the real settings
@@ -518,6 +593,7 @@ int main(int argc, char *argv[])
 
     systemProxyOffer(app);
     mimePresets(app);
+    livePages(app);
 
     // Never delete app: its destructor asks "really quit?" in a modal box.
     std::printf("%s\n", failures == 0 ? "PASS" : "FAILED");
