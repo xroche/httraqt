@@ -262,6 +262,32 @@ static void projectCategory(HTTraQt *app)
     app->activatePage(0); // the start page
 }
 
+// Does each typed name show that project's URL and category, or the new project label?
+static void projectNameInfo(HTTraQt *app)
+{
+    QTemporaryDir base;
+    writeProjects(app, base.path(), {{"a", "News"}, {"b", "Sport"}});
+    app->currentProject = "a";
+    app->initOptions();
+    app->SetProfile("Category", QString("News"));
+    app->SetProfile("CurrentUrl", QString("http://a.test/"));
+    app->writeSettings(false);
+    app->currentProject = "";
+    app->activatePage(1); // the project page
+    NewProjTab *tab = static_cast<NewProjTab *>(app->widgets[1]);
+    tab->editBasePath->setText(base.path());
+    tab->selectProj("b");
+
+    type(tab->comboProjName->lineEdit(), "a");
+    expect(tab->label03->text() == "http://a.test/" && tab->comboProjCat->currentText() == "News",
+           "a typed project name shows its URL and category", tab->label03->text());
+    type(tab->comboProjName->lineEdit(), "new");
+    expect(tab->label03->text() == cTranslator::translate(_NEWPROJECT), "a typed new name shows the new project label",
+           tab->label03->text());
+
+    app->activatePage(0); // the start page
+}
+
 // Does a typed project name stay one folder inside the base path?
 static void projectNameCleaned(HTTraQt *app)
 {
@@ -483,6 +509,7 @@ int main(int argc, char *argv[])
     treeDoubleClick(app);
     browseProject(app);
     projectCategory(app);
+    projectNameInfo(app);
     projectNameCleaned(app);
     chosenCategory(app);
     winprofileFirst(app);

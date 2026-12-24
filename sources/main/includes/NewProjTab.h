@@ -57,6 +57,8 @@ class NewProjTab : public QWidget, public Ui::NewProjTab, public cTranslator
         QString editedName;
         HTTraQt* parent;
         bool categoryEdited = false; // Did the user change the category since Next last ran?
+        /// Shows the saved URL and category of project @p name in the base folder, or the "new project" label.
+        void showProjectInfo(const QString &name);
 
     private slots:
         void workDirChanged();
