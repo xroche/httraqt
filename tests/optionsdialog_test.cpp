@@ -25,6 +25,7 @@
 #include <QTextEdit>
 #include <QTreeView>
 #include <QUrl>
+#include <QValidator>
 #include "httraqt.h"
 #include "OptionsDialog.h"
 #include "NewProjTab.h"
@@ -290,7 +291,7 @@ static void projectCategory(HTTraQt *app)
     tab->selectProj("a");
     tab->editBasePath->setText(other.path()); // lists other/a, while the box still shows base/a's category
     app->activatePage(2); // Next
-    expect(saved(other, "a") == "Zed" && saved(other, "a", "Near") == "1" && combo->currentText() == "Zed",
+    expect(saved(other, "a") == "Zed" && saved(other, "a", "Near") == "0" && combo->currentText() == "Zed",
            "Next keeps a category the user did not change", saved(other, "a") + " / " + combo->currentText());
 
     app->currentProject = "";
@@ -437,7 +438,7 @@ static void systemProxyOffer(HTTraQt *app)
     QLineEdit *host = d.findChild<QLineEdit *>("editProxy");
     QLineEdit *port = d.findChild<QLineEdit *>("editPort");
     expect(offer != nullptr, "http_proxy is offered");
-    expect(host->text().isEmpty() && port->text() == cOptions::prOptions["Port"].toString(), "the offer fills nothing by itself", port->text());
+    expect(host->text().isEmpty() && port->text().isEmpty(), "the offer fills nothing by itself", port->text());
 
     QComboBox *type = d.findChild<QComboBox *>("comboProxyType");
     type->setCurrentIndex(1);
@@ -454,6 +455,12 @@ static void systemProxyOffer(HTTraQt *app)
     d.findChild<QPushButton *>("buttonOk")->click();
     expect(cOptions::prOptions["Proxy"].toString() == "u:p%40x@proxy.lan", "OK saves the proxy", cOptions::prOptions["Proxy"].toString());
     expect(cOptions::prOptions["Port"].toString() == "3128", "OK saves the port", cOptions::prOptions["Port"].toString());
+    {
+        OptionsDialog again(app);
+        again.findChild<QLineEdit *>("editPort")->clear();
+        again.getFromGUI();
+        expect(cOptions::prOptions["Port"].toInt() == -1, "an emptied port is unset", cOptions::prOptions["Port"].toString());
+    }
     qunsetenv("http_proxy");
 #endif
 }
@@ -494,6 +501,34 @@ static void mirrorEndsUnderWarning(HTTraQt *app)
     app->mth = nullptr;
     expect(boxes.size() == 2 && boxes.value(1).contains("-c99"), "both warnings show after the mirror ends", boxes.join(" | "));
     expect(!caps.isEmpty() && boxes.value(1).contains(caps), "the second warning gives the caps", caps);
+}
+
+
+// Does the Connections box take a count typed key by key, and refuse anything else?
+static void connectionsField(HTTraQt *app)
+{
+    app->initOptions();
+    OptionsDialog d(app);
+    d.show();
+    d.activateWindow();
+    QComboBox *conn = d.findChild<QComboBox *>("labelConn");
+    QLineEdit *edit = conn->lineEdit();
+    expect(edit != nullptr && conn->completer() == nullptr, "Connections is typed in, with no completion");
+
+    if (edit == nullptr) {
+        return;
+    }
+
+    for (const char *bad : {"0", "abc"}) {
+        QString s(bad);
+        int pos = s.size();
+        expect(edit->validator() && edit->validator()->validate(s, pos) == QValidator::Invalid, "Connections refuses", bad);
+    }
+
+    type(edit, "32");
+    expect(conn->currentText() == "32", "Connections takes 32", conn->currentText());
+    d.getFromGUI();
+    expect(cOptions::prOptions["Sockets"].toInt() == 32, "OK saves 32 connections", cOptions::prOptions["Sockets"].toString());
 }
 
 
@@ -625,6 +660,7 @@ int main(int argc, char *argv[])
     mirrorEndsUnderWarning(app);
 
     systemProxyOffer(app);
+    connectionsField(app);
     mimePresets(app);
 
     // Never delete app: its destructor asks "really quit?" in a modal box.
