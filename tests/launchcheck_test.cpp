@@ -13,9 +13,13 @@
 #include <QDropEvent>
 #include <QElapsedTimer>
 #include <QFile>
+#include <QLabel>
 #include <QLineEdit>
 #include <QMessageBox>
 #include <QMimeData>
+#include <QPlainTextEdit>
+#include <QRegularExpression>
+#include <QScreen>
 #include <QTcpServer>
 #include <QTcpSocket>
 #include <QTextEdit>
@@ -77,9 +81,27 @@ void serve(QTcpSocket *s)
     });
 }
 
-QMessageBox *messageBox()
+QWidget *messageBox()
 {
-    return qobject_cast<QMessageBox *>(QApplication::activeModalWidget());
+    return QApplication::activeModalWidget();
+}
+
+// The text of a message box, or of the word list dialog with the words in place of its %1.
+QString shownText(QWidget *box)
+{
+    if (QMessageBox *q = qobject_cast<QMessageBox *>(box)) {
+        return q->text();
+    }
+
+    QLabel *above = box->findChild<QLabel *>("wordsAbove");
+    QLabel *below = box->findChild<QLabel *>("wordsBelow");
+    QPlainTextEdit *list = box->findChild<QPlainTextEdit *>("wordList");
+
+    if (above == nullptr || below == nullptr || list == nullptr) {
+        fail("a message box without its word list");
+    }
+
+    return above->text() + "\n\n" + list->toPlainText() + "\n\n" + below->text();
 }
 
 void clickNext()
@@ -218,22 +240,34 @@ void tick(const QString &base, const QString &project)
         break;
 
     case Refused:
-        if (QMessageBox *q = messageBox()) {
+        if (QWidget *q = messageBox()) {
             const QString want = expectedMessage(cases[current]);
 
-            if (q->text().remove(QChar(0x200B)) != want) {
-                fail("the message is not [" + want + "]: " + q->text());
+            if (shownText(q) != want) {
+                fail("the message is not [" + want + "]: " + shownText(q));
             }
 
-            if (q->buttons().size() != 1) {
-                fail("the message offers a choice: " + q->text());
+            const QList<QAbstractButton *> buttons = q->findChildren<QAbstractButton *>();
+
+            if (buttons.size() != 1) {
+                fail("the message offers a choice: " + shownText(q));
+            }
+
+            for (QLabel *l : q->findChildren<QLabel *>(QRegularExpression("^words"))) {
+                if (l->textFormat() != Qt::PlainText) {
+                    fail("the message may show rich text");
+                }
+            }
+
+            if (!q->screen()->geometry().contains(q->frameGeometry())) {
+                fail(QString("the message is %1x%2, larger than the screen").arg(q->frameGeometry().width()).arg(q->frameGeometry().height()));
             }
 
             if (!cases[current].whole.isEmpty() && !commandWords(cases[current].action).contains(cases[current].whole)) {
                 fail("the engine command line changes " + cases[current].whole);
             }
 
-            QTimer::singleShot(0, q->buttons().first(), &QAbstractButton::click);
+            QTimer::singleShot(0, buttons.first(), &QAbstractButton::click);
             next(CheckNotStarted);
         } else if (app->currentTab != Confirm) {
             fail("started with no message");
@@ -261,9 +295,8 @@ void tick(const QString &base, const QString &project)
         break;
 
     case WaitEnd:
-        if (QMessageBox *q = messageBox()) {
-            const QString refused = cTranslator::translate(_LAUNCH_URL_DANGEROUS).section("%1", 0, 0);
-            fail((q->text().startsWith(refused) ? "the start was refused: " : "harmless words showed a message: ") + q->text());
+        if (QWidget *q = messageBox()) {
+            fail("the start showed a message: " + shownText(q));
         }
 
         if (app->currentTab == Final) {
@@ -288,6 +321,10 @@ void tick(const QString &base, const QString &project)
 int main(int argc, char **argv)
 {
     QApplication qapp(argc, argv);
+
+    if (QGuiApplication::primaryScreen()->size() != QSize(1024, 768)) {
+        fail("the screen is not 1024x768");
+    }
     const QString mode = argc > 1 ? argv[1] : "refuse";
     QTcpServer server;
 
@@ -309,6 +346,12 @@ int main(int argc, char **argv)
 
     if (mode == "refuse") {
         const QString bom(QChar(0xFEFF));
+        QStringList tall;
+
+        for (char c = 'a'; c < 'a' + 10; c++) {
+            tall << "-V" + QString(998, c);
+        }
+
         cases = {
             {url + " -V x", {"-V", "x"}, 0}, // the .url drop
             {url + "\n\n\n\n-V x", {"-V", "x"}, 0},
@@ -321,6 +364,8 @@ int main(int argc, char **argv)
             {url + " -V a -V b -V c -V d -V e -V f", {"-V", "a", "-V", "b", "-V", "c", "-V", "d", "-V", "e", "-V", "f"}, 0},
             {url + " --no-such-option", {"--no-such-option"}, 0, _LAUNCH_URL_REFUSED},
             {url + " -V " + QString(1100, 'x'), {QString(1000, 'x') + " (100 more characters not shown)"}, 0, _LAUNCH_URL_REFUSED},
+            {url + " -V " + QString(1010, 'x'), {"-V", QString(1000, 'x') + " (10 more characters not shown)"}, 0},
+            {url + " " + tall.join(' '), tall, 0}, // the list scrolls in a 1024x768 screen
         };
         plain = url + "\n+*.png -*.gif\n+127.0.0.1/* -X0 -c2";
         started = {url, "+*.png", "-*.gif", "+127.0.0.1/*", "-X0", "-c2"};

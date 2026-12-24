@@ -31,6 +31,12 @@
 
 
 #include <QSessionManager>
+#include <QDialogButtonBox>
+#include <QGridLayout>
+#include <QLabel>
+#include <QPlainTextEdit>
+#include <QPushButton>
+#include <QStyle>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -111,6 +117,45 @@ int MessageBox::exec(void* p, const QString &title, const QString &text, int tic
     delete msgBox;
 
     return ret;
+}
+
+
+void MessageBox::execWords(QWidget *parent, const QString &title, const QString &text, const QString &words)
+{
+    QDialog box(parent);
+    box.setWindowTitle(title);
+    QGridLayout *grid = new QGridLayout(&box);
+
+    QLabel *icon = new QLabel;
+    const int iconSize = box.style()->pixelMetric(QStyle::PM_MessageBoxIconSize, nullptr, &box);
+    icon->setPixmap(box.style()->standardIcon(QStyle::SP_MessageBoxCritical, nullptr, &box).pixmap(iconSize));
+    grid->addWidget(icon, 0, 0, 3, 1, Qt::AlignTop);
+
+    QLabel *above = new QLabel(text.section("%1", 0, 0).trimmed());
+    QLabel *below = new QLabel(text.section("%1", 1).trimmed());
+    above->setObjectName("wordsAbove");
+    below->setObjectName("wordsBelow");
+
+    for (QLabel *l : {above, below}) {
+        l->setTextFormat(Qt::PlainText);
+        l->setWordWrap(true);
+    }
+
+    // the list scrolls, so the text and OK stay on screen
+    QPlainTextEdit *list = new QPlainTextEdit(words);
+    list->setObjectName("wordList");
+    list->setReadOnly(true);
+    list->setWordWrapMode(QTextOption::WrapAtWordBoundaryOrAnywhere);
+
+    QDialogButtonBox *buttons = new QDialogButtonBox(QDialogButtonBox::Ok);
+    buttons->button(QDialogButtonBox::Ok)->setText(translate(_OK));
+    QObject::connect(buttons, &QDialogButtonBox::accepted, &box, &QDialog::accept);
+
+    grid->addWidget(above, 0, 1);
+    grid->addWidget(list, 1, 1);
+    grid->addWidget(below, 2, 1);
+    grid->addWidget(buttons, 3, 0, 1, 2);
+    box.exec();
 }
 
 
@@ -1726,7 +1771,7 @@ void HTTraQt::activatePage(int pageNum)
             const QString word = refusedLaunchWord(url, translate(_LAUNCH_WORD_CUT));
 
             if (!word.isEmpty()) {
-                MessageBox::exec(this, translate(_ERR), translate(_LAUNCH_URL_REFUSED).arg(wrappableWord(word)), QMessageBox::Critical);
+                MessageBox::execWords(this, translate(_ERR), translate(_LAUNCH_URL_REFUSED), word);
                 return;
             }
 
@@ -1734,8 +1779,7 @@ void HTTraQt::activatePage(int pageNum)
             const QStringList dangerous = dangerousLaunchWords(url, translate(_LAUNCH_WORD_CUT));
 
             if (!dangerous.isEmpty()) {
-                MessageBox::exec(this, translate(_ERR), translate(_LAUNCH_URL_DANGEROUS).arg(launchWordList(dangerous, translate(_AND_MORE))),
-                                 QMessageBox::Critical);
+                MessageBox::execWords(this, translate(_ERR), translate(_LAUNCH_URL_DANGEROUS), launchWordList(dangerous, translate(_AND_MORE)));
                 return;
             }
 

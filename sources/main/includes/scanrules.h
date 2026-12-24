@@ -28,12 +28,10 @@ bool rulesForKeywords(int type, bool accept, const QString &field, QStringList &
 /// Returns @p rules, then @p box without any copy of them under either sign.
 QString addRules(const QString &box, const QStringList &rules);
 
-/// Returns @p word as a message box may show it: invisible characters shown as <U+XXXX>. A word over 1000
-/// characters is cut there, then @p notShown follows with %1 set to the number of characters cut.
+/// Returns @p word as a message box may show it: only printable ASCII, letters and numbers as typed, any other
+/// character as <U+XXXX>. A word over 1000 characters is cut there, then a space and @p notShown follow, with
+/// %1 set to the number of characters cut.
 QString shownLaunchWord(const QString &word, const QString &notShown);
-
-/// Returns @p word with a zero-width space every 20 characters, so a message box can wrap it.
-QString wrappableWord(const QString &word);
 
 /// Returns the first word of @p field the engine command line would refuse, as shownLaunchWord() shows it, or "".
 QString refusedLaunchWord(const QString &field, const QString &notShown);
@@ -42,7 +40,7 @@ QString refusedLaunchWord(const QString &field, const QString &notShown);
 /// The list is empty only when no word is dangerous.
 QStringList dangerousLaunchWords(const QString &field, const QString &notShown);
 
-/// Returns the first 10 of @p words made wrappable, one per line, then @p andMore with %1 set to the
+/// Returns the first 10 of @p words, one per line, then @p andMore with %1 set to the
 /// count left out, if any.
 QString launchWordList(const QStringList &words, const QString &andMore);
 

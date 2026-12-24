@@ -225,28 +225,32 @@ QString addRules(const QString &box, const QStringList &rules)
 }
 
 
-// Should a message box show code point u as <U+XXXX>, because it is invisible or looks like a space?
-static bool isInvisible(char32_t u)
+// Should a message box show code point u as typed? Any other may be invisible or look like something else.
+static bool shownAsTyped(char32_t u)
 {
-    switch (QChar::category(u)) {
-    case QChar::Other_Control:
-    case QChar::Other_Format:
-    case QChar::Other_PrivateUse:
-    case QChar::Other_NotAssigned:
-    case QChar::Separator_Line:
-    case QChar::Separator_Paragraph:
-        return true;
-
-    case QChar::Separator_Space:
-        return u != ' ';
-
-    default:
-        break;
+    if (u < 0x80) {
+        return u >= 0x20 && u < 0x7F;
     }
 
-    // These default-ignorable letters and marks are invisible: Hangul fillers, the grapheme joiner, variation selectors.
-    return u == 0x034F || u == 0x115F || u == 0x1160 || u == 0x17B4 || u == 0x17B5 || u == 0x3164 || u == 0xFFA0
-           || (u >= 0x180B && u <= 0x180F) || (u >= 0xFE00 && u <= 0xFE0F) || (u >= 0xE0100 && u <= 0xE01EF);
+    // Hangul fillers are letters that render blank.
+    if (u == 0x115F || u == 0x1160 || u == 0x3164 || u == 0xFFA0) {
+        return false;
+    }
+
+    switch (QChar::category(u)) {
+    case QChar::Letter_Uppercase:
+    case QChar::Letter_Lowercase:
+    case QChar::Letter_Titlecase:
+    case QChar::Letter_Modifier:
+    case QChar::Letter_Other:
+    case QChar::Number_DecimalDigit:
+    case QChar::Number_Letter:
+    case QChar::Number_Other:
+        return true;
+
+    default:
+        return false;
+    }
 }
 
 
@@ -263,10 +267,10 @@ QString shownLaunchWord(const QString &w, const QString &notShown)
             u = QChar::surrogateToUcs4(w[i], w[i + 1]);
         }
 
-        if (isInvisible(u)) {
-            shown += "<U+" + QString::number(u, 16).toUpper().rightJustified(4, '0') + ">";
-        } else {
+        if (shownAsTyped(u)) {
             shown += QString::fromUcs4(&u, 1);
+        } else {
+            shown += "<U+" + QString::number(u, 16).toUpper().rightJustified(4, '0') + ">";
         }
 
         if (u > 0xFFFF) {
@@ -279,24 +283,6 @@ QString shownLaunchWord(const QString &w, const QString &notShown)
     }
 
     return shown;
-}
-
-
-QString wrappableWord(const QString &word)
-{
-    QString res;
-    int run = 0;
-
-    for (int i = 0; i < word.size(); i++) {
-        res += word[i];
-
-        if (++run >= 20 && i + 1 < word.size() && !word[i].isHighSurrogate()) {
-            res += QChar(0x200B);
-            run = 0;
-        }
-    }
-
-    return res;
 }
 
 
@@ -368,11 +354,7 @@ QStringList dangerousLaunchWords(const QString &field, const QString &notShown)
 QString launchWordList(const QStringList &words, const QString &andMore)
 {
     const int max = 10;
-    QStringList lines;
-
-    for (const QString &w : words.mid(0, max)) {
-        lines << wrappableWord(w);
-    }
+    QStringList lines = words.mid(0, max);
 
     if (words.size() > max) {
         lines << andMore.arg(words.size() - max);
