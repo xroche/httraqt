@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 # Copyright (C) 2026 Xavier Roche
 #
-# Write the third-party notices and LICENSE.txt into <app>. Needs network access to SPDX.
+# Write the third-party notices and LICENSE.txt into <app>.
 # Usage: notices.sh <app> <libhttrack lib dir>
 set -euo pipefail
 

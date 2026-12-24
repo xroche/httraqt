@@ -11,6 +11,7 @@
 #include <QDialog>
 #include <QDir>
 #include <QDropEvent>
+#include <QGroupBox>
 #include <QKeyEvent>
 #include <QLineEdit>
 #include <QMessageBox>
@@ -22,8 +23,10 @@
 #include <QTemporaryDir>
 #include <QPushButton>
 #include <QTextBrowser>
+#include <QTabBar>
 #include <QTextEdit>
 #include <QTreeView>
+#include <QAbstractItemView>
 #include <QUrl>
 #include <QValidator>
 #include "httraqt.h"
@@ -470,7 +473,7 @@ static void mirrorEndsUnderWarning(HTTraQt *app)
 {
     app->initOptions();
     cOptions::prOptions["Sockets"] = 99; // above the cap, so the second box reports it
-    cOptions::prOptions["WildCardFilters"] = QString("+*.gif " + QString(32000, 'a')); // unreadable, so refused
+    cOptions::prOptions["WildCardFilters"] = QString("+*.gif " + QString(32000, 'a')); // unreadable but untouched, so no error
     MyThread thread;
     app->mth = &thread;
     app->global_opt = hts_create_opt();
@@ -499,8 +502,124 @@ static void mirrorEndsUnderWarning(HTTraQt *app)
     closer.start(20);
     QMetaObject::invokeMethod(app, "setOptions");
     app->mth = nullptr;
-    expect(boxes.size() == 2 && boxes.value(1).contains("-c99"), "both warnings show after the mirror ends", boxes.join(" | "));
-    expect(!caps.isEmpty() && boxes.value(1).contains(caps), "the second warning gives the caps", caps);
+    expect(boxes.size() == 1 && boxes.value(0).contains("-c99"), "only the caps warning shows, and the mirror ends under it", boxes.join(" | "));
+    expect(!caps.isEmpty() && boxes.value(0).contains(caps), "the warning gives the caps", caps);
+}
+
+
+// Lists the inputs of each page whose enabled state is not @p expected, but for the "page/object" inputs in @p liveNames, which stay enabled.
+static QStringList wrongInputs(const OptionsDialog &d, const QStringList &pageNames, bool expected, const QStringList &liveNames = {})
+{
+    QList<QWidget *> live;
+    QStringList wrong;
+
+    for (const QString &name : liveNames) {
+        const QStringList parts = name.split('/');
+        QWidget *page = d.findChild<QWidget *>(parts[0]);
+        QWidget *w = page != nullptr ? page->findChild<QWidget *>(parts[1]) : nullptr;
+
+        if (w == nullptr) {
+            wrong << name + " missing";
+        } else {
+            live << w;
+        }
+    }
+
+    for (const QString &name : pageNames) {
+        QWidget *page = d.findChild<QWidget *>(name);
+
+        if (page == nullptr) {
+            wrong << name + " missing";
+            continue;
+        }
+
+        int inputs = 0;
+
+        for (QWidget *w : page->findChildren<QWidget *>()) {
+            const QGroupBox *group = qobject_cast<QGroupBox *>(w);
+
+            if (!w->inherits("QAbstractButton") && !w->inherits("QComboBox") && !w->inherits("QLineEdit")
+                    && !w->inherits("QTextEdit") && !w->inherits("QPlainTextEdit") && !w->inherits("QAbstractSpinBox")
+                    && (group == nullptr || !group->isCheckable())) {
+                continue;
+            }
+
+            // A combo box's own line edit follows the combo box.
+            if (w->objectName().isEmpty() && w->parentWidget()->inherits("QComboBox")) {
+                continue;
+            }
+
+            inputs++;
+            const bool want = live.contains(w) || expected;
+
+            if (w->isEnabledTo(&const_cast<OptionsDialog &>(d)) != want) {
+                wrong << name + "/" + w->objectName();
+            }
+        }
+
+        if (inputs == 0) {
+            wrong << name + " has no inputs";
+        }
+    }
+
+    return wrong;
+}
+
+// During a mirror, are the inputs the engine does not take live greyed, on every page?
+static void livePages(HTTraQt *app)
+{
+    const QStringList pages = {"linksForm", "buildForm", "rulezForm", "limitsForm", "proxyForm", "expertsForm",
+                               "mimeForm", "flowForm", "spiderForm", "browserForm", "logForm"
+                              };
+    const QStringList liveNames = {
+        // Test all links, Try to catch all URLs, Get non-HTML files near a link
+        "linksForm/label1021", "linksForm/label1023", "linksForm/label1022",
+        // No error pages, No external pages, Do not purge old files
+        "buildForm/label1034", "buildForm/label1035", "buildForm/label1036",
+        // Connections, Timeout, Retries, Minimum rate, Cancel on timeout, Cancel slow transfers
+        "flowForm/labelConn", "flowForm/labelTimeout", "flowForm/labelRetries", "flowForm/label1055",
+        "flowForm/label1031_2", "flowForm/label1032",
+        // Maximum mirror time, transfer rate, connections a second, HTML size, other size, mirror size, pause after
+        "limitsForm/comboMaxTime", "limitsForm/comboMaxTransf", "limitsForm/comboMaxConn", "limitsForm/editMaxHtml",
+        "limitsForm/editMaxNHtml", "limitsForm/editMaxSize", "limitsForm/editPause",
+        // User-Agent and its operating system
+        "browserForm/label1053", "browserForm/label1053_2",
+        // The Scan Rules box and the inputs that edit it
+        "rulezForm/scanList", "rulezForm/label1021_3", "rulezForm/label1022_2", "rulezForm/label1023",
+        "rulezForm/label1023_2", "rulezForm/comboBox2008", "rulezForm/lineEdit356", "rulezForm/label1094",
+        "rulezForm/label1093",
+    };
+
+    app->initOptions();
+    cOptions::prOptions["Sitemap"] = 1; // so their dependent inputs start enabled
+    cOptions::prOptions["Warc"] = 1;
+    cOptions::prOptions["SingleFile"] = 1;
+    {
+        OptionsDialog d(app);
+        d.findChild<QGroupBox *>("groupBox")->setChecked(true); // Edit UserAgent, so its box starts enabled
+        const QStringList wrong = wrongInputs(d, pages, true);
+        expect(wrong.isEmpty(), "with no mirror, every input is enabled", wrong.join(" "));
+    }
+
+    app->global_opt = hts_create_opt(); // as during a mirror
+    {
+        OptionsDialog d(app);
+        d.findChild<QGroupBox *>("groupBox")->setChecked(true);
+        const QStringList wrong = wrongInputs(d, pages, false, liveNames);
+        expect(wrong.isEmpty(), "during a mirror, only live inputs stay enabled", wrong.join(" "));
+
+        for (const char *button : {"buttonOk", "buttonCancel", "tabBar"}) {
+            QWidget *w = d.findChild<QWidget *>(button);
+            expect(w != nullptr && w->isEnabledTo(&d), QString("during a mirror, %1 stays enabled").arg(button));
+        }
+
+        // A live combo box must still open its list.
+        QComboBox *conn = d.findChild<QComboBox *>("labelConn");
+        expect(conn->view()->isEnabledTo(conn->view()->window()) && conn->lineEdit() != nullptr
+               && conn->lineEdit()->isEnabledTo(&d), "during a mirror, a live combo box stays usable");
+    }
+    hts_free_opt(app->global_opt);
+    app->global_opt = NULL;
 }
 
 
@@ -684,9 +803,77 @@ int main(int argc, char *argv[])
     }
 
     {
+        OptionsDialog d(app);
+        d.findChild<QTextEdit *>("scanList")->setPlainText("+*.png " + QString(32000, 'b'));
+        d.findChild<QPushButton *>("buttonOk")->click();
+        expect(d.result() == QDialog::Accepted, "with no mirror, OK saves rules a mirror could not take");
+    }
+
+    {
+        OptionsDialog d(app);
+        d.findChild<QTextEdit *>("scanList")->setPlainText("+*.png \"+*.jpg\"");
+        d.findChild<QPushButton *>("buttonOk")->click();
+        expect(d.result() == QDialog::Accepted, "with no mirror, OK saves a rule a mirror would refuse");
+    }
+
+    {
         app->global_opt = hts_create_opt(); // as during a mirror
         OptionsDialog d(app);
         expect(d.findChild<QLabel *>("labelExt")->text() == cTranslator::translate(_LIVE_RULES), "the rules tip says they apply now");
+    }
+    {
+        OptionsDialog d(app);
+        d.findChild<QPushButton *>("buttonOk")->click();
+        expect(d.result() == QDialog::Accepted, "OK accepts saved rules left untouched, even ones the mirror cannot take");
+    }
+    {
+        cOptions::prOptions["WildCardFilters"] = QString("+*.png\n" + QString(32000, 'b'));
+        OptionsDialog d(app);
+        d.findChild<QPushButton *>("buttonOk")->click();
+        expect(d.result() == QDialog::Accepted, "OK accepts untouched saved rules that hold a newline");
+    }
+    {
+        // One rule per line is too long for the engine, but the saved text puts one space between rules.
+        QStringList many;
+
+        for (int i = 0; i < 2800; i++) {
+            many << QString("+*.ext%1").arg(i, 4, 10, QChar('0'));
+        }
+
+        OptionsDialog d(app);
+        d.findChild<QTextEdit *>("scanList")->setPlainText(many.join('\n'));
+        d.findChild<QPushButton *>("buttonOk")->click();
+        expect(d.result() == QDialog::Accepted, "OK accepts a long rule list, one per line, that the engine takes once saved");
+        expect(cOptions::prOptions["WildCardFilters"].toString() == many.join(' '), "the list is saved on one line");
+    }
+    {
+        const QString before = cOptions::prOptions["WildCardFilters"].toString();
+        const QString unreadable = "+*.gif " + QString(32000, 'a');
+        OptionsDialog d(app);
+        QTextEdit *box = d.findChild<QTextEdit *>("scanList");
+        box->setPlainText(unreadable);
+        d.findChild<QPushButton *>("buttonOk")->click();
+        expect(d.result() != QDialog::Accepted, "OK keeps the dialog open over rules the mirror cannot take");
+        expect(box->toPlainText() == unreadable, "the refused edit stays in the box");
+        expect(cOptions::prOptions["WildCardFilters"].toString() == before, "the refused edit is not saved");
+        expect(d.findChild<QLabel *>("labelExt")->text() == cTranslator::translate(_LIVE_RULES_BAD), "the rules tip says why");
+        expect(d.findChild<QTabBar *>("tabBar")->currentIndex() == 2, "the dialog shows the Scan Rules page");
+        box->setPlainText("+*.png");
+        d.findChild<QPushButton *>("buttonOk")->click();
+        expect(d.result() == QDialog::Accepted, "OK closes once the rules are fixed");
+    }
+    {
+        const QString before = cOptions::prOptions["WildCardFilters"].toString();
+        OptionsDialog d(app);
+        QTextEdit *box = d.findChild<QTextEdit *>("scanList");
+        box->setPlainText("+*.png\n\"+*.jpg\"\n-*.zip");
+        d.findChild<QPushButton *>("buttonOk")->click();
+        expect(d.result() != QDialog::Accepted, "OK keeps the dialog open over a rule the mirror refuses");
+        expect(box->toPlainText() == "+*.png\n\"+*.jpg\"\n-*.zip", "the edit with the refused rule stays in the box");
+        expect(cOptions::prOptions["WildCardFilters"].toString() == before, "the edit with the refused rule is not saved");
+        expect(d.findChild<QLabel *>("labelExt")->text() == cTranslator::translate(_LIVE_RULES_BAD) + "\n\"+*.jpg\"",
+               "the rules tip names the refused rule");
+        expect(d.findChild<QTabBar *>("tabBar")->currentIndex() == 2, "the dialog shows the Scan Rules page for the refused rule");
     }
     hts_free_opt(app->global_opt);
     mirrorEndsUnderWarning(app);
@@ -695,6 +882,7 @@ int main(int argc, char *argv[])
     limitAndPortFields(app);
     connectionsField(app);
     mimePresets(app);
+    livePages(app);
 
     // Never delete app: its destructor asks "really quit?" in a modal box.
     std::printf("%s\n", failures == 0 ? "PASS" : "FAILED");
