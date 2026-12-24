@@ -67,6 +67,12 @@ class QScrollArea;
 
 #define LAST_ACTION         6
 
+/// Is @p a "Continue interrupted download" or "Update existing download"?
+inline bool isContinueAction(int a)
+{
+    return a == LAST_ACTION || a == LAST_ACTION - 1;
+}
+
 /* Location */
 #define WHTT_LOCATION(a) WhttLocation=(a)
 
@@ -192,8 +198,8 @@ class HTTraQt: public QMainWindow, public Ui::MainWindow, public cTranslator, pu
         bool openProjectPath(const QString &path);
         /// Writes the open project's .whtt file and puts it first in the recent projects.
         void rememberProject();
-        /// Returns the category saved in the profile of the project folder @p dir, or "" if it has none.
-        static QString profileCategory(const QString &dir);
+        /// Returns the value of @p key saved in the profile of the project folder @p dir, or "" if it has none.
+        static QString profileValue(const QString &dir, const QString &key);
 
     public slots:
         void pauseTransfer();
@@ -247,6 +253,8 @@ class HTTraQt: public QMainWindow, public Ui::MainWindow, public cTranslator, pu
         /// Writes the held logins into the project's bundle folder, and drops them. Call it only when the user launches or saves.
         /// It writes nothing when the project folder is no longer the one they were made for.
         void writeLoginBundles();
+        /// Rebuilds the base folder's index.html, which lists its projects. Call it only when no mirror runs.
+        void buildTopIndex();
 
         /// Crawl thread: queues a login wall and tells the GUI thread. Returns true when the crawl must pause.
         bool postRelogin(const ReloginRequest &request);

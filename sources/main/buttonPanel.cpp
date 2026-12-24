@@ -59,6 +59,9 @@ void buttonPanel::translateButtons()
 {
     backButton->setText(translate(_PREVIOUS));
     helpButton->setText(translate(_HELP));
+    backButton->setToolTip(translate(_PREVIOUS_TIP));
+    nextButton->setToolTip(translate(_NEXT_TIP));
+    helpButton->setToolTip(translate(_HELP_TIP));
 
     switch (parent->currentTab) {
         case 0: { // start tab
@@ -155,6 +158,7 @@ void buttonPanel::onNext()
             }
 
             parent->writeLoginBundles();
+            parent->buildTopIndex(); // as WinHTTrack does, so the new project shows in the base folder's index
             parent->activatePage(0);
             return;
         }

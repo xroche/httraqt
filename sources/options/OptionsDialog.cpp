@@ -95,6 +95,7 @@ OptionsDialog::OptionsDialog(QWidget* parent, Qt::WindowFlags fl)
     connect(buttonOk, SIGNAL(clicked()), this, SLOT(onOk()));
     connect(buttonCancel, SIGNAL(clicked()), this, SLOT(reject()));
     connect(pushDefault, SIGNAL(clicked()), this, SLOT(onSaveDefOptions()));
+    pushDefault->setToolTip(translate(_SAVE_DEFAULTS_TIP));
     connect(buttonHelp, SIGNAL(clicked()), this, SLOT(onHelp()));
 
     QWidget* p[] = {pLinks, pBuild, pRulez, pLimits, pProxy, pExperts, pMime, pFlow, pSpider, pBrowser, pLog};
@@ -198,9 +199,8 @@ void OptionsDialog::getFromGUI()
 
             case EDITLINE: {
                 if ( optType == QMetaType::Int) {
-                    if (((QLineEdit*)(*ivec).wg)->text().length() > 0) {
-                        (*ivec).value = ((QLineEdit*)(*ivec).wg)->text().toInt();
-                    }
+                    const QString text = ((QLineEdit*)(*ivec).wg)->text();
+                    (*ivec).value = text.isEmpty() ? -1 : text.toInt(); // an emptied field is unset again
                 } else {
                     (*ivec).value = -1;
                 }
