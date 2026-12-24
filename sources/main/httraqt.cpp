@@ -64,6 +64,7 @@
 #include "includes/stoprequest.h"
 #include "includes/addurls.h"
 #include "includes/mirrorend.h"
+#include "includes/keepawake.h"
 #include "includes/resourcedirs.h"
 #include "includes/LogDialog.h"
 #include "includes/projectfiles.h"
@@ -457,6 +458,7 @@ void HTTraQt::launch()
 
     connect(mth, SIGNAL(finished ()), this, SLOT(threadFinished()));
 
+    keepAwakeStart();
     mth->start();
 }
 
@@ -647,6 +649,7 @@ void HTTraQt::clearStatsBuffer(void)
 void HTTraQt::threadFinished(void)
 {
     const MirrorEnd end = readMirrorEnd(global_opt);
+    keepAwakeStop();
     abortRelogin();
 
     // The last poll can be a second old, and the end page needs the final error count.
