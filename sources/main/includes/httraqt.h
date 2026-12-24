@@ -141,6 +141,8 @@ class MessageBox: public cTranslator
 {
     public:
         static int exec(void* p, const QString &title, const QString &text, int ticon);
+        /// Shows the error @p text with @p words in place of its %1, in a plain-text box that scrolls, and waits for OK.
+        static void execWords(QWidget *parent, const QString &title, const QString &text, const QString &words);
 };
 
 
@@ -260,6 +262,8 @@ class HTTraQt: public QMainWindow, public Ui::MainWindow, public cTranslator, pu
 
         /// Crawl thread: queues a login wall and tells the GUI thread. Returns true when the crawl must pause.
         bool postRelogin(const ReloginRequest &request);
+        /// Flashes the window and asks whether to log in again at @p open. Returns true for Yes.
+        bool askRelogin(const QUrl &open);
         /// Is the challenge hook installed for this crawl? Set before the crawl thread starts.
         bool reloginOn = false;
 

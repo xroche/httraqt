@@ -369,6 +369,8 @@ enum TR_CONSTS {
     _RULE_KEYWORDS,
     _LAUNCH_URL_REFUSED,
     _FILE_NOT_SAVED,
+    _LAUNCH_URL_DANGEROUS,
+    _AND_MORE,
     _TRANSFER_INFO,
     _FREEZE_WINDOW,
     _MORE_INFO,
@@ -491,6 +493,7 @@ enum TR_CONSTS {
     _UA_TEXT_TIP,
     _MPTCP_TIP,
     _NOINDEXFILE,
+    _LAUNCH_WORD_CUT,
     _ENG_TEXT_END // the empty end marker
 };
 

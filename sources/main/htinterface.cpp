@@ -24,6 +24,7 @@
 #include "includes/transferrow.h"
 #include "includes/LinkDialog.h"
 #include "includes/enginepause.h"
+#include "includes/attention.h"
 
 #include <time.h>
 #include <vector>
@@ -68,6 +69,7 @@ const char* __cdecl wrapper_query2(t_hts_callbackarg* carg, httrackp *opt, const
     int ans = QMessageBox::No;
 
     QMetaObject::invokeMethod(mainWidget, [&q, &ans]() {
+        attentionAlert(mainWidget, 0);
         ans = MessageBox::exec(NULL, cTranslator::translate(_QUEST), q, QMessageBox::Question);
     }, Qt::BlockingQueuedConnection);
 
@@ -90,6 +92,7 @@ const char* __cdecl wrapper_query3(t_hts_callbackarg* carg, httrackp *opt, const
         }
 
         LinkDialog d(q, scopes, mainWidget);
+        attentionAlert(mainWidget, 0);
         d.exec();
         ans = d.answer();
     }, Qt::BlockingQueuedConnection);
