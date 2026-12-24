@@ -285,7 +285,6 @@ class HTTraQt: public QMainWindow, public Ui::MainWindow, public cTranslator, pu
         bool getStrOption(const QString optName, QString &ret);
         bool getIntOption(const QString optName, int &ret);
         void createActions();
-        void createToolBars();
         void createStatusBar();
 
         //         void cmdArgumentsOptions();

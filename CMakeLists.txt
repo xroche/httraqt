@@ -390,7 +390,7 @@ SET_TESTS_PROPERTIES(optionsdialog PROPERTIES ENVIRONMENT
     "QT_QPA_PLATFORM=offscreen;LC_ALL=C.UTF-8;HOME=${DIALOG_TEST_HOME};XDG_CONFIG_HOME=${DIALOG_TEST_HOME}/.config;CFFIXED_USER_HOME=${DIALOG_TEST_HOME}")
 
 # Each of these runs the whole main window against a private home.
-FOREACH(t closewindow linkwizard endpage pausewizard transfersmenu resetdefaults)
+FOREACH(t closewindow linkwizard endpage pausewizard transfersmenu resetdefaults mainwindow)
     ADD_EXECUTABLE(${t}_test tests/${t}_test.cpp ${DIALOG_TEST_SOURCES} ${OPT_SOURCES}
         ${APP_HEADERS_MOC} ${APP_FORMS_HEADERS} ${APP_RESOURCES_RCC})
     TARGET_LINK_LIBRARIES(${t}_test Qt6::Widgets Qt6::Network Httrack::httrack keepawake)
@@ -402,6 +402,10 @@ FOREACH(t closewindow linkwizard endpage pausewizard transfersmenu resetdefaults
     SET_TESTS_PROPERTIES(${t} PROPERTIES TIMEOUT 120 ENVIRONMENT
         "QT_QPA_PLATFORM=offscreen;HOME=${home};XDG_CONFIG_HOME=${home}/.config;CFFIXED_USER_HOME=${home}")
 ENDFOREACH()
+ADD_TEST(NAME mainwindow_start COMMAND mainwindow_test start)
+SET(home ${CMAKE_CURRENT_BINARY_DIR}/mainwindow_start-home)
+SET_TESTS_PROPERTIES(mainwindow_start PROPERTIES TIMEOUT 120 ENVIRONMENT
+    "QT_QPA_PLATFORM=offscreen;HOME=${home};XDG_CONFIG_HOME=${home}/.config;CFFIXED_USER_HOME=${home}")
 
 IF(NOT WIN32)
     ADD_EXECUTABLE(savefail_test tests/savefail_test.cpp ${DIALOG_TEST_SOURCES} ${OPT_SOURCES}
@@ -467,7 +471,7 @@ ADD_CUSTOM_TARGET(httraqt_generated DEPENDS ${APP_HEADERS_MOC} ${APP_FORMS_HEADE
     ${ACCEPTDIALOG_MOC} ${TRANSFERDIALOG_MOC} ${LOGDIALOG_MOC} ${LINKDIALOG_MOC})
 SET(HTTRAQT_GENERATED_USERS ${CMAKE_PROJECT_NAME} translator_test acceptdialog_test transferrow_test
     transferdialog_test logdialog_test linkdialog_test optionsdialog_test closewindow_test linkwizard_test endpage_test pausewizard_test
-    transfersmenu_test endnotice_test fontsize_test resetdefaults_test)
+    transfersmenu_test endnotice_test fontsize_test resetdefaults_test mainwindow_test)
 IF(HTTRAQT_LOGIN_BROWSER_BUILT)
     LIST(APPEND HTTRAQT_GENERATED_USERS loginbrowser_test)
 ENDIF()

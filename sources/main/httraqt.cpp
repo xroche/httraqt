@@ -588,7 +588,6 @@ HTTraQt::HTTraQt(QWidget* parent, Qt::WindowFlags flags)
     statusBar()->showMessage("Current directory: " + currentWorkDir);
 
     createActions();
-    createToolBars();
     createStatusBar();
 
     createTrayIcon();
@@ -914,7 +913,7 @@ void HTTraQt::createActions()
     browseAct->setStatusTip(translate(_BROWSEEXISTS));
     connect(browseAct, SIGNAL(triggered()), this, SLOT(browseSites()));
 
-    //     loadDefOptAct->setShortcut ( tr ( "Ctrl+L" ) );
+    loadDefOptAct->setShortcut(QKeySequence(Qt::CTRL | Qt::Key_L)); // WinHTTrack's accelerators
     loadDefOptAct->setStatusTip(translate(_LOADDEF));
     connect(loadDefOptAct, SIGNAL(triggered()), this, SLOT(loadDefaultOptions()));
 
@@ -947,7 +946,7 @@ void HTTraQt::createActions()
     langPrefAct->setStatusTip(translate(_LANGPREF));
     //     connect(langPrefAct, SIGNAL(triggered()), this, SLOT(langPreference()));
 
-    //     modifyOptAct->setShortcut ( tr ( "Ctrl+M" ) );
+    modifyOptAct->setShortcut(QKeySequence(Qt::CTRL | Qt::Key_M));
     modifyOptAct->setStatusTip(translate(_MODIFYOPT));
     connect(modifyOptAct, SIGNAL(triggered()), this, SLOT(modifyOptions()));
 
@@ -1071,6 +1070,12 @@ void HTTraQt::restoreWindow()
 
 void HTTraQt::newProject()
 {
+    // As in WinHTTrack, a window with no project yet is reused.
+    if (currentTab < 2) {
+        activatePage(0);
+        return;
+    }
+
     QProcess::startDetached(QCoreApplication::applicationFilePath(), {});
 }
 
@@ -1436,18 +1441,6 @@ void HTTraQt::stepByStep()
 {
     // HTTraQt copies WinHTTrack, so the guide shows its text.
     QDesktopServices::openUrl(helpUrl(helpDirs, "guide.html#win"));
-}
-
-
-void HTTraQt::createToolBars()
-{
-    //     fileToolBar()->addToolBar(translate("File"));
-    //     fileToolBar->addAction(newLetterAct);
-    //     fileToolBar->addAction(saveAct);
-    //     fileToolBar->addAction(printAct);
-    //
-    //     editToolBar = addToolBar(translate("Edit"));
-    //     editToolBar->addAction(undoAct);
 }
 
 
@@ -2037,9 +2030,12 @@ void HTTraQt::translateActions()
 void HTTraQt::quit()
 {
     if (!quitConfirmed) {
+        // WinHTTrack asks only in the middle of the wizard, and during a mirror.
+        const bool ask = mth != NULL || currentTab == 1 || currentTab == 3 || currentTab == 4;
+
         // A tray Exit can confirm while this box is open, and must not press Stop twice.
-        if (MessageBox::exec(this, translate(_QUIT), translate(_REALLYQUIT), QMessageBox::Question) == QMessageBox::No
-                || quitConfirmed) {
+        if (ask && (MessageBox::exec(this, translate(_QUIT), translate(_REALLYQUIT), QMessageBox::Question) == QMessageBox::No
+                    || quitConfirmed)) {
             return;
         }
 
