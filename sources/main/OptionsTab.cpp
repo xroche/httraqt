@@ -29,6 +29,7 @@
 #include "includes/loginbundle.h"
 #include "includes/resourcedirs.h"
 #include "includes/droppedurls.h"
+#include "includes/urllogin.h"
 
 #ifdef HTTRAQT_LOGIN_BROWSER_BUILT
 #include "includes/browserlogin.h"
@@ -224,15 +225,7 @@ void OptionsTab::onAddURL()
         return;
     }
 
-    QString urlString;
-
-    if (dUrl->m_urllogin.length() == 0) {
-        urlString = dUrl->m_urladr;
-    } else {
-        urlString = dUrl->m_urllogin + ":" + dUrl->m_urlpass + "@" + dUrl->m_urladr;
-    }
-
-    urlString = getAndTestUrlString(urlString);
+    QString urlString = getAndTestUrlString(urlWithLogin(dUrl->m_urllogin, dUrl->m_urlpass, dUrl->m_urladr));
 
     if (urlString.length() > 0) {
         urlString += "\n";
