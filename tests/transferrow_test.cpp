@@ -41,6 +41,16 @@ static void testFillStatsRow()
     fillStatsRow(row, "example.com", "/", 0, -1, false);
     expect(row.name == "example.com/", "a directory URL shows the whole URL");
 
+    fillStatsRow(row, "", "/", 0, -1, false);
+    expect(row.name.isEmpty() && row.file.isEmpty(), "a bare / has no name");
+
+    const QString atLimit = QString(MAX_LEN_INPROGRESS, QLatin1Char('b'));
+    fillStatsRow(row, "example.com", ("/" + atLimit).toLatin1().constData(), 0, -1, false);
+    expect(row.name == "example.com/" + atLimit, "a name of the maximum length is kept whole");
+    fillStatsRow(row, "example.com", ("/" + atLimit + "c").toLatin1().constData(), 0, -1, false);
+    expect(row.name == "example.com/" + atLimit.left(16) + "..." + QString(atLimit + "c").right(16),
+           "a name one character over the maximum is cut");
+
     const QString longName = QString(MAX_LEN_INPROGRESS, QLatin1Char('a')) + "-end.html";
     fillStatsRow(row, "example.com", ("/" + longName).toLatin1().constData(), 0, -1, false);
     expect(row.name == "example.com/" + longName.left(16) + "..." + longName.right(16),
