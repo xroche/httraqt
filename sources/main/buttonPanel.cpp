@@ -155,6 +155,7 @@ void buttonPanel::onNext()
             }
 
             parent->writeLoginBundles();
+            parent->buildTopIndex(); // as WinHTTrack does, so the new project shows in the base folder's index
             parent->activatePage(0);
             return;
         }
