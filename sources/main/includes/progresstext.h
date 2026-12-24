@@ -6,11 +6,10 @@
 
 #include <QString>
 
-/// Returns the elapsed time as the progress page shows it, for example "1h02min03s".
+/// Returns the elapsed time as the progress page shows it, for example "1h,02min03s".
 QString elapsedTimeText(int seconds);
 
-/// Returns the current and the average transfer rate in bytes per second, as
-/// "<current> (<average>)" with a unit on each, for example "12,29KiB/s (10,09KiB/s)".
+/// Formats bytes/s as "12,29KiB/s (10,09KiB/s)": current, then average.
 QString transferRateText(long current, long average);
 
 #endif

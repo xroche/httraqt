@@ -18,6 +18,7 @@ QString elapsedTimeText(int seconds)
 
 QString transferRateText(long current, long average)
 {
-    strc_int2bytes2 a, b;
-    return QString::fromLatin1(int2bytessec(&a, current)) + " (" + QString::fromLatin1(int2bytessec(&b, average)) + ")";
+    strc_int2bytes2 currentText, averageText;
+    return QString::fromLatin1(int2bytessec(&currentText, current)) + " ("
+           + QString::fromLatin1(int2bytessec(&averageText, average)) + ")";
 }
