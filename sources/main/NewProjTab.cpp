@@ -307,6 +307,13 @@ void NewProjTab::selectProj(const QString &name)
     }
 }
 
+void NewProjTab::clearEntry()
+{
+    comboProjName->setEditText(QString());
+    comboProjCat->setEditText(QString());
+    categoryEdited = false;
+}
+
 void NewProjTab::projectNameEdited(const QString &typed)
 {
     const QString name = cleanProjectName(typed);

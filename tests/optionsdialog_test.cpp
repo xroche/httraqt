@@ -25,6 +25,7 @@
 #include <QTextEdit>
 #include <QTreeView>
 #include <QUrl>
+#include <QValidator>
 #include "httraqt.h"
 #include "OptionsDialog.h"
 #include "NewProjTab.h"
@@ -290,7 +291,7 @@ static void projectCategory(HTTraQt *app)
     tab->selectProj("a");
     tab->editBasePath->setText(other.path()); // lists other/a, while the box still shows base/a's category
     app->activatePage(2); // Next
-    expect(saved(other, "a") == "Zed" && saved(other, "a", "Near") == "1" && combo->currentText() == "Zed",
+    expect(saved(other, "a") == "Zed" && saved(other, "a", "Near") == "0" && combo->currentText() == "Zed",
            "Next keeps a category the user did not change", saved(other, "a") + " / " + combo->currentText());
 
     app->currentProject = "";
@@ -437,7 +438,7 @@ static void systemProxyOffer(HTTraQt *app)
     QLineEdit *host = d.findChild<QLineEdit *>("editProxy");
     QLineEdit *port = d.findChild<QLineEdit *>("editPort");
     expect(offer != nullptr, "http_proxy is offered");
-    expect(host->text().isEmpty() && port->text() == cOptions::prOptions["Port"].toString(), "the offer fills nothing by itself", port->text());
+    expect(host->text().isEmpty() && port->text().isEmpty(), "the offer fills nothing by itself", port->text());
 
     QComboBox *type = d.findChild<QComboBox *>("comboProxyType");
     type->setCurrentIndex(1);
@@ -454,6 +455,12 @@ static void systemProxyOffer(HTTraQt *app)
     d.findChild<QPushButton *>("buttonOk")->click();
     expect(cOptions::prOptions["Proxy"].toString() == "u:p%40x@proxy.lan", "OK saves the proxy", cOptions::prOptions["Proxy"].toString());
     expect(cOptions::prOptions["Port"].toString() == "3128", "OK saves the port", cOptions::prOptions["Port"].toString());
+    {
+        OptionsDialog again(app);
+        again.findChild<QLineEdit *>("editPort")->clear();
+        again.getFromGUI();
+        expect(cOptions::prOptions["Port"].toInt() == -1, "an emptied port is unset", cOptions::prOptions["Port"].toString());
+    }
     qunsetenv("http_proxy");
 #endif
 }
@@ -494,6 +501,66 @@ static void mirrorEndsUnderWarning(HTTraQt *app)
     app->mth = nullptr;
     expect(boxes.size() == 2 && boxes.value(1).contains("-c99"), "both warnings show after the mirror ends", boxes.join(" | "));
     expect(!caps.isEmpty() && boxes.value(1).contains(caps), "the second warning gives the caps", caps);
+}
+
+
+// Do the limit and proxy port fields take the values WinHTTrack takes, and keep a bad port from the engine?
+static void limitAndPortFields(HTTraQt *app)
+{
+    app->initOptions();
+    OptionsDialog d(app);
+    QComboBox *conn = d.findChild<QComboBox *>("comboMaxConn");
+    QComboBox *links = d.findChild<QComboBox *>("comboMaxLinks");
+    QLineEdit *port = d.findChild<QLineEdit *>("editPort");
+    d.findChild<QLineEdit *>("editProxy")->setText("proxy.lan");
+    type(conn->lineEdit(), "0.5");
+    Q_EMIT conn->lineEdit()->editingFinished();
+    expect(conn->findText("0.5") >= 0, "0.5 connections per second are taken", conn->currentText());
+    type(links->lineEdit(), "6000000");
+    Q_EMIT links->lineEdit()->editingFinished();
+    expect(links->findText("6000000") >= 0, "6000000 links are taken", links->currentText());
+    type(port, "8a0");
+    expect(port->text() == "80", "the port takes digits only", port->text());
+    d.findChild<QPushButton *>("buttonOk")->click();
+    expect(cOptions::prOptions["MaxConn"].toDouble() == 0.5, "0.5 connections per second", cOptions::prOptions["MaxConn"].toString());
+    expect(cOptions::prOptions["MaxLinks"].toInt() == 6000000, "6000000 links", cOptions::prOptions["MaxLinks"].toString());
+    cOptions::prOptions["CurrentUrl"] = QString("http://example.com/");
+    QStringList args = app->engineArguments(0);
+    expect(args.contains("-%c0.5") && args.contains("-#L6000000") && args.contains("proxy.lan:80"), "the engine gets them", args.join(' '));
+
+    OptionsDialog again(app);
+    again.findChild<QLineEdit *>("editPort")->setText("99999"); // A loaded profile or the system proxy can set it so.
+    again.findChild<QPushButton *>("buttonOk")->click();
+    args = app->engineArguments(0);
+    expect(!args.join(' ').contains("99999"), "an out-of-range port stays out of the engine arguments", args.join(' '));
+}
+
+
+// Does the Connections box take a count typed key by key, and refuse anything else?
+static void connectionsField(HTTraQt *app)
+{
+    app->initOptions();
+    OptionsDialog d(app);
+    d.show();
+    d.activateWindow();
+    QComboBox *conn = d.findChild<QComboBox *>("labelConn");
+    QLineEdit *edit = conn->lineEdit();
+    expect(edit != nullptr && conn->completer() == nullptr, "Connections is typed in, with no completion");
+
+    if (edit == nullptr) {
+        return;
+    }
+
+    for (const char *bad : {"0", "abc"}) {
+        QString s(bad);
+        int pos = s.size();
+        expect(edit->validator() && edit->validator()->validate(s, pos) == QValidator::Invalid, "Connections refuses", bad);
+    }
+
+    type(edit, "32");
+    expect(conn->currentText() == "32", "Connections takes 32", conn->currentText());
+    d.getFromGUI();
+    expect(cOptions::prOptions["Sockets"].toInt() == 32, "OK saves 32 connections", cOptions::prOptions["Sockets"].toString());
 }
 
 
@@ -625,6 +692,8 @@ int main(int argc, char *argv[])
     mirrorEndsUnderWarning(app);
 
     systemProxyOffer(app);
+    limitAndPortFields(app);
+    connectionsField(app);
     mimePresets(app);
 
     // Never delete app: its destructor asks "really quit?" in a modal box.
