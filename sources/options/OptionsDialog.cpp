@@ -121,11 +121,24 @@ OptionsDialog::OptionsDialog(QWidget* parent, Qt::WindowFlags fl)
 }
 
 
+// Is @p w inside @p top? Unlike isAncestorOf(), this follows a combo box into its popup.
+static bool inside(const QWidget *w, const QWidget *top)
+{
+    for (; w != nullptr; w = w->parentWidget()) {
+        if (w == top) {
+            return true;
+        }
+    }
+
+    return false;
+}
+
+
 void OptionsDialog::greyNonLivePages()
 {
-    // the boxes of these pages that liveOptionArgs() sends to a running mirror
-    static const QStringList liveKeys = {"ParseAll", "Near", "Test", "NoErrorPages", "NoExternalPages", "NoPurgeOldFiles"};
-    QList<QWidget *> live;
+    const QStringList liveKeys = this->parent->liveOptionKeys();
+    // The live rules path sends the Scan Rules box, which every input of its page edits.
+    QList<QWidget *> live = {pRulez};
 
     for (const trWidgets &t : std::as_const(_tabTextInfos)) {
         if (liveKeys.contains(t.idString)) {
@@ -133,15 +146,13 @@ void OptionsDialog::greyNonLivePages()
         }
     }
 
-    const QList<QWidget *> nonLive = {pLinks, pBuild, pExperts, pSpider, pLog, pProxy, pMime};
-
-    for (QWidget *page : nonLive) {
+    for (QWidget *page : pages) {
         for (QWidget *w : page->findChildren<QWidget *>()) {
-            const bool holdsLive = std::any_of(live.cbegin(), live.cend(), [w](QWidget * l) {
-                return w == l || w->isAncestorOf(l);
+            const bool keep = std::any_of(live.cbegin(), live.cend(), [w](QWidget * l) {
+                return inside(w, l) || inside(l, w);
             });
 
-            if (!holdsLive) {
+            if (!keep) {
                 w->setEnabled(false);
             }
         }

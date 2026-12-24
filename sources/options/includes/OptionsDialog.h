@@ -109,7 +109,7 @@ class OptionsDialog: public QDialog, public Ui::OptionsDialog, public cTranslato
 
     private:
         void fitPages();
-        // Greys what a running mirror cannot take, on the pages WinHTTrack greys.
+        // Greys every input a running mirror does not receive.
         void greyNonLivePages();
 
         optionsBuild*   pBuild;
