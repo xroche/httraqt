@@ -44,9 +44,7 @@ class EngineLog
         Batch queued;
 };
 
-#ifdef HTTRACK_VERSION_NUMBER
 /// Chains the log and linkfailed hooks of @p opt into @p log. Call it before hts_main2().
 void installEngineLogHooks(httrackp *opt, EngineLog *log);
-#endif
 
 #endif

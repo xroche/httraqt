@@ -91,36 +91,19 @@ ENDIF()
 
 INCLUDE(FindHttrack)
 
-# Does this libhttrack have the login bundle calls?
-INCLUDE(CheckCXXSourceCompiles)
-# The probe result is cached, so a new libhttrack must run it again.
-UNSET(HTTRAQT_HAVE_BUNDLES CACHE)
-SET(CMAKE_REQUIRED_INCLUDES ${HTTRACK_INCLUDES_DIR})
-SET(CMAKE_REQUIRED_LIBRARIES Httrack::httrack)
-CHECK_CXX_SOURCE_COMPILES("
-#include <httrack-library.h>
-int main() { hts_paste_result r; return hts_bundle_from_paste_hosts_checked(0, 0, 0, 0, 0, HTS_PASTE_KEEP_EMPTY, &r) ? 0 : 1; }
-" HTTRAQT_HAVE_BUNDLES)
-UNSET(CMAKE_REQUIRED_INCLUDES)
-UNSET(CMAKE_REQUIRED_LIBRARIES)
-
 OPTION(HTTRAQT_LOGIN_BROWSER "Add the Log in with a browser button, which needs Qt WebEngine." ON)
 SET(HTTRAQT_LOGIN_BROWSER_BUILT OFF)
 
 IF(NOT HTTRAQT_LOGIN_BROWSER)
     MESSAGE(STATUS "Browser login: off, HTTRAQT_LOGIN_BROWSER is OFF")
 ELSE()
-    IF(NOT HTTRAQT_HAVE_BUNDLES)
-        MESSAGE(STATUS "Browser login: off, this libhttrack has no login bundle calls")
-    ELSE()
-        FIND_PACKAGE(Qt6 QUIET COMPONENTS WebEngineWidgets)
+    FIND_PACKAGE(Qt6 QUIET COMPONENTS WebEngineWidgets)
 
-        IF(Qt6WebEngineWidgets_FOUND)
-            SET(HTTRAQT_LOGIN_BROWSER_BUILT ON)
-            MESSAGE(STATUS "Browser login: on")
-        ELSE()
-            MESSAGE(STATUS "Browser login: off, Qt WebEngine not found")
-        ENDIF()
+    IF(Qt6WebEngineWidgets_FOUND)
+        SET(HTTRAQT_LOGIN_BROWSER_BUILT ON)
+        MESSAGE(STATUS "Browser login: on")
+    ELSE()
+        MESSAGE(STATUS "Browser login: off, Qt WebEngine not found")
     ENDIF()
 ENDIF()
 
@@ -132,38 +115,8 @@ STRING(REPLACE "\\" "\\\\" HTTRAQT_LANGDIR_C "${HTTRACK_LANGDIR}")
 STRING(REPLACE "\"" "\\\"" HTTRAQT_LANGDIR_C "${HTTRAQT_LANGDIR_C}")
 ADD_COMPILE_DEFINITIONS(HTTRAQT_ENGINE_LANGDIR="${HTTRAQT_LANGDIR_C}")
 
-IF(HTTRAQT_HAVE_BUNDLES)
-    ADD_DEFINITIONS(-DHTTRAQT_HAVE_BUNDLES)
-ENDIF()
-
 IF(HTTRAQT_LOGIN_BROWSER_BUILT)
     ADD_DEFINITIONS(-DHTTRAQT_LOGIN_BROWSER_BUILT)
-
-    # Does this libhttrack have the challenge hook, the bundle login line and the challenge target, for a re-login?
-    UNSET(HTTRAQT_HAVE_RELOGIN CACHE)
-    SET(CMAKE_REQUIRED_INCLUDES ${HTTRACK_INCLUDES_DIR})
-    SET(CMAKE_REQUIRED_LIBRARIES Httrack::httrack)
-    CHECK_CXX_SOURCE_COMPILES("
-#include <httrack-library.h>
-#include <htsdefines.h>
-int main() {
-    hts_challenge c; c.bundle = 0; c.login = 0; c.hits_login = HTS_FALSE; c.target = 0; c.bundle_url = 0;
-    hts_bundle_args a; a.login = 0; a.name = 0; a.flags = HTS_PASTE_MERGE;
-    hts_paste_result r; r.note[0] = 0;
-    t_hts_htmlcheck_challenge f = 0; (void) f;
-    unsigned int done = 0;
-    return hts_bundle_write(&a, &r) && hts_reload_bundles(0) == HTS_LIVE_OK && hts_reload_status(0, &done, 0, 0) ? 0 : 1;
-}
-" HTTRAQT_HAVE_RELOGIN)
-    UNSET(CMAKE_REQUIRED_INCLUDES)
-    UNSET(CMAKE_REQUIRED_LIBRARIES)
-
-    IF(HTTRAQT_HAVE_RELOGIN)
-        ADD_DEFINITIONS(-DHTTRAQT_HAVE_RELOGIN)
-        MESSAGE(STATUS "Re-login mid-crawl: on")
-    ELSE()
-        MESSAGE(STATUS "Re-login mid-crawl: off, this libhttrack is older than the challenge target")
-    ENDIF()
 ENDIF()
 
 SET( HTTRACK_INCLUDES_DIR "" )
@@ -283,7 +236,6 @@ ENABLE_TESTING()
 ADD_EXECUTABLE(cmdquote_test tests/cmdquote_test.cpp)
 TARGET_LINK_LIBRARIES(cmdquote_test Qt6::Core Httrack::httrack)
 ADD_TEST(NAME cmdquote COMMAND cmdquote_test)
-SET_TESTS_PROPERTIES(cmdquote PROPERTIES SKIP_RETURN_CODE 77)
 
 ADD_EXECUTABLE(profile_test tests/profile_test.cpp ${CMAKE_CURRENT_SOURCE_DIR}/sources/main/options.cpp ${CMAKE_CURRENT_SOURCE_DIR}/sources/main/wini.cpp ${CMAKE_CURRENT_SOURCE_DIR}/sources/main/acceptrows.cpp ${CMAKE_CURRENT_SOURCE_DIR}/sources/main/proxyfield.cpp ${CMAKE_CURRENT_SOURCE_DIR}/sources/main/scanrules.cpp ${CMAKE_CURRENT_SOURCE_DIR}/sources/main/liveedit.cpp)
 TARGET_LINK_LIBRARIES(profile_test Qt6::Widgets Httrack::httrack)
@@ -339,7 +291,6 @@ SET_TESTS_PROPERTIES(linkdialog PROPERTIES ENVIRONMENT QT_QPA_PLATFORM=offscreen
 ADD_EXECUTABLE(stoprequest_test tests/stoprequest_test.cpp ${CMAKE_CURRENT_SOURCE_DIR}/sources/main/stoprequest.cpp)
 TARGET_LINK_LIBRARIES(stoprequest_test Httrack::httrack)
 ADD_TEST(NAME stoprequest COMMAND stoprequest_test)
-SET_TESTS_PROPERTIES(stoprequest PROPERTIES SKIP_RETURN_CODE 77)
 SET_TESTS_PROPERTIES(limitfield PROPERTIES ENVIRONMENT QT_QPA_PLATFORM=offscreen)
 
 ADD_EXECUTABLE(droppedurls_test tests/droppedurls_test.cpp ${CMAKE_CURRENT_SOURCE_DIR}/sources/main/droppedurls.cpp)
