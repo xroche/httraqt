@@ -448,6 +448,20 @@ static void testKeys(cOptions &o)
     expectInt(o, "WordIndex", 1); // not an HTTraQt file
     load(o, "ProxyPort=abc\n");
     expectInt(o, "Port", -1);
+    load(o, "MaxConn=0.5\n");
+    expect(cOptions::prOptions["MaxConn"].toDouble() == 0.5, "MaxConn=0.5 loads", cOptions::prOptions["MaxConn"].toString());
+    expectArg(o, "MaxConn=0.5", "-%c0.5 ");
+    expect(o.liveOptionArgs().contains("-%c0.5"), "MaxConn=0.5 live", o.liveOptionArgs().join(' '));
+    expect(save(o).contains("\nMaxConn=0.5\n"), "MaxConn=0.5 saved", "");
+    load(o, "MaxConn=2\n");
+    expectArg(o, "MaxConn=2", "-%c2 ");
+    expect(save(o).contains("\nMaxConn=2\n"), "MaxConn=2 saved", "");
+    load(o, "MaxConn=0.0000001\n");
+    expectArg(o, "MaxConn=0.0000001", "-%c0.0000001 ");
+    const QString fltMax = "-%c340282346638528860000000000000000000000"; // FLT_MAX, as the engine reads no exponent
+    load(o, "MaxConn=1e39\n");
+    expectArg(o, "MaxConn=1e39", fltMax + " ");
+    expect(o.liveOptionArgs().contains(fltMax), "MaxConn=1e39 live", o.liveOptionArgs().join(' '));
     o.initOptions();
     expectInt(o, "CheckType", 1);
     expectInt(o, "NoQueryStrings", 0);
@@ -786,6 +800,26 @@ static QStringList engineArgs(cOptions &o, int action)
     return o.engineArguments(action);
 }
 
+// A count glued into an option cluster must not carry an option letter.
+static void testGluedNumbers(cOptions &o)
+{
+    static const QRegularExpression vOption("^-[^-]*V");
+
+    for (const char *key : {"Depth", "MaxConn", "Sockets"}) {
+        for (const char *value : {"3V", "3V x"}) { // a string skips the loader's number check
+            o.initOptions();
+            cOptions::prOptions[key] = QString(value);
+            const QStringList a = engineArgs(o, 0);
+            expect(!a.isEmpty() && a.indexOf(vOption) < 0, QString("%1=%2").arg(key, value), a.join('|'));
+        }
+    }
+
+    load(o, "Depth=3\n");
+    const QString kept = engineArgs(o, 0).join('|');
+    expect(kept.contains(QRegularExpression("\\|-[^-|]*r3")), "Depth=3 is kept", kept);
+}
+
+
 // The engine builds the options, and HTTraQt adds the action, the URLs and the paths.
 static void testEngineArgs(cOptions &o)
 {
@@ -808,6 +842,12 @@ static void testEngineArgs(cOptions &o)
            && all.contains("|--cache=2|"), "engine options", all);
     expect(all.contains("|+*.zip|-*.exe|") && !all.contains("touch") && !all.contains("-V"), "filters", all);
     expect(!all.contains("-R"), "Retry=0 leaves the engine default", all);
+    cOptions::prOptions["WildCardFilters"] = QString(QString(QChar(0xFEFF)) + "-V touch");
+    a = engineArgs(o, 0);
+    expect(a.contains(QChar(0xFEFF) + QString("-V")) && !a.contains("-V"), "U+FEFF stays in a filter word", a.join('|'));
+    cOptions::prOptions["WildCardFilters"] = QString("-P other.example:8080");
+    expect(!engineArgs(o, 0).join('|').contains("other.example"), "an option in the filters is dropped", engineArgs(o, 0).join('|'));
+    cOptions::prOptions["WildCardFilters"] = QString("+*.zip -V touch\n-*.exe");
     expect(all.endsWith("|-%l|de,en|-O|/w/my proj/"), "tail", all);
     expect(o.cmdArgumentsOptions(0).contains("\"/w/my proj/\""), "quoted path", o.cmdArgumentsOptions(0));
 
@@ -959,6 +999,7 @@ int main()
     testCodec();
     testKeys(o);
     testEngineArgs(o);
+    testGluedNumbers(o);
     testDefaults(o);
 
     return failures != 0;

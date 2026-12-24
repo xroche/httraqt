@@ -141,6 +141,8 @@ class MessageBox: public cTranslator
 {
     public:
         static int exec(void* p, const QString &title, const QString &text, int ticon);
+        /// Shows the error @p text with @p words in place of its %1, in a plain-text box that scrolls, and waits for OK.
+        static void execWords(QWidget *parent, const QString &title, const QString &text, const QString &words);
 };
 
 
@@ -293,7 +295,6 @@ class HTTraQt: public QMainWindow, public Ui::MainWindow, public cTranslator, pu
         bool getStrOption(const QString optName, QString &ret);
         bool getIntOption(const QString optName, int &ret);
         void createActions();
-        void createToolBars();
         void createStatusBar();
 
         //         void cmdArgumentsOptions();
@@ -348,6 +349,8 @@ class HTTraQt: public QMainWindow, public Ui::MainWindow, public cTranslator, pu
         /// Is File > Pause transfer ticked? The crawl thread reads it while the engine is paused.
         std::atomic<bool> pauseHeld{false};
         bool quitConfirmed = false;
+        /// Has a project name passed the project page? File > New then starts a second program.
+        bool projectChosen = false;
         httrackp *global_opt;
         bool inprogress;
         int currentTab;

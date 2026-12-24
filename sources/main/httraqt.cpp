@@ -31,6 +31,12 @@
 
 
 #include <QSessionManager>
+#include <QDialogButtonBox>
+#include <QGridLayout>
+#include <QLabel>
+#include <QPlainTextEdit>
+#include <QPushButton>
+#include <QStyle>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -113,6 +119,44 @@ int MessageBox::exec(void* p, const QString &title, const QString &text, int tic
     delete msgBox;
 
     return ret;
+}
+
+
+void MessageBox::execWords(QWidget *parent, const QString &title, const QString &text, const QString &words)
+{
+    QDialog box(parent);
+    box.setWindowTitle(title);
+    QGridLayout *grid = new QGridLayout(&box);
+
+    QLabel *icon = new QLabel;
+    const int iconSize = box.style()->pixelMetric(QStyle::PM_MessageBoxIconSize, nullptr, &box);
+    icon->setPixmap(box.style()->standardIcon(QStyle::SP_MessageBoxCritical, nullptr, &box).pixmap(iconSize));
+    grid->addWidget(icon, 0, 0, 3, 1, Qt::AlignTop);
+
+    QLabel *above = new QLabel(text.section("%1", 0, 0).trimmed());
+    QLabel *below = new QLabel(text.section("%1", 1).trimmed());
+    above->setObjectName("wordsAbove");
+    below->setObjectName("wordsBelow");
+
+    for (QLabel *l : {above, below}) {
+        l->setTextFormat(Qt::PlainText);
+        l->setWordWrap(true);
+    }
+
+    // the list scrolls, so the text and OK stay on screen
+    QPlainTextEdit *list = new QPlainTextEdit(words);
+    list->setObjectName("wordList");
+    list->setReadOnly(true);
+
+    QDialogButtonBox *buttons = new QDialogButtonBox(QDialogButtonBox::Ok);
+    buttons->button(QDialogButtonBox::Ok)->setText(translate(_OK));
+    QObject::connect(buttons, &QDialogButtonBox::accepted, &box, &QDialog::accept);
+
+    grid->addWidget(above, 0, 1);
+    grid->addWidget(list, 1, 1);
+    grid->addWidget(below, 2, 1);
+    grid->addWidget(buttons, 3, 0, 1, 2);
+    box.exec();
 }
 
 
@@ -598,7 +642,6 @@ HTTraQt::HTTraQt(QWidget* parent, Qt::WindowFlags flags)
     statusBar()->showMessage("Current directory: " + currentWorkDir);
 
     createActions();
-    createToolBars();
     createStatusBar();
 
     createTrayIcon();
@@ -924,7 +967,7 @@ void HTTraQt::createActions()
     browseAct->setStatusTip(translate(_BROWSEEXISTS));
     connect(browseAct, SIGNAL(triggered()), this, SLOT(browseSites()));
 
-    //     loadDefOptAct->setShortcut ( tr ( "Ctrl+L" ) );
+    loadDefOptAct->setShortcut(QKeySequence(Qt::CTRL | Qt::Key_L)); // WinHTTrack's accelerators
     loadDefOptAct->setStatusTip(translate(_LOADDEF));
     connect(loadDefOptAct, SIGNAL(triggered()), this, SLOT(loadDefaultOptions()));
 
@@ -957,7 +1000,9 @@ void HTTraQt::createActions()
     langPrefAct->setStatusTip(translate(_LANGPREF));
     //     connect(langPrefAct, SIGNAL(triggered()), this, SLOT(langPreference()));
 
-    //     modifyOptAct->setShortcut ( tr ( "Ctrl+M" ) );
+#ifndef Q_OS_MACOS
+    modifyOptAct->setShortcut(QKeySequence(Qt::CTRL | Qt::Key_M)); // Cmd+M is Minimize on macOS
+#endif
     modifyOptAct->setStatusTip(translate(_MODIFYOPT));
     connect(modifyOptAct, SIGNAL(triggered()), this, SLOT(modifyOptions()));
 
@@ -1081,6 +1126,13 @@ void HTTraQt::restoreWindow()
 
 void HTTraQt::newProject()
 {
+    // As in WinHTTrack, a window where no project name was chosen yet is reused.
+    if (!projectChosen) {
+        static_cast<NewProjTab*>(widgets[1])->clearEntry();
+        activatePage(0);
+        return;
+    }
+
     QProcess::startDetached(QCoreApplication::applicationFilePath(), {});
 }
 
@@ -1450,18 +1502,6 @@ void HTTraQt::stepByStep()
 }
 
 
-void HTTraQt::createToolBars()
-{
-    //     fileToolBar()->addToolBar(translate("File"));
-    //     fileToolBar->addAction(newLetterAct);
-    //     fileToolBar->addAction(saveAct);
-    //     fileToolBar->addAction(printAct);
-    //
-    //     editToolBar = addToolBar(translate("Edit"));
-    //     editToolBar->addAction(undoAct);
-}
-
-
 void HTTraQt::createStatusBar()
 {
     statusBar()->showMessage(translate(_READY), 2000);
@@ -1665,6 +1705,7 @@ void HTTraQt::activatePage(int pageNum)
             }
 
             currentTab = 2;
+            projectChosen = true;
 
             //actions
             browseAct->setEnabled(false);
@@ -1737,10 +1778,18 @@ void HTTraQt::activatePage(int pageNum)
             // an address word the engine refuses aborts the mirror, so name it while the box can be edited
             QString url;
             GetProfile("CurrentUrl", url);
-            const QString word = refusedLaunchWord(url);
+            const QString word = refusedLaunchWord(url, translate(_LAUNCH_WORD_CUT));
 
             if (!word.isEmpty()) {
-                MessageBox::exec(this, translate(_ERR), translate(_LAUNCH_URL_REFUSED).arg(word), QMessageBox::Critical);
+                MessageBox::execWords(this, translate(_ERR), translate(_LAUNCH_URL_REFUSED), launchWordList({word}, translate(_AND_MORE)));
+                return;
+            }
+
+            // the box may come from a project made elsewhere
+            const QStringList dangerous = dangerousLaunchWords(url, translate(_LAUNCH_WORD_CUT));
+
+            if (!dangerous.isEmpty()) {
+                MessageBox::execWords(this, translate(_ERR), translate(_LAUNCH_URL_DANGEROUS), launchWordList(dangerous, translate(_AND_MORE)));
                 return;
             }
 
@@ -2044,9 +2093,12 @@ void HTTraQt::translateActions()
 void HTTraQt::quit()
 {
     if (!quitConfirmed) {
+        // WinHTTrack asks only in the middle of the wizard, and during a mirror.
+        const bool ask = mth != NULL || currentTab == 1 || currentTab == 3 || currentTab == 4;
+
         // A tray Exit can confirm while this box is open, and must not press Stop twice.
-        if (MessageBox::exec(this, translate(_QUIT), translate(_REALLYQUIT), QMessageBox::Question) == QMessageBox::No
-                || quitConfirmed) {
+        if (ask && (MessageBox::exec(this, translate(_QUIT), translate(_REALLYQUIT), QMessageBox::Question) == QMessageBox::No
+                    || quitConfirmed)) {
             return;
         }
 
