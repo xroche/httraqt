@@ -307,6 +307,8 @@ bool removeProject(const ProjectRef &project, QString *failed)
 
 void setupCommandLine(QCommandLineParser &parser)
 {
+    // -verbose is one unknown option, not -v -e -r ...
+    parser.setSingleDashWordOptionMode(QCommandLineParser::ParseAsLongOptions);
     parser.addHelpOption();
     parser.addVersionOption();
     parser.addPositionalArgument("project", "The project file (.whtt) or folder to open.", "[project]");

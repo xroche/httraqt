@@ -59,15 +59,11 @@ int main(int argc, char *argv[])
     app.setApplicationVersion(QString(HTTQTVERSION) + ", HTTrack engine " + engineVersionText(hts_version(), hts_is_available()));
     QCommandLineParser parser;
     setupCommandLine(parser);
-    // parse(), not process(): an unknown option such as macOS's -psn_ must not stop the start.
+    // process() would exit on an unknown option.
     parser.parse(app.arguments());
 
-    if (parser.isSet("help")) {
-        parser.showHelp(0);
-    }
-
-    if (parser.isSet("version")) {
-        parser.showVersion();
+    if (parser.isSet("help") || parser.isSet("help-all") || parser.isSet("version")) {
+        parser.process(app);
     }
 #if 0
     QPixmap logo(":/images/splash.png");
@@ -100,7 +96,7 @@ int main(int argc, char *argv[])
 
     // Open the project file or folder passed on the command line.
     // arguments() reads the wide command line on Windows, so non-ANSI paths survive.
-    const QString project = parser.positionalArguments().value(0);
+    const QString project = projectArgument(app.arguments());
 
     if (!project.isEmpty()) {
         mainWidget->openProjectPath(project);
