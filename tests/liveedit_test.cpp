@@ -63,6 +63,7 @@ int main()
     expect(!scanRulesOf("+*.gif " + QString(32000, 'a')), "the engine cannot read a box past its line limit");
     expect(!sendChangedRules(opt, "+*.gif", "+*.gif " + QString(32000, 'a')), "an unreadable box is refused");
     expect(queuedRules(opt) == QStringList({"+*.gif", "-*.zip"}), "an unreadable box keeps the rules");
+    expect(sendChangedRules(opt, "+*.gif " + QString(32000, 'a'), "+*.gif " + QString(32000, 'a')), "an untouched unreadable box is not refused");
     hts_free_opt(opt);
 
     QStringList sent;

@@ -471,7 +471,7 @@ static void mirrorEndsUnderWarning(HTTraQt *app)
 {
     app->initOptions();
     cOptions::prOptions["Sockets"] = 99; // above the cap, so the second box reports it
-    cOptions::prOptions["WildCardFilters"] = QString("+*.gif " + QString(32000, 'a')); // unreadable, so refused
+    cOptions::prOptions["WildCardFilters"] = QString("+*.gif " + QString(32000, 'a')); // unreadable but untouched, so no error
     MyThread thread;
     app->mth = &thread;
     app->global_opt = hts_create_opt();
@@ -500,8 +500,8 @@ static void mirrorEndsUnderWarning(HTTraQt *app)
     closer.start(20);
     QMetaObject::invokeMethod(app, "setOptions");
     app->mth = nullptr;
-    expect(boxes.size() == 2 && boxes.value(1).contains("-c99"), "both warnings show after the mirror ends", boxes.join(" | "));
-    expect(!caps.isEmpty() && boxes.value(1).contains(caps), "the second warning gives the caps", caps);
+    expect(boxes.size() == 1 && boxes.value(0).contains("-c99"), "only the caps warning shows, and the mirror ends under it", boxes.join(" | "));
+    expect(!caps.isEmpty() && boxes.value(0).contains(caps), "the warning gives the caps", caps);
 }
 
 
@@ -670,6 +670,12 @@ int main(int argc, char *argv[])
         expect(d.result() == QDialog::Accepted, "OK accepts saved rules left untouched, even ones the mirror cannot take");
     }
     {
+        cOptions::prOptions["WildCardFilters"] = QString("+*.png\n" + QString(32000, 'b'));
+        OptionsDialog d(app);
+        d.findChild<QPushButton *>("buttonOk")->click();
+        expect(d.result() == QDialog::Accepted, "OK accepts untouched saved rules that hold a newline");
+    }
+    {
         // One rule per line is too long for the engine, but the saved text puts one space between rules.
         QStringList many;
 
@@ -680,7 +686,8 @@ int main(int argc, char *argv[])
         OptionsDialog d(app);
         d.findChild<QTextEdit *>("scanList")->setPlainText(many.join('\n'));
         d.findChild<QPushButton *>("buttonOk")->click();
-        expect(d.result() == QDialog::Accepted, "OK refuses a long rule list, one per line, that the engine takes once saved");
+        expect(d.result() == QDialog::Accepted, "OK accepts a long rule list, one per line, that the engine takes once saved");
+        expect(cOptions::prOptions["WildCardFilters"].toString() == many.join(' '), "the list is saved on one line");
     }
     {
         const QString before = cOptions::prOptions["WildCardFilters"].toString();

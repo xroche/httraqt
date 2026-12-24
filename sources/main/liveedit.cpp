@@ -109,6 +109,10 @@ bool setLiveScanRules(httrackp *opt, const QStringList &rules)
 
 bool sendChangedRules(httrackp *opt, const QString &before, const QString &after)
 {
+    if (after == before) {
+        return true; // untouched, so nothing to send even if unreadable
+    }
+
     const std::optional<QStringList> rules = scanRulesOf(after);
 
     if (!rules) {

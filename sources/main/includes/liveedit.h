@@ -25,7 +25,7 @@ QStringList newDroppedScanWords(const QString &before, const QString &after);
 bool setLiveScanRules(httrackp *opt, const QStringList &rules);
 
 /// Sends the scan rules of box @p after to the mirror if they differ from those of @p before.
-/// Returns false if the engine refused them, or cannot read @p after.
+/// Returns false if the engine refused them, or cannot read a changed @p after.
 bool sendChangedRules(httrackp *opt, const QString &before, const QString &after);
 
 /// Should OK refuse the live edit of the rule box from @p opened to @p edited, because the engine cannot read it?
