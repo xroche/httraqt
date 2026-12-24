@@ -37,7 +37,7 @@ jobs:
           sudo apt-get install -y --no-install-recommends \
             build-essential autoconf automake libtool autoconf-archive \
             zlib1g-dev libssl-dev libbrotli-dev libzstd-dev \
-            cmake pkg-config qt6-base-dev
+            cmake pkg-config qt6-base-dev dbus-daemon
           if [ "${{ matrix.login-browser }}" = ON ]; then
             sudo apt-get install -y --no-install-recommends qt6-webengine-dev
           fi

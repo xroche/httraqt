@@ -2,6 +2,7 @@
 // Copyright (C) 2026 Xavier Roche
 
 // keepAwakeStart() must hold one request until keepAwakeStop(). On Linux and macOS, the system's list must show it.
+// On Linux, "keepawake_test gnome" or "keepawake_test pm" serves a fake desktop service and checks the cookie round trip.
 
 #include <cstdio>
 #include <cstdlib>
@@ -20,6 +21,9 @@
 #include <QDBusConnection>
 #include <QDBusConnectionInterface>
 #include <QDBusMessage>
+#include <QDBusVirtualObject>
+#include <QMutex>
+#include <QMutexLocker>
 #endif
 
 namespace
@@ -126,11 +130,134 @@ void expectListed(int expected, const char *why)
 
     fail(why);
 }
+
+#ifdef LOGIND
+/// A fake GNOME SessionManager or freedesktop PowerManagement that records every call it gets.
+class FakeDesktop : public QDBusVirtualObject
+{
+public:
+    explicit FakeDesktop(bool gnome) : gnome(gnome) {}
+
+    QString introspect(const QString &) const override
+    {
+        return QString();
+    }
+
+    bool handleMessage(const QDBusMessage &message, const QDBusConnection &connection) override
+    {
+        QMutexLocker lock(&mutex);
+        const QString method = message.member();
+
+        if (method == "Inhibit") {
+            const QVariantList args = message.arguments();
+
+            if (args.value(0).toString() == "HTTraQt" && (!gnome || args.value(3).toUInt() == 4)) { // 4 blocks suspend
+                held.append(++lastCookie);
+            } else {
+                bad++;
+            }
+
+            connection.send(message.createReply(QVariant::fromValue(lastCookie)));
+            return true;
+        }
+
+        if (method == (gnome ? "Uninhibit" : "UnInhibit")) {
+            if (!held.removeOne(message.arguments().value(0).toUInt())) {
+                bad++; // an unknown or already released cookie
+            }
+
+            connection.send(message.createReply());
+            return true;
+        }
+
+        bad++;
+        return false;
+    }
+
+    /// Does it hold exactly @p count requests, with no wrong call so far?
+    bool holds(int count)
+    {
+        QMutexLocker lock(&mutex);
+        return bad == 0 && held.size() == count;
+    }
+
+    /// How many requests has it granted?
+    uint granted()
+    {
+        QMutexLocker lock(&mutex);
+        return lastCookie;
+    }
+
+private:
+    const bool gnome;
+    QMutex mutex;
+    QList<uint> held;
+    uint lastCookie = 0;
+    int bad = 0;
+};
+
+/// Runs start and stop against the fake, which answers on its own thread and its own bus connection.
+int testFake(bool gnome)
+{
+    const QString service = gnome ? "org.gnome.SessionManager" : "org.freedesktop.PowerManagement";
+    const QString path = gnome ? "/org/gnome/SessionManager" : "/org/freedesktop/PowerManagement/Inhibit";
+    QThread thread;
+    thread.start();
+    FakeDesktop fake(gnome);
+    fake.moveToThread(&thread);
+    QDBusConnection bus = QDBusConnection::connectToBus(QDBusConnection::SessionBus, "fake");
+
+    if (!bus.isConnected() || !bus.registerService(service) || !bus.registerVirtualObject(path, &fake)) {
+        fail("cannot serve the fake on the session bus");
+    }
+
+    if (!keepAwakeStart() || !keepAwakeStart() || !fake.holds(1) || fake.granted() != 1) {
+        fail("two starts do not hold exactly one request");
+    }
+
+    keepAwakeStop();
+    keepAwakeStop();
+
+    if (!fake.holds(0)) {
+        fail("stop did not hand back the cookie once");
+    }
+
+    if (!keepAwakeStart() || !fake.holds(1) || fake.granted() != 2) {
+        fail("no new request after a stop");
+    }
+
+    keepAwakeStop();
+
+    if (!fake.holds(0)) {
+        fail("the second cookie was not handed back");
+    }
+
+    bus.unregisterObject(path);
+    QDBusConnection::disconnectFromBus("fake");
+    thread.quit();
+    thread.wait();
+    std::printf("keepawake: %s cookie round trip passed\n", gnome ? "GNOME" : "PowerManagement");
+    return 0;
+}
+#endif
 }
 
 int main(int argc, char **argv)
 {
     QCoreApplication app(argc, argv);
+#ifdef LOGIND
+
+    if (argc > 1) {
+        const QString which = argv[1];
+
+        if (which != "gnome" && which != "pm") {
+            fail("the argument must be gnome or pm");
+        }
+
+        return testFake(which == "gnome");
+    }
+
+#endif
 
     if (!keepAwakeStart()) {
         if (noWayToAsk()) {

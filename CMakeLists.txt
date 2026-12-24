@@ -361,6 +361,19 @@ ADD_EXECUTABLE(keepawake_test tests/keepawake_test.cpp)
 TARGET_LINK_LIBRARIES(keepawake_test keepawake Qt6::Core)
 ADD_TEST(NAME keepawake COMMAND keepawake_test)
 SET_TESTS_PROPERTIES(keepawake PROPERTIES SKIP_RETURN_CODE 77)
+IF(UNIX AND NOT APPLE)
+    FIND_PROGRAM(DBUS_RUN_SESSION dbus-run-session)
+
+    IF(DBUS_RUN_SESSION)
+        FOREACH(desktop gnome pm)
+            ADD_TEST(NAME keepawake_${desktop} COMMAND ${DBUS_RUN_SESSION} -- $<TARGET_FILE:keepawake_test> ${desktop})
+            # A dead system bus makes logind fail, so the PowerManagement fallback runs.
+            SET_TESTS_PROPERTIES(keepawake_${desktop} PROPERTIES ENVIRONMENT "DBUS_SYSTEM_BUS_ADDRESS=unix:path=/nonexistent")
+        ENDFOREACH()
+    ELSE()
+        MESSAGE(STATUS "dbus-run-session not found: the keepawake_gnome and keepawake_pm tests are off")
+    ENDIF()
+ENDIF()
 
 # The options dialog needs the main window, so this test builds the whole app.
 SET(DIALOG_TEST_SOURCES ${MAIN_SOURCES})
