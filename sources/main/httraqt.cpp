@@ -70,7 +70,7 @@
 #include "includes/engineinfo.h"
 #include "includes/LinkDialog.h"
 #include "includes/fitscreen.h"
-#ifdef HTTRAQT_HAVE_RELOGIN
+#ifdef HTTRAQT_LOGIN_BROWSER_BUILT
 #include "includes/browserlogin.h"
 #endif
 
@@ -170,7 +170,6 @@ void HTTraQt::holdLogin(const LoginBundle &login)
 
 void HTTraQt::writeLoginBundles()
 {
-#ifdef HTTRAQT_HAVE_BUNDLES
 
     if (heldLogins.isEmpty()) {
         return;
@@ -209,21 +208,16 @@ void HTTraQt::writeLoginBundles()
         MessageBox::exec(this, translate(_WARNING), translate(_LOGIN_NOT_SAVED) + " " + e, QMessageBox::Warning);
     }
 
-#endif
 }
 
 
 void HTTraQt::updateBundleDir()
 {
-#ifdef HTTRAQT_HAVE_BUNDLES
     bundleDir = loginBundleDir(currentProjectDir());
-#else
-    bundleDir.clear();
-#endif
 }
 
 
-#ifdef HTTRAQT_HAVE_RELOGIN
+#ifdef HTTRAQT_LOGIN_BROWSER_BUILT
 bool HTTraQt::postRelogin(const ReloginRequest &request)
 {
     if (!reloginQueue.post(request)) {
@@ -381,10 +375,13 @@ void HTTraQt::abortRelogin()
 
 void HTTraQt::launch()
 {
+    // A mirror that ended on its own may have left Pause ticked.
+    pauseOptAct->setChecked(false);
+    pauseHeld = false;
     writeLoginBundles();
     updateBundleDir();
     reloginQueue.open();
-#ifdef HTTRAQT_HAVE_RELOGIN
+#ifdef HTTRAQT_LOGIN_BROWSER_BUILT
     reloginOn = !bundleDir.isEmpty() && hts_has_feature("challenge-hook") && hts_has_feature("live-login")
                 && hts_has_feature("bundle-login") && hts_has_feature("challenge-target");
 #endif
@@ -392,9 +389,7 @@ void HTTraQt::launch()
 
     prepareCookiesJar();
     cmdOpt = cmdArgumentsOptions(m_todo);
-#ifdef HTTRACK_VERSION_NUMBER
     liveApplied = liveOptionArgs();
-#endif
 
     initSInfo();
 
@@ -451,9 +446,7 @@ void HTTraQt::launch()
     ProgressTab *progress = static_cast<ProgressTab*>(widgets[4]);
     progress->moveLogPages((static_cast<FinalTab*>(widgets[5]))->logTabs, progress->tabWidget);
     progress->clearLog();
-#ifdef HTTRACK_VERSION_NUMBER
     installEngineLogHooks(global_opt, &engineLog);
-#endif
 
     timerProgressUpdate->start(1000); //progress tab ones per second to update
 
@@ -642,7 +635,6 @@ void HTTraQt::clearStatsBuffer(void)
         StatsBuffer[i].strStatus = ""; // etat
         StatsBuffer[i].name = "";  // nom
         StatsBuffer[i].file = "";  // fichier
-        StatsBuffer[i].url_sav = "";
         StatsBuffer[i].slot = -1;
         StatsBuffer[i].id = 0;
         StatsBuffer[i].size = 0;
@@ -654,15 +646,13 @@ void HTTraQt::clearStatsBuffer(void)
 
 void HTTraQt::threadFinished(void)
 {
-    const MirrorEnd end = readMirrorEnd(global_opt, soft_term_requested || termine_requested);
+    const MirrorEnd end = readMirrorEnd(global_opt);
     abortRelogin();
 
-#ifdef HTTRACK_VERSION_NUMBER
     // The last poll can be a second old, and the end page needs the final error count.
     mutex.lock();
     pollEngine();
     mutex.unlock();
-#endif
 
     if (global_opt != NULL) {
         hts_free_opt(global_opt);
@@ -1295,6 +1285,9 @@ void HTTraQt::resetToDefault()
 
     if (ans == QMessageBox::Yes) {
         initOptions();
+        // As in WinHTTrack, the reset becomes the saved defaults, but the base folder and language stay.
+        QSettings s(QSettings::UserScope, "KarboSoft", "HTTraQt");
+        saveOptions(&s, true);
     }
 }
 
@@ -1366,6 +1359,7 @@ bool HTTraQt::saveOptionsTo(const QString &fileName)
 
 void HTTraQt::pauseTransfer()
 {
+    pauseHeld = pauseOptAct->isChecked();
     reloginQueue.setUserPause(pauseOptAct->isChecked());
 }
 
@@ -1373,6 +1367,7 @@ void HTTraQt::pauseTransfer()
 void HTTraQt::onStopAll()
 {
     pauseOptAct->setChecked(false);
+    pauseHeld = false; // Stop also ends an engine pause
     abortRelogin();
 
     // The engine waits for an open question, so answer it.
@@ -1398,9 +1393,10 @@ void HTTraQt::addDroppedUrls(const QStringList &urls)
     };
     auto resume = [this]() {
         reloginQueue.setUserPause(false);
+        pauseHeld = false;
     };
     auto done = [this](AddUrlsResult res) {
-        reloginQueue.setUserPause(pauseOptAct->isChecked());
+        pauseTransfer();
 
         if (res != AddUrlsResult::Added) {
             MessageBox::exec(this, translate(_WARNING), translate(_ADDURLFAIL), QMessageBox::Warning);
@@ -1735,10 +1731,11 @@ void HTTraQt::activatePage(int pageNum)
             }
 
             // the box may come from a project made elsewhere
-            const QString dangerous = dangerousLaunchWord(url);
+            const QStringList dangerous = dangerousLaunchWords(url);
 
             if (!dangerous.isEmpty()) {
-                MessageBox::exec(this, translate(_ERR), translate(_LAUNCH_URL_DANGEROUS).arg(wrappableWord(dangerous)), QMessageBox::Critical);
+                MessageBox::exec(this, translate(_ERR), translate(_LAUNCH_URL_DANGEROUS).arg(launchWordList(dangerous, translate(_AND_MORE))),
+                                 QMessageBox::Critical);
                 return;
             }
 

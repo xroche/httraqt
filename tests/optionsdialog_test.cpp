@@ -4,6 +4,7 @@
 #include <cstdio>
 #include <QAction>
 #include <QApplication>
+#include <QStandardPaths>
 #include <QCheckBox>
 #include <QComboBox>
 #include <QDesktopServices>
@@ -381,7 +382,6 @@ static void systemProxyOffer(HTTraQt *app)
 #endif
 }
 
-#ifdef HTTRACK_VERSION_NUMBER
 // Does the second warning survive a mirror that ends while the first one is open?
 static void mirrorEndsUnderWarning(HTTraQt *app)
 {
@@ -419,11 +419,11 @@ static void mirrorEndsUnderWarning(HTTraQt *app)
     expect(boxes.size() == 2 && boxes.value(1).contains("-c99"), "both warnings show after the mirror ends", boxes.join(" | "));
     expect(!caps.isEmpty() && boxes.value(1).contains(caps), "the second warning gives the caps", caps);
 }
-#endif
 
 
 int main(int argc, char *argv[])
 {
+    QStandardPaths::setTestModeEnabled(true); // a run outside ctest must not touch the real settings
     QApplication qapp(argc, argv);
     HTTraQt *app = new HTTraQt(0, Qt::Window);
 
@@ -494,7 +494,6 @@ int main(int argc, char *argv[])
         expect(d.findChild<QLabel *>("labelExt")->text() != cTranslator::translate(_LIVE_RULES), "with no mirror, the rules tip is the usual one");
     }
 
-#ifdef HTTRACK_VERSION_NUMBER
     {
         app->global_opt = hts_create_opt(); // as during a mirror
         OptionsDialog d(app);
@@ -502,7 +501,6 @@ int main(int argc, char *argv[])
     }
     hts_free_opt(app->global_opt);
     mirrorEndsUnderWarning(app);
-#endif
 
     systemProxyOffer(app);
 

@@ -36,10 +36,14 @@ QString shownLaunchWord(const QString &word);
 QString wrappableWord(const QString &word);
 
 /// Returns the first word of @p field the engine command line would refuse, as shownLaunchWord() shows it, or "".
-/// With an engine older than hts_check_option(), it refuses nothing.
 QString refusedLaunchWord(const QString &field);
 
-/// Returns the first word of @p field that hts_words_dangerous() refuses, as shownLaunchWord() shows it, or "".
-QString dangerousLaunchWord(const QString &field);
+/// Returns every word of @p field that hts_words_dangerous() marks, each as shownLaunchWord() shows it.
+/// The list is empty only when no word is dangerous.
+QStringList dangerousLaunchWords(const QString &field);
+
+/// Returns the first 10 of @p words made wrappable, one per line, then @p andMore with %1 set to the
+/// count left out, if any.
+QString launchWordList(const QStringList &words, const QString &andMore);
 
 #endif

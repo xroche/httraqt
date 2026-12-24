@@ -323,7 +323,6 @@ QString wrappableWord(const QString &word)
 
 QString refusedLaunchWord(const QString &field)
 {
-#ifdef HTTRACK_VERSION_NUMBER
 
     for (const QString &w : engineWords(field)) {
         if (hts_check_option(w.toUtf8().constData()) != HTS_LIVE_OK) {
@@ -331,14 +330,11 @@ QString refusedLaunchWord(const QString &field)
         }
     }
 
-#else
-    Q_UNUSED(field);
-#endif
     return QString();
 }
 
 
-QString dangerousLaunchWord(const QString &field)
+QStringList dangerousLaunchWords(const QString &field)
 {
     const QStringList words = engineWords(field);
     QList<QByteArray> bytes;
@@ -352,11 +348,37 @@ QString dangerousLaunchWord(const QString &field)
         ptrs << b.constData();
     }
 
-    int bad = -1;
+    QList<hts_boolean> marks(words.size(), HTS_FALSE);
 
-    if (!hts_words_dangerous(int(ptrs.size()), ptrs.constData(), &bad)) {
-        return QString();
+    if (!hts_words_dangerous(int(ptrs.size()), ptrs.constData(), marks.data())) {
+        return QStringList();
     }
 
-    return shownLaunchWord(bad >= 0 && bad < words.size() ? words[bad] : field);
+    QStringList shown;
+
+    for (int i = 0; i < words.size(); i++) {
+        if (marks[i]) {
+            shown << shownLaunchWord(words[i]);
+        }
+    }
+
+    // a flagged field must never pass as clean
+    return shown.isEmpty() ? QStringList(shownLaunchWord(field)) : shown;
+}
+
+
+QString launchWordList(const QStringList &words, const QString &andMore)
+{
+    const int max = 10;
+    QStringList lines;
+
+    for (const QString &w : words.mid(0, max)) {
+        lines << wrappableWord(w);
+    }
+
+    if (words.size() > max) {
+        lines << andMore.arg(words.size() - max);
+    }
+
+    return lines.join('\n');
 }

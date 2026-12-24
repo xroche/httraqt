@@ -263,6 +263,7 @@ int main(int argc, char **argv)
             {"-O x " + url, "-O", 5},
             {url + " --cookies-file x", "--cookies-file", 2},
             {url + "#httrack-bundle=b.example", url + "#httrack-bundle=b.example", 0}, // another host's login
+            {url + " -V x -O y", "-O", 0}, // every word is named, not only the first
         };
         plain = url + "\n+*.png -*.gif\n+127.0.0.1/* -X0 -c2";
         started = url + " +*.png -*.gif +127.0.0.1/* -X0 -c2 ";

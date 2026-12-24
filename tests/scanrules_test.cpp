@@ -23,6 +23,11 @@ static void expectText(const QString &got, const QString &want, const char *what
     }
 }
 
+static QString dangerousJoined(const QString &field)
+{
+    return dangerousLaunchWords(field).join(' ');
+}
+
 int main()
 {
     // The split must be the engine's own.
@@ -95,7 +100,6 @@ int main()
     expect(!rulesForKeywords(extension, true, " , ", rules), "extension: no keyword");
     expect(!rulesForKeywords(11, true, "x", rules), "no such criterion");
 
-#ifdef HTTRACK_VERSION_NUMBER
     // WinHTTrack's launch-check.cpp rows for the address box
     expectText(refusedLaunchWord("https://a.example/\r\nhttps://b.example/ -r6"), "", "addresses and a known option pass");
     expectText(refusedLaunchWord("https://a.example/x\"y"), "", "a quote inside is data");
@@ -105,19 +109,32 @@ int main()
     expectText(refusedLaunchWord("https://a.example/ --no-such-option"), "--no-such-option", "an unknown option");
     expectText(refusedLaunchWord("+*.png\r\n-"), "-", "a bare sign");
     expectText(refusedLaunchWord("--" + QString(300, 'x')), "--" + QString(38, 'x') + "..." + QString(37, 'x'), "a long word is cut");
-#endif
 
     // addresses, filters and harmless options pass
-    expectText(dangerousLaunchWord("https://a.example/\r\n+*.png -*.gif\r\n+a.example/*"), "", "addresses and filters");
-    expectText(dangerousLaunchWord("https://a.example/ -r3 -X0 -c8"), "", "harmless options");
-    expectText(dangerousLaunchWord(""), "", "no word");
-    expectText(dangerousLaunchWord("https://a.example/\n\n\n-V x"), "-V", "-V below blank lines");
-    expectText(dangerousLaunchWord("https://a.example/ -%W x"), "-%W", "-%W");
-    expectText(dangerousLaunchWord("-O x https://a.example/"), "-O", "-O");
-    expectText(dangerousLaunchWord("https://a.example/ --cookies-file x"), "--cookies-file", "--cookies-file");
-    expectText(dangerousLaunchWord("https://a.example/ -r3 +a +b +c +d -V x"), "-V", "a late word after a safe option");
-    expectText(dangerousLaunchWord("https://a.example/ -V" + QString(300, 'x')), "-V" + QString(38, 'x') + "..." + QString(37, 'x'),
+    expectText(dangerousJoined("https://a.example/\r\n+*.png -*.gif\r\n+a.example/*"), "", "addresses and filters");
+    expectText(dangerousJoined("https://a.example/ -r3 -X0 -c8"), "", "harmless options");
+    expectText(dangerousJoined(""), "", "no word");
+    expectText(dangerousJoined("https://a.example/\n\n\n-V x"), "-V x", "-V below blank lines");
+    expectText(dangerousJoined("https://a.example/ -%W x"), "-%W x", "-%W");
+    expectText(dangerousJoined("-O x https://a.example/"), "-O x", "-O");
+    expectText(dangerousJoined("https://a.example/ --cookies-file x"), "--cookies-file x", "--cookies-file");
+    expectText(dangerousJoined("https://a.example/ -r3 +a +b +c +d -V x"), "-V x", "a late word after a safe option");
+    expectText(dangerousJoined("https://a.example/ -V" + QString(300, 'x')), "-V" + QString(38, 'x') + "..." + QString(37, 'x'),
                "a long word is cut");
+
+    expectText(dangerousJoined("-V a https://a.example/ -O b --cookies-file c"), "-V a -O b --cookies-file c", "every dangerous word");
+    expectText(dangerousJoined("https://a.example/ -V\x01 -%W " + QString(100, 'y')),
+               "-V<U+0001> -%W " + QString(40, 'y') + "..." + QString(37, 'y'), "each word shown safely");
+    expectText(launchWordList({"a", "b"}, "and %1 more"), "a\nb", "a short list");
+    QStringList twelve;
+
+    for (int i = 0; i < 12; i++) {
+        twelve << QString::number(i);
+    }
+
+    expectText(launchWordList(twelve, "and %1 more"), "0\n1\n2\n3\n4\n5\n6\n7\n8\n9\nand 2 more", "a long list is cut");
+    expectText(launchWordList(twelve.mid(0, 10), "and %1 more"), "0\n1\n2\n3\n4\n5\n6\n7\n8\n9", "ten words are all shown");
+    expectText(launchWordList({QString(25, 'z')}, "and %1 more"), QString(20, 'z') + QChar(0x200B) + QString(5, 'z'), "each word wraps");
 
     expectText(shownLaunchWord("bob:s3cret@http://a.example/"), "bob:***@http://a.example/", "a password is masked");
     expectText(shownLaunchWord("http://bob:s3cret@a.example/x:y@z"), "http://bob:***@a.example/x:y@z", "a password after the scheme");

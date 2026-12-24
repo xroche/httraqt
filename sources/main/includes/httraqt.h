@@ -20,6 +20,8 @@
 
 #include "version.h"
 
+#include <atomic>
+
 #include <QMainWindow>
 #include <QWidget>
 #include <QCloseEvent>
@@ -117,7 +119,6 @@ typedef struct {
     QString name;
     QString file;
     QString strStatus;
-    QString url_sav;    // cancel key for httrack 3.52.0
     int slot;           // slot and id: cancel key for httrack master
     unsigned int id;
     QString url_adr;
@@ -336,6 +337,8 @@ class HTTraQt: public QMainWindow, public Ui::MainWindow, public cTranslator, pu
         int shell_terminated;
         bool use_show;
         int soft_term_requested;
+        /// Is File > Pause transfer ticked? The crawl thread reads it while the engine is paused.
+        std::atomic<bool> pauseHeld{false};
         bool quitConfirmed = false;
         httrackp *global_opt;
         bool inprogress;
