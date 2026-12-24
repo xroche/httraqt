@@ -317,8 +317,9 @@ void NewProjTab::projectNameEdited(const QString &typed)
     showProjectInfo(name);
 }
 
-void NewProjTab::showProjectInfo(const QString &name)
+void NewProjTab::showProjectInfo(const QString &typed)
 {
+    const QString name = usableProjectName(parent->currentWorkDir, typed); // the project Next would open
     const QString dir = parent->currentWorkDir + "/" + name;
     const QString profile = projectProfile(dir);
 

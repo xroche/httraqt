@@ -278,12 +278,27 @@ static void projectNameInfo(HTTraQt *app)
     tab->editBasePath->setText(base.path());
     tab->selectProj("b");
 
-    type(tab->comboProjName->lineEdit(), "a");
-    expect(tab->label03->text() == "http://a.test/" && tab->comboProjCat->currentText() == "News",
+    QLineEdit *name = tab->comboProjName->lineEdit();
+    const QString projName = cTranslator::translate(_PROJNAME);
+    type(name, "a");
+    expect(tab->label03->text() == "http://a.test/" && tab->comboProjCat->currentText() == "News" && tab->label01->text() == projName,
            "a typed project name shows its URL and category", tab->label03->text());
-    type(tab->comboProjName->lineEdit(), "new");
-    expect(tab->label03->text() == cTranslator::translate(_NEWPROJECT), "a typed new name shows the new project label",
+    QString url;
+    app->GetProfile("CurrentUrl", url);
+    expect(app->currentProject == "b" && url.isEmpty(), "typing does not load the project's options", app->currentProject + " " + url);
+
+    type(name, "new");
+    expect(tab->label03->text() == cTranslator::translate(_NEWPROJECT) && tab->label01->text() == cTranslator::translate(_NEWPROJNAME),
+           "a typed new name shows the new project label", tab->label03->text());
+    type(name, "a.");
+    expect(tab->label03->text() == "http://a.test/" && tab->label01->text() == projName, "\"a.\" shows project a, which Next opens",
            tab->label03->text());
+
+    name->selectAll();
+    QKeyEvent erase(QEvent::KeyPress, Qt::Key_Backspace, Qt::NoModifier);
+    QCoreApplication::sendEvent(name, &erase);
+    expect(name->text().isEmpty() && tab->label03->text() == cTranslator::translate(_TYPENEWPROJ) && tab->label01->text() == projName,
+           "an emptied name asks for one", tab->label03->text());
 
     app->activatePage(0); // the start page
 }
