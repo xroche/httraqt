@@ -447,6 +447,7 @@ FOREACH(user ${HTTRAQT_GENERATED_USERS})
 ENDFOREACH()
 
 ADD_TEST(NAME asprintf_result COMMAND ${CMAKE_COMMAND} -DSRC=${CMAKE_CURRENT_SOURCE_DIR} -P ${CMAKE_CURRENT_SOURCE_DIR}/tests/asprintf_result.cmake)
+ADD_TEST(NAME copyright_notices COMMAND ${CMAKE_COMMAND} -DSRC=${CMAKE_CURRENT_SOURCE_DIR} -P ${CMAKE_CURRENT_SOURCE_DIR}/tests/copyright_notices.cmake)
 
 OPTION(HTTRAQT_SCREENSHOTS "Build httraqt-shots, which captures the documentation screenshots." OFF)
 IF(HTTRAQT_SCREENSHOTS)

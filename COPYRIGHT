@@ -1,0 +1,143 @@
+Format: https://www.debian.org/doc/packaging-manuals/copyright-format/1.0/
+Upstream-Name: HTTraQt
+Upstream-Contact: Xavier Roche <roche@httrack.com>
+Source: https://github.com/xroche/httraqt
+Comment:
+ Eduard Kalinowski wrote HTTraQt (https://sourceforge.net/projects/httraqt/,
+ last release 1.4.11). This repository continues it as a fork. The program as
+ a whole is under GPL-3.0-only. Files that the fork added are under
+ GPL-3.0-or-later, which allows their use in this GPL-3.0-only program.
+ .
+ Commits by "Karbofos" or "Eduardo" in the history are Eduard Kalinowski. Their
+ e-mail addresses match his.
+ .
+ This tree holds no translations and no help pages. HTTraQt reads them from
+ the installed httrack engine at run time.
+
+Files: *
+Copyright: 2012-2023 Eduard Kalinowski <eduard_kalinowski@yahoo.de>
+           2026 Xavier Roche <roche@httrack.com>
+License: GPL-3.0-only
+Comment:
+ Eduard Kalinowski's source files carry his notice, "GNU General Public
+ License version 3", with no "or later" option. His files with no notice
+ (the .ui forms, CMake files, scripts, icons, README and
+ sources/version.h.in) are under the same licence. The fork's changes to his
+ files keep his licence.
+
+Files: .flake8
+       .github/*
+       desktop/httraqt-mime.xml
+       distribution/macos/*
+       distribution/third-party-notices.py
+       distribution/windows/*
+       sources/main/acceptrows.cpp
+       sources/main/addurls.cpp
+       sources/main/browserlogin.cpp
+       sources/main/catalogs.cpp
+       sources/main/cookiesjar.cpp
+       sources/main/droppedurls.cpp
+       sources/main/engineinfo.cpp
+       sources/main/enginelog.cpp
+       sources/main/enginepause.cpp
+       sources/main/fitscreen.cpp
+       sources/main/includes/acceptrows.h
+       sources/main/includes/addurls.h
+       sources/main/includes/browserlogin.h
+       sources/main/includes/catalogs.h
+       sources/main/includes/cmdquote.h
+       sources/main/includes/cookiesjar.h
+       sources/main/includes/droppedurls.h
+       sources/main/includes/engineinfo.h
+       sources/main/includes/enginelog.h
+       sources/main/includes/enginepause.h
+       sources/main/includes/fitscreen.h
+       sources/main/includes/LinkDialog.h
+       sources/main/includes/liveedit.h
+       sources/main/includes/LogDialog.h
+       sources/main/includes/loginbundle.h
+       sources/main/includes/mirrorend.h
+       sources/main/includes/projectfiles.h
+       sources/main/includes/proxyfield.h
+       sources/main/includes/relogin.h
+       sources/main/includes/resourcedirs.h
+       sources/main/includes/scanrules.h
+       sources/main/includes/stoprequest.h
+       sources/main/includes/systemproxy.h
+       sources/main/includes/TransferDialog.h
+       sources/main/includes/transferrow.h
+       sources/main/liveedit.cpp
+       sources/main/LinkDialog.cpp
+       sources/main/LogDialog.cpp
+       sources/main/loginbundle.cpp
+       sources/main/mirrorend.cpp
+       sources/main/projectfiles.cpp
+       sources/main/proxyfield.cpp
+       sources/main/relogin.cpp
+       sources/main/resourcedirs.cpp
+       sources/main/scanrules.cpp
+       sources/main/stoprequest.cpp
+       sources/main/systemproxy.cpp
+       sources/main/TransferDialog.cpp
+       sources/main/transferrow.cpp
+       sources/options/AcceptDialog.cpp
+       sources/options/includes/AcceptDialog.h
+       sources/options/includes/limitfield.h
+       sources/options/includes/onewordfield.h
+       sources/options/includes/textlines.h
+       sources/options/limitfield.cpp
+       tests/*
+       tools/*
+Copyright: 2026 Xavier Roche <roche@httrack.com>
+License: GPL-3.0-or-later
+
+Files: distribution/windows/httraqt.ico
+Copyright: 1998-2026 Xavier Roche and other contributors
+License: GPL-3.0-or-later
+Comment: This is the WinHTTrack icon, from WinHTTrack/res/Shell.ico in
+ https://github.com/xroche/httrack-windows.
+
+Files: templates/*
+Copyright: 1998-2012 Xavier Roche and other contributors
+License: GPL-3.0-or-later
+Comment: These are older copies of the templates of the httrack engine
+ (https://github.com/xroche/httrack). The build does not use them.
+
+Files: templates/Makefile.in
+Copyright: 1994-2003 Free Software Foundation, Inc.
+License: FSF-unlimited
+ This Makefile.in is free software; the Free Software Foundation
+ gives unlimited permission to copy and/or distribute it,
+ with or without modifications, as long as this notice is preserved.
+ .
+ This program is distributed in the hope that it will be useful,
+ but WITHOUT ANY WARRANTY, to the extent permitted by law; without
+ even the implied warranty of MERCHANTABILITY or FITNESS FOR A
+ PARTICULAR PURPOSE.
+
+License: GPL-3.0-only
+ This program is free software: you can redistribute it and/or modify
+ it under the terms of the GNU General Public License as published by
+ the Free Software Foundation, version 3.
+ .
+ This program is distributed in the hope that it will be useful,
+ but WITHOUT ANY WARRANTY; without even the implied warranty of
+ MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ GNU General Public License for more details.
+ .
+ The full text is in the file LICENSE. On Debian systems, it is also in
+ /usr/share/common-licenses/GPL-3.
+
+License: GPL-3.0-or-later
+ This program is free software: you can redistribute it and/or modify
+ it under the terms of the GNU General Public License as published by
+ the Free Software Foundation, either version 3 of the License, or
+ (at your option) any later version.
+ .
+ This program is distributed in the hope that it will be useful,
+ but WITHOUT ANY WARRANTY; without even the implied warranty of
+ MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ GNU General Public License for more details.
+ .
+ The full text is in the file LICENSE. On Debian systems, it is also in
+ /usr/share/common-licenses/GPL-3.

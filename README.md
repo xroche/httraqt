@@ -27,4 +27,4 @@ Open an issue in this repository. A bug in the crawl itself, rather than in the 
 
 ## License
 
-GPL version 3 only, see [LICENSE](LICENSE). The files Eduard Kalinowski wrote keep his copyright notices.
+GPL version 3 only, see [LICENSE](LICENSE). The files Eduard Kalinowski wrote keep his copyright notices. [COPYRIGHT](COPYRIGHT) lists the holder and licence of every file, in the Debian machine-readable format.
