@@ -519,12 +519,6 @@ template<typename Line> static void testProxyArgs(cOptions &o, Line line)
     o.initOptions();
 }
 
-// Does the engine take --check-cert? Windows builds have no CA store yet.
-static bool engineTakesCheckCert()
-{
-    return hts_check_option("--check-cert") == HTS_LIVE_OK;
-}
-
 // The connection and header boxes send a flag only away from the engine default.
 template<typename Line> static void testNetArgs(cOptions &o, Line line)
 {
@@ -541,28 +535,17 @@ template<typename Line> static void testNetArgs(cOptions &o, Line line)
         const char *flag;
     } boxes[] = {{"CheckCert", 1, "--check-cert "}, {"NoCompression", 1, "--disable-compression "},
         {"BrowserHeaders", 0, "--browser-headers=0 "}, {"Utf8Conversion", 0, "--utf8-conversion=0 "}};
-    const bool certTaken = engineTakesCheckCert();
-#ifdef _WIN32
-    expect(!certTaken, "a Windows engine takes --check-cert", "");
-#else
-    expect(certTaken, "the engine refuses --check-cert", "");
-#endif
+    expect(hts_check_option("--check-cert") == HTS_LIVE_OK, "the engine refuses --check-cert", "");
     for (const auto &b : boxes) {
         cOptions::prOptions[b.key] = b.value;
         l = line();
-        // A refused check must stop the launch, never run the mirror unchecked.
-        if (!certTaken && strcmp(b.key, "CheckCert") == 0) {
-            expect(l.trimmed().isEmpty(), "a refused --check-cert does not stop the launch", l);
-            o.initOptions();
-            continue;
-        }
         for (const auto &other : boxes) {
             expect(l.contains(other.flag) == (&other == &b), QString("only ") + b.key, l);
         }
         o.initOptions();
     }
 
-    cOptions::prOptions["CheckCert"] = certTaken ? 1 : 0;
+    cOptions::prOptions["CheckCert"] = 1;
     cOptions::prOptions["BrowserHeaders"] = 0;
     cOptions::prOptions["Utf8Conversion"] = 0;
     cOptions::prOptions["NoCompression"] = 1;
@@ -573,7 +556,7 @@ template<typename Line> static void testNetArgs(cOptions &o, Line line)
     l = line();
     for (const char *arg : {"--check-cert ", "--browser-headers=0 ", "--utf8-conversion=0 ", "--disable-compression ",
                             "--protocol=6 ", "--mptcp=0 ", "--from me@example.com ", "--bind host.example "}) {
-        expect(l.contains(arg) || (!certTaken && strcmp(arg, "--check-cert ") == 0), "flag sent", QString(arg) + "not in " + l);
+        expect(l.contains(arg), "flag sent", QString(arg) + "not in " + l);
     }
 
     cOptions::prOptions["IPVersion"] = 1;
