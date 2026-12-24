@@ -4,7 +4,7 @@
 # Stage a self-contained HTTraQt folder in <build dir>\HTTraQt, then pack it as a zip and an Inno Setup installer.
 # Usage: make-package.ps1 <build dir> <libhttrack prefix>
 # windeployqt and Python 3 must be in PATH, and Inno Setup 6 installed.
-# third-party-notices.py downloads license texts from SPDX's GitHub repository.
+# third-party-notices.py reads license texts from distribution\licenses.
 param(
     [Parameter(Mandatory)][string]$Build,
     [Parameter(Mandatory)][string]$HttrackPrefix
