@@ -139,7 +139,13 @@ ADD_SUBDIRECTORY(sources/options)
 
 INCLUDE_DIRECTORIES( ${HTTRACK_INCLUDES_DIR}  ${CMAKE_SOURCE_DIR} ${CMAKE_CURRENT_SOURCE_DIR}/sources/options/includes ${CMAKE_CURRENT_SOURCE_DIR}/sources/main/includes )
 
-QT6_WRAP_CPP(APP_HEADERS_MOC ${MAIN_HEADERS} ${OPT_HEADERS} )
+SET(MAIN_DIR ${CMAKE_CURRENT_SOURCE_DIR}/sources/main)
+SET(OPT_DIR ${CMAKE_CURRENT_SOURCE_DIR}/sources/options)
+SET(CORE_HEADERS ${MAIN_HEADERS} ${OPT_HEADERS})
+# Remove each header that HTTRAQT_OBJECTS below gets as MOC.
+LIST(REMOVE_ITEM CORE_HEADERS ${OPT_DIR}/includes/AcceptDialog.h ${MAIN_DIR}/includes/TransferDialog.h
+    ${MAIN_DIR}/includes/LogDialog.h ${MAIN_DIR}/includes/LinkDialog.h)
+QT6_WRAP_CPP(APP_HEADERS_MOC ${CORE_HEADERS})
 QT6_WRAP_UI(APP_FORMS_HEADERS ${MAIN_FORMS} ${OPT_FORMS})
 QT6_ADD_RESOURCES(APP_RESOURCES_RCC ${APP_RESOURCES})
 
@@ -153,12 +159,6 @@ SOURCE_GROUP( "Generated Files" FILES
 
 ADD_DEFINITIONS( ${Qt6Widgets_DEFINITIONS})
 
-IF(HTTRAQT_LOGIN_BROWSER_BUILT)
-    LIST(APPEND MAIN_SOURCES ${CMAKE_CURRENT_SOURCE_DIR}/sources/main/browserlogin.cpp)
-    QT6_WRAP_CPP(BROWSERLOGIN_MOC ${CMAKE_CURRENT_SOURCE_DIR}/sources/main/includes/browserlogin.h)
-    LIST(APPEND APP_HEADERS_MOC ${BROWSERLOGIN_MOC})
-ENDIF()
-
 IF(WIN32)
     ADD_LIBRARY(keepawake STATIC sources/main/keepawake_win.cpp)
 ELSEIF(APPLE)
@@ -170,13 +170,55 @@ ELSE()
     TARGET_LINK_LIBRARIES(keepawake PUBLIC Qt6::DBus)
 ENDIF()
 
+# Each source compiles once, into an object library that links only what that source needs.
+FUNCTION(HTTRAQT_OBJECTS NAME)
+    CMAKE_PARSE_ARGUMENTS(ARG "" "" "SOURCES;MOC;LIBS" ${ARGN})
+    SET(MOC_SOURCES "")
+    IF(ARG_MOC)
+        QT6_WRAP_CPP(MOC_SOURCES ${ARG_MOC})
+    ENDIF()
+    ADD_LIBRARY(${NAME} OBJECT ${ARG_SOURCES} ${MOC_SOURCES})
+    TARGET_LINK_LIBRARIES(${NAME} PRIVATE ${ARG_LIBS})
+    ADD_DEPENDENCIES(${NAME} httraqt_generated)
+    SET(HTTRAQT_OBJECT_LIBS ${HTTRAQT_OBJECT_LIBS} ${NAME} PARENT_SCOPE)
+    SET(HTTRAQT_SHARED_SOURCES ${HTTRAQT_SHARED_SOURCES} ${ARG_SOURCES} PARENT_SCOPE)
+ENDFUNCTION()
+
+FOREACH(src proxyfield systemproxy cookiesjar projectfiles relogin enginepause resourcedirs qtcatalog)
+    HTTRAQT_OBJECTS(obj_${src} SOURCES ${MAIN_DIR}/${src}.cpp LIBS Qt6::Core)
+ENDFOREACH()
+FOREACH(src acceptrows scanrules addurls mirrorend enginelog engineinfo)
+    HTTRAQT_OBJECTS(obj_${src} SOURCES ${MAIN_DIR}/${src}.cpp LIBS Qt6::Core Httrack::httrack)
+ENDFOREACH()
+FOREACH(src liveedit transferrow)
+    HTTRAQT_OBJECTS(obj_${src} SOURCES ${MAIN_DIR}/${src}.cpp LIBS Qt6::Widgets Httrack::httrack)
+ENDFOREACH()
+FOREACH(src TransferDialog LogDialog LinkDialog)
+    HTTRAQT_OBJECTS(obj_${src} SOURCES ${MAIN_DIR}/${src}.cpp MOC ${MAIN_DIR}/includes/${src}.h LIBS Qt6::Widgets Httrack::httrack)
+ENDFOREACH()
+HTTRAQT_OBJECTS(obj_options SOURCES ${MAIN_DIR}/options.cpp ${MAIN_DIR}/wini.cpp LIBS Qt6::Widgets Httrack::httrack)
+HTTRAQT_OBJECTS(obj_translator SOURCES ${MAIN_DIR}/translator.cpp ${MAIN_DIR}/catalogs.cpp LIBS Qt6::Widgets Httrack::httrack)
+HTTRAQT_OBJECTS(obj_fitscreen SOURCES ${MAIN_DIR}/fitscreen.cpp LIBS Qt6::Widgets)
+HTTRAQT_OBJECTS(obj_droppedurls SOURCES ${MAIN_DIR}/droppedurls.cpp LIBS Qt6::Gui)
+HTTRAQT_OBJECTS(obj_stoprequest SOURCES ${MAIN_DIR}/stoprequest.cpp LIBS Httrack::httrack)
+HTTRAQT_OBJECTS(obj_loginbundle SOURCES ${MAIN_DIR}/loginbundle.cpp LIBS Qt6::Network Httrack::httrack)
+HTTRAQT_OBJECTS(obj_limitfield SOURCES ${OPT_DIR}/limitfield.cpp LIBS Qt6::Widgets Httrack::httrack)
+HTTRAQT_OBJECTS(obj_AcceptDialog SOURCES ${OPT_DIR}/AcceptDialog.cpp MOC ${OPT_DIR}/includes/AcceptDialog.h LIBS Qt6::Widgets Httrack::httrack)
+IF(HTTRAQT_LOGIN_BROWSER_BUILT)
+    HTTRAQT_OBJECTS(obj_browserlogin SOURCES ${MAIN_DIR}/browserlogin.cpp MOC ${MAIN_DIR}/includes/browserlogin.h
+        LIBS Qt6::WebEngineWidgets Httrack::httrack)
+ENDIF()
+
+# obj_core holds the other sources. Only the app and whole-window tests link it.
+SET(CORE_SOURCES ${MAIN_SOURCES} ${OPT_SOURCES})
+LIST(REMOVE_ITEM CORE_SOURCES ${MAIN_DIR}/main.cpp ${HTTRAQT_SHARED_SOURCES})
+HTTRAQT_OBJECTS(obj_core SOURCES ${CORE_SOURCES} ${APP_HEADERS_MOC} ${APP_RESOURCES_RCC}
+    LIBS Qt6::Widgets Qt6::Network Httrack::httrack)
+
 ADD_EXECUTABLE(${CMAKE_PROJECT_NAME}
     ${APP_SOURCES} 
-    ${MAIN_SOURCES}
-    ${OPT_SOURCES}
-    ${APP_HEADERS_MOC} 
+    ${MAIN_DIR}/main.cpp
     ${APP_FORMS_HEADERS} 
-    ${APP_RESOURCES_RCC}
 )
 
 IF(WIN32)
@@ -226,7 +268,7 @@ IF(APPLE)
 ENDIF()
 
 
-TARGET_LINK_LIBRARIES(${CMAKE_PROJECT_NAME} ${Qt6Widgets_LIBRARIES} Qt6::Network Httrack::httrack keepawake)
+TARGET_LINK_LIBRARIES(${CMAKE_PROJECT_NAME} ${HTTRAQT_OBJECT_LIBS} ${Qt6Widgets_LIBRARIES} Qt6::Network Httrack::httrack keepawake)
 
 IF(HTTRAQT_LOGIN_BROWSER_BUILT)
     TARGET_LINK_LIBRARIES(${CMAKE_PROJECT_NAME} Qt6::WebEngineWidgets)
@@ -237,13 +279,13 @@ ADD_EXECUTABLE(cmdquote_test tests/cmdquote_test.cpp)
 TARGET_LINK_LIBRARIES(cmdquote_test Qt6::Core Httrack::httrack)
 ADD_TEST(NAME cmdquote COMMAND cmdquote_test)
 
-ADD_EXECUTABLE(profile_test tests/profile_test.cpp ${CMAKE_CURRENT_SOURCE_DIR}/sources/main/options.cpp ${CMAKE_CURRENT_SOURCE_DIR}/sources/main/wini.cpp ${CMAKE_CURRENT_SOURCE_DIR}/sources/main/acceptrows.cpp ${CMAKE_CURRENT_SOURCE_DIR}/sources/main/proxyfield.cpp ${CMAKE_CURRENT_SOURCE_DIR}/sources/main/scanrules.cpp ${CMAKE_CURRENT_SOURCE_DIR}/sources/main/liveedit.cpp)
-TARGET_LINK_LIBRARIES(profile_test Qt6::Widgets Httrack::httrack)
+ADD_EXECUTABLE(profile_test tests/profile_test.cpp)
+TARGET_LINK_LIBRARIES(profile_test obj_options obj_acceptrows obj_proxyfield obj_scanrules obj_liveedit Qt6::Widgets Httrack::httrack)
 ADD_TEST(NAME profile COMMAND profile_test)
 
 # httraqt.h includes the generated ui_mainForm.h.
-ADD_EXECUTABLE(translator_test tests/translator_test.cpp ${CMAKE_CURRENT_SOURCE_DIR}/sources/main/translator.cpp ${CMAKE_CURRENT_SOURCE_DIR}/sources/main/catalogs.cpp ${APP_FORMS_HEADERS})
-TARGET_LINK_LIBRARIES(translator_test Qt6::Widgets Httrack::httrack)
+ADD_EXECUTABLE(translator_test tests/translator_test.cpp ${APP_FORMS_HEADERS})
+TARGET_LINK_LIBRARIES(translator_test obj_translator Qt6::Widgets Httrack::httrack)
 ADD_TEST(NAME translator COMMAND translator_test)
 IF(EXISTS "${HTTRACK_LANGDIR}/English.txt")
     ADD_TEST(NAME translator_catalog COMMAND translator_test "${HTTRACK_LANGDIR}")
@@ -251,119 +293,105 @@ ELSE()
     MESSAGE(WARNING "No ${HTTRACK_LANGDIR}/English.txt: the translator_catalog test does not run")
 ENDIF()
 
-ADD_EXECUTABLE(limitfield_test tests/limitfield_test.cpp ${CMAKE_CURRENT_SOURCE_DIR}/sources/options/limitfield.cpp ${APP_FORMS_HEADERS})
-TARGET_LINK_LIBRARIES(limitfield_test Qt6::Widgets Httrack::httrack)
+ADD_EXECUTABLE(limitfield_test tests/limitfield_test.cpp ${APP_FORMS_HEADERS})
+TARGET_LINK_LIBRARIES(limitfield_test obj_limitfield Qt6::Widgets Httrack::httrack)
 ADD_TEST(NAME limitfield COMMAND limitfield_test)
 
-ADD_EXECUTABLE(acceptrows_test tests/acceptrows_test.cpp ${CMAKE_CURRENT_SOURCE_DIR}/sources/main/acceptrows.cpp)
-TARGET_LINK_LIBRARIES(acceptrows_test Qt6::Core Httrack::httrack)
+ADD_EXECUTABLE(acceptrows_test tests/acceptrows_test.cpp)
+TARGET_LINK_LIBRARIES(acceptrows_test obj_acceptrows Qt6::Core Httrack::httrack)
 ADD_TEST(NAME acceptrows COMMAND acceptrows_test)
 
-QT6_WRAP_CPP(ACCEPTDIALOG_MOC ${CMAKE_CURRENT_SOURCE_DIR}/sources/options/includes/AcceptDialog.h)
-ADD_EXECUTABLE(acceptdialog_test tests/acceptdialog_test.cpp ${CMAKE_CURRENT_SOURCE_DIR}/sources/options/AcceptDialog.cpp ${ACCEPTDIALOG_MOC}
-    ${CMAKE_CURRENT_SOURCE_DIR}/sources/main/fitscreen.cpp
-    ${CMAKE_CURRENT_SOURCE_DIR}/sources/main/acceptrows.cpp ${CMAKE_CURRENT_SOURCE_DIR}/sources/main/translator.cpp ${CMAKE_CURRENT_SOURCE_DIR}/sources/main/catalogs.cpp ${APP_FORMS_HEADERS})
-TARGET_LINK_LIBRARIES(acceptdialog_test Qt6::Widgets Httrack::httrack)
+ADD_EXECUTABLE(acceptdialog_test tests/acceptdialog_test.cpp ${APP_FORMS_HEADERS})
+TARGET_LINK_LIBRARIES(acceptdialog_test obj_AcceptDialog obj_fitscreen obj_acceptrows obj_translator Qt6::Widgets Httrack::httrack)
 ADD_TEST(NAME acceptdialog COMMAND acceptdialog_test)
 SET_TESTS_PROPERTIES(acceptdialog PROPERTIES ENVIRONMENT QT_QPA_PLATFORM=offscreen)
 
-ADD_EXECUTABLE(transferrow_test tests/transferrow_test.cpp ${CMAKE_CURRENT_SOURCE_DIR}/sources/main/transferrow.cpp ${CMAKE_CURRENT_SOURCE_DIR}/sources/main/translator.cpp ${CMAKE_CURRENT_SOURCE_DIR}/sources/main/catalogs.cpp ${APP_FORMS_HEADERS})
-TARGET_LINK_LIBRARIES(transferrow_test Qt6::Widgets Httrack::httrack)
+ADD_EXECUTABLE(transferrow_test tests/transferrow_test.cpp ${APP_FORMS_HEADERS})
+TARGET_LINK_LIBRARIES(transferrow_test obj_transferrow obj_translator Qt6::Widgets Httrack::httrack)
 ADD_TEST(NAME transferrow COMMAND transferrow_test)
 
-QT6_WRAP_CPP(TRANSFERDIALOG_MOC ${CMAKE_CURRENT_SOURCE_DIR}/sources/main/includes/TransferDialog.h)
-ADD_EXECUTABLE(transferdialog_test tests/transferdialog_test.cpp ${CMAKE_CURRENT_SOURCE_DIR}/sources/main/TransferDialog.cpp ${TRANSFERDIALOG_MOC}
-    ${CMAKE_CURRENT_SOURCE_DIR}/sources/main/transferrow.cpp ${CMAKE_CURRENT_SOURCE_DIR}/sources/main/translator.cpp ${CMAKE_CURRENT_SOURCE_DIR}/sources/main/catalogs.cpp ${APP_FORMS_HEADERS})
-TARGET_LINK_LIBRARIES(transferdialog_test Qt6::Widgets Httrack::httrack)
+ADD_EXECUTABLE(transferdialog_test tests/transferdialog_test.cpp ${APP_FORMS_HEADERS})
+TARGET_LINK_LIBRARIES(transferdialog_test obj_TransferDialog obj_transferrow obj_translator Qt6::Widgets Httrack::httrack)
 ADD_TEST(NAME transferdialog COMMAND transferdialog_test)
 SET_TESTS_PROPERTIES(transferdialog PROPERTIES ENVIRONMENT QT_QPA_PLATFORM=offscreen)
 
-QT6_WRAP_CPP(LOGDIALOG_MOC ${CMAKE_CURRENT_SOURCE_DIR}/sources/main/includes/LogDialog.h)
-ADD_EXECUTABLE(logdialog_test tests/logdialog_test.cpp ${CMAKE_CURRENT_SOURCE_DIR}/sources/main/LogDialog.cpp ${LOGDIALOG_MOC}
-    ${CMAKE_CURRENT_SOURCE_DIR}/sources/main/translator.cpp ${CMAKE_CURRENT_SOURCE_DIR}/sources/main/catalogs.cpp ${APP_FORMS_HEADERS})
-TARGET_LINK_LIBRARIES(logdialog_test Qt6::Widgets Httrack::httrack)
+ADD_EXECUTABLE(logdialog_test tests/logdialog_test.cpp ${APP_FORMS_HEADERS})
+TARGET_LINK_LIBRARIES(logdialog_test obj_LogDialog obj_translator Qt6::Widgets Httrack::httrack)
 ADD_TEST(NAME logdialog COMMAND logdialog_test)
 SET_TESTS_PROPERTIES(logdialog PROPERTIES ENVIRONMENT QT_QPA_PLATFORM=offscreen)
 
-QT6_WRAP_CPP(LINKDIALOG_MOC ${CMAKE_CURRENT_SOURCE_DIR}/sources/main/includes/LinkDialog.h)
-ADD_EXECUTABLE(linkdialog_test tests/linkdialog_test.cpp ${CMAKE_CURRENT_SOURCE_DIR}/sources/main/LinkDialog.cpp ${LINKDIALOG_MOC}
-    ${CMAKE_CURRENT_SOURCE_DIR}/sources/main/translator.cpp ${CMAKE_CURRENT_SOURCE_DIR}/sources/main/catalogs.cpp
-    ${CMAKE_CURRENT_SOURCE_DIR}/sources/main/fitscreen.cpp ${APP_FORMS_HEADERS})
-TARGET_LINK_LIBRARIES(linkdialog_test Qt6::Widgets Httrack::httrack)
+ADD_EXECUTABLE(linkdialog_test tests/linkdialog_test.cpp ${APP_FORMS_HEADERS})
+TARGET_LINK_LIBRARIES(linkdialog_test obj_LinkDialog obj_translator obj_fitscreen Qt6::Widgets Httrack::httrack)
 ADD_TEST(NAME linkdialog COMMAND linkdialog_test)
 SET_TESTS_PROPERTIES(linkdialog PROPERTIES ENVIRONMENT QT_QPA_PLATFORM=offscreen)
 
-ADD_EXECUTABLE(stoprequest_test tests/stoprequest_test.cpp ${CMAKE_CURRENT_SOURCE_DIR}/sources/main/stoprequest.cpp)
-TARGET_LINK_LIBRARIES(stoprequest_test Httrack::httrack)
+ADD_EXECUTABLE(stoprequest_test tests/stoprequest_test.cpp)
+TARGET_LINK_LIBRARIES(stoprequest_test obj_stoprequest Httrack::httrack)
 ADD_TEST(NAME stoprequest COMMAND stoprequest_test)
 SET_TESTS_PROPERTIES(limitfield PROPERTIES ENVIRONMENT QT_QPA_PLATFORM=offscreen)
 
-ADD_EXECUTABLE(enginepause_test tests/enginepause_test.cpp ${CMAKE_CURRENT_SOURCE_DIR}/sources/main/enginepause.cpp)
-TARGET_LINK_LIBRARIES(enginepause_test Qt6::Core)
+ADD_EXECUTABLE(enginepause_test tests/enginepause_test.cpp)
+TARGET_LINK_LIBRARIES(enginepause_test obj_enginepause Qt6::Core)
 ADD_TEST(NAME enginepause COMMAND enginepause_test)
 
-ADD_EXECUTABLE(droppedurls_test tests/droppedurls_test.cpp ${CMAKE_CURRENT_SOURCE_DIR}/sources/main/droppedurls.cpp)
-TARGET_LINK_LIBRARIES(droppedurls_test Qt6::Gui)
+ADD_EXECUTABLE(droppedurls_test tests/droppedurls_test.cpp)
+TARGET_LINK_LIBRARIES(droppedurls_test obj_droppedurls Qt6::Gui)
 ADD_TEST(NAME droppedurls COMMAND droppedurls_test)
 SET_TESTS_PROPERTIES(droppedurls PROPERTIES ENVIRONMENT QT_QPA_PLATFORM=offscreen)
 
-ADD_EXECUTABLE(addurls_test tests/addurls_test.cpp ${CMAKE_CURRENT_SOURCE_DIR}/sources/main/addurls.cpp)
-TARGET_LINK_LIBRARIES(addurls_test Qt6::Core Httrack::httrack)
+ADD_EXECUTABLE(addurls_test tests/addurls_test.cpp)
+TARGET_LINK_LIBRARIES(addurls_test obj_addurls Qt6::Core Httrack::httrack)
 ADD_TEST(NAME addurls COMMAND addurls_test)
 
-ADD_EXECUTABLE(cookiesjar_test tests/cookiesjar_test.cpp ${CMAKE_CURRENT_SOURCE_DIR}/sources/main/cookiesjar.cpp
-               ${CMAKE_CURRENT_SOURCE_DIR}/sources/main/projectfiles.cpp)
-TARGET_LINK_LIBRARIES(cookiesjar_test Qt6::Core)
+ADD_EXECUTABLE(cookiesjar_test tests/cookiesjar_test.cpp)
+TARGET_LINK_LIBRARIES(cookiesjar_test obj_cookiesjar obj_projectfiles Qt6::Core)
 ADD_TEST(NAME cookiesjar COMMAND cookiesjar_test)
 
-ADD_EXECUTABLE(proxyfield_test tests/proxyfield_test.cpp ${CMAKE_CURRENT_SOURCE_DIR}/sources/main/proxyfield.cpp)
-TARGET_LINK_LIBRARIES(proxyfield_test Qt6::Core)
+ADD_EXECUTABLE(proxyfield_test tests/proxyfield_test.cpp)
+TARGET_LINK_LIBRARIES(proxyfield_test obj_proxyfield Qt6::Core)
 ADD_TEST(NAME proxyfield COMMAND proxyfield_test)
 
-ADD_EXECUTABLE(systemproxy_test tests/systemproxy_test.cpp ${CMAKE_CURRENT_SOURCE_DIR}/sources/main/systemproxy.cpp)
-TARGET_LINK_LIBRARIES(systemproxy_test Qt6::Core)
+ADD_EXECUTABLE(systemproxy_test tests/systemproxy_test.cpp)
+TARGET_LINK_LIBRARIES(systemproxy_test obj_systemproxy Qt6::Core)
 ADD_TEST(NAME systemproxy COMMAND systemproxy_test)
 
-ADD_EXECUTABLE(mirrorend_test tests/mirrorend_test.cpp ${CMAKE_CURRENT_SOURCE_DIR}/sources/main/mirrorend.cpp)
-TARGET_LINK_LIBRARIES(mirrorend_test Qt6::Core Httrack::httrack)
+ADD_EXECUTABLE(mirrorend_test tests/mirrorend_test.cpp)
+TARGET_LINK_LIBRARIES(mirrorend_test obj_mirrorend Qt6::Core Httrack::httrack)
 ADD_TEST(NAME mirrorend COMMAND mirrorend_test)
 
-ADD_EXECUTABLE(enginelog_test tests/enginelog_test.cpp ${CMAKE_CURRENT_SOURCE_DIR}/sources/main/enginelog.cpp)
-TARGET_LINK_LIBRARIES(enginelog_test Qt6::Core Httrack::httrack)
+ADD_EXECUTABLE(enginelog_test tests/enginelog_test.cpp)
+TARGET_LINK_LIBRARIES(enginelog_test obj_enginelog Qt6::Core Httrack::httrack)
 ADD_TEST(NAME enginelog COMMAND enginelog_test)
 
-ADD_EXECUTABLE(resourcedirs_test tests/resourcedirs_test.cpp ${CMAKE_CURRENT_SOURCE_DIR}/sources/main/resourcedirs.cpp)
-TARGET_LINK_LIBRARIES(resourcedirs_test Qt6::Core)
+ADD_EXECUTABLE(resourcedirs_test tests/resourcedirs_test.cpp)
+TARGET_LINK_LIBRARIES(resourcedirs_test obj_resourcedirs Qt6::Core)
 ADD_TEST(NAME resourcedirs COMMAND resourcedirs_test)
 
-ADD_EXECUTABLE(qtcatalog_test tests/qtcatalog_test.cpp ${CMAKE_CURRENT_SOURCE_DIR}/sources/main/qtcatalog.cpp)
-TARGET_LINK_LIBRARIES(qtcatalog_test Qt6::Core)
+ADD_EXECUTABLE(qtcatalog_test tests/qtcatalog_test.cpp)
+TARGET_LINK_LIBRARIES(qtcatalog_test obj_qtcatalog Qt6::Core)
 ADD_TEST(NAME qtcatalog COMMAND qtcatalog_test)
 
-ADD_EXECUTABLE(projectfiles_test tests/projectfiles_test.cpp ${CMAKE_CURRENT_SOURCE_DIR}/sources/main/projectfiles.cpp)
-TARGET_LINK_LIBRARIES(projectfiles_test Qt6::Core)
+ADD_EXECUTABLE(projectfiles_test tests/projectfiles_test.cpp)
+TARGET_LINK_LIBRARIES(projectfiles_test obj_projectfiles Qt6::Core)
 ADD_TEST(NAME projectfiles COMMAND projectfiles_test)
-ADD_EXECUTABLE(engineinfo_test tests/engineinfo_test.cpp ${CMAKE_CURRENT_SOURCE_DIR}/sources/main/engineinfo.cpp)
-TARGET_LINK_LIBRARIES(engineinfo_test Qt6::Core Httrack::httrack)
+ADD_EXECUTABLE(engineinfo_test tests/engineinfo_test.cpp)
+TARGET_LINK_LIBRARIES(engineinfo_test obj_engineinfo Qt6::Core Httrack::httrack)
 ADD_TEST(NAME engineinfo COMMAND engineinfo_test)
 
-ADD_EXECUTABLE(loginbundle_test tests/loginbundle_test.cpp ${CMAKE_CURRENT_SOURCE_DIR}/sources/main/loginbundle.cpp
-               ${CMAKE_CURRENT_SOURCE_DIR}/sources/main/projectfiles.cpp)
-TARGET_LINK_LIBRARIES(loginbundle_test Qt6::Network Httrack::httrack)
+ADD_EXECUTABLE(loginbundle_test tests/loginbundle_test.cpp)
+TARGET_LINK_LIBRARIES(loginbundle_test obj_loginbundle obj_projectfiles Qt6::Network Httrack::httrack)
 ADD_TEST(NAME loginbundle COMMAND loginbundle_test)
 
-ADD_EXECUTABLE(relogin_test tests/relogin_test.cpp ${CMAKE_CURRENT_SOURCE_DIR}/sources/main/relogin.cpp)
-TARGET_LINK_LIBRARIES(relogin_test Qt6::Core)
+ADD_EXECUTABLE(relogin_test tests/relogin_test.cpp)
+TARGET_LINK_LIBRARIES(relogin_test obj_relogin Qt6::Core)
 ADD_TEST(NAME relogin COMMAND relogin_test)
 
-ADD_EXECUTABLE(scanrules_test tests/scanrules_test.cpp ${CMAKE_CURRENT_SOURCE_DIR}/sources/main/scanrules.cpp)
-TARGET_LINK_LIBRARIES(scanrules_test Qt6::Core Httrack::httrack)
+ADD_EXECUTABLE(scanrules_test tests/scanrules_test.cpp)
+TARGET_LINK_LIBRARIES(scanrules_test obj_scanrules Qt6::Core Httrack::httrack)
 ADD_TEST(NAME scanrules COMMAND scanrules_test)
 
-ADD_EXECUTABLE(liveedit_test tests/liveedit_test.cpp ${CMAKE_CURRENT_SOURCE_DIR}/sources/main/liveedit.cpp ${CMAKE_CURRENT_SOURCE_DIR}/sources/main/options.cpp
-    ${CMAKE_CURRENT_SOURCE_DIR}/sources/main/wini.cpp ${CMAKE_CURRENT_SOURCE_DIR}/sources/main/acceptrows.cpp ${CMAKE_CURRENT_SOURCE_DIR}/sources/main/proxyfield.cpp
-    ${CMAKE_CURRENT_SOURCE_DIR}/sources/main/scanrules.cpp)
-TARGET_LINK_LIBRARIES(liveedit_test Qt6::Widgets Httrack::httrack)
+ADD_EXECUTABLE(liveedit_test tests/liveedit_test.cpp)
+TARGET_LINK_LIBRARIES(liveedit_test obj_liveedit obj_options obj_acceptrows obj_proxyfield obj_scanrules Qt6::Widgets Httrack::httrack)
 ADD_TEST(NAME liveedit COMMAND liveedit_test)
 
 ADD_EXECUTABLE(keepawake_test tests/keepawake_test.cpp)
@@ -384,12 +412,9 @@ IF(UNIX AND NOT APPLE)
     ENDIF()
 ENDIF()
 
-# The options dialog needs the main window, so this test builds the whole app.
-SET(DIALOG_TEST_SOURCES ${MAIN_SOURCES})
-LIST(REMOVE_ITEM DIALOG_TEST_SOURCES ${CMAKE_CURRENT_SOURCE_DIR}/sources/main/main.cpp)
-ADD_EXECUTABLE(optionsdialog_test tests/optionsdialog_test.cpp ${DIALOG_TEST_SOURCES} ${OPT_SOURCES}
-    ${APP_HEADERS_MOC} ${APP_FORMS_HEADERS} ${APP_RESOURCES_RCC})
-TARGET_LINK_LIBRARIES(optionsdialog_test Qt6::Widgets Qt6::Network Httrack::httrack keepawake)
+# The options dialog needs the main window, so this test links the whole app.
+ADD_EXECUTABLE(optionsdialog_test tests/optionsdialog_test.cpp ${APP_FORMS_HEADERS})
+TARGET_LINK_LIBRARIES(optionsdialog_test ${HTTRAQT_OBJECT_LIBS} Qt6::Widgets Qt6::Network Httrack::httrack keepawake)
 IF(HTTRAQT_LOGIN_BROWSER_BUILT)
     TARGET_LINK_LIBRARIES(optionsdialog_test Qt6::WebEngineWidgets)
 ENDIF()
@@ -398,9 +423,8 @@ SET(DIALOG_TEST_HOME ${CMAKE_CURRENT_BINARY_DIR}/optionsdialog-home)
 SET_TESTS_PROPERTIES(optionsdialog PROPERTIES ENVIRONMENT
     "QT_QPA_PLATFORM=offscreen;LC_ALL=C.UTF-8;HOME=${DIALOG_TEST_HOME};XDG_CONFIG_HOME=${DIALOG_TEST_HOME}/.config;CFFIXED_USER_HOME=${DIALOG_TEST_HOME}")
 
-ADD_EXECUTABLE(tooltip_test tests/tooltip_test.cpp ${DIALOG_TEST_SOURCES} ${OPT_SOURCES}
-    ${APP_HEADERS_MOC} ${APP_FORMS_HEADERS} ${APP_RESOURCES_RCC})
-TARGET_LINK_LIBRARIES(tooltip_test Qt6::Widgets Qt6::Network Httrack::httrack keepawake)
+ADD_EXECUTABLE(tooltip_test tests/tooltip_test.cpp ${APP_FORMS_HEADERS})
+TARGET_LINK_LIBRARIES(tooltip_test ${HTTRAQT_OBJECT_LIBS} Qt6::Widgets Qt6::Network Httrack::httrack keepawake)
 IF(HTTRAQT_LOGIN_BROWSER_BUILT)
     TARGET_LINK_LIBRARIES(tooltip_test Qt6::WebEngineWidgets)
 ENDIF()
@@ -411,9 +435,8 @@ SET_TESTS_PROPERTIES(tooltip PROPERTIES ENVIRONMENT
 
 # Each of these runs the whole main window against a private home.
 FOREACH(t closewindow langswitch linkwizard endpage pausewizard transfersmenu resetdefaults)
-    ADD_EXECUTABLE(${t}_test tests/${t}_test.cpp ${DIALOG_TEST_SOURCES} ${OPT_SOURCES}
-        ${APP_HEADERS_MOC} ${APP_FORMS_HEADERS} ${APP_RESOURCES_RCC})
-    TARGET_LINK_LIBRARIES(${t}_test Qt6::Widgets Qt6::Network Httrack::httrack keepawake)
+    ADD_EXECUTABLE(${t}_test tests/${t}_test.cpp ${APP_FORMS_HEADERS})
+    TARGET_LINK_LIBRARIES(${t}_test ${HTTRAQT_OBJECT_LIBS} Qt6::Widgets Qt6::Network Httrack::httrack keepawake)
     IF(HTTRAQT_LOGIN_BROWSER_BUILT)
         TARGET_LINK_LIBRARIES(${t}_test Qt6::WebEngineWidgets)
     ENDIF()
@@ -424,9 +447,8 @@ FOREACH(t closewindow langswitch linkwizard endpage pausewizard transfersmenu re
 ENDFOREACH()
 
 IF(NOT WIN32)
-    ADD_EXECUTABLE(savefail_test tests/savefail_test.cpp ${DIALOG_TEST_SOURCES} ${OPT_SOURCES}
-        ${APP_HEADERS_MOC} ${APP_FORMS_HEADERS} ${APP_RESOURCES_RCC})
-    TARGET_LINK_LIBRARIES(savefail_test Qt6::Widgets Qt6::Network Httrack::httrack keepawake)
+    ADD_EXECUTABLE(savefail_test tests/savefail_test.cpp ${APP_FORMS_HEADERS})
+    TARGET_LINK_LIBRARIES(savefail_test ${HTTRAQT_OBJECT_LIBS} Qt6::Widgets Qt6::Network Httrack::httrack keepawake)
     IF(HTTRAQT_LOGIN_BROWSER_BUILT)
         TARGET_LINK_LIBRARIES(savefail_test Qt6::WebEngineWidgets)
     ENDIF()
@@ -436,9 +458,8 @@ IF(NOT WIN32)
         "QT_QPA_PLATFORM=offscreen;HOME=${SAVEFAIL_TEST_HOME};XDG_CONFIG_HOME=${SAVEFAIL_TEST_HOME}/.config;CFFIXED_USER_HOME=${SAVEFAIL_TEST_HOME}")
 ENDIF()
 
-ADD_EXECUTABLE(fontsize_test tests/fontsize_test.cpp ${DIALOG_TEST_SOURCES} ${OPT_SOURCES}
-    ${APP_HEADERS_MOC} ${APP_FORMS_HEADERS} ${APP_RESOURCES_RCC})
-TARGET_LINK_LIBRARIES(fontsize_test Qt6::Widgets Qt6::Network Httrack::httrack keepawake)
+ADD_EXECUTABLE(fontsize_test tests/fontsize_test.cpp ${APP_FORMS_HEADERS})
+TARGET_LINK_LIBRARIES(fontsize_test ${HTTRAQT_OBJECT_LIBS} Qt6::Widgets Qt6::Network Httrack::httrack keepawake)
 IF(HTTRAQT_LOGIN_BROWSER_BUILT)
     TARGET_LINK_LIBRARIES(fontsize_test Qt6::WebEngineWidgets)
 ENDIF()
@@ -457,10 +478,8 @@ FOREACH(test fontsize fontsize_de)
 ENDFOREACH()
 
 IF(HTTRAQT_LOGIN_BROWSER_BUILT)
-    ADD_EXECUTABLE(loginbrowser_test tests/loginbrowser_test.cpp
-        ${CMAKE_CURRENT_SOURCE_DIR}/sources/main/browserlogin.cpp ${BROWSERLOGIN_MOC}
-        ${CMAKE_CURRENT_SOURCE_DIR}/sources/main/loginbundle.cpp ${CMAKE_CURRENT_SOURCE_DIR}/sources/main/projectfiles.cpp)
-    TARGET_LINK_LIBRARIES(loginbrowser_test Qt6::WebEngineWidgets Httrack::httrack)
+    ADD_EXECUTABLE(loginbrowser_test tests/loginbrowser_test.cpp)
+    TARGET_LINK_LIBRARIES(loginbrowser_test obj_browserlogin obj_loginbundle obj_projectfiles Qt6::WebEngineWidgets Httrack::httrack)
     ADD_TEST(NAME loginbrowser COMMAND loginbrowser_test)
 
     IF(NOT APPLE)
@@ -468,9 +487,8 @@ IF(HTTRAQT_LOGIN_BROWSER_BUILT)
     ENDIF()
 ENDIF()
 
-ADD_EXECUTABLE(endnotice_test tests/endnotice_test.cpp ${DIALOG_TEST_SOURCES} ${OPT_SOURCES}
-    ${APP_HEADERS_MOC} ${APP_FORMS_HEADERS} ${APP_RESOURCES_RCC})
-TARGET_LINK_LIBRARIES(endnotice_test Qt6::Widgets Qt6::Network Httrack::httrack keepawake)
+ADD_EXECUTABLE(endnotice_test tests/endnotice_test.cpp ${APP_FORMS_HEADERS})
+TARGET_LINK_LIBRARIES(endnotice_test ${HTTRAQT_OBJECT_LIBS} Qt6::Widgets Qt6::Network Httrack::httrack keepawake)
 IF(HTTRAQT_LOGIN_BROWSER_BUILT)
     TARGET_LINK_LIBRARIES(endnotice_test Qt6::WebEngineWidgets)
 ENDIF()
@@ -481,16 +499,12 @@ FOREACH(saved off on)
         "QT_QPA_PLATFORM=offscreen;HOME=${END_TEST_HOME};XDG_CONFIG_HOME=${END_TEST_HOME}/.config;CFFIXED_USER_HOME=${END_TEST_HOME}")
 ENDFOREACH()
 
-# Several targets list the same moc, uic and rcc outputs. Making them once, before any of those
-# targets, stops parallel builds racing to write one file, which Visual Studio reports as "Permission denied".
-ADD_CUSTOM_TARGET(httraqt_generated DEPENDS ${APP_HEADERS_MOC} ${APP_FORMS_HEADERS} ${APP_RESOURCES_RCC}
-    ${ACCEPTDIALOG_MOC} ${TRANSFERDIALOG_MOC} ${LOGDIALOG_MOC} ${LINKDIALOG_MOC})
-SET(HTTRAQT_GENERATED_USERS ${CMAKE_PROJECT_NAME} translator_test acceptdialog_test transferrow_test
+# Several targets list the same uic outputs. Making them once, before any of those targets,
+# stops parallel builds racing to write one file, which Visual Studio reports as "Permission denied".
+ADD_CUSTOM_TARGET(httraqt_generated DEPENDS ${APP_FORMS_HEADERS})
+SET(HTTRAQT_GENERATED_USERS ${CMAKE_PROJECT_NAME} translator_test limitfield_test acceptdialog_test transferrow_test
     transferdialog_test logdialog_test linkdialog_test optionsdialog_test closewindow_test langswitch_test linkwizard_test endpage_test pausewizard_test
     transfersmenu_test endnotice_test fontsize_test resetdefaults_test tooltip_test)
-IF(HTTRAQT_LOGIN_BROWSER_BUILT)
-    LIST(APPEND HTTRAQT_GENERATED_USERS loginbrowser_test)
-ENDIF()
 FOREACH(user ${HTTRAQT_GENERATED_USERS})
     ADD_DEPENDENCIES(${user} httraqt_generated)
 ENDFOREACH()
@@ -499,9 +513,8 @@ ADD_TEST(NAME asprintf_result COMMAND ${CMAKE_COMMAND} -DSRC=${CMAKE_CURRENT_SOU
 
 OPTION(HTTRAQT_SCREENSHOTS "Build httraqt-shots, which captures the documentation screenshots." OFF)
 IF(HTTRAQT_SCREENSHOTS)
-    ADD_EXECUTABLE(httraqt-shots EXCLUDE_FROM_ALL tools/screenshots/shoot.cpp ${DIALOG_TEST_SOURCES} ${OPT_SOURCES}
-        ${APP_HEADERS_MOC} ${APP_FORMS_HEADERS} ${APP_RESOURCES_RCC})
-    TARGET_LINK_LIBRARIES(httraqt-shots Qt6::Widgets Qt6::Network Httrack::httrack keepawake)
+    ADD_EXECUTABLE(httraqt-shots EXCLUDE_FROM_ALL tools/screenshots/shoot.cpp ${APP_FORMS_HEADERS})
+    TARGET_LINK_LIBRARIES(httraqt-shots ${HTTRAQT_OBJECT_LIBS} Qt6::Widgets Qt6::Network Httrack::httrack keepawake)
     ADD_DEPENDENCIES(httraqt-shots httraqt_generated)
 
     IF(HTTRAQT_LOGIN_BROWSER_BUILT)
