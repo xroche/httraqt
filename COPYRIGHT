@@ -5,11 +5,11 @@ Source: https://github.com/xroche/httraqt
 Comment:
  Eduard Kalinowski wrote HTTraQt (https://sourceforge.net/projects/httraqt/,
  last release 1.4.11). This repository continues it as a fork. The program as
- a whole is under GPL-3.0-only. Files that the fork added are under
+ a whole is under GPL-3.0-only. The fork's new files listed below are under
  GPL-3.0-or-later, which allows their use in this GPL-3.0-only program.
  .
- Commits by "Karbofos" or "Eduardo" in the history are Eduard Kalinowski. Their
- e-mail addresses match his.
+ Commits by "Karbofos" or "Eduardo" in the history are Eduard Kalinowski. They use
+ his e-mail addresses.
  .
  This tree holds no translations and no help pages. HTTraQt reads them from
  the installed httrack engine at run time.
@@ -91,6 +91,11 @@ Files: .flake8
 Copyright: 2026 Xavier Roche <roche@httrack.com>
 License: GPL-3.0-or-later
 
+Files: COPYRIGHT
+       README.md
+Copyright: 2026 Xavier Roche <roche@httrack.com>
+License: GPL-3.0-only
+
 Files: distribution/windows/httraqt.ico
 Copyright: 1998-2026 Xavier Roche and other contributors
 License: GPL-3.0-or-later
@@ -105,7 +110,7 @@ Comment: These are older copies of the templates of the httrack engine
 
 Files: templates/Makefile.in
 Copyright: 1994-2003 Free Software Foundation, Inc.
-License: FSF-unlimited
+License: FSFULLRWD
  This Makefile.in is free software; the Free Software Foundation
  gives unlimited permission to copy and/or distribute it,
  with or without modifications, as long as this notice is preserved.
