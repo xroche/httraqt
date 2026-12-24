@@ -18,7 +18,9 @@
  * License along with HTTraQt. If not, see  http://www.gnu.org/licenses    *
  ***************************************************************************/
 
+#include <algorithm>
 #include <QtGui>
+#include <QApplication>
 #include <QSettings>
 #include <QRadioButton>
 #include "includes/textlines.h"
@@ -29,6 +31,7 @@
 #include "includes/OptionsDialog.h"
 #include "includes/limitfield.h"
 #include "../main/includes/fitscreen.h"
+#include "../main/includes/liveedit.h"
 
 
 int OptionsDialog::headers[OPTION_SITES] = {_LINKS, _BUILD, _SCANRULEZ, _LIMITS, _PROXY, _EXPERTS, _MIMETYPES, _FLOWCONTROL,
@@ -109,6 +112,7 @@ OptionsDialog::OptionsDialog(QWidget* parent, Qt::WindowFlags fl)
     update();
 
     setToGUI();
+    rulesAtOpen = pRulez->findChild<QTextEdit *>("scanList")->toPlainText();
 
     if (this->parent->global_opt != NULL) {
         pRulez->findChild<QLabel *>("labelExt")->setText(translate(_LIVE_RULES));
@@ -492,6 +496,17 @@ void OptionsDialog::onSaveDefOptions()
 
 void OptionsDialog::onOk()
 {
+    QTextEdit *rules = pRulez->findChild<QTextEdit *>("scanList");
+
+    // As in WinHTTrack, rules the running mirror would refuse keep the dialog open with the edit.
+    if (parent->global_opt != NULL && liveRulesUnreadable(rulesAtOpen, rules->toPlainText())) {
+        pRulez->findChild<QLabel *>("labelExt")->setText(translate(_LIVE_RULES_BAD));
+        tabBar->setCurrentIndex(std::find(pages, pages + OPTION_SITES, pRulez) - pages);
+        rules->setFocus();
+        QApplication::beep();
+        return;
+    }
+
     getFromGUI();
     parent->writeSettings(false); // project settings
 

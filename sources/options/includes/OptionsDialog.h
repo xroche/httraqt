@@ -110,6 +110,8 @@ class OptionsDialog: public QDialog, public Ui::OptionsDialog, public cTranslato
     private:
         void fitPages();
 
+        QString rulesAtOpen; ///< the rule box as the dialog opened, to judge a live edit
+
         optionsBuild*   pBuild;
         optionsBrowser* pBrowser;
         optionsFlow*    pFlow;

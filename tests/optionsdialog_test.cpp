@@ -22,6 +22,7 @@
 #include <QTemporaryDir>
 #include <QPushButton>
 #include <QTextBrowser>
+#include <QTabBar>
 #include <QTextEdit>
 #include <QTreeView>
 #include <QUrl>
@@ -512,6 +513,22 @@ int main(int argc, char *argv[])
         app->global_opt = hts_create_opt(); // as during a mirror
         OptionsDialog d(app);
         expect(d.findChild<QLabel *>("labelExt")->text() == cTranslator::translate(_LIVE_RULES), "the rules tip says they apply now");
+    }
+    {
+        const QString before = cOptions::prOptions["WildCardFilters"].toString();
+        const QString unreadable = "+*.gif " + QString(32000, 'a');
+        OptionsDialog d(app);
+        QTextEdit *box = d.findChild<QTextEdit *>("scanList");
+        box->setPlainText(unreadable);
+        d.findChild<QPushButton *>("buttonOk")->click();
+        expect(d.result() != QDialog::Accepted, "OK keeps the dialog open over rules the mirror cannot take");
+        expect(box->toPlainText() == unreadable, "the refused edit stays in the box");
+        expect(cOptions::prOptions["WildCardFilters"].toString() == before, "the refused edit is not saved");
+        expect(d.findChild<QLabel *>("labelExt")->text() == cTranslator::translate(_LIVE_RULES_BAD), "the rules tip says why");
+        expect(d.findChild<QTabBar *>("tabBar")->currentIndex() == 2, "the dialog shows the Scan Rules page");
+        box->setPlainText("+*.png");
+        d.findChild<QPushButton *>("buttonOk")->click();
+        expect(d.result() == QDialog::Accepted, "OK closes once the rules are fixed");
     }
     hts_free_opt(app->global_opt);
     mirrorEndsUnderWarning(app);

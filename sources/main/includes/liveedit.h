@@ -28,6 +28,9 @@ bool setLiveScanRules(httrackp *opt, const QStringList &rules);
 /// Returns false if the engine refused them, or cannot read @p after.
 bool sendChangedRules(httrackp *opt, const QString &before, const QString &after);
 
+/// Should OK refuse the live edit of the rule box from @p opened to @p edited, because the engine cannot read it?
+bool liveRulesUnreadable(const QString &opened, const QString &edited);
+
 /// Which options did not apply as asked?
 struct LiveReport {
     QStringList refused; ///< not applied

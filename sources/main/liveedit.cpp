@@ -119,6 +119,12 @@ bool sendChangedRules(httrackp *opt, const QString &before, const QString &after
 }
 
 
+bool liveRulesUnreadable(const QString &opened, const QString &edited)
+{
+    return edited != opened && !scanRulesOf(edited); // an untouched box is never sent
+}
+
+
 LiveReport sendChangedOptions(QStringList &applied, const QStringList &after,
                               const std::function<hts_live_result(const QString &)> &set)
 {
