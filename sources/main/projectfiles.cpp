@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Xavier Roche
 
+#include <QCommandLineParser>
 #include <QDebug>
 #include <QDir>
 #include <QDirIterator>
@@ -304,9 +305,19 @@ bool removeProject(const ProjectRef &project, QString *failed)
     return removeEntry(dir, failed);
 }
 
+void setupCommandLine(QCommandLineParser &parser)
+{
+    parser.addHelpOption();
+    parser.addVersionOption();
+    parser.addPositionalArgument("project", "The project file (.whtt) or folder to open.", "[project]");
+}
+
 QString projectArgument(const QStringList &args)
 {
-    return args.size() > 1 ? args.at(1) : QString();
+    QCommandLineParser parser;
+    setupCommandLine(parser);
+    parser.parse(args);
+    return parser.positionalArguments().value(0);
 }
 
 QStringList addRecentProject(QStringList recent, const QString &whtt, int max)

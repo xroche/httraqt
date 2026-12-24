@@ -19,8 +19,10 @@
  ***************************************************************************/
 
 #include <QApplication>
+#include <QCommandLineParser>
 #include <QtGui>
 #include "includes/httraqt.h"
+#include "includes/engineinfo.h"
 #include "includes/projectfiles.h"
 #include "version.h"
 
@@ -54,6 +56,10 @@ int main(int argc, char *argv[])
     QCoreApplication::setAttribute(Qt::AA_ShareOpenGLContexts);
 #endif
     QApplication app(argc, argv);
+    app.setApplicationVersion(QString(HTTQTVERSION) + ", HTTrack engine " + engineVersionText(hts_version(), hts_is_available()));
+    QCommandLineParser parser;
+    setupCommandLine(parser);
+    parser.process(app);
 #if 0
     QPixmap logo(":/images/splash.png");
     QPainter painter(&logo);
@@ -85,7 +91,7 @@ int main(int argc, char *argv[])
 
     // Open the project file or folder passed on the command line.
     // arguments() reads the wide command line on Windows, so non-ANSI paths survive.
-    const QString project = projectArgument(app.arguments());
+    const QString project = parser.positionalArguments().value(0);
 
     if (!project.isEmpty()) {
         mainWidget->openProjectPath(project);
