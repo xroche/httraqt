@@ -225,15 +225,10 @@ QString addRules(const QString &box, const QStringList &rules)
 }
 
 
-// Masks the password of a plain "[scheme://]user:password@host" login, and returns any other word whole.
-static QString maskedLogin(const QString &word)
+QString maskedLogin(const QString &word)
 {
-    static const QString scheme = "(?:[A-Za-z][A-Za-z0-9+.-]*://|//)?";
-    static const QString user = "[A-Za-z0-9](?:(?![:/?#\\\\@])[!-~])*";
-    static const QString password = "(?:(?![/?#\\\\@%])[!-~])+";
-    static const QString host = "@[^@/?#\\\\]*(?:[/?#\\\\].*)?";
-    static const QRegularExpression login("^(" + scheme + user + ":)" + password + "(" + host + ")$",
-                                          QRegularExpression::DotMatchesEverythingOption);
+    static const QString unreserved = "[A-Za-z0-9._~-]+";
+    static const QRegularExpression login("^([A-Za-z]+://" + unreserved + ":)" + unreserved + "(@[^@]*)$");
     const QRegularExpressionMatch m = login.match(word);
 
     return m.hasMatch() ? m.captured(1) + "***" + m.captured(2) : word;
@@ -246,7 +241,6 @@ static bool isInvisible(char32_t u)
     switch (QChar::category(u)) {
     case QChar::Other_Control:
     case QChar::Other_Format:
-    case QChar::Other_Surrogate:
     case QChar::Other_PrivateUse:
     case QChar::Other_NotAssigned:
     case QChar::Separator_Line:
@@ -260,15 +254,14 @@ static bool isInvisible(char32_t u)
         break;
     }
 
-    // default-ignorable letters and marks: Hangul fillers, the grapheme joiner, variation selectors
+    // These default-ignorable letters and marks are invisible: Hangul fillers, the grapheme joiner, variation selectors.
     return u == 0x034F || u == 0x115F || u == 0x1160 || u == 0x17B4 || u == 0x17B5 || u == 0x3164 || u == 0xFFA0
            || (u >= 0x180B && u <= 0x180F) || (u >= 0xFE00 && u <= 0xFE0F) || (u >= 0xE0100 && u <= 0xE01EF);
 }
 
 
-QString shownLaunchWord(const QString &word)
+QString shownLaunchWord(const QString &w)
 {
-    const QString w = maskedLogin(word);
     QString shown;
 
     for (int i = 0; i < w.size(); i++) {
@@ -382,11 +375,15 @@ QStringList dangerousLaunchWords(const QString &field)
 
     for (int i = 0; i < words.size(); i++) {
         if (marks[i]) {
-            shown << shownLaunchWord(exactUtf8(words[i].constData()));
+            const QString w = exactUtf8(words[i].constData());
+            const bool optionValue = i > 0 && words[i - 1].startsWith('-');
+
+            // an option value is always shown whole
+            shown << shownLaunchWord(optionValue ? w : maskedLogin(w));
         }
     }
 
-    // defensive: an engine that flags the box without marking a word still refuses it
+    // defensive: refuse a flagged box even if no word is marked
     return shown.isEmpty() ? QStringList(shownLaunchWord(field)) : shown;
 }
 

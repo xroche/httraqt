@@ -140,16 +140,23 @@ int main()
     expectText(launchWordList(twelve.mid(0, 10), "and %1 more"), "0\n1\n2\n3\n4\n5\n6\n7\n8\n9", "ten words are all shown");
     expectText(launchWordList({QString(25, 'z')}, "and %1 more"), QString(20, 'z') + QChar(0x200B) + QString(5, 'z'), "each word wraps");
 
-    expectText(shownLaunchWord("bob:s3cret@http://a.example/"), "bob:***@http://a.example/", "a password is masked");
-    expectText(shownLaunchWord("http://bob:s3cret@a.example/x:y@z"), "http://bob:***@a.example/x:y@z", "a password after the scheme");
-    expectText(shownLaunchWord("http://a.example:80/x@y"), "http://a.example:80/x@y", "an @ in the path");
-    expectText(shownLaunchWord("//bob:s3cret@a.example/"), "//bob:***@a.example/", "a password after //");
-    expectText(shownLaunchWord("bob:1234@h"), "bob:***@h", "a password of digits");
-    expectText(shownLaunchWord("http://a.example/x:y@z"), "http://a.example/x:y@z", "a colon in the path");
-    for (const char *whole : {"bob:p@ss@a.example/", "http://bob:p@ss@a.example/", "bob:pa/ss@a.example/", "bob:/pw@h",
-                              "http://bob:a?b@h/", "bob:a%41@h", "-Vbob:pw@h", "--x=bob:pw@h"}) {
-        expectText(shownLaunchWord(whole), whole, "only a plain login is masked");
+    expectText(maskedLogin("http://bob:s3cret@a.example/x?y#z"), "http://bob:***@a.example/x?y#z", "a password is masked");
+    expectText(maskedLogin("HTTPs://AZaz09._~-:AZaz09._~-@h"), "HTTPs://AZaz09._~-:***@h", "every unreserved character");
+    for (const char *whole : {"bob:pw@h", "//bob:pw@h", "://bob:pw@h", "1http://bob:pw@h", "svn+ssh://bob:pw@h",
+                              "http://bob:pw@h@x", "http://bob:pw@h/x@y", "http://:pw@h", "http://bob:@h", "http://a:b:c@h",
+                              "http://bob:a$b@h", "http://bob:a`b@h", "http://bob:a;b@h", "http://bob:a|b@h", "http://bob:a&b@h",
+                              "http://bob:a<b@h", "http://bob:a>b@h", "http://bob:a(b@h", "http://bob:a)b@h", "http://bob:a\\b@h",
+                              "http://bob:a b@h", "http://bob:a%41@h", "http://bob:a/b@h", "http://bob:a?b@h", "http://bob:a#b@h",
+                              "http://bob:a+b@h", "http://b$b:pw@h", "http://b;b:pw@h", "http://b b:pw@h", "-Vhttp://bob:pw@h"}) {
+        expectText(maskedLogin(whole), whole, "only a plain login is masked");
     }
+    expectText(shownLaunchWord("http://bob:pw@h"), "http://bob:pw@h", "shownLaunchWord does not mask");
+    const QString ctl = QString(QChar(1));
+    expectWords("http://bob:pw@h/" + ctl, {"http://bob:***@h/<U+0001>"}, "a marked address is masked");
+    expectWords("https://a.example/ http://bob:pw@h/" + ctl, {"http://bob:***@h/<U+0001>"}, "a marked address after an address");
+    expectWords("https://a.example/ -V http://bob:pw@h", {"-V", "http://bob:pw@h"}, "an option value is shown whole");
+    expectWords("https://a.example/ --cookies-file http://bob:pw@h", {"--cookies-file", "http://bob:pw@h"},
+                "a long option value is shown whole");
     expectText(shownLaunchWord("a" + QString::fromUcs4(U"\U000E0041") + "b"), "a<U+E0041>b", "a format character past U+FFFF");
     expectText(wrappableWord(QString(45, 'W')), QString(20, 'W') + QChar(0x200B) + QString(20, 'W') + QChar(0x200B) + QString(5, 'W'),
                "a long word can wrap");
@@ -159,6 +166,12 @@ int main()
                QString("a<U+202E>b<U+2028>c<U+0001>d") + QChar(0xE9), "control and bidi characters are shown as codes");
     expectText(shownLaunchWord(QString::fromUcs4(U"a\u00A0b\u3000c\u3164d\u115Fe\uFE0Ff\u2029g")),
                "a<U+00A0>b<U+3000>c<U+3164>d<U+115F>e<U+FE0F>f<U+2029>g", "spaces, fillers and selectors are shown as codes");
+    for (char32_t u : {0xE000, 0x0378, 0x034F, 0x1160, 0x17B4, 0x17B5, 0xFFA0, 0x180B, 0x180F, 0xFE00, 0xE0100, 0xE01EF}) {
+        expectText(shownLaunchWord(QString::fromUcs4(&u, 1)), QString("<U+%1>").arg(uint(u), 4, 16, QChar('0')).toUpper(),
+                   "an invisible character is shown as a code");
+    }
+    expectText(shownLaunchWord(QString::fromUcs4(U"a b\u180A\u1810\uFE10")), QString::fromUcs4(U"a b\u180A\u1810\uFE10"),
+               "a space and visible neighbors are shown as they are");
     expectText(shownLaunchWord(QString(80, 'a')), QString(80, 'a'), "80 characters are shown whole");
 
     // the check sees the words as the engine gets them

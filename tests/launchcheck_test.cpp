@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Xavier Roche
 
-// When the address box, dropped from a .url file or loaded as CurrentUrl, holds a dangerous or unknown word,
-// the start is refused and the message names it. Addresses and harmless options start with no message.
+// The address box text may be typed, come from a dropped .url file, or be loaded as CurrentUrl. If it holds a
+// dangerous or unknown word, the start is refused and the message names that word. Other text starts the mirror.
 
 #include <cstdio>
 #include <cstdlib>

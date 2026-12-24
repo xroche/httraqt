@@ -28,9 +28,13 @@ bool rulesForKeywords(int type, bool accept, const QString &field, QStringList &
 /// Returns @p rules, then @p box without any copy of them under either sign.
 QString addRules(const QString &box, const QStringList &rules);
 
-/// Returns @p word as a message box may show it: the password of a plain login masked, invisible characters
-/// shown as <U+XXXX>, and the middle of a word over 80 characters replaced by "...".
+/// Returns @p word as a message box may show it: invisible characters shown as <U+XXXX>, and the middle of a
+/// word over 80 characters replaced by "...".
 QString shownLaunchWord(const QString &word);
+
+/// Returns @p word with the password of a "scheme://user:password@host" address masked as "***", if the
+/// password and user hold only unreserved URL characters and the rest holds no '@'. Returns any other word whole.
+QString maskedLogin(const QString &word);
 
 /// Returns @p word with a zero-width space every 20 characters, so a message box can wrap it.
 QString wrappableWord(const QString &word);
@@ -38,7 +42,8 @@ QString wrappableWord(const QString &word);
 /// Returns the first word of @p field the engine command line would refuse, as shownLaunchWord() shows it, or "".
 QString refusedLaunchWord(const QString &field);
 
-/// Returns every word of @p field that hts_words_dangerous() marks, each as shownLaunchWord() shows it.
+/// Returns every word of @p field that hts_words_dangerous() marks, each as shownLaunchWord() shows it, after
+/// maskedLogin() when the word before it is not an option.
 /// The list is empty only when no word is dangerous.
 QStringList dangerousLaunchWords(const QString &field);
 
