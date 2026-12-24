@@ -42,6 +42,7 @@ optionsFlow::optionsFlow(QWidget* parent, Qt::WindowFlags fl)
     }
 
     flowForm::labelConn->insertItems(0, connections);
+    flowForm::labelConn->setValidator(new QRegularExpressionValidator(QRegularExpression("([1-9][0-9]{0,2})?"), this));
 
     QStringList timeout;
     timeout << "" << "30" << "60" << "120" << "180" << "300" << "600" << "1200";

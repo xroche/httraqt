@@ -101,6 +101,7 @@ int main(int argc, char **argv)
     defaults->timeout = 14;
     defaults->retry = 15;
     defaults->max_retry_after = 16;
+    defaults->maxsoc = 17;
 
     QWidget limitsPage;
     Ui::limitsForm limits;
@@ -118,11 +119,15 @@ int main(int argc, char **argv)
     } fields[] = {{limits.comboMaxDep->lineEdit(), "11"}, {limits.comboMaxExtDep->lineEdit(), "12"},
         {limits.comboMaxTransf->lineEdit(), "2.5"}, {limits.comboMaxConn->lineEdit(), "1.5"},
         {limits.comboMaxLinks->lineEdit(), "13"},
-        {flow.labelTimeout->lineEdit(), "14"}, {flow.labelRetries->lineEdit(), "15"}, {flow.editMaxRetryAfter, "16"}
+        {flow.labelTimeout->lineEdit(), "14"}, {flow.labelRetries->lineEdit(), "15"}, {flow.editMaxRetryAfter, "16"},
+        {flow.labelConn->lineEdit(), "17"}
     };
 
     for (const auto &f : fields) {
-        if (f.field->placeholderText() != f.cue) {
+        if (f.field == nullptr) {
+            std::printf("FAIL: a field for \"%s\" cannot be typed in\n", f.cue);
+            failures++;
+        } else if (f.field->placeholderText() != f.cue) {
             std::printf("FAIL: %s shows \"%s\", expected \"%s\"\n", qPrintable(f.field->parent()->objectName()),
                         qPrintable(f.field->placeholderText()), f.cue);
             failures++;
