@@ -49,31 +49,6 @@ void write(const QString &name, const char *text)
     expect(f.open(QIODevice::WriteOnly) && f.write(text) > 0, "the test writes a log");
 }
 
-// Clicks @p button and returns the title of the log window it opens over @p app, or "" when none opens.
-QString clickTitle(HTTraQt &app, QPushButton *button)
-{
-    button->click();
-    LogDialog *log = app.findChild<LogDialog *>();
-    const QString title = log ? log->windowTitle() : QString();
-    delete log;
-    return title;
-}
-
-// Clicks @p button and returns the text of the message box it opens, or "" when none opens.
-QString clickBox(QPushButton *button)
-{
-    QString text;
-    QTimer::singleShot(0, [&text] {
-        if (QMessageBox *box = qobject_cast<QMessageBox *>(QApplication::activeModalWidget())) {
-            text = box->text();
-            box->button(QMessageBox::Yes)->click();
-        }
-    });
-    button->click();
-    QCoreApplication::processEvents();
-    return text;
-}
-
 // Is @p button's text drawn right now?
 bool textShown(QPushButton *button)
 {
@@ -99,6 +74,31 @@ int countBlinks(QPushButton *button, int ms)
     }
 
     return changes;
+}
+
+// Clicks @p button and returns the title of the log window it opens over @p app, or "" when none opens.
+QString clickTitle(HTTraQt &app, QPushButton *button)
+{
+    button->click();
+    LogDialog *log = app.findChild<LogDialog *>();
+    const QString title = log ? log->windowTitle() : QString();
+    delete log;
+    return title;
+}
+
+// Clicks @p button and returns the text of the message box it opens, or "" when none opens.
+QString clickBox(QPushButton *button)
+{
+    QString text;
+    QTimer::singleShot(0, [&text] {
+        if (QMessageBox *box = qobject_cast<QMessageBox *>(QApplication::activeModalWidget())) {
+            text = box->text();
+            box->button(QMessageBox::Yes)->click();
+        }
+    });
+    button->click();
+    QCoreApplication::processEvents();
+    return text;
 }
 
 // Runs a mirror of @p url, whose only page is missing, through the wizard until the end page shows.
