@@ -13,6 +13,7 @@
 #include <QDropEvent>
 #include <QElapsedTimer>
 #include <QFile>
+#include <QGlyphRun>
 #include <QLabel>
 #include <QLineEdit>
 #include <QMessageBox>
@@ -21,8 +22,11 @@
 #include <QRegularExpression>
 #include <QScreen>
 #include <QTcpServer>
+#include <QScrollBar>
 #include <QTcpSocket>
+#include <QTextBlock>
 #include <QTextEdit>
+#include <QTextLayout>
 #include <QTimer>
 #include <QUrl>
 #include "httraqt.h"
@@ -101,7 +105,42 @@ QString shownText(QWidget *box)
         fail("a message box without its word list");
     }
 
-    return above->text() + "\n\n" + list->toPlainText() + "\n\n" + below->text();
+    return above->text() + "\n\n" + list->toPlainText().remove(QChar(0x202D)).remove(QChar(0x202C)) + "\n\n" + below->text();
+}
+
+// Fails unless each shown line of the word list is drawn left to right, in typed order.
+void checkLeftToRight(QWidget *box)
+{
+    QPlainTextEdit *list = box->findChild<QPlainTextEdit *>("wordList");
+    int drawn = 0;
+
+    for (QTextBlock b = list->document()->begin(); b.isValid(); b = b.next()) {
+        QTextLayout *layout = b.layout();
+
+        for (int n = 0; layout != nullptr && n < layout->lineCount(); n++) {
+            const QTextLine line = layout->lineAt(n);
+            drawn++;
+            qreal last = -1;
+
+            for (int i = line.textStart(); i < line.textStart() + line.textLength(); i++) {
+                const QList<QGlyphRun> glyphs = line.glyphRuns(i, 1);
+
+                if (b.text()[i].category() == QChar::Other_Format || glyphs.isEmpty() || glyphs.first().positions().isEmpty()) {
+                    continue;
+                }
+
+                if (glyphs.first().positions().first().x() < last) {
+                    fail("the list draws [" + b.text() + "] out of order");
+                }
+
+                last = glyphs.first().positions().first().x();
+            }
+        }
+    }
+
+    if (drawn == 0) {
+        fail("the word list draws no line");
+    }
 }
 
 void clickNext()
@@ -123,7 +162,7 @@ QString expectedMessage(const Case &c)
         lines << cTranslator::translate(_AND_MORE).arg(c.words.size() - 10);
     }
 
-    return cTranslator::translate(c.message).arg(lines.join('\n'));
+    return cTranslator::translate(c.message).arg(lines.join("\n\n"));
 }
 
 // The words of a command line as hts_main2() gets them, from the first word after -w when afterW is set.
@@ -247,6 +286,12 @@ void tick(const QString &base, const QString &project)
                 fail("the message is not [" + want + "]: " + shownText(q));
             }
 
+            checkLeftToRight(q);
+
+            if (QScrollBar *bar = q->findChild<QPlainTextEdit *>("wordList")->verticalScrollBar(); bar->maximum() > 0 && !bar->isVisible()) {
+                fail("the list cannot be scrolled to its end");
+            }
+
             const QList<QAbstractButton *> buttons = q->findChildren<QAbstractButton *>();
 
             if (buttons.size() != 1) {
@@ -346,6 +391,7 @@ int main(int argc, char **argv)
 
     if (mode == "refuse") {
         const QString bom(QChar(0xFEFF));
+        const QString hebrew(QChar(0x05D0)), arabic(QChar(0x0639));
         QStringList tall;
 
         for (char c = 'a'; c < 'a' + 10; c++) {
@@ -366,6 +412,9 @@ int main(int argc, char **argv)
             {url + " -V " + QString(1100, 'x'), {QString(1000, 'x') + " (100 more characters not shown)"}, 0, _LAUNCH_URL_REFUSED},
             {url + " -V " + QString(1010, 'x'), {"-V", QString(1000, 'x') + " (10 more characters not shown)"}, 0},
             {url + " " + tall.join(' '), tall, 0}, // the list scrolls in a 1024x768 screen
+            {url + " -V " + hebrew + "rm;-rf;~", {"-V", hebrew + "rm;-rf;~"}, 0},
+            {url + " -V " + arabic + "/12/34", {"-V", arabic + "/12/34"}, 0},
+            {url + " \"" + hebrew + "-V\"", {"\"" + hebrew + "-V\""}, 0, _LAUNCH_URL_REFUSED},
         };
         plain = url + "\n+*.png -*.gif\n+127.0.0.1/* -X0 -c2";
         started = {url, "+*.png", "-*.gif", "+127.0.0.1/*", "-X0", "-c2"};

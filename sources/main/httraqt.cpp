@@ -146,7 +146,6 @@ void MessageBox::execWords(QWidget *parent, const QString &title, const QString 
     QPlainTextEdit *list = new QPlainTextEdit(words);
     list->setObjectName("wordList");
     list->setReadOnly(true);
-    list->setWordWrapMode(QTextOption::WrapAtWordBoundaryOrAnywhere);
 
     QDialogButtonBox *buttons = new QDialogButtonBox(QDialogButtonBox::Ok);
     buttons->button(QDialogButtonBox::Ok)->setText(translate(_OK));
@@ -1774,7 +1773,7 @@ void HTTraQt::activatePage(int pageNum)
             const QString word = refusedLaunchWord(url, translate(_LAUNCH_WORD_CUT));
 
             if (!word.isEmpty()) {
-                MessageBox::execWords(this, translate(_ERR), translate(_LAUNCH_URL_REFUSED), word);
+                MessageBox::execWords(this, translate(_ERR), translate(_LAUNCH_URL_REFUSED), launchWordList({word}, translate(_AND_MORE)));
                 return;
             }
 

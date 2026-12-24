@@ -333,6 +333,7 @@ QStringList dangerousLaunchWords(const QString &field, const QString &notShown)
     }
 
     QList<hts_boolean> marks(words.size(), HTS_FALSE);
+    hts_init(); // the check may run before any mirror
 
     if (!hts_words_dangerous(int(ptrs.size()), ptrs.constData(), marks.data())) {
         return QStringList();
@@ -354,11 +355,17 @@ QStringList dangerousLaunchWords(const QString &field, const QString &notShown)
 QString launchWordList(const QStringList &words, const QString &andMore)
 {
     const int max = 10;
-    QStringList lines = words.mid(0, max);
+    QStringList lines;
+
+    // left to right, so a right-to-left letter cannot reorder the word
+    for (const QString &w : words.mid(0, max)) {
+        lines << QChar(0x202D) + w + QChar(0x202C);
+    }
 
     if (words.size() > max) {
         lines << andMore.arg(words.size() - max);
     }
 
-    return lines.join('\n');
+    // a blank line, so a wrapped word cannot pass for two
+    return lines.join("\n\n");
 }

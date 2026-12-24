@@ -42,6 +42,9 @@ static void expectWords(const QString &field, const QStringList &want, const cha
 
 int main()
 {
+    // first, before any engine call
+    expectWords("www.example.com#httrack-bundle=example.com", {}, "a login for the site's own domain, before any mirror");
+
     // The split must be the engine's own.
     for (const char *text : {"a b", "  +*.gif\t-*.png\r\n+x\v\f-y ", "", " \n ", "a,b c=d", "\"q r\""}) {
         QStringList engine;
@@ -137,16 +140,21 @@ int main()
     expectWords("-V a https://a.example/ -O b --cookies-file c", {"-V", "a", "-O", "b", "--cookies-file", "c"}, "every dangerous word");
     expectWords("https://a.example/ -V\x01 -%W " + QString(100, 'y'), {"-V<U+0001>", "-%W", QString(100, 'y')},
                 "each word shown safely");
-    expectText(launchWordList({"a", "b"}, "and %1 more"), "a\nb", "a short list");
-    QStringList twelve;
+    const QString lro(QChar(0x202D)), pdf(QChar(0x202C));
+    expectText(launchWordList({"a", "b"}, "and %1 more"), lro + "a" + pdf + "\n\n" + lro + "b" + pdf, "a short list");
+    QStringList twelve, ten;
 
     for (int i = 0; i < 12; i++) {
         twelve << QString::number(i);
+
+        if (i < 10) {
+            ten << lro + QString::number(i) + pdf;
+        }
     }
 
-    expectText(launchWordList(twelve, "and %1 more"), "0\n1\n2\n3\n4\n5\n6\n7\n8\n9\nand 2 more", "a long list is cut");
-    expectText(launchWordList(twelve.mid(0, 10), "and %1 more"), "0\n1\n2\n3\n4\n5\n6\n7\n8\n9", "ten words are all shown");
-    expectText(launchWordList({QString(25, 'z')}, "and %1 more"), QString(25, 'z'), "a word is listed as it is");
+    expectText(launchWordList(twelve, "and %1 more"), ten.join("\n\n") + "\n\nand 2 more", "a long list is cut");
+    expectText(launchWordList(twelve.mid(0, 10), "and %1 more"), ten.join("\n\n"), "ten words are all shown");
+    expectText(launchWordList({QString(25, 'z')}, "and %1 more"), lro + QString(25, 'z') + pdf, "a word is listed as it is");
 
     expectWords("https://a.example/ -V " + QString(1010, 'x'), {"-V", QString(1000, 'x') + " (10 more characters not shown)"}, "a long dangerous word is cut");
     expectWords("https://a.example/ -OV x http://bob:pw@h", {"-OV", "x", "http://bob:pw@h"}, "a value is shown whole");
