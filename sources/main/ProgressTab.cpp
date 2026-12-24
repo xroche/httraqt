@@ -54,6 +54,7 @@ extern "C" {
 #include "includes/httraqt.h"
 #include "includes/ProgressTab.h"
 #include "includes/TransferDialog.h"
+#include "includes/catalogs.h"
 #include "includes/transferrow.h"
 #include "includes/droppedurls.h"
 #include "includes/stoprequest.h"
@@ -362,7 +363,8 @@ void ProgressTab::inProcessRefresh()
             }
         } else {
             if (((toggle++) / 5) % 2) {
-                inforun->setText(translate(_STOPNOW));
+                // The catalogs name WinHTTrack's Cancel button, which is Stop here.
+                inforun->setText(renameButton(translate(_STOPNOW), translate(_CANCEL), translate(_STOP)));
             } else {
                 inforun->setText("");
             }

@@ -172,3 +172,22 @@ int catalogForLocale(const QVector<LangCatalog> &catalogs, const QLocale &locale
 
     return -1;
 }
+
+QString renameButton(const QString &text, const QString &oldName, const QString &newName)
+{
+    const int open = text.indexOf('[');
+    const int close = text.indexOf(']', open + 1);
+
+    if (open >= 0 && close > open) {
+        return text.left(open + 1) + newName + text.mid(close);
+    }
+
+    // A few catalogs name the button without brackets.
+    for (const QString &word : {oldName, QString("Cancel")}) {
+        if (!word.isEmpty() && text.contains(word)) {
+            return QString(text).replace(word, newName);
+        }
+    }
+
+    return text;
+}

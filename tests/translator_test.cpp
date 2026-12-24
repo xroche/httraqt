@@ -49,10 +49,28 @@ static void expectTooltipsInCatalog(const QString &langDir)
     }
 }
 
+// Every catalog's stop text must name the Stop button rather than WinHTTrack's Cancel.
+static void expectStopNowNamesStop(const QString &langDir)
+{
+    for (const LangCatalog &c : listCatalogs({langDir})) {
+        cTranslator t;
+        t.loadTranslation(c.engineFile);
+        const QString stop = cTranslator::translate(_STOP);
+        const QString text = renameButton(cTranslator::translate(_STOPNOW), cTranslator::translate(_CANCEL), stop);
+
+        if (!text.contains(stop) || text.contains(cTranslator::translate(_CANCEL)) || text.contains("Cancel")) {
+            std::printf("FAIL: %s stop text does not name %s: %s\n", qPrintable(c.fileBase), qPrintable(stop),
+                        qPrintable(text));
+            failures++;
+        }
+    }
+}
+
 int main(int argc, char **argv)
 {
     if (argc > 1) {
         expectTooltipsInCatalog(QString::fromLocal8Bit(argv[1]));
+        expectStopNowNamesStop(QString::fromLocal8Bit(argv[1]));
         return failures != 0;
     }
 
@@ -62,6 +80,11 @@ int main(int argc, char **argv)
     }
 
     expectOutOfRangeEmpty("untranslated:");
+
+    expect(renameButton(cTranslator::translate(_STOPNOW), "Cancel", "Stop")
+           == "Finishing pending transfers - Select [Stop] to stop now!", "the stop text names [Stop]");
+    expect(renameButton("Press Abbrechen!", "Abbrechen", "Stopp") == "Press Stopp!", "an unbracketed button is renamed");
+    expect(renameButton("Press Cancel!", "Abbrechen", "Stopp") == "Press Stopp!", "an untranslated Cancel is renamed");
 
     // a merge that orders new ids differently in translator.h and engText still compiles
     expect(cTranslator::translate(_RULES_DROPPED).startsWith("HTTrack ignores")
