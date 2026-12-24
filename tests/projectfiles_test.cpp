@@ -267,6 +267,9 @@ int main()
     expect(projectArgument({}).isEmpty() && projectArgument({"httraqt"}).isEmpty(), "no project argument");
     expect(projectArgument({"httraqt", "a.whtt"}) == "a.whtt", "one project argument");
     expect(projectArgument({"httraqt", "a.whtt", "b.whtt"}) == "a.whtt", "only the first argument is the project");
+    expect(projectArgument({"httraqt", "/home/me/My Sites"}) == "/home/me/My Sites", "a folder with a space");
+    expect(projectArgument({"httraqt", "--", "-odd.whtt"}) == "-odd.whtt", "a path that starts with a dash");
+    expect(projectArgument({"httraqt", "--version"}).isEmpty(), "an option is not a project");
 
     if (failures == 0) {
         std::printf("PASS\n");

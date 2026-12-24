@@ -109,6 +109,8 @@ class OptionsDialog: public QDialog, public Ui::OptionsDialog, public cTranslato
 
     private:
         void fitPages();
+        // Greys every input a running mirror does not receive.
+        void greyNonLivePages();
 
         optionsBuild*   pBuild;
         optionsBrowser* pBrowser;
