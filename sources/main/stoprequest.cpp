@@ -18,17 +18,18 @@ bool mirrorStoppable(const httrackp *opt, bool ended, bool stopAsked)
     return opt != NULL && !ended && !stopAsked;
 }
 
-bool skipParse(httrackp *opt, int row)
+bool skipParse(httrackp *opt, int row, bool scanningShown)
 {
     // Only the first row turns into the scanning row.
-    if (row != 0 || !hts_is_parsing(opt, -1)) {
+    if (row != 0 || !scanningShown) {
         return false;
     }
 
-    if (hts_is_testing(opt)) {
-        hts_cancel_test(opt);
+    // Phases 3 to 6 parse nothing, and a cancel set there would cut the next page parsed.
+    if (hts_is_parsing(opt, -1) && hts_is_testing(opt) <= 1) {
+        // Like WinHTTrack, this also cuts a running link test and drops the page's remaining links.
+        hts_cancel_parsing(opt);
     }
 
-    hts_cancel_parsing(opt);
     return true;
 }

@@ -60,6 +60,7 @@ class ProgressTab: public QWidget, public Ui::ProgressTab, public cTranslator
     private:
         HTTraQt* parent;
         QVector<QPushButton*> cancelButtons;
+        bool scanningShown = false; // row 0 showed the parse at the last refresh
 
 };
 

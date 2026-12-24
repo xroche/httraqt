@@ -14,8 +14,8 @@ bool requestStop(httrackp *opt, int &softRequested);
 /// Is a mirror running on @p opt with no Stop pressed yet? A second press would cut its transfers.
 bool mirrorStoppable(const httrackp *opt, bool ended, bool stopAsked);
 
-/// Cancels the HTML parse or link test that the scanning row @p row shows, as its Skip button does.
-/// @return false when @p row shows no parse, so Skip cancels the row's transfer instead.
-bool skipParse(httrackp *opt, int row);
+/// Handles Skip on row @p row: on the scanning row (@p scanningShown at the last refresh), cancels the parse or link test.
+/// @return false when @p row showed a transfer, which Skip then cancels.
+bool skipParse(httrackp *opt, int row, bool scanningShown);
 
 #endif

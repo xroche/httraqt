@@ -30,34 +30,58 @@ int main()
         failures++;
     }
 
-    httrackp *parse = hts_create_opt();
+    httrackp *parsingOpt = hts_create_opt();
 
-    if (skipParse(parse, 0) || parse->state._hts_cancel != 0) {
-        std::printf("FAIL: Skip with no parse running cancels a transfer\n");
+    if (skipParse(parsingOpt, 0, false) || parsingOpt->state._hts_cancel != 0) {
+        std::printf("FAIL: Skip on a first row that shows a transfer cancels that transfer\n");
         failures++;
     }
 
-    parse->state._hts_in_html_parsing = 1;
+    parsingOpt->state._hts_in_html_parsing = 1;
 
-    if (skipParse(parse, 1) || parse->state._hts_cancel != 0) {
+    if (skipParse(parsingOpt, 0, false) || parsingOpt->state._hts_cancel != 0) {
+        std::printf("FAIL: a parse that started after the refresh is not what Skip pointed at\n");
+        failures++;
+    }
+
+    if (skipParse(parsingOpt, 1, true) || skipParse(parsingOpt, 13, true) || parsingOpt->state._hts_cancel != 0) {
         std::printf("FAIL: only the first row skips a parse\n");
         failures++;
     }
 
-    if (!skipParse(parse, 0) || parse->state._hts_cancel != 1) {
+    if (!skipParse(parsingOpt, 0, true) || parsingOpt->state._hts_cancel != 1) {
         std::printf("FAIL: Skip on the scanning row cancels the parse\n");
         failures++;
     }
 
-    parse->state._hts_cancel = 0;
-    parse->state._hts_in_html_parsing = 2;
+    parsingOpt->state._hts_cancel = 0;
+    parsingOpt->state._hts_in_html_parsing = 2;
 
-    if (!skipParse(parse, 0) || parse->state._hts_cancel == 0) {
+    if (!skipParse(parsingOpt, 0, true) || parsingOpt->state._hts_cancel == 0) {
         std::printf("FAIL: Skip on the scanning row cancels the link test\n");
         failures++;
     }
 
-    hts_free_opt(parse);
+    // Purge, cache load, start-time wait and socket wait.
+    for (int phase = 3; phase <= 6; phase++) {
+        parsingOpt->state._hts_cancel = 0;
+        parsingOpt->state._hts_in_html_parsing = phase;
+
+        if (!skipParse(parsingOpt, 0, true) || parsingOpt->state._hts_cancel != 0) {
+            std::printf("FAIL: Skip in engine phase %d sets a cancel that would cut the next page\n", phase);
+            failures++;
+        }
+    }
+
+    parsingOpt->state._hts_cancel = 0;
+    parsingOpt->state._hts_in_html_parsing = 0;
+
+    if (!skipParse(parsingOpt, 0, true) || parsingOpt->state._hts_cancel != 0) {
+        std::printf("FAIL: Skip on the scanning row after its parse ended cancels the transfer behind it\n");
+        failures++;
+    }
+
+    hts_free_opt(parsingOpt);
     hts_free_opt(opt);
     return failures != 0;
 }

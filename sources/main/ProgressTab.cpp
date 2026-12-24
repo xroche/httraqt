@@ -207,7 +207,7 @@ void ProgressTab::cancelDwnload()
 
     for(int i = 0; i < cancelButtons.count(); ++i) {
         if (p == cancelButtons[i]) {
-            if (skipParse(parent->global_opt, i)) {
+            if (skipParse(parent->global_opt, i, scanningShown)) {
                 break;
             }
 
@@ -483,6 +483,8 @@ void ProgressTab::inProcessRefresh()
                 p = (QProgressBar *) progressSheet->cellWidget(j, FILENAME_COLUMN);
                 p->setValue(parent->StatsBuffer[j].offset);
             }
+
+            scanningShown = parsing != 0;
 
             // redraw en boucle
             {
