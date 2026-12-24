@@ -129,6 +129,28 @@ bool liveRulesUnreadable(const QString &opened, const QString &edited)
 }
 
 
+QString liveRefusedRule(const QString &opened, const QString &edited)
+{
+    if (edited == opened) {
+        return QString(); // an untouched box is never sent
+    }
+
+    QByteArray text = edited.toUtf8();
+    QByteArray token(text.size() + 1, '\0'); // so hts_scan_token() never truncates a token
+    char *cur = text.data();
+
+    while (*cur != '\0') {
+        (void) hts_scan_token(&cur, token.data(), token.size());
+
+        if (token[0] != '\0' && !hts_filter_rule_ok(token.constData())) {
+            return QString::fromUtf8(token.constData());
+        }
+    }
+
+    return QString();
+}
+
+
 LiveReport sendChangedOptions(QStringList &applied, const QStringList &after,
                               const std::function<hts_live_result(const QString &)> &set)
 {

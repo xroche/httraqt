@@ -31,6 +31,10 @@ bool sendChangedRules(httrackp *opt, const QString &before, const QString &after
 /// Should OK refuse the live edit of the rule box from @p opened to @p edited, because the engine cannot read it?
 bool liveRulesUnreadable(const QString &opened, const QString &edited);
 
+/// Returns the first rule of the edited rule box @p edited that hts_filter_rule_ok() refuses, or nothing if
+/// none does or the box still reads @p opened. The mirror refuses the whole list over one such rule.
+QString liveRefusedRule(const QString &opened, const QString &edited);
+
 /// Which options did not apply as asked?
 struct LiveReport {
     QStringList refused; ///< not applied

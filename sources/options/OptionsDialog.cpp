@@ -506,12 +506,18 @@ void OptionsDialog::onOk()
     QTextEdit *rules = pRulez->findChild<QTextEdit *>("scanList");
 
     // As in WinHTTrack, rules the running mirror would refuse keep the dialog open with the edit.
-    if (parent->global_opt != NULL && liveRulesUnreadable(rulesAtOpen, savedText(rules))) {
-        pRulez->findChild<QLabel *>("labelExt")->setText(translate(_LIVE_RULES_BAD));
-        tabBar->setCurrentIndex(std::find(pages, pages + OPTION_SITES, pRulez) - pages);
-        rules->setFocus();
-        QApplication::beep();
-        return;
+    if (parent->global_opt != NULL) {
+        const QString edited = savedText(rules);
+        const bool unreadable = liveRulesUnreadable(rulesAtOpen, edited);
+        const QString bad = unreadable ? QString() : liveRefusedRule(rulesAtOpen, edited);
+
+        if (unreadable || !bad.isEmpty()) {
+            pRulez->findChild<QLabel *>("labelExt")->setText(translate(_LIVE_RULES_BAD) + (bad.isEmpty() ? QString() : "\n" + bad));
+            tabBar->setCurrentIndex(std::find(pages, pages + OPTION_SITES, pRulez) - pages);
+            rules->setFocus();
+            QApplication::beep();
+            return;
+        }
     }
 
     getFromGUI();

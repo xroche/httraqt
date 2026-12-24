@@ -48,6 +48,14 @@ int main()
     expect(newDroppedScanWords("+*.gif -r6", "+*.gif").isEmpty(), "a removed word is not new");
     expect(newDroppedScanWords("-r6 " + QString(32000, 'a'), "-r6") == QStringList({"-r6"}), "an unreadable box drops nothing");
 
+    // the first rule the running mirror would refuse, as OK names it
+    expect(liveRefusedRule("+*.gif", "+*.gif \"+*.jpg\" -") == "\"+*.jpg\"", "a quoted rule is refused, the first one named");
+    expect(liveRefusedRule("", "+*.gif www.example.com/") == "www.example.com/", "an address is no rule");
+    expect(liveRefusedRule("", "+*.gif -*.zip -mime:video/*").isEmpty(), "good rules pass");
+    expect(liveRefusedRule("\"+*.jpg\"", "\"+*.jpg\"").isEmpty(), "an untouched box is not judged");
+    expect(liveRefusedRule("", "-r6").isEmpty() && newDroppedScanWords("", "-r6") == QStringList({"-r6"}),
+           "an option word passes OK, so only the warning after OK names it");
+
     httrackp *opt = hts_create_opt();
     expect(setLiveScanRules(opt, {"+*.gif", "-*.zip"}), "rules are queued");
     expect(queuedRules(opt) == QStringList({"+*.gif", "-*.zip"}), "in order");

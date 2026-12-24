@@ -660,6 +660,13 @@ int main(int argc, char *argv[])
     }
 
     {
+        OptionsDialog d(app);
+        d.findChild<QTextEdit *>("scanList")->setPlainText("+*.png \"+*.jpg\"");
+        d.findChild<QPushButton *>("buttonOk")->click();
+        expect(d.result() == QDialog::Accepted, "with no mirror, OK saves a rule a mirror would refuse");
+    }
+
+    {
         app->global_opt = hts_create_opt(); // as during a mirror
         OptionsDialog d(app);
         expect(d.findChild<QLabel *>("labelExt")->text() == cTranslator::translate(_LIVE_RULES), "the rules tip says they apply now");
@@ -704,6 +711,19 @@ int main(int argc, char *argv[])
         box->setPlainText("+*.png");
         d.findChild<QPushButton *>("buttonOk")->click();
         expect(d.result() == QDialog::Accepted, "OK closes once the rules are fixed");
+    }
+    {
+        const QString before = cOptions::prOptions["WildCardFilters"].toString();
+        OptionsDialog d(app);
+        QTextEdit *box = d.findChild<QTextEdit *>("scanList");
+        box->setPlainText("+*.png\n\"+*.jpg\"\n-*.zip");
+        d.findChild<QPushButton *>("buttonOk")->click();
+        expect(d.result() != QDialog::Accepted, "OK keeps the dialog open over a rule the mirror refuses");
+        expect(box->toPlainText() == "+*.png\n\"+*.jpg\"\n-*.zip", "the edit with the refused rule stays in the box");
+        expect(cOptions::prOptions["WildCardFilters"].toString() == before, "the edit with the refused rule is not saved");
+        expect(d.findChild<QLabel *>("labelExt")->text() == cTranslator::translate(_LIVE_RULES_BAD) + "\n\"+*.jpg\"",
+               "the rules tip names the refused rule");
+        expect(d.findChild<QTabBar *>("tabBar")->currentIndex() == 2, "the dialog shows the Scan Rules page for the refused rule");
     }
     hts_free_opt(app->global_opt);
     mirrorEndsUnderWarning(app);
