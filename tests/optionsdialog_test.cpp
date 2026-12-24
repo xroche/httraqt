@@ -455,6 +455,51 @@ static void connectionsField(HTTraQt *app)
     expect(cOptions::prOptions["Sockets"].toInt() == 32, "OK saves 32 connections", cOptions::prOptions["Sockets"].toString());
 }
 
+
+// Do the MIME rows offer WinHTTrack's presets in the right column, take typed text, and save it under the right key?
+static void mimePresets(HTTraQt *app)
+{
+    const QStringList extensions = {"", "php", "cgi", "asp", "php3", "php4", "php2", "jsp", "pl", "cfm", "php,php3,asp", "asp,exe", "pl,cgi", "php3,php,php4,php2,cgi,asp,jsp,pl,cfm"};
+    const QStringList mimeTypes = {"", "text/html", "text/text", "image/gif", "image/jpeg", "image/png", "application/x-zip", "application/x-tar.gz", "application/x-rar", "application/x-mp3", "application/x-mov", "application/octet-stream"};
+    const auto items = [](QComboBox *box) {
+        QStringList list;
+        for (int i = 0; box && i < box->count(); i++) {
+            list << box->itemText(i);
+        }
+        return list;
+    };
+
+    app->initOptions();
+    cOptions::prOptions["MIMEDefsExt2"] = "php";
+    cOptions::prOptions["MIMEDefsMime2"] = "image/png";
+    OptionsDialog d(app);
+    d.show();
+    d.activateWindow();
+    QApplication::processEvents();
+    for (int i = 1; i <= 8; i++) {
+        QComboBox *ext = d.findChild<QComboBox *>(QString("ident0%1").arg(i));
+        QComboBox *mime = d.findChild<QComboBox *>(QString("mime0%1").arg(i));
+        const QString row = QString("MIME row %1").arg(i);
+        expect(items(ext) == extensions, row + " file types", items(ext).join(" "));
+        expect(items(mime) == mimeTypes, row + " MIME types", items(mime).join(" "));
+        expect(ext && ext->isEditable() && mime && mime->isEditable(), row + " takes typed text");
+    }
+
+    QComboBox *ext3 = d.findChild<QComboBox *>("ident03");
+    QComboBox *mime3 = d.findChild<QComboBox *>("mime03");
+    if (ext3 && mime3 && ext3->lineEdit() && mime3->lineEdit()) {
+        ext3->setFocus();
+        type(ext3->lineEdit(), "js");
+        mime3->setFocus();
+        type(mime3->lineEdit(), "image/g");
+    }
+    d.getFromGUI();
+    expect(cOptions::prOptions["MIMEDefsExt3"].toString() == "js", "typed file type is not completed", cOptions::prOptions["MIMEDefsExt3"].toString());
+    expect(cOptions::prOptions["MIMEDefsMime3"].toString() == "image/g", "typed MIME type is not completed", cOptions::prOptions["MIMEDefsMime3"].toString());
+    expect(cOptions::prOptions["MIMEDefsExt2"].toString() == "php" && cOptions::prOptions["MIMEDefsMime2"].toString() == "image/png", "saved row keeps its columns");
+    expect(cOptions::prOptions["MIMEDefsExt1"].toString().isEmpty() && cOptions::prOptions["MIMEDefsMime1"].toString().isEmpty(), "empty row stays empty");
+}
+
 int main(int argc, char *argv[])
 {
     QStandardPaths::setTestModeEnabled(true); // a run outside ctest must not touch the real settings
@@ -538,6 +583,7 @@ int main(int argc, char *argv[])
 
     systemProxyOffer(app);
     connectionsField(app);
+    mimePresets(app);
 
     // Never delete app: its destructor asks "really quit?" in a modal box.
     std::printf("%s\n", failures == 0 ? "PASS" : "FAILED");
