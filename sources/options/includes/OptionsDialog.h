@@ -112,6 +112,8 @@ class OptionsDialog: public QDialog, public Ui::OptionsDialog, public cTranslato
         // Greys every input a running mirror does not receive.
         void greyNonLivePages();
 
+        QString rulesAtOpen; ///< the rule box as saved when the dialog opened, to judge a live edit
+
         optionsBuild*   pBuild;
         optionsBrowser* pBrowser;
         optionsFlow*    pFlow;

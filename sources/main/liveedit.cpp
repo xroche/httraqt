@@ -109,6 +109,10 @@ bool setLiveScanRules(httrackp *opt, const QStringList &rules)
 
 bool sendChangedRules(httrackp *opt, const QString &before, const QString &after)
 {
+    if (after == before) {
+        return true; // untouched, so nothing to send even if unreadable
+    }
+
     const std::optional<QStringList> rules = scanRulesOf(after);
 
     if (!rules) {
@@ -116,6 +120,34 @@ bool sendChangedRules(httrackp *opt, const QString &before, const QString &after
     }
 
     return rules == scanRulesOf(before) || setLiveScanRules(opt, *rules); // hts_setfilters() replaces every rule
+}
+
+
+bool liveRulesUnreadable(const QString &opened, const QString &edited)
+{
+    return edited != opened && !scanRulesOf(edited); // an untouched box is never sent
+}
+
+
+QString liveRefusedRule(const QString &opened, const QString &edited)
+{
+    if (edited == opened) {
+        return QString(); // an untouched box is never sent
+    }
+
+    QByteArray text = edited.toUtf8();
+    QByteArray token(text.size() + 1, '\0'); // so hts_scan_token() never truncates a token
+    char *cur = text.data();
+
+    while (*cur != '\0') {
+        (void) hts_scan_token(&cur, token.data(), token.size());
+
+        if (token[0] != '\0' && !hts_filter_rule_ok(token.constData())) {
+            return QString::fromUtf8(token.constData());
+        }
+    }
+
+    return QString();
 }
 
 
