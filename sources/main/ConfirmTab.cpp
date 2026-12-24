@@ -63,6 +63,9 @@ void ConfirmTab::translateTab()
     label05->setText(translate(_TR_SHED));
     radioSave->setText(translate(_SAV_SETTINGS));
     group02->setTitle(translate(_ON_HOLD));
+    labelHH->setToolTip(translate(_SCHEDULE_TIP));
+    labelMM->setToolTip(translate(_SCHEDULE_TIP));
+    labelSS->setToolTip(translate(_SCHEDULE_TIP));
 }
 
 
