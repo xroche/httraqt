@@ -161,6 +161,11 @@ optionsBrowser::optionsBrowser(QWidget* parent, Qt::WindowFlags fl)
            << HTS_NOPARAM;
 
     browserForm::label1054->addItems(footer);
+    browserForm::label1054->setToolTip(this->parent->translate(_FOOTER_TIP));
+    browserForm::label1053_1->setToolTip(this->parent->translate(_UA_BROWSER_TIP));
+    browserForm::label1053_2->setToolTip(this->parent->translate(_UA_OS_TIP));
+    browserForm::groupBox->setToolTip(this->parent->translate(_UA_CUSTOM_TIP));
+    browserForm::lineEdit->setToolTip(this->parent->translate(_UA_TEXT_TIP));
 
     browserForm::label1053_1->addItems(brws);
     connect(browserForm::label1053_1, SIGNAL(currentIndexChanged ( int )), this, SLOT( brwserChanged(int)));
