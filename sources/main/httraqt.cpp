@@ -64,6 +64,7 @@
 #include "includes/stoprequest.h"
 #include "includes/addurls.h"
 #include "includes/mirrorend.h"
+#include "includes/keepawake.h"
 #include "includes/resourcedirs.h"
 #include "includes/LogDialog.h"
 #include "includes/projectfiles.h"
@@ -375,6 +376,9 @@ void HTTraQt::abortRelogin()
 
 void HTTraQt::launch()
 {
+    // A mirror that ended on its own may have left Pause ticked.
+    pauseOptAct->setChecked(false);
+    pauseHeld = false;
     writeLoginBundles();
     updateBundleDir();
     reloginQueue.open();
@@ -454,6 +458,7 @@ void HTTraQt::launch()
 
     connect(mth, SIGNAL(finished ()), this, SLOT(threadFinished()));
 
+    keepAwakeStart();
     mth->start();
 }
 
@@ -644,6 +649,7 @@ void HTTraQt::clearStatsBuffer(void)
 void HTTraQt::threadFinished(void)
 {
     const MirrorEnd end = readMirrorEnd(global_opt);
+    keepAwakeStop();
     abortRelogin();
 
     // The last poll can be a second old, and the end page needs the final error count.
@@ -1282,6 +1288,9 @@ void HTTraQt::resetToDefault()
 
     if (ans == QMessageBox::Yes) {
         initOptions();
+        // As in WinHTTrack, the reset becomes the saved defaults, but the base folder and language stay.
+        QSettings s(QSettings::UserScope, "KarboSoft", "HTTraQt");
+        saveOptions(&s, true);
     }
 }
 
@@ -1353,6 +1362,7 @@ bool HTTraQt::saveOptionsTo(const QString &fileName)
 
 void HTTraQt::pauseTransfer()
 {
+    pauseHeld = pauseOptAct->isChecked();
     reloginQueue.setUserPause(pauseOptAct->isChecked());
 }
 
@@ -1360,6 +1370,7 @@ void HTTraQt::pauseTransfer()
 void HTTraQt::onStopAll()
 {
     pauseOptAct->setChecked(false);
+    pauseHeld = false; // Stop also ends an engine pause
     abortRelogin();
 
     // The engine waits for an open question, so answer it.
@@ -1385,9 +1396,10 @@ void HTTraQt::addDroppedUrls(const QStringList &urls)
     };
     auto resume = [this]() {
         reloginQueue.setUserPause(false);
+        pauseHeld = false;
     };
     auto done = [this](AddUrlsResult res) {
-        reloginQueue.setUserPause(pauseOptAct->isChecked());
+        pauseTransfer();
 
         if (res != AddUrlsResult::Added) {
             MessageBox::exec(this, translate(_WARNING), translate(_ADDURLFAIL), QMessageBox::Warning);
@@ -1718,6 +1730,16 @@ void HTTraQt::activatePage(int pageNum)
 
             if (!word.isEmpty()) {
                 MessageBox::exec(this, translate(_ERR), translate(_LAUNCH_URL_REFUSED).arg(word), QMessageBox::Critical);
+                return;
+            }
+
+            QString rules;
+            GetProfile("WildCardFilters", rules);
+            const QStringList dropped = droppedScanWords(rules);
+
+            if (!dropped.isEmpty()
+                    && MessageBox::exec(this, translate(_QUEST), translate(_RULES_DROPPED) + "\n    " + dropped.join("\n    ")
+                                        + "\n\n" + translate(_START_ANYWAY), QMessageBox::Question) != QMessageBox::Yes) {
                 return;
             }
 
@@ -2142,6 +2164,13 @@ void HTTraQt::gOptions(bool dialog)
         GetProfile("WildCardFilters", rules);
         const bool rulesSent = sendChangedRules(global_opt, rulesBefore, rules);
         QStringList report;
+
+        // only words this edit added, because the launch already named the others
+        const QStringList dropped = rulesSent ? newDroppedScanWords(rulesBefore, rules) : QStringList();
+
+        if (!dropped.isEmpty()) {
+            report << translate(_RULES_DROPPED) + "\n    " + dropped.join("\n    ");
+        }
 
         if (!live.refused.isEmpty()) {
             report << translate(_LIVE_REFUSED) + "\n    " + live.refused.join("\n    ");
