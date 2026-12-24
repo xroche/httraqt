@@ -25,8 +25,15 @@ QStringList newDroppedScanWords(const QString &before, const QString &after);
 bool setLiveScanRules(httrackp *opt, const QStringList &rules);
 
 /// Sends the scan rules of box @p after to the mirror if they differ from those of @p before.
-/// Returns false if the engine refused them, or cannot read @p after.
+/// Returns false if the engine refused them, or cannot read a changed @p after.
 bool sendChangedRules(httrackp *opt, const QString &before, const QString &after);
+
+/// Should OK refuse the live edit of the rule box from @p opened to @p edited, because the engine cannot read it?
+bool liveRulesUnreadable(const QString &opened, const QString &edited);
+
+/// Returns the first rule of the edited rule box @p edited that hts_filter_rule_ok() refuses, or nothing if
+/// none does or the box still reads @p opened. The mirror refuses the whole list over one such rule.
+QString liveRefusedRule(const QString &opened, const QString &edited);
 
 /// Which options did not apply as asked?
 struct LiveReport {

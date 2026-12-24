@@ -187,7 +187,7 @@ ENDFUNCTION()
 FOREACH(src proxyfield systemproxy cookiesjar projectfiles relogin enginepause resourcedirs qtcatalog)
     HTTRAQT_OBJECTS(obj_${src} SOURCES ${MAIN_DIR}/${src}.cpp LIBS Qt6::Core)
 ENDFOREACH()
-FOREACH(src acceptrows scanrules addurls mirrorend enginelog engineinfo)
+FOREACH(src acceptrows scanrules addurls mirrorend enginelog engineinfo urllogin)
     HTTRAQT_OBJECTS(obj_${src} SOURCES ${MAIN_DIR}/${src}.cpp LIBS Qt6::Core Httrack::httrack)
 ENDFOREACH()
 FOREACH(src liveedit transferrow)
@@ -360,6 +360,10 @@ ADD_EXECUTABLE(mirrorend_test tests/mirrorend_test.cpp)
 TARGET_LINK_LIBRARIES(mirrorend_test obj_mirrorend Qt6::Core Httrack::httrack)
 ADD_TEST(NAME mirrorend COMMAND mirrorend_test)
 
+ADD_EXECUTABLE(urllogin_test tests/urllogin_test.cpp)
+TARGET_LINK_LIBRARIES(urllogin_test obj_urllogin Qt6::Core Httrack::httrack)
+ADD_TEST(NAME urllogin COMMAND urllogin_test)
+
 ADD_EXECUTABLE(enginelog_test tests/enginelog_test.cpp)
 TARGET_LINK_LIBRARIES(enginelog_test obj_enginelog Qt6::Core Httrack::httrack)
 ADD_TEST(NAME enginelog COMMAND enginelog_test)
@@ -435,7 +439,7 @@ SET_TESTS_PROPERTIES(tooltip PROPERTIES ENVIRONMENT
     "QT_QPA_PLATFORM=offscreen;LC_ALL=C.UTF-8;HOME=${TOOLTIP_TEST_HOME};XDG_CONFIG_HOME=${TOOLTIP_TEST_HOME}/.config;CFFIXED_USER_HOME=${TOOLTIP_TEST_HOME}")
 
 # Each of these runs the whole main window against a private home.
-FOREACH(t closewindow langswitch linkwizard endpage pausewizard transfersmenu resetdefaults actionpage mainwindow questionalert windowstate)
+FOREACH(t closewindow langswitch linkwizard endpage pausewizard transfersmenu resetdefaults actionpage mainwindow addurllogin questionalert windowstate)
     ADD_EXECUTABLE(${t}_test tests/${t}_test.cpp ${APP_FORMS_HEADERS})
     TARGET_LINK_LIBRARIES(${t}_test ${HTTRAQT_OBJECT_LIBS} Qt6::Widgets Qt6::Network Httrack::httrack keepawake)
     IF(HTTRAQT_LOGIN_BROWSER_BUILT)
@@ -525,7 +529,7 @@ ENDFOREACH()
 ADD_CUSTOM_TARGET(httraqt_generated DEPENDS ${APP_FORMS_HEADERS})
 SET(HTTRAQT_GENERATED_USERS ${CMAKE_PROJECT_NAME} translator_test limitfield_test acceptdialog_test transferrow_test
     transferdialog_test logdialog_test linkdialog_test optionsdialog_test closewindow_test langswitch_test linkwizard_test endpage_test pausewizard_test
-    transfersmenu_test endnotice_test fontsize_test resetdefaults_test tooltip_test actionpage_test mainwindow_test launchcheck_test windowstate_test)
+    transfersmenu_test endnotice_test fontsize_test resetdefaults_test tooltip_test actionpage_test mainwindow_test launchcheck_test addurllogin_test windowstate_test)
 FOREACH(user ${HTTRAQT_GENERATED_USERS})
     ADD_DEPENDENCIES(${user} httraqt_generated)
 ENDFOREACH()
