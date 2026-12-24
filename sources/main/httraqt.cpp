@@ -713,6 +713,11 @@ void HTTraQt::threadFinished(void)
     keepAwakeStop();
     abortRelogin();
 
+    // Cancel the options dialog like WinHTTrack does, because its OK can no longer reach the mirror.
+    if (optionsWindow && optionsWindow->isVisible()) {
+        optionsWindow->reject();
+    }
+
     // The last poll can be a second old, and the end page needs the final error count.
     mutex.lock();
     pollEngine();
@@ -2223,6 +2228,7 @@ void HTTraQt::gOptions(bool dialog)
 
     if (dialog == true) {
         oDia = new OptionsDialog(this);
+        optionsWindow = oDia;
         accepted = oDia->exec() == QDialog::Accepted;
     }
 

@@ -292,6 +292,7 @@ class HTTraQt: public QMainWindow, public Ui::MainWindow, public cTranslator, pu
         void createTrayIcon();
         QString sizeToText(qint64 s);
         void gOptions(bool d);
+        QPointer<QDialog> optionsWindow;  ///< the "Change options" dialog while it is open
         /// Fills the recent projects menu from the settings, leaving out projects that are gone.
         void rebuildRecentMenu();
         bool getStrOption(const QString optName, QString &ret);
