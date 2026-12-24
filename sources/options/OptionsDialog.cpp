@@ -34,6 +34,13 @@
 #include "../main/includes/liveedit.h"
 
 
+// Returns the text of @p box as the profile saves it.
+static QString savedText(const QTextEdit *box)
+{
+    return box->toPlainText().replace("\n", " ").simplified();
+}
+
+
 int OptionsDialog::headers[OPTION_SITES] = {_LINKS, _BUILD, _SCANRULEZ, _LIMITS, _PROXY, _EXPERTS, _MIMETYPES, _FLOWCONTROL,
                                             _SPIDER, _BROWSERID, _LOGINDEX
                                            };
@@ -113,7 +120,7 @@ OptionsDialog::OptionsDialog(QWidget* parent, Qt::WindowFlags fl)
     update();
 
     setToGUI();
-    rulesAtOpen = pRulez->findChild<QTextEdit *>("scanList")->toPlainText();
+    rulesAtOpen = savedText(pRulez->findChild<QTextEdit *>("scanList"));
 
     if (this->parent->global_opt != NULL) {
         pRulez->findChild<QLabel *>("labelExt")->setText(translate(_LIVE_RULES));
@@ -230,7 +237,7 @@ void OptionsDialog::getFromGUI()
             }
 
             case TEXTEDIT: { // this one only for rulez->scanList
-                (*ivec).value = (((QTextEdit*)(*ivec).wg)->toPlainText()).replace("\n", " ").simplified();
+                (*ivec).value = savedText((QTextEdit*)(*ivec).wg);
                 break;
             }
 
@@ -500,7 +507,7 @@ void OptionsDialog::onOk()
     QTextEdit *rules = pRulez->findChild<QTextEdit *>("scanList");
 
     // As in WinHTTrack, rules the running mirror would refuse keep the dialog open with the edit.
-    if (parent->global_opt != NULL && liveRulesUnreadable(rulesAtOpen, rules->toPlainText())) {
+    if (parent->global_opt != NULL && liveRulesUnreadable(rulesAtOpen, savedText(rules))) {
         pRulez->findChild<QLabel *>("labelExt")->setText(translate(_LIVE_RULES_BAD));
         tabBar->setCurrentIndex(std::find(pages, pages + OPTION_SITES, pRulez) - pages);
         rules->setFocus();

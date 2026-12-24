@@ -540,9 +540,34 @@ int main(int argc, char *argv[])
     }
 
     {
+        OptionsDialog d(app);
+        d.findChild<QTextEdit *>("scanList")->setPlainText("+*.png " + QString(32000, 'b'));
+        d.findChild<QPushButton *>("buttonOk")->click();
+        expect(d.result() == QDialog::Accepted, "with no mirror, OK saves rules a mirror could not take");
+    }
+
+    {
         app->global_opt = hts_create_opt(); // as during a mirror
         OptionsDialog d(app);
         expect(d.findChild<QLabel *>("labelExt")->text() == cTranslator::translate(_LIVE_RULES), "the rules tip says they apply now");
+    }
+    {
+        OptionsDialog d(app);
+        d.findChild<QPushButton *>("buttonOk")->click();
+        expect(d.result() == QDialog::Accepted, "OK accepts saved rules left untouched, even ones the mirror cannot take");
+    }
+    {
+        // One rule per line is too long for the engine, but the saved text puts one space between rules.
+        QStringList many;
+
+        for (int i = 0; i < 2800; i++) {
+            many << QString("+*.ext%1").arg(i, 4, 10, QChar('0'));
+        }
+
+        OptionsDialog d(app);
+        d.findChild<QTextEdit *>("scanList")->setPlainText(many.join('\n'));
+        d.findChild<QPushButton *>("buttonOk")->click();
+        expect(d.result() == QDialog::Accepted, "OK refuses a long rule list, one per line, that the engine takes once saved");
     }
     {
         const QString before = cOptions::prOptions["WildCardFilters"].toString();
