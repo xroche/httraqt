@@ -8,6 +8,7 @@
 #include <QDir>
 #include <QFile>
 #include <QFileDialog>
+#include <QLineEdit>
 #include <QMessageBox>
 #include <QStandardPaths>
 #include <QTextEdit>
@@ -47,8 +48,12 @@ int main(int argc, char **argv)
         QWidget *w = QApplication::activeModalWidget();
 
         if (QFileDialog *d = qobject_cast<QFileDialog *>(w)) {
-            d->selectFile(pick);
-            d->accept();
+            // selectFile() does not reach getOpenFileName() offscreen, but typing the name does.
+            if (QLineEdit *e = d->findChild<QLineEdit *>("fileNameEdit")) {
+                e->setText(pick);
+            }
+
+            QMetaObject::invokeMethod(d, "accept");
         } else if (QMessageBox *m = qobject_cast<QMessageBox *>(w)) {
             boxes << m->text();
             m->accept();
