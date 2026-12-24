@@ -525,6 +525,10 @@ FOREACH(user ${HTTRAQT_GENERATED_USERS})
     ADD_DEPENDENCIES(${user} httraqt_generated)
 ENDFOREACH()
 
+ADD_TEST(NAME cmdline COMMAND ${CMAKE_COMMAND} -DAPP=$<TARGET_FILE:${CMAKE_PROJECT_NAME}> -DVERSION=${HTTRAQT_VERSION} -P ${CMAKE_CURRENT_SOURCE_DIR}/tests/cmdline.cmake)
+SET(home ${CMAKE_CURRENT_BINARY_DIR}/cmdline-home)
+SET_TESTS_PROPERTIES(cmdline PROPERTIES ENVIRONMENT
+    "QT_QPA_PLATFORM=offscreen;HOME=${home};XDG_CONFIG_HOME=${home}/.config;CFFIXED_USER_HOME=${home}")
 ADD_TEST(NAME asprintf_result COMMAND ${CMAKE_COMMAND} -DSRC=${CMAKE_CURRENT_SOURCE_DIR} -P ${CMAKE_CURRENT_SOURCE_DIR}/tests/asprintf_result.cmake)
 
 OPTION(HTTRAQT_SCREENSHOTS "Build httraqt-shots, which captures the documentation screenshots." OFF)
