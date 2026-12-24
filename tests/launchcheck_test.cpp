@@ -6,6 +6,7 @@
 
 #include <cstdio>
 #include <cstdlib>
+#include <type_traits>
 #include <QAbstractButton>
 #include <QApplication>
 #include <QComboBox>
@@ -243,7 +244,10 @@ void tick(const QString &base, const QString &project)
             } else {
                 QMimeData mime;
                 mime.setUrls({QUrl::fromLocalFile(base + "/site.url")});
-                QDragEnterEvent enter(QPoint(5, 5), Qt::CopyAction, &mime, Qt::LeftButton, Qt::NoModifier);
+                // Newer Qt deprecates the QPoint constructor for one taking QPointF.
+                using Pos = std::conditional_t<std::is_constructible_v<QDragEnterEvent, QPointF, Qt::DropActions,
+                      const QMimeData *, Qt::MouseButtons, Qt::KeyboardModifiers>, QPointF, QPoint>;
+                QDragEnterEvent enter(Pos(5, 5), Qt::CopyAction, &mime, Qt::LeftButton, Qt::NoModifier);
                 QApplication::sendEvent(box->viewport(), &enter);
                 QDropEvent drop(QPointF(5, 5), Qt::CopyAction, &mime, Qt::LeftButton, Qt::NoModifier);
                 QApplication::sendEvent(box->viewport(), &drop);
