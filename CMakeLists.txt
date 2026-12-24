@@ -434,7 +434,7 @@ SET_TESTS_PROPERTIES(tooltip PROPERTIES ENVIRONMENT
     "QT_QPA_PLATFORM=offscreen;LC_ALL=C.UTF-8;HOME=${TOOLTIP_TEST_HOME};XDG_CONFIG_HOME=${TOOLTIP_TEST_HOME}/.config;CFFIXED_USER_HOME=${TOOLTIP_TEST_HOME}")
 
 # Each of these runs the whole main window against a private home.
-FOREACH(t closewindow langswitch linkwizard endpage pausewizard transfersmenu resetdefaults actionpage mainwindow)
+FOREACH(t closewindow langswitch linkwizard endpage pausewizard transfersmenu resetdefaults actionpage mainwindow windowstate)
     ADD_EXECUTABLE(${t}_test tests/${t}_test.cpp ${APP_FORMS_HEADERS})
     TARGET_LINK_LIBRARIES(${t}_test ${HTTRAQT_OBJECT_LIBS} Qt6::Widgets Qt6::Network Httrack::httrack keepawake)
     IF(HTTRAQT_LOGIN_BROWSER_BUILT)
@@ -445,6 +445,10 @@ FOREACH(t closewindow langswitch linkwizard endpage pausewizard transfersmenu re
     SET_TESTS_PROPERTIES(${t} PROPERTIES TIMEOUT 120 ENVIRONMENT
         "QT_QPA_PLATFORM=offscreen;HOME=${home};XDG_CONFIG_HOME=${home}/.config;CFFIXED_USER_HOME=${home}")
 ENDFOREACH()
+# A screen wider than the window's minimum, so that the saved size is not clamped.
+SET(home ${CMAKE_CURRENT_BINARY_DIR}/windowstate-home)
+SET_TESTS_PROPERTIES(windowstate PROPERTIES WORKING_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}/tests ENVIRONMENT
+    "QT_QPA_PLATFORM=offscreen:configfile=screen768.json;HOME=${home};XDG_CONFIG_HOME=${home}/.config;CFFIXED_USER_HOME=${home}")
 ADD_TEST(NAME mainwindow_start COMMAND mainwindow_test start)
 SET(home ${CMAKE_CURRENT_BINARY_DIR}/mainwindow_start-home)
 SET_TESTS_PROPERTIES(mainwindow_start PROPERTIES TIMEOUT 120 ENVIRONMENT

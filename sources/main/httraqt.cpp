@@ -562,6 +562,7 @@ HTTraQt::HTTraQt(QWidget* parent, Qt::WindowFlags flags)
 
     // A log-off or shutdown stops the mirror, so that the engine marks it as interrupted.
     connect(qApp, &QGuiApplication::commitDataRequest, this, [this](QSessionManager &) {
+        writeGUISettings(); // the session may end the program without a close event
         if (mirrorStoppable(global_opt, termine != 0, soft_term_requested != 0)) {
             onStopAll();
         }
@@ -1479,8 +1480,7 @@ void HTTraQt::getOptions()
 void HTTraQt::writeGUISettings(void)
 {
     QSettings s(QSettings::UserScope, "KarboSoft", "HTTraQt");
-    s.setValue("pos", pos());
-    s.setValue("size", size());
+    s.setValue("geometry", saveGeometry());
     s.setValue("WorkDir", currentWorkDir);
     s.setValue("LANGUAGE", currentLang);
     s.setValue("LASTPROJ", currentProject);
@@ -1525,10 +1525,16 @@ void HTTraQt::readGUISettings()
     QDir().mkpath(QFileInfo(s.fileName()).absolutePath());
     prepareSettingsFile(s.fileName());
 #endif
-    QPoint pos = s.value("pos", QPoint(200, 200)).toPoint();
-    QSize size = s.value("size", QSize(840, 640)).toSize();
-    resize(size);
-    move(pos);
+    if (s.contains("geometry")) {
+        restoreGeometry(s.value("geometry").toByteArray());
+    } else if (s.contains("size")) { // saved by older versions
+        resize(s.value("size").toSize());
+        move(s.value("pos", QPoint(200, 200)).toPoint());
+    } else {
+        // Like WinHTTrack, the first run opens maximized, and un-maximizing still gives a usable size.
+        resize(840, 640);
+        setWindowState(windowState() | Qt::WindowMaximized);
+    }
 
     currentLang = s.value("LANGUAGE").toString();
     currentProject = s.value("LASTPROJ").toString();
