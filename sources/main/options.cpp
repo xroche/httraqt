@@ -127,6 +127,10 @@ void  cOptions::SetProfile(const QString &variName, const QString &val)
 
 QVariant cOptions::GetProfile(const QString &variName)
 {
+    if (profileReads != nullptr) {
+        *profileReads << variName;
+    }
+
     if (variName.length() < 1) {
         return -1;
     }
@@ -137,6 +141,10 @@ QVariant cOptions::GetProfile(const QString &variName)
 
 void cOptions::GetProfile(const QString &variName, double &val)
 {
+    if (profileReads != nullptr) {
+        *profileReads << variName;
+    }
+
     bool ok = false;
 
     // A value read from a profile may be a string.
@@ -151,6 +159,10 @@ void cOptions::GetProfile(const QString &variName, double &val)
 
 void cOptions::GetProfile(const QString &variName, int &val)
 {
+    if (profileReads != nullptr) {
+        *profileReads << variName;
+    }
+
     bool ok = false;
 
     val = prOptions.value(variName).toInt(&ok);
@@ -163,6 +175,10 @@ void cOptions::GetProfile(const QString &variName, int &val)
 
 void cOptions::GetProfile(const QString &variName, QString &val)
 {
+    if (profileReads != nullptr) {
+        *profileReads << variName;
+    }
+
     if (variName.length() < 1) {
         return;
     }
@@ -503,6 +519,17 @@ QStringList cOptions::liveOptionArgs()
 }
 
 
+QStringList cOptions::liveOptionKeys()
+{
+    QStringList keys;
+    profileReads = &keys;
+    liveOptionArgs();
+    profileReads = nullptr;
+    keys.removeDuplicates();
+    return keys;
+}
+
+
 LiveReport cOptions::applyLiveOptions(httrackp *g_opt)
 {
     return sendChangedOptions(liveApplied, liveOptionArgs(), [g_opt](const QString & arg) {
@@ -566,7 +593,7 @@ QStringList cOptions::engineArguments(int num)
     static const QRegularExpression structure("^-N[0-9]*$");
 
     for (int i = 0; i < argc; i++) {
-        const QString w = QString::fromUtf8(argv[i]);
+        const QString w = exactUtf8(argv[i]);
 
         if (action == '/' && w.startsWith("--cache=")) { // Continue trusts the cache
             args << "-C1";
