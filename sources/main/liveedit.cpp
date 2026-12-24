@@ -8,7 +8,6 @@
 
 #include "includes/options.h"
 
-#ifdef HTTRACK_VERSION_NUMBER
 // Returns the words hts_winprofile_argv() makes of a profile whose only key is WildCardFilters=BOX.
 static std::optional<QStringList> winprofileWords(const QString &box)
 {
@@ -51,7 +50,6 @@ std::optional<QStringList> scanRulesOf(const QString &box)
 
     return rules;
 }
-#endif
 
 
 bool setLiveScanRules(httrackp *opt, const QStringList &rules)
@@ -74,7 +72,6 @@ bool setLiveScanRules(httrackp *opt, const QStringList &rules)
 
 bool sendChangedRules(httrackp *opt, const QString &before, const QString &after)
 {
-#ifdef HTTRACK_VERSION_NUMBER
     const std::optional<QStringList> rules = scanRulesOf(after);
 
     if (!rules) {
@@ -82,14 +79,9 @@ bool sendChangedRules(httrackp *opt, const QString &before, const QString &after
     }
 
     return rules == scanRulesOf(before) || setLiveScanRules(opt, *rules); // hts_setfilters() replaces every rule
-#else
-    (void) opt, (void) before, (void) after; // the rules apply from the next run
-    return true;
-#endif
 }
 
 
-#ifdef HTTRACK_VERSION_NUMBER
 LiveReport sendChangedOptions(QStringList &applied, const QStringList &after,
                               const std::function<hts_live_result(const QString &)> &set)
 {
@@ -124,4 +116,3 @@ LiveReport sendChangedOptions(QStringList &applied, const QStringList &after,
 
     return report;
 }
-#endif

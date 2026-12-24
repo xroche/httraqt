@@ -43,8 +43,6 @@ static void testFillStatsRow()
     expect(row.name == longName.left(16) + "..." + longName.right(16), "a long name keeps its first and last 16 characters");
 }
 
-#ifdef HTTRACK_VERSION_NUMBER
-
 static hts_transfer transfer(int slot, hts_transfer_state state, bool current = false, int statuscode = 0)
 {
     hts_transfer t;
@@ -154,16 +152,12 @@ static void testTransferDisplayOrder()
     expect(same, "rows of one rank keep the engine order");
 }
 
-#endif
-
 int main()
 {
     testFillStatsRow();
-#ifdef HTTRACK_VERSION_NUMBER
     testTransferStatus();
     testTransferDisplayOrder();
     testTransferDetails();
-#endif
 
     TransferDetails d;
     d.host = "h";
@@ -175,10 +169,9 @@ int main()
 
     t_StatsBuffer row;
     row.id = 7;
-    row.url_sav = "/tmp/a.html";
     expect(transferKey(row) == "7", "the engine id finds a transfer");
     row.id = 0;
-    expect(transferKey(row) == "/tmp/a.html", "httrack 3.52.0 has only the saved name");
+    expect(transferKey(row).isEmpty(), "an empty row has no key");
 
     if (failures == 0) {
         std::printf("transferrow: all tests passed\n");

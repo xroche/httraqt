@@ -84,19 +84,15 @@ class cOptions
 
         /// Returns the engine command line for the action index @p num, or "" without a URL.
         QString cmdArgumentsOptions(int num);
-#ifdef HTTRACK_VERSION_NUMBER
         /// Returns the engine arguments for the Action combo index @p num, and sets maxProgressRows.
         /// Returns none without a URL, or if the engine cannot read the profile.
         QStringList engineArguments(int num);
-#endif
         /// Returns the Accept-Language sent when the profile has none: the UI language, then English.
         QString uiAcceptLanguage() const;
         /// Applies the live options to @p opt. Returns those that did not apply as asked.
         LiveReport applyLiveOptions(httrackp *opt);
-#ifdef HTTRACK_VERSION_NUMBER
         /// Returns the profile's live options as hts_set_live_option() arguments.
         QStringList liveOptionArgs();
-#endif
 
     public:
         static QMap<QString, QVariant> prOptions;
