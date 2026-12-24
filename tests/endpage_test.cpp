@@ -200,8 +200,18 @@ int main(int argc, char **argv)
     expect(text->text().startsWith(cTranslator::translate(_MIRROR_FAILED)), "the failed mirror shows the failed text");
     expect(text->text().contains("WARC"), "the failed mirror quotes the engine's reason");
 
-    end->showEndState(MirrorEnd::Complete, "stale");
-    expect(!text->text().contains("stale"), "a complete mirror quotes no reason");
+    const QString failedText = cTranslator::translate(_MIRROR_FAILED);
+    end->showEndState(MirrorEnd::Failed, "<b>x</b>");
+    expect(text->text() == failedText + "\n\n\"<b>x</b>\"", "a failed mirror does not quote its reason once, verbatim");
+    expect(text->textFormat() == Qt::PlainText, "the end text is not shown as plain text");
+
+    end->showEndState(MirrorEnd::Failed);
+    expect(text->text() == failedText, "a failed mirror with no reason does not show the bare failed text");
+
+    for (MirrorEnd state : {MirrorEnd::Complete, MirrorEnd::Capped, MirrorEnd::Stopped, MirrorEnd::RolledBack}) {
+        end->showEndState(state, "stale");
+        expect(!text->text().contains("stale"), "a mirror that did not fail quotes a reason");
+    }
 
     if (failures == 0) {
         std::printf("endpage: all checks passed\n");

@@ -127,7 +127,11 @@ int main()
     expect(runMirror(url, dir.filePath("capped"), "-E1", crawlSlowly) == MirrorEnd::Capped, "a mirror that hit its time limit does not read as capped");
 
     expect(runMirror(url, dir.filePath("gaveup"), "-#L3", NULL, &error) == MirrorEnd::Failed, "a mirror that hit its link limit does not read as failed");
-    expect(!error.isEmpty() && !error.endsWith('\n'), "a failed mirror has no trimmed error message");
+    expect(!error.isEmpty(), "a mirror that hit its link limit has no error message");
+
+    // The engine ends this message with a newline.
+    expect(runMirror(url, dir.filePath("bogus"), "--bogus", NULL, &error) == MirrorEnd::Failed, "a mirror with an unknown option does not read as failed");
+    expect(error.contains("bogus") && !error.endsWith('\n'), "an unknown option gives no trimmed error message naming it");
 
     // An update that gets nothing restores the previous mirror.
     QDir(site).removeRecursively();
