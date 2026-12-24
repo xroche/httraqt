@@ -502,19 +502,36 @@ jobs:
   gate:
     name: ci gate
     if: always()
-    needs: [build, macos, windows]
+    # macOS is read from the API, so a PR need not wait for a runner that may never come.
+    needs: [build, windows]
     runs-on: ubuntu-24.04
+    timeout-minutes: 240
+    permissions:
+      actions: read
     steps:
-      - name: Fail unless every leg succeeded, or macOS got no runner
+      - name: Fail unless Linux and Windows passed, and macOS passed or (on a PR) never ran
         env:
           NEEDS: ${{ toJSON(needs) }}
+          GH_TOKEN: ${{ github.token }}
+          JOBS_URL: repos/${{ github.repository }}/actions/runs/${{ github.run_id }}/attempts/${{ github.run_attempt }}/jobs
+          IS_PR: ${{ github.event_name == 'pull_request' }}
         run: |
           set -euo pipefail
-          # A macOS job GitHub never gave a runner ends as "abandoned", which a failure never does.
-          if [ "$(jq -r .macos.result <<<"$NEEDS")" = abandoned ]; then
-            echo "::warning::No macOS runner was free, so macOS went untested."
-          fi
-          bad=$(jq -r 'to_entries[] | select(.value.result != "success")
-            | select(.key != "macos" or .value.result != "abandoned")
-            | "\(.key): \(.value.result)"' <<<"$NEEDS")
+          bad=$(jq -r 'to_entries[] | select(.value.result != "success") | "\(.key): \(.value.result)"' <<<"$NEEDS")
           test -z "$bad" || { echo "$bad"; exit 1; }
+          # Wait while macOS runs. On a PR, a queued job passes, because no runner may come.
+          while :; do
+            mac=$(gh api "$JOBS_URL" --paginate --jq '.jobs[] | select(.name | startswith("build (macOS")) | "\(.status) \(.conclusion)"')
+            echo "macOS: $mac"
+            case "$mac" in
+              "completed success") exit 0 ;;
+              "completed failure" | "completed timed_out" | "") exit 1 ;;
+              completed\ * | queued\ * | waiting\ * | pending\ *)
+                if [ "$IS_PR" = true ]; then
+                  echo "::warning::macOS did not run ($mac), so it went untested."
+                  exit 0
+                fi
+                [ "${mac%% *}" != completed ] || exit 1 ;;
+            esac
+            sleep 30
+          done
