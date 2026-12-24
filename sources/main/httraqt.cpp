@@ -952,12 +952,14 @@ void HTTraQt::createActions()
     connect(browseAct, SIGNAL(triggered()), this, SLOT(browseSites()));
 
     loadDefOptAct->setShortcut(QKeySequence(Qt::CTRL | Qt::Key_L)); // WinHTTrack's accelerators
+    loadDefOptAct->setStatusTip(translate(_LOADDEF));
+    connect(loadDefOptAct, SIGNAL(triggered()), this, SLOT(loadDefaultOptions()));
+
+    // As in WinHTTrack, F6 and Shift+F6 both go to the other pane, because there are two.
     QAction *paneAct = new QAction(this);
     paneAct->setShortcuts({QKeySequence(Qt::Key_F6), QKeySequence(Qt::SHIFT | Qt::Key_F6)});
     addAction(paneAct);
     connect(paneAct, &QAction::triggered, this, &HTTraQt::switchPane);
-    loadDefOptAct->setStatusTip(translate(_LOADDEF));
-    connect(loadDefOptAct, SIGNAL(triggered()), this, SLOT(loadDefaultOptions()));
 
     saveOptAct->setStatusTip(translate(_SAVEDEF));
     connect(saveOptAct, SIGNAL(triggered()), this, SLOT(saveDefaultOptions()));
