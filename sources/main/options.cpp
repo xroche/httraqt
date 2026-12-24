@@ -26,7 +26,6 @@
 #include <climits>
 #include <cfloat>
 #include <cmath>
-#include <cstring>
 
 #include <htsstrings.h>
 #include "includes/options.h"
@@ -644,7 +643,7 @@ bool cOptions::userStructureDropped()
     int build;
     GetProfile("Build", build);
 
-    if (build != 14) { // the last row of the Build combo
+    if (build != userStructureRow) {
         return false;
     }
 
@@ -653,8 +652,8 @@ bool cOptions::userStructureDropped()
     char **argv = hts_winprofile_argv(text.constData(), text.size(), &argc);
     bool dropped = argv != nullptr;
 
-    for (int i = 0; dropped && i < argc; i++) {
-        dropped = strcmp(argv[i], "-N") != 0;
+    for (int i = 0; dropped && i + 1 < argc; i++) {
+        dropped = qstrcmp(argv[i], "-N") != 0 || argv[i + 1][0] == '\0'; // "(none)" gives an empty format
     }
 
     hts_winprofile_argv_free(argv);

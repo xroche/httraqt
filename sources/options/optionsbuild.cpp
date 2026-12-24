@@ -50,8 +50,7 @@ optionsBuild::optionsBuild(QWidget* parent, Qt::WindowFlags fl)
     buildForm::label1036->setToolTip(this->parent->translate(_NOT_PURGE_TIP));
 
     connect(buildForm::label1209, SIGNAL(clicked()), this, SLOT(callBuildStringDialog()));
-    connect(buildForm::label1045, &QComboBox::currentIndexChanged, this, &optionsBuild::structureChanged);
-    connect(buildForm::label1045, &QComboBox::activated, this, &optionsBuild::structurePicked);
+    connect(buildForm::label1045, &QComboBox::activated, this, &optionsBuild::confirmUserStructure);
 }
 
 
@@ -95,6 +94,7 @@ void optionsBuild::initTextPoints()
 void optionsBuild::loadBuildString()
 {
     buildString = parent->GetProfile("BuildString").toString();
+    shownStructure = buildForm::label1045->currentIndex();
 }
 
 
@@ -104,20 +104,15 @@ void optionsBuild::saveBuildString()
 }
 
 
-void optionsBuild::structureChanged(int row)
+void optionsBuild::confirmUserStructure(int row)
 {
-    if (row != buildForm::label1045->count() - 1) {
-        keptStructure = row;
-    }
-}
-
-
-void optionsBuild::structurePicked(int row)
-{
-    if (row == buildForm::label1045->count() - 1
+    if (row == cOptions::userStructureRow && shownStructure != row
             && MessageBox::exec(this, parent->translate(_QUEST), parent->translate(_USERDEF_CONFIRM), QMessageBox::Question) != QMessageBox::Yes) {
-        buildForm::label1045->setCurrentIndex(keptStructure);
+        buildForm::label1045->setCurrentIndex(shownStructure);
+        return;
     }
+
+    shownStructure = row;
 }
 
 
@@ -132,7 +127,8 @@ void optionsBuild::callBuildStringDialog()
     buildString = dialog.text();
 
     if (MessageBox::exec(this, parent->translate(_QUEST), parent->translate(_USERDEF_SELECT), QMessageBox::Question) == QMessageBox::Yes) {
-        buildForm::label1045->setCurrentIndex(buildForm::label1045->count() - 1);
+        buildForm::label1045->setCurrentIndex(cOptions::userStructureRow);
+        shownStructure = cOptions::userStructureRow;
         MessageBox::exec(this, parent->translate(_INFO), parent->translate(_USERDEF_CHECK), QMessageBox::Information);
     }
 }

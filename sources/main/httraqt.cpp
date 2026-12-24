@@ -1811,8 +1811,9 @@ void HTTraQt::activatePage(int pageNum)
                 return;
             }
 
-            if (userStructureDropped()) {
-                MessageBox::exec(this, translate(_WARNING), translate(_USERDEF_DROPPED), QMessageBox::Warning);
+            if (userStructureDropped()
+                    && MessageBox::exec(this, translate(_QUEST), translate(_USERDEF_DROPPED) + "\n\n" + translate(_START_ANYWAY), QMessageBox::Question) != QMessageBox::Yes) {
+                return;
             }
 
             // The one save before a launch: nothing is copied into the project, and no engine runs, without it.

@@ -24,14 +24,11 @@
 #include "../../main/includes/httraqt.h"
 #include "ui_BuildStringDialog.h"
 
-class HTTraQt;
-
-
 class BuildStringDialog: public QDialog, public Ui::BuildStringDialog, public cTranslator
 {
         Q_OBJECT
     public:
-        /// Opens on @p text. The caller reads text() after OK and saves it, so Cancel keeps nothing.
+        /// Opens on @p text. Cancel discards the edit.
         BuildStringDialog(QWidget *parent, const QString &text);
         void initTextPoints();
         /// Returns the build string as typed.

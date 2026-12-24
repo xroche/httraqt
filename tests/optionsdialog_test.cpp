@@ -659,82 +659,130 @@ static void limitAndPortFields(HTTraQt *app)
 // Do the Build page's user-defined structure prompts and its Cancel act as in WinHTTrack?
 static void userStructure(HTTraQt *app)
 {
-    const int userdef = 14;
-    QStringList texts;
-    QTimer answer;
-    bool yes = false;
-    QString typed;
-    QObject::connect(&answer, &QTimer::timeout, [&] {
+    const int userRow = cOptions::userStructureRow;
+    const int otherRow = 5;
+    QStringList asked; // the text of each message box, in order
+    QString opened;    // the text the build-string dialog opened on
+    QString typed;     // the text then typed into it
+    bool answerYes = false;
+    QTimer answerer;
+    QObject::connect(&answerer, &QTimer::timeout, [&] {
         QWidget *w = QApplication::activeModalWidget();
 
         if (QMessageBox *box = qobject_cast<QMessageBox *>(w)) {
-            texts << box->text();
+            asked << box->text();
             QAbstractButton *no = box->button(QMessageBox::No);
-            (yes || no == nullptr ? box->button(QMessageBox::Yes) : no)->click();
+            (answerYes || no == nullptr ? box->button(QMessageBox::Yes) : no)->click();
         } else if (w != nullptr && w->objectName() == "BuildStringDialog") {
-            w->findChild<QLineEdit *>("lineEdit")->setText(typed);
+            QLineEdit *edit = w->findChild<QLineEdit *>("lineEdit");
+            opened = edit->text();
+            edit->setText(typed);
             w->findChild<QPushButton *>("okButton")->click();
         }
     });
-    answer.start(20);
+    answerer.start(20);
+    const auto saved = [] {
+        return cOptions::prOptions["BuildString"].toString();
+    };
+    const auto pick = [](QComboBox *box, int row) { // as a click in the list
+        box->setCurrentIndex(row);
+        Q_EMIT box->activated(row);
+    };
 
     app->initOptions();
     cOptions::prOptions["BuildString"] = QString("%h/old");
     {
         OptionsDialog d(app);
-        QComboBox *build = d.findChild<QComboBox *>("label1045");
-        build->setCurrentIndex(3);
-        typed = "%h/new";
-        d.findChild<QPushButton *>("label1209")->click();
-        expect(texts == QStringList{cTranslator::translate(_USERDEF_SELECT)}, "OK on the build string asks to select it", texts.join(" | "));
-        expect(build->currentIndex() == 3, "No keeps the structure", QString::number(build->currentIndex()));
-        expect(cOptions::prOptions["BuildString"].toString() == "%h/old", "the build string waits for OK", cOptions::prOptions["BuildString"].toString());
-        d.findChild<QPushButton *>("buttonCancel")->click();
-    }
-    expect(cOptions::prOptions["BuildString"].toString() == "%h/old", "Cancel keeps the old build string", cOptions::prOptions["BuildString"].toString());
-
-    texts.clear();
-    yes = true;
-    {
-        OptionsDialog d(app);
-        QComboBox *build = d.findChild<QComboBox *>("label1045");
-        d.findChild<QPushButton *>("label1209")->click();
-        expect(texts == QStringList({cTranslator::translate(_USERDEF_SELECT), cTranslator::translate(_USERDEF_CHECK)}), "Yes selects it and warns", texts.join(" | "));
-        expect(build->currentIndex() == userdef, "Yes selects the user-defined structure", QString::number(build->currentIndex()));
         d.findChild<QPushButton *>("buttonOk")->click();
     }
-    expect(cOptions::prOptions["BuildString"].toString() == "%h/new" && cOptions::prOptions["Build"].toInt() == userdef, "OK saves the build string and the structure",
-           cOptions::prOptions["BuildString"].toString() + " " + cOptions::prOptions["Build"].toString());
-
-    app->initOptions();
-    for (const bool sure : {false, true}) {
-        texts.clear();
-        yes = sure;
+    expect(saved() == "%h/old", "OK alone keeps the build string", saved());
+    {
         OptionsDialog d(app);
         QComboBox *build = d.findChild<QComboBox *>("label1045");
-        build->setCurrentIndex(5);
-        build->setCurrentIndex(userdef);
-        Q_EMIT build->activated(userdef);
-        const QString what = sure ? "Yes" : "No";
-        expect(texts == QStringList{cTranslator::translate(_USERDEF_CONFIRM)}, what + ": picking the last row asks", texts.join(" | "));
-        expect(build->currentIndex() == (sure ? userdef : 5), what + " on the last row", QString::number(build->currentIndex()));
+        pick(build, otherRow);
+        typed = "%h/new";
+        d.findChild<QPushButton *>("label1209")->click();
+        expect(opened == "%h/old", "the build-string dialog opens on the saved string", opened);
+        expect(asked == QStringList{cTranslator::translate(_USERDEF_SELECT)}, "OK on the build string asks to select it", asked.join(" | "));
+        expect(build->currentIndex() == otherRow, "No keeps the structure", QString::number(build->currentIndex()));
+        expect(saved() == "%h/old", "the build string waits for OK", saved());
+        d.findChild<QPushButton *>("buttonCancel")->click();
     }
-    answer.stop();
-
+    expect(saved() == "%h/old", "Cancel keeps the old build string", saved());
     {
-        BuildStringDialog d(app, "%h/kept");
-        QLabel *heading = d.findChild<QLabel *>("optionsLabel");
-        expect(heading && heading->text() == cTranslator::translate(_BUILD_OPTIONS), "the build-string dialog has its Options heading");
-        expect(d.okButton->text() == cTranslator::translate(_OK) && d.pushButton->text() == cTranslator::translate(_CANCEL), "its buttons are translated",
-               d.okButton->text() + " " + d.pushButton->text());
-        expect(d.text() == "%h/kept", "it opens on the page's build string", d.text());
+        OptionsDialog d(app);
+        d.findChild<QPushButton *>("label1209")->click();
+        d.findChild<QPushButton *>("buttonOk")->click();
+    }
+    expect(saved() == "%h/new", "No, then OK, saves the typed string", saved());
+
+    asked.clear();
+    answerYes = true;
+    typed = "%h/yes";
+    {
+        OptionsDialog d(app);
+        QComboBox *build = d.findChild<QComboBox *>("label1045");
+        d.findChild<QPushButton *>("label1209")->click();
+        expect(asked == QStringList({cTranslator::translate(_USERDEF_SELECT), cTranslator::translate(_USERDEF_CHECK)}), "Yes selects it and warns", asked.join(" | "));
+        expect(build->currentIndex() == userRow, "Yes selects the user-defined structure", QString::number(build->currentIndex()));
+        asked.clear();
+        pick(build, userRow);
+        expect(asked.isEmpty(), "picking the shown row does not ask again", asked.join(" | "));
+        d.findChild<QPushButton *>("buttonOk")->click();
+    }
+    expect(saved() == "%h/yes" && cOptions::prOptions["Build"].toInt() == userRow, "OK saves the build string and the structure",
+           saved() + " " + cOptions::prOptions["Build"].toString());
+
+    for (const bool sure : {false, true}) {
+        app->initOptions();
+        asked.clear();
+        answerYes = sure;
+        OptionsDialog d(app);
+        QComboBox *build = d.findChild<QComboBox *>("label1045");
+        pick(build, otherRow);
+        expect(asked.isEmpty(), "picking another row does not ask", asked.join(" | "));
+        pick(build, userRow);
+        const QString what = sure ? "Yes" : "No";
+        expect(asked == QStringList{cTranslator::translate(_USERDEF_CONFIRM)}, what + ": picking the last row asks", asked.join(" | "));
+        expect(build->currentIndex() == (sure ? userRow : otherRow), what + " on the last row", QString::number(build->currentIndex()));
     }
 
+    asked.clear();
+    answerYes = false;
+    cOptions::prOptions["Build"] = userRow;
+    {
+        OptionsDialog d(app);
+        QComboBox *build = d.findChild<QComboBox *>("label1045");
+        pick(build, userRow);
+        expect(asked.isEmpty() && build->currentIndex() == userRow, "picking the loaded user-defined row again keeps it", asked.join(" | "));
+    }
+
+    QTemporaryDir dir;
+    QFile catalog(dir.filePath("Test.txt"));
+    expect(catalog.open(QIODevice::WriteOnly) && catalog.write("LANGUAGE_NAME\r\nTest\r\nOptions\r\nOptionen\r\nOk\r\nJa\r\nCancel\r\nAbbrechen\r\n") > 0, "write a catalog");
+    catalog.close();
+    cTranslator tr;
+    tr.loadTranslation(catalog.fileName());
+    {
+        BuildStringDialog d(app, QString());
+        const QString texts = d.findChild<QLabel *>("optionsLabel")->text() + " " + d.okButton->text() + " " + d.pushButton->text();
+        expect(texts == "Optionen Ja Abbrechen", "the build-string dialog is translated", texts);
+    }
+    tr.loadTranslation(QString()); // back to English
+}
+
+
+// Does userStructureDropped() say when the engine refuses the user-defined structure?
+static void userStructureDroppedRows(HTTraQt *app)
+{
     const struct {
         int build;
         const char *text;
         bool dropped;
-    } rows[] = {{userdef, "-x", true}, {userdef, "", true}, {userdef, "%h%p/%n.%t", false}, {userdef, "-abc", false}, {3, "-x", false}};
+    } rows[] = {{cOptions::userStructureRow, "-x", true}, {cOptions::userStructureRow, "", true}, {cOptions::userStructureRow, "(none)", true}, {cOptions::userStructureRow, "%h%p/%n.%t", false},
+        {cOptions::userStructureRow, "-abc", false}, {3, "-x", false}
+    };
+
     for (const auto &r : rows) {
         app->initOptions();
         cOptions::prOptions["Build"] = r.build;
@@ -742,7 +790,6 @@ static void userStructure(HTTraQt *app)
         expect(app->userStructureDropped() == r.dropped, QString("structure %1 with [%2]").arg(r.build).arg(r.text), r.dropped ? "should be dropped" : "should be used");
     }
 }
-
 
 // Does the Connections box take a count typed key by key, and refuse anything else?
 static void connectionsField(HTTraQt *app)
@@ -972,6 +1019,7 @@ int main(int argc, char *argv[])
     connectionsField(app);
     mimePresets(app);
     userStructure(app);
+    userStructureDroppedRows(app);
     livePages(app);
 
     // Never delete app: its destructor asks "really quit?" in a modal box.
