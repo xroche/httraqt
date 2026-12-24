@@ -320,6 +320,7 @@ int main(int argc, char **argv)
             {url + " " + bom + "-V x -O y", {"-O", "y"}, 0, _LAUNCH_URL_DANGEROUS, bom + "-V"}, // the check sees the engine's words
             {url + " -V a -V b -V c -V d -V e -V f", {"-V", "a", "-V", "b", "-V", "c", "-V", "d", "-V", "e", "-V", "f"}, 0},
             {url + " --no-such-option", {"--no-such-option"}, 0, _LAUNCH_URL_REFUSED},
+            {url + " -V " + QString(1100, 'x'), {QString(1000, 'x') + " (100 more characters not shown)"}, 0, _LAUNCH_URL_REFUSED},
         };
         plain = url + "\n+*.png -*.gif\n+127.0.0.1/* -X0 -c2";
         started = {url, "+*.png", "-*.gif", "+127.0.0.1/*", "-X0", "-c2"};

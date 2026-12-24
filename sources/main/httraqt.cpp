@@ -1723,7 +1723,7 @@ void HTTraQt::activatePage(int pageNum)
             // an address word the engine refuses aborts the mirror, so name it while the box can be edited
             QString url;
             GetProfile("CurrentUrl", url);
-            const QString word = refusedLaunchWord(url);
+            const QString word = refusedLaunchWord(url, translate(_LAUNCH_WORD_CUT));
 
             if (!word.isEmpty()) {
                 MessageBox::exec(this, translate(_ERR), translate(_LAUNCH_URL_REFUSED).arg(wrappableWord(word)), QMessageBox::Critical);
@@ -1731,7 +1731,7 @@ void HTTraQt::activatePage(int pageNum)
             }
 
             // the box may come from a project made elsewhere
-            const QStringList dangerous = dangerousLaunchWords(url);
+            const QStringList dangerous = dangerousLaunchWords(url, translate(_LAUNCH_WORD_CUT));
 
             if (!dangerous.isEmpty()) {
                 MessageBox::exec(this, translate(_ERR), translate(_LAUNCH_URL_DANGEROUS).arg(launchWordList(dangerous, translate(_AND_MORE))),

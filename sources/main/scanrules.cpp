@@ -225,16 +225,6 @@ QString addRules(const QString &box, const QStringList &rules)
 }
 
 
-QString maskedLogin(const QString &word)
-{
-    static const QString unreserved = "[A-Za-z0-9._~-]+";
-    static const QRegularExpression login("^([A-Za-z]+://" + unreserved + ":)" + unreserved + "(@[^@]*)$");
-    const QRegularExpressionMatch m = login.match(word);
-
-    return m.hasMatch() ? m.captured(1) + "***" + m.captured(2) : word;
-}
-
-
 // Should a message box show code point u as <U+XXXX>, because it is invisible or looks like a space?
 static bool isInvisible(char32_t u)
 {
@@ -260,11 +250,13 @@ static bool isInvisible(char32_t u)
 }
 
 
-QString shownLaunchWord(const QString &w)
+QString shownLaunchWord(const QString &w, const QString &notShown)
 {
     QString shown;
+    int count = 0;
+    int i = 0;
 
-    for (int i = 0; i < w.size(); i++) {
+    for (; i < w.size() && count < 1000; i++, count++) {
         char32_t u = w[i].unicode();
 
         if (w[i].isHighSurrogate() && i + 1 < w.size() && w[i + 1].isLowSurrogate()) {
@@ -282,22 +274,11 @@ QString shownLaunchWord(const QString &w)
         }
     }
 
-    if (shown.size() <= 80) {
-        return shown;
+    if (i < w.size()) {
+        shown += " " + notShown.arg(QStringView(w).mid(i).toUcs4().size());
     }
 
-    // keep both ends readable, and never split a surrogate pair
-    int left = 40, right = 37;
-
-    if (shown[left - 1].isHighSurrogate()) {
-        left--;
-    }
-
-    if (shown[shown.size() - right].isLowSurrogate()) {
-        right--;
-    }
-
-    return shown.left(left) + "..." + shown.right(right);
+    return shown;
 }
 
 
@@ -344,11 +325,11 @@ static QList<QByteArray> launchedWords(const QString &field)
 }
 
 
-QString refusedLaunchWord(const QString &field)
+QString refusedLaunchWord(const QString &field, const QString &notShown)
 {
     for (const QByteArray &w : launchedWords(field)) {
         if (hts_check_option(w.constData()) != HTS_LIVE_OK) {
-            return shownLaunchWord(exactUtf8(w.constData()));
+            return shownLaunchWord(exactUtf8(w.constData()), notShown);
         }
     }
 
@@ -356,7 +337,7 @@ QString refusedLaunchWord(const QString &field)
 }
 
 
-QStringList dangerousLaunchWords(const QString &field)
+QStringList dangerousLaunchWords(const QString &field, const QString &notShown)
 {
     const QList<QByteArray> words = launchedWords(field);
     QList<const char *> ptrs;
@@ -375,16 +356,12 @@ QStringList dangerousLaunchWords(const QString &field)
 
     for (int i = 0; i < words.size(); i++) {
         if (marks[i]) {
-            const QString w = exactUtf8(words[i].constData());
-            const bool optionValue = i > 0 && words[i - 1].startsWith('-');
-
-            // an option value is always shown whole
-            shown << shownLaunchWord(optionValue ? w : maskedLogin(w));
+            shown << shownLaunchWord(exactUtf8(words[i].constData()), notShown);
         }
     }
 
     // defensive: refuse a flagged box even if no word is marked
-    return shown.isEmpty() ? QStringList(shownLaunchWord(field)) : shown;
+    return shown.isEmpty() ? QStringList(shownLaunchWord(field, notShown)) : shown;
 }
 
 

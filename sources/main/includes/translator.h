@@ -403,6 +403,7 @@ enum TR_CONSTS {
     _LIVE_RULES_BAD,
     _END_NOTICE,
     _SYSTEM_PROXY,
+    _LAUNCH_WORD_CUT,
     _ENG_TEXT_END // the empty end marker
 };
 

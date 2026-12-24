@@ -402,6 +402,7 @@ QString cTranslator::engText[] = {
     "This scan rule cannot be used. A rule starts with + or -, then a pattern, and holds one short line.",
     "Sound and notice when a mirror ends",
     "Use the system proxy: %1",
+    "(%1 more characters not shown)",
     ""
 };
 static_assert(std::size(cTranslator::engText) == _ENG_TEXT_END + 1, "one English text per id, plus the empty end marker");
