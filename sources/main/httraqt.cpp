@@ -48,6 +48,7 @@
 #include "includes/httraqt.h"
 #include "includes/options.h"
 #include "includes/scanrules.h"
+#include "includes/attention.h"
 #include "includes/wini.h"
 
 #include "ui_mainForm.h"
@@ -89,7 +90,7 @@ static const QSettings::Format WIniFormat = QSettings:: registerFormat ("ini", r
 using namespace std;
 
 
-int MessageBox::exec(void* p, const QString &title, const QString &text, int ticon)
+int MessageBox::exec(void* p, const QString &title, const QString &text, int ticon, QWidget *flash)
 {
     int ret;
     QMessageBox* msgBox = NULL;
@@ -108,7 +109,7 @@ int MessageBox::exec(void* p, const QString &title, const QString &text, int tic
         msgBox->button(QMessageBox::Yes)->setText(translate(_OK));
     }
 
-    ret = msgBox->exec();
+    ret = flash != nullptr ? execWithAttention(*msgBox, flash) : msgBox->exec();
 
     delete msgBox;
 
@@ -259,7 +260,7 @@ void HTTraQt::nextRelogin()
                   bundle.constData(), loginSafeUrl(request.open).toUtf8().constData());
 
     const int ans = MessageBox::exec(this, translate(_QUEST),
-                                     translate(_RELOGIN_ASK) + "\n\n" + loginSafeUrl(request.open), QMessageBox::Question);
+                                     translate(_RELOGIN_ASK) + "\n\n" + loginSafeUrl(request.open), QMessageBox::Question, this);
 
     // A stop or the end of the mirror while the question was open has dropped this login wall.
     if (generation != reloginGeneration) {

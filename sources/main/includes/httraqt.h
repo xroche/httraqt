@@ -140,7 +140,8 @@ typedef struct {
 class MessageBox: public cTranslator
 {
     public:
-        static int exec(void* p, const QString &title, const QString &text, int ticon);
+        /// A non-null @p flash window flashes until the user activates it.
+        static int exec(void* p, const QString &title, const QString &text, int ticon, QWidget *flash = nullptr);
 };
 
 

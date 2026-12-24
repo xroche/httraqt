@@ -24,6 +24,7 @@
 #include "includes/transferrow.h"
 #include "includes/LinkDialog.h"
 #include "includes/enginepause.h"
+#include "includes/attention.h"
 
 #include <time.h>
 #include <vector>
@@ -68,7 +69,7 @@ const char* __cdecl wrapper_query2(t_hts_callbackarg* carg, httrackp *opt, const
     int ans = QMessageBox::No;
 
     QMetaObject::invokeMethod(mainWidget, [&q, &ans]() {
-        ans = MessageBox::exec(NULL, cTranslator::translate(_QUEST), q, QMessageBox::Question);
+        ans = MessageBox::exec(NULL, cTranslator::translate(_QUEST), q, QMessageBox::Question, mainWidget);
     }, Qt::BlockingQueuedConnection);
 
     return ans == QMessageBox::Yes ? "Y" : "N";
@@ -90,7 +91,7 @@ const char* __cdecl wrapper_query3(t_hts_callbackarg* carg, httrackp *opt, const
         }
 
         LinkDialog d(q, scopes, mainWidget);
-        d.exec();
+        execWithAttention(d, mainWidget);
         ans = d.answer();
     }, Qt::BlockingQueuedConnection);
 
