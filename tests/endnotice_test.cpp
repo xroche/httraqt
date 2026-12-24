@@ -9,6 +9,7 @@
 #include <QAction>
 #include <QApplication>
 #include <QSettings>
+#include <QStandardPaths>
 #include "httraqt.h"
 
 namespace
@@ -23,6 +24,7 @@ namespace
 
 int main(int argc, char **argv)
 {
+    QStandardPaths::setTestModeEnabled(true); // a run outside ctest must not touch the real settings
     QApplication qapp(argc, argv);
     const bool savedOn = argc > 1 && std::strcmp(argv[1], "on") == 0;
 
