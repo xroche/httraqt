@@ -159,6 +159,17 @@ IF(HTTRAQT_LOGIN_BROWSER_BUILT)
     LIST(APPEND APP_HEADERS_MOC ${BROWSERLOGIN_MOC})
 ENDIF()
 
+IF(WIN32)
+    ADD_LIBRARY(keepawake STATIC sources/main/keepawake_win.cpp)
+ELSEIF(APPLE)
+    ADD_LIBRARY(keepawake STATIC sources/main/keepawake_mac.cpp)
+    TARGET_LINK_LIBRARIES(keepawake PUBLIC "-framework IOKit" "-framework CoreFoundation")
+ELSE()
+    FIND_PACKAGE(Qt6 REQUIRED COMPONENTS DBus)
+    ADD_LIBRARY(keepawake STATIC sources/main/keepawake_linux.cpp)
+    TARGET_LINK_LIBRARIES(keepawake PUBLIC Qt6::DBus)
+ENDIF()
+
 ADD_EXECUTABLE(${CMAKE_PROJECT_NAME}
     ${APP_SOURCES} 
     ${MAIN_SOURCES}
@@ -215,7 +226,7 @@ IF(APPLE)
 ENDIF()
 
 
-TARGET_LINK_LIBRARIES(${CMAKE_PROJECT_NAME} ${Qt6Widgets_LIBRARIES} Qt6::Network Httrack::httrack)
+TARGET_LINK_LIBRARIES(${CMAKE_PROJECT_NAME} ${Qt6Widgets_LIBRARIES} Qt6::Network Httrack::httrack keepawake)
 
 IF(HTTRAQT_LOGIN_BROWSER_BUILT)
     TARGET_LINK_LIBRARIES(${CMAKE_PROJECT_NAME} Qt6::WebEngineWidgets)
@@ -346,12 +357,30 @@ ADD_EXECUTABLE(liveedit_test tests/liveedit_test.cpp ${CMAKE_CURRENT_SOURCE_DIR}
 TARGET_LINK_LIBRARIES(liveedit_test Qt6::Widgets Httrack::httrack)
 ADD_TEST(NAME liveedit COMMAND liveedit_test)
 
+ADD_EXECUTABLE(keepawake_test tests/keepawake_test.cpp)
+TARGET_LINK_LIBRARIES(keepawake_test keepawake Qt6::Core)
+ADD_TEST(NAME keepawake COMMAND keepawake_test)
+SET_TESTS_PROPERTIES(keepawake PROPERTIES SKIP_RETURN_CODE 77)
+IF(UNIX AND NOT APPLE)
+    FIND_PROGRAM(DBUS_RUN_SESSION dbus-run-session)
+
+    IF(DBUS_RUN_SESSION)
+        FOREACH(desktop gnome pm)
+            ADD_TEST(NAME keepawake_${desktop} COMMAND ${DBUS_RUN_SESSION} -- $<TARGET_FILE:keepawake_test> ${desktop})
+            # A dead system bus makes logind fail, so the PowerManagement fallback runs.
+            SET_TESTS_PROPERTIES(keepawake_${desktop} PROPERTIES ENVIRONMENT "DBUS_SYSTEM_BUS_ADDRESS=unix:path=/nonexistent")
+        ENDFOREACH()
+    ELSE()
+        MESSAGE(STATUS "dbus-run-session not found: the keepawake_gnome and keepawake_pm tests are off")
+    ENDIF()
+ENDIF()
+
 # The options dialog needs the main window, so this test builds the whole app.
 SET(DIALOG_TEST_SOURCES ${MAIN_SOURCES})
 LIST(REMOVE_ITEM DIALOG_TEST_SOURCES ${CMAKE_CURRENT_SOURCE_DIR}/sources/main/main.cpp)
 ADD_EXECUTABLE(optionsdialog_test tests/optionsdialog_test.cpp ${DIALOG_TEST_SOURCES} ${OPT_SOURCES}
     ${APP_HEADERS_MOC} ${APP_FORMS_HEADERS} ${APP_RESOURCES_RCC})
-TARGET_LINK_LIBRARIES(optionsdialog_test Qt6::Widgets Qt6::Network Httrack::httrack)
+TARGET_LINK_LIBRARIES(optionsdialog_test Qt6::Widgets Qt6::Network Httrack::httrack keepawake)
 IF(HTTRAQT_LOGIN_BROWSER_BUILT)
     TARGET_LINK_LIBRARIES(optionsdialog_test Qt6::WebEngineWidgets)
 ENDIF()
@@ -360,11 +389,22 @@ SET(DIALOG_TEST_HOME ${CMAKE_CURRENT_BINARY_DIR}/optionsdialog-home)
 SET_TESTS_PROPERTIES(optionsdialog PROPERTIES ENVIRONMENT
     "QT_QPA_PLATFORM=offscreen;LC_ALL=C.UTF-8;HOME=${DIALOG_TEST_HOME};XDG_CONFIG_HOME=${DIALOG_TEST_HOME}/.config;CFFIXED_USER_HOME=${DIALOG_TEST_HOME}")
 
+ADD_EXECUTABLE(tooltip_test tests/tooltip_test.cpp ${DIALOG_TEST_SOURCES} ${OPT_SOURCES}
+    ${APP_HEADERS_MOC} ${APP_FORMS_HEADERS} ${APP_RESOURCES_RCC})
+TARGET_LINK_LIBRARIES(tooltip_test Qt6::Widgets Qt6::Network Httrack::httrack keepawake)
+IF(HTTRAQT_LOGIN_BROWSER_BUILT)
+    TARGET_LINK_LIBRARIES(tooltip_test Qt6::WebEngineWidgets)
+ENDIF()
+ADD_TEST(NAME tooltip COMMAND tooltip_test)
+SET(TOOLTIP_TEST_HOME ${CMAKE_CURRENT_BINARY_DIR}/tooltip-home)
+SET_TESTS_PROPERTIES(tooltip PROPERTIES ENVIRONMENT
+    "QT_QPA_PLATFORM=offscreen;LC_ALL=C.UTF-8;HOME=${TOOLTIP_TEST_HOME};XDG_CONFIG_HOME=${TOOLTIP_TEST_HOME}/.config;CFFIXED_USER_HOME=${TOOLTIP_TEST_HOME}")
+
 # Each of these runs the whole main window against a private home.
 FOREACH(t closewindow linkwizard endpage pausewizard transfersmenu resetdefaults)
     ADD_EXECUTABLE(${t}_test tests/${t}_test.cpp ${DIALOG_TEST_SOURCES} ${OPT_SOURCES}
         ${APP_HEADERS_MOC} ${APP_FORMS_HEADERS} ${APP_RESOURCES_RCC})
-    TARGET_LINK_LIBRARIES(${t}_test Qt6::Widgets Qt6::Network Httrack::httrack)
+    TARGET_LINK_LIBRARIES(${t}_test Qt6::Widgets Qt6::Network Httrack::httrack keepawake)
     IF(HTTRAQT_LOGIN_BROWSER_BUILT)
         TARGET_LINK_LIBRARIES(${t}_test Qt6::WebEngineWidgets)
     ENDIF()
@@ -377,7 +417,7 @@ ENDFOREACH()
 IF(NOT WIN32)
     ADD_EXECUTABLE(savefail_test tests/savefail_test.cpp ${DIALOG_TEST_SOURCES} ${OPT_SOURCES}
         ${APP_HEADERS_MOC} ${APP_FORMS_HEADERS} ${APP_RESOURCES_RCC})
-    TARGET_LINK_LIBRARIES(savefail_test Qt6::Widgets Qt6::Network Httrack::httrack)
+    TARGET_LINK_LIBRARIES(savefail_test Qt6::Widgets Qt6::Network Httrack::httrack keepawake)
     IF(HTTRAQT_LOGIN_BROWSER_BUILT)
         TARGET_LINK_LIBRARIES(savefail_test Qt6::WebEngineWidgets)
     ENDIF()
@@ -389,7 +429,7 @@ ENDIF()
 
 ADD_EXECUTABLE(fontsize_test tests/fontsize_test.cpp ${DIALOG_TEST_SOURCES} ${OPT_SOURCES}
     ${APP_HEADERS_MOC} ${APP_FORMS_HEADERS} ${APP_RESOURCES_RCC})
-TARGET_LINK_LIBRARIES(fontsize_test Qt6::Widgets Qt6::Network Httrack::httrack)
+TARGET_LINK_LIBRARIES(fontsize_test Qt6::Widgets Qt6::Network Httrack::httrack keepawake)
 IF(HTTRAQT_LOGIN_BROWSER_BUILT)
     TARGET_LINK_LIBRARIES(fontsize_test Qt6::WebEngineWidgets)
 ENDIF()
@@ -421,7 +461,7 @@ ENDIF()
 
 ADD_EXECUTABLE(endnotice_test tests/endnotice_test.cpp ${DIALOG_TEST_SOURCES} ${OPT_SOURCES}
     ${APP_HEADERS_MOC} ${APP_FORMS_HEADERS} ${APP_RESOURCES_RCC})
-TARGET_LINK_LIBRARIES(endnotice_test Qt6::Widgets Qt6::Network Httrack::httrack)
+TARGET_LINK_LIBRARIES(endnotice_test Qt6::Widgets Qt6::Network Httrack::httrack keepawake)
 IF(HTTRAQT_LOGIN_BROWSER_BUILT)
     TARGET_LINK_LIBRARIES(endnotice_test Qt6::WebEngineWidgets)
 ENDIF()
@@ -438,7 +478,7 @@ ADD_CUSTOM_TARGET(httraqt_generated DEPENDS ${APP_HEADERS_MOC} ${APP_FORMS_HEADE
     ${ACCEPTDIALOG_MOC} ${TRANSFERDIALOG_MOC} ${LOGDIALOG_MOC} ${LINKDIALOG_MOC})
 SET(HTTRAQT_GENERATED_USERS ${CMAKE_PROJECT_NAME} translator_test acceptdialog_test transferrow_test
     transferdialog_test logdialog_test linkdialog_test optionsdialog_test closewindow_test linkwizard_test endpage_test pausewizard_test
-    transfersmenu_test endnotice_test fontsize_test resetdefaults_test)
+    transfersmenu_test endnotice_test fontsize_test resetdefaults_test tooltip_test)
 IF(HTTRAQT_LOGIN_BROWSER_BUILT)
     LIST(APPEND HTTRAQT_GENERATED_USERS loginbrowser_test)
 ENDIF()
@@ -452,7 +492,7 @@ OPTION(HTTRAQT_SCREENSHOTS "Build httraqt-shots, which captures the documentatio
 IF(HTTRAQT_SCREENSHOTS)
     ADD_EXECUTABLE(httraqt-shots EXCLUDE_FROM_ALL tools/screenshots/shoot.cpp ${DIALOG_TEST_SOURCES} ${OPT_SOURCES}
         ${APP_HEADERS_MOC} ${APP_FORMS_HEADERS} ${APP_RESOURCES_RCC})
-    TARGET_LINK_LIBRARIES(httraqt-shots Qt6::Widgets Qt6::Network Httrack::httrack)
+    TARGET_LINK_LIBRARIES(httraqt-shots Qt6::Widgets Qt6::Network Httrack::httrack keepawake)
     ADD_DEPENDENCIES(httraqt-shots httraqt_generated)
 
     IF(HTTRAQT_LOGIN_BROWSER_BUILT)
