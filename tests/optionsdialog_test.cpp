@@ -25,6 +25,7 @@
 #include <QTextEdit>
 #include <QTreeView>
 #include <QUrl>
+#include <QValidator>
 #include "httraqt.h"
 #include "OptionsDialog.h"
 #include "NewProjTab.h"
@@ -290,10 +291,51 @@ static void projectCategory(HTTraQt *app)
     tab->selectProj("a");
     tab->editBasePath->setText(other.path()); // lists other/a, while the box still shows base/a's category
     app->activatePage(2); // Next
-    expect(saved(other, "a") == "Zed" && saved(other, "a", "Near") == "1" && combo->currentText() == "Zed",
+    expect(saved(other, "a") == "Zed" && saved(other, "a", "Near") == "0" && combo->currentText() == "Zed",
            "Next keeps a category the user did not change", saved(other, "a") + " / " + combo->currentText());
 
     app->currentProject = "";
+    app->activatePage(0); // the start page
+}
+
+// Does each typed name show that project's URL and category, or the new project label?
+static void projectNameInfo(HTTraQt *app)
+{
+    QTemporaryDir base;
+    writeProjects(app, base.path(), {{"a", "News"}, {"b", "Sport"}});
+    app->currentProject = "a";
+    app->initOptions();
+    app->SetProfile("Category", QString("News"));
+    app->SetProfile("CurrentUrl", QString("http://a.test/"));
+    app->writeSettings(false);
+    app->currentProject = "";
+    app->activatePage(1); // the project page
+    NewProjTab *tab = static_cast<NewProjTab *>(app->widgets[1]);
+    tab->editBasePath->setText(base.path());
+    tab->selectProj("b");
+
+    QLineEdit *name = tab->comboProjName->lineEdit();
+    const QString projName = cTranslator::translate(_PROJNAME);
+    type(name, "a");
+    expect(tab->label03->text() == "http://a.test/" && tab->comboProjCat->currentText() == "News" && tab->label01->text() == projName,
+           "a typed project name shows its URL and category", tab->label03->text());
+    QString url;
+    app->GetProfile("CurrentUrl", url);
+    expect(app->currentProject == "b" && url.isEmpty(), "typing does not load the project's options", app->currentProject + " " + url);
+
+    type(name, "new");
+    expect(tab->label03->text() == cTranslator::translate(_NEWPROJECT) && tab->label01->text() == cTranslator::translate(_NEWPROJNAME),
+           "a typed new name shows the new project label", tab->label03->text());
+    type(name, "a.");
+    expect(tab->label03->text() == "http://a.test/" && tab->label01->text() == projName, "\"a.\" shows project a, which Next opens",
+           tab->label03->text());
+
+    name->selectAll();
+    QKeyEvent erase(QEvent::KeyPress, Qt::Key_Backspace, Qt::NoModifier);
+    QCoreApplication::sendEvent(name, &erase);
+    expect(name->text().isEmpty() && tab->label03->text() == cTranslator::translate(_TYPENEWPROJ) && tab->label01->text() == projName,
+           "an emptied name asks for one", tab->label03->text());
+
     app->activatePage(0); // the start page
 }
 
@@ -396,7 +438,7 @@ static void systemProxyOffer(HTTraQt *app)
     QLineEdit *host = d.findChild<QLineEdit *>("editProxy");
     QLineEdit *port = d.findChild<QLineEdit *>("editPort");
     expect(offer != nullptr, "http_proxy is offered");
-    expect(host->text().isEmpty() && port->text() == cOptions::prOptions["Port"].toString(), "the offer fills nothing by itself", port->text());
+    expect(host->text().isEmpty() && port->text().isEmpty(), "the offer fills nothing by itself", port->text());
 
     QComboBox *type = d.findChild<QComboBox *>("comboProxyType");
     type->setCurrentIndex(1);
@@ -413,6 +455,12 @@ static void systemProxyOffer(HTTraQt *app)
     d.findChild<QPushButton *>("buttonOk")->click();
     expect(cOptions::prOptions["Proxy"].toString() == "u:p%40x@proxy.lan", "OK saves the proxy", cOptions::prOptions["Proxy"].toString());
     expect(cOptions::prOptions["Port"].toString() == "3128", "OK saves the port", cOptions::prOptions["Port"].toString());
+    {
+        OptionsDialog again(app);
+        again.findChild<QLineEdit *>("editPort")->clear();
+        again.getFromGUI();
+        expect(cOptions::prOptions["Port"].toInt() == -1, "an emptied port is unset", cOptions::prOptions["Port"].toString());
+    }
     qunsetenv("http_proxy");
 #endif
 }
@@ -453,6 +501,34 @@ static void mirrorEndsUnderWarning(HTTraQt *app)
     app->mth = nullptr;
     expect(boxes.size() == 2 && boxes.value(1).contains("-c99"), "both warnings show after the mirror ends", boxes.join(" | "));
     expect(!caps.isEmpty() && boxes.value(1).contains(caps), "the second warning gives the caps", caps);
+}
+
+
+// Does the Connections box take a count typed key by key, and refuse anything else?
+static void connectionsField(HTTraQt *app)
+{
+    app->initOptions();
+    OptionsDialog d(app);
+    d.show();
+    d.activateWindow();
+    QComboBox *conn = d.findChild<QComboBox *>("labelConn");
+    QLineEdit *edit = conn->lineEdit();
+    expect(edit != nullptr && conn->completer() == nullptr, "Connections is typed in, with no completion");
+
+    if (edit == nullptr) {
+        return;
+    }
+
+    for (const char *bad : {"0", "abc"}) {
+        QString s(bad);
+        int pos = s.size();
+        expect(edit->validator() && edit->validator()->validate(s, pos) == QValidator::Invalid, "Connections refuses", bad);
+    }
+
+    type(edit, "32");
+    expect(conn->currentText() == "32", "Connections takes 32", conn->currentText());
+    d.getFromGUI();
+    expect(cOptions::prOptions["Sockets"].toInt() == 32, "OK saves 32 connections", cOptions::prOptions["Sockets"].toString());
 }
 
 
@@ -562,6 +638,7 @@ int main(int argc, char *argv[])
     treeDoubleClick(app);
     browseProject(app);
     projectCategory(app);
+    projectNameInfo(app);
     projectNameCleaned(app);
     chosenCategory(app);
     winprofileFirst(app);
@@ -583,6 +660,7 @@ int main(int argc, char *argv[])
     mirrorEndsUnderWarning(app);
 
     systemProxyOffer(app);
+    connectionsField(app);
     mimePresets(app);
 
     // Never delete app: its destructor asks "really quit?" in a modal box.

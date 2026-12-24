@@ -157,7 +157,7 @@ void NewProjTab::rebuildDirList()
 
         if (!projectProfile(dir).isEmpty()) {
             currentsubdirs << tmpNm;
-            const QString found = HTTraQt::profileCategory(dir);
+            const QString found = HTTraQt::profileValue(dir, "Category");
 
             if (!found.isEmpty() && comboProjCat->findText(found) < 0) {
                 comboProjCat->addItem(found);
@@ -318,8 +318,25 @@ void NewProjTab::projectNameEdited(const QString &typed)
         edit->setCursorPosition(cursor);
     }
 
-    if (currentsubdirs.contains(name)) {
-        comboProjCat->setCurrentText(HTTraQt::profileCategory(parent->currentWorkDir + "/" + name));
+    showProjectInfo(name);
+}
+
+void NewProjTab::showProjectInfo(const QString &typed)
+{
+    const QString name = usableProjectName(parent->currentWorkDir, typed); // the project Next would open
+    const QString dir = parent->currentWorkDir + "/" + name;
+    const QString profile = projectProfile(dir);
+
+    if (name.isEmpty()) {
+        label03->setText(translate(_TYPENEWPROJ));
+        label01->setText(translate(_PROJNAME));
+    } else if (!profile.isEmpty() && QFileInfo(profile).size() > 0) {
+        label03->setText(HTTraQt::profileValue(dir, "CurrentUrl"));
+        comboProjCat->setCurrentText(HTTraQt::profileValue(dir, "Category"));
+        label01->setText(translate(_PROJNAME));
+    } else {
+        label03->setText(translate(_NEWPROJECT));
+        label01->setText(translate(_NEWPROJNAME));
     }
 }
 

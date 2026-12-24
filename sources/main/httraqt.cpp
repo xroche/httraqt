@@ -1308,11 +1308,12 @@ void HTTraQt::openTreeItem(const QModelIndex &index)
 }
 
 
-QString HTTraQt::profileCategory(const QString &dir)
+QString HTTraQt::profileValue(const QString &dir, const QString &key)
 {
-    QString category = QSettings(projectProfile(dir), WIniFormat).value("Category").toString();
-    profile_decode(category);
-    return category;
+    QString value = QSettings(projectProfile(dir), WIniFormat).value(key).toString();
+    profile_decode(value);
+    value.replace("\r\n", "\n"); // as loadOptions() does
+    return value;
 }
 
 
@@ -1697,18 +1698,14 @@ void HTTraQt::activatePage(int pageNum)
                 (static_cast<OptionsTab*>(widgets[2]))->updateLastAction();
                 getOptions();
             } else {
-                m_todo = 0;
-                (static_cast<OptionsTab*>(widgets[2]))->comboAction->setCurrentIndex(m_todo);
-                getOptions(); // a project not mirrored yet keeps its saved options
-                m_todo = 0;
-            }
+                QComboBox *action = (static_cast<OptionsTab*>(widgets[2]))->comboAction;
 
-            // wenn projekt existierte, einlesen von diversen settings und url liste.
-
-            if ((m_todo == LAST_ACTION) || (m_todo == LAST_ACTION - 1)) {
-                if (checkContinue(true) == false) {
-                    return;
+                // With no cache, only a continue action falls back to Download, as in WinHTTrack.
+                if (isContinueAction(action->currentIndex())) {
+                    action->setCurrentIndex(0);
                 }
+
+                getOptions(); // a project not mirrored yet keeps its saved options
             }
 
             currentTab = 2;
@@ -1726,15 +1723,19 @@ void HTTraQt::activatePage(int pageNum)
         }
 
         case 3: { // confirm tab with delay time
-            if (currentTab == 2) {   // prüfe, ob die parameter i.o. sind: aus OptionsTab
-                if ((static_cast<OptionsTab*>(widgets[2]))->testIt() == false) {    // die url liste muss vorhanden sein
+            if (currentTab == 2) {
+                if ((static_cast<OptionsTab*>(widgets[2]))->testIt() == false) {
                     MessageBox::exec(this, translate(_NOURL), translate(_URLNOTCOMP), QMessageBox::Critical);
 
                     return;
                 }
-            }
 
-            (static_cast<OptionsTab*>(widgets[2]))->updateLastAction();
+                const int action = (static_cast<OptionsTab*>(widgets[2]))->comboAction->currentIndex();
+
+                if (isContinueAction(action) && !checkContinue(true)) {
+                    return;
+                }
+            }
 
             QString url = (static_cast<OptionsTab*>(widgets[2]))->textEdit->toPlainText();
             SetProfile("CurrentUrl", url);
