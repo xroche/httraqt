@@ -18,6 +18,7 @@
  * License along with HTTraQt. If not, see  http://www.gnu.org/licenses    *
  ***************************************************************************/
 
+#include <algorithm>
 #include <QtGui>
 #include <QSettings>
 #include <QRadioButton>
@@ -113,9 +114,49 @@ OptionsDialog::OptionsDialog(QWidget* parent, Qt::WindowFlags fl)
 
     if (this->parent->global_opt != NULL) {
         pRulez->findChild<QLabel *>("labelExt")->setText(translate(_LIVE_RULES));
+        greyNonLivePages();
     }
 
     emit switchPages(0);
+}
+
+
+// Is @p w inside @p top? Unlike isAncestorOf(), this follows a combo box into its popup.
+static bool inside(const QWidget *w, const QWidget *top)
+{
+    for (; w != nullptr; w = w->parentWidget()) {
+        if (w == top) {
+            return true;
+        }
+    }
+
+    return false;
+}
+
+
+void OptionsDialog::greyNonLivePages()
+{
+    const QStringList liveKeys = this->parent->liveOptionKeys();
+    // The live rules path sends the Scan Rules box, which every input of its page edits.
+    QList<QWidget *> live = {pRulez};
+
+    for (const trWidgets &t : std::as_const(_tabTextInfos)) {
+        if (liveKeys.contains(t.idString)) {
+            live << t.wg;
+        }
+    }
+
+    for (QWidget *page : pages) {
+        for (QWidget *w : page->findChildren<QWidget *>()) {
+            const bool keep = std::any_of(live.cbegin(), live.cend(), [w](QWidget * l) {
+                return inside(w, l) || inside(l, w);
+            });
+
+            if (!keep) {
+                w->setEnabled(false);
+            }
+        }
+    }
 }
 
 
