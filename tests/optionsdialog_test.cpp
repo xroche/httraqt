@@ -432,6 +432,7 @@ static void limitAndPortFields(HTTraQt *app)
     d.findChild<QLineEdit *>("editProxy")->setText("proxy.lan");
     type(conn->lineEdit(), "0.5");
     Q_EMIT conn->lineEdit()->editingFinished();
+    expect(conn->findText("0.5") >= 0, "0.5 connections per second are taken", conn->currentText());
     type(links->lineEdit(), "6000000");
     Q_EMIT links->lineEdit()->editingFinished();
     expect(links->findText("6000000") >= 0, "6000000 links are taken", links->currentText());
@@ -445,7 +446,7 @@ static void limitAndPortFields(HTTraQt *app)
     expect(args.contains("-%c0.5") && args.contains("-#L6000000") && args.contains("proxy.lan:80"), "the engine gets them", args.join(' '));
 
     OptionsDialog again(app);
-    again.findChild<QLineEdit *>("editPort")->setText("99999"); // as a loaded profile or the system proxy can
+    again.findChild<QLineEdit *>("editPort")->setText("99999"); // A loaded profile or the system proxy can set it so.
     again.findChild<QPushButton *>("buttonOk")->click();
     args = app->engineArguments(0);
     expect(!args.join(' ').contains("99999"), "an out-of-range port stays out of the engine arguments", args.join(' '));

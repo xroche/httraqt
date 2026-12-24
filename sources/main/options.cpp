@@ -203,7 +203,7 @@ QString cOptions::uiAcceptLanguage() const
 // HTTraQt runs these at 0 with the engine default, so 0 is saved as unset.
 static const QStringList zeroIsUnset = {"MaxAll", "MaxRate", "MaxWait", "MaxTime", "MaxConn", "MaxLinks", "TimeOut", "Retry", "RateOut"};
 
-// The engine reads no exponent in a connection rate, and keeps it in a float.
+// The engine's profile reader reads no exponent, and the engine keeps the rate in a float.
 static QString connRate(double rate)
 {
     return QString::number(qMin(rate, (double) FLT_MAX), 'f', QLocale::FloatingPointShortest);
@@ -371,7 +371,7 @@ void cOptions::loadOptions(QSettings *s)
             const double bytes = s->value(iopt.key(), (*iopt).toDouble()).toDouble(&iOk);
 
             if (iOk == true && std::isfinite(bytes) && bytes >= 0) {
-                (*iopt) = iopt.key() == "MaxConn" ? bytes : bytes / 1048576.0; // a rate, not MB
+                (*iopt) = iopt.key() == "MaxConn" ? bytes : bytes / 1048576.0;
             } else {
                 (*iopt) = -1.0;
             }

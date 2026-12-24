@@ -107,7 +107,7 @@ void optionsLimits::editingFinished()
 
     disconnect (from, SIGNAL(editingFinished()), this, SLOT(editingFinished()));
 
-    if (from == limitsForm::comboMaxConn->lineEdit()) { // float, range: space, 0..FLT_MAX, as the engine's maxconn
+    if (from == limitsForm::comboMaxConn->lineEdit()) { // The engine keeps maxconn in a float.
         double tmp = t.toDouble(&valGood);
 
         if (valGood == true) {
@@ -162,7 +162,7 @@ void optionsLimits::editingFinished()
         }
     }
 
-    if (from == limitsForm::comboMaxLinks->lineEdit()) { // int, range: space, 0..INT_MAX, as the engine's maxlink
+    if (from == limitsForm::comboMaxLinks->lineEdit()) { // The engine's maxlink is an int.
         int tmp = t.toInt(&valGood);
 
         if (valGood == true) {

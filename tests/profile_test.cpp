@@ -452,6 +452,12 @@ static void testKeys(cOptions &o)
     load(o, "MaxConn=2\n");
     expectArg(o, "MaxConn=2", "-%c2 ");
     expect(save(o).contains("\nMaxConn=2\n"), "MaxConn=2 saved", "");
+    load(o, "MaxConn=0.0000001\n");
+    expectArg(o, "MaxConn=0.0000001", "-%c0.0000001 ");
+    const QString fltMax = "-%c340282346638528860000000000000000000000"; // FLT_MAX, as the engine reads no exponent
+    load(o, "MaxConn=1e39\n");
+    expectArg(o, "MaxConn=1e39", fltMax + " ");
+    expect(o.liveOptionArgs().contains(fltMax), "MaxConn=1e39 live", o.liveOptionArgs().join(' '));
     o.initOptions();
     expectInt(o, "CheckType", 1);
     expectInt(o, "NoQueryStrings", 0);
