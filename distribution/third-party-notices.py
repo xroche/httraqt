@@ -7,8 +7,8 @@ Each --notices file, such as the engine's own notices, is copied as it is.
 --qt-sbom reads the libraries Qt bundles from Qt's SPDX files, and
 fails when a module named by --qt-module has none. It reads both the JSON
 and the tag-value SPDX formats. --extra and --component add a component
-that ships no license file. License texts come from the SPDX
-license list.
+that ships no license file. License texts come from distribution/licenses,
+else from the SPDX license list.
 """
 import argparse
 import collections
@@ -16,9 +16,12 @@ import json
 import pathlib
 import re
 import sys
+import time
 import urllib.request
 
 SPDX_URL = "https://raw.githubusercontent.com/spdx/license-list-data/v3.29.0/text/"
+# Copies of SPDX_URL texts, so a package build needs no network.
+LICENSES_DIR = pathlib.Path(__file__).resolve().parent / "licenses"
 
 Entry = collections.namedtuple("Entry", "name version copyright license note")
 
@@ -118,11 +121,18 @@ def qt_attributions(sbom_dir, modules):
 def license_text(lid, refs):
     if lid in refs:
         return refs[lid]
-    try:
-        with urllib.request.urlopen(f"{SPDX_URL}{lid}.txt", timeout=60) as r:
-            return r.read().decode("utf-8").replace("\r\n", "\n")
-    except OSError as e:
-        sys.exit(f"cannot fetch the {lid} license text: {e}")
+    vendored = LICENSES_DIR / f"{lid}.txt"
+    if vendored.is_file():
+        return vendored.read_text(encoding="utf-8")
+    print(f"note: add {vendored} from {SPDX_URL}{lid}.txt", file=sys.stderr)
+    for delay in (5, 20, 60, None):
+        try:
+            with urllib.request.urlopen(f"{SPDX_URL}{lid}.txt", timeout=60) as r:
+                return r.read().decode("utf-8").replace("\r\n", "\n")
+        except OSError as e:
+            if delay is None:
+                sys.exit(f"cannot fetch the {lid} license text: {e}")
+            time.sleep(delay)
 
 
 def section(title):
