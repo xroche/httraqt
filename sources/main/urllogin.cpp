@@ -23,9 +23,14 @@ QString urlWithLogin(const QString &login, const QString &password, const QStrin
     }
 
     static const QRegularExpression scheme("^[A-Za-z][A-Za-z0-9+.-]*://");
-    const QRegularExpressionMatch m = scheme.match(address);
-    const int hostStart = m.hasMatch() ? m.capturedLength() : 0;
+    const QString trimmed = address.trimmed();
+    const QRegularExpressionMatch m = scheme.match(trimmed);
     const QString userInfo = escapeInUrl(login) + ":" + escapeInUrl(password) + "@";
 
-    return address.left(hostStart) + userInfo + address.mid(hostStart);
+    if (!m.hasMatch()) {
+        // Without a scheme, an escaped login such as "john%2edoe:" reads as an invalid scheme.
+        return "http://" + userInfo + trimmed;
+    }
+
+    return trimmed.left(m.capturedLength()) + userInfo + trimmed.mid(m.capturedLength());
 }
