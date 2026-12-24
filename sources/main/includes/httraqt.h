@@ -67,6 +67,12 @@ class QScrollArea;
 
 #define LAST_ACTION         6
 
+/// Is @p a "Continue interrupted download" or "Update existing download"?
+inline bool isContinueAction(int a)
+{
+    return a == LAST_ACTION || a == LAST_ACTION - 1;
+}
+
 /* Location */
 #define WHTT_LOCATION(a) WhttLocation=(a)
 

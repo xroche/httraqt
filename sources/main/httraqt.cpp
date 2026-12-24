@@ -1643,10 +1643,14 @@ void HTTraQt::activatePage(int pageNum)
                 (static_cast<OptionsTab*>(widgets[2]))->updateLastAction();
                 getOptions();
             } else {
-                m_todo = 0;
-                (static_cast<OptionsTab*>(widgets[2]))->comboAction->setCurrentIndex(m_todo);
+                QComboBox *action = (static_cast<OptionsTab*>(widgets[2]))->comboAction;
+
+                // With no cache, only a continue action falls back to Download, as in WinHTTrack.
+                if (isContinueAction(action->currentIndex())) {
+                    action->setCurrentIndex(0);
+                }
+
                 getOptions(); // a project not mirrored yet keeps its saved options
-                m_todo = 0;
             }
 
             currentTab = 2;
@@ -1664,8 +1668,8 @@ void HTTraQt::activatePage(int pageNum)
         }
 
         case 3: { // confirm tab with delay time
-            if (currentTab == 2) {   // prüfe, ob die parameter i.o. sind: aus OptionsTab
-                if ((static_cast<OptionsTab*>(widgets[2]))->testIt() == false) {    // die url liste muss vorhanden sein
+            if (currentTab == 2) {
+                if ((static_cast<OptionsTab*>(widgets[2]))->testIt() == false) {
                     MessageBox::exec(this, translate(_NOURL), translate(_URLNOTCOMP), QMessageBox::Critical);
 
                     return;
@@ -1673,7 +1677,7 @@ void HTTraQt::activatePage(int pageNum)
 
                 const int action = (static_cast<OptionsTab*>(widgets[2]))->comboAction->currentIndex();
 
-                if ((action == LAST_ACTION || action == LAST_ACTION - 1) && !checkContinue(true)) {
+                if (isContinueAction(action) && !checkContinue(true)) {
                     return;
                 }
             }

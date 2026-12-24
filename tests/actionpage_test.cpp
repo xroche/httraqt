@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Xavier Roche
 
-// The URL page's action combo: when it becomes Update, when Next refuses Continue, and its description.
+// The URL page's action combo: when it becomes Update, when Next refuses Continue, its description, and what keeps it.
 
 #include <cstdio>
 #include <cstdlib>
@@ -55,15 +55,16 @@ void makeProject(const QString &base, const QString &name, bool cache)
     }
 }
 
-// Opens the URL page of @p name with @p action, then goes to the confirm page.
-void openAndNext(const QString &base, const QString &name, int action)
+void openPage(const QString &base, const QString &name)
 {
     app->currentWorkDir = base;
     app->currentProject = name;
-    app->currentTab = Start;
-    combo()->setCurrentIndex(action);
     app->activatePage(Options);
     app->widgets[Options]->findChild<QTextEdit *>("textEdit")->setText("http://example.com/");
+}
+
+void next()
+{
     boxText.clear();
     app->activatePage(Confirm);
 }
@@ -74,7 +75,6 @@ int main(int argc, char **argv)
     QStandardPaths::setTestModeEnabled(true);
     QApplication qapp(argc, argv);
     app = new HTTraQt(0, Qt::Window);
-    app->show();
 
     QTimer clicker;
     QObject::connect(&clicker, &QTimer::timeout, [] {
@@ -91,17 +91,20 @@ int main(int argc, char **argv)
         makeProject(base, "cached", true);
         makeProject(base, "empty", false);
 
-        for (int action : {Questions, GetFiles, TestLinks}) {
-            openAndNext(base, "cached", action);
+        for (int action : {Questions, GetFiles, Sites, TestLinks}) {
+            combo()->setCurrentIndex(action);
+            openPage(base, "cached");
+            next();
 
-            if (combo()->currentIndex() != action) {
+            if (combo()->currentIndex() != action || app->currentTab != Confirm) {
                 fail("a cached project changed an action other than Download");
             }
         }
 
-        openAndNext(base, "cached", Download);
+        combo()->setCurrentIndex(Download);
+        openPage(base, "cached");
 
-        if (combo()->currentIndex() != Update || app->currentTab != Confirm) {
+        if (combo()->currentIndex() != Update) {
             fail("Download on a cached project did not become Update");
         }
 
@@ -109,21 +112,33 @@ int main(int argc, char **argv)
             fail("the description did not follow the action the program set");
         }
 
-        app->currentWorkDir = base;
-        app->currentProject = "empty";
-        app->currentTab = Start;
-        app->activatePage(Options);
-        combo()->setCurrentIndex(Continue);
-        app->widgets[Options]->findChild<QTextEdit *>("textEdit")->setText("http://example.com/");
-        boxText.clear();
-        app->activatePage(Confirm);
+        app->setLangGUI(); // what the Preferences > Language menu runs
 
-        if (app->currentTab != Options) {
-            fail("Next continued a project with no cache");
+        if (combo()->currentIndex() != Update) {
+            fail("a language switch changed the action");
         }
 
-        if (boxText != app->translate(_CANTFIND)) {
-            fail("no message said there is no cache");
+        for (int action : {Continue, Update}) {
+            openPage(base, "empty");
+            combo()->setCurrentIndex(action);
+            next();
+
+            if (app->currentTab != Options) {
+                fail("Next continued a project with no cache");
+            }
+
+            if (boxText != app->translate(_CANTFIND)) {
+                fail("no message said there is no cache");
+            }
+        }
+
+        openPage(base, "empty");
+        combo()->setCurrentIndex(GetFiles);
+        next();
+        openPage(base, "empty"); // Back from the confirm page
+
+        if (combo()->currentIndex() != GetFiles) {
+            fail("Back on a project with no cache changed the action");
         }
 
         std::printf("actionpage: all checks passed\n");

@@ -18,6 +18,7 @@
  * License along with HTTraQt. If not, see  http://www.gnu.org/licenses    *
  ***************************************************************************/
 
+#include <iterator>
 #include <QtGui>
 #include <QFileDialog>
 
@@ -144,13 +145,12 @@ void OptionsTab::updateLastAction()
     const int pos = comboAction->currentIndex();
 
     // Only "Download" or a continue action becomes Update/Continue, as in WinHTTrack.
-    if (pos != 0 && pos != LAST_ACTION && pos != LAST_ACTION - 1) {
+    if (pos != 0 && !isContinueAction(pos)) {
         return;
     }
 
     QString dirName = parent->currentWorkDir + "/" + parent->currentProject;
 
-    // A cache exists already.
     if (QFile::exists(dirName + "/hts-cache/new.zip") ||
             (QFile::exists(dirName + "/hts-cache/new.dat") && QFile::exists(dirName + "/hts-cache/new.ndx"))) {
         if (!QFile::exists(dirName + "/hts-cache/interrupted.lock") && !QFile::exists(dirName + "/hts-in_progress.lock")) {
@@ -180,10 +180,12 @@ void OptionsTab::translateTab()
     textEdit->setFixedHeight(textEdit->document()->size().height() + textEdit->contentsMargins().top() * 2);
 
 
+    const int action = comboAction->currentIndex();
     QString tlist = translate(comb01);
     QStringList lCombo = tlist.split("\n");
     comboAction->clear();
     comboAction->insertItems(0, lCombo);
+    comboAction->setCurrentIndex(qMax(action, 0)); // a language change keeps the action
 
     label05_2->setText(translate(_GETCLIPBOARD));
     label->setText(translate(_CAPTURL));
@@ -294,7 +296,7 @@ void OptionsTab::showHelp()
 {
     int pos = comboAction->currentIndex();
 
-    if (pos < 0) { // the combo is being refilled
+    if (pos < 0 || pos >= (int)std::size(hl01)) { // the combo is being refilled
         return;
     }
 
