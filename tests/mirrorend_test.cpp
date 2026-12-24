@@ -40,7 +40,9 @@ static int crawlSlowly(t_hts_callbackarg *, httrackp *, lien_back *, int, int, i
 }
 
 // Mirrors @p url into @p out with the extra argument @p extra, if any, and returns the verdict.
-static MirrorEnd runMirror(const std::string &url, const QString &out, const char *extra, t_hts_htmlcheck_loop loop)
+// @p error, if not NULL, receives the engine's reason.
+static MirrorEnd runMirror(const std::string &url, const QString &out, const char *extra, t_hts_htmlcheck_loop loop,
+                           QString *error = NULL)
 {
     httrackp *opt = hts_create_opt();
 
@@ -53,6 +55,11 @@ static MirrorEnd runMirror(const std::string &url, const QString &out, const cha
     (void) hts_main2(extra != NULL ? 8 : 7, (char **) argv, opt);
 
     const MirrorEnd end = readMirrorEnd(opt);
+
+    if (error != NULL) {
+        *error = readMirrorError(opt);
+    }
+
     hts_free_opt(opt);
     return end;
 }
@@ -106,7 +113,11 @@ int main()
     expect(readMirrorEnd(fresh) == MirrorEnd::Failed, "an opt that never ran a mirror does not read as failed");
     hts_free_opt(fresh);
 
-    expect(runMirror(url, dir.filePath("full"), NULL, NULL) == MirrorEnd::Complete, "a mirror that ran to the end does not read as complete");
+    expect(readMirrorError(NULL).isEmpty(), "a NULL opt has an error message");
+
+    QString error;
+    expect(runMirror(url, dir.filePath("full"), NULL, NULL, &error) == MirrorEnd::Complete, "a mirror that ran to the end does not read as complete");
+    expect(error.isEmpty(), "a complete mirror has an error message");
     expect(saved(dir.filePath("full"), "p19.html"), "the full mirror missed the last page");
 
     expect(runMirror(url, dir.filePath("stopped"), NULL, stopAfterTwoFiles) == MirrorEnd::Stopped, "a mirror stopped midway does not read as stopped");
@@ -115,7 +126,8 @@ int main()
 
     expect(runMirror(url, dir.filePath("capped"), "-E1", crawlSlowly) == MirrorEnd::Capped, "a mirror that hit its time limit does not read as capped");
 
-    expect(runMirror(url, dir.filePath("gaveup"), "-#L3", NULL) == MirrorEnd::Failed, "a mirror that hit its link limit does not read as failed");
+    expect(runMirror(url, dir.filePath("gaveup"), "-#L3", NULL, &error) == MirrorEnd::Failed, "a mirror that hit its link limit does not read as failed");
+    expect(!error.isEmpty() && !error.endsWith('\n'), "a failed mirror has no trimmed error message");
 
     // An update that gets nothing restores the previous mirror.
     QDir(site).removeRecursively();

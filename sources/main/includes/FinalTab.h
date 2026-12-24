@@ -38,7 +38,7 @@ class FinalTab: public QWidget, public Ui::FinalTab, public cTranslator
         FinalTab(QWidget *parent = 0, Qt::WindowFlags fl = Qt::WindowType::Widget);
     public slots:
         void translateTab(void);
-        void showEndState(MirrorEnd end);
+        void showEndState(MirrorEnd end, const QString &reason = QString());
     public:
         /// How did the last mirror end? Unset until one ends.
         std::optional<MirrorEnd> lastEnd() const
@@ -58,6 +58,7 @@ class FinalTab: public QWidget, public Ui::FinalTab, public cTranslator
         bool hadErrors() const;
         HTTraQt* parent;
         std::optional<MirrorEnd> endState; ///< unset until a mirror ends
+        QString endReason; ///< the engine's message for a failed mirror
 };
 
 #endif

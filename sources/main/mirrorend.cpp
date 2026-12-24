@@ -26,6 +26,12 @@ MirrorEnd readMirrorEnd(httrackp *opt)
 }
 
 
+QString readMirrorError(httrackp *opt)
+{
+    return opt != NULL ? QString::fromUtf8(hts_errmsg(opt)).trimmed() : QString();
+}
+
+
 int mirrorEndTextId(MirrorEnd end)
 {
     switch (end) {

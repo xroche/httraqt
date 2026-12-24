@@ -1,16 +1,19 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Xavier Roche
 
-// The end page's log button names and opens the error log when the mirror had errors.
+// The end page's log button names and opens the error log when the mirror had errors,
+// and a failed mirror quotes the engine's reason.
 
 #include <cstdio>
 #include <cstdlib>
+#include <functional>
 #include <QAbstractButton>
 #include <QApplication>
 #include <QComboBox>
 #include <QDir>
 #include <QElapsedTimer>
 #include <QFile>
+#include <QLabel>
 #include <QLineEdit>
 #include <QPushButton>
 #include <QStandardPaths>
@@ -19,6 +22,7 @@
 #include <QTemporaryDir>
 #include <QTextEdit>
 #include <QTimer>
+#include <QUrl>
 #include "httraqt.h"
 #include "buttonPanel.h"
 #include "FinalTab.h"
@@ -54,8 +58,8 @@ QString clickTitle(HTTraQt &app, QPushButton *button)
     return title;
 }
 
-// Runs a mirror of @p url, whose only page is missing, through the wizard until the end page shows.
-void mirrorMissingPage(HTTraQt &app, const QString &base, const QString &url)
+// Runs a mirror of @p url as project @p name through the wizard until the end page shows, calling @p beforeStart on the last page.
+void mirror(HTTraQt &app, const QString &base, const QString &name, const QString &url, const std::function<void()> &beforeStart = nullptr)
 {
     int step = 0;
     QElapsedTimer elapsed;
@@ -64,15 +68,19 @@ void mirrorMissingPage(HTTraQt &app, const QString &base, const QString &url)
     QObject::connect(&timer, &QTimer::timeout, [&] {
         if (elapsed.elapsed() > 60000) {
             std::printf("FAIL: the mirror did not reach the end page (step %d)\n", step);
+            std::fflush(stdout);
             std::_Exit(1);
         }
 
         if (step == 0) {
-            QTimer::singleShot(0, app.buttonsWidget->nextButton, &QAbstractButton::click);
-            step++;
+            if (app.currentTab == Start) {
+                step++;
+            }
+
+            QTimer::singleShot(0, app.buttonsWidget->nextButton, &QAbstractButton::click); // Next on the end page goes to Start
         } else if (step == 1 && app.currentTab == NewProject) {
             app.widgets[NewProject]->findChild<QLineEdit *>("editBasePath")->setText(base);
-            app.widgets[NewProject]->findChild<QComboBox *>("comboProjName")->setEditText("endpage");
+            app.widgets[NewProject]->findChild<QComboBox *>("comboProjName")->setEditText(name);
             QTimer::singleShot(0, app.buttonsWidget->nextButton, &QAbstractButton::click);
             step++;
         } else if (step == 2 && app.currentTab == Options) {
@@ -81,6 +89,10 @@ void mirrorMissingPage(HTTraQt &app, const QString &base, const QString &url)
             QTimer::singleShot(0, app.buttonsWidget->nextButton, &QAbstractButton::click);
             step++;
         } else if (step == 3 && app.currentTab == Confirm) {
+            if (beforeStart) {
+                beforeStart();
+            }
+
             QTimer::singleShot(0, app.buttonsWidget->nextButton, &QAbstractButton::click);
             step++;
         } else if (step == 4 && app.currentTab == Final) {
@@ -130,7 +142,7 @@ int main(int argc, char **argv)
             });
         }
     });
-    mirrorMissingPage(app, tmp.path(), QString("http://127.0.0.1:%1/").arg(server.serverPort()));
+    mirror(app, tmp.path(), "endpage", QString("http://127.0.0.1:%1/").arg(server.serverPort()));
     expect(app.SInfo.stat_errors > 0, "the engine counted the missing page");
     expect(button->text() == errLog, "a mirror whose page is missing says View error log");
 
@@ -144,6 +156,21 @@ int main(int argc, char **argv)
     end->showEndState(MirrorEnd::Complete);
     expect(button->text() == errLog, "a mirror with errors says View error log");
     expect(clickTitle(app, button) == errLog, "it opens the log window on hts-err.txt");
+
+    // A folder in the way of the WARC archive makes the engine fail the mirror and say why.
+    QLabel *text = end->findChild<QLabel *>("label1176");
+    write(tmp.path() + "/page.html", "<html>ok</html>");
+    mirror(app, tmp.path(), "failed", QUrl::fromLocalFile(tmp.path() + "/page.html").toString(), [&app, &tmp] {
+        app.SetProfile("Warc", 1);
+        app.SetProfile("WarcFile", QString("a.warc"));
+        QDir().mkpath(tmp.path() + "/failed/a.warc");
+    });
+    expect(end->lastEnd() == MirrorEnd::Failed, "a mirror that lost its WARC archive reads as failed");
+    expect(text->text().startsWith(cTranslator::translate(_MIRROR_FAILED)), "the failed mirror shows the failed text");
+    expect(text->text().contains("WARC"), "the failed mirror quotes the engine's reason");
+
+    end->showEndState(MirrorEnd::Complete, "stale");
+    expect(!text->text().contains("stale"), "a complete mirror quotes no reason");
 
     if (failures == 0) {
         std::printf("endpage: all checks passed\n");
