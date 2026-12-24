@@ -29,24 +29,22 @@ optionsMime::optionsMime(QWidget* parent, Qt::WindowFlags fl)
 
     this->parent = static_cast<OptionsDialog*>(parent);
 
-    QStringList htmlMime;
-    htmlMime << "" << "text/html" << "text/text" << "image/gif" << "image/jpeg" << "image/png" << "application/x-zip" << "application/x-tar.gz" << "application/x-rar" << "application/x-mp3" << "application/x-mov" << "application/octet-stream";
-
-    // File types are extensions, and MIME identities are types such as text/html.
-    QStringList listeMime;
-    listeMime << "" << "php" << "cgi" << "asp" << "php2" << "php3" << "php4" << "php5" << "jsp" << "pl" << "cfm" << "php,php3,asp" << "asp,exe" << "pl,cgi" << "php,php2,php3,php4,php5";
-
     ident << mimeForm::ident01 << mimeForm::ident02 << mimeForm::ident03 << mimeForm::ident04 << mimeForm::ident05 << mimeForm::ident06 << mimeForm::ident07 << mimeForm::ident08;
     mime << mimeForm::mime01 << mimeForm::mime02 << mimeForm::mime03 << mimeForm::mime04 << mimeForm::mime05 << mimeForm::mime06 << mimeForm::mime07 << mimeForm::mime08;
 
-    for (int i = 0; i < ident.size(); i++) {
-        ident[i]->insertItems(0, listeMime);
-        ident[i]->setToolTip(this->parent->translate(_FILE_TYPE_TIP));
-        //         connect(ident[i], SIGNAL(activated(int)), this, SLOT(onMIME()));
-    }
+    // WinHTTrack presets, after an empty entry so a saved empty row loads without adding one.
+    const QStringList extensions = {"", "php", "cgi", "asp", "php3", "php4", "php2", "jsp", "pl", "cfm", "php,php3,asp", "asp,exe", "pl,cgi", "php3,php,php4,php2,cgi,asp,jsp,pl,cfm"};
+    const QStringList mimeTypes = {"", "text/html", "text/text", "image/gif", "image/jpeg", "image/png", "application/x-zip", "application/x-tar.gz", "application/x-rar", "application/x-mp3", "application/x-mov", "application/octet-stream"};
 
-    for (int i = 0; i < mime.size(); i++) {
-        mime[i]->insertItems(0, htmlMime);
+    for (int i = 0; i < ident.size(); i++) {
+        ident[i]->setEditable(true);
+        ident[i]->insertItems(0, extensions);
+        mime[i]->setEditable(true);
+        mime[i]->insertItems(0, mimeTypes);
+        // WinHTTrack does not complete, and completion would turn a typed "js" into "jsp".
+        ident[i]->setCompleter(nullptr);
+        mime[i]->setCompleter(nullptr);
+        ident[i]->setToolTip(this->parent->translate(_FILE_TYPE_TIP));
         mime[i]->setToolTip(this->parent->translate(_MIME_TYPE_TIP));
     }
 
