@@ -906,6 +906,12 @@ void HTTraQt::processFinished(int exitCode, QProcess::ExitStatus exitStatus)
 
 void HTTraQt::createActions()
 {
+    QAction *stepHelpAct = new QAction(this);
+    stepHelpAct->setObjectName("stepHelpAct");
+    stepHelpAct->setShortcut(QKeySequence::HelpContents); // F1 opens the current step's help, as in WinHTTrack
+    connect(stepHelpAct, &QAction::triggered, buttonsWidget, &buttonPanel::onHelp);
+    addAction(stepHelpAct);
+
     //     newProjAct->setShortcut ( tr ( "Ctrl+N" ) );
     newProjAct->setStatusTip(translate(_OPENGUI));
     connect(newProjAct, SIGNAL(triggered()), this, SLOT(newProject()));

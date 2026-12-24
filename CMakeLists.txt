@@ -434,7 +434,7 @@ SET_TESTS_PROPERTIES(tooltip PROPERTIES ENVIRONMENT
     "QT_QPA_PLATFORM=offscreen;LC_ALL=C.UTF-8;HOME=${TOOLTIP_TEST_HOME};XDG_CONFIG_HOME=${TOOLTIP_TEST_HOME}/.config;CFFIXED_USER_HOME=${TOOLTIP_TEST_HOME}")
 
 # Each of these runs the whole main window against a private home.
-FOREACH(t closewindow langswitch linkwizard endpage pausewizard transfersmenu resetdefaults actionpage mainwindow)
+FOREACH(t closewindow langswitch linkwizard endpage pausewizard transfersmenu resetdefaults actionpage mainwindow f1help)
     ADD_EXECUTABLE(${t}_test tests/${t}_test.cpp ${APP_FORMS_HEADERS})
     TARGET_LINK_LIBRARIES(${t}_test ${HTTRAQT_OBJECT_LIBS} Qt6::Widgets Qt6::Network Httrack::httrack keepawake)
     IF(HTTRAQT_LOGIN_BROWSER_BUILT)
