@@ -1265,11 +1265,12 @@ void HTTraQt::openTreeItem(const QModelIndex &index)
 }
 
 
-QString HTTraQt::profileCategory(const QString &dir)
+QString HTTraQt::profileValue(const QString &dir, const QString &key)
 {
-    QString category = QSettings(projectProfile(dir), WIniFormat).value("Category").toString();
-    profile_decode(category);
-    return category;
+    QString value = QSettings(projectProfile(dir), WIniFormat).value(key).toString();
+    profile_decode(value);
+    value.replace("\r\n", "\n"); // as loadOptions() does
+    return value;
 }
 
 

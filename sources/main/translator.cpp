@@ -489,6 +489,7 @@ QString cTranslator::engText[] = {
     "Type your own User-Agent text instead of the one built from the lists above",
     "User-Agent header sent to the servers",
     "Use Multipath TCP when the system and the server support it",
+    "No 'index.html' file in %s!",
     ""
 };
 static_assert(std::size(cTranslator::engText) == _ENG_TEXT_END + 1, "one English text per id, plus the empty end marker");
