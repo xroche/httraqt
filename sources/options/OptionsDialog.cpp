@@ -98,6 +98,7 @@ OptionsDialog::OptionsDialog(QWidget* parent, Qt::WindowFlags fl)
     connect(buttonOk, SIGNAL(clicked()), this, SLOT(onOk()));
     connect(buttonCancel, SIGNAL(clicked()), this, SLOT(reject()));
     connect(pushDefault, SIGNAL(clicked()), this, SLOT(onSaveDefOptions()));
+    pushDefault->setToolTip(translate(_SAVE_DEFAULTS_TIP));
     connect(buttonHelp, SIGNAL(clicked()), this, SLOT(onHelp()));
 
     QWidget* p[] = {pLinks, pBuild, pRulez, pLimits, pProxy, pExperts, pMime, pFlow, pSpider, pBrowser, pLog};

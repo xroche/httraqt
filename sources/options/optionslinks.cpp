@@ -33,6 +33,10 @@ optionsLinks::optionsLinks(QWidget* parent, Qt::WindowFlags fl)
 
     initTextPoints();
 
+    linksForm::label1023->setToolTip(this->parent->translate(_PARSE_ALL_TIP));
+    linksForm::label1022->setToolTip(this->parent->translate(_GET_NHTML_TIP));
+    linksForm::label1021->setToolTip(this->parent->translate(_TEST_LINKS_TIP));
+    linksForm::label1024->setToolTip(this->parent->translate(_GET_HTML_FIRST_TIP));
     linksForm::checkKeepWww->setToolTip(this->parent->translate(_KEEP_WWW_TIP));
     linksForm::checkKeepSlashes->setToolTip(this->parent->translate(_KEEP_SLASHES_TIP));
     linksForm::checkKeepQueryOrder->setToolTip(this->parent->translate(_KEEP_QUERY_ORDER_TIP));
@@ -45,7 +49,7 @@ optionsLinks::~optionsLinks()
 void optionsLinks::initTextPoints()
 {
     *opts << trWidgets {
-        linksForm::label1023, _ALL_LINKS_MATCH, "ParseAll", CHECKBOX, 0
+        linksForm::label1023, _CATCH_ALL_URLS, "ParseAll", CHECKBOX, 0
     };
 
     *opts << trWidgets {
