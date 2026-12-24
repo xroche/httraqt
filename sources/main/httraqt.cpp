@@ -1733,6 +1733,16 @@ void HTTraQt::activatePage(int pageNum)
                 return;
             }
 
+            QString rules;
+            GetProfile("WildCardFilters", rules);
+            const QStringList dropped = droppedScanWords(rules);
+
+            if (!dropped.isEmpty()
+                    && MessageBox::exec(this, translate(_QUEST), translate(_RULES_DROPPED) + "\n    " + dropped.join("\n    ")
+                                        + "\n\n" + translate(_START_ANYWAY), QMessageBox::Question) != QMessageBox::Yes) {
+                return;
+            }
+
             // The one save before a launch: nothing is copied into the project, and no engine runs, without it.
             if (!writeSettings(false)) {
                 return;
@@ -2154,6 +2164,13 @@ void HTTraQt::gOptions(bool dialog)
         GetProfile("WildCardFilters", rules);
         const bool rulesSent = sendChangedRules(global_opt, rulesBefore, rules);
         QStringList report;
+
+        // only words this edit added, because the launch already named the others
+        const QStringList dropped = rulesSent ? newDroppedScanWords(rulesBefore, rules) : QStringList();
+
+        if (!dropped.isEmpty()) {
+            report << translate(_RULES_DROPPED) + "\n    " + dropped.join("\n    ");
+        }
 
         if (!live.refused.isEmpty()) {
             report << translate(_LIVE_REFUSED) + "\n    " + live.refused.join("\n    ");
