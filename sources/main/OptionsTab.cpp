@@ -341,12 +341,18 @@ void OptionsTab::onSetOptions()
 }
 
 
+QString OptionsTab::urlListFile() const
+{
+    return label1286->text().trimmed();
+}
+
+
 bool OptionsTab::testIt()
 {
     QString listOfUrls;
     QStringList urls;
     // A URL list file alone is enough to start.
-    bool found = !label1286->text().trimmed().isEmpty();
+    bool found = !urlListFile().isEmpty();
 
     listOfUrls = textEdit->toPlainText();
     urls = listOfUrls.split("\n");
@@ -367,7 +373,7 @@ bool OptionsTab::testIt()
         MessageBox::exec(this, translate(_ERR), translate(_WRONGURLS), QMessageBox::Warning);
     }
 
-    QString urlFile = label1286->text();
+    const QString urlFile = urlListFile();
 
     if (urlFile.length() > 0) {
         parent->SetProfile("CurrentURLList", urlFile);

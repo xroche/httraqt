@@ -10,11 +10,13 @@
 #include <QFileDialog>
 #include <QLineEdit>
 #include <QMessageBox>
+#include <QNetworkCookie>
 #include <QStandardPaths>
 #include <QTextEdit>
 #include <QTimer>
 #include "httraqt.h"
 #include "OptionsTab.h"
+#include "loginbundle.h"
 
 static int failures = 0;
 static QStringList boxes;
@@ -94,6 +96,24 @@ int main(int argc, char **argv)
     expect(args.count("-%L") == 1 && args.indexOf("-%L") + 1 < args.size() && args[args.indexOf("-%L") + 1] == list,
            "the engine gets the list file once");
     expect(!args.join(' ').contains("fromlist"), "the engine does not get the list's addresses as arguments");
+
+    QString stored;
+    app->GetProfile("CurrentURLList", stored);
+    expect(stored == list, "the list path is stored without its spaces");
+
+    // A held login for a host the list names is written, so the login reader opened the trimmed path.
+    QFile named(list);
+    expect(named.open(QIODevice::Append) && named.write("https://www.example.com/#httrack-bundle=example.com\n") > 0,
+           "list names a login");
+    named.close();
+    LoginBundle login;
+    login.name = "example.com";
+    login.url = "https://www.example.com/";
+    login.hosts = "www.example.com";
+    login.paste = loginCookiesText({});
+    app->holdLogin(login);
+    app->writeLoginBundles();
+    expect(QFile::exists(base + "/p/hts-bundles/example.com.hts"), "the login the list names is written");
 
     tab->label1286->clear();
     tab->textEdit->setPlainText("http://127.0.0.1:9/typed\n");
