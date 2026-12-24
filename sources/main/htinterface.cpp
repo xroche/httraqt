@@ -23,6 +23,7 @@
 #include "includes/ProgressTab.h"
 #include "includes/transferrow.h"
 #include "includes/LinkDialog.h"
+#include "includes/enginepause.h"
 
 #include <time.h>
 #include <vector>
@@ -94,6 +95,32 @@ const char* __cdecl wrapper_query3(t_hts_callbackarg* carg, httrackp *opt, const
     }, Qt::BlockingQueuedConnection);
 
     return ans.constData();
+}
+
+
+void __cdecl wrapper_pause(t_hts_callbackarg* carg, httrackp *opt, const char* lockfile)
+{
+    const QString lock = QString::fromUtf8(lockfile);
+
+    QMetaObject::invokeMethod(mainWidget, []() {
+        if (!mainWidget->soft_term_requested && !mainWidget->pauseOptAct->isChecked()) {
+            mainWidget->pauseOptAct->trigger();
+        }
+    }, Qt::BlockingQueuedConnection);
+
+    bool held = true;
+    waitEnginePause(lock, [&held]() {
+        return held = mainWidget->pauseHeld.load();
+    });
+
+    // Only a hand-deleted lock unticks Pause, because an untick or Add URL clears held.
+    if (held) {
+        QMetaObject::invokeMethod(mainWidget, []() {
+            if (!mainWidget->soft_term_requested && mainWidget->pauseOptAct->isChecked()) {
+                mainWidget->pauseOptAct->trigger();
+            }
+        });
+    }
 }
 
 
@@ -232,6 +259,7 @@ void httraq_main()
         CHAIN_FUNCTION(mainWidget->global_opt, end,  wrapper_end, NULL);
         CHAIN_FUNCTION(mainWidget->global_opt, query2, wrapper_query2, NULL);
         CHAIN_FUNCTION(mainWidget->global_opt, query3, wrapper_query3, NULL);
+        CHAIN_FUNCTION(mainWidget->global_opt, pause, wrapper_pause, NULL);
         CHAIN_FUNCTION(mainWidget->global_opt, loop,  wrapper_loop, NULL);
 #ifdef HTTRAQT_LOGIN_BROWSER_BUILT
 

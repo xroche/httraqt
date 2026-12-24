@@ -15,6 +15,7 @@
 #include <QLineEdit>
 #include <QMessageBox>
 #include <QSettings>
+#include <QStandardPaths>
 #include <QTimer>
 #include "httraqt.h"
 #include "buttonPanel.h"
@@ -55,6 +56,7 @@ static bool toldNotSaved(const QString &path)
 
 int main(int argc, char **argv)
 {
+    QStandardPaths::setTestModeEnabled(true); // a run outside ctest must not touch the real settings
     QApplication qapp(argc, argv);
     const QString base = QCoreApplication::applicationDirPath() + "/savefail-base";
     QDir(base).removeRecursively();

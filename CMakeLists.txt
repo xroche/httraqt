@@ -282,6 +282,10 @@ TARGET_LINK_LIBRARIES(stoprequest_test Httrack::httrack)
 ADD_TEST(NAME stoprequest COMMAND stoprequest_test)
 SET_TESTS_PROPERTIES(limitfield PROPERTIES ENVIRONMENT QT_QPA_PLATFORM=offscreen)
 
+ADD_EXECUTABLE(enginepause_test tests/enginepause_test.cpp ${CMAKE_CURRENT_SOURCE_DIR}/sources/main/enginepause.cpp)
+TARGET_LINK_LIBRARIES(enginepause_test Qt6::Core)
+ADD_TEST(NAME enginepause COMMAND enginepause_test)
+
 ADD_EXECUTABLE(droppedurls_test tests/droppedurls_test.cpp ${CMAKE_CURRENT_SOURCE_DIR}/sources/main/droppedurls.cpp)
 TARGET_LINK_LIBRARIES(droppedurls_test Qt6::Gui)
 ADD_TEST(NAME droppedurls COMMAND droppedurls_test)
@@ -356,27 +360,19 @@ SET(DIALOG_TEST_HOME ${CMAKE_CURRENT_BINARY_DIR}/optionsdialog-home)
 SET_TESTS_PROPERTIES(optionsdialog PROPERTIES ENVIRONMENT
     "QT_QPA_PLATFORM=offscreen;LC_ALL=C.UTF-8;HOME=${DIALOG_TEST_HOME};XDG_CONFIG_HOME=${DIALOG_TEST_HOME}/.config;CFFIXED_USER_HOME=${DIALOG_TEST_HOME}")
 
-ADD_EXECUTABLE(closewindow_test tests/closewindow_test.cpp ${DIALOG_TEST_SOURCES} ${OPT_SOURCES}
-    ${APP_HEADERS_MOC} ${APP_FORMS_HEADERS} ${APP_RESOURCES_RCC})
-TARGET_LINK_LIBRARIES(closewindow_test Qt6::Widgets Qt6::Network Httrack::httrack)
-IF(HTTRAQT_LOGIN_BROWSER_BUILT)
-    TARGET_LINK_LIBRARIES(closewindow_test Qt6::WebEngineWidgets)
-ENDIF()
-ADD_TEST(NAME closewindow COMMAND closewindow_test)
-SET(CLOSE_TEST_HOME ${CMAKE_CURRENT_BINARY_DIR}/closewindow-home)
-SET_TESTS_PROPERTIES(closewindow PROPERTIES ENVIRONMENT
-    "QT_QPA_PLATFORM=offscreen;HOME=${CLOSE_TEST_HOME};XDG_CONFIG_HOME=${CLOSE_TEST_HOME}/.config;CFFIXED_USER_HOME=${CLOSE_TEST_HOME}")
-
-ADD_EXECUTABLE(linkwizard_test tests/linkwizard_test.cpp ${DIALOG_TEST_SOURCES} ${OPT_SOURCES}
-    ${APP_HEADERS_MOC} ${APP_FORMS_HEADERS} ${APP_RESOURCES_RCC})
-TARGET_LINK_LIBRARIES(linkwizard_test Qt6::Widgets Qt6::Network Httrack::httrack)
-IF(HTTRAQT_LOGIN_BROWSER_BUILT)
-    TARGET_LINK_LIBRARIES(linkwizard_test Qt6::WebEngineWidgets)
-ENDIF()
-ADD_TEST(NAME linkwizard COMMAND linkwizard_test)
-SET(LINK_TEST_HOME ${CMAKE_CURRENT_BINARY_DIR}/linkwizard-home)
-SET_TESTS_PROPERTIES(linkwizard PROPERTIES ENVIRONMENT
-    "QT_QPA_PLATFORM=offscreen;HOME=${LINK_TEST_HOME};XDG_CONFIG_HOME=${LINK_TEST_HOME}/.config;CFFIXED_USER_HOME=${LINK_TEST_HOME}")
+# Each of these runs the whole main window against a private home.
+FOREACH(t closewindow linkwizard endpage pausewizard transfersmenu resetdefaults)
+    ADD_EXECUTABLE(${t}_test tests/${t}_test.cpp ${DIALOG_TEST_SOURCES} ${OPT_SOURCES}
+        ${APP_HEADERS_MOC} ${APP_FORMS_HEADERS} ${APP_RESOURCES_RCC})
+    TARGET_LINK_LIBRARIES(${t}_test Qt6::Widgets Qt6::Network Httrack::httrack)
+    IF(HTTRAQT_LOGIN_BROWSER_BUILT)
+        TARGET_LINK_LIBRARIES(${t}_test Qt6::WebEngineWidgets)
+    ENDIF()
+    ADD_TEST(NAME ${t} COMMAND ${t}_test)
+    SET(home ${CMAKE_CURRENT_BINARY_DIR}/${t}-home)
+    SET_TESTS_PROPERTIES(${t} PROPERTIES TIMEOUT 120 ENVIRONMENT
+        "QT_QPA_PLATFORM=offscreen;HOME=${home};XDG_CONFIG_HOME=${home}/.config;CFFIXED_USER_HOME=${home}")
+ENDFOREACH()
 
 IF(NOT WIN32)
     ADD_EXECUTABLE(savefail_test tests/savefail_test.cpp ${DIALOG_TEST_SOURCES} ${OPT_SOURCES}
@@ -390,17 +386,6 @@ IF(NOT WIN32)
     SET_TESTS_PROPERTIES(savefail PROPERTIES ENVIRONMENT
         "QT_QPA_PLATFORM=offscreen;HOME=${SAVEFAIL_TEST_HOME};XDG_CONFIG_HOME=${SAVEFAIL_TEST_HOME}/.config;CFFIXED_USER_HOME=${SAVEFAIL_TEST_HOME}")
 ENDIF()
-
-ADD_EXECUTABLE(endpage_test tests/endpage_test.cpp ${DIALOG_TEST_SOURCES} ${OPT_SOURCES}
-    ${APP_HEADERS_MOC} ${APP_FORMS_HEADERS} ${APP_RESOURCES_RCC})
-TARGET_LINK_LIBRARIES(endpage_test Qt6::Widgets Qt6::Network Httrack::httrack)
-IF(HTTRAQT_LOGIN_BROWSER_BUILT)
-    TARGET_LINK_LIBRARIES(endpage_test Qt6::WebEngineWidgets)
-ENDIF()
-ADD_TEST(NAME endpage COMMAND endpage_test)
-SET(END_TEST_HOME ${CMAKE_CURRENT_BINARY_DIR}/endpage-home)
-SET_TESTS_PROPERTIES(endpage PROPERTIES ENVIRONMENT
-    "QT_QPA_PLATFORM=offscreen;HOME=${END_TEST_HOME};XDG_CONFIG_HOME=${END_TEST_HOME}/.config;CFFIXED_USER_HOME=${END_TEST_HOME}")
 
 ADD_EXECUTABLE(fontsize_test tests/fontsize_test.cpp ${DIALOG_TEST_SOURCES} ${OPT_SOURCES}
     ${APP_HEADERS_MOC} ${APP_FORMS_HEADERS} ${APP_RESOURCES_RCC})
@@ -421,17 +406,6 @@ FOREACH(test fontsize fontsize_de)
     ENDIF()
     SET_TESTS_PROPERTIES(${test} PROPERTIES WORKING_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}/tests ENVIRONMENT "${FONT_TEST_ENV}")
 ENDFOREACH()
-
-ADD_EXECUTABLE(transfersmenu_test tests/transfersmenu_test.cpp ${DIALOG_TEST_SOURCES} ${OPT_SOURCES}
-    ${APP_HEADERS_MOC} ${APP_FORMS_HEADERS} ${APP_RESOURCES_RCC})
-TARGET_LINK_LIBRARIES(transfersmenu_test Qt6::Widgets Qt6::Network Httrack::httrack)
-IF(HTTRAQT_LOGIN_BROWSER_BUILT)
-    TARGET_LINK_LIBRARIES(transfersmenu_test Qt6::WebEngineWidgets)
-ENDIF()
-ADD_TEST(NAME transfersmenu COMMAND transfersmenu_test)
-SET(TRANSFERS_TEST_HOME ${CMAKE_CURRENT_BINARY_DIR}/transfersmenu-home)
-SET_TESTS_PROPERTIES(transfersmenu PROPERTIES ENVIRONMENT
-    "QT_QPA_PLATFORM=offscreen;HOME=${TRANSFERS_TEST_HOME};XDG_CONFIG_HOME=${TRANSFERS_TEST_HOME}/.config;CFFIXED_USER_HOME=${TRANSFERS_TEST_HOME}")
 
 IF(HTTRAQT_LOGIN_BROWSER_BUILT)
     ADD_EXECUTABLE(loginbrowser_test tests/loginbrowser_test.cpp
@@ -463,8 +437,8 @@ ENDFOREACH()
 ADD_CUSTOM_TARGET(httraqt_generated DEPENDS ${APP_HEADERS_MOC} ${APP_FORMS_HEADERS} ${APP_RESOURCES_RCC}
     ${ACCEPTDIALOG_MOC} ${TRANSFERDIALOG_MOC} ${LOGDIALOG_MOC} ${LINKDIALOG_MOC})
 SET(HTTRAQT_GENERATED_USERS ${CMAKE_PROJECT_NAME} translator_test acceptdialog_test transferrow_test
-    transferdialog_test logdialog_test linkdialog_test optionsdialog_test closewindow_test linkwizard_test endpage_test transfersmenu_test
-    endnotice_test fontsize_test)
+    transferdialog_test logdialog_test linkdialog_test optionsdialog_test closewindow_test linkwizard_test endpage_test pausewizard_test
+    transfersmenu_test endnotice_test fontsize_test resetdefaults_test)
 IF(HTTRAQT_LOGIN_BROWSER_BUILT)
     LIST(APPEND HTTRAQT_GENERATED_USERS loginbrowser_test)
 ENDIF()
