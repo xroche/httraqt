@@ -1070,11 +1070,11 @@ void HTTraQt::hideWindow()
 
 void HTTraQt::restoreWindow()
 {
-    if (trayIcon != nullptr) { // no tray on the offscreen platform of the tests
+    if (trayIcon != nullptr) { // no icon when the desktop has no system tray
         trayIcon->hide();
     }
 
-    setWindowState(windowState() & ~Qt::WindowMinimized); // keep a maximized window maximized
+    setWindowState(windowState() & ~Qt::WindowMinimized); // un-minimize, but leave the maximized flag
     show();
 }
 

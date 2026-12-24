@@ -87,6 +87,11 @@ int main(int argc, char **argv)
     QMetaObject::invokeMethod(w, "restoreWindow");
     QApplication::processEvents();
     check(w->isVisible() && w->isMaximized(), "the tray does not give back a maximized window");
+    w->setWindowState(Qt::WindowMaximized | Qt::WindowMinimized);
+    w->hide();
+    QMetaObject::invokeMethod(w, "restoreWindow");
+    QApplication::processEvents();
+    check(!w->isMinimized() && w->isMaximized(), "the tray does not un-minimize a maximized window");
     check(unmaximizedSize(w) == QSize(840, 640), "the first run does not un-maximize to 840x640");
     w->showMaximized();
     closeWindow(w);
