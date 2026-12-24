@@ -1649,14 +1649,6 @@ void HTTraQt::activatePage(int pageNum)
                 m_todo = 0;
             }
 
-            // wenn projekt existierte, einlesen von diversen settings und url liste.
-
-            if ((m_todo == LAST_ACTION) || (m_todo == LAST_ACTION - 1)) {
-                if (checkContinue(true) == false) {
-                    return;
-                }
-            }
-
             currentTab = 2;
 
             //actions
@@ -1678,9 +1670,13 @@ void HTTraQt::activatePage(int pageNum)
 
                     return;
                 }
-            }
 
-            (static_cast<OptionsTab*>(widgets[2]))->updateLastAction();
+                const int action = (static_cast<OptionsTab*>(widgets[2]))->comboAction->currentIndex();
+
+                if ((action == LAST_ACTION || action == LAST_ACTION - 1) && !checkContinue(true)) {
+                    return;
+                }
+            }
 
             QString url = (static_cast<OptionsTab*>(widgets[2]))->textEdit->toPlainText();
             SetProfile("CurrentUrl", url);

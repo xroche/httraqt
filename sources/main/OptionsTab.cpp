@@ -57,7 +57,7 @@ OptionsTab::OptionsTab(QWidget *parent, Qt::WindowFlags fl)
     connect(label04, SIGNAL(clicked()), this, SLOT(onAddURL()));
     connect(label05_2, SIGNAL(clicked()), this, SLOT(onCaptureUrl()));
     connect(label12, SIGNAL(clicked()), this, SLOT(onURLList()));
-    connect(comboAction, SIGNAL(activated(int)), this, SLOT(showHelp()));
+    connect(comboAction, SIGNAL(currentIndexChanged(int)), this, SLOT(showHelp()));
     connect(textEdit, SIGNAL(textChanged ()), this, SLOT(removeSpaceLines()));
 
     // QTextEdit already takes dropped text.
@@ -141,9 +141,16 @@ void OptionsTab::onCaptureUrl()
 
 void OptionsTab::updateLastAction()
 {
+    const int pos = comboAction->currentIndex();
+
+    // Only "Download" or a continue action becomes Update/Continue, as in WinHTTrack.
+    if (pos != 0 && pos != LAST_ACTION && pos != LAST_ACTION - 1) {
+        return;
+    }
+
     QString dirName = parent->currentWorkDir + "/" + parent->currentProject;
 
-    // il existe déja un cache précédent.. renommer
+    // A cache exists already.
     if (QFile::exists(dirName + "/hts-cache/new.zip") ||
             (QFile::exists(dirName + "/hts-cache/new.dat") && QFile::exists(dirName + "/hts-cache/new.ndx"))) {
         if (!QFile::exists(dirName + "/hts-cache/interrupted.lock") && !QFile::exists(dirName + "/hts-in_progress.lock")) {
@@ -286,6 +293,11 @@ void OptionsTab::browserLogin()
 void OptionsTab::showHelp()
 {
     int pos = comboAction->currentIndex();
+
+    if (pos < 0) { // the combo is being refilled
+        return;
+    }
+
     int origHelpID = hl01[pos];
     QString translated = (translate(origHelpID));
     label03_2->setText(translated);
