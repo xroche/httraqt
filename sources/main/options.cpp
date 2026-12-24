@@ -457,7 +457,7 @@ QStringList cOptions::liveOptionArgs()
     args << "-H" + QString::number(hostcontrol);
 
     GetProfile("Sockets", n);
-    args << "-c" + QString::number(n > 0 ? n : def->maxsoc);
+    args << "-c" + QString::number(n >= 0 ? n : def->maxsoc);
 
     // 0 clears a limit.
     GetProfile("MaxOther", nf);

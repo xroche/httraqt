@@ -42,6 +42,7 @@ optionsFlow::optionsFlow(QWidget* parent, Qt::WindowFlags fl)
     }
 
     flowForm::labelConn->insertItems(0, connections);
+    flowForm::labelConn->setCompleter(nullptr); // a typed 3 must not become 13
     flowForm::labelConn->setValidator(new QRegularExpressionValidator(QRegularExpression("([1-9][0-9]{0,2})?"), this));
 
     QStringList timeout;

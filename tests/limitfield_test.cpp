@@ -111,6 +111,10 @@ int main(int argc, char **argv)
     QWidget flowPage;
     Ui::flowForm flow;
     flow.setupUi(&flowPage);
+    if (!flow.labelConn->isEditable()) {
+        std::printf("FAIL: Connections cannot be typed in, so it cannot show a default\n");
+        return 1;
+    }
     setFlowCues(flow, *defaults);
 
     const struct {
@@ -124,10 +128,7 @@ int main(int argc, char **argv)
     };
 
     for (const auto &f : fields) {
-        if (f.field == nullptr) {
-            std::printf("FAIL: a field for \"%s\" cannot be typed in\n", f.cue);
-            failures++;
-        } else if (f.field->placeholderText() != f.cue) {
+        if (f.field->placeholderText() != f.cue) {
             std::printf("FAIL: %s shows \"%s\", expected \"%s\"\n", qPrintable(f.field->parent()->objectName()),
                         qPrintable(f.field->placeholderText()), f.cue);
             failures++;

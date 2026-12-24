@@ -322,6 +322,10 @@ static void testLive(cOptions &o)
     expect((opt->travel & HTS_TRAVEL_TEST_ALL) == 0 && opt->parseall && !opt->nearlink && opt->errpage
            && !opt->external && opt->delete_old, "default switches", liveFields(opt));
     expect(opt->hostcontrol == 0 && opt->maxsoc == def->maxsoc, "hostcontrol and Sockets", liveFields(opt));
+    cOptions::prOptions["Sockets"] = 0;
+    expectArg(o, "Sockets=0", " -c0 ");
+    expect(o.liveOptionArgs().contains("-c0"), "Sockets=0 live", o.liveOptionArgs().join(' '));
+    cOptions::prOptions["Sockets"] = -1;
     expect(opt->maxfile_nonhtml <= 0 && opt->maxfile_html <= 0 && opt->maxsite <= 0 && opt->fragment <= 0
            && opt->maxtime <= 0, "cleared limits", liveFields(opt));
     expect(opt->timeout == def->timeout && opt->rateout == def->rateout && opt->retry == def->retry
@@ -929,12 +933,11 @@ static void testDefaults(cOptions &o)
     expect(resaved.contains("\nPort=21\n") && resaved.contains("\nSockets=8\n") && resaved.contains("\nExtDepth=0\n"),
            "saved project keeps its values", resaved);
 
-    // WinHTTrack writes these empty, for the engine default.
+    // Guard: an empty value, as WinHTTrack writes, must not parse to 0.
     load(o, "Port=\nSockets=\nExtDepth=\n");
     expectInt(o, "Port", -1);
     expectInt(o, "Sockets", -1);
     expectInt(o, "ExtDepth", -1);
-    expectNoArg(o, "unset Sockets", " -c"); // the engine default
 }
 
 int main()

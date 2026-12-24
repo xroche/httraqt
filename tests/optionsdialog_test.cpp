@@ -25,6 +25,7 @@
 #include <QTextEdit>
 #include <QTreeView>
 #include <QUrl>
+#include <QValidator>
 #include "httraqt.h"
 #include "OptionsDialog.h"
 #include "NewProjTab.h"
@@ -427,6 +428,33 @@ static void mirrorEndsUnderWarning(HTTraQt *app)
 }
 
 
+// Does the Connections box take a count typed key by key, and refuse anything else?
+static void connectionsField(HTTraQt *app)
+{
+    app->initOptions();
+    OptionsDialog d(app);
+    d.show();
+    d.activateWindow();
+    QComboBox *conn = d.findChild<QComboBox *>("labelConn");
+    QLineEdit *edit = conn->lineEdit();
+    expect(edit != nullptr && conn->completer() == nullptr, "Connections is typed in, with no completion");
+
+    if (edit == nullptr) {
+        return;
+    }
+
+    for (const char *bad : {"0", "abc"}) {
+        QString s(bad);
+        int pos = s.size();
+        expect(edit->validator() && edit->validator()->validate(s, pos) == QValidator::Invalid, "Connections refuses", bad);
+    }
+
+    type(edit, "32");
+    expect(conn->currentText() == "32", "Connections takes 32", conn->currentText());
+    d.getFromGUI();
+    expect(cOptions::prOptions["Sockets"].toInt() == 32, "OK saves 32 connections", cOptions::prOptions["Sockets"].toString());
+}
+
 int main(int argc, char *argv[])
 {
     QStandardPaths::setTestModeEnabled(true); // a run outside ctest must not touch the real settings
@@ -509,6 +537,7 @@ int main(int argc, char *argv[])
     mirrorEndsUnderWarning(app);
 
     systemProxyOffer(app);
+    connectionsField(app);
 
     // Never delete app: its destructor asks "really quit?" in a modal box.
     std::printf("%s\n", failures == 0 ? "PASS" : "FAILED");
