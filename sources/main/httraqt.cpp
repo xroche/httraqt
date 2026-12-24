@@ -55,6 +55,7 @@
 #include "includes/httraqt.h"
 #include "includes/options.h"
 #include "includes/scanrules.h"
+#include "includes/attention.h"
 #include "includes/wini.h"
 
 #include "ui_mainForm.h"
@@ -273,6 +274,14 @@ void HTTraQt::updateBundleDir()
 }
 
 
+bool HTTraQt::askRelogin(const QUrl &open)
+{
+    attentionAlert(this, 0);
+    return MessageBox::exec(this, translate(_QUEST), translate(_RELOGIN_ASK) + "\n\n" + loginSafeUrl(open),
+                            QMessageBox::Question) == QMessageBox::Yes;
+}
+
+
 #ifdef HTTRAQT_LOGIN_BROWSER_BUILT
 bool HTTraQt::postRelogin(const ReloginRequest &request)
 {
@@ -303,15 +312,14 @@ void HTTraQt::nextRelogin()
     hts_log_print(global_opt, LOG_NOTICE, "Login wall for bundle %s at %s. Asking for a new login.",
                   bundle.constData(), loginSafeUrl(request.open).toUtf8().constData());
 
-    const int ans = MessageBox::exec(this, translate(_QUEST),
-                                     translate(_RELOGIN_ASK) + "\n\n" + loginSafeUrl(request.open), QMessageBox::Question);
+    const bool yes = askRelogin(request.open);
 
     // A stop or the end of the mirror while the question was open has dropped this login wall.
     if (generation != reloginGeneration) {
         return;
     }
 
-    if (ans != QMessageBox::Yes) {
+    if (!yes) {
         hts_log_print(global_opt, LOG_NOTICE, "New login for bundle %s declined. The crawl goes on.", bundle.constData());
         nextRelogin();
         return;
