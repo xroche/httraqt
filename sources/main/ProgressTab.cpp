@@ -55,6 +55,7 @@ extern "C" {
 #include "includes/ProgressTab.h"
 #include "includes/TransferDialog.h"
 #include "includes/transferrow.h"
+#include "includes/progresstext.h"
 #include "includes/droppedurls.h"
 #include "includes/stoprequest.h"
 
@@ -368,13 +369,7 @@ void ProgressTab::inProcessRefresh()
             }
         }
 
-        if (parent->SInfo.stat_time > 0) {
-            QString st = QString::number(parent->SInfo.stat_time);
-            i1->setText(st);        // time
-        } else {
-            QString st = QString::number(parent->SInfo.stat_time);
-            i1->setText(st);          // time
-        }
+        i1->setText(elapsedTimeText(parent->SInfo.stat_time));
 
         float mbytes = parent->SInfo.stat_bytes / (1024.0 * 1024.0);
 
@@ -395,14 +390,7 @@ void ProgressTab::inProcessRefresh()
             i3->setText("none");       // wait
         }
 
-        QString st;
-
-        if (parent->SInfo.rate < 0 || parent->SInfo.rate > (1024.0 * 1024.0)) {
-            parent->SInfo.rate = 0;
-        }
-
-        st = QString::asprintf("%d (%d)", parent->SInfo.irate, parent->SInfo.rate);
-        i4->setText(st);    // rate
+        i4->setText(transferRateText(parent->SInfo.irate, parent->SInfo.rate));
 
         i5->setText(QString::number(parent->SInfo.stat_errors));
 
