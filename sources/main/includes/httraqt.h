@@ -280,6 +280,7 @@ class HTTraQt: public QMainWindow, public Ui::MainWindow, public cTranslator, pu
         ReloginQueue reloginQueue;
         int reloginGeneration = 0;  ///< bumped by abortRelogin(), so stale callbacks do nothing
         QPointer<QDialog> reloginWindow;
+        QPointer<QDialog> optionsWindow;  ///< the "Change options" dialog while it is open
         QTimer *reloginTimer = nullptr;
         QList<LoginBundle> heldLogins;
         QString heldLoginsDir;  ///< the project folder the held logins were made for
@@ -292,7 +293,6 @@ class HTTraQt: public QMainWindow, public Ui::MainWindow, public cTranslator, pu
         void createTrayIcon();
         QString sizeToText(qint64 s);
         void gOptions(bool d);
-        QPointer<QDialog> optionsWindow;  ///< the "Change options" dialog while it is open
         /// Fills the recent projects menu from the settings, leaving out projects that are gone.
         void rebuildRecentMenu();
         bool getStrOption(const QString optName, QString &ret);

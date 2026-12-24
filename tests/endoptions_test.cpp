@@ -1,50 +1,20 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Xavier Roche
 
-// The end of a mirror must close the "Change options" dialog opened during it.
+// The end of a mirror must close the "Change options" dialog opened during it, even when it was asked for twice.
 
-#include <cstdio>
-#include <cstdlib>
-#include <QAbstractButton>
 #include <QAction>
-#include <QApplication>
-#include <QComboBox>
-#include <QDir>
-#include <QElapsedTimer>
-#include <QLineEdit>
 #include <QPointer>
-#include <QStandardPaths>
-#include <QTcpServer>
-#include <QTcpSocket>
-#include <QTextEdit>
-#include <QTimer>
-#include "httraqt.h"
-#include "buttonPanel.h"
+#include "wizardtest.h"
 #include "OptionsDialog.h"
+
+using namespace wizard;
 
 namespace
 {
-enum Page { Start, NewProject, Options, Confirm, Progress, Final }; // order of HTTraQt::widgets
-enum Step { ClickStart, NameProject, SetUrl, ConfirmStart, OpenOptions, EndMirror, ReachEnd, CheckClosed, Done };
+enum OwnStep { OpenOptions = MirrorStarted, OpenAgain, EndMirror, ReachEnd, CheckFreed, Done };
 
-HTTraQt *app;
 QPointer<QTcpSocket> slow;
-int step = ClickStart;
-QElapsedTimer sinceStep;
-
-[[noreturn]] void fail(const char *why)
-{
-    std::printf("FAIL: step %d: %s\n", step, why);
-    std::fflush(nullptr);
-    std::_Exit(1);
-}
-
-void next()
-{
-    step++;
-    sinceStep.restart();
-}
-
 const int slowSize = 100000;
 
 // "/slow.bin" stalls after a few bytes until the test sends the rest.
@@ -76,51 +46,16 @@ void serve(QTcpSocket *s)
     });
 }
 
-OptionsDialog *openOptions()
+OptionsDialog *optionsBox()
 {
     return qobject_cast<OptionsDialog *>(QApplication::activeModalWidget());
 }
 
 void tick(const QString &url, const QString &base)
 {
-    if (sinceStep.elapsed() > 60000) {
-        fail("timed out");
-    }
+    fillWizard(url, base, "endoptions", [](Page) {});
 
     switch (step) {
-    case ClickStart:
-        QTimer::singleShot(0, app->buttonsWidget->nextButton, &QAbstractButton::click);
-        next();
-        break;
-
-    case NameProject:
-        if (app->currentTab == NewProject) {
-            app->widgets[NewProject]->findChild<QLineEdit *>("editBasePath")->setText(base);
-            app->widgets[NewProject]->findChild<QComboBox *>("comboProjName")->setEditText("endoptions");
-            QTimer::singleShot(0, app->buttonsWidget->nextButton, &QAbstractButton::click);
-            next();
-        }
-
-        break;
-
-    case SetUrl:
-        if (app->currentTab == Options) {
-            app->currentWorkDir = base; // page 2 of a new project reloads the stored base folder
-            app->widgets[Options]->findChild<QTextEdit *>("textEdit")->setText(url);
-            QTimer::singleShot(0, app->buttonsWidget->nextButton, &QAbstractButton::click);
-            next();
-        }
-
-        break;
-
-    case ConfirmStart:
-        if (app->currentTab == Confirm) {
-            QTimer::singleShot(0, app->buttonsWidget->nextButton, &QAbstractButton::click);
-            next();
-        }
-
-        break;
-
     case OpenOptions:
         if (slow) {
             if (!app->modifyOptAct->isEnabled()) {
@@ -133,8 +68,20 @@ void tick(const QString &url, const QString &base)
 
         break;
 
+    case OpenAgain:
+        if (optionsBox() != nullptr) {
+            QTimer::singleShot(0, app->modifyOptAct, &QAction::trigger); // as the tray menu can
+            next();
+        }
+
+        break;
+
     case EndMirror:
-        if (openOptions() != nullptr && slow) {
+        if (app->findChildren<OptionsDialog *>().size() != 1) {
+            fail("asking twice opened a second options dialog");
+        }
+
+        if (optionsBox() != nullptr && slow) {
             slow->write(QByteArray(slowSize - 100, 'x'));
             slow->disconnectFromHost();
             next();
@@ -144,25 +91,24 @@ void tick(const QString &url, const QString &base)
 
     case ReachEnd:
         if (app->currentTab == Final) {
+            for (OptionsDialog *d : app->findChildren<OptionsDialog *>()) {
+                if (d->isVisible()) {
+                    fail("an options dialog is still open after the end of the mirror");
+                }
+            }
+
             next();
         }
 
         break;
 
-    case CheckClosed:
-        if (sinceStep.elapsed() >= 500) {
-            if (openOptions() != nullptr) {
-                fail("the options dialog is still open after the end of the mirror");
-            }
-
-            if (app->findChild<OptionsDialog *>() != nullptr) {
-                fail("the closed options dialog was not freed");
-            }
-
-            next();
-            qApp->exit();
+    case CheckFreed:
+        if (!app->findChildren<OptionsDialog *>().isEmpty()) {
+            fail("the closed options dialog was not freed");
         }
 
+        next();
+        qApp->exit();
         break;
 
     default:
