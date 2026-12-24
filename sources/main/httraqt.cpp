@@ -24,6 +24,8 @@
 #include <QApplication>
 #include <QMenu>
 #include <QDir>
+#include <QFileInfo>
+#include <QItemSelectionModel>
 #include <QFileDialog>
 #include <QIcon>
 #include <QTreeView>
@@ -590,12 +592,25 @@ HTTraQt::HTTraQt(QWidget* parent, Qt::WindowFlags flags)
     dirView->setIndentation(20);
     dirView->setSortingEnabled(true);
     connect(dirView, &QTreeView::doubleClicked, this, &HTTraQt::openTreeItem);
+    connect(dirView->selectionModel(), &QItemSelectionModel::currentChanged, this, [this](const QModelIndex &current) {
+        if (current.isValid()) {
+            statusBar()->showMessage(QDir::toNativeSeparators(dModel.filePath(current)));
+        }
+    });
+
+    // Two panes, so the next and the previous pane are the same one.
+    nextPaneAct = new QAction(this);
+    nextPaneAct->setShortcut(QKeySequence(Qt::Key_F6));
+    prevPaneAct = new QAction(this);
+    prevPaneAct->setShortcut(QKeySequence(Qt::SHIFT | Qt::Key_F6));
+    addAction(nextPaneAct);
+    addAction(prevPaneAct);
+    connect(nextPaneAct, &QAction::triggered, this, &HTTraQt::switchPane);
+    connect(prevPaneAct, &QAction::triggered, this, &HTTraQt::switchPane);
 
     initOptions();
 
     readSettings(true); // global settings
-
-    statusBar()->showMessage("Current directory: " + currentWorkDir);
 
     createActions();
     createStatusBar();
@@ -698,6 +713,44 @@ void HTTraQt::threadFinished(void)
     }
 }
 
+
+
+void HTTraQt::ensureTreeVisible(const QString &path)
+{
+    QString dir = QDir::cleanPath(path);
+
+    while (!QFileInfo::exists(dir) && dir != QFileInfo(dir).path()) {
+        dir = QFileInfo(dir).path();
+    }
+
+    const QModelIndex index = dModel.index(dir);
+
+    if (index.isValid() && index != dirView->rootIndex()) {
+        dirView->scrollTo(index);
+    }
+}
+
+
+void HTTraQt::switchPane()
+{
+    QWidget *focused = focusWidget();
+
+    if (focused != dirView) {
+        dirView->setFocus(Qt::ShortcutFocusReason);
+        return;
+    }
+
+    QWidget *page = widgets[currentTab];
+
+    for (QWidget *w = page->nextInFocusChain(); w != page; w = w->nextInFocusChain()) {
+        if (page->isAncestorOf(w) && w->isVisible() && w->isEnabled() && (w->focusPolicy() & Qt::TabFocus)) {
+            w->setFocus(Qt::ShortcutFocusReason);
+            return;
+        }
+    }
+
+    buttonsWidget->nextButton->setFocus(Qt::ShortcutFocusReason);
+}
 
 
 // true if new project
@@ -1614,6 +1667,7 @@ void HTTraQt::activatePage(int pageNum)
             //             qDebug() << "seite 1: " << currentWorkDir;
             (static_cast<NewProjTab*>(widgets[1]))->editBasePath->setText(currentWorkDir);
             (static_cast<NewProjTab*>(widgets[1]))->selectProj(currentProject);
+            ensureTreeVisible(currentWorkDir + "/index.html");
 
             currentTab = 1;
 
@@ -1630,13 +1684,19 @@ void HTTraQt::activatePage(int pageNum)
         }
 
         case 2: { // options tab
-            if (currentTab == 1) {   // prüfe, ob die parameter i.o. sind: aus NewProjTab
+            const bool fromProjectPage = currentTab == 1;
+
+            if (fromProjectPage) {   // prüfe, ob die parameter i.o. sind: aus NewProjTab
                 if ((static_cast<NewProjTab*>(widgets[1]))->testIt() == false) {   // projektname muss vorhanden sein
                     return;
                 }
             }
 
             bool nProj = rebuildWorkDirView();
+
+            if (fromProjectPage) {
+                ensureTreeVisible(currentProjectDir() + "/hts-cache");
+            }
 
             QString url;
             GetProfile("CurrentUrl", url);
