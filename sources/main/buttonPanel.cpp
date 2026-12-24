@@ -59,6 +59,9 @@ void buttonPanel::translateButtons()
 {
     backButton->setText(translate(_PREVIOUS));
     helpButton->setText(translate(_HELP));
+    backButton->setToolTip(translate(_PREVIOUS_TIP));
+    nextButton->setToolTip(translate(_NEXT_TIP));
+    helpButton->setToolTip(translate(_HELP_TIP));
 
     switch (parent->currentTab) {
         case 0: { // start tab
