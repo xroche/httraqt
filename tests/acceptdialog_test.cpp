@@ -10,7 +10,7 @@
 #include "AcceptDialog.h"
 #include "acceptrows.h"
 
-int MessageBox::exec(void *, const QString &, const QString &, int, QWidget *)
+int MessageBox::exec(void *, const QString &, const QString &, int)
 {
     return 0;
 }

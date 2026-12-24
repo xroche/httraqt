@@ -90,7 +90,7 @@ static const QSettings::Format WIniFormat = QSettings:: registerFormat ("ini", r
 using namespace std;
 
 
-int MessageBox::exec(void* p, const QString &title, const QString &text, int ticon, QWidget *flash)
+int MessageBox::exec(void* p, const QString &title, const QString &text, int ticon)
 {
     int ret;
     QMessageBox* msgBox = NULL;
@@ -109,7 +109,7 @@ int MessageBox::exec(void* p, const QString &title, const QString &text, int tic
         msgBox->button(QMessageBox::Yes)->setText(translate(_OK));
     }
 
-    ret = flash != nullptr ? execWithAttention(*msgBox, flash) : msgBox->exec();
+    ret = msgBox->exec();
 
     delete msgBox;
 
@@ -229,6 +229,14 @@ void HTTraQt::updateBundleDir()
 }
 
 
+bool HTTraQt::askRelogin(const QUrl &open)
+{
+    attentionAlert(this, 0);
+    return MessageBox::exec(this, translate(_QUEST), translate(_RELOGIN_ASK) + "\n\n" + loginSafeUrl(open),
+                            QMessageBox::Question) == QMessageBox::Yes;
+}
+
+
 #ifdef HTTRAQT_LOGIN_BROWSER_BUILT
 bool HTTraQt::postRelogin(const ReloginRequest &request)
 {
@@ -259,15 +267,14 @@ void HTTraQt::nextRelogin()
     hts_log_print(global_opt, LOG_NOTICE, "Login wall for bundle %s at %s. Asking for a new login.",
                   bundle.constData(), loginSafeUrl(request.open).toUtf8().constData());
 
-    const int ans = MessageBox::exec(this, translate(_QUEST),
-                                     translate(_RELOGIN_ASK) + "\n\n" + loginSafeUrl(request.open), QMessageBox::Question, this);
+    const bool yes = askRelogin(request.open);
 
     // A stop or the end of the mirror while the question was open has dropped this login wall.
     if (generation != reloginGeneration) {
         return;
     }
 
-    if (ans != QMessageBox::Yes) {
+    if (!yes) {
         hts_log_print(global_opt, LOG_NOTICE, "New login for bundle %s declined. The crawl goes on.", bundle.constData());
         nextRelogin();
         return;

@@ -69,7 +69,8 @@ const char* __cdecl wrapper_query2(t_hts_callbackarg* carg, httrackp *opt, const
     int ans = QMessageBox::No;
 
     QMetaObject::invokeMethod(mainWidget, [&q, &ans]() {
-        ans = MessageBox::exec(NULL, cTranslator::translate(_QUEST), q, QMessageBox::Question, mainWidget);
+        attentionAlert(mainWidget, 0);
+        ans = MessageBox::exec(NULL, cTranslator::translate(_QUEST), q, QMessageBox::Question);
     }, Qt::BlockingQueuedConnection);
 
     return ans == QMessageBox::Yes ? "Y" : "N";
@@ -91,7 +92,8 @@ const char* __cdecl wrapper_query3(t_hts_callbackarg* carg, httrackp *opt, const
         }
 
         LinkDialog d(q, scopes, mainWidget);
-        execWithAttention(d, mainWidget);
+        attentionAlert(mainWidget, 0);
+        d.exec();
         ans = d.answer();
     }, Qt::BlockingQueuedConnection);
 

@@ -1,16 +1,14 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Xavier Roche
 
-// The test raises each engine question from a crawl thread and checks it flashes the main window.
+// Checks that the yes/no, link and new-login questions flash the main window while they are open.
 
 #include <cstdio>
 #include <cstdlib>
 #include <functional>
-#include <QAbstractButton>
 #include <QApplication>
 #include <QDialog>
 #include <QElapsedTimer>
-#include <QMessageBox>
 #include <QStandardPaths>
 #include <QThread>
 #include <QTimer>
@@ -20,14 +18,17 @@
 
 namespace
 {
+HTTraQt *app;
 QWidget *alerted = nullptr;
 int alertMsec = -1;
+bool alertOnGuiThread = false;
 int failures = 0;
 
 void recordAlert(QWidget *window, int msec)
 {
     alerted = window;
     alertMsec = msec;
+    alertOnGuiThread = QThread::currentThread() == qApp->thread();
 }
 
 void expect(bool ok, const char *what)
@@ -36,22 +37,25 @@ void expect(bool ok, const char *what)
     failures += ok ? 0 : 1;
 }
 
-// Runs ASK on a crawl thread, then closes the question it raises.
-bool ask(HTTraQt *app, const std::function<void()> &ask)
+// Runs RAISE on a crawl thread and closes the question it opens. Was the alert up while it was open?
+bool alertedWhileOpen(const std::function<void()> &raise)
 {
     alerted = nullptr;
     alertMsec = -1;
-    bool shown = false;
+    alertOnGuiThread = false;
+    bool open = false;
+    bool alertedThen = false;
     // The question runs its own event loop, so only a timer reaches it.
     QTimer closer;
-    QObject::connect(&closer, &QTimer::timeout, [&shown] {
+    QObject::connect(&closer, &QTimer::timeout, [&open, &alertedThen] {
         if (QDialog *d = qobject_cast<QDialog *>(QApplication::activeModalWidget())) {
-            shown = true;
+            open = true;
+            alertedThen = alerted == app && alertMsec == 0 && alertOnGuiThread;
             d->reject();
         }
     });
     closer.start(50);
-    QThread *t = QThread::create(ask);
+    QThread *t = QThread::create(raise);
     t->start();
     QElapsedTimer waited;
     waited.start();
@@ -60,14 +64,15 @@ bool ask(HTTraQt *app, const std::function<void()> &ask)
         QApplication::processEvents(QEventLoop::AllEvents, 50);
     }
 
-    if (!t->wait(1000)) {
+    if (!t->isFinished()) {
         expect(false, "the question was answered");
         std::fflush(nullptr);
         std::_Exit(1);
     }
 
+    t->wait();
     delete t;
-    return shown && alerted == app && alertMsec == 0;
+    return open && alertedThen;
 }
 }
 
@@ -75,16 +80,21 @@ int main(int argc, char **argv)
 {
     QStandardPaths::setTestModeEnabled(true);
     QApplication qapp(argc, argv);
-    HTTraQt *app = new HTTraQt(0, Qt::Window);
+    app = new HTTraQt(0, Qt::Window);
     app->show();
     attentionAlert = recordAlert;
 
-    expect(ask(app, [] {
+    expect(alertedWhileOpen([] {
         wrapper_query2(nullptr, nullptr, "Go on?");
-    }), "a yes/no question flashes the main window until it is activated");
-    expect(ask(app, [] {
+    }), "a yes/no question flashes the main window");
+    expect(alertedWhileOpen([] {
         wrapper_query3(nullptr, nullptr, "www.example.com/a.html");
-    }), "a link question flashes the main window until it is activated");
+    }), "a link question flashes the main window");
+    expect(alertedWhileOpen([] {
+        QMetaObject::invokeMethod(app, [] {
+            app->askRelogin(QUrl("https://www.example.com/login"));
+        }, Qt::BlockingQueuedConnection);
+    }), "a new-login question flashes the main window");
 
     std::printf("questionalert: %s\n", failures ? "FAIL" : "all checks passed");
     std::fflush(nullptr);

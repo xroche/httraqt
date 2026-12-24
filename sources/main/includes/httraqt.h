@@ -140,8 +140,7 @@ typedef struct {
 class MessageBox: public cTranslator
 {
     public:
-        /// A non-null @p flash window flashes until the user activates it.
-        static int exec(void* p, const QString &title, const QString &text, int ticon, QWidget *flash = nullptr);
+        static int exec(void* p, const QString &title, const QString &text, int ticon);
 };
 
 
@@ -259,6 +258,8 @@ class HTTraQt: public QMainWindow, public Ui::MainWindow, public cTranslator, pu
 
         /// Crawl thread: queues a login wall and tells the GUI thread. Returns true when the crawl must pause.
         bool postRelogin(const ReloginRequest &request);
+        /// Flashes the window and asks whether to log in again at @p open. Returns true for Yes.
+        bool askRelogin(const QUrl &open);
         /// Is the challenge hook installed for this crawl? Set before the crawl thread starts.
         bool reloginOn = false;
 

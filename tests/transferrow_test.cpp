@@ -5,7 +5,7 @@
 #include <cstring>
 #include "transferrow.h"
 
-int MessageBox::exec(void *, const QString &, const QString &, int, QWidget *)
+int MessageBox::exec(void *, const QString &, const QString &, int)
 {
     return 0;
 }
