@@ -19,10 +19,12 @@
  ***************************************************************************/
 
 #include <QDir>
+#include <QLocale>
 #include <QRegularExpression>
 #include <QDebug>
 #include <algorithm>
 #include <climits>
+#include <cfloat>
 #include <cmath>
 
 #include <htsstrings.h>
@@ -201,6 +203,12 @@ QString cOptions::uiAcceptLanguage() const
 // HTTraQt runs these at 0 with the engine default, so 0 is saved as unset.
 static const QStringList zeroIsUnset = {"MaxAll", "MaxRate", "MaxWait", "MaxTime", "MaxConn", "MaxLinks", "TimeOut", "Retry", "RateOut"};
 
+// The engine's profile reader reads no exponent, and the engine keeps the rate in a float.
+static QString connRate(double rate)
+{
+    return QString::number(qMin(rate, (double) FLT_MAX), 'f', QLocale::FloatingPointShortest);
+}
+
 
 QList<QPair<QString, QString> > cOptions::profileEntries(bool gl)
 {
@@ -222,6 +230,9 @@ QList<QPair<QString, QString> > cOptions::profileEntries(bool gl)
             v = (*iopt).toString().trimmed();
         } else if ((*iopt).typeId() == QMetaType::QString) {
             v = (*iopt).toString();
+        } else if (key == "MaxConn" && (*iopt).typeId() == QMetaType::Double) {
+            const double rate = (*iopt).toDouble();
+            v = rate > 0 ? connRate(rate) : QString();
         } else if ((*iopt).typeId() == QMetaType::Double) {
             // The engine refuses a rate above INT_MAX rather than capping it.
             const double max = key == "MaxRate" ? INT_MAX : maxLimitBytes;
@@ -232,8 +243,6 @@ QList<QPair<QString, QString> > cOptions::profileEntries(bool gl)
 
             if (key == "Dos") { // WinHTTrack keeps the ISO 9660 box in bit 1
                 n = (n > 0 ? 1 : 0) | (prOptions.value("ISO9660").toInt() > 0 ? 2 : 0);
-            } else if (key == "Sockets" && n < 0) { // as liveOptionArgs()
-                n = 8;
             } else if (n == 0 && zeroIsUnset.contains(key)) {
                 n = -1;
             }
@@ -360,7 +369,7 @@ void cOptions::loadOptions(QSettings *s)
             const double bytes = s->value(iopt.key(), (*iopt).toDouble()).toDouble(&iOk);
 
             if (iOk == true && std::isfinite(bytes) && bytes >= 0) {
-                (*iopt) = bytes / 1048576.0;
+                (*iopt) = iopt.key() == "MaxConn" ? bytes : bytes / 1048576.0;
             } else {
                 (*iopt) = -1.0;
             }
@@ -459,7 +468,7 @@ QStringList cOptions::liveOptionArgs()
     args << "-H" + QString::number(hostcontrol);
 
     GetProfile("Sockets", n);
-    args << "-c" + QString::number(n >= 0 ? n : 8);
+    args << "-c" + QString::number(n >= 0 ? n : def->maxsoc);
 
     // 0 clears a limit.
     GetProfile("MaxOther", nf);
@@ -483,8 +492,8 @@ QStringList cOptions::liveOptionArgs()
     GetProfile("MaxRate", nf);
     const qint64 maxRate = engineLimit(nf, INT_MAX);
     args << "-A" + QString::number(maxRate > 0 ? maxRate : def->maxrate);
-    GetProfile("MaxConn", n);
-    args << "-%c" + (n > 0 ? QString::number(n) : QString::number(def->maxconn));
+    GetProfile("MaxConn", nf);
+    args << "-%c" + (nf > 0 ? connRate(nf) : QString::number(def->maxconn));
 
     const QString ua = userAgent();
     args << "-F " + (ua.length() > 0 ? ua : QString(StringBuff(def->user_agent)));
@@ -617,14 +626,15 @@ QString cOptions::cmdArgumentsOptions(int num)
 void cOptions::initOptions()
 {
     //     QMap<QString, OptStruct> m;
-    prOptions[ "Near" ] = 1;
+    // New projects take WinHTTrack's defaults, where -1 leaves a field empty for the engine default.
+    prOptions[ "Near" ] = 0;
     prOptions[ "ParseAll" ] = 1;
     prOptions[ "Test" ] = 0;
     prOptions[ "HTMLFirst" ] = 0;
     prOptions[ "Dos" ] = 0;
     prOptions[ "ISO9660" ] = 0;
     prOptions[ "NoErrorPages" ] = 0;
-    prOptions[ "NoExternalPages" ] = 1;
+    prOptions[ "NoExternalPages" ] = 0;
     prOptions[ "NoPwdInPages" ] = 0;
     prOptions[ "NoQueryStrings" ] = 0;
     prOptions[ "NoPurgeOldFiles" ] = 0;
@@ -633,7 +643,7 @@ void cOptions::initOptions()
                                      " +*.woff2 +*.woff +*.ttf +*.otf +*.mp4 +*.webm"
                                      " -ad.doubleclick.net/* -mime:application/foobar";
     prOptions[ "Depth" ] = -1;
-    prOptions[ "ExtDepth" ] = 0;
+    prOptions[ "ExtDepth" ] = -1;
     prOptions[ "CurrentAction" ] = 0;
     // Limits are in MB, stored as doubles so that byte counts round-trip.
     prOptions[ "MaxHtml" ] = -1.0;
@@ -642,7 +652,7 @@ void cOptions::initOptions()
     prOptions[ "MaxWait" ] = 0;
     prOptions[ "MaxTime" ] = -1;
     prOptions[ "MaxRate" ] = -1.0;
-    prOptions[ "MaxConn" ] = -1;
+    prOptions[ "MaxConn" ] = -1.0; // connections per second, not MB
     prOptions[ "MaxLinks" ] = -1;
     prOptions[ "Proxy" ] = "";
     prOptions[ "ProxyType" ] = 0;
@@ -651,7 +661,7 @@ void cOptions::initOptions()
     prOptions[ "Category" ] = "";
     prOptions[ "BuildString" ] = "%h%p/%n%q.%t";
     prOptions[ "UseHTTPProxyForFTP" ] = 1;
-    prOptions[ "PrimaryScan" ] = 4;
+    prOptions[ "PrimaryScan" ] = 3;
     prOptions[ "DebugMode" ] = 0;
     prOptions[ "UserID" ] = HTS_DEFAULT_USER_AGENT;
     prOptions[ "BrowserName" ] = "Other";
@@ -663,7 +673,7 @@ void cOptions::initOptions()
     prOptions[ "Footer" ] = HTS_DEFAULT_FOOTER;
     prOptions[ "Cache" ] = 1;
     prOptions[ "TimeOut" ] = -1;
-    prOptions[ "Sockets" ] = 8;
+    prOptions[ "Sockets" ] = -1;
     prOptions[ "Retry" ] = -1;
     prOptions[ "KeepAlive" ] = 1;
     prOptions[ "RemoveTimeout" ] = 0;
@@ -713,7 +723,7 @@ void cOptions::initOptions()
     }
 
     prOptions[ "NoRecatch" ] = 0;
-    prOptions[ "Log" ] = 0;
+    prOptions[ "Log" ] = 1;
     prOptions[ "Index" ] = 1;
     prOptions[ "BuildTopIndex" ] = 1;
     prOptions[ "WordIndex" ] = 0;
@@ -726,7 +736,7 @@ void cOptions::initOptions()
     prOptions[ "HTTP10" ] = 0;
     prOptions[ "CheckType" ] = 1;
     prOptions[ "FollowRobotsTxt" ] = 2;
-    prOptions[ "Port" ] = 21;
+    prOptions[ "Port" ] = -1;
 }
 
 

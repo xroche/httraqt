@@ -18,6 +18,7 @@
  * License along with HTTraQt. If not, see  http://www.gnu.org/licenses    *
  ***************************************************************************/
 
+#include <iterator>
 #include <QtGui>
 #include <QFileDialog>
 
@@ -58,7 +59,7 @@ OptionsTab::OptionsTab(QWidget *parent, Qt::WindowFlags fl)
     connect(label04, SIGNAL(clicked()), this, SLOT(onAddURL()));
     connect(label05_2, SIGNAL(clicked()), this, SLOT(onCaptureUrl()));
     connect(label12, SIGNAL(clicked()), this, SLOT(onURLList()));
-    connect(comboAction, SIGNAL(activated(int)), this, SLOT(showHelp()));
+    connect(comboAction, SIGNAL(currentIndexChanged(int)), this, SLOT(showHelp()));
     connect(textEdit, SIGNAL(textChanged ()), this, SLOT(removeSpaceLines()));
 
     const std::function<void(const QStringList &)> addUrls = [this](const QStringList & urls) {
@@ -146,9 +147,15 @@ void OptionsTab::onCaptureUrl()
 
 void OptionsTab::updateLastAction()
 {
+    const int pos = comboAction->currentIndex();
+
+    // Only "Download" or a continue action becomes Update/Continue, as in WinHTTrack.
+    if (pos != 0 && !isContinueAction(pos)) {
+        return;
+    }
+
     QString dirName = parent->currentWorkDir + "/" + parent->currentProject;
 
-    // il existe déja un cache précédent.. renommer
     if (QFile::exists(dirName + "/hts-cache/new.zip") ||
             (QFile::exists(dirName + "/hts-cache/new.dat") && QFile::exists(dirName + "/hts-cache/new.ndx"))) {
         if (!QFile::exists(dirName + "/hts-cache/interrupted.lock") && !QFile::exists(dirName + "/hts-in_progress.lock")) {
@@ -178,10 +185,12 @@ void OptionsTab::translateTab()
     textEdit->setFixedHeight(textEdit->document()->size().height() + textEdit->contentsMargins().top() * 2);
 
 
+    const int action = comboAction->currentIndex();
     QString tlist = translate(comb01);
     QStringList lCombo = tlist.split("\n");
     comboAction->clear();
     comboAction->insertItems(0, lCombo);
+    comboAction->setCurrentIndex(qMax(action, 0)); // a language change keeps the action
 
     label05_2->setText(translate(_GETCLIPBOARD));
     label->setText(translate(_CAPTURL));
@@ -288,6 +297,11 @@ void OptionsTab::browserLogin()
 void OptionsTab::showHelp()
 {
     int pos = comboAction->currentIndex();
+
+    if (pos < 0 || pos >= (int)std::size(hl01)) { // the combo is being refilled
+        return;
+    }
+
     int origHelpID = hl01[pos];
     QString translated = (translate(origHelpID));
     label03_2->setText(translated);
