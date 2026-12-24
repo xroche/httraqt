@@ -567,16 +567,14 @@ void ProgressTab::inProcessRefresh()
 
 
     QString info;
-    QTableWidgetItem * ti;
 
     if (parent->SInfo.stat_nsocket == -1) {
-        ti = progressSheet->item(0, DESCR_COLUMN);
-
-        if (ti == NULL) {
-            return;
-        }
-
-        ti->setText(translate(_WAITSPECHOUR));
+        // The first row counts down the seconds left to the scheduled start.
+        QProgressBar *bar = (QProgressBar *) progressSheet->cellWidget(0, FILENAME_COLUMN);
+        bar->setFormat(translate(_WAITSPECHOUR));
+        bar->setRange(0, parent->SInfo.ft);
+        bar->setValue(parent->SInfo.ft - parent->SInfo.stat_time);
+        progressSheet->setRowHidden(0, false);
 
         if (isIconic == true /*&& ( !this_CSplitterFrame->iconifie )*/) {    // minimise mais pas en icone
             info = QString::asprintf("[%d s]", parent->SInfo.stat_time);

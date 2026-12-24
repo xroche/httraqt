@@ -148,6 +148,11 @@ int __cdecl wrapper_loop(t_hts_callbackarg* carg, httrackp *opt, lien_back* back
         mainWidget->mutex.lock();
         mainWidget->SInfo.stat_nsocket = -1;
         mainWidget->SInfo.stat_time = stat_time;
+
+        if (mainWidget->SInfo.ft <= 0) {
+            mainWidget->SInfo.ft = stat_time; // the whole wait, which the countdown bar spans
+        }
+
         mainWidget->SInfo.refresh = 1;
         mainWidget->mutex.unlock();
     }
