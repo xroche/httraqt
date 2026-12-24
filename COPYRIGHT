@@ -34,6 +34,12 @@ License: FSFULLRWD
  even the implied warranty of MERCHANTABILITY or FITNESS FOR A
  PARTICULAR PURPOSE.
 
+Files: distribution/licenses/*
+Copyright: the authors of each license
+License: verbatim-license-text
+ Each file is the text of the license it names, copied without change from
+ the SPDX License List 3.29.0 (https://github.com/spdx/license-list-data).
+
 License: GPL-3.0-only
  This program is free software: you can redistribute it and/or modify
  it under the terms of the GNU General Public License as published by
