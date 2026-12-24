@@ -18,7 +18,9 @@
  * License along with HTTraQt. If not, see  http://www.gnu.org/licenses    *
  ***************************************************************************/
 
+#include <algorithm>
 #include <QtGui>
+#include <QApplication>
 #include <QSettings>
 #include <QRadioButton>
 #include "includes/textlines.h"
@@ -29,6 +31,14 @@
 #include "includes/OptionsDialog.h"
 #include "includes/limitfield.h"
 #include "../main/includes/fitscreen.h"
+#include "../main/includes/liveedit.h"
+
+
+// Returns the text of @p box as the profile saves it.
+static QString savedText(const QTextEdit *box)
+{
+    return box->toPlainText().replace("\n", " ").simplified();
+}
 
 
 int OptionsDialog::headers[OPTION_SITES] = {_LINKS, _BUILD, _SCANRULEZ, _LIMITS, _PROXY, _EXPERTS, _MIMETYPES, _FLOWCONTROL,
@@ -110,12 +120,53 @@ OptionsDialog::OptionsDialog(QWidget* parent, Qt::WindowFlags fl)
     update();
 
     setToGUI();
+    rulesAtOpen = savedText(pRulez->findChild<QTextEdit *>("scanList"));
 
     if (this->parent->global_opt != NULL) {
         pRulez->findChild<QLabel *>("labelExt")->setText(translate(_LIVE_RULES));
+        greyNonLivePages();
     }
 
     emit switchPages(0);
+}
+
+
+// Is @p w inside @p top? Unlike isAncestorOf(), this follows a combo box into its popup.
+static bool inside(const QWidget *w, const QWidget *top)
+{
+    for (; w != nullptr; w = w->parentWidget()) {
+        if (w == top) {
+            return true;
+        }
+    }
+
+    return false;
+}
+
+
+void OptionsDialog::greyNonLivePages()
+{
+    const QStringList liveKeys = this->parent->liveOptionKeys();
+    // The live rules path sends the Scan Rules box, which every input of its page edits.
+    QList<QWidget *> live = {pRulez};
+
+    for (const trWidgets &t : std::as_const(_tabTextInfos)) {
+        if (liveKeys.contains(t.idString)) {
+            live << t.wg;
+        }
+    }
+
+    for (QWidget *page : pages) {
+        for (QWidget *w : page->findChildren<QWidget *>()) {
+            const bool keep = std::any_of(live.cbegin(), live.cend(), [w](QWidget * l) {
+                return inside(w, l) || inside(l, w);
+            });
+
+            if (!keep) {
+                w->setEnabled(false);
+            }
+        }
+    }
 }
 
 
@@ -225,7 +276,7 @@ void OptionsDialog::getFromGUI()
             }
 
             case TEXTEDIT: { // this one only for rulez->scanList
-                (*ivec).value = (((QTextEdit*)(*ivec).wg)->toPlainText()).replace("\n", " ").simplified();
+                (*ivec).value = savedText((QTextEdit*)(*ivec).wg);
                 break;
             }
 
@@ -494,6 +545,23 @@ void OptionsDialog::onSaveDefOptions()
 
 void OptionsDialog::onOk()
 {
+    QTextEdit *rules = pRulez->findChild<QTextEdit *>("scanList");
+
+    // As in WinHTTrack, rules the running mirror would refuse keep the dialog open with the edit.
+    if (parent->global_opt != NULL) {
+        const QString edited = savedText(rules);
+        const bool unreadable = liveRulesUnreadable(rulesAtOpen, edited);
+        const QString bad = unreadable ? QString() : liveRefusedRule(rulesAtOpen, edited);
+
+        if (unreadable || !bad.isEmpty()) {
+            pRulez->findChild<QLabel *>("labelExt")->setText(translate(_LIVE_RULES_BAD) + (bad.isEmpty() ? QString() : "\n" + bad));
+            tabBar->setCurrentIndex(std::find(pages, pages + OPTION_SITES, pRulez) - pages);
+            rules->setFocus();
+            QApplication::beep();
+            return;
+        }
+    }
+
     getFromGUI();
     parent->writeSettings(false); // project settings
 

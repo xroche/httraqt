@@ -199,6 +199,7 @@ ENDFOREACH()
 HTTRAQT_OBJECTS(obj_options SOURCES ${MAIN_DIR}/options.cpp ${MAIN_DIR}/wini.cpp LIBS Qt6::Widgets Httrack::httrack)
 HTTRAQT_OBJECTS(obj_translator SOURCES ${MAIN_DIR}/translator.cpp ${MAIN_DIR}/catalogs.cpp LIBS Qt6::Widgets Httrack::httrack)
 HTTRAQT_OBJECTS(obj_fitscreen SOURCES ${MAIN_DIR}/fitscreen.cpp LIBS Qt6::Widgets)
+HTTRAQT_OBJECTS(obj_attention SOURCES ${MAIN_DIR}/attention.cpp LIBS Qt6::Widgets)
 HTTRAQT_OBJECTS(obj_droppedurls SOURCES ${MAIN_DIR}/droppedurls.cpp LIBS Qt6::Gui)
 HTTRAQT_OBJECTS(obj_stoprequest SOURCES ${MAIN_DIR}/stoprequest.cpp LIBS Httrack::httrack)
 HTTRAQT_OBJECTS(obj_loginbundle SOURCES ${MAIN_DIR}/loginbundle.cpp LIBS Qt6::Network Httrack::httrack)
@@ -434,7 +435,7 @@ SET_TESTS_PROPERTIES(tooltip PROPERTIES ENVIRONMENT
     "QT_QPA_PLATFORM=offscreen;LC_ALL=C.UTF-8;HOME=${TOOLTIP_TEST_HOME};XDG_CONFIG_HOME=${TOOLTIP_TEST_HOME}/.config;CFFIXED_USER_HOME=${TOOLTIP_TEST_HOME}")
 
 # Each of these runs the whole main window against a private home.
-FOREACH(t closewindow langswitch linkwizard endpage pausewizard transfersmenu resetdefaults actionpage mainwindow)
+FOREACH(t closewindow langswitch linkwizard endpage pausewizard transfersmenu resetdefaults actionpage mainwindow questionalert)
     ADD_EXECUTABLE(${t}_test tests/${t}_test.cpp ${APP_FORMS_HEADERS})
     TARGET_LINK_LIBRARIES(${t}_test ${HTTRAQT_OBJECT_LIBS} Qt6::Widgets Qt6::Network Httrack::httrack keepawake)
     IF(HTTRAQT_LOGIN_BROWSER_BUILT)
@@ -525,6 +526,10 @@ FOREACH(user ${HTTRAQT_GENERATED_USERS})
     ADD_DEPENDENCIES(${user} httraqt_generated)
 ENDFOREACH()
 
+ADD_TEST(NAME cmdline COMMAND ${CMAKE_COMMAND} -DAPP=$<TARGET_FILE:${CMAKE_PROJECT_NAME}> -DVERSION=${HTTRAQT_VERSION} -P ${CMAKE_CURRENT_SOURCE_DIR}/tests/cmdline.cmake)
+SET(home ${CMAKE_CURRENT_BINARY_DIR}/cmdline-home)
+SET_TESTS_PROPERTIES(cmdline PROPERTIES ENVIRONMENT
+    "QT_QPA_PLATFORM=offscreen;HOME=${home};XDG_CONFIG_HOME=${home}/.config;CFFIXED_USER_HOME=${home}")
 ADD_TEST(NAME asprintf_result COMMAND ${CMAKE_COMMAND} -DSRC=${CMAKE_CURRENT_SOURCE_DIR} -P ${CMAKE_CURRENT_SOURCE_DIR}/tests/asprintf_result.cmake)
 
 OPTION(HTTRAQT_SCREENSHOTS "Build httraqt-shots, which captures the documentation screenshots." OFF)

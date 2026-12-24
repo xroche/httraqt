@@ -95,6 +95,8 @@ class cOptions
         LiveReport applyLiveOptions(httrackp *opt);
         /// Returns the profile's live options as hts_set_live_option() arguments.
         QStringList liveOptionArgs();
+        /// Returns the profile keys liveOptionArgs() reads, so the options a running mirror takes.
+        QStringList liveOptionKeys();
 
     public:
         static QMap<QString, QVariant> prOptions;
@@ -115,6 +117,8 @@ class cOptions
         QString userAgent();
         /// Returns the encoded winprofile.ini entries. @p gl leaves out the URLs.
         QList<QPair<QString, QString> > profileEntries(bool gl);
+        /// Collects the keys GetProfile() reads while it is set.
+        QStringList *profileReads = nullptr;
 };
 
 

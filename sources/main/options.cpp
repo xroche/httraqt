@@ -128,6 +128,10 @@ void  cOptions::SetProfile(const QString &variName, const QString &val)
 
 QVariant cOptions::GetProfile(const QString &variName)
 {
+    if (profileReads != nullptr) {
+        *profileReads << variName;
+    }
+
     if (variName.length() < 1) {
         return -1;
     }
@@ -138,6 +142,10 @@ QVariant cOptions::GetProfile(const QString &variName)
 
 void cOptions::GetProfile(const QString &variName, double &val)
 {
+    if (profileReads != nullptr) {
+        *profileReads << variName;
+    }
+
     bool ok = false;
 
     // A value read from a profile may be a string.
@@ -152,6 +160,10 @@ void cOptions::GetProfile(const QString &variName, double &val)
 
 void cOptions::GetProfile(const QString &variName, int &val)
 {
+    if (profileReads != nullptr) {
+        *profileReads << variName;
+    }
+
     bool ok = false;
 
     val = prOptions.value(variName).toInt(&ok);
@@ -164,6 +176,10 @@ void cOptions::GetProfile(const QString &variName, int &val)
 
 void cOptions::GetProfile(const QString &variName, QString &val)
 {
+    if (profileReads != nullptr) {
+        *profileReads << variName;
+    }
+
     if (variName.length() < 1) {
         return;
     }
@@ -501,6 +517,17 @@ QStringList cOptions::liveOptionArgs()
 
     hts_free_opt(def);
     return args;
+}
+
+
+QStringList cOptions::liveOptionKeys()
+{
+    QStringList keys;
+    profileReads = &keys;
+    liveOptionArgs();
+    profileReads = nullptr;
+    keys.removeDuplicates();
+    return keys;
 }
 
 
