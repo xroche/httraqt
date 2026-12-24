@@ -60,8 +60,7 @@ OptionsTab::OptionsTab(QWidget *parent, Qt::WindowFlags fl)
     connect(comboAction, SIGNAL(activated(int)), this, SLOT(showHelp()));
     connect(textEdit, SIGNAL(textChanged ()), this, SLOT(removeSpaceLines()));
 
-    // QTextEdit already takes dropped text.
-    textEdit->viewport()->installEventFilter(new UrlDropFilter(textEdit, UrlDropFilter::FilesAndLinks, [this](const QStringList & urls) {
+    const std::function<void(const QStringList &)> addUrls = [this](const QStringList & urls) {
         QString st = textEdit->toPlainText();
 
         if (!st.isEmpty() && !st.endsWith('\n')) {
@@ -69,7 +68,12 @@ OptionsTab::OptionsTab(QWidget *parent, Qt::WindowFlags fl)
         }
 
         textEdit->setPlainText(st + urls.join('\n') + '\n');
-    }));
+    };
+    // QTextEdit already takes dropped text.
+    textEdit->viewport()->installEventFilter(new UrlDropFilter(textEdit, UrlDropFilter::FilesAndLinks, addUrls));
+    // As in WinHTTrack, a drop anywhere else on the page adds the URLs too.
+    installEventFilter(new UrlDropFilter(this, UrlDropFilter::FilesLinksAndText, addUrls));
+    setAcceptDrops(true);
 
 #ifdef HTTRAQT_LOGIN_BROWSER_BUILT
     loginButton = new QPushButton(this);
@@ -187,6 +191,11 @@ void OptionsTab::translateTab()
     label04->setText(translate(_ADD_URL));
     label05->setText(translate(_URLLIST));
     label06->setText(translate(_PREFS_OPT));
+    label12->setToolTip(translate(_URL_FILE_TIP));
+    label01->setToolTip(translate(_SET_OPT_TIP));
+    comboAction->setToolTip(translate(_ACTION_TIP));
+    label04->setToolTip(translate(_ADD_URL_TIP));
+    textEdit->setToolTip(translate(_WEB_ADDR_TIP));
 
     if (loginButton) {
         loginButton->setText(translate(_LOGIN_BROWSER));

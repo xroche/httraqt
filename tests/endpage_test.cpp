@@ -1,22 +1,26 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Xavier Roche
 
-// The end page's log button names and opens the error log when the mirror had errors.
+// The end page's log button names and opens the error log when the mirror had errors,
+// and Browse says so when the mirror has no index.html.
 
 #include <cstdio>
 #include <cstdlib>
 #include <QAbstractButton>
 #include <QApplication>
 #include <QComboBox>
+#include <QDesktopServices>
 #include <QDir>
 #include <QElapsedTimer>
 #include <QFile>
 #include <QLineEdit>
+#include <QMessageBox>
 #include <QPushButton>
 #include <QStandardPaths>
 #include <QTcpServer>
 #include <QTcpSocket>
 #include <QTemporaryDir>
+#include <QTextBrowser>
 #include <QTextEdit>
 #include <QTimer>
 #include "httraqt.h"
@@ -52,6 +56,21 @@ QString clickTitle(HTTraQt &app, QPushButton *button)
     const QString title = log ? log->windowTitle() : QString();
     delete log;
     return title;
+}
+
+// Clicks @p button and returns the text of the message box it opens, or "" when none opens.
+QString clickBox(QPushButton *button)
+{
+    QString text;
+    QTimer::singleShot(0, [&text] {
+        if (QMessageBox *box = qobject_cast<QMessageBox *>(QApplication::activeModalWidget())) {
+            text = box->text();
+            box->button(QMessageBox::Yes)->click();
+        }
+    });
+    button->click();
+    QCoreApplication::processEvents();
+    return text;
 }
 
 // Runs a mirror of @p url, whose only page is missing, through the wizard until the end page shows.
@@ -115,6 +134,19 @@ int main(int argc, char **argv)
     end->translateTab();
     expect(button->text() == log, "before any mirror ends, the button says View log");
     expect(clickTitle(app, button) == logTitle, "before any mirror ends, it opens hts-log.txt");
+
+    // Stands in for the browser, so the test sees what Browse opens.
+    QTextBrowser opened;
+    QDesktopServices::setUrlHandler("file", &opened, "setSource");
+    QPushButton *browse = end->findChild<QPushButton *>("label4");
+    const QString missing = clickBox(browse);
+    expect(missing.contains("index.html") && missing.contains(QDir::toNativeSeparators(tmp.path() + "/p")),
+           "Browse says the mirror has no index.html");
+    expect(opened.source().isEmpty(), "Browse opens nothing when index.html is missing");
+    write(tmp.path() + "/p/index.html", "<html></html>");
+    expect(clickBox(browse).isEmpty(), "Browse shows no message when index.html exists");
+    expect(opened.source() == QUrl::fromLocalFile(tmp.path() + "/p/index.html"), "Browse opens index.html");
+    QDesktopServices::unsetUrlHandler("file");
 
     // The engine counts the 404 just before the mirror ends, so the end page must read the final count.
     QTcpServer server;

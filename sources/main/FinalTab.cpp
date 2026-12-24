@@ -19,6 +19,9 @@
  ***************************************************************************/
 
 #include <QDesktopServices>
+#include <QDir>
+#include <QFile>
+#include <QMessageBox>
 #include <QUrl>
 
 #include "includes/httraqt.h"
@@ -47,6 +50,7 @@ void FinalTab::translateTab(void)
     // As in WinHTTrack, the button names the error log when the mirror had errors.
     label3->setText(translate(hadErrors() ? _VIEWERRLOG : _VIEWLOG));
     label4->setText(translate(_BROWSEWEBSITE));
+    label4->setToolTip(translate(_BROWSE_START_TIP));
 
     if (endState) {
         label1176->setText(translate(mirrorEndTextId(*endState)));
@@ -78,7 +82,17 @@ void FinalTab::onViewLog()
 
 void FinalTab::onBrowseLocalWebsite()
 {
-    QDesktopServices::openUrl(QUrl::fromLocalFile(parent->currentWorkDir + "/" + parent->currentProject + "/index.html"));
+    const QString dir = parent->currentWorkDir + "/" + parent->currentProject;
+    const QString index = dir + "/index.html";
+
+    if (QFile::exists(index)) {
+        QDesktopServices::openUrl(QUrl::fromLocalFile(index));
+        return;
+    }
+
+    QString text = translate(_NOINDEXFILE);
+    text.replace("%s", QDir::toNativeSeparators(dir));
+    MessageBox::exec(this, translate(_ERROR), text, QMessageBox::Warning);
 }
 
 

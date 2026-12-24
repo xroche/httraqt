@@ -316,12 +316,16 @@ static void testLive(cOptions &o)
     o.initOptions();
     cOptions::prOptions["BrowserID"] = QString();
     cOptions::prOptions["Sockets"] = -1;
-    expectArg(o, "Sockets=-1", "-c8 ");
-    applyLive(o, opt);
     httrackp *def = hts_create_opt();
-    expect((opt->travel & HTS_TRAVEL_TEST_ALL) == 0 && opt->parseall && opt->nearlink && opt->errpage
-           && opt->external && opt->delete_old, "default switches", liveFields(opt));
-    expect(opt->hostcontrol == 0 && opt->maxsoc == 8, "hostcontrol and Sockets", liveFields(opt));
+    expectNoArg(o, "Sockets=-1", " -c");
+    applyLive(o, opt);
+    expect((opt->travel & HTS_TRAVEL_TEST_ALL) == 0 && opt->parseall && !opt->nearlink && opt->errpage
+           && !opt->external && opt->delete_old, "default switches", liveFields(opt));
+    expect(opt->hostcontrol == 0 && opt->maxsoc == def->maxsoc, "hostcontrol and Sockets", liveFields(opt));
+    cOptions::prOptions["Sockets"] = 0;
+    expectArg(o, "Sockets=0", " -c0 ");
+    expect(o.liveOptionArgs().contains("-c0"), "Sockets=0 live", o.liveOptionArgs().join(' '));
+    cOptions::prOptions["Sockets"] = -1;
     expect(opt->maxfile_nonhtml <= 0 && opt->maxfile_html <= 0 && opt->maxsite <= 0 && opt->fragment <= 0
            && opt->maxtime <= 0, "cleared limits", liveFields(opt));
     expect(opt->timeout == def->timeout && opt->rateout == def->rateout && opt->retry == def->retry
@@ -393,7 +397,7 @@ static void testKeys(cOptions &o)
     cOptions::prOptions["MaxRate"] = 0.0;
     cOptions::prOptions["Sockets"] = -1;
     const QByteArray unset = save(o);
-    expect(unset.contains("\nRetry=\n") && unset.contains("\nMaxRate=\n") && unset.contains("\nSockets=8\n"),
+    expect(unset.contains("\nRetry=\n") && unset.contains("\nMaxRate=\n") && unset.contains("\nSockets=\n"),
            "unset values", unset);
 
     // Values survive the file, not only the codec.
@@ -443,7 +447,7 @@ static void testKeys(cOptions &o)
     load(o, QByteArray(old).mid(strlen("BuildTopIndex=1\n")));
     expectInt(o, "WordIndex", 1); // not an HTTraQt file
     load(o, "ProxyPort=abc\n");
-    expectInt(o, "Port", 21);
+    expectInt(o, "Port", -1);
     load(o, "MaxConn=0.5\n");
     expect(cOptions::prOptions["MaxConn"].toDouble() == 0.5, "MaxConn=0.5 loads", cOptions::prOptions["MaxConn"].toString());
     expectArg(o, "MaxConn=0.5", "-%c0.5 ");
@@ -915,6 +919,41 @@ static void testGetProfile(cOptions &o)
     expectMB(o, "MaxHtml", 2.5);
 }
 
+// Do new projects start as WinHTTrack's, while saved projects keep their values?
+static void testDefaults(cOptions &o)
+{
+    o.initOptions();
+    expectInt(o, "Near", 0);
+    expectInt(o, "NoExternalPages", 0);
+    expectInt(o, "Log", 1);
+    expectInt(o, "PrimaryScan", 3);
+    expectInt(o, "Port", -1);
+    expectInt(o, "Sockets", -1);
+    expectInt(o, "ExtDepth", -1);
+    const QByteArray fresh = save(o);
+    expect(fresh.contains("\nPort=\n") && fresh.contains("\nSockets=\n") && fresh.contains("\nExtDepth=\n"),
+           "new project leaves Port, Sockets and ExtDepth empty", fresh);
+
+    const QByteArray old = "Near=1\nNoExternalPages=1\nLog=0\nPrimaryScan=4\nPort=21\nSockets=8\nExtDepth=0\n";
+    load(o, old);
+    expectInt(o, "Near", 1);
+    expectInt(o, "NoExternalPages", 1);
+    expectInt(o, "Log", 0);
+    expectInt(o, "PrimaryScan", 4);
+    expectInt(o, "Port", 21);
+    expectInt(o, "Sockets", 8);
+    expectInt(o, "ExtDepth", 0);
+    const QByteArray resaved = save(o);
+    expect(resaved.contains("\nPort=21\n") && resaved.contains("\nSockets=8\n") && resaved.contains("\nExtDepth=0\n"),
+           "saved project keeps its values", resaved);
+
+    // Guard: an empty value, as WinHTTrack writes, must not parse to 0.
+    load(o, "Port=\nSockets=\nExtDepth=\n");
+    expectInt(o, "Port", -1);
+    expectInt(o, "Sockets", -1);
+    expectInt(o, "ExtDepth", -1);
+}
+
 int main()
 {
     QTemporaryDir dir;
@@ -934,6 +973,7 @@ int main()
     testCodec();
     testKeys(o);
     testEngineArgs(o);
+    testDefaults(o);
 
     return failures != 0;
 }

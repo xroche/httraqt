@@ -71,6 +71,7 @@
 #include "includes/engineinfo.h"
 #include "includes/LinkDialog.h"
 #include "includes/fitscreen.h"
+#include "includes/qtcatalog.h"
 #ifdef HTTRAQT_LOGIN_BROWSER_BUILT
 #include "includes/browserlogin.h"
 #endif
@@ -166,6 +167,15 @@ void HTTraQt::holdLogin(const LoginBundle &login)
 
     heldLoginsDir = currentProjectDir();
     upsertLogin(heldLogins, login);
+}
+
+
+void HTTraQt::buildTopIndex()
+{
+    httrackp *opt = hts_create_opt();
+    hts_log_off(opt);
+    hts_buildtopindex(opt, QFile::encodeName(currentWorkDir).constData(), "");
+    hts_free_opt(opt);
 }
 
 
@@ -1254,11 +1264,12 @@ void HTTraQt::openTreeItem(const QModelIndex &index)
 }
 
 
-QString HTTraQt::profileCategory(const QString &dir)
+QString HTTraQt::profileValue(const QString &dir, const QString &key)
 {
-    QString category = QSettings(projectProfile(dir), WIniFormat).value("Category").toString();
-    profile_decode(category);
-    return category;
+    QString value = QSettings(projectProfile(dir), WIniFormat).value(key).toString();
+    profile_decode(value);
+    value.replace("\r\n", "\n"); // as loadOptions() does
+    return value;
 }
 
 
@@ -1911,16 +1922,12 @@ void HTTraQt::setLang(QAction* mnu)
 bool HTTraQt::getLangTable()
 {
     const int at = findCatalog(catalogs, currentLang);
+    const bool loaded = at >= 0 && loadTranslation(catalogs[at].engineFile);
 
     // A failed load leaves the English texts.
-    selectedLang = "en";
-
-    if (at < 0 || !loadTranslation(catalogs[at].engineFile)) {
-        return false;
-    }
-
-    selectedLang = catalogs[at].iso;
-    return true;
+    selectedLang = loaded ? catalogs[at].iso : QString("en");
+    setQtTranslation(selectedLang);
+    return loaded;
 }
 
 

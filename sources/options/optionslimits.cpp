@@ -72,6 +72,13 @@ optionsLimits::optionsLimits(QWidget* parent, Qt::WindowFlags fl)
 
     connect (limitsForm::comboMaxTransf->lineEdit(), SIGNAL(editingFinished()), this, SLOT(editingFinished()));
     setLimitsCues(*this, *engineDefaults());
+    limitsForm::comboMaxTime->setToolTip(this->parent->translate(_MAX_TIME_TIP));
+    limitsForm::editMaxHtml->setToolTip(this->parent->translate(_MAX_SIZE_HTML_TIP));
+    limitsForm::editMaxNHtml->setToolTip(this->parent->translate(_MAX_SIZE_NHTML_TIP));
+    limitsForm::editMaxSize->setToolTip(this->parent->translate(_SIZE_LIMIT_TIP));
+    limitsForm::editPause->setToolTip(this->parent->translate(_PAUSE_DOWN_TIP));
+    limitsForm::comboMaxConn->setToolTip(this->parent->translate(_MAX_CONN_SEC_TIP));
+    limitsForm::comboMaxLinks->setToolTip(this->parent->translate(_MAX_LINKS_TIP));
 
     opts = &(static_cast<OptionsDialog*>(this->parent))->_tabTextInfos;
 

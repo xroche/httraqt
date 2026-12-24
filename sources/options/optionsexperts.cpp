@@ -54,6 +54,11 @@ optionsExperts::optionsExperts(QWidget* parent, Qt::WindowFlags fl)
 
     initTextPoints();
 
+    expertsForm::label1046->setToolTip(this->parent->translate(_SAVE_TYPES_TIP));
+    expertsForm::label1047->setToolTip(this->parent->translate(_PARSE_DIR_TIP));
+    expertsForm::label1048->setToolTip(this->parent->translate(_GLOBAL_PARSE_DIR_TIP));
+    expertsForm::label1049->setToolTip(this->parent->translate(_REWRITE_LINKS_TIP));
+    expertsForm::label1021_2->setToolTip(this->parent->translate(_DEBUG_MODE_TIP));
     expertsForm::editStripQuery->setToolTip(this->parent->translate(_STRIP_QUERY_TIP));
     setOneWordField(*expertsForm::editStripQuery, HTS_CDLMAXSIZE - 1);
 }

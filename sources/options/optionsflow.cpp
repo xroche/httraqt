@@ -42,6 +42,8 @@ optionsFlow::optionsFlow(QWidget* parent, Qt::WindowFlags fl)
     }
 
     flowForm::labelConn->insertItems(0, connections);
+    flowForm::labelConn->setCompleter(nullptr); // a typed 3 must not become 13
+    flowForm::labelConn->setValidator(new QRegularExpressionValidator(QRegularExpression("([1-9][0-9]{0,2})?"), this));
 
     QStringList timeout;
     timeout << "" << "30" << "60" << "120" << "180" << "300" << "600" << "1200";
@@ -60,6 +62,12 @@ optionsFlow::optionsFlow(QWidget* parent, Qt::WindowFlags fl)
 
     flowForm::comboIPVersion->addItems(this->parent->translate(_IP_VERSION_LIST).split("\n"));
     flowForm::comboMptcp->addItems(this->parent->translate(_MPTCP_LIST).split("\n"));
+    flowForm::comboMptcp->setToolTip(this->parent->translate(_MPTCP_TIP));
+    flowForm::labelConn->setToolTip(this->parent->translate(_CONNECTIONS_TIP));
+    flowForm::labelTimeout->setToolTip(this->parent->translate(_TIMEOUT_TIP));
+    flowForm::labelRetries->setToolTip(this->parent->translate(_RETRIES_TIP));
+    flowForm::label1055->setToolTip(this->parent->translate(_MIN_RATE_TIP));
+    flowForm::label1033->setToolTip(this->parent->translate(_KEEP_ALIVE_TIP));
     flowForm::checkCheckCert->setToolTip(this->parent->translate(_CHECK_CERT_TIP));
     setOneWordField(*flowForm::editBind);
     flowForm::editPauseFiles->setToolTip(this->parent->translate(_PAUSE_FILES_TIP));

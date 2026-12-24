@@ -44,6 +44,11 @@ optionsProxy::optionsProxy(QWidget* parent, Qt::WindowFlags fl)
     static const QRegularExpression port("[1-9][0-9]{0,3}|[1-5][0-9]{4}|6[0-4][0-9]{3}|65[0-4][0-9]{2}|655[0-2][0-9]|6553[0-5]");
     proxyForm::editPort->setValidator(new QRegularExpressionValidator(port, proxyForm::editPort));
     proxyForm::comboProxyType->setToolTip(this->parent->translate(_PROXY_TYPE_TIP));
+    proxyForm::labelFtp->setToolTip(this->parent->translate(_PROXY_FTP_TIP));
+    proxyForm::editProxy->setToolTip(this->parent->translate(_PROXY_ADDRESS_TIP));
+    proxyForm::editPort->setToolTip(this->parent->translate(_PROXY_PORT_TIP));
+    proxyForm::editLogin->setToolTip(this->parent->translate(_PROXY_LOGIN_TIP));
+    proxyForm::editPass->setToolTip(this->parent->translate(_PROXY_PASS_TIP));
     offerSystemProxy(systemProxy());
 }
 
