@@ -84,12 +84,6 @@ ProgressTab::ProgressTab(QWidget *parent, Qt::WindowFlags fl)
     installEventFilter(drop);
     setAcceptDrops(true);
 
-#ifndef HTTRACK_VERSION_NUMBER
-    // httrack 3.52.0 has no log and linkfailed hooks.
-    tabWidget->removeTab(tabWidget->indexOf(tabFailed));
-    tabWidget->removeTab(tabWidget->indexOf(tabLog));
-#endif
-
     QPalette* palette1 = new QPalette();
     palette1->setColor(QPalette::ButtonText, Qt::red);
 
@@ -138,15 +132,9 @@ void ProgressTab::resizeEvent(QResizeEvent *event)
 
 void ProgressTab::translateTab()
 {
-    setMinimumSize(410, 250);
-
     // ajust size(hight) to content
     //     progressSheet->setFixedHeight(progressSheet->document()->size().height() + progressSheet->contentsMargins().top()*2);
     //     int maxRows = 32;//parent->maxConnections;
-    if (parent->programStyleSheet.length() > 0) {
-        setStyleSheet(parent->programStyleSheet);
-    }
-
     l_process->setText(translate(_INPROGRESS) + " " + parent->currentProject);
     //     groupBox->setTitle(translate(_INFO));
     l_saved->setText(translate(_BYTESSAVED));
@@ -219,14 +207,10 @@ void ProgressTab::cancelDwnload()
 
     for(int i = 0; i < cancelButtons.count(); ++i) {
         if (p == cancelButtons[i]) {
-#ifdef HTTRACK_VERSION_NUMBER
             // A refused cancel needs no action.
             hts_boolean queued = hts_cancel_transfer(parent->global_opt, parent->StatsBuffer[i].slot,
                                                      parent->StatsBuffer[i].id);
             Q_UNUSED(queued);
-#else
-            hts_cancel_file_push(parent->global_opt, parent->StatsBuffer[i].url_sav.toLatin1());
-#endif
             break;
         }
     }
@@ -288,9 +272,7 @@ void ProgressTab::update()
 
     parent->mutex.lock();
 
-#ifdef HTTRACK_VERSION_NUMBER
     pollEngine();
-#endif
 
     if (!parent->termine) {
         if (parent->SInfo.refresh) {

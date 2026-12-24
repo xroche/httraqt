@@ -2,6 +2,7 @@
 // Copyright (C) 2026 Xavier Roche
 
 #include "loginbundle.h"
+#include "projectfiles.h"
 
 #include <QDateTime>
 #include <QNetworkCookie>
@@ -12,10 +13,8 @@
 #include <cstring>
 #include <set>
 
-#ifdef HTTRAQT_HAVE_BUNDLES
 #include <htsglobal.h>
 #include <httrack-library.h>
-#endif
 
 bool isWebUrl(const QUrl &url)
 {
@@ -136,7 +135,6 @@ QString loginBundleDir(const QString &projectDir)
     return QDir(dir).entryList(QStringList("*.hts"), QDir::Files).isEmpty() ? QString() : dir;
 }
 
-#ifdef HTTRAQT_HAVE_BUNDLES
 /// Runs the engine's bundle writer on BUNDLE, into FOLDER unless DRYRUN. LOGIN is the login line, "" for none.
 /// NAME, when set, is the bundle to merge into.
 static LoginBundleResult bundleRun(const LoginBundle &bundle, const QString &folder, bool dryRun,
@@ -153,7 +151,6 @@ static LoginBundleResult bundleRun(const LoginBundle &bundle, const QString &fol
     const QByteArray url = bundle.url.toUtf8();
     const QByteArray hosts = bundle.hosts.toUtf8();
     const unsigned int flags = HTS_PASTE_KEEP_EMPTY | (dryRun ? HTS_PASTE_DRY_RUN : 0u);
-#ifdef HTTRAQT_HAVE_RELOGIN
     const QByteArray page = login.toUtf8();
     const QByteArray given = name.toUtf8();
     hts_bundle_args args;
@@ -169,13 +166,6 @@ static LoginBundleResult bundleRun(const LoginBundle &bundle, const QString &fol
     args.name = given.isEmpty() ? nullptr : given.constData();
     r.ok = hts_bundle_write(&args, &res);
     r.note = QString::fromUtf8(res.note);
-#else
-    (void) login;
-    (void) name;
-    r.ok = hts_bundle_from_paste_hosts_checked(paste.constData(), dir.isEmpty() ? nullptr : dir.constData(),
-            agent.isEmpty() ? nullptr : agent.constData(), url.constData(),
-            hosts.isEmpty() ? nullptr : hosts.constData(), flags, &res);
-#endif
     r.name = QString::fromUtf8(res.name);
     r.url = QString::fromUtf8(res.url);
     r.error = QString::fromUtf8(res.error);
@@ -235,9 +225,12 @@ QStringList loginWriteBundles(const QList<LoginBundle> &logins, const QString &d
 {
     QStringList errors;
 
-    // The files hold session cookies, so the folder is private too.
+    // The files hold session cookies, so the folder is private too. A linked folder is the user's, so its mode stays.
     QDir().mkpath(dir);
-    QFile::setPermissions(dir, QFileDevice::ReadOwner | QFileDevice::WriteOwner | QFileDevice::ExeOwner);
+
+    if (!isLinkFile(dir)) {
+        QFile::setPermissions(dir, QFileDevice::ReadOwner | QFileDevice::WriteOwner | QFileDevice::ExeOwner);
+    }
 
     for (const LoginBundle &b : logins) {
         const LoginBundleResult r = bundleRun(b, dir, false);
@@ -249,9 +242,7 @@ QStringList loginWriteBundles(const QList<LoginBundle> &logins, const QString &d
 
     return errors;
 }
-#endif
 
-#ifdef HTTRAQT_HAVE_RELOGIN
 LoginBundleResult loginRewriteBundle(const LoginBundle &bundle, const QString &login, const QString &dir,
                                      const QString &name)
 {
@@ -264,4 +255,3 @@ LoginBundleResult loginRewriteBundle(const LoginBundle &bundle, const QString &l
 
     return bundleRun(bundle, dir, false, login, name);
 }
-#endif

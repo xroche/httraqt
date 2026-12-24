@@ -29,7 +29,6 @@ static QStringList queuedRules(const httrackp *opt)
 
 int main()
 {
-#ifdef HTTRACK_VERSION_NUMBER
     // the rules the launch command line takes from the same box
     expect(scanRulesOf("+*.gif\n-*.zip  -mime:video/*") == QStringList({"+*.gif", "-*.zip", "-mime:video/*"}), "rules, in order");
     expect(scanRulesOf("-*.zip -r6 -localhost +*.png") == QStringList({"-*.zip", "+*.png"}), "options are left out");
@@ -37,7 +36,6 @@ int main()
     expect(*scanRulesOf("+*.gif\n-*.zip") == *scanRulesOf("+*.gif -*.zip"), "line breaks change nothing");
     expect(scanRulesOf(" \n ")->isEmpty(), "an empty box");
     expect(scanRulesOf("+*.gif - \"+*.png\"") == QStringList({"+*.gif"}), "rules the engine refuses are left out");
-#endif
 
     httrackp *opt = hts_create_opt();
     expect(setLiveScanRules(opt, {"+*.gif", "-*.zip"}), "rules are queued");
@@ -48,7 +46,6 @@ int main()
     expect(opt->live_filters_set != nullptr && queuedRules(opt).isEmpty(), "an empty list removes every rule");
     hts_free_opt(opt);
 
-#ifdef HTTRACK_VERSION_NUMBER
     opt = hts_create_opt();
     expect(sendChangedRules(opt, "+*.gif\n-*.zip", "+*.gif -*.zip -r6") && opt->live_filters_set == nullptr, "the same rules are not sent");
     expect(sendChangedRules(opt, "+*.gif", "+*.gif -*.zip") && queuedRules(opt) == QStringList({"+*.gif", "-*.zip"}), "changed rules are sent");
@@ -56,9 +53,7 @@ int main()
     expect(!sendChangedRules(opt, "+*.gif", "+*.gif " + QString(32000, 'a')), "an unreadable box is refused");
     expect(queuedRules(opt) == QStringList({"+*.gif", "-*.zip"}), "an unreadable box keeps the rules");
     hts_free_opt(opt);
-#endif
 
-#ifdef HTTRACK_VERSION_NUMBER
     QStringList sent;
     auto engine = [&sent](const QString & arg) {
         sent << arg;
@@ -83,7 +78,6 @@ int main()
     report = sendChangedOptions(applied, {"-c5", "-q"}, engine);
     expect(applied == QStringList({"-c5", "-A1"}), "an accepted option is applied, an unknown one is not");
     expect(report.refused == QStringList({"-q"}) && report.lowered.isEmpty(), "an unknown option is refused");
-#endif
 
     if (failures == 0) {
         std::printf("liveedit: all checks passed\n");

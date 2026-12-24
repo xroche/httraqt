@@ -29,7 +29,6 @@ QString transferDetailsText(const TransferDetails &d);
 /// Returns the key that finds the same transfer in a later snapshot of the rows.
 QString transferKey(const t_StatsBuffer &row);
 
-#ifdef HTTRACK_VERSION_NUMBER
 /// Returns the details of an engine transfer.
 TransferDetails transferDetails(const hts_transfer &t);
 
@@ -39,6 +38,5 @@ QString transferStatus(const hts_transfer &t);
 /// Returns the @p n rows in display order: the slot the engine waits on first,
 /// then receiving, setting up and finished transfers. The pointers point into @p rows.
 std::vector<const hts_transfer *> transferDisplayOrder(const hts_transfer *rows, int n);
-#endif
 
 #endif

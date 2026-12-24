@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Xavier Roche
 
+#include <QDebug>
 #include <QDir>
 #include <QDirIterator>
 #include <QFile>
@@ -17,10 +18,126 @@ QString ProjectRef::whtt() const
     return dir() + ".whtt";
 }
 
+static bool isLink(const QFileInfo &fi)
+{
+    return fi.isSymLink() || fi.isJunction();
+}
+
+bool isLinkFile(const QString &path)
+{
+    return isLink(QFileInfo(path));
+}
+
+#ifndef Q_OS_WIN
+static const QFileDevice::Permissions ownerOnly = QFileDevice::ReadOwner | QFileDevice::WriteOwner;
+#endif
+
+// NewOnly refuses a link put there after the check, and the file is never readable by others.
+static bool createNew(QFile &f)
+{
+#ifdef Q_OS_WIN
+    return f.open(QIODevice::WriteOnly | QIODevice::NewOnly);
+#else
+    return f.open(QIODevice::WriteOnly | QIODevice::NewOnly, ownerOnly);
+#endif
+}
+
+bool writePrivateFile(const QString &path, const QByteArray &data)
+{
+    const QFileInfo fi(path);
+
+    if (isLink(fi) || (fi.exists() && !fi.isFile())) {
+        return false;
+    }
+
+    QFile f(path);
+
+    if (fi.exists() && !f.remove()) {
+        return false;
+    }
+
+    if (!createNew(f)) {
+        return false;
+    }
+
+    if (f.write(data) != data.size() || !f.flush()) {
+        f.close();
+        f.remove();
+        return false;
+    }
+
+    return true;
+}
+
+bool makePrivateFile(const QString &path)
+{
+    const QFileInfo fi(path);
+
+    if (isLink(fi) || !fi.isFile()) {
+        return false;
+    }
+
+#ifdef Q_OS_WIN
+    return true;
+#else
+    // Only take rights away, so a read-only profile stays read-only.
+    // The *User flags are the caller's access, so root would see a 0400 file as writable.
+    const QFileDevice::Permissions owner = QFileDevice::ReadOwner | QFileDevice::WriteOwner | QFileDevice::ExeOwner;
+    return QFile::setPermissions(path, fi.permissions() & owner);
+#endif
+}
+
+bool prepareSettingsFile(const QString &path)
+{
+    const QFileInfo fi(path);
+
+    if (isLink(fi)) {
+        return false;
+    }
+
+    if (!fi.exists()) {
+        QFile f(path);
+        return createNew(f);
+    }
+
+    if (!fi.isFile()) {
+        return false;
+    }
+
+    if (!makePrivateFile(path)) {
+        qWarning() << "cannot make" << path << "readable by its owner only";
+    }
+
+    return true;
+}
+
+bool resetOptionsLog(const QString &dir)
+{
+    const QString cache = dir + "/hts-cache/";
+
+    if (!QFile::exists(cache + "new.zip") && !QFile::exists(cache + "new.ndx")) {
+        return true;
+    }
+
+    return writePrivateFile(cache + "doit.log");
+}
+
+bool markInterrupted(const QString &dir, bool resumable)
+{
+    const QString lock = dir + "/hts-cache/interrupted.lock";
+
+    if (resumable) {
+        return writePrivateFile(lock);
+    }
+
+    QFile::remove(lock);
+    return true;
+}
+
 QString projectProfile(const QString &dir)
 {
     for (const char *name : {"/hts-cache/winprofile.ini", "/linprofile.ini"}) {
-        if (QFile::exists(dir + name)) {
+        if (QFile::exists(dir + name) && !isLinkFile(dir + name)) {
             return dir + name;
         }
     }
@@ -109,27 +226,30 @@ std::optional<ProjectRef> droppedProject(const QList<QUrl> &urls)
     return project;
 }
 
-static bool isLink(const QFileInfo &fi)
-{
-    return fi.isSymLink() || fi.isJunction();
-}
-
 bool isProjectDir(const ProjectRef &project)
 {
     const QFileInfo cache(project.dir() + "/hts-cache");
     const QFileInfo profile(project.dir() + "/linprofile.ini");
-    return (cache.isDir() && !isLink(cache)) || (profile.isFile() && !isLink(profile));
+
+    // A linked hts-cache counts only with a cache in it, so Delete never takes a user folder with a stray link.
+    if (cache.isDir() && isLink(cache)) {
+        const QDir target(cache.absoluteFilePath());
+        return QFileInfo(target.filePath("new.zip")).isFile() || QFileInfo(target.filePath("new.ndx")).isFile()
+               || QFileInfo(target.filePath("winprofile.ini")).isFile();
+    }
+
+    return cache.isDir() || (profile.isFile() && !isLink(profile));
 }
 
 bool writeProjectFile(const ProjectRef &project)
 {
-    QFile f(project.whtt());
-
-    if (f.exists()) {
+    if (QFileInfo::exists(project.whtt())) {
         return true;
     }
 
-    return f.open(QIODevice::WriteOnly);
+    // NewOnly refuses a dangling link, which would create its target.
+    QFile f(project.whtt());
+    return f.open(QIODevice::WriteOnly | QIODevice::NewOnly);
 }
 
 static bool removeEntry(const QFileInfo &fi, QString *failed)
