@@ -4,66 +4,33 @@
 // The test runs a "+ questions" mirror of a page with two foreign links. It answers the
 // first "Link detected" question, presses Stop at the second, and checks the engine log.
 
-#include <cstdio>
-#include <cstdlib>
-#include <QAbstractButton>
-#include <QApplication>
-#include <QComboBox>
 #include <QDialogButtonBox>
-#include <QDir>
-#include <QElapsedTimer>
 #include <QFile>
 #include <QLabel>
-#include <QLineEdit>
-#include <QPushButton>
 #include <QRadioButton>
-#include <QTcpServer>
-#include <QTcpSocket>
-#include <QTextEdit>
-#include <QTimer>
-#include "httraqt.h"
-#include "buttonPanel.h"
+#include "wizardtest.h"
 #include "LinkDialog.h"
+
+using namespace wizard;
 
 namespace
 {
-enum Page { Start, NewProject, Options, Confirm, Progress, Final }; // order of HTTraQt::widgets
-enum Step { ClickStart, NameProject, SetUrl, ConfirmStart, Answer, StopAtSecond, WaitEnd, Done };
+enum OwnStep { Answer = MirrorStarted, StopAtSecond, WaitEnd, Done };
 
-HTTraQt *app;
-int step = ClickStart;
-QElapsedTimer sinceStep;
-
-[[noreturn]] void fail(const char *why)
+QByteArray serve(const QByteArray &path)
 {
-    std::printf("FAIL: step %d: %s\n", step, why);
-    std::fflush(nullptr);
-    std::_Exit(1);
+    return path != "/" ? QByteArray() :
+           QByteArray("<html><body><a href=\"http://www.sub.example.com/x.html\">x</a>"
+                      "<a href=\"http://other.example.org/y.html\">y</a></body></html>");
 }
 
-void next()
+void setup(Page page)
 {
-    step++;
-    sinceStep.restart();
-}
-
-void serve(QTcpSocket *s)
-{
-    QObject::connect(s, &QTcpSocket::readyRead, s, [s] {
-        const QByteArray req = s->peek(s->bytesAvailable());
-
-        if (!req.contains("\r\n\r\n")) {
-            return;
-        }
-
-        s->readAll();
-        const QByteArray body = req.split(' ').value(1) != "/" ? QByteArray() :
-            QByteArray("<html><body><a href=\"http://www.sub.example.com/x.html\">x</a>"
-            "<a href=\"http://other.example.org/y.html\">y</a></body></html>");
-        s->write("HTTP/1.0 200 OK\r\nContent-Type: text/html\r\nContent-Length: "
-                 + QByteArray::number(body.size()) + "\r\n\r\n" + body);
-        s->disconnectFromHost();
-    });
+    if (page == Options) {
+        app->widgets[Options]->findChild<QComboBox *>("comboAction")->setCurrentIndex(1); // "+ questions"
+    } else {
+        app->SetProfile("Log", 1); // the answers are checked in the log
+    }
 }
 
 LinkDialog *linkDialog()
@@ -78,46 +45,9 @@ QString question(LinkDialog *d)
 
 void tick(const QString &url, const QString &base)
 {
-    if (sinceStep.elapsed() > 60000) {
-        fail("timed out");
-    }
+    fillWizard(url, base, "linkwizard", setup);
 
     switch (step) {
-    case ClickStart:
-        QTimer::singleShot(0, app->buttonsWidget->nextButton, &QAbstractButton::click);
-        next();
-        break;
-
-    case NameProject:
-        if (app->currentTab == NewProject) {
-            app->widgets[NewProject]->findChild<QLineEdit *>("editBasePath")->setText(base);
-            app->widgets[NewProject]->findChild<QComboBox *>("comboProjName")->setEditText("linkwizard");
-            QTimer::singleShot(0, app->buttonsWidget->nextButton, &QAbstractButton::click);
-            next();
-        }
-
-        break;
-
-    case SetUrl:
-        if (app->currentTab == Options) {
-            app->currentWorkDir = base; // page 2 of a new project reloads the stored base folder
-            app->widgets[Options]->findChild<QComboBox *>("comboAction")->setCurrentIndex(1); // "+ questions"
-            app->widgets[Options]->findChild<QTextEdit *>("textEdit")->setText(url);
-            QTimer::singleShot(0, app->buttonsWidget->nextButton, &QAbstractButton::click);
-            next();
-        }
-
-        break;
-
-    case ConfirmStart:
-        if (app->currentTab == Confirm) {
-            app->SetProfile("Log", 1); // the answers are checked in the log
-            QTimer::singleShot(0, app->buttonsWidget->nextButton, &QAbstractButton::click);
-            next();
-        }
-
-        break;
-
     case Answer:
         if (LinkDialog *d = linkDialog()) {
             if (!question(d).startsWith("www.sub.example.com/x.html")) {
@@ -159,39 +89,9 @@ void tick(const QString &url, const QString &base)
         break;
     }
 }
-}
 
-int main(int argc, char **argv)
+int finish(const QString &base)
 {
-    QApplication qapp(argc, argv);
-
-    QTcpServer server;
-
-    if (!server.listen(QHostAddress::LocalHost)) {
-        fail("cannot listen");
-    }
-
-    QObject::connect(&server, &QTcpServer::newConnection, [&server] {
-        while (QTcpSocket *s = server.nextPendingConnection()) {
-            serve(s);
-        }
-    });
-    const QString url = QString("http://127.0.0.1:%1/").arg(server.serverPort());
-
-    const QString base = QCoreApplication::applicationDirPath() + "/linkwizard-base";
-    QDir(base).removeRecursively();
-    app = new HTTraQt(0, Qt::Window);
-    app->show();
-
-    sinceStep.start();
-    QTimer timer;
-    QObject::connect(&timer, &QTimer::timeout, [url, base] {
-        tick(url, base);
-    });
-    timer.start(100);
-
-    qapp.exec();
-
     QFile log(base + "/linkwizard/hts-log.txt");
 
     if (!log.open(QIODevice::ReadOnly)) {
@@ -204,11 +104,14 @@ int main(int argc, char **argv)
                     && text.contains("answer '' (n=0) for other.example.org/y.html: forbidden");
 
     if (!ok) {
-        std::printf("FAIL: log:\n%s\n", text.constData());
-        return 1;
+        std::printf("log:\n%s\n", text.constData());
     }
 
-    std::printf("linkwizard: all checks passed\n");
-    std::fflush(stdout);
-    std::_Exit(0); // the main window is not torn down
+    return !ok;
+}
+}
+
+int main(int argc, char **argv)
+{
+    run(argc, argv, "linkwizard", serve, tick, finish);
 }

@@ -18,6 +18,7 @@
 #include <QScrollArea>
 #include <QScrollBar>
 #include <QSettings>
+#include <QStandardPaths>
 #include <QStyle>
 #include <QTabBar>
 #include <QTimer>
@@ -301,6 +302,7 @@ static void setPointSize(int size)
 
 int main(int argc, char *argv[])
 {
+    QStandardPaths::setTestModeEnabled(true); // a run outside ctest must not touch the real settings
     QApplication qapp(argc, argv);
 
     if (QApplication::primaryScreen()->availableGeometry().size() != screenSize) {

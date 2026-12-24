@@ -400,6 +400,8 @@ QString cTranslator::engText[] = {
     "This scan rule cannot be used. A rule starts with + or -, then a pattern, and holds one short line.",
     "Sound and notice when a mirror ends",
     "Use the system proxy: %1",
+    "HTTrack ignores these words from the Scan Rules box:",
+    "Start the mirror anyway?",
     "Schedule the mirroring operation",
     "Browse HTML start page",
     "Enter URL address(es) here",
