@@ -59,7 +59,16 @@ int main(int argc, char *argv[])
     app.setApplicationVersion(QString(HTTQTVERSION) + ", HTTrack engine " + engineVersionText(hts_version(), hts_is_available()));
     QCommandLineParser parser;
     setupCommandLine(parser);
-    parser.process(app);
+    // parse(), not process(): an unknown option such as macOS's -psn_ must not stop the start.
+    parser.parse(app.arguments());
+
+    if (parser.isSet("help")) {
+        parser.showHelp(0);
+    }
+
+    if (parser.isSet("version")) {
+        parser.showVersion();
+    }
 #if 0
     QPixmap logo(":/images/splash.png");
     QPainter painter(&logo);
