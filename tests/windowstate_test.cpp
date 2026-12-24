@@ -6,6 +6,7 @@
 #include <cstdio>
 #include <cstdlib>
 #include <QApplication>
+#include <QDataStream>
 #include <QSettings>
 #include <QStandardPaths>
 #include <QTimer>
@@ -23,7 +24,14 @@ void check(bool ok, const char *what)
     }
 }
 
-/// Opens a new main window as main() does, and lets it settle.
+QSettings *settings()
+{
+    static QSettings s(QSettings::UserScope, "KarboSoft", "HTTraQt");
+    s.sync();
+    return &s;
+}
+
+/// Opens a new main window and lets it settle.
 HTTraQt *open()
 {
     HTTraQt *w = new HTTraQt(0, Qt::Window);
@@ -32,7 +40,15 @@ HTTraQt *open()
     return w;
 }
 
-/// Closes the window with the title bar button, which is not the File > Exit menu.
+/// Un-maximizes the window and returns its size.
+QSize unmaximizedSize(HTTraQt *w)
+{
+    w->showNormal();
+    QApplication::processEvents();
+    return w->size();
+}
+
+/// Closes the window as the title bar button does.
 void closeWindow(HTTraQt *w)
 {
     QTimer timeout;
@@ -44,7 +60,17 @@ void closeWindow(HTTraQt *w)
     timeout.start(10000);
     QTimer::singleShot(0, w, &QWidget::close);
     QApplication::exec();
-    w->hide();
+}
+
+/// Returns @p blob as saved on a screen twice as wide, which Qt refuses to restore.
+QByteArray otherScreen(QByteArray blob)
+{
+    const int widthAt = 4 + 2 + 2 + 16 + 16 + 4 + 1 + 1; // magic, version, two QRects, screen, two flags
+    qint32 width;
+    QDataStream(blob.mid(widthAt, 4)) >> width;
+    QByteArray doubled;
+    QDataStream(&doubled, QIODevice::WriteOnly) << qint32(width * 2);
+    return blob.replace(widthAt, 4, doubled);
 }
 }
 
@@ -52,10 +78,17 @@ int main(int argc, char **argv)
 {
     QStandardPaths::setTestModeEnabled(true); // a run outside ctest must not touch the real settings
     QApplication qapp(argc, argv);
-    QSettings(QSettings::UserScope, "KarboSoft", "HTTraQt").clear();
+    settings()->clear();
 
     HTTraQt *w = open();
     check(w->isMaximized(), "the first run is not maximized");
+
+    w->hide(); // as the tray does
+    QMetaObject::invokeMethod(w, "restoreWindow");
+    QApplication::processEvents();
+    check(w->isVisible() && w->isMaximized(), "the tray does not give back a maximized window");
+    check(unmaximizedSize(w) == QSize(840, 640), "the first run does not un-maximize to 840x640");
+    w->showMaximized();
     closeWindow(w);
 
     w = open();
@@ -69,18 +102,33 @@ int main(int argc, char **argv)
     w = open();
     check(!w->isMaximized(), "a window closed at normal size reopens maximized");
     check(w->size() == size, "a window closed at normal size does not keep its size");
+    w->showMaximized();
+    QApplication::processEvents();
+    QMetaObject::invokeMethod(w, "sessionEnding");
+    check(settings()->value("geometry").toByteArray() == w->saveGeometry(), "the end of the session does not save the window");
+    closeWindow(w);
 
-    const QSize oldSize = w->minimumSizeHint() + QSize(20, 10);
+    // Qt drops a geometry from another screen, so the window must fall back to the first run.
+    const QByteArray blob = settings()->value("geometry").toByteArray();
+    check(!w->restoreGeometry(otherScreen(blob)), "the test blob is not refused");
+    settings()->setValue("geometry", otherScreen(blob));
+    settings()->sync();
+    w = open();
+    check(w->isMaximized(), "a geometry from another screen does not fall back to maximized");
+    check(unmaximizedSize(w) == QSize(840, 640),
+          "a geometry from another screen does not fall back to 840x640");
     closeWindow(w);
 
     // Older versions saved only the position and the size.
-    {
-        QSettings s(QSettings::UserScope, "KarboSoft", "HTTraQt");
-        s.remove("geometry");
-        s.setValue("size", oldSize);
-    }
+    const QSize oldSize = w->minimumSizeHint() + QSize(20, 10);
+    const QPoint oldPos(30, 40);
+    settings()->remove("geometry");
+    settings()->setValue("size", oldSize);
+    settings()->setValue("pos", oldPos);
+    settings()->sync();
     w = open();
     check(!w->isMaximized() && w->size() == oldSize, "the size saved by an older version is lost");
+    check(w->pos() == oldPos, "the position saved by an older version is lost");
 
     if (failures == 0) {
         std::printf("windowstate: all checks passed\n");

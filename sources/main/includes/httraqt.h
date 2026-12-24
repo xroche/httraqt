@@ -239,6 +239,8 @@ class HTTraQt: public QMainWindow, public Ui::MainWindow, public cTranslator, pu
         void viewTransfers();
         void hideWindow();
         void restoreWindow();
+        /// Saves the window settings and stops the mirror when the desktop session ends.
+        void sessionEnding();
         bool readLangDir();
         void checkUpdates();
         void contens();

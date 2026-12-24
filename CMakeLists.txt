@@ -512,7 +512,7 @@ ENDFOREACH()
 ADD_CUSTOM_TARGET(httraqt_generated DEPENDS ${APP_FORMS_HEADERS})
 SET(HTTRAQT_GENERATED_USERS ${CMAKE_PROJECT_NAME} translator_test limitfield_test acceptdialog_test transferrow_test
     transferdialog_test logdialog_test linkdialog_test optionsdialog_test closewindow_test langswitch_test linkwizard_test endpage_test pausewizard_test
-    transfersmenu_test endnotice_test fontsize_test resetdefaults_test tooltip_test actionpage_test mainwindow_test)
+    transfersmenu_test endnotice_test fontsize_test resetdefaults_test tooltip_test actionpage_test mainwindow_test windowstate_test)
 FOREACH(user ${HTTRAQT_GENERATED_USERS})
     ADD_DEPENDENCIES(${user} httraqt_generated)
 ENDFOREACH()
