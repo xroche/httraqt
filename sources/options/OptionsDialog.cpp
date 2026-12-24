@@ -20,6 +20,7 @@
 
 #include <algorithm>
 #include <QtGui>
+#include <QApplication>
 #include <QSettings>
 #include <QRadioButton>
 #include "includes/textlines.h"
@@ -30,6 +31,14 @@
 #include "includes/OptionsDialog.h"
 #include "includes/limitfield.h"
 #include "../main/includes/fitscreen.h"
+#include "../main/includes/liveedit.h"
+
+
+// Returns the text of @p box as the profile saves it.
+static QString savedText(const QTextEdit *box)
+{
+    return box->toPlainText().replace("\n", " ").simplified();
+}
 
 
 int OptionsDialog::headers[OPTION_SITES] = {_LINKS, _BUILD, _SCANRULEZ, _LIMITS, _PROXY, _EXPERTS, _MIMETYPES, _FLOWCONTROL,
@@ -111,6 +120,7 @@ OptionsDialog::OptionsDialog(QWidget* parent, Qt::WindowFlags fl)
     update();
 
     setToGUI();
+    rulesAtOpen = savedText(pRulez->findChild<QTextEdit *>("scanList"));
 
     if (this->parent->global_opt != NULL) {
         pRulez->findChild<QLabel *>("labelExt")->setText(translate(_LIVE_RULES));
@@ -266,7 +276,7 @@ void OptionsDialog::getFromGUI()
             }
 
             case TEXTEDIT: { // this one only for rulez->scanList
-                (*ivec).value = (((QTextEdit*)(*ivec).wg)->toPlainText()).replace("\n", " ").simplified();
+                (*ivec).value = savedText((QTextEdit*)(*ivec).wg);
                 break;
             }
 
@@ -533,6 +543,23 @@ void OptionsDialog::onSaveDefOptions()
 
 void OptionsDialog::onOk()
 {
+    QTextEdit *rules = pRulez->findChild<QTextEdit *>("scanList");
+
+    // As in WinHTTrack, rules the running mirror would refuse keep the dialog open with the edit.
+    if (parent->global_opt != NULL) {
+        const QString edited = savedText(rules);
+        const bool unreadable = liveRulesUnreadable(rulesAtOpen, edited);
+        const QString bad = unreadable ? QString() : liveRefusedRule(rulesAtOpen, edited);
+
+        if (unreadable || !bad.isEmpty()) {
+            pRulez->findChild<QLabel *>("labelExt")->setText(translate(_LIVE_RULES_BAD) + (bad.isEmpty() ? QString() : "\n" + bad));
+            tabBar->setCurrentIndex(std::find(pages, pages + OPTION_SITES, pRulez) - pages);
+            rules->setFocus();
+            QApplication::beep();
+            return;
+        }
+    }
+
     getFromGUI();
     parent->writeSettings(false); // project settings
 
