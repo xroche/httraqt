@@ -6,9 +6,6 @@
 
 int main()
 {
-#ifndef HTTRACK_VERSION_NUMBER
-    return 77; // httrack 3.52.0 has no hts_split_command
-#else
     struct {
         const char *value;
         const char *expected;
@@ -39,5 +36,4 @@ int main()
     }
 
     return failures != 0;
-#endif
 }
