@@ -14,7 +14,6 @@ inline QString quoteCommandArg(QString value)
     value.replace(QLatin1Char('\t'), QLatin1Char(' '));
     value.replace(QLatin1Char('\r'), QLatin1Char(' '));
     value.replace(QLatin1Char('\n'), QLatin1Char(' '));
-#ifdef HTTRACK_VERSION_NUMBER
     char *quoted = hts_quote_command_arg(value.toUtf8().constData());
 
     if (quoted != nullptr) {
@@ -22,8 +21,7 @@ inline QString quoteCommandArg(QString value)
         hts_free(quoted);
         return result;
     }
-#endif
-    // httrack 3.52.0 has no escapes, and out of memory keeps the argument count.
+    // Out of memory still keeps the argument count.
     return QLatin1Char('"') + value + QLatin1Char('"');
 }
 

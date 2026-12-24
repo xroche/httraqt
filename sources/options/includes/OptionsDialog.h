@@ -86,6 +86,8 @@ class optionsSpider;
 class optionsMime;
 
 
+class QScrollArea;
+
 class OptionsDialog: public QDialog, public Ui::OptionsDialog, public cTranslator, public cOptions
 {
         Q_OBJECT
@@ -97,7 +99,6 @@ class OptionsDialog: public QDialog, public Ui::OptionsDialog, public cTranslato
         void setToGUI();
         void getFromGUI();
         void initOptionsDialog();
-        void setFontForWidgets(void);
 
     private slots:
         void onHelp();
@@ -123,6 +124,8 @@ class OptionsDialog: public QDialog, public Ui::OptionsDialog, public cTranslato
 
         // max OPTION_SITES
         QWidget*        pages[OPTION_SITES];
+        QScrollArea*    pagesScroll;
+        bool            openHeightSet = false;
         static int      headers[OPTION_SITES];
 
         QString         okText;

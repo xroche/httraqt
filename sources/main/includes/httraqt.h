@@ -35,6 +35,7 @@
 #include <QMessageBox>
 #include <QSystemTrayIcon>
 #include <QTimer>
+
 #include <QPointer>
 #include <QtGui>
 #include <QGroupBox>
@@ -59,6 +60,7 @@ using namespace std;
 
 #include "ui_mainForm.h"
 
+class QScrollArea;
 
 #define PROGRAM_NAME        "HTTraQt"
 #define PROGRAM_FULL_NAME   "HTTraQt Website Copier v.%s (Qt4/Qt5 based)"
@@ -117,7 +119,6 @@ typedef struct {
     QString name;
     QString file;
     QString strStatus;
-    QString url_sav;    // cancel key for httrack 3.52.0
     int slot;           // slot and id: cancel key for httrack master
     unsigned int id;
     QString url_adr;
@@ -172,11 +173,13 @@ class HTTraQt: public QMainWindow, public Ui::MainWindow, public cTranslator, pu
 
         void readGUISettings();
         void readSettings(bool global);
-        void writeSettings(bool global);
+        /// Saves the options to the global settings, or to the open project. Returns false, after telling the user, if the project file was not saved.
+        bool writeSettings(bool global);
+        /// Saves the options to the profile @p fileName, never through a link. Returns false, after telling the user, if it fails.
+        bool saveOptionsTo(const QString &fileName);
         void writeGUISettings(void);
 
         void clearStatsBuffer(void);
-        void setFontForWidgets(void);
         void getOptions();
         void onEndMirror();
         bool checkContinue(bool msg);
@@ -225,13 +228,11 @@ class HTTraQt: public QMainWindow, public Ui::MainWindow, public cTranslator, pu
         void resetToDefault();
         void loadOptionsFromFile();
         void saveOptionsAs();
-        void selectFontSize(QAction* mnu);
         void modifyOptions();
         void setOptions();
         void viewTransfers();
         void hideWindow();
         void restoreWindow();
-        //         void createFontSizeMenu();
         bool readLangDir();
         void checkUpdates();
         void contens();
@@ -277,7 +278,6 @@ class HTTraQt: public QMainWindow, public Ui::MainWindow, public cTranslator, pu
         /// Sets bundleDir to the project's bundle folder when it holds a bundle, else clears it.
         void updateBundleDir();
         void createTrayIcon();
-        void renameOldToNew();
         QString sizeToText(qint64 s);
         void gOptions(bool d);
         /// Fills the recent projects menu from the settings, leaving out projects that are gone.
@@ -314,7 +314,6 @@ class HTTraQt: public QMainWindow, public Ui::MainWindow, public cTranslator, pu
         QString agumentsLine;
         QStringList lastDirs;
         QVector<QAction*> actLangSelect;
-        QVector<QAction*> actFSizeSelect;
         QMenu *langMenu;
         QMenu *recentMenu = nullptr;
         QAction* restAct;
@@ -344,10 +343,9 @@ class HTTraQt: public QMainWindow, public Ui::MainWindow, public cTranslator, pu
         httrackp *global_opt;
         bool inprogress;
         int currentTab;
-        QFont sysFont;
-        short fontSize;
-        QString programStyleSheet;
         QSystemTrayIcon* trayIcon = nullptr;
+        /// Scrolls the wizard page when the screen is too small for it.
+        QScrollArea *pagesScroll = nullptr;
 
         /*static*/
         t_InpInfo SInfo;

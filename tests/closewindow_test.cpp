@@ -217,11 +217,7 @@ int main(int argc, char **argv)
 
     qapp.exec();
 
-#ifdef HTTRACK_VERSION_NUMBER
     const int lastStep = Done;
-#else
-    const int lastStep = CloseAgain; // httrack 3.52.0 ends the stalled mirror at the first Stop
-#endif
 
     if (step < lastStep) {
         fail("the app quit too early");
