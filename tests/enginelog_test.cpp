@@ -98,7 +98,6 @@ static void testThreads()
     expect(lines == 600 && failed == 600, "entries from several threads were lost");
 }
 
-#ifdef HTTRACK_VERSION_NUMBER
 // Nothing listens on port 1, so the connection fails. The path carries the token of a header the engine masks.
 static void testHooks()
 {
@@ -130,16 +129,13 @@ static void testHooks()
         expect(!link.reason.isEmpty(), "the failed link has no reason");
     }
 }
-#endif
 
 int main()
 {
     testCap();
     testFormat();
     testThreads();
-#ifdef HTTRACK_VERSION_NUMBER
     hts_init();
     testHooks();
-#endif
     return failures != 0;
 }

@@ -225,7 +225,6 @@ QString addRules(const QString &box, const QStringList &rules)
 
 QString refusedLaunchWord(const QString &field)
 {
-#ifdef HTTRACK_VERSION_NUMBER
 
     for (const QString &w : engineWords(field)) {
         if (hts_check_option(w.toUtf8().constData()) != HTS_LIVE_OK) {
@@ -233,8 +232,5 @@ QString refusedLaunchWord(const QString &field)
         }
     }
 
-#else
-    Q_UNUSED(field);
-#endif
     return QString();
 }

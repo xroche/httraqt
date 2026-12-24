@@ -367,6 +367,7 @@ QString cTranslator::engText[] = {
     "The crawl is paused because the site asks for a new login. Log in now in a browser window? If you say no, the crawl goes on without it.",
     "Please enter one or several keyword(s) for the rule",
     "The mirror was not started, because HTTrack cannot use this word from the Web Addresses box:\n\n%1\n\nCorrect or remove this word, then try again. Do not put double quotes around an address.",
+    "This file was not saved, because HTTraQt cannot write it, or it is a link:\n\n%1",
     "File download information",
     "Freeze Window",
     "More information:",
@@ -398,6 +399,7 @@ QString cTranslator::engText[] = {
     "The mirror now uses at most %1 connections, %2 bytes/s and %3 new connections per second.",
     "This scan rule cannot be used. A rule starts with + or -, then a pattern, and holds one short line.",
     "Sound and notice when a mirror ends",
+    "Use the system proxy: %1",
     ""
 };
 static_assert(std::size(cTranslator::engText) == _ENG_TEXT_END + 1, "one English text per id, plus the empty end marker");
