@@ -402,6 +402,7 @@ QString cTranslator::engText[] = {
     "Use the system proxy: %1",
     "HTTrack ignores these words from the Scan Rules box:",
     "Start the mirror anyway?",
+    "No 'index.html' file in %s!",
     ""
 };
 static_assert(std::size(cTranslator::engText) == _ENG_TEXT_END + 1, "one English text per id, plus the empty end marker");

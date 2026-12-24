@@ -403,6 +403,7 @@ enum TR_CONSTS {
     _SYSTEM_PROXY,
     _RULES_DROPPED,
     _START_ANYWAY,
+    _NOINDEXFILE,
     _ENG_TEXT_END // the empty end marker
 };
 

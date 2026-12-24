@@ -46,7 +46,8 @@ int main()
 
     // a merge that orders new ids differently in translator.h and engText still compiles
     expect(cTranslator::translate(_RULES_DROPPED).startsWith("HTTrack ignores")
-           && cTranslator::translate(_START_ANYWAY) == "Start the mirror anyway?", "the newest ids keep their text");
+           && cTranslator::translate(_START_ANYWAY) == "Start the mirror anyway?"
+           && cTranslator::translate(_NOINDEXFILE) == "No 'index.html' file in %s!", "the newest ids keep their text");
 
     QTemporaryDir dir;
     auto write = [&dir](const char *name, const QByteArray &body) {
