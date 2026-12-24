@@ -29,23 +29,18 @@ optionsMime::optionsMime(QWidget* parent, Qt::WindowFlags fl)
 
     this->parent = static_cast<OptionsDialog*>(parent);
 
-    QStringList htmlMime;
-    htmlMime << "" << "text/html" << "text/text" << "image/gif" << "image/jpeg" << "image/png" << "application/x-zip" << "application/x-tar.gz" << "application/x-rar" << "application/x-mp3" << "application/x-mov" << "application/octet-stream";
-
     ident << mimeForm::ident01 << mimeForm::ident02 << mimeForm::ident03 << mimeForm::ident04 << mimeForm::ident05 << mimeForm::ident06 << mimeForm::ident07 << mimeForm::ident08;
     mime << mimeForm::mime01 << mimeForm::mime02 << mimeForm::mime03 << mimeForm::mime04 << mimeForm::mime05 << mimeForm::mime06 << mimeForm::mime07 << mimeForm::mime08;
 
+    // WinHTTrack presets, after an empty entry so a saved empty row loads without adding one.
+    const QStringList extensions = {"", "php", "cgi", "asp", "php3", "php4", "php2", "jsp", "pl", "cfm", "php,php3,asp", "asp,exe", "pl,cgi", "php3,php,php4,php2,cgi,asp,jsp,pl,cfm"};
+    const QStringList mimeTypes = {"", "text/html", "text/text", "image/gif", "image/jpeg", "image/png", "application/x-zip", "application/x-tar.gz", "application/x-rar", "application/x-mp3", "application/x-mov", "application/octet-stream"};
+
     for (int i = 0; i < ident.size(); i++) {
-        ident[i]->insertItems(0, htmlMime);
-        //         connect(ident[i], SIGNAL(activated(int)), this, SLOT(onMIME()));
-    }
-
-    QString st;
-    QStringList listeMime;
-    listeMime << "" << "php" << "cgi" << "asp" << "php2" << "php3" << "php4" << "php5" << "jsp" << "pl" << "cfm" << "php,php3,asp" << "asp,exe" << "pl,cgi" << "php,php2,php3,php4,php5";
-
-    for (int i = 0; i < mime.size(); i++) {
-        mime[i]->insertItems(0, listeMime);
+        ident[i]->setEditable(true);
+        ident[i]->insertItems(0, extensions);
+        mime[i]->setEditable(true);
+        mime[i]->insertItems(0, mimeTypes);
     }
 
     opts = &(static_cast<OptionsDialog*>(this->parent))->_tabTextInfos;

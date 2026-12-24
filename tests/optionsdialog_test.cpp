@@ -421,6 +421,35 @@ static void mirrorEndsUnderWarning(HTTraQt *app)
 }
 
 
+// Do the MIME rows offer WinHTTrack's presets in the right column, take typed text, and save it under the right key?
+static void mimePresets(HTTraQt *app)
+{
+    app->initOptions();
+    cOptions::prOptions["MIMEDefsExt2"] = "php";
+    cOptions::prOptions["MIMEDefsMime2"] = "image/png";
+    OptionsDialog d(app);
+    for (int i = 1; i <= 8; i++) {
+        QComboBox *ext = d.findChild<QComboBox *>(QString("ident0%1").arg(i));
+        QComboBox *mime = d.findChild<QComboBox *>(QString("mime0%1").arg(i));
+        const QString row = QString("MIME row %1").arg(i);
+        expect(ext && ext->findText("php") > 0 && ext->findText("cgi") > 0 && ext->findText("asp") > 0 && ext->findText("text/html") < 0, row + " file types", ext ? ext->itemText(1) : "no combo");
+        expect(mime && mime->findText("text/html") > 0 && mime->findText("application/octet-stream") > 0 && mime->findText("php") < 0, row + " MIME types", mime ? mime->itemText(1) : "no combo");
+        expect(ext && ext->isEditable() && mime && mime->isEditable(), row + " takes typed text");
+    }
+
+    QComboBox *ext3 = d.findChild<QComboBox *>("ident03");
+    QComboBox *mime3 = d.findChild<QComboBox *>("mime03");
+    if (ext3->lineEdit() && mime3->lineEdit()) {
+        ext3->lineEdit()->setText("xyz");
+        mime3->lineEdit()->setText("application/x-custom");
+    }
+    d.getFromGUI();
+    expect(cOptions::prOptions["MIMEDefsExt3"].toString() == "xyz", "typed file type", cOptions::prOptions["MIMEDefsExt3"].toString());
+    expect(cOptions::prOptions["MIMEDefsMime3"].toString() == "application/x-custom", "typed MIME type", cOptions::prOptions["MIMEDefsMime3"].toString());
+    expect(cOptions::prOptions["MIMEDefsExt2"].toString() == "php" && cOptions::prOptions["MIMEDefsMime2"].toString() == "image/png", "saved row keeps its columns");
+    expect(cOptions::prOptions["MIMEDefsExt1"].toString().isEmpty() && cOptions::prOptions["MIMEDefsMime1"].toString().isEmpty(), "empty row stays empty");
+}
+
 int main(int argc, char *argv[])
 {
     QStandardPaths::setTestModeEnabled(true); // a run outside ctest must not touch the real settings
@@ -503,6 +532,7 @@ int main(int argc, char *argv[])
     mirrorEndsUnderWarning(app);
 
     systemProxyOffer(app);
+    mimePresets(app);
 
     // Never delete app: its destructor asks "really quit?" in a modal box.
     std::printf("%s\n", failures == 0 ? "PASS" : "FAILED");
