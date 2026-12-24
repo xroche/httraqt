@@ -30,6 +30,34 @@ int main()
         failures++;
     }
 
+    httrackp *parse = hts_create_opt();
+
+    if (skipParse(parse, 0) || parse->state._hts_cancel != 0) {
+        std::printf("FAIL: Skip with no parse running cancels a transfer\n");
+        failures++;
+    }
+
+    parse->state._hts_in_html_parsing = 1;
+
+    if (skipParse(parse, 1) || parse->state._hts_cancel != 0) {
+        std::printf("FAIL: only the first row skips a parse\n");
+        failures++;
+    }
+
+    if (!skipParse(parse, 0) || parse->state._hts_cancel != 1) {
+        std::printf("FAIL: Skip on the scanning row cancels the parse\n");
+        failures++;
+    }
+
+    parse->state._hts_cancel = 0;
+    parse->state._hts_in_html_parsing = 2;
+
+    if (!skipParse(parse, 0) || parse->state._hts_cancel == 0) {
+        std::printf("FAIL: Skip on the scanning row cancels the link test\n");
+        failures++;
+    }
+
+    hts_free_opt(parse);
     hts_free_opt(opt);
     return failures != 0;
 }
