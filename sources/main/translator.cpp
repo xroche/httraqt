@@ -491,6 +491,7 @@ QString cTranslator::engText[] = {
     "Type your own User-Agent text instead of the one built from the lists above",
     "User-Agent header sent to the servers",
     "Use Multipath TCP when the system and the server support it",
+    "No 'index.html' file in %s!",
     "(%1 more characters not shown)",
     ""
 };
