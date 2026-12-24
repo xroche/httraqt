@@ -23,7 +23,6 @@
 #include <QDBusMessage>
 #include <QDBusVirtualObject>
 #include <QMutex>
-#include <QMutexLocker>
 #endif
 
 namespace
@@ -132,7 +131,7 @@ void expectListed(int expected, const char *why)
 }
 
 #ifdef LOGIND
-/// A fake GNOME SessionManager or freedesktop PowerManagement that records every call it gets.
+/// Fakes GNOME's session manager or freedesktop's PowerManagement, and counts the requests it holds.
 class FakeDesktop : public QDBusVirtualObject
 {
 public:
@@ -147,30 +146,33 @@ public:
     {
         QMutexLocker lock(&mutex);
         const QString method = message.member();
+        const QVariantList args = message.arguments();
 
+        // GNOME: Inhibit(app, xid, reason, flags). PowerManagement: Inhibit(app, reason).
         if (method == "Inhibit") {
-            const QVariantList args = message.arguments();
+            const bool good = message.signature() == (gnome ? "susu" : "ss") && args.value(0).toString() == "HTTraQt"
+                              && !args.value(gnome ? 2 : 1).toString().isEmpty() && (!gnome || args.value(3).toUInt() == 4);
 
-            if (args.value(0).toString() == "HTTraQt" && (!gnome || args.value(3).toUInt() == 4)) { // 4 blocks suspend
+            if (good) {
                 held.append(++lastCookie);
             } else {
-                bad++;
+                wrongCalls++;
             }
 
             connection.send(message.createReply(QVariant::fromValue(lastCookie)));
             return true;
         }
 
-        if (method == (gnome ? "Uninhibit" : "UnInhibit")) {
-            if (!held.removeOne(message.arguments().value(0).toUInt())) {
-                bad++; // an unknown or already released cookie
+        if (method == (gnome ? "Uninhibit" : "UnInhibit")) { // the two services spell it differently
+            if (message.signature() != "u" || !held.removeOne(args.value(0).toUInt())) {
+                wrongCalls++;
             }
 
             connection.send(message.createReply());
             return true;
         }
 
-        bad++;
+        wrongCalls++;
         return false;
     }
 
@@ -178,10 +180,9 @@ public:
     bool holds(int count)
     {
         QMutexLocker lock(&mutex);
-        return bad == 0 && held.size() == count;
+        return wrongCalls == 0 && held.size() == count;
     }
 
-    /// How many requests has it granted?
     uint granted()
     {
         QMutexLocker lock(&mutex);
@@ -193,22 +194,26 @@ private:
     QMutex mutex;
     QList<uint> held;
     uint lastCookie = 0;
-    int bad = 0;
+    int wrongCalls = 0;
 };
 
-/// Runs start and stop against the fake, which answers on its own thread and its own bus connection.
+/// The calls block, so the fakes answer on their own thread and bus connection.
 int testFake(bool gnome)
 {
-    const QString service = gnome ? "org.gnome.SessionManager" : "org.freedesktop.PowerManagement";
-    const QString path = gnome ? "/org/gnome/SessionManager" : "/org/freedesktop/PowerManagement/Inhibit";
     QThread thread;
     thread.start();
-    FakeDesktop fake(gnome);
-    fake.moveToThread(&thread);
+    FakeDesktop gnomeFake(true), powerFake(false);
+    gnomeFake.moveToThread(&thread);
+    powerFake.moveToThread(&thread);
     QDBusConnection bus = QDBusConnection::connectToBus(QDBusConnection::SessionBus, "fake");
+    FakeDesktop &fake = gnome ? gnomeFake : powerFake;
 
-    if (!bus.isConnected() || !bus.registerService(service) || !bus.registerVirtualObject(path, &fake)) {
-        fail("cannot serve the fake on the session bus");
+    // The GNOME run also serves PowerManagement, which must then get no call.
+    if (!bus.isConnected() || !bus.registerService("org.freedesktop.PowerManagement")
+            || !bus.registerVirtualObject("/org/freedesktop/PowerManagement/Inhibit", &powerFake)
+            || (gnome && (!bus.registerService("org.gnome.SessionManager")
+                          || !bus.registerVirtualObject("/org/gnome/SessionManager", &gnomeFake)))) {
+        fail("cannot serve the fakes on the session bus");
     }
 
     if (!keepAwakeStart() || !keepAwakeStart() || !fake.holds(1) || fake.granted() != 1) {
@@ -232,7 +237,10 @@ int testFake(bool gnome)
         fail("the second cookie was not handed back");
     }
 
-    bus.unregisterObject(path);
+    if (gnome && (!powerFake.holds(0) || powerFake.granted() != 0)) {
+        fail("PowerManagement was asked although GNOME held the request");
+    }
+
     QDBusConnection::disconnectFromBus("fake");
     thread.quit();
     thread.wait();
