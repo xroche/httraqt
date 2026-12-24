@@ -38,6 +38,12 @@ FinalTab::FinalTab(QWidget *parent, Qt::WindowFlags fl)
 
     connect(label3, SIGNAL(clicked()), this, SLOT(onViewLog()));
     connect(label4, SIGNAL(clicked()), this, SLOT(onBrowseLocalWebsite()));
+
+    // WinHTTrack's rate.
+    logBlink = new QTimer(this);
+    logBlink->setObjectName("logBlink");
+    logBlink->setInterval(250);
+    connect(logBlink, &QTimer::timeout, this, &FinalTab::onBlink);
 }
 
 
@@ -47,8 +53,7 @@ void FinalTab::resizeEvent(QResizeEvent *event)
 
 void FinalTab::translateTab(void)
 {
-    // As in WinHTTrack, the button names the error log when the mirror had errors.
-    label3->setText(translate(hadErrors() ? _VIEWERRLOG : _VIEWLOG));
+    updateLogButton();
     label4->setText(translate(_BROWSEWEBSITE));
     label4->setToolTip(translate(_BROWSE_START_TIP));
 
@@ -62,6 +67,59 @@ void FinalTab::showEndState(MirrorEnd end)
 {
     endState = end;
     translateTab();
+}
+
+
+void FinalTab::showEvent(QShowEvent *event)
+{
+    QWidget::showEvent(event);
+    updateLogButton();
+}
+
+
+void FinalTab::hideEvent(QHideEvent *event)
+{
+    QWidget::hideEvent(event);
+    logBlink->stop();
+    showLogText(true);
+}
+
+
+void FinalTab::updateLogButton()
+{
+    // As in WinHTTrack, the button names the error log, and blinks, when the mirror had errors.
+    label3->setText(translate(hadErrors() ? _VIEWERRLOG : _VIEWLOG));
+
+    if (hadErrors() && isVisible()) {
+        if (!logBlink->isActive()) {
+            logBlink->start();
+        }
+    } else {
+        logBlink->stop();
+        showLogText(true);
+    }
+}
+
+
+void FinalTab::onBlink()
+{
+    showLogText(!logTextShown);
+}
+
+
+void FinalTab::showLogText(bool shown)
+{
+    logTextShown = shown;
+
+    if (shown) {
+        label3->setPalette(QPalette()); // back to the inherited palette
+        return;
+    }
+
+    // A transparent text rather than an empty one keeps the button's size and its Alt+V shortcut.
+    QPalette pal = label3->palette();
+    pal.setColor(QPalette::ButtonText, Qt::transparent);
+    label3->setPalette(pal);
 }
 
 

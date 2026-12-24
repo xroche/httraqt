@@ -22,6 +22,7 @@
 #include <QTemporaryDir>
 #include <QTextBrowser>
 #include <QTextEdit>
+#include <QThread>
 #include <QTimer>
 #include "httraqt.h"
 #include "buttonPanel.h"
@@ -71,6 +72,33 @@ QString clickBox(QPushButton *button)
     button->click();
     QCoreApplication::processEvents();
     return text;
+}
+
+// Is @p button's text drawn right now?
+bool textShown(QPushButton *button)
+{
+    return button->palette().color(QPalette::ButtonText).alpha() != 0;
+}
+
+// Runs the event loop for @p ms and returns how often @p button's text appeared or vanished.
+int countBlinks(QPushButton *button, int ms)
+{
+    int changes = 0;
+    bool shown = textShown(button);
+    QElapsedTimer elapsed;
+    elapsed.start();
+
+    while (elapsed.elapsed() < ms) {
+        QCoreApplication::processEvents(QEventLoop::AllEvents, 10);
+        QThread::msleep(5);
+
+        if (textShown(button) != shown) {
+            shown = !shown;
+            changes++;
+        }
+    }
+
+    return changes;
 }
 
 // Runs a mirror of @p url, whose only page is missing, through the wizard until the end page shows.
@@ -165,6 +193,27 @@ int main(int argc, char **argv)
     mirrorMissingPage(app, tmp.path(), QString("http://127.0.0.1:%1/").arg(server.serverPort()));
     expect(app.SInfo.stat_errors > 0, "the engine counted the missing page");
     expect(button->text() == errLog, "a mirror whose page is missing says View error log");
+
+    // As in WinHTTrack, the button blinks every 250 ms while the end page shows a mirror with errors.
+    QTimer *blink = end->findChild<QTimer *>("logBlink");
+    const QSize size = button->size();
+    expect(blink != nullptr && blink->isActive() && blink->interval() == 250, "the error log button blinks every 250 ms");
+    expect(countBlinks(button, 1000) >= 2, "the error log button text appears and vanishes");
+    expect(button->size() == size && button->text() == errLog, "the blink keeps the button's size and text");
+
+    app.buttonsWidget->nextButton->click();
+    expect(app.currentTab != Final && end->isHidden(), "Next leaves the end page");
+    expect(!blink->isActive() && textShown(button), "leaving the end page stops the blink with the text shown");
+    expect(countBlinks(button, 600) == 0, "the hidden end page does not blink");
+    end->showEndState(MirrorEnd::Complete);
+    expect(!blink->isActive(), "a hidden end page with errors does not start the blink");
+
+    end->show();
+    expect(blink->isActive(), "showing the end page again restarts the blink");
+    app.SInfo.stat_errors = 0;
+    end->showEndState(MirrorEnd::Complete);
+    expect(!blink->isActive() && textShown(button), "a mirror without errors does not blink");
+    end->hide();
 
     app.currentProject = "p";
     app.SInfo.stat_errors = 0;
