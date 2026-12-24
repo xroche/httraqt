@@ -28,7 +28,7 @@ bool rulesForKeywords(int type, bool accept, const QString &field, QStringList &
 /// Returns @p rules, then @p box without any copy of them under either sign.
 QString addRules(const QString &box, const QStringList &rules);
 
-/// Returns @p word as a message box may show it: a password masked, control and bidi characters
+/// Returns @p word as a message box may show it: the password of a plain login masked, invisible characters
 /// shown as <U+XXXX>, and the middle of a word over 80 characters replaced by "...".
 QString shownLaunchWord(const QString &word);
 

@@ -23,9 +23,14 @@ static void expectText(const QString &got, const QString &want, const char *what
     }
 }
 
-static QString dangerousJoined(const QString &field)
+static void expectWords(const QString &field, const QStringList &want, const char *what)
 {
-    return dangerousLaunchWords(field).join(' ');
+    const QStringList got = dangerousLaunchWords(field);
+
+    if (got != want) {
+        std::printf("FAIL: %s: got [%s], expected [%s]\n", what, qPrintable(got.join("][")), qPrintable(want.join("][")));
+        failures++;
+    }
 }
 
 int main()
@@ -111,20 +116,19 @@ int main()
     expectText(refusedLaunchWord("--" + QString(300, 'x')), "--" + QString(38, 'x') + "..." + QString(37, 'x'), "a long word is cut");
 
     // addresses, filters and harmless options pass
-    expectText(dangerousJoined("https://a.example/\r\n+*.png -*.gif\r\n+a.example/*"), "", "addresses and filters");
-    expectText(dangerousJoined("https://a.example/ -r3 -X0 -c8"), "", "harmless options");
-    expectText(dangerousJoined(""), "", "no word");
-    expectText(dangerousJoined("https://a.example/\n\n\n-V x"), "-V x", "-V below blank lines");
-    expectText(dangerousJoined("https://a.example/ -%W x"), "-%W x", "-%W");
-    expectText(dangerousJoined("-O x https://a.example/"), "-O x", "-O");
-    expectText(dangerousJoined("https://a.example/ --cookies-file x"), "--cookies-file x", "--cookies-file");
-    expectText(dangerousJoined("https://a.example/ -r3 +a +b +c +d -V x"), "-V x", "a late word after a safe option");
-    expectText(dangerousJoined("https://a.example/ -V" + QString(300, 'x')), "-V" + QString(38, 'x') + "..." + QString(37, 'x'),
-               "a long word is cut");
+    expectWords("https://a.example/\r\n+*.png -*.gif\r\n+a.example/*", {}, "addresses and filters");
+    expectWords("https://a.example/ -r3 -X0 -c8", {}, "harmless options");
+    expectWords("", {}, "no word");
+    expectWords("https://a.example/\n\n\n-V x", {"-V", "x"}, "-V below blank lines");
+    expectWords("https://a.example/ -%W x", {"-%W", "x"}, "-%W");
+    expectWords("-O x https://a.example/", {"-O", "x"}, "-O");
+    expectWords("https://a.example/ --cookies-file x", {"--cookies-file", "x"}, "--cookies-file");
+    expectWords("https://a.example/ -r3 +a +b +c +d -V x", {"-V", "x"}, "a late word after a safe option");
+    expectWords("https://a.example/ -V" + QString(300, 'x'), {"-V" + QString(38, 'x') + "..." + QString(37, 'x')}, "a long word is cut");
 
-    expectText(dangerousJoined("-V a https://a.example/ -O b --cookies-file c"), "-V a -O b --cookies-file c", "every dangerous word");
-    expectText(dangerousJoined("https://a.example/ -V\x01 -%W " + QString(100, 'y')),
-               "-V<U+0001> -%W " + QString(40, 'y') + "..." + QString(37, 'y'), "each word shown safely");
+    expectWords("-V a https://a.example/ -O b --cookies-file c", {"-V", "a", "-O", "b", "--cookies-file", "c"}, "every dangerous word");
+    expectWords("https://a.example/ -V\x01 -%W " + QString(100, 'y'), {"-V<U+0001>", "-%W", QString(40, 'y') + "..." + QString(37, 'y')},
+                "each word shown safely");
     expectText(launchWordList({"a", "b"}, "and %1 more"), "a\nb", "a short list");
     QStringList twelve;
 
@@ -139,11 +143,13 @@ int main()
     expectText(shownLaunchWord("bob:s3cret@http://a.example/"), "bob:***@http://a.example/", "a password is masked");
     expectText(shownLaunchWord("http://bob:s3cret@a.example/x:y@z"), "http://bob:***@a.example/x:y@z", "a password after the scheme");
     expectText(shownLaunchWord("http://a.example:80/x@y"), "http://a.example:80/x@y", "an @ in the path");
-    expectText(shownLaunchWord("bob:p@ss@a.example/x@y"), "bob:***@a.example/x@y", "a password with an @");
-    expectText(shownLaunchWord("http://bob:p@ss@a.example/"), "http://bob:***@a.example/", "a password with an @ after the scheme");
-    expectText(shownLaunchWord("bob:pa/ss@a.example/"), "bob:***@a.example/", "a password with a /");
     expectText(shownLaunchWord("//bob:s3cret@a.example/"), "//bob:***@a.example/", "a password after //");
+    expectText(shownLaunchWord("bob:1234@h"), "bob:***@h", "a password of digits");
     expectText(shownLaunchWord("http://a.example/x:y@z"), "http://a.example/x:y@z", "a colon in the path");
+    for (const char *whole : {"bob:p@ss@a.example/", "http://bob:p@ss@a.example/", "bob:pa/ss@a.example/", "bob:/pw@h",
+                              "http://bob:a?b@h/", "bob:a%41@h", "-Vbob:pw@h", "--x=bob:pw@h"}) {
+        expectText(shownLaunchWord(whole), whole, "only a plain login is masked");
+    }
     expectText(shownLaunchWord("a" + QString::fromUcs4(U"\U000E0041") + "b"), "a<U+E0041>b", "a format character past U+FFFF");
     expectText(wrappableWord(QString(45, 'W')), QString(20, 'W') + QChar(0x200B) + QString(20, 'W') + QChar(0x200B) + QString(5, 'W'),
                "a long word can wrap");
@@ -151,6 +157,16 @@ int main()
                QString(19, 'a') + QString::fromUcs4(U"\U0001F600") + QChar(0x200B) + "b", "no break inside a surrogate pair");
     expectText(shownLaunchWord(QString("a") + QChar(0x202E) + "b" + QChar(0x2028) + "c" + QChar(1) + "d" + QChar(0xE9)),
                QString("a<U+202E>b<U+2028>c<U+0001>d") + QChar(0xE9), "control and bidi characters are shown as codes");
+    expectText(shownLaunchWord(QString::fromUcs4(U"a\u00A0b\u3000c\u3164d\u115Fe\uFE0Ff\u2029g")),
+               "a<U+00A0>b<U+3000>c<U+3164>d<U+115F>e<U+FE0F>f<U+2029>g", "spaces, fillers and selectors are shown as codes");
+    expectText(shownLaunchWord(QString(80, 'a')), QString(80, 'a'), "80 characters are shown whole");
+
+    // the check sees the words as the engine gets them
+    const QString bom = QString(QChar(0xFEFF)) + "-V";
+    expectWords("https://a.example/ " + bom + " x", {}, "U+FEFF stays in the word");
+    expectWords("https://a.example/ " + bom + " x -O y", {"-O", "y"}, "U+FEFF beside a dangerous word");
+    expectText(shownLaunchWord(bom), "<U+FEFF>-V", "U+FEFF is shown");
+
     const QString smile = QString::fromUcs4(U"\U0001F600");
     expectText(shownLaunchWord(QString(39, 'a') + smile + QString(60, 'b')), QString(39, 'a') + "..." + QString(37, 'b'),
                "no half surrogate pair on the left");

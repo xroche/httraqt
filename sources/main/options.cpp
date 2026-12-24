@@ -556,7 +556,7 @@ QStringList cOptions::engineArguments(int num)
     static const QRegularExpression structure("^-N[0-9]*$");
 
     for (int i = 0; i < argc; i++) {
-        const QString w = QString::fromUtf8(argv[i]);
+        const QString w = exactUtf8(argv[i]);
 
         if (action == '/' && w.startsWith("--cache=")) { // Continue trusts the cache
             args << "-C1";

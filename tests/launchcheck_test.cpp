@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Xavier Roche
 
-// A dangerous option in the address box, typed, dropped from a .url file or loaded as CurrentUrl, must refuse
-// the start and name the word. Addresses and harmless options must start with no question.
+// When the address box, dropped from a .url file or loaded as CurrentUrl, holds a dangerous or unknown word,
+// the start is refused and the message names it. Addresses and harmless options start with no message.
 
 #include <cstdio>
 #include <cstdlib>
@@ -25,6 +25,7 @@
 #include "buttonPanel.h"
 #include <QNetworkCookie>
 #include "loginbundle.h"
+#include "cmdquote.h"
 
 namespace
 {
@@ -33,8 +34,10 @@ enum Step { ClickStart, NameProject, FillBox, ConfirmStart, Refused, CheckNotSta
 
 struct Case {
     QString url;
-    QString word;
-    int action; // the Action combo index
+    QStringList words; // the words the message names
+    int action;        // the Action combo index
+    int message = _LAUNCH_URL_DANGEROUS;
+    QString whole; // a word the engine command line must hold as it is
 };
 
 HTTraQt *app;
@@ -42,8 +45,8 @@ int step = ClickStart;
 QElapsedTimer sinceStep;
 QList<Case> cases;
 int current = 0;
-QString plain;   // started after the cases, or alone when there is none
-QString started; // doit.log must hold it
+QString plain;       // started after the cases, or alone when there is none
+QStringList started; // the words after -w in doit.log
 bool bundleMode = false;
 
 [[noreturn]] void fail(const QString &why)
@@ -89,6 +92,47 @@ void setAction(int action)
     app->widgets[Options]->findChild<QComboBox *>("comboAction")->setCurrentIndex(action);
 }
 
+// The message box text for c, with the format of translator.cpp and at most 10 words.
+QString expectedMessage(const Case &c)
+{
+    QStringList lines = c.words.mid(0, 10);
+
+    if (c.words.size() > 10) {
+        lines << cTranslator::translate(_AND_MORE).arg(c.words.size() - 10);
+    }
+
+    return cTranslator::translate(c.message).arg(lines.join('\n'));
+}
+
+// The words of a command line as hts_main2() gets them, from the first word after -w when afterW is set.
+QStringList splitWords(const QByteArray &line, bool afterW)
+{
+    QStringList words;
+    int argc = 0;
+    char **argv = hts_split_command("httraqt", line.constData(), &argc);
+
+    for (int i = 1; argv != nullptr && i < argc; i++) {
+        if (!afterW || !words.isEmpty() || QByteArray(argv[i - 1]) == "-w") {
+            words << exactUtf8(argv[i]);
+        }
+    }
+
+    hts_free(argv);
+    return words;
+}
+
+QStringList commandWords(int action)
+{
+    return splitWords(app->cmdArgumentsOptions(action).toUtf8(), false);
+}
+
+// The words doit.log gives after -w.
+QStringList loggedWords(const QString &path)
+{
+    QFile log(path);
+    return log.open(QIODevice::ReadOnly) ? splitWords(log.readLine().trimmed(), true) : QStringList();
+}
+
 void tick(const QString &base, const QString &project)
 {
     if (sinceStep.elapsed() > 60000) {
@@ -129,7 +173,8 @@ void tick(const QString &base, const QString &project)
 
                 b.name = r.name;
                 app->holdLogin(b);
-                plain = started = r.url;
+                plain = r.url;
+                started = {r.url};
             }
 
             if (cases.isEmpty()) {
@@ -142,7 +187,7 @@ void tick(const QString &base, const QString &project)
                 QDropEvent drop(QPointF(5, 5), Qt::CopyAction, &mime, Qt::LeftButton, Qt::NoModifier);
                 QApplication::sendEvent(box->viewport(), &drop);
 
-                if (!box->toPlainText().contains(cases[0].word)) {
+                if (!box->toPlainText().contains(cases[0].words[0])) {
                     fail("the .url drop did not fill the box: " + box->toPlainText());
                 }
             }
@@ -174,12 +219,18 @@ void tick(const QString &base, const QString &project)
 
     case Refused:
         if (QMessageBox *q = messageBox()) {
-            if (!q->text().remove(QChar(0x200B)).contains("\n" + cases[current].word + "\n")) {
-                fail("the message does not name " + cases[current].word + ": " + q->text());
+            const QString want = expectedMessage(cases[current]);
+
+            if (q->text().remove(QChar(0x200B)) != want) {
+                fail("the message is not [" + want + "]: " + q->text());
             }
 
             if (q->buttons().size() != 1) {
                 fail("the message offers a choice: " + q->text());
+            }
+
+            if (!cases[current].whole.isEmpty() && !commandWords(cases[current].action).contains(cases[current].whole)) {
+                fail("the engine command line changes " + cases[current].whole);
             }
 
             QTimer::singleShot(0, q->buttons().first(), &QAbstractButton::click);
@@ -210,15 +261,16 @@ void tick(const QString &base, const QString &project)
         break;
 
     case WaitEnd:
-        if (messageBox() != nullptr) {
-            fail("harmless words showed a message: " + messageBox()->text());
+        if (QMessageBox *q = messageBox()) {
+            const QString refused = cTranslator::translate(_LAUNCH_URL_DANGEROUS).section("%1", 0, 0);
+            fail((q->text().startsWith(refused) ? "the start was refused: " : "harmless words showed a message: ") + q->text());
         }
 
         if (app->currentTab == Final) {
-            QFile log(project + "/hts-cache/doit.log");
+            const QStringList words = loggedWords(project + "/hts-cache/doit.log");
 
-            if (!log.open(QIODevice::ReadOnly) || !QString::fromUtf8(log.readAll()).contains(started)) {
-                fail("the mirror did not start with " + started);
+            if (words.mid(0, started.size()) != started) {
+                fail("the mirror did not start with [" + started.join("][") + "]: [" + words.join("][") + "]");
             }
 
             next();
@@ -256,17 +308,21 @@ int main(int argc, char **argv)
     QDir().mkpath(base);
 
     if (mode == "refuse") {
+        const QString bom(QChar(0xFEFF));
         cases = {
-            {url + " -V x", "-V", 0}, // the .url drop
-            {url + "\n\n\n\n-V x", "-V", 0},
-            {url + " -%W x", "-%W", 4},
-            {"-O x " + url, "-O", 5},
-            {url + " --cookies-file x", "--cookies-file", 2},
-            {url + "#httrack-bundle=b.example", url + "#httrack-bundle=b.example", 0}, // another host's login
-            {url + " -V x -O y", "-O", 0}, // every word is named, not only the first
+            {url + " -V x", {"-V", "x"}, 0}, // the .url drop
+            {url + "\n\n\n\n-V x", {"-V", "x"}, 0},
+            {url + " -%W x", {"-%W", "x"}, 4},
+            {"-O x " + url, {"-O", "x"}, 5},
+            {url + " --cookies-file x", {"--cookies-file", "x"}, 2},
+            {url + "#httrack-bundle=b.example", {url + "#httrack-bundle=b.example"}, 0}, // another host's login
+            {url + " -V x -O y", {"-V", "x", "-O", "y"}, 0},
+            {url + " " + bom + "-V x -O y", {"-O", "y"}, 0, _LAUNCH_URL_DANGEROUS, bom + "-V"}, // the check sees the engine's words
+            {url + " -V a -V b -V c -V d -V e -V f", {"-V", "a", "-V", "b", "-V", "c", "-V", "d", "-V", "e", "-V", "f"}, 0},
+            {url + " --no-such-option", {"--no-such-option"}, 0, _LAUNCH_URL_REFUSED},
         };
         plain = url + "\n+*.png -*.gif\n+127.0.0.1/* -X0 -c2";
-        started = url + " +*.png -*.gif +127.0.0.1/* -X0 -c2 ";
+        started = {url, "+*.png", "-*.gif", "+127.0.0.1/*", "-X0", "-c2"};
     } else if (mode == "hostport") {
         plain = QString("localhost:%1/").arg(server.serverPort());
     } else if (mode == "login") {
@@ -288,7 +344,7 @@ int main(int argc, char **argv)
     }
 
     if (started.isEmpty()) { // an address alone must start untouched
-        started = plain;
+        started = {plain};
     }
 
     if (!cases.isEmpty()) {

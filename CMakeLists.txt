@@ -419,8 +419,8 @@ FOREACH(mode refuse hostport login file intranet bundle)
     SET_TESTS_PROPERTIES(launchcheck_${mode} PROPERTIES ENVIRONMENT
         "QT_QPA_PLATFORM=offscreen;HOME=${LAUNCH_TEST_HOME};XDG_CONFIG_HOME=${LAUNCH_TEST_HOME}/.config;CFFIXED_USER_HOME=${LAUNCH_TEST_HOME}")
 ENDFOREACH()
-# TODO: hts_words_dangerous() still flags a login bundle for the start host. Once it stops, this line must go.
-SET_TESTS_PROPERTIES(launchcheck_bundle PROPERTIES WILL_FAIL TRUE)
+# TODO: drop this line once httrack PR #2865 lets a login bundle for the start host through.
+SET_TESTS_PROPERTIES(launchcheck_bundle PROPERTIES PASS_REGULAR_EXPRESSION "FAIL: step [0-9]+, case 0: the start was refused: ")
 
 IF(HTTRAQT_LOGIN_BROWSER_BUILT)
     ADD_EXECUTABLE(loginbrowser_test tests/loginbrowser_test.cpp

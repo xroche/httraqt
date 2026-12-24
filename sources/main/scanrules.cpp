@@ -2,6 +2,7 @@
 // Copyright (C) 2026 Xavier Roche
 
 #include "includes/scanrules.h"
+#include "includes/cmdquote.h"
 
 #include <QByteArray>
 #include <QList>
@@ -224,43 +225,50 @@ QString addRules(const QString &box, const QStringList &rules)
 }
 
 
-// Is w[colon] a port separator, as in "host:80/x@y", rather than the start of a password?
-static bool isPort(const QString &w, int colon, int at)
+// Masks the password of a plain "[scheme://]user:password@host" login, and returns any other word whole.
+static QString maskedLogin(const QString &word)
 {
-    int end = w.indexOf('/', colon);
-    end = end < 0 ? w.size() : end;
+    static const QString scheme = "(?:[A-Za-z][A-Za-z0-9+.-]*://|//)?";
+    static const QString user = "[A-Za-z0-9](?:(?![:/?#\\\\@])[!-~])*";
+    static const QString password = "(?:(?![/?#\\\\@%])[!-~])+";
+    static const QString host = "@[^@/?#\\\\]*(?:[/?#\\\\].*)?";
+    static const QRegularExpression login("^(" + scheme + user + ":)" + password + "(" + host + ")$",
+                                          QRegularExpression::DotMatchesEverythingOption);
+    const QRegularExpressionMatch m = login.match(word);
 
-    if (end > at || end == colon + 1) {
-        return false;
+    return m.hasMatch() ? m.captured(1) + "***" + m.captured(2) : word;
+}
+
+
+// Should a message box show code point u as <U+XXXX>, because it is invisible or looks like a space?
+static bool isInvisible(char32_t u)
+{
+    switch (QChar::category(u)) {
+    case QChar::Other_Control:
+    case QChar::Other_Format:
+    case QChar::Other_Surrogate:
+    case QChar::Other_PrivateUse:
+    case QChar::Other_NotAssigned:
+    case QChar::Separator_Line:
+    case QChar::Separator_Paragraph:
+        return true;
+
+    case QChar::Separator_Space:
+        return u != ' ';
+
+    default:
+        break;
     }
 
-    for (int i = colon + 1; i < end; i++) {
-        if (!w[i].isDigit()) {
-            return false;
-        }
-    }
-
-    return true;
+    // default-ignorable letters and marks: Hangul fillers, the grapheme joiner, variation selectors
+    return u == 0x034F || u == 0x115F || u == 0x1160 || u == 0x17B4 || u == 0x17B5 || u == 0x3164 || u == 0xFFA0
+           || (u >= 0x180B && u <= 0x180F) || (u >= 0xFE00 && u <= 0xFE0F) || (u >= 0xE0100 && u <= 0xE01EF);
 }
 
 
 QString shownLaunchWord(const QString &word)
 {
-    QString w = word;
-    const int firstAt = w.indexOf('@');
-    const int scheme = w.indexOf("://");
-    const int start = w.startsWith("//") ? 2 : scheme >= 0 && (firstAt < 0 || scheme < firstAt) ? scheme + 3 : 0;
-    const int colon = w.indexOf(':', start);
-    const int slash = w.indexOf('/', start);
-    const int at = colon < 0 ? -1 : w.indexOf('@', colon);
-
-    if (at > colon && (slash < 0 || slash > colon) && !isPort(w, colon, at)) {
-        // a password may hold '@' and '/', so it runs to the last '@' before the host's '/'
-        const int end = w.indexOf('/', at);
-        const int last = w.lastIndexOf('@', end < 0 ? -1 : end - 1);
-        w.replace(colon + 1, last - colon - 1, "***");
-    }
-
+    const QString w = maskedLogin(word);
     QString shown;
 
     for (int i = 0; i < w.size(); i++) {
@@ -270,10 +278,7 @@ QString shownLaunchWord(const QString &word)
             u = QChar::surrogateToUcs4(w[i], w[i + 1]);
         }
 
-        const QChar::Category cat = QChar::category(u);
-
-        if (cat == QChar::Other_Control || cat == QChar::Other_Format || cat == QChar::Separator_Line
-                || cat == QChar::Separator_Paragraph) {
+        if (isInvisible(u)) {
             shown += "<U+" + QString::number(u, 16).toUpper().rightJustified(4, '0') + ">";
         } else {
             shown += QString::fromUcs4(&u, 1);
@@ -321,12 +326,36 @@ QString wrappableWord(const QString &word)
 }
 
 
-QString refusedLaunchWord(const QString &field)
+// The words of @p field as hts_main2() gets them, after the quoting and the split of the launch.
+static QList<QByteArray> launchedWords(const QString &field)
 {
+    QStringList quoted;
 
     for (const QString &w : engineWords(field)) {
-        if (hts_check_option(w.toUtf8().constData()) != HTS_LIVE_OK) {
-            return shownLaunchWord(w);
+        quoted << quoteCommandArg(w);
+    }
+
+    int argc = 0;
+    char **argv = hts_split_command("httraqt", quoted.join(' ').toUtf8().constData(), &argc);
+    QList<QByteArray> words;
+
+    if (argv != nullptr) {
+        for (int i = 1; i < argc; i++) {
+            words << QByteArray(argv[i]);
+        }
+
+        hts_free(argv);
+    }
+
+    return words;
+}
+
+
+QString refusedLaunchWord(const QString &field)
+{
+    for (const QByteArray &w : launchedWords(field)) {
+        if (hts_check_option(w.constData()) != HTS_LIVE_OK) {
+            return shownLaunchWord(exactUtf8(w.constData()));
         }
     }
 
@@ -336,16 +365,11 @@ QString refusedLaunchWord(const QString &field)
 
 QStringList dangerousLaunchWords(const QString &field)
 {
-    const QStringList words = engineWords(field);
-    QList<QByteArray> bytes;
+    const QList<QByteArray> words = launchedWords(field);
     QList<const char *> ptrs;
 
-    for (const QString &w : words) {
-        bytes << w.toUtf8();
-    }
-
-    for (const QByteArray &b : bytes) {
-        ptrs << b.constData();
+    for (const QByteArray &w : words) {
+        ptrs << w.constData();
     }
 
     QList<hts_boolean> marks(words.size(), HTS_FALSE);
@@ -358,11 +382,11 @@ QStringList dangerousLaunchWords(const QString &field)
 
     for (int i = 0; i < words.size(); i++) {
         if (marks[i]) {
-            shown << shownLaunchWord(words[i]);
+            shown << shownLaunchWord(exactUtf8(words[i].constData()));
         }
     }
 
-    // a flagged field must never pass as clean
+    // defensive: an engine that flags the box without marking a word still refuses it
     return shown.isEmpty() ? QStringList(shownLaunchWord(field)) : shown;
 }
 

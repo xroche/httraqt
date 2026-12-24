@@ -841,6 +841,10 @@ static void testEngineArgs(cOptions &o)
            && all.contains("|--cache=2|"), "engine options", all);
     expect(all.contains("|+*.zip|-*.exe|") && !all.contains("touch") && !all.contains("-V"), "filters", all);
     expect(!all.contains("-R"), "Retry=0 leaves the engine default", all);
+    cOptions::prOptions["WildCardFilters"] = QString(QString(QChar(0xFEFF)) + "-V touch");
+    a = engineArgs(o, 0);
+    expect(a.contains(QChar(0xFEFF) + QString("-V")) && !a.contains("-V"), "U+FEFF stays in a filter word", a.join('|'));
+    cOptions::prOptions["WildCardFilters"] = QString("+*.zip -V touch\n-*.exe");
     expect(all.endsWith("|-%l|de,en|-O|/w/my proj/"), "tail", all);
     expect(o.cmdArgumentsOptions(0).contains("\"/w/my proj/\""), "quoted path", o.cmdArgumentsOptions(0));
 
