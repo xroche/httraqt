@@ -71,6 +71,7 @@
 #include "includes/engineinfo.h"
 #include "includes/LinkDialog.h"
 #include "includes/fitscreen.h"
+#include "includes/qtcatalog.h"
 #ifdef HTTRAQT_LOGIN_BROWSER_BUILT
 #include "includes/browserlogin.h"
 #endif
@@ -1920,16 +1921,12 @@ void HTTraQt::setLang(QAction* mnu)
 bool HTTraQt::getLangTable()
 {
     const int at = findCatalog(catalogs, currentLang);
+    const bool loaded = at >= 0 && loadTranslation(catalogs[at].engineFile);
 
     // A failed load leaves the English texts.
-    selectedLang = "en";
-
-    if (at < 0 || !loadTranslation(catalogs[at].engineFile)) {
-        return false;
-    }
-
-    selectedLang = catalogs[at].iso;
-    return true;
+    selectedLang = loaded ? catalogs[at].iso : QString("en");
+    setQtTranslation(selectedLang);
+    return loaded;
 }
 
 
