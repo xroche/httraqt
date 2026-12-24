@@ -297,6 +297,47 @@ static void projectCategory(HTTraQt *app)
     app->activatePage(0); // the start page
 }
 
+// Does each typed name show that project's URL and category, or the new project label?
+static void projectNameInfo(HTTraQt *app)
+{
+    QTemporaryDir base;
+    writeProjects(app, base.path(), {{"a", "News"}, {"b", "Sport"}});
+    app->currentProject = "a";
+    app->initOptions();
+    app->SetProfile("Category", QString("News"));
+    app->SetProfile("CurrentUrl", QString("http://a.test/"));
+    app->writeSettings(false);
+    app->currentProject = "";
+    app->activatePage(1); // the project page
+    NewProjTab *tab = static_cast<NewProjTab *>(app->widgets[1]);
+    tab->editBasePath->setText(base.path());
+    tab->selectProj("b");
+
+    QLineEdit *name = tab->comboProjName->lineEdit();
+    const QString projName = cTranslator::translate(_PROJNAME);
+    type(name, "a");
+    expect(tab->label03->text() == "http://a.test/" && tab->comboProjCat->currentText() == "News" && tab->label01->text() == projName,
+           "a typed project name shows its URL and category", tab->label03->text());
+    QString url;
+    app->GetProfile("CurrentUrl", url);
+    expect(app->currentProject == "b" && url.isEmpty(), "typing does not load the project's options", app->currentProject + " " + url);
+
+    type(name, "new");
+    expect(tab->label03->text() == cTranslator::translate(_NEWPROJECT) && tab->label01->text() == cTranslator::translate(_NEWPROJNAME),
+           "a typed new name shows the new project label", tab->label03->text());
+    type(name, "a.");
+    expect(tab->label03->text() == "http://a.test/" && tab->label01->text() == projName, "\"a.\" shows project a, which Next opens",
+           tab->label03->text());
+
+    name->selectAll();
+    QKeyEvent erase(QEvent::KeyPress, Qt::Key_Backspace, Qt::NoModifier);
+    QCoreApplication::sendEvent(name, &erase);
+    expect(name->text().isEmpty() && tab->label03->text() == cTranslator::translate(_TYPENEWPROJ) && tab->label01->text() == projName,
+           "an emptied name asks for one", tab->label03->text());
+
+    app->activatePage(0); // the start page
+}
+
 // Does a typed project name stay one folder inside the base path?
 static void projectNameCleaned(HTTraQt *app)
 {
@@ -562,6 +603,7 @@ int main(int argc, char *argv[])
     treeDoubleClick(app);
     browseProject(app);
     projectCategory(app);
+    projectNameInfo(app);
     projectNameCleaned(app);
     chosenCategory(app);
     winprofileFirst(app);
