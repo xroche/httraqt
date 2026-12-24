@@ -229,9 +229,8 @@ void OptionsDialog::getFromGUI()
 
             case EDITLINE: {
                 if ( optType == QMetaType::Int) {
-                    if (((QLineEdit*)(*ivec).wg)->text().length() > 0) {
-                        (*ivec).value = ((QLineEdit*)(*ivec).wg)->text().toInt();
-                    }
+                    const QString text = ((QLineEdit*)(*ivec).wg)->text();
+                    (*ivec).value = text.isEmpty() ? -1 : text.toInt(); // an emptied field is unset again
                 } else {
                     (*ivec).value = -1;
                 }

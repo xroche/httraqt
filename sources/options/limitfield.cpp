@@ -99,6 +99,7 @@ void setLimitsCues(Ui::limitsForm &form, const httrackp &defaults)
 
 void setFlowCues(Ui::flowForm &form, const httrackp &defaults)
 {
+    setCue(*form.labelConn, defaults.maxsoc);
     setCue(*form.labelTimeout, defaults.timeout);
     setCue(*form.labelRetries, defaults.retry);
     setCue(*form.editMaxRetryAfter, defaults.max_retry_after);

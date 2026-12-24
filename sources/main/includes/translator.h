@@ -490,6 +490,7 @@ enum TR_CONSTS {
     _UA_CUSTOM_TIP,
     _UA_TEXT_TIP,
     _MPTCP_TIP,
+    _NOINDEXFILE,
     _ENG_TEXT_END // the empty end marker
 };
 
