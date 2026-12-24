@@ -142,6 +142,7 @@ INCLUDE_DIRECTORIES( ${HTTRACK_INCLUDES_DIR}  ${CMAKE_SOURCE_DIR} ${CMAKE_CURREN
 SET(MAIN_DIR ${CMAKE_CURRENT_SOURCE_DIR}/sources/main)
 SET(OPT_DIR ${CMAKE_CURRENT_SOURCE_DIR}/sources/options)
 SET(CORE_HEADERS ${MAIN_HEADERS} ${OPT_HEADERS})
+# Remove each header that HTTRAQT_OBJECTS below gets as MOC.
 LIST(REMOVE_ITEM CORE_HEADERS ${OPT_DIR}/includes/AcceptDialog.h ${MAIN_DIR}/includes/TransferDialog.h
     ${MAIN_DIR}/includes/LogDialog.h ${MAIN_DIR}/includes/LinkDialog.h)
 QT6_WRAP_CPP(APP_HEADERS_MOC ${CORE_HEADERS})
@@ -208,7 +209,7 @@ IF(HTTRAQT_LOGIN_BROWSER_BUILT)
         LIBS Qt6::WebEngineWidgets Httrack::httrack)
 ENDIF()
 
-# The rest of the app, which only the app and the whole-window tests use.
+# obj_core holds the other sources. Only the app and whole-window tests link it.
 SET(CORE_SOURCES ${MAIN_SOURCES} ${OPT_SOURCES})
 LIST(REMOVE_ITEM CORE_SOURCES ${MAIN_DIR}/main.cpp ${HTTRAQT_SHARED_SOURCES})
 HTTRAQT_OBJECTS(obj_core SOURCES ${CORE_SOURCES} ${APP_HEADERS_MOC} ${APP_RESOURCES_RCC}
