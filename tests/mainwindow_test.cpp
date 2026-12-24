@@ -1,0 +1,318 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Copyright (C) 2026 Xavier Roche
+
+// Checks the main window against WinHTTrack: the Quit question, File > New, the accelerators and no toolbar.
+// With the argument "start", the window is closed on the welcome page instead.
+
+#include <cstdio>
+#include <cstdlib>
+#include <QAbstractButton>
+#include <QApplication>
+#include <QComboBox>
+#include <QDir>
+#include <QElapsedTimer>
+#include <QFile>
+#include <QLineEdit>
+#include <QMessageBox>
+#include <QStandardPaths>
+#include <QTextEdit>
+#include <QTimer>
+#include <QToolBar>
+#include "httraqt.h"
+#include "buttonPanel.h"
+
+namespace
+{
+enum Page { Start, NewProject, Options, Confirm }; // order of HTTraQt::widgets
+enum Step {
+    NewOnStart, CheckNewOnStart, ToNewProject, NewOnNewProject, BackToNewProject, CloseOnNewProject, AnswerNo,
+    ToOptions, ToConfirm, CloseOnConfirm, BackToOptions, BackToProject, NewAfterProject, ToOptionsAgain, CloseOnOptions
+};
+
+HTTraQt *app;
+int step = NewOnStart;
+QElapsedTimer sinceStep;
+QString spawned; // a second program creates this file
+
+[[noreturn]] void fail(const char *why)
+{
+    std::printf("FAIL: step %d: %s\n", step, why);
+    std::fflush(nullptr);
+    std::_Exit(1);
+}
+
+void next()
+{
+    step++;
+    sinceStep.restart();
+}
+
+QMessageBox *question()
+{
+    return qobject_cast<QMessageBox *>(QApplication::activeModalWidget());
+}
+
+void clickNext()
+{
+    QTimer::singleShot(0, app->buttonsWidget->nextButton, &QAbstractButton::click);
+}
+
+void clickBack()
+{
+    QTimer::singleShot(0, app->buttonsWidget->backButton, &QAbstractButton::click);
+}
+
+QComboBox *projectBox(const char *name)
+{
+    return app->widgets[NewProject]->findChild<QComboBox *>(name);
+}
+
+/// Closes the window and answers No to the question, which must come.
+bool closeAndRefuse(bool closed, const char *why)
+{
+    if (!closed) {
+        QTimer::singleShot(0, app, &QWidget::close);
+        return false;
+    }
+
+    if (QMessageBox *q = question()) {
+        q->button(QMessageBox::No)->click();
+        return true;
+    }
+
+    if (sinceStep.elapsed() >= 3000) {
+        fail(why);
+    }
+
+    return false;
+}
+
+void tick(const QString &base)
+{
+    if (sinceStep.elapsed() > 30000) {
+        fail("timed out");
+    }
+
+    switch (step) {
+    case NewOnStart:
+        app->newProjAct->trigger();
+        next();
+        break;
+
+    case CheckNewOnStart:
+        if (sinceStep.elapsed() >= 1500) {
+            if (QFile::exists(spawned) || app->currentTab != Start) {
+                fail("New on the welcome page did not reuse the window");
+            }
+
+            clickNext();
+            next();
+        }
+
+        break;
+
+    case ToNewProject:
+        if (app->currentTab == NewProject) {
+            projectBox("comboProjName")->setEditText("halftyped");
+            projectBox("comboProjCat")->setEditText("halfcat");
+            app->newProjAct->trigger();
+            next();
+        }
+
+        break;
+
+    case NewOnNewProject:
+        if (app->currentTab != Start) {
+            fail("New before a project is open did not go back to the welcome page");
+        }
+
+        clickNext();
+        next();
+        break;
+
+    case BackToNewProject:
+        if (app->currentTab == NewProject) {
+            if (projectBox("comboProjName")->currentText() == "halftyped" || projectBox("comboProjCat")->currentText() == "halfcat") {
+                fail("New kept the half-typed project");
+            }
+
+            closeAndRefuse(false, "");
+            next();
+        }
+
+        break;
+
+    case CloseOnNewProject:
+        if (closeAndRefuse(true, "Quit on the project page did not ask")) {
+            next();
+        }
+
+        break;
+
+    case AnswerNo:
+        if (app->currentTab != NewProject || QFile::exists(spawned)) {
+            fail("No did not keep the window, or New started a second program");
+        }
+
+        app->widgets[NewProject]->findChild<QLineEdit *>("editBasePath")->setText(base);
+        projectBox("comboProjName")->setEditText("mainwindow");
+        clickNext();
+        next();
+        break;
+
+    case ToOptions:
+        if (app->currentTab == Options) {
+            app->currentWorkDir = base; // page 2 of a new project reloads the stored base folder
+            app->widgets[Options]->findChild<QTextEdit *>("textEdit")->setText("http://127.0.0.1:1/");
+            clickNext();
+            next();
+        }
+
+        break;
+
+    case ToConfirm:
+        if (app->currentTab == Confirm) {
+            closeAndRefuse(false, "");
+            next();
+        }
+
+        break;
+
+    case CloseOnConfirm:
+        if (closeAndRefuse(true, "Quit on the confirm page did not ask")) {
+            clickBack();
+            next();
+        }
+
+        break;
+
+    case BackToOptions:
+        if (app->currentTab == Options) {
+            clickBack();
+            next();
+        }
+
+        break;
+
+    case BackToProject:
+        if (app->currentTab == NewProject) {
+            if (QFile::exists(spawned)) {
+                fail("a second program started too early");
+            }
+
+            app->newProjAct->trigger();
+            next();
+        }
+
+        break;
+
+    case NewAfterProject:
+        if (QFile::exists(spawned)) {
+            if (app->currentTab != NewProject) {
+                fail("New after a project was chosen left the page");
+            }
+
+            clickNext();
+            next();
+        } else if (sinceStep.elapsed() >= 10000) {
+            fail("New after a project was chosen did not start a second program");
+        }
+
+        break;
+
+    case ToOptionsAgain:
+        if (app->currentTab == Options) {
+            QTimer::singleShot(0, app, &QWidget::close);
+            next();
+        }
+
+        break;
+
+    case CloseOnOptions:
+        if (question() != nullptr) {
+            fail("Quit on the URL page asked");
+        }
+
+        break;
+
+    default:
+        break;
+    }
+}
+
+void checkWindow()
+{
+#ifdef Q_OS_MACOS
+    if (!app->modifyOptAct->shortcut().isEmpty()) {
+        fail("Modify options takes Cmd+M from Minimize");
+    }
+#else
+    if (app->modifyOptAct->shortcut() != QKeySequence(Qt::CTRL | Qt::Key_M)) {
+        fail("Modify options has no Ctrl+M");
+    }
+#endif
+
+    if (app->loadDefOptAct->shortcut() != QKeySequence(Qt::CTRL | Qt::Key_L)) {
+        fail("Load default options has no Ctrl+L");
+    }
+
+    if (!app->findChildren<QToolBar *>().isEmpty()) {
+        fail("the window has a toolbar");
+    }
+}
+}
+
+int main(int argc, char **argv)
+{
+    QStandardPaths::setTestModeEnabled(true); // a run outside ctest must not touch the real settings
+    const QByteArray child = qgetenv("MAINWINDOW_TEST_SPAWNED");
+
+    // File > New starts this same program, which only reports that it ran.
+    if (!child.isEmpty()) {
+        QFile f(QString::fromLocal8Bit(child));
+        return f.open(QIODevice::WriteOnly) ? 0 : 1;
+    }
+
+    QApplication qapp(argc, argv);
+    const bool closeOnStart = argc > 1 && QByteArray(argv[1]) == "start";
+    const QString base = QCoreApplication::applicationDirPath() + "/mainwindow-base" + (closeOnStart ? "-start" : "");
+    QDir(base).removeRecursively();
+    QDir().mkpath(base);
+    spawned = base + "/spawned";
+    qputenv("MAINWINDOW_TEST_SPAWNED", QFile::encodeName(spawned));
+
+    app = new HTTraQt(0, Qt::Window);
+    app->show();
+    checkWindow();
+    sinceStep.start();
+    QTimer timer;
+
+    if (closeOnStart) {
+        step = CloseOnOptions; // the same check: the app must quit and never ask
+        QTimer::singleShot(0, app, &QWidget::close);
+        QObject::connect(&timer, &QTimer::timeout, [] {
+            if (question() != nullptr) {
+                fail("Quit on the welcome page asked");
+            }
+
+            if (sinceStep.elapsed() > 10000) {
+                fail("Quit on the welcome page did not quit");
+            }
+        });
+    } else {
+        QObject::connect(&timer, &QTimer::timeout, [base] {
+            tick(base);
+        });
+    }
+
+    timer.start(100);
+    qapp.exec();
+
+    if (step != CloseOnOptions) {
+        fail("the app quit too early");
+    }
+
+    std::printf("mainwindow: all checks passed\n");
+    std::fflush(stdout);
+    std::_Exit(0); // the main window is not torn down
+}
