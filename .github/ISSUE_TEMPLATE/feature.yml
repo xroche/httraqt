@@ -1,0 +1,11 @@
+name: Feature request
+description: Ask for something HTTraQt cannot do yet.
+labels: [enhancement]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What do you want to do?
+      description: If WinHTTrack or the httrack command line already does it, say how.
+    validations:
+      required: true
