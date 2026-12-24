@@ -434,7 +434,7 @@ SET_TESTS_PROPERTIES(tooltip PROPERTIES ENVIRONMENT
     "QT_QPA_PLATFORM=offscreen;LC_ALL=C.UTF-8;HOME=${TOOLTIP_TEST_HOME};XDG_CONFIG_HOME=${TOOLTIP_TEST_HOME}/.config;CFFIXED_USER_HOME=${TOOLTIP_TEST_HOME}")
 
 # Each of these runs the whole main window against a private home.
-FOREACH(t closewindow langswitch linkwizard endpage pausewizard transfersmenu resetdefaults skipbutton actionpage)
+FOREACH(t closewindow langswitch linkwizard endpage pausewizard transfersmenu resetdefaults actionpage mainwindow skipbutton)
     ADD_EXECUTABLE(${t}_test tests/${t}_test.cpp ${APP_FORMS_HEADERS})
     TARGET_LINK_LIBRARIES(${t}_test ${HTTRAQT_OBJECT_LIBS} Qt6::Widgets Qt6::Network Httrack::httrack keepawake)
     IF(HTTRAQT_LOGIN_BROWSER_BUILT)
@@ -445,6 +445,10 @@ FOREACH(t closewindow langswitch linkwizard endpage pausewizard transfersmenu re
     SET_TESTS_PROPERTIES(${t} PROPERTIES TIMEOUT 120 ENVIRONMENT
         "QT_QPA_PLATFORM=offscreen;HOME=${home};XDG_CONFIG_HOME=${home}/.config;CFFIXED_USER_HOME=${home}")
 ENDFOREACH()
+ADD_TEST(NAME mainwindow_start COMMAND mainwindow_test start)
+SET(home ${CMAKE_CURRENT_BINARY_DIR}/mainwindow_start-home)
+SET_TESTS_PROPERTIES(mainwindow_start PROPERTIES TIMEOUT 120 ENVIRONMENT
+    "QT_QPA_PLATFORM=offscreen;HOME=${home};XDG_CONFIG_HOME=${home}/.config;CFFIXED_USER_HOME=${home}")
 
 IF(NOT WIN32)
     ADD_EXECUTABLE(savefail_test tests/savefail_test.cpp ${APP_FORMS_HEADERS})
@@ -504,7 +508,7 @@ ENDFOREACH()
 ADD_CUSTOM_TARGET(httraqt_generated DEPENDS ${APP_FORMS_HEADERS})
 SET(HTTRAQT_GENERATED_USERS ${CMAKE_PROJECT_NAME} translator_test limitfield_test acceptdialog_test transferrow_test
     transferdialog_test logdialog_test linkdialog_test optionsdialog_test closewindow_test langswitch_test linkwizard_test endpage_test pausewizard_test
-    transfersmenu_test endnotice_test fontsize_test resetdefaults_test tooltip_test skipbutton_test actionpage_test)
+    transfersmenu_test endnotice_test fontsize_test resetdefaults_test tooltip_test actionpage_test mainwindow_test skipbutton_test)
 FOREACH(user ${HTTRAQT_GENERATED_USERS})
     ADD_DEPENDENCIES(${user} httraqt_generated)
 ENDFOREACH()
