@@ -19,10 +19,12 @@
  ***************************************************************************/
 
 #include <QDir>
+#include <QLocale>
 #include <QRegularExpression>
 #include <QDebug>
 #include <algorithm>
 #include <climits>
+#include <cfloat>
 #include <cmath>
 
 #include <htsstrings.h>
@@ -201,6 +203,12 @@ QString cOptions::uiAcceptLanguage() const
 // HTTraQt runs these at 0 with the engine default, so 0 is saved as unset.
 static const QStringList zeroIsUnset = {"MaxAll", "MaxRate", "MaxWait", "MaxTime", "MaxConn", "MaxLinks", "TimeOut", "Retry", "RateOut"};
 
+// The engine's profile reader reads no exponent, and the engine keeps the rate in a float.
+static QString connRate(double rate)
+{
+    return QString::number(qMin(rate, (double) FLT_MAX), 'f', QLocale::FloatingPointShortest);
+}
+
 
 QList<QPair<QString, QString> > cOptions::profileEntries(bool gl)
 {
@@ -222,6 +230,9 @@ QList<QPair<QString, QString> > cOptions::profileEntries(bool gl)
             v = (*iopt).toString().trimmed();
         } else if ((*iopt).typeId() == QMetaType::QString) {
             v = (*iopt).toString();
+        } else if (key == "MaxConn" && (*iopt).typeId() == QMetaType::Double) {
+            const double rate = (*iopt).toDouble();
+            v = rate > 0 ? connRate(rate) : QString();
         } else if ((*iopt).typeId() == QMetaType::Double) {
             // The engine refuses a rate above INT_MAX rather than capping it.
             const double max = key == "MaxRate" ? INT_MAX : maxLimitBytes;
@@ -358,7 +369,7 @@ void cOptions::loadOptions(QSettings *s)
             const double bytes = s->value(iopt.key(), (*iopt).toDouble()).toDouble(&iOk);
 
             if (iOk == true && std::isfinite(bytes) && bytes >= 0) {
-                (*iopt) = bytes / 1048576.0;
+                (*iopt) = iopt.key() == "MaxConn" ? bytes : bytes / 1048576.0;
             } else {
                 (*iopt) = -1.0;
             }
@@ -481,8 +492,8 @@ QStringList cOptions::liveOptionArgs()
     GetProfile("MaxRate", nf);
     const qint64 maxRate = engineLimit(nf, INT_MAX);
     args << "-A" + QString::number(maxRate > 0 ? maxRate : def->maxrate);
-    GetProfile("MaxConn", n);
-    args << "-%c" + (n > 0 ? QString::number(n) : QString::number(def->maxconn));
+    GetProfile("MaxConn", nf);
+    args << "-%c" + (nf > 0 ? connRate(nf) : QString::number(def->maxconn));
 
     const QString ua = userAgent();
     args << "-F " + (ua.length() > 0 ? ua : QString(StringBuff(def->user_agent)));
@@ -554,7 +565,7 @@ QStringList cOptions::engineArguments(int num)
     static const QRegularExpression structure("^-N[0-9]*$");
 
     for (int i = 0; i < argc; i++) {
-        const QString w = QString::fromUtf8(argv[i]);
+        const QString w = exactUtf8(argv[i]);
 
         if (action == '/' && w.startsWith("--cache=")) { // Continue trusts the cache
             args << "-C1";
@@ -641,7 +652,7 @@ void cOptions::initOptions()
     prOptions[ "MaxWait" ] = 0;
     prOptions[ "MaxTime" ] = -1;
     prOptions[ "MaxRate" ] = -1.0;
-    prOptions[ "MaxConn" ] = -1;
+    prOptions[ "MaxConn" ] = -1.0; // connections per second, not MB
     prOptions[ "MaxLinks" ] = -1;
     prOptions[ "Proxy" ] = "";
     prOptions[ "ProxyType" ] = 0;
