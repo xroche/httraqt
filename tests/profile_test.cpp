@@ -928,6 +928,27 @@ static void testEngineArgs(cOptions &o)
     expect(engineArgs(o, 0).join('|').contains("|-%F||"), "no footer", engineArgs(o, 0).join('|'));
 }
 
+// Does a WinHTTrack project keep the agent it holds in UserID?
+static void testUserAgent(cOptions &o)
+{
+    load(o, "UserID=MyAgent/1.0\n");
+    QString a = engineArgs(o, 0).join('|');
+    expect(a.contains("|-F|MyAgent/1.0|"), "WinHTTrack agent sent", a);
+    expect(cOptions::prOptions["BrowserID"].toString() == "MyAgent/1.0", "WinHTTrack agent shown",
+           cOptions::prOptions["BrowserID"].toString());
+    QByteArray ini = save(o);
+    expect(ini.contains("UserID=MyAgent/1.0\n"), "WinHTTrack agent saved", ini);
+
+    load(o, "BrowserName=Mozilla\nBrowserID=Mozilla/4.5 (%%s)\nosID=Win98\nUserID=Mozilla/4.5 (Win98)\n");
+    a = engineArgs(o, 0).join('|');
+    expect(a.contains("|-F|Mozilla/4.5 (Win98)|"), "HTTraQt agent sent", a);
+    expect(cOptions::prOptions["BrowserID"].toString() == "Mozilla/4.5 (%s)" && cOptions::prOptions["osID"].toString() == "Win98",
+           "HTTraQt agent kept", cOptions::prOptions["BrowserID"].toString());
+    ini = save(o);
+    expect(ini.contains("BrowserID=Mozilla/4.5 (%%s)\n") && ini.contains("UserID=Mozilla/4.5 (Win98)\n"), "HTTraQt agent saved", ini);
+    o.initOptions();
+}
+
 static void testGetProfile(cOptions &o)
 {
     o.initOptions();
@@ -1010,6 +1031,7 @@ int main()
     testEngineArgs(o);
     testGluedNumbers(o);
     testDefaults(o);
+    testUserAgent(o);
 
     return failures != 0;
 }
