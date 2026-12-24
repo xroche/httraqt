@@ -7,6 +7,7 @@
 #include <QFileInfo>
 #include <QTemporaryDir>
 #include "projectfiles.h"
+#include "testperms.h"
 
 static int failures = 0;
 
@@ -22,6 +23,15 @@ static bool touch(const QString &path)
 {
     QFile f(path);
     return f.open(QIODevice::WriteOnly);
+}
+
+// The owner, group and other bits only: the *User flags vary with who runs the test.
+static QFileDevice::Permissions ownerMode(const QString &path)
+{
+    const QFileDevice::Permissions all = QFileDevice::ReadOwner | QFileDevice::WriteOwner | QFileDevice::ExeOwner
+                                         | QFileDevice::ReadGroup | QFileDevice::WriteGroup | QFileDevice::ExeGroup
+                                         | QFileDevice::ReadOther | QFileDevice::WriteOther | QFileDevice::ExeOther;
+    return QFileInfo(path).permissions() & all;
 }
 
 static bool refersTo(const std::optional<ProjectRef> &p, const QString &base, const QString &name)
@@ -71,6 +81,8 @@ int main()
     expect(isProjectDir(ProjectRef{base, "site"}), "hts-cache makes a project");
     expect(QDir().mkpath(base + "/old") && touch(base + "/old/linprofile.ini"), "linprofile project");
     expect(isProjectDir(ProjectRef{base, "old"}), "linprofile.ini makes a project");
+    expect(QDir().mkpath(base + "/notproj") && touch(base + "/notproj/hts-cache") && !isProjectDir(ProjectRef{base, "notproj"}),
+           "a file named hts-cache makes no project");
     expect(projectProfile(base + "/old") == base + "/old/linprofile.ini", "a 1.4 project uses linprofile.ini");
     expect(QDir().mkpath(base + "/old/hts-cache") && touch(base + "/old/hts-cache/winprofile.ini"), "winprofile beside linprofile");
     expect(projectProfile(base + "/old") == base + "/old/hts-cache/winprofile.ini", "winprofile.ini wins, as saving writes it");
@@ -115,14 +127,29 @@ int main()
     expect(removeProject(ProjectRef{base, "never"}, &failed), "nothing to remove");
 
 #ifndef Q_OS_WIN
-    // Links named like HTTrack files do not make a folder a project.
+    // A linprofile.ini link does not make a folder a project.
     const ProjectRef fake{base, "fake"};
     expect(QDir().mkpath(fake.dir()) && touch(fake.dir() + "/mine.txt"), "fake folder");
-    expect(QFile::link(base + "/old", fake.dir() + "/hts-cache"), "hts-cache link");
     expect(QFile::link(base + "/old/linprofile.ini", fake.dir() + "/linprofile.ini"), "linprofile.ini link");
-    expect(!isProjectDir(fake), "links named hts-cache or linprofile.ini are no project");
+    expect(!isProjectDir(fake), "a linprofile.ini link is no project");
     expect(touch(fake.whtt()) && removeProject(fake, &failed), "removes the fake .whtt");
     expect(QFile::exists(fake.dir() + "/mine.txt"), "the fake folder is kept");
+
+    // A linked hts-cache folder, for example on another disk, makes a project. Deleting it removes the link only.
+    const ProjectRef linkedCache{base, "movedcache"};
+    expect(QDir().mkpath(base + "/othercache") && touch(base + "/othercache/new.ndx"), "a cache on another disk");
+    expect(QDir().mkpath(linkedCache.dir()) && QFile::link(base + "/othercache", linkedCache.dir() + "/hts-cache"), "hts-cache link");
+    expect(isProjectDir(linkedCache), "a linked hts-cache makes a project");
+    expect(refersTo(droppedProject({QUrl::fromLocalFile(linkedCache.dir())}), base, "movedcache"), "and can be dropped");
+    expect(removeProject(linkedCache, &failed) && !QFileInfo(linkedCache.dir()).exists(), "removes it");
+    expect(QFile::exists(base + "/othercache/new.ndx"), "the linked folder is kept");
+
+    // An hts-cache link to a folder with no cache does not make a user folder a project.
+    const ProjectRef stray{base, "stray"};
+    expect(QDir().mkpath(stray.dir()) && touch(stray.dir() + "/mine.txt") && QFile::link(base + "/x", stray.dir() + "/hts-cache"),
+           "a stray hts-cache link");
+    expect(!isProjectDir(stray), "a linked hts-cache with no cache is no project");
+    expect(touch(stray.whtt()) && removeProject(stray, &failed) && QFile::exists(stray.dir() + "/mine.txt"), "Delete keeps that folder");
 #endif
 
     // A dangling .whtt link goes too.
@@ -149,6 +176,84 @@ int main()
     expect(QDir().mkpath(base + "/cached/hts-cache") && refersTo(droppedProject({QUrl::fromLocalFile(base + "/cached")}), base, "cached"),
            "a dropped project folder");
     expect(!droppedProject({}), "an empty drop");
+
+#ifndef Q_OS_WIN
+    // Project files are never written through a link, but a linked folder is followed, as the engine does.
+    const QString lp = base + "/links";
+    const QString victim = base + "/victim.txt";
+    QFile v(victim);
+    expect(v.open(QIODevice::WriteOnly) && v.write("keep\n") == 5, "victim file");
+    v.close();
+    expect(QFile::setPermissions(victim, sharedMode), "shared victim");
+    expect(QDir().mkpath(lp + "/hts-cache") && touch(lp + "/linprofile.ini"), "links project");
+    expect(!isLinkFile(lp + "/hts-cache/winprofile.ini") && !isLinkFile(lp + "/hts-cache"), "no link yet");
+    expect(QFile::link(victim, lp + "/hts-cache/winprofile.ini"), "winprofile.ini link");
+    expect(isLinkFile(lp + "/hts-cache/winprofile.ini"), "a file link is seen");
+    expect(projectProfile(lp) == lp + "/linprofile.ini", "a winprofile.ini link is not read");
+    expect(!prepareSettingsFile(lp + "/hts-cache/winprofile.ini"), "a profile link is not saved");
+    expect(!makePrivateFile(lp + "/hts-cache/winprofile.ini"), "a link is not made private");
+    expect(QFile::link(victim, lp + "/hts-cache/interrupted.lock"), "lock link");
+    expect(!markInterrupted(lp, true), "a lock link is refused");
+    expect(touch(lp + "/hts-cache/new.zip") && QFile::link(victim, lp + "/hts-cache/doit.log"), "doit.log link");
+    expect(!resetOptionsLog(lp), "a doit.log link is refused");
+    QFile r(victim);
+    expect(r.open(QIODevice::ReadOnly) && r.readAll() == "keep\n" && !isPrivate(victim), "the link target keeps its content and mode");
+    r.close();
+
+    const QString dangling = lp + "/dangling";
+    expect(QFile::link(base + "/created.txt", dangling), "dangling link");
+    expect(!writePrivateFile(dangling), "a dangling link is not written");
+    expect(!prepareSettingsFile(dangling), "nor readied for settings");
+    expect(!makePrivateFile(dangling), "nor made private");
+    expect(!QFile::exists(base + "/created.txt"), "a dangling link creates nothing");
+
+    expect(writePrivateFile(lp + "/hts-cache/new.lock", "abc") && isPrivate(lp + "/hts-cache/new.lock"), "a new file is private");
+    expect(touch(lp + "/hts-cache/old.lock") && QFile::setPermissions(lp + "/hts-cache/old.lock", sharedMode),
+           "a shared file");
+    expect(writePrivateFile(lp + "/hts-cache/old.lock") && isPrivate(lp + "/hts-cache/old.lock") && QFileInfo(lp + "/hts-cache/old.lock").size() == 0,
+           "a regular file is replaced by a private one");
+    expect(!writePrivateFile(lp + "/hts-cache"), "a folder is not replaced");
+    expect(prepareSettingsFile(lp + "/hts-cache/fresh.ini") && isPrivate(lp + "/hts-cache/fresh.ini"), "a new settings file is private");
+    expect(touch(lp + "/shared.ini") && QFile::setPermissions(lp + "/shared.ini", sharedMode),
+           "a shared settings file");
+    expect(prepareSettingsFile(lp + "/shared.ini") && isPrivate(lp + "/shared.ini"), "an existing settings file becomes private");
+    expect(touch(lp + "/old.ini") && makePrivateFile(lp + "/old.ini") && isPrivate(lp + "/old.ini"), "an old file becomes private");
+    expect(touch(lp + "/readonly.ini") && QFile::setPermissions(lp + "/readonly.ini", QFileDevice::ReadOwner | QFileDevice::ReadOther)
+           && makePrivateFile(lp + "/readonly.ini")
+           && ownerMode(lp + "/readonly.ini") == QFileDevice::ReadOwner,
+           "a read-only file stays read-only");
+    expect(touch(lp + "/open.ini") && QFile::setPermissions(lp + "/open.ini", sharedMode | QFileDevice::WriteGroup | QFileDevice::WriteOther)
+           && makePrivateFile(lp + "/open.ini") && ownerMode(lp + "/open.ini") == (QFileDevice::ReadOwner | QFileDevice::WriteOwner),
+           "a file anyone can write loses every right of others");
+    expect(touch(lp + "/owner-ro.ini") && QFile::setPermissions(lp + "/owner-ro.ini", QFileDevice::ReadOwner)
+           && makePrivateFile(lp + "/owner-ro.ini") && ownerMode(lp + "/owner-ro.ini") == QFileDevice::ReadOwner,
+           "a 0400 file stays 0400");
+
+    const QString plain = base + "/plain-project";
+    expect(QDir().mkpath(plain + "/hts-cache"), "plain project");
+    expect(resetOptionsLog(plain) && !QFile::exists(plain + "/hts-cache/doit.log"), "no cache, no doit.log");
+    expect(touch(plain + "/hts-cache/new.ndx") && touch(plain + "/hts-cache/doit.log"), "a cache and an old doit.log");
+    QFile log(plain + "/hts-cache/doit.log");
+    expect(log.open(QIODevice::WriteOnly) && log.write("old") == 3, "old options");
+    log.close();
+    expect(resetOptionsLog(plain) && QFileInfo(plain + "/hts-cache/doit.log").size() == 0,
+           "a cache empties doit.log");
+    expect(markInterrupted(plain, true) && QFile::exists(plain + "/hts-cache/interrupted.lock"), "an interrupted mirror leaves the lock");
+    expect(markInterrupted(plain, false) && !QFile::exists(plain + "/hts-cache/interrupted.lock"), "a finished mirror removes it");
+
+    // A linked hts-cache folder is the user's choice, for example another disk.
+    const QString moved = base + "/moved";
+    const QString cacheLink = base + "/cachelink";
+    expect(QDir().mkpath(moved) && QDir().mkpath(cacheLink) && QFile::link(moved, cacheLink + "/hts-cache"), "hts-cache link");
+    expect(touch(moved + "/winprofile.ini") && projectProfile(cacheLink) == cacheLink + "/hts-cache/winprofile.ini",
+           "a profile in a linked folder is read");
+    expect(QFile::setPermissions(moved + "/winprofile.ini", sharedMode) && prepareSettingsFile(cacheLink + "/hts-cache/winprofile.ini")
+           && isPrivate(moved + "/winprofile.ini"), "and readied");
+    expect(markInterrupted(cacheLink, true) && QFile::exists(moved + "/interrupted.lock"), "a lock goes there too");
+
+    expect(QFile::link(base + "/made.txt", base + "/trap.whtt"), "dangling .whtt link");
+    expect(!writeProjectFile(ProjectRef{base, "trap"}) && !QFile::exists(base + "/made.txt"), "a dangling .whtt makes nothing");
+#endif
 
     QStringList recent = addRecentProject({}, "a", 4);
     recent = addRecentProject(recent, "b", 4);

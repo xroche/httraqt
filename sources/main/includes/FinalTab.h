@@ -54,6 +54,8 @@ class FinalTab: public QWidget, public Ui::FinalTab, public cTranslator
         void onViewLog();
 
     private:
+        /// Did the mirror shown on this page log any error?
+        bool hadErrors() const;
         HTTraQt* parent;
         std::optional<MirrorEnd> endState; ///< unset until a mirror ends
 };

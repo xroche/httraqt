@@ -11,8 +11,7 @@ enum class MirrorEnd { Complete, Capped, Stopped, RolledBack, Failed };
 
 /// How did the mirror that ran on @p opt end?
 /// Call it after hts_main2() returned and before hts_free_opt().
-/// @p stopPressed is the only hint httrack 3.52.0 gives.
-MirrorEnd readMirrorEnd(httrackp *opt, bool stopPressed);
+MirrorEnd readMirrorEnd(httrackp *opt);
 
 /// Returns the translator id of the finish page text for @p end.
 int mirrorEndTextId(MirrorEnd end);

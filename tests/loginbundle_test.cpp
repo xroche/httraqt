@@ -12,10 +12,9 @@
 #include <sys/stat.h>
 #endif
 #include "loginbundle.h"
+#include "testperms.h"
 
-#ifdef HTTRAQT_HAVE_BUNDLES
 #include <httrack-library.h>
-#endif
 
 static int failures = 0;
 
@@ -216,7 +215,6 @@ static void testHeldFor()
     expect(!loginsHeldFor("", ""), "nothing matches nothing");
 }
 
-#ifdef HTTRAQT_HAVE_BUNDLES
 static void testEngine()
 {
     hts_init();
@@ -260,20 +258,28 @@ static void testEngine()
     expect(content.contains("www.example.com") && content.contains("sso.example.org") && content.contains("TestAgent/1.0"), "the bundle holds the hosts and the agent");
     expect(loginBundleDir(tmp.path()) == dir, "the folder then counts as holding a bundle");
 #ifndef Q_OS_WIN
-    const QFileDevice::Permissions others = QFileDevice::ReadGroup | QFileDevice::WriteGroup | QFileDevice::ExeGroup
-                                            | QFileDevice::ReadOther | QFileDevice::WriteOther | QFileDevice::ExeOther;
     const QFileDevice::Permissions mode = QFileInfo(dir).permissions();
     expect((mode & QFileDevice::ReadOwner) && (mode & QFileDevice::WriteOwner) && (mode & QFileDevice::ExeOwner), "the owner uses the folder");
-    expect(!(mode & others), "nobody else reaches the folder");
+    expect(isPrivate(dir), "nobody else reaches the folder");
 #endif
 
     QTemporaryDir tmp2;
     expect(loginWriteBundles({bad}, tmp2.path() + "/hts-bundles").size() == 1, "a refused login is reported");
     expect(loginBundleDir(tmp2.path()).isEmpty(), "a refused login leaves no bundle");
-}
-#endif
 
-#ifdef HTTRAQT_HAVE_BUNDLES
+#ifndef Q_OS_WIN
+    const QString elsewhere = tmp2.path() + "/elsewhere";
+    expect(QDir().mkpath(elsewhere) && QFile::setPermissions(elsewhere, QFileDevice::ReadOwner | QFileDevice::WriteOwner
+                                                                            | QFileDevice::ExeOwner | QFileDevice::ReadOther | QFileDevice::ExeOther),
+           "a shared folder");
+    const QFileDevice::Permissions shared = QFileInfo(elsewhere).permissions();
+    expect(QFile::link(elsewhere, tmp2.path() + "/linked"), "hts-bundles link");
+    expect(loginWriteBundles({b}, tmp2.path() + "/linked").isEmpty(), "a linked bundle folder is followed");
+    expect(isPrivate(elsewhere + "/example.com.hts"), "the bundle there is private");
+    expect(QFileInfo(elsewhere).permissions() == shared, "the linked folder keeps its mode");
+#endif
+}
+
 static QStringList names(const QList<LoginBundle> &logins)
 {
     QStringList n;
@@ -352,9 +358,7 @@ static void testInUse()
     QList<LoginBundle> none;
     expect(takeLoginsInUse(none, "-O", "", &error).isEmpty() && error.isEmpty(), "no held login never meets a refusal");
 }
-#endif
 
-#ifdef HTTRAQT_HAVE_RELOGIN
 static QByteArray bundleText(const QString &file)
 {
     QFile f(file);
@@ -427,7 +431,6 @@ static void testRewrite()
     r = loginRewriteBundle(local, "", dir, "localhost");
     expect(r.ok && !r.note.isEmpty(), "the engine's note is passed on");
 }
-#endif
 
 int main()
 {
@@ -438,13 +441,9 @@ int main()
     testUpsert();
     testBundleDir();
     testHeldFor();
-#ifdef HTTRAQT_HAVE_BUNDLES
     testEngine();
     testInUse();
-#endif
-#ifdef HTTRAQT_HAVE_RELOGIN
     testRewrite();
-#endif
 
     if (failures == 0) {
         std::printf("ok\n");

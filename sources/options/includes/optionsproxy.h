@@ -28,6 +28,7 @@
 #include "./OptionsDialog.h"
 
 class OptionsDialog;
+struct SystemProxy;
 
 class optionsProxy : public QWidget, private Ui::proxyForm
 {
@@ -56,6 +57,8 @@ class optionsProxy : public QWidget, private Ui::proxyForm
     private:
         QVector<trWidgets>* opts;
         QString loadedProxy; // the Proxy value loadProxy() split
+        /// Adds a button to the proxy field that fills the page with @p sys, unless @p sys is empty.
+        void offerSystemProxy(const SystemProxy &sys);
 };
 
 #endif

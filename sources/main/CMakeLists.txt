@@ -6,6 +6,7 @@ set(MAIN_SOURCES ${CMAKE_CURRENT_SOURCE_DIR}/translator.cpp
                  ${CMAKE_CURRENT_SOURCE_DIR}/acceptrows.cpp
                  ${CMAKE_CURRENT_SOURCE_DIR}/cookiesjar.cpp
                  ${CMAKE_CURRENT_SOURCE_DIR}/proxyfield.cpp
+                 ${CMAKE_CURRENT_SOURCE_DIR}/systemproxy.cpp
                  ${CMAKE_CURRENT_SOURCE_DIR}/loginbundle.cpp
                  ${CMAKE_CURRENT_SOURCE_DIR}/relogin.cpp
                  ${CMAKE_CURRENT_SOURCE_DIR}/scanrules.cpp
@@ -35,6 +36,7 @@ set(MAIN_SOURCES ${CMAKE_CURRENT_SOURCE_DIR}/translator.cpp
                  ${CMAKE_CURRENT_SOURCE_DIR}/engineinfo.cpp
                  ${CMAKE_CURRENT_SOURCE_DIR}/catalogs.cpp
                  ${CMAKE_CURRENT_SOURCE_DIR}/wini.cpp
+                 ${CMAKE_CURRENT_SOURCE_DIR}/fitscreen.cpp
                 PARENT_SCOPE)
 
 set(MAIN_HEADERS ${CMAKE_CURRENT_SOURCE_DIR}/includes/httraqt.h
@@ -45,6 +47,7 @@ set(MAIN_HEADERS ${CMAKE_CURRENT_SOURCE_DIR}/includes/httraqt.h
                  ${CMAKE_CURRENT_SOURCE_DIR}/includes/acceptrows.h
                  ${CMAKE_CURRENT_SOURCE_DIR}/includes/cookiesjar.h
                  ${CMAKE_CURRENT_SOURCE_DIR}/includes/proxyfield.h
+                 ${CMAKE_CURRENT_SOURCE_DIR}/includes/systemproxy.h
                  ${CMAKE_CURRENT_SOURCE_DIR}/includes/translator.h
                  ${CMAKE_CURRENT_SOURCE_DIR}/includes/AboutDialog.h
                  ${CMAKE_CURRENT_SOURCE_DIR}/includes/buttonPanel.h
