@@ -28,6 +28,7 @@
 #include "httraqt.h"
 #include "OptionsDialog.h"
 #include "NewProjTab.h"
+#include "OptionsTab.h"
 #include "projectfiles.h"
 #include "systemproxy.h"
 
@@ -56,6 +57,12 @@ static void roundTrip(HTTraQt *app, const QString &name, const QString &agent)
     expect(cOptions::prOptions["BrowserID"].toString() == agent, what, "BrowserID " + cOptions::prOptions["BrowserID"].toString());
 }
 
+#if QT_VERSION >= QT_VERSION_CHECK(6, 12, 0)
+static const QPointF dragAt(1, 1); // Newer Qt deprecates the QPoint constructor.
+#else
+static const QPoint dragAt(1, 1);
+#endif
+
 // Does a project dropped on the project page fill its base path and name?
 static void dropOnProjectPage(HTTraQt *app)
 {
@@ -64,12 +71,7 @@ static void dropOnProjectPage(HTTraQt *app)
     NewProjTab *tab = app->findChild<NewProjTab *>();
     QMimeData mime;
     mime.setUrls({QUrl::fromLocalFile(base.path() + "/dropped")});
-#if QT_VERSION >= QT_VERSION_CHECK(6, 12, 0)
-    const QPointF at(1, 1); // Newer Qt deprecates the QPoint constructor.
-#else
-    const QPoint at(1, 1);
-#endif
-    QDragEnterEvent enter(at, Qt::CopyAction, &mime, Qt::LeftButton, Qt::NoModifier);
+    QDragEnterEvent enter(dragAt, Qt::CopyAction, &mime, Qt::LeftButton, Qt::NoModifier);
     QCoreApplication::sendEvent(tab, &enter);
     QDropEvent drop(QPointF(1, 1), Qt::CopyAction, &mime, Qt::LeftButton, Qt::NoModifier);
     QCoreApplication::sendEvent(tab, &drop);
@@ -77,6 +79,39 @@ static void dropOnProjectPage(HTTraQt *app)
     const QString path = tab->findChild<QLineEdit *>("editBasePath")->text();
     const QString name = tab->findChild<QComboBox *>("comboProjName")->currentText();
     expect(enter.isAccepted() && drop.isAccepted() && path == base.path() && name == "dropped", "dropped project", path + " " + name);
+}
+
+// Does a drop on a label of the URL page add the URLs, as one on the URL box does?
+static void dropOnUrlPage(HTTraQt *app)
+{
+    OptionsTab *tab = static_cast<OptionsTab *>(app->widgets[2]);
+    tab->textEdit->setPlainText("http://kept.test/");
+    QWidget *target = tab->label02;
+
+    while (target != nullptr && !target->acceptDrops()) { // as the window picks the drop target
+        target = target->parentWidget();
+    }
+
+    const QList<QMimeData *> drops = {new QMimeData, new QMimeData};
+    drops[0]->setUrls({QUrl("http://link.test/")});
+    drops[1]->setText("http://text.test/");
+
+    for (QMimeData *mime : drops) {
+        QDragEnterEvent enter(dragAt, Qt::CopyAction, mime, Qt::LeftButton, Qt::NoModifier);
+        QDropEvent drop(QPointF(1, 1), Qt::CopyAction, mime, Qt::LeftButton, Qt::NoModifier);
+
+        if (target == tab) {
+            QCoreApplication::sendEvent(target, &enter);
+            QCoreApplication::sendEvent(target, &drop);
+        }
+
+        expect(enter.isAccepted() && drop.isAccepted(), "a drop on the URL page is taken", mime->text());
+        delete mime;
+    }
+
+    const QString text = tab->textEdit->toPlainText();
+    expect(text == "http://kept.test/\nhttp://link.test/\nhttp://text.test/\n", "dropped URLs are added", text);
+    tab->textEdit->clear();
 }
 
 // Does a project named on the command line open at the options page, and is its .whtt saved beside it?
@@ -259,6 +294,47 @@ static void projectCategory(HTTraQt *app)
            "Next keeps a category the user did not change", saved(other, "a") + " / " + combo->currentText());
 
     app->currentProject = "";
+    app->activatePage(0); // the start page
+}
+
+// Does each typed name show that project's URL and category, or the new project label?
+static void projectNameInfo(HTTraQt *app)
+{
+    QTemporaryDir base;
+    writeProjects(app, base.path(), {{"a", "News"}, {"b", "Sport"}});
+    app->currentProject = "a";
+    app->initOptions();
+    app->SetProfile("Category", QString("News"));
+    app->SetProfile("CurrentUrl", QString("http://a.test/"));
+    app->writeSettings(false);
+    app->currentProject = "";
+    app->activatePage(1); // the project page
+    NewProjTab *tab = static_cast<NewProjTab *>(app->widgets[1]);
+    tab->editBasePath->setText(base.path());
+    tab->selectProj("b");
+
+    QLineEdit *name = tab->comboProjName->lineEdit();
+    const QString projName = cTranslator::translate(_PROJNAME);
+    type(name, "a");
+    expect(tab->label03->text() == "http://a.test/" && tab->comboProjCat->currentText() == "News" && tab->label01->text() == projName,
+           "a typed project name shows its URL and category", tab->label03->text());
+    QString url;
+    app->GetProfile("CurrentUrl", url);
+    expect(app->currentProject == "b" && url.isEmpty(), "typing does not load the project's options", app->currentProject + " " + url);
+
+    type(name, "new");
+    expect(tab->label03->text() == cTranslator::translate(_NEWPROJECT) && tab->label01->text() == cTranslator::translate(_NEWPROJNAME),
+           "a typed new name shows the new project label", tab->label03->text());
+    type(name, "a.");
+    expect(tab->label03->text() == "http://a.test/" && tab->label01->text() == projName, "\"a.\" shows project a, which Next opens",
+           tab->label03->text());
+
+    name->selectAll();
+    QKeyEvent erase(QEvent::KeyPress, Qt::Key_Backspace, Qt::NoModifier);
+    QCoreApplication::sendEvent(name, &erase);
+    expect(name->text().isEmpty() && tab->label03->text() == cTranslator::translate(_TYPENEWPROJ) && tab->label01->text() == projName,
+           "an emptied name asks for one", tab->label03->text());
+
     app->activatePage(0); // the start page
 }
 
@@ -527,10 +603,12 @@ int main(int argc, char *argv[])
     treeDoubleClick(app);
     browseProject(app);
     projectCategory(app);
+    projectNameInfo(app);
     projectNameCleaned(app);
     chosenCategory(app);
     winprofileFirst(app);
     dropOnProjectPage(app);
+    dropOnUrlPage(app);
     openFromPath(app);
 
     {
