@@ -295,7 +295,6 @@ class HTTraQt: public QMainWindow, public Ui::MainWindow, public cTranslator, pu
         bool getStrOption(const QString optName, QString &ret);
         bool getIntOption(const QString optName, int &ret);
         void createActions();
-        void createToolBars();
         void createStatusBar();
 
         //         void cmdArgumentsOptions();
@@ -350,6 +349,8 @@ class HTTraQt: public QMainWindow, public Ui::MainWindow, public cTranslator, pu
         /// Is File > Pause transfer ticked? The crawl thread reads it while the engine is paused.
         std::atomic<bool> pauseHeld{false};
         bool quitConfirmed = false;
+        /// Has a project name passed the project page? File > New then starts a second program.
+        bool projectChosen = false;
         httrackp *global_opt;
         bool inprogress;
         int currentTab;
