@@ -2,8 +2,10 @@
 // Copyright (C) 2026 Xavier Roche
 
 #include "includes/scanrules.h"
+#include "includes/cmdquote.h"
 
 #include <QByteArray>
+#include <QList>
 #include <QRegularExpression>
 
 // The bytes hts_scan_token() ends a word on.
@@ -223,18 +225,147 @@ QString addRules(const QString &box, const QStringList &rules)
 }
 
 
-QString refusedLaunchWord(const QString &field)
+// Should a message box show code point u as typed? Any other may be invisible or look like something else.
+static bool shownAsTyped(char32_t u)
 {
-#ifdef HTTRACK_VERSION_NUMBER
+    if (u < 0x80) {
+        return u >= 0x20 && u < 0x7F;
+    }
 
-    for (const QString &w : engineWords(field)) {
-        if (hts_check_option(w.toUtf8().constData()) != HTS_LIVE_OK) {
-            return w.size() > 200 ? w.left(200) + "..." : w;
+    // Hangul fillers are letters that render blank.
+    if (u == 0x115F || u == 0x1160 || u == 0x3164 || u == 0xFFA0) {
+        return false;
+    }
+
+    switch (QChar::category(u)) {
+    case QChar::Letter_Uppercase:
+    case QChar::Letter_Lowercase:
+    case QChar::Letter_Titlecase:
+    case QChar::Letter_Modifier:
+    case QChar::Letter_Other:
+    case QChar::Number_DecimalDigit:
+    case QChar::Number_Letter:
+    case QChar::Number_Other:
+        return true;
+
+    default:
+        return false;
+    }
+}
+
+
+QString shownLaunchWord(const QString &w, const QString &notShown)
+{
+    QString shown;
+    int count = 0;
+    int i = 0;
+
+    for (; i < w.size() && count < 1000; i++, count++) {
+        char32_t u = w[i].unicode();
+
+        if (w[i].isHighSurrogate() && i + 1 < w.size() && w[i + 1].isLowSurrogate()) {
+            u = QChar::surrogateToUcs4(w[i], w[i + 1]);
+        }
+
+        if (shownAsTyped(u)) {
+            shown += QString::fromUcs4(&u, 1);
+        } else {
+            shown += "<U+" + QString::number(u, 16).toUpper().rightJustified(4, '0') + ">";
+        }
+
+        if (u > 0xFFFF) {
+            i++;
         }
     }
 
-#else
-    Q_UNUSED(field);
-#endif
+    if (i < w.size()) {
+        shown += " " + notShown.arg(QStringView(w).mid(i).toUcs4().size());
+    }
+
+    return shown;
+}
+
+
+// The words of @p field as hts_main2() gets them, after the quoting and the split of the launch.
+static QList<QByteArray> launchedWords(const QString &field)
+{
+    QStringList quoted;
+
+    for (const QString &w : engineWords(field)) {
+        quoted << quoteCommandArg(w);
+    }
+
+    int argc = 0;
+    char **argv = hts_split_command("httraqt", quoted.join(' ').toUtf8().constData(), &argc);
+    QList<QByteArray> words;
+
+    if (argv != nullptr) {
+        for (int i = 1; i < argc; i++) {
+            words << QByteArray(argv[i]);
+        }
+
+        hts_free(argv);
+    }
+
+    return words;
+}
+
+
+QString refusedLaunchWord(const QString &field, const QString &notShown)
+{
+    for (const QByteArray &w : launchedWords(field)) {
+        if (hts_check_option(w.constData()) != HTS_LIVE_OK) {
+            return shownLaunchWord(exactUtf8(w.constData()), notShown);
+        }
+    }
+
     return QString();
+}
+
+
+QStringList dangerousLaunchWords(const QString &field, const QString &notShown)
+{
+    const QList<QByteArray> words = launchedWords(field);
+    QList<const char *> ptrs;
+
+    for (const QByteArray &w : words) {
+        ptrs << w.constData();
+    }
+
+    QList<hts_boolean> marks(words.size(), HTS_FALSE);
+    hts_init(); // the check may run before any mirror
+
+    if (!hts_words_dangerous(int(ptrs.size()), ptrs.constData(), marks.data())) {
+        return QStringList();
+    }
+
+    QStringList shown;
+
+    for (int i = 0; i < words.size(); i++) {
+        if (marks[i]) {
+            shown << shownLaunchWord(exactUtf8(words[i].constData()), notShown);
+        }
+    }
+
+    // defensive: refuse a flagged box even if no word is marked
+    return shown.isEmpty() ? QStringList(shownLaunchWord(field, notShown)) : shown;
+}
+
+
+QString launchWordList(const QStringList &words, const QString &andMore)
+{
+    const int max = 10;
+    QStringList lines;
+
+    // left to right, so a right-to-left letter cannot reorder the word
+    for (const QString &w : words.mid(0, max)) {
+        lines << QChar(0x202D) + w + QChar(0x202C);
+    }
+
+    if (words.size() > max) {
+        lines << andMore.arg(words.size() - max);
+    }
+
+    // a blank line, so a wrapped word cannot pass for two
+    return lines.join("\n\n");
 }

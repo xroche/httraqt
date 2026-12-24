@@ -21,6 +21,7 @@
 #include <QApplication>
 #include <QtGui>
 #include "includes/httraqt.h"
+#include "includes/projectfiles.h"
 #include "version.h"
 
 
@@ -63,8 +64,6 @@ int main(int argc, char *argv[])
     splash->showMessage(QObject::tr(PROGRAM_FULL_NAME), Qt::AlignLeft | Qt::AlignBottom);
 #endif
 
-
-#ifdef HTS_ABI_CHECK
     // A library built from other headers would corrupt the structs we read.
     if (const char *mismatch = HTS_ABI_CHECK()) {
         QMessageBox::critical(nullptr, PROGRAM_NAME,
@@ -72,7 +71,6 @@ int main(int argc, char *argv[])
                               .arg(PROGRAM_NAME, QString::fromUtf8(mismatch)));
         return 1;
     }
-#endif
 
     HTTraQt* mainWidget;
     QString pName = QString(PROGRAM_NAME) + " v." + QString(HTTQTVERSION);
@@ -87,8 +85,10 @@ int main(int argc, char *argv[])
 
     // Open the project file or folder passed on the command line.
     // arguments() reads the wide command line on Windows, so non-ANSI paths survive.
-    if (app.arguments().size() > 1) {
-        mainWidget->openProjectPath(app.arguments().at(1));
+    const QString project = projectArgument(app.arguments());
+
+    if (!project.isEmpty()) {
+        mainWidget->openProjectPath(project);
     }
 
     return app.exec();

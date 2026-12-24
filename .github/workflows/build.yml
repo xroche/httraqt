@@ -12,19 +12,21 @@ on:
 permissions:
   contents: read
 
+# A superseded PR run would hold runners that httrack also needs.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: true
+
 jobs:
   build:
     runs-on: ubuntu-24.04
     strategy:
       fail-fast: false
       matrix:
-        # The latest httrack release and httrack master are both supported.
+        # HTTraQt follows httrack master only.
         # login-line is what CMake must print: OFF has no WebEngine.
         include:
           - httrack-ref: master
-            login-browser: 'ON'
-            login-line: 'Browser login: on'
-          - httrack-ref: 3.52.0
             login-browser: 'ON'
             login-line: 'Browser login: on'
           - httrack-ref: master
@@ -40,10 +42,24 @@ jobs:
           sudo apt-get install -y --no-install-recommends \
             build-essential autoconf automake libtool autoconf-archive \
             zlib1g-dev libssl-dev libbrotli-dev libzstd-dev \
-            cmake pkg-config qt6-base-dev
+            cmake pkg-config qt6-base-dev dbus-daemon ccache
           if [ "${{ matrix.login-browser }}" = ON ]; then
             sudo apt-get install -y --no-install-recommends qt6-webengine-dev
           fi
+
+      - name: Restore the compiler cache
+        uses: actions/cache/restore@v6
+        with:
+          path: ${{ runner.temp }}/ccache
+          key: ccache-linux-${{ matrix.login-browser }}-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: ccache-linux-${{ matrix.login-browser }}-
+
+      - name: Set up the compiler cache
+        run: |
+          echo "CCACHE_DIR=$RUNNER_TEMP/ccache" >> "$GITHUB_ENV"
+          echo "CCACHE_MAXSIZE=300M" >> "$GITHUB_ENV"
+          echo "/usr/lib/ccache" >> "$GITHUB_PATH"
+          CCACHE_DIR="$RUNNER_TEMP/ccache" ccache --zero-stats
 
       - name: Build libhttrack ${{ matrix.httrack-ref }} into a private prefix
         run: |
@@ -67,9 +83,48 @@ jobs:
           grep -qF "httrack header directory found: $INST/include/httrack/" "$RUNNER_TEMP/cmake.log"
           # A missing WebEngine must not pass as an ON build.
           grep -qF "${{ matrix.login-line }}" "$RUNNER_TEMP/cmake.log" || { echo "::error::expected '${{ matrix.login-line }}'"; exit 1; }
+          if grep -qF "dbus-run-session not found" "$RUNNER_TEMP/cmake.log"; then echo "::error::the keepawake fake tests are off"; exit 1; fi
+
+      - name: Check the compile flags of each build type
+        run: |
+          set -euo pipefail
+          # -O1 stands for the flags a distro passes.
+          for type in Debug None default; do
+            args=()
+            [ "$type" = default ] || args=(-DCMAKE_BUILD_TYPE="$type")
+            dir="$RUNNER_TEMP/flags-$type"
+            CXXFLAGS=-O1 PKG_CONFIG_PATH="$INST/lib/pkgconfig" \
+              cmake -S . -B "$dir" "${args[@]}" -DHTTRAQT_LOGIN_BROWSER=OFF -DCMAKE_EXPORT_COMPILE_COMMANDS=ON > /dev/null
+            cmd=$(grep '"command".*sources/main/main\.cpp' "$dir/compile_commands.json")
+            echo "$type: $cmd"
+            fail() { echo "::error::$type: $1"; exit 1; }
+            for flag in -O1 -DQT_USE_QSTRINGBUILDER -std=c++17 -fno-exceptions -fno-rtti; do
+              grep -qF -- " $flag " <<< "$cmd" || fail "$flag is missing"
+            done
+            # Only the default type may add an optimization level of its own.
+            levels=$(grep -oE -- ' -O[^ "]*' <<< "$cmd" | tr -d ' \n')
+            want=-O1
+            [ "$type" != default ] || want=-O1-O3
+            [ "$levels" = "$want" ] || fail "optimization flags are $levels, expected $want"
+            ndebug=no
+            ! grep -qF -- ' -DNDEBUG ' <<< "$cmd" || ndebug=yes
+            want=no
+            [ "$type" != default ] || want=yes
+            [ "$ndebug" = "$want" ] || fail "-DNDEBUG present: $ndebug, expected $want"
+          done
 
       - name: Build
         run: cmake --build "$RUNNER_TEMP/bld" -j"$(nproc)"
+
+      - name: Show the compiler cache statistics
+        if: ${{ !cancelled() }}
+        run: ccache --show-stats
+
+      - uses: actions/cache/save@v6
+        if: ${{ !cancelled() }}
+        with:
+          path: ${{ runner.temp }}/ccache
+          key: ccache-linux-${{ matrix.login-browser }}-${{ github.run_id }}-${{ github.run_attempt }}
 
       - name: Check that the login test runs under the user-namespace restriction
         if: matrix.login-browser == 'ON'
@@ -118,11 +173,22 @@ jobs:
         run: |
           set -euo pipefail
           echo "INST=$RUNNER_TEMP/httrack-inst" >> "$GITHUB_ENV"
-          brew install autoconf automake libtool autoconf-archive brotli zstd qtbase qtwebengine
+          brew install autoconf automake libtool autoconf-archive brotli zstd qtbase qtwebengine ccache
+          echo "CCACHE_DIR=$RUNNER_TEMP/ccache" >> "$GITHUB_ENV"
+          echo "CCACHE_MAXSIZE=300M" >> "$GITHUB_ENV"
+          echo "$(brew --prefix ccache)/libexec" >> "$GITHUB_PATH"
+
+      - name: Restore the compiler cache
+        uses: actions/cache/restore@v6
+        with:
+          path: ${{ runner.temp }}/ccache
+          key: ccache-macos-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: ccache-macos-
 
       - name: Build libhttrack master into a private prefix
         run: |
           set -euo pipefail
+          ccache --zero-stats
           git clone -q --depth 1 --recurse-submodules --shallow-submodules https://github.com/xroche/httrack.git "$RUNNER_TEMP/httrack"
           git -C "$RUNNER_TEMP/httrack" log --oneline -1
           (cd "$RUNNER_TEMP/httrack" && autoreconf -fi)
@@ -149,6 +215,16 @@ jobs:
       - name: Build
         run: cmake --build "$RUNNER_TEMP/bld" -j"$(sysctl -n hw.ncpu)"
 
+      - name: Show the compiler cache statistics
+        if: ${{ !cancelled() }}
+        run: ccache --show-stats
+
+      - uses: actions/cache/save@v6
+        if: ${{ !cancelled() }}
+        with:
+          path: ${{ runner.temp }}/ccache
+          key: ccache-macos-${{ github.run_id }}-${{ github.run_attempt }}
+
       - name: Run the tests
         run: ctest --test-dir "$RUNNER_TEMP/bld" --output-on-failure
 
@@ -163,6 +239,16 @@ jobs:
 
       - name: Make the app self-contained
         run: MACDEPLOYQT="$(brew --prefix qtbase)/bin/macdeployqt" bash distribution/macos/make-app.sh "$RUNNER_TEMP/bld" "$INST/lib"
+
+      - name: Check the third-party notices in the app
+        run: |
+          set -euo pipefail
+          res="$RUNNER_TEMP/bld/HTTraQt.app/Contents/Resources"
+          test -s "$res/LICENSE.txt"
+          # One line each from the engine, Qt's SBOM, the Chromium extra and a LicenseRef text.
+          for want in "httrack: Public Suffix List" "TinyCBOR" "Qt WebEngine (Chromium)" "License text: LicenseRef-"; do
+            grep -qF "$want" "$res/THIRD-PARTY-NOTICES.txt" || { echo "missing: $want"; exit 1; }
+          done
 
       - name: Log in through the bundled WebEngine helper
         timeout-minutes: 5
@@ -282,8 +368,11 @@ jobs:
           vcpkg integrate install
           $vswhere = "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe"
           $msbuild = & $vswhere -latest -products * -requires Microsoft.Component.MSBuild -find MSBuild\**\Bin\MSBuild.exe | Select-Object -First 1
-          & $msbuild "$env:HTTRACK\src\libhttrack.vcxproj" /m /p:Configuration=Release /p:Platform=x64 /p:VcpkgEnableManifest=true
-          if ($LASTEXITCODE -ne 0) { throw "libhttrack failed" }
+          # windows-install.ps1 installs httrack.exe too, so build it.
+          foreach ($proj in @("libhttrack", "httrack")) {
+            & $msbuild "$env:HTTRACK\src\$proj.vcxproj" /m /p:Configuration=Release /p:Platform=x64 /p:VcpkgEnableManifest=true
+            if ($LASTEXITCODE -ne 0) { throw "$proj failed" }
+          }
 
       # Saved here, not at job end, so a later failing step still keeps the vcpkg ports.
       - name: Save the vcpkg binary archives
@@ -294,43 +383,10 @@ jobs:
 
       # The layout FindHttrack.cmake expects from a prefix without a .pc file.
       - name: Install libhttrack into a private prefix
-        shell: bash
+        shell: pwsh
         run: |
-          set -euo pipefail
-          src="$HTTRACK/src"
-          inst="$INST"
-          mkdir -p "$inst/include/httrack" "$inst/lib" "$inst/bin" "$inst/share/httrack" "$inst/share/doc/httrack"
-          # The headers httrack's src/Makefile.am installs. Windows never reads htsfeatures.h.
-          hdrs=$(sed -n '/^DevIncludes_DATA/,/[^\\]$/p' "$src/Makefile.am" | tr -d '\\' | tr -s ' \t' '\n' | grep '\.h$' | grep -v '/')
-          for h in $hdrs; do cp "$src/$h" "$inst/include/httrack/"; done
-          test -f "$inst/include/httrack/httrack-library.h"
-          # htsbasenet.h includes the OpenSSL headers.
-          ssl=$(dirname "$(dirname "$(find "$src/vcpkg_installed" -path '*/include/openssl/ssl.h' | head -1)")")
-          cp -r "$ssl/openssl" "$inst/include/"
-          cp "$src/x64/Release/libhttrack.lib" "$inst/lib/"
-          cp "$src"/x64/Release/*.dll "$inst/bin/"
-          ls "$inst/bin"
-          cp -r "$HTTRACK/lang" "$inst/share/httrack/lang"
-          cp -r "$HTTRACK/html" "$inst/share/doc/httrack/html"
-          # One folder per component, for the package's THIRD-PARTY-NOTICES.txt.
-          lic="$inst/share/licenses"
-          mkdir -p "$lic/httrack"
-          cp "$HTTRACK/debian/copyright" "$lic/httrack/copyright"
-          # vcpkg nests its tree one level down, as vcpkg_installed/<triplet>/.
-          info=$(find "$src/vcpkg_installed" -type d -path '*/vcpkg/info' | head -1)
-          test -n "$info"
-          for dll in "$inst"/bin/*.dll; do
-            name=$(basename "$dll")
-            test "$name" = libhttrack.dll && continue
-            # Run from the folder, so the file name carries no "D:" before grep's colon.
-            hit=$(cd "$info" && grep -H -i -x "[^/]*/bin/$name" ./*.list | head -1) ||
-              { echo "::error::no vcpkg port installs $name"; exit 1; }
-            port=${hit#./}; port=${port%%_*}
-            triplet=${hit#*:}; triplet=${triplet%%/*}
-            mkdir -p "$lic/$port"
-            cp "${info%/vcpkg/info}/$triplet/share/$port/copyright" "$lic/$port/"
-          done
-          echo "$inst\\bin" >> "$GITHUB_PATH"
+          & "$env:HTTRACK\tools\windows-install.ps1" -Prefix $env:INST
+          "$env:INST\bin" >> $env:GITHUB_PATH
 
       - uses: jurplel/install-qt-action@b344308e4483fc892e0d27b3cd1b173ebdd95f06  # v4.5.0
         with:

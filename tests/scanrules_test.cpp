@@ -23,8 +23,28 @@ static void expectText(const QString &got, const QString &want, const char *what
     }
 }
 
+static const QString notShown = "(%1 more characters not shown)";
+
+static QString shown(const QString &word)
+{
+    return shownLaunchWord(word, notShown);
+}
+
+static void expectWords(const QString &field, const QStringList &want, const char *what)
+{
+    const QStringList got = dangerousLaunchWords(field, notShown);
+
+    if (got != want) {
+        std::printf("FAIL: %s: got [%s], expected [%s]\n", what, qPrintable(got.join("][")), qPrintable(want.join("][")));
+        failures++;
+    }
+}
+
 int main()
 {
+    // first, before any engine call
+    expectWords("www.example.com#httrack-bundle=example.com", {}, "a login for the site's own domain, before any mirror");
+
     // The split must be the engine's own.
     for (const char *text : {"a b", "  +*.gif\t-*.png\r\n+x\v\f-y ", "", " \n ", "a,b c=d", "\"q r\""}) {
         QStringList engine;
@@ -95,17 +115,78 @@ int main()
     expect(!rulesForKeywords(extension, true, " , ", rules), "extension: no keyword");
     expect(!rulesForKeywords(11, true, "x", rules), "no such criterion");
 
-#ifdef HTTRACK_VERSION_NUMBER
     // WinHTTrack's launch-check.cpp rows for the address box
-    expectText(refusedLaunchWord("https://a.example/\r\nhttps://b.example/ -r6"), "", "addresses and a known option pass");
-    expectText(refusedLaunchWord("https://a.example/x\"y"), "", "a quote inside is data");
-    expectText(refusedLaunchWord(" \r\n\t "), "", "no word");
-    expectText(refusedLaunchWord("https://a.example/\r\n\"https://b.example/\"\r\n\"c\""), "\"https://b.example/\"",
+    expectText(refusedLaunchWord("https://a.example/\r\nhttps://b.example/ -r6", notShown), "", "addresses and a known option pass");
+    expectText(refusedLaunchWord("https://a.example/x\"y", notShown), "", "a quote inside is data");
+    expectText(refusedLaunchWord(" \r\n\t ", notShown), "", "no word");
+    expectText(refusedLaunchWord("https://a.example/\r\n\"https://b.example/\"\r\n\"c\"", notShown), "\"https://b.example/\"",
                "the first quoted address");
-    expectText(refusedLaunchWord("https://a.example/ --no-such-option"), "--no-such-option", "an unknown option");
-    expectText(refusedLaunchWord("+*.png\r\n-"), "-", "a bare sign");
-    expectText(refusedLaunchWord("--" + QString(300, 'x')), "--" + QString(198, 'x') + "...", "a long word is cut");
-#endif
+    expectText(refusedLaunchWord("https://a.example/ --no-such-option", notShown), "--no-such-option", "an unknown option");
+    expectText(refusedLaunchWord("+*.png\r\n-", notShown), "-", "a bare sign");
+    expectText(refusedLaunchWord("--" + QString(1100, 'x'), notShown), "--" + QString(998, 'x') + " (102 more characters not shown)",
+               "a long word is cut");
+
+    // addresses, filters and harmless options pass
+    expectWords("https://a.example/\r\n+*.png -*.gif\r\n+a.example/*", {}, "addresses and filters");
+    expectWords("https://a.example/ -r3 -X0 -c8", {}, "harmless options");
+    expectWords("", {}, "no word");
+    expectWords("https://a.example/\n\n\n-V x", {"-V", "x"}, "-V below blank lines");
+    expectWords("https://a.example/ -%W x", {"-%W", "x"}, "-%W");
+    expectWords("-O x https://a.example/", {"-O", "x"}, "-O");
+    expectWords("https://a.example/ --cookies-file x", {"--cookies-file", "x"}, "--cookies-file");
+    expectWords("https://a.example/ -r3 +a +b +c +d -V x", {"-V", "x"}, "a late word after a safe option");
+    expectWords("https://a.example/ -V" + QString(300, 'x'), {"-V" + QString(300, 'x')}, "a long word is shown whole");
+
+    expectWords("-V a https://a.example/ -O b --cookies-file c", {"-V", "a", "-O", "b", "--cookies-file", "c"}, "every dangerous word");
+    expectWords("https://a.example/ -V\x01 -%W " + QString(100, 'y'), {"-V<U+0001>", "-%W", QString(100, 'y')},
+                "each word shown safely");
+    const QString lro(QChar(0x202D)), pdf(QChar(0x202C));
+    expectText(launchWordList({"a", "b"}, "and %1 more"), lro + "a" + pdf + "\n\n" + lro + "b" + pdf, "a short list");
+    QStringList twelve, ten;
+
+    for (int i = 0; i < 12; i++) {
+        twelve << QString::number(i);
+
+        if (i < 10) {
+            ten << lro + QString::number(i) + pdf;
+        }
+    }
+
+    expectText(launchWordList(twelve, "and %1 more"), ten.join("\n\n") + "\n\nand 2 more", "a long list is cut");
+    expectText(launchWordList(twelve.mid(0, 10), "and %1 more"), ten.join("\n\n"), "ten words are all shown");
+    expectText(launchWordList({QString(25, 'z')}, "and %1 more"), lro + QString(25, 'z') + pdf, "a word is listed as it is");
+
+    expectWords("https://a.example/ -V " + QString(1010, 'x'), {"-V", QString(1000, 'x') + " (10 more characters not shown)"}, "a long dangerous word is cut");
+    expectWords("https://a.example/ -OV x http://bob:pw@h", {"-OV", "x", "http://bob:pw@h"}, "a value is shown whole");
+    expectText(shown("a" + QString::fromUcs4(U"\U000E0041") + "b"), "a<U+E0041>b", "a format character past U+FFFF");
+    expectText(shown(QString("a") + QChar(0x202E) + "b" + QChar(0x2028) + "c" + QChar(1) + "d" + QChar(0xE9)),
+               QString("a<U+202E>b<U+2028>c<U+0001>d") + QChar(0xE9), "control and bidi characters are shown as codes");
+    expectText(shown(QString::fromUcs4(U"a\u00A0b\u3000c\u3164d\u115Fe\uFE0Ff\u2029g")),
+               "a<U+00A0>b<U+3000>c<U+3164>d<U+115F>e<U+FE0F>f<U+2029>g", "spaces, fillers and selectors are shown as codes");
+    for (char32_t u : {0xE000, 0x0378, 0x034F, 0x1160, 0x17B4, 0x17B5, 0xFFA0, 0x180B, 0x180F, 0xFE00, 0xE0100, 0xE01EF, 0x2800, 0xFFFC,
+                       0x0301, 0x16FE4, 0x1D159, 0x1F600, 0x7F, 0x09}) {
+        expectText(shown(QString::fromUcs4(&u, 1)), QString("<U+%1>").arg(uint(u), 4, 16, QChar('0')).toUpper(),
+                   "an invisible character is shown as a code");
+    }
+    expectText(shown(QString(QChar(0xD800)) + "a"), "<U+D800>a", "a lone surrogate is shown as a code");
+    const QString letters = QString::fromUcs4(U"a b~\u00C9\u043F\u0440\u0438\u4E2D\u6587\u0645\u0631\u1810\u00BD\U00020000");
+    expectText(shown(letters), letters, "ASCII, a space, letters and numbers of any script are shown as typed");
+    expectText(shown(QString(65, 'a') + QChar(1) + QString(64, 'b')), QString(65, 'a') + "<U+0001>" + QString(64, 'b'),
+               "a long word is not cut");
+    expectText(shown(QString(1000, 'a')), QString(1000, 'a'), "1000 characters are shown whole");
+    expectText(shown(QString(1500, 'a')), QString(1000, 'a') + " (500 more characters not shown)", "a cut word says so");
+
+    // the check sees the words as the engine gets them
+    const QString bom = QString(QChar(0xFEFF)) + "-V";
+    expectWords("https://a.example/ " + bom + " x", {}, "U+FEFF stays in the word");
+    expectWords("https://a.example/ " + bom + " x -O y", {"-O", "y"}, "U+FEFF beside a dangerous word");
+    expectText(shown(bom), "<U+FEFF>-V", "U+FEFF is shown");
+
+    const QString pair = QString::fromUcs4(U"\U00020000"); // a letter past U+FFFF
+    expectText(shown(QString(999, 'a') + pair + pair), QString(999, 'a') + pair + " (1 more characters not shown)",
+               "the cut counts characters, not halves of a pair");
+    expectText(shown(pair.repeated(10) + QString(995, 'a')), pair.repeated(10) + QString(990, 'a') + " (5 more characters not shown)",
+               "a pair counts as one character");
 
     if (failures == 0) {
         std::printf("scanrules: all checks passed\n");

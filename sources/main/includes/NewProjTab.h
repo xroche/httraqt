@@ -40,6 +40,8 @@ class NewProjTab : public QWidget, public Ui::NewProjTab, public cTranslator
         void selectProj(const QString &name);
         /// Lists project @p name in the current base folder, even with no settings yet, and selects it.
         void showProject(const QString &name);
+        /// Empties the name and category, as in a window just opened.
+        void clearEntry();
         /*$PUBLIC_FUNCTIONS$*/
 
     protected:
@@ -57,12 +59,14 @@ class NewProjTab : public QWidget, public Ui::NewProjTab, public cTranslator
         QString editedName;
         HTTraQt* parent;
         bool categoryEdited = false; // Did the user change the category since Next last ran?
+        /// Shows the saved URL and category of the project Next would open for @p typed, or the "new project" label.
+        void showProjectInfo(const QString &typed);
 
     private slots:
         void workDirChanged();
         void projectInfoSelected();
         void projectInfoEntered();
-        void projectNameEdited(const QString &name);
+        void projectNameEdited(const QString &typed);
         //         void onSelectBatchFile();
 
         void onBrowseProject();

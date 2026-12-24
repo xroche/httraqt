@@ -2,28 +2,38 @@
 // Copyright (C) 2026 Xavier Roche
 
 #include <cstdio>
+#include <QAction>
 #include <QApplication>
+#include <QStandardPaths>
 #include <QCheckBox>
 #include <QComboBox>
 #include <QDesktopServices>
+#include <QDialog>
 #include <QDir>
 #include <QDropEvent>
+#include <QGroupBox>
 #include <QKeyEvent>
 #include <QLineEdit>
+#include <QMessageBox>
 #include <QMimeData>
 #include <QFileInfo>
 #include <QLabel>
 #include <QSettings>
+#include <QTimer>
 #include <QTemporaryDir>
 #include <QPushButton>
 #include <QTextBrowser>
 #include <QTextEdit>
 #include <QTreeView>
+#include <QAbstractItemView>
 #include <QUrl>
+#include <QValidator>
 #include "httraqt.h"
 #include "OptionsDialog.h"
 #include "NewProjTab.h"
+#include "OptionsTab.h"
 #include "projectfiles.h"
+#include "systemproxy.h"
 
 static int failures = 0;
 
@@ -50,6 +60,12 @@ static void roundTrip(HTTraQt *app, const QString &name, const QString &agent)
     expect(cOptions::prOptions["BrowserID"].toString() == agent, what, "BrowserID " + cOptions::prOptions["BrowserID"].toString());
 }
 
+#if QT_VERSION >= QT_VERSION_CHECK(6, 12, 0)
+static const QPointF dragAt(1, 1); // Newer Qt deprecates the QPoint constructor.
+#else
+static const QPoint dragAt(1, 1);
+#endif
+
 // Does a project dropped on the project page fill its base path and name?
 static void dropOnProjectPage(HTTraQt *app)
 {
@@ -58,12 +74,7 @@ static void dropOnProjectPage(HTTraQt *app)
     NewProjTab *tab = app->findChild<NewProjTab *>();
     QMimeData mime;
     mime.setUrls({QUrl::fromLocalFile(base.path() + "/dropped")});
-#if QT_VERSION >= QT_VERSION_CHECK(6, 12, 0)
-    const QPointF at(1, 1); // Newer Qt deprecates the QPoint constructor.
-#else
-    const QPoint at(1, 1);
-#endif
-    QDragEnterEvent enter(at, Qt::CopyAction, &mime, Qt::LeftButton, Qt::NoModifier);
+    QDragEnterEvent enter(dragAt, Qt::CopyAction, &mime, Qt::LeftButton, Qt::NoModifier);
     QCoreApplication::sendEvent(tab, &enter);
     QDropEvent drop(QPointF(1, 1), Qt::CopyAction, &mime, Qt::LeftButton, Qt::NoModifier);
     QCoreApplication::sendEvent(tab, &drop);
@@ -71,6 +82,39 @@ static void dropOnProjectPage(HTTraQt *app)
     const QString path = tab->findChild<QLineEdit *>("editBasePath")->text();
     const QString name = tab->findChild<QComboBox *>("comboProjName")->currentText();
     expect(enter.isAccepted() && drop.isAccepted() && path == base.path() && name == "dropped", "dropped project", path + " " + name);
+}
+
+// Does a drop on a label of the URL page add the URLs, as one on the URL box does?
+static void dropOnUrlPage(HTTraQt *app)
+{
+    OptionsTab *tab = static_cast<OptionsTab *>(app->widgets[2]);
+    tab->textEdit->setPlainText("http://kept.test/");
+    QWidget *target = tab->label02;
+
+    while (target != nullptr && !target->acceptDrops()) { // as the window picks the drop target
+        target = target->parentWidget();
+    }
+
+    const QList<QMimeData *> drops = {new QMimeData, new QMimeData};
+    drops[0]->setUrls({QUrl("http://link.test/")});
+    drops[1]->setText("http://text.test/");
+
+    for (QMimeData *mime : drops) {
+        QDragEnterEvent enter(dragAt, Qt::CopyAction, mime, Qt::LeftButton, Qt::NoModifier);
+        QDropEvent drop(QPointF(1, 1), Qt::CopyAction, mime, Qt::LeftButton, Qt::NoModifier);
+
+        if (target == tab) {
+            QCoreApplication::sendEvent(target, &enter);
+            QCoreApplication::sendEvent(target, &drop);
+        }
+
+        expect(enter.isAccepted() && drop.isAccepted(), "a drop on the URL page is taken", mime->text());
+        delete mime;
+    }
+
+    const QString text = tab->textEdit->toPlainText();
+    expect(text == "http://kept.test/\nhttp://link.test/\nhttp://text.test/\n", "dropped URLs are added", text);
+    tab->textEdit->clear();
 }
 
 // Does a project named on the command line open at the options page, and is its .whtt saved beside it?
@@ -97,10 +141,10 @@ static void openFromPath(HTTraQt *app)
     expect(!recent.isEmpty() && recent.first() == whtt, "first recent project", recent.join(" "));
 }
 
-static bool touch(const QString &path)
+static bool writeText(const QString &path, const QByteArray &text = {})
 {
     QFile f(path);
-    return f.open(QIODevice::WriteOnly);
+    return f.open(QIODevice::WriteOnly) && f.write(text) == text.size();
 }
 
 // As the file URL handler, a QTextBrowser records what the desktop would open.
@@ -115,11 +159,19 @@ static void treeDoubleClick(HTTraQt *app)
     QTemporaryDir base;
     const QString notes = base.path() + "/notes.txt";
     const QString whtt = base.path() + "/site.WHTT";
-    expect(QDir().mkpath(base.path() + "/site/hts-cache") && touch(notes) && touch(whtt), "tree files", base.path());
+    expect(QDir().mkpath(base.path() + "/site/hts-cache") && writeText(notes) && writeText(whtt), "tree files", base.path());
 
     QTextBrowser desktop;
     QDesktopServices::setUrlHandler("file", &desktop, "setSource");
     app->activatePage(0); // the start page
+    QTimer noModal; // a wrongly opened file shows a modal box, which would hang the test
+    QObject::connect(&noModal, &QTimer::timeout, [] {
+        if (QDialog *box = qobject_cast<QDialog *>(QApplication::activeModalWidget())) {
+            expect(false, "no modal box from a double-click", box->windowTitle());
+            box->done(0);
+        }
+    });
+    noModal.start(100);
 
     emit app->dirView->doubleClicked(app->dModel.index(base.path() + "/site"));
     expect(desktop.source().isEmpty() && app->currentTab == 0, "a folder opens nothing", desktop.source().toString());
@@ -150,11 +202,26 @@ static void browseProject(HTTraQt *app)
     app->browseAct->trigger();
     expect(opens(desktop, site), "Browse with no index opens the project folder", desktop.source().toString());
 
-    expect(touch(site + "/index.html"), "index", base.path());
+    expect(writeText(site + "/index.html"), "index", base.path());
     app->browseAct->trigger();
     expect(opens(desktop, site + "/index.html"), "Browse opens the project index", desktop.source().toString());
 
     QDesktopServices::unsetUrlHandler("file");
+}
+
+// Returns the raw value of @p key in a project's winprofile.ini, or "(none)", read without the product's parser.
+static QString saved(const QTemporaryDir &base, const QString &project, const QString &key = "Category")
+{
+    QFile f(base.path() + "/" + project + "/hts-cache/winprofile.ini");
+    const QString text = f.open(QIODevice::ReadOnly | QIODevice::Text) ? QString::fromUtf8(f.readAll()) : QString();
+
+    for (const QString &line : text.split('\n')) {
+        if (line.startsWith(key + "=")) {
+            return line.mid(key.size() + 1);
+        }
+    }
+
+    return "(none)";
 }
 
 static void writeProjects(HTTraQt *app, const QString &base, const QList<QPair<QString, QString>> &projectCategories)
@@ -184,11 +251,10 @@ static void type(QLineEdit *edit, const QString &text)
 static void projectCategory(HTTraQt *app)
 {
     QTemporaryDir base, other;
-    writeProjects(app, base.path(), {{"a", "Art & Café 100%"}, {"b", "News"}, {"c", "News"}});
-    writeProjects(app, other.path(), {{"a", "Zed"}});
-    const auto saved = [](const QTemporaryDir &dir, const QString &project) {
-        return HTTraQt::profileCategory(dir.path() + "/" + project);
-    };
+    writeProjects(app, base.path(), {{"a", "Art & Café 100%"}, {"b", "News"}, {"c", "News"}, {"nocat", ""}});
+    // Hand-written, so a Next that saves nothing leaves out the Near key.
+    expect(QDir().mkpath(other.path() + "/a/hts-cache") && writeText(other.path() + "/a/hts-cache/winprofile.ini", "Category=Zed\n"),
+           "other/a profile", other.path());
 
     app->currentWorkDir = QDir::homePath(); // so typing a base path below changes the work folder
     app->activatePage(1); // the project page
@@ -199,8 +265,12 @@ static void projectCategory(HTTraQt *app)
     expect(combo->count() == 1 && combo->itemText(0) == "Zed", "only this folder's categories", QString::number(combo->count()));
     tab->editBasePath->setText(base.path());
     expect(app->currentWorkDir == base.path(), "a typed base path is the work folder", app->currentWorkDir);
+    tab->editBasePath->setText("");
+    tab->editBasePath->setText(base.path() + "/missing");
+    expect(app->currentWorkDir == base.path(), "an empty or missing base path keeps the work folder", app->currentWorkDir);
+    tab->editBasePath->setText(base.path());
     expect(combo->isEnabled() && combo->count() == 2 && combo->findText("Art & Café 100%") >= 0 && combo->findText("News") >= 0,
-           "categories listed once each", QString::number(combo->count()));
+           "categories listed once each, and no blank one", QString::number(combo->count()));
 
     tab->selectProj("a");
     expect(combo->currentText() == "Art & Café 100%", "the project's category is shown", combo->currentText());
@@ -223,15 +293,442 @@ static void projectCategory(HTTraQt *app)
     tab->selectProj("a");
     tab->editBasePath->setText(other.path()); // lists other/a, while the box still shows base/a's category
     app->activatePage(2); // Next
-    expect(saved(other, "a") == "Zed" && combo->currentText() == "Zed", "Next keeps a category the user did not change",
-           saved(other, "a") + " / " + combo->currentText());
+    expect(saved(other, "a") == "Zed" && saved(other, "a", "Near") == "0" && combo->currentText() == "Zed",
+           "Next keeps a category the user did not change", saved(other, "a") + " / " + combo->currentText());
 
     app->currentProject = "";
     app->activatePage(0); // the start page
 }
 
+// Does each typed name show that project's URL and category, or the new project label?
+static void projectNameInfo(HTTraQt *app)
+{
+    QTemporaryDir base;
+    writeProjects(app, base.path(), {{"a", "News"}, {"b", "Sport"}});
+    app->currentProject = "a";
+    app->initOptions();
+    app->SetProfile("Category", QString("News"));
+    app->SetProfile("CurrentUrl", QString("http://a.test/"));
+    app->writeSettings(false);
+    app->currentProject = "";
+    app->activatePage(1); // the project page
+    NewProjTab *tab = static_cast<NewProjTab *>(app->widgets[1]);
+    tab->editBasePath->setText(base.path());
+    tab->selectProj("b");
+
+    QLineEdit *name = tab->comboProjName->lineEdit();
+    const QString projName = cTranslator::translate(_PROJNAME);
+    type(name, "a");
+    expect(tab->label03->text() == "http://a.test/" && tab->comboProjCat->currentText() == "News" && tab->label01->text() == projName,
+           "a typed project name shows its URL and category", tab->label03->text());
+    QString url;
+    app->GetProfile("CurrentUrl", url);
+    expect(app->currentProject == "b" && url.isEmpty(), "typing does not load the project's options", app->currentProject + " " + url);
+
+    type(name, "new");
+    expect(tab->label03->text() == cTranslator::translate(_NEWPROJECT) && tab->label01->text() == cTranslator::translate(_NEWPROJNAME),
+           "a typed new name shows the new project label", tab->label03->text());
+    type(name, "a.");
+    expect(tab->label03->text() == "http://a.test/" && tab->label01->text() == projName, "\"a.\" shows project a, which Next opens",
+           tab->label03->text());
+
+    name->selectAll();
+    QKeyEvent erase(QEvent::KeyPress, Qt::Key_Backspace, Qt::NoModifier);
+    QCoreApplication::sendEvent(name, &erase);
+    expect(name->text().isEmpty() && tab->label03->text() == cTranslator::translate(_TYPENEWPROJ) && tab->label01->text() == projName,
+           "an emptied name asks for one", tab->label03->text());
+
+    app->activatePage(0); // the start page
+}
+
+// Does a typed project name stay one folder inside the base path?
+static void projectNameCleaned(HTTraQt *app)
+{
+    QTemporaryDir base;
+    app->currentWorkDir = QDir::homePath();
+    app->activatePage(1); // the project page
+    NewProjTab *tab = static_cast<NewProjTab *>(app->widgets[1]);
+    tab->editBasePath->setText(base.path() + "/in");
+
+    QLineEdit *name = tab->comboProjName->lineEdit();
+    type(name, "ab");
+    name->setCursorPosition(1);
+    QKeyEvent slash(QEvent::KeyPress, 0, Qt::NoModifier, "/");
+    QCoreApplication::sendEvent(name, &slash);
+    expect(name->text() == "a_b" && name->cursorPosition() == 2, "typing cleans the name and keeps the cursor", name->text());
+
+    tab->comboProjName->setEditText(" ../out "); // a name set without typing
+    app->activatePage(2); // Next
+    expect(QDir(base.path() + "/in/.._out/hts-cache").exists(), "Next uses the cleaned name");
+    expect(app->currentProject == ".._out" && name->text() == ".._out", "the page shows the name used", app->currentProject);
+    expect(QDir(base.path()).entryList(QDir::Dirs | QDir::NoDotAndDotDot) == QStringList{"in"}, "nothing outside the base path");
+    app->activatePage(1); // Back
+
+    expect(QDir().mkpath(base.path() + "/in/a~b/hts-cache"), "mkpath");
+    tab->showProject("a~b");
+    app->activatePage(2); // Next
+    expect(QFile::exists(base.path() + "/in/a~b/hts-cache/winprofile.ini") && !QDir(base.path() + "/in/a_b").exists(),
+           "an existing project opens as itself",
+           app->currentProject);
+
+    app->activatePage(1); // Back
+    app->currentProject = "";
+    app->activatePage(0); // the start page
+}
+
+// Does the category box keep what the user picked or typed?
+static void chosenCategory(HTTraQt *app)
+{
+    QTemporaryDir base, other;
+    writeProjects(app, base.path(), {{"a", "News"}, {"b", "Sport"}});
+    app->currentProject = "a";
+    app->activatePage(1); // the project page
+    NewProjTab *tab = static_cast<NewProjTab *>(app->widgets[1]);
+    QComboBox *combo = tab->comboProjCat;
+
+    QKeyEvent down(QEvent::KeyPress, Qt::Key_Down, Qt::NoModifier);
+    QCoreApplication::sendEvent(combo, &down);
+    app->activatePage(2); // Next
+    expect(saved(base, "a") == "Sport", "Next saves a category picked from the list", saved(base, "a"));
+
+    app->activatePage(1); // Back
+    type(combo->lineEdit(), "Unsaved");
+    tab->editBasePath->setText(other.path());
+    expect(combo->currentText() == "Unsaved", "a new base path keeps a typed category", combo->currentText());
+
+    app->currentProject = "";
+    app->activatePage(0); // the start page
+}
+
+// Does a project holding both profiles load hts-cache/winprofile.ini, which saving writes?
+static void winprofileFirst(HTTraQt *app)
+{
+    QTemporaryDir base;
+    const QString dir = base.path() + "/both";
+    expect(QDir().mkpath(dir + "/hts-cache") && writeText(dir + "/hts-cache/winprofile.ini", "Category=Win\n")
+           && writeText(dir + "/linprofile.ini", "Category=Lin\n"), "both profiles", dir);
+    app->currentWorkDir = base.path();
+    app->currentProject = "both";
+
+    app->getOptions();
+    QString category;
+    app->GetProfile("Category", category);
+    expect(category == "Win", "winprofile.ini beats linprofile.ini", category);
+
+    app->currentProject = "";
+}
+
+// Does the Proxy page offer the system proxy, and fill nothing until it is picked?
+static void systemProxyOffer(HTTraQt *app)
+{
+    app->initOptions();
+#ifdef Q_OS_WIN
+    // Windows reads the proxy from the registry, which a test cannot set.
+    OptionsDialog w(app);
+    expect((w.findChild<QAction *>("systemProxyAct") != nullptr) == !systemProxy().isEmpty(), "the offer shows when Internet Settings has a proxy");
+#else
+    qunsetenv("http_proxy");
+    qunsetenv("HTTP_PROXY");
+    {
+        OptionsDialog d(app);
+        expect(d.findChild<QAction *>("systemProxyAct") == nullptr, "no system proxy, no offer");
+    }
+
+    qputenv("http_proxy", "http://u:p%40x@proxy.lan:3128/");
+    OptionsDialog d(app);
+    QAction *offer = d.findChild<QAction *>("systemProxyAct");
+    QLineEdit *host = d.findChild<QLineEdit *>("editProxy");
+    QLineEdit *port = d.findChild<QLineEdit *>("editPort");
+    expect(offer != nullptr, "http_proxy is offered");
+    expect(host->text().isEmpty() && port->text().isEmpty(), "the offer fills nothing by itself", port->text());
+
+    QComboBox *type = d.findChild<QComboBox *>("comboProxyType");
+    type->setCurrentIndex(1);
+
+    if (offer) {
+        expect(offer->toolTip() == "Use the system proxy: proxy.lan:3128", "the offer names the proxy", offer->toolTip());
+        offer->trigger();
+    }
+
+    expect(type->currentIndex() == 0, "picking it sets the type to HTTP");
+
+    expect(host->text() == "proxy.lan" && port->text() == "3128", "picking it fills host and port", host->text() + " " + port->text());
+    expect(d.findChild<QLineEdit *>("editLogin")->text() == "u" && d.findChild<QLineEdit *>("editPass")->text() == "p@x", "and the decoded login");
+    d.findChild<QPushButton *>("buttonOk")->click();
+    expect(cOptions::prOptions["Proxy"].toString() == "u:p%40x@proxy.lan", "OK saves the proxy", cOptions::prOptions["Proxy"].toString());
+    expect(cOptions::prOptions["Port"].toString() == "3128", "OK saves the port", cOptions::prOptions["Port"].toString());
+    {
+        OptionsDialog again(app);
+        again.findChild<QLineEdit *>("editPort")->clear();
+        again.getFromGUI();
+        expect(cOptions::prOptions["Port"].toInt() == -1, "an emptied port is unset", cOptions::prOptions["Port"].toString());
+    }
+    qunsetenv("http_proxy");
+#endif
+}
+
+// Does the second warning survive a mirror that ends while the first one is open?
+static void mirrorEndsUnderWarning(HTTraQt *app)
+{
+    app->initOptions();
+    cOptions::prOptions["Sockets"] = 99; // above the cap, so the second box reports it
+    cOptions::prOptions["WildCardFilters"] = QString("+*.gif " + QString(32000, 'a')); // unreadable, so refused
+    MyThread thread;
+    app->mth = &thread;
+    app->global_opt = hts_create_opt();
+    app->global_opt->state._hts_in_mirror = 1;
+
+    QStringList boxes;
+    QString caps;
+    QTimer closer;
+    QObject::connect(&closer, &QTimer::timeout, [app, &boxes, &caps] {
+        QMessageBox *box = qobject_cast<QMessageBox *>(QApplication::activeModalWidget());
+
+        if (box == nullptr) {
+            return;
+        }
+
+        boxes << box->text();
+
+        if (app->global_opt != NULL) { // as threadFinished() does
+            caps = cTranslator::translate(_LIVE_CAPS).arg(app->global_opt->maxsoc).arg(app->global_opt->maxrate).arg(app->global_opt->maxconn);
+            hts_free_opt(app->global_opt);
+            app->global_opt = NULL;
+        }
+
+        box->button(QMessageBox::Yes)->click();
+    });
+    closer.start(20);
+    QMetaObject::invokeMethod(app, "setOptions");
+    app->mth = nullptr;
+    expect(boxes.size() == 2 && boxes.value(1).contains("-c99"), "both warnings show after the mirror ends", boxes.join(" | "));
+    expect(!caps.isEmpty() && boxes.value(1).contains(caps), "the second warning gives the caps", caps);
+}
+
+
+// Lists the inputs of each page whose enabled state is not @p expected, but for the "page/object" inputs in @p liveNames, which stay enabled.
+static QStringList wrongInputs(const OptionsDialog &d, const QStringList &pageNames, bool expected, const QStringList &liveNames = {})
+{
+    QList<QWidget *> live;
+    QStringList wrong;
+
+    for (const QString &name : liveNames) {
+        const QStringList parts = name.split('/');
+        QWidget *page = d.findChild<QWidget *>(parts[0]);
+        QWidget *w = page != nullptr ? page->findChild<QWidget *>(parts[1]) : nullptr;
+
+        if (w == nullptr) {
+            wrong << name + " missing";
+        } else {
+            live << w;
+        }
+    }
+
+    for (const QString &name : pageNames) {
+        QWidget *page = d.findChild<QWidget *>(name);
+
+        if (page == nullptr) {
+            wrong << name + " missing";
+            continue;
+        }
+
+        int inputs = 0;
+
+        for (QWidget *w : page->findChildren<QWidget *>()) {
+            const QGroupBox *group = qobject_cast<QGroupBox *>(w);
+
+            if (!w->inherits("QAbstractButton") && !w->inherits("QComboBox") && !w->inherits("QLineEdit")
+                    && !w->inherits("QTextEdit") && !w->inherits("QPlainTextEdit") && !w->inherits("QAbstractSpinBox")
+                    && (group == nullptr || !group->isCheckable())) {
+                continue;
+            }
+
+            // A combo box's own line edit follows the combo box.
+            if (w->objectName().isEmpty() && w->parentWidget()->inherits("QComboBox")) {
+                continue;
+            }
+
+            inputs++;
+            const bool want = live.contains(w) || expected;
+
+            if (w->isEnabledTo(&const_cast<OptionsDialog &>(d)) != want) {
+                wrong << name + "/" + w->objectName();
+            }
+        }
+
+        if (inputs == 0) {
+            wrong << name + " has no inputs";
+        }
+    }
+
+    return wrong;
+}
+
+// During a mirror, are the inputs the engine does not take live greyed, on every page?
+static void livePages(HTTraQt *app)
+{
+    const QStringList pages = {"linksForm", "buildForm", "rulezForm", "limitsForm", "proxyForm", "expertsForm",
+                               "mimeForm", "flowForm", "spiderForm", "browserForm", "logForm"
+                              };
+    const QStringList liveNames = {
+        // Test all links, Try to catch all URLs, Get non-HTML files near a link
+        "linksForm/label1021", "linksForm/label1023", "linksForm/label1022",
+        // No error pages, No external pages, Do not purge old files
+        "buildForm/label1034", "buildForm/label1035", "buildForm/label1036",
+        // Connections, Timeout, Retries, Minimum rate, Cancel on timeout, Cancel slow transfers
+        "flowForm/labelConn", "flowForm/labelTimeout", "flowForm/labelRetries", "flowForm/label1055",
+        "flowForm/label1031_2", "flowForm/label1032",
+        // Maximum mirror time, transfer rate, connections a second, HTML size, other size, mirror size, pause after
+        "limitsForm/comboMaxTime", "limitsForm/comboMaxTransf", "limitsForm/comboMaxConn", "limitsForm/editMaxHtml",
+        "limitsForm/editMaxNHtml", "limitsForm/editMaxSize", "limitsForm/editPause",
+        // User-Agent and its operating system
+        "browserForm/label1053", "browserForm/label1053_2",
+        // The Scan Rules box and the inputs that edit it
+        "rulezForm/scanList", "rulezForm/label1021_3", "rulezForm/label1022_2", "rulezForm/label1023",
+        "rulezForm/label1023_2", "rulezForm/comboBox2008", "rulezForm/lineEdit356", "rulezForm/label1094",
+        "rulezForm/label1093",
+    };
+
+    app->initOptions();
+    cOptions::prOptions["Sitemap"] = 1; // so their dependent inputs start enabled
+    cOptions::prOptions["Warc"] = 1;
+    cOptions::prOptions["SingleFile"] = 1;
+    {
+        OptionsDialog d(app);
+        d.findChild<QGroupBox *>("groupBox")->setChecked(true); // Edit UserAgent, so its box starts enabled
+        const QStringList wrong = wrongInputs(d, pages, true);
+        expect(wrong.isEmpty(), "with no mirror, every input is enabled", wrong.join(" "));
+    }
+
+    app->global_opt = hts_create_opt(); // as during a mirror
+    {
+        OptionsDialog d(app);
+        d.findChild<QGroupBox *>("groupBox")->setChecked(true);
+        const QStringList wrong = wrongInputs(d, pages, false, liveNames);
+        expect(wrong.isEmpty(), "during a mirror, only live inputs stay enabled", wrong.join(" "));
+
+        for (const char *button : {"buttonOk", "buttonCancel", "tabBar"}) {
+            QWidget *w = d.findChild<QWidget *>(button);
+            expect(w != nullptr && w->isEnabledTo(&d), QString("during a mirror, %1 stays enabled").arg(button));
+        }
+
+        // A live combo box must still open its list.
+        QComboBox *conn = d.findChild<QComboBox *>("labelConn");
+        expect(conn->view()->isEnabledTo(conn->view()->window()) && conn->lineEdit() != nullptr
+               && conn->lineEdit()->isEnabledTo(&d), "during a mirror, a live combo box stays usable");
+    }
+    hts_free_opt(app->global_opt);
+    app->global_opt = NULL;
+}
+
+
+// Do the limit and proxy port fields take the values WinHTTrack takes, and keep a bad port from the engine?
+static void limitAndPortFields(HTTraQt *app)
+{
+    app->initOptions();
+    OptionsDialog d(app);
+    QComboBox *conn = d.findChild<QComboBox *>("comboMaxConn");
+    QComboBox *links = d.findChild<QComboBox *>("comboMaxLinks");
+    QLineEdit *port = d.findChild<QLineEdit *>("editPort");
+    d.findChild<QLineEdit *>("editProxy")->setText("proxy.lan");
+    type(conn->lineEdit(), "0.5");
+    Q_EMIT conn->lineEdit()->editingFinished();
+    expect(conn->findText("0.5") >= 0, "0.5 connections per second are taken", conn->currentText());
+    type(links->lineEdit(), "6000000");
+    Q_EMIT links->lineEdit()->editingFinished();
+    expect(links->findText("6000000") >= 0, "6000000 links are taken", links->currentText());
+    type(port, "8a0");
+    expect(port->text() == "80", "the port takes digits only", port->text());
+    d.findChild<QPushButton *>("buttonOk")->click();
+    expect(cOptions::prOptions["MaxConn"].toDouble() == 0.5, "0.5 connections per second", cOptions::prOptions["MaxConn"].toString());
+    expect(cOptions::prOptions["MaxLinks"].toInt() == 6000000, "6000000 links", cOptions::prOptions["MaxLinks"].toString());
+    cOptions::prOptions["CurrentUrl"] = QString("http://example.com/");
+    QStringList args = app->engineArguments(0);
+    expect(args.contains("-%c0.5") && args.contains("-#L6000000") && args.contains("proxy.lan:80"), "the engine gets them", args.join(' '));
+
+    OptionsDialog again(app);
+    again.findChild<QLineEdit *>("editPort")->setText("99999"); // A loaded profile or the system proxy can set it so.
+    again.findChild<QPushButton *>("buttonOk")->click();
+    args = app->engineArguments(0);
+    expect(!args.join(' ').contains("99999"), "an out-of-range port stays out of the engine arguments", args.join(' '));
+}
+
+
+// Does the Connections box take a count typed key by key, and refuse anything else?
+static void connectionsField(HTTraQt *app)
+{
+    app->initOptions();
+    OptionsDialog d(app);
+    d.show();
+    d.activateWindow();
+    QComboBox *conn = d.findChild<QComboBox *>("labelConn");
+    QLineEdit *edit = conn->lineEdit();
+    expect(edit != nullptr && conn->completer() == nullptr, "Connections is typed in, with no completion");
+
+    if (edit == nullptr) {
+        return;
+    }
+
+    for (const char *bad : {"0", "abc"}) {
+        QString s(bad);
+        int pos = s.size();
+        expect(edit->validator() && edit->validator()->validate(s, pos) == QValidator::Invalid, "Connections refuses", bad);
+    }
+
+    type(edit, "32");
+    expect(conn->currentText() == "32", "Connections takes 32", conn->currentText());
+    d.getFromGUI();
+    expect(cOptions::prOptions["Sockets"].toInt() == 32, "OK saves 32 connections", cOptions::prOptions["Sockets"].toString());
+}
+
+
+// Do the MIME rows offer WinHTTrack's presets in the right column, take typed text, and save it under the right key?
+static void mimePresets(HTTraQt *app)
+{
+    const QStringList extensions = {"", "php", "cgi", "asp", "php3", "php4", "php2", "jsp", "pl", "cfm", "php,php3,asp", "asp,exe", "pl,cgi", "php3,php,php4,php2,cgi,asp,jsp,pl,cfm"};
+    const QStringList mimeTypes = {"", "text/html", "text/text", "image/gif", "image/jpeg", "image/png", "application/x-zip", "application/x-tar.gz", "application/x-rar", "application/x-mp3", "application/x-mov", "application/octet-stream"};
+    const auto items = [](QComboBox *box) {
+        QStringList list;
+        for (int i = 0; box && i < box->count(); i++) {
+            list << box->itemText(i);
+        }
+        return list;
+    };
+
+    app->initOptions();
+    cOptions::prOptions["MIMEDefsExt2"] = "php";
+    cOptions::prOptions["MIMEDefsMime2"] = "image/png";
+    OptionsDialog d(app);
+    d.show();
+    d.activateWindow();
+    QApplication::processEvents();
+    for (int i = 1; i <= 8; i++) {
+        QComboBox *ext = d.findChild<QComboBox *>(QString("ident0%1").arg(i));
+        QComboBox *mime = d.findChild<QComboBox *>(QString("mime0%1").arg(i));
+        const QString row = QString("MIME row %1").arg(i);
+        expect(items(ext) == extensions, row + " file types", items(ext).join(" "));
+        expect(items(mime) == mimeTypes, row + " MIME types", items(mime).join(" "));
+        expect(ext && ext->isEditable() && mime && mime->isEditable(), row + " takes typed text");
+    }
+
+    QComboBox *ext3 = d.findChild<QComboBox *>("ident03");
+    QComboBox *mime3 = d.findChild<QComboBox *>("mime03");
+    if (ext3 && mime3 && ext3->lineEdit() && mime3->lineEdit()) {
+        ext3->setFocus();
+        type(ext3->lineEdit(), "js");
+        mime3->setFocus();
+        type(mime3->lineEdit(), "image/g");
+    }
+    d.getFromGUI();
+    expect(cOptions::prOptions["MIMEDefsExt3"].toString() == "js", "typed file type is not completed", cOptions::prOptions["MIMEDefsExt3"].toString());
+    expect(cOptions::prOptions["MIMEDefsMime3"].toString() == "image/g", "typed MIME type is not completed", cOptions::prOptions["MIMEDefsMime3"].toString());
+    expect(cOptions::prOptions["MIMEDefsExt2"].toString() == "php" && cOptions::prOptions["MIMEDefsMime2"].toString() == "image/png", "saved row keeps its columns");
+    expect(cOptions::prOptions["MIMEDefsExt1"].toString().isEmpty() && cOptions::prOptions["MIMEDefsMime1"].toString().isEmpty(), "empty row stays empty");
+}
+
 int main(int argc, char *argv[])
 {
+    QStandardPaths::setTestModeEnabled(true); // a run outside ctest must not touch the real settings
     QApplication qapp(argc, argv);
     HTTraQt *app = new HTTraQt(0, Qt::Window);
 
@@ -291,7 +788,12 @@ int main(int argc, char *argv[])
     treeDoubleClick(app);
     browseProject(app);
     projectCategory(app);
+    projectNameInfo(app);
+    projectNameCleaned(app);
+    chosenCategory(app);
+    winprofileFirst(app);
     dropOnProjectPage(app);
+    dropOnUrlPage(app);
     openFromPath(app);
 
     {
@@ -299,13 +801,19 @@ int main(int argc, char *argv[])
         expect(d.findChild<QLabel *>("labelExt")->text() != cTranslator::translate(_LIVE_RULES), "with no mirror, the rules tip is the usual one");
     }
 
-#ifdef HTTRACK_VERSION_NUMBER
     {
         app->global_opt = hts_create_opt(); // as during a mirror
         OptionsDialog d(app);
         expect(d.findChild<QLabel *>("labelExt")->text() == cTranslator::translate(_LIVE_RULES), "the rules tip says they apply now");
     }
-#endif
+    hts_free_opt(app->global_opt);
+    mirrorEndsUnderWarning(app);
+
+    systemProxyOffer(app);
+    limitAndPortFields(app);
+    connectionsField(app);
+    mimePresets(app);
+    livePages(app);
 
     // Never delete app: its destructor asks "really quit?" in a modal box.
     std::printf("%s\n", failures == 0 ? "PASS" : "FAILED");

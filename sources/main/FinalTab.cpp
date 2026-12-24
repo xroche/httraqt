@@ -19,6 +19,9 @@
  ***************************************************************************/
 
 #include <QDesktopServices>
+#include <QDir>
+#include <QFile>
+#include <QMessageBox>
 #include <QUrl>
 
 #include "includes/httraqt.h"
@@ -44,14 +47,10 @@ void FinalTab::resizeEvent(QResizeEvent *event)
 
 void FinalTab::translateTab(void)
 {
-    setMinimumSize(410, 250);
-
-    if (parent->programStyleSheet.length() > 0) {
-        setStyleSheet(parent->programStyleSheet);
-    }
-
-    label3->setText(translate(_VIEWLOG));
+    // As in WinHTTrack, the button names the error log when the mirror had errors.
+    label3->setText(translate(hadErrors() ? _VIEWERRLOG : _VIEWLOG));
     label4->setText(translate(_BROWSEWEBSITE));
+    label4->setToolTip(translate(_BROWSE_START_TIP));
 
     if (endState) {
         label1176->setText(translate(mirrorEndTextId(*endState)));
@@ -66,14 +65,34 @@ void FinalTab::showEndState(MirrorEnd end)
 }
 
 
+bool FinalTab::hadErrors() const
+{
+    return endState && parent->SInfo.stat_errors > 0;
+}
+
+
 void FinalTab::onViewLog()
 {
-    QDesktopServices::openUrl(QUrl::fromLocalFile(qPrintable( parent->currentWorkDir + "/" + parent->currentProject + "/hts-log.txt")));
+    if (hadErrors()) {
+        parent->viewErrorLog();
+    } else {
+        parent->viewLog();
+    }
 }
 
 void FinalTab::onBrowseLocalWebsite()
 {
-    QDesktopServices::openUrl(QUrl::fromLocalFile(parent->currentWorkDir + "/" + parent->currentProject + "/index.html"));
+    const QString dir = parent->currentWorkDir + "/" + parent->currentProject;
+    const QString index = dir + "/index.html";
+
+    if (QFile::exists(index)) {
+        QDesktopServices::openUrl(QUrl::fromLocalFile(index));
+        return;
+    }
+
+    QString text = translate(_NOINDEXFILE);
+    text.replace("%s", QDir::toNativeSeparators(dir));
+    MessageBox::exec(this, translate(_ERROR), text, QMessageBox::Warning);
 }
 
 

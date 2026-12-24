@@ -35,6 +35,9 @@ optionsBrowser::optionsBrowser(QWidget* parent, Qt::WindowFlags fl)
     setupUi(this);
 
     this->parent = static_cast<OptionsDialog*>(parent);
+    // Four lines are enough, and its default height would make the page scroll on a 768 px screen.
+    QPlainTextEdit *headers = browserForm::editOtherHeaders;
+    headers->setMaximumHeight(4 * headers->fontMetrics().lineSpacing() + 2 * (headers->frameWidth() + qRound(headers->document()->documentMargin())));
 
     // s. http://www.useragentstring.com/pages/useragentstring.php
     //     QStringList brws_list[6];
@@ -158,6 +161,11 @@ optionsBrowser::optionsBrowser(QWidget* parent, Qt::WindowFlags fl)
            << HTS_NOPARAM;
 
     browserForm::label1054->addItems(footer);
+    browserForm::label1054->setToolTip(this->parent->translate(_FOOTER_TIP));
+    browserForm::label1053_1->setToolTip(this->parent->translate(_UA_BROWSER_TIP));
+    browserForm::label1053_2->setToolTip(this->parent->translate(_UA_OS_TIP));
+    browserForm::groupBox->setToolTip(this->parent->translate(_UA_CUSTOM_TIP));
+    browserForm::lineEdit->setToolTip(this->parent->translate(_UA_TEXT_TIP));
 
     browserForm::label1053_1->addItems(brws);
     connect(browserForm::label1053_1, SIGNAL(currentIndexChanged ( int )), this, SLOT( brwserChanged(int)));

@@ -18,6 +18,7 @@
  * License along with HTTraQt. If not, see  http://www.gnu.org/licenses    *
  ***************************************************************************/
 
+#include <algorithm>
 #include <QtGui>
 #include <QSettings>
 #include <QRadioButton>
@@ -28,6 +29,7 @@
 #include "../main/includes/resourcedirs.h"
 #include "includes/OptionsDialog.h"
 #include "includes/limitfield.h"
+#include "../main/includes/fitscreen.h"
 
 
 int OptionsDialog::headers[OPTION_SITES] = {_LINKS, _BUILD, _SCANRULEZ, _LIMITS, _PROXY, _EXPERTS, _MIMETYPES, _FLOWCONTROL,
@@ -40,6 +42,7 @@ OptionsDialog::OptionsDialog(QWidget* parent, Qt::WindowFlags fl)
     setupUi(this);
 
     this->parent = static_cast<HTTraQt*>(parent);
+    pagesScroll = wrapInScrollArea(widgetOptions);
 
     _tabTextInfos.clear();
 
@@ -84,8 +87,6 @@ OptionsDialog::OptionsDialog(QWidget* parent, Qt::WindowFlags fl)
 
     initOptionsDialog();
 
-    setFontForWidgets();
-
     QSettings s(QSettings::UserScope, "KarboSoft", "HTTraQt");
     QPoint pos = s.value("posSettings", QPoint(200, 200)).toPoint();
     QSize size = s.value("sizeSettings", QSize(700, 550)).toSize();
@@ -95,12 +96,15 @@ OptionsDialog::OptionsDialog(QWidget* parent, Qt::WindowFlags fl)
     connect(buttonOk, SIGNAL(clicked()), this, SLOT(onOk()));
     connect(buttonCancel, SIGNAL(clicked()), this, SLOT(reject()));
     connect(pushDefault, SIGNAL(clicked()), this, SLOT(onSaveDefOptions()));
+    pushDefault->setToolTip(translate(_SAVE_DEFAULTS_TIP));
     connect(buttonHelp, SIGNAL(clicked()), this, SLOT(onHelp()));
 
     QWidget* p[] = {pLinks, pBuild, pRulez, pLimits, pProxy, pExperts, pMime, pFlow, pSpider, pBrowser, pLog};
     memcpy(pages, p, OPTION_SITES * sizeof(QWidget*));
 
     for (int i = 0; i < OPTION_SITES; i++) {
+        // A fixed minimum would hide from the layout what the page's text needs.
+        pages[i]->setMinimumSize(0, 0);
         pages[i]->adjustSize();
     }
 
@@ -108,32 +112,81 @@ OptionsDialog::OptionsDialog(QWidget* parent, Qt::WindowFlags fl)
 
     setToGUI();
 
-#ifdef HTTRACK_VERSION_NUMBER
-
     if (this->parent->global_opt != NULL) {
         pRulez->findChild<QLabel *>("labelExt")->setText(translate(_LIVE_RULES));
+        greyNonLivePages();
     }
-
-#endif
 
     emit switchPages(0);
 }
 
 
-void OptionsDialog::fitPages()
+// Is @p w inside @p top? Unlike isAncestorOf(), this follows a combo box into its popup.
+static bool inside(const QWidget *w, const QWidget *top)
 {
-    // Hidden pages do not size the layout, so fit the tallest one.
-    const QMargins m = widgetOptions->layout()->contentsMargins();
-    int fit = widgetOptions->minimumHeight();
-
-    for (int i = 0; i < OPTION_SITES; i++) {
-        fit = qMax(fit, pages[i]->minimumSizeHint().height() + m.top() + m.bottom());
+    for (; w != nullptr; w = w->parentWidget()) {
+        if (w == top) {
+            return true;
+        }
     }
 
-    widgetOptions->setMaximumHeight(qMax(widgetOptions->maximumHeight(), fit));
-    widgetOptions->setMinimumHeight(fit);
-    setMinimumHeight(qMax(minimumHeight(), layout()->totalMinimumSize().height()));
-    resize(QWidget::size().expandedTo(minimumSize()));
+    return false;
+}
+
+
+void OptionsDialog::greyNonLivePages()
+{
+    const QStringList liveKeys = this->parent->liveOptionKeys();
+    // The live rules path sends the Scan Rules box, which every input of its page edits.
+    QList<QWidget *> live = {pRulez};
+
+    for (const trWidgets &t : std::as_const(_tabTextInfos)) {
+        if (liveKeys.contains(t.idString)) {
+            live << t.wg;
+        }
+    }
+
+    for (QWidget *page : pages) {
+        for (QWidget *w : page->findChildren<QWidget *>()) {
+            const bool keep = std::any_of(live.cbegin(), live.cend(), [w](QWidget * l) {
+                return inside(w, l) || inside(l, w);
+            });
+
+            if (!keep) {
+                w->setEnabled(false);
+            }
+        }
+    }
+}
+
+
+void OptionsDialog::fitPages()
+{
+    fitScrollArea(pagesScroll);
+
+    if (openHeightSet) {
+        return;
+    }
+
+    // Open as tall as the tallest page, so the height stays the same from tab to tab.
+    openHeightSet = true;
+    QTimer::singleShot(0, this, [this]() {
+        if (!isVisible()) {
+            return;
+        }
+
+        const QMargins m = widgetOptions->layout()->contentsMargins();
+        const int width = widgetOptions->width() - m.left() - m.right();
+        int tallest = 0;
+
+        for (QWidget *page : pages) {
+            tallest = qMax(tallest, page->hasHeightForWidth() ? page->heightForWidth(width) : page->minimumSizeHint().height());
+        }
+
+        widgetOptions->setMinimumHeight(tallest + m.top() + m.bottom());
+        fitScrollArea(pagesScroll);
+        widgetOptions->setMinimumHeight(0);
+    });
 }
 
 
@@ -155,26 +208,6 @@ OptionsDialog::~OptionsDialog()
     delete pLog;
     delete pSpider;
     delete pMime;
-}
-
-
-void OptionsDialog::setFontForWidgets(void)
-{
-    QFont f = parent->sysFont;
-
-    setFont(f);
-
-    pBuild->setFont(f);
-    pBrowser->setFont(f);
-    pFlow->setFont(f);
-    pLimits->setFont(f);
-    pLinks->setFont(f);
-    pProxy->setFont(f);
-    pRulez->setFont(f);
-    pExperts->setFont(f);
-    pLog->setFont(f);
-    pSpider->setFont(f);
-    pMime->setFont(f);
 }
 
 
@@ -207,9 +240,8 @@ void OptionsDialog::getFromGUI()
 
             case EDITLINE: {
                 if ( optType == QMetaType::Int) {
-                    if (((QLineEdit*)(*ivec).wg)->text().length() > 0) {
-                        (*ivec).value = ((QLineEdit*)(*ivec).wg)->text().toInt();
-                    }
+                    const QString text = ((QLineEdit*)(*ivec).wg)->text();
+                    (*ivec).value = text.isEmpty() ? -1 : text.toInt(); // an emptied field is unset again
                 } else {
                     (*ivec).value = -1;
                 }

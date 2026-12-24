@@ -91,14 +91,10 @@ static void expectNoArg(cOptions &o, const char *what, const QString &arg)
 // Applies the profile to opt as during a mirror, which the live setter requires.
 static void applyLive(cOptions &o, httrackp *opt)
 {
-#ifdef HTTRACK_VERSION_NUMBER
     opt->state._hts_in_mirror = 1;
-#endif
     o.liveApplied.clear(); // a fresh opt has none of the profile's options yet
     o.applyLiveOptions(opt);
-#ifdef HTTRACK_VERSION_NUMBER
     opt->state._hts_in_mirror = 0;
-#endif
 }
 
 // Applies the profile to a fresh opt.
@@ -112,9 +108,7 @@ static httrackp *liveOpt(cOptions &o)
 static void expectMaxsite(cOptions &o, const char *what, qint64 expected)
 {
     httrackp *opt = hts_create_opt();
-#ifdef HTTRACK_VERSION_NUMBER
     opt->maxsite = 123; // so that a no-op fails
-#endif
     applyLive(o, opt);
     // The live setter clears a limit to 0, but copy_htsopt() clears it to -1.
     expect(expected == -1 ? opt->maxsite <= 0 : opt->maxsite == expected, what, QString("maxsite %1, expected %2").arg(opt->maxsite).arg(expected));
@@ -263,7 +257,6 @@ static void testArgs(cOptions &o)
     hts_free_opt(opt);
 }
 
-#ifdef HTTRACK_VERSION_NUMBER
 // Lists the live fields, so that a failure names the field that broke.
 static QString liveFields(const httrackp *opt)
 {
@@ -323,12 +316,16 @@ static void testLive(cOptions &o)
     o.initOptions();
     cOptions::prOptions["BrowserID"] = QString();
     cOptions::prOptions["Sockets"] = -1;
-    expectArg(o, "Sockets=-1", "-c8 ");
-    applyLive(o, opt);
     httrackp *def = hts_create_opt();
-    expect((opt->travel & HTS_TRAVEL_TEST_ALL) == 0 && opt->parseall && opt->nearlink && opt->errpage
-           && opt->external && opt->delete_old, "default switches", liveFields(opt));
-    expect(opt->hostcontrol == 0 && opt->maxsoc == 8, "hostcontrol and Sockets", liveFields(opt));
+    expectNoArg(o, "Sockets=-1", " -c");
+    applyLive(o, opt);
+    expect((opt->travel & HTS_TRAVEL_TEST_ALL) == 0 && opt->parseall && !opt->nearlink && opt->errpage
+           && !opt->external && opt->delete_old, "default switches", liveFields(opt));
+    expect(opt->hostcontrol == 0 && opt->maxsoc == def->maxsoc, "hostcontrol and Sockets", liveFields(opt));
+    cOptions::prOptions["Sockets"] = 0;
+    expectArg(o, "Sockets=0", " -c0 ");
+    expect(o.liveOptionArgs().contains("-c0"), "Sockets=0 live", o.liveOptionArgs().join(' '));
+    cOptions::prOptions["Sockets"] = -1;
     expect(opt->maxfile_nonhtml <= 0 && opt->maxfile_html <= 0 && opt->maxsite <= 0 && opt->fragment <= 0
            && opt->maxtime <= 0, "cleared limits", liveFields(opt));
     expect(opt->timeout == def->timeout && opt->rateout == def->rateout && opt->retry == def->retry
@@ -338,7 +335,6 @@ static void testLive(cOptions &o)
     hts_free_opt(def);
     hts_free_opt(opt);
 }
-#endif
 
 // The vectors all three front ends agree on (httrack's data/winprofile-escapes.tsv).
 static void testCodec()
@@ -401,7 +397,7 @@ static void testKeys(cOptions &o)
     cOptions::prOptions["MaxRate"] = 0.0;
     cOptions::prOptions["Sockets"] = -1;
     const QByteArray unset = save(o);
-    expect(unset.contains("\nRetry=\n") && unset.contains("\nMaxRate=\n") && unset.contains("\nSockets=8\n"),
+    expect(unset.contains("\nRetry=\n") && unset.contains("\nMaxRate=\n") && unset.contains("\nSockets=\n"),
            "unset values", unset);
 
     // Values survive the file, not only the codec.
@@ -451,7 +447,21 @@ static void testKeys(cOptions &o)
     load(o, QByteArray(old).mid(strlen("BuildTopIndex=1\n")));
     expectInt(o, "WordIndex", 1); // not an HTTraQt file
     load(o, "ProxyPort=abc\n");
-    expectInt(o, "Port", 21);
+    expectInt(o, "Port", -1);
+    load(o, "MaxConn=0.5\n");
+    expect(cOptions::prOptions["MaxConn"].toDouble() == 0.5, "MaxConn=0.5 loads", cOptions::prOptions["MaxConn"].toString());
+    expectArg(o, "MaxConn=0.5", "-%c0.5 ");
+    expect(o.liveOptionArgs().contains("-%c0.5"), "MaxConn=0.5 live", o.liveOptionArgs().join(' '));
+    expect(save(o).contains("\nMaxConn=0.5\n"), "MaxConn=0.5 saved", "");
+    load(o, "MaxConn=2\n");
+    expectArg(o, "MaxConn=2", "-%c2 ");
+    expect(save(o).contains("\nMaxConn=2\n"), "MaxConn=2 saved", "");
+    load(o, "MaxConn=0.0000001\n");
+    expectArg(o, "MaxConn=0.0000001", "-%c0.0000001 ");
+    const QString fltMax = "-%c340282346638528860000000000000000000000"; // FLT_MAX, as the engine reads no exponent
+    load(o, "MaxConn=1e39\n");
+    expectArg(o, "MaxConn=1e39", fltMax + " ");
+    expect(o.liveOptionArgs().contains(fltMax), "MaxConn=1e39 live", o.liveOptionArgs().join(' '));
     o.initOptions();
     expectInt(o, "CheckType", 1);
     expectInt(o, "NoQueryStrings", 0);
@@ -527,16 +537,6 @@ template<typename Line> static void testProxyArgs(cOptions &o, Line line)
     o.initOptions();
 }
 
-// Does the engine take --check-cert? Windows builds have no CA store yet.
-static bool engineTakesCheckCert()
-{
-#ifdef HTTRACK_VERSION_NUMBER
-    return hts_check_option("--check-cert") == HTS_LIVE_OK;
-#else
-    return true;
-#endif
-}
-
 // The connection and header boxes send a flag only away from the engine default.
 template<typename Line> static void testNetArgs(cOptions &o, Line line)
 {
@@ -553,28 +553,17 @@ template<typename Line> static void testNetArgs(cOptions &o, Line line)
         const char *flag;
     } boxes[] = {{"CheckCert", 1, "--check-cert "}, {"NoCompression", 1, "--disable-compression "},
         {"BrowserHeaders", 0, "--browser-headers=0 "}, {"Utf8Conversion", 0, "--utf8-conversion=0 "}};
-    const bool certTaken = engineTakesCheckCert();
-#ifdef _WIN32
-    expect(!certTaken, "a Windows engine takes --check-cert", "");
-#else
-    expect(certTaken, "the engine refuses --check-cert", "");
-#endif
+    expect(hts_check_option("--check-cert") == HTS_LIVE_OK, "the engine refuses --check-cert", "");
     for (const auto &b : boxes) {
         cOptions::prOptions[b.key] = b.value;
         l = line();
-        // A refused check must stop the launch, never run the mirror unchecked.
-        if (!certTaken && strcmp(b.key, "CheckCert") == 0) {
-            expect(l.trimmed().isEmpty(), "a refused --check-cert does not stop the launch", l);
-            o.initOptions();
-            continue;
-        }
         for (const auto &other : boxes) {
             expect(l.contains(other.flag) == (&other == &b), QString("only ") + b.key, l);
         }
         o.initOptions();
     }
 
-    cOptions::prOptions["CheckCert"] = certTaken ? 1 : 0;
+    cOptions::prOptions["CheckCert"] = 1;
     cOptions::prOptions["BrowserHeaders"] = 0;
     cOptions::prOptions["Utf8Conversion"] = 0;
     cOptions::prOptions["NoCompression"] = 1;
@@ -585,7 +574,7 @@ template<typename Line> static void testNetArgs(cOptions &o, Line line)
     l = line();
     for (const char *arg : {"--check-cert ", "--browser-headers=0 ", "--utf8-conversion=0 ", "--disable-compression ",
                             "--protocol=6 ", "--mptcp=0 ", "--from me@example.com ", "--bind host.example "}) {
-        expect(l.contains(arg) || (!certTaken && strcmp(arg, "--check-cert ") == 0), "flag sent", QString(arg) + "not in " + l);
+        expect(l.contains(arg), "flag sent", QString(arg) + "not in " + l);
     }
 
     cOptions::prOptions["IPVersion"] = 1;
@@ -805,12 +794,31 @@ template<typename Line> static void testTextArgs(cOptions &o, Line line)
     o.initOptions();
 }
 
-#ifdef HTTRACK_VERSION_NUMBER
 static QStringList engineArgs(cOptions &o, int action)
 {
     cOptions::prOptions["CurrentUrl"] = QString("http://example.com/ http://example.org/");
     return o.engineArguments(action);
 }
+
+// A count glued into an option cluster must not carry an option letter.
+static void testGluedNumbers(cOptions &o)
+{
+    static const QRegularExpression vOption("^-[^-]*V");
+
+    for (const char *key : {"Depth", "MaxConn", "Sockets"}) {
+        for (const char *value : {"3V", "3V x"}) { // a string skips the loader's number check
+            o.initOptions();
+            cOptions::prOptions[key] = QString(value);
+            const QStringList a = engineArgs(o, 0);
+            expect(!a.isEmpty() && a.indexOf(vOption) < 0, QString("%1=%2").arg(key, value), a.join('|'));
+        }
+    }
+
+    load(o, "Depth=3\n");
+    const QString kept = engineArgs(o, 0).join('|');
+    expect(kept.contains(QRegularExpression("\\|-[^-|]*r3")), "Depth=3 is kept", kept);
+}
+
 
 // The engine builds the options, and HTTraQt adds the action, the URLs and the paths.
 static void testEngineArgs(cOptions &o)
@@ -834,6 +842,12 @@ static void testEngineArgs(cOptions &o)
            && all.contains("|--cache=2|"), "engine options", all);
     expect(all.contains("|+*.zip|-*.exe|") && !all.contains("touch") && !all.contains("-V"), "filters", all);
     expect(!all.contains("-R"), "Retry=0 leaves the engine default", all);
+    cOptions::prOptions["WildCardFilters"] = QString(QString(QChar(0xFEFF)) + "-V touch");
+    a = engineArgs(o, 0);
+    expect(a.contains(QChar(0xFEFF) + QString("-V")) && !a.contains("-V"), "U+FEFF stays in a filter word", a.join('|'));
+    cOptions::prOptions["WildCardFilters"] = QString("-P other.example:8080");
+    expect(!engineArgs(o, 0).join('|').contains("other.example"), "an option in the filters is dropped", engineArgs(o, 0).join('|'));
+    cOptions::prOptions["WildCardFilters"] = QString("+*.zip -V touch\n-*.exe");
     expect(all.endsWith("|-%l|de,en|-O|/w/my proj/"), "tail", all);
     expect(o.cmdArgumentsOptions(0).contains("\"/w/my proj/\""), "quoted path", o.cmdArgumentsOptions(0));
 
@@ -904,81 +918,6 @@ static void testEngineArgs(cOptions &o)
     cOptions::prOptions["Footer"] = QString(HTS_NOPARAM);
     expect(engineArgs(o, 0).join('|').contains("|-%F||"), "no footer", engineArgs(o, 0).join('|'));
 }
-#endif
-
-#ifndef HTTRACK_VERSION_NUMBER
-// The old builder sends the four boxes as shown, under the WinHTTrack key names.
-static void testOldBuilder(cOptions &o)
-{
-    o.initOptions();
-    cOptions::prOptions["NoQueryStrings"] = 1;
-    cOptions::prOptions["WordIndex"] = 1;
-    cOptions::prOptions["UseHTTPProxyForFTP"] = 0;
-    cOptions::prOptions["CheckType"] = 0;
-    cOptions::prOptions["Proxy"] = QString("proxy.example");
-    cOptions::prOptions["Port"] = 3128;
-    cOptions::prOptions["LogType"] = 1;
-    cOptions::prOptions["DebugMode"] = 1;
-    for (const char *arg : {"-%q0 ", "-%I ", "-%f0 ", "-u0 ", "proxy.example:3128", "-%H "}) {
-        expectArg(o, arg, arg);
-    }
-
-    testWarcArgs(o, [&o]() -> QString { return cmdLine(o).remove('"'); });
-    cOptions::prOptions["Warc"] = 1;
-    cOptions::prOptions["WarcFile"] = QString("a\" --wacz \"b");
-    expectNoArg(o, "3.52.0 cannot quote a '\"' in the WARC name", "--wacz");
-
-    testNetArgs(o, [&o]() -> QString { return cmdLine(o).remove('"'); });
-    testProxyArgs(o, [&o]() -> QString { return cmdLine(o).remove('"'); });
-    testPageArgs(o, [&o]() -> QString { return cmdLine(o).remove('"'); });
-    testBoxArgs(o, [&o]() -> QString { return cmdLine(o).remove('"'); });
-    testTextArgs(o, [&o]() -> QString { return cmdLine(o).remove('"'); });
-    // 3.52.0 reads file: and %XX in the sitemap address, and rounds a 4th pause decimal differently.
-    cOptions::prOptions["Sitemap"] = 1;
-    const QString longUrl = "https://a/" + QString(HTS_URLMAXSIZE, 'x');
-    for (const QString &bad : {QString("/etc/passwd"), QString("https://a/?u=file:b"), QString("https://a/%66ile:b"), QString("https://a/\x01"), longUrl}) {
-        cOptions::prOptions["SitemapUrl"] = QString(bad);
-        expectNoArg(o, qPrintable("3.52.0 probes instead of " + bad.left(40)), "--sitemap-url");
-    }
-    cOptions::prOptions["SitemapUrl"] = QString(" https://a/s.xml ");
-    expect(cmdLine(o).contains("--sitemap-url \"https://a/s.xml\""), "3.52.0 trims the sitemap address", cmdLine(o));
-    const QString longValue(HTS_CDLMAXSIZE, 'x');
-    const struct {
-        const char *key;
-        const char *flag;
-    } texts[] = {{"AcceptLanguage", "-%l"}, {"DefaultReferer", "-%R"}, {"StripQuery", "--strip-query"}, {"HostAlias", "--host-alias"}};
-    for (const auto &t : texts) {
-        for (const QString &bad : {QString("-q"), QString("a\"b=c"), QString(longValue + "=c")}) {
-            o.initOptions();
-            cOptions::prOptions[t.key] = bad;
-            expectNoArg(o, qPrintable(QString("3.52.0 drops a bad ") + t.key), t.flag);
-        }
-    }
-    o.initOptions();
-    for (const char *bad : {"X-A: \"1\"", "-X-A: 1"}) {
-        cOptions::prOptions["OtherHeaders"] = QString(bad);
-        expectNoArg(o, "3.52.0 cannot send a header with '\"' or a leading '-'", "-%X");
-    }
-    cOptions::prOptions["Proxy"] = QString("-u:p@h");
-    expectArg(o, "3.52.0 encodes a leading '-' in the proxy", "%2Du:p@h:");
-    cOptions::prOptions["Proxy"] = QString("h\" --zzz \"");
-    expectNoArg(o, "3.52.0 cannot quote a '\"' in the proxy", "--zzz");
-    cOptions::prOptions["Proxy"] = QString();
-    o.cookiesJar = "/" + QString(1023, 'j');
-    expectNoArg(o, "3.52.0 aborts on a cookies file of 1024 bytes", "--cookies-file");
-    o.cookiesJar = "/" + QString(1022, 'j');
-    expect(cmdLine(o).contains("--cookies-file \"/jjj"), "3.52.0 takes a cookies file of 1023 bytes", cmdLine(o));
-    o.cookiesJar.clear();
-    cOptions::prOptions["PauseFiles"] = QString("1.1234");
-    expectNoArg(o, "3.52.0 gets at most 3 pause decimals", "--pause");
-    o.initOptions();
-    for (const char *key : {"FromEmail", "BindAddress"}) {
-        cOptions::prOptions[key] = QString("a\" --zzz \"b");
-        expectNoArg(o, "3.52.0 cannot quote a '\"'", "--zzz");
-        cOptions::prOptions[key] = QString();
-    }
-}
-#endif
 
 static void testGetProfile(cOptions &o)
 {
@@ -1006,6 +945,41 @@ static void testGetProfile(cOptions &o)
     expectMB(o, "MaxHtml", 2.5);
 }
 
+// Do new projects start as WinHTTrack's, while saved projects keep their values?
+static void testDefaults(cOptions &o)
+{
+    o.initOptions();
+    expectInt(o, "Near", 0);
+    expectInt(o, "NoExternalPages", 0);
+    expectInt(o, "Log", 1);
+    expectInt(o, "PrimaryScan", 3);
+    expectInt(o, "Port", -1);
+    expectInt(o, "Sockets", -1);
+    expectInt(o, "ExtDepth", -1);
+    const QByteArray fresh = save(o);
+    expect(fresh.contains("\nPort=\n") && fresh.contains("\nSockets=\n") && fresh.contains("\nExtDepth=\n"),
+           "new project leaves Port, Sockets and ExtDepth empty", fresh);
+
+    const QByteArray old = "Near=1\nNoExternalPages=1\nLog=0\nPrimaryScan=4\nPort=21\nSockets=8\nExtDepth=0\n";
+    load(o, old);
+    expectInt(o, "Near", 1);
+    expectInt(o, "NoExternalPages", 1);
+    expectInt(o, "Log", 0);
+    expectInt(o, "PrimaryScan", 4);
+    expectInt(o, "Port", 21);
+    expectInt(o, "Sockets", 8);
+    expectInt(o, "ExtDepth", 0);
+    const QByteArray resaved = save(o);
+    expect(resaved.contains("\nPort=21\n") && resaved.contains("\nSockets=8\n") && resaved.contains("\nExtDepth=0\n"),
+           "saved project keeps its values", resaved);
+
+    // Guard: an empty value, as WinHTTrack writes, must not parse to 0.
+    load(o, "Port=\nSockets=\nExtDepth=\n");
+    expectInt(o, "Port", -1);
+    expectInt(o, "Sockets", -1);
+    expectInt(o, "ExtDepth", -1);
+}
+
 int main()
 {
     QTemporaryDir dir;
@@ -1020,17 +994,13 @@ int main()
     testClear(o);
     testArgs(o);
     testRounding(o);
-#ifdef HTTRACK_VERSION_NUMBER
     testLive(o);
-#endif
     testWiniSign();
     testCodec();
     testKeys(o);
-#ifdef HTTRACK_VERSION_NUMBER
     testEngineArgs(o);
-#else
-    testOldBuilder(o);
-#endif
+    testGluedNumbers(o);
+    testDefaults(o);
 
     return failures != 0;
 }

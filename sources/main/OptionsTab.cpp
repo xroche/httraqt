@@ -18,6 +18,7 @@
  * License along with HTTraQt. If not, see  http://www.gnu.org/licenses    *
  ***************************************************************************/
 
+#include <iterator>
 #include <QtGui>
 #include <QFileDialog>
 
@@ -57,11 +58,10 @@ OptionsTab::OptionsTab(QWidget *parent, Qt::WindowFlags fl)
     connect(label04, SIGNAL(clicked()), this, SLOT(onAddURL()));
     connect(label05_2, SIGNAL(clicked()), this, SLOT(onCaptureUrl()));
     connect(label12, SIGNAL(clicked()), this, SLOT(onURLList()));
-    connect(comboAction, SIGNAL(activated(int)), this, SLOT(showHelp()));
+    connect(comboAction, SIGNAL(currentIndexChanged(int)), this, SLOT(showHelp()));
     connect(textEdit, SIGNAL(textChanged ()), this, SLOT(removeSpaceLines()));
 
-    // QTextEdit already takes dropped text.
-    textEdit->viewport()->installEventFilter(new UrlDropFilter(textEdit, UrlDropFilter::FilesAndLinks, [this](const QStringList & urls) {
+    const std::function<void(const QStringList &)> addUrls = [this](const QStringList & urls) {
         QString st = textEdit->toPlainText();
 
         if (!st.isEmpty() && !st.endsWith('\n')) {
@@ -69,7 +69,12 @@ OptionsTab::OptionsTab(QWidget *parent, Qt::WindowFlags fl)
         }
 
         textEdit->setPlainText(st + urls.join('\n') + '\n');
-    }));
+    };
+    // QTextEdit already takes dropped text.
+    textEdit->viewport()->installEventFilter(new UrlDropFilter(textEdit, UrlDropFilter::FilesAndLinks, addUrls));
+    // As in WinHTTrack, a drop anywhere else on the page adds the URLs too.
+    installEventFilter(new UrlDropFilter(this, UrlDropFilter::FilesLinksAndText, addUrls));
+    setAcceptDrops(true);
 
 #ifdef HTTRAQT_LOGIN_BROWSER_BUILT
     loginButton = new QPushButton(this);
@@ -141,9 +146,15 @@ void OptionsTab::onCaptureUrl()
 
 void OptionsTab::updateLastAction()
 {
+    const int pos = comboAction->currentIndex();
+
+    // Only "Download" or a continue action becomes Update/Continue, as in WinHTTrack.
+    if (pos != 0 && !isContinueAction(pos)) {
+        return;
+    }
+
     QString dirName = parent->currentWorkDir + "/" + parent->currentProject;
 
-    // il existe déja un cache précédent.. renommer
     if (QFile::exists(dirName + "/hts-cache/new.zip") ||
             (QFile::exists(dirName + "/hts-cache/new.dat") && QFile::exists(dirName + "/hts-cache/new.ndx"))) {
         if (!QFile::exists(dirName + "/hts-cache/interrupted.lock") && !QFile::exists(dirName + "/hts-in_progress.lock")) {
@@ -169,20 +180,16 @@ QString OptionsTab::getAndTestUrlString(const QString st)
 
 void OptionsTab::translateTab()
 {
-    setMinimumSize(410, 250);
-
     // ajust size(hight) to content
     textEdit->setFixedHeight(textEdit->document()->size().height() + textEdit->contentsMargins().top() * 2);
 
 
-    if (parent->programStyleSheet.length() > 0) {
-        setStyleSheet(parent->programStyleSheet);
-    }
-
+    const int action = comboAction->currentIndex();
     QString tlist = translate(comb01);
     QStringList lCombo = tlist.split("\n");
     comboAction->clear();
     comboAction->insertItems(0, lCombo);
+    comboAction->setCurrentIndex(qMax(action, 0)); // a language change keeps the action
 
     label05_2->setText(translate(_GETCLIPBOARD));
     label->setText(translate(_CAPTURL));
@@ -193,6 +200,11 @@ void OptionsTab::translateTab()
     label04->setText(translate(_ADD_URL));
     label05->setText(translate(_URLLIST));
     label06->setText(translate(_PREFS_OPT));
+    label12->setToolTip(translate(_URL_FILE_TIP));
+    label01->setToolTip(translate(_SET_OPT_TIP));
+    comboAction->setToolTip(translate(_ACTION_TIP));
+    label04->setToolTip(translate(_ADD_URL_TIP));
+    textEdit->setToolTip(translate(_WEB_ADDR_TIP));
 
     if (loginButton) {
         loginButton->setText(translate(_LOGIN_BROWSER));
@@ -292,6 +304,11 @@ void OptionsTab::browserLogin()
 void OptionsTab::showHelp()
 {
     int pos = comboAction->currentIndex();
+
+    if (pos < 0 || pos >= (int)std::size(hl01)) { // the combo is being refilled
+        return;
+    }
+
     int origHelpID = hl01[pos];
     QString translated = (translate(origHelpID));
     label03_2->setText(translated);

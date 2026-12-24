@@ -35,8 +35,6 @@ NewProjTab::NewProjTab(QWidget* parent, Qt::WindowFlags fl)
 
     this->parent = static_cast<HTTraQt*>(parent);
 
-    //     setStyleSheet(this->parent->programStyleSheet);
-
     connect(editBasePath, SIGNAL(textChanged(QString)), this, SLOT(workDirChanged()));
     connect(comboProjName->lineEdit(), SIGNAL(returnPressed()), this, SLOT(projectInfoEntered()));
     connect(comboProjName, SIGNAL(activated(int)), this, SLOT(projectInfoSelected()));
@@ -50,16 +48,14 @@ NewProjTab::NewProjTab(QWidget* parent, Qt::WindowFlags fl)
 
 void NewProjTab::translateTab(void)
 {
-    setMinimumSize(410, 250);
-
-    if (parent->programStyleSheet.length() > 0) {
-        setStyleSheet(parent->programStyleSheet);
-    }
-
     label01->setText(translate(_PROJNAME));
     label02->setText(translate(_PROJCAT));
     label04->setText(translate(_BASEPATH));
     label03->setText(translate(_TYPENEWPROJ));
+    comboProjName->setToolTip(translate(_PROJNAME_TIP));
+    comboProjCat->setToolTip(translate(_PROJCAT_TIP));
+    editBasePath->setToolTip(translate(_BASEPATH_TIP));
+    label1228->setToolTip(translate(_SELECT_PATH_TIP));
 }
 
 
@@ -94,14 +90,15 @@ bool NewProjTab::testIt()
 
     parent->currentWorkDir = baseDir;
 
-    QString projName = comboProjName->currentText();
+    const QString projName = usableProjectName(baseDir, comboProjName->currentText());
 
-    if (projName.length() <= 0) {
+    if (projName.isEmpty()) {
         MessageBox::exec(this, translate(_NOPROJ), translate(_TYPENEWPROJ), QMessageBox::Critical);
 
         return (false);
     }
 
+    comboProjName->setEditText(projName);
     QString newPrDir = baseDir + "/" + projName + "/hts-cache/";
     parent->currentProject = projName;
     //     qDebug() << "new projtab" << projName;
@@ -130,6 +127,7 @@ bool NewProjTab::testIt()
 
     categoryEdited = false;
 
+    // A read-only project still opens: it warns, and Start stops later.
     parent->writeSettings(false);
     parent->rememberProject();
 
@@ -159,7 +157,7 @@ void NewProjTab::rebuildDirList()
 
         if (!projectProfile(dir).isEmpty()) {
             currentsubdirs << tmpNm;
-            const QString found = HTTraQt::profileCategory(dir);
+            const QString found = HTTraQt::profileValue(dir, "Category");
 
             if (!found.isEmpty() && comboProjCat->findText(found) < 0) {
                 comboProjCat->addItem(found);
@@ -309,10 +307,43 @@ void NewProjTab::selectProj(const QString &name)
     }
 }
 
-void NewProjTab::projectNameEdited(const QString &name)
+void NewProjTab::clearEntry()
 {
-    if (currentsubdirs.contains(name)) {
-        comboProjCat->setCurrentText(HTTraQt::profileCategory(parent->currentWorkDir + "/" + name));
+    comboProjName->setEditText(QString());
+    comboProjCat->setEditText(QString());
+    categoryEdited = false;
+}
+
+void NewProjTab::projectNameEdited(const QString &typed)
+{
+    const QString name = cleanProjectName(typed);
+
+    if (name != typed) {
+        QLineEdit *edit = comboProjName->lineEdit();
+        const int cursor = edit->cursorPosition();
+        edit->setText(name);
+        edit->setCursorPosition(cursor);
+    }
+
+    showProjectInfo(name);
+}
+
+void NewProjTab::showProjectInfo(const QString &typed)
+{
+    const QString name = usableProjectName(parent->currentWorkDir, typed); // the project Next would open
+    const QString dir = parent->currentWorkDir + "/" + name;
+    const QString profile = projectProfile(dir);
+
+    if (name.isEmpty()) {
+        label03->setText(translate(_TYPENEWPROJ));
+        label01->setText(translate(_PROJNAME));
+    } else if (!profile.isEmpty() && QFileInfo(profile).size() > 0) {
+        label03->setText(HTTraQt::profileValue(dir, "CurrentUrl"));
+        comboProjCat->setCurrentText(HTTraQt::profileValue(dir, "Category"));
+        label01->setText(translate(_PROJNAME));
+    } else {
+        label03->setText(translate(_NEWPROJECT));
+        label01->setText(translate(_NEWPROJNAME));
     }
 }
 

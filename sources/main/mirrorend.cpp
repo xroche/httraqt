@@ -4,11 +4,8 @@
 #include "mirrorend.h"
 #include "translator.h"
 
-MirrorEnd readMirrorEnd(httrackp *opt, bool stopPressed)
+MirrorEnd readMirrorEnd(httrackp *opt)
 {
-#ifdef HTTRACK_VERSION_NUMBER
-    (void) stopPressed;
-
     switch (hts_get_mirror_outcome(opt, NULL)) {
         case HTS_MIRROR_COMPLETE:
             return MirrorEnd::Complete;
@@ -26,10 +23,6 @@ MirrorEnd readMirrorEnd(httrackp *opt, bool stopPressed)
             return MirrorEnd::Failed;
     }
 
-#else
-    (void) opt;
-    return stopPressed ? MirrorEnd::Stopped : MirrorEnd::Complete;
-#endif
 }
 
 
