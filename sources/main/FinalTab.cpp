@@ -44,15 +44,10 @@ void FinalTab::resizeEvent(QResizeEvent *event)
 
 void FinalTab::translateTab(void)
 {
-    setMinimumSize(410, 250);
-
-    if (parent->programStyleSheet.length() > 0) {
-        setStyleSheet(parent->programStyleSheet);
-    }
-
     // As in WinHTTrack, the button names the error log when the mirror had errors.
     label3->setText(translate(hadErrors() ? _VIEWERRLOG : _VIEWLOG));
     label4->setText(translate(_BROWSEWEBSITE));
+    label4->setToolTip(translate(_BROWSE_START_TIP));
 
     if (endState) {
         label1176->setText(translate(mirrorEndTextId(*endState)));

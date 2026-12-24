@@ -61,7 +61,6 @@ void upsertLogin(QList<LoginBundle> &logins, const LoginBundle &login);
 /// Returns the bundle folder of PROJECTDIR when it holds a bundle, else "".
 QString loginBundleDir(const QString &projectDir);
 
-#ifdef HTTRAQT_HAVE_BUNDLES
 /// Names and checks BUNDLE with the engine, and writes nothing. Needs hts_init() to have run.
 LoginBundleResult loginBundleCheck(const LoginBundle &bundle);
 
@@ -73,14 +72,11 @@ QList<LoginBundle> takeLoginsInUse(QList<LoginBundle> &held, const QString &urls
 /// Writes each of LOGINS into DIR, which is created owner-only, and returns the engine's error for each refused one.
 /// Needs hts_init() to have run.
 QStringList loginWriteBundles(const QList<LoginBundle> &logins, const QString &dir);
-#endif
 
-#ifdef HTTRAQT_HAVE_RELOGIN
 /// Merges BUNDLE's login into bundle NAME in DIR. LOGIN replaces its login line, and "" keeps the old one.
 /// When the engine cannot merge, it writes the plain bundle and the result's note says why.
 /// Writes nothing and sets the error when the engine refuses it.
 LoginBundleResult loginRewriteBundle(const LoginBundle &bundle, const QString &login, const QString &dir,
                                      const QString &name);
-#endif
 
 #endif

@@ -57,12 +57,11 @@ void buttonPanel::onStop()
 
 void buttonPanel::translateButtons()
 {
-    if (parent->programStyleSheet.length() > 0) {
-        setStyleSheet(parent->programStyleSheet);
-    }
-
     backButton->setText(translate(_PREVIOUS));
     helpButton->setText(translate(_HELP));
+    backButton->setToolTip(translate(_PREVIOUS_TIP));
+    nextButton->setToolTip(translate(_NEXT_TIP));
+    helpButton->setToolTip(translate(_HELP_TIP));
 
     switch (parent->currentTab) {
         case 0: { // start tab
@@ -153,7 +152,11 @@ void buttonPanel::onNext()
     if (parent->currentTab == 3) {
         if (static_cast<ConfirmTab*>(parent->widgets[3])->radioStart->isChecked() == false) {
             parent->getMainOptionsFromGUI();
-            parent->writeSettings(false); // write project settings
+
+            if (!parent->writeSettings(false)) {
+                return;
+            }
+
             parent->writeLoginBundles();
             parent->activatePage(0);
             return;

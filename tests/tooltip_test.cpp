@@ -30,6 +30,7 @@
 #include <QStackedWidget>
 #include <QTemporaryDir>
 #include <QTextDocumentFragment>
+#include <QTabBar>
 #include <QTextEdit>
 #include "httraqt.h"
 #include "AboutDialog.h"
@@ -45,14 +46,7 @@
 static const QSet<QString> toolTipGaps = {
     "AcceptDialog::QPushButton#1",
     "AcceptDialog::QPushButton#2",
-    "ConfirmTab::labelHH",
-    "ConfirmTab::labelMM",
-    "ConfirmTab::labelSS",
-    "FinalTab::label4",
     "HTTraQt::dirView",
-    "InsertUrlDialog::label1232",
-    "InsertUrlDialog::label1233",
-    "InsertUrlDialog::label1234",
     "LinkDialog::QComboBox#1",
     "LinkDialog::QPushButton#1",
     "LinkDialog::QPushButton#2",
@@ -65,29 +59,12 @@ static const QSet<QString> toolTipGaps = {
     "LinkDialog::QRadioButton#7",
     "LinkDialog::QRadioButton#8",
     "LogDialog::QComboBox#1",
-    "LogDialog::QLineEdit#1",
     "LogDialog::QPushButton#1",
-    "LogDialog::QPushButton#2",
-    "LogDialog::QPushButton#3",
-    "NewProjTab::comboProjCat",
-    "NewProjTab::comboProjName",
-    "NewProjTab::editBasePath",
-    "NewProjTab::label1228",
-    "OptionsDialog::ScrollLeftButton",
-    "OptionsDialog::ScrollRightButton",
-    "OptionsTab::comboAction",
-    "OptionsTab::label01",
-    "OptionsTab::label04",
-    "OptionsTab::label12",
-    "OptionsTab::textEdit",
     "ProgressTab::failedSheet",
     "ProgressTab::progressSheet",
     "TransferDialog::QCheckBox#1",
     "TransferDialog::QComboBox#1",
     "TransferDialog::QPushButton#1",
-    "buttonPanel::backButton",
-    "buttonPanel::helpButton",
-    "buttonPanel::nextButton",
     "optionsLog::checkBuildTopIndex",
     "optionsLog::checkLogFiles",
     "optionsLog::checkMakeIndex",
@@ -176,8 +153,8 @@ static bool isInput(const QWidget *w)
     }
 
     for (const QWidget *p = w->parentWidget(); p != nullptr; p = p->parentWidget()) {
-        if (qobject_cast<const QComboBox *>(p) || qobject_cast<const QAbstractSpinBox *>(p)) {
-            return false; // a part of a combo box or spin box, not a control of its own
+        if (qobject_cast<const QComboBox *>(p) || qobject_cast<const QAbstractSpinBox *>(p) || qobject_cast<const QTabBar *>(p)) {
+            return false; // a part of a combo box, spin box or tab bar, not a control of its own
         }
     }
 

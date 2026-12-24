@@ -23,6 +23,7 @@
 
 #include "../main/includes/httraqt.h"
 #include "includes/BuildStringDialog.h"
+#include "../main/includes/fitscreen.h"
 
 
 BuildStringDialog::BuildStringDialog(QWidget *parent)
@@ -37,6 +38,7 @@ BuildStringDialog::BuildStringDialog(QWidget *parent)
     setWindowTitle(translate(_USERDEFSTRUCT));
     connect(okButton, SIGNAL(clicked()), this, SLOT(onOk()));
     connect(pushButton, SIGNAL(clicked()), this, SLOT(reject()));
+    fitScrollArea(wrapInScrollArea(label_2));
 }
 
 
@@ -54,7 +56,21 @@ void BuildStringDialog::initTextPoints()
 {
     QString st;
     label->setText(translate(_Q2));
-    label_2->setText(translate(_Q3));
+    // Text wider than the screen is cut, so wrap or elide only what does not fit it.
+    const QMargins margins = layout()->contentsMargins();
+    const int room = screen()->availableGeometry().width() - 2 * (margins.left() + margins.right());
+    label->setWordWrap(false);
+    label->setWordWrap(label->sizeHint().width() > room);
+    const QString text = translate(_Q3);
+    label_2->setText(text);
+    const int over = label_2->sizeHint().width() - room;
+
+    if (over > 0) {
+        const int tab = text.lastIndexOf('\t') + 1;
+        const QString path = text.mid(tab);
+        const QFontMetrics fm(label_2->font());
+        label_2->setText(text.left(tab) + fm.elidedText(path, Qt::ElideMiddle, fm.horizontalAdvance(path) - over));
+    }
     lineEdit->setToolTip(translate(_NAME_PATTERN_TIP));
 
     parent->GetProfile("BuildString", st);

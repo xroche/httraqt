@@ -41,14 +41,17 @@ LogDialog::LogDialog(const QString &dir, bool errors, QWidget *parent)
     filter = new QComboBox(this);
     filter->addItems(cTranslator::translate(_LOG_FILTER_LIST).split('\n'));
     findText = new QLineEdit(this);
+    findText->setToolTip(cTranslator::translate(_FIND_TIP));
     QPushButton *findButton = new QPushButton(cTranslator::translate(_FIND), this);
     switchButton = new QPushButton(this);
+    switchButton->setToolTip(cTranslator::translate(_SWITCH_LOG_TIP));
     text = new QPlainTextEdit(this);
     text->setReadOnly(true);
     text->setLineWrapMode(QPlainTextEdit::NoWrap);
     text->setMinimumSize(640, 400);
     QDialogButtonBox *buttons = new QDialogButtonBox(QDialogButtonBox::Close, this);
     buttons->button(QDialogButtonBox::Close)->setText(cTranslator::translate(_CLOSE));
+    buttons->button(QDialogButtonBox::Close)->setToolTip(cTranslator::translate(_CLOSE_LOG_TIP));
 
     QHBoxLayout *top = new QHBoxLayout();
     top->addWidget(filter);

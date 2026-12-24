@@ -19,13 +19,7 @@
   <property name="minimumSize">
    <size>
     <width>300</width>
-    <height>35</height>
-   </size>
-  </property>
-  <property name="maximumSize">
-   <size>
-    <width>600</width>
-    <height>70</height>
+    <height>0</height>
    </size>
   </property>
   <property name="windowTitle">
@@ -61,13 +55,7 @@
        <property name="minimumSize">
         <size>
          <width>100</width>
-         <height>25</height>
-        </size>
-       </property>
-       <property name="maximumSize">
-        <size>
-         <width>100</width>
-         <height>40</height>
+         <height>0</height>
         </size>
        </property>
        <property name="focusPolicy">
@@ -92,13 +80,7 @@
        <property name="minimumSize">
         <size>
          <width>100</width>
-         <height>25</height>
-        </size>
-       </property>
-       <property name="maximumSize">
-        <size>
-         <width>100</width>
-         <height>40</height>
+         <height>0</height>
         </size>
        </property>
        <property name="focusPolicy">
@@ -120,13 +102,7 @@
        <property name="minimumSize">
         <size>
          <width>100</width>
-         <height>25</height>
-        </size>
-       </property>
-       <property name="maximumSize">
-        <size>
-         <width>100</width>
-         <height>40</height>
+         <height>0</height>
         </size>
        </property>
        <property name="focusPolicy">
@@ -148,13 +124,7 @@
        <property name="minimumSize">
         <size>
          <width>100</width>
-         <height>25</height>
-        </size>
-       </property>
-       <property name="maximumSize">
-        <size>
-         <width>100</width>
-         <height>40</height>
+         <height>0</height>
         </size>
        </property>
        <property name="mouseTracking">

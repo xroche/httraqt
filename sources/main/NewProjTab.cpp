@@ -35,8 +35,6 @@ NewProjTab::NewProjTab(QWidget* parent, Qt::WindowFlags fl)
 
     this->parent = static_cast<HTTraQt*>(parent);
 
-    //     setStyleSheet(this->parent->programStyleSheet);
-
     connect(editBasePath, SIGNAL(textChanged(QString)), this, SLOT(workDirChanged()));
     connect(comboProjName->lineEdit(), SIGNAL(returnPressed()), this, SLOT(projectInfoEntered()));
     connect(comboProjName, SIGNAL(activated(int)), this, SLOT(projectInfoSelected()));
@@ -50,16 +48,14 @@ NewProjTab::NewProjTab(QWidget* parent, Qt::WindowFlags fl)
 
 void NewProjTab::translateTab(void)
 {
-    setMinimumSize(410, 250);
-
-    if (parent->programStyleSheet.length() > 0) {
-        setStyleSheet(parent->programStyleSheet);
-    }
-
     label01->setText(translate(_PROJNAME));
     label02->setText(translate(_PROJCAT));
     label04->setText(translate(_BASEPATH));
     label03->setText(translate(_TYPENEWPROJ));
+    comboProjName->setToolTip(translate(_PROJNAME_TIP));
+    comboProjCat->setToolTip(translate(_PROJCAT_TIP));
+    editBasePath->setToolTip(translate(_BASEPATH_TIP));
+    label1228->setToolTip(translate(_SELECT_PATH_TIP));
 }
 
 
@@ -131,6 +127,7 @@ bool NewProjTab::testIt()
 
     categoryEdited = false;
 
+    // A read-only project still opens: it warns, and Start stops later.
     parent->writeSettings(false);
     parent->rememberProject();
 

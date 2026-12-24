@@ -16,17 +16,6 @@
     <verstretch>0</verstretch>
    </sizepolicy>
   </property>
-  <property name="minimumSize">
-   <size>
-    <width>400</width>
-    <height>210</height>
-   </size>
-  </property>
-  <property name="font">
-   <font>
-    <pointsize>8</pointsize>
-   </font>
-  </property>
   <property name="windowTitle">
    <string>new project</string>
   </property>
@@ -53,12 +42,6 @@
           <size>
            <width>172</width>
            <height>25</height>
-          </size>
-         </property>
-         <property name="maximumSize">
-          <size>
-           <width>172</width>
-           <height>16777215</height>
           </size>
          </property>
          <property name="text">
@@ -130,12 +113,6 @@
            <height>25</height>
           </size>
          </property>
-         <property name="maximumSize">
-          <size>
-           <width>172</width>
-           <height>16777215</height>
-          </size>
-         </property>
          <property name="text">
           <string>Project category:</string>
          </property>
@@ -186,12 +163,6 @@
         <size>
          <width>0</width>
          <height>71</height>
-        </size>
-       </property>
-       <property name="maximumSize">
-        <size>
-         <width>16777215</width>
-         <height>151</height>
         </size>
        </property>
        <property name="title">

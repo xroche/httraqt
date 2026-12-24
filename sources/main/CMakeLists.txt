@@ -27,6 +27,7 @@ set(MAIN_SOURCES ${CMAKE_CURRENT_SOURCE_DIR}/translator.cpp
                  ${CMAKE_CURRENT_SOURCE_DIR}/LinkDialog.cpp
                  ${CMAKE_CURRENT_SOURCE_DIR}/LogDialog.cpp
                  ${CMAKE_CURRENT_SOURCE_DIR}/stoprequest.cpp
+                 ${CMAKE_CURRENT_SOURCE_DIR}/enginepause.cpp
                  ${CMAKE_CURRENT_SOURCE_DIR}/droppedurls.cpp
                  ${CMAKE_CURRENT_SOURCE_DIR}/addurls.cpp
                  ${CMAKE_CURRENT_SOURCE_DIR}/mirrorend.cpp
@@ -36,6 +37,7 @@ set(MAIN_SOURCES ${CMAKE_CURRENT_SOURCE_DIR}/translator.cpp
                  ${CMAKE_CURRENT_SOURCE_DIR}/engineinfo.cpp
                  ${CMAKE_CURRENT_SOURCE_DIR}/catalogs.cpp
                  ${CMAKE_CURRENT_SOURCE_DIR}/wini.cpp
+                 ${CMAKE_CURRENT_SOURCE_DIR}/fitscreen.cpp
                 PARENT_SCOPE)
 
 set(MAIN_HEADERS ${CMAKE_CURRENT_SOURCE_DIR}/includes/httraqt.h

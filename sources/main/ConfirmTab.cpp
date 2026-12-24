@@ -59,16 +59,13 @@ void ConfirmTab::resizeEvent(QResizeEvent *event)
 
 void ConfirmTab::translateTab()
 {
-    setMinimumSize(410, 250);
-
-    if (parent->programStyleSheet.length() > 0) {
-        setStyleSheet(parent->programStyleSheet);
-    }
-
     radioStart->setText(translate(_ADJ));
     label05->setText(translate(_TR_SHED));
     radioSave->setText(translate(_SAV_SETTINGS));
     group02->setTitle(translate(_ON_HOLD));
+    labelHH->setToolTip(translate(_SCHEDULE_TIP));
+    labelMM->setToolTip(translate(_SCHEDULE_TIP));
+    labelSS->setToolTip(translate(_SCHEDULE_TIP));
 }
 
 
