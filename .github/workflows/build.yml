@@ -569,25 +569,26 @@ jobs:
         env:
           NEEDS: ${{ toJSON(needs) }}
           GH_TOKEN: ${{ github.token }}
-          JOBS_URL: repos/${{ github.repository }}/actions/runs/${{ github.run_id }}/attempts/${{ github.run_attempt }}/jobs
+          JOBS_URL: repos/${{ github.repository }}/actions/runs/${{ github.run_id }}/jobs?filter=latest
           IS_PR: ${{ github.event_name == 'pull_request' }}
         run: |
           set -euo pipefail
           bad=$(jq -r 'to_entries[] | select(.value.result != "success") | "\(.key): \(.value.result)"' <<<"$NEEDS")
           test -z "$bad" || { echo "$bad"; exit 1; }
-          # Wait while macOS runs. On a PR, a queued job passes, because no runner may come.
+          # Wait while macOS runs. On a PR, a job that never got a runner passes, because none may come.
           while :; do
-            mac=$(gh api "$JOBS_URL" --paginate --jq '.jobs[] | select(.name | startswith("build (macOS")) | "\(.status) \(.conclusion)"')
+            mac=$(gh api "$JOBS_URL" --paginate --jq '.jobs[] | select(.name | startswith("build (macOS")) | "\(.status) \(.conclusion) \(.steps | length)"') || { sleep 30; continue; }
             echo "macOS: $mac"
-            case "$mac" in
+            read -r status conclusion steps <<<"$mac"
+            case "$status $conclusion" in
+              " ") exit 1 ;;
               "completed success") exit 0 ;;
-              "completed failure" | "completed timed_out" | "") exit 1 ;;
-              completed\ * | queued\ * | waiting\ * | pending\ *)
-                if [ "$IS_PR" = true ]; then
-                  echo "::warning::macOS did not run ($mac), so it went untested."
+              completed\ * | queued\ * | waiting\ * | pending\ * | requested\ *)
+                if [ "$IS_PR" = true ] && [ "$steps" = 0 ]; then
+                  echo "::warning::macOS did not run ($status $conclusion), so it went untested."
                   exit 0
                 fi
-                [ "${mac%% *}" != completed ] || exit 1 ;;
+                [ "$status" != completed ] || exit 1 ;;
             esac
             sleep 30
           done
