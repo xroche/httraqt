@@ -200,10 +200,6 @@ class HTTraQt: public QMainWindow, public Ui::MainWindow, public cTranslator, pu
         void rememberProject();
         /// Returns the value of @p key saved in the profile of the project folder @p dir, or "" if it has none.
         static QString profileValue(const QString &dir, const QString &key);
-        /// Scrolls the tree to @p path, or to its nearest existing folder, and expands the folders above it.
-        void ensureTreeVisible(const QString &path);
-        /// Moves the focus between the folder tree and the wizard page, as F6 and Shift+F6 do in WinHTTrack.
-        void switchPane();
 
     public slots:
         void pauseTransfer();
@@ -229,6 +225,8 @@ class HTTraQt: public QMainWindow, public Ui::MainWindow, public cTranslator, pu
         void browseSites();
         /// As in WinHTTrack, a double-clicked .whtt opens as a project and any other file in its own program.
         void openTreeItem(const QModelIndex &index);
+        /// Switches panes, as WinHTTrack's F6 does.
+        void switchPane();
         void setLang(QAction* mnu);
         /// It asks "Really quit?" once, then quits when no mirror runs, or else presses Stop.
         /// A later call presses Stop again, which cuts the transfers. threadFinished() quits.
@@ -307,8 +305,6 @@ class HTTraQt: public QMainWindow, public Ui::MainWindow, public cTranslator, pu
         void contextMenuEvent(QContextMenuEvent *);
 
     public:
-        QAction *nextPaneAct = nullptr;
-        QAction *prevPaneAct = nullptr;
         QPixmap *mainpix;
         QPixmap *mainicon;
         QTimer *timerProgressUpdate;

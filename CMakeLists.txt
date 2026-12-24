@@ -445,6 +445,8 @@ FOREACH(t closewindow langswitch linkwizard endpage pausewizard transfersmenu re
     SET_TESTS_PROPERTIES(${t} PROPERTIES TIMEOUT 120 ENVIRONMENT
         "QT_QPA_PLATFORM=offscreen;HOME=${home};XDG_CONFIG_HOME=${home}/.config;CFFIXED_USER_HOME=${home}")
 ENDFOREACH()
+FIND_PACKAGE(Qt6 REQUIRED COMPONENTS Test)
+TARGET_LINK_LIBRARIES(treepane_test Qt6::Test) # real key presses
 ADD_TEST(NAME mainwindow_start COMMAND mainwindow_test start)
 SET(home ${CMAKE_CURRENT_BINARY_DIR}/mainwindow_start-home)
 SET_TESTS_PROPERTIES(mainwindow_start PROPERTIES TIMEOUT 120 ENVIRONMENT

@@ -1,22 +1,23 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Xavier Roche
 
-// The folder tree: it shows the project after the project page, the status bar shows its selection, F6 leaves it.
+// Checks the tree, the status bar path and F6.
 
 #include <cstdio>
 #include <cstdlib>
-#include <QAction>
+#include <QAbstractButton>
 #include <QApplication>
 #include <QComboBox>
 #include <QDir>
-#include <QFile>
 #include <QLineEdit>
 #include <QMessageBox>
 #include <QStandardPaths>
 #include <QStatusBar>
+#include <QTest>
 #include <QTimer>
 #include <QTreeView>
 #include "httraqt.h"
+#include "buttonPanel.h"
 
 namespace
 {
@@ -31,26 +32,14 @@ HTTraQt *app;
     std::_Exit(1);
 }
 
-QAction *actionFor(const QKeySequence &key)
+/// Presses @p key in the focused widget, as the user does.
+void press(Qt::Key key, Qt::KeyboardModifiers mods = Qt::NoModifier)
 {
-    for (QAction *a : app->actions()) {
-        if (a->shortcut() == key) {
-            return a;
-        }
-    }
-
-    fail("no action has the pane key");
+    QTest::keyClick(app->focusWidget(), key, mods);
 }
 
-void run()
+void leaveProjectPage(const QString &base)
 {
-    const QString base = QCoreApplication::applicationDirPath() + "/treepane-base";
-    QDir(base).removeRecursively();
-
-    if (!QDir().mkpath(base + "/other")) {
-        fail("cannot create the base folder");
-    }
-
     app->activatePage(NewProject);
     app->widgets[NewProject]->findChild<QLineEdit *>("editBasePath")->setText(base);
     app->widgets[NewProject]->findChild<QComboBox *>("comboProjName")->setEditText("proj");
@@ -59,40 +48,92 @@ void run()
     if (app->currentTab != Options) {
         fail("the project page refused the project");
     }
+}
 
+void run()
+{
     QTreeView *tree = app->dirView;
-    const QModelIndex project = app->dModel.index(base + "/proj");
+    QWidget *pageNext = app->buttonsWidget->nextButton;
 
-    if (!project.isValid() || !tree->isExpanded(project)) {
-        fail("the tree does not show the project folder after the project page");
+    // The welcome page has nothing to focus, so F6 goes to the wizard buttons.
+    tree->setFocus();
+    press(Qt::Key_F6);
+
+    if (app->focusWidget() != pageNext) {
+        fail("F6 on the welcome page does not go to the Next button");
     }
 
+    press(Qt::Key_F6);
+
+    if (app->focusWidget() != tree) {
+        fail("F6 on the Next button does not go to the tree");
+    }
+
+    const QString base = QCoreApplication::applicationDirPath() + "/treepane-base";
+    QDir(base).removeRecursively();
+
+    for (int i = 0; i < 100; i++) { // pushes hts-cache out of view unless the tree scrolls to it
+        if (!QDir().mkpath(base + QString::asprintf("/a%02d", i))) {
+            fail("cannot create the base folder");
+        }
+    }
+
+    leaveProjectPage(base);
+    QApplication::processEvents();
+    const QModelIndex cache = app->dModel.index(base + "/proj/hts-cache");
+
+    if (!cache.isValid() || !tree->visualRect(cache).intersects(tree->viewport()->rect())) {
+        fail("the tree does not show the project after the project page");
+    }
+
+    const QModelIndex project = app->dModel.index(base + "/proj");
     tree->setCurrentIndex(project);
 
     if (app->statusBar()->currentMessage() != QDir::toNativeSeparators(base + "/proj")) {
         fail("the status bar does not show the selected folder");
     }
 
-    QAction *next = actionFor(QKeySequence(Qt::Key_F6));
-    QAction *prev = actionFor(QKeySequence(Qt::SHIFT | Qt::Key_F6));
-    tree->setFocus();
-    next->trigger();
+    tree->setCurrentIndex(QModelIndex());
 
-    if (!app->widgets[Options]->isAncestorOf(app->focusWidget())) {
+    if (!app->statusBar()->currentMessage().isEmpty()) {
+        fail("the status bar keeps a path with nothing selected");
+    }
+
+    tree->setCurrentIndex(project);
+    leaveProjectPage(base);
+
+    if (!app->statusBar()->currentMessage().isEmpty()) {
+        fail("the status bar keeps the path of a tree that was rebuilt");
+    }
+
+    // From a line edit of the project page, and back.
+    app->activatePage(NewProject);
+    QLineEdit *basePath = app->widgets[NewProject]->findChild<QLineEdit *>("editBasePath");
+    basePath->setFocus();
+    press(Qt::Key_F6, Qt::ShiftModifier);
+
+    if (app->focusWidget() != tree) {
+        fail("Shift+F6 in a line edit does not go to the tree");
+    }
+
+    press(Qt::Key_F6);
+    QWidget *first = app->focusWidget();
+
+    if (!app->widgets[NewProject]->isAncestorOf(first)) {
         fail("F6 in the tree does not go to the wizard page");
     }
 
-    prev->trigger();
+    // F6 skips a widget that is disabled, then one that is hidden.
+    for (bool hide : {false, true}) {
+        tree->setFocus();
+        hide ? first->hide() : first->setEnabled(false);
+        press(Qt::Key_F6);
 
-    if (app->focusWidget() != tree) {
-        fail("Shift+F6 in the wizard does not go to the tree");
-    }
+        if (app->focusWidget() == first || !app->widgets[NewProject]->isAncestorOf(app->focusWidget())) {
+            fail("F6 goes to a widget that cannot take the focus");
+        }
 
-    next->trigger();
-    next->trigger();
-
-    if (app->focusWidget() != tree) {
-        fail("F6 in the wizard does not go to the tree");
+        hide ? first->show() : first->setEnabled(true);
     }
 
     std::printf("treepane: all checks passed\n");
@@ -109,6 +150,10 @@ int main(int argc, char **argv)
     app->show();
     app->activateWindow();
 
+    if (!QTest::qWaitForWindowActive(app)) {
+        fail("the window never became active");
+    }
+
     QTimer boxes;
     QObject::connect(&boxes, &QTimer::timeout, [] {
         if (qobject_cast<QMessageBox *>(QApplication::activeModalWidget()) != nullptr) {
@@ -118,8 +163,5 @@ int main(int argc, char **argv)
     boxes.start(50);
 
     QTimer::singleShot(0, app, run);
-    QTimer::singleShot(60000, app, [] {
-        fail("timed out");
-    });
     return qapp.exec();
 }
