@@ -328,6 +328,10 @@ ADD_EXECUTABLE(mirrorend_test tests/mirrorend_test.cpp ${CMAKE_CURRENT_SOURCE_DI
 TARGET_LINK_LIBRARIES(mirrorend_test Qt6::Core Httrack::httrack)
 ADD_TEST(NAME mirrorend COMMAND mirrorend_test)
 
+ADD_EXECUTABLE(urllogin_test tests/urllogin_test.cpp ${CMAKE_CURRENT_SOURCE_DIR}/sources/main/urllogin.cpp)
+TARGET_LINK_LIBRARIES(urllogin_test Qt6::Core Httrack::httrack)
+ADD_TEST(NAME urllogin COMMAND urllogin_test)
+
 ADD_EXECUTABLE(enginelog_test tests/enginelog_test.cpp ${CMAKE_CURRENT_SOURCE_DIR}/sources/main/enginelog.cpp)
 TARGET_LINK_LIBRARIES(enginelog_test Qt6::Core Httrack::httrack)
 ADD_TEST(NAME enginelog COMMAND enginelog_test)
