@@ -13,6 +13,7 @@
 #include <unistd.h>
 #endif
 #ifdef Q_OS_MACOS
+#include <CoreFoundation/CoreFoundation.h>
 #include <IOKit/pwr_mgt/IOPMLib.h>
 #endif
 #if defined(Q_OS_UNIX) && !defined(Q_OS_MACOS) // as CMake picks keepawake_linux.cpp
@@ -87,7 +88,7 @@ int listed()
 
     for (CFIndex i = 0; mine != nullptr && i < CFArrayGetCount(mine); i++) {
         CFDictionaryRef assertion = static_cast<CFDictionaryRef>(CFArrayGetValueAtIndex(mine, i));
-        CFStringRef name = static_cast<CFStringRef>(CFDictionaryGetValue(assertion, CFSTR(kIOPMAssertionNameKey)));
+        CFStringRef name = static_cast<CFStringRef>(CFDictionaryGetValue(assertion, kIOPMAssertionNameKey));
         count += name != nullptr && CFStringCompare(name, CFSTR("HTTraQt: a mirror is running"), 0) == kCFCompareEqualTo;
     }
 
