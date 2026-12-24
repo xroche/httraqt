@@ -24,6 +24,7 @@
 #include "../main/includes/proxyfield.h"
 #include "../main/includes/systemproxy.h"
 #include <QAction>
+#include <QRegularExpressionValidator>
 #include <QStyle>
 
 optionsProxy::optionsProxy(QWidget* parent, Qt::WindowFlags fl)
@@ -39,6 +40,9 @@ optionsProxy::optionsProxy(QWidget* parent, Qt::WindowFlags fl)
 
     initTextPoints();
 
+    // WinHTTrack takes digits only, and the engine a port in 1..65535.
+    static const QRegularExpression port("[1-9][0-9]{0,3}|[1-5][0-9]{4}|6[0-4][0-9]{3}|65[0-4][0-9]{2}|655[0-2][0-9]|6553[0-5]");
+    proxyForm::editPort->setValidator(new QRegularExpressionValidator(port, proxyForm::editPort));
     proxyForm::comboProxyType->setToolTip(this->parent->translate(_PROXY_TYPE_TIP));
     offerSystemProxy(systemProxy());
 }
@@ -136,6 +140,8 @@ void optionsProxy::saveProxy()
 {
     const ProxyParts p = {proxyForm::editLogin->text(), proxyForm::editPass->text(), proxyForm::editProxy->text().trimmed()};
     parent->SetProfile("Proxy", editedProxy(loadedProxy, p));
+    // setText() skips the validator, so a loaded or offered port is checked here.
+    parent->SetProfile("Port", proxyForm::editPort->hasAcceptableInput() ? proxyForm::editPort->text().toInt() : -1);
 }
 
 

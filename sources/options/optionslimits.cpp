@@ -18,6 +18,8 @@
  * License along with HTTraQt. If not, see  http://www.gnu.org/licenses    *
  ***************************************************************************/
 
+#include <cfloat>
+
 #include "includes/OptionsDialog.h"
 #include "includes/optionslimits.h"
 #include "../main/includes/httraqt.h"
@@ -105,11 +107,11 @@ void optionsLimits::editingFinished()
 
     disconnect (from, SIGNAL(editingFinished()), this, SLOT(editingFinished()));
 
-    if (from == limitsForm::comboMaxConn->lineEdit()) { // int, range: space, 0..255
-        int tmp = t.toInt(&valGood);
+    if (from == limitsForm::comboMaxConn->lineEdit()) { // float, range: space, 0..FLT_MAX, as the engine's maxconn
+        double tmp = t.toDouble(&valGood);
 
         if (valGood == true) {
-            if (!(tmp >= 0 && tmp <= 255)) {
+            if (!(tmp >= 0 && tmp <= FLT_MAX)) {
                 qDebug() << "wrong" << from << tmp;
                 valGood = false;
             }
@@ -160,11 +162,11 @@ void optionsLimits::editingFinished()
         }
     }
 
-    if (from == limitsForm::comboMaxLinks->lineEdit()) { // int, range: space, 0..5000000
+    if (from == limitsForm::comboMaxLinks->lineEdit()) { // int, range: space, 0..INT_MAX, as the engine's maxlink
         int tmp = t.toInt(&valGood);
 
         if (valGood == true) {
-            if (!(tmp >= 0 && tmp <= 5000000)) {
+            if (!(tmp >= 0)) {
                 qDebug() << "wrong" << from << tmp;
                 valGood = false;
             }

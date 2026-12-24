@@ -444,6 +444,14 @@ static void testKeys(cOptions &o)
     expectInt(o, "WordIndex", 1); // not an HTTraQt file
     load(o, "ProxyPort=abc\n");
     expectInt(o, "Port", 21);
+    load(o, "MaxConn=0.5\n");
+    expect(cOptions::prOptions["MaxConn"].toDouble() == 0.5, "MaxConn=0.5 loads", cOptions::prOptions["MaxConn"].toString());
+    expectArg(o, "MaxConn=0.5", "-%c0.5 ");
+    expect(o.liveOptionArgs().contains("-%c0.5"), "MaxConn=0.5 live", o.liveOptionArgs().join(' '));
+    expect(save(o).contains("\nMaxConn=0.5\n"), "MaxConn=0.5 saved", "");
+    load(o, "MaxConn=2\n");
+    expectArg(o, "MaxConn=2", "-%c2 ");
+    expect(save(o).contains("\nMaxConn=2\n"), "MaxConn=2 saved", "");
     o.initOptions();
     expectInt(o, "CheckType", 1);
     expectInt(o, "NoQueryStrings", 0);

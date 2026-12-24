@@ -421,6 +421,36 @@ static void mirrorEndsUnderWarning(HTTraQt *app)
 }
 
 
+// Do the limit and proxy port fields take the values WinHTTrack takes, and keep a bad port from the engine?
+static void limitAndPortFields(HTTraQt *app)
+{
+    app->initOptions();
+    OptionsDialog d(app);
+    QComboBox *conn = d.findChild<QComboBox *>("comboMaxConn");
+    QComboBox *links = d.findChild<QComboBox *>("comboMaxLinks");
+    QLineEdit *port = d.findChild<QLineEdit *>("editPort");
+    d.findChild<QLineEdit *>("editProxy")->setText("proxy.lan");
+    type(conn->lineEdit(), "0.5");
+    Q_EMIT conn->lineEdit()->editingFinished();
+    type(links->lineEdit(), "6000000");
+    Q_EMIT links->lineEdit()->editingFinished();
+    expect(links->findText("6000000") >= 0, "6000000 links are taken", links->currentText());
+    type(port, "8a0");
+    expect(port->text() == "80", "the port takes digits only", port->text());
+    d.findChild<QPushButton *>("buttonOk")->click();
+    expect(cOptions::prOptions["MaxConn"].toDouble() == 0.5, "0.5 connections per second", cOptions::prOptions["MaxConn"].toString());
+    expect(cOptions::prOptions["MaxLinks"].toInt() == 6000000, "6000000 links", cOptions::prOptions["MaxLinks"].toString());
+    cOptions::prOptions["CurrentUrl"] = QString("http://example.com/");
+    QStringList args = app->engineArguments(0);
+    expect(args.contains("-%c0.5") && args.contains("-#L6000000") && args.contains("proxy.lan:80"), "the engine gets them", args.join(' '));
+
+    OptionsDialog again(app);
+    again.findChild<QLineEdit *>("editPort")->setText("99999"); // as a loaded profile or the system proxy can
+    again.findChild<QPushButton *>("buttonOk")->click();
+    args = app->engineArguments(0);
+    expect(!args.join(' ').contains("99999"), "an out-of-range port stays out of the engine arguments", args.join(' '));
+}
+
 int main(int argc, char *argv[])
 {
     QStandardPaths::setTestModeEnabled(true); // a run outside ctest must not touch the real settings
@@ -503,6 +533,7 @@ int main(int argc, char *argv[])
     mirrorEndsUnderWarning(app);
 
     systemProxyOffer(app);
+    limitAndPortFields(app);
 
     // Never delete app: its destructor asks "really quit?" in a modal box.
     std::printf("%s\n", failures == 0 ? "PASS" : "FAILED");
