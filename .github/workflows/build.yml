@@ -37,7 +37,7 @@ jobs:
           sudo apt-get install -y --no-install-recommends \
             build-essential autoconf automake libtool autoconf-archive \
             zlib1g-dev libssl-dev libbrotli-dev libzstd-dev \
-            cmake pkg-config qt6-base-dev
+            cmake pkg-config qt6-base-dev dbus-daemon
           if [ "${{ matrix.login-browser }}" = ON ]; then
             sudo apt-get install -y --no-install-recommends qt6-webengine-dev
           fi
@@ -64,6 +64,7 @@ jobs:
           grep -qF "httrack header directory found: $INST/include/httrack/" "$RUNNER_TEMP/cmake.log"
           # A missing WebEngine must not pass as an ON build.
           grep -qF "${{ matrix.login-line }}" "$RUNNER_TEMP/cmake.log" || { echo "::error::expected '${{ matrix.login-line }}'"; exit 1; }
+          if grep -qF "dbus-run-session not found" "$RUNNER_TEMP/cmake.log"; then echo "::error::the keepawake fake tests are off"; exit 1; fi
 
       - name: Check the compile flags of each build type
         run: |

@@ -4,6 +4,7 @@
 #include <cstdio>
 #include <QAction>
 #include <QApplication>
+#include <QStandardPaths>
 #include <QCheckBox>
 #include <QComboBox>
 #include <QDesktopServices>
@@ -338,6 +339,20 @@ static void winprofileFirst(HTTraQt *app)
     app->currentProject = "";
 }
 
+// Does each MIME column offer what it saves: extensions under File types, types under MIME identity?
+static void mimePresets(HTTraQt *app)
+{
+    app->initOptions();
+    OptionsDialog d(app);
+
+    for (int row = 1; row <= 8; row++) {
+        QComboBox *ext = d.findChild<QComboBox *>(QString("ident%1").arg(row, 2, 10, QChar('0')));
+        QComboBox *mime = d.findChild<QComboBox *>(QString("mime%1").arg(row, 2, 10, QChar('0')));
+        expect(ext->findText("php") >= 0 && ext->findText("text/html") < 0, "File types offers extensions", QString::number(row));
+        expect(mime->findText("text/html") >= 0 && mime->findText("php") < 0, "MIME identity offers types", QString::number(row));
+    }
+}
+
 // Does the Proxy page offer the system proxy, and fill nothing until it is picked?
 static void systemProxyOffer(HTTraQt *app)
 {
@@ -422,6 +437,7 @@ static void mirrorEndsUnderWarning(HTTraQt *app)
 
 int main(int argc, char *argv[])
 {
+    QStandardPaths::setTestModeEnabled(true); // a run outside ctest must not touch the real settings
     QApplication qapp(argc, argv);
     HTTraQt *app = new HTTraQt(0, Qt::Window);
 
@@ -501,6 +517,7 @@ int main(int argc, char *argv[])
     mirrorEndsUnderWarning(app);
 
     systemProxyOffer(app);
+    mimePresets(app);
 
     // Never delete app: its destructor asks "really quit?" in a modal box.
     std::printf("%s\n", failures == 0 ? "PASS" : "FAILED");
