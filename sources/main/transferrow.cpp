@@ -53,7 +53,6 @@ void fillStatsRow(t_StatsBuffer &row, const char *url_adr, const char *url_fil, 
     }
 }
 
-#ifdef HTTRACK_VERSION_NUMBER
 
 QString transferStatus(const hts_transfer &t)
 {
@@ -116,7 +115,6 @@ std::vector<const hts_transfer *> transferDisplayOrder(const hts_transfer *rows,
     return order;
 }
 
-#endif
 
 QString transferDetailsText(const TransferDetails &d)
 {
@@ -151,11 +149,9 @@ QString transferDetailsText(const TransferDetails &d)
 
 QString transferKey(const t_StatsBuffer &row)
 {
-    // httrack 3.52.0 has no transfer id, and its rows keep url_sav.
-    return row.id != 0 ? QString::number(row.id) : row.url_sav;
+    return row.id != 0 ? QString::number(row.id) : QString();
 }
 
-#ifdef HTTRACK_VERSION_NUMBER
 TransferDetails transferDetails(const hts_transfer &t)
 {
     TransferDetails d;
@@ -179,4 +175,3 @@ TransferDetails transferDetails(const hts_transfer &t)
     d.localFile = t.is_file != HTS_FALSE;
     return d;
 }
-#endif
