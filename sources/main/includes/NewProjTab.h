@@ -40,6 +40,8 @@ class NewProjTab : public QWidget, public Ui::NewProjTab, public cTranslator
         void selectProj(const QString &name);
         /// Lists project @p name in the current base folder, even with no settings yet, and selects it.
         void showProject(const QString &name);
+        /// Empties the name and category, as in a window just opened.
+        void clearEntry();
         /*$PUBLIC_FUNCTIONS$*/
 
     protected:

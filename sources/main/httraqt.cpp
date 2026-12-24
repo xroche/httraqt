@@ -946,7 +946,9 @@ void HTTraQt::createActions()
     langPrefAct->setStatusTip(translate(_LANGPREF));
     //     connect(langPrefAct, SIGNAL(triggered()), this, SLOT(langPreference()));
 
-    modifyOptAct->setShortcut(QKeySequence(Qt::CTRL | Qt::Key_M));
+#ifndef Q_OS_MACOS
+    modifyOptAct->setShortcut(QKeySequence(Qt::CTRL | Qt::Key_M)); // Cmd+M is Minimize on macOS
+#endif
     modifyOptAct->setStatusTip(translate(_MODIFYOPT));
     connect(modifyOptAct, SIGNAL(triggered()), this, SLOT(modifyOptions()));
 
@@ -1070,8 +1072,9 @@ void HTTraQt::restoreWindow()
 
 void HTTraQt::newProject()
 {
-    // As in WinHTTrack, a window with no project yet is reused.
-    if (currentTab < 2) {
+    // As in WinHTTrack, a window where no project name was chosen yet is reused.
+    if (!projectChosen) {
+        static_cast<NewProjTab*>(widgets[1])->clearEntry();
         activatePage(0);
         return;
     }
@@ -1651,6 +1654,7 @@ void HTTraQt::activatePage(int pageNum)
             }
 
             currentTab = 2;
+            projectChosen = true;
 
             //actions
             browseAct->setEnabled(false);

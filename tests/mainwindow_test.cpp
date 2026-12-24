@@ -15,6 +15,7 @@
 #include <QLineEdit>
 #include <QMessageBox>
 #include <QStandardPaths>
+#include <QTextEdit>
 #include <QTimer>
 #include <QToolBar>
 #include "httraqt.h"
@@ -22,10 +23,10 @@
 
 namespace
 {
-enum Page { Start, NewProject, Options }; // order of HTTraQt::widgets
+enum Page { Start, NewProject, Options, Confirm }; // order of HTTraQt::widgets
 enum Step {
     NewOnStart, CheckNewOnStart, ToNewProject, NewOnNewProject, BackToNewProject, CloseOnNewProject, AnswerNo,
-    ToOptions, NewOnOptions, CloseOnOptions
+    ToOptions, ToConfirm, CloseOnConfirm, BackToOptions, BackToProject, NewAfterProject, ToOptionsAgain, CloseOnOptions
 };
 
 HTTraQt *app;
@@ -56,6 +57,36 @@ void clickNext()
     QTimer::singleShot(0, app->buttonsWidget->nextButton, &QAbstractButton::click);
 }
 
+void clickBack()
+{
+    QTimer::singleShot(0, app->buttonsWidget->backButton, &QAbstractButton::click);
+}
+
+QComboBox *projectBox(const char *name)
+{
+    return app->widgets[NewProject]->findChild<QComboBox *>(name);
+}
+
+/// Closes the window and answers No to the question, which must come.
+bool closeAndRefuse(bool closed, const char *why)
+{
+    if (!closed) {
+        QTimer::singleShot(0, app, &QWidget::close);
+        return false;
+    }
+
+    if (QMessageBox *q = question()) {
+        q->button(QMessageBox::No)->click();
+        return true;
+    }
+
+    if (sinceStep.elapsed() >= 3000) {
+        fail(why);
+    }
+
+    return false;
+}
+
 void tick(const QString &base)
 {
     if (sinceStep.elapsed() > 30000) {
@@ -82,6 +113,8 @@ void tick(const QString &base)
 
     case ToNewProject:
         if (app->currentTab == NewProject) {
+            projectBox("comboProjName")->setEditText("halftyped");
+            projectBox("comboProjCat")->setEditText("halfcat");
             app->newProjAct->trigger();
             next();
         }
@@ -99,18 +132,19 @@ void tick(const QString &base)
 
     case BackToNewProject:
         if (app->currentTab == NewProject) {
-            QTimer::singleShot(0, app, &QWidget::close);
+            if (projectBox("comboProjName")->currentText() == "halftyped" || projectBox("comboProjCat")->currentText() == "halfcat") {
+                fail("New kept the half-typed project");
+            }
+
+            closeAndRefuse(false, "");
             next();
         }
 
         break;
 
     case CloseOnNewProject:
-        if (QMessageBox *q = question()) {
-            q->button(QMessageBox::No)->click();
+        if (closeAndRefuse(true, "Quit on the project page did not ask")) {
             next();
-        } else if (sinceStep.elapsed() >= 3000) {
-            fail("Quit in the middle of the wizard did not ask");
         }
 
         break;
@@ -121,25 +155,75 @@ void tick(const QString &base)
         }
 
         app->widgets[NewProject]->findChild<QLineEdit *>("editBasePath")->setText(base);
-        app->widgets[NewProject]->findChild<QComboBox *>("comboProjName")->setEditText("mainwindow");
+        projectBox("comboProjName")->setEditText("mainwindow");
         clickNext();
         next();
         break;
 
     case ToOptions:
         if (app->currentTab == Options) {
+            app->currentWorkDir = base; // page 2 of a new project reloads the stored base folder
+            app->widgets[Options]->findChild<QTextEdit *>("textEdit")->setText("http://127.0.0.1:1/");
+            clickNext();
+            next();
+        }
+
+        break;
+
+    case ToConfirm:
+        if (app->currentTab == Confirm) {
+            closeAndRefuse(false, "");
+            next();
+        }
+
+        break;
+
+    case CloseOnConfirm:
+        if (closeAndRefuse(true, "Quit on the confirm page did not ask")) {
+            clickBack();
+            next();
+        }
+
+        break;
+
+    case BackToOptions:
+        if (app->currentTab == Options) {
+            clickBack();
+            next();
+        }
+
+        break;
+
+    case BackToProject:
+        if (app->currentTab == NewProject) {
+            if (QFile::exists(spawned)) {
+                fail("a second program started too early");
+            }
+
             app->newProjAct->trigger();
             next();
         }
 
         break;
 
-    case NewOnOptions:
+    case NewAfterProject:
         if (QFile::exists(spawned)) {
-            QTimer::singleShot(0, app, &QWidget::close);
+            if (app->currentTab != NewProject) {
+                fail("New after a project was chosen left the page");
+            }
+
+            clickNext();
             next();
         } else if (sinceStep.elapsed() >= 10000) {
-            fail("New with a project open did not start a second program");
+            fail("New after a project was chosen did not start a second program");
+        }
+
+        break;
+
+    case ToOptionsAgain:
+        if (app->currentTab == Options) {
+            QTimer::singleShot(0, app, &QWidget::close);
+            next();
         }
 
         break;
@@ -158,9 +242,15 @@ void tick(const QString &base)
 
 void checkWindow()
 {
+#ifdef Q_OS_MACOS
+    if (!app->modifyOptAct->shortcut().isEmpty()) {
+        fail("Modify options takes Cmd+M from Minimize");
+    }
+#else
     if (app->modifyOptAct->shortcut() != QKeySequence(Qt::CTRL | Qt::Key_M)) {
         fail("Modify options has no Ctrl+M");
     }
+#endif
 
     if (app->loadDefOptAct->shortcut() != QKeySequence(Qt::CTRL | Qt::Key_L)) {
         fail("Load default options has no Ctrl+L");
