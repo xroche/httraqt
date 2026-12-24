@@ -28,6 +28,7 @@
 #include "httraqt.h"
 #include "OptionsDialog.h"
 #include "NewProjTab.h"
+#include "OptionsTab.h"
 #include "projectfiles.h"
 #include "systemproxy.h"
 
@@ -56,6 +57,12 @@ static void roundTrip(HTTraQt *app, const QString &name, const QString &agent)
     expect(cOptions::prOptions["BrowserID"].toString() == agent, what, "BrowserID " + cOptions::prOptions["BrowserID"].toString());
 }
 
+#if QT_VERSION >= QT_VERSION_CHECK(6, 12, 0)
+static const QPointF dragAt(1, 1); // Newer Qt deprecates the QPoint constructor.
+#else
+static const QPoint dragAt(1, 1);
+#endif
+
 // Does a project dropped on the project page fill its base path and name?
 static void dropOnProjectPage(HTTraQt *app)
 {
@@ -64,12 +71,7 @@ static void dropOnProjectPage(HTTraQt *app)
     NewProjTab *tab = app->findChild<NewProjTab *>();
     QMimeData mime;
     mime.setUrls({QUrl::fromLocalFile(base.path() + "/dropped")});
-#if QT_VERSION >= QT_VERSION_CHECK(6, 12, 0)
-    const QPointF at(1, 1); // Newer Qt deprecates the QPoint constructor.
-#else
-    const QPoint at(1, 1);
-#endif
-    QDragEnterEvent enter(at, Qt::CopyAction, &mime, Qt::LeftButton, Qt::NoModifier);
+    QDragEnterEvent enter(dragAt, Qt::CopyAction, &mime, Qt::LeftButton, Qt::NoModifier);
     QCoreApplication::sendEvent(tab, &enter);
     QDropEvent drop(QPointF(1, 1), Qt::CopyAction, &mime, Qt::LeftButton, Qt::NoModifier);
     QCoreApplication::sendEvent(tab, &drop);
@@ -77,6 +79,39 @@ static void dropOnProjectPage(HTTraQt *app)
     const QString path = tab->findChild<QLineEdit *>("editBasePath")->text();
     const QString name = tab->findChild<QComboBox *>("comboProjName")->currentText();
     expect(enter.isAccepted() && drop.isAccepted() && path == base.path() && name == "dropped", "dropped project", path + " " + name);
+}
+
+// Does a drop on a label of the URL page add the URLs, as one on the URL box does?
+static void dropOnUrlPage(HTTraQt *app)
+{
+    OptionsTab *tab = static_cast<OptionsTab *>(app->widgets[2]);
+    tab->textEdit->setPlainText("http://kept.test/");
+    QWidget *target = tab->label02;
+
+    while (target != nullptr && !target->acceptDrops()) { // as the window picks the drop target
+        target = target->parentWidget();
+    }
+
+    const QList<QMimeData *> drops = {new QMimeData, new QMimeData};
+    drops[0]->setUrls({QUrl("http://link.test/")});
+    drops[1]->setText("http://text.test/");
+
+    for (QMimeData *mime : drops) {
+        QDragEnterEvent enter(dragAt, Qt::CopyAction, mime, Qt::LeftButton, Qt::NoModifier);
+        QDropEvent drop(QPointF(1, 1), Qt::CopyAction, mime, Qt::LeftButton, Qt::NoModifier);
+
+        if (target == tab) {
+            QCoreApplication::sendEvent(target, &enter);
+            QCoreApplication::sendEvent(target, &drop);
+        }
+
+        expect(enter.isAccepted() && drop.isAccepted(), "a drop on the URL page is taken", mime->text());
+        delete mime;
+    }
+
+    const QString text = tab->textEdit->toPlainText();
+    expect(text == "http://kept.test/\nhttp://link.test/\nhttp://text.test/\n", "dropped URLs are added", text);
+    tab->textEdit->clear();
 }
 
 // Does a project named on the command line open at the options page, and is its .whtt saved beside it?
@@ -262,6 +297,47 @@ static void projectCategory(HTTraQt *app)
     app->activatePage(0); // the start page
 }
 
+// Does each typed name show that project's URL and category, or the new project label?
+static void projectNameInfo(HTTraQt *app)
+{
+    QTemporaryDir base;
+    writeProjects(app, base.path(), {{"a", "News"}, {"b", "Sport"}});
+    app->currentProject = "a";
+    app->initOptions();
+    app->SetProfile("Category", QString("News"));
+    app->SetProfile("CurrentUrl", QString("http://a.test/"));
+    app->writeSettings(false);
+    app->currentProject = "";
+    app->activatePage(1); // the project page
+    NewProjTab *tab = static_cast<NewProjTab *>(app->widgets[1]);
+    tab->editBasePath->setText(base.path());
+    tab->selectProj("b");
+
+    QLineEdit *name = tab->comboProjName->lineEdit();
+    const QString projName = cTranslator::translate(_PROJNAME);
+    type(name, "a");
+    expect(tab->label03->text() == "http://a.test/" && tab->comboProjCat->currentText() == "News" && tab->label01->text() == projName,
+           "a typed project name shows its URL and category", tab->label03->text());
+    QString url;
+    app->GetProfile("CurrentUrl", url);
+    expect(app->currentProject == "b" && url.isEmpty(), "typing does not load the project's options", app->currentProject + " " + url);
+
+    type(name, "new");
+    expect(tab->label03->text() == cTranslator::translate(_NEWPROJECT) && tab->label01->text() == cTranslator::translate(_NEWPROJNAME),
+           "a typed new name shows the new project label", tab->label03->text());
+    type(name, "a.");
+    expect(tab->label03->text() == "http://a.test/" && tab->label01->text() == projName, "\"a.\" shows project a, which Next opens",
+           tab->label03->text());
+
+    name->selectAll();
+    QKeyEvent erase(QEvent::KeyPress, Qt::Key_Backspace, Qt::NoModifier);
+    QCoreApplication::sendEvent(name, &erase);
+    expect(name->text().isEmpty() && tab->label03->text() == cTranslator::translate(_TYPENEWPROJ) && tab->label01->text() == projName,
+           "an emptied name asks for one", tab->label03->text());
+
+    app->activatePage(0); // the start page
+}
+
 // Does a typed project name stay one folder inside the base path?
 static void projectNameCleaned(HTTraQt *app)
 {
@@ -421,6 +497,50 @@ static void mirrorEndsUnderWarning(HTTraQt *app)
 }
 
 
+// Do the MIME rows offer WinHTTrack's presets in the right column, take typed text, and save it under the right key?
+static void mimePresets(HTTraQt *app)
+{
+    const QStringList extensions = {"", "php", "cgi", "asp", "php3", "php4", "php2", "jsp", "pl", "cfm", "php,php3,asp", "asp,exe", "pl,cgi", "php3,php,php4,php2,cgi,asp,jsp,pl,cfm"};
+    const QStringList mimeTypes = {"", "text/html", "text/text", "image/gif", "image/jpeg", "image/png", "application/x-zip", "application/x-tar.gz", "application/x-rar", "application/x-mp3", "application/x-mov", "application/octet-stream"};
+    const auto items = [](QComboBox *box) {
+        QStringList list;
+        for (int i = 0; box && i < box->count(); i++) {
+            list << box->itemText(i);
+        }
+        return list;
+    };
+
+    app->initOptions();
+    cOptions::prOptions["MIMEDefsExt2"] = "php";
+    cOptions::prOptions["MIMEDefsMime2"] = "image/png";
+    OptionsDialog d(app);
+    d.show();
+    d.activateWindow();
+    QApplication::processEvents();
+    for (int i = 1; i <= 8; i++) {
+        QComboBox *ext = d.findChild<QComboBox *>(QString("ident0%1").arg(i));
+        QComboBox *mime = d.findChild<QComboBox *>(QString("mime0%1").arg(i));
+        const QString row = QString("MIME row %1").arg(i);
+        expect(items(ext) == extensions, row + " file types", items(ext).join(" "));
+        expect(items(mime) == mimeTypes, row + " MIME types", items(mime).join(" "));
+        expect(ext && ext->isEditable() && mime && mime->isEditable(), row + " takes typed text");
+    }
+
+    QComboBox *ext3 = d.findChild<QComboBox *>("ident03");
+    QComboBox *mime3 = d.findChild<QComboBox *>("mime03");
+    if (ext3 && mime3 && ext3->lineEdit() && mime3->lineEdit()) {
+        ext3->setFocus();
+        type(ext3->lineEdit(), "js");
+        mime3->setFocus();
+        type(mime3->lineEdit(), "image/g");
+    }
+    d.getFromGUI();
+    expect(cOptions::prOptions["MIMEDefsExt3"].toString() == "js", "typed file type is not completed", cOptions::prOptions["MIMEDefsExt3"].toString());
+    expect(cOptions::prOptions["MIMEDefsMime3"].toString() == "image/g", "typed MIME type is not completed", cOptions::prOptions["MIMEDefsMime3"].toString());
+    expect(cOptions::prOptions["MIMEDefsExt2"].toString() == "php" && cOptions::prOptions["MIMEDefsMime2"].toString() == "image/png", "saved row keeps its columns");
+    expect(cOptions::prOptions["MIMEDefsExt1"].toString().isEmpty() && cOptions::prOptions["MIMEDefsMime1"].toString().isEmpty(), "empty row stays empty");
+}
+
 int main(int argc, char *argv[])
 {
     QStandardPaths::setTestModeEnabled(true); // a run outside ctest must not touch the real settings
@@ -483,10 +603,12 @@ int main(int argc, char *argv[])
     treeDoubleClick(app);
     browseProject(app);
     projectCategory(app);
+    projectNameInfo(app);
     projectNameCleaned(app);
     chosenCategory(app);
     winprofileFirst(app);
     dropOnProjectPage(app);
+    dropOnUrlPage(app);
     openFromPath(app);
 
     {
@@ -503,6 +625,7 @@ int main(int argc, char *argv[])
     mirrorEndsUnderWarning(app);
 
     systemProxyOffer(app);
+    mimePresets(app);
 
     // Never delete app: its destructor asks "really quit?" in a modal box.
     std::printf("%s\n", failures == 0 ? "PASS" : "FAILED");

@@ -5,6 +5,7 @@
 #include <QDir>
 #include <QFile>
 #include <QTemporaryDir>
+#include "catalogs.h"
 #include "httraqt.h"
 
 int MessageBox::exec(void *, const QString &, const QString &, int)
@@ -35,8 +36,26 @@ static void expectOutOfRangeEmpty(const char *branch)
     }
 }
 
-int main()
+// The English text of each new tooltip must be an engine catalog key, or it stays untranslated.
+static void expectTooltipsInCatalog(const QString &langDir)
 {
+    const QHash<QString, QString> pairs = readEnginePairs(langDir + "/English.txt");
+
+    for (int id = _SCHEDULE_TIP; id <= _CLOSE_LOG_TIP; id++) {
+        if (!pairs.contains(cTranslator::engText[id])) {
+            std::printf("FAIL: tooltip %d is not in the engine catalog: %s\n", id, qPrintable(cTranslator::engText[id]));
+            failures++;
+        }
+    }
+}
+
+int main(int argc, char **argv)
+{
+    if (argc > 1) {
+        expectTooltipsInCatalog(QString::fromLocal8Bit(argv[1]));
+        return failures != 0;
+    }
+
     if (cTranslator::translate(_PROG_NAME) != "HTTraQt" || cTranslator::translate(_BROWS_NAME) != "Browser name") {
         std::printf("FAIL: translate(_PROG_NAME) or translate(_BROWS_NAME) is wrong\n");
         failures++;
@@ -46,7 +65,8 @@ int main()
 
     // a merge that orders new ids differently in translator.h and engText still compiles
     expect(cTranslator::translate(_RULES_DROPPED).startsWith("HTTrack ignores")
-           && cTranslator::translate(_START_ANYWAY) == "Start the mirror anyway?", "the newest ids keep their text");
+           && cTranslator::translate(_START_ANYWAY) == "Start the mirror anyway?"
+           && cTranslator::translate(_NOINDEXFILE) == "No 'index.html' file in %s!", "the newest ids keep their text");
 
     QTemporaryDir dir;
     auto write = [&dir](const char *name, const QByteArray &body) {
