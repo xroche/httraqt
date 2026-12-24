@@ -4,28 +4,14 @@
 // During a mirror the progress page refreshes every 100 ms, as WinHTTrack does,
 // and a refresh that changes nothing repaints nothing.
 
-#include <cstdio>
-#include <cstdlib>
-#include <QAbstractButton>
-#include <QApplication>
-#include <QComboBox>
-#include <QDir>
-#include <QElapsedTimer>
-#include <QLineEdit>
-#include <QStandardPaths>
-#include <QTcpServer>
-#include <QTcpSocket>
 #include <QTemporaryDir>
-#include <QTextEdit>
-#include <QTimer>
-#include "httraqt.h"
-#include "buttonPanel.h"
+#include "wizardtest.h"
 #include "ProgressTab.h"
+
+using namespace wizard;
 
 namespace
 {
-enum Page { Start, NewProject, Options, Confirm, Progress, Final }; // order of HTTraQt::widgets
-
 int failures = 0;
 
 void expect(bool ok, const char *what)
@@ -52,7 +38,6 @@ protected:
     }
 };
 
-// Waits in the event loop for @p ms milliseconds.
 void wait(int ms)
 {
     QElapsedTimer t;
@@ -62,6 +47,30 @@ void wait(int ms)
         QCoreApplication::processEvents(QEventLoop::AllEvents, 10);
     }
 }
+
+// Counts the paints of a refresh with unchanged statistics while @p progress shows @p tab.
+int paintsOfIdleRefresh(ProgressTab *progress, QWidget *tab)
+{
+    progress->tabWidget->setCurrentWidget(tab);
+    wait(100);
+    PaintCounter counter;
+    const QList<QWidget *> children = progress->findChildren<QWidget *>();
+
+    for (QWidget *w : children) {
+        w->installEventFilter(&counter);
+    }
+
+    app->mutex.lock();
+    progress->inProcessRefresh();
+    app->mutex.unlock();
+    wait(100);
+
+    for (QWidget *w : children) {
+        w->removeEventFilter(&counter);
+    }
+
+    return counter.paints;
+}
 }
 
 int main(int argc, char **argv)
@@ -69,9 +78,9 @@ int main(int argc, char **argv)
     QStandardPaths::setTestModeEnabled(true); // a run outside ctest must not touch the real settings
     QApplication qapp(argc, argv);
     QTemporaryDir tmp;
-    HTTraQt app(0, Qt::Window);
-    app.show();
-    ProgressTab *progress = static_cast<ProgressTab *>(app.widgets[Progress]);
+    app = new HTTraQt(0, Qt::Window);
+    app->show();
+    ProgressTab *progress = static_cast<ProgressTab *>(app->widgets[Progress]);
 
     // The server holds the request until the checks are done, then answers 404 so the mirror ends.
     bool release = false;
@@ -94,83 +103,53 @@ int main(int argc, char **argv)
     };
 
     int ticks = 0;
-    QObject::connect(app.timerProgressUpdate, &QTimer::timeout, [&ticks] { ticks++; });
+    QObject::connect(app->timerProgressUpdate, &QTimer::timeout, [&ticks] { ticks++; });
 
-    int step = 0;
-    QElapsedTimer elapsed;
-    elapsed.start();
+    const QString url = QString("http://127.0.0.1:%1/").arg(server.serverPort());
+    sinceStep.start();
     QTimer driver;
     QObject::connect(&driver, &QTimer::timeout, [&] {
-        if (elapsed.elapsed() > 60000) {
-            std::printf("FAIL: the mirror did not reach the end page (step %d)\n", step);
-            std::_Exit(1);
-        }
+        fillWizard(url, tmp.path(), "progresstimer", [](Page) {});
 
         if (release) {
             answer();
         }
 
-        if (step == 0) {
-            QTimer::singleShot(0, app.buttonsWidget->nextButton, &QAbstractButton::click);
-            step++;
-        } else if (step == 1 && app.currentTab == NewProject) {
-            app.widgets[NewProject]->findChild<QLineEdit *>("editBasePath")->setText(tmp.path());
-            app.widgets[NewProject]->findChild<QComboBox *>("comboProjName")->setEditText("progresstimer");
-            QTimer::singleShot(0, app.buttonsWidget->nextButton, &QAbstractButton::click);
-            step++;
-        } else if (step == 2 && app.currentTab == Options) {
-            app.currentWorkDir = tmp.path();
-            app.widgets[Options]->findChild<QTextEdit *>("textEdit")->setText(
-                QString("http://127.0.0.1:%1/").arg(server.serverPort()));
-            QTimer::singleShot(0, app.buttonsWidget->nextButton, &QAbstractButton::click);
-            step++;
-        } else if (step == 3 && app.currentTab == Confirm) {
-            QTimer::singleShot(0, app.buttonsWidget->nextButton, &QAbstractButton::click);
-            step++;
-        } else if (step == 4 && app.currentTab == Progress && !held.isEmpty()) {
-            step++;
+        if (step == MirrorStarted && app->currentTab == Progress && !held.isEmpty()) {
+            next();
             driver.stop();
 
             ticks = 0;
-            wait(1000);
-            expect(ticks >= 5, "the progress page refreshes several times a second");
-            expect(ticks <= 15, "the progress page refreshes no faster than every 100 ms");
+            wait(2000);
+            expect(ticks >= 8, "the progress page refreshes several times a second");
+            expect(ticks <= 25, "the progress page refreshes no faster than every 100 ms");
 
-            // A refresh with the same statistics must not repaint the page.
-            app.timerProgressUpdate->stop();
-            wait(100);
-            PaintCounter counter;
-            const QList<QWidget *> children = progress->findChildren<QWidget *>();
+            app->timerProgressUpdate->stop();
 
-            for (QWidget *w : children) {
-                w->installEventFilter(&counter);
+            for (int i = 0; i < progress->tabWidget->count(); i++) {
+                if (paintsOfIdleRefresh(progress, progress->tabWidget->widget(i)) != 0) {
+                    std::printf("FAIL: an idle refresh repaints the \"%s\" tab\n",
+                                qPrintable(progress->tabWidget->tabText(i)));
+                    failures++;
+                }
             }
 
-            app.mutex.lock();
-            progress->inProcessRefresh();
-            app.mutex.unlock();
-            wait(100);
-            expect(counter.paints == 0, "a refresh that changes nothing repaints nothing");
-
-            for (QWidget *w : children) {
-                w->removeEventFilter(&counter);
-            }
-
-            app.timerProgressUpdate->start();
+            app->timerProgressUpdate->start();
             release = true;
             driver.start(50);
-        } else if (step == 5 && app.currentTab == Final) {
+        } else if (step > MirrorStarted && app->currentTab == Final) {
             qApp->exit();
         }
     });
     driver.start(50);
     qApp->exec();
 
-    expect(step == 5, "the test reached the progress page with a request in flight");
+    expect(step > MirrorStarted, "the test reached the progress page with a request in flight");
 
     if (failures == 0) {
         std::printf("progresstimer: all checks passed\n");
     }
 
-    return failures != 0;
+    std::fflush(nullptr);
+    std::_Exit(failures != 0); // the main window is not torn down
 }

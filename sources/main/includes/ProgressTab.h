@@ -58,6 +58,9 @@ class ProgressTab: public QWidget, public Ui::ProgressTab, public cTranslator
         void resizeEvent(QResizeEvent *event);
 
     private:
+        /// Sets the tray icon tooltip to @p text unless it already shows it.
+        void setTrayToolTip(const QString &text);
+
         HTTraQt* parent;
         QVector<QPushButton*> cancelButtons;
 

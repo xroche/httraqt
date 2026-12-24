@@ -311,8 +311,6 @@ class HTTraQt: public QMainWindow, public Ui::MainWindow, public cTranslator, pu
     public:
         QPixmap *mainpix;
         QPixmap *mainicon;
-        // WinHTTrack refreshes its progress page every 100 ms.
-        static constexpr int progressRefreshMs = 100;
         QTimer *timerProgressUpdate;
         QTimer *timerDirRefresh;
         QWidget *widgets[6];

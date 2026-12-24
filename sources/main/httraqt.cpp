@@ -512,7 +512,7 @@ void HTTraQt::launch()
     progress->clearLog();
     installEngineLogHooks(global_opt, &engineLog);
 
-    timerProgressUpdate->start(progressRefreshMs);
+    timerProgressUpdate->start(100); // WinHTTrack's refresh rate
 
     timerDirRefresh->start(10000); // ones per 10 seconds
 

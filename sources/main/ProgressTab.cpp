@@ -261,6 +261,15 @@ void ProgressTab::moveLogPages(QTabWidget *from, QTabWidget *to)
 }
 
 
+void ProgressTab::setTrayToolTip(const QString &text)
+{
+    // The tray may send each change over D-Bus, and the page refreshes ten times a second.
+    if (parent->trayIcon->toolTip() != text) {
+        parent->trayIcon->setToolTip(text);
+    }
+}
+
+
 // Refresh
 void ProgressTab::update()
 {
@@ -580,7 +589,7 @@ void ProgressTab::inProcessRefresh()
 
         if (isIconic == true /*&& ( !this_CSplitterFrame->iconifie )*/) {    // minimise mais pas en icone
             info = QString::asprintf("[%d s]", parent->SInfo.stat_time);
-            parent->trayIcon->setToolTip(info);
+            setTrayToolTip(info);
         } else {
             info =  translate(_MIRRWAIT);
             info.replace("%d", QString::number(parent->SInfo.stat_time));
@@ -589,7 +598,7 @@ void ProgressTab::inProcessRefresh()
     } else {
         if (isIconic == true ) {    // iconmodus
             info = QString("[" +  lnk + "]");
-            parent->trayIcon->setToolTip(info);
+            setTrayToolTip(info);
         } else {
             QString byteb;
 
