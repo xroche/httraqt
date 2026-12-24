@@ -49,7 +49,6 @@ QString EngineLog::format(const Line &line)
     return QString::fromLatin1(name) + ": " + line.text;
 }
 
-#ifdef HTTRACK_VERSION_NUMBER
 // The engine masks secrets in log lines, but not in the path and reason it gives this hook.
 static std::string hidden(httrackp *opt, const char *s)
 {
@@ -77,4 +76,3 @@ void installEngineLogHooks(httrackp *opt, EngineLog *log)
     CHAIN_FUNCTION(opt, log, onLog, log);
     CHAIN_FUNCTION(opt, linkfailed, onLinkFailed, log);
 }
-#endif

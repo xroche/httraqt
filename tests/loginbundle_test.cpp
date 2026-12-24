@@ -14,9 +14,7 @@
 #include "loginbundle.h"
 #include "testperms.h"
 
-#ifdef HTTRAQT_HAVE_BUNDLES
 #include <httrack-library.h>
-#endif
 
 static int failures = 0;
 
@@ -217,7 +215,6 @@ static void testHeldFor()
     expect(!loginsHeldFor("", ""), "nothing matches nothing");
 }
 
-#ifdef HTTRAQT_HAVE_BUNDLES
 static void testEngine()
 {
     hts_init();
@@ -282,9 +279,7 @@ static void testEngine()
     expect(QFileInfo(elsewhere).permissions() == shared, "the linked folder keeps its mode");
 #endif
 }
-#endif
 
-#ifdef HTTRAQT_HAVE_BUNDLES
 static QStringList names(const QList<LoginBundle> &logins)
 {
     QStringList n;
@@ -363,9 +358,7 @@ static void testInUse()
     QList<LoginBundle> none;
     expect(takeLoginsInUse(none, "-O", "", &error).isEmpty() && error.isEmpty(), "no held login never meets a refusal");
 }
-#endif
 
-#ifdef HTTRAQT_HAVE_RELOGIN
 static QByteArray bundleText(const QString &file)
 {
     QFile f(file);
@@ -438,7 +431,6 @@ static void testRewrite()
     r = loginRewriteBundle(local, "", dir, "localhost");
     expect(r.ok && !r.note.isEmpty(), "the engine's note is passed on");
 }
-#endif
 
 int main()
 {
@@ -449,13 +441,9 @@ int main()
     testUpsert();
     testBundleDir();
     testHeldFor();
-#ifdef HTTRAQT_HAVE_BUNDLES
     testEngine();
     testInUse();
-#endif
-#ifdef HTTRAQT_HAVE_RELOGIN
     testRewrite();
-#endif
 
     if (failures == 0) {
         std::printf("ok\n");

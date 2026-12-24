@@ -32,15 +32,6 @@ QStringList LinkDialog::hostScopes(const char *question)
     return scopes;
 }
 
-#ifndef HTS_WIZARD_MIRROR_LINK // engines before httrack #2848
-#define HTS_WIZARD_IGNORE_LINK 0
-#define HTS_WIZARD_IGNORE_DIR 1
-#define HTS_WIZARD_IGNORE_HOST 2
-#define HTS_WIZARD_GET_PAGE 4
-#define HTS_WIZARD_MIRROR_LINK 5
-#define HTS_WIZARD_MIRROR_HOST 6
-#endif
-
 QByteArray LinkDialog::ruleAnswer(int rule, int scope)
 {
     static const int fixed[] = { HTS_WIZARD_IGNORE_LINK, HTS_WIZARD_IGNORE_DIR, HTS_WIZARD_IGNORE_HOST,

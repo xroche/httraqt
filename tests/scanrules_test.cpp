@@ -95,7 +95,6 @@ int main()
     expect(!rulesForKeywords(extension, true, " , ", rules), "extension: no keyword");
     expect(!rulesForKeywords(11, true, "x", rules), "no such criterion");
 
-#ifdef HTTRACK_VERSION_NUMBER
     // WinHTTrack's launch-check.cpp rows for the address box
     expectText(refusedLaunchWord("https://a.example/\r\nhttps://b.example/ -r6"), "", "addresses and a known option pass");
     expectText(refusedLaunchWord("https://a.example/x\"y"), "", "a quote inside is data");
@@ -105,7 +104,6 @@ int main()
     expectText(refusedLaunchWord("https://a.example/ --no-such-option"), "--no-such-option", "an unknown option");
     expectText(refusedLaunchWord("+*.png\r\n-"), "-", "a bare sign");
     expectText(refusedLaunchWord("--" + QString(300, 'x')), "--" + QString(198, 'x') + "...", "a long word is cut");
-#endif
 
     if (failures == 0) {
         std::printf("scanrules: all checks passed\n");
