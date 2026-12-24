@@ -39,6 +39,16 @@ optionsBuild::optionsBuild(QWidget* parent, Qt::WindowFlags fl)
 
     initTextPoints();
 
+    buildForm::label1045->setToolTip(this->parent->translate(_STRUCT_TYPE_TIP));
+    buildForm::label1030->setToolTip(this->parent->translate(_DOS_NAMES_TIP));
+    buildForm::label1209->setToolTip(this->parent->translate(_USER_STRUCT_TIP));
+    buildForm::label1031->setToolTip(this->parent->translate(_ISO9660_NAMES_TIP));
+    buildForm::label1034->setToolTip(this->parent->translate(_NO_ERR_PAG_TIP));
+    buildForm::label1035->setToolTip(this->parent->translate(_NO_EXTERNAL_TIP));
+    buildForm::label1037->setToolTip(this->parent->translate(_HIDE_PASS_TIP));
+    buildForm::label1038->setToolTip(this->parent->translate(_HIDE_QUERY_TIP));
+    buildForm::label1036->setToolTip(this->parent->translate(_NOT_PURGE_TIP));
+
     connect(buildForm::label1209, SIGNAL(clicked()), this, SLOT(callBuildStringDialog()));
 }
 
