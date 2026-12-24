@@ -5,8 +5,10 @@
 
 Each --notices file, such as the engine's own notices, is copied as it is.
 --qt-sbom reads the libraries Qt bundles from Qt's SPDX files, and
-fails when a module named by --qt-module has none. --extra adds a component
-that ships no license file. License texts come from the SPDX license list.
+fails when a module named by --qt-module has none. It reads both the JSON
+and the tag-value SPDX formats. --extra and --component add a component
+that ships no license file. License texts come from the SPDX
+license list.
 """
 import argparse
 import collections
@@ -58,11 +60,36 @@ def license_ids(expr):
     ]
 
 
+def read_tag_value(text):
+    """Return an SPDX tag-value document in the shape of its JSON form."""
+    doc = {"packages": [], "hasExtractedLicensingInfos": []}
+    keys = {
+        "PackageVersion": "versionInfo",
+        "PackageCopyrightText": "copyrightText",
+        "PackageLicenseConcluded": "licenseConcluded",
+        "PackageComment": "comment",
+    }
+    for tag, value in re.findall(
+        r"^(\w+): (<text>.*?</text>|[^\n]*)$", text, re.M | re.S
+    ):
+        value = value.removeprefix("<text>").removesuffix("</text>")
+        if tag == "PackageName":
+            doc["packages"].append({"name": value})
+        elif tag in keys and doc["packages"]:
+            doc["packages"][-1][keys[tag]] = value
+        elif tag == "LicenseID":
+            doc["hasExtractedLicensingInfos"].append({"licenseId": value})
+        elif tag == "ExtractedText" and doc["hasExtractedLicensingInfos"]:
+            doc["hasExtractedLicensingInfos"][-1]["extractedText"] = value
+    return doc
+
+
 def qt_attributions(sbom_dir, modules):
     """Return Qt's version, its bundled libraries by id, and the LicenseRef texts."""
     found, refs, packages = {}, {}, {}
-    for path in sorted(sbom_dir.glob("*.spdx.json")):
-        doc = json.loads(path.read_text(encoding="utf-8"))
+    for path in sorted(sbom_dir.glob("*.spdx*")):
+        text = path.read_text(encoding="utf-8")
+        doc = json.loads(text) if path.suffix == ".json" else read_tag_value(text)
         for ref in doc.get("hasExtractedLicensingInfos", []):
             refs[ref["licenseId"]] = ref["extractedText"]
         for p in doc["packages"]:
@@ -103,7 +130,7 @@ def section(title):
 
 
 def entry_text(e):
-    text = f"{e.copyright}\n"
+    text = f"{e.copyright}\n" if e.copyright else ""
     if e.license:
         text += f"License: {e.license}\n"
     if e.note:
@@ -117,6 +144,13 @@ def main():
     ap.add_argument("--qt-sbom", type=pathlib.Path, required=True)
     ap.add_argument("--qt-module", action="append", default=[])
     ap.add_argument("--extra", action="append", default=[], choices=sorted(EXTRAS))
+    ap.add_argument(
+        "--component",
+        nargs=3,
+        action="append",
+        default=[],
+        metavar=("NAME", "VERSION", "SPDX"),
+    )
     ap.add_argument("-o", "--output", type=pathlib.Path, required=True)
     args = ap.parse_args()
 
@@ -139,7 +173,7 @@ def main():
     out.append(
         "Copyright (C) The Qt Company Ltd. and other contributors.\n"
         "HTTraQt uses Qt under the GNU Lesser General Public License version 3\n"
-        "(LGPL-3.0-only). You can replace the Qt DLLs with your own build. The\n"
+        "(LGPL-3.0-only). You can replace the Qt libraries with your own build. The\n"
         f"source is at https://download.qt.io/archive/qt/{series}/{version}/\n\n"
         "Qt contains the libraries below.\n"
     )
@@ -147,6 +181,15 @@ def main():
     for e in sorted(attributions.values(), key=lambda e: e.name.lower()):
         out.append(f"\n--- {e.name} {e.version}".rstrip() + "\n" + entry_text(e))
         needed.update(license_ids(e.license))
+
+    for name, cversion, lic in args.component:
+        out.append(
+            section(f"{name} {cversion}")
+            + entry_text(
+                Entry(name=name, version=cversion, copyright="", license=lic, note="")
+            )
+        )
+        needed.update(license_ids(lic))
 
     for key in args.extra:
         e = EXTRAS[key]
@@ -159,7 +202,8 @@ def main():
         out.append(section(f"License text: {lid}"))
         out.append(license_text(lid, refs).rstrip() + "\n")
 
-    args.output.write_text("".join(out), encoding="utf-8", newline="\r\n")
+    # Text mode writes CRLF on Windows.
+    args.output.write_text("".join(out), encoding="utf-8")
     print(
         f"{args.output}: {len(args.notices)} notices files, "
         f"{len(attributions)} Qt attributions, "

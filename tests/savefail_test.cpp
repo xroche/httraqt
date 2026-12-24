@@ -3,6 +3,7 @@
 
 // A project file that is a link, or that cannot be written, is never saved: the user is told,
 // and Start stays on its page before it copies anything into the project.
+// "Save settings only" builds the top index once the project is saved.
 
 #include <cstdio>
 #include <cstdlib>
@@ -109,6 +110,7 @@ int main(int argc, char **argv)
     static_cast<ConfirmTab *>(app->widgets[3])->radioSave->setChecked(true);
     app->buttonsWidget->onNext();
     expect(app->currentTab == 3 && toldNotSaved(linked), "Save settings only stays on its page after a refused save");
+    expect(!QFile::exists(base + "/index.html"), "a refused save builds no top index");
 
     expect(!app->saveOptionsTo(linked) && toldNotSaved(linked), "Save options as refuses a link");
     expect(read(victim) == "keep\n" && !isPrivate(victim), "the link target keeps its content and mode");
@@ -139,8 +141,10 @@ int main(int argc, char **argv)
     // "Save settings only" and Start with a project that can be saved.
     app->currentProject = "q";
     app->currentTab = 3;
+    expect(write(base + "/q/index.html", "<html></html>"), "the engine lists only a project with its own index");
     app->buttonsWidget->onNext();
     expect(app->currentTab == 0 && boxes.isEmpty(), "Save settings only goes back to the first page");
+    expect(read(base + "/index.html").contains("q/index.html"), "and lists the project in the top index");
 
     static_cast<ConfirmTab *>(app->widgets[3])->radioStart->setChecked(true);
     app->SetProfile("CurrentUrl", QString("http://127.0.0.1:9/")); // the pages above read the empty form

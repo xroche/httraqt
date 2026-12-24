@@ -240,6 +240,16 @@ jobs:
       - name: Make the app self-contained
         run: MACDEPLOYQT="$(brew --prefix qtbase)/bin/macdeployqt" bash distribution/macos/make-app.sh "$RUNNER_TEMP/bld" "$INST/lib"
 
+      - name: Check the third-party notices in the app
+        run: |
+          set -euo pipefail
+          res="$RUNNER_TEMP/bld/HTTraQt.app/Contents/Resources"
+          test -s "$res/LICENSE.txt"
+          # One line each from the engine, Qt's SBOM, the Chromium extra and a LicenseRef text.
+          for want in "httrack: Public Suffix List" "TinyCBOR" "Qt WebEngine (Chromium)" "License text: LicenseRef-"; do
+            grep -qF "$want" "$res/THIRD-PARTY-NOTICES.txt" || { echo "missing: $want"; exit 1; }
+          done
+
       - name: Log in through the bundled WebEngine helper
         timeout-minutes: 5
         run: |
