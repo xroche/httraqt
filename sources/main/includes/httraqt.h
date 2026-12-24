@@ -67,6 +67,12 @@ class QScrollArea;
 
 #define LAST_ACTION         6
 
+/// Is @p a "Continue interrupted download" or "Update existing download"?
+inline bool isContinueAction(int a)
+{
+    return a == LAST_ACTION || a == LAST_ACTION - 1;
+}
+
 /* Location */
 #define WHTT_LOCATION(a) WhttLocation=(a)
 
@@ -192,8 +198,8 @@ class HTTraQt: public QMainWindow, public Ui::MainWindow, public cTranslator, pu
         bool openProjectPath(const QString &path);
         /// Writes the open project's .whtt file and puts it first in the recent projects.
         void rememberProject();
-        /// Returns the category saved in the profile of the project folder @p dir, or "" if it has none.
-        static QString profileCategory(const QString &dir);
+        /// Returns the value of @p key saved in the profile of the project folder @p dir, or "" if it has none.
+        static QString profileValue(const QString &dir, const QString &key);
 
     public slots:
         void pauseTransfer();
