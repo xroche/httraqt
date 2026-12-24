@@ -1285,6 +1285,9 @@ void HTTraQt::resetToDefault()
 
     if (ans == QMessageBox::Yes) {
         initOptions();
+        // As in WinHTTrack, the reset becomes the saved defaults, but the base folder and language stay.
+        QSettings s(QSettings::UserScope, "KarboSoft", "HTTraQt");
+        saveOptions(&s, true);
     }
 }
 
