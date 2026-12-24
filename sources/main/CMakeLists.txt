@@ -37,6 +37,7 @@ set(MAIN_SOURCES ${CMAKE_CURRENT_SOURCE_DIR}/translator.cpp
                  ${CMAKE_CURRENT_SOURCE_DIR}/projectfiles.cpp
                  ${CMAKE_CURRENT_SOURCE_DIR}/engineinfo.cpp
                  ${CMAKE_CURRENT_SOURCE_DIR}/catalogs.cpp
+                 ${CMAKE_CURRENT_SOURCE_DIR}/qtcatalog.cpp
                  ${CMAKE_CURRENT_SOURCE_DIR}/wini.cpp
                  ${CMAKE_CURRENT_SOURCE_DIR}/fitscreen.cpp
                 PARENT_SCOPE)
