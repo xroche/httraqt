@@ -1,0 +1,5 @@
+blank_issues_enabled: true
+contact_links:
+  - name: A bug in the crawl itself (wrong files, missing pages, engine crash)
+    url: https://github.com/xroche/httrack/issues
+    about: HTTraQt only drives the HTTrack engine. Report engine bugs to HTTrack.
