@@ -28,6 +28,7 @@
 #include "httraqt.h"
 #include "OptionsDialog.h"
 #include "NewProjTab.h"
+#include "OptionsTab.h"
 #include "projectfiles.h"
 #include "systemproxy.h"
 
@@ -56,6 +57,12 @@ static void roundTrip(HTTraQt *app, const QString &name, const QString &agent)
     expect(cOptions::prOptions["BrowserID"].toString() == agent, what, "BrowserID " + cOptions::prOptions["BrowserID"].toString());
 }
 
+#if QT_VERSION >= QT_VERSION_CHECK(6, 12, 0)
+static const QPointF dragAt(1, 1); // Newer Qt deprecates the QPoint constructor.
+#else
+static const QPoint dragAt(1, 1);
+#endif
+
 // Does a project dropped on the project page fill its base path and name?
 static void dropOnProjectPage(HTTraQt *app)
 {
@@ -64,12 +71,7 @@ static void dropOnProjectPage(HTTraQt *app)
     NewProjTab *tab = app->findChild<NewProjTab *>();
     QMimeData mime;
     mime.setUrls({QUrl::fromLocalFile(base.path() + "/dropped")});
-#if QT_VERSION >= QT_VERSION_CHECK(6, 12, 0)
-    const QPointF at(1, 1); // Newer Qt deprecates the QPoint constructor.
-#else
-    const QPoint at(1, 1);
-#endif
-    QDragEnterEvent enter(at, Qt::CopyAction, &mime, Qt::LeftButton, Qt::NoModifier);
+    QDragEnterEvent enter(dragAt, Qt::CopyAction, &mime, Qt::LeftButton, Qt::NoModifier);
     QCoreApplication::sendEvent(tab, &enter);
     QDropEvent drop(QPointF(1, 1), Qt::CopyAction, &mime, Qt::LeftButton, Qt::NoModifier);
     QCoreApplication::sendEvent(tab, &drop);
@@ -77,6 +79,39 @@ static void dropOnProjectPage(HTTraQt *app)
     const QString path = tab->findChild<QLineEdit *>("editBasePath")->text();
     const QString name = tab->findChild<QComboBox *>("comboProjName")->currentText();
     expect(enter.isAccepted() && drop.isAccepted() && path == base.path() && name == "dropped", "dropped project", path + " " + name);
+}
+
+// Does a drop on a label of the URL page add the URLs, as one on the URL box does?
+static void dropOnUrlPage(HTTraQt *app)
+{
+    OptionsTab *tab = static_cast<OptionsTab *>(app->widgets[2]);
+    tab->textEdit->setPlainText("http://kept.test/");
+    QWidget *target = tab->label02;
+
+    while (target != nullptr && !target->acceptDrops()) { // as the window picks the drop target
+        target = target->parentWidget();
+    }
+
+    const QList<QMimeData *> drops = {new QMimeData, new QMimeData};
+    drops[0]->setUrls({QUrl("http://link.test/")});
+    drops[1]->setText("http://text.test/");
+
+    for (QMimeData *mime : drops) {
+        QDragEnterEvent enter(dragAt, Qt::CopyAction, mime, Qt::LeftButton, Qt::NoModifier);
+        QDropEvent drop(QPointF(1, 1), Qt::CopyAction, mime, Qt::LeftButton, Qt::NoModifier);
+
+        if (target == tab) {
+            QCoreApplication::sendEvent(target, &enter);
+            QCoreApplication::sendEvent(target, &drop);
+        }
+
+        expect(enter.isAccepted() && drop.isAccepted(), "a drop on the URL page is taken", mime->text());
+        delete mime;
+    }
+
+    const QString text = tab->textEdit->toPlainText();
+    expect(text == "http://kept.test/\nhttp://link.test/\nhttp://text.test/\n", "dropped URLs are added", text);
+    tab->textEdit->clear();
 }
 
 // Does a project named on the command line open at the options page, and is its .whtt saved beside it?
@@ -531,6 +566,7 @@ int main(int argc, char *argv[])
     chosenCategory(app);
     winprofileFirst(app);
     dropOnProjectPage(app);
+    dropOnUrlPage(app);
     openFromPath(app);
 
     {
