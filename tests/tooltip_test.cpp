@@ -30,6 +30,7 @@
 #include <QStackedWidget>
 #include <QTemporaryDir>
 #include <QTextDocumentFragment>
+#include <QTabBar>
 #include <QTextEdit>
 #include "httraqt.h"
 #include "AboutDialog.h"
@@ -74,8 +75,6 @@ static const QSet<QString> toolTipGaps = {
     "NewProjTab::comboProjName",
     "NewProjTab::editBasePath",
     "NewProjTab::label1228",
-    "OptionsDialog::ScrollLeftButton",
-    "OptionsDialog::ScrollRightButton",
     "OptionsDialog::pushDefault",
     "OptionsTab::comboAction",
     "OptionsTab::label01",
@@ -168,8 +167,8 @@ static bool isInput(const QWidget *w)
     }
 
     for (const QWidget *p = w->parentWidget(); p != nullptr; p = p->parentWidget()) {
-        if (qobject_cast<const QComboBox *>(p) || qobject_cast<const QAbstractSpinBox *>(p)) {
-            return false; // a part of a combo box or spin box, not a control of its own
+        if (qobject_cast<const QComboBox *>(p) || qobject_cast<const QAbstractSpinBox *>(p) || qobject_cast<const QTabBar *>(p)) {
+            return false; // a part of a combo box, spin box or tab bar, not a control of its own
         }
     }
 

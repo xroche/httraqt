@@ -13,6 +13,7 @@
 #include <QFile>
 #include <QLineEdit>
 #include <QPushButton>
+#include <QStandardPaths>
 #include <QTcpServer>
 #include <QTcpSocket>
 #include <QTemporaryDir>
@@ -93,6 +94,7 @@ void mirrorMissingPage(HTTraQt &app, const QString &base, const QString &url)
 
 int main(int argc, char **argv)
 {
+    QStandardPaths::setTestModeEnabled(true); // a run outside ctest must not touch the real settings
     QApplication qapp(argc, argv);
     QTemporaryDir tmp;
     QDir(tmp.path()).mkdir("p");

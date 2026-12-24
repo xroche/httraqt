@@ -29,7 +29,6 @@ static QStringList queuedRules(const httrackp *opt)
 
 int main()
 {
-#ifdef HTTRACK_VERSION_NUMBER
     // the rules the launch command line takes from the same box
     expect(scanRulesOf("+*.gif\n-*.zip  -mime:video/*") == QStringList({"+*.gif", "-*.zip", "-mime:video/*"}), "rules, in order");
     expect(scanRulesOf("-*.zip -r6 -localhost +*.png") == QStringList({"-*.zip", "+*.png"}), "options are left out");
@@ -37,7 +36,17 @@ int main()
     expect(*scanRulesOf("+*.gif\n-*.zip") == *scanRulesOf("+*.gif -*.zip"), "line breaks change nothing");
     expect(scanRulesOf(" \n ")->isEmpty(), "an empty box");
     expect(scanRulesOf("+*.gif - \"+*.png\"") == QStringList({"+*.gif"}), "rules the engine refuses are left out");
-#endif
+
+    // the words those rules leave out, as typed
+    expect(droppedScanWords("+*.gif -*.zip").isEmpty(), "nothing dropped");
+    expect(droppedScanWords("-*.zip -r6 +*.png \"+*.jpg\"") == QStringList({"-r6", "\"+*.jpg\""}), "an option and a quoted rule are dropped");
+    expect(droppedScanWords("+*.gif\n\"+é*.png\"") == QStringList({"\"+é*.png\""}), "a dropped word keeps its non-ASCII letters");
+    expect(droppedScanWords("-r6 +*.png -r6 javascript:x -A9") == QStringList({"-r6", "-r6", "javascript:x", "-A9"}),
+           "every dropped word, repeats and addresses included");
+    expect(droppedScanWords("-r6 " + QString(32000, 'a')).isEmpty(), "an unreadable box names no word");
+    expect(newDroppedScanWords("+*.gif -r6", "+*.gif -r6 -A9 +*.png") == QStringList({"-A9"}), "only a newly dropped word is new");
+    expect(newDroppedScanWords("+*.gif -r6", "+*.gif").isEmpty(), "a removed word is not new");
+    expect(newDroppedScanWords("-r6 " + QString(32000, 'a'), "-r6") == QStringList({"-r6"}), "an unreadable box drops nothing");
 
     httrackp *opt = hts_create_opt();
     expect(setLiveScanRules(opt, {"+*.gif", "-*.zip"}), "rules are queued");
@@ -48,7 +57,6 @@ int main()
     expect(opt->live_filters_set != nullptr && queuedRules(opt).isEmpty(), "an empty list removes every rule");
     hts_free_opt(opt);
 
-#ifdef HTTRACK_VERSION_NUMBER
     opt = hts_create_opt();
     expect(sendChangedRules(opt, "+*.gif\n-*.zip", "+*.gif -*.zip -r6") && opt->live_filters_set == nullptr, "the same rules are not sent");
     expect(sendChangedRules(opt, "+*.gif", "+*.gif -*.zip") && queuedRules(opt) == QStringList({"+*.gif", "-*.zip"}), "changed rules are sent");
@@ -56,9 +64,7 @@ int main()
     expect(!sendChangedRules(opt, "+*.gif", "+*.gif " + QString(32000, 'a')), "an unreadable box is refused");
     expect(queuedRules(opt) == QStringList({"+*.gif", "-*.zip"}), "an unreadable box keeps the rules");
     hts_free_opt(opt);
-#endif
 
-#ifdef HTTRACK_VERSION_NUMBER
     QStringList sent;
     auto engine = [&sent](const QString & arg) {
         sent << arg;
@@ -83,7 +89,6 @@ int main()
     report = sendChangedOptions(applied, {"-c5", "-q"}, engine);
     expect(applied == QStringList({"-c5", "-A1"}), "an accepted option is applied, an unknown one is not");
     expect(report.refused == QStringList({"-q"}) && report.lowered.isEmpty(), "an unknown option is refused");
-#endif
 
     if (failures == 0) {
         std::printf("liveedit: all checks passed\n");

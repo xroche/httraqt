@@ -6,6 +6,7 @@
 #include <cstdio>
 #include <QAction>
 #include <QApplication>
+#include <QStandardPaths>
 #include <QMenu>
 #include "httraqt.h"
 #include "TransferDialog.h"
@@ -34,6 +35,7 @@ bool opensTransfer(HTTraQt &app, QAction *act)
 
 int main(int argc, char **argv)
 {
+    QStandardPaths::setTestModeEnabled(true); // a run outside ctest must not touch the real settings
     QApplication qapp(argc, argv);
     HTTraQt app(0, Qt::Window);
     QAction *act = app.findChild<QAction *>("viewTransferAct");

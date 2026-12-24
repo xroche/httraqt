@@ -16,10 +16,6 @@ int main()
         failures++;
     }
 
-#ifndef HTTRACK_VERSION_NUMBER
-    hts_free_opt(opt);
-    return failures != 0 ? 1 : 77; // httrack 3.52.0 has no hts_stop_requested
-#else
     int soft = 0;
 
     if (requestStop(opt, soft) || soft != 1 || !hts_stop_requested(opt)) {
@@ -36,5 +32,4 @@ int main()
 
     hts_free_opt(opt);
     return failures != 0;
-#endif
 }

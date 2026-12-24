@@ -16,11 +16,6 @@
     <verstretch>0</verstretch>
    </sizepolicy>
   </property>
-  <property name="font">
-   <font>
-    <pointsize>8</pointsize>
-   </font>
-  </property>
   <property name="windowTitle">
    <string>About HTTraQt Website Copier</string>
   </property>
@@ -91,13 +86,7 @@
          <property name="minimumSize">
           <size>
            <width>75</width>
-           <height>25</height>
-          </size>
-         </property>
-         <property name="maximumSize">
-          <size>
-           <width>75</width>
-           <height>25</height>
+           <height>0</height>
           </size>
          </property>
          <property name="text">
@@ -110,13 +99,7 @@
          <property name="minimumSize">
           <size>
            <width>75</width>
-           <height>25</height>
-          </size>
-         </property>
-         <property name="maximumSize">
-          <size>
-           <width>75</width>
-           <height>25</height>
+           <height>0</height>
           </size>
          </property>
          <property name="text">

@@ -64,8 +64,6 @@ int main(int argc, char *argv[])
     splash->showMessage(QObject::tr(PROGRAM_FULL_NAME), Qt::AlignLeft | Qt::AlignBottom);
 #endif
 
-
-#ifdef HTS_ABI_CHECK
     // A library built from other headers would corrupt the structs we read.
     if (const char *mismatch = HTS_ABI_CHECK()) {
         QMessageBox::critical(nullptr, PROGRAM_NAME,
@@ -73,7 +71,6 @@ int main(int argc, char *argv[])
                               .arg(PROGRAM_NAME, QString::fromUtf8(mismatch)));
         return 1;
     }
-#endif
 
     HTTraQt* mainWidget;
     QString pName = QString(PROGRAM_NAME) + " v." + QString(HTTQTVERSION);
