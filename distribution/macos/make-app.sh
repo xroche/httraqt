@@ -8,8 +8,8 @@
 set -euo pipefail
 
 bld=$1
-src_dir=$(cd "$(dirname "$0")/../.." && pwd)
 libdir=$2
+src_dir=$(cd "$(dirname "$0")/../.." && pwd)
 app="$bld/HTTraQt.app"
 fw="$app/Contents/Frameworks"
 
@@ -58,6 +58,7 @@ for f in "${machos[@]}"; do
         install_name_tool -delete_rpath "$rp" "$f"
     done < <(otool -l "$f" | awk '$1 == "path" && $2 !~ /^@/ { print $2 }')
 done
+
 bash "$src_dir/distribution/macos/notices.sh" "$app" "$libdir"
 
 codesign --force --deep --sign - "$app"
