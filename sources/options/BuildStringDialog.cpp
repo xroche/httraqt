@@ -71,6 +71,7 @@ void BuildStringDialog::initTextPoints()
         const QFontMetrics fm(label_2->font());
         label_2->setText(text.left(tab) + fm.elidedText(path, Qt::ElideMiddle, fm.horizontalAdvance(path) - over));
     }
+    lineEdit->setToolTip(translate(_NAME_PATTERN_TIP));
 
     parent->GetProfile("BuildString", st);
     lineEdit->setText(st);
