@@ -210,6 +210,15 @@ static void testClear(cOptions &o)
     expect(ini.contains("MaxAll=\n"), "cleared MaxAll", "not saved as empty");
     load(o, ini);
     expectNoArg(o, "cleared MaxAll", "-M");
+
+    // WinHTTrack loads a key saved empty as empty, not as the default.
+    cOptions::prOptions["WildCardFilters"] = QString();
+    cOptions::prOptions["BuildString"] = QString();
+    load(o, save(o));
+    expect(cOptions::prOptions["WildCardFilters"].toString().isEmpty(), "cleared WildCardFilters",
+           cOptions::prOptions["WildCardFilters"].toString());
+    expect(cOptions::prOptions["BuildString"].toString().isEmpty(), "cleared BuildString",
+           cOptions::prOptions["BuildString"].toString());
 }
 
 // 0.1 MB is 104857.6 bytes, which must round up rather than truncate.
