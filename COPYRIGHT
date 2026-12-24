@@ -1,0 +1,62 @@
+Format: https://www.debian.org/doc/packaging-manuals/copyright-format/1.0/
+Upstream-Name: HTTraQt
+Upstream-Contact: Xavier Roche <roche@httrack.com>
+Source: https://github.com/xroche/httraqt
+Comment:
+ Eduard Kalinowski wrote HTTraQt (https://sourceforge.net/projects/httraqt/).
+ This repository continues it as a fork. Commits by "Karbofos" or "Eduardo"
+ are his.
+
+Files: *
+Copyright: 2012-2023 Eduard Kalinowski <eduard_kalinowski@yahoo.de>
+           2026 Xavier Roche <roche@httrack.com>
+License: GPL-3.0-only
+Comment:
+ Eduard Kalinowski's files are under GPL version 3 only. The files the fork
+ added carry an SPDX header and are under GPL-3.0-or-later, which allows
+ their use in this GPL-3.0-only program.
+
+Files: templates/*
+       distribution/windows/httraqt.ico
+Copyright: 1998-2026 Xavier Roche and other contributors
+License: GPL-3.0-or-later
+Comment: Copied from httrack and WinHTTrack.
+
+Files: templates/Makefile.in
+Copyright: 1994-2003 Free Software Foundation, Inc.
+License: FSFULLRWD
+ This Makefile.in is free software; the Free Software Foundation
+ gives unlimited permission to copy and/or distribute it,
+ with or without modifications, as long as this notice is preserved.
+ .
+ This program is distributed in the hope that it will be useful,
+ but WITHOUT ANY WARRANTY, to the extent permitted by law; without
+ even the implied warranty of MERCHANTABILITY or FITNESS FOR A
+ PARTICULAR PURPOSE.
+
+License: GPL-3.0-only
+ This program is free software: you can redistribute it and/or modify
+ it under the terms of the GNU General Public License as published by
+ the Free Software Foundation, version 3.
+ .
+ This program is distributed in the hope that it will be useful,
+ but WITHOUT ANY WARRANTY; without even the implied warranty of
+ MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ GNU General Public License for more details.
+ .
+ The full text is in the file LICENSE. On Debian systems, it is also in
+ /usr/share/common-licenses/GPL-3.
+
+License: GPL-3.0-or-later
+ This program is free software: you can redistribute it and/or modify
+ it under the terms of the GNU General Public License as published by
+ the Free Software Foundation, either version 3 of the License, or
+ (at your option) any later version.
+ .
+ This program is distributed in the hope that it will be useful,
+ but WITHOUT ANY WARRANTY; without even the implied warranty of
+ MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ GNU General Public License for more details.
+ .
+ The full text is in the file LICENSE. On Debian systems, it is also in
+ /usr/share/common-licenses/GPL-3.

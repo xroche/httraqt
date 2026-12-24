@@ -249,6 +249,8 @@ class HTTraQt: public QMainWindow, public Ui::MainWindow, public cTranslator, pu
         /// Writes the held logins into the project's bundle folder, and drops them. Call it only when the user launches or saves.
         /// It writes nothing when the project folder is no longer the one they were made for.
         void writeLoginBundles();
+        /// Rebuilds the base folder's index.html, which lists its projects. Call it only when no mirror runs.
+        void buildTopIndex();
 
         /// Crawl thread: queues a login wall and tells the GUI thread. Returns true when the crawl must pause.
         bool postRelogin(const ReloginRequest &request);
