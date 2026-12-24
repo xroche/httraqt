@@ -41,6 +41,9 @@ optionsMime::optionsMime(QWidget* parent, Qt::WindowFlags fl)
         ident[i]->insertItems(0, extensions);
         mime[i]->setEditable(true);
         mime[i]->insertItems(0, mimeTypes);
+        // WinHTTrack does not complete, and completion would turn a typed "js" into "jsp".
+        ident[i]->setCompleter(nullptr);
+        mime[i]->setCompleter(nullptr);
     }
 
     opts = &(static_cast<OptionsDialog*>(this->parent))->_tabTextInfos;

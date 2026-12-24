@@ -424,28 +424,43 @@ static void mirrorEndsUnderWarning(HTTraQt *app)
 // Do the MIME rows offer WinHTTrack's presets in the right column, take typed text, and save it under the right key?
 static void mimePresets(HTTraQt *app)
 {
+    const QStringList extensions = {"", "php", "cgi", "asp", "php3", "php4", "php2", "jsp", "pl", "cfm", "php,php3,asp", "asp,exe", "pl,cgi", "php3,php,php4,php2,cgi,asp,jsp,pl,cfm"};
+    const QStringList mimeTypes = {"", "text/html", "text/text", "image/gif", "image/jpeg", "image/png", "application/x-zip", "application/x-tar.gz", "application/x-rar", "application/x-mp3", "application/x-mov", "application/octet-stream"};
+    const auto items = [](QComboBox *box) {
+        QStringList list;
+        for (int i = 0; box && i < box->count(); i++) {
+            list << box->itemText(i);
+        }
+        return list;
+    };
+
     app->initOptions();
     cOptions::prOptions["MIMEDefsExt2"] = "php";
     cOptions::prOptions["MIMEDefsMime2"] = "image/png";
     OptionsDialog d(app);
+    d.show();
+    d.activateWindow();
+    QApplication::processEvents();
     for (int i = 1; i <= 8; i++) {
         QComboBox *ext = d.findChild<QComboBox *>(QString("ident0%1").arg(i));
         QComboBox *mime = d.findChild<QComboBox *>(QString("mime0%1").arg(i));
         const QString row = QString("MIME row %1").arg(i);
-        expect(ext && ext->findText("php") > 0 && ext->findText("cgi") > 0 && ext->findText("asp") > 0 && ext->findText("text/html") < 0, row + " file types", ext ? ext->itemText(1) : "no combo");
-        expect(mime && mime->findText("text/html") > 0 && mime->findText("application/octet-stream") > 0 && mime->findText("php") < 0, row + " MIME types", mime ? mime->itemText(1) : "no combo");
+        expect(items(ext) == extensions, row + " file types", items(ext).join(" "));
+        expect(items(mime) == mimeTypes, row + " MIME types", items(mime).join(" "));
         expect(ext && ext->isEditable() && mime && mime->isEditable(), row + " takes typed text");
     }
 
     QComboBox *ext3 = d.findChild<QComboBox *>("ident03");
     QComboBox *mime3 = d.findChild<QComboBox *>("mime03");
-    if (ext3->lineEdit() && mime3->lineEdit()) {
-        ext3->lineEdit()->setText("xyz");
-        mime3->lineEdit()->setText("application/x-custom");
+    if (ext3 && mime3 && ext3->lineEdit() && mime3->lineEdit()) {
+        ext3->setFocus();
+        type(ext3->lineEdit(), "js");
+        mime3->setFocus();
+        type(mime3->lineEdit(), "image/g");
     }
     d.getFromGUI();
-    expect(cOptions::prOptions["MIMEDefsExt3"].toString() == "xyz", "typed file type", cOptions::prOptions["MIMEDefsExt3"].toString());
-    expect(cOptions::prOptions["MIMEDefsMime3"].toString() == "application/x-custom", "typed MIME type", cOptions::prOptions["MIMEDefsMime3"].toString());
+    expect(cOptions::prOptions["MIMEDefsExt3"].toString() == "js", "typed file type is not completed", cOptions::prOptions["MIMEDefsExt3"].toString());
+    expect(cOptions::prOptions["MIMEDefsMime3"].toString() == "image/g", "typed MIME type is not completed", cOptions::prOptions["MIMEDefsMime3"].toString());
     expect(cOptions::prOptions["MIMEDefsExt2"].toString() == "php" && cOptions::prOptions["MIMEDefsMime2"].toString() == "image/png", "saved row keeps its columns");
     expect(cOptions::prOptions["MIMEDefsExt1"].toString().isEmpty() && cOptions::prOptions["MIMEDefsMime1"].toString().isEmpty(), "empty row stays empty");
 }
