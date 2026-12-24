@@ -184,7 +184,7 @@ FUNCTION(HTTRAQT_OBJECTS NAME)
     SET(HTTRAQT_SHARED_SOURCES ${HTTRAQT_SHARED_SOURCES} ${ARG_SOURCES} PARENT_SCOPE)
 ENDFUNCTION()
 
-FOREACH(src proxyfield systemproxy cookiesjar projectfiles relogin enginepause resourcedirs)
+FOREACH(src proxyfield systemproxy cookiesjar projectfiles relogin enginepause resourcedirs qtcatalog)
     HTTRAQT_OBJECTS(obj_${src} SOURCES ${MAIN_DIR}/${src}.cpp LIBS Qt6::Core)
 ENDFOREACH()
 FOREACH(src acceptrows scanrules addurls mirrorend enginelog engineinfo)
@@ -367,6 +367,10 @@ ADD_EXECUTABLE(resourcedirs_test tests/resourcedirs_test.cpp)
 TARGET_LINK_LIBRARIES(resourcedirs_test obj_resourcedirs Qt6::Core)
 ADD_TEST(NAME resourcedirs COMMAND resourcedirs_test)
 
+ADD_EXECUTABLE(qtcatalog_test tests/qtcatalog_test.cpp)
+TARGET_LINK_LIBRARIES(qtcatalog_test obj_qtcatalog Qt6::Core)
+ADD_TEST(NAME qtcatalog COMMAND qtcatalog_test)
+
 ADD_EXECUTABLE(projectfiles_test tests/projectfiles_test.cpp)
 TARGET_LINK_LIBRARIES(projectfiles_test obj_projectfiles Qt6::Core)
 ADD_TEST(NAME projectfiles COMMAND projectfiles_test)
@@ -430,7 +434,7 @@ SET_TESTS_PROPERTIES(tooltip PROPERTIES ENVIRONMENT
     "QT_QPA_PLATFORM=offscreen;LC_ALL=C.UTF-8;HOME=${TOOLTIP_TEST_HOME};XDG_CONFIG_HOME=${TOOLTIP_TEST_HOME}/.config;CFFIXED_USER_HOME=${TOOLTIP_TEST_HOME}")
 
 # Each of these runs the whole main window against a private home.
-FOREACH(t closewindow linkwizard endpage pausewizard transfersmenu resetdefaults)
+FOREACH(t closewindow langswitch linkwizard endpage pausewizard transfersmenu resetdefaults)
     ADD_EXECUTABLE(${t}_test tests/${t}_test.cpp ${APP_FORMS_HEADERS})
     TARGET_LINK_LIBRARIES(${t}_test ${HTTRAQT_OBJECT_LIBS} Qt6::Widgets Qt6::Network Httrack::httrack keepawake)
     IF(HTTRAQT_LOGIN_BROWSER_BUILT)
@@ -499,7 +503,7 @@ ENDFOREACH()
 # stops parallel builds racing to write one file, which Visual Studio reports as "Permission denied".
 ADD_CUSTOM_TARGET(httraqt_generated DEPENDS ${APP_FORMS_HEADERS})
 SET(HTTRAQT_GENERATED_USERS ${CMAKE_PROJECT_NAME} translator_test limitfield_test acceptdialog_test transferrow_test
-    transferdialog_test logdialog_test linkdialog_test optionsdialog_test closewindow_test linkwizard_test endpage_test pausewizard_test
+    transferdialog_test logdialog_test linkdialog_test optionsdialog_test closewindow_test langswitch_test linkwizard_test endpage_test pausewizard_test
     transfersmenu_test endnotice_test fontsize_test resetdefaults_test tooltip_test)
 FOREACH(user ${HTTRAQT_GENERATED_USERS})
     ADD_DEPENDENCIES(${user} httraqt_generated)
