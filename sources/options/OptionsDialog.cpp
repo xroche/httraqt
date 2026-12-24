@@ -114,14 +114,14 @@ OptionsDialog::OptionsDialog(QWidget* parent, Qt::WindowFlags fl)
 
     if (this->parent->global_opt != NULL) {
         pRulez->findChild<QLabel *>("labelExt")->setText(translate(_LIVE_RULES));
-        greyOfflinePages();
+        greyNonLivePages();
     }
 
     emit switchPages(0);
 }
 
 
-void OptionsDialog::greyOfflinePages()
+void OptionsDialog::greyNonLivePages()
 {
     // the boxes of these pages that liveOptionArgs() sends to a running mirror
     static const QStringList liveKeys = {"ParseAll", "Near", "Test", "NoErrorPages", "NoExternalPages", "NoPurgeOldFiles"};
@@ -133,9 +133,9 @@ void OptionsDialog::greyOfflinePages()
         }
     }
 
-    const QList<QWidget *> offline = {pLinks, pBuild, pExperts, pSpider, pLog, pProxy, pMime};
+    const QList<QWidget *> nonLive = {pLinks, pBuild, pExperts, pSpider, pLog, pProxy, pMime};
 
-    for (QWidget *page : offline) {
+    for (QWidget *page : nonLive) {
         for (QWidget *w : page->findChildren<QWidget *>()) {
             const bool holdsLive = std::any_of(live.cbegin(), live.cend(), [w](QWidget * l) {
                 return w == l || w->isAncestorOf(l);

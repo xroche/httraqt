@@ -504,18 +504,23 @@ static void mirrorEndsUnderWarning(HTTraQt *app)
 }
 
 
-// Lists the inputs of each page whose enabled state is not @p expected, but for @p live inputs, which stay enabled.
-static QStringList wrongInputs(const OptionsDialog &d, const QStringList &pageNames, bool expected, const QStringList &liveKeys = {})
+// Lists the inputs of each page whose enabled state is not @p expected, but for the "page/object" inputs in @p liveNames, which stay enabled.
+static QStringList wrongInputs(const OptionsDialog &d, const QStringList &pageNames, bool expected, const QStringList &liveNames = {})
 {
     QList<QWidget *> live;
+    QStringList wrong;
 
-    for (const trWidgets &t : d._tabTextInfos) {
-        if (liveKeys.contains(t.idString)) {
-            live << t.wg;
+    for (const QString &name : liveNames) {
+        const QStringList parts = name.split('/');
+        QWidget *page = d.findChild<QWidget *>(parts[0]);
+        QWidget *w = page != nullptr ? page->findChild<QWidget *>(parts[1]) : nullptr;
+
+        if (w == nullptr) {
+            wrong << name + " missing";
+        } else {
+            live << w;
         }
     }
-
-    QStringList wrong;
 
     for (const QString &name : pageNames) {
         QWidget *page = d.findChild<QWidget *>(name);
@@ -554,7 +559,10 @@ static void livePages(HTTraQt *app)
 {
     const QStringList offline = {"linksForm", "buildForm", "expertsForm", "spiderForm", "logForm", "proxyForm", "mimeForm"};
     const QStringList editable = {"rulezForm", "limitsForm", "flowForm", "browserForm"};
-    const QStringList liveKeys = {"ParseAll", "Near", "Test", "NoErrorPages", "NoExternalPages", "NoPurgeOldFiles"};
+    // Test all links, Try to catch all URLs, Get non-HTML files; no error pages, no external pages, do not purge.
+    const QStringList liveNames = {"linksForm/label1021", "linksForm/label1023", "linksForm/label1022",
+                                   "buildForm/label1034", "buildForm/label1035", "buildForm/label1036"
+                                  };
 
     app->initOptions();
     cOptions::prOptions["Sitemap"] = 1; // so their dependent inputs start enabled
@@ -569,8 +577,14 @@ static void livePages(HTTraQt *app)
     app->global_opt = hts_create_opt(); // as during a mirror
     {
         OptionsDialog d(app);
-        QStringList wrong = wrongInputs(d, offline, false, liveKeys);
+        QStringList wrong = wrongInputs(d, offline, false, liveNames);
         expect(wrong.isEmpty(), "during a mirror, only live inputs stay enabled", wrong.join(" "));
+
+        for (const char *button : {"buttonOk", "buttonCancel", "tabBar"}) {
+            QWidget *w = d.findChild<QWidget *>(button);
+            expect(w != nullptr && w->isEnabledTo(&d), QString("during a mirror, %1 stays enabled").arg(button));
+        }
+
         wrong = wrongInputs(d, editable, true);
         expect(wrong.isEmpty(), "during a mirror, the live pages stay enabled", wrong.join(" "));
     }
