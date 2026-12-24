@@ -47,6 +47,9 @@ void InsertUrlDialog::translateDialog()
     label1227->setText(translate(_PASS));
     label2->setText(translate(_CANCEL));
     label1->setText(translate(_OK));
+    label1234->setToolTip(translate(_URL_ADDR_TIP));
+    label1233->setToolTip(translate(_LOGIN_TIP));
+    label1232->setToolTip(translate(_PASS_TIP));
 }
 
 
