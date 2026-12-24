@@ -12,9 +12,9 @@ on:
 permissions:
   contents: read
 
-# A new push to a pull request cancels the run it replaces.
+# A superseded PR run would hold runners that httrack also needs.
 concurrency:
-  group: ${{ github.workflow }}-${{ github.event_name == 'pull_request' && github.event.pull_request.number || github.run_id }}
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.run_id }}
   cancel-in-progress: true
 
 jobs:
@@ -117,11 +117,11 @@ jobs:
         run: cmake --build "$RUNNER_TEMP/bld" -j"$(nproc)"
 
       - name: Show the compiler cache statistics
-        if: always()
+        if: ${{ !cancelled() }}
         run: ccache --show-stats
 
       - uses: actions/cache/save@v6
-        if: always()
+        if: ${{ !cancelled() }}
         with:
           path: ${{ runner.temp }}/ccache
           key: ccache-linux-${{ matrix.login-browser }}-${{ github.run_id }}-${{ github.run_attempt }}
@@ -188,6 +188,7 @@ jobs:
       - name: Build libhttrack master into a private prefix
         run: |
           set -euo pipefail
+          ccache --zero-stats
           git clone -q --depth 1 --recurse-submodules --shallow-submodules https://github.com/xroche/httrack.git "$RUNNER_TEMP/httrack"
           git -C "$RUNNER_TEMP/httrack" log --oneline -1
           (cd "$RUNNER_TEMP/httrack" && autoreconf -fi)
@@ -212,13 +213,14 @@ jobs:
           grep -qxF -- "-- Browser login: on" "$RUNNER_TEMP/cmake.log"
 
       - name: Build
-        run: |
-          ccache --zero-stats
-          cmake --build "$RUNNER_TEMP/bld" -j"$(sysctl -n hw.ncpu)"
-          ccache --show-stats
+        run: cmake --build "$RUNNER_TEMP/bld" -j"$(sysctl -n hw.ncpu)"
+
+      - name: Show the compiler cache statistics
+        if: ${{ !cancelled() }}
+        run: ccache --show-stats
 
       - uses: actions/cache/save@v6
-        if: always()
+        if: ${{ !cancelled() }}
         with:
           path: ${{ runner.temp }}/ccache
           key: ccache-macos-${{ github.run_id }}-${{ github.run_attempt }}
