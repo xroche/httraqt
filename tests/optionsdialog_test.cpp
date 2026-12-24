@@ -4,6 +4,7 @@
 #include <cstdio>
 #include <QAction>
 #include <QApplication>
+#include <QStandardPaths>
 #include <QCheckBox>
 #include <QComboBox>
 #include <QDesktopServices>
@@ -422,6 +423,7 @@ static void mirrorEndsUnderWarning(HTTraQt *app)
 
 int main(int argc, char *argv[])
 {
+    QStandardPaths::setTestModeEnabled(true); // a run outside ctest must not touch the real settings
     QApplication qapp(argc, argv);
     HTTraQt *app = new HTTraQt(0, Qt::Window);
 
