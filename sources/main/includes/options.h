@@ -87,6 +87,8 @@ class cOptions
         /// Returns the engine arguments for the Action combo index @p num, and sets maxProgressRows.
         /// Returns none without a URL, or if the engine cannot read the profile.
         QStringList engineArguments(int num);
+        /// Is the user-defined structure picked, but refused by hts_winprofile_argv()?
+        bool userStructureDropped();
         /// Returns the Accept-Language sent when the profile has none: the UI language, then English.
         QString uiAcceptLanguage() const;
         /// Applies the live options to @p opt. Returns those that did not apply as asked.

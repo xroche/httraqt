@@ -35,6 +35,8 @@ class optionsBuild : public QWidget, private Ui::buildForm
     public:
         optionsBuild(QWidget* parent = 0, Qt::WindowFlags fl = Qt::WindowType::Widget);
         ~optionsBuild();
+        void loadBuildString(); // reads BuildString into the page, after setToGUI()
+        void saveBuildString(); // writes the page's build string back, after getFromGUI()
         /*$PUBLIC_FUNCTIONS$*/
     private:
         void initTextPoints();
@@ -51,8 +53,14 @@ class optionsBuild : public QWidget, private Ui::buildForm
     protected slots:
         virtual void callBuildStringDialog();
         /*$PROTECTED_SLOTS$*/
+    private slots:
+        void structurePicked(int row);
+        void structureChanged(int row);
+
     private:
         QVector<trWidgets>* opts;
+        QString buildString; // held until OK, as WinHTTrack does
+        int keptStructure = 0; // the row to go back to when the user-defined one is refused
 };
 
 #endif

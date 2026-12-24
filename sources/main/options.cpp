@@ -26,6 +26,7 @@
 #include <climits>
 #include <cfloat>
 #include <cmath>
+#include <cstring>
 
 #include <htsstrings.h>
 #include "includes/options.h"
@@ -608,6 +609,29 @@ QStringList cOptions::engineArguments(int num)
     }
 
     return args;
+}
+
+
+bool cOptions::userStructureDropped()
+{
+    int build;
+    GetProfile("Build", build);
+
+    if (build != 14) { // the last row of the Build combo
+        return false;
+    }
+
+    const QByteArray text = profileText();
+    int argc = 0;
+    char **argv = hts_winprofile_argv(text.constData(), text.size(), &argc);
+    bool dropped = argv != nullptr;
+
+    for (int i = 0; dropped && i < argc; i++) {
+        dropped = strcmp(argv[i], "-N") != 0;
+    }
+
+    hts_winprofile_argv_free(argv);
+    return dropped;
 }
 
 

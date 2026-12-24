@@ -494,6 +494,11 @@ enum TR_CONSTS {
     _MPTCP_TIP,
     _NOINDEXFILE,
     _LAUNCH_WORD_CUT,
+    _USERDEF_SELECT,
+    _USERDEF_CHECK,
+    _USERDEF_CONFIRM,
+    _USERDEF_DROPPED,
+    _BUILD_OPTIONS,
     _ENG_TEXT_END // the empty end marker
 };
 

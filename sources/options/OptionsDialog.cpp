@@ -286,6 +286,7 @@ void OptionsDialog::getFromGUI()
 
     pBrowser->saveAccept();
     pProxy->saveProxy();
+    pBuild->saveBuildString();
 }
 
 
@@ -441,6 +442,7 @@ void OptionsDialog::setToGUI()
 
     pBrowser->loadAccept();
     pProxy->loadProxy();
+    pBuild->loadBuildString();
 }
 
 

@@ -31,15 +31,11 @@ class BuildStringDialog: public QDialog, public Ui::BuildStringDialog, public cT
 {
         Q_OBJECT
     public:
-        BuildStringDialog(QWidget *parent = 0);
+        /// Opens on @p text. The caller reads text() after OK and saves it, so Cancel keeps nothing.
+        BuildStringDialog(QWidget *parent, const QString &text);
         void initTextPoints();
-
-    private:
-        HTTraQt* parent;
-
-    private slots:
-        void onOk();
-
+        /// Returns the build string as typed.
+        QString text() const;
 };
 
 #endif

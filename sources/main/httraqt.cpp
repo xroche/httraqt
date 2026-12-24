@@ -1803,6 +1803,10 @@ void HTTraQt::activatePage(int pageNum)
                 return;
             }
 
+            if (userStructureDropped()) {
+                MessageBox::exec(this, translate(_WARNING), translate(_USERDEF_DROPPED), QMessageBox::Warning);
+            }
+
             // The one save before a launch: nothing is copied into the project, and no engine runs, without it.
             if (!writeSettings(false)) {
                 return;

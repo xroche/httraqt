@@ -50,6 +50,8 @@ optionsBuild::optionsBuild(QWidget* parent, Qt::WindowFlags fl)
     buildForm::label1036->setToolTip(this->parent->translate(_NOT_PURGE_TIP));
 
     connect(buildForm::label1209, SIGNAL(clicked()), this, SLOT(callBuildStringDialog()));
+    connect(buildForm::label1045, &QComboBox::currentIndexChanged, this, &optionsBuild::structureChanged);
+    connect(buildForm::label1045, &QComboBox::activated, this, &optionsBuild::structurePicked);
 }
 
 
@@ -90,11 +92,49 @@ void optionsBuild::initTextPoints()
 }
 
 
+void optionsBuild::loadBuildString()
+{
+    buildString = parent->GetProfile("BuildString").toString();
+}
+
+
+void optionsBuild::saveBuildString()
+{
+    parent->SetProfile("BuildString", buildString);
+}
+
+
+void optionsBuild::structureChanged(int row)
+{
+    if (row != buildForm::label1045->count() - 1) {
+        keptStructure = row;
+    }
+}
+
+
+void optionsBuild::structurePicked(int row)
+{
+    if (row == buildForm::label1045->count() - 1
+            && MessageBox::exec(this, parent->translate(_QUEST), parent->translate(_USERDEF_CONFIRM), QMessageBox::Question) != QMessageBox::Yes) {
+        buildForm::label1045->setCurrentIndex(keptStructure);
+    }
+}
+
+
 void optionsBuild::callBuildStringDialog()
 {
-    // einbauen aufruf vom dialog
-    BuildStringDialog* bdial = new BuildStringDialog(this->parent->parent);
-    bdial->exec();
+    BuildStringDialog dialog(this, buildString);
+
+    if (dialog.exec() != QDialog::Accepted) {
+        return;
+    }
+
+    buildString = dialog.text();
+
+    if (MessageBox::exec(this, parent->translate(_QUEST), parent->translate(_USERDEF_SELECT), QMessageBox::Question) == QMessageBox::Yes) {
+        buildForm::label1045->setCurrentIndex(buildForm::label1045->count() - 1);
+        MessageBox::exec(this, parent->translate(_INFO), parent->translate(_USERDEF_CHECK), QMessageBox::Information);
+    }
 }
 
 /*$SPECIALIZATION$*/

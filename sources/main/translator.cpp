@@ -493,6 +493,11 @@ QString cTranslator::engText[] = {
     "Use Multipath TCP when the system and the server support it",
     "No 'index.html' file in %s!",
     "(%1 more characters not shown)",
+    "Select user-defined structure?",
+    "Please ensure that the user-defined-string is correct,\notherwise filenames will be bogus!",
+    "Do you really want to use a user-defined structure?",
+    "The user-defined build structure was not used: it is empty, too long, or refused by the engine.\nThe mirror will use the default naming.",
+    "Options",
     ""
 };
 static_assert(std::size(cTranslator::engText) == _ENG_TEXT_END + 1, "one English text per id, plus the empty end marker");

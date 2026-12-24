@@ -486,7 +486,7 @@ TARGET_LINK_LIBRARIES(launchcheck_test ${HTTRAQT_OBJECT_LIBS} Qt6::Widgets Qt6::
 IF(HTTRAQT_LOGIN_BROWSER_BUILT)
     TARGET_LINK_LIBRARIES(launchcheck_test Qt6::WebEngineWidgets)
 ENDIF()
-FOREACH(mode refuse hostport login file intranet bundle)
+FOREACH(mode refuse hostport login file intranet bundle userdef)
     ADD_TEST(NAME launchcheck_${mode} COMMAND launchcheck_test ${mode})
     SET(LAUNCH_TEST_HOME ${CMAKE_CURRENT_BINARY_DIR}/launchcheck-${mode}-home)
     SET_TESTS_PROPERTIES(launchcheck_${mode} PROPERTIES WORKING_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}/tests ENVIRONMENT

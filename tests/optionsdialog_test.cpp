@@ -28,6 +28,7 @@
 #include <QValidator>
 #include "httraqt.h"
 #include "OptionsDialog.h"
+#include "BuildStringDialog.h"
 #include "NewProjTab.h"
 #include "OptionsTab.h"
 #include "projectfiles.h"
@@ -536,6 +537,94 @@ static void limitAndPortFields(HTTraQt *app)
 }
 
 
+// Do the Build page's user-defined structure prompts and its Cancel act as in WinHTTrack?
+static void userStructure(HTTraQt *app)
+{
+    const int userdef = 14;
+    QStringList texts;
+    QTimer answer;
+    bool yes = false;
+    QString typed;
+    QObject::connect(&answer, &QTimer::timeout, [&] {
+        QWidget *w = QApplication::activeModalWidget();
+
+        if (QMessageBox *box = qobject_cast<QMessageBox *>(w)) {
+            texts << box->text();
+            QAbstractButton *no = box->button(QMessageBox::No);
+            (yes || no == nullptr ? box->button(QMessageBox::Yes) : no)->click();
+        } else if (w != nullptr && w->objectName() == "BuildStringDialog") {
+            w->findChild<QLineEdit *>("lineEdit")->setText(typed);
+            w->findChild<QPushButton *>("okButton")->click();
+        }
+    });
+    answer.start(20);
+
+    app->initOptions();
+    cOptions::prOptions["BuildString"] = QString("%h/old");
+    {
+        OptionsDialog d(app);
+        QComboBox *build = d.findChild<QComboBox *>("label1045");
+        build->setCurrentIndex(3);
+        typed = "%h/new";
+        d.findChild<QPushButton *>("label1209")->click();
+        expect(texts == QStringList{cTranslator::translate(_USERDEF_SELECT)}, "OK on the build string asks to select it", texts.join(" | "));
+        expect(build->currentIndex() == 3, "No keeps the structure", QString::number(build->currentIndex()));
+        expect(cOptions::prOptions["BuildString"].toString() == "%h/old", "the build string waits for OK", cOptions::prOptions["BuildString"].toString());
+        d.findChild<QPushButton *>("buttonCancel")->click();
+    }
+    expect(cOptions::prOptions["BuildString"].toString() == "%h/old", "Cancel keeps the old build string", cOptions::prOptions["BuildString"].toString());
+
+    texts.clear();
+    yes = true;
+    {
+        OptionsDialog d(app);
+        QComboBox *build = d.findChild<QComboBox *>("label1045");
+        d.findChild<QPushButton *>("label1209")->click();
+        expect(texts == QStringList({cTranslator::translate(_USERDEF_SELECT), cTranslator::translate(_USERDEF_CHECK)}), "Yes selects it and warns", texts.join(" | "));
+        expect(build->currentIndex() == userdef, "Yes selects the user-defined structure", QString::number(build->currentIndex()));
+        d.findChild<QPushButton *>("buttonOk")->click();
+    }
+    expect(cOptions::prOptions["BuildString"].toString() == "%h/new" && cOptions::prOptions["Build"].toInt() == userdef, "OK saves the build string and the structure",
+           cOptions::prOptions["BuildString"].toString() + " " + cOptions::prOptions["Build"].toString());
+
+    app->initOptions();
+    for (const bool sure : {false, true}) {
+        texts.clear();
+        yes = sure;
+        OptionsDialog d(app);
+        QComboBox *build = d.findChild<QComboBox *>("label1045");
+        build->setCurrentIndex(5);
+        build->setCurrentIndex(userdef);
+        Q_EMIT build->activated(userdef);
+        const QString what = sure ? "Yes" : "No";
+        expect(texts == QStringList{cTranslator::translate(_USERDEF_CONFIRM)}, what + ": picking the last row asks", texts.join(" | "));
+        expect(build->currentIndex() == (sure ? userdef : 5), what + " on the last row", QString::number(build->currentIndex()));
+    }
+    answer.stop();
+
+    {
+        BuildStringDialog d(app, "%h/kept");
+        QLabel *heading = d.findChild<QLabel *>("optionsLabel");
+        expect(heading && heading->text() == cTranslator::translate(_BUILD_OPTIONS), "the build-string dialog has its Options heading");
+        expect(d.okButton->text() == cTranslator::translate(_OK) && d.pushButton->text() == cTranslator::translate(_CANCEL), "its buttons are translated",
+               d.okButton->text() + " " + d.pushButton->text());
+        expect(d.text() == "%h/kept", "it opens on the page's build string", d.text());
+    }
+
+    const struct {
+        int build;
+        const char *text;
+        bool dropped;
+    } rows[] = {{userdef, "-x", true}, {userdef, "", true}, {userdef, "%h%p/%n.%t", false}, {userdef, "-abc", false}, {3, "-x", false}};
+    for (const auto &r : rows) {
+        app->initOptions();
+        cOptions::prOptions["Build"] = r.build;
+        cOptions::prOptions["BuildString"] = QString(r.text);
+        expect(app->userStructureDropped() == r.dropped, QString("structure %1 with [%2]").arg(r.build).arg(r.text), r.dropped ? "should be dropped" : "should be used");
+    }
+}
+
+
 // Does the Connections box take a count typed key by key, and refuse anything else?
 static void connectionsField(HTTraQt *app)
 {
@@ -695,6 +784,7 @@ int main(int argc, char *argv[])
     limitAndPortFields(app);
     connectionsField(app);
     mimePresets(app);
+    userStructure(app);
 
     // Never delete app: its destructor asks "really quit?" in a modal box.
     std::printf("%s\n", failures == 0 ? "PASS" : "FAILED");

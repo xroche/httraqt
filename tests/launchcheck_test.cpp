@@ -57,6 +57,8 @@ int current = 0;
 QString plain;       // started after the cases, or alone when there is none
 QStringList started; // the words after -w in doit.log
 bool bundleMode = false;
+bool userdefMode = false;  // the start must warn that the engine refused the user-defined structure
+bool userdefWarned = false;
 
 [[noreturn]] void fail(const QString &why)
 {
@@ -266,6 +268,11 @@ void tick(const QString &base, const QString &project)
     case ConfirmStart:
         if (app->currentTab == Confirm) {
             if (cases.isEmpty()) {
+                if (userdefMode) {
+                    app->SetProfile("Build", 14);
+                    app->SetProfile("BuildString", QString("-x")); // an option name, so the engine drops it
+                }
+
                 clickNext();
                 next(WaitEnd);
                 break;
@@ -345,10 +352,21 @@ void tick(const QString &base, const QString &project)
 
     case WaitEnd:
         if (QWidget *q = messageBox()) {
-            fail("the start showed a message: " + shownText(q));
+            QMessageBox *box = qobject_cast<QMessageBox *>(q);
+
+            if (!userdefMode || userdefWarned || box == nullptr || box->text() != cTranslator::translate(_USERDEF_DROPPED)) {
+                fail("the start showed a message: " + shownText(q));
+            }
+
+            userdefWarned = true;
+            QTimer::singleShot(0, box->buttons().first(), &QAbstractButton::click);
         }
 
         if (app->currentTab == Final) {
+            if (userdefMode && !userdefWarned) {
+                fail("the start did not say the user-defined structure was dropped");
+            }
+
             const QStringList words = loggedWords(project + "/hts-cache/doit.log");
 
             if (words.mid(0, started.size()) != started) {
@@ -436,6 +454,9 @@ int main(int argc, char **argv)
     } else if (mode == "bundle") {
         plain = url;
         bundleMode = true;
+    } else if (mode == "userdef") {
+        plain = url;
+        userdefMode = true;
     } else if (mode == "intranet") {
         plain = "intranet:8000/wiki";
     } else {
