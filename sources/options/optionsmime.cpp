@@ -44,6 +44,8 @@ optionsMime::optionsMime(QWidget* parent, Qt::WindowFlags fl)
         // WinHTTrack does not complete, and completion would turn a typed "js" into "jsp".
         ident[i]->setCompleter(nullptr);
         mime[i]->setCompleter(nullptr);
+        ident[i]->setToolTip(this->parent->translate(_FILE_TYPE_TIP));
+        mime[i]->setToolTip(this->parent->translate(_MIME_TYPE_TIP));
     }
 
     opts = &(static_cast<OptionsDialog*>(this->parent))->_tabTextInfos;
