@@ -147,7 +147,7 @@ int __cdecl wrapper_loop(t_hts_callbackarg* carg, httrackp *opt, lien_back* back
     if (stats == NULL && back_max > 0) {
         mainWidget->mutex.lock();
         mainWidget->SInfo.stat_nsocket = -1;
-        mainWidget->SInfo.stat_time = stat_time;
+        mainWidget->SInfo.stat_time = qMax(stat_time, 0); // the last call, when the wait ends, passes -1
 
         if (mainWidget->SInfo.ft <= 0) {
             mainWidget->SInfo.ft = stat_time; // the whole wait, which the countdown bar spans

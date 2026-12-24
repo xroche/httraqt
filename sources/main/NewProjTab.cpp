@@ -24,7 +24,6 @@
 
 #include "includes/NewProjTab.h"
 #include "includes/projectfiles.h"
-#include "version.h"
 
 
 NewProjTab::NewProjTab(QWidget* parent, Qt::WindowFlags fl)
@@ -131,7 +130,7 @@ bool NewProjTab::testIt()
     parent->writeSettings(false);
     parent->rememberProject();
 
-    parent->setWindowTitle(QString(PROGRAM_NAME) +  " v." + HTTQTVERSION + " , " + translate(_PROJ) + ": " + parent->currentProject);
+    parent->showProjectTitle();
 
     return (true);
 }

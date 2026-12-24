@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Xavier Roche
 
-// The test schedules a mirror one hour ahead, checks the waiting row and the title, then presses Stop.
+// Scheduled start countdown.
 
 #include <QProgressBar>
 #include <QTime>
@@ -13,7 +13,17 @@ using namespace wizard;
 
 namespace
 {
-enum OwnStep { Countdown = MirrorStarted, WaitEnd, Done };
+enum OwnStep { Countdown = MirrorStarted, Counting, WaitEnd, Done };
+
+int firstLeft = -1;
+int firstMaximum = -1;
+
+// The title while the mirror waits, up to the seconds left.
+QString waitingPrefix()
+{
+    const QString waiting = cTranslator::translate(_MIRRWAIT);
+    return waiting.left(waiting.indexOf("%d"));
+}
 
 QByteArray serve(const QByteArray &)
 {
@@ -28,6 +38,7 @@ void setup(Page page)
         confirm->labelHH->setText(QString::number(start.hour()));
         confirm->labelMM->setText(QString::number(start.minute()));
         confirm->labelSS->setText(QString::number(qMax(start.second(), 1))); // 00:00:00 schedules nothing
+        static_cast<ProgressTab *>(app->widgets[Progress])->progressSheet->setRowHidden(0, true); // as a previous mirror may leave it
     }
 }
 
@@ -36,16 +47,16 @@ void tick(const QString &url, const QString &base)
     fillWizard(url, base, "startwait", setup);
 
     switch (step) {
-    case Countdown: {
-        const QString waiting = cTranslator::translate(_MIRRWAIT);
-        const QString prefix = waiting.left(waiting.indexOf("%d"));
+    case Countdown:
+    case Counting: {
+        const QString prefix = waitingPrefix();
         const QString title = app->windowTitle();
 
-        if (!title.startsWith(prefix)) {
-            if (sinceStep.elapsed() > 20000) {
-                fail("the title never shows the seconds left");
-            }
+        if (sinceStep.elapsed() > 20000) {
+            fail(step == Countdown ? "the title never shows the seconds left" : "the countdown does not move");
+        }
 
+        if (!title.startsWith(prefix)) {
             break;
         }
 
@@ -61,7 +72,18 @@ void tick(const QString &url, const QString &base)
             fail("the first row does not say the mirror waits for its start hour");
         }
 
-        if (bar->maximum() < left || bar->maximum() > 3601 || bar->value() < 0 || bar->value() > bar->maximum() - left + 2) {
+        if (step == Countdown) {
+            firstLeft = left;
+            firstMaximum = bar->maximum();
+            next();
+            break;
+        }
+
+        if (left > firstLeft - 2) {
+            break;
+        }
+
+        if (bar->maximum() != firstMaximum || bar->value() != bar->maximum() - left) {
             fail("the bar does not count down the wait");
         }
 
@@ -76,6 +98,10 @@ void tick(const QString &url, const QString &base)
         }
 
         if (app->currentTab == Final) {
+            if (app->windowTitle().startsWith(waitingPrefix()) || !app->windowTitle().endsWith("startwait")) {
+                fail("the end page keeps the waiting title");
+            }
+
             next();
             qApp->exit();
         }
