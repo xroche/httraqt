@@ -103,6 +103,7 @@ int main(int argc, char **argv)
     // Organization-wide keys belong to neither store.
     QSettings(QSettings::UserScope, "HTTrack").setValue("NewOrgKey", 1);
     QSettings(QSettings::UserScope, "KarboSoft").setValue("OldOrgKey", 1);
+#ifndef Q_OS_MACOS // the preferences daemon owns the plist
     const QDateTime oldTime = QDateTime::currentDateTime().addDays(-10);
     {
         QFile f(old.fileName());
@@ -111,6 +112,7 @@ int main(int argc, char **argv)
     }
     const QByteArray oldBytes = contents(old.fileName());
     const QStringList oldFiles = listing(old.fileName());
+#endif
 
     HTTraQt *w = new HTTraQt(0, Qt::Window);
     QApplication::processEvents();
@@ -125,7 +127,9 @@ int main(int argc, char **argv)
 
     QSettings reread(QSettings::UserScope, "KarboSoft", "HTTraQt");
     check(reread.value("WorkDir").toString() == work, "the old store lost a setting");
-#ifndef Q_OS_MACOS // the preferences daemon may rewrite the plist on its own
+    reread.setFallbacksEnabled(false);
+    check(reread.allKeys().size() == 3, "a key was added to or removed from the old store");
+#ifndef Q_OS_MACOS
     check(contents(old.fileName()) == oldBytes, "the old store was written");
     check(listing(old.fileName()) == oldFiles, "a file was created next to the old store");
     check(QFileInfo(old.fileName()).lastModified() == oldTime, "the old store was rewritten");
