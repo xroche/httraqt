@@ -6,6 +6,8 @@ ENDIF()
 
 IF(HTTRACK_FOUND)
     ADD_LIBRARY(Httrack::httrack ALIAS PkgConfig::HTTRACK)
+    # try_compile before CMake 3.29 cannot link an ALIAS target.
+    SET(HTTRACK_CHECK_TARGET PkgConfig::HTTRACK)
     SET(HTTRACK_INCLUDES_DIR "${HTTRACK_INCLUDEDIR}/httrack/")
     PKG_GET_VARIABLE(HTTRACK_PC_HTMLDIR libhttrack htmldir)
     PKG_GET_VARIABLE(HTTRACK_PC_LANGDIR libhttrack langdir)
@@ -28,6 +30,7 @@ ELSE()
     SET_TARGET_PROPERTIES(Httrack::httrack PROPERTIES
         INTERFACE_INCLUDE_DIRECTORIES "${HTTRACK_INCLUDES_DIR};${HTTRACK_INCLUDE_ROOT}"
         INTERFACE_LINK_LIBRARIES "${HTTRACK_LIBRARY}")
+    SET(HTTRACK_CHECK_TARGET Httrack::httrack)
 ENDIF()
 
 # The engine's help pages. An older .pc file has no htmldir, so guess httrack's default.
@@ -59,7 +62,7 @@ INCLUDE(CMakePushCheckState)
 UNSET(HTTRAQT_ENGINE_RECENT CACHE)
 CMAKE_PUSH_CHECK_STATE(RESET)
 SET(CMAKE_REQUIRED_INCLUDES ${HTTRACK_INCLUDES_DIR})
-SET(CMAKE_REQUIRED_LIBRARIES Httrack::httrack)
+SET(CMAKE_REQUIRED_LIBRARIES ${HTTRACK_CHECK_TARGET})
 CHECK_CXX_SOURCE_COMPILES("
 #include <httrack-library.h>
 #include <htsdefines.h>

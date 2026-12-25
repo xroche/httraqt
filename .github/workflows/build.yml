@@ -50,6 +50,25 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
 
+      - name: Pick the number of parallel compile jobs
+        run: |
+          # nproc ignores a container's CPU quota, so 20 compilers in a 6 GB slot get OOM-killed.
+          jobs=$(nproc)
+          read -r quota period 2>/dev/null </sys/fs/cgroup/cpu.max || quota=max
+          if [ "$quota" != max ]; then
+            bycpu=$((quota / period))
+            [ "$bycpu" -ge 1 ] || bycpu=1
+            [ "$bycpu" -ge "$jobs" ] || jobs=$bycpu
+          fi
+          mem=$(cat /sys/fs/cgroup/memory.max 2>/dev/null || echo max)
+          if [ "$mem" != max ]; then
+            bymem=$((mem / 1536 / 1024 / 1024)) # about 1.5 GB per C++ compiler
+            [ "$bymem" -ge 1 ] || bymem=1
+            [ "$bymem" -ge "$jobs" ] || jobs=$bymem
+          fi
+          echo "JOBS=$jobs" >> "$GITHUB_ENV"
+          echo "parallel compile jobs: $jobs"
+
       - name: Install build dependencies
         run: |
           echo "INST=$RUNNER_TEMP/httrack-inst" >> "$GITHUB_ENV"
@@ -84,7 +103,7 @@ jobs:
           mkdir -p "$RUNNER_TEMP/httrack-bld"
           cd "$RUNNER_TEMP/httrack-bld"
           bash "$RUNNER_TEMP/httrack/configure" --prefix="$INST" --disable-static
-          make -j"$(nproc)"
+          make -j"$JOBS"
           make install
 
       - name: Configure
@@ -129,7 +148,7 @@ jobs:
           done
 
       - name: Build
-        run: cmake --build "$RUNNER_TEMP/bld" -j"$(nproc)"
+        run: cmake --build "$RUNNER_TEMP/bld" -j"$JOBS"
 
       - name: Show the compiler cache statistics
         if: ${{ !cancelled() }}
