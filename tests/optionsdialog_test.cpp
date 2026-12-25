@@ -778,7 +778,17 @@ int main(int argc, char *argv[])
         expect(cOptions::prOptions["BrowserID"].toString() == "MyBot/1.0", "typed User-Agent", cOptions::prOptions["BrowserID"].toString());
         expect(cOptions::prOptions["Footer"].toString() == "<!-- x -->", "typed footer", cOptions::prOptions["Footer"].toString());
         QLineEdit *footer = d.findChild<QComboBox *>("label1054")->lineEdit();
-        expect(footer && footer->maxLength() == HTS_FOOTER_MAXSIZE - 1, "footer fits the engine", footer ? QString::number(footer->maxLength()) : "not editable");
+        footer->clear();
+
+        for (int i = 0; i < 300; i++) {
+            footer->insert(QString(QChar(0xe9)));
+        }
+
+        d.getFromGUI();
+        cOptions::prOptions["CurrentUrl"] = QString("http://example.com/");
+        const QStringList a = app->engineArguments(0);
+        const int f = a.indexOf("-%F");
+        expect(f >= 0 && a.value(f + 1) == QString(126, QChar(0xe9)), "typed footer fits the engine in UTF-8", a.join('|'));
     }
 
     const QString saved = "-*<b>* +*.gif +*.jpg +*.png +*.jpeg +*.ico +*.tif +*.bmp";
