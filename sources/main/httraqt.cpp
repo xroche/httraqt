@@ -1858,8 +1858,6 @@ void HTTraQt::activatePage(int pageNum)
         case 3: { // confirm tab with delay time
             if (currentTab == 2) {
                 if ((static_cast<OptionsTab*>(widgets[2]))->testIt() == false) {
-                    MessageBox::exec(this, translate(_NOURL), translate(_URLNOTCOMP), QMessageBox::Critical);
-
                     return;
                 }
 
@@ -2009,6 +2007,10 @@ void HTTraQt::activatePage(int pageNum)
     }
 
     buttonsWidget->onButtons(pageNum);
+
+    if (pageNum == 1) {
+        static_cast<NewProjTab *>(widgets[1])->updateNext();
+    }
     fitScrollArea(pagesScroll);
 }
 
