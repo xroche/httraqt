@@ -50,6 +50,25 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
 
+      - name: Pick the number of parallel compile jobs
+        run: |
+          # nproc ignores a container's CPU quota, so 20 compilers in a 6 GB slot get OOM-killed.
+          jobs=$(nproc)
+          read -r quota period 2>/dev/null </sys/fs/cgroup/cpu.max || quota=max
+          if [ "$quota" != max ]; then
+            bycpu=$((quota / period))
+            [ "$bycpu" -ge 1 ] || bycpu=1
+            [ "$bycpu" -ge "$jobs" ] || jobs=$bycpu
+          fi
+          mem=$(cat /sys/fs/cgroup/memory.max 2>/dev/null || echo max)
+          if [ "$mem" != max ]; then
+            bymem=$((mem / 1536 / 1024 / 1024)) # about 1.5 GB per C++ compiler
+            [ "$bymem" -ge 1 ] || bymem=1
+            [ "$bymem" -ge "$jobs" ] || jobs=$bymem
+          fi
+          echo "JOBS=$jobs" >> "$GITHUB_ENV"
+          echo "parallel compile jobs: $jobs"
+
       - name: Install build dependencies
         run: |
           echo "INST=$RUNNER_TEMP/httrack-inst" >> "$GITHUB_ENV"
@@ -84,7 +103,7 @@ jobs:
           mkdir -p "$RUNNER_TEMP/httrack-bld"
           cd "$RUNNER_TEMP/httrack-bld"
           bash "$RUNNER_TEMP/httrack/configure" --prefix="$INST" --disable-static
-          make -j"$(nproc)"
+          make -j"$JOBS"
           make install
 
       - name: Configure
@@ -98,6 +117,7 @@ jobs:
           # A missing WebEngine must not pass as an ON build.
           grep -qF "${{ matrix.login-line }}" "$RUNNER_TEMP/cmake.log" || { echo "::error::expected '${{ matrix.login-line }}'"; exit 1; }
           if grep -qF "dbus-run-session not found" "$RUNNER_TEMP/cmake.log"; then echo "::error::the keepawake fake tests are off"; exit 1; fi
+          if grep -qF "the help_anchors test does not run" "$RUNNER_TEMP/cmake.log"; then echo "::error::the help pages were not found"; exit 1; fi
 
       - name: Check the compile flags of each build type
         run: |
@@ -128,7 +148,7 @@ jobs:
           done
 
       - name: Build
-        run: cmake --build "$RUNNER_TEMP/bld" -j"$(nproc)"
+        run: cmake --build "$RUNNER_TEMP/bld" -j"$JOBS"
 
       - name: Show the compiler cache statistics
         if: ${{ !cancelled() }}
@@ -645,38 +665,71 @@ jobs:
             ca-certificates git \
             build-essential autoconf automake libtool autoconf-archive \
             zlib1g-dev libssl-dev libbrotli-dev libzstd-dev \
-            pkgconf debhelper devscripts lintian fakeroot equivs \
+            pkgconf debhelper devscripts lintian fakeroot \
             appstream desktop-file-utils
 
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with:
           persist-credentials: false
 
-      - name: Package and install libhttrack master
+      - name: Package libhttrack master
         run: |
           set -euo pipefail
           git clone -q --depth 1 --recurse-submodules --shallow-submodules https://github.com/xroche/httrack.git "$RUNNER_TEMP/httrack"
           git -C "$RUNNER_TEMP/httrack" log --oneline -1
           cd "$RUNNER_TEMP/httrack"
-          # Version it above sid's copy, which the libhttrack-dev bound must reject.
-          DEBEMAIL=$(dpkg-parsechangelog -S Maintainer) dch --local +httraqtci 'CI build of master.'
-          git -c user.name=ci -c user.email=ci@users.noreply.github.com commit -qa -m 'CI version'
+          mver=$(dpkg-parsechangelog -S Version)
+          if dpkg --compare-versions "$mver" ge 3.53~; then
+            echo "httrack master is $mver, which meets the bound: no restamp"
+            ver=${mver%-*}
+          else
+            # A 3.53 pre-release meets the libhttrack-dev bound, and a real 3.53 still sorts above it.
+            ver=3.53~httraqtci1
+          fi
+          autoreconf -fi
+          ./configure --quiet
+          make -s dist
+          # mkdeb.sh wants an orig that unpacks to httrack-$ver.
+          mkdir "$RUNNER_TEMP/orig"
+          tar -xzf httrack-*.tar.gz -C "$RUNNER_TEMP/orig"
+          mv "$RUNNER_TEMP"/orig/httrack-* "$RUNNER_TEMP/orig/httrack-$ver"
+          tar -C "$RUNNER_TEMP/orig" -czf "$RUNNER_TEMP/httrack_$ver.orig.tar.gz" "httrack-$ver"
+          if [[ $ver != "${mver%-*}" ]]; then
+            DEBEMAIL=$(dpkg-parsechangelog -S Maintainer) dch -v "$ver-1" 'CI build of master.'
+            git -c user.name=ci -c user.email=ci@users.noreply.github.com commit -q -m 'CI version' debian/changelog
+          fi
           DEB_BUILD_OPTIONS="nocheck noautodbgsym parallel=$(nproc)" \
-            bash tools/mkdeb.sh --unsigned --no-release-artifacts --outdir "$RUNNER_TEMP/httrack-debs"
+            bash tools/mkdeb.sh --unsigned --no-release-artifacts \
+            --orig "$RUNNER_TEMP/httrack_$ver.orig.tar.gz" --outdir "$RUNNER_TEMP/httrack-debs"
+
+      - name: Check that sid's libhttrack-dev misses the bound, then install ours
+        run: |
+          set -euo pipefail
           bound=$(grep -o 'libhttrack-dev ([^)]*)' "$GITHUB_WORKSPACE/debian/control")
           apt-get install -y --no-install-recommends libhttrack-dev
           if dpkg-checkbuilddeps -d "$bound" /dev/null; then
-            echo "sid's libhttrack-dev now satisfies $bound: if sid has the engine API we need, delete this check; otherwise raise the bound"
+            echo "sid's libhttrack-dev $(dpkg-query -W -f '${Version}' libhttrack-dev) now satisfies $bound: delete this check"
             exit 1
           fi
+          echo "sid's libhttrack-dev $(dpkg-query -W -f '${Version}' libhttrack-dev) does not satisfy $bound, as expected"
           shopt -s nullglob
-          debs=("$RUNNER_TEMP"/httrack-debs/libhttrack*.deb "$RUNNER_TEMP"/httrack-debs/{webhttrack-common,httrack-lang}_*.deb)
-          dpkg -i "${debs[@]}"
+          lang=("$RUNNER_TEMP"/httrack-debs/httrack-lang_*.deb)
+          if [[ ${#lang[@]} -ne 1 ]]; then
+            echo "mkdeb.sh built no httrack-lang package"
+            exit 1
+          fi
+          dpkg -i "$RUNNER_TEMP"/httrack-debs/libhttrack*.deb "$RUNNER_TEMP"/httrack-debs/webhttrack-common_*.deb "${lang[@]}"
           dpkg-checkbuilddeps -d "$bound" /dev/null
-          # TODO: remove after httrack #2895, whose httrack-lang the mkdeb.sh above then builds.
-          if ! dpkg -s httrack-lang > /dev/null 2>&1; then
-            printf 'Package: httrack-lang\nDepends: webhttrack-common\n' > "$RUNNER_TEMP/lang.ctl"
-            (cd "$RUNNER_TEMP" && equivs-build lang.ctl && dpkg -i httrack-lang_*.deb)
+          dpkg-query -W httrack-lang libhttrack-dev
+
+      - name: Check that debian/copyright matches COPYRIGHT
+        run: |
+          set -euo pipefail
+          cp debian/copyright "$RUNNER_TEMP/copyright.committed"
+          bash tools/gen-debian-copyright.sh
+          if ! diff -u "$RUNNER_TEMP/copyright.committed" debian/copyright; then
+            echo "::error::debian/copyright is stale: run 'bash tools/gen-debian-copyright.sh' and commit"
+            exit 1
           fi
 
       - name: Validate the desktop and AppStream files

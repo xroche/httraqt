@@ -3,6 +3,7 @@
 
 #include "loginbundle.h"
 #include "projectfiles.h"
+#include "translator.h"
 
 #include <QDateTime>
 #include <QNetworkCookie>
@@ -16,9 +17,68 @@
 #include <htsglobal.h>
 #include <httrack-library.h>
 
+#include "scanrules.h"
+
+// The host as the engine compares it: ASCII and lower case.
+static QString asciiHost(const QUrl &url)
+{
+    return QString::fromLatin1(QUrl::toAce(url.host())).toLower();
+}
+
 bool isWebUrl(const QUrl &url)
 {
     return (url.scheme() == "http" || url.scheme() == "https") && !url.host().isEmpty();
+}
+
+// Returns the page one box word opens, or "" for a rule. The test is the crawl's, so both open the same page.
+static QString wordStartUrl(const QString &word)
+{
+    if (word.isEmpty() || word.startsWith('+') || word.startsWith('-')) {
+        return QString();
+    }
+
+    return word.contains(":/") ? word : "http://" + word;
+}
+
+QString loginPickAddress(const QString &box, int caret, int *begin, int *end)
+{
+    const int n = box.size();
+    QString first;
+
+    *begin = *end = n;
+
+    for (int i = 0; i < n;) {
+        while (i < n && isEngineBlank(box[i])) {
+            i++;
+        }
+
+        const int b = i;
+
+        while (i < n && !isEngineBlank(box[i])) {
+            i++;
+        }
+
+        const QString start = wordStartUrl(box.mid(b, i - b));
+
+        if (start.isEmpty()) {
+            continue;
+        }
+
+        // The caret can sit at the end of the word.
+        if (b <= caret && caret <= i) {
+            *begin = b;
+            *end = i;
+            return start;
+        }
+
+        if (first.isEmpty()) {
+            first = start;
+            *begin = b;
+            *end = i;
+        }
+    }
+
+    return first;
 }
 
 QUrl pickLanded(const QUrl &landed, const QUrl &start)
@@ -45,7 +105,7 @@ QString loginHostList(const QList<QUrl> &urls, int maxBytes)
             continue;
         }
 
-        const QString host = QString::fromLatin1(QUrl::toAce(u.host())).toLower();
+        const QString host = asciiHost(u);
 
         if (host.isEmpty() || !seen.insert(host).second) {
             continue;
@@ -74,24 +134,48 @@ static bool noControl(const QString &s)
     return !s.contains('\t') && !s.contains('\r') && !s.contains('\n') && !s.contains(QChar(0));
 }
 
+// Can the engine's cookies.txt reader take C? DOMAIN gets its ASCII domain without the leading dot.
+static bool cookieFits(const QNetworkCookie &c, QString *domain)
+{
+    *domain = QString::fromLatin1(QUrl::toAce(c.domain().startsWith('.') ? c.domain().mid(1) : c.domain()));
+    const QString name = QString::fromUtf8(c.name());
+    const QString value = QString::fromUtf8(c.value());
+    const QString path = c.path().isEmpty() ? QString("/") : c.path();
+    const QString shown = c.domain().startsWith('.') ? "." + *domain : *domain;
+
+    return !name.isEmpty() && plainHost(shown) && shown.toUtf8().size() <= loginMaxDomain
+           && path.toUtf8().size() <= loginMaxPath && c.name().size() + c.value().size() <= loginMaxNameValue
+           && noControl(name) && noControl(value) && noControl(path);
+}
+
+int loginCookiesDropped(const QList<QNetworkCookie> &cookies)
+{
+    int dropped = 0;
+    QString domain;
+
+    for (const QNetworkCookie &c : cookies) {
+        dropped += cookieFits(c, &domain) ? 0 : 1;
+    }
+
+    return dropped;
+}
+
 QString loginCookiesText(const QList<QNetworkCookie> &cookies)
 {
     QString text = "# Netscape HTTP Cookie File\n";
 
     for (const QNetworkCookie &c : cookies) {
-        const QString domain = QString::fromLatin1(QUrl::toAce(c.domain().startsWith('.') ? c.domain().mid(1) : c.domain()));
+        QString domain;
+
+        if (!cookieFits(c, &domain)) {
+            continue;
+        }
+
         const QString name = QString::fromUtf8(c.name());
         const QString value = QString::fromUtf8(c.value());
         const QString path = c.path().isEmpty() ? QString("/") : c.path();
         const bool domainCookie = c.domain().startsWith('.');
         const QString shown = domainCookie ? "." + domain : domain;
-
-        if (name.isEmpty() || !plainHost(shown) || shown.toUtf8().size() > loginMaxDomain
-                || path.toUtf8().size() > loginMaxPath || c.name().size() + c.value().size() > loginMaxNameValue
-                || !noControl(name) || !noControl(value) || !noControl(path)) {
-            continue;
-        }
-
         const qint64 expires = c.isSessionCookie() ? 0 : c.expirationDate().toSecsSinceEpoch();
 
         text += QString("%1%2\t%3\t%4\t%5\t%6\t%7\t%8\n")
@@ -100,6 +184,44 @@ QString loginCookiesText(const QList<QNetworkCookie> &cookies)
     }
 
     return text;
+}
+
+// The host to compare, as WinHTTrack's comparableHost(): ASCII, lower case, no final dot, no leading "www.".
+static QString comparableHost(const QUrl &url)
+{
+    QString host = asciiHost(url);
+
+    while (host.endsWith('.')) {
+        host.chop(1);
+    }
+
+    return host.startsWith("www.") ? host.mid(4) : host;
+}
+
+bool loginMovedHost(const QUrl &start, const QUrl &landed)
+{
+    const QString from = comparableHost(start);
+    const QString to = comparableHost(landed);
+    return !from.isEmpty() && !to.isEmpty() && from != to;
+}
+
+QList<LoginNotice> loginNotices(const QUrl &start, const QString &landed, const QList<QNetworkCookie> &cookies,
+                                const LoginBundleResult &result, const std::function<QString(int)> &tr)
+{
+    QList<LoginNotice> notices;
+    const int dropped = loginCookiesDropped(cookies) + result.dropped;
+
+    if (loginMovedHost(start, QUrl(landed))) {
+        notices.append({tr(_LOGIN_MOVED).replace("%s", landed), true});
+    }
+
+    if (dropped > 0) {
+        notices.append({tr(_LOGIN_DROPPED).replace("%d", QString::number(dropped)), false});
+    }
+
+    notices.append({result.cookies == 0 ? tr(_LOGIN_NO_COOKIES)
+                    : tr(_LOGIN_COOKIES).replace("%d", QString::number(result.cookies)), false});
+    return notices;
 }
 
 bool loginsHeldFor(const QString &heldDir, const QString &projectDir)
@@ -169,6 +291,8 @@ static LoginBundleResult bundleRun(const LoginBundle &bundle, const QString &fol
     r.name = QString::fromUtf8(res.name);
     r.url = QString::fromUtf8(res.url);
     r.error = QString::fromUtf8(res.error);
+    r.cookies = res.cookies;
+    r.dropped = res.dropped;
     return r;
 }
 

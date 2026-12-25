@@ -9,6 +9,7 @@
 #include <QComboBox>
 #include <QDesktopServices>
 #include <QDialog>
+#include <QDialogButtonBox>
 #include <QDir>
 #include <QDropEvent>
 #include <QGroupBox>
@@ -31,11 +32,13 @@
 #include <QUrl>
 #include <QValidator>
 #include "httraqt.h"
+#include "usersettings.h"
 #include "OptionsDialog.h"
 #include "BuildStringDialog.h"
 #include "NewProjTab.h"
 #include "OptionsTab.h"
 #include "projectfiles.h"
+#include "resourcedirs.h"
 #include "systemproxy.h"
 
 static int failures = 0;
@@ -140,7 +143,7 @@ static void openFromPath(HTTraQt *app)
     app->rememberProject();
     const QString whtt = QDir::cleanPath(base.path() + "/site.whtt");
     expect(QFileInfo::exists(whtt), ".whtt beside the project folder", whtt);
-    const QStringList recent = QSettings(QSettings::UserScope, "KarboSoft", "HTTraQt").value("RecentProjects").toStringList();
+    const QStringList recent = userSettings().value("RecentProjects").toStringList();
     expect(!recent.isEmpty() && recent.first() == whtt, "first recent project", recent.join(" "));
 }
 
@@ -190,12 +193,13 @@ static void treeDoubleClick(HTTraQt *app)
     QDesktopServices::unsetUrlHandler("file");
 }
 
-// Does Browse after a mirror open the project's index, or its folder when it has none?
+// Does Browse after a mirror open the base folder's index, or the folder when it has none, as WinHTTrack does?
 static void browseProject(HTTraQt *app)
 {
     QTemporaryDir base;
     const QString site = base.path() + "/site";
     expect(QDir().mkpath(site + "/hts-cache"), "project folder", base.path());
+    expect(writeText(site + "/index.html"), "project index", base.path());
     QTextBrowser desktop;
     QDesktopServices::setUrlHandler("file", &desktop, "setSource");
     app->currentWorkDir = base.path();
@@ -203,11 +207,11 @@ static void browseProject(HTTraQt *app)
     app->activatePage(5); // the mirror is finished
 
     app->browseAct->trigger();
-    expect(opens(desktop, site), "Browse with no index opens the project folder", desktop.source().toString());
+    expect(opens(desktop, base.path()), "Browse with no top index opens the base folder", desktop.source().toString());
 
-    expect(writeText(site + "/index.html"), "index", base.path());
+    expect(writeText(base.path() + "/index.html"), "top index", base.path());
     app->browseAct->trigger();
-    expect(opens(desktop, site + "/index.html"), "Browse opens the project index", desktop.source().toString());
+    expect(opens(desktop, base.path() + "/index.html"), "Browse opens the top index", desktop.source().toString());
 
     QDesktopServices::unsetUrlHandler("file");
 }
@@ -280,7 +284,8 @@ static void projectCategory(HTTraQt *app)
 
     type(combo->lineEdit(), "Travel");
     app->activatePage(2); // Next
-    expect(saved(base, "a") == "Travel", "Next saves a typed category", saved(base, "a"));
+    app->writeSettings(false); // Finish, the only save
+    expect(saved(base, "a") == "Travel", "a typed category is saved", saved(base, "a"));
     app->activatePage(1); // Back
     tab->selectProj("b");
     expect(combo->currentText() == "News", "another project shows its own category", combo->currentText());
@@ -290,12 +295,14 @@ static void projectCategory(HTTraQt *app)
     expect(combo->currentText() == "News", "typing a project's name shows its category", combo->currentText());
     type(tab->comboProjName->lineEdit(), "d");
     app->activatePage(2); // Next
-    expect(saved(base, "d") == "News", "a new project saves the category shown", saved(base, "d"));
+    app->writeSettings(false);
+    expect(saved(base, "d") == "News", "a new project's shown category is saved", saved(base, "d"));
     app->activatePage(1); // Back
 
     tab->selectProj("a");
     tab->editBasePath->setText(other.path()); // lists other/a, while the box still shows base/a's category
     app->activatePage(2); // Next
+    app->writeSettings(false);
     expect(saved(other, "a") == "Zed" && saved(other, "a", "Near") == "0" && combo->currentText() == "Zed",
            "Next keeps a category the user did not change", saved(other, "a") + " / " + combo->currentText());
 
@@ -371,6 +378,7 @@ static void projectNameCleaned(HTTraQt *app)
     expect(QDir().mkpath(base.path() + "/in/a~b/hts-cache"), "mkpath");
     tab->showProject("a~b");
     app->activatePage(2); // Next
+    app->writeSettings(false);
     expect(QFile::exists(base.path() + "/in/a~b/hts-cache/winprofile.ini") && !QDir(base.path() + "/in/a_b").exists(),
            "an existing project opens as itself",
            app->currentProject);
@@ -393,7 +401,8 @@ static void chosenCategory(HTTraQt *app)
     QKeyEvent down(QEvent::KeyPress, Qt::Key_Down, Qt::NoModifier);
     QCoreApplication::sendEvent(combo, &down);
     app->activatePage(2); // Next
-    expect(saved(base, "a") == "Sport", "Next saves a category picked from the list", saved(base, "a"));
+    app->writeSettings(false);
+    expect(saved(base, "a") == "Sport", "a category picked from the list is saved", saved(base, "a"));
 
     app->activatePage(1); // Back
     type(combo->lineEdit(), "Unsaved");
@@ -901,7 +910,7 @@ static void sizeAndPauseFields(HTTraQt *app)
     }
 
     // "Save as default" refuses it too, and saves nothing.
-    QSettings saved(QSettings::UserScope, "KarboSoft", "HTTraQt");
+    QSettings saved = userSettings();
     QMap<QString, QVariant> before;
 
     for (const QString &k : saved.allKeys()) {
@@ -1090,6 +1099,96 @@ static void mimePresets(HTTraQt *app)
     expect(cOptions::prOptions["MIMEDefsExt1"].toString().isEmpty() && cOptions::prOptions["MIMEDefsMime1"].toString().isEmpty(), "empty row stays empty");
 }
 
+// Each tab needs its own guide section for Help.
+static void helpTopicPerTab()
+{
+    for (int tab = 0; tab < OPTION_SITES; ++tab) {
+        expect(!optionsHelpTopic(tab).isEmpty(), "a guide section for tab " + QString::number(tab));
+    }
+
+    expect(optionsHelpTopic(OPTION_SITES).isEmpty(), "no guide section past the last tab");
+}
+
+// Does every list combo show and save the key's default when the saved row does not exist, as WinHTTrack does?
+static void listOutOfRange(HTTraQt *app)
+{
+    app->initOptions();
+    const QMap<QString, QVariant> defaults = cOptions::prOptions;
+    QStringList keys;
+    {
+        OptionsDialog probe(app);
+
+        for (const trWidgets &t : probe._tabTextInfos) {
+            // setToGUI() sets an Int combo with no empty row by its row index.
+            if (t.wtype == COMBOBOX && ((QComboBox *)t.wg)->findText("") == -1 && t.value.typeId() == QMetaType::Int) {
+                keys << t.idString;
+            }
+        }
+    }
+    expect(keys.contains("Build") && keys.contains("ProxyType") && keys.contains("PrimaryScan"), "list combos found", keys.join(" "));
+
+    for (int bad : {999, -5}) {
+        app->initOptions();
+
+        for (const QString &k : keys) {
+            cOptions::prOptions[k] = bad;
+        }
+
+        cOptions::prOptions["BuildString"] = "%n.%t";
+        OptionsDialog d(app);
+        QStringList wrong;
+
+        if (cOptions::prOptions["BuildString"] != "%n.%t") {
+            wrong << "BuildString=" + cOptions::prOptions["BuildString"].toString();
+        }
+
+        for (const trWidgets &t : d._tabTextInfos) {
+            if (keys.contains(t.idString) && ((QComboBox *)t.wg)->currentIndex() != defaults[t.idString].toInt()) {
+                wrong << t.idString;
+            }
+        }
+
+        d.getFromGUI();
+
+        for (const QString &k : keys) {
+            if (cOptions::prOptions[k] != defaults[k]) {
+                wrong << k + "=" + cOptions::prOptions[k].toString();
+            }
+        }
+
+        expect(wrong.isEmpty(), QString("saved row %1 falls back to the default").arg(bad), wrong.join(" "));
+    }
+}
+
+// Does the Accept headers dialog's Help button open the guide at its section?
+static void acceptHelp(HTTraQt *app)
+{
+    QTemporaryDir base;
+    expect(writeText(base.path() + "/guide.html") && writeText(base.path() + "/index.html"), "guide", base.path());
+    const QStringList savedDirs = app->helpDirs;
+    app->helpDirs = QStringList{base.path()};
+    app->initOptions();
+    OptionsDialog d(app);
+    QTextBrowser desktop;
+    QDesktopServices::setUrlHandler("file", &desktop, "setSource");
+    QTimer::singleShot(0, [] {
+        if (QDialog *box = qobject_cast<QDialog *>(QApplication::activeModalWidget())) {
+            QDialogButtonBox *buttons = box->findChild<QDialogButtonBox *>();
+
+            if (buttons && buttons->button(QDialogButtonBox::Help)) {
+                buttons->button(QDialogButtonBox::Help)->click();
+            }
+
+            box->reject();
+        }
+    });
+    d.findChild<QPushButton *>("buttonAcceptHeaders")->click();
+    QDesktopServices::unsetUrlHandler("file");
+    app->helpDirs = savedDirs;
+    expect(desktop.source().fileName() == "guide.html" && desktop.source().fragment() == "win/opt-accept-headers",
+           "Help opens the Accept headers section", desktop.source().toString());
+}
+
 int main(int argc, char *argv[])
 {
     QStandardPaths::setTestModeEnabled(true); // a run outside ctest must not touch the real settings
@@ -1276,6 +1375,9 @@ int main(int argc, char *argv[])
     userStructure(app);
     userStructureDroppedRows(app);
     livePages(app);
+    helpTopicPerTab();
+    listOutOfRange(app);
+    acceptHelp(app);
 
     // Never delete app: its destructor asks "really quit?" in a modal box.
     std::printf("%s\n", failures == 0 ? "PASS" : "FAILED");

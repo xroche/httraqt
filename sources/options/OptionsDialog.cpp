@@ -28,6 +28,7 @@
 
 #include "../main/includes/httraqt.h"
 #include "../main/includes/resourcedirs.h"
+#include "../main/includes/usersettings.h"
 #include "includes/OptionsDialog.h"
 #include "includes/limitfield.h"
 #include "../main/includes/fitscreen.h"
@@ -96,7 +97,7 @@ OptionsDialog::OptionsDialog(QWidget* parent, Qt::WindowFlags fl)
 
     initOptionsDialog();
 
-    QSettings s(QSettings::UserScope, "KarboSoft", "HTTraQt");
+    QSettings s = userSettings();
     QPoint pos = s.value("posSettings", QPoint(200, 200)).toPoint();
     QSize size = s.value("sizeSettings", QSize(700, 550)).toSize();
     resize(size);
@@ -202,7 +203,7 @@ void OptionsDialog::fitPages()
 
 OptionsDialog::~OptionsDialog()
 {
-    QSettings s(QSettings::UserScope, "KarboSoft", "HTTraQt");
+    QSettings s = userSettings();
     s.setValue("posSettings", pos());
     s.setValue("sizeSettings", size());
     s.sync();
@@ -434,6 +435,11 @@ void OptionsDialog::setToGUI()
 
                 if (((QComboBox*)(*ivec).wg)->findText("") == -1) {
                     num = (*ivec).value.toInt();
+
+                    if (num < 0 || num >= ((QComboBox*)(*ivec).wg)->count()) {
+                        num = defaultOption((*ivec).idString).toInt(); // as WinHTTrack does for a value with no row
+                    }
+
                     ((QComboBox*)(*ivec).wg)->setCurrentIndex(num);
                     break;
                 }
@@ -501,13 +507,8 @@ void OptionsDialog::setToGUI()
 
 void OptionsDialog::onHelp()
 {
-    // The guide's section for each page, in the order of pages[].
-    static const char *const anchors[OPTION_SITES] = {"opt-links", "opt-build", "opt-scan-rules", "opt-limits", "opt-proxy",
-                                                       "opt-experts-only", "opt-mime-types", "opt-flow-control", "opt-spider",
-                                                       "opt-browser-id", "opt-log-index-cache"
-                                                      };
     const int n = qBound(0, tabBar->currentIndex(), OPTION_SITES - 1);
-    QDesktopServices::openUrl(guideUrl(parent->helpDirs, anchors[n]));
+    parent->openHelp(guideUrl(parent->helpDirs, optionsHelpTopic(n)));
 }
 
 
@@ -590,7 +591,10 @@ void OptionsDialog::onOk()
     }
 
     getFromGUI();
-    parent->writeSettings(false); // project settings
+
+    if (parent->global_opt != NULL) { // as in WinHTTrack, the wizard keeps them in memory until Finish
+        parent->writeSettings(false);
+    }
 
     accept();
 }

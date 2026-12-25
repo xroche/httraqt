@@ -33,7 +33,7 @@ int main(int argc, char **argv)
     in["AcceptImage"] = chrome;
     in["AcceptFont"] = "x/y";
 
-    AcceptDialog d(nullptr, in);
+    AcceptDialog d(nullptr, in, QUrl());
     const QList<QComboBox *> rows = d.findChildren<QComboBox *>();
     expect(rows.size() == acceptRows().size(), "one row per Accept key");
     const QVector<const char *> kinds = acceptRows();

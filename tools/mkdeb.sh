@@ -9,9 +9,6 @@ outdir=${1:-$repo/dist}
 mkdir -p "$outdir"
 outdir=$(cd "$outdir" && pwd)
 
-# debian/copyright is COPYRIGHT plus the debian/* paragraph.
-diff -u <(sed '/^Files: debian\/\*$/,/^$/d' "$repo/debian/copyright") "$repo/COPYRIGHT"
-
 fullver=$(cd "$repo" && dpkg-parsechangelog -S Version)
 ver=${fullver%-*}
 scratch=$(mktemp -d "${TMPDIR:-/tmp}/httraqt-mkdeb.XXXXXX")
@@ -22,6 +19,8 @@ git -C "$repo" archive --format=tar.gz --prefix="httraqt-$ver/" \
     -o "$scratch/httraqt_$ver.orig.tar.gz" HEAD -- . ':(exclude)debian'
 tar -xf "$scratch/httraqt_$ver.orig.tar.gz" -C "$scratch"
 git -C "$repo" archive --format=tar HEAD debian | tar -x -C "$scratch/httraqt-$ver"
+# Ship a debian/copyright that matches COPYRIGHT, even if the committed copy is stale.
+bash "$scratch/httraqt-$ver/tools/gen-debian-copyright.sh" "$scratch/httraqt-$ver"
 
 (cd "$scratch/httraqt-$ver" && dpkg-buildpackage -us -uc)
 

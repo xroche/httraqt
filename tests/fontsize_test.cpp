@@ -24,6 +24,7 @@
 #include <QTimer>
 #include <functional>
 #include "httraqt.h"
+#include "usersettings.h"
 #include "AboutDialog.h"
 #include "AcceptDialog.h"
 #include "BuildStringDialog.h"
@@ -313,7 +314,7 @@ int main(int argc, char *argv[])
 
     // Another language, such as Deutsch, has longer texts.
     const QString language = argc > 1 ? QString::fromLocal8Bit(argv[1]) : QString("English");
-    QSettings(QSettings::UserScope, "KarboSoft", "HTTraQt").setValue("LANGUAGE", language);
+    userSettings().setValue("LANGUAGE", language);
 
     setPointSize(pt);
     // The font in use explains a failure on another platform.
@@ -435,7 +436,7 @@ int main(int argc, char *argv[])
             return QVector<t_StatsBuffer>();
         }, QString(), app);
         checkDialog(&transfers, "transfers");
-        AcceptDialog accept(app, QMap<QString, QString>());
+        AcceptDialog accept(app, QMap<QString, QString>(), QUrl());
         checkDialog(&accept, "accept", true);
 #if defined(HTTRAQT_LOGIN_BROWSER_BUILT) && !defined(Q_OS_MACOS)
         BrowserLoginWindow login(QUrl("about:blank"), "Log in", "Done", "tls", "crash", "Help", QUrl("about:blank"), app);
@@ -484,7 +485,7 @@ int main(int argc, char *argv[])
     }
 
     {
-        QSettings s(QSettings::UserScope, "KarboSoft", "HTTraQt");
+        QSettings s = userSettings();
         s.remove("sizeSettings");
         s.remove("posSettings");
     }

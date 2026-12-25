@@ -13,6 +13,7 @@
 #endif
 #include "loginbundle.h"
 #include "testperms.h"
+#include "translator.h"
 
 #include <httrack-library.h>
 
@@ -68,6 +69,31 @@ static void testPick()
     expect(isWebUrl(QUrl("http://a.example")) && !isWebUrl(QUrl("http://")), "a web address needs a host");
 }
 
+// The address loginPickAddress() picks in BOX with the caret at CARET, and the range it would replace.
+static bool picks(const char *box, int caret, const char *url, int begin, int end)
+{
+    int b = -1;
+    int e = -1;
+    const QString got = loginPickAddress(QString::fromUtf8(box), caret, &b, &e);
+    return got == QString::fromUtf8(url) && b == begin && e == end;
+}
+
+static void testPickAddress()
+{
+    expect(picks("a.example/x b.example", 14, "http://b.example", 12, 21), "takes the word under the caret");
+    expect(picks("a.example/x b.example", 12, "http://b.example", 12, 21), "takes the word starting at the caret");
+    expect(picks("a.example b.example", 19, "http://b.example", 10, 19), "takes the word ending at the caret");
+    expect(picks("a.example\nb.example", 9, "http://a.example", 0, 9), "splits on a newline");
+    // A no-break space, which QChar::isSpace() counts and the engine does not.
+    expect(picks("a.example\xc2\xa0" "b.example", 0, "http://a.example\xc2\xa0" "b.example", 0, 19),
+           "splits only where the engine does");
+    expect(picks("+*.gif https://a.example/ -*.zip", 2, "https://a.example/", 7, 25), "skips a rule under the caret");
+    expect(picks("  https://a.example/  b.example", 21, "https://a.example/", 2, 20), "takes the first address off any word");
+    expect(picks("file:/x", 0, "file:/x", 0, 7), "keeps a one-slash scheme");
+    expect(picks("+*.gif -*.zip", 0, "", 13, 13), "finds nothing in rules alone");
+    expect(picks("", 0, "", 0, 0), "finds nothing in an empty box");
+}
+
 static void testHosts()
 {
     const QList<QUrl> urls = {QUrl("https://Example.com/a"), QUrl("https://sso.example.org/"), QUrl("https://example.com/b"),
@@ -91,7 +117,7 @@ static void testHosts()
     comma.setHost("a,b.example", QUrl::TolerantMode);
     expect(loginHostList({comma}, 1000).isEmpty(), "a host with a comma is refused by the URL parser");
 
-    expect(loginHostList({QUrl("https://b\xc3\xbc" "cher.example/")}, 1000) == "xn--bcher-kva.example", "an IDN host is sent as ACE");
+    expect(loginHostList({QUrl("https://b\xc3\xbc" "cher.de/")}, 1000) == "xn--bcher-kva.de", "an IDN host is sent as ACE");
 }
 
 static QString hostOf(int labels, int len)
@@ -157,6 +183,91 @@ static void testCookies()
     expect(kept(cookie("n", "", "example.com")), "an empty value is kept");
     expect(kept(cookie("n", "v", "b\xc3\xbc" "cher.example")), "an IDN domain is kept as ACE");
     expect(loginCookiesText({cookie("n", "v", "b\xc3\xbc" "cher.example")}).contains("xn--bcher-kva.example"), "an IDN domain is written as ACE");
+}
+
+static void testDropped()
+{
+    QNetworkCookie noName("", "v");
+    noName.setDomain("example.com");
+    const QList<QNetworkCookie> jar = {cookie("a", "1", "example.com"), noName, cookie("b", "2", "bad domain"),
+                                       cookie("c", QByteArray(loginMaxNameValue, 'x'), "example.com")};
+    expect(loginCookiesDropped(jar) == 3, "counts the cookies the text leaves out");
+    expect(loginCookiesText(jar).count('\n') == 2, "the text keeps the one counted as kept");
+    expect(loginCookiesDropped({cookie("a", "1", "example.com")}) == 0, "a good cookie is not counted");
+}
+
+static bool moved(const char *start, const char *landed)
+{
+    return loginMovedHost(QUrl(QString::fromUtf8(start)), QUrl(QString::fromUtf8(landed)));
+}
+
+static void testMoved()
+{
+    expect(moved("https://example.com/login", "https://sso.example.com/home"), "another host has moved");
+    expect(moved("https://www.example.com/", "https://www2.example.com/"), "only \"www.\" is dropped");
+    expect(moved("https://example.com/", "https://example.org/"), "another domain has moved");
+    expect(!moved("https://www.example.com/login", "https://example.com/home"), "a leading www. does not count");
+    expect(!moved("https://example.com/", "https://WWW.Example.COM./a"), "case and a final dot do not count");
+    expect(!moved("http://example.com/", "https://user@example.com:8443/a?b#c"), "scheme, port and user do not count");
+    expect(!moved("https://b\xc3\xbc" "cher.de/", "https://xn--bcher-kva.de/"), "an IDN host equals its ACE form");
+    expect(!moved("https://Example.com../", "https://example.com/"), "several final dots do not count");
+    expect(!moved("https://example.com/", ""), "an empty landing is not a move");
+    expect(!moved("", "https://example.com/"), "an empty start is not a move");
+}
+
+static QString fakeText(int id)
+{
+    switch (id) {
+        case _LOGIN_MOVED:
+            return "moved %s";
+        case _LOGIN_DROPPED:
+            return "dropped %d";
+        case _LOGIN_COOKIES:
+            return "kept %d";
+        case _LOGIN_NO_COOKIES:
+            return "none";
+        default:
+            return "?";
+    }
+}
+
+// Returns the notice texts for a jar of GOOD fitting and BAD unfit cookies, and an engine result of KEPT and LOST.
+static QStringList notices(const char *landed, int good, int bad, int kept, int lost, QList<bool> *warnings = nullptr)
+{
+    QList<QNetworkCookie> jar;
+
+    for (int i = 0; i < good + bad; i++) {
+        jar << cookie(QByteArray::number(i), "1", i < good ? "example.com" : "bad domain");
+    }
+
+    LoginBundleResult r;
+    r.ok = true;
+    r.cookies = kept;
+    r.dropped = lost;
+    QStringList texts;
+
+    for (const LoginNotice &n : loginNotices(QUrl("https://example.com/login"), landed, jar, r, fakeText)) {
+        texts << n.text;
+
+        if (warnings != nullptr) {
+            warnings->append(n.warning);
+        }
+    }
+
+    return texts;
+}
+
+static void testNotices()
+{
+    QList<bool> warnings;
+    expect(notices("https://sso.example.org/home", 3, 0, 3, 2, &warnings)
+           == QStringList({"moved https://sso.example.org/home", "dropped 2", "kept 3"}),
+           "moved, dropped, then the count, in WinHTTrack's order");
+    expect(warnings == QList<bool>({true, false, false}), "only the move is a warning");
+    expect(notices("https://www.example.com/home", 5, 0, 5, 0) == QStringList({"kept 5"}), "a plain login says the count");
+    expect(notices("https://example.com/", 0, 0, 0, 0) == QStringList({"none"}), "no cookie says so");
+    expect(notices("https://example.com/", 2, 3, 2, 0) == QStringList({"dropped 3", "kept 2"}), "counts the cookies the text leaves out");
+    expect(notices("https://example.com/", 1, 3, 0, 4) == QStringList({"dropped 7", "none"}), "adds both drops, all dropped says both");
 }
 
 static void testUpsert()
@@ -229,10 +340,27 @@ static void testEngine()
     expect(r.ok, "the engine accepts a login");
     expect(r.name == "example.com", "the bundle is named by registrable domain");
     expect(r.url.startsWith("https://www.example.com/account") && r.url.contains("#httrack-bundle=example.com"), "the address carries the suffix");
+    expect(r.cookies == 2 && r.dropped == 0, "the engine counts the cookies it keeps");
 
     LoginBundle empty = b;
     empty.paste = loginCookiesText({});
-    expect(loginBundleCheck(empty).ok, "a login with no cookie is kept");
+    // A full jar makes the engine leave some cookies out.
+    LoginBundle full = b;
+    QList<QNetworkCookie> many;
+
+    for (int i = 0; i < 1000; i++) {
+        many << cookie("n" + QByteArray::number(i), "1", "sso.example.org");
+    }
+
+    full.paste = loginCookiesText(many);
+    const LoginBundleResult fr = loginBundleCheck(full);
+    expect(fr.ok && fr.dropped > 0 && fr.dropped + fr.cookies == 1000, "the engine counts the cookies it leaves out");
+    const QList<LoginNotice> shown = loginNotices(QUrl(b.url), b.url, many, fr, fakeText);
+    expect(!shown.isEmpty() && shown[0].text == "dropped " + QString::number(fr.dropped), "the engine's drops are shown");
+
+    const LoginBundleResult er = loginBundleCheck(empty);
+    expect(er.ok, "a login with no cookie is kept");
+    expect(er.cookies == 0, "a login with no cookie counts none");
 
     // Control: the check must be able to fail.
     LoginBundle bad = b;
@@ -436,8 +564,12 @@ int main()
 {
     testSafeUrl();
     testPick();
+    testPickAddress();
     testHosts();
     testCookies();
+    testDropped();
+    testMoved();
+    testNotices();
     testUpsert();
     testBundleDir();
     testHeldFor();

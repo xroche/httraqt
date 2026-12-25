@@ -58,6 +58,7 @@
 #include "version.h"
 #include "includes/attention.h"
 #include "includes/wini.h"
+#include "includes/usersettings.h"
 
 #include "ui_mainForm.h"
 
@@ -328,7 +329,7 @@ void HTTraQt::nextRelogin()
 
     BrowserLoginWindow *win = new BrowserLoginWindow(request.open, translate(_LOGIN_BROWSER), translate(_LOGIN_DONE),
             translate(_LOGIN_TLS_ERROR), translate(_LOGIN_BROWSER_DIED), translate(_HELP),
-            helpUrl(helpDirs, "login.html#httraqt"), this);
+            helpUrl(helpDirs, helpLoginPage), this);
     win->setAttribute(Qt::WA_DeleteOnClose);
     reloginWindow = win;
 
@@ -388,34 +389,31 @@ void HTTraQt::rewriteRelogin(const ReloginRequest &request, const LoginBundle &l
     }
 
     const int generation = reloginGeneration;
-    reloginTimer = new QTimer(this);
-    connect(reloginTimer, &QTimer::timeout, this, [this, bundle, before, generation]() {
+    reloginTimer = waitForReload(this, before, [this, generation](unsigned int *done, QString *why) {
+        char text[256] = "";
+        const bool loaded = generation == reloginGeneration && hts_reload_status(global_opt, done, text, sizeof(text));
+        *why = QString::fromUtf8(text);
+        return loaded;
+    }, [this, bundle, generation](ReloadEnd end, const QString &why) {
         if (generation != reloginGeneration) {
             return;
         }
 
-        unsigned int done = 0;
-        char why[256] = "";
-        const bool loaded = hts_reload_status(global_opt, &done, why, sizeof(why));
-
-        if (done == before) {
-            return;
-        }
-
-        reloginTimer->stop();
-        reloginTimer->deleteLater();
         reloginTimer = NULL;
 
-        if (loaded) {
+        if (end == ReloadEnd::Loaded) {
             hts_log_print(global_opt, LOG_NOTICE, "New login for bundle %s loaded. The crawl resumes.", bundle.constData());
-        } else {
+        } else if (end == ReloadEnd::Failed) {
             hts_log_print(global_opt, LOG_WARNING, "New login for bundle %s did not load (%s). The crawl resumes anyway.",
-                          bundle.constData(), why);
+                          bundle.constData(), why.toUtf8().constData());
+        } else {
+            hts_log_print(global_opt, LOG_WARNING,
+                          "New login for bundle %s not applied after %d seconds. The crawl resumes anyway.",
+                          bundle.constData(), reloginReloadWaitMs / 1000);
         }
 
         nextRelogin();
     });
-    reloginTimer->start(100);
 }
 #endif
 
@@ -566,7 +564,7 @@ HTTraQt::HTTraQt(QWidget* parent, Qt::WindowFlags flags)
 
     setWindowIcon(icon);
 
-    if (!helpUrl(helpDirs, "index.html").isLocalFile()) {
+    if (!helpUrl(helpDirs, helpContentsPage).isLocalFile()) {
         qWarning("httraqt: no local help pages found");
     }
 
@@ -993,7 +991,9 @@ void HTTraQt::createActions()
     connect(stepHelpAct, &QAction::triggered, buttonsWidget, &buttonPanel::onHelp);
     addAction(stepHelpAct);
 
-    //     newProjAct->setShortcut ( tr ( "Ctrl+N" ) );
+    // Set the keys here, because a catalog may omit "\tCtrl+N".
+    newProjAct->setShortcut(QKeySequence(Qt::CTRL | Qt::Key_N));
+    openProjAct->setShortcut(QKeySequence(Qt::CTRL | Qt::Key_O));
     newProjAct->setStatusTip(translate(_OPENGUI));
     connect(newProjAct, SIGNAL(triggered()), this, SLOT(newProject()));
 
@@ -1028,7 +1028,7 @@ void HTTraQt::createActions()
     connect(resetOptToDefAct, SIGNAL(triggered()), this, SLOT(resetToDefault()));
 
     connect(endNoticeAct, &QAction::toggled, this, [](bool on) {
-        QSettings(QSettings::UserScope, "KarboSoft", "HTTraQt").setValue("EndNotice", on);
+        userSettings().setValue("EndNotice", on);
     });
 
     loadOptAct->setStatusTip(translate(_LOADOPT));
@@ -1327,6 +1327,24 @@ void HTTraQt::showProjectTitle()
 }
 
 
+void HTTraQt::restartWizard()
+{
+    static_cast<NewProjTab*>(widgets[1])->clearEntry();
+    static_cast<OptionsTab*>(widgets[2])->comboAction->setCurrentIndex(0);
+    static_cast<ConfirmTab*>(widgets[3])->radioStart->setChecked(true);
+
+    wizardRestarted = true;
+    projectChosen = false;
+    wizardOptionsDir.clear();
+    actionProject.clear();
+    optionsLoaded = false;
+    initOptions();
+    readSettings(true);
+
+    activatePage(0);
+}
+
+
 void HTTraQt::rememberProject()
 {
     const ProjectRef project{currentWorkDir, currentProject};
@@ -1336,7 +1354,7 @@ void HTTraQt::rememberProject()
         return;
     }
 
-    QSettings s(QSettings::UserScope, "KarboSoft", "HTTraQt");
+    QSettings s = userSettings();
     s.setValue("RecentProjects", addRecentProject(s.value("RecentProjects").toStringList(), QDir::cleanPath(project.whtt()), 4));
     rebuildRecentMenu();
 }
@@ -1344,7 +1362,7 @@ void HTTraQt::rememberProject()
 
 void HTTraQt::rebuildRecentMenu()
 {
-    QSettings s(QSettings::UserScope, "KarboSoft", "HTTraQt");
+    QSettings s = userSettings();
     QStringList recent;
 
     for (const QString &whtt : s.value("RecentProjects").toStringList()) {
@@ -1376,18 +1394,10 @@ void HTTraQt::openRecent(QAction *act)
 
 void HTTraQt::browseSites()
 {
-    if (currentTab > 1) {
-        const QString name = browseIndex(currentWorkDir, currentProject);
-
-        QDesktopServices::openUrl(QUrl::fromLocalFile(name.isEmpty() ? currentProjectDir() : name));
-        return;
-    }
-
-    // No project is open yet, so show the index of all projects in the base path the project page shows,
-    // or the folder itself when it has no index.
+    // WinHTTrack shows the base path's index, not the open project's.
     const QString base = currentTab == 1 ? static_cast<NewProjTab*>(widgets[1])->editBasePath->text() : currentWorkDir;
-    const QString top = browseIndex(base, QString());
-    QDesktopServices::openUrl(QUrl::fromLocalFile(top.isEmpty() ? base : top));
+    const QString top = browseIndex(base);
+    openInBrowser(QUrl::fromLocalFile(top.isEmpty() ? base : top));
 }
 
 
@@ -1444,7 +1454,7 @@ void HTTraQt::resetToDefault()
     if (ans == QMessageBox::Yes) {
         initOptions();
         // As in WinHTTrack, the reset becomes the saved defaults, but the base folder and language stay.
-        QSettings s(QSettings::UserScope, "KarboSoft", "HTTraQt");
+        QSettings s = userSettings();
         saveOptions(&s, true);
     }
 }
@@ -1581,23 +1591,38 @@ void HTTraQt::viewTransfers()
 
 // this is only possible, if programm installed in home directory, like firefox
 // in other case only display information about update,
-// normal updates only from repository
 void HTTraQt::checkUpdates()
 {
-    QDesktopServices::openUrl(updateUrl(currentLang));
+    openInBrowser(updateUrl(currentLang));
 }
 
 
 void HTTraQt::contens()
 {
-    QDesktopServices::openUrl(helpUrl(helpDirs, "index.html"));
+    openHelp(helpUrl(helpDirs, helpContentsPage));
+}
+
+
+void HTTraQt::openInBrowser(const QUrl &url)
+{
+    if (!urlOpener(url)) {
+        MessageBox::exec(this, translate(_ERR), translate(_NOBROWSER).arg(url.toDisplayString()), QMessageBox::Warning);
+    }
+}
+
+
+void HTTraQt::openHelp(const QUrl &url)
+{
+    if (!urlOpener(url)) {
+        MessageBox::exec(this, translate(_ERR), translate(_NOHELP), QMessageBox::Warning);
+    }
 }
 
 
 void HTTraQt::stepByStep()
 {
     // HTTraQt copies WinHTTrack, so the guide shows its text.
-    QDesktopServices::openUrl(helpUrl(helpDirs, "guide.html#win"));
+    openHelp(helpUrl(helpDirs, helpGuidePage));
 }
 
 
@@ -1609,6 +1634,11 @@ void HTTraQt::createStatusBar()
 
 void HTTraQt::getOptions()
 {
+    if (currentProjectDir() == wizardOptionsDir) {
+        return;
+    }
+
+    wizardOptionsDir = currentProjectDir();
     currentOptionsFile = projectProfile(currentProjectDir());
 
     // As in WinHTTrack, a project's own profile wins, and a new project keeps the options loaded from a file.
@@ -1623,7 +1653,7 @@ void HTTraQt::getOptions()
 
 void HTTraQt::writeGUISettings(void)
 {
-    QSettings s(QSettings::UserScope, "KarboSoft", "HTTraQt");
+    QSettings s = userSettings();
     s.setValue("geometry", saveGeometry());
     s.setValue("WorkDir", currentWorkDir);
     s.setValue("LANGUAGE", currentLang);
@@ -1646,7 +1676,7 @@ void HTTraQt::writeGUISettings(void)
 bool HTTraQt::writeSettings(bool global)
 {
     if (global) {
-        QSettings s(QSettings::UserScope, "KarboSoft", "HTTraQt");
+        QSettings s = userSettings();
         s.setValue("WorkDir", currentWorkDir);
         s.setValue("LANGUAGE", currentLang);
         saveOptions(&s, true);
@@ -1663,12 +1693,15 @@ bool HTTraQt::writeSettings(bool global)
 
 void HTTraQt::readGUISettings()
 {
-    QSettings s(QSettings::UserScope, "KarboSoft", "HTTraQt");
 #if !defined(Q_OS_WIN) && !defined(Q_OS_DARWIN)
     // It may hold the proxy password. Windows keeps it in the registry, and macOS makes it owner-only.
-    QDir().mkpath(QFileInfo(s.fileName()).absolutePath());
-    prepareSettingsFile(s.fileName());
+    const QString conf = userSettings().fileName();
+    QDir().mkpath(QFileInfo(conf).absolutePath());
+    prepareSettingsFile(conf);
 #endif
+    // The import may copy the proxy password, so it runs once the file is owner-only.
+    importLegacySettings();
+    QSettings s = userSettings();
     bool restored = false;
 
     if (s.contains("geometry")) {
@@ -1716,7 +1749,7 @@ void HTTraQt::readSettings(bool global)
     if (global == true) {
         // Only the first load picks the base folder, so loading defaults keeps the open project's.
         if (currentWorkDir.isEmpty()) {
-            QSettings g(QSettings::UserScope, "KarboSoft", "HTTraQt");
+            QSettings g = userSettings();
             currentWorkDir = g.value(QString("WorkDir"), QString(QDir::homePath() + "/My Web Sites")).toString();
         }
     } else {
@@ -1724,7 +1757,7 @@ void HTTraQt::readSettings(bool global)
     }
 
     if (fname.length() == 0) { // file not found, global settings
-        s.reset(new QSettings(QSettings::UserScope, "KarboSoft", "HTTraQt"));
+        s.reset(new QSettings(QSettings::UserScope, settingsOrganization, settingsApplication));
     } else {
         // A profile saved by an older version may still be readable by others.
         makePrivateFile(fname);
@@ -1778,7 +1811,10 @@ void HTTraQt::activatePage(int pageNum)
         case 1: { // new project tab or select project
             //             qDebug() << "seite 1: " << currentWorkDir;
             (static_cast<NewProjTab*>(widgets[1]))->editBasePath->setText(currentWorkDir);
-            (static_cast<NewProjTab*>(widgets[1]))->selectProj(currentProject);
+
+            if (!wizardRestarted) { // a new wizard starts with no name, as in WinHTTrack
+                (static_cast<NewProjTab*>(widgets[1]))->selectProj(currentProject);
+            }
 
             currentTab = 1;
 
@@ -1879,7 +1915,6 @@ void HTTraQt::activatePage(int pageNum)
             currentTab = 3;
 
             getMainOptionsFromGUI();
-            writeSettings(false); // write project settings
 
             // check current action, if
             QString prDir;
@@ -1949,6 +1984,8 @@ void HTTraQt::activatePage(int pageNum)
             if (!writeSettings(false)) {
                 return;
             }
+
+            rememberProject();
 
             if (!resetOptionsLog(currentProjectDir())) {
                 MessageBox::exec(this, translate(_ERR), translate(_FILE_NOT_SAVED).arg(QDir::toNativeSeparators(currentProjectDir() + "/hts-cache/doit.log")), QMessageBox::Warning);
@@ -2166,23 +2203,13 @@ void HTTraQt::setLangGUI()
 
 void HTTraQt::translateActions(QAction* act, int id)
 {
-    QString tmp;
-    QString str = translate(id);
-    int posTab;
+    const QString str = translate(id);
 
     if (str.length() == 0) {
         return;
     }
 
-    posTab = str.indexOf('\t');
-    tmp = translate(id);
-
-    if (posTab > 0) {
-        act->setText(str.left(posTab));
-        act->setShortcut(QKeySequence(str.mid(posTab + 1).trimmed()));
-    } else {
-        act->setText(tmp);
-    }
+    act->setText(str.section('\t', 0, 0));
 }
 
 
@@ -2301,6 +2328,24 @@ void HTTraQt::closeEvent(QCloseEvent* ce)
 void HTTraQt::aboutQt()
 {
     QMessageBox::aboutQt(this, PROGRAM_NAME);
+}
+
+
+void HTTraQt::linkBanner(QLabel *banner)
+{
+    banner->setCursor(Qt::PointingHandCursor);
+    banner->installEventFilter(this);
+}
+
+
+bool HTTraQt::eventFilter(QObject *watched, QEvent *event)
+{
+    if (event->type() == QEvent::MouseButtonRelease && static_cast<QMouseEvent *>(event)->button() == Qt::LeftButton) {
+        openInBrowser(QUrl(HTTRACK_STR));
+        return true;
+    }
+
+    return QMainWindow::eventFilter(watched, event);
 }
 
 

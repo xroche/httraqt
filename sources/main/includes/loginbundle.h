@@ -8,6 +8,7 @@
 #include <QString>
 #include <QStringList>
 #include <QUrl>
+#include <functional>
 
 class QNetworkCookie;
 
@@ -20,6 +21,11 @@ constexpr int loginMaxHosts = 1000;
 
 /// Is URL an http or https address with a host?
 bool isWebUrl(const QUrl &url);
+
+/// Returns the page the login opens from the URL box BOX, as WinHTTrack's browserLoginPickAddress: the address
+/// under CARET, else the first one. Rules are skipped, and a bare host gets http://. BEGIN and END get the word's
+/// range, so the login can replace it. Returns "" with both at BOX's end when the box holds no address.
+QString loginPickAddress(const QString &box, int caret, int *begin, int *end);
 
 /// Returns the address a login starts from: LANDED when it is a web address, else START.
 QUrl pickLanded(const QUrl &landed, const QUrl &start);
@@ -34,6 +40,20 @@ QString loginHostList(const QList<QUrl> &urls, int maxBytes);
 /// Returns COOKIES as a Netscape cookies.txt for the engine, without the ones it cannot carry.
 QString loginCookiesText(const QList<QNetworkCookie> &cookies);
 
+/// Returns how many of COOKIES loginCookiesText() leaves out.
+int loginCookiesDropped(const QList<QNetworkCookie> &cookies);
+
+/// Does LANDED end on another host than START? Letter case, a final dot and a leading "www." do not count.
+/// False when either has no host, as in WinHTTrack's browserLoginMovedHost.
+bool loginMovedHost(const QUrl &start, const QUrl &landed);
+
+/// A message to show once a login is kept.
+struct LoginNotice {
+    QString text;
+    bool warning = false;
+};
+
+
 /// What the engine says about a login bundle.
 struct LoginBundleResult {
     bool ok = false;
@@ -41,7 +61,14 @@ struct LoginBundleResult {
     QString url;    ///< the start URL to use, ending with the bundle suffix
     QString error;
     QString note;   ///< why an update in place wrote a plain bundle instead, or ""
+    int cookies = 0;    ///< the cookies the bundle keeps
+    int dropped = 0;    ///< the cookies the engine left out
 };
+
+/// Returns the messages, in WinHTTrack's order, for a login from START that ended on LANDED with the browser's
+/// COOKIES and the engine's check RESULT. TR turns a translator id into its text.
+QList<LoginNotice> loginNotices(const QUrl &start, const QString &landed, const QList<QNetworkCookie> &cookies,
+                                const LoginBundleResult &result, const std::function<QString(int)> &tr);
 
 /// The login a user did in the browser window, kept until the project is launched or saved.
 struct LoginBundle {

@@ -4,6 +4,7 @@
 #include <cstdio>
 #include <QDir>
 #include <QFile>
+#include <QRegularExpression>
 #include <QFileInfo>
 #include <QTemporaryDir>
 #include "resourcedirs.h"
@@ -18,8 +19,40 @@ static void expect(bool ok, const char *what)
     }
 }
 
-int main()
+// Does every help target the app opens name a shipped page and an anchor in it?
+static void checkTargets(const QString &htmlDir)
 {
+    for (const QString &target : helpTargets()) {
+        const QString file = target.section('#', 0, 0);
+        QString anchor = target.section('#', 1);
+        QFile page(htmlDir + "/" + file);
+
+        if (!page.open(QIODevice::ReadOnly)) {
+            expect(false, qPrintable(target + ": no such page"));
+            continue;
+        }
+
+        const QString html = QString::fromUtf8(page.readAll());
+
+        // guide.js reads "#win/opt-links" as the Windows variant of id "opt-links", and "#win" as the variant alone.
+        if (file == "guide.html" && anchor.section('/', 0, 0) == "win") {
+            anchor = anchor.section('/', 1);
+        }
+
+        const QRegularExpression id("(?<![\\w-])(id|name)=\"" + QRegularExpression::escape(anchor) + "\"");
+        expect(anchor.isEmpty() || html.contains(id), qPrintable(target + ": no such anchor"));
+    }
+}
+
+int main(int argc, char **argv)
+{
+    if (argc > 1) {
+        expect(helpTargets().size() > 3, "help targets listed");
+        checkTargets(QString::fromLocal8Bit(argv[1]));
+        std::printf("help anchors: %s\n", failures == 0 ? "all found" : "FAILED");
+        return failures == 0 ? 0 : 1;
+    }
+
     QTemporaryDir tmp;
     expect(tmp.isValid(), "temporary folder");
 #ifdef _WIN32
@@ -74,18 +107,16 @@ int main()
 
     const QString work = tmp.path() + "/sites";
     expect(QDir().mkpath(work + "/proj"), "mkpath sites/proj");
-    expect(browseIndex(work, "proj").isEmpty() && browseIndex(work, QString()).isEmpty(), "nothing to browse yet");
-    QFile top(work + "/index.html");
-    expect(top.open(QIODevice::WriteOnly), "write the top index");
-    top.close();
-    expect(browseIndex(work, "proj") == work + "/index.html", "a project without its index shows the top index");
-    expect(browseIndex(work, QString()) == work + "/index.html", "no project shows the top index");
+    expect(browseIndex(work).isEmpty(), "nothing to browse yet");
     QFile own(work + "/proj/index.html");
     expect(own.open(QIODevice::WriteOnly), "write the project index");
     own.close();
-    expect(browseIndex(work, "proj") == work + "/proj/index.html", "an open project shows its own index");
-    expect(browseIndex(work, QString()) == work + "/index.html", "and no project still shows the top index");
-    expect(browseIndex(work + "/", "proj") == work + "/proj/index.html", "a base path ending with a slash");
+    expect(browseIndex(work).isEmpty(), "a project index is not the top index");
+    QFile top(work + "/index.html");
+    expect(top.open(QIODevice::WriteOnly), "write the top index");
+    top.close();
+    expect(browseIndex(work) == work + "/index.html", "the top index");
+    expect(browseIndex(work + "/") == work + "/index.html", "a base path ending with a slash");
 
     const QUrl step = guideUrl(dirs, "step-done");
     expect(QFileInfo(step.toLocalFile()) == QFileInfo(second + "/guide.html") && step.fragment() == "win/step-done",

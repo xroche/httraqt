@@ -11,6 +11,7 @@
 #include <QStandardPaths>
 #include <QTimer>
 #include "httraqt.h"
+#include "usersettings.h"
 
 namespace
 {
@@ -26,7 +27,7 @@ void check(bool ok, const char *what)
 
 QSettings *settings()
 {
-    static QSettings s(QSettings::UserScope, "KarboSoft", "HTTraQt");
+    static QSettings s = userSettings();
     s.sync();
     return &s;
 }

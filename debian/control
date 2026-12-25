@@ -7,7 +7,7 @@ Build-Depends:
  cmake,
  dbus-daemon <!nocheck>,
  debhelper-compat (= 14),
- libhttrack-dev (>> 3.52.0-1),
+ libhttrack-dev (>= 3.53~),
  pkgconf,
  qt6-base-dev,
  qt6-webengine-dev [amd64 arm64 armhf i386],

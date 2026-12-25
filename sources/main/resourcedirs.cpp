@@ -67,21 +67,16 @@ QUrl helpUrl(const QStringList &roots, const QString &page)
     return url;
 }
 
-QString browseIndex(const QString &workDir, const QString &project)
+QString browseIndex(const QString &workDir)
 {
-    const QString projectIndex = QDir::cleanPath(workDir + "/" + project + "/index.html");
     const QString topIndex = QDir::cleanPath(workDir + "/index.html");
-
-    if (QFileInfo(projectIndex).isFile()) {
-        return projectIndex;
-    }
 
     return QFileInfo(topIndex).isFile() ? topIndex : QString();
 }
 
 QUrl guideUrl(const QStringList &roots, const QString &topic)
 {
-    return helpUrl(roots, "guide.html#win/" + topic);
+    return helpUrl(roots, QString(helpGuidePage) + "/" + topic);
 }
 
 QString wizardHelpTopic(int page)
@@ -89,4 +84,30 @@ QString wizardHelpTopic(int page)
     static const char *const topics[] = {"step-start", "step-project", "step-address", "step-ready", "step-run", "step-done"};
 
     return page >= 0 && page < static_cast<int>(sizeof(topics) / sizeof(topics[0])) ? topics[page] : "";
+}
+
+QString optionsHelpTopic(int tab)
+{
+    static const char *const topics[] = {"opt-links", "opt-build", "opt-scan-rules", "opt-limits", "opt-proxy",
+                                         "opt-experts-only", "opt-mime-types", "opt-flow-control", "opt-spider",
+                                         "opt-browser-id", "opt-log-index-cache"
+                                        };
+
+    return tab >= 0 && tab < static_cast<int>(sizeof(topics) / sizeof(topics[0])) ? topics[tab] : "";
+}
+
+QStringList helpTargets()
+{
+    QStringList targets = QStringList() << helpContentsPage << helpGuidePage << helpLoginPage
+                          << QString(helpGuidePage) + "/" + helpAcceptTopic;
+
+    for (int i = 0; !wizardHelpTopic(i).isEmpty(); ++i) {
+        targets << QString(helpGuidePage) + "/" + wizardHelpTopic(i);
+    }
+
+    for (int i = 0; !optionsHelpTopic(i).isEmpty(); ++i) {
+        targets << QString(helpGuidePage) + "/" + optionsHelpTopic(i);
+    }
+
+    return targets;
 }
