@@ -24,6 +24,7 @@
 #include <QApplication>
 #include <QMenu>
 #include <QDir>
+#include <QItemSelectionModel>
 #include <QFileDialog>
 #include <QIcon>
 #include <QTreeView>
@@ -511,7 +512,7 @@ void HTTraQt::launch()
     progress->clearLog();
     installEngineLogHooks(global_opt, &engineLog);
 
-    timerProgressUpdate->start(1000); //progress tab ones per second to update
+    timerProgressUpdate->start(100); // WinHTTrack's refresh rate
 
     timerDirRefresh->start(10000); // ones per 10 seconds
 
@@ -528,7 +529,6 @@ void HTTraQt::launch()
 void HTTraQt::refreshDirModel()
 {
     dModel.setRootPath(currentWorkDir);
-    statusBar()->showMessage("Update dir list", 1000);
 }
 
 
@@ -642,12 +642,17 @@ HTTraQt::HTTraQt(QWidget* parent, Qt::WindowFlags flags)
     dirView->setIndentation(20);
     dirView->setSortingEnabled(true);
     connect(dirView, &QTreeView::doubleClicked, this, &HTTraQt::openTreeItem);
+    connect(dirView->selectionModel(), &QItemSelectionModel::currentChanged, this, [this](const QModelIndex &current) {
+        if (current.isValid()) {
+            statusBar()->showMessage(QDir::toNativeSeparators(dModel.filePath(current)));
+        } else {
+            statusBar()->clearMessage();
+        }
+    });
 
     initOptions();
 
     readSettings(true); // global settings
-
-    statusBar()->showMessage("Current directory: " + currentWorkDir);
 
     createActions();
     createStatusBar();
@@ -713,7 +718,7 @@ void HTTraQt::threadFinished(void)
     keepAwakeStop();
     abortRelogin();
 
-    // The last poll can be a second old, and the end page needs the final error count.
+    // The last poll can be one tick old, and the end page needs the final error count.
     mutex.lock();
     pollEngine();
     mutex.unlock();
@@ -752,6 +757,28 @@ void HTTraQt::threadFinished(void)
 
 
 
+void HTTraQt::switchPane()
+{
+    QWidget *focused = focusWidget();
+
+    if (focused != dirView) {
+        dirView->setFocus(Qt::ShortcutFocusReason);
+        return;
+    }
+
+    QWidget *page = widgets[currentTab];
+
+    for (QWidget *w = page->nextInFocusChain(); w != page; w = w->nextInFocusChain()) {
+        if (page->isAncestorOf(w) && w->isVisible() && w->isEnabled() && (w->focusPolicy() & Qt::TabFocus)) {
+            w->setFocus(Qt::ShortcutFocusReason);
+            return;
+        }
+    }
+
+    buttonsWidget->nextButton->setFocus(Qt::ShortcutFocusReason);
+}
+
+
 // true if new project
 bool HTTraQt::rebuildWorkDirView()
 {
@@ -770,6 +797,7 @@ bool HTTraQt::rebuildWorkDirView()
     }
 
     dirView->reset();
+    statusBar()->clearMessage();
     dirView->setRootIndex(dModel.index(currentWorkDir));
     dModel.setRootPath(currentWorkDir);
 
@@ -978,6 +1006,12 @@ void HTTraQt::createActions()
     loadDefOptAct->setShortcut(QKeySequence(Qt::CTRL | Qt::Key_L)); // WinHTTrack's accelerators
     loadDefOptAct->setStatusTip(translate(_LOADDEF));
     connect(loadDefOptAct, SIGNAL(triggered()), this, SLOT(loadDefaultOptions()));
+
+    // As in WinHTTrack, F6 and Shift+F6 both go to the other pane, because there are two.
+    QAction *paneAct = new QAction(this);
+    paneAct->setShortcuts({QKeySequence(Qt::Key_F6), QKeySequence(Qt::SHIFT | Qt::Key_F6)});
+    addAction(paneAct);
+    connect(paneAct, &QAction::triggered, this, &HTTraQt::switchPane);
 
     saveOptAct->setStatusTip(translate(_SAVEDEF));
     connect(saveOptAct, SIGNAL(triggered()), this, SLOT(saveDefaultOptions()));
@@ -1193,10 +1227,8 @@ bool HTTraQt::openProjectPath(const QString &path)
         return QProcess::startDetached(QCoreApplication::applicationFilePath(), QStringList(path));
     }
 
-    currentWorkDir = project->baseDir;
-    currentProject = project->name;
+    (static_cast<NewProjTab*>(widgets[1]))->showProject(*project);
     activatePage(1);
-    (static_cast<NewProjTab*>(widgets[1]))->showProject(project->name);
     activatePage(2);
     return true;
 }
@@ -1370,10 +1402,17 @@ void HTTraQt::resetToDefault()
 void HTTraQt::loadOptionsFromFile()
 {
     QString fileName = QFileDialog::getOpenFileName(this, translate(_OPENFILE),
-                       currentWorkDir, "HTTrack Settings (linprofile.ini winprofile.ini)");
+                       currentWorkDir, "HTTrack settings (*.opt winprofile.ini linprofile.ini);;All files (*)");
 
     if (fileName.length() == 0) {
         return;
+    }
+
+    // As in WinHTTrack, a project's own options file also selects that project, but only before one is chosen.
+    const std::optional<ProjectRef> project = projectOfProfile(fileName);
+
+    if (project && currentTab < 2) {
+        (static_cast<NewProjTab*>(widgets[1]))->showProject(*project);
     }
 
     QSettings s(fileName, WIniFormat);
@@ -1400,14 +1439,15 @@ bool HTTraQt::checkInstanceRuns()
 
 void HTTraQt::saveOptionsAs()
 {
-    QString fileName = QFileDialog::getSaveFileName(this, translate(_SAVEFILE),
-                       currentWorkDir, "winprofile.ini");
+    QFileDialog dialog(this, translate(_SAVEFILE), currentWorkDir, "HTTrack settings (*.opt);;All files (*)");
+    dialog.setAcceptMode(QFileDialog::AcceptSave);
+    dialog.selectFile(currentProject.isEmpty() ? QString("settings.opt") : currentProject + ".opt");
 
-    if (fileName.length() == 0) {
+    if (dialog.exec() != QDialog::Accepted || dialog.selectedFiles().isEmpty()) {
         return;
     }
 
-    saveOptionsTo(fileName);
+    saveOptionsTo(dialog.selectedFiles().first());
 }
 
 
@@ -1690,6 +1730,11 @@ void HTTraQt::activatePage(int pageNum)
 
             bool nProj = rebuildWorkDirView();
 
+            if (currentTab == 1) {
+                // A child of the project folder, so that the tree opens the project folder.
+                dirView->scrollTo(dModel.index(currentProjectDir() + "/hts-cache"));
+            }
+
             QString url;
             GetProfile("CurrentUrl", url);
             (static_cast<OptionsTab*>(widgets[2]))->textEdit->setText(url);
@@ -1745,7 +1790,7 @@ void HTTraQt::activatePage(int pageNum)
             QString url = (static_cast<OptionsTab*>(widgets[2]))->textEdit->toPlainText();
             SetProfile("CurrentUrl", url);
 
-            QString urlFile = (static_cast<OptionsTab*>(widgets[2]))->label1286->text();
+            QString urlFile = (static_cast<OptionsTab*>(widgets[2]))->urlListFile();
             SetProfile("CurrentURLList", urlFile);
 
             (static_cast<ConfirmTab*>(widgets[3]))->labelHH->clear(); // HH
@@ -2210,7 +2255,7 @@ void HTTraQt::getMainOptionsFromGUI()
     SetProfile("CurrentUrl", str);
 
     //end of combobox
-    str = (static_cast<OptionsTab*>(widgets[2]))->label1286->text();
+    str = (static_cast<OptionsTab*>(widgets[2]))->urlListFile();
     SetProfile("CurrentURLList", str);
 }
 

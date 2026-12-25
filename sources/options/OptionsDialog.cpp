@@ -319,6 +319,8 @@ void OptionsDialog::getFromGUI()
 
                             if (ok == true) {
                                 (*ivec).value = num;
+                            } else if (((QComboBox*)(*ivec).wg)->isEditable()) {
+                                (*ivec).value = -1; // a typed word is no number, so leave it unset as WinHTTrack does
                             } else {
                                 (*ivec).value = ((QComboBox*)(*ivec).wg)->currentIndex();
                             }

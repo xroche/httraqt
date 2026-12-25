@@ -791,6 +791,20 @@ static void userStructureDroppedRows(HTTraQt *app)
     }
 }
 
+
+// Does text that is no number leave a number box unset, while a list box still saves its choice?
+static void unparsedNumber(HTTraQt *app)
+{
+    app->initOptions();
+    OptionsDialog d(app);
+    d.findChild<QComboBox *>("comboMaxDep")->setEditText("abc");
+    d.findChild<QComboBox *>("label1047")->setCurrentIndex(2);
+    d.getFromGUI();
+    expect(cOptions::prOptions["Depth"].toInt() == -1, "a depth of abc is unset", cOptions::prOptions["Depth"].toString());
+    expect(cOptions::prOptions["Travel"].toInt() == 2, "the travel mode saves its index", cOptions::prOptions["Travel"].toString());
+}
+
+
 // Does the Connections box take a count typed key by key, and refuse anything else?
 static void connectionsField(HTTraQt *app)
 {
@@ -1017,6 +1031,7 @@ int main(int argc, char *argv[])
     systemProxyOffer(app);
     limitAndPortFields(app);
     connectionsField(app);
+    unparsedNumber(app);
     mimePresets(app);
     userStructure(app);
     userStructureDroppedRows(app);
