@@ -857,26 +857,6 @@ bool HTTraQt::checkContinue(bool msg)
 
 
 
-QString HTTraQt::sizeToText(long long int s)
-{
-    QString t;
-
-    if (s < 0) {
-        return QString(" size is wrong!");
-    }
-
-    if (s > 1024 && s < 1024 * 1024) {
-        t = QString::number(s / 1024) + " kB";
-    } else if (s > (1024 * 1024)) {
-        t = QString::number(s / (1024 * 1024)) + " MB";
-    } else {
-        t = QString::number(s / 1024) + " B";
-    }
-
-    return t;
-}
-
-
 void HTTraQt::onEndMirror()
 {
     QStringList ext = (QStringList() << "zip" << "dat" << "ndx");

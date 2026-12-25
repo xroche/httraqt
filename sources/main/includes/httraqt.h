@@ -315,7 +315,6 @@ class HTTraQt: public QMainWindow, public Ui::MainWindow, public cTranslator, pu
         /// Sets bundleDir to the project's bundle folder when it holds a bundle, else clears it.
         void updateBundleDir();
         void createTrayIcon();
-        QString sizeToText(qint64 s);
         void gOptions(bool d);
         /// Fills the recent projects menu from the settings, leaving out projects that are gone.
         void rebuildRecentMenu();

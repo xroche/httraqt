@@ -1,13 +1,14 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Xavier Roche
 
-// The progress page shows the elapsed time and both transfer rates with units, and no stop text after Stop.
+// The progress page shows the elapsed time, both transfer rates and every byte size with units, and no stop text after Stop.
 
 #include <cstdio>
 #include <QApplication>
 #include <QStandardPaths>
 #include "httraqt.h"
 #include "ProgressTab.h"
+#include "progresstext.h"
 
 namespace
 {
@@ -31,6 +32,7 @@ int main(int argc, char **argv)
 
     app.global_opt = hts_create_opt();
     app.termine = 0;
+    app.initSInfo();
     app.SInfo.refresh = 1;
     app.SInfo.stat_time = 3723;
     app.SInfo.stat_bytes = 512 * 1024;
@@ -49,6 +51,34 @@ int main(int argc, char **argv)
 
     expect(progress->i1->text(), "59s", "elapsed time under a minute");
     expect(progress->i4->text(), "1023B/s (12,28KiB/s)", "rates under and above 1 KiB/s");
+
+    // The row size and the window title use the engine's byte format: binary units, truncated.
+    const struct {
+        qint64 bytes;
+        const char *text;
+    } sizes[] = {
+        {999, "999B"},
+        {1000, "1000B"},
+        {1023, "1023B"},
+        {1024, "1,00KiB"},
+        {1000000, "976,56KiB"},
+        {1024 * 1024, "1,00MiB"},
+    };
+    app.SInfo.lien_n = 3;
+    app.SInfo.lien_tot = 11;
+
+    for (const auto &size : sizes) {
+        app.StatsBuffer[0].sizeTotal = size.bytes;
+        app.SInfo.stat_bytes = size.bytes;
+        progress->inProcessRefresh();
+
+        QLabel *row = static_cast<QLabel *>(progress->progressSheet->cellWidget(0, 2));
+        expect(row->text(), size.text, "row size");
+        QString title = app.translate(_MIRRINPROGRESS); // the title follows the UI language
+        title.replace("%s,", "3/10,");
+        title.replace("%s", size.text);
+        expect(app.windowTitle(), qPrintable(title), "window title");
+    }
 
     // Stop ends the mirror at once, so the status line must not invite a second press.
     app.soft_term_requested = 1;
