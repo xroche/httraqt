@@ -512,7 +512,7 @@ void HTTraQt::launch()
     progress->clearLog();
     installEngineLogHooks(global_opt, &engineLog);
 
-    timerProgressUpdate->start(1000); //progress tab ones per second to update
+    timerProgressUpdate->start(100); // WinHTTrack's refresh rate
 
     timerDirRefresh->start(10000); // ones per 10 seconds
 
@@ -718,7 +718,7 @@ void HTTraQt::threadFinished(void)
     keepAwakeStop();
     abortRelogin();
 
-    // The last poll can be a second old, and the end page needs the final error count.
+    // The last poll can be one tick old, and the end page needs the final error count.
     mutex.lock();
     pollEngine();
     mutex.unlock();
