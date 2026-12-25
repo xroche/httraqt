@@ -505,6 +505,7 @@ enum TR_CONSTS {
     _RULE_EXAMPLE_8,
     _RULE_EXAMPLE_9,
     _RULE_EXAMPLE_10,
+    _WINSOCK_FAILED,
     _ENG_TEXT_END // the empty end marker
 };
 

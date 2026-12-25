@@ -1894,7 +1894,7 @@ void HTTraQt::activatePage(int pageNum)
             }
 
             if (!startEngineNetwork()) {
-                MessageBox::exec(this, translate(_ERR), "Windows networking (Winsock) could not be started, so the mirror cannot run.", QMessageBox::Critical);
+                MessageBox::exec(this, translate(_ERR), translate(_WINSOCK_FAILED), QMessageBox::Critical);
                 return;
             }
 

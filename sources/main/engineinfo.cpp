@@ -37,7 +37,6 @@ const httrackp *engineDefaults()
     return defaults;
 }
 
-
 bool startEngineNetwork()
 {
 #ifdef _WIN32
