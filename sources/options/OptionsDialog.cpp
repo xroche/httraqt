@@ -28,6 +28,7 @@
 
 #include "../main/includes/httraqt.h"
 #include "../main/includes/resourcedirs.h"
+#include "../main/includes/usersettings.h"
 #include "includes/OptionsDialog.h"
 #include "includes/limitfield.h"
 #include "../main/includes/fitscreen.h"
@@ -96,7 +97,7 @@ OptionsDialog::OptionsDialog(QWidget* parent, Qt::WindowFlags fl)
 
     initOptionsDialog();
 
-    QSettings s(QSettings::UserScope, "KarboSoft", "HTTraQt");
+    QSettings s = userSettings();
     QPoint pos = s.value("posSettings", QPoint(200, 200)).toPoint();
     QSize size = s.value("sizeSettings", QSize(700, 550)).toSize();
     resize(size);
@@ -202,7 +203,7 @@ void OptionsDialog::fitPages()
 
 OptionsDialog::~OptionsDialog()
 {
-    QSettings s(QSettings::UserScope, "KarboSoft", "HTTraQt");
+    QSettings s = userSettings();
     s.setValue("posSettings", pos());
     s.setValue("sizeSettings", size());
     s.sync();
@@ -339,6 +340,7 @@ void OptionsDialog::getFromGUI()
 
     pBrowser->saveAccept();
     pProxy->saveProxy();
+    pBuild->saveBuildString();
 }
 
 
@@ -499,6 +501,7 @@ void OptionsDialog::setToGUI()
 
     pBrowser->loadAccept();
     pProxy->loadProxy();
+    pBuild->loadBuildString();
 }
 
 
@@ -510,7 +513,7 @@ void OptionsDialog::onHelp()
                                                        "opt-browser-id", "opt-log-index-cache"
                                                       };
     const int n = qBound(0, tabBar->currentIndex(), OPTION_SITES - 1);
-    QDesktopServices::openUrl(guideUrl(parent->helpDirs, anchors[n]));
+    parent->openHelp(guideUrl(parent->helpDirs, anchors[n]));
 }
 
 
@@ -593,7 +596,10 @@ void OptionsDialog::onOk()
     }
 
     getFromGUI();
-    parent->writeSettings(false); // project settings
+
+    if (parent->global_opt != NULL) { // as in WinHTTrack, the wizard keeps them in memory until Finish
+        parent->writeSettings(false);
+    }
 
     accept();
 }

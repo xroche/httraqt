@@ -4,8 +4,10 @@
 // As in WinHTTrack, the end page's title says how the mirror ended, and leaving the page shows the project again.
 
 #include <QActionGroup>
+#include <QFile>
 #include <QSettings>
 #include <QTemporaryDir>
+#include "usersettings.h"
 #include "wizardtest.h"
 
 using namespace wizard;
@@ -44,7 +46,7 @@ int main(int argc, char **argv)
     QStandardPaths::setTestModeEnabled(true); // a run outside ctest must not touch the real settings
     QApplication qapp(argc, argv);
     QTemporaryDir tmp;
-    QSettings(QSettings::UserScope, "KarboSoft", "HTTraQt").setValue("LANGUAGE", "English");
+    userSettings().setValue("LANGUAGE", "English");
     app = new HTTraQt(0, Qt::Window);
     app->show();
 
@@ -100,6 +102,7 @@ int main(int argc, char **argv)
             clickNext();
         } else if (step == BackToStart && app->currentTab == Start) {
             expect(app->windowTitle().endsWith(": endtitle"), "the start page shows the project title again");
+            expect(QFile::exists(tmp.path() + "/endtitle.whtt"), "Start saves the project file");
             hold = false;
             project = "endtitle2"; // a new project, so the wizard does not offer to continue the stopped one
             step = ClickStart;

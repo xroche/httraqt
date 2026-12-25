@@ -11,6 +11,7 @@
 #include <QSettings>
 #include <QStandardPaths>
 #include "httraqt.h"
+#include "usersettings.h"
 
 namespace
 {
@@ -29,7 +30,7 @@ int main(int argc, char **argv)
     const bool savedOn = argc > 1 && std::strcmp(argv[1], "on") == 0;
 
     {
-        QSettings s(QSettings::UserScope, "KarboSoft", "HTTraQt");
+        QSettings s = userSettings();
         s.remove("EndNotice");
 
         if (savedOn) {
@@ -54,7 +55,7 @@ int main(int argc, char **argv)
 
     act->trigger();
 
-    if (QSettings(QSettings::UserScope, "KarboSoft", "HTTraQt").value("EndNotice").toBool() == savedOn) {
+    if (userSettings().value("EndNotice").toBool() == savedOn) {
         fail("the toggle was not saved");
     }
 

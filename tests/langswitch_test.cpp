@@ -10,6 +10,7 @@
 #include <QTemporaryDir>
 #include <QTranslator>
 #include "httraqt.h"
+#include "usersettings.h"
 #include "qtcatalog.h"
 #include "qmwriter.h"
 
@@ -53,7 +54,7 @@ int main(int argc, char *argv[])
     }
 
     setQtTranslationsDir(tmp.path());
-    QSettings(QSettings::UserScope, "KarboSoft", "HTTraQt").setValue("LANGUAGE", "Deutsch");
+    userSettings().setValue("LANGUAGE", "Deutsch");
     HTTraQt *app = new HTTraQt(0, Qt::Window);
     app->setLangGUI();
 

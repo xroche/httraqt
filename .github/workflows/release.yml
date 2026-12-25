@@ -1,0 +1,202 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# A tag signs the packages. A manual run signs only when asked.
+name: Release
+
+on:
+  push:
+    tags: ["[0-9]*", "v*"]
+  workflow_dispatch:
+    inputs:
+      sign:
+        description: "Sign and notarize (needs the signing environment, so master or a tag only)"
+        required: false
+        type: boolean
+        default: false
+      httrack-ref:
+        description: "httrack commit to build against (default: distribution/httrack-release.sha)"
+        required: false
+        type: string
+        default: ""
+
+permissions:
+  contents: read
+
+jobs:
+  engine:
+    name: Choose the httrack commit
+    runs-on: ubuntu-24.04
+    outputs:
+      ref: ${{ steps.ref.outputs.ref }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+
+      # A signed build must name one engine commit, never a branch that moves.
+      - id: ref
+        env:
+          INPUT_REF: ${{ inputs.httrack-ref }}
+          SIGN: ${{ github.event_name == 'push' || inputs.sign }}
+        run: |
+          set -euo pipefail
+          pin=$(cat distribution/httrack-release.sha)
+          ref=${INPUT_REF:-$pin}
+          if [ "$SIGN" = true ] && { [ "$ref" != "$pin" ] || ! [[ $ref =~ ^[0-9a-f]{40}$ ]]; }; then
+            echo "::error::a signed release builds only the commit in distribution/httrack-release.sha"
+            exit 1
+          fi
+          [[ $ref =~ ^[A-Za-z0-9._/-]+$ ]] || { echo "::error::bad httrack ref"; exit 1; }
+          echo "ref=$ref" >> "$GITHUB_OUTPUT"
+
+  # The build gets no secrets, because it compiles httrack.
+  build:
+    needs: engine
+    uses: ./.github/workflows/build.yml
+    permissions:
+      contents: read
+      actions: read
+    with:
+      httrack-ref: ${{ needs.engine.outputs.ref }}
+      release: true
+
+  macos-sign:
+    name: macOS arm64 DMG, signed and notarized
+    needs: [engine, build]
+    if: ${{ (github.event_name == 'push' && github.ref_type == 'tag') || (github.event_name == 'workflow_dispatch' && inputs.sign) }}
+    runs-on: macos-15
+    environment: signing
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+
+      # Fail on a missing secret before the slow notarization.
+      - name: Check the signing secrets are present
+        env:
+          MACOS_CERT_P12: ${{ secrets.MACOS_CERT_P12 }}
+          MACOS_CERT_PASSWORD: ${{ secrets.MACOS_CERT_PASSWORD }}
+          MACOS_NOTARY_KEY: ${{ secrets.MACOS_NOTARY_KEY }}
+          MACOS_NOTARY_KEY_ID: ${{ secrets.MACOS_NOTARY_KEY_ID }}
+          MACOS_NOTARY_ISSUER_ID: ${{ secrets.MACOS_NOTARY_ISSUER_ID }}
+        run: |
+          set -euo pipefail
+          : "${MACOS_CERT_P12:?is not set in the signing environment}"
+          : "${MACOS_CERT_PASSWORD:?is not set in the signing environment}"
+          : "${MACOS_NOTARY_KEY:?is not set in the signing environment}"
+          : "${MACOS_NOTARY_KEY_ID:?is not set in the signing environment}"
+          : "${MACOS_NOTARY_ISSUER_ID:?is not set in the signing environment}"
+
+      - uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c  # v8.0.1
+        with:
+          name: HTTraQt-macos-arm64-app
+          path: ${{ runner.temp }}/dl
+
+      - name: Unpack the app
+        env:
+          EXPECTED: ${{ needs.engine.outputs.ref }}
+        run: |
+          set -euo pipefail
+          ditto -x -k "$RUNNER_TEMP/dl/HTTraQt-app.zip" "$RUNNER_TEMP/app"
+          # The script below runs from the checkout, so the unpacked files must not touch it.
+          test -z "$(git status --porcelain --ignored)" || { git status --porcelain --ignored; exit 1; }
+          # The build job compiles httrack, so trust only the hash the engine job chose.
+          sha=$(cat "$RUNNER_TEMP/dl/httrack-engine.txt")
+          [ "$sha" = "$EXPECTED" ] || { echo "::error::built httrack $sha, expected $EXPECTED"; exit 1; }
+          echo "ENGINE_SHA=$EXPECTED" >> "$GITHUB_ENV"
+          echo "Signed against httrack commit \`$EXPECTED\`." >> "$GITHUB_STEP_SUMMARY"
+
+      # A tag names the download, and must carry the version the app reports.
+      - name: Choose the DMG name
+        env:
+          REF_TYPE: ${{ github.ref_type }}
+          REF_NAME: ${{ github.ref_name }}
+        run: |
+          set -euo pipefail
+          version=$(/usr/libexec/PlistBuddy -c "Print :CFBundleShortVersionString" "$RUNNER_TEMP/app/HTTraQt.app/Contents/Info.plist")
+          label=""
+          if [ "$REF_TYPE" = tag ]; then
+            label=${REF_NAME#v}
+            case "$label" in
+            "$version" | "$version"-*) ;;
+            *) echo "::error::tag $REF_NAME does not match the app version $version"; exit 1 ;;
+            esac
+          fi
+          echo "DMG_LABEL=$label" >> "$GITHUB_ENV"
+
+      - name: Import the Developer ID certificate
+        env:
+          CERT_P12: ${{ secrets.MACOS_CERT_P12 }}
+          CERT_PASSWORD: ${{ secrets.MACOS_CERT_PASSWORD }}
+        run: |
+          set -euo pipefail
+          kc="$RUNNER_TEMP/signing.keychain-db"
+          kcpass="$(openssl rand -base64 24)"
+          echo "::add-mask::$kcpass"
+          security create-keychain -p "$kcpass" "$kc"
+          # Notarization can outlast the default five-minute lock.
+          security set-keychain-settings -lut 21600 "$kc"
+          security unlock-keychain -p "$kcpass" "$kc"
+          # Set the trap first, so a failed import leaves no key.
+          trap 'rm -f "$RUNNER_TEMP/cert.p12"' EXIT HUP INT TERM
+          # The base64 decode flag differs between macOS and GNU.
+          printf '%s' "$CERT_P12" | openssl base64 -d -A -out "$RUNNER_TEMP/cert.p12"
+          security import "$RUNNER_TEMP/cert.p12" -k "$kc" -P "$CERT_PASSWORD" -T /usr/bin/codesign
+          # Without this, codesign waits on a UI prompt that no runner can answer.
+          security set-key-partition-list -S apple-tool:,apple:,codesign: -s -k "$kcpass" "$kc" >/dev/null
+          security list-keychains -d user -s "$kc"
+          id="$(security find-identity -v -p codesigning "$kc" | awk '/Developer ID Application/ { print $2; exit }')"
+          test -n "$id" || {
+            security find-identity -v -p codesigning "$kc" >&2
+            echo "::error::the .p12 holds no Developer ID Application identity"
+            exit 1
+          }
+          echo "SIGN_IDENTITY=$id" >> "$GITHUB_ENV"
+
+      - name: Sign, notarize and pack the DMG
+        env:
+          NOTARY_KEY: ${{ secrets.MACOS_NOTARY_KEY }}
+          NOTARY_KEY_ID: ${{ secrets.MACOS_NOTARY_KEY_ID }}
+          NOTARY_ISSUER_ID: ${{ secrets.MACOS_NOTARY_ISSUER_ID }}
+        run: |
+          set -euo pipefail
+          key="$RUNNER_TEMP/notary.p8"
+          trap 'rm -f "$key"' EXIT HUP INT TERM
+          printf '%s' "$NOTARY_KEY" | openssl base64 -d -A -out "$key"
+          mkdir -p "$RUNNER_TEMP/out"
+          bash distribution/macos/release-dmg.sh --app "$RUNNER_TEMP/app/HTTraQt.app" \
+            --identity "$SIGN_IDENTITY" --out "$RUNNER_TEMP/out" --label "$DMG_LABEL" \
+            --notary-key "$key" --notary-key-id "$NOTARY_KEY_ID" --notary-issuer "$NOTARY_ISSUER_ID"
+          echo "$ENGINE_SHA" >"$RUNNER_TEMP/out/httrack-engine.txt"
+
+      # The DMG round trip can strip the stapled ticket, so assess the copy that came out of it.
+      - name: Assess a quarantined copy out of the DMG
+        run: |
+          set -euo pipefail
+          dmg="$(echo "$RUNNER_TEMP"/out/HTTraQt-*.dmg)"
+          test -f "$dmg"
+          hdiutil attach -nobrowse -readonly -mountpoint "$RUNNER_TEMP/mnt" "$dmg"
+          trap 'hdiutil detach "$RUNNER_TEMP/mnt" >/dev/null || true' EXIT
+          app="$RUNNER_TEMP/quarantined/HTTraQt.app"
+          ditto "$RUNNER_TEMP/mnt/HTTraQt.app" "$app"
+          # A real download marks only the root.
+          xattr -w com.apple.quarantine "0083;00000000;Safari;" "$app"
+          # Without --no-cache, spctl reuses a cached verdict.
+          log="$RUNNER_TEMP/assess.log"
+          spctl --assess --type exec --ignore-cache --no-cache -vv "$app" >"$log" 2>&1 || {
+            cat "$log" >&2
+            exit 1
+          }
+          cat "$log"
+          grep -q "source=Notarized Developer ID" "$log"
+          # Only the stapler check proves an offline launch.
+          xcrun stapler validate "$app"
+          xcrun stapler validate "$dmg"
+          spctl --assess --type open --context context:primary-signature -vv "$dmg"
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        with:
+          name: HTTraQt-macos-arm64-dmg
+          path: |
+            ${{ runner.temp }}/out/HTTraQt-*.dmg
+            ${{ runner.temp }}/out/httrack-engine.txt
+          if-no-files-found: error
+
+      - name: Delete the signing keychain
+        if: always()
+        run: security delete-keychain "$RUNNER_TEMP/signing.keychain-db" || true

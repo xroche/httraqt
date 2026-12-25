@@ -21,6 +21,11 @@ constexpr int loginMaxHosts = 1000;
 /// Is URL an http or https address with a host?
 bool isWebUrl(const QUrl &url);
 
+/// Returns the page the login opens from the URL box BOX, as WinHTTrack's browserLoginPickAddress: the address
+/// under CARET, else the first one. Rules are skipped, and a bare host gets http://. BEGIN and END get the word's
+/// range, so the login can replace it. Returns "" with both at BOX's end when the box holds no address.
+QString loginPickAddress(const QString &box, int caret, int *begin, int *end);
+
 /// Returns the address a login starts from: LANDED when it is a web address, else START.
 QUrl pickLanded(const QUrl &landed, const QUrl &start);
 

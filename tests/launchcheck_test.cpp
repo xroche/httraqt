@@ -57,6 +57,8 @@ int current = 0;
 QString plain;       // started after the cases, or alone when there is none
 QStringList started; // the words after -w in doit.log
 bool bundleMode = false;
+bool userdefMode = false; // expect the dropped-structure question
+int userdefAsked = 0; // No the first time, then Yes
 
 [[noreturn]] void fail(const QString &why)
 {
@@ -266,6 +268,11 @@ void tick(const QString &base, const QString &project)
     case ConfirmStart:
         if (app->currentTab == Confirm) {
             if (cases.isEmpty()) {
+                if (userdefMode) {
+                    app->SetProfile("Build", cOptions::userStructureRow);
+                    app->SetProfile("BuildString", QString("-x")); // an option name, so the engine drops it
+                }
+
                 clickNext();
                 next(WaitEnd);
                 break;
@@ -345,11 +352,37 @@ void tick(const QString &base, const QString &project)
 
     case WaitEnd:
         if (QWidget *q = messageBox()) {
-            fail("the start showed a message: " + shownText(q));
+            QMessageBox *box = qobject_cast<QMessageBox *>(q);
+
+            if (!userdefMode || userdefAsked == 2 || box == nullptr
+                    || box->text() != cTranslator::translate(_USERDEF_DROPPED) + "\n\n" + cTranslator::translate(_START_ANYWAY)) {
+                fail("the start showed a message: " + shownText(q));
+            }
+
+            if (++userdefAsked == 1) {
+                box->button(QMessageBox::No)->click(); // at once, so the next tick cannot see this box again
+                QTimer::singleShot(500, [project] {
+                    if (app->currentTab != Confirm || QFile::exists(project + "/hts-cache/doit.log")) {
+                        fail("the mirror started after No");
+                    }
+
+                    clickNext();
+                });
+            } else {
+                box->button(QMessageBox::Yes)->click();
+            }
         }
 
         if (app->currentTab == Final) {
+            if (userdefMode && userdefAsked != 2) {
+                fail("the start did not ask about the dropped user-defined structure");
+            }
+
             const QStringList words = loggedWords(project + "/hts-cache/doit.log");
+
+            if (userdefMode && words.contains("-N")) {
+                fail("the refused structure reached the engine: [" + words.join("][") + "]");
+            }
 
             if (words.mid(0, started.size()) != started) {
                 fail("the mirror did not start with [" + started.join("][") + "]: [" + words.join("][") + "]");
@@ -436,6 +469,9 @@ int main(int argc, char **argv)
     } else if (mode == "bundle") {
         plain = url;
         bundleMode = true;
+    } else if (mode == "userdef") {
+        plain = url;
+        userdefMode = true;
     } else if (mode == "intranet") {
         plain = "intranet:8000/wiki";
     } else {

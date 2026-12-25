@@ -32,7 +32,9 @@
 #include <QUrl>
 #include <QValidator>
 #include "httraqt.h"
+#include "usersettings.h"
 #include "OptionsDialog.h"
+#include "BuildStringDialog.h"
 #include "NewProjTab.h"
 #include "OptionsTab.h"
 #include "projectfiles.h"
@@ -140,7 +142,7 @@ static void openFromPath(HTTraQt *app)
     app->rememberProject();
     const QString whtt = QDir::cleanPath(base.path() + "/site.whtt");
     expect(QFileInfo::exists(whtt), ".whtt beside the project folder", whtt);
-    const QStringList recent = QSettings(QSettings::UserScope, "KarboSoft", "HTTraQt").value("RecentProjects").toStringList();
+    const QStringList recent = userSettings().value("RecentProjects").toStringList();
     expect(!recent.isEmpty() && recent.first() == whtt, "first recent project", recent.join(" "));
 }
 
@@ -190,12 +192,13 @@ static void treeDoubleClick(HTTraQt *app)
     QDesktopServices::unsetUrlHandler("file");
 }
 
-// Does Browse after a mirror open the project's index, or its folder when it has none?
+// Does Browse after a mirror open the base folder's index, or the folder when it has none, as WinHTTrack does?
 static void browseProject(HTTraQt *app)
 {
     QTemporaryDir base;
     const QString site = base.path() + "/site";
     expect(QDir().mkpath(site + "/hts-cache"), "project folder", base.path());
+    expect(writeText(site + "/index.html"), "project index", base.path());
     QTextBrowser desktop;
     QDesktopServices::setUrlHandler("file", &desktop, "setSource");
     app->currentWorkDir = base.path();
@@ -203,11 +206,11 @@ static void browseProject(HTTraQt *app)
     app->activatePage(5); // the mirror is finished
 
     app->browseAct->trigger();
-    expect(opens(desktop, site), "Browse with no index opens the project folder", desktop.source().toString());
+    expect(opens(desktop, base.path()), "Browse with no top index opens the base folder", desktop.source().toString());
 
-    expect(writeText(site + "/index.html"), "index", base.path());
+    expect(writeText(base.path() + "/index.html"), "top index", base.path());
     app->browseAct->trigger();
-    expect(opens(desktop, site + "/index.html"), "Browse opens the project index", desktop.source().toString());
+    expect(opens(desktop, base.path() + "/index.html"), "Browse opens the top index", desktop.source().toString());
 
     QDesktopServices::unsetUrlHandler("file");
 }
@@ -280,7 +283,8 @@ static void projectCategory(HTTraQt *app)
 
     type(combo->lineEdit(), "Travel");
     app->activatePage(2); // Next
-    expect(saved(base, "a") == "Travel", "Next saves a typed category", saved(base, "a"));
+    app->writeSettings(false); // Finish, the only save
+    expect(saved(base, "a") == "Travel", "a typed category is saved", saved(base, "a"));
     app->activatePage(1); // Back
     tab->selectProj("b");
     expect(combo->currentText() == "News", "another project shows its own category", combo->currentText());
@@ -290,12 +294,14 @@ static void projectCategory(HTTraQt *app)
     expect(combo->currentText() == "News", "typing a project's name shows its category", combo->currentText());
     type(tab->comboProjName->lineEdit(), "d");
     app->activatePage(2); // Next
-    expect(saved(base, "d") == "News", "a new project saves the category shown", saved(base, "d"));
+    app->writeSettings(false);
+    expect(saved(base, "d") == "News", "a new project's shown category is saved", saved(base, "d"));
     app->activatePage(1); // Back
 
     tab->selectProj("a");
     tab->editBasePath->setText(other.path()); // lists other/a, while the box still shows base/a's category
     app->activatePage(2); // Next
+    app->writeSettings(false);
     expect(saved(other, "a") == "Zed" && saved(other, "a", "Near") == "0" && combo->currentText() == "Zed",
            "Next keeps a category the user did not change", saved(other, "a") + " / " + combo->currentText());
 
@@ -371,6 +377,7 @@ static void projectNameCleaned(HTTraQt *app)
     expect(QDir().mkpath(base.path() + "/in/a~b/hts-cache"), "mkpath");
     tab->showProject("a~b");
     app->activatePage(2); // Next
+    app->writeSettings(false);
     expect(QFile::exists(base.path() + "/in/a~b/hts-cache/winprofile.ini") && !QDir(base.path() + "/in/a_b").exists(),
            "an existing project opens as itself",
            app->currentProject);
@@ -393,7 +400,8 @@ static void chosenCategory(HTTraQt *app)
     QKeyEvent down(QEvent::KeyPress, Qt::Key_Down, Qt::NoModifier);
     QCoreApplication::sendEvent(combo, &down);
     app->activatePage(2); // Next
-    expect(saved(base, "a") == "Sport", "Next saves a category picked from the list", saved(base, "a"));
+    app->writeSettings(false);
+    expect(saved(base, "a") == "Sport", "a category picked from the list is saved", saved(base, "a"));
 
     app->activatePage(1); // Back
     type(combo->lineEdit(), "Unsaved");
@@ -680,6 +688,142 @@ static void limitAndPortFields(HTTraQt *app)
 }
 
 
+// Do the Build page's user-defined structure prompts and its Cancel act as in WinHTTrack?
+static void userStructure(HTTraQt *app)
+{
+    const int userRow = cOptions::userStructureRow;
+    const int otherRow = 5;
+    QStringList asked; // the text of each message box, in order
+    QString opened;    // the text the build-string dialog opened on
+    QString typed;     // the text then typed into it
+    bool answerYes = false;
+    QTimer answerer;
+    QObject::connect(&answerer, &QTimer::timeout, [&] {
+        QWidget *w = QApplication::activeModalWidget();
+
+        if (QMessageBox *box = qobject_cast<QMessageBox *>(w)) {
+            asked << box->text();
+            QAbstractButton *no = box->button(QMessageBox::No);
+            (answerYes || no == nullptr ? box->button(QMessageBox::Yes) : no)->click();
+        } else if (w != nullptr && w->objectName() == "BuildStringDialog") {
+            QLineEdit *edit = w->findChild<QLineEdit *>("lineEdit");
+            opened = edit->text();
+            edit->setText(typed);
+            w->findChild<QPushButton *>("okButton")->click();
+        }
+    });
+    answerer.start(20);
+    const auto saved = [] {
+        return cOptions::prOptions["BuildString"].toString();
+    };
+    const auto pick = [](QComboBox *box, int row) { // as a click in the list
+        box->setCurrentIndex(row);
+        Q_EMIT box->activated(row);
+    };
+
+    app->initOptions();
+    cOptions::prOptions["BuildString"] = QString("%h/old");
+    {
+        OptionsDialog d(app);
+        d.findChild<QPushButton *>("buttonOk")->click();
+    }
+    expect(saved() == "%h/old", "OK alone keeps the build string", saved());
+    {
+        OptionsDialog d(app);
+        QComboBox *build = d.findChild<QComboBox *>("label1045");
+        pick(build, otherRow);
+        typed = "%h/new";
+        d.findChild<QPushButton *>("label1209")->click();
+        expect(opened == "%h/old", "the build-string dialog opens on the saved string", opened);
+        expect(asked == QStringList{cTranslator::translate(_USERDEF_SELECT)}, "OK on the build string asks to select it", asked.join(" | "));
+        expect(build->currentIndex() == otherRow, "No keeps the structure", QString::number(build->currentIndex()));
+        expect(saved() == "%h/old", "the build string waits for OK", saved());
+        d.findChild<QPushButton *>("buttonCancel")->click();
+    }
+    expect(saved() == "%h/old", "Cancel keeps the old build string", saved());
+    {
+        OptionsDialog d(app);
+        d.findChild<QPushButton *>("label1209")->click();
+        d.findChild<QPushButton *>("buttonOk")->click();
+    }
+    expect(saved() == "%h/new", "No, then OK, saves the typed string", saved());
+
+    asked.clear();
+    answerYes = true;
+    typed = "%h/yes";
+    {
+        OptionsDialog d(app);
+        QComboBox *build = d.findChild<QComboBox *>("label1045");
+        d.findChild<QPushButton *>("label1209")->click();
+        expect(asked == QStringList({cTranslator::translate(_USERDEF_SELECT), cTranslator::translate(_USERDEF_CHECK)}), "Yes selects it and warns", asked.join(" | "));
+        expect(build->currentIndex() == userRow, "Yes selects the user-defined structure", QString::number(build->currentIndex()));
+        asked.clear();
+        pick(build, userRow);
+        expect(asked.isEmpty(), "picking the shown row does not ask again", asked.join(" | "));
+        d.findChild<QPushButton *>("buttonOk")->click();
+    }
+    expect(saved() == "%h/yes" && cOptions::prOptions["Build"].toInt() == userRow, "OK saves the build string and the structure",
+           saved() + " " + cOptions::prOptions["Build"].toString());
+
+    for (const bool sure : {false, true}) {
+        app->initOptions();
+        asked.clear();
+        answerYes = sure;
+        OptionsDialog d(app);
+        QComboBox *build = d.findChild<QComboBox *>("label1045");
+        pick(build, otherRow);
+        expect(asked.isEmpty(), "picking another row does not ask", asked.join(" | "));
+        pick(build, userRow);
+        const QString what = sure ? "Yes" : "No";
+        expect(asked == QStringList{cTranslator::translate(_USERDEF_CONFIRM)}, what + ": picking the last row asks", asked.join(" | "));
+        expect(build->currentIndex() == (sure ? userRow : otherRow), what + " on the last row", QString::number(build->currentIndex()));
+    }
+
+    asked.clear();
+    answerYes = false;
+    cOptions::prOptions["Build"] = userRow;
+    {
+        OptionsDialog d(app);
+        QComboBox *build = d.findChild<QComboBox *>("label1045");
+        pick(build, userRow);
+        expect(asked.isEmpty() && build->currentIndex() == userRow, "picking the loaded user-defined row again keeps it", asked.join(" | "));
+    }
+
+    QTemporaryDir dir;
+    QFile catalog(dir.filePath("Test.txt"));
+    expect(catalog.open(QIODevice::WriteOnly) && catalog.write("LANGUAGE_NAME\r\nTest\r\nOptions\r\nOptionen\r\nOk\r\nJa\r\nCancel\r\nAbbrechen\r\n") > 0, "write a catalog");
+    catalog.close();
+    cTranslator tr;
+    tr.loadTranslation(catalog.fileName());
+    {
+        BuildStringDialog d(app, QString());
+        const QString texts = d.findChild<QLabel *>("optionsLabel")->text() + " " + d.okButton->text() + " " + d.pushButton->text();
+        expect(texts == "Optionen Ja Abbrechen", "the build-string dialog is translated", texts);
+    }
+    tr.loadTranslation(QString()); // back to English
+}
+
+
+// Does userStructureDropped() say when the engine refuses the user-defined structure?
+static void userStructureDroppedRows(HTTraQt *app)
+{
+    const struct {
+        int build;
+        const char *text;
+        bool dropped;
+    } rows[] = {{cOptions::userStructureRow, "-x", true}, {cOptions::userStructureRow, "", true}, {cOptions::userStructureRow, "(none)", true}, {cOptions::userStructureRow, "%h%p/%n.%t", false},
+        {cOptions::userStructureRow, "-abc", false}, {3, "-x", false}
+    };
+
+    for (const auto &r : rows) {
+        app->initOptions();
+        cOptions::prOptions["Build"] = r.build;
+        cOptions::prOptions["BuildString"] = QString(r.text);
+        expect(app->userStructureDropped() == r.dropped, QString("structure %1 with [%2]").arg(r.build).arg(r.text), r.dropped ? "should be dropped" : "should be used");
+    }
+}
+
+
 // Does the connections-per-second box take only what OK can save, with the locale's decimal sign?
 static void connPerSecondField(HTTraQt *app)
 {
@@ -765,7 +909,7 @@ static void sizeAndPauseFields(HTTraQt *app)
     }
 
     // "Save as default" refuses it too, and saves nothing.
-    QSettings saved(QSettings::UserScope, "KarboSoft", "HTTraQt");
+    QSettings saved = userSettings();
     QMap<QString, QVariant> before;
 
     for (const QString &k : saved.allKeys()) {
@@ -1217,6 +1361,8 @@ int main(int argc, char *argv[])
     mimePresets(app);
     ruleBuilder(app);
     rulePresets(app);
+    userStructure(app);
+    userStructureDroppedRows(app);
     livePages(app);
     listOutOfRange(app);
     acceptHelp(app);

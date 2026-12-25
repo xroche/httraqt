@@ -19,6 +19,7 @@
 #include <QStandardPaths>
 #include <QTimer>
 #include "httraqt.h"
+#include "usersettings.h"
 #include "buttonPanel.h"
 #include "ConfirmTab.h"
 #include "NewProjTab.h"
@@ -67,7 +68,7 @@ int main(int argc, char **argv)
     expect(write(chosen, "cookie\n"), "chosen cookies");
 
 #ifndef Q_OS_MACOS // cfprefsd owns the plist's mode there, inside an owner-only ~/Library
-    const QString conf = QSettings(QSettings::UserScope, "KarboSoft", "HTTraQt").fileName();
+    const QString conf = userSettings().fileName();
     expect(write(conf, "[General]\n") && QFile::setPermissions(conf, sharedMode), "a shared global config");
 #endif
 
@@ -123,11 +124,11 @@ int main(int argc, char **argv)
     expect(!app->saveOptionsTo(ro + "/winprofile.ini") && toldNotSaved(ro + "/winprofile.ini"), "and so is Save options as");
     QFile::setPermissions(ro, QFileDevice::ReadOwner | QFileDevice::WriteOwner | QFileDevice::ExeOwner);
 
-    // Opening a project whose profile is refused warns, and goes on.
+    // Only Finish saves, so opening a project whose profile is refused goes on.
     NewProjTab *page = static_cast<NewProjTab *>(app->widgets[1]);
     page->editBasePath->setText(base);
     page->comboProjName->setEditText("p");
-    expect(page->testIt() && toldNotSaved(linked), "opening a project that cannot be saved warns and goes on");
+    expect(page->testIt() && boxes.isEmpty(), "opening a project that cannot be saved goes on");
 
     page->editBasePath->setText(base + "/missing/parent");
     page->comboProjName->setEditText("s");

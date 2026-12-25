@@ -290,7 +290,7 @@ int main(int argc, char *argv[])
         app,
         new OptionsDialog(app),
         new AcceptDialog(app, {}, QUrl()),
-        new BuildStringDialog(app),
+        new BuildStringDialog(app, QString()),
         new AboutDialog(app),
         new InsertUrlDialog(app),
         new LinkDialog("question", {"www.example.com"}, app),

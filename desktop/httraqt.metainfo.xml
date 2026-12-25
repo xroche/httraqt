@@ -16,12 +16,14 @@
   <launchable type="desktop-id">httraqt.desktop</launchable>
   <provides>
     <binary>httraqt</binary>
+    <mediatype>application/x-httrack-project</mediatype>
   </provides>
   <categories>
     <category>Network</category>
   </categories>
   <url type="homepage">https://github.com/xroche/httraqt</url>
   <url type="bugtracker">https://github.com/xroche/httraqt/issues</url>
+  <url type="help">https://www.httrack.com/html/guide.html</url>
   <developer id="io.github.xroche">
     <name>Xavier Roche</name>
   </developer>
