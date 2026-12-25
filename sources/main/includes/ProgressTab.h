@@ -55,7 +55,9 @@ class ProgressTab: public QWidget, public Ui::ProgressTab, public cTranslator
         void cancelDwnload();
 
     protected:
-        void resizeEvent(QResizeEvent *event);
+        /// Scrolls the log back to the start of its lines each time it is shown.
+        bool eventFilter(QObject *watched, QEvent *event) override;
+        void resizeEvent(QResizeEvent *event) override;
 
     private:
         /// Sets the tray icon tooltip to @p text unless it already shows it.

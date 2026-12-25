@@ -27,6 +27,7 @@
 #include "includes/onewordfield.h"
 #include "includes/AcceptDialog.h"
 #include "../main/includes/acceptrows.h"
+#include "../main/includes/resourcedirs.h"
 #include "version.h"
 
 
@@ -311,7 +312,7 @@ void optionsBrowser::initTextPoints()
 
 void optionsBrowser::editAcceptHeaders()
 {
-    AcceptDialog dialog(this, accept);
+    AcceptDialog dialog(this, accept, guideUrl(parent->parent->helpDirs, helpAcceptTopic));
 
     if (dialog.exec() == QDialog::Accepted) {
         accept = dialog.values();

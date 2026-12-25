@@ -26,6 +26,7 @@
 #include <QTableView>
 #include <QPushButton>
 #include <QMutexLocker>
+#include <QScrollBar>
 #include <QTimer>
 
 #ifndef NStatsBuffer
@@ -84,6 +85,7 @@ ProgressTab::ProgressTab(QWidget *parent, Qt::WindowFlags fl)
     };
     installEventFilter(drop);
     setAcceptDrops(true);
+    logView->installEventFilter(this);
 
     QPalette* palette1 = new QPalette();
     palette1->setColor(QPalette::ButtonText, Qt::red);
@@ -221,6 +223,18 @@ void ProgressTab::cancelDwnload()
     }
 }
 
+
+bool ProgressTab::eventFilter(QObject *watched, QEvent *event)
+{
+    if (watched == logView && event->type() == QEvent::Show) {
+        // Showing a log that got text while hidden scrolls it to the end of the longest line.
+        QTimer::singleShot(0, logView, [this]() {
+            logView->horizontalScrollBar()->setValue(0);
+        });
+    }
+
+    return QWidget::eventFilter(watched, event);
+}
 
 void ProgressTab::showLog()
 {
