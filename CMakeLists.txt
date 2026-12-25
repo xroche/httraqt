@@ -428,7 +428,7 @@ ENDIF()
 ADD_TEST(NAME optionsdialog COMMAND optionsdialog_test)
 SET(DIALOG_TEST_HOME ${CMAKE_CURRENT_BINARY_DIR}/optionsdialog-home)
 SET_TESTS_PROPERTIES(optionsdialog PROPERTIES ENVIRONMENT
-    "QT_QPA_PLATFORM=offscreen;LC_ALL=C.UTF-8;HOME=${DIALOG_TEST_HOME};XDG_CONFIG_HOME=${DIALOG_TEST_HOME}/.config;CFFIXED_USER_HOME=${DIALOG_TEST_HOME}")
+    "QT_QPA_PLATFORM=offscreen;LC_ALL=C.UTF-8;LANGUAGE=;HOME=${DIALOG_TEST_HOME};XDG_CONFIG_HOME=${DIALOG_TEST_HOME}/.config;CFFIXED_USER_HOME=${DIALOG_TEST_HOME}")
 HTTRAQT_FRESH_HOME(optionsdialog ${DIALOG_TEST_HOME})
 
 ADD_EXECUTABLE(tooltip_test tests/tooltip_test.cpp ${APP_FORMS_HEADERS})
@@ -439,7 +439,7 @@ ENDIF()
 ADD_TEST(NAME tooltip COMMAND tooltip_test)
 SET(TOOLTIP_TEST_HOME ${CMAKE_CURRENT_BINARY_DIR}/tooltip-home)
 SET_TESTS_PROPERTIES(tooltip PROPERTIES ENVIRONMENT
-    "QT_QPA_PLATFORM=offscreen;LC_ALL=C.UTF-8;HOME=${TOOLTIP_TEST_HOME};XDG_CONFIG_HOME=${TOOLTIP_TEST_HOME}/.config;CFFIXED_USER_HOME=${TOOLTIP_TEST_HOME}")
+    "QT_QPA_PLATFORM=offscreen;LC_ALL=C.UTF-8;LANGUAGE=;HOME=${TOOLTIP_TEST_HOME};XDG_CONFIG_HOME=${TOOLTIP_TEST_HOME}/.config;CFFIXED_USER_HOME=${TOOLTIP_TEST_HOME}")
 HTTRAQT_FRESH_HOME(tooltip ${TOOLTIP_TEST_HOME})
 
 # Each of these runs the whole main window against a private home.
@@ -485,7 +485,7 @@ FOREACH(t
     ADD_TEST(NAME ${t} COMMAND ${t}_test)
     SET(home ${CMAKE_CURRENT_BINARY_DIR}/${t}-home)
     SET_TESTS_PROPERTIES(${t} PROPERTIES TIMEOUT 120 ENVIRONMENT
-        "QT_QPA_PLATFORM=offscreen;LC_ALL=C.UTF-8;HOME=${home};XDG_CONFIG_HOME=${home}/.config;CFFIXED_USER_HOME=${home}")
+        "QT_QPA_PLATFORM=offscreen;LC_ALL=C.UTF-8;LANGUAGE=;HOME=${home};XDG_CONFIG_HOME=${home}/.config;CFFIXED_USER_HOME=${home}")
     HTTRAQT_FRESH_HOME(${t} ${home})
 ENDFOREACH()
 # A screen wider than the window's minimum, so that the saved size is not clamped.
@@ -496,7 +496,7 @@ FOREACH(m escape tray)
     ADD_TEST(NAME closewindow_${m} COMMAND closewindow_test ${m})
     SET(home ${CMAKE_CURRENT_BINARY_DIR}/closewindow_${m}-home)
     SET_TESTS_PROPERTIES(closewindow_${m} PROPERTIES TIMEOUT 120 ENVIRONMENT
-        "QT_QPA_PLATFORM=offscreen;LC_ALL=C.UTF-8;HOME=${home};XDG_CONFIG_HOME=${home}/.config;CFFIXED_USER_HOME=${home}")
+        "QT_QPA_PLATFORM=offscreen;LC_ALL=C.UTF-8;LANGUAGE=;HOME=${home};XDG_CONFIG_HOME=${home}/.config;CFFIXED_USER_HOME=${home}")
     HTTRAQT_FRESH_HOME(closewindow_${m} ${home})
 ENDFOREACH()
 TARGET_LINK_LIBRARIES(treepane_test Qt6::Test) # real key presses
@@ -538,7 +538,7 @@ ADD_TEST(NAME fontsize_de COMMAND fontsize_test Deutsch)
 FOREACH(test fontsize fontsize_de)
     SET(FONT_TEST_HOME ${CMAKE_CURRENT_BINARY_DIR}/${test}-home)
     # Qt splits the platform argument at each colon, so a Windows drive letter cannot be in it.
-    SET(FONT_TEST_ENV "QT_QPA_PLATFORM=offscreen:configfile=screen768.json;QT_FORCE_STDERR_LOGGING=1;LC_ALL=C.UTF-8;HOME=${FONT_TEST_HOME};XDG_CONFIG_HOME=${FONT_TEST_HOME}/.config;CFFIXED_USER_HOME=${FONT_TEST_HOME}")
+    SET(FONT_TEST_ENV "QT_QPA_PLATFORM=offscreen:configfile=screen768.json;QT_FORCE_STDERR_LOGGING=1;LC_ALL=C.UTF-8;LANGUAGE=;HOME=${FONT_TEST_HOME};XDG_CONFIG_HOME=${FONT_TEST_HOME}/.config;CFFIXED_USER_HOME=${FONT_TEST_HOME}")
     IF(WIN32)
         # Without a font folder, the offscreen platform on Windows draws every letter as a square box.
         FILE(TO_CMAKE_PATH "$ENV{SystemRoot}/Fonts" FONT_TEST_FONTS)
@@ -557,7 +557,7 @@ FOREACH(mode refuse hostport login file intranet bundle userdef)
     ADD_TEST(NAME launchcheck_${mode} COMMAND launchcheck_test ${mode})
     SET(LAUNCH_TEST_HOME ${CMAKE_CURRENT_BINARY_DIR}/launchcheck-${mode}-home)
     SET_TESTS_PROPERTIES(launchcheck_${mode} PROPERTIES WORKING_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}/tests ENVIRONMENT
-        "QT_QPA_PLATFORM=offscreen:configfile=screen1024.json;LC_ALL=C.UTF-8;HOME=${LAUNCH_TEST_HOME};XDG_CONFIG_HOME=${LAUNCH_TEST_HOME}/.config;CFFIXED_USER_HOME=${LAUNCH_TEST_HOME}")
+        "QT_QPA_PLATFORM=offscreen:configfile=screen1024.json;LC_ALL=C.UTF-8;LANGUAGE=;HOME=${LAUNCH_TEST_HOME};XDG_CONFIG_HOME=${LAUNCH_TEST_HOME}/.config;CFFIXED_USER_HOME=${LAUNCH_TEST_HOME}")
     HTTRAQT_FRESH_HOME(launchcheck_${mode} ${LAUNCH_TEST_HOME})
 ENDFOREACH()
 
@@ -580,7 +580,7 @@ FOREACH(saved off on)
     ADD_TEST(NAME endnotice_${saved} COMMAND endnotice_test ${saved})
     SET(END_TEST_HOME ${CMAKE_CURRENT_BINARY_DIR}/endnotice-${saved}-home)
     SET_TESTS_PROPERTIES(endnotice_${saved} PROPERTIES ENVIRONMENT
-        "QT_QPA_PLATFORM=offscreen;LC_ALL=C.UTF-8;HOME=${END_TEST_HOME};XDG_CONFIG_HOME=${END_TEST_HOME}/.config;CFFIXED_USER_HOME=${END_TEST_HOME}")
+        "QT_QPA_PLATFORM=offscreen;LC_ALL=C.UTF-8;LANGUAGE=;HOME=${END_TEST_HOME};XDG_CONFIG_HOME=${END_TEST_HOME}/.config;CFFIXED_USER_HOME=${END_TEST_HOME}")
     HTTRAQT_FRESH_HOME(endnotice_${saved} ${END_TEST_HOME})
 ENDFOREACH()
 
