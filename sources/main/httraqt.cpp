@@ -1452,6 +1452,7 @@ void HTTraQt::loadOptionsFromFile()
     QSettings s(fileName, WIniFormat);
 
     loadOptions(&s);
+    optionsLoaded = true;
 }
 
 
@@ -1594,9 +1595,11 @@ void HTTraQt::getOptions()
 {
     currentOptionsFile = projectProfile(currentProjectDir());
 
+    // As in WinHTTrack, a project's own profile wins, and a new project keeps the options loaded from a file.
     if (currentOptionsFile.length() > 0) {
         readSettings(false); // project
-    } else {
+        optionsLoaded = false;
+    } else if (!optionsLoaded) {
         readSettings(true); // global
     }
 }

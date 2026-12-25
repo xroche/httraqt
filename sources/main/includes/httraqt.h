@@ -361,6 +361,8 @@ class HTTraQt: public QMainWindow, public Ui::MainWindow, public cTranslator, pu
         bool quitConfirmed = false;
         /// Has a project name passed the project page? File > New then starts a second program.
         bool projectChosen = false;
+        /// Do the options come from "Load options..." rather than from a profile? A new project then keeps them.
+        bool optionsLoaded = false;
         httrackp *global_opt;
         bool inprogress;
         int currentTab;

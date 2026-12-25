@@ -373,8 +373,6 @@ void NewProjTab::projectInfoSelected()
         label03->setText(translate(_TYPENEWPROJ));
     }
 
-    parent->getOptions();
-
     changeProjname(fileName);
 
     //     connect(editBasePath, SIGNAL(textChanged (QString)), this, SLOT(projectInfoSelected()));
@@ -394,7 +392,6 @@ void NewProjTab::onDirChanged()
 
 void NewProjTab::changeProjname(QString stl)      //kompletter name
 {
-    QString st;
     bool found = false;
     QString tempName;
     //
@@ -403,8 +400,6 @@ void NewProjTab::changeProjname(QString stl)      //kompletter name
         label03->setText(translate(_TYPENEWPROJ));
         label01->setText(translate(_PROJNAME));
     } else {
-        st = editBasePath->text(); // current Directory
-
         tempName = projectProfile(stl);
         found = !tempName.isEmpty() && QFileInfo(tempName).size() > 0;
 
@@ -414,17 +409,13 @@ void NewProjTab::changeProjname(QString stl)      //kompletter name
             label01->setText(translate(_NEWPROJNAME));
             //      parent->m_todo = 0;
         } else {
-            parent->GetProfile("CurrentUrl", st);
-            QString category;
-            parent->GetProfile("Category", category);
-            comboProjCat->setCurrentText(category);
-            label03->setText(st);
+            // Only shown, as in WinHTTrack: Next applies the profile, so loaded options survive a selection.
+            comboProjCat->setCurrentText(HTTraQt::profileValue(stl, "Category"));
+            label03->setText(HTTraQt::profileValue(stl, "CurrentUrl"));
             label01->setText(translate(_PROJNAME));
         }
 
     }
-
-    parent->currentOptionsFile = tempName;
 
     rebuildDirList();
 }

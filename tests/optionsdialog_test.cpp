@@ -316,6 +316,7 @@ static void projectNameInfo(HTTraQt *app)
     NewProjTab *tab = static_cast<NewProjTab *>(app->widgets[1]);
     tab->editBasePath->setText(base.path());
     tab->selectProj("b");
+    app->SetProfile("CurrentUrl", QString()); // selecting only shows, so this still holds a's
 
     QLineEdit *name = tab->comboProjName->lineEdit();
     const QString projName = cTranslator::translate(_PROJNAME);
