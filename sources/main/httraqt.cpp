@@ -832,19 +832,12 @@ void HTTraQt::initSInfo()
 }
 
 
-// reprise possible?
+// Can the mirror be continued?
 bool HTTraQt::checkContinue(bool msg)
 {
-    QString projectDir;
-    projectDir =  currentWorkDir + "/" + currentProject + "/";
+    const QString projectDir = currentWorkDir + "/" + currentProject;
 
-    if (QFile::exists(projectDir + "hts-cache/new.zip")  ||
-            ((QFile::exists(projectDir + "hts-cache/new.dat")) && (QFile::exists(projectDir + "hts-cache/new.ndx")))) {  // il existe déja un cache précédent.. renommer
-        return true;
-    }
-
-    if (QFile::exists(projectDir + "hts-cache/old.zip") ||
-            ((QFile::exists(projectDir + "hts-cache/old.dat")) && (QFile::exists(projectDir + "hts-cache/old.ndx")))) {  // il existe déja un ancien cache précédent.. renommer
+    if (hasMirrorCache(projectDir, "new") || hasMirrorCache(projectDir, "old")) {
         return true;
     }
 

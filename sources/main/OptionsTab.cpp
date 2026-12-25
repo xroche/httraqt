@@ -27,6 +27,7 @@
 #include "../options/includes/OptionsDialog.h"
 #include "includes/InsertUrlDialog.h"
 #include "includes/loginbundle.h"
+#include "includes/projectfiles.h"
 #include "includes/resourcedirs.h"
 #include "includes/droppedurls.h"
 #include "includes/urllogin.h"
@@ -176,8 +177,7 @@ void OptionsTab::updateLastAction()
 
     QString dirName = parent->currentWorkDir + "/" + parent->currentProject;
 
-    if (QFile::exists(dirName + "/hts-cache/new.zip") ||
-            (QFile::exists(dirName + "/hts-cache/new.dat") && QFile::exists(dirName + "/hts-cache/new.ndx"))) {
+    if (hasMirrorCache(dirName)) {
         if (!QFile::exists(dirName + "/hts-cache/interrupted.lock") && !QFile::exists(dirName + "/hts-in_progress.lock")) {
             comboAction->setCurrentIndex(LAST_ACTION);
         } else {
