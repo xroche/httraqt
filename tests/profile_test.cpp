@@ -444,17 +444,19 @@ static void testKeys(cOptions &o)
     expectInt(o, "Dos", 1);
     expectInt(o, "ISO9660", 1);
 
-    // HTTraQt 1.4 ran these four keys as the engine's defaults, whatever it showed.
-    const char *const old = "BuildTopIndex=1\nCheckType=0\nUseHTTPProxyForFTP=0\nWordIndex=1\nNoQueryStrings=1\n";
+    // HTTraQt 1.4 ran these keys as the engine's defaults, whatever it showed.
+    const char *const old = "BuildTopIndex=1\nCheckType=0\nUseHTTPProxyForFTP=0\nWordIndex=1\nNoQueryStrings=1\nRetry=0\n";
     load(o, old);
     expectInt(o, "CheckType", 1);
     expectInt(o, "UseHTTPProxyForFTP", 1);
     expectInt(o, "WordIndex", 0);
     expectInt(o, "NoQueryStrings", 0);
+    expectInt(o, "Retry", -1);
     load(o, QByteArray(old) + "CheckType=2\n");
     expectInt(o, "CheckType", 2);
     load(o, QByteArray(old).mid(strlen("BuildTopIndex=1\n")));
     expectInt(o, "WordIndex", 1); // not an HTTraQt file
+    expectInt(o, "Retry", 0);
     load(o, "ProxyPort=abc\n");
     expectInt(o, "Port", -1);
     load(o, "MaxConn=0.5\n");

@@ -431,10 +431,14 @@ void cOptions::loadOptions(QSettings *s)
         prOptions["Proxy"] = joinProxy(proxy);
     }
 
-    // HTTraQt 1.4 ran these four options with other values than it showed, so load those.
+    // HTTraQt 1.4 ran these options with other values than it showed, so load those.
     if (s->contains("BuildTopIndex") && !s->contains("ProfileFormat")) {
         if (prOptions["CheckType"].toInt() == 0) {
             prOptions["CheckType"] = 1;
+        }
+
+        if (prOptions["Retry"].toInt() == 0) {
+            prOptions["Retry"] = -1;
         }
 
         prOptions["UseHTTPProxyForFTP"] = 1;
