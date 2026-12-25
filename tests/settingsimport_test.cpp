@@ -29,6 +29,7 @@ void check(bool ok, const char *what)
     }
 }
 
+#if !defined(Q_OS_WIN) && !defined(Q_OS_MACOS)
 QByteArray contents(const QString &path)
 {
     QFile f(path);
@@ -39,6 +40,7 @@ QStringList listing(const QString &path)
 {
     return QDir(QFileInfo(path).path()).entryList(QDir::AllEntries | QDir::Hidden | QDir::NoDotAndDotDot);
 }
+#endif
 }
 
 int main(int argc, char **argv)
