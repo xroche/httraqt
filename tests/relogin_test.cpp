@@ -1,6 +1,10 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Xavier Roche
 
+#include <QCoreApplication>
+#include <QElapsedTimer>
+#include <QEventLoop>
+#include <QTimer>
 #include <cstdio>
 #include "relogin.h"
 
@@ -14,8 +18,69 @@ static void expect(bool ok, const char *what)
     }
 }
 
-int main()
+struct WaitResult {
+    int calls = 0;
+    ReloadEnd end = ReloadEnd::Loaded;
+    QString why;
+    qint64 ms = 0;
+};
+
+// Runs waitForReload() with LIMITMS on an engine that counts a reload, loaded as LOADED, at poll READYAT (0: never).
+static WaitResult runWait(int limitMs, int readyAt, bool loaded, bool giveUp = false)
 {
+    WaitResult r;
+    QObject owner;
+    QEventLoop loop;
+    QElapsedTimer clock;
+    int polls = 0;
+
+    clock.start();
+    QTimer *timer = waitForReload(&owner, 7, [&polls, readyAt, loaded](unsigned int *done, QString *why) {
+        polls++;
+        if (readyAt != 0 && polls >= readyAt) {
+            *done = 8;
+            *why = loaded ? "" : "bad bundle";
+        }
+        return loaded;
+    }, [&r, &loop, &clock](ReloadEnd end, const QString &why) {
+        r.calls++;
+        r.end = end;
+        r.why = why;
+        r.ms = clock.elapsed();
+        loop.quit();
+    }, limitMs);
+
+    if (giveUp) {
+        timer->stop();
+    }
+
+    QTimer::singleShot(2000, &loop, &QEventLoop::quit);
+    loop.exec();
+    QTimer::singleShot(300, &loop, &QEventLoop::quit);
+    loop.exec(); // a second call would land here
+    return r;
+}
+
+static void testWaitForReload()
+{
+    expect(reloginReloadWaitMs == 30000, "the crawl waits 30 s, as WinHTTrack");
+
+    WaitResult r = runWait(400, 3, true);
+    expect(r.calls == 1 && r.end == ReloadEnd::Loaded && r.ms < 400, "a reload ends the wait");
+    r = runWait(400, 2, false);
+    expect(r.calls == 1 && r.end == ReloadEnd::Failed && r.why == "bad bundle", "a failed reload ends the wait");
+    r = runWait(400, 0, true);
+    expect(r.calls == 1 && r.end == ReloadEnd::TimedOut && r.ms >= 400 && r.ms < 1500, "no reload gives up at the limit");
+    r = runWait(400, 0, true, true);
+    expect(r.calls == 0, "a stopped wait never calls back");
+}
+
+int main(int argc, char **argv)
+{
+    QCoreApplication app(argc, argv);
+
+    testWaitForReload();
+
     // A host with no bundle never pauses, whatever the engine guessed.
     expect(!reloginWanted(false, true, true, true), "no bundle, no re-login");
     expect(!reloginWanted(true, false, false, false), "a plain redirect is no login wall");

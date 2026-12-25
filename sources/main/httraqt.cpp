@@ -388,34 +388,31 @@ void HTTraQt::rewriteRelogin(const ReloginRequest &request, const LoginBundle &l
     }
 
     const int generation = reloginGeneration;
-    reloginTimer = new QTimer(this);
-    connect(reloginTimer, &QTimer::timeout, this, [this, bundle, before, generation]() {
+    reloginTimer = waitForReload(this, before, [this, generation](unsigned int *done, QString *why) {
+        char text[256] = "";
+        const bool loaded = generation == reloginGeneration && hts_reload_status(global_opt, done, text, sizeof(text));
+        *why = QString::fromUtf8(text);
+        return loaded;
+    }, [this, bundle, generation](ReloadEnd end, const QString &why) {
         if (generation != reloginGeneration) {
             return;
         }
 
-        unsigned int done = 0;
-        char why[256] = "";
-        const bool loaded = hts_reload_status(global_opt, &done, why, sizeof(why));
-
-        if (done == before) {
-            return;
-        }
-
-        reloginTimer->stop();
-        reloginTimer->deleteLater();
         reloginTimer = NULL;
 
-        if (loaded) {
+        if (end == ReloadEnd::Loaded) {
             hts_log_print(global_opt, LOG_NOTICE, "New login for bundle %s loaded. The crawl resumes.", bundle.constData());
-        } else {
+        } else if (end == ReloadEnd::Failed) {
             hts_log_print(global_opt, LOG_WARNING, "New login for bundle %s did not load (%s). The crawl resumes anyway.",
-                          bundle.constData(), why);
+                          bundle.constData(), why.toUtf8().constData());
+        } else {
+            hts_log_print(global_opt, LOG_WARNING,
+                          "New login for bundle %s not applied after %d seconds. The crawl resumes anyway.",
+                          bundle.constData(), reloginReloadWaitMs / 1000);
         }
 
         nextRelogin();
     });
-    reloginTimer->start(100);
 }
 #endif
 

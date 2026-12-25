@@ -12,6 +12,9 @@
 #include <functional>
 #include <optional>
 
+class QObject;
+class QTimer;
+
 /// A login wall met mid-crawl, copied off the crawl thread for the GUI.
 struct ReloginRequest {
     QString bundle; ///< the bundle covering the host
@@ -22,6 +25,20 @@ struct ReloginRequest {
 
 /// Should a challenge pause the crawl for a new login? Only a host with a bundle qualifies.
 bool reloginWanted(bool hasBundle, bool hitsLogin, bool looksLikeLogin, bool bot);
+
+/// How a wait for the engine's bundle reload ended.
+enum class ReloadEnd { Loaded, Failed, TimedOut };
+
+/// How long the crawl waits for a re-login's reload, as in WinHTTrack.
+constexpr int reloginReloadWaitMs = 30000;
+
+/// Polls STATUS every 100 ms until it counts more reloads than BEFORE, or LIMITMS pass. Then stops, and calls DONE
+/// once with how the wait ended and the engine's error. STATUS sets the reload count and error, and returns whether
+/// the last reload loaded. Returns the polling timer, a child of PARENT: stop it to give up without a call.
+QTimer *waitForReload(QObject *parent, unsigned int before,
+                      const std::function<bool(unsigned int *done, QString *why)> &status,
+                      const std::function<void(ReloadEnd end, const QString &why)> &done,
+                      int limitMs = reloginReloadWaitMs);
 
 /// The login walls of one crawl, between the crawl thread and the GUI thread. Thread-safe.
 /// Each method that can resume the crawl sets the pause under the same lock post() takes.
