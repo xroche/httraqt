@@ -369,6 +369,8 @@ class HTTraQt: public QMainWindow, public Ui::MainWindow, public cTranslator, pu
         bool projectChosen = false;
         /// Do the options come from "Load options..." rather than from a profile? A new project then keeps them.
         bool optionsLoaded = false;
+        /// The project folder whose saved action the URL page last showed.
+        QString actionProject;
         httrackp *global_opt;
         bool inprogress;
         int currentTab;

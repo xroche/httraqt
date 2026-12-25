@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Xavier Roche
 
-// The URL page's action combo: when it becomes Update, when Next refuses Continue, its description, what keeps it, and what restores it.
+// The URL page's action combo: Update on a cached project, the Continue check, its description, and what keeps or restores it.
 
 #include <cstdio>
 #include <cstdlib>
@@ -13,6 +13,7 @@
 #include <QLabel>
 #include <QLineEdit>
 #include <QMessageBox>
+#include <QSettings>
 #include <QStandardPaths>
 #include <QTextEdit>
 #include <QTimer>
@@ -93,6 +94,7 @@ int main(int argc, char **argv)
 {
     QStandardPaths::setTestModeEnabled(true);
     QApplication qapp(argc, argv);
+    QDir(QStandardPaths::writableLocation(QStandardPaths::GenericConfigLocation)).removeRecursively(); // a clean run
     app = new HTTraQt(0, Qt::Window);
 
     QTimer clicker;
@@ -120,7 +122,7 @@ int main(int argc, char **argv)
             }
         }
 
-        app->SetProfile("CurrentAction", Download);
+        combo()->setCurrentIndex(Download);
         openPage(base, "cached");
 
         if (combo()->currentIndex() != Update) {
@@ -164,14 +166,28 @@ int main(int argc, char **argv)
         saveAction(base, "saved-sites", Sites);
         makeProject(base, "saved-test", true);
         saveAction(base, "saved-test", TestLinks);
+        makeProject(base, "saved-high", false);
+        saveAction(base, "saved-high", 9);
+        makeProject(base, "saved-low", false);
+        saveAction(base, "saved-low", -1);
         makeProject(base, "saved-none", false);
-        app->SetProfile("CurrentAction", TestLinks);
-        app->writeSettings(true); // the defaults must not keep an action
+        {
+            QSettings defaults(QSettings::UserScope, "KarboSoft", "HTTraQt");
+            defaults.setValue("CurrentAction", TestLinks); // as older versions saved it
+        }
 
         openProject(base, "saved-sites");
 
         if (combo()->currentIndex() != Sites) {
             fail("opening a project did not restore its saved action");
+        }
+
+        combo()->setCurrentIndex(GetFiles);
+        app->activatePage(NewProject); // Back
+        openProject(base, "saved-sites");
+
+        if (combo()->currentIndex() != GetFiles) {
+            fail("Back to the project page and Next again lost the chosen action");
         }
 
         openProject(base, "saved-test");
@@ -180,10 +196,34 @@ int main(int argc, char **argv)
             fail("opening a cached project did not restore its saved action");
         }
 
+        combo()->setCurrentIndex(Sites);
+        app->widgets[Options]->findChild<QTextEdit *>("textEdit")->setText("http://example.com/");
+        next();
+        app->readSettings(true); // what "Load default options" runs
+        app->activatePage(Options); // Back
+
+        if (combo()->currentIndex() != Sites) {
+            fail("loading the defaults on the confirm page lost the chosen action");
+        }
+
+        for (const char *name : {"saved-high", "saved-low"}) {
+            openProject(base, name);
+
+            if (combo()->currentIndex() != Download) {
+                fail("a saved action out of range did not give Download");
+            }
+        }
+
         openProject(base, "saved-none");
 
         if (combo()->currentIndex() != Download) {
-            fail("a project with no saved action kept another project's action");
+            fail("a new project took the action from the defaults");
+        }
+
+        app->writeSettings(true);
+
+        if (QSettings(QSettings::UserScope, "KarboSoft", "HTTraQt").contains("CurrentAction")) {
+            fail("saving the defaults kept an action");
         }
 
         std::printf("actionpage: all checks passed\n");

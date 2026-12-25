@@ -306,6 +306,10 @@ void cOptions::saveOptions(QSettings *s, bool gl)
         s->remove(old);
     }
 
+    if (gl) {
+        s->remove("CurrentAction");
+    }
+
     s->sync();
 }
 

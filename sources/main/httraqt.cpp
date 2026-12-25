@@ -1741,6 +1741,10 @@ void HTTraQt::readSettings(bool global)
     currentOptionsFile = fname;
 
     loadOptions(s.get());
+
+    if (fname.isEmpty()) {
+        SetProfile("CurrentAction", 0); // older versions saved it in the defaults
+    }
 }
 
 
@@ -1819,11 +1823,15 @@ void HTTraQt::activatePage(int pageNum)
             GetProfile("CurrentURLList", urlFile);
             (static_cast<OptionsTab*>(widgets[2]))->label1286->setText(urlFile);
 
-            // As in WinHTTrack, the project's saved action comes back.
-            int savedAction = 0;
-            GetProfile("CurrentAction", savedAction);
             QComboBox *actionBox = (static_cast<OptionsTab*>(widgets[2]))->comboAction;
-            actionBox->setCurrentIndex(savedAction >= 0 && savedAction < actionBox->count() ? savedAction : 0);
+
+            // Open on the project's saved action, as WinHTTrack does.
+            if (actionProject != currentProjectDir()) {
+                actionProject = currentProjectDir();
+                int savedAction = 0;
+                GetProfile("CurrentAction", savedAction);
+                actionBox->setCurrentIndex(savedAction >= 0 && savedAction < actionBox->count() ? savedAction : 0);
+            }
 
             if (nProj == false) {
                 (static_cast<OptionsTab*>(widgets[2]))->updateLastAction();
