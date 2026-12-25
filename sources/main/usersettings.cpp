@@ -3,6 +3,7 @@
 
 #include "includes/usersettings.h"
 
+#include <QStandardPaths>
 #include <QtGlobal>
 
 static const char legacyOrganization[] = "KarboSoft";
@@ -10,6 +11,11 @@ static const char legacyImportedKey[] = "LegacySettingsImported";
 
 QSettings userSettings()
 {
+    // The Windows registry ignores a test's HOME, so tests get their own key there.
+    if (QStandardPaths::isTestModeEnabled()) {
+        return QSettings(QSettings::UserScope, settingsOrganization, QString(settingsApplication) + "-test");
+    }
+
     return QSettings(QSettings::UserScope, settingsOrganization, settingsApplication);
 }
 
