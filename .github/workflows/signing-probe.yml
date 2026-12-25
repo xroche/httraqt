@@ -190,7 +190,7 @@ jobs:
           function Refuse($file) {
             $e = Pack $file
             Write-Output "refused $file`: $e"
-            if ($e -notmatch "mod\.pyd.*only timestamped Qt") { throw "pack-package.ps1 kept $file" }
+            if ($e -notmatch "mod\.pyd.*only timestamped Qt") { $sig = Get-AuthenticodeSignature $file; throw "pack-package.ps1 kept $file, which is $($sig.Status) by '$($sig.SignerCertificate?.Subject)'" }
           }
           $st = Get-ChildItem "${env:ProgramFiles(x86)}\Windows Kits\10\bin" -Recurse -Filter signtool.exe | Where-Object FullName -like '*\x64\*' | Select-Object -First 1
           # Another vendor's trusted signature, and a self-made CA's "The Qt Company Oy" leaf, must stop the run.
