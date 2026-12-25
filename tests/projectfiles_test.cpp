@@ -78,6 +78,10 @@ int main()
     expect(!projectFromPath(proj), "a folder that does not exist");
     expect(QDir().mkpath(proj + "/hts-cache"), "mkpath");
     expect(refersTo(projectFromPath(proj + "/"), base, "site"), "a project folder");
+    expect(refersTo(projectOfProfile(proj + "/hts-cache/winprofile.ini"), base, "site"), "a profile in hts-cache names its project");
+    expect(refersTo(projectOfProfile(proj + "/hts-cache/saved.opt"), base, "site"), "so does any options file there");
+    expect(!projectOfProfile(proj + "/saved.opt"), "an options file outside hts-cache");
+    expect(!projectOfProfile(""), "no options file");
     expect(isProjectDir(ProjectRef{base, "site"}), "hts-cache makes a project");
     expect(QDir().mkpath(base + "/old") && touch(base + "/old/linprofile.ini"), "linprofile project");
     expect(isProjectDir(ProjectRef{base, "old"}), "linprofile.ini makes a project");

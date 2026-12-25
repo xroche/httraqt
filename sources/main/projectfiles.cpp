@@ -212,6 +212,17 @@ std::optional<ProjectRef> projectFromPath(const QString &path)
     return ProjectRef{QFileInfo(dir).absolutePath(), name};
 }
 
+std::optional<ProjectRef> projectOfProfile(const QString &path)
+{
+    const QFileInfo cache(QFileInfo(QDir::fromNativeSeparators(path)).absolutePath());
+
+    if (path.isEmpty() || cache.fileName() != "hts-cache") {
+        return std::nullopt;
+    }
+
+    return projectFromPath(cache.absolutePath());
+}
+
 std::optional<ProjectRef> droppedProject(const QList<QUrl> &urls)
 {
     if (urls.size() != 1) {
