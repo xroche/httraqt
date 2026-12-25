@@ -2,7 +2,7 @@
 // Copyright (C) 2026 Xavier Roche
 
 // The end page's log button names and opens the error log when the mirror had errors,
-// Browse says so when the mirror has no index.html, and a failed mirror quotes the engine's reason.
+// Browse says so when the mirror has no index.html, and a failed mirror explains the engine's reason.
 
 #include <cstdio>
 #include <cstdlib>
@@ -200,17 +200,36 @@ int main(int argc, char **argv)
     expect(text->text().startsWith(cTranslator::translate(_MIRROR_FAILED)), "the failed mirror shows the failed text");
     expect(text->text().contains("WARC"), "the failed mirror quotes the engine's reason");
 
+    const QString dns = cTranslator::translate(_REASON_DNS);
+    mirror(app, tmp.path(), "dns", "http://no-such-host.invalid/");
+    expect(end->lastEnd() == MirrorEnd::RolledBack, "a mirror of an unknown host reads as rolled back");
+    expect(text->text().endsWith("\n\n" + dns), "a mirror of an unknown host does not say the name was not found");
+
+    // Nothing listens on port 1.
+    mirror(app, tmp.path(), "refused", "http://127.0.0.1:1/");
+    expect(text->text().endsWith("\n\n" + cTranslator::translate(_REASON_CONNECT)), "a mirror of a refused port does not say the server refused");
+
     const QString failedText = cTranslator::translate(_MIRROR_FAILED);
     end->showEndState(MirrorEnd::Failed, "<b>x</b>");
-    expect(text->text() == failedText + "\n\n\"<b>x</b>\"", "a failed mirror does not quote its reason once, verbatim");
+    expect(text->text() == failedText + "\n\n\"<b>x</b>\"", "a failed mirror does not quote its message once, verbatim");
     expect(text->textFormat() == Qt::PlainText, "the end text is not shown as plain text");
 
     end->showEndState(MirrorEnd::Failed);
     expect(text->text() == failedText, "a failed mirror with no reason does not show the bare failed text");
 
-    for (MirrorEnd state : {MirrorEnd::Complete, MirrorEnd::Capped, MirrorEnd::Stopped, MirrorEnd::RolledBack}) {
-        end->showEndState(state, "stale");
-        expect(!text->text().contains("stale"), "a mirror that did not fail quotes a reason");
+    end->showEndState(MirrorEnd::Failed, "engine says", "dns");
+    expect(text->text() == failedText + "\n\n" + dns, "a known reason does not replace the engine's message");
+
+    end->showEndState(MirrorEnd::Failed, "engine says", "from_a_newer_engine");
+    expect(text->text() == failedText + "\n\n\"engine says\"", "an unknown reason does not fall back to the engine's message");
+
+    end->showEndState(MirrorEnd::Failed, QString(), "cache_write");
+    expect(text->text() == failedText + "\n\n" + QString(cTranslator::translate(_REASON_WRITE)).replace("%s", "hts-cache/new.zip"),
+           "a write reason does not name its file");
+
+    for (MirrorEnd state : {MirrorEnd::Complete, MirrorEnd::Capped, MirrorEnd::Stopped}) {
+        end->showEndState(state, "stale", "dns");
+        expect(!text->text().contains("stale") && !text->text().contains(dns), "a mirror that did not fail gives a reason");
     }
 
     if (failures == 0) {

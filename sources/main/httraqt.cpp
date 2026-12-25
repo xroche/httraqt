@@ -659,7 +659,8 @@ void HTTraQt::clearStatsBuffer(void)
 void HTTraQt::threadFinished(void)
 {
     const MirrorEnd end = readMirrorEnd(global_opt);
-    const QString reason = readMirrorError(global_opt);
+    const QString message = readMirrorError(global_opt);
+    const QString reason = readMirrorReason(global_opt);
     keepAwakeStop();
     abortRelogin();
 
@@ -678,7 +679,7 @@ void HTTraQt::threadFinished(void)
     progress->showLog();
     progress->moveLogPages(progress->tabWidget, (static_cast<FinalTab*>(widgets[5]))->logTabs);
 
-    (static_cast<FinalTab*>(widgets[5]))->showEndState(end, reason);
+    (static_cast<FinalTab*>(widgets[5]))->showEndState(end, message, reason);
     notifyMirrorEnd(end);
     buttonsWidget->onNext(); // to log page
     onEndMirror();

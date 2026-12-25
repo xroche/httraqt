@@ -491,6 +491,16 @@ enum TR_CONSTS {
     _UA_TEXT_TIP,
     _MPTCP_TIP,
     _NOINDEXFILE,
+    _REASON_DNS,
+    _REASON_CONNECT,
+    _REASON_PROXY,
+    _REASON_STOPPED,
+    _REASON_MAX_SIZE,
+    _REASON_MAX_TIME,
+    _REASON_MAX_LINKS,
+    _REASON_WARC_LOST,
+    _REASON_ABORTED,
+    _REASON_WRITE,
     _ENG_TEXT_END // the empty end marker
 };
 

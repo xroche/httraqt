@@ -40,9 +40,9 @@ static int crawlSlowly(t_hts_callbackarg *, httrackp *, lien_back *, int, int, i
 }
 
 // Mirrors @p url into @p out with the extra argument @p extra, if any, and returns the verdict.
-// @p error, if not NULL, receives the engine's reason.
+// @p error and @p reason, if not NULL, receive the engine's message and reason name.
 static MirrorEnd runMirror(const std::string &url, const QString &out, const char *extra, t_hts_htmlcheck_loop loop,
-                           QString *error = NULL)
+                           QString *error = NULL, QString *reason = NULL)
 {
     httrackp *opt = hts_create_opt();
 
@@ -58,6 +58,10 @@ static MirrorEnd runMirror(const std::string &url, const QString &out, const cha
 
     if (error != NULL) {
         *error = readMirrorError(opt);
+    }
+
+    if (reason != NULL) {
+        *reason = readMirrorReason(opt);
     }
 
     hts_free_opt(opt);
@@ -87,9 +91,50 @@ static void expectEndTexts()
     expect(mirrorEndResumable(MirrorEnd::Stopped), "a stopped mirror does not offer Continue");
 }
 
+// Checks the text of each engine reason, and that an unknown one has none.
+static void expectReasonTexts()
+{
+    const struct {
+        const char *name;
+        int id;
+        const char *file;
+    } want[] = {
+        {"dns", _REASON_DNS, NULL},
+        {"connect", _REASON_CONNECT, NULL},
+        {"proxy", _REASON_PROXY, NULL},
+        {"stopped", _REASON_STOPPED, NULL},
+        {"max_size", _REASON_MAX_SIZE, NULL},
+        {"max_time", _REASON_MAX_TIME, NULL},
+        {"max_links", _REASON_MAX_LINKS, NULL},
+        {"warc_lost", _REASON_WARC_LOST, NULL},
+        {"aborted", _REASON_ABORTED, NULL},
+        {"changes_write", _REASON_WRITE, "hts-changes.json"},
+        {"manifest_write", _REASON_WRITE, "hts-manifest.jsonl"},
+        {"events_write", _REASON_WRITE, "hts-events.jsonl"},
+        {"index_write", _REASON_WRITE, "hts-cache/new.lst"},
+        {"cache_write", _REASON_WRITE, "hts-cache/new.zip"},
+        {"run_write", _REASON_WRITE, "hts-run.json"},
+    };
+
+    for (const auto &w : want) {
+        const MirrorReasonText got = mirrorReasonText(w.name);
+        const bool sameFile = (got.file == NULL) == (w.file == NULL) && (w.file == NULL || QString(got.file) == w.file);
+
+        if (got.id != w.id || !sameFile) {
+            std::printf("FAIL: the reason %s has the wrong text\n", w.name);
+            failures++;
+        }
+    }
+
+    for (const char *name : {"", "unknown", "DNS", "max_link"}) {
+        expect(mirrorReasonText(name).id == -1, "an unknown reason has a text");
+    }
+}
+
 int main()
 {
     expectEndTexts();
+    expectReasonTexts();
 
     hts_init();
     QTemporaryDir dir;
@@ -114,10 +159,22 @@ int main()
     hts_free_opt(fresh);
 
     expect(readMirrorError(NULL).isEmpty(), "a NULL opt has an error message");
+    expect(readMirrorReason(NULL).isEmpty(), "a NULL opt has a reason");
+
+    QString reason;
+    expect(runMirror("http://no-such-host.invalid/", dir.filePath("dns"), NULL, NULL, NULL, &reason) == MirrorEnd::RolledBack,
+           "a mirror of an unknown host does not read as rolled back");
+    expect(reason == "dns", "a mirror of an unknown host does not give the reason dns");
+
+    // Nothing listens on port 1.
+    expect(runMirror("http://127.0.0.1:1/", dir.filePath("refused"), NULL, NULL, NULL, &reason) == MirrorEnd::RolledBack,
+           "a mirror of a refused port does not read as rolled back");
+    expect(reason == "connect", "a mirror of a refused port does not give the reason connect");
 
     QString error;
-    expect(runMirror(url, dir.filePath("full"), NULL, NULL, &error) == MirrorEnd::Complete, "a mirror that ran to the end does not read as complete");
+    expect(runMirror(url, dir.filePath("full"), NULL, NULL, &error, &reason) == MirrorEnd::Complete, "a mirror that ran to the end does not read as complete");
     expect(error.isEmpty(), "a complete mirror has an error message");
+    expect(reason.isEmpty(), "a complete mirror has a reason");
     expect(saved(dir.filePath("full"), "p19.html"), "the full mirror missed the last page");
 
     expect(runMirror(url, dir.filePath("stopped"), NULL, stopAfterTwoFiles) == MirrorEnd::Stopped, "a mirror stopped midway does not read as stopped");
@@ -126,11 +183,13 @@ int main()
 
     expect(runMirror(url, dir.filePath("capped"), "-E1", crawlSlowly) == MirrorEnd::Capped, "a mirror that hit its time limit does not read as capped");
 
-    expect(runMirror(url, dir.filePath("gaveup"), "-#L3", NULL, &error) == MirrorEnd::Failed, "a mirror that hit its link limit does not read as failed");
+    expect(runMirror(url, dir.filePath("gaveup"), "-#L3", NULL, &error, &reason) == MirrorEnd::Failed, "a mirror that hit its link limit does not read as failed");
     expect(!error.isEmpty(), "a mirror that hit its link limit has no error message");
+    expect(reason == "max_links", "a mirror that hit its link limit does not give the reason max_links");
 
     // The engine ends this message with a newline.
-    expect(runMirror(url, dir.filePath("bogus"), "--bogus", NULL, &error) == MirrorEnd::Failed, "a mirror with an unknown option does not read as failed");
+    expect(runMirror(url, dir.filePath("bogus"), "--bogus", NULL, &error, &reason) == MirrorEnd::Failed, "a mirror with an unknown option does not read as failed");
+    expect(reason.isEmpty(), "a mirror with an unknown option has a reason");
     expect(error.contains("bogus") && !error.endsWith('\n'), "an unknown option gives no trimmed error message naming it");
 
     // An update that gets nothing restores the previous mirror.
