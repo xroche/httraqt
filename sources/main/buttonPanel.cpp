@@ -38,7 +38,7 @@ buttonPanel::buttonPanel(QWidget *parent, Qt::WindowFlags fl)
     connect(stopButton, SIGNAL(clicked()), this, SLOT(onStop()));
     connect(helpButton, SIGNAL(clicked()), this, SLOT(onHelp()));
 
-    // As in WinHTTrack, Escape on the progress page is the button that stops the mirror.
+    // As in WinHTTrack, Escape presses Stop on the progress page.
     escape = new QShortcut(QKeySequence(Qt::Key_Escape), this);
     connect(escape, &QShortcut::activated, stopButton, &QAbstractButton::click);
 

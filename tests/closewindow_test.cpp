@@ -35,6 +35,7 @@ enum Step {
 HTTraQt *app;
 bool escape = false;
 bool stopNamed = false;
+bool finalKept = false; // the final page survived an Escape
 bool slowServed = false;
 int step = ClickStart;
 QElapsedTimer sinceStep;
@@ -76,6 +77,33 @@ void closeOrEscape()
         QKeyEvent press(QEvent::KeyPress, Qt::Key_Escape, Qt::NoModifier);
         QApplication::sendEvent(to, &press);
     });
+}
+
+// Off the progress page, Escape must neither ask nor quit. Returns true once that was checked.
+bool escapeIgnored()
+{
+    static QElapsedTimer pressed;
+
+    if (!escape) {
+        return true;
+    }
+
+    if (!pressed.isValid()) {
+        closeOrEscape();
+        pressed.start();
+        return false;
+    }
+
+    if (pressed.elapsed() < 700) {
+        return false;
+    }
+
+    if (QApplication::activeModalWidget() != nullptr) {
+        fail("Escape off the progress page opened a box");
+    }
+
+    pressed.invalidate();
+    return true;
 }
 
 // "/slow.bin" stalls after a few bytes.
@@ -140,7 +168,7 @@ void tick(const QString &url, const QString &base)
         break;
 
     case ConfirmStart:
-        if (app->currentTab == Confirm) {
+        if (app->currentTab == Confirm && escapeIgnored()) {
             QTimer::singleShot(0, app->buttonsWidget->nextButton, &QAbstractButton::click);
             next();
         }
@@ -220,7 +248,8 @@ void tick(const QString &url, const QString &base)
         }
 
         // Escape stops only the mirror, so the test ends the app itself.
-        if (escape && app->currentTab == Final) {
+        if (escape && app->currentTab == Final && escapeIgnored()) {
+            finalKept = true;
             qApp->exit(0);
         }
 
@@ -265,7 +294,7 @@ int main(int argc, char **argv)
 
     const int lastStep = escape ? Done : AnswerAgain; // a close quits before the Escape-only step
 
-    if (step < lastStep) {
+    if (step < lastStep || (escape && !finalKept)) {
         fail("the app quit too early");
     }
 

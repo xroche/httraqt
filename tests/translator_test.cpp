@@ -58,7 +58,15 @@ static void expectStopNowNamesStop(const QString &langDir)
         const QString stop = cTranslator::translate(_STOP);
         const QString text = renameButton(cTranslator::translate(_STOPNOW), cTranslator::translate(_CANCEL), stop);
 
-        if (!text.contains(stop) || text.contains(cTranslator::translate(_CANCEL)) || text.contains("Cancel")) {
+        // Uzbek glues a suffix to "Cancel", so its text stays as it is.
+        if (c.fileBase == "Uzbek") {
+            expect(text == cTranslator::translate(_STOPNOW), "Uzbek stop text is left alone");
+        } else if (c.fileBase == "Turkish") {
+            expect(text.contains("[" + stop + "]'u"), "Turkish suffix follows vowel harmony");
+        }
+
+        if (c.fileBase != "Uzbek"
+            && (!text.contains(stop) || text.contains(cTranslator::translate(_CANCEL)) || text.contains("Cancel"))) {
             std::printf("FAIL: %s stop text does not name %s: %s\n", qPrintable(c.fileBase), qPrintable(stop),
                         qPrintable(text));
             failures++;
@@ -85,6 +93,13 @@ int main(int argc, char **argv)
            == "Finishing pending transfers - Select [Stop] to stop now!", "the stop text names [Stop]");
     expect(renameButton("Press Abbrechen!", "Abbrechen", "Stopp") == "Press Stopp!", "an unbracketed button is renamed");
     expect(renameButton("Press Cancel!", "Abbrechen", "Stopp") == "Press Stopp!", "an untranslated Cancel is renamed");
+    expect(renameButton("Cancel, not Cancelled. Cancel", "X", "Stop") == "Stop, not Cancelled. Cancel",
+           "only the first whole word is renamed");
+    expect(renameButton("Press Cancelni", "X", "Stop") == "Press Cancelni", "part of a longer word is kept");
+    expect(renameButton(QStringView(u"[\u0130ptal]'i se\u00e7in").toString(), "X", "Durdur")
+           == QStringView(u"[Durdur]'u se\u00e7in").toString(), "a Turkish suffix follows the new name");
+    expect(renameButton("[Cancel]'i", "X", "Devam") == QStringView(u"[Devam]'\u0131").toString(),
+           "a back vowel gives a dotless i");
 
     // a merge that orders new ids differently in translator.h and engText still compiles
     expect(cTranslator::translate(_RULES_DROPPED).startsWith("HTTrack ignores")

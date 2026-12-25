@@ -173,19 +173,47 @@ int catalogForLocale(const QVector<LangCatalog> &catalogs, const QLocale &locale
     return -1;
 }
 
+// Turkish vowel harmony: the suffix vowel follows the last vowel of the word.
+static QChar suffixVowel(const QString &word, QChar fallback)
+{
+    const QStringView vowels(u"a\u0131ouei\u00f6\u00fc");
+    const QStringView harmony(u"\u0131\u0131uuii\u00fc\u00fc");
+
+    for (int i = word.size() - 1; i >= 0; i--) {
+        const int at = vowels.indexOf(word[i].toLower());
+
+        if (at >= 0) {
+            return harmony[at];
+        }
+    }
+
+    return fallback;
+}
+
 QString renameButton(const QString &text, const QString &oldName, const QString &newName)
 {
     const int open = text.indexOf('[');
     const int close = text.indexOf(']', open + 1);
 
     if (open >= 0 && close > open) {
-        return text.left(open + 1) + newName + text.mid(close);
+        QString rest = text.mid(close);
+
+        // A Turkish case suffix, as in "[İptal]'i", must match the new name.
+        if (rest.size() > 2 && rest[1] == '\'' && QStringView(u"\u0131iu\u00fc").contains(rest[2])) {
+            rest[2] = suffixVowel(newName, rest[2]);
+        }
+
+        return text.left(open + 1) + newName + rest;
     }
 
-    // A few catalogs name the button without brackets.
+    // A few catalogs name the button without brackets, but never rename part of a longer word.
     for (const QString &word : {oldName, QString("Cancel")}) {
-        if (!word.isEmpty() && text.contains(word)) {
-            return QString(text).replace(word, newName);
+        for (int at = word.isEmpty() ? -1 : text.indexOf(word); at >= 0; at = text.indexOf(word, at + 1)) {
+            const int end = at + word.size();
+
+            if ((at == 0 || !text[at - 1].isLetterOrNumber()) && (end == text.size() || !text[end].isLetterOrNumber())) {
+                return QString(text).replace(at, word.size(), newName);
+            }
         }
     }
 
