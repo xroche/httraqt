@@ -154,7 +154,8 @@ void NewProjTab::rebuildDirList()
 
         const QString dir = parent->currentWorkDir + "/" + tmpNm;
 
-        if (!projectProfile(dir).isEmpty()) {
+        // As in WinHTTrack, a mirror made by the command line has no profile but is listed.
+        if (isProjectDir(ProjectRef{parent->currentWorkDir, tmpNm})) {
             currentsubdirs << tmpNm;
             const QString found = HTTraQt::profileValue(dir, "Category");
 
