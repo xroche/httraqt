@@ -18,8 +18,11 @@ if ($Thumbprint) {
     foreach ($f in $pe) {
         $sig = Get-AuthenticodeSignature $f.FullName
         $ok = $sig.Status -eq "Valid" -and $sig.SignatureType -eq "Authenticode" -and $sig.TimeStamperCertificate
+        # Windows accepts a signer with no EKU, so require the code signing one.
+        $eku = @($sig.SignerCertificate?.Extensions | Where-Object { $_ -is [System.Security.Cryptography.X509Certificates.X509EnhancedKeyUsageExtension] })
+        $ok = $ok -and $eku.Count -eq 1 -and $eku[0].EnhancedKeyUsages["1.3.6.1.5.5.7.3.3"]
         if ($ok -and $sig.SignerCertificate.Thumbprint -ne $Thumbprint) {
-            # Windows checks the chain and the code signing usage, so only the organization is left to check.
+            # Windows checks the chain and the usages of the CAs, so only the organization is left to check.
             $org = @($sig.SignerCertificate.SubjectName.EnumerateRelativeDistinguishedNames() |
                 Where-Object { $_.GetSingleElementType().Value -eq "2.5.4.10" } | ForEach-Object { $_.GetSingleElementValue() })
             $ok = $org.Count -eq 1 -and $org[0] -cin "The Qt Company Oy", "Microsoft Corporation"
