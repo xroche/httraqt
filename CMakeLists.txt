@@ -194,6 +194,7 @@ FOREACH(src
     relogin
     resourcedirs
     systemproxy
+    usersettings
 )
     HTTRAQT_OBJECTS(obj_${src} SOURCES ${MAIN_DIR}/${src}.cpp LIBS Qt6::Core)
 ENDFOREACH()
@@ -488,6 +489,7 @@ FOREACH(t
     progresstimer
     questionalert
     resetdefaults
+    settingsimport
     skipbutton
     startwait
     transfersmenu

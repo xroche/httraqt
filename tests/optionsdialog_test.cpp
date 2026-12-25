@@ -31,6 +31,7 @@
 #include <QUrl>
 #include <QValidator>
 #include "httraqt.h"
+#include "usersettings.h"
 #include "OptionsDialog.h"
 #include "NewProjTab.h"
 #include "OptionsTab.h"
@@ -139,7 +140,7 @@ static void openFromPath(HTTraQt *app)
     app->rememberProject();
     const QString whtt = QDir::cleanPath(base.path() + "/site.whtt");
     expect(QFileInfo::exists(whtt), ".whtt beside the project folder", whtt);
-    const QStringList recent = QSettings(QSettings::UserScope, "KarboSoft", "HTTraQt").value("RecentProjects").toStringList();
+    const QStringList recent = userSettings().value("RecentProjects").toStringList();
     expect(!recent.isEmpty() && recent.first() == whtt, "first recent project", recent.join(" "));
 }
 
@@ -737,7 +738,7 @@ static void sizeAndPauseFields(HTTraQt *app)
     }
 
     // "Save as default" refuses it too, and saves nothing.
-    QSettings saved(QSettings::UserScope, "KarboSoft", "HTTraQt");
+    QSettings saved = userSettings();
     QMap<QString, QVariant> before;
 
     for (const QString &k : saved.allKeys()) {

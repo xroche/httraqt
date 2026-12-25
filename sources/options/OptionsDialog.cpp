@@ -28,6 +28,7 @@
 
 #include "../main/includes/httraqt.h"
 #include "../main/includes/resourcedirs.h"
+#include "../main/includes/usersettings.h"
 #include "includes/OptionsDialog.h"
 #include "includes/limitfield.h"
 #include "../main/includes/fitscreen.h"
@@ -96,7 +97,7 @@ OptionsDialog::OptionsDialog(QWidget* parent, Qt::WindowFlags fl)
 
     initOptionsDialog();
 
-    QSettings s(QSettings::UserScope, "KarboSoft", "HTTraQt");
+    QSettings s = userSettings();
     QPoint pos = s.value("posSettings", QPoint(200, 200)).toPoint();
     QSize size = s.value("sizeSettings", QSize(700, 550)).toSize();
     resize(size);
@@ -202,7 +203,7 @@ void OptionsDialog::fitPages()
 
 OptionsDialog::~OptionsDialog()
 {
-    QSettings s(QSettings::UserScope, "KarboSoft", "HTTraQt");
+    QSettings s = userSettings();
     s.setValue("posSettings", pos());
     s.setValue("sizeSettings", size());
     s.sync();
