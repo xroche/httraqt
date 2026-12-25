@@ -1229,10 +1229,8 @@ bool HTTraQt::openProjectPath(const QString &path)
         return QProcess::startDetached(QCoreApplication::applicationFilePath(), QStringList(path));
     }
 
-    currentWorkDir = project->baseDir;
-    currentProject = project->name;
+    (static_cast<NewProjTab*>(widgets[1]))->showProject(*project);
     activatePage(1);
-    (static_cast<NewProjTab*>(widgets[1]))->showProject(project->name);
     activatePage(2);
     return true;
 }
@@ -1398,10 +1396,17 @@ void HTTraQt::resetToDefault()
 void HTTraQt::loadOptionsFromFile()
 {
     QString fileName = QFileDialog::getOpenFileName(this, translate(_OPENFILE),
-                       currentWorkDir, "HTTrack Settings (linprofile.ini winprofile.ini)");
+                       currentWorkDir, "HTTrack settings (*.opt winprofile.ini linprofile.ini);;All files (*)");
 
     if (fileName.length() == 0) {
         return;
+    }
+
+    // As in WinHTTrack, a project's own options file also selects that project, but only before one is chosen.
+    const std::optional<ProjectRef> project = projectOfProfile(fileName);
+
+    if (project && currentTab < 2) {
+        (static_cast<NewProjTab*>(widgets[1]))->showProject(*project);
     }
 
     QSettings s(fileName, WIniFormat);
@@ -1428,14 +1433,15 @@ bool HTTraQt::checkInstanceRuns()
 
 void HTTraQt::saveOptionsAs()
 {
-    QString fileName = QFileDialog::getSaveFileName(this, translate(_SAVEFILE),
-                       currentWorkDir, "winprofile.ini");
+    QFileDialog dialog(this, translate(_SAVEFILE), currentWorkDir, "HTTrack settings (*.opt);;All files (*)");
+    dialog.setAcceptMode(QFileDialog::AcceptSave);
+    dialog.selectFile(currentProject.isEmpty() ? QString("settings.opt") : currentProject + ".opt");
 
-    if (fileName.length() == 0) {
+    if (dialog.exec() != QDialog::Accepted || dialog.selectedFiles().isEmpty()) {
         return;
     }
 
-    saveOptionsTo(fileName);
+    saveOptionsTo(dialog.selectedFiles().first());
 }
 
 
