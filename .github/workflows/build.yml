@@ -663,7 +663,7 @@ jobs:
           $out = New-Item -ItemType Directory "$env:RUNNER_TEMP\release"
           Copy-Item "$env:RUNNER_TEMP\bld\HTTraQt-*-windows-x64.zip", "$env:RUNNER_TEMP\bld\HTTraQt-*-windows-x64-setup.exe" $out
 
-      # bash, as on macOS, because the pwsh Set-Content here left no file.
+      # Set-Content -NoNewline took the hash as -Path, so write the file in bash as on macOS.
       - name: Record the engine commit
         if: inputs.release
         shell: bash
