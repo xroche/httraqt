@@ -38,6 +38,8 @@ class OptionsTab: public QWidget, public Ui::OptionsTab, public cTranslator
         bool testIt();
         void translateTab();
         void updateLastAction();
+        /// Returns the URL list file path with surrounding spaces removed, as it is stored and read.
+        QString urlListFile() const;
 
     protected:
         void resizeEvent(QResizeEvent *event);

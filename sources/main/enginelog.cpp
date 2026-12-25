@@ -67,6 +67,11 @@ static void __cdecl onLog(t_hts_callbackarg *carg, httrackp *, int level, const 
 static void __cdecl onLinkFailed(t_hts_callbackarg *carg, httrackp *opt, const char *adr, const char *fil, int,
                                  const char *msg)
 {
+    // A transfer cut by a stop or an abort is not a network failure.
+    if (hts_stop_requested(opt)) {
+        return;
+    }
+
     static_cast<EngineLog *>(CALLBACKARG_USERDEF(carg))->addFailedLink(adr, hidden(opt, fil).c_str(),
                                                                          hidden(opt, msg).c_str());
 }

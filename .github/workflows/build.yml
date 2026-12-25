@@ -12,10 +12,11 @@ on:
 permissions:
   contents: read
 
-# A superseded PR run would hold runners that httrack also needs.
+# A superseded PR run would hold runners that httrack also needs. On master only
+# the newest pending run is kept, and the daily run has its own group for the canary.
 concurrency:
-  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.run_id }}
-  cancel-in-progress: true
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || format('{0}-{1}', github.ref, github.event_name) }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   build:
@@ -33,7 +34,7 @@ jobs:
             login-browser: 'OFF'
             login-line: 'Browser login: off, HTTRAQT_LOGIN_BROWSER is OFF'
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
 
       - name: Install build dependencies
         run: |
@@ -48,7 +49,7 @@ jobs:
           fi
 
       - name: Restore the compiler cache
-        uses: actions/cache/restore@v6
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6.1.0
         with:
           path: ${{ runner.temp }}/ccache
           key: ccache-linux-${{ matrix.login-browser }}-${{ github.run_id }}-${{ github.run_attempt }}
@@ -120,7 +121,7 @@ jobs:
         if: ${{ !cancelled() }}
         run: ccache --show-stats
 
-      - uses: actions/cache/save@v6
+      - uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6.1.0
         if: ${{ !cancelled() }}
         with:
           path: ${{ runner.temp }}/ccache
@@ -167,7 +168,7 @@ jobs:
     name: build (macOS arm64, httrack master)
     runs-on: macos-15
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
 
       - name: Install build dependencies
         run: |
@@ -179,7 +180,7 @@ jobs:
           echo "$(brew --prefix ccache)/libexec" >> "$GITHUB_PATH"
 
       - name: Restore the compiler cache
-        uses: actions/cache/restore@v6
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6.1.0
         with:
           path: ${{ runner.temp }}/ccache
           key: ccache-macos-${{ github.run_id }}-${{ github.run_attempt }}
@@ -219,7 +220,7 @@ jobs:
         if: ${{ !cancelled() }}
         run: ccache --show-stats
 
-      - uses: actions/cache/save@v6
+      - uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6.1.0
         if: ${{ !cancelled() }}
         with:
           path: ${{ runner.temp }}/ccache
@@ -321,7 +322,7 @@ jobs:
             exit 1
           fi
 
-      - uses: actions/upload-artifact@v7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
         with:
           name: HTTraQt-macos-arm64
           path: ${{ runner.temp }}/bld/HTTraQt.dmg
@@ -333,7 +334,7 @@ jobs:
     env:
       VCPKG_DEFAULT_BINARY_CACHE: ${{ github.workspace }}\vcpkg_cache
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
 
       - name: Fetch httrack master
         shell: bash
@@ -347,7 +348,7 @@ jobs:
           echo "VCPKG_KEY=$(sha1sum < "$RUNNER_TEMP/httrack/src/vcpkg.json" | cut -c1-12)" >> "$GITHUB_ENV"
 
       - name: Restore the vcpkg binary archives
-        uses: actions/cache/restore@v6
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6.1.0
         with:
           path: ${{ github.workspace }}\vcpkg_cache
           key: vcpkg-x64-${{ env.VCPKG_KEY }}-${{ github.run_id }}-${{ github.run_attempt }}
@@ -376,7 +377,7 @@ jobs:
 
       # Saved here, not at job end, so a later failing step still keeps the vcpkg ports.
       - name: Save the vcpkg binary archives
-        uses: actions/cache/save@v6
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6.1.0
         with:
           path: ${{ github.workspace }}\vcpkg_cache
           key: vcpkg-x64-${{ env.VCPKG_KEY }}-${{ github.run_id }}-${{ github.run_attempt }}
@@ -388,7 +389,7 @@ jobs:
           & "$env:HTTRACK\tools\windows-install.ps1" -Prefix $env:INST
           "$env:INST\bin" >> $env:GITHUB_PATH
 
-      - uses: jurplel/install-qt-action@v4
+      - uses: jurplel/install-qt-action@b344308e4483fc892e0d27b3cd1b173ebdd95f06  # v4.5.0
         with:
           version: '6.8.3'
           arch: win64_msvc2022_64
@@ -546,10 +547,49 @@ jobs:
           if ((Owner) -ne $other) { throw "the uninstaller removed the default $other set after the install" }
           Remove-Item $ext -Recurse
 
-      - uses: actions/upload-artifact@v7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
         with:
           name: HTTraQt-windows-x64
           path: |
             ${{ runner.temp }}/bld/HTTraQt-*-windows-x64.zip
             ${{ runner.temp }}/bld/HTTraQt-*-windows-x64-setup.exe
           if-no-files-found: error
+
+  # Require only this job, so a renamed matrix leg stays required.
+  gate:
+    name: ci gate
+    if: always()
+    # macOS is read from the API, so a PR need not wait for a runner that may never come.
+    needs: [build, windows]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 240
+    permissions:
+      actions: read
+    steps:
+      - name: Fail unless Linux and Windows passed, and macOS passed or (on a PR) never ran
+        env:
+          NEEDS: ${{ toJSON(needs) }}
+          GH_TOKEN: ${{ github.token }}
+          JOBS_URL: repos/${{ github.repository }}/actions/runs/${{ github.run_id }}/jobs?filter=latest
+          IS_PR: ${{ github.event_name == 'pull_request' }}
+        run: |
+          set -euo pipefail
+          bad=$(jq -r 'to_entries[] | select(.value.result != "success") | "\(.key): \(.value.result)"' <<<"$NEEDS")
+          test -z "$bad" || { echo "$bad"; exit 1; }
+          # Wait while macOS runs. On a PR, a job that never got a runner passes, because none may come.
+          while :; do
+            mac=$(gh api "$JOBS_URL" --paginate --jq '.jobs[] | select(.name | startswith("build (macOS")) | "\(.status) \(.conclusion) \(.steps | length)"') || { sleep 30; continue; }
+            echo "macOS: $mac"
+            read -r status conclusion steps <<<"$mac"
+            case "$status $conclusion" in
+              " ") exit 1 ;;
+              "completed success") exit 0 ;;
+              completed\ * | queued\ * | waiting\ * | pending\ * | requested\ *)
+                if [ "$IS_PR" = true ] && [ "$steps" = 0 ]; then
+                  echo "::warning::macOS did not run ($status $conclusion), so it went untested."
+                  exit 0
+                fi
+                [ "$status" != completed ] || exit 1 ;;
+            esac
+            sleep 30
+          done

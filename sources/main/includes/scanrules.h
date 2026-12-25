@@ -25,10 +25,23 @@ QString applyRulePreset(const QString &box, const QString &preset, bool checked)
 /// @p type (0-10), signed '+' if @p accept, else '-'. @return false if a keyword cannot make a rule, or there is none.
 bool rulesForKeywords(int type, bool accept, const QString &field, QStringList &rules);
 
-/// Returns @p rules, then @p box without any copy of them under either sign.
+/// Returns @p box without any copy of @p rules under either sign, then @p rules on a new line.
 QString addRules(const QString &box, const QStringList &rules);
 
-/// Returns the first word of @p field the engine command line would refuse, cut to 200 characters, or "".
-QString refusedLaunchWord(const QString &field);
+/// Returns @p word as a message box may show it: only printable ASCII, letters and numbers as typed, any other
+/// character as <U+XXXX>. A word over 1000 characters is cut there, then a space and @p notShown follow, with
+/// %1 set to the number of characters cut.
+QString shownLaunchWord(const QString &word, const QString &notShown);
+
+/// Returns the first word of @p field the engine command line would refuse, as shownLaunchWord() shows it, or "".
+QString refusedLaunchWord(const QString &field, const QString &notShown);
+
+/// Returns every word of @p field that hts_words_dangerous() marks, each as shownLaunchWord() shows it.
+/// The list is empty only when no word is dangerous.
+QStringList dangerousLaunchWords(const QString &field, const QString &notShown);
+
+/// Returns the first 10 of @p words for display, each between U+202D and U+202C, then @p andMore with %1 set
+/// to the count left out, if any. A blank line separates them.
+QString launchWordList(const QStringList &words, const QString &andMore);
 
 #endif

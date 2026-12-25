@@ -29,6 +29,7 @@
 #include "includes/loginbundle.h"
 #include "includes/resourcedirs.h"
 #include "includes/droppedurls.h"
+#include "includes/urllogin.h"
 
 #ifdef HTTRAQT_LOGIN_BROWSER_BUILT
 #include "includes/browserlogin.h"
@@ -224,15 +225,7 @@ void OptionsTab::onAddURL()
         return;
     }
 
-    QString urlString;
-
-    if (dUrl->m_urllogin.length() == 0) {
-        urlString = dUrl->m_urladr;
-    } else {
-        urlString = dUrl->m_urllogin + ":" + dUrl->m_urlpass + "@" + dUrl->m_urladr;
-    }
-
-    urlString = getAndTestUrlString(urlString);
+    QString urlString = getAndTestUrlString(urlWithLogin(dUrl->m_urllogin, dUrl->m_urlpass, dUrl->m_urladr));
 
     if (urlString.length() > 0) {
         urlString += "\n";
@@ -324,41 +317,9 @@ void OptionsTab::onURLList()
     //     fd->exec();
     QString name = QFileDialog::getOpenFileName(this, translate(_OPENFILE), parent->currentWorkDir, str);
 
-    if (name == "" || name == "/" || name == "\\") {
-        return;
-    }
-
-    QFile fileName(name);
-
-    if (!fileName.open(QIODevice::ReadOnly | QIODevice::Text)) {
-        return;
-    }
-
-    QString st = "";
-
-    textEdit->clear();
-    label1286->setText("");
-
-    label1286->setText(name);
-
-    QTextStream in(&fileName);
-    in.setEncoding(QStringConverter::Utf8);
-
-    while (!in.atEnd()) {
-        QString line = in.readLine();
-        line = getAndTestUrlString(line);
-
-        if (line.length() > 0) {
-            st = st + line + "\n";
-        }
-    }
-
-    fileName.close();
-
-    if (st.length() > 0) {
-        textEdit->setText(st);
-    } else {
-        MessageBox::exec(this, translate(_ERR), translate(_WRONGURLS), QMessageBox::Warning);
+    // The engine reads the file itself (-%L), so its addresses stay out of the box.
+    if (!name.isEmpty()) {
+        label1286->setText(name);
     }
 }
 
@@ -373,11 +334,18 @@ void OptionsTab::onSetOptions()
 }
 
 
+QString OptionsTab::urlListFile() const
+{
+    return label1286->text().trimmed();
+}
+
+
 bool OptionsTab::testIt()
 {
     QString listOfUrls;
     QStringList urls;
-    bool found = false;
+    // A URL list file alone is enough to start.
+    bool found = !urlListFile().isEmpty();
 
     listOfUrls = textEdit->toPlainText();
     urls = listOfUrls.split("\n");
@@ -398,7 +366,7 @@ bool OptionsTab::testIt()
         MessageBox::exec(this, translate(_ERR), translate(_WRONGURLS), QMessageBox::Warning);
     }
 
-    QString urlFile = label1286->text();
+    const QString urlFile = urlListFile();
 
     if (urlFile.length() > 0) {
         parent->SetProfile("CurrentURLList", urlFile);

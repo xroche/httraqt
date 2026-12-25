@@ -141,6 +141,8 @@ class MessageBox: public cTranslator
 {
     public:
         static int exec(void* p, const QString &title, const QString &text, int ticon);
+        /// Shows the error @p text with @p words in place of its %1, in a plain-text box that scrolls, and waits for OK.
+        static void execWords(QWidget *parent, const QString &title, const QString &text, const QString &words);
 };
 
 
@@ -198,6 +200,8 @@ class HTTraQt: public QMainWindow, public Ui::MainWindow, public cTranslator, pu
         bool openProjectPath(const QString &path);
         /// Writes the open project's .whtt file and puts it first in the recent projects.
         void rememberProject();
+        /// Puts the program, its version and the current project in the window title.
+        void showProjectTitle();
         /// Returns the value of @p key saved in the profile of the project folder @p dir, or "" if it has none.
         static QString profileValue(const QString &dir, const QString &key);
 
@@ -225,6 +229,8 @@ class HTTraQt: public QMainWindow, public Ui::MainWindow, public cTranslator, pu
         void browseSites();
         /// As in WinHTTrack, a double-clicked .whtt opens as a project and any other file in its own program.
         void openTreeItem(const QModelIndex &index);
+        /// Switches panes, as WinHTTrack's F6 does.
+        void switchPane();
         void setLang(QAction* mnu);
         /// It asks "Really quit?" once, then quits when no mirror runs, or else presses Stop.
         /// A later call presses Stop again, which cuts the transfers. threadFinished() quits.
@@ -239,6 +245,8 @@ class HTTraQt: public QMainWindow, public Ui::MainWindow, public cTranslator, pu
         void viewTransfers();
         void hideWindow();
         void restoreWindow();
+        /// The tray menu's Exit: it shows the window, then acts as Stop, which stops only the mirror as in WinHTTrack.
+        void trayExit();
         bool readLangDir();
         void checkUpdates();
         void contens();
@@ -258,6 +266,8 @@ class HTTraQt: public QMainWindow, public Ui::MainWindow, public cTranslator, pu
 
         /// Crawl thread: queues a login wall and tells the GUI thread. Returns true when the crawl must pause.
         bool postRelogin(const ReloginRequest &request);
+        /// Flashes the window and asks whether to log in again at @p open. Returns true for Yes.
+        bool askRelogin(const QUrl &open);
         /// Is the challenge hook installed for this crawl? Set before the crawl thread starts.
         bool reloginOn = false;
 
@@ -276,6 +286,7 @@ class HTTraQt: public QMainWindow, public Ui::MainWindow, public cTranslator, pu
         ReloginQueue reloginQueue;
         int reloginGeneration = 0;  ///< bumped by abortRelogin(), so stale callbacks do nothing
         QPointer<QDialog> reloginWindow;
+        QPointer<QDialog> optionsWindow;  ///< the "Change options" dialog while it is open
         QTimer *reloginTimer = nullptr;
         QList<LoginBundle> heldLogins;
         QString heldLoginsDir;  ///< the project folder the held logins were made for
@@ -293,7 +304,6 @@ class HTTraQt: public QMainWindow, public Ui::MainWindow, public cTranslator, pu
         bool getStrOption(const QString optName, QString &ret);
         bool getIntOption(const QString optName, int &ret);
         void createActions();
-        void createToolBars();
         void createStatusBar();
 
         //         void cmdArgumentsOptions();
@@ -325,6 +335,7 @@ class HTTraQt: public QMainWindow, public Ui::MainWindow, public cTranslator, pu
         QMenu *langMenu;
         QMenu *recentMenu = nullptr;
         QAction* restAct;
+        QAction* trayExitAct;
         QActionGroup* langGroup;
         //         int dictFormat; // 0 no file, 1 old, 2 new
         // System tray icon
@@ -348,6 +359,10 @@ class HTTraQt: public QMainWindow, public Ui::MainWindow, public cTranslator, pu
         /// Is File > Pause transfer ticked? The crawl thread reads it while the engine is paused.
         std::atomic<bool> pauseHeld{false};
         bool quitConfirmed = false;
+        /// Has a project name passed the project page? File > New then starts a second program.
+        bool projectChosen = false;
+        /// Do the options come from "Load options..." rather than from a profile? A new project then keeps them.
+        bool optionsLoaded = false;
         httrackp *global_opt;
         bool inprogress;
         int currentTab;

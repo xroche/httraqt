@@ -24,6 +24,7 @@
 #include "includes/transferrow.h"
 #include "includes/LinkDialog.h"
 #include "includes/enginepause.h"
+#include "includes/attention.h"
 
 #include <time.h>
 #include <vector>
@@ -68,6 +69,7 @@ const char* __cdecl wrapper_query2(t_hts_callbackarg* carg, httrackp *opt, const
     int ans = QMessageBox::No;
 
     QMetaObject::invokeMethod(mainWidget, [&q, &ans]() {
+        attentionAlert(mainWidget, 0);
         ans = MessageBox::exec(NULL, cTranslator::translate(_QUEST), q, QMessageBox::Question);
     }, Qt::BlockingQueuedConnection);
 
@@ -90,6 +92,7 @@ const char* __cdecl wrapper_query3(t_hts_callbackarg* carg, httrackp *opt, const
         }
 
         LinkDialog d(q, scopes, mainWidget);
+        attentionAlert(mainWidget, 0);
         d.exec();
         ans = d.answer();
     }, Qt::BlockingQueuedConnection);
@@ -147,7 +150,12 @@ int __cdecl wrapper_loop(t_hts_callbackarg* carg, httrackp *opt, lien_back* back
     if (stats == NULL && back_max > 0) {
         mainWidget->mutex.lock();
         mainWidget->SInfo.stat_nsocket = -1;
-        mainWidget->SInfo.stat_time = stat_time;
+        mainWidget->SInfo.stat_time = qMax(stat_time, 0); // the last call, when the wait ends, passes -1
+
+        if (mainWidget->SInfo.ft <= 0) {
+            mainWidget->SInfo.ft = stat_time; // the whole wait, which the countdown bar spans
+        }
+
         mainWidget->SInfo.refresh = 1;
         mainWidget->mutex.unlock();
     }

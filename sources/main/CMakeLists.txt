@@ -31,6 +31,8 @@ set(MAIN_SOURCES ${CMAKE_CURRENT_SOURCE_DIR}/translator.cpp
                  ${CMAKE_CURRENT_SOURCE_DIR}/droppedurls.cpp
                  ${CMAKE_CURRENT_SOURCE_DIR}/addurls.cpp
                  ${CMAKE_CURRENT_SOURCE_DIR}/mirrorend.cpp
+                 ${CMAKE_CURRENT_SOURCE_DIR}/urllogin.cpp
+                 ${CMAKE_CURRENT_SOURCE_DIR}/progresstext.cpp
                  ${CMAKE_CURRENT_SOURCE_DIR}/enginelog.cpp
                  ${CMAKE_CURRENT_SOURCE_DIR}/resourcedirs.cpp
                  ${CMAKE_CURRENT_SOURCE_DIR}/projectfiles.cpp
@@ -39,6 +41,7 @@ set(MAIN_SOURCES ${CMAKE_CURRENT_SOURCE_DIR}/translator.cpp
                  ${CMAKE_CURRENT_SOURCE_DIR}/qtcatalog.cpp
                  ${CMAKE_CURRENT_SOURCE_DIR}/wini.cpp
                  ${CMAKE_CURRENT_SOURCE_DIR}/fitscreen.cpp
+                 ${CMAKE_CURRENT_SOURCE_DIR}/attention.cpp
                 PARENT_SCOPE)
 
 set(MAIN_HEADERS ${CMAKE_CURRENT_SOURCE_DIR}/includes/httraqt.h

@@ -54,7 +54,9 @@ extern "C" {
 #include "includes/httraqt.h"
 #include "includes/ProgressTab.h"
 #include "includes/TransferDialog.h"
+#include "includes/catalogs.h"
 #include "includes/transferrow.h"
+#include "includes/progresstext.h"
 #include "includes/droppedurls.h"
 #include "includes/stoprequest.h"
 
@@ -207,6 +209,10 @@ void ProgressTab::cancelDwnload()
 
     for(int i = 0; i < cancelButtons.count(); ++i) {
         if (p == cancelButtons[i]) {
+            if (skipParse(parent->global_opt, i, scanningShown)) {
+                break;
+            }
+
             // A refused cancel needs no action.
             hts_boolean queued = hts_cancel_transfer(parent->global_opt, parent->StatsBuffer[i].slot,
                                                      parent->StatsBuffer[i].id);
@@ -258,6 +264,15 @@ void ProgressTab::moveLogPages(QTabWidget *from, QTabWidget *to)
     }
 
     to->setVisible(to->count() > 0);
+}
+
+
+void ProgressTab::setTrayToolTip(const QString &text)
+{
+    // The page refreshes ten times a second, and the tooltip rarely changes.
+    if (parent->trayIcon->toolTip() != text) {
+        parent->trayIcon->setToolTip(text);
+    }
 }
 
 
@@ -362,29 +377,16 @@ void ProgressTab::inProcessRefresh()
             }
         } else {
             if (((toggle++) / 5) % 2) {
-                inforun->setText(translate(_STOPNOW));
+                // The catalogs name WinHTTrack's Cancel button, which is Stop here.
+                inforun->setText(renameButton(translate(_STOPNOW), translate(_CANCEL), translate(_STOP)));
             } else {
                 inforun->setText("");
             }
         }
 
-        if (parent->SInfo.stat_time > 0) {
-            QString st = QString::number(parent->SInfo.stat_time);
-            i1->setText(st);        // time
-        } else {
-            QString st = QString::number(parent->SInfo.stat_time);
-            i1->setText(st);          // time
-        }
+        i1->setText(elapsedTimeText(parent->SInfo.stat_time));
 
-        float mbytes = parent->SInfo.stat_bytes / (1024.0 * 1024.0);
-
-        if (mbytes > 1.0 && mbytes < 1024.0) {
-            i0->setText(QString().asprintf("%.2f MB", mbytes));       // bytes
-        } else if (mbytes > 1024.0) {
-            i0->setText(QString().asprintf("%.4f GB", mbytes / 1024.0));     // bytes
-        } else {
-            i0->setText(QString::number(parent->SInfo.stat_bytes));
-        }
+        i0->setText(byteCountText(parent->SInfo.stat_bytes));
 
         i2->setText(lnk);    // scanned
 
@@ -395,14 +397,7 @@ void ProgressTab::inProcessRefresh()
             i3->setText("none");       // wait
         }
 
-        QString st;
-
-        if (parent->SInfo.rate < 0 || parent->SInfo.rate > (1024.0 * 1024.0)) {
-            parent->SInfo.rate = 0;
-        }
-
-        st = QString::asprintf("%d (%d)", parent->SInfo.irate, parent->SInfo.rate);
-        i4->setText(st);    // rate
+        i4->setText(transferRateText(parent->SInfo.irate, parent->SInfo.rate));
 
         i5->setText(QString::number(parent->SInfo.stat_errors));
 
@@ -479,6 +474,8 @@ void ProgressTab::inProcessRefresh()
                 p = (QProgressBar *) progressSheet->cellWidget(j, FILENAME_COLUMN);
                 p->setValue(parent->StatsBuffer[j].offset);
             }
+
+            scanningShown = parsing != 0;
 
             // redraw en boucle
             {
@@ -567,20 +564,17 @@ void ProgressTab::inProcessRefresh()
 
 
     QString info;
-    QTableWidgetItem * ti;
 
     if (parent->SInfo.stat_nsocket == -1) {
-        ti = progressSheet->item(0, DESCR_COLUMN);
+        QProgressBar *bar = (QProgressBar *) progressSheet->cellWidget(0, FILENAME_COLUMN);
+        bar->setFormat(translate(_WAITSPECHOUR));
+        bar->setRange(0, qMax(parent->SInfo.ft, 1));
+        bar->setValue(qBound(0, parent->SInfo.ft - parent->SInfo.stat_time, bar->maximum()));
+        progressSheet->setRowHidden(0, false);
 
-        if (ti == NULL) {
-            return;
-        }
-
-        ti->setText(translate(_WAITSPECHOUR));
-
-        if (isIconic == true /*&& ( !this_CSplitterFrame->iconifie )*/) {    // minimise mais pas en icone
+        if (isIconic == true /*&& ( !this_CSplitterFrame->iconifie )*/) {    // minimized, but not to the tray
             info = QString::asprintf("[%d s]", parent->SInfo.stat_time);
-            parent->trayIcon->setToolTip(info);
+            setTrayToolTip(info);
         } else {
             info =  translate(_MIRRWAIT);
             info.replace("%d", QString::number(parent->SInfo.stat_time));
@@ -589,7 +583,7 @@ void ProgressTab::inProcessRefresh()
     } else {
         if (isIconic == true ) {    // iconmodus
             info = QString("[" +  lnk + "]");
-            parent->trayIcon->setToolTip(info);
+            setTrayToolTip(info);
         } else {
             QString byteb;
 
@@ -610,13 +604,8 @@ void ProgressTab::inProcessRefresh()
         }
     }
 
-    static QString last_info = "";
-
-    if (info != last_info) {    /* a change */
-        if (info.length() > 0) {
-            last_info = info;
-            parent->setWindowTitle(last_info);
-        }
+    if (info.length() > 0 && info != parent->windowTitle()) {
+        parent->setWindowTitle(info);
     }
 
     //             parent->clearStatsBuffer();

@@ -9,6 +9,8 @@
 #include <QStringList>
 #include <QUrl>
 
+class QCommandLineParser;
+
 /// A project is the folder <baseDir>/<name>, with the file <baseDir>/<name>.whtt beside it.
 struct ProjectRef {
     QString baseDir;
@@ -29,6 +31,9 @@ QString usableProjectName(const QString &baseDir, const QString &typed);
 /// Returns the project that @p path names: a .whtt file, a project folder,
 /// or the winprofile.ini or linprofile.ini inside one. Only a folder path must exist.
 std::optional<ProjectRef> projectFromPath(const QString &path);
+
+/// Returns the project whose hts-cache folder holds the options file @p path, or nothing.
+std::optional<ProjectRef> projectOfProfile(const QString &path);
 
 /// Returns the profile the project folder @p dir uses: hts-cache/winprofile.ini, which saving writes,
 /// else linprofile.ini from HTTraQt 1.4, else "". A profile file that is a link is skipped.
@@ -71,7 +76,10 @@ bool writeProjectFile(const ProjectRef &project);
 /// Returns false and sets @p failed to the first path that could not be removed.
 bool removeProject(const ProjectRef &project, QString *failed);
 
-/// Returns the project path in the command line @p args, the first argument after the program, or "".
+/// Declares --help, --version and the optional project path on @p parser.
+void setupCommandLine(QCommandLineParser &parser);
+
+/// Returns the project path in the command line @p args, the first argument that is not an option, or "".
 QString projectArgument(const QStringList &args);
 
 /// Returns @p recent with @p whtt moved to the front, cut to @p max entries.
