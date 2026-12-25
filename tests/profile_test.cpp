@@ -402,11 +402,11 @@ static void testKeys(cOptions &o)
 
     // Other front ends must read 0 and an unset socket count as HTTraQt runs them.
     o.initOptions();
-    cOptions::prOptions["Retry"] = 0;
+    cOptions::prOptions["TimeOut"] = 0;
     cOptions::prOptions["MaxRate"] = 0.0;
     cOptions::prOptions["Sockets"] = -1;
     const QByteArray unset = save(o);
-    expect(unset.contains("\nRetry=\n") && unset.contains("\nMaxRate=\n") && unset.contains("\nSockets=\n"),
+    expect(unset.contains("\nTimeOut=\n") && unset.contains("\nMaxRate=\n") && unset.contains("\nSockets=\n"),
            "unset values", unset);
 
     // Values survive the file, not only the codec.
@@ -829,6 +829,32 @@ static void testGluedNumbers(cOptions &o)
 }
 
 
+// WinHTTrack runs Retry=0 with no retries, and an empty Retry with the engine default.
+static void testRetryZero(cOptions &o)
+{
+    load(o, "Retry=0\n");
+    expectInt(o, "Retry", 0);
+    expect(save(o).contains("\nRetry=0\n"), "Retry=0 saved", save(o));
+    const QString zero = engineArgs(o, 0).join('|');
+    expect(zero.contains(QRegularExpression("\\|-[^-|]*R0")), "Retry=0 gives -R0", zero);
+    expect(o.liveOptionArgs().contains("-R0"), "Retry=0 live", o.liveOptionArgs().join(' '));
+    httrackp *opt = liveOpt(o);
+    expect(opt->retry == 0, "Retry=0 applied", liveFields(opt));
+    hts_free_opt(opt);
+
+    load(o, "Retry=\n");
+    expectInt(o, "Retry", -1);
+    expect(save(o).contains("\nRetry=\n"), "empty Retry saved", save(o));
+    const QString unset = engineArgs(o, 0).join('|');
+    expect(!unset.contains(QRegularExpression("\\|-[^-|]*R")), "empty Retry gives no -R", unset);
+    httrackp *def = hts_create_opt();
+    opt = liveOpt(o);
+    expect(opt->retry == def->retry, "empty Retry live default", liveFields(opt));
+    hts_free_opt(opt);
+    hts_free_opt(def);
+}
+
+
 // The engine builds the options, and HTTraQt adds the action, the URLs and the paths.
 static void testEngineArgs(cOptions &o)
 {
@@ -840,7 +866,6 @@ static void testEngineArgs(cOptions &o)
     cOptions::prOptions["BuildString"] = QString("%h/%n.%t");
     cOptions::prOptions["Proxy"] = QString("proxy.example");
     cOptions::prOptions["Port"] = 3128;
-    cOptions::prOptions["Retry"] = 0;
     cOptions::prOptions["WildCardFilters"] = QString("+*.zip -V touch\n-*.exe");
     cOptions::prOptions["Footer"] = QString("50% \"off\"");
 
@@ -850,7 +875,6 @@ static void testEngineArgs(cOptions &o)
     expect(all.contains("|-N|%h/%n.%t|") && all.contains("|-P|proxy.example:3128|") && all.contains("|-%F|50% \"off\"|")
            && all.contains("|--cache=2|"), "engine options", all);
     expect(all.contains("|+*.zip|-*.exe|") && !all.contains("touch") && !all.contains("-V"), "filters", all);
-    expect(!all.contains("-R"), "Retry=0 leaves the engine default", all);
     cOptions::prOptions["WildCardFilters"] = QString(QString(QChar(0xFEFF)) + "-V touch");
     a = engineArgs(o, 0);
     expect(a.contains(QChar(0xFEFF) + QString("-V")) && !a.contains("-V"), "U+FEFF stays in a filter word", a.join('|'));
@@ -1008,6 +1032,7 @@ int main()
     testCodec();
     testKeys(o);
     testEngineArgs(o);
+    testRetryZero(o);
     testGluedNumbers(o);
     testDefaults(o);
 
