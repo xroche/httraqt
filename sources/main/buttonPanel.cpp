@@ -23,6 +23,8 @@
 #include "includes/buttonPanel.h"
 #include "includes/resourcedirs.h"
 
+#include <QShortcut>
+
 buttonPanel::buttonPanel(QWidget *parent, Qt::WindowFlags fl)
     : QWidget(parent, fl)
 {
@@ -34,6 +36,10 @@ buttonPanel::buttonPanel(QWidget *parent, Qt::WindowFlags fl)
     connect(nextButton, SIGNAL(clicked()), this, SLOT(onNext()));
     connect(stopButton, SIGNAL(clicked()), this, SLOT(onStop()));
     connect(helpButton, SIGNAL(clicked()), this, SLOT(onHelp()));
+
+    // As in WinHTTrack, Escape presses Stop on the progress page.
+    escape = new QShortcut(QKeySequence(Qt::Key_Escape), this);
+    connect(escape, &QShortcut::activated, stopButton, &QAbstractButton::click);
 
     onButtons(0);
 }
@@ -120,6 +126,7 @@ void buttonPanel::onButtons(int n)
 
     backButton->setEnabled((m & 0x01));
     stopButton->setEnabled((m & 0x02));
+    escape->setEnabled(n == 4);
     nextButton->setEnabled((m & 0x04));
 }
 

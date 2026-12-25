@@ -3,6 +3,7 @@
 
 // The test closes the window during a mirror whose one file never ends. No must leave the mirror
 // running, Yes must stop it and wait, the next close must cut the transfer, and the lock must exist.
+// With "escape", Escape asks to stop, and the window must stay open on the final page.
 
 #include <cstdio>
 #include <cstdlib>
@@ -13,6 +14,8 @@
 #include <QDir>
 #include <QElapsedTimer>
 #include <QFile>
+#include <QKeyEvent>
+#include <QLabel>
 #include <QLineEdit>
 #include <QMessageBox>
 #include <QTcpServer>
@@ -26,10 +29,13 @@ namespace
 {
 enum Page { Start, NewProject, Options, Confirm, Progress, Final }; // order of HTTraQt::widgets
 enum Step {
-    ClickStart, NameProject, SetUrl, ConfirmStart, CloseWhileStalled, AnswerNo, CloseAfterNo, AnswerYes, CloseAgain, Done
+    ClickStart, NameProject, SetUrl, ConfirmStart, CloseWhileStalled, AnswerNo, CloseAfterNo, AnswerYes, CloseAgain, AnswerAgain, Done
 };
 
 HTTraQt *app;
+bool escape = false;
+bool stopNamed = false;
+bool finalKept = false; // the final page survived an Escape
 bool slowServed = false;
 int step = ClickStart;
 QElapsedTimer sinceStep;
@@ -49,7 +55,55 @@ void next()
 
 QMessageBox *question()
 {
-    return qobject_cast<QMessageBox *>(QApplication::activeModalWidget());
+    QMessageBox *q = qobject_cast<QMessageBox *>(QApplication::activeModalWidget());
+
+    if (q != nullptr && escape && q->text() != cTranslator::translate(_STOPPROG)) {
+        fail("Escape did not ask to stop the mirror");
+    }
+
+    return q;
+}
+
+void closeOrEscape()
+{
+    if (!escape) {
+        QTimer::singleShot(0, app, &QWidget::close);
+        return;
+    }
+
+    app->activateWindow();
+    QTimer::singleShot(200, [] {
+        QWidget *to = QApplication::focusWidget() != nullptr ? QApplication::focusWidget() : app;
+        QKeyEvent press(QEvent::KeyPress, Qt::Key_Escape, Qt::NoModifier);
+        QApplication::sendEvent(to, &press);
+    });
+}
+
+// Off the progress page, Escape must neither ask nor quit. Returns true once that was checked.
+bool escapeIgnored()
+{
+    static QElapsedTimer pressed;
+
+    if (!escape) {
+        return true;
+    }
+
+    if (!pressed.isValid()) {
+        closeOrEscape();
+        pressed.start();
+        return false;
+    }
+
+    if (pressed.elapsed() < 700) {
+        return false;
+    }
+
+    if (QApplication::activeModalWidget() != nullptr) {
+        fail("Escape off the progress page opened a box");
+    }
+
+    pressed.invalidate();
+    return true;
 }
 
 // "/slow.bin" stalls after a few bytes.
@@ -114,7 +168,7 @@ void tick(const QString &url, const QString &base)
         break;
 
     case ConfirmStart:
-        if (app->currentTab == Confirm) {
+        if (app->currentTab == Confirm && escapeIgnored()) {
             QTimer::singleShot(0, app->buttonsWidget->nextButton, &QAbstractButton::click);
             next();
         }
@@ -123,7 +177,7 @@ void tick(const QString &url, const QString &base)
 
     case CloseWhileStalled:
         if (slowServed) {
-            QTimer::singleShot(0, app, &QWidget::close);
+            closeOrEscape();
             next();
         }
 
@@ -143,7 +197,7 @@ void tick(const QString &url, const QString &base)
                 fail("No did not leave the mirror running");
             }
 
-            QTimer::singleShot(0, app, &QWidget::close);
+            closeOrEscape();
             next();
         }
 
@@ -162,21 +216,41 @@ void tick(const QString &url, const QString &base)
         break;
 
     case CloseAgain:
+        // The stop text blinks, and must name the Stop button.
+        stopNamed = stopNamed
+                    || app->widgets[Progress]->findChild<QLabel *>("inforun")->text().contains("[" + cTranslator::translate(_STOP) + "]");
+
         // The stalled transfer keeps the mirror running, so the app must still be here.
-        if (sinceStep.elapsed() >= 2000) {
+        if (sinceStep.elapsed() >= 2000 && stopNamed) {
             if (app->currentTab != Progress || app->soft_term_requested == 0) {
                 fail("Yes did not press Stop and wait for the mirror");
             }
 
-            QTimer::singleShot(0, app, &QWidget::close);
+            closeOrEscape();
+            next();
+        }
+
+        break;
+
+    case AnswerAgain:
+        if (!escape) {
+            next();
+        } else if (QMessageBox *q = question()) {
+            q->button(QMessageBox::Yes)->click();
             next();
         }
 
         break;
 
     default:
-        if (question() != nullptr) {
+        if (!escape && question() != nullptr) {
             fail("the second close asked again instead of cutting the transfers");
+        }
+
+        // Escape stops only the mirror, so the test ends the app itself.
+        if (escape && app->currentTab == Final && escapeIgnored()) {
+            finalKept = true;
+            qApp->exit(0);
         }
 
         break;
@@ -188,6 +262,7 @@ int main(int argc, char **argv)
 {
     QStandardPaths::setTestModeEnabled(true); // a run outside ctest must not touch the real settings
     QApplication qapp(argc, argv);
+    escape = argc > 1 && QByteArray(argv[1]) == "escape";
 
     QTcpServer server;
 
@@ -202,7 +277,7 @@ int main(int argc, char **argv)
     });
     const QString url = QString("http://127.0.0.1:%1/").arg(server.serverPort());
 
-    const QString base = QCoreApplication::applicationDirPath() + "/closewindow-base";
+    const QString base = QCoreApplication::applicationDirPath() + (escape ? "/closewindow-escape-base" : "/closewindow-base");
     const QString project = base + "/closewindow";
     QDir(base).removeRecursively();
     app = new HTTraQt(0, Qt::Window);
@@ -217,9 +292,9 @@ int main(int argc, char **argv)
 
     qapp.exec();
 
-    const int lastStep = Done;
+    const int lastStep = escape ? Done : AnswerAgain; // a close quits before the Escape-only step
 
-    if (step < lastStep) {
+    if (step < lastStep || (escape && !finalKept)) {
         fail("the app quit too early");
     }
 

@@ -76,8 +76,10 @@ int main()
     expectText(applyRulePreset("+*.gif -*.zip", images, true), "-*.zip\n" + images, "checking does not repeat a rule");
     expectText(applyRulePreset(applyRulePreset("-*.zip", images, true), images, false), "-*.zip", "check then uncheck");
     expectText(addRules("", {"-*.gif"}), "-*.gif", "a rule into an empty box");
-    expectText(addRules("+*.gif +*.gifx\n-*.zip", {"-*.gif", "-*.png"}), "-*.gif -*.png +*.gifx\n-*.zip",
-               "new rules go first, replacing the same rule with the other sign");
+    expectText(addRules("+*.gif +*.gifx\n-*.zip", {"-*.gif", "-*.png"}), "+*.gifx\n-*.zip\n-*.gif -*.png",
+               "new rules go last, replacing the same rule with the other sign");
+    expectText(addRules("+*", {"-*.gif"}), "+*\n-*.gif", "a new rule follows a broad one, so it wins");
+    expectText(addRules("+*.png\n-*.gif\n-*.zip", {"-*.gif", "-*.png"}), "-*.zip\n-*.gif -*.png", "an old copy under either sign moves to the end");
 
     // WinHTTrack's rules-split.cpp table, one keyword per criterion of the combo box
     const struct {
