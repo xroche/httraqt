@@ -76,7 +76,7 @@ QString browseIndex(const QString &workDir)
 
 QUrl guideUrl(const QStringList &roots, const QString &topic)
 {
-    return helpUrl(roots, QString(HELP_GUIDE) + "/" + topic);
+    return helpUrl(roots, QString(helpGuidePage) + "/" + topic);
 }
 
 QString wizardHelpTopic(int page)
@@ -98,14 +98,14 @@ QString optionsHelpTopic(int tab)
 
 QStringList helpTargets()
 {
-    QStringList targets = QStringList() << HELP_CONTENTS << HELP_GUIDE << HELP_LOGIN;
+    QStringList targets = QStringList() << helpContentsPage << helpGuidePage << helpLoginPage;
 
     for (int i = 0; !wizardHelpTopic(i).isEmpty(); ++i) {
-        targets << QString(HELP_GUIDE) + "/" + wizardHelpTopic(i);
+        targets << QString(helpGuidePage) + "/" + wizardHelpTopic(i);
     }
 
     for (int i = 0; !optionsHelpTopic(i).isEmpty(); ++i) {
-        targets << QString(HELP_GUIDE) + "/" + optionsHelpTopic(i);
+        targets << QString(helpGuidePage) + "/" + optionsHelpTopic(i);
     }
 
     return targets;

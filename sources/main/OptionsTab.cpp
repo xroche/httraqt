@@ -257,7 +257,7 @@ void OptionsTab::browserLogin()
 
     BrowserLoginWindow *win = new BrowserLoginWindow(start, translate(_LOGIN_BROWSER), translate(_LOGIN_DONE),
             translate(_LOGIN_TLS_ERROR), translate(_LOGIN_BROWSER_DIED), translate(_HELP),
-            helpUrl(parent->helpDirs, HELP_LOGIN), parent);
+            helpUrl(parent->helpDirs, helpLoginPage), parent);
     win->setAttribute(Qt::WA_DeleteOnClose);
     loginButton->setEnabled(false);
 

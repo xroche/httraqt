@@ -9,9 +9,9 @@
 #include <QUrl>
 
 // The menus and dialogs open these help pages, written as "file#anchor".
-inline constexpr char HELP_CONTENTS[] = "index.html";
-inline constexpr char HELP_GUIDE[] = "guide.html#win";
-inline constexpr char HELP_LOGIN[] = "login.html#httraqt";
+inline constexpr char helpContentsPage[] = "index.html";
+inline constexpr char helpGuidePage[] = "guide.html#win";
+inline constexpr char helpLoginPage[] = "login.html#httraqt";
 
 /// Returns the folders that may hold the engine's help pages, the packaged copy first.
 QStringList helpRoots(const QString &appDir);
