@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
 # A tag signs the packages. A manual run signs only when asked.
 name: Release
 
@@ -36,11 +37,13 @@ jobs:
           SIGN: ${{ github.event_name == 'push' || inputs.sign }}
         run: |
           set -euo pipefail
-          ref=${INPUT_REF:-$(cat distribution/httrack-release.sha)}
-          if [ "$SIGN" = true ] && ! [[ $ref =~ ^[0-9a-f]{40}$ ]]; then
-            echo "::error::a signed release needs a full httrack commit hash, not \"$ref\""
+          pin=$(cat distribution/httrack-release.sha)
+          ref=${INPUT_REF:-$pin}
+          if [ "$SIGN" = true ] && { [ "$ref" != "$pin" ] || ! [[ $ref =~ ^[0-9a-f]{40}$ ]]; }; then
+            echo "::error::a signed release builds only the commit in distribution/httrack-release.sha"
             exit 1
           fi
+          [[ $ref =~ ^[A-Za-z0-9._/-]+$ ]] || { echo "::error::bad httrack ref"; exit 1; }
           echo "ref=$ref" >> "$GITHUB_OUTPUT"
 
   # The build gets no secrets, because it compiles httrack.
