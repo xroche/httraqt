@@ -9,6 +9,9 @@
 #include <QTemporaryDir>
 #include "enginelog.h"
 
+#include <htsdefines.h>
+#include <htsopt.h>
+
 static int failures = 0;
 
 static void expect(bool ok, const char *what)
@@ -130,6 +133,24 @@ static void testHooks()
     }
 }
 
+// A link failing after a stop request is the stop's cut, not a failure to list.
+static void testStopCut()
+{
+    EngineLog log;
+    httrackp *opt = hts_create_opt();
+    hts_log_off(opt);
+    installEngineLogHooks(opt, &log);
+    const auto &hook = opt->callbacks_fun->linkfailed;
+    hook.fun(hook.carg, opt, "example.com", "/before.html", STATUSCODE_CONNERROR, "Connect error");
+    hts_request_stop(opt, HTS_FALSE);
+    hook.fun(hook.carg, opt, "example.com", "/after.html", STATUSCODE_CONNERROR, "Cancelled");
+    hts_free_opt(opt);
+
+    const EngineLog::Batch batch = log.take();
+    expect(batch.failed.size() == 1 && batch.failed.first().url == "example.com/before.html",
+           "a link cut by a stop request was listed as failed");
+}
+
 int main()
 {
     testCap();
@@ -137,5 +158,6 @@ int main()
     testThreads();
     hts_init();
     testHooks();
+    testStopCut();
     return failures != 0;
 }
