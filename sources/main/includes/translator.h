@@ -488,7 +488,6 @@ enum TR_CONSTS {
     _NAME_PATTERN_TIP,
     _UA_BROWSER_TIP,
     _UA_OS_TIP,
-    _UA_CUSTOM_TIP,
     _UA_TEXT_TIP,
     _MPTCP_TIP,
     _NOINDEXFILE,

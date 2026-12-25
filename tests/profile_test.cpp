@@ -415,7 +415,7 @@ static void testKeys(cOptions &o)
     load(o, save(o));
     QString footer;
     o.GetProfile("Footer", footer);
-    expect(footer == "a%0d\nb 100%%", "Footer round trip", footer);
+    expect(footer == "a%0d b 100%%", "Footer round trip, on one line", footer);
     o.initOptions();
     cOptions::prOptions["AcceptDefault"] = QString("text/html;q=0.9, */*");
     cOptions::prOptions["AcceptEmbed"] = QString("a=b");
@@ -877,6 +877,9 @@ static void testEngineArgs(cOptions &o)
     expect(all.contains("|-N|%h/%n.%t|") && all.contains("|-P|proxy.example:3128|") && all.contains("|-%F|50% \"off\"|")
            && all.contains("|--cache=2|"), "engine options", all);
     expect(all.contains("|+*.zip|-*.exe|") && !all.contains("touch") && !all.contains("-V"), "filters", all);
+    cOptions::prOptions["Footer"] = QString("a\tb\x01" "c\x1f\r\nd\x7f");
+    expect(engineArgs(o, 0).join('|').contains("|-%F|a b c   d\x7f|"), "footer on one line", engineArgs(o, 0).join('|'));
+    cOptions::prOptions["Footer"] = QString("50% \"off\"");
     cOptions::prOptions["WildCardFilters"] = QString(QString(QChar(0xFEFF)) + "-V touch");
     a = engineArgs(o, 0);
     expect(a.contains(QChar(0xFEFF) + QString("-V")) && !a.contains("-V"), "U+FEFF stays in a filter word", a.join('|'));
