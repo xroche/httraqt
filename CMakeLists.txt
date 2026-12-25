@@ -469,6 +469,7 @@ FOREACH(t
     startwait
     transfersmenu
     treepane
+    urlbox_plaintext
     urllist
     waitend
     windowstate

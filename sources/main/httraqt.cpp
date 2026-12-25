@@ -1848,7 +1848,7 @@ void HTTraQt::activatePage(int pageNum)
 
             QString url;
             GetProfile("CurrentUrl", url);
-            (static_cast<OptionsTab*>(widgets[2]))->textEdit->setText(url);
+            (static_cast<OptionsTab*>(widgets[2]))->textEdit->setPlainText(url);
 
             QString urlFile;
             GetProfile("CurrentURLList", urlFile);
@@ -2505,7 +2505,7 @@ void HTTraQt::setMainOptionsToGUI()
     GetProfile("CurrentUrl", str);
     str.replace(" ", "\n");
 
-    (static_cast<OptionsTab*>(widgets[2]))->textEdit->setText(str);
+    (static_cast<OptionsTab*>(widgets[2]))->textEdit->setPlainText(str);
 
     str = translate((static_cast<OptionsTab*>(widgets[2]))->comb01);
     sList = str.split("\n");
