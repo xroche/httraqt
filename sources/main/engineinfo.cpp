@@ -36,3 +36,14 @@ const httrackp *engineDefaults()
 
     return defaults;
 }
+
+
+bool startEngineNetwork()
+{
+#ifdef _WIN32
+    // libhttrack leaves Winsock to its caller.
+    return hts_winsock_start() != HTS_FALSE;
+#else
+    return true;
+#endif
+}

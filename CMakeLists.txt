@@ -413,6 +413,10 @@ ADD_EXECUTABLE(engineinfo_test tests/engineinfo_test.cpp)
 TARGET_LINK_LIBRARIES(engineinfo_test obj_engineinfo Qt6::Core Httrack::httrack)
 ADD_TEST(NAME engineinfo COMMAND engineinfo_test)
 
+ADD_EXECUTABLE(winsock_test tests/winsock_test.cpp)
+TARGET_LINK_LIBRARIES(winsock_test obj_engineinfo Qt6::Core Httrack::httrack)
+ADD_TEST(NAME winsock COMMAND winsock_test)
+
 ADD_EXECUTABLE(loginbundle_test tests/loginbundle_test.cpp)
 TARGET_LINK_LIBRARIES(loginbundle_test obj_loginbundle obj_projectfiles Qt6::Network Httrack::httrack)
 ADD_TEST(NAME loginbundle COMMAND loginbundle_test)
