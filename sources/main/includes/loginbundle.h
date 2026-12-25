@@ -48,10 +48,6 @@ struct LoginNotice {
     bool warning = false;
 };
 
-/// Returns the messages for a login from START that ended on LANDED, with COOKIES kept and DROPPED left out,
-/// in WinHTTrack's order. TR turns a translator id into its text.
-QList<LoginNotice> loginNotices(const QUrl &start, const QString &landed, int cookies, int dropped,
-                                const std::function<QString(int)> &tr);
 
 /// What the engine says about a login bundle.
 struct LoginBundleResult {
@@ -63,6 +59,11 @@ struct LoginBundleResult {
     int cookies = 0;    ///< the cookies the bundle keeps
     int dropped = 0;    ///< the cookies the engine left out
 };
+
+/// Returns the messages, in WinHTTrack's order, for a login from START that ended on LANDED with the browser's
+/// COOKIES and the engine's check RESULT. TR turns a translator id into its text.
+QList<LoginNotice> loginNotices(const QUrl &start, const QString &landed, const QList<QNetworkCookie> &cookies,
+                                const LoginBundleResult &result, const std::function<QString(int)> &tr);
 
 /// The login a user did in the browser window, kept until the project is launched or saved.
 struct LoginBundle {

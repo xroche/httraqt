@@ -92,7 +92,7 @@ static void testHosts()
     comma.setHost("a,b.example", QUrl::TolerantMode);
     expect(loginHostList({comma}, 1000).isEmpty(), "a host with a comma is refused by the URL parser");
 
-    expect(loginHostList({QUrl("https://b\xc3\xbc" "cher.example/")}, 1000) == "xn--bcher-kva.example", "an IDN host is sent as ACE");
+    expect(loginHostList({QUrl("https://b\xc3\xbc" "cher.de/")}, 1000) == "xn--bcher-kva.de", "an IDN host is sent as ACE");
 }
 
 static QString hostOf(int labels, int len)
@@ -184,7 +184,8 @@ static void testMoved()
     expect(!moved("https://www.example.com/login", "https://example.com/home"), "a leading www. does not count");
     expect(!moved("https://example.com/", "https://WWW.Example.COM./a"), "case and a final dot do not count");
     expect(!moved("http://example.com/", "https://user@example.com:8443/a?b#c"), "scheme, port and user do not count");
-    expect(!moved("https://b\xc3\xbc" "cher.example/", "https://xn--bcher-kva.example/"), "an IDN host equals its ACE form");
+    expect(!moved("https://b\xc3\xbc" "cher.de/", "https://xn--bcher-kva.de/"), "an IDN host equals its ACE form");
+    expect(!moved("https://Example.com../", "https://example.com/"), "several final dots do not count");
     expect(!moved("https://example.com/", ""), "an empty landing is not a move");
     expect(!moved("", "https://example.com/"), "an empty start is not a move");
 }
@@ -205,11 +206,22 @@ static QString fakeText(int id)
     }
 }
 
-static QStringList notices(const char *landed, int cookies, int dropped, QList<bool> *warnings = nullptr)
+// Returns the notice texts for a jar of GOOD fitting and BAD unfit cookies, and an engine result of KEPT and LOST.
+static QStringList notices(const char *landed, int good, int bad, int kept, int lost, QList<bool> *warnings = nullptr)
 {
+    QList<QNetworkCookie> jar;
+
+    for (int i = 0; i < good + bad; i++) {
+        jar << cookie(QByteArray::number(i), "1", i < good ? "example.com" : "bad domain");
+    }
+
+    LoginBundleResult r;
+    r.ok = true;
+    r.cookies = kept;
+    r.dropped = lost;
     QStringList texts;
 
-    for (const LoginNotice &n : loginNotices(QUrl("https://example.com/login"), landed, cookies, dropped, fakeText)) {
+    for (const LoginNotice &n : loginNotices(QUrl("https://example.com/login"), landed, jar, r, fakeText)) {
         texts << n.text;
 
         if (warnings != nullptr) {
@@ -223,13 +235,14 @@ static QStringList notices(const char *landed, int cookies, int dropped, QList<b
 static void testNotices()
 {
     QList<bool> warnings;
-    expect(notices("https://sso.example.org/home", 3, 2, &warnings)
+    expect(notices("https://sso.example.org/home", 3, 0, 3, 2, &warnings)
            == QStringList({"moved https://sso.example.org/home", "dropped 2", "kept 3"}),
            "moved, dropped, then the count, in WinHTTrack's order");
     expect(warnings == QList<bool>({true, false, false}), "only the move is a warning");
-    expect(notices("https://www.example.com/home", 5, 0) == QStringList({"kept 5"}), "a plain login says the count");
-    expect(notices("https://example.com/", 0, 0) == QStringList({"none"}), "no cookie says so");
-    expect(notices("https://example.com/", 0, 4) == QStringList({"dropped 4", "none"}), "all dropped says both");
+    expect(notices("https://www.example.com/home", 5, 0, 5, 0) == QStringList({"kept 5"}), "a plain login says the count");
+    expect(notices("https://example.com/", 0, 0, 0, 0) == QStringList({"none"}), "no cookie says so");
+    expect(notices("https://example.com/", 2, 3, 2, 0) == QStringList({"dropped 3", "kept 2"}), "counts the cookies the text leaves out");
+    expect(notices("https://example.com/", 1, 3, 0, 4) == QStringList({"dropped 7", "none"}), "adds both drops, all dropped says both");
 }
 
 static void testUpsert()
@@ -306,6 +319,20 @@ static void testEngine()
 
     LoginBundle empty = b;
     empty.paste = loginCookiesText({});
+    // A full jar makes the engine leave some cookies out.
+    LoginBundle full = b;
+    QList<QNetworkCookie> many;
+
+    for (int i = 0; i < 1000; i++) {
+        many << cookie("n" + QByteArray::number(i), "1", "sso.example.org");
+    }
+
+    full.paste = loginCookiesText(many);
+    const LoginBundleResult fr = loginBundleCheck(full);
+    expect(fr.ok && fr.dropped > 0 && fr.dropped + fr.cookies == 1000, "the engine counts the cookies it leaves out");
+    const QList<LoginNotice> shown = loginNotices(QUrl(b.url), b.url, many, fr, fakeText);
+    expect(!shown.isEmpty() && shown[0].text == "dropped " + QString::number(fr.dropped), "the engine's drops are shown");
+
     const LoginBundleResult er = loginBundleCheck(empty);
     expect(er.ok, "a login with no cookie is kept");
     expect(er.cookies == 0, "a login with no cookie counts none");

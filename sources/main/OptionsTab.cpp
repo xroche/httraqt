@@ -288,9 +288,7 @@ void OptionsTab::browserLogin()
         c.movePosition(QTextCursor::EndOfBlock, QTextCursor::KeepAnchor);
         c.insertText(r.url);
 
-        const int dropped = loginCookiesDropped(win->cookies()) + r.dropped;
-
-        for (const LoginNotice &n : loginNotices(start, b.url, r.cookies, dropped, &cTranslator::translate)) {
+        for (const LoginNotice &n : loginNotices(start, b.url, win->cookies(), r, &cTranslator::translate)) {
             MessageBox::exec(this, translate(n.warning ? _WARNING : _INFO), n.text,
                              n.warning ? QMessageBox::Warning : QMessageBox::Information);
         }

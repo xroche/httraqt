@@ -17,6 +17,12 @@
 #include <htsglobal.h>
 #include <httrack-library.h>
 
+// The host as the engine compares it: ASCII and lower case.
+static QString asciiHost(const QUrl &url)
+{
+    return QString::fromLatin1(QUrl::toAce(url.host())).toLower();
+}
+
 bool isWebUrl(const QUrl &url)
 {
     return (url.scheme() == "http" || url.scheme() == "https") && !url.host().isEmpty();
@@ -46,7 +52,7 @@ QString loginHostList(const QList<QUrl> &urls, int maxBytes)
             continue;
         }
 
-        const QString host = QString::fromLatin1(QUrl::toAce(u.host())).toLower();
+        const QString host = asciiHost(u);
 
         if (host.isEmpty() || !seen.insert(host).second) {
             continue;
@@ -130,7 +136,7 @@ QString loginCookiesText(const QList<QNetworkCookie> &cookies)
 // The host to compare, as WinHTTrack's comparableHost(): ASCII, lower case, no final dot, no leading "www.".
 static QString comparableHost(const QUrl &url)
 {
-    QString host = QString::fromLatin1(QUrl::toAce(url.host())).toLower();
+    QString host = asciiHost(url);
 
     while (host.endsWith('.')) {
         host.chop(1);
@@ -146,10 +152,11 @@ bool loginMovedHost(const QUrl &start, const QUrl &landed)
     return !from.isEmpty() && !to.isEmpty() && from != to;
 }
 
-QList<LoginNotice> loginNotices(const QUrl &start, const QString &landed, int cookies, int dropped,
-                                const std::function<QString(int)> &tr)
+QList<LoginNotice> loginNotices(const QUrl &start, const QString &landed, const QList<QNetworkCookie> &cookies,
+                                const LoginBundleResult &result, const std::function<QString(int)> &tr)
 {
     QList<LoginNotice> notices;
+    const int dropped = loginCookiesDropped(cookies) + result.dropped;
 
     if (loginMovedHost(start, QUrl(landed))) {
         notices.append({tr(_LOGIN_MOVED).replace("%s", landed), true});
@@ -159,8 +166,8 @@ QList<LoginNotice> loginNotices(const QUrl &start, const QString &landed, int co
         notices.append({tr(_LOGIN_DROPPED).replace("%d", QString::number(dropped)), false});
     }
 
-    notices.append({cookies == 0 ? tr(_LOGIN_NO_COOKIES) : tr(_LOGIN_COOKIES).replace("%d", QString::number(cookies)),
-                    false});
+    notices.append({result.cookies == 0 ? tr(_LOGIN_NO_COOKIES)
+                    : tr(_LOGIN_COOKIES).replace("%d", QString::number(result.cookies)), false});
     return notices;
 }
 
