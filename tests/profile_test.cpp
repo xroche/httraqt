@@ -946,6 +946,10 @@ static void testUserAgent(cOptions &o)
            "HTTraQt agent kept", cOptions::prOptions["BrowserID"].toString());
     ini = save(o);
     expect(ini.contains("BrowserID=Mozilla/4.5 (%%s)\n") && ini.contains("UserID=Mozilla/4.5 (Win98)\n"), "HTTraQt agent saved", ini);
+
+    load(o, "BrowserID=Foo/%%s\nosID=X\n");
+    a = engineArgs(o, 0).join('|');
+    expect(a.contains("|-F|Foo/X|"), "agent without UserID kept", a);
     o.initOptions();
 }
 
