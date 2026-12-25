@@ -596,7 +596,6 @@ static void livePages(HTTraQt *app)
     cOptions::prOptions["SingleFile"] = 1;
     {
         OptionsDialog d(app);
-        d.findChild<QGroupBox *>("groupBox")->setChecked(true); // Edit UserAgent, so its box starts enabled
         const QStringList wrong = wrongInputs(d, pages, true);
         expect(wrong.isEmpty(), "with no mirror, every input is enabled", wrong.join(" "));
     }
@@ -604,7 +603,6 @@ static void livePages(HTTraQt *app)
     app->global_opt = hts_create_opt(); // as during a mirror
     {
         OptionsDialog d(app);
-        d.findChild<QGroupBox *>("groupBox")->setChecked(true);
         const QStringList wrong = wrongInputs(d, pages, false, liveNames);
         expect(wrong.isEmpty(), "during a mirror, only live inputs stay enabled", wrong.join(" "));
 
@@ -769,6 +767,18 @@ int main(int argc, char *argv[])
     for (const char *name : {"MSIE", "Netscape"}) {
         browser->setCurrentIndex(browser->findText(name));
         expect(agents->count() > 0 && agents->itemText(0).contains(name), QString("presets for ") + name, agents->itemText(0));
+    }
+
+    app->initOptions();
+    {
+        OptionsDialog d(app);
+        d.findChild<QComboBox *>("label1053")->setEditText("MyBot/1.0");
+        d.findChild<QComboBox *>("label1054")->setEditText("<!-- x -->");
+        d.getFromGUI();
+        expect(cOptions::prOptions["BrowserID"].toString() == "MyBot/1.0", "typed User-Agent", cOptions::prOptions["BrowserID"].toString());
+        expect(cOptions::prOptions["Footer"].toString() == "<!-- x -->", "typed footer", cOptions::prOptions["Footer"].toString());
+        QLineEdit *footer = d.findChild<QComboBox *>("label1054")->lineEdit();
+        expect(footer && footer->maxLength() == HTS_FOOTER_MAXSIZE - 1, "footer fits the engine", footer ? QString::number(footer->maxLength()) : "not editable");
     }
 
     const QString saved = "-*<b>* +*.gif +*.jpg +*.png +*.jpeg +*.ico +*.tif +*.bmp";
