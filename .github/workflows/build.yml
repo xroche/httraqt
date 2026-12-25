@@ -20,7 +20,9 @@ concurrency:
 
 jobs:
   build:
-    runs-on: ubuntu-24.04
+    # Only xroche's own runs go to the self-hosted runners, for the events their job hook accepts.
+    # The WebEngine leg stays on GitHub because it checks the AppArmor profile of GitHub's image.
+    runs-on: ${{ matrix.login-browser == 'OFF' && vars.SELFHOSTED_ON == '1' && github.actor == 'xroche' && github.triggering_actor == 'xroche' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch' || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == 'xroche/httraqt' && github.event.pull_request.user.login == 'xroche')) && 'selfhosted-linux' || 'ubuntu-24.04' }}
     strategy:
       fail-fast: false
       matrix:

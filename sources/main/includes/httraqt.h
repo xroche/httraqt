@@ -322,7 +322,6 @@ class HTTraQt: public QMainWindow, public Ui::MainWindow, public cTranslator, pu
 
     public:
         QPixmap *mainpix;
-        QPixmap *mainicon;
         QTimer *timerProgressUpdate;
         QTimer *timerDirRefresh;
         QWidget *widgets[6];
@@ -373,6 +372,8 @@ class HTTraQt: public QMainWindow, public Ui::MainWindow, public cTranslator, pu
         QString wizardOptionsDir;
         /// Was the wizard restarted, so the project page must not show the last project?
         bool wizardRestarted = false;
+        /// The project folder whose saved action the URL page last showed.
+        QString actionProject;
         httrackp *global_opt;
         bool inprogress;
         int currentTab;

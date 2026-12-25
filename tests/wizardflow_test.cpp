@@ -23,7 +23,7 @@ enum OwnStep {
 
 const QString abandonedUrl = "http://127.0.0.1:1/abandoned";
 const QString savedUrl = "http://127.0.0.1:1/saved";
-const QByteArray oldProfile = "Category=Old\nNear=1\n";
+const QByteArray oldProfile = "Category=Old\nCurrentAction=1\nNear=1\n";
 QString base;
 
 void click(QAbstractButton *button)
@@ -57,7 +57,7 @@ QByteArray oldProfileText()
     return profile.open(QIODevice::ReadOnly) ? profile.readAll() : QByteArray();
 }
 
-int near()
+int nearStart()
 {
     int n = -1;
     app->GetProfile("Near", n);
@@ -74,7 +74,7 @@ void expectCancel(const char *why)
 /// Fails unless the wizard is back on a fresh welcome page.
 void checkFresh(const char *why)
 {
-    if (app->currentTab != Start || near() != 0 || app->projectChosen
+    if (app->currentTab != Start || nearStart() != 0 || app->projectChosen
             || !app->widgets[Confirm]->findChild<QRadioButton *>("radioStart")->isChecked()) {
         fail(why);
     }
@@ -169,7 +169,7 @@ void tick(const QString &, const QString &dir)
 
     case NextAgain:
         if (app->currentTab == Options) {
-            if (urlBox()->toPlainText().trimmed() != abandonedUrl || near() != 1) {
+            if (urlBox()->toPlainText().trimmed() != abandonedUrl || nearStart() != 1) {
                 fail("Back then Next lost the URL or the options");
             }
 
@@ -235,7 +235,7 @@ void tick(const QString &, const QString &dir)
 
     case SecondOptions:
         if (app->currentTab == Options) {
-            if (near() != 0) {
+            if (nearStart() != 0) {
                 fail("the loaded options outlived Cancel");
             }
 
@@ -256,10 +256,15 @@ void tick(const QString &, const QString &dir)
 
     case EditOld:
         if (app->currentTab == Options) {
-            if (near() != 1) {
+            if (nearStart() != 1) {
                 fail("the old project's options were not loaded");
             }
 
+            if (action()->currentIndex() != 1) {
+                fail("the old project's action was not restored");
+            }
+
+            action()->setCurrentIndex(2);
             urlBox()->setText(abandonedUrl);
             openOptions();
             next();
@@ -298,8 +303,12 @@ void tick(const QString &, const QString &dir)
 
     case TypeSavedUrl:
         if (app->currentTab == Options) {
-            if (near() != 1) {
+            if (nearStart() != 1) {
                 fail("the old project's options were not loaded again after Cancel");
+            }
+
+            if (action()->currentIndex() != 1) {
+                fail("the old project's action was not restored after Cancel");
             }
 
             urlBox()->setText(savedUrl);

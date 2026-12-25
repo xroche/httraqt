@@ -141,7 +141,7 @@ int main(int argc, char **argv)
     expect(depth(app) == 3, "a project profile loads on the first page");
     expect(app->currentProject == "proj" && app->currentWorkDir == base, "a project profile selects its project");
 
-    // A project with no winprofile.ini is not listed, so the first page must select it before Next.
+    // A project with no winprofile.ini is selected by an options file in its hts-cache.
     NewProjTab *page = static_cast<NewProjTab *>(app->widgets[1]);
     load(app, freshOpt);
     expect(app->currentProject == "fresh", "an options file in hts-cache selects its project");
@@ -214,6 +214,25 @@ int main(int argc, char **argv)
     app->currentProject = "other";
     load(app, profile);
     expect(app->currentProject == "other" && app->currentWorkDir == elsewhere, "a chosen project stays");
+
+    // A command-line mirror has an hts-cache and no profile.
+    const QString cliCache = base + "/cli/hts-cache";
+    expect(QDir().mkpath(cliCache), "cli");
+    QFile zip(cliCache + "/new.zip");
+    expect(zip.open(QIODevice::WriteOnly) && zip.write("zip") == 3, "cli cache");
+    zip.close();
+    app->activatePage(0);
+    app->currentWorkDir = elsewhere;
+    app->currentProject.clear();
+    app->activatePage(1);
+    page->editBasePath->setText(base);
+    expect(page->comboProjName->findText("cli") >= 0, "a command-line mirror is listed");
+    expect(page->comboProjName->findText("not-a-project") < 0, "a folder with no hts-cache is not listed");
+    page->selectProj("cli");
+    app->activatePage(2);
+    expect(app->currentProject == "cli", "a command-line mirror opens");
+    expect(QDir(cliCache).entryList(QDir::Files, QDir::Name) == QStringList({"new.zip"}), "opening it writes nothing before Start");
+    expect(zip.open(QIODevice::ReadOnly) && zip.readAll() == "zip", "opening it keeps its cache");
 
     if (failures == 0) {
         std::printf("optfiles: all checks passed\n");

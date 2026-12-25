@@ -129,6 +129,13 @@ int main(int argc, char **argv)
     page->comboProjName->setEditText("p");
     expect(page->testIt() && boxes.isEmpty(), "opening a project that cannot be saved goes on");
 
+    page->editBasePath->setText(base + "/missing/parent");
+    page->comboProjName->setEditText("s");
+    expect(page->testIt() && boxes.isEmpty() && QFileInfo(base + "/missing/parent/s/hts-cache").isDir(),
+           "a base path with missing parents is created");
+    boxes.clear();
+    app->currentWorkDir = base;
+
     app->currentProject = "q";
     expect(app->writeSettings(false) && isPrivate(base + "/q/hts-cache/winprofile.ini"), "a new profile is private");
 

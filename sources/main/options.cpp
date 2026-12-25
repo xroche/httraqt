@@ -225,9 +225,6 @@ QString cOptions::uiAcceptLanguage() const
 }
 
 
-// HTTraQt runs these at 0 with the engine default, so 0 is saved as unset.
-static const QStringList zeroIsUnset = {"MaxAll", "MaxRate", "MaxWait", "MaxTime", "MaxConn", "MaxLinks", "TimeOut", "RateOut"};
-
 // The engine's profile reader reads no exponent, and the engine keeps the rate in a float.
 static QString connRate(double rate)
 {
@@ -245,7 +242,7 @@ QList<QPair<QString, QString> > cOptions::profileEntries(bool gl)
         const QString key = iopt.key();
         QString v;
 
-        if ((gl == true && (key == "CurrentUrl" || key == "CurrentURLList")) || key == "ISO9660") {
+        if ((gl == true && (key == "CurrentUrl" || key == "CurrentURLList" || key == "CurrentAction")) || key == "ISO9660") {
             continue;
         }
 
@@ -259,19 +256,17 @@ QList<QPair<QString, QString> > cOptions::profileEntries(bool gl)
             v = (*iopt).toString();
         } else if (key == "MaxConn" && (*iopt).typeId() == QMetaType::Double) {
             const double rate = (*iopt).toDouble();
-            v = rate > 0 ? connRate(rate) : QString();
+            v = rate >= 0 ? connRate(rate) : QString();
         } else if ((*iopt).typeId() == QMetaType::Double) {
             // The engine refuses a rate above INT_MAX rather than capping it.
             const double max = key == "MaxRate" ? INT_MAX : maxLimitBytes;
-            const qint64 bytes = zeroIsUnset.contains(key) ? engineLimit((*iopt).toDouble(), max) : limitBytes((*iopt).toDouble(), max);
+            const qint64 bytes = limitBytes((*iopt).toDouble(), max);
             v = bytes >= 0 ? QString::number(bytes) : QString();
         } else if ((*iopt).typeId() == QMetaType::Int) {
             int n = (*iopt).toInt();
 
             if (key == "Dos") { // WinHTTrack keeps the ISO 9660 box in bit 1
                 n = (n > 0 ? 1 : 0) | (prOptions.value("ISO9660").toInt() > 0 ? 2 : 0);
-            } else if (n == 0 && zeroIsUnset.contains(key)) {
-                n = -1;
             }
 
             v = n != -1 ? QString::number(n) : QString();
@@ -304,6 +299,10 @@ void cOptions::saveOptions(QSettings *s, bool gl)
     // QSettings keeps the keys a file already has.
     for (const char *old : {"ISO9660", "ProxyPort", "Debug", "ProxyLogin", "ProxyPass"}) {
         s->remove(old);
+    }
+
+    if (gl) {
+        s->remove("CurrentAction");
     }
 
     s->sync();
@@ -453,8 +452,17 @@ void cOptions::loadOptions(QSettings *s)
             prOptions["CheckType"] = 1;
         }
 
-        if (prOptions["Retry"].toInt() == 0) {
-            prOptions["Retry"] = -1;
+        // It saved an unset limit as 0.
+        for (const char *key : {"Retry", "TimeOut", "RateOut", "MaxWait", "MaxTime", "MaxLinks"}) {
+            if (prOptions[key].toInt() == 0) {
+                prOptions[key] = -1;
+            }
+        }
+
+        for (const char *key : {"MaxAll", "MaxRate", "MaxConn"}) {
+            if (prOptions[key].toDouble() == 0) {
+                prOptions[key] = -1.0;
+            }
         }
 
         prOptions["UseHTTPProxyForFTP"] = 1;
@@ -520,16 +528,16 @@ QStringList cOptions::liveOptionArgs()
     args << "-E" + QString::number(qMax(n, 0));
 
     GetProfile("TimeOut", n);
-    args << "-T" + QString::number(n > 0 ? n : def->timeout);
+    args << "-T" + QString::number(n >= 0 ? n : def->timeout); // WinHTTrack sends a typed 0
     GetProfile("RateOut", n);
-    args << "-J" + QString::number(n > 0 ? n : def->rateout);
+    args << "-J" + QString::number(n >= 0 ? n : def->rateout);
     GetProfile("Retry", n);
     args << "-R" + QString::number(n >= 0 ? n : def->retry); // WinHTTrack sends -R0
     GetProfile("MaxRate", nf);
-    const qint64 maxRate = engineLimit(nf, INT_MAX);
-    args << "-A" + QString::number(maxRate > 0 ? maxRate : def->maxrate);
+    const qint64 maxRate = limitBytes(nf, INT_MAX);
+    args << "-A" + QString::number(maxRate >= 0 ? maxRate : def->maxrate);
     GetProfile("MaxConn", nf);
-    args << "-%c" + (nf > 0 ? connRate(nf) : QString::number(def->maxconn));
+    args << "-%c" + (nf >= 0 ? connRate(nf) : QString::number(def->maxconn));
 
     const QString ua = userAgent();
     args << "-F " + (ua.length() > 0 ? ua : QString(StringBuff(def->user_agent)));
@@ -697,7 +705,7 @@ void cOptions::initOptions()
     prOptions[ "MaxHtml" ] = -1.0;
     prOptions[ "MaxOther" ] = -1.0;
     prOptions[ "MaxAll" ] = -1.0;
-    prOptions[ "MaxWait" ] = 0;
+    prOptions[ "MaxWait" ] = -1;
     prOptions[ "MaxTime" ] = -1;
     prOptions[ "MaxRate" ] = -1.0;
     prOptions[ "MaxConn" ] = -1.0; // connections per second, not MB
@@ -726,7 +734,7 @@ void cOptions::initOptions()
     prOptions[ "KeepAlive" ] = 1;
     prOptions[ "RemoveTimeout" ] = 0;
     prOptions[ "RemoveRateout" ] = 0;
-    prOptions[ "RateOut" ] = 0;
+    prOptions[ "RateOut" ] = -1;
     prOptions[ "StoreAllInCache" ] = 0;
     prOptions[ "Warc" ] = 0;
     prOptions[ "WarcFile" ] = "";

@@ -510,6 +510,7 @@ void HTTraQt::launch()
     ProgressTab *progress = static_cast<ProgressTab*>(widgets[4]);
     progress->moveLogPages((static_cast<FinalTab*>(widgets[5]))->logTabs, progress->tabWidget);
     progress->clearLog();
+    engineLog.resetFailedSummary();
     installEngineLogHooks(global_opt, &engineLog);
 
     timerProgressUpdate->start(100); // WinHTTrack's refresh rate
@@ -553,18 +554,18 @@ HTTraQt::HTTraQt(QWidget* parent, Qt::WindowFlags flags)
 
     readGUISettings();
 
-    mainpix = new QPixmap(":/icons/line.png");
-    *mainpix = mainpix->scaled(479, 100);
+    // QIcon picks the @2x file on a HiDPI screen, QPixmap does not.
+    mainpix = new QPixmap(QIcon(":/icons/httrack-banner.png").pixmap(QSize(280, 70), qApp->devicePixelRatio()));
 
-    QPainter painterPix(mainpix);
-    painterPix.drawPixmap(25, 5, QPixmap(":/icons/pump.png"));
-    painterPix.drawPixmap(122, 78, QPixmap(":/icons/opensource.png"));
-    painterPix.drawPixmap(142, 17, QPixmap(":/icons/name.png"));
+    // The 16 to 24 px files are hinted by hand, so each size gets its own file.
+    QIcon icon;
 
-    mainicon = new QPixmap(100, 100);
-    mainicon->fill(Qt::transparent);
-    QPainter painterIcon(mainicon);
-    painterIcon.drawPixmap(25, 5, QPixmap(":/icons/pump.png"));
+    for (int size : {16, 20, 24, 32, 48, 64, 128, 256}) {
+        icon.addFile(QString(":/icons/httrack-%1.png").arg(size), QSize(size, size));
+    }
+
+    setWindowIcon(icon);
+
     // Before the language check, whose message box blocks until it is closed.
     if (!helpUrl(helpDirs, "index.html").isLocalFile()) {
         qWarning("httraqt: no local help pages found");
@@ -621,8 +622,6 @@ HTTraQt::HTTraQt(QWidget* parent, Qt::WindowFlags flags)
     process = NULL;
     shell_terminated = 0;
     soft_term_requested = 0;
-
-    setWindowIcon(QIcon(*mainicon));
 
     dModel.setReadOnly(true);
 
@@ -1135,7 +1134,7 @@ void HTTraQt::createTrayIcon()
 
     trayIcon->setContextMenu(trayIconMenu);
 
-    trayIcon->setIcon(QIcon(*mainicon));
+    trayIcon->setIcon(windowIcon());
 }
 
 
@@ -1339,6 +1338,7 @@ void HTTraQt::restartWizard()
     wizardRestarted = true;
     projectChosen = false;
     wizardOptionsDir.clear();
+    actionProject.clear();
     optionsLoaded = false;
     initOptions();
     readSettings(true);
@@ -1759,6 +1759,10 @@ void HTTraQt::readSettings(bool global)
     currentOptionsFile = fname;
 
     loadOptions(s.get());
+
+    if (fname.isEmpty()) {
+        SetProfile("CurrentAction", 0); // older versions saved it in the defaults
+    }
 }
 
 
@@ -1840,15 +1844,23 @@ void HTTraQt::activatePage(int pageNum)
             GetProfile("CurrentURLList", urlFile);
             (static_cast<OptionsTab*>(widgets[2]))->label1286->setText(urlFile);
 
+            QComboBox *actionBox = (static_cast<OptionsTab*>(widgets[2]))->comboAction;
+
+            // Open on the project's saved action, as WinHTTrack does.
+            if (actionProject != currentProjectDir()) {
+                actionProject = currentProjectDir();
+                int savedAction = 0;
+                GetProfile("CurrentAction", savedAction);
+                actionBox->setCurrentIndex(savedAction >= 0 && savedAction < actionBox->count() ? savedAction : 0);
+            }
+
             if (nProj == false) {
                 (static_cast<OptionsTab*>(widgets[2]))->updateLastAction();
                 getOptions();
             } else {
-                QComboBox *action = (static_cast<OptionsTab*>(widgets[2]))->comboAction;
-
                 // With no cache, only a continue action falls back to Download, as in WinHTTrack.
-                if (isContinueAction(action->currentIndex())) {
-                    action->setCurrentIndex(0);
+                if (isContinueAction(actionBox->currentIndex())) {
+                    actionBox->setCurrentIndex(0);
                 }
 
                 getOptions(); // a project not mirrored yet keeps its saved options
