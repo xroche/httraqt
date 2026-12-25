@@ -493,6 +493,7 @@ QString cTranslator::engText[] = {
     "Use Multipath TCP when the system and the server support it",
     "No 'index.html' file in %s!",
     "(%1 more characters not shown)",
+    "Site mirroring finished!",
     ""
 };
 static_assert(std::size(cTranslator::engText) == _ENG_TEXT_END + 1, "one English text per id, plus the empty end marker");

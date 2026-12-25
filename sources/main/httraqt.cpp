@@ -729,8 +729,8 @@ void HTTraQt::threadFinished(void)
         global_opt = NULL;
     }
 
-    // The title showed the mirror's progress or its wait.
-    showProjectTitle();
+    // As in WinHTTrack, the title says how the mirror ended.
+    setWindowTitle(translate(mirrorEndTitleId(end)).section('\n', 0, 0));
 
     // The final page keeps the log in view once the mirror is over.
     ProgressTab *progress = static_cast<ProgressTab*>(widgets[4]);
@@ -1710,6 +1710,11 @@ void HTTraQt::onQuit()
 
 void HTTraQt::activatePage(int pageNum)
 {
+    // The title said how the mirror ended.
+    if (currentTab == 5 && pageNum != 5) {
+        showProjectTitle();
+    }
+
     switch (pageNum) {
         case 0: { // start tab
             currentTab = 0;

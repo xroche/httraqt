@@ -475,6 +475,7 @@ FOREACH(t
     addurllogin
     closewindow
     endpage
+    endtitle
     langswitch
     linkwizard
     mainwindow
