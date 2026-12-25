@@ -83,11 +83,9 @@ int main(int argc, char **argv)
     app->currentWorkDir = base;
     app->currentProject = "p";
     tab->label1286->clear();
-    app->show();
     app->activatePage(2);
-    tab->label1286->clear();
     tab->textEdit->setPlainText(" \n\t\n");
-    tab->label1286->setFocus();
+    expect(app->focusWidget() != tab->textEdit, "the address box has no focus before Next");
     app->activatePage(3);
     expect(app->currentTab == 2 && boxes.isEmpty(), "Next refuses an empty box with no list file, and no dialog");
     expect(app->focusWidget() == tab->textEdit, "Next puts the focus in the empty address box");

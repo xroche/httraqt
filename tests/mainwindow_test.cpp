@@ -1,8 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Xavier Roche
 
-// Checks the main window against WinHTTrack: the Quit question, File > New, the accelerators, no toolbar
-// and Next greyed with no project name.
+// Checks the main window against WinHTTrack: Quit, File > New, accelerators, no toolbar, Next greyed without a name.
 // With the argument "start", the window is closed on the welcome page instead.
 
 #include <cstdio>
@@ -73,13 +72,33 @@ QComboBox *projectBox(const char *name)
 void checkEmptyName()
 {
     QLabel *info = app->widgets[NewProject]->findChild<QLabel *>("label03");
+    QLabel *label = app->widgets[NewProject]->findChild<QLabel *>("label01");
+    QLineEdit *basePath = app->widgets[NewProject]->findChild<QLineEdit *>("editBasePath");
+    projectBox("comboProjName")->setEditText("usable");
+    info->setText("stale");
+    label->setText("stale");
 
     for (const char *name : {"", "  ", ".."}) {
         projectBox("comboProjName")->setEditText(name);
 
-        if (app->buttonsWidget->nextButton->isEnabled() || info->text() != app->translate(_TYPENEWPROJ)) {
+        if (app->buttonsWidget->nextButton->isEnabled() || info->text() != app->translate(_TYPENEWPROJ)
+                || label->text() != app->translate(_PROJNAME)) {
             fail("Next is not greyed, or the info box does not ask for a name");
         }
+    }
+
+    // " ." is a project in the old base folder only, and Next must judge the typed one.
+    const QString oldBase = basePath->text();
+    QDir().mkpath(app->currentWorkDir + "/ ./hts-cache");
+    basePath->setText(app->currentWorkDir + "/missing");
+    projectBox("comboProjName")->setEditText(" .");
+    const bool greyed = !app->buttonsWidget->nextButton->isEnabled();
+    QDir(app->currentWorkDir + "/ .").removeRecursively();
+    projectBox("comboProjName")->setEditText("");
+    basePath->setText(oldBase);
+
+    if (!greyed) {
+        fail("Next judged the name against another base folder than the typed one");
     }
 }
 
@@ -187,6 +206,13 @@ void tick(const QString &base)
         if (app->currentTab == Options) {
             app->currentWorkDir = base; // page 2 of a new project reloads the stored base folder
             app->widgets[Options]->findChild<QTextEdit *>("textEdit")->setText("http://127.0.0.1:1/");
+            projectBox("comboProjName")->setEditText("");
+
+            if (!app->buttonsWidget->nextButton->isEnabled()) {
+                fail("the project name box greyed Next on another page");
+            }
+
+            projectBox("comboProjName")->setEditText("mainwindow");
             clickNext();
             next();
         }

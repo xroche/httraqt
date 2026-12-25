@@ -45,7 +45,7 @@ class NewProjTab : public QWidget, public Ui::NewProjTab, public cTranslator
         void showProject(const ProjectRef &project);
         /// Empties the name and category, as in a window just opened.
         void clearEntry();
-        /// On this page, greys Next while the name box holds no usable project name, as in WinHTTrack.
+        /// Enables Next only while the name box holds a usable project name.
         void updateNext();
         /*$PUBLIC_FUNCTIONS$*/
 

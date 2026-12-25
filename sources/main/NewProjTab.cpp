@@ -327,7 +327,7 @@ void NewProjTab::updateNext()
         return;
     }
 
-    const bool named = !usableProjectName(parent->currentWorkDir, comboProjName->currentText()).isEmpty();
+    const bool named = !usableProjectName(editBasePath->text(), comboProjName->currentText()).isEmpty();
 
     if (!named) {
         label03->setText(translate(_TYPENEWPROJ));
