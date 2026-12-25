@@ -134,6 +134,10 @@ void optionsProxy::loadProxy()
     proxyForm::editLogin->setText(p.login);
     proxyForm::editPass->setText(p.pass);
     proxyForm::editProxy->setText(p.host);
+    // As WinHTTrack does, a loaded login starts with its password masked.
+    const bool hide = !p.login.isEmpty() || !p.pass.isEmpty();
+    proxyForm::labelHide->setChecked(hide);
+    hidePass(hide);
 
     if (proxyForm::comboProxyType->currentIndex() < 0) { // an unknown ProxyType runs as HTTP
         proxyForm::comboProxyType->setCurrentIndex(0);

@@ -419,6 +419,25 @@ static void winprofileFirst(HTTraQt *app)
     app->currentProject = "";
 }
 
+// Does a loaded proxy login start with its password masked, as in WinHTTrack?
+static void proxyPasswordHidden(HTTraQt *app)
+{
+    app->initOptions();
+    cOptions::prOptions["Proxy"] = "u:pw@proxy.lan";
+    {
+        OptionsDialog d(app);
+        expect(d.findChild<QCheckBox *>("labelHide")->isChecked(), "a loaded login ticks Hide password");
+        expect(d.findChild<QLineEdit *>("editPass")->echoMode() == QLineEdit::Password, "a loaded password is masked");
+    }
+    cOptions::prOptions["Proxy"] = "proxy.lan";
+    {
+        OptionsDialog d(app);
+        expect(!d.findChild<QCheckBox *>("labelHide")->isChecked(), "no login, Hide password unticked");
+        expect(d.findChild<QLineEdit *>("editPass")->echoMode() == QLineEdit::Normal, "no login, the password field is clear");
+    }
+    cOptions::prOptions["Proxy"] = "";
+}
+
 // Does the Proxy page offer the system proxy, and fill nothing until it is picked?
 static void systemProxyOffer(HTTraQt *app)
 {
@@ -891,6 +910,7 @@ int main(int argc, char *argv[])
     hts_free_opt(app->global_opt);
     mirrorEndsUnderWarning(app);
 
+    proxyPasswordHidden(app);
     systemProxyOffer(app);
     limitAndPortFields(app);
     connectionsField(app);
