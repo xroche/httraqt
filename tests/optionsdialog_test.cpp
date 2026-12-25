@@ -679,6 +679,23 @@ static void limitAndPortFields(HTTraQt *app)
 }
 
 
+// Does the connections-per-second box take only what OK can save, with the locale's decimal sign?
+static void connPerSecondField(HTTraQt *app)
+{
+    QLocale::setDefault(QLocale(QLocale::French));
+    app->initOptions();
+    OptionsDialog d(app);
+    QComboBox *conn = d.findChild<QComboBox *>("comboMaxConn");
+    type(conn->lineEdit(), " 1e3");
+    expect(conn->currentText() == "13", "connections per second take digits only", conn->currentText());
+    type(conn->lineEdit(), "0,5");
+    Q_EMIT conn->lineEdit()->editingFinished();
+    expect(conn->findText("0,5") >= 0, "the connections list keeps 0,5", conn->currentText());
+    d.getFromGUI();
+    expect(cOptions::prOptions["MaxConn"].toDouble() == 0.5, "0,5 connections per second", cOptions::prOptions["MaxConn"].toString());
+    QLocale::setDefault(QLocale::c());
+}
+
 // Do the size, rate and pause fields take numbers in bytes or MB, and does OK refuse one it cannot save?
 static void sizeAndPauseFields(HTTraQt *app)
 {
@@ -1112,6 +1129,7 @@ int main(int argc, char *argv[])
     proxyPasswordHidden(app);
     systemProxyOffer(app);
     limitAndPortFields(app);
+    connPerSecondField(app);
     sizeAndPauseFields(app);
     connectionsField(app);
     unparsedNumber(app);

@@ -2,6 +2,7 @@
 // Copyright (C) 2026 Xavier Roche
 
 #include <cstdio>
+#include <utility>
 #include <QApplication>
 #include <QComboBox>
 #include <QLineEdit>
@@ -70,7 +71,7 @@ int main(int argc, char **argv)
             failures++;
         }
 
-        // The field takes exactly what readLimit() reads, plus a lone decimal sign while typing.
+        // The field takes exactly what readLimit() reads.
         QLineEdit field;
         setLimitValidator(field);
         QString typed = text;
@@ -79,6 +80,21 @@ int main(int argc, char **argv)
 
         if (taken != (c.mb != -1.0)) {
             std::printf("FAIL: the field %s \"%s\" in %s\n", taken ? "takes" : "refuses", c.text, qPrintable(QLocale().name()));
+            failures++;
+        }
+    }
+
+    // A lone decimal sign is taken while typing, but reads as unset.
+    for (const auto &[language, sign] : {std::pair{QLocale::English, "."}, std::pair{QLocale::French, ","}}) {
+        QLocale::setDefault(QLocale(language));
+        QLineEdit field;
+        setLimitValidator(field);
+        QString typed(sign);
+        int pos = 1;
+        const QValidator::State state = field.validator()->validate(typed, pos);
+
+        if (state != QValidator::Acceptable || readLimit(typed) != -1.0) {
+            std::printf("FAIL: a lone \"%s\" in %s gives state %d and reads as %.17g\n", sign, qPrintable(QLocale().name()), state, readLimit(typed));
             failures++;
         }
     }

@@ -90,7 +90,7 @@ optionsLimits::optionsLimits(QWidget* parent, Qt::WindowFlags fl)
     limitsForm::labelMaxSize->setText("MB");
     limitsForm::labelMaxTransf->setText("MB/s");
 
-    for (QLineEdit *edit : {limitsForm::editMaxHtml, limitsForm::editMaxNHtml, limitsForm::editMaxSize, limitsForm::comboMaxTransf->lineEdit()}) {
+    for (QLineEdit *edit : {limitsForm::editMaxHtml, limitsForm::editMaxNHtml, limitsForm::editMaxSize, limitsForm::comboMaxTransf->lineEdit(), limitsForm::comboMaxConn->lineEdit()}) {
         setLimitValidator(*edit);
     }
     limitsForm::editPause->setValidator(new QRegularExpressionValidator(QRegularExpression("[0-9]*"), limitsForm::editPause));
@@ -99,7 +99,7 @@ optionsLimits::optionsLimits(QWidget* parent, Qt::WindowFlags fl)
 
 QLineEdit *optionsLimits::unreadableField() const
 {
-    for (QLineEdit *edit : {limitsForm::editMaxHtml, limitsForm::editMaxNHtml, limitsForm::editMaxSize, limitsForm::comboMaxTransf->lineEdit()}) {
+    for (QLineEdit *edit : {limitsForm::editMaxHtml, limitsForm::editMaxNHtml, limitsForm::editMaxSize, limitsForm::comboMaxTransf->lineEdit(), limitsForm::comboMaxConn->lineEdit()}) {
         if (!edit->text().isEmpty() && readLimit(edit->text()) == -1.0) {
             return edit;
         }
@@ -136,7 +136,8 @@ void optionsLimits::editingFinished()
     disconnect (from, SIGNAL(editingFinished()), this, SLOT(editingFinished()));
 
     if (from == limitsForm::comboMaxConn->lineEdit()) { // The engine keeps maxconn in a float.
-        double tmp = t.toDouble(&valGood);
+        double tmp = readLimit(t);
+        valGood = tmp != -1.0;
 
         if (valGood == true) {
             if (!(tmp >= 0 && tmp <= FLT_MAX)) {
