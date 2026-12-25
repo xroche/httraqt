@@ -1,0 +1,116 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Test the Windows signing tools without the signing secrets, which only release.yml's windows-sign job holds.
+name: Signing probe
+
+on:
+  pull_request:
+    paths:
+      - .github/workflows/signing-probe.yml
+      - .github/actions/simplysign-install/**
+      - distribution/windows/**
+      - tools/simplysign-login.ps1
+      - tools/verify-signature.sh
+
+permissions:
+  contents: read
+
+concurrency:
+  group: signing-probe-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+env:
+  # The Certum certificate release.yml signs with.
+  THUMBPRINT: AEEE0C1672811FEBB33099FB433FC0D70E5B89C2
+
+jobs:
+  login-probe:
+    runs-on: windows-2022
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+
+      - name: The login script parses and its tray helper compiles
+        shell: pwsh
+        run: |
+          $file = "$PWD/tools/simplysign-login.ps1"
+          $errs = $null
+          [System.Management.Automation.Language.Parser]::ParseFile($file, [ref]$null, [ref]$errs) | Out-Null
+          if ($errs) { $errs | ForEach-Object { Write-Host "::error::$_" }; exit 1 }
+          # The C# helper is a here-string, which the parser does not compile.
+          $src = [regex]::Match((Get-Content $file -Raw), '(?s)\$src = @''\r?\n(.*?)\r?\n''@').Groups[1].Value
+          if (-not $src) { throw "the C# block was not found" }
+          Add-Type -TypeDefinition $src
+
+      - name: Install SimplySign Desktop
+        uses: ./.github/actions/simplysign-install
+
+      - name: Open the SimplySign login window
+        shell: pwsh
+        run: ./tools/simplysign-login.ps1 -Exe "$env:SSD_EXE" -Thumbprint $env:THUMBPRINT -ProbeOnly
+
+  # pack-package.ps1's signing path, with a throwaway certificate in place of the Certum one.
+  sign-probe:
+    runs-on: windows-2022
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+
+      - name: Locate signtool
+        shell: pwsh
+        run: |
+          $st = Get-ChildItem "${env:ProgramFiles(x86)}\Windows Kits\10\bin" -Recurse -Filter signtool.exe |
+                  Where-Object FullName -like '*\x64\*' | Sort-Object FullName -Descending | Select-Object -First 1
+          if (-not $st) { throw "no signtool.exe in the Windows SDK" }
+          Add-Content -Path $env:GITHUB_PATH -Value $st.DirectoryName
+
+      - name: Sign a fake package with a self-signed certificate
+        shell: pwsh
+        run: |
+          $cert = New-SelfSignedCertificate -Type CodeSigningCert -Subject "CN=HTTraQt sign probe" -CertStoreLocation Cert:\CurrentUser\My
+          $root = [System.Security.Cryptography.X509Certificates.X509Store]::new("Root", "LocalMachine")
+          $root.Open("ReadWrite"); $root.Add($cert); $root.Close()
+          $bld = "$env:RUNNER_TEMP\bld"
+          New-Item -ItemType Directory "$bld\HTTraQt\sub" -Force | Out-Null
+          # PowerShell 7 cannot write an .exe, so Windows PowerShell does.
+          powershell -NoProfile -Command "Add-Type -TypeDefinition 'public static class P { public static void Main() {} }' -OutputType ConsoleApplication -OutputAssembly '$bld\HTTraQt\httraqt.exe'"
+          if ($LASTEXITCODE -ne 0) { throw "could not build the fake httraqt.exe" }
+          Add-Type -TypeDefinition 'public static class L {}' -OutputAssembly "$bld\HTTraQt\libhttrack.dll"
+          Add-Type -TypeDefinition 'public static class S {}' -OutputAssembly "$bld\HTTraQt\sub\nested.dll"
+          # A vendor's signature must survive.
+          Copy-Item (Get-Command signtool.exe).Source "$bld\HTTraQt\vendor.exe"
+          $vendor = (Get-AuthenticodeSignature "$bld\HTTraQt\vendor.exe").SignerCertificate.Thumbprint
+          if (-not $vendor) { throw "the vendor control carries no signature" }
+          Copy-Item LICENSE "$bld\HTTraQt\LICENSE.txt"
+          & distribution\windows\pack-package.ps1 -Build $bld -Thumbprint $cert.Thumbprint
+          $setup = Get-Item "$bld\HTTraQt-*-setup.exe"
+          foreach ($f in $setup.FullName, "$bld\HTTraQt\httraqt.exe", "$bld\HTTraQt\libhttrack.dll", "$bld\HTTraQt\sub\nested.dll") {
+            if ((Get-AuthenticodeSignature $f).SignerCertificate.Thumbprint -ne $cert.Thumbprint) { throw "$f is not signed by the probe certificate" }
+          }
+          if ((Get-AuthenticodeSignature "$bld\HTTraQt\vendor.exe").SignerCertificate.Thumbprint -ne $vendor) { throw "the vendor signature was replaced" }
+          $p = Start-Process -FilePath $setup.FullName -ArgumentList "/VERYSILENT", "/SUPPRESSMSGBOXES", "/CURRENTUSER", "/DIR=$env:RUNNER_TEMP\installed" -Wait -PassThru
+          if ($p.ExitCode -ne 0) { throw "the installer exited with $($p.ExitCode)" }
+          if ((Get-AuthenticodeSignature "$env:RUNNER_TEMP\installed\unins000.exe").SignerCertificate.Thumbprint -ne $cert.Thumbprint) { throw "the uninstaller is not signed" }
+
+  # The ubuntu osslsigncode must accept a real Certum signature and refuse the controls.
+  verify-probe:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+
+      - name: Check verify-signature.sh against WinHTTrack 3.52.0
+        env:
+          # WinHTTrack 3.52.0, signed by the same certificate.
+          SIGNED_URL: https://download.httrack.com/httrack_x64-3.52.0.exe
+          SIGNED_SHA256: 67d8657ea8c1f80bb6fee9e3d607614fb060062500621a8b7d6e8c3a3d982ad9
+          # The Certum Code Signing 2021 CA, which is in the same signature but is not the signer.
+          CA_THUMBPRINT: 8D57E2B4008BBE461470A69F3492BC5AE362A7A9
+        run: |
+          set -euo pipefail
+          sudo apt-get install -y -q osslsigncode
+          curl -fsSL -o signed.exe "$SIGNED_URL"
+          echo "$SIGNED_SHA256  signed.exe" | sha256sum -c
+          bash tools/verify-signature.sh "$THUMBPRINT" signed.exe
+          osslsigncode remove-signature -in signed.exe -out unsigned.exe
+          if bash tools/verify-signature.sh "$THUMBPRINT" unsigned.exe; then echo "an unsigned file passed"; exit 1; fi
+          if bash tools/verify-signature.sh "$CA_THUMBPRINT" signed.exe; then echo "the CA passed as the signer"; exit 1; fi
