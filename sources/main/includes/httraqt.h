@@ -245,6 +245,8 @@ class HTTraQt: public QMainWindow, public Ui::MainWindow, public cTranslator, pu
         void viewTransfers();
         void hideWindow();
         void restoreWindow();
+        /// Saves the window settings and stops the mirror when the desktop session ends.
+        void sessionEnding();
         /// The tray menu's Exit: it shows the window, then acts as Stop, which stops only the mirror as in WinHTTrack.
         void trayExit();
         bool readLangDir();
