@@ -242,7 +242,7 @@ QList<QPair<QString, QString> > cOptions::profileEntries(bool gl)
         const QString key = iopt.key();
         QString v;
 
-        if ((gl == true && (key == "CurrentUrl" || key == "CurrentURLList")) || key == "ISO9660") {
+        if ((gl == true && (key == "CurrentUrl" || key == "CurrentURLList" || key == "CurrentAction")) || key == "ISO9660") {
             continue;
         }
 
@@ -299,6 +299,10 @@ void cOptions::saveOptions(QSettings *s, bool gl)
     // QSettings keeps the keys a file already has.
     for (const char *old : {"ISO9660", "ProxyPort", "Debug", "ProxyLogin", "ProxyPass"}) {
         s->remove(old);
+    }
+
+    if (gl) {
+        s->remove("CurrentAction");
     }
 
     s->sync();
