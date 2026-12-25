@@ -104,3 +104,10 @@ bool mirrorEndResumable(MirrorEnd end)
     // A capped or rolled-back mirror needs an update, because a continue would stop at the same limit or trust the restored cache.
     return end == MirrorEnd::Stopped;
 }
+
+
+int mirrorEndTitleId(MirrorEnd end)
+{
+    // Only a mirror that reached its end says it finished.
+    return end == MirrorEnd::Complete ? _MIRROR_FINISHED : mirrorEndTextId(end);
+}

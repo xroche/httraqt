@@ -259,7 +259,6 @@ static hts_challenge_action __cdecl wrapper_challenge(t_hts_callbackarg *carg, h
 void httraq_main()
 {
     mainWidget->termine = 0;
-    mainWidget->termine_requested = 0;
     mainWidget->shell_terminated = 0;
 
     {

@@ -76,7 +76,7 @@ static bool saved(const QString &root, const QString &name)
     return it.hasNext();
 }
 
-// Checks the finish text and the Continue offer for each way a mirror can end.
+// Checks the finish text, the title and the Continue offer for each way a mirror can end.
 static void expectEndTexts()
 {
     expect(mirrorEndTextId(MirrorEnd::Complete) == _F22, "complete has the wrong text");
@@ -90,6 +90,12 @@ static void expectEndTexts()
     }
 
     expect(mirrorEndResumable(MirrorEnd::Stopped), "a stopped mirror does not offer Continue");
+
+    expect(mirrorEndTitleId(MirrorEnd::Complete) == _MIRROR_FINISHED, "a complete mirror's title does not say it finished");
+
+    for (MirrorEnd end : {MirrorEnd::Capped, MirrorEnd::Stopped, MirrorEnd::RolledBack, MirrorEnd::Failed}) {
+        expect(mirrorEndTitleId(end) == mirrorEndTextId(end), "an unfinished mirror's title is not its end text");
+    }
 }
 
 // Checks that each engine reason has its own English text, and that an unknown one has none.

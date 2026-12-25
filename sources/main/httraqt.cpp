@@ -501,7 +501,6 @@ void HTTraQt::launch()
     }
 
     termine = 0;
-    termine_requested = 0;
     soft_term_requested = 0;
 
     // Only the GUI thread creates and frees global_opt, so its timers never see a freed one.
@@ -614,17 +613,12 @@ HTTraQt::HTTraQt(QWidget* parent, Qt::WindowFlags flags)
     connect(timerDirRefresh, SIGNAL(timeout()), this, SLOT(refreshDirModel()));
 
     // A log-off or shutdown stops the mirror, so that the engine marks it as interrupted.
-    connect(qApp, &QGuiApplication::commitDataRequest, this, [this](QSessionManager &) {
-        if (mirrorStoppable(global_opt, termine != 0, soft_term_requested != 0)) {
-            onStopAll();
-        }
-    });
+    connect(qApp, &QGuiApplication::commitDataRequest, this, &HTTraQt::sessionEnding);
 
     // flag de termination
 
     termine = 0;
     process = NULL;
-    termine_requested = 0;
     shell_terminated = 0;
     soft_term_requested = 0;
 
@@ -736,8 +730,8 @@ void HTTraQt::threadFinished(void)
         global_opt = NULL;
     }
 
-    // The title showed the mirror's progress or its wait.
-    showProjectTitle();
+    // As in WinHTTrack, the title says how the mirror ended.
+    showEndTitle(end);
 
     // The final page keeps the log in view once the mirror is over.
     ProgressTab *progress = static_cast<ProgressTab*>(widgets[4]);
@@ -1180,9 +1174,22 @@ void HTTraQt::hideWindow()
 
 void HTTraQt::restoreWindow()
 {
-    // to normal
-    trayIcon->hide();
-    showNormal();
+    if (trayIcon != nullptr) { // no icon when the desktop has no system tray
+        trayIcon->hide();
+    }
+
+    setWindowState(windowState() & ~Qt::WindowMinimized); // un-minimize, but leave the maximized flag
+    show();
+}
+
+
+void HTTraQt::sessionEnding()
+{
+    writeGUISettings(); // the session may end the program without a close event
+
+    if (mirrorStoppable(global_opt, termine != 0, soft_term_requested != 0)) {
+        onStopAll();
+    }
 }
 
 
@@ -1302,6 +1309,18 @@ void HTTraQt::deleteProject()
     if (currentTab == 1) {
         activatePage(1);
     }
+}
+
+
+QString HTTraQt::endLine(int textId)
+{
+    return translate(textId).section('\n', 0, 0);
+}
+
+
+void HTTraQt::showEndTitle(MirrorEnd end)
+{
+    setWindowTitle(endLine(mirrorEndTitleId(end)));
 }
 
 
@@ -1526,9 +1545,7 @@ void HTTraQt::onStopAll()
         d->reject();
     }
 
-    if (requestStop(global_opt, soft_term_requested)) {
-        termine_requested = 1;
-    }
+    requestStop(global_opt, soft_term_requested);
 }
 
 
@@ -1610,8 +1627,7 @@ void HTTraQt::getOptions()
 void HTTraQt::writeGUISettings(void)
 {
     QSettings s(QSettings::UserScope, "KarboSoft", "HTTraQt");
-    s.setValue("pos", pos());
-    s.setValue("size", size());
+    s.setValue("geometry", saveGeometry());
     s.setValue("WorkDir", currentWorkDir);
     s.setValue("LANGUAGE", currentLang);
     s.setValue("LASTPROJ", currentProject);
@@ -1656,10 +1672,22 @@ void HTTraQt::readGUISettings()
     QDir().mkpath(QFileInfo(s.fileName()).absolutePath());
     prepareSettingsFile(s.fileName());
 #endif
-    QPoint pos = s.value("pos", QPoint(200, 200)).toPoint();
-    QSize size = s.value("size", QSize(840, 640)).toSize();
-    resize(size);
-    move(pos);
+    bool restored = false;
+
+    if (s.contains("geometry")) {
+        // Qt refuses a geometry saved on a screen of another width.
+        restored = restoreGeometry(s.value("geometry").toByteArray());
+    } else if (s.contains("size")) { // saved by older versions
+        resize(s.value("size").toSize());
+        move(s.value("pos", QPoint(200, 200)).toPoint());
+        restored = true;
+    }
+
+    if (!restored) {
+        // Like WinHTTrack, the first run opens maximized, and un-maximizing still gives a usable size.
+        resize(840, 640);
+        setWindowState(windowState() | Qt::WindowMaximized);
+    }
 
     currentLang = s.value("LANGUAGE").toString();
     currentProject = s.value("LASTPROJ").toString();
@@ -1725,6 +1753,11 @@ void HTTraQt::onQuit()
 
 void HTTraQt::activatePage(int pageNum)
 {
+    // The title said how the mirror ended.
+    if (currentTab == 5) {
+        showProjectTitle();
+    }
+
     switch (pageNum) {
         case 0: { // start tab
             currentTab = 0;
@@ -2004,7 +2037,7 @@ void HTTraQt::notifyMirrorEnd(MirrorEnd end)
     QApplication::alert(this);
 
     if (trayIcon != nullptr && trayIcon->isVisible()) {
-        trayIcon->showMessage(PROGRAM_NAME, translate(mirrorEndTextId(end)).section('\n', 0, 0));
+        trayIcon->showMessage(PROGRAM_NAME, endLine(mirrorEndTextId(end)));
     }
 }
 
@@ -2090,6 +2123,12 @@ void HTTraQt::setLangGUI()
     (static_cast<ConfirmTab*>(widgets[3]))->translateTab();
     (static_cast<ProgressTab*>(widgets[4]))->translateTab();
     (static_cast<FinalTab*>(widgets[5]))->translateTab();
+
+    const std::optional<MirrorEnd> end = (static_cast<FinalTab*>(widgets[5]))->lastEnd();
+
+    if (currentTab == 5 && end) {
+        showEndTitle(*end);
+    }
 
     // actions translate
     translateActions();

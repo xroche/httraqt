@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Xavier Roche
 
-// The progress page shows the elapsed time and both transfer rates with units.
+// The progress page shows the elapsed time and both transfer rates with units, and no stop text after Stop.
 
 #include <cstdio>
 #include <QApplication>
@@ -31,7 +31,6 @@ int main(int argc, char **argv)
 
     app.global_opt = hts_create_opt();
     app.termine = 0;
-    app.termine_requested = 0;
     app.SInfo.refresh = 1;
     app.SInfo.stat_time = 3723;
     app.SInfo.stat_bytes = 512 * 1024;
@@ -50,6 +49,14 @@ int main(int argc, char **argv)
 
     expect(progress->i1->text(), "59s", "elapsed time under a minute");
     expect(progress->i4->text(), "1023B/s (12,28KiB/s)", "rates under and above 1 KiB/s");
+
+    // Stop ends the mirror at once, so the status line must not invite a second press.
+    app.soft_term_requested = 1;
+
+    for (int i = 0; i < 20; i++) {
+        progress->inProcessRefresh();
+        expect(progress->inforun->text(), "", "status line after Stop");
+    }
 
     hts_free_opt(app.global_opt);
     app.global_opt = NULL;
