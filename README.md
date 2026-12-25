@@ -19,11 +19,11 @@ On Windows, build libhttrack with MSVC as httrack's `src/libhttrack.vcxproj` doe
 
 The "Log in with a browser" button needs Qt WebEngine (`qt6-webengine-dev` on Debian and Ubuntu, `qtwebengine` in Homebrew). Without it, or with `-DHTTRAQT_LOGIN_BROWSER=OFF`, the build has no button. Google sign-in does not work in that browser, because Google refuses embedded browsers.
 
-The `debian/` folder builds a Debian package. [README](README) keeps Eduard's version history. Its build steps are out of date, but the `make package-binary-deb` and `make package-binary-rpm` targets it names still exist.
+To build a Debian package, use the `debian/` folder. [README](README) keeps Eduard's version history, and its build steps are out of date.
 
 ## Help pages and languages
 
-HTTraQt uses the help pages and the language catalogs that httrack installs. On Debian and Ubuntu they are in the `httrack-doc` and `httrack-lang` packages. The build finds them through `libhttrack.pc`. To use other folders, pass `-DHTTRAQT_HTMLDIR=<dir>` or `-DHTTRAQT_LANGDIR=<dir>` to CMake. Without the help pages, Help opens the pages on www.httrack.com. Without the catalogs, HTTraQt is in English only.
+HTTraQt uses the help pages and the language catalogs that httrack installs. On Debian and Ubuntu they are in the `httrack-doc` and `httrack-lang` packages. Before httrack 3.52.0-2, the catalogs were in `webhttrack-common`. The build finds them through `libhttrack.pc`. To use other folders, pass `-DHTTRAQT_HTMLDIR=<dir>` or `-DHTTRAQT_LANGDIR=<dir>` to CMake. Without the help pages, Help opens the pages on www.httrack.com. Without the catalogs, HTTraQt is in English only.
 
 ## Reporting bugs
 
