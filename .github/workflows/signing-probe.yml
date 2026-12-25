@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
-# Test the Windows signing tools without the signing secrets, which only release.yml's windows-sign job holds.
+# Test the Windows signing tools without the signing secrets.
 name: Signing probe
 
 on:
@@ -48,20 +48,12 @@ jobs:
         shell: pwsh
         run: ./tools/simplysign-login.ps1 -Exe "$env:SSD_EXE" -Thumbprint $env:THUMBPRINT -ProbeOnly
 
-  # pack-package.ps1's signing path, with a throwaway certificate in place of the Certum one.
+  # A throwaway certificate stands in for the Certum one.
   sign-probe:
     runs-on: windows-2022
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
-
-      - name: Locate signtool
-        shell: pwsh
-        run: |
-          $st = Get-ChildItem "${env:ProgramFiles(x86)}\Windows Kits\10\bin" -Recurse -Filter signtool.exe |
-                  Where-Object FullName -like '*\x64\*' | Sort-Object FullName -Descending | Select-Object -First 1
-          if (-not $st) { throw "no signtool.exe in the Windows SDK" }
-          Add-Content -Path $env:GITHUB_PATH -Value $st.DirectoryName
 
       - name: Sign a fake package with a self-signed certificate
         shell: pwsh
@@ -77,10 +69,24 @@ jobs:
           Add-Type -TypeDefinition 'public static class L {}' -OutputAssembly "$bld\HTTraQt\libhttrack.dll"
           Add-Type -TypeDefinition 'public static class S {}' -OutputAssembly "$bld\HTTraQt\sub\nested.dll"
           # A vendor's signature must survive.
-          Copy-Item (Get-Command signtool.exe).Source "$bld\HTTraQt\vendor.exe"
+          Copy-Item (Get-Process -Id $PID).Path "$bld\HTTraQt\vendor.exe"
           $vendor = (Get-AuthenticodeSignature "$bld\HTTraQt\vendor.exe").SignerCertificate.Thumbprint
           if (-not $vendor) { throw "the vendor control carries no signature" }
           Copy-Item LICENSE "$bld\HTTraQt\LICENSE.txt"
+          # Any other vendor must stop the run.
+          $other = New-SelfSignedCertificate -Type CodeSigningCert -Subject "CN=Other vendor, O=Other Oy" -CertStoreLocation Cert:\CurrentUser\My
+          $root.Open("ReadWrite"); $root.Add($other); $root.Close()
+          $bad = "$env:RUNNER_TEMP\bad"
+          New-Item -ItemType Directory "$bad\HTTraQt" -Force | Out-Null
+          Copy-Item "$bld\HTTraQt\httraqt.exe" "$bad\HTTraQt"
+          Add-Type -TypeDefinition 'public static class O {}' -OutputAssembly "$bad\HTTraQt\other.dll"
+          $st = Get-ChildItem "${env:ProgramFiles(x86)}\Windows Kits\10\bin" -Recurse -Filter signtool.exe | Where-Object FullName -like '*\x64\*' | Select-Object -First 1
+          & $st.FullName sign /sha1 $other.Thumbprint /fd sha256 /tr http://time.certum.pl /td sha256 "$bad\HTTraQt\other.dll"
+          $sig = Get-AuthenticodeSignature "$bad\HTTraQt\other.dll"
+          if ($sig.Status -ne "Valid" -or -not $sig.TimeStamperCertificate) { throw "the other-vendor control is not validly signed and timestamped" }
+          $refused = $false
+          try { & distribution\windows\pack-package.ps1 -Build $bad -Thumbprint $cert.Thumbprint } catch { $refused = "$_" -match "other\.dll.*only timestamped Qt or Microsoft"; Write-Output "refused: $_" }
+          if (-not $refused) { throw "pack-package.ps1 kept another vendor's signature" }
           & distribution\windows\pack-package.ps1 -Build $bld -Thumbprint $cert.Thumbprint
           $setup = Get-Item "$bld\HTTraQt-*-setup.exe"
           foreach ($f in $setup.FullName, "$bld\HTTraQt\httraqt.exe", "$bld\HTTraQt\libhttrack.dll", "$bld\HTTraQt\sub\nested.dll") {
@@ -89,7 +95,8 @@ jobs:
           if ((Get-AuthenticodeSignature "$bld\HTTraQt\vendor.exe").SignerCertificate.Thumbprint -ne $vendor) { throw "the vendor signature was replaced" }
           $p = Start-Process -FilePath $setup.FullName -ArgumentList "/VERYSILENT", "/SUPPRESSMSGBOXES", "/CURRENTUSER", "/DIR=$env:RUNNER_TEMP\installed" -Wait -PassThru
           if ($p.ExitCode -ne 0) { throw "the installer exited with $($p.ExitCode)" }
-          if ((Get-AuthenticodeSignature "$env:RUNNER_TEMP\installed\unins000.exe").SignerCertificate.Thumbprint -ne $cert.Thumbprint) { throw "the uninstaller is not signed" }
+          $sig = Get-AuthenticodeSignature "$env:RUNNER_TEMP\installed\unins000.exe"
+          if ($sig.SignerCertificate.Thumbprint -ne $cert.Thumbprint -or -not $sig.TimeStamperCertificate) { throw "the uninstaller is not signed and timestamped" }
 
   # The ubuntu osslsigncode must accept a real Certum signature and refuse the controls.
   verify-probe:
@@ -100,17 +107,44 @@ jobs:
 
       - name: Check verify-signature.sh against WinHTTrack 3.52.0
         env:
-          # WinHTTrack 3.52.0, signed by the same certificate.
+          # The same certificate signed this file.
           SIGNED_URL: https://download.httrack.com/httrack_x64-3.52.0.exe
           SIGNED_SHA256: 67d8657ea8c1f80bb6fee9e3d607614fb060062500621a8b7d6e8c3a3d982ad9
+          # Microsoft signed this file.
+          VENDOR_URL: https://dist.nuget.org/win-x86-commandline/v6.11.1/nuget.exe
+          VENDOR_SHA256: c0ddc9cb0633c4607da7e8028eb4f91248c8b74e45a68b0c79fcfa7d78c2a481
           # The Certum Code Signing 2021 CA, which is in the same signature but is not the signer.
           CA_THUMBPRINT: 8D57E2B4008BBE461470A69F3492BC5AE362A7A9
         run: |
           set -euo pipefail
           sudo apt-get install -y -q osslsigncode
+          v=tools/verify-signature.sh
           curl -fsSL -o signed.exe "$SIGNED_URL"
-          echo "$SIGNED_SHA256  signed.exe" | sha256sum -c
-          bash tools/verify-signature.sh "$THUMBPRINT" signed.exe
+          curl -fsSL -o vendor.exe "$VENDOR_URL"
+          sha256sum -c <<<"$SIGNED_SHA256  signed.exe
+          $VENDOR_SHA256  vendor.exe"
+          bash $v "$THUMBPRINT" signed.exe
+          bash $v --vendors "$THUMBPRINT" vendor.exe
           osslsigncode remove-signature -in signed.exe -out unsigned.exe
-          if bash tools/verify-signature.sh "$THUMBPRINT" unsigned.exe; then echo "an unsigned file passed"; exit 1; fi
-          if bash tools/verify-signature.sh "$CA_THUMBPRINT" signed.exe; then echo "the CA passed as the signer"; exit 1; fi
+          if bash $v "$THUMBPRINT" unsigned.exe; then echo "an unsigned file passed"; exit 1; fi
+          if bash $v "$CA_THUMBPRINT" signed.exe; then echo "the CA passed as the signer"; exit 1; fi
+          if bash $v --vendors "$CA_THUMBPRINT" signed.exe; then echo "a vendor other than Qt or Microsoft passed"; exit 1; fi
+          if bash $v "$THUMBPRINT" vendor.exe; then echo "a vendor passed without --vendors"; exit 1; fi
+          # A trusted signature without a timestamp must fail for that reason alone.
+          openssl req -x509 -newkey rsa:2048 -nodes -keyout key.pem -out cert.pem -days 2 -subj "/CN=HTTraQt verify probe" -addext extendedKeyUsage=codeSigning
+          fp=$(openssl x509 -in cert.pem -noout -fingerprint -sha1 | sed 's/.*=//; s/://g')
+          osslsigncode sign -certs cert.pem -key key.pem -h sha256 -ts http://time.certum.pl -in unsigned.exe -out stamped.exe
+          osslsigncode sign -certs cert.pem -key key.pem -h sha256 -in unsigned.exe -out unstamped.exe
+          VERIFY_CAFILE=cert.pem bash $v "$fp" stamped.exe
+          if VERIFY_CAFILE=cert.pem bash $v "$fp" unstamped.exe 2>err.txt; then echo "a file without a timestamp passed"; exit 1; fi
+          grep -q "no RFC 3161 timestamp" err.txt
+
+      # The header names the httrack-windows commit this copy came from.
+      - name: Check the login script matches httrack-windows
+        run: |
+          set -euo pipefail
+          curl -fsSL -o upstream.ps1 https://raw.githubusercontent.com/xroche/httrack-windows/master/tools/simplysign-login.ps1
+          if ! tail -n +4 tools/simplysign-login.ps1 | cmp -s - upstream.ps1; then
+            echo "::error::tools/simplysign-login.ps1 differs from httrack-windows master. Copy the new version and update the commit in its header."
+            exit 1
+          fi

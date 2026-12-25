@@ -1,50 +1,44 @@
 #!/bin/bash
 # SPDX-License-Identifier: GPL-3.0-or-later
-# Usage: verify-signature.sh THUMBPRINT FILE...
-# Fails unless each FILE carries a valid Authenticode signature by THUMBPRINT with an RFC 3161 timestamp.
+# Usage: verify-signature.sh [--vendors] THUMBPRINT FILE...
+# The script fails unless each FILE carries a valid signature by THUMBPRINT with an RFC 3161 timestamp.
+# With --vendors, a FILE may instead keep an intact, timestamped signature by The Qt Company Oy or Microsoft Corporation.
+# Linux lacks the Microsoft roots, so the Windows install test checks the vendor chains.
 set -euo pipefail
 
-want=$(tr 'a-f' 'A-F' <<<"$1")
+vendors=
+if [ "${1:-}" = --vendors ]; then
+    vendors=1
+    shift
+fi
+want=$1
 shift
 [ $# -gt 0 ] || {
     echo "no file to verify" >&2
     exit 2
 }
-tmp=$(mktemp -d)
-trap 'rm -rf "$tmp"' EXIT
+# VERIFY_CAFILE replaces the trusted roots, for the probe only.
+ca=()
+[ -z "${VERIFY_CAFILE:-}" ] || ca=(-CAfile "$VERIFY_CAFILE")
+out=$(mktemp)
+trap 'rm -f "$out"' EXIT
 
 for f in "$@"; do
-    if ! osslsigncode verify -in "$f" >"$tmp/out" 2>&1; then
-        tail -20 "$tmp/out"
-        echo "FAIL $f: no valid signature" >&2
-        exit 1
+    if osslsigncode verify "${ca[@]}" -require-leaf-hash "sha1:$want" -in "$f" >"$out" 2>&1; then
+        who="signed by $want"
+    else
+        leaf=$(awk '/^Signer.s certificate:/ { s = 1 } s && /Subject:/ { print; exit }' "$out")
+        if [ -z "$vendors" ] || ! awk '/^Current message digest/ { c = $NF } /^Calculated message digest/ { n++; if ($NF != c) bad = 1 } END { exit !(n && !bad) }' "$out" ||
+            ! grep -Eq '(^|[^\\])/O=(The Qt Company Oy|Microsoft Corporation)(/|$)' <<<"$leaf"; then
+            tail -20 "$out"
+            echo "FAIL $f: not signed by $want${vendors:+, nor intact and signed by Qt or Microsoft}" >&2
+            exit 1
+        fi
+        who="kept ${leaf#*Subject: }"
     fi
-    grep -q '^Signature verification: ok' "$tmp/out" || {
-        echo "FAIL $f: verification not ok" >&2
-        exit 1
-    }
-    grep -q 'Timestamp time:' "$tmp/out" || {
+    grep -q 'Timestamp time:' "$out" || {
         echo "FAIL $f: no RFC 3161 timestamp" >&2
         exit 1
     }
-    rm -f "$tmp/sig.der"
-    osslsigncode extract-signature -in "$f" -out "$tmp/sig.der" >/dev/null
-    rm -f "$tmp"/c*.pem
-    openssl pkcs7 -inform DER -in "$tmp/sig.der" -print_certs |
-        awk -v d="$tmp" '/BEGIN CERT/ { n++ } n { print > (d "/c" n ".pem") }'
-    # The chain's CAs travel in the same signature, so match the signer by its serial too.
-    serial=$(awk '/^Signer.s certificate:/ { s = 1 } s && /Serial :/ { print $3; exit }' "$tmp/out")
-    found=
-    for c in "$tmp"/c*.pem; do
-        fp=$(openssl x509 -in "$c" -noout -fingerprint -sha1 | sed 's/.*=//; s/://g')
-        sn=$(openssl x509 -in "$c" -noout -serial | sed 's/.*=//')
-        if [ "$fp" = "$want" ] && [ -n "$serial" ] && [ "$sn" = "$serial" ]; then
-            found=1
-        fi
-    done
-    [ -n "$found" ] || {
-        echo "FAIL $f: not signed by $want" >&2
-        exit 1
-    }
-    echo "ok $f"
+    echo "ok $f: $who"
 done

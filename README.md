@@ -15,7 +15,7 @@ cmake --build build
 
 On macOS the build makes `build/HTTraQt.app`. To copy Qt and libhttrack into the app and pack it as `build/HTTraQt.dmg`, run `distribution/macos/make-app.sh build <libhttrack lib dir>`. The app has no Apple developer signature, so macOS asks you to confirm the first time you open it.
 
-On Windows, build libhttrack with MSVC as httrack's `src/libhttrack.vcxproj` does, and stage it as the Windows job in `.github/workflows/build.yml` shows. Then `distribution/windows/make-package.ps1 <build dir> <libhttrack prefix>` makes a zip and an Inno Setup installer. A local build has no signature, so Windows SmartScreen warns the first time you run it. The release builds of `.github/workflows/release.yml` are signed.
+On Windows, build libhttrack with MSVC as httrack's `src/libhttrack.vcxproj` does, and stage it as the Windows job in `.github/workflows/build.yml` shows. Then `distribution/windows/make-package.ps1 <build dir> <libhttrack prefix>` makes a zip and an Inno Setup installer. A local build has no signature, so Windows SmartScreen warns the first time you run it. `release.yml` signs the release builds.
 
 The "Log in with a browser" button needs Qt WebEngine (`qt6-webengine-dev` on Debian and Ubuntu, `qtwebengine` in Homebrew). Without it, or with `-DHTTRAQT_LOGIN_BROWSER=OFF`, the build has no button. Google sign-in does not work in that browser, because Google refuses embedded browsers.
 

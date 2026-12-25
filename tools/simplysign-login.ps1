@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
-# Copied from xroche/httrack-windows tools/simplysign-login.ps1: fix it there too.
+# Copied from xroche/httrack-windows tools/simplysign-login.ps1 at 0b47ca677eaac9192a070fff9b0320b3ed7d1b82: fix it there first.
 #
 # Log this runner into Certum SimplySign, so signtool can use the cloud key.
 #
