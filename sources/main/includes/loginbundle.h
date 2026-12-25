@@ -8,6 +8,7 @@
 #include <QString>
 #include <QStringList>
 #include <QUrl>
+#include <functional>
 
 class QNetworkCookie;
 
@@ -34,6 +35,24 @@ QString loginHostList(const QList<QUrl> &urls, int maxBytes);
 /// Returns COOKIES as a Netscape cookies.txt for the engine, without the ones it cannot carry.
 QString loginCookiesText(const QList<QNetworkCookie> &cookies);
 
+/// Returns how many of COOKIES loginCookiesText() leaves out.
+int loginCookiesDropped(const QList<QNetworkCookie> &cookies);
+
+/// Does LANDED end on another host than START? Letter case, a final dot and a leading "www." do not count.
+/// False when either has no host, as in WinHTTrack's browserLoginMovedHost.
+bool loginMovedHost(const QUrl &start, const QUrl &landed);
+
+/// A message to show once a login is kept.
+struct LoginNotice {
+    QString text;
+    bool warning = false;
+};
+
+/// Returns the messages for a login from START that ended on LANDED, with COOKIES kept and DROPPED left out,
+/// in WinHTTrack's order. TR turns a translator id into its text.
+QList<LoginNotice> loginNotices(const QUrl &start, const QString &landed, int cookies, int dropped,
+                                const std::function<QString(int)> &tr);
+
 /// What the engine says about a login bundle.
 struct LoginBundleResult {
     bool ok = false;
@@ -41,6 +60,8 @@ struct LoginBundleResult {
     QString url;    ///< the start URL to use, ending with the bundle suffix
     QString error;
     QString note;   ///< why an update in place wrote a plain bundle instead, or ""
+    int cookies = 0;    ///< the cookies the bundle keeps
+    int dropped = 0;    ///< the cookies the engine left out
 };
 
 /// The login a user did in the browser window, kept until the project is launched or saved.
