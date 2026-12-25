@@ -236,8 +236,7 @@ class HTTraQt: public QMainWindow, public Ui::MainWindow, public cTranslator, pu
         /// Switches panes, as WinHTTrack's F6 does.
         void switchPane();
         void setLang(QAction* mnu);
-        /// It asks "Really quit?" once, then quits when no mirror runs, or else presses Stop.
-        /// A later call presses Stop again, which cuts the transfers. threadFinished() quits.
+        /// It asks "Really quit?" once, then quits when no mirror runs, or else presses Stop and threadFinished() quits.
         void quit();
         void loadDefaultOptions();
         void saveDefaultOptions();
@@ -358,7 +357,6 @@ class HTTraQt: public QMainWindow, public Ui::MainWindow, public cTranslator, pu
         // flag de termination
         int termine;
         static int arretbrutal;
-        int termine_requested;
         int shell_terminated;
         bool use_show;
         int soft_term_requested;

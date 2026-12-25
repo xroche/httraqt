@@ -37,8 +37,4 @@ QHash<QString, QString> readEnginePairs(const QString &file);
 /// Decodes a catalog text: \n, \r\n, \t and \\ escapes, the HTML entities, the product name and the C:\ paths.
 QString decodeCatalogText(const QString &s);
 
-/// Returns @p text with the button name in brackets set to @p newName.
-/// With no brackets, the first word starting with @p oldName, or else "Cancel", is replaced instead.
-QString renameButton(const QString &text, const QString &oldName, const QString &newName);
-
 #endif
