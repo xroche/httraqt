@@ -474,6 +474,7 @@ FOREACH(t
     actionpage
     addurllogin
     closewindow
+    endoptions
     endpage
     langswitch
     linkwizard
