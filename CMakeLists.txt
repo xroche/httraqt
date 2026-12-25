@@ -484,7 +484,7 @@ FOREACH(t
     ADD_TEST(NAME ${t} COMMAND ${t}_test)
     SET(home ${CMAKE_CURRENT_BINARY_DIR}/${t}-home)
     SET_TESTS_PROPERTIES(${t} PROPERTIES TIMEOUT 120 ENVIRONMENT
-        "QT_QPA_PLATFORM=offscreen;HOME=${home};XDG_CONFIG_HOME=${home}/.config;CFFIXED_USER_HOME=${home}")
+        "QT_QPA_PLATFORM=offscreen;LC_ALL=C.UTF-8;HOME=${home};XDG_CONFIG_HOME=${home}/.config;CFFIXED_USER_HOME=${home}")
     HTTRAQT_FRESH_HOME(${t} ${home})
 ENDFOREACH()
 # A screen wider than the window's minimum, so that the saved size is not clamped.
@@ -495,7 +495,7 @@ FOREACH(m escape tray)
     ADD_TEST(NAME closewindow_${m} COMMAND closewindow_test ${m})
     SET(home ${CMAKE_CURRENT_BINARY_DIR}/closewindow_${m}-home)
     SET_TESTS_PROPERTIES(closewindow_${m} PROPERTIES TIMEOUT 120 ENVIRONMENT
-        "QT_QPA_PLATFORM=offscreen;HOME=${home};XDG_CONFIG_HOME=${home}/.config;CFFIXED_USER_HOME=${home}")
+        "QT_QPA_PLATFORM=offscreen;LC_ALL=C.UTF-8;HOME=${home};XDG_CONFIG_HOME=${home}/.config;CFFIXED_USER_HOME=${home}")
     HTTRAQT_FRESH_HOME(closewindow_${m} ${home})
 ENDFOREACH()
 TARGET_LINK_LIBRARIES(treepane_test Qt6::Test) # real key presses
