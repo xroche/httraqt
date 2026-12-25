@@ -261,8 +261,10 @@ void checkWindow()
         fail("the window has a toolbar");
     }
 
-    if (!app->windowIcon().availableSizes().contains(QSize(16, 16))) {
-        fail("the window icon has no 16 px file");
+    for (int size : {16, 20, 24, 32, 48, 64, 128, 256}) {
+        if (!app->windowIcon().availableSizes().contains(QSize(size, size))) {
+            fail("the window icon misses one of its sizes");
+        }
     }
 
     bool banner = false;
