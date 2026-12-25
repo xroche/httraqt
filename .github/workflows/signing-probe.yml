@@ -115,7 +115,7 @@ jobs:
           osslsigncode attach-signature -nest -sigin ours.p7 -in stamped.exe -out nested.exe || true
           osslsigncode verify -CAfile tools/signing-roots.pem -TSA-CAfile tools/signing-roots.pem -require-leaf-hash "sha1:$THUMBPRINT" -in nested.exe >/dev/null
           refuse "not signed by" bash $v "$THUMBPRINT" nested.exe
-          # Vendor forgeries for sign-probe: an untrusted Qt leaf over a nested Microsoft signature, and Qt leaves under a root sign-probe trusts.
+          # Vendor forgeries for sign-probe: an untrusted Qt leaf over a nested Microsoft signature of other content, and Qt leaves under a root sign-probe trusts.
           mkdir forged
           openssl req -x509 -newkey rsa:2048 -nodes -keyout fake.key -out fake.pem -days 2 -subj "/CN=Fake root"
           openssl req -x509 -newkey rsa:2048 -nodes -keyout ca.key -out forged/root.pem -days 2 -subj "/CN=Probe root"
@@ -124,8 +124,7 @@ jobs:
           openssl x509 -req -in qt.csr -CA fake.pem -CAkey fake.key -CAcreateserial -out qt.pem -days 2 -extfile <(echo extendedKeyUsage=codeSigning)
           cat qt.pem fake.pem >qt.chain
           osslsigncode extract-signature -pem -in vendor.exe -out vendor.p7
-          osslsigncode remove-signature -in vendor.exe -out vunsigned.exe
-          sign qt.chain vunsigned.exe qtprimary.exe
+          sign qt.chain unsigned.exe qtprimary.exe
           osslsigncode attach-signature -nest -sigin vendor.p7 -in qtprimary.exe -out forged/nested.exe || true
           for k in code tls; do
             if [ $k = code ]; then eku=codeSigning; else eku=serverAuth,clientAuth; fi
