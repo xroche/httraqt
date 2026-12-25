@@ -300,26 +300,18 @@ jobs:
       - name: Check every signature, then install the package and start it
         shell: pwsh
         run: |
-          function Test-Signature($f) {
-            $sig = Get-AuthenticodeSignature $f
-            if ($sig.Status -ne "Valid" -or $sig.SignatureType -ne "Authenticode" -or -not $sig.TimeStamperCertificate) { throw "$f is $($sig.Status), $($sig.SignatureType), timestamped: $([bool]$sig.TimeStamperCertificate)" }
-            if ($sig.SignerCertificate.Thumbprint -eq $env:THUMBPRINT) { return $true }
-            $org = $sig.SignerCertificate.SubjectName.EnumerateRelativeDistinguishedNames() |
-              Where-Object { $_.GetSingleElementType().Value -eq "2.5.4.10" } | ForEach-Object { $_.GetSingleElementValue() } | Select-Object -First 1
-            if ($org -notin "The Qt Company Oy", "Microsoft Corporation") { throw "$f is signed by '$($sig.SignerCertificate.Subject)'" }
-            return $false
-          }
-          $setup = Get-Item "$env:RUNNER_TEMP\signed\HTTraQt-*-setup.exe"
-          if (-not (Test-Signature $setup.FullName)) { throw "the installer is not signed by $env:THUMBPRINT" }
+          $signed = "$env:RUNNER_TEMP\signed"
+          Expand-Archive (Get-Item "$signed\HTTraQt-*-windows-x64.zip").FullName "$env:RUNNER_TEMP\zip"
+          $setup = Get-Item "$signed\HTTraQt-*-setup.exe"
           $app = "$env:RUNNER_TEMP\installed"
           $p = Start-Process -FilePath $setup.FullName -ArgumentList "/VERYSILENT", "/SUPPRESSMSGBOXES", "/CURRENTUSER", "/DIR=$app" -Wait -PassThru
           if ($p.ExitCode -ne 0) { throw "the installer exited with $($p.ExitCode)" }
-          $pe = @(& distribution\windows\pe-files.ps1 $app)
-          foreach ($f in $pe) { Test-Signature $f.FullName | Out-Null }
-          foreach ($n in "unins000.exe", "httraqt.exe", "libhttrack.dll") {
-            if (-not (Test-Signature "$app\$n")) { throw "$n is not signed by $env:THUMBPRINT" }
+          $pe = @()
+          foreach ($d in $signed, "$env:RUNNER_TEMP\zip", $app) { $pe += & distribution\windows\pe-files.ps1 $d -Thumbprint $env:THUMBPRINT }
+          foreach ($f in $setup.FullName, "$app\unins000.exe", "$app\httraqt.exe", "$app\libhttrack.dll") {
+            if ((Get-AuthenticodeSignature $f).SignerCertificate.Thumbprint -ne $env:THUMBPRINT) { throw "$f is not signed by $env:THUMBPRINT" }
           }
-          Write-Output "$($pe.Count) installed PE files checked"
+          Write-Output "$($pe.Count) PE files checked"
           $p = Start-Process -FilePath "$app\httraqt.exe" -PassThru
           Start-Sleep -Seconds 10
           if ($p.HasExited) { throw "httraqt exited with $($p.ExitCode)" }
@@ -356,7 +348,7 @@ jobs:
           if bash tools/verify-signature.sh "$THUMBPRINT" unsigned/HTTraQt-*-setup.exe; then echo "the unsigned control passed"; exit 1; fi
           unzip -q signed/HTTraQt-*-windows-x64.zip -d zip
           bash tools/verify-signature.sh "$THUMBPRINT" signed/HTTraQt-*-setup.exe zip/HTTraQt/httraqt.exe zip/HTTraQt/libhttrack.dll
-          # Every PE file, whatever its name, must be ours or a vendor's we keep.
-          find zip -type f -print0 |
-            while IFS= read -r -d '' f; do if cmp -s -n 2 <(printf MZ) "$f"; then printf '%s\0' "$f"; fi; done |
-            xargs -0 bash tools/verify-signature.sh --vendors "$THUMBPRINT"
+          # Linux verifies the files pack-package signs, and windows-install checks every PE file, vendor ones included.
+          find zip -type f -print0 | while IFS= read -r -d '' f; do
+            if cmp -s -n 2 <(printf MZ) "$f" && ! bash tools/verify-signature.sh "$THUMBPRINT" "$f" >/dev/null 2>&1; then echo "left to windows-install: $f"; fi
+          done

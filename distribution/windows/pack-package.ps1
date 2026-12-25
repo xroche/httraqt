@@ -26,28 +26,17 @@ if ($Thumbprint) {
     $pe = @(& "$PSScriptRoot\pe-files.ps1" $stage)
     $signed = 0
     foreach ($f in $pe) {
-        $sig = Get-AuthenticodeSignature $f.FullName
-        if ($sig.Status -eq "NotSigned") {
-            for ($try = 1; ; $try++) {
-                & $signtool.FullName @signArgs $f.FullName
-                if ($LASTEXITCODE -eq 0) { break }
-                if ($try -ge 3) { throw "signtool failed on $($f.FullName)" }
-                Start-Sleep -Seconds 15
-            }
-            $signed++
-            continue
+        # Keep a vendor's signature, because signtool would replace it, and check it below.
+        if ((Get-AuthenticodeSignature $f.FullName).Status -ne "NotSigned") { continue }
+        for ($try = 1; ; $try++) {
+            & $signtool.FullName @signArgs $f.FullName
+            if ($LASTEXITCODE -eq 0) { break }
+            if ($try -ge 3) { throw "signtool failed on $($f.FullName)" }
+            Start-Sleep -Seconds 15
         }
-        # Keep a vendor's valid signature, because signtool would replace it.
-        $org = $null
-        if ($sig.Status -eq "Valid" -and $sig.SignatureType -eq "Authenticode" -and $sig.TimeStamperCertificate) {
-            $org = $sig.SignerCertificate.SubjectName.EnumerateRelativeDistinguishedNames() |
-                Where-Object { $_.GetSingleElementType().Value -eq "2.5.4.10" } | ForEach-Object { $_.GetSingleElementValue() } | Select-Object -First 1
-        }
-        if ($org -notin "The Qt Company Oy", "Microsoft Corporation") {
-            throw "$($f.FullName) has a $($sig.Status) signature by '$($sig.SignerCertificate?.Subject)', and only timestamped Qt or Microsoft signatures are kept"
-        }
-        Write-Output "kept $($f.Name): $($sig.SignerCertificate.Subject)"
+        $signed++
     }
+    & "$PSScriptRoot\pe-files.ps1" $stage -Thumbprint $Thumbprint | Out-Null
     Write-Output "pack-package.ps1: signed $signed of $($pe.Count) PE files"
 }
 
