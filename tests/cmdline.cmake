@@ -17,10 +17,11 @@ if(NOT out_--help MATCHES "--version" OR NOT out_--help MATCHES "\\[project\\]")
     message(FATAL_ERROR "--help must list the options and the project argument:\n${out_--help}")
 endif()
 
-# An unknown option is ignored, so the window opens and runs until the timeout.
+# An unknown option is ignored, so the window opens and runs until the quit hook closes it.
+set(ENV{HTTRAQT_QUIT_AFTER_MS} 2000)
 foreach(args "-bogus" "-hello" "x.whtt;-verbose")
-    execute_process(COMMAND "${APP}" ${args} RESULT_VARIABLE rc OUTPUT_VARIABLE out ERROR_VARIABLE err TIMEOUT 5)
-    if(NOT rc MATCHES "timeout")
-        message(FATAL_ERROR "'${args}' must start the window, got '${rc}':\n${out}${err}")
+    execute_process(COMMAND "${APP}" ${args} RESULT_VARIABLE rc OUTPUT_VARIABLE out ERROR_VARIABLE err TIMEOUT 60)
+    if(NOT rc STREQUAL "0")
+        message(FATAL_ERROR "'${args}' must run the window until the quit hook, got '${rc}':\n${out}${err}")
     endif()
 endforeach()

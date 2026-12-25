@@ -20,6 +20,7 @@
 
 #include <QApplication>
 #include <QCommandLineParser>
+#include <QTimer>
 #include <QtGui>
 #include "includes/httraqt.h"
 #include "includes/engineinfo.h"
@@ -56,6 +57,15 @@ int main(int argc, char *argv[])
     QCoreApplication::setAttribute(Qt::AA_ShareOpenGLContexts);
 #endif
     QApplication app(argc, argv);
+    // Test hook: quit after this delay, again and again, because a modal dialog's loop eats the first exit().
+    QTimer quitTimer;
+    const int quitAfterMs = qEnvironmentVariableIntValue("HTTRAQT_QUIT_AFTER_MS");
+
+    if (quitAfterMs > 0) {
+        QObject::connect(&quitTimer, &QTimer::timeout, [] { QCoreApplication::exit(0); });
+        quitTimer.start(quitAfterMs);
+    }
+
     app.setApplicationVersion(QString(HTTQTVERSION) + ", HTTrack engine " + engineVersionText(hts_version(), hts_is_available()));
     QCommandLineParser parser;
     setupCommandLine(parser);
