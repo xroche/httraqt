@@ -679,6 +679,19 @@ QString cOptions::cmdArgumentsOptions(int num)
 }
 
 
+QVariant cOptions::defaultOption(const QString &key)
+{
+    static const QMap<QString, QVariant> defaults = [] {
+        const QMap<QString, QVariant> current = prOptions;
+        cOptions().initOptions();
+        const QMap<QString, QVariant> fresh = prOptions;
+        prOptions = current;
+        return fresh;
+    }();
+    return defaults.value(key);
+}
+
+
 void cOptions::initOptions()
 {
     //     QMap<QString, OptStruct> m;

@@ -44,8 +44,6 @@
 
 // Controls with no tooltip yet. A tooltip PR removes its controls from here.
 static const QSet<QString> toolTipGaps = {
-    "AcceptDialog::QPushButton#1",
-    "AcceptDialog::QPushButton#2",
     "HTTraQt::dirView",
     "LinkDialog::QComboBox#1",
     "LinkDialog::QPushButton#1",
@@ -70,6 +68,9 @@ static const QSet<QString> toolTipGaps = {
 // Controls whose label says everything, so a tooltip would only repeat it.
 static const QSet<QString> labelSuffices = {
     "AboutDialog::pushButton",
+    "AcceptDialog::buttonCancel",
+    "AcceptDialog::buttonHelp",
+    "AcceptDialog::buttonOk",
     "BuildStringDialog::okButton",
     "BuildStringDialog::pushButton",
     "ConfirmTab::radioSave",
@@ -288,7 +289,7 @@ int main(int argc, char *argv[])
     const QList<QWidget *> windows = {
         app,
         new OptionsDialog(app),
-        new AcceptDialog(app, {}),
+        new AcceptDialog(app, {}, QUrl()),
         new BuildStringDialog(app),
         new AboutDialog(app),
         new InsertUrlDialog(app),

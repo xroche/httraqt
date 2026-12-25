@@ -433,6 +433,11 @@ void OptionsDialog::setToGUI()
 
                 if (((QComboBox*)(*ivec).wg)->findText("") == -1) {
                     num = (*ivec).value.toInt();
+
+                    if (num < 0 || num >= ((QComboBox*)(*ivec).wg)->count()) {
+                        num = defaultOption((*ivec).idString).toInt(); // as WinHTTrack does for a value with no row
+                    }
+
                     ((QComboBox*)(*ivec).wg)->setCurrentIndex(num);
                     break;
                 }
