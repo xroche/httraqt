@@ -23,8 +23,19 @@ QStringList helpRoots(const QString &appDir)
     return roots;
 }
 
+static QStringList langRootsOverride;
+
+void setLangRoots(const QStringList &roots)
+{
+    langRootsOverride = roots;
+}
+
 QStringList langRoots(const QString &appDir)
 {
+    if (!langRootsOverride.isEmpty()) {
+        return langRootsOverride;
+    }
+
     QStringList roots = QStringList() << appDir + PACKAGED_LANG;
 #ifdef HTTRAQT_ENGINE_LANGDIR
     roots << HTTRAQT_ENGINE_LANGDIR;

@@ -2,7 +2,7 @@
 Version=1.0
 Name=HTTraQt
 Comment=Web copier
-GenericName=HTTraQt
+GenericName=Website Copier
 TryExec=httraqt
 Exec=httraqt %f
 Terminal=false
@@ -10,4 +10,5 @@ Icon=httraqt
 Type=Application
 Categories=Network;Qt;
 MimeType=application/x-httrack-project;
+Keywords=website;mirror;offline;download;crawler;httrack;
 

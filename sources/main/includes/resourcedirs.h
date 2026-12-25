@@ -14,6 +14,9 @@ QStringList helpRoots(const QString &appDir);
 /// Returns the folders that may hold the engine's language catalogs, the packaged copy first.
 QStringList langRoots(const QString &appDir);
 
+/// Makes langRoots() return @p roots, for tests. An empty list restores the built-in folders.
+void setLangRoots(const QStringList &roots);
+
 /// Returns the URL of help @p page, a file name with an optional "#anchor".
 /// It is the first copy found in @p roots, or else the copy on www.httrack.com.
 QUrl helpUrl(const QStringList &roots, const QString &page);

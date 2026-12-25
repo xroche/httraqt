@@ -441,6 +441,7 @@ FOREACH(t
     endpage
     endtitle
     f1help
+    langfallback
     langswitch
     linkwizard
     mainwindow
@@ -484,6 +485,10 @@ TARGET_LINK_LIBRARIES(treepane_test Qt6::Test) # real key presses
 IF(WIN32)
     TARGET_LINK_LIBRARIES(winsock_test ws2_32) # the test checks Winsock is not started before the mirror
 ENDIF()
+ADD_TEST(NAME langfallback_empty COMMAND langfallback_test empty)
+SET(home ${CMAKE_CURRENT_BINARY_DIR}/langfallback_empty-home)
+SET_TESTS_PROPERTIES(langfallback_empty PROPERTIES TIMEOUT 120 ENVIRONMENT
+    "QT_QPA_PLATFORM=offscreen;HOME=${home};XDG_CONFIG_HOME=${home}/.config;CFFIXED_USER_HOME=${home}")
 ADD_TEST(NAME mainwindow_start COMMAND mainwindow_test start)
 SET(home ${CMAKE_CURRENT_BINARY_DIR}/mainwindow_start-home)
 # Scale 2, so the test sees whether the @2x banner loads.
@@ -582,6 +587,7 @@ SET(home ${CMAKE_CURRENT_BINARY_DIR}/cmdline-home)
 SET_TESTS_PROPERTIES(cmdline PROPERTIES ENVIRONMENT
     "QT_QPA_PLATFORM=offscreen;HOME=${home};XDG_CONFIG_HOME=${home}/.config;CFFIXED_USER_HOME=${home}")
 ADD_TEST(NAME asprintf_result COMMAND ${CMAKE_COMMAND} -DSRC=${CMAKE_CURRENT_SOURCE_DIR} -P ${CMAKE_CURRENT_SOURCE_DIR}/tests/asprintf_result.cmake)
+ADD_TEST(NAME selfhosted_routing COMMAND ${CMAKE_COMMAND} -DSRC=${CMAKE_CURRENT_SOURCE_DIR} -P ${CMAKE_CURRENT_SOURCE_DIR}/tests/selfhosted_routing.cmake)
 
 OPTION(HTTRAQT_SCREENSHOTS "Build httraqt-shots, which captures the documentation screenshots." OFF)
 IF(HTTRAQT_SCREENSHOTS)
