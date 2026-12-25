@@ -23,7 +23,6 @@
 #include "includes/buttonPanel.h"
 #include "includes/resourcedirs.h"
 
-
 buttonPanel::buttonPanel(QWidget *parent, Qt::WindowFlags fl)
     : QWidget(parent, fl)
 {

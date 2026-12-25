@@ -54,23 +54,25 @@ int main(int argc, char **argv)
     expect(boxes.isEmpty(), "Add URL takes a login with a dot");
     expect(tab->textEdit->toPlainText() == "http://john%2edoe:pw@www.example.com/\n", "Add URL puts the login before the host");
 
-
     // "http://" is a label beside the field, as in WinHTTrack.
     InsertUrlDialog *fresh = new InsertUrlDialog(app);
     expect(fresh->label1234->text().isEmpty() && fresh->labelScheme->text() == "http://", "the URL field starts empty");
     delete fresh;
 
-    const QList<QPair<QString, QString> > adds = {{"http://www.a.com/", "www.a.com/\n"}, {"https://b.com/", "https://b.com/\n"},
-        {"", ""}, {"  ", ""}};
+    const struct {
+        QString typed, expected;
+    } adds[] = {{"http://www.a.com/", "www.a.com/\n"}, {"https://b.com/", "https://b.com/\n"}, {"", ""}, {"http://", ""},
+        {"http://192.168.1.1:8080/", "192.168.1.1:8080/\n"}, {"http://[::1]:8080/", "[::1]:8080/\n"}};
+    // No login, so the address goes in as typed.
     login.clear();
 
-    for (const QPair<QString, QString> &a : adds) {
-        typed = a.first;
+    for (const auto &a : adds) {
+        typed = a.typed;
         tab->textEdit->clear();
         QMetaObject::invokeMethod(tab, "onAddURL");
 
-        if (tab->textEdit->toPlainText() != a.second) {
-            std::printf("FAIL: Add URL with \"%s\" gives \"%s\"\n", qPrintable(a.first), qPrintable(tab->textEdit->toPlainText()));
+        if (tab->textEdit->toPlainText() != a.expected) {
+            std::printf("FAIL: Add URL with \"%s\" gives \"%s\"\n", qPrintable(a.typed), qPrintable(tab->textEdit->toPlainText()));
             failures++;
         }
     }

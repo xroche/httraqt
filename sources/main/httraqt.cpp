@@ -986,7 +986,7 @@ void HTTraQt::processFinished(int exitCode, QProcess::ExitStatus exitStatus)
 
 void HTTraQt::createActions()
 {
-    // Fixed keys as in WinHTTrack, because a catalog may drop the "\tCtrl+N" part of the text.
+    // Set the keys here, because a catalog may omit "\tCtrl+N".
     newProjAct->setShortcut(QKeySequence(Qt::CTRL | Qt::Key_N));
     openProjAct->setShortcut(QKeySequence(Qt::CTRL | Qt::Key_O));
     newProjAct->setStatusTip(translate(_OPENGUI));
@@ -1328,10 +1328,10 @@ void HTTraQt::openRecent(QAction *act)
 
 void HTTraQt::browseSites()
 {
-    // As in WinHTTrack, show the index of all projects in the base path, or the folder itself when it has no index.
+    // WinHTTrack shows the base path's index, not the open project's.
     const QString base = currentTab == 1 ? static_cast<NewProjTab*>(widgets[1])->editBasePath->text() : currentWorkDir;
     const QString top = browseIndex(base);
-    urlOpener(QUrl::fromLocalFile(top.isEmpty() ? base : top));
+    openInBrowser(QUrl::fromLocalFile(top.isEmpty() ? base : top));
 }
 
 
@@ -1518,7 +1518,6 @@ void HTTraQt::viewTransfers()
 
 // this is only possible, if programm installed in home directory, like firefox
 // in other case only display information about update,
-// normal updates only from repository
 void HTTraQt::checkUpdates()
 {
     openInBrowser(updateUrl(currentLang));
@@ -2185,15 +2184,13 @@ void HTTraQt::aboutQt()
 void HTTraQt::linkBanner(QLabel *banner)
 {
     banner->setCursor(Qt::PointingHandCursor);
-    banner->setProperty("httrackBanner", true);
     banner->installEventFilter(this);
 }
 
 
 bool HTTraQt::eventFilter(QObject *watched, QEvent *event)
 {
-    if (event->type() == QEvent::MouseButtonRelease && watched->property("httrackBanner").toBool()
-            && static_cast<QMouseEvent *>(event)->button() == Qt::LeftButton) {
+    if (event->type() == QEvent::MouseButtonRelease && static_cast<QMouseEvent *>(event)->button() == Qt::LeftButton) {
         openInBrowser(QUrl(HTTRACK_STR));
         return true;
     }

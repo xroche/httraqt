@@ -61,7 +61,7 @@ void InsertUrlDialog::onOk()
     m_urlpass = label1232->text();
     m_urladr = label1234->text();
 
-    // "http://" is a label beside the field, so a typed copy is dropped as in WinHTTrack.
+    // The label already shows "http://", so drop a typed copy.
     if (m_urladr.startsWith("http://")) {
         m_urladr = m_urladr.mid(7);
     }
