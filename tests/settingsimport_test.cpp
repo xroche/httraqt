@@ -52,10 +52,17 @@ int main(int argc, char **argv)
     // This part uses plain files, so it never touches the registry.
     {
         QSettings from(tmp.filePath("from.ini"), QSettings::IniFormat);
-        QSettings to(tmp.filePath("to.ini"), QSettings::IniFormat);
+        QSettings to(tmp.filePath("empty.ini"), QSettings::IniFormat);
         check(!copySettings(from, to), "an empty old store is imported");
-
         from.setValue("WorkDir", "/old");
+        from.sync();
+        check(!copySettings(from, to), "an old version's settings are imported after the first run");
+        check(!to.contains("WorkDir"), "a key is imported after the first run");
+    }
+    {
+        QSettings from(tmp.filePath("from.ini"), QSettings::IniFormat);
+        QSettings to(tmp.filePath("to.ini"), QSettings::IniFormat);
+        to.setValue("NSWindow Frame main", "0 0 640 480"); // macOS writes its own keys into the same plist
         from.setValue("RecentProjects", recent);
         from.setValue("Group/Size", 42);
         from.sync();

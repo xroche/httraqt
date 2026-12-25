@@ -6,6 +6,7 @@
 #include <QtGlobal>
 
 static const char legacyOrganization[] = "KarboSoft";
+static const char legacyImportedKey[] = "LegacySettingsImported";
 
 QSettings userSettings()
 {
@@ -18,20 +19,18 @@ bool copySettings(QSettings &from, QSettings &to)
     from.setFallbacksEnabled(false);
     to.setFallbacksEnabled(false);
 
-    if (!to.allKeys().isEmpty()) {
+    // Not "is the store empty": on macOS the system writes its own keys there.
+    if (to.contains(legacyImportedKey)) {
         return false;
     }
 
     const QStringList keys = from.allKeys();
 
-    if (keys.isEmpty()) {
-        return false;
-    }
-
     for (const QString &key : keys) {
         to.setValue(key, from.value(key));
     }
 
+    to.setValue(legacyImportedKey, true);
     to.sync();
 
     if (to.status() != QSettings::NoError) {
@@ -39,7 +38,7 @@ bool copySettings(QSettings &from, QSettings &to)
         return false;
     }
 
-    return true;
+    return !keys.isEmpty();
 }
 
 // Opening a registry store creates its key, so look for the old one first.
