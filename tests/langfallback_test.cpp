@@ -15,6 +15,7 @@
 #include <QTimer>
 #include "httraqt.h"
 #include "resourcedirs.h"
+#include "usersettings.h"
 
 static int failures = 0;
 
@@ -54,7 +55,7 @@ static void runWindow(QApplication &qapp, const char *phase, const QString &save
 
     app->writeGUISettings();
 
-    if (QSettings(QSettings::UserScope, "KarboSoft", "HTTraQt").value("LANGUAGE").toString() != saved) {
+    if (userSettings().value("LANGUAGE").toString() != saved) {
         std::printf("FAIL: %s: the saved language is not '%s'\n", phase, qPrintable(saved));
         failures++;
     }
@@ -89,10 +90,10 @@ int main(int argc, char *argv[])
     const bool empty = argc > 1 && std::strcmp(argv[1], "empty") == 0;
 
     setLangRoots(QStringList() << (empty ? tmp.path() : tmp.filePath("missing")));
-    QSettings(QSettings::UserScope, "KarboSoft", "HTTraQt").setValue("LANGUAGE", "Deutsch");
+    userSettings().setValue("LANGUAGE", "Deutsch");
     runWindow(qapp, "saved Deutsch", "Deutsch");
 
-    QSettings(QSettings::UserScope, "KarboSoft", "HTTraQt").remove("LANGUAGE");
+    userSettings().remove("LANGUAGE");
     runWindow(qapp, "first start", "English");
 
     if (failures == 0) {
