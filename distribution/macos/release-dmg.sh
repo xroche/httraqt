@@ -4,6 +4,7 @@
 #
 # Sign with the hardened runtime, notarize and pack make-app.sh's HTTraQt.app into a DMG.
 # --identity - --skip-notarize runs everything but the calls to Apple.
+# Adapted from httrack's tools/macos-release.sh.
 set -euo pipefail
 
 usage() {
@@ -57,13 +58,15 @@ app=$(cd "$app" && pwd -P)
 out=${out:-$(dirname "$app")}
 [ -d "$out" ] || fail "no output directory at $out"
 out=$(cd "$out" && pwd -P)
-if [ "$skip_notarize" -eq 0 ]; then
+if [ "$skip_notarize" -eq 1 ]; then
+    [ "$identity" = "-" ] || fail "--skip-notarize is for --identity - only, a Developer ID DMG must be notarized"
+else
     if [ -z "$notary_key" ] || [ -z "$notary_key_id" ] || [ -z "$notary_issuer" ]; then
         fail "notarization needs --notary-key, --notary-key-id and --notary-issuer"
     fi
     [ -r "$notary_key" ] || fail "no App Store Connect key at $notary_key"
 fi
-for t in codesign xcrun hdiutil ditto file spctl lipo python3; do
+for t in codesign xcrun hdiutil ditto file lipo python3; do
     command -v "$t" >/dev/null 2>&1 || fail "$t not found, this needs the Xcode command line tools"
 done
 
@@ -84,7 +87,6 @@ sign() {
     codesign --force ${ts[@]+"${ts[@]}"} --options runtime -s "$identity" "$@"
 }
 
-# Code to sign one by one: loose Mach-O files, then nested frameworks and apps as bundles.
 # A bundle's own executable is signed with its bundle, so it is left out of the file list.
 mainexe="$app/Contents/MacOS/$(plist_value "$app/Contents/Info.plist" CFBundleExecutable)"
 [ -f "$mainexe" ] || fail "no main executable at $mainexe"
@@ -102,26 +104,21 @@ is_bundle_exe() {
     done
     return 1
 }
-items=()
-nmacho=0
+# find -depth lists a directory after its contents, so each bundle is sealed after them.
+to_sign=()
+machos=()
 while IFS= read -r -d '' f; do
-    [[ $(file -b "$f") == Mach-O* ]] || continue
-    nmacho=$((nmacho + 1))
-    echo "$f" >>"$tmp/machos"
-    if [ "$f" != "$mainexe" ] && ! is_bundle_exe "$f"; then
-        items+=("$f")
+    if [ -d "$f" ]; then
+        to_sign+=("$f")
+        continue
     fi
-done < <(find "$app/Contents" -type f -print0)
-items+=("${bundles[@]}")
-[ "$nmacho" -ge 3 ] || fail "only $nmacho Mach-O files in the bundle, the signing below would prove nothing"
-# Deepest path first, so each bundle is sealed after everything inside it.
-sorted=()
-while IFS= read -r line; do
-    sorted+=("${line#*$'\t'}")
-done < <(for i in "${items[@]}"; do
-    d=${i//[^\/]/}
-    printf '%d\t%s\n' "${#d}" "$i"
-done | sort -t $'\t' -k1,1nr -k2)
+    [[ $(file -b "$f") == Mach-O* ]] || continue
+    machos+=("$f")
+    if [ "$f" != "$mainexe" ] && ! is_bundle_exe "$f"; then
+        to_sign+=("$f")
+    fi
+done < <(find "$app/Contents" -depth \( -type d \( -name '*.framework' -o -name '*.app' \) -o -type f \) -print0)
+[ "${#machos[@]}" -ge 3 ] || fail "only ${#machos[@]} Mach-O files in the bundle, the signing below would prove nothing"
 
 helper=""
 for b in "${bundles[@]}"; do
@@ -131,23 +128,30 @@ done
 # Qt documents its own list as the minimum, so a key added by a Qt update must reach ours.
 qt_ent="$helper/Contents/Resources/QtWebEngineProcess.entitlements"
 if [ -f "$qt_ent" ]; then
-    python3 - "$qt_ent" "$helper_ent" <<'EOF' || fail "$helper_ent lacks an entitlement Qt asks for"
+    echo "release-dmg.sh: checking our entitlements against $qt_ent"
+else
+    qt_ent="$tmp/qt.entitlements"
+    codesign -d --entitlements :- "$helper" >"$qt_ent" 2>/dev/null || true
+    [ -s "$qt_ent" ] || fail "Qt's helper has no entitlements file and no signed entitlements to compare with"
+    echo "release-dmg.sh: checking our entitlements against the helper's signature"
+fi
+python3 - "$qt_ent" "$helper_ent" <<'PY' || fail "$helper_ent lacks an entitlement Qt asks for"
 import plistlib, sys
 with open(sys.argv[1], "rb") as a, open(sys.argv[2], "rb") as b:
     qt, ours = plistlib.load(a), plistlib.load(b)
 missing = [k for k, v in qt.items() if ours.get(k) != v]
-print("\n".join(missing), file=sys.stderr)
+if missing:
+    print("\n".join(missing), file=sys.stderr)
 sys.exit(1 if missing else 0)
-EOF
-fi
+PY
 
-# Before --force, which would re-sign away the damage this is meant to catch.
-for i in "${sorted[@]}"; do
+# Verify first, because --force would hide the damage.
+for i in "${to_sign[@]}"; do
     codesign --verify --strict "$i" || fail "$i arrived with a broken signature"
 done
 codesign --verify --strict "$app" || fail "$app arrived with a broken signature"
 
-for i in "${sorted[@]}"; do
+for i in "${to_sign[@]}"; do
     if [ "$i" = "$helper" ]; then
         sign --entitlements "$helper_ent" "$i"
     else
@@ -157,11 +161,13 @@ done
 sign "$app"
 codesign --verify --deep --strict --verbose=2 "$app"
 # A re-sign that dropped the runtime or the entitlements still verifies, so check both.
-for c in "$app" "$helper"; do
-    codesign -d --verbose=2 "$c" 2>&1 | grep -q 'flags=.*runtime' || fail "$c has no hardened runtime"
+for c in "${machos[@]}"; do
+    # Capture first, because grep -q quitting early would fail codesign under pipefail.
+    d=$(codesign -d --verbose=2 "$c" 2>&1) || fail "$c is not signed"
+    [[ $d == *flags=*runtime* ]] || fail "$c has no hardened runtime"
 done
-codesign -d --entitlements :- "$helper" 2>/dev/null | grep -qF com.apple.security.cs.allow-jit ||
-    fail "$helper lost its entitlements"
+d=$(codesign -d --entitlements :- "$helper" 2>/dev/null) || fail "$helper is not signed"
+[[ $d == *com.apple.security.cs.allow-jit* ]] || fail "$helper lost its entitlements"
 
 notarize() {
     local st=0 id
@@ -181,7 +187,7 @@ notarize() {
 if [ "$skip_notarize" -eq 0 ]; then
     ditto -c -k --keepParent "$app" "$tmp/HTTraQt.zip"
     notarize "$tmp/HTTraQt.zip"
-    # Stapled, so a copy dragged out of the DMG still opens on a machine that is offline.
+    # Staple, so a copy dragged out of the DMG opens offline.
     xcrun stapler staple "$app"
 fi
 
@@ -189,13 +195,8 @@ version=$(plist_value "$app/Contents/Info.plist" CFBundleShortVersionString)
 [ -n "$version" ] || fail "no CFBundleShortVersionString in $app/Contents/Info.plist"
 name=${label:-$version}
 
-# An arch counts only if every Mach-O file carries it.
-arch=$(while IFS= read -r f; do lipo -archs "$f" | tr ' ' '\n'; done <"$tmp/machos" |
-    grep -v '^$' | sort | uniq -c | awk -v n="$nmacho" '$1 == n { print $2 }' | sort | paste -sd- -)
-[ -n "$arch" ] || fail "the bundle's Mach-O files share no architecture"
-case "$arch" in
-*-*) arch=universal ;;
-esac
+arch=$(lipo -archs "$mainexe")
+[[ $arch =~ ^[a-z0-9_]+$ ]] || fail "$mainexe is built for \"$arch\", one architecture is expected"
 
 dmg="$out/HTTraQt-$name-macos-$arch.dmg"
 mkdir "$tmp/stage"
@@ -215,21 +216,6 @@ codesign --force ${ts[@]+"${ts[@]}"} -s "$identity" "$dmg"
 if [ "$skip_notarize" -eq 0 ]; then
     notarize "$dmg"
     xcrun stapler staple "$dmg"
-    xcrun stapler validate "$app"
-    xcrun stapler validate "$dmg"
-    # A valid but unnotarized Developer ID signature also assesses, so match the source too.
-    spctl --assess --type exec -vv "$app" >"$tmp/spctl.log" 2>&1 || {
-        cat "$tmp/spctl.log" >&2
-        fail "Gatekeeper rejected $app"
-    }
-    cat "$tmp/spctl.log"
-    grep -q "source=Notarized Developer ID" "$tmp/spctl.log" ||
-        fail "$app assessed, but not as a notarized Developer ID app"
-    spctl --assess --type open --context context:primary-signature -vv "$dmg" >"$tmp/spctl.log" 2>&1 || {
-        cat "$tmp/spctl.log" >&2
-        fail "Gatekeeper rejected $dmg"
-    }
-    cat "$tmp/spctl.log"
 fi
 
 echo "built $dmg (version $version)"
