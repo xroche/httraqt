@@ -6,12 +6,10 @@
 
 #include <httrack-library.h>
 
-/// Asks the engine to stop the mirror on @p opt for one Stop press, and sets @p softRequested.
-/// The first press lets running transfers finish, and the second cuts them.
-/// @return true from the second press on.
-bool requestStop(httrackp *opt, int &softRequested);
+/// Ends the mirror on @p opt at once, keeps its resume data, and sets @p softRequested.
+void requestStop(httrackp *opt, int &softRequested);
 
-/// Is a mirror running on @p opt with no Stop pressed yet? A second press would cut its transfers.
+/// Is a mirror running on @p opt with no Stop pressed yet?
 bool mirrorStoppable(const httrackp *opt, bool ended, bool stopAsked);
 
 /// Handles Skip on row @p row: on the scanning row (@p scanningShown at the last refresh), cancels the parse or link test.

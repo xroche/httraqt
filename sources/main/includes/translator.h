@@ -151,7 +151,6 @@ enum TR_CONSTS {
     _LCACHE,
     _TESTINGLINKS,
     _PAUSED,
-    _STOPNOW,
     _SCANNING,
     _WAITTIME,
     _TRDATA,

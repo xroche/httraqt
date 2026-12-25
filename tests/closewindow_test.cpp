@@ -2,7 +2,7 @@
 // Copyright (C) 2026 Xavier Roche
 
 // The test closes the window during a mirror whose one file never ends. No must leave the mirror
-// running, Yes must stop it and wait, the next close must cut the transfer, and the lock must exist.
+// running, and Yes must end it at once, quit, and keep the cache so that the mirror can resume.
 // With "escape", Escape asks to stop, and the window must stay open on the final page.
 // With "tray", the tray menu's Exit does the same as Escape.
 
@@ -31,13 +31,12 @@ namespace
 {
 enum Page { Start, NewProject, Options, Confirm, Progress, Final }; // order of HTTraQt::widgets
 enum Step {
-    ClickStart, NameProject, SetUrl, ConfirmStart, CloseWhileStalled, AnswerNo, CloseAfterNo, AnswerYes, CloseAgain, AnswerAgain, Done
+    ClickStart, NameProject, SetUrl, ConfirmStart, CloseWhileStalled, AnswerNo, CloseAfterNo, AnswerYes, Ended
 };
 
 HTTraQt *app;
 bool escape = false; // Escape or tray Exit, which stop only the mirror
 bool tray = false;
-bool stopNamed = false;
 bool finalKept = false; // the final page survived an Escape
 bool slowServed = false;
 int step = ClickStart;
@@ -229,39 +228,12 @@ void tick(const QString &url, const QString &base)
 
         break;
 
-    case CloseAgain:
-        // The stop text blinks, and must name the Stop button.
-        stopNamed = stopNamed
-                    || app->widgets[Progress]->findChild<QLabel *>("inforun")->text().contains("[" + cTranslator::translate(_STOP) + "]");
-
-        // The stalled transfer keeps the mirror running, so the app must still be here.
-        if (sinceStep.elapsed() >= 2000 && stopNamed) {
-            if (app->currentTab != Progress || app->soft_term_requested == 0) {
-                fail("Yes did not press Stop and wait for the mirror");
-            }
-
-            closeOrEscape();
-            next();
-        }
-
-        break;
-
-    case AnswerAgain:
-        if (!escape) {
-            next();
-        } else if (QMessageBox *q = question()) {
-            q->button(QMessageBox::Yes)->click();
-            next();
-        }
-
-        break;
-
     default:
-        if (!escape && question() != nullptr) {
-            fail("the second close asked again instead of cutting the transfers");
+        if (question() != nullptr || sinceStep.elapsed() > 15000) {
+            fail("one press did not end the mirror");
         }
 
-        // Escape stops only the mirror, so the test ends the app itself.
+        // A close quits, but Escape stops only the mirror, so the test ends the app itself.
         if (escape && app->currentTab == Final && escapeIgnored()) {
             finalKept = true;
             qApp->exit(0);
@@ -309,17 +281,16 @@ int main(int argc, char **argv)
 
     qapp.exec();
 
-    const int lastStep = escape ? Done : AnswerAgain; // a close quits before the Escape-only step
-
-    if (step < lastStep || (escape && !finalKept)) {
+    if (step < Ended || (escape && !finalKept)) {
         fail("the app quit too early");
     }
 
-    const QString lock = project + "/hts-cache/interrupted.lock";
-
-    if (!QFile::exists(lock)) {
-        std::printf("FAIL: no %s\n", qPrintable(lock));
-        return 1;
+    // The lock preselects a continue, and ref holds the partial file it resumes.
+    for (const char *kept : {"/hts-cache/interrupted.lock", "/hts-cache/ref"}) {
+        if (!QFile::exists(project + kept)) {
+            std::printf("FAIL: no %s%s\n", qPrintable(project), kept);
+            return 1;
+        }
     }
 
     std::printf("closewindow: all checks passed\n");

@@ -142,7 +142,6 @@ QString cTranslator::engText[] = {
     "Loading cache in progress..",
     "Parsing HTML file (testing links)..",
     "Paused (select [File]/[Pause transfer] to continue)",
-    "Finishing pending transfers - Select [Cancel] to stop now!",
     "scanning",
     "Waiting for scheduled time..",
     "Transferring data..",
