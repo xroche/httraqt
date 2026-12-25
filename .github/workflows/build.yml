@@ -677,8 +677,9 @@ jobs:
       - name: Check that debian/copyright matches COPYRIGHT
         run: |
           set -euo pipefail
+          cp debian/copyright "$RUNNER_TEMP/copyright.committed"
           bash tools/gen-debian-copyright.sh
-          if ! git diff --exit-code debian/copyright; then
+          if ! diff -u "$RUNNER_TEMP/copyright.committed" debian/copyright; then
             echo "::error::debian/copyright is stale: run tools/gen-debian-copyright.sh and commit"
             exit 1
           fi
