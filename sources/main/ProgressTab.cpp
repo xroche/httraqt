@@ -96,7 +96,6 @@ ProgressTab::ProgressTab(QWidget *parent, Qt::WindowFlags fl)
 
         QProgressBar* pb = new QProgressBar();
         pb->setRange(0, 1000);
-        progressSheet->setRowHeight(i, 20);
         progressSheet->setCellWidget(i, 1, pb);
 
         progressSheet->setCellWidget(i, 2, new QLabel());
@@ -110,6 +109,7 @@ ProgressTab::ProgressTab(QWidget *parent, Qt::WindowFlags fl)
         cancelButtons << nb;
 
         progressSheet->setCellWidget( i, 3, nb);// for cancelButtons
+        progressSheet->setRowHeight(i, qMax(20, nb->sizeHint().height() + 1)); // the grid line takes one pixel
         //         progressSheet->cellWidget(i, 3)->setHidden(true);
 
         connect(nb, SIGNAL(pressed()), this, SLOT(cancelDwnload()));
@@ -129,7 +129,7 @@ void ProgressTab::resizeEvent(QResizeEvent *event)
     progressSheet->setColumnWidth(0, tableWidth * 0.12);
     progressSheet->setColumnWidth(1, tableWidth * 0.50);
     progressSheet->setColumnWidth(2, tableWidth * 0.12); // for size
-    progressSheet->setColumnWidth(3, tableWidth * 0.10); // for "cancel" button
+    progressSheet->setColumnWidth(3, qMax(int(tableWidth * 0.10), cancelButtons.first()->sizeHint().width() + 1)); // for "cancel" button
 }
 
 
