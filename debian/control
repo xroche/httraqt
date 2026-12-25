@@ -1,0 +1,33 @@
+Source: httraqt
+Standards-Version: 4.7.4
+Maintainer: Anton Gladky <gladk@debian.org>
+Uploaders: Xavier Roche <xavier@debian.org>
+Section: web
+Build-Depends:
+ cmake,
+ dbus-daemon <!nocheck>,
+ debhelper-compat (= 14),
+ libhttrack-dev (>> 3.52.0-1),
+ pkgconf,
+ qt6-base-dev,
+ qt6-webengine-dev [amd64 arm64 armhf i386],
+ httrack-lang <!nocheck>,
+Vcs-Browser: https://salsa.debian.org/debian/httraqt
+Vcs-Git: https://salsa.debian.org/debian/httraqt.git
+Homepage: https://github.com/xroche/httraqt
+
+Package: httraqt
+Architecture: any
+Depends:
+ httrack-lang | webhttrack-common (<< 3.52.0-2~),
+ ${misc:Depends},
+ ${shlibs:Depends},
+Recommends:
+ httrack-doc,
+Description: graphical user interface for the HTTrack website copier
+ HTTraQt copies websites to your computer, so you can browse them offline.
+ It is a Qt front end to the HTTrack library, with a step-by-step wizard
+ like WinHTTrack.
+ .
+ On architectures with Qt WebEngine, you can also log in to a site in a
+ built-in browser before the copy starts.

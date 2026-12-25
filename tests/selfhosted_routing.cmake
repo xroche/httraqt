@@ -1,0 +1,24 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2026 Xavier Roche
+
+# Every job runs on a GitHub-hosted label, except the one line below, which may send xroche's own runs elsewhere.
+set(routed [==[runs-on: ${{ matrix.login-browser == 'OFF' && vars.SELFHOSTED_ON == '1' && github.actor == 'xroche' && github.triggering_actor == 'xroche' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch' || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == 'xroche/httraqt' && github.event.pull_request.user.login == 'xroche')) && 'selfhosted-linux' || 'ubuntu-24.04' }}]==])
+
+file(GLOB workflows "${SRC}/.github/workflows/*.yml" "${SRC}/.github/workflows/*.yaml")
+set(count 0)
+foreach(wf ${workflows})
+    file(STRINGS "${wf}" lines REGEX "runs-on")
+    foreach(line IN LISTS lines)
+        string(STRIP "${line}" line)
+        if(line STREQUAL routed)
+            math(EXPR count "${count} + 1")
+        elseif(NOT line MATCHES "^runs-on: (ubuntu|macos|windows)-[0-9.]+$")
+            message(FATAL_ERROR "a job may leave GitHub's runners only through the owner-only line, in ${wf}:\n${line}")
+        endif()
+    endforeach()
+endforeach()
+
+# Exactly one job may route there, so a lost or copied line is noticed too.
+if(NOT count EQUAL 1)
+    message(FATAL_ERROR "expected the owner-only line once, found it ${count} times")
+endif()

@@ -12,15 +12,103 @@ Copyright: 2012-2023 Eduard Kalinowski <eduard_kalinowski@yahoo.de>
            2026 Xavier Roche <roche@httrack.com>
 License: GPL-3.0-only
 Comment:
- Eduard Kalinowski's files are under GPL version 3 only. The files the fork
- added carry an SPDX header and are under GPL-3.0-or-later, which allows
- their use in this GPL-3.0-only program.
+ Eduard Kalinowski's files are under GPL version 3 only. The program as a
+ whole is GPL-3.0-only.
+
+Files: .flake8
+       .github/dependabot.yml
+       .github/workflows/*
+       CONTRIBUTING.md
+       desktop/httraqt-mime.xml
+       distribution/macos/*
+       distribution/third-party-notices.py
+       distribution/windows/httraqt.iss
+       distribution/windows/httraqt.rc
+       distribution/windows/make-package.ps1
+       sources/main/acceptrows.cpp
+       sources/main/addurls.cpp
+       sources/main/attention.cpp
+       sources/main/browserlogin.cpp
+       sources/main/catalogs.cpp
+       sources/main/cookiesjar.cpp
+       sources/main/droppedurls.cpp
+       sources/main/engine*.cpp
+       sources/main/fitscreen.cpp
+       sources/main/keepawake_*.cpp
+       sources/main/LinkDialog.cpp
+       sources/main/liveedit.cpp
+       sources/main/LogDialog.cpp
+       sources/main/loginbundle.cpp
+       sources/main/mirrorend.cpp
+       sources/main/progresstext.cpp
+       sources/main/projectfiles.cpp
+       sources/main/proxyfield.cpp
+       sources/main/qtcatalog.cpp
+       sources/main/relogin.cpp
+       sources/main/resourcedirs.cpp
+       sources/main/scanrules.cpp
+       sources/main/stoprequest.cpp
+       sources/main/systemproxy.cpp
+       sources/main/TransferDialog.cpp
+       sources/main/transferrow.cpp
+       sources/main/urllogin.cpp
+       sources/main/includes/acceptrows.h
+       sources/main/includes/addurls.h
+       sources/main/includes/attention.h
+       sources/main/includes/browserlogin.h
+       sources/main/includes/catalogs.h
+       sources/main/includes/cmdquote.h
+       sources/main/includes/cookiesjar.h
+       sources/main/includes/droppedurls.h
+       sources/main/includes/engine*.h
+       sources/main/includes/fitscreen.h
+       sources/main/includes/keepawake.h
+       sources/main/includes/LinkDialog.h
+       sources/main/includes/liveedit.h
+       sources/main/includes/LogDialog.h
+       sources/main/includes/loginbundle.h
+       sources/main/includes/mirrorend.h
+       sources/main/includes/progresstext.h
+       sources/main/includes/projectfiles.h
+       sources/main/includes/proxyfield.h
+       sources/main/includes/qtcatalog.h
+       sources/main/includes/relogin.h
+       sources/main/includes/resourcedirs.h
+       sources/main/includes/scanrules.h
+       sources/main/includes/stoprequest.h
+       sources/main/includes/systemproxy.h
+       sources/main/includes/TransferDialog.h
+       sources/main/includes/transferrow.h
+       sources/main/includes/urllogin.h
+       sources/options/AcceptDialog.cpp
+       sources/options/limitfield.cpp
+       sources/options/includes/AcceptDialog.h
+       sources/options/includes/limitfield.h
+       sources/options/includes/onewordfield.h
+       sources/options/includes/textlines.h
+       tests/*.cmake
+       tests/*.cpp
+       tests/*.h
+       tools/mkdeb.sh
+       tools/screenshots/*.cpp
+       tools/screenshots/*.py
+Copyright: 2026 Xavier Roche <roche@httrack.com>
+License: GPL-3.0-or-later
+Comment: Files the fork added, each with an SPDX header.
 
 Files: templates/*
        distribution/windows/httraqt.ico
 Copyright: 1998-2026 Xavier Roche and other contributors
 License: GPL-3.0-or-later
 Comment: Copied from httrack and WinHTTrack.
+
+Files: sources/icons/httrack-*.png
+Copyright: 2026 Xavier Roche
+License: GPL-3.0-or-later
+Comment:
+ The HTTrack icon and banner, the same as in httrack and WinHTTrack. The
+ lettering is outlined from the Jost* font (SIL OFL 1.1), and no font file
+ is included.
 
 Files: templates/Makefile.in
 Copyright: 1994-2003 Free Software Foundation, Inc.
@@ -33,6 +121,18 @@ License: FSFULLRWD
  but WITHOUT ANY WARRANTY, to the extent permitted by law; without
  even the implied warranty of MERCHANTABILITY or FITNESS FOR A
  PARTICULAR PURPOSE.
+
+Files: man/httraqt.1
+Copyright: 2013 Anton Gladky <gladk@debian.org>
+           2026 Xavier Roche <roche@httrack.com>
+License: GPL-3.0-only
+
+Files: desktop/httraqt.metainfo.xml
+Copyright: 2026 Xavier Roche <roche@httrack.com>
+License: FSFAP
+ Copying and distribution of this file, with or without modification, are
+ permitted in any medium without royalty provided the copyright notice and
+ this notice are preserved. This file is offered as-is, without any warranty.
 
 Files: distribution/licenses/*
 Copyright: the authors of each license

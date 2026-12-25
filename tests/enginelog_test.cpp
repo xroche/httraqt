@@ -45,6 +45,26 @@ static void testCap()
     expect(batch.lines.isEmpty() && batch.failed.isEmpty(), "a second take() returned the same entries again");
 }
 
+static void testSummary()
+{
+    EngineLog log;
+
+    for (int i = 0; i < EngineLog::failedShown + 2; i++) {
+        log.addFailedLink("example.com", ("/" + std::to_string(i)).c_str(), "Not Found");
+    }
+
+    (void) log.take();
+    EngineLog::FailedSummary summary = log.failedSummary();
+    expect(summary.count == EngineLog::failedShown + 2, "take() changed the count of failed links");
+    expect(summary.first.size() == EngineLog::failedShown && summary.first.first().url == "example.com/0"
+           && summary.first.last().url == "example.com/4" && summary.first.first().reason == "Not Found",
+           "the summary does not keep the first five failed links");
+
+    log.resetFailedSummary();
+    summary = log.failedSummary();
+    expect(summary.count == 0 && summary.first.isEmpty(), "a reset kept the failed links of the last mirror");
+}
+
 static void testFormat()
 {
     const struct {
@@ -155,6 +175,7 @@ static void testStopCut()
 int main()
 {
     testCap();
+    testSummary();
     testFormat();
     testThreads();
     hts_init();
