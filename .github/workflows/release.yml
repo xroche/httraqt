@@ -194,3 +194,131 @@ jobs:
       - name: Delete the signing keychain
         if: always()
         run: security delete-keychain "$RUNNER_TEMP/signing.keychain-db" || true
+
+  # Signs the binaries build.yml tested, then rebuilds the installer so Inno signs it and its uninstaller.
+  windows-sign:
+    name: Windows x64 installer, signed
+    needs: [engine, build]
+    if: ${{ (github.event_name == 'push' && github.ref_type == 'tag') || (github.event_name == 'workflow_dispatch' && inputs.sign) }}
+    runs-on: windows-2022
+    timeout-minutes: 45
+    environment: signing
+    # One SimplySign session per account is assumed, and httrack-windows signs with the same account.
+    concurrency:
+      group: certum-signing
+      queue: max
+    env:
+      # The certificate is public, and httrack-windows signs with the same one.
+      THUMBPRINT: AEEE0C1672811FEBB33099FB433FC0D70E5B89C2
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+
+      - uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c  # v8.0.1
+        with:
+          name: HTTraQt-windows-x64
+          path: ${{ runner.temp }}/dl
+
+      # The zip holds the staged folder that pack-package.ps1 packs.
+      - name: Unpack the tested build
+        shell: pwsh
+        env:
+          REF_TYPE: ${{ github.ref_type }}
+          REF_NAME: ${{ github.ref_name }}
+          ENGINE_SHA: ${{ needs.engine.outputs.ref }}
+        run: |
+          $zip = Get-Item "$env:RUNNER_TEMP\dl\HTTraQt-*-windows-x64.zip"
+          Expand-Archive $zip.FullName "$env:RUNNER_TEMP\bld"
+          if (-not (Test-Path "$env:RUNNER_TEMP\bld\HTTraQt\httraqt.exe")) { throw "the zip holds no HTTraQt\httraqt.exe" }
+          $version = $zip.Name -replace '^HTTraQt-(.*)-windows-x64\.zip$', '$1'
+          if ($env:REF_TYPE -eq "tag") {
+            $label = $env:REF_NAME -replace '^v', ''
+            if ($label -ne $version -and -not $label.StartsWith("$version-")) { throw "tag $env:REF_NAME does not match the version $version" }
+          }
+          "Signed against httrack commit ``$env:ENGINE_SHA``." >> $env:GITHUB_STEP_SUMMARY
+
+      - name: Locate signtool
+        shell: pwsh
+        run: |
+          $st = Get-ChildItem "${env:ProgramFiles(x86)}\Windows Kits\10\bin" -Recurse -Filter signtool.exe |
+                  Where-Object FullName -like '*\x64\*' | Sort-Object FullName -Descending | Select-Object -First 1
+          if (-not $st) { throw "no signtool.exe in the Windows SDK" }
+          # In PATH because Inno's SignTool runs it by name.
+          Add-Content -Path $env:GITHUB_PATH -Value $st.DirectoryName
+
+      - name: Install SimplySign Desktop
+        uses: ./.github/actions/simplysign-install
+
+      # Opens a two-hour window in which signtool can use the cloud key.
+      - name: Sign in to SimplySign
+        shell: pwsh
+        env:
+          CERTUM_EMAIL: ${{ secrets.CERTUM_EMAIL }}
+          CERTUM_OTP_URI: ${{ secrets.CERTUM_OTP_URI }}
+        run: ./tools/simplysign-login.ps1 -Exe "$env:SSD_EXE" -Thumbprint $env:THUMBPRINT
+
+      - name: Sign the binaries and pack the signed installer
+        shell: pwsh
+        run: '& distribution\windows\pack-package.ps1 -Build "$env:RUNNER_TEMP\bld" -Thumbprint $env:THUMBPRINT'
+
+      # Uploaded before the tests, so a failed test still leaves the signed bytes to inspect.
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        with:
+          name: HTTraQt-windows-x64-signed
+          path: |
+            ${{ runner.temp }}/bld/HTTraQt-*-windows-x64.zip
+            ${{ runner.temp }}/bld/HTTraQt-*-windows-x64-setup.exe
+          if-no-files-found: error
+
+      - name: Install the signed package and start it
+        shell: pwsh
+        run: |
+          $setup = Get-Item "$env:RUNNER_TEMP\bld\HTTraQt-*-setup.exe"
+          $app = "$env:RUNNER_TEMP\installed"
+          $p = Start-Process -FilePath $setup.FullName -ArgumentList "/VERYSILENT", "/SUPPRESSMSGBOXES", "/CURRENTUSER", "/DIR=$app" -Wait -PassThru
+          if ($p.ExitCode -ne 0) { throw "the installer exited with $($p.ExitCode)" }
+          foreach ($f in $setup.FullName, "$app\unins000.exe", "$app\httraqt.exe", "$app\libhttrack.dll") {
+            $sig = Get-AuthenticodeSignature $f
+            if ($sig.Status -ne "Valid" -or $sig.SignerCertificate.Thumbprint -ne $env:THUMBPRINT) { throw "$f is $($sig.Status), signed by '$($sig.SignerCertificate.Thumbprint)'" }
+          }
+          $p = Start-Process -FilePath "$app\httraqt.exe" -PassThru
+          Start-Sleep -Seconds 10
+          if ($p.HasExited) { throw "httraqt exited with $($p.ExitCode)" }
+          $dll = $p.Modules | Where-Object { $_.ModuleName -eq "libhttrack.dll" } | Select-Object -First 1
+          Stop-Process -Id $p.Id
+          if (-not $dll -or -not $dll.FileName.StartsWith("$app\", [StringComparison]::OrdinalIgnoreCase)) { throw "libhttrack.dll came from '$($dll.FileName)'" }
+
+  # Off the machine that signed, with the unsigned build as a control.
+  windows-verify:
+    name: Windows signatures, checked on Linux
+    needs: windows-sign
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    env:
+      THUMBPRINT: AEEE0C1672811FEBB33099FB433FC0D70E5B89C2
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+
+      - uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c  # v8.0.1
+        with:
+          name: HTTraQt-windows-x64-signed
+          path: signed
+
+      - uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c  # v8.0.1
+        with:
+          name: HTTraQt-windows-x64
+          path: unsigned
+
+      - name: Check the signatures
+        run: |
+          set -euo pipefail
+          sudo apt-get install -y -q osslsigncode unzip
+          if bash tools/verify-signature.sh "$THUMBPRINT" unsigned/HTTraQt-*-setup.exe; then echo "the unsigned control passed"; exit 1; fi
+          bash tools/verify-signature.sh "$THUMBPRINT" signed/HTTraQt-*-setup.exe
+          unzip -q signed/HTTraQt-*-windows-x64.zip -d zip
+          bash tools/verify-signature.sh "$THUMBPRINT" zip/HTTraQt/httraqt.exe zip/HTTraQt/libhttrack.dll
+          # Vendor-signed files keep their own signature, so this only checks that none ships unsigned.
+          find zip -type f \( -iname '*.exe' -o -iname '*.dll' \) -print0 |
+            while IFS= read -r -d '' f; do
+              rm -f sig.der
+              osslsigncode extract-signature -in "$f" -out sig.der >/dev/null 2>&1 || { echo "unsigned: $f"; exit 1; }
+            done
