@@ -210,6 +210,15 @@ static void testClear(cOptions &o)
     expect(ini.contains("MaxAll=\n"), "cleared MaxAll", "not saved as empty");
     load(o, ini);
     expectNoArg(o, "cleared MaxAll", "-M");
+
+    // WinHTTrack loads a key saved empty as empty, not as the default.
+    cOptions::prOptions["WildCardFilters"] = QString();
+    cOptions::prOptions["BuildString"] = QString();
+    load(o, save(o));
+    expect(cOptions::prOptions["WildCardFilters"].toString().isEmpty(), "cleared WildCardFilters",
+           cOptions::prOptions["WildCardFilters"].toString());
+    expect(cOptions::prOptions["BuildString"].toString().isEmpty(), "cleared BuildString",
+           cOptions::prOptions["BuildString"].toString());
 }
 
 // 0.1 MB is 104857.6 bytes, which must round up rather than truncate.
@@ -393,11 +402,11 @@ static void testKeys(cOptions &o)
 
     // Other front ends must read 0 and an unset socket count as HTTraQt runs them.
     o.initOptions();
-    cOptions::prOptions["Retry"] = 0;
+    cOptions::prOptions["TimeOut"] = 0;
     cOptions::prOptions["MaxRate"] = 0.0;
     cOptions::prOptions["Sockets"] = -1;
     const QByteArray unset = save(o);
-    expect(unset.contains("\nRetry=\n") && unset.contains("\nMaxRate=\n") && unset.contains("\nSockets=\n"),
+    expect(unset.contains("\nTimeOut=\n") && unset.contains("\nMaxRate=\n") && unset.contains("\nSockets=\n"),
            "unset values", unset);
 
     // Values survive the file, not only the codec.
@@ -435,17 +444,19 @@ static void testKeys(cOptions &o)
     expectInt(o, "Dos", 1);
     expectInt(o, "ISO9660", 1);
 
-    // HTTraQt 1.4 ran these four keys as the engine's defaults, whatever it showed.
-    const char *const old = "BuildTopIndex=1\nCheckType=0\nUseHTTPProxyForFTP=0\nWordIndex=1\nNoQueryStrings=1\n";
+    // HTTraQt 1.4 ran these keys as the engine's defaults, whatever it showed.
+    const char *const old = "BuildTopIndex=1\nCheckType=0\nUseHTTPProxyForFTP=0\nWordIndex=1\nNoQueryStrings=1\nRetry=0\n";
     load(o, old);
     expectInt(o, "CheckType", 1);
     expectInt(o, "UseHTTPProxyForFTP", 1);
     expectInt(o, "WordIndex", 0);
     expectInt(o, "NoQueryStrings", 0);
+    expectInt(o, "Retry", -1);
     load(o, QByteArray(old) + "CheckType=2\n");
     expectInt(o, "CheckType", 2);
     load(o, QByteArray(old).mid(strlen("BuildTopIndex=1\n")));
     expectInt(o, "WordIndex", 1); // not an HTTraQt file
+    expectInt(o, "Retry", 0);
     load(o, "ProxyPort=abc\n");
     expectInt(o, "Port", -1);
     load(o, "MaxConn=0.5\n");
@@ -820,6 +831,32 @@ static void testGluedNumbers(cOptions &o)
 }
 
 
+// WinHTTrack runs Retry=0 with no retries, and an empty Retry with the engine default.
+static void testRetryZero(cOptions &o)
+{
+    load(o, "Retry=0\n");
+    expectInt(o, "Retry", 0);
+    expect(save(o).contains("\nRetry=0\n"), "Retry=0 saved", save(o));
+    const QString zero = engineArgs(o, 0).join('|');
+    expect(zero.contains(QRegularExpression("\\|-[^-|]*R0")), "Retry=0 gives -R0", zero);
+    expect(o.liveOptionArgs().contains("-R0"), "Retry=0 live", o.liveOptionArgs().join(' '));
+    httrackp *opt = liveOpt(o);
+    expect(opt->retry == 0, "Retry=0 applied", liveFields(opt));
+    hts_free_opt(opt);
+
+    load(o, "Retry=\n");
+    expectInt(o, "Retry", -1);
+    expect(save(o).contains("\nRetry=\n"), "empty Retry saved", save(o));
+    const QString unset = engineArgs(o, 0).join('|');
+    expect(!unset.contains(QRegularExpression("\\|-[^-|]*R")), "empty Retry gives no -R", unset);
+    httrackp *def = hts_create_opt();
+    opt = liveOpt(o);
+    expect(opt->retry == def->retry, "empty Retry live default", liveFields(opt));
+    hts_free_opt(opt);
+    hts_free_opt(def);
+}
+
+
 // The engine builds the options, and HTTraQt adds the action, the URLs and the paths.
 static void testEngineArgs(cOptions &o)
 {
@@ -831,7 +868,6 @@ static void testEngineArgs(cOptions &o)
     cOptions::prOptions["BuildString"] = QString("%h/%n.%t");
     cOptions::prOptions["Proxy"] = QString("proxy.example");
     cOptions::prOptions["Port"] = 3128;
-    cOptions::prOptions["Retry"] = 0;
     cOptions::prOptions["WildCardFilters"] = QString("+*.zip -V touch\n-*.exe");
     cOptions::prOptions["Footer"] = QString("50% \"off\"");
 
@@ -841,7 +877,6 @@ static void testEngineArgs(cOptions &o)
     expect(all.contains("|-N|%h/%n.%t|") && all.contains("|-P|proxy.example:3128|") && all.contains("|-%F|50% \"off\"|")
            && all.contains("|--cache=2|"), "engine options", all);
     expect(all.contains("|+*.zip|-*.exe|") && !all.contains("touch") && !all.contains("-V"), "filters", all);
-    expect(!all.contains("-R"), "Retry=0 leaves the engine default", all);
     cOptions::prOptions["WildCardFilters"] = QString(QString(QChar(0xFEFF)) + "-V touch");
     a = engineArgs(o, 0);
     expect(a.contains(QChar(0xFEFF) + QString("-V")) && !a.contains("-V"), "U+FEFF stays in a filter word", a.join('|'));
@@ -917,6 +952,31 @@ static void testEngineArgs(cOptions &o)
            && a.contains("+*.webp") && a.contains("+*.woff2") && a.contains("+*.webm"), "new-project defaults", a.join('|'));
     cOptions::prOptions["Footer"] = QString(HTS_NOPARAM);
     expect(engineArgs(o, 0).join('|').contains("|-%F||"), "no footer", engineArgs(o, 0).join('|'));
+}
+
+// Does a WinHTTrack project keep the agent it holds in UserID?
+static void testUserAgent(cOptions &o)
+{
+    load(o, "UserID=MyAgent/1.0\n");
+    QString a = engineArgs(o, 0).join('|');
+    expect(a.contains("|-F|MyAgent/1.0|"), "WinHTTrack agent sent", a);
+    expect(cOptions::prOptions["BrowserID"].toString() == "MyAgent/1.0", "WinHTTrack agent shown",
+           cOptions::prOptions["BrowserID"].toString());
+    QByteArray ini = save(o);
+    expect(ini.contains("UserID=MyAgent/1.0\n"), "WinHTTrack agent saved", ini);
+
+    load(o, "BrowserName=Mozilla\nBrowserID=Mozilla/4.5 (%%s)\nosID=Win98\nUserID=Mozilla/4.5 (Win98)\n");
+    a = engineArgs(o, 0).join('|');
+    expect(a.contains("|-F|Mozilla/4.5 (Win98)|"), "HTTraQt agent sent", a);
+    expect(cOptions::prOptions["BrowserID"].toString() == "Mozilla/4.5 (%s)" && cOptions::prOptions["osID"].toString() == "Win98",
+           "HTTraQt agent kept", cOptions::prOptions["BrowserID"].toString());
+    ini = save(o);
+    expect(ini.contains("BrowserID=Mozilla/4.5 (%%s)\n") && ini.contains("UserID=Mozilla/4.5 (Win98)\n"), "HTTraQt agent saved", ini);
+
+    load(o, "BrowserID=Foo/%%s\nosID=X\n");
+    a = engineArgs(o, 0).join('|');
+    expect(a.contains("|-F|Foo/X|"), "agent without UserID kept", a);
+    o.initOptions();
 }
 
 static void testGetProfile(cOptions &o)
@@ -999,8 +1059,10 @@ int main()
     testCodec();
     testKeys(o);
     testEngineArgs(o);
+    testRetryZero(o);
     testGluedNumbers(o);
     testDefaults(o);
+    testUserAgent(o);
 
     return failures != 0;
 }

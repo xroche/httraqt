@@ -47,13 +47,23 @@ class FinalTab: public QWidget, public Ui::FinalTab, public cTranslator
         }
 
     protected:
-        void resizeEvent(QResizeEvent *event);
+        void resizeEvent(QResizeEvent *event) override;
+        void showEvent(QShowEvent *event) override;
+        void hideEvent(QHideEvent *event) override;
 
     private slots:
         void onBrowseLocalWebsite();
         void onViewLog();
+        void onBlink();
 
     private:
+        /// Names the log button after the mirror's errors, and blinks it while the page shows them.
+        void updateLogButton();
+        /// Shows or hides the log button's text, keeping its size and shortcut.
+        void showLogText(bool shown);
+        QTimer *logBlink;
+        bool logTextShown = true;
+        QSize logMinSize; ///< the minimum size the form gives the log button
         /// Did the mirror shown on this page log any error?
         bool hadErrors() const;
         HTTraQt* parent;
