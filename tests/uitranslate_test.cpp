@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Xavier Roche
 
-// With French loaded, or the catalog named on the command line, no window may still show a .ui text in English.
+// In French, or in the language named on the command line, no window may still show a .ui text in English.
 // To fix a failure, set the text through translate(), or list it in waitsForKey.
 
 #include <cstdio>
@@ -24,7 +24,6 @@
 #include <QTableWidget>
 #include <QTabWidget>
 #include <QTemporaryDir>
-#include <QTextEdit>
 #include <QTreeWidget>
 #include <QXmlStreamReader>
 #include "httraqt.h"
@@ -41,10 +40,8 @@
 // English .ui texts with no catalog key yet, so they stay English in every language.
 static const QMap<QString, QString> waitsForKey = {
     {"Failed links", "the progress page's tab, no catalog text"},
-    {"Info", "the new project page's box, the catalog only has \"Information\""},
     {"Project Options", "the options window's title, no catalog text"},
     {"Reason", "a column of the failed links tab, no catalog text"},
-    {"Save as Default", "the options window's button, the catalog only has \"Save default options\""},
     {"URL", "a column of the failed links tab, the catalog only has \"URL:\""},
 };
 
@@ -92,8 +89,8 @@ struct Shown {
     QString text;
 };
 
-// Lists the texts @p o shows, each with the key Owner::objectName.property.
-static QList<Shown> textsOf(QObject *o, const QString &owner)
+// Lists the texts @p o shows, each with the key Owner::objectName.property, and with @p hidden those of a code-made action in no menu, such as the tray's.
+static QList<Shown> textsOf(QObject *o, const QString &owner, bool hidden)
 {
     const QString k = owner + "::" + (o->objectName().isEmpty() ? QString(o->metaObject()->className()) : o->objectName()) + ".";
     QList<Shown> out;
@@ -114,8 +111,6 @@ static QList<Shown> textsOf(QObject *o, const QString &owner)
         out << Shown{k + "title", g->title()};
     } else if (QLineEdit *e = qobject_cast<QLineEdit *>(o)) {
         out << Shown{k + "placeholderText", e->placeholderText()};
-    } else if (QTextEdit *e = qobject_cast<QTextEdit *>(o)) {
-        out << Shown{k + "placeholderText", e->placeholderText()} << Shown{k + "html", e->toPlainText()};
     } else if (QPlainTextEdit *e = qobject_cast<QPlainTextEdit *>(o)) {
         out << Shown{k + "placeholderText", e->placeholderText()};
     } else if (QComboBox *c = qobject_cast<QComboBox *>(o)) {
@@ -142,55 +137,110 @@ static QList<Shown> textsOf(QObject *o, const QString &owner)
         }
     } else if (QMenu *m = qobject_cast<QMenu *>(o)) {
         out << Shown{k + "title", m->title()};
-    } else if (QAction *a = qobject_cast<QAction *>(o); a != nullptr && !a->associatedObjects().isEmpty()) { // in no menu, never shown
+    } else if (QAction *a = qobject_cast<QAction *>(o); a != nullptr && (!a->associatedObjects().isEmpty() || (hidden && a->objectName().isEmpty()))) {
         out << Shown{k + "text", a->text()} << Shown{k + "toolTip", a->toolTip()} << Shown{k + "statusTip", a->statusTip()};
     }
 
     return out;
 }
 
-// Returns the page or dialog around @p o, the nearest HTTraQt class.
-static QString ownerOf(QObject *o)
+// Lists the texts of @p top and its children, or with @p ownOnly those of @p top's own window.
+static QList<Shown> textsUnder(QObject *top, bool ownOnly, bool hidden)
 {
-    if (o->isWidgetType() && static_cast<QWidget *>(o)->isWindow()) {
-        return o->metaObject()->className();
-    }
-
-    for (QObject *p = o->parent(); p != nullptr; p = p->parent()) {
-        if (p->metaObject()->className()[0] != 'Q') {
-            return p->metaObject()->className();
-        }
-    }
-
-    return o->metaObject()->className();
-}
-
-// Checks the texts of @p top and its children, adds the .ui texts it meets to @p seen, and returns one line per failure.
-static QStringList checkWindow(QObject *top, const QMap<QString, QString> &ui, const QHash<QString, QString> &pairs,
-                               QSet<QString> &seen)
-{
-    QStringList failures;
+    QList<Shown> out;
     QList<QObject *> all = top->findChildren<QObject *>();
     all.prepend(top);
 
     for (QObject *o : all) {
-        for (const Shown &s : textsOf(o, ownerOf(o))) {
-            if (!ui.contains(s.text) || !hasWords(s.text)) {
-                continue;
-            }
+        QObject *p = o;
 
-            QString bare = s.text;
-            bare.remove('&');
+        while (ownOnly && p != top && !(p->isWidgetType() && static_cast<QWidget *>(p)->isWindow())) {
+            p = p->parent();
+        }
 
-            if (pairs.value(s.text) == s.text || pairs.value(bare) == bare) {
-                continue; // the same word in this language
-            }
+        if (p == top || !ownOnly) {
+            out << textsOf(o, top->metaObject()->className(), hidden);
+        }
+    }
 
-            seen << s.text;
+    return out;
+}
 
-            if (!waitsForKey.contains(s.text)) {
-                failures << s.key + " is English: \"" + s.text + "\" (" + ui.value(s.text) + ")";
-            }
+// After a switch from catalog @p before to @p after, returns one line per text of @p top's window left in English or the old language.
+static QStringList checkSwitch(HTTraQt *top, const QHash<QString, QString> &before, const QHash<QString, QString> &after)
+{
+    QSet<QString> oldTexts;
+    QSet<QString> newTexts;
+
+    for (const LangCatalog &c : std::as_const(top->catalogs)) {
+        newTexts << c.name; // the language menu
+    }
+
+    for (auto it = before.begin(); it != before.end(); ++it) {
+        if (after.value(it.key()) != it.key()) {
+            oldTexts << it.key() << it.key().section('\t', 0, 0);
+        }
+
+        if (it.value() != it.key()) {
+            oldTexts << it.value() << it.value().section('\t', 0, 0);
+        }
+    }
+
+    for (auto it = after.begin(); it != after.end(); ++it) {
+        newTexts << it.value() << it.value().section('\t', 0, 0);
+    }
+
+    QStringList failures;
+
+    for (const Shown &s : textsUnder(top, true, true)) {
+        if (hasWords(s.text) && oldTexts.contains(s.text) && !newTexts.contains(s.text)) {
+            failures << s.key + " is still \"" + s.text + "\" after the switch";
+        }
+    }
+
+    return failures;
+}
+
+// Switches @p app to @p language through its language menu, and returns the catalog loaded.
+static QHash<QString, QString> switchTo(HTTraQt *app, const QString &language)
+{
+    for (QAction *a : app->findChildren<QAction *>()) {
+        if (a->actionGroup() != nullptr && a->data().toString() == language) {
+            a->trigger();
+        }
+    }
+
+    for (const LangCatalog &c : std::as_const(app->catalogs)) {
+        if (c.fileBase == language) {
+            return readEnginePairs(c.engineFile);
+        }
+    }
+
+    return {};
+}
+
+// Checks the texts of @p top and its children (see textsUnder), adds the .ui texts it shows in English to @p stillEnglish, and returns one line per failure.
+static QStringList checkWindow(QObject *top, const QMap<QString, QString> &ui, const QHash<QString, QString> &catalog,
+                               QSet<QString> &stillEnglish, bool ownOnly = false)
+{
+    QStringList failures;
+
+    for (const Shown &s : textsUnder(top, ownOnly, false)) {
+        if (!ui.contains(s.text) || !hasWords(s.text)) {
+            continue;
+        }
+
+        QString bare = s.text;
+        bare.remove('&');
+
+        if (catalog.value(s.text) == s.text || catalog.value(bare) == bare) {
+            continue; // the same word in this language
+        }
+
+        stillEnglish << s.text;
+
+        if (!waitsForKey.contains(s.text)) {
+            failures << s.key + " is English: \"" + s.text + "\" (" + ui.value(s.text) + ")";
         }
     }
 
@@ -220,11 +270,11 @@ int main(int argc, char *argv[])
         return 1;
     }
 
-    QHash<QString, QString> pairs;
+    QHash<QString, QString> catalog;
 
     for (const LangCatalog &c : std::as_const(app->catalogs)) {
         if (c.fileBase == language) {
-            pairs = readEnginePairs(c.engineFile);
+            catalog = readEnginePairs(c.engineFile);
         }
     }
 
@@ -234,7 +284,7 @@ int main(int argc, char *argv[])
     QLabel other("Another text");
     QLabel english("Find this text");
 
-    if (!checkWindow(&other, probeUi, pairs, probeSeen).isEmpty() || checkWindow(&english, probeUi, pairs, probeSeen).size() != 1) {
+    if (!checkWindow(&other, probeUi, catalog, probeSeen).isEmpty() || checkWindow(&english, probeUi, catalog, probeSeen).size() != 1) {
         std::printf("FAIL: self-test: the checker misses an English text, or flags a text not in the .ui files\n");
         return 1;
     }
@@ -250,17 +300,34 @@ int main(int argc, char *argv[])
         new LogDialog(dir.path(), false, app),
         new TransferDialog([]() { return QVector<t_StatsBuffer>(); }, QString(), app),
     };
-    QSet<QString> seen;
+    QSet<QString> stillEnglish;
     QStringList failures;
 
     for (QWidget *w : windows) {
-        failures << checkWindow(w, ui, pairs, seen);
+        failures << checkWindow(w, ui, catalog, stillEnglish);
+    }
+
+    // A text set once, rather than on each language switch, stays in the first language.
+    const QString startLang = app->currentLang;
+    const QString otherLang = startLang == "Deutsch" ? "Francais" : "Deutsch";
+    const QHash<QString, QString> otherCatalog = switchTo(app, otherLang);
+    QSet<QString> unused;
+
+    if (app->currentLang != otherLang || otherCatalog.isEmpty()) {
+        failures << "the language menu did not switch to " + otherLang;
+    }
+
+    failures << checkWindow(app, ui, otherCatalog, unused, true) << checkSwitch(app, catalog, otherCatalog);
+    switchTo(app, startLang); // the language is saved, and the next test starts in it
+
+    if (app->currentLang != startLang) {
+        failures << "the language menu did not switch back to " + startLang;
     }
 
     failures.removeDuplicates();
 
     for (auto it = waitsForKey.begin(); it != waitsForKey.end(); ++it) {
-        if (!seen.contains(it.key())) {
+        if (!stillEnglish.contains(it.key())) {
             failures << "waitsForKey lists \"" + it.key() + "\", but no window shows it in English";
         }
     }
