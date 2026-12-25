@@ -34,8 +34,8 @@ static void checkTargets(const QString &htmlDir)
 
         const QString html = QString::fromUtf8(page.readAll());
 
-        // guide.js reads "#win/opt-links" as the Windows variant of id "opt-links", and "#win" as the variant alone.
-        if (file == "guide.html" && anchor.section('/', 0, 0) == "win") {
+        // guide.js reads "#qt/opt-links" as the HTTraQt view of id "opt-links", and "#qt" as the view alone.
+        if (file == "guide.html" && anchor.section('/', 0, 0) == QString(helpGuidePage).section('#', 1)) {
             anchor = anchor.section('/', 1);
         }
 
@@ -119,8 +119,8 @@ int main(int argc, char **argv)
     expect(browseIndex(work + "/") == work + "/index.html", "a base path ending with a slash");
 
     const QUrl step = guideUrl(dirs, "step-done");
-    expect(QFileInfo(step.toLocalFile()) == QFileInfo(second + "/guide.html") && step.fragment() == "win/step-done",
-           "a guide section opens in its Windows variant");
+    expect(QFileInfo(step.toLocalFile()) == QFileInfo(second + "/guide.html") && step.fragment() == "qt/step-done",
+           "a guide section opens in its HTTraQt view");
     const char *const steps[] = {"step-start", "step-project", "step-address", "step-ready", "step-run", "step-done"};
     for (int page = 0; page < 6; ++page) {
         expect(wizardHelpTopic(page) == steps[page], steps[page]);
