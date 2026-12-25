@@ -226,7 +226,7 @@ class HTTraQt: public QMainWindow, public Ui::MainWindow, public cTranslator, pu
         void viewErrorLog();
 
     protected:
-        void closeEvent(QCloseEvent *event);
+        void closeEvent(QCloseEvent *event) override;
         //         void changeEvent(QEvent* re);
 
     private slots:
@@ -317,7 +317,7 @@ class HTTraQt: public QMainWindow, public Ui::MainWindow, public cTranslator, pu
         QString change(char* chaine, char c);
         bool checkInstanceRuns();
 
-        void contextMenuEvent(QContextMenuEvent *);
+        void contextMenuEvent(QContextMenuEvent *) override;
 
     public:
         QPixmap *mainpix;
