@@ -13,8 +13,9 @@ httraqt (2.0.0~dev-1) UNRELEASED; urgency=medium
   * Build-Depend on qt6-webengine-dev on amd64 and arm64, for the browser
     login.
   * Build-Depend on dbus-daemon <!nocheck>, for the keepawake tests.
-  * Depend on webhttrack-common, whose language catalogs the GUI now reads,
-    and Recommend httrack-doc for the help pages.
+  * Depend on httrack-lang, or on an older webhttrack-common that still
+    ships it, for the language catalogs the GUI now reads.
+  * Recommend httrack-doc for the help pages.
   * Drop qt6-multimedia-dev and libssl-dev from Build-Depends, unused.
   * Run the test suite with QT_QPA_PLATFORM=offscreen.
   * Rewrite the long description.

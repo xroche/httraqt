@@ -588,9 +588,12 @@ jobs:
           cd "$RUNNER_TEMP/httrack"
           DEB_BUILD_OPTIONS="nocheck noautodbgsym parallel=$(nproc)" \
             bash tools/mkdeb.sh --unsigned --no-release-artifacts --outdir "$RUNNER_TEMP/httrack-debs"
+          # Older httrack ships the language catalogs in webhttrack-common.
+          lang=httrack-lang
+          compgen -G "$RUNNER_TEMP/httrack-debs/httrack-lang_*.deb" > /dev/null || lang=webhttrack-common
           # sid has the same version number, so apt could pick its own copy instead.
-          dpkg -i "$RUNNER_TEMP"/httrack-debs/libhttrack*.deb "$RUNNER_TEMP"/httrack-debs/webhttrack-common_*.deb
-          apt-mark hold libhttrack3 libhttrack-dev webhttrack-common
+          dpkg -i "$RUNNER_TEMP"/httrack-debs/libhttrack*.deb "$RUNNER_TEMP"/httrack-debs/"$lang"_*.deb
+          apt-mark hold libhttrack3 libhttrack-dev "$lang"
 
       - name: Validate the desktop and AppStream files
         run: |
