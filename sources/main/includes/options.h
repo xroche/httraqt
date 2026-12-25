@@ -59,6 +59,8 @@ class cOptions
 {
     public:
         void initOptions(void);
+        /// Returns the value initOptions() gives @p key, or an invalid QVariant for an unknown key.
+        static QVariant defaultOption(const QString &key);
         void loadOptions(QSettings *s);
         void saveOptions(QSettings *s, bool gl);
 

@@ -9,6 +9,7 @@
 #include <QComboBox>
 #include <QDesktopServices>
 #include <QDialog>
+#include <QDialogButtonBox>
 #include <QDir>
 #include <QDropEvent>
 #include <QGroupBox>
@@ -31,6 +32,7 @@
 #include <QUrl>
 #include <QValidator>
 #include "httraqt.h"
+#include "usersettings.h"
 #include "OptionsDialog.h"
 #include "BuildStringDialog.h"
 #include "NewProjTab.h"
@@ -141,7 +143,7 @@ static void openFromPath(HTTraQt *app)
     app->rememberProject();
     const QString whtt = QDir::cleanPath(base.path() + "/site.whtt");
     expect(QFileInfo::exists(whtt), ".whtt beside the project folder", whtt);
-    const QStringList recent = QSettings(QSettings::UserScope, "KarboSoft", "HTTraQt").value("RecentProjects").toStringList();
+    const QStringList recent = userSettings().value("RecentProjects").toStringList();
     expect(!recent.isEmpty() && recent.first() == whtt, "first recent project", recent.join(" "));
 }
 
@@ -908,7 +910,7 @@ static void sizeAndPauseFields(HTTraQt *app)
     }
 
     // "Save as default" refuses it too, and saves nothing.
-    QSettings saved(QSettings::UserScope, "KarboSoft", "HTTraQt");
+    QSettings saved = userSettings();
     QMap<QString, QVariant> before;
 
     for (const QString &k : saved.allKeys()) {
@@ -1107,6 +1109,86 @@ static void helpTopicPerTab()
     expect(optionsHelpTopic(OPTION_SITES).isEmpty(), "no guide section past the last tab");
 }
 
+// Does every list combo show and save the key's default when the saved row does not exist, as WinHTTrack does?
+static void listOutOfRange(HTTraQt *app)
+{
+    app->initOptions();
+    const QMap<QString, QVariant> defaults = cOptions::prOptions;
+    QStringList keys;
+    {
+        OptionsDialog probe(app);
+
+        for (const trWidgets &t : probe._tabTextInfos) {
+            // setToGUI() sets an Int combo with no empty row by its row index.
+            if (t.wtype == COMBOBOX && ((QComboBox *)t.wg)->findText("") == -1 && t.value.typeId() == QMetaType::Int) {
+                keys << t.idString;
+            }
+        }
+    }
+    expect(keys.contains("Build") && keys.contains("ProxyType") && keys.contains("PrimaryScan"), "list combos found", keys.join(" "));
+
+    for (int bad : {999, -5}) {
+        app->initOptions();
+
+        for (const QString &k : keys) {
+            cOptions::prOptions[k] = bad;
+        }
+
+        cOptions::prOptions["BuildString"] = "%n.%t";
+        OptionsDialog d(app);
+        QStringList wrong;
+
+        if (cOptions::prOptions["BuildString"] != "%n.%t") {
+            wrong << "BuildString=" + cOptions::prOptions["BuildString"].toString();
+        }
+
+        for (const trWidgets &t : d._tabTextInfos) {
+            if (keys.contains(t.idString) && ((QComboBox *)t.wg)->currentIndex() != defaults[t.idString].toInt()) {
+                wrong << t.idString;
+            }
+        }
+
+        d.getFromGUI();
+
+        for (const QString &k : keys) {
+            if (cOptions::prOptions[k] != defaults[k]) {
+                wrong << k + "=" + cOptions::prOptions[k].toString();
+            }
+        }
+
+        expect(wrong.isEmpty(), QString("saved row %1 falls back to the default").arg(bad), wrong.join(" "));
+    }
+}
+
+// Does the Accept headers dialog's Help button open the guide at its section?
+static void acceptHelp(HTTraQt *app)
+{
+    QTemporaryDir base;
+    expect(writeText(base.path() + "/guide.html") && writeText(base.path() + "/index.html"), "guide", base.path());
+    const QStringList savedDirs = app->helpDirs;
+    app->helpDirs = QStringList{base.path()};
+    app->initOptions();
+    OptionsDialog d(app);
+    QTextBrowser desktop;
+    QDesktopServices::setUrlHandler("file", &desktop, "setSource");
+    QTimer::singleShot(0, [] {
+        if (QDialog *box = qobject_cast<QDialog *>(QApplication::activeModalWidget())) {
+            QDialogButtonBox *buttons = box->findChild<QDialogButtonBox *>();
+
+            if (buttons && buttons->button(QDialogButtonBox::Help)) {
+                buttons->button(QDialogButtonBox::Help)->click();
+            }
+
+            box->reject();
+        }
+    });
+    d.findChild<QPushButton *>("buttonAcceptHeaders")->click();
+    QDesktopServices::unsetUrlHandler("file");
+    app->helpDirs = savedDirs;
+    expect(desktop.source().fileName() == "guide.html" && desktop.source().fragment() == "win/opt-accept-headers",
+           "Help opens the Accept headers section", desktop.source().toString());
+}
+
 int main(int argc, char *argv[])
 {
     QStandardPaths::setTestModeEnabled(true); // a run outside ctest must not touch the real settings
@@ -1294,6 +1376,8 @@ int main(int argc, char *argv[])
     userStructureDroppedRows(app);
     livePages(app);
     helpTopicPerTab();
+    listOutOfRange(app);
+    acceptHelp(app);
 
     // Never delete app: its destructor asks "really quit?" in a modal box.
     std::printf("%s\n", failures == 0 ? "PASS" : "FAILED");

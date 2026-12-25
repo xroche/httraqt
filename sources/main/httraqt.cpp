@@ -58,6 +58,7 @@
 #include "version.h"
 #include "includes/attention.h"
 #include "includes/wini.h"
+#include "includes/usersettings.h"
 
 #include "ui_mainForm.h"
 
@@ -388,34 +389,31 @@ void HTTraQt::rewriteRelogin(const ReloginRequest &request, const LoginBundle &l
     }
 
     const int generation = reloginGeneration;
-    reloginTimer = new QTimer(this);
-    connect(reloginTimer, &QTimer::timeout, this, [this, bundle, before, generation]() {
+    reloginTimer = waitForReload(this, before, [this, generation](unsigned int *done, QString *why) {
+        char text[256] = "";
+        const bool loaded = generation == reloginGeneration && hts_reload_status(global_opt, done, text, sizeof(text));
+        *why = QString::fromUtf8(text);
+        return loaded;
+    }, [this, bundle, generation](ReloadEnd end, const QString &why) {
         if (generation != reloginGeneration) {
             return;
         }
 
-        unsigned int done = 0;
-        char why[256] = "";
-        const bool loaded = hts_reload_status(global_opt, &done, why, sizeof(why));
-
-        if (done == before) {
-            return;
-        }
-
-        reloginTimer->stop();
-        reloginTimer->deleteLater();
         reloginTimer = NULL;
 
-        if (loaded) {
+        if (end == ReloadEnd::Loaded) {
             hts_log_print(global_opt, LOG_NOTICE, "New login for bundle %s loaded. The crawl resumes.", bundle.constData());
-        } else {
+        } else if (end == ReloadEnd::Failed) {
             hts_log_print(global_opt, LOG_WARNING, "New login for bundle %s did not load (%s). The crawl resumes anyway.",
-                          bundle.constData(), why);
+                          bundle.constData(), why.toUtf8().constData());
+        } else {
+            hts_log_print(global_opt, LOG_WARNING,
+                          "New login for bundle %s not applied after %d seconds. The crawl resumes anyway.",
+                          bundle.constData(), reloginReloadWaitMs / 1000);
         }
 
         nextRelogin();
     });
-    reloginTimer->start(100);
 }
 #endif
 
@@ -1030,7 +1028,7 @@ void HTTraQt::createActions()
     connect(resetOptToDefAct, SIGNAL(triggered()), this, SLOT(resetToDefault()));
 
     connect(endNoticeAct, &QAction::toggled, this, [](bool on) {
-        QSettings(QSettings::UserScope, "KarboSoft", "HTTraQt").setValue("EndNotice", on);
+        userSettings().setValue("EndNotice", on);
     });
 
     loadOptAct->setStatusTip(translate(_LOADOPT));
@@ -1356,7 +1354,7 @@ void HTTraQt::rememberProject()
         return;
     }
 
-    QSettings s(QSettings::UserScope, "KarboSoft", "HTTraQt");
+    QSettings s = userSettings();
     s.setValue("RecentProjects", addRecentProject(s.value("RecentProjects").toStringList(), QDir::cleanPath(project.whtt()), 4));
     rebuildRecentMenu();
 }
@@ -1364,7 +1362,7 @@ void HTTraQt::rememberProject()
 
 void HTTraQt::rebuildRecentMenu()
 {
-    QSettings s(QSettings::UserScope, "KarboSoft", "HTTraQt");
+    QSettings s = userSettings();
     QStringList recent;
 
     for (const QString &whtt : s.value("RecentProjects").toStringList()) {
@@ -1456,7 +1454,7 @@ void HTTraQt::resetToDefault()
     if (ans == QMessageBox::Yes) {
         initOptions();
         // As in WinHTTrack, the reset becomes the saved defaults, but the base folder and language stay.
-        QSettings s(QSettings::UserScope, "KarboSoft", "HTTraQt");
+        QSettings s = userSettings();
         saveOptions(&s, true);
     }
 }
@@ -1655,7 +1653,7 @@ void HTTraQt::getOptions()
 
 void HTTraQt::writeGUISettings(void)
 {
-    QSettings s(QSettings::UserScope, "KarboSoft", "HTTraQt");
+    QSettings s = userSettings();
     s.setValue("geometry", saveGeometry());
     s.setValue("WorkDir", currentWorkDir);
     s.setValue("LANGUAGE", currentLang);
@@ -1678,7 +1676,7 @@ void HTTraQt::writeGUISettings(void)
 bool HTTraQt::writeSettings(bool global)
 {
     if (global) {
-        QSettings s(QSettings::UserScope, "KarboSoft", "HTTraQt");
+        QSettings s = userSettings();
         s.setValue("WorkDir", currentWorkDir);
         s.setValue("LANGUAGE", currentLang);
         saveOptions(&s, true);
@@ -1695,12 +1693,15 @@ bool HTTraQt::writeSettings(bool global)
 
 void HTTraQt::readGUISettings()
 {
-    QSettings s(QSettings::UserScope, "KarboSoft", "HTTraQt");
 #if !defined(Q_OS_WIN) && !defined(Q_OS_DARWIN)
     // It may hold the proxy password. Windows keeps it in the registry, and macOS makes it owner-only.
-    QDir().mkpath(QFileInfo(s.fileName()).absolutePath());
-    prepareSettingsFile(s.fileName());
+    const QString conf = userSettings().fileName();
+    QDir().mkpath(QFileInfo(conf).absolutePath());
+    prepareSettingsFile(conf);
 #endif
+    // The import may copy the proxy password, so it runs once the file is owner-only.
+    importLegacySettings();
+    QSettings s = userSettings();
     bool restored = false;
 
     if (s.contains("geometry")) {
@@ -1748,7 +1749,7 @@ void HTTraQt::readSettings(bool global)
     if (global == true) {
         // Only the first load picks the base folder, so loading defaults keeps the open project's.
         if (currentWorkDir.isEmpty()) {
-            QSettings g(QSettings::UserScope, "KarboSoft", "HTTraQt");
+            QSettings g = userSettings();
             currentWorkDir = g.value(QString("WorkDir"), QString(QDir::homePath() + "/My Web Sites")).toString();
         }
     } else {
@@ -1756,7 +1757,7 @@ void HTTraQt::readSettings(bool global)
     }
 
     if (fname.length() == 0) { // file not found, global settings
-        s.reset(new QSettings(QSettings::UserScope, "KarboSoft", "HTTraQt"));
+        s.reset(new QSettings(QSettings::UserScope, settingsOrganization, settingsApplication));
     } else {
         // A profile saved by an older version may still be readable by others.
         makePrivateFile(fname);

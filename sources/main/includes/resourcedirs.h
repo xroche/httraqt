@@ -12,6 +12,7 @@
 inline constexpr char helpContentsPage[] = "index.html";
 inline constexpr char helpGuidePage[] = "guide.html#win";
 inline constexpr char helpLoginPage[] = "login.html#httraqt";
+inline constexpr char helpAcceptTopic[] = "opt-accept-headers"; // a guide section, for guideUrl()
 
 /// Returns the folders that may hold the engine's help pages, the packaged copy first.
 QStringList helpRoots(const QString &appDir);

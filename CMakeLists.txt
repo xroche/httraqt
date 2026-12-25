@@ -156,6 +156,7 @@ FOREACH(src
     relogin
     resourcedirs
     systemproxy
+    usersettings
 )
     HTTRAQT_OBJECTS(obj_${src} SOURCES ${MAIN_DIR}/${src}.cpp LIBS Qt6::Core)
 ENDFOREACH()
@@ -236,7 +237,7 @@ IF(APPLE)
         MACOSX_BUNDLE TRUE
         OUTPUT_NAME HTTraQt
         MACOSX_BUNDLE_INFO_PLIST "${PROJECT_SOURCE_DIR}/distribution/macos/Info.plist.in"
-        MACOSX_BUNDLE_GUI_IDENTIFIER com.httrack.httraqt
+        MACOSX_BUNDLE_GUI_IDENTIFIER com.httrack.HTTraQt # the QSettings domain, so both share one plist
         MACOSX_BUNDLE_ICON_FILE HTTraQt.icns
         MACOSX_BUNDLE_SHORT_VERSION_STRING "${HTTRAQT_VERSION}"
         MACOSX_BUNDLE_BUNDLE_VERSION "${HTTRAQT_VERSION}")
@@ -382,7 +383,7 @@ TARGET_LINK_LIBRARIES(engineinfo_test obj_engineinfo Qt6::Core Httrack::httrack)
 ADD_TEST(NAME engineinfo COMMAND engineinfo_test)
 
 ADD_EXECUTABLE(loginbundle_test tests/loginbundle_test.cpp)
-TARGET_LINK_LIBRARIES(loginbundle_test obj_loginbundle obj_projectfiles Qt6::Network Httrack::httrack)
+TARGET_LINK_LIBRARIES(loginbundle_test obj_loginbundle obj_projectfiles obj_scanrules Qt6::Network Httrack::httrack)
 ADD_TEST(NAME loginbundle COMMAND loginbundle_test)
 
 ADD_EXECUTABLE(relogin_test tests/relogin_test.cpp)
@@ -415,6 +416,13 @@ IF(UNIX AND NOT APPLE)
     ENDIF()
 ENDIF()
 
+# Deletes a test's private home before each run, so a reused build folder starts like CI's fresh one.
+FUNCTION(HTTRAQT_FRESH_HOME TEST HOME)
+    ADD_TEST(NAME ${TEST}_home COMMAND ${CMAKE_COMMAND} -E rm -rf ${HOME})
+    SET_TESTS_PROPERTIES(${TEST}_home PROPERTIES FIXTURES_SETUP ${TEST}_home)
+    SET_TESTS_PROPERTIES(${TEST} PROPERTIES FIXTURES_REQUIRED ${TEST}_home)
+ENDFUNCTION()
+
 # The options dialog needs the main window, so this test links the whole app.
 ADD_EXECUTABLE(optionsdialog_test tests/optionsdialog_test.cpp ${APP_FORMS_HEADERS})
 TARGET_LINK_LIBRARIES(optionsdialog_test ${HTTRAQT_OBJECT_LIBS} Qt6::Widgets Qt6::Network Httrack::httrack keepawake)
@@ -425,6 +433,7 @@ ADD_TEST(NAME optionsdialog COMMAND optionsdialog_test)
 SET(DIALOG_TEST_HOME ${CMAKE_CURRENT_BINARY_DIR}/optionsdialog-home)
 SET_TESTS_PROPERTIES(optionsdialog PROPERTIES ENVIRONMENT
     "QT_QPA_PLATFORM=offscreen;LC_ALL=C.UTF-8;HOME=${DIALOG_TEST_HOME};XDG_CONFIG_HOME=${DIALOG_TEST_HOME}/.config;CFFIXED_USER_HOME=${DIALOG_TEST_HOME}")
+HTTRAQT_FRESH_HOME(optionsdialog ${DIALOG_TEST_HOME})
 
 ADD_EXECUTABLE(tooltip_test tests/tooltip_test.cpp ${APP_FORMS_HEADERS})
 TARGET_LINK_LIBRARIES(tooltip_test ${HTTRAQT_OBJECT_LIBS} Qt6::Widgets Qt6::Network Httrack::httrack keepawake)
@@ -435,6 +444,7 @@ ADD_TEST(NAME tooltip COMMAND tooltip_test)
 SET(TOOLTIP_TEST_HOME ${CMAKE_CURRENT_BINARY_DIR}/tooltip-home)
 SET_TESTS_PROPERTIES(tooltip PROPERTIES ENVIRONMENT
     "QT_QPA_PLATFORM=offscreen;LC_ALL=C.UTF-8;HOME=${TOOLTIP_TEST_HOME};XDG_CONFIG_HOME=${TOOLTIP_TEST_HOME}/.config;CFFIXED_USER_HOME=${TOOLTIP_TEST_HOME}")
+HTTRAQT_FRESH_HOME(tooltip ${TOOLTIP_TEST_HOME})
 
 # Each of these runs the whole main window against a private home.
 # One name per line, in alphabetical order, so that parallel PRs do not conflict.
@@ -457,6 +467,7 @@ FOREACH(t
     progresstimer
     questionalert
     resetdefaults
+    settingsimport
     skipbutton
     startwait
     transfersmenu
@@ -477,6 +488,7 @@ FOREACH(t
     SET(home ${CMAKE_CURRENT_BINARY_DIR}/${t}-home)
     SET_TESTS_PROPERTIES(${t} PROPERTIES TIMEOUT 120 ENVIRONMENT
         "QT_QPA_PLATFORM=offscreen;HOME=${home};XDG_CONFIG_HOME=${home}/.config;CFFIXED_USER_HOME=${home}")
+    HTTRAQT_FRESH_HOME(${t} ${home})
 ENDFOREACH()
 # A screen wider than the window's minimum, so that the saved size is not clamped.
 SET(home ${CMAKE_CURRENT_BINARY_DIR}/windowstate-home)
@@ -487,6 +499,7 @@ FOREACH(m escape tray)
     SET(home ${CMAKE_CURRENT_BINARY_DIR}/closewindow_${m}-home)
     SET_TESTS_PROPERTIES(closewindow_${m} PROPERTIES TIMEOUT 120 ENVIRONMENT
         "QT_QPA_PLATFORM=offscreen;HOME=${home};XDG_CONFIG_HOME=${home}/.config;CFFIXED_USER_HOME=${home}")
+    HTTRAQT_FRESH_HOME(closewindow_${m} ${home})
 ENDFOREACH()
 TARGET_LINK_LIBRARIES(treepane_test Qt6::Test) # real key presses
 IF(WIN32)
@@ -496,11 +509,13 @@ ADD_TEST(NAME langfallback_empty COMMAND langfallback_test empty)
 SET(home ${CMAKE_CURRENT_BINARY_DIR}/langfallback_empty-home)
 SET_TESTS_PROPERTIES(langfallback_empty PROPERTIES TIMEOUT 120 ENVIRONMENT
     "QT_QPA_PLATFORM=offscreen;HOME=${home};XDG_CONFIG_HOME=${home}/.config;CFFIXED_USER_HOME=${home}")
+HTTRAQT_FRESH_HOME(langfallback_empty ${home})
 ADD_TEST(NAME mainwindow_start COMMAND mainwindow_test start)
 SET(home ${CMAKE_CURRENT_BINARY_DIR}/mainwindow_start-home)
 # Scale 2, so the test sees whether the @2x banner loads.
 SET_TESTS_PROPERTIES(mainwindow_start PROPERTIES TIMEOUT 120 ENVIRONMENT
     "QT_QPA_PLATFORM=offscreen;QT_SCALE_FACTOR=2;HOME=${home};XDG_CONFIG_HOME=${home}/.config;CFFIXED_USER_HOME=${home}")
+HTTRAQT_FRESH_HOME(mainwindow_start ${home})
 
 IF(NOT WIN32)
     ADD_EXECUTABLE(savefail_test tests/savefail_test.cpp ${APP_FORMS_HEADERS})
@@ -512,6 +527,7 @@ IF(NOT WIN32)
     SET(SAVEFAIL_TEST_HOME ${CMAKE_CURRENT_BINARY_DIR}/savefail-home)
     SET_TESTS_PROPERTIES(savefail PROPERTIES ENVIRONMENT
         "QT_QPA_PLATFORM=offscreen;HOME=${SAVEFAIL_TEST_HOME};XDG_CONFIG_HOME=${SAVEFAIL_TEST_HOME}/.config;CFFIXED_USER_HOME=${SAVEFAIL_TEST_HOME}")
+    HTTRAQT_FRESH_HOME(savefail ${SAVEFAIL_TEST_HOME})
 ENDIF()
 
 ADD_EXECUTABLE(fontsize_test tests/fontsize_test.cpp ${APP_FORMS_HEADERS})
@@ -531,6 +547,7 @@ FOREACH(test fontsize fontsize_de)
         LIST(APPEND FONT_TEST_ENV "QT_QPA_FONTDIR=${FONT_TEST_FONTS}")
     ENDIF()
     SET_TESTS_PROPERTIES(${test} PROPERTIES WORKING_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}/tests ENVIRONMENT "${FONT_TEST_ENV}")
+    HTTRAQT_FRESH_HOME(${test} ${FONT_TEST_HOME})
 ENDFOREACH()
 
 ADD_EXECUTABLE(launchcheck_test tests/launchcheck_test.cpp ${APP_FORMS_HEADERS})
@@ -543,11 +560,12 @@ FOREACH(mode refuse hostport login file intranet bundle userdef)
     SET(LAUNCH_TEST_HOME ${CMAKE_CURRENT_BINARY_DIR}/launchcheck-${mode}-home)
     SET_TESTS_PROPERTIES(launchcheck_${mode} PROPERTIES WORKING_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}/tests ENVIRONMENT
         "QT_QPA_PLATFORM=offscreen:configfile=screen1024.json;HOME=${LAUNCH_TEST_HOME};XDG_CONFIG_HOME=${LAUNCH_TEST_HOME}/.config;CFFIXED_USER_HOME=${LAUNCH_TEST_HOME}")
+    HTTRAQT_FRESH_HOME(launchcheck_${mode} ${LAUNCH_TEST_HOME})
 ENDFOREACH()
 
 IF(HTTRAQT_LOGIN_BROWSER_BUILT)
     ADD_EXECUTABLE(loginbrowser_test tests/loginbrowser_test.cpp)
-    TARGET_LINK_LIBRARIES(loginbrowser_test obj_browserlogin obj_loginbundle obj_projectfiles Qt6::WebEngineWidgets Httrack::httrack)
+    TARGET_LINK_LIBRARIES(loginbrowser_test obj_browserlogin obj_loginbundle obj_projectfiles obj_scanrules Qt6::WebEngineWidgets Httrack::httrack)
     ADD_TEST(NAME loginbrowser COMMAND loginbrowser_test)
 
     IF(NOT APPLE)
@@ -565,6 +583,7 @@ FOREACH(saved off on)
     SET(END_TEST_HOME ${CMAKE_CURRENT_BINARY_DIR}/endnotice-${saved}-home)
     SET_TESTS_PROPERTIES(endnotice_${saved} PROPERTIES ENVIRONMENT
         "QT_QPA_PLATFORM=offscreen;HOME=${END_TEST_HOME};XDG_CONFIG_HOME=${END_TEST_HOME}/.config;CFFIXED_USER_HOME=${END_TEST_HOME}")
+    HTTRAQT_FRESH_HOME(endnotice_${saved} ${END_TEST_HOME})
 ENDFOREACH()
 
 # Several targets list the same uic outputs. Making them once, before any of those targets,
@@ -593,6 +612,7 @@ ADD_TEST(NAME cmdline COMMAND ${CMAKE_COMMAND} -DAPP=$<TARGET_FILE:${CMAKE_PROJE
 SET(home ${CMAKE_CURRENT_BINARY_DIR}/cmdline-home)
 SET_TESTS_PROPERTIES(cmdline PROPERTIES ENVIRONMENT
     "QT_QPA_PLATFORM=offscreen;HOME=${home};XDG_CONFIG_HOME=${home}/.config;CFFIXED_USER_HOME=${home}")
+HTTRAQT_FRESH_HOME(cmdline ${home})
 ADD_TEST(NAME asprintf_result COMMAND ${CMAKE_COMMAND} -DSRC=${CMAKE_CURRENT_SOURCE_DIR} -P ${CMAKE_CURRENT_SOURCE_DIR}/tests/asprintf_result.cmake)
 ADD_TEST(NAME selfhosted_routing COMMAND ${CMAKE_COMMAND} -DSRC=${CMAKE_CURRENT_SOURCE_DIR} -P ${CMAKE_CURRENT_SOURCE_DIR}/tests/selfhosted_routing.cmake)
 

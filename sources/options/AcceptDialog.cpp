@@ -2,10 +2,12 @@
 // Copyright (C) 2026 Xavier Roche
 
 #include <QComboBox>
+#include <QDesktopServices>
 #include <QDialogButtonBox>
 #include <QFormLayout>
 #include <QLabel>
 #include <QLineEdit>
+#include <QPushButton>
 #include <QVBoxLayout>
 
 #include <httrack-library.h>
@@ -38,7 +40,7 @@ static QString browserLabel(const QString &browser)
     return browser == "chrome" ? QString("Chrome") : browser == "firefox" ? QString("Firefox") : cTranslator::translate(_ACCEPT_LEGACY);
 }
 
-AcceptDialog::AcceptDialog(QWidget *parent, const QMap<QString, QString> &values)
+AcceptDialog::AcceptDialog(QWidget *parent, const QMap<QString, QString> &values, const QUrl &help)
     : QDialog(parent), kinds(acceptRows())
 {
     setWindowTitle(cTranslator::translate(_ACCEPT_HEADERS));
@@ -75,7 +77,16 @@ AcceptDialog::AcceptDialog(QWidget *parent, const QMap<QString, QString> &values
         rows << row;
     }
 
-    QDialogButtonBox *buttons = new QDialogButtonBox(QDialogButtonBox::Ok | QDialogButtonBox::Cancel);
+    QDialogButtonBox *buttons = new QDialogButtonBox(QDialogButtonBox::Ok | QDialogButtonBox::Cancel | QDialogButtonBox::Help);
+    buttons->button(QDialogButtonBox::Ok)->setObjectName("buttonOk");
+    buttons->button(QDialogButtonBox::Ok)->setText(cTranslator::translate(_OK));
+    buttons->button(QDialogButtonBox::Cancel)->setObjectName("buttonCancel");
+    buttons->button(QDialogButtonBox::Cancel)->setText(cTranslator::translate(_CANCEL));
+    buttons->button(QDialogButtonBox::Help)->setObjectName("buttonHelp");
+    buttons->button(QDialogButtonBox::Help)->setText(cTranslator::translate(_HELP));
+    connect(buttons, &QDialogButtonBox::helpRequested, this, [help]() {
+        QDesktopServices::openUrl(help);
+    });
     connect(buttons, &QDialogButtonBox::accepted, this, &QDialog::accept);
     connect(buttons, &QDialogButtonBox::rejected, this, &QDialog::reject);
     top->addWidget(buttons);

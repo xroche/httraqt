@@ -98,7 +98,8 @@ QString optionsHelpTopic(int tab)
 
 QStringList helpTargets()
 {
-    QStringList targets = QStringList() << helpContentsPage << helpGuidePage << helpLoginPage;
+    QStringList targets = QStringList() << helpContentsPage << helpGuidePage << helpLoginPage
+                          << QString(helpGuidePage) + "/" + helpAcceptTopic;
 
     for (int i = 0; !wizardHelpTopic(i).isEmpty(); ++i) {
         targets << QString(helpGuidePage) + "/" + wizardHelpTopic(i);

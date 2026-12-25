@@ -1,7 +1,7 @@
 [Desktop Entry]
 Version=1.0
 Name=HTTraQt
-Comment=Web copier
+Comment=Copy websites to your computer
 GenericName=Website Copier
 TryExec=httraqt
 Exec=httraqt %f

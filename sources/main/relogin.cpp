@@ -1,13 +1,45 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Xavier Roche
 
+#include <QElapsedTimer>
 #include <QMutexLocker>
+#include <QTimer>
 
 #include "relogin.h"
 
 bool reloginWanted(bool hasBundle, bool hitsLogin, bool looksLikeLogin, bool bot)
 {
     return hasBundle && (hitsLogin || looksLikeLogin || bot);
+}
+
+QTimer *waitForReload(QObject *parent, unsigned int before,
+                      const std::function<bool(unsigned int *done, QString *why)> &status,
+                      const std::function<void(ReloadEnd end, const QString &why)> &done, int limitMs)
+{
+    QTimer *timer = new QTimer(parent);
+    QElapsedTimer clock;
+
+    clock.start();
+    QObject::connect(timer, &QTimer::timeout, timer, [timer, before, status, done, limitMs, clock]() {
+        unsigned int count = before;
+        QString why;
+        const bool loaded = status(&count, &why);
+        ReloadEnd end = loaded ? ReloadEnd::Loaded : ReloadEnd::Failed;
+
+        if (count == before) {
+            if (!clock.hasExpired(limitMs)) {
+                return;
+            }
+
+            end = ReloadEnd::TimedOut;
+        }
+
+        timer->stop();
+        timer->deleteLater();
+        done(end, why);
+    });
+    timer->start(100);
+    return timer;
 }
 
 ReloginQueue::ReloginQueue(std::function<void(bool)> setPause) : setPause(std::move(setPause))
