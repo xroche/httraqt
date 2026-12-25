@@ -65,7 +65,7 @@ int main(int argc, char **argv)
         QMetaObject::invokeMethod(tab, "onCaptureUrl");
         expect(tab, first + "\nd/\n", "Capture URL", first);
 
-        QSettings(QSettings::UserScope, settingsOrganization, settingsApplication).setValue("CurrentUrl", QString(first + "\nc/"));
+        userSettings().setValue("CurrentUrl", QString(first + "\nc/"));
         app->setMainOptionsToGUI();
         expect(tab, first + "\nc/", "loading the project", first);
 
