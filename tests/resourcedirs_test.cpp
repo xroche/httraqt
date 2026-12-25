@@ -39,7 +39,7 @@ static void checkTargets(const QString &htmlDir)
             anchor = anchor.section('/', 1);
         }
 
-        const QRegularExpression id("\\b(id|name)=\"" + QRegularExpression::escape(anchor) + "\"");
+        const QRegularExpression id("(?<![\\w-])(id|name)=\"" + QRegularExpression::escape(anchor) + "\"");
         expect(anchor.isEmpty() || html.contains(id), qPrintable(target + ": no such anchor"));
     }
 }
