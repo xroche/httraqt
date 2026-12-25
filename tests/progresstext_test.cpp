@@ -1,0 +1,30 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Copyright (C) 2026 Xavier Roche
+
+#include <cstdio>
+#include "progresstext.h"
+
+static int failures = 0;
+
+static void expectText(const QString &got, const char *want)
+{
+    if (got != QLatin1String(want)) {
+        std::printf("FAIL: got \"%s\", want \"%s\"\n", qPrintable(got), want);
+        failures++;
+    }
+}
+
+int main()
+{
+    expectText(elapsedTimeText(0), "0");
+    expectText(elapsedTimeText(45), "45s");
+    expectText(elapsedTimeText(3723), "1h,02min03s");
+    expectText(elapsedTimeText(90061), "1d,01h,01min01s");
+
+    expectText(transferRateText(500, 0), "500B/s (0B/s)");
+    expectText(transferRateText(12595, 10342), "12,29KiB/s (10,09KiB/s)");
+    // An average above 1 MiB/s must show, not drop to 0.
+    expectText(transferRateText(3 * 1024 * 1024, 2 * 1024 * 1024), "3,00MiB/s (2,00MiB/s)");
+
+    return failures == 0 ? 0 : 1;
+}

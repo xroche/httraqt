@@ -1,0 +1,15 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Copyright (C) 2026 Xavier Roche
+
+#ifndef PROGRESSTEXT_H
+#define PROGRESSTEXT_H
+
+#include <QString>
+
+/// Returns the elapsed time as the progress page shows it, for example "1h,02min03s".
+QString elapsedTimeText(int seconds);
+
+/// Formats bytes/s as "12,29KiB/s (10,09KiB/s)": current, then average.
+QString transferRateText(long current, long average);
+
+#endif

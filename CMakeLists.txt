@@ -203,6 +203,7 @@ FOREACH(src
     engineinfo
     enginelog
     mirrorend
+    progresstext
     scanrules
     urllogin
 )
@@ -389,6 +390,10 @@ ADD_EXECUTABLE(urllogin_test tests/urllogin_test.cpp)
 TARGET_LINK_LIBRARIES(urllogin_test obj_urllogin Qt6::Core Httrack::httrack)
 ADD_TEST(NAME urllogin COMMAND urllogin_test)
 
+ADD_EXECUTABLE(progresstext_test tests/progresstext_test.cpp)
+TARGET_LINK_LIBRARIES(progresstext_test obj_progresstext Qt6::Core Httrack::httrack)
+ADD_TEST(NAME progresstext COMMAND progresstext_test)
+
 ADD_EXECUTABLE(enginelog_test tests/enginelog_test.cpp)
 TARGET_LINK_LIBRARIES(enginelog_test obj_enginelog Qt6::Core Httrack::httrack)
 ADD_TEST(NAME enginelog COMMAND enginelog_test)
@@ -475,6 +480,7 @@ FOREACH(t
     mainwindow
     optfiles
     pausewizard
+    progressrefresh
     progresstimer
     questionalert
     resetdefaults
