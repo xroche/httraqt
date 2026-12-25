@@ -8,9 +8,23 @@ on:
   schedule:
     - cron: '23 04 * * *'  # Daily, to catch changes in httrack master.
   workflow_dispatch:
+  # release.yml signs what this run built and tested.
+  workflow_call:
+    inputs:
+      httrack-ref:
+        description: "httrack branch, tag or commit to build against"
+        type: string
+        default: master
+      release:
+        description: "Upload the macOS app for signing"
+        type: boolean
+        default: false
 
 permissions:
   contents: read
+
+env:
+  HTTRACK_REF: ${{ inputs.httrack-ref || 'master' }}
 
 # A superseded PR run would hold runners that httrack also needs. On master only
 # the newest pending run is kept, and the daily run has its own group for the canary.
@@ -27,11 +41,9 @@ jobs:
         # HTTraQt follows httrack master only.
         # login-line is what CMake must print: OFF has no WebEngine.
         include:
-          - httrack-ref: master
-            login-browser: 'ON'
+          - login-browser: 'ON'
             login-line: 'Browser login: on'
-          - httrack-ref: master
-            login-browser: 'OFF'
+          - login-browser: 'OFF'
             login-line: 'Browser login: off, HTTRAQT_LOGIN_BROWSER is OFF'
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
@@ -62,11 +74,10 @@ jobs:
           echo "/usr/lib/ccache" >> "$GITHUB_PATH"
           CCACHE_DIR="$RUNNER_TEMP/ccache" ccache --zero-stats
 
-      - name: Build libhttrack ${{ matrix.httrack-ref }} into a private prefix
+      - name: Build libhttrack ${{ env.HTTRACK_REF }} into a private prefix
         run: |
           set -euo pipefail
-          git clone -q --depth 1 --branch "${{ matrix.httrack-ref }}" --recurse-submodules --shallow-submodules https://github.com/xroche/httrack.git "$RUNNER_TEMP/httrack"
-          git -C "$RUNNER_TEMP/httrack" log --oneline -1
+          bash tools/fetch-httrack.sh "$HTTRACK_REF" "$RUNNER_TEMP/httrack"
           (cd "$RUNNER_TEMP/httrack" && autoreconf -fi)
           mkdir -p "$RUNNER_TEMP/httrack-bld"
           cd "$RUNNER_TEMP/httrack-bld"
@@ -165,7 +176,7 @@ jobs:
           [ "$rc" -eq 124 ] || { echo "::error::httraqt exited with $rc"; exit 1; }
 
   macos:
-    name: build (macOS arm64, httrack master)
+    name: build (macOS arm64, httrack ${{ inputs.httrack-ref || 'master' }})
     runs-on: macos-15
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
@@ -186,12 +197,11 @@ jobs:
           key: ccache-macos-${{ github.run_id }}-${{ github.run_attempt }}
           restore-keys: ccache-macos-
 
-      - name: Build libhttrack master into a private prefix
+      - name: Build libhttrack ${{ env.HTTRACK_REF }} into a private prefix
         run: |
           set -euo pipefail
           ccache --zero-stats
-          git clone -q --depth 1 --recurse-submodules --shallow-submodules https://github.com/xroche/httrack.git "$RUNNER_TEMP/httrack"
-          git -C "$RUNNER_TEMP/httrack" log --oneline -1
+          bash tools/fetch-httrack.sh "$HTTRACK_REF" "$RUNNER_TEMP/httrack"
           (cd "$RUNNER_TEMP/httrack" && autoreconf -fi)
           mkdir -p "$RUNNER_TEMP/httrack-bld"
           cd "$RUNNER_TEMP/httrack-bld"
@@ -251,30 +261,44 @@ jobs:
             grep -qF "$want" "$res/THIRD-PARTY-NOTICES.txt" || { echo "missing: $want"; exit 1; }
           done
 
+      # Signing ad hoc lets every run test the release signing without Apple's certificate.
+      - name: Sign a copy with the hardened runtime, as a release does
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/rel"
+          ditto "$RUNNER_TEMP/bld/HTTraQt.app" "$RUNNER_TEMP/rel/HTTraQt.app"
+          bash distribution/macos/release-dmg.sh --app "$RUNNER_TEMP/rel/HTTraQt.app" --identity - --skip-notarize
+          test -f "$RUNNER_TEMP"/rel/HTTraQt-*-macos-arm64.dmg
+
       - name: Log in through the bundled WebEngine helper
         timeout-minutes: 5
         run: |
           set -euo pipefail
-          # Run the test from inside a copy of the app, so every Qt library and the helper come from the bundle.
-          probe="$RUNNER_TEMP/probe/HTTraQt.app"
-          mkdir -p "$RUNNER_TEMP/probe"
-          cp -R "$RUNNER_TEMP/bld/HTTraQt.app" "$probe"
-          cp "$RUNNER_TEMP/bld/loginbrowser_test" "$probe/Contents/MacOS/"
-          helper="$probe/Contents/Frameworks/QtWebEngineCore.framework/Helpers/QtWebEngineProcess.app/Contents/MacOS/QtWebEngineProcess"
-          test -f "$helper"
-          log="$RUNNER_TEMP/loginbrowser.log"
-          rc=0
-          DYLD_PRINT_LIBRARIES=1 DYLD_FRAMEWORK_PATH="$probe/Contents/Frameworks" DYLD_LIBRARY_PATH="$probe/Contents/Frameworks" \
-            QTWEBENGINEPROCESS_PATH="$helper" \
-            "$probe/Contents/MacOS/loginbrowser_test" >"$log" 2>&1 || rc=$?
-          grep -vF "dyld[" "$log" || true
-          test "$rc" = 0
-          if grep -E "dyld.*(/opt/homebrew/|/usr/local/)" "$log"; then
-            echo "::error::the login test loaded a library from outside the bundle"
-            exit 1
-          fi
-          # A log without dyld lines would pass the check above.
-          grep -qF "$probe/Contents/Frameworks/QtWebEngineCore.framework" "$log"
+          # rel is the hardened copy, with the release entitlements.
+          for kind in bld rel; do
+            echo "::group::login test, $kind app"
+            # Run the test from inside a copy of the app, so every Qt library and the helper come from the bundle.
+            probe="$RUNNER_TEMP/probe-$kind/HTTraQt.app"
+            mkdir -p "$RUNNER_TEMP/probe-$kind"
+            ditto "$RUNNER_TEMP/$kind/HTTraQt.app" "$probe"
+            cp "$RUNNER_TEMP/bld/loginbrowser_test" "$probe/Contents/MacOS/"
+            helper="$probe/Contents/Frameworks/QtWebEngineCore.framework/Helpers/QtWebEngineProcess.app/Contents/MacOS/QtWebEngineProcess"
+            test -f "$helper"
+            log="$RUNNER_TEMP/loginbrowser.log"
+            rc=0
+            DYLD_PRINT_LIBRARIES=1 DYLD_FRAMEWORK_PATH="$probe/Contents/Frameworks" DYLD_LIBRARY_PATH="$probe/Contents/Frameworks" \
+              QTWEBENGINEPROCESS_PATH="$helper" \
+              "$probe/Contents/MacOS/loginbrowser_test" >"$log" 2>&1 || rc=$?
+            grep -vF "dyld[" "$log" || true
+            test "$rc" = 0
+            if grep -E "dyld.*(/opt/homebrew/|/usr/local/)" "$log"; then
+              echo "::error::the login test loaded a library from outside the bundle"
+              exit 1
+            fi
+            # A log without dyld lines would pass the check above.
+            grep -qF "$probe/Contents/Frameworks/QtWebEngineCore.framework" "$log"
+            echo "::endgroup::"
+          done
 
       - name: Start the app with the engine prefix hidden
         run: |
@@ -322,28 +346,55 @@ jobs:
             exit 1
           fi
 
+      # The hardened runtime ignores DYLD_* variables, so this only proves the app starts and stays up.
+      - name: Start the hardened app
+        run: |
+          set -euo pipefail
+          "$RUNNER_TEMP/rel/HTTraQt.app/Contents/MacOS/HTTraQt" >"$RUNNER_TEMP/rel-app.log" 2>&1 &
+          pid=$!
+          sleep 10
+          kill -0 "$pid" || { cat "$RUNNER_TEMP/rel-app.log"; echo "::error::the hardened app exited early"; exit 1; }
+          kill "$pid" || true
+
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
         with:
           name: HTTraQt-macos-arm64
           path: ${{ runner.temp }}/bld/HTTraQt.dmg
           if-no-files-found: error
 
+      - name: Pack the app for signing
+        if: inputs.release
+        run: |
+          set -euo pipefail
+          mkdir "$RUNNER_TEMP/release"
+          # ditto keeps the framework symlinks that upload-artifact would lose.
+          ditto -c -k --keepParent "$RUNNER_TEMP/bld/HTTraQt.app" "$RUNNER_TEMP/release/HTTraQt-app.zip"
+          echo "$HTTRACK_SHA" >"$RUNNER_TEMP/release/httrack-engine.txt"
+
+      # The signing job may wait up to 30 days for its approval.
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        if: inputs.release
+        with:
+          name: HTTraQt-macos-arm64-app
+          path: ${{ runner.temp }}/release/
+          if-no-files-found: error
+          retention-days: 30
+
   windows:
-    name: build (Windows x64, httrack master)
+    name: build (Windows x64, httrack ${{ inputs.httrack-ref || 'master' }})
     runs-on: windows-2022
     env:
       VCPKG_DEFAULT_BINARY_CACHE: ${{ github.workspace }}\vcpkg_cache
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
 
-      - name: Fetch httrack master
+      - name: Fetch httrack ${{ env.HTTRACK_REF }}
         shell: bash
         run: |
           set -euo pipefail
           echo "HTTRACK=$RUNNER_TEMP\\httrack" >> "$GITHUB_ENV"
           echo "INST=$RUNNER_TEMP\\httrack-inst" >> "$GITHUB_ENV"
-          git clone -q --depth 1 --recurse-submodules --shallow-submodules https://github.com/xroche/httrack.git "$RUNNER_TEMP/httrack"
-          git -C "$RUNNER_TEMP/httrack" log --oneline -1
+          bash tools/fetch-httrack.sh "$HTTRACK_REF" "$RUNNER_TEMP/httrack"
           mkdir -p "$GITHUB_WORKSPACE/vcpkg_cache"
           echo "VCPKG_KEY=$(sha1sum < "$RUNNER_TEMP/httrack/src/vcpkg.json" | cut -c1-12)" >> "$GITHUB_ENV"
 
@@ -357,7 +408,7 @@ jobs:
             vcpkg-x64-
 
       # As in httrack's windows-build.yml.
-      - name: Build libhttrack master
+      - name: Build libhttrack ${{ env.HTTRACK_REF }}
         shell: pwsh
         run: |
           $root = $env:VCPKG_INSTALLATION_ROOT
@@ -578,7 +629,7 @@ jobs:
           test -z "$bad" || { echo "$bad"; exit 1; }
           # Wait while macOS runs. On a PR, a job that never got a runner passes, because none may come.
           while :; do
-            mac=$(gh api "$JOBS_URL" --paginate --jq '.jobs[] | select(.name | startswith("build (macOS")) | "\(.status) \(.conclusion) \(.steps | length)"') || { sleep 30; continue; }
+            mac=$(gh api "$JOBS_URL" --paginate --jq '.jobs[] | select(.name | contains("build (macOS")) | "\(.status) \(.conclusion) \(.steps | length)"') || { sleep 30; continue; }
             echo "macOS: $mac"
             read -r status conclusion steps <<<"$mac"
             case "$status $conclusion" in
