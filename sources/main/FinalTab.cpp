@@ -35,6 +35,7 @@ FinalTab::FinalTab(QWidget *parent, Qt::WindowFlags fl)
 
     this->parent = static_cast<HTTraQt*>(parent);
     logTabs->hide();
+    label1176->setTextFormat(Qt::PlainText); // the engine's message may hold markup
 
     connect(label3, SIGNAL(clicked()), this, SLOT(onViewLog()));
     connect(label4, SIGNAL(clicked()), this, SLOT(onBrowseLocalWebsite()));
@@ -60,14 +61,29 @@ void FinalTab::translateTab(void)
     label4->setToolTip(translate(_BROWSE_START_TIP));
 
     if (endState) {
-        label1176->setText(translate(mirrorEndTextId(*endState)));
+        QString text = translate(mirrorEndTextId(*endState));
+
+        // Explain the engine's reason, or else quote a failed mirror's message as WinHTTrack does.
+        if (*endState == MirrorEnd::Failed || *endState == MirrorEnd::RolledBack) {
+            const QString why = mirrorReasonText(endReason);
+
+            if (!why.isEmpty()) {
+                text += "\n\n" + why;
+            } else if (*endState == MirrorEnd::Failed && !endMessage.isEmpty()) {
+                text += "\n\n\"" + endMessage + "\"";
+            }
+        }
+
+        label1176->setText(text);
     }
 }
 
 
-void FinalTab::showEndState(MirrorEnd end)
+void FinalTab::showEndState(MirrorEnd end, const QString &message, const QString &reason)
 {
     endState = end;
+    endMessage = message;
+    endReason = reason;
     translateTab();
 }
 
