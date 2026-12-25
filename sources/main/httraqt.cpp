@@ -1069,6 +1069,10 @@ void HTTraQt::createActions()
     //     restAct->setStatusTip(translate(_RESTORE));
     connect(restAct, SIGNAL(triggered()), this, SLOT(restoreWindow()));
 
+    trayExitAct = new QAction(translate(_EXIT), this);
+    trayExitAct->setObjectName("trayExitAct");
+    connect(trayExitAct, &QAction::triggered, this, &HTTraQt::trayExit);
+
     //     winStatusAct->setStatusTip(translate("Status Bar"));
     //     connect(winStatusAct, SIGNAL(triggered()), this, SLOT(windowStatusBar()));
 
@@ -1112,7 +1116,7 @@ void HTTraQt::createTrayIcon()
 
     trayIconMenu->addAction(pauseOptAct); // pause
     trayIconMenu->addAction(aboutAct); // about
-    trayIconMenu->addAction(exitAct);
+    trayIconMenu->addAction(trayExitAct);
 
     trayIcon = new QSystemTrayIcon(this);
 
@@ -1163,6 +1167,21 @@ void HTTraQt::restoreWindow()
     // to normal
     trayIcon->hide();
     showNormal();
+}
+
+
+void HTTraQt::trayExit()
+{
+    if (currentTab != 4) {
+        quit();
+        return;
+    }
+
+    if (trayIcon != nullptr && trayIcon->isVisible()) {
+        restoreWindow();
+    }
+
+    buttonsWidget->onStop();
 }
 
 
@@ -2126,6 +2145,7 @@ void HTTraQt::translateActions()
     //  menuWindow->setStyleSheet(sSheet);
     translateActions(hideAct, _HIDE);
     translateActions(restAct, _OPEN);
+    translateActions(trayExitAct, _EXIT);
     //     hideAct->setStatusTip ( tr ( "Hide" ) );
 
     menuHelp->setTitle(translate(_HELP));

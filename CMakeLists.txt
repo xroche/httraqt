@@ -450,10 +450,12 @@ FOREACH(t closewindow langswitch linkwizard endpage pausewizard transfersmenu re
     SET_TESTS_PROPERTIES(${t} PROPERTIES TIMEOUT 120 ENVIRONMENT
         "QT_QPA_PLATFORM=offscreen;HOME=${home};XDG_CONFIG_HOME=${home}/.config;CFFIXED_USER_HOME=${home}")
 ENDFOREACH()
-ADD_TEST(NAME closewindow_escape COMMAND closewindow_test escape)
-SET(home ${CMAKE_CURRENT_BINARY_DIR}/closewindow_escape-home)
-SET_TESTS_PROPERTIES(closewindow_escape PROPERTIES TIMEOUT 120 ENVIRONMENT
-    "QT_QPA_PLATFORM=offscreen;HOME=${home};XDG_CONFIG_HOME=${home}/.config;CFFIXED_USER_HOME=${home}")
+FOREACH(m escape tray)
+    ADD_TEST(NAME closewindow_${m} COMMAND closewindow_test ${m})
+    SET(home ${CMAKE_CURRENT_BINARY_DIR}/closewindow_${m}-home)
+    SET_TESTS_PROPERTIES(closewindow_${m} PROPERTIES TIMEOUT 120 ENVIRONMENT
+        "QT_QPA_PLATFORM=offscreen;HOME=${home};XDG_CONFIG_HOME=${home}/.config;CFFIXED_USER_HOME=${home}")
+ENDFOREACH()
 TARGET_LINK_LIBRARIES(treepane_test Qt6::Test) # real key presses
 ADD_TEST(NAME mainwindow_start COMMAND mainwindow_test start)
 SET(home ${CMAKE_CURRENT_BINARY_DIR}/mainwindow_start-home)
