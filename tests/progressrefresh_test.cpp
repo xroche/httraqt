@@ -34,12 +34,14 @@ int main(int argc, char **argv)
     app.termine_requested = 0;
     app.SInfo.refresh = 1;
     app.SInfo.stat_time = 3723;
+    app.SInfo.stat_bytes = 512 * 1024;
     app.SInfo.irate = 3 * 1024 * 1024;
     app.SInfo.rate = 2 * 1024 * 1024;
     progress->inProcessRefresh();
 
     expect(progress->i1->text(), "1h,02min03s", "elapsed time");
     expect(progress->i4->text(), "3,00MiB/s (2,00MiB/s)", "current rate, then average");
+    expect(progress->i0->text(), "512,00KiB", "bytes saved under 1 MiB");
 
     app.SInfo.stat_time = 59;
     app.SInfo.irate = 1023;

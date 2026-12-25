@@ -5,6 +5,12 @@
 #include <htsopt.h>
 #include "includes/progresstext.h"
 
+QString byteCountText(qint64 bytes)
+{
+    strc_int2bytes2 text;
+    return QString::fromLatin1(int2bytes(&text, (LLint) bytes));
+}
+
 QString elapsedTimeText(int seconds)
 {
     if (seconds <= 0) {
