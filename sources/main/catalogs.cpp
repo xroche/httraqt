@@ -206,12 +206,10 @@ QString renameButton(const QString &text, const QString &oldName, const QString 
         return text.left(open + 1) + newName + rest;
     }
 
-    // A few catalogs name the button without brackets, but never rename part of a longer word.
+    // A few catalogs name the button without brackets, and Uzbek adds a suffix to it.
     for (const QString &word : {oldName, QString("Cancel")}) {
         for (int at = word.isEmpty() ? -1 : text.indexOf(word); at >= 0; at = text.indexOf(word, at + 1)) {
-            const int end = at + word.size();
-
-            if ((at == 0 || !text[at - 1].isLetterOrNumber()) && (end == text.size() || !text[end].isLetterOrNumber())) {
+            if (at == 0 || !text[at - 1].isLetterOrNumber()) {
                 return QString(text).replace(at, word.size(), newName);
             }
         }

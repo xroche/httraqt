@@ -38,7 +38,7 @@ QHash<QString, QString> readEnginePairs(const QString &file);
 QString decodeCatalogText(const QString &s);
 
 /// Returns @p text with the button name in brackets set to @p newName.
-/// With no brackets, the first whole word @p oldName, or else "Cancel", is replaced instead.
+/// With no brackets, the first word starting with @p oldName, or else "Cancel", is replaced instead.
 QString renameButton(const QString &text, const QString &oldName, const QString &newName);
 
 #endif
