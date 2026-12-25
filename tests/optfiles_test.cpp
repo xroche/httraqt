@@ -147,6 +147,8 @@ int main(int argc, char **argv)
     expect(app->currentProject == "fresh", "an options file in hts-cache selects its project");
     app->activatePage(1);
     expect(page->comboProjName->currentText() == "fresh", "Next shows that project");
+    app->activatePage(2);
+    expect(depth(app) == 3, "options loaded for a project with no profile survive Next");
 
     app->currentWorkDir = elsewhere;
     app->currentProject.clear();
@@ -155,6 +157,15 @@ int main(int argc, char **argv)
     load(app, profile);
     expect(depth(app) == 3, "a project profile loads on the project page");
     expect(page->editBasePath->text() == base && page->comboProjName->currentText() == "proj", "the project page shows it");
+
+    app->currentWorkDir = elsewhere;
+    app->currentProject.clear();
+    app->activatePage(1);
+    page->comboProjName->setEditText("newsite");
+    app->SetProfile("Depth", 9);
+    load(app, notProject + "/saved.opt");
+    app->activatePage(2);
+    expect(depth(app) == 3, "options loaded on the project page survive Next");
 
     app->currentTab = 2;
     app->currentWorkDir = elsewhere;
