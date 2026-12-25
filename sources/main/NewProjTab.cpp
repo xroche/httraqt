@@ -176,7 +176,8 @@ void NewProjTab::rebuildDirList()
         int ind;
         comboProjName->setDuplicatesEnabled(false);
         comboProjName->addItems(currentsubdirs);
-        ind = comboProjName->findText(editedName);
+        // As in WinHTTrack, a refill keeps the typed name rather than showing the first project.
+        ind = comboProjName->findText(typed.isEmpty() ? editedName : typed);
 
         if (ind >= 0) {
             comboProjName->setCurrentIndex(ind);
@@ -184,7 +185,6 @@ void NewProjTab::rebuildDirList()
         }
     }
 
-    // As in WinHTTrack, a refill keeps the typed name rather than showing the first project.
     comboProjName->setEditText(typed);
 }
 
