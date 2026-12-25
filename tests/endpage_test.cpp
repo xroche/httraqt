@@ -18,7 +18,9 @@
 #include <QLabel>
 #include <QLineEdit>
 #include <QMessageBox>
+#include <QPlainTextEdit>
 #include <QPushButton>
+#include <QScrollBar>
 #include <QStandardPaths>
 #include <QTcpServer>
 #include <QTcpSocket>
@@ -32,6 +34,7 @@
 #include "buttonPanel.h"
 #include "FinalTab.h"
 #include "LogDialog.h"
+#include "ProgressTab.h"
 
 namespace
 {
@@ -205,6 +208,12 @@ int main(int argc, char **argv)
     mirror(app, tmp.path(), "endpage", QString("http://127.0.0.1:%1/").arg(server.serverPort()));
     expect(app.SInfo.stat_errors > 0, "the engine counted the missing page");
     expect(button->text() == errLog, "a mirror whose page is missing says View error log");
+
+    ProgressTab *progress = static_cast<ProgressTab *>(app.widgets[Progress]);
+    app.engineLog.addLine(LOG_ERROR, std::string(400, 'x').c_str());
+    progress->showLog();
+    QScrollBar *across = progress->logView->horizontalScrollBar();
+    expect(across->maximum() > 0 && across->value() == 0, "the log shows the start of each line");
 
     QTimer *blink = end->findChild<QTimer *>("logBlink");
     const QSize size = button->size();

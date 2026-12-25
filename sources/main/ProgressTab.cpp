@@ -26,6 +26,7 @@
 #include <QTableView>
 #include <QPushButton>
 #include <QMutexLocker>
+#include <QScrollBar>
 #include <QTimer>
 
 #ifndef NStatsBuffer
@@ -228,6 +229,10 @@ void ProgressTab::showLog()
 
     for (const EngineLog::Line &line : batch.lines) {
         logView->appendPlainText(EngineLog::format(line));
+    }
+
+    if (!batch.lines.isEmpty()) {
+        logView->horizontalScrollBar()->setValue(0); // appending follows the cursor to the end of a long line
     }
 
     for (const EngineLog::FailedLink &link : batch.failed) {
