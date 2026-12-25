@@ -43,7 +43,7 @@ The mirror log.
 .TP
 .IB base / name /hts-bundles/
 Cookies saved by "Log in with a browser".
-They can log in to your accounts, so keep them as private as a password.
+Anyone who has them can use your accounts, so keep them as private as a password.
 .PP
 The help pages and the language catalogs come from HTTrack.
 On Debian they are in the
@@ -51,11 +51,13 @@ On Debian they are in the
 and
 .B httrack-lang
 packages.
+Before httrack 3.52.0-2, the catalogs were in
+.BR webhttrack-common .
 Without the help pages, Help opens the pages on www.httrack.com.
 .SH ENVIRONMENT
 .TP
 .BR http_proxy ", " HTTP_PROXY
-If set, the proxy options offer to fill in this proxy.
+The Proxy tab offers to use this proxy.
 .SH SEE ALSO
 .BR httrack (1),
 .BR webhttrack (1)
