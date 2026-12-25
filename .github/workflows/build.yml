@@ -484,6 +484,7 @@ jobs:
             CompanyName      = "HTTrack"
             OriginalFilename = "httraqt.exe"
             InternalName     = "HTTraQt"
+            Comments         = "Website Copier [Offline Browser]"
             Language         = "English (United States)"
           }
           foreach ($k in $want.Keys) {
