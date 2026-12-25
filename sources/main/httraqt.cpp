@@ -1790,7 +1790,7 @@ void HTTraQt::activatePage(int pageNum)
             QString url = (static_cast<OptionsTab*>(widgets[2]))->textEdit->toPlainText();
             SetProfile("CurrentUrl", url);
 
-            QString urlFile = (static_cast<OptionsTab*>(widgets[2]))->label1286->text();
+            QString urlFile = (static_cast<OptionsTab*>(widgets[2]))->urlListFile();
             SetProfile("CurrentURLList", urlFile);
 
             (static_cast<ConfirmTab*>(widgets[3]))->labelHH->clear(); // HH
@@ -2250,7 +2250,7 @@ void HTTraQt::getMainOptionsFromGUI()
     SetProfile("CurrentUrl", str);
 
     //end of combobox
-    str = (static_cast<OptionsTab*>(widgets[2]))->label1286->text();
+    str = (static_cast<OptionsTab*>(widgets[2]))->urlListFile();
     SetProfile("CurrentURLList", str);
 }
 
