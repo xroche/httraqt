@@ -29,6 +29,7 @@
 
 class OptionsDialog;
 struct SystemProxy;
+struct ProxyParts;
 
 class optionsProxy : public QWidget, private Ui::proxyForm
 {
@@ -59,6 +60,8 @@ class optionsProxy : public QWidget, private Ui::proxyForm
         QString loadedProxy; // the Proxy value loadProxy() split
         /// Adds a button to the proxy field that fills the page with @p sys, unless @p sys is empty.
         void offerSystemProxy(const SystemProxy &sys);
+        /// Ticks Hide password when @p p has a login or a password, and unticks it otherwise.
+        void maskIfLogin(const ProxyParts &p);
 };
 
 #endif

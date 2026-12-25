@@ -429,6 +429,11 @@ static void proxyPasswordHidden(HTTraQt *app)
         expect(d.findChild<QCheckBox *>("labelHide")->isChecked(), "a loaded login ticks Hide password");
         expect(d.findChild<QLineEdit *>("editPass")->echoMode() == QLineEdit::Password, "a loaded password is masked");
     }
+    cOptions::prOptions["Proxy"] = ":pw@proxy.lan";
+    {
+        OptionsDialog d(app);
+        expect(d.findChild<QLineEdit *>("editPass")->echoMode() == QLineEdit::Password, "a password with no login is masked");
+    }
     cOptions::prOptions["Proxy"] = "proxy.lan";
     {
         OptionsDialog d(app);
@@ -471,6 +476,7 @@ static void systemProxyOffer(HTTraQt *app)
     }
 
     expect(type->currentIndex() == 0, "picking it sets the type to HTTP");
+    expect(d.findChild<QLineEdit *>("editPass")->echoMode() == QLineEdit::Password, "picking a proxy login masks its password");
 
     expect(host->text() == "proxy.lan" && port->text() == "3128", "picking it fills host and port", host->text() + " " + port->text());
     expect(d.findChild<QLineEdit *>("editLogin")->text() == "u" && d.findChild<QLineEdit *>("editPass")->text() == "p@x", "and the decoded login");
