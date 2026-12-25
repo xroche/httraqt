@@ -200,6 +200,10 @@ void tick(const QString &, const QString &dir)
                 fail("Cancel kept the project name");
             }
 
+            if (buttons->nextButton->isEnabled()) {
+                fail("Next is enabled with no project name after Cancel");
+            }
+
             if (projectName()->findText("old") < 0) {
                 fail("the project page does not list the old project");
             }
