@@ -346,9 +346,7 @@ int main(int argc, char *argv[])
     expect(first->cookies().isEmpty() && second->cookies().isEmpty(), "the cancelled windows hold no login");
     expect(reopened != nullptr && findLoginProfile(owner, projectA.path()) != profileA,
            "a window opened during Clear gets a new profile");
-    expect(waitFor([&profileA]() {
-        return profileA.isNull();
-    }), "Clear deletes the project's profile");
+    expect(profileA.isNull(), "Clear deletes the project's profile");
 
     report.clear();
     sentCookies.remove("/read");
@@ -365,9 +363,7 @@ int main(int argc, char *argv[])
     // Deleting a project forgets its login, so a new project at that path starts signed out.
     forgetLoginProfile(owner, projectB.path());
     expect(!other->isVisible() && other->result() == 0, "forgetting a project cancels its windows");
-    expect(waitFor([&profileB]() {
-        return profileB.isNull();
-    }), "forgetting a project deletes its profile");
+    expect(profileB.isNull(), "forgetting a project deletes its profile");
     const int checksBeforeNew = hits.value("/check");
     BrowserLoginWindow *renewed = openLogin(at("/check"), projectB.path(), owner);
     waitFor([checksBeforeNew]() {
@@ -378,8 +374,8 @@ int main(int argc, char *argv[])
 
     // As in WinHTTrack, nothing may change the profile while Done collects the cookies.
     button(renewed, "Done")->click();
-    expect(!button(renewed, "Clear login")->isEnabled() && !button(renewed, "Go")->isEnabled(),
-           "Done turns Clear login and Go off");
+    expect(!button(renewed, "Clear login")->isEnabled() && !button(renewed, "Go")->isEnabled()
+           && !renewed->findChild<QLineEdit *>()->isEnabled(), "Done turns the address, Clear login and Go off");
 
     delete owner;
     expect(!profileWarned, "the login windows go before their profile");

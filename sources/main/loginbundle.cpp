@@ -11,6 +11,8 @@
 #include <QFile>
 #include <QFileInfo>
 #include <QRegularExpression>
+#include <QSaveFile>
+#include <algorithm>
 #include <cstring>
 #include <set>
 
@@ -378,4 +380,70 @@ LoginBundleResult loginRewriteBundle(const LoginBundle &bundle, const QString &l
     }
 
     return bundleRun(bundle, dir, false, login, name);
+}
+
+/// Returns the domain of the cookies.txt LINE, lower case and without a leading dot, or "" for another line.
+static QString cookieLineDomain(QString line)
+{
+    // As curl writes it, an HttpOnly cookie is a line that looks like a comment.
+    if (line.startsWith("#HttpOnly_")) {
+        line.remove(0, 10);
+    } else if (line.startsWith('#')) {
+        return QString();
+    }
+
+    const QStringList fields = line.split('\t');
+    return fields.size() < 7 ? QString() : fields[0].trimmed().toLower().remove(QRegularExpression("^\\.+"));
+}
+
+QStringList loginCookieDomains(const QString &text)
+{
+    QStringList domains;
+
+    for (const QString &line : text.split('\n')) {
+        const QString d = cookieLineDomain(line.trimmed());
+
+        if (!d.isEmpty() && !domains.contains(d)) {
+            domains << d;
+        }
+    }
+
+    return domains;
+}
+
+bool dropLoginCookies(const QString &file, const QStringList &domains)
+{
+    QFile in(file);
+
+    if (domains.isEmpty() || !in.exists()) {
+        return true;
+    }
+
+    if (isLinkFile(file) || !in.open(QIODevice::ReadOnly)) {
+        return false;
+    }
+
+    const QList<QByteArray> lines = in.readAll().split('\n');
+    in.close();
+    QList<QByteArray> kept;
+
+    for (const QByteArray &line : lines) {
+        const QString d = cookieLineDomain(QString::fromUtf8(line).trimmed());
+        const bool login = !d.isEmpty() && std::any_of(domains.begin(), domains.end(), [&d](const QString & h) {
+            return d == h || d.endsWith("." + h) || h.endsWith("." + d);
+        });
+
+        if (!login) {
+            kept << line;
+        }
+    }
+
+    if (kept.size() == lines.size()) {
+        return true;
+    }
+
+    const QByteArray text = kept.join('\n');
+    QSaveFile out(file);
+    return out.open(QIODevice::WriteOnly) && out.setPermissions(QFileDevice::ReadOwner | QFileDevice::WriteOwner)
+           && out.write(text) == text.size() && out.commit();
 }

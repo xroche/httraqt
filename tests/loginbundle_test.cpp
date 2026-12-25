@@ -560,6 +560,39 @@ static void testRewrite()
     expect(r.ok && !r.note.isEmpty(), "the engine's note is passed on");
 }
 
+static void testDropCookies()
+{
+    expect(loginCookieDomains("cookies\nurl https://a.test/\n#HttpOnly_.Login.TEST\tTRUE\t/\tFALSE\t0\ts\tv\n"
+                              "# a.test\tFALSE\t/\tFALSE\t0\tc\tv\nb.test\tFALSE\t/\tFALSE\t0\tc\tv\n")
+           == QStringList({"login.test", "b.test"}), "the cookie domains of a bundle, comments and other lines left out");
+
+    QTemporaryDir tmp;
+    const QString file = tmp.filePath("cookies.txt");
+    QFile f(file);
+    expect(f.open(QIODevice::WriteOnly) && f.write("# Netscape HTTP Cookie File\n"
+            ".login.test\tTRUE\t/\tFALSE\t0\tsid\t1\n"
+            "#HttpOnly_www.login.test\tFALSE\t/\tFALSE\t0\ttok\t2\n"
+            "test\tFALSE\t/\tFALSE\t0\tparent\t3\n"
+            "notlogin.test\tFALSE\t/\tFALSE\t0\tkeep\t4\n"
+            "other.org\tFALSE\t/\tFALSE\t0\tkeep\t5") > 0, "write a cookies.txt");
+    f.close();
+    expect(dropLoginCookies(file, {"login.test"}), "drop the login's cookies");
+    expect(f.open(QIODevice::ReadOnly), "read the cookies.txt back");
+    expect(f.readAll() == "# Netscape HTTP Cookie File\n"
+           "notlogin.test\tFALSE\t/\tFALSE\t0\tkeep\t4\n"
+           "other.org\tFALSE\t/\tFALSE\t0\tkeep\t5", "only the cookies of the login's host, subdomains and parents go");
+    f.close();
+#ifndef Q_OS_WIN
+    expect(isPrivate(file), "the rewritten cookies.txt is owner-only");
+#endif
+    expect(dropLoginCookies(tmp.filePath("none.txt"), {"login.test"}) && !QFile::exists(tmp.filePath("none.txt")),
+           "a missing cookies.txt is left missing");
+#ifndef Q_OS_WIN
+    expect(QFile::link(file, tmp.filePath("link.txt")) && !dropLoginCookies(tmp.filePath("link.txt"), {"other.org"}),
+           "a linked cookies.txt is refused");
+#endif
+}
+
 int main()
 {
     testSafeUrl();
@@ -576,6 +609,7 @@ int main()
     testEngine();
     testInUse();
     testRewrite();
+    testDropCookies();
 
     if (failures == 0) {
         std::printf("ok\n");

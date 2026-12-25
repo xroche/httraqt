@@ -20,6 +20,8 @@ class QWebEngineView;
 
 /// Returns the login profile OWNER keeps for the project in PROJECTDIR this run, or null when it has none.
 QWebEngineProfile *findLoginProfile(QObject *owner, const QString &projectDir);
+/// Returns the cookies the profile OWNER keeps for the project in PROJECTDIR holds.
+QList<QNetworkCookie> loginProfileCookies(QObject *owner, const QString &projectDir);
 /// Cancels OWNER's login windows of the project in PROJECTDIR, deletes their pages, then its profile.
 void forgetLoginProfile(QObject *owner, const QString &projectDir);
 
@@ -36,7 +38,7 @@ class LoginCookieJar : public QObject
 
 /// A browser window for logging in to a site.
 /// Every window of one project and one parent shares an off-the-record profile until the parent goes, so a second
-/// login or a re-login in one run finds the user still signed in. Nothing reaches the disk, as in WinHTTrack.
+/// login or a re-login in one run finds the user still signed in. The browser writes no login to disk.
 /// The window never blocks: the owner connects to finished(), then reads what the browser kept.
 /// Only the Done button accepts, so closing the window cancels the login.
 /// Go, or Enter in the address, opens the typed address.

@@ -63,6 +63,13 @@ static QWebEngineProfile *projectProfile(const QString &projectDir, QObject *own
     return p;
 }
 
+QList<QNetworkCookie> loginProfileCookies(QObject *owner, const QString &projectDir)
+{
+    QWebEngineProfile *p = findLoginProfile(owner, projectDir);
+    LoginCookieJar *jar = p == nullptr ? nullptr : p->findChild<LoginCookieJar *>(QString(), Qt::FindDirectChildrenOnly);
+    return jar == nullptr ? QList<QNetworkCookie>() : jar->cookies.values();
+}
+
 void forgetLoginProfile(QObject *owner, const QString &projectDir)
 {
     QWebEngineProfile *p = findLoginProfile(owner, projectDir);
@@ -103,7 +110,7 @@ BrowserLoginWindow::BrowserLoginWindow(const QUrl &start, const QString &title, 
     setWindowTitle(title);
     resize(900, 700);
 
-    // The app always gives both. A window without them, as in tests, browses off the record.
+    // The app always gives both. A window without them, as in tests, gets a profile of its own.
     if (parent != nullptr && !projectDir.isEmpty()) {
         profile = projectProfile(projectDir, parent);
     }
@@ -166,6 +173,7 @@ BrowserLoginWindow::BrowserLoginWindow(const QUrl &start, const QString &title, 
         // Cookies arrive from the browser process on their own, so give the last ones a moment.
         // As in WinHTTrack, nothing may change the profile meanwhile.
         doneButton->setEnabled(false);
+        address->setEnabled(false);
         goButton->setEnabled(false);
         clearButton->setEnabled(false);
         QTimer::singleShot(300, this, &QDialog::accept);

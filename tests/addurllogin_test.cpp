@@ -145,11 +145,40 @@ int main(int argc, char **argv)
     QDir().mkpath(project + "/hts-bundles");
     QFile bundle(project + "/hts-bundles/site.hts");
     const auto makeBundle = [&bundle]() {
-        const bool made = bundle.open(QIODevice::WriteOnly);
+        const bool made = bundle.open(QIODevice::WriteOnly) && bundle.write("cookies\n.example.com\tTRUE\t/\tFALSE\t0\tsid\ts\n") > 0;
         bundle.close();
         return made;
     };
     expect(makeBundle(), "a bundle is made");
+    // The engine saves the login's cookies into cookies.txt, beside the user's own.
+    QFile jar(project + "/cookies.txt");
+    const QByteArray otherCookie = "other.org\tFALSE\t/\tFALSE\t0\tkeep\t1";
+    const auto makeJar = [&jar, &otherCookie]() {
+        const bool made = jar.open(QIODevice::WriteOnly)
+                          && jar.write("# kept\n.example.com\tTRUE\t/\tFALSE\t0\tsid\ts\n#HttpOnly_www.example.com\tFALSE\t/"
+                                       "\tFALSE\t0\ttok\tt\nheld.net\tFALSE\t/\tFALSE\t0\theld\th\n" + otherCookie + "\n") > 0;
+        jar.close();
+        return made;
+    };
+    const auto jarText = [&jar]() {
+        const QByteArray text = jar.open(QIODevice::ReadOnly) ? jar.readAll() : QByteArray();
+        jar.close();
+        return text;
+    };
+    expect(makeJar(), "a cookies.txt is made");
+
+    // A held login is written when the crawl starts, unless Clear dropped it.
+    app->SetProfile("CurrentUrl", QString("https://held.net/#httrack-bundle=held.net"));
+    LoginBundle held;
+    held.name = "held.net";
+    held.url = "https://held.net/";
+    held.hosts = "held.net";
+    held.paste = "held.net\tFALSE\t/\tFALSE\t0\theld\th\n";
+    const QString heldBundle = project + "/hts-bundles/held.net.hts";
+    app->holdLogin(held);
+    app->writeLoginBundles();
+    expect(QFile::remove(heldBundle), "a held login is written at the start");
+    app->holdLogin(held);
     const auto clickClear = [app](BrowserLoginWindow *w) {
         for (QPushButton *b : w->findChildren<QPushButton *>()) {
             if (b->text() == app->translate(_LOGIN_CLEAR)) {
@@ -168,12 +197,13 @@ int main(int argc, char **argv)
     // Clear login also drops the project's bundles.
     expect(clickClear(loginWindow), "the login window has Clear login");
     expect(!QFile::exists(bundle.fileName()), "Clear login drops the project's bundles");
-    expect(waitFor([&profile]() {
-        return profile.isNull();
-    }), "Clear login deletes the project's profile");
+    expect(profile.isNull(), "Clear login deletes the project's profile");
+    app->writeLoginBundles();
+    expect(!QFile::exists(heldBundle), "Clear login drops the held logins");
+    expect(jarText() == "# kept\n" + otherCookie + "\n", "Clear login drops the login's cookies from cookies.txt");
 
-    // Clear during a mirror drops its queued login walls now, and its bundles when the mirror ends.
-    expect(makeBundle(), "a bundle is made again");
+    // Clear during a mirror drops its queued login walls now, and its bundles and cookies when the mirror ends.
+    expect(makeBundle() && makeJar(), "a bundle and a cookies.txt are made again");
     app->global_opt = hts_create_opt();
     LoginProbe::openQueue(app);
     yeses = 0;
@@ -202,9 +232,10 @@ int main(int argc, char **argv)
     }, 1500);
     deleting = false;
     expect(yeses == 1 && shownLogin() == nullptr, "Clear login drops the queued login walls");
-    expect(QFile::exists(bundle.fileName()), "the running mirror keeps its bundles");
+    expect(QFile::exists(bundle.fileName()) && jarText().contains("sid"), "the running mirror keeps its bundles and cookies");
     QMetaObject::invokeMethod(app, "threadFinished");
     expect(!QFile::exists(bundle.fileName()), "the bundles go when the mirror ends");
+    expect(!jarText().contains("sid") && jarText().contains(otherCookie), "the login's cookies go when the mirror ends");
 
     // Delete project forgets the login, so a new project at that path starts signed out.
     app->newLoginWindow(QUrl("about:blank"));
@@ -218,9 +249,7 @@ int main(int argc, char **argv)
     app->deleteProjectPath(whtt.fileName());
     deleting = false;
     expect(!QFileInfo::exists(project), "the project is deleted");
-    expect(waitFor([&profile]() {
-        return profile.isNull();
-    }), "Delete project deletes the project's profile");
+    expect(profile.isNull(), "Delete project deletes the project's profile");
 
     // main() never deletes the main window, and quitting with a login window open must still exit cleanly.
     QProcess child;
