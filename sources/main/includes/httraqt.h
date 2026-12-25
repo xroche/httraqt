@@ -204,6 +204,8 @@ class HTTraQt: public QMainWindow, public Ui::MainWindow, public cTranslator, pu
         void showProjectTitle();
         /// Puts the first line of the end text for @p end in the window title.
         void showEndTitle(MirrorEnd end);
+        /// Empties the wizard pages, loads the default options and shows the welcome page, as WinHTTrack's new wizard does.
+        void restartWizard();
         /// Returns the first line of the translated text @p textId.
         static QString endLine(int textId);
         /// Returns the value of @p key saved in the profile of the project folder @p dir, or "" if it has none.
@@ -367,6 +369,10 @@ class HTTraQt: public QMainWindow, public Ui::MainWindow, public cTranslator, pu
         bool projectChosen = false;
         /// Do the options come from "Load options..." rather than from a profile? A new project then keeps them.
         bool optionsLoaded = false;
+        /// Which project folder the wizard loaded the options for, so Back then Next keeps the edits.
+        QString wizardOptionsDir;
+        /// Was the wizard restarted, so the project page must not show the last project?
+        bool wizardRestarted = false;
         httrackp *global_opt;
         bool inprogress;
         int currentTab;

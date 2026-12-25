@@ -126,10 +126,6 @@ bool NewProjTab::testIt()
 
     categoryEdited = false;
 
-    // A read-only project still opens: it warns, and Start stops later.
-    parent->writeSettings(false);
-    parent->rememberProject();
-
     parent->showProjectTitle();
 
     return (true);

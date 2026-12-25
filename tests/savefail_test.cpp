@@ -123,11 +123,11 @@ int main(int argc, char **argv)
     expect(!app->saveOptionsTo(ro + "/winprofile.ini") && toldNotSaved(ro + "/winprofile.ini"), "and so is Save options as");
     QFile::setPermissions(ro, QFileDevice::ReadOwner | QFileDevice::WriteOwner | QFileDevice::ExeOwner);
 
-    // Opening a project whose profile is refused warns, and goes on.
+    // Only Finish saves, so opening a project whose profile is refused goes on.
     NewProjTab *page = static_cast<NewProjTab *>(app->widgets[1]);
     page->editBasePath->setText(base);
     page->comboProjName->setEditText("p");
-    expect(page->testIt() && toldNotSaved(linked), "opening a project that cannot be saved warns and goes on");
+    expect(page->testIt() && boxes.isEmpty(), "opening a project that cannot be saved goes on");
 
     app->currentProject = "q";
     expect(app->writeSettings(false) && isPrivate(base + "/q/hts-cache/winprofile.ini"), "a new profile is private");

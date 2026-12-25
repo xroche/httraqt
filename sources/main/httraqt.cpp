@@ -1330,6 +1330,25 @@ void HTTraQt::showProjectTitle()
 }
 
 
+void HTTraQt::restartWizard()
+{
+    static_cast<NewProjTab*>(widgets[1])->clearEntry();
+    OptionsTab *urls = static_cast<OptionsTab*>(widgets[2]);
+    urls->textEdit->clear();
+    urls->label1286->clear();
+    urls->comboAction->setCurrentIndex(0);
+    static_cast<ConfirmTab*>(widgets[3])->radioStart->setChecked(true);
+
+    wizardRestarted = true;
+    wizardOptionsDir.clear();
+    optionsLoaded = false;
+    initOptions();
+    readSettings(true);
+
+    activatePage(0);
+}
+
+
 void HTTraQt::rememberProject()
 {
     const ProjectRef project{currentWorkDir, currentProject};
@@ -1612,6 +1631,11 @@ void HTTraQt::createStatusBar()
 
 void HTTraQt::getOptions()
 {
+    if (currentProjectDir() == wizardOptionsDir) {
+        return;
+    }
+
+    wizardOptionsDir = currentProjectDir();
     currentOptionsFile = projectProfile(currentProjectDir());
 
     // As in WinHTTrack, a project's own profile wins, and a new project keeps the options loaded from a file.
@@ -1777,7 +1801,10 @@ void HTTraQt::activatePage(int pageNum)
         case 1: { // new project tab or select project
             //             qDebug() << "seite 1: " << currentWorkDir;
             (static_cast<NewProjTab*>(widgets[1]))->editBasePath->setText(currentWorkDir);
-            (static_cast<NewProjTab*>(widgets[1]))->selectProj(currentProject);
+
+            if (!wizardRestarted) { // a new wizard starts with no name, as in WinHTTrack
+                (static_cast<NewProjTab*>(widgets[1]))->selectProj(currentProject);
+            }
 
             currentTab = 1;
 
@@ -1831,6 +1858,7 @@ void HTTraQt::activatePage(int pageNum)
 
             currentTab = 2;
             projectChosen = true;
+            wizardRestarted = false;
 
             //actions
             browseAct->setEnabled(false);
@@ -1872,7 +1900,6 @@ void HTTraQt::activatePage(int pageNum)
             currentTab = 3;
 
             getMainOptionsFromGUI();
-            writeSettings(false); // write project settings
 
             // check current action, if
             QString prDir;
@@ -1937,6 +1964,8 @@ void HTTraQt::activatePage(int pageNum)
             if (!writeSettings(false)) {
                 return;
             }
+
+            rememberProject();
 
             if (!resetOptionsLog(currentProjectDir())) {
                 MessageBox::exec(this, translate(_ERR), translate(_FILE_NOT_SAVED).arg(QDir::toNativeSeparators(currentProjectDir() + "/hts-cache/doit.log")), QMessageBox::Warning);

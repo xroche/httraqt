@@ -54,6 +54,8 @@ void buttonPanel::onStop()
         if (ans == QMessageBox::Yes) {
             parent->onStopAll();
         }
+    } else if (parent->currentTab >= 1 && parent->currentTab <= 3) {
+        parent->restartWizard(); // Cancel, as in WinHTTrack
     } else {
         parent->onQuit();
     }
@@ -77,19 +79,19 @@ void buttonPanel::translateButtons()
 
         case 1: { // select proj tab
             nextButton->setText(translate(_NEXT));
-            stopButton->setText(translate(_EXIT));
+            stopButton->setText(translate(_CANCEL));
             break;
         }
 
         case 2: { // options tab
             nextButton->setText(translate(_NEXT));
-            stopButton->setText(translate(_EXIT));
+            stopButton->setText(translate(_CANCEL));
             break;
         }
 
         case 3: { // confirm tab
             nextButton->setText(translate(_READY));
-            stopButton->setText(translate(_EXIT));
+            stopButton->setText(translate(_CANCEL));
             break;
         }
 
@@ -144,6 +146,10 @@ void buttonPanel::onBack()
         return;
     }
 
+    if (parent->currentTab == 2) {
+        parent->getMainOptionsFromGUI(); // Next shows them again
+    }
+
     parent->activatePage(parent->currentTab - 1);
 }
 
@@ -151,7 +157,7 @@ void buttonPanel::onBack()
 void buttonPanel::onNext()
 {
     if (parent->currentTab == 5) {
-        parent->activatePage(0);
+        parent->restartWizard();
         return;
     }
 
@@ -163,9 +169,10 @@ void buttonPanel::onNext()
                 return;
             }
 
+            parent->rememberProject();
             parent->writeLoginBundles();
             parent->buildTopIndex(); // as WinHTTrack does, so the new project shows in the base folder's index
-            parent->activatePage(0);
+            parent->restartWizard();
             return;
         }
     }
