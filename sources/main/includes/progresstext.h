@@ -6,7 +6,7 @@
 
 #include <QString>
 
-/// Returns a byte count with its unit, as WinHTTrack shows it, for example "512KiB".
+/// Returns a byte count with its unit, as WinHTTrack shows it, for example "512,00KiB".
 QString byteCountText(qint64 bytes);
 
 /// Returns the elapsed time as the progress page shows it, for example "1h,02min03s".

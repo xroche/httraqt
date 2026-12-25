@@ -19,7 +19,7 @@ int main()
     expectText(byteCountText(1023), "1023B");
     expectText(byteCountText(512 * 1024), "512,00KiB");
     expectText(byteCountText(1536 * 1024), "1,50MiB");
-    expectText(byteCountText(3LL * 1024 * 1024 * 1024), "3,00GiB");
+    expectText(byteCountText(5LL * 1024 * 1024 * 1024), "5,00GiB");
 
     expectText(elapsedTimeText(0), "0");
     expectText(elapsedTimeText(45), "45s");
