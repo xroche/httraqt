@@ -38,6 +38,7 @@ AboutDialog::AboutDialog(QWidget *parent, Qt::WindowFlags fl)
     translateDialog();
     connect(pushButton, SIGNAL(clicked()), this, SLOT(reject()));
     label_2->setPixmap(*(this->parent->mainpix));
+    label_2->setAlignment(Qt::AlignCenter);
 
     fitScrollArea(wrapInScrollArea(label));
 }
