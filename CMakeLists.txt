@@ -41,10 +41,16 @@ SET(APP_RESOURCES  "${PROJECT_SOURCE_DIR}/sources/httraqt.qrc")
 
 
 SET(HTTRAQT_VERSION ${PROJECT_VERSION})
+IF("${PROJECT_VERSION_TWEAK}" STREQUAL "")
+    SET(HTTRAQT_VERSION_TWEAK 0)
+ELSE()
+    SET(HTTRAQT_VERSION_TWEAK ${PROJECT_VERSION_TWEAK})
+ENDIF()
 MESSAGE("-- Version info: ${HTTRAQT_VERSION}")
 
 # STRING(TIMESTAMP) honors SOURCE_DATE_EPOCH and ignores the locale.
 STRING(TIMESTAMP BUILD_DATE "%d %b %Y" UTC)
+STRING(TIMESTAMP BUILD_YEAR "%Y" UTC)
 
 MESSAGE("-- Version build date: ${BUILD_DATE}")
 
@@ -219,17 +225,7 @@ ENDIF()
 
 IF(APPLE)
     # HTTraQt.app carries the engine help and catalogs in Contents/Resources, where helpRoots() and langRoots() look first.
-    SET(ICONSET "${CMAKE_CURRENT_BINARY_DIR}/HTTraQt.iconset")
-    SET(ICNS "${CMAKE_CURRENT_BINARY_DIR}/HTTraQt.icns")
-    SET(PNG32 "${PROJECT_SOURCE_DIR}/icons/hicolor/32x32/apps/httraqt.png")
-    SET(PNG64 "${PROJECT_SOURCE_DIR}/icons/hicolor/64x64/apps/httraqt.png")
-    ADD_CUSTOM_COMMAND(OUTPUT "${ICNS}"
-        COMMAND ${CMAKE_COMMAND} -E make_directory "${ICONSET}"
-        COMMAND ${CMAKE_COMMAND} -E copy "${PNG32}" "${ICONSET}/icon_16x16@2x.png"
-        COMMAND ${CMAKE_COMMAND} -E copy "${PNG32}" "${ICONSET}/icon_32x32.png"
-        COMMAND ${CMAKE_COMMAND} -E copy "${PNG64}" "${ICONSET}/icon_32x32@2x.png"
-        COMMAND iconutil -c icns -o "${ICNS}" "${ICONSET}"
-        DEPENDS "${PNG32}" "${PNG64}")
+    SET(ICNS "${PROJECT_SOURCE_DIR}/distribution/macos/HTTraQt.icns")
     TARGET_SOURCES(${CMAKE_PROJECT_NAME} PRIVATE "${ICNS}")
     SET_SOURCE_FILES_PROPERTIES("${ICNS}" PROPERTIES MACOSX_PACKAGE_LOCATION Resources)
 

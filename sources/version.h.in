@@ -3,5 +3,9 @@
 
 #define HTTQTVERSION  "@HTTRAQT_VERSION@"
 #define PROGRAM_DATE  "@BUILD_DATE@"
+// The Windows version resource needs the numbers and the copyright as plain literals.
+#define HTTQTVERSION_RC @PROJECT_VERSION_MAJOR@,@PROJECT_VERSION_MINOR@,@PROJECT_VERSION_PATCH@,@HTTRAQT_VERSION_TWEAK@
+#define HTTQTVERSION_RC_STR "@PROJECT_VERSION_MAJOR@.@PROJECT_VERSION_MINOR@.@PROJECT_VERSION_PATCH@.@HTTRAQT_VERSION_TWEAK@"
+#define HTTQTCOPYRIGHT "Copyright (C) 2012-@BUILD_YEAR@ Eduard Kalinowski, Xavier Roche and other contributors"
 
 #endif
