@@ -556,6 +556,7 @@ QStringList cOptions::engineArguments(int num)
 
     GetProfile("CurrentUrl", url);
     GetProfile("CurrentURLList", urllist);
+    urllist = urllist.trimmed();
     const QStringList urls = engineWords(url);
 
     if (num < 0 || num >= (int) strlen(actions) || (urls.isEmpty() && urllist.isEmpty())) {
