@@ -412,9 +412,9 @@ IF(UNIX AND NOT APPLE)
     ENDIF()
 ENDIF()
 
-# Deletes a test's private home before each run, so a reused build folder starts like CI's fresh one.
+# Deletes a test's private home and saved settings before each run, so it starts like CI's fresh one.
 FUNCTION(HTTRAQT_FRESH_HOME TEST HOME)
-    ADD_TEST(NAME ${TEST}_home COMMAND ${CMAKE_COMMAND} -E rm -rf ${HOME})
+    ADD_TEST(NAME ${TEST}_home COMMAND ${CMAKE_COMMAND} -DHOME=${HOME} -P ${CMAKE_CURRENT_SOURCE_DIR}/tests/fresh_home.cmake)
     SET_TESTS_PROPERTIES(${TEST}_home PROPERTIES FIXTURES_SETUP ${TEST}_home)
     SET_TESTS_PROPERTIES(${TEST} PROPERTIES FIXTURES_REQUIRED ${TEST}_home)
 ENDFUNCTION()
@@ -556,7 +556,7 @@ FOREACH(mode refuse hostport login file intranet bundle userdef)
     ADD_TEST(NAME launchcheck_${mode} COMMAND launchcheck_test ${mode})
     SET(LAUNCH_TEST_HOME ${CMAKE_CURRENT_BINARY_DIR}/launchcheck-${mode}-home)
     SET_TESTS_PROPERTIES(launchcheck_${mode} PROPERTIES WORKING_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}/tests ENVIRONMENT
-        "QT_QPA_PLATFORM=offscreen:configfile=screen1024.json;HOME=${LAUNCH_TEST_HOME};XDG_CONFIG_HOME=${LAUNCH_TEST_HOME}/.config;CFFIXED_USER_HOME=${LAUNCH_TEST_HOME}")
+        "QT_QPA_PLATFORM=offscreen:configfile=screen1024.json;LC_ALL=C.UTF-8;HOME=${LAUNCH_TEST_HOME};XDG_CONFIG_HOME=${LAUNCH_TEST_HOME}/.config;CFFIXED_USER_HOME=${LAUNCH_TEST_HOME}")
     HTTRAQT_FRESH_HOME(launchcheck_${mode} ${LAUNCH_TEST_HOME})
 ENDFOREACH()
 
@@ -579,7 +579,7 @@ FOREACH(saved off on)
     ADD_TEST(NAME endnotice_${saved} COMMAND endnotice_test ${saved})
     SET(END_TEST_HOME ${CMAKE_CURRENT_BINARY_DIR}/endnotice-${saved}-home)
     SET_TESTS_PROPERTIES(endnotice_${saved} PROPERTIES ENVIRONMENT
-        "QT_QPA_PLATFORM=offscreen;HOME=${END_TEST_HOME};XDG_CONFIG_HOME=${END_TEST_HOME}/.config;CFFIXED_USER_HOME=${END_TEST_HOME}")
+        "QT_QPA_PLATFORM=offscreen;LC_ALL=C.UTF-8;HOME=${END_TEST_HOME};XDG_CONFIG_HOME=${END_TEST_HOME}/.config;CFFIXED_USER_HOME=${END_TEST_HOME}")
     HTTRAQT_FRESH_HOME(endnotice_${saved} ${END_TEST_HOME})
 ENDFOREACH()
 
