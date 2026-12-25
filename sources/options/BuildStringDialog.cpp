@@ -26,35 +26,32 @@
 #include "../main/includes/fitscreen.h"
 
 
-BuildStringDialog::BuildStringDialog(QWidget *parent)
+BuildStringDialog::BuildStringDialog(QWidget *parent, const QString &text)
     : QDialog(parent)
 {
     setupUi(this);
 
-    this->parent = static_cast<HTTraQt*>(parent);
-
     initTextPoints();
+    lineEdit->setText(text);
 
     setWindowTitle(translate(_USERDEFSTRUCT));
-    connect(okButton, SIGNAL(clicked()), this, SLOT(onOk()));
+    optionsLabel->setText(translate(_BUILD_OPTIONS));
+    okButton->setText(translate(_OK));
+    pushButton->setText(translate(_CANCEL));
+    connect(okButton, SIGNAL(clicked()), this, SLOT(accept()));
     connect(pushButton, SIGNAL(clicked()), this, SLOT(reject()));
     fitScrollArea(wrapInScrollArea(label_2));
 }
 
 
-void BuildStringDialog::onOk()
+QString BuildStringDialog::text() const
 {
-    QString st;
-    st = lineEdit->text();
-    parent->SetProfile("BuildString", st);
-
-    accept();
+    return lineEdit->text();
 }
 
 
 void BuildStringDialog::initTextPoints()
 {
-    QString st;
     label->setText(translate(_Q2));
     // Text wider than the screen is cut, so wrap or elide only what does not fit it.
     const QMargins margins = layout()->contentsMargins();
@@ -72,9 +69,6 @@ void BuildStringDialog::initTextPoints()
         label_2->setText(text.left(tab) + fm.elidedText(path, Qt::ElideMiddle, fm.horizontalAdvance(path) - over));
     }
     lineEdit->setToolTip(translate(_NAME_PATTERN_TIP));
-
-    parent->GetProfile("BuildString", st);
-    lineEdit->setText(st);
 }
 
 

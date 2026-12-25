@@ -127,14 +127,7 @@ done
 [ -n "$helper" ] || fail "no QtWebEngineProcess.app in $app"
 # Qt documents its own list as the minimum, so a key added by a Qt update must reach ours.
 qt_ent="$helper/Contents/Resources/QtWebEngineProcess.entitlements"
-if [ -f "$qt_ent" ]; then
-    echo "release-dmg.sh: checking our entitlements against $qt_ent"
-else
-    qt_ent="$tmp/qt.entitlements"
-    codesign -d --entitlements :- "$helper" >"$qt_ent" 2>/dev/null || true
-    [ -s "$qt_ent" ] || fail "Qt's helper has no entitlements file and no signed entitlements to compare with"
-    echo "release-dmg.sh: checking our entitlements against the helper's signature"
-fi
+[ -f "$qt_ent" ] || fail "Qt's helper ships no $qt_ent to compare our entitlements with"
 python3 - "$qt_ent" "$helper_ent" <<'PY' || fail "$helper_ent lacks an entitlement Qt asks for"
 import plistlib, sys
 with open(sys.argv[1], "rb") as a, open(sys.argv[2], "rb") as b:

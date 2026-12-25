@@ -32,6 +32,7 @@
 #include <QValidator>
 #include "httraqt.h"
 #include "OptionsDialog.h"
+#include "BuildStringDialog.h"
 #include "NewProjTab.h"
 #include "OptionsTab.h"
 #include "projectfiles.h"
@@ -679,6 +680,159 @@ static void limitAndPortFields(HTTraQt *app)
 }
 
 
+// Do the Build page's user-defined structure prompts and its Cancel act as in WinHTTrack?
+static void userStructure(HTTraQt *app)
+{
+    const int userRow = cOptions::userStructureRow;
+    const int otherRow = 5;
+    QStringList asked; // the text of each message box, in order
+    QString opened;    // the text the build-string dialog opened on
+    QString typed;     // the text then typed into it
+    bool answerYes = false;
+    QTimer answerer;
+    QObject::connect(&answerer, &QTimer::timeout, [&] {
+        QWidget *w = QApplication::activeModalWidget();
+
+        if (QMessageBox *box = qobject_cast<QMessageBox *>(w)) {
+            asked << box->text();
+            QAbstractButton *no = box->button(QMessageBox::No);
+            (answerYes || no == nullptr ? box->button(QMessageBox::Yes) : no)->click();
+        } else if (w != nullptr && w->objectName() == "BuildStringDialog") {
+            QLineEdit *edit = w->findChild<QLineEdit *>("lineEdit");
+            opened = edit->text();
+            edit->setText(typed);
+            w->findChild<QPushButton *>("okButton")->click();
+        }
+    });
+    answerer.start(20);
+    const auto saved = [] {
+        return cOptions::prOptions["BuildString"].toString();
+    };
+    const auto pick = [](QComboBox *box, int row) { // as a click in the list
+        box->setCurrentIndex(row);
+        Q_EMIT box->activated(row);
+    };
+
+    app->initOptions();
+    cOptions::prOptions["BuildString"] = QString("%h/old");
+    {
+        OptionsDialog d(app);
+        d.findChild<QPushButton *>("buttonOk")->click();
+    }
+    expect(saved() == "%h/old", "OK alone keeps the build string", saved());
+    {
+        OptionsDialog d(app);
+        QComboBox *build = d.findChild<QComboBox *>("label1045");
+        pick(build, otherRow);
+        typed = "%h/new";
+        d.findChild<QPushButton *>("label1209")->click();
+        expect(opened == "%h/old", "the build-string dialog opens on the saved string", opened);
+        expect(asked == QStringList{cTranslator::translate(_USERDEF_SELECT)}, "OK on the build string asks to select it", asked.join(" | "));
+        expect(build->currentIndex() == otherRow, "No keeps the structure", QString::number(build->currentIndex()));
+        expect(saved() == "%h/old", "the build string waits for OK", saved());
+        d.findChild<QPushButton *>("buttonCancel")->click();
+    }
+    expect(saved() == "%h/old", "Cancel keeps the old build string", saved());
+    {
+        OptionsDialog d(app);
+        d.findChild<QPushButton *>("label1209")->click();
+        d.findChild<QPushButton *>("buttonOk")->click();
+    }
+    expect(saved() == "%h/new", "No, then OK, saves the typed string", saved());
+
+    asked.clear();
+    answerYes = true;
+    typed = "%h/yes";
+    {
+        OptionsDialog d(app);
+        QComboBox *build = d.findChild<QComboBox *>("label1045");
+        d.findChild<QPushButton *>("label1209")->click();
+        expect(asked == QStringList({cTranslator::translate(_USERDEF_SELECT), cTranslator::translate(_USERDEF_CHECK)}), "Yes selects it and warns", asked.join(" | "));
+        expect(build->currentIndex() == userRow, "Yes selects the user-defined structure", QString::number(build->currentIndex()));
+        asked.clear();
+        pick(build, userRow);
+        expect(asked.isEmpty(), "picking the shown row does not ask again", asked.join(" | "));
+        d.findChild<QPushButton *>("buttonOk")->click();
+    }
+    expect(saved() == "%h/yes" && cOptions::prOptions["Build"].toInt() == userRow, "OK saves the build string and the structure",
+           saved() + " " + cOptions::prOptions["Build"].toString());
+
+    for (const bool sure : {false, true}) {
+        app->initOptions();
+        asked.clear();
+        answerYes = sure;
+        OptionsDialog d(app);
+        QComboBox *build = d.findChild<QComboBox *>("label1045");
+        pick(build, otherRow);
+        expect(asked.isEmpty(), "picking another row does not ask", asked.join(" | "));
+        pick(build, userRow);
+        const QString what = sure ? "Yes" : "No";
+        expect(asked == QStringList{cTranslator::translate(_USERDEF_CONFIRM)}, what + ": picking the last row asks", asked.join(" | "));
+        expect(build->currentIndex() == (sure ? userRow : otherRow), what + " on the last row", QString::number(build->currentIndex()));
+    }
+
+    asked.clear();
+    answerYes = false;
+    cOptions::prOptions["Build"] = userRow;
+    {
+        OptionsDialog d(app);
+        QComboBox *build = d.findChild<QComboBox *>("label1045");
+        pick(build, userRow);
+        expect(asked.isEmpty() && build->currentIndex() == userRow, "picking the loaded user-defined row again keeps it", asked.join(" | "));
+    }
+
+    QTemporaryDir dir;
+    QFile catalog(dir.filePath("Test.txt"));
+    expect(catalog.open(QIODevice::WriteOnly) && catalog.write("LANGUAGE_NAME\r\nTest\r\nOptions\r\nOptionen\r\nOk\r\nJa\r\nCancel\r\nAbbrechen\r\n") > 0, "write a catalog");
+    catalog.close();
+    cTranslator tr;
+    tr.loadTranslation(catalog.fileName());
+    {
+        BuildStringDialog d(app, QString());
+        const QString texts = d.findChild<QLabel *>("optionsLabel")->text() + " " + d.okButton->text() + " " + d.pushButton->text();
+        expect(texts == "Optionen Ja Abbrechen", "the build-string dialog is translated", texts);
+    }
+    tr.loadTranslation(QString()); // back to English
+}
+
+
+// Does userStructureDropped() say when the engine refuses the user-defined structure?
+static void userStructureDroppedRows(HTTraQt *app)
+{
+    const struct {
+        int build;
+        const char *text;
+        bool dropped;
+    } rows[] = {{cOptions::userStructureRow, "-x", true}, {cOptions::userStructureRow, "", true}, {cOptions::userStructureRow, "(none)", true}, {cOptions::userStructureRow, "%h%p/%n.%t", false},
+        {cOptions::userStructureRow, "-abc", false}, {3, "-x", false}
+    };
+
+    for (const auto &r : rows) {
+        app->initOptions();
+        cOptions::prOptions["Build"] = r.build;
+        cOptions::prOptions["BuildString"] = QString(r.text);
+        expect(app->userStructureDropped() == r.dropped, QString("structure %1 with [%2]").arg(r.build).arg(r.text), r.dropped ? "should be dropped" : "should be used");
+    }
+}
+
+
+// Does the connections-per-second box take only what OK can save, with the locale's decimal sign?
+static void connPerSecondField(HTTraQt *app)
+{
+    QLocale::setDefault(QLocale(QLocale::French));
+    app->initOptions();
+    OptionsDialog d(app);
+    QComboBox *conn = d.findChild<QComboBox *>("comboMaxConn");
+    type(conn->lineEdit(), " 1e3");
+    expect(conn->currentText() == "13", "connections per second take digits only", conn->currentText());
+    type(conn->lineEdit(), "0,5");
+    Q_EMIT conn->lineEdit()->editingFinished();
+    expect(conn->findText("0,5") >= 0, "the connections list keeps 0,5", conn->currentText());
+    d.getFromGUI();
+    expect(cOptions::prOptions["MaxConn"].toDouble() == 0.5, "0,5 connections per second", cOptions::prOptions["MaxConn"].toString());
+    QLocale::setDefault(QLocale::c());
+}
+
 // Do the size, rate and pause fields take numbers in bytes or MB, and does OK refuse one it cannot save?
 static void sizeAndPauseFields(HTTraQt *app)
 {
@@ -692,6 +846,8 @@ static void sizeAndPauseFields(HTTraQt *app)
     type(html, "10MB");
     expect(html->text() == "10", "the HTML size takes digits only", html->text());
     type(d.findChild<QLineEdit *>("editMaxSize"), "1,5");
+    QLineEdit *other = d.findChild<QLineEdit *>("editMaxNHtml");
+    type(other, "1,000");
     type(rate, "0,5x");
     expect(rate->text() == "0,5", "the rate takes a comma", rate->text());
     Q_EMIT rate->editingFinished();
@@ -701,6 +857,8 @@ static void sizeAndPauseFields(HTTraQt *app)
     expect(d.findChild<QLabel *>("label65535_3_2")->text() == "B", "the pause is in bytes", d.findChild<QLabel *>("label65535_3_2")->text());
     d.getFromGUI();
     expect(cOptions::prOptions["MaxAll"].toDouble() == 1.5, "a site limit of 1,5 MB", cOptions::prOptions["MaxAll"].toString());
+    expect(cOptions::prOptions["MaxOther"].toDouble() == 1, "a French 1,000 MB is 1 MB", cOptions::prOptions["MaxOther"].toString());
+    other->clear(); // unreadable once the locale is English
     expect(cOptions::prOptions["MaxRate"].toDouble() == 0.5, "a rate of 0,5 MB/s", cOptions::prOptions["MaxRate"].toString());
     expect(cOptions::prOptions["MaxWait"].toInt() == 2000000000, "a pause of 2000000000 bytes", cOptions::prOptions["MaxWait"].toString());
     cOptions::prOptions["CurrentUrl"] = QString("http://example.com/");
@@ -718,17 +876,23 @@ static void sizeAndPauseFields(HTTraQt *app)
     closer.start(20);
     QLocale::setDefault(QLocale(QLocale::English));
     QLineEdit *size = d.findChild<QLineEdit *>("editMaxSize");
+    type(size, "1,000");
+    expect(size->text() == "1000", "an English comma cannot be typed", size->text());
     size->setText("1.5");
     rate->setText("0.5");
     const struct {
         QLineEdit *edit;
         const char *text;
-    } bad[] = {{pause, "99999999999"}, {size, "1,5"}};
+    } bad[] = {{pause, "99999999999"}, {size, "1,5"}, {size, "1,000"}, {size, "1.000,5"}};
 
     for (const auto &b : bad) {
         const QString good = b.edit->text();
         d.show();
-        type(b.edit, b.text);
+        b.edit->selectAll();
+        b.edit->insert(b.text); // a paste
+        if (b.edit->text() != b.text) {
+            b.edit->setText(b.text); // a value the validator refuses can still come from a profile
+        }
         d.findChild<QPushButton *>("buttonOk")->click();
         expect(boxes == QStringList{cTranslator::translate(_NUMBER_REFUSED)} && d.isVisible() && b.edit->text() == b.text && d.focusWidget() == b.edit, QString("OK refuses %1 on its field").arg(b.text), boxes.join(" | "));
         expect(cOptions::prOptions["MaxWait"].toInt() == 2000000000 && cOptions::prOptions["MaxAll"].toDouble() == 1.5, QString("%1 changes no option").arg(b.text));
@@ -1102,12 +1266,15 @@ int main(int argc, char *argv[])
     proxyPasswordHidden(app);
     systemProxyOffer(app);
     limitAndPortFields(app);
+    connPerSecondField(app);
     sizeAndPauseFields(app);
     connectionsField(app);
     unparsedNumber(app);
     mimePresets(app);
     ruleBuilder(app);
     rulePresets(app);
+    userStructure(app);
+    userStructureDroppedRows(app);
     livePages(app);
 
     // Never delete app: its destructor asks "really quit?" in a modal box.

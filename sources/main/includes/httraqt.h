@@ -202,6 +202,10 @@ class HTTraQt: public QMainWindow, public Ui::MainWindow, public cTranslator, pu
         void rememberProject();
         /// Puts the program, its version and the current project in the window title.
         void showProjectTitle();
+        /// Puts the first line of the end text for @p end in the window title.
+        void showEndTitle(MirrorEnd end);
+        /// Returns the first line of the translated text @p textId.
+        static QString endLine(int textId);
         /// Returns the value of @p key saved in the profile of the project folder @p dir, or "" if it has none.
         static QString profileValue(const QString &dir, const QString &key);
 
@@ -232,8 +236,7 @@ class HTTraQt: public QMainWindow, public Ui::MainWindow, public cTranslator, pu
         /// Switches panes, as WinHTTrack's F6 does.
         void switchPane();
         void setLang(QAction* mnu);
-        /// It asks "Really quit?" once, then quits when no mirror runs, or else presses Stop.
-        /// A later call presses Stop again, which cuts the transfers. threadFinished() quits.
+        /// It asks "Really quit?" once, then quits when no mirror runs, or else presses Stop and threadFinished() quits.
         void quit();
         void loadDefaultOptions();
         void saveDefaultOptions();
@@ -245,6 +248,8 @@ class HTTraQt: public QMainWindow, public Ui::MainWindow, public cTranslator, pu
         void viewTransfers();
         void hideWindow();
         void restoreWindow();
+        /// Saves the window settings and stops the mirror when the desktop session ends.
+        void sessionEnding();
         /// The tray menu's Exit: it shows the window, then acts as Stop, which stops only the mirror as in WinHTTrack.
         void trayExit();
         bool readLangDir();
@@ -315,7 +320,6 @@ class HTTraQt: public QMainWindow, public Ui::MainWindow, public cTranslator, pu
 
     public:
         QPixmap *mainpix;
-        QPixmap *mainicon;
         QTimer *timerProgressUpdate;
         QTimer *timerDirRefresh;
         QWidget *widgets[6];
@@ -352,7 +356,6 @@ class HTTraQt: public QMainWindow, public Ui::MainWindow, public cTranslator, pu
         // flag de termination
         int termine;
         static int arretbrutal;
-        int termine_requested;
         int shell_terminated;
         bool use_show;
         int soft_term_requested;
@@ -363,6 +366,8 @@ class HTTraQt: public QMainWindow, public Ui::MainWindow, public cTranslator, pu
         bool projectChosen = false;
         /// Do the options come from "Load options..." rather than from a profile? A new project then keeps them.
         bool optionsLoaded = false;
+        /// The project folder whose saved action the URL page last showed.
+        QString actionProject;
         httrackp *global_opt;
         bool inprogress;
         int currentTab;
