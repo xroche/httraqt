@@ -84,6 +84,7 @@ LinkDialog::LinkDialog(const QString &question, const QStringList &scopes, QWidg
     const QString mirrorText = mirrorBelow->text();
     scopeMenu = new QComboBox(box);
     scopeMenu->addItems(scopes);
+    scopeMenu->setToolTip(cTranslator::translate(_LINK_SCOPE_TIP));
     grid->addWidget(scopeMenu, 4, 0, 1, 2);
     group->button(IgnoreLink)->setChecked(true);
 

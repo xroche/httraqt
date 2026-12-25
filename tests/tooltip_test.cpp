@@ -44,8 +44,6 @@
 
 // Controls with no tooltip yet. A tooltip PR removes its controls from here.
 static const QSet<QString> toolTipGaps = {
-    "HTTraQt::dirView",
-    "LinkDialog::QComboBox#1",
     "LinkDialog::QPushButton#1",
     "LinkDialog::QPushButton#2",
     "LinkDialog::QRadioButton#1",
@@ -61,7 +59,6 @@ static const QSet<QString> toolTipGaps = {
     "ProgressTab::failedSheet",
     "ProgressTab::progressSheet",
     "TransferDialog::QCheckBox#1",
-    "TransferDialog::QComboBox#1",
     "TransferDialog::QPushButton#1",
 };
 
