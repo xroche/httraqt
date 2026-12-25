@@ -555,18 +555,67 @@ jobs:
             ${{ runner.temp }}/bld/HTTraQt-*-windows-x64-setup.exe
           if-no-files-found: error
 
+  # Debian ships a libhttrack too old for us, so the job packages httrack master first.
+  deb:
+    name: deb package (lintian)
+    runs-on: ubuntu-24.04
+    container: debian:sid
+    env:
+      DEBIAN_FRONTEND: noninteractive
+    steps:
+      - name: Install the packaging tools
+        run: |
+          set -euo pipefail
+          apt-get update
+          apt-get install -y --no-install-recommends \
+            ca-certificates git \
+            build-essential autoconf automake libtool autoconf-archive \
+            zlib1g-dev libssl-dev libbrotli-dev libzstd-dev \
+            pkgconf debhelper devscripts lintian fakeroot \
+            appstream desktop-file-utils
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+
+      - name: Package and install libhttrack master
+        run: |
+          set -euo pipefail
+          git clone -q --depth 1 --recurse-submodules --shallow-submodules https://github.com/xroche/httrack.git "$RUNNER_TEMP/httrack"
+          git -C "$RUNNER_TEMP/httrack" log --oneline -1
+          cd "$RUNNER_TEMP/httrack"
+          DEB_BUILD_OPTIONS="nocheck noautodbgsym parallel=$(nproc)" \
+            bash tools/mkdeb.sh --unsigned --no-release-artifacts --outdir "$RUNNER_TEMP/httrack-debs"
+          # sid has the same version number, so apt could pick its own copy instead.
+          dpkg -i "$RUNNER_TEMP"/httrack-debs/{libhttrack,webhttrack-common}*.deb
+          apt-mark hold libhttrack3 libhttrack-dev webhttrack-common
+
+      - name: Validate the desktop and AppStream files
+        run: |
+          set -euo pipefail
+          desktop-file-validate desktop/httraqt.desktop
+          appstreamcli validate --pedantic --no-net desktop/httraqt.metainfo.xml
+
+      - name: Build and lint the Debian package
+        run: |
+          set -euo pipefail
+          apt-get build-dep -y --no-install-recommends .
+          # Build as a normal user like the buildds, because some tests cannot pass as root.
+          useradd -m builder
+          install -d -o builder "$RUNNER_TEMP/debs"
+          su builder -c 'git config --global --add safe.directory "$GITHUB_WORKSPACE" &&
+            DEB_BUILD_OPTIONS="noautodbgsym parallel=$(nproc)" bash tools/mkdeb.sh "$RUNNER_TEMP/debs"'
+
   # Require only this job, so a renamed matrix leg stays required.
   gate:
     name: ci gate
     if: always()
     # macOS is read from the API, so a PR need not wait for a runner that may never come.
-    needs: [build, windows]
+    needs: [build, windows, deb]
     runs-on: ubuntu-24.04
     timeout-minutes: 240
     permissions:
       actions: read
     steps:
-      - name: Fail unless Linux and Windows passed, and macOS passed or (on a PR) never ran
+      - name: Fail unless Linux, Debian and Windows passed, and macOS passed or (on a PR) never ran
         env:
           NEEDS: ${{ toJSON(needs) }}
           GH_TOKEN: ${{ github.token }}

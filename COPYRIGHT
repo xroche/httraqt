@@ -34,6 +34,18 @@ License: FSFULLRWD
  even the implied warranty of MERCHANTABILITY or FITNESS FOR A
  PARTICULAR PURPOSE.
 
+Files: man/httraqt.1
+Copyright: 2013 Anton Gladky <gladk@debian.org>
+           2026 Xavier Roche <roche@httrack.com>
+License: GPL-3.0-only
+
+Files: desktop/httraqt.metainfo.xml
+Copyright: 2026 Xavier Roche <roche@httrack.com>
+License: FSFAP
+ Copying and distribution of this file, with or without modification, are
+ permitted in any medium without royalty provided the copyright notice and
+ this notice are preserved. This file is offered as-is, without any warranty.
+
 Files: distribution/licenses/*
 Copyright: the authors of each license
 License: verbatim-license-text
