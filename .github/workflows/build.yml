@@ -662,7 +662,15 @@ jobs:
         run: |
           $out = New-Item -ItemType Directory "$env:RUNNER_TEMP\release"
           Copy-Item "$env:RUNNER_TEMP\bld\HTTraQt-*-windows-x64.zip", "$env:RUNNER_TEMP\bld\HTTraQt-*-windows-x64-setup.exe" $out
-          Set-Content -NoNewline "$out\httrack-engine.txt" $env:HTTRACK_SHA
+
+      # bash, as on macOS, because the pwsh Set-Content here left no file.
+      - name: Record the engine commit
+        if: inputs.release
+        shell: bash
+        run: |
+          set -euo pipefail
+          echo "$HTTRACK_SHA" >"$RUNNER_TEMP/release/httrack-engine.txt"
+          grep -qE '^[0-9a-f]{40}$' "$RUNNER_TEMP/release/httrack-engine.txt"
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
         if: inputs.release
