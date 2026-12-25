@@ -578,6 +578,7 @@ SET(HTTRAQT_GENERATED_USERS ${CMAKE_PROJECT_NAME}
     closewindow_test
     endnotice_test
     endpage_test
+    f1help_test
     fontsize_test
     langswitch_test
     launchcheck_test
