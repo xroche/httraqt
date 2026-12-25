@@ -48,7 +48,7 @@ jobs:
           fi
 
       - name: Restore the compiler cache
-        uses: actions/cache/restore@v6
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6.1.0
         with:
           path: ${{ runner.temp }}/ccache
           key: ccache-linux-${{ matrix.login-browser }}-${{ github.run_id }}-${{ github.run_attempt }}
@@ -120,7 +120,7 @@ jobs:
         if: ${{ !cancelled() }}
         run: ccache --show-stats
 
-      - uses: actions/cache/save@v6
+      - uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6.1.0
         if: ${{ !cancelled() }}
         with:
           path: ${{ runner.temp }}/ccache
@@ -179,7 +179,7 @@ jobs:
           echo "$(brew --prefix ccache)/libexec" >> "$GITHUB_PATH"
 
       - name: Restore the compiler cache
-        uses: actions/cache/restore@v6
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6.1.0
         with:
           path: ${{ runner.temp }}/ccache
           key: ccache-macos-${{ github.run_id }}-${{ github.run_attempt }}
@@ -219,7 +219,7 @@ jobs:
         if: ${{ !cancelled() }}
         run: ccache --show-stats
 
-      - uses: actions/cache/save@v6
+      - uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6.1.0
         if: ${{ !cancelled() }}
         with:
           path: ${{ runner.temp }}/ccache
