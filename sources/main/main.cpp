@@ -62,7 +62,11 @@ int main(int argc, char *argv[])
     const int quitAfterMs = qEnvironmentVariableIntValue("HTTRAQT_QUIT_AFTER_MS");
 
     if (quitAfterMs > 0) {
-        QObject::connect(&quitTimer, &QTimer::timeout, [] { QCoreApplication::exit(0); });
+        QObject::connect(&quitTimer, &QTimer::timeout, [] {
+            // tests/cmdline.cmake looks for this line.
+            qInfo("httraqt: quit hook");
+            QCoreApplication::exit(0);
+        });
         quitTimer.start(quitAfterMs);
     }
 
