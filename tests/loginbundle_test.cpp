@@ -68,6 +68,27 @@ static void testPick()
     expect(isWebUrl(QUrl("http://a.example")) && !isWebUrl(QUrl("http://")), "a web address needs a host");
 }
 
+// The address loginPickAddress() picks in BOX with the caret at CARET, and the range it would replace.
+static bool picks(const char *box, int caret, const char *url, int begin, int end)
+{
+    int b = -1;
+    int e = -1;
+    const QString got = loginPickAddress(QString::fromUtf8(box), caret, &b, &e);
+    return got == QString::fromUtf8(url) && b == begin && e == end;
+}
+
+static void testPickAddress()
+{
+    expect(picks("a.example/x b.example", 14, "http://b.example", 12, 21), "takes the word under the caret");
+    expect(picks("a.example/x b.example", 12, "http://b.example", 12, 21), "takes the word starting at the caret");
+    expect(picks("a.example/x\nb.example", 11, "http://a.example/x", 0, 11), "takes the word ending at the caret");
+    expect(picks("+*.gif https://a.example/ -*.zip", 2, "https://a.example/", 7, 25), "skips a rule under the caret");
+    expect(picks("  https://a.example/  b.example", 21, "https://a.example/", 2, 20), "takes the first address off any word");
+    expect(picks("file:/x", 0, "file:/x", 0, 7), "keeps a one-slash scheme");
+    expect(picks("+*.gif -*.zip", 0, "", 13, 13), "finds nothing in rules alone");
+    expect(picks("", 0, "", 0, 0), "finds nothing in an empty box");
+}
+
 static void testHosts()
 {
     const QList<QUrl> urls = {QUrl("https://Example.com/a"), QUrl("https://sso.example.org/"), QUrl("https://example.com/b"),
@@ -436,6 +457,7 @@ int main()
 {
     testSafeUrl();
     testPick();
+    testPickAddress();
     testHosts();
     testCookies();
     testUpsert();

@@ -415,7 +415,7 @@ TARGET_LINK_LIBRARIES(engineinfo_test obj_engineinfo Qt6::Core Httrack::httrack)
 ADD_TEST(NAME engineinfo COMMAND engineinfo_test)
 
 ADD_EXECUTABLE(loginbundle_test tests/loginbundle_test.cpp)
-TARGET_LINK_LIBRARIES(loginbundle_test obj_loginbundle obj_projectfiles Qt6::Network Httrack::httrack)
+TARGET_LINK_LIBRARIES(loginbundle_test obj_loginbundle obj_projectfiles obj_scanrules Qt6::Network Httrack::httrack)
 ADD_TEST(NAME loginbundle COMMAND loginbundle_test)
 
 ADD_EXECUTABLE(relogin_test tests/relogin_test.cpp)
@@ -578,7 +578,7 @@ ENDFOREACH()
 
 IF(HTTRAQT_LOGIN_BROWSER_BUILT)
     ADD_EXECUTABLE(loginbrowser_test tests/loginbrowser_test.cpp)
-    TARGET_LINK_LIBRARIES(loginbrowser_test obj_browserlogin obj_loginbundle obj_projectfiles Qt6::WebEngineWidgets Httrack::httrack)
+    TARGET_LINK_LIBRARIES(loginbrowser_test obj_browserlogin obj_loginbundle obj_projectfiles obj_scanrules Qt6::WebEngineWidgets Httrack::httrack)
     ADD_TEST(NAME loginbrowser COMMAND loginbrowser_test)
 
     IF(NOT APPLE)
