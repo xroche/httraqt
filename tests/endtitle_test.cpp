@@ -7,6 +7,7 @@
 #include <QFile>
 #include <QSettings>
 #include <QTemporaryDir>
+#include "usersettings.h"
 #include "wizardtest.h"
 
 using namespace wizard;
@@ -45,7 +46,7 @@ int main(int argc, char **argv)
     QStandardPaths::setTestModeEnabled(true); // a run outside ctest must not touch the real settings
     QApplication qapp(argc, argv);
     QTemporaryDir tmp;
-    QSettings(QSettings::UserScope, "KarboSoft", "HTTraQt").setValue("LANGUAGE", "English");
+    userSettings().setValue("LANGUAGE", "English");
     app = new HTTraQt(0, Qt::Window);
     app->show();
 

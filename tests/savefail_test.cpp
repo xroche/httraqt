@@ -19,6 +19,7 @@
 #include <QStandardPaths>
 #include <QTimer>
 #include "httraqt.h"
+#include "usersettings.h"
 #include "buttonPanel.h"
 #include "ConfirmTab.h"
 #include "NewProjTab.h"
@@ -67,7 +68,7 @@ int main(int argc, char **argv)
     expect(write(chosen, "cookie\n"), "chosen cookies");
 
 #ifndef Q_OS_MACOS // cfprefsd owns the plist's mode there, inside an owner-only ~/Library
-    const QString conf = QSettings(QSettings::UserScope, "KarboSoft", "HTTraQt").fileName();
+    const QString conf = userSettings().fileName();
     expect(write(conf, "[General]\n") && QFile::setPermissions(conf, sharedMode), "a shared global config");
 #endif
 

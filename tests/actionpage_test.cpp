@@ -18,6 +18,7 @@
 #include <QTextEdit>
 #include <QTimer>
 #include "httraqt.h"
+#include "usersettings.h"
 
 namespace
 {
@@ -172,7 +173,7 @@ int main(int argc, char **argv)
         saveAction(base, "saved-low", -1);
         makeProject(base, "saved-none", false);
         {
-            QSettings defaults(QSettings::UserScope, "KarboSoft", "HTTraQt");
+            QSettings defaults = userSettings();
             defaults.setValue("CurrentAction", TestLinks); // as older versions saved it
         }
 
@@ -222,7 +223,7 @@ int main(int argc, char **argv)
 
         app->writeSettings(true);
 
-        if (QSettings(QSettings::UserScope, "KarboSoft", "HTTraQt").contains("CurrentAction")) {
+        if (userSettings().contains("CurrentAction")) {
             fail("saving the defaults kept an action");
         }
 

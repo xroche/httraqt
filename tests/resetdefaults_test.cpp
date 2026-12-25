@@ -11,6 +11,7 @@
 #include <QSettings>
 #include <QTimer>
 #include "httraqt.h"
+#include "usersettings.h"
 
 namespace
 {
@@ -45,7 +46,7 @@ int main(int argc, char **argv)
     QApplication qapp(argc, argv);
 
     {
-        QSettings s(QSettings::UserScope, "KarboSoft", "HTTraQt");
+        QSettings s = userSettings();
         s.setValue("Depth", "7");
         s.setValue("WorkDir", "/saved/base");
     }
@@ -66,7 +67,7 @@ int main(int argc, char **argv)
     clicker.start(100);
 
     QTimer::singleShot(0, app, [app] {
-        QSettings s(QSettings::UserScope, "KarboSoft", "HTTraQt");
+        QSettings s = userSettings();
 
         app->SetProfile("Depth", 5); // the user edits one project's options
         reset(app, QMessageBox::No);
