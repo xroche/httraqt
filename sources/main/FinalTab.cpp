@@ -57,7 +57,7 @@ void FinalTab::resizeEvent(QResizeEvent *event)
 // Counts the failed links and lists the first ones, as WinHTTrack's end message does.
 static QString failedLinksText(const EngineLog::FailedSummary &failed)
 {
-    // WinHTTrack's cut, in characters rather than bytes.
+    // WinHTTrack cuts at 100 bytes; this cuts at 100 UTF-16 units.
     const int entryMax = 100;
 
     if (failed.count <= 0) {

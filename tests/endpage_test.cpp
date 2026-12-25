@@ -291,6 +291,17 @@ int main(int argc, char **argv)
            "the end page does not count the failed links and list the first five");
     app.engineLog.resetFailedSummary();
 
+    // One unit over the limit is cut, and the cut never splits a surrogate pair.
+    const std::string overByOne = "/" + std::string(87, 'a');
+    const std::string pairAtCut = "/" + std::string(94, 'a') + "\xF0\x9F\x98\x80";
+    app.engineLog.addFailedLink("h", overByOne.c_str(), "Not Found");
+    app.engineLog.addFailedLink("h", pairAtCut.c_str(), "Not Found");
+    end->showEndState(MirrorEnd::Complete);
+    expect(text->text() == completeText + "\n\nLinks that failed on the network: 2\n  h/" + QString(87, 'a') + " (Not Fo..."
+           "\n  h/" + QString(94, 'a') + "...",
+           "a link one unit over the limit is not cut, or a cut splits a surrogate pair");
+    app.engineLog.resetFailedSummary();
+
     end->showEndState(MirrorEnd::Failed, "<b>x</b>");
     expect(text->text() == failedText + "\n\n\"<b>x</b>\"", "a failed mirror does not quote its message once, verbatim");
     expect(text->textFormat() == Qt::PlainText, "the end text is not shown as plain text");
