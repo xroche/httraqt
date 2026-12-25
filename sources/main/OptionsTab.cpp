@@ -287,6 +287,11 @@ void OptionsTab::browserLogin()
         c.setPosition(begin);
         c.setPosition(end, QTextCursor::KeepAnchor);
         c.insertText(r.url);
+
+        for (const LoginNotice &n : loginNotices(start, b.url, win->cookies(), r, &cTranslator::translate)) {
+            MessageBox::exec(this, translate(n.warning ? _WARNING : _INFO), n.text,
+                             n.warning ? QMessageBox::Warning : QMessageBox::Information);
+        }
     });
 
     win->open();
