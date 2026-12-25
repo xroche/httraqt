@@ -35,7 +35,7 @@ class StartTab: public QWidget, public Ui::StartTab, public cTranslator
         void translateTab();
 
     protected:
-        void resizeEvent(QResizeEvent *event);
+        void resizeEvent(QResizeEvent *event) override;
 
     private:
         HTTraQt* parent;
