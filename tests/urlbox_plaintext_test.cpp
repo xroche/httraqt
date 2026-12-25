@@ -6,12 +6,14 @@
 #include <QClipboard>
 #include <QLineEdit>
 #include <QMessageBox>
+#include <QSettings>
 #include <QStandardPaths>
 #include <QTextEdit>
 #include <QTimer>
 #include "httraqt.h"
 #include "InsertUrlDialog.h"
 #include "OptionsTab.h"
+#include "usersettings.h"
 
 static int failures = 0;
 
@@ -59,9 +61,17 @@ int main(int argc, char **argv)
         expect(tab, first + "\nb/\n", "Add URL", first);
 
         tab->textEdit->setPlainText(first + "\n");
-        QApplication::clipboard()->setText("b/");
+        QApplication::clipboard()->setText("d/");
         QMetaObject::invokeMethod(tab, "onCaptureUrl");
-        expect(tab, first + "\nb/\n", "Capture URL", first);
+        expect(tab, first + "\nd/\n", "Capture URL", first);
+
+        QSettings(QSettings::UserScope, settingsOrganization, settingsApplication).setValue("CurrentUrl", QString(first + "\nc/"));
+        app->setMainOptionsToGUI();
+        expect(tab, first + "\nc/", "loading the project", first);
+
+        tab->textEdit->clear();
+        app->activatePage(2);
+        expect(tab, first + "\nc/", "opening the URL page", first);
     }
 
     if (failures == 0) {
