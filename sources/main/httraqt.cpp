@@ -1935,6 +1935,11 @@ void HTTraQt::activatePage(int pageNum)
                 return;
             }
 
+            if (userStructureDropped()
+                    && MessageBox::exec(this, translate(_QUEST), translate(_USERDEF_DROPPED) + "\n\n" + translate(_START_ANYWAY), QMessageBox::Question) != QMessageBox::Yes) {
+                return;
+            }
+
             if (!startEngineNetwork()) {
                 MessageBox::exec(this, translate(_ERR), translate(_WINSOCK_FAILED), QMessageBox::Critical);
                 return;
