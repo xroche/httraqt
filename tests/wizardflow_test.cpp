@@ -27,7 +27,7 @@ namespace
 enum Page { Start, NewProject, Options, Confirm, Progress, Final }; // order of HTTraQt::widgets
 enum Step {
     ToProject, NameAbandoned, TypeUrl, BackToProject, NextAgain, CancelOnOptions, CheckCancelled,
-    NameSaved, TypeSavedUrl, SaveOnly, CheckSaved, CheckFreshProject, CheckFinished, Done
+    NameOld, TypeSavedUrl, SaveOnly, CheckSaved, CheckFreshProject, CheckFinished, Done
 };
 
 HTTraQt *app;
@@ -35,6 +35,7 @@ int step = ToProject;
 QElapsedTimer sinceStep;
 QString base;
 const QString abandonedUrl = "http://127.0.0.1:1/abandoned";
+const QString savedUrl = "http://127.0.0.1:1/saved";
 
 [[noreturn]] void fail(const char *why)
 {
@@ -67,6 +68,11 @@ QTextEdit *urlBox()
 bool saved(const char *project)
 {
     return QFile::exists(base + "/" + project + "/hts-cache/winprofile.ini") || QFile::exists(base + "/" + project + ".whtt");
+}
+
+QComboBox *action()
+{
+    return app->widgets[Options]->findChild<QComboBox *>("comboAction");
 }
 
 int near()
@@ -117,6 +123,7 @@ void tick()
         if (app->currentTab == Options) {
             app->currentWorkDir = base;
             urlBox()->setText(abandonedUrl);
+            action()->setCurrentIndex(1);
             app->SetProfile("Near", 1);
             click(buttons->backButton);
             next();
@@ -172,13 +179,17 @@ void tick()
         next();
         break;
 
-    case NameSaved:
+    case NameOld:
         if (app->currentTab == NewProject) {
             if (!projectName()->currentText().isEmpty()) {
                 fail("Cancel kept the project name");
             }
 
-            projectName()->setEditText("saved");
+            if (projectName()->findText("old") < 0) {
+                fail("the project page does not list the old project");
+            }
+
+            projectName()->setEditText("old");
             click(buttons->nextButton);
             next();
         }
@@ -187,12 +198,12 @@ void tick()
 
     case TypeSavedUrl:
         if (app->currentTab == Options) {
-            if (!urlBox()->toPlainText().isEmpty()) {
-                fail("Cancel kept the URLs");
+            if (!urlBox()->toPlainText().isEmpty() || action()->currentIndex() != 0) {
+                fail("Cancel kept the URLs or the action");
             }
 
             app->currentWorkDir = base;
-            urlBox()->setText("http://127.0.0.1:1/saved");
+            urlBox()->setText(savedUrl);
             app->SetProfile("Near", 1);
             click(buttons->nextButton);
             next();
@@ -206,8 +217,8 @@ void tick()
                 fail("the confirm page has no Cancel");
             }
 
-            if (saved("saved")) {
-                fail("the project was saved before Finish");
+            if (QFile::exists(base + "/old.whtt")) {
+                fail("the old project was saved before Finish");
             }
 
             app->widgets[Confirm]->findChild<QRadioButton *>("radioSave")->setChecked(true);
@@ -219,7 +230,10 @@ void tick()
 
     case CheckSaved:
         if (app->currentTab == Start) {
-            if (!QFile::exists(base + "/saved/hts-cache/winprofile.ini") || !QFile::exists(base + "/saved.whtt")) {
+            QFile profile(base + "/old/hts-cache/winprofile.ini");
+
+            if (!profile.open(QIODevice::ReadOnly) || !profile.readAll().contains(savedUrl.toUtf8())
+                    || !QFile::exists(base + "/old.whtt")) {
                 fail("\"save settings only\" did not save the project");
             }
 
@@ -264,7 +278,13 @@ int main(int argc, char **argv)
     QApplication qapp(argc, argv);
     base = QCoreApplication::applicationDirPath() + "/wizardflow-base";
     QDir(base).removeRecursively();
-    QDir().mkpath(base);
+    QFile old(base + "/old/hts-cache/winprofile.ini");
+
+    if (!QDir().mkpath(base + "/old/hts-cache") || !old.open(QIODevice::WriteOnly) || old.write("Category=Old\n") < 0) {
+        fail("cannot write the old project");
+    }
+
+    old.close();
 
     app = new HTTraQt(0, Qt::Window);
     app->show();

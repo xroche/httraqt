@@ -1333,10 +1333,7 @@ void HTTraQt::showProjectTitle()
 void HTTraQt::restartWizard()
 {
     static_cast<NewProjTab*>(widgets[1])->clearEntry();
-    OptionsTab *urls = static_cast<OptionsTab*>(widgets[2]);
-    urls->textEdit->clear();
-    urls->label1286->clear();
-    urls->comboAction->setCurrentIndex(0);
+    static_cast<OptionsTab*>(widgets[2])->comboAction->setCurrentIndex(0);
     static_cast<ConfirmTab*>(widgets[3])->radioStart->setChecked(true);
 
     wizardRestarted = true;
