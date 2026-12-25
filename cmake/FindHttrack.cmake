@@ -77,6 +77,8 @@ int main() {
     hts_bundle_args a; a.login = 0; a.name = 0; a.flags = HTS_PASTE_MERGE | HTS_PASTE_KEEP_EMPTY;
     hts_paste_result r; r.note[0] = 0;
     t_hts_htmlcheck_challenge f = 0; (void) f;
+    int wizard[] = {HTS_WIZARD_IGNORE_LINK, HTS_WIZARD_IGNORE_DIR, HTS_WIZARD_IGNORE_HOST, HTS_WIZARD_GET_PAGE,
+                    HTS_WIZARD_MIRROR_LINK, HTS_WIZARD_MIRROR_HOST, HTS_WIZARD_SCOPE_EXCLUDE, HTS_WIZARD_SCOPE_INCLUDE}; (void) wizard;
     unsigned int done = 0;
     return hts_bundle_write(&a, &r) && hts_reload_bundles(0) == HTS_LIVE_OK && hts_reload_status(0, &done, 0, 0) ? 0 : 1;
 }
