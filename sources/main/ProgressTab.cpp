@@ -54,7 +54,6 @@ extern "C" {
 #include "includes/httraqt.h"
 #include "includes/ProgressTab.h"
 #include "includes/TransferDialog.h"
-#include "includes/catalogs.h"
 #include "includes/transferrow.h"
 #include "includes/progresstext.h"
 #include "includes/droppedurls.h"
@@ -310,7 +309,7 @@ void ProgressTab::inProcessRefresh()
 {
     static int toggle = 0;
 
-    if (!((!parent->termine) && (!parent->termine_requested))) {
+    if (parent->termine) {
         return;
     }
 
@@ -376,12 +375,8 @@ void ProgressTab::inProcessRefresh()
                 }
             }
         } else {
-            if (((toggle++) / 5) % 2) {
-                // The catalogs name WinHTTrack's Cancel button, which is Stop here.
-                inforun->setText(renameButton(translate(_STOPNOW), translate(_CANCEL), translate(_STOP)));
-            } else {
-                inforun->setText("");
-            }
+            // The mirror ends at once, so there is nothing left to press.
+            inforun->setText("");
         }
 
         i1->setText(elapsedTimeText(parent->SInfo.stat_time));

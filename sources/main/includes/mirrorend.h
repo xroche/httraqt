@@ -31,4 +31,7 @@ int mirrorEndTextId(MirrorEnd end);
 /// Should the next run offer to continue this mirror from its cache?
 bool mirrorEndResumable(MirrorEnd end);
 
+/// Returns the translator id of the text whose first line titles the window when a mirror ends as @p end.
+int mirrorEndTitleId(MirrorEnd end);
+
 #endif

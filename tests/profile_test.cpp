@@ -197,7 +197,7 @@ static void testHostile(cOptions &o)
     expectMB(o, "MaxRate", -1);
     load(o, "MaxAll=0\n");
     expectMB(o, "MaxAll", 0);
-    expect(save(o).contains("MaxAll=\n"), "MaxAll=0", "not saved as unset");
+    expect(save(o).contains("MaxAll=0\n"), "MaxAll=0", "not saved as 0");
     expectMaxsite(o, "MaxAll=0", -1);
 }
 
@@ -400,10 +400,10 @@ static void testKeys(cOptions &o)
            && !resaved.contains("Debug=") && !resaved.contains("ProxyLogin")
            && !resaved.contains("ProxyPass"), "old keys removed", resaved);
 
-    // Other front ends must read 0 and an unset socket count as HTTraQt runs them.
+    // Other front ends must read an empty field as unset.
     o.initOptions();
-    cOptions::prOptions["TimeOut"] = 0;
-    cOptions::prOptions["MaxRate"] = 0.0;
+    cOptions::prOptions["TimeOut"] = -1;
+    cOptions::prOptions["MaxRate"] = -1.0;
     cOptions::prOptions["Sockets"] = -1;
     const QByteArray unset = save(o);
     expect(unset.contains("\nTimeOut=\n") && unset.contains("\nMaxRate=\n") && unset.contains("\nSockets=\n"),
@@ -857,6 +857,51 @@ static void testRetryZero(cOptions &o)
 }
 
 
+// WinHTTrack sends a typed 0 limit, and HTTraQt 1.4 saved an unset limit as 0.
+static void testLimitsZero(cOptions &o)
+{
+    static const char *const limits[][2] = {{"TimeOut", "-T"}, {"RateOut", "-J"}, {"MaxWait", "-G"}, {"MaxTime", "-E"},
+        {"MaxLinks", "-#L"}, {"MaxAll", "-M"}, {"MaxRate", "-A"}, {"MaxConn", "-%c"}
+    };
+
+    for (const auto &l : limits) {
+        const QString key = l[0], flag = l[1];
+        const bool mb = cOptions::prOptions[key].typeId() == QMetaType::Double;
+        const bool live = o.liveOptionKeys().contains(key);
+        auto sent = [&o, &flag](const QString & value) {
+            return engineArgs(o, 0).contains(flag + value);
+        };
+        auto unset = [&o, &flag]() {
+            return engineArgs(o, 0).indexOf(QRegularExpression("^" + QRegularExpression::escape(flag) + "\\d")) < 0;
+        };
+
+        o.initOptions();
+        cOptions::prOptions[key] = mb ? QVariant(0.0) : QVariant(0);
+        expect(save(o).contains(QByteArray("\n" + key.toUtf8() + "=0\n")), key + " typed 0 saved", save(o));
+        expect(sent("0"), key + " typed 0 sent", engineArgs(o, 0).join('|'));
+        expect(!live || o.liveOptionArgs().contains(flag + "0"), key + " typed 0 live", o.liveOptionArgs().join(' '));
+
+        o.initOptions();
+        cOptions::prOptions[key] = mb ? QVariant(-1.0) : QVariant(-1);
+        expect(save(o).contains(QByteArray("\n" + key.toUtf8() + "=\n")), key + " empty saved", save(o));
+        expect(unset(), key + " empty not sent", engineArgs(o, 0).join('|'));
+
+        load(o, (key + "=0\n").toUtf8());
+        expect(sent("0"), key + " WinHTTrack 0 sent", engineArgs(o, 0).join('|'));
+
+        load(o, ("BuildTopIndex=1\n" + key + "=0\n").toUtf8());
+        expect(cOptions::prOptions[key].toInt() == -1, key + " 1.4 0 unset", cOptions::prOptions[key].toString());
+        expect(unset(), key + " 1.4 0 not sent", engineArgs(o, 0).join('|'));
+    }
+
+    load(o, "TimeOut=0\nRateOut=0\n");
+    httrackp *opt = liveOpt(o);
+    expect(opt->timeout == 0 && opt->rateout == 0, "TimeOut=0 and RateOut=0 applied", liveFields(opt));
+    hts_free_opt(opt);
+    o.initOptions();
+}
+
+
 // The engine builds the options, and HTTraQt adds the action, the URLs and the paths.
 static void testEngineArgs(cOptions &o)
 {
@@ -918,9 +963,9 @@ static void testEngineArgs(cOptions &o)
 
     o.initOptions();
     cOptions::prOptions["BuildTopIndex"] = 0;
-    cOptions::prOptions["MaxAll"] = 0.0;
-    cOptions::prOptions["MaxConn"] = 0;
-    cOptions::prOptions["TimeOut"] = 0;
+    cOptions::prOptions["MaxAll"] = -1.0;
+    cOptions::prOptions["MaxConn"] = -1.0;
+    cOptions::prOptions["TimeOut"] = -1;
     cOptions::prOptions["Depth"] = -1;
     cOptions::prOptions["Sockets"] = 3;
     o.selectedLang = "en";
@@ -930,7 +975,7 @@ static void testEngineArgs(cOptions &o)
     expect(a.contains("-%i0") && a.contains("-Y") && a.contains("--mirrorlinks") && a.contains("http://b.example/")
            && mirror.contains("|-%l|en|"), "action 3", mirror);
     expect(!mirror.contains("|-M") && !mirror.contains("|-%c") && !mirror.contains("|-T") && !mirror.contains("|-r"),
-           "0 and -1 leave the engine default", mirror);
+           "-1 leaves the engine default", mirror);
     expect(o.maxProgressRows == 3, "maxProgressRows", QString::number(o.maxProgressRows));
     cOptions::prOptions["CurrentUrl"] = QString();
     cOptions::prOptions["CurrentURLList"] = QString("/tmp/my list.txt");
@@ -1063,6 +1108,7 @@ int main()
     testKeys(o);
     testEngineArgs(o);
     testRetryZero(o);
+    testLimitsZero(o);
     testGluedNumbers(o);
     testDefaults(o);
     testUserAgent(o);

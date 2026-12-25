@@ -3,14 +3,11 @@
 
 #include "stoprequest.h"
 
-bool requestStop(httrackp *opt, int &softRequested)
+void requestStop(httrackp *opt, int &softRequested)
 {
-    const bool again = softRequested != 0;
-
-    // The engine counts the calls, so only a second call cuts the transfers.
-    hts_request_stop(opt, HTS_FALSE);
+    // As in WinHTTrack, keep the resume data, because the user may continue a stopped mirror.
+    hts_request_stop(opt, HTS_TRUE);
     softRequested = 1;
-    return again;
 }
 
 bool mirrorStoppable(const httrackp *opt, bool ended, bool stopAsked)

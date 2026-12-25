@@ -477,6 +477,7 @@ FOREACH(t
     closewindow
     endoptions
     endpage
+    endtitle
     f1help
     langswitch
     linkwizard
@@ -494,6 +495,7 @@ FOREACH(t
     treepane
     urllist
     waitend
+    windowstate
     winsock
 )
     ADD_EXECUTABLE(${t}_test tests/${t}_test.cpp ${APP_FORMS_HEADERS})
@@ -507,6 +509,10 @@ FOREACH(t
     SET_TESTS_PROPERTIES(${t} PROPERTIES TIMEOUT 120 ENVIRONMENT
         "QT_QPA_PLATFORM=offscreen;HOME=${home};XDG_CONFIG_HOME=${home}/.config;CFFIXED_USER_HOME=${home}")
 ENDFOREACH()
+# A screen wider than the window's minimum, so that the saved size is not clamped.
+SET(home ${CMAKE_CURRENT_BINARY_DIR}/windowstate-home)
+SET_TESTS_PROPERTIES(windowstate PROPERTIES WORKING_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}/tests ENVIRONMENT
+    "QT_QPA_PLATFORM=offscreen:configfile=screen768.json;HOME=${home};XDG_CONFIG_HOME=${home}/.config;CFFIXED_USER_HOME=${home}")
 FOREACH(m escape tray)
     ADD_TEST(NAME closewindow_${m} COMMAND closewindow_test ${m})
     SET(home ${CMAKE_CURRENT_BINARY_DIR}/closewindow_${m}-home)

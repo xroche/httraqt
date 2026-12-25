@@ -17,16 +17,11 @@ int main()
     }
 
     int soft = 0;
+    requestStop(opt, soft);
 
-    if (requestStop(opt, soft) || soft != 1 || !hts_stop_requested(opt)) {
-        std::printf("FAIL: the first press asks for a stop and is not the second\n");
-        failures++;
-    }
-
-    const int finish = opt->state.stop;
-
-    if (!requestStop(opt, soft) || opt->state.stop <= finish) {
-        std::printf("FAIL: the second press raises the engine's stop level\n");
+    // hts_is_exiting() is 1 only for a stop that keeps the resume data.
+    if (soft != 1 || !hts_stop_requested(opt) || hts_is_exiting(opt) != 1) {
+        std::printf("FAIL: one press ends the mirror and keeps its resume data\n");
         failures++;
     }
 
