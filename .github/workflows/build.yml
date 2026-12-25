@@ -597,7 +597,7 @@ jobs:
           bound=$(grep -o 'libhttrack-dev ([^)]*)' "$GITHUB_WORKSPACE/debian/control")
           apt-get install -y --no-install-recommends libhttrack-dev
           if dpkg-checkbuilddeps -d "$bound" /dev/null; then
-            echo "sid's libhttrack-dev satisfies $bound: set the bound to the next httrack release"
+            echo "sid's libhttrack-dev now satisfies $bound: if sid has the engine API we need, delete this check; otherwise raise the bound"
             exit 1
           fi
           shopt -s nullglob
