@@ -478,6 +478,7 @@ FOREACH(t
     langswitch
     linkwizard
     mainwindow
+    optfiles
     pausewizard
     progressrefresh
     progresstimer
@@ -488,6 +489,7 @@ FOREACH(t
     urllist
 )
     ADD_EXECUTABLE(${t}_test tests/${t}_test.cpp ${APP_FORMS_HEADERS})
+    ADD_DEPENDENCIES(${t}_test httraqt_generated)
     TARGET_LINK_LIBRARIES(${t}_test ${HTTRAQT_OBJECT_LIBS} Qt6::Widgets Qt6::Network Httrack::httrack keepawake)
     IF(HTTRAQT_LOGIN_BROWSER_BUILT)
         TARGET_LINK_LIBRARIES(${t}_test Qt6::WebEngineWidgets)
@@ -578,31 +580,17 @@ ADD_CUSTOM_TARGET(httraqt_generated DEPENDS ${APP_FORMS_HEADERS})
 # One name per line, in alphabetical order, so that parallel PRs do not conflict.
 SET(HTTRAQT_GENERATED_USERS ${CMAKE_PROJECT_NAME}
     acceptdialog_test
-    actionpage_test
-    addurllogin_test
-    closewindow_test
     endnotice_test
-    endpage_test
     fontsize_test
-    langswitch_test
     launchcheck_test
     limitfield_test
     linkdialog_test
-    linkwizard_test
     logdialog_test
-    mainwindow_test
     optionsdialog_test
-    pausewizard_test
-    progressrefresh_test
-    progresstimer_test
-    resetdefaults_test
     tooltip_test
     transferdialog_test
     transferrow_test
-    transfersmenu_test
     translator_test
-    treepane_test
-    urllist_test
 )
 FOREACH(user ${HTTRAQT_GENERATED_USERS})
     ADD_DEPENDENCIES(${user} httraqt_generated)

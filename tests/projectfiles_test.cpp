@@ -78,6 +78,17 @@ int main()
     expect(!projectFromPath(proj), "a folder that does not exist");
     expect(QDir().mkpath(proj + "/hts-cache"), "mkpath");
     expect(refersTo(projectFromPath(proj + "/"), base, "site"), "a project folder");
+    expect(refersTo(projectOfProfile(proj + "/hts-cache/winprofile.ini"), base, "site"), "a profile in hts-cache names its project");
+    expect(refersTo(projectOfProfile(proj + "/hts-cache/saved.opt"), base, "site"), "so does any options file there");
+    expect(!projectOfProfile(proj + "/saved.opt"), "an options file outside hts-cache");
+    expect(!projectOfProfile(""), "no options file");
+    expect(refersTo(projectOfProfile(base + "/b/site.whtt/hts-cache/x.opt"), base + "/b", "site.whtt"), "a project folder named like a .whtt");
+    expect(refersTo(projectOfProfile(base + "/b/linprofile.ini/hts-cache/x.opt"), base + "/b", "linprofile.ini"),
+           "a project folder named linprofile.ini");
+    expect(!projectOfProfile("/hts-cache/x.opt"), "an hts-cache at the root");
+#ifdef _WIN32
+    expect(!projectOfProfile("//server/share/hts-cache/x.opt"), "an hts-cache at a share root");
+#endif
     expect(isProjectDir(ProjectRef{base, "site"}), "hts-cache makes a project");
     expect(QDir().mkpath(base + "/old") && touch(base + "/old/linprofile.ini"), "linprofile project");
     expect(isProjectDir(ProjectRef{base, "old"}), "linprofile.ini makes a project");
