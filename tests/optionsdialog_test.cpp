@@ -14,6 +14,7 @@
 #include <QGroupBox>
 #include <QKeyEvent>
 #include <QLineEdit>
+#include <QLocale>
 #include <QMessageBox>
 #include <QMimeData>
 #include <QFileInfo>
@@ -678,6 +679,92 @@ static void limitAndPortFields(HTTraQt *app)
 }
 
 
+// Do the size, rate and pause fields take numbers in bytes or MB, and does OK refuse one it cannot save?
+static void sizeAndPauseFields(HTTraQt *app)
+{
+    QLocale::setDefault(QLocale(QLocale::French));
+    app->initOptions();
+    OptionsDialog d(app);
+    QLineEdit *html = d.findChild<QLineEdit *>("editMaxHtml");
+    QComboBox *rateBox = d.findChild<QComboBox *>("comboMaxTransf");
+    QLineEdit *rate = rateBox->lineEdit();
+    QLineEdit *pause = d.findChild<QLineEdit *>("editPause");
+    type(html, "10MB");
+    expect(html->text() == "10", "the HTML size takes digits only", html->text());
+    type(d.findChild<QLineEdit *>("editMaxSize"), "1,5");
+    type(rate, "0,5x");
+    expect(rate->text() == "0,5", "the rate takes a comma", rate->text());
+    Q_EMIT rate->editingFinished();
+    expect(rateBox->findText("0,5") >= 0, "the rate list keeps 0,5", rateBox->currentText());
+    type(pause, "2000000000");
+    expect(pause->text() == "2000000000", "the pause takes ten digits", pause->text());
+    expect(d.findChild<QLabel *>("label65535_3_2")->text() == "B", "the pause is in bytes", d.findChild<QLabel *>("label65535_3_2")->text());
+    d.getFromGUI();
+    expect(cOptions::prOptions["MaxAll"].toDouble() == 1.5, "a site limit of 1,5 MB", cOptions::prOptions["MaxAll"].toString());
+    expect(cOptions::prOptions["MaxRate"].toDouble() == 0.5, "a rate of 0,5 MB/s", cOptions::prOptions["MaxRate"].toString());
+    expect(cOptions::prOptions["MaxWait"].toInt() == 2000000000, "a pause of 2000000000 bytes", cOptions::prOptions["MaxWait"].toString());
+    cOptions::prOptions["CurrentUrl"] = QString("http://example.com/");
+    expect(app->engineArguments(0).contains("-G2000000000"), "the engine gets the pause", app->engineArguments(0).join(' '));
+
+    // OK refuses a number it cannot save, with an error on its field.
+    QStringList boxes;
+    QTimer closer;
+    QObject::connect(&closer, &QTimer::timeout, [&boxes] {
+        if (QMessageBox *box = qobject_cast<QMessageBox *>(QApplication::activeModalWidget())) {
+            boxes << box->text();
+            box->button(QMessageBox::Yes)->click();
+        }
+    });
+    closer.start(20);
+    QLocale::setDefault(QLocale(QLocale::English));
+    QLineEdit *size = d.findChild<QLineEdit *>("editMaxSize");
+    size->setText("1.5");
+    rate->setText("0.5");
+    const struct {
+        QLineEdit *edit;
+        const char *text;
+    } bad[] = {{pause, "99999999999"}, {size, "1,5"}};
+
+    for (const auto &b : bad) {
+        const QString good = b.edit->text();
+        d.show();
+        type(b.edit, b.text);
+        d.findChild<QPushButton *>("buttonOk")->click();
+        expect(boxes == QStringList{cTranslator::translate(_NUMBER_REFUSED)} && d.isVisible() && b.edit->text() == b.text && d.focusWidget() == b.edit, QString("OK refuses %1 on its field").arg(b.text), boxes.join(" | "));
+        expect(cOptions::prOptions["MaxWait"].toInt() == 2000000000 && cOptions::prOptions["MaxAll"].toDouble() == 1.5, QString("%1 changes no option").arg(b.text));
+        b.edit->setText(good);
+        boxes.clear();
+    }
+
+    // "Save as default" refuses it too, and saves nothing.
+    QSettings saved(QSettings::UserScope, "KarboSoft", "HTTraQt");
+    QMap<QString, QVariant> before;
+
+    for (const QString &k : saved.allKeys()) {
+        before[k] = saved.value(k);
+    }
+
+    type(pause, "99999999999");
+    d.findChild<QPushButton *>("pushDefault")->click();
+    saved.sync();
+    QMap<QString, QVariant> after;
+
+    for (const QString &k : saved.allKeys()) {
+        after[k] = saved.value(k);
+    }
+
+    expect(boxes == QStringList{cTranslator::translate(_NUMBER_REFUSED)} && d.focusWidget() == pause, "Save as default refuses 99999999999", boxes.join(" | "));
+    expect(after == before && cOptions::prOptions["MaxWait"].toInt() == 2000000000, "Save as default saves nothing then");
+    pause->setText("2000000000");
+    boxes.clear();
+
+    d.findChild<QPushButton *>("buttonOk")->click();
+    expect(boxes.isEmpty() && !d.isVisible(), "OK takes the fields once they read", boxes.join(" | "));
+
+    QLocale::setDefault(QLocale::c());
+}
+
+
 // Does text that is no number leave a number box unset, while a list box still saves its choice?
 static void unparsedNumber(HTTraQt *app)
 {
@@ -1015,6 +1102,7 @@ int main(int argc, char *argv[])
     proxyPasswordHidden(app);
     systemProxyOffer(app);
     limitAndPortFields(app);
+    sizeAndPauseFields(app);
     connectionsField(app);
     unparsedNumber(app);
     mimePresets(app);
