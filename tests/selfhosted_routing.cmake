@@ -1,31 +1,24 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 # Copyright (C) 2026 Xavier Roche
 
-# Only xroche's own pushes, manual runs and same-repo PRs may route to the self-hosted runners.
-set(guard "vars.SELFHOSTED_ON == '1' && github.event_name != 'schedule' && github.actor == 'xroche' && github.triggering_actor == 'xroche'")
-string(APPEND guard " && (github.event_name != 'pull_request' || (github.event.pull_request.head.repo.full_name == 'xroche/httraqt'")
-string(APPEND guard " && github.event.pull_request.user.login == 'xroche'))")
+# Every job runs on a GitHub-hosted label, except the one line below, which may send xroche's own runs elsewhere.
+set(routed [==[runs-on: ${{ matrix.login-browser == 'OFF' && vars.SELFHOSTED_ON == '1' && github.actor == 'xroche' && github.triggering_actor == 'xroche' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch' || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == 'xroche/httraqt' && github.event.pull_request.user.login == 'xroche')) && 'selfhosted-linux' || 'ubuntu-24.04' }}]==])
 
-file(GLOB workflows "${SRC}/.github/workflows/*.yml")
-if(NOT workflows)
-    message(FATAL_ERROR "no workflow under ${SRC}/.github/workflows")
-endif()
-set(routed 0)
+file(GLOB workflows "${SRC}/.github/workflows/*.yml" "${SRC}/.github/workflows/*.yaml")
+set(count 0)
 foreach(wf ${workflows})
-    file(STRINGS "${wf}" lines REGEX "selfhosted-linux")
+    file(STRINGS "${wf}" lines REGEX "runs-on")
     foreach(line IN LISTS lines)
-        math(EXPR routed "${routed} + 1")
-        string(FIND "${line}" "${guard} && 'selfhosted-linux' ||" at)
-        if(at EQUAL -1)
-            message(FATAL_ERROR "self-hosted routing without the owner-only guard in ${wf}:\n${line}")
-        endif()
-        if(NOT line MATCHES "matrix\\.login-browser == 'OFF' && ")
-            message(FATAL_ERROR "only the leg without WebEngine may leave GitHub's runner:\n${line}")
+        string(STRIP "${line}" line)
+        if(line STREQUAL routed)
+            math(EXPR count "${count} + 1")
+        elseif(NOT line MATCHES "^runs-on: (ubuntu|macos|windows)-[0-9.]+$")
+            message(FATAL_ERROR "a job may leave GitHub's runners only through the owner-only line, in ${wf}:\n${line}")
         endif()
     endforeach()
 endforeach()
 
-# A lost routing line must be noticed too.
-if(NOT routed EQUAL 1)
-    message(FATAL_ERROR "expected 1 job routed to self-hosted runners, found ${routed}")
+# Exactly one job may route there, so a lost or copied line is noticed too.
+if(NOT count EQUAL 1)
+    message(FATAL_ERROR "expected the owner-only line once, found it ${count} times")
 endif()
