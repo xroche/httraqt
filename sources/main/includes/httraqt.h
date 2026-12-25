@@ -369,7 +369,7 @@ class HTTraQt: public QMainWindow, public Ui::MainWindow, public cTranslator, pu
         bool projectChosen = false;
         /// Do the options come from "Load options..." rather than from a profile? A new project then keeps them.
         bool optionsLoaded = false;
-        /// Which project folder the wizard loaded the options for, so Back then Next keeps the edits.
+        /// Holds the folder whose options the wizard shows, so Back then Next does not reload them.
         QString wizardOptionsDir;
         /// Was the wizard restarted, so the project page must not show the last project?
         bool wizardRestarted = false;

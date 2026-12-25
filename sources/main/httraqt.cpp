@@ -1337,6 +1337,7 @@ void HTTraQt::restartWizard()
     static_cast<ConfirmTab*>(widgets[3])->radioStart->setChecked(true);
 
     wizardRestarted = true;
+    projectChosen = false;
     wizardOptionsDir.clear();
     optionsLoaded = false;
     initOptions();
@@ -1855,7 +1856,6 @@ void HTTraQt::activatePage(int pageNum)
 
             currentTab = 2;
             projectChosen = true;
-            wizardRestarted = false;
 
             //actions
             browseAct->setEnabled(false);

@@ -4,51 +4,27 @@
 // Checks the wizard against WinHTTrack: Back then Next keeps the URLs, Cancel goes back to the welcome page,
 // only Finish saves the project, and Cancel, "save settings only" and Finish start a fresh wizard.
 
-#include <cstdio>
-#include <cstdlib>
-#include <QAbstractButton>
-#include <QApplication>
-#include <QComboBox>
-#include <QDir>
-#include <QElapsedTimer>
 #include <QFile>
-#include <QLabel>
-#include <QLineEdit>
+#include <QPushButton>
 #include <QRadioButton>
-#include <QStandardPaths>
-#include <QTextEdit>
-#include <QTimer>
-#include "httraqt.h"
-#include "buttonPanel.h"
+#include "wizardtest.h"
+#include "OptionsDialog.h"
 #include "translator.h"
+
+using namespace wizard;
 
 namespace
 {
-enum Page { Start, NewProject, Options, Confirm, Progress, Final }; // order of HTTraQt::widgets
-enum Step {
-    ToProject, NameAbandoned, TypeUrl, BackToProject, NextAgain, CancelOnOptions, CheckCancelled,
-    NameOld, TypeSavedUrl, SaveOnly, CheckSaved, CheckFreshProject, CheckFinished, Done
+enum OwnStep {
+    ToProject, NameAbandoned, TypeUrl, AbandonedOptionsOk, BackToProject, NextAgain, CheckCancelled,
+    NameFirst, FirstOptions, NameSecond, SecondOptions, NameOld, EditOld, OldOptionsOk, CheckOldCancelled,
+    NameOldAgain, TypeSavedUrl, SaveOnly, CheckSaved, CheckFreshProject, CheckFinished, Done
 };
 
-HTTraQt *app;
-int step = ToProject;
-QElapsedTimer sinceStep;
-QString base;
 const QString abandonedUrl = "http://127.0.0.1:1/abandoned";
 const QString savedUrl = "http://127.0.0.1:1/saved";
-
-[[noreturn]] void fail(const char *why)
-{
-    std::printf("FAIL: step %d: %s\n", step, why);
-    std::fflush(nullptr);
-    std::_Exit(1);
-}
-
-void next()
-{
-    step++;
-    sinceStep.restart();
-}
+const QByteArray oldProfile = "Category=Old\nNear=1\n";
+QString base;
 
 void click(QAbstractButton *button)
 {
@@ -65,14 +41,20 @@ QTextEdit *urlBox()
     return app->widgets[Options]->findChild<QTextEdit *>("textEdit");
 }
 
+QComboBox *action()
+{
+    return app->widgets[Options]->findChild<QComboBox *>("comboAction");
+}
+
 bool saved(const char *project)
 {
     return QFile::exists(base + "/" + project + "/hts-cache/winprofile.ini") || QFile::exists(base + "/" + project + ".whtt");
 }
 
-QComboBox *action()
+QByteArray oldProfileText()
 {
-    return app->widgets[Options]->findChild<QComboBox *>("comboAction");
+    QFile profile(base + "/old/hts-cache/winprofile.ini");
+    return profile.open(QIODevice::ReadOnly) ? profile.readAll() : QByteArray();
 }
 
 int near()
@@ -82,17 +64,45 @@ int near()
     return n;
 }
 
+void expectCancel(const char *why)
+{
+    if (app->buttonsWidget->stopButton->text() != cTranslator::translate(_CANCEL)) {
+        fail(why);
+    }
+}
+
 /// Fails unless the wizard is back on a fresh welcome page.
 void checkFresh(const char *why)
 {
-    if (app->currentTab != Start || near() != 0
+    if (app->currentTab != Start || near() != 0 || app->projectChosen
             || !app->widgets[Confirm]->findChild<QRadioButton *>("radioStart")->isChecked()) {
         fail(why);
     }
 }
 
-void tick()
+/// Opens "Set options..." on the URL page.
+void openOptions()
 {
+    QMetaObject::invokeMethod(app->widgets[Options], "onSetOptions", Qt::QueuedConnection);
+}
+
+/// Presses OK in the options dialog once it shows; returns whether it did.
+bool pressOptionsOk()
+{
+    OptionsDialog *dialog = qobject_cast<OptionsDialog *>(QApplication::activeModalWidget());
+
+    if (dialog == nullptr) {
+        return false;
+    }
+
+    click(dialog->findChild<QPushButton *>("buttonOk"));
+    return true;
+}
+
+void tick(const QString &, const QString &dir)
+{
+    base = dir;
+
     if (sinceStep.elapsed() > 30000) {
         fail("timed out");
     }
@@ -100,17 +110,22 @@ void tick()
     buttonPanel *buttons = app->buttonsWidget;
 
     switch (step) {
-    case ToProject:
+    case ToProject: {
+        QFile old(base + "/old/hts-cache/winprofile.ini");
+
+        if (!QDir().mkpath(base + "/old/hts-cache") || !old.open(QIODevice::WriteOnly) || old.write(oldProfile) < 0) {
+            fail("cannot write the old project");
+        }
+
+        old.close();
         click(buttons->nextButton);
         next();
         break;
+    }
 
     case NameAbandoned:
         if (app->currentTab == NewProject) {
-            if (buttons->stopButton->text() != cTranslator::translate(_CANCEL)) {
-                fail("the project page has no Cancel");
-            }
-
+            expectCancel("the project page has no Cancel");
             app->widgets[NewProject]->findChild<QLineEdit *>("editBasePath")->setText(base);
             projectName()->setEditText("abandoned");
             click(buttons->nextButton);
@@ -125,6 +140,15 @@ void tick()
             urlBox()->setText(abandonedUrl);
             action()->setCurrentIndex(1);
             app->SetProfile("Near", 1);
+            app->optionsLoaded = true; // as "Load options..." does
+            openOptions();
+            next();
+        }
+
+        break;
+
+    case AbandonedOptionsOk:
+        if (pressOptionsOk()) {
             click(buttons->backButton);
             next();
         }
@@ -149,37 +173,28 @@ void tick()
                 fail("Back then Next lost the URL or the options");
             }
 
-            if (buttons->stopButton->text() != cTranslator::translate(_CANCEL)) {
-                fail("the URL page has no Cancel");
-            }
-
+            expectCancel("the URL page has no Cancel");
             click(buttons->stopButton);
             next();
         }
 
         break;
 
-    case CancelOnOptions:
-        if (app->currentTab == Start) {
-            next();
-        } else if (sinceStep.elapsed() > 3000) {
-            fail("Cancel did not go back to the welcome page");
-        }
-
-        break;
-
     case CheckCancelled:
-        checkFresh("Cancel kept the options");
+        if (app->currentTab == Start) {
+            checkFresh("Cancel kept the options");
 
-        if (saved("abandoned")) {
-            fail("Cancel left a saved project");
+            if (saved("abandoned")) {
+                fail("Cancel left a saved project");
+            }
+
+            click(buttons->nextButton);
+            next();
         }
 
-        click(buttons->nextButton);
-        next();
         break;
 
-    case NameOld:
+    case NameFirst:
         if (app->currentTab == NewProject) {
             if (!projectName()->currentText().isEmpty()) {
                 fail("Cancel kept the project name");
@@ -189,6 +204,91 @@ void tick()
                 fail("the project page does not list the old project");
             }
 
+            projectName()->setEditText("first");
+            click(buttons->nextButton);
+            next();
+        }
+
+        break;
+
+    case FirstOptions:
+        if (app->currentTab == Options) {
+            if (!urlBox()->toPlainText().isEmpty() || action()->currentIndex() != 0) {
+                fail("Cancel kept the URLs or the action");
+            }
+
+            app->SetProfile("Near", 1);
+            click(buttons->backButton);
+            next();
+        }
+
+        break;
+
+    case NameSecond:
+        if (app->currentTab == NewProject) {
+            projectName()->setEditText("second");
+            click(buttons->nextButton);
+            next();
+        }
+
+        break;
+
+    case SecondOptions:
+        if (app->currentTab == Options) {
+            if (near() != 0) {
+                fail("the loaded options outlived Cancel");
+            }
+
+            click(buttons->backButton);
+            next();
+        }
+
+        break;
+
+    case NameOld:
+        if (app->currentTab == NewProject) {
+            projectName()->setEditText("old");
+            click(buttons->nextButton);
+            next();
+        }
+
+        break;
+
+    case EditOld:
+        if (app->currentTab == Options) {
+            if (near() != 1) {
+                fail("the old project's options were not loaded");
+            }
+
+            urlBox()->setText(abandonedUrl);
+            openOptions();
+            next();
+        }
+
+        break;
+
+    case OldOptionsOk:
+        if (pressOptionsOk()) {
+            click(buttons->stopButton);
+            next();
+        }
+
+        break;
+
+    case CheckOldCancelled:
+        if (app->currentTab == Start) {
+            if (oldProfileText() != oldProfile) {
+                fail("the options dialog saved the old project before Finish");
+            }
+
+            click(buttons->nextButton);
+            next();
+        }
+
+        break;
+
+    case NameOldAgain:
+        if (app->currentTab == NewProject) {
             projectName()->setEditText("old");
             click(buttons->nextButton);
             next();
@@ -198,13 +298,11 @@ void tick()
 
     case TypeSavedUrl:
         if (app->currentTab == Options) {
-            if (!urlBox()->toPlainText().isEmpty() || action()->currentIndex() != 0) {
-                fail("Cancel kept the URLs or the action");
+            if (near() != 1) {
+                fail("the old project's options were not loaded again after Cancel");
             }
 
-            app->currentWorkDir = base;
             urlBox()->setText(savedUrl);
-            app->SetProfile("Near", 1);
             click(buttons->nextButton);
             next();
         }
@@ -213,11 +311,9 @@ void tick()
 
     case SaveOnly:
         if (app->currentTab == Confirm) {
-            if (buttons->stopButton->text() != cTranslator::translate(_CANCEL)) {
-                fail("the confirm page has no Cancel");
-            }
+            expectCancel("the confirm page has no Cancel");
 
-            if (QFile::exists(base + "/old.whtt")) {
+            if (QFile::exists(base + "/old.whtt") || oldProfileText().contains(savedUrl.toUtf8())) {
                 fail("the old project was saved before Finish");
             }
 
@@ -230,10 +326,7 @@ void tick()
 
     case CheckSaved:
         if (app->currentTab == Start) {
-            QFile profile(base + "/old/hts-cache/winprofile.ini");
-
-            if (!profile.open(QIODevice::ReadOnly) || !profile.readAll().contains(savedUrl.toUtf8())
-                    || !QFile::exists(base + "/old.whtt")) {
+            if (!oldProfileText().contains(savedUrl.toUtf8()) || !QFile::exists(base + "/old.whtt")) {
                 fail("\"save settings only\" did not save the project");
             }
 
@@ -251,6 +344,7 @@ void tick()
             }
 
             app->SetProfile("Near", 1);
+            app->projectChosen = true; // as after a mirror
             app->activatePage(Final);
             click(buttons->nextButton);
             next();
@@ -262,6 +356,7 @@ void tick()
         if (app->currentTab == Start) {
             checkFresh("Finish kept the options");
             next();
+            QCoreApplication::exit(0);
         }
 
         break;
@@ -270,36 +365,19 @@ void tick()
         break;
     }
 }
+
+QByteArray serve(const QByteArray &)
+{
+    return QByteArray();
+}
+
+int finish(const QString &)
+{
+    return step != Done;
+}
 }
 
 int main(int argc, char **argv)
 {
-    QStandardPaths::setTestModeEnabled(true); // a run outside ctest must not touch the real settings
-    QApplication qapp(argc, argv);
-    base = QCoreApplication::applicationDirPath() + "/wizardflow-base";
-    QDir(base).removeRecursively();
-    QFile old(base + "/old/hts-cache/winprofile.ini");
-
-    if (!QDir().mkpath(base + "/old/hts-cache") || !old.open(QIODevice::WriteOnly) || old.write("Category=Old\n") < 0) {
-        fail("cannot write the old project");
-    }
-
-    old.close();
-
-    app = new HTTraQt(0, Qt::Window);
-    app->show();
-    sinceStep.start();
-    QTimer timer;
-    QObject::connect(&timer, &QTimer::timeout, [] {
-        tick();
-
-        if (step == Done) {
-            std::printf("wizardflow: all checks passed\n");
-            std::fflush(stdout);
-            std::_Exit(0); // the main window is not torn down
-        }
-    });
-    timer.start(100);
-    qapp.exec();
-    fail("the app quit too early");
+    run(argc, argv, "wizardflow", serve, tick, finish);
 }

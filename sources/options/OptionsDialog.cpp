@@ -588,7 +588,10 @@ void OptionsDialog::onOk()
     }
 
     getFromGUI();
-    parent->writeSettings(false); // project settings
+
+    if (parent->global_opt != NULL) { // as in WinHTTrack, the wizard keeps them in memory until Finish
+        parent->writeSettings(false);
+    }
 
     accept();
 }

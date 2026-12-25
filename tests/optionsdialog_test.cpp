@@ -280,7 +280,7 @@ static void projectCategory(HTTraQt *app)
     type(combo->lineEdit(), "Travel");
     app->activatePage(2); // Next
     app->writeSettings(false); // Finish, the only save
-    expect(saved(base, "a") == "Travel", "Finish saves a typed category", saved(base, "a"));
+    expect(saved(base, "a") == "Travel", "a typed category is saved", saved(base, "a"));
     app->activatePage(1); // Back
     tab->selectProj("b");
     expect(combo->currentText() == "News", "another project shows its own category", combo->currentText());
@@ -290,14 +290,14 @@ static void projectCategory(HTTraQt *app)
     expect(combo->currentText() == "News", "typing a project's name shows its category", combo->currentText());
     type(tab->comboProjName->lineEdit(), "d");
     app->activatePage(2); // Next
-    app->writeSettings(false); // Finish, the only save
-    expect(saved(base, "d") == "News", "a new project saves the category shown", saved(base, "d"));
+    app->writeSettings(false);
+    expect(saved(base, "d") == "News", "a new project's shown category is saved", saved(base, "d"));
     app->activatePage(1); // Back
 
     tab->selectProj("a");
     tab->editBasePath->setText(other.path()); // lists other/a, while the box still shows base/a's category
     app->activatePage(2); // Next
-    app->writeSettings(false); // Finish, the only save
+    app->writeSettings(false);
     expect(saved(other, "a") == "Zed" && saved(other, "a", "Near") == "0" && combo->currentText() == "Zed",
            "Next keeps a category the user did not change", saved(other, "a") + " / " + combo->currentText());
 
@@ -373,7 +373,7 @@ static void projectNameCleaned(HTTraQt *app)
     expect(QDir().mkpath(base.path() + "/in/a~b/hts-cache"), "mkpath");
     tab->showProject("a~b");
     app->activatePage(2); // Next
-    app->writeSettings(false); // Finish, the only save
+    app->writeSettings(false);
     expect(QFile::exists(base.path() + "/in/a~b/hts-cache/winprofile.ini") && !QDir(base.path() + "/in/a_b").exists(),
            "an existing project opens as itself",
            app->currentProject);
@@ -396,8 +396,8 @@ static void chosenCategory(HTTraQt *app)
     QKeyEvent down(QEvent::KeyPress, Qt::Key_Down, Qt::NoModifier);
     QCoreApplication::sendEvent(combo, &down);
     app->activatePage(2); // Next
-    app->writeSettings(false); // Finish, the only save
-    expect(saved(base, "a") == "Sport", "Finish saves a category picked from the list", saved(base, "a"));
+    app->writeSettings(false);
+    expect(saved(base, "a") == "Sport", "a category picked from the list is saved", saved(base, "a"));
 
     app->activatePage(1); // Back
     type(combo->lineEdit(), "Unsaved");

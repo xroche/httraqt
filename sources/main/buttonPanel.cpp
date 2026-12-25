@@ -147,7 +147,7 @@ void buttonPanel::onBack()
     }
 
     if (parent->currentTab == 2) {
-        parent->getMainOptionsFromGUI(); // Next shows them again
+        parent->getMainOptionsFromGUI(); // keeps the typed URLs for Next
     }
 
     parent->activatePage(parent->currentTab - 1);
