@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- SPDX-License-Identifier: FSFAP -->
+<component type="desktop-application">
+  <id>io.github.xroche.httraqt</id>
+  <metadata_license>FSFAP</metadata_license>
+  <project_license>GPL-3.0-only</project_license>
+  <name>HTTraQt</name>
+  <summary>Copy websites to your computer</summary>
+  <description>
+    <p>
+      HTTraQt copies websites to your computer, so you can browse them offline.
+      It is a Qt front end to the HTTrack website copier, with a step-by-step
+      wizard like WinHTTrack.
+    </p>
+  </description>
+  <launchable type="desktop-id">httraqt.desktop</launchable>
+  <provides>
+    <binary>httraqt</binary>
+  </provides>
+  <categories>
+    <category>Network</category>
+  </categories>
+  <url type="homepage">https://github.com/xroche/httraqt</url>
+  <url type="bugtracker">https://github.com/xroche/httraqt/issues</url>
+  <developer id="io.github.xroche">
+    <name>Xavier Roche</name>
+  </developer>
+  <content_rating type="oars-1.1"/>
+  <releases>
+    <release version="2.0.0" type="development" date="2026-12-25"/>
+  </releases>
+</component>
