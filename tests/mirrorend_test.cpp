@@ -10,6 +10,7 @@
 #include <QFile>
 #include <QTemporaryDir>
 #include <QUrl>
+#include <htsnet.h>
 #include "mirrorend.h"
 #include "translator.h"
 
@@ -133,6 +134,9 @@ int main()
     expectReasonTexts();
 
     hts_init();
+#ifdef _WIN32
+    expect(hts_winsock_start(), "Winsock does not start"); // the engine leaves Winsock to its caller
+#endif
     QTemporaryDir dir;
     const QString site = dir.filePath("site");
     QDir().mkpath(site);
@@ -165,7 +169,7 @@ int main()
     // Nothing listens on port 1.
     expect(runMirror("http://127.0.0.1:1/", dir.filePath("refused"), NULL, NULL, NULL, &reason) == MirrorEnd::RolledBack,
            "a mirror of a refused port does not read as rolled back");
-    expect(reason == "connect", "a mirror of a refused port does not give the reason connect");
+    expect(reason == "connect", qPrintable(QString("a mirror of a refused port gives the reason \"%1\", not connect").arg(reason)));
 
     QString error;
     expect(runMirror(url, dir.filePath("full"), NULL, NULL, &error, &reason) == MirrorEnd::Complete, "a mirror that ran to the end does not read as complete");

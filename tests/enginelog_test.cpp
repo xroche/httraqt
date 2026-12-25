@@ -10,6 +10,7 @@
 #include "enginelog.h"
 
 #include <htsdefines.h>
+#include <htsnet.h>
 #include <htsopt.h>
 
 static int failures = 0;
@@ -157,6 +158,9 @@ int main()
     testFormat();
     testThreads();
     hts_init();
+#ifdef _WIN32
+    expect(hts_winsock_start(), "Winsock does not start"); // or the hook test sees a socket error, not a refused connect
+#endif
     testHooks();
     testStopCut();
     return failures != 0;
