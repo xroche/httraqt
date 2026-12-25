@@ -214,14 +214,11 @@ QString addRules(const QString &box, const QStringList &rules)
         drop << "+" + r.mid(1) << "-" + r.mid(1);
     }
 
+    // The engine applies the last matching rule, so new rules go last to win.
     const QString kept = withoutRules(box, drop);
-    QString added = rules.join(' ');
+    const QString added = rules.join(' ');
 
-    if (!kept.isEmpty()) {
-        added += " " + kept;
-    }
-
-    return added;
+    return kept.isEmpty() ? added : kept + '\n' + added;
 }
 
 
