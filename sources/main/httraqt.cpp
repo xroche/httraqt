@@ -995,6 +995,11 @@ void HTTraQt::processFinished(int exitCode, QProcess::ExitStatus exitStatus)
 
 void HTTraQt::createActions()
 {
+    QAction *stepHelpAct = new QAction(this);
+    stepHelpAct->setShortcut(QKeySequence(Qt::Key_F1)); // as in WinHTTrack, on macOS too
+    connect(stepHelpAct, &QAction::triggered, buttonsWidget, &buttonPanel::onHelp);
+    addAction(stepHelpAct);
+
     //     newProjAct->setShortcut ( tr ( "Ctrl+N" ) );
     newProjAct->setStatusTip(translate(_OPENGUI));
     connect(newProjAct, SIGNAL(triggered()), this, SLOT(newProject()));
