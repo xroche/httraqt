@@ -356,8 +356,9 @@ TARGET_LINK_LIBRARIES(systemproxy_test obj_systemproxy Qt6::Core)
 ADD_TEST(NAME systemproxy COMMAND systemproxy_test)
 
 ADD_EXECUTABLE(mirrorend_test tests/mirrorend_test.cpp)
-TARGET_LINK_LIBRARIES(mirrorend_test obj_mirrorend Qt6::Core Httrack::httrack)
+TARGET_LINK_LIBRARIES(mirrorend_test obj_mirrorend obj_translator Qt6::Widgets Httrack::httrack)
 ADD_TEST(NAME mirrorend COMMAND mirrorend_test)
+SET_TESTS_PROPERTIES(mirrorend PROPERTIES TIMEOUT 120)
 
 ADD_EXECUTABLE(enginelog_test tests/enginelog_test.cpp)
 TARGET_LINK_LIBRARIES(enginelog_test obj_enginelog Qt6::Core Httrack::httrack)

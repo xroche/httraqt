@@ -4,6 +4,8 @@
 #include "mirrorend.h"
 #include "translator.h"
 
+#include <tuple>
+
 MirrorEnd readMirrorEnd(httrackp *opt)
 {
     switch (hts_get_mirror_outcome(opt, NULL)) {
@@ -35,46 +37,42 @@ QString readMirrorError(httrackp *opt)
 QString readMirrorReason(httrackp *opt)
 {
     const char *reason = NULL;
-    const hts_mirror_outcome outcome = hts_get_mirror_outcome(opt, &reason);
-
-    if ((outcome != HTS_MIRROR_ROLLED_BACK && outcome != HTS_MIRROR_ERROR) || reason == NULL) {
-        return QString();
-    }
-
+    std::ignore = hts_get_mirror_outcome(opt, &reason); // readMirrorEnd() reads the outcome
     return QString::fromUtf8(reason);
 }
 
 
-MirrorReasonText mirrorReasonText(const QString &reason)
+QString mirrorReasonText(const QString &reason)
 {
     static const struct {
         const char *name;
-        MirrorReasonText text;
+        int id;
+        const char *file;
     } texts[] = {
-        {"dns", {_REASON_DNS, NULL}},
-        {"connect", {_REASON_CONNECT, NULL}},
-        {"proxy", {_REASON_PROXY, NULL}},
-        {"stopped", {_REASON_STOPPED, NULL}},
-        {"max_size", {_REASON_MAX_SIZE, NULL}},
-        {"max_time", {_REASON_MAX_TIME, NULL}},
-        {"max_links", {_REASON_MAX_LINKS, NULL}},
-        {"warc_lost", {_REASON_WARC_LOST, NULL}},
-        {"aborted", {_REASON_ABORTED, NULL}},
-        {"changes_write", {_REASON_WRITE, "hts-changes.json"}},
-        {"manifest_write", {_REASON_WRITE, "hts-manifest.jsonl"}},
-        {"events_write", {_REASON_WRITE, "hts-events.jsonl"}},
-        {"index_write", {_REASON_WRITE, "hts-cache/new.lst"}},
-        {"cache_write", {_REASON_WRITE, "hts-cache/new.zip"}},
-        {"run_write", {_REASON_WRITE, "hts-run.json"}},
+        {"dns", _REASON_DNS, ""},
+        {"connect", _REASON_CONNECT, ""},
+        {"proxy", _REASON_PROXY, ""},
+        {"stopped", _REASON_STOPPED, ""},
+        {"max_size", _REASON_MAX_SIZE, ""},
+        {"max_time", _REASON_MAX_TIME, ""},
+        {"max_links", _REASON_MAX_LINKS, ""},
+        {"warc_lost", _REASON_WARC_LOST, ""},
+        {"aborted", _REASON_ABORTED, ""},
+        {"changes_write", _REASON_WRITE, "hts-changes.json"},
+        {"manifest_write", _REASON_WRITE, "hts-manifest.jsonl"},
+        {"events_write", _REASON_WRITE, "hts-events.jsonl"},
+        {"index_write", _REASON_WRITE, "hts-cache/new.lst"},
+        {"cache_write", _REASON_CACHE_WRITE, ""},
+        {"run_write", _REASON_WRITE, "hts-run.json"},
     };
 
     for (const auto &entry : texts) {
         if (reason == QLatin1String(entry.name)) {
-            return entry.text;
+            return QString(cTranslator::translate(entry.id)).replace("%s", entry.file);
         }
     }
 
-    return {-1, NULL};
+    return QString();
 }
 
 

@@ -91,43 +91,39 @@ static void expectEndTexts()
     expect(mirrorEndResumable(MirrorEnd::Stopped), "a stopped mirror does not offer Continue");
 }
 
-// Checks the text of each engine reason, and that an unknown one has none.
+// Checks that each engine reason has its own English text, and that an unknown one has none.
 static void expectReasonTexts()
 {
     const struct {
         const char *name;
-        int id;
-        const char *file;
+        const char *fragment;
     } want[] = {
-        {"dns", _REASON_DNS, NULL},
-        {"connect", _REASON_CONNECT, NULL},
-        {"proxy", _REASON_PROXY, NULL},
-        {"stopped", _REASON_STOPPED, NULL},
-        {"max_size", _REASON_MAX_SIZE, NULL},
-        {"max_time", _REASON_MAX_TIME, NULL},
-        {"max_links", _REASON_MAX_LINKS, NULL},
-        {"warc_lost", _REASON_WARC_LOST, NULL},
-        {"aborted", _REASON_ABORTED, NULL},
-        {"changes_write", _REASON_WRITE, "hts-changes.json"},
-        {"manifest_write", _REASON_WRITE, "hts-manifest.jsonl"},
-        {"events_write", _REASON_WRITE, "hts-events.jsonl"},
-        {"index_write", _REASON_WRITE, "hts-cache/new.lst"},
-        {"cache_write", _REASON_WRITE, "hts-cache/new.zip"},
-        {"run_write", _REASON_WRITE, "hts-run.json"},
+        {"dns", "name could not be found"},
+        {"connect", "connect to the server"},
+        {"proxy", "connect to the proxy"},
+        {"stopped", "mirror was stopped"},
+        {"max_size", "size limit"},
+        {"max_time", "time limit"},
+        {"max_links", "maximum number of links"},
+        {"warc_lost", "WARC archive"},
+        {"aborted", "HTTrack stopped the mirror"},
+        {"changes_write", "file hts-changes.json could"},
+        {"manifest_write", "file hts-manifest.jsonl could"},
+        {"events_write", "file hts-events.jsonl could"},
+        {"index_write", "file hts-cache/new.lst could"},
+        {"cache_write", "cache in the hts-cache folder"},
+        {"run_write", "file hts-run.json could"},
     };
 
     for (const auto &w : want) {
-        const MirrorReasonText got = mirrorReasonText(w.name);
-        const bool sameFile = (got.file == NULL) == (w.file == NULL) && (w.file == NULL || QString(got.file) == w.file);
-
-        if (got.id != w.id || !sameFile) {
-            std::printf("FAIL: the reason %s has the wrong text\n", w.name);
+        if (!mirrorReasonText(w.name).contains(w.fragment)) {
+            std::printf("FAIL: the reason %s does not say \"%s\"\n", w.name, w.fragment);
             failures++;
         }
     }
 
     for (const char *name : {"", "unknown", "DNS", "max_link"}) {
-        expect(mirrorReasonText(name).id == -1, "an unknown reason has a text");
+        expect(mirrorReasonText(name).isEmpty(), "an unknown reason has a text");
     }
 }
 
@@ -181,7 +177,8 @@ int main()
     expect(saved(dir.filePath("stopped"), "p0.html"), "the stopped mirror stopped before any page");
     expect(!saved(dir.filePath("stopped"), "p19.html"), "the stopped mirror ran to the end");
 
-    expect(runMirror(url, dir.filePath("capped"), "-E1", crawlSlowly) == MirrorEnd::Capped, "a mirror that hit its time limit does not read as capped");
+    expect(runMirror(url, dir.filePath("capped"), "-E1", crawlSlowly, NULL, &reason) == MirrorEnd::Capped, "a mirror that hit its time limit does not read as capped");
+    expect(reason == "max_time", "a mirror that hit its time limit does not give the reason max_time");
 
     expect(runMirror(url, dir.filePath("gaveup"), "-#L3", NULL, &error, &reason) == MirrorEnd::Failed, "a mirror that hit its link limit does not read as failed");
     expect(!error.isEmpty(), "a mirror that hit its link limit has no error message");

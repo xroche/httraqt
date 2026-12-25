@@ -279,7 +279,7 @@ QString cTranslator::engText[] = {
     "Browser name",
     "Mirroring operation stopped before the end.\nThe files already downloaded are kept.\nSee log file(s) if necessary.",
     "Mirroring operation stopped at its size or time limit.\nThe files already downloaded are kept.\nSee log file(s) if necessary.",
-    "The update downloaded nothing new, so the previous mirror was restored.\nSee log file(s) for the reason.",
+    "Nothing new was downloaded, so no files were changed.\nSee log file(s) for the reason.",
     "Mirroring operation failed.\nSee log file(s) for the reason.",
     "Write a WARC archive of the crawl",
     "Also save every fetched response into an ISO-28500 WARC/1.1 archive, next to the mirror.",
@@ -491,15 +491,16 @@ QString cTranslator::engText[] = {
     "Use Multipath TCP when the system and the server support it",
     "No 'index.html' file in %s!",
     "The site's name could not be found. Check the address and your network.",
-    "The server refused the connection, or did not answer in time.",
-    "The proxy refused the connection, or did not answer in time. Check your proxy settings.",
+    "Could not connect to the server. Check the address and your network.",
+    "Could not connect to the proxy. Check your proxy settings.",
     "The mirror was stopped before anything was downloaded.",
     "The size limit stopped the mirror before anything was downloaded.",
     "The time limit stopped the mirror before anything was downloaded.",
     "The mirror reached its maximum number of links.",
     "The WARC archive could not be written completely.",
-    "The engine stopped the mirror because of an error.",
+    "HTTrack stopped the mirror because of an error.",
     "The file %s could not be written.",
+    "The cache in the hts-cache folder could not be written.",
     ""
 };
 static_assert(std::size(cTranslator::engText) == _ENG_TEXT_END + 1, "one English text per id, plus the empty end marker");

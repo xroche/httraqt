@@ -501,6 +501,7 @@ enum TR_CONSTS {
     _REASON_WARC_LOST,
     _REASON_ABORTED,
     _REASON_WRITE,
+    _REASON_CACHE_WRITE,
     _ENG_TEXT_END // the empty end marker
 };
 

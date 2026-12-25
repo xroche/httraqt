@@ -56,13 +56,13 @@ void FinalTab::translateTab(void)
     if (endState) {
         QString text = translate(mirrorEndTextId(*endState));
 
-        // A failed mirror explains the engine's reason, or else quotes its message as WinHTTrack does.
+        // Explain the engine's reason, or else quote a failed mirror's message as WinHTTrack does.
         if (*endState == MirrorEnd::Failed || *endState == MirrorEnd::RolledBack) {
-            const MirrorReasonText why = mirrorReasonText(endReason);
+            const QString why = mirrorReasonText(endReason);
 
-            if (why.id >= 0) {
-                text += "\n\n" + QString(translate(why.id)).replace("%s", why.file != NULL ? why.file : "");
-            } else if (!endMessage.isEmpty()) {
+            if (!why.isEmpty()) {
+                text += "\n\n" + why;
+            } else if (*endState == MirrorEnd::Failed && !endMessage.isEmpty()) {
                 text += "\n\n\"" + endMessage + "\"";
             }
         }
