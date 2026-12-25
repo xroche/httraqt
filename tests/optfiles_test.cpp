@@ -167,6 +167,48 @@ int main(int argc, char **argv)
     app->activatePage(2);
     expect(depth(app) == 3, "options loaded on the project page survive Next");
 
+    // Project "five" keeps Depth 5, and saved.opt holds Depth 3.
+    expect(QDir().mkpath(base + "/five/hts-cache"), "five");
+    app->SetProfile("Depth", 5);
+    app->SetProfile("CurrentUrl", QString("http://five.example/"));
+    app->SetProfile("Category", QString("Five"));
+    runDialog(app, "saveOptionsAs", [base](QFileDialog *d) {
+        typeName(d, base + "/five/hts-cache/winprofile.ini");
+    });
+    app->readSettings(true);
+    const int globalDepth = depth(app);
+    expect(globalDepth != 3 && globalDepth != 5, "the global Depth differs from both files");
+
+    app->activatePage(0);
+    app->currentWorkDir = base;
+    app->currentProject = "five"; // as LASTPROJ restores it at startup
+    load(app, notProject + "/saved.opt");
+    app->activatePage(1);
+    expect(page->comboProjName->currentText() == "five" && page->label03->text() == "http://five.example/"
+           && page->comboProjCat->currentText() == "Five", "the project page shows the last project's URL and category");
+    expect(depth(app) == 3, "showing the last project keeps the loaded options");
+    page->comboProjName->setEditText("newsite2");
+    app->activatePage(2);
+    expect(depth(app) == 3, "a new project keeps the options loaded on the first page");
+
+    app->activatePage(0);
+    app->currentProject.clear();
+    load(app, notProject + "/saved.opt");
+    app->activatePage(1);
+    page->selectProj("five");
+    app->activatePage(2);
+    expect(depth(app) == 5, "an existing project picked after a load gets its own options");
+
+    app->activatePage(1); // Back
+    page->comboProjName->setEditText("newsite3");
+    app->activatePage(2);
+    expect(depth(app) == globalDepth, "a new project after Back gets the defaults, not the loaded or previous options");
+
+    app->activatePage(1);
+    page->selectProj("five");
+    app->activatePage(2);
+    expect(depth(app) == 5, "Back then Next on a project applies its options again");
+
     app->currentTab = 2;
     app->currentWorkDir = elsewhere;
     app->currentProject = "other";
