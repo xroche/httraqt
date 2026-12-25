@@ -1084,7 +1084,7 @@ void HTTraQt::createActions()
     //     connect(winStatusAct, SIGNAL(triggered()), this, SLOT(windowStatusBar()));
 
     //     checkAct->setShortcut ( tr ( "Ctrl+U" ) );
-    checkAct->setStatusTip(translate(_TOPROJECTPAGE));
+    checkAct->setStatusTip(translate(_CHECK_UPDATES));
     connect(checkAct, SIGNAL(triggered()), this, SLOT(checkUpdates()));
 
     contentAct->setStatusTip(translate(_CONTENTS));
@@ -1848,7 +1848,7 @@ void HTTraQt::activatePage(int pageNum)
 
             QString url;
             GetProfile("CurrentUrl", url);
-            (static_cast<OptionsTab*>(widgets[2]))->textEdit->setText(url);
+            (static_cast<OptionsTab*>(widgets[2]))->textEdit->setPlainText(url);
 
             QString urlFile;
             GetProfile("CurrentURLList", urlFile);
@@ -2281,7 +2281,7 @@ void HTTraQt::translateActions()
 
     menuHelp->setTitle(translate(_HELP));
     //     menuHelp->setStyleSheet(sSheet);
-    translateActions(checkAct, _TOPROJECTPAGE);
+    translateActions(checkAct, _CHECK_UPDATES);
     translateActions(stepByStepAct, _STEPBYSTEP);
     translateActions(contentAct, _CONTENTS);
     translateActions(aboutAct, _ABOUTPROG);
@@ -2505,7 +2505,7 @@ void HTTraQt::setMainOptionsToGUI()
     GetProfile("CurrentUrl", str);
     str.replace(" ", "\n");
 
-    (static_cast<OptionsTab*>(widgets[2]))->textEdit->setText(str);
+    (static_cast<OptionsTab*>(widgets[2]))->textEdit->setPlainText(str);
 
     str = translate((static_cast<OptionsTab*>(widgets[2]))->comb01);
     sList = str.split("\n");
