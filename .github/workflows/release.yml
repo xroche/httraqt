@@ -1,0 +1,216 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Release packages. A tag builds and signs them; a manual run signs only when asked.
+name: Release
+
+on:
+  push:
+    tags: ["[0-9]*", "v*"]
+  workflow_dispatch:
+    inputs:
+      sign:
+        description: "Sign and notarize (needs the signing environment, so master or a tag only)"
+        required: false
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  # Builds without the signing secrets, because it compiles httrack master.
+  macos:
+    name: macOS arm64 DMG
+    runs-on: macos-15
+    outputs:
+      label: ${{ steps.label.outputs.label }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+
+      - name: Install build dependencies
+        run: |
+          set -euo pipefail
+          echo "INST=$RUNNER_TEMP/httrack-inst" >> "$GITHUB_ENV"
+          brew install autoconf automake libtool autoconf-archive brotli zstd qtbase qtwebengine
+
+      - name: Build libhttrack master into a private prefix
+        run: |
+          set -euo pipefail
+          git clone -q --depth 1 --recurse-submodules --shallow-submodules https://github.com/xroche/httrack.git "$RUNNER_TEMP/httrack"
+          git -C "$RUNNER_TEMP/httrack" log --oneline -1
+          (cd "$RUNNER_TEMP/httrack" && autoreconf -fi)
+          mkdir -p "$RUNNER_TEMP/httrack-bld"
+          cd "$RUNNER_TEMP/httrack-bld"
+          ssl="$(brew --prefix openssl@4)"
+          brewp="$(brew --prefix)"
+          bash "$RUNNER_TEMP/httrack/configure" --prefix="$INST" --disable-static \
+            CPPFLAGS="-I${ssl}/include -I${brewp}/include" LDFLAGS="-L${ssl}/lib -L${brewp}/lib"
+          make -j"$(sysctl -n hw.ncpu)"
+          make install
+
+      - name: Build HTTraQt
+        run: |
+          set -euo pipefail
+          PKG_CONFIG_PATH="$INST/lib/pkgconfig" \
+            cmake -S . -B "$RUNNER_TEMP/bld" -DCMAKE_BUILD_TYPE=Release -DCMAKE_PREFIX_PATH="$(brew --prefix qtbase)" \
+            -DQT_ADDITIONAL_PACKAGES_PREFIX_PATH="$(brew --prefix)" 2>&1 | tee "$RUNNER_TEMP/cmake.log"
+          grep -qxF -- "-- Browser login: on" "$RUNNER_TEMP/cmake.log"
+          cmake --build "$RUNNER_TEMP/bld" -j"$(sysctl -n hw.ncpu)"
+          MACDEPLOYQT="$(brew --prefix qtbase)/bin/macdeployqt" bash distribution/macos/make-app.sh "$RUNNER_TEMP/bld" "$INST/lib"
+
+      # A tag names the download, and must carry the version the app reports.
+      - name: Choose the DMG name
+        id: label
+        env:
+          REF_TYPE: ${{ github.ref_type }}
+          REF_NAME: ${{ github.ref_name }}
+        run: |
+          set -euo pipefail
+          version=$(/usr/libexec/PlistBuddy -c "Print :CFBundleShortVersionString" "$RUNNER_TEMP/bld/HTTraQt.app/Contents/Info.plist")
+          label=""
+          if [ "$REF_TYPE" = tag ]; then
+            label=${REF_NAME#v}
+            case "$label" in
+            "$version" | "$version"-*) ;;
+            *) echo "::error::tag $REF_NAME does not match the app version $version"; exit 1 ;;
+            esac
+          fi
+          echo "label=$label" >> "$GITHUB_OUTPUT"
+
+      - name: Pack an unsigned DMG
+        env:
+          DMG_LABEL: ${{ steps.label.outputs.label }}
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/out"
+          # ditto keeps the framework symlinks that upload-artifact would lose.
+          ditto -c -k --keepParent "$RUNNER_TEMP/bld/HTTraQt.app" "$RUNNER_TEMP/HTTraQt-app.zip"
+          set --
+          [ -z "$DMG_LABEL" ] || set -- --label "$DMG_LABEL"
+          bash distribution/macos/release-dmg.sh --app "$RUNNER_TEMP/bld/HTTraQt.app" \
+            --identity - --skip-notarize --out "$RUNNER_TEMP/out" "$@"
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        with:
+          name: HTTraQt-macos-arm64-unsigned-dmg
+          path: ${{ runner.temp }}/out/HTTraQt-*.dmg
+          if-no-files-found: error
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        with:
+          name: HTTraQt-macos-arm64-app
+          path: ${{ runner.temp }}/HTTraQt-app.zip
+          if-no-files-found: error
+          retention-days: 3
+
+  macos-sign:
+    name: macOS arm64 DMG, signed and notarized
+    needs: macos
+    if: ${{ (github.event_name == 'push' && github.ref_type == 'tag') || (github.event_name == 'workflow_dispatch' && inputs.sign) }}
+    runs-on: macos-15
+    environment: signing
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+
+      # Notarization is minutes in, so a missing secret should fail first.
+      - name: Check the signing secrets are present
+        env:
+          MACOS_CERT_P12: ${{ secrets.MACOS_CERT_P12 }}
+          MACOS_CERT_PASSWORD: ${{ secrets.MACOS_CERT_PASSWORD }}
+          MACOS_NOTARY_KEY: ${{ secrets.MACOS_NOTARY_KEY }}
+          MACOS_NOTARY_KEY_ID: ${{ secrets.MACOS_NOTARY_KEY_ID }}
+          MACOS_NOTARY_ISSUER_ID: ${{ secrets.MACOS_NOTARY_ISSUER_ID }}
+        run: |
+          set -euo pipefail
+          : "${MACOS_CERT_P12:?is not set in the signing environment}"
+          : "${MACOS_CERT_PASSWORD:?is not set in the signing environment}"
+          : "${MACOS_NOTARY_KEY:?is not set in the signing environment}"
+          : "${MACOS_NOTARY_KEY_ID:?is not set in the signing environment}"
+          : "${MACOS_NOTARY_ISSUER_ID:?is not set in the signing environment}"
+
+      - uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c  # v8.0.1
+        with:
+          name: HTTraQt-macos-arm64-app
+          path: ${{ runner.temp }}
+
+      - name: Unpack the app
+        run: ditto -x -k "$RUNNER_TEMP/HTTraQt-app.zip" "$RUNNER_TEMP/app"
+
+      - name: Import the Developer ID certificate
+        env:
+          CERT_P12: ${{ secrets.MACOS_CERT_P12 }}
+          CERT_PASSWORD: ${{ secrets.MACOS_CERT_PASSWORD }}
+        run: |
+          set -euo pipefail
+          kc="$RUNNER_TEMP/signing.keychain-db"
+          kcpass="$(openssl rand -base64 24)"
+          echo "::add-mask::$kcpass"
+          security create-keychain -p "$kcpass" "$kc"
+          # Notarization holds the job past the default five-minute lock.
+          security set-keychain-settings -lut 21600 "$kc"
+          security unlock-keychain -p "$kcpass" "$kc"
+          # Armed before the file exists, so a failed import leaves no key on disk.
+          trap 'rm -f "$RUNNER_TEMP/cert.p12"' EXIT HUP INT TERM
+          # openssl, not base64, because macOS and GNU spell the decode flag differently.
+          printf '%s' "$CERT_P12" | openssl base64 -d -A -out "$RUNNER_TEMP/cert.p12"
+          security import "$RUNNER_TEMP/cert.p12" -k "$kc" -P "$CERT_PASSWORD" -T /usr/bin/codesign
+          # Without this, codesign waits on a UI prompt that no runner can answer.
+          security set-key-partition-list -S apple-tool:,apple:,codesign: -s -k "$kcpass" "$kc" >/dev/null
+          security list-keychains -d user -s "$kc"
+          id="$(security find-identity -v -p codesigning "$kc" | awk '/Developer ID Application/ { print $2; exit }')"
+          test -n "$id" || {
+            security find-identity -v -p codesigning "$kc" >&2
+            echo "::error::the .p12 holds no Developer ID Application identity"
+            exit 1
+          }
+          echo "SIGN_IDENTITY=$id" >> "$GITHUB_ENV"
+
+      - name: Sign, notarize and pack the DMG
+        env:
+          NOTARY_KEY: ${{ secrets.MACOS_NOTARY_KEY }}
+          NOTARY_KEY_ID: ${{ secrets.MACOS_NOTARY_KEY_ID }}
+          NOTARY_ISSUER_ID: ${{ secrets.MACOS_NOTARY_ISSUER_ID }}
+          DMG_LABEL: ${{ needs.macos.outputs.label }}
+        run: |
+          set -euo pipefail
+          key="$RUNNER_TEMP/notary.p8"
+          trap 'rm -f "$key"' EXIT HUP INT TERM
+          printf '%s' "$NOTARY_KEY" | openssl base64 -d -A -out "$key"
+          mkdir -p "$RUNNER_TEMP/out"
+          set --
+          [ -z "$DMG_LABEL" ] || set -- --label "$DMG_LABEL"
+          bash distribution/macos/release-dmg.sh --app "$RUNNER_TEMP/app/HTTraQt.app" \
+            --identity "$SIGN_IDENTITY" --out "$RUNNER_TEMP/out" \
+            --notary-key "$key" --notary-key-id "$NOTARY_KEY_ID" --notary-issuer "$NOTARY_ISSUER_ID" "$@"
+
+      # The DMG round trip can strip the stapled ticket, so assess the copy that came out of it.
+      - name: Assess a quarantined copy out of the DMG
+        run: |
+          set -euo pipefail
+          dmg="$(echo "$RUNNER_TEMP"/out/HTTraQt-*.dmg)"
+          test -f "$dmg"
+          hdiutil attach -nobrowse -readonly -mountpoint "$RUNNER_TEMP/mnt" "$dmg"
+          trap 'hdiutil detach "$RUNNER_TEMP/mnt" >/dev/null || true' EXIT
+          app="$RUNNER_TEMP/quarantined/HTTraQt.app"
+          ditto "$RUNNER_TEMP/mnt/HTTraQt.app" "$app"
+          # On the root only, as a real download sets it.
+          xattr -w com.apple.quarantine "0083;00000000;Safari;" "$app"
+          # --no-cache, or the verdict cached for this cdhash answers instead.
+          log="$RUNNER_TEMP/assess.log"
+          spctl --assess --type exec --ignore-cache --no-cache -vv "$app" >"$log" 2>&1 || {
+            cat "$log" >&2
+            exit 1
+          }
+          cat "$log"
+          grep -q "source=Notarized Developer ID" "$log"
+          # spctl can be answered online, so this is the offline-launch proof.
+          xcrun stapler validate "$app"
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        with:
+          name: HTTraQt-macos-arm64-dmg
+          path: ${{ runner.temp }}/out/HTTraQt-*.dmg
+          if-no-files-found: error
+
+      - name: Delete the signing keychain
+        if: always()
+        run: security delete-keychain "$RUNNER_TEMP/signing.keychain-db" || true

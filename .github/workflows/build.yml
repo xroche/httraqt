@@ -251,30 +251,44 @@ jobs:
             grep -qF "$want" "$res/THIRD-PARTY-NOTICES.txt" || { echo "missing: $want"; exit 1; }
           done
 
-      - name: Log in through the bundled WebEngine helper
-        timeout-minutes: 5
+      # Ad-hoc, so every run tests the release signing without Apple's certificate.
+      - name: Sign a copy with the hardened runtime, as a release does
         run: |
           set -euo pipefail
-          # Run the test from inside a copy of the app, so every Qt library and the helper come from the bundle.
-          probe="$RUNNER_TEMP/probe/HTTraQt.app"
-          mkdir -p "$RUNNER_TEMP/probe"
-          cp -R "$RUNNER_TEMP/bld/HTTraQt.app" "$probe"
-          cp "$RUNNER_TEMP/bld/loginbrowser_test" "$probe/Contents/MacOS/"
-          helper="$probe/Contents/Frameworks/QtWebEngineCore.framework/Helpers/QtWebEngineProcess.app/Contents/MacOS/QtWebEngineProcess"
-          test -f "$helper"
-          log="$RUNNER_TEMP/loginbrowser.log"
-          rc=0
-          DYLD_PRINT_LIBRARIES=1 DYLD_FRAMEWORK_PATH="$probe/Contents/Frameworks" DYLD_LIBRARY_PATH="$probe/Contents/Frameworks" \
-            QTWEBENGINEPROCESS_PATH="$helper" \
-            "$probe/Contents/MacOS/loginbrowser_test" >"$log" 2>&1 || rc=$?
-          grep -vF "dyld[" "$log" || true
-          test "$rc" = 0
-          if grep -E "dyld.*(/opt/homebrew/|/usr/local/)" "$log"; then
-            echo "::error::the login test loaded a library from outside the bundle"
-            exit 1
-          fi
-          # A log without dyld lines would pass the check above.
-          grep -qF "$probe/Contents/Frameworks/QtWebEngineCore.framework" "$log"
+          mkdir -p "$RUNNER_TEMP/rel"
+          ditto "$RUNNER_TEMP/bld/HTTraQt.app" "$RUNNER_TEMP/rel/HTTraQt.app"
+          bash distribution/macos/release-dmg.sh --app "$RUNNER_TEMP/rel/HTTraQt.app" --identity - --skip-notarize
+          test -f "$RUNNER_TEMP"/rel/HTTraQt-*-macos-arm64.dmg
+
+      - name: Log in through the bundled WebEngine helper
+        timeout-minutes: 10
+        run: |
+          set -euo pipefail
+          # The second app's helper runs with the hardened runtime and the release entitlements.
+          for kind in bld rel; do
+            echo "::group::login test, $kind app"
+            # Run the test from inside a copy of the app, so every Qt library and the helper come from the bundle.
+            probe="$RUNNER_TEMP/probe-$kind/HTTraQt.app"
+            mkdir -p "$RUNNER_TEMP/probe-$kind"
+            ditto "$RUNNER_TEMP/$kind/HTTraQt.app" "$probe"
+            cp "$RUNNER_TEMP/bld/loginbrowser_test" "$probe/Contents/MacOS/"
+            helper="$probe/Contents/Frameworks/QtWebEngineCore.framework/Helpers/QtWebEngineProcess.app/Contents/MacOS/QtWebEngineProcess"
+            test -f "$helper"
+            log="$RUNNER_TEMP/loginbrowser.log"
+            rc=0
+            DYLD_PRINT_LIBRARIES=1 DYLD_FRAMEWORK_PATH="$probe/Contents/Frameworks" DYLD_LIBRARY_PATH="$probe/Contents/Frameworks" \
+              QTWEBENGINEPROCESS_PATH="$helper" \
+              "$probe/Contents/MacOS/loginbrowser_test" >"$log" 2>&1 || rc=$?
+            grep -vF "dyld[" "$log" || true
+            test "$rc" = 0
+            if grep -E "dyld.*(/opt/homebrew/|/usr/local/)" "$log"; then
+              echo "::error::the login test loaded a library from outside the bundle"
+              exit 1
+            fi
+            # A log without dyld lines would pass the check above.
+            grep -qF "$probe/Contents/Frameworks/QtWebEngineCore.framework" "$log"
+            echo "::endgroup::"
+          done
 
       - name: Start the app with the engine prefix hidden
         run: |
@@ -321,6 +335,16 @@ jobs:
             echo "::error::the app did not find its catalogs"
             exit 1
           fi
+
+      # The hardened runtime ignores DYLD_* variables, so this only proves the app starts and stays up.
+      - name: Start the hardened app
+        run: |
+          set -euo pipefail
+          "$RUNNER_TEMP/rel/HTTraQt.app/Contents/MacOS/HTTraQt" >"$RUNNER_TEMP/rel-app.log" 2>&1 &
+          pid=$!
+          sleep 10
+          kill -0 "$pid" || { cat "$RUNNER_TEMP/rel-app.log"; echo "::error::the hardened app exited early"; exit 1; }
+          kill "$pid" || true
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
         with:
