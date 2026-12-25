@@ -20,7 +20,13 @@ class flowForm;
 void setLimit(QComboBox &box, double mb);
 void setLimit(QLineEdit &edit, double mb);
 
-// Reads a limit in MB from a field's text in the C locale, then in the user's, or gives -1 when neither reads it.
+// Is text digits with at most one decimal sign, "." or the user locale's decimal point, and no group separator?
+bool limitTextAllowed(const QString &text);
+
+// Lets the field take only what limitTextAllowed() allows. The validator is owned by edit.
+void setLimitValidator(QLineEdit &edit);
+
+// Reads a limit in MB from text that limitTextAllowed() allows, or gives -1.
 double readLimit(const QString &text);
 
 // Selects s in a combo sorted by value after its empty first item, and inserts s in order when missing.

@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Xavier Roche
 
-// Checks the main window against WinHTTrack: the Quit question, File > New, the accelerators and no toolbar.
+// Checks the main window against WinHTTrack: the Quit question, File > New, the accelerators, no toolbar, the icon and the banner.
 // With the argument "start", the window is closed on the welcome page instead.
 
 #include <cstdio>
@@ -12,6 +12,7 @@
 #include <QDir>
 #include <QElapsedTimer>
 #include <QFile>
+#include <QLabel>
 #include <QLineEdit>
 #include <QMessageBox>
 #include <QStandardPaths>
@@ -258,6 +259,23 @@ void checkWindow()
 
     if (!app->findChildren<QToolBar *>().isEmpty()) {
         fail("the window has a toolbar");
+    }
+
+    for (int size : {16, 20, 24, 32, 48, 64, 128, 256}) {
+        if (!app->windowIcon().availableSizes().contains(QSize(size, size))) {
+            fail("the window icon misses one of its sizes");
+        }
+    }
+
+    bool banner = false;
+
+    for (QLabel *label : app->widgets[Start]->findChildren<QLabel *>()) {
+        const QPixmap pix = label->pixmap();
+        banner = banner || (pix.deviceIndependentSize() == QSizeF(280, 70) && pix.devicePixelRatio() == app->devicePixelRatio());
+    }
+
+    if (!banner) {
+        fail("the welcome page has no 280x70 banner at the screen's pixel ratio");
     }
 }
 }
