@@ -1,0 +1,27 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+name: Install SimplySign Desktop
+description: Install Certum's SimplySign Desktop after checking the MSI, and set SSD_EXE to its program.
+
+runs:
+  using: composite
+  steps:
+    - name: Install SimplySign Desktop
+      shell: pwsh
+      env:
+        MSI_URL: https://files.certum.eu/software/SimplySignDesktop/Windows/9.4.4.92/SimplySignDesktop-9.4.4.92-64-bit-en.msi
+        MSI_SHA256: 8ec420fc27798b86078b7bd02fe7152097e1b3005bab51820eaca8e57df84da3
+      run: |
+        $msi = "$env:RUNNER_TEMP\SimplySignDesktop.msi"
+        Invoke-WebRequest $env:MSI_URL -OutFile $msi
+        $got = (Get-FileHash $msi -Algorithm SHA256).Hash.ToLower()
+        if ($got -ne $env:MSI_SHA256) { throw "MSI is $got, not $env:MSI_SHA256" }
+        # It installs a virtual smart-card driver, so check who signed it as well.
+        $sig = Get-AuthenticodeSignature $msi
+        if ($sig.Status -ne "Valid") { throw "MSI signature is $($sig.Status)" }
+        if ($sig.SignerCertificate.Subject -notmatch 'O=Asseco Data Systems S\.A\.') { throw "MSI signed by $($sig.SignerCertificate.Subject)" }
+        $p = Start-Process msiexec -Wait -PassThru -ArgumentList "/i", $msi, "/quiet", "/norestart"
+        # 3010 means a reboot is wanted, and the driver loads without one.
+        if ($p.ExitCode -notin 0, 3010) { throw "msiexec exited $($p.ExitCode)" }
+        $exe = "C:\Program Files\Certum\SimplySign Desktop\SimplySignDesktop.exe"
+        if (-not (Test-Path $exe)) { throw "no $exe" }
+        "SSD_EXE=$exe" | Out-File -Append $env:GITHUB_ENV
