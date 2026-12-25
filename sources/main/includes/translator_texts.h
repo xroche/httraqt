@@ -293,9 +293,8 @@ X(_NOINDEXFILE, "No 'index.html' file in %s!")
 X(_NOLOGFILES, "No log files in %s!")
 X(_NOPROJ, "No project")
 X(_NOTIFY, "\n(Please notify us of any bug or problem)\n\nDevelopment:\n"
-  "Interface (Windows): Xavier Roche\nInterface (Qt4/Qt5 based): Eduard Kalinowski\nSpider: Xavier Roche\n"
-  "JavaParserClasses: Yann Philippot\n\n(C)1998-2003 Xavier Roche and other contributors\n"
-  "MANY THANKS for translation tips to:\nRobert Lagadec (rlagadec@yahoo.fr)")
+  "Engine and interfaces: Xavier Roche\nCode, documentation and packaging: many contributors\n\n"
+  "(C) Xavier Roche and other contributors\nMANY THANKS for English translations to:\nXavier Roche, Robert Lagadec")
 X(_NOT_PURGE, "Do not purge old files")
 X(_NOT_PURGE_TIP, "Do not erase obsolete files after update")
 X(_NOURL, "No URL!")
@@ -363,6 +362,7 @@ X(_Q2, "%n\tName of file without file type (ex: image)\n%N\tName of file includi
   "%Q\tMD5 query string (128 bits, 32 ascii bytes)\n%q\tMD5 small query string (16 bits, 4 ascii bytes)\n"
   "\n%s?\tShort name (ex: %sN)")
 X(_Q3, "Example:\t%h%p/%n%q.%t\n->\t\t%HOME%/mirror/www.someweb.com/someimages/image.gif")
+X(_QT_CREDITS, "Qt interface: Eduard Kalinowski and Xavier Roche")
 X(_QUEST, "Question")
 X(_QUIT, "Quit HTTraQt Website Copier")
 X(_READY, "Ready")

@@ -103,6 +103,8 @@ int main(int argc, char **argv)
     opened.clear();
     click(about->label_2);
     expect(opened == QList<QUrl>() << QUrl("http://www.httrack.com"), "the About banner opens www.httrack.com");
+    expect(about->label->text().contains("Engine and interfaces: Xavier Roche<br>")
+           && about->label->text().contains("<br>Qt interface: Eduard Kalinowski and Xavier Roche"), "About credits the Qt interface");
     delete about;
 
     // Say so when no browser opens.

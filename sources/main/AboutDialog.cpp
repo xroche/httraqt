@@ -49,7 +49,7 @@ void AboutDialog::translateDialog()
 {
     pushButton->setText(translate(_CLOSE));
 
-    QString str2 = translate(_NOTIFY);
+    QString str2 = translate(_NOTIFY) + "\n" + translate(_QT_CREDITS);
     str2.replace("\n", "<br>");
 
     QString str4 = translate(_VISITPAGE);
