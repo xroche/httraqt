@@ -14,6 +14,9 @@ extern const char rulePresetImages[];
 extern const char rulePresetArchives[];
 extern const char rulePresetMovies[];
 
+/// Is @p c a blank hts_scan_token() ends a word on?
+bool isEngineBlank(QChar c);
+
 /// Splits @p text into words as the engine splits scan rules, on blanks.
 QStringList engineWords(const QString &text);
 

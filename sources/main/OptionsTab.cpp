@@ -244,8 +244,9 @@ void OptionsTab::onAddURL()
 #ifdef HTTRAQT_LOGIN_BROWSER_BUILT
 void OptionsTab::browserLogin()
 {
-    const int blockNumber = textEdit->textCursor().blockNumber();
-    QUrl start(textEdit->textCursor().block().text().trimmed());
+    int begin = 0;
+    int end = 0;
+    QUrl start(loginPickAddress(textEdit->toPlainText(), textEdit->textCursor().selectionStart(), &begin, &end));
 
     if (!isWebUrl(start)) {
         MessageBox::exec(this, translate(_ERR), translate(_LOGIN_NO_ADDRESS), QMessageBox::Warning);
@@ -261,7 +262,7 @@ void OptionsTab::browserLogin()
     win->setAttribute(Qt::WA_DeleteOnClose);
     loginButton->setEnabled(false);
 
-    connect(win, &QDialog::finished, this, [this, win, start, blockNumber](int result) {
+    connect(win, &QDialog::finished, this, [this, win, start, begin, end](int result) {
         loginButton->setEnabled(true);
 
         // Closing the window cancels, and only the Done button accepts.
@@ -282,9 +283,9 @@ void OptionsTab::browserLogin()
         b.name = r.name;
         parent->holdLogin(b);
 
-        QTextCursor c(textEdit->document()->findBlockByNumber(blockNumber));
-        c.movePosition(QTextCursor::StartOfBlock);
-        c.movePosition(QTextCursor::EndOfBlock, QTextCursor::KeepAnchor);
+        QTextCursor c(textEdit->document());
+        c.setPosition(begin);
+        c.setPosition(end, QTextCursor::KeepAnchor);
         c.insertText(r.url);
     });
 
