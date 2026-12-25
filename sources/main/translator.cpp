@@ -516,6 +516,7 @@ QString cTranslator::engText[] = {
     "HTTrack stopped the mirror because of an error.",
     "The file %s could not be written.",
     "The cache in the hts-cache folder could not be written.",
+    "Site mirroring finished!",
     "Links that failed on the network: %d",
     "and %d more, see the log file.",
     ""

@@ -98,7 +98,7 @@ void tick(const QString &url, const QString &base)
         }
 
         if (app->currentTab == Final) {
-            if (app->windowTitle().startsWith(waitingPrefix()) || !app->windowTitle().endsWith("startwait")) {
+            if (app->windowTitle().startsWith(waitingPrefix())) {
                 fail("the end page keeps the waiting title");
             }
 

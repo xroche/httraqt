@@ -202,6 +202,10 @@ class HTTraQt: public QMainWindow, public Ui::MainWindow, public cTranslator, pu
         void rememberProject();
         /// Puts the program, its version and the current project in the window title.
         void showProjectTitle();
+        /// Puts the first line of the end text for @p end in the window title.
+        void showEndTitle(MirrorEnd end);
+        /// Returns the first line of the translated text @p textId.
+        static QString endLine(int textId);
         /// Returns the value of @p key saved in the profile of the project folder @p dir, or "" if it has none.
         static QString profileValue(const QString &dir, const QString &key);
 
@@ -245,6 +249,8 @@ class HTTraQt: public QMainWindow, public Ui::MainWindow, public cTranslator, pu
         void viewTransfers();
         void hideWindow();
         void restoreWindow();
+        /// Saves the window settings and stops the mirror when the desktop session ends.
+        void sessionEnding();
         /// The tray menu's Exit: it shows the window, then acts as Stop, which stops only the mirror as in WinHTTrack.
         void trayExit();
         bool readLangDir();
