@@ -55,6 +55,7 @@
 #include "includes/httraqt.h"
 #include "includes/options.h"
 #include "includes/scanrules.h"
+#include "version.h"
 #include "includes/attention.h"
 #include "includes/wini.h"
 
@@ -711,8 +712,15 @@ void HTTraQt::clearStatsBuffer(void)
 void HTTraQt::threadFinished(void)
 {
     const MirrorEnd end = readMirrorEnd(global_opt);
+    const QString message = readMirrorError(global_opt);
+    const QString reason = readMirrorReason(global_opt);
     keepAwakeStop();
     abortRelogin();
+
+    // Cancel the options dialog like WinHTTrack does, because its OK can no longer reach the mirror.
+    if (optionsWindow && optionsWindow->isVisible()) {
+        optionsWindow->reject();
+    }
 
     // The last poll can be one tick old, and the end page needs the final error count.
     mutex.lock();
@@ -724,12 +732,15 @@ void HTTraQt::threadFinished(void)
         global_opt = NULL;
     }
 
+    // The title showed the mirror's progress or its wait.
+    showProjectTitle();
+
     // The final page keeps the log in view once the mirror is over.
     ProgressTab *progress = static_cast<ProgressTab*>(widgets[4]);
     progress->showLog();
     progress->moveLogPages(progress->tabWidget, (static_cast<FinalTab*>(widgets[5]))->logTabs);
 
-    (static_cast<FinalTab*>(widgets[5]))->showEndState(end);
+    (static_cast<FinalTab*>(widgets[5]))->showEndState(end, message, reason);
     notifyMirrorEnd(end);
     buttonsWidget->onNext(); // to log page
     onEndMirror();
@@ -982,6 +993,11 @@ void HTTraQt::processFinished(int exitCode, QProcess::ExitStatus exitStatus)
 
 void HTTraQt::createActions()
 {
+    QAction *stepHelpAct = new QAction(this);
+    stepHelpAct->setShortcut(QKeySequence(Qt::Key_F1)); // as in WinHTTrack, on macOS too
+    connect(stepHelpAct, &QAction::triggered, buttonsWidget, &buttonPanel::onHelp);
+    addAction(stepHelpAct);
+
     //     newProjAct->setShortcut ( tr ( "Ctrl+N" ) );
     newProjAct->setStatusTip(translate(_OPENGUI));
     connect(newProjAct, SIGNAL(triggered()), this, SLOT(newProject()));
@@ -1065,6 +1081,10 @@ void HTTraQt::createActions()
     //     restAct->setStatusTip(translate(_RESTORE));
     connect(restAct, SIGNAL(triggered()), this, SLOT(restoreWindow()));
 
+    trayExitAct = new QAction(translate(_EXIT), this);
+    trayExitAct->setObjectName("trayExitAct");
+    connect(trayExitAct, &QAction::triggered, this, &HTTraQt::trayExit);
+
     //     winStatusAct->setStatusTip(translate("Status Bar"));
     //     connect(winStatusAct, SIGNAL(triggered()), this, SLOT(windowStatusBar()));
 
@@ -1108,7 +1128,7 @@ void HTTraQt::createTrayIcon()
 
     trayIconMenu->addAction(pauseOptAct); // pause
     trayIconMenu->addAction(aboutAct); // about
-    trayIconMenu->addAction(exitAct);
+    trayIconMenu->addAction(trayExitAct);
 
     trayIcon = new QSystemTrayIcon(this);
 
@@ -1175,6 +1195,16 @@ void HTTraQt::sessionEnding()
 }
 
 
+void HTTraQt::trayExit()
+{
+    if (trayIcon != nullptr && trayIcon->isVisible()) {
+        restoreWindow();
+    }
+
+    buttonsWidget->onStop();
+}
+
+
 void HTTraQt::newProject()
 {
     // As in WinHTTrack, a window where no project name was chosen yet is reused.
@@ -1236,10 +1266,8 @@ bool HTTraQt::openProjectPath(const QString &path)
         return QProcess::startDetached(QCoreApplication::applicationFilePath(), QStringList(path));
     }
 
-    currentWorkDir = project->baseDir;
-    currentProject = project->name;
+    (static_cast<NewProjTab*>(widgets[1]))->showProject(*project);
     activatePage(1);
-    (static_cast<NewProjTab*>(widgets[1]))->showProject(project->name);
     activatePage(2);
     return true;
 }
@@ -1283,6 +1311,12 @@ void HTTraQt::deleteProject()
     if (currentTab == 1) {
         activatePage(1);
     }
+}
+
+
+void HTTraQt::showProjectTitle()
+{
+    setWindowTitle(QString(PROGRAM_NAME) + " v." + HTTQTVERSION + " , " + translate(_PROJ) + ": " + currentProject);
 }
 
 
@@ -1413,15 +1447,23 @@ void HTTraQt::resetToDefault()
 void HTTraQt::loadOptionsFromFile()
 {
     QString fileName = QFileDialog::getOpenFileName(this, translate(_OPENFILE),
-                       currentWorkDir, "HTTrack Settings (linprofile.ini winprofile.ini)");
+                       currentWorkDir, "HTTrack settings (*.opt winprofile.ini linprofile.ini);;All files (*)");
 
     if (fileName.length() == 0) {
         return;
     }
 
+    // As in WinHTTrack, a project's own options file also selects that project, but only before one is chosen.
+    const std::optional<ProjectRef> project = projectOfProfile(fileName);
+
+    if (project && currentTab < 2) {
+        (static_cast<NewProjTab*>(widgets[1]))->showProject(*project);
+    }
+
     QSettings s(fileName, WIniFormat);
 
     loadOptions(&s);
+    optionsLoaded = true;
 }
 
 
@@ -1443,14 +1485,15 @@ bool HTTraQt::checkInstanceRuns()
 
 void HTTraQt::saveOptionsAs()
 {
-    QString fileName = QFileDialog::getSaveFileName(this, translate(_SAVEFILE),
-                       currentWorkDir, "winprofile.ini");
+    QFileDialog dialog(this, translate(_SAVEFILE), currentWorkDir, "HTTrack settings (*.opt);;All files (*)");
+    dialog.setAcceptMode(QFileDialog::AcceptSave);
+    dialog.selectFile(currentProject.isEmpty() ? QString("settings.opt") : currentProject + ".opt");
 
-    if (fileName.length() == 0) {
+    if (dialog.exec() != QDialog::Accepted || dialog.selectedFiles().isEmpty()) {
         return;
     }
 
-    saveOptionsTo(fileName);
+    saveOptionsTo(dialog.selectedFiles().first());
 }
 
 
@@ -1563,9 +1606,11 @@ void HTTraQt::getOptions()
 {
     currentOptionsFile = projectProfile(currentProjectDir());
 
+    // As in WinHTTrack, a project's own profile wins, and a new project keeps the options loaded from a file.
     if (currentOptionsFile.length() > 0) {
         readSettings(false); // project
-    } else {
+        optionsLoaded = false;
+    } else if (!optionsLoaded) {
         readSettings(true); // global
     }
 }
@@ -1870,6 +1915,11 @@ void HTTraQt::activatePage(int pageNum)
                 return;
             }
 
+            if (!startEngineNetwork()) {
+                MessageBox::exec(this, translate(_ERR), translate(_WINSOCK_FAILED), QMessageBox::Critical);
+                return;
+            }
+
             // The one save before a launch: nothing is copied into the project, and no engine runs, without it.
             if (!writeSettings(false)) {
                 return;
@@ -2146,6 +2196,7 @@ void HTTraQt::translateActions()
     //  menuWindow->setStyleSheet(sSheet);
     translateActions(hideAct, _HIDE);
     translateActions(restAct, _OPEN);
+    translateActions(trayExitAct, _EXIT);
     //     hideAct->setStatusTip ( tr ( "Hide" ) );
 
     menuHelp->setTitle(translate(_HELP));
@@ -2163,7 +2214,7 @@ void HTTraQt::quit()
         // WinHTTrack asks only in the middle of the wizard, and during a mirror.
         const bool ask = mth != NULL || currentTab == 1 || currentTab == 3 || currentTab == 4;
 
-        // A tray Exit can confirm while this box is open, and must not press Stop twice.
+        // A second Exit can confirm while this box is open, and must not press Stop twice.
         if (ask && (MessageBox::exec(this, translate(_QUIT), translate(_REALLYQUIT), QMessageBox::Question) == QMessageBox::No
                     || quitConfirmed)) {
             return;
@@ -2275,6 +2326,13 @@ void HTTraQt::gOptions(bool dialog)
         return;
     }
 
+    // The tray can ask again, and the end of the mirror closes only one dialog.
+    if (dialog && optionsWindow) {
+        optionsWindow->raise();
+        optionsWindow->activateWindow();
+        return;
+    }
+
     OptionsDialog *oDia = nullptr;
     QString rulesBefore, rules;
     GetProfile("WildCardFilters", rulesBefore);
@@ -2282,6 +2340,7 @@ void HTTraQt::gOptions(bool dialog)
 
     if (dialog == true) {
         oDia = new OptionsDialog(this);
+        optionsWindow = oDia;
         accepted = oDia->exec() == QDialog::Accepted;
     }
 

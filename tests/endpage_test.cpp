@@ -2,10 +2,11 @@
 // Copyright (C) 2026 Xavier Roche
 
 // The end page's log button names and opens the error log when the mirror had errors,
-// and Browse says so when the mirror has no index.html.
+// Browse says so when the mirror has no index.html, and a failed mirror explains the engine's reason.
 
 #include <cstdio>
 #include <cstdlib>
+#include <functional>
 #include <QAbstractButton>
 #include <QApplication>
 #include <QComboBox>
@@ -13,6 +14,7 @@
 #include <QDir>
 #include <QElapsedTimer>
 #include <QFile>
+#include <QLabel>
 #include <QLineEdit>
 #include <QMessageBox>
 #include <QPushButton>
@@ -24,6 +26,7 @@
 #include <QTextEdit>
 #include <QThread>
 #include <QTimer>
+#include <QUrl>
 #include "httraqt.h"
 #include "buttonPanel.h"
 #include "FinalTab.h"
@@ -101,8 +104,8 @@ QString clickBox(QPushButton *button)
     return text;
 }
 
-// Runs a mirror of @p url, whose only page is missing, through the wizard until the end page shows.
-void mirrorMissingPage(HTTraQt &app, const QString &base, const QString &url)
+// Runs a mirror of @p url as project @p name through the wizard until the end page shows, calling @p beforeStart on the last page.
+void mirror(HTTraQt &app, const QString &base, const QString &name, const QString &url, const std::function<void()> &beforeStart = nullptr)
 {
     int step = 0;
     QElapsedTimer elapsed;
@@ -111,15 +114,19 @@ void mirrorMissingPage(HTTraQt &app, const QString &base, const QString &url)
     QObject::connect(&timer, &QTimer::timeout, [&] {
         if (elapsed.elapsed() > 60000) {
             std::printf("FAIL: the mirror did not reach the end page (step %d)\n", step);
+            std::fflush(stdout);
             std::_Exit(1);
         }
 
         if (step == 0) {
-            QTimer::singleShot(0, app.buttonsWidget->nextButton, &QAbstractButton::click);
-            step++;
+            if (app.currentTab == Start) {
+                step++;
+            }
+
+            QTimer::singleShot(0, app.buttonsWidget->nextButton, &QAbstractButton::click); // Next on the end page goes to Start
         } else if (step == 1 && app.currentTab == NewProject) {
             app.widgets[NewProject]->findChild<QLineEdit *>("editBasePath")->setText(base);
-            app.widgets[NewProject]->findChild<QComboBox *>("comboProjName")->setEditText("endpage");
+            app.widgets[NewProject]->findChild<QComboBox *>("comboProjName")->setEditText(name);
             QTimer::singleShot(0, app.buttonsWidget->nextButton, &QAbstractButton::click);
             step++;
         } else if (step == 2 && app.currentTab == Options) {
@@ -128,6 +135,10 @@ void mirrorMissingPage(HTTraQt &app, const QString &base, const QString &url)
             QTimer::singleShot(0, app.buttonsWidget->nextButton, &QAbstractButton::click);
             step++;
         } else if (step == 3 && app.currentTab == Confirm) {
+            if (beforeStart) {
+                beforeStart();
+            }
+
             QTimer::singleShot(0, app.buttonsWidget->nextButton, &QAbstractButton::click);
             step++;
         } else if (step == 4 && app.currentTab == Final) {
@@ -190,7 +201,7 @@ int main(int argc, char **argv)
             });
         }
     });
-    mirrorMissingPage(app, tmp.path(), QString("http://127.0.0.1:%1/").arg(server.serverPort()));
+    mirror(app, tmp.path(), "endpage", QString("http://127.0.0.1:%1/").arg(server.serverPort()));
     expect(app.SInfo.stat_errors > 0, "the engine counted the missing page");
     expect(button->text() == errLog, "a mirror whose page is missing says View error log");
 
@@ -230,6 +241,67 @@ int main(int argc, char **argv)
     end->showEndState(MirrorEnd::Complete);
     expect(button->text() == errLog, "a mirror with errors says View error log");
     expect(clickTitle(app, button) == errLog, "it opens the log window on hts-err.txt");
+
+    // A folder in the way of the WARC archive makes the engine fail the mirror and say why.
+    QLabel *text = end->findChild<QLabel *>("label1176");
+    write(tmp.path() + "/page.html", "<html>ok</html>");
+    mirror(app, tmp.path(), "failed", QUrl::fromLocalFile(tmp.path() + "/page.html").toString(), [&app, &tmp] {
+        app.SetProfile("Warc", 1);
+        app.SetProfile("WarcFile", QString("a.warc"));
+        QDir().mkpath(tmp.path() + "/failed/a.warc");
+    });
+    expect(end->lastEnd() == MirrorEnd::Failed, "a mirror that lost its WARC archive reads as failed");
+    const QString failedText = cTranslator::translate(_MIRROR_FAILED);
+    expect(text->text() == failedText + "\n\nThe WARC archive could not be written completely.",
+           "the failed mirror does not explain the lost WARC archive with the warc_lost text");
+
+    // The engine refuses this pair before the run, so it gives a message but no reason.
+    mirror(app, tmp.path(), "refusedopt", QUrl::fromLocalFile(tmp.path() + "/page.html").toString() + " --clean-urls -%M");
+    expect(end->lastEnd() == MirrorEnd::Failed, "a mirror the engine refused does not read as failed");
+    expect(text->text().startsWith(failedText + "\n\n\"--clean-urls cannot be used with -%M"), "a mirror the engine refused does not quote its message");
+
+    const QString dns = cTranslator::translate(_REASON_DNS);
+    const QString rolledBackText = cTranslator::translate(_MIRROR_ROLLED_BACK);
+    mirror(app, tmp.path(), "dns", "http://no-such-host.invalid/");
+    expect(end->lastEnd() == MirrorEnd::RolledBack, "a mirror of an unknown host reads as rolled back");
+    expect(text->text() == rolledBackText + "\n\n" + dns && dns.contains("name could not be found"),
+           "a mirror of an unknown host does not say the name was not found");
+    expect(text->text().startsWith("Nothing new was downloaded, so no files were changed."), "a first mirror that got nothing claims a restore");
+
+    // Nothing listens on port 1.
+    mirror(app, tmp.path(), "refused", "http://127.0.0.1:1/");
+    expect(text->text().endsWith("\n\nCould not connect to the server. Check the address and your network."),
+           "a mirror of a refused port does not say it could not connect to the server");
+
+    end->showEndState(MirrorEnd::Failed, "<b>x</b>");
+    expect(text->text() == failedText + "\n\n\"<b>x</b>\"", "a failed mirror does not quote its message once, verbatim");
+    expect(text->textFormat() == Qt::PlainText, "the end text is not shown as plain text");
+
+    end->showEndState(MirrorEnd::Failed);
+    expect(text->text() == failedText, "a failed mirror with no message does not show the bare failed text");
+
+    end->showEndState(MirrorEnd::Failed, "engine says", "dns");
+    expect(text->text() == failedText + "\n\n" + dns, "a known reason does not replace the engine's message");
+
+    end->showEndState(MirrorEnd::Failed, "engine says", "from_a_newer_engine");
+    expect(text->text() == failedText + "\n\n\"engine says\"", "an unknown reason does not fall back to the engine's message");
+
+    end->showEndState(MirrorEnd::RolledBack, "engine says", "dns");
+    expect(text->text() == rolledBackText + "\n\n" + dns, "a rolled-back mirror does not explain a known reason");
+
+    end->showEndState(MirrorEnd::RolledBack, "engine says", "from_a_newer_engine");
+    expect(text->text() == rolledBackText, "a rolled-back mirror quotes the engine's message");
+
+    end->showEndState(MirrorEnd::Failed, QString(), "run_write");
+    expect(text->text().endsWith("hts-run.json could not be written."), "a write reason does not name its file");
+
+    end->showEndState(MirrorEnd::Failed, QString(), "cache_write");
+    expect(text->text().endsWith("hts-cache folder could not be written."), "a cache write reason does not name the hts-cache folder");
+
+    for (MirrorEnd state : {MirrorEnd::Complete, MirrorEnd::Capped, MirrorEnd::Stopped}) {
+        end->showEndState(state, "stale", "dns");
+        expect(!text->text().contains("stale") && !text->text().contains(dns), "a mirror that did not fail gives a reason");
+    }
 
     if (failures == 0) {
         std::printf("endpage: all checks passed\n");

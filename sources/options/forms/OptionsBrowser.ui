@@ -66,6 +66,9 @@
      </item>
      <item>
       <widget class="QComboBox" name="label1053">
+       <property name="editable">
+        <bool>true</bool>
+       </property>
        <property name="sizeAdjustPolicy">
         <enum>QComboBox::AdjustToMinimumContentsLengthWithIcon</enum>
        </property>
@@ -101,24 +104,6 @@
        <property name="minimumContentsLength">
         <number>40</number>
        </property>
-      </widget>
-     </item>
-     <item>
-      <widget class="QGroupBox" name="groupBox">
-       <property name="title">
-        <string>Edit UserAgent</string>
-       </property>
-       <property name="checkable">
-        <bool>true</bool>
-       </property>
-       <property name="checked">
-        <bool>false</bool>
-       </property>
-       <layout class="QGridLayout" name="gridLayout_2">
-        <item row="0" column="0">
-         <widget class="QLineEdit" name="lineEdit"/>
-        </item>
-       </layout>
       </widget>
      </item>
      <item>
@@ -236,6 +221,9 @@
      </item>
      <item>
       <widget class="QComboBox" name="label1054">
+       <property name="editable">
+        <bool>true</bool>
+       </property>
        <property name="sizeAdjustPolicy">
         <enum>QComboBox::AdjustToMinimumContentsLengthWithIcon</enum>
        </property>

@@ -12,10 +12,11 @@ on:
 permissions:
   contents: read
 
-# A superseded PR run would hold runners that httrack also needs.
+# A superseded PR run would hold runners that httrack also needs. On master only
+# the newest pending run is kept, and the daily run has its own group for the canary.
 concurrency:
-  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.run_id }}
-  cancel-in-progress: true
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || format('{0}-{1}', github.ref, github.event_name) }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   build:
