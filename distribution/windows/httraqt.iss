@@ -23,6 +23,11 @@ Compression=lzma2
 SolidCompression=yes
 WizardStyle=modern
 ChangesAssociations=yes
+; Signing is opt-in (/DSign, /Scertum=<command>), so local builds need no certificate.
+#ifdef Sign
+SignTool=certum
+SignedUninstaller=yes
+#endif
 
 [Files]
 ; An upgrade keeps the files of the old version, so a file a later version stops shipping needs an [InstallDelete] row.

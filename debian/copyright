@@ -102,6 +102,8 @@ License: GPL-3.0-or-later
 Comment: Copied from httrack and WinHTTrack.
 
 Files: sources/icons/httrack-*.png
+       icons/hicolor/*
+       distribution/macos/HTTraQt.icns
 Copyright: 2026 Xavier Roche
 License: GPL-3.0-or-later
 Comment:

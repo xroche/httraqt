@@ -6,6 +6,8 @@ ENDIF()
 
 IF(HTTRACK_FOUND)
     ADD_LIBRARY(Httrack::httrack ALIAS PkgConfig::HTTRACK)
+    # try_compile before CMake 3.29 cannot link an ALIAS target.
+    SET(HTTRACK_CHECK_TARGET PkgConfig::HTTRACK)
     SET(HTTRACK_INCLUDES_DIR "${HTTRACK_INCLUDEDIR}/httrack/")
     PKG_GET_VARIABLE(HTTRACK_PC_HTMLDIR libhttrack htmldir)
     PKG_GET_VARIABLE(HTTRACK_PC_LANGDIR libhttrack langdir)
@@ -28,6 +30,7 @@ ELSE()
     SET_TARGET_PROPERTIES(Httrack::httrack PROPERTIES
         INTERFACE_INCLUDE_DIRECTORIES "${HTTRACK_INCLUDES_DIR};${HTTRACK_INCLUDE_ROOT}"
         INTERFACE_LINK_LIBRARIES "${HTTRACK_LIBRARY}")
+    SET(HTTRACK_CHECK_TARGET Httrack::httrack)
 ENDIF()
 
 # The engine's help pages. An older .pc file has no htmldir, so guess httrack's default.
@@ -59,7 +62,7 @@ INCLUDE(CMakePushCheckState)
 UNSET(HTTRAQT_ENGINE_RECENT CACHE)
 CMAKE_PUSH_CHECK_STATE(RESET)
 SET(CMAKE_REQUIRED_INCLUDES ${HTTRACK_INCLUDES_DIR})
-SET(CMAKE_REQUIRED_LIBRARIES Httrack::httrack)
+SET(CMAKE_REQUIRED_LIBRARIES ${HTTRACK_CHECK_TARGET})
 CHECK_CXX_SOURCE_COMPILES("
 #include <httrack-library.h>
 #include <htsdefines.h>
@@ -70,12 +73,20 @@ int main() {
     int argc = 0;
     char **argv = hts_winprofile_argv(\"\", 0, &argc);
     hts_winprofile_argv_free(argv);
+    char **dropped = 0;
+    argv = hts_winprofile_argv_dropped(\"\", 0, &argc, &dropped);
+    hts_winprofile_argv_free(argv);
+    hts_winprofile_argv_free(dropped);
+    const char *words[1] = {\"x\"};
+    hts_boolean marks[1];
     hts_challenge c; c.bundle = 0; c.login = 0; c.hits_login = HTS_FALSE; c.target = 0; c.bundle_url = 0; (void) c;
     hts_bundle_args a; a.login = 0; a.name = 0; a.flags = HTS_PASTE_MERGE | HTS_PASTE_KEEP_EMPTY;
     hts_paste_result r; r.note[0] = 0;
     t_hts_htmlcheck_challenge f = 0; (void) f;
+    int wizard[] = {HTS_WIZARD_IGNORE_LINK, HTS_WIZARD_IGNORE_DIR, HTS_WIZARD_IGNORE_HOST, HTS_WIZARD_GET_PAGE,
+                    HTS_WIZARD_MIRROR_LINK, HTS_WIZARD_MIRROR_HOST, HTS_WIZARD_SCOPE_EXCLUDE, HTS_WIZARD_SCOPE_INCLUDE}; (void) wizard;
     unsigned int done = 0;
-    return hts_bundle_write(&a, &r) && hts_reload_bundles(0) == HTS_LIVE_OK && hts_reload_status(0, &done, 0, 0) ? 0 : 1;
+    return hts_words_dangerous(1, words, marks) && hts_bundle_write(&a, &r) && hts_reload_bundles(0) == HTS_LIVE_OK && hts_reload_status(0, &done, 0, 0) ? 0 : 1;
 }
 " HTTRAQT_ENGINE_RECENT)
 CMAKE_POP_CHECK_STATE()

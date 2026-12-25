@@ -1,0 +1,224 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Test the Windows signing tools without the signing secrets.
+name: Signing probe
+
+on:
+  pull_request:
+    paths:
+      - .github/workflows/signing-probe.yml
+      - .github/actions/simplysign-install/**
+      - distribution/windows/**
+      - tools/simplysign-login.ps1
+      - tools/signing-roots.pem
+      - tools/verify-signature.sh
+
+permissions:
+  contents: read
+
+concurrency:
+  group: signing-probe-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+env:
+  # The Certum certificate release.yml signs with.
+  THUMBPRINT: AEEE0C1672811FEBB33099FB433FC0D70E5B89C2
+
+jobs:
+  login-probe:
+    runs-on: windows-2022
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+
+      - name: The login script parses and its tray helper compiles
+        shell: pwsh
+        run: |
+          $file = "$PWD/tools/simplysign-login.ps1"
+          $errs = $null
+          [System.Management.Automation.Language.Parser]::ParseFile($file, [ref]$null, [ref]$errs) | Out-Null
+          if ($errs) { $errs | ForEach-Object { Write-Host "::error::$_" }; exit 1 }
+          # The C# helper is a here-string, which the parser does not compile.
+          $src = [regex]::Match((Get-Content $file -Raw), '(?s)\$src = @''\r?\n(.*?)\r?\n''@').Groups[1].Value
+          if (-not $src) { throw "the C# block was not found" }
+          Add-Type -TypeDefinition $src
+
+      - name: Install SimplySign Desktop
+        uses: ./.github/actions/simplysign-install
+
+      - name: Open the SimplySign login window
+        shell: pwsh
+        run: ./tools/simplysign-login.ps1 -Exe "$env:SSD_EXE" -Thumbprint $env:THUMBPRINT -ProbeOnly
+
+  # osslsigncode must accept a real Certum signature and refuse the controls.
+  verify-probe:
+    runs-on: ubuntu-24.04
+    # Ubuntu 24.04 ships osslsigncode 2.8, which cannot read Microsoft's timestamps.
+    container: debian:trixie-slim@sha256:faa19aad47c2bab02ff384beff2e98af8a452d6a089015a639b502e123d48979
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+
+      - name: Check verify-signature.sh against WinHTTrack 3.52.0
+        env:
+          # The same certificate signed this file.
+          SIGNED_URL: https://download.httrack.com/httrack_x64-3.52.0.exe
+          SIGNED_SHA256: 67d8657ea8c1f80bb6fee9e3d607614fb060062500621a8b7d6e8c3a3d982ad9
+          # Microsoft signed this file.
+          VENDOR_URL: https://dist.nuget.org/win-x86-commandline/v6.11.1/nuget.exe
+          VENDOR_SHA256: c0ddc9cb0633c4607da7e8028eb4f91248c8b74e45a68b0c79fcfa7d78c2a481
+          # The Certum Code Signing 2021 CA, which is in the same signature but is not the signer.
+          CA_THUMBPRINT: 8D57E2B4008BBE461470A69F3492BC5AE362A7A9
+        shell: bash
+        run: |
+          set -euo pipefail
+          apt-get update -q && apt-get install -y -q osslsigncode ca-certificates curl openssl
+          v=tools/verify-signature.sh
+          curl -fsSL -o signed.exe "$SIGNED_URL"
+          curl -fsSL -o vendor.exe "$VENDOR_URL"
+          sha256sum -c <<<"$SIGNED_SHA256  signed.exe
+          $VENDOR_SHA256  vendor.exe"
+          bash $v "$THUMBPRINT" signed.exe
+          osslsigncode remove-signature -in signed.exe -out unsigned.exe
+          if bash $v "$THUMBPRINT" unsigned.exe; then echo "an unsigned file passed"; exit 1; fi
+          if bash $v "$CA_THUMBPRINT" signed.exe; then echo "the CA passed as the signer"; exit 1; fi
+          if bash $v "$THUMBPRINT" vendor.exe; then echo "a Microsoft file passed as ours"; exit 1; fi
+          # Each forgery below must fail for its own reason.
+          refuse() {
+            local why=$1
+            shift
+            if "$@" 2>err.txt; then echo "passed: $*"; exit 1; fi
+            grep -q "$why" err.txt || { cat err.txt; echo "wrong reason: $*"; exit 1; }
+          }
+          # A trusted signature needs a timestamp that verifies under the Certum root.
+          openssl req -x509 -newkey rsa:2048 -nodes -keyout key.pem -out cert.pem -days 2 -subj "/CN=Timestamp Server Signature verification: ok" -addext extendedKeyUsage=codeSigning
+          fp=$(openssl x509 -in cert.pem -noout -fingerprint -sha1 | sed 's/.*=//; s/://g')
+          osslsigncode sign -certs cert.pem -key key.pem -h sha256 -ts http://time.certum.pl -in unsigned.exe -out stamped.exe
+          osslsigncode sign -certs cert.pem -key key.pem -h sha256 -ts http://timestamp.digicert.com -in unsigned.exe -out digicert.exe
+          osslsigncode sign -certs cert.pem -key key.pem -h sha256 -in unsigned.exe -out unstamped.exe
+          VERIFY_CAFILE=cert.pem bash $v "$fp" stamped.exe
+          refuse "no verified RFC 3161 timestamp" env VERIFY_CAFILE=cert.pem bash $v "$fp" unstamped.exe
+          refuse "no verified RFC 3161 timestamp" env VERIFY_CAFILE=cert.pem bash $v "$fp" digicert.exe
+          # The tampered file carries the digest of its new content, so only the signature check can catch it.
+          cp signed.exe tampered.exe
+          printf '\xde\xad\xbe\xef' | dd of=tampered.exe bs=1 seek=4096 conv=notrunc status=none
+          osslsigncode verify -in tampered.exe >dg.txt 2>&1 || true
+          old=$(awk '/^Current message digest/ { print $5; exit }' dg.txt)
+          new=$(awk '/^Calculated message digest/ { print $5; exit }' dg.txt)
+          [ -n "$old" ] && [ "$old" != "$new" ]
+          OLD=$old NEW=$new perl -0777 -pi -e '$o = pack("H*", $ENV{OLD}); $n = pack("H*", $ENV{NEW}); s/\Q$o\E/$n/ == 1 or die "digest not found"' tampered.exe
+          osslsigncode verify -in tampered.exe >dg.txt 2>&1 || true
+          grep -q "^Current message digest *: $new" dg.txt && ! grep -q MISMATCH dg.txt
+          refuse "not signed by" bash $v "$THUMBPRINT" tampered.exe
+          # A forged primary signature must fail even when our genuine one is nested under it.
+          osslsigncode extract-signature -pem -in signed.exe -out ours.p7
+          # attach-signature writes the file but fails its own check of the forged primary.
+          osslsigncode attach-signature -nest -sigin ours.p7 -in stamped.exe -out nested.exe || true
+          osslsigncode verify -CAfile tools/signing-roots.pem -TSA-CAfile tools/signing-roots.pem -require-leaf-hash "sha1:$THUMBPRINT" -in nested.exe >/dev/null
+          refuse "not signed by" bash $v "$THUMBPRINT" nested.exe
+          # Vendor forgeries for sign-probe: an untrusted Qt leaf over a nested Microsoft signature of other content, and Qt leaves under a root sign-probe trusts.
+          mkdir forged
+          openssl req -x509 -newkey rsa:2048 -nodes -keyout fake.key -out fake.pem -days 2 -subj "/CN=Fake root"
+          openssl req -x509 -newkey rsa:2048 -nodes -keyout ca.key -out forged/root.pem -days 2 -subj "/CN=Probe root"
+          openssl req -newkey rsa:2048 -nodes -keyout qt.key -out qt.csr -subj "/C=FI/O=The Qt Company Oy/CN=The Qt Company Oy"
+          sign() { osslsigncode sign -certs "$1" -key qt.key -h sha256 -ts http://time.certum.pl -in "$2" -out "$3"; }
+          openssl x509 -req -in qt.csr -CA fake.pem -CAkey fake.key -CAcreateserial -out qt.pem -days 2 -extfile <(echo extendedKeyUsage=codeSigning)
+          cat qt.pem fake.pem >qt.chain
+          osslsigncode extract-signature -pem -in vendor.exe -out vendor.p7
+          sign qt.chain unsigned.exe qtprimary.exe
+          osslsigncode attach-signature -nest -sigin vendor.p7 -in qtprimary.exe -out forged/nested.exe || true
+          for k in code tls; do
+            if [ $k = code ]; then eku=codeSigning; else eku=serverAuth,clientAuth; fi
+            openssl req -newkey rsa:2048 -nodes -keyout $k.key -out $k.csr -subj "/CN=Fake $k CA"
+            openssl x509 -req -in $k.csr -CA forged/root.pem -CAkey ca.key -CAcreateserial -out $k.pem -days 2 -extfile <(printf 'basicConstraints=critical,CA:true\nkeyUsage=critical,keyCertSign,cRLSign\nextendedKeyUsage=%s\n' $eku)
+            openssl x509 -req -in qt.csr -CA $k.pem -CAkey $k.key -CAcreateserial -out qt-$k.pem -days 2 -extfile <(echo extendedKeyUsage=codeSigning)
+            cat qt-$k.pem $k.pem >qt-$k.chain
+            sign qt-$k.chain unsigned.exe forged/via-$k.exe
+          done
+          openssl x509 -req -in qt.csr -CA forged/root.pem -CAkey ca.key -CAcreateserial -out qt-noeku.pem -days 2
+          cat qt-noeku.pem forged/root.pem >qt-noeku.chain
+          sign qt-noeku.chain unsigned.exe forged/noeku.exe
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        with:
+          name: forged
+          path: forged
+          if-no-files-found: error
+
+  # A throwaway certificate stands in for the Certum one.
+  sign-probe:
+    needs: verify-probe
+    runs-on: windows-2022
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+
+      - uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c  # v8.0.1
+        with:
+          name: forged
+          path: ${{ runner.temp }}/forged
+
+      - name: Sign a fake package with a self-signed certificate
+        shell: pwsh
+        run: |
+          $cert = New-SelfSignedCertificate -Type CodeSigningCert -Subject "CN=HTTraQt sign probe" -CertStoreLocation Cert:\CurrentUser\My
+          $root = [System.Security.Cryptography.X509Certificates.X509Store]::new("Root", "LocalMachine")
+          $root.Open("ReadWrite"); $root.Add($cert); $root.Close()
+          $bld = "$env:RUNNER_TEMP\bld"
+          New-Item -ItemType Directory "$bld\HTTraQt\sub\deep" -Force | Out-Null
+          # PowerShell 7 cannot write an .exe, so Windows PowerShell does.
+          powershell -NoProfile -Command "Add-Type -TypeDefinition 'public static class P { public static void Main() {} }' -OutputType ConsoleApplication -OutputAssembly '$bld\HTTraQt\httraqt.exe'"
+          if ($LASTEXITCODE -ne 0) { throw "could not build the fake httraqt.exe" }
+          Add-Type -TypeDefinition 'public static class L {}' -OutputAssembly "$bld\HTTraQt\libhttrack.dll"
+          Add-Type -TypeDefinition 'public static class S {}' -OutputAssembly "$bld\HTTraQt\sub\nested.dll"
+          # A PE file is signed whatever its name.
+          Add-Type -TypeDefinition 'public static class Y {}' -OutputAssembly "$bld\HTTraQt\sub\deep\mod.dll"
+          Move-Item "$bld\HTTraQt\sub\deep\mod.dll" "$bld\HTTraQt\sub\deep\mod.pyd"
+          # A vendor's signature must survive.
+          Copy-Item (Get-Process -Id $PID).Path "$bld\HTTraQt\vendor.exe"
+          $vendor = (Get-AuthenticodeSignature "$bld\HTTraQt\vendor.exe").SignerCertificate.Thumbprint
+          if (-not $vendor) { throw "the vendor control carries no signature" }
+          Copy-Item LICENSE "$bld\HTTraQt\LICENSE.txt"
+          # Pack a copy of the program with $file at sub\deep, under a name that is not .exe or .dll, and return the error.
+          function Pack($file) {
+            $b = "$env:RUNNER_TEMP\$((Get-Item $file).BaseName)"
+            New-Item -ItemType Directory "$b\HTTraQt\sub\deep" -Force | Out-Null
+            Copy-Item "$bld\HTTraQt\httraqt.exe", "$bld\HTTraQt\LICENSE.txt" "$b\HTTraQt"
+            Copy-Item $file "$b\HTTraQt\sub\deep\mod.pyd"
+            try { & distribution\windows\pack-package.ps1 -Build $b -Thumbprint $cert.Thumbprint | Out-Null; return "" } catch { return "$_" }
+          }
+          function Refuse($file) {
+            $e = Pack $file
+            Write-Output "refused $file`: $e"
+            if ($e -notmatch "mod\.pyd.*only timestamped Qt") { $sig = Get-AuthenticodeSignature $file; throw "pack-package.ps1 kept $file, which is $($sig.Status) by '$($sig.SignerCertificate?.Subject)'" }
+          }
+          $st = Get-ChildItem "${env:ProgramFiles(x86)}\Windows Kits\10\bin" -Recurse -Filter signtool.exe | Where-Object FullName -like '*\x64\*' | Select-Object -First 1
+          # Another vendor's trusted signature, and a self-made CA's "The Qt Company Oy" leaf, must stop the run.
+          $other = New-SelfSignedCertificate -Type CodeSigningCert -Subject "CN=Other vendor, O=Other Oy" -CertStoreLocation Cert:\CurrentUser\My
+          $root.Open("ReadWrite"); $root.Add($other); $root.Close()
+          $fakeCa = New-SelfSignedCertificate -Subject "CN=Fake root" -KeyUsage CertSign, CRLSign, DigitalSignature -TextExtension @("2.5.29.19={critical}{text}ca=1") -CertStoreLocation Cert:\CurrentUser\My
+          $fakeQt = New-SelfSignedCertificate -Type CodeSigningCert -Subject "CN=The Qt Company Oy, O=The Qt Company Oy, C=FI" -Signer $fakeCa -CertStoreLocation Cert:\CurrentUser\My
+          foreach ($c in $other, $fakeQt) {
+            $f = "$env:RUNNER_TEMP\forged\signed-$($c.Thumbprint).dll"
+            Add-Type -TypeDefinition "public static class C$($c.Thumbprint) {}" -OutputAssembly $f
+            & $st.FullName sign /sha1 $c.Thumbprint /fd sha256 /tr http://time.certum.pl /td sha256 $f
+            if (-not (Get-AuthenticodeSignature $f).TimeStamperCertificate) { throw "$f is not timestamped" }
+            Refuse $f
+          }
+          # The forgeries verify-probe built: a Qt leaf under a code signing CA is kept, and the others stop the run.
+          $root.Open("ReadWrite"); $root.Add([System.Security.Cryptography.X509Certificates.X509Certificate2]::new("$env:RUNNER_TEMP\forged\root.pem")); $root.Close()
+          $e = Pack "$env:RUNNER_TEMP\forged\via-code.exe"
+          if ($e) { throw "pack-package.ps1 refused a Qt leaf under a trusted code signing CA: $e" }
+          foreach ($n in "via-tls", "noeku", "nested") { Refuse "$env:RUNNER_TEMP\forged\$n.exe" }
+          & distribution\windows\pack-package.ps1 -Build $bld -Thumbprint $cert.Thumbprint
+          $setup = Get-Item "$bld\HTTraQt-*-setup.exe"
+          foreach ($f in $setup.FullName, "$bld\HTTraQt\httraqt.exe", "$bld\HTTraQt\libhttrack.dll", "$bld\HTTraQt\sub\nested.dll", "$bld\HTTraQt\sub\deep\mod.pyd") {
+            if ((Get-AuthenticodeSignature $f).SignerCertificate.Thumbprint -ne $cert.Thumbprint) { throw "$f is not signed by the probe certificate" }
+          }
+          if ((Get-AuthenticodeSignature "$bld\HTTraQt\vendor.exe").SignerCertificate.Thumbprint -ne $vendor) { throw "the vendor signature was replaced" }
+          $p = Start-Process -FilePath $setup.FullName -ArgumentList "/VERYSILENT", "/SUPPRESSMSGBOXES", "/CURRENTUSER", "/DIR=$env:RUNNER_TEMP\installed" -Wait -PassThru
+          if ($p.ExitCode -ne 0) { throw "the installer exited with $($p.ExitCode)" }
+          $sig = Get-AuthenticodeSignature "$env:RUNNER_TEMP\installed\unins000.exe"
+          if ($sig.SignerCertificate.Thumbprint -ne $cert.Thumbprint -or -not $sig.TimeStamperCertificate) { throw "the uninstaller is not signed and timestamped" }
+          $pe = @(& distribution\windows\pe-files.ps1 "$env:RUNNER_TEMP\installed")
+          if ($pe.FullName -notcontains "$env:RUNNER_TEMP\installed\sub\deep\mod.pyd") { throw "pe-files.ps1 missed the installed mod.pyd: $($pe.Name -join ', ')" }
+

@@ -151,13 +151,13 @@ class MessageBox: public cTranslator
 class DirModel : public QFileSystemModel
 {
     public:
-        QVariant headerData ( int section, Qt::Orientation orientation, int role ) const;
+        QVariant headerData ( int section, Qt::Orientation orientation, int role ) const override;
 };
 
 class MyThread : public QThread
 {
     public:
-        void run();
+        void run() override;
 };
 
 

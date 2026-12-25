@@ -1907,6 +1907,8 @@ void HTTraQt::activatePage(int pageNum)
         case 1: { // new project tab or select project
             //             qDebug() << "seite 1: " << currentWorkDir;
             (static_cast<NewProjTab*>(widgets[1]))->editBasePath->setText(currentWorkDir);
+            // An unchanged path sends no textChanged, so list the projects made since the page was last shown.
+            (static_cast<NewProjTab*>(widgets[1]))->rebuildDirList();
 
             if (!wizardRestarted) { // a new wizard starts with no name, as in WinHTTrack
                 (static_cast<NewProjTab*>(widgets[1]))->selectProj(currentProject);

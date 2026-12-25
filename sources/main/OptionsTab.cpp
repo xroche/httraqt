@@ -93,6 +93,26 @@ void OptionsTab::resizeEvent(QResizeEvent *event)
 }
 
 
+void OptionsTab::changeEvent(QEvent *event)
+{
+    if (event->type() == QEvent::FontChange) {
+        fitUrlBoxMinimum();
+    }
+
+    QWidget::changeEvent(event);
+}
+
+
+void OptionsTab::fitUrlBoxMinimum()
+{
+    const int margins = 2 * (textEdit->frameWidth() + qCeil(textEdit->document()->documentMargin()));
+    const int oneLine = textEdit->fontMetrics().lineSpacing() + margins;
+    textEdit->setMinimumHeight(oneLine);
+    // The box's own size hint is ignored, so the row carries its minimum into the page's hint.
+    gridLayout_2->setRowMinimumHeight(3, oneLine);
+}
+
+
 void OptionsTab::removeSpaceLines()
 {
     QStringList sl;
@@ -180,9 +200,7 @@ QString OptionsTab::getAndTestUrlString(const QString st)
 
 void OptionsTab::translateTab()
 {
-    // ajust size(hight) to content
-    textEdit->setFixedHeight(textEdit->document()->size().height() + textEdit->contentsMargins().top() * 2);
-
+    fitUrlBoxMinimum();
 
     const int action = comboAction->currentIndex();
     QString tlist = translate(comb01);

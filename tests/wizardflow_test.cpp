@@ -18,7 +18,8 @@ namespace
 enum OwnStep {
     ToProject, NameAbandoned, TypeUrl, AbandonedOptionsOk, BackToProject, NextAgain, CheckCancelled,
     NameFirst, FirstOptions, NameSecond, SecondOptions, NameOld, EditOld, OldOptionsOk, CheckOldCancelled,
-    NameOldAgain, TypeSavedUrl, SaveOnly, CheckSaved, CheckFreshProject, CheckFinished, Done
+    NameOldAgain, TypeSavedUrl, SaveOnly, CheckSaved, CheckFreshProject, CheckFinished,
+    PickThenType, BackToTyped, CheckTyped, Done
 };
 
 const QString abandonedUrl = "http://127.0.0.1:1/abandoned";
@@ -326,6 +327,11 @@ void tick(const QString &, const QString &dir)
         if (app->currentTab == Confirm) {
             expectCancel("the confirm page has no Cancel");
 
+            // _ADJ on this page says "press FINISH", as in WinHTTrack.
+            if (buttons->nextButton->text() != cTranslator::translate(_FINISH)) {
+                fail("the confirm page's button is not Finish");
+            }
+
             if (QFile::exists(base + "/old.whtt") || oldProfileText().contains(savedUrl.toUtf8())) {
                 fail("the old project was saved before Finish");
             }
@@ -344,6 +350,16 @@ void tick(const QString &, const QString &dir)
             }
 
             checkFresh("\"save settings only\" kept the options");
+
+            // A project made after the project page was last shown, as a mirror in this window makes one.
+            {
+                QFile made(base + "/made/hts-cache/winprofile.ini");
+
+                if (!QDir().mkpath(base + "/made/hts-cache") || !made.open(QIODevice::WriteOnly) || made.write("Category=Made\n") < 0) {
+                    fail("cannot make a project");
+                }
+            }
+
             click(buttons->nextButton);
             next();
         }
@@ -354,6 +370,10 @@ void tick(const QString &, const QString &dir)
         if (app->currentTab == NewProject) {
             if (!projectName()->currentText().isEmpty()) {
                 fail("\"save settings only\" kept the project name");
+            }
+
+            if (projectName()->findText("made") < 0) {
+                fail("the project page does not list a project made since it was last shown");
             }
 
             app->SetProfile("Near", 1);
@@ -368,6 +388,37 @@ void tick(const QString &, const QString &dir)
     case CheckFinished:
         if (app->currentTab == Start) {
             checkFresh("Finish kept the options");
+            click(buttons->nextButton);
+            next();
+        }
+
+        break;
+
+    case PickThenType:
+        if (app->currentTab == NewProject) {
+            projectName()->setCurrentIndex(projectName()->findText("old"));
+            QMetaObject::invokeMethod(app->widgets[NewProject], "projectInfoSelected");
+            projectName()->setEditText("made");
+            click(buttons->nextButton);
+            next();
+        }
+
+        break;
+
+    case BackToTyped:
+        if (app->currentTab == Options) {
+            click(buttons->backButton);
+            next();
+        }
+
+        break;
+
+    case CheckTyped:
+        if (app->currentTab == NewProject) {
+            if (projectName()->currentText() != "made" || app->widgets[NewProject]->findChild<QComboBox *>("comboProjCat")->currentText() != "Made") {
+                fail("Back shows the project picked before, not the one typed");
+            }
+
             next();
             QCoreApplication::exit(0);
         }
