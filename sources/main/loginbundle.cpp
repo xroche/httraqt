@@ -12,6 +12,7 @@
 #include <QFileInfo>
 #include <QRegularExpression>
 #include <QSaveFile>
+#include <QSet>
 #include <algorithm>
 #include <cstring>
 #include <set>
@@ -382,8 +383,27 @@ LoginBundleResult loginRewriteBundle(const LoginBundle &bundle, const QString &l
     return bundleRun(bundle, dir, false, login, name);
 }
 
-/// Returns the domain of the cookies.txt LINE, lower case and without a leading dot, or "" for another line.
-static QString cookieLineDomain(QString line)
+/// Returns DOMAIN as the engine stores it: lower-case ASCII, without a leading dot, a port or IPv6 brackets.
+static QString cookieKeyDomain(QString d)
+{
+    if (d.startsWith('.')) {
+        d.remove(0, 1);
+    }
+
+    if (d.startsWith('[')) {
+        const int end = d.indexOf(']');
+        d = end < 0 ? QString() : d.mid(1, end - 1);
+    } else if (d.count(':') == 1) {
+        d.truncate(d.indexOf(':'));
+    }
+
+    const QString ace = QString::fromLatin1(QUrl::toAce(d));
+    return ace.isEmpty() ? d.toLower() : ace;
+}
+
+/// Returns the identity of the cookie on the cookies.txt LINE, as the engine compares two cookies: its domain, path
+/// and name, joined by tabs. Returns "" for another line.
+static QString cookieLineKey(QByteArray line)
 {
     // As curl writes it, an HttpOnly cookie is a line that looks like a comment.
     if (line.startsWith("#HttpOnly_")) {
@@ -392,30 +412,37 @@ static QString cookieLineDomain(QString line)
         return QString();
     }
 
-    const QStringList fields = line.split('\t');
-    return fields.size() < 7 ? QString() : fields[0].trimmed().toLower().remove(QRegularExpression("^\\.+"));
+    const QList<QByteArray> fields = line.split('\t');
+
+    if (fields.size() < 7 || fields.size() > 8 || fields[5].isEmpty()) {
+        return QString();
+    }
+
+    const QString domain = cookieKeyDomain(QString::fromUtf8(fields[0]));
+    return domain.isEmpty() ? QString() : domain + '\t' + QString::fromUtf8(fields[2]) + '\t'
+           + QString::fromUtf8(fields[5]);
 }
 
-QStringList loginCookieDomains(const QString &text)
+QStringList loginCookieKeys(const QString &text)
 {
-    QStringList domains;
+    QStringList keys;
 
     for (const QString &line : text.split('\n')) {
-        const QString d = cookieLineDomain(line.trimmed());
+        const QString k = cookieLineKey(line.toUtf8());
 
-        if (!d.isEmpty() && !domains.contains(d)) {
-            domains << d;
+        if (!k.isEmpty() && !keys.contains(k)) {
+            keys << k;
         }
     }
 
-    return domains;
+    return keys;
 }
 
-bool dropLoginCookies(const QString &file, const QStringList &domains)
+bool dropLoginCookies(const QString &file, const QStringList &keys)
 {
     QFile in(file);
 
-    if (domains.isEmpty() || !in.exists()) {
+    if (keys.isEmpty() || !in.exists()) {
         return true;
     }
 
@@ -425,15 +452,11 @@ bool dropLoginCookies(const QString &file, const QStringList &domains)
 
     const QList<QByteArray> lines = in.readAll().split('\n');
     in.close();
+    const QSet<QString> drop(keys.begin(), keys.end());
     QList<QByteArray> kept;
 
     for (const QByteArray &line : lines) {
-        const QString d = cookieLineDomain(QString::fromUtf8(line).trimmed());
-        const bool login = !d.isEmpty() && std::any_of(domains.begin(), domains.end(), [&d](const QString & h) {
-            return d == h || d.endsWith("." + h) || h.endsWith("." + d);
-        });
-
-        if (!login) {
+        if (!drop.contains(cookieLineKey(line))) {
             kept << line;
         }
     }

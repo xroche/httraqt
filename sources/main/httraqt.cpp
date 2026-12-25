@@ -218,20 +218,33 @@ void HTTraQt::holdLogin(const LoginBundle &login)
 }
 
 
-/// Deletes the bundles of the project in PROJECTDIR, and the cookies of DOMAINS from its cookie files.
-static void forgetLoginFiles(const QString &projectDir, const QStringList &domains)
+/// Deletes the bundles of the project in PROJECTDIR, and the cookies of KEYS from its cookie files.
+/// With CLEARED, deletes only the bundles still as CLEARED holds them, and keeps the cookies of the others.
+static void forgetLoginFiles(const QString &projectDir, QStringList keys, const QHash<QString, QByteArray> *cleared)
 {
     QDir bundles(projectDir + "/hts-bundles");
 
     for (const QString &f : bundles.entryList(QStringList("*.hts"), QDir::Files)) {
-        bundles.remove(f);
+        QFile bundle(bundles.filePath(f));
+        const QByteArray text = bundle.open(QIODevice::ReadOnly) ? bundle.readAll() : QByteArray();
+        bundle.close();
+
+        if (cleared == nullptr || (cleared->contains(f) && cleared->value(f) == text)) {
+            bundles.remove(f);
+            continue;
+        }
+
+        // A login made after Clear rewrote this bundle, so it stays signed in.
+        for (const QString &k : loginCookieKeys(QString::fromUtf8(text))) {
+            keys.removeAll(k);
+        }
     }
 
     // The engine saves the bundle cookies into cookies.txt, so the next mirror would still be signed in.
     for (const QString &jar : {
                 QString("cookies.txt"), QString("hts-cache/cookies.txt")
             }) {
-        if (!dropLoginCookies(QDir(projectDir).filePath(jar), domains)) {
+        if (!dropLoginCookies(QDir(projectDir).filePath(jar), keys)) {
             qWarning("httraqt: cannot remove the login cookies from %s", qPrintable(QDir(projectDir).filePath(jar)));
         }
     }
@@ -240,11 +253,11 @@ static void forgetLoginFiles(const QString &projectDir, const QStringList &domai
 
 void HTTraQt::dropProjectLogins(const QString &projectDir)
 {
-    QStringList domains;
+    QStringList keys;
 
     if (loginsHeldFor(heldLoginsDir, projectDir)) {
         for (const LoginBundle &b : heldLogins) {
-            domains << loginCookieDomains(b.paste);
+            keys << loginCookieKeys(b.paste);
         }
 
         heldLogins.clear();
@@ -256,27 +269,30 @@ void HTTraQt::dropProjectLogins(const QString &projectDir)
     }
 
     QDir bundles(projectDir + "/hts-bundles");
+    QHash<QString, QByteArray> cleared;
 
     for (const QString &f : bundles.entryList(QStringList("*.hts"), QDir::Files)) {
         QFile bundle(bundles.filePath(f));
 
         if (bundle.open(QIODevice::ReadOnly)) {
-            domains << loginCookieDomains(QString::fromUtf8(bundle.readAll()));
+            cleared.insert(f, bundle.readAll());
+            keys << loginCookieKeys(QString::fromUtf8(cleared.value(f)));
         }
     }
 
 #ifdef HTTRAQT_LOGIN_BROWSER_BUILT
-    domains << loginCookieDomains(loginCookiesText(loginProfileCookies(this, projectDir)));
+    keys << loginCookieKeys(loginCookiesText(loginProfileCookies(this, projectDir)));
 #endif
-    domains.removeDuplicates();
+    keys.removeDuplicates();
 
     // The running mirror reads its bundles and its cookies, so they go when it ends, and its login walls go now.
     if (global_opt != NULL && loginsHeldFor(currentProjectDir(), projectDir)) {
         loginFilesToDrop = projectDir;
-        cookiesToDrop << domains;
+        cookiesToDrop << keys;
+        bundlesToDrop.insert(cleared);
         abortRelogin();
     } else {
-        forgetLoginFiles(projectDir, domains);
+        forgetLoginFiles(projectDir, keys, nullptr);
     }
 }
 
@@ -810,9 +826,10 @@ void HTTraQt::threadFinished(void)
     }
 
     if (!loginFilesToDrop.isEmpty()) {
-        forgetLoginFiles(loginFilesToDrop, cookiesToDrop);
+        forgetLoginFiles(loginFilesToDrop, cookiesToDrop, &bundlesToDrop);
         loginFilesToDrop.clear();
         cookiesToDrop.clear();
+        bundlesToDrop.clear();
     }
 
     // As in WinHTTrack, the title says how the mirror ended.

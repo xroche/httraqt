@@ -100,13 +100,13 @@ QList<LoginBundle> takeLoginsInUse(QList<LoginBundle> &held, const QString &urls
 /// Needs hts_init() to have run.
 QStringList loginWriteBundles(const QList<LoginBundle> &logins, const QString &dir);
 
-/// Returns the cookie domains of the cookies.txt lines in TEXT, such as a bundle or a paste, lower case and without a
-/// leading dot.
-QStringList loginCookieDomains(const QString &text);
+/// Returns the cookies of the cookies.txt lines in TEXT, such as a bundle or a paste, each as the engine tells two
+/// cookies apart: its domain in lower-case ASCII without a leading dot, its path and its name, joined by tabs.
+QStringList loginCookieKeys(const QString &text);
 
-/// Rewrites the cookies.txt FILE, in one step, without the cookies of DOMAINS, their subdomains and their parents.
-/// Every other line stays. Returns false when the file is a link or cannot be rewritten.
-bool dropLoginCookies(const QString &file, const QStringList &domains);
+/// Rewrites the cookies.txt FILE, in one step, without the cookies of KEYS from loginCookieKeys(), whatever their
+/// value. Every other line stays byte for byte. Returns false when the file is a link or cannot be rewritten.
+bool dropLoginCookies(const QString &file, const QStringList &keys);
 
 /// Merges BUNDLE's login into bundle NAME in DIR. LOGIN replaces its login line, and "" keeps the old one.
 /// When the engine cannot merge, it writes the plain bundle and the result's note says why.

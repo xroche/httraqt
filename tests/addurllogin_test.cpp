@@ -17,7 +17,9 @@
 #include "OptionsTab.h"
 #ifdef HTTRAQT_LOGIN_BROWSER_BUILT
 #include <QPointer>
+#include <QNetworkCookie>
 #include <QProcess>
+#include <QWebEngineCookieStore>
 #include <QWebEngineProfile>
 #include "browserlogin.h"
 #include "relogin.h"
@@ -25,6 +27,9 @@
 struct LoginProbe {
     static void openQueue(HTTraQt *app) {
         app->reloginQueue.open();
+    }
+    static void rewriteRelogin(HTTraQt *app, const ReloginRequest &request, const LoginBundle &login) {
+        app->rewriteRelogin(request, login);
     }
 };
 
@@ -150,20 +155,45 @@ int main(int argc, char **argv)
         return made;
     };
     expect(makeBundle(), "a bundle is made");
-    // The engine saves the login's cookies into cookies.txt, beside the user's own.
-    QFile jar(project + "/cookies.txt");
-    const QByteArray otherCookie = "other.org\tFALSE\t/\tFALSE\t0\tkeep\t1";
-    const auto makeJar = [&jar, &otherCookie]() {
-        const bool made = jar.open(QIODevice::WriteOnly)
-                          && jar.write("# kept\n.example.com\tTRUE\t/\tFALSE\t0\tsid\ts\n#HttpOnly_www.example.com\tFALSE\t/"
-                                       "\tFALSE\t0\ttok\tt\nheld.net\tFALSE\t/\tFALSE\t0\theld\th\n" + otherCookie + "\n") > 0;
-        jar.close();
+    // The engine saves the login's cookies into both cookies.txt files, beside the user's own.
+    const QByteArray otherCookie = "other.org\tFALSE\t/\tFALSE\t0\tkeep\t1\nwww.example.com\tFALSE\t/\tFALSE\t0\tsite\t2";
+    const auto makeJar = [&project, &otherCookie]() {
+        bool made = true;
+
+        for (const QString &name : {
+                    QString("/cookies.txt"), QString("/hts-cache/cookies.txt")
+                }) {
+            QFile jar(project + name);
+            made = jar.open(QIODevice::WriteOnly)
+                   && jar.write("# kept\n.example.com\tTRUE\t/\tFALSE\t0\tsid\ts\n#HttpOnly_www.example.com\tFALSE\t/"
+                                "\tFALSE\t0\ttok\tt\nheld.net\tFALSE\t/\tFALSE\t0\theld\th\n"
+                                "second.net\tFALSE\t/\tFALSE\t0\ttwo\t2\n" + otherCookie + "\n") > 0 && made;
+        }
+
         return made;
     };
-    const auto jarText = [&jar]() {
-        const QByteArray text = jar.open(QIODevice::ReadOnly) ? jar.readAll() : QByteArray();
-        jar.close();
-        return text;
+    const auto jarText = [&project](const QString &name = "/cookies.txt") {
+        QFile jar(project + name);
+        return jar.open(QIODevice::ReadOnly) ? jar.readAll() : QByteArray();
+    };
+    // Sets a cookie in the project's login profile, as a sign-in in the login window does.
+    const auto profileCookie = [app, &project](const QByteArray & name) {
+        QWebEngineProfile *p = findLoginProfile(app, project);
+
+        if (p == nullptr) {
+            return false;
+        }
+
+        p->cookieStore()->setCookie(QNetworkCookie(name, "p"), QUrl("https://www.example.com/"));
+        return waitFor([app, &project, &name]() {
+            for (const QNetworkCookie &c : loginProfileCookies(app, project)) {
+                if (c.name() == name) {
+                    return true;
+                }
+            }
+
+            return false;
+        });
     };
     expect(makeJar(), "a cookies.txt is made");
 
@@ -193,6 +223,7 @@ int main(int argc, char **argv)
     BrowserLoginWindow *loginWindow = app->newLoginWindow(QUrl("about:blank"));
     QPointer<QWebEngineProfile> profile = findLoginProfile(app, project);
     expect(profile != nullptr, "the login window uses the open project's profile");
+    expect(profileCookie("tok"), "the profile holds a cookie");
 
     // Clear login also drops the project's bundles.
     expect(clickClear(loginWindow), "the login window has Clear login");
@@ -200,7 +231,9 @@ int main(int argc, char **argv)
     expect(profile.isNull(), "Clear login deletes the project's profile");
     app->writeLoginBundles();
     expect(!QFile::exists(heldBundle), "Clear login drops the held logins");
-    expect(jarText() == "# kept\n" + otherCookie + "\n", "Clear login drops the login's cookies from cookies.txt");
+    const QByteArray cleanJar = "# kept\nsecond.net\tFALSE\t/\tFALSE\t0\ttwo\t2\n" + otherCookie + "\n";
+    expect(jarText() == cleanJar, "Clear login drops the cookies of the bundle, the held login and the profile");
+    expect(jarText("/hts-cache/cookies.txt") == cleanJar, "Clear login cleans the cookies.txt of hts-cache too");
 
     // Clear during a mirror drops its queued login walls now, and its bundles and cookies when the mirror ends.
     expect(makeBundle() && makeJar(), "a bundle and a cookies.txt are made again");
@@ -223,6 +256,8 @@ int main(int argc, char **argv)
         return shownLogin() != nullptr;
     }), "a login wall opens a login window");
 
+    expect(profileCookie("tok"), "the login wall's profile holds a cookie");
+
     if (BrowserLoginWindow *w = shownLogin()) {
         clickClear(w);
     }
@@ -233,9 +268,40 @@ int main(int argc, char **argv)
     deleting = false;
     expect(yeses == 1 && shownLogin() == nullptr, "Clear login drops the queued login walls");
     expect(QFile::exists(bundle.fileName()) && jarText().contains("sid"), "the running mirror keeps its bundles and cookies");
+    // A second Clear adds its own cookies to the first one's.
+    LoginBundle second;
+    second.name = "second.net";
+    second.url = "https://second.net/";
+    second.hosts = "second.net";
+    second.paste = "second.net\tFALSE\t/\tFALSE\t0\ttwo\t2\n";
+    app->holdLogin(second);
+    expect(clickClear(app->newLoginWindow(QUrl("about:blank"))), "a second Clear login during the mirror");
     QMetaObject::invokeMethod(app, "threadFinished");
     expect(!QFile::exists(bundle.fileName()), "the bundles go when the mirror ends");
-    expect(!jarText().contains("sid") && jarText().contains(otherCookie), "the login's cookies go when the mirror ends");
+    const QByteArray endJar = "# kept\nheld.net\tFALSE\t/\tFALSE\t0\theld\th\n" + otherCookie + "\n";
+    expect(jarText() == endJar && jarText("/hts-cache/cookies.txt") == endJar,
+           "the cookies of both Clears go when the mirror ends");
+
+    // A new login accepted after Clear, during the same mirror, stays signed in.
+    expect(makeBundle() && makeJar(), "a bundle and a cookies.txt are made for a third mirror");
+    app->global_opt = hts_create_opt();
+    app->bundleDir = project + "/hts-bundles";
+    BrowserLoginWindow *third = app->newLoginWindow(QUrl("about:blank"));
+    expect(profileCookie("tok"), "the third mirror's profile holds a cookie");
+    expect(clickClear(third), "Clear login during the third mirror");
+    LoginBundle relogin;
+    relogin.name = "site";
+    relogin.url = "https://example.com/";
+    relogin.hosts = "example.com";
+    relogin.paste = ".example.com\tTRUE\t/\tFALSE\t0\tsid\tfresh\n";
+    LoginProbe::rewriteRelogin(app, ReloginRequest{"site", "", QUrl("https://example.com/"), ""}, relogin);
+    const QByteArray freshBundle = jarText("/hts-bundles/site.hts");
+    QMetaObject::invokeMethod(app, "threadFinished");
+    app->bundleDir.clear();
+    expect(freshBundle.contains("fresh") && jarText("/hts-bundles/site.hts") == freshBundle,
+           "the new login's bundle stays when the mirror ends");
+    expect(jarText().contains(".example.com\tTRUE\t/\tFALSE\t0\tsid\t") && !jarText().contains("\ttok\t"),
+           "the new login's cookie stays, and the cleared ones go");
 
     // Delete project forgets the login, so a new project at that path starts signed out.
     app->newLoginWindow(QUrl("about:blank"));
