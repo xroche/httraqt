@@ -184,16 +184,41 @@ FUNCTION(HTTRAQT_OBJECTS NAME)
     SET(HTTRAQT_SHARED_SOURCES ${HTTRAQT_SHARED_SOURCES} ${ARG_SOURCES} PARENT_SCOPE)
 ENDFUNCTION()
 
-FOREACH(src proxyfield systemproxy cookiesjar projectfiles relogin enginepause resourcedirs qtcatalog)
+# One name per line, in alphabetical order, so that parallel PRs do not conflict.
+FOREACH(src
+    cookiesjar
+    enginepause
+    projectfiles
+    proxyfield
+    qtcatalog
+    relogin
+    resourcedirs
+    systemproxy
+)
     HTTRAQT_OBJECTS(obj_${src} SOURCES ${MAIN_DIR}/${src}.cpp LIBS Qt6::Core)
 ENDFOREACH()
-FOREACH(src acceptrows scanrules addurls mirrorend enginelog engineinfo urllogin)
+FOREACH(src
+    acceptrows
+    addurls
+    engineinfo
+    enginelog
+    mirrorend
+    scanrules
+    urllogin
+)
     HTTRAQT_OBJECTS(obj_${src} SOURCES ${MAIN_DIR}/${src}.cpp LIBS Qt6::Core Httrack::httrack)
 ENDFOREACH()
-FOREACH(src liveedit transferrow)
+FOREACH(src
+    liveedit
+    transferrow
+)
     HTTRAQT_OBJECTS(obj_${src} SOURCES ${MAIN_DIR}/${src}.cpp LIBS Qt6::Widgets Httrack::httrack)
 ENDFOREACH()
-FOREACH(src TransferDialog LogDialog LinkDialog)
+FOREACH(src
+    LinkDialog
+    LogDialog
+    TransferDialog
+)
     HTTRAQT_OBJECTS(obj_${src} SOURCES ${MAIN_DIR}/${src}.cpp MOC ${MAIN_DIR}/includes/${src}.h LIBS Qt6::Widgets Httrack::httrack)
 ENDFOREACH()
 HTTRAQT_OBJECTS(obj_options SOURCES ${MAIN_DIR}/options.cpp ${MAIN_DIR}/wini.cpp LIBS Qt6::Widgets Httrack::httrack)
@@ -439,7 +464,23 @@ SET_TESTS_PROPERTIES(tooltip PROPERTIES ENVIRONMENT
     "QT_QPA_PLATFORM=offscreen;LC_ALL=C.UTF-8;HOME=${TOOLTIP_TEST_HOME};XDG_CONFIG_HOME=${TOOLTIP_TEST_HOME}/.config;CFFIXED_USER_HOME=${TOOLTIP_TEST_HOME}")
 
 # Each of these runs the whole main window against a private home.
-FOREACH(t closewindow langswitch linkwizard endpage pausewizard transfersmenu resetdefaults actionpage mainwindow addurllogin questionalert treepane progresstimer urllist)
+# One name per line, in alphabetical order, so that parallel PRs do not conflict.
+FOREACH(t
+    actionpage
+    addurllogin
+    closewindow
+    endpage
+    langswitch
+    linkwizard
+    mainwindow
+    pausewizard
+    progresstimer
+    questionalert
+    resetdefaults
+    transfersmenu
+    treepane
+    urllist
+)
     ADD_EXECUTABLE(${t}_test tests/${t}_test.cpp ${APP_FORMS_HEADERS})
     TARGET_LINK_LIBRARIES(${t}_test ${HTTRAQT_OBJECT_LIBS} Qt6::Widgets Qt6::Network Httrack::httrack keepawake)
     IF(HTTRAQT_LOGIN_BROWSER_BUILT)
@@ -528,9 +569,34 @@ ENDFOREACH()
 # Several targets list the same uic outputs. Making them once, before any of those targets,
 # stops parallel builds racing to write one file, which Visual Studio reports as "Permission denied".
 ADD_CUSTOM_TARGET(httraqt_generated DEPENDS ${APP_FORMS_HEADERS})
-SET(HTTRAQT_GENERATED_USERS ${CMAKE_PROJECT_NAME} translator_test limitfield_test acceptdialog_test transferrow_test
-    transferdialog_test logdialog_test linkdialog_test optionsdialog_test closewindow_test langswitch_test linkwizard_test endpage_test pausewizard_test
-    transfersmenu_test endnotice_test fontsize_test resetdefaults_test tooltip_test actionpage_test mainwindow_test launchcheck_test addurllogin_test treepane_test progresstimer_test urllist_test)
+# One name per line, in alphabetical order, so that parallel PRs do not conflict.
+SET(HTTRAQT_GENERATED_USERS ${CMAKE_PROJECT_NAME}
+    acceptdialog_test
+    actionpage_test
+    addurllogin_test
+    closewindow_test
+    endnotice_test
+    endpage_test
+    fontsize_test
+    langswitch_test
+    launchcheck_test
+    limitfield_test
+    linkdialog_test
+    linkwizard_test
+    logdialog_test
+    mainwindow_test
+    optionsdialog_test
+    pausewizard_test
+    progresstimer_test
+    resetdefaults_test
+    tooltip_test
+    transferdialog_test
+    transferrow_test
+    transfersmenu_test
+    translator_test
+    treepane_test
+    urllist_test
+)
 FOREACH(user ${HTTRAQT_GENERATED_USERS})
     ADD_DEPENDENCIES(${user} httraqt_generated)
 ENDFOREACH()
