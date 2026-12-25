@@ -32,6 +32,9 @@ QString usableProjectName(const QString &baseDir, const QString &typed);
 /// or the winprofile.ini or linprofile.ini inside one. Only a folder path must exist.
 std::optional<ProjectRef> projectFromPath(const QString &path);
 
+/// Returns the project whose hts-cache folder holds the options file @p path, or nothing.
+std::optional<ProjectRef> projectOfProfile(const QString &path);
+
 /// Returns the profile the project folder @p dir uses: hts-cache/winprofile.ini, which saving writes,
 /// else linprofile.ini from HTTraQt 1.4, else "". A profile file that is a link is skipped.
 QString projectProfile(const QString &dir);
