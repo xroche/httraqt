@@ -223,7 +223,7 @@ std::optional<ProjectRef> projectOfProfile(const QString &path)
     const QFileInfo dir(cache.absolutePath());
     const QString name = dir.fileName();
 
-    if (name.isEmpty() || name == "." || name == ".." || QDir(dir.absoluteFilePath()).isRoot()) {
+    if (name.isEmpty() || name == "." || name == "..") {
         return std::nullopt;
     }
 

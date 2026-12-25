@@ -115,6 +115,10 @@ int main(int argc, char **argv)
         typeName(d, notProject + "/saved.opt");
     });
     app->currentProject.clear();
+    runDialog(app, "saveOptionsAs", [notProject](QFileDialog *d) {
+        typeName(d, notProject + "/typed");
+    });
+    expect(QFile::exists(notProject + "/typed") && !QFile::exists(notProject + "/typed.opt"), "a typed name is saved as typed");
 
     if (!QFile::exists(notProject + "/saved.opt")) {
         std::printf("FAIL: the options are saved as saved.opt\n");
