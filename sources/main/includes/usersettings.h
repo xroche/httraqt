@@ -13,9 +13,9 @@ inline constexpr char settingsApplication[] = "HTTraQt";
 /// Returns the per-user settings store.
 QSettings userSettings();
 
-/// Copies every key of @p from into @p to once, then marks @p to so later calls copy nothing, and syncs it.
+/// Copies all keys of @p from, which may be null, into @p to, once only. A marker key in @p to records this.
 /// It never writes to @p from, and it turns off the fallbacks of both. Returns true when keys were copied and saved.
-bool copySettings(QSettings &from, QSettings &to);
+bool copySettings(QSettings *from, QSettings &to);
 
 /// Imports the settings that versions up to 1.4.11 stored under "KarboSoft", on the first run only.
 /// Call it before the first settings read. It never writes the old store, so an older version still finds it.

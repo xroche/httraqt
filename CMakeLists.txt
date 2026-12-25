@@ -275,7 +275,7 @@ IF(APPLE)
         MACOSX_BUNDLE TRUE
         OUTPUT_NAME HTTraQt
         MACOSX_BUNDLE_INFO_PLIST "${PROJECT_SOURCE_DIR}/distribution/macos/Info.plist.in"
-        MACOSX_BUNDLE_GUI_IDENTIFIER com.httrack.httraqt
+        MACOSX_BUNDLE_GUI_IDENTIFIER com.httrack.HTTraQt # the QSettings domain, so both share one plist
         MACOSX_BUNDLE_ICON_FILE HTTraQt.icns
         MACOSX_BUNDLE_SHORT_VERSION_STRING "${HTTRAQT_VERSION}"
         MACOSX_BUNDLE_BUNDLE_VERSION "${HTTRAQT_VERSION}")

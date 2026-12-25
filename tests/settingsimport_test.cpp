@@ -53,26 +53,29 @@ int main(int argc, char **argv)
     {
         QSettings from(tmp.filePath("from.ini"), QSettings::IniFormat);
         QSettings to(tmp.filePath("empty.ini"), QSettings::IniFormat);
-        check(!copySettings(from, to), "an empty old store is imported");
+        QSettings none(tmp.filePath("none.ini"), QSettings::IniFormat);
+        check(!copySettings(&from, to), "an empty old store is imported");
+        check(!copySettings(nullptr, none), "a missing old store is imported");
         from.setValue("WorkDir", "/old");
         from.sync();
-        check(!copySettings(from, to), "an old version's settings are imported after the first run");
-        check(!to.contains("WorkDir"), "a key is imported after the first run");
+        check(!copySettings(&from, to), "an old version's settings are imported after the first run");
+        check(!copySettings(&from, none), "an old version's settings are imported after a run with no old store");
+        check(!to.contains("WorkDir") && !none.contains("WorkDir"), "a key is imported after the first run");
     }
     {
         QSettings from(tmp.filePath("from.ini"), QSettings::IniFormat);
         QSettings to(tmp.filePath("to.ini"), QSettings::IniFormat);
-        to.setValue("NSWindow Frame main", "0 0 640 480"); // macOS writes its own keys into the same plist
+        to.setValue("NSWindow Frame main", "0 0 640 480"); // macOS writes its own keys here
         from.setValue("RecentProjects", recent);
         from.setValue("Group/Size", 42);
         from.sync();
-        check(copySettings(from, to), "the old store is not imported");
+        check(copySettings(&from, to), "the old store is not imported");
         check(to.value("WorkDir").toString() == "/old", "a plain key is not imported");
         check(to.value("RecentProjects").toStringList() == recent, "a list is not imported");
         check(to.value("Group/Size").toInt() == 42, "a group is not imported");
 
         to.setValue("WorkDir", "/new");
-        check(!copySettings(from, to), "a second import runs");
+        check(!copySettings(&from, to), "a second import runs");
         check(to.value("WorkDir").toString() == "/new", "a second import overwrites a newer setting");
     }
 

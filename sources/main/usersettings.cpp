@@ -13,21 +13,25 @@ QSettings userSettings()
     return QSettings(QSettings::UserScope, settingsOrganization, settingsApplication);
 }
 
-bool copySettings(QSettings &from, QSettings &to)
+bool copySettings(QSettings *from, QSettings &to)
 {
     // System-wide and organization-wide keys are not the user's.
-    from.setFallbacksEnabled(false);
     to.setFallbacksEnabled(false);
 
-    // Not "is the store empty": on macOS the system writes its own keys there.
+    // macOS writes its own keys here, so test a marker.
     if (to.contains(legacyImportedKey)) {
         return false;
     }
 
-    const QStringList keys = from.allKeys();
+    QStringList keys;
+
+    if (from != nullptr) {
+        from->setFallbacksEnabled(false);
+        keys = from->allKeys();
+    }
 
     for (const QString &key : keys) {
-        to.setValue(key, from.value(key));
+        to.setValue(key, from->value(key));
     }
 
     to.setValue(legacyImportedKey, true);
@@ -60,11 +64,13 @@ static bool legacyStoreExists()
 
 void importLegacySettings()
 {
+    QSettings to = userSettings();
+
     if (!legacyStoreExists()) {
+        copySettings(nullptr, to);
         return;
     }
 
     QSettings from(QSettings::UserScope, legacyOrganization, settingsApplication);
-    QSettings to = userSettings();
-    copySettings(from, to);
+    copySettings(&from, to);
 }
