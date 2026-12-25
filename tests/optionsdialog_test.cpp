@@ -707,11 +707,33 @@ static void sizeAndPauseFields(HTTraQt *app)
         d.show();
         type(b.edit, b.text);
         d.findChild<QPushButton *>("buttonOk")->click();
-        expect(boxes.size() == 1 && d.isVisible() && b.edit->text() == b.text && d.focusWidget() == b.edit, QString("OK refuses %1 on its field").arg(b.text), boxes.join(" | "));
+        expect(boxes == QStringList{cTranslator::translate(_NUMBER_REFUSED)} && d.isVisible() && b.edit->text() == b.text && d.focusWidget() == b.edit, QString("OK refuses %1 on its field").arg(b.text), boxes.join(" | "));
         expect(cOptions::prOptions["MaxWait"].toInt() == 2000000000 && cOptions::prOptions["MaxAll"].toDouble() == 1.5, QString("%1 changes no option").arg(b.text));
         b.edit->setText(good);
         boxes.clear();
     }
+
+    // "Save as default" refuses it too, and saves nothing.
+    QSettings saved(QSettings::UserScope, "KarboSoft", "HTTraQt");
+    QMap<QString, QVariant> before;
+
+    for (const QString &k : saved.allKeys()) {
+        before[k] = saved.value(k);
+    }
+
+    type(pause, "99999999999");
+    d.findChild<QPushButton *>("pushDefault")->click();
+    saved.sync();
+    QMap<QString, QVariant> after;
+
+    for (const QString &k : saved.allKeys()) {
+        after[k] = saved.value(k);
+    }
+
+    expect(boxes == QStringList{cTranslator::translate(_NUMBER_REFUSED)} && d.focusWidget() == pause, "Save as default refuses 99999999999", boxes.join(" | "));
+    expect(after == before && cOptions::prOptions["MaxWait"].toInt() == 2000000000, "Save as default saves nothing then");
+    pause->setText("2000000000");
+    boxes.clear();
 
     d.findChild<QPushButton *>("buttonOk")->click();
     expect(boxes.isEmpty() && !d.isVisible(), "OK takes the fields once they read", boxes.join(" | "));
