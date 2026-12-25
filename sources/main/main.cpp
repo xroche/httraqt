@@ -18,6 +18,7 @@
  * License along with HTTraQt. If not, see  http://www.gnu.org/licenses    *
  ***************************************************************************/
 
+#include <cstdio>
 #include <QApplication>
 #include <QCommandLineParser>
 #include <QTimer>
@@ -63,8 +64,9 @@ int main(int argc, char *argv[])
 
     if (quitAfterMs > 0) {
         QObject::connect(&quitTimer, &QTimer::timeout, [] {
-            // tests/cmdline.cmake looks for this line.
-            qInfo("httraqt: quit hook");
+            // tests/cmdline.cmake reads this line, which qInfo() would send to the debugger on Windows.
+            fputs("httraqt: quit hook\n", stderr);
+            fflush(stderr);
             QCoreApplication::exit(0);
         });
         quitTimer.start(quitAfterMs);
