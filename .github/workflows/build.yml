@@ -636,14 +636,20 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Package and install libhttrack master
+      - name: Package libhttrack master
         run: |
           set -euo pipefail
           git clone -q --depth 1 --recurse-submodules --shallow-submodules https://github.com/xroche/httrack.git "$RUNNER_TEMP/httrack"
           git -C "$RUNNER_TEMP/httrack" log --oneline -1
           cd "$RUNNER_TEMP/httrack"
-          # A 3.53 pre-release meets the libhttrack-dev bound, and a real 3.53 still sorts above it.
-          ver=3.53~httraqtci1
+          mver=$(dpkg-parsechangelog -S Version)
+          if dpkg --compare-versions "$mver" ge 3.53~; then
+            echo "httrack master is $mver, which meets the bound: no restamp"
+            ver=${mver%-*}
+          else
+            # A 3.53 pre-release meets the libhttrack-dev bound, and a real 3.53 still sorts above it.
+            ver=3.53~httraqtci1
+          fi
           autoreconf -fi
           ./configure --quiet
           make -s dist
@@ -652,15 +658,21 @@ jobs:
           tar -xzf httrack-*.tar.gz -C "$RUNNER_TEMP/orig"
           mv "$RUNNER_TEMP"/orig/httrack-* "$RUNNER_TEMP/orig/httrack-$ver"
           tar -C "$RUNNER_TEMP/orig" -czf "$RUNNER_TEMP/httrack_$ver.orig.tar.gz" "httrack-$ver"
-          DEBEMAIL=$(dpkg-parsechangelog -S Maintainer) dch -v "$ver-1" 'CI build of master.'
-          git -c user.name=ci -c user.email=ci@users.noreply.github.com commit -q -m 'CI version' debian/changelog
+          if [[ $ver != "${mver%-*}" ]]; then
+            DEBEMAIL=$(dpkg-parsechangelog -S Maintainer) dch -v "$ver-1" 'CI build of master.'
+            git -c user.name=ci -c user.email=ci@users.noreply.github.com commit -q -m 'CI version' debian/changelog
+          fi
           DEB_BUILD_OPTIONS="nocheck noautodbgsym parallel=$(nproc)" \
             bash tools/mkdeb.sh --unsigned --no-release-artifacts \
             --orig "$RUNNER_TEMP/httrack_$ver.orig.tar.gz" --outdir "$RUNNER_TEMP/httrack-debs"
+
+      - name: Check that sid's libhttrack-dev misses the bound, then install ours
+        run: |
+          set -euo pipefail
           bound=$(grep -o 'libhttrack-dev ([^)]*)' "$GITHUB_WORKSPACE/debian/control")
           apt-get install -y --no-install-recommends libhttrack-dev
           if dpkg-checkbuilddeps -d "$bound" /dev/null; then
-            echo "sid's libhttrack-dev $(dpkg-query -W -f '${Version}' libhttrack-dev) now satisfies $bound: drop this check once sid has 3.53"
+            echo "sid's libhttrack-dev $(dpkg-query -W -f '${Version}' libhttrack-dev) now satisfies $bound: delete this check"
             exit 1
           fi
           echo "sid's libhttrack-dev $(dpkg-query -W -f '${Version}' libhttrack-dev) does not satisfy $bound, as expected"
@@ -680,7 +692,7 @@ jobs:
           cp debian/copyright "$RUNNER_TEMP/copyright.committed"
           bash tools/gen-debian-copyright.sh
           if ! diff -u "$RUNNER_TEMP/copyright.committed" debian/copyright; then
-            echo "::error::debian/copyright is stale: run tools/gen-debian-copyright.sh and commit"
+            echo "::error::debian/copyright is stale: run 'bash tools/gen-debian-copyright.sh' and commit"
             exit 1
           fi
 

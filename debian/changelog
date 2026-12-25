@@ -24,9 +24,8 @@ httraqt (2.0.0~dev-1) UNRELEASED; urgency=medium
   * Add Xavier Roche to Uploaders.
   * Point Homepage and debian/upstream/metadata to GitHub.
   * Move debian/watch to version 5 with the GitHub template.
-  * Make debian/copyright upstream's COPYRIGHT plus the debian/* paragraph.
-  * Generate debian/copyright with tools/gen-debian-copyright.sh, which
-    tools/mkdeb.sh also runs, so it cannot drift from COPYRIGHT.
+  * Generate debian/copyright from upstream's COPYRIGHT and the debian/*
+    paragraph, with tools/gen-debian-copyright.sh.
   * Install the man page and an AppStream metainfo file from upstream, and
     drop debian/httraqt.1 and debian/httraqt.manpages.
   * Drop debian/source/lintian-overrides, because upstream removed the
