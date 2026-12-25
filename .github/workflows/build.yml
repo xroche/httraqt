@@ -111,8 +111,9 @@ jobs:
           set -euo pipefail
           # FindHttrack.cmake prints its header path on stderr.
           # -Werror only here, so a newer compiler never breaks a distro build.
+          # -Wsuggest-override catches here what macOS clang's -Winconsistent-missing-override fails on.
           PKG_CONFIG_PATH="$INST/lib/pkgconfig" \
-            cmake -S . -B "$RUNNER_TEMP/bld" -DHTTRAQT_LOGIN_BROWSER=${{ matrix.login-browser }} -DCMAKE_CXX_FLAGS=-Werror 2>&1 | tee "$RUNNER_TEMP/cmake.log"
+            cmake -S . -B "$RUNNER_TEMP/bld" -DHTTRAQT_LOGIN_BROWSER=${{ matrix.login-browser }} "-DCMAKE_CXX_FLAGS=-Werror -Wsuggest-override" 2>&1 | tee "$RUNNER_TEMP/cmake.log"
           grep -qF "httrack header directory found: $INST/include/httrack/" "$RUNNER_TEMP/cmake.log"
           # A missing WebEngine must not pass as an ON build.
           grep -qF "${{ matrix.login-line }}" "$RUNNER_TEMP/cmake.log" || { echo "::error::expected '${{ matrix.login-line }}'"; exit 1; }
