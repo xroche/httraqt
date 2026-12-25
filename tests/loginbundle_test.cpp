@@ -575,6 +575,7 @@ static void testDropCookies()
            "a host that UTS46 maps to another one has no key");
     // As the engine reads them, an eighth field must be HttpOnly, and a cookie needs a name.
     expect(loginCookieKeys("a.test\tFALSE\t/\tFALSE\t0\th\tv\tHttpOnly\na.test\tFALSE\t/\tFALSE\t0\tx\tv\tx\n"
+                           "a.test\tFALSE\t/\tFALSE\t0\tl\tv\thttponly\n"
                            "a.test\tFALSE\t/\tFALSE\t0\tn\tv\tHttpOnly\tx\na.test\tFALSE\t/\tFALSE\t0\t\tv\n")
            == QStringList("a.test\t/\th"), "only the lines the engine loads have a key");
 

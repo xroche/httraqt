@@ -332,14 +332,21 @@ int main(int argc, char **argv)
 
     // A cookies.txt Clear cannot rewrite is reported, now and at the end of a mirror.
     QFile::remove(project + "/cookies.txt");
-    expect(makeBundle() && QFile::link(project + "/hts-cache/cookies.txt", project + "/cookies.txt"),
-           "cookies.txt is made a link");
-    const QString notSaved = app->translate(_FILE_NOT_SAVED).arg(QDir::toNativeSeparators(project + "/cookies.txt"));
+    QFile::remove(project + "/hts-cache/cookies.txt");
+    QFile jar(project + "/jar.txt");
+    expect(jar.open(QIODevice::WriteOnly) && jar.write("a.test\tFALSE\t/\tFALSE\t0\tc\tv\n") > 0, "a jar is made");
+    jar.close();
+    expect(makeBundle() && QFile::link(project + "/jar.txt", project + "/cookies.txt")
+           && QFile::link(project + "/jar.txt", project + "/hts-cache/cookies.txt"), "both cookies.txt are made links");
+    const QStringList notSaved({
+        app->translate(_FILE_NOT_SAVED).arg(QDir::toNativeSeparators(project + "/cookies.txt")),
+        app->translate(_FILE_NOT_SAVED).arg(QDir::toNativeSeparators(project + "/hts-cache/cookies.txt"))
+    });
     boxes.clear();
     expect(clickClear(app->newLoginWindow(QUrl("about:blank"))), "Clear login with a linked cookies.txt");
     expect(waitFor([]() {
-        return !boxes.isEmpty();
-    }) && boxes == QStringList(notSaved), "Clear login reports the cookies.txt it cannot rewrite");
+        return boxes.size() >= 2;
+    }) && boxes == notSaved, "Clear login reports each cookies.txt it cannot rewrite");
     expect(makeBundle(), "a bundle is made for a sixth mirror");
     app->global_opt = hts_create_opt();
     boxes.clear();
@@ -347,9 +354,11 @@ int main(int argc, char **argv)
     expect(boxes.isEmpty(), "the mirror's cookies.txt is not rewritten yet");
     QMetaObject::invokeMethod(app, "threadFinished");
     expect(waitFor([]() {
-        return !boxes.isEmpty();
-    }) && boxes == QStringList(notSaved), "the end of the mirror reports the cookies.txt it cannot rewrite");
+        return boxes.size() >= 2;
+    }) && boxes == notSaved, "the end of the mirror reports each cookies.txt it cannot rewrite");
     QFile::remove(project + "/cookies.txt");
+    QFile::remove(project + "/hts-cache/cookies.txt");
+    QFile::remove(project + "/jar.txt");
     boxes.clear();
 
     // Delete project forgets the login, so a new project at that path starts signed out.
