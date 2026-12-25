@@ -18,6 +18,8 @@
  * License along with HTTraQt. If not, see  http://www.gnu.org/licenses    *
  ***************************************************************************/
 
+#include <iterator>
+
 #include "includes/optionsrulez.h"
 #include "includes/OptionsDialog.h"
 #include "../main/includes/httraqt.h"
@@ -167,11 +169,16 @@ void optionsRulez::onChangeLinks(bool incl)
 
 QString optionsRulez::ruleExample(int type) const
 {
-    if (type < 0 || type > 10) {
+    static const int examples[] = { _RULE_EXAMPLE_0, _RULE_EXAMPLE_1, _RULE_EXAMPLE_2, _RULE_EXAMPLE_3,
+                                    _RULE_EXAMPLE_4, _RULE_EXAMPLE_5, _RULE_EXAMPLE_6, _RULE_EXAMPLE_7,
+                                    _RULE_EXAMPLE_8, _RULE_EXAMPLE_9, _RULE_EXAMPLE_10
+                                  };
+
+    if (type < 0 || type >= (int)std::size(examples)) {
         return "";
     }
 
-    return parent->translate(_RULE_EXAMPLE) + " " + parent->translate(_RULE_EXAMPLE_0 + type);
+    return parent->translate(_RULE_EXAMPLE) + " " + parent->translate(examples[type]);
 }
 
 

@@ -41,7 +41,12 @@ static void expectTooltipsInCatalog(const QString &langDir)
 {
     const QHash<QString, QString> pairs = readEnginePairs(langDir + "/English.txt");
 
-    for (int id = _SCHEDULE_TIP; id <= _CLOSE_LOG_TIP; id++) {
+    const int tips[] = {_SCHEDULE_TIP, _BROWSE_START_TIP, _URL_ADDR_TIP, _LOGIN_TIP, _PASS_TIP, _PROJNAME_TIP,
+                        _PROJCAT_TIP, _BASEPATH_TIP, _SELECT_PATH_TIP, _URL_FILE_TIP, _SET_OPT_TIP, _ACTION_TIP,
+                        _ADD_URL_TIP, _WEB_ADDR_TIP, _PREVIOUS_TIP, _NEXT_TIP, _HELP_TIP, _FIND_TIP,
+                        _SWITCH_LOG_TIP, _CLOSE_LOG_TIP};
+
+    for (int id : tips) {
         if (!pairs.contains(cTranslator::engText[id])) {
             std::printf("FAIL: tooltip %d is not in the engine catalog: %s\n", id, qPrintable(cTranslator::engText[id]));
             failures++;
