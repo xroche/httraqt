@@ -3,17 +3,27 @@
 
 #include <cstdio>
 #include <QApplication>
+#include <QDeadlineTimer>
+#include <QDir>
+#include <QFileDialog>
 #include <QLineEdit>
+#include <QPushButton>
 #include <QMessageBox>
 #include <QStandardPaths>
+#include <QTemporaryDir>
 #include <QTextEdit>
 #include <QTimer>
 #include "httraqt.h"
 #include "InsertUrlDialog.h"
 #include "OptionsTab.h"
+#ifdef HTTRAQT_LOGIN_BROWSER_BUILT
+#include <QWebEngineProfile>
+#include "browserlogin.h"
+#endif
 
 static int failures = 0;
 static QStringList boxes;
+static QString deleting;  // the project file the Delete dialog picks, and then confirms
 
 static void expect(bool ok, const char *what)
 {
@@ -39,6 +49,11 @@ int main(int argc, char **argv)
             d->label1232->setText("pw");
             d->label1234->setText("www.example.com/");
             d->onOk();
+        } else if (QFileDialog *f = qobject_cast<QFileDialog *>(w)) {
+            f->selectFile(deleting);
+            QMetaObject::invokeMethod(f, "accept");
+        } else if (QMessageBox *m = qobject_cast<QMessageBox *>(w); m != nullptr && !deleting.isEmpty()) {
+            m->button(QMessageBox::Yes)->click();
         } else if (QMessageBox *m = qobject_cast<QMessageBox *>(w)) {
             boxes << m->text();
             m->accept();
@@ -50,6 +65,66 @@ int main(int argc, char **argv)
     expect(QMetaObject::invokeMethod(tab, "onAddURL"), "Add URL slot");
     expect(boxes.isEmpty(), "Add URL takes a login with a dot");
     expect(tab->textEdit->toPlainText() == "http://john%2edoe:pw@www.example.com/\n", "Add URL puts the login before the host");
+
+#if defined(HTTRAQT_LOGIN_BROWSER_BUILT) && !defined(Q_OS_MACOS)
+    // Both login buttons open their window through newLoginWindow(), on the open project's profile.
+    QTemporaryDir work;
+    app->currentWorkDir = work.path();
+    app->currentProject = "site";
+    const QString project = app->currentProjectDir();
+    QDir().mkpath(project + "/hts-cache");
+    QDir().mkpath(project + "/hts-bundles");
+    QFile bundle(project + "/hts-bundles/site.hts");
+    expect(bundle.open(QIODevice::WriteOnly), "a bundle is made");
+    bundle.close();
+    const QString profileDir = loginProfileDir(QStandardPaths::writableLocation(QStandardPaths::AppDataLocation), project);
+    const auto liveProfile = [app, &profileDir]() {
+        return app->findChild<QWebEngineProfile *>(profileDir, Qt::FindDirectChildrenOnly);
+    };
+    const auto waitGone = [&profileDir]() {
+        QDeadlineTimer deadline(30000);
+
+        while (!deadline.hasExpired() && QFileInfo::exists(profileDir)) {
+            QCoreApplication::processEvents(QEventLoop::AllEvents, 100);
+        }
+
+        return !QFileInfo::exists(profileDir);
+    };
+
+    BrowserLoginWindow *login = app->newLoginWindow(QUrl("about:blank"));
+    expect(liveProfile() != nullptr && QFileInfo::exists(profileDir), "the login window uses the open project's profile");
+
+    // Clear login also drops the project's bundles.
+    QPushButton *clear = nullptr;
+
+    for (QPushButton *b : login->findChildren<QPushButton *>()) {
+        if (b->text() == app->translate(_LOGIN_CLEAR)) {
+            clear = b;
+        }
+    }
+
+    expect(clear != nullptr, "the login window has Clear login");
+
+    if (clear != nullptr) {
+        clear->click();
+    }
+
+    expect(!QFile::exists(bundle.fileName()), "Clear login drops the project's bundles");
+    expect(liveProfile() == nullptr && waitGone(), "Clear login deletes the project's profile");
+
+    // Delete project forgets the login, so a new project at that path starts signed out.
+    app->newLoginWindow(QUrl("about:blank"));
+    expect(liveProfile() != nullptr && QFileInfo::exists(profileDir), "a new login makes the profile again");
+    QFile whtt(work.path() + "/site.whtt");
+    expect(whtt.open(QIODevice::WriteOnly), "a project file is made");
+    whtt.close();
+    app->currentProject.clear();
+    deleting = whtt.fileName();
+    expect(QMetaObject::invokeMethod(app, "deleteProject"), "Delete project slot");
+    deleting.clear();
+    expect(!QFileInfo::exists(project), "the project is deleted");
+    expect(liveProfile() == nullptr && waitGone(), "Delete project deletes the project's profile");
+#endif
 
     if (failures == 0) {
         std::printf("addurllogin: all tests passed\n");

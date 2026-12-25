@@ -217,6 +217,47 @@ void HTTraQt::holdLogin(const LoginBundle &login)
 }
 
 
+void HTTraQt::dropProjectLogins(const QString &projectDir)
+{
+    if (loginsHeldFor(heldLoginsDir, projectDir)) {
+        heldLogins.clear();
+        heldLoginsDir.clear();
+    }
+
+    // A running mirror reads its bundles, so they stay until it ends.
+    if (global_opt == NULL && !projectDir.isEmpty()) {
+        QDir bundles(projectDir + "/hts-bundles");
+
+        for (const QString &f : bundles.entryList(QStringList("*.hts"), QDir::Files)) {
+            bundles.remove(f);
+        }
+    }
+}
+
+
+void HTTraQt::forgetProjectLogin(const QString &projectDir)
+{
+    dropProjectLogins(projectDir);
+#ifdef HTTRAQT_LOGIN_BROWSER_BUILT
+    forgetLoginProfile(this, projectDir);
+#endif
+}
+
+
+#ifdef HTTRAQT_LOGIN_BROWSER_BUILT
+BrowserLoginWindow *HTTraQt::newLoginWindow(const QUrl &start)
+{
+    BrowserLoginWindow *win = new BrowserLoginWindow(start, translate(_LOGIN_BROWSER), translate(_LOGIN_DONE),
+            translate(_LOGIN_TLS_ERROR), translate(_LOGIN_BROWSER_DIED), translate(_HELP),
+            helpUrl(helpDirs, "login.html#httraqt"), translate(_LOGIN_GO), translate(_LOGIN_CLEAR),
+            currentProjectDir(), this);
+    win->setAttribute(Qt::WA_DeleteOnClose);
+    connect(win, &BrowserLoginWindow::cleared, this, &HTTraQt::dropProjectLogins);
+    return win;
+}
+#endif
+
+
 void HTTraQt::buildTopIndex()
 {
     httrackp *opt = hts_create_opt();
@@ -326,11 +367,7 @@ void HTTraQt::nextRelogin()
         return;
     }
 
-    BrowserLoginWindow *win = new BrowserLoginWindow(request.open, translate(_LOGIN_BROWSER), translate(_LOGIN_DONE),
-            translate(_LOGIN_TLS_ERROR), translate(_LOGIN_BROWSER_DIED), translate(_HELP),
-            helpUrl(helpDirs, "login.html#httraqt"), translate(_LOGIN_GO), translate(_LOGIN_CLEAR),
-            currentProjectDir(), this);
-    win->setAttribute(Qt::WA_DeleteOnClose);
+    BrowserLoginWindow *win = newLoginWindow(request.open);
     reloginWindow = win;
 
     connect(win, &QDialog::finished, this, [this, win, request, bundle, generation](int result) {
@@ -550,6 +587,10 @@ HTTraQt::HTTraQt(QWidget* parent, Qt::WindowFlags flags)
     currentLang = "English";
 
     _singular = new QSharedMemory("HTTraQt", this);
+
+#ifdef HTTRAQT_LOGIN_BROWSER_BUILT
+    sweepLoginProfiles();
+#endif
 
     mth = NULL;
 
@@ -1296,6 +1337,8 @@ void HTTraQt::deleteProject()
         return;
     }
 
+    // A new project at the same path must not find this one's login.
+    forgetProjectLogin(project->dir());
     QString failed;
 
     if (!removeProject(*project, &failed)) {

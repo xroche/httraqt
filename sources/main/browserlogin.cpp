@@ -3,14 +3,18 @@
 
 #include "includes/browserlogin.h"
 
+#include <QApplication>
 #include <QCryptographicHash>
+#include <QDateTime>
 #include <QDesktopServices>
 #include <QDir>
+#include <QFile>
 #include <QFileInfo>
 #include <QHBoxLayout>
 #include <QLabel>
 #include <QLineEdit>
 #include <QPushButton>
+#include <QSaveFile>
 #include <QStandardPaths>
 #include <QTimer>
 #include <QVBoxLayout>
@@ -25,27 +29,66 @@ static QString cookieKey(const QNetworkCookie &c)
     return c.domain() + "\t" + c.path() + "\t" + QString::fromUtf8(c.name());
 }
 
+static QString dataLocation()
+{
+    return QStandardPaths::writableLocation(QStandardPaths::AppDataLocation);
+}
+
+/// Returns the file whose presence says that DIR must go before any reuse.
+static QString forgetMark(const QString &dir)
+{
+    return dir + ".forget";
+}
+
+/// Returns the file that names the project folder DIR belongs to.
+static QString projectNote(const QString &dir)
+{
+    return dir + ".project";
+}
+
+static bool writeFile(const QString &path, const QByteArray &data)
+{
+    QFile f(path);
+    return f.open(QIODevice::WriteOnly | QIODevice::Truncate) && f.write(data) == data.size() && f.flush();
+}
+
+QString loginProfileRoot(const QString &dataDir)
+{
+    return dataDir + "/browser-profiles";
+}
+
 QString loginProfileDir(const QString &dataDir, const QString &projectDir)
 {
+    // Refuse "..", as loginsHeldFor() does: cleanPath folds it lexically, but the kernel resolves it after symlinks.
+    if (dataDir.isEmpty() || projectDir.isEmpty() || QDir::fromNativeSeparators(projectDir).split('/').contains("..")) {
+        return QString();
+    }
+
     const QByteArray key = QDir::cleanPath(QDir(projectDir).absolutePath()).toUtf8();
-    return dataDir + "/browser-profiles/"
+    return loginProfileRoot(dataDir) + "/"
            + QString::fromLatin1(QCryptographicHash::hash(key, QCryptographicHash::Sha256).toHex().left(32));
 }
 
-/// Returns the profile OWNER keeps for the project in PROJECTDIR, made on first use, or null without a place to keep it.
+/// Returns the profile OWNER keeps for the project in PROJECTDIR, made on first use,
+/// or null when it has no place on disk, so that the login stays off the record.
 static QWebEngineProfile *projectProfile(const QString &projectDir, QObject *owner)
 {
-    const QString dataDir = QStandardPaths::writableLocation(QStandardPaths::AppDataLocation);
+    // Never in the project folder, because that folder is what the user publishes.
+    const QString dir = loginProfileDir(dataLocation(), projectDir);
 
-    if (dataDir.isEmpty()) {
+    if (dir.isEmpty()) {
         return nullptr;
     }
 
-    // Never in the project folder, because that folder is what the user publishes.
-    const QString dir = loginProfileDir(dataDir, projectDir);
     QWebEngineProfile *p = owner->findChild<QWebEngineProfile *>(dir, Qt::FindDirectChildrenOnly);
 
     if (p == nullptr) {
+        // A folder still on its way out is never reused.
+        if (QFileInfo::exists(forgetMark(dir)) || !QDir().mkpath(loginProfileRoot(dataLocation()))
+                || !writeFile(projectNote(dir), QDir::cleanPath(QDir(projectDir).absolutePath()).toUtf8())) {
+            return nullptr;
+        }
+
         p = new QWebEngineProfile(QFileInfo(dir).fileName(), owner);
         p->setObjectName(dir);
         p->setPersistentStoragePath(dir);
@@ -59,36 +102,153 @@ static QWebEngineProfile *projectProfile(const QString &projectDir, QObject *own
     return p;
 }
 
-/// Holds the cookies of one profile for every window that shares it, because the store reports each cookie once.
-class LoginCookieJar : public QObject
+/// Deletes DIR and its notes once the browser has let go of its files, trying again TRIES times.
+static void removeProfileDir(const QString &dir, int tries, const std::function<void(bool)> &done)
 {
-    public:
-        static constexpr const char *name = "httraqt-login-jar";
+    // The browser closes its files after the profile object is gone, so never in the same event.
+    QTimer::singleShot(200, qApp, [dir, tries, done]() {
+        const bool removed = QDir(dir).removeRecursively();
 
-        explicit LoginCookieJar(QWebEngineProfile *profile) : QObject(profile) {
-            setObjectName(name);
-            QWebEngineCookieStore *store = profile->cookieStore();
-            connect(store, &QWebEngineCookieStore::cookieAdded, this, [this](const QNetworkCookie & c) {
-                cookies.insert(cookieKey(c), c);
-            });
-            connect(store, &QWebEngineCookieStore::cookieRemoved, this, [this](const QNetworkCookie & c) {
-                cookies.remove(cookieKey(c));
-            });
-            store->loadAllCookies();
+        if (removed && !QFileInfo::exists(dir)) {
+            QFile::remove(projectNote(dir));
+            QFile::remove(forgetMark(dir));
+
+            if (done) {
+                done(true);
+            }
+        } else if (tries > 1) {
+            removeProfileDir(dir, tries - 1, done);
+        } else if (done) {
+            done(false);
+        }
+    });
+}
+
+void forgetLoginProfile(QObject *owner, const QString &projectDir, const std::function<void(bool)> &done)
+{
+    const QString dir = loginProfileDir(dataLocation(), projectDir);
+
+    if (dir.isEmpty()) {
+        if (done) {
+            done(true);
         }
 
-        QMap<QString, QNetworkCookie> cookies;
-};
+        return;
+    }
+
+    // Marked first, so a folder that outlives this run is swept at the next start.
+    writeFile(forgetMark(dir), QByteArray());
+    QWebEngineProfile *p = owner == nullptr ? nullptr : owner->findChild<QWebEngineProfile *>(dir, Qt::FindDirectChildrenOnly);
+
+    if (p != nullptr) {
+        for (BrowserLoginWindow *w : owner->findChildren<BrowserLoginWindow *>(QString(), Qt::FindDirectChildrenOnly)) {
+            if (w->profile == p) {
+                w->dropBrowser();
+            }
+        }
+
+        delete p;
+    }
+
+    removeProfileDir(dir, 50, done);
+}
+
+void sweepLoginProfiles()
+{
+    const QString dataDir = dataLocation();
+
+    if (dataDir.isEmpty()) {
+        return;
+    }
+
+    const QDir root(loginProfileRoot(dataDir));
+    const QDateTime dayAgo = QDateTime::currentDateTimeUtc().addDays(-1);
+
+    for (const QFileInfo &d : root.entryInfoList(QDir::Dirs | QDir::NoDotAndDotDot | QDir::Hidden)) {
+        const QString dir = root.filePath(d.fileName());
+        bool drop = QFileInfo::exists(forgetMark(dir));
+
+        if (!drop) {
+            // A project that was renamed, moved or deleted by hand leaves its profile behind.
+            QFile note(projectNote(dir));
+            const QString owner = note.open(QIODevice::ReadOnly) ? QString::fromUtf8(note.readAll()) : QString();
+            drop = (owner.isEmpty() || !QFileInfo(owner).isDir()) && d.lastModified() < dayAgo;
+        }
+
+        if (drop && QDir(dir).removeRecursively() && !QFileInfo::exists(dir)) {
+            QFile::remove(projectNote(dir));
+            QFile::remove(forgetMark(dir));
+        }
+    }
+
+    // Notes left by a folder that is already gone.
+    for (const QFileInfo &f : root.entryInfoList(QStringList() << "*.forget" << "*.project", QDir::Files | QDir::Hidden)) {
+        if (!QFileInfo::exists(root.filePath(f.completeBaseName()))) {
+            QFile::remove(f.absoluteFilePath());
+        }
+    }
+}
+
+LoginCookieJar::LoginCookieJar(QWebEngineProfile *profile, const QString &file) : QObject(profile), file(file)
+{
+    QFile saved(file);
+
+    if (!file.isEmpty() && saved.open(QIODevice::ReadOnly)) {
+        const QDateTime now = QDateTime::currentDateTimeUtc();
+
+        for (const QNetworkCookie &c : QNetworkCookie::parseCookies(saved.readAll())) {
+            if (!c.isSessionCookie() && c.expirationDate() > now) {
+                cookies.insert(cookieKey(c), c);
+            }
+        }
+    }
+
+    QWebEngineCookieStore *store = profile->cookieStore();
+    connect(store, &QWebEngineCookieStore::cookieAdded, this, [this](const QNetworkCookie & c) {
+        cookies.insert(cookieKey(c), c);
+        save();
+    });
+    connect(store, &QWebEngineCookieStore::cookieRemoved, this, [this](const QNetworkCookie & c) {
+        cookies.remove(cookieKey(c));
+        save();
+    });
+    store->loadAllCookies();
+}
+
+void LoginCookieJar::save() const
+{
+    if (file.isEmpty()) {
+        return;
+    }
+
+    // The browser keeps only the lasting cookies across runs, so the copy does too.
+    QByteArray text;
+
+    for (const QNetworkCookie &c : cookies) {
+        if (!c.isSessionCookie()) {
+            text += c.toRawForm(QNetworkCookie::Full) + "\n";
+        }
+    }
+
+    QSaveFile f(file);
+
+    if (f.open(QIODevice::WriteOnly)) {
+        f.setPermissions(QFileDevice::ReadOwner | QFileDevice::WriteOwner);
+        f.write(text);
+        f.commit();
+    }
+}
 
 BrowserLoginWindow::BrowserLoginWindow(const QUrl &start, const QString &title, const QString &doneText,
                                        const QString &tlsMessage, const QString &crashMessage, const QString &helpText,
                                        const QUrl &helpPage, const QString &goText, const QString &clearText,
                                        const QString &projectDir, QWidget *parent)
-    : QDialog(parent), profile(nullptr), ownsProfile(false), page(nullptr), jar(nullptr)
+    : QDialog(parent), project(projectDir), profile(nullptr), ownsProfile(false), page(nullptr), jar(nullptr)
 {
     setWindowTitle(title);
     resize(900, 700);
 
+    // The app always gives both. A window without them, as in tests, browses off the record.
     if (parent != nullptr && !projectDir.isEmpty()) {
         profile = projectProfile(projectDir, parent);
     }
@@ -104,8 +264,8 @@ BrowserLoginWindow::BrowserLoginWindow(const QUrl &start, const QString &title, 
     view->setPage(page);
 
     address = new QLineEdit(start.toString(), this);
-    QPushButton *goButton = new QPushButton(goText, this);
-    QPushButton *clearButton = new QPushButton(clearText, this);
+    goButton = new QPushButton(goText, this);
+    clearButton = new QPushButton(clearText, this);
     status = new QLabel(this);
     status->setWordWrap(true);
     QPushButton *helpButton = new QPushButton(helpText, this);
@@ -138,13 +298,22 @@ BrowserLoginWindow::BrowserLoginWindow(const QUrl &start, const QString &title, 
     connect(address, &QLineEdit::returnPressed, this, &BrowserLoginWindow::openAddress);
     connect(goButton, &QPushButton::clicked, this, &BrowserLoginWindow::openAddress);
     connect(clearButton, &QPushButton::clicked, this, [this]() {
-        profile->cookieStore()->deleteAllCookies();
-        view->reload();
+        emit cleared(project);
+
+        if (ownsProfile) {
+            dropBrowser();
+        } else {
+            // Cookies alone are not enough, because a site may keep its login in local storage or IndexedDB.
+            forgetLoginProfile(parentWidget(), project);
+        }
     });
 
     connect(doneButton, &QPushButton::clicked, this, [this]() {
         // Cookies arrive from the browser process on their own, so give the last ones a moment.
+        // As in WinHTTrack, nothing may change the profile meanwhile.
         doneButton->setEnabled(false);
+        goButton->setEnabled(false);
+        clearButton->setEnabled(false);
         QTimer::singleShot(300, this, &QDialog::accept);
     });
     connect(view, &QWebEngineView::urlChanged, this, [this](const QUrl & url) {
@@ -164,11 +333,10 @@ BrowserLoginWindow::BrowserLoginWindow(const QUrl &start, const QString &title, 
         }
     });
 
-    // The jar has no meta-object, so it is found by its name.
-    jar = static_cast<LoginCookieJar *>(profile->findChild<QObject *>(LoginCookieJar::name, Qt::FindDirectChildrenOnly));
+    jar = profile->findChild<LoginCookieJar *>(QString(), Qt::FindDirectChildrenOnly);
 
     if (jar == nullptr) {
-        jar = new LoginCookieJar(profile);
+        jar = new LoginCookieJar(profile, ownsProfile ? QString() : profile->persistentStoragePath() + "/httraqt-cookies.txt");
     }
 
     view->load(start);
@@ -185,11 +353,30 @@ BrowserLoginWindow::~BrowserLoginWindow()
     }
 }
 
+void BrowserLoginWindow::dropBrowser()
+{
+    delete view;
+    view = nullptr;
+    delete page;
+    page = nullptr;
+
+    if (ownsProfile) {
+        delete profile;
+    }
+
+    profile = nullptr;
+    jar = nullptr;
+    goButton->setEnabled(false);
+    clearButton->setEnabled(false);
+    doneButton->setEnabled(false);
+    reject();
+}
+
 void BrowserLoginWindow::openAddress()
 {
     QString typed = address->text().trimmed();
 
-    if (typed.isEmpty()) {
+    if (typed.isEmpty() || view == nullptr) {
         return;
     }
 
@@ -206,7 +393,7 @@ QList<QUrl> BrowserLoginWindow::hostUrls() const
     // A redirect may pass through a host without a page change, but the host still sets cookies.
     QList<QUrl> urls = visited;
 
-    for (const QNetworkCookie &c : jar->cookies) {
+    for (const QNetworkCookie &c : cookies()) {
         QUrl u;
         u.setScheme("https");
         u.setHost(c.domain().startsWith('.') ? c.domain().mid(1) : c.domain());
@@ -218,17 +405,17 @@ QList<QUrl> BrowserLoginWindow::hostUrls() const
 
 QList<QNetworkCookie> BrowserLoginWindow::cookies() const
 {
-    return jar->cookies.values();
+    return jar == nullptr ? QList<QNetworkCookie>() : jar->cookies.values();
 }
 
 QUrl BrowserLoginWindow::landedUrl() const
 {
-    return view->url();
+    return view == nullptr ? QUrl() : view->url();
 }
 
 QString BrowserLoginWindow::userAgent() const
 {
-    return profile->httpUserAgent();
+    return profile == nullptr ? QString() : profile->httpUserAgent();
 }
 
 
