@@ -79,6 +79,7 @@ int main()
     expectText(addRules("+*.gif +*.gifx\n-*.zip", {"-*.gif", "-*.png"}), "+*.gifx\n-*.zip\n-*.gif -*.png",
                "new rules go last, replacing the same rule with the other sign");
     expectText(addRules("+*", {"-*.gif"}), "+*\n-*.gif", "a new rule follows a broad one, so it wins");
+    expectText(addRules("+*.png\n-*.gif\n-*.zip", {"-*.gif", "-*.png"}), "-*.zip\n-*.gif -*.png", "an old copy under either sign moves to the end");
 
     // WinHTTrack's rules-split.cpp table, one keyword per criterion of the combo box
     const struct {
