@@ -1084,7 +1084,7 @@ void HTTraQt::createActions()
     //     connect(winStatusAct, SIGNAL(triggered()), this, SLOT(windowStatusBar()));
 
     //     checkAct->setShortcut ( tr ( "Ctrl+U" ) );
-    checkAct->setStatusTip(translate(_TOPROJECTPAGE));
+    checkAct->setStatusTip(translate(_CHECK_UPDATES));
     connect(checkAct, SIGNAL(triggered()), this, SLOT(checkUpdates()));
 
     contentAct->setStatusTip(translate(_CONTENTS));
@@ -2281,7 +2281,7 @@ void HTTraQt::translateActions()
 
     menuHelp->setTitle(translate(_HELP));
     //     menuHelp->setStyleSheet(sSheet);
-    translateActions(checkAct, _TOPROJECTPAGE);
+    translateActions(checkAct, _CHECK_UPDATES);
     translateActions(stepByStepAct, _STEPBYSTEP);
     translateActions(contentAct, _CONTENTS);
     translateActions(aboutAct, _ABOUTPROG);
