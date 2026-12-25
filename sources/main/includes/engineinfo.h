@@ -18,4 +18,7 @@ QUrl updateUrl(const QString &language);
 /// Returns the engine's default options. It is shared and never freed.
 const httrackp *engineDefaults();
 
+/// Starts the network the engine needs, which is Winsock on Windows, once per process. Returns false when it cannot start.
+bool startEngineNetwork();
+
 #endif

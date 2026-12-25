@@ -504,6 +504,7 @@ QString cTranslator::engText[] = {
     "someweb\nWill find any links with matching sub-string such as www.someweb.com/.., www.test.abc/fromsomeweb/index.html, www.test.abc/test/someweb.html etc.",
     "www.test.com/test/someweb.html\nWill only find the 'www.test.com/test/someweb.html' file. Note that you have to type the complete path (URL + site path)",
     "All links will match",
+    "Windows networking (Winsock) could not be started, so the mirror cannot run.",
     "The site's name could not be found. Check the address and your network.",
     "Could not connect to the server. Check the address and your network.",
     "Could not connect to the proxy. Check your proxy settings.",

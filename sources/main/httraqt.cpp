@@ -1895,6 +1895,11 @@ void HTTraQt::activatePage(int pageNum)
                 return;
             }
 
+            if (!startEngineNetwork()) {
+                MessageBox::exec(this, translate(_ERR), translate(_WINSOCK_FAILED), QMessageBox::Critical);
+                return;
+            }
+
             // The one save before a launch: nothing is copied into the project, and no engine runs, without it.
             if (!writeSettings(false)) {
                 return;
