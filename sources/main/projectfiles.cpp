@@ -220,7 +220,14 @@ std::optional<ProjectRef> projectOfProfile(const QString &path)
         return std::nullopt;
     }
 
-    return projectFromPath(cache.absolutePath());
+    const QFileInfo dir(cache.absolutePath());
+    const QString name = dir.fileName();
+
+    if (name.isEmpty() || name == "." || name == ".." || QDir(dir.absoluteFilePath()).isRoot()) {
+        return std::nullopt;
+    }
+
+    return ProjectRef{dir.absolutePath(), name};
 }
 
 std::optional<ProjectRef> droppedProject(const QList<QUrl> &urls)

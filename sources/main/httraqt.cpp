@@ -1227,10 +1227,8 @@ bool HTTraQt::openProjectPath(const QString &path)
         return QProcess::startDetached(QCoreApplication::applicationFilePath(), QStringList(path));
     }
 
-    currentWorkDir = project->baseDir;
-    currentProject = project->name;
+    (static_cast<NewProjTab*>(widgets[1]))->showProject(*project);
     activatePage(1);
-    (static_cast<NewProjTab*>(widgets[1]))->showProject(project->name);
     activatePage(2);
     return true;
 }
@@ -1414,13 +1412,7 @@ void HTTraQt::loadOptionsFromFile()
     const std::optional<ProjectRef> project = projectOfProfile(fileName);
 
     if (project && currentTab < 2) {
-        currentWorkDir = project->baseDir;
-        currentProject = project->name;
-
-        if (currentTab == 1) {
-            activatePage(1);
-            (static_cast<NewProjTab*>(widgets[1]))->showProject(project->name);
-        }
+        (static_cast<NewProjTab*>(widgets[1]))->showProject(*project);
     }
 
     QSettings s(fileName, WIniFormat);
@@ -1449,7 +1441,6 @@ void HTTraQt::saveOptionsAs()
 {
     QFileDialog dialog(this, translate(_SAVEFILE), currentWorkDir, "HTTrack settings (*.opt);;All files (*)");
     dialog.setAcceptMode(QFileDialog::AcceptSave);
-    dialog.setDefaultSuffix("opt");
     dialog.selectFile(currentProject.isEmpty() ? QString("settings.opt") : currentProject + ".opt");
 
     if (dialog.exec() != QDialog::Accepted || dialog.selectedFiles().isEmpty()) {

@@ -1,8 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Xavier Roche
 
-// "Load options..." and "Save options as..." use WinHTTrack's .opt files,
-// and loading a project's hts-cache/winprofile.ini selects that project.
+// Load and save options as .opt files, and a project's own profile selects that project, as in WinHTTrack.
 
 #include <cstdio>
 #include <cstdlib>
@@ -63,21 +62,29 @@ static void typeName(QFileDialog *d, const QString &path)
 static void load(HTTraQt *app, const QString &path)
 {
     runDialog(app, "loadOptionsFromFile", [path](QFileDialog *d) {
-        const QString filter = d->nameFilters().value(0);
-        expect(filter.contains("*.opt") && filter.contains("winprofile.ini"), "the load filter shows .opt files and profiles");
         typeName(d, path);
     });
 }
 
+static QString suggestedName(QFileDialog *d)
+{
+    QLineEdit *name = d->findChild<QLineEdit *>("fileNameEdit");
+    return name ? name->text() : QString();
+}
+
 int main(int argc, char **argv)
 {
+    std::setvbuf(stdout, nullptr, _IONBF, 0); // FAIL lines survive a timeout
     QCoreApplication::setAttribute(Qt::AA_DontUseNativeDialogs); // a portal dialog is not a widget to answer
     QApplication qapp(argc, argv);
     const QString base = QCoreApplication::applicationDirPath() + "/optfiles-base";
     const QString elsewhere = base + "/elsewhere";
+    const QString notProject = base + "/not-a-project";
     const QString profile = base + "/proj/hts-cache/winprofile.ini";
+    const QString freshOpt = base + "/fresh/hts-cache/settings.opt";
     QDir(base).removeRecursively();
-    expect(QDir().mkpath(base + "/x") && QDir().mkpath(base + "/proj/hts-cache") && QDir().mkpath(elsewhere), "folders");
+    expect(QDir().mkpath(notProject) && QDir().mkpath(base + "/proj/hts-cache") && QDir().mkpath(base + "/fresh/hts-cache")
+           && QDir().mkpath(elsewhere), "folders");
 
     HTTraQt *app = new HTTraQt(0, Qt::Window);
     QTimer poll;
@@ -97,45 +104,63 @@ int main(int argc, char **argv)
     expect(app->currentTab == 0, "the first page");
 
     app->SetProfile("Depth", 3);
-    runDialog(app, "saveOptionsAs", [base](QFileDialog *d) {
-        expect(d->defaultSuffix() == "opt", "saving adds .opt");
+    runDialog(app, "saveOptionsAs", [](QFileDialog *d) {
         expect(d->nameFilters().value(0).contains("*.opt"), "the save filter shows .opt files");
-        typeName(d, base + "/x/saved");
+        expect(suggestedName(d) == "settings.opt", "with no project, saving suggests settings.opt");
+        d->reject();
     });
-    if (!QFile::exists(base + "/x/saved.opt")) {
+    app->currentProject = "site";
+    runDialog(app, "saveOptionsAs", [notProject](QFileDialog *d) {
+        expect(suggestedName(d) == "site.opt", "saving suggests the project name");
+        typeName(d, notProject + "/saved.opt");
+    });
+    app->currentProject.clear();
+
+    if (!QFile::exists(notProject + "/saved.opt")) {
         std::printf("FAIL: the options are saved as saved.opt\n");
-        std::fflush(stdout);
         std::_Exit(1); // the loads below would wait on a "file not found" box
     }
 
-    expect(QFile::copy(base + "/x/saved.opt", profile), "a project profile");
+    expect(QFile::copy(notProject + "/saved.opt", profile) && QFile::copy(notProject + "/saved.opt", freshOpt), "project files");
 
     app->SetProfile("Depth", 9);
-    load(app, base + "/x/saved.opt");
+    runDialog(app, "loadOptionsFromFile", [notProject](QFileDialog *d) {
+        const QString filter = d->nameFilters().value(0);
+        expect(filter.contains("*.opt") && filter.contains("winprofile.ini"), "the load filter shows .opt files and profiles");
+        typeName(d, notProject + "/saved.opt");
+    });
     expect(depth(app) == 3, "a .opt file loads");
     expect(app->currentProject.isEmpty() && app->currentWorkDir == elsewhere, "a .opt file outside hts-cache selects no project");
 
     app->SetProfile("Depth", 9);
     load(app, profile);
-    expect(depth(app) == 3, "a project profile loads");
+    expect(depth(app) == 3, "a project profile loads on the first page");
     expect(app->currentProject == "proj" && app->currentWorkDir == base, "a project profile selects its project");
+
+    // A project with no winprofile.ini is not listed, so the first page must select it before Next.
+    NewProjTab *page = static_cast<NewProjTab *>(app->widgets[1]);
+    load(app, freshOpt);
+    expect(app->currentProject == "fresh", "an options file in hts-cache selects its project");
+    app->activatePage(1);
+    expect(page->comboProjName->currentText() == "fresh", "Next shows that project");
 
     app->currentWorkDir = elsewhere;
     app->currentProject.clear();
     app->activatePage(1);
+    app->SetProfile("Depth", 9);
     load(app, profile);
-    NewProjTab *page = static_cast<NewProjTab *>(app->widgets[1]);
+    expect(depth(app) == 3, "a project profile loads on the project page");
     expect(page->editBasePath->text() == base && page->comboProjName->currentText() == "proj", "the project page shows it");
 
     app->currentTab = 2;
+    app->currentWorkDir = elsewhere;
     app->currentProject = "other";
     load(app, profile);
-    expect(app->currentProject == "other" && app->currentWorkDir == base, "a chosen project stays");
+    expect(app->currentProject == "other" && app->currentWorkDir == elsewhere, "a chosen project stays");
 
     if (failures == 0) {
         std::printf("optfiles: all checks passed\n");
     }
 
-    std::fflush(stdout);
     std::_Exit(failures != 0); // the main window is not torn down
 }
