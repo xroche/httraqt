@@ -5,6 +5,7 @@
 #include <QComboBox>
 #include <QLineEdit>
 #include <QLocale>
+#include <QValidator>
 
 #include <htsglobal.h>
 #include <htsopt.h>
@@ -13,10 +14,49 @@
 #include "ui_OptionsFlow.h"
 #include "ui_OptionsLimits.h"
 
-// The shortest text that reads back as the same double, so the saved bytes do not change.
+// The shortest text that reads back as the same double, with no exponent, so the saved bytes do not change.
 static QString limitText(double mb)
 {
-    return mb == -1.0 ? QString() : QString::number(mb, 'g', QLocale::FloatingPointShortest);
+    return mb == -1.0 ? QString() : QString::number(mb, 'f', QLocale::FloatingPointShortest);
+}
+
+static bool isDecimalSign(QChar c)
+{
+    return c == '.' || QLocale().decimalPoint() == c;
+}
+
+bool limitTextAllowed(const QString &text)
+{
+    int signs = 0;
+
+    for (QChar c : text) {
+        if (isDecimalSign(c)) {
+            signs++;
+        } else if (c < '0' || c > '9') {
+            return false;
+        }
+    }
+
+    return signs <= 1;
+}
+
+namespace
+{
+class LimitValidator : public QValidator
+{
+public:
+    explicit LimitValidator(QObject *parent) : QValidator(parent) {}
+
+    State validate(QString &input, int &) const override
+    {
+        return limitTextAllowed(input) ? Acceptable : Invalid;
+    }
+};
+}
+
+void setLimitValidator(QLineEdit &edit)
+{
+    edit.setValidator(new LimitValidator(&edit));
 }
 
 void setLimit(QComboBox &box, double mb)
@@ -35,12 +75,20 @@ void setLimit(QLineEdit &edit, double mb)
 
 double readLimit(const QString &text)
 {
-    bool ok;
-    double mb = QLocale::c().toDouble(text, &ok);
-
-    if (!ok) {
-        mb = QLocale().toDouble(text, &ok);
+    if (!limitTextAllowed(text)) {
+        return -1.0;
     }
+
+    QString c = text;
+
+    for (QChar &ch : c) {
+        if (isDecimalSign(ch)) {
+            ch = '.';
+        }
+    }
+
+    bool ok;
+    const double mb = QLocale::c().toDouble(c, &ok);
 
     return ok ? mb : -1.0;
 }

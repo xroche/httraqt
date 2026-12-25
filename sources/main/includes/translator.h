@@ -517,6 +517,8 @@ enum TR_CONSTS {
     _REASON_WRITE,
     _REASON_CACHE_WRITE,
     _MIRROR_FINISHED,
+    _LINKS_FAILED,
+    _LINKS_FAILED_MORE,
     _ENG_TEXT_END // the empty end marker
 };
 
