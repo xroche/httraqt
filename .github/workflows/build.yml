@@ -487,10 +487,13 @@ jobs:
             Language         = "English (United States)"
           }
           foreach ($k in $want.Keys) {
-            if ($vi.$k -ne $want[$k]) { throw "$k is '$($vi.$k)', expected '$($want[$k])'" }
+            if ($vi.$k -cne $want[$k]) { throw "$k is '$($vi.$k)', expected '$($want[$k])'" }
           }
-          if ($vi.LegalCopyright -notmatch '^Copyright \(C\) 2012-\d{4} Eduard Kalinowski, Xavier Roche and other contributors$') { throw "LegalCopyright is '$($vi.LegalCopyright)'" }
-          if ($vi.LegalTrademarks -notmatch 'GNU General Public License version 3') { throw "LegalTrademarks is '$($vi.LegalTrademarks)'" }
+          $file = "$($vi.FileMajorPart).$($vi.FileMinorPart).$($vi.FileBuildPart).$($vi.FilePrivatePart)"
+          $product = "$($vi.ProductMajorPart).$($vi.ProductMinorPart).$($vi.ProductBuildPart).$($vi.ProductPrivatePart)"
+          if ($file -cne $want.FileVersion -or $product -cne $want.FileVersion) { throw "the numeric versions are $file and $product" }
+          if ($vi.LegalCopyright -cnotmatch '^Copyright \(C\) 2012-\d{4} Eduard Kalinowski, Xavier Roche and other contributors$') { throw "LegalCopyright is '$($vi.LegalCopyright)'" }
+          if ($vi.LegalTrademarks -cnotmatch 'GNU General Public License version 3') { throw "LegalTrademarks is '$($vi.LegalTrademarks)'" }
 
       - name: Start the GUI offscreen
         shell: pwsh
