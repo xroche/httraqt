@@ -498,7 +498,7 @@ TARGET_COMPILE_DEFINITIONS(uitranslate_test PRIVATE UI_SOURCES="${CMAKE_CURRENT_
 ADD_TEST(NAME uitranslate_de COMMAND uitranslate_test Deutsch)
 SET(home ${CMAKE_CURRENT_BINARY_DIR}/uitranslate_de-home)
 SET_TESTS_PROPERTIES(uitranslate_de PROPERTIES TIMEOUT 120 ENVIRONMENT
-    "QT_QPA_PLATFORM=offscreen;HOME=${home};XDG_CONFIG_HOME=${home}/.config;CFFIXED_USER_HOME=${home}")
+    "QT_QPA_PLATFORM=offscreen;LC_ALL=C.UTF-8;LANGUAGE=;HOME=${home};XDG_CONFIG_HOME=${home}/.config;CFFIXED_USER_HOME=${home}")
 HTTRAQT_FRESH_HOME(uitranslate_de ${home})
 FOREACH(m escape tray)
     ADD_TEST(NAME closewindow_${m} COMMAND closewindow_test ${m})
