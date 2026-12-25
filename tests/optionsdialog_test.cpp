@@ -419,6 +419,30 @@ static void winprofileFirst(HTTraQt *app)
     app->currentProject = "";
 }
 
+// Does a loaded proxy login start with its password masked, as in WinHTTrack?
+static void proxyPasswordHidden(HTTraQt *app)
+{
+    app->initOptions();
+    cOptions::prOptions["Proxy"] = "u:pw@proxy.lan";
+    {
+        OptionsDialog d(app);
+        expect(d.findChild<QCheckBox *>("labelHide")->isChecked(), "a loaded login ticks Hide password");
+        expect(d.findChild<QLineEdit *>("editPass")->echoMode() == QLineEdit::Password, "a loaded password is masked");
+    }
+    cOptions::prOptions["Proxy"] = ":pw@proxy.lan";
+    {
+        OptionsDialog d(app);
+        expect(d.findChild<QLineEdit *>("editPass")->echoMode() == QLineEdit::Password, "a password with no login is masked");
+    }
+    cOptions::prOptions["Proxy"] = "proxy.lan";
+    {
+        OptionsDialog d(app);
+        expect(!d.findChild<QCheckBox *>("labelHide")->isChecked(), "no login, Hide password unticked");
+        expect(d.findChild<QLineEdit *>("editPass")->echoMode() == QLineEdit::Normal, "no login, the password field is clear");
+    }
+    cOptions::prOptions["Proxy"] = "";
+}
+
 // Does the Proxy page offer the system proxy, and fill nothing until it is picked?
 static void systemProxyOffer(HTTraQt *app)
 {
@@ -452,6 +476,7 @@ static void systemProxyOffer(HTTraQt *app)
     }
 
     expect(type->currentIndex() == 0, "picking it sets the type to HTTP");
+    expect(d.findChild<QLineEdit *>("editPass")->echoMode() == QLineEdit::Password, "picking a proxy login masks its password");
 
     expect(host->text() == "proxy.lan" && port->text() == "3128", "picking it fills host and port", host->text() + " " + port->text());
     expect(d.findChild<QLineEdit *>("editLogin")->text() == "u" && d.findChild<QLineEdit *>("editPass")->text() == "p@x", "and the decoded login");
@@ -891,6 +916,7 @@ int main(int argc, char *argv[])
     hts_free_opt(app->global_opt);
     mirrorEndsUnderWarning(app);
 
+    proxyPasswordHidden(app);
     systemProxyOffer(app);
     limitAndPortFields(app);
     connectionsField(app);
