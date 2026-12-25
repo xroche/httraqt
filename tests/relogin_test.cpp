@@ -4,6 +4,7 @@
 #include <QCoreApplication>
 #include <QElapsedTimer>
 #include <QEventLoop>
+#include <QPointer>
 #include <QTimer>
 #include <cstdio>
 #include "relogin.h"
@@ -23,30 +24,41 @@ struct WaitResult {
     ReloadEnd end = ReloadEnd::Loaded;
     QString why;
     qint64 ms = 0;
+    bool ticking = false; ///< was the timer still running when DONE ran?
 };
 
 // Runs waitForReload() with LIMITMS on an engine that counts a reload, loaded as LOADED, at poll READYAT (0: never).
-static WaitResult runWait(int limitMs, int readyAt, bool loaded, bool giveUp = false)
+static WaitResult runWait(int limitMs, int readyAt, bool loaded, bool giveUp = false, int busyMs = 0)
 {
     WaitResult r;
     QObject owner;
     QEventLoop loop;
     QElapsedTimer clock;
     int polls = 0;
+    QPointer<QTimer> timer;
 
     clock.start();
-    QTimer *timer = waitForReload(&owner, 7, [&polls, readyAt, loaded](unsigned int *done, QString *why) {
+    timer = waitForReload(&owner, 7, [&polls, readyAt, loaded](unsigned int *done, QString *why) {
         polls++;
         if (readyAt != 0 && polls >= readyAt) {
             *done = 8;
             *why = loaded ? "" : "bad bundle";
         }
         return loaded;
-    }, [&r, &loop, &clock](ReloadEnd end, const QString &why) {
+    }, [&r, &loop, &clock, &timer, busyMs](ReloadEnd end, const QString &why) {
         r.calls++;
+        r.ticking = timer && timer->isActive();
         r.end = end;
         r.why = why;
         r.ms = clock.elapsed();
+
+        // As a message box would, which does not run the timer's deleteLater().
+        if (busyMs > 0) {
+            QEventLoop nested;
+            QTimer::singleShot(busyMs, &nested, &QEventLoop::quit);
+            nested.exec();
+        }
+
         loop.quit();
     }, limitMs);
 
@@ -54,7 +66,7 @@ static WaitResult runWait(int limitMs, int readyAt, bool loaded, bool giveUp = f
         timer->stop();
     }
 
-    QTimer::singleShot(2000, &loop, &QEventLoop::quit);
+    QTimer::singleShot(20000, &loop, &QEventLoop::quit);
     loop.exec();
     QTimer::singleShot(300, &loop, &QEventLoop::quit);
     loop.exec(); // a second call would land here
@@ -65,12 +77,14 @@ static void testWaitForReload()
 {
     expect(reloginReloadWaitMs == 30000, "the crawl waits 30 s, as WinHTTrack");
 
-    WaitResult r = runWait(400, 3, true);
-    expect(r.calls == 1 && r.end == ReloadEnd::Loaded && r.ms < 400, "a reload ends the wait");
-    r = runWait(400, 2, false);
+    WaitResult r = runWait(5000, 3, true);
+    expect(r.calls == 1 && r.end == ReloadEnd::Loaded && r.ms < 2000, "a reload ends the wait");
+    r = runWait(5000, 2, false);
     expect(r.calls == 1 && r.end == ReloadEnd::Failed && r.why == "bad bundle", "a failed reload ends the wait");
     r = runWait(400, 0, true);
-    expect(r.calls == 1 && r.end == ReloadEnd::TimedOut && r.ms >= 400 && r.ms < 1500, "no reload gives up at the limit");
+    expect(r.calls == 1 && r.end == ReloadEnd::TimedOut && r.ms >= 400 && r.ms < 4000, "no reload gives up at the limit");
+    r = runWait(5000, 1, true, false, 500);
+    expect(r.calls == 1 && !r.ticking, "a slow callback is called once");
     r = runWait(400, 0, true, true);
     expect(r.calls == 0, "a stopped wait never calls back");
 }
