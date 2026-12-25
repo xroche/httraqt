@@ -43,6 +43,7 @@ class optionsRulez : public QWidget, private Ui::rulezForm
         void initTextPoints();
         void detectTypeInc(const QString &st, int i);
         void onChangeLinks(bool incl);
+        QString ruleExample(int type) const;
         //     public slots:
         /*$PUBLIC_SLOTS$*/
 
@@ -55,13 +56,15 @@ class optionsRulez : public QWidget, private Ui::rulezForm
         void onInc();
         void onIncludedLinks();
         void onExcludedLinks();
+        void onRuleType(int type);
         /*$PROTECTED_SLOTS$*/
 
     private:
         QVector<trWidgets>* opts;
 
-        QString ext[4];
-        QCheckBox* chk[4];
+        static const int PRESETS = 3;
+        QString ext[PRESETS];
+        QCheckBox* chk[PRESETS];
 };
 
 #endif

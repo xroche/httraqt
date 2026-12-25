@@ -84,7 +84,6 @@ static const QSet<QString> labelSuffices = {
     "OptionsTab::label1286",
     "buttonPanel::stopButton",
     "optionsBrowser::editFromEmail",
-    "optionsBrowser::label1053",
     "optionsExperts::label1029",
     "optionsFlow::checkNoCompression",
     "optionsFlow::comboIPVersion",

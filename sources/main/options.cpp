@@ -194,17 +194,26 @@ void cOptions::GetProfile(const QString &variName, QString &val)
 }
 
 
+// The engine drops a User-Agent or footer holding a control character.
+static QString oneLine(QString s)
+{
+    for (QChar &c : s) {
+        if (c.unicode() < 0x20) {
+            c = QLatin1Char(' ');
+        }
+    }
+
+    return s;
+}
+
+
 QString cOptions::userAgent()
 {
     QString st, os;
     GetProfile("BrowserID", st);
     GetProfile("osID", os);
     st.replace("%s", os);
-    // A line break would add a header to every request.
-    st.replace(QLatin1Char('\t'), QLatin1Char(' '));
-    st.replace(QLatin1Char('\r'), QLatin1Char(' '));
-    st.replace(QLatin1Char('\n'), QLatin1Char(' '));
-    return st;
+    return oneLine(st);
 }
 
 
@@ -242,6 +251,8 @@ QList<QPair<QString, QString> > cOptions::profileEntries(bool gl)
 
         if (key == "UserID") {
             v = userAgent();
+        } else if (key == "Footer") {
+            v = oneLine((*iopt).toString());
         } else if (key == "Proxy" || key == "AcceptLanguage") {
             v = (*iopt).toString().trimmed();
         } else if ((*iopt).typeId() == QMetaType::QString) {

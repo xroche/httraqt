@@ -35,17 +35,18 @@ optionsRulez::optionsRulez(QWidget* parent, Qt::WindowFlags fl)
     QStringList sl = t.split("\n");
     rulezForm::comboBox2008->addItems(sl);
 
-    ext[0] = "+*.odt +*.tex +*.pdf +*.doc +*.docx +*.rtf +*.txt +*.ps";
-    ext[1] = "+*.gif +*.jpg +*.png +*.jpeg +*.ico +*.tif +*.bmp";
-    ext[2] = "+*.zip +*.tar +*.tgz +*.gz +*.rar +*.z +*.exe +*.7z";
-    ext[3] = "+*.mov +*.mpg +*.mpeg +*.avi +*.asf +*.mp3 +*.mp2 +*.rm +*.wav +*.vob +*.mkv +*.qt +*.swf +*.vid +*.ac3 +*.wma +*.wmv";
+    connect(rulezForm::comboBox2008, SIGNAL(currentIndexChanged(int)), this, SLOT(onRuleType(int)));
+    onRuleType(rulezForm::comboBox2008->currentIndex());
 
-    chk[0] = rulezForm::label1023_2;
-    chk[1] = rulezForm::label1021_3;
-    chk[2] = rulezForm::label1022_2;
-    chk[3] = rulezForm::label1023;
+    ext[0] = rulePresetImages;
+    ext[1] = rulePresetArchives;
+    ext[2] = rulePresetMovies;
 
-    for (int i = 0; i < 4; i++) {
+    chk[0] = rulezForm::label1021_3;
+    chk[1] = rulezForm::label1022_2;
+    chk[2] = rulezForm::label1023;
+
+    for (int i = 0; i < PRESETS; i++) {
         connect(chk[i], SIGNAL(clicked()), this, SLOT(onInc()));
     }
 
@@ -54,7 +55,7 @@ optionsRulez::optionsRulez(QWidget* parent, Qt::WindowFlags fl)
     rulezForm::lineEdit356->setToolTip(this->parent->translate(_FILTER_KEYWORDS_TIP));
     rulezForm::label1094->setToolTip(this->parent->translate(_ADD_INCLUDE_TIP));
     rulezForm::label1093->setToolTip(this->parent->translate(_ADD_EXCLUDE_TIP));
-    for (QCheckBox *box : {rulezForm::label1021_3, rulezForm::label1022_2, rulezForm::label1023, rulezForm::label1023_2}) {
+    for (QCheckBox *box : {rulezForm::label1021_3, rulezForm::label1022_2, rulezForm::label1023}) {
         box->setToolTip(this->parent->translate(_SCAN_TYPE_TIP));
     }
 
@@ -95,9 +96,6 @@ void optionsRulez::initTextPoints()
         rulezForm::groupAddScan, _ADD_SCAN_RULE, "", GROUPBOX,  0
     };
     *opts << trWidgets {
-        rulezForm::label1023_2, _DOCUMENTS, "", CHECKBOX,  0
-    };
-    *opts << trWidgets {
         rulezForm::label1022_2, _ARCHIVES, "", CHECKBOX,  0
     };
     *opts << trWidgets {
@@ -114,7 +112,7 @@ void optionsRulez::setScanRulezToGUI()
     const QString st = rulezForm::scanList->toPlainText();
 
     // set the widgets
-    for (int i = 0; i < 4; i++) {
+    for (int i = 0; i < PRESETS; i++) {
         detectTypeInc(st, i);
     }
 }
@@ -130,13 +128,13 @@ void optionsRulez::onInc()
 {
     int pos = 0;
 
-    for (; pos < 4; pos++) {
+    for (; pos < PRESETS; pos++) {
         if (sender() == chk[pos]) {
             break;
         }
     }
 
-    if (pos == 4) { // ext[] and chk[] have 4 entries
+    if (pos == PRESETS) {
         return;
     }
 
@@ -151,17 +149,37 @@ void optionsRulez::onChangeLinks(bool incl)
     QStringList rules;
 
     if (le == "" && action != 10) {
+        MessageBox::exec(this, parent->translate(_ERR), parent->translate(_RULE_KEYWORDS), QMessageBox::Information);
         return;
     }
 
     if (!rulesForKeywords(action, incl, le, rules)) {
-        MessageBox::exec(this, parent->translate(_ERR), parent->translate(_RULE_KEYWORDS), QMessageBox::Information);
+        MessageBox::exec(this, parent->translate(_ERR), parent->translate(_RULE_KEYWORDS) + "\n\n" + ruleExample(action),
+                         QMessageBox::Information);
         return;
     }
 
     rulezForm::scanList->setPlainText(addRules(rulezForm::scanList->toPlainText(), rules));
 
     rulezForm::lineEdit356->setText("");
+}
+
+
+QString optionsRulez::ruleExample(int type) const
+{
+    if (type < 0 || type > 10) {
+        return "";
+    }
+
+    return parent->translate(_RULE_EXAMPLE) + " " + parent->translate(_RULE_EXAMPLE_0 + type);
+}
+
+
+void optionsRulez::onRuleType(int type)
+{
+    rulezForm::labelExample->setText(ruleExample(type));
+    // "All links" takes no keyword.
+    rulezForm::lineEdit356->setEnabled(type != 10);
 }
 
 

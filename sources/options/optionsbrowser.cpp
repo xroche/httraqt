@@ -18,6 +18,7 @@
  * License along with HTTraQt. If not, see  http://www.gnu.org/licenses    *
  ***************************************************************************/
 
+#include <QValidator>
 #include <QVector>
 
 #include "includes/OptionsDialog.h"
@@ -27,6 +28,21 @@
 #include "includes/AcceptDialog.h"
 #include "../main/includes/acceptrows.h"
 #include "version.h"
+
+
+namespace
+{
+// The engine counts the footer in UTF-8 bytes and drops a longer one.
+class FooterSize : public QValidator
+{
+public:
+    explicit FooterSize(QObject *parent) : QValidator(parent) {}
+    State validate(QString &input, int &) const override
+    {
+        return input.toUtf8().size() < HTS_FOOTER_MAXSIZE ? Acceptable : Invalid;
+    }
+};
+}
 
 
 optionsBrowser::optionsBrowser(QWidget* parent, Qt::WindowFlags fl)
@@ -161,11 +177,11 @@ optionsBrowser::optionsBrowser(QWidget* parent, Qt::WindowFlags fl)
            << HTS_NOPARAM;
 
     browserForm::label1054->addItems(footer);
+    browserForm::label1054->setValidator(new FooterSize(this));
     browserForm::label1054->setToolTip(this->parent->translate(_FOOTER_TIP));
     browserForm::label1053_1->setToolTip(this->parent->translate(_UA_BROWSER_TIP));
     browserForm::label1053_2->setToolTip(this->parent->translate(_UA_OS_TIP));
-    browserForm::groupBox->setToolTip(this->parent->translate(_UA_CUSTOM_TIP));
-    browserForm::lineEdit->setToolTip(this->parent->translate(_UA_TEXT_TIP));
+    browserForm::label1053->setToolTip(this->parent->translate(_UA_TEXT_TIP));
 
     browserForm::label1053_1->addItems(brws);
     connect(browserForm::label1053_1, SIGNAL(currentIndexChanged ( int )), this, SLOT( brwserChanged(int)));

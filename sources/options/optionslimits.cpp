@@ -19,6 +19,7 @@
  ***************************************************************************/
 
 #include <cfloat>
+#include <QRegularExpressionValidator>
 
 #include "includes/OptionsDialog.h"
 #include "includes/optionslimits.h"
@@ -88,6 +89,28 @@ optionsLimits::optionsLimits(QWidget* parent, Qt::WindowFlags fl)
     limitsForm::labelMaxNHtml->setText("MB");
     limitsForm::labelMaxSize->setText("MB");
     limitsForm::labelMaxTransf->setText("MB/s");
+
+    // Separators stay typable, so "1,5" does not become "15", and unreadableField() refuses what readLimit() cannot read.
+    const QRegularExpression mb("[0-9.,]*");
+    for (QLineEdit *edit : {limitsForm::editMaxHtml, limitsForm::editMaxNHtml, limitsForm::editMaxSize, limitsForm::comboMaxTransf->lineEdit()}) {
+        edit->setValidator(new QRegularExpressionValidator(mb, edit));
+    }
+    limitsForm::editPause->setValidator(new QRegularExpressionValidator(QRegularExpression("[0-9]*"), limitsForm::editPause));
+}
+
+
+QLineEdit *optionsLimits::unreadableField() const
+{
+    for (QLineEdit *edit : {limitsForm::editMaxHtml, limitsForm::editMaxNHtml, limitsForm::editMaxSize, limitsForm::comboMaxTransf->lineEdit()}) {
+        if (!edit->text().isEmpty() && readLimit(edit->text()) == -1.0) {
+            return edit;
+        }
+    }
+
+    bool ok;
+    limitsForm::editPause->text().toInt(&ok); // the pause is saved as an int
+
+    return limitsForm::editPause->text().isEmpty() || ok ? nullptr : limitsForm::editPause;
 }
 
 
@@ -159,7 +182,8 @@ void optionsLimits::editingFinished()
     }
 
     if (from == limitsForm::comboMaxTransf->lineEdit()) { // float, range: space, 0..1000 MB/s
-        double tmp = t.toDouble(&valGood);
+        double tmp = readLimit(t);
+        valGood = tmp != -1.0;
 
         if (valGood == true) {
             if (!(tmp >= 0 && tmp <= 1000)) {

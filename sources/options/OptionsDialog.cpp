@@ -540,8 +540,29 @@ void OptionsDialog::onResetDefOptions()
 
 void OptionsDialog::onSaveDefOptions()
 {
+    if (numberRefused()) {
+        return;
+    }
+
     getFromGUI();
     parent->writeSettings(true);
+}
+
+
+bool OptionsDialog::numberRefused()
+{
+    QLineEdit *bad = pLimits->unreadableField();
+
+    if (bad == nullptr) {
+        return false;
+    }
+
+    tabBar->setCurrentIndex(std::find(pages, pages + OPTION_SITES, pLimits) - pages);
+    bad->setFocus();
+    bad->selectAll();
+    QApplication::beep();
+    MessageBox::exec(this, translate(_ERR), translate(_NUMBER_REFUSED), QMessageBox::Warning);
+    return true;
 }
 
 
@@ -562,6 +583,10 @@ void OptionsDialog::onOk()
             QApplication::beep();
             return;
         }
+    }
+
+    if (numberRefused()) {
+        return;
     }
 
     getFromGUI();

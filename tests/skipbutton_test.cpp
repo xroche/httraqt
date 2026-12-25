@@ -1,0 +1,71 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Copyright (C) 2026 Xavier Roche
+
+// The first row's Skip button cancels the parse only when that row showed it at the last refresh.
+
+#include <cstdio>
+#include <QApplication>
+#include <QPushButton>
+#include <QStandardPaths>
+#include "httraqt.h"
+#include "ProgressTab.h"
+
+namespace
+{
+int failures = 0;
+
+void expect(bool ok, const char *what)
+{
+    if (!ok) {
+        std::printf("FAIL: %s\n", what);
+        failures++;
+    }
+}
+}
+
+int main(int argc, char **argv)
+{
+    QStandardPaths::setTestModeEnabled(true); // a run outside ctest must not touch the real settings
+    QApplication qapp(argc, argv);
+    HTTraQt app(0, Qt::Window);
+    ProgressTab *progress = static_cast<ProgressTab *>(app.widgets[4]);
+    QPushButton *skip = qobject_cast<QPushButton *>(progress->progressSheet->cellWidget(0, 3));
+
+    if (!skip) {
+        std::printf("FAIL: the first row has no Skip button\n");
+        return 1;
+    }
+
+    httrackp *opt = hts_create_opt();
+    app.global_opt = opt;
+    app.termine = 0;
+    app.termine_requested = 0;
+    app.SInfo.refresh = 1;
+
+    opt->state._hts_in_html_parsing = 1;
+    progress->inProcessRefresh();
+    skip->click();
+    expect(opt->state._hts_cancel == 1, "Skip on the scanning row cancels the parse");
+
+    opt->state._hts_cancel = 0;
+    opt->state._hts_in_html_parsing = 0;
+    app.StatsBuffer[0].strStatus = "receive";
+    progress->inProcessRefresh();
+    opt->state._hts_in_html_parsing = 1;
+    skip->click();
+    expect(opt->state._hts_cancel == 0, "Skip on a row that showed a transfer leaves a parse started since");
+
+    opt->state._hts_in_html_parsing = 5;
+    progress->inProcessRefresh();
+    skip->click();
+    expect(opt->state._hts_cancel == 0, "Skip during the start-time wait sets no cancel");
+
+    app.global_opt = NULL;
+    hts_free_opt(opt);
+
+    if (failures == 0) {
+        std::printf("skipbutton: all checks passed\n");
+    }
+
+    return failures != 0;
+}

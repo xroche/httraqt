@@ -9,6 +9,11 @@
 
 #include <httrack-library.h>
 
+/// WinHTTrack's Images, Archives and Movies presets, so a rule set made there ticks the same boxes.
+extern const char rulePresetImages[];
+extern const char rulePresetArchives[];
+extern const char rulePresetMovies[];
+
 /// Splits @p text into words as the engine splits scan rules, on blanks.
 QStringList engineWords(const QString &text);
 
