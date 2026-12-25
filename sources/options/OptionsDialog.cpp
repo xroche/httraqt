@@ -507,7 +507,7 @@ void OptionsDialog::onHelp()
                                                        "opt-browser-id", "opt-log-index-cache"
                                                       };
     const int n = qBound(0, tabBar->currentIndex(), OPTION_SITES - 1);
-    QDesktopServices::openUrl(guideUrl(parent->helpDirs, anchors[n]));
+    parent->openHelp(guideUrl(parent->helpDirs, anchors[n]));
 }
 
 

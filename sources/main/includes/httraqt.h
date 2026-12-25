@@ -39,6 +39,8 @@
 #include <QPointer>
 #include <QtGui>
 #include <QGroupBox>
+#include <QLabel>
+#include <QDesktopServices>
 #include <QtCore/QSharedMemory>
 
 using namespace std;
@@ -208,6 +210,15 @@ class HTTraQt: public QMainWindow, public Ui::MainWindow, public cTranslator, pu
         static QString endLine(int textId);
         /// Returns the value of @p key saved in the profile of the project folder @p dir, or "" if it has none.
         static QString profileValue(const QString &dir, const QString &key);
+        /// Opens a URL in the browser and returns false when none opened. Tests replace it.
+        bool (*urlOpener)(const QUrl &url) = QDesktopServices::openUrl;
+        /// Opens @p url in the browser, or says that no browser opened.
+        void openInBrowser(const QUrl &url);
+        /// Opens help page @p url in the browser, or says that the help was not found.
+        void openHelp(const QUrl &url);
+        /// Makes a click on @p banner open www.httrack.com, as WinHTTrack's banner does.
+        void linkBanner(QLabel *banner);
+        bool eventFilter(QObject *watched, QEvent *event) override;
 
     public slots:
         void pauseTransfer();
@@ -221,7 +232,7 @@ class HTTraQt: public QMainWindow, public Ui::MainWindow, public cTranslator, pu
         void viewErrorLog();
 
     protected:
-        void closeEvent(QCloseEvent *event);
+        void closeEvent(QCloseEvent *event) override;
         //         void changeEvent(QEvent* re);
 
     private slots:
@@ -316,7 +327,7 @@ class HTTraQt: public QMainWindow, public Ui::MainWindow, public cTranslator, pu
         QString change(char* chaine, char c);
         bool checkInstanceRuns();
 
-        void contextMenuEvent(QContextMenuEvent *);
+        void contextMenuEvent(QContextMenuEvent *) override;
 
     public:
         QPixmap *mainpix;

@@ -993,7 +993,9 @@ void HTTraQt::createActions()
     connect(stepHelpAct, &QAction::triggered, buttonsWidget, &buttonPanel::onHelp);
     addAction(stepHelpAct);
 
-    //     newProjAct->setShortcut ( tr ( "Ctrl+N" ) );
+    // Set the keys here, because a catalog may omit "\tCtrl+N".
+    newProjAct->setShortcut(QKeySequence(Qt::CTRL | Qt::Key_N));
+    openProjAct->setShortcut(QKeySequence(Qt::CTRL | Qt::Key_O));
     newProjAct->setStatusTip(translate(_OPENGUI));
     connect(newProjAct, SIGNAL(triggered()), this, SLOT(newProject()));
 
@@ -1376,18 +1378,10 @@ void HTTraQt::openRecent(QAction *act)
 
 void HTTraQt::browseSites()
 {
-    if (currentTab > 1) {
-        const QString name = browseIndex(currentWorkDir, currentProject);
-
-        QDesktopServices::openUrl(QUrl::fromLocalFile(name.isEmpty() ? currentProjectDir() : name));
-        return;
-    }
-
-    // No project is open yet, so show the index of all projects in the base path the project page shows,
-    // or the folder itself when it has no index.
+    // WinHTTrack shows the base path's index, not the open project's.
     const QString base = currentTab == 1 ? static_cast<NewProjTab*>(widgets[1])->editBasePath->text() : currentWorkDir;
-    const QString top = browseIndex(base, QString());
-    QDesktopServices::openUrl(QUrl::fromLocalFile(top.isEmpty() ? base : top));
+    const QString top = browseIndex(base);
+    openInBrowser(QUrl::fromLocalFile(top.isEmpty() ? base : top));
 }
 
 
@@ -1581,23 +1575,38 @@ void HTTraQt::viewTransfers()
 
 // this is only possible, if programm installed in home directory, like firefox
 // in other case only display information about update,
-// normal updates only from repository
 void HTTraQt::checkUpdates()
 {
-    QDesktopServices::openUrl(updateUrl(currentLang));
+    openInBrowser(updateUrl(currentLang));
 }
 
 
 void HTTraQt::contens()
 {
-    QDesktopServices::openUrl(helpUrl(helpDirs, "index.html"));
+    openHelp(helpUrl(helpDirs, "index.html"));
+}
+
+
+void HTTraQt::openInBrowser(const QUrl &url)
+{
+    if (!urlOpener(url)) {
+        MessageBox::exec(this, translate(_ERR), translate(_NOBROWSER).arg(url.toDisplayString()), QMessageBox::Warning);
+    }
+}
+
+
+void HTTraQt::openHelp(const QUrl &url)
+{
+    if (!urlOpener(url)) {
+        MessageBox::exec(this, translate(_ERR), translate(_NOHELP), QMessageBox::Warning);
+    }
 }
 
 
 void HTTraQt::stepByStep()
 {
     // HTTraQt copies WinHTTrack, so the guide shows its text.
-    QDesktopServices::openUrl(helpUrl(helpDirs, "guide.html#win"));
+    openHelp(helpUrl(helpDirs, "guide.html#win"));
 }
 
 
@@ -2166,23 +2175,13 @@ void HTTraQt::setLangGUI()
 
 void HTTraQt::translateActions(QAction* act, int id)
 {
-    QString tmp;
-    QString str = translate(id);
-    int posTab;
+    const QString str = translate(id);
 
     if (str.length() == 0) {
         return;
     }
 
-    posTab = str.indexOf('\t');
-    tmp = translate(id);
-
-    if (posTab > 0) {
-        act->setText(str.left(posTab));
-        act->setShortcut(QKeySequence(str.mid(posTab + 1).trimmed()));
-    } else {
-        act->setText(tmp);
-    }
+    act->setText(str.section('\t', 0, 0));
 }
 
 
@@ -2301,6 +2300,24 @@ void HTTraQt::closeEvent(QCloseEvent* ce)
 void HTTraQt::aboutQt()
 {
     QMessageBox::aboutQt(this, PROGRAM_NAME);
+}
+
+
+void HTTraQt::linkBanner(QLabel *banner)
+{
+    banner->setCursor(Qt::PointingHandCursor);
+    banner->installEventFilter(this);
+}
+
+
+bool HTTraQt::eventFilter(QObject *watched, QEvent *event)
+{
+    if (event->type() == QEvent::MouseButtonRelease && static_cast<QMouseEvent *>(event)->button() == Qt::LeftButton) {
+        openInBrowser(QUrl(HTTRACK_STR));
+        return true;
+    }
+
+    return QMainWindow::eventFilter(watched, event);
 }
 
 

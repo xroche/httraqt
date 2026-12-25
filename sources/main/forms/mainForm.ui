@@ -214,8 +214,8 @@
      <string>Options</string>
     </property>
     <addaction name="loadDefOptAct"/>
-    <addaction name="resetOptToDefAct"/>
     <addaction name="saveOptAct"/>
+    <addaction name="resetOptToDefAct"/>
     <addaction name="separator"/>
     <addaction name="loadOptAct"/>
     <addaction name="saveOptAsAct"/>
@@ -233,8 +233,8 @@
     <property name="title">
      <string>Log</string>
     </property>
-    <addaction name="viewErrLogAct"/>
     <addaction name="viewLogAct"/>
+    <addaction name="viewErrLogAct"/>
     <addaction name="separator"/>
     <addaction name="viewTransferAct"/>
    </widget>

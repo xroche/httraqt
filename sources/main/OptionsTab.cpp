@@ -169,9 +169,8 @@ void OptionsTab::updateLastAction()
 
 QString OptionsTab::getAndTestUrlString(const QString st)
 {
-    QUrl u(st);
-
-    if (u.isValid() == true) {
+    // The engine reads a bare host:port as http, which QUrl alone refuses.
+    if (!st.isEmpty() && (QUrl(st).isValid() || QUrl("http://" + st).isValid())) {
         return st;
     }
 
@@ -221,7 +220,7 @@ void OptionsTab::onAddURL()
     InsertUrlDialog* dUrl = new InsertUrlDialog(parent);
 
     //     dUrl->setFont(parent->systemFont);
-    if (dUrl->exec() == QDialog::Rejected) {
+    if (dUrl->exec() == QDialog::Rejected || dUrl->m_urladr.trimmed().isEmpty()) {
         return;
     }
 

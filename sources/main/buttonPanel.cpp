@@ -23,7 +23,6 @@
 #include "includes/buttonPanel.h"
 #include "includes/resourcedirs.h"
 
-#include <QDesktopServices>
 #include <QShortcut>
 
 buttonPanel::buttonPanel(QWidget *parent, Qt::WindowFlags fl)
@@ -134,7 +133,7 @@ void buttonPanel::onButtons(int n)
 
 void buttonPanel::onHelp()
 {
-    QDesktopServices::openUrl(guideUrl(parent->helpDirs, wizardHelpTopic(parent->currentTab)));
+    parent->openHelp(guideUrl(parent->helpDirs, wizardHelpTopic(parent->currentTab)));
 }
 
 

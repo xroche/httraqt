@@ -445,6 +445,7 @@ FOREACH(t
     langswitch
     linkwizard
     mainwindow
+    menus
     optfiles
     pausewizard
     progressrefresh
