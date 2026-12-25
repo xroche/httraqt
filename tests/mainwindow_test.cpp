@@ -2,7 +2,7 @@
 // Copyright (C) 2026 Xavier Roche
 
 // Checks the main window against WinHTTrack: Quit, File > New, accelerators, no toolbar, the icon and banner,
-// and Next greyed without a name.
+// the URL box height, and Next greyed without a name.
 // With the argument "start", the window is closed on the welcome page instead.
 
 #include <cstdio>
@@ -100,6 +100,17 @@ void checkEmptyName()
 
     if (!greyed) {
         fail("Next judged the name against another base folder than the typed one");
+    }
+}
+
+/// The URL box takes the page's free height, as in WinHTTrack.
+void checkUrlBox()
+{
+    QWidget *page = app->widgets[Options];
+    QTextEdit *box = page->findChild<QTextEdit *>("textEdit");
+
+    if (box->height() * 3 < page->height()) {
+        fail("the URL box is less than a third of the page high");
     }
 }
 
@@ -205,6 +216,7 @@ void tick(const QString &base)
 
     case ToOptions:
         if (app->currentTab == Options) {
+            checkUrlBox();
             app->currentWorkDir = base; // page 2 of a new project reloads the stored base folder
             app->widgets[Options]->findChild<QTextEdit *>("textEdit")->setText("http://127.0.0.1:1/");
             projectBox("comboProjName")->setEditText("");
