@@ -485,9 +485,11 @@ FOREACH(t
     questionalert
     resetdefaults
     skipbutton
+    startwait
     transfersmenu
     treepane
     urllist
+    waitend
 )
     ADD_EXECUTABLE(${t}_test tests/${t}_test.cpp ${APP_FORMS_HEADERS})
     ADD_DEPENDENCIES(${t}_test httraqt_generated)

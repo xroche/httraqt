@@ -55,6 +55,7 @@
 #include "includes/httraqt.h"
 #include "includes/options.h"
 #include "includes/scanrules.h"
+#include "version.h"
 #include "includes/attention.h"
 #include "includes/wini.h"
 
@@ -728,6 +729,9 @@ void HTTraQt::threadFinished(void)
         global_opt = NULL;
     }
 
+    // The title showed the mirror's progress or its wait.
+    showProjectTitle();
+
     // The final page keeps the log in view once the mirror is over.
     ProgressTab *progress = static_cast<ProgressTab*>(widgets[4]);
     progress->showLog();
@@ -1286,6 +1290,12 @@ void HTTraQt::deleteProject()
     if (currentTab == 1) {
         activatePage(1);
     }
+}
+
+
+void HTTraQt::showProjectTitle()
+{
+    setWindowTitle(QString(PROGRAM_NAME) + " v." + HTTQTVERSION + " , " + translate(_PROJ) + ": " + currentProject);
 }
 
 

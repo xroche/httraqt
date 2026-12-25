@@ -572,18 +572,15 @@ void ProgressTab::inProcessRefresh()
 
 
     QString info;
-    QTableWidgetItem * ti;
 
     if (parent->SInfo.stat_nsocket == -1) {
-        ti = progressSheet->item(0, DESCR_COLUMN);
+        QProgressBar *bar = (QProgressBar *) progressSheet->cellWidget(0, FILENAME_COLUMN);
+        bar->setFormat(translate(_WAITSPECHOUR));
+        bar->setRange(0, qMax(parent->SInfo.ft, 1));
+        bar->setValue(qBound(0, parent->SInfo.ft - parent->SInfo.stat_time, bar->maximum()));
+        progressSheet->setRowHidden(0, false);
 
-        if (ti == NULL) {
-            return;
-        }
-
-        ti->setText(translate(_WAITSPECHOUR));
-
-        if (isIconic == true /*&& ( !this_CSplitterFrame->iconifie )*/) {    // minimise mais pas en icone
+        if (isIconic == true /*&& ( !this_CSplitterFrame->iconifie )*/) {    // minimized, but not to the tray
             info = QString::asprintf("[%d s]", parent->SInfo.stat_time);
             setTrayToolTip(info);
         } else {
@@ -615,13 +612,8 @@ void ProgressTab::inProcessRefresh()
         }
     }
 
-    static QString last_info = "";
-
-    if (info != last_info) {    /* a change */
-        if (info.length() > 0) {
-            last_info = info;
-            parent->setWindowTitle(last_info);
-        }
+    if (info.length() > 0 && info != parent->windowTitle()) {
+        parent->setWindowTitle(info);
     }
 
     //             parent->clearStatsBuffer();
