@@ -421,7 +421,7 @@ ENDFUNCTION()
 
 # The options dialog needs the main window, so this test links the whole app.
 ADD_EXECUTABLE(optionsdialog_test tests/optionsdialog_test.cpp ${APP_FORMS_HEADERS})
-TARGET_LINK_LIBRARIES(optionsdialog_test ${HTTRAQT_OBJECT_LIBS} Qt6::Widgets Qt6::Network Httrack::httrack keepawake)
+TARGET_LINK_LIBRARIES(optionsdialog_test ${HTTRAQT_OBJECT_LIBS} Qt6::Widgets Qt6::Test Qt6::Network Httrack::httrack keepawake)
 IF(HTTRAQT_LOGIN_BROWSER_BUILT)
     TARGET_LINK_LIBRARIES(optionsdialog_test Qt6::WebEngineWidgets)
 ENDIF()
