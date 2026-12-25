@@ -183,7 +183,7 @@ jobs:
           function Pack($file) {
             $b = "$env:RUNNER_TEMP\$((Get-Item $file).BaseName)"
             New-Item -ItemType Directory "$b\HTTraQt\sub\deep" -Force | Out-Null
-            Copy-Item "$bld\HTTraQt\httraqt.exe" "$b\HTTraQt"
+            Copy-Item "$bld\HTTraQt\httraqt.exe", "$bld\HTTraQt\LICENSE.txt" "$b\HTTraQt"
             Copy-Item $file "$b\HTTraQt\sub\deep\mod.pyd"
             try { & distribution\windows\pack-package.ps1 -Build $b -Thumbprint $cert.Thumbprint | Out-Null; return "" } catch { return "$_" }
           }
@@ -207,7 +207,8 @@ jobs:
           }
           # The forgeries verify-probe built: a Qt leaf under a code signing CA is kept, and the others stop the run.
           $root.Open("ReadWrite"); $root.Add([System.Security.Cryptography.X509Certificates.X509Certificate2]::new("$env:RUNNER_TEMP\forged\root.pem")); $root.Close()
-          if (Pack "$env:RUNNER_TEMP\forged\via-code.exe") { throw "pack-package.ps1 refused a Qt leaf under a trusted code signing CA" }
+          $e = Pack "$env:RUNNER_TEMP\forged\via-code.exe"
+          if ($e) { throw "pack-package.ps1 refused a Qt leaf under a trusted code signing CA: $e" }
           foreach ($n in "via-tls", "noeku", "nested") { Refuse "$env:RUNNER_TEMP\forged\$n.exe" }
           & distribution\windows\pack-package.ps1 -Build $bld -Thumbprint $cert.Thumbprint
           $setup = Get-Item "$bld\HTTraQt-*-setup.exe"
