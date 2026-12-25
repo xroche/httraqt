@@ -9,7 +9,7 @@ on:
       - .github/actions/simplysign-install/**
       - distribution/windows/**
       - tools/simplysign-login.ps1
-      - tools/microsoft-roots.pem
+      - tools/signing-roots.pem
       - tools/verify-signature.sh
 
 permissions:
@@ -118,7 +118,7 @@ jobs:
           $pe = @(& distribution\windows\pe-files.ps1 "$env:RUNNER_TEMP\installed")
           if ($pe.FullName -notcontains "$env:RUNNER_TEMP\installed\sub\deep\mod.pyd") { throw "pe-files.ps1 missed the installed mod.pyd: $($pe.Name -join ', ')" }
 
-  # The ubuntu osslsigncode must accept a real Certum signature and refuse the controls.
+  # osslsigncode must accept a real Certum signature and refuse the controls.
   verify-probe:
     runs-on: ubuntu-24.04
     # Ubuntu 24.04 ships osslsigncode 2.8, which cannot read Microsoft's timestamps.
@@ -192,3 +192,28 @@ jobs:
           fp=$(openssl x509 -in ts.pem -noout -fingerprint -sha1 | sed 's/.*=//; s/://g')
           osslsigncode sign -certs ts.pem -key ts.key -h sha256 -in unsigned.exe -out tsname.exe
           refuse "no RFC 3161 timestamp" env VERIFY_CAFILE=ts.pem bash $v "$fp" tsname.exe
+          # A forged Qt primary signature must fail even when the genuine Microsoft one is nested under it.
+          osslsigncode extract-signature -pem -in vendor.exe -out vendor.p7
+          osslsigncode remove-signature -in vendor.exe -out vunsigned.exe
+          osslsigncode sign -certs qtchain.pem -key qt.key -h sha256 -ts http://time.certum.pl -in vunsigned.exe -out qtprimary.exe
+          # attach-signature writes the file but fails its own check of the forged primary.
+          osslsigncode attach-signature -nest -sigin vendor.p7 -in qtprimary.exe -out nested.exe || true
+          # osslsigncode accepts the file when it may pick any signature.
+          osslsigncode verify -ignore-crl -CAfile tools/signing-roots.pem -TSA-CAfile tools/signing-roots.pem -in nested.exe >/dev/null
+          refuse "nor carrying a verified vendor signature" bash $v --vendors "$THUMBPRINT" nested.exe
+          # Under a trusted test root, a code signing intermediate passes, but a TLS-only one or a leaf without EKU fails.
+          for k in code tls; do
+            if [ $k = code ]; then eku=codeSigning; else eku=serverAuth,clientAuth; fi
+            openssl req -newkey rsa:2048 -nodes -keyout $k.key -out $k.csr -subj "/CN=Fake $k CA"
+            openssl x509 -req -in $k.csr -CA ca.pem -CAkey ca.key -CAcreateserial -out $k.pem -days 2 -extfile <(printf 'basicConstraints=critical,CA:true\nkeyUsage=critical,keyCertSign,cRLSign\nextendedKeyUsage=%s\n' $eku)
+            openssl x509 -req -in qt.csr -CA $k.pem -CAkey $k.key -CAcreateserial -out qt-$k.pem -days 2 -extfile <(echo extendedKeyUsage=codeSigning)
+            cat qt-$k.pem $k.pem >qt-$k.chain
+            osslsigncode sign -certs qt-$k.chain -key qt.key -h sha256 -ts http://time.certum.pl -in unsigned.exe -out via-$k.exe
+          done
+          VERIFY_CAFILE=ca.pem bash $v --vendors "$THUMBPRINT" via-code.exe
+          refuse "nor carrying a verified vendor signature" bash $v --vendors "$THUMBPRINT" via-code.exe
+          refuse "may not sign code" env VERIFY_CAFILE=ca.pem bash $v --vendors "$THUMBPRINT" via-tls.exe
+          openssl x509 -req -in qt.csr -CA ca.pem -CAkey ca.key -CAcreateserial -out qt-noeku.pem -days 2
+          cat qt-noeku.pem ca.pem >qt-noeku.chain
+          osslsigncode sign -certs qt-noeku.chain -key qt.key -h sha256 -ts http://time.certum.pl -in unsigned.exe -out noeku.exe
+          refuse "may not sign code" env VERIFY_CAFILE=ca.pem bash $v --vendors "$THUMBPRINT" noeku.exe
