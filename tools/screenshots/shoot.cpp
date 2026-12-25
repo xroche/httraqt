@@ -268,7 +268,8 @@ int main(int argc, char *argv[])
     app = new HTTraQt(0, Qt::Window);
     app->setLangGUI();
     app->setWindowTitle(QString(PROGRAM_NAME) + " v." + QString(HTTQTVERSION));
-    // Match the 1024 px width of the other GUI sets.
+    // Match the 1024 px width of the other GUI sets. A maximized window ignores resize().
+    app->setWindowState(app->windowState() & ~Qt::WindowMaximized);
     app->resize(1024, 720);
     app->show();
 
