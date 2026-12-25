@@ -1,9 +1,9 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 # Copyright (C) 2026 Xavier Roche
 #
-# Stage a self-contained HTTraQt folder in <build dir>\HTTraQt, then pack it as a zip and an Inno Setup installer.
+# Stage a self-contained HTTraQt folder in <build dir>\HTTraQt, then pack it with pack-package.ps1.
 # Usage: make-package.ps1 <build dir> <libhttrack prefix>
-# windeployqt and Python 3 must be in PATH, and Inno Setup 6 installed.
+# windeployqt and Python 3 must be in PATH.
 # third-party-notices.py reads license texts from distribution\licenses.
 param(
     [Parameter(Mandatory)][string]$Build,
@@ -14,7 +14,6 @@ Set-StrictMode -Version Latest
 
 $src = (Resolve-Path "$PSScriptRoot\..\..").Path
 $stage = Join-Path $Build "HTTraQt"
-$version = (Select-String -Path "$src\CMakeLists.txt" -Pattern '^PROJECT\(httraqt VERSION ([0-9.]+)\)').Matches[0].Groups[1].Value
 
 $vswhere = "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe"
 $vs = & $vswhere -latest -products * -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath
@@ -88,11 +87,4 @@ Add-Type -Namespace HttraqtPackage -Name Shell -MemberDefinition '[DllImport("sh
 if ([HttraqtPackage.Shell]::ExtractIconEx("$stage\httraqt.exe", -1, $null, $null, 0) -lt 1) { throw "httraqt.exe carries no icon" }
 Write-Output "make-package.ps1: $($pe.Count) PE files checked"
 
-$zip = Join-Path $Build "HTTraQt-$version-windows-x64.zip"
-if (Test-Path $zip) { Remove-Item $zip }
-Compress-Archive -Path $stage -DestinationPath $zip
-
-$iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
-if (-not (Test-Path $iscc)) { throw "Inno Setup 6 is not installed" }
-& $iscc /Q "/DAppVersion=$version" "/DStageDir=$stage" "/O$Build" "$PSScriptRoot\httraqt.iss"
-if ($LASTEXITCODE -ne 0) { throw "iscc failed" }
+& "$PSScriptRoot\pack-package.ps1" -Build $Build

@@ -1,7 +1,7 @@
 ; SPDX-License-Identifier: GPL-3.0-or-later
 ; Copyright (C) 2026 Xavier Roche
 ;
-; Inno Setup script for the folder make-package.ps1 stages. It needs /DAppVersion and /DStageDir.
+; Inno Setup script for the folder make-package.ps1 stages. pack-package.ps1 passes /DAppVersion and /DStageDir.
 
 [Setup]
 ; Never change AppId, because upgrades and the uninstaller find the installed copy by it.
@@ -23,6 +23,11 @@ Compression=lzma2
 SolidCompression=yes
 WizardStyle=modern
 ChangesAssociations=yes
+; /DSign with /Scertum=<sign command> signs setup.exe and the uninstaller, so unsigned builds need no certificate.
+#ifdef Sign
+SignTool=certum
+SignedUninstaller=yes
+#endif
 
 [Files]
 ; An upgrade keeps the files of the old version, so a file a later version stops shipping needs an [InstallDelete] row.
