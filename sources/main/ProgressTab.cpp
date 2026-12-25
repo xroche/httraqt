@@ -386,15 +386,7 @@ void ProgressTab::inProcessRefresh()
 
         i1->setText(elapsedTimeText(parent->SInfo.stat_time));
 
-        float mbytes = parent->SInfo.stat_bytes / (1024.0 * 1024.0);
-
-        if (mbytes > 1.0 && mbytes < 1024.0) {
-            i0->setText(QString().asprintf("%.2f MB", mbytes));       // bytes
-        } else if (mbytes > 1024.0) {
-            i0->setText(QString().asprintf("%.4f GB", mbytes / 1024.0));     // bytes
-        } else {
-            i0->setText(QString::number(parent->SInfo.stat_bytes));
-        }
+        i0->setText(byteCountText(parent->SInfo.stat_bytes));
 
         i2->setText(lnk);    // scanned
 

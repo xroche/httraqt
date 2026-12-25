@@ -16,6 +16,11 @@ static void expectText(const QString &got, const char *want)
 
 int main()
 {
+    expectText(byteCountText(1023), "1023B");
+    expectText(byteCountText(512 * 1024), "512,00KiB");
+    expectText(byteCountText(1536 * 1024), "1,50MiB");
+    expectText(byteCountText(3LL * 1024 * 1024 * 1024), "3,00GiB");
+
     expectText(elapsedTimeText(0), "0");
     expectText(elapsedTimeText(45), "45s");
     expectText(elapsedTimeText(3723), "1h,02min03s");
