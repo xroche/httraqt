@@ -460,6 +460,7 @@ FOREACH(t
     waitend
     windowstate
     winsock
+    wizardflow
 )
     ADD_EXECUTABLE(${t}_test tests/${t}_test.cpp ${APP_FORMS_HEADERS})
     ADD_DEPENDENCIES(${t}_test httraqt_generated)

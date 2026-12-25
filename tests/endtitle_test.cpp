@@ -4,6 +4,7 @@
 // As in WinHTTrack, the end page's title says how the mirror ended, and leaving the page shows the project again.
 
 #include <QActionGroup>
+#include <QFile>
 #include <QSettings>
 #include <QTemporaryDir>
 #include "wizardtest.h"
@@ -100,6 +101,7 @@ int main(int argc, char **argv)
             clickNext();
         } else if (step == BackToStart && app->currentTab == Start) {
             expect(app->windowTitle().endsWith(": endtitle"), "the start page shows the project title again");
+            expect(QFile::exists(tmp.path() + "/endtitle.whtt"), "Start saves the project file");
             hold = false;
             project = "endtitle2"; // a new project, so the wizard does not offer to continue the stopped one
             step = ClickStart;
