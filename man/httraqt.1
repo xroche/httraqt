@@ -22,8 +22,48 @@ Show the options and exit.
 .TP
 .BR \-v ", " \-\-version
 Show the HTTraQt and HTTrack engine versions and exit.
+.SH FILES
+.TP
+.I ~/.config/KarboSoft/HTTraQt.conf
+Your settings: the base path, the language, the recent projects and the
+default options.
+.TP
+.IB base / name .whtt
+The project file.
+The default base path is
+.IR "~/My Web Sites" .
+.TP
+.IB base / name /hts-cache/
+The project's options
+.RI ( winprofile.ini )
+and the cache that lets you update or resume a mirror.
+.TP
+.IB base / name /hts-log.txt
+The mirror log.
+.TP
+.IB base / name /hts-bundles/
+Cookies saved by "Log in with a browser".
+Anyone who has them can use your accounts, so keep them as private as a password.
+.PP
+The help pages and the language catalogs come from HTTrack.
+On Debian they are in the
+.B httrack-doc
+and
+.B httrack-lang
+packages.
+Before httrack 3.52.0-2, the catalogs were in
+.BR webhttrack-common .
+Without the help pages, Help opens the pages on www.httrack.com.
+.SH ENVIRONMENT
+.TP
+.BR http_proxy ", " HTTP_PROXY
+The Proxy tab offers to use this proxy.
 .SH SEE ALSO
-.BR httrack (1)
+.BR httrack (1),
+.BR webhttrack (1)
 .SH AUTHORS
 Eduard Kalinowski wrote HTTraQt.
+Xavier Roche maintains it at
+.UR https://github.com/xroche/httraqt
+.UE .
 Anton Gladky wrote the first version of this manual page for Debian.
