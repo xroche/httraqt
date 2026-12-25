@@ -13,6 +13,7 @@
 #include <QTemporaryDir>
 #include <QTimer>
 #include "httraqt.h"
+#include "version.h"
 #include "AboutDialog.h"
 #include "buttonPanel.h"
 #include "StartTab.h"
@@ -105,6 +106,7 @@ int main(int argc, char **argv)
     expect(opened == QList<QUrl>() << QUrl("http://www.httrack.com"), "the About banner opens www.httrack.com");
     expect(about->label->text().contains("Engine and interfaces: Xavier Roche<br>")
            && about->label->text().contains("<br>Qt interface: Eduard Kalinowski and Xavier Roche"), "About credits the Qt interface");
+    expect(about->label->text().startsWith(QString("HTTraQt Website Copier v.") + HTTQTVERSION + "<br>"), "About names the program without Qt4/Qt5");
     delete about;
 
     // Say so when no browser opens.

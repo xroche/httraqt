@@ -1,4 +1,4 @@
-httraqt (2.0.0~dev-1) UNRELEASED; urgency=medium
+httraqt (3.53.0~dev-1) UNRELEASED; urgency=medium
 
   * New upstream: the fork at https://github.com/xroche/httraqt, which keeps
     this packaging in its own tree.

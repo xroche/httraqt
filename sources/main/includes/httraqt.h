@@ -65,7 +65,7 @@ using namespace std;
 class QScrollArea;
 
 #define PROGRAM_NAME        "HTTraQt"
-#define PROGRAM_FULL_NAME   "HTTraQt Website Copier v.%s (Qt4/Qt5 based)"
+#define PROGRAM_FULL_NAME   "HTTraQt Website Copier v.%s"
 
 #define LAST_ACTION         6
 

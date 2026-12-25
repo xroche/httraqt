@@ -489,6 +489,33 @@ jobs:
       - name: Run the tests
         run: ctest --test-dir "$env:RUNNER_TEMP\bld" -C Release --output-on-failure
 
+      - name: Check the version resource
+        shell: pwsh
+        run: |
+          $ver = [regex]::Match((Get-Content CMakeLists.txt -Raw), 'PROJECT\(httraqt VERSION ([0-9.]+)\)').Groups[1].Value
+          if (-not $ver) { throw "no version in CMakeLists.txt" }
+          $vi = (Get-Item "$env:RUNNER_TEMP\bld\Release\httraqt.exe").VersionInfo
+          $vi | Format-List | Out-String | Write-Host
+          $want = @{
+            FileVersion      = (($ver.Split('.') + @('0', '0', '0'))[0..3] -join '.')
+            ProductVersion   = $ver
+            FileDescription  = "HTTraQt Website Copier, Copy Websites to Your Computer"
+            ProductName      = "HTTraQt Website Copier"
+            CompanyName      = "HTTrack"
+            OriginalFilename = "httraqt.exe"
+            InternalName     = "HTTraQt"
+            Comments         = "Website Copier [Offline Browser]"
+            Language         = "English (United States)"
+          }
+          foreach ($k in $want.Keys) {
+            if ($vi.$k -cne $want[$k]) { throw "$k is '$($vi.$k)', expected '$($want[$k])'" }
+          }
+          $file = "$($vi.FileMajorPart).$($vi.FileMinorPart).$($vi.FileBuildPart).$($vi.FilePrivatePart)"
+          $product = "$($vi.ProductMajorPart).$($vi.ProductMinorPart).$($vi.ProductBuildPart).$($vi.ProductPrivatePart)"
+          if ($file -cne $want.FileVersion -or $product -cne $want.FileVersion) { throw "the numeric versions are $file and $product" }
+          if ($vi.LegalCopyright -cnotmatch '^Copyright \(C\) 2012-\d{4} Eduard Kalinowski, Xavier Roche and other contributors$') { throw "LegalCopyright is '$($vi.LegalCopyright)'" }
+          if ($vi.LegalTrademarks -cnotmatch 'GNU General Public License version 3') { throw "LegalTrademarks is '$($vi.LegalTrademarks)'" }
+
       - name: Start the GUI offscreen
         shell: pwsh
         run: |
