@@ -80,7 +80,7 @@ bool NewProjTab::testIt()
     QDir verz(baseDir);
 
     if (verz.exists() == false) {
-        if (verz.mkdir(baseDir) == false) {
+        if (verz.mkpath(baseDir) == false) {
             MessageBox::exec(this, translate(_CREATEERR), translate(_CANOTCREATEDIR), QMessageBox::Critical);
 
             return (false);
