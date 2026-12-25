@@ -95,18 +95,21 @@ int main(int argc, char **argv)
            << app->loadOptAct << app->saveOptAsAct << nullptr << app->endNoticeAct, "Preferences has WinHTTrack's order");
     expect(entries(app->menuLog) == QList<QAction *>() << app->viewLogAct << app->viewErrLogAct << nullptr << app->viewTransferAct,
            "Log has WinHTTrack's order");
+    expect(app->checkAct->text() == "Check program updates..." && app->checkAct->statusTip() == "Check program updates...",
+           "the Help item that opens the update check says so");
 
     // The banners open www.httrack.com.
     opened.clear();
     click(static_cast<StartTab *>(app->widgets[0])->label);
-    expect(opened == QList<QUrl>() << QUrl("http://www.httrack.com"), "the welcome banner opens www.httrack.com");
+    expect(opened == QList<QUrl>() << QUrl("https://www.httrack.com"), "the welcome banner opens www.httrack.com");
     AboutDialog *about = new AboutDialog(app);
     opened.clear();
     click(about->label_2);
-    expect(opened == QList<QUrl>() << QUrl("http://www.httrack.com"), "the About banner opens www.httrack.com");
+    expect(opened == QList<QUrl>() << QUrl("https://www.httrack.com"), "the About banner opens www.httrack.com");
     expect(about->label->text().contains("Engine and interfaces: Xavier Roche<br>")
            && about->label->text().contains("<br>Qt interface: Eduard Kalinowski and Xavier Roche"), "About credits the Qt interface");
     expect(about->label->text().startsWith(QString("HTTraQt Website Copier v.") + HTTQTVERSION + "<br>"), "About names the program without Qt4/Qt5");
+    expect(about->label->text().contains("<a href=\"https://www.httrack.com\">"), "About links to the https site");
     delete about;
 
     // Say so when no browser opens.

@@ -674,7 +674,7 @@ HTTraQt::HTTraQt(QWidget* parent, Qt::WindowFlags flags)
     readGUISettings();
 
     // QIcon picks the @2x file on a HiDPI screen, QPixmap does not.
-    mainpix = new QPixmap(QIcon(":/icons/httrack-banner.png").pixmap(QSize(280, 70), qApp->devicePixelRatio()));
+    mainpix = QPixmap(QIcon(":/icons/httrack-banner.png").pixmap(QSize(280, 70), qApp->devicePixelRatio()));
 
     // The 16 to 24 px files are hinted by hand, so each size gets its own file.
     QIcon icon;
@@ -1213,7 +1213,7 @@ void HTTraQt::createActions()
     //     connect(winStatusAct, SIGNAL(triggered()), this, SLOT(windowStatusBar()));
 
     //     checkAct->setShortcut ( tr ( "Ctrl+U" ) );
-    checkAct->setStatusTip(translate(_TOPROJECTPAGE));
+    checkAct->setStatusTip(translate(_CHECK_UPDATES));
     connect(checkAct, SIGNAL(triggered()), this, SLOT(checkUpdates()));
 
     contentAct->setStatusTip(translate(_CONTENTS));
@@ -1892,7 +1892,7 @@ void HTTraQt::readSettings(bool global)
     }
 
     if (fname.length() == 0) { // file not found, global settings
-        s.reset(new QSettings(QSettings::UserScope, settingsOrganization, settingsApplication));
+        s.reset(new QSettings(userSettings()));
     } else {
         // A profile saved by an older version may still be readable by others.
         makePrivateFile(fname);
@@ -1983,7 +1983,7 @@ void HTTraQt::activatePage(int pageNum)
 
             QString url;
             GetProfile("CurrentUrl", url);
-            (static_cast<OptionsTab*>(widgets[2]))->textEdit->setText(url);
+            (static_cast<OptionsTab*>(widgets[2]))->textEdit->setPlainText(url);
 
             QString urlFile;
             GetProfile("CurrentURLList", urlFile);
@@ -2416,7 +2416,7 @@ void HTTraQt::translateActions()
 
     menuHelp->setTitle(translate(_HELP));
     //     menuHelp->setStyleSheet(sSheet);
-    translateActions(checkAct, _TOPROJECTPAGE);
+    translateActions(checkAct, _CHECK_UPDATES);
     translateActions(stepByStepAct, _STEPBYSTEP);
     translateActions(contentAct, _CONTENTS);
     translateActions(aboutAct, _ABOUTPROG);
@@ -2640,7 +2640,7 @@ void HTTraQt::setMainOptionsToGUI()
     GetProfile("CurrentUrl", str);
     str.replace(" ", "\n");
 
-    (static_cast<OptionsTab*>(widgets[2]))->textEdit->setText(str);
+    (static_cast<OptionsTab*>(widgets[2]))->textEdit->setPlainText(str);
 
     str = translate((static_cast<OptionsTab*>(widgets[2]))->comb01);
     sList = str.split("\n");

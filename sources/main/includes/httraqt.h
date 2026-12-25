@@ -348,7 +348,7 @@ class HTTraQt: public QMainWindow, public Ui::MainWindow, public cTranslator, pu
         void contextMenuEvent(QContextMenuEvent *) override;
 
     public:
-        QPixmap *mainpix;
+        QPixmap mainpix;
         QTimer *timerProgressUpdate;
         QTimer *timerDirRefresh;
         QWidget *widgets[6];
