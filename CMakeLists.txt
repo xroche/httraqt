@@ -463,6 +463,7 @@ FOREACH(t
     menus
     optfiles
     pausewizard
+    progresspage
     progressrefresh
     progresstimer
     questionalert
