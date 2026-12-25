@@ -695,7 +695,6 @@ static void connectionsField(HTTraQt *app)
 }
 
 
-// Do the MIME rows offer WinHTTrack's presets in the right column, take typed text, and save it under the right key?
 // The scan-rule builder works as WinHTTrack's Add Scan Rule dialog.
 static void ruleBuilder(HTTraQt *app)
 {
@@ -731,6 +730,15 @@ static void ruleBuilder(HTTraQt *app)
     expect(boxes.size() == 1 && boxes.value(0) == cTranslator::translate(_RULE_KEYWORDS), "an empty keyword asks for one",
            boxes.join(" | "));
     expect(box->toPlainText() == "-*.zip", "an empty keyword adds no rule", box->toPlainText());
+    keyword->setText(",");
+    d.findChild<QPushButton *>("label1094")->click();
+    expect(boxes.size() == 2 && boxes.value(1).contains("Example:"), "a keyword with no word shows the example",
+           boxes.join(" | "));
+
+    type->setCurrentIndex(10);
+    keyword->setText("");
+    d.findChild<QPushButton *>("label1094")->click();
+    expect(box->toPlainText().endsWith("+*"), "Include with All links adds +*", box->toPlainText());
     closer.stop();
 }
 
@@ -763,6 +771,7 @@ static void rulePresets(HTTraQt *app)
 }
 
 
+// Do the MIME rows offer WinHTTrack's presets in the right column, take typed text, and save it under the right key?
 static void mimePresets(HTTraQt *app)
 {
     const QStringList extensions = {"", "php", "cgi", "asp", "php3", "php4", "php2", "jsp", "pl", "cfm", "php,php3,asp", "asp,exe", "pl,cgi", "php3,php,php4,php2,cgi,asp,jsp,pl,cfm"};
