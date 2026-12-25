@@ -16,6 +16,8 @@
 #include <QLabel>
 #include <QLineEdit>
 #include <QMessageBox>
+#include <QScrollArea>
+#include <QScrollBar>
 #include <QStandardPaths>
 #include <QTextEdit>
 #include <QTimer>
@@ -103,14 +105,21 @@ void checkEmptyName()
     }
 }
 
-/// The URL box takes the page's free height, as in WinHTTrack.
+/// The URL box takes the page's free height, as in WinHTTrack, and the rows under it stay in view.
 void checkUrlBox()
 {
     QWidget *page = app->widgets[Options];
     QTextEdit *box = page->findChild<QTextEdit *>("textEdit");
+    QWidget *lastRow = page->findChild<QWidget *>("label01");
+    QWidget *viewport = app->pagesScroll->viewport();
 
     if (box->height() * 3 < page->height()) {
         fail("the URL box is less than a third of the page high");
+    }
+
+    if (app->pagesScroll->verticalScrollBar()->isVisible()
+            || lastRow->mapTo(viewport, QPoint(0, lastRow->height())).y() > viewport->height()) {
+        fail("the URL page scrolls, or Set options is out of view");
     }
 }
 
