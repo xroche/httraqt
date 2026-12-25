@@ -8,6 +8,11 @@
 #include <QList>
 #include <QRegularExpression>
 
+const char rulePresetImages[] = "+*.gif +*.jpg +*.jpeg +*.png +*.tif +*.bmp";
+const char rulePresetArchives[] = "+*.zip +*.tar +*.tgz +*.gz +*.rar +*.z +*.exe";
+const char rulePresetMovies[] = "+*.mov +*.mpg +*.mpeg +*.avi +*.asf +*.mp3 +*.mp2 "
+                                "+*.rm +*.wav +*.vob +*.qt +*.vid +*.ac3 +*.wma +*.wmv";
+
 // The bytes hts_scan_token() ends a word on.
 static bool isEngineBlank(QChar c)
 {

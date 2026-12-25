@@ -246,7 +246,6 @@ enum TR_CONSTS {
     _MAKE_DONATE,
     _NOTIFY,
     _GETCLIPBOARD,
-    _DOCUMENTS,
     _ARCHIVES,
     _IMAGES,
     _MULTIMEDIA,
@@ -494,6 +493,18 @@ enum TR_CONSTS {
     _MPTCP_TIP,
     _NOINDEXFILE,
     _LAUNCH_WORD_CUT,
+    _RULE_EXAMPLE,
+    _RULE_EXAMPLE_0,
+    _RULE_EXAMPLE_1,
+    _RULE_EXAMPLE_2,
+    _RULE_EXAMPLE_3,
+    _RULE_EXAMPLE_4,
+    _RULE_EXAMPLE_5,
+    _RULE_EXAMPLE_6,
+    _RULE_EXAMPLE_7,
+    _RULE_EXAMPLE_8,
+    _RULE_EXAMPLE_9,
+    _RULE_EXAMPLE_10,
     _ENG_TEXT_END // the empty end marker
 };
 
