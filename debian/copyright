@@ -104,12 +104,13 @@ Comment: Copied from httrack and WinHTTrack.
 Files: sources/icons/httrack-*.png
        icons/hicolor/*
        distribution/macos/HTTraQt.icns
+       distribution/windows/wizard/*.png
 Copyright: 2026 Xavier Roche
 License: GPL-3.0-or-later
 Comment:
- The HTTrack icon and banner, the same as in httrack and WinHTTrack. The
- lettering is outlined from the Jost* font (SIL OFL 1.1), and no font file
- is included.
+ The HTTrack icon, banner and installer images, the same as in httrack and
+ WinHTTrack. The lettering is outlined from the Jost* font (SIL OFL 1.1), and
+ no font file is included.
 
 Files: man/httraqt.1
 Copyright: 2013 Anton Gladky <gladk@debian.org>

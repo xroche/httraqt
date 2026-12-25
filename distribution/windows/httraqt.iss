@@ -18,6 +18,9 @@ ArchitecturesAllowed=x64compatible
 ArchitecturesInstallIn64BitMode=x64compatible
 PrivilegesRequiredOverridesAllowed=dialog
 SetupIconFile=httraqt.ico
+; The HTTrack brand's wizard panel and tile, as in WinHTTrack, at four DPI sizes each.
+WizardImageFile=wizard\wizard-202x386.png,wizard\wizard-336x643.png,wizard\wizard-430x824.png,wizard\wizard-534x1022.png
+WizardSmallImageFile=wizard\wizard-tile-58.png,wizard\wizard-tile-97.png,wizard\wizard-tile-124.png,wizard\wizard-tile-159.png
 UninstallDisplayIcon={app}\httraqt.exe
 Compression=lzma2
 SolidCompression=yes
