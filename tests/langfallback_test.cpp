@@ -13,6 +13,7 @@
 #include <QSettings>
 #include <QTemporaryDir>
 #include <QTimer>
+#include <QStandardPaths>
 #include "httraqt.h"
 #include "resourcedirs.h"
 #include "usersettings.h"
@@ -85,6 +86,7 @@ static void runWindow(QApplication &qapp, const char *phase, const QString &save
 
 int main(int argc, char *argv[])
 {
+    QStandardPaths::setTestModeEnabled(true); // a run outside ctest must not touch the real settings
     QApplication qapp(argc, argv);
     QTemporaryDir tmp;
     const bool empty = argc > 1 && std::strcmp(argv[1], "empty") == 0;

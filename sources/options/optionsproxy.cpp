@@ -105,7 +105,7 @@ void optionsProxy::initTextPoints()
         proxyForm::labelProxy, _PROX_ADDR, "", LABEL, 0
     };
     *opts << trWidgets {
-        proxyForm::groupLogin, _PROX_DEFINE, "", GROUPBOX, 0
+        proxyForm::groupLogin, _AUTH, "", GROUPBOX, 0
     };
     *opts << trWidgets {
         proxyForm::labelLogin, _LOGIN, "", LABEL, 0
@@ -117,7 +117,7 @@ void optionsProxy::initTextPoints()
         proxyForm::labelPass, _PASS, "", LABEL, 0
     };
     *opts << trWidgets {
-        proxyForm::labelHide, _HIDE_PASS, "", CHECKBOX, 0
+        proxyForm::labelHide, _HIDE_PWD, "", CHECKBOX, 0
     };
     *opts << trWidgets {
         proxyForm::labelFtp, _USE_PROXY, "UseHTTPProxyForFTP", CHECKBOX, 0

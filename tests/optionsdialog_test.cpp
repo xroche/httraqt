@@ -1185,9 +1185,42 @@ static void acceptHelp(HTTraQt *app)
     d.findChild<QPushButton *>("buttonAcceptHeaders")->click();
     QDesktopServices::unsetUrlHandler("file");
     app->helpDirs = savedDirs;
-    expect(desktop.source().fileName() == "guide.html" && desktop.source().fragment() == "win/opt-accept-headers",
+    expect(desktop.source().fileName() == "guide.html" && desktop.source().fragment() == "qt/opt-accept-headers",
            "Help opens the Accept headers section", desktop.source().toString());
 }
+
+// Do the option labels use the engine keys WinHTTrack shows, rather than the tooltip keys?
+static void labelKeys(HTTraQt *app)
+{
+    const QList<QPair<const char *, const char *> > want = {{"label1141", "Max Depth"}, {"label1143", "Maximum external depth:"},
+        {"label1031_2", "Abandon host if error"}, {"label1032", "Abandon host if too slow"}, {"label1202_2", "Minimum transfer rate (B/s)"},
+        {"labelHide", "Hide password"}, {"groupLogin", "Authentication (only if needed)"}
+    };
+    QByteArray body = "LANGUAGE_NAME\r\nTest\r\n";
+
+    for (const QPair<const char *, const char *> &w : want) {
+        body += QByteArray(w.second) + "\r\n=" + w.first + "\r\n";
+    }
+
+    QTemporaryDir dir;
+    QFile catalog(dir.filePath("Test.txt"));
+    expect(catalog.open(QIODevice::WriteOnly) && catalog.write(body) > 0, "write a catalog");
+    catalog.close();
+    cTranslator tr;
+    tr.loadTranslation(catalog.fileName());
+    {
+        OptionsDialog d(app);
+
+        for (const QPair<const char *, const char *> &w : want) {
+            QWidget *x = d.findChild<QWidget *>(w.first);
+            QString text = x == nullptr ? "missing" : qobject_cast<QGroupBox *>(x) ? qobject_cast<QGroupBox *>(x)->title()
+                           : qobject_cast<QLabel *>(x) ? qobject_cast<QLabel *>(x)->text() : x->property("text").toString();
+            expect(text == QString("=") + w.first, QString(w.first) + " uses the key \"" + w.second + "\"", text);
+        }
+    }
+    tr.loadTranslation(QString()); // back to English
+}
+
 
 int main(int argc, char *argv[])
 {
@@ -1280,6 +1313,7 @@ int main(int argc, char *argv[])
     dropOnProjectPage(app);
     dropOnUrlPage(app);
     openFromPath(app);
+    labelKeys(app);
 
     {
         OptionsDialog d(app);
