@@ -30,30 +30,18 @@ ELSE()
   ADD_COMPILE_OPTIONS(-fno-exceptions -fno-rtti)
 ENDIF()
 
-# INCLUDE(CPack)
-INCLUDE(CheckIncludeFile)
-INCLUDE(CheckIncludeFileCXX)
-INCLUDE(TestCXXAcceptsFlag)
-INCLUDE(CheckCXXCompilerFlag)
-INCLUDE(FindPkgConfig)
-
-# SET(TARGET_NAME httraqt )
-
 SET(CMAKE_MODULE_PATH "${CMAKE_CURRENT_SOURCE_DIR}/cmake")
 
 SET(CURRENT_BUILD_DIR ${CMAKE_CURRENT_BINARY_DIR})
 
 INCLUDE(OutOfSourceBuild) # Disallow in-source builds
 INCLUDE(Dependencies)
-# INCLUDE(HTTRAQTWordSize) # Detect 32/64 bit platform
-# INCLUDE(HTTRAQTCompiler) # Detect problematic compilers
 
 SET(APP_RESOURCES  "${PROJECT_SOURCE_DIR}/sources/httraqt.qrc")
 
 
 SET(HTTRAQT_VERSION ${PROJECT_VERSION})
 MESSAGE("-- Version info: ${HTTRAQT_VERSION}")
-SET(VERSION ${HTTRAQT_VERSION})
 
 # STRING(TIMESTAMP) honors SOURCE_DATE_EPOCH and ignores the locale.
 STRING(TIMESTAMP BUILD_DATE "%d %b %Y" UTC)
@@ -64,30 +52,10 @@ configure_file (
   "${PROJECT_SOURCE_DIR}/sources/version.h.in"
   "${CMAKE_CURRENT_BINARY_DIR}/version.h" )
 
-# 
-SET(HTTRAQT_PACKAGE httraqt)
-# SET(HTTRAQT_VERSION ${HTTRAQT_MAJOR_VERSION}.${HTTRAQT_MINOR_VERSION}.${HTTRAQT_RELEASE_VERSION}.${HTTRAQT_BUILD_VERSION})
-SET(HTTRAQT_HOST ${CMAKE_SYSTEM} ${CMAKE_SYSTEM_PROCESSOR})
-SET(HTTRAQT_COPYRIGHT "Copyright (c) 2012-2023, Eduard Kalinowski. All Rights Reserved.")
-SET(HTTRAQT_INSTALL_PREFIX ${CMAKE_INSTALL_PREFIX})
-
 MESSAGE(STATUS "Build type: ${CMAKE_BUILD_TYPE}, CMAKE_CXX_FLAGS: ${CMAKE_CXX_FLAGS}")
-
-# Setup high-level build options
-IF(WIN32 AND MSVC)
-    SET(HTTRAQT_ENABLE_SYMBOL_VISIBILITY_DEFAULT ON)
-ELSE()
-    SET(HTTRAQT_ENABLE_SYMBOL_VISIBILITY_DEFAULT OFF)
-ENDIF()
-
 
 FIND_PACKAGE (Qt6 REQUIRED COMPONENTS Widgets Network Test)
 
-IF(NOT Qt6Widgets_FOUND)
-    MESSAGE(FATAL_ERROR "Qt6 could not be found. "
-    "If it's INSTALLed in a non-standard location, specify the path to qmake in QT_QMAKE_EXECUTABLE. "
-    "You can do it in interactive mode (ccmake instead of cmake) or using -DVAR=VAL syntax.")
-ENDIF()
 
 INCLUDE(FindHttrack)
 
@@ -126,15 +94,10 @@ SET(HTTRAQT_CPACK_PACKAGE_SHLIBDEPS ON)
 INCLUDE_DIRECTORIES(${Qt6Widgets_INCLUDE_DIRS})
 MESSAGE(STATUS "QT_INCLUDES  ${Qt6Widgets_INCLUDE_DIRS}")
 
-SET ( OBJECTS_DIR temp )
-SET ( MOC_DIR temp )
-SET ( UI_HEADERS_DIR temp )
-SET ( UI_SOURCES_DIR temp )
 
   
 ADD_SUBDIRECTORY(sources/main)
 ADD_SUBDIRECTORY(sources/options)
-#ADD_SUBDIRECTORY(sources/icons)
 
 
 INCLUDE_DIRECTORIES( ${HTTRACK_INCLUDES_DIR}  ${CMAKE_SOURCE_DIR} ${CMAKE_CURRENT_SOURCE_DIR}/sources/options/includes ${CMAKE_CURRENT_SOURCE_DIR}/sources/main/includes )
@@ -152,7 +115,6 @@ QT6_ADD_RESOURCES(APP_RESOURCES_RCC ${APP_RESOURCES})
 INCLUDE_DIRECTORIES( ${HTTRACK_INCLUDES_DIR} ${CMAKE_SOURCE_DIR} ${CMAKE_CURRENT_BINARY_DIR})
 
 SOURCE_GROUP( "Generated Files" FILES
-    ${MOC_FILES_CPP}
     ${APP_FORMS_HEADERS}
     ${APP_RESOURCES_RCC}
 )
@@ -194,6 +156,7 @@ FOREACH(src
     relogin
     resourcedirs
     systemproxy
+    usersettings
 )
     HTTRAQT_OBJECTS(obj_${src} SOURCES ${MAIN_DIR}/${src}.cpp LIBS Qt6::Core)
 ENDFOREACH()
@@ -274,7 +237,7 @@ IF(APPLE)
         MACOSX_BUNDLE TRUE
         OUTPUT_NAME HTTraQt
         MACOSX_BUNDLE_INFO_PLIST "${PROJECT_SOURCE_DIR}/distribution/macos/Info.plist.in"
-        MACOSX_BUNDLE_GUI_IDENTIFIER com.httrack.httraqt
+        MACOSX_BUNDLE_GUI_IDENTIFIER com.httrack.HTTraQt # the QSettings domain, so both share one plist
         MACOSX_BUNDLE_ICON_FILE HTTraQt.icns
         MACOSX_BUNDLE_SHORT_VERSION_STRING "${HTTRAQT_VERSION}"
         MACOSX_BUNDLE_BUNDLE_VERSION "${HTTRAQT_VERSION}")
@@ -415,7 +378,7 @@ TARGET_LINK_LIBRARIES(engineinfo_test obj_engineinfo Qt6::Core Httrack::httrack)
 ADD_TEST(NAME engineinfo COMMAND engineinfo_test)
 
 ADD_EXECUTABLE(loginbundle_test tests/loginbundle_test.cpp)
-TARGET_LINK_LIBRARIES(loginbundle_test obj_loginbundle obj_projectfiles Qt6::Network Httrack::httrack)
+TARGET_LINK_LIBRARIES(loginbundle_test obj_loginbundle obj_projectfiles obj_scanrules Qt6::Network Httrack::httrack)
 ADD_TEST(NAME loginbundle COMMAND loginbundle_test)
 
 ADD_EXECUTABLE(relogin_test tests/relogin_test.cpp)
@@ -483,12 +446,14 @@ FOREACH(t
     langswitch
     linkwizard
     mainwindow
+    menus
     optfiles
     pausewizard
     progressrefresh
     progresstimer
     questionalert
     resetdefaults
+    settingsimport
     skipbutton
     startwait
     transfersmenu
@@ -497,6 +462,7 @@ FOREACH(t
     waitend
     windowstate
     winsock
+    wizardflow
 )
     ADD_EXECUTABLE(${t}_test tests/${t}_test.cpp ${APP_FORMS_HEADERS})
     ADD_DEPENDENCIES(${t}_test httraqt_generated)
@@ -569,7 +535,7 @@ TARGET_LINK_LIBRARIES(launchcheck_test ${HTTRAQT_OBJECT_LIBS} Qt6::Widgets Qt6::
 IF(HTTRAQT_LOGIN_BROWSER_BUILT)
     TARGET_LINK_LIBRARIES(launchcheck_test Qt6::WebEngineWidgets)
 ENDIF()
-FOREACH(mode refuse hostport login file intranet bundle)
+FOREACH(mode refuse hostport login file intranet bundle userdef)
     ADD_TEST(NAME launchcheck_${mode} COMMAND launchcheck_test ${mode})
     SET(LAUNCH_TEST_HOME ${CMAKE_CURRENT_BINARY_DIR}/launchcheck-${mode}-home)
     SET_TESTS_PROPERTIES(launchcheck_${mode} PROPERTIES WORKING_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}/tests ENVIRONMENT
@@ -578,7 +544,7 @@ ENDFOREACH()
 
 IF(HTTRAQT_LOGIN_BROWSER_BUILT)
     ADD_EXECUTABLE(loginbrowser_test tests/loginbrowser_test.cpp)
-    TARGET_LINK_LIBRARIES(loginbrowser_test obj_browserlogin obj_loginbundle obj_projectfiles Qt6::WebEngineWidgets Httrack::httrack)
+    TARGET_LINK_LIBRARIES(loginbrowser_test obj_browserlogin obj_loginbundle obj_projectfiles obj_scanrules Qt6::WebEngineWidgets Httrack::httrack)
     ADD_TEST(NAME loginbrowser COMMAND loginbrowser_test)
 
     IF(NOT APPLE)
@@ -642,50 +608,6 @@ ADD_CUSTOM_TARGET (tags
     COMMAND  ctags -R -f tags ${CMAKE_SOURCE_DIR}/sources/main ${CMAKE_SOURCE_DIR}/sources/options
     WORKING_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR}
 )
-# MESSAGE("CMAKE_SOURCE_DIR main ${CMAKE_SOURCE_DIR}")
-# MESSAGE("CMAKE_CURRENT_BINARY_DIR main ${CMAKE_CURRENT_BINARY_DIR}")
-# INCLUDE_DIRECTORIES(${CMAKE_CURRENT_BINARY_DIR})
-
-
-# Setup module enabled/disabled defaults ...
-IF(WIN32)
-    SET(HTTRAQT_BUILD_GLX_MODULE_DEFAULT OFF)
-    SET(HTTRAQT_BUILD_OSX_MODULE_DEFAULT OFF)
-    SET(HTTRAQT_BUILD_VIRTUAL_OFFSCREEN_MODULE_DEFAULT OFF)
-ENDIF()
-
-IF(UNIX AND NOT APPLE)
-    SET(HTTRAQT_BUILD_GLX_MODULE_DEFAULT OFF)
-    SET(HTTRAQT_BUILD_OSX_MODULE_DEFAULT OFF)
-    SET(HTTRAQT_BUILD_VIRTUAL_OFFSCREEN_MODULE_DEFAULT OFF)
-ENDIF()
-
-IF(APPLE)
-    SET(HTTRAQT_BUILD_GLX_MODULE_DEFAULT OFF)
-    SET(HTTRAQT_BUILD_OSX_MODULE_DEFAULT ON)
-    SET(HTTRAQT_BUILD_VIRTUAL_OFFSCREEN_MODULE_DEFAULT OFF)
-ENDIF()
-
-
-OPTION(HTTRAQT_ENABLE_SYMBOL_VISIBILITY "Minimize the number of symbols exported from shared libraries." ${HTTRAQT_ENABLE_SYMBOL_VISIBILITY_DEFAULT})
-MARK_AS_ADVANCED(HTTRAQT_ENABLE_SYMBOL_VISIBILITY)
-
-# OPTION(HTTRAQT_ENABLE_TESTING "Build the HTTraQt regression test suite." OFF)
-# SET(BUILD_TESTING ${HTTRAQT_ENABLE_TESTING} CACHE INTERNAL "" FORCE)
-# INCLUDE(CTest)
-# MARK_AS_ADVANCED(DART_TESTING_TIMEOUT)
-# IF(HTTRAQT_ENABLE_TESTING)
-#     CMAKE_MINIMUM_REQUIRED(VERSION 2.6.1 FATAL_ERROR)
-#     CONFIGURE_FILE(${CMAKE_CURRENT_SOURCE_DIR}/CTestCustom.cmake.in ${CMAKE_CURRENT_BINARY_DIR}/CTestCustom.cmake @ONLY)
-# ENDIF(HTTRAQT_ENABLE_TESTING)
-
-# Find required external packages
-HTTRAQT_CHECK_REQUIRED_DEPENDENCY(HTTRAQT_HTTRACK_FOUND "libhttrack2" "http://www.httrack.com" "")
-# HTTRAQT_CHECK_OPTIONAL_DEPENDENCY(HTTRAQT_BUILD_3DS_IO_MODULE HTTRAQT_3DS_FOUND "lib3ds")
-
-# Capture system configuration
-INCLUDE(SystemConfiguration)
-
 # Win32 configuration
 IF(WIN32)
     IF(NOT MSVC)
@@ -694,48 +616,7 @@ IF(WIN32)
     ENDIF()
 ENDIF()
 
-# Setup output directories ...
-SET(CMAKE_RUNTIME_OUTPUT_DIRECTORY ${HTTRAQT_BINARY_DIR}/bin)
-
-SET(HTTRAQT_LIBDIR lib) # Allows us to handle 64-bit libs if/when it becomes necessary.
-IF(WIN32)
-    SET(CMAKE_LIBRARY_OUTPUT_DIRECTORY ${HTTRAQT_BINARY_DIR}/bin)
-ELSE()
-    SET(CMAKE_LIBRARY_OUTPUT_DIRECTORY ${HTTRAQT_BINARY_DIR}/${HTTRAQT_LIBDIR})
-ENDIF()
-
-# Setup a macro for compiling resources ...
-MACRO(HTTRAQT_COMPILE_RESOURCE OUTPUT INPUT RESOURCE_PATH)
-
-    SET(INPUT_FILE "${CMAKE_CURRENT_SOURCE_DIR}/${INPUT}")
-    SET(OUTPUT_FILE "${CMAKE_CURRENT_BINARY_DIR}/${INPUT}.cpp")
-    GET_FILENAME_COMPONENT(OUTPUT_PATH ${OUTPUT_FILE} PATH)
-
-    GET_TARGET_PROPERTY(HTTRAQT_RESOURCE_COMPILER httraqt-resource-compiler LOCATION)
-
-    ADD_CUSTOM_COMMAND(
-        DEPENDS httraqt-resource-compiler
-        DEPENDS ${INPUT_FILE}
-        COMMAND ${CMAKE_COMMAND} -E make_directory ${OUTPUT_PATH}
-        COMMAND ${HTTRAQT_RESOURCE_COMPILER} --input ${INPUT_FILE} --path \"<path>${RESOURCE_PATH}</path>\" --output ${OUTPUT_FILE}
-        OUTPUT ${OUTPUT_FILE}
-        COMMENT "Compiling resource ${INPUT_FILE}"
-        )
-
-    LIST(APPEND ${OUTPUT} ${OUTPUT_FILE})
-
-ENDMACRO(HTTRAQT_COMPILE_RESOURCE)
-
 OPTION(HTTRAQT_ENABLE_DISTRIBUTION "Enable distribution targets." ON)
 HTTRAQT_CONDITIONAL_BUILD(HTTRAQT_ENABLE_DISTRIBUTION distribution)
 
-# Hide some cruft ...
-MARK_AS_ADVANCED(CMAKE_BACKWARDS_COMPATIBILITY)
-MARK_AS_ADVANCED(CMAKE_EXECUTABLE_FORMAT)
-MARK_AS_ADVANCED(CMAKE_LIBRARY_OUTPUT_DIRECTORY)
-MARK_AS_ADVANCED(CMAKE_OSX_ARCHITECTURES)
-MARK_AS_ADVANCED(CMAKE_OSX_DEPLOYMENT_TARGET)
-MARK_AS_ADVANCED(CMAKE_OSX_SYSROOT)
-MARK_AS_ADVANCED(CMAKE_RUNTIME_OUTPUT_DIRECTORY)
-MARK_AS_ADVANCED(CMAKE_USE_CHRPATH)
 

@@ -24,22 +24,15 @@
 #include "../../main/includes/httraqt.h"
 #include "ui_BuildStringDialog.h"
 
-class HTTraQt;
-
-
 class BuildStringDialog: public QDialog, public Ui::BuildStringDialog, public cTranslator
 {
         Q_OBJECT
     public:
-        BuildStringDialog(QWidget *parent = 0);
+        /// Opens on @p text. Cancel discards the edit.
+        BuildStringDialog(QWidget *parent, const QString &text);
         void initTextPoints();
-
-    private:
-        HTTraQt* parent;
-
-    private slots:
-        void onOk();
-
+        /// Returns the build string as typed.
+        QString text() const;
 };
 
 #endif

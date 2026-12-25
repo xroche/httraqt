@@ -42,6 +42,8 @@ InsertUrlDialog::InsertUrlDialog(QWidget *parent)
 
 void InsertUrlDialog::translateDialog()
 {
+    setWindowTitle(translate(_INSERTURL));
+    label1223->setText(translate(_URLADR));
     groupBox->setTitle(translate(_AUTH));
     label1226->setText(translate(_LOGIN));
     label1227->setText(translate(_PASS));
@@ -58,6 +60,12 @@ void InsertUrlDialog::onOk()
     m_urllogin = label1233->text();
     m_urlpass = label1232->text();
     m_urladr = label1234->text();
+
+    // The label already shows "http://", so drop a typed copy.
+    if (m_urladr.startsWith("http://")) {
+        m_urladr = m_urladr.mid(7);
+    }
+
     accept();
 }
 

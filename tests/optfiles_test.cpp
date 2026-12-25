@@ -231,8 +231,7 @@ int main(int argc, char **argv)
     page->selectProj("cli");
     app->activatePage(2);
     expect(app->currentProject == "cli", "a command-line mirror opens");
-    expect(QDir(cliCache).entryList(QDir::Files, QDir::Name) == QStringList({"new.zip", "winprofile.ini"}),
-           "opening it adds only its profile");
+    expect(QDir(cliCache).entryList(QDir::Files, QDir::Name) == QStringList({"new.zip"}), "opening it writes nothing before Start");
     expect(zip.open(QIODevice::ReadOnly) && zip.readAll() == "zip", "opening it keeps its cache");
 
     if (failures == 0) {

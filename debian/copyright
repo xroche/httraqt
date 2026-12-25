@@ -96,23 +96,18 @@ Copyright: 2026 Xavier Roche <roche@httrack.com>
 License: GPL-3.0-or-later
 Comment: Files the fork added, each with an SPDX header.
 
-Files: templates/*
-       distribution/windows/httraqt.ico
+Files: distribution/windows/httraqt.ico
 Copyright: 1998-2026 Xavier Roche and other contributors
 License: GPL-3.0-or-later
 Comment: Copied from httrack and WinHTTrack.
 
-Files: templates/Makefile.in
-Copyright: 1994-2003 Free Software Foundation, Inc.
-License: FSFULLRWD
- This Makefile.in is free software; the Free Software Foundation
- gives unlimited permission to copy and/or distribute it,
- with or without modifications, as long as this notice is preserved.
- .
- This program is distributed in the hope that it will be useful,
- but WITHOUT ANY WARRANTY, to the extent permitted by law; without
- even the implied warranty of MERCHANTABILITY or FITNESS FOR A
- PARTICULAR PURPOSE.
+Files: sources/icons/httrack-*.png
+Copyright: 2026 Xavier Roche
+License: GPL-3.0-or-later
+Comment:
+ The HTTrack icon and banner, the same as in httrack and WinHTTrack. The
+ lettering is outlined from the Jost* font (SIL OFL 1.1), and no font file
+ is included.
 
 Files: man/httraqt.1
 Copyright: 2013 Anton Gladky <gladk@debian.org>

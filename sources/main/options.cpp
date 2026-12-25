@@ -667,6 +667,29 @@ QStringList cOptions::engineArguments(int num)
 }
 
 
+bool cOptions::userStructureDropped()
+{
+    int build;
+    GetProfile("Build", build);
+
+    if (build != userStructureRow) {
+        return false;
+    }
+
+    const QByteArray text = profileText();
+    int argc = 0;
+    char **argv = hts_winprofile_argv(text.constData(), text.size(), &argc);
+    bool dropped = argv != nullptr;
+
+    for (int i = 0; dropped && i + 1 < argc; i++) {
+        dropped = qstrcmp(argv[i], "-N") != 0 || argv[i + 1][0] == '\0'; // "(none)" gives an empty format
+    }
+
+    hts_winprofile_argv_free(argv);
+    return dropped;
+}
+
+
 QString cOptions::cmdArgumentsOptions(int num)
 {
     QStringList quoted;
