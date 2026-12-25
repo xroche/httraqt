@@ -1757,7 +1757,7 @@ void HTTraQt::readSettings(bool global)
     }
 
     if (fname.length() == 0) { // file not found, global settings
-        s.reset(new QSettings(QSettings::UserScope, settingsOrganization, settingsApplication));
+        s.reset(new QSettings(userSettings()));
     } else {
         // A profile saved by an older version may still be readable by others.
         makePrivateFile(fname);
