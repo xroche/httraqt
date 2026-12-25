@@ -83,11 +83,6 @@ int main(int argc, char *argv[])
         return 1;
     }
 
-    if (!startEngineNetwork()) {
-        QMessageBox::critical(nullptr, PROGRAM_NAME, "Windows sockets (Winsock) could not be started, so no mirror can run.");
-        return 1;
-    }
-
     HTTraQt* mainWidget;
     QString pName = QString(PROGRAM_NAME) + " v." + QString(HTTQTVERSION);
     mainWidget = new HTTraQt(0, Qt::Window);
