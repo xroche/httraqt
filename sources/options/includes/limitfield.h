@@ -20,7 +20,7 @@ class flowForm;
 void setLimit(QComboBox &box, double mb);
 void setLimit(QLineEdit &edit, double mb);
 
-// Reads a limit in MB from a field's text, with "," or "." as decimal point, or gives -1 when the text is empty or not a number.
+// Reads a limit in MB from a field's text in the C locale, then in the user's, or gives -1 when neither reads it.
 double readLimit(const QString &text);
 
 // Selects s in a combo sorted by value after its empty first item, and inserts s in order when missing.

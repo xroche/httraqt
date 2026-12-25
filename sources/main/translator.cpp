@@ -404,6 +404,7 @@ QString cTranslator::engText[] = {
     "Use the system proxy: %1",
     "HTTrack ignores these words from the Scan Rules box:",
     "Start the mirror anyway?",
+    "This number is too large, or written in a way HTTrack cannot read.",
     "Schedule the mirroring operation",
     "Browse HTML start page",
     "Enter URL address(es) here",

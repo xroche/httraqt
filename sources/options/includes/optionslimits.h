@@ -35,6 +35,8 @@ class optionsLimits : public QWidget, private Ui::limitsForm
     public:
         optionsLimits(QWidget* parent = 0, Qt::WindowFlags fl = Qt::WindowType::Widget);
         ~optionsLimits();
+        // Gives the first number field whose text the dialog cannot save, or nullptr.
+        QLineEdit *unreadableField() const;
         /*$PUBLIC_FUNCTIONS$*/
     private:
         void initTextPoints();
