@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Xavier Roche
 
-// The URL page's action combo: when it becomes Update, when Next refuses Continue, its description, and what keeps it.
+// The URL page's action combo: when it becomes Update, when Next refuses Continue, its description, what keeps it, and what restores it.
 
 #include <cstdio>
 #include <cstdlib>
@@ -11,6 +11,7 @@
 #include <QDir>
 #include <QFile>
 #include <QLabel>
+#include <QLineEdit>
 #include <QMessageBox>
 #include <QStandardPaths>
 #include <QTextEdit>
@@ -63,6 +64,24 @@ void openPage(const QString &base, const QString &name)
     app->widgets[Options]->findChild<QTextEdit *>("textEdit")->setText("http://example.com/");
 }
 
+/// Opens @p name from the project page, which loads its saved profile.
+void openProject(const QString &base, const QString &name)
+{
+    app->widgets[NewProject]->findChild<QLineEdit *>("editBasePath")->setText(base);
+    app->widgets[NewProject]->findChild<QComboBox *>("comboProjName")->setEditText(name);
+    app->currentTab = NewProject;
+    app->activatePage(Options);
+}
+
+void saveAction(const QString &base, const QString &name, int action)
+{
+    app->SetProfile("CurrentAction", action);
+
+    if (!app->saveOptionsTo(base + "/" + name + "/hts-cache/winprofile.ini")) {
+        fail("cannot save the project profile");
+    }
+}
+
 void next()
 {
     boxText.clear();
@@ -92,8 +111,8 @@ int main(int argc, char **argv)
         makeProject(base, "empty", false);
 
         for (int action : {Questions, GetFiles, Sites, TestLinks}) {
-            combo()->setCurrentIndex(action);
             openPage(base, "cached");
+            combo()->setCurrentIndex(action);
             next();
 
             if (combo()->currentIndex() != action || app->currentTab != Confirm) {
@@ -101,7 +120,7 @@ int main(int argc, char **argv)
             }
         }
 
-        combo()->setCurrentIndex(Download);
+        app->SetProfile("CurrentAction", Download);
         openPage(base, "cached");
 
         if (combo()->currentIndex() != Update) {
@@ -139,6 +158,32 @@ int main(int argc, char **argv)
 
         if (combo()->currentIndex() != GetFiles) {
             fail("Back on a project with no cache changed the action");
+        }
+
+        makeProject(base, "saved-sites", false);
+        saveAction(base, "saved-sites", Sites);
+        makeProject(base, "saved-test", true);
+        saveAction(base, "saved-test", TestLinks);
+        makeProject(base, "saved-none", false);
+        app->SetProfile("CurrentAction", TestLinks);
+        app->writeSettings(true); // the defaults must not keep an action
+
+        openProject(base, "saved-sites");
+
+        if (combo()->currentIndex() != Sites) {
+            fail("opening a project did not restore its saved action");
+        }
+
+        openProject(base, "saved-test");
+
+        if (combo()->currentIndex() != TestLinks) {
+            fail("opening a cached project did not restore its saved action");
+        }
+
+        openProject(base, "saved-none");
+
+        if (combo()->currentIndex() != Download) {
+            fail("a project with no saved action kept another project's action");
         }
 
         std::printf("actionpage: all checks passed\n");

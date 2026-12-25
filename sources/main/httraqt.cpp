@@ -1819,15 +1819,19 @@ void HTTraQt::activatePage(int pageNum)
             GetProfile("CurrentURLList", urlFile);
             (static_cast<OptionsTab*>(widgets[2]))->label1286->setText(urlFile);
 
+            // As in WinHTTrack, the project's saved action comes back.
+            int savedAction = 0;
+            GetProfile("CurrentAction", savedAction);
+            QComboBox *actionBox = (static_cast<OptionsTab*>(widgets[2]))->comboAction;
+            actionBox->setCurrentIndex(savedAction >= 0 && savedAction < actionBox->count() ? savedAction : 0);
+
             if (nProj == false) {
                 (static_cast<OptionsTab*>(widgets[2]))->updateLastAction();
                 getOptions();
             } else {
-                QComboBox *action = (static_cast<OptionsTab*>(widgets[2]))->comboAction;
-
                 // With no cache, only a continue action falls back to Download, as in WinHTTrack.
-                if (isContinueAction(action->currentIndex())) {
-                    action->setCurrentIndex(0);
+                if (isContinueAction(actionBox->currentIndex())) {
+                    actionBox->setCurrentIndex(0);
                 }
 
                 getOptions(); // a project not mirrored yet keeps its saved options

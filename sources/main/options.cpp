@@ -245,7 +245,7 @@ QList<QPair<QString, QString> > cOptions::profileEntries(bool gl)
         const QString key = iopt.key();
         QString v;
 
-        if ((gl == true && (key == "CurrentUrl" || key == "CurrentURLList")) || key == "ISO9660") {
+        if ((gl == true && (key == "CurrentUrl" || key == "CurrentURLList" || key == "CurrentAction")) || key == "ISO9660") {
             continue;
         }
 
