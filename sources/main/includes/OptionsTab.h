@@ -63,7 +63,7 @@ class OptionsTab: public QWidget, public Ui::OptionsTab, public cTranslator
         /// Opens the browser window for the address on the cursor's line.
         void browserLogin();
 #endif
-        /// Keeps two lines of the URL box visible at the current font.
+        /// Keeps one line of the URL box visible at the current font.
         void fitUrlBoxMinimum();
         HTTraQt* parent;
         QPushButton *loginButton;

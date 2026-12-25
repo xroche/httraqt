@@ -106,10 +106,10 @@ void OptionsTab::changeEvent(QEvent *event)
 void OptionsTab::fitUrlBoxMinimum()
 {
     const int margins = 2 * (textEdit->frameWidth() + qCeil(textEdit->document()->documentMargin()));
-    const int twoLines = 2 * textEdit->fontMetrics().lineSpacing() + margins;
-    textEdit->setMinimumHeight(twoLines);
+    const int oneLine = textEdit->fontMetrics().lineSpacing() + margins;
+    textEdit->setMinimumHeight(oneLine);
     // The box's own size hint is ignored, so the row carries its minimum into the page's hint.
-    gridLayout_2->setRowMinimumHeight(3, twoLines);
+    gridLayout_2->setRowMinimumHeight(3, oneLine);
 }
 
 
