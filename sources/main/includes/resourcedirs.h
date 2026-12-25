@@ -10,7 +10,7 @@
 
 // The menus and dialogs open these help pages, written as "file#anchor".
 inline constexpr char helpContentsPage[] = "index.html";
-inline constexpr char helpGuidePage[] = "guide.html#win";
+inline constexpr char helpGuidePage[] = "guide.html#qt";
 inline constexpr char helpLoginPage[] = "login.html#httraqt";
 inline constexpr char helpAcceptTopic[] = "opt-accept-headers"; // a guide section, for guideUrl()
 

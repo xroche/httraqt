@@ -93,19 +93,33 @@ double readLimit(const QString &text)
     return ok ? mb : -1.0;
 }
 
-void insertInCombo(QComboBox &box, const QString &s)
+// Is s a C number, or a typed limit with the locale's decimal sign such as "0,5"?
+static bool comboNumber(const QString &s, double &value)
 {
     bool ok;
-    const double value = s.toDouble(&ok);
+    value = s.toDouble(&ok);
 
     if (!ok) {
+        value = readLimit(s);
+        ok = value != -1.0;
+    }
+
+    return ok;
+}
+
+void insertInCombo(QComboBox &box, const QString &s)
+{
+    double value;
+
+    if (!comboNumber(s, value)) {
         return;
     }
 
     int ib = qMin(1, box.count()); // the first item is the empty one
 
     for (; ib < box.count(); ++ib) {
-        const double item = box.itemText(ib).toDouble(&ok);
+        double item;
+        const bool ok = comboNumber(box.itemText(ib), item);
 
         if (ok && item == value) {
             box.setCurrentIndex(ib);
