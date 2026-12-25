@@ -4,10 +4,12 @@
 // The test closes the window during a mirror whose one file never ends. No must leave the mirror
 // running, Yes must stop it and wait, the next close must cut the transfer, and the lock must exist.
 // With "escape", Escape asks to stop, and the window must stay open on the final page.
+// With "tray", the tray menu's Exit does the same as Escape.
 
 #include <cstdio>
 #include <cstdlib>
 #include <QAbstractButton>
+#include <QAction>
 #include <QApplication>
 #include <QStandardPaths>
 #include <QComboBox>
@@ -33,7 +35,8 @@ enum Step {
 };
 
 HTTraQt *app;
-bool escape = false;
+bool escape = false; // Escape or tray Exit, which stop only the mirror
+bool tray = false;
 bool stopNamed = false;
 bool finalKept = false; // the final page survived an Escape
 bool slowServed = false;
@@ -58,7 +61,7 @@ QMessageBox *question()
     QMessageBox *q = qobject_cast<QMessageBox *>(QApplication::activeModalWidget());
 
     if (q != nullptr && escape && q->text() != cTranslator::translate(_STOPPROG)) {
-        fail("Escape did not ask to stop the mirror");
+        fail("the stop did not ask to stop the mirror");
     }
 
     return q;
@@ -68,6 +71,17 @@ void closeOrEscape()
 {
     if (!escape) {
         QTimer::singleShot(0, app, &QWidget::close);
+        return;
+    }
+
+    if (tray) {
+        QAction *exit = app->findChild<QAction *>("trayExitAct");
+
+        if (exit == nullptr) {
+            fail("no tray Exit action");
+        }
+
+        QTimer::singleShot(0, exit, &QAction::trigger);
         return;
     }
 
@@ -84,7 +98,7 @@ bool escapeIgnored()
 {
     static QElapsedTimer pressed;
 
-    if (!escape) {
+    if (!escape || tray) {
         return true;
     }
 
@@ -262,7 +276,9 @@ int main(int argc, char **argv)
 {
     QStandardPaths::setTestModeEnabled(true); // a run outside ctest must not touch the real settings
     QApplication qapp(argc, argv);
-    escape = argc > 1 && QByteArray(argv[1]) == "escape";
+    const QByteArray mode = argc > 1 ? QByteArray(argv[1]) : QByteArray();
+    escape = mode == "escape" || mode == "tray";
+    tray = mode == "tray";
 
     QTcpServer server;
 
@@ -277,7 +293,8 @@ int main(int argc, char **argv)
     });
     const QString url = QString("http://127.0.0.1:%1/").arg(server.serverPort());
 
-    const QString base = QCoreApplication::applicationDirPath() + (escape ? "/closewindow-escape-base" : "/closewindow-base");
+    const QString name = mode.isEmpty() ? QString("closewindow") : "closewindow-" + QString(mode);
+    const QString base = QCoreApplication::applicationDirPath() + "/" + name + "-base";
     const QString project = base + "/closewindow";
     QDir(base).removeRecursively();
     app = new HTTraQt(0, Qt::Window);
