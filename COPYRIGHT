@@ -16,23 +16,10 @@ Comment:
  added carry an SPDX header and are under GPL-3.0-or-later, which allows
  their use in this GPL-3.0-only program.
 
-Files: templates/*
-       distribution/windows/httraqt.ico
+Files: distribution/windows/httraqt.ico
 Copyright: 1998-2026 Xavier Roche and other contributors
 License: GPL-3.0-or-later
 Comment: Copied from httrack and WinHTTrack.
-
-Files: templates/Makefile.in
-Copyright: 1994-2003 Free Software Foundation, Inc.
-License: FSFULLRWD
- This Makefile.in is free software; the Free Software Foundation
- gives unlimited permission to copy and/or distribute it,
- with or without modifications, as long as this notice is preserved.
- .
- This program is distributed in the hope that it will be useful,
- but WITHOUT ANY WARRANTY, to the extent permitted by law; without
- even the implied warranty of MERCHANTABILITY or FITNESS FOR A
- PARTICULAR PURPOSE.
 
 Files: distribution/licenses/*
 Copyright: the authors of each license
