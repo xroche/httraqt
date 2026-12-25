@@ -1314,10 +1314,14 @@ void HTTraQt::deleteProject()
 {
     const QString path = QFileDialog::getOpenFileName(this, QString(translate(_DELPROJ)).remove('&'), currentWorkDir, projectFilter());
 
-    if (path.isEmpty()) {
-        return;
+    if (!path.isEmpty()) {
+        deleteProjectPath(path);
     }
+}
 
+
+void HTTraQt::deleteProjectPath(const QString &path)
+{
     const std::optional<ProjectRef> project = findProjectOrWarn(this, path);
 
     if (!project) {

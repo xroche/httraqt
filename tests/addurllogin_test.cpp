@@ -5,7 +5,6 @@
 #include <QApplication>
 #include <QDeadlineTimer>
 #include <QDir>
-#include <QFileDialog>
 #include <QLineEdit>
 #include <QPushButton>
 #include <QMessageBox>
@@ -23,7 +22,7 @@
 
 static int failures = 0;
 static QStringList boxes;
-static QString deleting;  // the project file the Delete dialog picks, and then confirms
+static bool deleting = false;  // answers Yes to the Delete question
 static QString login = "john.doe";
 static QString typed = "www.example.com/";
 
@@ -51,10 +50,7 @@ int main(int argc, char **argv)
             d->label1232->setText("pw");
             d->label1234->setText(typed);
             d->onOk();
-        } else if (QFileDialog *f = qobject_cast<QFileDialog *>(w)) {
-            f->selectFile(deleting);
-            QMetaObject::invokeMethod(f, "accept");
-        } else if (QMessageBox *m = qobject_cast<QMessageBox *>(w); m != nullptr && !deleting.isEmpty()) {
+        } else if (QMessageBox *m = qobject_cast<QMessageBox *>(w); m != nullptr && deleting) {
             m->button(QMessageBox::Yes)->click();
         } else if (QMessageBox *m = qobject_cast<QMessageBox *>(w)) {
             boxes << m->text();
@@ -157,9 +153,9 @@ int main(int argc, char **argv)
     expect(whtt.open(QIODevice::WriteOnly), "a project file is made");
     whtt.close();
     app->currentProject.clear();
-    deleting = whtt.fileName();
-    expect(QMetaObject::invokeMethod(app, "deleteProject"), "Delete project slot");
-    deleting.clear();
+    deleting = true;
+    app->deleteProjectPath(whtt.fileName());
+    deleting = false;
     expect(!QFileInfo::exists(project), "the project is deleted");
     expect(liveProfile() == nullptr && waitGone(), "Delete project deletes the project's profile");
 #endif

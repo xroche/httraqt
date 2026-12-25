@@ -202,6 +202,8 @@ class HTTraQt: public QMainWindow, public Ui::MainWindow, public cTranslator, pu
         /// Opens the project @p path names (see projectFromPath()) at its options page, or in a new HTTraQt
         /// after the project page. Returns false and shows an error if it is not found.
         bool openProjectPath(const QString &path);
+        /// Asks, then deletes the project at PATH, a .whtt file or a project folder, and forgets its login.
+        void deleteProjectPath(const QString &path);
         /// Writes the open project's .whtt file and puts it first in the recent projects.
         void rememberProject();
         /// Puts the program, its version and the current project in the window title.
