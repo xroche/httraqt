@@ -655,6 +655,29 @@ static void limitAndPortFields(HTTraQt *app)
 }
 
 
+// Do the size, rate and pause fields take numbers only, with a comma as the decimal point, and the pause in bytes?
+static void sizeAndPauseFields(HTTraQt *app)
+{
+    app->initOptions();
+    OptionsDialog d(app);
+    QLineEdit *html = d.findChild<QLineEdit *>("editMaxHtml");
+    QLineEdit *rate = d.findChild<QComboBox *>("comboMaxTransf")->lineEdit();
+    QLineEdit *pause = d.findChild<QLineEdit *>("editPause");
+    type(html, "10MB");
+    expect(html->text() == "10", "the HTML size takes digits only", html->text());
+    type(d.findChild<QLineEdit *>("editMaxSize"), "1,5");
+    type(rate, "0,5x");
+    expect(rate->text() == "0,5", "the rate takes a comma", rate->text());
+    type(pause, "1k2345678901");
+    expect(pause->text() == "123456789", "the pause takes up to 9 digits", pause->text());
+    expect(d.findChild<QLabel *>("label65535_3_2")->text() == "B", "the pause is in bytes", d.findChild<QLabel *>("label65535_3_2")->text());
+    d.getFromGUI();
+    expect(cOptions::prOptions["MaxAll"].toDouble() == 1.5, "a site limit of 1,5 MB", cOptions::prOptions["MaxAll"].toString());
+    expect(cOptions::prOptions["MaxRate"].toDouble() == 0.5, "a rate of 0,5 MB/s", cOptions::prOptions["MaxRate"].toString());
+    expect(cOptions::prOptions["MaxWait"].toInt() == 123456789, "a pause of 123456789 bytes", cOptions::prOptions["MaxWait"].toString());
+}
+
+
 // Does text that is no number leave a number box unset, while a list box still saves its choice?
 static void unparsedNumber(HTTraQt *app)
 {
@@ -893,6 +916,7 @@ int main(int argc, char *argv[])
 
     systemProxyOffer(app);
     limitAndPortFields(app);
+    sizeAndPauseFields(app);
     connectionsField(app);
     unparsedNumber(app);
     mimePresets(app);

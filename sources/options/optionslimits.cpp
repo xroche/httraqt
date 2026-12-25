@@ -19,6 +19,7 @@
  ***************************************************************************/
 
 #include <cfloat>
+#include <QRegularExpressionValidator>
 
 #include "includes/OptionsDialog.h"
 #include "includes/optionslimits.h"
@@ -88,6 +89,13 @@ optionsLimits::optionsLimits(QWidget* parent, Qt::WindowFlags fl)
     limitsForm::labelMaxNHtml->setText("MB");
     limitsForm::labelMaxSize->setText("MB");
     limitsForm::labelMaxTransf->setText("MB/s");
+
+    // A comma is taken as the decimal point, so typing "1,5" does not become "15".
+    const QRegularExpression mb("[0-9]*([.,][0-9]*)?");
+    for (QLineEdit *edit : {limitsForm::editMaxHtml, limitsForm::editMaxNHtml, limitsForm::editMaxSize, limitsForm::comboMaxTransf->lineEdit()}) {
+        edit->setValidator(new QRegularExpressionValidator(mb, edit));
+    }
+    limitsForm::editPause->setValidator(new QRegularExpressionValidator(QRegularExpression("[0-9]{0,9}"), limitsForm::editPause)); // bytes, stored as an int
 }
 
 
@@ -159,7 +167,8 @@ void optionsLimits::editingFinished()
     }
 
     if (from == limitsForm::comboMaxTransf->lineEdit()) { // float, range: space, 0..1000 MB/s
-        double tmp = t.toDouble(&valGood);
+        double tmp = readLimit(t);
+        valGood = tmp != -1.0;
 
         if (valGood == true) {
             if (!(tmp >= 0 && tmp <= 1000)) {

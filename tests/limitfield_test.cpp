@@ -47,6 +47,12 @@ int main(int argc, char **argv)
         expectSame("line edit", bytes, mb, edit.text());
     }
 
+    // A comma reads as the decimal point, as a French or German user types it.
+    if (readLimit("1,5") != 1.5 || readLimit("10MB") != -1.0) {
+        std::printf("FAIL: \"1,5\" reads as %.17g MB\n", readLimit("1,5"));
+        failures++;
+    }
+
     // A From or bind field takes one word that cannot read as an option.
     QLineEdit word;
     setOneWordField(word);
