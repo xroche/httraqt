@@ -478,6 +478,7 @@ FOREACH(t
     progresstimer
     questionalert
     resetdefaults
+    skipbutton
     startwait
     transfersmenu
     treepane

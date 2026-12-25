@@ -208,6 +208,10 @@ void ProgressTab::cancelDwnload()
 
     for(int i = 0; i < cancelButtons.count(); ++i) {
         if (p == cancelButtons[i]) {
+            if (skipParse(parent->global_opt, i, scanningShown)) {
+                break;
+            }
+
             // A refused cancel needs no action.
             hts_boolean queued = hts_cancel_transfer(parent->global_opt, parent->StatsBuffer[i].slot,
                                                      parent->StatsBuffer[i].id);
@@ -490,6 +494,8 @@ void ProgressTab::inProcessRefresh()
                 p = (QProgressBar *) progressSheet->cellWidget(j, FILENAME_COLUMN);
                 p->setValue(parent->StatsBuffer[j].offset);
             }
+
+            scanningShown = parsing != 0;
 
             // redraw en boucle
             {
