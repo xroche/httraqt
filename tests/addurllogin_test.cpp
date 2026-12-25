@@ -321,7 +321,10 @@ int main(int argc, char **argv)
     expect(makeBundle() && makeJar(), "a bundle and a cookies.txt are made for a fifth mirror");
     app->global_opt = hts_create_opt();
     const QString aside = project + "/site.hts.aside";
+#ifndef Q_OS_WIN
+    // Windows has no way to take read access away through permissions.
     expect(bundle.setPermissions(QFileDevice::Permissions()), "the bundle is made unreadable");
+#endif
     expect(clickClear(app->newLoginWindow(QUrl("about:blank"))), "a first Clear login during the fifth mirror");
     expect(bundle.setPermissions(sharedMode) && QFile::rename(bundle.fileName(), aside), "the bundle is moved aside");
     expect(clickClear(app->newLoginWindow(QUrl("about:blank"))), "a second Clear login during the fifth mirror");
@@ -333,17 +336,15 @@ int main(int argc, char **argv)
     // A cookies.txt Clear cannot rewrite is reported, now and at the end of a mirror.
     QFile::remove(project + "/cookies.txt");
     QFile::remove(project + "/hts-cache/cookies.txt");
-    QFile jar(project + "/jar.txt");
-    expect(jar.open(QIODevice::WriteOnly) && jar.write("a.test\tFALSE\t/\tFALSE\t0\tc\tv\n") > 0, "a jar is made");
-    jar.close();
-    expect(makeBundle() && QFile::link(project + "/jar.txt", project + "/cookies.txt")
-           && QFile::link(project + "/jar.txt", project + "/hts-cache/cookies.txt"), "both cookies.txt are made links");
+    // A directory fails to open on every OS, where a link is only a shortcut file on Windows.
+    expect(makeBundle() && QDir().mkdir(project + "/cookies.txt") && QDir().mkdir(project + "/hts-cache/cookies.txt"),
+           "both cookies.txt are made directories");
     const QStringList notSaved({
         app->translate(_FILE_NOT_SAVED).arg(QDir::toNativeSeparators(project + "/cookies.txt")),
         app->translate(_FILE_NOT_SAVED).arg(QDir::toNativeSeparators(project + "/hts-cache/cookies.txt"))
     });
     boxes.clear();
-    expect(clickClear(app->newLoginWindow(QUrl("about:blank"))), "Clear login with a linked cookies.txt");
+    expect(clickClear(app->newLoginWindow(QUrl("about:blank"))), "Clear login with cookies.txt directories");
     expect(waitFor([]() {
         return boxes.size() >= 2;
     }) && boxes == notSaved, "Clear login reports each cookies.txt it cannot rewrite");
@@ -356,9 +357,8 @@ int main(int argc, char **argv)
     expect(waitFor([]() {
         return boxes.size() >= 2;
     }) && boxes == notSaved, "the end of the mirror reports each cookies.txt it cannot rewrite");
-    QFile::remove(project + "/cookies.txt");
-    QFile::remove(project + "/hts-cache/cookies.txt");
-    QFile::remove(project + "/jar.txt");
+    QDir().rmdir(project + "/cookies.txt");
+    QDir().rmdir(project + "/hts-cache/cookies.txt");
     boxes.clear();
 
     // Delete project forgets the login, so a new project at that path starts signed out.
