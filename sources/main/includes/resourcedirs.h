@@ -8,7 +8,7 @@
 #include <QStringList>
 #include <QUrl>
 
-// Help pages the menus and dialogs open, as "file#anchor".
+// The menus and dialogs open these help pages, written as "file#anchor".
 inline constexpr char HELP_CONTENTS[] = "index.html";
 inline constexpr char HELP_GUIDE[] = "guide.html#win";
 inline constexpr char HELP_LOGIN[] = "login.html#httraqt";
