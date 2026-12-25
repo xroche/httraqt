@@ -111,6 +111,8 @@ class OptionsDialog: public QDialog, public Ui::OptionsDialog, public cTranslato
         void fitPages();
         // Greys every input a running mirror does not receive.
         void greyNonLivePages();
+        // Shows the first number field that cannot be saved, with an error, and tells whether there was one.
+        bool numberRefused();
 
         QString rulesAtOpen; ///< the rule box as saved when the dialog opened, to judge a live edit
 

@@ -203,6 +203,7 @@ FOREACH(src
     engineinfo
     enginelog
     mirrorend
+    progresstext
     scanrules
     urllogin
 )
@@ -382,12 +383,17 @@ TARGET_LINK_LIBRARIES(systemproxy_test obj_systemproxy Qt6::Core)
 ADD_TEST(NAME systemproxy COMMAND systemproxy_test)
 
 ADD_EXECUTABLE(mirrorend_test tests/mirrorend_test.cpp)
-TARGET_LINK_LIBRARIES(mirrorend_test obj_mirrorend Qt6::Core Httrack::httrack)
+TARGET_LINK_LIBRARIES(mirrorend_test obj_mirrorend obj_translator Qt6::Widgets Httrack::httrack)
 ADD_TEST(NAME mirrorend COMMAND mirrorend_test)
+SET_TESTS_PROPERTIES(mirrorend PROPERTIES TIMEOUT 120)
 
 ADD_EXECUTABLE(urllogin_test tests/urllogin_test.cpp)
 TARGET_LINK_LIBRARIES(urllogin_test obj_urllogin Qt6::Core Httrack::httrack)
 ADD_TEST(NAME urllogin COMMAND urllogin_test)
+
+ADD_EXECUTABLE(progresstext_test tests/progresstext_test.cpp)
+TARGET_LINK_LIBRARIES(progresstext_test obj_progresstext Qt6::Core Httrack::httrack)
+ADD_TEST(NAME progresstext COMMAND progresstext_test)
 
 ADD_EXECUTABLE(enginelog_test tests/enginelog_test.cpp)
 TARGET_LINK_LIBRARIES(enginelog_test obj_enginelog Qt6::Core Httrack::httrack)
@@ -469,19 +475,26 @@ FOREACH(t
     actionpage
     addurllogin
     closewindow
+    endoptions
     endpage
+    f1help
     langswitch
     linkwizard
     mainwindow
     menus
     optfiles
     pausewizard
+    progressrefresh
     progresstimer
     questionalert
     resetdefaults
+    skipbutton
+    startwait
     transfersmenu
     treepane
     urllist
+    waitend
+    winsock
 )
     ADD_EXECUTABLE(${t}_test tests/${t}_test.cpp ${APP_FORMS_HEADERS})
     ADD_DEPENDENCIES(${t}_test httraqt_generated)
@@ -494,11 +507,16 @@ FOREACH(t
     SET_TESTS_PROPERTIES(${t} PROPERTIES TIMEOUT 120 ENVIRONMENT
         "QT_QPA_PLATFORM=offscreen;HOME=${home};XDG_CONFIG_HOME=${home}/.config;CFFIXED_USER_HOME=${home}")
 ENDFOREACH()
-ADD_TEST(NAME closewindow_escape COMMAND closewindow_test escape)
-SET(home ${CMAKE_CURRENT_BINARY_DIR}/closewindow_escape-home)
-SET_TESTS_PROPERTIES(closewindow_escape PROPERTIES TIMEOUT 120 ENVIRONMENT
-    "QT_QPA_PLATFORM=offscreen;HOME=${home};XDG_CONFIG_HOME=${home}/.config;CFFIXED_USER_HOME=${home}")
+FOREACH(m escape tray)
+    ADD_TEST(NAME closewindow_${m} COMMAND closewindow_test ${m})
+    SET(home ${CMAKE_CURRENT_BINARY_DIR}/closewindow_${m}-home)
+    SET_TESTS_PROPERTIES(closewindow_${m} PROPERTIES TIMEOUT 120 ENVIRONMENT
+        "QT_QPA_PLATFORM=offscreen;HOME=${home};XDG_CONFIG_HOME=${home}/.config;CFFIXED_USER_HOME=${home}")
+ENDFOREACH()
 TARGET_LINK_LIBRARIES(treepane_test Qt6::Test) # real key presses
+IF(WIN32)
+    TARGET_LINK_LIBRARIES(winsock_test ws2_32) # the test checks Winsock is not started before the mirror
+ENDIF()
 ADD_TEST(NAME mainwindow_start COMMAND mainwindow_test start)
 SET(home ${CMAKE_CURRENT_BINARY_DIR}/mainwindow_start-home)
 SET_TESTS_PROPERTIES(mainwindow_start PROPERTIES TIMEOUT 120 ENVIRONMENT

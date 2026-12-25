@@ -102,5 +102,11 @@ if [ "${#machos[@]}" -lt 3 ] || ! compgen -G "$app/Contents/Frameworks/libhttrac
 fi
 echo "make-app.sh: ${#machos[@]} Mach-O files checked"
 
-rm -f "$bld/HTTraQt.dmg"
-hdiutil create -volname HTTraQt -srcfolder "$app" -format UDZO "$bld/HTTraQt.dmg"
+# hdiutil fails now and then with "Resource busy" on CI runners (actions/runner-images#7522).
+for try in 1 2 3 4 5; do
+    rm -f "$bld/HTTraQt.dmg"
+    hdiutil create -volname HTTraQt -srcfolder "$app" -format UDZO "$bld/HTTraQt.dmg" && break
+    [ "$try" -lt 5 ] || exit 1
+    echo "make-app.sh: hdiutil failed, retrying ($try/5)" >&2
+    sleep 5
+done

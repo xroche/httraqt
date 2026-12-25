@@ -202,6 +202,8 @@ class HTTraQt: public QMainWindow, public Ui::MainWindow, public cTranslator, pu
         bool openProjectPath(const QString &path);
         /// Writes the open project's .whtt file and puts it first in the recent projects.
         void rememberProject();
+        /// Puts the program, its version and the current project in the window title.
+        void showProjectTitle();
         /// Returns the value of @p key saved in the profile of the project folder @p dir, or "" if it has none.
         static QString profileValue(const QString &dir, const QString &key);
         /// Opens a URL in the browser and returns false when none opened. Tests replace it.
@@ -254,6 +256,8 @@ class HTTraQt: public QMainWindow, public Ui::MainWindow, public cTranslator, pu
         void viewTransfers();
         void hideWindow();
         void restoreWindow();
+        /// The tray menu's Exit: it shows the window, then acts as Stop, which stops only the mirror as in WinHTTrack.
+        void trayExit();
         bool readLangDir();
         void checkUpdates();
         void contens();
@@ -293,6 +297,7 @@ class HTTraQt: public QMainWindow, public Ui::MainWindow, public cTranslator, pu
         ReloginQueue reloginQueue;
         int reloginGeneration = 0;  ///< bumped by abortRelogin(), so stale callbacks do nothing
         QPointer<QDialog> reloginWindow;
+        QPointer<QDialog> optionsWindow;  ///< the "Change options" dialog while it is open
         QTimer *reloginTimer = nullptr;
         QList<LoginBundle> heldLogins;
         QString heldLoginsDir;  ///< the project folder the held logins were made for
@@ -341,6 +346,7 @@ class HTTraQt: public QMainWindow, public Ui::MainWindow, public cTranslator, pu
         QMenu *langMenu;
         QMenu *recentMenu = nullptr;
         QAction* restAct;
+        QAction* trayExitAct;
         QActionGroup* langGroup;
         //         int dictFormat; // 0 no file, 1 old, 2 new
         // System tray icon
@@ -366,6 +372,8 @@ class HTTraQt: public QMainWindow, public Ui::MainWindow, public cTranslator, pu
         bool quitConfirmed = false;
         /// Has a project name passed the project page? File > New then starts a second program.
         bool projectChosen = false;
+        /// Do the options come from "Load options..." rather than from a profile? A new project then keeps them.
+        bool optionsLoaded = false;
         httrackp *global_opt;
         bool inprogress;
         int currentTab;

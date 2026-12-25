@@ -14,6 +14,7 @@
 #include <QGroupBox>
 #include <QKeyEvent>
 #include <QLineEdit>
+#include <QLocale>
 #include <QMessageBox>
 #include <QMimeData>
 #include <QFileInfo>
@@ -317,6 +318,7 @@ static void projectNameInfo(HTTraQt *app)
     NewProjTab *tab = static_cast<NewProjTab *>(app->widgets[1]);
     tab->editBasePath->setText(base.path());
     tab->selectProj("b");
+    app->SetProfile("CurrentUrl", QString()); // selecting only shows, so this still holds a's
 
     QLineEdit *name = tab->comboProjName->lineEdit();
     const QString projName = cTranslator::translate(_PROJNAME);
@@ -420,6 +422,30 @@ static void winprofileFirst(HTTraQt *app)
     app->currentProject = "";
 }
 
+// Does a loaded proxy login start with its password masked, as in WinHTTrack?
+static void proxyPasswordHidden(HTTraQt *app)
+{
+    app->initOptions();
+    cOptions::prOptions["Proxy"] = "u:pw@proxy.lan";
+    {
+        OptionsDialog d(app);
+        expect(d.findChild<QCheckBox *>("labelHide")->isChecked(), "a loaded login ticks Hide password");
+        expect(d.findChild<QLineEdit *>("editPass")->echoMode() == QLineEdit::Password, "a loaded password is masked");
+    }
+    cOptions::prOptions["Proxy"] = ":pw@proxy.lan";
+    {
+        OptionsDialog d(app);
+        expect(d.findChild<QLineEdit *>("editPass")->echoMode() == QLineEdit::Password, "a password with no login is masked");
+    }
+    cOptions::prOptions["Proxy"] = "proxy.lan";
+    {
+        OptionsDialog d(app);
+        expect(!d.findChild<QCheckBox *>("labelHide")->isChecked(), "no login, Hide password unticked");
+        expect(d.findChild<QLineEdit *>("editPass")->echoMode() == QLineEdit::Normal, "no login, the password field is clear");
+    }
+    cOptions::prOptions["Proxy"] = "";
+}
+
 // Does the Proxy page offer the system proxy, and fill nothing until it is picked?
 static void systemProxyOffer(HTTraQt *app)
 {
@@ -453,6 +479,7 @@ static void systemProxyOffer(HTTraQt *app)
     }
 
     expect(type->currentIndex() == 0, "picking it sets the type to HTTP");
+    expect(d.findChild<QLineEdit *>("editPass")->echoMode() == QLineEdit::Password, "picking a proxy login masks its password");
 
     expect(host->text() == "proxy.lan" && port->text() == "3128", "picking it fills host and port", host->text() + " " + port->text());
     expect(d.findChild<QLineEdit *>("editLogin")->text() == "u" && d.findChild<QLineEdit *>("editPass")->text() == "p@x", "and the decoded login");
@@ -587,8 +614,7 @@ static void livePages(HTTraQt *app)
         "browserForm/label1053", "browserForm/label1053_2",
         // The Scan Rules box and the inputs that edit it
         "rulezForm/scanList", "rulezForm/label1021_3", "rulezForm/label1022_2", "rulezForm/label1023",
-        "rulezForm/label1023_2", "rulezForm/comboBox2008", "rulezForm/lineEdit356", "rulezForm/label1094",
-        "rulezForm/label1093",
+        "rulezForm/comboBox2008", "rulezForm/lineEdit356", "rulezForm/label1094", "rulezForm/label1093",
     };
 
     app->initOptions();
@@ -597,7 +623,6 @@ static void livePages(HTTraQt *app)
     cOptions::prOptions["SingleFile"] = 1;
     {
         OptionsDialog d(app);
-        d.findChild<QGroupBox *>("groupBox")->setChecked(true); // Edit UserAgent, so its box starts enabled
         const QStringList wrong = wrongInputs(d, pages, true);
         expect(wrong.isEmpty(), "with no mirror, every input is enabled", wrong.join(" "));
     }
@@ -605,7 +630,6 @@ static void livePages(HTTraQt *app)
     app->global_opt = hts_create_opt(); // as during a mirror
     {
         OptionsDialog d(app);
-        d.findChild<QGroupBox *>("groupBox")->setChecked(true);
         const QStringList wrong = wrongInputs(d, pages, false, liveNames);
         expect(wrong.isEmpty(), "during a mirror, only live inputs stay enabled", wrong.join(" "));
 
@@ -656,6 +680,92 @@ static void limitAndPortFields(HTTraQt *app)
 }
 
 
+// Do the size, rate and pause fields take numbers in bytes or MB, and does OK refuse one it cannot save?
+static void sizeAndPauseFields(HTTraQt *app)
+{
+    QLocale::setDefault(QLocale(QLocale::French));
+    app->initOptions();
+    OptionsDialog d(app);
+    QLineEdit *html = d.findChild<QLineEdit *>("editMaxHtml");
+    QComboBox *rateBox = d.findChild<QComboBox *>("comboMaxTransf");
+    QLineEdit *rate = rateBox->lineEdit();
+    QLineEdit *pause = d.findChild<QLineEdit *>("editPause");
+    type(html, "10MB");
+    expect(html->text() == "10", "the HTML size takes digits only", html->text());
+    type(d.findChild<QLineEdit *>("editMaxSize"), "1,5");
+    type(rate, "0,5x");
+    expect(rate->text() == "0,5", "the rate takes a comma", rate->text());
+    Q_EMIT rate->editingFinished();
+    expect(rateBox->findText("0,5") >= 0, "the rate list keeps 0,5", rateBox->currentText());
+    type(pause, "2000000000");
+    expect(pause->text() == "2000000000", "the pause takes ten digits", pause->text());
+    expect(d.findChild<QLabel *>("label65535_3_2")->text() == "B", "the pause is in bytes", d.findChild<QLabel *>("label65535_3_2")->text());
+    d.getFromGUI();
+    expect(cOptions::prOptions["MaxAll"].toDouble() == 1.5, "a site limit of 1,5 MB", cOptions::prOptions["MaxAll"].toString());
+    expect(cOptions::prOptions["MaxRate"].toDouble() == 0.5, "a rate of 0,5 MB/s", cOptions::prOptions["MaxRate"].toString());
+    expect(cOptions::prOptions["MaxWait"].toInt() == 2000000000, "a pause of 2000000000 bytes", cOptions::prOptions["MaxWait"].toString());
+    cOptions::prOptions["CurrentUrl"] = QString("http://example.com/");
+    expect(app->engineArguments(0).contains("-G2000000000"), "the engine gets the pause", app->engineArguments(0).join(' '));
+
+    // OK refuses a number it cannot save, with an error on its field.
+    QStringList boxes;
+    QTimer closer;
+    QObject::connect(&closer, &QTimer::timeout, [&boxes] {
+        if (QMessageBox *box = qobject_cast<QMessageBox *>(QApplication::activeModalWidget())) {
+            boxes << box->text();
+            box->button(QMessageBox::Yes)->click();
+        }
+    });
+    closer.start(20);
+    QLocale::setDefault(QLocale(QLocale::English));
+    QLineEdit *size = d.findChild<QLineEdit *>("editMaxSize");
+    size->setText("1.5");
+    rate->setText("0.5");
+    const struct {
+        QLineEdit *edit;
+        const char *text;
+    } bad[] = {{pause, "99999999999"}, {size, "1,5"}};
+
+    for (const auto &b : bad) {
+        const QString good = b.edit->text();
+        d.show();
+        type(b.edit, b.text);
+        d.findChild<QPushButton *>("buttonOk")->click();
+        expect(boxes == QStringList{cTranslator::translate(_NUMBER_REFUSED)} && d.isVisible() && b.edit->text() == b.text && d.focusWidget() == b.edit, QString("OK refuses %1 on its field").arg(b.text), boxes.join(" | "));
+        expect(cOptions::prOptions["MaxWait"].toInt() == 2000000000 && cOptions::prOptions["MaxAll"].toDouble() == 1.5, QString("%1 changes no option").arg(b.text));
+        b.edit->setText(good);
+        boxes.clear();
+    }
+
+    // "Save as default" refuses it too, and saves nothing.
+    QSettings saved(QSettings::UserScope, "KarboSoft", "HTTraQt");
+    QMap<QString, QVariant> before;
+
+    for (const QString &k : saved.allKeys()) {
+        before[k] = saved.value(k);
+    }
+
+    type(pause, "99999999999");
+    d.findChild<QPushButton *>("pushDefault")->click();
+    saved.sync();
+    QMap<QString, QVariant> after;
+
+    for (const QString &k : saved.allKeys()) {
+        after[k] = saved.value(k);
+    }
+
+    expect(boxes == QStringList{cTranslator::translate(_NUMBER_REFUSED)} && d.focusWidget() == pause, "Save as default refuses 99999999999", boxes.join(" | "));
+    expect(after == before && cOptions::prOptions["MaxWait"].toInt() == 2000000000, "Save as default saves nothing then");
+    pause->setText("2000000000");
+    boxes.clear();
+
+    d.findChild<QPushButton *>("buttonOk")->click();
+    expect(boxes.isEmpty() && !d.isVisible(), "OK takes the fields once they read", boxes.join(" | "));
+
+    QLocale::setDefault(QLocale::c());
+}
+
+
 // Does text that is no number leave a number box unset, while a list box still saves its choice?
 static void unparsedNumber(HTTraQt *app)
 {
@@ -694,6 +804,82 @@ static void connectionsField(HTTraQt *app)
     expect(conn->currentText() == "32", "Connections takes 32", conn->currentText());
     d.getFromGUI();
     expect(cOptions::prOptions["Sockets"].toInt() == 32, "OK saves 32 connections", cOptions::prOptions["Sockets"].toString());
+}
+
+
+// The scan-rule builder works as WinHTTrack's Add Scan Rule dialog.
+static void ruleBuilder(HTTraQt *app)
+{
+    app->initOptions();
+    OptionsDialog d(app);
+    QComboBox *type = d.findChild<QComboBox *>("comboBox2008");
+    QLineEdit *keyword = d.findChild<QLineEdit *>("lineEdit356");
+    QLabel *example = d.findChild<QLabel *>("labelExample");
+    QTextEdit *box = d.findChild<QTextEdit *>("scanList");
+
+    expect(example && example->text() == "Example: gif\nWill match all GIF files", "the example for the first criterion",
+           example ? example->text() : "no label");
+    type->setCurrentIndex(1);
+    expect(example && example->text().contains("'blue'"), "the example follows the criterion", example ? example->text() : "");
+    type->setCurrentIndex(10);
+    expect(!keyword->isEnabled(), "All links takes no keyword");
+    expect(example && example->text() == "Example: All links will match", "the All links example", example ? example->text() : "");
+    type->setCurrentIndex(0);
+    expect(keyword->isEnabled(), "other criteria take a keyword");
+
+    QStringList boxes;
+    QTimer closer;
+    QObject::connect(&closer, &QTimer::timeout, [&boxes] {
+        if (QMessageBox *mb = qobject_cast<QMessageBox *>(QApplication::activeModalWidget())) {
+            boxes << mb->text();
+            mb->accept();
+        }
+    });
+    closer.start(20);
+    box->setPlainText("-*.zip");
+    keyword->setText("");
+    d.findChild<QPushButton *>("label1094")->click();
+    expect(boxes.size() == 1 && boxes.value(0) == cTranslator::translate(_RULE_KEYWORDS), "an empty keyword asks for one",
+           boxes.join(" | "));
+    expect(box->toPlainText() == "-*.zip", "an empty keyword adds no rule", box->toPlainText());
+    keyword->setText(",");
+    d.findChild<QPushButton *>("label1094")->click();
+    expect(boxes.size() == 2 && boxes.value(1).contains("Example:"), "a keyword with no word shows the example",
+           boxes.join(" | "));
+
+    type->setCurrentIndex(10);
+    keyword->setText("");
+    d.findChild<QPushButton *>("label1094")->click();
+    expect(box->toPlainText().endsWith("+*"), "Include with All links adds +*", box->toPlainText());
+    closer.stop();
+}
+
+
+// The preset boxes use WinHTTrack's lists, so its rule sets tick them.
+static void rulePresets(HTTraQt *app)
+{
+    app->initOptions();
+    OptionsDialog d(app);
+    QWidget *page = d.findChild<QWidget *>("rulezForm"); // the Links page has a label1023 too
+    QTextEdit *box = page->findChild<QTextEdit *>("scanList");
+    const struct {
+        const char *name, *rules;
+    } presets[] = {
+        {"label1021_3", "+*.gif +*.jpg +*.jpeg +*.png +*.tif +*.bmp"},
+        {"label1022_2", "+*.zip +*.tar +*.tgz +*.gz +*.rar +*.z +*.exe"},
+        {"label1023", "+*.mov +*.mpg +*.mpeg +*.avi +*.asf +*.mp3 +*.mp2 +*.rm +*.wav +*.vob +*.qt +*.vid +*.ac3 +*.wma +*.wmv"},
+    };
+
+    for (const auto &p : presets) {
+        QCheckBox *check = page->findChild<QCheckBox *>(p.name);
+        box->setPlainText(p.rules);
+        expect(check && check->isChecked(), QString("WinHTTrack's rules tick ") + p.name);
+        box->setPlainText("");
+        check->click();
+        expect(box->toPlainText() == p.rules, QString("ticking ") + p.name + " adds WinHTTrack's rules", box->toPlainText());
+    }
+
+    expect(page->findChild<QCheckBox *>("label1023_2") == nullptr, "no Documents box, as in WinHTTrack");
 }
 
 
@@ -770,6 +956,28 @@ int main(int argc, char *argv[])
     for (const char *name : {"MSIE", "Netscape"}) {
         browser->setCurrentIndex(browser->findText(name));
         expect(agents->count() > 0 && agents->itemText(0).contains(name), QString("presets for ") + name, agents->itemText(0));
+    }
+
+    app->initOptions();
+    {
+        OptionsDialog d(app);
+        d.findChild<QComboBox *>("label1053")->setEditText("MyBot/1.0");
+        d.findChild<QComboBox *>("label1054")->setEditText("<!-- x -->");
+        d.getFromGUI();
+        expect(cOptions::prOptions["BrowserID"].toString() == "MyBot/1.0", "typed User-Agent", cOptions::prOptions["BrowserID"].toString());
+        expect(cOptions::prOptions["Footer"].toString() == "<!-- x -->", "typed footer", cOptions::prOptions["Footer"].toString());
+        QLineEdit *footer = d.findChild<QComboBox *>("label1054")->lineEdit();
+        footer->clear();
+
+        for (int i = 0; i < 300; i++) {
+            footer->insert(QString(QChar(0xe9)));
+        }
+
+        d.getFromGUI();
+        cOptions::prOptions["CurrentUrl"] = QString("http://example.com/");
+        const QStringList a = app->engineArguments(0);
+        const int f = a.indexOf("-%F");
+        expect(f >= 0 && a.value(f + 1) == QString(126, QChar(0xe9)), "typed footer fits the engine in UTF-8", a.join('|'));
     }
 
     const QString saved = "-*<b>* +*.gif +*.jpg +*.png +*.jpeg +*.ico +*.tif +*.bmp";
@@ -892,11 +1100,15 @@ int main(int argc, char *argv[])
     hts_free_opt(app->global_opt);
     mirrorEndsUnderWarning(app);
 
+    proxyPasswordHidden(app);
     systemProxyOffer(app);
     limitAndPortFields(app);
+    sizeAndPauseFields(app);
     connectionsField(app);
     unparsedNumber(app);
     mimePresets(app);
+    ruleBuilder(app);
+    rulePresets(app);
     livePages(app);
 
     // Never delete app: its destructor asks "really quit?" in a modal box.
