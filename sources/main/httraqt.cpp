@@ -218,6 +218,16 @@ void HTTraQt::holdLogin(const LoginBundle &login)
 }
 
 
+static void removeBundles(const QString &projectDir)
+{
+    QDir bundles(projectDir + "/hts-bundles");
+
+    for (const QString &f : bundles.entryList(QStringList("*.hts"), QDir::Files)) {
+        bundles.remove(f);
+    }
+}
+
+
 void HTTraQt::dropProjectLogins(const QString &projectDir)
 {
     if (loginsHeldFor(heldLoginsDir, projectDir)) {
@@ -225,13 +235,16 @@ void HTTraQt::dropProjectLogins(const QString &projectDir)
         heldLoginsDir.clear();
     }
 
-    // A running mirror reads its bundles, so they stay until it ends.
-    if (global_opt == NULL && !projectDir.isEmpty()) {
-        QDir bundles(projectDir + "/hts-bundles");
+    if (projectDir.isEmpty()) {
+        return;
+    }
 
-        for (const QString &f : bundles.entryList(QStringList("*.hts"), QDir::Files)) {
-            bundles.remove(f);
-        }
+    // The running mirror reads its bundles, so they go when it ends, and its login walls go now.
+    if (global_opt != NULL && loginsHeldFor(currentProjectDir(), projectDir)) {
+        bundlesToDrop = projectDir;
+        abortRelogin();
+    } else {
+        removeBundles(projectDir);
     }
 }
 
@@ -586,10 +599,6 @@ HTTraQt::HTTraQt(QWidget* parent, Qt::WindowFlags flags)
 
     _singular = new QSharedMemory("HTTraQt", this);
 
-#ifdef HTTRAQT_LOGIN_BROWSER_BUILT
-    sweepLoginProfiles();
-#endif
-
     mth = NULL;
 
     readGUISettings();
@@ -765,6 +774,11 @@ void HTTraQt::threadFinished(void)
     if (global_opt != NULL) {
         hts_free_opt(global_opt);
         global_opt = NULL;
+    }
+
+    if (!bundlesToDrop.isEmpty()) {
+        removeBundles(bundlesToDrop);
+        bundlesToDrop.clear();
     }
 
     // As in WinHTTrack, the title says how the mirror ended.

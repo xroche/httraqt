@@ -7,17 +7,16 @@
 #include <QDeadlineTimer>
 #include <QDesktopServices>
 #include <QDir>
-#include <QFile>
 #include <QKeyEvent>
 #include <QLineEdit>
 #include <QMap>
-#include <QProcess>
+#include <QPointer>
 #include <QPushButton>
-#include <QStandardPaths>
 #include <QTcpServer>
 #include <QTcpSocket>
 #include <QTemporaryDir>
 #include <QTextBrowser>
+#include <QWebEngineProfile>
 #include <cstdio>
 #include "browserlogin.h"
 
@@ -88,9 +87,6 @@ static void answer(QTcpSocket *s)
                 "Set-Cookie: gone=; Path=/; Max-Age=0\r\n"
                 "Set-Cookie: pref=1; Path=/\r\n"
                 "Content-Length: " + QByteArray::number(body.size()) + "\r\nConnection: close\r\n\r\n" + body;
-    } else if (path == "/persist") {
-        reply = "HTTP/1.1 200 OK\r\nContent-Type: text/html\r\nSet-Cookie: psid=kept; Path=/; Max-Age=3600\r\n"
-                "Content-Length: 2\r\nConnection: close\r\n\r\nok";
     } else if (path == "/check") {
         reply = "HTTP/1.1 200 OK\r\nContent-Type: text/html\r\nContent-Length: 2\r\nConnection: close\r\n\r\nok";
     } else if (path == "/store") {
@@ -177,51 +173,12 @@ static BrowserLoginWindow *openLogin(const QUrl &start, const QString &project, 
     return w;
 }
 
-/// Child process: logs in to PROJECT with a lasting cookie, or checks that the login came back from the disk.
-static int persistRun(const QString &mode, const QUrl &base, const QString &project)
-{
-    QWidget *owner = new QWidget();
-    QUrl start = base;
-    start.setPath(mode == "write" ? "/persist" : "/check");
-    BrowserLoginWindow *w = openLogin(start, project, owner);
-    const bool ok = waitFor([w, start]() {
-        return hasCookie(w->cookies(), "psid", "kept", "/", false) && w->landedUrl().path() == start.path();
-    }, 30000);
-    std::printf("persist %s: %s (%d cookies)\n", qPrintable(mode), ok ? "found" : "missing", int(w->cookies().size()));
-    delete owner;
-    QCoreApplication::processEvents(QEventLoop::AllEvents, 500);
-    return ok ? 0 : 1;
-}
-
-/// Runs this program again as a child that logs in to PROJECT, or checks its login, while the server answers.
-static int runChild(const QString &mode, const QUrl &base, const QString &project)
-{
-    QProcess p;
-    p.setProcessChannelMode(QProcess::ForwardedChannels);
-    p.start(QCoreApplication::applicationFilePath(), QStringList() << "persist" << mode << base.toString() << project);
-    waitFor([&p]() {
-        return p.state() == QProcess::NotRunning;
-    }, 120000);
-    return p.exitStatus() == QProcess::NormalExit ? p.exitCode() : -1;
-}
-
 int main(int argc, char *argv[])
 {
-    // A child's lines and ours must come out in order, and survive a timeout.
-    std::setvbuf(stdout, nullptr, _IONBF, 0);
     QCoreApplication::setAttribute(Qt::AA_ShareOpenGLContexts);
     QApplication app(argc, argv);
     qInstallMessageHandler(watchWarnings);
-    QStandardPaths::setTestModeEnabled(true);
-    const QString dataDir = QStandardPaths::writableLocation(QStandardPaths::AppDataLocation);
-
-    if (argc == 5 && QByteArray(argv[1]) == "persist") {
-        return persistRun(QString::fromLocal8Bit(argv[2]), QUrl(QString::fromLocal8Bit(argv[3])),
-                          QString::fromLocal8Bit(argv[4]));
-    }
-
-    QDir(loginProfileRoot(dataDir)).removeRecursively();
-    QTemporaryDir projectA, projectB, projectC;
+    QTemporaryDir projectA, projectB;
     QTcpServer server;
 
     if (!server.listen(QHostAddress::LocalHost)) {
@@ -246,10 +203,6 @@ int main(int argc, char *argv[])
         u.setPath(path);
         return u;
     };
-
-    // A login kept on disk is harvested again by the next run of the program.
-    expect(runChild("write", base, projectC.path()) == 0, "a first run keeps a lasting login");
-    expect(runChild("read", base, projectC.path()) == 0, "the next run finds the lasting login in its cookies");
 
     // The main window owns the profiles, and deleting it at the end checks the order they go in.
     QWidget *owner = new QWidget();
@@ -351,13 +304,13 @@ int main(int argc, char *argv[])
     });
     expect(hasCookie(other->cookies(), "sid", "secret", "/", true), "Go logs another project in");
 
-    const QString profileA = loginProfileDir(dataDir, projectA.path());
-    const QString profileB = loginProfileDir(dataDir, projectB.path());
-    expect(profileA != profileB, "two projects keep two profiles");
-    expect(profileA == loginProfileDir(dataDir, projectA.path() + "/./"), "one project keeps one profile");
-    expect(loginProfileDir(dataDir, projectA.path() + "/../" + QDir(projectA.path()).dirName()).isEmpty(),
+    QPointer<QWebEngineProfile> profileA = findLoginProfile(owner, projectA.path());
+    QPointer<QWebEngineProfile> profileB = findLoginProfile(owner, projectB.path());
+    expect(profileA != nullptr && profileB != nullptr && profileA != profileB, "two projects keep two profiles");
+    expect(findLoginProfile(owner, projectA.path() + "/./") == profileA, "one project keeps one profile");
+    expect(findLoginProfile(owner, projectA.path() + "/../" + QDir(projectA.path()).dirName()) == nullptr,
            "a path through .. gets no profile");
-    expect(profileA.startsWith(loginProfileRoot(dataDir) + "/") && QDir(profileA).exists(), "the profile is kept in the app data");
+    expect(profileA != nullptr && profileA->isOffTheRecord(), "the project's profile is off the record");
     expect(QDir(projectA.path()).isEmpty(), "the project folder holds nothing of the browser");
 
     // The site also keeps a login in local storage and IndexedDB.
@@ -373,6 +326,13 @@ int main(int argc, char *argv[])
     QObject::connect(second, &BrowserLoginWindow::cleared, [&clearedProject](const QString & p) {
         clearedProject = p;
     });
+    // A window opened while Clear cancels the others, as a queued re-login does, must not get the dying profile.
+    BrowserLoginWindow *reopened = nullptr;
+    QObject::connect(first, &QDialog::finished, [&reopened, &at, &projectA, owner]() {
+        if (reopened == nullptr) {
+            reopened = openLogin(at("/check"), projectA.path(), owner);
+        }
+    });
     QPushButton *clear = button(second, "Clear login");
     expect(clear != nullptr, "the window has a Clear login button");
 
@@ -384,11 +344,11 @@ int main(int argc, char *argv[])
     expect(!first->isVisible() && !second->isVisible() && first->result() == 0 && second->result() == 0,
            "Clear cancels every window of the project");
     expect(first->cookies().isEmpty() && second->cookies().isEmpty(), "the cancelled windows hold no login");
+    expect(reopened != nullptr && findLoginProfile(owner, projectA.path()) != profileA,
+           "a window opened during Clear gets a new profile");
     expect(waitFor([&profileA]() {
-        return !QFileInfo::exists(profileA) && !QFileInfo::exists(profileA + ".forget");
-    }), "Clear deletes the project's profile folder");
-    QCoreApplication::processEvents(QEventLoop::AllEvents, 1000);
-    expect(!QFileInfo::exists(profileA), "the profile folder stays deleted");
+        return profileA.isNull();
+    }), "Clear deletes the project's profile");
 
     report.clear();
     sentCookies.remove("/read");
@@ -403,14 +363,11 @@ int main(int argc, char *argv[])
            "Clear leaves another project's login");
 
     // Deleting a project forgets its login, so a new project at that path starts signed out.
-    bool forgotten = false;
-    forgetLoginProfile(owner, projectB.path(), [&forgotten](bool gone) {
-        forgotten = gone;
-    });
+    forgetLoginProfile(owner, projectB.path());
     expect(!other->isVisible() && other->result() == 0, "forgetting a project cancels its windows");
-    expect(waitFor([&forgotten]() {
-        return forgotten;
-    }) && !QFileInfo::exists(profileB), "forgetting a project deletes its profile folder");
+    expect(waitFor([&profileB]() {
+        return profileB.isNull();
+    }), "forgetting a project deletes its profile");
     const int checksBeforeNew = hits.value("/check");
     BrowserLoginWindow *renewed = openLogin(at("/check"), projectB.path(), owner);
     waitFor([checksBeforeNew]() {
@@ -424,22 +381,8 @@ int main(int argc, char *argv[])
     expect(!button(renewed, "Clear login")->isEnabled() && !button(renewed, "Go")->isEnabled(),
            "Done turns Clear login and Go off");
 
-    // A folder that could not go is deleted at the next start, and so is one whose project is gone.
-    const QString stale = loginProfileRoot(dataDir) + "/stale";
-    QDir().mkpath(stale + "/Local Storage");
-    QFile kept(stale + "/Local Storage/data");
-    expect(kept.open(QIODevice::WriteOnly) && kept.write("x") == 1, "a stale profile is made");
-    kept.close();
-    QFile mark(stale + ".forget");
-    expect(mark.open(QIODevice::WriteOnly), "the stale profile is marked");
-    mark.close();
-    sweepLoginProfiles();
-    expect(!QFileInfo::exists(stale) && !QFileInfo::exists(stale + ".forget"), "the start sweep deletes a marked profile");
-    expect(QFileInfo::exists(profileB), "the start sweep keeps the profile of a project that exists");
-
     delete owner;
     expect(!profileWarned, "the login windows go before their profile");
-    QDir(loginProfileRoot(dataDir)).removeRecursively();
 
     if (failures == 0) {
         std::printf("loginbrowser: all checks passed\n");

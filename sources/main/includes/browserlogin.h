@@ -9,7 +9,6 @@
 #include <QMap>
 #include <QNetworkCookie>
 #include <QUrl>
-#include <functional>
 #include "loginbundle.h"
 
 class QLabel;
@@ -19,37 +18,25 @@ class QWebEnginePage;
 class QWebEngineProfile;
 class QWebEngineView;
 
-/// Returns the folder under DATADIR that holds the browser profile of every project.
-QString loginProfileRoot(const QString &dataDir);
-/// Returns where the browser keeps the login of the project in PROJECTDIR, or "" without DATADIR or with ".." in PROJECTDIR.
-QString loginProfileDir(const QString &dataDir, const QString &projectDir);
-/// Cancels OWNER's login windows of the project in PROJECTDIR, deletes its browser profile, then its folder.
-/// DONE, when set, gets whether the folder is gone. A folder that stays is deleted at the next start.
-void forgetLoginProfile(QObject *owner, const QString &projectDir, const std::function<void(bool)> &done = {});
-/// Deletes the profiles forgetLoginProfile could not, and those whose project folder has been gone for a day.
-/// Call it at start, before any login window opens.
-void sweepLoginProfiles();
+/// Returns the login profile OWNER keeps for the project in PROJECTDIR this run, or null when it has none.
+QWebEngineProfile *findLoginProfile(QObject *owner, const QString &projectDir);
+/// Cancels OWNER's login windows of the project in PROJECTDIR, deletes their pages, then its profile.
+void forgetLoginProfile(QObject *owner, const QString &projectDir);
 
 /// Holds the cookies of one profile for every window that shares it, because the store reports each cookie once.
-/// The store never reports the cookies it read back from the disk, so the jar keeps its own copy in FILE.
 class LoginCookieJar : public QObject
 {
         Q_OBJECT
 
     public:
-        LoginCookieJar(QWebEngineProfile *profile, const QString &file);
+        explicit LoginCookieJar(QWebEngineProfile *profile);
 
         QMap<QString, QNetworkCookie> cookies;
-
-    private:
-        void save() const;
-
-        QString file;
 };
 
 /// A browser window for logging in to a site.
-/// Every window of one project and one parent shares a profile kept under the user's app data, so a second
-/// login or a re-login finds the user still signed in. Without a project, the profile is off the record.
+/// Every window of one project and one parent shares an off-the-record profile until the parent goes, so a second
+/// login or a re-login in one run finds the user still signed in. Nothing reaches the disk, as in WinHTTrack.
 /// The window never blocks: the owner connects to finished(), then reads what the browser kept.
 /// Only the Done button accepts, so closing the window cancels the login.
 /// Go, or Enter in the address, opens the typed address.
@@ -86,7 +73,7 @@ class BrowserLoginWindow : public QDialog
         /// Deletes the page and the view, then cancels the window, so the profile can go.
         void dropBrowser();
 
-        friend void forgetLoginProfile(QObject *, const QString &, const std::function<void(bool)> &);
+        friend void forgetLoginProfile(QObject *, const QString &);
 
         QString project;
         QWebEngineProfile *profile;
