@@ -344,6 +344,12 @@ void tick(const QString &, const QString &dir)
             }
 
             checkFresh("\"save settings only\" kept the options");
+
+            // A project made after the project page was last shown, as a mirror in this window makes one.
+            if (!QDir().mkpath(base + "/made/hts-cache")) {
+                fail("cannot make a project");
+            }
+
             click(buttons->nextButton);
             next();
         }
@@ -354,6 +360,10 @@ void tick(const QString &, const QString &dir)
         if (app->currentTab == NewProject) {
             if (!projectName()->currentText().isEmpty()) {
                 fail("\"save settings only\" kept the project name");
+            }
+
+            if (projectName()->findText("made") < 0) {
+                fail("the project page does not list a project made since it was last shown");
             }
 
             app->SetProfile("Near", 1);
