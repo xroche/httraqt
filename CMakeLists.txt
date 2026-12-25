@@ -1,6 +1,6 @@
 # FindHttrack.cmake aliases an imported target, which needs 3.18.
 CMAKE_MINIMUM_REQUIRED(VERSION 3.18)
-PROJECT(httraqt VERSION 2.0.0)
+PROJECT(httraqt VERSION 3.53.0)
 
 
 IF(DEFINED USE_DEBUGGER OR DEFINED USE_PROFILER)
