@@ -234,6 +234,13 @@ int main(int argc, char **argv)
     expect(QDir(cliCache).entryList(QDir::Files, QDir::Name) == QStringList({"new.zip"}), "opening it writes nothing before Start");
     expect(zip.open(QIODevice::ReadOnly) && zip.readAll() == "zip", "opening it keeps its cache");
 
+    // The New Project page reads the category this way.
+    expect(QDir().mkpath(base + "/zeros/hts-cache"), "zeros");
+    QFile zeros(base + "/zeros/hts-cache/winprofile.ini");
+    expect(zeros.open(QIODevice::WriteOnly) && zeros.write("Category=0123\n") == 14, "zeros profile");
+    zeros.close();
+    expect(HTTraQt::profileValue(base + "/zeros", "Category") == "0123", "a category keeps its leading zeros");
+
     if (failures == 0) {
         std::printf("optfiles: all checks passed\n");
     }
