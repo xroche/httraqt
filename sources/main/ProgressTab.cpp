@@ -54,6 +54,7 @@ extern "C" {
 #include "includes/httraqt.h"
 #include "includes/ProgressTab.h"
 #include "includes/TransferDialog.h"
+#include "includes/catalogs.h"
 #include "includes/transferrow.h"
 #include "includes/progresstext.h"
 #include "includes/droppedurls.h"
@@ -262,6 +263,15 @@ void ProgressTab::moveLogPages(QTabWidget *from, QTabWidget *to)
 }
 
 
+void ProgressTab::setTrayToolTip(const QString &text)
+{
+    // The page refreshes ten times a second, and the tooltip rarely changes.
+    if (parent->trayIcon->toolTip() != text) {
+        parent->trayIcon->setToolTip(text);
+    }
+}
+
+
 // Refresh
 void ProgressTab::update()
 {
@@ -363,7 +373,8 @@ void ProgressTab::inProcessRefresh()
             }
         } else {
             if (((toggle++) / 5) % 2) {
-                inforun->setText(translate(_STOPNOW));
+                // The catalogs name WinHTTrack's Cancel button, which is Stop here.
+                inforun->setText(renameButton(translate(_STOPNOW), translate(_CANCEL), translate(_STOP)));
             } else {
                 inforun->setText("");
             }
@@ -568,7 +579,7 @@ void ProgressTab::inProcessRefresh()
 
         if (isIconic == true /*&& ( !this_CSplitterFrame->iconifie )*/) {    // minimise mais pas en icone
             info = QString::asprintf("[%d s]", parent->SInfo.stat_time);
-            parent->trayIcon->setToolTip(info);
+            setTrayToolTip(info);
         } else {
             info =  translate(_MIRRWAIT);
             info.replace("%d", QString::number(parent->SInfo.stat_time));
@@ -577,7 +588,7 @@ void ProgressTab::inProcessRefresh()
     } else {
         if (isIconic == true ) {    // iconmodus
             info = QString("[" +  lnk + "]");
-            parent->trayIcon->setToolTip(info);
+            setTrayToolTip(info);
         } else {
             QString byteb;
 

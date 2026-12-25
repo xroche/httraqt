@@ -26,6 +26,7 @@
 
 
 class HTTraQt;
+class QShortcut;
 
 class buttonPanel: public QWidget, public Ui::buttonsForm, public cTranslator
 {
@@ -43,6 +44,7 @@ class buttonPanel: public QWidget, public Ui::buttonsForm, public cTranslator
 
     private:
         HTTraQt* parent;
+        QShortcut *escape;
 
 };
 
