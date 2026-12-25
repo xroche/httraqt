@@ -469,6 +469,7 @@ FOREACH(t
     startwait
     transfersmenu
     treepane
+    uitranslate
     urlbox_plaintext
     urllist
     waitend
@@ -492,6 +493,13 @@ ENDFOREACH()
 SET(home ${CMAKE_CURRENT_BINARY_DIR}/windowstate-home)
 SET_TESTS_PROPERTIES(windowstate PROPERTIES WORKING_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}/tests ENVIRONMENT
     "QT_QPA_PLATFORM=offscreen:configfile=screen768.json;HOME=${home};XDG_CONFIG_HOME=${home}/.config;CFFIXED_USER_HOME=${home}")
+TARGET_COMPILE_DEFINITIONS(uitranslate_test PRIVATE UI_SOURCES="${CMAKE_CURRENT_SOURCE_DIR}/sources")
+# German too, because a word French shares with English hides there.
+ADD_TEST(NAME uitranslate_de COMMAND uitranslate_test Deutsch)
+SET(home ${CMAKE_CURRENT_BINARY_DIR}/uitranslate_de-home)
+SET_TESTS_PROPERTIES(uitranslate_de PROPERTIES TIMEOUT 120 ENVIRONMENT
+    "QT_QPA_PLATFORM=offscreen;HOME=${home};XDG_CONFIG_HOME=${home}/.config;CFFIXED_USER_HOME=${home}")
+HTTRAQT_FRESH_HOME(uitranslate_de ${home})
 FOREACH(m escape tray)
     ADD_TEST(NAME closewindow_${m} COMMAND closewindow_test ${m})
     SET(home ${CMAKE_CURRENT_BINARY_DIR}/closewindow_${m}-home)

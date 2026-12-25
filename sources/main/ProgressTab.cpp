@@ -103,7 +103,6 @@ ProgressTab::ProgressTab(QWidget *parent, Qt::WindowFlags fl)
 
         QPushButton *nb;
         nb = new QPushButton("X");
-        nb->setToolTip(translate(_CANCEL)); // cancel downloading of current file
         nb->setPalette(palette1);
         nb->setHidden(true);
         cancelButtons << nb;
@@ -149,6 +148,12 @@ void ProgressTab::translateTab()
     l_updated->setText(translate(_FILESUP));
     l_errors->setText(translate(_ERRORS));
     logView->setPlaceholderText(translate(_LOG_EMPTY));
+    tabWidget->setTabText(tabWidget->indexOf(tabWidgetPage1), translate(_PROGR));
+    tabWidget->setTabText(tabWidget->indexOf(tabLog), translate(_LOG));
+
+    for (QPushButton *nb : std::as_const(cancelButtons)) {
+        nb->setToolTip(translate(_CANCEL)); // cancels the download of this file
+    }
 
     QStringList horzHeaders;
     horzHeaders << translate(_OP)
