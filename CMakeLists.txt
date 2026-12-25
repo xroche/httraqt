@@ -411,7 +411,6 @@ IF(UNIX AND NOT APPLE)
     ENDIF()
 ENDIF()
 
-# The options dialog needs the main window, so this test links the whole app.
 # Empties a test's private home before each run, so a reused build folder starts like CI's fresh one.
 FUNCTION(HTTRAQT_FRESH_HOME TEST HOME)
     ADD_TEST(NAME ${TEST}_home COMMAND ${CMAKE_COMMAND} -E rm -rf ${HOME})
@@ -419,6 +418,7 @@ FUNCTION(HTTRAQT_FRESH_HOME TEST HOME)
     SET_TESTS_PROPERTIES(${TEST} PROPERTIES FIXTURES_REQUIRED ${TEST}_home)
 ENDFUNCTION()
 
+# The options dialog needs the main window, so this test links the whole app.
 ADD_EXECUTABLE(optionsdialog_test tests/optionsdialog_test.cpp ${APP_FORMS_HEADERS})
 TARGET_LINK_LIBRARIES(optionsdialog_test ${HTTRAQT_OBJECT_LIBS} Qt6::Widgets Qt6::Network Httrack::httrack keepawake)
 IF(HTTRAQT_LOGIN_BROWSER_BUILT)
