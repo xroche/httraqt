@@ -357,19 +357,24 @@ int main(int argc, char **argv)
     // The tip comes from the engine catalog, so another language shows its own text.
     app.SInfo.stat_errors = 3;
     end->showEndState(MirrorEnd::Complete);
-    bool picked = false;
-
-    for (QActionGroup *group : app.findChildren<QActionGroup *>()) {
-        for (QAction *a : group->actions()) {
-            if (!picked && a->data().toString() == "Francais") {
-                a->trigger();
-                picked = true;
+    // Switching language is saved, so switch back or the next test starts in French.
+    auto pickLanguage = [&app](const QString & name) {
+        for (QActionGroup *group : app.findChildren<QActionGroup *>()) {
+            for (QAction *a : group->actions()) {
+                if (a->data().toString() == name) {
+                    a->trigger();
+                    return true;
+                }
             }
         }
-    }
 
+        return false;
+    };
+    const QString startLang = app.currentLang;
+    const bool picked = pickLanguage("Francais");
     expect(picked && text->text().endsWith(QString::fromUtf8("\nConseil: sélectionnez la commande 'Voir le fichier journal' pour visionner les messages d'erreur et d'avertissement")),
            "the French end page does not show the French log tip");
+    expect(pickLanguage(startLang), "the test cannot switch back to its first language");
 
     if (failures == 0) {
         std::printf("endpage: all checks passed\n");
