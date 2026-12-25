@@ -43,6 +43,7 @@ class OptionsTab: public QWidget, public Ui::OptionsTab, public cTranslator
 
     protected:
         void resizeEvent(QResizeEvent *event) override;
+        void changeEvent(QEvent *event) override;
 
     private slots:
         void onSetOptions();
@@ -62,6 +63,8 @@ class OptionsTab: public QWidget, public Ui::OptionsTab, public cTranslator
         /// Opens the browser window for the address on the cursor's line.
         void browserLogin();
 #endif
+        /// Keeps one line of the URL box visible at the current font.
+        void fitUrlBoxMinimum();
         HTTraQt* parent;
         QPushButton *loginButton;
 };
