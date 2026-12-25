@@ -288,6 +288,10 @@ jobs:
     runs-on: windows-2022
     timeout-minutes: 20
     steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+
       - uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c  # v8.0.1
         with:
           name: HTTraQt-windows-x64-signed
@@ -310,7 +314,7 @@ jobs:
           $app = "$env:RUNNER_TEMP\installed"
           $p = Start-Process -FilePath $setup.FullName -ArgumentList "/VERYSILENT", "/SUPPRESSMSGBOXES", "/CURRENTUSER", "/DIR=$app" -Wait -PassThru
           if ($p.ExitCode -ne 0) { throw "the installer exited with $($p.ExitCode)" }
-          $pe = @(Get-ChildItem -Recurse -File $app -Include *.exe, *.dll)
+          $pe = @(& distribution\windows\pe-files.ps1 $app)
           foreach ($f in $pe) { Test-Signature $f.FullName | Out-Null }
           foreach ($n in "unins000.exe", "httraqt.exe", "libhttrack.dll") {
             if (-not (Test-Signature "$app\$n")) { throw "$n is not signed by $env:THUMBPRINT" }
@@ -328,6 +332,8 @@ jobs:
     name: Windows signatures, checked on Linux
     needs: windows-sign
     runs-on: ubuntu-24.04
+    # Ubuntu 24.04 ships osslsigncode 2.8, which cannot read Microsoft's timestamps.
+    container: debian:trixie-slim@sha256:faa19aad47c2bab02ff384beff2e98af8a452d6a089015a639b502e123d48979
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
@@ -343,9 +349,10 @@ jobs:
           path: unsigned
 
       - name: Check the signatures
+        shell: bash
         run: |
           set -euo pipefail
-          sudo apt-get install -y -q osslsigncode unzip
+          apt-get update -q && apt-get install -y -q osslsigncode ca-certificates unzip
           if bash tools/verify-signature.sh "$THUMBPRINT" unsigned/HTTraQt-*-setup.exe; then echo "the unsigned control passed"; exit 1; fi
           unzip -q signed/HTTraQt-*-windows-x64.zip -d zip
           bash tools/verify-signature.sh "$THUMBPRINT" signed/HTTraQt-*-setup.exe zip/HTTraQt/httraqt.exe zip/HTTraQt/libhttrack.dll

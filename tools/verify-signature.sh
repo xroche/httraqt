@@ -2,8 +2,8 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 # Usage: verify-signature.sh [--vendors] THUMBPRINT FILE...
 # The script fails unless each FILE carries a valid signature by THUMBPRINT with an RFC 3161 timestamp.
-# With --vendors, a FILE may instead keep an intact, timestamped signature by The Qt Company Oy or Microsoft Corporation.
-# Linux lacks the Microsoft roots, so the Windows install test checks the vendor chains.
+# With --vendors, a FILE may instead keep a verified, timestamped signature by The Qt Company Oy or Microsoft Corporation.
+# It needs osslsigncode 2.9 or later, because 2.8 cannot read Microsoft's timestamps.
 set -euo pipefail
 
 vendors=
@@ -17,26 +17,36 @@ shift
     echo "no file to verify" >&2
     exit 2
 }
+out=$(mktemp)
+roots=$(mktemp)
+trap 'rm -f "$out" "$roots"' EXIT
 # VERIFY_CAFILE replaces the trusted roots, for the probe only.
 ca=()
-[ -z "${VERIFY_CAFILE:-}" ] || ca=(-CAfile "$VERIFY_CAFILE")
-out=$(mktemp)
-trap 'rm -f "$out"' EXIT
+if [ -n "${VERIFY_CAFILE:-}" ]; then
+    ca=(-CAfile "$VERIFY_CAFILE")
+    cp "$VERIFY_CAFILE" "$roots"
+else
+    cat /etc/ssl/certs/ca-certificates.crt "$(dirname "$0")/microsoft-roots.pem" >"$roots"
+fi
 
 for f in "$@"; do
     if osslsigncode verify "${ca[@]}" -require-leaf-hash "sha1:$want" -in "$f" >"$out" 2>&1; then
         who="signed by $want"
     else
-        leaf=$(awk '/^Signer.s certificate:/ { s = 1 } s && /Subject:/ { print; exit }' "$out")
-        if [ -z "$vendors" ] || ! awk '/^Current message digest/ { c = $NF } /^Calculated message digest/ { n++; if ($NF != c) bad = 1 } END { exit !(n && !bad) }' "$out" ||
-            ! grep -Eq '(^|[^\\])/O=(The Qt Company Oy|Microsoft Corporation)(/|$)' <<<"$leaf"; then
+        # Microsoft serves its CRLs with a type osslsigncode refuses, so the Windows install test checks revocation.
+        if [ -z "$vendors" ] || ! osslsigncode verify -ignore-crl -CAfile "$roots" -TSA-CAfile "$roots" -in "$f" >"$out" 2>&1; then
             tail -20 "$out"
-            echo "FAIL $f: not signed by $want${vendors:+, nor intact and signed by Qt or Microsoft}" >&2
+            echo "FAIL $f: not signed by $want${vendors:+, nor carrying a verified vendor signature}" >&2
             exit 1
         fi
+        leaf=$(awk '/^Signer.s certificate:/ { s = 1 } s && /Subject:/ { print; exit }' "$out")
+        grep -Eq '(^|[^\\])/O=(The Qt Company Oy|Microsoft Corporation)(/|$)' <<<"$leaf" || {
+            echo "FAIL $f: signed by ${leaf#*Subject: }, which is neither Qt nor Microsoft" >&2
+            exit 1
+        }
         who="kept ${leaf#*Subject: }"
     fi
-    grep -q 'Timestamp time:' "$out" || {
+    grep -Eq '^[[:space:]]*Timestamp time:' "$out" || {
         echo "FAIL $f: no RFC 3161 timestamp" >&2
         exit 1
     }

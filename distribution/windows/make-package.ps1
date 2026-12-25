@@ -55,7 +55,7 @@ if ($LASTEXITCODE -ne 0) { throw "third-party-notices.py failed" }
 
 # Every DLL a packaged file imports must be in the package or be part of Windows.
 $system = "$env:SystemRoot\System32"
-$pe = Get-ChildItem -Recurse -File $stage -Include *.exe, *.dll
+$pe = & "$PSScriptRoot\pe-files.ps1" $stage
 $unresolved = @()
 $exeDeps = @()
 foreach ($f in $pe) {

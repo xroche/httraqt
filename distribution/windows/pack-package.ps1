@@ -23,7 +23,7 @@ if ($Thumbprint) {
     $signArgs = @("sign", "/sha1", $Thumbprint, "/fd", "sha256", "/tr", "http://time.certum.pl", "/td", "sha256")
     # Inno replaces $q with a quote and $f with the file it signs.
     $innoSign = "/Scertum=`$q$($signtool.FullName)`$q $($signArgs -join ' ') `$f"
-    $pe = @(Get-ChildItem -Recurse -File $stage -Include *.exe, *.dll)
+    $pe = @(& "$PSScriptRoot\pe-files.ps1" $stage)
     $signed = 0
     foreach ($f in $pe) {
         $sig = Get-AuthenticodeSignature $f.FullName
