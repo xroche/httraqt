@@ -283,9 +283,7 @@ void NewProjTab::dropEvent(QDropEvent *event)
         return;
     }
 
-    parent->currentWorkDir = project->baseDir;
-    editBasePath->setText(project->baseDir);
-    showProject(project->name);
+    showProject(*project);
     event->acceptProposedAction();
 }
 
@@ -294,6 +292,14 @@ void NewProjTab::showProject(const QString &name)
     editedName = name;
     rebuildDirList();
     selectProj(name);
+}
+
+void NewProjTab::showProject(const ProjectRef &project)
+{
+    parent->currentWorkDir = project.baseDir;
+    parent->currentProject = project.name;
+    editBasePath->setText(project.baseDir);
+    showProject(project.name);
 }
 
 void NewProjTab::selectProj(const QString &name)
