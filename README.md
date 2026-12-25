@@ -13,13 +13,17 @@ cmake -S . -B build
 cmake --build build
 ```
 
-On macOS the build makes `build/HTTraQt.app`. To copy Qt and libhttrack into the app and pack it as `build/HTTraQt.dmg`, run `distribution/macos/make-app.sh build <libhttrack lib dir>`. The app has no Apple developer signature, so macOS asks you to confirm the first time you open it.
+On macOS the build makes `build/HTTraQt.app`. To copy Qt and libhttrack into the app and pack it as `build/HTTraQt.dmg`, run `distribution/macos/make-app.sh build <libhttrack lib dir>`. This local build has no Apple developer signature, so macOS asks you to confirm the first time you open it. The DMG that the Release workflow builds from a tag is signed and notarized.
 
 On Windows, build libhttrack with MSVC as httrack's `src/libhttrack.vcxproj` does, and stage it as the Windows job in `.github/workflows/build.yml` shows. Then `distribution/windows/make-package.ps1 <build dir> <libhttrack prefix>` makes a zip and an Inno Setup installer. They have no signature, so Windows SmartScreen warns the first time you run them.
 
 The "Log in with a browser" button needs Qt WebEngine (`qt6-webengine-dev` on Debian and Ubuntu, `qtwebengine` in Homebrew). Without it, or with `-DHTTRAQT_LOGIN_BROWSER=OFF`, the build has no button. Google sign-in does not work in that browser, because Google refuses embedded browsers.
 
-The older notes in [README](README) still describe the packaging targets.
+To build a Debian package, use the `debian/` folder. [README](README) keeps Eduard's version history, and its build steps are out of date.
+
+## Help pages and languages
+
+HTTraQt uses the help pages and the language catalogs that httrack installs. On Debian and Ubuntu they are in the `httrack-doc` and `httrack-lang` packages. Before httrack 3.52.0-2, the catalogs were in `webhttrack-common`. The build finds them through `libhttrack.pc`. To use other folders, pass `-DHTTRAQT_HTMLDIR=<dir>` or `-DHTTRAQT_LANGDIR=<dir>` to CMake. Without the help pages, Help opens the pages on www.httrack.com. Without the catalogs, HTTraQt is in English only.
 
 ## Reporting bugs
 
