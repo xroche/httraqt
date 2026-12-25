@@ -217,7 +217,7 @@ QString cOptions::uiAcceptLanguage() const
 
 
 // HTTraQt runs these at 0 with the engine default, so 0 is saved as unset.
-static const QStringList zeroIsUnset = {"MaxAll", "MaxRate", "MaxWait", "MaxTime", "MaxConn", "MaxLinks", "TimeOut", "Retry", "RateOut"};
+static const QStringList zeroIsUnset = {"MaxAll", "MaxRate", "MaxWait", "MaxTime", "MaxConn", "MaxLinks", "TimeOut", "RateOut"};
 
 // The engine's profile reader reads no exponent, and the engine keeps the rate in a float.
 static QString connRate(double rate)
@@ -436,10 +436,14 @@ void cOptions::loadOptions(QSettings *s)
         prOptions["Proxy"] = joinProxy(proxy);
     }
 
-    // HTTraQt 1.4 ran these four options with other values than it showed, so load those.
+    // HTTraQt 1.4 ran these options with other values than it showed, so load those.
     if (s->contains("BuildTopIndex") && !s->contains("ProfileFormat")) {
         if (prOptions["CheckType"].toInt() == 0) {
             prOptions["CheckType"] = 1;
+        }
+
+        if (prOptions["Retry"].toInt() == 0) {
+            prOptions["Retry"] = -1;
         }
 
         prOptions["UseHTTPProxyForFTP"] = 1;
@@ -509,7 +513,7 @@ QStringList cOptions::liveOptionArgs()
     GetProfile("RateOut", n);
     args << "-J" + QString::number(n > 0 ? n : def->rateout);
     GetProfile("Retry", n);
-    args << "-R" + QString::number(n > 0 ? n : def->retry);
+    args << "-R" + QString::number(n >= 0 ? n : def->retry); // WinHTTrack sends -R0
     GetProfile("MaxRate", nf);
     const qint64 maxRate = engineLimit(nf, INT_MAX);
     args << "-A" + QString::number(maxRate > 0 ? maxRate : def->maxrate);
@@ -552,6 +556,7 @@ QStringList cOptions::engineArguments(int num)
 
     GetProfile("CurrentUrl", url);
     GetProfile("CurrentURLList", urllist);
+    urllist = urllist.trimmed();
     const QStringList urls = engineWords(url);
 
     if (num < 0 || num >= (int) strlen(actions) || (urls.isEmpty() && urllist.isEmpty())) {

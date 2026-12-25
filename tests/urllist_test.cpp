@@ -1,0 +1,129 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Copyright (C) 2026 Xavier Roche
+
+// A URL list file goes to the engine as -%L only, and Next accepts it with an empty address box.
+
+#include <cstdio>
+#include <QApplication>
+#include <QDir>
+#include <QFile>
+#include <QFileDialog>
+#include <QLineEdit>
+#include <QMessageBox>
+#include <QNetworkCookie>
+#include <QStandardPaths>
+#include <QTextEdit>
+#include <QTimer>
+#include "httraqt.h"
+#include "OptionsTab.h"
+#include "loginbundle.h"
+
+static int failures = 0;
+static QStringList boxes;
+static QString pick;
+
+static void expect(bool ok, const char *what)
+{
+    if (!ok) {
+        std::printf("FAIL: %s\n", what);
+        failures++;
+    }
+}
+
+int main(int argc, char **argv)
+{
+    QStandardPaths::setTestModeEnabled(true);
+    QApplication qapp(argc, argv);
+    const QString base = QCoreApplication::applicationDirPath() + "/urllist-base";
+    QDir(base).removeRecursively();
+    QDir().mkpath(base + "/p");
+    const QString list = base + "/list.txt";
+    QFile f(list);
+    expect(f.open(QIODevice::WriteOnly) && f.write("http://127.0.0.1:9/fromlist\n") > 0, "list file");
+    f.close();
+
+    HTTraQt *app = new HTTraQt(0, Qt::Window);
+    OptionsTab *tab = static_cast<OptionsTab *>(app->widgets[2]);
+
+    QTimer answer;
+    QObject::connect(&answer, &QTimer::timeout, [] {
+        QWidget *w = QApplication::activeModalWidget();
+
+        if (QFileDialog *d = qobject_cast<QFileDialog *>(w)) {
+            // selectFile() does not reach getOpenFileName() offscreen, but typing the name does.
+            if (pick.isEmpty()) {
+                d->reject();
+                return;
+            }
+
+            if (QLineEdit *e = d->findChild<QLineEdit *>("fileNameEdit")) {
+                e->setText(pick);
+            }
+
+            QMetaObject::invokeMethod(d, "accept");
+        } else if (QMessageBox *m = qobject_cast<QMessageBox *>(w)) {
+            boxes << m->text();
+            m->accept();
+        }
+    });
+    answer.start(50);
+
+    tab->textEdit->setPlainText("http://127.0.0.1:9/typed\n");
+    pick = list;
+    expect(QMetaObject::invokeMethod(tab, "onURLList"), "browse slot");
+    expect(tab->label1286->text() == list, "Browse fills the list field");
+    expect(tab->textEdit->toPlainText() == "http://127.0.0.1:9/typed\n", "Browse leaves the address box alone");
+
+    pick.clear();
+    expect(QMetaObject::invokeMethod(tab, "onURLList"), "browse slot, cancelled");
+    expect(tab->label1286->text() == list, "a cancelled Browse keeps the list field");
+
+    tab->textEdit->clear();
+    app->currentWorkDir = base;
+    app->currentProject = "p";
+    tab->label1286->clear();
+    app->currentTab = 2;
+    app->activatePage(3);
+    expect(app->currentTab == 2 && !boxes.isEmpty(), "Next refuses an empty box with no list file");
+
+    boxes.clear();
+    tab->label1286->setText(" " + list + " ");
+    app->currentTab = 2;
+    app->activatePage(3);
+    expect(app->currentTab == 3 && boxes.isEmpty(), "Next accepts a list file with an empty box");
+
+    const QStringList args = app->engineArguments(0);
+    expect(args.count("-%L") == 1 && args.indexOf("-%L") + 1 < args.size() && args[args.indexOf("-%L") + 1] == list,
+           "the engine gets the list file once");
+    expect(!args.join(' ').contains("fromlist"), "the engine does not get the list's addresses as arguments");
+
+    QString stored;
+    app->GetProfile("CurrentURLList", stored);
+    expect(stored == list, "the list path is stored without its spaces");
+
+    // A held login for a host the list names is written, so the login reader opened the trimmed path.
+    QFile named(list);
+    expect(named.open(QIODevice::Append) && named.write("https://www.example.com/#httrack-bundle=example.com\n") > 0,
+           "list names a login");
+    named.close();
+    LoginBundle login;
+    login.name = "example.com";
+    login.url = "https://www.example.com/";
+    login.hosts = "www.example.com";
+    login.paste = loginCookiesText({});
+    app->holdLogin(login);
+    app->writeLoginBundles();
+    expect(QFile::exists(base + "/p/hts-bundles/example.com.hts"), "the login the list names is written");
+
+    tab->label1286->clear();
+    tab->textEdit->setPlainText("http://127.0.0.1:9/typed\n");
+    app->currentTab = 2;
+    app->activatePage(3);
+    expect(app->currentTab == 3 && !app->engineArguments(0).contains("-%L"), "an emptied list field drops the file");
+
+    if (failures == 0) {
+        std::printf("urllist: all tests passed\n");
+    }
+
+    return failures == 0 ? 0 : 1;
+}
