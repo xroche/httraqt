@@ -3,6 +3,7 @@
 
 #include "includes/enginelog.h"
 
+#include <climits>
 #include <cstring>
 #include <string>
 #include <utility>
@@ -31,7 +32,28 @@ void EngineLog::addFailedLink(const char *adr, const char *fil, const char *msg)
 {
     FailedLink link{QString::fromUtf8(adr) + QString::fromUtf8(fil), QString::fromUtf8(msg)};
     QMutexLocker lock(&mutex);
+
+    if (summary.count < INT_MAX) {
+        summary.count++;
+    }
+
+    if (summary.first.size() < failedShown) {
+        summary.first.append(link);
+    }
+
     push(queued.failed, std::move(link));
+}
+
+EngineLog::FailedSummary EngineLog::failedSummary()
+{
+    QMutexLocker lock(&mutex);
+    return summary;
+}
+
+void EngineLog::resetFailedSummary()
+{
+    QMutexLocker lock(&mutex);
+    summary = FailedSummary();
 }
 
 EngineLog::Batch EngineLog::take()
