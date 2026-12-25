@@ -25,7 +25,7 @@ if ($Thumbprint) {
             # Windows checks the chain and the usages of the CAs, so only the organization is left to check.
             $org = @($sig.SignerCertificate.SubjectName.EnumerateRelativeDistinguishedNames() |
                 Where-Object { $_.GetSingleElementType().Value -eq "2.5.4.10" } | ForEach-Object { $_.GetSingleElementValue() })
-            $ok = $org.Count -eq 1 -and $org[0] -cin "The Qt Company Oy", "Microsoft Corporation"
+            $ok = $org.Count -eq 1 -and @("The Qt Company Oy", "Microsoft Corporation").Contains($org[0])
         }
         if (-not $ok) {
             throw "$($f.FullName) has a $($sig.Status) signature by '$($sig.SignerCertificate?.Subject)', and only timestamped Qt, Microsoft or our own signatures are allowed"

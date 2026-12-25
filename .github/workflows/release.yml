@@ -348,7 +348,7 @@ jobs:
           if bash tools/verify-signature.sh "$THUMBPRINT" unsigned/HTTraQt-*-setup.exe; then echo "the unsigned control passed"; exit 1; fi
           unzip -q signed/HTTraQt-*-windows-x64.zip -d zip
           bash tools/verify-signature.sh "$THUMBPRINT" signed/HTTraQt-*-setup.exe zip/HTTraQt/httraqt.exe zip/HTTraQt/libhttrack.dll
-          # Linux verifies the files pack-package signs, and windows-install checks every PE file, vendor ones included.
+          # Linux verifies the setup and our two main files, and windows-install checks every PE file.
           find zip -type f -print0 | while IFS= read -r -d '' f; do
             if cmp -s -n 2 <(printf MZ) "$f" && ! bash tools/verify-signature.sh "$THUMBPRINT" "$f" >/dev/null 2>&1; then echo "left to windows-install: $f"; fi
           done
