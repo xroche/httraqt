@@ -8,9 +8,9 @@ httraqt (2.0.0~dev-1) UNRELEASED; urgency=medium
     - 20_fix_cmake-4.patch: CMakeLists.txt requires CMake 3.18.
     - 30_fix_htssafe_check_result_ftbfs.patch: options.cpp now builds
       against libhttrack master.
-  * Build-Depend on libhttrack-dev (>> 3.52.0-1) and pkgconf, which
-    FindHttrack.cmake uses. 3.52.0-1 lacks the calls upstream needs.
-    TODO: set the bound to the next httrack release.
+  * Build-Depend on libhttrack-dev (>= 3.53~), because 3.52.0 lacks the
+    calls upstream needs.
+  * Build-Depend on pkgconf, which FindHttrack.cmake uses.
   * Build-Depend on qt6-webengine-dev on amd64, arm64, armhf and i386, for
     the browser login.
   * Build-Depend on dbus-daemon <!nocheck>, for the keepawake tests.
@@ -25,6 +25,8 @@ httraqt (2.0.0~dev-1) UNRELEASED; urgency=medium
   * Point Homepage and debian/upstream/metadata to GitHub.
   * Move debian/watch to version 5 with the GitHub template.
   * Make debian/copyright upstream's COPYRIGHT plus the debian/* paragraph.
+  * Generate debian/copyright with tools/gen-debian-copyright.sh, which
+    tools/mkdeb.sh also runs, so it cannot drift from COPYRIGHT.
   * Install the man page and an AppStream metainfo file from upstream, and
     drop debian/httraqt.1 and debian/httraqt.manpages.
   * Drop debian/source/lintian-overrides, because upstream removed the
