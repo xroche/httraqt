@@ -6,27 +6,29 @@ httraqt (2.0.0~dev-1) UNRELEASED; urgency=medium
     - 10_reproducible_build.patch: CMake takes the build date from
       SOURCE_DATE_EPOCH, so drop the BUILD_DATE override in debian/rules.
     - 20_fix_cmake-4.patch: CMakeLists.txt requires CMake 3.18.
-    - 30_fix_htssafe_check_result_ftbfs.patch: upstream builds against
-      libhttrack master, where options.cpp builds with htsstrings.h.
-  * Build-Depend on libhttrack-dev (>= 3.52.0) and pkgconf, which
-    FindHttrack.cmake uses.
-  * Build-Depend on qt6-webengine-dev on amd64 and arm64, for the browser
-    login.
+    - 30_fix_htssafe_check_result_ftbfs.patch: options.cpp now builds
+      against libhttrack master.
+  * Build-Depend on libhttrack-dev (>> 3.52.0-1) and pkgconf, which
+    FindHttrack.cmake uses. 3.52.0-1 lacks the calls upstream needs.
+    TODO: set the bound to the next httrack release.
+  * Build-Depend on qt6-webengine-dev on amd64, arm64, armhf and i386, for
+    the browser login.
   * Build-Depend on dbus-daemon <!nocheck>, for the keepawake tests.
-  * Depend on httrack-lang, or on an older webhttrack-common that still
-    ships it, for the language catalogs the GUI now reads.
+  * Depend on httrack-lang, or an older webhttrack-common, for the language
+    catalogs. Build-Depend on httrack-lang <!nocheck>.
   * Recommend httrack-doc for the help pages.
   * Drop qt6-multimedia-dev and libssl-dev from Build-Depends, unused.
-  * Run the test suite with QT_QPA_PLATFORM=offscreen.
+  * Run the test suite with QT_QPA_PLATFORM=offscreen and without the
+    Chromium sandbox.
   * Rewrite the long description.
   * Add Xavier Roche to Uploaders.
   * Point Homepage and debian/upstream/metadata to GitHub.
   * Move debian/watch to version 5 with the GitHub template.
-  * Restore debian/salsa-ci.yml unchanged.
   * Make debian/copyright upstream's COPYRIGHT plus the debian/* paragraph.
   * Install the man page and an AppStream metainfo file from upstream, and
     drop debian/httraqt.1 and debian/httraqt.manpages.
-  * Drop debian/source/lintian-overrides: the help/ HTML is gone upstream.
+  * Drop debian/source/lintian-overrides, because upstream removed the
+    help/ HTML.
 
  -- Xavier Roche <xavier@debian.org>  Fri, 25 Dec 2026 08:32:06 +0100
 

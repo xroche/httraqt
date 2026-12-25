@@ -560,6 +560,7 @@ jobs:
     name: deb package (lintian)
     runs-on: ubuntu-24.04
     container: debian:sid
+    timeout-minutes: 60
     # A container job runs sh by default.
     defaults:
       run:
@@ -575,10 +576,12 @@ jobs:
             ca-certificates git \
             build-essential autoconf automake libtool autoconf-archive \
             zlib1g-dev libssl-dev libbrotli-dev libzstd-dev \
-            pkgconf debhelper devscripts lintian fakeroot \
+            pkgconf debhelper devscripts lintian fakeroot equivs \
             appstream desktop-file-utils
 
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
 
       - name: Package and install libhttrack master
         run: |
@@ -586,20 +589,32 @@ jobs:
           git clone -q --depth 1 --recurse-submodules --shallow-submodules https://github.com/xroche/httrack.git "$RUNNER_TEMP/httrack"
           git -C "$RUNNER_TEMP/httrack" log --oneline -1
           cd "$RUNNER_TEMP/httrack"
+          # Version it above sid's copy, which the libhttrack-dev bound must reject.
+          DEBEMAIL=$(dpkg-parsechangelog -S Maintainer) dch --local +httraqtci 'CI build of master.'
+          git -c user.name=ci -c user.email=ci@users.noreply.github.com commit -qa -m 'CI version'
           DEB_BUILD_OPTIONS="nocheck noautodbgsym parallel=$(nproc)" \
             bash tools/mkdeb.sh --unsigned --no-release-artifacts --outdir "$RUNNER_TEMP/httrack-debs"
-          # Older httrack ships the language catalogs in webhttrack-common.
-          lang=httrack-lang
-          compgen -G "$RUNNER_TEMP/httrack-debs/httrack-lang_*.deb" > /dev/null || lang=webhttrack-common
-          # sid has the same version number, so apt could pick its own copy instead.
-          dpkg -i "$RUNNER_TEMP"/httrack-debs/libhttrack*.deb "$RUNNER_TEMP"/httrack-debs/"$lang"_*.deb
-          apt-mark hold libhttrack3 libhttrack-dev "$lang"
+          bound=$(grep -o 'libhttrack-dev ([^)]*)' "$GITHUB_WORKSPACE/debian/control")
+          apt-get install -y --no-install-recommends libhttrack-dev
+          if dpkg-checkbuilddeps -d "$bound" /dev/null; then
+            echo "sid's libhttrack-dev satisfies $bound: set the bound to the next httrack release"
+            exit 1
+          fi
+          shopt -s nullglob
+          debs=("$RUNNER_TEMP"/httrack-debs/libhttrack*.deb "$RUNNER_TEMP"/httrack-debs/{webhttrack-common,httrack-lang}_*.deb)
+          dpkg -i "${debs[@]}"
+          dpkg-checkbuilddeps -d "$bound" /dev/null
+          # TODO: remove after httrack #2895, whose httrack-lang the mkdeb.sh above then builds.
+          if ! dpkg -s httrack-lang > /dev/null 2>&1; then
+            printf 'Package: httrack-lang\nDepends: webhttrack-common\n' > "$RUNNER_TEMP/lang.ctl"
+            (cd "$RUNNER_TEMP" && equivs-build lang.ctl && dpkg -i httrack-lang_*.deb)
+          fi
 
       - name: Validate the desktop and AppStream files
         run: |
           set -euo pipefail
           desktop-file-validate desktop/httraqt.desktop
-          appstreamcli validate --pedantic --no-net desktop/httraqt.metainfo.xml
+          appstreamcli validate --pedantic --strict --no-net desktop/httraqt.metainfo.xml
 
       - name: Build and lint the Debian package
         run: |

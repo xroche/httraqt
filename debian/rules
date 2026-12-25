@@ -1,8 +1,10 @@
 #!/usr/bin/make -f
 
 export DEB_BUILD_MAINT_OPTIONS = hardening=+all
-# The GUI tests need no display.
+# Buildds have no display.
 export QT_QPA_PLATFORM = offscreen
+# Chromium's sandbox needs user namespaces, which build chroots may lack.
+export QTWEBENGINE_DISABLE_SANDBOX = 1
 
 %:
 	dh $@

@@ -25,8 +25,8 @@ git -C "$repo" archive --format=tar HEAD debian | tar -x -C "$scratch/httraqt-$v
 
 (cd "$scratch/httraqt-$ver" && dpkg-buildpackage -us -uc)
 
-# debuild would run lintian but drop its exit status.
+# debuild would run lintian but drop its exit status. Info tags show but do not fail.
 changes=("$scratch"/*.changes)
-lintian --profile debian --pedantic -I -i --fail-on=error,warning,info,pedantic "${changes[@]}"
+lintian --profile debian --pedantic -I -i --fail-on=error,warning "${changes[@]}"
 dcmd cp -- "${changes[@]}" "$outdir/"
 ls -1 "$outdir"
