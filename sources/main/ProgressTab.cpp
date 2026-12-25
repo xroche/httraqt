@@ -87,8 +87,8 @@ ProgressTab::ProgressTab(QWidget *parent, Qt::WindowFlags fl)
     setAcceptDrops(true);
     logView->installEventFilter(this);
 
-    QPalette* palette1 = new QPalette();
-    palette1->setColor(QPalette::ButtonText, Qt::red);
+    QPalette palette1;
+    palette1.setColor(QPalette::ButtonText, Qt::red);
 
     // qDebug() << "progresstab" << NStatsBuffer;
     for (int i = 0; i < NStatsBuffer; i++) {
@@ -104,7 +104,7 @@ ProgressTab::ProgressTab(QWidget *parent, Qt::WindowFlags fl)
         QPushButton *nb;
         nb = new QPushButton("X");
         nb->setToolTip(translate(_CANCEL)); // cancel downloading of current file
-        nb->setPalette(*palette1);
+        nb->setPalette(palette1);
         nb->setHidden(true);
         cancelButtons << nb;
 

@@ -34,7 +34,7 @@ StartTab::StartTab(QWidget *parent, Qt::WindowFlags fl)
 
     label01->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Expanding);
 
-    label->setPixmap(*(this->parent->mainpix));
+    label->setPixmap(this->parent->mainpix);
     this->parent->linkBanner(label);
 }
 
