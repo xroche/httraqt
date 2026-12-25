@@ -406,6 +406,11 @@ void cOptions::loadOptions(QSettings *s)
         }
     }
 
+    // WinHTTrack keeps the whole agent in UserID, so show and send it.
+    if (s->contains("UserID") && prOptions["UserID"].toString() != userAgent()) {
+        prOptions["BrowserID"] = prOptions["UserID"];
+    }
+
     // Older HTTraQt versions wrote these keys under other names.
     static const char *const renamed[][2] = {{"Port", "ProxyPort"}, {"DebugMode", "Debug"}};
 
