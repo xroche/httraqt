@@ -111,6 +111,12 @@ void FinalTab::translateTab(void)
         }
 
         text += failedLinksText(failedLinks);
+
+        // WinHTTrack checks hts-err.txt, but HTTraQt asks the engine for a single log.
+        if (hadErrors()) {
+            text += translate(_TIP_VIEW_LOG);
+        }
+
         label1176->setText(text);
     }
 }
