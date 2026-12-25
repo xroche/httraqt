@@ -566,15 +566,12 @@ HTTraQt::HTTraQt(QWidget* parent, Qt::WindowFlags flags)
 
     setWindowIcon(icon);
 
-    // Before the language check, whose message box blocks until it is closed.
     if (!helpUrl(helpDirs, "index.html").isLocalFile()) {
         qWarning("httraqt: no local help pages found");
     }
 
     if (readLangDir() == false) {
-        qWarning("httraqt: no language catalog found");
-        MessageBox::exec(this, translate(_ERR),
-                         "Directory with other languages not found\nDefault GUI language is english", QMessageBox::Critical);
+        qWarning("httraqt: no language catalog found, using the built-in English");
     }
 
     currentTab = 0;
@@ -653,7 +650,8 @@ HTTraQt::HTTraQt(QWidget* parent, Qt::WindowFlags flags)
 
     createTrayIcon();
 
-    if (getLangTable() == false) {
+    // Without catalogs the built-in English is expected, so only a failed catalog load is an error.
+    if (getLangTable() == false && !catalogs.isEmpty()) {
         MessageBox::exec(this, translate(_ERR),
                          "Can't open language file!\nDefault GUI language is english", QMessageBox::Critical);
 
@@ -2071,10 +2069,26 @@ bool HTTraQt::readLangDir()
     catalogs = listCatalogs(langRoots(currentAppDir));
 
     const int at = pickCatalog(catalogs, currentLang, QLocale::system());
-    currentLang = at < 0 ? QString("English") : catalogs[at].fileBase;
+
+    // Without catalogs a saved choice is kept, so it comes back once they are installed.
+    if (at >= 0) {
+        currentLang = catalogs[at].fileBase;
+    } else if (!catalogs.isEmpty() || currentLang.isEmpty()) {
+        currentLang = "English";
+    }
 
     langMenu = menuPreferences->addMenu(translate(_LANGUAGE));
     langGroup = new QActionGroup(this);
+
+    if (catalogs.isEmpty()) {
+        QAction *english = new QAction("English", langPrefAct);
+        english->setCheckable(true);
+        english->setChecked(true);
+        english->setData(QString("English"));
+        langGroup->addAction(english);
+        langMenu->addAction(english);
+        actLangSelect.push_back(english);
+    }
 
     for (const LangCatalog &c : catalogs) {
         QAction *tmpAction = new QAction(c.name, langPrefAct);
