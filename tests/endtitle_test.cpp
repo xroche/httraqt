@@ -64,7 +64,8 @@ int main(int argc, char **argv)
                     return;
                 }
 
-                if (hold && req.split(' ').value(1) != "/") {
+                // Only a.html, because a stop while robots.txt is held comes before anything is downloaded.
+                if (hold && req.split(' ').value(1) == "/a.html") {
                     held.append(s);
                     return;
                 }
