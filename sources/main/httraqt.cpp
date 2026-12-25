@@ -328,7 +328,8 @@ void HTTraQt::nextRelogin()
 
     BrowserLoginWindow *win = new BrowserLoginWindow(request.open, translate(_LOGIN_BROWSER), translate(_LOGIN_DONE),
             translate(_LOGIN_TLS_ERROR), translate(_LOGIN_BROWSER_DIED), translate(_HELP),
-            helpUrl(helpDirs, "login.html#httraqt"), this);
+            helpUrl(helpDirs, "login.html#httraqt"), translate(_LOGIN_GO), translate(_LOGIN_CLEAR),
+            currentProjectDir(), this);
     win->setAttribute(Qt::WA_DeleteOnClose);
     reloginWindow = win;
 

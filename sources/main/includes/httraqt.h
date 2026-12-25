@@ -268,6 +268,8 @@ class HTTraQt: public QMainWindow, public Ui::MainWindow, public cTranslator, pu
         void writeLoginBundles();
         /// Rebuilds the base folder's index.html, which lists its projects. Call it only when no mirror runs.
         void buildTopIndex();
+        /// Returns the open project's folder, or "" when no project is open.
+        QString currentProjectDir() const;
 
         /// Crawl thread: queues a login wall and tells the GUI thread. Returns true when the crawl must pause.
         bool postRelogin(const ReloginRequest &request);
@@ -295,8 +297,6 @@ class HTTraQt: public QMainWindow, public Ui::MainWindow, public cTranslator, pu
         QTimer *reloginTimer = nullptr;
         QList<LoginBundle> heldLogins;
         QString heldLoginsDir;  ///< the project folder the held logins were made for
-        /// Returns the open project's folder, or "" when no project is open.
-        QString currentProjectDir() const;
         /// Sets cookiesJar for the next mirror, or warns when the cookies file cannot be copied.
         void prepareCookiesJar();
         /// Sets bundleDir to the project's bundle folder when it holds a bundle, else clears it.
