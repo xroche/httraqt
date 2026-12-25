@@ -26,6 +26,7 @@
 #include <QPushButton>
 #include <QTextBrowser>
 #include <QTabBar>
+#include <QTest>
 #include <QTextEdit>
 #include <QTreeView>
 #include <QAbstractItemView>
@@ -842,6 +843,52 @@ static void connPerSecondField(HTTraQt *app)
     QLocale::setDefault(QLocale::c());
 }
 
+// Does a typed limit join its list in numeric order, with Return and with a focus change, and a refused one stay out?
+static void typedLimits(HTTraQt *app)
+{
+    for (const bool enter : {true, false}) {
+        for (const char *name : {"labelTimeout", "labelRetries", "comboMaxDep", "comboMaxTransf"}) {
+            app->initOptions();
+            OptionsDialog d(app);
+            QComboBox *box = d.findChild<QComboBox *>(name);
+            const QString what = QString(name) + (enter ? " with Return" : " with a focus change");
+
+            for (const char *typed : {"9", "10", "abc"}) {
+                box->lineEdit()->selectAll();
+                QTest::keyClicks(box->lineEdit(), typed);
+
+                if (enter) {
+                    QTest::keyClick(box->lineEdit(), Qt::Key_Return);
+                } else {
+                    QFocusEvent out(QEvent::FocusOut, Qt::TabFocusReason);
+                    QCoreApplication::sendEvent(box->lineEdit(), &out);
+                }
+            }
+
+            QStringList items;
+            bool ascending = true;
+
+            for (int i = 0; i < box->count(); i++) {
+                items << box->itemText(i);
+                ascending = ascending && (i < 2 || box->itemText(i - 1).toDouble() < box->itemText(i).toDouble());
+            }
+
+            expect(ascending && box->findText("9") >= 0 && box->findText("10") >= 0, what + ": 9 and 10 join the list in order", items.join(' '));
+            expect(box->findText("abc") < 0, what + ": abc is refused", items.join(' '));
+        }
+    }
+
+    QLocale::setDefault(QLocale(QLocale::French));
+    app->initOptions();
+    OptionsDialog d(app);
+    QComboBox *rate = d.findChild<QComboBox *>("comboMaxTransf");
+    rate->lineEdit()->selectAll();
+    QTest::keyClicks(rate->lineEdit(), "0,3");
+    QTest::keyClick(rate->lineEdit(), Qt::Key_Return);
+    expect(rate->findText("0,3") == rate->findText("0.1") + 1, "a French 0,3 MB/s comes after 0.1", rate->itemText(rate->findText("0.1") + 1));
+    QLocale::setDefault(QLocale::c());
+}
+
 // Do the size, rate and pause fields take numbers in bytes or MB, and does OK refuse one it cannot save?
 static void sizeAndPauseFields(HTTraQt *app)
 {
@@ -860,7 +907,7 @@ static void sizeAndPauseFields(HTTraQt *app)
     type(rate, "0,5x");
     expect(rate->text() == "0,5", "the rate takes a comma", rate->text());
     Q_EMIT rate->editingFinished();
-    expect(rateBox->findText("0,5") >= 0, "the rate list keeps 0,5", rateBox->currentText());
+    expect(rateBox->currentText() == "0.5", "a French 0,5 picks the 0.5 rate", rateBox->currentText());
     type(pause, "2000000000");
     expect(pause->text() == "2000000000", "the pause takes ten digits", pause->text());
     expect(d.findChild<QLabel *>("label65535_3_2")->text() == "B", "the pause is in bytes", d.findChild<QLabel *>("label65535_3_2")->text());
@@ -1400,6 +1447,7 @@ int main(int argc, char *argv[])
     systemProxyOffer(app);
     limitAndPortFields(app);
     connPerSecondField(app);
+    typedLimits(app);
     sizeAndPauseFields(app);
     connectionsField(app);
     unparsedNumber(app);
