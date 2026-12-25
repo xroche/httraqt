@@ -3,6 +3,8 @@
 
 // As in WinHTTrack, the end page's title says how the mirror ended, and leaving the page shows the project again.
 
+#include <QActionGroup>
+#include <QSettings>
 #include <QTemporaryDir>
 #include "wizardtest.h"
 
@@ -21,6 +23,20 @@ void expect(bool ok, const char *what)
         failures++;
     }
 }
+
+void pick(const QString &language)
+{
+    for (QActionGroup *group : app->findChildren<QActionGroup *>()) {
+        for (QAction *a : group->actions()) {
+            if (a->data().toString() == language) {
+                a->trigger();
+                return;
+            }
+        }
+    }
+
+    expect(false, "the language menu has Francais");
+}
 }
 
 int main(int argc, char **argv)
@@ -28,6 +44,7 @@ int main(int argc, char **argv)
     QStandardPaths::setTestModeEnabled(true); // a run outside ctest must not touch the real settings
     QApplication qapp(argc, argv);
     QTemporaryDir tmp;
+    QSettings(QSettings::UserScope, "KarboSoft", "HTTraQt").setValue("LANGUAGE", "English");
     app = new HTTraQt(0, Qt::Window);
     app->show();
 
@@ -78,7 +95,7 @@ int main(int argc, char **argv)
 
             held.clear();
         } else if (step == StoppedEnd) {
-            expect(app->windowTitle() == cTranslator::translate(_MIRROR_STOPPED).section('\n', 0, 0),
+            expect(app->windowTitle() == "Mirroring operation stopped before the end.",
                    "a stopped mirror's title is the first line of its end text");
             clickNext();
         } else if (step == BackToStart && app->currentTab == Start) {
@@ -90,7 +107,9 @@ int main(int argc, char **argv)
         } else if (step == MirrorStarted && !hold) {
             step = CompleteEnd;
         } else if (step == CompleteEnd && app->currentTab == Final) {
-            expect(app->windowTitle() == cTranslator::translate(_MIRROR_FINISHED), "a complete mirror's title says it finished");
+            expect(app->windowTitle() == "Site mirroring finished!", "a complete mirror's title says it finished");
+            pick("Francais");
+            expect(app->windowTitle() == QString::fromUtf8("Copie du site terminée!"), "a language switch translates the title");
             next();
             qApp->exit();
         } else if (sinceStep.elapsed() > 60000) {

@@ -737,7 +737,7 @@ void HTTraQt::threadFinished(void)
     }
 
     // As in WinHTTrack, the title says how the mirror ended.
-    setWindowTitle(translate(mirrorEndTitleId(end)).section('\n', 0, 0));
+    showEndTitle(end);
 
     // The final page keeps the log in view once the mirror is over.
     ProgressTab *progress = static_cast<ProgressTab*>(widgets[4]);
@@ -1305,6 +1305,18 @@ void HTTraQt::deleteProject()
 }
 
 
+QString HTTraQt::endLine(int textId)
+{
+    return translate(textId).section('\n', 0, 0);
+}
+
+
+void HTTraQt::showEndTitle(MirrorEnd end)
+{
+    setWindowTitle(endLine(mirrorEndTitleId(end)));
+}
+
+
 void HTTraQt::showProjectTitle()
 {
     setWindowTitle(QString(PROGRAM_NAME) + " v." + HTTQTVERSION + " , " + translate(_PROJ) + ": " + currentProject);
@@ -1726,7 +1738,7 @@ void HTTraQt::onQuit()
 void HTTraQt::activatePage(int pageNum)
 {
     // The title said how the mirror ended.
-    if (currentTab == 5 && pageNum != 5) {
+    if (currentTab == 5) {
         showProjectTitle();
     }
 
@@ -2004,7 +2016,7 @@ void HTTraQt::notifyMirrorEnd(MirrorEnd end)
     QApplication::alert(this);
 
     if (trayIcon != nullptr && trayIcon->isVisible()) {
-        trayIcon->showMessage(PROGRAM_NAME, translate(mirrorEndTextId(end)).section('\n', 0, 0));
+        trayIcon->showMessage(PROGRAM_NAME, endLine(mirrorEndTextId(end)));
     }
 }
 
@@ -2090,6 +2102,12 @@ void HTTraQt::setLangGUI()
     (static_cast<ConfirmTab*>(widgets[3]))->translateTab();
     (static_cast<ProgressTab*>(widgets[4]))->translateTab();
     (static_cast<FinalTab*>(widgets[5]))->translateTab();
+
+    const std::optional<MirrorEnd> end = (static_cast<FinalTab*>(widgets[5]))->lastEnd();
+
+    if (currentTab == 5 && end) {
+        showEndTitle(*end);
+    }
 
     // actions translate
     translateActions();
