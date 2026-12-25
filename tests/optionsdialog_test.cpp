@@ -188,12 +188,13 @@ static void treeDoubleClick(HTTraQt *app)
     QDesktopServices::unsetUrlHandler("file");
 }
 
-// Does Browse after a mirror open the project's index, or its folder when it has none?
+// Does Browse after a mirror open the base folder's index, or the folder when it has none, as WinHTTrack does?
 static void browseProject(HTTraQt *app)
 {
     QTemporaryDir base;
     const QString site = base.path() + "/site";
     expect(QDir().mkpath(site + "/hts-cache"), "project folder", base.path());
+    expect(writeText(site + "/index.html"), "project index", base.path());
     QTextBrowser desktop;
     QDesktopServices::setUrlHandler("file", &desktop, "setSource");
     app->currentWorkDir = base.path();
@@ -201,11 +202,11 @@ static void browseProject(HTTraQt *app)
     app->activatePage(5); // the mirror is finished
 
     app->browseAct->trigger();
-    expect(opens(desktop, site), "Browse with no index opens the project folder", desktop.source().toString());
+    expect(opens(desktop, base.path()), "Browse with no top index opens the base folder", desktop.source().toString());
 
-    expect(writeText(site + "/index.html"), "index", base.path());
+    expect(writeText(base.path() + "/index.html"), "top index", base.path());
     app->browseAct->trigger();
-    expect(opens(desktop, site + "/index.html"), "Browse opens the project index", desktop.source().toString());
+    expect(opens(desktop, base.path() + "/index.html"), "Browse opens the top index", desktop.source().toString());
 
     QDesktopServices::unsetUrlHandler("file");
 }

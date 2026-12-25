@@ -6,6 +6,7 @@
 #include <QLineEdit>
 #include <QMessageBox>
 #include <QStandardPaths>
+#include <QTemporaryDir>
 #include <QTextEdit>
 #include <QTimer>
 #include "httraqt.h"
@@ -14,6 +15,8 @@
 
 static int failures = 0;
 static QStringList boxes;
+static QString login = "john.doe";
+static QString typed = "www.example.com/";
 
 static void expect(bool ok, const char *what)
 {
@@ -35,9 +38,9 @@ int main(int argc, char **argv)
         QWidget *w = QApplication::activeModalWidget();
 
         if (InsertUrlDialog *d = qobject_cast<InsertUrlDialog *>(w)) {
-            d->label1233->setText("john.doe");
+            d->label1233->setText(login);
             d->label1232->setText("pw");
-            d->label1234->setText("www.example.com/");
+            d->label1234->setText(typed);
             d->onOk();
         } else if (QMessageBox *m = qobject_cast<QMessageBox *>(w)) {
             boxes << m->text();
@@ -50,6 +53,40 @@ int main(int argc, char **argv)
     expect(QMetaObject::invokeMethod(tab, "onAddURL"), "Add URL slot");
     expect(boxes.isEmpty(), "Add URL takes a login with a dot");
     expect(tab->textEdit->toPlainText() == "http://john%2edoe:pw@www.example.com/\n", "Add URL puts the login before the host");
+
+
+    // "http://" is a label beside the field, as in WinHTTrack.
+    InsertUrlDialog *fresh = new InsertUrlDialog(app);
+    expect(fresh->label1234->text().isEmpty() && fresh->labelScheme->text() == "http://", "the URL field starts empty");
+    delete fresh;
+
+    const QList<QPair<QString, QString> > adds = {{"http://www.a.com/", "www.a.com/\n"}, {"https://b.com/", "https://b.com/\n"},
+        {"", ""}, {"  ", ""}};
+    login.clear();
+
+    for (const QPair<QString, QString> &a : adds) {
+        typed = a.first;
+        tab->textEdit->clear();
+        QMetaObject::invokeMethod(tab, "onAddURL");
+
+        if (tab->textEdit->toPlainText() != a.second) {
+            std::printf("FAIL: Add URL with \"%s\" gives \"%s\"\n", qPrintable(a.first), qPrintable(tab->textEdit->toPlainText()));
+            failures++;
+        }
+    }
+
+    expect(boxes.isEmpty(), "Add URL shows no error");
+
+    QTemporaryDir dir;
+    QFile catalog(dir.filePath("Test.txt"));
+    expect(catalog.open(QIODevice::WriteOnly), "write the catalog");
+    catalog.write("LANGUAGE_NAME\nTest\nInsert URL\nInserer une URL\nURL:\nAdresse :\n");
+    catalog.close();
+    cTranslator tr;
+    expect(tr.loadTranslation(catalog.fileName()), "load the catalog");
+    fresh = new InsertUrlDialog(app);
+    expect(fresh->windowTitle() == "Inserer une URL" && fresh->label1223->text() == "Adresse :", "the title and label are translated");
+    delete fresh;
 
     if (failures == 0) {
         std::printf("addurllogin: all tests passed\n");

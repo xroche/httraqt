@@ -18,9 +18,8 @@ QStringList langRoots(const QString &appDir);
 /// It is the first copy found in @p roots, or else the copy on www.httrack.com.
 QUrl helpUrl(const QStringList &roots, const QString &page);
 
-/// Returns the index.html of @p project in @p workDir, or else the top index of all projects
-/// in @p workDir, or an empty string when neither exists. An empty @p project asks for the top index.
-QString browseIndex(const QString &workDir, const QString &project);
+/// Returns the index.html of all projects in @p workDir, or an empty string when it does not exist.
+QString browseIndex(const QString &workDir);
 
 /// Returns the URL of guide section @p topic, in its Windows (#win/) form.
 QUrl guideUrl(const QStringList &roots, const QString &topic);

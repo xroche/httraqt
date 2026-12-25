@@ -39,6 +39,8 @@
 #include <QPointer>
 #include <QtGui>
 #include <QGroupBox>
+#include <QLabel>
+#include <QDesktopServices>
 #include <QtCore/QSharedMemory>
 
 using namespace std;
@@ -202,6 +204,15 @@ class HTTraQt: public QMainWindow, public Ui::MainWindow, public cTranslator, pu
         void rememberProject();
         /// Returns the value of @p key saved in the profile of the project folder @p dir, or "" if it has none.
         static QString profileValue(const QString &dir, const QString &key);
+        /// Opens a URL in the browser and returns false when none opened. Tests replace it.
+        bool (*urlOpener)(const QUrl &url) = QDesktopServices::openUrl;
+        /// Opens @p url in the browser, or says that no browser opened.
+        void openInBrowser(const QUrl &url);
+        /// Opens help page @p url in the browser, or says that the help was not found.
+        void openHelp(const QUrl &url);
+        /// Makes a click on @p banner open www.httrack.com, as WinHTTrack's banner does.
+        void linkBanner(QLabel *banner);
+        bool eventFilter(QObject *watched, QEvent *event) override;
 
     public slots:
         void pauseTransfer();

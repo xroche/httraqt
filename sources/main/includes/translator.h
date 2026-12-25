@@ -494,6 +494,10 @@ enum TR_CONSTS {
     _MPTCP_TIP,
     _NOINDEXFILE,
     _LAUNCH_WORD_CUT,
+    _NOHELP,
+    _NOBROWSER,
+    _INSERTURL,
+    _URLADR,
     _ENG_TEXT_END // the empty end marker
 };
 

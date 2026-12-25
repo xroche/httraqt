@@ -221,7 +221,7 @@ void OptionsTab::onAddURL()
     InsertUrlDialog* dUrl = new InsertUrlDialog(parent);
 
     //     dUrl->setFont(parent->systemFont);
-    if (dUrl->exec() == QDialog::Rejected) {
+    if (dUrl->exec() == QDialog::Rejected || dUrl->m_urladr.trimmed().isEmpty()) {
         return;
     }
 
