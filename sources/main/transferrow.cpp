@@ -6,6 +6,12 @@
 #include <algorithm>
 #include <cstring>
 
+static QString elideMiddle(const QString &s)
+{
+    return s.length() > MAX_LEN_INPROGRESS ? s.left(16) + "..." + s.right(16) : s;
+}
+
+
 void fillStatsRow(t_StatsBuffer &row, const char *url_adr, const char *url_fil, qint64 done, qint64 total,
                   bool complete)
 {
@@ -23,21 +29,12 @@ void fillStatsRow(t_StatsBuffer &row, const char *url_adr, const char *url_fil, 
         return;
     }
 
-    QString nm = s.mid(pos + 1);
-
-    if (nm.length() == 0) {
-        if (s != "/") {
-            nm = s;
-        } else {
-            s = "";
-        }
+    if (s == "/") {
+        s = "";
     }
 
-    if (nm.length() > MAX_LEN_INPROGRESS) {
-        nm = nm.left(16) + "..." + nm.right(16);
-    }
-
-    row.name = nm;
+    // Host and folder, then the file name, as WinHTTrack's two columns.
+    row.name = s.isEmpty() ? QString() : elideMiddle(s.left(pos)) + "/" + elideMiddle(s.mid(pos + 1));
     row.file = s;
 
     if (total > 0) {
@@ -84,7 +81,7 @@ QString transferStatus(const hts_transfer &t)
                 return msg;
             }
 
-            return QString();
+            return cTranslator::translate(_ERROR);
         }
 
         // An idle keep-alive socket transfers nothing, so it gets no row, like an unknown state.

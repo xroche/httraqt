@@ -25,7 +25,7 @@ static void testFillStatsRow()
     t_StatsBuffer row;
 
     fillStatsRow(row, "file://", "/tmp/a.html", 10, 100, false);
-    expect(row.file == "localhost/tmp/a.html" && row.name == "a.html", "file:// shows as localhost");
+    expect(row.file == "localhost/tmp/a.html" && row.name == "localhost/tmp/a.html", "file:// shows as localhost");
     expect(row.size == 10 && row.sizeTotal == 100, "a known length is the bar's range");
 
     fillStatsRow(row, "example.com", "x.bin", 20000, -1, false);
@@ -35,12 +35,31 @@ static void testFillStatsRow()
     fillStatsRow(row, "example.com", "/x.bin", 9000, -1, true);
     expect(row.size == 9000 && row.sizeTotal == 9000, "a complete transfer fills the bar");
 
+    fillStatsRow(row, "example.com", "/dir/sub/page.html", 0, -1, false);
+    expect(row.name == "example.com/dir/sub/page.html", "a row shows the host and folder, then the file name");
+
     fillStatsRow(row, "example.com", "/", 0, -1, false);
     expect(row.name == "example.com/", "a directory URL shows the whole URL");
 
+    fillStatsRow(row, "", "/", 0, -1, false);
+    expect(row.name.isEmpty() && row.file.isEmpty(), "a bare / has no name");
+
+    const QString atLimit = QString(MAX_LEN_INPROGRESS, QLatin1Char('b'));
+    fillStatsRow(row, "example.com", ("/" + atLimit).toLatin1().constData(), 0, -1, false);
+    expect(row.name == "example.com/" + atLimit, "a name of the maximum length is kept whole");
+    fillStatsRow(row, "example.com", ("/" + atLimit + "c").toLatin1().constData(), 0, -1, false);
+    expect(row.name == "example.com/" + atLimit.left(16) + "..." + QString(atLimit + "c").right(16),
+           "a name one character over the maximum is cut");
+
     const QString longName = QString(MAX_LEN_INPROGRESS, QLatin1Char('a')) + "-end.html";
     fillStatsRow(row, "example.com", ("/" + longName).toLatin1().constData(), 0, -1, false);
-    expect(row.name == longName.left(16) + "..." + longName.right(16), "a long name keeps its first and last 16 characters");
+    expect(row.name == "example.com/" + longName.left(16) + "..." + longName.right(16),
+           "a long name keeps its first and last 16 characters");
+
+    fillStatsRow(row, "example.com", ("/" + longName + "/a.html").toLatin1().constData(), 0, -1, false);
+    const QString folder = "example.com/" + longName;
+    expect(row.name == folder.left(16) + "..." + folder.right(16) + "/a.html",
+           "a long folder keeps its first and last 16 characters");
 }
 
 static hts_transfer transfer(int slot, hts_transfer_state state, bool current = false, int statuscode = 0)
@@ -67,9 +86,10 @@ static void testTransferStatus()
     char engineText[256];
     infostatuscode_sized(engineText, sizeof(engineText), 404);
     expect(notFound == engineText && notFound != cTranslator::translate(_READY), "404 shows the engine's text");
-    expect(transferStatus(transfer(0, HTS_TRANSFER_DONE, false, 600)).isEmpty(), "a code above 599 is hidden");
-
-    expect(transferStatus(transfer(0, HTS_TRANSFER_DONE, false, -2)).isEmpty(), "an engine error code is hidden");
+    const QString error = cTranslator::translate(_ERROR);
+    expect(error == "error", "the error label is WinHTTrack's");
+    expect(transferStatus(transfer(0, HTS_TRANSFER_DONE, false, 600)) == error, "a code above 599 is an error");
+    expect(transferStatus(transfer(0, HTS_TRANSFER_DONE, false, -2)) == error, "an engine error code is an error");
     expect(transferStatus(transfer(0, HTS_TRANSFER_KEEPALIVE)).isEmpty(), "an idle keep-alive socket is hidden");
     expect(transferStatus(transfer(0, HTS_TRANSFER_OTHER)).isEmpty(), "an unknown state is hidden");
 

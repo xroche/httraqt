@@ -22,6 +22,7 @@
 #include <QTemporaryDir>
 #include <QTextBrowser>
 #include <QTextEdit>
+#include <QThread>
 #include <QTimer>
 #include "httraqt.h"
 #include "buttonPanel.h"
@@ -46,6 +47,33 @@ void write(const QString &name, const char *text)
 {
     QFile f(name);
     expect(f.open(QIODevice::WriteOnly) && f.write(text) > 0, "the test writes a log");
+}
+
+// Runs the event loop until @p done holds or @p ms pass, and returns @p done.
+template <typename F> bool waitFor(F done, int ms)
+{
+    QElapsedTimer elapsed;
+    elapsed.start();
+
+    while (!done() && elapsed.elapsed() < ms) {
+        QCoreApplication::processEvents(QEventLoop::AllEvents, 10);
+        QThread::msleep(5);
+    }
+
+    return done();
+}
+
+// Waits up to 5 s for @p button's text to vanish and come back.
+bool blinks(QPushButton *button)
+{
+    return waitFor([button] { return button->text().isEmpty(); }, 5000)
+           && waitFor([button] { return !button->text().isEmpty(); }, 5000);
+}
+
+// Waits up to 2 s for @p button's text to vanish.
+bool blank(QPushButton *button)
+{
+    return waitFor([button] { return button->text().isEmpty(); }, 2000);
 }
 
 // Clicks @p button and returns the title of the log window it opens over @p app, or "" when none opens.
@@ -165,6 +193,32 @@ int main(int argc, char **argv)
     mirrorMissingPage(app, tmp.path(), QString("http://127.0.0.1:%1/").arg(server.serverPort()));
     expect(app.SInfo.stat_errors > 0, "the engine counted the missing page");
     expect(button->text() == errLog, "a mirror whose page is missing says View error log");
+
+    QTimer *blink = end->findChild<QTimer *>("logBlink");
+    const QSize size = button->size();
+    const int width = button->sizeHint().width();
+    expect(blink != nullptr && blink->isActive() && blink->interval() == 250, "the error log button blinks every 250 ms");
+    expect(blinks(button), "the error log button text vanishes and comes back");
+    expect(blank(button) && button->size() == size && button->minimumWidth() >= width && button->shortcut() == QKeySequence::mnemonic(errLog), "the blank button keeps its size and shortcut");
+
+    expect(blank(button), "the button goes blank before a language change");
+    end->translateTab();
+    expect(button->text() == errLog, "a language change shows the text at once");
+
+    expect(blank(button), "the button goes blank before the page is left");
+    app.buttonsWidget->nextButton->click();
+    expect(app.currentTab != Final && end->isHidden(), "Next leaves the end page");
+    expect(!blink->isActive() && button->text() == errLog, "leaving the end page stops the blink with the text shown");
+    end->showEndState(MirrorEnd::Complete);
+    expect(!blink->isActive(), "a hidden end page with errors does not start the blink");
+
+    end->show();
+    expect(blink->isActive(), "showing the end page again restarts the blink");
+    expect(blank(button), "the button goes blank before a mirror without errors");
+    app.SInfo.stat_errors = 0;
+    end->showEndState(MirrorEnd::Complete);
+    expect(!blink->isActive() && button->text() == log, "a mirror without errors does not blink");
+    end->hide();
 
     app.currentProject = "p";
     app.SInfo.stat_errors = 0;
