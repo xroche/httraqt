@@ -347,6 +347,13 @@ bool OptionsTab::testIt()
     bool found = !urlListFile().isEmpty();
 
     listOfUrls = textEdit->toPlainText();
+
+    // An empty box only takes the focus, as in WinHTTrack.
+    if (!found && listOfUrls.trimmed().isEmpty()) {
+        textEdit->setFocus();
+        return false;
+    }
+
     urls = listOfUrls.split("\n");
 
     for (QStringList::Iterator i = urls.begin(); i != urls.end(); i++) {
