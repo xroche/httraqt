@@ -81,7 +81,11 @@ static void testPickAddress()
 {
     expect(picks("a.example/x b.example", 14, "http://b.example", 12, 21), "takes the word under the caret");
     expect(picks("a.example/x b.example", 12, "http://b.example", 12, 21), "takes the word starting at the caret");
-    expect(picks("a.example/x\nb.example", 11, "http://a.example/x", 0, 11), "takes the word ending at the caret");
+    expect(picks("a.example b.example", 19, "http://b.example", 10, 19), "takes the word ending at the caret");
+    expect(picks("a.example\nb.example", 9, "http://a.example", 0, 9), "splits on a newline");
+    // A no-break space, which QChar::isSpace() counts and the engine does not.
+    expect(picks("a.example\xc2\xa0" "b.example", 0, "http://a.example\xc2\xa0" "b.example", 0, 19),
+           "splits only where the engine does");
     expect(picks("+*.gif https://a.example/ -*.zip", 2, "https://a.example/", 7, 25), "skips a rule under the caret");
     expect(picks("  https://a.example/  b.example", 21, "https://a.example/", 2, 20), "takes the first address off any word");
     expect(picks("file:/x", 0, "file:/x", 0, 7), "keeps a one-slash scheme");

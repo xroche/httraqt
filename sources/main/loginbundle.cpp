@@ -23,7 +23,7 @@ bool isWebUrl(const QUrl &url)
     return (url.scheme() == "http" || url.scheme() == "https") && !url.host().isEmpty();
 }
 
-// The page one box word opens, or "" for a rule. The crawl's own test, so the browser opens what it would fetch.
+// Returns the page one box word opens, or "" for a rule. The test is the crawl's, so both open the same page.
 static QString wordStartUrl(const QString &word)
 {
     if (word.isEmpty() || word.startsWith('+') || word.startsWith('-')) {

@@ -247,7 +247,7 @@ void OptionsTab::browserLogin()
 {
     int begin = 0;
     int end = 0;
-    QUrl start(loginPickAddress(textEdit->toPlainText(), textEdit->textCursor().position(), &begin, &end));
+    QUrl start(loginPickAddress(textEdit->toPlainText(), textEdit->textCursor().selectionStart(), &begin, &end));
 
     if (!isWebUrl(start)) {
         MessageBox::exec(this, translate(_ERR), translate(_LOGIN_NO_ADDRESS), QMessageBox::Warning);
