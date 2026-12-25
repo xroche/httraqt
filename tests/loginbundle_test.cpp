@@ -568,6 +568,15 @@ static void testDropCookies()
                            "[::ABCD]:8080\tFALSE\t/\tFALSE\t0\tv6\tv\n")
            == QStringList({"login.test\t/\ts", "b.test\t/p\tc", "xn--bcher-kva.test\t/\ti", "::abcd\t/\tv6"}),
            "a cookie is its domain as the engine stores it, its path and its name");
+    // Qt's UTS46 mapping turns these hosts into another ASCII domain than the engine's, so they get no key.
+    expect(loginCookieKeys("\xef\xbd\x85xample.com\tFALSE\t/\tFALSE\t0\tw\tv\n"
+                           "exam\xc2\xadple.com\tFALSE\t/\tFALSE\t0\ts\tv\n"
+                           "\xc3\x9c" "ber.test\tFALSE\t/\tFALSE\t0\tu\tv\n").isEmpty(),
+           "a host that UTS46 maps to another one has no key");
+    // As the engine reads them, an eighth field must be HttpOnly, and a cookie needs a name.
+    expect(loginCookieKeys("a.test\tFALSE\t/\tFALSE\t0\th\tv\tHttpOnly\na.test\tFALSE\t/\tFALSE\t0\tx\tv\tx\n"
+                           "a.test\tFALSE\t/\tFALSE\t0\tn\tv\tHttpOnly\tx\na.test\tFALSE\t/\tFALSE\t0\t\tv\n")
+           == QStringList("a.test\t/\th"), "only the lines the engine loads have a key");
 
     // The login held these cookies. Every other line stays, even on a parent or a sibling of the login's host.
     const QStringList keys = loginCookieKeys("a.example.co.uk\tFALSE\t/\tFALSE\t0\tsid\t1\n"

@@ -324,7 +324,7 @@ class HTTraQt: public QMainWindow, public Ui::MainWindow, public cTranslator, pu
         void dropProjectLogins(const QString &projectDir);
         QString loginFilesToDrop;  ///< the project whose bundles and login cookies go when the mirror ends
         QStringList cookiesToDrop;  ///< the cookies loginFilesToDrop loses, from loginCookieKeys()
-        QHash<QString, QByteArray> bundlesToDrop;  ///< the bundles Clear saw, by file name, with their content
+        QSet<QString> bundlesToDrop;  ///< the bundle files Clear saw and no later login rewrote
         friend struct LoginProbe;  // addurllogin_test
         /// Sets cookiesJar for the next mirror, or warns when the cookies file cannot be copied.
         void prepareCookiesJar();

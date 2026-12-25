@@ -15,6 +15,7 @@
 #include "httraqt.h"
 #include "InsertUrlDialog.h"
 #include "OptionsTab.h"
+#include "testperms.h"
 #ifdef HTTRAQT_LOGIN_BROWSER_BUILT
 #include <QPointer>
 #include <QNetworkCookie>
@@ -302,6 +303,54 @@ int main(int argc, char **argv)
            "the new login's bundle stays when the mirror ends");
     expect(jarText().contains(".example.com\tTRUE\t/\tFALSE\t0\tsid\t") && !jarText().contains("\ttok\t"),
            "the new login's cookie stays, and the cleared ones go");
+
+    // A new login that writes the bytes of the cleared bundle still keeps it.
+    expect(makeBundle() && makeJar(), "a bundle and a cookies.txt are made for a fourth mirror");
+    app->global_opt = hts_create_opt();
+    app->bundleDir = project + "/hts-bundles";
+    LoginProbe::rewriteRelogin(app, ReloginRequest{"site", "", QUrl("https://example.com/"), ""}, relogin);
+    const QByteArray sameBundle = jarText("/hts-bundles/site.hts");
+    expect(clickClear(app->newLoginWindow(QUrl("about:blank"))), "Clear login during the fourth mirror");
+    LoginProbe::rewriteRelogin(app, ReloginRequest{"site", "", QUrl("https://example.com/"), ""}, relogin);
+    expect(jarText("/hts-bundles/site.hts") == sameBundle, "the new login writes the same bytes");
+    QMetaObject::invokeMethod(app, "threadFinished");
+    app->bundleDir.clear();
+    expect(jarText("/hts-bundles/site.hts") == sameBundle, "a new login with the same bytes keeps its bundle");
+
+    // Each Clear adds the bundles it sees, and one Clear cannot read still goes with its cookies.
+    expect(makeBundle() && makeJar(), "a bundle and a cookies.txt are made for a fifth mirror");
+    app->global_opt = hts_create_opt();
+    const QString aside = project + "/site.hts.aside";
+    expect(bundle.setPermissions(QFileDevice::Permissions()), "the bundle is made unreadable");
+    expect(clickClear(app->newLoginWindow(QUrl("about:blank"))), "a first Clear login during the fifth mirror");
+    expect(bundle.setPermissions(sharedMode) && QFile::rename(bundle.fileName(), aside), "the bundle is moved aside");
+    expect(clickClear(app->newLoginWindow(QUrl("about:blank"))), "a second Clear login during the fifth mirror");
+    expect(QFile::rename(aside, bundle.fileName()), "the bundle is moved back");
+    QMetaObject::invokeMethod(app, "threadFinished");
+    expect(!QFile::exists(bundle.fileName()), "a bundle the first Clear saw goes, though the second did not see it");
+    expect(!jarText().contains("\tsid\t"), "the cookies of a bundle Clear could not read go too");
+
+    // A cookies.txt Clear cannot rewrite is reported, now and at the end of a mirror.
+    QFile::remove(project + "/cookies.txt");
+    expect(makeBundle() && QFile::link(project + "/hts-cache/cookies.txt", project + "/cookies.txt"),
+           "cookies.txt is made a link");
+    const QString notSaved = app->translate(_FILE_NOT_SAVED).arg(QDir::toNativeSeparators(project + "/cookies.txt"));
+    boxes.clear();
+    expect(clickClear(app->newLoginWindow(QUrl("about:blank"))), "Clear login with a linked cookies.txt");
+    expect(waitFor([]() {
+        return !boxes.isEmpty();
+    }) && boxes == QStringList(notSaved), "Clear login reports the cookies.txt it cannot rewrite");
+    expect(makeBundle(), "a bundle is made for a sixth mirror");
+    app->global_opt = hts_create_opt();
+    boxes.clear();
+    expect(clickClear(app->newLoginWindow(QUrl("about:blank"))), "Clear login during the sixth mirror");
+    expect(boxes.isEmpty(), "the mirror's cookies.txt is not rewritten yet");
+    QMetaObject::invokeMethod(app, "threadFinished");
+    expect(waitFor([]() {
+        return !boxes.isEmpty();
+    }) && boxes == QStringList(notSaved), "the end of the mirror reports the cookies.txt it cannot rewrite");
+    QFile::remove(project + "/cookies.txt");
+    boxes.clear();
 
     // Delete project forgets the login, so a new project at that path starts signed out.
     app->newLoginWindow(QUrl("about:blank"));

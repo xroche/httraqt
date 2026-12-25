@@ -384,6 +384,7 @@ LoginBundleResult loginRewriteBundle(const LoginBundle &bundle, const QString &l
 }
 
 /// Returns DOMAIN as the engine stores it: lower-case ASCII, without a leading dot, a port or IPv6 brackets.
+/// Returns "" for a host Qt and the engine may encode differently.
 static QString cookieKeyDomain(QString d)
 {
     if (d.startsWith('.')) {
@@ -397,8 +398,20 @@ static QString cookieKeyDomain(QString d)
         d.truncate(d.indexOf(':'));
     }
 
-    const QString ace = QString::fromLatin1(QUrl::toAce(d));
-    return ace.isEmpty() ? d.toLower() : ace;
+    bool ascii = true;
+
+    for (QChar &c : d) {
+        ascii = ascii && c.unicode() < 0x80;
+        c = c.unicode() < 0x80 ? c.toLower() : c;
+    }
+
+    if (ascii) {
+        return d;
+    }
+
+    // Qt maps with UTS46 but the engine does not, so a host is keyed only where the mapping changes nothing.
+    const QByteArray ace = QUrl::toAce(d);
+    return !ace.isEmpty() && QUrl::fromAce(ace, QUrl::IgnoreIDNWhitelist) == d ? QString::fromLatin1(ace) : QString();
 }
 
 /// Returns the identity of the cookie on the cookies.txt LINE, as the engine compares two cookies: its domain, path
@@ -414,7 +427,9 @@ static QString cookieLineKey(QByteArray line)
 
     const QList<QByteArray> fields = line.split('\t');
 
-    if (fields.size() < 7 || fields.size() > 8 || fields[5].isEmpty()) {
+    // Like the engine, an eighth field is only its HttpOnly mark.
+    if (fields.size() < 7 || fields.size() > 8 || (fields.size() == 8 && fields[7] != "HttpOnly")
+            || fields[5].isEmpty()) {
         return QString();
     }
 
