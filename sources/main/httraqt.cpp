@@ -328,7 +328,7 @@ void HTTraQt::nextRelogin()
 
     BrowserLoginWindow *win = new BrowserLoginWindow(request.open, translate(_LOGIN_BROWSER), translate(_LOGIN_DONE),
             translate(_LOGIN_TLS_ERROR), translate(_LOGIN_BROWSER_DIED), translate(_HELP),
-            helpUrl(helpDirs, "login.html#httraqt"), this);
+            helpUrl(helpDirs, HELP_LOGIN), this);
     win->setAttribute(Qt::WA_DeleteOnClose);
     reloginWindow = win;
 
@@ -566,7 +566,7 @@ HTTraQt::HTTraQt(QWidget* parent, Qt::WindowFlags flags)
 
     setWindowIcon(icon);
 
-    if (!helpUrl(helpDirs, "index.html").isLocalFile()) {
+    if (!helpUrl(helpDirs, HELP_CONTENTS).isLocalFile()) {
         qWarning("httraqt: no local help pages found");
     }
 
@@ -1601,7 +1601,7 @@ void HTTraQt::checkUpdates()
 
 void HTTraQt::contens()
 {
-    openHelp(helpUrl(helpDirs, "index.html"));
+    openHelp(helpUrl(helpDirs, HELP_CONTENTS));
 }
 
 
@@ -1624,7 +1624,7 @@ void HTTraQt::openHelp(const QUrl &url)
 void HTTraQt::stepByStep()
 {
     // HTTraQt copies WinHTTrack, so the guide shows its text.
-    openHelp(helpUrl(helpDirs, "guide.html#win"));
+    openHelp(helpUrl(helpDirs, HELP_GUIDE));
 }
 
 

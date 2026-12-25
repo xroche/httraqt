@@ -501,13 +501,8 @@ void OptionsDialog::setToGUI()
 
 void OptionsDialog::onHelp()
 {
-    // The guide's section for each page, in the order of pages[].
-    static const char *const anchors[OPTION_SITES] = {"opt-links", "opt-build", "opt-scan-rules", "opt-limits", "opt-proxy",
-                                                       "opt-experts-only", "opt-mime-types", "opt-flow-control", "opt-spider",
-                                                       "opt-browser-id", "opt-log-index-cache"
-                                                      };
     const int n = qBound(0, tabBar->currentIndex(), OPTION_SITES - 1);
-    parent->openHelp(guideUrl(parent->helpDirs, anchors[n]));
+    parent->openHelp(guideUrl(parent->helpDirs, optionsHelpTopic(n)));
 }
 
 

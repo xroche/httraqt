@@ -4,6 +4,7 @@
 #include <cstdio>
 #include <QDir>
 #include <QFile>
+#include <QRegularExpression>
 #include <QFileInfo>
 #include <QTemporaryDir>
 #include "resourcedirs.h"
@@ -18,8 +19,40 @@ static void expect(bool ok, const char *what)
     }
 }
 
-int main()
+// Does every help target the app opens name a shipped page and an anchor in it?
+static void checkTargets(const QString &htmlDir)
 {
+    for (const QString &target : helpTargets()) {
+        const QString file = target.section('#', 0, 0);
+        QString anchor = target.section('#', 1);
+        QFile page(htmlDir + "/" + file);
+
+        if (!page.open(QIODevice::ReadOnly)) {
+            expect(false, qPrintable(target + ": no such page"));
+            continue;
+        }
+
+        const QString html = QString::fromUtf8(page.readAll());
+
+        // guide.js reads "#win/opt-links" as the Windows variant of id "opt-links", and "#win" as the variant alone.
+        if (file == "guide.html" && anchor.section('/', 0, 0) == "win") {
+            anchor = anchor.section('/', 1);
+        }
+
+        const QRegularExpression id("\\b(id|name)=\"" + QRegularExpression::escape(anchor) + "\"");
+        expect(anchor.isEmpty() || html.contains(id), qPrintable(target + ": no such anchor"));
+    }
+}
+
+int main(int argc, char **argv)
+{
+    if (argc > 1) {
+        expect(helpTargets().size() > 3, "help targets listed");
+        checkTargets(QString::fromLocal8Bit(argv[1]));
+        std::printf("help anchors: %s\n", failures == 0 ? "all found" : "FAILED");
+        return failures == 0 ? 0 : 1;
+    }
+
     QTemporaryDir tmp;
     expect(tmp.isValid(), "temporary folder");
 #ifdef _WIN32

@@ -36,6 +36,7 @@
 #include "NewProjTab.h"
 #include "OptionsTab.h"
 #include "projectfiles.h"
+#include "resourcedirs.h"
 #include "systemproxy.h"
 
 static int failures = 0;
@@ -1096,6 +1097,16 @@ static void mimePresets(HTTraQt *app)
     expect(cOptions::prOptions["MIMEDefsExt1"].toString().isEmpty() && cOptions::prOptions["MIMEDefsMime1"].toString().isEmpty(), "empty row stays empty");
 }
 
+// Each tab needs its own guide section for Help.
+static void helpTopicPerTab()
+{
+    for (int tab = 0; tab < OPTION_SITES; ++tab) {
+        expect(!optionsHelpTopic(tab).isEmpty(), "a guide section for tab " + QString::number(tab));
+    }
+
+    expect(optionsHelpTopic(OPTION_SITES).isEmpty(), "no guide section past the last tab");
+}
+
 int main(int argc, char *argv[])
 {
     QStandardPaths::setTestModeEnabled(true); // a run outside ctest must not touch the real settings
@@ -1282,6 +1293,7 @@ int main(int argc, char *argv[])
     userStructure(app);
     userStructureDroppedRows(app);
     livePages(app);
+    helpTopicPerTab();
 
     // Never delete app: its destructor asks "really quit?" in a modal box.
     std::printf("%s\n", failures == 0 ? "PASS" : "FAILED");
