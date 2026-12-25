@@ -83,13 +83,6 @@ Example: +*.zip -www.*.com -www.*.edu/cgi-bin/*.cgi</string>
          </property>
         </widget>
        </item>
-       <item>
-        <widget class="QCheckBox" name="label1023_2">
-         <property name="text">
-          <string>Documents</string>
-         </property>
-        </widget>
-       </item>
       </layout>
      </item>
      <item>
@@ -170,6 +163,13 @@ Example: +*.zip -www.*.com -www.*.edu/cgi-bin/*.cgi</string>
           </property>
           <property name="shortcut">
            <string/>
+          </property>
+         </widget>
+        </item>
+        <item row="2" column="0" colspan="4">
+         <widget class="QLabel" name="labelExample">
+          <property name="wordWrap">
+           <bool>true</bool>
           </property>
          </widget>
         </item>

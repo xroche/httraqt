@@ -245,7 +245,6 @@ QString cTranslator::engText[] = {
     "JavaParserClasses: Yann Philippot\n\n(C)1998-2003 Xavier Roche and other contributors\n"
     "MANY THANKS for translation tips to:\nRobert Lagadec (rlagadec@yahoo.fr)",
     "Get from the clipboard",
-    "Documents",
     "Archives",
     "Images",
     "Multimedia",
@@ -493,6 +492,18 @@ QString cTranslator::engText[] = {
     "Use Multipath TCP when the system and the server support it",
     "No 'index.html' file in %s!",
     "(%1 more characters not shown)",
+    "Example:",
+    "gif\nWill match all GIF files",
+    "blue\nWill find all files with a matching 'blue' sub-string such as 'bluesky-small.jpeg'",
+    "bigfile.mov\nWill match the file 'bigfile.mov', but not 'bigfile2.mov'",
+    "cgi\nWill find links with folder name matching sub-string 'cgi' such as /cgi-bin/somecgi.cgi",
+    "cgi-bin\nWill find links with folder name matching whole 'cgi-bin' string (but not cgi-bin-2, for example)",
+    "someweb.com\nWill find links with matching sub-string such as www.someweb.com, private.someweb.com etc.",
+    "someweb\nWill find links with matching folder sub-string such as www.someweb.com, www.someweb.edu, private.someweb.otherweb.com etc.",
+    "www.someweb.com\nWill find links matching whole 'www.someweb.com' sub-string (but not links such as private.someweb.com/..)",
+    "someweb\nWill find any links with matching sub-string such as www.someweb.com/.., www.test.abc/fromsomeweb/index.html, www.test.abc/test/someweb.html etc.",
+    "www.test.com/test/someweb.html\nWill only find the 'www.test.com/test/someweb.html' file. Note that you have to type the complete path (URL + site path)",
+    "All links will match",
     ""
 };
 static_assert(std::size(cTranslator::engText) == _ENG_TEXT_END + 1, "one English text per id, plus the empty end marker");

@@ -586,8 +586,7 @@ static void livePages(HTTraQt *app)
         "browserForm/label1053", "browserForm/label1053_2",
         // The Scan Rules box and the inputs that edit it
         "rulezForm/scanList", "rulezForm/label1021_3", "rulezForm/label1022_2", "rulezForm/label1023",
-        "rulezForm/label1023_2", "rulezForm/comboBox2008", "rulezForm/lineEdit356", "rulezForm/label1094",
-        "rulezForm/label1093",
+        "rulezForm/comboBox2008", "rulezForm/lineEdit356", "rulezForm/label1094", "rulezForm/label1093",
     };
 
     app->initOptions();
@@ -697,6 +696,73 @@ static void connectionsField(HTTraQt *app)
 
 
 // Do the MIME rows offer WinHTTrack's presets in the right column, take typed text, and save it under the right key?
+// The scan-rule builder works as WinHTTrack's Add Scan Rule dialog.
+static void ruleBuilder(HTTraQt *app)
+{
+    app->initOptions();
+    OptionsDialog d(app);
+    QComboBox *type = d.findChild<QComboBox *>("comboBox2008");
+    QLineEdit *keyword = d.findChild<QLineEdit *>("lineEdit356");
+    QLabel *example = d.findChild<QLabel *>("labelExample");
+    QTextEdit *box = d.findChild<QTextEdit *>("scanList");
+
+    expect(example && example->text() == "Example: gif\nWill match all GIF files", "the example for the first criterion",
+           example ? example->text() : "no label");
+    type->setCurrentIndex(1);
+    expect(example && example->text().contains("'blue'"), "the example follows the criterion", example ? example->text() : "");
+    type->setCurrentIndex(10);
+    expect(!keyword->isEnabled(), "All links takes no keyword");
+    expect(example && example->text() == "Example: All links will match", "the All links example", example ? example->text() : "");
+    type->setCurrentIndex(0);
+    expect(keyword->isEnabled(), "other criteria take a keyword");
+
+    QStringList boxes;
+    QTimer closer;
+    QObject::connect(&closer, &QTimer::timeout, [&boxes] {
+        if (QMessageBox *mb = qobject_cast<QMessageBox *>(QApplication::activeModalWidget())) {
+            boxes << mb->text();
+            mb->accept();
+        }
+    });
+    closer.start(20);
+    box->setPlainText("-*.zip");
+    keyword->setText("");
+    d.findChild<QPushButton *>("label1094")->click();
+    expect(boxes.size() == 1 && boxes.value(0) == cTranslator::translate(_RULE_KEYWORDS), "an empty keyword asks for one",
+           boxes.join(" | "));
+    expect(box->toPlainText() == "-*.zip", "an empty keyword adds no rule", box->toPlainText());
+    closer.stop();
+}
+
+
+// The preset boxes use WinHTTrack's lists, so its rule sets tick them.
+static void rulePresets(HTTraQt *app)
+{
+    app->initOptions();
+    OptionsDialog d(app);
+    QWidget *page = d.findChild<QWidget *>("rulezForm"); // the Links page has a label1023 too
+    QTextEdit *box = page->findChild<QTextEdit *>("scanList");
+    const struct {
+        const char *name, *rules;
+    } presets[] = {
+        {"label1021_3", "+*.gif +*.jpg +*.jpeg +*.png +*.tif +*.bmp"},
+        {"label1022_2", "+*.zip +*.tar +*.tgz +*.gz +*.rar +*.z +*.exe"},
+        {"label1023", "+*.mov +*.mpg +*.mpeg +*.avi +*.asf +*.mp3 +*.mp2 +*.rm +*.wav +*.vob +*.qt +*.vid +*.ac3 +*.wma +*.wmv"},
+    };
+
+    for (const auto &p : presets) {
+        QCheckBox *check = page->findChild<QCheckBox *>(p.name);
+        box->setPlainText(p.rules);
+        expect(check && check->isChecked(), QString("WinHTTrack's rules tick ") + p.name);
+        box->setPlainText("");
+        check->click();
+        expect(box->toPlainText() == p.rules, QString("ticking ") + p.name + " adds WinHTTrack's rules", box->toPlainText());
+    }
+
+    expect(page->findChild<QCheckBox *>("label1023_2") == nullptr, "no Documents box, as in WinHTTrack");
+}
+
+
 static void mimePresets(HTTraQt *app)
 {
     const QStringList extensions = {"", "php", "cgi", "asp", "php3", "php4", "php2", "jsp", "pl", "cfm", "php,php3,asp", "asp,exe", "pl,cgi", "php3,php,php4,php2,cgi,asp,jsp,pl,cfm"};
@@ -896,6 +962,8 @@ int main(int argc, char *argv[])
     connectionsField(app);
     unparsedNumber(app);
     mimePresets(app);
+    ruleBuilder(app);
+    rulePresets(app);
     livePages(app);
 
     // Never delete app: its destructor asks "really quit?" in a modal box.
