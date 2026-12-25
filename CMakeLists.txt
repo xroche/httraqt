@@ -411,7 +411,7 @@ IF(UNIX AND NOT APPLE)
     ENDIF()
 ENDIF()
 
-# Empties a test's private home before each run, so a reused build folder starts like CI's fresh one.
+# Deletes a test's private home before each run, so a reused build folder starts like CI's fresh one.
 FUNCTION(HTTRAQT_FRESH_HOME TEST HOME)
     ADD_TEST(NAME ${TEST}_home COMMAND ${CMAKE_COMMAND} -E rm -rf ${HOME})
     SET_TESTS_PROPERTIES(${TEST}_home PROPERTIES FIXTURES_SETUP ${TEST}_home)
