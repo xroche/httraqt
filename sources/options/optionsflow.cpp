@@ -167,10 +167,10 @@ void optionsFlow::initTextPoints()
         flowForm::label1033, _KEEP_ALIVE, "KeepAlive", CHECKBOX, 0
     };
     *opts << trWidgets {
-        flowForm::label1031_2, _CANCEL_TIMEOUT, "RemoveTimeout", CHECKBOX, 0
+        flowForm::label1031_2, _ABANDON_ERROR, "RemoveTimeout", CHECKBOX, 0
     };
     *opts << trWidgets {
-        flowForm::label1032, _CANCEL_SLOW, "RemoveRateout", CHECKBOX, 0
+        flowForm::label1032, _ABANDON_SLOW, "RemoveRateout", CHECKBOX, 0
     };
     *opts << trWidgets {
         flowForm::checkCheckCert, _CHECK_CERT, "CheckCert", CHECKBOX, 0

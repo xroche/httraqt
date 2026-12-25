@@ -219,10 +219,10 @@ void optionsLimits::editingFinished()
 void optionsLimits::initTextPoints()
 {
     *opts << trWidgets {
-        limitsForm::label1141, _MAX_FROM_ROOT, "", LABEL, 0
+        limitsForm::label1141, _MAX_DEPTH, "", LABEL, 0
     };
     *opts << trWidgets {
-        limitsForm::label1143, _MAX_EXTERNAL, "", LABEL, 0
+        limitsForm::label1143, _MAX_EXT_DEPTH, "", LABEL, 0
     };
     *opts << trWidgets {
         limitsForm::label1205, _MAX_SIZE_HTML, "", LABEL, 0

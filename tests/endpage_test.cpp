@@ -9,6 +9,8 @@
 #include <functional>
 #include <string>
 #include <QAbstractButton>
+#include <QAction>
+#include <QActionGroup>
 #include <QApplication>
 #include <QComboBox>
 #include <QDesktopServices>
@@ -172,6 +174,7 @@ int main(int argc, char **argv)
     const QString log = cTranslator::translate(_VIEWLOG);
     const QString errLog = cTranslator::translate(_VIEWERRLOG);
     const QString logTitle = cTranslator::translate(_VIEW_LOG);
+    const QString tip = cTranslator::translate(_TIP_VIEW_LOG);
 
     app.SInfo.stat_errors = 3;
     end->translateTab();
@@ -208,6 +211,8 @@ int main(int argc, char **argv)
     mirror(app, tmp.path(), "endpage", QString("http://127.0.0.1:%1/").arg(server.serverPort()));
     expect(app.SInfo.stat_errors > 0, "the engine counted the missing page");
     expect(button->text() == errLog, "a mirror whose page is missing says View error log");
+    QLabel *text = end->findChild<QLabel *>("label1176");
+    expect(text->text().endsWith(tip), "a mirror that logged errors does not end with the log tip");
 
     ProgressTab *progress = static_cast<ProgressTab *>(app.widgets[Progress]);
     QScrollBar *across = progress->logView->horizontalScrollBar();
@@ -256,9 +261,11 @@ int main(int argc, char **argv)
     expect(button->text() == errLog, "a mirror with errors says View error log");
     expect(clickTitle(app, button) == errLog, "it opens the log window on hts-err.txt");
 
-    // A folder in the way of the WARC archive makes the engine fail the mirror and say why.
-    QLabel *text = end->findChild<QLabel *>("label1176");
     write(tmp.path() + "/page.html", "<html>ok</html>");
+    mirror(app, tmp.path(), "clean", QUrl::fromLocalFile(tmp.path() + "/page.html").toString());
+    expect(end->lastEnd() == MirrorEnd::Complete && !text->text().contains(tip), "a mirror without errors shows the log tip");
+
+    // A folder in the way of the WARC archive makes the engine fail the mirror and say why.
     mirror(app, tmp.path(), "failed", QUrl::fromLocalFile(tmp.path() + "/page.html").toString(), [&app, &tmp] {
         app.SetProfile("Warc", 1);
         app.SetProfile("WarcFile", QString("a.warc"));
@@ -266,7 +273,7 @@ int main(int argc, char **argv)
     });
     expect(end->lastEnd() == MirrorEnd::Failed, "a mirror that lost its WARC archive reads as failed");
     const QString failedText = cTranslator::translate(_MIRROR_FAILED);
-    expect(text->text() == failedText + "\n\nThe WARC archive could not be written completely.",
+    expect(text->text() == failedText + "\n\nThe WARC archive could not be written completely." + tip,
            "the failed mirror does not explain the lost WARC archive with the warc_lost text");
 
     // The engine refuses this pair before the run, so it gives a message but no reason.
@@ -285,8 +292,10 @@ int main(int argc, char **argv)
     // Nothing listens on port 1.
     mirror(app, tmp.path(), "refused", "http://127.0.0.1:1/");
     expect(text->text().endsWith("\n\nCould not connect to the server. Check the address and your network."
-                                 "\n\nLinks that failed on the network: 1\n  127.0.0.1:1/ (Connect Error)"),
+                                 "\n\nLinks that failed on the network: 1\n  127.0.0.1:1/ (Connect Error)" + tip),
            "a mirror of a refused port does not say it could not connect, then list its one failed link");
+
+    app.SInfo.stat_errors = 0;
 
     // The end page lists the first five failed links, each cut to 100 characters, and counts the rest.
     app.engineLog.resetFailedSummary();
@@ -344,6 +353,28 @@ int main(int argc, char **argv)
         end->showEndState(state, "stale", "dns");
         expect(!text->text().contains("stale") && !text->text().contains(dns), "a mirror that did not fail gives a reason");
     }
+
+    // The tip comes from the engine catalog, so another language shows its own text.
+    app.SInfo.stat_errors = 3;
+    end->showEndState(MirrorEnd::Complete);
+    // Switching language is saved, so switch back or the next test starts in French.
+    auto pickLanguage = [&app](const QString & name) {
+        for (QActionGroup *group : app.findChildren<QActionGroup *>()) {
+            for (QAction *a : group->actions()) {
+                if (a->data().toString() == name) {
+                    a->trigger();
+                    return true;
+                }
+            }
+        }
+
+        return false;
+    };
+    const QString startLang = app.currentLang;
+    const bool picked = pickLanguage("Francais");
+    expect(picked && text->text().endsWith(QString::fromUtf8("\nConseil: sélectionnez la commande 'Voir le fichier journal' pour visionner les messages d'erreur et d'avertissement")),
+           "the French end page does not show the French log tip");
+    expect(pickLanguage(startLang), "the test cannot switch back to its first language");
 
     if (failures == 0) {
         std::printf("endpage: all checks passed\n");
