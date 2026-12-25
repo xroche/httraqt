@@ -90,10 +90,8 @@ optionsLimits::optionsLimits(QWidget* parent, Qt::WindowFlags fl)
     limitsForm::labelMaxSize->setText("MB");
     limitsForm::labelMaxTransf->setText("MB/s");
 
-    // Separators stay typable, so "1,5" does not become "15", and unreadableField() refuses what readLimit() cannot read.
-    const QRegularExpression mb("[0-9.,]*");
     for (QLineEdit *edit : {limitsForm::editMaxHtml, limitsForm::editMaxNHtml, limitsForm::editMaxSize, limitsForm::comboMaxTransf->lineEdit()}) {
-        edit->setValidator(new QRegularExpressionValidator(mb, edit));
+        setLimitValidator(*edit);
     }
     limitsForm::editPause->setValidator(new QRegularExpressionValidator(QRegularExpression("[0-9]*"), limitsForm::editPause));
 }

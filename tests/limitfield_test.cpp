@@ -48,21 +48,37 @@ int main(int argc, char **argv)
         expectSame("line edit", bytes, mb, edit.text());
     }
 
-    // "1,000" is a thousand or unread, never 1, and "1,5" is 1.5 only where the comma is the decimal point.
+    // The decimal sign is "." or the locale's, and a group separator is never read, so "1,000" is 1 or unread.
     struct {
         QLocale::Language language;
         const char *text;
         double mb;
     } const commas[] = {
-        {QLocale::French, "1,5", 1.5}, {QLocale::French, "1,000", 1000}, {QLocale::French, "2.5", 2.5},
-        {QLocale::English, "1,5", -1.0}, {QLocale::English, "1,000", 1000}, {QLocale::English, "10MB", -1.0},
+        {QLocale::French, "1,5", 1.5}, {QLocale::French, "1,000", 1}, {QLocale::French, "2.5", 2.5},
+        {QLocale::French, "1.000,5", -1.0}, {QLocale::French, "1\u202f000", -1.0}, {QLocale::French, "1,,5", -1.0},
+        {QLocale::English, "1,5", -1.0}, {QLocale::English, "1,000", -1.0}, {QLocale::English, "1.000", 1},
+        {QLocale::English, "10MB", -1.0}, {QLocale::English, "1.2.3", -1.0}, {QLocale::English, "-1", -1.0},
+        {QLocale::German, "1.000", 1}, {QLocale::German, "1,25", 1.25},
     };
 
     for (const auto &c : commas) {
         QLocale::setDefault(QLocale(c.language));
+        const QString text = QString::fromUtf8(c.text);
 
-        if (readLimit(c.text) != c.mb) {
-            std::printf("FAIL: \"%s\" in %s reads as %.17g MB, expected %.17g\n", c.text, qPrintable(QLocale().name()), readLimit(c.text), c.mb);
+        if (readLimit(text) != c.mb) {
+            std::printf("FAIL: \"%s\" in %s reads as %.17g MB, expected %.17g\n", c.text, qPrintable(QLocale().name()), readLimit(text), c.mb);
+            failures++;
+        }
+
+        // The field takes exactly what readLimit() reads, plus a lone decimal sign while typing.
+        QLineEdit field;
+        setLimitValidator(field);
+        QString typed = text;
+        int pos = typed.size();
+        const bool taken = field.validator()->validate(typed, pos) != QValidator::Invalid;
+
+        if (taken != (c.mb != -1.0)) {
+            std::printf("FAIL: the field %s \"%s\" in %s\n", taken ? "takes" : "refuses", c.text, qPrintable(QLocale().name()));
             failures++;
         }
     }

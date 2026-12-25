@@ -692,6 +692,8 @@ static void sizeAndPauseFields(HTTraQt *app)
     type(html, "10MB");
     expect(html->text() == "10", "the HTML size takes digits only", html->text());
     type(d.findChild<QLineEdit *>("editMaxSize"), "1,5");
+    QLineEdit *other = d.findChild<QLineEdit *>("editMaxNHtml");
+    type(other, "1,000");
     type(rate, "0,5x");
     expect(rate->text() == "0,5", "the rate takes a comma", rate->text());
     Q_EMIT rate->editingFinished();
@@ -701,6 +703,8 @@ static void sizeAndPauseFields(HTTraQt *app)
     expect(d.findChild<QLabel *>("label65535_3_2")->text() == "B", "the pause is in bytes", d.findChild<QLabel *>("label65535_3_2")->text());
     d.getFromGUI();
     expect(cOptions::prOptions["MaxAll"].toDouble() == 1.5, "a site limit of 1,5 MB", cOptions::prOptions["MaxAll"].toString());
+    expect(cOptions::prOptions["MaxOther"].toDouble() == 1, "a French 1,000 MB is 1 MB", cOptions::prOptions["MaxOther"].toString());
+    other->clear(); // unreadable once the locale is English
     expect(cOptions::prOptions["MaxRate"].toDouble() == 0.5, "a rate of 0,5 MB/s", cOptions::prOptions["MaxRate"].toString());
     expect(cOptions::prOptions["MaxWait"].toInt() == 2000000000, "a pause of 2000000000 bytes", cOptions::prOptions["MaxWait"].toString());
     cOptions::prOptions["CurrentUrl"] = QString("http://example.com/");
@@ -718,17 +722,23 @@ static void sizeAndPauseFields(HTTraQt *app)
     closer.start(20);
     QLocale::setDefault(QLocale(QLocale::English));
     QLineEdit *size = d.findChild<QLineEdit *>("editMaxSize");
+    type(size, "1,000");
+    expect(size->text() == "1000", "an English comma cannot be typed", size->text());
     size->setText("1.5");
     rate->setText("0.5");
     const struct {
         QLineEdit *edit;
         const char *text;
-    } bad[] = {{pause, "99999999999"}, {size, "1,5"}};
+    } bad[] = {{pause, "99999999999"}, {size, "1,5"}, {size, "1,000"}, {size, "1.000,5"}};
 
     for (const auto &b : bad) {
         const QString good = b.edit->text();
         d.show();
-        type(b.edit, b.text);
+        b.edit->selectAll();
+        b.edit->insert(b.text); // a paste
+        if (b.edit->text() != b.text) {
+            b.edit->setText(b.text); // a value the validator refuses can still come from a profile
+        }
         d.findChild<QPushButton *>("buttonOk")->click();
         expect(boxes == QStringList{cTranslator::translate(_NUMBER_REFUSED)} && d.isVisible() && b.edit->text() == b.text && d.focusWidget() == b.edit, QString("OK refuses %1 on its field").arg(b.text), boxes.join(" | "));
         expect(cOptions::prOptions["MaxWait"].toInt() == 2000000000 && cOptions::prOptions["MaxAll"].toDouble() == 1.5, QString("%1 changes no option").arg(b.text));
