@@ -83,7 +83,9 @@ jobs:
           $root.Open("ReadWrite"); $root.Add($cert); $root.Close()
           $bld = "$env:RUNNER_TEMP\bld"
           New-Item -ItemType Directory "$bld\HTTraQt\sub" -Force | Out-Null
-          Add-Type -TypeDefinition 'public static class P { public static void Main() {} }' -OutputType ConsoleApplication -OutputAssembly "$bld\HTTraQt\httraqt.exe"
+          # PowerShell 7 cannot write an .exe, so Windows PowerShell does.
+          powershell -NoProfile -Command "Add-Type -TypeDefinition 'public static class P { public static void Main() {} }' -OutputType ConsoleApplication -OutputAssembly '$bld\HTTraQt\httraqt.exe'"
+          if ($LASTEXITCODE -ne 0) { throw "could not build the fake httraqt.exe" }
           Add-Type -TypeDefinition 'public static class L {}' -OutputAssembly "$bld\HTTraQt\libhttrack.dll"
           Add-Type -TypeDefinition 'public static class S {}' -OutputAssembly "$bld\HTTraQt\sub\nested.dll"
           # A vendor's signature must survive.
