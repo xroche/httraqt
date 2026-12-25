@@ -35,6 +35,8 @@ class optionsBuild : public QWidget, private Ui::buildForm
     public:
         optionsBuild(QWidget* parent = 0, Qt::WindowFlags fl = Qt::WindowType::Widget);
         ~optionsBuild();
+        void loadBuildString(); // call after setToGUI()
+        void saveBuildString(); // call after getFromGUI()
         /*$PUBLIC_FUNCTIONS$*/
     private:
         void initTextPoints();
@@ -50,9 +52,12 @@ class optionsBuild : public QWidget, private Ui::buildForm
 
     protected slots:
         virtual void callBuildStringDialog();
+        void confirmUserStructure(int row);
         /*$PROTECTED_SLOTS$*/
     private:
         QVector<trWidgets>* opts;
+        QString buildString; // saved only on OK
+        int shownStructure = 0; // the row the user last kept, restored when they answer No
 };
 
 #endif

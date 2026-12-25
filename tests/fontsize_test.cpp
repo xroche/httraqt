@@ -24,6 +24,7 @@
 #include <QTimer>
 #include <functional>
 #include "httraqt.h"
+#include "usersettings.h"
 #include "AboutDialog.h"
 #include "AcceptDialog.h"
 #include "BuildStringDialog.h"
@@ -243,7 +244,7 @@ static void withHome(HTTraQt *app, const QString &home, const QString &where, co
     app->getLangTable();
 
     if (app->translate(_Q3).contains(home)) {
-        BuildStringDialog build(app);
+        BuildStringDialog build(app, QString());
         build.show();
         checkBuildString(&build, where);
         checkFits(&build, where);
@@ -313,7 +314,7 @@ int main(int argc, char *argv[])
 
     // Another language, such as Deutsch, has longer texts.
     const QString language = argc > 1 ? QString::fromLocal8Bit(argv[1]) : QString("English");
-    QSettings(QSettings::UserScope, "KarboSoft", "HTTraQt").setValue("LANGUAGE", language);
+    userSettings().setValue("LANGUAGE", language);
 
     setPointSize(pt);
     // The font in use explains a failure on another platform.
@@ -419,7 +420,7 @@ int main(int argc, char *argv[])
         checkScroll(about.findChild<QScrollArea *>("labelScroll"), "about");
         InsertUrlDialog url(app);
         checkDialog(&url, "inserturl", true);
-        BuildStringDialog build(app);
+        BuildStringDialog build(app, QString());
         build.show();
         checkShown(&build, "buildstring");
         checkFits(&build, "buildstring");
@@ -468,7 +469,7 @@ int main(int argc, char *argv[])
         about.show();
         settle();
         expect(about.label_2->width() >= about.label_2->sizeHint().width(), "9 pt about logo", sizeText(about.label_2->size()));
-        BuildStringDialog build(app);
+        BuildStringDialog build(app, QString());
         build.show();
         checkBuildString(&build, "9 pt buildstring");
         checkFits(&build, "9 pt buildstring");
@@ -484,7 +485,7 @@ int main(int argc, char *argv[])
     }
 
     {
-        QSettings s(QSettings::UserScope, "KarboSoft", "HTTraQt");
+        QSettings s = userSettings();
         s.remove("sizeSettings");
         s.remove("posSettings");
     }

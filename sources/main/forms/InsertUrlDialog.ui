@@ -36,15 +36,19 @@
       </widget>
      </item>
      <item>
+      <widget class="QLabel" name="labelScheme">
+       <property name="text">
+        <string notr="true">http://</string>
+       </property>
+      </widget>
+     </item>
+     <item>
       <widget class="QLineEdit" name="label1234">
        <property name="minimumSize">
         <size>
          <width>300</width>
          <height>0</height>
         </size>
-       </property>
-       <property name="text">
-        <string>http://</string>
        </property>
       </widget>
      </item>

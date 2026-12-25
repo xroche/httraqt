@@ -35,6 +35,7 @@ set(MAIN_SOURCES ${CMAKE_CURRENT_SOURCE_DIR}/translator.cpp
                  ${CMAKE_CURRENT_SOURCE_DIR}/progresstext.cpp
                  ${CMAKE_CURRENT_SOURCE_DIR}/enginelog.cpp
                  ${CMAKE_CURRENT_SOURCE_DIR}/resourcedirs.cpp
+                 ${CMAKE_CURRENT_SOURCE_DIR}/usersettings.cpp
                  ${CMAKE_CURRENT_SOURCE_DIR}/projectfiles.cpp
                  ${CMAKE_CURRENT_SOURCE_DIR}/engineinfo.cpp
                  ${CMAKE_CURRENT_SOURCE_DIR}/catalogs.cpp
@@ -45,9 +46,7 @@ set(MAIN_SOURCES ${CMAKE_CURRENT_SOURCE_DIR}/translator.cpp
                 PARENT_SCOPE)
 
 set(MAIN_HEADERS ${CMAKE_CURRENT_SOURCE_DIR}/includes/httraqt.h
-#                 ${CMAKE_CURRENT_SOURCE_DIR}/includes/htsnet.h
                 ${CMAKE_CURRENT_SOURCE_DIR}/includes/htinterface.h
-#                 ${CMAKE_CURRENT_SOURCE_DIR}/includes/htsstrings.h
                  ${CMAKE_CURRENT_SOURCE_DIR}/includes/options.h
                  ${CMAKE_CURRENT_SOURCE_DIR}/includes/acceptrows.h
                  ${CMAKE_CURRENT_SOURCE_DIR}/includes/cookiesjar.h
@@ -80,8 +79,6 @@ set(MAIN_FORMS  ${CMAKE_CURRENT_SOURCE_DIR}/forms/AboutDialog.ui
                 ${CMAKE_CURRENT_SOURCE_DIR}/forms/StartTab.ui
                 PARENT_SCOPE)
 
-#QT4_WRAP_CPP(MAIN_HEADERS_MOC ${MAIN_HEADERS})
-#QT4_WRAP_UI(MAIN_FORMS_HEADERS ${MAIN_FORMS})
 
 
 # cleanup $build/*.cpp~ on "make clean"

@@ -84,5 +84,3 @@ IF(NOT HTTRAQT_ENGINE_RECENT)
         "(no release has these calls yet). Build it from https://github.com/xroche/httrack and set PKG_CONFIG_PATH, "
         "or delete CMakeCache.txt if this build folder found an older libhttrack before.")
 ENDIF()
-
-SET(HTTRAQT_HTTRACK_FOUND 1)

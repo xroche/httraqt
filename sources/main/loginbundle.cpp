@@ -17,6 +17,8 @@
 #include <htsglobal.h>
 #include <httrack-library.h>
 
+#include "scanrules.h"
+
 // The host as the engine compares it: ASCII and lower case.
 static QString asciiHost(const QUrl &url)
 {
@@ -26,6 +28,57 @@ static QString asciiHost(const QUrl &url)
 bool isWebUrl(const QUrl &url)
 {
     return (url.scheme() == "http" || url.scheme() == "https") && !url.host().isEmpty();
+}
+
+// Returns the page one box word opens, or "" for a rule. The test is the crawl's, so both open the same page.
+static QString wordStartUrl(const QString &word)
+{
+    if (word.isEmpty() || word.startsWith('+') || word.startsWith('-')) {
+        return QString();
+    }
+
+    return word.contains(":/") ? word : "http://" + word;
+}
+
+QString loginPickAddress(const QString &box, int caret, int *begin, int *end)
+{
+    const int n = box.size();
+    QString first;
+
+    *begin = *end = n;
+
+    for (int i = 0; i < n;) {
+        while (i < n && isEngineBlank(box[i])) {
+            i++;
+        }
+
+        const int b = i;
+
+        while (i < n && !isEngineBlank(box[i])) {
+            i++;
+        }
+
+        const QString start = wordStartUrl(box.mid(b, i - b));
+
+        if (start.isEmpty()) {
+            continue;
+        }
+
+        // The caret can sit at the end of the word.
+        if (b <= caret && caret <= i) {
+            *begin = b;
+            *end = i;
+            return start;
+        }
+
+        if (first.isEmpty()) {
+            first = start;
+            *begin = b;
+            *end = i;
+        }
+    }
+
+    return first;
 }
 
 QUrl pickLanded(const QUrl &landed, const QUrl &start)
