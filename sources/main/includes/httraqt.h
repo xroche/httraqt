@@ -243,8 +243,7 @@ class HTTraQt: public QMainWindow, public Ui::MainWindow, public cTranslator, pu
         void viewTransfers();
         void hideWindow();
         void restoreWindow();
-        /// The tray menu's Exit. As in WinHTTrack, on the progress page it asks "Stop HTTraQt?" and stops only the mirror.
-        /// Elsewhere it quits as File > Exit does.
+        /// The tray menu's Exit: it shows the window, then acts as Stop, which stops only the mirror as in WinHTTrack.
         void trayExit();
         bool readLangDir();
         void checkUpdates();

@@ -1172,11 +1172,6 @@ void HTTraQt::restoreWindow()
 
 void HTTraQt::trayExit()
 {
-    if (currentTab != 4) {
-        quit();
-        return;
-    }
-
     if (trayIcon != nullptr && trayIcon->isVisible()) {
         restoreWindow();
     }
@@ -2163,7 +2158,7 @@ void HTTraQt::quit()
         // WinHTTrack asks only in the middle of the wizard, and during a mirror.
         const bool ask = mth != NULL || currentTab == 1 || currentTab == 3 || currentTab == 4;
 
-        // A tray Exit can confirm while this box is open, and must not press Stop twice.
+        // A second Exit can confirm while this box is open, and must not press Stop twice.
         if (ask && (MessageBox::exec(this, translate(_QUIT), translate(_REALLYQUIT), QMessageBox::Question) == QMessageBox::No
                     || quitConfirmed)) {
             return;
