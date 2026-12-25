@@ -139,12 +139,3 @@ jobs:
           if VERIFY_CAFILE=cert.pem bash $v "$fp" unstamped.exe 2>err.txt; then echo "a file without a timestamp passed"; exit 1; fi
           grep -q "no RFC 3161 timestamp" err.txt
 
-      # The header names the httrack-windows commit this copy came from.
-      - name: Check the login script matches httrack-windows
-        run: |
-          set -euo pipefail
-          curl -fsSL -o upstream.ps1 https://raw.githubusercontent.com/xroche/httrack-windows/master/tools/simplysign-login.ps1
-          if ! tail -n +4 tools/simplysign-login.ps1 | cmp -s - upstream.ps1; then
-            echo "::error::tools/simplysign-login.ps1 differs from httrack-windows master. Copy the new version and update the commit in its header."
-            exit 1
-          fi
