@@ -552,7 +552,6 @@ HTTraQt::HTTraQt(QWidget* parent, Qt::WindowFlags flags)
 
     mth = NULL;
 
-    importLegacySettings();
     readGUISettings();
 
     mainpix = new QPixmap(":/icons/line.png");
@@ -1668,12 +1667,15 @@ bool HTTraQt::writeSettings(bool global)
 
 void HTTraQt::readGUISettings()
 {
-    QSettings s = userSettings();
 #if !defined(Q_OS_WIN) && !defined(Q_OS_DARWIN)
     // It may hold the proxy password. Windows keeps it in the registry, and macOS makes it owner-only.
-    QDir().mkpath(QFileInfo(s.fileName()).absolutePath());
-    prepareSettingsFile(s.fileName());
+    const QString conf = userSettings().fileName();
+    QDir().mkpath(QFileInfo(conf).absolutePath());
+    prepareSettingsFile(conf);
 #endif
+    // The import may copy the proxy password, so it runs once the file is owner-only.
+    importLegacySettings();
+    QSettings s = userSettings();
     bool restored = false;
 
     if (s.contains("geometry")) {

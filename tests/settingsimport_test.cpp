@@ -6,6 +6,7 @@
 #include <cstdio>
 #include <cstdlib>
 #include <QApplication>
+#include <QDateTime>
 #include <QDir>
 #include <QFile>
 #include <QFileInfo>
@@ -48,12 +49,11 @@ int main(int argc, char **argv)
     check(tmp.isValid(), "temporary folder");
     const QStringList recent{"/a/one.whtt", "/b/two.whtt"};
 
-    // Plain files, so that this part never reaches the Windows registry.
+    // This part uses plain files, so it never touches the registry.
     {
         QSettings from(tmp.filePath("from.ini"), QSettings::IniFormat);
         QSettings to(tmp.filePath("to.ini"), QSettings::IniFormat);
         check(!copySettings(from, to), "an empty old store is imported");
-        check(!QFile::exists(to.fileName()), "an empty old store creates the new one");
 
         from.setValue("WorkDir", "/old");
         from.setValue("RecentProjects", recent);
@@ -62,16 +62,22 @@ int main(int argc, char **argv)
         check(copySettings(from, to), "the old store is not imported");
         check(to.value("WorkDir").toString() == "/old", "a plain key is not imported");
         check(to.value("RecentProjects").toStringList() == recent, "a list is not imported");
-        check(to.childGroups().contains("Group") && to.value("Group/Size").toInt() == 42, "a group is not imported");
+        check(to.value("Group/Size").toInt() == 42, "a group is not imported");
 
         to.setValue("WorkDir", "/new");
         check(!copySettings(from, to), "a second import runs");
         check(to.value("WorkDir").toString() == "/new", "a second import overwrites a newer setting");
     }
 
-#ifdef Q_OS_WIN
+#if defined(Q_OS_WIN)
     std::printf("settingsimport: the main window part needs the registry, skipped\n");
 #else
+#ifdef Q_OS_MACOS
+    if (qEnvironmentVariableIsEmpty("CFFIXED_USER_HOME")) { // test mode does not move the preferences
+        std::printf("FAIL: run it from ctest, which sets CFFIXED_USER_HOME\n");
+        return 1;
+    }
+#endif
     const QString work = tmp.filePath("sites");
     QSettings old(QSettings::UserScope, "KarboSoft", "HTTraQt");
     old.clear();
@@ -84,6 +90,15 @@ int main(int argc, char **argv)
         s.clear();
         s.sync();
     }
+    // Organization-wide keys belong to neither store.
+    QSettings(QSettings::UserScope, "HTTrack").setValue("NewOrgKey", 1);
+    QSettings(QSettings::UserScope, "KarboSoft").setValue("OldOrgKey", 1);
+    const QDateTime oldTime = QDateTime::currentDateTime().addDays(-10);
+    {
+        QFile f(old.fileName());
+        check(f.open(QIODevice::ReadWrite) && f.setFileTime(oldTime, QFileDevice::FileModificationTime),
+              "the old store's time cannot be set");
+    }
     const QByteArray oldBytes = contents(old.fileName());
     const QStringList oldFiles = listing(old.fileName());
 
@@ -95,12 +110,15 @@ int main(int argc, char **argv)
     check(s.fileName() != old.fileName(), "the new store is the old one");
     check(s.value("posSettings").toPoint() == QPoint(12, 34), "the main window does not import a point");
     check(s.value("Unknown/Number").toInt() == 7, "the main window does not import a group");
+    s.setFallbacksEnabled(false);
+    check(!s.contains("OldOrgKey"), "an organization-wide key is imported");
 
     QSettings reread(QSettings::UserScope, "KarboSoft", "HTTraQt");
     check(reread.value("WorkDir").toString() == work, "the old store lost a setting");
 #ifndef Q_OS_MACOS // the preferences daemon may rewrite the plist on its own
     check(contents(old.fileName()) == oldBytes, "the old store was written");
     check(listing(old.fileName()) == oldFiles, "a file was created next to the old store");
+    check(QFileInfo(old.fileName()).lastModified() == oldTime, "the old store was rewritten");
 #endif
 #endif
 

@@ -61,13 +61,11 @@ static bool legacyStoreExists()
 
 void importLegacySettings()
 {
-    QSettings to = userSettings();
-    to.setFallbacksEnabled(false);
-
-    if (!to.allKeys().isEmpty() || !legacyStoreExists()) {
+    if (!legacyStoreExists()) {
         return;
     }
 
     QSettings from(QSettings::UserScope, legacyOrganization, settingsApplication);
+    QSettings to = userSettings();
     copySettings(from, to);
 }
