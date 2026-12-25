@@ -30,6 +30,7 @@
 #include <QTextLayout>
 #include <QTimer>
 #include <QUrl>
+#include <QStandardPaths>
 #include "httraqt.h"
 #include "buttonPanel.h"
 #include <QNetworkCookie>
@@ -402,6 +403,7 @@ void tick(const QString &base, const QString &project)
 
 int main(int argc, char **argv)
 {
+    QStandardPaths::setTestModeEnabled(true); // a run outside ctest must not touch the real settings
     QApplication qapp(argc, argv);
 
     if (QGuiApplication::primaryScreen()->size() != QSize(1024, 768)) {

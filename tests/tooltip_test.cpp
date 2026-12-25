@@ -32,6 +32,7 @@
 #include <QTextDocumentFragment>
 #include <QTabBar>
 #include <QTextEdit>
+#include <QStandardPaths>
 #include "httraqt.h"
 #include "AboutDialog.h"
 #include "AcceptDialog.h"
@@ -254,6 +255,7 @@ static QStringList checkWindow(QWidget *top, QSet<QString> &seen)
 
 int main(int argc, char *argv[])
 {
+    QStandardPaths::setTestModeEnabled(true); // a run outside ctest must not touch the real settings
     QApplication qapp(argc, argv);
     QTemporaryDir dir;
     HTTraQt *app = new HTTraQt(0, Qt::Window);

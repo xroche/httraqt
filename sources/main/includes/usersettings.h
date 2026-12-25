@@ -10,7 +10,7 @@
 inline constexpr char settingsOrganization[] = "HTTrack";
 inline constexpr char settingsApplication[] = "HTTraQt";
 
-/// Returns the per-user settings store.
+/// Returns the per-user settings store, or a separate one in QStandardPaths test mode.
 QSettings userSettings();
 
 /// Copies all keys of @p from, which may be null, into @p to, once only. A marker key in @p to records this.

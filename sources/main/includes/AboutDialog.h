@@ -27,7 +27,7 @@
 
 class HTTraQt;
 
-#define HTTRACK_STR "http://www.httrack.com"
+#define HTTRACK_STR "https://www.httrack.com"
 #define HTTRAQT_STR "https://github.com/xroche/httraqt"
 
 class AboutDialog: public QDialog, public Ui::AboutDialog, public cTranslator

@@ -61,12 +61,12 @@ int main(int argc, char **argv)
     expect(QApplication::activeWindow() == &app, "the main window is active");
 
     const QUrl start = pressF1(app, 0);
-    expect(start.fileName() == "guide.html" && start.fragment() == "win/step-start", "F1 on the start page");
+    expect(start.fileName() == "guide.html" && start.fragment() == "qt/step-start", "F1 on the start page");
     const QUrl project = pressF1(app, 1);
-    expect(project.fileName() == "guide.html" && project.fragment() == "win/step-project",
+    expect(project.fileName() == "guide.html" && project.fragment() == "qt/step-project",
            "F1 on the project page");
     const QUrl done = pressF1(app, 5);
-    expect(done.fileName() == "guide.html" && done.fragment() == "win/step-done", "F1 on the end page");
+    expect(done.fileName() == "guide.html" && done.fragment() == "qt/step-done", "F1 on the end page");
 
     QDialog log(&app); // like the Log and Transfers windows
     log.show();

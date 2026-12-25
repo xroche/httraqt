@@ -34,7 +34,7 @@ jobs:
           sudo apt-get install -y --no-install-recommends \
             build-essential autoconf automake libtool autoconf-archive \
             zlib1g-dev libssl-dev libbrotli-dev libzstd-dev \
-            cmake pkg-config qt6-base-dev fonts-dejavu-core
+            cmake pkg-config qt6-base-dev qt6-webengine-dev fonts-dejavu-core
 
       - name: Build libhttrack into a private prefix
         env:
@@ -57,8 +57,10 @@ jobs:
       - name: Build the walk
         run: |
           set -euo pipefail
+          # The guide tells readers to click "Log in with a browser...", so the shots need it.
           PKG_CONFIG_PATH="$INST/lib/pkgconfig" \
-            cmake -S . -B "$RUNNER_TEMP/bld" -DHTTRAQT_SCREENSHOTS=ON
+            cmake -S . -B "$RUNNER_TEMP/bld" -DHTTRAQT_SCREENSHOTS=ON -DHTTRAQT_LOGIN_BROWSER=ON | tee "$RUNNER_TEMP/cmake.log"
+          grep -qF "Browser login: on" "$RUNNER_TEMP/cmake.log" || { echo "::error::Qt WebEngine not found"; exit 1; }
           cmake --build "$RUNNER_TEMP/bld" -j"$(nproc)" --target httraqt-shots
 
       # The host is on screen, so use www.example.com (reserved by RFC 2606).

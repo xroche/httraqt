@@ -9,6 +9,7 @@
 #include <QSettings>
 #include <QTemporaryDir>
 #include <QTranslator>
+#include <QStandardPaths>
 #include "httraqt.h"
 #include "usersettings.h"
 #include "qtcatalog.h"
@@ -45,6 +46,7 @@ static void pick(HTTraQt *app, const QString &language)
 
 int main(int argc, char *argv[])
 {
+    QStandardPaths::setTestModeEnabled(true); // a run outside ctest must not touch the real settings
     QApplication qapp(argc, argv);
     QTemporaryDir tmp;
 

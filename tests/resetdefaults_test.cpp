@@ -10,6 +10,7 @@
 #include <QMessageBox>
 #include <QSettings>
 #include <QTimer>
+#include <QStandardPaths>
 #include "httraqt.h"
 #include "usersettings.h"
 
@@ -43,6 +44,7 @@ void reset(HTTraQt *app, QMessageBox::StandardButton button)
 
 int main(int argc, char **argv)
 {
+    QStandardPaths::setTestModeEnabled(true); // a run outside ctest must not touch the real settings
     QApplication qapp(argc, argv);
 
     {
