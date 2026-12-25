@@ -36,3 +36,14 @@ const httrackp *engineDefaults()
 
     return defaults;
 }
+
+bool startEngineNetwork()
+{
+#ifdef _WIN32
+    // libhttrack leaves Winsock to its caller, and one start serves every mirror.
+    static const bool started = hts_winsock_start() != HTS_FALSE;
+    return started;
+#else
+    return true;
+#endif
+}

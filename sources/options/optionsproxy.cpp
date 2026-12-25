@@ -67,6 +67,7 @@ void optionsProxy::offerSystemProxy(const SystemProxy &sys)
     connect(act, &QAction::triggered, this, [this, p, sys] {
         proxyForm::editLogin->setText(p.login);
         proxyForm::editPass->setText(p.pass);
+        maskIfLogin(p);
         proxyForm::editProxy->setText(p.host);
         proxyForm::editPort->setText(sys.port);
         proxyForm::comboProxyType->setCurrentIndex(0);
@@ -86,6 +87,15 @@ void optionsProxy::hidePass(bool f)
     } else {
         proxyForm::editPass->setEchoMode(QLineEdit::Normal);
     }
+}
+
+
+// As WinHTTrack does, a login or a password starts masked.
+void optionsProxy::maskIfLogin(const ProxyParts &p)
+{
+    const bool hide = !p.login.isEmpty() || !p.pass.isEmpty();
+    proxyForm::labelHide->setChecked(hide);
+    hidePass(hide);
 }
 
 
@@ -134,6 +144,7 @@ void optionsProxy::loadProxy()
     proxyForm::editLogin->setText(p.login);
     proxyForm::editPass->setText(p.pass);
     proxyForm::editProxy->setText(p.host);
+    maskIfLogin(p);
 
     if (proxyForm::comboProxyType->currentIndex() < 0) { // an unknown ProxyType runs as HTTP
         proxyForm::comboProxyType->setCurrentIndex(0);

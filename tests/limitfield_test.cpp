@@ -5,6 +5,7 @@
 #include <QApplication>
 #include <QComboBox>
 #include <QLineEdit>
+#include <QLocale>
 #include "limitfield.h"
 #include "onewordfield.h"
 #include "textlines.h"
@@ -46,6 +47,27 @@ int main(int argc, char **argv)
         setLimit(edit, mb);
         expectSame("line edit", bytes, mb, edit.text());
     }
+
+    // "1,000" is a thousand or unread, never 1, and "1,5" is 1.5 only where the comma is the decimal point.
+    struct {
+        QLocale::Language language;
+        const char *text;
+        double mb;
+    } const commas[] = {
+        {QLocale::French, "1,5", 1.5}, {QLocale::French, "1,000", 1000}, {QLocale::French, "2.5", 2.5},
+        {QLocale::English, "1,5", -1.0}, {QLocale::English, "1,000", 1000}, {QLocale::English, "10MB", -1.0},
+    };
+
+    for (const auto &c : commas) {
+        QLocale::setDefault(QLocale(c.language));
+
+        if (readLimit(c.text) != c.mb) {
+            std::printf("FAIL: \"%s\" in %s reads as %.17g MB, expected %.17g\n", c.text, qPrintable(QLocale().name()), readLimit(c.text), c.mb);
+            failures++;
+        }
+    }
+
+    QLocale::setDefault(QLocale::c());
 
     // A From or bind field takes one word that cannot read as an option.
     QLineEdit word;

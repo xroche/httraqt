@@ -286,6 +286,7 @@ class HTTraQt: public QMainWindow, public Ui::MainWindow, public cTranslator, pu
         ReloginQueue reloginQueue;
         int reloginGeneration = 0;  ///< bumped by abortRelogin(), so stale callbacks do nothing
         QPointer<QDialog> reloginWindow;
+        QPointer<QDialog> optionsWindow;  ///< the "Change options" dialog while it is open
         QTimer *reloginTimer = nullptr;
         QList<LoginBundle> heldLogins;
         QString heldLoginsDir;  ///< the project folder the held logins were made for
@@ -360,6 +361,8 @@ class HTTraQt: public QMainWindow, public Ui::MainWindow, public cTranslator, pu
         bool quitConfirmed = false;
         /// Has a project name passed the project page? File > New then starts a second program.
         bool projectChosen = false;
+        /// Do the options come from "Load options..." rather than from a profile? A new project then keeps them.
+        bool optionsLoaded = false;
         httrackp *global_opt;
         bool inprogress;
         int currentTab;

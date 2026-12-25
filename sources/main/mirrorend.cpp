@@ -4,6 +4,8 @@
 #include "mirrorend.h"
 #include "translator.h"
 
+#include <tuple>
+
 MirrorEnd readMirrorEnd(httrackp *opt)
 {
     switch (hts_get_mirror_outcome(opt, NULL)) {
@@ -23,6 +25,54 @@ MirrorEnd readMirrorEnd(httrackp *opt)
             return MirrorEnd::Failed;
     }
 
+}
+
+
+QString readMirrorError(httrackp *opt)
+{
+    return opt != NULL ? QString::fromUtf8(hts_errmsg(opt)).trimmed() : QString();
+}
+
+
+QString readMirrorReason(httrackp *opt)
+{
+    const char *reason = NULL;
+    std::ignore = hts_get_mirror_outcome(opt, &reason); // readMirrorEnd() reads the outcome
+    return QString::fromUtf8(reason);
+}
+
+
+QString mirrorReasonText(const QString &reason)
+{
+    static const struct {
+        const char *name;
+        int id;
+        const char *file;
+    } texts[] = {
+        {"dns", _REASON_DNS, ""},
+        {"connect", _REASON_CONNECT, ""},
+        {"proxy", _REASON_PROXY, ""},
+        {"stopped", _REASON_STOPPED, ""},
+        {"max_size", _REASON_MAX_SIZE, ""},
+        {"max_time", _REASON_MAX_TIME, ""},
+        {"max_links", _REASON_MAX_LINKS, ""},
+        {"warc_lost", _REASON_WARC_LOST, ""},
+        {"aborted", _REASON_ABORTED, ""},
+        {"changes_write", _REASON_WRITE, "hts-changes.json"},
+        {"manifest_write", _REASON_WRITE, "hts-manifest.jsonl"},
+        {"events_write", _REASON_WRITE, "hts-events.jsonl"},
+        {"index_write", _REASON_WRITE, "hts-cache/new.lst"},
+        {"cache_write", _REASON_CACHE_WRITE, ""},
+        {"run_write", _REASON_WRITE, "hts-run.json"},
+    };
+
+    for (const auto &entry : texts) {
+        if (reason == QLatin1String(entry.name)) {
+            return QString(cTranslator::translate(entry.id)).replace("%s", entry.file);
+        }
+    }
+
+    return QString();
 }
 
 

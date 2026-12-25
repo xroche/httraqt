@@ -36,7 +36,12 @@ void setLimit(QLineEdit &edit, double mb)
 double readLimit(const QString &text)
 {
     bool ok;
-    const double mb = text.toDouble(&ok);
+    double mb = QLocale::c().toDouble(text, &ok);
+
+    if (!ok) {
+        mb = QLocale().toDouble(text, &ok);
+    }
+
     return ok ? mb : -1.0;
 }
 

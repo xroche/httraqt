@@ -10,6 +10,7 @@
 #include <QFile>
 #include <QTemporaryDir>
 #include <QUrl>
+#include <htsnet.h>
 #include "mirrorend.h"
 #include "translator.h"
 
@@ -40,7 +41,9 @@ static int crawlSlowly(t_hts_callbackarg *, httrackp *, lien_back *, int, int, i
 }
 
 // Mirrors @p url into @p out with the extra argument @p extra, if any, and returns the verdict.
-static MirrorEnd runMirror(const std::string &url, const QString &out, const char *extra, t_hts_htmlcheck_loop loop)
+// @p error and @p reason, if not NULL, receive the engine's message and reason name.
+static MirrorEnd runMirror(const std::string &url, const QString &out, const char *extra, t_hts_htmlcheck_loop loop,
+                           QString *error = NULL, QString *reason = NULL)
 {
     httrackp *opt = hts_create_opt();
 
@@ -53,6 +56,15 @@ static MirrorEnd runMirror(const std::string &url, const QString &out, const cha
     (void) hts_main2(extra != NULL ? 8 : 7, (char **) argv, opt);
 
     const MirrorEnd end = readMirrorEnd(opt);
+
+    if (error != NULL) {
+        *error = readMirrorError(opt);
+    }
+
+    if (reason != NULL) {
+        *reason = readMirrorReason(opt);
+    }
+
     hts_free_opt(opt);
     return end;
 }
@@ -86,11 +98,51 @@ static void expectEndTexts()
     }
 }
 
+// Checks that each engine reason has its own English text, and that an unknown one has none.
+static void expectReasonTexts()
+{
+    const struct {
+        const char *name;
+        const char *fragment;
+    } want[] = {
+        {"dns", "name could not be found"},
+        {"connect", "connect to the server"},
+        {"proxy", "connect to the proxy"},
+        {"stopped", "mirror was stopped"},
+        {"max_size", "size limit"},
+        {"max_time", "time limit"},
+        {"max_links", "maximum number of links"},
+        {"warc_lost", "WARC archive"},
+        {"aborted", "HTTrack stopped the mirror"},
+        {"changes_write", "file hts-changes.json could"},
+        {"manifest_write", "file hts-manifest.jsonl could"},
+        {"events_write", "file hts-events.jsonl could"},
+        {"index_write", "file hts-cache/new.lst could"},
+        {"cache_write", "cache in the hts-cache folder"},
+        {"run_write", "file hts-run.json could"},
+    };
+
+    for (const auto &w : want) {
+        if (!mirrorReasonText(w.name).contains(w.fragment)) {
+            std::printf("FAIL: the reason %s does not say \"%s\"\n", w.name, w.fragment);
+            failures++;
+        }
+    }
+
+    for (const char *name : {"", "unknown", "DNS", "max_link"}) {
+        expect(mirrorReasonText(name).isEmpty(), "an unknown reason has a text");
+    }
+}
+
 int main()
 {
     expectEndTexts();
+    expectReasonTexts();
 
     hts_init();
+#ifdef _WIN32
+    expect(hts_winsock_start(), "Winsock does not start"); // the engine leaves Winsock to its caller
+#endif
     QTemporaryDir dir;
     const QString site = dir.filePath("site");
     QDir().mkpath(site);
@@ -112,16 +164,40 @@ int main()
     expect(readMirrorEnd(fresh) == MirrorEnd::Failed, "an opt that never ran a mirror does not read as failed");
     hts_free_opt(fresh);
 
-    expect(runMirror(url, dir.filePath("full"), NULL, NULL) == MirrorEnd::Complete, "a mirror that ran to the end does not read as complete");
+    expect(readMirrorError(NULL).isEmpty(), "a NULL opt has an error message");
+    expect(readMirrorReason(NULL).isEmpty(), "a NULL opt has a reason");
+
+    QString reason;
+    expect(runMirror("http://no-such-host.invalid/", dir.filePath("dns"), NULL, NULL, NULL, &reason) == MirrorEnd::RolledBack,
+           "a mirror of an unknown host does not read as rolled back");
+    expect(reason == "dns", "a mirror of an unknown host does not give the reason dns");
+
+    // Nothing listens on port 1.
+    expect(runMirror("http://127.0.0.1:1/", dir.filePath("refused"), NULL, NULL, NULL, &reason) == MirrorEnd::RolledBack,
+           "a mirror of a refused port does not read as rolled back");
+    expect(reason == "connect", qPrintable(QString("a mirror of a refused port gives the reason \"%1\", not connect").arg(reason)));
+
+    QString error;
+    expect(runMirror(url, dir.filePath("full"), NULL, NULL, &error, &reason) == MirrorEnd::Complete, "a mirror that ran to the end does not read as complete");
+    expect(error.isEmpty(), "a complete mirror has an error message");
+    expect(reason.isEmpty(), "a complete mirror has a reason");
     expect(saved(dir.filePath("full"), "p19.html"), "the full mirror missed the last page");
 
     expect(runMirror(url, dir.filePath("stopped"), NULL, stopAfterTwoFiles) == MirrorEnd::Stopped, "a mirror stopped midway does not read as stopped");
     expect(saved(dir.filePath("stopped"), "p0.html"), "the stopped mirror stopped before any page");
     expect(!saved(dir.filePath("stopped"), "p19.html"), "the stopped mirror ran to the end");
 
-    expect(runMirror(url, dir.filePath("capped"), "-E1", crawlSlowly) == MirrorEnd::Capped, "a mirror that hit its time limit does not read as capped");
+    expect(runMirror(url, dir.filePath("capped"), "-E1", crawlSlowly, NULL, &reason) == MirrorEnd::Capped, "a mirror that hit its time limit does not read as capped");
+    expect(reason == "max_time", "a mirror that hit its time limit does not give the reason max_time");
 
-    expect(runMirror(url, dir.filePath("gaveup"), "-#L3", NULL) == MirrorEnd::Failed, "a mirror that hit its link limit does not read as failed");
+    expect(runMirror(url, dir.filePath("gaveup"), "-#L3", NULL, &error, &reason) == MirrorEnd::Failed, "a mirror that hit its link limit does not read as failed");
+    expect(!error.isEmpty(), "a mirror that hit its link limit has no error message");
+    expect(reason == "max_links", "a mirror that hit its link limit does not give the reason max_links");
+
+    // The engine ends this message with a newline.
+    expect(runMirror(url, dir.filePath("bogus"), "--bogus", NULL, &error, &reason) == MirrorEnd::Failed, "a mirror with an unknown option does not read as failed");
+    expect(reason.isEmpty(), "a mirror with an unknown option has a reason");
+    expect(error.contains("bogus") && !error.endsWith('\n'), "an unknown option gives no trimmed error message naming it");
 
     // An update that gets nothing restores the previous mirror.
     QDir(site).removeRecursively();

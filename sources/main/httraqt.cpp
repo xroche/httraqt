@@ -716,8 +716,15 @@ void HTTraQt::clearStatsBuffer(void)
 void HTTraQt::threadFinished(void)
 {
     const MirrorEnd end = readMirrorEnd(global_opt);
+    const QString message = readMirrorError(global_opt);
+    const QString reason = readMirrorReason(global_opt);
     keepAwakeStop();
     abortRelogin();
+
+    // Cancel the options dialog like WinHTTrack does, because its OK can no longer reach the mirror.
+    if (optionsWindow && optionsWindow->isVisible()) {
+        optionsWindow->reject();
+    }
 
     // The last poll can be one tick old, and the end page needs the final error count.
     mutex.lock();
@@ -737,7 +744,7 @@ void HTTraQt::threadFinished(void)
     progress->showLog();
     progress->moveLogPages(progress->tabWidget, (static_cast<FinalTab*>(widgets[5]))->logTabs);
 
-    (static_cast<FinalTab*>(widgets[5]))->showEndState(end);
+    (static_cast<FinalTab*>(widgets[5]))->showEndState(end, message, reason);
     notifyMirrorEnd(end);
     buttonsWidget->onNext(); // to log page
     onEndMirror();
@@ -990,6 +997,11 @@ void HTTraQt::processFinished(int exitCode, QProcess::ExitStatus exitStatus)
 
 void HTTraQt::createActions()
 {
+    QAction *stepHelpAct = new QAction(this);
+    stepHelpAct->setShortcut(QKeySequence(Qt::Key_F1)); // as in WinHTTrack, on macOS too
+    connect(stepHelpAct, &QAction::triggered, buttonsWidget, &buttonPanel::onHelp);
+    addAction(stepHelpAct);
+
     //     newProjAct->setShortcut ( tr ( "Ctrl+N" ) );
     newProjAct->setStatusTip(translate(_OPENGUI));
     connect(newProjAct, SIGNAL(triggered()), this, SLOT(newProject()));
@@ -1442,6 +1454,7 @@ void HTTraQt::loadOptionsFromFile()
     QSettings s(fileName, WIniFormat);
 
     loadOptions(&s);
+    optionsLoaded = true;
 }
 
 
@@ -1584,9 +1597,11 @@ void HTTraQt::getOptions()
 {
     currentOptionsFile = projectProfile(currentProjectDir());
 
+    // As in WinHTTrack, a project's own profile wins, and a new project keeps the options loaded from a file.
     if (currentOptionsFile.length() > 0) {
         readSettings(false); // project
-    } else {
+        optionsLoaded = false;
+    } else if (!optionsLoaded) {
         readSettings(true); // global
     }
 }
@@ -1882,6 +1897,11 @@ void HTTraQt::activatePage(int pageNum)
             if (!dropped.isEmpty()
                     && MessageBox::exec(this, translate(_QUEST), translate(_RULES_DROPPED) + "\n    " + dropped.join("\n    ")
                                         + "\n\n" + translate(_START_ANYWAY), QMessageBox::Question) != QMessageBox::Yes) {
+                return;
+            }
+
+            if (!startEngineNetwork()) {
+                MessageBox::exec(this, translate(_ERR), translate(_WINSOCK_FAILED), QMessageBox::Critical);
                 return;
             }
 
@@ -2291,6 +2311,13 @@ void HTTraQt::gOptions(bool dialog)
         return;
     }
 
+    // The tray can ask again, and the end of the mirror closes only one dialog.
+    if (dialog && optionsWindow) {
+        optionsWindow->raise();
+        optionsWindow->activateWindow();
+        return;
+    }
+
     OptionsDialog *oDia = nullptr;
     QString rulesBefore, rules;
     GetProfile("WildCardFilters", rulesBefore);
@@ -2298,6 +2325,7 @@ void HTTraQt::gOptions(bool dialog)
 
     if (dialog == true) {
         oDia = new OptionsDialog(this);
+        optionsWindow = oDia;
         accepted = oDia->exec() == QDialog::Accepted;
     }
 
