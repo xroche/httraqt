@@ -327,6 +327,11 @@ void tick(const QString &, const QString &dir)
         if (app->currentTab == Confirm) {
             expectCancel("the confirm page has no Cancel");
 
+            // _ADJ on this page says "press FINISH", as in WinHTTrack.
+            if (buttons->nextButton->text() != cTranslator::translate(_FINISH)) {
+                fail("the confirm page's button is not Finish");
+            }
+
             if (QFile::exists(base + "/old.whtt") || oldProfileText().contains(savedUrl.toUtf8())) {
                 fail("the old project was saved before Finish");
             }

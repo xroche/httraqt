@@ -89,7 +89,7 @@ void buttonPanel::translateButtons()
         }
 
         case 3: { // confirm tab
-            nextButton->setText(translate(_READY));
+            nextButton->setText(translate(_FINISH));
             stopButton->setText(translate(_CANCEL));
             break;
         }
