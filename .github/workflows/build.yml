@@ -477,7 +477,16 @@ jobs:
         env:
           LSAN_OPTIONS: suppressions=${{ github.workspace }}/ci/lsan.supp:print_suppressions=0
           UBSAN_OPTIONS: print_stacktrace=1
-        run: ctest --test-dir "$RUNNER_TEMP/bld" --output-on-failure
+        run: |
+          set -euo pipefail
+          if [ "${{ matrix.login }}" = on ]; then
+            # Chromium keeps the state of a login window until exit, so these tests skip only the leak check.
+            webengine='^(loginbrowser|fontsize|fontsize_de)$'
+            ctest --test-dir "$RUNNER_TEMP/bld" --output-on-failure -E "$webengine"
+            ASAN_OPTIONS=detect_leaks=0 ctest --test-dir "$RUNNER_TEMP/bld" --output-on-failure --no-tests=error -R "$webengine"
+          else
+            ctest --test-dir "$RUNNER_TEMP/bld" --output-on-failure
+          fi
 
   windows:
     name: build (Windows x64, httrack ${{ inputs.httrack-ref || 'master' }})
