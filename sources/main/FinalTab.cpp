@@ -54,6 +54,42 @@ void FinalTab::resizeEvent(QResizeEvent *event)
 {
 }
 
+// Counts the failed links and lists the first ones, as WinHTTrack's end message does.
+static QString failedLinksText(const EngineLog::FailedSummary &failed)
+{
+    // WinHTTrack's cut, in characters rather than bytes.
+    const int entryMax = 100;
+
+    if (failed.count <= 0) {
+        return QString();
+    }
+
+    QString text = "\n\n" + QString(cTranslator::translate(_LINKS_FAILED)).replace("%d", QString::number(failed.count));
+
+    for (const EngineLog::FailedLink &link : failed.first) {
+        QString entry = link.url + " (" + link.reason + ")";
+
+        if (entry.size() > entryMax) {
+            int cut = entryMax - 3;
+
+            if (entry.at(cut).isLowSurrogate()) {
+                cut--;
+            }
+
+            entry = entry.left(cut) + "...";
+        }
+
+        text += "\n  " + entry;
+    }
+
+    if (failed.count > failed.first.size()) {
+        text += "\n  " + QString(cTranslator::translate(_LINKS_FAILED_MORE)).replace("%d", QString::number(failed.count - failed.first.size()));
+    }
+
+    return text;
+}
+
+
 void FinalTab::translateTab(void)
 {
     updateLogButton();
@@ -74,6 +110,7 @@ void FinalTab::translateTab(void)
             }
         }
 
+        text += failedLinksText(failedLinks);
         label1176->setText(text);
     }
 }
@@ -84,6 +121,7 @@ void FinalTab::showEndState(MirrorEnd end, const QString &message, const QString
     endState = end;
     endMessage = message;
     endReason = reason;
+    failedLinks = parent->engineLog.failedSummary();
     translateTab();
 }
 

@@ -511,6 +511,7 @@ void HTTraQt::launch()
     ProgressTab *progress = static_cast<ProgressTab*>(widgets[4]);
     progress->moveLogPages((static_cast<FinalTab*>(widgets[5]))->logTabs, progress->tabWidget);
     progress->clearLog();
+    engineLog.resetFailedSummary();
     installEngineLogHooks(global_opt, &engineLog);
 
     timerProgressUpdate->start(100); // WinHTTrack's refresh rate

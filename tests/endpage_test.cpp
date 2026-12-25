@@ -7,6 +7,7 @@
 #include <cstdio>
 #include <cstdlib>
 #include <functional>
+#include <string>
 #include <QAbstractButton>
 #include <QApplication>
 #include <QComboBox>
@@ -264,14 +265,31 @@ int main(int argc, char **argv)
     const QString rolledBackText = cTranslator::translate(_MIRROR_ROLLED_BACK);
     mirror(app, tmp.path(), "dns", "http://no-such-host.invalid/");
     expect(end->lastEnd() == MirrorEnd::RolledBack, "a mirror of an unknown host reads as rolled back");
-    expect(text->text() == rolledBackText + "\n\n" + dns && dns.contains("name could not be found"),
+    expect(text->text().startsWith(rolledBackText + "\n\n" + dns + "\n\n") && dns.contains("name could not be found"),
            "a mirror of an unknown host does not say the name was not found");
     expect(text->text().startsWith("Nothing new was downloaded, so no files were changed."), "a first mirror that got nothing claims a restore");
 
     // Nothing listens on port 1.
     mirror(app, tmp.path(), "refused", "http://127.0.0.1:1/");
-    expect(text->text().endsWith("\n\nCould not connect to the server. Check the address and your network."),
-           "a mirror of a refused port does not say it could not connect to the server");
+    expect(text->text().endsWith("\n\nCould not connect to the server. Check the address and your network."
+                                 "\n\nLinks that failed on the network: 1\n  127.0.0.1:1/ (Connect Error)"),
+           "a mirror of a refused port does not say it could not connect, then list its one failed link");
+
+    // The end page lists the first five failed links, each cut to 100 characters, and counts the rest.
+    app.engineLog.resetFailedSummary();
+    const std::string longPath = "/" + std::string(120, 'a');
+    app.engineLog.addFailedLink("h", longPath.c_str(), "Not Found");
+
+    for (int i = 1; i < 7; i++) {
+        app.engineLog.addFailedLink("h", ("/" + std::to_string(i)).c_str(), "Not Found");
+    }
+
+    end->showEndState(MirrorEnd::Complete);
+    const QString completeText = cTranslator::translate(mirrorEndTextId(MirrorEnd::Complete));
+    expect(text->text() == completeText + "\n\nLinks that failed on the network: 7\n  h/" + QString(95, 'a') + "...\n  h/1 (Not Found)"
+           "\n  h/2 (Not Found)\n  h/3 (Not Found)\n  h/4 (Not Found)\n  and 2 more, see the log file.",
+           "the end page does not count the failed links and list the first five");
+    app.engineLog.resetFailedSummary();
 
     end->showEndState(MirrorEnd::Failed, "<b>x</b>");
     expect(text->text() == failedText + "\n\n\"<b>x</b>\"", "a failed mirror does not quote its message once, verbatim");
