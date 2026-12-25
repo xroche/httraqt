@@ -210,10 +210,14 @@ int main(int argc, char **argv)
     expect(button->text() == errLog, "a mirror whose page is missing says View error log");
 
     ProgressTab *progress = static_cast<ProgressTab *>(app.widgets[Progress]);
+    QScrollBar *across = progress->logView->horizontalScrollBar();
+    expect(across->value() == 0, "the end page shows the start of each log line");
+    end->hide();
     app.engineLog.addLine(LOG_ERROR, std::string(400, 'x').c_str());
     progress->showLog();
-    QScrollBar *across = progress->logView->horizontalScrollBar();
-    expect(across->maximum() > 0 && across->value() == 0, "the log shows the start of each line");
+    end->show();
+    QApplication::processEvents();
+    expect(across->maximum() > 0 && across->value() == 0, "a log filled while hidden shows the start of each line");
 
     QTimer *blink = end->findChild<QTimer *>("logBlink");
     const QSize size = button->size();

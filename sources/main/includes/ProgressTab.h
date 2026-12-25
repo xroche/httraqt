@@ -55,6 +55,8 @@ class ProgressTab: public QWidget, public Ui::ProgressTab, public cTranslator
         void cancelDwnload();
 
     protected:
+        /// Scrolls the log back to the start of its lines each time it is shown.
+        bool eventFilter(QObject *watched, QEvent *event) override;
         void resizeEvent(QResizeEvent *event);
 
     private:
