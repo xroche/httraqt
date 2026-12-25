@@ -139,7 +139,7 @@ void OptionsTab::removeSpaceLines()
         }
     }
 
-    textEdit->setText(t);
+    textEdit->setPlainText(t);
 
     connect(textEdit, SIGNAL(textChanged ()), this, SLOT(removeSpaceLines()));
 }
@@ -158,7 +158,7 @@ void OptionsTab::onCaptureUrl()
         QString st = textEdit->toPlainText();
         st = st + originalText;
 
-        textEdit->setText(st);
+        textEdit->setPlainText(st);
     } else {
         MessageBox::exec(this, translate(_ERR), translate(_WRONGURLS), QMessageBox::Warning);
     }
@@ -250,7 +250,7 @@ void OptionsTab::onAddURL()
         QString st = textEdit->toPlainText()/*->text()*/;
         st = st + urlString;
 
-        textEdit->setText(st);
+        textEdit->setPlainText(st);
     } else {
         MessageBox::exec(this, translate(_ERR), translate(_WRONGURLS), QMessageBox::Warning);
     }
