@@ -202,6 +202,10 @@ class HTTraQt: public QMainWindow, public Ui::MainWindow, public cTranslator, pu
         void rememberProject();
         /// Puts the program, its version and the current project in the window title.
         void showProjectTitle();
+        /// Puts the first line of the end text for @p end in the window title.
+        void showEndTitle(MirrorEnd end);
+        /// Returns the first line of the translated text @p textId.
+        static QString endLine(int textId);
         /// Returns the value of @p key saved in the profile of the project folder @p dir, or "" if it has none.
         static QString profileValue(const QString &dir, const QString &key);
 

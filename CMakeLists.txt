@@ -477,6 +477,7 @@ FOREACH(t
     closewindow
     endoptions
     endpage
+    endtitle
     f1help
     langswitch
     linkwizard

@@ -516,6 +516,7 @@ QString cTranslator::engText[] = {
     "HTTrack stopped the mirror because of an error.",
     "The file %s could not be written.",
     "The cache in the hts-cache folder could not be written.",
+    "Site mirroring finished!",
     ""
 };
 static_assert(std::size(cTranslator::engText) == _ENG_TEXT_END + 1, "one English text per id, plus the empty end marker");
