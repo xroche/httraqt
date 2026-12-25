@@ -223,7 +223,8 @@ std::optional<ProjectRef> projectOfProfile(const QString &path)
     const QFileInfo dir(cache.absolutePath());
     const QString name = dir.fileName();
 
-    if (name.isEmpty() || name == "." || name == "..") {
+    // A Windows share root such as //server/share has a name but no parent folder.
+    if (name.isEmpty() || name == "." || name == ".." || QDir(dir.absoluteFilePath()).isRoot()) {
         return std::nullopt;
     }
 
