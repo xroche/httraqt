@@ -481,6 +481,7 @@ jobs:
           set -euo pipefail
           if [ "${{ matrix.login }}" = on ]; then
             # Chromium keeps the state of a login window until exit, so these tests skip only the leak check.
+            # TODO: this leaves leaks in browserlogin.cpp unchecked.
             webengine='^(loginbrowser|fontsize|fontsize_de)$'
             ctest --test-dir "$RUNNER_TEMP/bld" --output-on-failure -E "$webengine"
             ASAN_OPTIONS=detect_leaks=0 ctest --test-dir "$RUNNER_TEMP/bld" --output-on-failure --no-tests=error -R "$webengine"
