@@ -473,6 +473,7 @@ FOREACH(t
     langswitch
     linkwizard
     mainwindow
+    optfiles
     pausewizard
     progresstimer
     questionalert
