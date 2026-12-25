@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Xavier Roche
 
-// Checks the main window against WinHTTrack: the Quit question, File > New, the accelerators and no toolbar.
+// Checks the main window against WinHTTrack: the Quit question, File > New, the accelerators, no toolbar
+// and Next greyed with no project name.
 // With the argument "start", the window is closed on the welcome page instead.
 
 #include <cstdio>
@@ -12,6 +13,7 @@
 #include <QDir>
 #include <QElapsedTimer>
 #include <QFile>
+#include <QLabel>
 #include <QLineEdit>
 #include <QMessageBox>
 #include <QStandardPaths>
@@ -65,6 +67,20 @@ void clickBack()
 QComboBox *projectBox(const char *name)
 {
     return app->widgets[NewProject]->findChild<QComboBox *>(name);
+}
+
+/// With no usable project name, Next is greyed and the info box asks for one, as in WinHTTrack.
+void checkEmptyName()
+{
+    QLabel *info = app->widgets[NewProject]->findChild<QLabel *>("label03");
+
+    for (const char *name : {"", "  ", ".."}) {
+        projectBox("comboProjName")->setEditText(name);
+
+        if (app->buttonsWidget->nextButton->isEnabled() || info->text() != app->translate(_TYPENEWPROJ)) {
+            fail("Next is not greyed, or the info box does not ask for a name");
+        }
+    }
 }
 
 /// Closes the window and answers No to the question, which must come.
@@ -136,6 +152,8 @@ void tick(const QString &base)
                 fail("New kept the half-typed project");
             }
 
+            checkEmptyName();
+
             closeAndRefuse(false, "");
             next();
         }
@@ -156,6 +174,11 @@ void tick(const QString &base)
 
         app->widgets[NewProject]->findChild<QLineEdit *>("editBasePath")->setText(base);
         projectBox("comboProjName")->setEditText("mainwindow");
+
+        if (!app->buttonsWidget->nextButton->isEnabled()) {
+            fail("Next stays greyed with a project name");
+        }
+
         clickNext();
         next();
         break;

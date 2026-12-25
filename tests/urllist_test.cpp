@@ -2,6 +2,7 @@
 // Copyright (C) 2026 Xavier Roche
 
 // A URL list file goes to the engine as -%L only, and Next accepts it with an empty address box.
+// With no list file, Next on an empty box shows no dialog and focuses the box, as in WinHTTrack.
 
 #include <cstdio>
 #include <QApplication>
@@ -82,9 +83,14 @@ int main(int argc, char **argv)
     app->currentWorkDir = base;
     app->currentProject = "p";
     tab->label1286->clear();
-    app->currentTab = 2;
+    app->show();
+    app->activatePage(2);
+    tab->label1286->clear();
+    tab->textEdit->setPlainText(" \n\t\n");
+    tab->label1286->setFocus();
     app->activatePage(3);
-    expect(app->currentTab == 2 && !boxes.isEmpty(), "Next refuses an empty box with no list file");
+    expect(app->currentTab == 2 && boxes.isEmpty(), "Next refuses an empty box with no list file, and no dialog");
+    expect(app->focusWidget() == tab->textEdit, "Next puts the focus in the empty address box");
 
     boxes.clear();
     tab->label1286->setText(" " + list + " ");

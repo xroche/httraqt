@@ -24,6 +24,7 @@
 
 #include "includes/NewProjTab.h"
 #include "includes/projectfiles.h"
+#include "includes/buttonPanel.h"
 
 
 NewProjTab::NewProjTab(QWidget* parent, Qt::WindowFlags fl)
@@ -38,6 +39,7 @@ NewProjTab::NewProjTab(QWidget* parent, Qt::WindowFlags fl)
     connect(comboProjName->lineEdit(), SIGNAL(returnPressed()), this, SLOT(projectInfoEntered()));
     connect(comboProjName, SIGNAL(activated(int)), this, SLOT(projectInfoSelected()));
     connect(comboProjName->lineEdit(), SIGNAL(textEdited(QString)), this, SLOT(projectNameEdited(QString)));
+    connect(comboProjName, &QComboBox::editTextChanged, this, &NewProjTab::updateNext);
     connect(comboProjCat->lineEdit(), &QLineEdit::textEdited, this, [this] { categoryEdited = true; });
     connect(comboProjCat, &QComboBox::activated, this, [this] { categoryEdited = true; });
     connect(label1228, SIGNAL(clicked()), this, SLOT(onBrowseProject()));
@@ -317,6 +319,22 @@ void NewProjTab::clearEntry()
     comboProjName->setEditText(QString());
     comboProjCat->setEditText(QString());
     categoryEdited = false;
+}
+
+void NewProjTab::updateNext()
+{
+    if (parent->currentTab != 1) {
+        return;
+    }
+
+    const bool named = !usableProjectName(parent->currentWorkDir, comboProjName->currentText()).isEmpty();
+
+    if (!named) {
+        label03->setText(translate(_TYPENEWPROJ));
+        label01->setText(translate(_PROJNAME));
+    }
+
+    parent->buttonsWidget->nextButton->setEnabled(named);
 }
 
 void NewProjTab::projectNameEdited(const QString &typed)
