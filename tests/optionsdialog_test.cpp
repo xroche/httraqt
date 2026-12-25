@@ -1185,7 +1185,7 @@ static void acceptHelp(HTTraQt *app)
     d.findChild<QPushButton *>("buttonAcceptHeaders")->click();
     QDesktopServices::unsetUrlHandler("file");
     app->helpDirs = savedDirs;
-    expect(desktop.source().fileName() == "guide.html" && desktop.source().fragment() == "win/opt-accept-headers",
+    expect(desktop.source().fileName() == "guide.html" && desktop.source().fragment() == "qt/opt-accept-headers",
            "Help opens the Accept headers section", desktop.source().toString());
 }
 
