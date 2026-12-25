@@ -142,7 +142,6 @@ QString cTranslator::engText[] = {
     "Loading cache in progress..",
     "Parsing HTML file (testing links)..",
     "Paused (select [File]/[Pause transfer] to continue)",
-    "Finishing pending transfers - Select [Cancel] to stop now!",
     "scanning",
     "Waiting for scheduled time..",
     "Transferring data..",
@@ -517,6 +516,8 @@ QString cTranslator::engText[] = {
     "The file %s could not be written.",
     "The cache in the hts-cache folder could not be written.",
     "Site mirroring finished!",
+    "Links that failed on the network: %d",
+    "and %d more, see the log file.",
     ""
 };
 static_assert(std::size(cTranslator::engText) == _ENG_TEXT_END + 1, "one English text per id, plus the empty end marker");
