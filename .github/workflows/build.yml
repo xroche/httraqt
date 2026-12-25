@@ -560,6 +560,10 @@ jobs:
     name: deb package (lintian)
     runs-on: ubuntu-24.04
     container: debian:sid
+    # A container job runs sh by default.
+    defaults:
+      run:
+        shell: bash
     env:
       DEBIAN_FRONTEND: noninteractive
     steps:
@@ -585,7 +589,7 @@ jobs:
           DEB_BUILD_OPTIONS="nocheck noautodbgsym parallel=$(nproc)" \
             bash tools/mkdeb.sh --unsigned --no-release-artifacts --outdir "$RUNNER_TEMP/httrack-debs"
           # sid has the same version number, so apt could pick its own copy instead.
-          dpkg -i "$RUNNER_TEMP"/httrack-debs/{libhttrack,webhttrack-common}*.deb
+          dpkg -i "$RUNNER_TEMP"/httrack-debs/libhttrack*.deb "$RUNNER_TEMP"/httrack-debs/webhttrack-common_*.deb
           apt-mark hold libhttrack3 libhttrack-dev webhttrack-common
 
       - name: Validate the desktop and AppStream files
