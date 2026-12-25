@@ -958,14 +958,14 @@ static void mimePresets(HTTraQt *app)
 static void listOutOfRange(HTTraQt *app)
 {
     app->initOptions();
+    const QMap<QString, QVariant> defaults = cOptions::prOptions;
     QStringList keys;
     {
         OptionsDialog probe(app);
 
         for (const trWidgets &t : probe._tabTextInfos) {
-            QComboBox *box = qobject_cast<QComboBox *>(t.wg);
-
-            if (t.wtype == COMBOBOX && box && box->findText("") == -1 && t.value.typeId() == QMetaType::Int) {
+            // setToGUI() sets an Int combo with no empty row by its row index.
+            if (t.wtype == COMBOBOX && ((QComboBox *)t.wg)->findText("") == -1 && t.value.typeId() == QMetaType::Int) {
                 keys << t.idString;
             }
         }
@@ -979,11 +979,16 @@ static void listOutOfRange(HTTraQt *app)
             cOptions::prOptions[k] = bad;
         }
 
+        cOptions::prOptions["BuildString"] = "%n.%t";
         OptionsDialog d(app);
         QStringList wrong;
 
+        if (cOptions::prOptions["BuildString"] != "%n.%t") {
+            wrong << "BuildString=" + cOptions::prOptions["BuildString"].toString();
+        }
+
         for (const trWidgets &t : d._tabTextInfos) {
-            if (keys.contains(t.idString) && ((QComboBox *)t.wg)->currentIndex() != cOptions::defaultOption(t.idString).toInt()) {
+            if (keys.contains(t.idString) && ((QComboBox *)t.wg)->currentIndex() != defaults[t.idString].toInt()) {
                 wrong << t.idString;
             }
         }
@@ -991,7 +996,7 @@ static void listOutOfRange(HTTraQt *app)
         d.getFromGUI();
 
         for (const QString &k : keys) {
-            if (cOptions::prOptions[k] != cOptions::defaultOption(k)) {
+            if (cOptions::prOptions[k] != defaults[k]) {
                 wrong << k + "=" + cOptions::prOptions[k].toString();
             }
         }
@@ -1004,31 +1009,27 @@ static void listOutOfRange(HTTraQt *app)
 static void acceptHelp(HTTraQt *app)
 {
     QTemporaryDir base;
-    expect(writeText(base.path() + "/guide.html"), "guide", base.path());
+    expect(writeText(base.path() + "/guide.html") && writeText(base.path() + "/index.html"), "guide", base.path());
     const QStringList savedDirs = app->helpDirs;
     app->helpDirs = QStringList{base.path()};
     app->initOptions();
     OptionsDialog d(app);
     QTextBrowser desktop;
     QDesktopServices::setUrlHandler("file", &desktop, "setSource");
-    bool helped = false;
-    QTimer::singleShot(0, [&helped] {
-        QDialog *box = qobject_cast<QDialog *>(QApplication::activeModalWidget());
-        QDialogButtonBox *buttons = box ? box->findChild<QDialogButtonBox *>() : nullptr;
+    QTimer::singleShot(0, [] {
+        if (QDialog *box = qobject_cast<QDialog *>(QApplication::activeModalWidget())) {
+            QDialogButtonBox *buttons = box->findChild<QDialogButtonBox *>();
 
-        if (buttons && buttons->button(QDialogButtonBox::Help)) {
-            buttons->button(QDialogButtonBox::Help)->click();
-            helped = true;
-        }
+            if (buttons && buttons->button(QDialogButtonBox::Help)) {
+                buttons->button(QDialogButtonBox::Help)->click();
+            }
 
-        if (box) {
             box->reject();
         }
     });
     d.findChild<QPushButton *>("buttonAcceptHeaders")->click();
     QDesktopServices::unsetUrlHandler("file");
     app->helpDirs = savedDirs;
-    expect(helped, "the Accept headers dialog has a Help button");
     expect(desktop.source().fileName() == "guide.html" && desktop.source().fragment() == "win/opt-accept-headers",
            "Help opens the Accept headers section", desktop.source().toString());
 }
