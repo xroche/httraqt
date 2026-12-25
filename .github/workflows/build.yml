@@ -98,6 +98,7 @@ jobs:
           # A missing WebEngine must not pass as an ON build.
           grep -qF "${{ matrix.login-line }}" "$RUNNER_TEMP/cmake.log" || { echo "::error::expected '${{ matrix.login-line }}'"; exit 1; }
           if grep -qF "dbus-run-session not found" "$RUNNER_TEMP/cmake.log"; then echo "::error::the keepawake fake tests are off"; exit 1; fi
+          if grep -qF "the help_anchors test does not run" "$RUNNER_TEMP/cmake.log"; then echo "::error::the help pages were not found"; exit 1; fi
 
       - name: Check the compile flags of each build type
         run: |

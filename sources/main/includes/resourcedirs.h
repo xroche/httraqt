@@ -8,6 +8,12 @@
 #include <QStringList>
 #include <QUrl>
 
+// The menus and dialogs open these help pages, written as "file#anchor".
+inline constexpr char helpContentsPage[] = "index.html";
+inline constexpr char helpGuidePage[] = "guide.html#win";
+inline constexpr char helpLoginPage[] = "login.html#httraqt";
+inline constexpr char helpAcceptTopic[] = "opt-accept-headers"; // a guide section, for guideUrl()
+
 /// Returns the folders that may hold the engine's help pages, the packaged copy first.
 QStringList helpRoots(const QString &appDir);
 
@@ -29,5 +35,11 @@ QUrl guideUrl(const QStringList &roots, const QString &topic);
 
 /// Returns the guide section of wizard page @p page, from 0 (start) to 5 (done), or an empty string.
 QString wizardHelpTopic(int page);
+
+/// Returns the guide section of Options dialog tab @p tab, in the dialog's page order, or an empty string.
+QString optionsHelpTopic(int tab);
+
+/// Returns every help "file#anchor" the app opens, so a test can check each one exists.
+QStringList helpTargets();
 
 #endif

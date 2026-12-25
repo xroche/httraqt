@@ -312,7 +312,7 @@ void optionsBrowser::initTextPoints()
 
 void optionsBrowser::editAcceptHeaders()
 {
-    AcceptDialog dialog(this, accept, guideUrl(parent->parent->helpDirs, "opt-accept-headers"));
+    AcceptDialog dialog(this, accept, guideUrl(parent->parent->helpDirs, helpAcceptTopic));
 
     if (dialog.exec() == QDialog::Accepted) {
         accept = dialog.values();
