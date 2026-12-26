@@ -131,6 +131,10 @@ int main()
     // addresses, filters and harmless options pass
     expectWords("https://a.example/\r\n+*.png -*.gif\r\n+a.example/*", {}, "addresses and filters");
     expectWords("https://a.example/ -r3 -X0 -c8", {}, "harmless options");
+    expectWords("+*.png +*.gif\r\n-ad.doubleclick.net/* -mime:application/foobar\r\n+*.html*[<10] -*[path]/x", {},
+                "the default and size, mime and path scan rules");
+    expectWords("+*.png\r\n-c8 --near", {}, "harmless option words in a scan rules box");
+    expectWords("+*.png\r\n-V x", {"-V", "x"}, "-V in a scan rules box");
     expectWords("", {}, "no word");
     expectWords("https://a.example/\n\n\n-V x", {"-V", "x"}, "-V below blank lines");
     expectWords("https://a.example/ -%W x", {"-%W", "x"}, "-%W");
