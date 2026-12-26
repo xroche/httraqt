@@ -1,11 +1,12 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Xavier Roche
 
-// The test runs a "+ questions" mirror of a page with two foreign links. It answers the
-// first "Link detected" question, presses Stop at the second, and checks the engine log.
+// The test runs a "+ questions" mirror of a page with two foreign links. It presses F1 and answers
+// the first "Link detected" question, presses Stop at the second, and checks the engine log.
 
 #include <QDialogButtonBox>
 #include <QFile>
+#include <QKeyEvent>
 #include <QLabel>
 #include <QRadioButton>
 #include "wizardtest.h"
@@ -16,6 +17,7 @@ using namespace wizard;
 namespace
 {
 enum OwnStep { Answer = MirrorStarted, StopAtSecond, WaitEnd, Done };
+QList<QUrl> opened;
 
 QByteArray serve(const QByteArray &path)
 {
@@ -52,6 +54,22 @@ void tick(const QString &url, const QString &base)
         if (LinkDialog *d = linkDialog()) {
             if (!question(d).startsWith("www.sub.example.com/x.html")) {
                 fail("the first question is not the first link");
+            }
+
+            if (QApplication::activeWindow() != d) {
+                d->activateWindow(); // F1 needs the question active, so it waits for the next tick
+                break;
+            }
+
+            app->urlOpener = [](const QUrl & url) {
+                opened << url;
+                return true;
+            };
+            QKeyEvent f1(QEvent::KeyPress, Qt::Key_F1, Qt::NoModifier);
+            QApplication::sendEvent(d, &f1);
+
+            if (opened.size() != 1 || opened[0].fileName() != "guide.html" || opened[0].fragment() != "qt/step-address") {
+                fail("F1 in the link question does not open the address step's help");
             }
 
             QComboBox *scope = d->findChild<QComboBox *>();

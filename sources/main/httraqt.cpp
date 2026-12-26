@@ -1697,11 +1697,22 @@ void HTTraQt::openInBrowser(const QUrl &url)
 }
 
 
-void HTTraQt::openHelp(const QUrl &url)
+void HTTraQt::openHelp(const QUrl &url, QWidget *over)
 {
     if (!urlOpener(url)) {
-        MessageBox::exec(this, translate(_ERR), translate(_NOHELP), QMessageBox::Warning);
+        MessageBox::exec(over ? over : this, translate(_ERR), translate(_NOHELP), QMessageBox::Warning);
     }
+}
+
+
+void HTTraQt::addHelpKey(QWidget *dialog, const QUrl &url)
+{
+    QAction *help = new QAction(dialog);
+    help->setShortcut(QKeySequence(Qt::Key_F1));
+    connect(help, &QAction::triggered, this, [this, dialog, url]() {
+        openHelp(url, dialog);
+    });
+    dialog->addAction(help);
 }
 
 
@@ -2177,6 +2188,7 @@ void HTTraQt::showLogWindow(bool errors)
 
     if (QFile::exists(dir + "/hts-log.txt") || QFile::exists(dir + "/hts-err.txt")) {
         LogDialog *dialog = new LogDialog(dir, errors, this);
+        addHelpKey(dialog, helpUrl(helpDirs, helpContentsPage));
         dialog->setAttribute(Qt::WA_DeleteOnClose);
         dialog->show();
         return;
@@ -2440,6 +2452,7 @@ bool HTTraQt::eventFilter(QObject *watched, QEvent *event)
 void HTTraQt::about()
 {
     AboutDialog ad(this);
+    addHelpKey(&ad, helpUrl(helpDirs, helpContentsPage));
     ad.exec();
 }
 

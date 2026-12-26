@@ -206,6 +206,7 @@ void OptionsTab::translateTab()
 void OptionsTab::onAddURL()
 {
     InsertUrlDialog dUrl(parent);
+    parent->addHelpKey(&dUrl, helpUrl(parent->helpDirs, helpContentsPage));
 
     if (dUrl.exec() == QDialog::Rejected || dUrl.m_urladr.trimmed().isEmpty()) {
         return;

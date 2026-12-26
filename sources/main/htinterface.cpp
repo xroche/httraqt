@@ -23,6 +23,7 @@
 #include "includes/ProgressTab.h"
 #include "includes/transferrow.h"
 #include "includes/LinkDialog.h"
+#include "includes/resourcedirs.h"
 #include "includes/enginepause.h"
 #include "includes/attention.h"
 
@@ -90,6 +91,7 @@ const char* __cdecl wrapper_query3(t_hts_callbackarg* carg, httrackp *opt, const
         }
 
         LinkDialog d(q, scopes, mainWidget);
+        mainWidget->addHelpKey(&d, guideUrl(mainWidget->helpDirs, wizardHelpTopic(2))); // the "+ questions" mode is on the address page
         attentionAlert(mainWidget, 0);
         d.exec();
         ans = d.answer();

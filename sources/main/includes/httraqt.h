@@ -209,8 +209,10 @@ class HTTraQt: public QMainWindow, public Ui::MainWindow, public cTranslator, pu
         bool (*urlOpener)(const QUrl &url) = QDesktopServices::openUrl;
         /// Opens @p url in the browser, or says that no browser opened.
         void openInBrowser(const QUrl &url);
-        /// Opens help page @p url in the browser, or says that the help was not found.
-        void openHelp(const QUrl &url);
+        /// Opens help page @p url in the browser, or says over @p over (this window if null) that the help was not found.
+        void openHelp(const QUrl &url, QWidget *over = nullptr);
+        /// Makes F1 in @p dialog open help page @p url, as WinHTTrack's dialogs do.
+        void addHelpKey(QWidget *dialog, const QUrl &url);
         /// Makes a click on @p banner open www.httrack.com, as WinHTTrack's banner does.
         void linkBanner(QLabel *banner);
         bool eventFilter(QObject *watched, QEvent *event) override;
