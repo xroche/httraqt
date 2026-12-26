@@ -107,7 +107,7 @@ void optionsFlow::editingFinished()
 
     disconnect (from, SIGNAL(editingFinished()), this, SLOT(editingFinished()));
 
-    if (from == flowForm::labelTimeout->lineEdit()) { // int, range: space, 0..255
+    if (from == flowForm::labelTimeout->lineEdit()) { // int, range: space, 0..1200
         int tmp = t.toInt(&valGood);
 
         if (valGood == true) {
@@ -118,7 +118,7 @@ void optionsFlow::editingFinished()
         }
     }
 
-    if (from == flowForm::labelRetries->lineEdit()) { // int, range: space, 0..9999
+    if (from == flowForm::labelRetries->lineEdit()) { // int, range: space, 0..99
         int tmp = t.toInt(&valGood);
 
         if (valGood == true) {
