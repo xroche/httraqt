@@ -10,6 +10,7 @@
 #include <QDir>
 #include <QFontInfo>
 #include <QFontMetrics>
+#include <QGridLayout>
 #include <QLabel>
 #include <QLineEdit>
 #include <QMessageBox>
@@ -29,10 +30,13 @@
 #include "AcceptDialog.h"
 #include "BuildStringDialog.h"
 #include "ConfirmTab.h"
+#include "FinalTab.h"
 #include "InsertUrlDialog.h"
 #include "LinkDialog.h"
 #include "LogDialog.h"
+#include "NewProjTab.h"
 #include "OptionsDialog.h"
+#include "OptionsTab.h"
 #include "ProgressTab.h"
 #include "TransferDialog.h"
 #ifdef HTTRAQT_LOGIN_BROWSER_BUILT
@@ -295,6 +299,68 @@ static void showPage(HTTraQt *app, int page, bool fromUnfit = true)
            QString("%1 != %2").arg(app->widgets[page]->height()).arg(app->groupMain->layout()->contentsRect().height()));
 }
 
+// Expects every row of @p grid in @p rows to be no taller than its tallest widget needs.
+static void checkRowsPacked(QGridLayout *grid, int rows, const QString &where)
+{
+    for (int r = 0; r < rows; r++) {
+        int need = 0;
+
+        for (int c = 0; c < grid->columnCount(); c++) {
+            if (QLayoutItem *item = grid->itemAtPosition(r, c)) {
+                const int w = item->geometry().width();
+                need = qMax(need, item->hasHeightForWidth() ? item->heightForWidth(w) : item->sizeHint().height());
+            }
+        }
+
+        expect(grid->cellRect(r, 0).height() <= need, QString("%1 row %2 packed").arg(where).arg(r),
+               QString("%1 > %2").arg(grid->cellRect(r, 0).height()).arg(need));
+    }
+}
+
+// Checks the WinHTTrack layout of the wizard page @p page, where the page has spare height.
+static void checkPageLayout(HTTraQt *app, int page, const QString &where)
+{
+    if (page == 1) {
+        NewProjTab *project = static_cast<NewProjTab *>(app->widgets[1]);
+        const int top = project->horizontalLayout->geometry().top() - project->gridLayout_2->geometry().top();
+        expect(top <= project->gridLayout_2->verticalSpacing(), where + " fields at the top", QString::number(top));
+        // Known spare height, so the check does not hang on the window's own size.
+        const QSize window = app->size();
+        const int before = project->height();
+        app->resize(window.width(), window.height() + 200);
+        settle();
+        const int spare = project->height() - before;
+        expect(spare >= 100, where + " page grows with the window", QString::number(spare));
+        expect(project->groupBox->height() >= project->groupBox->sizeHint().height() + spare / 2,
+               where + " Info box takes the free height", sizeText(project->groupBox->size()));
+        app->resize(window);
+        settle();
+#ifdef HTTRAQT_LOGIN_BROWSER_BUILT
+    } else if (page == 2) {
+        OptionsTab *urls = static_cast<OptionsTab *>(app->widgets[2]);
+        const QRect box = urls->textEdit->geometry();
+        QPushButton *button = urls->findChild<QPushButton *>("loginButton");
+        const QRect login = button ? button->geometry() : QRect();
+
+        expect(login.top() > box.bottom() && login.right() == box.right(), where + " login button under the URL box",
+               QString("%1,%2 vs %3,%4").arg(login.right()).arg(login.top()).arg(box.right()).arg(box.bottom()));
+#endif
+    } else if (page == 4) {
+        checkRowsPacked(static_cast<ProgressTab *>(app->widgets[4])->gridLayout, 4, where + " counters");
+    } else if (page == 5) {
+        FinalTab *end = static_cast<FinalTab *>(app->widgets[5]);
+
+        const QRect log = end->label3->geometry();
+        const QRect browse = end->label4->geometry();
+        const int widest = qMax(end->label3->sizeHint().width(), end->label4->sizeHint().width());
+        // As in WinHTTrack, the two buttons share one size and sit on the left.
+        expect(log.size() == browse.size(), where + " end buttons share one size", sizeText(log.size()) + " vs " + sizeText(browse.size()));
+        expect(log.width() <= widest + 4, where + " end buttons keep their width", QString("%1 > %2").arg(log.width()).arg(widest));
+        expect(log.left() == browse.left() && log.left() <= end->layout()->contentsRect().left(), where + " end buttons on the left",
+               QString("%1, %2").arg(log.left()).arg(browse.left()));
+    }
+}
+
 static void setPointSize(int size)
 {
     QFont font = QApplication::font();
@@ -476,6 +542,7 @@ int main(int argc, char *argv[])
     for (int i = 0; i < 6; i++) {
         showPage(app, i);
         checkNoScroll(app->pagesScroll, QString("9 pt page%1").arg(i));
+        checkPageLayout(app, i, QString("9 pt page%1").arg(i));
     }
 
     {

@@ -305,12 +305,16 @@ class HTTraQt: public QMainWindow, public Ui::MainWindow, public cTranslator, pu
         QList<LoginBundle> heldLogins;
         QString heldLoginsDir;  ///< the project folder the held logins were made for
         /// Drops the held logins, bundles, address suffixes and login cookies of the project in PROJECTDIR, and its queued login walls.
-        void dropProjectLogins(const QString &projectDir);
+        /// WITHLIST also offers to remove the suffixes from its address list file.
+        void dropProjectLogins(const QString &projectDir, bool withList = true);
         QString loginFilesToDrop;  ///< the project whose bundles and login cookies go when the mirror ends
         QStringList cookiesToDrop;  ///< the cookies loginFilesToDrop loses, from loginCookieKeys()
         QSet<QString> bundlesToDrop;  ///< the bundle files Clear saw and no later login rewrote
-        /// Removes the suffix of bundles FILES from PROJECTDIR's addresses and saved profile, as the engine refuses missing bundles.
-        void dropBundleSuffixes(const QString &projectDir, const QSet<QString> &files);
+        /// Removes the suffix of the deleted bundles among FILES from PROJECTDIR's addresses and saved profile, and with WITHLIST
+        /// from its address list file after asking, as the engine refuses missing bundles.
+        void dropBundleSuffixes(const QString &projectDir, const QSet<QString> &files, bool withList = true);
+        /// Asks whether to remove a login's suffix from the address list FILE, and warns on No. Returns the answer.
+        bool confirmListSuffixDrop(const QString &file);
         friend struct LoginProbe;  // addurllogin_test
         /// Sets cookiesJar for the next mirror, or warns when the cookies file cannot be copied.
         void prepareCookiesJar();
@@ -350,8 +354,8 @@ class HTTraQt: public QMainWindow, public Ui::MainWindow, public cTranslator, pu
     public:
         MyThread* mth;
         QString cmdOpt;
-        // flag de termination
-        int termine;
+        /// Has the engine ended? The engine thread sets it and the GUI thread reads it.
+        std::atomic<bool> termine{false};
         int soft_term_requested;
         /// Is File > Pause transfer ticked? The crawl thread reads it while the engine is paused.
         std::atomic<bool> pauseHeld{false};
