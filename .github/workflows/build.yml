@@ -114,7 +114,8 @@ jobs:
           # -Werror only here, so a newer compiler never breaks a distro build.
           # -Wsuggest-override catches here what macOS clang's -Winconsistent-missing-override fails on.
           PKG_CONFIG_PATH="$INST/lib/pkgconfig" \
-            cmake -S . -B "$RUNNER_TEMP/bld" -DHTTRAQT_LOGIN_BROWSER=${{ matrix.login-browser }} "-DCMAKE_CXX_FLAGS=-Werror -Wsuggest-override -Wextra -Wshadow" 2>&1 | tee "$RUNNER_TEMP/cmake.log"
+            cmake -S . -B "$RUNNER_TEMP/bld" -DHTTRAQT_LOGIN_BROWSER=${{ matrix.login-browser }} \
+            -DHTTRACK_BROWSERLOGIN_DIR="$RUNNER_TEMP/httrack/tests/browserlogin" "-DCMAKE_CXX_FLAGS=-Werror -Wsuggest-override -Wextra -Wshadow" 2>&1 | tee "$RUNNER_TEMP/cmake.log"
           grep -qF "httrack header directory found: $INST/include/httrack/" "$RUNNER_TEMP/cmake.log"
           # A missing WebEngine must not pass as an ON build.
           grep -qF "${{ matrix.login-line }}" "$RUNNER_TEMP/cmake.log" || { echo "::error::expected '${{ matrix.login-line }}'"; exit 1; }
@@ -489,6 +490,7 @@ jobs:
           set -euo pipefail
           PKG_CONFIG_PATH="$INST/lib/pkgconfig" \
             cmake -S . -B "$RUNNER_TEMP/bld" -DHTTRAQT_LOGIN_BROWSER=${{ matrix.login }} -DCMAKE_BUILD_TYPE=RelWithDebInfo \
+            -DHTTRACK_BROWSERLOGIN_DIR="$RUNNER_TEMP/httrack/tests/browserlogin" \
             "-DCMAKE_CXX_FLAGS=-fsanitize=address,undefined -fno-sanitize-recover=undefined -fno-omit-frame-pointer" \
             "-DCMAKE_EXE_LINKER_FLAGS=-fsanitize=address,undefined" 2>&1 | tee "$RUNNER_TEMP/cmake.log"
           grep -qF "${{ matrix.login-line }}" "$RUNNER_TEMP/cmake.log" || { echo "::error::expected '${{ matrix.login-line }}'"; exit 1; }
