@@ -61,6 +61,8 @@ void optionsBuild::watchCleanUrlsConflicts()
         connect(dialog->findChild<QCheckBox *>(name), &QCheckBox::toggled, this, &optionsBuild::updateCleanUrls);
     }
 
+    connect(dialog->findChild<QComboBox *>("comboTypeCheck"), &QComboBox::currentIndexChanged, this, &optionsBuild::updateCleanUrls);
+
     updateCleanUrls();
 }
 
@@ -81,6 +83,9 @@ void optionsBuild::updateCleanUrls()
                                       }) {
         refused = refused || (box != nullptr && box->isChecked());
     }
+
+    const QComboBox *typeCheck = dialog->findChild<QComboBox *>("comboTypeCheck");
+    refused = refused || (typeCheck != nullptr && typeCheck->currentIndex() == 0); // -%N0 guesses the type from the address
 
     if (refused && !loading) {
         buildForm::checkCleanUrls->setChecked(false);
