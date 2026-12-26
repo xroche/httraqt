@@ -1239,7 +1239,7 @@ static void acceptHelp(HTTraQt *app)
 // Do the option labels use the engine keys WinHTTrack shows, rather than the tooltip keys?
 static void labelKeys(HTTraQt *app)
 {
-    const QList<QPair<const char *, const char *> > want = {{"label1141", "Max Depth"}, {"label1143", "Maximum external depth:"},
+    const QList<QPair<const char *, const char *> > want = {{"label1141", "Max Depth"}, {"label1143", "Maximum external depth:"}, {"label1206", "Site size limit"},
         {"label1031_2", "Abandon host if error"}, {"label1032", "Abandon host if too slow"}, {"label1202_2", "Minimum transfer rate (B/s)"},
         {"labelHide", "Hide password"}, {"groupLogin", "Authentication (only if needed)"}
     };
