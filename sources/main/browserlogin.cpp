@@ -9,6 +9,7 @@
 #include <QLineEdit>
 #include <QPointer>
 #include <QPushButton>
+#include <QSet>
 #include <QTimer>
 #include <QVBoxLayout>
 #include <QWebEngineCertificateError>
@@ -63,31 +64,62 @@ static QWebEngineProfile *projectProfile(const QString &projectDir, QObject *own
     return p;
 }
 
+QList<BrowserLoginWindow *> BrowserLoginWindow::projectWindows(QObject *owner, const QString &projectDir)
+{
+    QList<BrowserLoginWindow *> found;
+    const QString key = profileKey(projectDir);
+
+    for (BrowserLoginWindow *w : owner->findChildren<BrowserLoginWindow *>(QString(), Qt::FindDirectChildrenOnly)) {
+        // A window without a project, or of a path with "..", shares no profile, and Delete may pass such a path.
+        if (!key.isEmpty() && profileKey(w->project) == key) {
+            found << w;
+        }
+    }
+
+    return found;
+}
+
+/// Returns the cookies of PROFILE, or none when it is null.
+static QList<QNetworkCookie> profileCookies(QWebEngineProfile *profile)
+{
+    LoginCookieJar *jar = profile == nullptr ? nullptr
+                          : profile->findChild<LoginCookieJar *>(QString(), Qt::FindDirectChildrenOnly);
+    return jar == nullptr ? QList<QNetworkCookie>() : jar->cookies.values();
+}
+
 QList<QNetworkCookie> loginProfileCookies(QObject *owner, const QString &projectDir)
 {
     QWebEngineProfile *p = findLoginProfile(owner, projectDir);
-    LoginCookieJar *jar = p == nullptr ? nullptr : p->findChild<LoginCookieJar *>(QString(), Qt::FindDirectChildrenOnly);
-    return jar == nullptr ? QList<QNetworkCookie>() : jar->cookies.values();
+    QList<QNetworkCookie> cookies = profileCookies(p);
+
+    QSet<QWebEngineProfile *> seen({p});
+
+    // A window that Clear login left in its old profile still holds the project's login.
+    for (BrowserLoginWindow *w : BrowserLoginWindow::projectWindows(owner, projectDir)) {
+        if (!seen.contains(w->profile)) {
+            seen.insert(w->profile);
+            cookies << profileCookies(w->profile);
+        }
+    }
+
+    return cookies;
 }
 
 void forgetLoginProfile(QObject *owner, const QString &projectDir)
 {
-    QWebEngineProfile *p = findLoginProfile(owner, projectDir);
-
-    if (p == nullptr) {
-        return;
-    }
+    QPointer<QWebEngineProfile> p = findLoginProfile(owner, projectDir);
 
     // Renamed first, so a window opened while the others close gets a new profile.
-    p->setObjectName(QString());
-
-    for (BrowserLoginWindow *w : owner->findChildren<BrowserLoginWindow *>(QString(), Qt::FindDirectChildrenOnly)) {
-        if (w->profile == p) {
-            w->dropBrowser();
-        }
+    if (p) {
+        p->setObjectName(QString());
     }
 
-    delete p;
+    for (BrowserLoginWindow *w : BrowserLoginWindow::projectWindows(owner, projectDir)) {
+        w->dropBrowser();
+    }
+
+    // The last window to leave it may have deleted it.
+    delete p.data();
 }
 
 LoginCookieJar::LoginCookieJar(QWebEngineProfile *profile) : QObject(profile)
@@ -145,35 +177,22 @@ BrowserLoginWindow::BrowserLoginWindow(const QUrl &start, const QString &title, 
     connect(address, &QLineEdit::returnPressed, this, &BrowserLoginWindow::openAddress);
     connect(goButton, &QPushButton::clicked, this, &BrowserLoginWindow::openAddress);
     connect(clearButton, &QPushButton::clicked, this, [this]() {
-        QPointer<BrowserLoginWindow> alive(this);
-        emit cleared(project);
-
-        if (alive.isNull()) {
-            return;
-        }
-
-        // A closed window has nothing to reload.
-        if (!isVisible()) {
-            if (ownsProfile) {
-                dropBrowser();
-            } else {
-                forgetLoginProfile(parentWidget(), project);
-            }
-
-            return;
-        }
-
-        // As in WinHTTrack, the window stays open on the same page, signed out.
+        // As in WinHTTrack, the window stays open on its page.
         const QUrl url = view->url().isEmpty() ? loginTypedUrl(address->text()) : view->url();
-        const bool shared = !ownsProfile;
-        // Without a profile, this window is not cancelled with the project's others.
-        releaseBrowser();
 
-        if (shared) {
-            // Cookies alone are not enough, because a site may keep its login in local storage or IndexedDB.
-            forgetLoginProfile(parentWidget(), project);
+        // Take a new profile, because cookies are not the only login store.
+        // The windows still in the project's profile keep it under no name.
+        QWebEngineProfile *named = findLoginProfile(parentWidget(), project);
+
+        if (named != nullptr) {
+            named->setObjectName(QString());
+
+            if (named != profile && !profileInUse(named)) {
+                delete named;
+            }
         }
 
+        releaseBrowser();
         visited.clear();
         status->clear();
         buildBrowser(url);
@@ -249,13 +268,28 @@ void BrowserLoginWindow::releaseBrowser()
     delete page;
     page = nullptr;
 
-    if (ownsProfile) {
-        delete profile;
+    QWebEngineProfile *was = profile;
+    profile = nullptr;
+    jar = nullptr;
+
+    // A renamed profile goes with its last window.
+    if (ownsProfile || (was != nullptr && was->objectName().isEmpty() && !profileInUse(was))) {
+        delete was;
     }
 
-    profile = nullptr;
     ownsProfile = false;
-    jar = nullptr;
+}
+
+bool BrowserLoginWindow::profileInUse(QWebEngineProfile *p)
+{
+    for (const BrowserLoginWindow *w : p->parent()->findChildren<BrowserLoginWindow *>(QString(),
+            Qt::FindDirectChildrenOnly)) {
+        if (w->profile == p) {
+            return true;
+        }
+    }
+
+    return false;
 }
 
 void BrowserLoginWindow::dropBrowser()

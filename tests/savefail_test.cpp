@@ -25,6 +25,7 @@
 #include "NewProjTab.h"
 #include "testperms.h"
 #include "check.h"
+#include "testdir.h"
 
 static QStringList boxes;
 
@@ -52,7 +53,7 @@ int main(int argc, char **argv)
 {
     QStandardPaths::setTestModeEnabled(true); // a run outside ctest must not touch the real settings
     QApplication qapp(argc, argv);
-    const QString base = QCoreApplication::applicationDirPath() + "/savefail-base";
+    const QString base = testDir() + "/savefail-base";
     QDir(base).removeRecursively();
     const QString victim = base + "/victim.txt";
     const QString chosen = base + "/cookies-src.txt";

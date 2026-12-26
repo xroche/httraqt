@@ -22,6 +22,7 @@
 #include "httraqt.h"
 #include "buttonPanel.h"
 #include "menuitems.h"
+#include "testdir.h"
 
 namespace wizard
 {
@@ -112,7 +113,7 @@ inline void fillWizard(const QString &url, const QString &base, const char *proj
         }
     });
     const QString url = QString("http://127.0.0.1:%1/").arg(server.serverPort());
-    const QString base = QCoreApplication::applicationDirPath() + "/" + project + "-base";
+    const QString base = testDir() + "/" + project + "-base";
     QDir(base).removeRecursively();
     app = new HTTraQt(0, Qt::Window);
     app->show();

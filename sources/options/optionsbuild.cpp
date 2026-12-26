@@ -42,9 +42,59 @@ optionsBuild::optionsBuild(QWidget* parent, Qt::WindowFlags fl)
     buildForm::label1037->setToolTip(this->dialog->translate(_HIDE_PASS_TIP));
     buildForm::label1038->setToolTip(this->dialog->translate(_HIDE_QUERY_TIP));
     buildForm::label1036->setToolTip(this->dialog->translate(_NOT_PURGE_TIP));
+    buildForm::checkKeepExtension->setToolTip(this->dialog->translate(_KEEP_EXT_TIP));
+    buildForm::checkCleanUrls->setProperty("helpTopic", "opt-clean-urls");
+    buildForm::checkKeepExtension->setProperty("helpTopic", "opt-keep-extension");
 
     connect(buildForm::label1209, SIGNAL(clicked()), this, SLOT(callBuildStringDialog()));
     connect(buildForm::label1045, &QComboBox::activated, this, &optionsBuild::confirmUserStructure);
+    connect(buildForm::label1045, &QComboBox::currentIndexChanged, this, &optionsBuild::updateCleanUrls);
+    connect(buildForm::label1030, &QCheckBox::toggled, this, &optionsBuild::updateCleanUrls);
+    connect(buildForm::label1031, &QCheckBox::toggled, this, &optionsBuild::updateCleanUrls);
+    updateCleanUrls();
+}
+
+
+void optionsBuild::watchCleanUrlsConflicts()
+{
+    for (const char *name : {"checkSingleFile", "checkMailIndex"}) {
+        connect(dialog->findChild<QCheckBox *>(name), &QCheckBox::toggled, this, &optionsBuild::updateCleanUrls);
+    }
+
+    updateCleanUrls();
+}
+
+
+// The engine refuses --clean-urls with a structure that drops the URL path (-N1 to -N5, -N99, -N101 to -N105, -N199).
+static bool structureKeepsPath(int row)
+{
+    return row == 0 || row == 6 || row == cOptions::userStructureRow;
+}
+
+
+void optionsBuild::updateCleanUrls()
+{
+    bool refused = !structureKeepsPath(buildForm::label1045->currentIndex());
+
+    for (const QAbstractButton *box : {static_cast<QAbstractButton *>(buildForm::label1030), static_cast<QAbstractButton *>(buildForm::label1031),
+                                       dialog->findChild<QAbstractButton *>("checkSingleFile"), dialog->findChild<QAbstractButton *>("checkMailIndex")
+                                      }) {
+        refused = refused || (box != nullptr && box->isChecked());
+    }
+
+    if (refused && !loading) {
+        buildForm::checkCleanUrls->setChecked(false);
+    }
+
+    buildForm::checkCleanUrls->setEnabled(!refused);
+    buildForm::checkCleanUrls->setToolTip(this->dialog->translate(refused ? _CLEAN_URLS_BLOCKED : _CLEAN_URLS_TIP));
+}
+
+
+void optionsBuild::holdCleanUrls(bool on)
+{
+    loading = on;
+    updateCleanUrls();
 }
 
 
@@ -76,6 +126,12 @@ void optionsBuild::initTextPoints()
     };
     *opts << trWidgets {
         buildForm::label1045, -1, "Build", COMBOBOX, 0
+    };
+    *opts << trWidgets {
+        buildForm::checkCleanUrls, _CLEAN_URLS, "CleanUrls", CHECKBOX, 0
+    };
+    *opts << trWidgets {
+        buildForm::checkKeepExtension, _KEEP_EXT, "KeepExtension", CHECKBOX, 0
     };
 }
 

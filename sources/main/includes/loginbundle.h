@@ -96,15 +96,6 @@ void upsertLogin(QList<LoginBundle> &logins, const LoginBundle &login);
 /// Returns PROJECTDIR's lower-case "*.hts" files that start with the engine's bundle header, after an optional BOM.
 QStringList loginBundleFiles(const QString &projectDir);
 
-/// Returns the names in NAMES that open the bundle FILE: FILE itself, and with IGNORECASE the names that differ only in
-/// case. The default is true on Windows and macOS, whose disks ignore case.
-QSet<QString> loginBundleNamesFor(const QSet<QString> &names, const QString &file,
-#if defined(Q_OS_WIN) || defined(Q_OS_MACOS)
-                                  bool ignoreCase = true);
-#else
-                                  bool ignoreCase = false);
-#endif
-
 /// Returns PROJECTDIR when it holds a login bundle, else "".
 QString loginBundleDir(const QString &projectDir);
 
@@ -129,25 +120,16 @@ QStringList loginCookieKeys(const QString &text);
 bool dropLoginCookies(const QString &file, const QStringList &keys);
 
 /// Deletes the bundles of the project in PROJECTDIR, and the cookies of KEYS and of those bundles from its cookies.txt.
-/// With CLEARED, deletes only the bundles it names, and keeps the cookies of the others unless UNAPPLIED names them
-/// or a deleted bundle has them too.
 /// Returns the cookie files it could not rewrite.
-QStringList forgetLoginFiles(const QString &projectDir, QStringList keys, const QSet<QString> *cleared,
-                             const QSet<QString> &unapplied = {});
+QStringList forgetLoginFiles(const QString &projectDir, QStringList keys);
 
 /// Returns URLS without the "#httrack-bundle=" suffix of each bundle in NAMES.
 QString loginDropBundleSuffixes(const QString &urls, const QSet<QString> &names);
 
-/// Does the address list FILE hold the "#httrack-bundle=" suffix of a bundle in NAMES?
-bool listHasBundleSuffixes(const QString &file, const QSet<QString> &names);
-
-/// Removes those suffixes from FILE and keeps every other byte. Returns false when it cannot, or FILE is a link.
-bool dropListBundleSuffixes(const QString &file, const QSet<QString> &names);
-
 /// Merges BUNDLE's login into bundle NAME in DIR. LOGIN replaces its login line, and "" keeps the old one.
 /// When the engine cannot merge, it writes the plain bundle and the result's note says why.
-/// Without MERGE, replaces the file with the plain bundle. Writes nothing and sets the error when the engine refuses it.
+/// Writes nothing and sets the error when the engine refuses it.
 LoginBundleResult loginRewriteBundle(const LoginBundle &bundle, const QString &login, const QString &dir,
-                                     const QString &name, bool merge = true);
+                                     const QString &name);
 
 #endif
