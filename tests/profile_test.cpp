@@ -972,6 +972,7 @@ static void testPastInt(cOptions &o)
     expect(cOptions::prOptions["MaxWait"].toLongLong() == 4000000000LL, "MaxWait=4000000000 loads", cOptions::prOptions["MaxWait"].toString());
     expect(save(o).contains("\nMaxWait=4000000000\n"), "MaxWait=4000000000 saves", save(o));
     expect(engineArgs(o, 0).contains("-G4000000000"), "MaxWait=4000000000 is sent", engineArgs(o, 0).join('|'));
+    expect(o.liveOptionArgs().contains("-G4000000000"), "MaxWait=4000000000 is sent to a running mirror", o.liveOptionArgs().join(' '));
 }
 
 
