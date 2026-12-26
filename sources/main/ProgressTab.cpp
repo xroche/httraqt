@@ -127,7 +127,7 @@ void ProgressTab::resizeEvent(QResizeEvent *event)
     int tableWidth = width();
     progressSheet->setColumnWidth(0, tableWidth * 0.12);
     progressSheet->setColumnWidth(1, tableWidth * 0.50);
-    progressSheet->setColumnWidth(2, tableWidth * 0.12); // for size
+    progressSheet->setColumnWidth(2, tableWidth * 0.14); // for size, "1023,99MiB" included
     progressSheet->setColumnWidth(3, qMax(int(tableWidth * 0.10), cancelButtons.first()->sizeHint().width() + 1)); // for "cancel" button
 }
 
@@ -448,23 +448,7 @@ void ProgressTab::inProcessRefresh()
                         parent->StatsBuffer[i].offset = (int) d;
 
                         QLabel *tsize = (QLabel*) progressSheet->cellWidget(i, SIZE_COLUMN);
-                        qint64 sz = parent->StatsBuffer[i].sizeTotal;
-                        QString s;
-
-                        if (sz < 1e3) { // bytes
-                            s = QString::asprintf("%4.1f B", (float)sz);
-                        } else if ((sz >= 1000) && (sz < 1e6)) { // kBytes
-                            s = QString::asprintf("%4.1f kB", (float)(sz / 1024.0));
-                        } else if ((sz >= 1e6) && (sz < 1e9)) { // kBytes
-                            s = QString::asprintf("%4.1f MB", (float)(sz / (1024.0 * 1024.0)));
-                        } else { // mbytes
-                            s = QString::asprintf("%4.1f GB", (float)(sz / (1024.0 * 1024.0 * 1024.0)));
-                        }
-
-
-                        if (s.length() > 0) {
-                            tsize->setText(s);
-                        }
+                        tsize->setText(byteCountText(parent->StatsBuffer[i].sizeTotal));
                     } else {
                         parent->StatsBuffer[i].offset = 0;
                     }
@@ -599,22 +583,9 @@ void ProgressTab::inProcessRefresh()
             info = QString("[" +  lnk + "]");
             setTrayToolTip(info);
         } else {
-            QString byteb;
-
-            if (parent->SInfo.stat_bytes > (1024.0 * 1024.0)) {
-                byteb = QString().asprintf("%.2f MB", parent->SInfo.stat_bytes / (1024.0 * 1024.0));     // bytes
-            } else {
-                byteb = QString::asprintf("%lld B", (long long) parent->SInfo.stat_bytes);
-            }
-
             info = translate(_MIRRINPROGRESS);
-
-            if (byteb.length() > 0) {
-                info.replace("%s,", QString(lnk + ","));
-                info.replace("%s", QString(byteb));
-            } else {
-                info.replace(", %s", lnk);
-            }
+            info.replace("%s,", QString(lnk + ","));
+            info.replace("%s", byteCountText(parent->SInfo.stat_bytes));
         }
     }
 

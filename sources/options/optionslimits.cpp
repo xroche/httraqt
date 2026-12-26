@@ -231,7 +231,7 @@ void optionsLimits::initTextPoints()
         limitsForm::label1209_2, _MAX_SIZE_NHTML, "", LABEL, 0
     };
     *opts << trWidgets {
-        limitsForm::label1206, _SIZE_LIMIT, "", LABEL, 0
+        limitsForm::label1206, _SITE_SIZE_LIMIT, "", LABEL, 0
     };
     *opts << trWidgets {
         limitsForm::label1210, _PAUSE_DOWN, "", LABEL, 0

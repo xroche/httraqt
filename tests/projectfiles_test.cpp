@@ -240,10 +240,40 @@ int main()
            && makePrivateFile(lp + "/owner-ro.ini") && ownerMode(lp + "/owner-ro.ini") == QFileDevice::ReadOwner,
            "a 0400 file stays 0400");
 
+    // WinHTTrack's check_continue: a .zip, or a .dat with its .ndx.
+    const struct {
+        QStringList files;
+        bool isNew, isOld;
+    } caches[] = {
+        {{}, false, false},
+        {{"new.ndx"}, false, false},
+        {{"new.dat"}, false, false},
+        {{"new.zip"}, true, false},
+        {{"new.dat", "new.ndx"}, true, false},
+        {{"old.zip"}, false, true},
+        {{"old.dat", "old.ndx"}, false, true},
+        {{"old.ndx", "new.dat"}, false, false},
+    };
+    int n = 0;
+
+    for (const auto &c : caches) {
+        const QString dir = base + "/cache" + QString::number(n++);
+        expect(QDir().mkpath(dir + "/hts-cache"), "cache folder");
+
+        for (const QString &f : c.files) {
+            expect(touch(dir + "/hts-cache/" + f), "cache file");
+        }
+
+        expect(hasMirrorCache(dir) == c.isNew && hasMirrorCache(dir, "new") == c.isNew, "hasMirrorCache new");
+        expect(hasMirrorCache(dir, "old") == c.isOld, "hasMirrorCache old");
+    }
+
     const QString plain = base + "/plain-project";
     expect(QDir().mkpath(plain + "/hts-cache"), "plain project");
     expect(resetOptionsLog(plain) && !QFile::exists(plain + "/hts-cache/doit.log"), "no cache, no doit.log");
-    expect(touch(plain + "/hts-cache/new.ndx") && touch(plain + "/hts-cache/doit.log"), "a cache and an old doit.log");
+    expect(touch(plain + "/hts-cache/new.ndx") && resetOptionsLog(plain) && !QFile::exists(plain + "/hts-cache/doit.log"),
+           "an index alone is no cache, so no doit.log");
+    expect(touch(plain + "/hts-cache/new.dat") && touch(plain + "/hts-cache/doit.log"), "a cache and an old doit.log");
     QFile log(plain + "/hts-cache/doit.log");
     expect(log.open(QIODevice::WriteOnly) && log.write("old") == 3, "old options");
     log.close();

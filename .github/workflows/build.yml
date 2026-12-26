@@ -405,10 +405,19 @@ jobs:
 
   # Not in the ci gate. A red daily run opens the canary issue (canary-report.yml).
   sanitizers:
-    name: sanitizers (ASan+UBSan, login off)
+    name: sanitizers (ASan+UBSan, login ${{ matrix.login }})
     # github.workflow is the caller's name when release.yml calls this file.
     if: github.workflow == 'Build' && github.event_name != 'pull_request'
     runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        # login-line is what CMake must print, so a build that lost WebEngine cannot pass as "on".
+        include:
+          - login: 'off'
+            login-line: 'Browser login: off, HTTRAQT_LOGIN_BROWSER is OFF'
+          - login: 'on'
+            login-line: 'Browser login: on'
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
 
@@ -420,13 +429,16 @@ jobs:
             build-essential autoconf automake libtool autoconf-archive \
             zlib1g-dev libssl-dev libbrotli-dev libzstd-dev \
             cmake pkg-config qt6-base-dev dbus-daemon ccache
+          if [ "${{ matrix.login }}" = on ]; then
+            sudo apt-get install -y --no-install-recommends qt6-webengine-dev
+          fi
 
       - name: Restore the compiler cache
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6.1.0
         with:
           path: ${{ runner.temp }}/ccache
-          key: ccache-linux-asan-${{ github.run_id }}-${{ github.run_attempt }}
-          restore-keys: ccache-linux-asan-
+          key: ccache-linux-asan-${{ matrix.login }}-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: ccache-linux-asan-${{ matrix.login }}-
 
       - name: Set up the compiler cache
         run: |
@@ -449,22 +461,34 @@ jobs:
         run: |
           set -euo pipefail
           PKG_CONFIG_PATH="$INST/lib/pkgconfig" \
-            cmake -S . -B "$RUNNER_TEMP/bld" -DHTTRAQT_LOGIN_BROWSER=OFF -DCMAKE_BUILD_TYPE=RelWithDebInfo \
+            cmake -S . -B "$RUNNER_TEMP/bld" -DHTTRAQT_LOGIN_BROWSER=${{ matrix.login }} -DCMAKE_BUILD_TYPE=RelWithDebInfo \
             "-DCMAKE_CXX_FLAGS=-fsanitize=address,undefined -fno-sanitize-recover=undefined -fno-omit-frame-pointer" \
-            "-DCMAKE_EXE_LINKER_FLAGS=-fsanitize=address,undefined"
+            "-DCMAKE_EXE_LINKER_FLAGS=-fsanitize=address,undefined" 2>&1 | tee "$RUNNER_TEMP/cmake.log"
+          grep -qF "${{ matrix.login-line }}" "$RUNNER_TEMP/cmake.log" || { echo "::error::expected '${{ matrix.login-line }}'"; exit 1; }
           cmake --build "$RUNNER_TEMP/bld" -j"$(nproc)"
 
       - uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6.1.0
         if: ${{ !cancelled() }}
         with:
           path: ${{ runner.temp }}/ccache
-          key: ccache-linux-asan-${{ github.run_id }}-${{ github.run_attempt }}
+          key: ccache-linux-asan-${{ matrix.login }}-${{ github.run_id }}-${{ github.run_attempt }}
 
       - name: Run the tests
         env:
           LSAN_OPTIONS: suppressions=${{ github.workspace }}/ci/lsan.supp:print_suppressions=0
           UBSAN_OPTIONS: print_stacktrace=1
-        run: ctest --test-dir "$RUNNER_TEMP/bld" --output-on-failure
+        run: |
+          set -euo pipefail
+          if [ "${{ matrix.login }}" = on ]; then
+            # Chromium keeps the state of a login window until exit, so these tests skip the leak check.
+            # TODO: this leaves leaks in browserlogin.cpp unchecked.
+            # Qt 6.4's WebEngineCore deletes one of its own objects through the wrong type when a page closes.
+            webengine='^(loginbrowser|fontsize|fontsize_de)$'
+            ctest --test-dir "$RUNNER_TEMP/bld" --output-on-failure -E "$webengine"
+            ASAN_OPTIONS=detect_leaks=0:new_delete_type_mismatch=0 ctest --test-dir "$RUNNER_TEMP/bld" --output-on-failure --no-tests=error -R "$webengine"
+          else
+            ctest --test-dir "$RUNNER_TEMP/bld" --output-on-failure
+          fi
 
   windows:
     name: build (Windows x64, httrack ${{ inputs.httrack-ref || 'master' }})

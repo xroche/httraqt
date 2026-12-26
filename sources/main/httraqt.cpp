@@ -961,19 +961,12 @@ void HTTraQt::initSInfo()
 }
 
 
-// reprise possible?
+// Can the mirror be continued?
 bool HTTraQt::checkContinue(bool msg)
 {
-    QString projectDir;
-    projectDir =  currentWorkDir + "/" + currentProject + "/";
+    const QString projectDir = currentWorkDir + "/" + currentProject;
 
-    if (QFile::exists(projectDir + "hts-cache/new.zip")  ||
-            ((QFile::exists(projectDir + "hts-cache/new.dat")) && (QFile::exists(projectDir + "hts-cache/new.ndx")))) {  // il existe déja un cache précédent.. renommer
-        return true;
-    }
-
-    if (QFile::exists(projectDir + "hts-cache/old.zip") ||
-            ((QFile::exists(projectDir + "hts-cache/old.dat")) && (QFile::exists(projectDir + "hts-cache/old.ndx")))) {  // il existe déja un ancien cache précédent.. renommer
+    if (hasMirrorCache(projectDir, "new") || hasMirrorCache(projectDir, "old")) {
         return true;
     }
 
@@ -984,26 +977,6 @@ bool HTTraQt::checkContinue(bool msg)
     return false;
 }
 
-
-
-QString HTTraQt::sizeToText(long long int s)
-{
-    QString t;
-
-    if (s < 0) {
-        return QString(" size is wrong!");
-    }
-
-    if (s > 1024 && s < 1024 * 1024) {
-        t = QString::number(s / 1024) + " kB";
-    } else if (s > (1024 * 1024)) {
-        t = QString::number(s / (1024 * 1024)) + " MB";
-    } else {
-        t = QString::number(s / 1024) + " B";
-    }
-
-    return t;
-}
 
 
 void HTTraQt::onEndMirror()

@@ -227,6 +227,7 @@
      <string>Mirror</string>
     </property>
     <addaction name="modifyOptAct"/>
+    <addaction name="separator"/>
     <addaction name="pauseOptAct"/>
    </widget>
    <widget class="QMenu" name="menuLog">
