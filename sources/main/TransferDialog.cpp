@@ -21,6 +21,7 @@ TransferDialog::TransferDialog(std::function<QVector<t_StatsBuffer>()> rows, con
 {
     setWindowTitle(cTranslator::translate(_TRANSFER_INFO));
     list = new QComboBox(this);
+    list->setToolTip(cTranslator::translate(_TRANSFER_LIST_TIP));
     bar = new QProgressBar(this);
     bar->setRange(0, 100);
     text = new QPlainTextEdit(this);

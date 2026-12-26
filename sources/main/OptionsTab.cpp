@@ -274,10 +274,7 @@ void OptionsTab::browserLogin()
     // An address kept by an earlier login carries the bundle suffix as its fragment.
     start.setFragment(QString());
 
-    BrowserLoginWindow *win = new BrowserLoginWindow(start, translate(_LOGIN_BROWSER), translate(_LOGIN_DONE),
-            translate(_LOGIN_TLS_ERROR), translate(_LOGIN_BROWSER_DIED), translate(_HELP),
-            helpUrl(parent->helpDirs, helpLoginPage), parent);
-    win->setAttribute(Qt::WA_DeleteOnClose);
+    BrowserLoginWindow *win = parent->newLoginWindow(start);
     loginButton->setEnabled(false);
 
     connect(win, &QDialog::finished, this, [this, win, start, begin, end](int result) {

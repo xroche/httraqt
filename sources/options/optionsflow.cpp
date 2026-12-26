@@ -50,6 +50,7 @@ optionsFlow::optionsFlow(QWidget* parent, Qt::WindowFlags fl)
     flowForm::labelTimeout->insertItems(0, timeout);
 
     flowForm::labelTimeout->setDuplicatesEnabled(true);
+    flowForm::labelTimeout->setInsertPolicy(QComboBox::NoInsert); // editingFinished() inserts in numeric order
 
     connect (flowForm::labelTimeout->lineEdit(), SIGNAL(editingFinished()), this, SLOT(editingFinished()));
 
@@ -57,6 +58,7 @@ optionsFlow::optionsFlow(QWidget* parent, Qt::WindowFlags fl)
     retries << "" << "0" << "1" << "2" << "3" << "6";
     flowForm::labelRetries->insertItems(0, retries);
     flowForm::labelRetries->setDuplicatesEnabled(true);
+    flowForm::labelRetries->setInsertPolicy(QComboBox::NoInsert);
 
     connect (flowForm::labelRetries->lineEdit(), SIGNAL(editingFinished()), this, SLOT(editingFinished()));
 
@@ -128,17 +130,7 @@ void optionsFlow::editingFinished()
     }
 
     if (valGood == true) {
-        //         qDebug() << "right" << t;
-        int currInd = par->findText(t);
-
-        if ( currInd < 0) {
-            par->addItem(t);
-            par->model()->sort(0);
-            int tInd = par->findText(t);
-            par->setCurrentIndex(tInd);
-        } else {
-            par->setCurrentIndex(currInd);
-        }
+        insertInCombo(*par, t);
     }
 
     connect (from, SIGNAL(editingFinished()), this, SLOT(editingFinished()));

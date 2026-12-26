@@ -218,6 +218,127 @@ void HTTraQt::holdLogin(const LoginBundle &login)
 }
 
 
+/// Deletes the bundles of the project in PROJECTDIR, and the cookies of KEYS and of those bundles from its cookies.txt.
+/// With CLEARED, deletes only the bundles it names, and keeps the cookies of the others.
+/// Returns the cookie files it could not rewrite.
+static QStringList forgetLoginFiles(const QString &projectDir, QStringList keys, const QSet<QString> *cleared)
+{
+    QDir bundles(projectDir + "/hts-bundles");
+    QStringList keep;
+
+    for (const QString &f : bundles.entryList(QStringList("*.hts"), QDir::Files)) {
+        QFile bundle(bundles.filePath(f));
+        const QByteArray text = bundle.open(QIODevice::ReadOnly) ? bundle.readAll() : QByteArray();
+        bundle.close();
+
+        if (cleared == nullptr || cleared->contains(f)) {
+            bundles.remove(f);
+            keys << loginCookieKeys(QString::fromUtf8(text));
+        } else {
+            // A login made after Clear wrote this bundle, so it stays signed in.
+            keep << loginCookieKeys(QString::fromUtf8(text));
+        }
+    }
+
+    for (const QString &k : keep) {
+        keys.removeAll(k);
+    }
+
+    QStringList failed;
+
+    // The engine saves the bundle cookies into cookies.txt, so the next mirror would still be signed in.
+    for (const QString &jar : {
+                QString("cookies.txt"), QString("hts-cache/cookies.txt")
+            }) {
+        if (!dropLoginCookies(QDir(projectDir).filePath(jar), keys)) {
+            failed << QDir(projectDir).filePath(jar);
+        }
+    }
+
+    return failed;
+}
+
+
+/// Tells the user that each of FILES was not saved.
+static void warnNotSaved(HTTraQt *app, const QStringList &files)
+{
+    for (const QString &f : files) {
+        MessageBox::exec(app, app->translate(_ERR), app->translate(_FILE_NOT_SAVED).arg(QDir::toNativeSeparators(f)),
+                         QMessageBox::Warning);
+    }
+}
+
+
+void HTTraQt::dropProjectLogins(const QString &projectDir)
+{
+    QStringList keys;
+
+    if (loginsHeldFor(heldLoginsDir, projectDir)) {
+        for (const LoginBundle &b : heldLogins) {
+            keys << loginCookieKeys(b.paste);
+        }
+
+        heldLogins.clear();
+        heldLoginsDir.clear();
+    }
+
+    if (projectDir.isEmpty()) {
+        return;
+    }
+
+    QDir bundles(projectDir + "/hts-bundles");
+    QSet<QString> cleared;
+
+    for (const QString &f : bundles.entryList(QStringList("*.hts"), QDir::Files)) {
+        QFile bundle(bundles.filePath(f));
+        cleared.insert(f);
+
+        if (bundle.open(QIODevice::ReadOnly)) {
+            keys << loginCookieKeys(QString::fromUtf8(bundle.readAll()));
+        }
+    }
+
+#ifdef HTTRAQT_LOGIN_BROWSER_BUILT
+    keys << loginCookieKeys(loginCookiesText(loginProfileCookies(this, projectDir)));
+#endif
+    keys.removeDuplicates();
+
+    // The running mirror reads its bundles and its cookies, so they go when it ends, and its login walls go now.
+    if (global_opt != NULL && loginsHeldFor(currentProjectDir(), projectDir)) {
+        loginFilesToDrop = projectDir;
+        cookiesToDrop << keys;
+        bundlesToDrop.unite(cleared);
+        abortRelogin();
+    } else {
+        warnNotSaved(this, forgetLoginFiles(projectDir, keys, nullptr));
+    }
+}
+
+
+void HTTraQt::forgetProjectLogin(const QString &projectDir)
+{
+    dropProjectLogins(projectDir);
+#ifdef HTTRAQT_LOGIN_BROWSER_BUILT
+    forgetLoginProfile(this, projectDir);
+#endif
+}
+
+
+#ifdef HTTRAQT_LOGIN_BROWSER_BUILT
+BrowserLoginWindow *HTTraQt::newLoginWindow(const QUrl &start)
+{
+    BrowserLoginWindow *win = new BrowserLoginWindow(start, translate(_LOGIN_BROWSER), translate(_LOGIN_DONE),
+            translate(_LOGIN_TLS_ERROR), translate(_LOGIN_BROWSER_DIED), translate(_HELP),
+            helpUrl(helpDirs, helpLoginPage), translate(_LOGIN_GO), translate(_LOGIN_CLEAR),
+            currentProjectDir(), this);
+    win->setAttribute(Qt::WA_DeleteOnClose);
+    // The window then deletes the project's profile itself.
+    connect(win, &BrowserLoginWindow::cleared, this, &HTTraQt::dropProjectLogins);
+    return win;
+}
+#endif
+
+
 void HTTraQt::buildTopIndex()
 {
     httrackp *opt = hts_create_opt();
@@ -327,10 +448,7 @@ void HTTraQt::nextRelogin()
         return;
     }
 
-    BrowserLoginWindow *win = new BrowserLoginWindow(request.open, translate(_LOGIN_BROWSER), translate(_LOGIN_DONE),
-            translate(_LOGIN_TLS_ERROR), translate(_LOGIN_BROWSER_DIED), translate(_HELP),
-            helpUrl(helpDirs, helpLoginPage), this);
-    win->setAttribute(Qt::WA_DeleteOnClose);
+    BrowserLoginWindow *win = newLoginWindow(request.open);
     reloginWindow = win;
 
     connect(win, &QDialog::finished, this, [this, win, request, bundle, generation](int result) {
@@ -373,6 +491,9 @@ void HTTraQt::rewriteRelogin(const ReloginRequest &request, const LoginBundle &l
         nextRelogin();
         return;
     }
+
+    // A Clear made before this login no longer deletes its bundle.
+    bundlesToDrop.remove(r.name + ".hts");
 
     if (!r.note.isEmpty()) {
         hts_log_print(global_opt, LOG_NOTICE, "New login for bundle %s: %s", bundle.constData(),
@@ -725,6 +846,14 @@ void HTTraQt::threadFinished(void)
         global_opt = NULL;
     }
 
+    if (!loginFilesToDrop.isEmpty()) {
+        const QStringList failed = forgetLoginFiles(loginFilesToDrop, cookiesToDrop, &bundlesToDrop);
+        loginFilesToDrop.clear();
+        cookiesToDrop.clear();
+        bundlesToDrop.clear();
+        warnNotSaved(this, failed);
+    }
+
     // As in WinHTTrack, the title says how the mirror ended.
     showEndTitle(end);
 
@@ -850,26 +979,6 @@ bool HTTraQt::checkContinue(bool msg)
 
 
 
-QString HTTraQt::sizeToText(long long int s)
-{
-    QString t;
-
-    if (s < 0) {
-        return QString(" size is wrong!");
-    }
-
-    if (s > 1024 && s < 1024 * 1024) {
-        t = QString::number(s / 1024) + " kB";
-    } else if (s > (1024 * 1024)) {
-        t = QString::number(s / (1024 * 1024)) + " MB";
-    } else {
-        t = QString::number(s / 1024) + " B";
-    }
-
-    return t;
-}
-
-
 void HTTraQt::onEndMirror()
 {
     QStringList ext = (QStringList() << "zip" << "dat" << "ndx");
@@ -987,7 +1096,6 @@ void HTTraQt::createActions()
     // Set the keys here, because a catalog may omit "\tCtrl+N".
     newProjAct->setShortcut(QKeySequence(Qt::CTRL | Qt::Key_N));
     openProjAct->setShortcut(QKeySequence(Qt::CTRL | Qt::Key_O));
-    newProjAct->setStatusTip(translate(_OPENGUI));
     connect(newProjAct, SIGNAL(triggered()), this, SLOT(newProject()));
 
     connect(openProjAct, SIGNAL(triggered()), this, SLOT(openProject()));
@@ -1000,11 +1108,9 @@ void HTTraQt::createActions()
 
 
     browseAct->setShortcut ( tr ( "Ctrl+B" ) );
-    browseAct->setStatusTip(translate(_BROWSEEXISTS));
     connect(browseAct, SIGNAL(triggered()), this, SLOT(browseSites()));
 
     loadDefOptAct->setShortcut(QKeySequence(Qt::CTRL | Qt::Key_L)); // WinHTTrack's accelerators
-    loadDefOptAct->setStatusTip(translate(_LOADDEF));
     connect(loadDefOptAct, SIGNAL(triggered()), this, SLOT(loadDefaultOptions()));
 
     // As in WinHTTrack, F6 and Shift+F6 both go to the other pane, because there are two.
@@ -1013,18 +1119,15 @@ void HTTraQt::createActions()
     addAction(paneAct);
     connect(paneAct, &QAction::triggered, this, &HTTraQt::switchPane);
 
-    saveOptAct->setStatusTip(translate(_SAVEDEF));
     connect(saveOptAct, SIGNAL(triggered()), this, SLOT(saveDefaultOptions()));
 
     //     resetOptToDefAct->setShortcut ( tr ( "Ctrl+R" ) );
-    resetOptToDefAct->setStatusTip(translate(_RESETTODEF));
     connect(resetOptToDefAct, SIGNAL(triggered()), this, SLOT(resetToDefault()));
 
     connect(endNoticeAct, &QAction::toggled, this, [](bool on) {
         userSettings().setValue("EndNotice", on);
     });
 
-    loadOptAct->setStatusTip(translate(_LOADOPT));
     connect(loadOptAct, SIGNAL(triggered()), this, SLOT(loadOptionsFromFile()));
 
     recentMenu = new QMenu(this);
@@ -1034,35 +1137,26 @@ void HTTraQt::createActions()
     rebuildRecentMenu();
 
     //     exitAct->setShortcut ( tr ( "Ctrl+X" ) );
-    exitAct->setStatusTip(translate(_EXIT));
     connect(exitAct, SIGNAL(triggered()), this, SLOT(quit()));
 
-    saveOptAsAct->setStatusTip(translate(_SAVEOPTAS));
     connect(saveOptAsAct, SIGNAL(triggered()), this, SLOT(saveOptionsAs()));
-    langPrefAct->setStatusTip(translate(_LANGPREF));
     //     connect(langPrefAct, SIGNAL(triggered()), this, SLOT(langPreference()));
 
 #ifndef Q_OS_MACOS
     modifyOptAct->setShortcut(QKeySequence(Qt::CTRL | Qt::Key_M)); // Cmd+M is Minimize on macOS
 #endif
-    modifyOptAct->setStatusTip(translate(_MODIFYOPT));
     connect(modifyOptAct, SIGNAL(triggered()), this, SLOT(modifyOptions()));
 
     //     pauseOptAct->setShortcut ( tr ( "Ctrl+P" ) );
-    pauseOptAct->setStatusTip(translate(_PAUSETRANSF));
     connect(pauseOptAct, SIGNAL(triggered()), this, SLOT(pauseTransfer()));
 
-    viewLogAct->setStatusTip(translate(_VIEW_LOG));
     connect(viewLogAct, SIGNAL(triggered()), this, SLOT(viewLog()));
 
-    viewErrLogAct->setStatusTip(translate(_VIEWERRLOG));
     connect(viewErrLogAct, SIGNAL(triggered()), this, SLOT(viewErrorLog()));
 
-    viewTransferAct->setStatusTip(translate(_VIEWFILETRANSFERS));
     connect(viewTransferAct, SIGNAL(triggered()), this, SLOT(viewTransfers()));
 
     //     hideAct->setShortcut ( tr ( "Ctrl+H" ) );
-    hideAct->setStatusTip(translate(_HIDE));
     connect(hideAct, SIGNAL(triggered()), this, SLOT(hideWindow()));
 
     restAct = new QAction(translate(_OPEN), this);
@@ -1077,20 +1171,15 @@ void HTTraQt::createActions()
     //     connect(winStatusAct, SIGNAL(triggered()), this, SLOT(windowStatusBar()));
 
     //     checkAct->setShortcut ( tr ( "Ctrl+U" ) );
-    checkAct->setStatusTip(translate(_CHECK_UPDATES));
     connect(checkAct, SIGNAL(triggered()), this, SLOT(checkUpdates()));
 
-    contentAct->setStatusTip(translate(_CONTENTS));
     connect(contentAct, SIGNAL(triggered()), this, SLOT(contens()));
 
-    stepByStepAct->setStatusTip(translate(_STEPBYSTEP));
     connect(stepByStepAct, SIGNAL(triggered()), this, SLOT(stepByStep()));
 
     //     aboutAct->setShortcut ( tr ( "Ctrl+A" ) );
-    aboutAct->setStatusTip(translate(_ABOUTPROG));
     connect(aboutAct, SIGNAL(triggered()), this, SLOT(about()));
 
-    aboutQtAct->setStatusTip(translate(_ABOUTQT));
     connect(aboutQtAct, SIGNAL(triggered()), this, SLOT(aboutQt()));
 }
 
@@ -1265,10 +1354,14 @@ void HTTraQt::deleteProject()
 {
     const QString path = QFileDialog::getOpenFileName(this, QString(translate(_DELPROJ)).remove('&'), currentWorkDir, projectFilter());
 
-    if (path.isEmpty()) {
-        return;
+    if (!path.isEmpty()) {
+        deleteProjectPath(path);
     }
+}
 
+
+void HTTraQt::deleteProjectPath(const QString &path)
+{
     const std::optional<ProjectRef> project = findProjectOrWarn(this, path);
 
     if (!project) {
@@ -1288,6 +1381,8 @@ void HTTraQt::deleteProject()
         return;
     }
 
+    // A new project at the same path must not find this one's login.
+    forgetProjectLogin(project->dir());
     QString failed;
 
     if (!removeProject(*project, &failed)) {
@@ -1750,7 +1845,7 @@ void HTTraQt::readSettings(bool global)
     }
 
     if (fname.length() == 0) { // file not found, global settings
-        s.reset(new QSettings(QSettings::UserScope, settingsOrganization, settingsApplication));
+        s.reset(new QSettings(userSettings()));
     } else {
         // A profile saved by an older version may still be readable by others.
         makePrivateFile(fname);
@@ -2212,6 +2307,7 @@ void HTTraQt::translateActions()
 {
     buttonsWidget->translateButtons();
 
+    dirView->setToolTip(translate(_PROJ_TREE_TIP));
     menuFile->setTitle(translate(_FILE));
 
     translateActions(newProjAct, _P18);
@@ -2278,6 +2374,29 @@ void HTTraQt::translateActions()
     translateActions(stepByStepAct, _STEPBYSTEP);
     translateActions(contentAct, _CONTENTS);
     translateActions(aboutAct, _ABOUTPROG);
+    translateActions(aboutQtAct, _ABOUTQT);
+
+    // Here and not in createActions(), which runs before the catalog loads.
+    newProjAct->setStatusTip(translate(_OPENGUI));
+    browseAct->setStatusTip(translate(_BROWSEEXISTS));
+    loadDefOptAct->setStatusTip(translate(_LOADDEF));
+    saveOptAct->setStatusTip(translate(_SAVEDEF));
+    resetOptToDefAct->setStatusTip(translate(_RESETTODEF));
+    loadOptAct->setStatusTip(translate(_LOADOPT));
+    exitAct->setStatusTip(translate(_EXIT));
+    saveOptAsAct->setStatusTip(translate(_SAVEOPTAS));
+    langPrefAct->setStatusTip(translate(_LANGPREF));
+    modifyOptAct->setStatusTip(translate(_MODIFYOPT));
+    pauseOptAct->setStatusTip(translate(_PAUSETRANSF));
+    viewLogAct->setStatusTip(translate(_VIEW_LOG));
+    viewErrLogAct->setStatusTip(translate(_VIEWERRLOG));
+    viewTransferAct->setStatusTip(translate(_VIEWFILETRANSFERS));
+    hideAct->setStatusTip(translate(_HIDE));
+    checkAct->setStatusTip(translate(_CHECK_UPDATES));
+    contentAct->setStatusTip(translate(_CONTENTS));
+    stepByStepAct->setStatusTip(translate(_STEPBYSTEP));
+    aboutAct->setStatusTip(translate(_ABOUTPROG));
+    aboutQtAct->setStatusTip(translate(_ABOUTQT));
 }
 
 

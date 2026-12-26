@@ -560,6 +560,71 @@ static void testRewrite()
     expect(r.ok && !r.note.isEmpty(), "the engine's note is passed on");
 }
 
+static void testDropCookies()
+{
+    expect(loginCookieKeys("cookies\nurl https://a.test/\n#HttpOnly_.Login.TEST\tTRUE\t/\tFALSE\t0\ts\tv\n"
+                           "# a.test\tFALSE\t/\tFALSE\t0\tc\tv\nb.test:8080\tFALSE\t/p\tFALSE\t0\tc\tv\n"
+                           "B\xc3\xbc" "cher.test\tFALSE\t/\tFALSE\t0\ti\tv\n\tnone.test\tFALSE\t/\tFALSE\t0\tc\tv\n"
+                           "[::ABCD]:8080\tFALSE\t/\tFALSE\t0\tv6\tv\n")
+           == QStringList({"login.test\t/\ts", "b.test\t/p\tc", "xn--bcher-kva.test\t/\ti", "::abcd\t/\tv6"}),
+           "a cookie is its domain as the engine stores it, its path and its name");
+    // Qt's UTS46 mapping turns these hosts into another ASCII domain than the engine's, so they get no key.
+    expect(loginCookieKeys("\xef\xbd\x85xample.com\tFALSE\t/\tFALSE\t0\tw\tv\n"
+                           "exam\xc2\xadple.com\tFALSE\t/\tFALSE\t0\ts\tv\n"
+                           "\xc3\x9c" "ber.test\tFALSE\t/\tFALSE\t0\tu\tv\n").isEmpty(),
+           "a host that UTS46 maps to another one has no key");
+    // As the engine reads them, an eighth field must be HttpOnly, and a cookie needs a name.
+    expect(loginCookieKeys("a.test\tFALSE\t/\tFALSE\t0\th\tv\tHttpOnly\na.test\tFALSE\t/\tFALSE\t0\tx\tv\tx\n"
+                           "a.test\tFALSE\t/\tFALSE\t0\tl\tv\thttponly\n"
+                           "a.test\tFALSE\t/\tFALSE\t0\tn\tv\tHttpOnly\tx\na.test\tFALSE\t/\tFALSE\t0\t\tv\n")
+           == QStringList("a.test\t/\th"), "only the lines the engine loads have a key");
+
+    // The login held these cookies. Every other line stays, even on a parent or a sibling of the login's host.
+    const QStringList keys = loginCookieKeys("a.example.co.uk\tFALSE\t/\tFALSE\t0\tsid\t1\n"
+                             ".WWW.Example.COM\tTRUE\t/\tFALSE\t0\tauth\t2\n"
+                             "192.168.1.1\tFALSE\t/\tFALSE\t0\tip\t3\n"
+                             "b\xc3\xbc" "cher.example\tFALSE\t/\tFALSE\t0\tidn\t4\n");
+    const QByteArray kept = "# Netscape HTTP Cookie File\r\n"
+                            "co.uk\tTRUE\t/\tFALSE\t0\tsid\t5\n"
+                            "example.co.uk\tFALSE\t/\tFALSE\t0\tsid\t5\n"
+                            "b.example.co.uk\tFALSE\t/\tFALSE\t0\tsid\t5\n"
+                            "example.com\tTRUE\t/\tFALSE\t0\tauth\t6\n"
+                            "com\tTRUE\t/\tFALSE\t0\tauth\t6\n"
+                            "badwww.example.com\tTRUE\t/\tFALSE\t0\tauth\t6\n"
+                            "www.example.com\tFALSE\t/other\tFALSE\t0\tauth\t6\n"
+                            "www.example.com\tFALSE\t/\tFALSE\t0\tAuth\t6\n"
+                            "168.1.1\tFALSE\t/\tFALSE\t0\tip\t7\n"
+                            "1.1\tTRUE\t/\tFALSE\t0\tip\t7\n"
+                            "\ta.example.co.uk\tFALSE\t/\tFALSE\t0\tsid\t8\n"
+                            "other.org\tFALSE\t/\tFALSE\t0\tkeep\t\xff\xfe\x80 \r\n";
+    QTemporaryDir tmp;
+    const QString file = tmp.filePath("cookies.txt");
+    QFile f(file);
+    expect(f.open(QIODevice::WriteOnly) && f.write(kept.left(kept.indexOf('\n') + 1)
+            + "a.example.co.uk\tFALSE\t/\tFALSE\t0\tsid\tnew\r\n"
+            + kept.mid(kept.indexOf('\n') + 1)
+            + "#HttpOnly_www.example.com\tTRUE\t/\tTRUE\t9\tauth\tnew\n"
+            + ".192.168.1.1\tFALSE\t/\tFALSE\t0\tip\tnew\n"
+            + "xn--bcher-kva.example\tFALSE\t/\tFALSE\t0\tidn\tnew\n"
+            + "last.org\tFALSE\t/\tFALSE\t0\tkeep\tno-newline") > 0, "write a cookies.txt");
+    f.close();
+    expect(dropLoginCookies(file, keys), "drop the login's cookies");
+    expect(f.open(QIODevice::ReadOnly), "read the cookies.txt back");
+    expect(f.readAll() == kept + "last.org\tFALSE\t/\tFALSE\t0\tkeep\tno-newline",
+           "only the login's own cookies go, whatever their value, and the other lines stay byte for byte");
+    f.close();
+#ifndef Q_OS_WIN
+    expect(isPrivate(file), "the rewritten cookies.txt is owner-only");
+#endif
+    expect(dropLoginCookies(tmp.filePath("none.txt"), keys) && !QFile::exists(tmp.filePath("none.txt")),
+           "a missing cookies.txt is left missing");
+#ifndef Q_OS_WIN
+    expect(QFile::link(file, tmp.filePath("link.txt"))
+           && !dropLoginCookies(tmp.filePath("link.txt"), loginCookieKeys("other.org\tFALSE\t/\tFALSE\t0\tkeep\tv")),
+           "a linked cookies.txt is refused");
+#endif
+}
+
 int main()
 {
     testSafeUrl();
@@ -576,6 +641,7 @@ int main()
     testEngine();
     testInUse();
     testRewrite();
+    testDropCookies();
 
     if (failures == 0) {
         std::printf("ok\n");

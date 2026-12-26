@@ -32,6 +32,7 @@
 #include <QTextDocumentFragment>
 #include <QTabBar>
 #include <QTextEdit>
+#include <QStandardPaths>
 #include "httraqt.h"
 #include "AboutDialog.h"
 #include "AcceptDialog.h"
@@ -44,8 +45,6 @@
 
 // Controls with no tooltip yet. A tooltip PR removes its controls from here.
 static const QSet<QString> toolTipGaps = {
-    "HTTraQt::dirView",
-    "LinkDialog::QComboBox#1",
     "LinkDialog::QPushButton#1",
     "LinkDialog::QPushButton#2",
     "LinkDialog::QRadioButton#1",
@@ -61,7 +60,6 @@ static const QSet<QString> toolTipGaps = {
     "ProgressTab::failedSheet",
     "ProgressTab::progressSheet",
     "TransferDialog::QCheckBox#1",
-    "TransferDialog::QComboBox#1",
     "TransferDialog::QPushButton#1",
 };
 
@@ -257,6 +255,7 @@ static QStringList checkWindow(QWidget *top, QSet<QString> &seen)
 
 int main(int argc, char *argv[])
 {
+    QStandardPaths::setTestModeEnabled(true); // a run outside ctest must not touch the real settings
     QApplication qapp(argc, argv);
     QTemporaryDir dir;
     HTTraQt *app = new HTTraQt(0, Qt::Window);
