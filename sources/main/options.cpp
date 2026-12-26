@@ -250,7 +250,7 @@ QList<QPair<QString, QString> > cOptions::profileEntries(bool gl)
         } else if (key == "Proxy" || key == "AcceptLanguage") {
             v = (*iopt).toString().trimmed();
         } else if ((*iopt).typeId() == QMetaType::QString) {
-            v = (*iopt).toString();
+            v = (*iopt).toString().replace("\r\n", "\n").replace('\n', "\r\n"); // the loader's LF back to WinHTTrack's CRLF
         } else if (key == "MaxConn" && (*iopt).typeId() == QMetaType::Double) {
             const double rate = (*iopt).toDouble();
             v = rate >= 0 ? connRate(rate) : QString();

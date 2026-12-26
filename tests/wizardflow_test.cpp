@@ -24,6 +24,7 @@ enum OwnStep {
 
 const QString abandonedUrl = "http://127.0.0.1:1/abandoned";
 const QString savedUrl = "http://127.0.0.1:1/saved";
+const QString renamedUrl = "http://127.0.0.1:1/renamed";
 const QByteArray oldProfile = "Category=Old\nCurrentAction=1\nNear=1\n";
 QString base;
 
@@ -141,7 +142,6 @@ void tick(const QString &, const QString &dir)
             urlBox()->setText(abandonedUrl);
             action()->setCurrentIndex(1);
             app->SetProfile("Near", 1);
-            app->optionsLoaded = true; // as "Load options..." does
             openOptions();
             next();
         }
@@ -222,6 +222,11 @@ void tick(const QString &, const QString &dir)
                 fail("Cancel kept the URLs or the action");
             }
 
+            if (nearStart() != 0) {
+                fail("the loaded options outlived Cancel");
+            }
+
+            urlBox()->setText(renamedUrl);
             app->SetProfile("Near", 1);
             click(buttons->backButton);
             next();
@@ -240,8 +245,8 @@ void tick(const QString &, const QString &dir)
 
     case SecondOptions:
         if (app->currentTab == Options) {
-            if (nearStart() != 0) {
-                fail("the loaded options outlived Cancel");
+            if (urlBox()->toPlainText().trimmed() != renamedUrl || nearStart() != 1) {
+                fail("renaming a new project lost its URLs or options");
             }
 
             click(buttons->backButton);

@@ -71,5 +71,29 @@ int main()
     expect(proxyScheme(0).isEmpty() && proxyScheme(1) == "socks5://" && proxyScheme(2) == "connect://"
            && proxyScheme(3).isEmpty() && proxyScheme(-1).isEmpty(), "schemes");
 
+    const struct {
+        const char *address, *host;
+        int port;
+    } hostPorts[] = {
+        {"proxy.lan:3128", "proxy.lan", 3128},
+        {"proxy.lan", "proxy.lan", -1},
+        {"proxy.lan:", "proxy.lan:", -1},
+        {"proxy.lan:0", "proxy.lan:0", -1},
+        {"proxy.lan:65536", "proxy.lan:65536", -1},
+        {"proxy.lan:65535", "proxy.lan", 65535},
+        {"proxy.lan:80x", "proxy.lan:80x", -1},
+        {"socks5://proxy.lan:1080", "socks5://proxy.lan", 1080},
+        {"socks5://proxy.lan", "socks5://proxy.lan", -1},
+        {"[::1]:8080", "[::1]", 8080},
+        {"fe80::1", "fe80::1", -1},
+        {"fe80::1:8080", "fe80::1:8080", -1},
+        {"u@proxy.lan:8080", "u@proxy.lan", 8080},
+    };
+
+    for (const auto &c : hostPorts) {
+        const HostPort hp = splitHostPort(c.address);
+        expect(hp.host == c.host && hp.port == c.port, QString("splitHostPort(%1) gives %2 and %3, not %4 and %5").arg(c.address, c.host).arg(c.port).arg(hp.host).arg(hp.port));
+    }
+
     return failures != 0;
 }

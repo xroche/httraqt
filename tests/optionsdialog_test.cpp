@@ -692,6 +692,28 @@ static void limitAndPortFields(HTTraQt *app)
 }
 
 
+// Does a typed "host:port" move its port to the port field, as in WinHTTrack?
+static void proxyHostPort(HTTraQt *app)
+{
+    app->initOptions();
+    {
+        OptionsDialog d(app);
+        QLineEdit *address = d.findChild<QLineEdit *>("editProxy");
+        address->setText("proxy.lan:3128");
+        Q_EMIT address->editingFinished();
+        expect(address->text() == "proxy.lan" && d.findChild<QLineEdit *>("editPort")->text() == "3128", "leaving the address moves its port", address->text());
+    }
+    {
+        OptionsDialog d(app);
+        d.findChild<QLineEdit *>("editProxy")->setText("proxy.lan:8081"); // OK with no focus change
+        d.findChild<QPushButton *>("buttonOk")->click();
+    }
+    cOptions::prOptions["CurrentUrl"] = QString("http://example.com/");
+    const QStringList args = app->engineArguments(0);
+    expect(cOptions::prOptions["Proxy"] == "proxy.lan" && cOptions::prOptions["Port"].toInt() == 8081 && args.contains("proxy.lan:8081"), "OK saves the address and its port apart", args.join(' '));
+}
+
+
 // Do the Build page's user-defined structure prompts and its Cancel act as in WinHTTrack?
 static void userStructure(HTTraQt *app)
 {
@@ -938,10 +960,13 @@ static void sizeAndPauseFields(HTTraQt *app)
     expect(size->text() == "1000", "an English comma cannot be typed", size->text());
     size->setText("1.5");
     rate->setText("0.5");
+    QLineEdit *minRate = d.findChild<QLineEdit *>("label1055");
+    type(minRate, "5k");
+    expect(minRate->text() == "5", "the minimum rate takes digits only", minRate->text());
     const struct {
         QLineEdit *edit;
         const char *text;
-    } bad[] = {{pause, "99999999999"}, {size, "1,5"}, {size, "1,000"}, {size, "1.000,5"}};
+    } bad[] = {{pause, "99999999999"}, {minRate, "99999999999"}, {size, "1,5"}, {size, "1,000"}, {size, "1.000,5"}};
 
     for (const auto &b : bad) {
         const QString good = b.edit->text();
@@ -952,7 +977,7 @@ static void sizeAndPauseFields(HTTraQt *app)
             b.edit->setText(b.text); // a value the validator refuses can still come from a profile
         }
         d.findChild<QPushButton *>("buttonOk")->click();
-        expect(boxes == QStringList{cTranslator::translate(_NUMBER_REFUSED)} && d.isVisible() && b.edit->text() == b.text && d.focusWidget() == b.edit, QString("OK refuses %1 on its field").arg(b.text), boxes.join(" | "));
+        expect(boxes == QStringList{cTranslator::translate(_NUMBER_REFUSED)} && d.isVisible() && b.edit->text() == b.text && d.focusWidget() == b.edit && b.edit->isVisible(), QString("OK refuses %1 on its field").arg(b.text), boxes.join(" | "));
         expect(cOptions::prOptions["MaxWait"].toInt() == 2000000000 && cOptions::prOptions["MaxAll"].toDouble() == 1.5, QString("%1 changes no option").arg(b.text));
         b.edit->setText(good);
         boxes.clear();
@@ -1600,6 +1625,14 @@ int main(int argc, char *argv[])
         expect(cOptions::prOptions["WildCardFilters"].toString() == many.join(' '), "the list is saved on one line");
     }
     {
+        OptionsDialog d(app);
+        d.findChild<QTextEdit *>("scanList")->setPlainText("+*.png  +*.gif\n\n-*.zip \n");
+        d.findChild<QPushButton *>("buttonOk")->click();
+        expect(cOptions::prOptions["WildCardFilters"] == "+*.png +*.gif\r\n-*.zip", "the rules keep their lines, with CRLF", cOptions::prOptions["WildCardFilters"].toString());
+        OptionsDialog again(app);
+        expect(again.findChild<QTextEdit *>("scanList")->toPlainText() == "+*.png +*.gif\n-*.zip", "the rules come back on their lines", again.findChild<QTextEdit *>("scanList")->toPlainText());
+    }
+    {
         const QString before = cOptions::prOptions["WildCardFilters"].toString();
         const QString unreadable = "+*.gif " + QString(32000, 'a');
         OptionsDialog d(app);
@@ -1634,6 +1667,7 @@ int main(int argc, char *argv[])
     proxyPasswordHidden(app);
     systemProxyOffer(app);
     limitAndPortFields(app);
+    proxyHostPort(app);
     connPerSecondField(app);
     typedLimits(app);
     sizeAndPauseFields(app);

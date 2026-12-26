@@ -3,8 +3,12 @@
 
 // The test runs a mirror that pauses after each page, then at each pause in turn: resumes with
 // File > Pause transfer, sends a second pause while Pause is ticked, deletes the lock file,
-// adds a URL, and presses Stop.
+// adds a URL, then presses Cancel twice while the engine parses a page, pausing in between.
+// The second press must cut the parse, and a new mirror must then run.
 
+#include <atomic>
+#include <cstring>
+#include <QDirIterator>
 #include <QFile>
 #include <QMessageBox>
 #include <QThread>
@@ -16,13 +20,37 @@ using namespace wizard;
 namespace
 {
 enum OwnStep { Resume = MirrorStarted, SecondCallback, HeldPause, DeleteLock, Resumed, AddAtPause, ConfirmAdd, AddTaken,
-               WaitAdded, StopAtPause, WaitEnd, Done
+               WaitAdded, HoldParse, StopTwice, WaitEnd, Relaunched, Done
              };
 
 QByteArrayList requests;
 qsizetype requestsAtPause = 0;
 int heldTicks = 0;
 QThread *secondCallback;
+bool cancelling = false; // the tick timer also fires inside the Cancel boxes, and would run a step twice
+
+// The user's cut level in htsopt.h, which a second stop sets.
+constexpr int cutStop = 3;
+const QByteArray bigEnd = "<!--big page end-->";
+bool bigNext = false;
+std::atomic<bool> parseHeld{false};
+std::atomic<bool> parseReleased{false};
+
+// Holds the engine inside the big page's parse until both Cancels are pressed.
+int holdParse(t_hts_callbackarg *, httrackp *opt, char *link)
+{
+    if (std::strncmp(link, "big", 3) == 0 && !parseReleased) {
+        parseHeld = true;
+
+        while (!parseReleased) {
+            QThread::msleep(10);
+        }
+
+        hts_is_parsing(opt, 0); // the parse calls the loop hook at its next pass
+    }
+
+    return 1;
+}
 
 QByteArray serve(const QByteArray &path)
 {
@@ -31,6 +59,18 @@ QByteArray serve(const QByteArray &path)
     }
 
     requests << path;
+
+    if (bigNext) {
+        bigNext = false;
+        QByteArray big = "<html><body>";
+
+        for (int i = 0; i < 1000; i++) {
+            big += "<a href=\"big" + QByteArray::number(i) + ".html\">b</a>";
+        }
+
+        return big + bigEnd + "</body></html>";
+    }
+
     QByteArray body = "<html><body>";
     const int page = path.mid(2, path.indexOf('.') - 2).toInt(); // "/p7.html" is 7, any other path 0
 
@@ -57,11 +97,39 @@ QMessageBox *messageBox()
     return qobject_cast<QMessageBox *>(QApplication::activeModalWidget());
 }
 
+// Presses Cancel and answers Yes, as the user does.
+void cancel()
+{
+    bool asked = false;
+    QTimer yes;
+    QObject::connect(&yes, &QTimer::timeout, [&yes, &asked] {
+        if (QMessageBox *q = messageBox()) {
+            if (q->text() != cTranslator::translate(_STOPPROG)) {
+                fail("Cancel did not ask to stop the mirror");
+            }
+
+            yes.stop();
+            asked = true;
+            q->button(QMessageBox::Yes)->click();
+        }
+    });
+    yes.start(10);
+    app->buttonsWidget->stopButton->click();
+
+    if (!asked) {
+        fail("Cancel did not ask to stop the mirror");
+    }
+}
+
 void tick(const QString &url, const QString &base)
 {
     const QString lock = base + "/pausewizard/hts-paused.lock";
     const QString held = base + "/held.lock";
     const bool paused = app->pauseOptAct->isChecked() && QFile::exists(lock);
+
+    if (cancelling) {
+        return;
+    }
 
     fillWizard(url, base, "pausewizard", setup);
 
@@ -168,22 +236,88 @@ void tick(const QString &url, const QString &base)
 
         break;
 
-    case StopAtPause:
+    case HoldParse:
         if (paused) {
-            QTimer::singleShot(0, app, &HTTraQt::onStopAll);
+            CHAIN_FUNCTION(app->global_opt, linkdetected, holdParse, NULL); // safe while the engine waits in its pause
+            bigNext = true;
+            app->pauseOptAct->trigger();
+            next();
+        }
+
+        break;
+
+    case StopTwice:
+        if (paused) {
+            app->pauseOptAct->trigger(); // the big page comes after the next pause
+        }
+
+        if (parseHeld) {
+            cancelling = true;
+            cancel();
+            app->pauseOptAct->trigger(); // held again, so the second Cancel must release it
+
+            if (app->global_opt == NULL || app->termine) {
+                fail("the mirror ended before the second Cancel");
+            }
+
+            cancel();
+            cancelling = false;
+            httrackp *opt = app->global_opt;
+
+            if (app->pauseHeld || hts_setpause(opt, -1) != 0) {
+                fail("the second Cancel left the engine paused");
+            }
+
+            // hts_is_exiting() is 1 only while the resume data is kept.
+            if (!app->termine_requested || opt->state.stop != cutStop || hts_is_exiting(opt) != 1) {
+                fail("the second Cancel did not abort the mirror");
+            }
+
+            parseReleased = true;
             next();
         }
 
         break;
 
     case WaitEnd:
-        if (sinceStep.elapsed() > 10000) {
-            fail("Stop left the engine paused");
+        // The end takes well under a second here, so 30 s leaves room for a sanitizer build on a busy runner.
+        if (sinceStep.elapsed() > 30000) {
+            fail("the second Cancel did not end the mirror");
         }
 
         if (app->currentTab == Final) {
+            // As in WinHTTrack, an aborted mirror can still be continued.
+            if (!QFile::exists(base + "/pausewizard/hts-cache/interrupted.lock")) {
+                fail("the aborted mirror left no interrupted.lock");
+            }
+
+            for (QDirIterator it(base + "/pausewizard", {"*.html"}, QDir::Files, QDirIterator::Subdirectories); it.hasNext();) {
+                QFile f(it.next());
+
+                if (f.open(QIODevice::ReadOnly) && f.readAll().contains(bigEnd)) {
+                    fail("the second Cancel let the engine parse the whole page");
+                }
+            }
+
+            requestsAtPause = requests.size();
+            app->activatePage(4); // starts the mirror again, as the Progress page does
+
+            if (app->termine_requested) {
+                fail("a new mirror kept the abort of the last one");
+            }
+
+            next();
+        }
+
+        break;
+
+    // An abort left set would end the new mirror before its first request.
+    case Relaunched:
+        if (requests.size() > requestsAtPause) {
             next();
             qApp->exit();
+        } else if (app->currentTab == Final) {
+            fail("a new mirror ended before its first request");
         }
 
         break;
