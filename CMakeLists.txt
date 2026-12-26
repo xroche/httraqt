@@ -267,7 +267,7 @@ FIND_PACKAGE(Qt6 REQUIRED COMPONENTS Test)
 ENABLE_TESTING()
 
 # Test NAME runs COMMAND, or else <EXE>_test (EXE defaults to NAME), which the first test using it builds.
-# APP links the whole app and FORMS adds the uic headers. HOME gives the test a private home, deleted before each run.
+# APP links the whole app and FORMS adds the uic headers. HOME gives each run of the test its own home, deleted after it.
 FUNCTION(HTTRAQT_ADD_TEST NAME)
     CMAKE_PARSE_ARGUMENTS(ARG "APP;FORMS" "EXE;HOME" "ARGS;COMMAND;LIBS;ENV;PROPERTIES" ${ARGN})
     IF(NOT ARG_EXE)
@@ -292,16 +292,14 @@ FUNCTION(HTTRAQT_ADD_TEST NAME)
         ENDIF()
     ENDIF()
     IF(NOT ARG_COMMAND)
-        SET(ARG_COMMAND ${exe} ${ARG_ARGS})
+        SET(ARG_COMMAND $<TARGET_FILE:${exe}> ${ARG_ARGS})
+    ENDIF()
+    IF(ARG_HOME)
+        SET(ARG_COMMAND ${CMAKE_COMMAND} -DPREFIX=${CMAKE_CURRENT_BINARY_DIR}/${ARG_HOME}
+            -P ${CMAKE_CURRENT_SOURCE_DIR}/tests/run_home.cmake -- ${ARG_COMMAND})
+        LIST(APPEND ARG_PROPERTIES SKIP_REGULAR_EXPRESSION "run_home: skipped")
     ENDIF()
     ADD_TEST(NAME ${NAME} COMMAND ${ARG_COMMAND})
-    IF(ARG_HOME)
-        SET(home ${CMAKE_CURRENT_BINARY_DIR}/${ARG_HOME}-home)
-        LIST(APPEND ARG_ENV HOME=${home} XDG_CONFIG_HOME=${home}/.config CFFIXED_USER_HOME=${home})
-        ADD_TEST(NAME ${NAME}_home COMMAND ${CMAKE_COMMAND} -DHOME=${home} -P ${CMAKE_CURRENT_SOURCE_DIR}/tests/fresh_home.cmake)
-        SET_TESTS_PROPERTIES(${NAME}_home PROPERTIES FIXTURES_SETUP ${NAME}_home)
-        SET_TESTS_PROPERTIES(${NAME} PROPERTIES FIXTURES_REQUIRED ${NAME}_home)
-    ENDIF()
     IF(ARG_ENV)
         SET_TESTS_PROPERTIES(${NAME} PROPERTIES ENVIRONMENT "${ARG_ENV}")
     ENDIF()
@@ -471,7 +469,7 @@ IF(HTTRAQT_LOGIN_BROWSER_BUILT)
     ENDIF()
 
     HTTRAQT_ADD_TEST(reloginclear APP HOME reloginclear ENV QT_QPA_PLATFORM=offscreen ${TEST_C_LOCALE}
-        PROPERTIES TIMEOUT 300 SKIP_RETURN_CODE 77)
+        PROPERTIES TIMEOUT 300)
 
     # The tests that open a web page. The sanitizer job runs them apart, see build.yml.
     SET_TESTS_PROPERTIES(addurllogin fontsize fontsize_de loginbrowser reloginclear PROPERTIES LABELS webengine)

@@ -18,6 +18,7 @@
 #include "NewProjTab.h"
 #include "usersettings.h"
 #include "check.h"
+#include "testdir.h"
 
 static std::function<void(QFileDialog *)> onDialog;
 
@@ -72,7 +73,7 @@ int main(int argc, char **argv)
     QCoreApplication::setAttribute(Qt::AA_DontUseNativeDialogs); // a portal dialog is not a widget to answer
     QStandardPaths::setTestModeEnabled(true); // a run outside ctest must not touch the real settings
     QApplication qapp(argc, argv);
-    const QString base = QCoreApplication::applicationDirPath() + "/optfiles-base";
+    const QString base = testDir() + "/optfiles-base";
     const QString elsewhere = base + "/elsewhere";
     const QString notProject = base + "/not-a-project";
     const QString profile = base + "/proj/hts-cache/winprofile.ini";
