@@ -10,6 +10,7 @@
 #include <QMessageBox>
 #include <QSettings>
 #include <QStandardPaths>
+#include <QTest>
 #include <QTextEdit>
 #include <QTimer>
 #include "httraqt.h"
@@ -68,6 +69,7 @@ int main(int argc, char **argv)
                 "http://a/<b>x</b>", "http://a/?q=&lt;"
             }) {
         tab->textEdit->setPlainText(first + "\n\nb/\n");
+        tab->testIt();
         expect(tab, first + "\nb/\n", "removing a blank line", first);
 
         tab->textEdit->setPlainText(first + "\n");
@@ -87,6 +89,15 @@ int main(int argc, char **argv)
         app->activatePage(2);
         expect(tab, first + "\nc/", "opening the URL page", first);
     }
+
+    // Typing several lines keeps the caret where the user types.
+    app->activatePage(2);
+    tab->textEdit->clear();
+    tab->textEdit->setFocus();
+    QTest::keyClicks(tab->textEdit, "http://a");
+    QTest::keyClick(tab->textEdit, Qt::Key_Return);
+    QTest::keyClicks(tab->textEdit, "http://b");
+    expect(tab, "http://a\nhttp://b", "typing two lines", "http://a");
 
     if (failures == 0) {
         std::printf("urlbox_plaintext: all tests passed\n");

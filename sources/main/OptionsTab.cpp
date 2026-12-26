@@ -61,7 +61,6 @@ OptionsTab::OptionsTab(QWidget *parent, Qt::WindowFlags fl)
     connect(label05_2, SIGNAL(clicked()), this, SLOT(onGetClipboard()));
     connect(label12, SIGNAL(clicked()), this, SLOT(onURLList()));
     connect(comboAction, SIGNAL(currentIndexChanged(int)), this, SLOT(showHelp()));
-    connect(textEdit, SIGNAL(textChanged ()), this, SLOT(removeSpaceLines()));
 
     const std::function<void(const QStringList &)> addUrls = [this](const QStringList & urls) {
         QString st = textEdit->toPlainText();
@@ -106,38 +105,6 @@ void OptionsTab::fitUrlBoxMinimum()
     textEdit->setMinimumHeight(oneLine);
     // The box's own size hint is ignored, so the row carries its minimum into the page's hint.
     gridLayout_2->setRowMinimumHeight(3, oneLine);
-}
-
-
-void OptionsTab::removeSpaceLines()
-{
-    QStringList sl;
-    bool found = false;
-    QString t = textEdit->toPlainText();
-    sl = t.split("\n");
-    t = "";
-
-    foreach(QString entry, sl) {
-        if (entry.length() == 0) {
-            found = true;
-        }
-    }
-
-    if (found == false) {
-        return;
-    }
-
-    disconnect(textEdit, SIGNAL(textChanged ()), this, SLOT(removeSpaceLines()));
-
-    foreach(QString entry, sl) {
-        if (entry.length() > 0) {
-            t = t + entry + "\n";
-        }
-    }
-
-    textEdit->setPlainText(t);
-
-    connect(textEdit, SIGNAL(textChanged ()), this, SLOT(removeSpaceLines()));
 }
 
 
@@ -360,6 +327,14 @@ bool OptionsTab::testIt()
     }
 
     urls = listOfUrls.split("\n");
+    // Blank lines go when the page is left, never while the user types.
+    QStringList kept = urls;
+    kept.removeAll(QString());
+
+    if (kept.size() != urls.size()) {
+        listOfUrls = kept.join("\n") + "\n";
+        textEdit->setPlainText(listOfUrls);
+    }
 
     for (QStringList::Iterator i = urls.begin(); i != urls.end(); i++) {
         QString result;
