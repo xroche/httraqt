@@ -1999,6 +1999,33 @@ void HTTraQt::activatePage(int pageNum)
 }
 
 
+// Which menu items does each wizard page enable? WinHTTrack greys Preferences only during and after a mirror.
+struct PageActions {
+    bool browse, logs, pause, transfers, modify, preferences;
+};
+static constexpr PageActions pageActions[] = {
+    {true, false, false, false, false, true},  // start
+    {true, false, false, false, false, true},  // project
+    {true, false, false, false, false, true},  // options
+    {true, false, false, false, false, true},  // confirm
+    {true, true, true, true, true, false},     // progress
+    {true, false, false, false, false, false}, // log
+};
+
+
+void HTTraQt::setPageActions(int page)
+{
+    const PageActions &a = pageActions[page];
+    browseAct->setEnabled(a.browse);
+    viewLogAct->setEnabled(a.logs);
+    viewErrLogAct->setEnabled(a.logs);
+    pauseOptAct->setEnabled(a.pause);
+    viewTransferAct->setEnabled(a.transfers);
+    modifyOptAct->setEnabled(a.modify);
+    menuPreferences->setEnabled(a.preferences);
+}
+
+
 void HTTraQt::enterStartPage()
 {
     // WinHTTrack keeps the name the project page was left with, so New and Open then use a new window.
@@ -2010,22 +2037,12 @@ void HTTraQt::enterStartPage()
     }
 
     currentTab = 0;
-    menuPreferences->setEnabled(true); // WinHTTrack greys it only during and after a mirror
-
-    // actions
-    browseAct->setEnabled(true);
-
-    viewLogAct->setEnabled(false);
-    viewErrLogAct->setEnabled(false);
-    pauseOptAct->setEnabled(false);
-    viewTransferAct->setEnabled(false);
-    modifyOptAct->setEnabled(false);
+    setPageActions(0);
 }
 
 
 void HTTraQt::enterProjectPage()
 {
-    menuPreferences->setEnabled(true);
     (static_cast<NewProjTab*>(widgets[1]))->editBasePath->setText(currentWorkDir);
     // An unchanged path sends no textChanged, so list the projects made since the page was last shown.
     (static_cast<NewProjTab*>(widgets[1]))->rebuildDirList();
@@ -2036,20 +2053,12 @@ void HTTraQt::enterProjectPage()
 
     currentTab = 1;
 
-    //actions
-    browseAct->setEnabled(true);
-
-    viewLogAct->setEnabled(false);
-    viewErrLogAct->setEnabled(false);
-    pauseOptAct->setEnabled(false);
-    viewTransferAct->setEnabled(false);
-    modifyOptAct->setEnabled(false);
+    setPageActions(1);
 }
 
 
 bool HTTraQt::enterOptionsPage()
 {
-    menuPreferences->setEnabled(true);
     if (currentTab == 1) {   // prüfe, ob die parameter i.o. sind: aus NewProjTab
         if ((static_cast<NewProjTab*>(widgets[1]))->testIt() == false) {   // projektname muss vorhanden sein
             return false;
@@ -2097,14 +2106,7 @@ bool HTTraQt::enterOptionsPage()
     projectChosen = true;
     showProjectTitle();
 
-    //actions
-    browseAct->setEnabled(true); // always enabled, as in WinHTTrack
-
-    viewLogAct->setEnabled(false);
-    viewErrLogAct->setEnabled(false);
-    pauseOptAct->setEnabled(false);
-    viewTransferAct->setEnabled(false);
-    modifyOptAct->setEnabled(false);
+    setPageActions(2);
 
     return true;
 }
@@ -2134,20 +2136,7 @@ bool HTTraQt::enterConfirmPage()
 
     getMainOptionsFromGUI();
 
-    // check current action, if
-    QString prDir;
-    prDir =  currentWorkDir + "/" + currentProject + "/";
-
-    //actions
-    browseAct->setEnabled(true); // always enabled, as in WinHTTrack
-
-    viewLogAct->setEnabled(false);
-    viewErrLogAct->setEnabled(false);
-    pauseOptAct->setEnabled(false);
-    viewTransferAct->setEnabled(false);
-    modifyOptAct->setEnabled(false);
-
-    menuPreferences->setEnabled(true);
+    setPageActions(3);
 
     return true;
 }
@@ -2173,16 +2162,7 @@ bool HTTraQt::enterProgressPage()
 
     currentTab = 4;
 
-    //actions
-    browseAct->setEnabled(true);
-
-    viewLogAct->setEnabled(true);
-    viewErrLogAct->setEnabled(true);
-    pauseOptAct->setEnabled(true);
-    viewTransferAct->setEnabled(true);
-    modifyOptAct->setEnabled(true);
-
-    menuPreferences->setEnabled(false);
+    setPageActions(4);
 
     for (int i = 1; i < NStatsBuffer; i++) {
         (static_cast<ProgressTab*>(widgets[4]))->progressSheet->setRowHidden(i, true);
@@ -2198,16 +2178,7 @@ void HTTraQt::enterLogPage()
 {
     currentTab = 5;
 
-    // actions
-    browseAct->setEnabled(true);
-
-    viewLogAct->setEnabled(false);
-    viewErrLogAct->setEnabled(false);
-    pauseOptAct->setEnabled(false);
-    viewTransferAct->setEnabled(false);
-    modifyOptAct->setEnabled(false);
-
-    menuPreferences->setEnabled(false);
+    setPageActions(5);
 }
 
 
