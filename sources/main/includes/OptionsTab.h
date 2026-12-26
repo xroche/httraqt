@@ -49,7 +49,7 @@ class OptionsTab: public QWidget, public Ui::OptionsTab, public cTranslator
         void onURLList();
         void showHelp();
         void removeSpaceLines();
-        void onCaptureUrl();
+        void onGetClipboard();
         void onAddURL();
         QString getAndTestUrlString(const QString st);
 

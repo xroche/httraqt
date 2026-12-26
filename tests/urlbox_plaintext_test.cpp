@@ -2,8 +2,10 @@
 // Copyright (C) 2026 Xavier Roche
 
 #include <cstdio>
+#include <QAbstractButton>
 #include <QApplication>
 #include <QClipboard>
+#include <QLabel>
 #include <QLineEdit>
 #include <QMessageBox>
 #include <QSettings>
@@ -34,6 +36,18 @@ int main(int argc, char **argv)
     HTTraQt *app = new HTTraQt(0, Qt::Window);
     OptionsTab *tab = static_cast<OptionsTab *>(app->widgets[2]);
 
+    // HTTraQt has no Capture URL feature, so the page must not name it.
+    for (QWidget *w : tab->findChildren<QWidget *>()) {
+        const QLabel *l = qobject_cast<QLabel *>(w);
+        const QAbstractButton *b = qobject_cast<QAbstractButton *>(w);
+        const QString text = l ? l->text() : b ? b->text() : QString();
+
+        if (text.contains("Capture URL", Qt::CaseInsensitive)) {
+            std::printf("FAIL: %s shows \"%s\"\n", qPrintable(w->objectName()), qPrintable(text));
+            failures++;
+        }
+    }
+
     QTimer answer;
     QObject::connect(&answer, &QTimer::timeout, [] {
         QWidget *w = QApplication::activeModalWidget();
@@ -62,8 +76,8 @@ int main(int argc, char **argv)
 
         tab->textEdit->setPlainText(first + "\n");
         QApplication::clipboard()->setText("d/");
-        QMetaObject::invokeMethod(tab, "onCaptureUrl");
-        expect(tab, first + "\nd/\n", "Capture URL", first);
+        QMetaObject::invokeMethod(tab, "onGetClipboard");
+        expect(tab, first + "\nd/\n", "Get from the clipboard", first);
 
         userSettings().setValue("CurrentUrl", QString(first + "\nc/"));
         app->setMainOptionsToGUI();

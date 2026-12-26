@@ -111,6 +111,7 @@ OptionsDialog::OptionsDialog(QWidget* parent, Qt::WindowFlags fl)
     buttonCancel->setText(translate(_CANCEL));
     buttonHelp->setText(translate(_HELP));
     pushDefault->setText(translate(_SAVEDEF));
+    setWindowTitle(translate(_PROJECT_OPTIONS));
     connect(buttonHelp, SIGNAL(clicked()), this, SLOT(onHelp()));
 
     QWidget* p[] = {pLinks, pBuild, pRulez, pLimits, pProxy, pExperts, pMime, pFlow, pSpider, pBrowser, pLog};
@@ -231,14 +232,7 @@ void OptionsDialog::initOptionsDialog()
     QVector<trWidgets>::iterator ivec;
 
     for (ivec = _tabTextInfos.begin(); ivec != _tabTextInfos.end(); ++ivec) {
-        (*ivec).value = prOptions[ (*ivec).idString ];
-#ifdef MY_DEBUG
-
-        if ((*ivec).opttype != prOptions[ (*ivec).idString ].type) {
-            qDebug() << "set to gui" << iopt.key() << "not found in gui!";
-        }
-
-#endif
+        (*ivec).value = prOptions.value((*ivec).idString);
     }
 }
 
@@ -339,7 +333,9 @@ void OptionsDialog::getFromGUI()
             }
         }
 
-        prOptions[ (*ivec).idString ] = (*ivec).value;
+        if (!(*ivec).idString.isEmpty()) { // rows with no option key
+            prOptions[ (*ivec).idString ] = (*ivec).value;
+        }
     }
 
     pBrowser->saveAccept();

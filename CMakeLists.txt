@@ -448,6 +448,7 @@ FOREACH(t
     actionpage
     addurllogin
     closewindow
+    dialogfree
     endoptions
     endpage
     endtitle
@@ -577,6 +578,9 @@ IF(HTTRAQT_LOGIN_BROWSER_BUILT)
     IF(NOT APPLE)
         SET_TESTS_PROPERTIES(loginbrowser PROPERTIES ENVIRONMENT QT_QPA_PLATFORM=offscreen)
     ENDIF()
+
+    # The tests that open a web page. The sanitizer job runs them apart, see build.yml.
+    SET_TESTS_PROPERTIES(addurllogin fontsize fontsize_de loginbrowser PROPERTIES LABELS webengine)
 ENDIF()
 
 ADD_EXECUTABLE(endnotice_test tests/endnotice_test.cpp ${APP_FORMS_HEADERS})

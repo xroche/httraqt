@@ -24,6 +24,7 @@
 #include <QPushButton>
 #include <QScrollBar>
 #include <QStandardPaths>
+#include <QTabWidget>
 #include <QTcpServer>
 #include <QTcpSocket>
 #include <QTemporaryDir>
@@ -374,6 +375,21 @@ int main(int argc, char **argv)
     const bool picked = pickLanguage("Francais");
     expect(picked && text->text().endsWith(QString::fromUtf8("\nConseil: sélectionnez la commande 'Voir le fichier journal' pour visionner les messages d'erreur et d'avertissement")),
            "the French end page does not show the French log tip");
+
+    // The end page borrows the log tabs, and a new mirror carries their titles back.
+    const QStringList frenchTabs = {QString::fromUtf8("Fichier journal"), QString::fromUtf8("Liens en échec")};
+    auto tabTitles = [](QTabWidget * tabs) {
+        QStringList titles;
+
+        for (int i = 0; i < tabs->count(); i++) {
+            titles << tabs->tabText(i);
+        }
+
+        return titles;
+    };
+    expect(tabTitles(end->logTabs) == frenchTabs, "the end page's log tabs keep their old language");
+    progress->moveLogPages(end->logTabs, progress->tabWidget);
+    expect(tabTitles(progress->tabWidget).mid(1) == frenchTabs, "the progress page's log tabs keep their old language");
     expect(pickLanguage(startLang), "the test cannot switch back to its first language");
 
     if (failures == 0) {
