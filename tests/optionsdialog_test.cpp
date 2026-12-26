@@ -1374,7 +1374,7 @@ static void warcRowsFirst(HTTraQt *app)
     const QRect warc = d.findChild<QWidget *>("checkWarc")->geometry();
     const QRect cdx = d.findChild<QWidget *>("checkWarcCdx")->geometry();
     const QRect wacz = d.findChild<QWidget *>("checkWacz")->geometry();
-    expect(row == 4 && cdx.top() == wacz.top() && cdx.left() > warc.left() && wacz.left() > cdx.right(), "CDXJ and WACZ sit side by side, indented under WARC");
+    expect(row == 4 && cdx.top() == wacz.top() && cdx.left() - warc.left() >= 16 && wacz.left() > cdx.right(), "CDXJ and WACZ sit side by side, indented under WARC");
     expect(cell("checkLogFiles") == QPoint(0, 5), "the log row follows them");
     expect(cell("editWarcFile") == QPoint(1, 3) && cell("comboLogType") == QPoint(1, 5), "the fields sit beside their labels");
 }
