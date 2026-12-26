@@ -128,8 +128,8 @@ class BrowserLoginHost : public QObject
         void tick();
         void unload();
         /// Ends a pumping call, and returns false when the host was deleted in it.
-        /// The outermost call then releases the backend that the destructor left in PUMP.
-        static bool pumpReturned(const QPointer<BrowserLoginHost> &alive, Pump &pump);
+        /// It then releases the backend that the destructor left in PUMP.
+        static bool hostSurvivedPump(const QPointer<BrowserLoginHost> &alive, Pump &pump);
         /// Closes the windows on PROFILE, then drops it once they have ended.
         void forgetProfile(const QString &profile);
 
