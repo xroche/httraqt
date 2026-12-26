@@ -1225,14 +1225,23 @@ static void warcRowsFirst(HTTraQt *app)
     OptionsDialog d(app);
     QGridLayout *grid = d.findChild<QWidget *>("logForm")->findChild<QGridLayout *>("gridLayout");
     expect(grid != nullptr && grid->indexOf(d.findChild<QWidget *>("checkWarc")) >= 0, "the Log page has its grid");
-    auto rowOf = [&d, grid](const char *name) {
-        QWidget *w = d.findChild<QWidget *>(name);
-        int row = -1, col, rowSpan, colSpan;
-        grid->getItemPosition(grid->indexOf(w), &row, &col, &rowSpan, &colSpan);
-        return row;
+    auto cell = [&d, grid](const char *name) {
+        const int i = grid->indexOf(d.findChild<QWidget *>(name));
+        int row = -1, col = -1, rowSpan, colSpan;
+
+        if (i >= 0) {
+            grid->getItemPosition(i, &row, &col, &rowSpan, &colSpan);
+        }
+
+        return QPoint(col, row);
     };
-    expect(rowOf("checkNoRecatch") < rowOf("checkWarc") && rowOf("checkWarc") < rowOf("checkWacz")
-           && rowOf("checkWacz") < rowOf("checkLogFiles"), "the WARC rows come before the log rows");
+    const char *order[] = {"checkStoreAll", "checkNoRecatch", "checkWarc", "labelWarcFile", "checkWarcCdx", "checkWacz", "checkLogFiles"};
+
+    for (int i = 0; i < 7; i++) {
+        expect(cell(order[i]) == QPoint(0, i), QString("%1 is on row %2 of the Log page").arg(order[i]).arg(i));
+    }
+
+    expect(cell("editWarcFile") == QPoint(1, 3) && cell("comboLogType") == QPoint(1, 6), "the fields sit beside their labels");
 }
 
 // Does every list combo show and save the key's default when the saved row does not exist, as WinHTTrack does?
