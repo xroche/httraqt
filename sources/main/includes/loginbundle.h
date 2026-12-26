@@ -28,6 +28,13 @@ bool isWebUrl(const QUrl &url);
 /// range, so the login can replace it. Returns "" with both at BOX's end when the box holds no address.
 QString loginPickAddress(const QString &box, int caret, int *begin, int *end);
 
+/// Finds START again in BOX, whatever its fragment, as the word nearest to HINT. BEGIN and END get its range.
+/// Returns false when BOX no longer holds it.
+bool loginFindAddress(const QString &box, const QUrl &start, int hint, int *begin, int *end);
+
+/// Returns the page the address TYPED opens, where a bare host gets http://, or an empty URL for a blank one.
+QUrl loginTypedUrl(const QString &typed);
+
 /// Returns the address a login starts from: LANDED when it is a web address, else START.
 QUrl pickLanded(const QUrl &landed, const QUrl &start);
 

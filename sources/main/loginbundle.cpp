@@ -14,6 +14,7 @@
 #include <QSaveFile>
 #include <QSet>
 #include <algorithm>
+#include <cstdlib>
 #include <cstring>
 #include <set>
 
@@ -33,6 +34,18 @@ bool isWebUrl(const QUrl &url)
     return (url.scheme() == "http" || url.scheme() == "https") && !url.host().isEmpty();
 }
 
+// A bare host is what most people type. As in WinHTTrack, a port number does not read as a scheme.
+static QString withScheme(const QString &address)
+{
+    return address.contains(":/") ? address : "http://" + address;
+}
+
+QUrl loginTypedUrl(const QString &typed)
+{
+    const QString t = typed.trimmed();
+    return t.isEmpty() ? QUrl() : QUrl(withScheme(t));
+}
+
 // Returns the page one box word opens, or "" for a rule. The test is the crawl's, so both open the same page.
 static QString wordStartUrl(const QString &word)
 {
@@ -40,7 +53,7 @@ static QString wordStartUrl(const QString &word)
         return QString();
     }
 
-    return word.contains(":/") ? word : "http://" + word;
+    return withScheme(word);
 }
 
 QString loginPickAddress(const QString &box, int caret, int *begin, int *end)
@@ -82,6 +95,38 @@ QString loginPickAddress(const QString &box, int caret, int *begin, int *end)
     }
 
     return first;
+}
+
+bool loginFindAddress(const QString &box, const QUrl &start, int hint, int *begin, int *end)
+{
+    const QUrl want = start.adjusted(QUrl::RemoveFragment);
+    bool found = false;
+
+    for (int i = 0, n = box.size(); i < n;) {
+        while (i < n && isEngineBlank(box[i])) {
+            i++;
+        }
+
+        const int b = i;
+
+        while (i < n && !isEngineBlank(box[i])) {
+            i++;
+        }
+
+        const QString word = wordStartUrl(box.mid(b, i - b));
+
+        if (word.isEmpty() || QUrl(word).adjusted(QUrl::RemoveFragment) != want) {
+            continue;
+        }
+
+        if (!found || std::abs(b - hint) < std::abs(*begin - hint)) {
+            *begin = b;
+            *end = i;
+            found = true;
+        }
+    }
+
+    return found;
 }
 
 QUrl pickLanded(const QUrl &landed, const QUrl &start)

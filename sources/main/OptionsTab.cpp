@@ -240,7 +240,7 @@ void OptionsTab::browserLogin()
     BrowserLoginWindow *win = parent->newLoginWindow(start);
     loginButton->setEnabled(false);
 
-    connect(win, &QDialog::finished, this, [this, win, start, begin, end](int result) {
+    connect(win, &QDialog::finished, this, [this, win, start, begin](int result) {
         loginButton->setEnabled(true);
 
         // Closing the window cancels, and only the Done button accepts.
@@ -261,10 +261,18 @@ void OptionsTab::browserLogin()
         b.name = r.name;
         parent->holdLogin(b);
 
-        QTextCursor c(textEdit->document());
-        c.setPosition(begin);
-        c.setPosition(end, QTextCursor::KeepAnchor);
-        c.insertText(r.url);
+        // Clear login and the user may have changed the box since the window opened.
+        int from = 0;
+        int to = 0;
+
+        if (loginFindAddress(textEdit->toPlainText(), start, begin, &from, &to)) {
+            QTextCursor c(textEdit->document());
+            c.setPosition(from);
+            c.setPosition(to, QTextCursor::KeepAnchor);
+            c.insertText(r.url);
+        } else {
+            appendUrls({r.url});
+        }
 
         for (const LoginNotice &n : loginNotices(start, b.url, win->cookies(), r, &cTranslator::translate)) {
             MessageBox::exec(this, translate(n.warning ? _WARNING : _INFO), n.text,

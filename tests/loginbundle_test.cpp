@@ -94,6 +94,31 @@ static void testPickAddress()
     expect(picks("", 0, "", 0, 0), "finds nothing in an empty box");
 }
 
+// Is START found again in BOX near HINT, at the range BEGIN to END?
+static bool findsAgain(const char *box, const char *start, int hint, int begin, int end)
+{
+    int b = -1;
+    int e = -1;
+    return loginFindAddress(QString::fromUtf8(box), QUrl(start), hint, &b, &e) && b == begin && e == end;
+}
+
+static void testFindAddress()
+{
+    expect(findsAgain("a.example/#httrack-bundle=a b.example", "http://a.example/", 0, 0, 27),
+           "finds the address with its bundle suffix");
+    expect(findsAgain("a.example/\nb.example", "http://a.example/", 0, 0, 10), "finds the address once Clear took its suffix");
+    expect(findsAgain("b.example a.example/", "http://a.example/", 0, 10, 20), "finds the address where it moved");
+    expect(findsAgain("a.example/ a.example/ a.example/", "http://a.example/", 12, 11, 21), "takes the copy nearest the hint");
+    expect(findsAgain("+a.example/ a.example/", "http://a.example/", 0, 12, 22), "skips a rule");
+    int b = -1;
+    int e = -1;
+    expect(!loginFindAddress("b.example a.example/x", QUrl("http://a.example/"), 0, &b, &e), "a changed address is gone");
+    expect(!loginFindAddress("", QUrl("http://a.example/"), 0, &b, &e), "an empty box holds nothing");
+    expect(loginTypedUrl(" a.example:8080/x ") == QUrl("http://a.example:8080/x"), "a bare host gets http://");
+    expect(loginTypedUrl("https://a.example/") == QUrl("https://a.example/"), "a typed scheme stays");
+    expect(loginTypedUrl("  ").isEmpty(), "a blank address opens nothing");
+}
+
 static void testHosts()
 {
     const QList<QUrl> urls = {QUrl("https://Example.com/a"), QUrl("https://sso.example.org/"), QUrl("https://example.com/b"),
@@ -679,6 +704,7 @@ int main()
     testSafeUrl();
     testPick();
     testPickAddress();
+    testFindAddress();
     testHosts();
     testCookies();
     testDropped();

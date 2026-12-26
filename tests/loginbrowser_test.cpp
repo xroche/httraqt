@@ -343,7 +343,7 @@ int main(int argc, char *argv[])
     expect(!first->isVisible() && first->result() == 0 && first->cookies().isEmpty(),
            "Clear cancels the project's other windows");
     expect(second->isVisible() && !secondFinished, "Clear keeps its own window open");
-    expect(reopened != nullptr && findLoginProfile(owner, projectA.path()) != profileA,
+    expect(reopened != nullptr && reopened->isVisible() && findLoginProfile(owner, projectA.path()) != nullptr,
            "a window opened during Clear gets a new profile");
     expect(profileA.isNull(), "Clear deletes the project's profile");
     expect(waitFor([second, &at, againBefore]() {
@@ -366,6 +366,27 @@ int main(int argc, char *argv[])
            "Clear forgets the cookies");
     expect(other->isVisible() && hasCookie(other->cookies(), "sid", "secret", "/", true),
            "Clear leaves another project's login");
+
+    // The cleared window logs in again in the project's new profile, which other windows share.
+    second->findChild<QLineEdit *>()->setText(start.toString());
+    button(second, "Go")->click();
+    expect(waitFor([owner, &projectA]() {
+        return hasCookie(loginProfileCookies(owner, projectA.path()), "sid", "secret", "/", true);
+    }), "the cleared window logs in to the project's profile");
+
+    // A window its owner closes during Clear, as a mirror's re-login, is not reloaded.
+    BrowserLoginWindow *closing = openLogin(at("/again"), projectA.path(), owner);
+    expect(waitFor([closing, &at]() {
+        return closing->landedUrl() == at("/again");
+    }), "the window to close loads its page");
+    QObject::connect(closing, &BrowserLoginWindow::cleared, closing, &QWidget::close);
+    const int closedBefore = hits.value("/again");
+    button(closing, "Clear login")->click();
+    waitFor([]() {
+        return false;
+    }, 1500);
+    expect(hits.value("/again") == closedBefore && findLoginProfile(owner, projectA.path()) == nullptr,
+           "Clear neither reloads a closed window nor makes the project's profile again");
 
     // Deleting a project forgets its login, so a new project at that path starts signed out.
     forgetLoginProfile(owner, projectB.path());

@@ -340,6 +340,40 @@ int main(int argc, char **argv)
     expect(jarText() == cleanJar, "Clear login drops the cookies of the bundle, the held login and the profile");
     expect(jarText("/hts-cache/cookies.txt") == cleanJar, "Clear login cleans the cookies.txt of hts-cache too");
 
+    // Clear login rewrites the box while the window stays open, so Done must find its address again.
+    expect(makeBundle(), "a bundle is made for Log in");
+    urlBox->setPlainText("http://127.0.0.1:1/#httrack-bundle=site\nhttps://other.org/");
+    urlBox->moveCursor(QTextCursor::Start);
+    tab->findChild<QPushButton *>("loginButton")->click();
+    BrowserLoginWindow *boxLogin = nullptr;
+
+    for (BrowserLoginWindow *w : app->findChildren<BrowserLoginWindow *>()) {
+        if (w->isVisible()) {
+            boxLogin = w;
+        }
+    }
+
+    expect(boxLogin != nullptr && clickClear(boxLogin), "Log in opens a window with Clear login");
+    expect(urlBox->toPlainText() == "http://127.0.0.1:1/\nhttps://other.org/", "Clear login takes the suffix out of the box");
+    boxes.clear();
+
+    if (boxLogin != nullptr) {
+        QPointer<BrowserLoginWindow> doneWindow(boxLogin);
+
+        for (QPushButton *b : boxLogin->findChildren<QPushButton *>()) {
+            if (b->text() == app->translate(_LOGIN_DONE)) {
+                b->click();
+            }
+        }
+
+        waitFor([&doneWindow]() {
+            return doneWindow.isNull();
+        });
+    }
+
+    expect(urlBox->toPlainText() == "http://127.0.0.1:1/#httrack-bundle=127.0.0.1\nhttps://other.org/",
+           "Done after Clear login replaces the address it opened");
+
     // Clear for a project that is not open changes only that project's saved addresses.
     const QString other = work.path() + "/other";
     QDir().mkpath(other + "/hts-bundles");

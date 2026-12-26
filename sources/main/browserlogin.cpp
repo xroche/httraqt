@@ -7,6 +7,7 @@
 #include <QHBoxLayout>
 #include <QLabel>
 #include <QLineEdit>
+#include <QPointer>
 #include <QPushButton>
 #include <QTimer>
 #include <QVBoxLayout>
@@ -144,9 +145,14 @@ BrowserLoginWindow::BrowserLoginWindow(const QUrl &start, const QString &title, 
     connect(address, &QLineEdit::returnPressed, this, &BrowserLoginWindow::openAddress);
     connect(goButton, &QPushButton::clicked, this, &BrowserLoginWindow::openAddress);
     connect(clearButton, &QPushButton::clicked, this, [this]() {
+        QPointer<BrowserLoginWindow> alive(this);
         emit cleared(project);
 
-        // The owner closes the window of a running mirror's re-login.
+        if (alive.isNull()) {
+            return;
+        }
+
+        // A closed window has nothing to reload.
         if (!isVisible()) {
             if (ownsProfile) {
                 dropBrowser();
@@ -158,27 +164,12 @@ BrowserLoginWindow::BrowserLoginWindow(const QUrl &start, const QString &title, 
         }
 
         // As in WinHTTrack, the window stays open on the same page, signed out.
-        QUrl url = view->url();
-
-        if (url.isEmpty()) {
-            url = QUrl(address->text().trimmed());
-        }
-
-        // The page must go before its profile.
-        delete view;
-        view = nullptr;
-        delete page;
-        page = nullptr;
-        jar = nullptr;
-
-        if (ownsProfile) {
-            delete profile;
-        }
-
+        const QUrl url = view->url().isEmpty() ? loginTypedUrl(address->text()) : view->url();
+        const bool shared = !ownsProfile;
         // Without a profile, this window is not cancelled with the project's others.
-        profile = nullptr;
+        releaseBrowser();
 
-        if (!ownsProfile) {
+        if (shared) {
             // Cookies alone are not enough, because a site may keep its login in local storage or IndexedDB.
             forgetLoginProfile(parentWidget(), project);
         }
@@ -203,8 +194,6 @@ BrowserLoginWindow::BrowserLoginWindow(const QUrl &start, const QString &title, 
 
 void BrowserLoginWindow::buildBrowser(const QUrl &url)
 {
-    ownsProfile = false;
-
     // The app always gives both. A window without them, as in tests, gets a profile of its own.
     if (parentWidget() != nullptr && !project.isEmpty()) {
         profile = projectProfile(project, parentWidget());
@@ -249,17 +238,12 @@ void BrowserLoginWindow::buildBrowser(const QUrl &url)
 
 BrowserLoginWindow::~BrowserLoginWindow()
 {
-    // The page must go before its profile.
-    delete view;
-    delete page;
-
-    if (ownsProfile) {
-        delete profile;
-    }
+    releaseBrowser();
 }
 
-void BrowserLoginWindow::dropBrowser()
+void BrowserLoginWindow::releaseBrowser()
 {
+    // The page must go before its profile.
     delete view;
     view = nullptr;
     delete page;
@@ -270,7 +254,13 @@ void BrowserLoginWindow::dropBrowser()
     }
 
     profile = nullptr;
+    ownsProfile = false;
     jar = nullptr;
+}
+
+void BrowserLoginWindow::dropBrowser()
+{
+    releaseBrowser();
     goButton->setEnabled(false);
     clearButton->setEnabled(false);
     doneButton->setEnabled(false);
@@ -279,18 +269,13 @@ void BrowserLoginWindow::dropBrowser()
 
 void BrowserLoginWindow::openAddress()
 {
-    QString typed = address->text().trimmed();
+    const QUrl typed = loginTypedUrl(address->text());
 
     if (typed.isEmpty() || view == nullptr) {
         return;
     }
 
-    // A bare host is what most people type. As in WinHTTrack, a port number does not read as a scheme.
-    if (!typed.contains(":/")) {
-        typed.prepend("http://");
-    }
-
-    view->load(QUrl(typed));
+    view->load(typed);
 }
 
 QList<QUrl> BrowserLoginWindow::hostUrls() const
