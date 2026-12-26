@@ -154,25 +154,25 @@ optionsBrowser::optionsBrowser(QWidget* parent, Qt::WindowFlags fl)
 
     browserForm::label1054->addItems(footer);
     browserForm::label1054->setValidator(new FooterSize(this));
-    browserForm::label1054->setToolTip(this->parent->translate(_FOOTER_TIP));
-    browserForm::label1053_1->setToolTip(this->parent->translate(_UA_BROWSER_TIP));
-    browserForm::label1053_2->setToolTip(this->parent->translate(_UA_OS_TIP));
-    browserForm::label1053->setToolTip(this->parent->translate(_UA_TEXT_TIP));
+    browserForm::label1054->setToolTip(this->dialog->translate(_FOOTER_TIP));
+    browserForm::label1053_1->setToolTip(this->dialog->translate(_UA_BROWSER_TIP));
+    browserForm::label1053_2->setToolTip(this->dialog->translate(_UA_OS_TIP));
+    browserForm::label1053->setToolTip(this->dialog->translate(_UA_TEXT_TIP));
 
     browserForm::label1053_1->addItems(brws);
     connect(browserForm::label1053_1, SIGNAL(currentIndexChanged ( int )), this, SLOT( brwserChanged(int)));
     brwserChanged(0);
 
-    browserForm::checkBrowserHeaders->setToolTip(this->parent->translate(_BROWSER_HEADERS_TIP));
+    browserForm::checkBrowserHeaders->setToolTip(this->dialog->translate(_BROWSER_HEADERS_TIP));
     setOneWordField(*browserForm::editFromEmail);
-    browserForm::editOtherHeaders->setToolTip(this->parent->translate(_OTHER_HEADERS_TIP));
-    browserForm::editAcceptLanguage->setToolTip(this->parent->translate(_ACCEPT_LANGUAGE_TIP));
+    browserForm::editOtherHeaders->setToolTip(this->dialog->translate(_OTHER_HEADERS_TIP));
+    browserForm::editAcceptLanguage->setToolTip(this->dialog->translate(_ACCEPT_LANGUAGE_TIP));
     browserForm::editAcceptLanguage->setValidator(new QRegularExpressionValidator(QRegularExpression("(?!\\s*-)[^\"]*"), this));
     browserForm::editAcceptLanguage->setMaxLength(HTS_LANGISO_MAXSIZE - 1);
-    browserForm::editDefaultReferer->setToolTip(this->parent->translate(_DEFAULT_REFERER_TIP));
+    browserForm::editDefaultReferer->setToolTip(this->dialog->translate(_DEFAULT_REFERER_TIP));
     setOneWordField(*browserForm::editDefaultReferer, HTS_REFERER_MAXSIZE - 1);
-    browserForm::buttonAcceptHeaders->setText(this->parent->translate(_ACCEPT_HEADERS));
-    browserForm::buttonAcceptHeaders->setToolTip(this->parent->translate(_ACCEPT_HEADERS_TIP));
+    browserForm::buttonAcceptHeaders->setText(this->dialog->translate(_ACCEPT_HEADERS));
+    browserForm::buttonAcceptHeaders->setToolTip(this->dialog->translate(_ACCEPT_HEADERS_TIP));
     connect(browserForm::buttonAcceptHeaders, &QPushButton::clicked, this, &optionsBrowser::editAcceptHeaders);
 
     initTextPoints();
@@ -249,10 +249,10 @@ void optionsBrowser::initTextPoints()
 
 void optionsBrowser::editAcceptHeaders()
 {
-    AcceptDialog dialog(this, accept, guideUrl(parent->parent->helpDirs, helpAcceptTopic));
+    AcceptDialog acceptDialog(this, accept, guideUrl(dialog->mainWindow->helpDirs, helpAcceptTopic));
 
-    if (dialog.exec() == QDialog::Accepted) {
-        accept = dialog.values();
+    if (acceptDialog.exec() == QDialog::Accepted) {
+        accept = acceptDialog.values();
     }
 }
 
@@ -260,7 +260,7 @@ void optionsBrowser::editAcceptHeaders()
 void optionsBrowser::loadAccept()
 {
     for (const char *kind : acceptRows()) {
-        accept[acceptProfileKey(kind)] = parent->GetProfile(acceptProfileKey(kind)).toString();
+        accept[acceptProfileKey(kind)] = dialog->GetProfile(acceptProfileKey(kind)).toString();
     }
 }
 
@@ -268,6 +268,6 @@ void optionsBrowser::loadAccept()
 void optionsBrowser::saveAccept()
 {
     for (auto i = accept.constBegin(); i != accept.constEnd(); ++i) {
-        parent->SetProfile(i.key(), i.value());
+        dialog->SetProfile(i.key(), i.value());
     }
 }

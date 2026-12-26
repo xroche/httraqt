@@ -48,13 +48,13 @@ optionsRulez::optionsRulez(QWidget* parent, Qt::WindowFlags fl)
         connect(chk[i], SIGNAL(clicked()), this, SLOT(onInc()));
     }
 
-    rulezForm::scanList->setToolTip(this->parent->translate(_FILTERS_TIP));
-    rulezForm::comboBox2008->setToolTip(this->parent->translate(_FILTER_RULE_TIP));
-    rulezForm::lineEdit356->setToolTip(this->parent->translate(_FILTER_KEYWORDS_TIP));
-    rulezForm::label1094->setToolTip(this->parent->translate(_ADD_INCLUDE_TIP));
-    rulezForm::label1093->setToolTip(this->parent->translate(_ADD_EXCLUDE_TIP));
+    rulezForm::scanList->setToolTip(this->dialog->translate(_FILTERS_TIP));
+    rulezForm::comboBox2008->setToolTip(this->dialog->translate(_FILTER_RULE_TIP));
+    rulezForm::lineEdit356->setToolTip(this->dialog->translate(_FILTER_KEYWORDS_TIP));
+    rulezForm::label1094->setToolTip(this->dialog->translate(_ADD_INCLUDE_TIP));
+    rulezForm::label1093->setToolTip(this->dialog->translate(_ADD_EXCLUDE_TIP));
     for (QCheckBox *box : {rulezForm::label1021_3, rulezForm::label1022_2, rulezForm::label1023}) {
-        box->setToolTip(this->parent->translate(_SCAN_TYPE_TIP));
+        box->setToolTip(this->dialog->translate(_SCAN_TYPE_TIP));
     }
 
     initTextPoints();
@@ -140,12 +140,12 @@ void optionsRulez::onChangeLinks(bool incl)
     QStringList rules;
 
     if (le == "" && action != 10) {
-        MessageBox::exec(this, parent->translate(_ERR), parent->translate(_RULE_KEYWORDS), QMessageBox::Information);
+        MessageBox::exec(this, dialog->translate(_ERR), dialog->translate(_RULE_KEYWORDS), QMessageBox::Information);
         return;
     }
 
     if (!rulesForKeywords(action, incl, le, rules)) {
-        MessageBox::exec(this, parent->translate(_ERR), parent->translate(_RULE_KEYWORDS) + "\n\n" + ruleExample(action),
+        MessageBox::exec(this, dialog->translate(_ERR), dialog->translate(_RULE_KEYWORDS) + "\n\n" + ruleExample(action),
                          QMessageBox::Information);
         return;
     }
@@ -167,7 +167,7 @@ QString optionsRulez::ruleExample(int type) const
         return "";
     }
 
-    return parent->translate(_RULE_EXAMPLE) + " " + parent->translate(examples[type]);
+    return dialog->translate(_RULE_EXAMPLE) + " " + dialog->translate(examples[type]);
 }
 
 

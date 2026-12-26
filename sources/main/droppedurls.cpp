@@ -58,8 +58,8 @@ QStringList droppedUrls(const QMimeData *mime)
     return res;
 }
 
-UrlDropFilter::UrlDropFilter(QObject *parent, Accepts accepts, std::function<void(const QStringList &)> onDrop)
-    : QObject(parent), accepts(accepts), onDrop(std::move(onDrop))
+UrlDropFilter::UrlDropFilter(QObject *parent, Accepts test, std::function<void(const QStringList &)> drop)
+    : QObject(parent), accepts(test), onDrop(std::move(drop))
 {
 }
 

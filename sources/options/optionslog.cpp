@@ -33,26 +33,26 @@ optionsLog::optionsLog(QWidget* parent, Qt::WindowFlags fl)
 
     initTextPoints();
 
-    logForm::checkWarc->setToolTip(this->parent->translate(_WARC_TIP));
-    logForm::editWarcFile->setToolTip(this->parent->translate(_WARC_NAME_TIP));
-    logForm::checkWarcCdx->setToolTip(this->parent->translate(_WARC_CDX_TIP));
-    logForm::checkWacz->setToolTip(this->parent->translate(_WACZ_TIP));
-    logForm::checkStoreAll->setToolTip(this->parent->translate(_STORE_ALL_TIP));
-    logForm::checkNoRecatch->setToolTip(this->parent->translate(_NO_RECATCH_TIP));
-    logForm::checkLogFiles->setToolTip(this->parent->translate(_LOG_FILES_TIP));
-    logForm::comboLogType->setToolTip(this->parent->translate(_LOG_TYPE_TIP));
-    logForm::checkMakeIndex->setToolTip(this->parent->translate(_MAKE_INDEX_TIP));
-    logForm::checkMakeWordbase->setToolTip(this->parent->translate(_WORDBASE_TIP));
-    logForm::checkBuildTopIndex->setToolTip(this->parent->translate(_TOP_INDEX_TIP));
+    logForm::checkWarc->setToolTip(this->dialog->translate(_WARC_TIP));
+    logForm::editWarcFile->setToolTip(this->dialog->translate(_WARC_NAME_TIP));
+    logForm::checkWarcCdx->setToolTip(this->dialog->translate(_WARC_CDX_TIP));
+    logForm::checkWacz->setToolTip(this->dialog->translate(_WACZ_TIP));
+    logForm::checkStoreAll->setToolTip(this->dialog->translate(_STORE_ALL_TIP));
+    logForm::checkNoRecatch->setToolTip(this->dialog->translate(_NO_RECATCH_TIP));
+    logForm::checkLogFiles->setToolTip(this->dialog->translate(_LOG_FILES_TIP));
+    logForm::comboLogType->setToolTip(this->dialog->translate(_LOG_TYPE_TIP));
+    logForm::checkMakeIndex->setToolTip(this->dialog->translate(_MAKE_INDEX_TIP));
+    logForm::checkMakeWordbase->setToolTip(this->dialog->translate(_WORDBASE_TIP));
+    logForm::checkBuildTopIndex->setToolTip(this->dialog->translate(_TOP_INDEX_TIP));
     // A bare file name, since the engine drops a path or an option-like name.
     logForm::editWarcFile->setValidator(new QRegularExpressionValidator(QRegularExpression("(?!-)[^/\\\\:\"]*"), this));
     logForm::editWarcFile->setMaxLength(255);
     connect(logForm::checkWarc, &QCheckBox::toggled, this, &optionsLog::warcToggled);
     warcToggled(logForm::checkWarc->isChecked());
-    logForm::checkMailIndex->setToolTip(this->parent->translate(_MAIL_INDEX_TIP));
-    logForm::checkChanges->setToolTip(this->parent->translate(_CHANGES_TIP));
-    logForm::checkSingleFile->setToolTip(this->parent->translate(_SINGLE_FILE_TIP));
-    logForm::editSingleFileMax->setToolTip(this->parent->translate(_SINGLE_FILE_MAX_TIP));
+    logForm::checkMailIndex->setToolTip(this->dialog->translate(_MAIL_INDEX_TIP));
+    logForm::checkChanges->setToolTip(this->dialog->translate(_CHANGES_TIP));
+    logForm::checkSingleFile->setToolTip(this->dialog->translate(_SINGLE_FILE_TIP));
+    logForm::editSingleFileMax->setToolTip(this->dialog->translate(_SINGLE_FILE_MAX_TIP));
     logForm::editSingleFileMax->setValidator(new QRegularExpressionValidator(QRegularExpression("[0-9]{0,18}"), this));
     connect(logForm::checkSingleFile, &QCheckBox::toggled, this, &optionsLog::singleFileToggled);
     singleFileToggled(logForm::checkSingleFile->isChecked());

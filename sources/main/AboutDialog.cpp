@@ -33,13 +33,13 @@ AboutDialog::AboutDialog(QWidget *parent, Qt::WindowFlags fl)
 {
     setupUi(this);
 
-    this->parent = static_cast<HTTraQt*>(parent);
+    this->mainWindow = static_cast<HTTraQt*>(parent);
 
     translateDialog();
     connect(pushButton, SIGNAL(clicked()), this, SLOT(reject()));
-    label_2->setPixmap(this->parent->mainpix);
+    label_2->setPixmap(this->mainWindow->mainpix);
     label_2->setAlignment(Qt::AlignCenter);
-    this->parent->linkBanner(label_2);
+    this->mainWindow->linkBanner(label_2);
 
     fitScrollArea(wrapInScrollArea(label));
 }

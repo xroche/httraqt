@@ -43,17 +43,17 @@ void addUrlsToMirror(QObject *ctx, std::function<httrackp*()> liveOpt, const QSt
     auto left = std::make_shared<int>(tries);
     timer->setInterval(intervalMs);
     QObject::connect(timer, &QTimer::timeout, ctx, [timer, liveOpt, done, left]() {
-        httrackp *const o = liveOpt();
+        httrackp *const live = liveOpt();
         AddUrlsResult res;
 
-        if (o == NULL) {
+        if (live == NULL) {
             res = AddUrlsResult::Refused;
-        } else if (!hts_addurl(o, NULL)) {
+        } else if (!hts_addurl(live, NULL)) {
             res = AddUrlsResult::Added;
         } else if (--*left > 0) {
             return;
         } else {
-            (void) hts_resetaddurl(o);
+            (void) hts_resetaddurl(live);
             res = AddUrlsResult::TimedOut;
         }
 

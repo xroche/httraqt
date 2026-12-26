@@ -42,7 +42,7 @@ class ConfirmTab: public QWidget, public Ui::ConfirmTab, public cTranslator
         void onRadio(bool t);
 
     private:
-        HTTraQt* parent;
+        HTTraQt* mainWindow;
 };
 
 #endif

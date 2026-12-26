@@ -61,8 +61,8 @@ void tick(const QString &url, const QString &base)
                 break;
             }
 
-            app->urlOpener = [](const QUrl & url) {
-                opened << url;
+            app->urlOpener = [](const QUrl & link) {
+                opened << link;
                 return true;
             };
             QKeyEvent f1(QEvent::KeyPress, Qt::Key_F1, Qt::NoModifier);

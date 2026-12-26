@@ -57,7 +57,7 @@ class NewProjTab : public QWidget, public Ui::NewProjTab, public cTranslator
 
     private:
         QString editedName;
-        HTTraQt* parent;
+        HTTraQt* mainWindow;
         bool categoryEdited = false; // Did the user change the category since Next last ran?
         /// Shows the saved URL and category of the project Next would open for @p typed, or the "new project" label.
         void showProjectInfo(const QString &typed);

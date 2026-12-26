@@ -32,17 +32,17 @@ optionsBuild::optionsBuild(QWidget* parent, Qt::WindowFlags fl)
 
     initTextPoints();
 
-    buildForm::label1045->setToolTip(this->parent->translate(_STRUCT_TYPE_TIP));
-    buildForm::label1030->setToolTip(this->parent->translate(_DOS_NAMES_TIP));
-    buildForm::label1209->setText(this->parent->translate(_BUILD_OPTIONS));
-    buildForm::label1209->setToolTip(this->parent->translate(_USER_STRUCT_TIP));
-    buildForm::label1031->setToolTip(this->parent->translate(_ISO9660_NAMES_TIP));
-    buildForm::label1034->setToolTip(this->parent->translate(_NO_ERR_PAG_TIP));
-    buildForm::label1035->setToolTip(this->parent->translate(_NO_EXTERNAL_TIP));
-    buildForm::label1037->setToolTip(this->parent->translate(_HIDE_PASS_TIP));
-    buildForm::label1038->setToolTip(this->parent->translate(_HIDE_QUERY_TIP));
-    buildForm::label1036->setToolTip(this->parent->translate(_NOT_PURGE_TIP));
-    buildForm::checkKeepExtension->setToolTip(this->parent->translate(_KEEP_EXT_TIP));
+    buildForm::label1045->setToolTip(this->dialog->translate(_STRUCT_TYPE_TIP));
+    buildForm::label1030->setToolTip(this->dialog->translate(_DOS_NAMES_TIP));
+    buildForm::label1209->setText(this->dialog->translate(_BUILD_OPTIONS));
+    buildForm::label1209->setToolTip(this->dialog->translate(_USER_STRUCT_TIP));
+    buildForm::label1031->setToolTip(this->dialog->translate(_ISO9660_NAMES_TIP));
+    buildForm::label1034->setToolTip(this->dialog->translate(_NO_ERR_PAG_TIP));
+    buildForm::label1035->setToolTip(this->dialog->translate(_NO_EXTERNAL_TIP));
+    buildForm::label1037->setToolTip(this->dialog->translate(_HIDE_PASS_TIP));
+    buildForm::label1038->setToolTip(this->dialog->translate(_HIDE_QUERY_TIP));
+    buildForm::label1036->setToolTip(this->dialog->translate(_NOT_PURGE_TIP));
+    buildForm::checkKeepExtension->setToolTip(this->dialog->translate(_KEEP_EXT_TIP));
     buildForm::checkCleanUrls->setProperty("helpTopic", "opt-clean-urls");
     buildForm::checkKeepExtension->setProperty("helpTopic", "opt-keep-extension");
 
@@ -58,7 +58,7 @@ optionsBuild::optionsBuild(QWidget* parent, Qt::WindowFlags fl)
 void optionsBuild::watchCleanUrlsConflicts()
 {
     for (const char *name : {"checkSingleFile", "checkMailIndex"}) {
-        connect(parent->findChild<QCheckBox *>(name), &QCheckBox::toggled, this, &optionsBuild::updateCleanUrls);
+        connect(dialog->findChild<QCheckBox *>(name), &QCheckBox::toggled, this, &optionsBuild::updateCleanUrls);
     }
 
     updateCleanUrls();
@@ -77,7 +77,7 @@ void optionsBuild::updateCleanUrls()
     bool refused = !structureKeepsPath(buildForm::label1045->currentIndex());
 
     for (const QAbstractButton *box : {static_cast<QAbstractButton *>(buildForm::label1030), static_cast<QAbstractButton *>(buildForm::label1031),
-                                       parent->findChild<QAbstractButton *>("checkSingleFile"), parent->findChild<QAbstractButton *>("checkMailIndex")
+                                       dialog->findChild<QAbstractButton *>("checkSingleFile"), dialog->findChild<QAbstractButton *>("checkMailIndex")
                                       }) {
         refused = refused || (box != nullptr && box->isChecked());
     }
@@ -87,7 +87,7 @@ void optionsBuild::updateCleanUrls()
     }
 
     buildForm::checkCleanUrls->setEnabled(!refused);
-    buildForm::checkCleanUrls->setToolTip(this->parent->translate(refused ? _CLEAN_URLS_BLOCKED : _CLEAN_URLS_TIP));
+    buildForm::checkCleanUrls->setToolTip(this->dialog->translate(refused ? _CLEAN_URLS_BLOCKED : _CLEAN_URLS_TIP));
 }
 
 
@@ -138,21 +138,21 @@ void optionsBuild::initTextPoints()
 
 void optionsBuild::loadBuildString()
 {
-    buildString = parent->GetProfile("BuildString").toString();
+    buildString = dialog->GetProfile("BuildString").toString();
     shownStructure = buildForm::label1045->currentIndex();
 }
 
 
 void optionsBuild::saveBuildString()
 {
-    parent->SetProfile("BuildString", buildString);
+    dialog->SetProfile("BuildString", buildString);
 }
 
 
 void optionsBuild::confirmUserStructure(int row)
 {
     if (row == cOptions::userStructureRow && shownStructure != row
-            && MessageBox::exec(this, parent->translate(_QUEST), parent->translate(_USERDEF_CONFIRM), QMessageBox::Question) != QMessageBox::Yes) {
+            && MessageBox::exec(this, dialog->translate(_QUEST), dialog->translate(_USERDEF_CONFIRM), QMessageBox::Question) != QMessageBox::Yes) {
         buildForm::label1045->setCurrentIndex(shownStructure);
         return;
     }
@@ -163,17 +163,17 @@ void optionsBuild::confirmUserStructure(int row)
 
 void optionsBuild::callBuildStringDialog()
 {
-    BuildStringDialog dialog(this, buildString);
+    BuildStringDialog buildDialog(this, buildString);
 
-    if (dialog.exec() != QDialog::Accepted) {
+    if (buildDialog.exec() != QDialog::Accepted) {
         return;
     }
 
-    buildString = dialog.text();
+    buildString = buildDialog.text();
 
-    if (MessageBox::exec(this, parent->translate(_QUEST), parent->translate(_USERDEF_SELECT), QMessageBox::Question) == QMessageBox::Yes) {
+    if (MessageBox::exec(this, dialog->translate(_QUEST), dialog->translate(_USERDEF_SELECT), QMessageBox::Question) == QMessageBox::Yes) {
         buildForm::label1045->setCurrentIndex(cOptions::userStructureRow);
         shownStructure = cOptions::userStructureRow;
-        MessageBox::exec(this, parent->translate(_INFO), parent->translate(_USERDEF_CHECK), QMessageBox::Information);
+        MessageBox::exec(this, dialog->translate(_INFO), dialog->translate(_USERDEF_CHECK), QMessageBox::Information);
     }
 }

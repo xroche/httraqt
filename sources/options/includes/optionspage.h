@@ -18,7 +18,7 @@ class OptionsPage : public QWidget
         OptionsPage(QWidget *parent, Qt::WindowFlags fl);
 
     protected:
-        OptionsDialog *parent;
+        OptionsDialog *dialog;
         QVector<trWidgets> *opts; // the dialog's list of translated and saved widgets
 };
 

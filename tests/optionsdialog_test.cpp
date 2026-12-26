@@ -20,6 +20,7 @@
 #include <QLocale>
 #include <QMessageBox>
 #include <QMimeData>
+#include <QPlainTextEdit>
 #include <QFileInfo>
 #include <QLabel>
 #include <QSettings>
@@ -32,6 +33,7 @@
 #include <QGridLayout>
 #include <QTabBar>
 #include <QTest>
+#include <QTextCursor>
 #include <QTextEdit>
 #include <QTreeView>
 #include <QAbstractItemView>
@@ -686,6 +688,82 @@ static void proxyPasswordHidden(HTTraQt *app)
         expect(d.findChild<QLineEdit *>("editPass")->echoMode() == QLineEdit::Normal, "no login, the password field is clear");
     }
     cOptions::prOptions["Proxy"] = "";
+}
+
+static QStringList qtWarnings;
+
+static void keepWarning(QtMsgType type, const QMessageLogContext &, const QString &text)
+{
+    if (type != QtDebugMsg && type != QtInfoMsg && !text.contains("propagateSizeHints")) { // the offscreen plugin's own note
+        qtWarnings << text;
+    }
+}
+
+// Does OK refuse a Host aliases box of 1024 UTF-8 bytes or more, keeping its text, as WinHTTrack refuses 1024 characters?
+static void hostAliasCap(HTTraQt *app)
+{
+    app->initOptions();
+    const QString loaded(1100, 'z');
+    cOptions::prOptions["HostAlias"] = loaded;
+    OptionsDialog d(app);
+    QPlainTextEdit *box = d.findChild<QPlainTextEdit *>("editHostAlias");
+    expect(box->toPlainText() == loaded, "a long loaded alias box is shown as loaded", QString::number(box->toPlainText().size()));
+
+    QStringList boxes;
+    QTimer closer;
+    QObject::connect(&closer, &QTimer::timeout, [&boxes] {
+        if (QMessageBox *m = qobject_cast<QMessageBox *>(QApplication::activeModalWidget())) {
+            boxes << m->text();
+            m->button(QMessageBox::Yes)->click();
+        }
+    });
+    closer.start(20);
+    qtWarnings.clear();
+    const QtMessageHandler old = qInstallMessageHandler(keepWarning);
+    const QString e(QChar(0xe9)), smile = QString::fromUtf8("\xf0\x9f\x98\x80");
+    const struct {
+        QString text;
+        bool refused;
+    } cases[] = {{loaded, true}, {QString(1024, 'a'), true}, {QString(1023, 'a'), false}, {e.repeated(512), true}, {e.repeated(511) + "a", false},
+        {smile.repeated(256), true}, {smile.repeated(255) + "abc", false}, {"a.example.com=example.com\n" + QString(1000, 'b'), true}
+    };
+
+    for (const auto &c : cases) {
+        d.show();
+        box->setPlainText(c.text);
+        boxes.clear();
+        d.findChild<QPushButton *>("buttonOk")->click();
+        const QString what = QString("%1 bytes").arg(c.text.toUtf8().size());
+
+        if (c.refused) {
+            expect(boxes == QStringList{cTranslator::translate(_HOST_ALIAS_LONG)} && d.isVisible() && box->isVisible() && d.focusWidget() == box && box->toPlainText() == c.text,
+                   "OK refuses an alias box of " + what, boxes.join(" | "));
+        } else {
+            expect(boxes.isEmpty() && !d.isVisible() && cOptions::prOptions["HostAlias"].toString() == c.text, "OK takes an alias box of " + what, boxes.join(" | "));
+        }
+    }
+
+    // "Save as default" refuses it too, and saves nothing.
+    const auto settingsNow = [] {
+        QSettings saved = userSettings();
+        QMap<QString, QVariant> all;
+
+        for (const QString &k : saved.allKeys()) {
+            all[k] = saved.value(k);
+        }
+
+        return all;
+    };
+    const QMap<QString, QVariant> before = settingsNow();
+    d.show();
+    box->setPlainText(QString(1024, 'a'));
+    boxes.clear();
+    d.findChild<QPushButton *>("pushDefault")->click();
+    expect(boxes == QStringList{cTranslator::translate(_HOST_ALIAS_LONG)} && d.focusWidget() == box, "Save as default refuses an alias box of 1024 bytes", boxes.join(" | "));
+    expect(settingsNow() == before, "Save as default saves nothing then");
+
+    qInstallMessageHandler(old);
+    expect(qtWarnings.isEmpty(), "the alias checks print no Qt warning", qtWarnings.join(" | "));
 }
 
 // Does the Proxy page offer the system proxy, and fill nothing until it is picked?
@@ -1958,9 +2036,9 @@ int main(int argc, char *argv[])
     app->initOptions();
     {
         OptionsDialog d(app);
-        QComboBox *names = d.findChild<QComboBox *>("label1053_1");
+        QComboBox *browsers = d.findChild<QComboBox *>("label1053_1");
         QComboBox *ids = d.findChild<QComboBox *>("label1053");
-        names->setCurrentIndex(names->findText("Other"));
+        browsers->setCurrentIndex(browsers->findText("Other"));
         expect(ids->itemText(ids->count() - 1) == HTS_NOPARAM, "(none) ends the agent list", ids->itemText(ids->count() - 1));
         ids->setCurrentIndex(ids->count() - 1);
         d.getFromGUI();
@@ -2134,6 +2212,11 @@ int main(int argc, char *argv[])
         expect(tabs->currentIndex() == 1 && firstRow->currentIndex() == 1 && d.findChild<QWidget *>("rulezForm")->isVisibleTo(&d),
                "the Scan Rules page cannot be left over a rule the mirror refuses", QString::number(tabs->currentIndex()));
         expect(d.findChild<QLabel *>("labelExt")->text() == cTranslator::translate(_LIVE_RULES_BAD) + "\n\"+*.jpg\"", "leaving the page names the refused rule");
+        box->setPlainText("+*.png");
+        firstRow->setCurrentIndex(2);
+        tabs->setCurrentIndex(1);
+        expect(d.findChild<QLabel *>("labelExt")->text() == cTranslator::translate(_LIVE_RULES), "fixed rules bring the usual live tip back");
+        box->setPlainText("+*.png\n\"+*.jpg\"");
         d.show();
         tabs->setCurrentIndex(1);
         box->setFocus();
@@ -2172,6 +2255,7 @@ int main(int argc, char *argv[])
     mirrorEndsUnderWarning(app);
 
     proxyPasswordHidden(app);
+    hostAliasCap(app);
     systemProxyOffer(app);
     limitAndPortFields(app);
     proxyHostPort(app);
