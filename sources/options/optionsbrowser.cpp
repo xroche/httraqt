@@ -47,11 +47,10 @@ public:
 
 
 optionsBrowser::optionsBrowser(QWidget* parent, Qt::WindowFlags fl)
-    : QWidget(parent, fl), Ui::browserForm()
+    : OptionsPage(parent, fl), Ui::browserForm()
 {
     setupUi(this);
 
-    this->parent = static_cast<OptionsDialog*>(parent);
     // Four lines are enough, and its default height would make the page scroll on a 768 px screen.
     QPlainTextEdit *headers = browserForm::editOtherHeaders;
     headers->setMaximumHeight(4 * headers->fontMetrics().lineSpacing() + 2 * (headers->frameWidth() + qRound(headers->document()->documentMargin())));
@@ -195,13 +194,7 @@ optionsBrowser::optionsBrowser(QWidget* parent, Qt::WindowFlags fl)
     browserForm::buttonAcceptHeaders->setToolTip(this->parent->translate(_ACCEPT_HEADERS_TIP));
     connect(browserForm::buttonAcceptHeaders, &QPushButton::clicked, this, &optionsBrowser::editAcceptHeaders);
 
-    opts = &(static_cast<OptionsDialog*>(this->parent))->_tabTextInfos;
-
     initTextPoints();
-}
-
-optionsBrowser::~optionsBrowser()
-{
 }
 
 

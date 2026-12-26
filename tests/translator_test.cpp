@@ -62,6 +62,7 @@ int main(int argc, char **argv)
     expect(cTranslator::translate(_RULES_DROPPED).startsWith("HTTrack ignores")
            && cTranslator::translate(_START_ANYWAY) == "Start the mirror anyway?"
            && cTranslator::translate(_NOINDEXFILE) == "No 'index.html' file in %s!", "the newest ids keep their text");
+    expect(cTranslator::translatedList(LISTDEF_9) == QStringList({"normal", "extended", "debug"}), "a list text gives one item per line");
 
     QTemporaryDir dir;
     auto write = [&dir](const char *name, const QByteArray &body) {

@@ -26,25 +26,22 @@
 
 #include "ui_OptionsRulez.h"
 #include "./OptionsDialog.h"
+#include "optionspage.h"
 
 class OptionsDialog;
 
-class optionsRulez : public QWidget, private Ui::rulezForm
+class optionsRulez : public OptionsPage, private Ui::rulezForm
 {
         Q_OBJECT
 
     public:
         optionsRulez(QWidget* parent = 0, Qt::WindowFlags fl = Qt::WindowType::Widget);
-        ~optionsRulez();
 
     private:
         void initTextPoints();
         void detectTypeInc(const QString &st, int i);
         void onChangeLinks(bool incl);
         QString ruleExample(int type) const;
-
-    protected:
-        OptionsDialog* parent;
 
     protected slots:
         void setScanRulezToGUI();
@@ -54,8 +51,6 @@ class optionsRulez : public QWidget, private Ui::rulezForm
         void onRuleType(int type);
 
     private:
-        QVector<trWidgets>* opts;
-
         static const int PRESETS = 3;
         QString ext[PRESETS];
         QCheckBox* chk[PRESETS];

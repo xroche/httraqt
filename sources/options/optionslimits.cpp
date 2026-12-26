@@ -29,11 +29,9 @@
 #include "includes/limitfield.h"
 
 optionsLimits::optionsLimits(QWidget* parent, Qt::WindowFlags fl)
-    : QWidget(parent, fl), Ui::limitsForm()
+    : OptionsPage(parent, fl), Ui::limitsForm()
 {
     setupUi(this);
-
-    this->parent = static_cast<OptionsDialog*>(parent);
 
     QStringList maxTime;
     maxTime << "" << "180" << "360" << "720" << "1800" << "3600" << "7200"; // WinHTTrack's presets, here and below
@@ -81,8 +79,6 @@ optionsLimits::optionsLimits(QWidget* parent, Qt::WindowFlags fl)
     limitsForm::comboMaxConn->setToolTip(this->parent->translate(_MAX_CONN_SEC_TIP));
     limitsForm::comboMaxLinks->setToolTip(this->parent->translate(_MAX_LINKS_TIP));
 
-    opts = &(static_cast<OptionsDialog*>(this->parent))->_tabTextInfos;
-
     initTextPoints();
 
     limitsForm::labelMaxHtml->setText("MB");
@@ -109,11 +105,6 @@ QLineEdit *optionsLimits::unreadableField() const
     limitsForm::editPause->text().toLongLong(&ok); // the pause is saved as 64 bits
 
     return limitsForm::editPause->text().isEmpty() || ok ? nullptr : limitsForm::editPause;
-}
-
-
-optionsLimits::~optionsLimits()
-{
 }
 
 

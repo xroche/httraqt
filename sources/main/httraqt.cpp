@@ -2628,16 +2628,12 @@ void HTTraQt::modifyOptions()
 void HTTraQt::setMainOptionsToGUI()
 {
     QString str;
-    QStringList sList;
 
     readSettings(true);
     GetProfile("CurrentUrl", str);
     str.replace(" ", "\n");
 
     (static_cast<OptionsTab*>(widgets[2]))->textEdit->setPlainText(str);
-
-    str = translate((static_cast<OptionsTab*>(widgets[2]))->comb01);
-    sList = str.split("\n");
 
     GetProfile("CurrentURLList", str);
     (static_cast<OptionsTab*>(widgets[2]))->label1286->setText(str);

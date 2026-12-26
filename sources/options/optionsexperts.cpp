@@ -25,32 +25,14 @@
 
 
 optionsExperts::optionsExperts(QWidget* parent, Qt::WindowFlags fl)
-    : QWidget(parent, fl), Ui::expertsForm()
+    : OptionsPage(parent, fl), Ui::expertsForm()
 {
-    QString t;
-    QStringList sl;
-
     setupUi(this);
 
-    this->parent = static_cast<OptionsDialog*>(parent);
-
-    t = this->parent->translate(LISTDEF_4);
-    sl = t.split("\n");
-    expertsForm::label1046->addItems(sl);
-
-    t = this->parent->translate(LISTDEF_5);
-    sl = t.split("\n");
-    expertsForm::label1047->addItems(sl);
-
-    t = this->parent->translate(LISTDEF_6);
-    sl = t.split("\n");
-    expertsForm::label1048->addItems(sl);
-
-    t = this->parent->translate(LISTDEF_11);
-    sl = t.split("\n");
-    expertsForm::label1049->addItems(sl);
-
-    opts = &(static_cast<OptionsDialog*>(this->parent))->_tabTextInfos;
+    expertsForm::label1046->addItems(cTranslator::translatedList(LISTDEF_4));
+    expertsForm::label1047->addItems(cTranslator::translatedList(LISTDEF_5));
+    expertsForm::label1048->addItems(cTranslator::translatedList(LISTDEF_6));
+    expertsForm::label1049->addItems(cTranslator::translatedList(LISTDEF_11));
 
     initTextPoints();
 
@@ -61,11 +43,6 @@ optionsExperts::optionsExperts(QWidget* parent, Qt::WindowFlags fl)
     expertsForm::label1021_2->setToolTip(this->parent->translate(_DEBUG_MODE_TIP));
     expertsForm::editStripQuery->setToolTip(this->parent->translate(_STRIP_QUERY_TIP));
     setOneWordField(*expertsForm::editStripQuery, HTS_CDLMAXSIZE - 1);
-}
-
-
-optionsExperts::~optionsExperts()
-{
 }
 
 

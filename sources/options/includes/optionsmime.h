@@ -26,16 +26,16 @@
 
 #include "ui_OptionsMime.h"
 #include "./OptionsDialog.h"
+#include "optionspage.h"
 
 class OptionsDialog;
 
-class optionsMime : public QWidget, private Ui::mimeForm
+class optionsMime : public OptionsPage, private Ui::mimeForm
 {
         Q_OBJECT
 
     public:
         optionsMime(QWidget* parent = 0, Qt::WindowFlags fl = Qt::WindowType::Widget);
-        ~optionsMime();
     private:
         void initTextPoints();
 
@@ -43,12 +43,8 @@ class optionsMime : public QWidget, private Ui::mimeForm
         void selectOnCombo(QComboBox &cb, QStringList &sl, QString vari);
 
     protected:
-        OptionsDialog* parent;
         QVector<QComboBox*> ident;
         QVector<QComboBox*> mime;
-
-    private:
-        QVector<trWidgets>* opts;
 };
 
 #endif
