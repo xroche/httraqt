@@ -37,7 +37,7 @@ optionsFlow::optionsFlow(QWidget* parent, Qt::WindowFlags fl)
     QStringList connections;
     connections << "";
 
-    for (int i = 1; i < 15; i++) {
+    for (int i = 1; i <= 8; i++) { // WinHTTrack's presets, here and below
         connections << QString::number(i);
     }
 
@@ -46,7 +46,7 @@ optionsFlow::optionsFlow(QWidget* parent, Qt::WindowFlags fl)
     flowForm::labelConn->setValidator(new QRegularExpressionValidator(QRegularExpression("([1-9][0-9]{0,2})?"), this));
 
     QStringList timeout;
-    timeout << "" << "30" << "60" << "120" << "180" << "300" << "600" << "1200";
+    timeout << "" << "1" << "3" << "6" << "30" << "60" << "300" << "600" << "1200";
     flowForm::labelTimeout->insertItems(0, timeout);
 
     flowForm::labelTimeout->setDuplicatesEnabled(true);
@@ -55,7 +55,7 @@ optionsFlow::optionsFlow(QWidget* parent, Qt::WindowFlags fl)
     connect (flowForm::labelTimeout->lineEdit(), SIGNAL(editingFinished()), this, SLOT(editingFinished()));
 
     QStringList retries;
-    retries << "" << "0" << "1" << "2" << "3" << "6";
+    retries << "" << "0" << "1" << "2" << "3";
     flowForm::labelRetries->insertItems(0, retries);
     flowForm::labelRetries->setDuplicatesEnabled(true);
     flowForm::labelRetries->setInsertPolicy(QComboBox::NoInsert);
