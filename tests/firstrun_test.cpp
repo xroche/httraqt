@@ -32,6 +32,7 @@ QElapsedTimer clock;
 bool answered = false;
 QString systemLang;
 QString cancelBefore;
+QString fileMenuBefore;
 int failures = 0;
 
 void fail(const QString &what)
@@ -77,6 +78,7 @@ void tick()
 
         if (mode == "pick") {
             cancelBefore = cTranslator::translate(_CANCEL);
+            fileMenuBefore = mainWidget->menuFile->title();
             box->setCurrentIndex(box->findData("Francais"));
             buttons->button(QDialogButtonBox::Ok)->click();
         } else {
@@ -95,6 +97,10 @@ void tick()
 
         if (mode == "pick" && cTranslator::translate(_CANCEL) == cancelBefore) {
             fail("French is not applied");
+        }
+
+        if (mode == "pick" && mainWidget->menuFile->title() == fileMenuBefore) {
+            fail("the menus are not retranslated");
         }
 
         if (userSettings().value("LANGUAGE").toString() != want) {
