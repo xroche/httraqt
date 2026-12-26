@@ -973,6 +973,10 @@ static void testPastInt(cOptions &o)
     expect(save(o).contains("\nMaxWait=4000000000\n"), "MaxWait=4000000000 saves", save(o));
     expect(engineArgs(o, 0).contains("-G4000000000"), "MaxWait=4000000000 is sent", engineArgs(o, 0).join('|'));
     expect(o.liveOptionArgs().contains("-G4000000000"), "MaxWait=4000000000 is sent to a running mirror", o.liveOptionArgs().join(' '));
+    load(o, "BuildTopIndex=1\nMaxWait=0\n"); // HTTraQt 1.4 saved an unset pause as 0
+    expect(cOptions::prOptions["MaxWait"].typeId() == QMetaType::LongLong && cOptions::prOptions["MaxWait"].toLongLong() == -1,
+           "a 1.4 unset pause stays 64 bits", cOptions::prOptions["MaxWait"].typeName());
+    expect(save(o).contains("\nMaxWait=\n"), "an unset pause saves empty", save(o));
 }
 
 

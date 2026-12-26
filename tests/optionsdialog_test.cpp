@@ -1025,6 +1025,21 @@ static void saveDefaultKeepsProject(HTTraQt *app)
 }
 
 
+// Does the dialog show and clear a pause past 2^31 bytes as 64 bits?
+static void pausePastInt(HTTraQt *app)
+{
+    app->initOptions();
+    cOptions::prOptions["MaxWait"] = qlonglong(4000000000LL);
+    OptionsDialog d(app);
+    QLineEdit *pause = d.findChild<QLineEdit *>("editPause");
+    expect(pause->text() == "4000000000", "a saved pause of 4000000000 shows whole", pause->text());
+    pause->clear();
+    d.getFromGUI();
+    expect(cOptions::prOptions["MaxWait"].typeId() == QMetaType::LongLong && cOptions::prOptions["MaxWait"].toLongLong() == -1,
+           "a cleared pause is unset", cOptions::prOptions["MaxWait"].toString());
+}
+
+
 // Does text that is no number leave a number box unset, while a list box still saves its choice?
 static void unparsedNumber(HTTraQt *app)
 {
@@ -1650,6 +1665,7 @@ int main(int argc, char *argv[])
     livePages(app);
     helpTopicPerTab();
     buildPageRows(app);
+    pausePastInt(app);
     saveDefaultKeepsProject(app);
     warcRowsFirst(app);
     tabRows(app);
