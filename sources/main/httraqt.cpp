@@ -2149,9 +2149,8 @@ void HTTraQt::activatePage(int pageNum)
                 return;
             }
 
-            if (userStructureDropped()
-                    && MessageBox::exec(this, translate(_QUEST), translate(_USERDEF_DROPPED) + "\n\n" + translate(_START_ANYWAY), QMessageBox::Question) != QMessageBox::Yes) {
-                return;
+            if (userStructureDropped()) { // as WinHTTrack, warn, then mirror with the default naming
+                MessageBox::exec(this, translate(_WARNING), translate(_USERDEF_DROPPED), QMessageBox::Warning);
             }
 
             if (!startEngineNetwork()) {

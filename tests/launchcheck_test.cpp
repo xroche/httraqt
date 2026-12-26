@@ -65,6 +65,8 @@ LoginBundle held;    // the login the start writes as a bundle
 QString plainRules;  // the Scan Rules box of the plain start, if set
 QStringList ruled;   // words of plainRules the engine must get
 QString question;    // the plain start must ask it, answered No then Yes
+QString warning;     // the plain start must show it once, answered OK, then go on
+int warned = 0;
 QString forbidden;   // a word the plain start must not pass to the engine
 int asked = 0;
 
@@ -414,6 +416,14 @@ void tick(const QString &base, const QString &project)
         if (QWidget *q = messageBox()) {
             QMessageBox *box = qobject_cast<QMessageBox *>(q);
 
+            // A warning has one button and no No, so it cannot stop the start.
+            if (!warning.isEmpty() && warned == 0 && box != nullptr && box->text() == warning && box->icon() == QMessageBox::Warning && box->buttons().size() == 1
+                    && box->button(QMessageBox::No) == nullptr) {
+                warned = 1;
+                box->buttons().first()->click();
+                break;
+            }
+
             if (question.isEmpty() || asked == 2 || box == nullptr || box->text() != question) {
                 fail("the start showed a message: " + shownText(q));
             }
@@ -435,6 +445,10 @@ void tick(const QString &base, const QString &project)
         if (app->currentTab == Final) {
             if (!question.isEmpty() && asked != 2) {
                 fail("the start did not ask: " + question);
+            }
+
+            if (!warning.isEmpty() && warned != 1) {
+                fail("the start did not warn: " + warning);
             }
 
             const QStringList words = loggedWords(project + "/hts-cache/doit.log");
@@ -546,7 +560,7 @@ int main(int argc, char **argv)
     } else if (mode == "userdef") {
         plain = url;
         userdefMode = true;
-        question = cTranslator::translate(_USERDEF_DROPPED) + "\n\n" + cTranslator::translate(_START_ANYWAY);
+        warning = cTranslator::translate(_USERDEF_DROPPED); // WinHTTrack warns, then mirrors
         forbidden = "-N";
     } else if (mode == "roothts") { // a page saved at the root under the bundle's name must not replace it
         plain = url;
