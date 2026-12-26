@@ -43,7 +43,7 @@ class InsertUrlDialog: public QDialog, public Ui::InsertUrlDialog, public cTrans
         QString m_urladr;
 
     private:
-        HTTraQt* parent;
+        HTTraQt* mainWindow;
 };
 
 #endif

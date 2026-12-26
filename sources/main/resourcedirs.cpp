@@ -96,6 +96,17 @@ QString optionsHelpTopic(int tab)
     return tab >= 0 && tab < static_cast<int>(sizeof(topics) / sizeof(topics[0])) ? topics[tab] : "";
 }
 
+QStringList optionHelpTopics()
+{
+    return QStringList()
+           << "opt-clean-urls"
+           << "opt-keep-extension"
+           << "opt-warc-max-size"
+           << "opt-manifest"
+           << "opt-events"
+           << "opt-type-check";
+}
+
 QStringList helpTargets()
 {
     QStringList targets = QStringList() << helpContentsPage << helpGuidePage << helpLoginPage
@@ -107,6 +118,10 @@ QStringList helpTargets()
 
     for (int i = 0; !optionsHelpTopic(i).isEmpty(); ++i) {
         targets << QString(helpGuidePage) + "/" + optionsHelpTopic(i);
+    }
+
+    for (const QString &topic : optionHelpTopics()) {
+        targets << QString(helpGuidePage) + "/" + topic;
     }
 
     return targets;

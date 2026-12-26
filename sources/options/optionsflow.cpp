@@ -61,17 +61,17 @@ optionsFlow::optionsFlow(QWidget* parent, Qt::WindowFlags fl)
 
     flowForm::comboIPVersion->addItems(cTranslator::translatedList(_IP_VERSION_LIST));
     flowForm::comboMptcp->addItems(cTranslator::translatedList(_MPTCP_LIST));
-    flowForm::comboMptcp->setToolTip(this->parent->translate(_MPTCP_TIP));
-    flowForm::labelConn->setToolTip(this->parent->translate(_CONNECTIONS_TIP));
-    flowForm::labelTimeout->setToolTip(this->parent->translate(_TIMEOUT_TIP));
-    flowForm::labelRetries->setToolTip(this->parent->translate(_RETRIES_TIP));
-    flowForm::label1055->setToolTip(this->parent->translate(_MIN_RATE_TIP));
-    flowForm::label1033->setToolTip(this->parent->translate(_KEEP_ALIVE_TIP));
-    flowForm::checkCheckCert->setToolTip(this->parent->translate(_CHECK_CERT_TIP));
+    flowForm::comboMptcp->setToolTip(this->dialog->translate(_MPTCP_TIP));
+    flowForm::labelConn->setToolTip(this->dialog->translate(_CONNECTIONS_TIP));
+    flowForm::labelTimeout->setToolTip(this->dialog->translate(_TIMEOUT_TIP));
+    flowForm::labelRetries->setToolTip(this->dialog->translate(_RETRIES_TIP));
+    flowForm::label1055->setToolTip(this->dialog->translate(_MIN_RATE_TIP));
+    flowForm::label1033->setToolTip(this->dialog->translate(_KEEP_ALIVE_TIP));
+    flowForm::checkCheckCert->setToolTip(this->dialog->translate(_CHECK_CERT_TIP));
     setOneWordField(*flowForm::editBind);
-    flowForm::editPauseFiles->setToolTip(this->parent->translate(_PAUSE_FILES_TIP));
+    flowForm::editPauseFiles->setToolTip(this->dialog->translate(_PAUSE_FILES_TIP));
     flowForm::editPauseFiles->setValidator(new QRegularExpressionValidator(QRegularExpression("([0-9]{1,5}(\\.[0-9]{0,3})?(:[0-9]{1,5}(\\.[0-9]{0,3})?)?)?"), this));
-    flowForm::editMaxRetryAfter->setToolTip(this->parent->translate(_MAX_RETRY_AFTER_TIP));
+    flowForm::editMaxRetryAfter->setToolTip(this->dialog->translate(_MAX_RETRY_AFTER_TIP));
     flowForm::label1055->setValidator(new QRegularExpressionValidator(QRegularExpression("[0-9]*"), flowForm::label1055)); // digits only, as WinHTTrack
     flowForm::editMaxRetryAfter->setValidator(new QRegularExpressionValidator(QRegularExpression("[0-9]{0,4}"), this));
     setFlowCues(*this, *engineDefaults());

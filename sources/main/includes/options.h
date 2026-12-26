@@ -91,6 +91,8 @@ class cOptions
         QStringList engineArguments(int num);
         /// Is the user-defined structure picked, but refused by hts_winprofile_argv()?
         bool userStructureDropped();
+        /// Returns the scan-rule words and HostAlias rules the engine drops from profileText().
+        QStringList droppedProfileWords();
         /// The Build combo's last row, which the engine reads as the user-defined structure.
         static constexpr int userStructureRow = 14;
         /// Returns the Accept-Language sent when the profile has none: the UI language, then English, then "*".

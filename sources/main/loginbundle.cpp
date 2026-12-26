@@ -501,6 +501,10 @@ static QString cookieKeyDomain(QString d)
 /// and name, joined by tabs. Returns "" for another line.
 static QString cookieLineKey(QByteArray line)
 {
+    if (line.endsWith('\r')) {
+        line.chop(1);
+    }
+
     // As curl writes it, an HttpOnly cookie is a line that looks like a comment.
     if (line.startsWith("#HttpOnly_")) {
         line.remove(0, 10);
@@ -569,6 +573,32 @@ bool dropLoginCookies(const QString &file, const QStringList &keys)
            && out.write(text) == text.size() && out.commit();
 }
 
+QStringList forgetLoginFiles(const QString &projectDir, QStringList keys)
+{
+    QDir dir(projectDir);
+
+    for (const QString &f : loginBundleFiles(projectDir)) {
+        QFile bundle(dir.filePath(f));
+        const QByteArray text = bundle.open(QIODevice::ReadOnly) ? bundle.readAll() : QByteArray();
+        bundle.close();
+        dir.remove(f);
+        keys << loginCookieKeys(QString::fromUtf8(text));
+    }
+
+    QStringList failed;
+
+    // The engine saves the bundle cookies into cookies.txt, so the next mirror would still be signed in.
+    for (const QString &jar : {
+                QString("cookies.txt"), QString("hts-cache/cookies.txt")
+            }) {
+        if (!dropLoginCookies(QDir(projectDir).filePath(jar), keys)) {
+            failed << QDir(projectDir).filePath(jar);
+        }
+    }
+
+    return failed;
+}
+
 QString loginDropBundleSuffixes(const QString &urls, const QSet<QString> &names)
 {
     // The engine's parser, hts_bundle_names_in_use_checked(), matches the suffix in any case.
@@ -589,55 +619,4 @@ QString loginDropBundleSuffixes(const QString &urls, const QSet<QString> &names)
     }
 
     return out;
-}
-
-/// Reads FILE into LINES without the suffix of NAMES. Returns whether a line changed.
-static bool listWithoutSuffixes(const QString &file, const QSet<QString> &names, QList<QByteArray> &lines)
-{
-    QFile in(file);
-
-    if (names.isEmpty() || !in.open(QIODevice::ReadOnly)) {
-        return false;
-    }
-
-    lines = in.readAll().split('\n');
-    bool changed = false;
-
-    for (QByteArray &line : lines) {
-        // Latin-1 keeps every byte, and a bundle name is ASCII.
-        const QString was = QString::fromLatin1(line);
-        const QString now = loginDropBundleSuffixes(was, names);
-
-        if (now != was) {
-            line = now.toLatin1();
-            changed = true;
-        }
-    }
-
-    return changed;
-}
-
-
-bool listHasBundleSuffixes(const QString &file, const QSet<QString> &names)
-{
-    QList<QByteArray> lines;
-    return listWithoutSuffixes(file, names, lines);
-}
-
-
-bool dropListBundleSuffixes(const QString &file, const QSet<QString> &names)
-{
-    QList<QByteArray> lines;
-
-    if (!listWithoutSuffixes(file, names, lines)) {
-        return !QFile::exists(file) || QFileInfo(file).isReadable();
-    }
-
-    if (isLinkFile(file)) {
-        return false;
-    }
-
-    const QByteArray text = lines.join('\n');
-    QSaveFile out(file);
-    return out.open(QIODevice::WriteOnly) && out.write(text) == text.size() && out.commit();
 }

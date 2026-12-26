@@ -36,8 +36,11 @@ class optionsLog : public OptionsPage, private Ui::logForm
 
     public:
         optionsLog(QWidget* parent = 0, Qt::WindowFlags fl = Qt::WindowType::Widget);
+        /// Stops clearing the manifest box while setToGUI() flips boxes, then checks it again when @p on is false.
+        void holdManifest(bool on);
     private:
         void initTextPoints();
+        bool loading = false;
 
     private slots:
         void warcToggled(bool on);

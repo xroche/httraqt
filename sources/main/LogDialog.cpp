@@ -35,8 +35,8 @@ QStringList filterLog(const QString &text, int hide)
     return kept;
 }
 
-LogDialog::LogDialog(const QString &dir, bool errors, QWidget *parent)
-    : QDialog(parent), dir(dir), errors(errors)
+LogDialog::LogDialog(const QString &logDir, bool errorsOnly, QWidget *parent)
+    : QDialog(parent), dir(logDir), errors(errorsOnly)
 {
     filter = new QComboBox(this);
     filter->addItems(cTranslator::translatedList(_LOG_FILTER_LIST));
@@ -140,9 +140,9 @@ void LogDialog::readMore()
     }
 }
 
-void LogDialog::showLog(bool errors)
+void LogDialog::showLog(bool errorsOnly)
 {
-    this->errors = errors;
+    errors = errorsOnly;
     reload();
 }
 
