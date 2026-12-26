@@ -234,14 +234,13 @@ void OptionsTab::translateTab()
 
 void OptionsTab::onAddURL()
 {
-    InsertUrlDialog* dUrl = new InsertUrlDialog(parent);
+    InsertUrlDialog dUrl(parent);
 
-    //     dUrl->setFont(parent->systemFont);
-    if (dUrl->exec() == QDialog::Rejected || dUrl->m_urladr.trimmed().isEmpty()) {
+    if (dUrl.exec() == QDialog::Rejected || dUrl.m_urladr.trimmed().isEmpty()) {
         return;
     }
 
-    QString urlString = getAndTestUrlString(urlWithLogin(dUrl->m_urllogin, dUrl->m_urlpass, dUrl->m_urladr));
+    QString urlString = getAndTestUrlString(urlWithLogin(dUrl.m_urllogin, dUrl.m_urlpass, dUrl.m_urladr));
 
     if (urlString.length() > 0) {
         urlString += "\n";
@@ -253,8 +252,6 @@ void OptionsTab::onAddURL()
     } else {
         MessageBox::exec(this, translate(_ERR), translate(_WRONGURLS), QMessageBox::Warning);
     }
-
-    delete dUrl;
 }
 
 
@@ -345,11 +342,8 @@ void OptionsTab::onURLList()
 
 void OptionsTab::onSetOptions()
 {
-    OptionsDialog *oDia = new OptionsDialog(parent);
-    //     oDia->setFont(parent->systemFont);
-    oDia->exec();
-
-    delete oDia;
+    OptionsDialog oDia(parent);
+    oDia.exec();
 }
 
 

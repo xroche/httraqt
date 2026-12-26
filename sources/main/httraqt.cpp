@@ -99,30 +99,23 @@ static const QSettings::Format WIniFormat = QSettings:: registerFormat ("ini", r
 using namespace std;
 
 
-int MessageBox::exec(void* p, const QString &title, const QString &text, int ticon)
+int MessageBox::exec(QWidget *parent, const QString &title, const QString &text, QMessageBox::Icon icon)
 {
-    int ret;
-    QMessageBox* msgBox = NULL;
+    QMessageBox msgBox(parent);
+    msgBox.setIcon(icon);
+    msgBox.setWindowTitle(title);
+    msgBox.setText(text);
 
-    msgBox = new QMessageBox((QWidget*)p);
-    msgBox->setIcon((QMessageBox::Icon)ticon);
-    msgBox->setWindowTitle(title);
-    msgBox->setText(text);
-
-    if (ticon == QMessageBox::Question) {
-        msgBox->setStandardButtons(QMessageBox::Yes | QMessageBox::No);
-        msgBox->button(QMessageBox::Yes)->setText(translate(_YES));
-        msgBox->button(QMessageBox::No)->setText(translate(_NO));
+    if (icon == QMessageBox::Question) {
+        msgBox.setStandardButtons(QMessageBox::Yes | QMessageBox::No);
+        msgBox.button(QMessageBox::Yes)->setText(translate(_YES));
+        msgBox.button(QMessageBox::No)->setText(translate(_NO));
     } else {
-        msgBox->setStandardButtons(QMessageBox::Yes);
-        msgBox->button(QMessageBox::Yes)->setText(translate(_OK));
+        msgBox.setStandardButtons(QMessageBox::Yes);
+        msgBox.button(QMessageBox::Yes)->setText(translate(_OK));
     }
 
-    ret = msgBox->exec();
-
-    delete msgBox;
-
-    return ret;
+    return msgBox.exec();
 }
 
 
@@ -2465,11 +2458,8 @@ bool HTTraQt::eventFilter(QObject *watched, QEvent *event)
 
 void HTTraQt::about()
 {
-    AboutDialog *ad;
-    ad = new AboutDialog(this);
-
-    ad->exec();
-    delete ad;
+    AboutDialog ad(this);
+    ad.exec();
 }
 
 

@@ -142,7 +142,8 @@ typedef struct {
 class MessageBox: public cTranslator
 {
     public:
-        static int exec(void* p, const QString &title, const QString &text, int ticon);
+        /// Shows a modal box with Yes and No for a Question, or OK otherwise, and returns the button clicked.
+        static int exec(QWidget *parent, const QString &title, const QString &text, QMessageBox::Icon icon);
         /// Shows the error @p text with @p words in place of its %1, in a plain-text box that scrolls, and waits for OK.
         static void execWords(QWidget *parent, const QString &title, const QString &text, const QString &words);
 };
