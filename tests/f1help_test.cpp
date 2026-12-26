@@ -1,16 +1,23 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Xavier Roche
 
-// F1 opens the help page of the current wizard step, and does nothing in another window.
+// F1 opens the help page of the current wizard step, or of the dialog that has one, and does nothing elsewhere.
 
 #include <cstdio>
 #include <QApplication>
-#include <QDesktopServices>
 #include <QDialog>
+#include <QDir>
+#include <QFile>
 #include <QKeyEvent>
+#include <QMessageBox>
 #include <QStandardPaths>
-#include <QTextBrowser>
+#include <QTemporaryDir>
+#include <QTimer>
+#include <functional>
 #include "httraqt.h"
+#include "AboutDialog.h"
+#include "InsertUrlDialog.h"
+#include "LogDialog.h"
 
 namespace
 {
@@ -20,33 +27,51 @@ void expect(bool ok, const char *what)
 {
     if (!ok) {
         std::printf("FAIL: %s\n", what);
+        std::fflush(stdout);
         failures++;
     }
 }
 
-// This function presses F1 in @p target and returns the URL handed to the browser.
+static QList<QUrl> opened; // every URL help asked the browser to open
+static bool browserFails = false;
+
+static bool recordOpen(const QUrl &url)
+{
+    opened << url;
+    return !browserFails;
+}
+
+// This function presses F1 in @p target and returns the URL help opened, or an empty URL if it opened none.
 QUrl pressF1(QWidget *target)
 {
-    QTextBrowser browser; // stands in for the browser, fresh each time because setSource(QUrl()) clears nothing
-
-    for (const char *scheme : {"file", "https"}) {
-        QDesktopServices::setUrlHandler(scheme, &browser, "setSource");
-    }
-
+    opened.clear();
     QKeyEvent press(QEvent::KeyPress, Qt::Key_F1, Qt::NoModifier);
     QApplication::sendEvent(target->focusWidget() ? target->focusWidget() : target, &press);
-
-    for (const char *scheme : {"file", "https"}) {
-        QDesktopServices::unsetUrlHandler(scheme);
-    }
-
-    return browser.source();
+    expect(opened.size() <= 1, "one F1 opens help once");
+    return opened.value(0);
 }
 
 QUrl pressF1(HTTraQt &app, int page)
 {
     app.currentTab = page;
     return pressF1(&app);
+}
+
+// This function presses F1 in the modal dialog that @p open shows, then closes it, and returns the URL opened.
+template <class Dialog> QUrl pressF1InModal(const std::function<void()> &open)
+{
+    QUrl url;
+    QTimer::singleShot(0, [&url]() {
+        if (Dialog *d = qobject_cast<Dialog *>(QApplication::activeModalWidget())) {
+            d->activateWindow();
+            QApplication::processEvents();
+            url = pressF1(d);
+            expect(d->isVisible(), "F1 leaves the dialog open");
+            d->reject();
+        }
+    });
+    open();
+    return url;
 }
 }
 
@@ -55,6 +80,7 @@ int main(int argc, char **argv)
     QStandardPaths::setTestModeEnabled(true); // a run outside ctest must not touch the real settings
     QApplication qapp(argc, argv);
     HTTraQt app(0, Qt::Window);
+    app.urlOpener = recordOpen;
     app.show();
     app.activateWindow();
     QApplication::processEvents();
@@ -83,6 +109,52 @@ int main(int argc, char **argv)
     QApplication::processEvents();
     expect(QApplication::activeWindow() == &modal, "the modal dialog is active");
     expect(pressF1(&modal).isEmpty(), "F1 does nothing while a modal dialog is open");
+    modal.hide();
+
+    // WinHTTrack's About, Add URL and log windows open the help contents.
+    const QUrl about = pressF1InModal<AboutDialog>([&app]() {
+        QMetaObject::invokeMethod(&app, "about");
+    });
+    expect(about.fileName() == "index.html" && about.fragment().isEmpty(), "F1 in About");
+    const QUrl addUrl = pressF1InModal<InsertUrlDialog>([&app]() {
+        QMetaObject::invokeMethod(app.widgets[2], "onAddURL");
+    });
+    expect(addUrl.fileName() == "index.html" && addUrl.fragment().isEmpty(), "F1 in Add URL");
+
+    QTemporaryDir work;
+    app.currentWorkDir = work.path();
+    app.currentProject = "site";
+    QDir().mkpath(app.currentProjectDir());
+    QFile logFile(app.currentProjectDir() + "/hts-log.txt");
+    expect(logFile.open(QIODevice::WriteOnly), "write the log");
+    logFile.close();
+    QMetaObject::invokeMethod(&app, "viewLog");
+    LogDialog *logWindow = app.findChild<LogDialog *>();
+    expect(logWindow != nullptr, "the log window opens");
+
+    if (logWindow) {
+        logWindow->activateWindow();
+        QApplication::processEvents();
+        const QUrl logHelp = pressF1(logWindow);
+        expect(logHelp.fileName() == "index.html" && logHelp.fragment().isEmpty(), "F1 in the log window");
+        expect(logWindow->isVisible(), "F1 leaves the log window open");
+
+        browserFails = true;
+        QWidget *boxParent = nullptr;
+        QTimer closer;
+        QObject::connect(&closer, &QTimer::timeout, [&boxParent]() {
+            if (QMessageBox *box = qobject_cast<QMessageBox *>(QApplication::activeModalWidget())) {
+                boxParent = box->parentWidget();
+                box->reject();
+            }
+        });
+        closer.start(0);
+        pressF1(logWindow);
+        closer.stop();
+        browserFails = false;
+        expect(boxParent == logWindow, "help that does not open says so over the log window");
+        logWindow->close();
+    }
 
     std::printf("f1help: %s\n", failures ? "FAIL" : "all checks passed");
     std::fflush(nullptr);
