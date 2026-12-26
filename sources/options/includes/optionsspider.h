@@ -36,7 +36,7 @@ class optionsSpider : public OptionsPage, private Ui::spiderForm
 
     public:
         optionsSpider(QWidget* parent = 0, Qt::WindowFlags fl = Qt::WindowType::Widget);
-        // Gives the Host aliases box if it holds more UTF-8 bytes than the engine takes in one rule, or nullptr.
+        // Gives the Host aliases box if its whole text takes 1024 UTF-8 bytes or more, or nullptr, as WinHTTrack caps it at 1023.
         QPlainTextEdit *aliasesTooLong() const;
     private:
         void initTextPoints();
