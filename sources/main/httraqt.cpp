@@ -224,21 +224,6 @@ static void warnNotSaved(HTTraQt *app, const QStringList &files)
 }
 
 
-bool HTTraQt::confirmListSuffixDrop(const QString &file)
-{
-    const QString shown = QDir::toNativeSeparators(file);
-
-    // Another project may share the file.
-    if (MessageBox::exec(this, translate(_QUEST), translate(_LOGIN_LIST_ASK).arg(shown), QMessageBox::Question)
-            == QMessageBox::Yes) {
-        return true;
-    }
-
-    MessageBox::exec(this, translate(_WARNING), translate(_LOGIN_LIST_KEPT).arg(shown), QMessageBox::Warning);
-    return false;
-}
-
-
 /// Removes the suffix of bundles NAMES from the addresses saved in the profile FILE. Returns false when it cannot save them.
 static bool dropSavedSuffixes(const QString &file, const QSet<QString> &names)
 {
@@ -263,7 +248,7 @@ static bool dropSavedSuffixes(const QString &file, const QSet<QString> &names)
 }
 
 
-void HTTraQt::dropBundleSuffixes(const QString &projectDir, const QSet<QString> &files, bool withList)
+void HTTraQt::dropBundleSuffixes(const QString &projectDir, const QSet<QString> &files)
 {
     QSet<QString> names;
 
@@ -275,7 +260,6 @@ void HTTraQt::dropBundleSuffixes(const QString &projectDir, const QSet<QString> 
     }
 
     const QString file = projectProfile(projectDir);
-    QString list;
 
     if (loginsHeldFor(currentProjectDir(), projectDir)) {
         OptionsTab *options = static_cast<OptionsTab*>(widgets[2]);
@@ -283,26 +267,16 @@ void HTTraQt::dropBundleSuffixes(const QString &projectDir, const QSet<QString> 
         QString url;
         GetProfile("CurrentUrl", url);
         SetProfile("CurrentUrl", loginDropBundleSuffixes(url, names));
-        // The next mirror takes the list file from the options page, which saves it only on Next.
-        list = options->urlListFile();
-    } else if (!file.isEmpty()) {
-        list = profileValue(projectDir, "CurrentURLList").trimmed();
     }
 
     // Only the addresses change, because the open project may hold unsaved options.
     if (!file.isEmpty() && !dropSavedSuffixes(file, names)) {
         warnNotSaved(this, QStringList(file));
     }
-
-    // The engine also reads the list file, and asking last leaves the profile saved if the app dies during the question.
-    if (withList && !list.isEmpty() && listHasBundleSuffixes(list, names) && confirmListSuffixDrop(list)
-            && !dropListBundleSuffixes(list, names)) {
-        warnNotSaved(this, QStringList(list));
-    }
 }
 
 
-void HTTraQt::dropProjectLogins(const QString &projectDir, bool withList, bool keepWalls)
+void HTTraQt::dropProjectLogins(const QString &projectDir)
 {
     QStringList keys;
     QSet<QString> held;
@@ -336,28 +310,14 @@ void HTTraQt::dropProjectLogins(const QString &projectDir, bool withList, bool k
     keys << loginCookieKeys(loginCookiesText(loginProfileCookies(this, projectDir)));
 #endif
     keys.removeDuplicates();
-
-    // The running mirror reads its bundles and its cookies, so they go when it ends.
-    if (global_opt != NULL && loginsHeldFor(currentProjectDir(), projectDir)) {
-        loginFilesToDrop = projectDir;
-        cookiesToDrop << keys;
-        bundlesToDrop.unite(cleared);
-
-        // As in WinHTTrack, Clear in the re-login window keeps it open and the crawl paused.
-        if (!keepWalls) {
-            abortRelogin();
-        }
-    } else {
-        warnNotSaved(this, forgetLoginFiles(projectDir, keys, nullptr));
-        dropBundleSuffixes(projectDir, cleared + held, withList);
-    }
+    warnNotSaved(this, forgetLoginFiles(projectDir, keys));
+    dropBundleSuffixes(projectDir, cleared + held);
 }
 
 
 void HTTraQt::forgetProjectLogin(const QString &projectDir)
 {
-    // The project goes away, and another project sharing its list file still has its own bundle.
-    dropProjectLogins(projectDir, false);
+    dropProjectLogins(projectDir);
 #ifdef HTTRAQT_LOGIN_BROWSER_BUILT
     forgetLoginProfile(this, projectDir);
 #endif
@@ -372,10 +332,6 @@ BrowserLoginWindow *HTTraQt::newLoginWindow(const QUrl &start)
             helpUrl(helpDirs, helpLoginPage), translate(_LOGIN_GO), translate(_LOGIN_CLEAR),
             currentProjectDir(), this);
     win->setAttribute(Qt::WA_DeleteOnClose);
-    // The window then deletes the project's profile itself.
-    connect(win, &BrowserLoginWindow::cleared, this, [this, win](const QString & dir) {
-        dropProjectLogins(dir, true, win == reloginWindow);
-    });
     connect(win, &BrowserLoginWindow::helpRequested, win, [this, win](const QUrl & url) {
         openHelp(url, win);
     });
@@ -516,13 +472,6 @@ void HTTraQt::nextRelogin()
 }
 
 
-void HTTraQt::bundlesReloaded()
-{
-    // The engine reloads every bundle on disk, or none.
-    bundlesUnapplied.clear();
-}
-
-
 /// Returns how many bundle reloads the engine has finished on OPT.
 static unsigned int reloadsDone(httrackp *opt)
 {
@@ -536,23 +485,7 @@ static unsigned int reloadsDone(httrackp *opt)
 void HTTraQt::rewriteRelogin(const ReloginRequest &request, const LoginBundle &login)
 {
     const QByteArray bundle = request.bundle.toUtf8();
-    const QString file = request.bundle + ".hts";
-    const QSet<QString> cleared = loginBundleNamesFor(bundlesToDrop, file);
-    const bool fresh = !cleared.isEmpty();
-
-    // After Clear, Done writes the bundle anew as outside a mirror, and a login with no cookie is a Cancel.
-    if (fresh) {
-        const LoginBundleResult check = loginBundleCheck(login);
-
-        if (!check.ok || check.cookies == 0) {
-            hts_log_print(global_opt, LOG_NOTICE, "New login for bundle %s %s. The crawl goes on.", bundle.constData(),
-                          check.ok ? "holds no cookie" : ("not saved: " + check.error).toUtf8().constData());
-            nextRelogin();
-            return;
-        }
-    }
-
-    const LoginBundleResult r = loginRewriteBundle(login, request.login, bundleDir, request.bundle, !fresh);
+    const LoginBundleResult r = loginRewriteBundle(login, request.login, bundleDir, request.bundle);
 
     if (!r.ok) {
         hts_log_print(global_opt, LOG_WARNING, "New login for bundle %s not saved: %s", bundle.constData(),
@@ -560,10 +493,6 @@ void HTTraQt::rewriteRelogin(const ReloginRequest &request, const LoginBundle &l
         nextRelogin();
         return;
     }
-
-    // A Clear made before this login no longer deletes its bundle.
-    bundlesToDrop.subtract(cleared);
-    bundlesUnapplied.insert(file);
 
     if (!r.note.isEmpty()) {
         hts_log_print(global_opt, LOG_NOTICE, "New login for bundle %s: %s", bundle.constData(),
@@ -593,7 +522,6 @@ void HTTraQt::rewriteRelogin(const ReloginRequest &request, const LoginBundle &l
         reloginTimer = NULL;
 
         if (end == ReloadEnd::Loaded) {
-            bundlesReloaded();
             hts_log_print(global_opt, LOG_NOTICE, "New login for bundle %s loaded. The crawl resumes.", bundle.constData());
         } else if (end == ReloadEnd::Failed) {
             hts_log_print(global_opt, LOG_WARNING, "New login for bundle %s did not load (%s). The crawl resumes anyway.",
@@ -919,18 +847,6 @@ void HTTraQt::threadFinished(void)
     if (!markInterrupted(currentProjectDir(), mirrorEndResumable(end))) {
         qWarning() << "cannot write the interrupted.lock of" << currentProjectDir();
     }
-
-    // Clear login asks its questions after the mirror's state is saved, because the app may be killed during one.
-    if (!loginFilesToDrop.isEmpty()) {
-        const QStringList failed = forgetLoginFiles(loginFilesToDrop, cookiesToDrop, &bundlesToDrop, bundlesUnapplied);
-        dropBundleSuffixes(loginFilesToDrop, bundlesToDrop);
-        loginFilesToDrop.clear();
-        cookiesToDrop.clear();
-        bundlesToDrop.clear();
-        warnNotSaved(this, failed);
-    }
-
-    bundlesUnapplied.clear();
 
     delete mth;
     mth = NULL;

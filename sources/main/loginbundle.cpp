@@ -342,28 +342,15 @@ QStringList loginBundleFiles(const QString &projectDir)
     return found;
 }
 
-QSet<QString> loginBundleNamesFor(const QSet<QString> &names, const QString &file, bool ignoreCase)
-{
-    QSet<QString> found;
-
-    for (const QString &n : names) {
-        if (n.compare(file, ignoreCase ? Qt::CaseInsensitive : Qt::CaseSensitive) == 0) {
-            found.insert(n);
-        }
-    }
-
-    return found;
-}
-
 QString loginBundleDir(const QString &projectDir)
 {
     return loginBundleFiles(projectDir).isEmpty() ? QString() : projectDir;
 }
 
 /// Runs the engine's bundle writer on BUNDLE, into FOLDER unless DRYRUN. LOGIN is the login line, "" for none.
-/// NAME, when set, is the bundle's name, and MERGE merges into it.
+/// NAME, when set, is the bundle to merge into.
 static LoginBundleResult bundleRun(const LoginBundle &bundle, const QString &folder, bool dryRun,
-                                   const QString &login = QString(), const QString &name = QString(), bool merge = false)
+                                   const QString &login = QString(), const QString &name = QString())
 {
     LoginBundleResult r;
     hts_paste_result res;
@@ -386,7 +373,7 @@ static LoginBundleResult bundleRun(const LoginBundle &bundle, const QString &fol
     args.agent = agent.isEmpty() ? nullptr : agent.constData();
     args.url = url.constData();
     args.hosts = hosts.isEmpty() ? nullptr : hosts.constData();
-    args.flags = flags | (merge ? HTS_PASTE_MERGE : 0u);
+    args.flags = flags | (given.isEmpty() ? 0u : HTS_PASTE_MERGE);
     args.login = page.isEmpty() ? nullptr : page.constData();
     args.name = given.isEmpty() ? nullptr : given.constData();
     r.ok = hts_bundle_write(&args, &res);
@@ -467,7 +454,7 @@ QStringList loginWriteBundles(const QList<LoginBundle> &logins, const QString &d
 }
 
 LoginBundleResult loginRewriteBundle(const LoginBundle &bundle, const QString &login, const QString &dir,
-                                     const QString &name, bool merge)
+                                     const QString &name)
 {
     // An empty name would let the engine name the file from the address.
     if (name.isEmpty()) {
@@ -476,7 +463,7 @@ LoginBundleResult loginRewriteBundle(const LoginBundle &bundle, const QString &l
         return r;
     }
 
-    return bundleRun(bundle, dir, false, login, name, merge);
+    return bundleRun(bundle, dir, false, login, name);
 }
 
 /// Returns DOMAIN as the engine stores it: lower-case ASCII, without a leading dot, a port or IPv6 brackets.
@@ -586,36 +573,17 @@ bool dropLoginCookies(const QString &file, const QStringList &keys)
            && out.write(text) == text.size() && out.commit();
 }
 
-QStringList forgetLoginFiles(const QString &projectDir, QStringList keys, const QSet<QString> *cleared,
-                             const QSet<QString> &unapplied)
+QStringList forgetLoginFiles(const QString &projectDir, QStringList keys)
 {
     QDir dir(projectDir);
-    QStringList keep;
-    QStringList deleted;
 
     for (const QString &f : loginBundleFiles(projectDir)) {
         QFile bundle(dir.filePath(f));
         const QByteArray text = bundle.open(QIODevice::ReadOnly) ? bundle.readAll() : QByteArray();
         bundle.close();
-
-        if (cleared == nullptr || !loginBundleNamesFor(*cleared, f).isEmpty()) {
-            dir.remove(f);
-            deleted << loginCookieKeys(QString::fromUtf8(text));
-        } else if (!loginBundleNamesFor(unapplied, f).isEmpty()) {
-            // The crawl never loaded this login, so cookies.txt holds the old values and the bundle wins next time.
-            keys << loginCookieKeys(QString::fromUtf8(text));
-        } else {
-            // A login made after Clear wrote this bundle, so it stays signed in.
-            keep << loginCookieKeys(QString::fromUtf8(text));
-        }
+        dir.remove(f);
+        keys << loginCookieKeys(QString::fromUtf8(text));
     }
-
-    for (const QString &k : keep) {
-        keys.removeAll(k);
-    }
-
-    // Added after the keep, because the crawl reloads a cleared bundle too, so a cookie it shares may hold its value.
-    keys << deleted;
 
     QStringList failed;
 
@@ -651,55 +619,4 @@ QString loginDropBundleSuffixes(const QString &urls, const QSet<QString> &names)
     }
 
     return out;
-}
-
-/// Reads FILE into LINES without the suffix of NAMES. Returns whether a line changed.
-static bool listWithoutSuffixes(const QString &file, const QSet<QString> &names, QList<QByteArray> &lines)
-{
-    QFile in(file);
-
-    if (names.isEmpty() || !in.open(QIODevice::ReadOnly)) {
-        return false;
-    }
-
-    lines = in.readAll().split('\n');
-    bool changed = false;
-
-    for (QByteArray &line : lines) {
-        // Latin-1 keeps every byte, and a bundle name is ASCII.
-        const QString was = QString::fromLatin1(line);
-        const QString now = loginDropBundleSuffixes(was, names);
-
-        if (now != was) {
-            line = now.toLatin1();
-            changed = true;
-        }
-    }
-
-    return changed;
-}
-
-
-bool listHasBundleSuffixes(const QString &file, const QSet<QString> &names)
-{
-    QList<QByteArray> lines;
-    return listWithoutSuffixes(file, names, lines);
-}
-
-
-bool dropListBundleSuffixes(const QString &file, const QSet<QString> &names)
-{
-    QList<QByteArray> lines;
-
-    if (!listWithoutSuffixes(file, names, lines)) {
-        return !QFile::exists(file) || QFileInfo(file).isReadable();
-    }
-
-    if (isLinkFile(file)) {
-        return false;
-    }
-
-    const QByteArray text = lines.join('\n');
-    QSaveFile out(file);
-    return out.open(QIODevice::WriteOnly) && out.write(text) == text.size() && out.commit();
 }

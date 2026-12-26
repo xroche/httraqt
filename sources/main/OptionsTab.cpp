@@ -232,7 +232,7 @@ void OptionsTab::browserLogin()
 
     // An address kept by an earlier login carries the bundle suffix as its fragment.
     start.setFragment(QString());
-    // Clear login rewrites the box, so Done finds the picked copy again by its rank.
+    // Done finds the picked copy again by its rank, not by its offsets.
     int unused = 0;
     const int rank = loginFindAddress(textEdit->toPlainText().left(begin), start, -1, &unused, &unused);
 
