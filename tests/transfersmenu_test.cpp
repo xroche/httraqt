@@ -2,10 +2,12 @@
 // Copyright (C) 2026 Xavier Roche
 
 // Log > View file transfers opens the first transfer row's details, and only while a mirror runs.
+// The mirror end closes that window and brings back a window hidden in the tray, as WinHTTrack does.
 
 #include <cstdio>
 #include <QAction>
 #include <QApplication>
+#include <QPointer>
 #include <QStandardPaths>
 #include <QMenu>
 #include "httraqt.h"
@@ -58,6 +60,22 @@ int main(int argc, char **argv)
     app.StatsBuffer[0].strStatus = "receive";
     app.StatsBuffer[0].name = "index.html";
     expect(opensTransfer(app, act), "an active first row opens its details");
+
+    app.show();
+    act->trigger();
+    QPointer<TransferDialog> open = app.findChild<TransferDialog *>();
+    expect(open != nullptr, "the transfer window opens");
+    app.hide(); // as the tray does, which offscreen has not
+    app.currentTab = 4;
+    QMetaObject::invokeMethod(&app, "threadFinished");
+    QCoreApplication::sendPostedEvents(nullptr, QEvent::DeferredDelete);
+    expect(open == nullptr, "the mirror end closes the transfer window");
+    expect(app.isVisible(), "the mirror end brings the window back from the tray");
+
+    app.showMinimized();
+    app.currentTab = 4;
+    QMetaObject::invokeMethod(&app, "threadFinished");
+    expect(app.isMinimized(), "the mirror end leaves a minimized window alone");
 
     app.activatePage(5);
     expect(!act->isEnabled(), "the end page disables it");

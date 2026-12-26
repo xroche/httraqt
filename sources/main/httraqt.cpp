@@ -70,6 +70,7 @@
 #include "includes/StartTab.h"
 #include "includes/ConfirmTab.h"
 #include "includes/ProgressTab.h"
+#include "includes/TransferDialog.h"
 #include "includes/FinalTab.h"
 #include "includes/stoprequest.h"
 #include "includes/addurls.h"
@@ -917,6 +918,11 @@ void HTTraQt::threadFinished(void)
         optionsWindow->reject();
     }
 
+    // WinHTTrack closes the transfer details when the mirror ends.
+    for (TransferDialog *transfer : findChildren<TransferDialog *>()) {
+        transfer->close();
+    }
+
     // The last poll can be one tick old, and the end page needs the final error count.
     mutex.lock();
     pollEngine();
@@ -936,7 +942,13 @@ void HTTraQt::threadFinished(void)
     progress->moveLogPages(progress->tabWidget, (static_cast<FinalTab*>(widgets[5]))->logTabs);
 
     (static_cast<FinalTab*>(widgets[5]))->showEndState(end, message, reason);
-    notifyMirrorEnd(end);
+
+    // WinHTTrack brings a window hidden in the tray back, but leaves a minimized one alone.
+    if (isHidden()) {
+        restoreWindow();
+    }
+
+    notifyMirrorEnd();
     buttonsWidget->onNext(); // to log page
     onEndMirror();
 
@@ -2103,7 +2115,7 @@ void HTTraQt::activatePage(int pageNum)
             viewTransferAct->setEnabled(false);
             modifyOptAct->setEnabled(false);
 
-            menuPreferences->setEnabled(true);
+            menuPreferences->setEnabled(false);
             break;
         }
 
@@ -2144,7 +2156,7 @@ void HTTraQt::viewErrorLog()
 }
 
 
-void HTTraQt::notifyMirrorEnd(MirrorEnd end)
+void HTTraQt::notifyMirrorEnd()
 {
     if (!endNoticeAct->isChecked()) {
         return;
@@ -2152,10 +2164,6 @@ void HTTraQt::notifyMirrorEnd(MirrorEnd end)
 
     QApplication::beep();
     QApplication::alert(this);
-
-    if (trayIcon != nullptr && trayIcon->isVisible()) {
-        trayIcon->showMessage(PROGRAM_NAME, endLine(mirrorEndTextId(end)));
-    }
 }
 
 
