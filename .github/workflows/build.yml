@@ -178,6 +178,12 @@ jobs:
           ldd "$RUNNER_TEMP/bld/httraqt" | grep -E "libhttrack\.so.* => $INST/lib/" \
             || { ldd "$RUNNER_TEMP/bld/httraqt"; exit 1; }
 
+      - name: Configure with the tests off and no Qt Test
+        run: |
+          set -euo pipefail
+          PKG_CONFIG_PATH="$INST/lib/pkgconfig" cmake -S . -B "$RUNNER_TEMP/notests" \
+            -DBUILD_TESTING=OFF -DCMAKE_DISABLE_FIND_PACKAGE_Qt6Test=ON > /dev/null
+
       - name: Check that the install follows the prefix
         run: |
           set -euo pipefail
