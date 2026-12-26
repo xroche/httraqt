@@ -6,6 +6,7 @@
 #include <QApplication>
 #include <QCheckBox>
 #include <QLineEdit>
+#include <QValidator>
 #include <QSettings>
 #include <QStandardPaths>
 #include <QTemporaryDir>
@@ -92,6 +93,16 @@ void warcMaxSize(HTTraQt *app)
 
     if (e == nullptr) {
         return;
+    }
+
+    // The engine takes a whole number of bytes, at most 18 digits so it fits in 64 bits.
+    for (const QPair<QString, bool> &t : QList<QPair<QString, bool> > {{"1048576", true}, {"", true}, {"12a", false}, {"-1", false},
+        {"1.5", false}, {QString(18, '9'), true}, {QString(19, '9'), false}
+    }) {
+        QString text = t.first;
+        int pos = 0;
+        const bool ok = e->validator() != nullptr && e->validator()->validate(text, pos) == QValidator::Acceptable;
+        expect(ok == t.second, "WarcMaxSize " + (t.second ? QByteArray("takes ") : QByteArray("refuses ")) + "\"" + t.first.toUtf8() + "\"");
     }
 
     expect(!e->toolTip().isEmpty() && e->toolTip() == d.translate(_WARC_MAX_SIZE_TIP), "WarcMaxSize has its tooltip");
