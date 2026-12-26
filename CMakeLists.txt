@@ -261,186 +261,120 @@ IF(HTTRAQT_LOGIN_BROWSER_BUILT)
 ENDIF()
 
 ENABLE_TESTING()
-ADD_EXECUTABLE(cmdquote_test tests/cmdquote_test.cpp)
-TARGET_LINK_LIBRARIES(cmdquote_test Qt6::Core Httrack::httrack)
-ADD_TEST(NAME cmdquote COMMAND cmdquote_test)
 
-ADD_EXECUTABLE(profile_test tests/profile_test.cpp)
-TARGET_LINK_LIBRARIES(profile_test obj_options obj_acceptrows obj_proxyfield obj_scanrules obj_liveedit Qt6::Widgets Httrack::httrack)
-ADD_TEST(NAME profile COMMAND profile_test)
+# Test NAME runs COMMAND, or else <EXE>_test (EXE defaults to NAME), which the first test using it builds.
+# APP links the whole app and FORMS adds the uic headers. HOME gives the test a private home, deleted before each run.
+FUNCTION(HTTRAQT_ADD_TEST NAME)
+    CMAKE_PARSE_ARGUMENTS(ARG "APP;FORMS" "EXE;HOME" "ARGS;COMMAND;LIBS;ENV;PROPERTIES" ${ARGN})
+    IF(NOT ARG_EXE)
+        SET(ARG_EXE ${NAME})
+    ENDIF()
+    SET(exe ${ARG_EXE}_test)
+    IF(NOT ARG_COMMAND AND NOT TARGET ${exe})
+        IF(ARG_APP OR ARG_FORMS)
+            ADD_EXECUTABLE(${exe} tests/${exe}.cpp ${APP_FORMS_HEADERS})
+            ADD_DEPENDENCIES(${exe} httraqt_generated)
+        ELSE()
+            ADD_EXECUTABLE(${exe} tests/${exe}.cpp)
+        ENDIF()
+        IF(ARG_APP)
+            TARGET_LINK_LIBRARIES(${exe} ${HTTRAQT_OBJECT_LIBS} Qt6::Widgets Qt6::Network Httrack::httrack keepawake)
+        ENDIF()
+        IF(ARG_LIBS)
+            TARGET_LINK_LIBRARIES(${exe} ${ARG_LIBS})
+        ENDIF()
+        IF(ARG_APP AND HTTRAQT_LOGIN_BROWSER_BUILT)
+            TARGET_LINK_LIBRARIES(${exe} Qt6::WebEngineWidgets)
+        ENDIF()
+    ENDIF()
+    IF(NOT ARG_COMMAND)
+        SET(ARG_COMMAND ${exe} ${ARG_ARGS})
+    ENDIF()
+    ADD_TEST(NAME ${NAME} COMMAND ${ARG_COMMAND})
+    IF(ARG_HOME)
+        SET(home ${CMAKE_CURRENT_BINARY_DIR}/${ARG_HOME}-home)
+        LIST(APPEND ARG_ENV HOME=${home} XDG_CONFIG_HOME=${home}/.config CFFIXED_USER_HOME=${home})
+        ADD_TEST(NAME ${NAME}_home COMMAND ${CMAKE_COMMAND} -DHOME=${home} -P ${CMAKE_CURRENT_SOURCE_DIR}/tests/fresh_home.cmake)
+        SET_TESTS_PROPERTIES(${NAME}_home PROPERTIES FIXTURES_SETUP ${NAME}_home)
+        SET_TESTS_PROPERTIES(${NAME} PROPERTIES FIXTURES_REQUIRED ${NAME}_home)
+    ENDIF()
+    IF(ARG_ENV)
+        SET_TESTS_PROPERTIES(${NAME} PROPERTIES ENVIRONMENT "${ARG_ENV}")
+    ENDIF()
+    IF(ARG_PROPERTIES)
+        SET_TESTS_PROPERTIES(${NAME} PROPERTIES ${ARG_PROPERTIES})
+    ENDIF()
+ENDFUNCTION()
+
+SET(TEST_C_LOCALE LC_ALL=C.UTF-8 LANGUAGE=)
+
+HTTRAQT_ADD_TEST(cmdquote LIBS Qt6::Core Httrack::httrack)
+HTTRAQT_ADD_TEST(profile LIBS obj_options obj_acceptrows obj_proxyfield obj_scanrules obj_liveedit Qt6::Widgets Httrack::httrack)
 
 # httraqt.h includes the generated ui_mainForm.h.
-ADD_EXECUTABLE(translator_test tests/translator_test.cpp ${APP_FORMS_HEADERS})
-TARGET_LINK_LIBRARIES(translator_test obj_translator Qt6::Widgets Httrack::httrack)
-ADD_TEST(NAME translator COMMAND translator_test)
+HTTRAQT_ADD_TEST(translator FORMS LIBS obj_translator Qt6::Widgets Httrack::httrack)
 IF(EXISTS "${HTTRACK_LANGDIR}/English.txt")
-    ADD_TEST(NAME translator_catalog COMMAND translator_test "${HTTRACK_LANGDIR}")
+    HTTRAQT_ADD_TEST(translator_catalog EXE translator ARGS "${HTTRACK_LANGDIR}")
 ELSE()
     MESSAGE(WARNING "No ${HTTRACK_LANGDIR}/English.txt: the translator_catalog test does not run")
 ENDIF()
 
-ADD_EXECUTABLE(limitfield_test tests/limitfield_test.cpp ${APP_FORMS_HEADERS})
-TARGET_LINK_LIBRARIES(limitfield_test obj_limitfield Qt6::Widgets Httrack::httrack)
-ADD_TEST(NAME limitfield COMMAND limitfield_test)
+HTTRAQT_ADD_TEST(limitfield FORMS LIBS obj_limitfield Qt6::Widgets Httrack::httrack ENV QT_QPA_PLATFORM=offscreen)
+HTTRAQT_ADD_TEST(acceptrows LIBS obj_acceptrows Qt6::Core Httrack::httrack)
+HTTRAQT_ADD_TEST(acceptdialog FORMS LIBS obj_AcceptDialog obj_fitscreen obj_acceptrows obj_translator Qt6::Widgets Httrack::httrack
+    ENV QT_QPA_PLATFORM=offscreen)
+HTTRAQT_ADD_TEST(transferrow FORMS LIBS obj_transferrow obj_translator Qt6::Widgets Httrack::httrack)
+HTTRAQT_ADD_TEST(transferdialog FORMS LIBS obj_TransferDialog obj_transferrow obj_translator Qt6::Widgets Httrack::httrack
+    ENV QT_QPA_PLATFORM=offscreen)
+HTTRAQT_ADD_TEST(logdialog FORMS LIBS obj_LogDialog obj_translator Qt6::Widgets Httrack::httrack ENV QT_QPA_PLATFORM=offscreen)
+HTTRAQT_ADD_TEST(linkdialog FORMS LIBS obj_LinkDialog obj_translator obj_fitscreen Qt6::Widgets Httrack::httrack
+    ENV QT_QPA_PLATFORM=offscreen)
+HTTRAQT_ADD_TEST(stoprequest LIBS obj_stoprequest Httrack::httrack)
+HTTRAQT_ADD_TEST(enginepause LIBS obj_enginepause Qt6::Core)
+HTTRAQT_ADD_TEST(droppedurls LIBS obj_droppedurls Qt6::Gui ENV QT_QPA_PLATFORM=offscreen)
+HTTRAQT_ADD_TEST(addurls LIBS obj_addurls Qt6::Core Httrack::httrack)
+HTTRAQT_ADD_TEST(cookiesjar LIBS obj_cookiesjar obj_projectfiles Qt6::Core)
+HTTRAQT_ADD_TEST(proxyfield LIBS obj_proxyfield Qt6::Core)
+HTTRAQT_ADD_TEST(systemproxy LIBS obj_systemproxy Qt6::Core)
+HTTRAQT_ADD_TEST(mirrorend LIBS obj_mirrorend obj_translator Qt6::Widgets Httrack::httrack PROPERTIES TIMEOUT 120)
+HTTRAQT_ADD_TEST(urllogin LIBS obj_urllogin Qt6::Core Httrack::httrack)
+HTTRAQT_ADD_TEST(progresstext LIBS obj_progresstext Qt6::Core Httrack::httrack)
+HTTRAQT_ADD_TEST(enginelog LIBS obj_enginelog Qt6::Core Httrack::httrack)
 
-ADD_EXECUTABLE(acceptrows_test tests/acceptrows_test.cpp)
-TARGET_LINK_LIBRARIES(acceptrows_test obj_acceptrows Qt6::Core Httrack::httrack)
-ADD_TEST(NAME acceptrows COMMAND acceptrows_test)
-
-ADD_EXECUTABLE(acceptdialog_test tests/acceptdialog_test.cpp ${APP_FORMS_HEADERS})
-TARGET_LINK_LIBRARIES(acceptdialog_test obj_AcceptDialog obj_fitscreen obj_acceptrows obj_translator Qt6::Widgets Httrack::httrack)
-ADD_TEST(NAME acceptdialog COMMAND acceptdialog_test)
-SET_TESTS_PROPERTIES(acceptdialog PROPERTIES ENVIRONMENT QT_QPA_PLATFORM=offscreen)
-
-ADD_EXECUTABLE(transferrow_test tests/transferrow_test.cpp ${APP_FORMS_HEADERS})
-TARGET_LINK_LIBRARIES(transferrow_test obj_transferrow obj_translator Qt6::Widgets Httrack::httrack)
-ADD_TEST(NAME transferrow COMMAND transferrow_test)
-
-ADD_EXECUTABLE(transferdialog_test tests/transferdialog_test.cpp ${APP_FORMS_HEADERS})
-TARGET_LINK_LIBRARIES(transferdialog_test obj_TransferDialog obj_transferrow obj_translator Qt6::Widgets Httrack::httrack)
-ADD_TEST(NAME transferdialog COMMAND transferdialog_test)
-SET_TESTS_PROPERTIES(transferdialog PROPERTIES ENVIRONMENT QT_QPA_PLATFORM=offscreen)
-
-ADD_EXECUTABLE(logdialog_test tests/logdialog_test.cpp ${APP_FORMS_HEADERS})
-TARGET_LINK_LIBRARIES(logdialog_test obj_LogDialog obj_translator Qt6::Widgets Httrack::httrack)
-ADD_TEST(NAME logdialog COMMAND logdialog_test)
-SET_TESTS_PROPERTIES(logdialog PROPERTIES ENVIRONMENT QT_QPA_PLATFORM=offscreen)
-
-ADD_EXECUTABLE(linkdialog_test tests/linkdialog_test.cpp ${APP_FORMS_HEADERS})
-TARGET_LINK_LIBRARIES(linkdialog_test obj_LinkDialog obj_translator obj_fitscreen Qt6::Widgets Httrack::httrack)
-ADD_TEST(NAME linkdialog COMMAND linkdialog_test)
-SET_TESTS_PROPERTIES(linkdialog PROPERTIES ENVIRONMENT QT_QPA_PLATFORM=offscreen)
-
-ADD_EXECUTABLE(stoprequest_test tests/stoprequest_test.cpp)
-TARGET_LINK_LIBRARIES(stoprequest_test obj_stoprequest Httrack::httrack)
-ADD_TEST(NAME stoprequest COMMAND stoprequest_test)
-SET_TESTS_PROPERTIES(limitfield PROPERTIES ENVIRONMENT QT_QPA_PLATFORM=offscreen)
-
-ADD_EXECUTABLE(enginepause_test tests/enginepause_test.cpp)
-TARGET_LINK_LIBRARIES(enginepause_test obj_enginepause Qt6::Core)
-ADD_TEST(NAME enginepause COMMAND enginepause_test)
-
-ADD_EXECUTABLE(droppedurls_test tests/droppedurls_test.cpp)
-TARGET_LINK_LIBRARIES(droppedurls_test obj_droppedurls Qt6::Gui)
-ADD_TEST(NAME droppedurls COMMAND droppedurls_test)
-SET_TESTS_PROPERTIES(droppedurls PROPERTIES ENVIRONMENT QT_QPA_PLATFORM=offscreen)
-
-ADD_EXECUTABLE(addurls_test tests/addurls_test.cpp)
-TARGET_LINK_LIBRARIES(addurls_test obj_addurls Qt6::Core Httrack::httrack)
-ADD_TEST(NAME addurls COMMAND addurls_test)
-
-ADD_EXECUTABLE(cookiesjar_test tests/cookiesjar_test.cpp)
-TARGET_LINK_LIBRARIES(cookiesjar_test obj_cookiesjar obj_projectfiles Qt6::Core)
-ADD_TEST(NAME cookiesjar COMMAND cookiesjar_test)
-
-ADD_EXECUTABLE(proxyfield_test tests/proxyfield_test.cpp)
-TARGET_LINK_LIBRARIES(proxyfield_test obj_proxyfield Qt6::Core)
-ADD_TEST(NAME proxyfield COMMAND proxyfield_test)
-
-ADD_EXECUTABLE(systemproxy_test tests/systemproxy_test.cpp)
-TARGET_LINK_LIBRARIES(systemproxy_test obj_systemproxy Qt6::Core)
-ADD_TEST(NAME systemproxy COMMAND systemproxy_test)
-
-ADD_EXECUTABLE(mirrorend_test tests/mirrorend_test.cpp)
-TARGET_LINK_LIBRARIES(mirrorend_test obj_mirrorend obj_translator Qt6::Widgets Httrack::httrack)
-ADD_TEST(NAME mirrorend COMMAND mirrorend_test)
-SET_TESTS_PROPERTIES(mirrorend PROPERTIES TIMEOUT 120)
-
-ADD_EXECUTABLE(urllogin_test tests/urllogin_test.cpp)
-TARGET_LINK_LIBRARIES(urllogin_test obj_urllogin Qt6::Core Httrack::httrack)
-ADD_TEST(NAME urllogin COMMAND urllogin_test)
-
-ADD_EXECUTABLE(progresstext_test tests/progresstext_test.cpp)
-TARGET_LINK_LIBRARIES(progresstext_test obj_progresstext Qt6::Core Httrack::httrack)
-ADD_TEST(NAME progresstext COMMAND progresstext_test)
-
-ADD_EXECUTABLE(enginelog_test tests/enginelog_test.cpp)
-TARGET_LINK_LIBRARIES(enginelog_test obj_enginelog Qt6::Core Httrack::httrack)
-ADD_TEST(NAME enginelog COMMAND enginelog_test)
-
-ADD_EXECUTABLE(resourcedirs_test tests/resourcedirs_test.cpp)
-TARGET_LINK_LIBRARIES(resourcedirs_test obj_resourcedirs Qt6::Core)
-ADD_TEST(NAME resourcedirs COMMAND resourcedirs_test)
+HTTRAQT_ADD_TEST(resourcedirs LIBS obj_resourcedirs Qt6::Core)
 IF(EXISTS "${HTTRACK_HTMLDIR}/index.html")
-    ADD_TEST(NAME help_anchors COMMAND resourcedirs_test "${HTTRACK_HTMLDIR}")
+    HTTRAQT_ADD_TEST(help_anchors EXE resourcedirs ARGS "${HTTRACK_HTMLDIR}")
 ELSE()
     MESSAGE(WARNING "No ${HTTRACK_HTMLDIR}/index.html: the help_anchors test does not run")
 ENDIF()
 
-ADD_EXECUTABLE(qtcatalog_test tests/qtcatalog_test.cpp)
-TARGET_LINK_LIBRARIES(qtcatalog_test obj_qtcatalog Qt6::Core)
-ADD_TEST(NAME qtcatalog COMMAND qtcatalog_test)
+HTTRAQT_ADD_TEST(qtcatalog LIBS obj_qtcatalog Qt6::Core)
+HTTRAQT_ADD_TEST(projectfiles LIBS obj_projectfiles Qt6::Core)
+HTTRAQT_ADD_TEST(engineinfo LIBS obj_engineinfo Qt6::Core Httrack::httrack)
+HTTRAQT_ADD_TEST(loginbundle LIBS obj_loginbundle obj_projectfiles obj_scanrules Qt6::Network Httrack::httrack)
+HTTRAQT_ADD_TEST(relogin LIBS obj_relogin Qt6::Core)
+HTTRAQT_ADD_TEST(scanrules LIBS obj_scanrules Qt6::Core Httrack::httrack)
+HTTRAQT_ADD_TEST(liveedit LIBS obj_liveedit obj_options obj_acceptrows obj_proxyfield obj_scanrules Qt6::Widgets Httrack::httrack)
 
-ADD_EXECUTABLE(projectfiles_test tests/projectfiles_test.cpp)
-TARGET_LINK_LIBRARIES(projectfiles_test obj_projectfiles Qt6::Core)
-ADD_TEST(NAME projectfiles COMMAND projectfiles_test)
-ADD_EXECUTABLE(engineinfo_test tests/engineinfo_test.cpp)
-TARGET_LINK_LIBRARIES(engineinfo_test obj_engineinfo Qt6::Core Httrack::httrack)
-ADD_TEST(NAME engineinfo COMMAND engineinfo_test)
-
-ADD_EXECUTABLE(loginbundle_test tests/loginbundle_test.cpp)
-TARGET_LINK_LIBRARIES(loginbundle_test obj_loginbundle obj_projectfiles obj_scanrules Qt6::Network Httrack::httrack)
-ADD_TEST(NAME loginbundle COMMAND loginbundle_test)
-
-ADD_EXECUTABLE(relogin_test tests/relogin_test.cpp)
-TARGET_LINK_LIBRARIES(relogin_test obj_relogin Qt6::Core)
-ADD_TEST(NAME relogin COMMAND relogin_test)
-
-ADD_EXECUTABLE(scanrules_test tests/scanrules_test.cpp)
-TARGET_LINK_LIBRARIES(scanrules_test obj_scanrules Qt6::Core Httrack::httrack)
-ADD_TEST(NAME scanrules COMMAND scanrules_test)
-
-ADD_EXECUTABLE(liveedit_test tests/liveedit_test.cpp)
-TARGET_LINK_LIBRARIES(liveedit_test obj_liveedit obj_options obj_acceptrows obj_proxyfield obj_scanrules Qt6::Widgets Httrack::httrack)
-ADD_TEST(NAME liveedit COMMAND liveedit_test)
-
-ADD_EXECUTABLE(keepawake_test tests/keepawake_test.cpp)
-TARGET_LINK_LIBRARIES(keepawake_test keepawake Qt6::Core)
-ADD_TEST(NAME keepawake COMMAND keepawake_test)
-SET_TESTS_PROPERTIES(keepawake PROPERTIES SKIP_RETURN_CODE 77)
+HTTRAQT_ADD_TEST(keepawake LIBS keepawake Qt6::Core PROPERTIES SKIP_RETURN_CODE 77)
 IF(UNIX AND NOT APPLE)
     FIND_PROGRAM(DBUS_RUN_SESSION dbus-run-session)
 
     IF(DBUS_RUN_SESSION)
         FOREACH(desktop gnome pm)
-            ADD_TEST(NAME keepawake_${desktop} COMMAND ${DBUS_RUN_SESSION} -- $<TARGET_FILE:keepawake_test> ${desktop})
             # A dead system bus makes logind fail, so the PowerManagement fallback runs.
-            SET_TESTS_PROPERTIES(keepawake_${desktop} PROPERTIES ENVIRONMENT "DBUS_SYSTEM_BUS_ADDRESS=unix:path=/nonexistent")
+            HTTRAQT_ADD_TEST(keepawake_${desktop} COMMAND ${DBUS_RUN_SESSION} -- $<TARGET_FILE:keepawake_test> ${desktop}
+                ENV "DBUS_SYSTEM_BUS_ADDRESS=unix:path=/nonexistent")
         ENDFOREACH()
     ELSE()
         MESSAGE(STATUS "dbus-run-session not found: the keepawake_gnome and keepawake_pm tests are off")
     ENDIF()
 ENDIF()
 
-# Deletes a test's private home and saved settings before each run, so it starts like CI's fresh one.
-FUNCTION(HTTRAQT_FRESH_HOME TEST HOME)
-    ADD_TEST(NAME ${TEST}_home COMMAND ${CMAKE_COMMAND} -DHOME=${HOME} -P ${CMAKE_CURRENT_SOURCE_DIR}/tests/fresh_home.cmake)
-    SET_TESTS_PROPERTIES(${TEST}_home PROPERTIES FIXTURES_SETUP ${TEST}_home)
-    SET_TESTS_PROPERTIES(${TEST} PROPERTIES FIXTURES_REQUIRED ${TEST}_home)
-ENDFUNCTION()
-
 # The options dialog needs the main window, so this test links the whole app.
-ADD_EXECUTABLE(optionsdialog_test tests/optionsdialog_test.cpp ${APP_FORMS_HEADERS})
-TARGET_LINK_LIBRARIES(optionsdialog_test ${HTTRAQT_OBJECT_LIBS} Qt6::Widgets Qt6::Test Qt6::Network Httrack::httrack keepawake)
-IF(HTTRAQT_LOGIN_BROWSER_BUILT)
-    TARGET_LINK_LIBRARIES(optionsdialog_test Qt6::WebEngineWidgets)
-ENDIF()
-ADD_TEST(NAME optionsdialog COMMAND optionsdialog_test)
-SET(DIALOG_TEST_HOME ${CMAKE_CURRENT_BINARY_DIR}/optionsdialog-home)
-SET_TESTS_PROPERTIES(optionsdialog PROPERTIES TIMEOUT 120 ENVIRONMENT
-    "QT_QPA_PLATFORM=offscreen;LC_ALL=C.UTF-8;LANGUAGE=;HOME=${DIALOG_TEST_HOME};XDG_CONFIG_HOME=${DIALOG_TEST_HOME}/.config;CFFIXED_USER_HOME=${DIALOG_TEST_HOME}")
-HTTRAQT_FRESH_HOME(optionsdialog ${DIALOG_TEST_HOME})
-
-ADD_EXECUTABLE(tooltip_test tests/tooltip_test.cpp ${APP_FORMS_HEADERS})
-TARGET_LINK_LIBRARIES(tooltip_test ${HTTRAQT_OBJECT_LIBS} Qt6::Widgets Qt6::Network Httrack::httrack keepawake)
-IF(HTTRAQT_LOGIN_BROWSER_BUILT)
-    TARGET_LINK_LIBRARIES(tooltip_test Qt6::WebEngineWidgets)
-ENDIF()
-ADD_TEST(NAME tooltip COMMAND tooltip_test)
-SET(TOOLTIP_TEST_HOME ${CMAKE_CURRENT_BINARY_DIR}/tooltip-home)
-SET_TESTS_PROPERTIES(tooltip PROPERTIES ENVIRONMENT
-    "QT_QPA_PLATFORM=offscreen;LC_ALL=C.UTF-8;LANGUAGE=;HOME=${TOOLTIP_TEST_HOME};XDG_CONFIG_HOME=${TOOLTIP_TEST_HOME}/.config;CFFIXED_USER_HOME=${TOOLTIP_TEST_HOME}")
-HTTRAQT_FRESH_HOME(tooltip ${TOOLTIP_TEST_HOME})
+HTTRAQT_ADD_TEST(optionsdialog APP LIBS Qt6::Test HOME optionsdialog ENV QT_QPA_PLATFORM=offscreen ${TEST_C_LOCALE}
+    PROPERTIES TIMEOUT 120)
+HTTRAQT_ADD_TEST(tooltip APP HOME tooltip ENV QT_QPA_PLATFORM=offscreen ${TEST_C_LOCALE})
 
 # Each of these runs the whole main window against a private home.
 # One name per line, in alphabetical order, so that parallel PRs do not conflict.
@@ -475,107 +409,56 @@ FOREACH(t
     urlbox_plaintext
     urllist
     waitend
-    windowstate
     winsock
     wizardflow
 )
-    ADD_EXECUTABLE(${t}_test tests/${t}_test.cpp ${APP_FORMS_HEADERS})
-    ADD_DEPENDENCIES(${t}_test httraqt_generated)
-    TARGET_LINK_LIBRARIES(${t}_test ${HTTRAQT_OBJECT_LIBS} Qt6::Widgets Qt6::Network Httrack::httrack keepawake)
-    IF(HTTRAQT_LOGIN_BROWSER_BUILT)
-        TARGET_LINK_LIBRARIES(${t}_test Qt6::WebEngineWidgets)
-    ENDIF()
-    ADD_TEST(NAME ${t} COMMAND ${t}_test)
-    SET(home ${CMAKE_CURRENT_BINARY_DIR}/${t}-home)
-    SET_TESTS_PROPERTIES(${t} PROPERTIES TIMEOUT 120 ENVIRONMENT
-        "QT_QPA_PLATFORM=offscreen;LC_ALL=C.UTF-8;LANGUAGE=;HOME=${home};XDG_CONFIG_HOME=${home}/.config;CFFIXED_USER_HOME=${home}")
-    HTTRAQT_FRESH_HOME(${t} ${home})
+    HTTRAQT_ADD_TEST(${t} APP HOME ${t} ENV QT_QPA_PLATFORM=offscreen ${TEST_C_LOCALE} PROPERTIES TIMEOUT 120)
 ENDFOREACH()
 # A screen wider than the window's minimum, so that the saved size is not clamped.
-SET(home ${CMAKE_CURRENT_BINARY_DIR}/windowstate-home)
-SET_TESTS_PROPERTIES(windowstate PROPERTIES WORKING_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}/tests ENVIRONMENT
-    "QT_QPA_PLATFORM=offscreen:configfile=screen768.json;HOME=${home};XDG_CONFIG_HOME=${home}/.config;CFFIXED_USER_HOME=${home}")
+HTTRAQT_ADD_TEST(windowstate APP HOME windowstate ENV QT_QPA_PLATFORM=offscreen:configfile=screen768.json
+    PROPERTIES TIMEOUT 120 WORKING_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}/tests)
 TARGET_COMPILE_DEFINITIONS(uitranslate_test PRIVATE UI_SOURCES="${CMAKE_CURRENT_SOURCE_DIR}/sources")
 # German too, because a word French shares with English hides there.
-ADD_TEST(NAME uitranslate_de COMMAND uitranslate_test Deutsch)
-SET(home ${CMAKE_CURRENT_BINARY_DIR}/uitranslate_de-home)
-SET_TESTS_PROPERTIES(uitranslate_de PROPERTIES TIMEOUT 120 ENVIRONMENT
-    "QT_QPA_PLATFORM=offscreen;LC_ALL=C.UTF-8;LANGUAGE=;HOME=${home};XDG_CONFIG_HOME=${home}/.config;CFFIXED_USER_HOME=${home}")
-HTTRAQT_FRESH_HOME(uitranslate_de ${home})
+HTTRAQT_ADD_TEST(uitranslate_de EXE uitranslate ARGS Deutsch HOME uitranslate_de
+    ENV QT_QPA_PLATFORM=offscreen ${TEST_C_LOCALE} PROPERTIES TIMEOUT 120)
 FOREACH(m escape tray)
-    ADD_TEST(NAME closewindow_${m} COMMAND closewindow_test ${m})
-    SET(home ${CMAKE_CURRENT_BINARY_DIR}/closewindow_${m}-home)
-    SET_TESTS_PROPERTIES(closewindow_${m} PROPERTIES TIMEOUT 120 ENVIRONMENT
-        "QT_QPA_PLATFORM=offscreen;LC_ALL=C.UTF-8;LANGUAGE=;HOME=${home};XDG_CONFIG_HOME=${home}/.config;CFFIXED_USER_HOME=${home}")
-    HTTRAQT_FRESH_HOME(closewindow_${m} ${home})
+    HTTRAQT_ADD_TEST(closewindow_${m} EXE closewindow ARGS ${m} HOME closewindow_${m}
+        ENV QT_QPA_PLATFORM=offscreen ${TEST_C_LOCALE} PROPERTIES TIMEOUT 120)
 ENDFOREACH()
 TARGET_LINK_LIBRARIES(treepane_test Qt6::Test) # real key presses
 TARGET_LINK_LIBRARIES(urlbox_plaintext_test Qt6::Test)
 IF(WIN32)
     TARGET_LINK_LIBRARIES(winsock_test ws2_32) # the test checks Winsock is not started before the mirror
 ENDIF()
-ADD_TEST(NAME langfallback_empty COMMAND langfallback_test empty)
-SET(home ${CMAKE_CURRENT_BINARY_DIR}/langfallback_empty-home)
-SET_TESTS_PROPERTIES(langfallback_empty PROPERTIES TIMEOUT 120 ENVIRONMENT
-    "QT_QPA_PLATFORM=offscreen;HOME=${home};XDG_CONFIG_HOME=${home}/.config;CFFIXED_USER_HOME=${home}")
-HTTRAQT_FRESH_HOME(langfallback_empty ${home})
-ADD_TEST(NAME mainwindow_start COMMAND mainwindow_test start)
-SET(home ${CMAKE_CURRENT_BINARY_DIR}/mainwindow_start-home)
+HTTRAQT_ADD_TEST(langfallback_empty EXE langfallback ARGS empty HOME langfallback_empty
+    ENV QT_QPA_PLATFORM=offscreen PROPERTIES TIMEOUT 120)
 # Scale 2, so the test sees whether the @2x banner loads.
-SET_TESTS_PROPERTIES(mainwindow_start PROPERTIES TIMEOUT 120 ENVIRONMENT
-    "QT_QPA_PLATFORM=offscreen;QT_SCALE_FACTOR=2;HOME=${home};XDG_CONFIG_HOME=${home}/.config;CFFIXED_USER_HOME=${home}")
-HTTRAQT_FRESH_HOME(mainwindow_start ${home})
+HTTRAQT_ADD_TEST(mainwindow_start EXE mainwindow ARGS start HOME mainwindow_start
+    ENV QT_QPA_PLATFORM=offscreen QT_SCALE_FACTOR=2 PROPERTIES TIMEOUT 120)
 
 IF(NOT WIN32)
-    ADD_EXECUTABLE(savefail_test tests/savefail_test.cpp ${APP_FORMS_HEADERS})
-    TARGET_LINK_LIBRARIES(savefail_test ${HTTRAQT_OBJECT_LIBS} Qt6::Widgets Qt6::Network Httrack::httrack keepawake)
-    IF(HTTRAQT_LOGIN_BROWSER_BUILT)
-        TARGET_LINK_LIBRARIES(savefail_test Qt6::WebEngineWidgets)
-    ENDIF()
-    ADD_TEST(NAME savefail COMMAND savefail_test)
-    SET(SAVEFAIL_TEST_HOME ${CMAKE_CURRENT_BINARY_DIR}/savefail-home)
-    SET_TESTS_PROPERTIES(savefail PROPERTIES ENVIRONMENT
-        "QT_QPA_PLATFORM=offscreen;HOME=${SAVEFAIL_TEST_HOME};XDG_CONFIG_HOME=${SAVEFAIL_TEST_HOME}/.config;CFFIXED_USER_HOME=${SAVEFAIL_TEST_HOME}")
-    HTTRAQT_FRESH_HOME(savefail ${SAVEFAIL_TEST_HOME})
+    HTTRAQT_ADD_TEST(savefail APP HOME savefail ENV QT_QPA_PLATFORM=offscreen)
 ENDIF()
 
-ADD_EXECUTABLE(fontsize_test tests/fontsize_test.cpp ${APP_FORMS_HEADERS})
-TARGET_LINK_LIBRARIES(fontsize_test ${HTTRAQT_OBJECT_LIBS} Qt6::Widgets Qt6::Network Httrack::httrack keepawake)
-IF(HTTRAQT_LOGIN_BROWSER_BUILT)
-    TARGET_LINK_LIBRARIES(fontsize_test Qt6::WebEngineWidgets)
+# Qt splits the platform argument at each colon, so a Windows drive letter cannot be in it.
+SET(FONT_TEST_ENV QT_QPA_PLATFORM=offscreen:configfile=screen768.json QT_FORCE_STDERR_LOGGING=1 ${TEST_C_LOCALE})
+IF(WIN32)
+    # Without a font folder, the offscreen platform on Windows draws every letter as a square box.
+    FILE(TO_CMAKE_PATH "$ENV{SystemRoot}/Fonts" FONT_TEST_FONTS)
+    LIST(APPEND FONT_TEST_ENV "QT_QPA_FONTDIR=${FONT_TEST_FONTS}")
 ENDIF()
-ADD_TEST(NAME fontsize COMMAND fontsize_test)
-ADD_TEST(NAME fontsize_de COMMAND fontsize_test Deutsch)
-FOREACH(test fontsize fontsize_de)
-    SET(FONT_TEST_HOME ${CMAKE_CURRENT_BINARY_DIR}/${test}-home)
-    # Qt splits the platform argument at each colon, so a Windows drive letter cannot be in it.
-    SET(FONT_TEST_ENV "QT_QPA_PLATFORM=offscreen:configfile=screen768.json;QT_FORCE_STDERR_LOGGING=1;LC_ALL=C.UTF-8;LANGUAGE=;HOME=${FONT_TEST_HOME};XDG_CONFIG_HOME=${FONT_TEST_HOME}/.config;CFFIXED_USER_HOME=${FONT_TEST_HOME}")
-    IF(WIN32)
-        # Without a font folder, the offscreen platform on Windows draws every letter as a square box.
-        FILE(TO_CMAKE_PATH "$ENV{SystemRoot}/Fonts" FONT_TEST_FONTS)
-        LIST(APPEND FONT_TEST_ENV "QT_QPA_FONTDIR=${FONT_TEST_FONTS}")
-    ENDIF()
-    SET_TESTS_PROPERTIES(${test} PROPERTIES WORKING_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}/tests ENVIRONMENT "${FONT_TEST_ENV}")
-    HTTRAQT_FRESH_HOME(${test} ${FONT_TEST_HOME})
-ENDFOREACH()
+HTTRAQT_ADD_TEST(fontsize APP HOME fontsize ENV ${FONT_TEST_ENV} PROPERTIES WORKING_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}/tests)
+HTTRAQT_ADD_TEST(fontsize_de EXE fontsize ARGS Deutsch HOME fontsize_de ENV ${FONT_TEST_ENV}
+    PROPERTIES WORKING_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}/tests)
 
-ADD_EXECUTABLE(launchcheck_test tests/launchcheck_test.cpp ${APP_FORMS_HEADERS})
-TARGET_LINK_LIBRARIES(launchcheck_test ${HTTRAQT_OBJECT_LIBS} Qt6::Widgets Qt6::Network Httrack::httrack keepawake)
-IF(HTTRAQT_LOGIN_BROWSER_BUILT)
-    TARGET_LINK_LIBRARIES(launchcheck_test Qt6::WebEngineWidgets)
-ENDIF()
 FOREACH(mode refuse hostport login file intranet bundle userdef rules)
-    ADD_TEST(NAME launchcheck_${mode} COMMAND launchcheck_test ${mode})
-    SET(LAUNCH_TEST_HOME ${CMAKE_CURRENT_BINARY_DIR}/launchcheck-${mode}-home)
-    SET_TESTS_PROPERTIES(launchcheck_${mode} PROPERTIES WORKING_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}/tests ENVIRONMENT
-        "QT_QPA_PLATFORM=offscreen:configfile=screen1024.json;LC_ALL=C.UTF-8;LANGUAGE=;HOME=${LAUNCH_TEST_HOME};XDG_CONFIG_HOME=${LAUNCH_TEST_HOME}/.config;CFFIXED_USER_HOME=${LAUNCH_TEST_HOME}")
-    HTTRAQT_FRESH_HOME(launchcheck_${mode} ${LAUNCH_TEST_HOME})
+    HTTRAQT_ADD_TEST(launchcheck_${mode} EXE launchcheck ARGS ${mode} APP HOME launchcheck-${mode}
+        ENV QT_QPA_PLATFORM=offscreen:configfile=screen1024.json ${TEST_C_LOCALE}
+        PROPERTIES WORKING_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}/tests)
 ENDFOREACH()
 
 IF(HTTRAQT_LOGIN_BROWSER_BUILT)
-    ADD_EXECUTABLE(loginbrowser_test tests/loginbrowser_test.cpp)
-    TARGET_LINK_LIBRARIES(loginbrowser_test obj_browserlogin obj_loginbundle obj_projectfiles obj_scanrules Qt6::WebEngineWidgets Httrack::httrack)
-    ADD_TEST(NAME loginbrowser COMMAND loginbrowser_test)
+    HTTRAQT_ADD_TEST(loginbrowser LIBS obj_browserlogin obj_loginbundle obj_projectfiles obj_scanrules Qt6::WebEngineWidgets Httrack::httrack)
 
     IF(NOT APPLE)
         SET_TESTS_PROPERTIES(loginbrowser PROPERTIES ENVIRONMENT QT_QPA_PLATFORM=offscreen)
@@ -585,49 +468,22 @@ IF(HTTRAQT_LOGIN_BROWSER_BUILT)
     SET_TESTS_PROPERTIES(addurllogin fontsize fontsize_de loginbrowser PROPERTIES LABELS webengine)
 ENDIF()
 
-ADD_EXECUTABLE(endnotice_test tests/endnotice_test.cpp ${APP_FORMS_HEADERS})
-TARGET_LINK_LIBRARIES(endnotice_test ${HTTRAQT_OBJECT_LIBS} Qt6::Widgets Qt6::Network Httrack::httrack keepawake)
-IF(HTTRAQT_LOGIN_BROWSER_BUILT)
-    TARGET_LINK_LIBRARIES(endnotice_test Qt6::WebEngineWidgets)
-ENDIF()
 FOREACH(saved off on)
-    ADD_TEST(NAME endnotice_${saved} COMMAND endnotice_test ${saved})
-    SET(END_TEST_HOME ${CMAKE_CURRENT_BINARY_DIR}/endnotice-${saved}-home)
-    SET_TESTS_PROPERTIES(endnotice_${saved} PROPERTIES ENVIRONMENT
-        "QT_QPA_PLATFORM=offscreen;LC_ALL=C.UTF-8;LANGUAGE=;HOME=${END_TEST_HOME};XDG_CONFIG_HOME=${END_TEST_HOME}/.config;CFFIXED_USER_HOME=${END_TEST_HOME}")
-    HTTRAQT_FRESH_HOME(endnotice_${saved} ${END_TEST_HOME})
+    HTTRAQT_ADD_TEST(endnotice_${saved} EXE endnotice ARGS ${saved} APP HOME endnotice-${saved} ENV QT_QPA_PLATFORM=offscreen ${TEST_C_LOCALE})
 ENDFOREACH()
 
 # Several targets list the same uic outputs. Making them once, before any of those targets,
 # stops parallel builds racing to write one file, which Visual Studio reports as "Permission denied".
 ADD_CUSTOM_TARGET(httraqt_generated DEPENDS ${APP_FORMS_HEADERS})
-# One name per line, in alphabetical order, so that parallel PRs do not conflict.
-SET(HTTRAQT_GENERATED_USERS ${CMAKE_PROJECT_NAME}
-    acceptdialog_test
-    endnotice_test
-    fontsize_test
-    launchcheck_test
-    limitfield_test
-    linkdialog_test
-    logdialog_test
-    optionsdialog_test
-    tooltip_test
-    transferdialog_test
-    transferrow_test
-    translator_test
-)
-FOREACH(user ${HTTRAQT_GENERATED_USERS})
-    ADD_DEPENDENCIES(${user} httraqt_generated)
-ENDFOREACH()
+ADD_DEPENDENCIES(${CMAKE_PROJECT_NAME} httraqt_generated)
 
-ADD_TEST(NAME cmdline COMMAND ${CMAKE_COMMAND} -DAPP=$<TARGET_FILE:${CMAKE_PROJECT_NAME}> -DVERSION=${HTTRAQT_VERSION} -P ${CMAKE_CURRENT_SOURCE_DIR}/tests/cmdline.cmake)
-SET(home ${CMAKE_CURRENT_BINARY_DIR}/cmdline-home)
-SET_TESTS_PROPERTIES(cmdline PROPERTIES ENVIRONMENT
-    "QT_QPA_PLATFORM=offscreen;HOME=${home};XDG_CONFIG_HOME=${home}/.config;CFFIXED_USER_HOME=${home}")
-HTTRAQT_FRESH_HOME(cmdline ${home})
-ADD_TEST(NAME asprintf_result COMMAND ${CMAKE_COMMAND} -DSRC=${CMAKE_CURRENT_SOURCE_DIR} -P ${CMAKE_CURRENT_SOURCE_DIR}/tests/asprintf_result.cmake)
-ADD_TEST(NAME version_sync COMMAND ${CMAKE_COMMAND} -DSRC=${CMAKE_CURRENT_SOURCE_DIR} -DVERSION=${PROJECT_VERSION} -P ${CMAKE_CURRENT_SOURCE_DIR}/tests/version_sync.cmake)
-ADD_TEST(NAME selfhosted_routing COMMAND ${CMAKE_COMMAND} -DSRC=${CMAKE_CURRENT_SOURCE_DIR} -P ${CMAKE_CURRENT_SOURCE_DIR}/tests/selfhosted_routing.cmake)
+HTTRAQT_ADD_TEST(cmdline COMMAND ${CMAKE_COMMAND} -DAPP=$<TARGET_FILE:${CMAKE_PROJECT_NAME}> -DVERSION=${HTTRAQT_VERSION}
+    -P ${CMAKE_CURRENT_SOURCE_DIR}/tests/cmdline.cmake HOME cmdline ENV QT_QPA_PLATFORM=offscreen)
+HTTRAQT_ADD_TEST(asprintf_result COMMAND ${CMAKE_COMMAND} -DSRC=${CMAKE_CURRENT_SOURCE_DIR} -P ${CMAKE_CURRENT_SOURCE_DIR}/tests/asprintf_result.cmake)
+HTTRAQT_ADD_TEST(version_sync COMMAND ${CMAKE_COMMAND} -DSRC=${CMAKE_CURRENT_SOURCE_DIR} -DVERSION=${PROJECT_VERSION}
+    -P ${CMAKE_CURRENT_SOURCE_DIR}/tests/version_sync.cmake)
+HTTRAQT_ADD_TEST(selfhosted_routing COMMAND ${CMAKE_COMMAND} -DSRC=${CMAKE_CURRENT_SOURCE_DIR}
+    -P ${CMAKE_CURRENT_SOURCE_DIR}/tests/selfhosted_routing.cmake)
 
 OPTION(HTTRAQT_SCREENSHOTS "Build httraqt-shots, which captures the documentation screenshots." OFF)
 IF(HTTRAQT_SCREENSHOTS)
