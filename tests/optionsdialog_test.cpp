@@ -692,6 +692,28 @@ static void limitAndPortFields(HTTraQt *app)
 }
 
 
+// Does a typed "host:port" move its port to the port field, as in WinHTTrack?
+static void proxyHostPort(HTTraQt *app)
+{
+    app->initOptions();
+    {
+        OptionsDialog d(app);
+        QLineEdit *address = d.findChild<QLineEdit *>("editProxy");
+        address->setText("proxy.lan:3128");
+        Q_EMIT address->editingFinished();
+        expect(address->text() == "proxy.lan" && d.findChild<QLineEdit *>("editPort")->text() == "3128", "leaving the address moves its port", address->text());
+    }
+    {
+        OptionsDialog d(app);
+        d.findChild<QLineEdit *>("editProxy")->setText("proxy.lan:8081"); // OK with no focus change
+        d.findChild<QPushButton *>("buttonOk")->click();
+    }
+    cOptions::prOptions["CurrentUrl"] = QString("http://example.com/");
+    const QStringList args = app->engineArguments(0);
+    expect(cOptions::prOptions["Proxy"] == "proxy.lan" && cOptions::prOptions["Port"].toInt() == 8081 && args.contains("proxy.lan:8081"), "OK saves the address and its port apart", args.join(' '));
+}
+
+
 // Do the Build page's user-defined structure prompts and its Cancel act as in WinHTTrack?
 static void userStructure(HTTraQt *app)
 {
@@ -1599,6 +1621,7 @@ int main(int argc, char *argv[])
     proxyPasswordHidden(app);
     systemProxyOffer(app);
     limitAndPortFields(app);
+    proxyHostPort(app);
     connPerSecondField(app);
     typedLimits(app);
     sizeAndPauseFields(app);

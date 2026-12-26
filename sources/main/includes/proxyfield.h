@@ -30,4 +30,14 @@ QString editedProxy(const QString &loaded, const ProxyParts &fields);
 /// Any other value is plain HTTP, as in the engine.
 QString proxyScheme(int type);
 
+/// Holds an address split by splitHostPort().
+struct HostPort {
+    QString host;
+    int port; // 1..65535, or -1 when the address has no port
+};
+
+/// Splits a trailing ":PORT" off a typed proxy ADDRESS, as WinHTTrack's address field does.
+/// An address with no valid port, or a bare IPv6 one, comes back whole with port -1.
+HostPort splitHostPort(const QString &address);
+
 #endif
