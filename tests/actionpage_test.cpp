@@ -58,6 +58,19 @@ void makeProject(const QString &base, const QString &name, bool cache)
     }
 }
 
+void addCacheFiles(const QString &base, const QString &name, const QStringList &files)
+{
+    makeProject(base, name, false);
+
+    for (const QString &file : files) {
+        QFile f(base + "/" + name + "/hts-cache/" + file);
+
+        if (!f.open(QIODevice::WriteOnly)) {
+            fail("cannot create a cache file");
+        }
+    }
+}
+
 void openPage(const QString &base, const QString &name)
 {
     app->currentWorkDir = base;
@@ -151,6 +164,34 @@ int main(int argc, char **argv)
 
             if (boxText != app->translate(_CANTFIND)) {
                 fail("no message said there is no cache");
+            }
+        }
+
+        // Update wants a new.* cache, and Continue takes an old.* one too, as WinHTTrack does.
+        const struct {
+            const char *name;
+            QStringList files;
+            bool update, resume;
+        } caches[] = {
+            {"ndx-only", {"new.ndx"}, false, false},
+            {"dat-ndx", {"new.dat", "new.ndx"}, true, true},
+            {"old-zip", {"old.zip"}, false, true},
+        };
+
+        for (const auto &c : caches) {
+            addCacheFiles(base, c.name, c.files);
+            combo()->setCurrentIndex(Download);
+            openPage(base, c.name);
+
+            if ((combo()->currentIndex() == Update) != c.update) {
+                fail("Download became Update on the wrong cache files");
+            }
+
+            combo()->setCurrentIndex(Continue);
+            next();
+
+            if ((app->currentTab == Confirm) != c.resume || (boxText == app->translate(_CANTFIND)) == c.resume) {
+                fail("Continue took the wrong cache files");
             }
         }
 

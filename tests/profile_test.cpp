@@ -230,20 +230,34 @@ static void testRounding(cOptions &o)
     expect(save(o).contains("MaxAll=104858\n"), "MaxAll=0.1 MB", "not saved as 104858");
 }
 
-// Only plain digits load as numbers, so a sign keeps the value a string.
-static void testWiniSign()
+// Every value loads as text, so leading zeros survive and only the option's type makes it a number.
+static void testWiniText(cOptions &o)
 {
-    QByteArray ini("A=-5\nB=+5\nC=5\n");
+    QByteArray ini("A=-5\nB=+5\nC=5\nD=0123\n");
     QBuffer buf(&ini);
     buf.open(QIODevice::ReadOnly);
     QSettings::SettingsMap map;
     readWIniFile(buf, map);
 
-    for (const char *key : {"A", "B"}) {
-        expect(map[key].typeId() == QMetaType::QString, key, "signed value did not stay a string");
+    for (const char *key : {"A", "B", "C", "D"}) {
+        expect(map[key].typeId() == QMetaType::QString, key, "did not load as text");
     }
 
-    expect(map["C"].typeId() == QMetaType::LongLong, "C", "5 did not load as a number");
+    expect(map["D"].toString() == "0123", "D", map["D"].toString());
+
+    const QByteArray big = "99999999999999999999999";
+    load(o, QByteArray("Category=0123\nWarcFile=" + big + "\nDepth=0123\nSockets=4294967297\nExtDepth=" + big + "\nMaxAll=" + big + "\nProxyPort=4294967297\n"));
+    expect(cOptions::prOptions.value("Category").toString() == "0123", "Category=0123", cOptions::prOptions.value("Category").toString());
+    expect(cOptions::prOptions.value("WarcFile").toString() == big, "WarcFile over 64 bits", cOptions::prOptions.value("WarcFile").toString());
+    expectInt(o, "Depth", 123);
+    expectInt(o, "Sockets", -1); // over 32 bits keeps the default rather than wrapping
+    expectInt(o, "Port", -1); // the old ProxyPort key too
+    expectInt(o, "ExtDepth", -1);
+    expect(cOptions::prOptions.value("MaxAll").toDouble() > 0, "MaxAll over 64 bits", cOptions::prOptions.value("MaxAll").toString());
+
+    const QByteArray saved = save(o);
+    expect(saved.contains("Category=0123\n") && saved.contains(QByteArray("WarcFile=" + big + "\n")) && saved.contains("Depth=123\n"),
+           "leading zeros saved back", QString::fromUtf8(saved));
 }
 
 static void testArgs(cOptions &o)
@@ -1103,7 +1117,7 @@ int main()
     testArgs(o);
     testRounding(o);
     testLive(o);
-    testWiniSign();
+    testWiniText(o);
     testCodec();
     testKeys(o);
     testEngineArgs(o);
