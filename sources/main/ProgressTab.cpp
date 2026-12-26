@@ -60,6 +60,17 @@ extern "C" {
 #include "includes/droppedurls.h"
 #include "includes/stoprequest.h"
 
+// Sets @p page's tab title in whichever tab widget holds it, since the end page borrows the log tabs.
+static void setPageTitle(QWidget *page, const QString &title)
+{
+    for (QWidget *w = page->parentWidget(); w != nullptr; w = w->parentWidget()) {
+        if (QTabWidget *tabs = qobject_cast<QTabWidget *>(w)) {
+            tabs->setTabText(tabs->indexOf(page), title);
+            return;
+        }
+    }
+}
+
 
 ProgressTab::ProgressTab(QWidget *parent, Qt::WindowFlags fl)
     : QWidget(parent, fl)
@@ -149,8 +160,8 @@ void ProgressTab::translateTab()
     l_errors->setText(translate(_ERRORS));
     logView->setPlaceholderText(translate(_LOG_EMPTY));
     tabWidget->setTabText(tabWidget->indexOf(tabWidgetPage1), translate(_PROGR));
-    tabWidget->setTabText(tabWidget->indexOf(tabLog), translate(_LOG));
-    tabWidget->setTabText(tabWidget->indexOf(tabFailed), translate(_FAILED_LINKS));
+    setPageTitle(tabLog, translate(_LOG));
+    setPageTitle(tabFailed, translate(_FAILED_LINKS));
     failedSheet->setHorizontalHeaderLabels({translate(_URL), translate(_REASON)});
 
     for (QPushButton *nb : std::as_const(cancelButtons)) {
