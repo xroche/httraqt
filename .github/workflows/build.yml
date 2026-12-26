@@ -121,7 +121,7 @@ jobs:
           grep -qF "${{ matrix.login-line }}" "$RUNNER_TEMP/cmake.log" || { echo "::error::expected '${{ matrix.login-line }}'"; exit 1; }
           if grep -qF "dbus-run-session not found" "$RUNNER_TEMP/cmake.log"; then echo "::error::the keepawake fake tests are off"; exit 1; fi
           if grep -qF "the help_anchors test does not run" "$RUNNER_TEMP/cmake.log"; then echo "::error::the help pages were not found"; exit 1; fi
-          if grep -qF "the loginflow tests do not run" "$RUNNER_TEMP/cmake.log"; then echo "::error::httrack's login test server was not found"; exit 1; fi
+          if grep -qF "the loginflow tests do not run" "$RUNNER_TEMP/cmake.log"; then echo "::error::httrack's login test server or Python 3 was not found"; exit 1; fi
 
       - name: Check the compile flags of each build type
         run: |
@@ -495,6 +495,7 @@ jobs:
             "-DCMAKE_CXX_FLAGS=-fsanitize=address,undefined -fno-sanitize-recover=undefined -fno-omit-frame-pointer" \
             "-DCMAKE_EXE_LINKER_FLAGS=-fsanitize=address,undefined" 2>&1 | tee "$RUNNER_TEMP/cmake.log"
           grep -qF "${{ matrix.login-line }}" "$RUNNER_TEMP/cmake.log" || { echo "::error::expected '${{ matrix.login-line }}'"; exit 1; }
+          if grep -qF "the loginflow tests do not run" "$RUNNER_TEMP/cmake.log"; then echo "::error::httrack's login test server or Python 3 was not found"; exit 1; fi
           cmake --build "$RUNNER_TEMP/bld" -j"$(nproc)"
 
       - uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6.1.0
@@ -592,11 +593,13 @@ jobs:
         run: |
           # Setting CMAKE_CXX_FLAGS for /WX would drop MSVC defaults such as /EHsc.
           cmake -S . -B "$env:RUNNER_TEMP\bld" -G "Visual Studio 17 2022" -A x64 `
-            -DCMAKE_PREFIX_PATH="$env:INST" -DCMAKE_COMPILE_WARNING_AS_ERROR=ON 2>&1 | Tee-Object "$env:RUNNER_TEMP\cmake.log"
+            -DCMAKE_PREFIX_PATH="$env:INST" -DCMAKE_COMPILE_WARNING_AS_ERROR=ON `
+            -DHTTRACK_BROWSERLOGIN_DIR="$env:HTTRACK\tests\browserlogin" 2>&1 | Tee-Object "$env:RUNNER_TEMP\cmake.log"
           if ($LASTEXITCODE -ne 0) { throw "cmake failed" }
           $want = "httrack header directory found: " + ($env:INST -replace '\\', '/') + "/include/httrack/"
           if (-not (Select-String -SimpleMatch -Quiet -Path "$env:RUNNER_TEMP\cmake.log" -Pattern $want)) { throw "expected '$want'" }
           if (-not (Select-String -SimpleMatch -Quiet -Path "$env:RUNNER_TEMP\cmake.log" -Pattern "-- Browser login: on")) { throw "expected the login browser" }
+          if (Select-String -SimpleMatch -Quiet -Path "$env:RUNNER_TEMP\cmake.log" -Pattern "the loginflow tests do not run") { throw "httrack's login test server or Python 3 was not found" }
           foreach ($proj in @("httraqt", "profile_test")) {
             if (-not (Select-String -SimpleMatch -Quiet -Path "$env:RUNNER_TEMP\bld\$proj.vcxproj" -Pattern "<TreatWarningAsError>true</TreatWarningAsError>")) { throw "$proj does not build with /WX" }
           }

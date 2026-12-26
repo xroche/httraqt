@@ -474,11 +474,15 @@ IF(HTTRAQT_LOGIN_BROWSER_BUILT)
         PROPERTIES TIMEOUT 300 SKIP_RETURN_CODE 77)
 
     SET(HTTRACK_BROWSERLOGIN_DIR "" CACHE PATH "httrack's tests/browserlogin folder, for the loginflow tests")
+    FIND_PACKAGE(Python3 COMPONENTS Interpreter)
     IF(NOT EXISTS "${HTTRACK_BROWSERLOGIN_DIR}/blserver.py")
         MESSAGE(WARNING "No blserver.py in HTTRACK_BROWSERLOGIN_DIR: the loginflow tests do not run")
+    ELSEIF(NOT Python3_Interpreter_FOUND)
+        MESSAGE(WARNING "No Python 3 interpreter: the loginflow tests do not run")
     ENDIF()
     FOREACH(mode login nologin)
-        HTTRAQT_ADD_TEST(loginflow_${mode} EXE loginflow ARGS ${mode} "${HTTRACK_BROWSERLOGIN_DIR}" APP HOME loginflow_${mode}
+        HTTRAQT_ADD_TEST(loginflow_${mode} EXE loginflow ARGS ${mode} "${HTTRACK_BROWSERLOGIN_DIR}" "${Python3_EXECUTABLE}"
+            APP HOME loginflow_${mode}
             ENV QT_QPA_PLATFORM=offscreen ${TEST_C_LOCALE} PROPERTIES TIMEOUT 300 SKIP_RETURN_CODE 77)
     ENDFOREACH()
 
