@@ -532,22 +532,18 @@ void HTTraQt::rewriteRelogin(const ReloginRequest &request, const LoginBundle &l
     const bool fresh = bundlesToDrop.contains(file);
 
     // After Clear, Done writes the bundle anew as outside a mirror, and a login with no cookie is a Cancel.
-    if (fresh && loginBundleCheck(login).cookies == 0) {
-        hts_log_print(global_opt, LOG_NOTICE, "New login for bundle %s holds no cookie. The crawl goes on.",
-                      bundle.constData());
-        nextRelogin();
-        return;
+    if (fresh) {
+        const LoginBundleResult check = loginBundleCheck(login);
+
+        if (!check.ok || check.cookies == 0) {
+            hts_log_print(global_opt, LOG_NOTICE, "New login for bundle %s %s. The crawl goes on.", bundle.constData(),
+                          check.ok ? "holds no cookie" : ("not saved: " + check.error).toUtf8().constData());
+            nextRelogin();
+            return;
+        }
     }
 
-    // The engine merges into the bundle it finds.
-    if (fresh && !QFile::remove(bundleDir + "/" + file) && QFileInfo::exists(bundleDir + "/" + file)) {
-        hts_log_print(global_opt, LOG_WARNING, "New login for bundle %s not saved: cannot delete the old bundle",
-                      bundle.constData());
-        nextRelogin();
-        return;
-    }
-
-    const LoginBundleResult r = loginRewriteBundle(login, request.login, bundleDir, request.bundle);
+    const LoginBundleResult r = loginRewriteBundle(login, request.login, bundleDir, request.bundle, !fresh);
 
     if (!r.ok) {
         hts_log_print(global_opt, LOG_WARNING, "New login for bundle %s not saved: %s", bundle.constData(),
@@ -558,6 +554,7 @@ void HTTraQt::rewriteRelogin(const ReloginRequest &request, const LoginBundle &l
 
     // A Clear made before this login no longer deletes its bundle.
     bundlesToDrop.remove(file);
+    bundlesUnapplied.insert(file);
 
     if (!r.note.isEmpty()) {
         hts_log_print(global_opt, LOG_NOTICE, "New login for bundle %s: %s", bundle.constData(),
@@ -579,7 +576,7 @@ void HTTraQt::rewriteRelogin(const ReloginRequest &request, const LoginBundle &l
         const bool loaded = generation == reloginGeneration && hts_reload_status(global_opt, done, text, sizeof(text));
         *why = QString::fromUtf8(text);
         return loaded;
-    }, [this, bundle, generation](ReloadEnd end, const QString &why) {
+    }, [this, bundle, file, generation](ReloadEnd end, const QString &why) {
         if (generation != reloginGeneration) {
             return;
         }
@@ -587,6 +584,7 @@ void HTTraQt::rewriteRelogin(const ReloginRequest &request, const LoginBundle &l
         reloginTimer = NULL;
 
         if (end == ReloadEnd::Loaded) {
+            bundlesUnapplied.remove(file);
             hts_log_print(global_opt, LOG_NOTICE, "New login for bundle %s loaded. The crawl resumes.", bundle.constData());
         } else if (end == ReloadEnd::Failed) {
             hts_log_print(global_opt, LOG_WARNING, "New login for bundle %s did not load (%s). The crawl resumes anyway.",
@@ -915,13 +913,15 @@ void HTTraQt::threadFinished(void)
 
     // Clear login asks its questions after the mirror's state is saved, because the app may be killed during one.
     if (!loginFilesToDrop.isEmpty()) {
-        const QStringList failed = forgetLoginFiles(loginFilesToDrop, cookiesToDrop, &bundlesToDrop);
+        const QStringList failed = forgetLoginFiles(loginFilesToDrop, cookiesToDrop, &bundlesToDrop, bundlesUnapplied);
         dropBundleSuffixes(loginFilesToDrop, bundlesToDrop);
         loginFilesToDrop.clear();
         cookiesToDrop.clear();
         bundlesToDrop.clear();
         warnNotSaved(this, failed);
     }
+
+    bundlesUnapplied.clear();
 
     delete mth;
     mth = NULL;

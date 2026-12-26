@@ -46,6 +46,9 @@ struct LoginProbe {
     static void rewriteRelogin(HTTraQt *app, const ReloginRequest &request, const LoginBundle &login) {
         app->rewriteRelogin(request, login);
     }
+    static void reloadApplied(HTTraQt *app) {
+        app->bundlesUnapplied.clear();
+    }
 };
 
 template <typename F> static bool waitFor(F done, int ms = 30000)
@@ -623,7 +626,21 @@ int main(int argc, char **argv)
     expect(freshBundle.contains("fresh") && jarText("/hts-bundles/site.hts") == freshBundle,
            "the new login's bundle stays when the mirror ends");
     expect(!jarText().contains("\tsid\t") && !jarText().contains("\ttok\t"),
-           "the unloaded login's old cookie value goes, and the cleared cookies go");
+           "the unloaded login's old cookie goes, and the cleared cookies go");
+
+    // Once the crawl loaded the new login, its cookie stays whatever its value.
+    expect(makeBundle() && makeJar(), "a bundle and a cookies.txt are made for a loaded login");
+    app->global_opt = hts_create_opt();
+    app->bundleDir = project + "/hts-bundles";
+    BrowserLoginWindow *loaded = app->newLoginWindow(QUrl("about:blank"));
+    expect(profileCookie("tok"), "the profile holds a cookie before a loaded login");
+    expect(clickClear(loaded), "Clear login before a loaded login");
+    LoginProbe::rewriteRelogin(app, ReloginRequest{"site", "", QUrl("https://example.com/"), ""}, relogin);
+    LoginProbe::reloadApplied(app);
+    endMirror();
+    app->bundleDir.clear();
+    expect(jarText().contains(".example.com\tTRUE\t/\tFALSE\t0\tsid\ts\n") && !jarText().contains("\ttok\t"),
+           "the new login's cookie stays, and the cleared ones go");
 
     // A new login that writes the bytes of the cleared bundle still keeps it.
     expect(makeBundle() && makeJar(), "a bundle and a cookies.txt are made for a fourth mirror");

@@ -684,6 +684,7 @@ static void testDropCookies()
             + "a.example.co.uk\tFALSE\t/\tFALSE\t0\tsid\tnew\r\n"
             + kept.mid(kept.indexOf('\n') + 1)
             + "#HttpOnly_www.example.com\tTRUE\t/\tTRUE\t9\tauth\tnew\n"
+            + "www.example.com\tFALSE\t/\tFALSE\t0\tauth\tcrlf\tHttpOnly\r\n"
             + ".192.168.1.1\tFALSE\t/\tFALSE\t0\tip\tnew\n"
             + "xn--bcher-kva.example\tFALSE\t/\tFALSE\t0\tidn\tnew\n"
             + "last.org\tFALSE\t/\tFALSE\t0\tkeep\tno-newline") > 0, "write a cookies.txt");
@@ -730,8 +731,14 @@ static void testForgetFiles()
     expect(forgetLoginFiles(dir, QStringList(), &cleared).isEmpty(), "forget the cleared login");
     expect(!QFile::exists(dir + "/hts-bundles/old.hts") && QFile::exists(dir + "/hts-bundles/new.hts"),
            "only the cleared bundle goes");
-    expect(bundleText(dir + "/cookies.txt") == other, "a kept bundle's cookie goes with an old value");
-    expect(bundleText(dir + "/hts-cache/cookies.txt") == fresh + other, "a kept bundle's cookie stays with its value");
+    // The server may change the value after the crawl loaded the new login.
+    expect(bundleText(dir + "/cookies.txt") == old + other, "a loaded bundle's cookie stays with another value");
+    expect(bundleText(dir + "/hts-cache/cookies.txt") == fresh + other, "a loaded bundle's cookie stays");
+
+    expect(forgetLoginFiles(dir, QStringList(), &cleared, {"new.hts"}).isEmpty(), "forget with an unloaded login");
+    expect(QFile::exists(dir + "/hts-bundles/new.hts"), "the unloaded bundle stays");
+    expect(bundleText(dir + "/cookies.txt") == other && bundleText(dir + "/hts-cache/cookies.txt") == other,
+           "an unloaded bundle's cookie goes");
 }
 
 int main()

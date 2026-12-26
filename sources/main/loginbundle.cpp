@@ -10,7 +10,6 @@
 #include <QDir>
 #include <QFile>
 #include <QFileInfo>
-#include <QHash>
 #include <QRegularExpression>
 #include <QSaveFile>
 #include <QSet>
@@ -305,9 +304,9 @@ QString loginBundleDir(const QString &projectDir)
 }
 
 /// Runs the engine's bundle writer on BUNDLE, into FOLDER unless DRYRUN. LOGIN is the login line, "" for none.
-/// NAME, when set, is the bundle to merge into.
+/// NAME, when set, is the bundle's name, and MERGE merges into it.
 static LoginBundleResult bundleRun(const LoginBundle &bundle, const QString &folder, bool dryRun,
-                                   const QString &login = QString(), const QString &name = QString())
+                                   const QString &login = QString(), const QString &name = QString(), bool merge = false)
 {
     LoginBundleResult r;
     hts_paste_result res;
@@ -330,7 +329,7 @@ static LoginBundleResult bundleRun(const LoginBundle &bundle, const QString &fol
     args.agent = agent.isEmpty() ? nullptr : agent.constData();
     args.url = url.constData();
     args.hosts = hosts.isEmpty() ? nullptr : hosts.constData();
-    args.flags = flags | (given.isEmpty() ? 0u : HTS_PASTE_MERGE);
+    args.flags = flags | (merge ? HTS_PASTE_MERGE : 0u);
     args.login = page.isEmpty() ? nullptr : page.constData();
     args.name = given.isEmpty() ? nullptr : given.constData();
     r.ok = hts_bundle_write(&args, &res);
@@ -415,7 +414,7 @@ QStringList loginWriteBundles(const QList<LoginBundle> &logins, const QString &d
 }
 
 LoginBundleResult loginRewriteBundle(const LoginBundle &bundle, const QString &login, const QString &dir,
-                                     const QString &name)
+                                     const QString &name, bool merge)
 {
     // An empty name would let the engine name the file from the address.
     if (name.isEmpty()) {
@@ -424,7 +423,7 @@ LoginBundleResult loginRewriteBundle(const LoginBundle &bundle, const QString &l
         return r;
     }
 
-    return bundleRun(bundle, dir, false, login, name);
+    return bundleRun(bundle, dir, false, login, name, merge);
 }
 
 /// Returns DOMAIN as the engine stores it: lower-case ASCII, without a leading dot, a port or IPv6 brackets.
@@ -462,6 +461,10 @@ static QString cookieKeyDomain(QString d)
 /// and name, joined by tabs. Returns "" for another line.
 static QString cookieLineKey(QByteArray line)
 {
+    if (line.endsWith('\r')) {
+        line.chop(1);
+    }
+
     // As curl writes it, an HttpOnly cookie is a line that looks like a comment.
     if (line.startsWith("#HttpOnly_")) {
         line.remove(0, 10);
@@ -497,23 +500,7 @@ QStringList loginCookieKeys(const QString &text)
     return keys;
 }
 
-/// Returns the value of each cookie on the cookies.txt lines of TEXT, by its cookieLineKey().
-static QHash<QString, QByteArray> cookieValues(const QByteArray &text)
-{
-    QHash<QString, QByteArray> values;
-
-    for (const QByteArray &line : text.split('\n')) {
-        const QString k = cookieLineKey(line);
-
-        if (!k.isEmpty()) {
-            values.insert(k, line.split('\t').value(6));
-        }
-    }
-
-    return values;
-}
-
-bool dropLoginCookies(const QString &file, const QStringList &keys, const QHash<QString, QByteArray> &keep)
+bool dropLoginCookies(const QString &file, const QStringList &keys)
 {
     QFile in(file);
 
@@ -531,9 +518,7 @@ bool dropLoginCookies(const QString &file, const QStringList &keys, const QHash<
     QList<QByteArray> kept;
 
     for (const QByteArray &line : lines) {
-        const QString k = cookieLineKey(line);
-
-        if (!drop.contains(k) || (keep.contains(k) && keep.value(k) == line.split('\t').value(6))) {
+        if (!drop.contains(cookieLineKey(line))) {
             kept << line;
         }
     }
@@ -548,10 +533,11 @@ bool dropLoginCookies(const QString &file, const QStringList &keys, const QHash<
            && out.write(text) == text.size() && out.commit();
 }
 
-QStringList forgetLoginFiles(const QString &projectDir, QStringList keys, const QSet<QString> *cleared)
+QStringList forgetLoginFiles(const QString &projectDir, QStringList keys, const QSet<QString> *cleared,
+                             const QSet<QString> &unapplied)
 {
     QDir bundles(projectDir + "/hts-bundles");
-    QHash<QString, QByteArray> keep;
+    QStringList keep;
 
     for (const QString &f : bundles.entryList(QStringList("*.hts"), QDir::Files)) {
         QFile bundle(bundles.filePath(f));
@@ -561,10 +547,17 @@ QStringList forgetLoginFiles(const QString &projectDir, QStringList keys, const 
         if (cleared == nullptr || cleared->contains(f)) {
             bundles.remove(f);
             keys << loginCookieKeys(QString::fromUtf8(text));
+        } else if (unapplied.contains(f)) {
+            // The crawl never loaded this login, so cookies.txt holds the old values and the bundle wins next time.
+            keys << loginCookieKeys(QString::fromUtf8(text));
         } else {
             // A login made after Clear wrote this bundle, so it stays signed in.
-            keep.insert(cookieValues(text));
+            keep << loginCookieKeys(QString::fromUtf8(text));
         }
+    }
+
+    for (const QString &k : keep) {
+        keys.removeAll(k);
     }
 
     QStringList failed;
@@ -573,7 +566,7 @@ QStringList forgetLoginFiles(const QString &projectDir, QStringList keys, const 
     for (const QString &jar : {
                 QString("cookies.txt"), QString("hts-cache/cookies.txt")
             }) {
-        if (!dropLoginCookies(QDir(projectDir).filePath(jar), keys, keep)) {
+        if (!dropLoginCookies(QDir(projectDir).filePath(jar), keys)) {
             failed << QDir(projectDir).filePath(jar);
         }
     }

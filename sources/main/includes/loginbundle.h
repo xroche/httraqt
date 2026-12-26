@@ -4,7 +4,6 @@
 #ifndef LOGINBUNDLE_H
 #define LOGINBUNDLE_H
 
-#include <QHash>
 #include <QList>
 #include <QSet>
 #include <QString>
@@ -113,15 +112,15 @@ QStringList loginWriteBundles(const QList<LoginBundle> &logins, const QString &d
 /// cookies apart: its domain in lower-case ASCII without a leading dot, its path and its name, joined by tabs.
 QStringList loginCookieKeys(const QString &text);
 
-/// Rewrites the cookies.txt FILE, in one step, without the cookies of KEYS from loginCookieKeys(). A cookie whose
-/// value is its value in KEEP stays. Every other line stays byte for byte.
-/// Returns false when the file is a link or cannot be rewritten.
-bool dropLoginCookies(const QString &file, const QStringList &keys, const QHash<QString, QByteArray> &keep = {});
+/// Rewrites the cookies.txt FILE, in one step, without the cookies of KEYS from loginCookieKeys(), whatever their
+/// value. Every other line stays byte for byte. Returns false when the file is a link or cannot be rewritten.
+bool dropLoginCookies(const QString &file, const QStringList &keys);
 
 /// Deletes the bundles of the project in PROJECTDIR, and the cookies of KEYS and of those bundles from its cookies.txt.
-/// With CLEARED, deletes only the bundles it names. A cookie of KEYS that a kept bundle sets stays only with its value.
+/// With CLEARED, deletes only the bundles it names, and keeps the cookies of the others unless UNAPPLIED names them.
 /// Returns the cookie files it could not rewrite.
-QStringList forgetLoginFiles(const QString &projectDir, QStringList keys, const QSet<QString> *cleared);
+QStringList forgetLoginFiles(const QString &projectDir, QStringList keys, const QSet<QString> *cleared,
+                             const QSet<QString> &unapplied = {});
 
 /// Returns URLS without the "#httrack-bundle=" suffix of each bundle in NAMES.
 QString loginDropBundleSuffixes(const QString &urls, const QSet<QString> &names);
@@ -134,8 +133,8 @@ bool dropListBundleSuffixes(const QString &file, const QSet<QString> &names);
 
 /// Merges BUNDLE's login into bundle NAME in DIR. LOGIN replaces its login line, and "" keeps the old one.
 /// When the engine cannot merge, it writes the plain bundle and the result's note says why.
-/// Writes nothing and sets the error when the engine refuses it.
+/// Without MERGE, replaces the file with the plain bundle. Writes nothing and sets the error when the engine refuses it.
 LoginBundleResult loginRewriteBundle(const LoginBundle &bundle, const QString &login, const QString &dir,
-                                     const QString &name);
+                                     const QString &name, bool merge = true);
 
 #endif
