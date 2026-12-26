@@ -403,6 +403,11 @@ static void browseProject(HTTraQt *app)
     QDesktopServices::setUrlHandler("file", &desktop, "setSource");
     app->currentWorkDir = base.path();
     app->currentProject = "site";
+    for (int page : {0, 1, 2, 3, 5}) {
+        app->activatePage(page);
+        expect(app->browseAct->isEnabled(), QString("Browse sites is enabled on page %1, as in WinHTTrack").arg(page));
+    }
+
     app->activatePage(5); // the mirror is finished
 
     app->browseAct->trigger();
