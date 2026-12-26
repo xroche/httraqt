@@ -47,9 +47,6 @@ class optionsFlow : public QWidget, private Ui::flowForm
     protected:
         OptionsDialog* parent;
 
-    protected slots:
-        void editingFinished(void);
-
     private:
         QVector<trWidgets>* opts;
 };

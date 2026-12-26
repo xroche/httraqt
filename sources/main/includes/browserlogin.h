@@ -42,7 +42,7 @@ class LoginCookieJar : public QObject
 /// The window never blocks: the owner connects to finished(), then reads what the browser kept.
 /// Only the Done button accepts, so closing the window cancels the login.
 /// Go, or Enter in the address, opens the typed address.
-/// Clear login emits cleared(), then forgets the project's profile, which cancels the window.
+/// Clear login emits cleared(), forgets the project's profile, then, if the window is open, reloads the page signed out.
 /// The Help button emits helpRequested(helpPage).
 class BrowserLoginWindow : public QDialog
 {
@@ -74,12 +74,18 @@ class BrowserLoginWindow : public QDialog
 
     private:
         void openAddress();
+        /// Makes the page and the view in the project's profile, or in a private one, and opens URL.
+        void buildBrowser(const QUrl &url);
+        /// Deletes the view, the page and an owned profile, then forgets them.
+        void releaseBrowser();
         /// Deletes the page and the view, then cancels the window, so the profile can go.
         void dropBrowser();
 
         friend void forgetLoginProfile(QObject *, const QString &);
 
         QString project;
+        QString tlsMessage;
+        QString crashMessage;
         QWebEngineProfile *profile;
         bool ownsProfile;
         QWebEnginePage *page;

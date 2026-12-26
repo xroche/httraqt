@@ -76,7 +76,8 @@ jobs:
           sudo apt-get install -y --no-install-recommends \
             build-essential autoconf automake libtool autoconf-archive \
             zlib1g-dev libssl-dev libbrotli-dev libzstd-dev \
-            cmake pkg-config qt6-base-dev dbus-daemon ccache
+            cmake pkg-config qt6-base-dev dbus-daemon ccache \
+            desktop-file-utils appstream
           if [ "${{ matrix.login-browser }}" = ON ]; then
             sudo apt-get install -y --no-install-recommends qt6-webengine-dev
           fi
@@ -186,9 +187,12 @@ jobs:
           if grep -v '^\./opt/hq/' "$RUNNER_TEMP/installed.txt"; then
             echo "::error::files installed outside the prefix"; exit 1
           fi
-          for f in bin/httraqt share/applications/httraqt.desktop share/icons/hicolor/64x64/apps/httraqt.png; do
+          for f in bin/httraqt share/applications/httraqt.desktop share/icons/hicolor/64x64/apps/httraqt.png \
+              share/metainfo/io.github.xroche.httraqt.metainfo.xml share/mime/packages/httraqt.xml share/man/man1/httraqt.1; do
             test -f "$stage/opt/hq/$f" || { echo "::error::missing $f"; exit 1; }
           done
+          desktop-file-validate "$stage/opt/hq/share/applications/httraqt.desktop"
+          appstreamcli validate --no-net --pedantic "$stage/opt/hq/share/metainfo/io.github.xroche.httraqt.metainfo.xml"
 
       - name: Start the GUI offscreen
         run: |
@@ -871,18 +875,77 @@ jobs:
           su builder -c 'git config --global --add safe.directory "$GITHUB_WORKSPACE" &&
             DEB_BUILD_OPTIONS="noautodbgsym parallel=$(nproc)" bash tools/mkdeb.sh "$RUNNER_TEMP/debs"'
 
+  rpm:
+    name: rpm package (rpmlint)
+    runs-on: ubuntu-24.04
+    # fedora:45
+    container: fedora@sha256:a7d72ba2745b100a3351087472e5ee7b2450af7cf331e7673007e3817612839c
+    timeout-minutes: 60
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - name: Install the packaging tools
+        run: |
+          set -euo pipefail
+          dnf -y install git-core rpm-build rpmlint glibc-langpack-en \
+            gcc gcc-c++ make autoconf automake libtool autoconf-archive \
+            zlib-devel openssl-devel brotli-devel libzstd-devel
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+
+      # Fedora's httrack is older than 3.53, so this stands in for a future httrack package.
+      - name: Install libhttrack ${{ env.HTTRACK_REF }} into /usr
+        run: |
+          set -euo pipefail
+          bash tools/fetch-httrack.sh "$HTTRACK_REF" "$RUNNER_TEMP/httrack"
+          (cd "$RUNNER_TEMP/httrack" && autoreconf -fi)
+          mkdir -p "$RUNNER_TEMP/httrack-bld"
+          cd "$RUNNER_TEMP/httrack-bld"
+          bash "$RUNNER_TEMP/httrack/configure" --quiet --prefix=/usr --libdir=/usr/lib64 --disable-static
+          make -s -j"$(nproc)"
+          make -s install
+          # The spec's BuildRequires needs an RPM to provide the engine, and master still says 3.52.0.
+          mkdir -p "$RUNNER_TEMP/stub"
+          cat > "$RUNNER_TEMP/stub/stub.spec" <<'SPEC'
+          Name: libhttrack-ci
+          Version: 3.53.0
+          Release: 1
+          Summary: Stands in for an httrack-devel package
+          License: GPL-3.0-or-later
+          BuildArch: noarch
+          Provides: pkgconfig(libhttrack) = %{version}
+          %description
+          CI installed the engine under /usr by hand.
+          %files
+          SPEC
+          rpmbuild -bb --define "_topdir $RUNNER_TEMP/stub" "$RUNNER_TEMP/stub/stub.spec"
+          rpm -i --nosignature "$RUNNER_TEMP"/stub/RPMS/noarch/libhttrack-ci-*.rpm
+
+      - name: Build and lint the RPM
+        run: |
+          set -euo pipefail
+          dnf -y builddep distribution/fedora/httraqt.spec
+          # Build as a normal user, because some tests cannot pass as root.
+          useradd -m builder
+          install -d -o builder "$RUNNER_TEMP/rpms"
+          su builder -c 'git config --global --add safe.directory "$GITHUB_WORKSPACE" &&
+            bash tools/mkrpm.sh "$RUNNER_TEMP/rpms"'
+
   # Require only this job, so a renamed matrix leg stays required.
   gate:
     name: ci gate
     if: always()
     # macOS is read from the API, so a PR need not wait for a runner that may never come.
-    needs: [build, windows, deb]
+    needs: [build, windows, deb, rpm]
     runs-on: ubuntu-24.04
     timeout-minutes: 240
     permissions:
       actions: read
     steps:
-      - name: Fail unless Linux, Debian and Windows passed, and macOS passed or (on a PR) never ran
+      - name: Fail unless Linux, Debian, Fedora and Windows passed, and macOS passed or (on a PR) never ran
         env:
           NEEDS: ${{ toJSON(needs) }}
           GH_TOKEN: ${{ github.token }}

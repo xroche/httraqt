@@ -33,7 +33,7 @@ QString applyRulePreset(const QString &box, const QString &preset, bool checked)
 /// @p type (0-10), signed '+' if @p accept, else '-'. @return false if a keyword cannot make a rule, or there is none.
 bool rulesForKeywords(int type, bool accept, const QString &field, QStringList &rules);
 
-/// Returns @p box without any copy of @p rules under either sign, then @p rules on a new line.
+/// Returns @p box without any copy of @p rules under either sign, then @p rules, one per line.
 QString addRules(const QString &box, const QStringList &rules);
 
 /// Returns @p word as a message box may show it: only printable ASCII, letters and numbers as typed, any other

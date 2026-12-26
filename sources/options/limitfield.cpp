@@ -135,6 +135,39 @@ void insertInCombo(QComboBox &box, const QString &s)
     box.setCurrentIndex(ib);
 }
 
+void acceptComboValue(QComboBox &box, double min, double max, NumberKind kind)
+{
+    const QString t = box.lineEdit()->text();
+    bool ok;
+    double value;
+
+    if (t.isEmpty()) {
+        box.setCurrentIndex(0); // the empty item
+        return;
+    }
+
+    if (kind == NumberKind::Decimal) {
+        value = readLimit(t);
+        ok = value != -1.0;
+    } else {
+        value = t.toInt(&ok);
+    }
+
+    if (ok && value >= min && value <= max) {
+        insertInCombo(box, t);
+    }
+}
+
+void checkWhenTyped(std::initializer_list<ComboRange> ranges)
+{
+    for (const ComboRange &r : ranges) {
+        r.box->setInsertPolicy(QComboBox::NoInsert); // acceptComboValue() inserts in numeric order
+        QObject::connect(r.box->lineEdit(), &QLineEdit::editingFinished, r.box, [r] {
+            acceptComboValue(*r.box, r.min, r.max, r.kind);
+        });
+    }
+}
+
 QString defaultCueText(double value)
 {
     // %g writes a whole number past seven digits in exponent form.

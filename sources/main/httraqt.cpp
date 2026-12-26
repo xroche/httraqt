@@ -488,16 +488,17 @@ bool HTTraQt::askRelogin(const QUrl &open)
 #ifdef HTTRAQT_LOGIN_BROWSER_BUILT
 bool HTTraQt::postRelogin(const ReloginRequest &request)
 {
-    if (!reloginQueue.post(request)) {
-        return false;
+    const ReloginPost posted = reloginQueue.post(request);
+
+    if (posted == ReloginPost::Queued) {
+        QMetaObject::invokeMethod(this, [this]() {
+            if (!reloginQueue.busy()) {
+                nextRelogin();
+            }
+        }, Qt::QueuedConnection);
     }
 
-    QMetaObject::invokeMethod(this, [this]() {
-        if (!reloginQueue.busy()) {
-            nextRelogin();
-        }
-    }, Qt::QueuedConnection);
-    return true;
+    return posted != ReloginPost::Refused;
 }
 
 
@@ -715,6 +716,7 @@ HTTraQt::HTTraQt(QWidget* parent, Qt::WindowFlags flags)
 })
 {
     setupUi(this);
+    setAcceptDrops(true); // Qt 6.4's QMainWindow refuses drops by default
 
     mainWidget = this;
 
@@ -1164,14 +1166,8 @@ void HTTraQt::createActions()
 
 void HTTraQt::createTrayIcon()
 {
-    if (!QSystemTrayIcon::isSystemTrayAvailable()) {
-        hideAct->setEnabled(false);
-        return;
-    }
-
-    QApplication::setQuitOnLastWindowClosed(false);
-
     trayIconMenu = new QMenu(this);
+    trayIconMenu->setObjectName("trayIconMenu");
 
     trayIconMenu->addAction(restAct);
     trayIconMenu->addSeparator();
@@ -1181,10 +1177,16 @@ void HTTraQt::createTrayIcon()
     trayIconMenu->addAction(viewErrLogAct); // view err log
     trayIconMenu->addSeparator();
 
-    trayIconMenu->addAction(pauseOptAct); // pause
-    trayIconMenu->addAction(aboutAct); // about
+    trayIconMenu->addAction(aboutAct); // WinHTTrack's order
+    trayIconMenu->addAction(pauseOptAct);
     trayIconMenu->addAction(trayExitAct);
 
+    if (!QSystemTrayIcon::isSystemTrayAvailable()) {
+        hideAct->setEnabled(false);
+        return;
+    }
+
+    QApplication::setQuitOnLastWindowClosed(false);
     trayIcon = new QSystemTrayIcon(this);
 
     connect(trayIcon, SIGNAL(activated(QSystemTrayIcon::ActivationReason)),
@@ -1231,6 +1233,8 @@ void HTTraQt::restoreWindow()
 
     setWindowState(windowState() & ~Qt::WindowMinimized); // un-minimize, but leave the maximized flag
     show();
+    raise();
+    activateWindow();
 }
 
 
@@ -1254,16 +1258,28 @@ void HTTraQt::trayExit()
 }
 
 
+bool HTTraQt::startWindow(const QStringList &args)
+{
+    return QProcess::startDetached(QCoreApplication::applicationFilePath(), args);
+}
+
+
+QString HTTraQt::heldProjectDir() const
+{
+    return projectChosen ? currentProjectDir() : typedProjectDir;
+}
+
+
 void HTTraQt::newProject()
 {
     // As in WinHTTrack, a window where no project name was chosen yet is reused.
-    if (!projectChosen) {
+    if (heldProjectDir().isEmpty()) {
         static_cast<NewProjTab*>(widgets[1])->clearEntry();
         activatePage(0);
         return;
     }
 
-    QProcess::startDetached(QCoreApplication::applicationFilePath(), {});
+    windowStarter({});
 }
 
 
@@ -1306,13 +1322,15 @@ bool HTTraQt::openProjectPath(const QString &path)
         return false;
     }
 
-    // A window past the project page already holds a project, so this one opens in a new window.
-    if (currentTab >= 2) {
-        if (QDir::cleanPath(project->dir()) == QDir::cleanPath(currentProjectDir())) {
+    // A window that holds a project opens another one in a new window.
+    const QString held = heldProjectDir();
+
+    if (!held.isEmpty()) {
+        if (QDir::cleanPath(project->dir()) == QDir::cleanPath(held)) {
             return true;
         }
 
-        return QProcess::startDetached(QCoreApplication::applicationFilePath(), QStringList(path));
+        return windowStarter(QStringList(path));
     }
 
     (static_cast<NewProjTab*>(widgets[1]))->showProject(*project);
@@ -1320,6 +1338,71 @@ bool HTTraQt::openProjectPath(const QString &path)
     activatePage(1);
     activatePage(2);
     return true;
+}
+
+
+bool HTTraQt::takesProjectDrop(const QDropEvent *event) const
+{
+    const QList<QUrl> urls = event->mimeData()->urls();
+
+    if (urls.isEmpty()) {
+        return false;
+    }
+
+    // WinHTTrack's main frame takes files only.
+    for (const QUrl &url : urls) {
+        if (!url.isLocalFile()) {
+            return false;
+        }
+    }
+
+    // The project, URL and progress pages have their own drop target in WinHTTrack.
+    if (currentTab != 1 && currentTab != 2 && currentTab != 4) {
+        return true;
+    }
+
+    const QWidget *page = widgets[currentTab];
+    return !page->rect().contains(page->mapFrom(this, event->position().toPoint()));
+}
+
+
+void HTTraQt::dragEnterEvent(QDragEnterEvent *event)
+{
+    dragMoveEvent(event);
+}
+
+
+void HTTraQt::dragMoveEvent(QDragMoveEvent *event)
+{
+    if (takesProjectDrop(event)) {
+        event->acceptProposedAction();
+    } else {
+        event->ignore();
+    }
+}
+
+
+void HTTraQt::dropEvent(QDropEvent *event)
+{
+    if (!takesProjectDrop(event)) {
+        return;
+    }
+
+    QStringList paths;
+
+    for (const QUrl &url : event->mimeData()->urls()) {
+        paths << url.toLocalFile();
+    }
+
+    event->acceptProposedAction();
+    activateWindow();
+
+    // Open after the drop returns, so an error box does not block the drag source.
+    QTimer::singleShot(0, this, [this, paths]() {
+        for (const QString &path : paths) {
+            openProjectPath(path);
+        }
+    });
 }
 
 
@@ -1404,6 +1487,7 @@ void HTTraQt::restartWizard()
 
     wizardRestarted = true;
     projectChosen = false;
+    typedProjectDir.clear();
     wizardOptionsDir.clear();
     actionProject.clear();
     optionsLoaded = false;
@@ -1741,7 +1825,6 @@ void HTTraQt::writeGUISettings(void)
     s.setValue("treeSplitter", splitter_2->saveState());
     s.setValue("WorkDir", currentWorkDir);
     s.setValue("LANGUAGE", currentLang);
-    s.setValue("LASTPROJ", currentProject);
     int i = 0;
 
     for (QStringList::Iterator iDir = lastDirs.begin(); iDir != lastDirs.end(); iDir++, i++) {
@@ -1806,7 +1889,6 @@ void HTTraQt::readGUISettings()
     splitter_2->setCollapsible(1, false);
     splitter_2->restoreState(s.value("treeSplitter").toByteArray());
     currentLang = s.value("LANGUAGE").toString();
-    currentProject = s.value("LASTPROJ").toString();
     endNoticeAct->setChecked(s.value("EndNotice", false).toBool()); // off by default, because WinHTTrack binds no sound
     for (int i = 0; i < 8; i++) {
         QString d = s.value("LASDIR" + QString::number(i)).toString();
@@ -1875,6 +1957,14 @@ void HTTraQt::activatePage(int pageNum)
 
     switch (pageNum) {
         case 0: { // start tab
+            // WinHTTrack keeps the name the project page was left with, so New and Open then use a new window.
+            if (currentTab == 1) {
+                NewProjTab *tab = static_cast<NewProjTab*>(widgets[1]);
+                const QString base = tab->editBasePath->text();
+                const QString name = usableProjectName(base, tab->comboProjName->currentText());
+                typedProjectDir = name.isEmpty() ? QString() : base + "/" + name;
+            }
+
             currentTab = 0;
             menuPreferences->setEnabled(true); // WinHTTrack greys it only during and after a mirror
 
@@ -2171,11 +2261,25 @@ void HTTraQt::showLogWindow(bool errors)
 {
     const QString dir = currentWorkDir + "/" + currentProject;
 
+    if (logWindow != nullptr && logWindowDir == dir) {
+        logWindow->showLog(errors);
+        logWindow->setWindowState(logWindow->windowState() & ~Qt::WindowMinimized);
+        logWindow->raise();
+        logWindow->activateWindow();
+        return;
+    }
+
     if (QFile::exists(dir + "/hts-log.txt") || QFile::exists(dir + "/hts-err.txt")) {
+        if (logWindow != nullptr) { // another project's log
+            logWindow->close();
+        }
+
         LogDialog *dialog = new LogDialog(dir, errors, this);
         addHelpKey(dialog, helpUrl(helpDirs, helpContentsPage));
         dialog->setAttribute(Qt::WA_DeleteOnClose);
         dialog->show();
+        logWindow = dialog;
+        logWindowDir = dir;
         return;
     }
 

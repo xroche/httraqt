@@ -45,9 +45,6 @@ class optionsLimits : public QWidget, private Ui::limitsForm
     protected:
         OptionsDialog* parent;
 
-    protected slots:
-        void editingFinished(void);
-
     private:
         QVector<trWidgets>* opts;
 };

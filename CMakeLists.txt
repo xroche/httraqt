@@ -32,10 +32,7 @@ ENDIF()
 
 SET(CMAKE_MODULE_PATH "${CMAKE_CURRENT_SOURCE_DIR}/cmake")
 
-SET(CURRENT_BUILD_DIR ${CMAKE_CURRENT_BINARY_DIR})
-
 INCLUDE(OutOfSourceBuild) # Disallow in-source builds
-INCLUDE(Dependencies)
 
 SET(APP_RESOURCES  "${PROJECT_SOURCE_DIR}/sources/httraqt.qrc")
 
@@ -94,8 +91,6 @@ IF(HTTRAQT_LOGIN_BROWSER_BUILT)
 ENDIF()
 
 SET( HTTRACK_INCLUDES_DIR "" )
-
-SET(HTTRAQT_CPACK_PACKAGE_SHLIBDEPS ON)
 
 INCLUDE_DIRECTORIES(${Qt6Widgets_INCLUDE_DIRS})
 MESSAGE(STATUS "QT_INCLUDES  ${Qt6Widgets_INCLUDE_DIRS}")
@@ -260,6 +255,13 @@ IF(HTTRAQT_LOGIN_BROWSER_BUILT)
     TARGET_LINK_LIBRARIES(${CMAKE_PROJECT_NAME} Qt6::WebEngineWidgets)
 ENDIF()
 
+# Several targets list the same uic outputs. Making them once, before any of those targets,
+# stops parallel builds racing to write one file, which Visual Studio reports as "Permission denied".
+ADD_CUSTOM_TARGET(httraqt_generated DEPENDS ${APP_FORMS_HEADERS})
+ADD_DEPENDENCIES(${CMAKE_PROJECT_NAME} httraqt_generated)
+
+OPTION(BUILD_TESTING "Build the tests." ON)
+IF(BUILD_TESTING)
 ENABLE_TESTING()
 
 # Test NAME runs COMMAND, or else <EXE>_test (EXE defaults to NAME), which the first test using it builds.
@@ -472,18 +474,19 @@ FOREACH(saved off on)
     HTTRAQT_ADD_TEST(endnotice_${saved} EXE endnotice ARGS ${saved} APP HOME endnotice-${saved} ENV QT_QPA_PLATFORM=offscreen ${TEST_C_LOCALE})
 ENDFOREACH()
 
-# Several targets list the same uic outputs. Making them once, before any of those targets,
-# stops parallel builds racing to write one file, which Visual Studio reports as "Permission denied".
-ADD_CUSTOM_TARGET(httraqt_generated DEPENDS ${APP_FORMS_HEADERS})
-ADD_DEPENDENCIES(${CMAKE_PROJECT_NAME} httraqt_generated)
-
 HTTRAQT_ADD_TEST(cmdline COMMAND ${CMAKE_COMMAND} -DAPP=$<TARGET_FILE:${CMAKE_PROJECT_NAME}> -DVERSION=${HTTRAQT_VERSION}
     -P ${CMAKE_CURRENT_SOURCE_DIR}/tests/cmdline.cmake HOME cmdline ENV QT_QPA_PLATFORM=offscreen)
 HTTRAQT_ADD_TEST(asprintf_result COMMAND ${CMAKE_COMMAND} -DSRC=${CMAKE_CURRENT_SOURCE_DIR} -P ${CMAKE_CURRENT_SOURCE_DIR}/tests/asprintf_result.cmake)
-HTTRAQT_ADD_TEST(version_sync COMMAND ${CMAKE_COMMAND} -DSRC=${CMAKE_CURRENT_SOURCE_DIR} -DVERSION=${PROJECT_VERSION}
-    -P ${CMAKE_CURRENT_SOURCE_DIR}/tests/version_sync.cmake)
-HTTRAQT_ADD_TEST(selfhosted_routing COMMAND ${CMAKE_COMMAND} -DSRC=${CMAKE_CURRENT_SOURCE_DIR}
-    -P ${CMAKE_CURRENT_SOURCE_DIR}/tests/selfhosted_routing.cmake)
+# These check files a distro tarball may leave out, so they run only when those files exist.
+IF(EXISTS ${CMAKE_CURRENT_SOURCE_DIR}/debian/changelog)
+    HTTRAQT_ADD_TEST(version_sync COMMAND ${CMAKE_COMMAND} -DSRC=${CMAKE_CURRENT_SOURCE_DIR} -DVERSION=${PROJECT_VERSION}
+        -P ${CMAKE_CURRENT_SOURCE_DIR}/tests/version_sync.cmake)
+ENDIF()
+IF(EXISTS ${CMAKE_CURRENT_SOURCE_DIR}/.github/workflows)
+    HTTRAQT_ADD_TEST(selfhosted_routing COMMAND ${CMAKE_COMMAND} -DSRC=${CMAKE_CURRENT_SOURCE_DIR}
+        -P ${CMAKE_CURRENT_SOURCE_DIR}/tests/selfhosted_routing.cmake)
+ENDIF()
+ENDIF() # BUILD_TESTING
 
 OPTION(HTTRAQT_SCREENSHOTS "Build httraqt-shots, which captures the documentation screenshots." OFF)
 IF(HTTRAQT_SCREENSHOTS)
@@ -508,7 +511,22 @@ IF(WIN32)
     ENDIF()
 ENDIF()
 
-OPTION(HTTRAQT_ENABLE_DISTRIBUTION "Enable distribution targets." ON)
-HTTRAQT_CONDITIONAL_BUILD(HTTRAQT_ENABLE_DISTRIBUTION distribution)
+IF(UNIX AND NOT APPLE)
+    INCLUDE(GNUInstallDirs)
+    INSTALL(PROGRAMS "${CMAKE_CURRENT_BINARY_DIR}/httraqt" DESTINATION ${CMAKE_INSTALL_BINDIR} COMPONENT applications)
+    INSTALL(DIRECTORY "${PROJECT_SOURCE_DIR}/icons" DESTINATION ${CMAKE_INSTALL_DATADIR} FILES_MATCHING PATTERN "*.*")
+    INSTALL(FILES "${PROJECT_SOURCE_DIR}/desktop/httraqt.desktop"
+        DESTINATION ${CMAKE_INSTALL_DATADIR}/applications
+        PERMISSIONS OWNER_READ GROUP_READ WORLD_READ)
+    INSTALL(FILES "${PROJECT_SOURCE_DIR}/desktop/httraqt-mime.xml"
+        DESTINATION ${CMAKE_INSTALL_DATADIR}/mime/packages
+        RENAME httraqt.xml
+        PERMISSIONS OWNER_READ GROUP_READ WORLD_READ)
+    INSTALL(FILES "${PROJECT_SOURCE_DIR}/desktop/httraqt.metainfo.xml"
+        DESTINATION ${CMAKE_INSTALL_DATADIR}/metainfo
+        RENAME io.github.xroche.httraqt.metainfo.xml
+        PERMISSIONS OWNER_READ GROUP_READ WORLD_READ)
+    INSTALL(FILES "${PROJECT_SOURCE_DIR}/man/httraqt.1" DESTINATION ${CMAKE_INSTALL_MANDIR}/man1)
+ENDIF()
 
 

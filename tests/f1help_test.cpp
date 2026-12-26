@@ -10,6 +10,7 @@
 #include <QFile>
 #include <QKeyEvent>
 #include <QMessageBox>
+#include <QPointer>
 #include <QStandardPaths>
 #include <QTemporaryDir>
 #include <QTimer>
@@ -18,6 +19,7 @@
 #include "AboutDialog.h"
 #include "InsertUrlDialog.h"
 #include "LogDialog.h"
+#include "translator.h"
 
 namespace
 {
@@ -154,6 +156,60 @@ int main(int argc, char **argv)
         browserFails = false;
         expect(boxParent == logWindow, "help that does not open says so over the log window");
         logWindow->close();
+    }
+
+    // As in WinHTTrack, one log window: View log again brings it forward, and another project's log replaces it.
+    QCoreApplication::sendPostedEvents(nullptr, QEvent::DeferredDelete);
+    QFile errFile(app.currentProjectDir() + "/hts-err.txt");
+    expect(errFile.open(QIODevice::WriteOnly), "write the error log");
+    errFile.close();
+    QMetaObject::invokeMethod(&app, "viewLog");
+    const QPointer<LogDialog> opened = app.findChild<LogDialog *>();
+    expect(opened != nullptr && opened->windowTitle() == cTranslator::translate(_VIEW_LOG), "View log opens the log");
+    QWidget front;
+    front.show();
+    front.activateWindow();
+
+    if (opened) {
+        opened->showMinimized();
+    }
+
+    QApplication::processEvents();
+    QMetaObject::invokeMethod(&app, "viewErrorLog");
+    QApplication::processEvents();
+    QCoreApplication::sendPostedEvents(nullptr, QEvent::DeferredDelete);
+    expect(opened != nullptr && app.findChildren<LogDialog *>() == QList<LogDialog *> {opened} && QApplication::activeWindow() == opened
+           && !opened->isMinimized(), "View error log brings the open log window forward");
+    expect(opened != nullptr && opened->windowTitle() == cTranslator::translate(_VIEWERRLOG), "the open log window then shows the error log");
+    front.hide();
+
+    QTimer noLogCloser;
+    QObject::connect(&noLogCloser, &QTimer::timeout, [] {
+        if (QMessageBox *box = qobject_cast<QMessageBox *>(QApplication::activeModalWidget())) {
+            box->accept();
+        }
+    });
+    noLogCloser.start(20);
+    app.currentProject = "nolog";
+    QMetaObject::invokeMethod(&app, "viewLog");
+    noLogCloser.stop();
+    QCoreApplication::sendPostedEvents(nullptr, QEvent::DeferredDelete);
+    expect(opened != nullptr && opened->isVisible(), "a project with no log leaves the open log window alone");
+
+    QTemporaryDir otherWork; // the same project name in another folder is another project
+    app.currentWorkDir = otherWork.path();
+    app.currentProject = "site";
+    QDir().mkpath(app.currentProjectDir());
+    QFile otherLog(app.currentProjectDir() + "/hts-log.txt");
+    expect(otherLog.open(QIODevice::WriteOnly), "write the other log");
+    otherLog.close();
+    QMetaObject::invokeMethod(&app, "viewLog");
+    QCoreApplication::sendPostedEvents(nullptr, QEvent::DeferredDelete);
+    const QList<LogDialog *> others = app.findChildren<LogDialog *>();
+    expect(opened == nullptr && others.size() == 1, "another project's log replaces the open log window");
+
+    for (LogDialog *log : others) {
+        log->close();
     }
 
     std::printf("f1help: %s\n", failures ? "FAIL" : "all checks passed");

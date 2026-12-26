@@ -128,3 +128,11 @@ HostPort splitHostPort(const QString &address)
 
     return {address.left(start) + m.captured(1), port};
 }
+
+
+int defaultProxyPort(const QString &proxy)
+{
+    // Same rule as the engine's proxy_default_port().
+    const QString p = proxy.trimmed();
+    return p.startsWith("socks5:", Qt::CaseInsensitive) || p.startsWith("socks5h:", Qt::CaseInsensitive) ? 1080 : 8080;
+}

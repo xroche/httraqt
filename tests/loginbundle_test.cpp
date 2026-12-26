@@ -67,6 +67,8 @@ static void testPick()
     expect(pickLanded(QUrl("https:///nohost"), start) == start, "falls back on a landing without a host");
     expect(pickLanded(QUrl("ftp://f.example/"), start) == start, "falls back on a non-web scheme");
     expect(isWebUrl(QUrl("http://a.example")) && !isWebUrl(QUrl("http://")), "a web address needs a host");
+    expect(!isWebUrl(QUrl("httpx://a.example/login")) && !isWebUrl(QUrl("ftp://a.example/login")),
+           "only http and https are web schemes");
 }
 
 // The address loginPickAddress() picks in BOX with the caret at CARET, and the range it would replace.
@@ -92,6 +94,35 @@ static void testPickAddress()
     expect(picks("file:/x", 0, "file:/x", 0, 7), "keeps a one-slash scheme");
     expect(picks("+*.gif -*.zip", 0, "", 13, 13), "finds nothing in rules alone");
     expect(picks("", 0, "", 0, 0), "finds nothing in an empty box");
+}
+
+// Is the copy of START at RANK in BOX found at the range BEGIN to END?
+static bool findsAgain(const char *box, const char *start, int rank, int begin, int end)
+{
+    int b = -1;
+    int e = -1;
+    return loginFindAddress(QString::fromUtf8(box), QUrl(start), rank, &b, &e) > rank && b == begin && e == end;
+}
+
+static void testFindAddress()
+{
+    expect(findsAgain("a.example/#httrack-bundle=a b.example", "http://a.example/", 0, 0, 27),
+           "finds the address with its bundle suffix");
+    expect(findsAgain("a.example/\nb.example", "http://a.example/", 0, 0, 10), "finds the address once Clear took its suffix");
+    expect(findsAgain("b.example a.example/", "http://a.example/", 0, 10, 20), "finds the address where it moved");
+    expect(findsAgain("a.example/ a.example/ a.example/", "http://a.example/", 1, 11, 21), "takes the copy at its rank");
+    expect(findsAgain("x.org/ a.example/ a.example/", "http://a.example/", 0, 7, 17),
+           "keeps the rank when Clear shortens a word before it");
+    expect(findsAgain("+a.example/ a.example/", "http://a.example/", 0, 12, 22), "skips a rule");
+    int b = -1;
+    int e = -1;
+    expect(loginFindAddress("a.example/#httrack-bundle=x a.example/", QUrl("http://a.example/"), -1, &b, &e) == 2 && b == -1,
+           "counts every copy and writes no range below rank 0");
+    expect(loginFindAddress("b.example a.example/x", QUrl("http://a.example/"), 0, &b, &e) == 0, "a changed address is gone");
+    expect(loginFindAddress("", QUrl("http://a.example/"), 0, &b, &e) == 0, "an empty box holds nothing");
+    expect(loginTypedUrl(" a.example:8080/x ") == QUrl("http://a.example:8080/x"), "a bare host gets http://");
+    expect(loginTypedUrl("https://a.example/") == QUrl("https://a.example/"), "a typed scheme stays");
+    expect(loginTypedUrl("  ").isEmpty(), "a blank address opens nothing");
 }
 
 static void testHosts()
@@ -704,6 +735,7 @@ int main()
     testSafeUrl();
     testPick();
     testPickAddress();
+    testFindAddress();
     testHosts();
     testCookies();
     testDropped();

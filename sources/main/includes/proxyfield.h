@@ -40,4 +40,7 @@ struct HostPort {
 /// An address with no valid port, or a bare IPv6 one, comes back whole with port -1.
 HostPort splitHostPort(const QString &address);
 
+/// Returns the port the engine uses for PROXY when no port is set: 1080 for SOCKS5, else 8080.
+int defaultProxyPort(const QString &proxy);
+
 #endif
