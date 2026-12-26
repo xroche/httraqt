@@ -384,6 +384,61 @@ static void testCodec()
     expect(v == "%41 \r %zz %", "other escapes pass", v);
 }
 
+static QString writeProfile(const QByteArray &ini)
+{
+    const QString path = newPath();
+    QFile f(path);
+    expect(f.open(QIODevice::WriteOnly), "open the profile", path);
+    f.write(ini);
+    return path;
+}
+
+static QByteArray readFile(const QString &path)
+{
+    QFile f(path);
+    expect(f.open(QIODevice::ReadOnly), "read the profile", path);
+    return f.readAll();
+}
+
+// Loads INI, checks KEY reads as WANT, then saves it unchanged to give SAME, and with Depth=7 to give CHANGED.
+static void expectKept(const char *what, const QByteArray &ini, const char *key, const QString &want, const QByteArray &same,
+                       const QByteArray &changed)
+{
+    const QString path = writeProfile(ini);
+    {
+        QSettings s(path, iniFormat);
+        expect(s.value(key).toString() == want, what, "read " + s.value(key).toString());
+        s.setValue("Depth", "5");
+        s.sync();
+        expect(readFile(path) == same, what, QString("unchanged save gave ") + readFile(path).toHex(' '));
+        s.setValue("Depth", "7");
+    }
+    expect(readFile(path) == changed, what, QString("save gave ") + readFile(path).toHex(' '));
+}
+
+// WinHTTrack writes its ANSI codepage unless the file says Charset=UTF-8, so neither kind may turn into U+FFFD.
+static void testWiniCharset()
+{
+    const QString cafe = "/tmp/caf" + QString(QChar(0xE9));
+    const QString euro = QString(QChar(0x20AC));
+    expectKept("cp1252 profile", "Depth=5\nPath=/tmp/caf\xe9\x80\n", "Path", cafe + euro, "Depth=5\nPath=/tmp/caf\xe9\x80\n",
+               "Depth=7\nPath=/tmp/caf\xe9\x80\n");
+    expectKept("UTF-8 profile", "Charset=UTF-8\nDepth=5\nPath=/tmp/caf\xc3\xa9\xe2\x82\xac\n", "Path", cafe + euro,
+               "Charset=UTF-8\nDepth=5\nPath=/tmp/caf\xc3\xa9\xe2\x82\xac\n", "Charset=UTF-8\nDepth=7\nPath=/tmp/caf\xc3\xa9\xe2\x82\xac\n");
+    // Old HTTraQt wrote UTF-8 without the key, so a save adds it for WinHTTrack.
+    expectKept("UTF-8 profile without Charset", "Depth=5\nPath=/tmp/caf\xc3\xa9\n", "Path", cafe,
+               "Charset=UTF-8\nDepth=5\nPath=/tmp/caf\xc3\xa9\n", "Charset=UTF-8\nDepth=7\nPath=/tmp/caf\xc3\xa9\n");
+
+    // A character cp1252 lacks moves the file to UTF-8 rather than being lost.
+    const QString path = writeProfile("Depth=5\nPath=/tmp/caf\xe9\n");
+    {
+        QSettings s(path, iniFormat);
+        s.setValue("Footer", QString(QChar(0x0416)));
+    }
+    expect(readFile(path) == "Charset=UTF-8\nDepth=5\nFooter=\xd0\x96\nPath=/tmp/caf\xc3\xa9\n", "cp1252 gains a Cyrillic value",
+           readFile(path).toHex(' '));
+}
+
 // Old HTTraQt keys load, and a save writes the WinHTTrack keys.
 static void testKeys(cOptions &o)
 {
@@ -1119,6 +1174,7 @@ int main()
     testLive(o);
     testWiniText(o);
     testCodec();
+    testWiniCharset();
     testKeys(o);
     testEngineArgs(o);
     testRetryZero(o);
