@@ -93,7 +93,7 @@ class cOptions
         bool userStructureDropped();
         /// The Build combo's last row, which the engine reads as the user-defined structure.
         static constexpr int userStructureRow = 14;
-        /// Returns the Accept-Language sent when the profile has none: the UI language, then English.
+        /// Returns the Accept-Language sent when the profile has none: the UI language, then English, then "*".
         QString uiAcceptLanguage() const;
         /// Applies the live options to @p opt. Returns those that did not apply as asked.
         LiveReport applyLiveOptions(httrackp *opt);
