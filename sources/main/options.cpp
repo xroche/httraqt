@@ -582,6 +582,14 @@ LiveReport cOptions::applyLiveOptions(httrackp *g_opt)
 }
 
 
+// Does @p w turn single-file on, in any spelling the engine takes (--single-file=on, -q%Z, -%Zs)?
+static bool isSingleFile(const QString &w)
+{
+    static const QRegularExpression on("^(--single-file(=(?!0$|off$).*)?|--single-file-max-size(=.*)?|-(?!-)[^*/]*%Z(?!0).*)$");
+    return on.match(w).hasMatch();
+}
+
+
 // Does @p args hold an option the engine refuses --clean-urls with?
 static bool cleanUrlsRefused(const QStringList &args)
 {
@@ -590,8 +598,8 @@ static bool cleanUrlsRefused(const QStringList &args)
     for (const QString &w : args) {
         const QRegularExpressionMatch m = structure.match(w);
 
-        if ((m.hasMatch() && m.captured(1).toInt() % 100 != 0) || w == "-L0" || w == "-L2" || w == "--single-file"
-                || w == "-%Z" || w == "--mime-html" || w == "--mht" || w == "-%M" || w == "-%N0") {
+        if ((m.hasMatch() && m.captured(1).toInt() % 100 != 0) || w == "-L0" || w == "-L2" || isSingleFile(w)
+                || w == "--mime-html" || w == "--mht" || w == "-%M" || w == "-%N0") {
             return true;
         }
     }
@@ -671,13 +679,21 @@ QStringList cOptions::engineArguments(int num)
 
     hts_winprofile_argv_free(argv);
 
-    // The engine would refuse the whole mirror (-g saves with structure 1003). A --clean-urls the user typed stays.
-    if (action == 'g' || cleanUrlsRefused(args)) {
+    // The engine would refuse the whole mirror, so drop the profile's flag. A flag the user typed stays.
+    const auto holdBack = [&args, fromProfile](const QString & flag) {
         for (int i = args.size() - 1; i >= fromProfile; i--) {
-            if (args[i] == "--clean-urls") {
+            if (args[i] == flag) {
                 args.removeAt(i);
             }
         }
+    };
+
+    if (action == 'g' || cleanUrlsRefused(args)) { // -g saves with structure 1003
+        holdBack("--clean-urls");
+    }
+
+    if (std::any_of(args.cbegin(), args.cend(), isSingleFile)) {
+        holdBack("--manifest");
     }
 
     if (!cookiesJar.isEmpty()) {
@@ -865,6 +881,10 @@ void cOptions::initOptions()
     prOptions[ "HostAlias" ] = "";
     prOptions[ "CookiesFile" ] = "";
     prOptions[ "Wacz" ] = 0;
+    prOptions[ "WarcMaxSize" ] = "";
+    prOptions[ "Manifest" ] = 0;
+    prOptions[ "Events" ] = 0;
+    prOptions[ "TypeCheck" ] = 1;
 
     for (int j = 1; j <= 8; ++j) {
         QString n;

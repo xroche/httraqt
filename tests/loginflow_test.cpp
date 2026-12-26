@@ -2,12 +2,14 @@
 // Copyright (C) 2026 Xavier Roche
 
 // Tests the browser login against blserver.py, with a no-login control.
+// The nodisk mode checks that a login leaves no browser profile, and no cookie outside the mirror.
 
 #include <QDeadlineTimer>
 #include <QDirIterator>
 #include <QEventLoop>
 #include <QJsonDocument>
 #include <QJsonObject>
+#include <QMap>
 #include <QMessageBox>
 #include <QNetworkCookie>
 #include <QPointer>
@@ -26,6 +28,7 @@ static const QByteArray protectedMarker = "PROTECTED-OK";
 static const QByteArray loginFormMarker = "<form id=\"login\"";
 static QByteArray automationJs;  // fills and sends the login form
 static bool withLogin = true;
+static QString beforeFile;  // nodisk-child: lists its work folder there before the login
 
 template <typename F> static bool waitFor(F done, int ms = 30000)
 {
@@ -58,6 +61,20 @@ static bool savedHas(const QString &project, const QByteArray &text)
     }
 
     return false;
+}
+
+/// Lists every file and folder under DIR, relative to it.
+static QStringList entriesUnder(const QString &dir)
+{
+    QStringList out;
+    QDirIterator it(dir, QDir::AllEntries | QDir::Hidden | QDir::System | QDir::NoDotAndDotDot, QDirIterator::Subdirectories);
+
+    while (it.hasNext()) {
+        out << QDir(dir).relativeFilePath(it.next());
+    }
+
+    out.sort();
+    return out;
 }
 
 static bool loggedIn(HTTraQt *app)
@@ -114,8 +131,111 @@ static void logIn()
 static void setup(wizard::Page p)
 {
     if (p == wizard::Options && withLogin) {
+        if (!beforeFile.isEmpty()) {
+            QFile f(beforeFile);
+            expect(f.open(QIODevice::WriteOnly) && f.write(entriesUnder(QDir::currentPath()).join('\n').toUtf8()) > 0,
+                   "the child lists its work folder before the login");
+        }
+
         logIn();
     }
+}
+
+/// Runs the login in a child with its home, temp and working folders in WORK, then scans WORK once it has exited.
+static int noDiskCheck(const QString &blserverDir, const QString &python)
+{
+    const QString work = QCoreApplication::applicationDirPath() + "/loginflow-nodisk";
+    const QString home = work + "/home";
+    QDir(work).removeRecursively();
+    QDir().mkpath(home);
+    QDir().mkpath(work + "/tmp");
+    QDir().mkpath(work + "/run");
+    QFile::setPermissions(work + "/run", QFileDevice::ReadOwner | QFileDevice::WriteOwner | QFileDevice::ExeOwner);
+    QProcessEnvironment env = QProcessEnvironment::systemEnvironment();
+    env.insert("HOME", home);
+    env.insert("TMPDIR", work + "/tmp");
+    env.insert("XDG_RUNTIME_DIR", work + "/run");
+
+    // Unset, so that whatever honours them writes under the home.
+    for (const char *xdg : {
+                "XDG_CONFIG_HOME", "XDG_CACHE_HOME", "XDG_DATA_HOME", "XDG_STATE_HOME"
+            }) {
+        env.remove(xdg);
+    }
+
+    QProcess child;
+    child.setProcessEnvironment(env);
+    child.setWorkingDirectory(work);
+    child.setProcessChannelMode(QProcess::ForwardedChannels);
+    child.start(QCoreApplication::applicationFilePath(), {"nodisk-child", blserverDir, python});
+    const bool finished = child.waitForFinished(240000);
+
+    if (!finished) {
+        child.kill();
+        child.waitForFinished();
+    }
+
+    expect(finished && child.exitStatus() == QProcess::NormalExit && child.exitCode() == 0,
+           "the login run passes and exits");
+
+    QMap<QByteArray, QByteArray> cookies;  // name to value
+
+    for (QByteArray line : fileText(home + "/websites/site/cookies.txt").split('\n')) {
+        if (line.startsWith("#HttpOnly_")) {
+            line = line.mid(10);
+        }
+
+        const QList<QByteArray> f = line.trimmed().split('\t');
+
+        if (!line.startsWith('#') && f.size() == 7 && !f[6].isEmpty()) {
+            cookies[f[5]] = f[6];
+        }
+    }
+
+    // Every cookie blserver.py sets on a plain HTTP login.
+    for (const char *name : {
+                "sid", "persist", "domcookie", "jsvisible", "strict"
+            }) {
+        if (!cookies.contains(name)) {
+            std::printf("FAIL: cookies.txt lacks the login cookie %s\n", name);
+            failures++;
+        }
+    }
+
+    const QString beforePath = "before.txt";
+    expect(QFile::exists(work + "/" + beforePath), "the child writes its pre-login list, before.txt");
+    const QStringList before = QString::fromUtf8(fileText(work + "/" + beforePath)).split('\n');
+    // The mirror keeps the cookie by design, in its bundle and cookies.txt.
+    const QString project = "home/websites/site";
+    const QStringList topIndex = {
+        "home/websites/index.html", "home/websites/backblue.gif", "home/websites/fade.gif",
+        "home/websites/site.whtt"
+    };
+
+    for (const QString &path : entriesUnder(work)) {
+        const bool mirror = path == project || path.startsWith(project + "/");
+        const bool allowed = mirror || topIndex.contains(path) || before.contains(path) || path == beforePath;
+
+        if (path.endsWith("QtWebEngine")) {
+            std::printf("FAIL: a QtWebEngine profile folder is in the work folder: %s\n", qPrintable(path));
+            failures++;
+        } else if (!allowed && !path.contains("/QtWebEngine/")) {
+            std::printf("FAIL: the login left a file in the work folder: %s\n", qPrintable(path));
+            failures++;
+        }
+
+        const QByteArray text = mirror ? QByteArray() : fileText(work + "/" + path);
+
+        for (auto c = cookies.cbegin(); c != cookies.cend(); ++c) {
+            if (text.contains(c.value())) {
+                std::printf("FAIL: the login cookie %s is on disk in %s\n", c.key().constData(), qPrintable(path));
+                failures++;
+            }
+        }
+    }
+
+    std::printf("loginflow nodisk: %s\n", failures == 0 ? "all tests passed" : "FAIL");
+    return exitCode();
 }
 #endif
 
@@ -131,12 +251,21 @@ int main(int argc, char **argv)
     QApplication qapp(argc, argv);
     const QByteArray mode = argc > 1 ? QByteArray(argv[1]) : QByteArray();
 
-    if (mode != "login" && mode != "nologin") {
-        std::printf("usage: loginflow login|nologin BLSERVER_DIR PYTHON3\n");
+    if (mode != "login" && mode != "nologin" && mode != "nodisk" && mode != "nodisk-child") {
+        std::printf("usage: loginflow login|nologin|nodisk BLSERVER_DIR PYTHON3\n");
         return 1;
     }
 
-    withLogin = mode == "login";
+#ifdef Q_OS_WIN
+
+    if (mode == "nodisk") {
+        std::printf("loginflow nodisk: Windows keeps app data in known folders, which HOME does not move\n");
+        return 77;
+    }
+
+#endif
+    withLogin = mode != "nologin";
+    const bool child = mode == "nodisk-child";
     const QString blserverDir = argc > 2 ? QString::fromLocal8Bit(argv[2]) : QString();
     const QString python = argc > 3 ? QString::fromLocal8Bit(argv[3]) : QString();
 
@@ -146,9 +275,21 @@ int main(int argc, char **argv)
         return 77;
     }
 
-    const QString work = QCoreApplication::applicationDirPath() + "/loginflow-" + (withLogin ? "login" : "nologin");
-    QDir(work).removeRecursively();
-    QDir().mkpath(work);
+    if (mode == "nodisk") {
+        return noDiskCheck(blserverDir, python);
+    }
+
+    const QString work = child ? QDir::currentPath() : QCoreApplication::applicationDirPath() + "/loginflow-" + mode;
+
+    if (child) {
+        beforeFile = work + "/before.txt";
+    }
+
+    if (!child) {
+        QDir(work).removeRecursively();
+        QDir().mkpath(work);
+    }
+
     QProcess server;
     server.start(python, {blserverDir + "/blserver.py", "--port", "0", "--tls-port", "0", "--ready-file", work + "/ready"});
     QJsonObject ready;
@@ -174,7 +315,8 @@ int main(int argc, char **argv)
     });
     answer.start(50);
 
-    const QString base = work + "/base";
+    // nodisk-child: the mirror goes under the home, where the app puts it by default.
+    const QString base = child ? QString(QDir::homePath() + "/websites") : QString(work + "/base");
     const QString project = base + "/site";
     wizard::app = app;
     wizard::sinceStep.start();
@@ -210,10 +352,25 @@ int main(int argc, char **argv)
         std::printf("box: %s\n", qPrintable(b));
     }
 
+    if (child) {
+        // Quit as a user does, because quitting may write files.
+        QTimer::singleShot(0, app, &QWidget::close);
+        QTimer::singleShot(60000, []() {
+            QCoreApplication::exit(2);
+        });
+        expect(qapp.exec() == 0, "closing the main window quits the app");
+        delete app;
+    }
+
     server.kill();
     server.waitForFinished();
-    std::printf("loginflow %s: %s\n", withLogin ? "login" : "nologin", failures == 0 ? "all tests passed" : "FAIL");
+    std::printf("loginflow %s: %s\n", mode.constData(), failures == 0 ? "all tests passed" : "FAIL");
     std::fflush(nullptr);
+
+    if (child) {
+        return exitCode();
+    }
+
     std::_Exit(exitCode()); // the main window is not torn down
 #endif
 }

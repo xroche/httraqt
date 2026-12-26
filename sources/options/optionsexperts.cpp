@@ -33,6 +33,7 @@ optionsExperts::optionsExperts(QWidget* parent, Qt::WindowFlags fl)
     expertsForm::label1047->addItems(cTranslator::translatedList(LISTDEF_5));
     expertsForm::label1048->addItems(cTranslator::translatedList(LISTDEF_6));
     expertsForm::label1049->addItems(cTranslator::translatedList(LISTDEF_11));
+    expertsForm::comboTypeCheck->addItems(cTranslator::translatedList(_TYPE_CHECK_LIST));
 
     initTextPoints();
 
@@ -42,6 +43,8 @@ optionsExperts::optionsExperts(QWidget* parent, Qt::WindowFlags fl)
     expertsForm::label1049->setToolTip(this->dialog->translate(_REWRITE_LINKS_TIP));
     expertsForm::label1021_2->setToolTip(this->dialog->translate(_DEBUG_MODE_TIP));
     expertsForm::editStripQuery->setToolTip(this->dialog->translate(_STRIP_QUERY_TIP));
+    expertsForm::comboTypeCheck->setToolTip(this->dialog->translate(_TYPE_CHECK_TIP));
+    expertsForm::comboTypeCheck->setProperty("helpTopic", "opt-type-check");
     setOneWordField(*expertsForm::editStripQuery, HTS_CDLMAXSIZE - 1);
 }
 
@@ -86,5 +89,11 @@ void optionsExperts::initTextPoints()
     };
     *opts << trWidgets {
         expertsForm::editStripQuery, -1, "StripQuery", EDITLINE, ""
+    };
+    *opts << trWidgets {
+        expertsForm::labelTypeCheck, _TYPE_CHECK, "", LABEL, 0
+    };
+    *opts << trWidgets {
+        expertsForm::comboTypeCheck, -1, "TypeCheck", COMBOBOX, 1
     };
 }

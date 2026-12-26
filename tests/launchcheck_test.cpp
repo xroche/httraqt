@@ -37,6 +37,7 @@
 #include <QNetworkCookie>
 #include "loginbundle.h"
 #include "cmdquote.h"
+#include "testdir.h"
 
 namespace
 {
@@ -528,7 +529,7 @@ int main(int argc, char **argv)
     });
     const QString url = QString("http://127.0.0.1:%1/").arg(server.serverPort());
 
-    const QString base = QCoreApplication::applicationDirPath() + "/launchcheck-" + mode;
+    const QString base = testDir() + "/launchcheck-" + mode;
     const QString project = base + "/launchcheck";
     QDir(base).removeRecursively();
     QDir().mkpath(base);

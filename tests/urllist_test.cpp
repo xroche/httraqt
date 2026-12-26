@@ -20,6 +20,7 @@
 #include "OptionsTab.h"
 #include "loginbundle.h"
 #include "check.h"
+#include "testdir.h"
 
 static QStringList boxes;
 static QString pick;
@@ -28,7 +29,7 @@ int main(int argc, char **argv)
 {
     QStandardPaths::setTestModeEnabled(true);
     QApplication qapp(argc, argv);
-    const QString base = QCoreApplication::applicationDirPath() + "/urllist-base";
+    const QString base = testDir() + "/urllist-base";
     QDir(base).removeRecursively();
     QDir().mkpath(base + "/p");
     const QString list = base + "/list.txt";

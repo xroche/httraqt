@@ -24,6 +24,7 @@
 #include <QToolBar>
 #include "httraqt.h"
 #include "buttonPanel.h"
+#include "testdir.h"
 
 namespace
 {
@@ -363,7 +364,7 @@ int main(int argc, char **argv)
 
     QApplication qapp(argc, argv);
     const bool closeOnStart = argc > 1 && QByteArray(argv[1]) == "start";
-    const QString base = QCoreApplication::applicationDirPath() + "/mainwindow-base" + (closeOnStart ? "-start" : "");
+    const QString base = testDir() + "/mainwindow-base" + (closeOnStart ? "-start" : "");
     QDir(base).removeRecursively();
     QDir().mkpath(base);
     spawned = base + "/spawned";

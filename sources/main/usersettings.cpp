@@ -3,6 +3,7 @@
 
 #include "includes/usersettings.h"
 
+#include <QFileInfo>
 #include <QStandardPaths>
 #include <QtGlobal>
 
@@ -11,9 +12,16 @@ static const char legacyImportedKey[] = "LegacySettingsImported";
 
 QSettings userSettings()
 {
-    // The Windows registry ignores a test's HOME, so tests get their own key there.
+    // The Windows registry ignores a test's HOME, so each ctest run gets its own key there (run_home.cmake).
     if (QStandardPaths::isTestModeEnabled()) {
-        return QSettings(QSettings::UserScope, settingsOrganization, QString(settingsApplication) + "-test");
+        QString name = QString(settingsApplication) + "-test";
+        const QString run = QFileInfo(qEnvironmentVariable("HTTRAQT_TEST_DIR")).fileName();
+
+        if (!run.isEmpty()) {
+            name += "-" + run;
+        }
+
+        return QSettings(QSettings::UserScope, settingsOrganization, name);
     }
 
     return QSettings(QSettings::UserScope, settingsOrganization, settingsApplication);
