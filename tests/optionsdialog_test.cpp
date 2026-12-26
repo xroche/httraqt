@@ -149,7 +149,6 @@ static void openFromPath(HTTraQt *app)
     const QString whtt = QDir::cleanPath(base.path() + "/site.whtt");
     expect(QFileInfo::exists(whtt), ".whtt beside the project folder", whtt);
     const QStringList recent = userSettings().value("RecentProjects").toStringList();
-    qWarning() << "DBG263 openFromPath recent" << recent;
     expect(!recent.isEmpty() && recent.first() == whtt, "first recent project", recent.join(" "));
 }
 
@@ -168,7 +167,8 @@ static bool fakeStart(const QStringList &args)
 }
 
 // Sends a drag and a drop of @p paths at @p widget's centre, then returns the text of the box it showed, if any.
-static QString dropFiles(HTTraQt *app, QWidget *widget, const QStringList &paths, bool *taken)
+// A null @p target picks the drop target as the window does.
+static QString dropFiles(HTTraQt *app, QWidget *widget, const QStringList &paths, bool *taken, QWidget *target = nullptr)
 {
     QMimeData mime;
     QList<QUrl> urls;
@@ -178,7 +178,10 @@ static QString dropFiles(HTTraQt *app, QWidget *widget, const QStringList &paths
     }
 
     mime.setUrls(urls);
-    QWidget *target = widget;
+
+    if (target == nullptr) {
+        target = widget;
+    }
 
     while (!target->acceptDrops() && target != app) { // as the window picks the drop target
         target = target->parentWidget();
@@ -217,7 +220,7 @@ static void dropOnWindow(HTTraQt *app)
     const QString b = base.path();
     expect(makeProject(b, "one") && makeProject(b, "two") && writeText(b + "/notes.txt"), "drop projects made");
     app->show();
-    expect(app->acceptDrops(), "the main window takes drops"); // QMainWindow does by default
+    expect(app->acceptDrops(), "the main window takes drops");
     bool taken = false;
 
     app->restartWizard();
@@ -225,11 +228,6 @@ static void dropOnWindow(HTTraQt *app)
     expect(taken && shown.isEmpty() && app->currentTab == 2 && app->currentProject == "one" && started.isEmpty(), "a .whtt dropped on the welcome page opens",
            QString::number(app->currentTab) + " " + app->currentProject + " " + shown);
     const QStringList recent = userSettings().value("RecentProjects").toStringList();
-    {
-        QFile f(userSettings().fileName());
-        f.open(QIODevice::ReadOnly);
-        qWarning() << "DBG263 test file" << f.fileName() << f.readAll();
-    }
     expect(!recent.isEmpty() && recent.first() == QDir::cleanPath(b + "/one.whtt"), "a dropped project is listed first", recent.join(" "));
 
     app->restartWizard();
@@ -249,6 +247,20 @@ static void dropOnWindow(HTTraQt *app)
 
     shown = dropFiles(app, app->widgets[0], {"https://example.com/one.whtt"}, &taken);
     expect(!taken && app->currentTab == 0, "a dropped web address is refused");
+
+    // The URL page keeps its own drops, as in WinHTTrack.
+    app->activatePage(2);
+    OptionsTab *urls = static_cast<OptionsTab *>(app->widgets[2]);
+    urls->textEdit->clear();
+    const QString before = app->currentProject;
+    shown = dropFiles(app, urls->textEdit->viewport(), {b + "/one.whtt"}, &taken);
+    expect(taken && urls->textEdit->toPlainText().contains("one.whtt") && app->currentProject == before && app->currentTab == 2 && started.isEmpty(),
+           "a .whtt dropped on the URL box is added as a URL", urls->textEdit->toPlainText() + " " + app->currentProject);
+    urls->textEdit->clear();
+    shown = dropFiles(app, urls->label02, {b + "/one.whtt"}, &taken, app);
+    expect(!taken && app->currentProject == before && app->currentTab == 2 && started.isEmpty(), "the window refuses a drop on the URL page",
+           app->currentProject + " " + QString::number(started.size()));
+    app->restartWizard();
 
     // During a mirror, the progress page keeps drops for its URLs and the tree opens a new window.
     app->currentTab = 4;

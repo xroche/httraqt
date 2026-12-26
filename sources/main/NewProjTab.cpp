@@ -258,7 +258,6 @@ void NewProjTab::dropEvent(QDropEvent *event)
         return;
     }
 
-    qWarning() << "DBG263 NewProjTab dropEvent" << project->whtt();
     showProject(*project);
     event->acceptProposedAction();
 }
