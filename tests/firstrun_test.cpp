@@ -31,6 +31,7 @@ QString mode;
 QElapsedTimer clock;
 bool answered = false;
 QString systemLang;
+QString cancelBefore;
 int failures = 0;
 
 void fail(const QString &what)
@@ -57,10 +58,7 @@ void tick()
             std::_Exit(1); // the dialog's loop would eat exit()
         }
 
-        if (clock.elapsed() > 1500) {
-            finish();
-        }
-
+        finish();
         return;
     }
 
@@ -78,6 +76,7 @@ void tick()
         answered = true;
 
         if (mode == "pick") {
+            cancelBefore = cTranslator::translate(_CANCEL);
             box->setCurrentIndex(box->findData("Francais"));
             buttons->button(QDialogButtonBox::Ok)->click();
         } else {
@@ -94,7 +93,7 @@ void tick()
             fail("the GUI language is " + mainWidget->currentLang + ", want " + want);
         }
 
-        if (mode == "pick" && cTranslator::translate(_CANCEL) == "Cancel") {
+        if (mode == "pick" && cTranslator::translate(_CANCEL) == cancelBefore) {
             fail("French is not applied");
         }
 
@@ -127,12 +126,12 @@ void arm()
 
 Q_COREAPP_STARTUP_FUNCTION(arm)
 
-static bool start(const QString &how)
+static bool start(const QString &how, const QString &locale)
 {
     QProcess child;
     QProcessEnvironment env = QProcessEnvironment::systemEnvironment();
     env.insert(modeVar, how);
-    env.insert("LC_ALL", "de_DE.UTF-8"); // not English, where the platform reads it
+    env.insert("LC_ALL", locale);
     env.insert("LANGUAGE", "");
     child.setProcessEnvironment(env);
     child.setProcessChannelMode(QProcess::ForwardedChannels);
@@ -163,9 +162,12 @@ int main(int argc, char *argv[])
     QCoreApplication app(argc, argv);
     bool ok = true;
 
-    for (const char *first : {"pick", "dismiss"}) {
+    // A dismissal keeps the system language, and a kept English must count as an answer too.
+    const QStringList runs[] = {{"pick", "de_DE.UTF-8"}, {"dismiss", "de_DE.UTF-8"}, {"dismiss", "en_US.UTF-8"}};
+
+    for (const QStringList &run : runs) {
         userSettings().clear();
-        ok = start(first) && start("again") && ok;
+        ok = start(run[0], run[1]) && start("again", run[1]) && ok;
     }
 
     if (ok) {

@@ -197,9 +197,12 @@ jobs:
       - name: Start the GUI offscreen
         run: |
           set -euo pipefail
+          # A stored language skips the first-start question, so the main window comes up.
+          mkdir -p "$RUNNER_TEMP/xdg/HTTrack"
+          printf '[General]\nLANGUAGE=English\n' >"$RUNNER_TEMP/xdg/HTTrack/HTTraQt.conf"
           # Exit 124 means the GUI was still running when timeout stopped it.
           rc=0
-          QT_QPA_PLATFORM=offscreen timeout 10 "$RUNNER_TEMP/bld/httraqt" || rc=$?
+          XDG_CONFIG_HOME="$RUNNER_TEMP/xdg" QT_QPA_PLATFORM=offscreen timeout 10 "$RUNNER_TEMP/bld/httraqt" || rc=$?
           [ "$rc" -eq 124 ] || { echo "::error::httraqt exited with $rc"; exit 1; }
 
   macos:
@@ -610,6 +613,9 @@ jobs:
       - name: Start the GUI offscreen
         shell: pwsh
         run: |
+          # A stored language skips the first-start question, so the main window comes up.
+          reg add "HKCU\Software\HTTrack\HTTraQt" /v LANGUAGE /d English /f | Out-Null
+          if ($LASTEXITCODE -ne 0) { throw "could not store the GUI language" }
           $env:QT_QPA_PLATFORM = "offscreen"
           $p = Start-Process -FilePath "$env:RUNNER_TEMP\bld\Release\httraqt.exe" -PassThru
           Start-Sleep -Seconds 10
@@ -637,6 +643,9 @@ jobs:
           # Qt sends warnings to the debugger, not stderr, when no console is attached.
           $env:QT_FORCE_STDERR_LOGGING = "1"
           $env:QT_QPA_PLATFORM = "offscreen"
+          # A stored language skips the first-start question, so the main window comes up.
+          reg add "HKCU\Software\HTTrack\HTTraQt" /v LANGUAGE /d English /f | Out-Null
+          if ($LASTEXITCODE -ne 0) { throw "could not store the GUI language" }
           # Returns libhttrack.dll's path, and fails on an early exit or a DLL from outside the install folder and Windows.
           function Run-App($seconds, $stderrLog) {
             $p = Start-Process -FilePath "$app\httraqt.exe" -RedirectStandardError $stderrLog -PassThru
