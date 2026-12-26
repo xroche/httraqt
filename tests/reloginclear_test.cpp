@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Xavier Roche
 
-// Clear login in the re-login window of a real mirror wipes only the window's browser: Done, Cancel and Stop after it.
+// Done, Cancel and Stop after Clear login in a mirror's re-login window.
 
 #include <QDeadlineTimer>
 #include <QEventLoop>
@@ -280,9 +280,8 @@ int main(int argc, char **argv)
     expect(oldProfile.isNull() && findLoginProfile(app, project) != nullptr, "Clear login gives the window a new profile");
     expect(waitCookie(app, first + 1) && !profileHas(app, first), "Clear login reloads the page signed out");
     const QByteArray suffixed = HTTraQt::profileValue(project, "CurrentUrl").toUtf8();
-    expect(suffixed.contains("#httrack-bundle=127.0.0.1"), "the start address has the bundle suffix");
+    expect(suffixed.contains("#httrack-bundle=127.0.0.1"), "Clear login keeps the bundle suffix");
     expect(fileText(project + "/127.0.0.1.hts").contains("\tsid\t"), "Clear login keeps the project's bundle");
-    expect(HTTraQt::profileValue(project, "CurrentUrl").toUtf8() == suffixed, "Clear login keeps the bundle suffix");
     expect(reloginAsks == 1 && boxes.isEmpty(), "Clear login asks nothing");
 
     if (win) {
@@ -338,7 +337,7 @@ int main(int argc, char **argv)
     expect(HTTraQt::profileValue(project, "CurrentUrl").contains("#httrack-bundle=127.0.0.1"),
            "the start address keeps the bundle suffix after Clear");
 
-    // Clear, then Done with no new cookie: the bundle stays, rewritten as after any login.
+    // Clear, then Done with no new cookie: the bundle stays.
     reloginAsks = 0;
     hits = loginHits;
     project = startMirror(app, base.path(), "empty", server.serverPort());
@@ -364,7 +363,8 @@ int main(int argc, char **argv)
 
     expect(waitEnd(app), "the mirror ends after Done with no login");
     loginSetsCookie = true;
-    expect(QFile::exists(project + "/127.0.0.1.hts"), "the bundle survives a Done with no login");
+    expect(fileText(project + "/127.0.0.1.hts").contains("\tsid\t"), "the bundle keeps its login after a Done with no login");
+    expect(fileText(project + "/cookies.txt").contains("\tsid\t"), "cookies.txt keeps the old login after a Done with no login");
     expect(HTTraQt::profileValue(project, "CurrentUrl").contains("#httrack-bundle=127.0.0.1"),
            "the start address keeps the suffix after a Done with no login");
 

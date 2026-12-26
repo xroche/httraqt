@@ -331,9 +331,6 @@ int main(int argc, char *argv[])
         clear->click();
     }
 
-    expect(first->isVisible() && first->result() == 0 && hasCookie(first->cookies(), "sid", "secret", "/", true),
-           "Clear keeps the project's other windows open and signed in");
-    expect(second->isVisible() && !secondFinished, "Clear keeps its own window open");
     expect(!profileA.isNull() && findLoginProfile(owner, projectA.path()) != nullptr
            && findLoginProfile(owner, projectA.path()) != profileA,
            "Clear gives its window a new profile and leaves the old one to the other windows");
@@ -341,6 +338,9 @@ int main(int argc, char *argv[])
     expect(waitFor([second, &at, againBefore]() {
         return hits.value("/again") > againBefore && second->landedUrl() == at("/again");
     }), "Clear reloads the page");
+    expect(first->isVisible() && first->result() == 0 && hasCookie(first->cookies(), "sid", "secret", "/", true),
+           "Clear keeps the project's other windows open and signed in");
+    expect(second->isVisible() && !secondFinished, "Clear keeps its own window open");
     expect(!signedIn("/again") && second->cookies().isEmpty(), "the reloaded page is signed out");
     expect(second->hostUrls() == QList<QUrl>({at("/again")}), "Clear forgets the pages of the old session");
     expect(button(second, "Go")->isEnabled() && button(second, "Clear login")->isEnabled()
@@ -368,16 +368,64 @@ int main(int argc, char *argv[])
         return hasCookie(after->cookies(), "sid", "secret", "/", true);
     }), "the cleared window logs in to the project's new profile");
 
+    // The old window clears in turn, and must not join the session the cleared window just made.
+    const int againFirst = hits.value("/again");
+    first->findChild<QLineEdit *>()->setText(at("/again").toString());
+    button(first, "Go")->click();
+    expect(waitFor([first, &at, againFirst]() {
+        return hits.value("/again") > againFirst && first->landedUrl() == at("/again");
+    }), "the old window goes to a page");
+    const int againCleared = hits.value("/again");
+    button(first, "Clear login")->click();
+    expect(waitFor([againCleared]() {
+        return hits.value("/again") > againCleared;
+    }), "a second Clear reloads its page");
+    expect(profileA.isNull(), "the old profile goes with its last window");
+    expect(!signedIn("/again") && !hasCookieNamed(first->cookies(), "sid"),
+           "a second Clear gets an empty profile, not the session of the first cleared window");
+    expect(hasCookie(second->cookies(), "sid", "secret", "/", true) && hasCookie(after->cookies(), "sid", "secret", "/", true),
+           "a second Clear leaves the first cleared window signed in");
+    QPointer<QWebEngineProfile> lastA = findLoginProfile(owner, projectA.path());
+    expect(!lastA.isNull() && lastA != newA, "a second Clear makes the project's new profile");
+
     // Forgetting the project also reaches the windows Clear left in the old profile.
+    BrowserLoginWindow *during = nullptr;
+    QObject::connect(first, &QDialog::finished, [&during, &at, &projectA, owner]() {
+        if (during == nullptr) {
+            during = openLogin(at("/check"), projectA.path(), owner);
+        }
+    });
     forgetLoginProfile(owner, projectA.path());
     expect(!first->isVisible() && !second->isVisible() && !after->isVisible(),
            "forgetting a project cancels all its windows");
-    expect(profileA.isNull() && newA.isNull() && findLoginProfile(owner, projectA.path()) == nullptr,
-           "forgetting a project deletes its old and new profiles");
+    expect(newA.isNull() && lastA.isNull(), "forgetting a project deletes its old and new profiles");
+    expect(during != nullptr && during->isVisible() && findLoginProfile(owner, projectA.path()) != nullptr,
+           "a window opened while the project is forgotten gets a new profile");
+    const int checksDuring = hits.value("/check");
+    expect(waitFor([checksDuring]() {
+        return hits.value("/check") > checksDuring;
+    }) && !signedIn("/check") && during != nullptr && !hasCookieNamed(during->cookies(), "sid"),
+    "a window opened while the project is forgotten is signed out");
+    expect(other->isVisible() && hasCookie(other->cookies(), "sid", "secret", "/", true),
+           "forgetting a project leaves another project's windows");
+
+    // The project's profile outlives its windows, so the next window of the run is still signed in.
+    QPointer<BrowserLoginWindow> otherGone(other);
+    other->setAttribute(Qt::WA_DeleteOnClose);
+    other->close();
+    waitFor([&otherGone]() {
+        return otherGone.isNull();
+    });
+    expect(profileB == findLoginProfile(owner, projectB.path()) && !profileB.isNull(),
+           "a project's profile survives when its last window closes");
+    BrowserLoginWindow *otherAgain = openLogin(at("/check"), projectB.path(), owner);
+    expect(waitFor([otherAgain]() {
+        return hasCookie(otherAgain->cookies(), "sid", "secret", "/", true);
+    }), "the next window of the project is still signed in");
 
     // Deleting a project forgets its login, so a new project at that path starts signed out.
     forgetLoginProfile(owner, projectB.path());
-    expect(!other->isVisible() && other->result() == 0, "forgetting a project cancels its windows");
+    expect(!otherAgain->isVisible() && otherAgain->result() == 0, "forgetting a project cancels its windows");
     expect(profileB.isNull(), "forgetting a project deletes its profile");
     const int checksBeforeNew = hits.value("/check");
     BrowserLoginWindow *renewed = openLogin(at("/check"), projectB.path(), owner);

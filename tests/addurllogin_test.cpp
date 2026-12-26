@@ -45,6 +45,9 @@ struct LoginProbe {
     static void rewriteRelogin(HTTraQt *app, const ReloginRequest &request, const LoginBundle &login) {
         app->rewriteRelogin(request, login);
     }
+    static QList<LoginBundle> heldLogins(HTTraQt *app) {
+        return app->heldLogins;
+    }
     static QString updateBundleDir(HTTraQt *app) {
         app->updateBundleDir();
         return app->bundleDir;
@@ -343,6 +346,10 @@ int main(int argc, char **argv)
     boxes.clear();
     loginWindow->show();
     expect(clickClear(loginWindow), "the login window has Clear login");
+    // A queued close or drop must show in the reads below.
+    waitFor([]() {
+        return false;
+    }, 500);
     expect(loginWindow->isVisible(), "Clear login keeps its window open");
     expect(!windowCookie(loginWindow, "tok"), "Clear login empties the window's browser profile");
     expect(!profile.isNull() && findLoginProfile(app, project) != profile, "Clear login gives its window a new profile");
@@ -361,7 +368,10 @@ int main(int argc, char **argv)
     loginWindow->close();
     otherWindow->close();
 
-    // Done after Clear login replaces the address it opened.
+    // Done after Clear login replaces the address it opened, with the cookies of that window only.
+    QPointer<BrowserLoginWindow> holder = app->newLoginWindow(QUrl("about:blank"));
+    holder->show();
+    expect(profileCookie("old"), "a second window holds an old cookie");
     urlBox->setPlainText("http://127.0.0.1:1/#httrack-bundle=site\nhttps://other.org/");
     urlBox->moveCursor(QTextCursor::Start);
     tab->findChild<QPushButton *>("loginButton")->click();
@@ -374,6 +384,7 @@ int main(int argc, char **argv)
     }
 
     expect(boxLogin != nullptr && clickClear(boxLogin), "Log in opens a window with Clear login");
+    expect(profileCookie("fresh"), "the cleared window gets a new cookie");
     expect(urlBox->toPlainText() == "http://127.0.0.1:1/#httrack-bundle=site\nhttps://other.org/",
            "Clear login leaves the box alone");
     boxes.clear();
@@ -394,6 +405,22 @@ int main(int argc, char **argv)
 
     expect(urlBox->toPlainText() == "http://127.0.0.1:1/#httrack-bundle=127.0.0.1\nhttps://other.org/",
            "Done after Clear login replaces the address it opened");
+    QByteArray harvested;
+
+    for (const LoginBundle &b : LoginProbe::heldLogins(app)) {
+        if (b.name == "127.0.0.1") {
+            harvested = b.paste.toUtf8();
+        }
+    }
+
+    expect(harvested.contains("\tfresh\t") && !harvested.contains("\told\t"),
+           "Done after Clear login takes the cookies of its window, never those of the other window");
+    expect(holder && holder->isVisible() && windowCookie(holder, "old") && !windowCookie(holder, "fresh"),
+           "Done after Clear login leaves the other window signed in");
+
+    if (holder) {
+        holder->close();
+    }
 
     // The project's own Clear, which Delete project runs, still forgets everything of the project.
     expect(makeBundle() && makeJar() && writeFile(listFile, listSuffixed) && suffixAll(suffixed),
@@ -556,6 +583,10 @@ int main(int argc, char **argv)
     relogin.paste = ".example.com\tTRUE\t/\tFALSE\t0\tnew\tfresh\n";
     LoginProbe::rewriteRelogin(app, ReloginRequest{"site", "", QUrl("https://example.com/"), ""}, relogin);
     expect(jarText("/site.hts").contains("\tnew\tfresh"), "Done after Clear login rewrites the bundle");
+    const QByteArray merged = jarText("/site.hts");
+    relogin.paste.clear();
+    LoginProbe::rewriteRelogin(app, ReloginRequest{"site", "", QUrl("https://example.com/"), ""}, relogin);
+    expect(jarText("/site.hts") == merged, "Done with no cookie keeps the saved login");
     endMirror();
     app->bundleDir.clear();
     expect(jarText("/site.hts").contains("\tnew\tfresh") && jarText() == mirrorJar,
