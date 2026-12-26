@@ -39,6 +39,9 @@ QString wizardHelpTopic(int page);
 /// Returns the guide section of Options dialog tab @p tab, in the dialog's page order, or an empty string.
 QString optionsHelpTopic(int tab);
 
+/// Returns the guide sections of single options, which F1 on the option's control opens.
+QStringList optionHelpTopics();
+
 /// Returns every help "file#anchor" the app opens, so a test can check each one exists.
 QStringList helpTargets();
 

@@ -16,6 +16,7 @@
 #include "check.h"
 #include "httraqt.h"
 #include "OptionsDialog.h"
+#include "resourcedirs.h"
 #include "wini.h"
 
 namespace
@@ -141,6 +142,20 @@ void conflictBox(HTTraQt *app, const char *key, const char *box)
     expect(cOptions::prOptions.value("CleanUrls").toInt() == 0, what + "saves Clean URLs off");
 }
 
+// Does the Experts page's TypeCheck 0 (-%N0) hold back --clean-urls, and its other values keep it?
+void typeCheck(HTTraQt *app)
+{
+    for (int value = 0; value <= 2; value++) {
+        const QByteArray what = "TypeCheck " + QByteArray::number(value);
+        app->initOptions();
+        cOptions::prOptions["TypeCheck"] = value;
+        cOptions::prOptions["CleanUrls"] = 1;
+        const QStringList args = engineArgs(app);
+        expect(args.contains("-%N0") == (value == 0), what + (value == 0 ? " sends -%N0" : " sends no -%N0"));
+        expect(args.contains("--clean-urls") == (value != 0), what + (value == 0 ? " holds back --clean-urls" : " sends --clean-urls"));
+    }
+}
+
 // Does F1 on an option open its own guide entry, and elsewhere the page's?
 void optionHelp(HTTraQt *app)
 {
@@ -171,6 +186,11 @@ void optionHelp(HTTraQt *app)
         f1->trigger();
         expect(opened.size() == 1 && opened.value(0).fragment() == w.second, QByteArray("F1 on ") + w.first + " opens " + w.second);
     }
+
+    for (const char *name : {"checkCleanUrls", "checkKeepExtension"}) {
+        const QString topic = d.findChild<QWidget *>(name)->property("helpTopic").toString();
+        expect(optionHelpTopics().contains(topic), QByteArray(name) + "'s guide section is in the help targets");
+    }
 }
 }
 
@@ -190,6 +210,7 @@ int main(int argc, char **argv)
     conflictBox(app, "ISO9660", "label1031");
     conflictBox(app, "SingleFile", "checkSingleFile");
     conflictBox(app, "MailIndex", "checkMailIndex");
+    typeCheck(app);
     optionHelp(app);
 
     delete app;
