@@ -406,7 +406,7 @@ void cOptions::loadOptions(QSettings *s)
         if ((*iopt).typeId() == QMetaType::Int) {
             int tInt;
             bool iOk;
-            tInt = s->value(iopt.key(), (*iopt).toInt()).toInt(&iOk);
+            tInt = s->value(iopt.key(), (*iopt).toInt()).toString().toInt(&iOk); // QVariant::toInt() wraps past 32 bits
 
             if (iOk == true) {
                 (*iopt) = tInt; // overwrite the default value if right
@@ -426,7 +426,7 @@ void cOptions::loadOptions(QSettings *s)
 
     for (const auto &r : renamed) {
         bool ok;
-        const int n = s->value(r[1]).toInt(&ok);
+        const int n = s->value(r[1]).toString().toInt(&ok);
 
         if (!s->contains(r[0]) && ok) {
             prOptions[r[0]] = n;

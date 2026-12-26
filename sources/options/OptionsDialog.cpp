@@ -111,6 +111,7 @@ OptionsDialog::OptionsDialog(QWidget* parent, Qt::WindowFlags fl)
     buttonCancel->setText(translate(_CANCEL));
     buttonHelp->setText(translate(_HELP));
     pushDefault->setText(translate(_SAVEDEF));
+    setWindowTitle(translate(_PROJECT_OPTIONS));
     connect(buttonHelp, SIGNAL(clicked()), this, SLOT(onHelp()));
 
     QWidget* p[] = {pLinks, pBuild, pRulez, pLimits, pProxy, pExperts, pMime, pFlow, pSpider, pBrowser, pLog};
