@@ -62,14 +62,14 @@ jobs:
 
           jobs=$(gh api "repos/$GH_REPO/actions/runs/$RUN_ID/jobs?filter=latest" --paginate \
             --jq '.jobs[] | select(.conclusion != "success") | "\(.conclusion) \(.steps | length) \(.name)"')
-          # A job cancelled before its first step never got a runner. Only ci gate may fail with it.
+          # A job cancelled with 0 steps never got a runner, and ci gate then fails too.
           real=$(grep -vE '^cancelled 0 |^failure [0-9]+ ci gate$' <<<"$jobs" || true)
-          if [ -n "$jobs" ] && [ -z "$real" ] && [ "$ATTEMPT" -lt 3 ]; then
+          if grep -q "^cancelled 0 " <<<"$jobs" && [ -z "$real" ] && [ "$ATTEMPT" -lt 3 ]; then
             echo "no runner came for: $jobs"
             gh run rerun "$RUN_ID" --failed
             exit 0
           fi
-          legs=$(sed -E 's/^([a-z_]+) 0 (.*)/- \2 (\1, never got a runner)/; s/^([a-z_]+) [0-9]+ (.*)/- \2 (\1)/' <<<"$jobs")
+          legs=$(sed -E 's/^cancelled 0 (.*)/- \1 (cancelled, never got a runner)/; s/^([a-z_]+) [0-9]+ (.*)/- \2 (\1)/' <<<"$jobs")
           {
             echo "The scheduled \`$WF\` run ended as \`$RESULT\`: [the run]($RUN_URL)."
             if [ -n "$legs" ]; then
@@ -78,7 +78,7 @@ jobs:
               echo "$legs"
             fi
             echo
-            echo "This is attempt $ATTEMPT. A job that never got a runner is re-run twice before this issue is filed."
+            echo "Run attempt: $ATTEMPT."
             echo "This issue closes itself on the next green run."
           } >"$RUNNER_TEMP/body.md"
 
