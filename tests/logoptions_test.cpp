@@ -5,6 +5,7 @@
 
 #include <QApplication>
 #include <QCheckBox>
+#include <QLabel>
 #include <QLineEdit>
 #include <QValidator>
 #include <QSettings>
@@ -48,7 +49,7 @@ void saveAndLoad(HTTraQt *app)
 }
 
 // Does @p key survive a save and a load, show in @p box, and send @p flag only when ticked?
-void roundTrip(HTTraQt *app, const char *key, const char *box, const char *flag, const char *topic)
+void roundTrip(HTTraQt *app, const char *key, const char *box, int label, int tip, const char *flag, const char *topic)
 {
     const QByteArray what = QByteArray(key) + " ";
 
@@ -67,7 +68,7 @@ void roundTrip(HTTraQt *app, const char *key, const char *box, const char *flag,
         return;
     }
 
-    expect(!b->text().isEmpty() && !b->toolTip().isEmpty(), what + "has a label and a tooltip");
+    expect(b->text() == d.translate(label) && b->toolTip() == d.translate(tip), what + "has its label and tooltip");
     expect(b->property("helpTopic").toString() == topic, what + "names its guide section");
     d.getFromGUI();
     expect(engineArgs(app).contains(flag), what + "sends its flag");
@@ -125,11 +126,13 @@ void warcMaxSizeGreyed(HTTraQt *app)
     OptionsDialog d(app);
     QLineEdit *e = d.findChild<QLineEdit *>("editWarcMaxSize");
     QCheckBox *warc = d.findChild<QCheckBox *>("checkWarc");
-    expect(!e->isEnabled(), "WARC off greys the segment size");
+    QLabel *label = d.findChild<QLabel *>("labelWarcMaxSize");
+    expect(label->text() == d.translate(_WARC_MAX_SIZE), "the segment size has its label");
+    expect(!e->isEnabled() && !label->isEnabled(), "WARC off greys the segment size");
     warc->setChecked(true);
-    expect(e->isEnabled(), "ticking WARC brings the segment size back");
+    expect(e->isEnabled() && label->isEnabled(), "ticking WARC brings the segment size back");
     warc->setChecked(false);
-    expect(!e->isEnabled(), "unticking WARC greys the segment size");
+    expect(!e->isEnabled() && !label->isEnabled(), "unticking WARC greys the segment size");
 }
 
 // Does a single-file word in the URL box hold back the profile's --manifest, and a typed --manifest stay?
@@ -138,13 +141,18 @@ void manifestHeldBack(HTTraQt *app)
     app->initOptions();
     cOptions::prOptions["Manifest"] = 1;
 
-    for (const char *word : {"-%Z", "--single-file", "--single-file-max-size 5000", "-%Zs 5000"}) {
+    for (const char *word : {"-%Z", "-%Z1", "-q%Z", "--single-file", "--single-file=on", "--single-file-max-size 5000",
+                             "--single-file-max-size=5000", "-%Zs 5000"
+                            }) {
         cOptions::prOptions["CurrentUrl"] = QString(QString(word) + " http://example.com/");
         expect(!app->engineArguments(0).contains("--manifest"), QByteArray(word) + " in the URL box holds back --manifest");
     }
 
-    cOptions::prOptions["CurrentUrl"] = QString("-%Z0 http://example.com/");
-    expect(app->engineArguments(0).contains("--manifest"), "-%Z0 in the URL box keeps --manifest");
+    for (const char *word : {"-%Z0", "--single-file=0", "--single-file=off", "-*%Z*"}) {
+        cOptions::prOptions["CurrentUrl"] = QString(QString(word) + " http://example.com/");
+        expect(app->engineArguments(0).contains("--manifest"), QByteArray(word) + " in the URL box keeps --manifest");
+    }
+
     cOptions::prOptions["Manifest"] = 0;
     cOptions::prOptions["SingleFile"] = 1;
     cOptions::prOptions["CurrentUrl"] = QString("http://example.com/ --manifest");
@@ -182,8 +190,8 @@ int main(int argc, char **argv)
     tmpDir = &dir;
     HTTraQt *app = new HTTraQt(0, Qt::Window);
 
-    roundTrip(app, "Manifest", "checkManifest", "--manifest", "opt-manifest");
-    roundTrip(app, "Events", "checkEvents", "--events", "opt-events");
+    roundTrip(app, "Manifest", "checkManifest", _MANIFEST, _MANIFEST_TIP, "--manifest", "opt-manifest");
+    roundTrip(app, "Events", "checkEvents", _EVENTS, _EVENTS_TIP, "--events", "opt-events");
     warcMaxSize(app);
     warcMaxSizeGreyed(app);
     manifestGreyed(app);

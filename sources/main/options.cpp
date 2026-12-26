@@ -582,13 +582,15 @@ LiveReport cOptions::applyLiveOptions(httrackp *g_opt)
 }
 
 
-// Does @p args hold an option the engine refuses --clean-urls with?
+// Does @p w turn single-file on, in any spelling the engine takes (--single-file=on, -q%Z, -%Zs)?
 static bool isSingleFile(const QString &w)
 {
-    return w == "--single-file" || w == "--single-file-max-size" || w == "-%Z" || w == "-%Z1" || w == "-%Zs";
+    static const QRegularExpression on("^(--single-file(=(?!0$|off$).*)?|--single-file-max-size(=.*)?|-(?!-)[^*/]*%Z(?!0).*)$");
+    return on.match(w).hasMatch();
 }
 
 
+// Does @p args hold an option the engine refuses --clean-urls with?
 static bool cleanUrlsRefused(const QStringList &args)
 {
     static const QRegularExpression structure("^-N([0-9]+)$"); // a structure that drops the URL path
