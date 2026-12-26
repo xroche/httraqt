@@ -255,6 +255,13 @@ IF(HTTRAQT_LOGIN_BROWSER_BUILT)
     TARGET_LINK_LIBRARIES(${CMAKE_PROJECT_NAME} Qt6::WebEngineWidgets)
 ENDIF()
 
+# Several targets list the same uic outputs. Making them once, before any of those targets,
+# stops parallel builds racing to write one file, which Visual Studio reports as "Permission denied".
+ADD_CUSTOM_TARGET(httraqt_generated DEPENDS ${APP_FORMS_HEADERS})
+ADD_DEPENDENCIES(${CMAKE_PROJECT_NAME} httraqt_generated)
+
+OPTION(BUILD_TESTING "Build the tests." ON)
+IF(BUILD_TESTING)
 ENABLE_TESTING()
 
 # Test NAME runs COMMAND, or else <EXE>_test (EXE defaults to NAME), which the first test using it builds.
@@ -467,18 +474,19 @@ FOREACH(saved off on)
     HTTRAQT_ADD_TEST(endnotice_${saved} EXE endnotice ARGS ${saved} APP HOME endnotice-${saved} ENV QT_QPA_PLATFORM=offscreen ${TEST_C_LOCALE})
 ENDFOREACH()
 
-# Several targets list the same uic outputs. Making them once, before any of those targets,
-# stops parallel builds racing to write one file, which Visual Studio reports as "Permission denied".
-ADD_CUSTOM_TARGET(httraqt_generated DEPENDS ${APP_FORMS_HEADERS})
-ADD_DEPENDENCIES(${CMAKE_PROJECT_NAME} httraqt_generated)
-
 HTTRAQT_ADD_TEST(cmdline COMMAND ${CMAKE_COMMAND} -DAPP=$<TARGET_FILE:${CMAKE_PROJECT_NAME}> -DVERSION=${HTTRAQT_VERSION}
     -P ${CMAKE_CURRENT_SOURCE_DIR}/tests/cmdline.cmake HOME cmdline ENV QT_QPA_PLATFORM=offscreen)
 HTTRAQT_ADD_TEST(asprintf_result COMMAND ${CMAKE_COMMAND} -DSRC=${CMAKE_CURRENT_SOURCE_DIR} -P ${CMAKE_CURRENT_SOURCE_DIR}/tests/asprintf_result.cmake)
-HTTRAQT_ADD_TEST(version_sync COMMAND ${CMAKE_COMMAND} -DSRC=${CMAKE_CURRENT_SOURCE_DIR} -DVERSION=${PROJECT_VERSION}
-    -P ${CMAKE_CURRENT_SOURCE_DIR}/tests/version_sync.cmake)
-HTTRAQT_ADD_TEST(selfhosted_routing COMMAND ${CMAKE_COMMAND} -DSRC=${CMAKE_CURRENT_SOURCE_DIR}
-    -P ${CMAKE_CURRENT_SOURCE_DIR}/tests/selfhosted_routing.cmake)
+# These check files a distro tarball may leave out, so they run only when those files exist.
+IF(EXISTS ${CMAKE_CURRENT_SOURCE_DIR}/debian/changelog)
+    HTTRAQT_ADD_TEST(version_sync COMMAND ${CMAKE_COMMAND} -DSRC=${CMAKE_CURRENT_SOURCE_DIR} -DVERSION=${PROJECT_VERSION}
+        -P ${CMAKE_CURRENT_SOURCE_DIR}/tests/version_sync.cmake)
+ENDIF()
+IF(EXISTS ${CMAKE_CURRENT_SOURCE_DIR}/.github/workflows)
+    HTTRAQT_ADD_TEST(selfhosted_routing COMMAND ${CMAKE_COMMAND} -DSRC=${CMAKE_CURRENT_SOURCE_DIR}
+        -P ${CMAKE_CURRENT_SOURCE_DIR}/tests/selfhosted_routing.cmake)
+ENDIF()
+ENDIF() # BUILD_TESTING
 
 OPTION(HTTRAQT_SCREENSHOTS "Build httraqt-shots, which captures the documentation screenshots." OFF)
 IF(HTTRAQT_SCREENSHOTS)
