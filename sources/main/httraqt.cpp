@@ -70,6 +70,7 @@
 #include "includes/StartTab.h"
 #include "includes/ConfirmTab.h"
 #include "includes/ProgressTab.h"
+#include "includes/TransferDialog.h"
 #include "includes/FinalTab.h"
 #include "includes/stoprequest.h"
 #include "includes/addurls.h"
@@ -918,6 +919,11 @@ void HTTraQt::threadFinished(void)
         optionsWindow->reject();
     }
 
+    // WinHTTrack closes the transfer details when the mirror ends.
+    for (TransferDialog *transfer : findChildren<TransferDialog *>()) {
+        transfer->close();
+    }
+
     // The last poll can be one tick old, and the end page needs the final error count.
     mutex.lock();
     pollEngine();
@@ -937,7 +943,13 @@ void HTTraQt::threadFinished(void)
     progress->moveLogPages(progress->tabWidget, (static_cast<FinalTab*>(widgets[5]))->logTabs);
 
     (static_cast<FinalTab*>(widgets[5]))->showEndState(end, message, reason);
-    notifyMirrorEnd(end);
+
+    // WinHTTrack brings a window hidden in the tray back, but leaves a minimized one alone.
+    if (isHidden()) {
+        restoreWindow();
+    }
+
+    notifyMirrorEnd();
     buttonsWidget->onNext(); // to log page
     onEndMirror();
 
@@ -1871,6 +1883,7 @@ void HTTraQt::activatePage(int pageNum)
     switch (pageNum) {
         case 0: { // start tab
             currentTab = 0;
+            menuPreferences->setEnabled(true); // WinHTTrack greys it only during and after a mirror
 
             // actions
             browseAct->setEnabled(true);
@@ -1885,6 +1898,7 @@ void HTTraQt::activatePage(int pageNum)
         }
 
         case 1: { // new project tab or select project
+            menuPreferences->setEnabled(true);
             (static_cast<NewProjTab*>(widgets[1]))->editBasePath->setText(currentWorkDir);
             // An unchanged path sends no textChanged, so list the projects made since the page was last shown.
             (static_cast<NewProjTab*>(widgets[1]))->rebuildDirList();
@@ -1908,6 +1922,7 @@ void HTTraQt::activatePage(int pageNum)
         }
 
         case 2: { // options tab
+            menuPreferences->setEnabled(true);
             if (currentTab == 1) {   // prüfe, ob die parameter i.o. sind: aus NewProjTab
                 if ((static_cast<NewProjTab*>(widgets[1]))->testIt() == false) {   // projektname muss vorhanden sein
                     return;
@@ -2104,7 +2119,7 @@ void HTTraQt::activatePage(int pageNum)
             viewTransferAct->setEnabled(false);
             modifyOptAct->setEnabled(false);
 
-            menuPreferences->setEnabled(true);
+            menuPreferences->setEnabled(false);
             break;
         }
 
@@ -2145,7 +2160,7 @@ void HTTraQt::viewErrorLog()
 }
 
 
-void HTTraQt::notifyMirrorEnd(MirrorEnd end)
+void HTTraQt::notifyMirrorEnd()
 {
     if (!endNoticeAct->isChecked()) {
         return;
@@ -2153,10 +2168,6 @@ void HTTraQt::notifyMirrorEnd(MirrorEnd end)
 
     QApplication::beep();
     QApplication::alert(this);
-
-    if (trayIcon != nullptr && trayIcon->isVisible()) {
-        trayIcon->showMessage(PROGRAM_NAME, endLine(mirrorEndTextId(end)));
-    }
 }
 
 
