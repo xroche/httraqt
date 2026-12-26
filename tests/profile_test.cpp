@@ -945,7 +945,7 @@ static void testEngineArgs(cOptions &o)
     cOptions::prOptions["WildCardFilters"] = QString("-P other.example:8080");
     expect(!engineArgs(o, 0).join('|').contains("other.example"), "an option in the filters is dropped", engineArgs(o, 0).join('|'));
     cOptions::prOptions["WildCardFilters"] = QString("+*.zip -V touch\n-*.exe");
-    expect(all.endsWith("|-%l|de,en|-O|/w/my proj/"), "tail", all);
+    expect(all.endsWith("|-%l|de, en, *|-O|/w/my proj/"), "tail", all);
     expect(o.cmdArgumentsOptions(0).contains("\"/w/my proj/\""), "quoted path", o.cmdArgumentsOptions(0));
 
     a = engineArgs(o, 5); // continue
@@ -987,7 +987,7 @@ static void testEngineArgs(cOptions &o)
     a = o.engineArguments(3);
     const QString mirror = a.join('|');
     expect(a.contains("-%i0") && a.contains("-Y") && a.contains("--mirrorlinks") && a.contains("http://b.example/")
-           && mirror.contains("|-%l|en|"), "action 3", mirror);
+           && mirror.contains("|-%l|en, *|"), "action 3", mirror);
     expect(!mirror.contains("|-M") && !mirror.contains("|-%c") && !mirror.contains("|-T") && !mirror.contains("|-r"),
            "-1 leaves the engine default", mirror);
     expect(o.maxProgressRows == 3, "maxProgressRows", QString::number(o.maxProgressRows));
