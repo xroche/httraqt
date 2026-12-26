@@ -190,12 +190,19 @@ static void treeDoubleClick(HTTraQt *app)
     emit app->dirView->doubleClicked(app->dModel.index(notes));
     expect(opens(desktop, notes), "a file opens on the desktop", desktop.source().toString());
 
+    QStringList seeded; // five entries, so the cap of 4 shows; the project sits second, so a duplicate shows
+    for (const char *name : {"a", "site", "b", "c", "d"}) {
+        seeded << QDir::cleanPath(base.path() + "/" + name + ".whtt");
+        expect(writeText(seeded.last()), "recent file", seeded.last());
+    }
+    userSettings().setValue("RecentProjects", seeded);
     emit app->dirView->doubleClicked(app->dModel.index(whtt));
     expect(app->currentTab == 2 && app->currentProject == "site", "a .WHTT opens its project",
            QString::number(app->currentTab) + " " + app->currentProject);
     expect(opens(desktop, notes), "a .whtt is not sent to the desktop", desktop.source().toString());
     const QStringList recent = userSettings().value("RecentProjects").toStringList();
-    expect(recent.value(0) == recentWhtt, "a project opened from the tree goes first in the recent projects", recent.join(" "));
+    expect(recent == QStringList({recentWhtt, seeded[0], seeded[2], seeded[3]}),
+           "a project opened from the tree goes first in the recent projects, once, in a list of 4", recent.join(" "));
 
     // WinHTTrack says "Cannot open" when no program opens the file.
     noModal.stop();
@@ -213,7 +220,7 @@ static void treeDoubleClick(HTTraQt *app)
     };
     emit app->dirView->doubleClicked(app->dModel.index(notes));
     app->urlOpener = QDesktopServices::openUrl;
-    expect(shown == QStringList(app->translate(_NOBROWSER).arg(QUrl::fromLocalFile(notes).toDisplayString())),
+    expect(shown == QStringList(app->translate(_NOBROWSER).arg(QDir::toNativeSeparators(notes))),
            "a file that does not open says so", shown.join(" "));
 
     QDesktopServices::unsetUrlHandler("file");

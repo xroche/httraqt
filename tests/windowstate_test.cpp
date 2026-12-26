@@ -142,13 +142,14 @@ int main(int argc, char **argv)
     check(!w->isMaximized() && w->size() == oldSize, "the size saved by an older version is lost");
     check(w->pos() == oldPos, "the position saved by an older version is lost");
 
-    // A tree wider than the next window must still leave room for the page.
-    w->splitter_2->setSizes({w->width() * 4, 10});
+    // A page collapsed in a saved state, as an earlier build allowed, must come back.
+    w->splitter_2->setCollapsible(1, true);
+    w->splitter_2->setSizes({w->width(), 0});
+    check(w->splitter_2->sizes().value(1) == 0, "the page did not collapse before exit");
     closeWindow(w);
     w = open();
-    w->resize(w->minimumSizeHint());
     QApplication::processEvents();
-    check(w->splitter_2->sizes().value(1) > 0, "a tree saved wider than the window hides the page");
+    check(w->splitter_2->sizes().value(1) > 0, "a page collapsed at exit stays hidden");
 
     if (failures == 0) {
         std::printf("windowstate: all checks passed\n");
