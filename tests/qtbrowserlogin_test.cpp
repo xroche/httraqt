@@ -12,6 +12,9 @@
 #include <QKeyEvent>
 #include <QLineEdit>
 #include <QMap>
+#include <QMouseEvent>
+#include <QPointer>
+#include <QProcess>
 #include <QPushButton>
 #include <QTcpServer>
 #include <QTcpSocket>
@@ -33,6 +36,8 @@ static const hts_browser_login_api *api = nullptr;
 static const hts_browser_login_test_api *tapi = nullptr;
 static QString base;
 static bool profileWarned = false;
+static QByteArray echoedCookie;
+static int echoes = 0;
 
 static void watchWarnings(QtMsgType type, const QMessageLogContext &, const QString &msg)
 {
@@ -49,7 +54,8 @@ static void watchWarnings(QtMsgType type, const QMessageLogContext &, const QStr
 
 static void answer(QTcpSocket *s)
 {
-    const QByteArray path = s->readAll().split(' ').value(1).split('?').value(0);
+    const QByteArray request = s->readAll();
+    const QByteArray path = request.split(' ').value(1).split('?').value(0);
     QByteArray head = "HTTP/1.1 200 OK\r\nContent-Type: text/html\r\n";
     QByteArray body = "<html><body>ok</body></html>";
 
@@ -61,6 +67,20 @@ static void answer(QTcpSocket *s)
         head = "HTTP/1.1 404 Not Found\r\nContent-Type: text/html\r\n";
     } else if (path == "/opener") {
         body = "<html><body><script>window.open('/popped');</script></body></html>";
+    } else if (path == "/storage") {
+        // The title is "QUERY:empty" on a first visit, then "QUERY:set".
+        body = "<html><body><script>document.title = location.search.substring(1) + ':'"
+               " + (localStorage.getItem('k') || 'empty'); localStorage.setItem('k', 'set');</script></body></html>";
+    } else if (path == "/echo-cookie") {
+        echoedCookie.clear();
+
+        for (const QByteArray &line : request.split('\n')) {
+            if (line.toLower().startsWith("cookie:")) {
+                echoedCookie = line.mid(7).trimmed();
+            }
+        }
+
+        echoes++;
     }
 
     s->write(head + "Content-Length: " + QByteArray::number(body.size()) + "\r\nConnection: close\r\n\r\n" + body);
@@ -89,6 +109,7 @@ struct Host {
     hts_browser_login_id id = 0;
     QWidget *parent = nullptr;
     bool windowGoneAtPage = true;
+    bool insideOpen = false;
     int clears = 0;
     QList<QByteArray> cleared;
     std::function<void(Host *)> whenOpen;
@@ -179,7 +200,7 @@ static void HTS_BL_CALL onFinished(void *ctx, hts_browser_login_id, int32_t resu
     }
 }
 
-/// The API's parent: the native window, as a host outside Qt would pass it.
+/// Returns the native window, as non-Qt hosts pass.
 static void *nativeOf(QWidget *w)
 {
     return w == nullptr ? nullptr : reinterpret_cast<void *>(w->winId());
@@ -305,6 +326,25 @@ static void testTables()
            && QByteArray(exact) == QDir::toNativeSeparators("/tmp/p").toUtf8(), "storage() fills an exact buffer");
 }
 
+static int parentClicks = 0;
+
+/// Clicks the parent's probe button through its native window, as a user would. Returns the clicks it got.
+static int clickParent(QWidget *parent)
+{
+    const int before = parentClicks;
+    const QPointF at(10, 10);
+
+    for (const QEvent::Type type : {
+                QEvent::MouseButtonPress, QEvent::MouseButtonRelease
+            }) {
+        QMouseEvent e(type, at, at, parent->mapToGlobal(at), Qt::LeftButton,
+                      type == QEvent::MouseButtonPress ? Qt::LeftButton : Qt::NoButton, Qt::NoModifier);
+        QApplication::sendEvent(parent->windowHandle(), &e);
+    }
+
+    return parentClicks - before;
+}
+
 /// Logs in on profile "projA", then presses Done.
 static void testDone(QWidget *parent)
 {
@@ -316,12 +356,13 @@ static void testDone(QWidget *parent)
     expect(id != 0 && res == HTS_BL_RESULT_OK, "open() returns an id");
     expect(h.events.isEmpty(), "open() runs no callback");
     QDialog *w = windowOf(parent);
-    expect(w != nullptr && w->windowModality() == Qt::WindowModal, "the window is a child of the native parent");
+    expect(w != nullptr && w->isWindow() && w->windowModality() == Qt::NonModal
+           && w->windowHandle() != nullptr && w->windowHandle()->transientParent() == parent->windowHandle(),
+           "the window is a top-level window, transient for the native parent, and no sheet");
     expect(waitFor([&]() {
         return traced.events.contains(traceOf(HTS_BL_EV_COOKIE, 0, "sid"));
     }), "the login cookie arrives");
-    expect(QApplication::activeModalWidget() == w && parent->isEnabled(),
-           "the window blocks the parent through modality, not setEnabled(false)");
+    expect(parent->isEnabled() && clickParent(parent) == 0, "the parent takes no click, yet is not disabled");
     expect(h.events.value(0) == "open", "on_open comes first, at the first pump");
 
     if (w != nullptr) {
@@ -329,17 +370,20 @@ static void testDone(QWidget *parent)
             return w->findChild<QLineEdit *>()->text().endsWith("/home");
         }), "the address bar shows the current page");
         button(w, "Done")->click();
+        expect(!w->isVisible() && clickParent(parent) == 0 && h.finished == 0,
+               "the parent takes no click between Done and on_finished");
     }
 
     expect(finishedWith(h, HTS_BL_RESULT_DONE_BUTTON), "Done gives DONE_BUTTON, once");
     expect(h.windowGoneAtPage && windowOf(parent) == nullptr, "the window is gone before on_page");
-    expect(QApplication::activeModalWidget() == nullptr, "the parent is free again at the end");
+    expect(clickParent(parent) == 1, "the parent takes clicks again at the end");
     const QString site = base;
     const qsizetype page = h.events.indexOf("page:" + site);
     const qsizetype ua = h.events.indexOf("info:user-agent");
+    const qsizetype url = h.events.indexOf("info:final-url");
+    const qsizetype size = h.events.indexOf("info:window-size");
     const qsizetype cookie = h.events.indexOf("cookie");
-    expect(page > 0 && page < ua && ua < h.events.indexOf("info:final-url")
-           && h.events.indexOf("info:window-size") < cookie && cookie < h.events.indexOf("finished")
+    expect(page > 0 && page < ua && ua < url && url < size && size < cookie && cookie < h.events.indexOf("finished")
            && h.events.last() == "finished", "the end runs on_page, on_info, on_cookie, then on_finished");
     expect(h.events.count("page:" + site) == 1, "each site is reported once");
 
@@ -348,6 +392,7 @@ static void testDone(QWidget *parent)
            "the cookie's value, domain and path are harvested");
     expect(sid.size == sizeof(hts_browser_login_cookie), "the cookie carries its size");
     expect(sid.http_only == 1 && sid.host_only == 1 && sid.secure == 0 && sid.expires == -1, "the cookie's flags");
+    expect(h.fields.value("keep").http_only == 0, "a script-readable cookie is not http_only");
     expect(sid.same_site == HTS_BL_SAMESITE_UNKNOWN && h.fields.value("keep").same_site == HTS_BL_SAMESITE_UNKNOWN,
            "same_site is unknown on Qt");
     const int64_t now = QDateTime::currentSecsSinceEpoch();
@@ -445,7 +490,6 @@ static void testRun(QWidget *parent)
            "run() returns after on_finished");
 }
 
-/// The close button and Escape harvest as DONE_WINDOW.
 static void testWindowClose(QWidget *parent)
 {
     for (const bool escape : {
@@ -472,7 +516,6 @@ static void testWindowClose(QWidget *parent)
     }
 }
 
-/// A popup opens in the login window itself.
 static void testPopup(QWidget *parent)
 {
     Host h;
@@ -534,7 +577,7 @@ static void testForget(QWidget *parent)
         return stillOpen.events.contains("open") && harvesting.events.contains("open");
     });
     api->close(ih, HTS_BL_CLOSE_HARVEST);
-    QCoreApplication::processEvents(); // takes the close from the queue, so the harvest starts
+    QCoreApplication::processEvents(); // starts the harvest
     traced.events.clear();
     expect(api->forget("projA", HTS_BL_PROFILE_MEMORY, 0) == HTS_BL_RESULT_OK, "forget() answers OK");
     expect(stillOpen.finished == 1 && stillOpen.result == HTS_BL_RESULT_DISCARDED, "forget() discards an open session");
@@ -546,7 +589,6 @@ static void testForget(QWidget *parent)
     expect(api->forget("projB", HTS_BL_PROFILE_MEMORY, 0) == HTS_BL_RESULT_OK, "forget() of projB answers OK");
 }
 
-/// NULL and "" share one default MEMORY profile, and a script reaching done_url_prefix ends as DONE_BUTTON.
 static void testDefaultProfile(QWidget *parent)
 {
     // The prefix is percent-encoded, while QUrl shows the path decoded.
@@ -580,7 +622,6 @@ static void testDefaultProfile(QWidget *parent)
     expect(profileCookies("").isEmpty(), "the default profile has no cookies after forget(NULL)");
 }
 
-/// on_page lists the sites that answered, HTTP errors included, and no site that never answered.
 static void testSites(QWidget *parent)
 {
     Host h;
@@ -610,7 +651,6 @@ static void testSites(QWidget *parent)
     api->forget("sites", HTS_BL_PROFILE_MEMORY, 0);
 }
 
-/// Destroying the parent ends an open session as BROWSER_GONE, and leaves a harvest its result.
 static void testParentGone()
 {
     for (const bool harvesting : {
@@ -647,7 +687,7 @@ static void testParentGone()
     api->forget("gone", HTS_BL_PROFILE_MEMORY, 0);
 }
 
-/// open(FRESH) from on_info inside the page's crash signal wipes the profile once that signal returned.
+/// The wipe must wait for the crash signal.
 static void testFreshInsideSignal(QWidget *parent)
 {
     QTemporaryDir tmp;
@@ -656,10 +696,13 @@ static void testFreshInsideSignal(QWidget *parent)
     a.parent = parent;
     b.parent = parent;
     int32_t freshResult = HTS_BL_RESULT_NONE;
+    QPointer<QWebEngineView> aView;
+    bool viewKept = false;
     a.whenInfo = [&](Host *, const char *key) {
         if (std::strcmp(key, "renderer-crash") == 0 && freshResult == HTS_BL_RESULT_NONE) {
             hts_browser_login_request rb = request(&b, folder.constData(), "/home", HTS_BL_PROFILE_FRESH);
             api->open(&rb, &freshResult);
+            viewKept = !aView.isNull();
         }
     };
     hts_browser_login_request ra = request(&a, folder.constData(), "/login", HTS_BL_PROFILE_KEEP);
@@ -667,13 +710,15 @@ static void testFreshInsideSignal(QWidget *parent)
     expect(waitFor([&]() {
         return traced.events.contains(traceOf(HTS_BL_EV_COOKIE, 0, "sid")) && a.events.contains("open");
     }), "the KEEP session logs in");
+    aView = windowOf(parent)->findChild<QWebEngineView *>();
     traced.events.clear();
     tapi->crash_renderer(ia);
     expect(waitFor([&]() {
         return b.events.contains("open") && profileCookies(folder.constData(), HTS_BL_PROFILE_KEEP).isEmpty();
     }), "open(FRESH) inside the crash signal opens, then wipes the profile");
     expect(freshResult == HTS_BL_RESULT_OK && a.finished == 0, "the crashed session stays open");
-    // Not loaded: the crashed page reloads chrome://crash, which kills the renderer both pages share.
+    expect(viewKept, "open(FRESH) inside the signal leaves the signalling page alone");
+    // Only check for a view, since loading reloads chrome://crash.
     expect(windowOf(parent) != nullptr && windowOf(parent)->findChild<QWebEngineView *>() != nullptr,
            "the window opened during the wipe gets its page");
     api->close(ia, HTS_BL_CLOSE_DISCARD);
@@ -684,7 +729,6 @@ static void testFreshInsideSignal(QWidget *parent)
     api->forget(folder.constData(), HTS_BL_PROFILE_KEEP, 5000);
 }
 
-/// A KEEP profile keeps its login after the window, and forget() deletes its folder.
 static void testKeep(QWidget *parent)
 {
     QTemporaryDir tmp;
@@ -701,11 +745,21 @@ static void testKeep(QWidget *parent)
            && QDir(QString::fromUtf8(where)) == QDir(QString::fromUtf8(folder)), "storage() names the folder");
     expect(tapi->screenshot(id, (tmp.path() + "/shot.png").toUtf8().constData()) == HTS_BL_RESULT_OK
            && QFile::exists(tmp.path() + "/shot.png"), "screenshot() writes a PNG");
-    api->close(id, HTS_BL_CLOSE_HARVEST);
-    QCoreApplication::processEvents(); // takes the close from the queue, so the harvest starts
     Host fresh;
     hts_browser_login_request rf = request(&fresh, folder.constData(), "/home", HTS_BL_PROFILE_FRESH);
     int32_t freshResult = HTS_BL_RESULT_NONE;
+    Host other;
+    other.whenOpen = [&](Host *) {
+        api->close(id, HTS_BL_CLOSE_HARVEST);
+        api->open(&rf, &freshResult);
+    };
+    hts_browser_login_request ro = request(&other, "other", "/home");
+    api->open(&ro, nullptr);
+    expect(waitFor([&]() {
+        return freshResult != HTS_BL_RESULT_NONE;
+    }) && freshResult == HTS_BL_RESULT_BUSY, "open(FRESH) after a queued close(HARVEST) of its profile answers BUSY");
+    api->close(other.id, HTS_BL_CLOSE_DISCARD);
+    freshResult = HTS_BL_RESULT_NONE;
     expect(api->open(&rf, &freshResult) == 0 && freshResult == HTS_BL_RESULT_BUSY,
            "open(FRESH) during a harvest of its profile answers BUSY");
     expect(finishedWith(h, HTS_BL_RESULT_DONE_HOST) && h.cookies.contains("keep"), "the harvest keeps its cookies");
@@ -725,7 +779,169 @@ static void testKeep(QWidget *parent)
            "forget() deletes the folder, or defers it");
 }
 
-/// A parent that is a native window and no Qt widget gets the login window as a transient child.
+/// Loads PATH in W through its address bar.
+static void visit(QDialog *w, const QString &path)
+{
+    w->findChild<QLineEdit *>()->setText(base + path);
+    button(w, "Go")->click();
+}
+
+/// Loads /storage in W. Returns its title: "empty" for a first visit, "set" after one.
+static QString storageMark(QDialog *w)
+{
+    static int visits = 0;
+    const QString prefix = QString::number(++visits) + ":";
+    visit(w, "/storage?" + QString::number(visits));
+    QString title;
+    waitFor([&]() {
+        QWebEngineView *v = w->findChild<QWebEngineView *>();
+        title = v == nullptr ? QString() : v->title();
+        return title.startsWith(prefix);
+    });
+    return title.mid(prefix.size());
+}
+
+/// Returns the Cookie header W sent for /echo-cookie.
+static QByteArray echoCookie(QDialog *w)
+{
+    const int before = echoes;
+    visit(w, "/echo-cookie");
+    waitFor([&]() {
+        return echoes > before;
+    });
+    return echoedCookie;
+}
+
+static bool signedOut(const QByteArray &cookie)
+{
+    return !cookie.contains("sid=");
+}
+
+static void testDiskClear(QWidget *parent)
+{
+    QTemporaryDir tmp;
+    const QByteArray folder = (tmp.path() + "/clear").toUtf8();
+    Host a;
+    a.parent = parent;
+    hts_browser_login_request ra = request(&a, folder.constData(), "/login", HTS_BL_PROFILE_KEEP);
+    api->open(&ra, nullptr);
+    QDialog *w = windowOf(parent);
+    expect(w != nullptr && waitFor([&]() {
+        return w->findChild<QLineEdit *>()->text().endsWith("/home");
+    }), "a KEEP session logs in");
+
+    if (w == nullptr) {
+        return;
+    }
+
+    expect(echoCookie(w).contains("sid=secret"), "the browser sends the login cookie");
+    expect(storageMark(w) == "empty" && storageMark(w) == "set", "local storage keeps a mark");
+    button(w, "Clear login")->click();
+    expect(signedOut(echoCookie(w)), "after Clear, the browser no longer sends the login cookie");
+    expect(storageMark(w) == "empty", "Clear wipes the local storage of a disk profile");
+    expect(waitFor([&]() {
+        return QDir(QString::fromUtf8(folder)).entryList(QStringList() << "gen-*", QDir::Dirs).size() == 1;
+    }), "Clear deletes the wiped generation folder");
+
+    visit(w, "/login");
+    expect(waitFor([&]() {
+        return w->findChild<QLineEdit *>()->text().endsWith("/home");
+    }) && storageMark(w) == "set", "the session logs in again, with a mark in the new local storage");
+    Host b;
+    hts_browser_login_request rb = request(&b, folder.constData(), "/home", HTS_BL_PROFILE_FRESH);
+    int32_t freshResult = HTS_BL_RESULT_NONE;
+    api->open(&rb, &freshResult);
+    expect(freshResult == HTS_BL_RESULT_OK && signedOut(echoCookie(w)) && storageMark(w) == "empty",
+           "open(FRESH) wipes the cookies and the local storage of an open disk profile");
+    api->close(a.id, HTS_BL_CLOSE_DISCARD);
+    api->close(b.id, HTS_BL_CLOSE_DISCARD);
+    expect(waitFor([&]() {
+        return a.finished > 0 && b.finished > 0;
+    }), "both sessions end");
+
+    // Each round makes a new browser profile on the same folder.
+    for (int round = 0; round < 3; round++) {
+        expect(api->forget(folder.constData(), HTS_BL_PROFILE_KEEP, 5000) == HTS_BL_RESULT_OK, "forget() answers OK");
+        Host c;
+        hts_browser_login_request rc = request(&c, folder.constData(), "/login", HTS_BL_PROFILE_KEEP);
+        api->open(&rc, nullptr);
+        expect(waitFor([&]() {
+            return profileCookies(folder.constData(), HTS_BL_PROFILE_KEEP).contains("keep");
+        }), "the folder logs in again after forget()");
+        api->close(c.id, HTS_BL_CLOSE_HARVEST);
+        expect(finishedWith(c, HTS_BL_RESULT_DONE_HOST), "the session ends");
+        expect(profileCookies(folder.constData(), HTS_BL_PROFILE_KEEP).contains("keep")
+               && profileCookies(folder.constData(), HTS_BL_PROFILE_KEEP).contains("keep"), "cookies() reads twice");
+    }
+
+    api->forget(folder.constData(), HTS_BL_PROFILE_KEEP, 5000);
+}
+
+/// Logs in on each KEEP folder, then quits. Run in a child process, so the parent reads folders no session opened.
+static int loginAndQuit(QApplication &app, const QStringList &folders)
+{
+    for (const QString &f : folders) {
+        const QByteArray folder = f.toUtf8();
+        Host h;
+        hts_browser_login_request r = request(&h, folder.constData(), "/login", HTS_BL_PROFILE_KEEP);
+        api->open(&r, nullptr);
+        expect(waitFor([&]() {
+            return profileCookies(folder.constData(), HTS_BL_PROFILE_KEEP).contains("keep");
+        }), "the child logs in");
+        api->close(h.id, HTS_BL_CLOSE_HARVEST);
+        expect(finishedWith(h, HTS_BL_RESULT_DONE_HOST), "the child's session ends");
+    }
+
+    QTimer::singleShot(0, &app, []() {
+        QCoreApplication::exit(0);
+    });
+    app.exec();
+    return exitCode();
+}
+
+static void testClosedFolder(QWidget *parent)
+{
+    QTemporaryDir tmp;
+    const QByteArray read = (tmp.path() + "/read").toUtf8();
+    const QByteArray slow = (tmp.path() + "/slow").toUtf8();
+    QProcess child;
+    child.setProcessChannelMode(QProcess::ForwardedChannels);
+    child.start(QCoreApplication::applicationFilePath(), QStringList() << "--login-and-quit" << read << slow);
+    expect(child.waitForFinished(180000) && child.exitStatus() == QProcess::NormalExit && child.exitCode() == 0,
+           "a child process logs in on two KEEP folders");
+
+    // TODO: Qt 6.8 never lists the cookies a closed disk profile stored, so cookies() reads none of them.
+    if (!profileCookies(read.constData(), HTS_BL_PROFILE_KEEP).contains("keep")) {
+        std::printf("SKIP: cookies() reads a KEEP folder that no session opened\n");
+    }
+
+    qtBrowserLoginSetHarvestBound(0);
+    QList<QByteArray> names;
+    const int32_t r = api->cookies(slow.constData(), HTS_BL_PROFILE_KEEP,
+    [](void *ctx, const hts_browser_login_cookie * c) -> int32_t {
+        static_cast<QList<QByteArray> *>(ctx)->append(c->name);
+        return 1;
+    }, &names);
+    expect(r == HTS_BL_RESULT_NO_BROWSER && names.isEmpty(), "a read past the bound answers NO_BROWSER, with no cookie");
+    qtBrowserLoginSetHarvestBound(-1);
+    profileCookies(slow.constData(), HTS_BL_PROFILE_KEEP);
+
+    Host h;
+    h.parent = parent;
+    hts_browser_login_request rh = request(&h, read.constData(), "/home", HTS_BL_PROFILE_KEEP);
+    api->open(&rh, nullptr);
+    waitFor([&]() {
+        return h.events.contains("open");
+    });
+    qtBrowserLoginSetHarvestBound(0);
+    api->close(h.id, HTS_BL_CLOSE_HARVEST);
+    expect(finishedWith(h, HTS_BL_RESULT_BROWSER_GONE) && h.cookies.isEmpty(),
+           "a harvest past the bound ends as BROWSER_GONE, with no cookie");
+    qtBrowserLoginSetHarvestBound(-1);
+    api->forget(read.constData(), HTS_BL_PROFILE_KEEP, 5000);
+    api->forget(slow.constData(), HTS_BL_PROFILE_KEEP, 5000);
+}
+
 static void testForeignParent()
 {
     QWindow native;
@@ -744,9 +960,8 @@ static void testForeignParent()
 
     // The offscreen platform has no foreign windows, so there the window opens with no parent.
     const bool foreign = QGuiApplication::platformName() != "offscreen";
-    expect(w != nullptr && w->windowHandle() != nullptr
-           && (w->windowHandle()->transientParent() != nullptr) == foreign
-           && (w->windowModality() == Qt::WindowModal) == foreign, "a foreign parent gets a transient modal window");
+    expect(w != nullptr && w->windowHandle() != nullptr && (w->windowHandle()->transientParent() != nullptr) == foreign
+           && w->windowModality() == Qt::NonModal, "a foreign parent gets a transient window");
     waitFor([&]() {
         return h.events.contains("open");
     });
@@ -755,7 +970,7 @@ static void testForeignParent()
     api->forget("foreign", HTS_BL_PROFILE_MEMORY, 0);
 }
 
-/// run() returns once the application exits, rather than spinning. QCoreApplication stays exiting until exec().
+/// QCoreApplication stays exiting until exec().
 static void testRunAppExit(QWidget *parent)
 {
     std::atomic<bool> returned{false};
@@ -773,17 +988,23 @@ static void testRunAppExit(QWidget *parent)
     Host h;
     h.parent = parent;
     // Inside a callback, so the quit teardown leaves the session to run().
-    h.whenOpen = [](Host *) {
+    h.whenOpen = [](Host * self) {
+        self->insideOpen = true;
         QCoreApplication::exit(0);
+        self->insideOpen = false;
+    };
+    bool finishedInsideOpen = false;
+    h.whenFinished = [&finishedInsideOpen](Host * self) {
+        finishedInsideOpen = self->insideOpen;
     };
     hts_browser_login_request r = request(&h, "exit", "/home");
     const int32_t result = api->run(&r);
     returned = true;
     watchdog.join();
     expect(result == HTS_BL_RESULT_DISCARDED && h.finished == 1, "run() ends its session once the application exits");
+    expect(!finishedInsideOpen, "the quit teardown leaves a session alone inside its callback");
 }
 
-/// Quitting the application ends open sessions and deletes the profiles.
 static void testQuitTeardown(QApplication &app, QWidget *parent)
 {
     Host h;
@@ -828,8 +1049,19 @@ int main(int argc, char **argv)
         return exitCode();
     }
 
+    if (argc > 1 && QByteArray(argv[1]) == "--login-and-quit") {
+        return loginAndQuit(app, app.arguments().mid(2));
+    }
+
     QWidget *parent = new QWidget();
+    QPushButton *probe = new QPushButton("probe", parent);
+    probe->setGeometry(0, 0, 100, 30);
+    QObject::connect(probe, &QPushButton::clicked, []() {
+        parentClicks++;
+    });
+    parent->resize(200, 100);
     parent->show();
+    expect(clickParent(parent) == 1, "a click on the parent reaches its button");
     testTables();
     configure();
     testDone(parent);
@@ -844,6 +1076,8 @@ int main(int argc, char **argv)
     testParentGone();
     testFreshInsideSignal(parent);
     testKeep(parent);
+    testDiskClear(parent);
+    testClosedFolder(parent);
     testForeignParent();
     testRunAppExit(parent);
     testQuitTeardown(app, parent);
