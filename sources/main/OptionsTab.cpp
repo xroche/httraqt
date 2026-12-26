@@ -21,6 +21,7 @@
 #include <iterator>
 #include <QtGui>
 #include <QFileDialog>
+#include <QVBoxLayout>
 
 #include "includes/httraqt.h"
 #include "includes/OptionsTab.h"
@@ -80,8 +81,14 @@ OptionsTab::OptionsTab(QWidget *parent, Qt::WindowFlags fl)
 
 #ifdef HTTRAQT_LOGIN_BROWSER_BUILT
     loginButton = new QPushButton(this);
+    loginButton->setObjectName("loginButton");
     loginButton->setMinimumSize(150, 25);
-    gridLayout->addWidget(loginButton, 2, 2);
+    // As in WinHTTrack, the button sits under the URL box, on its right.
+    QVBoxLayout *urlColumn = new QVBoxLayout;
+    gridLayout_2->removeWidget(textEdit);
+    urlColumn->addWidget(textEdit);
+    urlColumn->addWidget(loginButton, 0, Qt::AlignRight);
+    gridLayout_2->addLayout(urlColumn, 3, 0);
     connect(loginButton, &QPushButton::clicked, this, [this]() {
         browserLogin();
     });
