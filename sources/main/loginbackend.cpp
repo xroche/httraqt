@@ -21,9 +21,6 @@
 #include <windows.h>
 #endif
 
-/// Is MEMBER of TABLE inside its size and set?
-#define LOGIN_ENTRY(table, member) (HTS_BL_HAS(table, hts_browser_login_api, member) && (table)->member != nullptr)
-
 /// Teardown ticks are timers rather than zero-delay posts, which would starve WM_TIMER on Windows.
 static constexpr int teardownTickMs = 50;
 
@@ -34,8 +31,8 @@ const hts_browser_login_api *loginCheckTable(const hts_browser_login_api *table)
     }
 
     // run() is never called, so a backend may leave it out.
-    if (!LOGIN_ENTRY(table, available) || !LOGIN_ENTRY(table, open) || !LOGIN_ENTRY(table, close)
-            || !LOGIN_ENTRY(table, cookies) || !LOGIN_ENTRY(table, forget)) {
+    if (table->available == nullptr || table->open == nullptr || table->close == nullptr || table->cookies == nullptr
+            || table->forget == nullptr) {
         return nullptr;
     }
 
@@ -100,7 +97,7 @@ QNetworkCookie loginCookieFrom(const hts_browser_login_cookie *cookie)
     return c;
 }
 
-LoginBundle LoginSessionEnd::login(const QString &url) const
+LoginBundle LoginSessionEnd::bundle(const QString &url) const
 {
     // A redirect may pass through a host without a page, but the host still sets cookies.
     QList<QUrl> hosts = sites;
@@ -123,39 +120,21 @@ LoginBundle LoginSessionEnd::login(const QString &url) const
 /// Returns the profile name of the project in PROJECTDIR, or "" for a profile of one window only.
 static QString profileName(const QString &projectDir)
 {
-    // Refuse "..": cleanPath folds it lexically, but the kernel resolves it after symlinks.
+    // Refuse "..": absolutePath() folds it lexically, but the kernel resolves it after symlinks.
     if (projectDir.isEmpty() || QDir::fromNativeSeparators(projectDir).split('/').contains("..")) {
         return QString();
     }
 
-    return QDir::cleanPath(QDir(projectDir).absolutePath());
+    return QDir(projectDir).absolutePath();
 }
 
 struct BrowserLoginHost::Session {
-    BrowserLoginHost *host = nullptr;
+    BrowserLoginHost *host = nullptr;  ///< null once the host is gone, because the backend may still call this session
     hts_browser_login_id id = 0;
     QString profile;
-    QPointer<QWidget> parent;
     bool ownProfile = false;  ///< a profile made for this window alone, dropped when it ends
     LoginWindowRequest request;
     LoginSessionEnd end;
-};
-
-/// Counts a running backend callback.
-class CallbackScope
-{
-    public:
-        explicit CallbackScope(int &depth) : depth(depth)
-        {
-            depth++;
-        }
-        ~CallbackScope()
-        {
-            depth--;
-        }
-
-    private:
-        int &depth;
 };
 
 BrowserLoginHost::BrowserLoginHost(QObject *parent) : QObject(parent), teardown(new QTimer(this))
@@ -166,21 +145,47 @@ BrowserLoginHost::BrowserLoginHost(QObject *parent) : QObject(parent), teardown(
 
 BrowserLoginHost::~BrowserLoginHost()
 {
-    // A backend still running a window keeps its code and its contexts, rather than call into freed memory.
+    teardown->stop();
+    // Deliveries still queued would run inside the forget() loop below, on a host being destroyed.
+    QCoreApplication::removePostedEvents(this, QEvent::MetaCall);
+    state = Teardown::Done;
+
+    // Inside a pumping call the backend answers BUSY, so the profiles stay.
+    if (api != nullptr && pumping == 0) {
+        for (const Session *s : sessions) {
+            api->close(s->id, HTS_BL_CLOSE_DISCARD);
+        }
+
+        pumping++;
+
+        for (const QString &p : usedProfiles) {
+            api->forget(p.toUtf8().constData(), HTS_BL_PROFILE_MEMORY, 0);
+        }
+
+        pumping--;
+    }
+
+    for (Session *s : sessions) {
+        s->host = nullptr;
+    }
+
+    // The library stays loaded while an orphaned window, or a pumping call below us, still runs its code.
     if (sessions.isEmpty() && pumping == 0) {
         unload();
+    } else {
+        delete library;
     }
 }
 
-bool BrowserLoginHost::pick(const QString &libraryPath, hts_browser_login_get_fn inProcessGet)
+bool BrowserLoginHost::pick(const QString &path, hts_browser_login_get_fn inProcess, QString *why)
 {
-    loadError.clear();
+    QString reason;
 
-    if (!libraryPath.isEmpty()) {
-        std::unique_ptr<QLibrary> lib(new QLibrary(libraryPath));
+    if (!path.isEmpty()) {
+        std::unique_ptr<QLibrary> lib(new QLibrary(path));
 
         if (!lib->load()) {
-            loadError = lib->errorString();
+            reason = lib->errorString();
         } else {
             const auto get = reinterpret_cast<hts_browser_login_get_fn>(lib->resolve(HTS_BROWSER_LOGIN_ENTRY));
             const hts_browser_login_api *table = get != nullptr ? loginCheckTable(get(HTS_BROWSER_LOGIN_ABI)) : nullptr;
@@ -188,17 +193,25 @@ bool BrowserLoginHost::pick(const QString &libraryPath, hts_browser_login_get_fn
             if (table != nullptr) {
                 api = table;
                 library = lib.release();
+
+                if (why != nullptr) {
+                    why->clear();
+                }
+
                 return true;
             }
 
-            loadError = get == nullptr ? QString("no %1 entry").arg(HTS_BROWSER_LOGIN_ENTRY)
+            reason = get == nullptr ? QString("no %1 entry").arg(HTS_BROWSER_LOGIN_ENTRY)
                         : QString("no usable table for ABI %1").arg(HTS_BROWSER_LOGIN_ABI);
             lib->unload();
         }
     }
 
-    const hts_browser_login_api *table = inProcessGet != nullptr ? loginCheckTable(inProcessGet(HTS_BROWSER_LOGIN_ABI))
-                                         : nullptr;
+    const hts_browser_login_api *table = inProcess != nullptr ? loginCheckTable(inProcess(HTS_BROWSER_LOGIN_ABI)) : nullptr;
+
+    if (why != nullptr) {
+        *why = reason;
+    }
 
     if (table != nullptr) {
         api = table;
@@ -211,11 +224,6 @@ bool BrowserLoginHost::pick(const QString &libraryPath, hts_browser_login_get_fn
 bool BrowserLoginHost::hasBackend() const
 {
     return api != nullptr;
-}
-
-QString BrowserLoginHost::libraryError() const
-{
-    return loadError;
 }
 
 bool BrowserLoginHost::available(QString *version) const
@@ -235,12 +243,12 @@ bool BrowserLoginHost::available(QString *version) const
     return yes;
 }
 
-hts_browser_login_id BrowserLoginHost::open(const LoginWindowRequest &request, int32_t *result)
+LoginOpen BrowserLoginHost::open(const LoginWindowRequest &request)
 {
-    int32_t code = HTS_BL_RESULT_NO_RUNTIME;
-    hts_browser_login_id id = 0;
+    LoginOpen opened;
+    opened.result = HTS_BL_RESULT_NO_RUNTIME;
 
-    if (api != nullptr && !finishing) {
+    if (api != nullptr && state == Teardown::Running) {
         std::unique_ptr<Session> s(new Session);
         s->host = this;
         s->profile = profileName(request.project);
@@ -250,7 +258,7 @@ hts_browser_login_id BrowserLoginHost::open(const LoginWindowRequest &request, i
             s->profile = QString("httraqt-window-%1").arg(++privateProfiles);
             s->ownProfile = true;
         }
-        s->parent = request.parent;
+
         s->request = request;
 
         const QByteArray url = request.url.toString(QUrl::FullyEncoded).toUtf8();
@@ -282,23 +290,21 @@ hts_browser_login_id BrowserLoginHost::open(const LoginWindowRequest &request, i
         r.on_cookie = &BrowserLoginHost::onCookie;
         r.on_finished = &BrowserLoginHost::onFinished;
 
-        code = HTS_BL_RESULT_NONE;
-        id = api->open(&r, &code);
+        opened.result = HTS_BL_RESULT_NONE;
+        opened.id = api->open(&r, &opened.result);
 
-        if (id != 0) {
-            s->id = id;
-
+        if (opened.id != 0) {
             usedProfiles.insert(s->profile);
+        }
 
-            sessions.insert(id, s.release());
+        // An id already set means the session ended inside open().
+        if (opened.id != 0 && s->id == 0) {
+            s->id = opened.id;
+            sessions.insert(opened.id, s.release());
         }
     }
 
-    if (result != nullptr) {
-        *result = code;
-    }
-
-    return id;
+    return opened;
 }
 
 void BrowserLoginHost::close(hts_browser_login_id id, int32_t mode)
@@ -308,27 +314,12 @@ void BrowserLoginHost::close(hts_browser_login_id id, int32_t mode)
     }
 }
 
-bool BrowserLoginHost::isOpen(hts_browser_login_id id) const
-{
-    return sessions.contains(id);
-}
-
-namespace
-{
-struct CookieRead {
-    int *depth;
-    QList<QNetworkCookie> *cookies;
-};
-}
-
 static int32_t HTS_BL_CALL readCookie(void *ctx, const hts_browser_login_cookie *cookie)
 {
-    CookieRead *read = static_cast<CookieRead *>(ctx);
-    CallbackScope scope(*read->depth);
     const QNetworkCookie c = loginCookieFrom(cookie);
 
     if (!c.name().isEmpty()) {
-        read->cookies->append(c);
+        static_cast<QList<QNetworkCookie> *>(ctx)->append(c);
     }
 
     return 1;
@@ -339,14 +330,20 @@ QList<QNetworkCookie> BrowserLoginHost::cookies(const QString &project)
     QList<QNetworkCookie> list;
     const QString profile = profileName(project);
 
-    if (api == nullptr || profile.isEmpty() || inCallback()) {
+    if (api == nullptr || profile.isEmpty()) {
         return list;
     }
 
-    CookieRead read = {&callbackDepth, &list};
     const QByteArray name = profile.toUtf8();
+    const QPointer<BrowserLoginHost> alive(this);
     pumping++;
-    const int32_t r = api->cookies(name.constData(), HTS_BL_PROFILE_MEMORY, &readCookie, &read);
+    const int32_t r = api->cookies(name.constData(), HTS_BL_PROFILE_MEMORY, &readCookie, &list);
+
+    // The loop it pumped may have deleted the host.
+    if (alive.isNull()) {
+        return QList<QNetworkCookie>();
+    }
+
     pumping--;
     return r == HTS_BL_RESULT_OK ? list : QList<QNetworkCookie>();
 }
@@ -375,49 +372,43 @@ void BrowserLoginHost::forgetProfile(const QString &profile)
     }
 }
 
-bool BrowserLoginHost::teardownBlocked(const QSet<QString> &profiles, bool all) const
-{
-    // A tick may run inside a callback, a pumping call or a dialog's loop, and none of them may see the backend move.
-    if (callbackDepth > 0 || pumping > 0 || QApplication::activeModalWidget() != nullptr) {
-        return true;
-    }
-
-    for (const Session *s : sessions) {
-        if (all || profiles.contains(s->profile)) {
-            return true;
-        }
-    }
-
-    return false;
-}
-
 void BrowserLoginHost::tick()
 {
     if (api == nullptr) {
-        finished = finishing;
         return;
     }
 
+    const bool all = state == Teardown::Finishing;
+    bool waiting = false;
+
     // A close() posted before the window could take it may be lost, so every tick asks again.
     for (const Session *s : sessions) {
-        if (finishing || pendingForget.contains(s->profile)) {
+        if (all || pendingForget.contains(s->profile)) {
             api->close(s->id, HTS_BL_CLOSE_DISCARD);
+            waiting = true;
         }
     }
 
-    if (teardownBlocked(pendingForget, finishing)) {
+    // A tick may run inside a pumping call or a dialog's loop, and neither may see the backend move.
+    if (waiting || pumping > 0 || QApplication::activeModalWidget() != nullptr) {
         teardown->start(teardownTickMs);
         return;
     }
 
     const QSet<QString> take = pendingForget;
+    const QPointer<BrowserLoginHost> alive(this);
     pendingForget.clear();
     pumping++;
 
     for (const QString &p : take) {
-        const QByteArray name = p.toUtf8();
+        const int32_t r = api->forget(p.toUtf8().constData(), HTS_BL_PROFILE_MEMORY, 0);
 
-        if (api->forget(name.constData(), HTS_BL_PROFILE_MEMORY, 0) == HTS_BL_RESULT_BUSY) {
+        // The loop forget() pumped may have deleted the host.
+        if (alive.isNull()) {
+            return;
+        }
+
+        if (r == HTS_BL_RESULT_BUSY) {
             pendingForget.insert(p);
         } else {
             usedProfiles.remove(p);
@@ -428,24 +419,20 @@ void BrowserLoginHost::tick()
 
     if (!pendingForget.isEmpty()) {
         teardown->start(teardownTickMs);
-    } else if (finishing) {
+    } else if (all) {
         unload();
-        finished = true;
+        state = Teardown::Done;
     }
 }
 
 bool BrowserLoginHost::finish(int maxMs)
 {
-    if (finished || api == nullptr) {
-        finishing = finished = true;
+    if (state == Teardown::Done || api == nullptr) {
+        state = Teardown::Done;
         return true;
     }
 
-    if (inCallback()) {
-        return false;
-    }
-
-    finishing = true;
+    state = Teardown::Finishing;
     pendingForget.unite(usedProfiles);
 
     for (const Session *s : sessions) {
@@ -457,14 +444,24 @@ bool BrowserLoginHost::finish(int maxMs)
     clock.start();
     QEventLoop loop;
     QTimer poll;
+    bool pumped = false;
     connect(&poll, &QTimer::timeout, &loop, [&]() {
-        if (finished || clock.elapsed() >= maxMs) {
+        pumped = true;
+
+        if (state == Teardown::Done || clock.elapsed() >= maxMs) {
             loop.quit();
         }
     });
     poll.start(10);
     loop.exec();
-    return finished;
+
+    // After quit(), until exec() returns, every new event loop returns at once.
+    if (!pumped) {
+        qWarning("Browser login: finish() cannot run the event loop after quit(), so no profile was forgotten");
+        return false;
+    }
+
+    return state == Teardown::Done;
 }
 
 void BrowserLoginHost::unload()
@@ -480,31 +477,35 @@ void BrowserLoginHost::unload()
 
 void BrowserLoginHost::post(Session *s, std::function<void()> f)
 {
-    QPointer<QWidget> parent = s->parent;
-    QTimer::singleShot(0, this, [this, parent, f]() {
+    const QPointer<QWidget> parent = s->request.parent;
+    const QPointer<BrowserLoginHost> self(this);
+    QTimer::singleShot(0, this, [self, parent, f]() {
         f();
-#ifdef Q_OS_WIN
 
-        // A Win32 modal dialog owned by the parent enables it again when it closes, even with a login window open.
-        if (library != nullptr && parent != nullptr) {
-            for (const Session *open : sessions) {
-                if (open->parent == parent) {
-                    EnableWindow(reinterpret_cast<HWND>(parent->winId()), FALSE);
-                    break;
-                }
-            }
+        // F may have deleted the host or the parent.
+        if (self.isNull() || parent.isNull()) {
+            return;
         }
 
-#else
-        (void) parent;
+        for (const Session *open : self->sessions) {
+            if (open->request.parent == parent) {
+#ifdef Q_OS_WIN
+
+                // A Win32 modal dialog owned by the parent enables it again when it closes, even with a login window open.
+                if (self->library != nullptr) {
+                    EnableWindow(reinterpret_cast<HWND>(parent->window()->winId()), FALSE);
+                }
+
 #endif
+                break;
+            }
+        }
     });
 }
 
 int32_t HTS_BL_CALL BrowserLoginHost::onCookie(void *ctx, const hts_browser_login_cookie *cookie)
 {
     Session *s = static_cast<Session *>(ctx);
-    CallbackScope scope(s->host->callbackDepth);
     const QNetworkCookie c = loginCookieFrom(cookie);
 
     if (!c.name().isEmpty()) {
@@ -517,7 +518,6 @@ int32_t HTS_BL_CALL BrowserLoginHost::onCookie(void *ctx, const hts_browser_logi
 int32_t HTS_BL_CALL BrowserLoginHost::onPage(void *ctx, const char *site)
 {
     Session *s = static_cast<Session *>(ctx);
-    CallbackScope scope(s->host->callbackDepth);
     const QUrl u(QString::fromUtf8(site != nullptr ? site : ""));
 
     if (isWebUrl(u)) {
@@ -530,7 +530,6 @@ int32_t HTS_BL_CALL BrowserLoginHost::onPage(void *ctx, const char *site)
 void HTS_BL_CALL BrowserLoginHost::onInfo(void *ctx, const char *key, const char *value)
 {
     Session *s = static_cast<Session *>(ctx);
-    CallbackScope scope(s->host->callbackDepth);
     const QByteArray k(key != nullptr ? key : "");
     const QString v = QString::fromUtf8(value != nullptr ? value : "");
 
@@ -545,8 +544,10 @@ void HTS_BL_CALL BrowserLoginHost::onHelp(void *ctx, hts_browser_login_id id)
 {
     (void) id;
     Session *s = static_cast<Session *>(ctx);
-    CallbackScope scope(s->host->callbackDepth);
-    s->host->post(s, s->request.onHelp);
+
+    if (s->host != nullptr) {
+        s->host->post(s, s->request.onHelp);
+    }
 }
 
 void HTS_BL_CALL BrowserLoginHost::onClear(void *ctx, hts_browser_login_id id,
@@ -554,7 +555,6 @@ void HTS_BL_CALL BrowserLoginHost::onClear(void *ctx, hts_browser_login_id id,
 {
     (void) id;
     Session *s = static_cast<Session *>(ctx);
-    CallbackScope scope(s->host->callbackDepth);
     QList<QNetworkCookie> held;
 
     for (size_t i = 0; cookies != nullptr && i < count; i++) {
@@ -565,7 +565,7 @@ void HTS_BL_CALL BrowserLoginHost::onClear(void *ctx, hts_browser_login_id id,
         }
     }
 
-    if (s->request.onClear) {
+    if (s->host != nullptr && s->request.onClear) {
         const std::function<void(const QList<QNetworkCookie> &)> f = s->request.onClear;
         s->host->post(s, [f, held]() {
             f(held);
@@ -577,9 +577,24 @@ void HTS_BL_CALL BrowserLoginHost::onFinished(void *ctx, hts_browser_login_id id
 {
     Session *s = static_cast<Session *>(ctx);
     BrowserLoginHost *host = s->host;
-    CallbackScope scope(host->callbackDepth);
+
+    // The spec forbids an end inside open(), so open() keeps the session and drops it.
+    if (s->id == 0) {
+        s->id = id;
+        return;
+    }
+
+    if (host != nullptr) {
+        host->sessions.remove(id);
+    }
+
+    // A host gone, or being destroyed, delivers nothing.
+    if (host == nullptr || host->state == Teardown::Done) {
+        delete s;
+        return;
+    }
+
     s->end.result = result;
-    host->sessions.remove(id);
 
     if (s->ownProfile) {
         host->forgetProfile(s->profile);
