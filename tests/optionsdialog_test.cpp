@@ -1219,6 +1219,22 @@ static void tabRows(HTTraQt *app)
     expect(second->currentIndex() == 2 && !first->isTabVisible(first->currentIndex()), "the rows follow a page chosen by code");
 }
 
+// Does the Build page put Options alone at the right, with ISO9660 beside DOS names, as WinHTTrack does?
+static void buildPageRows(HTTraQt *app)
+{
+    OptionsDialog d(app);
+    d.show();
+    d.findChild<QTabBar *>("tabBar")->setCurrentIndex(1);
+    QCoreApplication::processEvents();
+    const QRect combo = d.findChild<QWidget *>("label1045")->geometry();
+    const QRect button = d.findChild<QWidget *>("label1209")->geometry();
+    const QRect dos = d.findChild<QWidget *>("label1030")->geometry();
+    const QRect iso = d.findChild<QWidget *>("label1031")->geometry();
+    expect(button.top() > combo.bottom() && button.bottom() < dos.top(), "Options has its own row");
+    expect(button.right() == combo.right() && button.width() < combo.width() / 2, "Options is small, at the right");
+    expect(iso.top() == dos.top() && iso.left() > dos.left(), "ISO9660 names sits beside DOS names");
+}
+
 // Does the Log page list the WARC rows before the log and index rows, as WinHTTrack does?
 static void warcRowsFirst(HTTraQt *app)
 {
@@ -1595,6 +1611,7 @@ int main(int argc, char *argv[])
     userStructureDroppedRows(app);
     livePages(app);
     helpTopicPerTab();
+    buildPageRows(app);
     warcRowsFirst(app);
     tabRows(app);
     listOutOfRange(app);
