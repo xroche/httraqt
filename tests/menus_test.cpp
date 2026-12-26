@@ -132,6 +132,7 @@ int main(int argc, char **argv)
     expect(app->buttonsWidget->stopButton->text() == "Cancel", "the progress page says Cancel, as in WinHTTrack");
     app->currentTab = 0;
     app->buttonsWidget->onButtons(0);
+    expect(app->buttonsWidget->stopButton->text() == "Exit", "the start page still says Exit");
 
     // Say so when no browser opens.
     browserWorks = false;

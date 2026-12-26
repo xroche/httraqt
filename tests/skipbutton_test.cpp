@@ -4,8 +4,11 @@
 // The first row's Skip button cancels the parse only when that row showed it at the last refresh.
 
 #include <cstdio>
+#include <QAction>
+#include <QActionGroup>
 #include <QApplication>
 #include <QPushButton>
+#include <QResizeEvent>
 #include <QStandardPaths>
 #include "httraqt.h"
 #include "ProgressTab.h"
@@ -13,6 +16,16 @@
 namespace
 {
 int failures = 0;
+
+// Switches @p app to @p language through its language menu.
+void switchLanguage(HTTraQt *app, const QString &language)
+{
+    for (QAction *a : app->findChildren<QAction *>()) {
+        if (a->actionGroup() != nullptr && a->data().toString() == language) {
+            a->trigger();
+        }
+    }
+}
 
 void expect(bool ok, const char *what)
 {
@@ -40,6 +53,17 @@ int main(int argc, char **argv)
     expect(skip->text() == "SKIP" && skip1 && skip1->text() == "SKIP", "the skip buttons say SKIP, as in WinHTTrack");
     expect(skip->toolTip() == "Click to skip a link or stop parsing" && skip1->toolTip() == "Click to skip a link",
            "the skip tooltips are WinHTTrack's");
+
+    // The Russian SKIP is wider than the column sized for the English one.
+    progress->resize(600, 400);
+    QResizeEvent sized(progress->size(), QSize());
+    QCoreApplication::sendEvent(progress, &sized);
+    expect(progress->progressSheet->columnWidth(3) <= QPushButton(QString::fromUtf8("ПРОПУСТИТЬ")).sizeHint().width(),
+           "the English column is narrower than the Russian button");
+    switchLanguage(&app, "Russian");
+    expect(skip->text() != "SKIP" && progress->progressSheet->columnWidth(3) > skip->sizeHint().width(),
+           "the skip column fits the translated button");
+    switchLanguage(&app, "English");
 
     httrackp *opt = hts_create_opt();
     app.global_opt = opt;

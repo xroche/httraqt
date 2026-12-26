@@ -99,7 +99,6 @@ ProgressTab::ProgressTab(QWidget *parent, Qt::WindowFlags fl)
         progressSheet->setCellWidget(i, 1, pb);
 
         progressSheet->setCellWidget(i, 2, new QLabel());
-        // "<font color=darkred><b>X</b></font>"
 
         QPushButton *nb;
         nb = new QPushButton();
@@ -123,6 +122,12 @@ ProgressTab::ProgressTab(QWidget *parent, Qt::WindowFlags fl)
 
 
 void ProgressTab::resizeEvent(QResizeEvent *event)
+{
+    sizeColumns();
+}
+
+
+void ProgressTab::sizeColumns()
 {
     int tableWidth = width();
     progressSheet->setColumnWidth(0, tableWidth * 0.12);
@@ -157,6 +162,8 @@ void ProgressTab::translateTab()
         cancelButtons[i]->setText(translate(_SKIP));
         cancelButtons[i]->setToolTip(translate(i == 0 ? _SKIP_PARSE_TIP : _SKIP_TIP)); // row 0 also stops a parse
     }
+
+    sizeColumns(); // a longer translation of SKIP needs a wider column
 
     QStringList horzHeaders;
     horzHeaders << translate(_OP)

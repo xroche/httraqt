@@ -60,6 +60,8 @@ class ProgressTab: public QWidget, public Ui::ProgressTab, public cTranslator
         void resizeEvent(QResizeEvent *event) override;
 
     private:
+        /// Fits the columns to the page width, keeping the Skip column as wide as its button.
+        void sizeColumns();
         /// Sets the tray icon tooltip to @p text unless it already shows it.
         void setTrayToolTip(const QString &text);
 
