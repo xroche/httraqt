@@ -38,6 +38,12 @@ optionsProxy::optionsProxy(QWidget* parent, Qt::WindowFlags fl)
 
     connect(proxyForm::labelHide, SIGNAL(toggled(bool)), this, SLOT(hidePass(bool)));
     connect(proxyForm::editProxy, &QLineEdit::editingFinished, this, &optionsProxy::takePortFromAddress);
+    // An empty port shows the one the engine will use.
+    auto hintPort = [this](const QString & proxy) {
+        proxyForm::editPort->setPlaceholderText(QString::number(defaultProxyPort(proxy)));
+    };
+    hintPort(QString());
+    connect(proxyForm::editProxy, &QLineEdit::textChanged, this, hintPort);
 
     initTextPoints();
 

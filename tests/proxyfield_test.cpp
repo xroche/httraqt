@@ -95,5 +95,13 @@ int main()
         expect(hp.host == c.host && hp.port == c.port, QString("splitHostPort(%1) gives %2 and %3, not %4 and %5").arg(c.address, c.host).arg(c.port).arg(hp.host).arg(hp.port));
     }
 
+    const QList<QPair<const char *, int> > defaults = {{"", 8080}, {"proxy.lan", 8080}, {"connect://proxy.lan", 8080}, {"http://proxy.lan", 8080},
+        {"socks5://proxy.lan", 1080}, {"SOCKS5H://proxy.lan", 1080}, {" socks5:proxy.lan", 1080}, {"socks4://proxy.lan", 8080}, {"proxy.socks5.lan", 8080}
+    };
+
+    for (const auto &d : defaults) {
+        expect(defaultProxyPort(d.first) == d.second, QString("defaultProxyPort(%1) is %2").arg(d.first).arg(d.second));
+    }
+
     return failures != 0;
 }

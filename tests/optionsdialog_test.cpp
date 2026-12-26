@@ -744,6 +744,22 @@ static void proxyHostPort(HTTraQt *app)
 }
 
 
+// Does an empty proxy port show the engine's default port for the typed proxy?
+static void proxyPortHint(HTTraQt *app)
+{
+    app->initOptions();
+    cOptions::prOptions["Proxy"] = QString("socks5://proxy.lan");
+    OptionsDialog d(app);
+    QLineEdit *address = d.findChild<QLineEdit *>("editProxy");
+    QLineEdit *port = d.findChild<QLineEdit *>("editPort");
+    expect(port->text().isEmpty() && port->placeholderText() == "1080", "a loaded SOCKS5 proxy hints port 1080", port->placeholderText());
+    address->setText("proxy.lan");
+    expect(port->placeholderText() == "8080", "an HTTP proxy hints port 8080", port->placeholderText());
+    address->clear();
+    expect(port->placeholderText() == "8080", "no proxy hints port 8080", port->placeholderText());
+}
+
+
 // Do the Build page's user-defined structure prompts and its Cancel act as in WinHTTrack?
 static void userStructure(HTTraQt *app)
 {
@@ -1759,6 +1775,7 @@ int main(int argc, char *argv[])
     systemProxyOffer(app);
     limitAndPortFields(app);
     proxyHostPort(app);
+    proxyPortHint(app);
     connPerSecondField(app);
     typedLimits(app);
     sizeAndPauseFields(app);
