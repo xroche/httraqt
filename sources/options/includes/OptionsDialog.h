@@ -18,6 +18,7 @@
  * License along with HTTraQt. If not, see  http://www.gnu.org/licenses    *
  ***************************************************************************/
 
+#include <array>
 #include <QWidget>
 #include <QString>
 #include <QVariant>
@@ -128,7 +129,7 @@ class OptionsDialog: public QDialog, public Ui::OptionsDialog, public cTranslato
         optionsMime*    pMime;
 
         // max OPTION_SITES
-        QWidget*        pages[OPTION_SITES];
+        std::array<QWidget *, OPTION_SITES> pages;
         QScrollArea*    pagesScroll;
         bool            openHeightSet = false;
         static int      headers[OPTION_SITES];
