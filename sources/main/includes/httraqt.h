@@ -189,6 +189,10 @@ class HTTraQt: public QMainWindow, public Ui::MainWindow, public cTranslator, pu
         /// Opens the project @p path names (see projectFromPath()) at its options page and lists it first in the recent projects, or in a new HTTraQt
         /// after the project page. Returns false and shows an error if it is not found.
         bool openProjectPath(const QString &path);
+        /// Starts another HTTraQt with @p args and returns false if it did not start.
+        static bool startWindow(const QStringList &args);
+        /// Starts another HTTraQt for New and Open. Tests replace it.
+        bool (*windowStarter)(const QStringList &args) = startWindow;
         /// Asks, then deletes the project at PATH, a .whtt file or a project folder, and forgets its login.
         void deleteProjectPath(const QString &path);
         /// Writes the open project's .whtt file and puts it first in the recent projects.
@@ -228,6 +232,10 @@ class HTTraQt: public QMainWindow, public Ui::MainWindow, public cTranslator, pu
 
     protected:
         void closeEvent(QCloseEvent *event) override;
+        void dragEnterEvent(QDragEnterEvent *event) override;
+        void dragMoveEvent(QDragMoveEvent *event) override;
+        /// Opens each dropped file as a project, as WinHTTrack's main frame does.
+        void dropEvent(QDropEvent *event) override;
 
     private slots:
         void threadFinished();
@@ -330,6 +338,10 @@ class HTTraQt: public QMainWindow, public Ui::MainWindow, public cTranslator, pu
         void rebuildRecentMenu();
         void createActions();
         void createStatusBar();
+        /// Returns the project folder this window holds, or "" if New and Open may reuse the window.
+        QString heldProjectDir() const;
+        /// Should @p event, a drag or a drop on this window, open projects? Pages with their own drop target refuse it.
+        bool takesProjectDrop(const QDropEvent *event) const;
 
 
 
@@ -368,6 +380,8 @@ class HTTraQt: public QMainWindow, public Ui::MainWindow, public cTranslator, pu
         bool quitConfirmed = false;
         /// Has a project name passed the project page? File > New then starts a second program.
         bool projectChosen = false;
+        /// Holds the project folder named on the project page when Back left it, as WinHTTrack keeps the name.
+        QString typedProjectDir;
         /// Do the options come from "Load options..." rather than from a profile? A new project then keeps them.
         bool optionsLoaded = false;
         /// Does the wizard show an existing project's profile? Only then does a new name reload the defaults.
