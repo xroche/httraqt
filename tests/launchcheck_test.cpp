@@ -68,6 +68,7 @@ QString question;    // the plain start must ask it, answered No then Yes
 QString warning;     // the plain start must show it once, answered OK, then go on
 int warned = 0;
 QString forbidden;   // a word the plain start must not pass to the engine
+QString forbidden2;  // another one
 int asked = 0;
 
 [[noreturn]] void fail(const QString &why)
@@ -453,8 +454,10 @@ void tick(const QString &base, const QString &project)
 
             const QStringList words = loggedWords(project + "/hts-cache/doit.log");
 
-            if (!forbidden.isEmpty() && words.contains(forbidden)) {
-                fail("the dropped " + forbidden + " reached the engine: [" + words.join("][") + "]");
+            for (const QString &f : {forbidden, forbidden2}) {
+                if (!f.isEmpty() && words.contains(f)) {
+                    fail("the dropped " + f + " reached the engine: [" + words.join("][") + "]");
+                }
             }
 
             for (const QString &w : ruled) {
@@ -570,8 +573,29 @@ int main(int argc, char **argv)
         plain = url;
         plainRules = "+*.zip\n-c7";
         ruled = {"+*.zip"};
-        question = cTranslator::translate(_RULES_DROPPED) + "\n    -c7\n\n" + cTranslator::translate(_START_ANYWAY);
+        question = cTranslator::translate(_PROFILE_DROPPED) + "\n    -c7\n\n" + cTranslator::translate(_START_ANYWAY);
         forbidden = "-c7";
+    } else if (mode == "profile" || mode == "profileok") { // a project saved with a HostAlias rule at or under the engine cap
+        const bool over = mode == "profile";
+        const QString rule = "x.com=" + QString(over ? 1014 : 1013, 'a') + ".com";
+        QFile ini(project + "/hts-cache/winprofile.ini");
+
+        if (!QDir().mkpath(project + "/hts-cache") || !ini.open(QIODevice::WriteOnly)
+                || ini.write(("HostAlias=y.com=z.com " + rule + "\nWildCardFilters=+*.zip -c7\n").toUtf8()) < 0) {
+            fail("cannot write the project profile");
+        }
+
+        plain = url;
+        ruled = {"+*.zip", "y.com=z.com"};
+        question = cTranslator::translate(_PROFILE_DROPPED) + (over ? "\n    " + rule : QString()) + "\n    -c7\n\n"
+                   + cTranslator::translate(_START_ANYWAY);
+        forbidden = "-c7";
+
+        if (over) {
+            forbidden2 = rule;
+        } else {
+            ruled << rule;
+        }
     } else if (mode == "intranet") {
         plain = "intranet:8000/wiki";
     } else {
