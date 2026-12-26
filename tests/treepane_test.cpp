@@ -95,14 +95,14 @@ void run()
 
     tree->setCurrentIndex(QModelIndex());
 
-    if (!app->statusBar()->currentMessage().isEmpty()) {
+    if (app->statusBar()->currentMessage() != "Ready") {
         fail("the status bar keeps a path with nothing selected");
     }
 
     tree->setCurrentIndex(project);
     leaveProjectPage(base);
 
-    if (!app->statusBar()->currentMessage().isEmpty()) {
+    if (app->statusBar()->currentMessage() != "Ready") {
         fail("the status bar keeps the path of a tree that was rebuilt");
     }
 
