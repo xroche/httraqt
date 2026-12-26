@@ -194,6 +194,8 @@ HTTRAQT_OBJECTS(obj_droppedurls SOURCES ${MAIN_DIR}/droppedurls.cpp LIBS Qt6::Gu
 HTTRAQT_OBJECTS(obj_stoprequest SOURCES ${MAIN_DIR}/stoprequest.cpp LIBS Httrack::httrack)
 HTTRAQT_OBJECTS(obj_loginbundle SOURCES ${MAIN_DIR}/loginbundle.cpp LIBS Qt6::Network Httrack::httrack)
 HTTRAQT_OBJECTS(obj_limitfield SOURCES ${OPT_DIR}/limitfield.cpp LIBS Qt6::Widgets Httrack::httrack)
+HTTRAQT_OBJECTS(obj_loginbackend SOURCES ${MAIN_DIR}/loginbackend.cpp MOC ${MAIN_DIR}/includes/loginbackend.h
+    LIBS Qt6::Widgets Qt6::Network Httrack::httrack)
 HTTRAQT_OBJECTS(obj_AcceptDialog SOURCES ${OPT_DIR}/AcceptDialog.cpp MOC ${OPT_DIR}/includes/AcceptDialog.h LIBS Qt6::Widgets Httrack::httrack)
 IF(HTTRAQT_LOGIN_BROWSER_BUILT)
     HTTRAQT_OBJECTS(obj_browserlogin SOURCES ${MAIN_DIR}/browserlogin.cpp MOC ${MAIN_DIR}/includes/browserlogin.h
@@ -356,6 +358,13 @@ HTTRAQT_ADD_TEST(projectfiles LIBS obj_projectfiles Qt6::Core)
 HTTRAQT_ADD_TEST(engineinfo LIBS obj_engineinfo Qt6::Core Httrack::httrack)
 HTTRAQT_ADD_TEST(loginbundle LIBS obj_loginbundle obj_projectfiles obj_scanrules Qt6::Network Httrack::httrack)
 HTTRAQT_ADD_TEST(relogin LIBS obj_relogin Qt6::Core)
+# A loadable backend for the loader checks. FAKE_BL_MODE picks what its entry point returns.
+ADD_LIBRARY(fakebrowserlogin MODULE tests/fakebrowserlogin.cpp)
+TARGET_LINK_LIBRARIES(fakebrowserlogin PRIVATE Qt6::Core)
+HTTRAQT_ADD_TEST(loginbackend LIBS obj_loginbackend obj_loginbundle obj_projectfiles obj_scanrules Qt6::Widgets Qt6::Network
+    Httrack::httrack ENV QT_QPA_PLATFORM=offscreen)
+TARGET_COMPILE_DEFINITIONS(loginbackend_test PRIVATE FAKE_LOGIN_LIBRARY="$<TARGET_FILE:fakebrowserlogin>")
+ADD_DEPENDENCIES(loginbackend_test fakebrowserlogin)
 HTTRAQT_ADD_TEST(scanrules LIBS obj_scanrules Qt6::Core Httrack::httrack)
 HTTRAQT_ADD_TEST(liveedit LIBS obj_liveedit obj_options obj_acceptrows obj_proxyfield obj_scanrules Qt6::Widgets Httrack::httrack)
 
