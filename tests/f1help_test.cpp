@@ -10,6 +10,7 @@
 #include <QFile>
 #include <QKeyEvent>
 #include <QMessageBox>
+#include <QPointer>
 #include <QStandardPaths>
 #include <QTemporaryDir>
 #include <QTimer>
@@ -159,14 +160,17 @@ int main(int argc, char **argv)
     // As in WinHTTrack, one log window: View log again brings it forward, and another project's log replaces it.
     QCoreApplication::sendPostedEvents(nullptr, QEvent::DeferredDelete);
     QMetaObject::invokeMethod(&app, "viewLog");
+    const QPointer<LogDialog> opened = app.findChild<LogDialog *>();
     QWidget front;
     front.show();
     front.activateWindow();
     QApplication::processEvents();
     QMetaObject::invokeMethod(&app, "viewErrorLog");
     QApplication::processEvents();
+    QCoreApplication::sendPostedEvents(nullptr, QEvent::DeferredDelete);
     const QList<LogDialog *> logs = app.findChildren<LogDialog *>();
-    expect(logs.size() == 1 && QApplication::activeWindow() == logs.value(0), "View log again brings the open log window forward");
+    expect(opened != nullptr && logs == QList<LogDialog *> {opened} && QApplication::activeWindow() == opened,
+           "View log again brings the open log window forward");
     front.hide();
     app.currentProject = "other";
     QDir().mkpath(app.currentProjectDir());
