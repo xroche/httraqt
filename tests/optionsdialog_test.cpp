@@ -1180,6 +1180,25 @@ static void tabRows(HTTraQt *app)
     QCoreApplication::processEvents();
     expect(pages->currentIndex() == 3, "a click in the first row opens its page");
     expect(first->y() > second->y(), "the first row moves back next to the page");
+    d.close();
+
+    // Tabs wider than the page, as in the macOS style, widen a dialog saved too narrow.
+    QFont tabFont = QApplication::font();
+    tabFont.setPointSize(14);
+    QApplication::setFont(tabFont, "QTabBar");
+    userSettings().setValue("sizeSettings", QSize(300, 300));
+    {
+        OptionsDialog narrow(app);
+        narrow.show();
+        QCoreApplication::processEvents();
+
+        for (const char *name : {"tabRowFirst", "tabRowSecond"}) {
+            const QTabBar *row = narrow.findChild<QTabBar *>(name);
+            expect(row->sizeHint().width() <= row->width(), QString("the dialog opens wide enough for %1").arg(name),
+                   QString("%1 > %2").arg(row->sizeHint().width()).arg(row->width()));
+        }
+    }
+    QApplication::setFont(QApplication::font(), "QTabBar");
 
     pages->setCurrentIndex(8);
     QCoreApplication::processEvents();

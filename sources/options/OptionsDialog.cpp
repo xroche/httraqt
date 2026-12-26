@@ -22,6 +22,7 @@
 #include <QtGui>
 #include <QApplication>
 #include <QSettings>
+#include <QScreen>
 #include <QSignalBlocker>
 #include <QTabBar>
 #include <QRadioButton>
@@ -74,6 +75,7 @@ OptionsDialog::OptionsDialog(QWidget* parent, Qt::WindowFlags fl)
         QTabBar *row = new QTabBar(this);
         row->setObjectName(r == 0 ? "tabRowFirst" : "tabRowSecond");
         row->setExpanding(true);
+        row->setElideMode(Qt::ElideRight); // past the screen width, tabs shorten their text rather than scroll
 
         for (int i = r * firstRowTabs; i < (r == 0 ? firstRowTabs : OPTION_SITES); i++) {
             row->addTab(tabBar->tabText(i));
@@ -131,6 +133,11 @@ OptionsDialog::OptionsDialog(QWidget* parent, Qt::WindowFlags fl)
     QSettings s = userSettings();
     QPoint pos = s.value("posSettings", QPoint(200, 200)).toPoint();
     QSize size = s.value("sizeSettings", QSize(700, 550)).toSize();
+    // Open wide enough for the widest tab row, as far as the screen allows. The style sets the tab font on polish.
+    ensurePolished();
+    const QMargins m = gridLayout->contentsMargins();
+    const int rows = qMax(tabRows[0]->sizeHint().width(), tabRows[1]->sizeHint().width()) + m.left() + m.right();
+    size.setWidth(qMax(size.width(), qMin(rows, screen()->availableGeometry().width())));
     resize(size);
     move(pos);
 

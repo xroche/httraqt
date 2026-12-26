@@ -399,8 +399,11 @@ int main(int argc, char *argv[])
         for (const char *name : {"tabRowFirst", "tabRowSecond"}) {
             const QTabBar *row = dialog.findChild<QTabBar *>(name);
 
+            expect(row->sizeHint().width() <= row->width(), QString("options %1 shows its labels whole").arg(name),
+                   QString("%1 > %2").arg(row->sizeHint().width()).arg(row->width()));
+
             for (int i = 0; i < row->count(); i++) {
-                expect(!row->isTabVisible(i) || row->rect().contains(row->tabRect(i)), "options tab " + row->tabText(i) + " is whole");
+                expect(!row->isTabVisible(i) || row->rect().contains(row->tabRect(i)), "options tab " + row->tabText(i) + " is in view");
             }
         }
 
