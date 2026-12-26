@@ -720,7 +720,7 @@ template<typename Line> static void testTextArgs(cOptions &o, Line line)
     o.initOptions();
     o.selectedLang = "fr";
     QString l = line();
-    expect(l.count("-%l") == 1 && l.contains("-%l fr,en "), "the UI language by default", l);
+    expect(l.count("-%l") == 1 && l.contains("-%l fr, en, * "), "the UI language by default", l);
     for (const char *f : {"-%R", "--max-retry-after", "--strip-query", "--host-alias", "--cookies-file"}) {
         expect(!l.contains(f), "default sends no flag", QString(f) + " in " + l);
     }
@@ -730,19 +730,19 @@ template<typename Line> static void testTextArgs(cOptions &o, Line line)
     expect(l.count("-%l") == 1 && l.contains("-%l de, en, * "), "the profile language wins", l);
     cOptions::prOptions["AcceptLanguage"] = QString("  ");
     l = line();
-    expect(l.count("-%l") == 1 && l.contains("-%l fr,en "), "a blank language is unset", l);
+    expect(l.count("-%l") == 1 && l.contains("-%l fr, en, * "), "a blank language is unset", l);
     cOptions::prOptions["AcceptLanguage"] = QString();
     for (const QPair<const char *, const char *> &c : QList<QPair<const char *, const char *> >({{"cs", "cs"},
         {"zh", "zh-CN"}, {"zh_TW", "zh-TW"}, {"pt_BR", "pt-BR"}, {"uk", "uk"}, {"de", "de"}})) {
         o.selectedLang = c.first;
         l = line();
-        expect(l.count("-%l") == 1 && l.contains(QString("-%l ") + c.second + ",en "), "a catalog code becomes a language tag", l);
+        expect(l.count("-%l") == 1 && l.contains(QString("-%l ") + c.second + ", en, * "), "a catalog code becomes a language tag", l);
     }
     o.selectedLang = "en";
     l = line();
-    expect(l.count("-%l") == 1 && l.contains("-%l en "), "English sends no fallback", l);
+    expect(l.count("-%l") == 1 && l.contains("-%l en, * "), "English adds only the wildcard", l);
     o.selectedLang = "";
-    expect(!line().contains("-%l"), "no UI language sends none", line());
+    expect(line().contains("-%l en, * "), "no UI language sends English", line());
     o.selectedLang = "fr";
 
     cOptions::prOptions["DefaultReferer"] = QString("https://example.com/from");

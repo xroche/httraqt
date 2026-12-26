@@ -221,7 +221,8 @@ QString cOptions::uiAcceptLanguage() const
 {
     // The catalogs give "zh_TW" or "pt_BR", and "zh" for simplified Chinese.
     const QString tag = selectedLang == "zh" ? QString("zh-CN") : QString(selectedLang).replace('_', '-');
-    return tag.isEmpty() || tag == "en" ? tag : tag + ",en";
+    // As WinHTTrack: the UI language, then English, then any language.
+    return tag.isEmpty() || tag == "en" ? QString("en, *") : tag + ", en, *";
 }
 
 
