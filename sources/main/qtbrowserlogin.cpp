@@ -79,9 +79,8 @@ struct Profile {
     QByteArray name;
     QWebEngineProfile *web = nullptr;
     QMap<QString, QNetworkCookie> jar;
+    QMap<QString, QNetworkCookie> removing; // removals that jarOf() applies, unless a twin cancels one first
     bool clearing = false; // a wipe runs, or is posted
-    bool unread = false; // made by cookies(), whose read of the folder did not finish
-    QWebEnginePage *reader = nullptr; // the hidden page of a cookies() read
 };
 
 struct Session {
@@ -140,6 +139,9 @@ struct Backend {
     bool pumping = false;
     // open() answers BUSY so teardown misses no new session.
     bool quitting = false;
+    // The application quit inside a callback, so teardown runs once the callbacks return.
+    bool teardownPending = false;
+    bool teardownPosted = false;
     std::atomic<int> forceAbsent{0};
     int harvestBoundMs = HTS_BL_HARVEST_MAX_MS;
     // Sessions with a close(HARVEST) still in the queue: open(FRESH) on their profile answers BUSY.
@@ -175,11 +177,18 @@ bool mayPump()
     return onGuiThread() && bk().callbackDepth == 0 && !bk().pumping;
 }
 
+void postPendingTeardown();
+void runPendingTeardown();
+
 template <typename F> void inCallback(F f)
 {
     bk().callbackDepth++;
     f();
     bk().callbackDepth--;
+
+    if (bk().callbackDepth == 0 && bk().teardownPending) {
+        postPendingTeardown();
+    }
 }
 
 void trace(hts_browser_login_id id, int32_t event, const QString &url = QString(), int32_t status = 0,
@@ -381,13 +390,21 @@ void makeWeb(Profile *p, hts_browser_login_id traceId)
     QWebEngineCookieStore *store = p->web->cookieStore();
     QObject::connect(store, &QWebEngineCookieStore::cookieAdded, p->web, [p](const QNetworkCookie & c) {
         p->jar.insert(cookieKey(c), c);
+        p->removing.remove(cookieKey(c));
 
         for (Session *s : sessionsOn(p)) {
             traceDetail(s->id, HTS_BL_EV_COOKIE, QString::fromUtf8(c.name()));
         }
     });
+    // Qt 6.11+ reports a cookie set again unchanged as two removals and no add, and a delete as one removal.
     QObject::connect(store, &QWebEngineCookieStore::cookieRemoved, p->web, [p](const QNetworkCookie & c) {
-        p->jar.remove(cookieKey(c));
+        const QString key = cookieKey(c);
+
+        if (p->removing.contains(key) && p->removing.value(key).value() == c.value()) {
+            p->removing.remove(key);
+        } else {
+            p->removing.insert(key, c);
+        }
     });
 
     if (p->mode != HTS_BL_PROFILE_MEMORY) {
@@ -403,7 +420,19 @@ void dropWeb(Profile *p, hts_browser_login_id traceId)
     delete p->web;
     p->web = nullptr;
     p->jar.clear();
+    p->removing.clear();
     traceDetail(traceId, HTS_BL_EV_PROFILE_DESTROYED, QString::fromUtf8(p->name));
+}
+
+/// Returns P's cookies, once its pending removals are applied.
+QList<QNetworkCookie> jarOf(Profile *p)
+{
+    for (auto it = p->removing.cbegin(); it != p->removing.cend(); ++it) {
+        p->jar.remove(it.key());
+    }
+
+    p->removing.clear();
+    return p->jar.values();
 }
 
 /// Does FOLDER no longer exist, after one try to delete it?
@@ -467,7 +496,7 @@ void finish(Session *s, int32_t result)
 
     const bool harvested = result == HTS_BL_RESULT_DONE_BUTTON || result == HTS_BL_RESULT_DONE_WINDOW
                            || result == HTS_BL_RESULT_DONE_HOST;
-    const std::vector<CookieCopy> cookies = copyCookies(harvested ? s->profile->jar.values() : QList<QNetworkCookie>());
+    const std::vector<CookieCopy> cookies = copyCookies(harvested ? jarOf(s->profile) : QList<QNetworkCookie>());
 
     delete s->window.data();
     delete s->foreignParent;
@@ -587,9 +616,6 @@ void wipe(Profile *p, hts_browser_login_id traceId)
         s->page = nullptr;
     }
 
-    delete p->reader;
-    p->reader = nullptr;
-
     dropWeb(p, traceId);
 
     if (p->mode != HTS_BL_PROFILE_MEMORY) {
@@ -651,7 +677,7 @@ void clearClicked(hts_browser_login_id id)
     p = bk().profiles.value(key, nullptr);
 
     if (s != nullptr && p != nullptr && s->onClear != nullptr) {
-        const std::vector<CookieCopy> cookies = copyCookies(p->jar.values());
+        const std::vector<CookieCopy> cookies = copyCookies(jarOf(p));
         std::vector<const hts_browser_login_cookie *> ptrs;
 
         for (const CookieCopy &k : cookies) {
@@ -1224,6 +1250,7 @@ int32_t HTS_BL_CALL blRun(const hts_browser_login_request *request)
     }
 
     b.pumping = false;
+    runPendingTeardown();
     return finished;
 }
 
@@ -1261,39 +1288,6 @@ void HTS_BL_CALL blClose(hts_browser_login_id id, int32_t mode)
     }, Qt::QueuedConnection);
 }
 
-/// Reads a closed disk profile through a hidden page. Did it finish in time?
-bool readFolder(Profile *p)
-{
-    p->reader = new QWebEnginePage(p->web);
-    bool started = false;
-    QObject::connect(p->reader, &QWebEnginePage::loadFinished, p->reader, [&started]() {
-        started = true;
-    });
-    p->reader->load(QUrl(QStringLiteral("about:blank")));
-    QElapsedTimer quiet;
-    qsizetype seen = -1;
-    const bool ok = pump(bk().harvestBoundMs, [&]() {
-        // A FRESH open() wiped profile and reader.
-        if (p->reader == nullptr) {
-            return true;
-        }
-
-        if (!started) {
-            return false;
-        }
-
-        if (p->jar.size() != seen) {
-            seen = p->jar.size();
-            quiet.start();
-        }
-
-        return quiet.elapsed() >= settleMs;
-    });
-    delete p->reader;
-    p->reader = nullptr;
-    return ok;
-}
-
 int32_t HTS_BL_CALL blCookies(const char *profile, int32_t mode, hts_browser_login_cookie_fn onCookie, void *ctx)
 {
     Backend &b = bk();
@@ -1316,42 +1310,28 @@ int32_t HTS_BL_CALL blCookies(const char *profile, int32_t mode, hts_browser_log
         return HTS_BL_RESULT_BUSY;
     }
 
-    b.apiDepth++;
-    b.pumping = true;
-    bool complete = true;
     Profile *p = b.profiles.value(key, nullptr);
 
+    // Qt never reports the cookies a disk profile stored in an earlier run.
     if (p == nullptr && mode != HTS_BL_PROFILE_MEMORY && QDir(folderOf(profile)).exists()) {
-        // Shared, so a concurrent open() reuses it. It stays until forget(), as its path cannot serve twice.
-        p = newProfile(key, profile, mode);
-        p->unread = true;
-        b.profiles.insert(key, p);
-        makeWeb(p, noSession);
+        return HTS_BL_RESULT_UNSUPPORTED;
     }
 
-    if (p != nullptr && p->unread && sessionsOn(p).isEmpty()) {
-        complete = readFolder(p);
-        p->unread = !complete;
-    }
+    b.apiDepth++;
 
-    const QList<QNetworkCookie> list = p == nullptr ? QList<QNetworkCookie>() : p->jar.values();
-    b.pumping = false;
+    for (const CookieCopy &k : copyCookies(p == nullptr ? QList<QNetworkCookie>() : jarOf(p))) {
+        int32_t more = 0;
+        inCallback([&]() {
+            more = onCookie(ctx, &k.c);
+        });
 
-    if (complete) {
-        for (const CookieCopy &k : copyCookies(list)) {
-            int32_t more = 0;
-            inCallback([&]() {
-                more = onCookie(ctx, &k.c);
-            });
-
-            if (more == 0) {
-                break;
-            }
+        if (more == 0) {
+            break;
         }
     }
 
     b.apiDepth--;
-    return complete ? HTS_BL_RESULT_OK : HTS_BL_RESULT_NO_BROWSER;
+    return HTS_BL_RESULT_OK;
 }
 
 int32_t HTS_BL_CALL blForget(const char *profile, int32_t mode, uint32_t waitMs)
@@ -1424,11 +1404,13 @@ void teardown()
 {
     Backend &b = bk();
 
-    // Inside a callback the caller still uses its session, so run() ends it after the callback returns.
+    // Inside a callback the caller still uses its session, so the teardown waits for the callbacks to return.
     if (b.callbackDepth > 0) {
+        b.teardownPending = true;
         return;
     }
 
+    b.teardownPending = false;
     b.quitting = true;
 
     for (const hts_browser_login_id id : b.sessions.keys()) {
@@ -1445,6 +1427,28 @@ void teardown()
     }
 
     b.quitting = false;
+}
+
+void runPendingTeardown()
+{
+    bk().teardownPosted = false;
+
+    if (bk().teardownPending && bk().callbackDepth == 0) {
+        teardown();
+    }
+}
+
+void postPendingTeardown()
+{
+    if (bk().teardownPosted) {
+        return;
+    }
+
+    bk().teardownPosted = true;
+    // A deferred delete, because exec() still sends those after the application exits.
+    QObject *later = new QObject();
+    QObject::connect(later, &QObject::destroyed, runPendingTeardown);
+    later->deleteLater();
 }
 
 const hts_browser_login_api table = {
