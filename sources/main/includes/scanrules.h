@@ -48,8 +48,8 @@ QString refusedLaunchWord(const QString &field, const QString &notShown);
 /// The list is empty only when no word is dangerous.
 QStringList dangerousLaunchWords(const QString &field, const QString &notShown);
 
-/// Returns the first 10 of @p words for display, each between U+202D and U+202C, then @p andMore with %1 set
+/// Returns the first @p max of @p words for display, each between U+202D and U+202C, then @p andMore with %1 set
 /// to the count left out, if any. A blank line separates them.
-QString launchWordList(const QStringList &words, const QString &andMore);
+QString launchWordList(const QStringList &words, const QString &andMore, int max = 10);
 
 #endif

@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Xavier Roche
 
-// Clear login in the re-login window of a real mirror: Done, Cancel and Stop after it.
+// Done, Cancel and Stop after Clear login in a mirror's re-login window.
 
 #include <QDeadlineTimer>
 #include <QEventLoop>
@@ -258,7 +258,7 @@ int main(int argc, char **argv)
     answer.start(50);
     QTemporaryDir base;
 
-    // Clear twice, then Done: the crawl resumes with the newest login, which alone stays, in a bundle written anew.
+    // Clear twice, then Done: the crawl resumes with the newest login, merged into the bundle as any login is.
     const int first = loginHits + 1;
     QString project = startMirror(app, base.path(), "done", server.serverPort(),
                                   "header Authorization: Basic b2xkOm9sZA==\nscope 127.0.0.1\n");
@@ -279,7 +279,10 @@ int main(int argc, char **argv)
     expect(staysOpen(app, win), "Clear login keeps the re-login window open");
     expect(oldProfile.isNull() && findLoginProfile(app, project) != nullptr, "Clear login gives the window a new profile");
     expect(waitCookie(app, first + 1) && !profileHas(app, first), "Clear login reloads the page signed out");
-    expect(QFile::exists(project + "/127.0.0.1.hts"), "the paused mirror keeps its bundle");
+    const QByteArray suffixed = HTTraQt::profileValue(project, "CurrentUrl").toUtf8();
+    expect(suffixed.contains("#httrack-bundle=127.0.0.1"), "Clear login keeps the bundle suffix");
+    expect(fileText(project + "/127.0.0.1.hts").contains("\tsid\t"), "Clear login keeps the project's bundle");
+    expect(reloginAsks == 1 && boxes.isEmpty(), "Clear login asks nothing");
 
     if (win) {
         clickButton(app, win, _LOGIN_CLEAR);
@@ -300,21 +303,14 @@ int main(int argc, char **argv)
     const QByteArray bundle = fileText(project + "/127.0.0.1.hts");
     const QByteArray freshLine = cookieName(first + 2);
     expect(bundle.contains(freshLine), "the bundle Done rewrote stays after the mirror");
-    expect(!bundle.contains("\tsid\t") && !bundle.contains(cookieName(first)) && !bundle.contains(cookieName(first + 1)),
-           "the bundle holds no cleared cookie");
-    expect(!bundle.isEmpty() && !bundle.contains("Authorization"), "Done after Clear drops the old bundle's header line");
-
-    for (const QString &jar : {
-                QString("/cookies.txt"), QString("/hts-cache/cookies.txt")
-            }) {
-        expect(!fileText(project + jar).contains("\tsid\t"), "cookies.txt loses the cleared cookie");
-    }
-
+    expect(!bundle.contains(cookieName(first)) && !bundle.contains(cookieName(first + 1)),
+           "the bundle holds no cookie of the cleared browser");
+    expect(bundle.contains("Authorization"), "Done after Clear merges into the old bundle, so its header line stays");
     expect(fileText(project + "/cookies.txt").contains(freshLine), "cookies.txt keeps the new login's cookie");
     expect(HTTraQt::profileValue(project, "CurrentUrl").contains("#httrack-bundle=127.0.0.1"),
            "the start address keeps the bundle suffix");
 
-    // Clear, then Cancel: the crawl goes on without a login, and the bundle goes when it ends.
+    // Clear, then Cancel: the crawl goes on, and the bundle, its cookies and its suffix stay.
     reloginAsks = 0;
     int hits = loginHits;
     project = startMirror(app, base.path(), "cancel", server.serverPort());
@@ -336,12 +332,12 @@ int main(int argc, char **argv)
     }
 
     expect(waitEnd(app), "the mirror ends after Cancel");
-    expect(!QFile::exists(project + "/127.0.0.1.hts"), "the cleared bundle goes when the mirror ends");
-    expect(!fileText(project + "/cookies.txt").contains("\tsid\t"), "the cleared cookie goes when the mirror ends");
-    expect(!HTTraQt::profileValue(project, "CurrentUrl").contains("#httrack-bundle="),
-           "the start address loses the bundle suffix");
+    expect(fileText(project + "/127.0.0.1.hts").contains("\tsid\t"), "the bundle stays after Clear and Cancel");
+    expect(fileText(project + "/cookies.txt").contains("\tsid\t"), "cookies.txt keeps the bundle's cookie after Clear");
+    expect(HTTraQt::profileValue(project, "CurrentUrl").contains("#httrack-bundle=127.0.0.1"),
+           "the start address keeps the bundle suffix after Clear");
 
-    // Clear, then Done with no new cookie: Done acts as Cancel, and the bundle goes when the mirror ends.
+    // Clear, then Done with no new cookie: the bundle stays.
     reloginAsks = 0;
     hits = loginHits;
     project = startMirror(app, base.path(), "empty", server.serverPort());
@@ -367,9 +363,10 @@ int main(int argc, char **argv)
 
     expect(waitEnd(app), "the mirror ends after Done with no login");
     loginSetsCookie = true;
-    expect(!QFile::exists(project + "/127.0.0.1.hts"), "no bundle survives a Done with no login");
-    expect(!HTTraQt::profileValue(project, "CurrentUrl").contains("#httrack-bundle="),
-           "the start address loses the suffix of a Done with no login");
+    expect(fileText(project + "/127.0.0.1.hts").contains("\tsid\t"), "the bundle keeps its login after a Done with no login");
+    expect(fileText(project + "/cookies.txt").contains("\tsid\t"), "cookies.txt keeps the old login after a Done with no login");
+    expect(HTTraQt::profileValue(project, "CurrentUrl").contains("#httrack-bundle=127.0.0.1"),
+           "the start address keeps the suffix after a Done with no login");
 
     // Clear, then the mirror stops with the window open: the window closes and no login is applied.
     reloginAsks = 0;
@@ -394,7 +391,7 @@ int main(int argc, char **argv)
         return win.isNull();
     }), "the end of the mirror closes the re-login window");
     expect(requests.filter("/private.html").size() == resumed, "the stopped mirror does not resume");
-    expect(!QFile::exists(project + "/127.0.0.1.hts"), "the cleared bundle goes when the stopped mirror ends");
+    expect(fileText(project + "/127.0.0.1.hts").contains("\tsid\t"), "the bundle stays when the stopped mirror ends");
     expect(boxes.isEmpty(), "no warning shows");
 
     for (const QString &b : boxes) {

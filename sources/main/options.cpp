@@ -582,6 +582,24 @@ LiveReport cOptions::applyLiveOptions(httrackp *g_opt)
 }
 
 
+// Does @p args hold an option the engine refuses --clean-urls with?
+static bool cleanUrlsRefused(const QStringList &args)
+{
+    static const QRegularExpression structure("^-N([0-9]+)$"); // a structure that drops the URL path
+
+    for (const QString &w : args) {
+        const QRegularExpressionMatch m = structure.match(w);
+
+        if ((m.hasMatch() && m.captured(1).toInt() % 100 != 0) || w == "-L0" || w == "-L2" || w == "--single-file"
+                || w == "-%Z" || w == "--mime-html" || w == "--mht" || w == "-%M" || w == "-%N0") {
+            return true;
+        }
+    }
+
+    return false;
+}
+
+
 QStringList cOptions::engineArguments(int num)
 {
     static const char actions[] = "wWgY!/i";
@@ -635,6 +653,7 @@ QStringList cOptions::engineArguments(int num)
     }
 
     static const QRegularExpression structure("^-N[0-9]*$");
+    const int fromProfile = args.size();
 
     for (int i = 0; i < argc; i++) {
         const QString w = exactUtf8(argv[i]);
@@ -651,6 +670,15 @@ QStringList cOptions::engineArguments(int num)
     }
 
     hts_winprofile_argv_free(argv);
+
+    // The engine would refuse the whole mirror (-g saves with structure 1003). A --clean-urls the user typed stays.
+    if (action == 'g' || cleanUrlsRefused(args)) {
+        for (int i = args.size() - 1; i >= fromProfile; i--) {
+            if (args[i] == "--clean-urls") {
+                args.removeAt(i);
+            }
+        }
+    }
 
     if (!cookiesJar.isEmpty()) {
         args << "--cookies-file" << cookiesJar;
@@ -696,6 +724,23 @@ bool cOptions::userStructureDropped()
 }
 
 
+QStringList cOptions::droppedProfileWords()
+{
+    const QByteArray text = profileText();
+    char **dropped = nullptr;
+    char **argv = hts_winprofile_argv_dropped(text.constData(), text.size(), nullptr, &dropped);
+    QStringList words;
+
+    for (char **w = dropped; w != nullptr && *w != nullptr; w++) {
+        words << exactUtf8(*w);
+    }
+
+    hts_winprofile_argv_free(dropped);
+    hts_winprofile_argv_free(argv);
+    return words;
+}
+
+
 QString cOptions::cmdArgumentsOptions(int num)
 {
     QStringList quoted;
@@ -736,6 +781,8 @@ void cOptions::initOptions()
     prOptions[ "NoPwdInPages" ] = 0;
     prOptions[ "NoQueryStrings" ] = 0;
     prOptions[ "NoPurgeOldFiles" ] = 0;
+    prOptions[ "CleanUrls" ] = 0;
+    prOptions[ "KeepExtension" ] = 0;
     prOptions[ "Build" ] = 0;
     prOptions[ "WildCardFilters" ] = "+*.png +*.gif +*.jpg +*.jpeg +*.webp +*.avif +*.svg +*.css +*.js"
                                      " +*.woff2 +*.woff +*.ttf +*.otf +*.mp4 +*.webm"

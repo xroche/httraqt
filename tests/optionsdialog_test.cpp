@@ -944,7 +944,8 @@ static void livePages(HTTraQt *app)
     {
         OptionsDialog d(app);
         const QStringList wrong = wrongInputs(d, pages, true);
-        expect(wrong.isEmpty(), "with no mirror, every input is enabled", wrong.join(" "));
+        // Clean URLs cannot go with single-file, see buildoptions_test.
+        expect(wrong == QStringList({"buildForm/checkCleanUrls"}), "with no mirror, every input is enabled", wrong.join(" "));
     }
 
     app->global_opt = hts_create_opt(); // as during a mirror

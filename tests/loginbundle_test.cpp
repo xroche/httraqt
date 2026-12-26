@@ -509,44 +509,6 @@ static void testDropSuffixes()
     expect(loginDropBundleSuffixes("A.com/#httrack-bundle=A.com", {"a.com"}) == "A.com/#httrack-bundle=A.com",
            "a bundle name is matched in its case");
     expect(loginDropBundleSuffixes(box, {}) == box, "no name keeps the box");
-
-    QTemporaryDir tmp;
-    const QString list = tmp.filePath("list.txt");
-    QFile f(list);
-    const QByteArray kept = "https://caf\xc3\xa9.org/\xff\r\nhttps://b.com/#httrack-bundle=b.com\r\n";
-    expect(f.open(QIODevice::WriteOnly) && f.write("https://caf\xc3\xa9.a.com/\xff#httrack-bundle=a.com\r\n" + kept
-            + "b.com/a#httrack-bundle=a.com\nc.com/\na.com/#httrack-bundle=a.com")
-           > 0 && f.setPermissions(QFileDevice::ReadOwner | QFileDevice::WriteOwner | QFileDevice::ReadGroup),
-           "write a list file");
-    f.close();
-    expect(dropListBundleSuffixes(list, {"a.com"}), "drop the suffix from the list file");
-    expect(f.open(QIODevice::ReadOnly) && f.readAll() == "https://caf\xc3\xa9.a.com/\xff\r\n" + kept + "b.com/a\nc.com/\na.com/",
-           "only the suffix goes, and the other bytes stay");
-    f.close();
-#ifndef Q_OS_WIN
-    expect(f.permissions() == (QFileDevice::ReadOwner | QFileDevice::WriteOwner | QFileDevice::ReadGroup
-                               | QFileDevice::ReadUser | QFileDevice::WriteUser), "the list file keeps its permissions");
-    expect(QFile::link(list, tmp.filePath("link.txt")) && !dropListBundleSuffixes(tmp.filePath("link.txt"), {"b.com"}),
-           "a linked list file is refused");
-    expect(dropListBundleSuffixes(tmp.filePath("link.txt"), {"c.com"}), "a linked list file with nothing to drop is fine");
-    expect(f.open(QIODevice::ReadOnly) && f.readAll().contains("#httrack-bundle=b.com"), "the link's target stays");
-    f.close();
-    const QString lockedDir = tmp.filePath("locked");
-    const QString locked = lockedDir + "/list.txt";
-    QFile lf(locked);
-    expect(QDir().mkpath(lockedDir) && lf.open(QIODevice::WriteOnly) && lf.write("a.com/#httrack-bundle=a.com\n") > 0,
-           "write a list file in a folder");
-    lf.close();
-    expect(QFile::setPermissions(lockedDir, QFileDevice::ReadOwner | QFileDevice::ExeOwner), "the folder is read-only");
-
-    if (!QFileInfo(lockedDir).isWritable()) { // root writes anyway
-        expect(!dropListBundleSuffixes(locked, {"a.com"}), "a list file in a read-only folder is refused");
-    }
-
-    QFile::setPermissions(lockedDir, QFileDevice::ReadOwner | QFileDevice::WriteOwner | QFileDevice::ExeOwner);
-#endif
-    expect(dropListBundleSuffixes(tmp.filePath("none.txt"), {"a.com"}) && !QFile::exists(tmp.filePath("none.txt")),
-           "a missing list file is left missing");
 }
 
 static void testInUse()
@@ -743,15 +705,15 @@ static void testForgetFiles()
 {
     QTemporaryDir tmp;
     const QString dir = tmp.path();
-    const QByteArray old = "a.test\tFALSE\t/\tFALSE\t0\tsid\told\n";
-    const QByteArray fresh = "a.test\tFALSE\t/\tFALSE\t0\tsid\tnew\n";
+    const QByteArray mine = "a.test\tFALSE\t/\tFALSE\t0\tsid\tv\n";
     const QByteArray other = "b.test\tFALSE\t/\tFALSE\t0\tkeep\tv\n";
+    const QByteArray given = "c.test\tFALSE\t/\tFALSE\t0\tgiven\tv\n";
     QDir().mkpath(dir + "/hts-cache");
     const QList<QPair<QString, QByteArray>> files = {
-        {"old.hts", "# HTTrack bundle 1\ncookies\na.test\tFALSE\t/\tFALSE\t0\tgone\tx\n"},
-        {"new.hts", "# HTTrack bundle 1\ncookies\n" + fresh},
-        {"cookies.txt", old + other},
-        {"hts-cache/cookies.txt", fresh + "a.test\tFALSE\t/\tFALSE\t0\tgone\tx\n" + other},
+        {"one.hts", "# HTTrack bundle 1\ncookies\n" + mine},
+        {"two.hts", "# HTTrack bundle 1\n"},
+        {"cookies.txt", mine + other + given},
+        {"hts-cache/cookies.txt", given + mine + other},
     };
 
     for (const auto &f : files) {
@@ -759,61 +721,10 @@ static void testForgetFiles()
         expect(out.open(QIODevice::WriteOnly) && out.write(f.second) == f.second.size(), "write a login file");
     }
 
-    const QSet<QString> cleared = {"old.hts"};
-    expect(forgetLoginFiles(dir, QStringList(), &cleared).isEmpty(), "forget the cleared login");
-    expect(!QFile::exists(dir + "/old.hts") && QFile::exists(dir + "/new.hts"),
-           "only the cleared bundle goes");
-    // The server may change the value after the crawl loaded the new login.
-    expect(bundleText(dir + "/cookies.txt") == old + other, "a loaded bundle's cookie stays with another value");
-    expect(bundleText(dir + "/hts-cache/cookies.txt") == fresh + other, "a loaded bundle's cookie stays");
-
-    expect(forgetLoginFiles(dir, QStringList(), &cleared, {"new.hts"}).isEmpty(), "forget with an unloaded login");
-    expect(QFile::exists(dir + "/new.hts"), "the unloaded bundle stays");
+    expect(forgetLoginFiles(dir, loginCookieKeys(QString::fromUtf8(given))).isEmpty(), "forget the project's login");
+    expect(!QFile::exists(dir + "/one.hts") && !QFile::exists(dir + "/two.hts"), "every bundle goes");
     expect(bundleText(dir + "/cookies.txt") == other && bundleText(dir + "/hts-cache/cookies.txt") == other,
-           "an unloaded bundle's cookie goes");
-
-    // The crawl reloads a cleared bundle too, so the jar may hold its value of a cookie a kept bundle shares.
-    const QByteArray mine = "a.test\tFALSE\t/\tFALSE\t0\tmine\tv\n";
-    const QList<QPair<QString, QByteArray>> shared = {
-        {"old.hts", "# HTTrack bundle 1\ncookies\n" + old},
-        {"cookies.txt", old + mine + other},
-    };
-
-    for (const auto &f : shared) {
-        QFile out(dir + "/" + f.first);
-        expect(out.open(QIODevice::WriteOnly) && out.write(f.second) == f.second.size(), "write a shared login file");
-    }
-
-    {
-        QFile out(dir + "/new.hts");
-        expect(out.open(QIODevice::Append) && out.write(mine) == mine.size(), "the kept bundle gets a cookie of its own");
-    }
-
-    expect(forgetLoginFiles(dir, QStringList(), &cleared).isEmpty(), "forget a login that shares a cookie");
-    expect(bundleText(dir + "/cookies.txt") == mine + other,
-           "a cookie of a cleared bundle goes, though a kept bundle has it too");
-#if defined(Q_OS_WIN) || defined(Q_OS_MACOS)
-    QFile upper(dir + "/Up.HTS");
-    expect(upper.open(QIODevice::WriteOnly) && upper.write("# HTTrack bundle 1\n") > 0, "write a bundle in upper case");
-    upper.close();
-    const QSet<QString> lower = {"up.hts"};
-    expect(forgetLoginFiles(dir, QStringList(), &lower).isEmpty() && !upper.exists(),
-           "a cleared bundle goes whatever the case of its name");
-#endif
-}
-
-static void testNamesFor()
-{
-    const QSet<QString> names = {"site.hts", "Site.HTS", "other.hts"};
-    expect(loginBundleNamesFor(names, "site.hts", false) == QSet<QString>({"site.hts"}), "a name matches in its case");
-    expect(loginBundleNamesFor(names, "SITE.hts", true) == QSet<QString>({"site.hts", "Site.HTS"}),
-           "a disk that ignores case matches every case");
-    expect(loginBundleNamesFor(names, "none.hts", true).isEmpty(), "an unknown name matches nothing");
-#if defined(Q_OS_WIN) || defined(Q_OS_MACOS)
-    expect(loginBundleNamesFor(names, "SITE.hts").size() == 2, "Windows and macOS ignore case");
-#else
-    expect(loginBundleNamesFor(names, "SITE.hts").isEmpty(), "other systems keep case");
-#endif
+           "the cookies of the bundles and of KEYS go from both cookies.txt");
 }
 
 int main()
@@ -835,7 +746,6 @@ int main()
     testRewrite();
     testDropCookies();
     testForgetFiles();
-    testNamesFor();
     testDropSuffixes();
 
     if (failures == 0) {

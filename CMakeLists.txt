@@ -387,6 +387,7 @@ HTTRAQT_ADD_TEST(tooltip APP HOME tooltip ENV QT_QPA_PLATFORM=offscreen ${TEST_C
 FOREACH(t
     actionpage
     addurllogin
+    buildoptions
     closewindow
     dialogfree
     endoptions
@@ -458,7 +459,7 @@ HTTRAQT_ADD_TEST(fontsize APP HOME fontsize ENV ${FONT_TEST_ENV} PROPERTIES WORK
 HTTRAQT_ADD_TEST(fontsize_de EXE fontsize ARGS Deutsch HOME fontsize_de ENV ${FONT_TEST_ENV}
     PROPERTIES WORKING_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}/tests)
 
-FOREACH(mode refuse hostport login file intranet bundle userdef rules roothts)
+FOREACH(mode refuse hostport login file intranet bundle userdef rules rulesmany roothts profile profileok)
     HTTRAQT_ADD_TEST(launchcheck_${mode} EXE launchcheck ARGS ${mode} APP HOME launchcheck-${mode}
         ENV QT_QPA_PLATFORM=offscreen:configfile=screen1024.json ${TEST_C_LOCALE}
         PROPERTIES WORKING_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}/tests)
@@ -492,8 +493,22 @@ IF(HTTRAQT_LOGIN_BROWSER_BUILT)
     HTTRAQT_ADD_TEST(reloginclear APP HOME reloginclear ENV QT_QPA_PLATFORM=offscreen ${TEST_C_LOCALE}
         PROPERTIES TIMEOUT 300 SKIP_RETURN_CODE 77)
 
+    SET(HTTRACK_BROWSERLOGIN_DIR "" CACHE PATH "httrack's tests/browserlogin folder, for the loginflow tests")
+    FIND_PACKAGE(Python3 COMPONENTS Interpreter)
+    IF(NOT EXISTS "${HTTRACK_BROWSERLOGIN_DIR}/blserver.py")
+        MESSAGE(WARNING "No blserver.py in HTTRACK_BROWSERLOGIN_DIR: the loginflow tests do not run")
+    ELSEIF(NOT Python3_Interpreter_FOUND)
+        MESSAGE(WARNING "No Python 3 interpreter: the loginflow tests do not run")
+    ENDIF()
+    FOREACH(mode login nologin)
+        HTTRAQT_ADD_TEST(loginflow_${mode} EXE loginflow ARGS ${mode} "${HTTRACK_BROWSERLOGIN_DIR}" "${Python3_EXECUTABLE}"
+            APP HOME loginflow_${mode}
+            ENV QT_QPA_PLATFORM=offscreen ${TEST_C_LOCALE} PROPERTIES TIMEOUT 300 SKIP_RETURN_CODE 77)
+    ENDFOREACH()
+
     # The tests that open a web page. The sanitizer job runs them apart, see build.yml.
-    SET_TESTS_PROPERTIES(addurllogin fontsize fontsize_de loginbrowser reloginclear qtbrowserlogin ${qtbrowserlogin_quit_tests}
+    SET_TESTS_PROPERTIES(addurllogin fontsize fontsize_de loginbrowser loginflow_login loginflow_nologin reloginclear
+        qtbrowserlogin ${qtbrowserlogin_quit_tests}
         PROPERTIES LABELS webengine)
 ENDIF()
 

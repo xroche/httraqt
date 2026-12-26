@@ -191,6 +191,12 @@
       </widget>
      </item>
      <item>
+      <widget class="QCheckBox" name="checkCleanUrls"/>
+     </item>
+     <item>
+      <widget class="QCheckBox" name="checkKeepExtension"/>
+     </item>
+     <item>
       <spacer name="verticalSpacer">
        <property name="orientation">
         <enum>Qt::Vertical</enum>
