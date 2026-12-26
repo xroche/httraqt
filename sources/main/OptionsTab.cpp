@@ -39,7 +39,8 @@
 
 class InsertUrlDialog;
 
-int OptionsTab::hl01[] = { _MOD00, _MOD01, _MOD02, _MOD03, _MOD04, _MOD05, _MOD06};
+// _MOD05 is "Update Mode" and _MOD06 "Resume Mode", so Continue (5) takes _MOD06.
+int OptionsTab::hl01[] = { _MOD00, _MOD01, _MOD02, _MOD03, _MOD04, _MOD06, _MOD05};
 
 OptionsTab::OptionsTab(QWidget *parent, Qt::WindowFlags fl)
     : QWidget(parent, fl), loginButton(nullptr)

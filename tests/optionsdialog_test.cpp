@@ -692,6 +692,28 @@ static void limitAndPortFields(HTTraQt *app)
 }
 
 
+// Does a typed "host:port" move its port to the port field, as in WinHTTrack?
+static void proxyHostPort(HTTraQt *app)
+{
+    app->initOptions();
+    {
+        OptionsDialog d(app);
+        QLineEdit *address = d.findChild<QLineEdit *>("editProxy");
+        address->setText("proxy.lan:3128");
+        Q_EMIT address->editingFinished();
+        expect(address->text() == "proxy.lan" && d.findChild<QLineEdit *>("editPort")->text() == "3128", "leaving the address moves its port", address->text());
+    }
+    {
+        OptionsDialog d(app);
+        d.findChild<QLineEdit *>("editProxy")->setText("proxy.lan:8081"); // OK with no focus change
+        d.findChild<QPushButton *>("buttonOk")->click();
+    }
+    cOptions::prOptions["CurrentUrl"] = QString("http://example.com/");
+    const QStringList args = app->engineArguments(0);
+    expect(cOptions::prOptions["Proxy"] == "proxy.lan" && cOptions::prOptions["Port"].toInt() == 8081 && args.contains("proxy.lan:8081"), "OK saves the address and its port apart", args.join(' '));
+}
+
+
 // Do the Build page's user-defined structure prompts and its Cancel act as in WinHTTrack?
 static void userStructure(HTTraQt *app)
 {
@@ -1603,6 +1625,14 @@ int main(int argc, char *argv[])
         expect(cOptions::prOptions["WildCardFilters"].toString() == many.join(' '), "the list is saved on one line");
     }
     {
+        OptionsDialog d(app);
+        d.findChild<QTextEdit *>("scanList")->setPlainText("+*.png  +*.gif\n\n-*.zip \n");
+        d.findChild<QPushButton *>("buttonOk")->click();
+        expect(cOptions::prOptions["WildCardFilters"] == "+*.png +*.gif\r\n-*.zip", "the rules keep their lines, with CRLF", cOptions::prOptions["WildCardFilters"].toString());
+        OptionsDialog again(app);
+        expect(again.findChild<QTextEdit *>("scanList")->toPlainText() == "+*.png +*.gif\n-*.zip", "the rules come back on their lines", again.findChild<QTextEdit *>("scanList")->toPlainText());
+    }
+    {
         const QString before = cOptions::prOptions["WildCardFilters"].toString();
         const QString unreadable = "+*.gif " + QString(32000, 'a');
         OptionsDialog d(app);
@@ -1631,12 +1661,58 @@ int main(int argc, char *argv[])
                "the rules tip names the refused rule");
         expect(d.findChild<QTabBar *>("tabBar")->currentIndex() == 2, "the dialog shows the Scan Rules page for the refused rule");
     }
+    {
+        OptionsDialog d(app);
+        QTabBar *tabs = d.findChild<QTabBar *>("tabBar");
+        QTabBar *firstRow = d.findChild<QTabBar *>("tabRowFirst");
+        tabs->setCurrentIndex(2);
+        QTextEdit *box = d.findChild<QTextEdit *>("scanList");
+        box->setPlainText("+*.png\n\"+*.jpg\"");
+        firstRow->setCurrentIndex(3); // a click on the Limits tab
+        expect(tabs->currentIndex() == 2 && firstRow->currentIndex() == 2 && d.findChild<QWidget *>("rulezForm")->isVisibleTo(&d),
+               "the Scan Rules page cannot be left over a rule the mirror refuses", QString::number(tabs->currentIndex()));
+        expect(d.findChild<QLabel *>("labelExt")->text() == cTranslator::translate(_LIVE_RULES_BAD) + "\n\"+*.jpg\"", "leaving the page names the refused rule");
+        d.show();
+        tabs->setCurrentIndex(2);
+        box->setFocus();
+        d.findChild<QTabBar *>("tabRowSecond")->setCurrentIndex(1); // a click on a second-row tab
+        expect(tabs->currentIndex() == 2 && firstRow->currentIndex() == 2 && d.focusWidget() == box, "a second-row tab cannot take the page either, and the box keeps the focus",
+               QString::number(tabs->currentIndex()));
+        QStringList boxes;
+        QTimer closer;
+        QObject::connect(&closer, &QTimer::timeout, [&boxes] {
+            if (QMessageBox *b = qobject_cast<QMessageBox *>(QApplication::activeModalWidget())) {
+                boxes << b->text();
+                b->buttons().first()->click();
+            }
+        });
+        closer.start(20);
+        d.findChild<QLineEdit *>("editPause")->setText("99999999999999999999"); // too large in any build
+        d.findChild<QPushButton *>("pushDefault")->click();
+        expect(boxes.isEmpty() && tabs->currentIndex() == 2, "a bad number elsewhere does not pull the page off a refused rule", boxes.join(" | "));
+        d.findChild<QLineEdit *>("editPause")->clear();
+        box->setPlainText("+*.png");
+        firstRow->setCurrentIndex(3);
+        expect(tabs->currentIndex() == 3, "the page can be left once the rules are fixed", QString::number(tabs->currentIndex()));
+    }
+    {
+        OptionsDialog d(app);
+        QTabBar *tabs = d.findChild<QTabBar *>("tabBar");
+        tabs->setCurrentIndex(2);
+        d.findChild<QTextEdit *>("scanList")->setPlainText("+*.png\n\"+*.jpg\"");
+        httrackp *running = app->global_opt;
+        app->global_opt = NULL; // the mirror ended
+        tabs->setCurrentIndex(3);
+        app->global_opt = running;
+        expect(tabs->currentIndex() == 3, "once the mirror ends, the page can be left", QString::number(tabs->currentIndex()));
+    }
     hts_free_opt(app->global_opt);
     mirrorEndsUnderWarning(app);
 
     proxyPasswordHidden(app);
     systemProxyOffer(app);
     limitAndPortFields(app);
+    proxyHostPort(app);
     connPerSecondField(app);
     typedLimits(app);
     sizeAndPauseFields(app);

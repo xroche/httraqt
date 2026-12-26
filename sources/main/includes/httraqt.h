@@ -286,8 +286,8 @@ class HTTraQt: public QMainWindow, public Ui::MainWindow, public cTranslator, pu
         bool reloginOn = false;
 
     private:
-        /// When the menu item is checked, beeps, asks for attention, and shows @p end in a visible tray icon.
-        void notifyMirrorEnd(MirrorEnd end);
+        /// When the menu item is checked, beeps and asks for attention.
+        void notifyMirrorEnd();
         /// Opens the log window of the current project, or says it has no log.
         void showLogWindow(bool errors);
         /// Handles the next queued login wall: asks, opens the browser, rewrites the bundle, reloads it.
@@ -357,6 +357,8 @@ class HTTraQt: public QMainWindow, public Ui::MainWindow, public cTranslator, pu
         /// Has the engine ended? The engine thread sets it and the GUI thread reads it.
         std::atomic<bool> termine{false};
         int soft_term_requested;
+        /// Was Stop pressed a second time? The engine thread reads it, and then ends the mirror at once.
+        std::atomic<bool> termine_requested{false};
         /// Is File > Pause transfer ticked? The crawl thread reads it while the engine is paused.
         std::atomic<bool> pauseHeld{false};
         bool quitConfirmed = false;
@@ -364,6 +366,8 @@ class HTTraQt: public QMainWindow, public Ui::MainWindow, public cTranslator, pu
         bool projectChosen = false;
         /// Do the options come from "Load options..." rather than from a profile? A new project then keeps them.
         bool optionsLoaded = false;
+        /// Does the wizard show an existing project's profile? Only then does a new name reload the defaults.
+        bool projectOptionsShown = false;
         /// Holds the folder whose options the wizard shows, so Back then Next does not reload them.
         QString wizardOptionsDir;
         /// Was the wizard restarted, so the project page must not show the last project?

@@ -113,6 +113,9 @@ class OptionsDialog: public QDialog, public Ui::OptionsDialog, public cTranslato
         void greyNonLivePages();
         // Shows the first number field that cannot be saved, with an error, and tells whether there was one.
         bool numberRefused();
+        // During a mirror, does the rule box hold rules the mirror would refuse? Then shows why on the Scan Rules page.
+        bool liveRulesRefused();
+        int shownPage = -1; ///< the page switchPages() last showed
 
         QString rulesAtOpen; ///< the rule box as saved when the dialog opened, to judge a live edit
 

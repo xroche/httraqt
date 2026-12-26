@@ -38,10 +38,20 @@
 #include "../main/includes/liveedit.h"
 
 
-// Returns the text of @p box as the profile saves it.
+// Returns the text of @p box as the profile saves it, keeping its lines with CRLF as WinHTTrack does.
 static QString savedText(const QTextEdit *box)
 {
-    return box->toPlainText().replace("\n", " ").simplified();
+    QStringList lines;
+
+    for (const QString &line : box->toPlainText().split('\n')) {
+        if (!line.simplified().isEmpty()) {
+            lines << line.simplified();
+        }
+    }
+
+    const QString kept = lines.join("\r\n");
+    // A line break takes more room in the profile than a space, so a list too long with breaks goes on one line.
+    return scanRulesOf(kept) ? kept : lines.join(' ');
 }
 
 
@@ -556,7 +566,7 @@ void OptionsDialog::onHelp()
 
 void OptionsDialog::syncTabRows(int n)
 {
-    if (n == -1) {
+    if (n == -1 || n != tabBar->currentIndex()) { // a refused page switch already went back
         return;
     }
 
@@ -578,6 +588,13 @@ void OptionsDialog::switchPages(int n)
     if (n == -1) {
         return;
     }
+
+    // As in WinHTTrack, the Scan Rules page cannot be left while it holds rules the mirror would refuse.
+    if (shownPage >= 0 && pages[shownPage] == pRulez && pages[n] != pRulez && liveRulesRefused()) {
+        return; // liveRulesRefused() selected the page again
+    }
+
+    shownPage = n;
 
     for (int i = 0; i < OPTION_SITES; i++) {
         if (i == n) {
@@ -621,7 +638,13 @@ bool OptionsDialog::numberRefused()
         return false;
     }
 
-    tabBar->setCurrentIndex(std::find(pages.begin(), pages.end(), page) - pages.begin());
+    const int index = std::find(pages.begin(), pages.end(), page) - pages.begin();
+    tabBar->setCurrentIndex(index);
+
+    if (tabBar->currentIndex() != index) { // the Scan Rules page kept the focus, and its tip says why
+        return true;
+    }
+
     bad->setFocus();
     bad->selectAll();
     QApplication::beep();
@@ -630,23 +653,34 @@ bool OptionsDialog::numberRefused()
 }
 
 
+bool OptionsDialog::liveRulesRefused()
+{
+    if (parent->global_opt == NULL) {
+        return false;
+    }
+
+    QTextEdit *rules = pRulez->findChild<QTextEdit *>("scanList");
+    const QString edited = savedText(rules);
+    const bool unreadable = liveRulesUnreadable(rulesAtOpen, edited);
+    const QString bad = unreadable ? QString() : liveRefusedRule(rulesAtOpen, edited);
+
+    if (!unreadable && bad.isEmpty()) {
+        return false;
+    }
+
+    pRulez->findChild<QLabel *>("labelExt")->setText(translate(_LIVE_RULES_BAD) + (bad.isEmpty() ? QString() : "\n" + bad));
+    tabBar->setCurrentIndex(std::find(pages.begin(), pages.end(), pRulez) - pages.begin());
+    rules->setFocus();
+    QApplication::beep();
+    return true;
+}
+
+
 void OptionsDialog::onOk()
 {
-    QTextEdit *rules = pRulez->findChild<QTextEdit *>("scanList");
-
     // As in WinHTTrack, rules the running mirror would refuse keep the dialog open with the edit.
-    if (parent->global_opt != NULL) {
-        const QString edited = savedText(rules);
-        const bool unreadable = liveRulesUnreadable(rulesAtOpen, edited);
-        const QString bad = unreadable ? QString() : liveRefusedRule(rulesAtOpen, edited);
-
-        if (unreadable || !bad.isEmpty()) {
-            pRulez->findChild<QLabel *>("labelExt")->setText(translate(_LIVE_RULES_BAD) + (bad.isEmpty() ? QString() : "\n" + bad));
-            tabBar->setCurrentIndex(std::find(pages.begin(), pages.end(), pRulez) - pages.begin());
-            rules->setFocus();
-            QApplication::beep();
-            return;
-        }
+    if (liveRulesRefused()) {
+        return;
     }
 
     if (numberRefused()) {
