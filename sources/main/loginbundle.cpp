@@ -250,14 +250,32 @@ void upsertLogin(QList<LoginBundle> &logins, const LoginBundle &login)
     logins.append(login);
 }
 
-QString loginBundleDir(const QString &projectDir)
+QStringList loginBundleFiles(const QString &projectDir)
 {
+    QStringList found;
+
     if (projectDir.isEmpty()) {
-        return QString();
+        return found;
     }
 
-    const QString dir = projectDir + "/hts-bundles";
-    return QDir(dir).entryList(QStringList("*.hts"), QDir::Files).isEmpty() ? QString() : dir;
+    // The mirror root may also hold a downloaded "*.hts" page. A file that cannot be read still counts, so Clear deletes it.
+    static const QByteArray magic("# HTTrack bundle ");
+    const QDir dir(projectDir);
+
+    for (const QString &f : dir.entryList(QStringList("*.hts"), QDir::Files)) {
+        QFile file(dir.filePath(f));
+
+        if (!file.open(QIODevice::ReadOnly) || file.read(magic.size()) == magic) {
+            found << f;
+        }
+    }
+
+    return found;
+}
+
+QString loginBundleDir(const QString &projectDir)
+{
+    return loginBundleFiles(projectDir).isEmpty() ? QString() : projectDir;
 }
 
 /// Runs the engine's bundle writer on BUNDLE, into FOLDER unless DRYRUN. LOGIN is the login line, "" for none.
@@ -352,12 +370,8 @@ QStringList loginWriteBundles(const QList<LoginBundle> &logins, const QString &d
 {
     QStringList errors;
 
-    // The files hold session cookies, so the folder is private too. A linked folder is the user's, so its mode stays.
+    // The engine writes each file owner-only. DIR is the mirror root, so its mode stays.
     QDir().mkpath(dir);
-
-    if (!isLinkFile(dir)) {
-        QFile::setPermissions(dir, QFileDevice::ReadOwner | QFileDevice::WriteOwner | QFileDevice::ExeOwner);
-    }
 
     for (const LoginBundle &b : logins) {
         const LoginBundleResult r = bundleRun(b, dir, false);

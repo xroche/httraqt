@@ -86,7 +86,11 @@ bool loginsHeldFor(const QString &heldDir, const QString &projectDir);
 /// Keeps LOGIN in LOGINS, replacing the one of the same name.
 void upsertLogin(QList<LoginBundle> &logins, const LoginBundle &login);
 
-/// Returns the bundle folder of PROJECTDIR when it holds a bundle, else "".
+/// Returns the names of the login bundles in PROJECTDIR, as WinHTTrack writes them: its "*.hts" files whose first
+/// line is the engine's bundle header.
+QStringList loginBundleFiles(const QString &projectDir);
+
+/// Returns PROJECTDIR when it holds a login bundle, else "".
 QString loginBundleDir(const QString &projectDir);
 
 /// Names and checks BUNDLE with the engine, and writes nothing. Needs hts_init() to have run.
@@ -97,7 +101,7 @@ LoginBundleResult loginBundleCheck(const LoginBundle &bundle);
 QList<LoginBundle> takeLoginsInUse(QList<LoginBundle> &held, const QString &urls, const QString &listFile,
                                    QString *error);
 
-/// Writes each of LOGINS into DIR, which is created owner-only, and returns the engine's error for each refused one.
+/// Writes each of LOGINS into DIR, owner-only, and returns the engine's error for each refused one.
 /// Needs hts_init() to have run.
 QStringList loginWriteBundles(const QList<LoginBundle> &logins, const QString &dir);
 
