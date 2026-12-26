@@ -41,7 +41,6 @@
 #include <QGroupBox>
 #include <QLabel>
 #include <QDesktopServices>
-#include <QtCore/QSharedMemory>
 
 using namespace std;
 
@@ -76,8 +75,6 @@ inline bool isContinueAction(int a)
     return a == LAST_ACTION || a == LAST_ACTION - 1;
 }
 
-/* Location */
-#define WHTT_LOCATION(a) WhttLocation=(a)
 
 #ifndef HTS_DEF_FWSTRUCT_lien_back
 #define HTS_DEF_FWSTRUCT_lien_back
@@ -114,14 +111,6 @@ class buttonPanel;
 class QAction;
 class QMenu;
 class QTextEdit;
-
-
-struct hInfo {
-    QString name;
-    QString tInfo;
-    int num;
-};
-
 
 
 typedef struct {
@@ -171,10 +160,8 @@ class HTTraQt: public QMainWindow, public Ui::MainWindow, public cTranslator, pu
 
     public:
         HTTraQt(QWidget* parent = 0, Qt::WindowFlags flags = Qt::WindowType::Widget);
-        ~HTTraQt();
         bool rebuildWorkDirView();
         void activatePage(int pagenum);
-        void onCancelAll();
         void onQuit();
         bool getLangTable();
         void setLangGUI();
@@ -198,7 +185,6 @@ class HTTraQt: public QMainWindow, public Ui::MainWindow, public cTranslator, pu
         void onEndMirror();
         bool checkContinue(bool msg);
         //         void resetDefaultOptions();
-        bool RemoveEmptyDir(QString path);
         /// Asks the user, then adds URLS to the running mirror.
         void addDroppedUrls(const QStringList &urls);
         /// Opens the project @p path names (see projectFromPath()) at its options page, or in a new HTTraQt
@@ -233,9 +219,6 @@ class HTTraQt: public QMainWindow, public Ui::MainWindow, public cTranslator, pu
     public slots:
         void pauseTransfer();
         void onStopAll();
-        void displayOutputMsg();
-        void displayProgressMsg();
-        void processFinished(int exitCode, QProcess::ExitStatus exitStatus);
         //         void resizeTabs(QResizeEvent* re);
         void refreshDirModel();
         void viewLog();
@@ -324,11 +307,13 @@ class HTTraQt: public QMainWindow, public Ui::MainWindow, public cTranslator, pu
         QTimer *reloginTimer = nullptr;
         QList<LoginBundle> heldLogins;
         QString heldLoginsDir;  ///< the project folder the held logins were made for
-        /// Drops the held logins, the bundles and the login cookies of the project in PROJECTDIR, and its queued login walls.
+        /// Drops the held logins, bundles, address suffixes and login cookies of the project in PROJECTDIR, and its queued login walls.
         void dropProjectLogins(const QString &projectDir);
         QString loginFilesToDrop;  ///< the project whose bundles and login cookies go when the mirror ends
         QStringList cookiesToDrop;  ///< the cookies loginFilesToDrop loses, from loginCookieKeys()
         QSet<QString> bundlesToDrop;  ///< the bundle files Clear saw and no later login rewrote
+        /// Removes the suffix of bundles FILES from PROJECTDIR's addresses and saved profile, as the engine refuses missing bundles.
+        void dropBundleSuffixes(const QString &projectDir, const QSet<QString> &files);
         friend struct LoginProbe;  // addurllogin_test
         /// Sets cookiesJar for the next mirror, or warns when the cookies file cannot be copied.
         void prepareCookiesJar();
@@ -338,17 +323,12 @@ class HTTraQt: public QMainWindow, public Ui::MainWindow, public cTranslator, pu
         void gOptions(bool d);
         /// Fills the recent projects menu from the settings, leaving out projects that are gone.
         void rebuildRecentMenu();
-        bool getStrOption(const QString optName, QString &ret);
-        bool getIntOption(const QString optName, int &ret);
         void createActions();
         void createStatusBar();
 
         //         void cmdArgumentsOptions();
 
-        QString change(char* chaine, char c);
-        bool checkInstanceRuns();
 
-        void contextMenuEvent(QContextMenuEvent *) override;
 
     public:
         QPixmap mainpix;
@@ -362,10 +342,6 @@ class HTTraQt: public QMainWindow, public Ui::MainWindow, public cTranslator, pu
         int  m_todo;
 
     private:
-        QSharedMemory *_singular;
-        QString filename;
-
-        QString agumentsLine;
         QStringList lastDirs;
         QVector<QAction*> actLangSelect;
         QMenu *langMenu;
@@ -380,16 +356,9 @@ class HTTraQt: public QMainWindow, public Ui::MainWindow, public cTranslator, pu
 
     public:
         MyThread* mth;
-        QStringList lst;
-        char* argv[256];
-        short argc;
-        QProcess* process;
         QString cmdOpt;
         // flag de termination
         int termine;
-        static int arretbrutal;
-        int shell_terminated;
-        bool use_show;
         int soft_term_requested;
         /// Is File > Pause transfer ticked? The crawl thread reads it while the engine is paused.
         std::atomic<bool> pauseHeld{false};
@@ -405,7 +374,6 @@ class HTTraQt: public QMainWindow, public Ui::MainWindow, public cTranslator, pu
         /// The project folder whose saved action the URL page last showed.
         QString actionProject;
         httrackp *global_opt;
-        bool inprogress;
         int currentTab;
         QSystemTrayIcon* trayIcon = nullptr;
         /// Scrolls the wizard page when the screen is too small for it.
@@ -422,7 +390,6 @@ class HTTraQt: public QMainWindow, public Ui::MainWindow, public cTranslator, pu
         QMutex mutex;
         EngineLog engineLog;
         QString currentOptionsFile;
-        QString defaultOptionsFile;
         QStringList helpDirs;
         QString currentLang;
 };

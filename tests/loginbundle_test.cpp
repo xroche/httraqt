@@ -436,6 +436,17 @@ static QStringList taken(const QString &urls, const QString &listFile, QString *
     return used;
 }
 
+static void testDropSuffixes()
+{
+    const QString box = "a.com/#httrack-bundle=a.com\nb.com/#httrack-bundle=a.com2 c.com/#httrack-bundle=c.com";
+    expect(loginDropBundleSuffixes(box, {"a.com", "c.com"}) == "a.com/\nb.com/#httrack-bundle=a.com2 c.com/",
+           "only an exactly named bundle loses its suffix");
+    expect(loginDropBundleSuffixes("a.com/#HTTRACK-BUNDLE=a.com", {"a.com"}) == "a.com/", "the suffix goes in any case");
+    expect(loginDropBundleSuffixes("A.com/#httrack-bundle=A.com", {"a.com"}) == "A.com/#httrack-bundle=A.com",
+           "a bundle name is matched in its case");
+    expect(loginDropBundleSuffixes(box, {}) == box, "no name keeps the box");
+}
+
 static void testInUse()
 {
     hts_init();
@@ -642,6 +653,7 @@ int main()
     testInUse();
     testRewrite();
     testDropCookies();
+    testDropSuffixes();
 
     if (failures == 0) {
         std::printf("ok\n");

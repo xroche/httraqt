@@ -720,7 +720,7 @@ template<typename Line> static void testTextArgs(cOptions &o, Line line)
     o.initOptions();
     o.selectedLang = "fr";
     QString l = line();
-    expect(l.count("-%l") == 1 && l.contains("-%l fr,en "), "the UI language by default", l);
+    expect(l.count("-%l") == 1 && l.contains("-%l fr, en, * "), "the UI language by default", l);
     for (const char *f : {"-%R", "--max-retry-after", "--strip-query", "--host-alias", "--cookies-file"}) {
         expect(!l.contains(f), "default sends no flag", QString(f) + " in " + l);
     }
@@ -730,19 +730,19 @@ template<typename Line> static void testTextArgs(cOptions &o, Line line)
     expect(l.count("-%l") == 1 && l.contains("-%l de, en, * "), "the profile language wins", l);
     cOptions::prOptions["AcceptLanguage"] = QString("  ");
     l = line();
-    expect(l.count("-%l") == 1 && l.contains("-%l fr,en "), "a blank language is unset", l);
+    expect(l.count("-%l") == 1 && l.contains("-%l fr, en, * "), "a blank language is unset", l);
     cOptions::prOptions["AcceptLanguage"] = QString();
     for (const QPair<const char *, const char *> &c : QList<QPair<const char *, const char *> >({{"cs", "cs"},
         {"zh", "zh-CN"}, {"zh_TW", "zh-TW"}, {"pt_BR", "pt-BR"}, {"uk", "uk"}, {"de", "de"}})) {
         o.selectedLang = c.first;
         l = line();
-        expect(l.count("-%l") == 1 && l.contains(QString("-%l ") + c.second + ",en "), "a catalog code becomes a language tag", l);
+        expect(l.count("-%l") == 1 && l.contains(QString("-%l ") + c.second + ", en, * "), "a catalog code becomes a language tag", l);
     }
     o.selectedLang = "en";
     l = line();
-    expect(l.count("-%l") == 1 && l.contains("-%l en "), "English sends no fallback", l);
+    expect(l.count("-%l") == 1 && l.contains("-%l en, * "), "English adds only the wildcard", l);
     o.selectedLang = "";
-    expect(!line().contains("-%l"), "no UI language sends none", line());
+    expect(line().contains("-%l en, * "), "no UI language sends English", line());
     o.selectedLang = "fr";
 
     cOptions::prOptions["DefaultReferer"] = QString("https://example.com/from");
@@ -945,7 +945,7 @@ static void testEngineArgs(cOptions &o)
     cOptions::prOptions["WildCardFilters"] = QString("-P other.example:8080");
     expect(!engineArgs(o, 0).join('|').contains("other.example"), "an option in the filters is dropped", engineArgs(o, 0).join('|'));
     cOptions::prOptions["WildCardFilters"] = QString("+*.zip -V touch\n-*.exe");
-    expect(all.endsWith("|-%l|de,en|-O|/w/my proj/"), "tail", all);
+    expect(all.endsWith("|-%l|de, en, *|-O|/w/my proj/"), "tail", all);
     expect(o.cmdArgumentsOptions(0).contains("\"/w/my proj/\""), "quoted path", o.cmdArgumentsOptions(0));
 
     a = engineArgs(o, 5); // continue
@@ -987,7 +987,7 @@ static void testEngineArgs(cOptions &o)
     a = o.engineArguments(3);
     const QString mirror = a.join('|');
     expect(a.contains("-%i0") && a.contains("-Y") && a.contains("--mirrorlinks") && a.contains("http://b.example/")
-           && mirror.contains("|-%l|en|"), "action 3", mirror);
+           && mirror.contains("|-%l|en, *|"), "action 3", mirror);
     expect(!mirror.contains("|-M") && !mirror.contains("|-%c") && !mirror.contains("|-T") && !mirror.contains("|-r"),
            "-1 leaves the engine default", mirror);
     expect(o.maxProgressRows == 3, "maxProgressRows", QString::number(o.maxProgressRows));

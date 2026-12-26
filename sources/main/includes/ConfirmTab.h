@@ -35,9 +35,6 @@ class ConfirmTab: public QWidget, public Ui::ConfirmTab, public cTranslator
         ConfirmTab(QWidget *parent = 0, Qt::WindowFlags fl = Qt::WindowType::Widget);
         void translateTab();
 
-    protected:
-        void resizeEvent(QResizeEvent *event) override;
-
     private slots:
         void onRadio(bool t);
 

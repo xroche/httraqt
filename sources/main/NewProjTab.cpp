@@ -67,10 +67,6 @@ NewProjTab::~NewProjTab()
 }
 
 
-void NewProjTab::resizeEvent(QResizeEvent *event)
-{
-}
-
 bool NewProjTab::testIt()
 {
     QString baseDir = editBasePath->text();
@@ -241,28 +237,6 @@ void NewProjTab::workDirChanged()
     parent->dirView->setRootIndex(parent->dModel.index(dr));
 }
 
-#if 0
-void NewProjTab::onSelectBatchFile()
-{
-    QFileDialog* fd;
-    int sz = parent->systemFont.pointSize();
-    QString sSheet;
-    sSheet = QString().sprintf("font-size: %dpt", sz);
-
-    if ( sz == -1) {
-        sz = parent->systemFont.pixelSize();
-        sSheet = QString().sprintf("font-size: %dpx", sz);
-    }
-
-    setStyleSheet(sSheet);
-
-    fd = new QFileDialog(this, translate("Choose a file"), parent->currentWorkDir, "Text (*.txt)");
-    //     fd->setFont(parent->systemFont);
-    //     fd->exec();
-    QString s = fd->getOpenFileName();//QFileDialog::getOpenFileName(this, translate("Choose a file"), parent->currentWorkDir, "Text (*.txt)");
-}
-#endif
-
 void NewProjTab::projectInfoEntered()
 {
     QString temp = comboProjName->currentText();
@@ -397,18 +371,6 @@ void NewProjTab::projectInfoSelected()
 
     //     connect(editBasePath, SIGNAL(textChanged (QString)), this, SLOT(projectInfoSelected()));
 }
-
-void NewProjTab::onDirChanged()
-{
-    QString dir = editBasePath->text();
-    QDir dd(dir);
-
-    if (dd.exists() == true) {
-        // opren dir in file browser
-        rebuildDirList();
-    }
-}
-
 
 void NewProjTab::changeProjname(QString stl)      //kompletter name
 {

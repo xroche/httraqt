@@ -45,8 +45,9 @@ void InsertUrlDialog::translateDialog()
     setWindowTitle(translate(_INSERTURL));
     label1223->setText(translate(_URLADR));
     groupBox->setTitle(translate(_AUTH));
-    label1226->setText(translate(_LOGIN));
-    label1227->setText(translate(_PASS));
+    // The catalog keys have no colon, because WebHTTrack adds its own.
+    label1226->setText(translate(_LOGIN) + ":");
+    label1227->setText(translate(_PASS) + ":");
     label2->setText(translate(_CANCEL));
     label1->setText(translate(_OK));
     label1234->setToolTip(translate(_URL_ADDR_TIP));

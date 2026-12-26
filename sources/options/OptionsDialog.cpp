@@ -590,13 +590,6 @@ void OptionsDialog::switchPages(int n)
 }
 
 
-void OptionsDialog::onResetDefOptions()
-{
-    parent->initOptions();
-    parent->writeSettings(true);
-}
-
-
 void OptionsDialog::onSaveDefOptions()
 {
     if (numberRefused()) {

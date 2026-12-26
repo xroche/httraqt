@@ -37,7 +37,7 @@ buttonPanel::buttonPanel(QWidget *parent, Qt::WindowFlags fl)
     connect(stopButton, SIGNAL(clicked()), this, SLOT(onStop()));
     connect(helpButton, SIGNAL(clicked()), this, SLOT(onHelp()));
 
-    // As in WinHTTrack, Escape presses Stop on the progress page.
+    // As in WinHTTrack, Escape presses Cancel on the progress page.
     escape = new QShortcut(QKeySequence(Qt::Key_Escape), this);
     connect(escape, &QShortcut::activated, stopButton, &QAbstractButton::click);
 
@@ -96,7 +96,7 @@ void buttonPanel::translateButtons()
 
         case 4: { // progress tab
             nextButton->setText(translate(_NEXT));
-            stopButton->setText(translate(_STOP));
+            stopButton->setText(translate(_CANCEL)); // as WinHTTrack names it
             break;
         }
 

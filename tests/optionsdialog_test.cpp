@@ -26,6 +26,7 @@
 #include <QPushButton>
 #include <QTextBrowser>
 #include <QScreen>
+#include <QGridLayout>
 #include <QTabBar>
 #include <QTest>
 #include <QTextEdit>
@@ -794,7 +795,7 @@ static void userStructure(HTTraQt *app)
 
     QTemporaryDir dir;
     QFile catalog(dir.filePath("Test.txt"));
-    expect(catalog.open(QIODevice::WriteOnly) && catalog.write("LANGUAGE_NAME\r\nTest\r\nOptions\r\nOptionen\r\nOk\r\nJa\r\nCancel\r\nAbbrechen\r\n") > 0, "write a catalog");
+    expect(catalog.open(QIODevice::WriteOnly) && catalog.write("LANGUAGE_NAME\r\nTest\r\nOptions\r\nOptionen\r\nOK\r\nJa\r\nCancel\r\nAbbrechen\r\n") > 0, "write a catalog");
     catalog.close();
     cTranslator tr;
     tr.loadTranslation(catalog.fileName());
@@ -1234,6 +1235,31 @@ static void buildPageRows(HTTraQt *app)
     expect(iso.top() == dos.top() && iso.left() > dos.left(), "ISO9660 names sits beside DOS names");
 }
 
+// Does the Log page list the WARC rows before the log and index rows, as WinHTTrack does?
+static void warcRowsFirst(HTTraQt *app)
+{
+    OptionsDialog d(app);
+    QGridLayout *grid = d.findChild<QWidget *>("logForm")->findChild<QGridLayout *>("gridLayout");
+    expect(grid != nullptr && grid->indexOf(d.findChild<QWidget *>("checkWarc")) >= 0, "the Log page has its grid");
+    auto cell = [&d, grid](const char *name) {
+        const int i = grid->indexOf(d.findChild<QWidget *>(name));
+        int row = -1, col = -1, rowSpan, colSpan;
+
+        if (i >= 0) {
+            grid->getItemPosition(i, &row, &col, &rowSpan, &colSpan);
+        }
+
+        return QPoint(col, row);
+    };
+    const char *order[] = {"checkStoreAll", "checkNoRecatch", "checkWarc", "labelWarcFile", "checkWarcCdx", "checkWacz", "checkLogFiles"};
+
+    for (int i = 0; i < 7; i++) {
+        expect(cell(order[i]) == QPoint(0, i), QString("%1 is on row %2 of the Log page").arg(order[i]).arg(i));
+    }
+
+    expect(cell("editWarcFile") == QPoint(1, 3) && cell("comboLogType") == QPoint(1, 6), "the fields sit beside their labels");
+}
+
 // Does every list combo show and save the key's default when the saved row does not exist, as WinHTTrack does?
 static void listOutOfRange(HTTraQt *app)
 {
@@ -1582,6 +1608,7 @@ int main(int argc, char *argv[])
     livePages(app);
     helpTopicPerTab();
     buildPageRows(app);
+    warcRowsFirst(app);
     tabRows(app);
     listOutOfRange(app);
     acceptHelp(app);
