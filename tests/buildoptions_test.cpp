@@ -157,6 +157,8 @@ void typeCheck(HTTraQt *app)
         QCheckBox *b = d.findChild<QCheckBox *>("checkCleanUrls");
         expect(b->isEnabled() == (value != 0) && b->isChecked() == (value != 0), what + (value == 0 ? " greys Clean URLs" : " keeps Clean URLs"));
         expect(b->toolTip() == d.translate(value == 0 ? _CLEAN_URLS_BLOCKED : _CLEAN_URLS_TIP), what + ": the tooltip says why");
+        d.getFromGUI();
+        expect(cOptions::prOptions.value("CleanUrls").toInt() == (value == 0 ? 0 : 1), what + " saves what the box shows");
     }
 
     app->initOptions();
