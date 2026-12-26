@@ -63,7 +63,7 @@
      <item row="2" column="0" colspan="2">
       <widget class="QCheckBox" name="checkWarc">
        <property name="text">
-        <string>Write a WARC archive of the crawl</string>
+        <string>Write WARC archive</string>
        </property>
       </widget>
      </item>
@@ -88,14 +88,14 @@
        <item>
         <widget class="QCheckBox" name="checkWarcCdx">
          <property name="text">
-          <string>Write a CDXJ index of the WARC archive</string>
+          <string>Also write a CDXJ index</string>
          </property>
         </widget>
        </item>
        <item>
         <widget class="QCheckBox" name="checkWacz">
          <property name="text">
-          <string>Package the crawl as a WACZ file</string>
+          <string>Package the archive as WACZ</string>
          </property>
         </widget>
        </item>
