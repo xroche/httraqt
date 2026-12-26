@@ -2039,6 +2039,13 @@ void HTTraQt::activatePage(int pageNum)
 
             QString rules;
             GetProfile("WildCardFilters", rules);
+            const QStringList dangerousRules = dangerousLaunchWords(rules, translate(_LAUNCH_WORD_CUT));
+
+            if (!dangerousRules.isEmpty()) {
+                MessageBox::execWords(this, translate(_ERR), translate(_LAUNCH_RULES_DANGEROUS), launchWordList(dangerousRules, translate(_AND_MORE)));
+                return;
+            }
+
             const QStringList dropped = droppedScanWords(rules);
 
             if (!dropped.isEmpty()

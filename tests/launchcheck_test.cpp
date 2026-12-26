@@ -2,7 +2,7 @@
 // Copyright (C) 2026 Xavier Roche
 
 // The address box text may be typed, come from a dropped .url file, or be loaded as CurrentUrl. If it holds a
-// dangerous or unknown word, the start is refused and the message names that word. Other text starts the mirror.
+// dangerous or unknown word, or the Scan Rules box holds a dangerous one, the start is refused and the message names that word.
 
 #include <cstdio>
 #include <cstdlib>
@@ -48,6 +48,7 @@ struct Case {
     int action;        // the Action combo index
     int message = _LAUNCH_URL_DANGEROUS;
     QString whole; // a word the engine command line must hold as it is
+    QString rules; // the Scan Rules box, if set
 };
 
 HTTraQt *app;
@@ -58,8 +59,12 @@ int current = 0;
 QString plain;       // started after the cases, or alone when there is none
 QStringList started; // the words after -w in doit.log
 bool bundleMode = false;
-bool userdefMode = false; // expect the dropped-structure question
-int userdefAsked = 0; // No the first time, then Yes
+bool userdefMode = false;
+QString plainRules;  // the Scan Rules box of the plain start, if set
+QStringList ruled;   // words of plainRules the engine must get
+QString question;    // the plain start must ask it, answered No then Yes
+QString forbidden;   // a word the plain start must not pass to the engine
+int asked = 0;
 
 [[noreturn]] void fail(const QString &why)
 {
@@ -274,6 +279,10 @@ void tick(const QString &base, const QString &project)
                     app->SetProfile("BuildString", QString("-x")); // an option name, so the engine drops it
                 }
 
+                if (!plainRules.isEmpty()) {
+                    app->SetProfile("WildCardFilters", plainRules);
+                }
+
                 clickNext();
                 next(WaitEnd);
                 break;
@@ -281,6 +290,10 @@ void tick(const QString &base, const QString &project)
 
             if (current > 0) { // as read from the project's winprofile.ini
                 app->SetProfile("CurrentUrl", cases[current].url);
+            }
+
+            if (!cases[current].rules.isEmpty()) {
+                app->SetProfile("WildCardFilters", cases[current].rules);
             }
 
             setAction(cases[current].action);
@@ -346,6 +359,11 @@ void tick(const QString &base, const QString &project)
 
     case StartPlain:
         app->SetProfile("CurrentUrl", plain);
+
+        if (!plainRules.isEmpty()) {
+            app->SetProfile("WildCardFilters", plainRules);
+        }
+
         setAction(0);
         clickNext();
         next();
@@ -355,12 +373,11 @@ void tick(const QString &base, const QString &project)
         if (QWidget *q = messageBox()) {
             QMessageBox *box = qobject_cast<QMessageBox *>(q);
 
-            if (!userdefMode || userdefAsked == 2 || box == nullptr
-                    || box->text() != cTranslator::translate(_USERDEF_DROPPED) + "\n\n" + cTranslator::translate(_START_ANYWAY)) {
+            if (question.isEmpty() || asked == 2 || box == nullptr || box->text() != question) {
                 fail("the start showed a message: " + shownText(q));
             }
 
-            if (++userdefAsked == 1) {
+            if (++asked == 1) {
                 box->button(QMessageBox::No)->click(); // at once, so the next tick cannot see this box again
                 QTimer::singleShot(500, [project] {
                     if (app->currentTab != Confirm || QFile::exists(project + "/hts-cache/doit.log")) {
@@ -375,14 +392,20 @@ void tick(const QString &base, const QString &project)
         }
 
         if (app->currentTab == Final) {
-            if (userdefMode && userdefAsked != 2) {
-                fail("the start did not ask about the dropped user-defined structure");
+            if (!question.isEmpty() && asked != 2) {
+                fail("the start did not ask: " + question);
             }
 
             const QStringList words = loggedWords(project + "/hts-cache/doit.log");
 
-            if (userdefMode && words.contains("-N")) {
-                fail("the refused structure reached the engine: [" + words.join("][") + "]");
+            if (!forbidden.isEmpty() && words.contains(forbidden)) {
+                fail("the dropped " + forbidden + " reached the engine: [" + words.join("][") + "]");
+            }
+
+            for (const QString &w : ruled) {
+                if (!words.contains(w)) {
+                    fail("the scan rule " + w + " did not reach the engine: [" + words.join("][") + "]");
+                }
             }
 
             if (words.mid(0, started.size()) != started) {
@@ -454,7 +477,11 @@ int main(int argc, char **argv)
             {url + " -V " + hebrew + "rm;-rf;~", {"-V", hebrew + "rm;-rf;~"}, 0},
             {url + " -V " + arabic + "/12/34", {"-V", arabic + "/12/34"}, 0},
             {url + " \"" + hebrew + "-V\"", {"\"" + hebrew + "-V\""}, 0, _LAUNCH_URL_REFUSED},
+            {url, {"-V", "x"}, 0, _LAUNCH_RULES_DANGEROUS, "", "+*.png\n-V x"},
+            {url, {"-O", "y"}, 0, _LAUNCH_RULES_DANGEROUS, "", "+*.png -c7\n-O y"}, // refused, not asked about -c7
         };
+        plainRules = "+*.zip\n-*.exe -mime:application/foobar"; // must start with no question
+        ruled = {"+*.zip", "-*.exe", "-mime:application/foobar"};
         plain = url + "\n+*.png -*.gif\n+127.0.0.1/* -X0 -c2";
         started = {url, "+*.png", "-*.gif", "+127.0.0.1/*", "-X0", "-c2"};
     } else if (mode == "hostport") {
@@ -474,6 +501,14 @@ int main(int argc, char **argv)
     } else if (mode == "userdef") {
         plain = url;
         userdefMode = true;
+        question = cTranslator::translate(_USERDEF_DROPPED) + "\n\n" + cTranslator::translate(_START_ANYWAY);
+        forbidden = "-N";
+    } else if (mode == "rules") { // a harmless option word the engine drops from the box is asked about
+        plain = url;
+        plainRules = "+*.zip\n-c7";
+        ruled = {"+*.zip"};
+        question = cTranslator::translate(_RULES_DROPPED) + "\n    -c7\n\n" + cTranslator::translate(_START_ANYWAY);
+        forbidden = "-c7";
     } else if (mode == "intranet") {
         plain = "intranet:8000/wiki";
     } else {
