@@ -27,6 +27,7 @@
 #include "../options/includes/OptionsDialog.h"
 #include "includes/InsertUrlDialog.h"
 #include "includes/loginbundle.h"
+#include "includes/projectfiles.h"
 #include "includes/resourcedirs.h"
 #include "includes/droppedurls.h"
 #include "includes/urllogin.h"
@@ -176,8 +177,7 @@ void OptionsTab::updateLastAction()
 
     QString dirName = parent->currentWorkDir + "/" + parent->currentProject;
 
-    if (QFile::exists(dirName + "/hts-cache/new.zip") ||
-            (QFile::exists(dirName + "/hts-cache/new.dat") && QFile::exists(dirName + "/hts-cache/new.ndx"))) {
+    if (hasMirrorCache(dirName)) {
         if (!QFile::exists(dirName + "/hts-cache/interrupted.lock") && !QFile::exists(dirName + "/hts-in_progress.lock")) {
             comboAction->setCurrentIndex(LAST_ACTION);
         } else {
@@ -274,10 +274,7 @@ void OptionsTab::browserLogin()
     // An address kept by an earlier login carries the bundle suffix as its fragment.
     start.setFragment(QString());
 
-    BrowserLoginWindow *win = new BrowserLoginWindow(start, translate(_LOGIN_BROWSER), translate(_LOGIN_DONE),
-            translate(_LOGIN_TLS_ERROR), translate(_LOGIN_BROWSER_DIED), translate(_HELP),
-            helpUrl(parent->helpDirs, helpLoginPage), parent);
-    win->setAttribute(Qt::WA_DeleteOnClose);
+    BrowserLoginWindow *win = parent->newLoginWindow(start);
     loginButton->setEnabled(false);
 
     connect(win, &QDialog::finished, this, [this, win, start, begin, end](int result) {

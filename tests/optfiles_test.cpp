@@ -13,6 +13,7 @@
 #include <QFileDialog>
 #include <QLineEdit>
 #include <QTimer>
+#include <QStandardPaths>
 #include "httraqt.h"
 #include "NewProjTab.h"
 
@@ -76,6 +77,7 @@ int main(int argc, char **argv)
 {
     std::setvbuf(stdout, nullptr, _IONBF, 0); // FAIL lines survive a timeout
     QCoreApplication::setAttribute(Qt::AA_DontUseNativeDialogs); // a portal dialog is not a widget to answer
+    QStandardPaths::setTestModeEnabled(true); // a run outside ctest must not touch the real settings
     QApplication qapp(argc, argv);
     const QString base = QCoreApplication::applicationDirPath() + "/optfiles-base";
     const QString elsewhere = base + "/elsewhere";

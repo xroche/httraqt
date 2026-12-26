@@ -112,15 +112,19 @@ bool prepareSettingsFile(const QString &path)
     return true;
 }
 
+bool hasMirrorCache(const QString &dir, const QString &prefix)
+{
+    const QString cache = dir + "/hts-cache/" + prefix;
+    return QFile::exists(cache + ".zip") || (QFile::exists(cache + ".dat") && QFile::exists(cache + ".ndx"));
+}
+
 bool resetOptionsLog(const QString &dir)
 {
-    const QString cache = dir + "/hts-cache/";
-
-    if (!QFile::exists(cache + "new.zip") && !QFile::exists(cache + "new.ndx")) {
+    if (!hasMirrorCache(dir)) {
         return true;
     }
 
-    return writePrivateFile(cache + "doit.log");
+    return writePrivateFile(dir + "/hts-cache/doit.log");
 }
 
 bool markInterrupted(const QString &dir, bool resumable)

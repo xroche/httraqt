@@ -72,6 +72,11 @@ optionsLimits::optionsLimits(QWidget* parent, Qt::WindowFlags fl)
     limitsForm::comboMaxTransf->setDuplicatesEnabled(false);
 
     connect (limitsForm::comboMaxTransf->lineEdit(), SIGNAL(editingFinished()), this, SLOT(editingFinished()));
+
+    for (QComboBox *box : {limitsForm::comboMaxTime, limitsForm::comboMaxConn, limitsForm::comboMaxDep, limitsForm::comboMaxExtDep, limitsForm::comboMaxLinks, limitsForm::comboMaxTransf}) {
+        box->setInsertPolicy(QComboBox::NoInsert); // editingFinished() inserts in numeric order
+    }
+
     setLimitsCues(*this, *engineDefaults());
     limitsForm::comboMaxTime->setToolTip(this->parent->translate(_MAX_TIME_TIP));
     limitsForm::editMaxHtml->setToolTip(this->parent->translate(_MAX_SIZE_HTML_TIP));
@@ -204,17 +209,7 @@ void optionsLimits::editingFinished()
     }
 
     if (valGood == true) {
-        //         qDebug() << "right" << t;
-        int currInd = par->findText(t);
-
-        if ( currInd < 0) {
-            par->addItem(t);
-            par->model()->sort(0);
-            int tInd = par->findText(t);
-            par->setCurrentIndex(tInd);
-        } else {
-            par->setCurrentIndex(currInd);
-        }
+        insertInCombo(*par, t);
     }
 
     connect (from, SIGNAL(editingFinished()), this, SLOT(editingFinished()));
@@ -236,7 +231,7 @@ void optionsLimits::initTextPoints()
         limitsForm::label1209_2, _MAX_SIZE_NHTML, "", LABEL, 0
     };
     *opts << trWidgets {
-        limitsForm::label1206, _SIZE_LIMIT, "", LABEL, 0
+        limitsForm::label1206, _SITE_SIZE_LIMIT, "", LABEL, 0
     };
     *opts << trWidgets {
         limitsForm::label1210, _PAUSE_DOWN, "", LABEL, 0
