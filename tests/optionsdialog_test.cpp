@@ -2133,6 +2133,11 @@ int main(int argc, char *argv[])
         expect(tabs->currentIndex() == 1 && firstRow->currentIndex() == 1 && d.findChild<QWidget *>("rulezForm")->isVisibleTo(&d),
                "the Scan Rules page cannot be left over a rule the mirror refuses", QString::number(tabs->currentIndex()));
         expect(d.findChild<QLabel *>("labelExt")->text() == cTranslator::translate(_LIVE_RULES_BAD) + "\n\"+*.jpg\"", "leaving the page names the refused rule");
+        box->setPlainText("+*.png");
+        firstRow->setCurrentIndex(2);
+        tabs->setCurrentIndex(1);
+        expect(d.findChild<QLabel *>("labelExt")->text() == cTranslator::translate(_LIVE_RULES), "fixed rules bring the usual live tip back");
+        box->setPlainText("+*.png\n\"+*.jpg\"");
         d.show();
         tabs->setCurrentIndex(1);
         box->setFocus();

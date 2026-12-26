@@ -19,14 +19,16 @@ enum OwnStep {
     ToProject, NameAbandoned, TypeUrl, AbandonedOptionsOk, BackToProject, NextAgain, CheckCancelled,
     NameFirst, FirstOptions, NameSecond, SecondOptions, NameOld, EditOld, OldOptionsOk, CheckOldCancelled,
     NameOldAgain, TypeSavedUrl, SaveOnly, CheckSaved, CheckFreshProject, CheckFinished,
-    PickThenType, BackToTyped, CheckTyped, Done
+    PickThenType, BackToTyped, CheckTyped, EditOldAgain, RenameOld, CheckKept, SaveCopy, CheckCopy, Done
 };
 
 const QString abandonedUrl = "http://127.0.0.1:1/abandoned";
 const QString savedUrl = "http://127.0.0.1:1/saved";
 const QString renamedUrl = "http://127.0.0.1:1/renamed";
+const QString keptUrl = "http://127.0.0.1:1/kept";
 const QByteArray oldProfile = "Category=Old\nCurrentAction=1\nNear=1\n";
 QString base;
+QByteArray oldBefore;
 
 void click(QAbstractButton *button)
 {
@@ -53,10 +55,20 @@ bool saved(const char *project)
     return QFile::exists(base + "/" + project + "/hts-cache/winprofile.ini") || QFile::exists(base + "/" + project + ".whtt");
 }
 
+QByteArray fileText(const QString &path)
+{
+    QFile file(path);
+    return file.open(QIODevice::ReadOnly) ? file.readAll() : QByteArray();
+}
+
+QByteArray profileText(const char *project)
+{
+    return fileText(base + "/" + project + "/hts-cache/winprofile.ini");
+}
+
 QByteArray oldProfileText()
 {
-    QFile profile(base + "/old/hts-cache/winprofile.ini");
-    return profile.open(QIODevice::ReadOnly) ? profile.readAll() : QByteArray();
+    return profileText("old");
 }
 
 int nearStart()
@@ -422,6 +434,66 @@ void tick(const QString &, const QString &dir)
         if (app->currentTab == NewProject) {
             if (projectName()->currentText() != "made" || app->widgets[NewProject]->findChild<QComboBox *>("comboProjCat")->currentText() != "Made") {
                 fail("Back shows the project picked before, not the one typed");
+            }
+
+            projectName()->setEditText("old");
+            click(buttons->nextButton);
+            next();
+        }
+
+        break;
+
+    case EditOldAgain:
+        if (app->currentTab == Options) {
+            oldBefore = oldProfileText() + fileText(base + "/old.whtt");
+            urlBox()->setText(keptUrl);
+            click(buttons->backButton);
+            next();
+        }
+
+        break;
+
+    case RenameOld:
+        if (app->currentTab == NewProject) {
+            projectName()->setEditText("copied");
+            click(buttons->nextButton);
+            next();
+        }
+
+        break;
+
+    // As in WinHTTrack, a new name keeps the URLs and options of the project loaded before.
+    case CheckKept:
+        if (app->currentTab == Options) {
+            if (urlBox()->toPlainText().trimmed() != keptUrl || nearStart() != 1) {
+                fail("a new name after an existing project lost its URLs or options");
+            }
+
+            click(buttons->nextButton);
+            next();
+        }
+
+        break;
+
+    case SaveCopy:
+        if (app->currentTab == Confirm) {
+            app->widgets[Confirm]->findChild<QRadioButton *>("radioSave")->setChecked(true);
+            click(buttons->nextButton);
+            next();
+        }
+
+        break;
+
+    case CheckCopy:
+        if (app->currentTab == Start) {
+            const QByteArray copied = profileText("copied");
+
+            if (!copied.contains(keptUrl.toUtf8()) || !copied.contains("Near=1")) {
+                fail("the new project was not saved with the kept URLs and options");
+            }
+
+            if (oldProfileText() + fileText(base + "/old.whtt") != oldBefore) {
+                fail("saving the new project changed the old one");
             }
 
             next();
