@@ -47,8 +47,8 @@ struct Case {
     QStringList words; // the words the message names
     int action;        // the Action combo index
     int message = _LAUNCH_URL_DANGEROUS;
-    QString whole; // a word the engine command line must hold as it is
-    QString rules; // the Scan Rules box, if set
+    QString whole{}; // a word the engine command line must hold as it is
+    QString rules{}; // the Scan Rules box, if set
 };
 
 HTTraQt *app;
