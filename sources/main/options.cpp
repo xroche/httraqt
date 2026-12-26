@@ -591,7 +591,7 @@ static bool cleanUrlsRefused(const QStringList &args)
         const QRegularExpressionMatch m = structure.match(w);
 
         if ((m.hasMatch() && m.captured(1).toInt() % 100 != 0) || w == "-L0" || w == "-L2" || w == "--single-file"
-                || w == "--mime-html" || w == "-%N0") {
+                || w == "-%Z" || w == "--mime-html" || w == "--mht" || w == "-%M" || w == "-%N0") {
             return true;
         }
     }
@@ -670,7 +670,8 @@ QStringList cOptions::engineArguments(int num)
 
     hts_winprofile_argv_free(argv);
 
-    if (cleanUrlsRefused(args)) { // the engine would refuse the whole mirror
+    // The engine would refuse the whole mirror. -g saves with structure 1003.
+    if (action == 'g' || cleanUrlsRefused(args)) {
         args.removeAll("--clean-urls");
     }
 

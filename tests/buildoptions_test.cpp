@@ -156,6 +156,21 @@ void typeCheck(HTTraQt *app)
     }
 }
 
+// Do get-files mode and options typed in the URL box hold back --clean-urls?
+void hiddenConflicts(HTTraQt *app)
+{
+    app->initOptions();
+    cOptions::prOptions["CleanUrls"] = 1;
+    cOptions::prOptions["CurrentUrl"] = QString("http://example.com/");
+    expect(app->engineArguments(0).contains("--clean-urls"), "a plain mirror sends --clean-urls");
+    expect(!app->engineArguments(2).contains("--clean-urls"), "get-files mode holds back --clean-urls");
+
+    for (const char *word : {"-%M", "--mht", "-%Z"}) {
+        cOptions::prOptions["CurrentUrl"] = QString(QString(word) + " http://example.com/");
+        expect(!app->engineArguments(0).contains("--clean-urls"), QByteArray(word) + " in the URL box holds back --clean-urls");
+    }
+}
+
 // Does F1 on an option open its own guide entry, and elsewhere the page's?
 void optionHelp(HTTraQt *app)
 {
@@ -211,6 +226,7 @@ int main(int argc, char **argv)
     conflictBox(app, "SingleFile", "checkSingleFile");
     conflictBox(app, "MailIndex", "checkMailIndex");
     typeCheck(app);
+    hiddenConflicts(app);
     optionHelp(app);
 
     delete app;
