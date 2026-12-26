@@ -1439,6 +1439,7 @@ void HTTraQt::restartWizard()
     wizardOptionsDir.clear();
     actionProject.clear();
     optionsLoaded = false;
+    projectOptionsShown = false;
     initOptions();
     readSettings(true);
 
@@ -1735,12 +1736,15 @@ void HTTraQt::getOptions()
     wizardOptionsDir = currentProjectDir();
     currentOptionsFile = projectProfile(currentProjectDir());
 
-    // As in WinHTTrack, a project's own profile wins, and a new project keeps the options loaded from a file.
+    // As in WinHTTrack, a project's own profile wins, and a renamed new project keeps its URLs and options.
     if (currentOptionsFile.length() > 0) {
         readSettings(false); // project
         optionsLoaded = false;
-    } else if (!optionsLoaded) {
+        projectOptionsShown = true;
+    } else if (projectOptionsShown && !optionsLoaded) {
+        // Unlike WinHTTrack, a new name after an existing project starts from the defaults (#143).
         readSettings(true); // global
+        projectOptionsShown = false;
     }
 }
 
