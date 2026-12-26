@@ -1165,14 +1165,8 @@ void HTTraQt::createActions()
 
 void HTTraQt::createTrayIcon()
 {
-    if (!QSystemTrayIcon::isSystemTrayAvailable()) {
-        hideAct->setEnabled(false);
-        return;
-    }
-
-    QApplication::setQuitOnLastWindowClosed(false);
-
     trayIconMenu = new QMenu(this);
+    trayIconMenu->setObjectName("trayIconMenu");
 
     trayIconMenu->addAction(restAct);
     trayIconMenu->addSeparator();
@@ -1182,10 +1176,16 @@ void HTTraQt::createTrayIcon()
     trayIconMenu->addAction(viewErrLogAct); // view err log
     trayIconMenu->addSeparator();
 
-    trayIconMenu->addAction(pauseOptAct); // pause
-    trayIconMenu->addAction(aboutAct); // about
+    trayIconMenu->addAction(aboutAct); // WinHTTrack's order
+    trayIconMenu->addAction(pauseOptAct);
     trayIconMenu->addAction(trayExitAct);
 
+    if (!QSystemTrayIcon::isSystemTrayAvailable()) {
+        hideAct->setEnabled(false);
+        return;
+    }
+
+    QApplication::setQuitOnLastWindowClosed(false);
     trayIcon = new QSystemTrayIcon(this);
 
     connect(trayIcon, SIGNAL(activated(QSystemTrayIcon::ActivationReason)),
@@ -1232,6 +1232,8 @@ void HTTraQt::restoreWindow()
 
     setWindowState(windowState() & ~Qt::WindowMinimized); // un-minimize, but leave the maximized flag
     show();
+    raise();
+    activateWindow();
 }
 
 
