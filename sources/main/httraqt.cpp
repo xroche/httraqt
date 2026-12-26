@@ -341,7 +341,7 @@ void HTTraQt::dropBundleSuffixes(const QString &projectDir, const QSet<QString> 
 }
 
 
-void HTTraQt::dropProjectLogins(const QString &projectDir, bool withList)
+void HTTraQt::dropProjectLogins(const QString &projectDir, bool withList, const QObject *from)
 {
     QStringList keys;
     QSet<QString> held;
@@ -377,12 +377,16 @@ void HTTraQt::dropProjectLogins(const QString &projectDir, bool withList)
 #endif
     keys.removeDuplicates();
 
-    // The running mirror reads its bundles and its cookies, so they go when it ends, and its login walls go now.
+    // The running mirror reads its bundles and its cookies, so they go when it ends.
     if (global_opt != NULL && loginsHeldFor(currentProjectDir(), projectDir)) {
         loginFilesToDrop = projectDir;
         cookiesToDrop << keys;
         bundlesToDrop.unite(cleared);
-        abortRelogin();
+
+        // As in WinHTTrack, Clear in the re-login window keeps it open and the crawl paused. Any other Clear drops the login walls.
+        if (from == nullptr || from != reloginWindow.data()) {
+            abortRelogin();
+        }
     } else {
         warnNotSaved(this, forgetLoginFiles(projectDir, keys, nullptr));
         dropBundleSuffixes(projectDir, cleared + held, withList);
@@ -409,8 +413,8 @@ BrowserLoginWindow *HTTraQt::newLoginWindow(const QUrl &start)
             currentProjectDir(), this);
     win->setAttribute(Qt::WA_DeleteOnClose);
     // The window then deletes the project's profile itself.
-    connect(win, &BrowserLoginWindow::cleared, this, [this](const QString & dir) {
-        dropProjectLogins(dir);
+    connect(win, &BrowserLoginWindow::cleared, this, [this, win](const QString & dir) {
+        dropProjectLogins(dir, true, win);
     });
     connect(win, &BrowserLoginWindow::helpRequested, win, [this, win](const QUrl & url) {
         openHelp(url, win);

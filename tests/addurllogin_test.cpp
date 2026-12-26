@@ -519,7 +519,7 @@ int main(int argc, char **argv)
     app->SetProfile("CurrentURLList", listFile);
     expect(suffixAll(openSuffixed), "the open project's addresses are suffixed again");
 
-    // Clear during a mirror drops its queued login walls now, and its bundles and cookies when the mirror ends.
+    // Clear in a mirror's re-login window keeps its login walls, and the mirror's bundles and cookies go when it ends.
     expect(makeBundle() && makeJar() && writeFile(listFile, listSuffixed), "a bundle, a cookies.txt and a list file are made again");
     app->global_opt = hts_create_opt();
     LoginProbe::openQueue(app);
@@ -543,15 +543,34 @@ int main(int argc, char **argv)
 
     expect(profileCookie("tok"), "the login wall's profile holds a cookie");
 
+    QPointer<BrowserLoginWindow> firstWall = shownLogin();
+
+    if (firstWall) {
+        clickClear(firstWall);
+    }
+
+    waitFor([]() {
+        return false;
+    }, 1500);
+    expect(yeses == 1 && firstWall && shownLogin() == firstWall, "Clear login keeps the re-login window open");
+
+    if (firstWall) {
+        firstWall->close();
+    }
+
+    expect(waitFor([&shownLogin]() {
+        return shownLogin() != nullptr;
+    }) && yeses == 2, "Cancel after Clear login asks about the queued login wall");
+
     if (BrowserLoginWindow *w = shownLogin()) {
-        clickClear(w);
+        w->close();
     }
 
     waitFor([]() {
         return false;
     }, 1500);
     deleting = false;
-    expect(yeses == 1 && shownLogin() == nullptr, "Clear login drops the queued login walls");
+    expect(yeses == 2 && shownLogin() == nullptr, "no login wall is left");
     expect(QFile::exists(bundle.fileName()) && jarText().contains("sid"), "the running mirror keeps its bundles and cookies");
     // A second Clear adds its own cookies to the first one's.
     LoginBundle second;
