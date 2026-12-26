@@ -93,6 +93,8 @@ int main(int argc, char **argv)
     prefs.removeLast();
     expect(prefs == QList<QAction *>() << app->loadDefOptAct << app->saveOptAct << app->resetOptToDefAct << nullptr
            << app->loadOptAct << app->saveOptAsAct << nullptr << app->endNoticeAct, "Preferences has WinHTTrack's order");
+    expect(entries(app->menuMirror) == QList<QAction *>() << app->modifyOptAct << nullptr << app->pauseOptAct,
+           "Mirror has WinHTTrack's order");
     expect(entries(app->menuLog) == QList<QAction *>() << app->viewLogAct << app->viewErrLogAct << nullptr << app->viewTransferAct,
            "Log has WinHTTrack's order");
     expect(app->checkAct->text() == "Check program updates..." && app->checkAct->statusTip() == "Check program updates...",
