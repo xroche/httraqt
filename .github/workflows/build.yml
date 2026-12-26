@@ -334,6 +334,9 @@ jobs:
         run: |
           set -euo pipefail
           app="$RUNNER_TEMP/bld/HTTraQt.app"
+          # A stored language skips the first-start question, so the main window comes up.
+          defaults write com.httrack.HTTraQt LANGUAGE -string English
+          test "$(defaults read com.httrack.HTTraQt LANGUAGE)" = English
           # Qt sends warnings to os_log, not stderr, when no terminal is attached.
           export QT_FORCE_STDERR_LOGGING=1
           # Run the app for $1 seconds with its output in $2, and fail if it exits early.
