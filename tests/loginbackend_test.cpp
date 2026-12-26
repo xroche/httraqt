@@ -299,7 +299,7 @@ static void checkSession(QWidget *parent, const QString &project)
     expect(fake.open.value(id).profile == QDir::cleanPath(QDir(project).absolutePath()).toUtf8(),
            "the project's windows share a profile named after its folder");
     expect(fake.open.value(id).r.profile_mode == HTS_BL_PROFILE_MEMORY, "the profile stays in memory");
-    expect(fake.parent == parent, "the in-process backend gets the parent widget");
+    expect(fake.parent == reinterpret_cast<void *>(parent->window()->winId()), "the backend gets the native parent window");
     expect(fake.texts == QStringList({"Title", "(null)", "Done"}), "the texts go in order, an empty one as NULL");
     expect(!fake.helpShown, "no Help callback hides the Help button");
 
@@ -327,6 +327,27 @@ static void checkSession(QWidget *parent, const QString &project)
     expect(host.finish(3000) && fake.log.contains("forget " + QDir::cleanPath(QDir(project).absolutePath())),
            "finish() forgets every profile used");
     expect(!host.hasBackend(), "finish() drops the backend");
+}
+
+static void checkPrivateProfile(const QString &dir)
+{
+    BrowserLoginHost host;
+    host.pick(QString(), &fakeGet);
+    fake.log.clear();
+    const hts_browser_login_id a = host.open(LoginWindowRequest());
+    LoginWindowRequest r;
+    r.project = dir + "/../escape";
+    const hts_browser_login_id b = host.open(r);
+    const QByteArray pa = fake.open.value(a).profile;
+    const QByteArray pb = fake.open.value(b).profile;
+    expect(!pa.isEmpty() && !pb.isEmpty() && pa != pb,
+           "a window without a usable project gets a profile of its own, never the backend's shared one");
+    endSession(a, HTS_BL_RESULT_DONE_BUTTON);
+    expect(waitFor([&]() {
+        return fake.log.contains("forget " + QString::fromUtf8(pa));
+    }), "a window's own profile is dropped when it ends");
+    host.finish(3000);
+    expect(fake.log.contains("forget " + QString::fromUtf8(pb)), "finish() drops the other window's own profile");
 }
 
 static void checkClearAndHelp(const QString &project)
@@ -461,6 +482,7 @@ int main(int argc, char **argv)
     checkTable();
     checkCookie();
     checkSession(&parent, dir.path() + "/project/./");
+    checkPrivateProfile(dir.path());
     checkClearAndHelp(dir.path() + "/project");
     checkTeardown(dir.path() + "/project");
     checkLibrary(dir.path());

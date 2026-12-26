@@ -125,10 +125,12 @@ class BrowserLoginHost : public QObject
         /// One teardown tick: closes the windows again, then forgets the pending profiles once nothing blocks.
         void tick();
         void unload();
+        /// Closes the windows on PROFILE, then drops it once they have ended.
+        void forgetProfile(const QString &profile);
 
         const hts_browser_login_api *api = nullptr;
         QLibrary *library = nullptr;
-        bool inProcess = false;
+        int privateProfiles = 0;
         QString loadError;
         QMap<hts_browser_login_id, Session *> sessions;
         QSet<QString> usedProfiles;

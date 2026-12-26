@@ -136,6 +136,7 @@ struct BrowserLoginHost::Session {
     hts_browser_login_id id = 0;
     QString profile;
     QPointer<QWidget> parent;
+    bool ownProfile = false;  ///< a profile made for this window alone, dropped when it ends
     LoginWindowRequest request;
     LoginSessionEnd end;
 };
@@ -187,7 +188,6 @@ bool BrowserLoginHost::pick(const QString &libraryPath, hts_browser_login_get_fn
             if (table != nullptr) {
                 api = table;
                 library = lib.release();
-                inProcess = false;
                 return true;
             }
 
@@ -202,7 +202,6 @@ bool BrowserLoginHost::pick(const QString &libraryPath, hts_browser_login_get_fn
 
     if (table != nullptr) {
         api = table;
-        inProcess = true;
         return true;
     }
 
@@ -245,6 +244,12 @@ hts_browser_login_id BrowserLoginHost::open(const LoginWindowRequest &request, i
         std::unique_ptr<Session> s(new Session);
         s->host = this;
         s->profile = profileName(request.project);
+
+        // A NULL profile is the backend's shared default, so a window without a project gets a name of its own.
+        if (s->profile.isEmpty()) {
+            s->profile = QString("httraqt-window-%1").arg(++privateProfiles);
+            s->ownProfile = true;
+        }
         s->parent = request.parent;
         s->request = request;
 
@@ -264,12 +269,9 @@ hts_browser_login_id BrowserLoginHost::open(const LoginWindowRequest &request, i
         hts_browser_login_request r = {};
         r.size = sizeof(r);
         r.profile_mode = HTS_BL_PROFILE_MEMORY;
-        // The in-process backend takes the widget, a loaded one the native window.
-        r.parent = request.parent == nullptr ? nullptr
-                   : inProcess ? static_cast<void *>(request.parent)
-                   : reinterpret_cast<void *>(request.parent->winId());
+        r.parent = request.parent == nullptr ? nullptr : reinterpret_cast<void *>(request.parent->window()->winId());
         r.url = url.isEmpty() ? nullptr : url.constData();
-        r.profile = profile.isEmpty() ? nullptr : profile.constData();
+        r.profile = profile.constData();
         r.texts = textPtrs.empty() ? nullptr : textPtrs.data();
         r.text_count = textPtrs.size();
         r.ctx = s.get();
@@ -286,9 +288,7 @@ hts_browser_login_id BrowserLoginHost::open(const LoginWindowRequest &request, i
         if (id != 0) {
             s->id = id;
 
-            if (!s->profile.isEmpty()) {
-                usedProfiles.insert(s->profile);
-            }
+            usedProfiles.insert(s->profile);
 
             sessions.insert(id, s.release());
         }
@@ -353,8 +353,11 @@ QList<QNetworkCookie> BrowserLoginHost::cookies(const QString &project)
 
 void BrowserLoginHost::forget(const QString &project)
 {
-    const QString profile = profileName(project);
+    forgetProfile(profileName(project));
+}
 
+void BrowserLoginHost::forgetProfile(const QString &profile)
+{
     if (api == nullptr || profile.isEmpty()) {
         return;
     }
@@ -577,6 +580,10 @@ void HTS_BL_CALL BrowserLoginHost::onFinished(void *ctx, hts_browser_login_id id
     CallbackScope scope(host->callbackDepth);
     s->end.result = result;
     host->sessions.remove(id);
+
+    if (s->ownProfile) {
+        host->forgetProfile(s->profile);
+    }
     // The session's context must outlive this callback, so it goes with the posted delivery.
     std::shared_ptr<Session> owned(s);
     host->post(s, [owned]() {
