@@ -5,12 +5,14 @@
 
 #include <QApplication>
 #include <QComboBox>
+#include <QLabel>
 #include <QSettings>
 #include <QStandardPaths>
 #include <QTemporaryDir>
 #include "check.h"
 #include "httraqt.h"
 #include "OptionsDialog.h"
+#include "resourcedirs.h"
 #include "wini.h"
 
 namespace
@@ -53,7 +55,7 @@ void defaults(HTTraQt *app)
         QSettings s(path, iniFormat());
         s.setValue("Depth", 3);
     }
-    app->initOptions();
+    cOptions::prOptions["TypeCheck"] = 0;
     {
         QSettings s(path, iniFormat());
         app->loadOptions(&s);
@@ -62,17 +64,24 @@ void defaults(HTTraQt *app)
 
     OptionsDialog d(app);
     QComboBox *c = d.findChild<QComboBox *>("comboTypeCheck");
-    expect(c != nullptr && c->count() == 3 && c->currentIndex() == 1, "the list has three entries and shows Yes");
-    const QStringList entries = d.translate(_TYPE_CHECK_LIST).split('\n');
-    expect(c != nullptr && entries.size() == 3 && c->itemText(0) == entries[0] && c->itemText(2) == entries[2],
-           "the list entries come from the catalog");
+    expect(c != nullptr, "the Experts page has the list");
 
     if (c == nullptr) {
         return;
     }
 
+    QStringList shown;
+
+    for (int i = 0; i < c->count(); i++) {
+        shown << c->itemText(i);
+    }
+
+    expect(shown == d.translate(_TYPE_CHECK_LIST).split('\n') && shown.size() == 3, "the entries match the catalog text");
+    expect(c->currentIndex() == 1, "the list shows Yes");
+    expect(d.findChild<QLabel *>("labelTypeCheck")->text() == d.translate(_TYPE_CHECK), "the list has its label");
     expect(c->toolTip() == d.translate(_TYPE_CHECK_TIP), "the list has its tooltip");
-    expect(c->property("helpTopic").toString() == "opt-type-check", "the list names its guide section");
+    expect(c->property("helpTopic").toString() == "opt-type-check" && optionHelpTopics().contains("opt-type-check"),
+           "the list names its guide section, which is a help target");
 }
 
 // Does TypeCheck @p value survive a save and a load, show in the list, and send @p flag?
@@ -96,6 +105,12 @@ void roundTrip(HTTraQt *app, int value, const char *flag)
 
     OptionsDialog d(app);
     QComboBox *c = d.findChild<QComboBox *>("comboTypeCheck");
+
+    if (c == nullptr) {
+        expect(false, what + "has its list");
+        return;
+    }
+
     expect(c->currentIndex() == value, what + "shows in the list");
     d.getFromGUI();
     const QStringList args = engineArgs(app);
@@ -120,7 +135,7 @@ int main(int argc, char **argv)
     HTTraQt *app = new HTTraQt(0, Qt::Window);
 
     defaults(app);
-    roundTrip(app, 0, "-%N0"); // also what the Build page's Clean URLs cannot go with
+    roundTrip(app, 0, "-%N0");
     roundTrip(app, 2, "-%D0");
 
     delete app;
