@@ -57,7 +57,6 @@ extern "C" {
 #include "includes/TransferDialog.h"
 #include "includes/transferrow.h"
 #include "includes/progresstext.h"
-#include "includes/statustext.h"
 #include "includes/droppedurls.h"
 #include "includes/stoprequest.h"
 

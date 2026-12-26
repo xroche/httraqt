@@ -176,7 +176,6 @@ FOREACH(src
 ENDFOREACH()
 FOREACH(src
     liveedit
-    statustext
     transferrow
 )
     HTTRAQT_OBJECTS(obj_${src} SOURCES ${MAIN_DIR}/${src}.cpp LIBS Qt6::Widgets Httrack::httrack)
@@ -344,8 +343,7 @@ HTTRAQT_ADD_TEST(mnemonic LIBS obj_mnemonic Qt6::Core)
 HTTRAQT_ADD_TEST(systemproxy LIBS obj_systemproxy Qt6::Core)
 HTTRAQT_ADD_TEST(mirrorend LIBS obj_mirrorend obj_translator Qt6::Widgets Httrack::httrack PROPERTIES TIMEOUT 120)
 HTTRAQT_ADD_TEST(urllogin LIBS obj_urllogin Qt6::Core Httrack::httrack)
-HTTRAQT_ADD_TEST(progresstext LIBS obj_progresstext Qt6::Core Httrack::httrack)
-HTTRAQT_ADD_TEST(statustext LIBS obj_statustext obj_translator Qt6::Widgets Httrack::httrack)
+HTTRAQT_ADD_TEST(progresstext LIBS obj_progresstext obj_translator Qt6::Widgets Httrack::httrack)
 HTTRAQT_ADD_TEST(enginelog LIBS obj_enginelog Qt6::Core Httrack::httrack)
 
 HTTRAQT_ADD_TEST(resourcedirs LIBS obj_resourcedirs Qt6::Core)
