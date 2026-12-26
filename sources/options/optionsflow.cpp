@@ -75,12 +75,22 @@ optionsFlow::optionsFlow(QWidget* parent, Qt::WindowFlags fl)
     flowForm::editPauseFiles->setToolTip(this->parent->translate(_PAUSE_FILES_TIP));
     flowForm::editPauseFiles->setValidator(new QRegularExpressionValidator(QRegularExpression("([0-9]{1,5}(\\.[0-9]{0,3})?(:[0-9]{1,5}(\\.[0-9]{0,3})?)?)?"), this));
     flowForm::editMaxRetryAfter->setToolTip(this->parent->translate(_MAX_RETRY_AFTER_TIP));
+    flowForm::label1055->setValidator(new QRegularExpressionValidator(QRegularExpression("[0-9]*"), flowForm::label1055)); // digits only, as WinHTTrack
     flowForm::editMaxRetryAfter->setValidator(new QRegularExpressionValidator(QRegularExpression("[0-9]{0,4}"), this));
     setFlowCues(*this, *engineDefaults());
 
     opts = &(static_cast<OptionsDialog*>(this->parent))->_tabTextInfos;
 
     initTextPoints();
+}
+
+
+QLineEdit *optionsFlow::unreadableField() const
+{
+    bool ok;
+    flowForm::label1055->text().toInt(&ok); // the rate is saved as an int
+
+    return flowForm::label1055->text().isEmpty() || ok ? nullptr : flowForm::label1055;
 }
 
 
