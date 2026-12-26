@@ -1683,7 +1683,7 @@ int main(int argc, char *argv[])
         QObject::connect(&closer, &QTimer::timeout, [&boxes] {
             if (QMessageBox *b = qobject_cast<QMessageBox *>(QApplication::activeModalWidget())) {
                 boxes << b->text();
-                b->button(QMessageBox::Ok)->click();
+                b->buttons().first()->click();
             }
         });
         closer.start(20);
