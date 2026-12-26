@@ -162,13 +162,15 @@ static bool opens(const QTextBrowser &desktop, const QString &path)
     return desktop.source() == QUrl::fromLocalFile(path);
 }
 
-// Does a double-click in the tree open a .whtt as a project and any other file on the desktop?
+// Does a double-click in the tree open a .whtt as a project, put it in the recent projects, and open any other file on the desktop?
 static void treeDoubleClick(HTTraQt *app)
 {
     QTemporaryDir base;
     const QString notes = base.path() + "/notes.txt";
     const QString whtt = base.path() + "/site.WHTT";
-    expect(QDir().mkpath(base.path() + "/site/hts-cache") && writeText(notes) && writeText(whtt), "tree files", base.path());
+    const QString recentWhtt = QDir::cleanPath(base.path() + "/site.whtt"); // the name the open saves
+    expect(QDir().mkpath(base.path() + "/site/hts-cache") && writeText(notes) && writeText(whtt) && writeText(recentWhtt),
+           "tree files", base.path());
 
     QTextBrowser desktop;
     QDesktopServices::setUrlHandler("file", &desktop, "setSource");
@@ -192,6 +194,27 @@ static void treeDoubleClick(HTTraQt *app)
     expect(app->currentTab == 2 && app->currentProject == "site", "a .WHTT opens its project",
            QString::number(app->currentTab) + " " + app->currentProject);
     expect(opens(desktop, notes), "a .whtt is not sent to the desktop", desktop.source().toString());
+    const QStringList recent = userSettings().value("RecentProjects").toStringList();
+    expect(recent.value(0) == recentWhtt, "a project opened from the tree goes first in the recent projects", recent.join(" "));
+
+    // WinHTTrack says "Cannot open" when no program opens the file.
+    noModal.stop();
+    QStringList shown;
+    QTimer answer;
+    QObject::connect(&answer, &QTimer::timeout, [&shown] {
+        if (QMessageBox *box = qobject_cast<QMessageBox *>(QApplication::activeModalWidget())) {
+            shown << box->text();
+            box->accept();
+        }
+    });
+    answer.start(50);
+    app->urlOpener = [](const QUrl &) {
+        return false;
+    };
+    emit app->dirView->doubleClicked(app->dModel.index(notes));
+    app->urlOpener = QDesktopServices::openUrl;
+    expect(shown == QStringList(app->translate(_NOBROWSER).arg(QUrl::fromLocalFile(notes).toDisplayString())),
+           "a file that does not open says so", shown.join(" "));
 
     QDesktopServices::unsetUrlHandler("file");
 }

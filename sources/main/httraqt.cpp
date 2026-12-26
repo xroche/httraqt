@@ -411,6 +411,9 @@ BrowserLoginWindow *HTTraQt::newLoginWindow(const QUrl &start)
     connect(win, &BrowserLoginWindow::cleared, this, [this](const QString & dir) {
         dropProjectLogins(dir);
     });
+    connect(win, &BrowserLoginWindow::helpFailed, win, [this, win]() {
+        MessageBox::exec(win, translate(_ERR), translate(_NOHELP), QMessageBox::Warning);
+    });
     return win;
 }
 #endif
@@ -1338,6 +1341,7 @@ bool HTTraQt::openProjectPath(const QString &path)
     }
 
     (static_cast<NewProjTab*>(widgets[1]))->showProject(*project);
+    addToRecent(project->whtt());
     activatePage(1);
     activatePage(2);
     return true;
@@ -1444,8 +1448,14 @@ void HTTraQt::rememberProject()
         return;
     }
 
+    addToRecent(project.whtt());
+}
+
+
+void HTTraQt::addToRecent(const QString &whtt)
+{
     QSettings s = userSettings();
-    s.setValue("RecentProjects", addRecentProject(s.value("RecentProjects").toStringList(), QDir::cleanPath(project.whtt()), 4));
+    s.setValue("RecentProjects", addRecentProject(s.value("RecentProjects").toStringList(), QDir::cleanPath(whtt), 4));
     rebuildRecentMenu();
 }
 
@@ -1503,7 +1513,7 @@ void HTTraQt::openTreeItem(const QModelIndex &index)
     if (info.suffix().compare("whtt", Qt::CaseInsensitive) == 0) {
         openProjectPath(info.filePath());
     } else {
-        QDesktopServices::openUrl(QUrl::fromLocalFile(info.filePath()));
+        openInBrowser(QUrl::fromLocalFile(info.filePath()));
     }
 }
 
@@ -1737,6 +1747,7 @@ void HTTraQt::writeGUISettings(void)
 {
     QSettings s = userSettings();
     s.setValue("geometry", saveGeometry());
+    s.setValue("treeSplitter", splitter_2->saveState());
     s.setValue("WorkDir", currentWorkDir);
     s.setValue("LANGUAGE", currentLang);
     s.setValue("LASTPROJ", currentProject);
@@ -1800,6 +1811,8 @@ void HTTraQt::readGUISettings()
         setWindowState(windowState() | Qt::WindowMaximized);
     }
 
+    // A width too large for the screen is cut down by QSplitter.
+    splitter_2->restoreState(s.value("treeSplitter").toByteArray());
     currentLang = s.value("LANGUAGE").toString();
     currentProject = s.value("LASTPROJ").toString();
     endNoticeAct->setChecked(s.value("EndNotice", false).toBool()); // off by default, because WinHTTrack binds no sound

@@ -152,8 +152,10 @@ BrowserLoginWindow::BrowserLoginWindow(const QUrl &start, const QString &title, 
     buttons->addWidget(doneButton, 1);
     layout->addLayout(buttons);
 
-    connect(helpButton, &QPushButton::clicked, this, [helpPage]() {
-        QDesktopServices::openUrl(helpPage);
+    connect(helpButton, &QPushButton::clicked, this, [this, helpPage]() {
+        if (!urlOpener(helpPage)) {
+            emit helpFailed();
+        }
     });
 
     connect(address, &QLineEdit::returnPressed, this, &BrowserLoginWindow::openAddress);

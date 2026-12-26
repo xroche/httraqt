@@ -241,6 +241,18 @@ int main(int argc, char **argv)
     };
 
     BrowserLoginWindow *loginWindow = app->newLoginWindow(QUrl("about:blank"));
+    loginWindow->urlOpener = [](const QUrl &) {
+        return false;
+    };
+    boxes.clear();
+
+    for (QPushButton *b : loginWindow->findChildren<QPushButton *>()) {
+        if (b->text() == app->translate(_HELP)) {
+            b->click();
+        }
+    }
+
+    expect(boxes == QStringList(app->translate(_NOHELP)), "Help that opens no browser says so");
     QPointer<QWebEngineProfile> profile = findLoginProfile(app, project);
     expect(profile != nullptr, "the login window uses the open project's profile");
     expect(profileCookie("tok"), "the profile holds a cookie");
