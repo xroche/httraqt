@@ -376,7 +376,7 @@ void tick(const QString &base, const QString &project)
             QMessageBox *box = qobject_cast<QMessageBox *>(q);
 
             // A warning has one button and no No, so it cannot stop the start.
-            if (!warning.isEmpty() && warned == 0 && box != nullptr && box->text() == warning && box->buttons().size() == 1
+            if (!warning.isEmpty() && warned == 0 && box != nullptr && box->text() == warning && box->icon() == QMessageBox::Warning && box->buttons().size() == 1
                     && box->button(QMessageBox::No) == nullptr) {
                 warned = 1;
                 box->buttons().first()->click();
