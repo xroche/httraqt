@@ -489,7 +489,10 @@ void HTTraQt::rewriteRelogin(const ReloginRequest &request, const LoginBundle &l
     const LoginBundleResult check = loginBundleCheck(login);
 
     if (check.cookies == 0) {
-        if (check.ok) {
+        if (check.ok && check.dropped > 0) {
+            hts_log_print(global_opt, LOG_NOTICE, "New login for bundle %s: the engine read none of its %d cookies. "
+                          "The old login stays.", bundle.constData(), check.dropped);
+        } else if (check.ok) {
             hts_log_print(global_opt, LOG_NOTICE, "New login for bundle %s has no cookie. The old login stays.",
                           bundle.constData());
         } else {

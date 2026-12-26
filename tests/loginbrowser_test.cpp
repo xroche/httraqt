@@ -14,6 +14,7 @@
 #include <QTcpServer>
 #include <QTcpSocket>
 #include <QTemporaryDir>
+#include <QWebEngineCookieStore>
 #include <QWebEngineProfile>
 #include <QWebEngineView>
 #include <cstdio>
@@ -434,6 +435,27 @@ int main(int argc, char *argv[])
     });
     expect(hits.value("/check") > checksBeforeNew && !signedIn("/check") && !hasCookieNamed(renewed->cookies(), "sid"),
            "a project made again at a forgotten path is signed out");
+
+    // Clear deletes the project's profile once no window uses it, with the cookies of the window that made it.
+    QTemporaryDir projectC;
+    BrowserLoginWindow *oldWindow = openLogin(at("/check"), projectC.path(), owner);
+    BrowserLoginWindow *gone = openLogin(at("/check"), projectC.path(), owner);
+    button(gone, "Clear login")->click();
+    QPointer<QWebEngineProfile> goneProfile = findLoginProfile(owner, projectC.path());
+
+    if (goneProfile) {
+        goneProfile->cookieStore()->setCookie(QNetworkCookie("gone", "1"), at("/"));
+    }
+
+    expect(waitFor([gone]() {
+        return hasCookieNamed(gone->cookies(), "gone");
+    }), "the cleared window holds a cookie");
+    delete gone;
+    expect(!goneProfile.isNull(), "the project's profile outlives the window that made it");
+    button(oldWindow, "Clear login")->click();
+    expect(goneProfile.isNull(), "Clear deletes the project's profile that no window uses");
+    expect(!hasCookieNamed(loginProfileCookies(owner, projectC.path()), "gone"), "the project keeps no cookie of a closed window");
+    delete oldWindow;
 
     // As in WinHTTrack, nothing may change the profile while Done collects the cookies.
     button(renewed, "Done")->click();

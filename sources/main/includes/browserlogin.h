@@ -81,7 +81,7 @@ class BrowserLoginWindow : public QDialog
         void dropBrowser();
         /// Does a login window of P's owner still use P?
         static bool profileInUse(QWebEngineProfile *p);
-        /// Returns OWNER's login windows of the project in PROJECTDIR, whatever their profile.
+        /// Returns OWNER's login windows of the project in PROJECTDIR, whatever their profile. OWNER must not be null.
         static QList<BrowserLoginWindow *> projectWindows(QObject *owner, const QString &projectDir);
 
         friend void forgetLoginProfile(QObject *, const QString &);

@@ -346,10 +346,9 @@ int main(int argc, char **argv)
     boxes.clear();
     loginWindow->show();
     expect(clickClear(loginWindow), "the login window has Clear login");
-    // A queued close or drop must show in the reads below.
-    waitFor([]() {
-        return false;
-    }, 500);
+    // Runs the queued calls and deletes, so a close or drop they make shows in the reads below.
+    QCoreApplication::sendPostedEvents();
+    QCoreApplication::sendPostedEvents(nullptr, QEvent::DeferredDelete);
     expect(loginWindow->isVisible(), "Clear login keeps its window open");
     expect(!windowCookie(loginWindow, "tok"), "Clear login empties the window's browser profile");
     expect(!profile.isNull() && findLoginProfile(app, project) != profile, "Clear login gives its window a new profile");
@@ -421,6 +420,45 @@ int main(int argc, char **argv)
     if (holder) {
         holder->close();
     }
+
+    // After Clear login, a Done with no cookie keeps the login the project saved before.
+    urlBox->setPlainText("http://127.0.0.1:1/#httrack-bundle=127.0.0.1");
+    app->SetProfile("CurrentUrl", urlBox->toPlainText());
+    app->writeLoginBundles();
+    const QString ipBundle = project + "/127.0.0.1.hts";
+    expect(fileText(ipBundle).contains("\tfresh\t"), "the login of the cleared window is saved");
+    urlBox->moveCursor(QTextCursor::Start);
+    tab->findChild<QPushButton *>("loginButton")->click();
+    QPointer<BrowserLoginWindow> emptyLogin;
+
+    for (BrowserLoginWindow *w : app->findChildren<BrowserLoginWindow *>()) {
+        if (w->isVisible()) {
+            emptyLogin = w;
+        }
+    }
+
+    expect(emptyLogin && clickClear(emptyLogin) && emptyLogin->cookies().isEmpty(), "Clear login empties the new window");
+    boxes.clear();
+
+    if (emptyLogin) {
+        for (QPushButton *b : emptyLogin->findChildren<QPushButton *>()) {
+            if (b->text() == app->translate(_LOGIN_DONE)) {
+                b->click();
+            }
+        }
+
+        waitFor([&emptyLogin]() {
+            return emptyLogin.isNull() && !boxes.isEmpty();
+        });
+    }
+
+    expect(boxes == QStringList(app->translate(_LOGIN_NO_COOKIES)), "Done with no cookie says nothing was saved");
+    expect(urlBox->toPlainText() == "http://127.0.0.1:1/#httrack-bundle=127.0.0.1",
+           "Done with no cookie keeps the address suffix");
+    app->writeLoginBundles();
+    expect(fileText(ipBundle).contains("\tfresh\t"), "the bundle keeps its login after Clear and a Done with no cookie");
+    QFile::remove(ipBundle);
+    boxes.clear();
 
     // The project's own Clear, which Delete project runs, still forgets everything of the project.
     expect(makeBundle() && makeJar() && writeFile(listFile, listSuffixed) && suffixAll(suffixed),
