@@ -119,6 +119,8 @@ while IFS= read -r -d '' f; do
     fi
 done < <(find "$app/Contents" -depth \( -type d \( -name '*.framework' -o -name '*.app' \) -o -type f \) -print0)
 [ "${#machos[@]}" -ge 3 ] || fail "only ${#machos[@]} Mach-O files in the bundle, the signing below would prove nothing"
+wk="$app/Contents/PlugIns/libhtsbrowserlogin-wk.dylib"
+[ -f "$wk" ] || fail "no browser-login backend at $wk"
 
 helper=""
 for b in "${bundles[@]}"; do

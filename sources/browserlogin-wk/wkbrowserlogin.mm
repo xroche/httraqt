@@ -1,0 +1,2007 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Copyright (C) 2026 Xavier Roche
+
+// The WKWebView backend of htsbrowserlogin.h, loaded from Contents/PlugIns. Only close() and available() work
+// off the main thread.
+
+#import <AppKit/AppKit.h>
+#import <CommonCrypto/CommonDigest.h>
+#import <Security/Security.h>
+#import <WebKit/WebKit.h>
+
+#include "htsbrowserlogin.h"
+
+#ifdef HTS_BROWSER_LOGIN_TEST
+#include "htsbrowserlogin_test.h"
+#include "wktestpin.h"
+#else
+// The trace calls compile to nothing without the test table.
+#define HTS_BL_EV_OPEN 0
+#define HTS_BL_EV_NAV_START 1
+#define HTS_BL_EV_NAV_DONE 2
+#define HTS_BL_EV_COOKIE 3
+#define HTS_BL_EV_CLEAR 4
+#define HTS_BL_EV_CLOSE 5
+#define HTS_BL_EV_PROFILE_CREATED 6
+#define HTS_BL_EV_PROFILE_DESTROYED 7
+#define HTS_BL_EV_RENDERER_CRASH 8
+#endif
+
+#include <algorithm>
+#include <atomic>
+#include <cmath>
+#include <cstring>
+#include <map>
+#include <mutex>
+#include <set>
+#include <string>
+#include <vector>
+
+#define HTS_BL_EXPORT extern "C" __attribute__((visibility("default")))
+
+@class HtsBlDelegate;
+
+namespace
+{
+
+const int defaultWidth = 900;
+const int defaultHeight = 700;
+const int32_t noHttpStatus = -1;
+const hts_browser_login_id noSession = 0;
+/// forget() waits this much past the harvest bound, so the bound ends a stuck harvest first.
+const double forgetSlackMs = 1000;
+/// A failed store removal is tried again this often while forget() may still wait.
+const double removeRetryMs = 100;
+const double pumpSliceSec = 0.02;
+/// The file in a KEEP or FRESH folder that names its WebKit store.
+NSString *const mapFileName = @"wkwebview-store.txt";
+NSString *const closeHandlerName = @"htsBlClose";
+
+enum class State { Open, Ending };
+
+/// A KEEP or FRESH folder's store: the one in use, older ones to delete, and a forget() still owed.
+struct StoreMap {
+    NSUUID *current = nil;
+    NSMutableArray<NSUUID *> *old = [NSMutableArray array];
+    bool forget = false;
+};
+
+struct Profile {
+    std::string key;
+    std::string name;
+    int32_t mode = HTS_BL_PROFILE_MEMORY;
+    NSString *folder = nil; // KEEP and FRESH only
+    NSUUID *uuid = nil;     // KEEP and FRESH only
+    WKWebsiteDataStore *store = nil;
+    bool clearing = false;
+};
+
+struct CookieCopy {
+    std::string name, value, domain, path;
+    hts_browser_login_cookie c;
+};
+
+struct Session {
+    hts_browser_login_id id = 0;
+    Profile *profile = nullptr;
+    __weak NSWindow *parentWindow = nil;
+    void *parentKey = nullptr; // the window blocked for this session
+    NSArray<NSString *> *texts = nil;
+    NSURL *start = nil;
+    void *ctx = nullptr;
+    hts_browser_login_event_fn onOpen = nullptr;
+    hts_browser_login_event_fn onHelp = nullptr;
+    hts_browser_login_clear_fn onClear = nullptr;
+    hts_browser_login_page_fn onPage = nullptr;
+    hts_browser_login_info_fn onInfo = nullptr;
+    hts_browser_login_cookie_fn onCookie = nullptr;
+    hts_browser_login_finished_fn onFinished = nullptr;
+    State state = State::Open;
+    int32_t result = HTS_BL_RESULT_NONE;
+    bool openDelivered = false;
+    bool finishing = false;
+    bool collecting = false; // a getAllCookies of the harvest is out
+    bool blocking = false;   // counted in the parent's block
+    HtsBlDelegate *delegate = nil;
+    NSWindow *window = nil;
+    NSView *webBox = nil;
+    WKWebView *view = nil;
+    NSTextField *address = nil;
+    NSTextField *status = nil;
+    WKNavigation *errorNav = nil; // our own TLS error page
+    NSURL *provisional = nil;
+    int32_t navStatus = noHttpStatus;
+    std::vector<std::string> sites;
+    NSString *finalUrl = @"";
+    NSString *windowSize = @"";
+    NSString *userAgent = nil;
+    CFAbsoluteTime harvestStart = 0;
+    std::vector<CookieCopy> cookies;
+    // configure() values as of open()
+    NSString *automation = nil;
+    NSString *donePrefix = nil;
+    NSString *customAgent = nil;
+    int32_t *runResult = nullptr;
+};
+
+struct Backend {
+    hts_browser_login_id nextId = 1;
+    std::map<hts_browser_login_id, Session *> sessions;
+    std::map<std::string, Profile *> profiles;
+    // While forget() drops these, open() and cookies() answer BUSY.
+    std::set<std::string> forgetting;
+    // Inside a callback, pumping calls and configure() answer BUSY.
+    int callbackDepth = 0;
+    // open() answers BUSY while a trace callback runs under open(), cookies() or forget().
+    int traceInsideApi = 0;
+    int apiDepth = 0;
+    // Only one pumping call (run, cookies, forget, screenshot) may run at a time.
+    bool pumping = false;
+    std::atomic<int> forceAbsent{0};
+    double harvestBoundMs = HTS_BL_HARVEST_MAX_MS;
+    // Sessions with a close(HARVEST) still in the queue: open(FRESH) on their profile answers BUSY.
+    std::mutex closeLock;
+    std::set<hts_browser_login_id> queuedHarvests;
+    // Parent windows with an open session, and how many.
+    std::map<void *, int> blocked;
+    id monitor = nil;
+#ifdef HTS_BROWSER_LOGIN_TEST
+    hts_browser_login_trace_fn trace = nullptr;
+    void *traceCtx = nullptr;
+#endif
+    int32_t width = 0;
+    int32_t height = 0;
+    NSString *userAgent = nil;
+    NSString *automation = nil;
+    NSString *donePrefix = nil;
+};
+
+/// Never freed, so no static destructor runs after AppKit is gone.
+Backend &bk()
+{
+    static Backend *b = new Backend;
+    return *b;
+}
+
+bool onMain()
+{
+    return [NSThread isMainThread];
+}
+
+/// May a pumping call (run, cookies, forget, screenshot) start now?
+bool mayPump()
+{
+    return onMain() && bk().callbackDepth == 0 && !bk().pumping;
+}
+
+double nowMs()
+{
+    return CFAbsoluteTimeGetCurrent() * 1000.0;
+}
+
+void ensureApp()
+{
+    if (NSApp == nil) {
+        // A host with no AppKit of its own, such as the conformance suite.
+        [NSApplication sharedApplication];
+        [NSApp setActivationPolicy:NSApplicationActivationPolicyAccessory];
+        [NSApp finishLaunching];
+    }
+}
+
+/// Runs BLOCK from the main run loop, also inside a nested pump.
+void post(void (^block)(void))
+{
+    CFRunLoopRef main = CFRunLoopGetMain();
+    CFRunLoopPerformBlock(main, kCFRunLoopCommonModes, block);
+    CFRunLoopWakeUp(main);
+}
+
+void after(double ms, void (^block)(void))
+{
+    CFRunLoopTimerRef t = CFRunLoopTimerCreateWithHandler(kCFAllocatorDefault, CFAbsoluteTimeGetCurrent() + ms / 1000.0,
+                          0, 0, 0, ^(CFRunLoopTimerRef timer) {
+                              (void) timer;
+                              block();
+                          });
+    CFRunLoopAddTimer(CFRunLoopGetMain(), t, kCFRunLoopCommonModes);
+    CFRelease(t);
+}
+
+/// Pumps the main loop until DONE holds, for at most MS. Did DONE hold?
+bool pumpUntil(double ms, bool (^done)(void))
+{
+    ensureApp();
+    const double end = nowMs() + ms;
+
+    while (!done()) {
+        if (nowMs() > end) {
+            return false;
+        }
+
+        @autoreleasepool {
+            NSEvent *e = [NSApp nextEventMatchingMask:NSEventMaskAny
+                                            untilDate:[NSDate dateWithTimeIntervalSinceNow:pumpSliceSec]
+                                               inMode:NSDefaultRunLoopMode
+                                              dequeue:YES];
+
+            if (e != nil) {
+                [NSApp sendEvent:e];
+            }
+        }
+    }
+
+    return true;
+}
+
+template <typename F> void inCallback(F f)
+{
+    bk().callbackDepth++;
+    f();
+    bk().callbackDepth--;
+}
+
+NSString *str(const char *s)
+{
+    return s == nullptr ? nil : [NSString stringWithUTF8String:s];
+}
+
+const char *utf8(NSString *s)
+{
+    return s == nil ? "" : s.UTF8String;
+}
+
+void trace(hts_browser_login_id id, int32_t event, NSString *url = nil, int32_t status = 0, NSString *detail = nil)
+{
+#ifdef HTS_BROWSER_LOGIN_TEST
+    Backend &b = bk();
+
+    if (b.trace == nullptr) {
+        return;
+    }
+
+    const bool insideApi = b.apiDepth > 0;
+    b.traceInsideApi += insideApi ? 1 : 0;
+    inCallback([&]() {
+        b.trace(b.traceCtx, id, event, url == nil ? nullptr : url.UTF8String, status,
+                detail == nil ? nullptr : detail.UTF8String);
+    });
+    b.traceInsideApi -= insideApi ? 1 : 0;
+#else
+    (void) id;
+    (void) event;
+    (void) url;
+    (void) status;
+    (void) detail;
+#endif
+}
+
+Session *findSession(hts_browser_login_id id)
+{
+    auto it = bk().sessions.find(id);
+    return it == bk().sessions.end() ? nullptr : it->second;
+}
+
+std::vector<Session *> sessionsOn(const Profile *p)
+{
+    std::vector<Session *> list;
+
+    for (auto &e : bk().sessions) {
+        if (e.second->profile == p) {
+            list.push_back(e.second);
+        }
+    }
+
+    return list;
+}
+
+std::vector<CookieCopy> copyCookies(NSArray<NSHTTPCookie *> *list)
+{
+    std::vector<CookieCopy> out(list.count);
+
+    for (NSUInteger i = 0; i < list.count; i++) {
+        NSHTTPCookie *q = list[i];
+        CookieCopy &k = out[i];
+        k.name = utf8(q.name);
+        k.value = utf8(q.value);
+        k.domain = utf8(q.domain);
+        k.path = utf8(q.path);
+        std::memset(&k.c, 0, sizeof(k.c));
+        k.c.size = sizeof(k.c);
+        k.c.secure = q.isSecure ? 1 : 0;
+        k.c.expires = q.isSessionOnly || q.expiresDate == nil ? -1
+                      : static_cast<int64_t>(std::floor(q.expiresDate.timeIntervalSince1970));
+        k.c.http_only = q.isHTTPOnly ? 1 : 0;
+        k.c.host_only = [q.domain hasPrefix:@"."] ? 0 : 1;
+        NSString *ss = q.sameSitePolicy;
+
+        // WebKit gives nil both for SameSite=None and for no attribute, and sends both cross-site.
+        if ([ss isEqualToString:NSHTTPCookieSameSiteStrict]) {
+            k.c.same_site = HTS_BL_SAMESITE_STRICT;
+        } else if ([ss isEqualToString:NSHTTPCookieSameSiteLax]) {
+            k.c.same_site = HTS_BL_SAMESITE_LAX;
+        } else {
+            k.c.same_site = HTS_BL_SAMESITE_NONE;
+        }
+    }
+
+    // The strings move with the vector, so point at them once it is final.
+    for (CookieCopy &k : out) {
+        k.c.name = k.name.c_str();
+        k.c.value = k.value.c_str();
+        k.c.domain = k.domain.c_str();
+        k.c.path = k.path.c_str();
+    }
+
+    return out;
+}
+
+/// Returns "scheme://host[:port]" for an http or https URL, else "".
+std::string siteOf(NSURL *u)
+{
+    NSString *scheme = u.scheme.lowercaseString;
+
+    if (u == nil || u.host.length == 0 || (![scheme isEqualToString:@"http"] && ![scheme isEqualToString:@"https"])) {
+        return std::string();
+    }
+
+    NSURLComponents *c = [NSURLComponents new];
+    c.scheme = scheme;
+    c.host = u.host;
+    c.port = u.port;
+    return utf8(c.string);
+}
+
+void addSite(Session *s, NSURL *u)
+{
+    const std::string site = siteOf(u);
+
+    if (!site.empty() && std::find(s->sites.begin(), s->sites.end(), site) == s->sites.end()) {
+        s->sites.push_back(site);
+    }
+}
+
+/// An address without a scheme gets http://, as in the Qt backend. A port number does not read as a scheme.
+NSURL *typedUrl(NSString *typed)
+{
+    NSString *t = [typed stringByTrimmingCharactersInSet:NSCharacterSet.whitespaceAndNewlineCharacterSet];
+
+    if (t.length == 0) {
+        return nil;
+    }
+
+    return [NSURL URLWithString:[t containsString:@":/"] ? t : [@"http://" stringByAppendingString:t]];
+}
+
+// --- KEEP and FRESH stores ---
+
+NSString *mapPath(NSString *folder)
+{
+    return [folder stringByAppendingPathComponent:mapFileName];
+}
+
+StoreMap readMap(NSString *folder)
+{
+    StoreMap m;
+    NSString *text = [NSString stringWithContentsOfFile:mapPath(folder) encoding:NSUTF8StringEncoding error:nil];
+
+    for (NSString *line in [text componentsSeparatedByString:@"\n"]) {
+        NSArray<NSString *> *w = [line componentsSeparatedByString:@" "];
+
+        if ([w[0] isEqualToString:@"forget"]) {
+            m.forget = true;
+        } else if (w.count == 2) {
+            NSUUID *u = [[NSUUID alloc] initWithUUIDString:w[1]];
+
+            if (u != nil && [w[0] isEqualToString:@"store"]) {
+                m.current = u;
+            } else if (u != nil && [w[0] isEqualToString:@"old"]) {
+                [m.old addObject:u];
+            }
+        }
+    }
+
+    return m;
+}
+
+bool writeMap(NSString *folder, const StoreMap &m)
+{
+    NSMutableString *text = [NSMutableString string];
+
+    if (m.current != nil) {
+        [text appendFormat:@"store %@\n", m.current.UUIDString];
+    }
+
+    for (NSUUID *u in m.old) {
+        [text appendFormat:@"old %@\n", u.UUIDString];
+    }
+
+    if (m.forget) {
+        [text appendString:@"forget\n"];
+    }
+
+    [[NSFileManager defaultManager] createDirectoryAtPath:folder withIntermediateDirectories:YES attributes:nil error:nil];
+    return [text writeToFile:mapPath(folder) atomically:YES encoding:NSUTF8StringEncoding error:nil];
+}
+
+/// The folder WebKit keeps the store U in. WebKit picks it, under the home folder.
+NSString *storeFolder(NSUUID *u)
+{
+    NSString *webkit = [NSHomeDirectory() stringByAppendingPathComponent:@"Library/WebKit"];
+    NSMutableArray<NSString *> *owners = [NSMutableArray array];
+    NSString *bundle = NSBundle.mainBundle.bundleIdentifier;
+
+    if (bundle.length > 0) {
+        [owners addObject:bundle];
+    }
+
+    [owners addObject:NSProcessInfo.processInfo.processName];
+
+    for (NSString *owner in owners) {
+        NSString *base = [[webkit stringByAppendingPathComponent:owner] stringByAppendingPathComponent:@"WebsiteDataStore"];
+
+        for (NSString *e in [[NSFileManager defaultManager] contentsOfDirectoryAtPath:base error:nil]) {
+            if ([e caseInsensitiveCompare:u.UUIDString] == NSOrderedSame) {
+                return [base stringByAppendingPathComponent:e];
+            }
+        }
+    }
+
+    return [[[webkit stringByAppendingPathComponent:owners[0]] stringByAppendingPathComponent:@"WebsiteDataStore"]
+            stringByAppendingPathComponent:u.UUIDString];
+}
+
+bool exists(NSString *path)
+{
+    return [[NSFileManager defaultManager] fileExistsAtPath:path];
+}
+
+/// Asks WebKit to delete the store U. DONE gets whether it is gone.
+void removeStore(NSUUID *u, void (^done)(bool gone))
+{
+    [WKWebsiteDataStore removeDataStoreForIdentifier:u
+                                   completionHandler:^(NSError *e) {
+                                       NSString *f = storeFolder(u);
+
+                                       if (e == nil && exists(f)) {
+                                           [[NSFileManager defaultManager] removeItemAtPath:f error:nil];
+                                       }
+
+                                       done(!exists(f));
+                                   }];
+}
+
+/// Deletes the stores FOLDER no longer uses, in the background. One still in use goes at a later sweep.
+void sweepOld(NSString *folder)
+{
+    StoreMap m = readMap(folder);
+
+    for (NSUUID *u in [m.old copy]) {
+        removeStore(u, ^(bool gone) {
+            if (gone) {
+                StoreMap now = readMap(folder);
+                [now.old removeObject:u];
+                writeMap(folder, now);
+            }
+        });
+    }
+}
+
+// --- profiles ---
+
+bool validMode(int32_t mode)
+{
+    return mode == HTS_BL_PROFILE_KEEP || mode == HTS_BL_PROFILE_FRESH || mode == HTS_BL_PROFILE_MEMORY;
+}
+
+/// The folder a KEEP or FRESH profile named NAME uses.
+NSString *folderOf(const char *name)
+{
+    if (name != nullptr && *name != '\0') {
+        NSString *p = str(name).stringByExpandingTildeInPath;
+
+        if (!p.absolutePath) {
+            p = [[NSFileManager defaultManager].currentDirectoryPath stringByAppendingPathComponent:p];
+        }
+
+        return p.stringByStandardizingPath;
+    }
+
+    NSString *support = NSSearchPathForDirectoriesInDomains(NSApplicationSupportDirectory, NSUserDomainMask, YES).firstObject;
+    NSString *owner = NSBundle.mainBundle.bundleIdentifier ?: NSProcessInfo.processInfo.processName;
+    return [[support stringByAppendingPathComponent:owner] stringByAppendingPathComponent:@"browser-login"];
+}
+
+/// NULL and "" name the same default profile.
+std::string keyOf(const char *name, int32_t mode)
+{
+    if (mode == HTS_BL_PROFILE_MEMORY) {
+        return std::string("memory:") + (name == nullptr ? "" : name);
+    }
+
+    return std::string("disk:") + utf8(folderOf(name));
+}
+
+void makeStore(Profile *p, hts_browser_login_id traceId)
+{
+    p->store = p->mode == HTS_BL_PROFILE_MEMORY ? [WKWebsiteDataStore nonPersistentDataStore]
+               : [WKWebsiteDataStore dataStoreForIdentifier:p->uuid];
+    trace(traceId, HTS_BL_EV_PROFILE_CREATED, nil, 0, str(p->name.c_str()));
+}
+
+/// Makes the profile for KEY, with a new store when FRESH. Returns nullptr if its folder cannot hold the map.
+Profile *newProfile(const std::string &key, const char *name, int32_t mode, hts_browser_login_id traceId)
+{
+    Profile *p = new Profile;
+    p->key = key;
+    p->name = name == nullptr ? "" : name;
+    p->mode = mode == HTS_BL_PROFILE_MEMORY ? HTS_BL_PROFILE_MEMORY : HTS_BL_PROFILE_KEEP;
+
+    if (p->mode != HTS_BL_PROFILE_MEMORY) {
+        p->folder = folderOf(name);
+        StoreMap m = readMap(p->folder);
+
+        // A new identifier makes the old store unreachable at once, whatever its deletion does.
+        if (mode == HTS_BL_PROFILE_FRESH || m.current == nil) {
+            if (m.current != nil) {
+                [m.old addObject:m.current];
+            }
+
+            m.current = [NSUUID UUID];
+
+            if (!writeMap(p->folder, m)) {
+                delete p;
+                return nullptr;
+            }
+        }
+
+        p->uuid = m.current;
+        sweepOld(p->folder);
+    }
+
+    makeStore(p, traceId);
+    return p;
+}
+
+void dropProfile(Profile *p, hts_browser_login_id traceId)
+{
+    p->store = nil;
+    trace(traceId, HTS_BL_EV_PROFILE_DESTROYED, nil, 0, str(p->name.c_str()));
+    bk().profiles.erase(p->key);
+    delete p;
+}
+
+// --- the parent's block ---
+
+NSWindow *loginWindowFor(void *parent)
+{
+    for (auto &e : bk().sessions) {
+        Session *s = e.second;
+
+        if (s->parentKey == parent && s->state == State::Open && s->window != nil) {
+            return s->window;
+        }
+    }
+
+    return nil;
+}
+
+void blockParent(Session *s)
+{
+    NSWindow *pw = s->parentWindow;
+
+    if (pw == nil) {
+        return;
+    }
+
+    Backend &b = bk();
+    s->parentKey = (__bridge void *) pw;
+    b.blocked[s->parentKey]++;
+    s->blocking = true;
+
+    if (b.monitor == nil) {
+        const NSEventMask mask = NSEventMaskLeftMouseDown | NSEventMaskLeftMouseUp | NSEventMaskRightMouseDown
+                                 | NSEventMaskRightMouseUp | NSEventMaskOtherMouseDown | NSEventMaskOtherMouseUp
+                                 | NSEventMaskLeftMouseDragged | NSEventMaskRightMouseDragged
+                                 | NSEventMaskOtherMouseDragged | NSEventMaskScrollWheel | NSEventMaskKeyDown
+                                 | NSEventMaskKeyUp;
+        b.monitor = [NSEvent addLocalMonitorForEventsMatchingMask:mask
+                                                          handler:^NSEvent * (NSEvent * e) {
+                                                              void *w = (__bridge void *) e.window;
+
+                                                              if (w == nullptr || bk().blocked.count(w) == 0) {
+                                                                  return e;
+                                                              }
+
+                                                              [loginWindowFor(w) makeKeyAndOrderFront:nil];
+                                                              return nil;
+                                                          }];
+    }
+}
+
+void unblockParent(Session *s)
+{
+    if (!s->blocking) {
+        return;
+    }
+
+    s->blocking = false;
+    Backend &b = bk();
+    auto it = b.blocked.find(s->parentKey);
+
+    if (it != b.blocked.end() && --it->second <= 0) {
+        b.blocked.erase(it);
+    }
+
+    if (b.blocked.empty() && b.monitor != nil) {
+        [NSEvent removeMonitor:b.monitor];
+        b.monitor = nil;
+    }
+}
+
+// --- sessions ---
+
+void deliverOpen(Session *s)
+{
+    if (s->openDelivered) {
+        return;
+    }
+
+    s->openDelivered = true;
+
+    if (s->onOpen != nullptr) {
+        inCallback([s]() {
+            s->onOpen(s->ctx, s->id);
+        });
+    }
+}
+
+void info(Session *s, const char *key, NSString *value)
+{
+    if (s->onInfo != nullptr) {
+        inCallback([s, key, value]() {
+            s->onInfo(s->ctx, key, utf8(value));
+        });
+    }
+}
+
+void destroyView(Session *s)
+{
+    WKWebView *v = s->view;
+
+    if (v == nil) {
+        return;
+    }
+
+    s->view = nil;
+    [v removeObserver:(id) s->delegate forKeyPath:@"URL"];
+    [v.configuration.userContentController removeScriptMessageHandlerForName:closeHandlerName];
+    v.navigationDelegate = nil;
+    v.UIDelegate = nil;
+    [v stopLoading];
+    [v removeFromSuperview];
+}
+
+/// Destroys the window and lifts the parent's block if this was its last session.
+void destroyWindow(Session *s)
+{
+    destroyView(s);
+
+    if (s->window != nil) {
+        NSWindow *w = s->window;
+        s->window = nil;
+        w.delegate = nil;
+        [w orderOut:nil];
+        [w close];
+    }
+
+    unblockParent(s);
+}
+
+void captureEnd(Session *s)
+{
+    if (s->view != nil && s->view.URL != nil) {
+        s->finalUrl = s->view.URL.absoluteString;
+    }
+
+    if (s->window != nil) {
+        const NSSize size = s->window.contentView.frame.size;
+        s->windowSize = [NSString stringWithFormat:@"%dx%d", static_cast<int>(std::lround(size.width)),
+                         static_cast<int>(std::lround(size.height))];
+    }
+}
+
+bool harvests(int32_t result)
+{
+    return result == HTS_BL_RESULT_DONE_BUTTON || result == HTS_BL_RESULT_DONE_WINDOW
+           || result == HTS_BL_RESULT_DONE_HOST;
+}
+
+/// Ends S with RESULT: runs its end sequence, then deletes it.
+void finish(Session *s, int32_t result)
+{
+    if (s->finishing) {
+        return;
+    }
+
+    Backend &b = bk();
+    const hts_browser_login_id id = s->id;
+    s->finishing = true;
+    s->state = State::Ending;
+    deliverOpen(s);
+    captureEnd(s);
+    destroyWindow(s);
+
+    if (!harvests(result)) {
+        s->cookies.clear();
+    }
+
+    trace(id, HTS_BL_EV_CLOSE, nil, result);
+
+    if (s->onPage != nullptr) {
+        for (const std::string &site : s->sites) {
+            int32_t more = 0;
+            inCallback([s, &site, &more]() {
+                more = s->onPage(s->ctx, site.c_str());
+            });
+
+            if (more == 0) {
+                break;
+            }
+        }
+    }
+
+    info(s, "user-agent", s->customAgent ?: s->userAgent);
+    info(s, "final-url", s->finalUrl);
+    info(s, "window-size", s->windowSize);
+
+    if (s->onCookie != nullptr) {
+        for (const CookieCopy &k : s->cookies) {
+            int32_t more = 0;
+            inCallback([s, &k, &more]() {
+                more = s->onCookie(s->ctx, &k.c);
+            });
+
+            if (more == 0) {
+                break;
+            }
+        }
+    }
+
+    // From here on, its id answers NO_SESSION.
+    b.sessions.erase(id);
+    inCallback([s, result]() {
+        s->onFinished(s->ctx, s->id, result);
+    });
+
+    if (s->runResult != nullptr) {
+        *s->runResult = result;
+    }
+
+    delete s;
+}
+
+/// Reads the cookies of S's profile, once no wipe runs, then ends S.
+void collect(hts_browser_login_id id)
+{
+    Session *s = findSession(id);
+
+    if (s == nullptr || s->finishing || s->collecting) {
+        return;
+    }
+
+    if (nowMs() - s->harvestStart >= bk().harvestBoundMs) {
+        finish(s, HTS_BL_RESULT_BROWSER_GONE);
+        return;
+    }
+
+    // A harvest that starts during a wipe of its profile waits for it.
+    if (s->profile->clearing) {
+        after(pumpSliceSec * 1000, ^{
+            collect(id);
+        });
+        return;
+    }
+
+    s->collecting = true;
+    [s->profile->store.httpCookieStore getAllCookies:^(NSArray<NSHTTPCookie *> *list) {
+        Session *t = findSession(id);
+
+        if (t == nullptr || t->finishing) {
+            return;
+        }
+
+        if (nowMs() - t->harvestStart >= bk().harvestBoundMs) {
+            finish(t, HTS_BL_RESULT_BROWSER_GONE);
+            return;
+        }
+
+        t->cookies = copyCookies(list);
+
+        for (const CookieCopy &k : t->cookies) {
+            trace(id, HTS_BL_EV_COOKIE, nil, 0, str(k.name.c_str()));
+        }
+
+        if ((t = findSession(id)) != nullptr) {
+            finish(t, t->result);
+        }
+    }];
+}
+
+/// Starts the harvest of S, which ends it with RESULT once the cookies are read.
+void harvest(Session *s, int32_t result)
+{
+    if (s->state != State::Open) {
+        return;
+    }
+
+    const hts_browser_login_id id = s->id;
+    s->state = State::Ending;
+    s->result = result;
+    s->harvestStart = nowMs();
+    captureEnd(s);
+    [s->window orderOut:nil];
+    after(bk().harvestBoundMs, ^{
+        if (Session *t = findSession(id)) {
+            finish(t, HTS_BL_RESULT_BROWSER_GONE);
+        }
+    });
+    collect(id);
+}
+
+void discard(Session *s)
+{
+    if (s->state == State::Open) {
+        finish(s, HTS_BL_RESULT_DISCARDED);
+    }
+}
+
+void buildView(Session *s, NSURL *url);
+
+/// Loads URL, or the address bar's, in every open session on P: the reload after a wipe.
+void reloadAll(Profile *p)
+{
+    for (Session *s : sessionsOn(p)) {
+        if (s->state == State::Open && s->view != nil) {
+            NSURL *u = s->errorNav == nil && s->view.URL != nil ? s->view.URL : typedUrl(s->address.stringValue);
+            s->errorNav = nil;
+
+            if (u != nil) {
+                [s->view loadRequest:[NSURLRequest requestWithURL:u]];
+            } else {
+                [s->view reload];
+            }
+        }
+    }
+}
+
+void clearClicked(hts_browser_login_id id)
+{
+    Session *s = findSession(id);
+
+    if (s == nullptr || s->state != State::Open || s->profile->clearing) {
+        return;
+    }
+
+    Profile *p = s->profile;
+
+    for (Session *o : sessionsOn(p)) {
+        if (o->state != State::Open) {
+            return; // no Clear during a harvest
+        }
+    }
+
+    const std::string key = p->key;
+    p->clearing = true;
+    deliverOpen(s);
+    trace(id, HTS_BL_EV_CLEAR);
+    WKWebsiteDataStore *store = p->store;
+    [store.httpCookieStore getAllCookies:^(NSArray<NSHTTPCookie *> *list) {
+        Session *t = findSession(id);
+
+        if (t != nullptr && t->onClear != nullptr) {
+            const std::vector<CookieCopy> cookies = copyCookies(list);
+            std::vector<const hts_browser_login_cookie *> ptrs;
+
+            for (const CookieCopy &k : cookies) {
+                ptrs.push_back(&k.c);
+            }
+
+            inCallback([t, &ptrs]() {
+                t->onClear(t->ctx, t->id, ptrs.data(), ptrs.size());
+            });
+        }
+
+        [store removeDataOfTypes:[WKWebsiteDataStore allWebsiteDataTypes]
+                   modifiedSince:[NSDate distantPast]
+               completionHandler:^{
+                   auto it = bk().profiles.find(key);
+
+                   if (it != bk().profiles.end() && it->second->store == store) {
+                       it->second->clearing = false;
+                       reloadAll(it->second);
+                   }
+               }];
+    }];
+}
+
+void helpClicked(hts_browser_login_id id)
+{
+    Session *s = findSession(id);
+
+    if (s != nullptr && s->state == State::Open && s->onHelp != nullptr) {
+        deliverOpen(s);
+
+        if ((s = findSession(id)) != nullptr) {
+            inCallback([s]() {
+                s->onHelp(s->ctx, s->id);
+            });
+        }
+    }
+}
+
+void goClicked(hts_browser_login_id id)
+{
+    Session *s = findSession(id);
+    NSURL *u = s == nullptr ? nil : typedUrl(s->address.stringValue);
+
+    if (u != nil && s->view != nil && s->state == State::Open) {
+        s->errorNav = nil;
+        [s->view loadRequest:[NSURLRequest requestWithURL:u]];
+    }
+}
+
+NSString *htmlEscape(NSString *t)
+{
+    t = [t stringByReplacingOccurrencesOfString:@"&" withString:@"&amp;"];
+    t = [t stringByReplacingOccurrencesOfString:@"<" withString:@"&lt;"];
+    return [t stringByReplacingOccurrencesOfString:@">" withString:@"&gt;"];
+}
+
+bool isTlsError(NSError *e)
+{
+    return [e.domain isEqualToString:NSURLErrorDomain] && e.code <= NSURLErrorSecureConnectionFailed
+           && e.code >= NSURLErrorClientCertificateRequired;
+}
+
+/// A failed main-frame load: WebKit keeps the old page, so a TLS error gets a page of ours.
+void navFailed(hts_browser_login_id id, WKNavigation *nav, NSError *e)
+{
+    Session *s = findSession(id);
+
+    if (s == nullptr || nav == s->errorNav) {
+        return;
+    }
+
+    if (([e.domain isEqualToString:NSURLErrorDomain] && e.code == NSURLErrorCancelled)
+            || ([e.domain isEqualToString:@"WebKitErrorDomain"] && e.code == 102)) {
+        return; // replaced by another load, or a download refused
+    }
+
+    NSURL *failed = e.userInfo[NSURLErrorFailingURLErrorKey] ?: s->provisional;
+    trace(id, HTS_BL_EV_NAV_DONE, failed.absoluteString, s->navStatus);
+
+    if ((s = findSession(id)) == nullptr || s->state != State::Open || s->view == nil) {
+        return;
+    }
+
+    if (!isTlsError(e)) {
+        s->status.stringValue = e.localizedDescription ?: @"";
+        return;
+    }
+
+    NSString *host = failed.host ?: @"";
+    NSString *reason = e.localizedDescription ?: @"";
+    NSString *line = [NSString stringWithFormat:@"%@ %@: %@", s->texts[HTS_BL_TEXT_TLS_ERROR], host, reason];
+    s->status.stringValue = line;
+    NSString *html = [NSString stringWithFormat:@"<!DOCTYPE html><meta charset=\"utf-8\"><title>%@</title>"
+                      "<body style=\"font-family:-apple-system,sans-serif;margin:2em\"><h2>%@</h2><p>%@</p></body>",
+                      htmlEscape(s->texts[HTS_BL_TEXT_TLS_ERROR]), htmlEscape(host), htmlEscape(reason)];
+    s->errorNav = [s->view loadHTMLString:html baseURL:nil];
+    deliverOpen(s);
+
+    if ((s = findSession(id)) != nullptr) {
+        info(s, "tls-error", [NSString stringWithFormat:@"%@ %@", host, reason]);
+    }
+}
+
+#ifdef HTS_BROWSER_LOGIN_TEST
+/// Does the server certificate of TRUST match the test certificate compiled in?
+bool testPinned(SecTrustRef trust)
+{
+    CFArrayRef chain = SecTrustCopyCertificateChain(trust);
+    bool match = false;
+
+    if (chain != nullptr && CFArrayGetCount(chain) > 0) {
+        SecCertificateRef leaf = (SecCertificateRef) CFArrayGetValueAtIndex(chain, 0);
+        NSData *der = CFBridgingRelease(SecCertificateCopyData(leaf));
+        unsigned char md[CC_SHA256_DIGEST_LENGTH];
+        CC_SHA256(der.bytes, static_cast<CC_LONG>(der.length), md);
+        NSMutableString *hex = [NSMutableString string];
+
+        for (unsigned char c : md) {
+            [hex appendFormat:@"%02X", c];
+        }
+
+        match = [hex isEqualToString:@HTS_BL_TEST_CERT_SHA256];
+    }
+
+    if (chain != nullptr) {
+        CFRelease(chain);
+    }
+
+    return match;
+}
+#endif
+
+} // namespace
+
+/// Every delegate of one session. It holds only the id, so a late call after the end finds nothing.
+@interface HtsBlDelegate : NSObject <WKNavigationDelegate, WKUIDelegate, WKScriptMessageHandler, NSWindowDelegate>
+@property(nonatomic) hts_browser_login_id sid;
+@end
+
+@implementation HtsBlDelegate
+
+- (void)go:(id)sender
+{
+    (void) sender;
+    goClicked(self.sid);
+}
+
+- (void)clear:(id)sender
+{
+    (void) sender;
+    clearClicked(self.sid);
+}
+
+- (void)help:(id)sender
+{
+    (void) sender;
+    helpClicked(self.sid);
+}
+
+- (void)done:(id)sender
+{
+    (void) sender;
+
+    if (Session *s = findSession(self.sid)) {
+        harvest(s, HTS_BL_RESULT_DONE_BUTTON);
+    }
+}
+
+- (BOOL)windowShouldClose:(NSWindow *)sender
+{
+    (void) sender;
+
+    if (Session *s = findSession(self.sid)) {
+        harvest(s, HTS_BL_RESULT_DONE_WINDOW);
+    }
+
+    return NO;
+}
+
+- (void)userContentController:(WKUserContentController *)ucc didReceiveScriptMessage:(WKScriptMessage *)message
+{
+    (void) ucc;
+    Session *s = findSession(self.sid);
+
+    // WebKit ignores window.close() from a page it did not open, so the user script reports it.
+    if (s != nullptr && message.frameInfo.isMainFrame) {
+        harvest(s, HTS_BL_RESULT_DONE_WINDOW);
+    }
+}
+
+- (void)observeValueForKeyPath:(NSString *)keyPath
+                      ofObject:(id)object
+                        change:(NSDictionary<NSKeyValueChangeKey, id> *)change
+                       context:(void *)context
+{
+    (void) keyPath;
+    (void) change;
+    (void) context;
+    Session *s = findSession(self.sid);
+
+    if (s != nullptr && s->view == object && s->errorNav == nil && s->view.URL != nil) {
+        s->address.stringValue = s->view.URL.absoluteString;
+    }
+}
+
+- (void)webView:(WKWebView *)webView
+    decidePolicyForNavigationAction:(WKNavigationAction *)action
+                    decisionHandler:(void (^)(WKNavigationActionPolicy))handler
+{
+    // target=_blank opens in the same window.
+    if (action.targetFrame == nil) {
+        [webView loadRequest:action.request];
+        handler(WKNavigationActionPolicyCancel);
+        return;
+    }
+
+    handler(WKNavigationActionPolicyAllow);
+}
+
+- (WKWebView *)webView:(WKWebView *)webView
+    createWebViewWithConfiguration:(WKWebViewConfiguration *)configuration
+               forNavigationAction:(WKNavigationAction *)action
+                    windowFeatures:(WKWindowFeatures *)features
+{
+    (void) configuration;
+    (void) features;
+    // Popups open in the same window.
+    [webView loadRequest:action.request];
+    return nil;
+}
+
+- (void)webView:(WKWebView *)webView didStartProvisionalNavigation:(WKNavigation *)navigation
+{
+    Session *s = findSession(self.sid);
+
+    if (s == nullptr || navigation == s->errorNav) {
+        return;
+    }
+
+    s->errorNav = nil;
+    s->provisional = webView.URL;
+    s->navStatus = noHttpStatus;
+    trace(self.sid, HTS_BL_EV_NAV_START, webView.URL.absoluteString);
+}
+
+- (void)webView:(WKWebView *)webView didReceiveServerRedirectForProvisionalNavigation:(WKNavigation *)navigation
+{
+    (void) navigation;
+    Session *s = findSession(self.sid);
+
+    // The site before the redirect answered with it.
+    if (s != nullptr) {
+        addSite(s, s->provisional);
+        s->provisional = webView.URL;
+    }
+}
+
+- (void)webView:(WKWebView *)webView
+    decidePolicyForNavigationResponse:(WKNavigationResponse *)response
+                      decisionHandler:(void (^)(WKNavigationResponsePolicy))handler
+{
+    (void) webView;
+    Session *s = findSession(self.sid);
+
+    if (s != nullptr && response.forMainFrame) {
+        if ([response.response isKindOfClass:[NSHTTPURLResponse class]]) {
+            s->navStatus = static_cast<int32_t>(((NSHTTPURLResponse *) response.response).statusCode);
+        }
+
+        // A site counts once it answered, even with an HTTP error.
+        addSite(s, response.response.URL);
+    }
+
+    handler(WKNavigationResponsePolicyAllow);
+}
+
+- (void)webView:(WKWebView *)webView didFinishNavigation:(WKNavigation *)navigation
+{
+    const hts_browser_login_id id = self.sid;
+    Session *s = findSession(id);
+
+    if (s == nullptr || navigation == s->errorNav) {
+        return;
+    }
+
+    NSURL *u = webView.URL;
+    trace(id, HTS_BL_EV_NAV_DONE, u.absoluteString, s->navStatus);
+
+    if ((s = findSession(id)) == nullptr || s->state != State::Open) {
+        return;
+    }
+
+    if (s->customAgent == nil && s->userAgent == nil) {
+        [webView evaluateJavaScript:@"navigator.userAgent"
+                  completionHandler:^(id r, NSError *e) {
+                      Session *t = findSession(id);
+
+                      if (t != nullptr && e == nil && [r isKindOfClass:[NSString class]]) {
+                          t->userAgent = r;
+                      }
+                  }];
+    }
+
+    if (s->donePrefix.length > 0 && [u.absoluteString hasPrefix:s->donePrefix]) {
+        harvest(s, HTS_BL_RESULT_DONE_BUTTON);
+        return;
+    }
+
+    if (s->automation.length > 0) {
+        [webView evaluateJavaScript:s->automation completionHandler:nil];
+    }
+}
+
+- (void)webView:(WKWebView *)webView didFailProvisionalNavigation:(WKNavigation *)navigation withError:(NSError *)error
+{
+    (void) webView;
+    navFailed(self.sid, navigation, error);
+}
+
+- (void)webView:(WKWebView *)webView didFailNavigation:(WKNavigation *)navigation withError:(NSError *)error
+{
+    (void) webView;
+    navFailed(self.sid, navigation, error);
+}
+
+- (void)webView:(WKWebView *)webView
+    didReceiveAuthenticationChallenge:(NSURLAuthenticationChallenge *)challenge
+                    completionHandler:(void (^)(NSURLSessionAuthChallengeDisposition, NSURLCredential *))handler
+{
+    (void) webView;
+#ifdef HTS_BROWSER_LOGIN_TEST
+    NSURLProtectionSpace *space = challenge.protectionSpace;
+
+    if ([space.authenticationMethod isEqualToString:NSURLAuthenticationMethodServerTrust] && testPinned(space.serverTrust)) {
+        handler(NSURLSessionAuthChallengeUseCredential, [NSURLCredential credentialForTrust:space.serverTrust]);
+        return;
+    }
+#else
+    (void) challenge;
+#endif
+    handler(NSURLSessionAuthChallengePerformDefaultHandling, nil);
+}
+
+- (void)webViewWebContentProcessDidTerminate:(WKWebView *)webView
+{
+    (void) webView;
+    const hts_browser_login_id id = self.sid;
+    Session *s = findSession(id);
+
+    // The cookies live in the network process, so Done still harvests.
+    if (s == nullptr || s->state != State::Open) {
+        return;
+    }
+
+    s->status.stringValue = s->texts[HTS_BL_TEXT_CRASH];
+    trace(id, HTS_BL_EV_RENDERER_CRASH);
+
+    if ((s = findSession(id)) != nullptr) {
+        deliverOpen(s);
+    }
+
+    if ((s = findSession(id)) != nullptr) {
+        info(s, "renderer-crash", @"");
+    }
+}
+
+@end
+
+namespace
+{
+
+void buildView(Session *s, NSURL *url)
+{
+    WKWebViewConfiguration *cfg = [WKWebViewConfiguration new];
+    cfg.websiteDataStore = s->profile->store;
+    cfg.preferences.javaScriptCanOpenWindowsAutomatically = YES;
+    [cfg.userContentController addScriptMessageHandler:s->delegate name:closeHandlerName];
+    NSString *hook = [NSString stringWithFormat:@"window.close = function () { window.webkit.messageHandlers.%@.postMessage(1); };",
+                      closeHandlerName];
+    [cfg.userContentController addUserScript:[[WKUserScript alloc] initWithSource:hook
+                                                                    injectionTime:WKUserScriptInjectionTimeAtDocumentStart
+                                                                 forMainFrameOnly:YES]];
+    WKWebView *v = [[WKWebView alloc] initWithFrame:s->webBox.bounds configuration:cfg];
+    v.navigationDelegate = s->delegate;
+    v.UIDelegate = s->delegate;
+
+    if (s->customAgent != nil) {
+        v.customUserAgent = s->customAgent;
+    }
+
+    v.translatesAutoresizingMaskIntoConstraints = NO;
+    [s->webBox addSubview:v];
+    [NSLayoutConstraint activateConstraints:@[
+        [v.leadingAnchor constraintEqualToAnchor:s->webBox.leadingAnchor],
+        [v.trailingAnchor constraintEqualToAnchor:s->webBox.trailingAnchor],
+        [v.topAnchor constraintEqualToAnchor:s->webBox.topAnchor],
+        [v.bottomAnchor constraintEqualToAnchor:s->webBox.bottomAnchor],
+    ]];
+    [v addObserver:s->delegate forKeyPath:@"URL" options:NSKeyValueObservingOptionNew context:nullptr];
+    s->view = v;
+    [v loadRequest:[NSURLRequest requestWithURL:url ?: [NSURL URLWithString:@"about:blank"]]];
+}
+
+NSButton *button(NSString *title, HtsBlDelegate *target, SEL action)
+{
+    NSButton *b = [NSButton buttonWithTitle:title target:target action:action];
+    // Enter belongs to the address and to the page, so no button may take it.
+    b.keyEquivalent = @"";
+    return b;
+}
+
+void buildWindow(Session *s, int w, int h)
+{
+    NSWindow *win = [[NSWindow alloc] initWithContentRect:NSMakeRect(0, 0, w, h)
+                                                styleMask:NSWindowStyleMaskTitled | NSWindowStyleMaskClosable
+                                                          | NSWindowStyleMaskMiniaturizable | NSWindowStyleMaskResizable
+                                                  backing:NSBackingStoreBuffered
+                                                    defer:NO];
+    win.releasedWhenClosed = NO;
+    win.title = s->texts[HTS_BL_TEXT_TITLE];
+    win.delegate = s->delegate;
+    s->window = win;
+
+    s->address = [NSTextField textFieldWithString:s->start.absoluteString ?: @""];
+    s->address.target = s->delegate;
+    s->address.action = @selector(go:);
+    [s->address setContentHuggingPriority:NSLayoutPriorityDefaultLow forOrientation:NSLayoutConstraintOrientationHorizontal];
+    NSStackView *bar = [NSStackView stackViewWithViews:@[
+        s->address, button(s->texts[HTS_BL_TEXT_GO], s->delegate, @selector(go:)),
+        button(s->texts[HTS_BL_TEXT_CLEAR], s->delegate, @selector(clear:))
+    ]];
+    NSTextField *message = [NSTextField wrappingLabelWithString:s->texts[HTS_BL_TEXT_MESSAGE]];
+    message.hidden = s->texts[HTS_BL_TEXT_MESSAGE].length == 0;
+    s->webBox = [NSView new];
+    [s->webBox setContentHuggingPriority:1 forOrientation:NSLayoutConstraintOrientationVertical];
+    [s->webBox setContentCompressionResistancePriority:1 forOrientation:NSLayoutConstraintOrientationVertical];
+    s->status = [NSTextField wrappingLabelWithString:@""];
+    NSButton *help = button(s->texts[HTS_BL_TEXT_HELP], s->delegate, @selector(help:));
+    help.hidden = s->onHelp == nullptr;
+    NSView *spacer = [NSView new];
+    [spacer setContentHuggingPriority:1 forOrientation:NSLayoutConstraintOrientationHorizontal];
+    NSStackView *buttons = [NSStackView stackViewWithViews:@[help, spacer,
+                                                             button(s->texts[HTS_BL_TEXT_DONE], s->delegate, @selector(done:))]];
+    NSStackView *column = [NSStackView stackViewWithViews:@[bar, message, s->webBox, s->status, buttons]];
+    column.orientation = NSUserInterfaceLayoutOrientationVertical;
+    column.alignment = NSLayoutAttributeLeading;
+    column.edgeInsets = NSEdgeInsetsMake(8, 8, 8, 8);
+    column.translatesAutoresizingMaskIntoConstraints = NO;
+    NSView *content = win.contentView;
+    [content addSubview:column];
+    NSMutableArray<NSLayoutConstraint *> *c = [NSMutableArray arrayWithArray:@[
+        [column.leadingAnchor constraintEqualToAnchor:content.leadingAnchor],
+        [column.trailingAnchor constraintEqualToAnchor:content.trailingAnchor],
+        [column.topAnchor constraintEqualToAnchor:content.topAnchor],
+        [column.bottomAnchor constraintEqualToAnchor:content.bottomAnchor],
+    ]];
+
+    for (NSView *v in @[bar, message, s->webBox, s->status, buttons]) {
+        [c addObject:[v.widthAnchor constraintEqualToAnchor:column.widthAnchor constant:-16]];
+    }
+
+    [NSLayoutConstraint activateConstraints:c];
+
+    NSWindow *pw = s->parentWindow;
+
+    if (pw != nil) {
+        const NSRect pf = pw.frame;
+        [win setFrameOrigin:NSMakePoint(NSMidX(pf) - win.frame.size.width / 2, NSMidY(pf) - win.frame.size.height / 2)];
+    } else {
+        [win center];
+    }
+
+    blockParent(s);
+
+    buildView(s, s->start);
+    [win makeKeyAndOrderFront:nil];
+}
+
+/// Gives every open session on P a view on P's current store: the FRESH swap.
+void rebuildViews(Profile *p)
+{
+    for (Session *s : sessionsOn(p)) {
+        if (s->state == State::Open && s->view != nil) {
+            NSURL *u = s->errorNav == nil && s->view.URL != nil ? s->view.URL : s->start;
+            destroyView(s);
+            s->errorNav = nil;
+            buildView(s, u);
+        }
+    }
+}
+
+const char *const englishTexts[] = {
+    "Log in", "Go", "Done", "Clear login", "Help", "Certificate error:", "The page crashed. Done still keeps the login.",
+    ""
+};
+
+/// Is a forget() of FOLDER still owed? Tries it again in the background.
+bool forgetOwed(NSString *folder)
+{
+    StoreMap m = readMap(folder);
+
+    if (!m.forget) {
+        return false;
+    }
+
+    NSUUID *u = m.current;
+
+    if (u == nil) {
+        [[NSFileManager defaultManager] removeItemAtPath:folder error:nil];
+        return exists(folder);
+    }
+
+    removeStore(u, ^(bool gone) {
+        if (gone) {
+            [[NSFileManager defaultManager] removeItemAtPath:folder error:nil];
+        }
+    });
+    return true;
+}
+
+bool osSupported()
+{
+    // dataStoreForIdentifier: came with macOS 14.
+    return [NSProcessInfo.processInfo isOperatingSystemAtLeastVersion:{14, 0, 0}];
+}
+
+int32_t HTS_BL_CALL blAvailable(char *version, size_t versionSize)
+{
+    if (version != nullptr && versionSize > 0) {
+        NSString *v = [[NSBundle bundleForClass:[WKWebView class]] objectForInfoDictionaryKey:@"CFBundleShortVersionString"];
+        const char *t = utf8(v);
+        const size_t n = std::min(std::strlen(t), versionSize - 1);
+        std::memcpy(version, t, n);
+        version[n] = '\0';
+    }
+
+    return bk().forceAbsent.load() != 0 || !osSupported() ? 0 : 1;
+}
+
+hts_browser_login_id HTS_BL_CALL blOpen(const hts_browser_login_request *request, int32_t *result)
+{
+    int32_t dummy = 0;
+    int32_t &res = result != nullptr ? *result : dummy;
+    Backend &b = bk();
+
+    if (!onMain() || b.traceInsideApi > 0) {
+        res = HTS_BL_RESULT_BUSY;
+        return 0;
+    }
+
+    if (request == nullptr || request->size < HTS_BL_REQUEST_SIZE_1 || request->on_finished == nullptr
+            || !validMode(request->profile_mode) || (request->text_count > 0 && request->texts == nullptr)
+            || request->width < 0 || request->height < 0) {
+        res = HTS_BL_RESULT_BAD_REQUEST;
+        return 0;
+    }
+
+    if (b.forceAbsent.load() != 0 || !osSupported()) {
+        res = HTS_BL_RESULT_NO_RUNTIME;
+        return 0;
+    }
+
+    ensureApp();
+    const bool fresh = request->profile_mode == HTS_BL_PROFILE_FRESH;
+    const bool disk = request->profile_mode != HTS_BL_PROFILE_MEMORY;
+    const std::string key = keyOf(request->profile, request->profile_mode);
+    auto found = b.profiles.find(key);
+    Profile *p = found == b.profiles.end() ? nullptr : found->second;
+
+    if (b.forgetting.count(key) != 0 || (p == nullptr && disk && forgetOwed(folderOf(request->profile)))) {
+        res = HTS_BL_RESULT_BUSY;
+        return 0;
+    }
+
+    // A FRESH swap would empty a pending harvest's cookies, and a queued close(HARVEST) counts as pending.
+    if (p != nullptr && fresh) {
+        std::lock_guard<std::mutex> lock(b.closeLock);
+
+        for (Session *o : sessionsOn(p)) {
+            if (o->state != State::Open || b.queuedHarvests.count(o->id) != 0) {
+                res = HTS_BL_RESULT_BUSY;
+                return 0;
+            }
+        }
+    }
+
+    const hts_browser_login_id id = b.nextId++;
+    b.apiDepth++;
+
+    if (p == nullptr) {
+        p = newProfile(key, request->profile, request->profile_mode, id);
+
+        if (p == nullptr) {
+            b.apiDepth--;
+            res = HTS_BL_RESULT_BAD_REQUEST;
+            return 0;
+        }
+
+        b.profiles[key] = p;
+    } else if (fresh) {
+        StoreMap m = readMap(p->folder);
+        [m.old addObject:p->uuid];
+        m.current = [NSUUID UUID];
+
+        if (!writeMap(p->folder, m)) {
+            b.apiDepth--;
+            res = HTS_BL_RESULT_BAD_REQUEST;
+            return 0;
+        }
+
+        p->uuid = m.current;
+        trace(id, HTS_BL_EV_PROFILE_DESTROYED, nil, 0, str(p->name.c_str()));
+        makeStore(p, id);
+        p->clearing = false;
+        rebuildViews(p);
+        NSString *folder = p->folder;
+        // The old views let go of their store once the run loop has turned.
+        after(1000, ^{
+            sweepOld(folder);
+        });
+    }
+
+    Session *s = new Session;
+    s->id = id;
+    s->profile = p;
+    s->delegate = [HtsBlDelegate new];
+    s->delegate.sid = id;
+
+    if (request->parent != nullptr) {
+        // HTTraQt passes winId(), the NSView of its top-level widget.
+        id parent = (__bridge id) request->parent;
+        s->parentWindow = [parent isKindOfClass:[NSWindow class]] ? parent
+                          : [parent isKindOfClass:[NSView class]] ? ((NSView *) parent).window : nil;
+    }
+
+    s->start = request->url == nullptr ? nil : typedUrl(str(request->url));
+    NSMutableArray<NSString *> *texts = [NSMutableArray array];
+
+    for (size_t i = 0; i < sizeof(englishTexts) / sizeof(englishTexts[0]); i++) {
+        const char *t = i < request->text_count ? request->texts[i] : nullptr;
+        [texts addObject:str(t != nullptr ? t : englishTexts[i]) ?: @""];
+    }
+
+    s->texts = texts;
+    s->ctx = request->ctx;
+    s->onOpen = request->on_open;
+    s->onHelp = request->on_help;
+    s->onClear = request->on_clear;
+    s->onPage = request->on_page;
+    s->onInfo = request->on_info;
+    s->onCookie = request->on_cookie;
+    s->onFinished = request->on_finished;
+    s->automation = b.automation;
+    s->donePrefix = b.donePrefix;
+    s->customAgent = b.userAgent;
+    b.sessions[id] = s;
+
+    const int w = b.width > 0 ? b.width : request->width > 0 ? request->width : defaultWidth;
+    const int h = b.height > 0 ? b.height : request->height > 0 ? request->height : defaultHeight;
+    buildWindow(s, w, h);
+    trace(id, HTS_BL_EV_OPEN, s->start.absoluteString);
+    b.apiDepth--;
+
+    // on_open comes at the first pump, never inside open().
+    post(^{
+        if (Session *t = findSession(id)) {
+            deliverOpen(t);
+        }
+    });
+
+    res = HTS_BL_RESULT_OK;
+    return id;
+}
+
+int32_t HTS_BL_CALL blRun(const hts_browser_login_request *request)
+{
+    Backend &b = bk();
+
+    if (!mayPump()) {
+        return HTS_BL_RESULT_BUSY;
+    }
+
+    int32_t result = HTS_BL_RESULT_NONE;
+    const hts_browser_login_id id = blOpen(request, &result);
+
+    if (id == 0) {
+        return result;
+    }
+
+    int32_t finished = HTS_BL_RESULT_NONE;
+    int32_t *slot = &finished;
+    findSession(id)->runResult = slot;
+    b.pumping = true;
+    deliverOpen(findSession(id));
+    pumpUntil(INFINITY, ^{
+        return *slot != HTS_BL_RESULT_NONE;
+    });
+    b.pumping = false;
+    return finished;
+}
+
+void HTS_BL_CALL blClose(hts_browser_login_id id, int32_t mode)
+{
+    if (mode != HTS_BL_CLOSE_HARVEST && mode != HTS_BL_CLOSE_DISCARD) {
+        return;
+    }
+
+    if (mode == HTS_BL_CLOSE_HARVEST) {
+        std::lock_guard<std::mutex> lock(bk().closeLock);
+        bk().queuedHarvests.insert(id);
+    }
+
+    // Posted from any thread, so it runs after the current callback returns.
+    post(^{
+        {
+            std::lock_guard<std::mutex> lock(bk().closeLock);
+            bk().queuedHarvests.erase(id);
+        }
+
+        Session *s = findSession(id);
+
+        if (s == nullptr || s->state != State::Open) {
+            return;
+        }
+
+        if (mode == HTS_BL_CLOSE_DISCARD) {
+            discard(s);
+        } else {
+            harvest(s, HTS_BL_RESULT_DONE_HOST);
+        }
+    });
+}
+
+int32_t HTS_BL_CALL blCookies(const char *profile, int32_t mode, hts_browser_login_cookie_fn onCookie, void *ctx)
+{
+    Backend &b = bk();
+
+    if (!mayPump()) {
+        return HTS_BL_RESULT_BUSY;
+    }
+
+    if (onCookie == nullptr || !validMode(mode)) {
+        return HTS_BL_RESULT_BAD_REQUEST;
+    }
+
+    if (b.forceAbsent.load() != 0 || !osSupported()) {
+        return HTS_BL_RESULT_NO_RUNTIME;
+    }
+
+    const std::string key = keyOf(profile, mode);
+    const bool disk = mode != HTS_BL_PROFILE_MEMORY;
+    auto found = b.profiles.find(key);
+    Profile *p = found == b.profiles.end() ? nullptr : found->second;
+
+    if (b.forgetting.count(key) != 0 || (p == nullptr && disk && forgetOwed(folderOf(profile)))) {
+        return HTS_BL_RESULT_BUSY;
+    }
+
+    b.apiDepth++;
+
+    // A store from an earlier run, kept for a later open().
+    if (p == nullptr && disk && readMap(folderOf(profile)).current != nil) {
+        p = newProfile(key, profile, HTS_BL_PROFILE_KEEP, noSession);
+
+        if (p != nullptr) {
+            b.profiles[key] = p;
+        }
+    }
+
+    __block NSArray<NSHTTPCookie *> *list = p == nullptr ? @[] : nil;
+    bool complete = true;
+
+    if (p != nullptr) {
+        b.pumping = true;
+        Profile *const q = p;
+        const std::string pk = key;
+        __block bool asked = false;
+        complete = pumpUntil(b.harvestBoundMs, ^{
+            // A wipe running on the profile finishes first.
+            auto it = bk().profiles.find(pk);
+
+            if (it == bk().profiles.end() || it->second != q) {
+                list = @[];
+                return true;
+            }
+
+            if (!asked && !q->clearing) {
+                asked = true;
+                [q->store.httpCookieStore getAllCookies:^(NSArray<NSHTTPCookie *> *got) {
+                    list = got ?: @[];
+                }];
+            }
+
+            return list != nil;
+        });
+        b.pumping = false;
+    }
+
+    if (complete) {
+        for (const CookieCopy &k : copyCookies(list)) {
+            int32_t more = 0;
+            inCallback([&]() {
+                more = onCookie(ctx, &k.c);
+            });
+
+            if (more == 0) {
+                break;
+            }
+        }
+    }
+
+    b.apiDepth--;
+    return complete ? HTS_BL_RESULT_OK : HTS_BL_RESULT_NO_BROWSER;
+}
+
+/// Deletes FOLDER's store, then its map and the folder, retrying for WAIT_MS. Is it all gone?
+bool removeFolder(NSString *folder, NSUUID *u, double waitMs)
+{
+    const double end = nowMs() + waitMs;
+    __block bool gone = u == nil;
+
+    while (!gone) {
+        __block bool back = false;
+        removeStore(u, ^(bool g) {
+            gone = g;
+            back = true;
+        });
+        // The first answer is awaited even past WAIT_MS, as WebKit's reply is no lock.
+        pumpUntil(bk().harvestBoundMs, ^{
+            return back;
+        });
+
+        if (gone || nowMs() + removeRetryMs > end) {
+            break;
+        }
+
+        pumpUntil(removeRetryMs, ^{
+            return false;
+        });
+    }
+
+    if (!gone) {
+        return false;
+    }
+
+    StoreMap m = readMap(folder);
+
+    for (NSUUID *o in m.old) {
+        removeStore(o, ^(bool g) {
+            (void) g;
+        });
+    }
+
+    [[NSFileManager defaultManager] removeItemAtPath:folder error:nil];
+    return !exists(folder);
+}
+
+int32_t HTS_BL_CALL blForget(const char *profile, int32_t mode, uint32_t waitMs)
+{
+    Backend &b = bk();
+
+    if (!mayPump()) {
+        return HTS_BL_RESULT_BUSY;
+    }
+
+    if (!validMode(mode)) {
+        return HTS_BL_RESULT_BAD_REQUEST;
+    }
+
+    const std::string key = keyOf(profile, mode);
+    b.apiDepth++;
+    b.pumping = true;
+    b.forgetting.insert(key);
+    auto found = b.profiles.find(key);
+    Profile *p = found == b.profiles.end() ? nullptr : found->second;
+    bool dropped = true;
+
+    if (p != nullptr) {
+        std::vector<hts_browser_login_id> ids;
+
+        for (Session *o : sessionsOn(p)) {
+            ids.push_back(o->id);
+        }
+
+        for (const hts_browser_login_id id : ids) {
+            if (Session *s = findSession(id)) {
+                discard(s);
+            }
+        }
+
+        // A session already harvesting keeps its result, and the harvest bound ends it.
+        Profile *const q = p;
+        pumpUntil(b.harvestBoundMs + forgetSlackMs, ^{
+            return sessionsOn(q).empty();
+        });
+        dropped = sessionsOn(p).empty();
+
+        if (dropped && p->mode == HTS_BL_PROFILE_MEMORY) {
+            // The store dies with its last reference, but wipe it first so nothing waits on that.
+            __block bool wiped = false;
+            [p->store removeDataOfTypes:[WKWebsiteDataStore allWebsiteDataTypes]
+                          modifiedSince:[NSDate distantPast]
+                      completionHandler:^{
+                          wiped = true;
+                      }];
+            pumpUntil(b.harvestBoundMs, ^{
+                return wiped;
+            });
+        }
+
+        if (dropped) {
+            dropProfile(p, noSession);
+        }
+    }
+
+    int32_t result = HTS_BL_RESULT_OK;
+
+    if (mode != HTS_BL_PROFILE_MEMORY) {
+        NSString *folder = folderOf(profile);
+        StoreMap m = readMap(folder);
+
+        if (!dropped || !removeFolder(folder, m.current, waitMs)) {
+            // open() and cookies() answer BUSY until a later try deletes it.
+            if (exists(folder)) {
+                m.forget = true;
+                writeMap(folder, m);
+            }
+
+            result = HTS_BL_RESULT_DEFERRED;
+        }
+    }
+
+    b.forgetting.erase(key);
+    b.pumping = false;
+    b.apiDepth--;
+    return result;
+}
+
+const hts_browser_login_api table = {
+    sizeof(hts_browser_login_api), HTS_BROWSER_LOGIN_ABI, blAvailable, blOpen, blRun, blClose, blCookies, blForget
+};
+
+#ifdef HTS_BROWSER_LOGIN_TEST
+/// screenshot() gives the page this long to paint.
+const double paintMs = 200;
+
+int32_t HTS_BL_CALL blConfigure(const hts_browser_login_test_config *config)
+{
+    Backend &b = bk();
+
+    if (!onMain() || b.callbackDepth > 0) {
+        return HTS_BL_RESULT_BUSY;
+    }
+
+    if (config != nullptr && config->size < HTS_BL_TEST_CONFIG_SIZE_1) {
+        return HTS_BL_RESULT_BAD_REQUEST;
+    }
+
+    // WKWebView has no API for the Accept-Language header.
+    if (config != nullptr && config->accept_language != nullptr && config->accept_language[0] != '\0') {
+        return HTS_BL_RESULT_UNSUPPORTED;
+    }
+
+    const hts_browser_login_test_config defaults{};
+    const hts_browser_login_test_config &c = config != nullptr ? *config : defaults;
+    const auto text = [](const char *s) {
+        return s == nullptr || *s == '\0' ? nil : str(s);
+    };
+    b.forceAbsent = c.force_absent;
+    b.trace = c.on_trace;
+    b.traceCtx = c.trace_ctx;
+    b.width = c.width;
+    b.height = c.height;
+    b.userAgent = text(c.user_agent);
+    b.automation = text(c.automation_script);
+    b.donePrefix = text(c.done_url_prefix);
+    return HTS_BL_RESULT_OK;
+}
+
+int32_t HTS_BL_CALL blCrashRenderer(hts_browser_login_id id)
+{
+    if (!onMain()) {
+        return HTS_BL_RESULT_BUSY;
+    }
+
+    Session *s = findSession(id);
+
+    if (s == nullptr) {
+        return HTS_BL_RESULT_NO_SESSION;
+    }
+
+    // A private WebKit call, looked up at run time so a WebKit without it answers UNSUPPORTED.
+    SEL kill = NSSelectorFromString(@"_killWebContentProcess");
+
+    if (s->view == nil || ![s->view respondsToSelector:kill]) {
+        return HTS_BL_RESULT_UNSUPPORTED;
+    }
+
+    using KillFn = void (*)(id, SEL);
+    reinterpret_cast<KillFn>([s->view methodForSelector:kill])(s->view, kill);
+    return HTS_BL_RESULT_OK;
+}
+
+int32_t HTS_BL_CALL blStorage(const char *profile, int32_t mode, char *folder, size_t folderSize)
+{
+    if (!onMain()) {
+        return HTS_BL_RESULT_BUSY;
+    }
+
+    if (folder == nullptr || !validMode(mode)) {
+        return HTS_BL_RESULT_BAD_REQUEST;
+    }
+
+    NSString *path = @"";
+
+    if (mode != HTS_BL_PROFILE_MEMORY) {
+        auto found = bk().profiles.find(keyOf(profile, mode));
+        NSUUID *u = found != bk().profiles.end() ? found->second->uuid : readMap(folderOf(profile)).current;
+        path = u == nil ? @"" : storeFolder(u);
+    }
+
+    const char *p = path.fileSystemRepresentation;
+    const size_t n = std::strlen(p);
+
+    if (n >= folderSize) {
+        return HTS_BL_RESULT_TOO_SMALL;
+    }
+
+    std::memcpy(folder, p, n + 1);
+    return HTS_BL_RESULT_OK;
+}
+
+int32_t HTS_BL_CALL blScreenshot(hts_browser_login_id id, const char *pngPath)
+{
+    Backend &b = bk();
+
+    if (!mayPump()) {
+        return HTS_BL_RESULT_BUSY;
+    }
+
+    if (pngPath == nullptr) {
+        return HTS_BL_RESULT_BAD_REQUEST;
+    }
+
+    if (findSession(id) == nullptr) {
+        return HTS_BL_RESULT_NO_SESSION;
+    }
+
+    b.pumping = true;
+    pumpUntil(paintMs, ^{
+        return false;
+    });
+    Session *s = findSession(id);
+    __block NSImage *image = nil;
+    __block bool back = false;
+
+    if (s != nullptr && s->view != nil) {
+        [s->view takeSnapshotWithConfiguration:nil
+                             completionHandler:^(NSImage *i, NSError *e) {
+                                 (void) e;
+                                 image = i;
+                                 back = true;
+                             }];
+        pumpUntil(b.harvestBoundMs, ^{
+            return back;
+        });
+    }
+
+    b.pumping = false;
+
+    if (findSession(id) == nullptr) {
+        return HTS_BL_RESULT_NO_SESSION;
+    }
+
+    CGImageRef cg = [image CGImageForProposedRect:nullptr context:nil hints:nil];
+
+    if (cg == nullptr) {
+        return HTS_BL_RESULT_BAD_REQUEST;
+    }
+
+    NSData *png = [[[NSBitmapImageRep alloc] initWithCGImage:cg] representationUsingType:NSBitmapImageFileTypePNG
+                                                                                properties:@{}];
+    return [png writeToFile:str(pngPath) atomically:YES] ? HTS_BL_RESULT_OK : HTS_BL_RESULT_BAD_REQUEST;
+}
+
+const hts_browser_login_test_api testTable = {
+    sizeof(hts_browser_login_test_api), HTS_BROWSER_LOGIN_ABI, blConfigure, blCrashRenderer, blStorage, blScreenshot
+};
+#endif
+
+} // namespace
+
+HTS_BL_EXPORT const hts_browser_login_api *HTS_BL_CALL hts_browser_login_get(uint32_t abi)
+{
+    return abi == HTS_BROWSER_LOGIN_ABI ? &table : nullptr;
+}
+
+#ifdef HTS_BROWSER_LOGIN_TEST
+HTS_BL_EXPORT const hts_browser_login_test_api *HTS_BL_CALL hts_browser_login_get_test(uint32_t abi)
+{
+    return abi == HTS_BROWSER_LOGIN_ABI ? &testTable : nullptr;
+}
+#endif

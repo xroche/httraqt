@@ -246,6 +246,59 @@ IF(APPLE)
     ELSE()
         MESSAGE(WARNING "No engine catalogs in ${HTTRACK_LANGDIR}: the app is in English only")
     ENDIF()
+
+    # The browser-login backend on WKWebView. make-app.sh puts it in Contents/PlugIns.
+    ENABLE_LANGUAGE(OBJCXX)
+    SET(WK_SOURCE ${PROJECT_SOURCE_DIR}/sources/browserlogin-wk/wkbrowserlogin.mm)
+    # dataStoreForIdentifier: needs macOS 14.
+    SET(WK_MIN_MACOS 14.0)
+    IF(CMAKE_OSX_DEPLOYMENT_TARGET AND CMAKE_OSX_DEPLOYMENT_TARGET VERSION_GREATER WK_MIN_MACOS)
+        SET(WK_MIN_MACOS ${CMAKE_OSX_DEPLOYMENT_TARGET})
+    ENDIF()
+    FUNCTION(HTTRAQT_WK_BACKEND target)
+        SET(exports ${CMAKE_CURRENT_BINARY_DIR}/${target}.exports)
+        STRING(REPLACE ";" "\n" lines "${ARGN}")
+        FILE(WRITE ${exports} "${lines}\n")
+        ADD_LIBRARY(${target} SHARED ${WK_SOURCE})
+        TARGET_INCLUDE_DIRECTORIES(${target} PRIVATE ${MAIN_DIR}/includes)
+        TARGET_COMPILE_OPTIONS(${target} PRIVATE -fobjc-arc -fvisibility=hidden -Wall -Wextra -mmacosx-version-min=${WK_MIN_MACOS})
+        TARGET_LINK_OPTIONS(${target} PRIVATE -mmacosx-version-min=${WK_MIN_MACOS} "LINKER:-exported_symbols_list,${exports}")
+        TARGET_LINK_LIBRARIES(${target} PRIVATE "-framework AppKit" "-framework WebKit" "-framework Security")
+        SET_TARGET_PROPERTIES(${target} PROPERTIES CXX_STANDARD 17 OBJCXX_STANDARD 17 LINK_DEPENDS ${exports})
+    ENDFUNCTION()
+    HTTRAQT_WK_BACKEND(htsbrowserlogin-wk _hts_browser_login_get)
+    ADD_DEPENDENCIES(${CMAKE_PROJECT_NAME} htsbrowserlogin-wk)
+    ADD_EXECUTABLE(wkloadcheck tests/wkloadcheck.c)
+    TARGET_INCLUDE_DIRECTORIES(wkloadcheck PRIVATE ${MAIN_DIR}/includes)
+
+    # httrack's tests/browserlogin, for the conformance suite. Only this test copy has the test table.
+    SET(HTTRAQT_BL_SUITE_DIR "" CACHE PATH "httrack's tests/browserlogin folder, to build the WKWebView conformance run")
+    IF(HTTRAQT_BL_SUITE_DIR)
+        # The test copy pins the suite's certificate, compiled in so no shipped build can be told to trust it.
+        FIND_PROGRAM(OPENSSL_PROGRAM openssl REQUIRED)
+        SET(der ${CMAKE_CURRENT_BINARY_DIR}/blsuite-testcert.der)
+        EXECUTE_PROCESS(COMMAND ${OPENSSL_PROGRAM} x509 -in ${HTTRAQT_BL_SUITE_DIR}/testcert.pem -outform DER -out ${der}
+            RESULT_VARIABLE rc)
+        IF(NOT rc EQUAL 0)
+            MESSAGE(FATAL_ERROR "openssl could not read ${HTTRAQT_BL_SUITE_DIR}/testcert.pem")
+        ENDIF()
+        FILE(SHA256 ${der} pin)
+        STRING(TOUPPER ${pin} pin)
+        FILE(WRITE ${CMAKE_CURRENT_BINARY_DIR}/wktest/wktestpin.h "#define HTS_BL_TEST_CERT_SHA256 \"${pin}\"\n")
+        SET_PROPERTY(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS ${HTTRAQT_BL_SUITE_DIR}/testcert.pem)
+        MESSAGE(STATUS "Browser-login test certificate SHA-256: ${pin}")
+
+        HTTRAQT_WK_BACKEND(htsbrowserlogin-wk-test _hts_browser_login_get _hts_browser_login_get_test)
+        TARGET_COMPILE_DEFINITIONS(htsbrowserlogin-wk-test PRIVATE HTS_BROWSER_LOGIN_TEST)
+        TARGET_INCLUDE_DIRECTORIES(htsbrowserlogin-wk-test PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/tests/browserlogin
+            ${CMAKE_CURRENT_BINARY_DIR}/wktest)
+
+        ADD_EXECUTABLE(wkblsuite tests/wkblsuite.mm ${HTTRAQT_BL_SUITE_DIR}/blsuite.c)
+        TARGET_INCLUDE_DIRECTORIES(wkblsuite PRIVATE ${HTTRAQT_BL_SUITE_DIR} ${MAIN_DIR}/includes)
+        TARGET_COMPILE_OPTIONS(wkblsuite PRIVATE $<$<COMPILE_LANGUAGE:OBJCXX>:-fobjc-arc>)
+        TARGET_LINK_LIBRARIES(wkblsuite PRIVATE "-framework AppKit")
+        ADD_DEPENDENCIES(wkblsuite htsbrowserlogin-wk-test)
+    ENDIF()
 ENDIF()
 
 

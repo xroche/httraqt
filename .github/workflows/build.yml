@@ -246,11 +246,22 @@ jobs:
           make -j"$(sysctl -n hw.ncpu)"
           make install
 
+      # The browser-login conformance suite, from httrack PR 2954 until it reaches httrack master.
+      - name: Fetch the browser-login conformance suite
+        env:
+          BL_SUITE_SHA: 343ade9c865e80f163f437e3d4bc24b770a4c059
+        run: |
+          set -euo pipefail
+          git init -q "$RUNNER_TEMP/blsuite"
+          git -C "$RUNNER_TEMP/blsuite" fetch -q --depth 1 https://github.com/xroche/httrack.git "$BL_SUITE_SHA"
+          git -C "$RUNNER_TEMP/blsuite" checkout -q FETCH_HEAD
+
       - name: Configure
         run: |
           set -euo pipefail
           PKG_CONFIG_PATH="$INST/lib/pkgconfig" \
             cmake -S . -B "$RUNNER_TEMP/bld" -DCMAKE_PREFIX_PATH="$(brew --prefix qtbase)" -DCMAKE_CXX_FLAGS=-Werror \
+            -DCMAKE_OBJCXX_FLAGS=-Werror -DHTTRAQT_BL_SUITE_DIR="$RUNNER_TEMP/blsuite/tests/browserlogin" \
             -DQT_ADDITIONAL_PACKAGES_PREFIX_PATH="$(brew --prefix)" 2>&1 | tee "$RUNNER_TEMP/cmake.log"
           grep -qF "httrack header directory found: $INST/include/httrack/" "$RUNNER_TEMP/cmake.log"
           # The macOS app always has the login browser.
@@ -271,6 +282,30 @@ jobs:
 
       - name: Run the tests
         run: ctest --test-dir "$RUNNER_TEMP/bld" --output-on-failure
+
+      - name: Run the browser-login conformance suite on WKWebView
+        timeout-minutes: 15
+        run: |
+          set -euo pipefail
+          suite="$RUNNER_TEMP/blsuite/tests/browserlogin"
+          ready="$RUNNER_TEMP/bl-ready.json"
+          python3 "$suite/blserver.py" --port 0 --tls-port 0 --ready-file "$ready" >"$RUNNER_TEMP/blserver.log" 2>&1 &
+          srv=$!
+          for _ in $(seq 50); do test -s "$ready" && break; sleep 0.2; done
+          test -s "$ready"
+          # Every folder the backend may write to points into the scratch tree, which the suite scans.
+          s="$RUNNER_TEMP/bls"
+          mkdir -p "$s/home" "$s/tmp" "$s/config" "$s/data" "$s/cache" "$s/state" "$s/run"
+          cd "$s"
+          rc=0
+          # CFFIXED_USER_HOME moves NSHomeDirectory(), under which WebKit keeps a KEEP store.
+          HOME="$s/home" CFFIXED_USER_HOME="$s/home" TMPDIR="$s/tmp" XDG_CONFIG_HOME="$s/config" XDG_DATA_HOME="$s/data" \
+            XDG_CACHE_HOME="$s/cache" XDG_STATE_HOME="$s/state" XDG_RUNTIME_DIR="$s/run" \
+            "$RUNNER_TEMP/bld/wkblsuite" --ready "$ready" --scratch "$s" \
+            --backend "$RUNNER_TEMP/bld/libhtsbrowserlogin-wk-test.dylib" || rc=$?
+          kill "$srv" || true
+          if [ "$rc" != 0 ]; then tail -n 80 "$RUNNER_TEMP/blserver.log"; fi
+          exit "$rc"
 
       - name: Assert it linked against our libhttrack
         run: |
@@ -302,6 +337,36 @@ jobs:
           ditto "$RUNNER_TEMP/bld/HTTraQt.app" "$RUNNER_TEMP/rel/HTTraQt.app"
           bash distribution/macos/release-dmg.sh --app "$RUNNER_TEMP/rel/HTTraQt.app" --identity - --skip-notarize
           test -f "$RUNNER_TEMP"/rel/HTTraQt-*-macos-arm64.dmg
+
+      # A probe copy carries a load test, then gets the release signing, so it loads the backend as the app would.
+      - name: Load the browser-login backend in a hardened app
+        run: |
+          set -euo pipefail
+          for kind in bld rel; do
+            echo "== $kind app"
+            codesign -dv --verbose=2 "$RUNNER_TEMP/$kind/HTTraQt.app/Contents/PlugIns/libhtsbrowserlogin-wk.dylib" 2>&1
+          done
+          wk="$RUNNER_TEMP/rel/HTTraQt.app/Contents/PlugIns/libhtsbrowserlogin-wk.dylib"
+          d=$(codesign -dv --verbose=2 "$wk" 2>&1)
+          [[ $d == *flags=*runtime* ]] || { echo "::error::the backend has no hardened runtime"; exit 1; }
+          syms=$(nm -gU "$wk" | awk '{ print $3 }')
+          [ "$syms" = _hts_browser_login_get ] || { echo "::error::the backend exports: $syms"; exit 1; }
+          probe="$RUNNER_TEMP/wkprobe/HTTraQt.app"
+          mkdir -p "$RUNNER_TEMP/wkprobe"
+          ditto "$RUNNER_TEMP/bld/HTTraQt.app" "$probe"
+          cp "$RUNNER_TEMP/bld/wkloadcheck" "$probe/Contents/MacOS/"
+          codesign --force --deep --sign - "$probe"
+          bash distribution/macos/release-dmg.sh --app "$probe" --identity - --skip-notarize
+          for f in MacOS/HTTraQt MacOS/wkloadcheck PlugIns/libhtsbrowserlogin-wk.dylib; do
+            echo "== $f"
+            codesign -dv --verbose=2 "$probe/Contents/$f" 2>&1
+          done
+          ent=$(codesign -d --entitlements :- "$probe" 2>/dev/null || true)
+          if [[ $ent == *disable-library-validation* ]]; then
+            echo "::error::the app disables library validation"
+            exit 1
+          fi
+          "$probe/Contents/MacOS/wkloadcheck" "$probe/Contents/PlugIns/libhtsbrowserlogin-wk.dylib"
 
       - name: Log in through the bundled WebEngine helper
         timeout-minutes: 5
