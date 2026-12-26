@@ -19,7 +19,7 @@ On Windows, build libhttrack with MSVC as httrack's `src/libhttrack.vcxproj` doe
 
 The "Log in with a browser" button needs Qt WebEngine (`qt6-webengine-dev` on Debian and Ubuntu, `qtwebengine` in Homebrew). Without it, or with `-DHTTRAQT_LOGIN_BROWSER=OFF`, the build has no button. Google sign-in does not work in that browser, because Google refuses embedded browsers.
 
-To build a Debian package, use the `debian/` folder. [README](README) keeps Eduard's version history, and its build steps are out of date.
+To build a Debian package, use the `debian/` folder. [PACKAGING.md](PACKAGING.md) explains how to package HTTraQt for other distros. [README](README) keeps Eduard's version history, and its build steps are out of date.
 
 ## Help pages and languages
 

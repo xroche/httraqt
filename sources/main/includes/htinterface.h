@@ -61,6 +61,9 @@ int __cdecl wrapper_loop(t_hts_callbackarg* carg, httrackp *opt, lien_back* back
 const char* __cdecl wrapper_query2(t_hts_callbackarg* carg, httrackp *opt, const char* question);
 const char* __cdecl wrapper_query3(t_hts_callbackarg* carg, httrackp *opt, const char* question);
 void __cdecl wrapper_pause(t_hts_callbackarg* carg, httrackp *opt, const char* lockfile);
+#ifdef HTTRAQT_LOGIN_BROWSER_BUILT
+hts_challenge_action __cdecl wrapper_challenge(t_hts_callbackarg *carg, httrackp *opt, const hts_challenge *c);
+#endif
 
 
 #ifdef __cplusplus

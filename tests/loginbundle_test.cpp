@@ -67,6 +67,8 @@ static void testPick()
     expect(pickLanded(QUrl("https:///nohost"), start) == start, "falls back on a landing without a host");
     expect(pickLanded(QUrl("ftp://f.example/"), start) == start, "falls back on a non-web scheme");
     expect(isWebUrl(QUrl("http://a.example")) && !isWebUrl(QUrl("http://")), "a web address needs a host");
+    expect(!isWebUrl(QUrl("httpx://a.example/login")) && !isWebUrl(QUrl("ftp://a.example/login")),
+           "only http and https are web schemes");
 }
 
 // The address loginPickAddress() picks in BOX with the caret at CARET, and the range it would replace.

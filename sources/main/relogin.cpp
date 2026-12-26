@@ -7,9 +7,11 @@
 
 #include "relogin.h"
 
-bool reloginWanted(bool hasBundle, bool hitsLogin, bool looksLikeLogin, bool bot)
+bool reloginWanted(const char *bundle, const char *bundleUrl, bool webTarget, bool hitsLogin, bool looksLikeLogin,
+                   bool bot)
 {
-    return hasBundle && (hitsLogin || looksLikeLogin || bot);
+    return bundle != nullptr && bundleUrl != nullptr && bundleUrl[0] != '\0' && webTarget
+           && (hitsLogin || looksLikeLogin || bot);
 }
 
 QTimer *waitForReload(QObject *parent, unsigned int before,
@@ -51,23 +53,34 @@ void ReloginQueue::open()
     QMutexLocker lock(&mutex);
     queue.clear();
     spent.clear();
+    current.clear();
     handling = false;
     closed = false;
 }
 
-bool ReloginQueue::post(const ReloginRequest &request)
+ReloginPost ReloginQueue::post(const ReloginRequest &request)
 {
     QMutexLocker lock(&mutex);
 
-    if (closed || spent.contains(request.bundle)) {
-        return false;
+    if (closed) {
+        return ReloginPost::Refused;
+    }
+
+    if (spent.contains(request.bundle)) {
+        bool pending = current == request.bundle;
+
+        for (const ReloginRequest &r : queue) {
+            pending = pending || r.bundle == request.bundle;
+        }
+
+        return pending ? ReloginPost::Waiting : ReloginPost::Refused;
     }
 
     spent.insert(request.bundle);
     queue.append(request);
     // The engine lets a resume made during the hook win, and next() may have just resumed.
     setPause(true);
-    return true;
+    return ReloginPost::Queued;
 }
 
 std::optional<ReloginRequest> ReloginQueue::next(bool userPaused)
@@ -76,11 +89,13 @@ std::optional<ReloginRequest> ReloginQueue::next(bool userPaused)
 
     if (queue.isEmpty()) {
         handling = false;
+        current.clear();
         setPause(userPaused);
         return std::nullopt;
     }
 
     handling = true;
+    current = queue.first().bundle;
     return queue.takeFirst();
 }
 

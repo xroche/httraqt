@@ -6,7 +6,9 @@
 #include <cstdio>
 #include <cstdlib>
 #include <QApplication>
+#include <QAction>
 #include <QDataStream>
+#include <QMenu>
 #include <QSettings>
 #include <QStandardPaths>
 #include <QTimer>
@@ -84,10 +86,26 @@ int main(int argc, char **argv)
     HTTraQt *w = open();
     check(w->isMaximized(), "the first run is not maximized");
 
+    QWidget other;
+    other.show();
+    other.activateWindow();
+    QApplication::processEvents();
     w->hide(); // as the tray does
     QMetaObject::invokeMethod(w, "restoreWindow");
     QApplication::processEvents();
     check(w->isVisible() && w->isMaximized(), "the tray does not give back a maximized window");
+    other.activateWindow(); // the window stays open behind another one
+    QApplication::processEvents();
+    QMetaObject::invokeMethod(w, "restoreWindow");
+    QApplication::processEvents();
+    check(QApplication::activeWindow() == w, "the tray does not bring a window behind another one to the front");
+    other.hide();
+
+    const QMenu *trayMenu = w->findChild<QMenu *>("trayIconMenu");
+    check(trayMenu != nullptr, "the tray menu is not built without a system tray");
+    const QList<QAction *> tray = trayMenu != nullptr ? trayMenu->actions() : QList<QAction *>();
+    check(tray.size() >= 3 && tray.mid(tray.size() - 3) == QList<QAction *> {w->aboutAct, w->pauseOptAct, w->findChild<QAction *>("trayExitAct")},
+          "the tray menu does not end with About, Pause and Exit");
     w->setWindowState(Qt::WindowMaximized | Qt::WindowMinimized);
     w->hide();
     QMetaObject::invokeMethod(w, "restoreWindow");

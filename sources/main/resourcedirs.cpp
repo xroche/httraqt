@@ -88,9 +88,9 @@ QString wizardHelpTopic(int page)
 
 QString optionsHelpTopic(int tab)
 {
-    static const char *const topics[] = {"opt-links", "opt-build", "opt-scan-rules", "opt-limits", "opt-proxy",
-                                         "opt-experts-only", "opt-mime-types", "opt-flow-control", "opt-spider",
-                                         "opt-browser-id", "opt-log-index-cache"
+    static const char *const topics[] = {"opt-proxy", "opt-scan-rules", "opt-limits", "opt-flow-control", "opt-links",
+                                         "opt-build", "opt-spider", "opt-mime-types", "opt-browser-id",
+                                         "opt-log-index-cache", "opt-experts-only"
                                         };
 
     return tab >= 0 && tab < static_cast<int>(sizeof(topics) / sizeof(topics[0])) ? topics[tab] : "";
