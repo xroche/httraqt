@@ -312,6 +312,8 @@ class HTTraQt: public QMainWindow, public Ui::MainWindow, public cTranslator, pu
         void nextRelogin();
         /// Writes the new login over its bundle, and asks the engine to reload the bundles.
         void rewriteRelogin(const ReloginRequest &request, const LoginBundle &login);
+        /// Notes that the crawl reloaded its bundles.
+        void bundlesReloaded();
         /// Drops every login wall, closes the browser and resumes the crawl.
         void abortRelogin();
         ReloginQueue reloginQueue;

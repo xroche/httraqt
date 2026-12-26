@@ -46,8 +46,8 @@ struct LoginProbe {
     static void rewriteRelogin(HTTraQt *app, const ReloginRequest &request, const LoginBundle &login) {
         app->rewriteRelogin(request, login);
     }
-    static void reloadApplied(HTTraQt *app) {
-        app->bundlesUnapplied.clear();
+    static void bundlesReloaded(HTTraQt *app) {
+        app->bundlesReloaded();
     }
     static QString updateBundleDir(HTTraQt *app) {
         app->updateBundleDir();
@@ -650,11 +650,31 @@ int main(int argc, char **argv)
     expect(profileCookie("tok"), "the profile holds a cookie before a loaded login");
     expect(clickClear(loaded), "Clear login before a loaded login");
     LoginProbe::rewriteRelogin(app, ReloginRequest{"site", "", QUrl("https://example.com/"), ""}, relogin);
-    LoginProbe::reloadApplied(app);
+    LoginProbe::bundlesReloaded(app);
     endMirror();
     app->bundleDir.clear();
     expect(jarText().contains(".example.com\tTRUE\t/\tFALSE\t0\tsid\ts\n") && !jarText().contains("\ttok\t"),
            "the new login's cookie stays, and the cleared ones go");
+
+    // A reload applies every bundle, so a login whose own reload failed counts as loaded after the next one.
+    expect(makeBundle() && makeJar() && writeFile(project + "/other.hts", bundleHead + "cookies\n"),
+           "two bundles and a cookies.txt are made for a reload of both");
+    app->global_opt = hts_create_opt();
+    app->bundleDir = project;
+    expect(clickClear(app->newLoginWindow(QUrl("about:blank"))), "Clear login before two new logins");
+    LoginProbe::rewriteRelogin(app, ReloginRequest{"site", "", QUrl("https://example.com/"), ""}, relogin);
+    LoginBundle otherLogin = relogin;
+    otherLogin.name = "other";
+    otherLogin.url = "https://other.net/";
+    otherLogin.hosts = "other.net";
+    otherLogin.paste = ".other.net\tTRUE\t/\tFALSE\t0\tsid\tb\n";
+    LoginProbe::rewriteRelogin(app, ReloginRequest{"other", "", QUrl("https://other.net/"), ""}, otherLogin);
+    LoginProbe::bundlesReloaded(app);
+    endMirror();
+    app->bundleDir.clear();
+    expect(jarText().contains(".example.com\tTRUE\t/\tFALSE\t0\tsid\ts\n"),
+           "the login whose reload failed keeps its cookie after the other login loads");
+    expect(QFile::remove(project + "/other.hts"), "the other login's bundle stays");
 
     // A new login that writes the bytes of the cleared bundle still keeps it.
     expect(makeBundle() && makeJar(), "a bundle and a cookies.txt are made for a fourth mirror");

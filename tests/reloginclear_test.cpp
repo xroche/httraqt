@@ -20,6 +20,8 @@
 using wizard::Final;
 using wizard::Start;
 
+// main() skips the test on macOS, where these helpers would be unused.
+#ifndef Q_OS_MACOS
 static int reloginAsks = 0;
 static QStringList requests;  // "path cookies" of each request the server got
 static int loginHits = 0;
@@ -194,6 +196,8 @@ static bool waitEnd(HTTraQt *app)
         return app->currentTab == Final;
     }, 90000);
 }
+
+#endif
 
 int main(int argc, char **argv)
 {

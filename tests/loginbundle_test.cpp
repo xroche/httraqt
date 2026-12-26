@@ -748,7 +748,7 @@ static void testForgetFiles()
     const QByteArray other = "b.test\tFALSE\t/\tFALSE\t0\tkeep\tv\n";
     QDir().mkpath(dir + "/hts-cache");
     const QList<QPair<QString, QByteArray>> files = {
-        {"old.hts", "# HTTrack bundle 1\ncookies\n" + old + "a.test\tFALSE\t/\tFALSE\t0\tgone\tx\n"},
+        {"old.hts", "# HTTrack bundle 1\ncookies\na.test\tFALSE\t/\tFALSE\t0\tgone\tx\n"},
         {"new.hts", "# HTTrack bundle 1\ncookies\n" + fresh},
         {"cookies.txt", old + other},
         {"hts-cache/cookies.txt", fresh + "a.test\tFALSE\t/\tFALSE\t0\tgone\tx\n" + other},
@@ -771,6 +771,49 @@ static void testForgetFiles()
     expect(QFile::exists(dir + "/new.hts"), "the unloaded bundle stays");
     expect(bundleText(dir + "/cookies.txt") == other && bundleText(dir + "/hts-cache/cookies.txt") == other,
            "an unloaded bundle's cookie goes");
+
+    // The crawl reloads a cleared bundle too, so the jar may hold its value of a cookie a kept bundle shares.
+    const QByteArray mine = "a.test\tFALSE\t/\tFALSE\t0\tmine\tv\n";
+    const QList<QPair<QString, QByteArray>> shared = {
+        {"old.hts", "# HTTrack bundle 1\ncookies\n" + old},
+        {"cookies.txt", old + mine + other},
+    };
+
+    for (const auto &f : shared) {
+        QFile out(dir + "/" + f.first);
+        expect(out.open(QIODevice::WriteOnly) && out.write(f.second) == f.second.size(), "write a shared login file");
+    }
+
+    {
+        QFile out(dir + "/new.hts");
+        expect(out.open(QIODevice::Append) && out.write(mine) == mine.size(), "the kept bundle gets a cookie of its own");
+    }
+
+    expect(forgetLoginFiles(dir, QStringList(), &cleared).isEmpty(), "forget a login that shares a cookie");
+    expect(bundleText(dir + "/cookies.txt") == mine + other,
+           "a cookie of a cleared bundle goes, though a kept bundle has it too");
+#if defined(Q_OS_WIN) || defined(Q_OS_MACOS)
+    QFile upper(dir + "/Up.HTS");
+    expect(upper.open(QIODevice::WriteOnly) && upper.write("# HTTrack bundle 1\n") > 0, "write a bundle in upper case");
+    upper.close();
+    const QSet<QString> lower = {"up.hts"};
+    expect(forgetLoginFiles(dir, QStringList(), &lower).isEmpty() && !upper.exists(),
+           "a cleared bundle goes whatever the case of its name");
+#endif
+}
+
+static void testNamesFor()
+{
+    const QSet<QString> names = {"site.hts", "Site.HTS", "other.hts"};
+    expect(loginBundleNamesFor(names, "site.hts", false) == QSet<QString>({"site.hts"}), "a name matches in its case");
+    expect(loginBundleNamesFor(names, "SITE.hts", true) == QSet<QString>({"site.hts", "Site.HTS"}),
+           "a disk that ignores case matches every case");
+    expect(loginBundleNamesFor(names, "none.hts", true).isEmpty(), "an unknown name matches nothing");
+#if defined(Q_OS_WIN) || defined(Q_OS_MACOS)
+    expect(loginBundleNamesFor(names, "SITE.hts").size() == 2, "Windows and macOS ignore case");
+#else
+    expect(loginBundleNamesFor(names, "SITE.hts").isEmpty(), "other systems keep case");
+#endif
 }
 
 int main()
@@ -792,6 +835,7 @@ int main()
     testRewrite();
     testDropCookies();
     testForgetFiles();
+    testNamesFor();
     testDropSuffixes();
 
     if (failures == 0) {

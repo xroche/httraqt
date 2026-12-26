@@ -515,6 +515,13 @@ void HTTraQt::nextRelogin()
 }
 
 
+void HTTraQt::bundlesReloaded()
+{
+    // The engine reloads every bundle on disk, or none.
+    bundlesUnapplied.clear();
+}
+
+
 /// Returns how many bundle reloads the engine has finished on OPT.
 static unsigned int reloadsDone(httrackp *opt)
 {
@@ -529,7 +536,8 @@ void HTTraQt::rewriteRelogin(const ReloginRequest &request, const LoginBundle &l
 {
     const QByteArray bundle = request.bundle.toUtf8();
     const QString file = request.bundle + ".hts";
-    const bool fresh = bundlesToDrop.contains(file);
+    const QSet<QString> cleared = loginBundleNamesFor(bundlesToDrop, file);
+    const bool fresh = !cleared.isEmpty();
 
     // After Clear, Done writes the bundle anew as outside a mirror, and a login with no cookie is a Cancel.
     if (fresh) {
@@ -553,7 +561,7 @@ void HTTraQt::rewriteRelogin(const ReloginRequest &request, const LoginBundle &l
     }
 
     // A Clear made before this login no longer deletes its bundle.
-    bundlesToDrop.remove(file);
+    bundlesToDrop.subtract(cleared);
     bundlesUnapplied.insert(file);
 
     if (!r.note.isEmpty()) {
@@ -576,7 +584,7 @@ void HTTraQt::rewriteRelogin(const ReloginRequest &request, const LoginBundle &l
         const bool loaded = generation == reloginGeneration && hts_reload_status(global_opt, done, text, sizeof(text));
         *why = QString::fromUtf8(text);
         return loaded;
-    }, [this, bundle, file, generation](ReloadEnd end, const QString &why) {
+    }, [this, bundle, generation](ReloadEnd end, const QString &why) {
         if (generation != reloginGeneration) {
             return;
         }
@@ -584,7 +592,7 @@ void HTTraQt::rewriteRelogin(const ReloginRequest &request, const LoginBundle &l
         reloginTimer = NULL;
 
         if (end == ReloadEnd::Loaded) {
-            bundlesUnapplied.remove(file);
+            bundlesReloaded();
             hts_log_print(global_opt, LOG_NOTICE, "New login for bundle %s loaded. The crawl resumes.", bundle.constData());
         } else if (end == ReloadEnd::Failed) {
             hts_log_print(global_opt, LOG_WARNING, "New login for bundle %s did not load (%s). The crawl resumes anyway.",

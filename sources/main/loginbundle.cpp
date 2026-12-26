@@ -342,6 +342,19 @@ QStringList loginBundleFiles(const QString &projectDir)
     return found;
 }
 
+QSet<QString> loginBundleNamesFor(const QSet<QString> &names, const QString &file, bool ignoreCase)
+{
+    QSet<QString> found;
+
+    for (const QString &n : names) {
+        if (n.compare(file, ignoreCase ? Qt::CaseInsensitive : Qt::CaseSensitive) == 0) {
+            found.insert(n);
+        }
+    }
+
+    return found;
+}
+
 QString loginBundleDir(const QString &projectDir)
 {
     return loginBundleFiles(projectDir).isEmpty() ? QString() : projectDir;
@@ -578,16 +591,17 @@ QStringList forgetLoginFiles(const QString &projectDir, QStringList keys, const 
 {
     QDir dir(projectDir);
     QStringList keep;
+    QStringList deleted;
 
     for (const QString &f : loginBundleFiles(projectDir)) {
         QFile bundle(dir.filePath(f));
         const QByteArray text = bundle.open(QIODevice::ReadOnly) ? bundle.readAll() : QByteArray();
         bundle.close();
 
-        if (cleared == nullptr || cleared->contains(f)) {
+        if (cleared == nullptr || !loginBundleNamesFor(*cleared, f).isEmpty()) {
             dir.remove(f);
-            keys << loginCookieKeys(QString::fromUtf8(text));
-        } else if (unapplied.contains(f)) {
+            deleted << loginCookieKeys(QString::fromUtf8(text));
+        } else if (!loginBundleNamesFor(unapplied, f).isEmpty()) {
             // The crawl never loaded this login, so cookies.txt holds the old values and the bundle wins next time.
             keys << loginCookieKeys(QString::fromUtf8(text));
         } else {
@@ -599,6 +613,9 @@ QStringList forgetLoginFiles(const QString &projectDir, QStringList keys, const 
     for (const QString &k : keep) {
         keys.removeAll(k);
     }
+
+    // Added after the keep, because the crawl reloads a cleared bundle too, so a cookie it shares may hold its value.
+    keys << deleted;
 
     QStringList failed;
 
