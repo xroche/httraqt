@@ -654,7 +654,9 @@ int main(int argc, char **argv)
     const QByteArray output = child.readAll();
     expect(ended && child.exitStatus() == QProcess::NormalExit && child.exitCode() == 0
            && !output.contains("still not deleted"), "quitting with a login window open exits cleanly");
+#endif
 
+#ifdef HTTRAQT_LOGIN_BROWSER_BUILT
     // The engine's challenge hook, with the values back_wait_challenge() passes.
     hts_challenge wall;
     memset(&wall, 0, sizeof(wall));
@@ -666,6 +668,7 @@ int main(int argc, char **argv)
     wall.login = "https://a.example/login";
     wall.hits_login = HTS_TRUE;
     wall.bundle_url = "https://a.example/";
+    // No event loop may run before closeQueue(), or the queued re-login would open a dialog.
     LoginProbe::openQueue(app);
     wall.target = "ftp://a.example/login";
     expect(wrapper_challenge(NULL, NULL, &wall) == HTS_CHALLENGE_CONTINUE, "a login wall at an ftp address continues");
@@ -675,6 +678,9 @@ int main(int argc, char **argv)
            "a login wall of a bundle with no start address continues");
     wall.bundle_url = "https://a.example/";
     wall.target = "https://a.example/login?next=1";
+    wall.hits_login = HTS_FALSE;
+    expect(wrapper_challenge(NULL, NULL, &wall) == HTS_CHALLENGE_CONTINUE, "a redirect off the login page continues");
+    wall.hits_login = HTS_TRUE;
     expect(wrapper_challenge(NULL, NULL, &wall) == HTS_CHALLENGE_PAUSE, "a login wall pauses the crawl");
     const std::optional<ReloginRequest> taken = LoginProbe::takeRelogin(app);
     expect(taken && taken->bundle == "a.example" && taken->login == "https://a.example/login"
