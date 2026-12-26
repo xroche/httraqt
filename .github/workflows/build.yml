@@ -249,7 +249,7 @@ jobs:
       # The browser-login conformance suite, from httrack PR 2954 until it reaches httrack master.
       - name: Fetch the browser-login conformance suite
         env:
-          BL_SUITE_SHA: 343ade9c865e80f163f437e3d4bc24b770a4c059
+          BL_SUITE_SHA: 8e2efbd585ee485faa3818c1ea3a20a7ea8456e4
         run: |
           set -euo pipefail
           git init -q "$RUNNER_TEMP/blsuite"
@@ -289,6 +289,9 @@ jobs:
           set -euo pipefail
           suite="$RUNNER_TEMP/blsuite/tests/browserlogin"
           ready="$RUNNER_TEMP/bl-ready.json"
+          # WebKit finds no address for app.bl.localhost on the runner without it.
+          echo "127.0.0.1 app.bl.localhost" | sudo tee -a /etc/hosts
+          sudo dscacheutil -flushcache
           python3 "$suite/blserver.py" --port 0 --tls-port 0 --ready-file "$ready" >"$RUNNER_TEMP/blserver.log" 2>&1 &
           srv=$!
           for _ in $(seq 50); do test -s "$ready" && break; sleep 0.2; done

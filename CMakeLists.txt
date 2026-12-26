@@ -295,7 +295,8 @@ IF(APPLE)
             ${CMAKE_CURRENT_BINARY_DIR}/wktest)
 
         ADD_EXECUTABLE(wkblsuite tests/wkblsuite.mm ${HTTRAQT_BL_SUITE_DIR}/blsuite.c)
-        TARGET_INCLUDE_DIRECTORIES(wkblsuite PRIVATE ${HTTRAQT_BL_SUITE_DIR} ${MAIN_DIR}/includes)
+        # The suite follows the engine's header, which may be newer than our copy.
+        TARGET_INCLUDE_DIRECTORIES(wkblsuite PRIVATE ${HTTRAQT_BL_SUITE_DIR} ${HTTRACK_INCLUDES_DIR})
         TARGET_COMPILE_OPTIONS(wkblsuite PRIVATE $<$<COMPILE_LANGUAGE:OBJCXX>:-fobjc-arc>)
         TARGET_LINK_LIBRARIES(wkblsuite PRIVATE "-framework AppKit")
         ADD_DEPENDENCIES(wkblsuite htsbrowserlogin-wk-test)
