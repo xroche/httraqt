@@ -768,7 +768,14 @@ void cOptions::initOptions()
     prOptions[ "UserID" ] = HTS_DEFAULT_USER_AGENT;
     prOptions[ "BrowserName" ] = "Other";
     prOptions[ "BrowserID" ] = HTS_DEFAULT_USER_AGENT;
-    prOptions[ "osID" ] = "X11; U; Linux i686; I";
+    // Current browsers on the build platform send this OS.
+#if defined(Q_OS_WIN)
+    prOptions[ "osID" ] = "Windows NT 10.0; Win64; x64";
+#elif defined(Q_OS_MACOS)
+    prOptions[ "osID" ] = "Macintosh; Intel Mac OS X 10_15_7";
+#else
+    prOptions[ "osID" ] = "X11; Linux x86_64";
+#endif
     prOptions[ "Travel" ] = 1;
     prOptions[ "GlobalTravel" ] = 0;
     prOptions[ "RewriteLinks" ] = 0;
