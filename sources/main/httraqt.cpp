@@ -124,17 +124,30 @@ int MessageBox::exec(QWidget *parent, const QString &title, const QString &text,
 
 void MessageBox::execWords(QWidget *parent, const QString &title, const QString &text, const QString &words)
 {
+    wordsBox(parent, title, QStyle::SP_MessageBoxCritical, text.section("%1", 0, 0).trimmed(), words, text.section("%1", 1).trimmed(), false);
+}
+
+
+bool MessageBox::askWords(QWidget *parent, const QString &title, const QString &above, const QString &words, const QString &below)
+{
+    return wordsBox(parent, title, QStyle::SP_MessageBoxQuestion, above, words, below, true) == QDialog::Accepted;
+}
+
+
+int MessageBox::wordsBox(QWidget *parent, const QString &title, QStyle::StandardPixmap iconId, const QString &aboveText,
+                         const QString &words, const QString &belowText, bool ask)
+{
     QDialog box(parent);
     box.setWindowTitle(title);
     QGridLayout *grid = new QGridLayout(&box);
 
     QLabel *icon = new QLabel;
     const int iconSize = box.style()->pixelMetric(QStyle::PM_MessageBoxIconSize, nullptr, &box);
-    icon->setPixmap(box.style()->standardIcon(QStyle::SP_MessageBoxCritical, nullptr, &box).pixmap(iconSize));
+    icon->setPixmap(box.style()->standardIcon(iconId, nullptr, &box).pixmap(iconSize));
     grid->addWidget(icon, 0, 0, 3, 1, Qt::AlignTop);
 
-    QLabel *above = new QLabel(text.section("%1", 0, 0).trimmed());
-    QLabel *below = new QLabel(text.section("%1", 1).trimmed());
+    QLabel *above = new QLabel(aboveText);
+    QLabel *below = new QLabel(belowText);
     above->setObjectName("wordsAbove");
     below->setObjectName("wordsBelow");
 
@@ -143,20 +156,30 @@ void MessageBox::execWords(QWidget *parent, const QString &title, const QString 
         l->setWordWrap(true);
     }
 
-    // the list scrolls, so the text and OK stay on screen
+    // the list scrolls, so the text and the buttons stay on screen
     QPlainTextEdit *list = new QPlainTextEdit(words);
     list->setObjectName("wordList");
     list->setReadOnly(true);
 
-    QDialogButtonBox *buttons = new QDialogButtonBox(QDialogButtonBox::Ok);
-    buttons->button(QDialogButtonBox::Ok)->setText(translate(_OK));
+    QDialogButtonBox *buttons;
+
+    if (ask) {
+        buttons = new QDialogButtonBox(QDialogButtonBox::Yes | QDialogButtonBox::No);
+        buttons->button(QDialogButtonBox::Yes)->setText(translate(_YES));
+        buttons->button(QDialogButtonBox::No)->setText(translate(_NO));
+    } else {
+        buttons = new QDialogButtonBox(QDialogButtonBox::Ok);
+        buttons->button(QDialogButtonBox::Ok)->setText(translate(_OK));
+    }
+
     QObject::connect(buttons, &QDialogButtonBox::accepted, &box, &QDialog::accept);
+    QObject::connect(buttons, &QDialogButtonBox::rejected, &box, &QDialog::reject);
 
     grid->addWidget(above, 0, 1);
     grid->addWidget(list, 1, 1);
     grid->addWidget(below, 2, 1);
     grid->addWidget(buttons, 3, 0, 1, 2);
-    box.exec();
+    return box.exec();
 }
 
 
@@ -2129,8 +2152,8 @@ void HTTraQt::activatePage(int pageNum)
             const QStringList dropped = droppedProfileWords();
 
             if (!dropped.isEmpty()
-                    && MessageBox::exec(this, translate(_QUEST), translate(_PROFILE_DROPPED) + "\n    " + dropped.join("\n    ")
-                                        + "\n\n" + translate(_START_ANYWAY), QMessageBox::Question) != QMessageBox::Yes) {
+                    && !MessageBox::askWords(this, translate(_QUEST), translate(_PROFILE_DROPPED),
+                                             launchWordList(dropped, QString(), dropped.size()), translate(_START_ANYWAY))) {
                 return;
             }
 

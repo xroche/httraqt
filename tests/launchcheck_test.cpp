@@ -24,6 +24,7 @@
 #include <QScreen>
 #include <QTcpServer>
 #include <QScrollBar>
+#include <QDialogButtonBox>
 #include <QTcpSocket>
 #include <QTextBlock>
 #include <QTextEdit>
@@ -69,6 +70,7 @@ QString warning;     // the plain start must show it once, answered OK, then go 
 int warned = 0;
 QString forbidden;   // a word the plain start must not pass to the engine
 QString forbidden2;  // another one
+bool scrolls = false; // the question's list is too long to show whole
 int asked = 0;
 
 [[noreturn]] void fail(const QString &why)
@@ -425,12 +427,24 @@ void tick(const QString &base, const QString &project)
                 break;
             }
 
-            if (question.isEmpty() || asked == 2 || box == nullptr || box->text() != question) {
+            QDialogButtonBox *answers = q->findChild<QDialogButtonBox *>();
+
+            if (question.isEmpty() || asked == 2 || box != nullptr || answers == nullptr || shownText(q) != question
+                    || answers->buttons().size() != 2) {
                 fail("the start showed a message: " + shownText(q));
             }
 
+            if (QScrollBar *bar = q->findChild<QPlainTextEdit *>("wordList")->verticalScrollBar(); (bar->maximum() > 0) != scrolls
+                    || (scrolls && !bar->isVisible())) {
+                fail(scrolls ? "the long list does not scroll" : "the short list scrolls");
+            }
+
+            if (!q->screen()->geometry().contains(q->frameGeometry())) {
+                fail("the question is larger than the screen");
+            }
+
             if (++asked == 1) {
-                box->button(QMessageBox::No)->click(); // at once, so the next tick cannot see this box again
+                answers->button(QDialogButtonBox::No)->click(); // at once, so the next tick cannot see this box again
                 QTimer::singleShot(500, [project] {
                     if (app->currentTab != Confirm || QFile::exists(project + "/hts-cache/doit.log")) {
                         fail("the mirror started after No");
@@ -439,7 +453,7 @@ void tick(const QString &base, const QString &project)
                     clickNext();
                 });
             } else {
-                box->button(QMessageBox::Yes)->click();
+                answers->button(QDialogButtonBox::Yes)->click();
             }
         }
 
@@ -573,8 +587,22 @@ int main(int argc, char **argv)
         plain = url;
         plainRules = "+*.zip\n-c7";
         ruled = {"+*.zip"};
-        question = cTranslator::translate(_PROFILE_DROPPED) + "\n    -c7\n\n" + cTranslator::translate(_START_ANYWAY);
+        question = cTranslator::translate(_PROFILE_DROPPED) + "\n\n-c7\n\n" + cTranslator::translate(_START_ANYWAY);
         forbidden = "-c7";
+    } else if (mode == "rulesmany") { // 15 dropped words are all listed, past the 10 a refusal shows
+        QStringList words;
+
+        for (int i = 1; i <= 15; i++) {
+            words << "-c" + QString::number(i);
+        }
+
+        plain = url;
+        plainRules = "+*.zip\n" + words.join("\n");
+        ruled = {"+*.zip"};
+        question = cTranslator::translate(_PROFILE_DROPPED) + "\n\n" + words.join("\n\n") + "\n\n" + cTranslator::translate(_START_ANYWAY);
+        forbidden = "-c1";
+        forbidden2 = "-c15";
+        scrolls = true;
     } else if (mode == "profile" || mode == "profileok") { // a project saved with a HostAlias rule at or under the engine cap
         const bool over = mode == "profile";
         const QString rule = "x.com=" + QString(over ? 1014 : 1013, 'a') + ".com";
@@ -587,12 +615,13 @@ int main(int argc, char **argv)
 
         plain = url;
         ruled = {"+*.zip", "y.com=z.com"};
-        question = cTranslator::translate(_PROFILE_DROPPED) + (over ? "\n    " + rule : QString()) + "\n    -c7\n\n"
+        question = cTranslator::translate(_PROFILE_DROPPED) + (over ? "\n\n" + rule : QString()) + "\n\n-c7\n\n"
                    + cTranslator::translate(_START_ANYWAY);
         forbidden = "-c7";
 
         if (over) {
             forbidden2 = rule;
+            scrolls = true; // the long rule wraps
         } else {
             ruled << rule;
         }

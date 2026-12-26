@@ -33,6 +33,7 @@
 
 #include <QPixmap>
 #include <QMessageBox>
+#include <QStyle>
 #include <QSystemTrayIcon>
 #include <QTimer>
 
@@ -137,6 +138,12 @@ class MessageBox: public cTranslator
         static int exec(QWidget *parent, const QString &title, const QString &text, QMessageBox::Icon icon);
         /// Shows the error @p text with @p words in place of its %1, in a plain-text box that scrolls, and waits for OK.
         static void execWords(QWidget *parent, const QString &title, const QString &text, const QString &words);
+        /// Asks the question @p above, then @p words in a plain-text list that scrolls, then @p below, with Yes and No.
+        /// Returns true on Yes.
+        static bool askWords(QWidget *parent, const QString &title, const QString &above, const QString &words, const QString &below);
+    private:
+        static int wordsBox(QWidget *parent, const QString &title, QStyle::StandardPixmap icon, const QString &above,
+                            const QString &words, const QString &below, bool ask);
 };
 
 

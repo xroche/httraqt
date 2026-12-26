@@ -353,9 +353,8 @@ QStringList dangerousLaunchWords(const QString &field, const QString &notShown)
 }
 
 
-QString launchWordList(const QStringList &words, const QString &andMore)
+QString launchWordList(const QStringList &words, const QString &andMore, int max)
 {
-    const int max = 10;
     QStringList lines;
 
     // left to right, so a right-to-left letter cannot reorder the word

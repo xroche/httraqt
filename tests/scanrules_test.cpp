@@ -151,6 +151,8 @@ int main()
 
     expectText(launchWordList(twelve, "and %1 more"), ten.join("\n\n") + "\n\nand 2 more", "a long list is cut");
     expectText(launchWordList(twelve.mid(0, 10), "and %1 more"), ten.join("\n\n"), "ten words are all shown");
+    expectText(launchWordList(twelve, "and %1 more", 12), ten.join("\n\n") + "\n\n" + lro + "10" + pdf + "\n\n" + lro + "11" + pdf,
+               "a raised cap shows every word");
     expectText(launchWordList({QString(25, 'z')}, "and %1 more"), lro + QString(25, 'z') + pdf, "a word is listed as it is");
 
     expectWords("https://a.example/ -V " + QString(1010, 'x'), {"-V", QString(1000, 'x') + " (10 more characters not shown)"}, "a long dangerous word is cut");
