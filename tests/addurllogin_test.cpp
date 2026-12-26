@@ -236,9 +236,9 @@ int main(int argc, char **argv)
         return url;
     };
     QTextEdit *urlBox = static_cast<OptionsTab *>(app->widgets[2])->textEdit;
-    const QString suffixed = "https://www.example.com/#httrack-bundle=site\nhttps://held.net/#httrack-bundle=held.net\n"
+    const QString suffixed = "https://www.example.com/#httrack-bundle=site\nhttps://held.net/?q%3d1#httrack-bundle=held.net\n"
                              "https://other.org/#httrack-bundle=other.org";
-    const QString unsuffixed = "https://www.example.com/\nhttps://held.net/\nhttps://other.org/#httrack-bundle=other.org";
+    const QString unsuffixed = "https://www.example.com/\nhttps://held.net/?q%3d1\nhttps://other.org/#httrack-bundle=other.org";
     const auto savedUrl = [&project]() {
         return HTTraQt::profileValue(project, "CurrentUrl");
     };
@@ -283,6 +283,32 @@ int main(int argc, char **argv)
     expect(HTTraQt::profileValue(other, "CurrentUrl") == "https://other.org/", "Clear for another project changes its saved addresses");
     expect(urlBox->toPlainText() == openSuffixed && currentUrl() == openSuffixed && savedUrl() == openSuffixed,
            "Clear for another project keeps the open project's addresses");
+    // Qt keeps a value it failed to write, so each later Clear must report it again.
+    const QString otherSite = other + "/hts-bundles/site.hts";
+    expect(otherProfile.open(QIODevice::WriteOnly) && otherProfile.write("CurrentUrl=https://other.org/#httrack-bundle=site\n") > 0
+           && otherProfile.setPermissions(QFileDevice::ReadOwner), "the second project's addresses are suffixed and read-only");
+    otherProfile.close();
+
+    if (!QFileInfo(otherProfile).isWritable()) { // root writes anyway
+        const QString notSavedOther = app->translate(_FILE_NOT_SAVED).arg(QDir::toNativeSeparators(otherProfile.fileName()));
+        boxes.clear();
+
+        for (int i = 0; i < 2; i++) {
+            expect(QFile(otherSite).open(QIODevice::WriteOnly), "a bundle is made for the second project");
+            LoginProbe::dropProjectLogins(app, other);
+        }
+
+        expect(boxes == QStringList({notSavedOther, notSavedOther}), "each Clear reports addresses it cannot save");
+        boxes.clear();
+    }
+
+    expect(otherProfile.setPermissions(QFileDevice::ReadOwner | QFileDevice::WriteOwner), "the second profile is made writable");
+    expect(QFile(otherSite).open(QIODevice::WriteOnly), "a bundle is made for the second project");
+    LoginProbe::dropProjectLogins(app, other);
+    const QDateTime otherTime = QFileInfo(otherProfile).lastModified();
+    LoginProbe::dropProjectLogins(app, other);
+    expect(HTTraQt::profileValue(other, "CurrentUrl") == "https://other.org/" && QFileInfo(otherProfile).lastModified() == otherTime,
+           "a Clear with nothing to save leaves the profile alone");
 
     // Clear during a mirror drops its queued login walls now, and its bundles and cookies when the mirror ends.
     expect(makeBundle() && makeJar(), "a bundle and a cookies.txt are made again");
@@ -325,7 +351,7 @@ int main(int argc, char **argv)
     second.paste = "second.net\tFALSE\t/\tFALSE\t0\ttwo\t2\n";
     app->holdLogin(second);
     expect(clickClear(app->newLoginWindow(QUrl("about:blank"))), "a second Clear login during the mirror");
-    expect(suffixAll(openSuffixed) && urlBox->toPlainText() == openSuffixed,
+    expect(urlBox->toPlainText() == openSuffixed && currentUrl() == openSuffixed && savedUrl() == openSuffixed,
            "the mirror's addresses keep their suffix until it ends");
     endMirror();
     expect(urlBox->toPlainText() == "https://www.example.com/" && currentUrl() == "https://www.example.com/"
@@ -337,6 +363,7 @@ int main(int argc, char **argv)
 
     // A new login accepted after Clear, during the same mirror, stays signed in.
     expect(makeBundle() && makeJar(), "a bundle and a cookies.txt are made for a third mirror");
+    expect(suffixAll(openSuffixed), "the third mirror's addresses are saved with their suffix");
     app->global_opt = hts_create_opt();
     app->bundleDir = project + "/hts-bundles";
     BrowserLoginWindow *third = app->newLoginWindow(QUrl("about:blank"));
@@ -349,7 +376,6 @@ int main(int argc, char **argv)
     relogin.paste = ".example.com\tTRUE\t/\tFALSE\t0\tsid\tfresh\n";
     LoginProbe::rewriteRelogin(app, ReloginRequest{"site", "", QUrl("https://example.com/"), ""}, relogin);
     const QByteArray freshBundle = jarText("/hts-bundles/site.hts");
-    expect(suffixAll(openSuffixed), "the third mirror's addresses are saved with their suffix");
     endMirror();
     expect(urlBox->toPlainText() == openSuffixed && currentUrl() == openSuffixed && savedUrl() == openSuffixed,
            "the new login's bundle keeps its suffix");

@@ -296,15 +296,15 @@ void HTTraQt::dropBundleSuffixes(const QString &projectDir, const QSet<QString> 
     QString saved = s.value("CurrentUrl").toString();
     profile_decode(saved);
     QString dropped = loginDropBundleSuffixes(saved, names);
-
-    if (dropped == saved) {
-        return;
-    }
-
+    const bool changed = dropped != saved;
     profile_code(dropped);
 
-    if (prepareSettingsFile(file)) {
-        s.setValue("CurrentUrl", dropped);
+    // Qt caches a value it failed to write, so sync() retries it and reports the failure again.
+    if (!changed || prepareSettingsFile(file)) {
+        if (changed) {
+            s.setValue("CurrentUrl", dropped);
+        }
+
         s.sync();
 
         if (s.status() == QSettings::NoError) {

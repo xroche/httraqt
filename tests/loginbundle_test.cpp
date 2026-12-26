@@ -442,6 +442,8 @@ static void testDropSuffixes()
     expect(loginDropBundleSuffixes(box, {"a.com", "c.com"}) == "a.com/\nb.com/#httrack-bundle=a.com2 c.com/",
            "only an exactly named bundle loses its suffix");
     expect(loginDropBundleSuffixes("a.com/#HTTRACK-BUNDLE=a.com", {"a.com"}) == "a.com/", "the suffix goes in any case");
+    expect(loginDropBundleSuffixes("A.com/#httrack-bundle=A.com", {"a.com"}) == "A.com/#httrack-bundle=A.com",
+           "a bundle name is matched in its case");
     expect(loginDropBundleSuffixes(box, {}) == box, "no name keeps the box");
 }
 
