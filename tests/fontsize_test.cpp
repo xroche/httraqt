@@ -385,7 +385,7 @@ int main(int argc, char *argv[])
     {
         ConfirmTab *confirm = static_cast<ConfirmTab *>(app->widgets[3]);
         const int gap = confirm->labelHH->mapTo(confirm, QPoint(0, 0)).y() - confirm->label05->mapTo(confirm, QPoint(0, confirm->label05->heightForWidth(confirm->label05->width()))).y();
-        expect(gap <= confirm->label05->fontMetrics().height(), "on hold gap", QString::number(gap));
+        expect(gap >= 0 && gap <= confirm->label05->fontMetrics().height(), "on hold gap", QString::number(gap));
         expect(2 * confirm->group02->height() < confirm->height(), "on hold height",
                QString("%1 of %2").arg(confirm->group02->height()).arg(confirm->height()));
     }
