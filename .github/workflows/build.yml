@@ -305,7 +305,10 @@ jobs:
             --backend "$RUNNER_TEMP/bld/libhtsbrowserlogin-wk-test.dylib" || rc=$?
           kill "$srv" || true
           if [ "$rc" != 0 ]; then tail -n 80 "$RUNNER_TEMP/blserver.log"; fi
-          exit "$rc"
+          [ "$rc" = 0 ] || exit "$rc"
+          # The runner is macOS 14 or later, so a test switch takes the macOS 12 and 13 branch.
+          HOME="$s/home" CFFIXED_USER_HOME="$s/home" \
+            "$RUNNER_TEMP/bld/wkpre14check" "$RUNNER_TEMP/bld/libhtsbrowserlogin-wk-test.dylib" "$s/home/pre14-keep"
 
       - name: Assert it linked against our libhttrack
         run: |
@@ -349,6 +352,8 @@ jobs:
           wk="$RUNNER_TEMP/rel/HTTraQt.app/Contents/PlugIns/libhtsbrowserlogin-wk.dylib"
           d=$(codesign -dv --verbose=2 "$wk" 2>&1)
           [[ $d == *flags=*runtime* ]] || { echo "::error::the backend has no hardened runtime"; exit 1; }
+          minos=$(otool -l "$wk" | awk '$1 == "minos" { print $2 }')
+          [ "$minos" = 12.0 ] || { echo "::error::the backend needs macOS $minos, want 12.0"; exit 1; }
           syms=$(nm -gU "$wk" | awk '{ print $3 }')
           [ "$syms" = _hts_browser_login_get ] || { echo "::error::the backend exports: $syms"; exit 1; }
           probe="$RUNNER_TEMP/wkprobe/HTTraQt.app"

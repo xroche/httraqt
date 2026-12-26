@@ -11,6 +11,13 @@
 
 #include "htsbrowserlogin.h"
 
+// KEEP and FRESH before macOS 14. httrack #2957 moves UNSUPPORTED into htsbrowserlogin.h.
+#ifdef HTS_BL_RESULT_UNSUPPORTED
+#define WK_MODE_UNSUPPORTED HTS_BL_RESULT_UNSUPPORTED
+#else
+#define WK_MODE_UNSUPPORTED HTS_BL_RESULT_BAD_REQUEST
+#endif
+
 #ifdef HTS_BROWSER_LOGIN_TEST
 #include "htsbrowserlogin_test.h"
 #include "wktestpin.h"
@@ -146,6 +153,7 @@ struct Backend {
     std::map<void *, int> blocked;
     id monitor = nil;
 #ifdef HTS_BROWSER_LOGIN_TEST
+    bool pre14 = false; // takes the macOS 12 and 13 branch on a newer system
     hts_browser_login_trace_fn trace = nullptr;
     void *traceCtx = nullptr;
 #endif
@@ -161,6 +169,22 @@ Backend &bk()
 {
     static Backend *b = new Backend;
     return *b;
+}
+
+/// Can KEEP and FRESH work here? They need dataStoreForIdentifier:, from macOS 14.
+bool diskStores()
+{
+#ifdef HTS_BROWSER_LOGIN_TEST
+    if (bk().pre14) {
+        return false;
+    }
+#endif
+
+    if (@available(macOS 14, *)) {
+        return true;
+    }
+
+    return false;
 }
 
 bool onMain()
@@ -459,16 +483,20 @@ bool exists(NSString *path)
 /// Asks WebKit to delete the store U. DONE gets whether it is gone.
 void removeStore(NSUUID *u, void (^done)(bool gone))
 {
-    [WKWebsiteDataStore removeDataStoreForIdentifier:u
-                                   completionHandler:^(NSError *e) {
-                                       NSString *f = storeFolder(u);
+    if (@available(macOS 14, *)) {
+        [WKWebsiteDataStore removeDataStoreForIdentifier:u
+                                       completionHandler:^(NSError *e) {
+                                           NSString *f = storeFolder(u);
 
-                                       if (e == nil && exists(f)) {
-                                           [[NSFileManager defaultManager] removeItemAtPath:f error:nil];
-                                       }
+                                           if (e == nil && exists(f)) {
+                                               [[NSFileManager defaultManager] removeItemAtPath:f error:nil];
+                                           }
 
-                                       done(!exists(f));
-                                   }];
+                                           done(!exists(f));
+                                       }];
+    } else {
+        done(false);
+    }
 }
 
 /// Deletes the stores FOLDER no longer uses, in the background. One still in use goes at a later sweep.
@@ -524,8 +552,12 @@ std::string keyOf(const char *name, int32_t mode)
 
 void makeStore(Profile *p, hts_browser_login_id traceId)
 {
-    p->store = p->mode == HTS_BL_PROFILE_MEMORY ? [WKWebsiteDataStore nonPersistentDataStore]
-               : [WKWebsiteDataStore dataStoreForIdentifier:p->uuid];
+    if (p->mode == HTS_BL_PROFILE_MEMORY) {
+        p->store = [WKWebsiteDataStore nonPersistentDataStore];
+    } else if (@available(macOS 14, *)) {
+        p->store = [WKWebsiteDataStore dataStoreForIdentifier:p->uuid];
+    }
+
     trace(traceId, HTS_BL_EV_PROFILE_CREATED, nil, 0, str(p->name.c_str()));
 }
 
@@ -1422,13 +1454,6 @@ bool forgetOwed(NSString *folder)
     return true;
 }
 
-bool osSupported()
-{
-    // dataStoreForIdentifier: came with macOS 14.
-    const NSOperatingSystemVersion v = {14, 0, 0};
-    return [NSProcessInfo.processInfo isOperatingSystemAtLeastVersion:v];
-}
-
 int32_t HTS_BL_CALL blAvailable(char *version, size_t versionSize)
 {
     if (version != nullptr && versionSize > 0) {
@@ -1439,7 +1464,7 @@ int32_t HTS_BL_CALL blAvailable(char *version, size_t versionSize)
         version[n] = '\0';
     }
 
-    return bk().forceAbsent.load() != 0 || !osSupported() ? 0 : 1;
+    return bk().forceAbsent.load() != 0 ? 0 : 1;
 }
 
 hts_browser_login_id HTS_BL_CALL blOpen(const hts_browser_login_request *request, int32_t *result)
@@ -1460,8 +1485,13 @@ hts_browser_login_id HTS_BL_CALL blOpen(const hts_browser_login_request *request
         return 0;
     }
 
-    if (b.forceAbsent.load() != 0 || !osSupported()) {
+    if (b.forceAbsent.load() != 0) {
         res = HTS_BL_RESULT_NO_RUNTIME;
+        return 0;
+    }
+
+    if (request->profile_mode != HTS_BL_PROFILE_MEMORY && !diskStores()) {
+        res = WK_MODE_UNSUPPORTED;
         return 0;
     }
 
@@ -1648,8 +1678,12 @@ int32_t HTS_BL_CALL blCookies(const char *profile, int32_t mode, hts_browser_log
         return HTS_BL_RESULT_BAD_REQUEST;
     }
 
-    if (b.forceAbsent.load() != 0 || !osSupported()) {
+    if (b.forceAbsent.load() != 0) {
         return HTS_BL_RESULT_NO_RUNTIME;
+    }
+
+    if (mode != HTS_BL_PROFILE_MEMORY && !diskStores()) {
+        return WK_MODE_UNSUPPORTED;
     }
 
     const std::string key = keyOf(profile, mode);
@@ -1770,6 +1804,10 @@ int32_t HTS_BL_CALL blForget(const char *profile, int32_t mode, uint32_t waitMs)
 
     if (!validMode(mode)) {
         return HTS_BL_RESULT_BAD_REQUEST;
+    }
+
+    if (mode != HTS_BL_PROFILE_MEMORY && !diskStores()) {
+        return WK_MODE_UNSUPPORTED;
     }
 
     const std::string key = keyOf(profile, mode);
@@ -1916,6 +1954,10 @@ int32_t HTS_BL_CALL blStorage(const char *profile, int32_t mode, char *folder, s
         return HTS_BL_RESULT_BAD_REQUEST;
     }
 
+    if (mode != HTS_BL_PROFILE_MEMORY && !diskStores()) {
+        return HTS_BL_RESULT_UNSUPPORTED;
+    }
+
     NSString *path = @"";
 
     if (mode != HTS_BL_PROFILE_MEMORY) {
@@ -2004,5 +2046,11 @@ HTS_BL_EXPORT const hts_browser_login_api *HTS_BL_CALL hts_browser_login_get(uin
 HTS_BL_EXPORT const hts_browser_login_test_api *HTS_BL_CALL hts_browser_login_get_test(uint32_t abi)
 {
     return abi == HTS_BROWSER_LOGIN_ABI ? &testTable : nullptr;
+}
+
+/// Nonzero ON makes this backend act as on macOS 12 and 13, where only MEMORY works. Main thread only.
+HTS_BL_EXPORT void hts_browser_login_wk_test_pre14(int32_t on)
+{
+    bk().pre14 = on != 0;
 }
 #endif

@@ -250,8 +250,8 @@ IF(APPLE)
     # The browser-login backend on WKWebView. make-app.sh puts it in Contents/PlugIns.
     ENABLE_LANGUAGE(OBJCXX)
     SET(WK_SOURCE ${PROJECT_SOURCE_DIR}/sources/browserlogin-wk/wkbrowserlogin.mm)
-    # dataStoreForIdentifier: needs macOS 14.
-    SET(WK_MIN_MACOS 14.0)
+    # KEEP and FRESH need macOS 14, and the backend refuses them on 12 and 13.
+    SET(WK_MIN_MACOS 12.0)
     IF(CMAKE_OSX_DEPLOYMENT_TARGET AND CMAKE_OSX_DEPLOYMENT_TARGET VERSION_GREATER WK_MIN_MACOS)
         SET(WK_MIN_MACOS ${CMAKE_OSX_DEPLOYMENT_TARGET})
     ENDIF()
@@ -288,7 +288,8 @@ IF(APPLE)
         SET_PROPERTY(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS ${HTTRAQT_BL_SUITE_DIR}/testcert.pem)
         MESSAGE(STATUS "Browser-login test certificate SHA-256: ${pin}")
 
-        HTTRAQT_WK_BACKEND(htsbrowserlogin-wk-test _hts_browser_login_get _hts_browser_login_get_test)
+        HTTRAQT_WK_BACKEND(htsbrowserlogin-wk-test _hts_browser_login_get _hts_browser_login_get_test
+            _hts_browser_login_wk_test_pre14)
         TARGET_COMPILE_DEFINITIONS(htsbrowserlogin-wk-test PRIVATE HTS_BROWSER_LOGIN_TEST)
         TARGET_INCLUDE_DIRECTORIES(htsbrowserlogin-wk-test PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/tests/browserlogin
             ${CMAKE_CURRENT_BINARY_DIR}/wktest)
@@ -298,6 +299,12 @@ IF(APPLE)
         TARGET_COMPILE_OPTIONS(wkblsuite PRIVATE $<$<COMPILE_LANGUAGE:OBJCXX>:-fobjc-arc>)
         TARGET_LINK_LIBRARIES(wkblsuite PRIVATE "-framework AppKit")
         ADD_DEPENDENCIES(wkblsuite htsbrowserlogin-wk-test)
+
+        ADD_EXECUTABLE(wkpre14check tests/wkpre14check.mm)
+        TARGET_INCLUDE_DIRECTORIES(wkpre14check PRIVATE ${MAIN_DIR}/includes)
+        TARGET_COMPILE_OPTIONS(wkpre14check PRIVATE -fobjc-arc)
+        TARGET_LINK_LIBRARIES(wkpre14check PRIVATE "-framework AppKit")
+        ADD_DEPENDENCIES(wkpre14check htsbrowserlogin-wk-test)
     ENDIF()
 ENDIF()
 
