@@ -2173,16 +2173,18 @@ void HTTraQt::showLogWindow(bool errors)
     const QString dir = currentWorkDir + "/" + currentProject;
 
     if (logWindow != nullptr && logWindowDir == dir) {
+        logWindow->showLog(errors);
+        logWindow->setWindowState(logWindow->windowState() & ~Qt::WindowMinimized);
         logWindow->raise();
         logWindow->activateWindow();
         return;
     }
 
-    if (logWindow != nullptr) { // another project's log
-        logWindow->close();
-    }
-
     if (QFile::exists(dir + "/hts-log.txt") || QFile::exists(dir + "/hts-err.txt")) {
+        if (logWindow != nullptr) { // another project's log
+            logWindow->close();
+        }
+
         LogDialog *dialog = new LogDialog(dir, errors, this);
         addHelpKey(dialog, helpUrl(helpDirs, helpContentsPage));
         dialog->setAttribute(Qt::WA_DeleteOnClose);

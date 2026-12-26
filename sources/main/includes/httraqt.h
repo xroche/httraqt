@@ -111,6 +111,7 @@ class buttonPanel;
 class QAction;
 class QMenu;
 class QTextEdit;
+class LogDialog;
 
 
 typedef struct {
@@ -294,7 +295,7 @@ class HTTraQt: public QMainWindow, public Ui::MainWindow, public cTranslator, pu
         void notifyMirrorEnd();
         /// Opens the log window of the current project, brings an open one to the front, or says it has no log.
         void showLogWindow(bool errors);
-        QPointer<QDialog> logWindow; // the open log window, as WinHTTrack keeps one
+        QPointer<LogDialog> logWindow; // the open log window, as WinHTTrack keeps one
         QString logWindowDir;
         /// Handles the next queued login wall: asks, opens the browser, rewrites the bundle, reloads it.
         /// Resumes the crawl when none is left.
