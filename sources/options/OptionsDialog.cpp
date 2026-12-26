@@ -298,6 +298,9 @@ void OptionsDialog::getFromGUI()
                 if ( optType == QMetaType::Int) {
                     const QString text = edit->text();
                     info.value = text.isEmpty() ? -1 : text.toInt(); // an emptied field is unset again
+                } else if (optType == QMetaType::LongLong) {
+                    const QString text = edit->text();
+                    info.value = text.isEmpty() ? qlonglong(-1) : text.toLongLong();
                 } else {
                     info.value = -1;
                 }
@@ -528,11 +531,11 @@ void OptionsDialog::setToGUI()
 
             case EDITLINE: {// no translate for edit widget
                 QLineEdit *edit = static_cast<QLineEdit *>(info.wg);
-                if (optTypeLo == QMetaType::Int) {
-                    if (info.value.toInt() == -1 ) {
+                if (optTypeLo == QMetaType::Int || optTypeLo == QMetaType::LongLong) {
+                    if (info.value.toLongLong() == -1 ) {
                         edit->setText("");
                     } else {
-                        edit->setText(QString::number(info.value.toInt()));
+                        edit->setText(QString::number(info.value.toLongLong()));
                     }
 
                     break;
