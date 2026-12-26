@@ -1335,6 +1335,29 @@ static void helpTopicPerTab()
     expect(optionsHelpTopic(OPTION_SITES).isEmpty(), "no guide section past the last tab");
 }
 
+// Do the tabs follow WinHTTrack's order, each with its own page and guide section, opening on Proxy?
+static void tabOrder(HTTraQt *app)
+{
+    OptionsDialog d(app);
+    QTabBar *tabs = d.findChild<QTabBar *>("tabBar");
+    const struct {
+        int header;
+        const char *form, *topic;
+    } want[] = {{_PROXY, "proxyForm", "opt-proxy"}, {_SCANRULEZ, "rulezForm", "opt-scan-rules"}, {_LIMITS, "limitsForm", "opt-limits"},
+        {_FLOWCONTROL, "flowForm", "opt-flow-control"}, {_LINKS, "linksForm", "opt-links"}, {_BUILD, "buildForm", "opt-build"},
+        {_SPIDER, "spiderForm", "opt-spider"}, {_MIMETYPES, "mimeForm", "opt-mime-types"}, {_BROWSERID, "browserForm", "opt-browser-id"},
+        {_LOGINDEX, "logForm", "opt-log-index-cache"}, {_EXPERTS, "expertsForm", "opt-experts-only"}
+    };
+    static_assert(std::size(want) == OPTION_SITES, "one entry per tab");
+    expect(tabs->currentIndex() == 0, "the dialog opens on the first tab");
+
+    for (int i = 0; i < OPTION_SITES; i++) {
+        tabs->setCurrentIndex(i);
+        expect(tabs->tabText(i) == cTranslator::translate(want[i].header) && d.findChild<QWidget *>(want[i].form)->isVisibleTo(&d)
+               && optionsHelpTopic(i) == want[i].topic, QString("tab %1 is %2").arg(i).arg(want[i].form), tabs->tabText(i));
+    }
+}
+
 // Do the two tab rows follow the selected page, with one tab shown as selected?
 static void tabRows(HTTraQt *app)
 {
@@ -1345,13 +1368,13 @@ static void tabRows(HTTraQt *app)
     QTabBar *first = d.findChild<QTabBar *>("tabRowFirst");
     QTabBar *second = d.findChild<QTabBar *>("tabRowSecond");
     expect(first != nullptr && second != nullptr && !pages->isVisible(), "two tab rows replace the single tab bar");
-    expect(first->tabText(0) == pages->tabText(0) && second->tabText(0) == pages->tabText(6)
-           && second->tabText(4) == pages->tabText(OPTION_SITES - 1), "the rows hold the tabs in order");
-    expect(first->count() == 7 && second->count() == 6, "each row holds its tabs and one hidden tab");
+    expect(first->tabText(0) == pages->tabText(0) && second->tabText(0) == pages->tabText(7)
+           && second->tabText(3) == pages->tabText(OPTION_SITES - 1), "the rows hold the tabs in order");
+    expect(first->count() == 8 && second->count() == 5, "each row holds its tabs and one hidden tab");
 
     second->setCurrentIndex(3);
     QCoreApplication::processEvents();
-    expect(pages->currentIndex() == 9, "a click in the second row opens its page");
+    expect(pages->currentIndex() == 10, "a click in the second row opens its page");
     expect(!first->isTabVisible(first->currentIndex()), "the first row then shows no tab selected");
     expect(second->y() > first->y(), "the second row moves next to the page");
 
@@ -1391,7 +1414,7 @@ static void tabRows(HTTraQt *app)
     QApplication::setFont(QApplication::font());
     userSettings().remove("sizeSettings");
 
-    pages->setCurrentIndex(8);
+    pages->setCurrentIndex(9);
     QCoreApplication::processEvents();
     expect(second->currentIndex() == 2 && !first->isTabVisible(first->currentIndex()), "the rows follow a page chosen by code");
 }
@@ -1401,7 +1424,7 @@ static void buildPageRows(HTTraQt *app)
 {
     OptionsDialog d(app);
     d.show();
-    d.findChild<QTabBar *>("tabBar")->setCurrentIndex(1);
+    d.findChild<QTabBar *>("tabBar")->setCurrentIndex(5);
     QCoreApplication::processEvents();
     const QRect combo = d.findChild<QWidget *>("label1045")->geometry();
     const QRect button = d.findChild<QWidget *>("label1209")->geometry();
@@ -1790,7 +1813,7 @@ int main(int argc, char *argv[])
         expect(box->toPlainText() == unreadable, "the refused edit stays in the box");
         expect(cOptions::prOptions["WildCardFilters"].toString() == before, "the refused edit is not saved");
         expect(d.findChild<QLabel *>("labelExt")->text() == cTranslator::translate(_LIVE_RULES_BAD), "the rules tip says why");
-        expect(d.findChild<QTabBar *>("tabBar")->currentIndex() == 2, "the dialog shows the Scan Rules page");
+        expect(d.findChild<QTabBar *>("tabBar")->currentIndex() == 1, "the dialog shows the Scan Rules page");
         box->setPlainText("+*.png");
         d.findChild<QPushButton *>("buttonOk")->click();
         expect(d.result() == QDialog::Accepted, "OK closes once the rules are fixed");
@@ -1806,24 +1829,24 @@ int main(int argc, char *argv[])
         expect(cOptions::prOptions["WildCardFilters"].toString() == before, "the edit with the refused rule is not saved");
         expect(d.findChild<QLabel *>("labelExt")->text() == cTranslator::translate(_LIVE_RULES_BAD) + "\n\"+*.jpg\"",
                "the rules tip names the refused rule");
-        expect(d.findChild<QTabBar *>("tabBar")->currentIndex() == 2, "the dialog shows the Scan Rules page for the refused rule");
+        expect(d.findChild<QTabBar *>("tabBar")->currentIndex() == 1, "the dialog shows the Scan Rules page for the refused rule");
     }
     {
         OptionsDialog d(app);
         QTabBar *tabs = d.findChild<QTabBar *>("tabBar");
         QTabBar *firstRow = d.findChild<QTabBar *>("tabRowFirst");
-        tabs->setCurrentIndex(2);
+        tabs->setCurrentIndex(1);
         QTextEdit *box = d.findChild<QTextEdit *>("scanList");
         box->setPlainText("+*.png\n\"+*.jpg\"");
-        firstRow->setCurrentIndex(3); // a click on the Limits tab
-        expect(tabs->currentIndex() == 2 && firstRow->currentIndex() == 2 && d.findChild<QWidget *>("rulezForm")->isVisibleTo(&d),
+        firstRow->setCurrentIndex(2); // a click on the Limits tab
+        expect(tabs->currentIndex() == 1 && firstRow->currentIndex() == 1 && d.findChild<QWidget *>("rulezForm")->isVisibleTo(&d),
                "the Scan Rules page cannot be left over a rule the mirror refuses", QString::number(tabs->currentIndex()));
         expect(d.findChild<QLabel *>("labelExt")->text() == cTranslator::translate(_LIVE_RULES_BAD) + "\n\"+*.jpg\"", "leaving the page names the refused rule");
         d.show();
-        tabs->setCurrentIndex(2);
+        tabs->setCurrentIndex(1);
         box->setFocus();
         d.findChild<QTabBar *>("tabRowSecond")->setCurrentIndex(1); // a click on a second-row tab
-        expect(tabs->currentIndex() == 2 && firstRow->currentIndex() == 2 && d.focusWidget() == box, "a second-row tab cannot take the page either, and the box keeps the focus",
+        expect(tabs->currentIndex() == 1 && firstRow->currentIndex() == 1 && d.focusWidget() == box, "a second-row tab cannot take the page either, and the box keeps the focus",
                QString::number(tabs->currentIndex()));
         QStringList boxes;
         QTimer closer;
@@ -1836,22 +1859,22 @@ int main(int argc, char *argv[])
         closer.start(20);
         d.findChild<QLineEdit *>("editPause")->setText("99999999999999999999"); // too large in any build
         d.findChild<QPushButton *>("pushDefault")->click();
-        expect(boxes.isEmpty() && tabs->currentIndex() == 2, "a bad number elsewhere does not pull the page off a refused rule", boxes.join(" | "));
+        expect(boxes.isEmpty() && tabs->currentIndex() == 1, "a bad number elsewhere does not pull the page off a refused rule", boxes.join(" | "));
         d.findChild<QLineEdit *>("editPause")->clear();
         box->setPlainText("+*.png");
-        firstRow->setCurrentIndex(3);
-        expect(tabs->currentIndex() == 3, "the page can be left once the rules are fixed", QString::number(tabs->currentIndex()));
+        firstRow->setCurrentIndex(2);
+        expect(tabs->currentIndex() == 2, "the page can be left once the rules are fixed", QString::number(tabs->currentIndex()));
     }
     {
         OptionsDialog d(app);
         QTabBar *tabs = d.findChild<QTabBar *>("tabBar");
-        tabs->setCurrentIndex(2);
+        tabs->setCurrentIndex(1);
         d.findChild<QTextEdit *>("scanList")->setPlainText("+*.png\n\"+*.jpg\"");
         httrackp *running = app->global_opt;
         app->global_opt = NULL; // the mirror ended
-        tabs->setCurrentIndex(3);
+        tabs->setCurrentIndex(2);
         app->global_opt = running;
-        expect(tabs->currentIndex() == 3, "once the mirror ends, the page can be left", QString::number(tabs->currentIndex()));
+        expect(tabs->currentIndex() == 2, "once the mirror ends, the page can be left", QString::number(tabs->currentIndex()));
     }
     hts_free_opt(app->global_opt);
     mirrorEndsUnderWarning(app);
@@ -1873,6 +1896,7 @@ int main(int argc, char *argv[])
     userStructureDroppedRows(app);
     livePages(app);
     helpTopicPerTab();
+    tabOrder(app);
     buildPageRows(app);
     cookiesFilter(app);
     presetLists(app);
