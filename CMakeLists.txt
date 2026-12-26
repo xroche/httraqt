@@ -509,6 +509,7 @@ FOREACH(m escape tray)
     HTTRAQT_FRESH_HOME(closewindow_${m} ${home})
 ENDFOREACH()
 TARGET_LINK_LIBRARIES(treepane_test Qt6::Test) # real key presses
+TARGET_LINK_LIBRARIES(urlbox_plaintext_test Qt6::Test)
 IF(WIN32)
     TARGET_LINK_LIBRARIES(winsock_test ws2_32) # the test checks Winsock is not started before the mirror
 ENDIF()

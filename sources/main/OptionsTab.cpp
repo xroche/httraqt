@@ -62,16 +62,9 @@ OptionsTab::OptionsTab(QWidget *parent, Qt::WindowFlags fl)
     connect(label05_2, SIGNAL(clicked()), this, SLOT(onGetClipboard()));
     connect(label12, SIGNAL(clicked()), this, SLOT(onURLList()));
     connect(comboAction, SIGNAL(currentIndexChanged(int)), this, SLOT(showHelp()));
-    connect(textEdit, SIGNAL(textChanged ()), this, SLOT(removeSpaceLines()));
 
     const std::function<void(const QStringList &)> addUrls = [this](const QStringList & urls) {
-        QString st = textEdit->toPlainText();
-
-        if (!st.isEmpty() && !st.endsWith('\n')) {
-            st += '\n';
-        }
-
-        textEdit->setPlainText(st + urls.join('\n') + '\n');
+        appendUrls(urls);
     };
     // QTextEdit already takes dropped text.
     textEdit->viewport()->installEventFilter(new UrlDropFilter(textEdit, UrlDropFilter::FilesAndLinks, addUrls));
@@ -116,35 +109,15 @@ void OptionsTab::fitUrlBoxMinimum()
 }
 
 
-void OptionsTab::removeSpaceLines()
+void OptionsTab::appendUrls(const QStringList &urls)
 {
-    QStringList sl;
-    bool found = false;
-    QString t = textEdit->toPlainText();
-    sl = t.split("\n");
-    t = "";
+    QString st = textEdit->toPlainText();
 
-    foreach(QString entry, sl) {
-        if (entry.length() == 0) {
-            found = true;
-        }
+    if (!st.isEmpty() && !st.endsWith('\n')) {
+        st += '\n';
     }
 
-    if (found == false) {
-        return;
-    }
-
-    disconnect(textEdit, SIGNAL(textChanged ()), this, SLOT(removeSpaceLines()));
-
-    foreach(QString entry, sl) {
-        if (entry.length() > 0) {
-            t = t + entry + "\n";
-        }
-    }
-
-    textEdit->setPlainText(t);
-
-    connect(textEdit, SIGNAL(textChanged ()), this, SLOT(removeSpaceLines()));
+    textEdit->setPlainText(st + urls.join('\n') + '\n');
 }
 
 
@@ -156,12 +129,7 @@ void OptionsTab::onGetClipboard()
     originalText = getAndTestUrlString(originalText);
 
     if (originalText.length() > 0) {
-        originalText += "\n";
-
-        QString st = textEdit->toPlainText();
-        st = st + originalText;
-
-        textEdit->setPlainText(st);
+        appendUrls({originalText});
     } else {
         MessageBox::exec(this, translate(_ERR), translate(_WRONGURLS), QMessageBox::Warning);
     }
@@ -245,12 +213,7 @@ void OptionsTab::onAddURL()
     QString urlString = getAndTestUrlString(urlWithLogin(dUrl.m_urllogin, dUrl.m_urlpass, dUrl.m_urladr));
 
     if (urlString.length() > 0) {
-        urlString += "\n";
-
-        QString st = textEdit->toPlainText()/*->text()*/;
-        st = st + urlString;
-
-        textEdit->setPlainText(st);
+        appendUrls({urlString});
     } else {
         MessageBox::exec(this, translate(_ERR), translate(_WRONGURLS), QMessageBox::Warning);
     }
@@ -367,6 +330,14 @@ bool OptionsTab::testIt()
     }
 
     urls = listOfUrls.split("\n");
+    // Blank lines go when the page is left, never while the user types.
+    QStringList kept = urls;
+    kept.removeAll(QString());
+
+    if (kept.size() != urls.size()) {
+        listOfUrls = kept.join("\n") + "\n";
+        textEdit->setPlainText(listOfUrls);
+    }
 
     for (QStringList::Iterator i = urls.begin(); i != urls.end(); i++) {
         QString result;
