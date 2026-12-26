@@ -35,10 +35,6 @@ extern "C"
 
 
 
-// #ifdef __cplusplus
-// }
-// #endif
-
 
 
 // hotfix for the htsglobal macros
@@ -51,10 +47,6 @@ extern "C"
 #undef minimum
 #endif
 
-// #ifdef __cplusplus
-// extern "C" {
-// #endif
-
 
 #if __WIN32
 #else
@@ -63,23 +55,12 @@ extern "C"
 
 void httraq_main();
 
-//     int scan_end(void);
 void __cdecl wrapper_init(t_hts_callbackarg* carg);
 int __cdecl wrapper_end(t_hts_callbackarg* carg, httrackp *opt);
 int __cdecl wrapper_loop(t_hts_callbackarg* carg, httrackp *opt, lien_back* back, int back_max, int back_index, int lien_tot, int lien_ntot, int stat_time, hts_stat_struct* stats); // appel� � chaque boucle de HTTrack
-//     int __cdecl wrapper_loop ( void* _back, int back_max, int back_index, int lien_n, int lien_tot, int stat_time, hts_stat_struct* stats );
 const char* __cdecl wrapper_query2(t_hts_callbackarg* carg, httrackp *opt, const char* question);
 const char* __cdecl wrapper_query3(t_hts_callbackarg* carg, httrackp *opt, const char* question);
 void __cdecl wrapper_pause(t_hts_callbackarg* carg, httrackp *opt, const char* lockfile);
-//   void htinfo_errors ( char* chaine );
-//   void htinfo_active_connections ( char* chaine );
-//   void htinfo_files_updated ( char* chaine );
-//   void htinfo_transfer_rate ( char* chaine );
-//   void htinfo_files_written ( char* chaine );
-//   void htinfo_bytes_saved ( char* chaine );
-//   void htinfo_time ( char* chaine );
-//     void htinfo_link_detected(char* chaine);
-// void htcommandend(void);
 
 
 #ifdef __cplusplus
@@ -91,7 +72,6 @@ void __cdecl wrapper_pause(t_hts_callbackarg* carg, httrackp *opt, const char* l
 void pollEngine();
 
 typedef struct {
-    //     int ask_refresh;
     int refresh;
     LLint stat_bytes;
     int stat_time;

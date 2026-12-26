@@ -37,21 +37,15 @@ class optionsLimits : public QWidget, private Ui::limitsForm
         ~optionsLimits();
         // Gives the first number field whose text the dialog cannot save, or nullptr.
         QLineEdit *unreadableField() const;
-        /*$PUBLIC_FUNCTIONS$*/
     private:
         void initTextPoints();
-
-    public slots:
-        /*$PUBLIC_SLOTS$*/
 
     protected:
         void selectOnCombo(QComboBox &cb, QStringList &sl, QString vari);
     protected:
-        /*$PROTECTED_FUNCTIONS$*/
         OptionsDialog* parent;
 
     protected slots:
-        /*$PROTECTED_SLOTS$*/
         void editingFinished(void);
 
     private:

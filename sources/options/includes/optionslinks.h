@@ -35,19 +35,12 @@ class optionsLinks : public QWidget, private Ui::linksForm
     public:
         optionsLinks(QWidget* parent = 0, Qt::WindowFlags fl = Qt::WindowType::Widget);
         ~optionsLinks();
-        /*$PUBLIC_FUNCTIONS$*/
     private:
         void initTextPoints();
 
-    public slots:
-        /*$PUBLIC_SLOTS$*/
-
     protected:
         OptionsDialog* parent;
-        /*$PROTECTED_FUNCTIONS$*/
 
-    protected slots:
-        /*$PROTECTED_SLOTS$*/
     private:
         QVector<trWidgets>* opts;
 };

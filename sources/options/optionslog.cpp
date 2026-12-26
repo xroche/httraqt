@@ -142,8 +142,3 @@ void optionsLog::initTextPoints()
         logForm::checkChanges, _CHANGES, "Changes", CHECKBOX, 0
     };
 }
-
-
-/*$SPECIALIZATION$*/
-
-

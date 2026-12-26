@@ -36,26 +36,18 @@ class optionsFlow : public QWidget, private Ui::flowForm
     public:
         optionsFlow(QWidget* parent = 0, Qt::WindowFlags fl = Qt::WindowType::Widget);
         ~optionsFlow();
-        /*$PUBLIC_FUNCTIONS$*/
     private:
         void initTextPoints();
-
-    public slots:
-        /*$PUBLIC_SLOTS$*/
 
     protected:
         void selectOnCombo(QComboBox &cb, QStringList &sl, QString vari);
 
     protected:
-        /*$PROTECTED_FUNCTIONS$*/
         OptionsDialog* parent;
 
     protected slots:
-        /*$PROTECTED_SLOTS$*/
         void editingFinished(void);
 
-    protected slots:
-        /*$PROTECTED_SLOTS$*/
     private:
         QVector<trWidgets>* opts;
 };

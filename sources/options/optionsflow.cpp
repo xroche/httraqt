@@ -99,7 +99,6 @@ void optionsFlow::editingFinished()
     QComboBox *par = (QComboBox*)from->parent();
     t = from->text();
 
-    //     qDebug() << from << t;
     if (t == "" || t == "\n") {
         par->setCurrentIndex(0); // first element, = -1
         return;
@@ -209,8 +208,3 @@ void optionsFlow::initTextPoints()
         flowForm::editMaxRetryAfter, -1, "MaxRetryAfter", EDITLINE, ""
     };
 }
-
-
-/*$SPECIALIZATION$*/
-
-

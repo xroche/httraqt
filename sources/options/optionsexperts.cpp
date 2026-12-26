@@ -111,8 +111,3 @@ void optionsExperts::initTextPoints()
         expertsForm::editStripQuery, -1, "StripQuery", EDITLINE, ""
     };
 }
-
-
-/*$SPECIALIZATION$*/
-
-

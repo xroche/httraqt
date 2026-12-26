@@ -56,8 +56,6 @@ class MainWindow;
 
 void __cdecl wrapper_init(t_hts_callbackarg * carg)
 {
-    //printf("Engine started\n");
-    //   mirror_info("Engine started");
     wrapper_loop(NULL, NULL, NULL, 0, 0, 0, 0, 0, 0);
 }
 

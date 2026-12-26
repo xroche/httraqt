@@ -36,7 +36,6 @@ class optionsLog : public QWidget, private Ui::logForm
     public:
         optionsLog(QWidget* parent = 0, Qt::WindowFlags fl = Qt::WindowType::Widget);
         ~optionsLog();
-        /*$PUBLIC_FUNCTIONS$*/
     private:
         void initTextPoints();
 
@@ -44,15 +43,9 @@ class optionsLog : public QWidget, private Ui::logForm
         void warcToggled(bool on);
         void singleFileToggled(bool on);
 
-    public slots:
-        /*$PUBLIC_SLOTS$*/
-
     protected:
-        /*$PROTECTED_FUNCTIONS$*/
         OptionsDialog* parent;
 
-    protected slots:
-        /*$PROTECTED_SLOTS$*/
     private:
         QVector<trWidgets>* opts;
 };

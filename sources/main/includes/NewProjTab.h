@@ -47,18 +47,14 @@ class NewProjTab : public QWidget, public Ui::NewProjTab, public cTranslator
         void clearEntry();
         /// Enables Next only while the name box holds a usable project name.
         void updateNext();
-        /*$PUBLIC_FUNCTIONS$*/
 
     protected:
         QStringList currentsubdirs;
-        /*$PROTECTED_FUNCTIONS$*/
 
     protected:
         void dragEnterEvent(QDragEnterEvent *event) override;
         void dropEvent(QDropEvent *event) override;
 
-    protected slots:
-        /*$PROTECTED_SLOTS$*/
     private:
         QString editedName;
         HTTraQt* parent;
@@ -71,10 +67,8 @@ class NewProjTab : public QWidget, public Ui::NewProjTab, public cTranslator
         void projectInfoSelected();
         void projectInfoEntered();
         void projectNameEdited(const QString &typed);
-        //         void onSelectBatchFile();
 
         void onBrowseProject();
-        //     void onProjectNameChanged();
         void changeProjname(QString stl);
 };
 

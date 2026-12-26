@@ -184,7 +184,6 @@ class HTTraQt: public QMainWindow, public Ui::MainWindow, public cTranslator, pu
         void getOptions();
         void onEndMirror();
         bool checkContinue(bool msg);
-        //         void resetDefaultOptions();
         /// Asks the user, then adds URLS to the running mirror.
         void addDroppedUrls(const QStringList &urls);
         /// Opens the project @p path names (see projectFromPath()) at its options page, or in a new HTTraQt
@@ -219,14 +218,12 @@ class HTTraQt: public QMainWindow, public Ui::MainWindow, public cTranslator, pu
     public slots:
         void pauseTransfer();
         void onStopAll();
-        //         void resizeTabs(QResizeEvent* re);
         void refreshDirModel();
         void viewLog();
         void viewErrorLog();
 
     protected:
         void closeEvent(QCloseEvent *event) override;
-        //         void changeEvent(QEvent* re);
 
     private slots:
         void threadFinished();
@@ -324,8 +321,6 @@ class HTTraQt: public QMainWindow, public Ui::MainWindow, public cTranslator, pu
         void createActions();
         void createStatusBar();
 
-        //         void cmdArgumentsOptions();
-
 
 
     public:
@@ -333,8 +328,6 @@ class HTTraQt: public QMainWindow, public Ui::MainWindow, public cTranslator, pu
         QTimer *timerProgressUpdate;
         QTimer *timerDirRefresh;
         QWidget *widgets[6];
-        //         QVector<options> prOptions;
-        //         QMap<QString, OptStruct> prOptions;
         buttonPanel* buttonsWidget;
 
         int  m_todo;

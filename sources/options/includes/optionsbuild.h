@@ -37,23 +37,15 @@ class optionsBuild : public QWidget, private Ui::buildForm
         ~optionsBuild();
         void loadBuildString(); // call after setToGUI()
         void saveBuildString(); // call after getFromGUI()
-        /*$PUBLIC_FUNCTIONS$*/
     private:
         void initTextPoints();
 
-    public slots:
-        /*$PUBLIC_SLOTS$*/
-        // protected:
-        //   void selectOnCombo(QComboBox& cb, QStringList& sl, QString vari);
-
     protected:
-        /*$PROTECTED_FUNCTIONS$*/
         OptionsDialog* parent;
 
     protected slots:
         virtual void callBuildStringDialog();
         void confirmUserStructure(int row);
-        /*$PROTECTED_SLOTS$*/
     private:
         QVector<trWidgets>* opts;
         QString buildString; // saved only on OK

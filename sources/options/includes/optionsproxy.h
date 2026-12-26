@@ -40,21 +40,15 @@ class optionsProxy : public QWidget, private Ui::proxyForm
         ~optionsProxy();
         void loadProxy(); // splits the Proxy value into its fields, after setToGUI()
         void saveProxy(); // joins them back into the Proxy value, after getFromGUI()
-        /*$PUBLIC_FUNCTIONS$*/
     private:
         void initTextPoints();
 
 
-    public slots:
-        /*$PUBLIC_SLOTS$*/
-
     protected:
-        /*$PROTECTED_FUNCTIONS$*/
         OptionsDialog* parent;
 
     protected slots:
         void hidePass(bool f);
-        /*$PROTECTED_SLOTS$*/
     private:
         QVector<trWidgets>* opts;
         QString loadedProxy; // the Proxy value loadProxy() split
