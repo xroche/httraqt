@@ -23,6 +23,8 @@ int main()
     expect(withMnemonics({{"Save", 'S'}, {"Search", 'S'}}), {"&Save", "S&earch"}, "two texts never share a letter");
     expect(withMnemonics({{"Load", QChar()}, {"Log", 'L'}}), {"Load", "&Log"}, "a null letter leaves the text alone and takes nothing");
     expect(withMnemonics({{"&Ouvrir...", 'O'}, {"Options", 'O'}}), {"&Ouvrir...", "O&ptions"}, "a catalog's own letter stays and is taken");
+    expect(withMnemonics({{"Ouvrir", 'N'}, {"&Options", 'O'}}), {"O&uvrir", "&Options"}, "a catalog's letter is taken before earlier texts choose");
+    expect(withMnemonics({{"R&&D", 'D'}}), {"R&&&D"}, "a literal && is not an Alt letter");
     expect(withMnemonics({{"123", '1'}}), {"123"}, "a text without letters gets no Alt letter");
     std::printf("mnemonic: %s\n", failures ? "FAIL" : "all checks passed");
     return failures != 0;

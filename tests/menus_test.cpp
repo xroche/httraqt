@@ -101,6 +101,9 @@ int main(int argc, char **argv)
     tr.loadTranslation(dir.filePath("none.txt"));
     app->translateActions();
 
+    expect(app->menuFile->title() == "&File" && app->menuHelp->title() == "&Help" && app->exitAct->text() == "E&xit",
+           "the English menus have WinHTTrack's Alt letters");
+
     // WinHTTrack greys the Mirror and Log titles unless a mirror runs.
     app->activatePage(0);
     expect(!app->menuMirror->isEnabled() && !app->menuLog->isEnabled(), "the start page greys Mirror and Log");
