@@ -1168,6 +1168,29 @@ static void testUserAgent(cOptions &o)
     o.initOptions();
 }
 
+static void testOsDefault(cOptions &o)
+{
+#if defined(Q_OS_WIN)
+    const QString os = "Windows NT 10.0; Win64; x64";
+#elif defined(Q_OS_MACOS)
+    const QString os = "Macintosh; Intel Mac OS X 10_15_7";
+#else
+    const QString os = "X11; Linux x86_64";
+#endif
+    o.initOptions();
+    expect(cOptions::prOptions["osID"].toString() == os, "new project OS", cOptions::prOptions["osID"].toString());
+    cOptions::prOptions["BrowserID"] = QString("Mozilla/5.0 (%s)");
+    QString a = engineArgs(o, 0).join('|');
+    expect(a.contains("|-F|Mozilla/5.0 (" + os + ")|"), "new project OS sent", a);
+
+    load(o, "BrowserID=Mozilla/5.0 (%%s)\nosID=X11; U; Linux i686; I\n");
+    expect(cOptions::prOptions["osID"].toString() == "X11; U; Linux i686; I", "saved OS kept",
+           cOptions::prOptions["osID"].toString());
+    a = engineArgs(o, 0).join('|');
+    expect(a.contains("|-F|Mozilla/5.0 (X11; U; Linux i686; I)|"), "saved OS sent", a);
+    o.initOptions();
+}
+
 static void testGetProfile(cOptions &o)
 {
     o.initOptions();
@@ -1255,6 +1278,7 @@ int main()
     testGluedNumbers(o);
     testDefaults(o);
     testUserAgent(o);
+    testOsDefault(o);
 
     return failures != 0;
 }
