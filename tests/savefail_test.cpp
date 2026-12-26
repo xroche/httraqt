@@ -24,17 +24,9 @@
 #include "ConfirmTab.h"
 #include "NewProjTab.h"
 #include "testperms.h"
+#include "check.h"
 
-static int failures = 0;
 static QStringList boxes;
-
-static void expect(bool ok, const char *what)
-{
-    if (!ok) {
-        std::printf("FAIL: %s\n", what);
-        failures++;
-    }
-}
 
 static bool write(const QString &path, const QByteArray &data)
 {
@@ -169,5 +161,5 @@ int main(int argc, char **argv)
     }
 
     std::fflush(stdout);
-    std::_Exit(failures != 0); // the main window is not torn down
+    std::_Exit(exitCode()); // the main window is not torn down
 }

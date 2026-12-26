@@ -12,20 +12,11 @@
 #include <QPlainTextEdit>
 #include <QProgressBar>
 #include "TransferDialog.h"
+#include "check.h"
 
 int MessageBox::exec(QWidget *, const QString &, const QString &, QMessageBox::Icon)
 {
     return 0;
-}
-
-static int failures = 0;
-
-static void expect(bool ok, const char *what)
-{
-    if (!ok) {
-        std::printf("FAIL: %s\n", what);
-        failures++;
-    }
 }
 
 static t_StatsBuffer row(unsigned int id, const char *file, qint64 size, qint64 total)
@@ -97,5 +88,5 @@ int main(int argc, char **argv)
         std::printf("transferdialog: all checks passed\n");
     }
 
-    return failures == 0 ? 0 : 1;
+    return exitCode();
 }

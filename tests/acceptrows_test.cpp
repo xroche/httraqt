@@ -4,16 +4,7 @@
 #include <cstdio>
 #include <httrack-library.h>
 #include "acceptrows.h"
-
-static int failures = 0;
-
-static void expect(bool ok, const char *what)
-{
-    if (!ok) {
-        std::printf("FAIL: %s\n", what);
-        failures++;
-    }
-}
+#include "check.h"
 
 int main()
 {
@@ -48,5 +39,5 @@ int main()
            "only the exact preset names a browser");
     expect(acceptChoices("image").mid(0, 2) == QStringList({chrome, firefox}), "Chrome first, then Firefox");
 
-    return failures == 0 ? 0 : 1;
+    return exitCode();
 }

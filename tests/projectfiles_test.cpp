@@ -8,16 +8,7 @@
 #include <QTemporaryDir>
 #include "projectfiles.h"
 #include "testperms.h"
-
-static int failures = 0;
-
-static void expect(bool ok, const char *what)
-{
-    if (!ok) {
-        std::printf("FAIL: %s\n", what);
-        failures++;
-    }
-}
+#include "check.h"
 
 static bool touch(const QString &path)
 {
@@ -316,5 +307,5 @@ int main()
         std::printf("PASS\n");
     }
 
-    return failures ? 1 : 0;
+    return exitCode();
 }

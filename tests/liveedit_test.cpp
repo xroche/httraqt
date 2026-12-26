@@ -4,16 +4,7 @@
 #include <cstdio>
 #include <htsopt.h>
 #include "liveedit.h"
-
-static int failures = 0;
-
-static void expect(bool ok, const char *what)
-{
-    if (!ok) {
-        std::printf("FAIL: %s\n", what);
-        failures++;
-    }
-}
+#include "check.h"
 
 // Returns the rules hts_setfilters() queued on OPT.
 static QStringList queuedRules(const httrackp *opt)
@@ -103,5 +94,5 @@ int main()
         std::printf("liveedit: all checks passed\n");
     }
 
-    return failures == 0 ? 0 : 1;
+    return exitCode();
 }

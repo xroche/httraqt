@@ -4,16 +4,7 @@
 #include <cstdio>
 #include <vector>
 #include "scanrules.h"
-
-static int failures = 0;
-
-static void expect(bool ok, const char *what)
-{
-    if (!ok) {
-        std::printf("FAIL: %s\n", what);
-        failures++;
-    }
-}
+#include "check.h"
 
 static void expectText(const QString &got, const QString &want, const char *what)
 {
@@ -198,5 +189,5 @@ int main()
         std::printf("scanrules: all checks passed\n");
     }
 
-    return failures == 0 ? 0 : 1;
+    return exitCode();
 }

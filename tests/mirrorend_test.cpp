@@ -13,16 +13,7 @@
 #include <htsnet.h>
 #include "mirrorend.h"
 #include "translator.h"
-
-static int failures = 0;
-
-static void expect(bool ok, const char *what)
-{
-    if (!ok) {
-        std::printf("FAIL: %s\n", what);
-        failures++;
-    }
-}
+#include "check.h"
 
 static int stopAfterTwoFiles(t_hts_callbackarg *, httrackp *opt, lien_back *, int, int, int, int, int, hts_stat_struct *stats)
 {
@@ -203,5 +194,5 @@ int main()
     QDir(site).removeRecursively();
     expect(runMirror(url, dir.filePath("full"), "--update", NULL) == MirrorEnd::RolledBack, "an update of a vanished site does not read as rolled back");
 
-    return failures != 0;
+    return exitCode();
 }

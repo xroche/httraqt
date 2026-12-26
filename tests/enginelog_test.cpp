@@ -12,16 +12,7 @@
 #include <htsdefines.h>
 #include <htsnet.h>
 #include <htsopt.h>
-
-static int failures = 0;
-
-static void expect(bool ok, const char *what)
-{
-    if (!ok) {
-        std::printf("FAIL: %s\n", what);
-        failures++;
-    }
-}
+#include "check.h"
 
 static void testCap()
 {
@@ -184,5 +175,5 @@ int main()
 #endif
     testHooks();
     testStopCut();
-    return failures != 0;
+    return exitCode();
 }

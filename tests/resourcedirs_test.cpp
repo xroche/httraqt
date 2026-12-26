@@ -8,16 +8,7 @@
 #include <QFileInfo>
 #include <QTemporaryDir>
 #include "resourcedirs.h"
-
-static int failures = 0;
-
-static void expect(bool ok, const char *what)
-{
-    if (!ok) {
-        std::printf("FAIL: %s\n", what);
-        failures++;
-    }
-}
+#include "check.h"
 
 // Does every help target the app opens name a shipped page and an anchor in it?
 static void checkTargets(const QString &htmlDir)
@@ -50,7 +41,7 @@ int main(int argc, char **argv)
         expect(helpTargets().size() > 3, "help targets listed");
         checkTargets(QString::fromLocal8Bit(argv[1]));
         std::printf("help anchors: %s\n", failures == 0 ? "all found" : "FAILED");
-        return failures == 0 ? 0 : 1;
+        return exitCode();
     }
 
     QTemporaryDir tmp;
@@ -131,5 +122,5 @@ int main(int argc, char **argv)
         std::printf("resourcedirs: all checks passed\n");
     }
 
-    return failures == 0 ? 0 : 1;
+    return exitCode();
 }

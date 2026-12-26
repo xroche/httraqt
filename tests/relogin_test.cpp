@@ -8,16 +8,7 @@
 #include <QTimer>
 #include <cstdio>
 #include "relogin.h"
-
-static int failures = 0;
-
-static void expect(bool ok, const char *what)
-{
-    if (!ok) {
-        std::printf("FAIL: %s\n", what);
-        failures++;
-    }
-}
+#include "check.h"
 
 struct WaitResult {
     int calls = 0;
@@ -141,5 +132,5 @@ int main(int argc, char **argv)
         std::printf("relogin: all passed\n");
     }
 
-    return failures == 0 ? 0 : 1;
+    return exitCode();
 }

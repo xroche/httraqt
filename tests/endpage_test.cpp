@@ -38,20 +38,11 @@
 #include "FinalTab.h"
 #include "LogDialog.h"
 #include "ProgressTab.h"
+#include "check.h"
 
 namespace
 {
 enum Page { Start, NewProject, Options, Confirm, Progress, Final }; // order of HTTraQt::widgets
-
-int failures = 0;
-
-void expect(bool ok, const char *what)
-{
-    if (!ok) {
-        std::printf("FAIL: %s\n", what);
-        failures++;
-    }
-}
 
 void write(const QString &name, const char *text)
 {
@@ -396,5 +387,5 @@ int main(int argc, char **argv)
         std::printf("endpage: all checks passed\n");
     }
 
-    return failures != 0;
+    return exitCode();
 }

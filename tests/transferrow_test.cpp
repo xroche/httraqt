@@ -4,20 +4,11 @@
 #include <cstdio>
 #include <cstring>
 #include "transferrow.h"
+#include "check.h"
 
 int MessageBox::exec(QWidget *, const QString &, const QString &, QMessageBox::Icon)
 {
     return 0;
-}
-
-static int failures = 0;
-
-static void expect(bool ok, const char *what)
-{
-    if (!ok) {
-        std::printf("FAIL: %s\n", what);
-        failures++;
-    }
 }
 
 static void testFillStatsRow()
@@ -197,5 +188,5 @@ int main()
         std::printf("transferrow: all tests passed\n");
     }
 
-    return failures == 0 ? 0 : 1;
+    return exitCode();
 }

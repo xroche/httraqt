@@ -7,21 +7,12 @@
 #include <QTemporaryDir>
 #include "wizardtest.h"
 #include "ProgressTab.h"
+#include "check.h"
 
 using namespace wizard;
 
 namespace
 {
-int failures = 0;
-
-void expect(bool ok, const char *what)
-{
-    if (!ok) {
-        std::printf("FAIL: %s\n", what);
-        failures++;
-    }
-}
-
 class PaintCounter : public QObject
 {
 public:
@@ -151,5 +142,5 @@ int main(int argc, char **argv)
     }
 
     std::fflush(nullptr);
-    std::_Exit(failures != 0); // the main window is not torn down
+    std::_Exit(exitCode()); // the main window is not torn down
 }
