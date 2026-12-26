@@ -1826,7 +1826,6 @@ void HTTraQt::writeGUISettings(void)
     s.setValue("treeSplitter", splitter_2->saveState());
     s.setValue("WorkDir", currentWorkDir);
     s.setValue("LANGUAGE", currentLang);
-    s.setValue("LASTPROJ", currentProject);
     int i = 0;
 
     for (QStringList::Iterator iDir = lastDirs.begin(); iDir != lastDirs.end(); iDir++, i++) {
@@ -1891,7 +1890,6 @@ void HTTraQt::readGUISettings()
     splitter_2->setCollapsible(1, false);
     splitter_2->restoreState(s.value("treeSplitter").toByteArray());
     currentLang = s.value("LANGUAGE").toString();
-    currentProject = s.value("LASTPROJ").toString();
     endNoticeAct->setChecked(s.value("EndNotice", false).toBool()); // off by default, because WinHTTrack binds no sound
     for (int i = 0; i < 8; i++) {
         QString d = s.value("LASDIR" + QString::number(i)).toString();

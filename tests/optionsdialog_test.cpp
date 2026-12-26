@@ -136,6 +136,29 @@ static void dropOnUrlPage(HTTraQt *app)
     tab->textEdit->clear();
 }
 
+// As in WinHTTrack, a start shows no project name.
+static void emptyNameAtStart(HTTraQt *app)
+{
+    NewProjTab *tab = static_cast<NewProjTab *>(app->widgets[1]);
+    app->activatePage(1);
+    expect(app->currentProject.isEmpty() && tab->comboProjName->currentText().isEmpty(), "a start shows no project name",
+           app->currentProject + " " + tab->comboProjName->currentText());
+    expect(tab->comboProjName->findText("foo") >= 0, "a start lists the existing projects");
+    app->activatePage(0);
+}
+
+// Does opening the project fill its name, and is it not saved as the last project?
+static void openFillsName(HTTraQt *app, const QString &base)
+{
+    NewProjTab *tab = static_cast<NewProjTab *>(app->widgets[1]);
+    app->restartWizard(); // earlier checks left a project in this window
+    expect(app->openProjectPath(base + "/foo") && app->currentProject == "foo" && tab->comboProjName->currentText() == "foo",
+           "opening a project fills its name", app->currentProject + " " + tab->comboProjName->currentText());
+    userSettings().remove("LASTPROJ");
+    app->writeGUISettings();
+    expect(!userSettings().contains("LASTPROJ"), "the last project is not saved");
+}
+
 // Does a project named on the command line open at the options page, and is its .whtt saved beside it?
 static void openFromPath(HTTraQt *app)
 {
@@ -1794,8 +1817,13 @@ int main(int argc, char *argv[])
 {
     QStandardPaths::setTestModeEnabled(true); // a run outside ctest must not touch the real settings
     QApplication qapp(argc, argv);
+    QTemporaryDir lastBase; // settings left by an older version that saved the last project
+    QDir().mkpath(lastBase.path() + "/foo/hts-cache");
+    userSettings().setValue("WorkDir", lastBase.path());
+    userSettings().setValue("LASTPROJ", "foo");
     HTTraQt *app = new HTTraQt(0, Qt::Window);
     app->windowStarter = fakeStart; // a real start would run this test again
+    emptyNameAtStart(app);
 
     app->initOptions();
     expect(cOptions::prOptions["BrowserID"].toString() == HTS_DEFAULT_USER_AGENT, "new project agent", cOptions::prOptions["BrowserID"].toString());
@@ -1906,6 +1934,7 @@ int main(int argc, char *argv[])
     winprofileFirst(app);
     dropOnProjectPage(app);
     dropOnUrlPage(app);
+    openFillsName(app, lastBase.path());
     openFromPath(app);
     dropOnWindow(app);
     typedNameHeld(app);
