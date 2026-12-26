@@ -1388,7 +1388,7 @@ static void buildPageRows(HTTraQt *app)
     expect(iso.top() == dos.top() && iso.left() > dos.left(), "ISO9660 names sits beside DOS names");
 }
 
-// Does the Log page list the WARC rows before the log and index rows, as WinHTTrack does?
+// Does the Log page show the WARC rows before the log and index rows, as WinHTTrack does?
 static void warcRowsFirst(HTTraQt *app)
 {
     OptionsDialog d(app);
@@ -1404,13 +1404,27 @@ static void warcRowsFirst(HTTraQt *app)
 
         return QPoint(col, row);
     };
-    const char *order[] = {"checkStoreAll", "checkNoRecatch", "checkWarc", "labelWarcFile", "checkWarcCdx", "checkWacz", "checkLogFiles"};
+    const char *order[] = {"checkStoreAll", "checkNoRecatch", "checkWarc", "labelWarcFile"};
 
-    for (int i = 0; i < 7; i++) {
+    for (int i = 0; i < 4; i++) {
         expect(cell(order[i]) == QPoint(0, i), QString("%1 is on row %2 of the Log page").arg(order[i]).arg(i));
     }
 
-    expect(cell("editWarcFile") == QPoint(1, 3) && cell("comboLogType") == QPoint(1, 6), "the fields sit beside their labels");
+    // CDXJ and WACZ share row 4, indented under WARC, then the log row follows.
+    int row = -1, col, rowSpan, colSpan;
+    const int at = grid->indexOf(d.findChild<QLayout *>("layoutWarcOptions"));
+
+    if (at >= 0) {
+        grid->getItemPosition(at, &row, &col, &rowSpan, &colSpan);
+    }
+
+    d.show();
+    const QRect warc = d.findChild<QWidget *>("checkWarc")->geometry();
+    const QRect cdx = d.findChild<QWidget *>("checkWarcCdx")->geometry();
+    const QRect wacz = d.findChild<QWidget *>("checkWacz")->geometry();
+    expect(row == 4 && cdx.top() == wacz.top() && cdx.left() - warc.left() >= 16 && wacz.left() > cdx.right(), "CDXJ and WACZ sit side by side, indented under WARC");
+    expect(cell("checkLogFiles") == QPoint(0, 5), "the log row follows them");
+    expect(cell("editWarcFile") == QPoint(1, 3) && cell("comboLogType") == QPoint(1, 5), "the fields sit beside their labels");
 }
 
 // Does every list combo show and save the key's default when the saved row does not exist, as WinHTTrack does?
