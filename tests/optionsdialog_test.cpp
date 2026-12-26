@@ -760,6 +760,9 @@ static void proxyPortHint(HTTraQt *app)
     expect(port->text().isEmpty() && port->placeholderText() == "1080", "a loaded SOCKS5 proxy hints port 1080", port->placeholderText());
     address->setText("proxy.lan");
     expect(port->placeholderText() == "8080", "an HTTP proxy hints port 8080", port->placeholderText());
+    d.findChild<QComboBox *>("comboProxyType")->setCurrentIndex(1); // SOCKS5
+    expect(port->placeholderText() == "1080", "the SOCKS5 type hints port 1080", port->placeholderText());
+    d.findChild<QComboBox *>("comboProxyType")->setCurrentIndex(0);
     address->clear();
     expect(port->placeholderText() == "8080", "no proxy hints port 8080", port->placeholderText());
 }

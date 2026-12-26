@@ -96,7 +96,7 @@ int main()
     }
 
     const QList<QPair<const char *, int> > defaults = {{"", 8080}, {"proxy.lan", 8080}, {"connect://proxy.lan", 8080}, {"http://proxy.lan", 8080},
-        {"socks5://proxy.lan", 1080}, {"SOCKS5H://proxy.lan", 1080}, {" socks5:proxy.lan", 1080}, {"socks4://proxy.lan", 8080}, {"proxy.socks5.lan", 8080}
+        {"socks5://proxy.lan", 1080}, {"SOCKS5H://proxy.lan", 1080}, {" socks5:proxy.lan", 1080}, {"socks4://proxy.lan", 8080}, {"proxy.socks5.lan", 8080}, {"socks5.proxy.lan", 8080}
     };
 
     for (const auto &d : defaults) {
