@@ -72,8 +72,16 @@ static void roundTrip(HTTraQt *app, const QString &name, const QString &agent)
 
 #if QT_VERSION >= QT_VERSION_CHECK(6, 12, 0)
 static const QPointF dragAt(1, 1); // Newer Qt deprecates the QPoint constructor.
+static QPointF dragPos(const QPointF &at)
+{
+    return at;
+}
 #else
 static const QPoint dragAt(1, 1);
+static QPoint dragPos(const QPointF &at)
+{
+    return at.toPoint();
+}
 #endif
 
 // Does a project dropped on the project page fill its base path and name?
@@ -188,7 +196,7 @@ static QString dropFiles(HTTraQt *app, QWidget *widget, const QStringList &paths
     }
 
     const QPointF at = widget->mapTo(target, widget->rect().center());
-    QDragEnterEvent enter(at.toPoint(), Qt::CopyAction, &mime, Qt::LeftButton, Qt::NoModifier);
+    QDragEnterEvent enter(dragPos(at), Qt::CopyAction, &mime, Qt::LeftButton, Qt::NoModifier);
     QApplication::sendEvent(target, &enter);
     QDropEvent drop(at, Qt::CopyAction, &mime, Qt::LeftButton, Qt::NoModifier);
 
