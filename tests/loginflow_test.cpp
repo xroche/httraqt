@@ -278,14 +278,17 @@ int main(int argc, char **argv)
 
         for (const QString &path : entriesUnder(home)) {
             const bool mirror = path == "websites" || path.startsWith("websites/");
+            const bool allowed = mirror || beforeLogin.contains(path) || settings == path || settings.startsWith(path + "/");
 
-            if (path.contains("QtWebEngine")) {
-                std::printf("FAIL: QtWebEngine folder under the home: %s\n", qPrintable(path));
+            if (path.endsWith("QtWebEngine")) {
+                std::printf("FAIL: a QtWebEngine profile folder is under the home: %s\n", qPrintable(path));
                 failures++;
-            } else if (!beforeLogin.contains(path) && !mirror && settings != path && !settings.startsWith(path + "/")) {
+            } else if (!allowed && !path.contains("/QtWebEngine/")) {
                 std::printf("FAIL: the login left a file under the home: %s\n", qPrintable(path));
                 failures++;
-            } else if (!mirror && fileText(home + "/" + path).contains(sid)) {
+            }
+
+            if (!mirror && fileText(home + "/" + path).contains(sid)) {
                 std::printf("FAIL: the session cookie is on disk in %s\n", qPrintable(path));
                 failures++;
             }
