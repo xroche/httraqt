@@ -36,7 +36,6 @@ class optionsSpider : public QWidget, private Ui::spiderForm
     public:
         optionsSpider(QWidget* parent = 0, Qt::WindowFlags fl = Qt::WindowType::Widget);
         ~optionsSpider();
-        /*$PUBLIC_FUNCTIONS$*/
     private:
         void initTextPoints();
 
@@ -44,15 +43,9 @@ class optionsSpider : public QWidget, private Ui::spiderForm
         void sitemapToggled(bool on);
         void browseCookiesFile();
 
-    public slots:
-        /*$PUBLIC_SLOTS$*/
-
     protected:
-        /*$PROTECTED_FUNCTIONS$*/
         OptionsDialog* parent;
 
-    protected slots:
-        /*$PROTECTED_SLOTS$*/
     private:
         QVector<trWidgets>* opts;
 };

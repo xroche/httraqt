@@ -36,19 +36,14 @@ class optionsRulez : public QWidget, private Ui::rulezForm
     public:
         optionsRulez(QWidget* parent = 0, Qt::WindowFlags fl = Qt::WindowType::Widget);
         ~optionsRulez();
-        /*$PUBLIC_FUNCTIONS$*/
 
     private:
-        //         void getScanRulezFromGUI();
         void initTextPoints();
         void detectTypeInc(const QString &st, int i);
         void onChangeLinks(bool incl);
         QString ruleExample(int type) const;
-        //     public slots:
-        /*$PUBLIC_SLOTS$*/
 
     protected:
-        /*$PROTECTED_FUNCTIONS$*/
         OptionsDialog* parent;
 
     protected slots:
@@ -57,7 +52,6 @@ class optionsRulez : public QWidget, private Ui::rulezForm
         void onIncludedLinks();
         void onExcludedLinks();
         void onRuleType(int type);
-        /*$PROTECTED_SLOTS$*/
 
     private:
         QVector<trWidgets>* opts;

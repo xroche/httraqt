@@ -133,7 +133,3 @@ void optionsBuild::callBuildStringDialog()
         MessageBox::exec(this, parent->translate(_INFO), parent->translate(_USERDEF_CHECK), QMessageBox::Information);
     }
 }
-
-/*$SPECIALIZATION$*/
-
-

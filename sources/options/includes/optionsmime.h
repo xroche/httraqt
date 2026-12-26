@@ -36,24 +36,17 @@ class optionsMime : public QWidget, private Ui::mimeForm
     public:
         optionsMime(QWidget* parent = 0, Qt::WindowFlags fl = Qt::WindowType::Widget);
         ~optionsMime();
-        /*$PUBLIC_FUNCTIONS$*/
     private:
         void initTextPoints();
-
-    public slots:
-        /*$PUBLIC_SLOTS$*/
 
     protected:
         void selectOnCombo(QComboBox &cb, QStringList &sl, QString vari);
 
     protected:
-        /*$PROTECTED_FUNCTIONS$*/
         OptionsDialog* parent;
         QVector<QComboBox*> ident;
         QVector<QComboBox*> mime;
 
-    protected slots:
-        /*$PROTECTED_SLOTS$*/
     private:
         QVector<trWidgets>* opts;
 };

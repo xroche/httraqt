@@ -57,7 +57,6 @@ optionsBrowser::optionsBrowser(QWidget* parent, Qt::WindowFlags fl)
     headers->setMaximumHeight(4 * headers->fontMetrics().lineSpacing() + 2 * (headers->frameWidth() + qRound(headers->document()->documentMargin())));
 
     // s. http://www.useragentstring.com/pages/useragentstring.php
-    //     QStringList brws_list[6];
     QStringList os, brws;
     brws << "Firefox" // 0
          << "Chrome"  // 1
@@ -127,15 +126,11 @@ optionsBrowser::optionsBrowser(QWidget* parent, Qt::WindowFlags fl)
                  << "Mozilla/3.0 WebTV/1.2 (compatible; MSIE 2.0)"
                  << "Mozilla/2.0 (compatible; MS FrontPage Express 2.0)";
 
-    //     brws_list[5] << "Mozilla/4.05 [fr] (%s; I)";
     brws_list[5] << "Lynx/2.8rel.3 libwww-FM/2.14";
     brws_list[6] << HTS_DEFAULT_USER_AGENT
                  << "Mozilla/4.5 (compatible; HTTraQt 1.0x; %s)"
                  << "HyperBrowser (%s)"
-                 //          << QString(PROGRAM_NAME + " " + PROGRAM_VERSION)
                  << QString().asprintf(PROGRAM_FULL_NAME, HTTQTVERSION) + " (offline browser; web mirror utility)";
-
-    //     selectOnCombo ( *label1053, brws_list, "UserID" );
 
     os << "X11; U; Linux i686; I"
        << "X11; U; Linux x86_64"
@@ -276,8 +271,6 @@ void optionsBrowser::initTextPoints()
         browserForm::editDefaultReferer, -1, "DefaultReferer", EDITLINE, ""
     };
 }
-
-/*$SPECIALIZATION$*/
 
 
 void optionsBrowser::editAcceptHeaders()

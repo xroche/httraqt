@@ -35,24 +35,19 @@ class optionsBrowser : public QWidget, private Ui::browserForm
     public:
         optionsBrowser(QWidget* parent = 0, Qt::WindowFlags fl = Qt::WindowType::Widget);
         ~optionsBrowser();
-        /*$PUBLIC_FUNCTIONS$*/
         void loadAccept(); // from the profile, with setToGUI()
         void saveAccept(); // to the profile, with getFromGUI()
     private:
         void initTextPoints();
 
 
-    public slots:
-        /*$PUBLIC_SLOTS$*/
     protected:
         void selectOnCombo(QComboBox &cb, QStringList &sl, QString vari);
 
     protected:
-        /*$PROTECTED_FUNCTIONS$*/
         OptionsDialog* parent;
 
     protected slots:
-        /*$PROTECTED_SLOTS$*/
         void brwserChanged(int n);
         void editAcceptHeaders();
 

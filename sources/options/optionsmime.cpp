@@ -79,7 +79,3 @@ void optionsMime::initTextPoints()
         };
     }
 }
-
-/*$SPECIALIZATION$*/
-
-

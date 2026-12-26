@@ -343,7 +343,6 @@ void OptionsDialog::getFromGUI()
                     QString ct = ((QComboBox*)(*ivec).wg)->currentText();
 
                     if (ct == "" || ct == "-") {
-                        //                                 qDebug() << "get options combo" << (*ivec).idString << (*ivec).value;
                         if (optType == QMetaType::Int ) {
                             (*ivec).value = -1;
                         }
@@ -387,7 +386,6 @@ void OptionsDialog::setToGUI()
 {
     for (QVector<trWidgets>::iterator ivec = _tabTextInfos.begin(); ivec != _tabTextInfos.end(); ++ivec) {
         QMetaType::Type optTypeLo = (QMetaType::Type)(*ivec).value.typeId();// & 0x0f;
-        //         bool nonZero = (((*ivec).opttype & 0x80) != 0);
 
         switch ((*ivec).wtype) {
             case LABEL: {

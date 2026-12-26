@@ -63,7 +63,6 @@ void NewProjTab::translateTab(void)
 
 NewProjTab::~NewProjTab()
 {
-    //   cout << "will be deleted" << endl;
 }
 
 
@@ -99,7 +98,6 @@ bool NewProjTab::testIt()
     comboProjName->setEditText(projName);
     QString newPrDir = baseDir + "/" + projName + "/hts-cache/";
     parent->currentProject = projName;
-    //     qDebug() << "new projtab" << projName;
 
     QDir dr(newPrDir);
 
@@ -348,8 +346,6 @@ void NewProjTab::showProjectInfo(const QString &typed)
 
 void NewProjTab::projectInfoSelected()
 {
-    //     disconnect(editBasePath, SIGNAL(textChanged (QString)), this, SLOT(projectInfoSelected()));
-
     QString temp = comboProjName->currentText();
 
     editedName = temp;
@@ -360,7 +356,6 @@ void NewProjTab::projectInfoSelected()
     const bool exists = !projectProfile(fileName).isEmpty();
 
     if (exists == false) {
-        //         parent->readSettings(true);
         label03->setText(translate(_NEWPROJECT));
 
     } else {
@@ -368,8 +363,6 @@ void NewProjTab::projectInfoSelected()
     }
 
     changeProjname(fileName);
-
-    //     connect(editBasePath, SIGNAL(textChanged (QString)), this, SLOT(projectInfoSelected()));
 }
 
 void NewProjTab::changeProjname(QString stl)      //kompletter name
@@ -386,10 +379,8 @@ void NewProjTab::changeProjname(QString stl)      //kompletter name
         found = !tempName.isEmpty() && QFileInfo(tempName).size() > 0;
 
         if (found == false) {
-            //             parent->readSettings(true);
             label03->setText(translate(_NEWPROJECT));
             label01->setText(translate(_NEWPROJNAME));
-            //      parent->m_todo = 0;
         } else {
             // Only shown, as in WinHTTrack: Next applies the profile, so loaded options survive a selection.
             comboProjCat->setCurrentText(HTTraQt::profileValue(stl, "Category"));

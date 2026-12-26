@@ -155,9 +155,3 @@ void optionsProxy::saveProxy()
     // setText() skips the validator, so a loaded or offered port is checked here.
     parent->SetProfile("Port", proxyForm::editPort->hasAcceptableInput() ? proxyForm::editPort->text().toInt() : -1);
 }
-
-
-
-/*$SPECIALIZATION$*/
-
-

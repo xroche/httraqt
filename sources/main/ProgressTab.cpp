@@ -81,7 +81,6 @@ ProgressTab::ProgressTab(QWidget *parent, Qt::WindowFlags fl)
     this->parent->global_opt = NULL;
 
     progressSheet->setColumnCount(4);
-    //     progressSheet->setColumnHidden(3 , true);
     progressSheet->setRowCount(NStatsBuffer);
     logView->setMaximumBlockCount(EngineLog::capacity);
 
@@ -101,7 +100,6 @@ ProgressTab::ProgressTab(QWidget *parent, Qt::WindowFlags fl)
     QPalette palette1;
     palette1.setColor(QPalette::ButtonText, Qt::red);
 
-    // qDebug() << "progresstab" << NStatsBuffer;
     for (int i = 0; i < NStatsBuffer; i++) {
         progressSheet->setCellWidget(i, 0, new QLabel());
 
@@ -119,14 +117,9 @@ ProgressTab::ProgressTab(QWidget *parent, Qt::WindowFlags fl)
 
         progressSheet->setCellWidget( i, 3, nb);// for cancelButtons
         progressSheet->setRowHeight(i, qMax(20, nb->sizeHint().height() + 1)); // the grid line takes one pixel
-        //         progressSheet->cellWidget(i, 3)->setHidden(true);
 
         connect(nb, SIGNAL(pressed()), this, SLOT(cancelDwnload()));
     }
-
-    //     for (int i = 0; i < NStatsBuffer; i++) {
-    //         progressSheet->setRowHidden(i, (i >= this->parent->maxProgressRows));
-    //     }
 
     connect(progressSheet, SIGNAL(cellClicked(int, int)), this, SLOT(showTransfer(int, int)));
 }
@@ -150,11 +143,7 @@ void ProgressTab::sizeColumns()
 
 void ProgressTab::translateTab()
 {
-    // ajust size(hight) to content
-    //     progressSheet->setFixedHeight(progressSheet->document()->size().height() + progressSheet->contentsMargins().top()*2);
-    //     int maxRows = 32;//parent->maxConnections;
     l_process->setText(translate(_INPROGRESS) + " " + parent->currentProject);
-    //     groupBox->setTitle(translate(_INFO));
     l_saved->setText(translate(_BYTESSAVED));
     l_time->setText(translate(_TIME));
     l_rate->setText(translate(_TRRATE));
@@ -183,10 +172,6 @@ void ProgressTab::translateTab()
                 << "";
 
     progressSheet->setHorizontalHeaderLabels(horzHeaders);
-
-    //     for (int i = 0; i < NStatsBuffer; i++) {
-    //         progressSheet->setRowHidden(i, (i >= parent->maxProgressRows));
-    //     }
 }
 
 
@@ -337,8 +322,6 @@ void ProgressTab::update()
                 inProcessRefresh();    // on refresh!
             }
         }
-
-        //         parent->SInfo.ask_refresh = 1;
     }
 
     parent->mutex.unlock();
@@ -454,12 +437,6 @@ void ProgressTab::inProcessRefresh()
 
         i7->setText(tempo);
 
-        //         for (int j = 0; j < NStatsBuffer; j++) {
-        //             progressSheet->setRowHidden(j, (j >= parent->maxProgressRows));
-        //             //         progressSheet->cellWidget(i, CANCEL_COLUMN)->setHidden(false);
-        //         }
-
-        /*if (!parsing)*/
         {
             {
                 for(int i = 0; i < NStatsBuffer; i++) {
@@ -527,7 +504,6 @@ void ProgressTab::inProcessRefresh()
 
                         QProgressBar *p;
                         p = (QProgressBar *) progressSheet->cellWidget(i, FILENAME_COLUMN);
-                        //ti = (QLabel*) progressSheet->cellWidget(i,FILENAME_COLUMN);
                         st = parent->StatsBuffer[i].name;
                         st.replace("&", "&&");
                         p->setFormat( st);
@@ -537,13 +513,6 @@ void ProgressTab::inProcessRefresh()
                         p->setToolTip(st);
 
 
-                        //                         if (!parsing) {
-                        //                             if (parent->StatsBuffer[i].strStatus.length() > 0){
-                        //                                 progressSheet->cellWidget(i, CANCEL_COLUMN)->setHidden(false);
-                        //                             }
-                        //                             else{
-                        //                                 progressSheet->cellWidget(i, CANCEL_COLUMN)->setHidden(true);
-                        //                             }
                         if ((parent->StatsBuffer[i].strStatus.length() == 0) != (parent->StatsBuffer[i].actived)) {
                             parent->StatsBuffer[i].actived = !parent->StatsBuffer[i].actived;
 
@@ -613,8 +582,6 @@ void ProgressTab::inProcessRefresh()
     if (!info.isEmpty()) {
         parent->showTitle(info);
     }
-
-    //             parent->clearStatsBuffer();
 }
 
 

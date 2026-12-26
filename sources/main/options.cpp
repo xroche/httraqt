@@ -72,7 +72,6 @@ void cOptions::SetProfile(const QString &variName, double val)
         return;
     }
 
-    //     tmp = val;
     prOptions[variName] = val;
 }
 
@@ -84,7 +83,6 @@ void cOptions::SetProfile(const QString &variName, const QVariant &val)
         return;
     }
 
-    //     tmp = val;
     prOptions[variName] = val;
 }
 
@@ -102,7 +100,6 @@ void cOptions::SetProfile(const QString &variName, int val)
         return;
     }
 
-    //     tmp.value = val;
     prOptions[variName] = val;
 }
 
@@ -120,7 +117,6 @@ void  cOptions::SetProfile(const QString &variName, const QString &val)
         return;
     }
 
-    //     tmp.value = val;
     prOptions[variName] = val;
 }
 
@@ -378,7 +374,6 @@ void cOptions::profile_decode(QString &from)
 void cOptions::loadOptions(QSettings *s)
 {
     initOptions();
-    //     qDebug() << "load";
 
     for (QMap<QString, QVariant>::iterator iopt = prOptions.begin(); iopt != prOptions.end(); ++iopt) {
         if ((*iopt).typeId() == QMetaType::QString) {
@@ -719,7 +714,6 @@ QVariant cOptions::defaultOption(const QString &key)
 
 void cOptions::initOptions()
 {
-    //     QMap<QString, OptStruct> m;
     // New projects take WinHTTrack's defaults, where -1 leaves a field empty for the engine default.
     prOptions[ "Near" ] = 0;
     prOptions[ "ParseAll" ] = 1;

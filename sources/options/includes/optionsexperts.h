@@ -35,20 +35,13 @@ class optionsExperts : public QWidget, private Ui::expertsForm
     public:
         optionsExperts(QWidget* parent = 0, Qt::WindowFlags fl = Qt::WindowType::Widget);
         ~optionsExperts();
-        /*$PUBLIC_FUNCTIONS$*/
     private:
         void initTextPoints();
 
 
-    public slots:
-        /*$PUBLIC_SLOTS$*/
-
     protected:
-        /*$PROTECTED_FUNCTIONS$*/
         OptionsDialog* parent;
 
-    protected slots:
-        /*$PROTECTED_SLOTS$*/
     private:
         QVector<trWidgets>* opts;
 };

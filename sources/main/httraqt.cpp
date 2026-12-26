@@ -831,11 +831,6 @@ HTTraQt::HTTraQt(QWidget* parent, Qt::WindowFlags flags)
 }
 
 
-// void HTTraQt::resizeTabs(QResizeEvent* se)
-// {
-//     qDebug() << "resize";
-// }
-
 void HTTraQt::clearStatsBuffer(void)
 {
     // SInfo.refresh
@@ -944,7 +939,6 @@ bool HTTraQt::rebuildWorkDirView()
     bool newProj = false;
 
     if (currentWorkDir.length() == 0) {
-        //         currentWorkDir = QDir::homePath() + "/My Web Sites";
         readSettings(true);
     }
 
@@ -971,7 +965,6 @@ bool HTTraQt::rebuildWorkDirView()
 
 void HTTraQt::initSInfo()
 {
-    //     SInfo.ask_refresh = 0;
     SInfo.refresh = 0;
     SInfo.stat_bytes = 0;
     SInfo.stat_time = 0;
@@ -1013,8 +1006,6 @@ void HTTraQt::onEndMirror()
     QString newName, newShort;
     long int oldSize = -1;
     long int newSize = -1;
-
-    //     endInProgress();
 
     QString projectDir;
     projectDir =  currentWorkDir + "/" + currentProject + "/";
@@ -1065,10 +1056,6 @@ void HTTraQt::createActions()
 
     connect(openProjAct, SIGNAL(triggered()), this, SLOT(openProject()));
 
-    //     saveProjAct->setShortcut ( tr ( "Ctrl+S" ) );
-    //     saveProjAct->setStatusTip(translate("Save project"));
-    //     connect(saveProjAct, SIGNAL(triggered()), this, SLOT(saveProject()));
-
     connect(delProjAct, SIGNAL(triggered()), this, SLOT(deleteProject()));
 
 
@@ -1086,7 +1073,6 @@ void HTTraQt::createActions()
 
     connect(saveOptAct, SIGNAL(triggered()), this, SLOT(saveDefaultOptions()));
 
-    //     resetOptToDefAct->setShortcut ( tr ( "Ctrl+R" ) );
     connect(resetOptToDefAct, SIGNAL(triggered()), this, SLOT(resetToDefault()));
 
     connect(endNoticeAct, &QAction::toggled, this, [](bool on) {
@@ -1101,18 +1087,15 @@ void HTTraQt::createActions()
     connect(recentMenu, SIGNAL(triggered(QAction*)), this, SLOT(openRecent(QAction*)));
     rebuildRecentMenu();
 
-    //     exitAct->setShortcut ( tr ( "Ctrl+X" ) );
     connect(exitAct, SIGNAL(triggered()), this, SLOT(quit()));
 
     connect(saveOptAsAct, SIGNAL(triggered()), this, SLOT(saveOptionsAs()));
-    //     connect(langPrefAct, SIGNAL(triggered()), this, SLOT(langPreference()));
 
 #ifndef Q_OS_MACOS
     modifyOptAct->setShortcut(QKeySequence(Qt::CTRL | Qt::Key_M)); // Cmd+M is Minimize on macOS
 #endif
     connect(modifyOptAct, SIGNAL(triggered()), this, SLOT(modifyOptions()));
 
-    //     pauseOptAct->setShortcut ( tr ( "Ctrl+P" ) );
     connect(pauseOptAct, SIGNAL(triggered()), this, SLOT(pauseTransfer()));
 
     connect(viewLogAct, SIGNAL(triggered()), this, SLOT(viewLog()));
@@ -1121,28 +1104,21 @@ void HTTraQt::createActions()
 
     connect(viewTransferAct, SIGNAL(triggered()), this, SLOT(viewTransfers()));
 
-    //     hideAct->setShortcut ( tr ( "Ctrl+H" ) );
     connect(hideAct, SIGNAL(triggered()), this, SLOT(hideWindow()));
 
     restAct = new QAction(translate(_OPEN), this);
-    //     restAct->setStatusTip(translate(_RESTORE));
     connect(restAct, SIGNAL(triggered()), this, SLOT(restoreWindow()));
 
     trayExitAct = new QAction(translate(_EXIT), this);
     trayExitAct->setObjectName("trayExitAct");
     connect(trayExitAct, &QAction::triggered, this, &HTTraQt::trayExit);
 
-    //     winStatusAct->setStatusTip(translate("Status Bar"));
-    //     connect(winStatusAct, SIGNAL(triggered()), this, SLOT(windowStatusBar()));
-
-    //     checkAct->setShortcut ( tr ( "Ctrl+U" ) );
     connect(checkAct, SIGNAL(triggered()), this, SLOT(checkUpdates()));
 
     connect(contentAct, SIGNAL(triggered()), this, SLOT(contens()));
 
     connect(stepByStepAct, SIGNAL(triggered()), this, SLOT(stepByStep()));
 
-    //     aboutAct->setShortcut ( tr ( "Ctrl+A" ) );
     connect(aboutAct, SIGNAL(triggered()), this, SLOT(about()));
 
     connect(aboutQtAct, SIGNAL(triggered()), this, SLOT(aboutQt()));
@@ -1187,19 +1163,13 @@ void HTTraQt::iconActivated(QSystemTrayIcon::ActivationReason reason)
 {
     switch (reason) {
         case QSystemTrayIcon::Trigger:
-            //             qDebug() << "trigger";
             break;
 
         case QSystemTrayIcon::DoubleClick:
-            //             qDebug() << "double";
             emit restoreWindow();
-            //          iconComboBox->setCurrentIndex((iconComboBox->currentIndex() + 1)
-            //                                        % iconComboBox->count());
             break;
 
         case QSystemTrayIcon::MiddleClick:
-            //             qDebug() << "middle";
-            //          showMessage();
             break;
 
         default:
@@ -1703,7 +1673,6 @@ void HTTraQt::writeGUISettings(void)
     s.setValue("WorkDir", currentWorkDir);
     s.setValue("LANGUAGE", currentLang);
     s.setValue("LASTPROJ", currentProject);
-    // qDebug() << "writeGUISettings";
     int i = 0;
 
     for (QStringList::Iterator iDir = lastDirs.begin(); iDir != lastDirs.end(); iDir++, i++) {
@@ -1849,7 +1818,6 @@ void HTTraQt::activatePage(int pageNum)
         }
 
         case 1: { // new project tab or select project
-            //             qDebug() << "seite 1: " << currentWorkDir;
             (static_cast<NewProjTab*>(widgets[1]))->editBasePath->setText(currentWorkDir);
             // An unchanged path sends no textChanged, so list the projects made since the page was last shown.
             (static_cast<NewProjTab*>(widgets[1]))->rebuildDirList();
@@ -2266,57 +2234,38 @@ void HTTraQt::translateActions()
     browsProjAct->setStatusTip ( translate ( _BROWSEEXISTS ) );
 
     translateActions(exitAct, _EXIT);
-    //     exitAct->setStatusTip ( tr ( "Exit" ) );
 
     menuPreferences->setTitle(translate(_PREF));
-    //     menuPreferences->setStyleSheet(sSheet);
     translateActions(loadDefOptAct, _LOADDEF);
-    //     loadDefOptAct->setStatusTip ( tr ( "Load default options" ) );
 
     translateActions(saveOptAct, _SAVEDEF);
-    //     saveOptAct->setStatusTip ( tr ( "Save default options" ) );
 
     translateActions(resetOptToDefAct, _RESETTODEF);
-    //     resetOptToDefAct->setStatusTip ( tr ( "Reset to default options" ) );
     translateActions(endNoticeAct, _END_NOTICE);
 
     translateActions(loadOptAct,  _LOADOPT);
-    //     loadOptAct->setStatusTip ( tr ( "Load options..." ) );
-
-    //     translateActions(recentAct, "Recent file");
-    //     recentAct->setStatusTip ( tr ( "Recent file" ) );
 
     translateActions(saveOptAsAct, _SAVEOPTAS);
-    //     saveOptAsAct->setStatusTip ( tr ( "Save options as..." ) );
     langMenu->setTitle(translate(_LANGPREF));
 
     menuMirror->setTitle(translate(_MIRROR));
-    // menuMirror->setStyleSheet(sSheet);
     translateActions(modifyOptAct, _MODIFYOPT);
-    //     modifyOptAct->setStatusTip ( tr ( "Modify options" ) );
 
     pauseOptAct->setCheckable(true);
     translateActions(pauseOptAct, _PAUSETRANSF);
-    //     pauseOptAct->setStatusTip ( tr ( "Pause transfer" ) );
 
     menuLog->setTitle(translate(_LOG));
-    //     menuLog->setStyleSheet(sSheet);
     translateActions(viewLogAct, _VIEW_LOG);
-    //     viewLogAct->setStatusTip ( translate("View log" ) );
 
     translateActions(viewErrLogAct, _VIEWERRLOG);
     translateActions(viewTransferAct, _VIEWFILETRANSFERS);
-    //     viewErrLogAct->setStatusTip ( tr ( "View error log" ) );
 
     menuWindow->setTitle(translate(_WINDOW));
-    //  menuWindow->setStyleSheet(sSheet);
     translateActions(hideAct, _HIDE);
     translateActions(restAct, _OPEN);
     translateActions(trayExitAct, _EXIT);
-    //     hideAct->setStatusTip ( tr ( "Hide" ) );
 
     menuHelp->setTitle(translate(_HELP));
-    //     menuHelp->setStyleSheet(sSheet);
     translateActions(checkAct, _CHECK_UPDATES);
     translateActions(stepByStepAct, _STEPBYSTEP);
     translateActions(contentAct, _CONTENTS);
@@ -2422,8 +2371,6 @@ void HTTraQt::getMainOptionsFromGUI()
     QString str;
     QStringList sList;
 
-    // str = firstWidget->label1027->currentText();
-    // SetProfileString(mainOptions, "Category", str);
     str = (static_cast<OptionsTab*>(widgets[2]))->textEdit->toPlainText();
     SetProfile("CurrentUrl", str);
 
@@ -2515,8 +2462,6 @@ void HTTraQt::setMainOptionsToGUI()
     QStringList sList;
 
     readSettings(true);
-    // GetProfileString(mainOptions, "Category", str);
-    //   str = firstWidget->label1027->Text();
     GetProfile("CurrentUrl", str);
     str.replace(" ", "\n");
 

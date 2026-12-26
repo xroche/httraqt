@@ -76,8 +76,3 @@ void optionsLinks::initTextPoints()
         linksForm::checkKeepQueryOrder, _KEEP_QUERY_ORDER, "KeepQueryOrder", CHECKBOX, 0
     };
 }
-
-
-/*$SPECIALIZATION$*/
-
-

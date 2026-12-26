@@ -322,10 +322,6 @@ void OptionsTab::showHelp()
 void OptionsTab::onURLList()
 {
     QString str = translate(_URLLIST);
-    //     QFileDialog fd;
-    //     fd = new QFileDialog(this, translate(_OPENFILE), parent->currentWorkDir, str);
-    //     fd->setFont(parent->systemFont);
-    //     fd->exec();
     QString name = QFileDialog::getOpenFileName(this, translate(_OPENFILE), parent->currentWorkDir, str);
 
     // The engine reads the file itself (-%L), so its addresses stay out of the box.

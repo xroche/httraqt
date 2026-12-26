@@ -147,7 +147,3 @@ void optionsSpider::initTextPoints()
         spiderForm::editCookiesFile, -1, "CookiesFile", EDITLINE, ""
     };
 }
-
-/*$SPECIALIZATION$*/
-
-

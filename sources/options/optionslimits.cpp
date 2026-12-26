@@ -132,7 +132,6 @@ void optionsLimits::editingFinished()
     QComboBox *par = (QComboBox*)from->parent();
     t = from->text();
 
-    //     qDebug() << from << t;
     if (t == "" || t == "\n") {
         par->setCurrentIndex(0); // first element, = -1
         return;
@@ -279,8 +278,3 @@ void optionsLimits::initTextPoints()
         limitsForm::editPause, -1, "MaxWait", EDITLINE, 0
     };
 }
-
-
-/*$SPECIALIZATION$*/
-
-

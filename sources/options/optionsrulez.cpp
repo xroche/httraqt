@@ -200,8 +200,3 @@ void optionsRulez::onIncludedLinks()
 {
     onChangeLinks(true);
 }
-
-
-/*$SPECIALIZATION$*/
-
-
