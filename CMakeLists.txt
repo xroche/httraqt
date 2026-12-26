@@ -402,6 +402,7 @@ FOREACH(t
     langfallback
     langswitch
     linkwizard
+    loginhost
     mainwindow
     menus
     optfiles

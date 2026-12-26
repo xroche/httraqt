@@ -34,6 +34,8 @@ class OptionsTab: public QWidget, public Ui::OptionsTab, public cTranslator
 {
         Q_OBJECT
     public:
+        /// Hides the login button without a backend, and disables it with the reason when the browser cannot run.
+        void updateLoginButton();
         OptionsTab(QWidget *parent = 0, Qt::WindowFlags fl = Qt::WindowType::Widget);
         bool testIt();
         void translateTab();
@@ -59,10 +61,9 @@ class OptionsTab: public QWidget, public Ui::OptionsTab, public cTranslator
     private:
         /// Appends @p urls to the URL box, one per line, starting on a new line.
         void appendUrls(const QStringList &urls);
-#ifdef HTTRAQT_LOGIN_BROWSER_BUILT
         /// Opens the browser window for the address on the cursor's line.
         void browserLogin();
-#endif
+        bool loginOpen = false;  ///< a login window of the URL box is open
         /// Keeps one line of the URL box visible at the current font.
         void fitUrlBoxMinimum();
         HTTraQt* parent;

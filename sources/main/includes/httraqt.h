@@ -56,6 +56,7 @@ using namespace std;
 #include "enginelog.h"
 #include "options.h"
 #include "loginbundle.h"
+#include "htsbrowserlogin.h"
 #include "relogin.h"
 #include "mirrorend.h"
 
@@ -153,7 +154,9 @@ class MyThread : public QThread
 };
 
 
-class BrowserLoginWindow;
+class BrowserLoginHost;
+class QNetworkCookie;
+struct LoginSessionEnd;
 
 class HTTraQt: public QMainWindow, public Ui::MainWindow, public cTranslator, public cOptions
 {
@@ -286,10 +289,17 @@ class HTTraQt: public QMainWindow, public Ui::MainWindow, public cTranslator, pu
         QString currentProjectDir() const;
         /// Forgets the login of the project in PROJECTDIR: its held logins, its bundles and its browser profile.
         void forgetProjectLogin(const QString &projectDir);
-#ifdef HTTRAQT_LOGIN_BROWSER_BUILT
-        /// Returns a login window on START for the open project, deleted when it closes. The caller shows it.
-        BrowserLoginWindow *newLoginWindow(const QUrl &start);
-#endif
+        /// Opens a login window on START for the open project. ONFINISHED gets its end.
+        /// Returns its id, or 0 after telling the user why it did not open.
+        hts_browser_login_id openLoginWindow(const QUrl &start, const std::function<void(const LoginSessionEnd &)> &onFinished);
+        /// Returns why browser login cannot be used now, or "" when it can.
+        QString loginUnavailable();
+        /// Does this run have a browser login backend at all?
+        bool hasLoginBackend() const;
+        /// Picks the browser login backend: the system one, else the in-process one. Tests pass a fake.
+        void pickLoginBackend(const QString &library, hts_browser_login_get_fn inProcess);
+        /// Closes the login windows and drops their profiles, before the application ends.
+        void finishLogins();
 
         /// Crawl thread: queues a login wall and tells the GUI thread. Returns true when the crawl must pause.
         bool postRelogin(const ReloginRequest &request);
@@ -314,14 +324,16 @@ class HTTraQt: public QMainWindow, public Ui::MainWindow, public cTranslator, pu
         void abortRelogin();
         ReloginQueue reloginQueue;
         int reloginGeneration = 0;  ///< bumped by abortRelogin(), so stale callbacks do nothing
-        QPointer<QDialog> reloginWindow;
+        hts_browser_login_id reloginWindow = 0;
+        BrowserLoginHost *loginHost;
         QPointer<QDialog> optionsWindow;  ///< the "Change options" dialog while it is open
         QTimer *reloginTimer = nullptr;
         QList<LoginBundle> heldLogins;
         QString heldLoginsDir;  ///< the project folder the held logins were made for
         /// Drops the held logins, bundles, address suffixes and login cookies of the project in PROJECTDIR, and its queued login walls.
         /// WITHLIST also offers to remove the suffixes from its address list file.
-        void dropProjectLogins(const QString &projectDir, bool withList = true);
+        /// HELD gives the cookies the browser profile held, when the caller has them.
+        void dropProjectLogins(const QString &projectDir, bool withList = true, const QList<QNetworkCookie> *held = nullptr);
         QString loginFilesToDrop;  ///< the project whose bundles and login cookies go when the mirror ends
         QStringList cookiesToDrop;  ///< the cookies loginFilesToDrop loses, from loginCookieKeys()
         QSet<QString> bundlesToDrop;  ///< the bundle files Clear saw and no later login rewrote
@@ -331,6 +343,7 @@ class HTTraQt: public QMainWindow, public Ui::MainWindow, public cTranslator, pu
         /// Asks whether to remove a login's suffix from the address list FILE, and warns on No. Returns the answer.
         bool confirmListSuffixDrop(const QString &file);
         friend struct LoginProbe;  // addurllogin_test
+        friend struct LoginHostProbe;  // loginhost_test
         /// Sets cookiesJar for the next mirror, or warns when the cookies file cannot be copied.
         void prepareCookiesJar();
         /// Sets bundleDir to the project's bundle folder when it holds a bundle, else clears it.
