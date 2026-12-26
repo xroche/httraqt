@@ -113,3 +113,18 @@ QString proxyScheme(int type)
             return QString();
     }
 }
+
+
+HostPort splitHostPort(const QString &address)
+{
+    const int start = hostStart(address);
+    static const QRegularExpression hostPort("^(\\[[^\\]]*\\]|[^:\\[\\]]+):([0-9]{1,5})$");
+    const QRegularExpressionMatch m = hostPort.match(address.mid(start));
+    const int port = m.hasMatch() ? m.captured(2).toInt() : 0;
+
+    if (port < 1 || port > 65535) {
+        return {address, -1};
+    }
+
+    return {address.left(start) + m.captured(1), port};
+}
