@@ -473,10 +473,12 @@ IF(HTTRAQT_LOGIN_BROWSER_BUILT)
     HTTRAQT_ADD_TEST(qtbrowserlogin LIBS obj_qtbrowserlogin_test obj_loginbundle obj_projectfiles obj_scanrules
         Qt6::WebEngineWidgets Httrack::httrack PROPERTIES TIMEOUT 300)
     # A test that ends the application runs in its own process.
-    SET(qtbrowserlogin_quit_tests qtbrowserlogin_run_exit qtbrowserlogin_quit qtbrowserlogin_quit_in_callback)
+    SET(qtbrowserlogin_quit_tests qtbrowserlogin_run_exit qtbrowserlogin_quit qtbrowserlogin_quit_in_callback
+        qtbrowserlogin_quit_in_forget)
     HTTRAQT_ADD_TEST(qtbrowserlogin_run_exit EXE qtbrowserlogin ARGS --run-exit PROPERTIES TIMEOUT 120)
     HTTRAQT_ADD_TEST(qtbrowserlogin_quit EXE qtbrowserlogin ARGS --quit PROPERTIES TIMEOUT 120)
     HTTRAQT_ADD_TEST(qtbrowserlogin_quit_in_callback EXE qtbrowserlogin ARGS --quit-in-callback PROPERTIES TIMEOUT 120)
+    HTTRAQT_ADD_TEST(qtbrowserlogin_quit_in_forget EXE qtbrowserlogin ARGS --quit-in-forget PROPERTIES TIMEOUT 120)
     FOREACH(target obj_qtbrowserlogin_test qtbrowserlogin_test)
         TARGET_COMPILE_DEFINITIONS(${target} PRIVATE HTS_BROWSER_LOGIN_TEST)
         TARGET_INCLUDE_DIRECTORIES(${target} PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/tests/browserlogin)
