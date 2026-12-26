@@ -217,16 +217,16 @@ void HTTraQt::holdLogin(const LoginBundle &login)
 /// Returns the cookie files it could not rewrite.
 static QStringList forgetLoginFiles(const QString &projectDir, QStringList keys, const QSet<QString> *cleared)
 {
-    QDir bundles(projectDir);
+    QDir dir(projectDir);
     QStringList keep;
 
     for (const QString &f : loginBundleFiles(projectDir)) {
-        QFile bundle(bundles.filePath(f));
+        QFile bundle(dir.filePath(f));
         const QByteArray text = bundle.open(QIODevice::ReadOnly) ? bundle.readAll() : QByteArray();
         bundle.close();
 
         if (cleared == nullptr || cleared->contains(f)) {
-            bundles.remove(f);
+            dir.remove(f);
             keys << loginCookieKeys(QString::fromUtf8(text));
         } else {
             // A login made after Clear wrote this bundle, so it stays signed in.

@@ -174,7 +174,14 @@ int main(int argc, char **argv)
     app->currentProject = "site";
     const QString project = app->currentProjectDir();
     QDir().mkpath(project + "/hts-cache");
-    // WinHTTrack writes its bundles into the project folder too.
+    // A downloaded page in the mirror root is no login, and no Clear or Delete removes it.
+    const QString page = project + "/page.hts";
+    const auto makePage = [&page]() {
+        QFile f(page);
+        return f.open(QIODevice::WriteOnly) && f.write("<html>\n") > 0;
+    };
+    expect(makePage(), "a downloaded page.hts is made");
+    expect(LoginProbe::updateBundleDir(app).isEmpty(), "a project folder with no bundle leaves re-login off");
     QFile bundle(project + "/site.hts");
     const auto makeBundle = [&bundle]() {
         const bool made = bundle.open(QIODevice::WriteOnly)
@@ -581,21 +588,23 @@ int main(int argc, char **argv)
     app->bundleDir.clear();
     expect(jarText("/site.hts") == sameBundle, "a new login with the same bytes keeps its bundle");
 
-    // Each Clear adds the bundles it sees, and one Clear cannot read still goes with its cookies.
+    // Each Clear adds the bundles it sees.
     expect(makeBundle() && makeJar(), "a bundle and a cookies.txt are made for a fifth mirror");
     app->global_opt = hts_create_opt();
     const QString aside = project + "/site.hts.aside";
-#ifndef Q_OS_WIN
-    // Windows has no way to take read access away through permissions.
-    expect(bundle.setPermissions(QFileDevice::Permissions()), "the bundle is made unreadable");
-#endif
     expect(clickClear(app->newLoginWindow(QUrl("about:blank"))), "a first Clear login during the fifth mirror");
-    expect(bundle.setPermissions(sharedMode) && QFile::rename(bundle.fileName(), aside), "the bundle is moved aside");
+    expect(QFile::rename(bundle.fileName(), aside), "the bundle is moved aside");
     expect(clickClear(app->newLoginWindow(QUrl("about:blank"))), "a second Clear login during the fifth mirror");
     expect(QFile::rename(aside, bundle.fileName()), "the bundle is moved back");
     endMirror();
     expect(!QFile::exists(bundle.fileName()), "a bundle the first Clear saw goes, though the second did not see it");
-    expect(!jarText().contains("\tsid\t"), "the cookies of a bundle Clear could not read go too");
+    expect(!jarText().contains("\tsid\t"), "the cookies of that bundle go too");
+#ifndef Q_OS_WIN
+    // The engine cannot read such a file either, so it may be a user file. Windows cannot take read access away.
+    expect(makeBundle() && bundle.setPermissions(QFileDevice::Permissions()), "a bundle nobody can read is made");
+    expect(clickClear(app->newLoginWindow(QUrl("about:blank"))), "Clear login with a bundle nobody can read");
+    expect(bundle.setPermissions(sharedMode) && bundle.exists(), "Clear keeps a *.hts file it cannot read");
+#endif
 
     // A cookies.txt Clear cannot rewrite is reported, now and at the end of a mirror.
     QFile::remove(project + "/cookies.txt");
@@ -625,6 +634,8 @@ int main(int argc, char **argv)
     QDir().rmdir(project + "/hts-cache/cookies.txt");
     boxes.clear();
 
+    expect(QFile::exists(page), "the downloaded page.hts survives every Clear login");
+
     // Delete project forgets the login, so a new project at that path starts signed out.
     expect(makeBundle() && writeFile(listFile, listSuffixed) && suffixAll(openSuffixed)
            && HTTraQt::profileValue(project, "CurrentURLList") == listFile, "the project to delete has a bundle and a list file");
@@ -644,13 +655,13 @@ int main(int argc, char **argv)
     expect(questions.isEmpty() && fileText(listFile) == listSuffixed, "Delete project leaves the list file alone");
     expect(profile.isNull(), "Delete project deletes the project's profile");
     // A folder that holds no mirror stays, but its login goes.
-    expect(QDir().mkpath(project) && makeBundle() && writeFile(project + "/notes.txt", "mine") && whtt.open(QIODevice::WriteOnly),
-           "a project folder holds only a bundle and a user file");
+    expect(QDir().mkpath(project) && makeBundle() && makePage() && writeFile(project + "/notes.txt", "mine")
+           && whtt.open(QIODevice::WriteOnly), "a project folder holds only a bundle and user files");
     whtt.close();
     deleting = true;
     app->deleteProjectPath(whtt.fileName());
     deleting = false;
-    expect(QFile::exists(project + "/notes.txt") && !QFile::exists(bundle.fileName()),
+    expect(QFile::exists(project + "/notes.txt") && QFile::exists(page) && !QFile::exists(bundle.fileName()),
            "Delete project removes the bundle of a folder it keeps");
 
     // main() never deletes the main window, and quitting with a login window open must still exit cleanly.

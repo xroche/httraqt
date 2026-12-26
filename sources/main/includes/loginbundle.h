@@ -86,8 +86,7 @@ bool loginsHeldFor(const QString &heldDir, const QString &projectDir);
 /// Keeps LOGIN in LOGINS, replacing the one of the same name.
 void upsertLogin(QList<LoginBundle> &logins, const LoginBundle &login);
 
-/// Returns the names of the login bundles in PROJECTDIR, as WinHTTrack writes them: its "*.hts" files whose first
-/// line is the engine's bundle header.
+/// Returns PROJECTDIR's lower-case "*.hts" files that start with the engine's bundle header, after an optional BOM.
 QStringList loginBundleFiles(const QString &projectDir);
 
 /// Returns PROJECTDIR when it holds a login bundle, else "".

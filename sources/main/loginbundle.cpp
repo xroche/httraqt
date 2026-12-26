@@ -258,14 +258,25 @@ QStringList loginBundleFiles(const QString &projectDir)
         return found;
     }
 
-    // The mirror root may also hold a downloaded "*.hts" page. A file that cannot be read still counts, so Clear deletes it.
+    // The mirror root may also hold a downloaded "*.hts" page, and the engine skips a file it cannot read.
+    static const QByteArray bom("\xEF\xBB\xBF");
     static const QByteArray magic("# HTTrack bundle ");
     const QDir dir(projectDir);
 
-    for (const QString &f : dir.entryList(QStringList("*.hts"), QDir::Files)) {
+    for (const QString &f : dir.entryList(QStringList("*.hts"), QDir::Files | QDir::CaseSensitive)) {
         QFile file(dir.filePath(f));
 
-        if (!file.open(QIODevice::ReadOnly) || file.read(magic.size()) == magic) {
+        if (!file.open(QIODevice::ReadOnly)) {
+            continue;
+        }
+
+        QByteArray head = file.read(bom.size() + magic.size());
+
+        if (head.startsWith(bom)) {
+            head.remove(0, bom.size());
+        }
+
+        if (head.startsWith(magic)) {
             found << f;
         }
     }

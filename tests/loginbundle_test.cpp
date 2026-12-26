@@ -316,6 +316,21 @@ static void testBundleDir()
     expect(write("example.com.hts", "# HTTrack bundle 1\ncookies\n"), "write a bundle file, as WinHTTrack does");
     expect(loginBundleDir(dir) == dir, "the project folder with a bundle is passed");
     expect(loginBundleFiles(dir) == QStringList("example.com.hts"), "only the bundle is listed");
+
+    expect(write("empty.hts", "") && write("short.hts", "# HTTrack bund"), "write an empty and a truncated *.hts");
+    expect(loginBundleFiles(dir) == QStringList("example.com.hts"), "an empty or truncated *.hts is not a bundle");
+    // The engine opens only the lower-case name.
+    expect(write("UPPER.HTS", "# HTTrack bundle 1\ncookies\n"), "write a bundle with an upper-case name");
+    expect(loginBundleFiles(dir) == QStringList("example.com.hts"), "an upper-case *.HTS is not listed");
+    expect(write("bom.hts", "\xEF\xBB\xBF# HTTrack bundle 1\ncookies\n"), "write a bundle that starts with a BOM");
+    expect(loginBundleFiles(dir) == QStringList({"bom.hts", "example.com.hts"}), "a bundle after a BOM is listed");
+#ifndef Q_OS_WIN
+    // Windows has no way to take read access away through permissions.
+    expect(write("locked.hts", "# HTTrack bundle 1\ncookies\n")
+           && QFile::setPermissions(dir + "/locked.hts", QFileDevice::Permissions())
+           && !QFile(dir + "/locked.hts").open(QIODevice::ReadOnly), "write a bundle nobody can read");
+    expect(loginBundleFiles(dir) == QStringList({"bom.hts", "example.com.hts"}), "a file the engine cannot read is not listed");
+#endif
 }
 
 static void testHeldFor()
