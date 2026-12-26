@@ -8,7 +8,7 @@ HTTraQt takes the version number of the httrack release it needs. GUI-only fixes
 
 ## Build dependencies
 
-- CMake 3.18 or later and a C++17 compiler.
+- CMake 3.18 or later, pkg-config, a C compiler and a C++17 compiler.
 - Qt 6 with the Widgets, Network and Test modules, and DBus on Linux.
 - libhttrack 3.53 or later, with its headers and `libhttrack.pc`. CMake finds it through pkg-config, so `PKG_CONFIG_PATH` selects the engine.
 - Qt WebEngine (optional). It adds the "Log in with a browser" button.
@@ -37,10 +37,10 @@ HTTraQt uses the help pages (`html/`) and the language catalogs (`lang/`) that h
 
 ## Tests
 
-Run `ctest` after the build. You do not need a display, because the GUI tests set `QT_QPA_PLATFORM=offscreen` themselves.
+Run `ctest` after the build. On Linux you do not need a display, because the GUI tests set `QT_QPA_PLATFORM=offscreen` themselves.
 
 - `keepawake_gnome` and `keepawake_pm` need `dbus-run-session`. Without it, CMake leaves them out.
-- `translator_catalog` and `help_anchors` need the engine's `lang/` and `html/` at build time.
+- The tests need the engine's `lang/` and `html/`. Many translation tests fail without `lang/`.
 - `version_sync` needs `debian/`, and `selfhosted_routing` needs `.github/`. CMake leaves each out when its folder is missing.
 - With WebEngine, the tests that start a browser carry the label `webengine`. `ctest -LE webengine` skips them.
 
