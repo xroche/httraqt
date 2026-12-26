@@ -58,7 +58,7 @@ OptionsTab::OptionsTab(QWidget *parent, Qt::WindowFlags fl)
 
     connect(label01, SIGNAL(clicked()), this, SLOT(onSetOptions()));
     connect(label04, SIGNAL(clicked()), this, SLOT(onAddURL()));
-    connect(label05_2, SIGNAL(clicked()), this, SLOT(onCaptureUrl()));
+    connect(label05_2, SIGNAL(clicked()), this, SLOT(onGetClipboard()));
     connect(label12, SIGNAL(clicked()), this, SLOT(onURLList()));
     connect(comboAction, SIGNAL(currentIndexChanged(int)), this, SLOT(showHelp()));
     connect(textEdit, SIGNAL(textChanged ()), this, SLOT(removeSpaceLines()));
@@ -146,7 +146,7 @@ void OptionsTab::removeSpaceLines()
 }
 
 
-void OptionsTab::onCaptureUrl()
+void OptionsTab::onGetClipboard()
 {
     QClipboard *clipboard = QApplication::clipboard();
     QString originalText = clipboard->text();
@@ -210,7 +210,6 @@ void OptionsTab::translateTab()
     comboAction->setCurrentIndex(qMax(action, 0)); // a language change keeps the action
 
     label05_2->setText(translate(_GETCLIPBOARD));
-    label->setText(translate(_CAPTURL));
 
     label01->setText(translate(_SET_OPT));
     label02->setText(translate(_ACTION));
