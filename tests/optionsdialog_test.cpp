@@ -1168,6 +1168,7 @@ static void tabRows(HTTraQt *app)
     expect(first != nullptr && second != nullptr && !pages->isVisible(), "two tab rows replace the single tab bar");
     expect(first->tabText(0) == pages->tabText(0) && second->tabText(0) == pages->tabText(6)
            && second->tabText(4) == pages->tabText(OPTION_SITES - 1), "the rows hold the tabs in order");
+    expect(first->count() == 7 && second->count() == 6, "each row holds its tabs and one hidden tab");
 
     second->setCurrentIndex(3);
     QCoreApplication::processEvents();
@@ -1175,10 +1176,14 @@ static void tabRows(HTTraQt *app)
     expect(!first->isTabVisible(first->currentIndex()), "the first row then shows no tab selected");
     expect(second->y() > first->y(), "the second row moves next to the page");
 
-    pages->setCurrentIndex(2);
+    first->setCurrentIndex(3);
     QCoreApplication::processEvents();
-    expect(first->currentIndex() == 2 && !second->isTabVisible(second->currentIndex()), "the rows follow a page chosen by code");
+    expect(pages->currentIndex() == 3, "a click in the first row opens its page");
     expect(first->y() > second->y(), "the first row moves back next to the page");
+
+    pages->setCurrentIndex(8);
+    QCoreApplication::processEvents();
+    expect(second->currentIndex() == 2 && !first->isTabVisible(first->currentIndex()), "the rows follow a page chosen by code");
 }
 
 // Does every list combo show and save the key's default when the saved row does not exist, as WinHTTrack does?
