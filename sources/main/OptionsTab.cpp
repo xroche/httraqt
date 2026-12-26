@@ -81,6 +81,7 @@ OptionsTab::OptionsTab(QWidget *parent, Qt::WindowFlags fl)
 
 #ifdef HTTRAQT_LOGIN_BROWSER_BUILT
     loginButton = new QPushButton(this);
+    loginButton->setObjectName("loginButton");
     loginButton->setMinimumSize(150, 25);
     // As in WinHTTrack, the button sits under the URL box, on its right.
     QVBoxLayout *urlColumn = new QVBoxLayout;

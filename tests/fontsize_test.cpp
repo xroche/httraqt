@@ -324,19 +324,23 @@ static void checkPageLayout(HTTraQt *app, int page, const QString &where)
         NewProjTab *project = static_cast<NewProjTab *>(app->widgets[1]);
         const int top = project->horizontalLayout->geometry().top() - project->gridLayout_2->geometry().top();
         expect(top <= project->gridLayout_2->verticalSpacing(), where + " fields at the top", QString::number(top));
-        expect(project->groupBox->height() > project->groupBox->sizeHint().height(), where + " Info box takes the free height",
-               sizeText(project->groupBox->size()));
+        // Known spare height, so the check does not hang on the window's own size.
+        const QSize window = app->size();
+        const int before = project->height();
+        app->resize(window.width(), window.height() + 200);
+        settle();
+        const int spare = project->height() - before;
+        expect(spare >= 100, where + " page grows with the window", QString::number(spare));
+        expect(project->groupBox->height() >= project->groupBox->sizeHint().height() + spare / 2,
+               where + " Info box takes the free height", sizeText(project->groupBox->size()));
+        app->resize(window);
+        settle();
 #ifdef HTTRAQT_LOGIN_BROWSER_BUILT
     } else if (page == 2) {
         OptionsTab *urls = static_cast<OptionsTab *>(app->widgets[2]);
         const QRect box = urls->textEdit->geometry();
-        QRect login;
-
-        for (QPushButton *button : urls->findChildren<QPushButton *>()) {
-            if (button->text() == app->translate(_LOGIN_BROWSER)) {
-                login = button->geometry();
-            }
-        }
+        QPushButton *button = urls->findChild<QPushButton *>("loginButton");
+        const QRect login = button ? button->geometry() : QRect();
 
         expect(login.top() > box.bottom() && login.right() == box.right(), where + " login button under the URL box",
                QString("%1,%2 vs %3,%4").arg(login.right()).arg(login.top()).arg(box.right()).arg(box.bottom()));
@@ -346,10 +350,14 @@ static void checkPageLayout(HTTraQt *app, int page, const QString &where)
     } else if (page == 5) {
         FinalTab *end = static_cast<FinalTab *>(app->widgets[5]);
 
-        for (QPushButton *button : {end->label3, end->label4}) {
-            expect(button->width() <= button->sizeHint().width(), where + " " + button->objectName() + " keeps its width",
-                   sizeText(button->size()));
-        }
+        const QRect log = end->label3->geometry();
+        const QRect browse = end->label4->geometry();
+        const int widest = qMax(end->label3->sizeHint().width(), end->label4->sizeHint().width());
+        // As in WinHTTrack, the two buttons share one size and sit on the left.
+        expect(log.size() == browse.size(), where + " end buttons share one size", sizeText(log.size()) + " vs " + sizeText(browse.size()));
+        expect(log.width() <= widest + 4, where + " end buttons keep their width", QString("%1 > %2").arg(log.width()).arg(widest));
+        expect(log.left() == browse.left() && log.left() <= end->layout()->contentsRect().left(), where + " end buttons on the left",
+               QString("%1, %2").arg(log.left()).arg(browse.left()));
     }
 }
 
