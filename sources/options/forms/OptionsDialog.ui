@@ -40,12 +40,7 @@
    <item row="0" column="0">
     <layout class="QVBoxLayout" name="verticalLayout">
      <item>
-      <widget class="QStackedWidget" name="stackedWidget">
-       <property name="currentIndex">
-        <number>0</number>
-       </property>
-       <widget class="QTabBar" name="tabBar"/>
-      </widget>
+      <widget class="QTabBar" name="tabBar"/>
      </item>
     </layout>
    </item>

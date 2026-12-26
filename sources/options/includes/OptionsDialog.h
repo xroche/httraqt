@@ -106,6 +106,7 @@ class OptionsDialog: public QDialog, public Ui::OptionsDialog, public cTranslato
         void onSaveDefOptions();
         void onResetDefOptions();
         void switchPages(int n);
+        void syncTabRows(int n);
 
     private:
         void fitPages();
@@ -133,6 +134,8 @@ class OptionsDialog: public QDialog, public Ui::OptionsDialog, public cTranslato
         QScrollArea*    pagesScroll;
         bool            openHeightSet = false;
         static int      headers[OPTION_SITES];
+        // The visible tabs, in two rows as in WinHTTrack. tabBar stays the selector the code drives.
+        QTabBar*        tabRows[2];
 
         QString         okText;
         QString         helpText;
