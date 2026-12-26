@@ -1,0 +1,111 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Copyright (C) 2026 Xavier Roche
+
+// A loadable login backend for loginbackend_test. FAKE_BL_MODE: "null" serves no table, "abi" a table of ABI 2.
+// Each call it gets is appended to the file FAKE_BL_LOG, and so is its unload.
+#include <QByteArray>
+#include <QFile>
+#include <QMap>
+#include <QTimer>
+#include <cstdlib>
+#include "htsbrowserlogin.h"
+
+#ifdef _WIN32
+#define FAKE_EXPORT extern "C" __declspec(dllexport)
+#else
+#define FAKE_EXPORT extern "C" __attribute__((visibility("default")))
+#endif
+
+static void note(const QByteArray &line)
+{
+    QFile log(QString::fromLocal8Bit(qgetenv("FAKE_BL_LOG")));
+
+    if (!log.fileName().isEmpty() && log.open(QIODevice::Append)) {
+        log.write(line + "\n");
+    }
+}
+
+namespace
+{
+struct Session {
+    void *ctx;
+    hts_browser_login_finished_fn finished;
+    QByteArray profile;
+};
+
+QMap<hts_browser_login_id, Session> sessions;
+hts_browser_login_id lastId = 0;
+
+struct UnloadNote {
+    ~UnloadNote()
+    {
+        note("unload");
+    }
+} unloadNote;
+}
+
+static int32_t HTS_BL_CALL fakeAvailable(char *version, size_t size)
+{
+    if (version != nullptr && size > 0) {
+        version[0] = '\0';
+    }
+
+    return 1;
+}
+
+static hts_browser_login_id HTS_BL_CALL fakeOpen(const hts_browser_login_request *r, int32_t *result)
+{
+    sessions.insert(++lastId, {r->ctx, r->on_finished, QByteArray(r->profile != nullptr ? r->profile : "")});
+    note("open " + sessions[lastId].profile);
+
+    if (result != nullptr) {
+        *result = HTS_BL_RESULT_OK;
+    }
+
+    return lastId;
+}
+
+static void HTS_BL_CALL fakeClose(hts_browser_login_id id, int32_t mode)
+{
+    (void) mode;
+    note("close");
+    QTimer::singleShot(0, [id]() {
+        if (sessions.contains(id)) {
+            const Session s = sessions.take(id);
+            s.finished(s.ctx, id, HTS_BL_RESULT_DISCARDED);
+        }
+    });
+}
+
+static int32_t HTS_BL_CALL fakeCookies(const char *, int32_t, hts_browser_login_cookie_fn, void *)
+{
+    return HTS_BL_RESULT_OK;
+}
+
+static int32_t HTS_BL_CALL fakeForget(const char *profile, int32_t, uint32_t)
+{
+    for (const Session &s : sessions) {
+        if (s.profile == profile) {
+            note("forget with a window open");
+        }
+    }
+
+    note(QByteArray("forget ") + profile);
+    return HTS_BL_RESULT_OK;
+}
+
+FAKE_EXPORT const hts_browser_login_api *HTS_BL_CALL hts_browser_login_get(uint32_t abi)
+{
+    static hts_browser_login_api table = {sizeof(hts_browser_login_api), HTS_BROWSER_LOGIN_ABI, fakeAvailable, fakeOpen,
+                                          nullptr, fakeClose, fakeCookies, fakeForget
+                                         };
+    const QByteArray mode = qgetenv("FAKE_BL_MODE");
+    note("get");
+
+    if (mode == "null" || abi != HTS_BROWSER_LOGIN_ABI) {
+        return nullptr;
+    }
+
+    table.abi = mode == "abi" ? HTS_BROWSER_LOGIN_ABI + 1 : HTS_BROWSER_LOGIN_ABI;
+    return &table;
+}
