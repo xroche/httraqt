@@ -20,7 +20,6 @@
 #include <QLineEdit>
 #include <QMap>
 #include <QMenu>
-#include <QMenuBar>
 #include <QMutex>
 #include <QNetworkCookie>
 #include <QPointer>
@@ -71,8 +70,6 @@ namespace
 
 /// Cookies may trail their page this long.
 const int settleMs = 300;
-/// forget() waits this long for a harvest to end.
-const int forgetHarvestMs = HTS_BL_HARVEST_MAX_MS;
 /// A wipe waits this long to retry deleting a locked folder.
 const int staleDeleteMs = 1000;
 /// A pump wakes this often to check its condition.
@@ -93,7 +90,7 @@ struct Profile {
     QByteArray name;
     QWebEngineProfile *web = nullptr;
     // Did an earlier process store this generation? Qt never reports its cookies.
-    bool fromDisk = false;
+    bool earlierRun = false;
     QMap<QString, QNetworkCookie> jar;
     // Qt removals not yet applied to the jar. A second identical removal cancels the first.
     QSet<QString> pendingRemovals;
@@ -159,7 +156,7 @@ struct Backend {
     bool teardownPending = false;
     // One deferred delete is queued at a time.
     bool teardownPosted = false;
-    // test hooks
+    // configure() sets this in the tests.
     std::atomic<int> forceAbsent{0};
     // These sessions have a queued close(HARVEST).
     QMutex closeLock;
@@ -345,8 +342,8 @@ QList<int> gensOnDisk(const QString &folder)
     return gens;
 }
 
-/// REUSE keeps the newest login on disk. No generation repeats in one process. Did it take an earlier one?
-bool chooseGen(Profile *p, bool reuse)
+/// Returns the generation P's folder takes next. REUSE takes the newest one on disk, unless this process used it.
+int chooseGen(const Profile *p, bool reuse)
 {
     int onDisk = -1;
 
@@ -354,12 +351,10 @@ bool chooseGen(Profile *p, bool reuse)
         onDisk = qMax(onDisk, n);
     }
 
-    // REUSE takes the newest disk generation unless this process already used it.
     const int used = bk().lastGen.value(p->folder, -1);
-    const bool fromDisk = reuse && onDisk > used;
-    p->gen = fromDisk ? onDisk : qMax(onDisk, used) + 1;
-    bk().lastGen.insert(p->folder, p->gen);
-    return fromDisk;
+    const int gen = reuse && onDisk > used ? onDisk : qMax(onDisk, used) + 1;
+    bk().lastGen.insert(p->folder, gen);
+    return gen;
 }
 
 /// Deletes the old generations of FOLDER. A locked one survives until the next call.
@@ -382,7 +377,8 @@ void makeWeb(Profile *p, hts_browser_login_id traceId)
     } else {
         // Recreating a disk profile at a path used before makes Qt read freed memory.
         if (p->gen < 0) {
-            p->fromDisk = chooseGen(p, /*reuse=*/true);
+            p->gen = chooseGen(p, /*reuse=*/true);
+            p->earlierRun = gensOnDisk(p->folder).contains(p->gen);
         }
 
         const QString path = genFolder(p->folder, p->gen);
@@ -637,7 +633,8 @@ void wipe(Profile *p, hts_browser_login_id traceId)
 
     if (p->mode != HTS_BL_PROFILE_MEMORY) {
         // A new generation folder starts empty, web storage included.
-        p->fromDisk = chooseGen(p, /*reuse=*/false);
+        p->gen = chooseGen(p, /*reuse=*/false);
+        p->earlierRun = false;
         const QString folder = p->folder;
         QTimer::singleShot(staleDeleteMs, bk().poster, [folder]() {
             deleteStaleGens(folder);
@@ -721,48 +718,6 @@ void clearClicked(hts_browser_login_id id)
     }
 }
 
-/// A menu bar several login windows disable, with its state before the first.
-struct MenuHold {
-    QPointer<QMenuBar> bar;
-    int count = 0;
-    bool wasEnabled = true;
-};
-
-QList<MenuHold> &menuHolds()
-{
-    static QList<MenuHold> *holds = new QList<MenuHold>;
-    return *holds;
-}
-
-void holdMenuBar(QMenuBar *bar)
-{
-    for (MenuHold &h : menuHolds()) {
-        if (h.bar == bar) {
-            h.count++;
-            return;
-        }
-    }
-
-    menuHolds().append(MenuHold{bar, 1, bar->isEnabled()});
-    bar->setEnabled(false);
-}
-
-void releaseMenuBar(QMenuBar *bar)
-{
-    for (qsizetype i = 0; i < menuHolds().size(); i++) {
-        MenuHold &h = menuHolds()[i];
-
-        if (h.bar == bar && --h.count == 0) {
-            if (!h.bar.isNull()) {
-                h.bar->setEnabled(h.wasEnabled);
-            }
-
-            menuHolds().removeAt(i);
-            return;
-        }
-    }
-}
-
 /// Does O belong to window TOP? An object belongs to its nearest widget, and a menu to the widget it opens from.
 bool ofWindow(QObject *o, const QWidget *top)
 {
@@ -779,43 +734,36 @@ bool ofWindow(QObject *o, const QWidget *top)
     return w != nullptr && w->window() == top;
 }
 
-/// This eats parent input, shortcuts and menu bar clicks, as macOS shows window-modal dialogs as sheets.
+/// This eats parent input and shortcuts, menu bar included, as macOS shows window-modal dialogs as sheets.
 class ParentBlocker : public QObject
 {
     public:
-        ParentBlocker(QWidget *top, QWidget *login) : QObject(login), blockedTop(top), blocked(top->windowHandle())
+        ParentBlocker(QWidget *top, QWidget *login) : QObject(login), parentWidget(top), parentHandle(top->windowHandle())
         {
-            blocked->installEventFilter(this);
+            parentHandle->installEventFilter(this);
             qApp->installEventFilter(this);
-
-            for (QMenuBar *bar : top->findChildren<QMenuBar *>()) {
-                bars.append(bar);
-                holdMenuBar(bar);
-            }
         }
 
         ~ParentBlocker() override
         {
-            if (!blocked.isNull()) {
-                blocked->removeEventFilter(this);
+            if (!parentHandle.isNull()) {
+                parentHandle->removeEventFilter(this);
             }
 
             qApp->removeEventFilter(this);
-
-            for (const QPointer<QMenuBar> &bar : bars) {
-                releaseMenuBar(bar.data());
-            }
         }
 
     protected:
         bool eventFilter(QObject *o, QEvent *e) override
         {
-            if (o != blocked.data() && (e->type() == QEvent::Shortcut || e->type() == QEvent::ShortcutOverride)) {
+            if (o != parentHandle.data() && (e->type() == QEvent::Shortcut || e->type() == QEvent::ShortcutOverride)) {
                 return parentShortcut(o, e);
             }
 
-            // The widgets too, in case a platform delivers input to them past their window.
-            if (o != blocked.data() && (!o->isWidgetType() || !ofWindow(o, blockedTop))) {
+            // The widgets too, as a platform may deliver input to them past their window.
+            const bool onParent = o == parentHandle.data() || (o->isWidgetType() && ofWindow(o, parentWidget));
+
+            if (!onParent) {
                 return false;
             }
 
@@ -831,6 +779,11 @@ class ParentBlocker : public QObject
                 case QEvent::KeyPress:
                 case QEvent::KeyRelease:
                 case QEvent::ShortcutOverride:
+                case QEvent::InputMethod:
+                case QEvent::DragEnter:
+                case QEvent::DragMove:
+                case QEvent::Drop:
+                case QEvent::NativeGesture:
                 case QEvent::TouchBegin:
                 case QEvent::TouchUpdate:
                 case QEvent::TouchEnd:
@@ -847,18 +800,18 @@ class ParentBlocker : public QObject
         }
 
     private:
-        /// Is E on O a parent shortcut? An accepted ShortcutOverride sends the key on, to the blocked window.
+        /// Is E on O a parent shortcut? An accepted ShortcutOverride sends the key on, to the parent window.
         bool parentShortcut(QObject *o, QEvent *e)
         {
-            if (blockedTop.isNull()) {
+            if (parentWidget.isNull()) {
                 return false;
             }
 
-            bool owned = ofWindow(o, blockedTop);
+            bool owned = ofWindow(o, parentWidget);
 
             if (QAction *a = qobject_cast<QAction *>(o)) {
                 for (QObject *w : a->associatedObjects()) {
-                    owned = owned || ofWindow(w, blockedTop);
+                    owned = owned || ofWindow(w, parentWidget);
                 }
             }
 
@@ -869,9 +822,8 @@ class ParentBlocker : public QObject
             return owned;
         }
 
-        QPointer<QWidget> blockedTop;
-        QPointer<QWindow> blocked;
-        QList<QPointer<QMenuBar>> bars;
+        QPointer<QWidget> parentWidget;
+        QPointer<QWindow> parentHandle;
 };
 
 class LoginWindow : public QDialog
@@ -927,6 +879,16 @@ void postInfo(hts_browser_login_id id, const char *key, const QString &value)
             info(t, key, value);
         }
     });
+}
+
+/// Sets S's foreign parent again, which Qt drops whenever it recreates the login window's native window.
+void keepForeignParent(Session *s)
+{
+    QWindow *handle = s->window.isNull() ? nullptr : s->window->windowHandle();
+
+    if (s->foreignParent != nullptr && handle != nullptr && handle->transientParent() != s->foreignParent) {
+        handle->setTransientParent(s->foreignParent);
+    }
 }
 
 void buildPage(Session *s, const QUrl &url)
@@ -1024,6 +986,8 @@ void buildPage(Session *s, const QUrl &url)
     } else {
         s->view->load(url);
     }
+
+    keepForeignParent(s);
 }
 
 void buildWindow(Session *s, int w, int h)
@@ -1138,11 +1102,7 @@ void buildWindow(Session *s, int w, int h)
     }
 
     win->show();
-
-    // Showing may reset the transient parent to the parent widget's, which a foreign parent lacks.
-    if (s->foreignParent != nullptr && win->windowHandle()->transientParent() != s->foreignParent) {
-        win->windowHandle()->setTransientParent(s->foreignParent);
-    }
+    keepForeignParent(s);
 }
 
 bool validMode(int32_t mode)
@@ -1459,7 +1419,7 @@ int32_t HTS_BL_CALL blCookies(const char *profile, int32_t mode, hts_browser_log
     Profile *p = b.profiles.value(key, nullptr);
 
     // Qt never reports the cookies a disk profile stored in an earlier run.
-    if ((p != nullptr && p->fromDisk)
+    if ((p != nullptr && p->earlierRun)
             || (p == nullptr && mode != HTS_BL_PROFILE_MEMORY && QDir(folderOf(profile)).exists())) {
         return HTS_BL_RESULT_UNSUPPORTED;
     }
@@ -1514,7 +1474,7 @@ int32_t HTS_BL_CALL blForget(const char *profile, int32_t mode, uint32_t waitMs)
         }
 
         // A session already harvesting keeps its result.
-        pump(forgetHarvestMs, [p]() {
+        pump(HTS_BL_HARVEST_MAX_MS, [p]() {
             return sessionsOn(p).isEmpty();
         });
 
@@ -1661,7 +1621,7 @@ int32_t HTS_BL_CALL blCrashRenderer(hts_browser_login_id id)
         return HTS_BL_RESULT_NO_SESSION;
     }
 
-    // Killing the renderer works on every Qt version, unlike chrome://crash.
+    // Killing the renderer works on every Qt version, unlike chrome://crash. Qt reports pid 0 once it ended.
     const qint64 pid = s->page == nullptr ? 0 : s->page->renderProcessPid();
 
     if (pid <= 0) {

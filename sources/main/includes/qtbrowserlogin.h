@@ -9,8 +9,8 @@
 /// Returns the Qt WebEngine backend's browser-login table for ABI, or null when it does not serve that ABI.
 /// Call it first on the GUI thread, after the QApplication exists. The table lives until the process ends.
 /// Known gap: a parent that is no Qt window stays unblocked.
-/// Known issue: on Qt, a KEEP profile from an earlier run reports none of its stored cookies, so cookies() answers
-/// UNSUPPORTED and a harvest misses them.
+/// Known issue: Qt never reports the cookies a KEEP profile stored in an earlier run. So cookies() answers UNSUPPORTED
+/// for it, and a harvest misses them.
 const hts_browser_login_api *qtBrowserLoginTable(uint32_t abi);
 
 #ifdef HTS_BROWSER_LOGIN_TEST
