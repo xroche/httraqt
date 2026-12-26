@@ -76,7 +76,8 @@ jobs:
           sudo apt-get install -y --no-install-recommends \
             build-essential autoconf automake libtool autoconf-archive \
             zlib1g-dev libssl-dev libbrotli-dev libzstd-dev \
-            cmake pkg-config qt6-base-dev dbus-daemon ccache
+            cmake pkg-config qt6-base-dev dbus-daemon ccache \
+            desktop-file-utils appstream
           if [ "${{ matrix.login-browser }}" = ON ]; then
             sudo apt-get install -y --no-install-recommends qt6-webengine-dev
           fi
@@ -186,9 +187,12 @@ jobs:
           if grep -v '^\./opt/hq/' "$RUNNER_TEMP/installed.txt"; then
             echo "::error::files installed outside the prefix"; exit 1
           fi
-          for f in bin/httraqt share/applications/httraqt.desktop share/icons/hicolor/64x64/apps/httraqt.png; do
+          for f in bin/httraqt share/applications/httraqt.desktop share/icons/hicolor/64x64/apps/httraqt.png \
+              share/metainfo/io.github.xroche.httraqt.metainfo.xml share/mime/packages/httraqt.xml share/man/man1/httraqt.1; do
             test -f "$stage/opt/hq/$f" || { echo "::error::missing $f"; exit 1; }
           done
+          desktop-file-validate "$stage/opt/hq/share/applications/httraqt.desktop"
+          appstreamcli validate --no-net --pedantic "$stage/opt/hq/share/metainfo/io.github.xroche.httraqt.metainfo.xml"
 
       - name: Start the GUI offscreen
         run: |
