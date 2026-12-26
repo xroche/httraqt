@@ -125,7 +125,7 @@ ProgressTab::ProgressTab(QWidget *parent, Qt::WindowFlags fl)
 }
 
 
-void ProgressTab::resizeEvent(QResizeEvent *event)
+void ProgressTab::resizeEvent(QResizeEvent *)
 {
     sizeColumns();
 }

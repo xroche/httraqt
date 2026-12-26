@@ -55,13 +55,13 @@ extern HTTraQt* mainWidget;
 class MainWindow;
 
 
-void __cdecl wrapper_init(t_hts_callbackarg * carg)
+void __cdecl wrapper_init(t_hts_callbackarg *)
 {
     wrapper_loop(NULL, NULL, NULL, 0, 0, 0, 0, 0, 0);
 }
 
 
-const char* __cdecl wrapper_query2(t_hts_callbackarg* carg, httrackp *opt, const char* question)
+const char* __cdecl wrapper_query2(t_hts_callbackarg *, httrackp *, const char* question)
 {
     // Called on the engine thread, and Qt widgets live on the GUI thread.
     const QString q = QString::fromUtf8(question);
@@ -76,7 +76,7 @@ const char* __cdecl wrapper_query2(t_hts_callbackarg* carg, httrackp *opt, const
 }
 
 
-const char* __cdecl wrapper_query3(t_hts_callbackarg* carg, httrackp *opt, const char* question)
+const char* __cdecl wrapper_query3(t_hts_callbackarg *, httrackp *, const char* question)
 {
     // The engine splits the host, so the menu matches the filter it adds.
     const QStringList scopes = LinkDialog::hostScopes(question);
@@ -101,7 +101,7 @@ const char* __cdecl wrapper_query3(t_hts_callbackarg* carg, httrackp *opt, const
 }
 
 
-void __cdecl wrapper_pause(t_hts_callbackarg* carg, httrackp *opt, const char* lockfile)
+void __cdecl wrapper_pause(t_hts_callbackarg *, httrackp *, const char* lockfile)
 {
     const QString lock = QString::fromUtf8(lockfile);
 
@@ -127,7 +127,7 @@ void __cdecl wrapper_pause(t_hts_callbackarg* carg, httrackp *opt, const char* l
 }
 
 
-int  __cdecl wrapper_end(t_hts_callbackarg* carg, httrackp *opt)
+int  __cdecl wrapper_end(t_hts_callbackarg *, httrackp *)
 {
     mainWidget->termine = true;
 
@@ -136,7 +136,7 @@ int  __cdecl wrapper_end(t_hts_callbackarg* carg, httrackp *opt)
 
 
 // This hook shows the start countdown, and aborts the mirror after a second Stop.
-int __cdecl wrapper_loop(t_hts_callbackarg* carg, httrackp *opt, lien_back* back, int back_max, int back_index, int lien_tot,  int lien_ntot, int stat_time, hts_stat_struct* stats)
+int __cdecl wrapper_loop(t_hts_callbackarg *, httrackp *, lien_back *, int back_max, int, int, int, int stat_time, hts_stat_struct* stats)
 {
     // The wait for a scheduled start passes no statistics, and the seconds left in stat_time.
     if (stats == NULL && back_max > 0) {

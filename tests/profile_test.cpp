@@ -630,7 +630,7 @@ static void testKeys(cOptions &o)
 }
 
 // The name, the index and WACZ go out only with the WARC box.
-template<typename Line> static void testWarcArgs(cOptions &o, Line line)
+template<typename Line> static void testWarcArgs(cOptions &, Line line)
 {
     cOptions::prOptions["Warc"] = 1;
     cOptions::prOptions["WarcFile"] = QString(" arch ");
