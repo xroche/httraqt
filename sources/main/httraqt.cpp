@@ -2126,10 +2126,10 @@ void HTTraQt::activatePage(int pageNum)
                 return;
             }
 
-            const QStringList dropped = droppedScanWords(rules);
+            const QStringList dropped = droppedProfileWords();
 
             if (!dropped.isEmpty()
-                    && MessageBox::exec(this, translate(_QUEST), translate(_RULES_DROPPED) + "\n    " + dropped.join("\n    ")
+                    && MessageBox::exec(this, translate(_QUEST), translate(_PROFILE_DROPPED) + "\n    " + dropped.join("\n    ")
                                         + "\n\n" + translate(_START_ANYWAY), QMessageBox::Question) != QMessageBox::Yes) {
                 return;
             }

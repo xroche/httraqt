@@ -696,6 +696,23 @@ bool cOptions::userStructureDropped()
 }
 
 
+QStringList cOptions::droppedProfileWords()
+{
+    const QByteArray text = profileText();
+    char **dropped = nullptr;
+    char **argv = hts_winprofile_argv_dropped(text.constData(), text.size(), nullptr, &dropped);
+    QStringList words;
+
+    for (char **w = dropped; w != nullptr && *w != nullptr; w++) {
+        words << exactUtf8(*w);
+    }
+
+    hts_winprofile_argv_free(dropped);
+    hts_winprofile_argv_free(argv);
+    return words;
+}
+
+
 QString cOptions::cmdArgumentsOptions(int num)
 {
     QStringList quoted;
