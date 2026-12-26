@@ -1156,6 +1156,31 @@ static void helpTopicPerTab()
     expect(optionsHelpTopic(OPTION_SITES).isEmpty(), "no guide section past the last tab");
 }
 
+// Do the two tab rows follow the selected page, with one tab shown as selected?
+static void tabRows(HTTraQt *app)
+{
+    OptionsDialog d(app);
+    d.show();
+    QCoreApplication::processEvents();
+    QTabBar *pages = d.findChild<QTabBar *>("tabBar");
+    QTabBar *first = d.findChild<QTabBar *>("tabRowFirst");
+    QTabBar *second = d.findChild<QTabBar *>("tabRowSecond");
+    expect(first != nullptr && second != nullptr && !pages->isVisible(), "two tab rows replace the single tab bar");
+    expect(first->tabText(0) == pages->tabText(0) && second->tabText(0) == pages->tabText(6)
+           && second->tabText(4) == pages->tabText(OPTION_SITES - 1), "the rows hold the tabs in order");
+
+    second->setCurrentIndex(3);
+    QCoreApplication::processEvents();
+    expect(pages->currentIndex() == 9, "a click in the second row opens its page");
+    expect(!first->isTabVisible(first->currentIndex()), "the first row then shows no tab selected");
+    expect(second->y() > first->y(), "the second row moves next to the page");
+
+    pages->setCurrentIndex(2);
+    QCoreApplication::processEvents();
+    expect(first->currentIndex() == 2 && !second->isTabVisible(second->currentIndex()), "the rows follow a page chosen by code");
+    expect(first->y() > second->y(), "the first row moves back next to the page");
+}
+
 // Does every list combo show and save the key's default when the saved row does not exist, as WinHTTrack does?
 static void listOutOfRange(HTTraQt *app)
 {
@@ -1458,6 +1483,7 @@ int main(int argc, char *argv[])
     userStructureDroppedRows(app);
     livePages(app);
     helpTopicPerTab();
+    tabRows(app);
     listOutOfRange(app);
     acceptHelp(app);
 
