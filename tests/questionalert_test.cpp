@@ -6,6 +6,7 @@
 #include <cstdio>
 #include <cstdlib>
 #include <functional>
+#include <QAbstractButton>
 #include <QApplication>
 #include <QMessageBox>
 #include <QDialog>
