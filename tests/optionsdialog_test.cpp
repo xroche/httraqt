@@ -990,18 +990,35 @@ static void sizeAndPauseFields(HTTraQt *app)
 // Does "Save as default" change the defaults only, so Cancel still leaves the project as it was?
 static void saveDefaultKeepsProject(HTTraQt *app)
 {
+    QTimer answerer; // types the build string, then answers No to selecting it
+    QObject::connect(&answerer, &QTimer::timeout, [] {
+        QWidget *w = QApplication::activeModalWidget();
+
+        if (QMessageBox *box = qobject_cast<QMessageBox *>(w)) {
+            box->button(QMessageBox::No)->click();
+        } else if (w != nullptr && w->objectName() == "BuildStringDialog") {
+            w->findChild<QLineEdit *>("lineEdit")->setText("%h/default");
+            w->findChild<QPushButton *>("okButton")->click();
+        }
+    });
+    answerer.start(20);
     cOptions::prOptions["Near"] = 0;
-    cOptions::prOptions["Proxy"] = "";
+    cOptions::prOptions["BuildString"] = QString("%h/project");
     OptionsDialog d(app);
     d.findChild<QCheckBox *>("label1022")->setChecked(true);
-    d.findChild<QLineEdit *>("editProxy")->setText("proxy.lan"); // saved by the page's own code, not the widget table
+    d.findChild<QPushButton *>("label1209")->click(); // the build string is saved by the page's own code, not the widget table
     d.findChild<QPushButton *>("pushDefault")->click();
-    expect(userSettings().value("Near").toInt() == 1 && userSettings().value("Proxy").toString() == "proxy.lan", "Save as default saves the box and the proxy");
-    expect(cOptions::prOptions["Near"].toInt() == 0 && cOptions::prOptions["Proxy"].toString().isEmpty(), "Save as default leaves the project's options alone");
+    const auto projectKept = [] {
+        return cOptions::prOptions["Near"].toInt() == 0 && cOptions::prOptions["BuildString"] == "%h/project";
+    };
+    QString savedBuild = userSettings().value("BuildString").toString();
+    cOptions::profile_decode(savedBuild);
+    expect(userSettings().value("Near").toInt() == 1 && savedBuild == "%h/default", "Save as default saves the box and the build string", savedBuild);
+    expect(projectKept(), "Save as default leaves the project's options alone");
     d.reject();
-    expect(cOptions::prOptions["Near"].toInt() == 0 && cOptions::prOptions["Proxy"].toString().isEmpty(), "Cancel after Save as default keeps the project's options");
+    expect(projectKept(), "Cancel after Save as default keeps the project's options");
     userSettings().remove("Near");
-    userSettings().remove("Proxy");
+    userSettings().remove("BuildString");
 }
 
 
