@@ -42,7 +42,6 @@ class OptionsTab: public QWidget, public Ui::OptionsTab, public cTranslator
         QString urlListFile() const;
 
     protected:
-        void resizeEvent(QResizeEvent *event) override;
         void changeEvent(QEvent *event) override;
 
     private slots:

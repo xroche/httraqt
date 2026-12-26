@@ -81,15 +81,6 @@ int main(int argc, char *argv[])
     if (parser.isSet("help") || parser.isSet("help-all") || parser.isSet("version")) {
         parser.process(app);
     }
-#if 0
-    QPixmap logo(":/images/splash.png");
-    QPainter painter(&logo);
-    painter.setFont(QFont("Arial", 15));
-
-    QSplashScreen* splash = new QSplashScreen(logo);
-    splash->show();
-    splash->showMessage(QObject::tr(PROGRAM_FULL_NAME), Qt::AlignLeft | Qt::AlignBottom);
-#endif
 
     // A library built from other headers would corrupt the structs we read.
     if (const char *mismatch = HTS_ABI_CHECK()) {

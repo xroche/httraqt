@@ -95,7 +95,6 @@ class OptionsDialog: public QDialog, public Ui::OptionsDialog, public cTranslato
         OptionsDialog(QWidget * parent = 0, Qt::WindowFlags f = Qt::WindowType::Widget);
         ~OptionsDialog();
 
-        void onSetDefOptions();
         void setToGUI();
         void getFromGUI();
         void initOptionsDialog();
@@ -104,7 +103,6 @@ class OptionsDialog: public QDialog, public Ui::OptionsDialog, public cTranslato
         void onHelp();
         void onOk();
         void onSaveDefOptions();
-        void onResetDefOptions();
         void switchPages(int n);
 
     private:
@@ -134,9 +132,7 @@ class OptionsDialog: public QDialog, public Ui::OptionsDialog, public cTranslato
         bool            openHeightSet = false;
         static int      headers[OPTION_SITES];
 
-        QString         okText;
         QString         helpText;
-        QString         cancelText;
 
     public:
         QVector<trWidgets> _tabTextInfos;

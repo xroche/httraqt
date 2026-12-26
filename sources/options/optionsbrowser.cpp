@@ -278,35 +278,6 @@ void optionsBrowser::initTextPoints()
     };
 }
 
-#if 0
-void optionsBrowser::initTextPoints()
-{
-    *opts << trWidgets {
-        browserForm::label1196, _BROWS_ID, "", LABEL,  0
-    };
-    *opts << trWidgets {
-        browserForm::label1196_1, _BROWS_NAME, "", LABEL,  0
-    };
-    *opts << trWidgets {
-        browserForm::label1196_2, _OS_ID, "", LABEL,   0
-    };
-    *opts << trWidgets {
-        browserForm::label1197, _HTML_FOOT, "", LABEL,  0
-    };
-    *opts << trWidgets {
-        browserForm::label1053, -1, "BrowserID", COMBOBOX,  ""
-    };
-    *opts << trWidgets {
-        browserForm::label1053_1, -1, "BrowserName", COMBOBOX,  ""
-    };
-    *opts << trWidgets {
-        browserForm::label1053_2, -1, "osID", COMBOBOX, ""
-    };
-    *opts << trWidgets {
-        browserForm::label1054, -1, "Footer", COMBOBOX, ""
-    };
-}
-#endif
 /*$SPECIALIZATION$*/
 
 
