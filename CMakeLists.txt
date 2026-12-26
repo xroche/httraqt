@@ -466,8 +466,11 @@ IF(HTTRAQT_LOGIN_BROWSER_BUILT)
         SET_TESTS_PROPERTIES(loginbrowser PROPERTIES ENVIRONMENT QT_QPA_PLATFORM=offscreen)
     ENDIF()
 
+    HTTRAQT_ADD_TEST(reloginclear APP HOME reloginclear ENV QT_QPA_PLATFORM=offscreen ${TEST_C_LOCALE}
+        PROPERTIES TIMEOUT 300 SKIP_RETURN_CODE 77)
+
     # The tests that open a web page. The sanitizer job runs them apart, see build.yml.
-    SET_TESTS_PROPERTIES(addurllogin fontsize fontsize_de loginbrowser PROPERTIES LABELS webengine)
+    SET_TESTS_PROPERTIES(addurllogin fontsize fontsize_de loginbrowser reloginclear PROPERTIES LABELS webengine)
 ENDIF()
 
 FOREACH(saved off on)

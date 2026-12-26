@@ -319,9 +319,9 @@ class HTTraQt: public QMainWindow, public Ui::MainWindow, public cTranslator, pu
         QTimer *reloginTimer = nullptr;
         QList<LoginBundle> heldLogins;
         QString heldLoginsDir;  ///< the project folder the held logins were made for
-        /// Drops the held logins, bundles, address suffixes and login cookies of the project in PROJECTDIR, and its queued login walls.
-        /// WITHLIST also offers to remove the suffixes from its address list file.
-        void dropProjectLogins(const QString &projectDir, bool withList = true);
+        /// Drops the held logins, bundles, address suffixes and login cookies of the project in PROJECTDIR, and its login walls
+        /// unless FROM is the open re-login window. WITHLIST also offers to remove the suffixes from its address list file.
+        void dropProjectLogins(const QString &projectDir, bool withList = true, const QObject *from = nullptr);
         QString loginFilesToDrop;  ///< the project whose bundles and login cookies go when the mirror ends
         QStringList cookiesToDrop;  ///< the cookies loginFilesToDrop loses, from loginCookieKeys()
         QSet<QString> bundlesToDrop;  ///< the bundle files Clear saw and no later login rewrote
