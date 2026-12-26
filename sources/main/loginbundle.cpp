@@ -301,15 +301,30 @@ QStringList loginBundleFiles(const QString &projectDir)
         return found;
     }
 
-    // The mirror root may also hold a downloaded "*.hts" page, and the engine skips a file it cannot read.
+    // The mirror root may also hold a page an older engine saved as "*.hts".
     static const QByteArray bom("\xEF\xBB\xBF");
     static const QByteArray magic("# HTTrack bundle ");
     const QDir dir(projectDir);
+    const QStringList exact = dir.entryList(QStringList("*.hts"), QDir::Files | QDir::Hidden | QDir::CaseSensitive);
 
-    for (const QString &f : dir.entryList(QStringList("*.hts"), QDir::Files | QDir::CaseSensitive)) {
+    for (const QString &f : dir.entryList(QStringList("*.hts"), QDir::Files | QDir::Hidden)) {
+        const QString stem = f.left(f.size() - 4);
+        const QString opened = stem + ".hts";
+
+        // The engine opens "<name>.hts", which a disk that ignores case also finds as "<name>.HTS".
+        if (f != opened && (exact.contains(opened) || !QFileInfo::exists(dir.filePath(opened)))) {
+            continue;
+        }
+
+        if (hts_bundle_name_refusal(stem.toUtf8().constData()) != nullptr) {
+            continue;
+        }
+
         QFile file(dir.filePath(f));
 
+        // The engine refuses to start on a bundle it cannot read, so Clear deletes it.
         if (!file.open(QIODevice::ReadOnly)) {
+            found << f;
             continue;
         }
 

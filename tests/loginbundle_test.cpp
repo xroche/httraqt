@@ -5,6 +5,7 @@
 #include <QDir>
 #include <QFile>
 #include <QFileInfo>
+#include <QSet>
 #include <QTemporaryDir>
 #include <QNetworkCookie>
 #include <cstdio>
@@ -350,9 +351,15 @@ static void testBundleDir()
 
     expect(write("empty.hts", "") && write("short.hts", "# HTTrack bund"), "write an empty and a truncated *.hts");
     expect(loginBundleFiles(dir) == QStringList("example.com.hts"), "an empty or truncated *.hts is not a bundle");
-    // The engine opens only the lower-case name.
     expect(write("UPPER.HTS", "# HTTrack bundle 1\ncookies\n"), "write a bundle with an upper-case name");
-    expect(loginBundleFiles(dir) == QStringList("example.com.hts"), "an upper-case *.HTS is not listed");
+    // The engine opens "UPPER.hts", which finds this file only on a disk that ignores case.
+    const QStringList listed = loginBundleFiles(dir);
+    const QSet<QString> upper = QFileInfo::exists(dir + "/UPPER.hts") ? QSet<QString>({"UPPER.HTS", "example.com.hts"})
+                                : QSet<QString>({"example.com.hts"});
+    expect(QSet<QString>(listed.begin(), listed.end()) == upper, "an upper-case *.HTS is listed when the engine can open it");
+    QFile::remove(dir + "/UPPER.HTS");
+    expect(write("my site.hts", "# HTTrack bundle 1\ncookies\n"), "write a bundle with a name the engine refuses");
+    expect(loginBundleFiles(dir) == QStringList("example.com.hts"), "a name the engine refuses is not listed");
     expect(write("bom.hts", "\xEF\xBB\xBF# HTTrack bundle 1\ncookies\n"), "write a bundle that starts with a BOM");
     expect(loginBundleFiles(dir) == QStringList({"bom.hts", "example.com.hts"}), "a bundle after a BOM is listed");
 #ifndef Q_OS_WIN
@@ -360,7 +367,8 @@ static void testBundleDir()
     expect(write("locked.hts", "# HTTrack bundle 1\ncookies\n")
            && QFile::setPermissions(dir + "/locked.hts", QFileDevice::Permissions())
            && !QFile(dir + "/locked.hts").open(QIODevice::ReadOnly), "write a bundle nobody can read");
-    expect(loginBundleFiles(dir) == QStringList({"bom.hts", "example.com.hts"}), "a file the engine cannot read is not listed");
+    expect(loginBundleFiles(dir) == QStringList({"bom.hts", "example.com.hts", "locked.hts"}),
+           "a bundle nobody can read is listed, so Clear deletes it");
 #endif
 }
 

@@ -233,13 +233,9 @@ void checkBundleKept(const QString &base, const QString &project)
         fail("a downloaded page replaced the login bundle " + decoy + ": " + QString::fromUtf8(readAll(project + "/" + decoy)));
     }
 
-    for (const QFileInfo &f : QDir(project).entryInfoList(QDir::Files)) {
-        if (readAll(f.filePath()).contains("\tsid\tfake")) {
-            return;
-        }
+    if (!readAll(project + "/" + decoy + "_").contains("\tsid\tfake")) {
+        fail("the page " + decoy + " was not saved as " + decoy + "_");
     }
-
-    fail("the page " + decoy + " was not saved");
 }
 
 void tick(const QString &base, const QString &project)
