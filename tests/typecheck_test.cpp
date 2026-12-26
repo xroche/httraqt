@@ -63,6 +63,9 @@ void defaults(HTTraQt *app)
     OptionsDialog d(app);
     QComboBox *c = d.findChild<QComboBox *>("comboTypeCheck");
     expect(c != nullptr && c->count() == 3 && c->currentIndex() == 1, "the list has three entries and shows Yes");
+    const QStringList entries = d.translate(_TYPE_CHECK_LIST).split('\n');
+    expect(c != nullptr && entries.size() == 3 && c->itemText(0) == entries[0] && c->itemText(2) == entries[2],
+           "the list entries come from the catalog");
 
     if (c == nullptr) {
         return;
