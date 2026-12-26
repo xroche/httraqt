@@ -69,7 +69,7 @@ const char* __cdecl wrapper_query2(t_hts_callbackarg* carg, httrackp *opt, const
 
     QMetaObject::invokeMethod(mainWidget, [&q, &ans]() {
         attentionAlert(mainWidget, 0);
-        ans = MessageBox::exec(NULL, cTranslator::translate(_QUEST), q, QMessageBox::Question);
+        ans = MessageBox::exec(mainWidget, cTranslator::translate(_QUEST), q, QMessageBox::Question);
     }, Qt::BlockingQueuedConnection);
 
     return ans == QMessageBox::Yes ? "Y" : "N";

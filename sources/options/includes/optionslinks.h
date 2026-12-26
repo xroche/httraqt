@@ -25,24 +25,18 @@
 #include <QString>
 #include "ui_OptionsLinks.h"
 #include "./OptionsDialog.h"
+#include "optionspage.h"
 
 class OptionsDialog;
 
-class optionsLinks : public QWidget, private Ui::linksForm
+class optionsLinks : public OptionsPage, private Ui::linksForm
 {
         Q_OBJECT
 
     public:
         optionsLinks(QWidget* parent = 0, Qt::WindowFlags fl = Qt::WindowType::Widget);
-        ~optionsLinks();
     private:
         void initTextPoints();
-
-    protected:
-        OptionsDialog* parent;
-
-    private:
-        QVector<trWidgets>* opts;
 };
 
 #endif

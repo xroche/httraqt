@@ -25,17 +25,17 @@
 #include <QString>
 
 #include "./OptionsDialog.h"
+#include "optionspage.h"
 #include "ui_OptionsFlow.h"
 
 class OptionsDialog;
 
-class optionsFlow : public QWidget, private Ui::flowForm
+class optionsFlow : public OptionsPage, private Ui::flowForm
 {
         Q_OBJECT
 
     public:
         optionsFlow(QWidget* parent = 0, Qt::WindowFlags fl = Qt::WindowType::Widget);
-        ~optionsFlow();
         // Gives the minimum rate field when its text is no int the dialog can save, or nullptr.
         QLineEdit *unreadableField() const;
     private:
@@ -43,12 +43,6 @@ class optionsFlow : public QWidget, private Ui::flowForm
 
     protected:
         void selectOnCombo(QComboBox &cb, QStringList &sl, QString vari);
-
-    protected:
-        OptionsDialog* parent;
-
-    private:
-        QVector<trWidgets>* opts;
 };
 
 #endif

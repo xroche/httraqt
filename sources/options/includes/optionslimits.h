@@ -25,16 +25,16 @@
 #include <QString>
 #include "ui_OptionsLimits.h"
 #include "./OptionsDialog.h"
+#include "optionspage.h"
 
 class OptionsDialog;
 
-class optionsLimits : public QWidget, private Ui::limitsForm
+class optionsLimits : public OptionsPage, private Ui::limitsForm
 {
         Q_OBJECT
 
     public:
         optionsLimits(QWidget* parent = 0, Qt::WindowFlags fl = Qt::WindowType::Widget);
-        ~optionsLimits();
         // Gives the first number field whose text the dialog cannot save, or nullptr.
         QLineEdit *unreadableField() const;
     private:
@@ -42,11 +42,6 @@ class optionsLimits : public QWidget, private Ui::limitsForm
 
     protected:
         void selectOnCombo(QComboBox &cb, QStringList &sl, QString vari);
-    protected:
-        OptionsDialog* parent;
-
-    private:
-        QVector<trWidgets>* opts;
 };
 
 #endif

@@ -57,7 +57,7 @@ configure_file (
 
 MESSAGE(STATUS "Build type: ${CMAKE_BUILD_TYPE}, CMAKE_CXX_FLAGS: ${CMAKE_CXX_FLAGS}")
 
-FIND_PACKAGE (Qt6 REQUIRED COMPONENTS Widgets Network Test)
+FIND_PACKAGE (Qt6 REQUIRED COMPONENTS Widgets Network)
 
 
 INCLUDE(FindHttrack)
@@ -262,6 +262,7 @@ ADD_DEPENDENCIES(${CMAKE_PROJECT_NAME} httraqt_generated)
 
 OPTION(BUILD_TESTING "Build the tests." ON)
 IF(BUILD_TESTING)
+FIND_PACKAGE(Qt6 REQUIRED COMPONENTS Test)
 ENABLE_TESTING()
 
 # Test NAME runs COMMAND, or else <EXE>_test (EXE defaults to NAME), which the first test using it builds.
@@ -389,6 +390,7 @@ FOREACH(t
     endpage
     endtitle
     f1help
+    firstrun
     langfallback
     langswitch
     linkwizard
@@ -453,7 +455,7 @@ HTTRAQT_ADD_TEST(fontsize APP HOME fontsize ENV ${FONT_TEST_ENV} PROPERTIES WORK
 HTTRAQT_ADD_TEST(fontsize_de EXE fontsize ARGS Deutsch HOME fontsize_de ENV ${FONT_TEST_ENV}
     PROPERTIES WORKING_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}/tests)
 
-FOREACH(mode refuse hostport login file intranet bundle userdef rules)
+FOREACH(mode refuse hostport login file intranet bundle userdef rules roothts)
     HTTRAQT_ADD_TEST(launchcheck_${mode} EXE launchcheck ARGS ${mode} APP HOME launchcheck-${mode}
         ENV QT_QPA_PLATFORM=offscreen:configfile=screen1024.json ${TEST_C_LOCALE}
         PROPERTIES WORKING_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}/tests)

@@ -25,17 +25,11 @@
 #include <QRegularExpressionValidator>
 
 optionsLog::optionsLog(QWidget* parent, Qt::WindowFlags fl)
-    : QWidget(parent, fl), Ui::logForm()
+    : OptionsPage(parent, fl), Ui::logForm()
 {
     setupUi(this);
 
-    this->parent = static_cast<OptionsDialog*>(parent);
-
-    QString t =  this->parent->translate(LISTDEF_9);
-    QStringList sl = t.split("\n");
-    logForm::comboLogType->addItems(sl);
-
-    opts = &(static_cast<OptionsDialog*>(this->parent))->_tabTextInfos;
+    logForm::comboLogType->addItems(cTranslator::translatedList(LISTDEF_9));
 
     initTextPoints();
 
@@ -80,11 +74,6 @@ void optionsLog::singleFileToggled(bool on)
 {
     logForm::labelSingleFileMax->setEnabled(on);
     logForm::editSingleFileMax->setEnabled(on);
-}
-
-
-optionsLog::~optionsLog()
-{
 }
 
 

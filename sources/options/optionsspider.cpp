@@ -28,24 +28,12 @@
 #include <QFileInfo>
 
 optionsSpider::optionsSpider(QWidget* parent, Qt::WindowFlags fl)
-    : QWidget(parent, fl), Ui::spiderForm()
+    : OptionsPage(parent, fl), Ui::spiderForm()
 {
     setupUi(this);
 
-    QString t;
-    QStringList sl;
-
-    this->parent = static_cast<OptionsDialog*>(parent);
-
-    t = this->parent->translate(LISTDEF_7);
-    sl = t.split("\n");
-    spiderForm::label1238->addItems(sl);
-
-    t = this->parent->translate(LISTDEF_8);
-    sl = t.split("\n");
-    spiderForm::label1033_2->addItems(sl);
-
-    opts = &(static_cast<OptionsDialog*>(this->parent))->_tabTextInfos;
+    spiderForm::label1238->addItems(cTranslator::translatedList(LISTDEF_7));
+    spiderForm::label1033_2->addItems(cTranslator::translatedList(LISTDEF_8));
 
     initTextPoints();
 
@@ -86,11 +74,6 @@ void optionsSpider::browseCookiesFile()
     if (!name.isEmpty()) {
         spiderForm::editCookiesFile->setText(QDir::toNativeSeparators(name));
     }
-}
-
-
-optionsSpider::~optionsSpider()
-{
 }
 
 

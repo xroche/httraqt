@@ -25,25 +25,18 @@
 
 #include "ui_OptionsExperts.h"
 #include "./OptionsDialog.h"
+#include "optionspage.h"
 
 class OptionsDialog;
 
-class optionsExperts : public QWidget, private Ui::expertsForm
+class optionsExperts : public OptionsPage, private Ui::expertsForm
 {
         Q_OBJECT
 
     public:
         optionsExperts(QWidget* parent = 0, Qt::WindowFlags fl = Qt::WindowType::Widget);
-        ~optionsExperts();
     private:
         void initTextPoints();
-
-
-    protected:
-        OptionsDialog* parent;
-
-    private:
-        QVector<trWidgets>* opts;
 };
 
 #endif

@@ -85,6 +85,12 @@ bool cTranslator::loadTranslation(const QString &engineFile)
 }
 
 
+QStringList cTranslator::translatedList(int id)
+{
+    return translate(id).split("\n");
+}
+
+
 const QString cTranslator::translate( int id )
 {
     QString m;

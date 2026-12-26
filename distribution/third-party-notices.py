@@ -35,21 +35,12 @@ EXTRAS = {
         "Their licenses are listed at "
         "https://doc.qt.io/qt-6/qtwebengine-licensing.html",
     ),
-    "mesa": Entry(
-        "Mesa llvmpipe (opengl32sw.dll)",
-        "",
-        "Copyright (C) 1999-2007 Brian Paul\n"
-        "Copyright (c) 2013-2016 The Khronos Group Inc.\n"
-        "Copyright (c) 2012 yohhoy",
-        "MIT AND BSL-1.0",
-        "See https://doc.qt.io/qt-6/qt-attribution-llvmpipe.html",
-    ),
     "msvc": Entry(
-        "Microsoft Visual C++ runtime and D3Dcompiler_47.dll",
+        "Microsoft Visual C++ runtime",
         "",
         "Copyright (C) Microsoft Corporation",
         None,
-        "Redistributed under the Visual Studio and Windows SDK license terms.",
+        "Redistributed under the Visual Studio license terms.",
     ),
 }
 

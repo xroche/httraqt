@@ -28,11 +28,17 @@ Copy-Item "$HttrackPrefix\bin\*.dll" $stage
 # The runtime sits next to the .exe, so the zip runs where the Visual C++ redistributable is not installed.
 Copy-Item "$($crtDir.FullName)\*.dll" $stage
 # The NMEA GPS plugin needs Qt6SerialPort, which the package does not ship.
-& windeployqt --release --no-compiler-runtime --exclude-plugins qtposition_nmea "$stage\httraqt.exe"
+# Qt Quick and Chromium draw with Direct3D, and Windows 10 ships its own D3Dcompiler_47.dll.
+& windeployqt --release --no-compiler-runtime --exclude-plugins qtposition_nmea --no-opengl-sw --no-system-d3d-compiler `
+    --skip-plugin-types qmltooling "$stage\httraqt.exe"
 if ($LASTEXITCODE -ne 0) { throw "windeployqt failed" }
+# The login window has no developer tools.
+Remove-Item "$stage\resources\qtwebengine_devtools_resources.pak"
 # helpRoots() and langRoots() look here first.
 Copy-Item -Recurse "$HttrackPrefix\share\doc\httrack\html" "$stage\html"
 Copy-Item -Recurse "$HttrackPrefix\share\httrack\lang" "$stage\lang"
+& python "$src\distribution\prune-locales.py" --lang "$stage\lang" --pak "$stage\translations\qtwebengine_locales" --qm "$stage\translations"
+if ($LASTEXITCODE -ne 0) { throw "prune-locales.py failed" }
 # The engine looks for templates\ beside the .exe, else it uses built-in copies.
 Copy-Item -Recurse "$HttrackPrefix\share\httrack\templates" "$stage\templates"
 Copy-Item "$src\LICENSE" "$stage\LICENSE.txt"
@@ -40,7 +46,7 @@ Copy-Item "$src\LICENSE" "$stage\LICENSE.txt"
 # Every DLL beside the .exe needs a notice: Qt's from its SBOM, the engine's from the prefix, the rest from an --extra.
 $crtNames = Get-ChildItem "$($crtDir.FullName)\*.dll" | ForEach-Object { $_.Name }
 $engineNames = Get-ChildItem "$HttrackPrefix\bin\*.dll" | ForEach-Object { $_.Name }
-$covered = @($engineNames) + @($crtNames) + @("opengl32sw.dll", "D3Dcompiler_47.dll")
+$covered = @($engineNames) + @($crtNames)
 $qtModules = @()
 $uncovered = @()
 foreach ($f in Get-ChildItem "$stage\*.dll") {
@@ -50,7 +56,7 @@ foreach ($f in Get-ChildItem "$stage\*.dll") {
 if ($uncovered) { throw "no third-party notice covers $($uncovered -join ', ')" }
 $qtSbom = Join-Path (Split-Path (Split-Path (Get-Command windeployqt).Source)) "sbom"
 & python "$src\distribution\third-party-notices.py" --notices "$HttrackPrefix\share\doc\httrack\THIRD-PARTY-NOTICES.txt" --qt-sbom $qtSbom @qtModules `
-    --extra chromium --extra mesa --extra msvc -o "$stage\THIRD-PARTY-NOTICES.txt"
+    --extra chromium --extra msvc -o "$stage\THIRD-PARTY-NOTICES.txt"
 if ($LASTEXITCODE -ne 0) { throw "third-party-notices.py failed" }
 
 # Every DLL a packaged file imports must be in the package or be part of Windows.

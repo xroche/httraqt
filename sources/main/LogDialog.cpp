@@ -39,7 +39,7 @@ LogDialog::LogDialog(const QString &dir, bool errors, QWidget *parent)
     : QDialog(parent), dir(dir), errors(errors)
 {
     filter = new QComboBox(this);
-    filter->addItems(cTranslator::translate(_LOG_FILTER_LIST).split('\n'));
+    filter->addItems(cTranslator::translatedList(_LOG_FILTER_LIST));
     findText = new QLineEdit(this);
     findText->setToolTip(cTranslator::translate(_FIND_TIP));
     QPushButton *findButton = new QPushButton(cTranslator::translate(_FIND), this);

@@ -24,35 +24,30 @@
 #include <QWidget>
 
 #include "./OptionsDialog.h"
+#include "optionspage.h"
 #include "ui_OptionsBrowser.h"
 
 class OptionsDialog;
 
-class optionsBrowser : public QWidget, private Ui::browserForm
+class optionsBrowser : public OptionsPage, private Ui::browserForm
 {
         Q_OBJECT
 
     public:
         optionsBrowser(QWidget* parent = 0, Qt::WindowFlags fl = Qt::WindowType::Widget);
-        ~optionsBrowser();
         void loadAccept(); // from the profile, with setToGUI()
         void saveAccept(); // to the profile, with getFromGUI()
     private:
         void initTextPoints();
 
-
     protected:
         void selectOnCombo(QComboBox &cb, QStringList &sl, QString vari);
-
-    protected:
-        OptionsDialog* parent;
 
     protected slots:
         void brwserChanged(int n);
         void editAcceptHeaders();
 
     private:
-        QVector<trWidgets>* opts;
         QStringList brws_list[7];
         QMap<QString, QString> accept; // the Accept rows, saved with the other options
 };

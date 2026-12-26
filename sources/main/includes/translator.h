@@ -33,6 +33,8 @@ class cTranslator
         bool loadTranslation(const QString &engineFile);
     public:
         static const QString translate(int id);
+        /// Returns the text for @p id split into its lines, for a combo box.
+        static QStringList translatedList(int id);
         static QString engText[];
     private:
         static QVector<QString> translateTable;

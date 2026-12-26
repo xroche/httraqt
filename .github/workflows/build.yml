@@ -178,6 +178,12 @@ jobs:
           ldd "$RUNNER_TEMP/bld/httraqt" | grep -E "libhttrack\.so.* => $INST/lib/" \
             || { ldd "$RUNNER_TEMP/bld/httraqt"; exit 1; }
 
+      - name: Configure with the tests off and no Qt Test
+        run: |
+          set -euo pipefail
+          PKG_CONFIG_PATH="$INST/lib/pkgconfig" cmake -S . -B "$RUNNER_TEMP/notests" \
+            -DBUILD_TESTING=OFF -DCMAKE_DISABLE_FIND_PACKAGE_Qt6Test=ON > /dev/null
+
       - name: Check that the install follows the prefix
         run: |
           set -euo pipefail
@@ -197,9 +203,12 @@ jobs:
       - name: Start the GUI offscreen
         run: |
           set -euo pipefail
+          # A stored language skips the first-start question, so the main window comes up.
+          mkdir -p "$RUNNER_TEMP/xdg/HTTrack"
+          printf '[General]\nLANGUAGE=English\n' >"$RUNNER_TEMP/xdg/HTTrack/HTTraQt.conf"
           # Exit 124 means the GUI was still running when timeout stopped it.
           rc=0
-          QT_QPA_PLATFORM=offscreen timeout 10 "$RUNNER_TEMP/bld/httraqt" || rc=$?
+          XDG_CONFIG_HOME="$RUNNER_TEMP/xdg" QT_QPA_PLATFORM=offscreen timeout 10 "$RUNNER_TEMP/bld/httraqt" || rc=$?
           [ "$rc" -eq 124 ] || { echo "::error::httraqt exited with $rc"; exit 1; }
 
   macos:
@@ -318,6 +327,7 @@ jobs:
               "$probe/Contents/MacOS/loginbrowser_test" >"$log" 2>&1 || rc=$?
             grep -vF "dyld[" "$log" || true
             test "$rc" = 0
+            grep -qF "loginbrowser: painted on cocoa," "$log" || { echo "::error::the login test did not check the painted page"; exit 1; }
             if grep -E "dyld.*(/opt/homebrew/|/usr/local/)" "$log"; then
               echo "::error::the login test loaded a library from outside the bundle"
               exit 1
@@ -331,6 +341,9 @@ jobs:
         run: |
           set -euo pipefail
           app="$RUNNER_TEMP/bld/HTTraQt.app"
+          # A stored language skips the first-start question, so the main window comes up.
+          defaults write com.httrack.HTTraQt LANGUAGE -string English
+          test "$(defaults read com.httrack.HTTraQt LANGUAGE)" = English
           # Qt sends warnings to os_log, not stderr, when no terminal is attached.
           export QT_FORCE_STDERR_LOGGING=1
           # Run the app for $1 seconds with its output in $2, and fail if it exits early.
@@ -348,12 +361,16 @@ jobs:
             kill "$pid" || true
           }
           mv "$INST" "$INST.hidden"
-          # Control: without its catalogs the app must log the warning the next step greps for.
+          # Control: without its catalogs and help the app must log the warnings the next step greps for.
           mv "$app/Contents/Resources/engine-lang" "$RUNNER_TEMP/engine-lang.hidden"
+          mv "$app/Contents/Resources/help" "$RUNNER_TEMP/help.hidden"
           run_app 5 "$RUNNER_TEMP/app-nolang.log"
           mv "$RUNNER_TEMP/engine-lang.hidden" "$app/Contents/Resources/engine-lang"
-          grep -F "no language catalog found" "$RUNNER_TEMP/app-nolang.log" \
-            || { cat "$RUNNER_TEMP/app-nolang.log"; echo "::error::the missing catalogs warning did not reach the log"; exit 1; }
+          mv "$RUNNER_TEMP/help.hidden" "$app/Contents/Resources/help"
+          for m in "no language catalog found" "no local help pages found"; do
+            grep -F "$m" "$RUNNER_TEMP/app-nolang.log" \
+              || { cat "$RUNNER_TEMP/app-nolang.log"; echo "::error::the control run did not log '$m'"; exit 1; }
+          done
           run_app 10 "$RUNNER_TEMP/app.log"
 
       - name: Check the app used only its own libraries and resources
@@ -368,8 +385,14 @@ jobs:
           fi
           test -f "$RUNNER_TEMP/bld/HTTraQt.app/Contents/Resources/engine-lang/English.txt" \
             || { echo "::error::the app carries no engine catalogs"; exit 1; }
-          if grep -F "no language catalog found" "$log"; then
-            echo "::error::the app did not find its catalogs"
+          web="$RUNNER_TEMP/bld/HTTraQt.app/Contents/Frameworks/QtWebEngineCore.framework/Resources"
+          for f in "$web/qtwebengine_devtools_resources.pak" "$web/qtwebengine_locales/hi.pak" "$RUNNER_TEMP/bld/HTTraQt.app/Contents/Frameworks/QtPdf.framework"; do
+            if [ -e "$f" ]; then echo "::error::the app still ships $f"; exit 1; fi
+          done
+          test -f "$web/qtwebengine_locales/en-US.pak" && test -f "$web/qtwebengine_locales/fr.pak" \
+            || { echo "::error::the app lost a kept locale"; exit 1; }
+          if grep -E "no language catalog found|no local help pages found" "$log"; then
+            echo "::error::the app did not find its catalogs or its help"
             exit 1
           fi
 
@@ -610,6 +633,9 @@ jobs:
       - name: Start the GUI offscreen
         shell: pwsh
         run: |
+          # A stored language skips the first-start question, so the main window comes up.
+          reg add "HKCU\Software\HTTrack\HTTraQt" /v LANGUAGE /d English /f | Out-Null
+          if ($LASTEXITCODE -ne 0) { throw "could not store the GUI language" }
           $env:QT_QPA_PLATFORM = "offscreen"
           $p = Start-Process -FilePath "$env:RUNNER_TEMP\bld\Release\httraqt.exe" -PassThru
           Start-Sleep -Seconds 10
@@ -637,6 +663,9 @@ jobs:
           # Qt sends warnings to the debugger, not stderr, when no console is attached.
           $env:QT_FORCE_STDERR_LOGGING = "1"
           $env:QT_QPA_PLATFORM = "offscreen"
+          # A stored language skips the first-start question, so the main window comes up.
+          reg add "HKCU\Software\HTTrack\HTTraQt" /v LANGUAGE /d English /f | Out-Null
+          if ($LASTEXITCODE -ne 0) { throw "could not store the GUI language" }
           # Returns libhttrack.dll's path, and fails on an early exit or a DLL from outside the install folder and Windows.
           function Run-App($seconds, $stderrLog) {
             $p = Start-Process -FilePath "$app\httraqt.exe" -RedirectStandardError $stderrLog -PassThru
@@ -669,9 +698,26 @@ jobs:
           foreach ($m in $missing) {
             if (Select-String -SimpleMatch -Quiet -Path $log -Pattern $m) { Get-Content $log; throw "the installed app logged '$m'" }
           }
+          foreach ($f in "opengl32sw.dll", "D3Dcompiler_47.dll", "qmltooling", "resources\qtwebengine_devtools_resources.pak", "translations\qtwebengine_locales\hi.pak", "translations\qt_ko.qm") {
+            if (Test-Path "$app\$f") { throw "the package still ships $f" }
+          }
+          foreach ($f in "translations\qtwebengine_locales\en-US.pak", "translations\qtwebengine_locales\fr.pak", "translations\qt_fr.qm") {
+            if (-not (Test-Path "$app\$f")) { throw "the package lost $f" }
+          }
           # The login browser needs the WebEngine helper and data files, which no import table names.
-          & "$app\loginbrowser_test.exe"
+          # The runner has no GPU, so the native platform proves the page paints without Qt's software OpenGL.
+          Remove-Item Env:QT_QPA_PLATFORM
+          $env:QSG_INFO = "1"
+          $out = & "$app\loginbrowser_test.exe"
+          $out
           if ($LASTEXITCODE -ne 0) { throw "the login browser test failed from the install folder" }
+          if (-not ($out -match "^loginbrowser: painted on windows,")) { throw "the login browser test did not check the painted page" }
+          # Chromium falls back to en-US for a language the package dropped.
+          $env:QTWEBENGINE_CHROMIUM_FLAGS = "--lang=hi"
+          $out = & "$app\loginbrowser_test.exe"
+          $out
+          if ($LASTEXITCODE -ne 0) { throw "the login browser test failed in a dropped language" }
+          if (-not ($out -match "^loginbrowser: painted on windows,")) { throw "the login browser test did not check the painted page" }
           # The Qt cache save after the job needs the folder back.
           Rename-Item "$env:QT_ROOT_DIR.hidden" $env:QT_ROOT_DIR
 

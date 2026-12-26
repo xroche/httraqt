@@ -20,6 +20,15 @@ if [ ! -e "$fw/QtSvg.framework" ]; then
     rm -f "$app/Contents/PlugIns/iconengines/libqsvgicon.dylib"
 fi
 
+# Trim before the signing below. The bundle check after it fails if a remaining file still links what goes.
+# The PDF image plugin and the NMEA GPS plugin are all that load QtPdf and QtSerialPort.
+rm -f "$app/Contents/PlugIns/imageformats/libqpdf.dylib" "$app/Contents/PlugIns/position/libqtposition_nmea.dylib"
+rm -rf "$fw/QtPdf.framework" "$fw/QtSerialPort.framework"
+webres="$fw/QtWebEngineCore.framework/Versions/A/Resources"
+# The login window has no developer tools.
+rm -f "$webres/qtwebengine_devtools_resources.pak"
+python3 -I "$src_dir/distribution/prune-locales.py" --lang "$app/Contents/Resources/engine-lang" --pak "$webres/qtwebengine_locales"
+
 machos=()
 while IFS= read -r f; do
     if [[ $(file -b "$f") == Mach-O* ]]; then

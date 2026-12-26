@@ -159,10 +159,10 @@ static QString startMirror(HTTraQt *app, const QString &base, const QString &nam
     old.hosts = "127.0.0.1";
     old.paste = "127.0.0.1\tFALSE\t/\tFALSE\t0\tsid\told\n";
     const LoginBundleResult check = loginBundleCheck(old);
-    expect(check.ok && loginWriteBundles({old}, project + "/hts-bundles").isEmpty(), "the old login's bundle is written");
+    expect(check.ok && loginWriteBundles({old}, project).isEmpty(), "the old login's bundle is written");
 
     if (!extra.isEmpty()) {
-        QFile f(project + "/hts-bundles/" + check.name + ".hts");
+        QFile f(project + "/" + check.name + ".hts");
         QByteArray text = f.open(QIODevice::ReadOnly) ? f.readAll() : QByteArray();
         f.close();
         text.insert(text.indexOf('\n') + 1, extra);
@@ -258,7 +258,7 @@ int main(int argc, char **argv)
     const int first = loginHits + 1;
     QString project = startMirror(app, base.path(), "done", server.serverPort(),
                                   "header Authorization: Basic b2xkOm9sZA==\nscope 127.0.0.1\n");
-    expect(fileText(project + "/hts-bundles/127.0.0.1.hts").contains("Authorization"),
+    expect(fileText(project + "/127.0.0.1.hts").contains("Authorization"),
            "the old bundle holds a header line");
     expect(waitFor([app]() {
         return shownLogin(app) != nullptr;
@@ -275,7 +275,7 @@ int main(int argc, char **argv)
     expect(staysOpen(app, win), "Clear login keeps the re-login window open");
     expect(oldProfile.isNull() && findLoginProfile(app, project) != nullptr, "Clear login gives the window a new profile");
     expect(waitCookie(app, first + 1) && !profileHas(app, first), "Clear login reloads the page signed out");
-    expect(QFile::exists(project + "/hts-bundles/127.0.0.1.hts"), "the paused mirror keeps its bundle");
+    expect(QFile::exists(project + "/127.0.0.1.hts"), "the paused mirror keeps its bundle");
 
     if (win) {
         clickButton(app, win, _LOGIN_CLEAR);
@@ -293,7 +293,7 @@ int main(int argc, char **argv)
     const QString fresh = QString("c%1=%1").arg(first + 2);
     expect(!requests.filter(QRegularExpression("^/private\\.html .*\\b" + fresh + "\\b")).isEmpty(),
            "Done resumes the crawl with the new login");
-    const QByteArray bundle = fileText(project + "/hts-bundles/127.0.0.1.hts");
+    const QByteArray bundle = fileText(project + "/127.0.0.1.hts");
     const QByteArray freshLine = cookieName(first + 2);
     expect(bundle.contains(freshLine), "the bundle Done rewrote stays after the mirror");
     expect(!bundle.contains("\tsid\t") && !bundle.contains(cookieName(first)) && !bundle.contains(cookieName(first + 1)),
@@ -332,7 +332,7 @@ int main(int argc, char **argv)
     }
 
     expect(waitEnd(app), "the mirror ends after Cancel");
-    expect(!QFile::exists(project + "/hts-bundles/127.0.0.1.hts"), "the cleared bundle goes when the mirror ends");
+    expect(!QFile::exists(project + "/127.0.0.1.hts"), "the cleared bundle goes when the mirror ends");
     expect(!fileText(project + "/cookies.txt").contains("\tsid\t"), "the cleared cookie goes when the mirror ends");
     expect(!HTTraQt::profileValue(project, "CurrentUrl").contains("#httrack-bundle="),
            "the start address loses the bundle suffix");
@@ -363,7 +363,7 @@ int main(int argc, char **argv)
 
     expect(waitEnd(app), "the mirror ends after Done with no login");
     loginSetsCookie = true;
-    expect(!QFile::exists(project + "/hts-bundles/127.0.0.1.hts"), "no bundle survives a Done with no login");
+    expect(!QFile::exists(project + "/127.0.0.1.hts"), "no bundle survives a Done with no login");
     expect(!HTTraQt::profileValue(project, "CurrentUrl").contains("#httrack-bundle="),
            "the start address loses the suffix of a Done with no login");
 
@@ -390,7 +390,7 @@ int main(int argc, char **argv)
         return win.isNull();
     }), "the end of the mirror closes the re-login window");
     expect(requests.filter("/private.html").size() == resumed, "the stopped mirror does not resume");
-    expect(!QFile::exists(project + "/hts-bundles/127.0.0.1.hts"), "the cleared bundle goes when the stopped mirror ends");
+    expect(!QFile::exists(project + "/127.0.0.1.hts"), "the cleared bundle goes when the stopped mirror ends");
     expect(boxes.isEmpty(), "no warning shows");
 
     for (const QString &b : boxes) {

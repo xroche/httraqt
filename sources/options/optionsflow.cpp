@@ -28,11 +28,9 @@
 
 
 optionsFlow::optionsFlow(QWidget* parent, Qt::WindowFlags fl)
-    : QWidget(parent, fl), Ui::flowForm()
+    : OptionsPage(parent, fl), Ui::flowForm()
 {
     setupUi(this);
-
-    this->parent = static_cast<OptionsDialog*>(parent);
 
     QStringList connections;
     connections << "";
@@ -61,8 +59,8 @@ optionsFlow::optionsFlow(QWidget* parent, Qt::WindowFlags fl)
         {flowForm::labelRetries, 0, 99, NumberKind::Whole},
     });
 
-    flowForm::comboIPVersion->addItems(this->parent->translate(_IP_VERSION_LIST).split("\n"));
-    flowForm::comboMptcp->addItems(this->parent->translate(_MPTCP_LIST).split("\n"));
+    flowForm::comboIPVersion->addItems(cTranslator::translatedList(_IP_VERSION_LIST));
+    flowForm::comboMptcp->addItems(cTranslator::translatedList(_MPTCP_LIST));
     flowForm::comboMptcp->setToolTip(this->parent->translate(_MPTCP_TIP));
     flowForm::labelConn->setToolTip(this->parent->translate(_CONNECTIONS_TIP));
     flowForm::labelTimeout->setToolTip(this->parent->translate(_TIMEOUT_TIP));
@@ -78,8 +76,6 @@ optionsFlow::optionsFlow(QWidget* parent, Qt::WindowFlags fl)
     flowForm::editMaxRetryAfter->setValidator(new QRegularExpressionValidator(QRegularExpression("[0-9]{0,4}"), this));
     setFlowCues(*this, *engineDefaults());
 
-    opts = &(static_cast<OptionsDialog*>(this->parent))->_tabTextInfos;
-
     initTextPoints();
 }
 
@@ -90,11 +86,6 @@ QLineEdit *optionsFlow::unreadableField() const
     flowForm::label1055->text().toInt(&ok); // the rate is saved as an int
 
     return flowForm::label1055->text().isEmpty() || ok ? nullptr : flowForm::label1055;
-}
-
-
-optionsFlow::~optionsFlow()
-{
 }
 
 

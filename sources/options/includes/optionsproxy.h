@@ -26,31 +26,26 @@
 
 #include "ui_OptionsProxy.h"
 #include "./OptionsDialog.h"
+#include "optionspage.h"
 
 class OptionsDialog;
 struct SystemProxy;
 struct ProxyParts;
 
-class optionsProxy : public QWidget, private Ui::proxyForm
+class optionsProxy : public OptionsPage, private Ui::proxyForm
 {
         Q_OBJECT
 
     public:
         optionsProxy(QWidget* parent = 0, Qt::WindowFlags fl = Qt::WindowType::Widget);
-        ~optionsProxy();
         void loadProxy(); // splits the Proxy value into its fields, after setToGUI()
         void saveProxy(); // joins them back into the Proxy value, after getFromGUI()
     private:
         void initTextPoints();
 
-
-    protected:
-        OptionsDialog* parent;
-
     protected slots:
         void hidePass(bool f);
     private:
-        QVector<trWidgets>* opts;
         QString loadedProxy; // the Proxy value loadProxy() split
         /// Adds a button to the proxy field that fills the page with @p sys, unless @p sys is empty.
         void offerSystemProxy(const SystemProxy &sys);

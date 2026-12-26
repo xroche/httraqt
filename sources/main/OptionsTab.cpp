@@ -51,9 +51,7 @@ OptionsTab::OptionsTab(QWidget *parent, Qt::WindowFlags fl)
 
     comb01 = LISTDEF_10;
 
-    QString tlist = translate(comb01);
-    QStringList lCombo = tlist.split("\n");
-    comboAction->insertItems(0, lCombo);
+    comboAction->insertItems(0, translatedList(comb01));
 
     comboAction->setCurrentIndex(0);
     label03_2->setText(translate(hl01[0]));
@@ -174,10 +172,8 @@ void OptionsTab::translateTab()
     fitUrlBoxMinimum();
 
     const int action = comboAction->currentIndex();
-    QString tlist = translate(comb01);
-    QStringList lCombo = tlist.split("\n");
     comboAction->clear();
-    comboAction->insertItems(0, lCombo);
+    comboAction->insertItems(0, translatedList(comb01));
     comboAction->setCurrentIndex(qMax(action, 0)); // a language change keeps the action
 
     label05_2->setText(translate(_GETCLIPBOARD));

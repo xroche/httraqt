@@ -1,0 +1,25 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Copyright (C) 2026 Xavier Roche
+
+#ifndef OPTIONSPAGE_H
+#define OPTIONSPAGE_H
+
+#include <QVector>
+#include <QWidget>
+
+class OptionsDialog;
+struct trWidgets;
+
+// Base of the options dialog pages. It creates no widget of its own.
+class OptionsPage : public QWidget
+{
+    public:
+        /// @p parent must be the OptionsDialog that owns the page.
+        OptionsPage(QWidget *parent, Qt::WindowFlags fl);
+
+    protected:
+        OptionsDialog *parent;
+        QVector<trWidgets> *opts; // the dialog's list of translated and saved widgets
+};
+
+#endif

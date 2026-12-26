@@ -312,6 +312,9 @@ jobs:
             if ((Get-AuthenticodeSignature $f).SignerCertificate.Thumbprint -ne $env:THUMBPRINT) { throw "$f is not signed by $env:THUMBPRINT" }
           }
           Write-Output "$($pe.Count) PE files checked"
+          # A stored language skips the first-start question, so the main window comes up.
+          reg add "HKCU\Software\HTTrack\HTTraQt" /v LANGUAGE /d English /f | Out-Null
+          if ($LASTEXITCODE -ne 0) { throw "could not store the GUI language" }
           $p = Start-Process -FilePath "$app\httraqt.exe" -PassThru
           Start-Sleep -Seconds 10
           if ($p.HasExited) { throw "httraqt exited with $($p.ExitCode)" }

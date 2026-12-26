@@ -27,15 +27,11 @@
 
 
 optionsRulez::optionsRulez(QWidget* parent, Qt::WindowFlags fl)
-    : QWidget(parent, fl), Ui::rulezForm()
+    : OptionsPage(parent, fl), Ui::rulezForm()
 {
     setupUi(this);
 
-    this->parent = static_cast<OptionsDialog*>(parent);
-
-    QString t = this->parent->translate(LISTDEF_1);
-    QStringList sl = t.split("\n");
-    rulezForm::comboBox2008->addItems(sl);
+    rulezForm::comboBox2008->addItems(cTranslator::translatedList(LISTDEF_1));
 
     connect(rulezForm::comboBox2008, SIGNAL(currentIndexChanged(int)), this, SLOT(onRuleType(int)));
     onRuleType(rulezForm::comboBox2008->currentIndex());
@@ -61,19 +57,12 @@ optionsRulez::optionsRulez(QWidget* parent, Qt::WindowFlags fl)
         box->setToolTip(this->parent->translate(_SCAN_TYPE_TIP));
     }
 
-    opts = &(static_cast<OptionsDialog*>(this->parent))->_tabTextInfos;
-
     initTextPoints();
 
     connect(rulezForm::label1094, SIGNAL(clicked()), this, SLOT(onIncludedLinks()));
     connect(rulezForm::label1093, SIGNAL(clicked()), this, SLOT(onExcludedLinks()));
 
     connect(rulezForm::scanList, SIGNAL(textChanged()), this, SLOT(setScanRulezToGUI()));
-}
-
-
-optionsRulez::~optionsRulez()
-{
 }
 
 
