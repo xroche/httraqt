@@ -18,9 +18,31 @@ class QWebEnginePage;
 class QWebEngineProfile;
 class QWebEngineView;
 
-/// A browser window for logging in to a site. Its profile is off the record, so nothing reaches the disk.
+/// Returns the login profile OWNER keeps for the project in PROJECTDIR this run, or null when it has none.
+QWebEngineProfile *findLoginProfile(QObject *owner, const QString &projectDir);
+/// Returns the cookies the profile OWNER keeps for the project in PROJECTDIR holds.
+QList<QNetworkCookie> loginProfileCookies(QObject *owner, const QString &projectDir);
+/// Cancels OWNER's login windows of the project in PROJECTDIR, deletes their pages, then its profile.
+void forgetLoginProfile(QObject *owner, const QString &projectDir);
+
+/// Holds the cookies of one profile for every window that shares it, because the store reports each cookie once.
+class LoginCookieJar : public QObject
+{
+        Q_OBJECT
+
+    public:
+        explicit LoginCookieJar(QWebEngineProfile *profile);
+
+        QMap<QString, QNetworkCookie> cookies;
+};
+
+/// A browser window for logging in to a site.
+/// Every window of one project and one parent shares an off-the-record profile until the parent goes, so a second
+/// login or a re-login in one run finds the user still signed in. The browser writes no login to disk.
 /// The window never blocks: the owner connects to finished(), then reads what the browser kept.
 /// Only the Done button accepts, so closing the window cancels the login.
+/// Go, or Enter in the address, opens the typed address.
+/// Clear login emits cleared(), then forgets the project's profile, which cancels the window.
 /// The Help button opens helpPage in the desktop browser.
 class BrowserLoginWindow : public QDialog
 {
@@ -29,30 +51,43 @@ class BrowserLoginWindow : public QDialog
     public:
         BrowserLoginWindow(const QUrl &start, const QString &title, const QString &doneText,
                            const QString &tlsMessage, const QString &crashMessage, const QString &helpText,
-                           const QUrl &helpPage, QWidget *parent);
+                           const QUrl &helpPage, const QString &goText, const QString &clearText,
+                           const QString &projectDir, QWidget *parent);
         ~BrowserLoginWindow();
 
         /// Returns the page the browser is on.
         QUrl landedUrl() const;
         /// Returns the pages the browser went through, redirects included, followed by one page per cookie domain.
         QList<QUrl> hostUrls() const;
-        /// Returns the cookies the browser holds.
-        QList<QNetworkCookie> cookies() const {
-            return jar.values();
-        }
+        /// Returns the cookies the browser holds, those of earlier windows of the project included.
+        QList<QNetworkCookie> cookies() const;
         /// Returns the User-Agent the browser sent.
         QString userAgent() const;
         /// Returns what the browser kept as a login to write for URL, still unnamed.
         LoginBundle login(const QString &url) const;
 
+    signals:
+        /// Tells the owner that the user cleared the login of the project in PROJECTDIR.
+        void cleared(const QString &projectDir);
+
     private:
+        void openAddress();
+        /// Deletes the page and the view, then cancels the window, so the profile can go.
+        void dropBrowser();
+
+        friend void forgetLoginProfile(QObject *, const QString &);
+
+        QString project;
         QWebEngineProfile *profile;
+        bool ownsProfile;
         QWebEnginePage *page;
         QWebEngineView *view;
         QLineEdit *address;
         QLabel *status;
+        QPushButton *goButton;
+        QPushButton *clearButton;
         QPushButton *doneButton;
-        QMap<QString, QNetworkCookie> jar;
+        LoginCookieJar *jar;
         QList<QUrl> visited;
 };
 

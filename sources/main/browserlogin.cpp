@@ -4,6 +4,7 @@
 #include "includes/browserlogin.h"
 
 #include <QDesktopServices>
+#include <QDir>
 #include <QHBoxLayout>
 #include <QLabel>
 #include <QLineEdit>
@@ -21,30 +22,129 @@ static QString cookieKey(const QNetworkCookie &c)
     return c.domain() + "\t" + c.path() + "\t" + QString::fromUtf8(c.name());
 }
 
+/// Returns the name of the profile of the project in PROJECTDIR, or "" when it gets none.
+static QString profileKey(const QString &projectDir)
+{
+    // Refuse "..", as loginsHeldFor() does: cleanPath folds it lexically, but the kernel resolves it after symlinks.
+    if (projectDir.isEmpty() || QDir::fromNativeSeparators(projectDir).split('/').contains("..")) {
+        return QString();
+    }
+
+    return "login:" + QDir::cleanPath(QDir(projectDir).absolutePath());
+}
+
+QWebEngineProfile *findLoginProfile(QObject *owner, const QString &projectDir)
+{
+    const QString key = profileKey(projectDir);
+    return owner == nullptr || key.isEmpty() ? nullptr
+           : owner->findChild<QWebEngineProfile *>(key, Qt::FindDirectChildrenOnly);
+}
+
+/// Returns the profile OWNER keeps for the project in PROJECTDIR, made on first use, or null when it gets none.
+static QWebEngineProfile *projectProfile(const QString &projectDir, QObject *owner)
+{
+    const QString key = profileKey(projectDir);
+
+    if (key.isEmpty()) {
+        return nullptr;
+    }
+
+    QWebEngineProfile *p = findLoginProfile(owner, projectDir);
+
+    if (p == nullptr) {
+        // A profile without a storage name is off the record.
+        p = new QWebEngineProfile(owner);
+        p->setObjectName(key);
+    }
+
+    // Last among the owner's children, so the owner deletes every login window before the profile.
+    p->setParent(nullptr);
+    p->setParent(owner);
+    return p;
+}
+
+QList<QNetworkCookie> loginProfileCookies(QObject *owner, const QString &projectDir)
+{
+    QWebEngineProfile *p = findLoginProfile(owner, projectDir);
+    LoginCookieJar *jar = p == nullptr ? nullptr : p->findChild<LoginCookieJar *>(QString(), Qt::FindDirectChildrenOnly);
+    return jar == nullptr ? QList<QNetworkCookie>() : jar->cookies.values();
+}
+
+void forgetLoginProfile(QObject *owner, const QString &projectDir)
+{
+    QWebEngineProfile *p = findLoginProfile(owner, projectDir);
+
+    if (p == nullptr) {
+        return;
+    }
+
+    // Renamed first, so a window opened while the others close gets a new profile.
+    p->setObjectName(QString());
+
+    for (BrowserLoginWindow *w : owner->findChildren<BrowserLoginWindow *>(QString(), Qt::FindDirectChildrenOnly)) {
+        if (w->profile == p) {
+            w->dropBrowser();
+        }
+    }
+
+    delete p;
+}
+
+LoginCookieJar::LoginCookieJar(QWebEngineProfile *profile) : QObject(profile)
+{
+    QWebEngineCookieStore *store = profile->cookieStore();
+    connect(store, &QWebEngineCookieStore::cookieAdded, this, [this](const QNetworkCookie & c) {
+        cookies.insert(cookieKey(c), c);
+    });
+    connect(store, &QWebEngineCookieStore::cookieRemoved, this, [this](const QNetworkCookie & c) {
+        cookies.remove(cookieKey(c));
+    });
+}
+
 BrowserLoginWindow::BrowserLoginWindow(const QUrl &start, const QString &title, const QString &doneText,
                                        const QString &tlsMessage, const QString &crashMessage, const QString &helpText,
-                                       const QUrl &helpPage, QWidget *parent)
-    : QDialog(parent), profile(nullptr), page(nullptr)
+                                       const QUrl &helpPage, const QString &goText, const QString &clearText,
+                                       const QString &projectDir, QWidget *parent)
+    : QDialog(parent), project(projectDir), profile(nullptr), ownsProfile(false), page(nullptr), jar(nullptr)
 {
     setWindowTitle(title);
     resize(900, 700);
 
-    // A profile without a name is off the record.
-    profile = new QWebEngineProfile(this);
+    // The app always gives both. A window without them, as in tests, gets a profile of its own.
+    if (parent != nullptr && !projectDir.isEmpty()) {
+        profile = projectProfile(projectDir, parent);
+    }
+
+    if (profile == nullptr) {
+        profile = new QWebEngineProfile(this);
+        ownsProfile = true;
+    }
+
     page = new QWebEnginePage(profile, this);
     view = new QWebEngineView(this);
     view->setPage(page);
 
-    address = new QLineEdit(this);
-    address->setReadOnly(true);
+    address = new QLineEdit(start.toString(), this);
+    goButton = new QPushButton(goText, this);
+    clearButton = new QPushButton(clearText, this);
     status = new QLabel(this);
     status->setWordWrap(true);
     QPushButton *helpButton = new QPushButton(helpText, this);
     doneButton = new QPushButton(doneText, this);
-    doneButton->setDefault(true);
+
+    // Enter belongs to the address and to the page, so no button may take it.
+    const QList<QPushButton *> allButtons = {goButton, clearButton, helpButton, doneButton};
+
+    for (QPushButton *b : allButtons) {
+        b->setAutoDefault(false);
+    }
 
     QVBoxLayout *layout = new QVBoxLayout(this);
-    layout->addWidget(address);
+    QHBoxLayout *bar = new QHBoxLayout();
+    bar->addWidget(address, 1);
+    bar->addWidget(goButton);
+    bar->addWidget(clearButton);
+    layout->addLayout(bar);
     layout->addWidget(view, 1);
     layout->addWidget(status);
     QHBoxLayout *buttons = new QHBoxLayout();
@@ -56,9 +156,26 @@ BrowserLoginWindow::BrowserLoginWindow(const QUrl &start, const QString &title, 
         QDesktopServices::openUrl(helpPage);
     });
 
+    connect(address, &QLineEdit::returnPressed, this, &BrowserLoginWindow::openAddress);
+    connect(goButton, &QPushButton::clicked, this, &BrowserLoginWindow::openAddress);
+    connect(clearButton, &QPushButton::clicked, this, [this]() {
+        emit cleared(project);
+
+        if (ownsProfile) {
+            dropBrowser();
+        } else {
+            // Cookies alone are not enough, because a site may keep its login in local storage or IndexedDB.
+            forgetLoginProfile(parentWidget(), project);
+        }
+    });
+
     connect(doneButton, &QPushButton::clicked, this, [this]() {
         // Cookies arrive from the browser process on their own, so give the last ones a moment.
+        // As in WinHTTrack, nothing may change the profile meanwhile.
         doneButton->setEnabled(false);
+        address->setEnabled(false);
+        goButton->setEnabled(false);
+        clearButton->setEnabled(false);
         QTimer::singleShot(300, this, &QDialog::accept);
     });
     connect(view, &QWebEngineView::urlChanged, this, [this](const QUrl & url) {
@@ -78,14 +195,11 @@ BrowserLoginWindow::BrowserLoginWindow(const QUrl &start, const QString &title, 
         }
     });
 
-    QWebEngineCookieStore *store = profile->cookieStore();
-    connect(store, &QWebEngineCookieStore::cookieAdded, this, [this](const QNetworkCookie & c) {
-        jar.insert(cookieKey(c), c);
-    });
-    connect(store, &QWebEngineCookieStore::cookieRemoved, this, [this](const QNetworkCookie & c) {
-        jar.remove(cookieKey(c));
-    });
-    store->loadAllCookies();
+    jar = profile->findChild<LoginCookieJar *>(QString(), Qt::FindDirectChildrenOnly);
+
+    if (jar == nullptr) {
+        jar = new LoginCookieJar(profile);
+    }
 
     view->load(start);
 }
@@ -95,7 +209,45 @@ BrowserLoginWindow::~BrowserLoginWindow()
     // The page must go before its profile.
     delete view;
     delete page;
-    delete profile;
+
+    if (ownsProfile) {
+        delete profile;
+    }
+}
+
+void BrowserLoginWindow::dropBrowser()
+{
+    delete view;
+    view = nullptr;
+    delete page;
+    page = nullptr;
+
+    if (ownsProfile) {
+        delete profile;
+    }
+
+    profile = nullptr;
+    jar = nullptr;
+    goButton->setEnabled(false);
+    clearButton->setEnabled(false);
+    doneButton->setEnabled(false);
+    reject();
+}
+
+void BrowserLoginWindow::openAddress()
+{
+    QString typed = address->text().trimmed();
+
+    if (typed.isEmpty() || view == nullptr) {
+        return;
+    }
+
+    // A bare host is what most people type. As in WinHTTrack, a port number does not read as a scheme.
+    if (!typed.contains(":/")) {
+        typed.prepend("http://");
+    }
+
+    view->load(QUrl(typed));
 }
 
 QList<QUrl> BrowserLoginWindow::hostUrls() const
@@ -103,7 +255,7 @@ QList<QUrl> BrowserLoginWindow::hostUrls() const
     // A redirect may pass through a host without a page change, but the host still sets cookies.
     QList<QUrl> urls = visited;
 
-    for (const QNetworkCookie &c : jar) {
+    for (const QNetworkCookie &c : cookies()) {
         QUrl u;
         u.setScheme("https");
         u.setHost(c.domain().startsWith('.') ? c.domain().mid(1) : c.domain());
@@ -113,14 +265,19 @@ QList<QUrl> BrowserLoginWindow::hostUrls() const
     return urls;
 }
 
+QList<QNetworkCookie> BrowserLoginWindow::cookies() const
+{
+    return jar == nullptr ? QList<QNetworkCookie>() : jar->cookies.values();
+}
+
 QUrl BrowserLoginWindow::landedUrl() const
 {
-    return view->url();
+    return view == nullptr ? QUrl() : view->url();
 }
 
 QString BrowserLoginWindow::userAgent() const
 {
-    return profile->httpUserAgent();
+    return profile == nullptr ? QString() : profile->httpUserAgent();
 }
 
 

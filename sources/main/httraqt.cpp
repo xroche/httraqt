@@ -218,6 +218,127 @@ void HTTraQt::holdLogin(const LoginBundle &login)
 }
 
 
+/// Deletes the bundles of the project in PROJECTDIR, and the cookies of KEYS and of those bundles from its cookies.txt.
+/// With CLEARED, deletes only the bundles it names, and keeps the cookies of the others.
+/// Returns the cookie files it could not rewrite.
+static QStringList forgetLoginFiles(const QString &projectDir, QStringList keys, const QSet<QString> *cleared)
+{
+    QDir bundles(projectDir + "/hts-bundles");
+    QStringList keep;
+
+    for (const QString &f : bundles.entryList(QStringList("*.hts"), QDir::Files)) {
+        QFile bundle(bundles.filePath(f));
+        const QByteArray text = bundle.open(QIODevice::ReadOnly) ? bundle.readAll() : QByteArray();
+        bundle.close();
+
+        if (cleared == nullptr || cleared->contains(f)) {
+            bundles.remove(f);
+            keys << loginCookieKeys(QString::fromUtf8(text));
+        } else {
+            // A login made after Clear wrote this bundle, so it stays signed in.
+            keep << loginCookieKeys(QString::fromUtf8(text));
+        }
+    }
+
+    for (const QString &k : keep) {
+        keys.removeAll(k);
+    }
+
+    QStringList failed;
+
+    // The engine saves the bundle cookies into cookies.txt, so the next mirror would still be signed in.
+    for (const QString &jar : {
+                QString("cookies.txt"), QString("hts-cache/cookies.txt")
+            }) {
+        if (!dropLoginCookies(QDir(projectDir).filePath(jar), keys)) {
+            failed << QDir(projectDir).filePath(jar);
+        }
+    }
+
+    return failed;
+}
+
+
+/// Tells the user that each of FILES was not saved.
+static void warnNotSaved(HTTraQt *app, const QStringList &files)
+{
+    for (const QString &f : files) {
+        MessageBox::exec(app, app->translate(_ERR), app->translate(_FILE_NOT_SAVED).arg(QDir::toNativeSeparators(f)),
+                         QMessageBox::Warning);
+    }
+}
+
+
+void HTTraQt::dropProjectLogins(const QString &projectDir)
+{
+    QStringList keys;
+
+    if (loginsHeldFor(heldLoginsDir, projectDir)) {
+        for (const LoginBundle &b : heldLogins) {
+            keys << loginCookieKeys(b.paste);
+        }
+
+        heldLogins.clear();
+        heldLoginsDir.clear();
+    }
+
+    if (projectDir.isEmpty()) {
+        return;
+    }
+
+    QDir bundles(projectDir + "/hts-bundles");
+    QSet<QString> cleared;
+
+    for (const QString &f : bundles.entryList(QStringList("*.hts"), QDir::Files)) {
+        QFile bundle(bundles.filePath(f));
+        cleared.insert(f);
+
+        if (bundle.open(QIODevice::ReadOnly)) {
+            keys << loginCookieKeys(QString::fromUtf8(bundle.readAll()));
+        }
+    }
+
+#ifdef HTTRAQT_LOGIN_BROWSER_BUILT
+    keys << loginCookieKeys(loginCookiesText(loginProfileCookies(this, projectDir)));
+#endif
+    keys.removeDuplicates();
+
+    // The running mirror reads its bundles and its cookies, so they go when it ends, and its login walls go now.
+    if (global_opt != NULL && loginsHeldFor(currentProjectDir(), projectDir)) {
+        loginFilesToDrop = projectDir;
+        cookiesToDrop << keys;
+        bundlesToDrop.unite(cleared);
+        abortRelogin();
+    } else {
+        warnNotSaved(this, forgetLoginFiles(projectDir, keys, nullptr));
+    }
+}
+
+
+void HTTraQt::forgetProjectLogin(const QString &projectDir)
+{
+    dropProjectLogins(projectDir);
+#ifdef HTTRAQT_LOGIN_BROWSER_BUILT
+    forgetLoginProfile(this, projectDir);
+#endif
+}
+
+
+#ifdef HTTRAQT_LOGIN_BROWSER_BUILT
+BrowserLoginWindow *HTTraQt::newLoginWindow(const QUrl &start)
+{
+    BrowserLoginWindow *win = new BrowserLoginWindow(start, translate(_LOGIN_BROWSER), translate(_LOGIN_DONE),
+            translate(_LOGIN_TLS_ERROR), translate(_LOGIN_BROWSER_DIED), translate(_HELP),
+            helpUrl(helpDirs, helpLoginPage), translate(_LOGIN_GO), translate(_LOGIN_CLEAR),
+            currentProjectDir(), this);
+    win->setAttribute(Qt::WA_DeleteOnClose);
+    // The window then deletes the project's profile itself.
+    connect(win, &BrowserLoginWindow::cleared, this, &HTTraQt::dropProjectLogins);
+    return win;
+}
+#endif
+
+
 void HTTraQt::buildTopIndex()
 {
     httrackp *opt = hts_create_opt();
@@ -327,10 +448,7 @@ void HTTraQt::nextRelogin()
         return;
     }
 
-    BrowserLoginWindow *win = new BrowserLoginWindow(request.open, translate(_LOGIN_BROWSER), translate(_LOGIN_DONE),
-            translate(_LOGIN_TLS_ERROR), translate(_LOGIN_BROWSER_DIED), translate(_HELP),
-            helpUrl(helpDirs, helpLoginPage), this);
-    win->setAttribute(Qt::WA_DeleteOnClose);
+    BrowserLoginWindow *win = newLoginWindow(request.open);
     reloginWindow = win;
 
     connect(win, &QDialog::finished, this, [this, win, request, bundle, generation](int result) {
@@ -373,6 +491,9 @@ void HTTraQt::rewriteRelogin(const ReloginRequest &request, const LoginBundle &l
         nextRelogin();
         return;
     }
+
+    // A Clear made before this login no longer deletes its bundle.
+    bundlesToDrop.remove(r.name + ".hts");
 
     if (!r.note.isEmpty()) {
         hts_log_print(global_opt, LOG_NOTICE, "New login for bundle %s: %s", bundle.constData(),
@@ -723,6 +844,14 @@ void HTTraQt::threadFinished(void)
     if (global_opt != NULL) {
         hts_free_opt(global_opt);
         global_opt = NULL;
+    }
+
+    if (!loginFilesToDrop.isEmpty()) {
+        const QStringList failed = forgetLoginFiles(loginFilesToDrop, cookiesToDrop, &bundlesToDrop);
+        loginFilesToDrop.clear();
+        cookiesToDrop.clear();
+        bundlesToDrop.clear();
+        warnNotSaved(this, failed);
     }
 
     // As in WinHTTrack, the title says how the mirror ended.
@@ -1272,10 +1401,14 @@ void HTTraQt::deleteProject()
 {
     const QString path = QFileDialog::getOpenFileName(this, QString(translate(_DELPROJ)).remove('&'), currentWorkDir, projectFilter());
 
-    if (path.isEmpty()) {
-        return;
+    if (!path.isEmpty()) {
+        deleteProjectPath(path);
     }
+}
 
+
+void HTTraQt::deleteProjectPath(const QString &path)
+{
     const std::optional<ProjectRef> project = findProjectOrWarn(this, path);
 
     if (!project) {
@@ -1295,6 +1428,8 @@ void HTTraQt::deleteProject()
         return;
     }
 
+    // A new project at the same path must not find this one's login.
+    forgetProjectLogin(project->dir());
     QString failed;
 
     if (!removeProject(*project, &failed)) {

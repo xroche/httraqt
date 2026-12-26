@@ -439,7 +439,8 @@ int main(int argc, char *argv[])
         AcceptDialog accept(app, QMap<QString, QString>(), QUrl());
         checkDialog(&accept, "accept", true);
 #if defined(HTTRAQT_LOGIN_BROWSER_BUILT) && !defined(Q_OS_MACOS)
-        BrowserLoginWindow login(QUrl("about:blank"), "Log in", "Done", "tls", "crash", "Help", QUrl("about:blank"), app);
+        BrowserLoginWindow login(QUrl("about:blank"), "Log in", "Done", "tls", "crash", "Help", QUrl("about:blank"), "Go",
+                                 "Clear login", QString(), app);
         checkDialog(&login, "login");
 #endif
     }

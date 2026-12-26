@@ -11,6 +11,9 @@
 #include <QFile>
 #include <QFileInfo>
 #include <QRegularExpression>
+#include <QSaveFile>
+#include <QSet>
+#include <algorithm>
 #include <cstring>
 #include <set>
 
@@ -378,4 +381,107 @@ LoginBundleResult loginRewriteBundle(const LoginBundle &bundle, const QString &l
     }
 
     return bundleRun(bundle, dir, false, login, name);
+}
+
+/// Returns DOMAIN as the engine stores it: lower-case ASCII, without a leading dot, a port or IPv6 brackets.
+/// Returns "" for a host Qt and the engine may encode differently.
+static QString cookieKeyDomain(QString d)
+{
+    if (d.startsWith('.')) {
+        d.remove(0, 1);
+    }
+
+    if (d.startsWith('[')) {
+        const int end = d.indexOf(']');
+        d = end < 0 ? QString() : d.mid(1, end - 1);
+    } else if (d.count(':') == 1) {
+        d.truncate(d.indexOf(':'));
+    }
+
+    bool ascii = true;
+
+    for (QChar &c : d) {
+        ascii = ascii && c.unicode() < 0x80;
+        c = c.unicode() < 0x80 ? c.toLower() : c;
+    }
+
+    if (ascii) {
+        return d;
+    }
+
+    // Qt maps with UTS46 but the engine does not, so a host is keyed only where the mapping changes nothing.
+    const QByteArray ace = QUrl::toAce(d);
+    return !ace.isEmpty() && QUrl::fromAce(ace, QUrl::IgnoreIDNWhitelist) == d ? QString::fromLatin1(ace) : QString();
+}
+
+/// Returns the identity of the cookie on the cookies.txt LINE, as the engine compares two cookies: its domain, path
+/// and name, joined by tabs. Returns "" for another line.
+static QString cookieLineKey(QByteArray line)
+{
+    // As curl writes it, an HttpOnly cookie is a line that looks like a comment.
+    if (line.startsWith("#HttpOnly_")) {
+        line.remove(0, 10);
+    } else if (line.startsWith('#')) {
+        return QString();
+    }
+
+    const QList<QByteArray> fields = line.split('\t');
+
+    // Like the engine, an eighth field is only its HttpOnly mark.
+    if (fields.size() < 7 || fields.size() > 8 || (fields.size() == 8 && fields[7] != "HttpOnly")
+            || fields[5].isEmpty()) {
+        return QString();
+    }
+
+    const QString domain = cookieKeyDomain(QString::fromUtf8(fields[0]));
+    return domain.isEmpty() ? QString() : domain + '\t' + QString::fromUtf8(fields[2]) + '\t'
+           + QString::fromUtf8(fields[5]);
+}
+
+QStringList loginCookieKeys(const QString &text)
+{
+    QStringList keys;
+
+    for (const QString &line : text.split('\n')) {
+        const QString k = cookieLineKey(line.toUtf8());
+
+        if (!k.isEmpty() && !keys.contains(k)) {
+            keys << k;
+        }
+    }
+
+    return keys;
+}
+
+bool dropLoginCookies(const QString &file, const QStringList &keys)
+{
+    QFile in(file);
+
+    if (keys.isEmpty() || !in.exists()) {
+        return true;
+    }
+
+    if (isLinkFile(file) || !in.open(QIODevice::ReadOnly)) {
+        return false;
+    }
+
+    const QList<QByteArray> lines = in.readAll().split('\n');
+    in.close();
+    const QSet<QString> drop(keys.begin(), keys.end());
+    QList<QByteArray> kept;
+
+    for (const QByteArray &line : lines) {
+        if (!drop.contains(cookieLineKey(line))) {
+            kept << line;
+        }
+    }
+
+    if (kept.size() == lines.size()) {
+        return true;
+    }
+
+    const QByteArray text = kept.join('\n');
+    QSaveFile out(file);
+    return out.open(QIODevice::WriteOnly) && out.setPermissions(QFileDevice::ReadOwner | QFileDevice::WriteOwner)
+           && out.write(text) == text.size() && out.commit();
 }

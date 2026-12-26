@@ -161,6 +161,8 @@ class MyThread : public QThread
 };
 
 
+class BrowserLoginWindow;
+
 class HTTraQt: public QMainWindow, public Ui::MainWindow, public cTranslator, public cOptions
 {
         Q_OBJECT
@@ -200,6 +202,8 @@ class HTTraQt: public QMainWindow, public Ui::MainWindow, public cTranslator, pu
         /// Opens the project @p path names (see projectFromPath()) at its options page, or in a new HTTraQt
         /// after the project page. Returns false and shows an error if it is not found.
         bool openProjectPath(const QString &path);
+        /// Asks, then deletes the project at PATH, a .whtt file or a project folder, and forgets its login.
+        void deleteProjectPath(const QString &path);
         /// Writes the open project's .whtt file and puts it first in the recent projects.
         void rememberProject();
         /// Puts the program, its version and the current project in the window title.
@@ -281,6 +285,14 @@ class HTTraQt: public QMainWindow, public Ui::MainWindow, public cTranslator, pu
         void writeLoginBundles();
         /// Rebuilds the base folder's index.html, which lists its projects. Call it only when no mirror runs.
         void buildTopIndex();
+        /// Returns the open project's folder, or "" when no project is open.
+        QString currentProjectDir() const;
+        /// Forgets the login of the project in PROJECTDIR: its held logins, its bundles and its browser profile.
+        void forgetProjectLogin(const QString &projectDir);
+#ifdef HTTRAQT_LOGIN_BROWSER_BUILT
+        /// Returns a login window on START for the open project, deleted when it closes. The caller shows it.
+        BrowserLoginWindow *newLoginWindow(const QUrl &start);
+#endif
 
         /// Crawl thread: queues a login wall and tells the GUI thread. Returns true when the crawl must pause.
         bool postRelogin(const ReloginRequest &request);
@@ -308,8 +320,12 @@ class HTTraQt: public QMainWindow, public Ui::MainWindow, public cTranslator, pu
         QTimer *reloginTimer = nullptr;
         QList<LoginBundle> heldLogins;
         QString heldLoginsDir;  ///< the project folder the held logins were made for
-        /// Returns the open project's folder, or "" when no project is open.
-        QString currentProjectDir() const;
+        /// Drops the held logins, the bundles and the login cookies of the project in PROJECTDIR, and its queued login walls.
+        void dropProjectLogins(const QString &projectDir);
+        QString loginFilesToDrop;  ///< the project whose bundles and login cookies go when the mirror ends
+        QStringList cookiesToDrop;  ///< the cookies loginFilesToDrop loses, from loginCookieKeys()
+        QSet<QString> bundlesToDrop;  ///< the bundle files Clear saw and no later login rewrote
+        friend struct LoginProbe;  // addurllogin_test
         /// Sets cookiesJar for the next mirror, or warns when the cookies file cannot be copied.
         void prepareCookiesJar();
         /// Sets bundleDir to the project's bundle folder when it holds a bundle, else clears it.
