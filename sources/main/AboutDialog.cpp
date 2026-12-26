@@ -64,7 +64,8 @@ void AboutDialog::translateDialog()
     QString t = "<b>" + translate(_HOW_THANK) + "</b><br><br>"
                 "- " + translate(_SHARE_LINK) + "<br>"
                 "- " + translate(_REPORT_BUG) + "<br>"
-                "- " + translate(_MAKE_DONATE) + ". " + translate(_MAKE_TRANSLATION);
+                "- " + translate(_MAKE_DONATE) + "<br>"
+                "- " + translate(_MAKE_TRANSLATION);
 
     label_3->setText(t);
     label_3->setTextFormat(Qt::RichText);

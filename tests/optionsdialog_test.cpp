@@ -793,7 +793,7 @@ static void userStructure(HTTraQt *app)
 
     QTemporaryDir dir;
     QFile catalog(dir.filePath("Test.txt"));
-    expect(catalog.open(QIODevice::WriteOnly) && catalog.write("LANGUAGE_NAME\r\nTest\r\nOptions\r\nOptionen\r\nOk\r\nJa\r\nCancel\r\nAbbrechen\r\n") > 0, "write a catalog");
+    expect(catalog.open(QIODevice::WriteOnly) && catalog.write("LANGUAGE_NAME\r\nTest\r\nOptions\r\nOptionen\r\nOK\r\nJa\r\nCancel\r\nAbbrechen\r\n") > 0, "write a catalog");
     catalog.close();
     cTranslator tr;
     tr.loadTranslation(catalog.fileName());

@@ -102,7 +102,7 @@ ProgressTab::ProgressTab(QWidget *parent, Qt::WindowFlags fl)
         // "<font color=darkred><b>X</b></font>"
 
         QPushButton *nb;
-        nb = new QPushButton("X");
+        nb = new QPushButton();
         nb->setPalette(palette1);
         nb->setHidden(true);
         cancelButtons << nb;
@@ -153,8 +153,9 @@ void ProgressTab::translateTab()
     tabWidget->setTabText(tabWidget->indexOf(tabFailed), translate(_FAILED_LINKS));
     failedSheet->setHorizontalHeaderLabels({translate(_URL), translate(_REASON)});
 
-    for (QPushButton *nb : std::as_const(cancelButtons)) {
-        nb->setToolTip(translate(_CANCEL)); // cancels the download of this file
+    for (int i = 0; i < cancelButtons.count(); i++) {
+        cancelButtons[i]->setText(translate(_SKIP));
+        cancelButtons[i]->setToolTip(translate(i == 0 ? _SKIP_PARSE_TIP : _SKIP_TIP)); // row 0 also stops a parse
     }
 
     QStringList horzHeaders;

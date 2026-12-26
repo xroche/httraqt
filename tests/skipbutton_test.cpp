@@ -36,6 +36,11 @@ int main(int argc, char **argv)
         return 1;
     }
 
+    QPushButton *skip1 = qobject_cast<QPushButton *>(progress->progressSheet->cellWidget(1, 3));
+    expect(skip->text() == "SKIP" && skip1 && skip1->text() == "SKIP", "the skip buttons say SKIP, as in WinHTTrack");
+    expect(skip->toolTip() == "Click to skip a link or stop parsing" && skip1->toolTip() == "Click to skip a link",
+           "the skip tooltips are WinHTTrack's");
+
     httrackp *opt = hts_create_opt();
     app.global_opt = opt;
     app.termine = 0;
