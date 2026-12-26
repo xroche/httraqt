@@ -133,7 +133,7 @@ int  __cdecl wrapper_end(t_hts_callbackarg* carg, httrackp *opt)
 }
 
 
-// This hook only shows the start countdown.
+// This hook shows the start countdown, and aborts the mirror after a second Stop.
 int __cdecl wrapper_loop(t_hts_callbackarg* carg, httrackp *opt, lien_back* back, int back_max, int back_index, int lien_tot,  int lien_ntot, int stat_time, hts_stat_struct* stats)
 {
     // The wait for a scheduled start passes no statistics, and the seconds left in stat_time.
@@ -150,7 +150,7 @@ int __cdecl wrapper_loop(t_hts_callbackarg* carg, httrackp *opt, lien_back* back
         mainWidget->mutex.unlock();
     }
 
-    return 1;
+    return mainWidget->termine_requested ? 0 : 1;
 }
 
 

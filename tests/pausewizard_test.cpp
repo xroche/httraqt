@@ -3,7 +3,7 @@
 
 // The test runs a mirror that pauses after each page, then at each pause in turn: resumes with
 // File > Pause transfer, sends a second pause while Pause is ticked, deletes the lock file,
-// adds a URL, and presses Stop.
+// adds a URL, and presses Cancel twice, pausing again in between, which must abort the mirror.
 
 #include <QFile>
 #include <QMessageBox>
@@ -23,6 +23,7 @@ QByteArrayList requests;
 qsizetype requestsAtPause = 0;
 int heldTicks = 0;
 QThread *secondCallback;
+bool cancelling = false; // the tick timer also fires inside the Cancel boxes
 
 QByteArray serve(const QByteArray &path)
 {
@@ -57,11 +58,33 @@ QMessageBox *messageBox()
     return qobject_cast<QMessageBox *>(QApplication::activeModalWidget());
 }
 
+// Presses Cancel and answers Yes, as the user does.
+void cancel()
+{
+    QTimer yes;
+    QObject::connect(&yes, &QTimer::timeout, [&yes] {
+        if (QMessageBox *q = messageBox()) {
+            if (q->text() != cTranslator::translate(_STOPPROG)) {
+                fail("Cancel did not ask to stop the mirror");
+            }
+
+            yes.stop();
+            q->button(QMessageBox::Yes)->click();
+        }
+    });
+    yes.start(10);
+    app->buttonsWidget->stopButton->click();
+}
+
 void tick(const QString &url, const QString &base)
 {
     const QString lock = base + "/pausewizard/hts-paused.lock";
     const QString held = base + "/held.lock";
     const bool paused = app->pauseOptAct->isChecked() && QFile::exists(lock);
+
+    if (cancelling) {
+        return;
+    }
 
     fillWizard(url, base, "pausewizard", setup);
 
@@ -170,7 +193,28 @@ void tick(const QString &url, const QString &base)
 
     case StopAtPause:
         if (paused) {
-            QTimer::singleShot(0, app, &HTTraQt::onStopAll);
+            cancelling = true;
+            cancel();
+            app->pauseOptAct->trigger(); // the engine still waits in its pause, now held again
+            cancel();
+            cancelling = false;
+
+            httrackp *opt = app->global_opt;
+
+            if (opt == NULL || app->termine) {
+                fail("the mirror ended before the second Cancel");
+            }
+
+            if (app->pauseHeld || hts_setpause(opt, -1) != 0) {
+                fail("the second Cancel left the engine paused");
+            }
+
+            // 3 is the cut level in htsopt.h, and hts_is_exiting() is 1 only while the resume data is kept.
+            if (!app->termine_requested || opt->state.stop != 3 || hts_is_exiting(opt) != 1
+                    || wrapper_loop(NULL, opt, NULL, 0, 0, 0, 0, 0, NULL) != 0) {
+                fail("the second Cancel did not abort the mirror");
+            }
+
             next();
         }
 
@@ -193,8 +237,14 @@ void tick(const QString &url, const QString &base)
     }
 }
 
-int finish(const QString &)
+int finish(const QString &base)
 {
+    // As in WinHTTrack, an aborted mirror can still be continued.
+    if (!QFile::exists(base + "/pausewizard/hts-cache/interrupted.lock")) {
+        std::printf("FAIL: the aborted mirror left no interrupted.lock\n");
+        return 1;
+    }
+
     return 0;
 }
 }

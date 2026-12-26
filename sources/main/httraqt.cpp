@@ -664,6 +664,7 @@ void HTTraQt::launch()
 
     termine = 0;
     soft_term_requested = 0;
+    termine_requested = false;
 
     // Only the GUI thread creates and frees global_opt, so its timers never see a freed one.
     hts_init();
@@ -791,6 +792,7 @@ HTTraQt::HTTraQt(QWidget* parent, Qt::WindowFlags flags)
 
     termine = 0;
     soft_term_requested = 0;
+    termine_requested = false;
 
     dModel.setReadOnly(true);
 
@@ -1592,7 +1594,7 @@ void HTTraQt::onStopAll()
         d->reject();
     }
 
-    requestStop(global_opt, soft_term_requested);
+    requestStop(global_opt, soft_term_requested, termine_requested);
 }
 
 
