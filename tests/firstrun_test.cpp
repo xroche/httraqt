@@ -142,6 +142,10 @@ static bool start(const QString &how, const QString &locale)
     env.insert(modeVar, how);
     env.insert("LC_ALL", locale);
     env.insert("LANGUAGE", "");
+#ifdef Q_OS_MACOS
+    // A fixed home keeps each process's preferences apart, so a second start would not see the first one's answer.
+    env.remove("CFFIXED_USER_HOME");
+#endif
     child.setProcessEnvironment(env);
     child.setProcessChannelMode(QProcess::ForwardedChannels);
     child.start(QCoreApplication::applicationFilePath(), QStringList());
@@ -164,7 +168,7 @@ static bool start(const QString &how, const QString &locale)
 int main(int argc, char *argv[])
 {
     if (qEnvironmentVariableIsSet(modeVar)) {
-        // macOS serves another process's clear late, so a first start clears its own settings.
+        // On macOS the children's store is not this process's, so a first start clears its own settings.
         if (qEnvironmentVariable(modeVar) != "again") {
             QStandardPaths::setTestModeEnabled(true);
             QSettings s = userSettings();
