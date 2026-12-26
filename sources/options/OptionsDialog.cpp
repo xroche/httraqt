@@ -55,11 +55,11 @@ static QString savedText(const QTextEdit *box)
 }
 
 
-// The first row holds the first six tabs and the second row the other five.
-static const int firstRowTabs = 6;
+// WinHTTrack's tab order. The first row holds the first seven tabs and the second row the other four.
+static const int firstRowTabs = 7;
 
-int OptionsDialog::headers[OPTION_SITES] = {_LINKS, _BUILD, _SCANRULEZ, _LIMITS, _PROXY, _EXPERTS, _MIMETYPES, _FLOWCONTROL,
-                                            _SPIDER, _BROWSERID, _LOGINDEX
+int OptionsDialog::headers[OPTION_SITES] = {_PROXY, _SCANRULEZ, _LIMITS, _FLOWCONTROL, _LINKS, _BUILD, _SPIDER,
+                                            _MIMETYPES, _BROWSERID, _LOGINDEX, _EXPERTS
                                            };
 
 OptionsDialog::OptionsDialog(QWidget* parent, Qt::WindowFlags fl)
@@ -163,7 +163,7 @@ OptionsDialog::OptionsDialog(QWidget* parent, Qt::WindowFlags fl)
     setWindowTitle(translate(_PROJECT_OPTIONS));
     connect(buttonHelp, SIGNAL(clicked()), this, SLOT(onHelp()));
 
-    pages = {pLinks, pBuild, pRulez, pLimits, pProxy, pExperts, pMime, pFlow, pSpider, pBrowser, pLog};
+    pages = {pProxy, pRulez, pLimits, pFlow, pLinks, pBuild, pSpider, pMime, pBrowser, pLog, pExperts};
 
     for (QWidget *page : pages) {
         // A fixed minimum would hide from the layout what the page's text needs.
