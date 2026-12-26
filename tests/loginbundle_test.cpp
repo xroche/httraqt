@@ -440,7 +440,8 @@ static void testDropSuffixes()
 {
     const QString box = "a.com/#httrack-bundle=a.com\nb.com/#httrack-bundle=a.com2 c.com/#httrack-bundle=c.com";
     expect(loginDropBundleSuffixes(box, {"a.com", "c.com"}) == "a.com/\nb.com/#httrack-bundle=a.com2 c.com/",
-           "only the suffix of a named bundle goes, whole");
+           "only an exactly named bundle loses its suffix");
+    expect(loginDropBundleSuffixes("a.com/#HTTRACK-BUNDLE=a.com", {"a.com"}) == "a.com/", "the suffix goes in any case");
     expect(loginDropBundleSuffixes(box, {}) == box, "no name keeps the box");
 }
 

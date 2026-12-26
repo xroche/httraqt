@@ -29,6 +29,9 @@ struct LoginProbe {
     static void openQueue(HTTraQt *app) {
         app->reloginQueue.open();
     }
+    static void dropProjectLogins(HTTraQt *app, const QString &projectDir) {
+        app->dropProjectLogins(projectDir);
+    }
     static void rewriteRelogin(HTTraQt *app, const ReloginRequest &request, const LoginBundle &login) {
         app->rewriteRelogin(request, login);
     }
@@ -236,11 +239,28 @@ int main(int argc, char **argv)
     const QString suffixed = "https://www.example.com/#httrack-bundle=site\nhttps://held.net/#httrack-bundle=held.net\n"
                              "https://other.org/#httrack-bundle=other.org";
     const QString unsuffixed = "https://www.example.com/\nhttps://held.net/\nhttps://other.org/#httrack-bundle=other.org";
-    urlBox->setPlainText(suffixed);
-    app->SetProfile("CurrentUrl", suffixed);
+    const auto savedUrl = [&project]() {
+        return HTTraQt::profileValue(project, "CurrentUrl");
+    };
+    const auto suffixAll = [app, urlBox](const QString & urls) {
+        urlBox->setPlainText(urls);
+        app->SetProfile("CurrentUrl", urls);
+        app->SetProfile("Category", QString("saved"));
+        const bool saved = app->writeSettings(false);
+        app->SetProfile("Category", QString("unsaved"));
+        return saved;
+    };
+    // A mirror ends on the progress page, so the wizard does not reload the addresses.
+    const auto endMirror = [app]() {
+        app->currentTab = 4;
+        QMetaObject::invokeMethod(app, "threadFinished");
+    };
+    expect(suffixAll(suffixed), "the project's addresses are saved with their suffix");
     expect(clickClear(loginWindow), "the login window has Clear login");
     expect(urlBox->toPlainText() == unsuffixed, "Clear login takes the suffix of the cleared bundles out of the box");
-    expect(currentUrl() == unsuffixed, "Clear login takes the suffix of the cleared bundles out of the project");
+    expect(currentUrl() == unsuffixed, "Clear login takes the suffix of the cleared bundles out of the settings in memory");
+    expect(savedUrl() == unsuffixed, "Clear login takes the suffix of the cleared bundles out of the saved settings");
+    expect(HTTraQt::profileValue(project, "Category") == "saved", "Clear login saves only the addresses");
     expect(!QFile::exists(bundle.fileName()), "Clear login drops the project's bundles");
     expect(profile.isNull(), "Clear login deletes the project's profile");
     app->writeLoginBundles();
@@ -248,6 +268,21 @@ int main(int argc, char **argv)
     const QByteArray cleanJar = "# kept\nsecond.net\tFALSE\t/\tFALSE\t0\ttwo\t2\n" + otherCookie + "\n";
     expect(jarText() == cleanJar, "Clear login drops the cookies of the bundle, the held login and the profile");
     expect(jarText("/hts-cache/cookies.txt") == cleanJar, "Clear login cleans the cookies.txt of hts-cache too");
+
+    // Clear for a project that is not open changes only that project's saved addresses.
+    const QString other = work.path() + "/other";
+    QDir().mkpath(other + "/hts-bundles");
+    QDir().mkpath(other + "/hts-cache");
+    QFile otherProfile(other + "/hts-cache/winprofile.ini");
+    expect(otherProfile.open(QIODevice::WriteOnly) && otherProfile.write("CurrentUrl=https://other.org/#httrack-bundle=site\n") > 0
+           && QFile(other + "/hts-bundles/site.hts").open(QIODevice::WriteOnly), "a second project is made");
+    otherProfile.close();
+    const QString openSuffixed = "https://www.example.com/#httrack-bundle=site";
+    expect(suffixAll(openSuffixed), "the open project's addresses are saved with their suffix");
+    LoginProbe::dropProjectLogins(app, other);
+    expect(HTTraQt::profileValue(other, "CurrentUrl") == "https://other.org/", "Clear for another project changes its saved addresses");
+    expect(urlBox->toPlainText() == openSuffixed && currentUrl() == openSuffixed && savedUrl() == openSuffixed,
+           "Clear for another project keeps the open project's addresses");
 
     // Clear during a mirror drops its queued login walls now, and its bundles and cookies when the mirror ends.
     expect(makeBundle() && makeJar(), "a bundle and a cookies.txt are made again");
@@ -290,9 +325,11 @@ int main(int argc, char **argv)
     second.paste = "second.net\tFALSE\t/\tFALSE\t0\ttwo\t2\n";
     app->holdLogin(second);
     expect(clickClear(app->newLoginWindow(QUrl("about:blank"))), "a second Clear login during the mirror");
-    app->SetProfile("CurrentUrl", QString("https://www.example.com/#httrack-bundle=site"));
-    QMetaObject::invokeMethod(app, "threadFinished");
-    expect(currentUrl() == "https://www.example.com/", "the suffix of a bundle cleared during the mirror goes when it ends");
+    expect(suffixAll(openSuffixed) && urlBox->toPlainText() == openSuffixed,
+           "the mirror's addresses keep their suffix until it ends");
+    endMirror();
+    expect(urlBox->toPlainText() == "https://www.example.com/" && currentUrl() == "https://www.example.com/"
+           && savedUrl() == "https://www.example.com/", "a Clear during the mirror removes the suffix when the mirror ends");
     expect(!QFile::exists(bundle.fileName()), "the bundles go when the mirror ends");
     const QByteArray endJar = "# kept\nheld.net\tFALSE\t/\tFALSE\t0\theld\th\n" + otherCookie + "\n";
     expect(jarText() == endJar && jarText("/hts-cache/cookies.txt") == endJar,
@@ -312,7 +349,10 @@ int main(int argc, char **argv)
     relogin.paste = ".example.com\tTRUE\t/\tFALSE\t0\tsid\tfresh\n";
     LoginProbe::rewriteRelogin(app, ReloginRequest{"site", "", QUrl("https://example.com/"), ""}, relogin);
     const QByteArray freshBundle = jarText("/hts-bundles/site.hts");
-    QMetaObject::invokeMethod(app, "threadFinished");
+    expect(suffixAll(openSuffixed), "the third mirror's addresses are saved with their suffix");
+    endMirror();
+    expect(urlBox->toPlainText() == openSuffixed && currentUrl() == openSuffixed && savedUrl() == openSuffixed,
+           "the new login's bundle keeps its suffix");
     app->bundleDir.clear();
     expect(freshBundle.contains("fresh") && jarText("/hts-bundles/site.hts") == freshBundle,
            "the new login's bundle stays when the mirror ends");
@@ -328,7 +368,7 @@ int main(int argc, char **argv)
     expect(clickClear(app->newLoginWindow(QUrl("about:blank"))), "Clear login during the fourth mirror");
     LoginProbe::rewriteRelogin(app, ReloginRequest{"site", "", QUrl("https://example.com/"), ""}, relogin);
     expect(jarText("/hts-bundles/site.hts") == sameBundle, "the new login writes the same bytes");
-    QMetaObject::invokeMethod(app, "threadFinished");
+    endMirror();
     app->bundleDir.clear();
     expect(jarText("/hts-bundles/site.hts") == sameBundle, "a new login with the same bytes keeps its bundle");
 
@@ -344,7 +384,7 @@ int main(int argc, char **argv)
     expect(bundle.setPermissions(sharedMode) && QFile::rename(bundle.fileName(), aside), "the bundle is moved aside");
     expect(clickClear(app->newLoginWindow(QUrl("about:blank"))), "a second Clear login during the fifth mirror");
     expect(QFile::rename(aside, bundle.fileName()), "the bundle is moved back");
-    QMetaObject::invokeMethod(app, "threadFinished");
+    endMirror();
     expect(!QFile::exists(bundle.fileName()), "a bundle the first Clear saw goes, though the second did not see it");
     expect(!jarText().contains("\tsid\t"), "the cookies of a bundle Clear could not read go too");
 
@@ -368,7 +408,7 @@ int main(int argc, char **argv)
     boxes.clear();
     expect(clickClear(app->newLoginWindow(QUrl("about:blank"))), "Clear login during the sixth mirror");
     expect(boxes.isEmpty(), "the mirror's cookies.txt is not rewritten yet");
-    QMetaObject::invokeMethod(app, "threadFinished");
+    endMirror();
     expect(waitFor([]() {
         return boxes.size() >= 2;
     }) && boxes == notSaved, "the end of the mirror reports each cookies.txt it cannot rewrite");

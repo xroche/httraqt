@@ -269,24 +269,50 @@ static void warnNotSaved(HTTraQt *app, const QStringList &files)
 }
 
 
-void HTTraQt::dropBundleSuffixes(const QSet<QString> &files)
+void HTTraQt::dropBundleSuffixes(const QString &projectDir, const QSet<QString> &files)
 {
     QSet<QString> names;
 
     for (const QString &f : files) {
-        names.insert(f.chopped(4));
+        names.insert(QFileInfo(f).completeBaseName());
     }
 
-    QTextEdit *box = static_cast<OptionsTab*>(widgets[2])->textEdit;
-    const QString shown = loginDropBundleSuffixes(box->toPlainText(), names);
-
-    if (shown != box->toPlainText()) {
-        box->setPlainText(shown);
+    if (loginsHeldFor(currentProjectDir(), projectDir)) {
+        QTextEdit *box = static_cast<OptionsTab*>(widgets[2])->textEdit;
+        box->setPlainText(loginDropBundleSuffixes(box->toPlainText(), names));
+        QString url;
+        GetProfile("CurrentUrl", url);
+        SetProfile("CurrentUrl", loginDropBundleSuffixes(url, names));
     }
 
-    QString url;
-    GetProfile("CurrentUrl", url);
-    SetProfile("CurrentUrl", loginDropBundleSuffixes(url, names));
+    // Only the addresses change, because the open project may hold unsaved options.
+    const QString file = projectProfile(projectDir);
+
+    if (file.isEmpty()) {
+        return;
+    }
+
+    QSettings s(file, WIniFormat);
+    QString saved = s.value("CurrentUrl").toString();
+    profile_decode(saved);
+    QString dropped = loginDropBundleSuffixes(saved, names);
+
+    if (dropped == saved) {
+        return;
+    }
+
+    profile_code(dropped);
+
+    if (prepareSettingsFile(file)) {
+        s.setValue("CurrentUrl", dropped);
+        s.sync();
+
+        if (s.status() == QSettings::NoError) {
+            return;
+        }
+    }
+
+    warnNotSaved(this, QStringList(file));
 }
 
 
@@ -334,10 +360,7 @@ void HTTraQt::dropProjectLogins(const QString &projectDir)
         abortRelogin();
     } else {
         warnNotSaved(this, forgetLoginFiles(projectDir, keys, nullptr));
-
-        if (loginsHeldFor(currentProjectDir(), projectDir)) {
-            dropBundleSuffixes(cleared + held);
-        }
+        dropBundleSuffixes(projectDir, cleared + held);
     }
 }
 
@@ -875,7 +898,7 @@ void HTTraQt::threadFinished(void)
 
     if (!loginFilesToDrop.isEmpty()) {
         const QStringList failed = forgetLoginFiles(loginFilesToDrop, cookiesToDrop, &bundlesToDrop);
-        dropBundleSuffixes(bundlesToDrop);
+        dropBundleSuffixes(loginFilesToDrop, bundlesToDrop);
         loginFilesToDrop.clear();
         cookiesToDrop.clear();
         bundlesToDrop.clear();
