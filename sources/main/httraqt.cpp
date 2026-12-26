@@ -422,15 +422,14 @@ hts_browser_login_id HTTraQt::openLoginWindow(const QUrl &start,
     };
     r.onFinished = onFinished;
 
-    int32_t result = HTS_BL_RESULT_NONE;
-    const hts_browser_login_id id = loginHost->open(r, &result);
+    const LoginOpen opened = loginHost->open(r);
 
-    if (id == 0) {
-        MessageBox::exec(this, translate(_ERR), result == HTS_BL_RESULT_NO_RUNTIME ? translate(_LOGIN_NO_RUNTIME)
-                         : QString(translate(_LOGIN_NOT_OPENED)).replace("%s", QString::number(result)), QMessageBox::Warning);
+    if (opened.id == 0) {
+        MessageBox::exec(this, translate(_ERR), opened.result == HTS_BL_RESULT_NO_RUNTIME ? translate(_LOGIN_NO_RUNTIME)
+                         : QString(translate(_LOGIN_NOT_OPENED)).replace("%s", QString::number(opened.result)), QMessageBox::Warning);
     }
 
-    return id;
+    return opened.id;
 }
 
 
@@ -443,7 +442,7 @@ bool HTTraQt::hasLoginBackend() const
 QString HTTraQt::loginUnavailable()
 {
     if (!loginHost->hasBackend()) {
-        return QString(translate(_LOGIN_NOT_OPENED)).replace("%s", loginHost->libraryError());
+        return QString(translate(_LOGIN_NOT_OPENED)).replace("%s", loginLibraryRefused);
     }
 
     // Asked at each use, so a runtime installed meanwhile works without a restart.
@@ -453,11 +452,11 @@ QString HTTraQt::loginUnavailable()
 
 void HTTraQt::pickLoginBackend(const QString &library, hts_browser_login_get_fn inProcess)
 {
-    loginHost->pick(library, inProcess);
+    loginHost->pick(library, inProcess, &loginLibraryRefused);
 
     // A missing library is normal, a refused one is worth a line.
-    if (QFile::exists(library) && !loginHost->libraryError().isEmpty()) {
-        qWarning("Browser login: %s not used: %s", qPrintable(library), qPrintable(loginHost->libraryError()));
+    if (QFile::exists(library) && !loginLibraryRefused.isEmpty()) {
+        qWarning("Browser login: %s not used: %s", qPrintable(library), qPrintable(loginLibraryRefused));
     }
 
     if (widgets[2] != nullptr) {
@@ -596,7 +595,7 @@ void HTTraQt::nextRelogin()
             return;
         }
 
-        rewriteRelogin(request, end.login(request.start));
+        rewriteRelogin(request, end.bundle(request.start));
     });
 
     if (reloginWindow == 0) {

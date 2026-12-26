@@ -250,7 +250,7 @@ void OptionsTab::browserLogin()
             return;
         }
 
-        LoginBundle b = end.login(loginSafeUrl(pickLanded(end.finalUrl, start)));
+        LoginBundle b = end.bundle(loginSafeUrl(pickLanded(end.finalUrl, start)));
 
         hts_init();
         const LoginBundleResult r = loginBundleCheck(b);

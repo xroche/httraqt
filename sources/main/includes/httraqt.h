@@ -326,6 +326,7 @@ class HTTraQt: public QMainWindow, public Ui::MainWindow, public cTranslator, pu
         int reloginGeneration = 0;  ///< bumped by abortRelogin(), so stale callbacks do nothing
         hts_browser_login_id reloginWindow = 0;
         BrowserLoginHost *loginHost;
+        QString loginLibraryRefused;  ///< why the system login library was refused, or ""
         QPointer<QDialog> optionsWindow;  ///< the "Change options" dialog while it is open
         QTimer *reloginTimer = nullptr;
         QList<LoginBundle> heldLogins;
