@@ -991,15 +991,17 @@ static void sizeAndPauseFields(HTTraQt *app)
 static void saveDefaultKeepsProject(HTTraQt *app)
 {
     cOptions::prOptions["Near"] = 0;
+    cOptions::prOptions["Proxy"] = "";
     OptionsDialog d(app);
-    QCheckBox *near = d.findChild<QCheckBox *>("label1022");
-    near->setChecked(true);
+    d.findChild<QCheckBox *>("label1022")->setChecked(true);
+    d.findChild<QLineEdit *>("editProxy")->setText("proxy.lan"); // saved by the page's own code, not the widget table
     d.findChild<QPushButton *>("pushDefault")->click();
-    expect(userSettings().value("Near").toInt() == 1, "Save as default saves the ticked box");
-    expect(cOptions::prOptions["Near"].toInt() == 0, "Save as default leaves the project's option alone");
+    expect(userSettings().value("Near").toInt() == 1 && userSettings().value("Proxy").toString() == "proxy.lan", "Save as default saves the box and the proxy");
+    expect(cOptions::prOptions["Near"].toInt() == 0 && cOptions::prOptions["Proxy"].toString().isEmpty(), "Save as default leaves the project's options alone");
     d.reject();
-    expect(cOptions::prOptions["Near"].toInt() == 0, "Cancel after Save as default keeps the project's option");
+    expect(cOptions::prOptions["Near"].toInt() == 0 && cOptions::prOptions["Proxy"].toString().isEmpty(), "Cancel after Save as default keeps the project's options");
     userSettings().remove("Near");
+    userSettings().remove("Proxy");
 }
 
 
