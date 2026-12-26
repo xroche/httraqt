@@ -333,7 +333,7 @@ class HTTraQt: public QMainWindow, public Ui::MainWindow, public cTranslator, pu
         friend struct LoginProbe;  // addurllogin_test
         /// Sets cookiesJar for the next mirror, or warns when the cookies file cannot be copied.
         void prepareCookiesJar();
-        /// Sets bundleDir to the project's bundle folder when it holds a bundle, else clears it.
+        /// Sets bundleDir to the project folder when it holds a login bundle, else clears it.
         void updateBundleDir();
         void createTrayIcon();
         void gOptions(bool d);

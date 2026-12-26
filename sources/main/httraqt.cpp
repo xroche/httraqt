@@ -217,16 +217,16 @@ void HTTraQt::holdLogin(const LoginBundle &login)
 /// Returns the cookie files it could not rewrite.
 static QStringList forgetLoginFiles(const QString &projectDir, QStringList keys, const QSet<QString> *cleared)
 {
-    QDir bundles(projectDir + "/hts-bundles");
+    QDir dir(projectDir);
     QStringList keep;
 
-    for (const QString &f : bundles.entryList(QStringList("*.hts"), QDir::Files)) {
-        QFile bundle(bundles.filePath(f));
+    for (const QString &f : loginBundleFiles(projectDir)) {
+        QFile bundle(dir.filePath(f));
         const QByteArray text = bundle.open(QIODevice::ReadOnly) ? bundle.readAll() : QByteArray();
         bundle.close();
 
         if (cleared == nullptr || cleared->contains(f)) {
-            bundles.remove(f);
+            dir.remove(f);
             keys << loginCookieKeys(QString::fromUtf8(text));
         } else {
             // A login made after Clear wrote this bundle, so it stays signed in.
@@ -308,7 +308,7 @@ void HTTraQt::dropBundleSuffixes(const QString &projectDir, const QSet<QString> 
 
     for (const QString &f : files) {
         // A bundle that could not be deleted still serves its suffix.
-        if (!QFileInfo::exists(projectDir + "/hts-bundles/" + f)) {
+        if (!QFileInfo::exists(projectDir + "/" + f)) {
             names.insert(QFileInfo(f).completeBaseName());
         }
     }
@@ -360,11 +360,10 @@ void HTTraQt::dropProjectLogins(const QString &projectDir, bool withList)
         return;
     }
 
-    QDir bundles(projectDir + "/hts-bundles");
     QSet<QString> cleared;
 
-    for (const QString &f : bundles.entryList(QStringList("*.hts"), QDir::Files)) {
-        QFile bundle(bundles.filePath(f));
+    for (const QString &f : loginBundleFiles(projectDir)) {
+        QFile bundle(projectDir + "/" + f);
         cleared.insert(f);
 
         if (bundle.open(QIODevice::ReadOnly)) {
@@ -463,7 +462,7 @@ void HTTraQt::writeLoginBundles()
     }
 
     // A refused login is dropped after one warning, so the next save does not repeat it.
-    const QStringList errors = loginWriteBundles(logins, projectDir + "/hts-bundles");
+    const QStringList errors = loginWriteBundles(logins, projectDir);
 
     for (const QString &e : errors) {
         MessageBox::exec(this, translate(_WARNING), translate(_LOGIN_NOT_SAVED) + " " + e, QMessageBox::Warning);

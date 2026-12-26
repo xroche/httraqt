@@ -9,6 +9,7 @@
 #include <QDir>
 #include <QFile>
 #include <QFileDialog>
+#include <QFileInfo>
 #include <QLineEdit>
 #include <QMessageBox>
 #include <QNetworkCookie>
@@ -109,7 +110,13 @@ int main(int argc, char **argv)
     login.paste = loginCookiesText({});
     app->holdLogin(login);
     app->writeLoginBundles();
-    expect(QFile::exists(base + "/p/hts-bundles/example.com.hts"), "the login the list names is written");
+    expect(QFile::exists(base + "/p/example.com.hts") && !QFileInfo::exists(base + "/p/hts-bundles"),
+           "the login the list names is written into the project folder");
+    // The engine reads bundles from its -O folder, as WinHTTrack's do.
+    app->bundleDir = base + "/p";
+    const QStringList engineArgs = app->engineArguments(0);
+    app->bundleDir.clear();
+    expect(!engineArgs.contains("--bundle-dir") && engineArgs.contains(base + "/p/"), "the engine gets no --bundle-dir");
 
     tab->label1286->clear();
     tab->textEdit->setPlainText("http://127.0.0.1:9/typed\n");
