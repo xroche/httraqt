@@ -100,7 +100,7 @@ void optionsSpider::initTextPoints()
         spiderForm::label1245, _CHECK_DOC_TYPE, "", LABEL,  0
     };
     *opts << trWidgets {
-        spiderForm::label1256, _SPIDER, "", LABEL,  0
+        spiderForm::label1256, _SPIDER_LABEL, "", LABEL,  0
     };
     *opts << trWidgets {
         spiderForm::label1237, _ACCEPT_COOK, "Cookies", CHECKBOX,  0

@@ -1469,7 +1469,7 @@ static void labelKeys(HTTraQt *app)
 {
     const QList<QPair<const char *, const char *> > want = {{"label1141", "Max Depth"}, {"label1143", "Maximum external depth:"}, {"label1206", "Site size limit"},
         {"label1031_2", "Abandon host if error"}, {"label1032", "Abandon host if too slow"}, {"label1202_2", "Minimum transfer rate (B/s)"},
-        {"labelHide", "Hide password"}, {"groupLogin", "Authentication (only if needed)"}
+        {"labelHide", "Hide password"}, {"groupLogin", "Authentication (only if needed)"}, {"label1256", "Spider:"}
     };
     const char *debugTip = "Record every request and response header, including logins and cookies";
     QByteArray body = "LANGUAGE_NAME\r\nTest\r\n" + QByteArray(debugTip) + "\r\n=debugTip\r\n";
