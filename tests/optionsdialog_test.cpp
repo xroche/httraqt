@@ -162,13 +162,15 @@ static bool opens(const QTextBrowser &desktop, const QString &path)
     return desktop.source() == QUrl::fromLocalFile(path);
 }
 
-// Does a double-click in the tree open a .whtt as a project and any other file on the desktop?
+// Does a double-click in the tree open a .whtt as a project, put it in the recent projects, and open any other file on the desktop?
 static void treeDoubleClick(HTTraQt *app)
 {
     QTemporaryDir base;
     const QString notes = base.path() + "/notes.txt";
     const QString whtt = base.path() + "/site.WHTT";
-    expect(QDir().mkpath(base.path() + "/site/hts-cache") && writeText(notes) && writeText(whtt), "tree files", base.path());
+    const QString recentWhtt = QDir::cleanPath(base.path() + "/site.whtt"); // the name the open saves
+    expect(QDir().mkpath(base.path() + "/site/hts-cache") && writeText(notes) && writeText(whtt) && writeText(recentWhtt),
+           "tree files", base.path());
 
     QTextBrowser desktop;
     QDesktopServices::setUrlHandler("file", &desktop, "setSource");
@@ -188,10 +190,38 @@ static void treeDoubleClick(HTTraQt *app)
     emit app->dirView->doubleClicked(app->dModel.index(notes));
     expect(opens(desktop, notes), "a file opens on the desktop", desktop.source().toString());
 
+    QStringList seeded; // five entries, so the cap of 4 shows; the project sits second, so a duplicate shows
+    for (const char *name : {"a", "site", "b", "c", "d"}) {
+        seeded << QDir::cleanPath(base.path() + "/" + name + ".whtt");
+        expect(writeText(seeded.last()), "recent file", seeded.last());
+    }
+    userSettings().setValue("RecentProjects", seeded);
     emit app->dirView->doubleClicked(app->dModel.index(whtt));
     expect(app->currentTab == 2 && app->currentProject == "site", "a .WHTT opens its project",
            QString::number(app->currentTab) + " " + app->currentProject);
     expect(opens(desktop, notes), "a .whtt is not sent to the desktop", desktop.source().toString());
+    const QStringList recent = userSettings().value("RecentProjects").toStringList();
+    expect(recent == QStringList({recentWhtt, seeded[0], seeded[2], seeded[3]}),
+           "a project opened from the tree goes first in the recent projects, once, in a list of 4", recent.join(" "));
+
+    // WinHTTrack says "Cannot open" when no program opens the file.
+    noModal.stop();
+    QStringList shown;
+    QTimer answer;
+    QObject::connect(&answer, &QTimer::timeout, [&shown] {
+        if (QMessageBox *box = qobject_cast<QMessageBox *>(QApplication::activeModalWidget())) {
+            shown << box->text();
+            box->accept();
+        }
+    });
+    answer.start(50);
+    app->urlOpener = [](const QUrl &) {
+        return false;
+    };
+    emit app->dirView->doubleClicked(app->dModel.index(notes));
+    app->urlOpener = QDesktopServices::openUrl;
+    expect(shown == QStringList(app->translate(_NOBROWSER).arg(QDir::toNativeSeparators(notes))),
+           "a file that does not open says so", shown.join(" "));
 
     QDesktopServices::unsetUrlHandler("file");
 }
@@ -1660,6 +1690,51 @@ int main(int argc, char *argv[])
         expect(d.findChild<QLabel *>("labelExt")->text() == cTranslator::translate(_LIVE_RULES_BAD) + "\n\"+*.jpg\"",
                "the rules tip names the refused rule");
         expect(d.findChild<QTabBar *>("tabBar")->currentIndex() == 2, "the dialog shows the Scan Rules page for the refused rule");
+    }
+    {
+        OptionsDialog d(app);
+        QTabBar *tabs = d.findChild<QTabBar *>("tabBar");
+        QTabBar *firstRow = d.findChild<QTabBar *>("tabRowFirst");
+        tabs->setCurrentIndex(2);
+        QTextEdit *box = d.findChild<QTextEdit *>("scanList");
+        box->setPlainText("+*.png\n\"+*.jpg\"");
+        firstRow->setCurrentIndex(3); // a click on the Limits tab
+        expect(tabs->currentIndex() == 2 && firstRow->currentIndex() == 2 && d.findChild<QWidget *>("rulezForm")->isVisibleTo(&d),
+               "the Scan Rules page cannot be left over a rule the mirror refuses", QString::number(tabs->currentIndex()));
+        expect(d.findChild<QLabel *>("labelExt")->text() == cTranslator::translate(_LIVE_RULES_BAD) + "\n\"+*.jpg\"", "leaving the page names the refused rule");
+        d.show();
+        tabs->setCurrentIndex(2);
+        box->setFocus();
+        d.findChild<QTabBar *>("tabRowSecond")->setCurrentIndex(1); // a click on a second-row tab
+        expect(tabs->currentIndex() == 2 && firstRow->currentIndex() == 2 && d.focusWidget() == box, "a second-row tab cannot take the page either, and the box keeps the focus",
+               QString::number(tabs->currentIndex()));
+        QStringList boxes;
+        QTimer closer;
+        QObject::connect(&closer, &QTimer::timeout, [&boxes] {
+            if (QMessageBox *b = qobject_cast<QMessageBox *>(QApplication::activeModalWidget())) {
+                boxes << b->text();
+                b->buttons().first()->click();
+            }
+        });
+        closer.start(20);
+        d.findChild<QLineEdit *>("editPause")->setText("99999999999999999999"); // too large in any build
+        d.findChild<QPushButton *>("pushDefault")->click();
+        expect(boxes.isEmpty() && tabs->currentIndex() == 2, "a bad number elsewhere does not pull the page off a refused rule", boxes.join(" | "));
+        d.findChild<QLineEdit *>("editPause")->clear();
+        box->setPlainText("+*.png");
+        firstRow->setCurrentIndex(3);
+        expect(tabs->currentIndex() == 3, "the page can be left once the rules are fixed", QString::number(tabs->currentIndex()));
+    }
+    {
+        OptionsDialog d(app);
+        QTabBar *tabs = d.findChild<QTabBar *>("tabBar");
+        tabs->setCurrentIndex(2);
+        d.findChild<QTextEdit *>("scanList")->setPlainText("+*.png\n\"+*.jpg\"");
+        httrackp *running = app->global_opt;
+        app->global_opt = NULL; // the mirror ended
+        tabs->setCurrentIndex(3);
+        app->global_opt = running;
+        expect(tabs->currentIndex() == 3, "once the mirror ends, the page can be left", QString::number(tabs->currentIndex()));
     }
     hts_free_opt(app->global_opt);
     mirrorEndsUnderWarning(app);

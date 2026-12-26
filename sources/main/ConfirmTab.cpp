@@ -21,11 +21,18 @@
 #include "includes/httraqt.h"
 #include "includes/ConfirmTab.h"
 
+#include <QRegularExpressionValidator>
+
 ConfirmTab::ConfirmTab(QWidget *parent, Qt::WindowFlags fl) : QWidget(parent, fl)
 {
     setupUi(this);
 
     this->parent = static_cast<HTTraQt*>(parent);
+
+    for (QLineEdit *field : {labelHH, labelMM, labelSS}) {
+        field->setMaxLength(2);
+        field->setValidator(new QRegularExpressionValidator(QRegularExpression("[0-9]*"), field));
+    }
 
     connect(radioSave, SIGNAL(toggled(bool)), this, SLOT(onRadio(bool)));
     connect(radioStart, SIGNAL(toggled(bool)), this, SLOT(onRadio(bool)));
@@ -51,6 +58,25 @@ void ConfirmTab::onRadio(bool b)
 
     connect(radioSave, SIGNAL(toggled(bool)), this, SLOT(onRadio(bool)));
     connect(radioStart, SIGNAL(toggled(bool)), this, SLOT(onRadio(bool)));
+}
+
+QString ConfirmTab::scheduleArgument() const
+{
+    if (labelHH->text().isEmpty()) {
+        return QString();
+    }
+
+    const int hh = qBound(0, labelHH->text().toInt(), 23);
+    const int mm = qBound(0, labelMM->text().toInt(), 59);
+    const int ss = qBound(0, labelSS->text().toInt(), 59);
+    return " -#u" + QString::number(hh * 3600 + mm * 60 + ss);
+}
+
+void ConfirmTab::clearSchedule()
+{
+    labelHH->clear();
+    labelMM->clear();
+    labelSS->clear();
 }
 
 void ConfirmTab::translateTab()

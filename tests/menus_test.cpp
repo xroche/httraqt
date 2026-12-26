@@ -188,7 +188,7 @@ int main(int argc, char **argv)
     boxes.clear();
     opened.clear();
     QMetaObject::invokeMethod(app, "browseSites");
-    expect(boxes.size() == 1 && opened.size() == 1 && boxes[0] == "Cannot open a web browser for " + opened[0].toDisplayString(),
+    expect(boxes.size() == 1 && opened.size() == 1 && boxes[0] == "Cannot open a web browser for " + QDir::toNativeSeparators(opened[0].toLocalFile()),
            "Browse sites says that no browser opened");
     browserWorks = true;
 
