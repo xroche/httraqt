@@ -169,6 +169,10 @@ void hiddenConflicts(HTTraQt *app)
         cOptions::prOptions["CurrentUrl"] = QString(QString(word) + " http://example.com/");
         expect(!app->engineArguments(0).contains("--clean-urls"), QByteArray(word) + " in the URL box holds back --clean-urls");
     }
+
+    cOptions::prOptions["CleanUrls"] = 0;
+    cOptions::prOptions["CurrentUrl"] = QString("http://example.com/ --clean-urls -%M");
+    expect(app->engineArguments(0).count("--clean-urls") == 1, "a --clean-urls typed in the URL box reaches the engine, which explains its refusal");
 }
 
 // Does F1 on an option open its own guide entry, and elsewhere the page's?
