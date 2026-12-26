@@ -586,7 +586,7 @@ QStringList cOptions::engineArguments(int num)
 {
     static const char actions[] = "wWgY!/i";
     QStringList args;
-    QString url, urllist, st;
+    QString url, urllist;
     int n;
 
     GetProfile("CurrentUrl", url);
@@ -662,12 +662,6 @@ QStringList cOptions::engineArguments(int num)
 
     GetProfile("Sockets", n);
     maxProgressRows = n >= 0 ? n : 8;
-
-    GetProfile("AcceptLanguage", st);
-
-    if (st.trimmed().isEmpty() && !uiAcceptLanguage().isEmpty()) {
-        args << "-%l" << uiAcceptLanguage();
-    }
 
     if (action == '!') {
         args << "--testlinks";
@@ -810,7 +804,7 @@ void cOptions::initOptions()
     prOptions[ "MailIndex" ] = 0;
     prOptions[ "Changes" ] = 0;
     prOptions[ "OtherHeaders" ] = "";
-    prOptions[ "AcceptLanguage" ] = "";
+    prOptions[ "AcceptLanguage" ] = uiAcceptLanguage(); // as in WinHTTrack, only an absent key gets it, and a saved empty value sends none
     prOptions[ "DefaultReferer" ] = "";
     for (const char *kind : acceptRows()) {
         prOptions[ acceptProfileKey(kind) ] = "";

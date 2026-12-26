@@ -66,6 +66,12 @@ int main(int argc, char *argv[])
     }
 
     expectQt("Abbrechen", 1, "startup in Deutsch");
+
+    if (cOptions::prOptions["AcceptLanguage"].toString() != "de, en, *") {
+        std::printf("FAIL: the default Accept-Language is '%s'\n", qPrintable(cOptions::prOptions["AcceptLanguage"].toString()));
+        failures++;
+    }
+
     pick(app, "English");
     expectQt("Cancel", 0, "switch to English");
     pick(app, "Deutsch");

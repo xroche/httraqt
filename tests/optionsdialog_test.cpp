@@ -1111,6 +1111,35 @@ static void cookiesFilter(HTTraQt *app)
 }
 
 
+// Do the Flow Control and Limits lists offer WinHTTrack's presets?
+static void presetLists(HTTraQt *app)
+{
+    app->initOptions();
+    OptionsDialog d(app);
+    const QList<QPair<const char *, QStringList> > want = {
+        {"labelConn", {"", "1", "2", "3", "4", "5", "6", "7", "8"}},
+        {"labelTimeout", {"", "1", "3", "6", "30", "60", "300", "600", "1200"}},
+        {"labelRetries", {"", "0", "1", "2", "3"}},
+        {"comboMaxDep", {"", "0", "1", "2", "3", "4", "5", "10", "20"}},
+        {"comboMaxExtDep", {"", "0", "1", "2", "3"}},
+        {"comboMaxTime", {"", "180", "360", "720", "1800", "3600", "7200"}},
+        {"comboMaxConn", {"", "0.017", "0.1", "1", "2", "5", "10"}},
+        {"comboMaxLinks", {"", "100000", "200000", "500000", "1000000", "5000000", "10000000"}},
+    };
+
+    for (const auto &w : want) {
+        const QComboBox *box = d.findChild<QComboBox *>(w.first);
+        QStringList items;
+
+        for (int i = 0; box != nullptr && i < box->count(); i++) {
+            items << box->itemText(i);
+        }
+
+        expect(items == w.second, QString("%1 offers WinHTTrack's presets").arg(w.first), items.join(','));
+    }
+}
+
+
 // Does text that is no number leave a number box unset, while a list box still saves its choice?
 static void unparsedNumber(HTTraQt *app)
 {
@@ -1469,7 +1498,8 @@ static void labelKeys(HTTraQt *app)
 {
     const QList<QPair<const char *, const char *> > want = {{"label1141", "Max Depth"}, {"label1143", "Maximum external depth:"}, {"label1206", "Site size limit"},
         {"label1031_2", "Abandon host if error"}, {"label1032", "Abandon host if too slow"}, {"label1202_2", "Minimum transfer rate (B/s)"},
-        {"labelHide", "Hide password"}, {"groupLogin", "Authentication (only if needed)"}, {"label1256", "Spider:"}
+        {"labelHide", "Hide password"}, {"groupLogin", "Authentication (only if needed)"}, {"label1029", "Use a cache for updates"},
+        {"label1196", "Identity"}, {"label1256", "Spider:"}
     };
     const char *debugTip = "Record every request and response header, including logins and cookies";
     QByteArray body = "LANGUAGE_NAME\r\nTest\r\n" + QByteArray(debugTip) + "\r\n=debugTip\r\n";
@@ -1791,6 +1821,7 @@ int main(int argc, char *argv[])
     helpTopicPerTab();
     buildPageRows(app);
     cookiesFilter(app);
+    presetLists(app);
     pausePastInt(app);
     saveDefaultKeepsProject(app);
     warcRowsFirst(app);

@@ -16,6 +16,7 @@
 #include <QStandardPaths>
 #include "httraqt.h"
 #include "NewProjTab.h"
+#include "usersettings.h"
 
 static int failures = 0;
 static std::function<void(QFileDialog *)> onDialog;
@@ -36,7 +37,7 @@ static int depth(HTTraQt *app)
 }
 
 // Runs @p slot and answers its file dialog with @p answer.
-static void runDialog(HTTraQt *app, const char *slot, std::function<void(QFileDialog *)> answer)
+static void runDialog(QObject *app, const char *slot, std::function<void(QFileDialog *)> answer)
 {
     bool seen = false;
     onDialog = [&seen, answer](QFileDialog *d) {
@@ -242,6 +243,15 @@ int main(int argc, char **argv)
     expect(zeros.open(QIODevice::WriteOnly) && zeros.write("Category=0123\n") == 14, "zeros profile");
     zeros.close();
     expect(HTTraQt::profileValue(base + "/zeros", "Category") == "0123", "a category keeps its leading zeros");
+
+    // Browsing for the base folder saves that folder, never the options on screen as the defaults.
+    userSettings().remove("Depth");
+    app->SetProfile("Depth", 9);
+    runDialog(page, "onBrowseProject", [&](QFileDialog * d) {
+        typeName(d, elsewhere);
+    });
+    expect(userSettings().value("WorkDir").toString() == elsewhere, "Browse saves the base folder");
+    expect(!userSettings().contains("Depth"), "Browse does not save the options as the defaults");
 
     if (failures == 0) {
         std::printf("optfiles: all checks passed\n");

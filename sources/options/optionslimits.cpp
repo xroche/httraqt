@@ -35,32 +35,32 @@ optionsLimits::optionsLimits(QWidget* parent, Qt::WindowFlags fl)
     this->parent = static_cast<OptionsDialog*>(parent);
 
     QStringList maxTime;
-    maxTime << "" << "120" << "900" << "1800" << "3600" << "7200";
+    maxTime << "" << "180" << "360" << "720" << "1800" << "3600" << "7200"; // WinHTTrack's presets, here and below
     limitsForm::comboMaxTime->insertItems(0, maxTime);    // max time overall
     limitsForm::comboMaxTime->setDuplicatesEnabled(false);
 
     connect (limitsForm::comboMaxTime->lineEdit(), SIGNAL(editingFinished()), this, SLOT(editingFinished()));
 
     QStringList connSec;
-    connSec << "" << "1" << "2" << "4" << "8" << "16" << "32" << "64" << "128";
+    connSec << "" << "0.017" << "0.1" << "1" << "2" << "5" << "10";
     limitsForm::comboMaxConn->insertItems(0, connSec);    // max connections/sec
     limitsForm::comboMaxConn->setDuplicatesEnabled(false);
 
     connect (limitsForm::comboMaxConn->lineEdit(), SIGNAL(editingFinished()), this, SLOT(editingFinished()));
 
-    limitsForm::comboMaxDep->insertItems(0, connSec); // max depth
+    limitsForm::comboMaxDep->insertItems(0, {"", "0", "1", "2", "3", "4", "5", "10", "20"}); // max depth
     limitsForm::comboMaxDep->setDuplicatesEnabled(false);
 
     connect (limitsForm::comboMaxDep->lineEdit(), SIGNAL(editingFinished()), this, SLOT(editingFinished()));
 
     QStringList extD;
-    extD << "" << "0" << "1" << "2" << "4" << "8" << "16" << "32" << "64" << "128";
+    extD << "" << "0" << "1" << "2" << "3";
     limitsForm::comboMaxExtDep->insertItems(0, extD); // max links
     limitsForm::comboMaxExtDep->setDuplicatesEnabled(false);
     connect (limitsForm::comboMaxExtDep->lineEdit(), SIGNAL(editingFinished()), this, SLOT(editingFinished()));
 
     QStringList maxLinks;
-    maxLinks << "" << "100000" << "200000" << "1000000" << "5000000";
+    maxLinks << "" << "100000" << "200000" << "500000" << "1000000" << "5000000" << "10000000"; // "" leaves it unset
     limitsForm::comboMaxLinks->insertItems(0, maxLinks);    // max links
     limitsForm::comboMaxLinks->setDuplicatesEnabled(true);
 
