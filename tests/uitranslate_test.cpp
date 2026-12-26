@@ -107,8 +107,8 @@ static QList<Shown> textsOf(QObject *o, const QString &owner, bool hidden)
         out << Shown{k + "title", g->title()};
     } else if (QLineEdit *e = qobject_cast<QLineEdit *>(o)) {
         out << Shown{k + "placeholderText", e->placeholderText()};
-    } else if (QPlainTextEdit *e = qobject_cast<QPlainTextEdit *>(o)) {
-        out << Shown{k + "placeholderText", e->placeholderText()};
+    } else if (QPlainTextEdit *pe = qobject_cast<QPlainTextEdit *>(o)) {
+        out << Shown{k + "placeholderText", pe->placeholderText()};
     } else if (QComboBox *c = qobject_cast<QComboBox *>(o)) {
         for (int i = 0; i < c->count(); i++) {
             out << Shown{k + "item" + QString::number(i), c->itemText(i)};
@@ -117,19 +117,19 @@ static QList<Shown> textsOf(QObject *o, const QString &owner, bool hidden)
         for (int i = 0; i < t->count(); i++) {
             out << Shown{k + "tab" + QString::number(i), t->tabText(i)};
         }
-    } else if (QTreeWidget *t = qobject_cast<QTreeWidget *>(o)) {
-        for (int i = 0; i < t->columnCount(); i++) {
-            out << Shown{k + "header" + QString::number(i), t->headerItem()->text(i)};
+    } else if (QTreeWidget *tree = qobject_cast<QTreeWidget *>(o)) {
+        for (int i = 0; i < tree->columnCount(); i++) {
+            out << Shown{k + "header" + QString::number(i), tree->headerItem()->text(i)};
         }
-    } else if (QTableWidget *t = qobject_cast<QTableWidget *>(o)) {
-        for (int i = 0; i < t->columnCount(); i++) {
-            if (QTableWidgetItem *h = t->horizontalHeaderItem(i)) {
+    } else if (QTableWidget *table = qobject_cast<QTableWidget *>(o)) {
+        for (int i = 0; i < table->columnCount(); i++) {
+            if (QTableWidgetItem *h = table->horizontalHeaderItem(i)) {
                 out << Shown{k + "header" + QString::number(i), h->text()};
             }
         }
-    } else if (QListWidget *l = qobject_cast<QListWidget *>(o)) {
-        for (int i = 0; i < l->count(); i++) {
-            out << Shown{k + "item" + QString::number(i), l->item(i)->text()};
+    } else if (QListWidget *list = qobject_cast<QListWidget *>(o)) {
+        for (int i = 0; i < list->count(); i++) {
+            out << Shown{k + "item" + QString::number(i), list->item(i)->text()};
         }
     } else if (QMenu *m = qobject_cast<QMenu *>(o)) {
         out << Shown{k + "title", m->title()};

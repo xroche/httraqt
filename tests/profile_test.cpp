@@ -610,13 +610,13 @@ static void testKeys(cOptions &o)
     cOptions::prOptions["Footer"] = QString::fromUtf8("\xc3\xa9t\xc3\xa9");
     QByteArray global;
     {
-        const QString path = newPath();
+        const QString globalPath = newPath();
         {
-            QSettings s(path, iniFormat);
+            QSettings s(globalPath, iniFormat);
             o.saveOptions(&s, true);
         }
-        QFile g(path);
-        expect(g.open(QIODevice::ReadOnly), "read the global profile", path);
+        QFile g(globalPath);
+        expect(g.open(QIODevice::ReadOnly), "read the global profile", globalPath);
         global = g.readAll();
     }
     expect(!global.contains("CurrentUrl") && global.contains("Charset=UTF-8\n")

@@ -33,7 +33,7 @@
 class FileOpenFilter : public QObject
 {
     public:
-        explicit FileOpenFilter(HTTraQt *window) : window(window) {}
+        explicit FileOpenFilter(HTTraQt *w) : window(w) {}
 
     protected:
         bool eventFilter(QObject *obj, QEvent *event) override

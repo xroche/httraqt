@@ -208,8 +208,8 @@ int main(int argc, char **argv)
     const QList<LogDialog *> others = app.findChildren<LogDialog *>();
     expect(opened == nullptr && others.size() == 1, "another project's log replaces the open log window");
 
-    for (LogDialog *log : others) {
-        log->close();
+    for (LogDialog *window : others) {
+        window->close();
     }
 
     std::printf("f1help: %s\n", failures ? "FAIL" : "all checks passed");

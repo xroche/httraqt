@@ -16,8 +16,8 @@
 #include "includes/transferrow.h"
 #include "includes/translator.h"
 
-TransferDialog::TransferDialog(std::function<QVector<t_StatsBuffer>()> rows, const QString &key, QWidget *parent)
-    : QDialog(parent), rows(rows), key(key)
+TransferDialog::TransferDialog(std::function<QVector<t_StatsBuffer>()> source, const QString &rowKey, QWidget *parent)
+    : QDialog(parent), rows(source), key(rowKey)
 {
     setWindowTitle(cTranslator::translate(_TRANSFER_INFO));
     list = new QComboBox(this);

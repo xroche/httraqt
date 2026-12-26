@@ -1948,9 +1948,9 @@ int main(int argc, char *argv[])
     app->initOptions();
     {
         OptionsDialog d(app);
-        QComboBox *names = d.findChild<QComboBox *>("label1053_1");
+        QComboBox *browsers = d.findChild<QComboBox *>("label1053_1");
         QComboBox *ids = d.findChild<QComboBox *>("label1053");
-        names->setCurrentIndex(names->findText("Other"));
+        browsers->setCurrentIndex(browsers->findText("Other"));
         expect(ids->itemText(ids->count() - 1) == HTS_NOPARAM, "(none) ends the agent list", ids->itemText(ids->count() - 1));
         ids->setCurrentIndex(ids->count() - 1);
         d.getFromGUI();

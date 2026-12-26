@@ -44,7 +44,7 @@ QTimer *waitForReload(QObject *parent, unsigned int before,
     return timer;
 }
 
-ReloginQueue::ReloginQueue(std::function<void(bool)> setPause) : setPause(std::move(setPause))
+ReloginQueue::ReloginQueue(std::function<void(bool)> pause) : setPause(std::move(pause))
 {
 }
 

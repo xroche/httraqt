@@ -117,16 +117,16 @@ int main(int argc, char **argv)
 
             questions << m->text();
             m->button(keepList ? QMessageBox::No : QMessageBox::Yes)->click();
-        } else if (QMessageBox *m = qobject_cast<QMessageBox *>(w); m != nullptr && deleting) {
+        } else if (QMessageBox *del = qobject_cast<QMessageBox *>(w); del != nullptr && deleting) {
             yeses++;
-            m->button(QMessageBox::Yes)->click();
-        } else if (QMessageBox *m = qobject_cast<QMessageBox *>(w); m != nullptr && m->icon() == QMessageBox::Question) {
-            questions << m->text();
-            m->button(keepList ? QMessageBox::No : QMessageBox::Yes)->click();
-        } else if (QMessageBox *m = qobject_cast<QMessageBox *>(w)) {
-            boxes << m->text();
-            boxParent = m->parentWidget();
-            m->accept();
+            del->button(QMessageBox::Yes)->click();
+        } else if (QMessageBox *ask = qobject_cast<QMessageBox *>(w); ask != nullptr && ask->icon() == QMessageBox::Question) {
+            questions << ask->text();
+            ask->button(keepList ? QMessageBox::No : QMessageBox::Yes)->click();
+        } else if (QMessageBox *box = qobject_cast<QMessageBox *>(w)) {
+            boxes << box->text();
+            boxParent = box->parentWidget();
+            box->accept();
         }
     });
     answer.start(50);
