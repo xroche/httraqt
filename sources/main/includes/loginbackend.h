@@ -88,7 +88,7 @@ class BrowserLoginHost : public QObject
 
         /// Uses the library at PATH when it loads and serves our ABI, else the table INPROCESS gives, if any.
         /// WHY, when given, gets why the library was refused, or "". Returns false when neither is usable,
-        /// or when a backend is already picked.
+        /// or when a backend is already picked. A backend serves one live host only, because its pumping calls do not nest.
         bool pick(const QString &path, hts_browser_login_get_fn inProcess, QString *why = nullptr);
         /// Is a backend picked?
         bool hasBackend() const;
@@ -127,7 +127,8 @@ class BrowserLoginHost : public QObject
         /// One teardown tick: closes the windows again, then forgets the pending profiles once nothing blocks.
         void tick();
         void unload();
-        /// Ends a pumping call. Returns false when the host died in it, after the outermost call did its teardown.
+        /// Ends a pumping call, and returns false when the host was deleted in it.
+        /// The outermost call then releases the backend that the destructor left in PUMP.
         static bool pumpReturned(const QPointer<BrowserLoginHost> &alive, Pump &pump);
         /// Closes the windows on PROFILE, then drops it once they have ended.
         void forgetProfile(const QString &profile);
