@@ -2,6 +2,7 @@
 // Copyright (C) 2026 Xavier Roche
 
 // Tests the browser login against blserver.py, with a no-login control.
+// The nodisk mode checks that a login leaves no cookie and no browser profile under the home.
 
 #include <QDeadlineTimer>
 #include <QDirIterator>
@@ -17,6 +18,7 @@
 #include <QWebEnginePage>
 #include <QWebEngineView>
 #include "browserlogin.h"
+#include "usersettings.h"
 #include "check.h"
 #include "wizardtest.h"
 
@@ -26,6 +28,10 @@ static const QByteArray protectedMarker = "PROTECTED-OK";
 static const QByteArray loginFormMarker = "<form id=\"login\"";
 static QByteArray automationJs;  // fills and sends the login form
 static bool withLogin = true;
+static bool noDisk = false;
+static QString home;  // nodisk: the fresh home that HOME and XDG_* point at
+static QStringList beforeLogin;
+static bool listed = false;
 
 template <typename F> static bool waitFor(F done, int ms = 30000)
 {
@@ -58,6 +64,20 @@ static bool savedHas(const QString &project, const QByteArray &text)
     }
 
     return false;
+}
+
+/// Lists every file and folder under DIR, relative to it.
+static QStringList entriesUnder(const QString &dir)
+{
+    QStringList out;
+    QDirIterator it(dir, QDir::AllEntries | QDir::Hidden | QDir::System | QDir::NoDotAndDotDot, QDirIterator::Subdirectories);
+
+    while (it.hasNext()) {
+        out << QDir(dir).relativeFilePath(it.next());
+    }
+
+    out.sort();
+    return out;
 }
 
 static bool loggedIn(HTTraQt *app)
@@ -114,6 +134,11 @@ static void logIn()
 static void setup(wizard::Page p)
 {
     if (p == wizard::Options && withLogin) {
+        if (noDisk) {
+            beforeLogin = entriesUnder(home);
+            listed = true;
+        }
+
         logIn();
     }
 }
@@ -131,12 +156,21 @@ int main(int argc, char **argv)
     QApplication qapp(argc, argv);
     const QByteArray mode = argc > 1 ? QByteArray(argv[1]) : QByteArray();
 
-    if (mode != "login" && mode != "nologin") {
-        std::printf("usage: loginflow login|nologin BLSERVER_DIR PYTHON3\n");
+    if (mode != "login" && mode != "nologin" && mode != "nodisk") {
+        std::printf("usage: loginflow login|nologin|nodisk BLSERVER_DIR PYTHON3\n");
         return 1;
     }
 
-    withLogin = mode == "login";
+#ifdef Q_OS_WIN
+
+    if (mode == "nodisk") {
+        std::printf("loginflow nodisk: Windows keeps app data in known folders, which HOME does not move\n");
+        return 77;
+    }
+
+#endif
+    withLogin = mode != "nologin";
+    noDisk = mode == "nodisk";
     const QString blserverDir = argc > 2 ? QString::fromLocal8Bit(argv[2]) : QString();
     const QString python = argc > 3 ? QString::fromLocal8Bit(argv[3]) : QString();
 
@@ -146,9 +180,19 @@ int main(int argc, char **argv)
         return 77;
     }
 
-    const QString work = QCoreApplication::applicationDirPath() + "/loginflow-" + (withLogin ? "login" : "nologin");
+    const QString work = QCoreApplication::applicationDirPath() + "/loginflow-" + mode;
     QDir(work).removeRecursively();
     QDir().mkpath(work);
+
+    if (noDisk) {
+        home = work + "/home";
+        qputenv("HOME", QFile::encodeName(home));
+        qputenv("XDG_CONFIG_HOME", QFile::encodeName(home + "/.config"));
+        qputenv("XDG_CACHE_HOME", QFile::encodeName(home + "/.cache"));
+        qputenv("XDG_DATA_HOME", QFile::encodeName(home + "/.local/share"));
+        QDir().mkpath(home);
+    }
+
     QProcess server;
     server.start(python, {blserverDir + "/blserver.py", "--port", "0", "--tls-port", "0", "--ready-file", work + "/ready"});
     QJsonObject ready;
@@ -174,7 +218,8 @@ int main(int argc, char **argv)
     });
     answer.start(50);
 
-    const QString base = work + "/base";
+    // nodisk: the mirror goes under the home, where the app puts it by default.
+    const QString base = noDisk ? QString(home + "/websites") : QString(work + "/base");
     const QString project = base + "/site";
     wizard::app = app;
     wizard::sinceStep.start();
@@ -210,9 +255,46 @@ int main(int argc, char **argv)
         std::printf("box: %s\n", qPrintable(b));
     }
 
+    if (noDisk) {
+        QByteArray sid;
+
+        for (const QNetworkCookie &c : loginProfileCookies(app, project)) {
+            if (c.name() == "sid") {
+                sid = c.value();
+            }
+        }
+
+        expect(sid.size() >= 8, "the login gives a session cookie to look for");
+        expect(listed, "the home is listed before the login");
+        // Allowed: the settings file, and the mirror's base folder, whose bundle and cookies.txt hold the cookie by design.
+        const QString settings = QDir(home).relativeFilePath(userSettings().fileName());
+        // The way the app quits: close() asks quit(), which ends exec().
+        QTimer::singleShot(0, app, &QWidget::close);
+        QTimer::singleShot(60000, []() {
+            QCoreApplication::exit(2);
+        });
+        expect(qapp.exec() == 0, "closing the main window quits the app");
+        delete app;
+
+        for (const QString &path : entriesUnder(home)) {
+            const bool mirror = path == "websites" || path.startsWith("websites/");
+
+            if (path.contains("QtWebEngine")) {
+                std::printf("FAIL: QtWebEngine folder under the home: %s\n", qPrintable(path));
+                failures++;
+            } else if (!beforeLogin.contains(path) && !mirror && settings != path && !settings.startsWith(path + "/")) {
+                std::printf("FAIL: the login left a file under the home: %s\n", qPrintable(path));
+                failures++;
+            } else if (!mirror && fileText(home + "/" + path).contains(sid)) {
+                std::printf("FAIL: the session cookie is on disk in %s\n", qPrintable(path));
+                failures++;
+            }
+        }
+    }
+
     server.kill();
     server.waitForFinished();
-    std::printf("loginflow %s: %s\n", withLogin ? "login" : "nologin", failures == 0 ? "all tests passed" : "FAIL");
+    std::printf("loginflow %s: %s\n", mode.constData(), failures == 0 ? "all tests passed" : "FAIL");
     std::fflush(nullptr);
     std::_Exit(exitCode()); // the main window is not torn down
 #endif

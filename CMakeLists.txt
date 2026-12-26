@@ -481,14 +481,14 @@ IF(HTTRAQT_LOGIN_BROWSER_BUILT)
     ELSEIF(NOT Python3_Interpreter_FOUND)
         MESSAGE(WARNING "No Python 3 interpreter: the loginflow tests do not run")
     ENDIF()
-    FOREACH(mode login nologin)
+    FOREACH(mode login nologin nodisk)
         HTTRAQT_ADD_TEST(loginflow_${mode} EXE loginflow ARGS ${mode} "${HTTRACK_BROWSERLOGIN_DIR}" "${Python3_EXECUTABLE}"
             APP HOME loginflow_${mode}
             ENV QT_QPA_PLATFORM=offscreen ${TEST_C_LOCALE} PROPERTIES TIMEOUT 300 SKIP_RETURN_CODE 77)
     ENDFOREACH()
 
     # The tests that open a web page. The sanitizer job runs them apart, see build.yml.
-    SET_TESTS_PROPERTIES(addurllogin fontsize fontsize_de loginbrowser loginflow_login loginflow_nologin reloginclear
+    SET_TESTS_PROPERTIES(addurllogin fontsize fontsize_de loginbrowser loginflow_login loginflow_nodisk loginflow_nologin reloginclear
         PROPERTIES LABELS webengine)
 ENDIF()
 
