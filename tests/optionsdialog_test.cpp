@@ -1268,6 +1268,39 @@ static void labelKeys(HTTraQt *app)
     tr.loadTranslation(QString()); // back to English
 }
 
+// Do reads of an unknown key, and opening the dialog, leave the options map as it was?
+static void unknownKeysNotAdded(HTTraQt *app)
+{
+    cOptions::prOptions.clear(); // earlier dialogs may have added the key ""
+    app->initOptions();
+    const int before = cOptions::prOptions.size();
+    double d = 0;
+    QString s;
+    app->SetProfile("NoSuchKey1", 1.5);
+    app->SetProfile("NoSuchKey2", 1);
+    app->SetProfile("NoSuchKey3", QString("x"));
+    app->GetProfile("NoSuchKey4", s);
+    expect(!app->GetProfile("NoSuchKey5").isValid(), "an unknown key reads as invalid");
+    app->GetProfile("NoSuchKey6", d);
+    expect(d == -1.0, "an unknown double key reads as -1", QString::number(d));
+    expect(cOptions::prOptions.size() == before, "unknown keys are not added", QStringList(cOptions::prOptions.keys()).join(' '));
+    {
+        OptionsDialog dialog(app);
+        dialog.getFromGUI();
+    }
+    expect(cOptions::prOptions.size() == before, "the dialog adds no key", QString::number(cOptions::prOptions.size() - before));
+}
+
+// Does every dialog row name a key that initOptions() sets?
+static void dialogKeysKnown(HTTraQt *app)
+{
+    OptionsDialog dialog(app);
+
+    for (const trWidgets &w : dialog._tabTextInfos) {
+        expect(w.idString.isEmpty() || cOptions::defaultOption(w.idString).isValid(), "a dialog row names a known key", w.idString);
+    }
+}
+
 
 int main(int argc, char *argv[])
 {
@@ -1361,6 +1394,8 @@ int main(int argc, char *argv[])
     dropOnUrlPage(app);
     openFromPath(app);
     labelKeys(app);
+    unknownKeysNotAdded(app);
+    dialogKeysKnown(app);
 
     {
         OptionsDialog d(app);

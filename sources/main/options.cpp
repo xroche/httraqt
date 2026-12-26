@@ -65,7 +65,7 @@ void cOptions::SetProfile(const QString &variName, double val)
         return;
     }
 
-    QVariant tmp = prOptions[variName];
+    QVariant tmp = prOptions.value(variName);
 
     if (tmp.typeId() != QMetaType::Double) {
         qDebug() << "Wrong type, setProfile()" << variName << "was expected DOUBLE!";
@@ -95,7 +95,7 @@ void cOptions::SetProfile(const QString &variName, int val)
         return;
     }
 
-    QVariant tmp = prOptions[variName];
+    QVariant tmp = prOptions.value(variName);
 
     if (tmp.typeId() != QMetaType::Int) {
         qDebug() << "Wrong type, setProfile()" << variName << "was expected INTEGER!";
@@ -113,7 +113,7 @@ void  cOptions::SetProfile(const QString &variName, const QString &val)
         return;
     }
 
-    QVariant tmp = prOptions[variName];
+    QVariant tmp = prOptions.value(variName);
 
     if (tmp.typeId() != QMetaType::QString) {
         qDebug() << "Wrong type, setProfile()" << variName << "was expected TEXT!";
@@ -135,7 +135,7 @@ QVariant cOptions::GetProfile(const QString &variName)
         return -1;
     }
 
-    return prOptions[variName];
+    return prOptions.value(variName);
 }
 
 
@@ -183,7 +183,7 @@ void cOptions::GetProfile(const QString &variName, QString &val)
         return;
     }
 
-    QVariant tmp = prOptions[variName];
+    QVariant tmp = prOptions.value(variName);
 
     if (tmp.typeId() != QMetaType::QString) {
         qDebug() << "Wrong type, getProfile()" << variName << "was expected TEXT!";
