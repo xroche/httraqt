@@ -1966,7 +1966,7 @@ int32_t HTS_BL_CALL blStorage(const char *profile, int32_t mode, char *folder, s
         path = u == nil ? @"" : storeFolder(u);
     }
 
-    const char *p = path.fileSystemRepresentation;
+    const char *p = path.length == 0 ? "" : path.fileSystemRepresentation;
     const size_t n = std::strlen(p);
 
     if (n >= folderSize) {

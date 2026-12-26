@@ -12,6 +12,35 @@
 #include <cstring>
 #include <dlfcn.h>
 
+// The suite's trace callback, wrapped so every event also reaches the log.
+static hts_browser_login_test_api traced;
+static hts_browser_login_trace_fn suiteTrace = nullptr;
+static int32_t (HTS_BL_CALL *backendConfigure)(const hts_browser_login_test_config *) = nullptr;
+
+static void HTS_BL_CALL logTrace(void *ctx, hts_browser_login_id id, int32_t event, const char *url, int32_t status,
+                                 const char *detail)
+{
+    std::fprintf(stderr, "trace %llu event %d status %d url %s detail %s\n", static_cast<unsigned long long>(id),
+                 static_cast<int>(event), static_cast<int>(status), url != nullptr ? url : "-",
+                 detail != nullptr ? detail : "-");
+
+    if (suiteTrace != nullptr) {
+        suiteTrace(ctx, id, event, url, status, detail);
+    }
+}
+
+static int32_t HTS_BL_CALL configureTraced(const hts_browser_login_test_config *config)
+{
+    if (config == nullptr) {
+        return backendConfigure(config);
+    }
+
+    hts_browser_login_test_config c = *config;
+    suiteTrace = c.on_trace;
+    c.on_trace = logTrace;
+    return backendConfigure(&c);
+}
+
 static int pumpLoop(void *ctx, blsuite_pred_fn done, void *arg, uint32_t timeoutMs)
 {
     (void) ctx;
@@ -71,7 +100,16 @@ int main(int argc, char **argv)
             return 2;
         }
 
-        const int r = blsuite_run(o.get(HTS_BROWSER_LOGIN_ABI), o.get_test(HTS_BROWSER_LOGIN_ABI), pumpLoop, nullptr, &o);
+        const hts_browser_login_test_api *tapi = o.get_test(HTS_BROWSER_LOGIN_ABI);
+
+        if (tapi != nullptr) {
+            traced = *tapi;
+            backendConfigure = tapi->configure;
+            traced.configure = configureTraced;
+            tapi = &traced;
+        }
+
+        const int r = blsuite_run(o.get(HTS_BROWSER_LOGIN_ABI), tapi, pumpLoop, nullptr, &o);
         return r < 0 ? 2 : r > 0 ? 1 : 0;
     }
 }
