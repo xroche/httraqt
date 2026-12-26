@@ -176,7 +176,7 @@ int main(int argc, char **argv)
 
     app->activatePage(0);
     app->currentWorkDir = base;
-    app->currentProject = "five"; // as LASTPROJ restores it at startup
+    app->currentProject = "five"; // as a project opened earlier leaves it
     load(app, notProject + "/saved.opt");
     app->activatePage(1);
     expect(page->comboProjName->currentText() == "five" && page->label03->text() == "http://five.example/"
