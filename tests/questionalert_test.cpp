@@ -37,7 +37,7 @@ void expect(bool ok, const char *what)
     failures += ok ? 0 : 1;
 }
 
-// Runs RAISE on a crawl thread and closes the question it opens. Was the alert up while it was open?
+// Runs RAISE on a crawl thread and closes the question it opens. Was it over the main window, with the alert up?
 bool alertedWhileOpen(const std::function<void()> &raise)
 {
     alerted = nullptr;
@@ -50,7 +50,7 @@ bool alertedWhileOpen(const std::function<void()> &raise)
     QObject::connect(&closer, &QTimer::timeout, [&open, &alertedThen] {
         if (QDialog *d = qobject_cast<QDialog *>(QApplication::activeModalWidget())) {
             open = true;
-            alertedThen = alerted == app && alertMsec == 0 && alertOnGuiThread;
+            alertedThen = alerted == app && alertMsec == 0 && alertOnGuiThread && d->parentWidget() == app;
             d->reject();
         }
     });
@@ -86,15 +86,15 @@ int main(int argc, char **argv)
 
     expect(alertedWhileOpen([] {
         wrapper_query2(nullptr, nullptr, "Go on?");
-    }), "a yes/no question flashes the main window");
+    }), "a yes/no question flashes the main window and opens over it");
     expect(alertedWhileOpen([] {
         wrapper_query3(nullptr, nullptr, "www.example.com/a.html");
-    }), "a link question flashes the main window");
+    }), "a link question flashes the main window and opens over it");
     expect(alertedWhileOpen([] {
         QMetaObject::invokeMethod(app, [] {
             app->askRelogin(QUrl("https://www.example.com/login"));
         }, Qt::BlockingQueuedConnection);
-    }), "a new-login question flashes the main window");
+    }), "a new-login question flashes the main window and opens over it");
 
     std::printf("questionalert: %s\n", failures ? "FAIL" : "all checks passed");
     std::fflush(nullptr);
