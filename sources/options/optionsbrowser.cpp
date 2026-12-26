@@ -101,7 +101,6 @@ optionsBrowser::optionsBrowser(QWidget* parent, Qt::WindowFlags fl)
 
     brws_list[2] << "Opera/9.80 (%s) Presto/2.12.388 Version/12.14"
                  << "Mozilla/5.0 (%s) Gecko/20100101 Firefox/4.0 Opera 12.14"
-                 << "Opera/9.80 (%s) Presto/2.12.388 Version/12.14"
                  << "Opera/12.0(%s;U;en)Presto/22.9.168 Version/12.00"
                  << "Opera/12.0 (%s;U;en) Presto/22.9.168 Version/12.00"
                  << "Opera/9.80 (%s; U; pt) Presto/2.10.229 Version/11.62"

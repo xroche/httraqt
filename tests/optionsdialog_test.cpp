@@ -1300,6 +1300,16 @@ int main(int argc, char *argv[])
         expect(agents->count() > 0 && agents->itemText(0).contains(name), QString("presets for ") + name, agents->itemText(0));
     }
 
+    for (int b = 0; b < browser->count(); b++) {
+        browser->setCurrentIndex(b);
+        QStringList seen;
+
+        for (int i = 0; i < agents->count(); i++) {
+            expect(!seen.contains(agents->itemText(i)), "no duplicate preset", agents->itemText(i));
+            seen << agents->itemText(i);
+        }
+    }
+
     app->initOptions();
     {
         OptionsDialog d(app);
