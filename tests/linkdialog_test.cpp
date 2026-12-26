@@ -11,16 +11,7 @@
 #include <QRadioButton>
 #include <QTimer>
 #include "LinkDialog.h"
-
-static int failures = 0;
-
-static void expect(bool ok, const char *what)
-{
-    if (!ok) {
-        std::printf("FAIL: %s\n", what);
-        failures++;
-    }
-}
+#include "check.h"
 
 // The buttons come back in creation order, which is Rule order.
 static QList<QRadioButton *> rows(LinkDialog &d)
@@ -128,5 +119,5 @@ int main(int argc, char **argv)
         std::printf("linkdialog: all checks passed\n");
     }
 
-    return failures == 0 ? 0 : 1;
+    return exitCode();
 }

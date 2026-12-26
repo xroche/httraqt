@@ -12,19 +12,10 @@
 #include <QMenu>
 #include "httraqt.h"
 #include "TransferDialog.h"
+#include "check.h"
 
 namespace
 {
-int failures = 0;
-
-void expect(bool ok, const char *what)
-{
-    if (!ok) {
-        std::printf("FAIL: %s\n", what);
-        failures++;
-    }
-}
-
 // Triggers @p act and says whether it opened a transfer window, which it then closes.
 bool opensTransfer(HTTraQt &app, QAction *act)
 {
@@ -87,5 +78,5 @@ int main(int argc, char **argv)
         std::printf("transfersmenu: all checks passed\n");
     }
 
-    return failures != 0;
+    return exitCode();
 }

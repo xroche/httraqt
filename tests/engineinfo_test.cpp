@@ -6,16 +6,7 @@
 #include <httrack-library.h>
 #include <htsglobal.h>
 #include "engineinfo.h"
-
-static int failures = 0;
-
-static void expect(bool ok, const char *what)
-{
-    if (!ok) {
-        std::printf("FAIL: %s\n", what);
-        failures++;
-    }
-}
+#include "check.h"
 
 int main()
 {
@@ -43,5 +34,5 @@ int main()
         std::printf("engineinfo: all checks passed\n");
     }
 
-    return failures == 0 ? 0 : 1;
+    return exitCode();
 }

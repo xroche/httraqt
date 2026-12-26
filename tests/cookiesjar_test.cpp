@@ -8,16 +8,7 @@
 #include <QTemporaryDir>
 #include "cookiesjar.h"
 #include "testperms.h"
-
-static int failures = 0;
-
-static void expect(bool ok, const char *what)
-{
-    if (!ok) {
-        std::printf("FAIL: %s\n", what);
-        failures++;
-    }
-}
+#include "check.h"
 
 static void write(const QString &path, const QByteArray &data)
 {
@@ -109,5 +100,5 @@ int main()
     }
     QFile::setPermissions(chosen, QFileDevice::ReadOwner | QFileDevice::WriteOwner);
 
-    return failures != 0;
+    return exitCode();
 }

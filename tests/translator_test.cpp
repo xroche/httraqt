@@ -7,20 +7,11 @@
 #include <QTemporaryDir>
 #include "catalogs.h"
 #include "httraqt.h"
+#include "check.h"
 
 int MessageBox::exec(QWidget *, const QString &, const QString &, QMessageBox::Icon)
 {
     return 0;
-}
-
-static int failures = 0;
-
-static void expect(bool ok, const char *what)
-{
-    if (!ok) {
-        std::printf("FAIL: %s\n", what);
-        failures++;
-    }
 }
 
 // Ids outside the table must give an empty string.
@@ -47,10 +38,9 @@ static void expectTooltipsInCatalog(const QString &langDir)
                         _SWITCH_LOG_TIP, _CLOSE_LOG_TIP};
 
     for (int id : tips) {
-        if (!pairs.contains(cTranslator::engText[id])) {
-            std::printf("FAIL: tooltip %d is not in the engine catalog: %s\n", id, qPrintable(cTranslator::engText[id]));
-            failures++;
-        }
+        const QString &text = cTranslator::engText[id];
+        expect(pairs.contains(text),
+               qPrintable(QString::asprintf("tooltip %d is not in the engine catalog: %s", id, qPrintable(text))));
     }
 }
 
@@ -58,7 +48,7 @@ int main(int argc, char **argv)
 {
     if (argc > 1) {
         expectTooltipsInCatalog(QString::fromLocal8Bit(argv[1]));
-        return failures != 0;
+        return exitCode();
     }
 
     if (cTranslator::translate(_PROG_NAME) != "HTTraQt" || cTranslator::translate(_BROWS_NAME) != "Browser name") {
@@ -168,5 +158,5 @@ int main(int argc, char **argv)
     tr.loadTranslation(engine);
     expectOutOfRangeEmpty("translated:");
 
-    return failures != 0;
+    return exitCode();
 }

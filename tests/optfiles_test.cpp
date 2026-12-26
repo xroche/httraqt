@@ -17,17 +17,9 @@
 #include "httraqt.h"
 #include "NewProjTab.h"
 #include "usersettings.h"
+#include "check.h"
 
-static int failures = 0;
 static std::function<void(QFileDialog *)> onDialog;
-
-static void expect(bool ok, const char *what)
-{
-    if (!ok) {
-        std::printf("FAIL: %s\n", what);
-        failures++;
-    }
-}
 
 static int depth(HTTraQt *app)
 {
@@ -257,5 +249,5 @@ int main(int argc, char **argv)
         std::printf("optfiles: all checks passed\n");
     }
 
-    std::_Exit(failures != 0); // the main window is not torn down
+    std::_Exit(exitCode()); // the main window is not torn down
 }

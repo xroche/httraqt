@@ -17,16 +17,7 @@
 #include <QWebEngineProfile>
 #include <cstdio>
 #include "browserlogin.h"
-
-static int failures = 0;
-
-static void expect(bool ok, const char *what)
-{
-    if (!ok) {
-        std::printf("FAIL: %s\n", what);
-        failures++;
-    }
-}
+#include "check.h"
 
 static QByteArray sentUserAgent;
 static QMap<QByteArray, QByteArray> sentCookies;  // the Cookie header of the last request, by path
@@ -382,5 +373,5 @@ int main(int argc, char *argv[])
         std::printf("loginbrowser: all checks passed\n");
     }
 
-    return failures == 0 ? 0 : 1;
+    return exitCode();
 }

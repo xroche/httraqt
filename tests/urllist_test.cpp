@@ -18,18 +18,10 @@
 #include "httraqt.h"
 #include "OptionsTab.h"
 #include "loginbundle.h"
+#include "check.h"
 
-static int failures = 0;
 static QStringList boxes;
 static QString pick;
-
-static void expect(bool ok, const char *what)
-{
-    if (!ok) {
-        std::printf("FAIL: %s\n", what);
-        failures++;
-    }
-}
 
 int main(int argc, char **argv)
 {
@@ -129,5 +121,5 @@ int main(int argc, char **argv)
         std::printf("urllist: all tests passed\n");
     }
 
-    return failures == 0 ? 0 : 1;
+    return exitCode();
 }

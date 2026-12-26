@@ -9,20 +9,11 @@
 #include <httrack-library.h>
 #include "AcceptDialog.h"
 #include "acceptrows.h"
+#include "check.h"
 
 int MessageBox::exec(QWidget *, const QString &, const QString &, QMessageBox::Icon)
 {
     return 0;
-}
-
-static int failures = 0;
-
-static void expect(bool ok, const char *what)
-{
-    if (!ok) {
-        std::printf("FAIL: %s\n", what);
-        failures++;
-    }
 }
 
 int main(int argc, char **argv)
@@ -67,5 +58,5 @@ int main(int argc, char **argv)
     }
     expect(imagesLabel, "the image row has its label");
 
-    return failures == 0 ? 0 : 1;
+    return exitCode();
 }

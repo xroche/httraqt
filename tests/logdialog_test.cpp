@@ -15,20 +15,11 @@
 #include <QTextCursor>
 #include "httraqt.h"
 #include "LogDialog.h"
+#include "check.h"
 
 int MessageBox::exec(QWidget *, const QString &, const QString &, QMessageBox::Icon)
 {
     return 0;
-}
-
-static int failures = 0;
-
-static void expect(bool ok, const char *what)
-{
-    if (!ok) {
-        std::printf("FAIL: %s\n", what);
-        failures++;
-    }
 }
 
 static void append(const QString &path, const QByteArray &bytes)
@@ -140,5 +131,5 @@ int main(int argc, char **argv)
         std::printf("logdialog: all checks passed\n");
     }
 
-    return failures == 0 ? 0 : 1;
+    return exitCode();
 }
