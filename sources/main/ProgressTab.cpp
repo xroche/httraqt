@@ -448,23 +448,7 @@ void ProgressTab::inProcessRefresh()
                         parent->StatsBuffer[i].offset = (int) d;
 
                         QLabel *tsize = (QLabel*) progressSheet->cellWidget(i, SIZE_COLUMN);
-                        qint64 sz = parent->StatsBuffer[i].sizeTotal;
-                        QString s;
-
-                        if (sz < 1e3) { // bytes
-                            s = QString::asprintf("%4.1f B", (float)sz);
-                        } else if ((sz >= 1000) && (sz < 1e6)) { // kBytes
-                            s = QString::asprintf("%4.1f kB", (float)(sz / 1024.0));
-                        } else if ((sz >= 1e6) && (sz < 1e9)) { // kBytes
-                            s = QString::asprintf("%4.1f MB", (float)(sz / (1024.0 * 1024.0)));
-                        } else { // mbytes
-                            s = QString::asprintf("%4.1f GB", (float)(sz / (1024.0 * 1024.0 * 1024.0)));
-                        }
-
-
-                        if (s.length() > 0) {
-                            tsize->setText(s);
-                        }
+                        tsize->setText(byteCountText(parent->StatsBuffer[i].sizeTotal));
                     } else {
                         parent->StatsBuffer[i].offset = 0;
                     }
