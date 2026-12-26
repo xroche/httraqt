@@ -137,7 +137,7 @@ int main(int argc, char **argv)
     const struct {
         double value;
         const char *text;
-    } cues[] = {{9999, "9999"}, {12345678, "12345678"}, {1.0 / 3, "0.3333333"}, {1e10, "10000000000"}};
+    } cues[] = {{9999, "9999"}, {12345678, "12345678"}, {1.0 / 3, "0.333"}, {100000 / 1048576.0, "0.0954"}, {2.5, "2.5"}, {1e10, "10000000000"}};
 
     for (const auto &c : cues) {
         if (defaultCueText(c.value) != c.text) {
@@ -147,6 +147,22 @@ int main(int argc, char **argv)
     }
 
     httrackp *const defaults = hts_create_opt();
+    QWidget enginePage;
+    Ui::limitsForm engine;
+    engine.setupUi(&enginePage);
+    setLimitsCues(engine, *defaults);
+    if (engine.comboMaxTransf->lineEdit()->placeholderText() != "0.0954") {
+        std::printf("FAIL: the engine rate default shows \"%s\"\n", qPrintable(engine.comboMaxTransf->lineEdit()->placeholderText()));
+        failures++;
+    }
+
+    // A typed rate keeps every digit, even where the grey default is rounded.
+    setLimit(*engine.comboMaxTransf, readLimit("0.09536743"));
+    if (engine.comboMaxTransf->currentText() != "0.09536743" || readLimit(engine.comboMaxTransf->currentText()) != 0.09536743) {
+        std::printf("FAIL: a typed 0.09536743 MB/s shows \"%s\"\n", qPrintable(engine.comboMaxTransf->currentText()));
+        failures++;
+    }
+
     defaults->depth = 11;
     defaults->extdepth = 12;
     defaults->maxrate = 2.5 * 1048576;
