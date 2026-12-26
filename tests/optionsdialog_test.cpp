@@ -1589,6 +1589,21 @@ int main(int argc, char *argv[])
     app->initOptions();
     {
         OptionsDialog d(app);
+        QComboBox *names = d.findChild<QComboBox *>("label1053_1");
+        QComboBox *ids = d.findChild<QComboBox *>("label1053");
+        names->setCurrentIndex(names->findText("Other"));
+        expect(ids->itemText(ids->count() - 1) == HTS_NOPARAM, "(none) ends the agent list", ids->itemText(ids->count() - 1));
+        ids->setCurrentIndex(ids->count() - 1);
+        d.getFromGUI();
+        cOptions::prOptions["CurrentUrl"] = QString("http://example.com/");
+        const QStringList a = app->engineArguments(0);
+        const int f = a.indexOf("-F");
+        expect(f >= 0 && a.value(f + 1).isEmpty(), "(none) sends no User-Agent", a.join('|'));
+    }
+
+    app->initOptions();
+    {
+        OptionsDialog d(app);
         d.findChild<QComboBox *>("label1053")->setEditText("MyBot/1.0");
         d.findChild<QComboBox *>("label1054")->setEditText("<!-- x -->");
         d.getFromGUI();
