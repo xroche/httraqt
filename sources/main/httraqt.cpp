@@ -2334,6 +2334,7 @@ void HTTraQt::translateActions()
 {
     buttonsWidget->translateButtons();
 
+    dirView->setToolTip(translate(_PROJ_TREE_TIP));
     menuFile->setTitle(translate(_FILE));
 
     translateActions(newProjAct, _P18);
