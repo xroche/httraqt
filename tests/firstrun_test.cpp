@@ -161,6 +161,14 @@ static bool start(const QString &how, const QString &locale)
 int main(int argc, char *argv[])
 {
     if (qEnvironmentVariableIsSet(modeVar)) {
+        // macOS serves another process's clear late, so a first start clears its own settings.
+        if (qEnvironmentVariable(modeVar) != "again") {
+            QStandardPaths::setTestModeEnabled(true);
+            QSettings s = userSettings();
+            s.clear();
+            s.sync();
+        }
+
         return httraqt_main(argc, argv);
     }
 
@@ -172,7 +180,6 @@ int main(int argc, char *argv[])
     const QStringList runs[] = {{"pick", "de_DE.UTF-8"}, {"dismiss", "de_DE.UTF-8"}, {"dismiss", "en_US.UTF-8"}};
 
     for (const QStringList &run : runs) {
-        userSettings().clear();
         ok = start(run[0], run[1]) && start("again", run[1]) && ok;
     }
 
