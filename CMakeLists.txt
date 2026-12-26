@@ -389,6 +389,7 @@ FOREACH(t
     endpage
     endtitle
     f1help
+    firstrun
     langfallback
     langswitch
     linkwizard

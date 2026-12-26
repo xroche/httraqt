@@ -164,6 +164,8 @@ class HTTraQt: public QMainWindow, public Ui::MainWindow, public cTranslator, pu
         void activatePage(int pagenum);
         void onQuit();
         bool getLangTable();
+        // On a first run, asks for the GUI language in a modal dialog and stores it, even when dismissed.
+        void offerLanguage();
         void setLangGUI();
         void translateActions();
         void translateActions(QAction* act, int id);

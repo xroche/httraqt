@@ -1,0 +1,176 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Copyright (C) 2026 Xavier Roche
+
+// The first start asks for the GUI language once: a choice is applied and saved, a dismissal keeps the system one,
+// and the next start does not ask. Each start runs the real main() in a child process.
+
+#include <cstdio>
+#include <cstdlib>
+#include <QComboBox>
+#include <QCoreApplication>
+#include <QDialogButtonBox>
+#include <QElapsedTimer>
+#include <QProcess>
+#include <QPushButton>
+#include <QStandardPaths>
+#include <QTimer>
+#include "catalogs.h"
+#include "usersettings.h"
+
+#define main httraqt_main
+#include "../sources/main/main.cpp"
+#undef main
+
+extern HTTraQt *mainWidget;
+
+static const char modeVar[] = "HTTRAQT_FIRSTRUN_MODE";
+
+namespace
+{
+QString mode;
+QElapsedTimer clock;
+bool answered = false;
+QString systemLang;
+int failures = 0;
+
+void fail(const QString &what)
+{
+    std::printf("FAIL: %s: %s\n", qPrintable(mode), qPrintable(what));
+    failures++;
+}
+
+void finish()
+{
+    std::fflush(stdout);
+    QCoreApplication::exit(failures ? 1 : 0);
+}
+
+void tick()
+{
+    QWidget *modal = QApplication::activeModalWidget();
+    const bool asked = modal != nullptr && modal->objectName() == "firstRunLanguage";
+
+    if (mode == "again") {
+        if (asked) {
+            fail("the second start asks again");
+            std::fflush(stdout);
+            std::_Exit(1); // the dialog's loop would eat exit()
+        }
+
+        if (clock.elapsed() > 1500) {
+            finish();
+        }
+
+        return;
+    }
+
+    if (asked && !answered) {
+        QComboBox *box = modal->findChild<QComboBox *>();
+
+        const int at = pickCatalog(mainWidget->catalogs, QString(), QLocale::system());
+        systemLang = mainWidget->catalogs[at].fileBase;
+
+        if (box->currentData().toString() != systemLang) {
+            fail("the preselected language is " + box->currentData().toString() + ", want " + systemLang);
+        }
+
+        QDialogButtonBox *buttons = modal->findChild<QDialogButtonBox *>();
+        answered = true;
+
+        if (mode == "pick") {
+            box->setCurrentIndex(box->findData("Francais"));
+            buttons->button(QDialogButtonBox::Ok)->click();
+        } else {
+            buttons->button(QDialogButtonBox::Cancel)->click();
+        }
+
+        return;
+    }
+
+    if (answered && modal == nullptr) {
+        const QString want = mode == "pick" ? "Francais" : systemLang;
+
+        if (mainWidget->currentLang != want) {
+            fail("the GUI language is " + mainWidget->currentLang + ", want " + want);
+        }
+
+        if (mode == "pick" && cTranslator::translate(_CANCEL) == "Cancel") {
+            fail("French is not applied");
+        }
+
+        if (userSettings().value("LANGUAGE").toString() != want) {
+            fail("the stored language is " + userSettings().value("LANGUAGE").toString());
+        }
+
+        finish();
+    } else if (clock.elapsed() > 30000) {
+        fail("the first start never asked for the language");
+        finish();
+    }
+}
+
+void arm()
+{
+    mode = qEnvironmentVariable(modeVar);
+
+    if (mode.isEmpty()) {
+        return;
+    }
+
+    QStandardPaths::setTestModeEnabled(true); // a run outside ctest must not touch the real settings
+    clock.start();
+    QTimer *timer = new QTimer(QCoreApplication::instance());
+    QObject::connect(timer, &QTimer::timeout, tick);
+    timer->start(50);
+}
+}
+
+Q_COREAPP_STARTUP_FUNCTION(arm)
+
+static bool start(const QString &how)
+{
+    QProcess child;
+    QProcessEnvironment env = QProcessEnvironment::systemEnvironment();
+    env.insert(modeVar, how);
+    env.insert("LC_ALL", "de_DE.UTF-8"); // not English, where the platform reads it
+    env.insert("LANGUAGE", "");
+    child.setProcessEnvironment(env);
+    child.setProcessChannelMode(QProcess::ForwardedChannels);
+    child.start(QCoreApplication::applicationFilePath(), QStringList());
+
+    if (!child.waitForFinished(90000)) {
+        child.kill();
+        child.waitForFinished();
+        std::printf("FAIL: %s: the start did not end\n", qPrintable(how));
+        return false;
+    }
+
+    if (child.exitStatus() != QProcess::NormalExit || child.exitCode() != 0) {
+        std::printf("FAIL: %s: the start exited with %d\n", qPrintable(how), child.exitCode());
+        return false;
+    }
+
+    return true;
+}
+
+int main(int argc, char *argv[])
+{
+    if (qEnvironmentVariableIsSet(modeVar)) {
+        return httraqt_main(argc, argv);
+    }
+
+    QStandardPaths::setTestModeEnabled(true);
+    QCoreApplication app(argc, argv);
+    bool ok = true;
+
+    for (const char *first : {"pick", "dismiss"}) {
+        userSettings().clear();
+        ok = start(first) && start("again") && ok;
+    }
+
+    if (ok) {
+        std::printf("firstrun: all passed\n");
+    }
+
+    return ok ? 0 : 1;
+}
