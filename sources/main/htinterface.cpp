@@ -127,7 +127,7 @@ void __cdecl wrapper_pause(t_hts_callbackarg* carg, httrackp *opt, const char* l
 
 int  __cdecl wrapper_end(t_hts_callbackarg* carg, httrackp *opt)
 {
-    mainWidget->termine = 1;
+    mainWidget->termine = true;
 
     return 1;
 }
@@ -246,7 +246,7 @@ static hts_challenge_action __cdecl wrapper_challenge(t_hts_callbackarg *carg, h
 
 void httraq_main()
 {
-    mainWidget->termine = 0;
+    mainWidget->termine = false;
 
     {
         CHAIN_FUNCTION(mainWidget->global_opt, init, wrapper_init, NULL);
@@ -276,6 +276,6 @@ void httraq_main()
             }
         }
     }
-    mainWidget->termine = 1;
+    mainWidget->termine = true;
 }
 
