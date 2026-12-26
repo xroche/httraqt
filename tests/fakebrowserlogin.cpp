@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Xavier Roche
 
-// A loadable login backend for loginbackend_test. FAKE_BL_MODE: "null" serves no table, "abi" a table of ABI 2.
+// A loadable login backend for loginbackend_test. FAKE_BL_MODE: "null" serves no table, "abi" a table of ABI 2,
+// "busy" a forget() that answers BUSY.
 // Each call it gets is appended to the file FAKE_BL_LOG, and so is its unload.
 #include <QByteArray>
 #include <QFile>
@@ -84,6 +85,11 @@ static int32_t HTS_BL_CALL fakeCookies(const char *, int32_t, hts_browser_login_
 
 static int32_t HTS_BL_CALL fakeForget(const char *profile, int32_t, uint32_t)
 {
+    if (qgetenv("FAKE_BL_MODE") == "busy") {
+        note(QByteArray("busy ") + profile);
+        return HTS_BL_RESULT_BUSY;
+    }
+
     for (const Session &s : sessions) {
         if (s.profile == profile) {
             note("forget with a window open");
