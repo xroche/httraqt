@@ -132,6 +132,9 @@ int main(int argc, char **argv)
            "Log has WinHTTrack's order");
     expect(app->checkAct->text() == "Check program updates..." && app->checkAct->statusTip() == "Check program updates...",
            "the Help item that opens the update check says so");
+    QList<QAction *> file = entries(app->menuFile);
+    const qsizetype del = file.indexOf(app->delProjAct);
+    expect(del >= 0 && file.value(del + 1) == nullptr && file.value(del + 2) == app->browseAct, "a separator sits between Delete and Browse sites");
 
     // The banners open www.httrack.com.
     opened.clear();

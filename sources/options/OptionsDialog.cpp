@@ -668,6 +668,7 @@ bool OptionsDialog::liveRulesRefused()
     const QString bad = unreadable ? QString() : liveRefusedRule(rulesAtOpen, edited);
 
     if (!unreadable && bad.isEmpty()) {
+        pRulez->findChild<QLabel *>("labelExt")->setText(translate(_LIVE_RULES)); // drop a stale refusal
         return false;
     }
 
