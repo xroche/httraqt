@@ -7,7 +7,9 @@
 #include <QDir>
 #include <QElapsedTimer>
 #include <QFile>
+#include <QLibrary>
 #include <QMap>
+#include <QPointer>
 #include <QTemporaryDir>
 #include <QTimer>
 #include <QWidget>
@@ -42,6 +44,8 @@ struct Fake {
     int forgetPumpMs = 0;
     bool forgetEndsWindows = false;
     bool endInOpen = false;
+    std::function<void()> atForgetStart;
+    std::function<void()> atForgetEnd;
 } fake;
 
 void violation(const QString &what)
@@ -68,7 +72,7 @@ hts_browser_login_id HTS_BL_CALL fakeOpen(const hts_browser_login_request *r, in
     fake.helpShown = r->on_help != nullptr;
     *result = HTS_BL_RESULT_OK;
 
-    // A backend breaking the rule that open() runs no callback.
+    // This backend breaks the rule that open() runs no callback.
     if (fake.endInOpen) {
         r->on_finished(r->ctx, ++fake.lastId, HTS_BL_RESULT_DISCARDED);
         return fake.lastId;
@@ -163,6 +167,16 @@ int32_t HTS_BL_CALL fakeCookies(const char *profile, int32_t, hts_browser_login_
     return fake.cookiesResult;
 }
 
+/// Runs HOOK once, if set.
+void runOnce(std::function<void()> &hook)
+{
+    if (hook) {
+        const std::function<void()> f = hook;
+        hook = nullptr;
+        f();
+    }
+}
+
 int32_t HTS_BL_CALL fakeForget(const char *profile, int32_t mode, uint32_t)
 {
     if (fake.inCallback > 0 || fake.pumpingNow) {
@@ -179,6 +193,8 @@ int32_t HTS_BL_CALL fakeForget(const char *profile, int32_t mode, uint32_t)
         fake.log << QString("busy %1").arg(profile);
         return HTS_BL_RESULT_BUSY;
     }
+
+    runOnce(fake.atForgetStart);
 
     // The spec lets forget() end the profile's windows itself.
     for (hts_browser_login_id id : fake.open.keys()) {
@@ -199,6 +215,7 @@ int32_t HTS_BL_CALL fakeForget(const char *profile, int32_t mode, uint32_t)
         }
     }
 
+    runOnce(fake.atForgetEnd);
     fake.log << QString("forget %1").arg(profile);
     return HTS_BL_RESULT_OK;
 }
@@ -217,6 +234,26 @@ const hts_browser_login_api *HTS_BL_CALL noTable(uint32_t)
 {
     return nullptr;
 }
+
+/// Collects the warnings logged while it lives.
+struct Warnings {
+    static QStringList seen;
+    QtMessageHandler previous;
+
+    Warnings()
+    {
+        seen.clear();
+        previous = qInstallMessageHandler([](QtMsgType, const QMessageLogContext &, const QString &m) {
+            seen << m;
+        });
+    }
+    ~Warnings()
+    {
+        qInstallMessageHandler(previous);
+    }
+};
+
+QStringList Warnings::seen;
 
 QString readLog(const QString &path)
 {
@@ -258,6 +295,11 @@ static void checkTable()
     expect(opened.id == 0 && opened.result == HTS_BL_RESULT_NO_RUNTIME,
            "open() without a backend answers NO_RUNTIME");
     expect(!none.available(), "no backend is not available");
+
+    BrowserLoginHost twice;
+    QString why;
+    expect(twice.pick(QString(), &fakeGet) && !twice.pick(QString(), &fakeGet, &why) && !why.isEmpty()
+           && twice.hasBackend(), "a second pick() is refused and says why");
 }
 
 static void checkCookie()
@@ -470,6 +512,12 @@ static void checkTeardown(const QString &project)
         return fake.log == QStringList({"busy " + profile, "forget " + profile});
     }), "a forget() answering BUSY is tried again at the next tick");
 
+    const QList<QNetworkCookie> held = host.cookies(project);
+    expect(held.size() == 1 && held.first().domain() == "login.example", "cookies() reads the profile");
+    fake.cookiesResult = HTS_BL_RESULT_NO_BROWSER;
+    expect(host.cookies(project).isEmpty(), "cookies() gives nothing when the backend reports a failure");
+    fake.cookiesResult = HTS_BL_RESULT_OK;
+
     // A teardown tick inside a dialog's loop must wait for it.
     QDialog dialog;
     dialog.setModal(true);
@@ -485,14 +533,47 @@ static void checkTeardown(const QString &project)
         return fake.log.contains("forget " + profile);
     }), "forget() runs once the dialog closed");
 
-    const QList<QNetworkCookie> held = host.cookies(project);
-    expect(held.size() == 1 && held.first().domain() == "login.example", "cookies() reads the profile");
-    fake.cookiesResult = HTS_BL_RESULT_NO_BROWSER;
-    expect(host.cookies(project).isEmpty(), "cookies() gives nothing when the backend reports a failure");
-    fake.cookiesResult = HTS_BL_RESULT_OK;
-
     fake.log.clear();
     expect(host.finish(3000) && !fake.log.contains("forget " + profile), "finish() skips a profile already forgotten");
+    expect(fake.log.contains("forget " + profile + "/other"), "finish() forgets a profile that only cookies() read");
+}
+
+static void checkBusyThenDestroy(const QString &project)
+{
+    const QString profile = QDir::cleanPath(QDir(project).absolutePath());
+    BrowserLoginHost *host = new BrowserLoginHost;
+    host->pick(QString(), &fakeGet);
+    host->cookies(project);
+    fake.log.clear();
+    fake.forgetBusy = 1;
+    host->forget(project);
+    waitFor([&]() {
+        return fake.log.contains("busy " + profile);
+    });
+    delete host;
+    expect(fake.log == QStringList({"busy " + profile, "forget " + profile}),
+           "the destructor forgets a profile whose forget() answered BUSY");
+}
+
+static void checkReopenDuringForget(const QString &project)
+{
+    const QString profile = QDir::cleanPath(QDir(project).absolutePath());
+    BrowserLoginHost host;
+    host.pick(QString(), &fakeGet);
+    LoginWindowRequest r;
+    r.project = project;
+    host.open(r);
+    fake.atForgetEnd = [&]() {
+        host.open(r);
+    };
+    fake.log.clear();
+    host.forget(project);
+    waitFor([&]() {
+        return fake.log.contains("forget " + profile);
+    });
+    fake.log.clear();
+    expect(host.finish(3000) && fake.log.contains("forget " + profile),
+           "a window opened during forget() gets its profile forgotten again");
 }
 
 /// Destroys the host from code its own events run, as an owner closing the main window does.
@@ -512,24 +593,61 @@ static void checkHostDeleted(QWidget *parent, const QString &project)
         return host == nullptr;
     }), "a window's end may delete the host");
 
+    const QString profile = QDir::cleanPath(QDir(project).absolutePath());
     host = new BrowserLoginHost;
     host->pick(QString(), &fakeGet);
     host->close(host->open(r).id, HTS_BL_CLOSE_DISCARD);
+    fake.log.clear();
     expect(host->cookies(project).isEmpty() && host == nullptr,
            "a host deleted inside its own cookies() call gives nothing and touches nothing");
+    expect(fake.log == QStringList({"forget " + profile}), "a host deleted inside cookies() forgets its profile after it");
+
+    const QString other = project + "/other";
+    host = new BrowserLoginHost;
+    host->pick(QString(), &fakeGet);
+    host->cookies(project);
+    host->cookies(other);
+    host->forget(project);
+    host->forget(other);
+    fake.log.clear();
+    fake.forgetPumpMs = 100;
+    fake.atForgetStart = [&]() {
+        QTimer::singleShot(0, [&]() {
+            delete host;
+            host = nullptr;
+        });
+    };
+    expect(waitFor([&]() {
+        return host == nullptr;
+    }) && fake.log.count("forget " + profile) == 1 && fake.log.count("forget " + profile + "/other") == 1,
+    "a host deleted inside its own forget() call still forgets its other profile");
+    fake.forgetPumpMs = 0;
+}
+
+/// Destroys the host inside its own finish(), from a window's end or from a deleteLater() queued before.
+static void checkFinishDeletes(const QString &project)
+{
+    BrowserLoginHost *host = new BrowserLoginHost;
+    BrowserLoginHost *finishing = host;
+    host->pick(QString(), &fakeGet);
+    LoginWindowRequest r;
+    r.project = project;
+    r.onFinished = [&](const LoginSessionEnd &) {
+        delete host;
+        host = nullptr;
+    };
+    host->open(r);
+    expect(!finishing->finish(3000) && host == nullptr, "finish() of a host that a window's end deletes returns false");
 
     host = new BrowserLoginHost;
     host->pick(QString(), &fakeGet);
-    host->forget(project);
-    fake.forgetPumpMs = 300;
-    QTimer::singleShot(150, [&]() {
-        delete host;
-        host = nullptr;
-    });
-    expect(waitFor([&]() {
-        return host == nullptr;
-    }), "a host deleted inside its own forget() call touches nothing");
-    fake.forgetPumpMs = 0;
+    r.onFinished = nullptr;
+    host->open(r);
+    const QPointer<BrowserLoginHost> watch(host);
+    host->deleteLater();
+    fake.forgetEndsWindows = true;
+    expect(!host->finish(3000) && watch.isNull(), "finish() of a host that an earlier deleteLater() deletes returns false");
+    fake.forgetEndsWindows = false;
 }
 
 /// Destroys the host while a window it opened still runs, as after a finish() that timed out.
@@ -552,18 +670,19 @@ static void checkOrphan(const QString &project)
     };
     const hts_browser_login_id id = host->open(r).id;
     fake.log.clear();
-    fake.losesCloses = 1;
     fake.forgetBusy = 1;
-    delete host;
+    {
+        const Warnings warnings;
+        delete host;
+        expect(warnings.seen.size() == 1 && warnings.seen.first().contains("finish()"),
+               "a host destroyed with a window open warns that finish() was skipped");
+    }
     expect(fake.log.contains("busy " + profile), "the destructor tries to forget the profile of a window still open");
 
     const FakeSession s = fake.open.value(id);
     s.r.on_help(s.r.ctx, id);
     s.r.on_clear(s.r.ctx, id, nullptr, 0);
     endSession(id, HTS_BL_RESULT_BROWSER_GONE);
-    waitFor([]() {
-        return false;
-    }, 100);
     expect(!reached, "a window that outlives its host reaches nothing of it");
 }
 
@@ -575,18 +694,28 @@ static void checkDestroyDeliversNothing(const QString &project)
     int reached = 0;
     LoginWindowRequest r;
     r.project = project;
+    r.onHelp = [&]() {
+        reached++;
+    };
+    r.onClear = [&](const QList<QNetworkCookie> &) {
+        reached++;
+    };
     r.onFinished = [&](const LoginSessionEnd &) {
         reached++;
     };
     endSession(host->open(r).id, HTS_BL_RESULT_DONE_BUTTON);
-    host->open(r);
-    fake.losesCloses = 1;
+    const hts_browser_login_id id = host->open(r).id;
+    fake.atForgetStart = [id]() {
+        const FakeSession s = fake.open.value(id);
+        s.r.on_help(s.r.ctx, id);
+        s.r.on_clear(s.r.ctx, id, nullptr, 0);
+    };
     fake.forgetEndsWindows = true;
     fake.forgetPumpMs = 100;
     delete host;
     fake.forgetEndsWindows = false;
     fake.forgetPumpMs = 0;
-    expect(reached == 0, "a host being destroyed delivers no end, even while its destructor pumps");
+    expect(reached == 0, "a host being destroyed runs no owner callback, even while its destructor pumps");
 }
 
 /// Checks that the host survives a backend calling on_finished inside open(), which the spec forbids.
@@ -602,32 +731,22 @@ static void checkEndInOpen()
     fake.endInOpen = true;
     host.open(r);
     fake.endInOpen = false;
-    waitFor([]() {
-        return false;
-    }, 100);
     expect(!reached && host.finish(3000), "an end inside open() is dropped, and finish() does not wait for it");
 }
 
 /// finish() after quit() cannot run the event loop, so it must say so.
-static void checkFinishAfterQuit(QApplication &app, const QString &project)
+static void checkFinishAfterQuit(QApplication &app)
 {
-    static QStringList warnings;
     BrowserLoginHost host;
     host.pick(QString(), &fakeGet);
-    LoginWindowRequest r;
-    r.project = project;
-    host.open(r);
     bool early = true;
-    QtMessageHandler previous = qInstallMessageHandler([](QtMsgType, const QMessageLogContext &, const QString &m) {
-        warnings << m;
-    });
+    const Warnings warnings;
     QTimer::singleShot(0, [&]() {
         QCoreApplication::quit();
         early = host.finish(1000);
     });
     app.exec();
-    qInstallMessageHandler(previous);
-    expect(!early && warnings.size() == 1 && warnings.first().contains("quit()"),
+    expect(!early && warnings.seen.size() == 1 && warnings.seen.first().contains("quit()"),
            "finish() after quit() fails and says why");
     expect(host.finish(3000), "finish() after exec() returned works");
 }
@@ -690,15 +809,50 @@ static void checkLibrary(const QString &dir)
     expect(readLog(log) == "get\nopen " + profile + "\nclose\nforget " + profile + "\nunload\n",
            "a host destroyed without finish() forgets its profiles before it unloads the library");
 
-    // Last, because the library then stays loaded.
+    // A second handle keeps the library mapped, so a wrong unload shows in the log rather than as a crash.
+    QFile::remove(log);
+    qputenv("FAKE_BL_MODE", "pump");
+    {
+        QLibrary keep(FAKE_LOGIN_LIBRARY);
+        keep.load();
+        BrowserLoginHost *host = new BrowserLoginHost;
+        host->pick(FAKE_LOGIN_LIBRARY, nullptr);
+        QTimer::singleShot(50, [&]() {
+            delete host;
+        });
+        host->cookies(dir + "/p");
+        expect(readLog(log) == "get\ncookies " + profile + "\ncookies end\nforget " + profile + "\n",
+               "a library host deleted inside cookies() forgets the profile once the call returned");
+        keep.unload();
+    }
+    expect(readLog(log).endsWith("\nunload\n"), "that host then unloads the library");
+
+    // These cases run last, because they leave the library loaded.
     QFile::remove(log);
     qputenv("FAKE_BL_MODE", "busy");
     {
-        BrowserLoginHost host;
-        host.pick(FAKE_LOGIN_LIBRARY, nullptr);
-        LoginWindowRequest r;
-        r.project = dir + "/p";
-        host.open(r);
+        const Warnings warnings;
+        BrowserLoginHost *host = new BrowserLoginHost;
+        host->pick(FAKE_LOGIN_LIBRARY, nullptr);
+        QTimer::singleShot(50, [&]() {
+            delete host;
+        });
+        host->cookies(dir + "/p");
+        expect(readLog(log) == "get\ncookies " + profile + "\ncookies end\nbusy " + profile + "\n"
+               && warnings.seen.size() == 1, "a library host deleted inside cookies() stays loaded when forget() is BUSY");
+    }
+
+    QFile::remove(log);
+    {
+        const Warnings warnings;
+        {
+            BrowserLoginHost host;
+            host.pick(FAKE_LOGIN_LIBRARY, nullptr);
+            LoginWindowRequest r;
+            r.project = dir + "/p";
+            host.open(r);
+        }
+        expect(warnings.seen.size() == 1, "a library host destroyed with a window open warns");
     }
     waitFor([]() {
         return false;
@@ -720,11 +874,14 @@ int main(int argc, char **argv)
     checkPrivateProfile(dir.path());
     checkClearAndHelp(dir.path() + "/project");
     checkTeardown(dir.path() + "/project");
+    checkReopenDuringForget(dir.path() + "/project");
+    checkBusyThenDestroy(dir.path() + "/project");
     checkHostDeleted(&parent, dir.path() + "/project");
+    checkFinishDeletes(dir.path() + "/project");
     checkOrphan(dir.path() + "/project");
     checkDestroyDeliversNothing(dir.path() + "/project");
     checkEndInOpen();
-    checkFinishAfterQuit(app, dir.path() + "/project");
+    checkFinishAfterQuit(app);
     checkLibrary(dir.path());
 
     for (const QString &v : fake.violations) {

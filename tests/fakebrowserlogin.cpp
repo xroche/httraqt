@@ -1,10 +1,12 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Xavier Roche
 
-// A loadable login backend for loginbackend_test. FAKE_BL_MODE: "null" serves no table, "abi" a table of ABI 2,
-// "busy" a forget() that answers BUSY.
+// This is a loadable login backend for loginbackend_test. FAKE_BL_MODE "null" serves no table, "abi" a table
+// of ABI 2, "pump" a cookies() that runs the event loop, and "busy" that cookies() and a forget() that answers BUSY.
 // Each call it gets is appended to the file FAKE_BL_LOG, and so is its unload.
 #include <QByteArray>
+#include <QCoreApplication>
+#include <QElapsedTimer>
 #include <QFile>
 #include <QMap>
 #include <QTimer>
@@ -78,8 +80,21 @@ static void HTS_BL_CALL fakeClose(hts_browser_login_id id, int32_t mode)
     });
 }
 
-static int32_t HTS_BL_CALL fakeCookies(const char *, int32_t, hts_browser_login_cookie_fn, void *)
+static int32_t HTS_BL_CALL fakeCookies(const char *profile, int32_t, hts_browser_login_cookie_fn, void *)
 {
+    note(QByteArray("cookies ") + profile);
+
+    if (qgetenv("FAKE_BL_MODE") == "pump" || qgetenv("FAKE_BL_MODE") == "busy") {
+        QElapsedTimer clock;
+        clock.start();
+
+        while (clock.elapsed() < 200) {
+            QCoreApplication::processEvents(QEventLoop::AllEvents, 10);
+        }
+
+        note("cookies end");
+    }
+
     return HTS_BL_RESULT_OK;
 }
 

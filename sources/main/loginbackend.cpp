@@ -129,15 +129,25 @@ static QString profileName(const QString &projectDir)
 }
 
 struct BrowserLoginHost::Session {
-    BrowserLoginHost *host = nullptr;  ///< null once the host is gone, because the backend may still call this session
+    BrowserLoginHost *host = nullptr;  ///< Is null once the host is gone, because the backend may still call this session.
     hts_browser_login_id id = 0;
     QString profile;
-    bool ownProfile = false;  ///< a profile made for this window alone, dropped when it ends
+    bool ownProfile = false;  ///< Is the profile this window's alone, dropped when it ends?
     LoginWindowRequest request;
     LoginSessionEnd end;
 };
 
-BrowserLoginHost::BrowserLoginHost(QObject *parent) : QObject(parent), teardown(new QTimer(this))
+/// Holds the pumping depth, and what a host destroyed inside a pumping call leaves for that call to forget.
+struct BrowserLoginHost::Pump {
+    int depth = 0;
+    const hts_browser_login_api *api = nullptr;
+    QLibrary *library = nullptr;
+    QSet<QString> profiles;
+};
+
+static const char orphanWarning[] = "Browser login: the host is gone while a login window is open; call finish() first";
+
+BrowserLoginHost::BrowserLoginHost(QObject *parent) : QObject(parent), pump(new Pump), teardown(new QTimer(this))
 {
     teardown->setSingleShot(true);
     connect(teardown, &QTimer::timeout, this, &BrowserLoginHost::tick);
@@ -150,36 +160,86 @@ BrowserLoginHost::~BrowserLoginHost()
     QCoreApplication::removePostedEvents(this, QEvent::MetaCall);
     state = Teardown::Done;
 
-    // Inside a pumping call the backend answers BUSY, so the profiles stay.
-    if (api != nullptr && pumping == 0) {
+    if (api != nullptr) {
         for (const Session *s : sessions) {
             api->close(s->id, HTS_BL_CLOSE_DISCARD);
         }
+    }
 
-        pumping++;
+    // Inside a pumping call the backend answers BUSY, so the outermost call forgets once the backend returned.
+    if (api != nullptr && pump->depth > 0) {
+        pump->api = api;
+        pump->library = library;
+        pump->profiles = usedProfiles;
+        api = nullptr;
+        library = nullptr;
+    } else if (api != nullptr) {
+        const QSet<QString> take = usedProfiles;
+        pump->depth++;
 
-        for (const QString &p : usedProfiles) {
+        for (const QString &p : take) {
             api->forget(p.toUtf8().constData(), HTS_BL_PROFILE_MEMORY, 0);
         }
 
-        pumping--;
+        pump->depth--;
     }
 
     for (Session *s : sessions) {
         s->host = nullptr;
     }
 
-    // The library stays loaded while an orphaned window, or a pumping call below us, still runs its code.
-    if (sessions.isEmpty() && pumping == 0) {
+    // The library stays loaded while an orphaned window still runs its code.
+    if (sessions.isEmpty()) {
         unload();
-    } else {
+    } else if (pump->api == nullptr) {
+        qWarning("%s", orphanWarning);
         delete library;
     }
+}
+
+bool BrowserLoginHost::pumpReturned(const QPointer<BrowserLoginHost> &alive, Pump &pump)
+{
+    pump.depth--;
+
+    if (!alive.isNull()) {
+        return true;
+    }
+
+    if (pump.depth == 0 && pump.api != nullptr) {
+        const hts_browser_login_api *api = pump.api;
+        bool clean = true;
+        pump.api = nullptr;
+
+        for (const QString &p : pump.profiles) {
+            clean = api->forget(p.toUtf8().constData(), HTS_BL_PROFILE_MEMORY, 0) != HTS_BL_RESULT_BUSY && clean;
+        }
+
+        // forget() ends every window on its profile, and each window has a profile listed.
+        if (!clean) {
+            qWarning("%s", orphanWarning);
+        } else if (pump.library != nullptr) {
+            pump.library->unload();
+        }
+
+        delete pump.library;
+        pump.library = nullptr;
+    }
+
+    return false;
 }
 
 bool BrowserLoginHost::pick(const QString &path, hts_browser_login_get_fn inProcess, QString *why)
 {
     QString reason;
+
+    // A second backend would orphan the first one's windows and profiles.
+    if (api != nullptr) {
+        if (why != nullptr) {
+            *why = "a backend is already picked";
+        }
+
+        return false;
+    }
 
     if (!path.isEmpty()) {
         std::unique_ptr<QLibrary> lib(new QLibrary(path));
@@ -336,15 +396,17 @@ QList<QNetworkCookie> BrowserLoginHost::cookies(const QString &project)
 
     const QByteArray name = profile.toUtf8();
     const QPointer<BrowserLoginHost> alive(this);
-    pumping++;
+    const std::shared_ptr<Pump> p = pump;
+    // Reading a profile may create it in the backend.
+    usedProfiles.insert(profile);
+    p->depth++;
     const int32_t r = api->cookies(name.constData(), HTS_BL_PROFILE_MEMORY, &readCookie, &list);
 
     // The loop it pumped may have deleted the host.
-    if (alive.isNull()) {
+    if (!pumpReturned(alive, *p)) {
         return QList<QNetworkCookie>();
     }
 
-    pumping--;
     return r == HTS_BL_RESULT_OK ? list : QList<QNetworkCookie>();
 }
 
@@ -390,32 +452,32 @@ void BrowserLoginHost::tick()
     }
 
     // A tick may run inside a pumping call or a dialog's loop, and neither may see the backend move.
-    if (waiting || pumping > 0 || QApplication::activeModalWidget() != nullptr) {
+    if (waiting || pump->depth > 0 || QApplication::activeModalWidget() != nullptr) {
         teardown->start(teardownTickMs);
         return;
     }
 
     const QSet<QString> take = pendingForget;
     const QPointer<BrowserLoginHost> alive(this);
+    const std::shared_ptr<Pump> pumpNow = pump;
     pendingForget.clear();
-    pumping++;
 
     for (const QString &p : take) {
+        // A window opened during forget() uses the profile again, so it must stay listed.
+        usedProfiles.remove(p);
+        pumpNow->depth++;
         const int32_t r = api->forget(p.toUtf8().constData(), HTS_BL_PROFILE_MEMORY, 0);
 
         // The loop forget() pumped may have deleted the host.
-        if (alive.isNull()) {
+        if (!pumpReturned(alive, *pumpNow)) {
             return;
         }
 
         if (r == HTS_BL_RESULT_BUSY) {
             pendingForget.insert(p);
-        } else {
-            usedProfiles.remove(p);
+            usedProfiles.insert(p);
         }
     }
-
-    pumping--;
 
     if (!pendingForget.isEmpty()) {
         teardown->start(teardownTickMs);
@@ -445,15 +507,21 @@ bool BrowserLoginHost::finish(int maxMs)
     QEventLoop loop;
     QTimer poll;
     bool pumped = false;
+    const QPointer<BrowserLoginHost> alive(this);
     connect(&poll, &QTimer::timeout, &loop, [&]() {
         pumped = true;
 
-        if (state == Teardown::Done || clock.elapsed() >= maxMs) {
+        if (alive.isNull() || state == Teardown::Done || clock.elapsed() >= maxMs) {
             loop.quit();
         }
     });
     poll.start(10);
     loop.exec();
+
+    // A delivery, or a deleteLater() queued before, may have deleted the host.
+    if (alive.isNull()) {
+        return false;
+    }
 
     // After quit(), until exec() returns, every new event loop returns at once.
     if (!pumped) {
@@ -477,6 +545,11 @@ void BrowserLoginHost::unload()
 
 void BrowserLoginHost::post(Session *s, std::function<void()> f)
 {
+    // Owner code must not run inside the destructor's forget() pump.
+    if (state == Teardown::Done) {
+        return;
+    }
+
     const QPointer<QWidget> parent = s->request.parent;
     const QPointer<BrowserLoginHost> self(this);
     QTimer::singleShot(0, this, [self, parent, f]() {
