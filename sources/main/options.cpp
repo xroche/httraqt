@@ -582,6 +582,24 @@ LiveReport cOptions::applyLiveOptions(httrackp *g_opt)
 }
 
 
+// Does @p args hold an option the engine refuses --clean-urls with?
+static bool cleanUrlsRefused(const QStringList &args)
+{
+    static const QRegularExpression structure("^-N([0-9]+)$"); // a structure that drops the URL path
+
+    for (const QString &w : args) {
+        const QRegularExpressionMatch m = structure.match(w);
+
+        if ((m.hasMatch() && m.captured(1).toInt() % 100 != 0) || w == "-L0" || w == "-L2" || w == "--single-file"
+                || w == "--mime-html" || w == "-%N0") {
+            return true;
+        }
+    }
+
+    return false;
+}
+
+
 QStringList cOptions::engineArguments(int num)
 {
     static const char actions[] = "wWgY!/i";
@@ -651,6 +669,10 @@ QStringList cOptions::engineArguments(int num)
     }
 
     hts_winprofile_argv_free(argv);
+
+    if (cleanUrlsRefused(args)) { // the engine would refuse the whole mirror
+        args.removeAll("--clean-urls");
+    }
 
     if (!cookiesJar.isEmpty()) {
         args << "--cookies-file" << cookiesJar;
@@ -736,6 +758,8 @@ void cOptions::initOptions()
     prOptions[ "NoPwdInPages" ] = 0;
     prOptions[ "NoQueryStrings" ] = 0;
     prOptions[ "NoPurgeOldFiles" ] = 0;
+    prOptions[ "CleanUrls" ] = 0;
+    prOptions[ "KeepExtension" ] = 0;
     prOptions[ "Build" ] = 0;
     prOptions[ "WildCardFilters" ] = "+*.png +*.gif +*.jpg +*.jpeg +*.webp +*.avif +*.svg +*.css +*.js"
                                      " +*.woff2 +*.woff +*.ttf +*.otf +*.mp4 +*.webm"

@@ -384,6 +384,7 @@ HTTRAQT_ADD_TEST(tooltip APP HOME tooltip ENV QT_QPA_PLATFORM=offscreen ${TEST_C
 FOREACH(t
     actionpage
     addurllogin
+    buildoptions
     closewindow
     dialogfree
     endoptions

@@ -162,6 +162,10 @@ OptionsDialog::OptionsDialog(QWidget* parent, Qt::WindowFlags fl)
     pushDefault->setText(translate(_SAVEDEF));
     setWindowTitle(translate(_PROJECT_OPTIONS));
     connect(buttonHelp, SIGNAL(clicked()), this, SLOT(onHelp()));
+    QAction *help = new QAction(this);
+    help->setShortcut(QKeySequence(Qt::Key_F1));
+    connect(help, &QAction::triggered, this, &OptionsDialog::onHelp);
+    addAction(help);
 
     pages = {pProxy, pRulez, pLimits, pFlow, pLinks, pBuild, pSpider, pMime, pBrowser, pLog, pExperts};
 
@@ -173,6 +177,7 @@ OptionsDialog::OptionsDialog(QWidget* parent, Qt::WindowFlags fl)
 
     update();
 
+    pBuild->watchCleanUrlsConflicts();
     setToGUI();
     rulesAtOpen = savedText(pRulez->findChild<QTextEdit *>("scanList"));
 
@@ -396,6 +401,8 @@ void OptionsDialog::getFromGUI()
 
 void OptionsDialog::setToGUI()
 {
+    pBuild->holdCleanUrls(true);
+
     for (trWidgets &info : _tabTextInfos) {
         QMetaType::Type optTypeLo = (QMetaType::Type)info.value.typeId();// & 0x0f;
 
@@ -557,13 +564,15 @@ void OptionsDialog::setToGUI()
     pBrowser->loadAccept();
     pProxy->loadProxy();
     pBuild->loadBuildString();
+    pBuild->holdCleanUrls(false);
 }
 
 
 void OptionsDialog::onHelp()
 {
     const int n = qBound(0, tabBar->currentIndex(), OPTION_SITES - 1);
-    parent->openHelp(guideUrl(parent->helpDirs, optionsHelpTopic(n)));
+    const QString option = focusWidget() != nullptr ? focusWidget()->property("helpTopic").toString() : QString();
+    parent->openHelp(guideUrl(parent->helpDirs, option.isEmpty() ? optionsHelpTopic(n) : option));
 }
 
 
