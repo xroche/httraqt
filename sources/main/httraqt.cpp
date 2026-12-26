@@ -99,30 +99,23 @@ static const QSettings::Format WIniFormat = QSettings:: registerFormat ("ini", r
 using namespace std;
 
 
-int MessageBox::exec(void* p, const QString &title, const QString &text, int ticon)
+int MessageBox::exec(QWidget *parent, const QString &title, const QString &text, QMessageBox::Icon icon)
 {
-    int ret;
-    QMessageBox* msgBox = NULL;
+    QMessageBox msgBox(parent);
+    msgBox.setIcon(icon);
+    msgBox.setWindowTitle(title);
+    msgBox.setText(text);
 
-    msgBox = new QMessageBox((QWidget*)p);
-    msgBox->setIcon((QMessageBox::Icon)ticon);
-    msgBox->setWindowTitle(title);
-    msgBox->setText(text);
-
-    if (ticon == QMessageBox::Question) {
-        msgBox->setStandardButtons(QMessageBox::Yes | QMessageBox::No);
-        msgBox->button(QMessageBox::Yes)->setText(translate(_YES));
-        msgBox->button(QMessageBox::No)->setText(translate(_NO));
+    if (icon == QMessageBox::Question) {
+        msgBox.setStandardButtons(QMessageBox::Yes | QMessageBox::No);
+        msgBox.button(QMessageBox::Yes)->setText(translate(_YES));
+        msgBox.button(QMessageBox::No)->setText(translate(_NO));
     } else {
-        msgBox->setStandardButtons(QMessageBox::Yes);
-        msgBox->button(QMessageBox::Yes)->setText(translate(_OK));
+        msgBox.setStandardButtons(QMessageBox::Yes);
+        msgBox.button(QMessageBox::Yes)->setText(translate(_OK));
     }
 
-    ret = msgBox->exec();
-
-    delete msgBox;
-
-    return ret;
+    return msgBox.exec();
 }
 
 
@@ -667,7 +660,6 @@ HTTraQt::HTTraQt(QWidget* parent, Qt::WindowFlags flags)
 
     currentLang = "English";
 
-    _singular = new QSharedMemory("HTTraQt", this);
 
     mth = NULL;
 
@@ -735,8 +727,6 @@ HTTraQt::HTTraQt(QWidget* parent, Qt::WindowFlags flags)
     // flag de termination
 
     termine = 0;
-    process = NULL;
-    shell_terminated = 0;
     soft_term_requested = 0;
 
     dModel.setReadOnly(true);
@@ -785,17 +775,6 @@ HTTraQt::HTTraQt(QWidget* parent, Qt::WindowFlags flags)
         }
     }
 
-#if 0
-
-    if(checkInstanceRuns() == true) {
-        int res = QMessageBox::question(0, "Warning", "Application already running\nDo you want to continue?", QMessageBox::Yes | QMessageBox::No);
-
-        if (res == QMessageBox::No) {
-            exit(-1);
-        }
-    }
-
-#endif
     setLangGUI();
 
     activatePage(0);
@@ -954,9 +933,6 @@ void HTTraQt::initSInfo()
     SInfo.stat_written = 0;
     SInfo.stat_updated = 0;
     SInfo.stat_errors = 0;
-    SInfo.stat_warnings = 0;
-    SInfo.stat_infos = 0;
-    SInfo.stat_timestart = mtime_local();
     SInfo.stat_back = 0;
 }
 
@@ -1023,68 +999,6 @@ void HTTraQt::onEndMirror()
         return; // nothing was found
     }
 }
-
-void HTTraQt::contextMenuEvent(QContextMenuEvent *)
-{
-#if 0
-    QMenu* contextMenu = new QMenu("boo", this);
-    Q_CHECK_PTR(contextMenu);
-    QString caption = QString("<font color=darkblue><u><b>"
-                              "Context Menu</b></u></font>");
-    //caption->setAlignment( Qt::AlignCenter );
-    // contextMenu->setTitle( "boo" );
-    contextMenu->addMenu(QString("&New"));            //,  SLOT(news()), QKeySequence(Qt::CTRL+Qt::Key_N) );
-    contextMenu->addMenu(QString("&Open..."));            //, this, SLOT(open()), CTRL+Key_O );
-    contextMenu->addMenu(QString("&Save"));            //, this, SLOT(save()), CTRL+Key_S );
-
-    QMenu *submenu = new QMenu(this);
-    Q_CHECK_PTR(submenu);
-    submenu->addMenu(QString("&Print to printer"));            //, this, SLOT(printer()) );
-    submenu->addMenu(QString("Print to &file"));            //, this, SLOT(file()) );
-    submenu->addMenu(QString("Print to fa&x"));            //, this, SLOT(fax()) );
-    contextMenu->addMenu(QString("&Print"));            //, submenu );
-    contextMenu->exec(QCursor::pos());
-    delete contextMenu;
-#endif
-}
-
-
-void HTTraQt::displayProgressMsg()
-{
-    QByteArray msg;
-    QString result;
-    //   QProcess* actualP = NULL;
-
-    process->setReadChannel(QProcess::StandardError);
-    msg = process->readAllStandardError();
-    //     if ( msg.length() > 1 ) {
-    result = msg.data();
-    //       actualP = process;
-    //     qDebug() << "displayProgressMsg:" << result ;
-    //     }
-
-    //   if ( result.length() < 1 )
-    //     return;
-}
-
-void HTTraQt::displayOutputMsg()
-{
-    QString line;
-
-    process->setReadChannel(QProcess::StandardOutput);
-
-    while (process->canReadLine()) {
-        line = process->readLine().trimmed();
-    }
-
-    //     qDebug() << "displayOutputMsg:" << line ;
-}
-
-
-void HTTraQt::processFinished(int exitCode, QProcess::ExitStatus exitStatus)
-{
-}
-
 
 void HTTraQt::createActions()
 {
@@ -1405,13 +1319,20 @@ QString HTTraQt::endLine(int textId)
 
 void HTTraQt::showEndTitle(MirrorEnd end)
 {
-    setWindowTitle(endLine(mirrorEndTitleId(end)));
+    showTitle(endLine(mirrorEndTitleId(end)));
+}
+
+
+void HTTraQt::showTitle(const QString &text)
+{
+    const QString project = projectChosen ? currentProject + ".whtt" : translate(_NEWPROJECT);
+    setWindowTitle(text + " - [" + project + "]");
 }
 
 
 void HTTraQt::showProjectTitle()
 {
-    setWindowTitle(QString(PROGRAM_NAME) + " v." + HTTQTVERSION + " , " + translate(_PROJ) + ": " + currentProject);
+    showTitle(PROGRAM_TITLE);
 }
 
 
@@ -1430,6 +1351,7 @@ void HTTraQt::restartWizard()
     readSettings(true);
 
     activatePage(0);
+    showProjectTitle();
 }
 
 
@@ -1570,22 +1492,6 @@ void HTTraQt::loadOptionsFromFile()
     loadOptions(&s);
     optionsLoaded = true;
 }
-
-
-bool HTTraQt::checkInstanceRuns()
-{
-    if(_singular->attach(QSharedMemory::ReadOnly)) {
-        //         _singular->detach();
-        return false;
-    }
-
-    if(_singular->create(1)) {
-        return true;
-    }
-
-    return false;
-}
-
 
 
 void HTTraQt::saveOptionsAs()
@@ -1862,11 +1768,6 @@ void HTTraQt::readSettings(bool global)
 }
 
 
-void HTTraQt::onCancelAll()
-{
-}
-
-
 void HTTraQt::onQuit()
 {
     quit();
@@ -1966,6 +1867,7 @@ void HTTraQt::activatePage(int pageNum)
 
             currentTab = 2;
             projectChosen = true;
+            showProjectTitle();
 
             //actions
             browseAct->setEnabled(false);
@@ -2145,14 +2047,6 @@ void HTTraQt::activatePage(int pageNum)
 }
 
 
-HTTraQt::~HTTraQt()
-{
-    if(_singular->isAttached()) {
-        _singular->detach();
-    }
-}
-
-
 void HTTraQt::viewLog()
 {
     showLogWindow(false);
@@ -2282,6 +2176,8 @@ void HTTraQt::setLangGUI()
 
     if (currentTab == 5 && end) {
         showEndTitle(*end);
+    } else if (currentTab < 4) {
+        showProjectTitle(); // the progress page titles itself on its next refresh
     }
 
     // actions translate
@@ -2465,52 +2361,8 @@ bool HTTraQt::eventFilter(QObject *watched, QEvent *event)
 
 void HTTraQt::about()
 {
-    AboutDialog *ad;
-    ad = new AboutDialog(this);
-
-    ad->exec();
-    delete ad;
-}
-
-
-// modifs RX 10/10/98: gestion des ,
-QString HTTraQt::change(char* chaine, char c)
-{
-    int comma = 1;
-    int first = 1;
-    QString chaine1;
-
-    for (int i = 0; i < (int) strlen(chaine); i++) {
-        switch (chaine[i]) {
-            case 10:
-            case 13:
-            case 9:
-            case ' ':
-            case ',':
-                comma = 1;
-                break;
-
-            default:
-
-                if (comma) {
-                    if (!first) {
-                        chaine1 += ' ';
-                    } else {
-                        first = 0;
-                    }
-
-                    chaine1  += c;
-
-                    comma = 0;
-                }
-
-                chaine1 += chaine[i];
-
-                break;
-        }
-    }
-
-    return chaine1;
+    AboutDialog ad(this);
+    ad.exec();
 }
 
 
@@ -2624,65 +2476,5 @@ void HTTraQt::setMainOptionsToGUI()
 
     GetProfile("CurrentURLList", str);
     (static_cast<OptionsTab*>(widgets[2]))->label1286->setText(str);
-}
-
-
-bool HTTraQt::RemoveEmptyDir(QString path)
-{
-    int ans = MessageBox::exec(this, translate(_REMOVE), translate(_SURE), QMessageBox::Question);
-
-    if (ans == QMessageBox::No) {
-        return false;
-    }
-
-    QDirIterator it(path, QDirIterator::Subdirectories);
-
-    while (it.hasNext()) {
-        QString n = it.next();
-
-        if (n == "." || n == "..") {
-            continue;
-        }
-
-        QString fullPath = path + "/" + n;
-
-        QDir subd(fullPath);
-
-        if (subd.rmdir(fullPath) == false) {
-            MessageBox::exec(this, translate(_ERR), translate(_ANYDIRNOTEMPTY), QMessageBox::Warning);
-
-            return false;
-        }
-    }
-
-    QStringList names;
-
-    QString maske = path + "/*.*";
-    QDir d(path);
-    names = d.entryList(QStringList("*.*"));
-
-    for (QStringList::Iterator ist = names.begin(); ist != names.end(); ++ist) {
-        if (*ist == "." || *ist == "..") {   // is dir
-            continue;
-        } else {
-            d.remove(path + "/" + (*ist));
-        }
-    }
-
-    if (d.remove(maske) == true) {
-        d.rmdir(path);
-    }
-
-#ifdef WIN32
-    QDir::setCurrent("C:\\");
-
-#else
-    QString home = QDir::homePath();
-
-    QDir::setCurrent(home);
-
-#endif
-
-    return true;
 }
 

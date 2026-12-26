@@ -129,17 +129,9 @@ void __cdecl wrapper_pause(t_hts_callbackarg* carg, httrackp *opt, const char* l
 
 int  __cdecl wrapper_end(t_hts_callbackarg* carg, httrackp *opt)
 {
-    htinfo_mirror_info((char*)cTranslator::translate(_ENDMIRROR).data());
-    // qDebug() << "termine after htinfo_mirror_info";
     mainWidget->termine = 1;
 
     return 1;
-}
-
-
-void __cdecl htinfo_mirror_info(char *c)
-{
-    // status
 }
 
 
@@ -180,8 +172,6 @@ void pollEngine()
     info.stat_written = st.stat_files;
     info.stat_updated = st.stat_updated_files;
     info.stat_errors = st.stat_errors;
-    info.stat_warnings = st.stat_warnings;
-    info.stat_infos = st.stat_infos;
     info.stat_back = st.nbk;
     info.stat_nsocket = st.stat_nsocket;
     info.stat_bytes = st.nb;
@@ -259,7 +249,6 @@ static hts_challenge_action __cdecl wrapper_challenge(t_hts_callbackarg *carg, h
 void httraq_main()
 {
     mainWidget->termine = 0;
-    mainWidget->shell_terminated = 0;
 
     {
         CHAIN_FUNCTION(mainWidget->global_opt, init, wrapper_init, NULL);

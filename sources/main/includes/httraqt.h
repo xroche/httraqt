@@ -41,7 +41,6 @@
 #include <QGroupBox>
 #include <QLabel>
 #include <QDesktopServices>
-#include <QtCore/QSharedMemory>
 
 using namespace std;
 
@@ -66,6 +65,7 @@ class QScrollArea;
 
 #define PROGRAM_NAME        "HTTraQt"
 #define PROGRAM_FULL_NAME   "HTTraQt Website Copier v.%s"
+#define PROGRAM_TITLE       "HTTraQt Website Copier"
 
 #define LAST_ACTION         6
 
@@ -75,8 +75,6 @@ inline bool isContinueAction(int a)
     return a == LAST_ACTION || a == LAST_ACTION - 1;
 }
 
-/* Location */
-#define WHTT_LOCATION(a) WhttLocation=(a)
 
 #ifndef HTS_DEF_FWSTRUCT_lien_back
 #define HTS_DEF_FWSTRUCT_lien_back
@@ -115,14 +113,6 @@ class QMenu;
 class QTextEdit;
 
 
-struct hInfo {
-    QString name;
-    QString tInfo;
-    int num;
-};
-
-
-
 typedef struct {
     QString name;
     QString file;
@@ -142,7 +132,8 @@ typedef struct {
 class MessageBox: public cTranslator
 {
     public:
-        static int exec(void* p, const QString &title, const QString &text, int ticon);
+        /// Shows a modal box with Yes and No for a Question, or OK otherwise, and returns the button clicked.
+        static int exec(QWidget *parent, const QString &title, const QString &text, QMessageBox::Icon icon);
         /// Shows the error @p text with @p words in place of its %1, in a plain-text box that scrolls, and waits for OK.
         static void execWords(QWidget *parent, const QString &title, const QString &text, const QString &words);
 };
@@ -169,10 +160,8 @@ class HTTraQt: public QMainWindow, public Ui::MainWindow, public cTranslator, pu
 
     public:
         HTTraQt(QWidget* parent = 0, Qt::WindowFlags flags = Qt::WindowType::Widget);
-        ~HTTraQt();
         bool rebuildWorkDirView();
         void activatePage(int pagenum);
-        void onCancelAll();
         void onQuit();
         bool getLangTable();
         void setLangGUI();
@@ -196,7 +185,6 @@ class HTTraQt: public QMainWindow, public Ui::MainWindow, public cTranslator, pu
         void onEndMirror();
         bool checkContinue(bool msg);
         //         void resetDefaultOptions();
-        bool RemoveEmptyDir(QString path);
         /// Asks the user, then adds URLS to the running mirror.
         void addDroppedUrls(const QStringList &urls);
         /// Opens the project @p path names (see projectFromPath()) at its options page, or in a new HTTraQt
@@ -206,7 +194,9 @@ class HTTraQt: public QMainWindow, public Ui::MainWindow, public cTranslator, pu
         void deleteProjectPath(const QString &path);
         /// Writes the open project's .whtt file and puts it first in the recent projects.
         void rememberProject();
-        /// Puts the program, its version and the current project in the window title.
+        /// Sets the window title to "@p text - [project.whtt]", or "[New project]" before a project is chosen, as WinHTTrack does.
+        void showTitle(const QString &text);
+        /// Puts the program name and the current project in the window title.
         void showProjectTitle();
         /// Puts the first line of the end text for @p end in the window title.
         void showEndTitle(MirrorEnd end);
@@ -229,9 +219,6 @@ class HTTraQt: public QMainWindow, public Ui::MainWindow, public cTranslator, pu
     public slots:
         void pauseTransfer();
         void onStopAll();
-        void displayOutputMsg();
-        void displayProgressMsg();
-        void processFinished(int exitCode, QProcess::ExitStatus exitStatus);
         //         void resizeTabs(QResizeEvent* re);
         void refreshDirModel();
         void viewLog();
@@ -334,17 +321,12 @@ class HTTraQt: public QMainWindow, public Ui::MainWindow, public cTranslator, pu
         void gOptions(bool d);
         /// Fills the recent projects menu from the settings, leaving out projects that are gone.
         void rebuildRecentMenu();
-        bool getStrOption(const QString optName, QString &ret);
-        bool getIntOption(const QString optName, int &ret);
         void createActions();
         void createStatusBar();
 
         //         void cmdArgumentsOptions();
 
-        QString change(char* chaine, char c);
-        bool checkInstanceRuns();
 
-        void contextMenuEvent(QContextMenuEvent *) override;
 
     public:
         QPixmap mainpix;
@@ -358,10 +340,6 @@ class HTTraQt: public QMainWindow, public Ui::MainWindow, public cTranslator, pu
         int  m_todo;
 
     private:
-        QSharedMemory *_singular;
-        QString filename;
-
-        QString agumentsLine;
         QStringList lastDirs;
         QVector<QAction*> actLangSelect;
         QMenu *langMenu;
@@ -376,16 +354,9 @@ class HTTraQt: public QMainWindow, public Ui::MainWindow, public cTranslator, pu
 
     public:
         MyThread* mth;
-        QStringList lst;
-        char* argv[256];
-        short argc;
-        QProcess* process;
         QString cmdOpt;
         // flag de termination
         int termine;
-        static int arretbrutal;
-        int shell_terminated;
-        bool use_show;
         int soft_term_requested;
         /// Is File > Pause transfer ticked? The crawl thread reads it while the engine is paused.
         std::atomic<bool> pauseHeld{false};
@@ -401,7 +372,6 @@ class HTTraQt: public QMainWindow, public Ui::MainWindow, public cTranslator, pu
         /// The project folder whose saved action the URL page last showed.
         QString actionProject;
         httrackp *global_opt;
-        bool inprogress;
         int currentTab;
         QSystemTrayIcon* trayIcon = nullptr;
         /// Scrolls the wizard page when the screen is too small for it.
@@ -418,7 +388,6 @@ class HTTraQt: public QMainWindow, public Ui::MainWindow, public cTranslator, pu
         QMutex mutex;
         EngineLog engineLog;
         QString currentOptionsFile;
-        QString defaultOptionsFile;
         QStringList helpDirs;
         QString currentLang;
 };

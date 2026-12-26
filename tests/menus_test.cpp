@@ -5,6 +5,7 @@
 
 #include <cstdio>
 #include <QApplication>
+#include <QContextMenuEvent>
 #include <QDir>
 #include <QFile>
 #include <QMessageBox>
@@ -161,6 +162,19 @@ int main(int argc, char **argv)
     expect(boxes.size() == 1 && opened.size() == 1 && boxes[0] == "Cannot open a web browser for " + opened[0].toDisplayString(),
            "Browse sites says that no browser opened");
     browserWorks = true;
+
+    // A right-click on the window opens no menu, because it has no toolbar or dock.
+    bool popup = false;
+    QTimer::singleShot(0, [&popup] {
+        if (QWidget *p = QApplication::activePopupWidget()) {
+            popup = true;
+            p->close();
+        }
+    });
+    QContextMenuEvent right(QContextMenuEvent::Mouse, QPoint(5, 5), app->mapToGlobal(QPoint(5, 5)));
+    QApplication::sendEvent(app, &right);
+    QCoreApplication::processEvents();
+    expect(!popup, "a right-click on the window opens no menu");
 
     delete app;
 

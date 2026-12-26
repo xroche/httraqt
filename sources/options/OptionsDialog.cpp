@@ -22,6 +22,9 @@
 #include <QtGui>
 #include <QApplication>
 #include <QSettings>
+#include <QScreen>
+#include <QSignalBlocker>
+#include <QTabBar>
 #include <QRadioButton>
 #include "includes/textlines.h"
 
@@ -42,6 +45,9 @@ static QString savedText(const QTextEdit *box)
 }
 
 
+// The first row holds the first six tabs and the second row the other five.
+static const int firstRowTabs = 6;
+
 int OptionsDialog::headers[OPTION_SITES] = {_LINKS, _BUILD, _SCANRULEZ, _LIMITS, _PROXY, _EXPERTS, _MIMETYPES, _FLOWCONTROL,
                                             _SPIDER, _BROWSERID, _LOGINDEX
                                            };
@@ -61,6 +67,33 @@ OptionsDialog::OptionsDialog(QWidget* parent, Qt::WindowFlags fl)
     }
 
     connect(tabBar, SIGNAL(currentChanged(int)), this, SLOT(switchPages(int)));
+
+    tabBar->hide();
+    verticalLayout->setSpacing(0); // the two rows touch, as in WinHTTrack
+
+    for (int r = 0; r < 2; r++) {
+        QTabBar *row = new QTabBar(this);
+        row->setObjectName(r == 0 ? "tabRowFirst" : "tabRowSecond");
+        row->setExpanding(true);
+        row->setElideMode(Qt::ElideRight); // past the screen width, tabs shorten their text rather than scroll
+
+        for (int i = r * firstRowTabs; i < (r == 0 ? firstRowTabs : OPTION_SITES); i++) {
+            row->addTab(tabBar->tabText(i));
+        }
+
+        // The row that does not hold the selected tab sits on this hidden tab, so it shows none selected.
+        row->setTabVisible(row->addTab(QString()), false);
+        connect(row, &QTabBar::currentChanged, this, [this, r, row](int i) {
+            if (i < row->count() - 1) {
+                tabBar->setCurrentIndex(r * firstRowTabs + i);
+            }
+        });
+        tabRows[r] = row;
+        verticalLayout->addWidget(row);
+    }
+
+    connect(tabBar, &QTabBar::currentChanged, this, &OptionsDialog::syncTabRows);
+    syncTabRows(tabBar->currentIndex());
 
     pBuild = new optionsBuild(this);
     gridWidget->addWidget((QWidget*)pBuild);
@@ -100,6 +133,12 @@ OptionsDialog::OptionsDialog(QWidget* parent, Qt::WindowFlags fl)
     QSettings s = userSettings();
     QPoint pos = s.value("posSettings", QPoint(200, 200)).toPoint();
     QSize size = s.value("sizeSettings", QSize(700, 550)).toSize();
+    // Open wide enough for the widest tab row, as far as the screen allows. The style sets the tab font on polish.
+    ensurePolished();
+    const QMargins m = gridLayout->contentsMargins();
+    const int rows = qMax(tabRows[0]->sizeHint().width(), tabRows[1]->sizeHint().width()) + m.left() + m.right();
+    const QScreen *where = QGuiApplication::screenAt(pos) != nullptr ? QGuiApplication::screenAt(pos) : screen();
+    size.setWidth(qMax(size.width(), qMin(rows, where->availableGeometry().width())));
     resize(size);
     move(pos);
 
@@ -232,14 +271,7 @@ void OptionsDialog::initOptionsDialog()
     QVector<trWidgets>::iterator ivec;
 
     for (ivec = _tabTextInfos.begin(); ivec != _tabTextInfos.end(); ++ivec) {
-        (*ivec).value = prOptions[ (*ivec).idString ];
-#ifdef MY_DEBUG
-
-        if ((*ivec).opttype != prOptions[ (*ivec).idString ].type) {
-            qDebug() << "set to gui" << iopt.key() << "not found in gui!";
-        }
-
-#endif
+        (*ivec).value = prOptions.value((*ivec).idString);
     }
 }
 
@@ -340,7 +372,9 @@ void OptionsDialog::getFromGUI()
             }
         }
 
-        prOptions[ (*ivec).idString ] = (*ivec).value;
+        if (!(*ivec).idString.isEmpty()) { // rows with no option key
+            prOptions[ (*ivec).idString ] = (*ivec).value;
+        }
     }
 
     pBrowser->saveAccept();
@@ -517,6 +551,25 @@ void OptionsDialog::onHelp()
 }
 
 
+void OptionsDialog::syncTabRows(int n)
+{
+    if (n == -1) {
+        return;
+    }
+
+    const int active = n < firstRowTabs ? 0 : 1;
+
+    for (int r = 0; r < 2; r++) {
+        const QSignalBlocker block(tabRows[r]);
+        tabRows[r]->setCurrentIndex(r == active ? n - r * firstRowTabs : tabRows[r]->count() - 1);
+    }
+
+    // As in a Windows tab control, the row of the selected tab sits next to the page.
+    verticalLayout->removeWidget(tabRows[active]);
+    verticalLayout->addWidget(tabRows[active]);
+}
+
+
 void OptionsDialog::switchPages(int n)
 {
     if (n == -1) {
@@ -534,13 +587,6 @@ void OptionsDialog::switchPages(int n)
 
     // A page can need more room once shown, for example with a CJK font.
     fitPages();
-}
-
-
-void OptionsDialog::onResetDefOptions()
-{
-    parent->initOptions();
-    parent->writeSettings(true);
 }
 
 

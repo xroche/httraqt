@@ -25,6 +25,7 @@
 #include <QTemporaryDir>
 #include <QPushButton>
 #include <QTextBrowser>
+#include <QScreen>
 #include <QTabBar>
 #include <QTest>
 #include <QTextEdit>
@@ -1156,6 +1157,67 @@ static void helpTopicPerTab()
     expect(optionsHelpTopic(OPTION_SITES).isEmpty(), "no guide section past the last tab");
 }
 
+// Do the two tab rows follow the selected page, with one tab shown as selected?
+static void tabRows(HTTraQt *app)
+{
+    OptionsDialog d(app);
+    d.show();
+    QCoreApplication::processEvents();
+    QTabBar *pages = d.findChild<QTabBar *>("tabBar");
+    QTabBar *first = d.findChild<QTabBar *>("tabRowFirst");
+    QTabBar *second = d.findChild<QTabBar *>("tabRowSecond");
+    expect(first != nullptr && second != nullptr && !pages->isVisible(), "two tab rows replace the single tab bar");
+    expect(first->tabText(0) == pages->tabText(0) && second->tabText(0) == pages->tabText(6)
+           && second->tabText(4) == pages->tabText(OPTION_SITES - 1), "the rows hold the tabs in order");
+    expect(first->count() == 7 && second->count() == 6, "each row holds its tabs and one hidden tab");
+
+    second->setCurrentIndex(3);
+    QCoreApplication::processEvents();
+    expect(pages->currentIndex() == 9, "a click in the second row opens its page");
+    expect(!first->isTabVisible(first->currentIndex()), "the first row then shows no tab selected");
+    expect(second->y() > first->y(), "the second row moves next to the page");
+
+    first->setCurrentIndex(3);
+    QCoreApplication::processEvents();
+    expect(pages->currentIndex() == 3, "a click in the first row opens its page");
+    expect(first->y() > second->y(), "the first row moves back next to the page");
+    d.close();
+
+    // Tabs wider than the page, as in the macOS style, widen a dialog saved too narrow.
+    QFont tabFont = QApplication::font();
+    tabFont.setPointSize(14);
+    QApplication::setFont(tabFont, "QTabBar");
+    userSettings().setValue("sizeSettings", QSize(300, 300));
+    {
+        OptionsDialog narrow(app);
+        narrow.show();
+        QCoreApplication::processEvents();
+
+        for (const char *name : {"tabRowFirst", "tabRowSecond"}) {
+            const QTabBar *row = narrow.findChild<QTabBar *>(name);
+            const bool fits = row->sizeHint().width() <= row->width();
+            expect(fits || narrow.width() >= narrow.screen()->availableGeometry().width(),
+                   QString("the dialog opens wide enough for %1, or as wide as the screen").arg(name),
+                   QString("%1 > %2").arg(row->sizeHint().width()).arg(row->width()));
+        }
+    }
+
+    // Tabs wider than the screen still leave the dialog on it.
+    tabFont.setPointSize(24);
+    QApplication::setFont(tabFont, "QTabBar");
+    {
+        OptionsDialog wide(app);
+        expect(wide.width() <= wide.screen()->availableGeometry().width(), "the tab rows never widen the dialog past the screen",
+               QString::number(wide.width()));
+    }
+    QApplication::setFont(QApplication::font());
+    userSettings().remove("sizeSettings");
+
+    pages->setCurrentIndex(8);
+    QCoreApplication::processEvents();
+    expect(second->currentIndex() == 2 && !first->isTabVisible(first->currentIndex()), "the rows follow a page chosen by code");
+}
+
 // Does every list combo show and save the key's default when the saved row does not exist, as WinHTTrack does?
 static void listOutOfRange(HTTraQt *app)
 {
@@ -1268,6 +1330,39 @@ static void labelKeys(HTTraQt *app)
     tr.loadTranslation(QString()); // back to English
 }
 
+// Do reads of an unknown key, and opening the dialog, leave the options map as it was?
+static void unknownKeysNotAdded(HTTraQt *app)
+{
+    cOptions::prOptions.clear(); // earlier dialogs may have added the key ""
+    app->initOptions();
+    const int before = cOptions::prOptions.size();
+    double d = 0;
+    QString s;
+    app->SetProfile("NoSuchKey1", 1.5);
+    app->SetProfile("NoSuchKey2", 1);
+    app->SetProfile("NoSuchKey3", QString("x"));
+    app->GetProfile("NoSuchKey4", s);
+    expect(!app->GetProfile("NoSuchKey5").isValid(), "an unknown key reads as invalid");
+    app->GetProfile("NoSuchKey6", d);
+    expect(d == -1.0, "an unknown double key reads as -1", QString::number(d));
+    expect(cOptions::prOptions.size() == before, "unknown keys are not added", QStringList(cOptions::prOptions.keys()).join(' '));
+    {
+        OptionsDialog dialog(app);
+        dialog.getFromGUI();
+    }
+    expect(cOptions::prOptions.size() == before, "the dialog adds no key", QString::number(cOptions::prOptions.size() - before));
+}
+
+// Does every dialog row name a key that initOptions() sets?
+static void dialogKeysKnown(HTTraQt *app)
+{
+    OptionsDialog dialog(app);
+
+    for (const trWidgets &w : dialog._tabTextInfos) {
+        expect(w.idString.isEmpty() || cOptions::defaultOption(w.idString).isValid(), "a dialog row names a known key", w.idString);
+    }
+}
+
 
 int main(int argc, char *argv[])
 {
@@ -1371,6 +1466,8 @@ int main(int argc, char *argv[])
     dropOnUrlPage(app);
     openFromPath(app);
     labelKeys(app);
+    unknownKeysNotAdded(app);
+    dialogKeysKnown(app);
 
     {
         OptionsDialog d(app);
@@ -1468,6 +1565,7 @@ int main(int argc, char *argv[])
     userStructureDroppedRows(app);
     livePages(app);
     helpTopicPerTab();
+    tabRows(app);
     listOutOfRange(app);
     acceptHelp(app);
 

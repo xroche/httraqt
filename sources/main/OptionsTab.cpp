@@ -58,7 +58,7 @@ OptionsTab::OptionsTab(QWidget *parent, Qt::WindowFlags fl)
 
     connect(label01, SIGNAL(clicked()), this, SLOT(onSetOptions()));
     connect(label04, SIGNAL(clicked()), this, SLOT(onAddURL()));
-    connect(label05_2, SIGNAL(clicked()), this, SLOT(onCaptureUrl()));
+    connect(label05_2, SIGNAL(clicked()), this, SLOT(onGetClipboard()));
     connect(label12, SIGNAL(clicked()), this, SLOT(onURLList()));
     connect(comboAction, SIGNAL(currentIndexChanged(int)), this, SLOT(showHelp()));
     connect(textEdit, SIGNAL(textChanged ()), this, SLOT(removeSpaceLines()));
@@ -86,11 +86,6 @@ OptionsTab::OptionsTab(QWidget *parent, Qt::WindowFlags fl)
         browserLogin();
     });
 #endif
-}
-
-
-void OptionsTab::resizeEvent(QResizeEvent *event)
-{
 }
 
 
@@ -146,7 +141,7 @@ void OptionsTab::removeSpaceLines()
 }
 
 
-void OptionsTab::onCaptureUrl()
+void OptionsTab::onGetClipboard()
 {
     QClipboard *clipboard = QApplication::clipboard();
     QString originalText = clipboard->text();
@@ -210,7 +205,6 @@ void OptionsTab::translateTab()
     comboAction->setCurrentIndex(qMax(action, 0)); // a language change keeps the action
 
     label05_2->setText(translate(_GETCLIPBOARD));
-    label->setText(translate(_CAPTURL));
 
     label01->setText(translate(_SET_OPT));
     label02->setText(translate(_ACTION));
@@ -235,14 +229,13 @@ void OptionsTab::translateTab()
 
 void OptionsTab::onAddURL()
 {
-    InsertUrlDialog* dUrl = new InsertUrlDialog(parent);
+    InsertUrlDialog dUrl(parent);
 
-    //     dUrl->setFont(parent->systemFont);
-    if (dUrl->exec() == QDialog::Rejected || dUrl->m_urladr.trimmed().isEmpty()) {
+    if (dUrl.exec() == QDialog::Rejected || dUrl.m_urladr.trimmed().isEmpty()) {
         return;
     }
 
-    QString urlString = getAndTestUrlString(urlWithLogin(dUrl->m_urllogin, dUrl->m_urlpass, dUrl->m_urladr));
+    QString urlString = getAndTestUrlString(urlWithLogin(dUrl.m_urllogin, dUrl.m_urlpass, dUrl.m_urladr));
 
     if (urlString.length() > 0) {
         urlString += "\n";
@@ -254,8 +247,6 @@ void OptionsTab::onAddURL()
     } else {
         MessageBox::exec(this, translate(_ERR), translate(_WRONGURLS), QMessageBox::Warning);
     }
-
-    delete dUrl;
 }
 
 
@@ -346,11 +337,8 @@ void OptionsTab::onURLList()
 
 void OptionsTab::onSetOptions()
 {
-    OptionsDialog *oDia = new OptionsDialog(parent);
-    //     oDia->setFont(parent->systemFont);
-    oDia->exec();
-
-    delete oDia;
+    OptionsDialog oDia(parent);
+    oDia.exec();
 }
 
 

@@ -16,7 +16,7 @@
 #include "httraqt.h"
 #include "LogDialog.h"
 
-int MessageBox::exec(void *, const QString &, const QString &, int)
+int MessageBox::exec(QWidget *, const QString &, const QString &, QMessageBox::Icon)
 {
     return 0;
 }
