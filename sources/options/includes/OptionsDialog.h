@@ -113,7 +113,7 @@ class OptionsDialog: public QDialog, public Ui::OptionsDialog, public cTranslato
         void greyNonLivePages();
         // Shows the first number field that cannot be saved, with an error, and tells whether there was one.
         bool numberRefused();
-        // Shows @p field on @p page with error @p message, unless the Scan Rules page keeps the focus.
+        // Shows and selects @p field on @p page with error @p message, unless the Scan Rules page keeps the focus.
         void showRefused(QWidget *page, QWidget *field, int message);
         // Shows the Host aliases box with an error if the engine would drop a rule of it, and tells whether it did.
         bool aliasesRefused();

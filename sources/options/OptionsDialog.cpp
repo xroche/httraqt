@@ -641,7 +641,6 @@ bool OptionsDialog::numberRefused()
         return false;
     }
 
-    bad->selectAll();
     showRefused(page, bad, _NUMBER_REFUSED);
     return true;
 }
@@ -657,6 +656,11 @@ void OptionsDialog::showRefused(QWidget *page, QWidget *field, int message)
     }
 
     field->setFocus();
+
+    if (QLineEdit *edit = qobject_cast<QLineEdit *>(field)) {
+        edit->selectAll();
+    }
+
     QApplication::beep();
     MessageBox::exec(this, translate(_ERR), translate(message), QMessageBox::Warning);
 }
