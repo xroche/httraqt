@@ -222,6 +222,8 @@ X(_LOGIN_COOKIES, "Cookies collected: %d. They are saved with the project when t
 X(_LOGIN_DONE, "Done")
 X(_LOGIN_DROPPED, "%d of the browser's cookies were left out, because the engine would not read them.")
 X(_LOGIN_GO, "Go")
+X(_LOGIN_LIST_ASK, "Also remove this login from the address list file?\n\n%1")
+X(_LOGIN_LIST_KEPT, "This address list file still names the removed login, so the next mirror stops until you remove its \"#httrack-bundle=\" suffix:\n\n%1")
 X(_LOGIN_MOVED, "The browser finished on %s, not on the site you started from. Check the address before you go on.")
 X(_LOGIN_NOT_SAVED, "The login could not be saved in the project, so the mirror runs without it:")
 X(_LOGIN_NO_ADDRESS, "Put the address of the login page in the box, with the cursor on its line.")
