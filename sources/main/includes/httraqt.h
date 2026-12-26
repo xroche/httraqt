@@ -312,8 +312,11 @@ class HTTraQt: public QMainWindow, public Ui::MainWindow, public cTranslator, pu
         QString loginFilesToDrop;  ///< the project whose bundles and login cookies go when the mirror ends
         QStringList cookiesToDrop;  ///< the cookies loginFilesToDrop loses, from loginCookieKeys()
         QSet<QString> bundlesToDrop;  ///< the bundle files Clear saw and no later login rewrote
-        /// Removes the suffix of bundles FILES from PROJECTDIR's addresses and saved profile, as the engine refuses missing bundles.
+        /// Removes the suffix of the deleted bundles among FILES from PROJECTDIR's addresses, saved profile and address list
+        /// file, as the engine refuses missing bundles.
         void dropBundleSuffixes(const QString &projectDir, const QSet<QString> &files);
+        /// Asks whether to remove a login's suffix from the address list FILE, and warns on No. Returns the answer.
+        bool confirmListSuffixDrop(const QString &file);
         friend struct LoginProbe;  // addurllogin_test
         /// Sets cookiesJar for the next mirror, or warns when the cookies file cannot be copied.
         void prepareCookiesJar();

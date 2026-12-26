@@ -53,6 +53,8 @@ static int failures = 0;
 static QStringList boxes;
 static bool deleting = false;  // answers Yes to the Delete question
 static int yeses = 0;          // how many questions got Yes
+static QStringList questions;  // the other questions
+static bool keepList = false;  // answers No to the list file question
 static QString login = "john.doe";
 static QString typed = "www.example.com/";
 
@@ -96,6 +98,9 @@ int main(int argc, char **argv)
         } else if (QMessageBox *m = qobject_cast<QMessageBox *>(w); m != nullptr && deleting) {
             yeses++;
             m->button(QMessageBox::Yes)->click();
+        } else if (QMessageBox *m = qobject_cast<QMessageBox *>(w); m != nullptr && m->icon() == QMessageBox::Question) {
+            questions << m->text();
+            m->button(keepList ? QMessageBox::No : QMessageBox::Yes)->click();
         } else if (QMessageBox *m = qobject_cast<QMessageBox *>(w)) {
             boxes << m->text();
             m->accept();
@@ -255,7 +260,6 @@ int main(int argc, char **argv)
         app->currentTab = 4;
         QMetaObject::invokeMethod(app, "threadFinished");
     };
-    // The engine also reads the suffix in the address list file, which the user writes.
     const auto writeFile = [](const QString & path, const QByteArray & text) {
         QFile f(path);
         return f.open(QIODevice::WriteOnly) && f.write(text) == text.size();
@@ -272,9 +276,13 @@ int main(int argc, char **argv)
     expect(writeFile(listFile, listSuffixed) && writeFile(otherList, listSuffixed), "two address list files are made");
     app->SetProfile("CurrentURLList", listFile);
     expect(suffixAll(suffixed), "the project's addresses are saved with their suffix");
+    const auto askList = [app](const QString & path) {
+        return QStringList(app->translate(_LOGIN_LIST_ASK).arg(QDir::toNativeSeparators(path)));
+    };
+    questions.clear();
     expect(clickClear(loginWindow), "the login window has Clear login");
+    expect(questions == askList(listFile), "Clear login asks before it changes the list file, and names it");
     expect(fileText(listFile) == listClean, "Clear login takes the suffix of the cleared bundles out of the list file");
-    expect(fileText(otherList) == listSuffixed, "Clear login keeps a list file the project does not use");
     expect(urlBox->toPlainText() == unsuffixed, "Clear login takes the suffix of the cleared bundles out of the box");
     expect(currentUrl() == unsuffixed, "Clear login takes the suffix of the cleared bundles out of the settings in memory");
     expect(savedUrl() == unsuffixed, "Clear login takes the suffix of the cleared bundles out of the saved settings");
@@ -298,11 +306,37 @@ int main(int argc, char **argv)
     otherProfile.close();
     const QString openSuffixed = "https://www.example.com/#httrack-bundle=site";
     expect(suffixAll(openSuffixed), "the open project's addresses are saved with their suffix");
+    questions.clear();
     LoginProbe::dropProjectLogins(app, other);
     expect(HTTraQt::profileValue(other, "CurrentUrl") == "https://other.org/", "Clear for another project changes its saved addresses");
-    expect(fileText(otherList) == listClean, "Clear for another project cleans its list file");
+    expect(questions == askList(otherList) && fileText(otherList) == listClean, "Clear for another project cleans its list file");
     expect(urlBox->toPlainText() == openSuffixed && currentUrl() == openSuffixed && savedUrl() == openSuffixed,
            "Clear for another project keeps the open project's addresses");
+    // The second project's profile names the open project's list file.
+    const auto makeOtherSite = [&other]() {
+        return QFile(other + "/hts-bundles/site.hts").open(QIODevice::WriteOnly);
+    };
+    expect(writeFile(listFile, listSuffixed) && writeFile(otherProfile.fileName(), "CurrentURLList=" + listFile.toUtf8() + "\n")
+           && makeOtherSite(), "the second project shares the open project's list file");
+    questions.clear();
+    boxes.clear();
+    keepList = true;
+    LoginProbe::dropProjectLogins(app, other);
+    keepList = false;
+    expect(questions == askList(listFile), "Clear asks before it changes a shared list file, and names it");
+    expect(fileText(listFile) == listSuffixed
+           && boxes == QStringList(app->translate(_LOGIN_LIST_KEPT).arg(QDir::toNativeSeparators(listFile))),
+           "No keeps the list file and warns that it still names the login");
+    questions.clear();
+    boxes.clear();
+    expect(makeOtherSite(), "a bundle is made for the second project");
+    LoginProbe::dropProjectLogins(app, other);
+    expect(questions == askList(listFile) && boxes.isEmpty() && fileText(listFile) == listClean, "Yes cleans the shared list file");
+    expect(writeFile(otherList, listKept) && writeFile(otherProfile.fileName(), "CurrentURLList=" + otherList.toUtf8() + "\n")
+           && makeOtherSite(), "the second project's list file holds no cleared suffix");
+    questions.clear();
+    LoginProbe::dropProjectLogins(app, other);
+    expect(questions.isEmpty() && fileText(otherList) == listKept, "Clear asks nothing when the list file holds no cleared suffix");
     // Qt keeps a value it failed to write, so each later Clear must report it again.
     const QString otherSite = other + "/hts-bundles/site.hts";
     expect(otherProfile.open(QIODevice::WriteOnly) && otherProfile.write("CurrentUrl=https://other.org/#httrack-bundle=site\n") > 0
@@ -338,8 +372,52 @@ int main(int argc, char **argv)
     LoginProbe::dropProjectLogins(app, other);
     expect(boxes == QStringList(app->translate(_FILE_NOT_SAVED).arg(QDir::toNativeSeparators(linkList)))
            && fileText(otherList) == listSuffixed, "Clear reports a linked list file and leaves it");
+    const QString lockedDir = work.path() + "/locked";
+    const QString lockedList = lockedDir + "/list.txt";
+    expect(QDir().mkpath(lockedDir) && writeFile(lockedList, listSuffixed)
+           && writeFile(otherProfile.fileName(), "CurrentURLList=" + lockedList.toUtf8() + "\n") && makeOtherSite()
+           && QFile::setPermissions(lockedDir, QFileDevice::ReadOwner | QFileDevice::ExeOwner), "the list file's folder is read-only");
+
+    if (!QFileInfo(lockedDir).isWritable()) { // root writes anyway
+        boxes.clear();
+        LoginProbe::dropProjectLogins(app, other);
+        expect(boxes == QStringList(app->translate(_FILE_NOT_SAVED).arg(QDir::toNativeSeparators(lockedList)))
+               && fileText(lockedList) == listSuffixed, "Clear reports a list file it cannot rewrite");
+    }
+
+    QFile::setPermissions(lockedDir, QFileDevice::ReadOwner | QFileDevice::WriteOwner | QFileDevice::ExeOwner);
     boxes.clear();
 #endif
+
+#ifndef Q_OS_WIN
+    // A bundle that cannot be deleted keeps its suffix.
+    const QString bundles = project + "/hts-bundles";
+    expect(makeBundle() && writeFile(listFile, listSuffixed) && suffixAll(openSuffixed)
+           && QFile::setPermissions(bundles, QFileDevice::ReadOwner | QFileDevice::ExeOwner), "the bundle folder is read-only");
+
+    if (!QFileInfo(bundles).isWritable()) { // root deletes anyway
+        questions.clear();
+        LoginProbe::dropProjectLogins(app, project);
+        expect(QFile::exists(bundle.fileName()) && questions.isEmpty() && fileText(listFile) == listSuffixed,
+               "a bundle Clear cannot delete keeps its suffix in the list file");
+        expect(urlBox->toPlainText() == openSuffixed && currentUrl() == openSuffixed && savedUrl() == openSuffixed,
+               "a bundle Clear cannot delete keeps its suffix in the box and the profile");
+    }
+
+    expect(QFile::setPermissions(bundles, QFileDevice::ReadOwner | QFileDevice::WriteOwner | QFileDevice::ExeOwner),
+           "the bundle folder is writable again");
+#endif
+    // The list file in memory wins over the saved one, trimmed as the engine arguments are.
+    app->SetProfile("CurrentURLList", otherList);
+    expect(makeBundle() && writeFile(listFile, listSuffixed) && writeFile(otherList, listSuffixed) && suffixAll(openSuffixed),
+           "the saved list file differs from the one in memory");
+    app->SetProfile("CurrentURLList", " " + listFile + " ");
+    questions.clear();
+    LoginProbe::dropProjectLogins(app, project);
+    expect(questions == askList(listFile) && fileText(listFile) == listClean && fileText(otherList) == listSuffixed,
+           "Clear changes only the list file in memory");
+    app->SetProfile("CurrentURLList", listFile);
+    expect(suffixAll(openSuffixed), "the open project's addresses are suffixed again");
 
     // Clear during a mirror drops its queued login walls now, and its bundles and cookies when the mirror ends.
     expect(makeBundle() && makeJar() && writeFile(listFile, listSuffixed), "a bundle, a cookies.txt and a list file are made again");
@@ -385,8 +463,10 @@ int main(int argc, char **argv)
     expect(urlBox->toPlainText() == openSuffixed && currentUrl() == openSuffixed && savedUrl() == openSuffixed,
            "the mirror's addresses keep their suffix until it ends");
     expect(fileText(listFile) == listSuffixed, "the mirror's list file keeps its suffix until it ends");
+    questions.clear();
     endMirror();
-    expect(fileText(listFile) == listClean, "a Clear during the mirror cleans the list file when the mirror ends");
+    expect(questions == askList(listFile) && fileText(listFile) == listClean,
+           "a Clear during the mirror asks and cleans the list file when the mirror ends");
     expect(urlBox->toPlainText() == "https://www.example.com/" && currentUrl() == "https://www.example.com/"
            && savedUrl() == "https://www.example.com/", "a Clear during the mirror removes the suffix when the mirror ends");
     expect(!QFile::exists(bundle.fileName()), "the bundles go when the mirror ends");

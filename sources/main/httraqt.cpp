@@ -262,15 +262,34 @@ static void warnNotSaved(HTTraQt *app, const QStringList &files)
 }
 
 
+bool HTTraQt::confirmListSuffixDrop(const QString &file)
+{
+    const QString shown = QDir::toNativeSeparators(file);
+
+    // Another project may share the file.
+    if (MessageBox::exec(this, translate(_QUEST), translate(_LOGIN_LIST_ASK).arg(shown), QMessageBox::Question)
+            == QMessageBox::Yes) {
+        return true;
+    }
+
+    MessageBox::exec(this, translate(_WARNING), translate(_LOGIN_LIST_KEPT).arg(shown), QMessageBox::Warning);
+    return false;
+}
+
+
 void HTTraQt::dropBundleSuffixes(const QString &projectDir, const QSet<QString> &files)
 {
     QSet<QString> names;
 
     for (const QString &f : files) {
-        names.insert(QFileInfo(f).completeBaseName());
+        // A bundle that could not be deleted still serves its suffix.
+        if (!QFileInfo::exists(projectDir + "/hts-bundles/" + f)) {
+            names.insert(QFileInfo(f).completeBaseName());
+        }
     }
 
-    QSet<QString> lists;
+    const QString file = projectProfile(projectDir);
+    QString list;
 
     if (loginsHeldFor(currentProjectDir(), projectDir)) {
         QTextEdit *box = static_cast<OptionsTab*>(widgets[2])->textEdit;
@@ -278,30 +297,20 @@ void HTTraQt::dropBundleSuffixes(const QString &projectDir, const QSet<QString> 
         QString url;
         GetProfile("CurrentUrl", url);
         SetProfile("CurrentUrl", loginDropBundleSuffixes(url, names));
-        QString list;
         GetProfile("CurrentURLList", list);
-        lists.insert(list);
+    } else if (!file.isEmpty()) {
+        list = profileValue(projectDir, "CurrentURLList");
     }
-
-    if (!projectProfile(projectDir).isEmpty()) {
-        lists.insert(profileValue(projectDir, "CurrentURLList"));
-    }
-
-    lists.remove(QString());
-    QStringList failed;
 
     // The engine also reads the suffix in the address list file.
-    for (const QString &list : lists) {
-        if (!dropListBundleSuffixes(list, names)) {
-            failed << list;
-        }
+    list = list.trimmed();
+
+    if (!list.isEmpty() && listHasBundleSuffixes(list, names) && confirmListSuffixDrop(list)
+            && !dropListBundleSuffixes(list, names)) {
+        warnNotSaved(this, QStringList(list));
     }
 
-    warnNotSaved(this, failed);
-
     // Only the addresses change, because the open project may hold unsaved options.
-    const QString file = projectProfile(projectDir);
-
     if (file.isEmpty()) {
         return;
     }

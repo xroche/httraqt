@@ -508,20 +508,16 @@ QString loginDropBundleSuffixes(const QString &urls, const QSet<QString> &names)
     return out;
 }
 
-bool dropListBundleSuffixes(const QString &file, const QSet<QString> &names)
+/// Reads FILE into LINES without the suffix of NAMES. Returns whether a line changed.
+static bool listWithoutSuffixes(const QString &file, const QSet<QString> &names, QList<QByteArray> &lines)
 {
     QFile in(file);
 
-    if (names.isEmpty() || !in.exists()) {
-        return true;
-    }
-
-    if (!in.open(QIODevice::ReadOnly)) {
+    if (names.isEmpty() || !in.open(QIODevice::ReadOnly)) {
         return false;
     }
 
-    QList<QByteArray> lines = in.readAll().split('\n');
-    in.close();
+    lines = in.readAll().split('\n');
     bool changed = false;
 
     for (QByteArray &line : lines) {
@@ -535,8 +531,23 @@ bool dropListBundleSuffixes(const QString &file, const QSet<QString> &names)
         }
     }
 
-    if (!changed) {
-        return true;
+    return changed;
+}
+
+
+bool listHasBundleSuffixes(const QString &file, const QSet<QString> &names)
+{
+    QList<QByteArray> lines;
+    return listWithoutSuffixes(file, names, lines);
+}
+
+
+bool dropListBundleSuffixes(const QString &file, const QSet<QString> &names)
+{
+    QList<QByteArray> lines;
+
+    if (!listWithoutSuffixes(file, names, lines)) {
+        return !QFile::exists(file) || QFileInfo(file).isReadable();
     }
 
     if (isLinkFile(file)) {
