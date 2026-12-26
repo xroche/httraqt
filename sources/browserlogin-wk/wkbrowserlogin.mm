@@ -339,13 +339,13 @@ std::vector<CookieCopy> copyCookies(NSArray<NSHTTPCookie *> *list)
         k.c.host_only = [q.domain hasPrefix:@"."] ? 0 : 1;
         NSString *ss = q.sameSitePolicy;
 
-        // WebKit gives nil both for SameSite=None and for no attribute, and sends both cross-site.
+        // WebKit gives nil both for SameSite=None and for no attribute, so nil tells nothing.
         if ([ss isEqualToString:NSHTTPCookieSameSiteStrict]) {
             k.c.same_site = HTS_BL_SAMESITE_STRICT;
         } else if ([ss isEqualToString:NSHTTPCookieSameSiteLax]) {
             k.c.same_site = HTS_BL_SAMESITE_LAX;
         } else {
-            k.c.same_site = HTS_BL_SAMESITE_NONE;
+            k.c.same_site = HTS_BL_SAMESITE_UNKNOWN;
         }
     }
 
