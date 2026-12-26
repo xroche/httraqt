@@ -72,11 +72,12 @@ int main(int argc, char **argv)
         tab->testIt();
         expect(tab, first + "\nb/\n", "removing a blank line", first);
 
-        tab->textEdit->setPlainText(first + "\n");
+        // No final newline: an added URL must still start its own line.
+        tab->textEdit->setPlainText(first);
         QMetaObject::invokeMethod(tab, "onAddURL");
         expect(tab, first + "\nb/\n", "Add URL", first);
 
-        tab->textEdit->setPlainText(first + "\n");
+        tab->textEdit->setPlainText(first);
         QApplication::clipboard()->setText("d/");
         QMetaObject::invokeMethod(tab, "onGetClipboard");
         expect(tab, first + "\nd/\n", "Get from the clipboard", first);

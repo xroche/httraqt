@@ -57,6 +57,8 @@ class OptionsTab: public QWidget, public Ui::OptionsTab, public cTranslator
         static int hl01[7];
 
     private:
+        /// Appends @p urls to the URL box, one per line, starting on a new line.
+        void appendUrls(const QStringList &urls);
 #ifdef HTTRAQT_LOGIN_BROWSER_BUILT
         /// Opens the browser window for the address on the cursor's line.
         void browserLogin();

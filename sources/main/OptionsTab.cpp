@@ -63,13 +63,7 @@ OptionsTab::OptionsTab(QWidget *parent, Qt::WindowFlags fl)
     connect(comboAction, SIGNAL(currentIndexChanged(int)), this, SLOT(showHelp()));
 
     const std::function<void(const QStringList &)> addUrls = [this](const QStringList & urls) {
-        QString st = textEdit->toPlainText();
-
-        if (!st.isEmpty() && !st.endsWith('\n')) {
-            st += '\n';
-        }
-
-        textEdit->setPlainText(st + urls.join('\n') + '\n');
+        appendUrls(urls);
     };
     // QTextEdit already takes dropped text.
     textEdit->viewport()->installEventFilter(new UrlDropFilter(textEdit, UrlDropFilter::FilesAndLinks, addUrls));
@@ -108,6 +102,18 @@ void OptionsTab::fitUrlBoxMinimum()
 }
 
 
+void OptionsTab::appendUrls(const QStringList &urls)
+{
+    QString st = textEdit->toPlainText();
+
+    if (!st.isEmpty() && !st.endsWith('\n')) {
+        st += '\n';
+    }
+
+    textEdit->setPlainText(st + urls.join('\n') + '\n');
+}
+
+
 void OptionsTab::onGetClipboard()
 {
     QClipboard *clipboard = QApplication::clipboard();
@@ -116,12 +122,7 @@ void OptionsTab::onGetClipboard()
     originalText = getAndTestUrlString(originalText);
 
     if (originalText.length() > 0) {
-        originalText += "\n";
-
-        QString st = textEdit->toPlainText();
-        st = st + originalText;
-
-        textEdit->setPlainText(st);
+        appendUrls({originalText});
     } else {
         MessageBox::exec(this, translate(_ERR), translate(_WRONGURLS), QMessageBox::Warning);
     }
@@ -205,12 +206,7 @@ void OptionsTab::onAddURL()
     QString urlString = getAndTestUrlString(urlWithLogin(dUrl.m_urllogin, dUrl.m_urlpass, dUrl.m_urladr));
 
     if (urlString.length() > 0) {
-        urlString += "\n";
-
-        QString st = textEdit->toPlainText()/*->text()*/;
-        st = st + urlString;
-
-        textEdit->setPlainText(st);
+        appendUrls({urlString});
     } else {
         MessageBox::exec(this, translate(_ERR), translate(_WRONGURLS), QMessageBox::Warning);
     }
