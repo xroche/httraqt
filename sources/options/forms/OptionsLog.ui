@@ -60,7 +60,41 @@
        </property>
       </widget>
      </item>
-     <item row="2" column="0">
+     <item row="2" column="0" colspan="2">
+      <widget class="QCheckBox" name="checkWarc">
+       <property name="text">
+        <string>Write a WARC archive of the crawl</string>
+       </property>
+      </widget>
+     </item>
+     <item row="3" column="0">
+      <widget class="QLabel" name="labelWarcFile">
+       <property name="text">
+        <string>WARC archive name:</string>
+       </property>
+       <property name="buddy">
+        <cstring>editWarcFile</cstring>
+       </property>
+      </widget>
+     </item>
+     <item row="3" column="1">
+      <widget class="QLineEdit" name="editWarcFile"/>
+     </item>
+     <item row="4" column="0" colspan="2">
+      <widget class="QCheckBox" name="checkWarcCdx">
+       <property name="text">
+        <string>Write a CDXJ index of the WARC archive</string>
+       </property>
+      </widget>
+     </item>
+     <item row="5" column="0" colspan="2">
+      <widget class="QCheckBox" name="checkWacz">
+       <property name="text">
+        <string>Package the crawl as a WACZ file</string>
+       </property>
+      </widget>
+     </item>
+     <item row="6" column="0">
       <widget class="QCheckBox" name="checkLogFiles">
        <property name="sizePolicy">
         <sizepolicy hsizetype="Expanding" vsizetype="Expanding">
@@ -76,7 +110,7 @@
        </property>
       </widget>
      </item>
-     <item row="2" column="1">
+     <item row="6" column="1">
       <widget class="QComboBox" name="comboLogType">
        <property name="sizePolicy">
         <sizepolicy hsizetype="Expanding" vsizetype="Fixed">
@@ -86,7 +120,7 @@
        </property>
       </widget>
      </item>
-     <item row="3" column="0">
+     <item row="7" column="0">
       <widget class="QCheckBox" name="checkBuildTopIndex">
        <property name="sizePolicy">
         <sizepolicy hsizetype="Expanding" vsizetype="Expanding">
@@ -99,7 +133,7 @@
        </property>
       </widget>
      </item>
-     <item row="4" column="0">
+     <item row="8" column="0">
       <widget class="QCheckBox" name="checkMakeIndex">
        <property name="sizePolicy">
         <sizepolicy hsizetype="Expanding" vsizetype="Expanding">
@@ -112,7 +146,7 @@
        </property>
       </widget>
      </item>
-     <item row="5" column="0" colspan="2">
+     <item row="9" column="0" colspan="2">
       <widget class="QCheckBox" name="checkMakeWordbase">
        <property name="sizePolicy">
         <sizepolicy hsizetype="Expanding" vsizetype="Expanding">
@@ -122,40 +156,6 @@
        </property>
        <property name="text">
         <string>Make a word database</string>
-       </property>
-      </widget>
-     </item>
-     <item row="6" column="0" colspan="2">
-      <widget class="QCheckBox" name="checkWarc">
-       <property name="text">
-        <string>Write a WARC archive of the crawl</string>
-       </property>
-      </widget>
-     </item>
-     <item row="7" column="0">
-      <widget class="QLabel" name="labelWarcFile">
-       <property name="text">
-        <string>WARC archive name:</string>
-       </property>
-       <property name="buddy">
-        <cstring>editWarcFile</cstring>
-       </property>
-      </widget>
-     </item>
-     <item row="7" column="1">
-      <widget class="QLineEdit" name="editWarcFile"/>
-     </item>
-     <item row="8" column="0" colspan="2">
-      <widget class="QCheckBox" name="checkWarcCdx">
-       <property name="text">
-        <string>Write a CDXJ index of the WARC archive</string>
-       </property>
-      </widget>
-     </item>
-     <item row="9" column="0" colspan="2">
-      <widget class="QCheckBox" name="checkWacz">
-       <property name="text">
-        <string>Package the crawl as a WACZ file</string>
        </property>
       </widget>
      </item>
