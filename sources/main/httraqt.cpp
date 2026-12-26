@@ -78,6 +78,7 @@
 #include "includes/keepawake.h"
 #include "includes/resourcedirs.h"
 #include "includes/LogDialog.h"
+#include "includes/mnemonic.h"
 #include "includes/projectfiles.h"
 #include "includes/engineinfo.h"
 #include "includes/LinkDialog.h"
@@ -2400,6 +2401,23 @@ void HTTraQt::translateActions(QAction* act, int id)
 }
 
 
+// Gives each action of one menu its Alt letter, as WinHTTrack's English menus have (see withMnemonics()).
+static void addMnemonics(const QList<QPair<QAction *, QChar> > &actions)
+{
+    QList<QPair<QString, QChar> > items;
+
+    for (const QPair<QAction *, QChar> &a : actions) {
+        items << qMakePair(a.first->text(), a.second);
+    }
+
+    const QStringList texts = withMnemonics(items);
+
+    for (int i = 0; i < actions.size(); i++) {
+        actions[i].first->setText(texts[i]);
+    }
+}
+
+
 void HTTraQt::translateActions()
 {
     buttonsWidget->translateButtons();
@@ -2453,6 +2471,14 @@ void HTTraQt::translateActions()
     translateActions(contentAct, _CONTENTS);
     translateActions(aboutAct, _ABOUTPROG);
     translateActions(aboutQtAct, _ABOUTQT);
+
+    // WinHTTrack's letters, which other languages replace with free ones.
+    addMnemonics({{menuFile->menuAction(), 'F'}, {menuPreferences->menuAction(), 'P'}, {menuMirror->menuAction(), 'M'},
+        {menuLog->menuAction(), 'L'}, {menuWindow->menuAction(), 'W'}, {menuHelp->menuAction(), 'H'}});
+    addMnemonics({{newProjAct, 'N'}, {openProjAct, 'O'}, {delProjAct, 'D'}, {browseAct, 'B'}, {exitAct, 'x'}});
+    addMnemonics({{modifyOptAct, 'M'}});
+    addMnemonics({{viewLogAct, 'V'}});
+    addMnemonics({{aboutAct, 'A'}, {checkAct, 'C'}});
 
     // Here and not in createActions(), which runs before the catalog loads.
     newProjAct->setStatusTip(translate(_OPENGUI));

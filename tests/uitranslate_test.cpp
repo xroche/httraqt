@@ -172,24 +172,29 @@ static QStringList checkSwitch(HTTraQt *top, const QHash<QString, QString> &befo
         newTexts << c.name; // the language menu
     }
 
+    // Menus add their own Alt letters, so texts compare without '&'.
+    auto bare = [](QString t) {
+        return t.remove('&');
+    };
+
     for (auto it = before.begin(); it != before.end(); ++it) {
         if (after.value(it.key()) != it.key()) {
-            oldTexts << it.key() << it.key().section('\t', 0, 0);
+            oldTexts << bare(it.key()) << bare(it.key().section('\t', 0, 0));
         }
 
         if (it.value() != it.key()) {
-            oldTexts << it.value() << it.value().section('\t', 0, 0);
+            oldTexts << bare(it.value()) << bare(it.value().section('\t', 0, 0));
         }
     }
 
     for (auto it = after.begin(); it != after.end(); ++it) {
-        newTexts << it.value() << it.value().section('\t', 0, 0);
+        newTexts << bare(it.value()) << bare(it.value().section('\t', 0, 0));
     }
 
     QStringList failures;
 
     for (const Shown &s : textsUnder(top, true, true)) {
-        if (hasWords(s.text) && oldTexts.contains(s.text) && !newTexts.contains(s.text)) {
+        if (hasWords(s.text) && oldTexts.contains(bare(s.text)) && !newTexts.contains(bare(s.text))) {
             failures << s.key + " is still \"" + s.text + "\" after the switch";
         }
     }

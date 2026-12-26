@@ -86,7 +86,7 @@ int main(int argc, char **argv)
     // The constructor loads the locale's catalog, so ours goes in after it.
     expect(tr.loadTranslation(catalog.fileName()), "load the catalog");
     app->translateActions();
-    expect(app->newProjAct->text() == "Nouveau" && app->newProjAct->shortcut() == QKeySequence(Qt::CTRL | Qt::Key_N),
+    expect(app->newProjAct->text() == "&Nouveau" && app->newProjAct->shortcut() == QKeySequence(Qt::CTRL | Qt::Key_N),
            "New project keeps Ctrl+N");
     expect(app->openProjAct->text() == "&Ouvrir..." && app->openProjAct->shortcut() == QKeySequence(Qt::CTRL | Qt::Key_O),
            "Open keeps Ctrl+O");
@@ -130,7 +130,7 @@ int main(int argc, char **argv)
            "Mirror has WinHTTrack's order");
     expect(entries(app->menuLog) == QList<QAction *>() << app->viewLogAct << app->viewErrLogAct << nullptr << app->viewTransferAct,
            "Log has WinHTTrack's order");
-    expect(app->checkAct->text() == "Check program updates..." && app->checkAct->statusTip() == "Check program updates...",
+    expect(app->checkAct->text() == "&Check program updates..." && app->checkAct->statusTip() == "Check program updates...",
            "the Help item that opens the update check says so");
 
     // The banners open www.httrack.com.
