@@ -107,6 +107,14 @@ jobs:
           make -j"$JOBS"
           make install
 
+      - name: Check the browser-login test header copy against httrack's
+        run: |
+          set -euo pipefail
+          # Line 1 is our note naming the copied commit.
+          tail -n +2 tests/browserlogin/htsbrowserlogin_test.h \
+            | cmp - "$RUNNER_TEMP/httrack/tests/browserlogin/htsbrowserlogin_test.h" \
+            || { echo "::error::tests/browserlogin/htsbrowserlogin_test.h differs from httrack's copy"; exit 1; }
+
       - name: Configure
         run: |
           set -euo pipefail

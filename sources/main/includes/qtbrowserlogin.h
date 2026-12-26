@@ -4,7 +4,7 @@
 #ifndef QTBROWSERLOGIN_H
 #define QTBROWSERLOGIN_H
 
-#include "htsbrowserlogin.h"
+#include <htsbrowserlogin.h>
 
 /// Returns the Qt WebEngine backend's browser-login table for ABI, or null when it does not serve that ABI.
 /// Call it first on the GUI thread, after the QApplication exists. The table lives until the process ends.

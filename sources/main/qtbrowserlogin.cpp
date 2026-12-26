@@ -109,6 +109,8 @@ struct Session {
     QLabel *status = nullptr;
     QStringList sites;
     QString finalUrl;
+    QString viewSize; // "WIDTHxHEIGHT" once known
+    QSize wantedView; // the view's size until its first build
     QElapsedTimer harvestClock;
     // configure() values as of open()
     QByteArray automation;
@@ -469,6 +471,15 @@ void info(Session *s, const char *key, const QString &value)
 
 void buildPage(Session *s, const QUrl &url);
 
+/// Records the live view's URL and size, which the end sequence reports.
+void noteView(Session *s)
+{
+    if (s->view != nullptr) {
+        s->finalUrl = s->view->url().toString();
+        s->viewSize = QString("%1x%2").arg(s->view->width()).arg(s->view->height());
+    }
+}
+
 /// Ends S with RESULT: runs its end sequence, then deletes it.
 void finish(Session *s, int32_t result)
 {
@@ -483,16 +494,8 @@ void finish(Session *s, int32_t result)
     deliverOpen(s);
 
     // on_open may have destroyed the parent, and the window with it.
-    if (s->view != nullptr) {
-        s->finalUrl = s->view->url().toString();
-    }
-
+    noteView(s);
     const QString userAgent = s->profile->web->httpUserAgent();
-    QString windowSize;
-
-    if (!s->window.isNull()) {
-        windowSize = QString("%1x%2").arg(s->window->width()).arg(s->window->height());
-    }
 
     const bool harvested = result == HTS_BL_RESULT_DONE_BUTTON || result == HTS_BL_RESULT_DONE_WINDOW
                            || result == HTS_BL_RESULT_DONE_HOST;
@@ -519,7 +522,11 @@ void finish(Session *s, int32_t result)
 
     info(s, "user-agent", userAgent);
     info(s, "final-url", s->finalUrl);
-    info(s, "window-size", windowSize);
+
+    // Unknown once the parent took the window before any harvest.
+    if (!s->viewSize.isEmpty()) {
+        info(s, "window-size", s->viewSize);
+    }
 
     if (s->onCookie != nullptr) {
         for (const CookieCopy &k : cookies) {
@@ -570,9 +577,7 @@ void harvest(Session *s, int32_t result)
     s->harvestClock.start();
 
     // In case the parent takes the window with it before the end.
-    if (s->view != nullptr) {
-        s->finalUrl = s->view->url().toString();
-    }
+    noteView(s);
 
     if (!s->window.isNull()) {
         s->window->hide();
@@ -803,6 +808,13 @@ void buildPage(Session *s, const QUrl &url)
     // Below the address bar and the message.
     static_cast<QVBoxLayout *>(s->window->layout())->insertWidget(2, s->view, 1);
 
+    // The requested size is the view's, so the window grows by the bars around it.
+    if (s->wantedView.isValid()) {
+        s->window->layout()->activate();
+        s->window->resize(s->window->size() + s->wantedView - s->view->size());
+        s->wantedView = QSize();
+    }
+
     QObject::connect(s->view, &QWebEngineView::urlChanged, s->page, [id](const QUrl & u) {
         Session *t = findSession(id);
 
@@ -916,6 +928,7 @@ void buildWindow(Session *s, int w, int h)
 
     win->setWindowTitle(s->texts.at(HTS_BL_TEXT_TITLE));
     win->resize(w, h);
+    s->wantedView = QSize(w, h);
 
     s->address = new QLineEdit(s->start.toString(), win);
     QPushButton *go = new QPushButton(s->texts.at(HTS_BL_TEXT_GO), win);
@@ -1284,6 +1297,8 @@ void HTS_BL_CALL blClose(hts_browser_login_id id, int32_t mode)
             discard(s);
         } else if (mode == HTS_BL_CLOSE_HARVEST) {
             harvest(s, HTS_BL_RESULT_DONE_HOST);
+        } else {
+            finish(s, HTS_BL_RESULT_BAD_REQUEST);
         }
     }, Qt::QueuedConnection);
 }

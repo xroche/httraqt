@@ -1,5 +1,8 @@
+/* Copy of httrack tests/browserlogin/htsbrowserlogin_test.h at 1ae4c678fa3abc2a4ccf089006143778f1b86935. */
 /* SPDX-License-Identifier: MIT */
-/* A copy of the test header httrack will keep as tests/browserlogin/htsbrowserlogin_test.h: delete it then. */
+/* Copyright (C) 2026 Xavier Roche and other contributors */
+/* clang-format must not rewrap this reviewed spec text. */
+/* clang-format off */
 #ifndef HTS_BROWSER_LOGIN_TEST_H
 #define HTS_BROWSER_LOGIN_TEST_H
 
@@ -12,8 +15,7 @@ extern "C" {
 /* Exported only by a backend built with HTS_BROWSER_LOGIN_TEST defined. */
 #define HTS_BROWSER_LOGIN_TEST_ENTRY "hts_browser_login_get_test"
 
-/* An appended result code: this engine cannot do the test call. */
-#define HTS_BL_RESULT_UNSUPPORTED 19
+/* HTS_BL_RESULT_UNSUPPORTED (htsbrowserlogin.h) also answers a test call this engine cannot do. */
 
 #define HTS_BL_EV_OPEN 0
 #define HTS_BL_EV_NAV_START 1        /* url = the main-frame target */
@@ -35,7 +37,7 @@ typedef struct hts_browser_login_test_config {
   int32_t force_absent; /* 1: available() answers 0 and open() NO_RUNTIME */
   hts_browser_login_trace_fn on_trace;
   void *trace_ctx;      /* no longer used once configure() returns again */
-  int32_t width;        /* fixed window size, overriding the request */
+  int32_t width;        /* fixed web view size in logical pixels, overriding the request */
   int32_t height;
   const char *accept_language;
   const char *user_agent;
@@ -68,4 +70,5 @@ typedef const hts_browser_login_test_api *(HTS_BL_CALL *hts_browser_login_get_te
 }
 #endif
 
+/* clang-format on */
 #endif

@@ -118,6 +118,7 @@ struct Host {
     bool insideOpen = false;
     int clears = 0;
     QList<QByteArray> cleared;
+    QMap<QByteArray, QByteArray> info;
     std::function<void(Host *)> whenOpen;
     std::function<void(Host *, const char *)> whenInfo;
     std::function<void(Host *)> whenFinished;
@@ -163,10 +164,11 @@ static int32_t HTS_BL_CALL onPage(void *ctx, const char *site)
     return 1;
 }
 
-static void HTS_BL_CALL onInfo(void *ctx, const char *key, const char *)
+static void HTS_BL_CALL onInfo(void *ctx, const char *key, const char *value)
 {
     Host *h = static_cast<Host *>(ctx);
     h->events << QString("info:") + key;
+    h->info.insert(key, value);
 
     if (h->whenInfo) {
         h->whenInfo(h, key);
@@ -526,6 +528,46 @@ static void testWindowClose(QWidget *parent)
     }
 }
 
+static void testViewSizeAndCloseMode(QWidget *parent)
+{
+    for (const int32_t mode : {
+                HTS_BL_CLOSE_HARVEST, 7
+            }) {
+        Host h;
+        h.parent = parent;
+        hts_browser_login_request r = request(&h, "sized", "/login");
+        r.width = 640;
+        r.height = 480;
+        const hts_browser_login_id id = api->open(&r, nullptr);
+        QDialog *w = windowOf(parent);
+        QWebEngineView *view = w == nullptr ? nullptr : w->findChild<QWebEngineView *>();
+        expect(waitFor([&]() {
+            return h.events.contains("open") && traced.events.contains(traceOf(HTS_BL_EV_NAV_DONE, 200));
+        }), "the sized window opens");
+        expect(view != nullptr && view->size() == QSize(640, 480) && w->height() > 480,
+               "width and height size the web view, not the window");
+        api->close(id, mode);
+
+        if (mode == HTS_BL_CLOSE_HARVEST) {
+            expect(finishedWith(h, HTS_BL_RESULT_DONE_HOST) && h.info.value("window-size") == "640x480",
+                   "window-size reports the web view's size");
+        } else {
+            expect(finishedWith(h, HTS_BL_RESULT_BAD_REQUEST) && h.cookies.isEmpty(),
+                   "close() with an unknown mode ends the session as BAD_REQUEST, with no harvest");
+        }
+
+        // A no-op once ended, but a session still open must not outlive H.
+        api->close(id, HTS_BL_CLOSE_DISCARD);
+        waitFor([&]() {
+            return h.finished > 0;
+        });
+
+        traced.events.clear();
+    }
+
+    api->forget("sized", HTS_BL_PROFILE_MEMORY, 0);
+}
+
 static void testPopup(QWidget *parent)
 {
     Host h;
@@ -750,9 +792,11 @@ static void testParentGone()
         if (harvesting) {
             expect(finishedWith(h, HTS_BL_RESULT_DONE_BUTTON) && h.cookies.contains("sid"),
                    "a parent destroyed during a harvest leaves its result");
+            expect(h.info.contains("window-size"), "a harvest keeps the window size it saw");
         } else {
             expect(finishedWith(h, HTS_BL_RESULT_BROWSER_GONE) && h.cookies.isEmpty(),
                    "a parent destroyed during a session ends it as BROWSER_GONE");
+            expect(!h.info.contains("window-size"), "BROWSER_GONE reports no window size it lost");
         }
 
         traced.events.clear();
@@ -1199,6 +1243,7 @@ int main(int argc, char **argv)
     testReentrancy(parent);
     testRun(parent);
     testWindowClose(parent);
+    testViewSizeAndCloseMode(parent);
     testPopup(parent);
     testClear(parent);
     testForget(parent);
