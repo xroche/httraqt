@@ -205,6 +205,14 @@ int main(int argc, char **argv)
     app->activatePage(2);
     expect(depth(app) == 5, "Back then Next on a project applies its options again");
 
+    // A profile that is a link is refused, so the project gets the defaults rather than five's options.
+    expect(QDir().mkpath(base + "/linked/hts-cache")
+           && QFile::link(base + "/five/hts-cache/winprofile.ini", base + "/linked/hts-cache/winprofile.ini"), "linked");
+    app->activatePage(1);
+    page->selectProj("linked");
+    app->activatePage(2);
+    expect(app->currentProject == "linked" && depth(app) == globalDepth, "a project whose profile is a link does not inherit the options shown before");
+
     app->currentTab = 2;
     app->currentWorkDir = elsewhere;
     app->currentProject = "other";

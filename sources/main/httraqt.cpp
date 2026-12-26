@@ -1806,6 +1806,8 @@ void HTTraQt::getOptions()
     // As in WinHTTrack, a project's own profile wins, and a new name keeps the URLs and options shown.
     if (currentOptionsFile.length() > 0) {
         readSettings(false); // project
+    } else if (isLinkFile(currentProjectDir() + "/hts-cache/winprofile.ini") || isLinkFile(currentProjectDir() + "/linprofile.ini")) {
+        readSettings(true); // a refused profile gets the defaults, not the options of the project shown before
     }
 }
 
