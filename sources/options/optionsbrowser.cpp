@@ -249,10 +249,10 @@ void optionsBrowser::initTextPoints()
 
 void optionsBrowser::editAcceptHeaders()
 {
-    AcceptDialog edit(this, accept, guideUrl(dialog->mainWindow->helpDirs, helpAcceptTopic));
+    AcceptDialog acceptDialog(this, accept, guideUrl(dialog->mainWindow->helpDirs, helpAcceptTopic));
 
-    if (edit.exec() == QDialog::Accepted) {
-        accept = edit.values();
+    if (acceptDialog.exec() == QDialog::Accepted) {
+        accept = acceptDialog.values();
     }
 }
 

@@ -107,13 +107,13 @@ void optionsBuild::confirmUserStructure(int row)
 
 void optionsBuild::callBuildStringDialog()
 {
-    BuildStringDialog edit(this, buildString);
+    BuildStringDialog buildDialog(this, buildString);
 
-    if (edit.exec() != QDialog::Accepted) {
+    if (buildDialog.exec() != QDialog::Accepted) {
         return;
     }
 
-    buildString = edit.text();
+    buildString = buildDialog.text();
 
     if (MessageBox::exec(this, dialog->translate(_QUEST), dialog->translate(_USERDEF_SELECT), QMessageBox::Question) == QMessageBox::Yes) {
         buildForm::label1045->setCurrentIndex(cOptions::userStructureRow);
