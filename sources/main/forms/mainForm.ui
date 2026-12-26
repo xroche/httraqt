@@ -205,6 +205,7 @@
     <addaction name="newProjAct"/>
     <addaction name="openProjAct"/>
     <addaction name="delProjAct"/>
+    <addaction name="separator"/>
     <addaction name="browseAct"/>
     <addaction name="separator"/>
     <addaction name="exitAct"/>

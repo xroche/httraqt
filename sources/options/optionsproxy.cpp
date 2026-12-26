@@ -48,12 +48,12 @@ optionsProxy::optionsProxy(QWidget* parent, Qt::WindowFlags fl)
     // WinHTTrack takes digits only, and the engine takes a port in 1..65535.
     static const QRegularExpression port("[1-9][0-9]{0,3}|[1-5][0-9]{4}|6[0-4][0-9]{3}|65[0-4][0-9]{2}|655[0-2][0-9]|6553[0-5]");
     proxyForm::editPort->setValidator(new QRegularExpressionValidator(port, proxyForm::editPort));
-    proxyForm::comboProxyType->setToolTip(this->parent->translate(_PROXY_TYPE_TIP));
-    proxyForm::labelFtp->setToolTip(this->parent->translate(_PROXY_FTP_TIP));
-    proxyForm::editProxy->setToolTip(this->parent->translate(_PROXY_ADDRESS_TIP));
-    proxyForm::editPort->setToolTip(this->parent->translate(_PROXY_PORT_TIP));
-    proxyForm::editLogin->setToolTip(this->parent->translate(_PROXY_LOGIN_TIP));
-    proxyForm::editPass->setToolTip(this->parent->translate(_PROXY_PASS_TIP));
+    proxyForm::comboProxyType->setToolTip(this->dialog->translate(_PROXY_TYPE_TIP));
+    proxyForm::labelFtp->setToolTip(this->dialog->translate(_PROXY_FTP_TIP));
+    proxyForm::editProxy->setToolTip(this->dialog->translate(_PROXY_ADDRESS_TIP));
+    proxyForm::editPort->setToolTip(this->dialog->translate(_PROXY_PORT_TIP));
+    proxyForm::editLogin->setToolTip(this->dialog->translate(_PROXY_LOGIN_TIP));
+    proxyForm::editPass->setToolTip(this->dialog->translate(_PROXY_PASS_TIP));
     offerSystemProxy(systemProxy());
 }
 
@@ -68,7 +68,7 @@ void optionsProxy::offerSystemProxy(const SystemProxy &sys)
     QAction *act = proxyForm::editProxy->addAction(style()->standardIcon(QStyle::SP_ArrowDown), QLineEdit::TrailingPosition);
     act->setObjectName("systemProxyAct");
     const ProxyParts p = splitProxy(sys.proxy);
-    act->setToolTip(parent->translate(_SYSTEM_PROXY).arg(sys.port.isEmpty() ? p.host : p.host + ":" + sys.port));
+    act->setToolTip(dialog->translate(_SYSTEM_PROXY).arg(sys.port.isEmpty() ? p.host : p.host + ":" + sys.port));
     connect(act, &QAction::triggered, this, [this, p, sys] {
         proxyForm::editLogin->setText(p.login);
         proxyForm::editPass->setText(p.pass);
@@ -163,7 +163,7 @@ void optionsProxy::saveProxy()
 {
     takePortFromAddress();
     const ProxyParts p = {proxyForm::editLogin->text(), proxyForm::editPass->text(), proxyForm::editProxy->text().trimmed()};
-    parent->SetProfile("Proxy", editedProxy(loadedProxy, p));
+    dialog->SetProfile("Proxy", editedProxy(loadedProxy, p));
     // setText() skips the validator, so a loaded or offered port is checked here.
-    parent->SetProfile("Port", proxyForm::editPort->hasAcceptableInput() ? proxyForm::editPort->text().toInt() : -1);
+    dialog->SetProfile("Port", proxyForm::editPort->hasAcceptableInput() ? proxyForm::editPort->text().toInt() : -1);
 }

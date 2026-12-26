@@ -71,13 +71,13 @@ optionsLimits::optionsLimits(QWidget* parent, Qt::WindowFlags fl)
     });
 
     setLimitsCues(*this, *engineDefaults());
-    limitsForm::comboMaxTime->setToolTip(this->parent->translate(_MAX_TIME_TIP));
-    limitsForm::editMaxHtml->setToolTip(this->parent->translate(_MAX_SIZE_HTML_TIP));
-    limitsForm::editMaxNHtml->setToolTip(this->parent->translate(_MAX_SIZE_NHTML_TIP));
-    limitsForm::editMaxSize->setToolTip(this->parent->translate(_SIZE_LIMIT_TIP));
-    limitsForm::editPause->setToolTip(this->parent->translate(_PAUSE_DOWN_TIP));
-    limitsForm::comboMaxConn->setToolTip(this->parent->translate(_MAX_CONN_SEC_TIP));
-    limitsForm::comboMaxLinks->setToolTip(this->parent->translate(_MAX_LINKS_TIP));
+    limitsForm::comboMaxTime->setToolTip(this->dialog->translate(_MAX_TIME_TIP));
+    limitsForm::editMaxHtml->setToolTip(this->dialog->translate(_MAX_SIZE_HTML_TIP));
+    limitsForm::editMaxNHtml->setToolTip(this->dialog->translate(_MAX_SIZE_NHTML_TIP));
+    limitsForm::editMaxSize->setToolTip(this->dialog->translate(_SIZE_LIMIT_TIP));
+    limitsForm::editPause->setToolTip(this->dialog->translate(_PAUSE_DOWN_TIP));
+    limitsForm::comboMaxConn->setToolTip(this->dialog->translate(_MAX_CONN_SEC_TIP));
+    limitsForm::comboMaxLinks->setToolTip(this->dialog->translate(_MAX_LINKS_TIP));
 
     initTextPoints();
 

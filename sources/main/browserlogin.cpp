@@ -102,10 +102,10 @@ LoginCookieJar::LoginCookieJar(QWebEngineProfile *profile) : QObject(profile)
 }
 
 BrowserLoginWindow::BrowserLoginWindow(const QUrl &start, const QString &title, const QString &doneText,
-                                       const QString &tlsMessage, const QString &crashMessage, const QString &helpText,
+                                       const QString &tlsText, const QString &crashText, const QString &helpText,
                                        const QUrl &helpPage, const QString &goText, const QString &clearText,
                                        const QString &projectDir, QWidget *parent)
-    : QDialog(parent), project(projectDir), tlsMessage(tlsMessage), crashMessage(crashMessage), profile(nullptr),
+    : QDialog(parent), project(projectDir), tlsMessage(tlsText), crashMessage(crashText), profile(nullptr),
       ownsProfile(false), page(nullptr), view(nullptr), jar(nullptr)
 {
     setWindowTitle(title);
@@ -210,11 +210,11 @@ void BrowserLoginWindow::buildBrowser(const QUrl &url)
     // Between the address bar and the status line.
     static_cast<QVBoxLayout *>(layout())->insertWidget(1, view, 1);
 
-    connect(view, &QWebEngineView::urlChanged, this, [this](const QUrl & url) {
-        address->setText(url.toString());
+    connect(view, &QWebEngineView::urlChanged, this, [this](const QUrl & shown) {
+        address->setText(shown.toString());
 
-        if (visited.isEmpty() || visited.last() != url) {
-            visited.append(url);
+        if (visited.isEmpty() || visited.last() != shown) {
+            visited.append(shown);
         }
     });
     connect(page, &QWebEnginePage::certificateError, this, [this](const QWebEngineCertificateError & e) {

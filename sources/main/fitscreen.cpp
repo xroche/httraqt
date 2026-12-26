@@ -170,7 +170,7 @@ static void whenShown(QWidget *top, QObject *context, const std::function<void()
 class RefitOnChange : public QObject
 {
     public:
-        explicit RefitOnChange(QScrollArea *area) : QObject(area), area(area)
+        explicit RefitOnChange(QScrollArea *scroll) : QObject(scroll), area(scroll)
         {
             area->widget()->installEventFilter(this);
         }

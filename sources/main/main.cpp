@@ -33,7 +33,7 @@
 class FileOpenFilter : public QObject
 {
     public:
-        explicit FileOpenFilter(HTTraQt *window) : window(window) {}
+        explicit FileOpenFilter(HTTraQt *w) : window(w) {}
 
     protected:
         bool eventFilter(QObject *obj, QEvent *event) override
@@ -99,6 +99,7 @@ int main(int argc, char *argv[])
 
     FileOpenFilter fileOpen(mainWidget);
     app.installEventFilter(&fileOpen);
+    mainWidget->offerLanguage();
 
     // Open the project file or folder passed on the command line.
     // arguments() reads the wide command line on Windows, so non-ANSI paths survive.

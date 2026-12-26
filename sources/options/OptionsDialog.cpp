@@ -67,7 +67,7 @@ OptionsDialog::OptionsDialog(QWidget* parent, Qt::WindowFlags fl)
 {
     setupUi(this);
 
-    this->parent = static_cast<HTTraQt*>(parent);
+    this->mainWindow = static_cast<HTTraQt*>(parent);
     pagesScroll = wrapInScrollArea(widgetOptions);
 
     _tabTextInfos.clear();
@@ -176,7 +176,7 @@ OptionsDialog::OptionsDialog(QWidget* parent, Qt::WindowFlags fl)
     setToGUI();
     rulesAtOpen = savedText(pRulez->findChild<QTextEdit *>("scanList"));
 
-    if (this->parent->global_opt != NULL) {
+    if (this->mainWindow->global_opt != NULL) {
         pRulez->findChild<QLabel *>("labelExt")->setText(translate(_LIVE_RULES));
         greyNonLivePages();
     }
@@ -200,7 +200,7 @@ static bool inside(const QWidget *w, const QWidget *top)
 
 void OptionsDialog::greyNonLivePages()
 {
-    const QStringList liveKeys = this->parent->liveOptionKeys();
+    const QStringList liveKeys = this->mainWindow->liveOptionKeys();
     // The live rules path sends the Scan Rules box, which every input of its page edits.
     QList<QWidget *> live = {pRulez};
 
@@ -563,7 +563,7 @@ void OptionsDialog::setToGUI()
 void OptionsDialog::onHelp()
 {
     const int n = qBound(0, tabBar->currentIndex(), OPTION_SITES - 1);
-    parent->openHelp(guideUrl(parent->helpDirs, optionsHelpTopic(n)));
+    mainWindow->openHelp(guideUrl(mainWindow->helpDirs, optionsHelpTopic(n)));
 }
 
 
@@ -615,14 +615,14 @@ void OptionsDialog::switchPages(int n)
 
 void OptionsDialog::onSaveDefOptions()
 {
-    if (numberRefused()) {
+    if (numberRefused() || aliasesRefused()) {
         return;
     }
 
     // Only the defaults change here: the project takes the values on OK.
     const QMap<QString, QVariant> project = prOptions;
     getFromGUI();
-    parent->writeSettings(true);
+    mainWindow->writeSettings(true);
     prOptions = project;
 }
 
@@ -641,24 +641,47 @@ bool OptionsDialog::numberRefused()
         return false;
     }
 
+    showRefused(page, bad, _NUMBER_REFUSED);
+    return true;
+}
+
+
+void OptionsDialog::showRefused(QWidget *page, QWidget *field, int message)
+{
     const int index = std::find(pages.begin(), pages.end(), page) - pages.begin();
     tabBar->setCurrentIndex(index);
 
     if (tabBar->currentIndex() != index) { // the Scan Rules page kept the focus, and its tip says why
-        return true;
+        return;
     }
 
-    bad->setFocus();
-    bad->selectAll();
+    field->setFocus();
+
+    if (QLineEdit *edit = qobject_cast<QLineEdit *>(field)) {
+        edit->selectAll();
+    }
+
     QApplication::beep();
-    MessageBox::exec(this, translate(_ERR), translate(_NUMBER_REFUSED), QMessageBox::Warning);
+    MessageBox::exec(this, translate(_ERR), translate(message), QMessageBox::Warning);
+}
+
+
+bool OptionsDialog::aliasesRefused()
+{
+    QPlainTextEdit *box = pSpider->aliasesTooLong();
+
+    if (box == nullptr) {
+        return false;
+    }
+
+    showRefused(pSpider, box, _HOST_ALIAS_LONG);
     return true;
 }
 
 
 bool OptionsDialog::liveRulesRefused()
 {
-    if (parent->global_opt == NULL) {
+    if (mainWindow->global_opt == NULL) {
         return false;
     }
 
@@ -668,6 +691,7 @@ bool OptionsDialog::liveRulesRefused()
     const QString bad = unreadable ? QString() : liveRefusedRule(rulesAtOpen, edited);
 
     if (!unreadable && bad.isEmpty()) {
+        pRulez->findChild<QLabel *>("labelExt")->setText(translate(_LIVE_RULES)); // drop a stale refusal
         return false;
     }
 
@@ -686,14 +710,14 @@ void OptionsDialog::onOk()
         return;
     }
 
-    if (numberRefused()) {
+    if (numberRefused() || aliasesRefused()) {
         return;
     }
 
     getFromGUI();
 
-    if (parent->global_opt != NULL) { // as in WinHTTrack, the wizard keeps them in memory until Finish
-        parent->writeSettings(false);
+    if (mainWindow->global_opt != NULL) { // as in WinHTTrack, the wizard keeps them in memory until Finish
+        mainWindow->writeSettings(false);
     }
 
     accept();

@@ -164,23 +164,23 @@ int main(int argc, char **argv)
     expect(errFile.open(QIODevice::WriteOnly), "write the error log");
     errFile.close();
     QMetaObject::invokeMethod(&app, "viewLog");
-    const QPointer<LogDialog> opened = app.findChild<LogDialog *>();
-    expect(opened != nullptr && opened->windowTitle() == cTranslator::translate(_VIEW_LOG), "View log opens the log");
+    const QPointer<LogDialog> logDialog = app.findChild<LogDialog *>();
+    expect(logDialog != nullptr && logDialog->windowTitle() == cTranslator::translate(_VIEW_LOG), "View log opens the log");
     QWidget front;
     front.show();
     front.activateWindow();
 
-    if (opened) {
-        opened->showMinimized();
+    if (logDialog) {
+        logDialog->showMinimized();
     }
 
     QApplication::processEvents();
     QMetaObject::invokeMethod(&app, "viewErrorLog");
     QApplication::processEvents();
     QCoreApplication::sendPostedEvents(nullptr, QEvent::DeferredDelete);
-    expect(opened != nullptr && app.findChildren<LogDialog *>() == QList<LogDialog *> {opened} && QApplication::activeWindow() == opened
-           && !opened->isMinimized(), "View error log brings the open log window forward");
-    expect(opened != nullptr && opened->windowTitle() == cTranslator::translate(_VIEWERRLOG), "the open log window then shows the error log");
+    expect(logDialog != nullptr && app.findChildren<LogDialog *>() == QList<LogDialog *> {logDialog} && QApplication::activeWindow() == logDialog
+           && !logDialog->isMinimized(), "View error log brings the open log window forward");
+    expect(logDialog != nullptr && logDialog->windowTitle() == cTranslator::translate(_VIEWERRLOG), "the open log window then shows the error log");
     front.hide();
 
     QTimer noLogCloser;
@@ -194,7 +194,7 @@ int main(int argc, char **argv)
     QMetaObject::invokeMethod(&app, "viewLog");
     noLogCloser.stop();
     QCoreApplication::sendPostedEvents(nullptr, QEvent::DeferredDelete);
-    expect(opened != nullptr && opened->isVisible(), "a project with no log leaves the open log window alone");
+    expect(logDialog != nullptr && logDialog->isVisible(), "a project with no log leaves the open log window alone");
 
     QTemporaryDir otherWork; // the same project name in another folder is another project
     app.currentWorkDir = otherWork.path();
@@ -206,10 +206,10 @@ int main(int argc, char **argv)
     QMetaObject::invokeMethod(&app, "viewLog");
     QCoreApplication::sendPostedEvents(nullptr, QEvent::DeferredDelete);
     const QList<LogDialog *> others = app.findChildren<LogDialog *>();
-    expect(opened == nullptr && others.size() == 1, "another project's log replaces the open log window");
+    expect(logDialog == nullptr && others.size() == 1, "another project's log replaces the open log window");
 
-    for (LogDialog *log : others) {
-        log->close();
+    for (LogDialog *window : others) {
+        window->close();
     }
 
     std::printf("f1help: %s\n", failures ? "FAIL" : "all checks passed");
