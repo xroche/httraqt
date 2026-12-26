@@ -9,14 +9,7 @@
 #import <Security/Security.h>
 #import <WebKit/WebKit.h>
 
-#include "htsbrowserlogin.h"
-
-// KEEP and FRESH before macOS 14. httrack #2957 moves UNSUPPORTED into htsbrowserlogin.h.
-#ifdef HTS_BL_RESULT_UNSUPPORTED
-#define WK_MODE_UNSUPPORTED HTS_BL_RESULT_UNSUPPORTED
-#else
-#define WK_MODE_UNSUPPORTED HTS_BL_RESULT_BAD_REQUEST
-#endif
+#include <htsbrowserlogin.h>
 
 #ifdef HTS_BROWSER_LOGIN_TEST
 #include "htsbrowserlogin_test.h"
@@ -107,7 +100,6 @@ struct Session {
     int32_t result = HTS_BL_RESULT_NONE;
     bool openDelivered = false;
     bool finishing = false;
-    bool collecting = false; // a getAllCookies of the harvest is out
     bool blocking = false;   // counted in the parent's block
     HtsBlDelegate *delegate = nil;
     NSWindow *window = nil;
@@ -153,7 +145,7 @@ struct Backend {
     std::map<void *, int> blocked;
     id monitor = nil;
 #ifdef HTS_BROWSER_LOGIN_TEST
-    bool pre14 = false; // takes the macOS 12 and 13 branch on a newer system
+    bool pre14 = false; // wkbrowserlogin_test takes the macOS 12 and 13 branch on a newer system
     hts_browser_login_trace_fn trace = nullptr;
     void *traceCtx = nullptr;
 #endif
@@ -385,7 +377,7 @@ void addSite(Session *s, NSURL *u)
     }
 }
 
-/// An address without a scheme gets http://, as in the Qt backend. A port number does not read as a scheme.
+/// An address without a scheme gets http://. A port number does not read as a scheme.
 NSURL *typedUrl(NSString *typed)
 {
     NSString *t = [typed stringByTrimmingCharactersInSet:NSCharacterSet.whitespaceAndNewlineCharacterSet];
@@ -404,12 +396,21 @@ NSString *mapPath(NSString *folder)
     return [folder stringByAppendingPathComponent:mapFileName];
 }
 
+/// FOLDER's map, or an empty one when the map names another folder, as in a copied project.
 StoreMap readMap(NSString *folder)
 {
     StoreMap m;
     NSString *text = [NSString stringWithContentsOfFile:mapPath(folder) encoding:NSUTF8StringEncoding error:nil];
+    NSArray<NSString *> *lines = [text componentsSeparatedByString:@"\n"];
+    NSString *const folderTag = @"folder ";
+    NSUUID *const nilUuid = [[NSUUID alloc] initWithUUIDString:@"00000000-0000-0000-0000-000000000000"];
 
-    for (NSString *line in [text componentsSeparatedByString:@"\n"]) {
+    // The stores of a map from elsewhere belong to that other folder.
+    if (lines.count == 0 || ![lines[0] isEqualToString:[folderTag stringByAppendingString:folder]]) {
+        return m;
+    }
+
+    for (NSString *line in lines) {
         NSArray<NSString *> *w = [line componentsSeparatedByString:@" "];
 
         if ([w[0] isEqualToString:@"forget"]) {
@@ -417,9 +418,11 @@ StoreMap readMap(NSString *folder)
         } else if (w.count == 2) {
             NSUUID *u = [[NSUUID alloc] initWithUUIDString:w[1]];
 
-            if (u != nil && [w[0] isEqualToString:@"store"]) {
+            if (u == nil || [u isEqual:nilUuid]) {
+                continue;
+            } else if ([w[0] isEqualToString:@"store"]) {
                 m.current = u;
-            } else if (u != nil && [w[0] isEqualToString:@"old"]) {
+            } else if ([w[0] isEqualToString:@"old"]) {
                 [m.old addObject:u];
             }
         }
@@ -428,9 +431,9 @@ StoreMap readMap(NSString *folder)
     return m;
 }
 
-bool writeMap(NSString *folder, const StoreMap &m)
+[[nodiscard]] bool writeMap(NSString *folder, const StoreMap &m)
 {
-    NSMutableString *text = [NSMutableString string];
+    NSMutableString *text = [NSMutableString stringWithFormat:@"folder %@\n", folder];
 
     if (m.current != nil) {
         [text appendFormat:@"store %@\n", m.current.UUIDString];
@@ -495,7 +498,7 @@ void removeStore(NSUUID *u, void (^done)(bool gone))
                                            done(!exists(f));
                                        }];
     } else {
-        done(false);
+        done(false); // unreachable: KEEP and FRESH are refused before macOS 14
     }
 }
 
@@ -506,10 +509,11 @@ void sweepOld(NSString *folder)
 
     for (NSUUID *u in [m.old copy]) {
         removeStore(u, ^(bool gone) {
-            if (gone) {
+            // A forget() may have deleted the folder meanwhile, and the map must not bring it back.
+            if (gone && exists(mapPath(folder))) {
                 StoreMap now = readMap(folder);
                 [now.old removeObject:u];
-                writeMap(folder, now);
+                (void) writeMap(folder, now);
             }
         });
     }
@@ -532,7 +536,8 @@ NSString *folderOf(const char *name)
             p = [[NSFileManager defaultManager].currentDirectoryPath stringByAppendingPathComponent:p];
         }
 
-        return p.stringByStandardizingPath;
+        // A symlinked folder and its target share one map, so they must share one key.
+        return p.stringByResolvingSymlinksInPath;
     }
 
     NSString *support = NSSearchPathForDirectoriesInDomains(NSApplicationSupportDirectory, NSUserDomainMask, YES).firstObject;
@@ -561,6 +566,20 @@ void makeStore(Profile *p, hts_browser_login_id traceId)
     trace(traceId, HTS_BL_EV_PROFILE_CREATED, nil, 0, str(p->name.c_str()));
 }
 
+/// Gives FOLDER a new store and queues INUSE, if any, for the sweep. Returns nil if the map cannot be written.
+NSUUID *newStore(NSString *folder, NSUUID *inUse)
+{
+    StoreMap m = readMap(folder);
+
+    if (inUse != nil) {
+        [m.old addObject:inUse];
+    }
+
+    // The old store is unreachable as soon as the map names a new one, whatever its deletion does.
+    m.current = [NSUUID UUID];
+    return writeMap(folder, m) ? m.current : nil;
+}
+
 /// Makes the profile for KEY, with a new store when FRESH. Returns nullptr if its folder cannot hold the map.
 Profile *newProfile(const std::string &key, const char *name, int32_t mode, hts_browser_login_id traceId)
 {
@@ -571,23 +590,14 @@ Profile *newProfile(const std::string &key, const char *name, int32_t mode, hts_
 
     if (p->mode != HTS_BL_PROFILE_MEMORY) {
         p->folder = folderOf(name);
-        StoreMap m = readMap(p->folder);
+        NSUUID *current = readMap(p->folder).current;
+        p->uuid = mode == HTS_BL_PROFILE_FRESH || current == nil ? newStore(p->folder, current) : current;
 
-        // A new identifier makes the old store unreachable at once, whatever its deletion does.
-        if (mode == HTS_BL_PROFILE_FRESH || m.current == nil) {
-            if (m.current != nil) {
-                [m.old addObject:m.current];
-            }
-
-            m.current = [NSUUID UUID];
-
-            if (!writeMap(p->folder, m)) {
-                delete p;
-                return nullptr;
-            }
+        if (p->uuid == nil) {
+            delete p;
+            return nullptr;
         }
 
-        p->uuid = m.current;
         sweepOld(p->folder);
     }
 
@@ -641,7 +651,7 @@ void blockParent(Session *s)
                                                           handler:^NSEvent * (NSEvent * e) {
                                                               void *w = (__bridge void *) e.window;
 
-                                                              if (w == nullptr || bk().blocked.count(w) == 0) {
+                                                              if (bk().blocked.count(w) == 0) {
                                                                   return e;
                                                               }
 
@@ -661,7 +671,7 @@ void unblockParent(Session *s)
     Backend &b = bk();
     auto it = b.blocked.find(s->parentKey);
 
-    if (it != b.blocked.end() && --it->second <= 0) {
+    if (--it->second <= 0) {
         b.blocked.erase(it);
     }
 
@@ -818,7 +828,7 @@ void collect(hts_browser_login_id sid)
 {
     Session *s = findSession(sid);
 
-    if (s == nullptr || s->finishing || s->collecting) {
+    if (s == nullptr || s->finishing) {
         return;
     }
 
@@ -835,7 +845,6 @@ void collect(hts_browser_login_id sid)
         return;
     }
 
-    s->collecting = true;
     [s->profile->store.httpCookieStore getAllCookies:^(NSArray<NSHTTPCookie *> *list) {
         Session *t = findSession(sid);
 
@@ -1491,7 +1500,7 @@ hts_browser_login_id HTS_BL_CALL blOpen(const hts_browser_login_request *request
     }
 
     if (request->profile_mode != HTS_BL_PROFILE_MEMORY && !diskStores()) {
-        res = WK_MODE_UNSUPPORTED;
+        res = HTS_BL_RESULT_UNSUPPORTED;
         return 0;
     }
 
@@ -1533,17 +1542,15 @@ hts_browser_login_id HTS_BL_CALL blOpen(const hts_browser_login_request *request
 
         b.profiles[key] = p;
     } else if (fresh) {
-        StoreMap m = readMap(p->folder);
-        [m.old addObject:p->uuid];
-        m.current = [NSUUID UUID];
+        NSUUID *u = newStore(p->folder, p->uuid);
 
-        if (!writeMap(p->folder, m)) {
+        if (u == nil) {
             b.apiDepth--;
             res = HTS_BL_RESULT_BAD_REQUEST;
             return 0;
         }
 
-        p->uuid = m.current;
+        p->uuid = u;
         trace(sid, HTS_BL_EV_PROFILE_DESTROYED, nil, 0, str(p->name.c_str()));
         makeStore(p, sid);
         p->clearing = false;
@@ -1636,10 +1643,6 @@ int32_t HTS_BL_CALL blRun(const hts_browser_login_request *request)
 
 void HTS_BL_CALL blClose(hts_browser_login_id sid, int32_t mode)
 {
-    if (mode != HTS_BL_CLOSE_HARVEST && mode != HTS_BL_CLOSE_DISCARD) {
-        return;
-    }
-
     if (mode == HTS_BL_CLOSE_HARVEST) {
         std::lock_guard<std::mutex> lock(bk().closeLock);
         bk().queuedHarvests.insert(sid);
@@ -1658,10 +1661,12 @@ void HTS_BL_CALL blClose(hts_browser_login_id sid, int32_t mode)
             return;
         }
 
-        if (mode == HTS_BL_CLOSE_DISCARD) {
+        if (mode == HTS_BL_CLOSE_HARVEST) {
+            harvest(s, HTS_BL_RESULT_DONE_HOST);
+        } else if (mode == HTS_BL_CLOSE_DISCARD) {
             discard(s);
         } else {
-            harvest(s, HTS_BL_RESULT_DONE_HOST);
+            finish(s, HTS_BL_RESULT_BAD_REQUEST);
         }
     });
 }
@@ -1683,7 +1688,7 @@ int32_t HTS_BL_CALL blCookies(const char *profile, int32_t mode, hts_browser_log
     }
 
     if (mode != HTS_BL_PROFILE_MEMORY && !diskStores()) {
-        return WK_MODE_UNSUPPORTED;
+        return HTS_BL_RESULT_UNSUPPORTED;
     }
 
     const std::string key = keyOf(profile, mode);
@@ -1807,7 +1812,7 @@ int32_t HTS_BL_CALL blForget(const char *profile, int32_t mode, uint32_t waitMs)
     }
 
     if (mode != HTS_BL_PROFILE_MEMORY && !diskStores()) {
-        return WK_MODE_UNSUPPORTED;
+        return HTS_BL_RESULT_UNSUPPORTED;
     }
 
     const std::string key = keyOf(profile, mode);
@@ -1866,7 +1871,7 @@ int32_t HTS_BL_CALL blForget(const char *profile, int32_t mode, uint32_t waitMs)
             // open() and cookies() answer BUSY until a later try deletes it.
             if (exists(folder)) {
                 m.forget = true;
-                writeMap(folder, m);
+                (void) writeMap(folder, m);
             }
 
             result = HTS_BL_RESULT_DEFERRED;
@@ -2046,11 +2051,5 @@ HTS_BL_EXPORT const hts_browser_login_api *HTS_BL_CALL hts_browser_login_get(uin
 HTS_BL_EXPORT const hts_browser_login_test_api *HTS_BL_CALL hts_browser_login_get_test(uint32_t abi)
 {
     return abi == HTS_BROWSER_LOGIN_ABI ? &testTable : nullptr;
-}
-
-/// Nonzero ON makes this backend act as on macOS 12 and 13, where only MEMORY works. Main thread only.
-HTS_BL_EXPORT void hts_browser_login_wk_test_pre14(int32_t on)
-{
-    bk().pre14 = on != 0;
 }
 #endif

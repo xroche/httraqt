@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Xavier Roche
 
-// Runs httrack's browser-login conformance suite on the WKWebView backend, with an AppKit loop.
+// Runs httrack's browser-login conformance suite on the WKWebView backend, with an AppKit loop that blsuite_main.c
+// lacks (TODO: drop once xroche/httrack#2954 pumps it).
 // Usage: wkblsuite --ready FILE --scratch DIR --backend LIB
 
 #import <AppKit/AppKit.h>

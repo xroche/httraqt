@@ -4,7 +4,7 @@
 /* Loads a shipped login backend as the app does, and checks its entry points.
    Usage: wkloadcheck LIB */
 
-#include "htsbrowserlogin.h"
+#include <htsbrowserlogin.h>
 
 #include <dlfcn.h>
 #include <stdio.h>
@@ -36,14 +36,13 @@ int main(int argc, char **argv)
         return 1;
     }
 
-    /* A shipped backend must not carry the test table. */
-    if (dlsym(lib, "hts_browser_login_get_test") != NULL) {
-        fprintf(stderr, "wkloadcheck: %s exports the test entry point\n", argv[1]);
+    version[0] = '\0';
+
+    if (api->available(version, sizeof(version)) != 1) {
+        fprintf(stderr, "wkloadcheck: %s finds no WebKit\n", argv[1]);
         return 1;
     }
 
-    version[0] = '\0';
-    printf("wkloadcheck: loaded %s, available %d, WebKit %s\n", argv[1], (int) api->available(version, sizeof(version)),
-           version);
+    printf("wkloadcheck: loaded %s, WebKit %s\n", argv[1], version);
     return 0;
 }

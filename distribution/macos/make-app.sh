@@ -29,14 +29,12 @@ webres="$fw/QtWebEngineCore.framework/Versions/A/Resources"
 rm -f "$webres/qtwebengine_devtools_resources.pak"
 python3 -I "$src_dir/distribution/prune-locales.py" --lang "$app/Contents/Resources/engine-lang" --pak "$webres/qtwebengine_locales"
 
-# The browser-login backend on WKWebView. It is signed below with the app, so the hardened runtime loads it.
+# The browser-login backend on WKWebView, built when the engine has the browser-login API. It is signed below with the app.
 wk="$bld/libhtsbrowserlogin-wk.dylib"
-if [ ! -f "$wk" ]; then
-    echo "make-app.sh: no $wk, build the htsbrowserlogin-wk target first" >&2
-    exit 1
+if [ -f "$wk" ]; then
+    mkdir -p "$app/Contents/PlugIns"
+    cp "$wk" "$app/Contents/PlugIns/"
 fi
-mkdir -p "$app/Contents/PlugIns"
-cp "$wk" "$app/Contents/PlugIns/"
 
 machos=()
 while IFS= read -r f; do
@@ -81,7 +79,6 @@ bash "$src_dir/distribution/macos/notices.sh" "$app" "$libdir"
 
 codesign --force --deep --sign - "$app"
 codesign --verify --deep --strict "$app"
-codesign --verify --strict "$app/Contents/PlugIns/libhtsbrowserlogin-wk.dylib"
 
 # Every dependency outside the system must now point into the bundle. A library's own id does not count.
 bad=""

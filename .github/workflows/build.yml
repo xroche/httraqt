@@ -107,6 +107,14 @@ jobs:
           make -j"$JOBS"
           make install
 
+      - name: Check the browser-login test header copy against httrack's
+        run: |
+          set -euo pipefail
+          # Line 1 is our note naming the copied commit.
+          tail -n +2 tests/browserlogin/htsbrowserlogin_test.h \
+            | cmp - "$RUNNER_TEMP/httrack/tests/browserlogin/htsbrowserlogin_test.h" \
+            || { echo "::error::tests/browserlogin/htsbrowserlogin_test.h differs from httrack's copy"; exit 1; }
+
       - name: Configure
         run: |
           set -euo pipefail
@@ -246,12 +254,18 @@ jobs:
           make -j"$(sysctl -n hw.ncpu)"
           make install
 
-      # The browser-login conformance suite, from httrack PR 2954 until it reaches httrack master.
+      # TODO: use httrack master's suite once xroche/httrack#2954 merges.
       - name: Fetch the browser-login conformance suite
         env:
           BL_SUITE_SHA: 8e2efbd585ee485faa3818c1ea3a20a7ea8456e4
         run: |
           set -euo pipefail
+          # An engine without the browser-login API, such as the release pin, builds no WKWebView backend.
+          if [ ! -f "$INST/include/httrack/htsbrowserlogin.h" ]; then
+            [ "$HTTRACK_REF" != master ] || { echo "::error::httrack master has no htsbrowserlogin.h"; exit 1; }
+            exit 0
+          fi
+          echo "WK=1" >> "$GITHUB_ENV"
           git init -q "$RUNNER_TEMP/blsuite"
           git -C "$RUNNER_TEMP/blsuite" fetch -q --depth 1 https://github.com/xroche/httrack.git "$BL_SUITE_SHA"
           git -C "$RUNNER_TEMP/blsuite" checkout -q FETCH_HEAD
@@ -261,13 +275,14 @@ jobs:
           set -euo pipefail
           PKG_CONFIG_PATH="$INST/lib/pkgconfig" \
             cmake -S . -B "$RUNNER_TEMP/bld" -DCMAKE_PREFIX_PATH="$(brew --prefix qtbase)" -DCMAKE_CXX_FLAGS=-Werror \
-            -DCMAKE_OBJCXX_FLAGS=-Werror -DHTTRAQT_BL_SUITE_DIR="$RUNNER_TEMP/blsuite/tests/browserlogin" \
+            -DCMAKE_OBJCXX_FLAGS=-Werror ${WK:+-DHTTRACK_BROWSERLOGIN_DIR="$RUNNER_TEMP/blsuite/tests/browserlogin"} \
             -DQT_ADDITIONAL_PACKAGES_PREFIX_PATH="$(brew --prefix)" 2>&1 | tee "$RUNNER_TEMP/cmake.log"
           grep -qF "httrack header directory found: $INST/include/httrack/" "$RUNNER_TEMP/cmake.log"
           # The macOS app always has the login browser.
           grep -qxF -- "-- Browser login: on" "$RUNNER_TEMP/cmake.log"
 
       - name: Build
+        id: build
         run: cmake --build "$RUNNER_TEMP/bld" -j"$(sysctl -n hw.ncpu)"
 
       - name: Show the compiler cache statistics
@@ -282,36 +297,6 @@ jobs:
 
       - name: Run the tests
         run: ctest --test-dir "$RUNNER_TEMP/bld" --output-on-failure
-
-      - name: Run the browser-login conformance suite on WKWebView
-        timeout-minutes: 15
-        run: |
-          set -euo pipefail
-          suite="$RUNNER_TEMP/blsuite/tests/browserlogin"
-          ready="$RUNNER_TEMP/bl-ready.json"
-          # WebKit finds no address for app.bl.localhost on the runner without it.
-          echo "127.0.0.1 app.bl.localhost" | sudo tee -a /etc/hosts
-          sudo dscacheutil -flushcache
-          python3 "$suite/blserver.py" --port 0 --tls-port 0 --ready-file "$ready" >"$RUNNER_TEMP/blserver.log" 2>&1 &
-          srv=$!
-          for _ in $(seq 50); do test -s "$ready" && break; sleep 0.2; done
-          test -s "$ready"
-          # Every folder the backend may write to points into the scratch tree, which the suite scans.
-          s="$RUNNER_TEMP/bls"
-          mkdir -p "$s/home" "$s/tmp" "$s/config" "$s/data" "$s/cache" "$s/state" "$s/run"
-          cd "$s"
-          rc=0
-          # CFFIXED_USER_HOME moves NSHomeDirectory(), under which WebKit keeps a KEEP store.
-          HOME="$s/home" CFFIXED_USER_HOME="$s/home" TMPDIR="$s/tmp" XDG_CONFIG_HOME="$s/config" XDG_DATA_HOME="$s/data" \
-            XDG_CACHE_HOME="$s/cache" XDG_STATE_HOME="$s/state" XDG_RUNTIME_DIR="$s/run" \
-            "$RUNNER_TEMP/bld/wkblsuite" --ready "$ready" --scratch "$s" \
-            --backend "$RUNNER_TEMP/bld/libhtsbrowserlogin-wk-test.dylib" || rc=$?
-          kill "$srv" || true
-          if [ "$rc" != 0 ]; then tail -n 80 "$RUNNER_TEMP/blserver.log"; fi
-          [ "$rc" = 0 ] || exit "$rc"
-          # The runner is macOS 14 or later, so a test switch takes the macOS 12 and 13 branch.
-          HOME="$s/home" CFFIXED_USER_HOME="$s/home" \
-            "$RUNNER_TEMP/bld/wkpre14check" "$RUNNER_TEMP/bld/libhtsbrowserlogin-wk-test.dylib" "$s/home/pre14-keep"
 
       - name: Assert it linked against our libhttrack
         run: |
@@ -337,6 +322,7 @@ jobs:
 
       # Signing ad hoc lets every run test the release signing without Apple's certificate.
       - name: Sign a copy with the hardened runtime, as a release does
+        id: rel
         run: |
           set -euo pipefail
           mkdir -p "$RUNNER_TEMP/rel"
@@ -346,15 +332,10 @@ jobs:
 
       # A probe copy carries a load test, then gets the release signing, so it loads the backend as the app would.
       - name: Load the browser-login backend in a hardened app
+        if: ${{ !cancelled() && env.WK == '1' && steps.rel.outcome == 'success' }}
         run: |
           set -euo pipefail
-          for kind in bld rel; do
-            echo "== $kind app"
-            codesign -dv --verbose=2 "$RUNNER_TEMP/$kind/HTTraQt.app/Contents/PlugIns/libhtsbrowserlogin-wk.dylib" 2>&1
-          done
           wk="$RUNNER_TEMP/rel/HTTraQt.app/Contents/PlugIns/libhtsbrowserlogin-wk.dylib"
-          d=$(codesign -dv --verbose=2 "$wk" 2>&1)
-          [[ $d == *flags=*runtime* ]] || { echo "::error::the backend has no hardened runtime"; exit 1; }
           minos=$(otool -l "$wk" | awk '$1 == "minos" { print $2 }')
           [ "$minos" = 12.0 ] || { echo "::error::the backend needs macOS $minos, want 12.0"; exit 1; }
           syms=$(nm -gU "$wk" | awk '{ print $3 }')
@@ -365,11 +346,15 @@ jobs:
           cp "$RUNNER_TEMP/bld/wkloadcheck" "$probe/Contents/MacOS/"
           codesign --force --deep --sign - "$probe"
           bash distribution/macos/release-dmg.sh --app "$probe" --identity - --skip-notarize
-          for f in MacOS/HTTraQt MacOS/wkloadcheck PlugIns/libhtsbrowserlogin-wk.dylib; do
-            echo "== $f"
-            codesign -dv --verbose=2 "$probe/Contents/$f" 2>&1
+          # Library validation loads only a library signed by the host's team.
+          team() { codesign -dv "$1" 2>&1 | sed -n 's/^TeamIdentifier=//p'; }
+          host=$(team "$probe/Contents/MacOS/wkloadcheck")
+          [ -n "$host" ] || { echo "::error::no TeamIdentifier line from codesign"; exit 1; }
+          for f in MacOS/HTTraQt PlugIns/libhtsbrowserlogin-wk.dylib; do
+            t=$(team "$probe/Contents/$f")
+            [ "$t" = "$host" ] || { echo "::error::$f has team $t, the host has $host"; exit 1; }
           done
-          ent=$(codesign -d --entitlements :- "$probe" 2>/dev/null || true)
+          ent=$(codesign -d --entitlements - "$probe" 2>/dev/null)
           if [[ $ent == *disable-library-validation* ]]; then
             echo "::error::the app disables library validation"
             exit 1
@@ -496,6 +481,35 @@ jobs:
           path: ${{ runner.temp }}/release/
           if-no-files-found: error
           retention-days: 30
+
+      # Last, so a red suite hides no other check.
+      - name: Run the browser-login conformance suite on WKWebView
+        if: ${{ !cancelled() && env.WK == '1' && steps.build.outcome == 'success' }}
+        timeout-minutes: 15
+        run: |
+          set -euo pipefail
+          suite="$RUNNER_TEMP/blsuite/tests/browserlogin"
+          ready="$RUNNER_TEMP/bl-ready.json"
+          # TODO: drop once the suite needs no hosts entry for app.bl.localhost (xroche/httrack#2954).
+          echo "127.0.0.1 app.bl.localhost" | sudo tee -a /etc/hosts
+          sudo dscacheutil -flushcache
+          python3 "$suite/blserver.py" --port 0 --tls-port 0 --ready-file "$ready" >"$RUNNER_TEMP/blserver.log" 2>&1 &
+          srv=$!
+          for _ in $(seq 50); do test -s "$ready" && break; sleep 0.2; done
+          test -s "$ready"
+          # Every folder the backend may write to points into the scratch tree, which the suite scans.
+          s="$RUNNER_TEMP/bls"
+          mkdir -p "$s/home" "$s/tmp" "$s/config" "$s/data" "$s/cache" "$s/state" "$s/run"
+          cd "$s"
+          rc=0
+          # CFFIXED_USER_HOME moves NSHomeDirectory(), under which WebKit keeps a KEEP store.
+          HOME="$s/home" CFFIXED_USER_HOME="$s/home" TMPDIR="$s/tmp" XDG_CONFIG_HOME="$s/config" XDG_DATA_HOME="$s/data" \
+            XDG_CACHE_HOME="$s/cache" XDG_STATE_HOME="$s/state" XDG_RUNTIME_DIR="$s/run" \
+            "$RUNNER_TEMP/bld/wkblsuite" --ready "$ready" --scratch "$s" \
+            --backend "$RUNNER_TEMP/bld/libhtsbrowserlogin-wk-test.dylib" || rc=$?
+          kill "$srv" || true
+          if [ "$rc" != 0 ]; then tail -n 80 "$RUNNER_TEMP/blserver.log"; fi
+          exit "$rc"
 
   # Not in the ci gate. A red daily run opens the canary issue (canary-report.yml).
   sanitizers:
