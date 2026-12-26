@@ -7,6 +7,7 @@
 #include <cstdlib>
 #include <functional>
 #include <QApplication>
+#include <QMessageBox>
 #include <QDialog>
 #include <QElapsedTimer>
 #include <QStandardPaths>
@@ -95,6 +96,38 @@ int main(int argc, char **argv)
             app->askRelogin(QUrl("https://www.example.com/login"));
         }, Qt::BlockingQueuedConnection);
     }), "a new-login question flashes the main window and opens over it");
+
+    // The engine reads "Y" for Yes and "N" for anything else.
+    for (const bool yes : {true, false}) {
+        QTimer answer;
+        QObject::connect(&answer, &QTimer::timeout, [yes] {
+            if (QMessageBox *b = qobject_cast<QMessageBox *>(QApplication::activeModalWidget())) {
+                b->button(yes ? QMessageBox::Yes : QMessageBox::No)->click();
+            }
+        });
+        answer.start(50);
+        QByteArray got;
+        QThread *t = QThread::create([&got] {
+            got = wrapper_query2(nullptr, nullptr, "Go on?");
+        });
+        t->start();
+        QElapsedTimer waited;
+        waited.start();
+
+        while (!t->isFinished() && waited.elapsed() < 20000) {
+            QApplication::processEvents(QEventLoop::AllEvents, 50);
+        }
+
+        if (!t->isFinished()) {
+            expect(false, "the yes/no question was answered");
+            std::fflush(nullptr);
+            std::_Exit(1);
+        }
+
+        t->wait();
+        delete t;
+        expect(got == (yes ? "Y" : "N"), yes ? "Yes answers the engine Y" : "No answers the engine N");
+    }
 
     std::printf("questionalert: %s\n", failures ? "FAIL" : "all checks passed");
     std::fflush(nullptr);
