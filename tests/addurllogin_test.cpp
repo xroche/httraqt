@@ -528,6 +528,7 @@ int main(int argc, char **argv)
     deleting = true;
     app->postRelogin(ReloginRequest{"a", "", QUrl("about:blank"), ""});
     app->postRelogin(ReloginRequest{"b", "", QUrl("about:blank"), ""});
+    app->postRelogin(ReloginRequest{"c", "", QUrl("about:blank"), ""});
     const auto shownLogin = [app]() {
         for (BrowserLoginWindow *w : app->findChildren<BrowserLoginWindow *>()) {
             if (w->isVisible()) {
@@ -562,15 +563,13 @@ int main(int argc, char **argv)
         return shownLogin() != nullptr;
     }) && yeses == 2, "Cancel after Clear login asks about the queued login wall");
 
-    if (BrowserLoginWindow *w = shownLogin()) {
-        w->close();
-    }
-
+    // Clear from another window drops the open and the queued login walls.
+    LoginProbe::dropProjectLogins(app, app->currentProjectDir());
     waitFor([]() {
         return false;
     }, 1500);
     deleting = false;
-    expect(yeses == 2 && shownLogin() == nullptr, "no login wall is left");
+    expect(yeses == 2 && shownLogin() == nullptr, "Clear login from another window drops the login walls");
     expect(QFile::exists(bundle.fileName()) && jarText().contains("sid"), "the running mirror keeps its bundles and cookies");
     // A second Clear adds its own cookies to the first one's.
     LoginBundle second;
@@ -623,8 +622,8 @@ int main(int argc, char **argv)
     app->bundleDir.clear();
     expect(freshBundle.contains("fresh") && jarText("/hts-bundles/site.hts") == freshBundle,
            "the new login's bundle stays when the mirror ends");
-    expect(jarText().contains(".example.com\tTRUE\t/\tFALSE\t0\tsid\t") && !jarText().contains("\ttok\t"),
-           "the new login's cookie stays, and the cleared ones go");
+    expect(!jarText().contains("\tsid\t") && !jarText().contains("\ttok\t"),
+           "the unloaded login's old cookie value goes, and the cleared cookies go");
 
     // A new login that writes the bytes of the cleared bundle still keeps it.
     expect(makeBundle() && makeJar(), "a bundle and a cookies.txt are made for a fourth mirror");

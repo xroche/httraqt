@@ -212,47 +212,6 @@ void HTTraQt::holdLogin(const LoginBundle &login)
 }
 
 
-/// Deletes the bundles of the project in PROJECTDIR, and the cookies of KEYS and of those bundles from its cookies.txt.
-/// With CLEARED, deletes only the bundles it names, and keeps the cookies of the others.
-/// Returns the cookie files it could not rewrite.
-static QStringList forgetLoginFiles(const QString &projectDir, QStringList keys, const QSet<QString> *cleared)
-{
-    QDir bundles(projectDir + "/hts-bundles");
-    QStringList keep;
-
-    for (const QString &f : bundles.entryList(QStringList("*.hts"), QDir::Files)) {
-        QFile bundle(bundles.filePath(f));
-        const QByteArray text = bundle.open(QIODevice::ReadOnly) ? bundle.readAll() : QByteArray();
-        bundle.close();
-
-        if (cleared == nullptr || cleared->contains(f)) {
-            bundles.remove(f);
-            keys << loginCookieKeys(QString::fromUtf8(text));
-        } else {
-            // A login made after Clear wrote this bundle, so it stays signed in.
-            keep << loginCookieKeys(QString::fromUtf8(text));
-        }
-    }
-
-    for (const QString &k : keep) {
-        keys.removeAll(k);
-    }
-
-    QStringList failed;
-
-    // The engine saves the bundle cookies into cookies.txt, so the next mirror would still be signed in.
-    for (const QString &jar : {
-                QString("cookies.txt"), QString("hts-cache/cookies.txt")
-            }) {
-        if (!dropLoginCookies(QDir(projectDir).filePath(jar), keys)) {
-            failed << QDir(projectDir).filePath(jar);
-        }
-    }
-
-    return failed;
-}
-
-
 /// Tells the user that each of FILES was not saved.
 static void warnNotSaved(HTTraQt *app, const QStringList &files)
 {
@@ -341,7 +300,7 @@ void HTTraQt::dropBundleSuffixes(const QString &projectDir, const QSet<QString> 
 }
 
 
-void HTTraQt::dropProjectLogins(const QString &projectDir, bool withList, const QObject *from)
+void HTTraQt::dropProjectLogins(const QString &projectDir, bool withList, bool keepWalls)
 {
     QStringList keys;
     QSet<QString> held;
@@ -383,8 +342,8 @@ void HTTraQt::dropProjectLogins(const QString &projectDir, bool withList, const 
         cookiesToDrop << keys;
         bundlesToDrop.unite(cleared);
 
-        // As in WinHTTrack, Clear in the re-login window keeps it open and the crawl paused. Any other Clear drops the login walls.
-        if (from == nullptr || from != reloginWindow.data()) {
+        // As in WinHTTrack, Clear in the re-login window keeps it open and the crawl paused.
+        if (!keepWalls) {
             abortRelogin();
         }
     } else {
@@ -414,7 +373,7 @@ BrowserLoginWindow *HTTraQt::newLoginWindow(const QUrl &start)
     win->setAttribute(Qt::WA_DeleteOnClose);
     // The window then deletes the project's profile itself.
     connect(win, &BrowserLoginWindow::cleared, this, [this, win](const QString & dir) {
-        dropProjectLogins(dir, true, win);
+        dropProjectLogins(dir, true, win == reloginWindow);
     });
     connect(win, &BrowserLoginWindow::helpRequested, win, [this, win](const QUrl & url) {
         openHelp(url, win);
@@ -569,6 +528,25 @@ static unsigned int reloadsDone(httrackp *opt)
 void HTTraQt::rewriteRelogin(const ReloginRequest &request, const LoginBundle &login)
 {
     const QByteArray bundle = request.bundle.toUtf8();
+    const QString file = request.bundle + ".hts";
+    const bool fresh = bundlesToDrop.contains(file);
+
+    // After Clear, Done writes the bundle anew as outside a mirror, and a login with no cookie is a Cancel.
+    if (fresh && loginBundleCheck(login).cookies == 0) {
+        hts_log_print(global_opt, LOG_NOTICE, "New login for bundle %s holds no cookie. The crawl goes on.",
+                      bundle.constData());
+        nextRelogin();
+        return;
+    }
+
+    // The engine merges into the bundle it finds.
+    if (fresh && !QFile::remove(bundleDir + "/" + file) && QFileInfo::exists(bundleDir + "/" + file)) {
+        hts_log_print(global_opt, LOG_WARNING, "New login for bundle %s not saved: cannot delete the old bundle",
+                      bundle.constData());
+        nextRelogin();
+        return;
+    }
+
     const LoginBundleResult r = loginRewriteBundle(login, request.login, bundleDir, request.bundle);
 
     if (!r.ok) {
@@ -579,7 +557,7 @@ void HTTraQt::rewriteRelogin(const ReloginRequest &request, const LoginBundle &l
     }
 
     // A Clear made before this login no longer deletes its bundle.
-    bundlesToDrop.remove(r.name + ".hts");
+    bundlesToDrop.remove(file);
 
     if (!r.note.isEmpty()) {
         hts_log_print(global_opt, LOG_NOTICE, "New login for bundle %s: %s", bundle.constData(),

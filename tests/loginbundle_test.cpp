@@ -705,6 +705,35 @@ static void testDropCookies()
 #endif
 }
 
+static void testForgetFiles()
+{
+    QTemporaryDir tmp;
+    const QString dir = tmp.path();
+    const QByteArray old = "a.test\tFALSE\t/\tFALSE\t0\tsid\told\n";
+    const QByteArray fresh = "a.test\tFALSE\t/\tFALSE\t0\tsid\tnew\n";
+    const QByteArray other = "b.test\tFALSE\t/\tFALSE\t0\tkeep\tv\n";
+    QDir().mkpath(dir + "/hts-bundles");
+    QDir().mkpath(dir + "/hts-cache");
+    const QList<QPair<QString, QByteArray>> files = {
+        {"hts-bundles/old.hts", "# HTTrack bundle 1\ncookies\n" + old + "a.test\tFALSE\t/\tFALSE\t0\tgone\tx\n"},
+        {"hts-bundles/new.hts", "# HTTrack bundle 1\ncookies\n" + fresh},
+        {"cookies.txt", old + other},
+        {"hts-cache/cookies.txt", fresh + "a.test\tFALSE\t/\tFALSE\t0\tgone\tx\n" + other},
+    };
+
+    for (const auto &f : files) {
+        QFile out(dir + "/" + f.first);
+        expect(out.open(QIODevice::WriteOnly) && out.write(f.second) == f.second.size(), "write a login file");
+    }
+
+    const QSet<QString> cleared = {"old.hts"};
+    expect(forgetLoginFiles(dir, QStringList(), &cleared).isEmpty(), "forget the cleared login");
+    expect(!QFile::exists(dir + "/hts-bundles/old.hts") && QFile::exists(dir + "/hts-bundles/new.hts"),
+           "only the cleared bundle goes");
+    expect(bundleText(dir + "/cookies.txt") == other, "a kept bundle's cookie goes with an old value");
+    expect(bundleText(dir + "/hts-cache/cookies.txt") == fresh + other, "a kept bundle's cookie stays with its value");
+}
+
 int main()
 {
     testSafeUrl();
@@ -723,6 +752,7 @@ int main()
     testInUse();
     testRewrite();
     testDropCookies();
+    testForgetFiles();
     testDropSuffixes();
 
     if (failures == 0) {

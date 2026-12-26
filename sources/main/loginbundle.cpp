@@ -10,6 +10,7 @@
 #include <QDir>
 #include <QFile>
 #include <QFileInfo>
+#include <QHash>
 #include <QRegularExpression>
 #include <QSaveFile>
 #include <QSet>
@@ -496,7 +497,23 @@ QStringList loginCookieKeys(const QString &text)
     return keys;
 }
 
-bool dropLoginCookies(const QString &file, const QStringList &keys)
+/// Returns the value of each cookie on the cookies.txt lines of TEXT, by its cookieLineKey().
+static QHash<QString, QByteArray> cookieValues(const QByteArray &text)
+{
+    QHash<QString, QByteArray> values;
+
+    for (const QByteArray &line : text.split('\n')) {
+        const QString k = cookieLineKey(line);
+
+        if (!k.isEmpty()) {
+            values.insert(k, line.split('\t').value(6));
+        }
+    }
+
+    return values;
+}
+
+bool dropLoginCookies(const QString &file, const QStringList &keys, const QHash<QString, QByteArray> &keep)
 {
     QFile in(file);
 
@@ -514,7 +531,9 @@ bool dropLoginCookies(const QString &file, const QStringList &keys)
     QList<QByteArray> kept;
 
     for (const QByteArray &line : lines) {
-        if (!drop.contains(cookieLineKey(line))) {
+        const QString k = cookieLineKey(line);
+
+        if (!drop.contains(k) || (keep.contains(k) && keep.value(k) == line.split('\t').value(6))) {
             kept << line;
         }
     }
@@ -527,6 +546,39 @@ bool dropLoginCookies(const QString &file, const QStringList &keys)
     QSaveFile out(file);
     return out.open(QIODevice::WriteOnly) && out.setPermissions(QFileDevice::ReadOwner | QFileDevice::WriteOwner)
            && out.write(text) == text.size() && out.commit();
+}
+
+QStringList forgetLoginFiles(const QString &projectDir, QStringList keys, const QSet<QString> *cleared)
+{
+    QDir bundles(projectDir + "/hts-bundles");
+    QHash<QString, QByteArray> keep;
+
+    for (const QString &f : bundles.entryList(QStringList("*.hts"), QDir::Files)) {
+        QFile bundle(bundles.filePath(f));
+        const QByteArray text = bundle.open(QIODevice::ReadOnly) ? bundle.readAll() : QByteArray();
+        bundle.close();
+
+        if (cleared == nullptr || cleared->contains(f)) {
+            bundles.remove(f);
+            keys << loginCookieKeys(QString::fromUtf8(text));
+        } else {
+            // A login made after Clear wrote this bundle, so it stays signed in.
+            keep.insert(cookieValues(text));
+        }
+    }
+
+    QStringList failed;
+
+    // The engine saves the bundle cookies into cookies.txt, so the next mirror would still be signed in.
+    for (const QString &jar : {
+                QString("cookies.txt"), QString("hts-cache/cookies.txt")
+            }) {
+        if (!dropLoginCookies(QDir(projectDir).filePath(jar), keys, keep)) {
+            failed << QDir(projectDir).filePath(jar);
+        }
+    }
+
+    return failed;
 }
 
 QString loginDropBundleSuffixes(const QString &urls, const QSet<QString> &names)
