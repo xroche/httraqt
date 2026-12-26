@@ -846,6 +846,9 @@ HTTraQt::HTTraQt(QWidget* parent, Qt::WindowFlags flags)
         }
     });
 
+    // The default Accept-Language follows the UI language, so pick it before loading the options.
+    const bool langLoaded = getLangTable();
+
     initOptions();
 
     readSettings(true); // global settings
@@ -868,7 +871,7 @@ HTTraQt::HTTraQt(QWidget* parent, Qt::WindowFlags flags)
     createTrayIcon();
 
     // Without catalogs the built-in English is expected, so only a failed catalog load is an error.
-    if (getLangTable() == false && !catalogs.isEmpty()) {
+    if (!langLoaded && !catalogs.isEmpty()) {
         MessageBox::exec(this, translate(_ERR),
                          "Can't open language file!\nDefault GUI language is english", QMessageBox::Critical);
 
