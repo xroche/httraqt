@@ -748,6 +748,11 @@ static void proxyHostPort(HTTraQt *app)
 static void proxyPortHint(HTTraQt *app)
 {
     app->initOptions();
+    {
+        OptionsDialog d(app);
+        const QString hint = d.findChild<QLineEdit *>("editPort")->placeholderText();
+        expect(hint == "8080", "a dialog opened with no proxy hints port 8080", hint);
+    }
     cOptions::prOptions["Proxy"] = QString("socks5://proxy.lan");
     OptionsDialog d(app);
     QLineEdit *address = d.findChild<QLineEdit *>("editProxy");
