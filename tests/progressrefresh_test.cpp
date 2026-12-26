@@ -3,12 +3,17 @@
 
 // The progress page shows the elapsed time, both transfer rates and every byte size with units, and no stop text after Stop.
 
+#include <atomic>
 #include <cstdio>
+#include <type_traits>
 #include <QApplication>
 #include <QStandardPaths>
 #include "httraqt.h"
 #include "ProgressTab.h"
 #include "progresstext.h"
+
+// The engine thread sets it while the GUI thread reads it.
+static_assert(std::is_same_v<decltype(HTTraQt::termine), std::atomic<bool>>, "termine must be atomic");
 
 namespace
 {
@@ -31,7 +36,7 @@ int main(int argc, char **argv)
     ProgressTab *progress = static_cast<ProgressTab *>(app.widgets[4]);
 
     app.global_opt = hts_create_opt();
-    app.termine = 0;
+    app.termine = false;
     app.initSInfo();
     app.SInfo.refresh = 1;
     app.SInfo.stat_time = 3723;

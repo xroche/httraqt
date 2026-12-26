@@ -662,7 +662,7 @@ void HTTraQt::launch()
         cmdOpt += " -#u" + QString::number(intHH * 3600 + intMM * 60 + intSS);
     }
 
-    termine = 0;
+    termine = false;
     soft_term_requested = 0;
 
     // Only the GUI thread creates and frees global_opt, so its timers never see a freed one.
@@ -787,9 +787,7 @@ HTTraQt::HTTraQt(QWidget* parent, Qt::WindowFlags flags)
     // A log-off or shutdown stops the mirror, so that the engine marks it as interrupted.
     connect(qApp, &QGuiApplication::commitDataRequest, this, &HTTraQt::sessionEnding);
 
-    // flag de termination
-
-    termine = 0;
+    termine = false;
     soft_term_requested = 0;
 
     dModel.setReadOnly(true);
@@ -1226,7 +1224,7 @@ void HTTraQt::sessionEnding()
 {
     writeGUISettings(); // the session may end the program without a close event
 
-    if (mirrorStoppable(global_opt, termine != 0, soft_term_requested != 0)) {
+    if (mirrorStoppable(global_opt, termine, soft_term_requested != 0)) {
         onStopAll();
     }
 }
@@ -1604,7 +1602,7 @@ void HTTraQt::addDroppedUrls(const QStringList &urls)
     }
 
     auto liveOpt = [this]() {
-        return mirrorStoppable(global_opt, termine != 0, soft_term_requested != 0) ? global_opt : NULL;
+        return mirrorStoppable(global_opt, termine, soft_term_requested != 0) ? global_opt : NULL;
     };
     auto resume = [this]() {
         reloginQueue.setUserPause(false);

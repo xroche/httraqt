@@ -350,8 +350,8 @@ class HTTraQt: public QMainWindow, public Ui::MainWindow, public cTranslator, pu
     public:
         MyThread* mth;
         QString cmdOpt;
-        // flag de termination
-        int termine;
+        /// Has the engine ended? The engine thread sets it and the GUI thread reads it.
+        std::atomic<bool> termine{false};
         int soft_term_requested;
         /// Is File > Pause transfer ticked? The crawl thread reads it while the engine is paused.
         std::atomic<bool> pauseHeld{false};

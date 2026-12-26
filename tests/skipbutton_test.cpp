@@ -67,7 +67,7 @@ int main(int argc, char **argv)
 
     httrackp *opt = hts_create_opt();
     app.global_opt = opt;
-    app.termine = 0;
+    app.termine = false;
     app.SInfo.refresh = 1;
 
     opt->state._hts_in_html_parsing = 1;
