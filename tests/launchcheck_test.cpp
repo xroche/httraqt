@@ -434,6 +434,12 @@ void tick(const QString &base, const QString &project)
                 fail("the start showed a message: " + shownText(q));
             }
 
+            for (const QString &line : q->findChild<QPlainTextEdit *>("wordList")->toPlainText().split('\n', Qt::SkipEmptyParts)) {
+                if (!line.startsWith(QChar(0x202D)) || !line.endsWith(QChar(0x202C))) {
+                    fail("a listed setting is not kept left to right: " + line);
+                }
+            }
+
             if (QScrollBar *bar = q->findChild<QPlainTextEdit *>("wordList")->verticalScrollBar(); (bar->maximum() > 0) != scrolls
                     || (scrolls && !bar->isVisible())) {
                 fail(scrolls ? "the long list does not scroll" : "the short list scrolls");

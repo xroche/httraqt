@@ -124,18 +124,18 @@ int MessageBox::exec(QWidget *parent, const QString &title, const QString &text,
 
 void MessageBox::execWords(QWidget *parent, const QString &title, const QString &text, const QString &words)
 {
-    wordsBox(parent, title, QStyle::SP_MessageBoxCritical, text.section("%1", 0, 0).trimmed(), words, text.section("%1", 1).trimmed(), false);
+    wordsBox(parent, title, QStyle::SP_MessageBoxCritical, text.section("%1", 0, 0).trimmed(), words, text.section("%1", 1).trimmed());
 }
 
 
 bool MessageBox::askWords(QWidget *parent, const QString &title, const QString &above, const QString &words, const QString &below)
 {
-    return wordsBox(parent, title, QStyle::SP_MessageBoxQuestion, above, words, below, true) == QDialog::Accepted;
+    return wordsBox(parent, title, QStyle::SP_MessageBoxQuestion, above, words, below) == QDialog::Accepted;
 }
 
 
 int MessageBox::wordsBox(QWidget *parent, const QString &title, QStyle::StandardPixmap iconId, const QString &aboveText,
-                         const QString &words, const QString &belowText, bool ask)
+                         const QString &words, const QString &belowText)
 {
     QDialog box(parent);
     box.setWindowTitle(title);
@@ -163,7 +163,7 @@ int MessageBox::wordsBox(QWidget *parent, const QString &title, QStyle::Standard
 
     QDialogButtonBox *buttons;
 
-    if (ask) {
+    if (iconId == QStyle::SP_MessageBoxQuestion) {
         buttons = new QDialogButtonBox(QDialogButtonBox::Yes | QDialogButtonBox::No);
         buttons->button(QDialogButtonBox::Yes)->setText(translate(_YES));
         buttons->button(QDialogButtonBox::No)->setText(translate(_NO));
