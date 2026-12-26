@@ -8,10 +8,12 @@
 #include <QMap>
 #include <QNetworkCookie>
 #include <QObject>
+#include <QPointer>
 #include <QSet>
 #include <QStringList>
 #include <QUrl>
 #include <functional>
+#include <memory>
 #include "htsbrowserlogin.h"
 #include "loginbundle.h"
 
@@ -81,10 +83,12 @@ class BrowserLoginHost : public QObject
     public:
         explicit BrowserLoginHost(QObject *parent = nullptr);
         /// Forgets every profile used, then unloads the library unless a window it runs is still open.
+        /// It cannot wait for the windows to end, so the owner calls finish() before it destroys any request parent.
         ~BrowserLoginHost() override;
 
         /// Uses the library at PATH when it loads and serves our ABI, else the table INPROCESS gives, if any.
-        /// WHY, when given, gets why the library was refused, or "". Returns false when neither is usable.
+        /// WHY, when given, gets why the library was refused, or "". Returns false when neither is usable,
+        /// or when a backend is already picked.
         bool pick(const QString &path, hts_browser_login_get_fn inProcess, QString *why = nullptr);
         /// Is a backend picked?
         bool hasBackend() const;
@@ -100,12 +104,14 @@ class BrowserLoginHost : public QObject
         /// Closes PROJECT's windows, then drops its profile once they have ended.
         void forget(const QString &project);
         /// Closes every window and drops every profile used, then unloads the backend.
-        /// Runs the event loop for at most MAXMS. The owner calls it after QApplication::exec() has returned.
-        /// Returns false when it timed out, or when the event loop cannot run because quit() was called.
+        /// Runs the event loop for at most MAXMS. The owner calls it after QApplication::exec() has returned,
+        /// and before it destroys any request parent. Returns false when it timed out, when the host was deleted
+        /// meanwhile, or when the event loop cannot run because quit() was called.
         bool finish(int maxMs);
 
     private:
         struct Session;
+        struct Pump;
         enum class Teardown { Running, Finishing, Done };
 
         static int32_t HTS_BL_CALL onCookie(void *ctx, const hts_browser_login_cookie *cookie);
@@ -121,6 +127,8 @@ class BrowserLoginHost : public QObject
         /// One teardown tick: closes the windows again, then forgets the pending profiles once nothing blocks.
         void tick();
         void unload();
+        /// Ends a pumping call. Returns false when the host died in it, after the outermost call did its teardown.
+        static bool pumpReturned(const QPointer<BrowserLoginHost> &alive, Pump &pump);
         /// Closes the windows on PROFILE, then drops it once they have ended.
         void forgetProfile(const QString &profile);
 
@@ -131,7 +139,7 @@ class BrowserLoginHost : public QObject
         QSet<QString> usedProfiles;
         QSet<QString> pendingForget;
         Teardown state = Teardown::Running;
-        int pumping = 0;
+        std::shared_ptr<Pump> pump;
         QTimer *teardown;
 };
 
