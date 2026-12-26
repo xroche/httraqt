@@ -591,8 +591,8 @@ void ProgressTab::inProcessRefresh()
         }
     }
 
-    if (info.length() > 0 && info != parent->windowTitle()) {
-        parent->setWindowTitle(info);
+    if (!info.isEmpty()) {
+        parent->showTitle(info);
     }
 
     //             parent->clearStatsBuffer();

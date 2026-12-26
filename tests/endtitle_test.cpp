@@ -48,7 +48,9 @@ int main(int argc, char **argv)
     QTemporaryDir tmp;
     userSettings().setValue("LANGUAGE", "English");
     app = new HTTraQt(0, Qt::Window);
+    app->showProjectTitle(); // as main.cpp does
     app->show();
+    expect(app->windowTitle() == "HTTraQt Website Copier - [New project]", "before a project is chosen, the title says so");
 
     // The first mirror's second page is held so that it can be stopped midway; the second mirror completes.
     bool hold = true;
@@ -84,7 +86,12 @@ int main(int argc, char **argv)
     sinceStep.start();
     QTimer driver;
     QObject::connect(&driver, &QTimer::timeout, [&] {
-        fillWizard(url, tmp.path(), project, [](Page) {});
+        fillWizard(url, tmp.path(), project, [](Page page) {
+            if (page == Options) {
+                expect(app->windowTitle() == QString(PROGRAM_TITLE) + " - [" + app->currentProject + ".whtt]",
+                       "the wizard names the chosen project in the title");
+            }
+        });
 
         if (step == StopMirror && hold && app->currentTab == Progress && !held.isEmpty()) {
             QTimer::singleShot(0, app, &HTTraQt::onStopAll);
@@ -98,11 +105,11 @@ int main(int argc, char **argv)
 
             held.clear();
         } else if (step == StoppedEnd) {
-            expect(app->windowTitle() == "Mirroring operation stopped before the end.",
+            expect(app->windowTitle() == "Mirroring operation stopped before the end. - [endtitle.whtt]",
                    "a stopped mirror's title is the first line of its end text");
             clickNext();
         } else if (step == BackToStart && app->currentTab == Start) {
-            expect(app->windowTitle().endsWith(": endtitle"), "the start page shows the project title again");
+            expect(app->windowTitle() == "HTTraQt Website Copier - [New project]", "the start page drops the project, as WinHTTrack does");
             expect(QFile::exists(tmp.path() + "/endtitle.whtt"), "Start saves the project file");
             hold = false;
             project = "endtitle2"; // a new project, so the wizard does not offer to continue the stopped one
@@ -111,9 +118,16 @@ int main(int argc, char **argv)
         } else if (step == MirrorStarted && !hold) {
             step = CompleteEnd;
         } else if (step == CompleteEnd && app->currentTab == Final) {
-            expect(app->windowTitle() == "Site mirroring finished!", "a complete mirror's title says it finished");
+            expect(app->windowTitle() == "Site mirroring finished! - [endtitle2.whtt]", "a complete mirror's title says it finished");
             pick("Francais");
-            expect(app->windowTitle() == QString::fromUtf8("Copie du site terminée!"), "a language switch translates the title");
+            expect(app->windowTitle() == QString::fromUtf8("Copie du site terminée! - [endtitle2.whtt]"), "a language switch translates the title");
+            app->restartWizard();
+            expect(app->windowTitle() == QString(PROGRAM_TITLE) + " - [" + app->translate(_NEWPROJECT) + "]",
+                   "a new wizard has no project in its title");
+            app->showTitle("x"); // as a progress title left on a page that Cancel restarts from
+            app->restartWizard();
+            expect(app->windowTitle() == QString(PROGRAM_TITLE) + " - [" + app->translate(_NEWPROJECT) + "]",
+                   "Cancel restarts the title too");
             next();
             qApp->exit();
         } else if (sinceStep.elapsed() > 60000) {

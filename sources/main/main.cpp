@@ -100,10 +100,9 @@ int main(int argc, char *argv[])
     }
 
     HTTraQt* mainWidget;
-    QString pName = QString(PROGRAM_NAME) + " v." + QString(HTTQTVERSION);
     mainWidget = new HTTraQt(0, Qt::Window);
     mainWidget->setLangGUI();
-    mainWidget->setWindowTitle(pName);
+    mainWidget->showProjectTitle();
 
     mainWidget->show();
 

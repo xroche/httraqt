@@ -77,6 +77,7 @@ int main(int argc, char **argv)
         QString title = app.translate(_MIRRINPROGRESS); // the title follows the UI language
         title.replace("%s,", "3/10,");
         title.replace("%s", size.text);
+        title += " - [" + app.translate(_NEWPROJECT) + "]"; // no project was chosen
         expect(app.windowTitle(), qPrintable(title), "window title");
     }
 
