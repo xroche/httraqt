@@ -2291,6 +2291,8 @@ void HTTraQt::setLangGUI()
 
     if (currentTab == 5 && end) {
         showEndTitle(*end);
+    } else if (currentTab < 4) {
+        showProjectTitle(); // the progress page titles itself on its next refresh
     }
 
     // actions translate

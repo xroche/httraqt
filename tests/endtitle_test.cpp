@@ -51,6 +51,9 @@ int main(int argc, char **argv)
     app->showProjectTitle(); // as main.cpp does
     app->show();
     expect(app->windowTitle() == "HTTraQt Website Copier - [New project]", "before a project is chosen, the title says so");
+    pick("Francais");
+    expect(app->windowTitle() == "HTTraQt Website Copier - [Nouveau projet]", "a language switch translates the start title");
+    pick("English");
 
     // The first mirror's second page is held so that it can be stopped midway; the second mirror completes.
     bool hold = true;
@@ -88,7 +91,8 @@ int main(int argc, char **argv)
     QObject::connect(&driver, &QTimer::timeout, [&] {
         fillWizard(url, tmp.path(), project, [](Page page) {
             if (page == Options) {
-                expect(app->windowTitle() == QString(PROGRAM_TITLE) + " - [" + app->currentProject + ".whtt]",
+                expect(app->currentProject.startsWith("endtitle")
+                       && app->windowTitle() == QString(PROGRAM_TITLE) + " - [" + app->currentProject + ".whtt]",
                        "the wizard names the chosen project in the title");
             }
         });
