@@ -25,6 +25,7 @@
 #include <QTemporaryDir>
 #include <QPushButton>
 #include <QTextBrowser>
+#include <QScreen>
 #include <QTabBar>
 #include <QTest>
 #include <QTextEdit>
@@ -1198,7 +1199,17 @@ static void tabRows(HTTraQt *app)
                    QString("%1 > %2").arg(row->sizeHint().width()).arg(row->width()));
         }
     }
-    QApplication::setFont(QApplication::font(), "QTabBar");
+
+    // Tabs wider than the screen still leave the dialog on it.
+    tabFont.setPointSize(24);
+    QApplication::setFont(tabFont, "QTabBar");
+    {
+        OptionsDialog wide(app);
+        expect(wide.width() <= wide.screen()->availableGeometry().width(), "the tab rows never widen the dialog past the screen",
+               QString::number(wide.width()));
+    }
+    QApplication::setFont(QApplication::font());
+    userSettings().remove("sizeSettings");
 
     pages->setCurrentIndex(8);
     QCoreApplication::processEvents();

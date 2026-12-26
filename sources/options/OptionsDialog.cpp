@@ -137,7 +137,8 @@ OptionsDialog::OptionsDialog(QWidget* parent, Qt::WindowFlags fl)
     ensurePolished();
     const QMargins m = gridLayout->contentsMargins();
     const int rows = qMax(tabRows[0]->sizeHint().width(), tabRows[1]->sizeHint().width()) + m.left() + m.right();
-    size.setWidth(qMax(size.width(), qMin(rows, screen()->availableGeometry().width())));
+    const QScreen *where = QGuiApplication::screenAt(pos) != nullptr ? QGuiApplication::screenAt(pos) : screen();
+    size.setWidth(qMax(size.width(), qMin(rows, where->availableGeometry().width())));
     resize(size);
     move(pos);
 
