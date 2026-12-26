@@ -6,7 +6,9 @@
 #include <cstdio>
 #include <cstdlib>
 #include <functional>
+#include <QAbstractButton>
 #include <QApplication>
+#include <QMessageBox>
 #include <QDialog>
 #include <QElapsedTimer>
 #include <QStandardPaths>
@@ -37,7 +39,7 @@ void expect(bool ok, const char *what)
     failures += ok ? 0 : 1;
 }
 
-// Runs RAISE on a crawl thread and closes the question it opens. Was the alert up while it was open?
+// Runs RAISE on a crawl thread and closes the question it opens. Was it over the main window, with the alert up?
 bool alertedWhileOpen(const std::function<void()> &raise)
 {
     alerted = nullptr;
@@ -50,7 +52,7 @@ bool alertedWhileOpen(const std::function<void()> &raise)
     QObject::connect(&closer, &QTimer::timeout, [&open, &alertedThen] {
         if (QDialog *d = qobject_cast<QDialog *>(QApplication::activeModalWidget())) {
             open = true;
-            alertedThen = alerted == app && alertMsec == 0 && alertOnGuiThread;
+            alertedThen = alerted == app && alertMsec == 0 && alertOnGuiThread && d->parentWidget() == app;
             d->reject();
         }
     });
@@ -86,15 +88,47 @@ int main(int argc, char **argv)
 
     expect(alertedWhileOpen([] {
         wrapper_query2(nullptr, nullptr, "Go on?");
-    }), "a yes/no question flashes the main window");
+    }), "a yes/no question flashes the main window and opens over it");
     expect(alertedWhileOpen([] {
         wrapper_query3(nullptr, nullptr, "www.example.com/a.html");
-    }), "a link question flashes the main window");
+    }), "a link question flashes the main window and opens over it");
     expect(alertedWhileOpen([] {
         QMetaObject::invokeMethod(app, [] {
             app->askRelogin(QUrl("https://www.example.com/login"));
         }, Qt::BlockingQueuedConnection);
-    }), "a new-login question flashes the main window");
+    }), "a new-login question flashes the main window and opens over it");
+
+    // The engine reads "Y" for Yes and "N" for anything else.
+    for (const bool yes : {true, false}) {
+        QTimer answer;
+        QObject::connect(&answer, &QTimer::timeout, [yes] {
+            if (QMessageBox *b = qobject_cast<QMessageBox *>(QApplication::activeModalWidget())) {
+                b->button(yes ? QMessageBox::Yes : QMessageBox::No)->click();
+            }
+        });
+        answer.start(50);
+        QByteArray got;
+        QThread *t = QThread::create([&got] {
+            got = wrapper_query2(nullptr, nullptr, "Go on?");
+        });
+        t->start();
+        QElapsedTimer waited;
+        waited.start();
+
+        while (!t->isFinished() && waited.elapsed() < 20000) {
+            QApplication::processEvents(QEventLoop::AllEvents, 50);
+        }
+
+        if (!t->isFinished()) {
+            expect(false, "the yes/no question was answered");
+            std::fflush(nullptr);
+            std::_Exit(1);
+        }
+
+        t->wait();
+        delete t;
+        expect(got == (yes ? "Y" : "N"), yes ? "Yes answers the engine Y" : "No answers the engine N");
+    }
 
     std::printf("questionalert: %s\n", failures ? "FAIL" : "all checks passed");
     std::fflush(nullptr);
