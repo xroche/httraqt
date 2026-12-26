@@ -368,6 +368,12 @@ jobs:
           fi
           test -f "$RUNNER_TEMP/bld/HTTraQt.app/Contents/Resources/engine-lang/English.txt" \
             || { echo "::error::the app carries no engine catalogs"; exit 1; }
+          web="$RUNNER_TEMP/bld/HTTraQt.app/Contents/Frameworks/QtWebEngineCore.framework/Resources"
+          for f in "$web/qtwebengine_devtools_resources.pak" "$web/qtwebengine_locales/hi.pak" "$RUNNER_TEMP/bld/HTTraQt.app/Contents/Frameworks/QtPdf.framework"; do
+            if [ -e "$f" ]; then echo "::error::the app still ships $f"; exit 1; fi
+          done
+          test -f "$web/qtwebengine_locales/en-US.pak" && test -f "$web/qtwebengine_locales/fr.pak" \
+            || { echo "::error::the app lost a kept locale"; exit 1; }
           if grep -F "no language catalog found" "$log"; then
             echo "::error::the app did not find its catalogs"
             exit 1
@@ -669,9 +675,22 @@ jobs:
           foreach ($m in $missing) {
             if (Select-String -SimpleMatch -Quiet -Path $log -Pattern $m) { Get-Content $log; throw "the installed app logged '$m'" }
           }
+          foreach ($f in "opengl32sw.dll", "D3Dcompiler_47.dll", "qmltooling", "resources\qtwebengine_devtools_resources.pak", "translations\qtwebengine_locales\hi.pak", "translations\qt_ko.qm") {
+            if (Test-Path "$app\$f") { throw "the package still ships $f" }
+          }
+          foreach ($f in "translations\qtwebengine_locales\en-US.pak", "translations\qtwebengine_locales\fr.pak", "translations\qt_fr.qm") {
+            if (-not (Test-Path "$app\$f")) { throw "the package lost $f" }
+          }
           # The login browser needs the WebEngine helper and data files, which no import table names.
+          # The runner has no GPU, so the native platform proves the page paints without Qt's software OpenGL.
+          Remove-Item Env:QT_QPA_PLATFORM
+          $env:QSG_INFO = "1"
           & "$app\loginbrowser_test.exe"
           if ($LASTEXITCODE -ne 0) { throw "the login browser test failed from the install folder" }
+          # Chromium falls back to en-US for a language the package dropped.
+          $env:QTWEBENGINE_CHROMIUM_FLAGS = "--lang=hi"
+          & "$app\loginbrowser_test.exe"
+          if ($LASTEXITCODE -ne 0) { throw "the login browser test failed in a dropped language" }
           # The Qt cache save after the job needs the folder back.
           Rename-Item "$env:QT_ROOT_DIR.hidden" $env:QT_ROOT_DIR
 

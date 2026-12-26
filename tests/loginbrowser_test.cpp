@@ -15,6 +15,7 @@
 #include <QTcpSocket>
 #include <QTemporaryDir>
 #include <QWebEngineProfile>
+#include <QWebEngineView>
 #include <cstdio>
 #include "browserlogin.h"
 #include "check.h"
@@ -92,6 +93,8 @@ static void answer(QTcpSocket *s)
                      "r.onupgradeneeded = function() { r.result.createObjectStore('s'); };"
                      "r.onsuccess = function() { var g = r.result.transaction('s').objectStore('s').get('k');"
                      " g.onsuccess = function() { fetch('/report?ls=' + ls + '&idb=' + (g.result || '')); }; };");
+    } else if (path == "/red") {
+        reply = page("document.body.style.margin = '0'; document.body.style.background = '#f00';");
     } else if (path == "/report") {
         report = target.mid(8);
         reply = "HTTP/1.1 204 No Content\r\nConnection: close\r\n\r\n";
@@ -365,6 +368,16 @@ int main(int argc, char *argv[])
     button(renewed, "Done")->click();
     expect(!button(renewed, "Clear login")->isEnabled() && !button(renewed, "Go")->isEnabled()
            && !renewed->findChild<QLineEdit *>()->isEnabled(), "Done turns the address, Clear login and Go off");
+
+    // A real screen must show the page, so a package missing a graphics file fails here.
+    if (QGuiApplication::platformName() != "offscreen") {
+        QWebEngineView *view = openLogin(at("/red"), projectA.path(), owner)->findChild<QWebEngineView *>();
+        expect(view != nullptr && waitFor([view]() {
+            const QImage shot = view->grab().toImage();
+            const QColor c = shot.isNull() ? QColor() : shot.pixelColor(shot.rect().center());
+            return c.red() > 200 && c.green() < 60 && c.blue() < 60;
+        }), "the window paints the page");
+    }
 
     delete owner;
     expect(!profileWarned, "the login windows go before their profile");
