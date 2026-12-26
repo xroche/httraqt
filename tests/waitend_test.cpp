@@ -40,7 +40,7 @@ int main(int argc, char **argv)
 
     httrackp *opt = hts_create_opt();
     app.global_opt = opt;
-    app.termine = 0;
+    app.termine = false;
     app.initSInfo();
 
     wrapper_loop(NULL, opt, NULL, 1, 0, 0, 0, 5, NULL);

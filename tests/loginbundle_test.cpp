@@ -445,6 +445,44 @@ static void testDropSuffixes()
     expect(loginDropBundleSuffixes("A.com/#httrack-bundle=A.com", {"a.com"}) == "A.com/#httrack-bundle=A.com",
            "a bundle name is matched in its case");
     expect(loginDropBundleSuffixes(box, {}) == box, "no name keeps the box");
+
+    QTemporaryDir tmp;
+    const QString list = tmp.filePath("list.txt");
+    QFile f(list);
+    const QByteArray kept = "https://caf\xc3\xa9.org/\xff\r\nhttps://b.com/#httrack-bundle=b.com\r\n";
+    expect(f.open(QIODevice::WriteOnly) && f.write("https://caf\xc3\xa9.a.com/\xff#httrack-bundle=a.com\r\n" + kept
+            + "b.com/a#httrack-bundle=a.com\nc.com/\na.com/#httrack-bundle=a.com")
+           > 0 && f.setPermissions(QFileDevice::ReadOwner | QFileDevice::WriteOwner | QFileDevice::ReadGroup),
+           "write a list file");
+    f.close();
+    expect(dropListBundleSuffixes(list, {"a.com"}), "drop the suffix from the list file");
+    expect(f.open(QIODevice::ReadOnly) && f.readAll() == "https://caf\xc3\xa9.a.com/\xff\r\n" + kept + "b.com/a\nc.com/\na.com/",
+           "only the suffix goes, and the other bytes stay");
+    f.close();
+#ifndef Q_OS_WIN
+    expect(f.permissions() == (QFileDevice::ReadOwner | QFileDevice::WriteOwner | QFileDevice::ReadGroup
+                               | QFileDevice::ReadUser | QFileDevice::WriteUser), "the list file keeps its permissions");
+    expect(QFile::link(list, tmp.filePath("link.txt")) && !dropListBundleSuffixes(tmp.filePath("link.txt"), {"b.com"}),
+           "a linked list file is refused");
+    expect(dropListBundleSuffixes(tmp.filePath("link.txt"), {"c.com"}), "a linked list file with nothing to drop is fine");
+    expect(f.open(QIODevice::ReadOnly) && f.readAll().contains("#httrack-bundle=b.com"), "the link's target stays");
+    f.close();
+    const QString lockedDir = tmp.filePath("locked");
+    const QString locked = lockedDir + "/list.txt";
+    QFile lf(locked);
+    expect(QDir().mkpath(lockedDir) && lf.open(QIODevice::WriteOnly) && lf.write("a.com/#httrack-bundle=a.com\n") > 0,
+           "write a list file in a folder");
+    lf.close();
+    expect(QFile::setPermissions(lockedDir, QFileDevice::ReadOwner | QFileDevice::ExeOwner), "the folder is read-only");
+
+    if (!QFileInfo(lockedDir).isWritable()) { // root writes anyway
+        expect(!dropListBundleSuffixes(locked, {"a.com"}), "a list file in a read-only folder is refused");
+    }
+
+    QFile::setPermissions(lockedDir, QFileDevice::ReadOwner | QFileDevice::WriteOwner | QFileDevice::ExeOwner);
+#endif
+    expect(dropListBundleSuffixes(tmp.filePath("none.txt"), {"a.com"}) && !QFile::exists(tmp.filePath("none.txt")),
+           "a missing list file is left missing");
 }
 
 static void testInUse()

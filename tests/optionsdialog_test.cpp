@@ -938,10 +938,13 @@ static void sizeAndPauseFields(HTTraQt *app)
     expect(size->text() == "1000", "an English comma cannot be typed", size->text());
     size->setText("1.5");
     rate->setText("0.5");
+    QLineEdit *minRate = d.findChild<QLineEdit *>("label1055");
+    type(minRate, "5k");
+    expect(minRate->text() == "5", "the minimum rate takes digits only", minRate->text());
     const struct {
         QLineEdit *edit;
         const char *text;
-    } bad[] = {{pause, "99999999999"}, {size, "1,5"}, {size, "1,000"}, {size, "1.000,5"}};
+    } bad[] = {{pause, "99999999999"}, {minRate, "99999999999"}, {size, "1,5"}, {size, "1,000"}, {size, "1.000,5"}};
 
     for (const auto &b : bad) {
         const QString good = b.edit->text();
@@ -952,7 +955,7 @@ static void sizeAndPauseFields(HTTraQt *app)
             b.edit->setText(b.text); // a value the validator refuses can still come from a profile
         }
         d.findChild<QPushButton *>("buttonOk")->click();
-        expect(boxes == QStringList{cTranslator::translate(_NUMBER_REFUSED)} && d.isVisible() && b.edit->text() == b.text && d.focusWidget() == b.edit, QString("OK refuses %1 on its field").arg(b.text), boxes.join(" | "));
+        expect(boxes == QStringList{cTranslator::translate(_NUMBER_REFUSED)} && d.isVisible() && b.edit->text() == b.text && d.focusWidget() == b.edit && b.edit->isVisible(), QString("OK refuses %1 on its field").arg(b.text), boxes.join(" | "));
         expect(cOptions::prOptions["MaxWait"].toInt() == 2000000000 && cOptions::prOptions["MaxAll"].toDouble() == 1.5, QString("%1 changes no option").arg(b.text));
         b.edit->setText(good);
         boxes.clear();
@@ -984,6 +987,41 @@ static void sizeAndPauseFields(HTTraQt *app)
     expect(boxes.isEmpty() && !d.isVisible(), "OK takes the fields once they read", boxes.join(" | "));
 
     QLocale::setDefault(QLocale::c());
+}
+
+
+// Does "Save as default" change the defaults only, so Cancel still leaves the project as it was?
+static void saveDefaultKeepsProject(HTTraQt *app)
+{
+    QTimer answerer; // types the build string, then answers No to selecting it
+    QObject::connect(&answerer, &QTimer::timeout, [] {
+        QWidget *w = QApplication::activeModalWidget();
+
+        if (QMessageBox *box = qobject_cast<QMessageBox *>(w)) {
+            box->button(QMessageBox::No)->click();
+        } else if (w != nullptr && w->objectName() == "BuildStringDialog") {
+            w->findChild<QLineEdit *>("lineEdit")->setText("%h/default");
+            w->findChild<QPushButton *>("okButton")->click();
+        }
+    });
+    answerer.start(20);
+    cOptions::prOptions["Near"] = 0;
+    cOptions::prOptions["BuildString"] = QString("%h/project");
+    OptionsDialog d(app);
+    d.findChild<QCheckBox *>("label1022")->setChecked(true);
+    d.findChild<QPushButton *>("label1209")->click(); // the build string is saved by the page's own code, not the widget table
+    d.findChild<QPushButton *>("pushDefault")->click();
+    const auto projectKept = [] {
+        return cOptions::prOptions["Near"].toInt() == 0 && cOptions::prOptions["BuildString"] == "%h/project";
+    };
+    QString savedBuild = userSettings().value("BuildString").toString();
+    cOptions::profile_decode(savedBuild);
+    expect(userSettings().value("Near").toInt() == 1 && savedBuild == "%h/default", "Save as default saves the box and the build string", savedBuild);
+    expect(projectKept(), "Save as default leaves the project's options alone");
+    d.reject();
+    expect(projectKept(), "Cancel after Save as default keeps the project's options");
+    userSettings().remove("Near");
+    userSettings().remove("BuildString");
 }
 
 
@@ -1612,6 +1650,7 @@ int main(int argc, char *argv[])
     livePages(app);
     helpTopicPerTab();
     buildPageRows(app);
+    saveDefaultKeepsProject(app);
     warcRowsFirst(app);
     tabRows(app);
     listOutOfRange(app);

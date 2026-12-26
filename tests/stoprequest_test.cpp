@@ -4,6 +4,10 @@
 #include <cstdio>
 #include "stoprequest.h"
 
+// The user's stop levels in htsopt.h: a first stop lets transfers finish, a second one cuts them.
+constexpr int firstStop = 2;
+constexpr int cutStop = 3;
+
 int main()
 {
     hts_init();
@@ -17,11 +21,19 @@ int main()
     }
 
     int soft = 0;
-    requestStop(opt, soft);
+    std::atomic<bool> aborted{false};
+    requestStop(opt, soft, aborted);
 
     // hts_is_exiting() is 1 only for a stop that keeps the resume data.
-    if (soft != 1 || !hts_stop_requested(opt) || hts_is_exiting(opt) != 1) {
+    if (soft != 1 || aborted || !hts_stop_requested(opt) || hts_is_exiting(opt) != 1 || opt->state.stop != firstStop) {
         std::printf("FAIL: one press ends the mirror and keeps its resume data\n");
+        failures++;
+    }
+
+    requestStop(opt, soft, aborted);
+
+    if (!aborted || hts_is_exiting(opt) != 1 || opt->state.stop != cutStop) {
+        std::printf("FAIL: a second press aborts, cuts the transfers, and still keeps the resume data\n");
         failures++;
     }
 

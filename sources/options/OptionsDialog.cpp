@@ -599,20 +599,29 @@ void OptionsDialog::onSaveDefOptions()
         return;
     }
 
+    // Only the defaults change here: the project takes the values on OK.
+    const QMap<QString, QVariant> project = prOptions;
     getFromGUI();
     parent->writeSettings(true);
+    prOptions = project;
 }
 
 
 bool OptionsDialog::numberRefused()
 {
+    QWidget *page = pLimits;
     QLineEdit *bad = pLimits->unreadableField();
+
+    if (bad == nullptr) {
+        page = pFlow;
+        bad = pFlow->unreadableField();
+    }
 
     if (bad == nullptr) {
         return false;
     }
 
-    tabBar->setCurrentIndex(std::find(pages.begin(), pages.end(), pLimits) - pages.begin());
+    tabBar->setCurrentIndex(std::find(pages.begin(), pages.end(), page) - pages.begin());
     bad->setFocus();
     bad->selectAll();
     QApplication::beep();
