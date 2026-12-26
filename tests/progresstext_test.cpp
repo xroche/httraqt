@@ -16,7 +16,13 @@ static void expectText(const QString &got, const char *want)
 
 int main()
 {
+    expectText(byteCountText(999), "999B");
+    expectText(byteCountText(1000), "1000B");
     expectText(byteCountText(1023), "1023B");
+    expectText(byteCountText(1024), "1,00KiB");
+    expectText(byteCountText(1000000), "976,56KiB");
+    expectText(byteCountText(1024 * 1024 - 1), "1023,99KiB"); // truncated, not rounded
+    expectText(byteCountText(1024 * 1024), "1,00MiB");
     expectText(byteCountText(512 * 1024), "512,00KiB");
     expectText(byteCountText(1536 * 1024), "1,50MiB");
     expectText(byteCountText(5LL * 1024 * 1024 * 1024), "5,00GiB");
