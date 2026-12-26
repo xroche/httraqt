@@ -197,8 +197,9 @@ int main(int argc, char **argv)
     app->activatePage(1); // Back
     page->comboProjName->setEditText("newsite3");
     app->activatePage(2);
-    expect(depth(app) == globalDepth, "a new project after Back gets the defaults, not the loaded or previous options");
+    expect(depth(app) == 5, "a new project after Back keeps the options of the project shown before, as in WinHTTrack");
 
+    app->SetProfile("Depth", 9);
     app->activatePage(1);
     page->selectProj("five");
     app->activatePage(2);
