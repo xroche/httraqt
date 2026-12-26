@@ -2,7 +2,9 @@
 // Copyright (C) 2026 Xavier Roche
 
 #include <cstdio>
+#include <cstring>
 #include <functional>
+#include <optional>
 #include <QApplication>
 #include <QDeadlineTimer>
 #include <QDesktopServices>
@@ -26,10 +28,17 @@
 #include <QWebEngineProfile>
 #include "browserlogin.h"
 #include "relogin.h"
+#include "htinterface.h"
 
 struct LoginProbe {
     static void openQueue(HTTraQt *app) {
         app->reloginQueue.open();
+    }
+    static std::optional<ReloginRequest> takeRelogin(HTTraQt *app) {
+        return app->reloginQueue.next(false);
+    }
+    static void closeQueue(HTTraQt *app) {
+        app->reloginQueue.close(false);
     }
     static void dropProjectLogins(HTTraQt *app, const QString &projectDir) {
         app->dropProjectLogins(projectDir);
@@ -645,6 +654,41 @@ int main(int argc, char **argv)
     const QByteArray output = child.readAll();
     expect(ended && child.exitStatus() == QProcess::NormalExit && child.exitCode() == 0
            && !output.contains("still not deleted"), "quitting with a login window open exits cleanly");
+#endif
+
+#ifdef HTTRAQT_LOGIN_BROWSER_BUILT
+    // The engine's challenge hook, with the values back_wait_challenge() passes.
+    hts_challenge wall;
+    memset(&wall, 0, sizeof(wall));
+    wall.url = "https://a.example/page";
+    wall.status = 302;
+    wall.reason = HTS_CHALLENGE_REDIRECT;
+    wall.location = "/login";
+    wall.bundle = "a.example";
+    wall.login = "https://a.example/login";
+    wall.hits_login = HTS_TRUE;
+    wall.bundle_url = "https://a.example/";
+    // No event loop may run before closeQueue(), or the queued re-login would open a dialog.
+    LoginProbe::openQueue(app);
+    wall.target = "ftp://a.example/login";
+    expect(wrapper_challenge(NULL, NULL, &wall) == HTS_CHALLENGE_CONTINUE, "a login wall at an ftp address continues");
+    wall.target = "https://a.example/login";
+    wall.bundle_url = "";
+    expect(wrapper_challenge(NULL, NULL, &wall) == HTS_CHALLENGE_CONTINUE,
+           "a login wall of a bundle with no start address continues");
+    wall.bundle_url = "https://a.example/";
+    wall.target = "https://a.example/login?next=1";
+    wall.hits_login = HTS_FALSE;
+    expect(wrapper_challenge(NULL, NULL, &wall) == HTS_CHALLENGE_CONTINUE, "a redirect off the login page continues");
+    wall.hits_login = HTS_TRUE;
+    expect(wrapper_challenge(NULL, NULL, &wall) == HTS_CHALLENGE_PAUSE, "a login wall pauses the crawl");
+    const std::optional<ReloginRequest> taken = LoginProbe::takeRelogin(app);
+    expect(taken && taken->bundle == "a.example" && taken->login == "https://a.example/login"
+           && taken->open == QUrl("https://a.example/login?next=1") && taken->start == "https://a.example/",
+           "the re-login gets the bundle, its login page, the page to open and the start address");
+    expect(wrapper_challenge(NULL, NULL, &wall) == HTS_CHALLENGE_PAUSE, "a second wall waits for the open re-login");
+    LoginProbe::closeQueue(app);
+    expect(wrapper_challenge(NULL, NULL, &wall) == HTS_CHALLENGE_CONTINUE, "after a stop, a login wall continues");
 #endif
 
     if (failures == 0) {

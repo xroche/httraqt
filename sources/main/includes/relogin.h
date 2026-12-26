@@ -23,8 +23,9 @@ struct ReloginRequest {
     QString start;  ///< the start address that names the bundle, without its suffix, or "" for none
 };
 
-/// Should a challenge pause the crawl for a new login? Only a host with a bundle qualifies.
-bool reloginWanted(bool hasBundle, bool hitsLogin, bool looksLikeLogin, bool bot);
+/// Should a challenge pause the crawl for a new login? The re-login rewrites a bundle from its start address.
+bool reloginWanted(const char *bundle, const char *bundleUrl, bool webTarget, bool hitsLogin, bool looksLikeLogin,
+                   bool bot);
 
 /// How a wait for the engine's bundle reload ended.
 enum class ReloadEnd { Loaded, Failed, TimedOut };
@@ -42,6 +43,9 @@ QTimer *waitForReload(QObject *parent, unsigned int before,
 
 /// The login walls of one crawl, between the crawl thread and the GUI thread. Thread-safe.
 /// Each method that can resume the crawl sets the pause under the same lock post() takes.
+/// What ReloginQueue::post() did: queued a new re-login, found the bundle's re-login still waiting, or refused.
+enum class ReloginPost { Queued, Waiting, Refused };
+
 class ReloginQueue
 {
     public:
@@ -51,8 +55,8 @@ class ReloginQueue
         /// Empties the queue and accepts login walls again, for a new crawl.
         void open();
         /// Crawl thread: queues REQUEST unless the queue is closed or its bundle already had its re-login.
-        /// Returns true when queued, after pausing the crawl.
-        bool post(const ReloginRequest &request);
+        /// Queued pauses the crawl. Waiting means the bundle's re-login is queued or open, so the crawl stays paused.
+        ReloginPost post(const ReloginRequest &request);
         /// Takes the next login wall. When none is left, resumes the crawl unless USERPAUSED.
         std::optional<ReloginRequest> next(bool userPaused);
         /// Is a login wall being handled?
@@ -67,6 +71,7 @@ class ReloginQueue
         std::function<void(bool)> setPause;
         QList<ReloginRequest> queue;
         QSet<QString> spent;  ///< bundles that had their one re-login in this crawl
+        QString current;  ///< the bundle whose re-login is being handled
         bool handling = false;
         bool closed = true;
 };
