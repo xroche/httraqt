@@ -615,7 +615,7 @@ void OptionsDialog::switchPages(int n)
 
 void OptionsDialog::onSaveDefOptions()
 {
-    if (numberRefused()) {
+    if (numberRefused() || aliasesRefused()) {
         return;
     }
 
@@ -641,17 +641,36 @@ bool OptionsDialog::numberRefused()
         return false;
     }
 
+    bad->selectAll();
+    showRefused(page, bad, _NUMBER_REFUSED);
+    return true;
+}
+
+
+void OptionsDialog::showRefused(QWidget *page, QWidget *field, int message)
+{
     const int index = std::find(pages.begin(), pages.end(), page) - pages.begin();
     tabBar->setCurrentIndex(index);
 
     if (tabBar->currentIndex() != index) { // the Scan Rules page kept the focus, and its tip says why
-        return true;
+        return;
     }
 
-    bad->setFocus();
-    bad->selectAll();
+    field->setFocus();
     QApplication::beep();
-    MessageBox::exec(this, translate(_ERR), translate(_NUMBER_REFUSED), QMessageBox::Warning);
+    MessageBox::exec(this, translate(_ERR), translate(message), QMessageBox::Warning);
+}
+
+
+bool OptionsDialog::aliasesRefused()
+{
+    QPlainTextEdit *box = pSpider->aliasesTooLong();
+
+    if (box == nullptr) {
+        return false;
+    }
+
+    showRefused(pSpider, box, _HOST_ALIAS_LONG);
     return true;
 }
 
@@ -686,7 +705,7 @@ void OptionsDialog::onOk()
         return;
     }
 
-    if (numberRefused()) {
+    if (numberRefused() || aliasesRefused()) {
         return;
     }
 

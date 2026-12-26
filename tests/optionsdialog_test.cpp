@@ -690,32 +690,61 @@ static void proxyPasswordHidden(HTTraQt *app)
     cOptions::prOptions["Proxy"] = "";
 }
 
-// Does the Host aliases box stay under the engine's 1024 bytes per rule, counted in UTF-8?
+static QStringList qtWarnings;
+
+static void keepWarning(QtMsgType type, const QMessageLogContext &, const QString &text)
+{
+    if (type != QtDebugMsg && type != QtInfoMsg && !text.contains("propagateSizeHints")) { // the offscreen plugin's own note
+        qtWarnings << text;
+    }
+}
+
+// Does OK refuse a Host aliases box of 1024 UTF-8 bytes or more, keeping its text, as WinHTTrack refuses 1024 characters?
 static void hostAliasCap(HTTraQt *app)
 {
     app->initOptions();
-    cOptions::prOptions["HostAlias"] = QString(1100, 'z');
+    const QString loaded(1100, 'z');
+    cOptions::prOptions["HostAlias"] = loaded;
     OptionsDialog d(app);
     QPlainTextEdit *box = d.findChild<QPlainTextEdit *>("editHostAlias");
-    expect(box->toPlainText() == QString(1023, 'z'), "a loaded alias is cut to 1023 bytes", QString::number(box->toPlainText().size()));
+    expect(box->toPlainText() == loaded, "a long loaded alias box is shown as loaded", QString::number(box->toPlainText().size()));
 
-    box->setPlainText("head\ntail");
-    QTextCursor at = box->textCursor();
-    at.setPosition(4);
-    box->setTextCursor(at);
-    box->setFocus();
-    QTest::keyClicks(box, QString(1100, 'y'));
-    const QString typed = box->toPlainText();
-    expect(typed.size() == 1023 && typed.endsWith("y\ntail"), "typing stops at 1023 bytes and keeps the text after it", typed.right(8));
+    QStringList boxes;
+    QTimer closer;
+    QObject::connect(&closer, &QTimer::timeout, [&boxes] {
+        if (QMessageBox *m = qobject_cast<QMessageBox *>(QApplication::activeModalWidget())) {
+            boxes << m->text();
+            m->button(QMessageBox::Yes)->click();
+        }
+    });
+    closer.start(20);
+    qtWarnings.clear();
+    const QtMessageHandler old = qInstallMessageHandler(keepWarning);
+    const QString e(QChar(0xe9)), smile = QString::fromUtf8("\xf0\x9f\x98\x80");
+    const struct {
+        QString text;
+        bool refused;
+    } cases[] = {{loaded, true}, {QString(1024, 'a'), true}, {QString(1023, 'a'), false}, {e.repeated(512), true}, {e.repeated(511) + "a", false},
+        {smile.repeated(256), true}, {smile.repeated(255) + "abc", false}, {"a.example.com=example.com\n" + QString(1000, 'b'), true}
+    };
 
-    box->clear();
-    box->insertPlainText(QString(600, QChar(0xe9)));
-    expect(box->toPlainText() == QString(511, QChar(0xe9)), "two-byte letters are cut at 1023 bytes", QString::number(box->toPlainText().size()));
+    for (const auto &c : cases) {
+        d.show();
+        box->setPlainText(c.text);
+        boxes.clear();
+        d.findChild<QPushButton *>("buttonOk")->click();
+        const QString what = QString("%1 bytes").arg(c.text.toUtf8().size());
 
-    box->clear();
-    box->insertPlainText(QString::fromUtf8("\xf0\x9f\x98\x80").repeated(300));
-    const QString emoji = box->toPlainText();
-    expect(emoji == QString::fromUtf8("\xf0\x9f\x98\x80").repeated(255), "a cut keeps no half of a surrogate pair", QString::number(emoji.size()));
+        if (c.refused) {
+            expect(boxes == QStringList{cTranslator::translate(_HOST_ALIAS_LONG)} && d.isVisible() && box->isVisible() && d.focusWidget() == box && box->toPlainText() == c.text,
+                   "OK refuses an alias box of " + what, boxes.join(" | "));
+        } else {
+            expect(boxes.isEmpty() && !d.isVisible() && cOptions::prOptions["HostAlias"].toString() == c.text, "OK takes an alias box of " + what, boxes.join(" | "));
+        }
+    }
+
+    qInstallMessageHandler(old);
+    expect(qtWarnings.isEmpty(), "the alias checks print no Qt warning", qtWarnings.join(" | "));
 }
 
 // Does the Proxy page offer the system proxy, and fill nothing until it is picked?

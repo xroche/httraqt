@@ -22,7 +22,6 @@
 #include "includes/optionsspider.h"
 #include "../main/includes/httraqt.h"
 #include "includes/onewordfield.h"
-#include "includes/textlines.h"
 
 #include <QDir>
 #include <QFileDialog>
@@ -42,7 +41,6 @@ optionsSpider::optionsSpider(QWidget* parent, Qt::WindowFlags fl)
     spiderForm::editSitemapUrl->setToolTip(this->parent->translate(_SITEMAP_URL_TIP));
     setOneWordField(*spiderForm::editSitemapUrl, HTS_URLMAXSIZE - 1);
     spiderForm::editHostAlias->setToolTip(this->parent->translate(_HOST_ALIAS_TIP));
-    setTextLinesCap(*spiderForm::editHostAlias, HTS_URLMAXSIZE); // the engine drops a longer rule
     spiderForm::editCookiesFile->setToolTip(this->parent->translate(_COOKIES_FILE_TIP));
     spiderForm::label1237->setToolTip(this->parent->translate(_COOKIES_TIP));
     spiderForm::label1238->setToolTip(this->parent->translate(_CHECK_TYPE_TIP));
@@ -132,4 +130,10 @@ void optionsSpider::initTextPoints()
     *opts << trWidgets {
         spiderForm::editCookiesFile, -1, "CookiesFile", EDITLINE, ""
     };
+}
+
+
+QPlainTextEdit *optionsSpider::aliasesTooLong() const
+{
+    return spiderForm::editHostAlias->toPlainText().toUtf8().size() < HTS_URLMAXSIZE ? nullptr : spiderForm::editHostAlias;
 }
