@@ -308,13 +308,14 @@ class HTTraQt: public QMainWindow, public Ui::MainWindow, public cTranslator, pu
         QList<LoginBundle> heldLogins;
         QString heldLoginsDir;  ///< the project folder the held logins were made for
         /// Drops the held logins, bundles, address suffixes and login cookies of the project in PROJECTDIR, and its queued login walls.
-        void dropProjectLogins(const QString &projectDir);
+        /// WITHLIST also offers to remove the suffixes from its address list file.
+        void dropProjectLogins(const QString &projectDir, bool withList = true);
         QString loginFilesToDrop;  ///< the project whose bundles and login cookies go when the mirror ends
         QStringList cookiesToDrop;  ///< the cookies loginFilesToDrop loses, from loginCookieKeys()
         QSet<QString> bundlesToDrop;  ///< the bundle files Clear saw and no later login rewrote
-        /// Removes the suffix of the deleted bundles among FILES from PROJECTDIR's addresses, saved profile and address list
-        /// file, as the engine refuses missing bundles.
-        void dropBundleSuffixes(const QString &projectDir, const QSet<QString> &files);
+        /// Removes the suffix of the deleted bundles among FILES from PROJECTDIR's addresses and saved profile, and with WITHLIST
+        /// from its address list file after asking, as the engine refuses missing bundles.
+        void dropBundleSuffixes(const QString &projectDir, const QSet<QString> &files, bool withList = true);
         /// Asks whether to remove a login's suffix from the address list FILE, and warns on No. Returns the answer.
         bool confirmListSuffixDrop(const QString &file);
         friend struct LoginProbe;  // addurllogin_test
