@@ -1,15 +1,19 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Xavier Roche
 
+#include <QByteArray>
 #include <QElapsedTimer>
 #include <QMutexLocker>
 #include <QTimer>
 
 #include "relogin.h"
 
-bool reloginWanted(bool hasBundle, bool hitsLogin, bool looksLikeLogin, bool bot)
+bool reloginWanted(const char *bundle, const char *bundleUrl, bool hitsLogin, bool looksLikeLogin, bool bot,
+                   const char *target)
 {
-    return hasBundle && (hitsLogin || looksLikeLogin || bot);
+    const bool web = qstrnicmp(target, "http://", 7) == 0 || qstrnicmp(target, "https://", 8) == 0;
+    return bundle != nullptr && bundleUrl != nullptr && bundleUrl[0] != '\0' && web
+           && (hitsLogin || looksLikeLogin || bot);
 }
 
 QTimer *waitForReload(QObject *parent, unsigned int before,

@@ -86,12 +86,23 @@ int main(int argc, char **argv)
 
     testWaitForReload();
 
+    const char *bundle = "example.com";
+    const char *start = "https://example.com/";
+    const char *t = "https://example.com/login";
     // A host with no bundle never pauses, whatever the engine guessed.
-    expect(!reloginWanted(false, true, true, true), "no bundle, no re-login");
-    expect(!reloginWanted(true, false, false, false), "a plain redirect is no login wall");
-    expect(reloginWanted(true, true, false, false), "a hit of the login page");
-    expect(reloginWanted(true, false, true, false), "a guessed login page");
-    expect(reloginWanted(true, false, false, true), "a bot challenge");
+    expect(!reloginWanted(nullptr, start, true, true, true, t), "no bundle, no re-login");
+    expect(!reloginWanted(bundle, start, false, false, false, t), "a plain redirect is no login wall");
+    expect(reloginWanted(bundle, start, true, false, false, t), "a hit of the login page");
+    expect(reloginWanted(bundle, start, false, true, false, t), "a guessed login page");
+    expect(reloginWanted(bundle, start, false, false, true, t), "a bot challenge");
+    expect(!reloginWanted(bundle, nullptr, true, true, true, t), "no start address");
+    expect(!reloginWanted(bundle, "", true, true, true, t), "an empty start address");
+    expect(!reloginWanted(bundle, start, true, true, true, nullptr), "no target");
+    expect(!reloginWanted(bundle, start, true, true, true, "ftp://example.com/login"), "an ftp target");
+    expect(!reloginWanted(bundle, start, true, true, true, "mailto:a@example.com"), "a mailto target");
+    expect(!reloginWanted(bundle, start, true, true, true, "http:/example.com"), "a malformed scheme");
+    expect(reloginWanted(bundle, start, true, false, false, "HTTP://example.com/login"), "an upper-case http target");
+    expect(reloginWanted(bundle, start, true, false, false, "Https://example.com/login"), "a mixed-case https target");
 
     QList<bool> pauses;
     ReloginQueue q([&pauses](bool paused) {

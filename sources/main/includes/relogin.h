@@ -23,8 +23,9 @@ struct ReloginRequest {
     QString start;  ///< the start address that names the bundle, without its suffix, or "" for none
 };
 
-/// Should a challenge pause the crawl for a new login? Only a host with a bundle qualifies.
-bool reloginWanted(bool hasBundle, bool hitsLogin, bool looksLikeLogin, bool bot);
+/// Should a challenge pause the crawl for a new login? It needs a bundle with its start address, and an http(s) target.
+bool reloginWanted(const char *bundle, const char *bundleUrl, bool hitsLogin, bool looksLikeLogin, bool bot,
+                   const char *target);
 
 /// How a wait for the engine's bundle reload ended.
 enum class ReloadEnd { Loaded, Failed, TimedOut };

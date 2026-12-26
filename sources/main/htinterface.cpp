@@ -227,12 +227,11 @@ static hts_challenge_action __cdecl wrapper_challenge(t_hts_callbackarg *carg, h
 {
     (void) carg;
     (void) opt;
-    const bool hasBundle = c->bundle != NULL;
     const bool hitsLogin = c->hits_login != HTS_FALSE;
     const bool looksLikeLogin = c->looks_like_login != HTS_FALSE;
     const bool bot = c->reason == HTS_CHALLENGE_BOT;
 
-    if (!reloginWanted(hasBundle, hitsLogin, looksLikeLogin, bot)) {
+    if (!reloginWanted(c->bundle, c->bundle_url, hitsLogin, looksLikeLogin, bot, c->target)) {
         return HTS_CHALLENGE_CONTINUE;
     }
 
