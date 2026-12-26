@@ -65,7 +65,7 @@ void cOptions::SetProfile(const QString &variName, double val)
         return;
     }
 
-    QVariant tmp = prOptions[variName];
+    QVariant tmp = prOptions.value(variName);
 
     if (tmp.typeId() != QMetaType::Double) {
         qDebug() << "Wrong type, setProfile()" << variName << "was expected DOUBLE!";
@@ -95,7 +95,7 @@ void cOptions::SetProfile(const QString &variName, int val)
         return;
     }
 
-    QVariant tmp = prOptions[variName];
+    QVariant tmp = prOptions.value(variName);
 
     if (tmp.typeId() != QMetaType::Int) {
         qDebug() << "Wrong type, setProfile()" << variName << "was expected INTEGER!";
@@ -113,7 +113,7 @@ void  cOptions::SetProfile(const QString &variName, const QString &val)
         return;
     }
 
-    QVariant tmp = prOptions[variName];
+    QVariant tmp = prOptions.value(variName);
 
     if (tmp.typeId() != QMetaType::QString) {
         qDebug() << "Wrong type, setProfile()" << variName << "was expected TEXT!";
@@ -135,7 +135,7 @@ QVariant cOptions::GetProfile(const QString &variName)
         return -1;
     }
 
-    return prOptions[variName];
+    return prOptions.value(variName);
 }
 
 
@@ -183,7 +183,7 @@ void cOptions::GetProfile(const QString &variName, QString &val)
         return;
     }
 
-    QVariant tmp = prOptions[variName];
+    QVariant tmp = prOptions.value(variName);
 
     if (tmp.typeId() != QMetaType::QString) {
         qDebug() << "Wrong type, getProfile()" << variName << "was expected TEXT!";
@@ -406,7 +406,7 @@ void cOptions::loadOptions(QSettings *s)
         if ((*iopt).typeId() == QMetaType::Int) {
             int tInt;
             bool iOk;
-            tInt = s->value(iopt.key(), (*iopt).toInt()).toInt(&iOk);
+            tInt = s->value(iopt.key(), (*iopt).toInt()).toString().toInt(&iOk); // QVariant::toInt() wraps past 32 bits
 
             if (iOk == true) {
                 (*iopt) = tInt; // overwrite the default value if right
@@ -426,7 +426,7 @@ void cOptions::loadOptions(QSettings *s)
 
     for (const auto &r : renamed) {
         bool ok;
-        const int n = s->value(r[1]).toInt(&ok);
+        const int n = s->value(r[1]).toString().toInt(&ok);
 
         if (!s->contains(r[0]) && ok) {
             prOptions[r[0]] = n;

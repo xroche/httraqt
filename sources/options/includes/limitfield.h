@@ -32,7 +32,7 @@ double readLimit(const QString &text);
 // Selects s in a combo sorted by value after its empty first item, and inserts s in order when missing.
 void insertInCombo(QComboBox &box, const QString &s);
 
-// Gives the text of an engine default: a whole number in full, else up to 7 significant digits.
+// Gives the text of an engine default: a whole number in full, else up to 3 significant digits.
 QString defaultCueText(double value);
 
 // Shows the engine defaults in grey in the empty number fields of the Limits page.

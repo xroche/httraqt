@@ -150,6 +150,8 @@ void ProgressTab::translateTab()
     logView->setPlaceholderText(translate(_LOG_EMPTY));
     tabWidget->setTabText(tabWidget->indexOf(tabWidgetPage1), translate(_PROGR));
     tabWidget->setTabText(tabWidget->indexOf(tabLog), translate(_LOG));
+    tabWidget->setTabText(tabWidget->indexOf(tabFailed), translate(_FAILED_LINKS));
+    failedSheet->setHorizontalHeaderLabels({translate(_URL), translate(_REASON)});
 
     for (QPushButton *nb : std::as_const(cancelButtons)) {
         nb->setToolTip(translate(_CANCEL)); // cancels the download of this file
