@@ -70,6 +70,7 @@
 #include "includes/StartTab.h"
 #include "includes/ConfirmTab.h"
 #include "includes/ProgressTab.h"
+#include "includes/TransferDialog.h"
 #include "includes/FinalTab.h"
 #include "includes/stoprequest.h"
 #include "includes/addurls.h"
@@ -411,6 +412,9 @@ BrowserLoginWindow *HTTraQt::newLoginWindow(const QUrl &start)
     connect(win, &BrowserLoginWindow::cleared, this, [this](const QString & dir) {
         dropProjectLogins(dir);
     });
+    connect(win, &BrowserLoginWindow::helpRequested, win, [this, win](const QUrl & url) {
+        openHelp(url, win);
+    });
     return win;
 }
 #endif
@@ -654,47 +658,8 @@ void HTTraQt::launch()
 
     initSInfo();
 
-    // wait time, if entered
-    QString hh, mm, ss;
-    bool okHH, okMM, okSS;
-    int  intHH, intMM, intSS;
-    intHH = intMM = intSS = 0;
-
-    hh = (static_cast<ConfirmTab*>(widgets[3]))->labelHH->text(); // HH
-    mm = (static_cast<ConfirmTab*>(widgets[3]))->labelMM->text(); // MM
-    ss = (static_cast<ConfirmTab*>(widgets[3]))->labelSS->text(); // SS
-
-    if (hh.length() > 0) {
-        intHH = hh.toInt(&okHH);
-    }
-
-    if (intHH < 0 || intHH > 23) {
-        okHH = false;
-        intHH = 0;
-    }
-
-    if (mm.length() > 0) {
-        intMM = mm.toInt(&okMM);
-    }
-
-    if (intMM < 0 || intMM > 59) {
-        okMM = false;
-        intMM = 0;
-    }
-
-    if (ss.length() > 0) {
-        intSS = ss.toInt(&okSS);
-    }
-
-    if (intSS < 0 || intSS > 59) {
-        okSS = false;
-        intSS = 0;
-    }
-
-    if (intHH > 0 || intMM > 0 || intSS > 0) {
-        // -#u makes the engine wait until this time of day before it starts.
-        cmdOpt += " -#u" + QString::number(intHH * 3600 + intMM * 60 + intSS);
-    }
+    // -#u makes the engine wait until this time of day before it starts.
+    cmdOpt += static_cast<ConfirmTab*>(widgets[3])->scheduleArgument();
 
     termine = false;
     soft_term_requested = 0;
@@ -921,6 +886,11 @@ void HTTraQt::threadFinished(void)
         optionsWindow->reject();
     }
 
+    // WinHTTrack closes the transfer details when the mirror ends.
+    for (TransferDialog *transfer : findChildren<TransferDialog *>()) {
+        transfer->close();
+    }
+
     // The last poll can be one tick old, and the end page needs the final error count.
     mutex.lock();
     pollEngine();
@@ -940,7 +910,13 @@ void HTTraQt::threadFinished(void)
     progress->moveLogPages(progress->tabWidget, (static_cast<FinalTab*>(widgets[5]))->logTabs);
 
     (static_cast<FinalTab*>(widgets[5]))->showEndState(end, message, reason);
-    notifyMirrorEnd(end);
+
+    // WinHTTrack brings a window hidden in the tray back, but leaves a minimized one alone.
+    if (isHidden()) {
+        restoreWindow();
+    }
+
+    notifyMirrorEnd();
     buttonsWidget->onNext(); // to log page
     onEndMirror();
 
@@ -1341,6 +1317,7 @@ bool HTTraQt::openProjectPath(const QString &path)
     }
 
     (static_cast<NewProjTab*>(widgets[1]))->showProject(*project);
+    addToRecent(project->whtt());
     activatePage(1);
     activatePage(2);
     return true;
@@ -1424,12 +1401,14 @@ void HTTraQt::restartWizard()
     static_cast<NewProjTab*>(widgets[1])->clearEntry();
     static_cast<OptionsTab*>(widgets[2])->comboAction->setCurrentIndex(0);
     static_cast<ConfirmTab*>(widgets[3])->radioStart->setChecked(true);
+    static_cast<ConfirmTab*>(widgets[3])->clearSchedule();
 
     wizardRestarted = true;
     projectChosen = false;
     wizardOptionsDir.clear();
     actionProject.clear();
     optionsLoaded = false;
+    projectOptionsShown = false;
     initOptions();
     readSettings(true);
 
@@ -1447,8 +1426,14 @@ void HTTraQt::rememberProject()
         return;
     }
 
+    addToRecent(project.whtt());
+}
+
+
+void HTTraQt::addToRecent(const QString &whtt)
+{
     QSettings s = userSettings();
-    s.setValue("RecentProjects", addRecentProject(s.value("RecentProjects").toStringList(), QDir::cleanPath(project.whtt()), 4));
+    s.setValue("RecentProjects", addRecentProject(s.value("RecentProjects").toStringList(), QDir::cleanPath(whtt), 4));
     rebuildRecentMenu();
 }
 
@@ -1506,7 +1491,7 @@ void HTTraQt::openTreeItem(const QModelIndex &index)
     if (info.suffix().compare("whtt", Qt::CaseInsensitive) == 0) {
         openProjectPath(info.filePath());
     } else {
-        QDesktopServices::openUrl(QUrl::fromLocalFile(info.filePath()));
+        openInBrowser(QUrl::fromLocalFile(info.filePath()));
     }
 }
 
@@ -1683,15 +1668,15 @@ void HTTraQt::contens()
 void HTTraQt::openInBrowser(const QUrl &url)
 {
     if (!urlOpener(url)) {
-        MessageBox::exec(this, translate(_ERR), translate(_NOBROWSER).arg(url.toDisplayString()), QMessageBox::Warning);
+        MessageBox::exec(this, translate(_ERR), translate(_NOBROWSER).arg(url.isLocalFile() ? QDir::toNativeSeparators(url.toLocalFile()) : url.toDisplayString()), QMessageBox::Warning);
     }
 }
 
 
-void HTTraQt::openHelp(const QUrl &url)
+void HTTraQt::openHelp(const QUrl &url, QWidget *parent)
 {
     if (!urlOpener(url)) {
-        MessageBox::exec(this, translate(_ERR), translate(_NOHELP), QMessageBox::Warning);
+        MessageBox::exec(parent ? parent : this, translate(_ERR), translate(_NOHELP), QMessageBox::Warning);
     }
 }
 
@@ -1726,12 +1711,15 @@ void HTTraQt::getOptions()
     wizardOptionsDir = currentProjectDir();
     currentOptionsFile = projectProfile(currentProjectDir());
 
-    // As in WinHTTrack, a project's own profile wins, and a new project keeps the options loaded from a file.
+    // As in WinHTTrack, a project's own profile wins, and a renamed new project keeps its URLs and options.
     if (currentOptionsFile.length() > 0) {
         readSettings(false); // project
         optionsLoaded = false;
-    } else if (!optionsLoaded) {
+        projectOptionsShown = true;
+    } else if (projectOptionsShown && !optionsLoaded) {
+        // Unlike WinHTTrack, a new name after an existing project starts from the defaults (#143).
         readSettings(true); // global
+        projectOptionsShown = false;
     }
 }
 
@@ -1740,6 +1728,7 @@ void HTTraQt::writeGUISettings(void)
 {
     QSettings s = userSettings();
     s.setValue("geometry", saveGeometry());
+    s.setValue("treeSplitter", splitter_2->saveState());
     s.setValue("WorkDir", currentWorkDir);
     s.setValue("LANGUAGE", currentLang);
     s.setValue("LASTPROJ", currentProject);
@@ -1803,6 +1792,9 @@ void HTTraQt::readGUISettings()
         setWindowState(windowState() | Qt::WindowMaximized);
     }
 
+    // A collapsed page would stay hidden on every start.
+    splitter_2->setCollapsible(1, false);
+    splitter_2->restoreState(s.value("treeSplitter").toByteArray());
     currentLang = s.value("LANGUAGE").toString();
     currentProject = s.value("LASTPROJ").toString();
     endNoticeAct->setChecked(s.value("EndNotice", false).toBool()); // off by default, because WinHTTrack binds no sound
@@ -1874,6 +1866,7 @@ void HTTraQt::activatePage(int pageNum)
     switch (pageNum) {
         case 0: { // start tab
             currentTab = 0;
+            menuPreferences->setEnabled(true); // WinHTTrack greys it only during and after a mirror
 
             // actions
             browseAct->setEnabled(true);
@@ -1888,6 +1881,7 @@ void HTTraQt::activatePage(int pageNum)
         }
 
         case 1: { // new project tab or select project
+            menuPreferences->setEnabled(true);
             (static_cast<NewProjTab*>(widgets[1]))->editBasePath->setText(currentWorkDir);
             // An unchanged path sends no textChanged, so list the projects made since the page was last shown.
             (static_cast<NewProjTab*>(widgets[1]))->rebuildDirList();
@@ -1911,6 +1905,7 @@ void HTTraQt::activatePage(int pageNum)
         }
 
         case 2: { // options tab
+            menuPreferences->setEnabled(true);
             if (currentTab == 1) {   // prüfe, ob die parameter i.o. sind: aus NewProjTab
                 if ((static_cast<NewProjTab*>(widgets[1]))->testIt() == false) {   // projektname muss vorhanden sein
                     return;
@@ -1989,10 +1984,6 @@ void HTTraQt::activatePage(int pageNum)
             QString urlFile = (static_cast<OptionsTab*>(widgets[2]))->urlListFile();
             SetProfile("CurrentURLList", urlFile);
 
-            (static_cast<ConfirmTab*>(widgets[3]))->labelHH->clear(); // HH
-            (static_cast<ConfirmTab*>(widgets[3]))->labelMM->clear(); // MM
-            (static_cast<ConfirmTab*>(widgets[3]))->labelSS->clear(); // SS
-
             currentTab = 3;
 
             getMainOptionsFromGUI();
@@ -2043,6 +2034,13 @@ void HTTraQt::activatePage(int pageNum)
 
             QString rules;
             GetProfile("WildCardFilters", rules);
+            const QStringList dangerousRules = dangerousLaunchWords(rules, translate(_LAUNCH_WORD_CUT));
+
+            if (!dangerousRules.isEmpty()) {
+                MessageBox::execWords(this, translate(_ERR), translate(_LAUNCH_RULES_DANGEROUS), launchWordList(dangerousRules, translate(_AND_MORE)));
+                return;
+            }
+
             const QStringList dropped = droppedScanWords(rules);
 
             if (!dropped.isEmpty()
@@ -2107,7 +2105,7 @@ void HTTraQt::activatePage(int pageNum)
             viewTransferAct->setEnabled(false);
             modifyOptAct->setEnabled(false);
 
-            menuPreferences->setEnabled(true);
+            menuPreferences->setEnabled(false);
             break;
         }
 
@@ -2148,7 +2146,7 @@ void HTTraQt::viewErrorLog()
 }
 
 
-void HTTraQt::notifyMirrorEnd(MirrorEnd end)
+void HTTraQt::notifyMirrorEnd()
 {
     if (!endNoticeAct->isChecked()) {
         return;
@@ -2156,10 +2154,6 @@ void HTTraQt::notifyMirrorEnd(MirrorEnd end)
 
     QApplication::beep();
     QApplication::alert(this);
-
-    if (trayIcon != nullptr && trayIcon->isVisible()) {
-        trayIcon->showMessage(PROGRAM_NAME, endLine(mirrorEndTextId(end)));
-    }
 }
 
 

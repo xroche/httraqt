@@ -37,6 +37,7 @@ optionsProxy::optionsProxy(QWidget* parent, Qt::WindowFlags fl)
     opts = &(static_cast<OptionsDialog*>(this->parent))->_tabTextInfos;
 
     connect(proxyForm::labelHide, SIGNAL(toggled(bool)), this, SLOT(hidePass(bool)));
+    connect(proxyForm::editProxy, &QLineEdit::editingFinished, this, &optionsProxy::takePortFromAddress);
 
     initTextPoints();
 
@@ -148,8 +149,20 @@ void optionsProxy::loadProxy()
 }
 
 
+void optionsProxy::takePortFromAddress()
+{
+    const HostPort hp = splitHostPort(proxyForm::editProxy->text().trimmed());
+
+    if (hp.port > 0) {
+        proxyForm::editProxy->setText(hp.host);
+        proxyForm::editPort->setText(QString::number(hp.port));
+    }
+}
+
+
 void optionsProxy::saveProxy()
 {
+    takePortFromAddress();
     const ProxyParts p = {proxyForm::editLogin->text(), proxyForm::editPass->text(), proxyForm::editProxy->text().trimmed()};
     parent->SetProfile("Proxy", editedProxy(loadedProxy, p));
     // setText() skips the validator, so a loaded or offered port is checked here.

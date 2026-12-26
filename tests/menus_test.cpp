@@ -104,11 +104,21 @@ int main(int argc, char **argv)
     // WinHTTrack greys the Mirror and Log titles unless a mirror runs.
     app->activatePage(0);
     expect(!app->menuMirror->isEnabled() && !app->menuLog->isEnabled(), "the start page greys Mirror and Log");
+    expect(app->menuPreferences->isEnabled(), "the start page enables Preferences");
     app->pauseOptAct->setEnabled(true);
     app->viewLogAct->setEnabled(true);
     expect(app->menuMirror->isEnabled() && app->menuLog->isEnabled(), "an enabled item enables its menu");
     app->activatePage(5);
     expect(!app->menuMirror->isEnabled() && !app->menuLog->isEnabled(), "the end page greys Mirror and Log");
+    expect(!app->menuPreferences->isEnabled(), "the end page greys Preferences");
+
+    for (int page : {0, 1, 2}) {
+        app->activatePage(5);
+        app->activatePage(page);
+        expect(app->menuPreferences->isEnabled(), QString("page %1 enables Preferences again after the end page").arg(page).toUtf8().constData());
+    }
+
+    app->activatePage(0);
 
     // WinHTTrack.rc's order, plus HTTraQt's end-of-mirror notice and Language menu.
     QList<QAction *> prefs = entries(app->menuPreferences);
@@ -178,7 +188,7 @@ int main(int argc, char **argv)
     boxes.clear();
     opened.clear();
     QMetaObject::invokeMethod(app, "browseSites");
-    expect(boxes.size() == 1 && opened.size() == 1 && boxes[0] == "Cannot open a web browser for " + opened[0].toDisplayString(),
+    expect(boxes.size() == 1 && opened.size() == 1 && boxes[0] == "Cannot open a web browser for " + QDir::toNativeSeparators(opened[0].toLocalFile()),
            "Browse sites says that no browser opened");
     browserWorks = true;
 

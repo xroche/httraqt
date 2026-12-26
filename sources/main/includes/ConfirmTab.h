@@ -34,6 +34,9 @@ class ConfirmTab: public QWidget, public Ui::ConfirmTab, public cTranslator
     public:
         ConfirmTab(QWidget *parent = 0, Qt::WindowFlags fl = Qt::WindowType::Widget);
         void translateTab();
+        /// Returns " -#u<seconds>" when HH holds a value, as WinHTTrack does, else an empty string.
+        QString scheduleArgument() const;
+        void clearSchedule();
 
     private slots:
         void onRadio(bool t);

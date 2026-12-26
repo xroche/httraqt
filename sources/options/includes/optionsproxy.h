@@ -56,6 +56,8 @@ class optionsProxy : public QWidget, private Ui::proxyForm
         void offerSystemProxy(const SystemProxy &sys);
         /// Ticks Hide password when @p p has a login or a password, and unticks it otherwise.
         void maskIfLogin(const ProxyParts &p);
+        // Moves a typed ":PORT" from the address to the port field, as WinHTTrack does.
+        void takePortFromAddress();
 };
 
 #endif

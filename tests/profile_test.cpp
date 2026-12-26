@@ -118,10 +118,13 @@ static void expectMaxsite(cOptions &o, const char *what, qint64 expected)
 // Byte limits must come back exact after load, save and on the command line.
 static void testRoundTrip(cOptions &o)
 {
+    load(o, "WildCardFilters=+*.png%0d%0a-*.zip\n");
+    expect(cOptions::prOptions["WildCardFilters"] == "+*.png\n-*.zip", "CRLF rules load as LF lines", cOptions::prOptions["WildCardFilters"].toString());
+    expect(save(o).contains("\nWildCardFilters=+*.png%0d%0a-*.zip\n"), "the lines save back with CRLF, as WinHTTrack reads them", save(o));
     load(o, "OtherHeaders=X-A: 1%0aX-B: 2\n");
     expect(cOptions::prOptions.value("OtherHeaders").toString() == "X-A: 1\nX-B: 2", "headers decoded",
            cOptions::prOptions.value("OtherHeaders").toString());
-    expect(save(o).contains("OtherHeaders=X-A: 1%0aX-B: 2\n"), "headers saved back", "");
+    expect(save(o).contains("OtherHeaders=X-A: 1%0d%0aX-B: 2\n"), "headers saved back with CRLF", save(o));
     load(o, "CookiesFile=/home/me/c j.txt\n");
     expect(save(o).contains("CookiesFile=/home/me/c j.txt\n"), "the cookies file is saved back", "");
     // WinHTTrack writes '"' raw and '=' as %3d.

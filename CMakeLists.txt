@@ -427,7 +427,7 @@ IF(HTTRAQT_LOGIN_BROWSER_BUILT)
 ENDIF()
 ADD_TEST(NAME optionsdialog COMMAND optionsdialog_test)
 SET(DIALOG_TEST_HOME ${CMAKE_CURRENT_BINARY_DIR}/optionsdialog-home)
-SET_TESTS_PROPERTIES(optionsdialog PROPERTIES ENVIRONMENT
+SET_TESTS_PROPERTIES(optionsdialog PROPERTIES TIMEOUT 120 ENVIRONMENT
     "QT_QPA_PLATFORM=offscreen;LC_ALL=C.UTF-8;LANGUAGE=;HOME=${DIALOG_TEST_HOME};XDG_CONFIG_HOME=${DIALOG_TEST_HOME}/.config;CFFIXED_USER_HOME=${DIALOG_TEST_HOME}")
 HTTRAQT_FRESH_HOME(optionsdialog ${DIALOG_TEST_HOME})
 
@@ -465,6 +465,7 @@ FOREACH(t
     progresstimer
     questionalert
     resetdefaults
+    schedule
     settingsimport
     skipbutton
     startwait
@@ -563,7 +564,7 @@ TARGET_LINK_LIBRARIES(launchcheck_test ${HTTRAQT_OBJECT_LIBS} Qt6::Widgets Qt6::
 IF(HTTRAQT_LOGIN_BROWSER_BUILT)
     TARGET_LINK_LIBRARIES(launchcheck_test Qt6::WebEngineWidgets)
 ENDIF()
-FOREACH(mode refuse hostport login file intranet bundle userdef)
+FOREACH(mode refuse hostport login file intranet bundle userdef rules)
     ADD_TEST(NAME launchcheck_${mode} COMMAND launchcheck_test ${mode})
     SET(LAUNCH_TEST_HOME ${CMAKE_CURRENT_BINARY_DIR}/launchcheck-${mode}-home)
     SET_TESTS_PROPERTIES(launchcheck_${mode} PROPERTIES WORKING_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}/tests ENVIRONMENT
