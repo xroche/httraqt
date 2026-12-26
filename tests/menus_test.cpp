@@ -112,6 +112,14 @@ int main(int argc, char **argv)
     expect(!app->menuMirror->isEnabled() && !app->menuLog->isEnabled(), "the end page greys Mirror and Log");
     expect(!app->menuPreferences->isEnabled(), "the end page greys Preferences");
 
+    for (int page : {0, 1, 2}) {
+        app->activatePage(5);
+        app->activatePage(page);
+        expect(app->menuPreferences->isEnabled(), QString("page %1 enables Preferences again after the end page").arg(page).toUtf8().constData());
+    }
+
+    app->activatePage(0);
+
     // WinHTTrack.rc's order, plus HTTraQt's end-of-mirror notice and Language menu.
     QList<QAction *> prefs = entries(app->menuPreferences);
     expect(prefs.size() == 9 && prefs.last() && prefs.last()->menu(), "Preferences ends with the Language menu");

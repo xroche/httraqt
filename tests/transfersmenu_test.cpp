@@ -63,13 +63,16 @@ int main(int argc, char **argv)
 
     app.show();
     act->trigger();
-    QPointer<TransferDialog> open = app.findChild<TransferDialog *>();
-    expect(open != nullptr, "the transfer window opens");
+    act->trigger();
+    const QList<TransferDialog *> both = app.findChildren<TransferDialog *>();
+    expect(both.size() == 2, "each click opens its own transfer window");
+    QPointer<TransferDialog> open = both.value(0);
+    QPointer<TransferDialog> second = both.value(1);
     app.hide(); // as the tray does, which offscreen has not
     app.currentTab = 4;
     QMetaObject::invokeMethod(&app, "threadFinished");
     QCoreApplication::sendPostedEvents(nullptr, QEvent::DeferredDelete);
-    expect(open == nullptr, "the mirror end closes the transfer window");
+    expect(open == nullptr && second == nullptr, "the mirror end closes every transfer window");
     expect(app.isVisible(), "the mirror end brings the window back from the tray");
 
     app.showMinimized();

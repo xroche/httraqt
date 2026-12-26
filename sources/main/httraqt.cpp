@@ -1882,6 +1882,7 @@ void HTTraQt::activatePage(int pageNum)
     switch (pageNum) {
         case 0: { // start tab
             currentTab = 0;
+            menuPreferences->setEnabled(true); // WinHTTrack greys it only during and after a mirror
 
             // actions
             browseAct->setEnabled(true);
@@ -1896,6 +1897,7 @@ void HTTraQt::activatePage(int pageNum)
         }
 
         case 1: { // new project tab or select project
+            menuPreferences->setEnabled(true);
             (static_cast<NewProjTab*>(widgets[1]))->editBasePath->setText(currentWorkDir);
             // An unchanged path sends no textChanged, so list the projects made since the page was last shown.
             (static_cast<NewProjTab*>(widgets[1]))->rebuildDirList();
@@ -1919,6 +1921,7 @@ void HTTraQt::activatePage(int pageNum)
         }
 
         case 2: { // options tab
+            menuPreferences->setEnabled(true);
             if (currentTab == 1) {   // prüfe, ob die parameter i.o. sind: aus NewProjTab
                 if ((static_cast<NewProjTab*>(widgets[1]))->testIt() == false) {   // projektname muss vorhanden sein
                     return;
