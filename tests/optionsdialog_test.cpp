@@ -1593,6 +1593,21 @@ int main(int argc, char *argv[])
                "the rules tip names the refused rule");
         expect(d.findChild<QTabBar *>("tabBar")->currentIndex() == 2, "the dialog shows the Scan Rules page for the refused rule");
     }
+    {
+        OptionsDialog d(app);
+        QTabBar *tabs = d.findChild<QTabBar *>("tabBar");
+        QTabBar *firstRow = d.findChild<QTabBar *>("tabRowFirst");
+        tabs->setCurrentIndex(2);
+        QTextEdit *box = d.findChild<QTextEdit *>("scanList");
+        box->setPlainText("+*.png\n\"+*.jpg\"");
+        firstRow->setCurrentIndex(3); // a click on the Limits tab
+        expect(tabs->currentIndex() == 2 && firstRow->currentIndex() == 2 && d.findChild<QWidget *>("rulezForm")->isVisibleTo(&d),
+               "the Scan Rules page cannot be left over a rule the mirror refuses", QString::number(tabs->currentIndex()));
+        expect(d.findChild<QLabel *>("labelExt")->text() == cTranslator::translate(_LIVE_RULES_BAD) + "\n\"+*.jpg\"", "leaving the page names the refused rule");
+        box->setPlainText("+*.png");
+        firstRow->setCurrentIndex(3);
+        expect(tabs->currentIndex() == 3, "the page can be left once the rules are fixed", QString::number(tabs->currentIndex()));
+    }
     hts_free_opt(app->global_opt);
     mirrorEndsUnderWarning(app);
 
