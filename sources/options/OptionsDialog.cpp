@@ -606,13 +606,19 @@ void OptionsDialog::onSaveDefOptions()
 
 bool OptionsDialog::numberRefused()
 {
+    QWidget *page = pLimits;
     QLineEdit *bad = pLimits->unreadableField();
+
+    if (bad == nullptr) {
+        page = pFlow;
+        bad = pFlow->unreadableField();
+    }
 
     if (bad == nullptr) {
         return false;
     }
 
-    tabBar->setCurrentIndex(std::find(pages.begin(), pages.end(), pLimits) - pages.begin());
+    tabBar->setCurrentIndex(std::find(pages.begin(), pages.end(), page) - pages.begin());
     bad->setFocus();
     bad->selectAll();
     QApplication::beep();

@@ -938,10 +938,13 @@ static void sizeAndPauseFields(HTTraQt *app)
     expect(size->text() == "1000", "an English comma cannot be typed", size->text());
     size->setText("1.5");
     rate->setText("0.5");
+    QLineEdit *minRate = d.findChild<QLineEdit *>("label1055");
+    type(minRate, "5k");
+    expect(minRate->text() == "5", "the minimum rate takes digits only", minRate->text());
     const struct {
         QLineEdit *edit;
         const char *text;
-    } bad[] = {{pause, "99999999999"}, {size, "1,5"}, {size, "1,000"}, {size, "1.000,5"}};
+    } bad[] = {{pause, "99999999999"}, {minRate, "99999999999"}, {minRate, "abc"}, {size, "1,5"}, {size, "1,000"}, {size, "1.000,5"}};
 
     for (const auto &b : bad) {
         const QString good = b.edit->text();
