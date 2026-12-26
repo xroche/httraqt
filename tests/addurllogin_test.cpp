@@ -320,7 +320,10 @@ int main(int argc, char **argv)
     atListQuestion = [&savedUrl, &savedAtQuestion]() {
         savedAtQuestion = savedUrl();
     };
+    loginWindow->show();
     expect(clickClear(loginWindow), "the login window has Clear login");
+    expect(loginWindow->isVisible(), "Clear login keeps its window open");
+    loginWindow->close();
     atListQuestion = nullptr;
     expect(questions == askList(listFile), "Clear login asks before it changes the list file, and names it");
     expect(savedAtQuestion == unsuffixed, "Clear login saves the addresses before it asks about the list file");

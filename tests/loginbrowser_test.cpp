@@ -76,7 +76,7 @@ static void answer(QTcpSocket *s)
                 "Set-Cookie: gone=; Path=/; Max-Age=0\r\n"
                 "Set-Cookie: pref=1; Path=/\r\n"
                 "Content-Length: " + QByteArray::number(body.size()) + "\r\nConnection: close\r\n\r\n" + body;
-    } else if (path == "/check") {
+    } else if (path == "/check" || path == "/again") {
         reply = "HTTP/1.1 200 OK\r\nContent-Type: text/html\r\nContent-Length: 2\r\nConnection: close\r\n\r\nok";
     } else if (path == "/store") {
         // A site may keep its login out of the cookies.
@@ -310,7 +310,17 @@ int main(int argc, char *argv[])
         return report == "stored=1";
     }), "the page stores its login");
 
-    // Clear forgets everything of this project only, and closes its windows.
+    // Clear forgets everything of this project only, and closes its other windows.
+    second->findChild<QLineEdit *>()->setText(at("/again").toString());
+    button(second, "Go")->click();
+    expect(waitFor([second, &at]() {
+        return second->landedUrl() == at("/again") && signedIn("/again");
+    }), "the window goes to a page with the login");
+    const int againBefore = hits.value("/again");
+    bool secondFinished = false;
+    QObject::connect(second, &QDialog::finished, [&secondFinished]() {
+        secondFinished = true;
+    });
     QString clearedProject;
     QObject::connect(second, &BrowserLoginWindow::cleared, [&clearedProject](const QString & p) {
         clearedProject = p;
@@ -330,12 +340,20 @@ int main(int argc, char *argv[])
     }
 
     expect(clearedProject == projectA.path(), "Clear tells the owner which project it cleared");
-    expect(!first->isVisible() && !second->isVisible() && first->result() == 0 && second->result() == 0,
-           "Clear cancels every window of the project");
-    expect(first->cookies().isEmpty() && second->cookies().isEmpty(), "the cancelled windows hold no login");
+    expect(!first->isVisible() && first->result() == 0 && first->cookies().isEmpty(),
+           "Clear cancels the project's other windows");
+    expect(second->isVisible() && !secondFinished, "Clear keeps its own window open");
     expect(reopened != nullptr && findLoginProfile(owner, projectA.path()) != profileA,
            "a window opened during Clear gets a new profile");
     expect(profileA.isNull(), "Clear deletes the project's profile");
+    expect(waitFor([second, &at, againBefore]() {
+        return hits.value("/again") > againBefore && second->landedUrl() == at("/again");
+    }), "Clear reloads the page");
+    expect(!signedIn("/again") && second->cookies().isEmpty(), "the reloaded page is signed out");
+    expect(second->hostUrls() == QList<QUrl>({at("/again")}), "Clear forgets the pages of the old session");
+    expect(button(second, "Go")->isEnabled() && button(second, "Clear login")->isEnabled()
+           && button(second, "Done")->isEnabled() && second->findChild<QLineEdit *>()->isEnabled(),
+           "the cleared window can log in again");
 
     report.clear();
     sentCookies.remove("/read");
