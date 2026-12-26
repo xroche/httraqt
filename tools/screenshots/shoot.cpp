@@ -122,7 +122,7 @@ void addDialogShot(const char *cls, const QString &stem)
 
 void buildWalk()
 {
-    // OptionsDialog tabs in order. The file names keep their old numbers, which the guide links to.
+    // OptionsDialog tabs in order. A file's number is not its tab position.
     static const struct {
         int name;
         const char *stem;
