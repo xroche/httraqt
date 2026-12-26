@@ -23,6 +23,8 @@ BuildRequires:  pkgconfig(libhttrack) >= 3.53
 BuildRequires:  desktop-file-utils
 BuildRequires:  libappstream-glib
 BuildRequires:  dbus-daemon
+# The soname alone would accept an older engine.
+Requires:       httrack%{?_isa} >= 3.53
 Requires:       hicolor-icon-theme
 
 %description

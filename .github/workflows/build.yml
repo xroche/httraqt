@@ -896,7 +896,7 @@ jobs:
         with:
           persist-credentials: false
 
-      # Fedora ships 3.52.0, so this stands in for a future httrack package.
+      # Fedora's httrack is older than 3.53, so this stands in for a future httrack package.
       - name: Install libhttrack ${{ env.HTTRACK_REF }} into /usr
         run: |
           set -euo pipefail
