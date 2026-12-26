@@ -1971,11 +1971,29 @@ void HTTraQt::activatePage(int pageNum)
             break;
 
         case 5: // log tab
-            enterLogPage();
             break;
 
         default:
-            break;
+            return;
+    }
+
+    currentTab = pageNum;
+
+    // WinHTTrack greys Preferences only during and after a mirror.
+    const bool running = pageNum == 4;
+    viewLogAct->setEnabled(running);
+    viewErrLogAct->setEnabled(running);
+    pauseOptAct->setEnabled(running);
+    viewTransferAct->setEnabled(running);
+    modifyOptAct->setEnabled(running);
+    menuPreferences->setEnabled(pageNum < 4);
+
+    if (running) {
+        for (int i = 1; i < NStatsBuffer; i++) {
+            (static_cast<ProgressTab*>(widgets[4]))->progressSheet->setRowHidden(i, true);
+        }
+
+        launch();
     }
 
     for (int i = 0; i <= 5; i++) {
@@ -1999,33 +2017,6 @@ void HTTraQt::activatePage(int pageNum)
 }
 
 
-// Which menu items does each wizard page enable? WinHTTrack greys Preferences only during and after a mirror.
-struct PageActions {
-    bool browse, logs, pause, transfers, modify, preferences;
-};
-static constexpr PageActions pageActions[] = {
-    {true, false, false, false, false, true},  // start
-    {true, false, false, false, false, true},  // project
-    {true, false, false, false, false, true},  // options
-    {true, false, false, false, false, true},  // confirm
-    {true, true, true, true, true, false},     // progress
-    {true, false, false, false, false, false}, // log
-};
-
-
-void HTTraQt::setPageActions(int page)
-{
-    const PageActions &a = pageActions[page];
-    browseAct->setEnabled(a.browse);
-    viewLogAct->setEnabled(a.logs);
-    viewErrLogAct->setEnabled(a.logs);
-    pauseOptAct->setEnabled(a.pause);
-    viewTransferAct->setEnabled(a.transfers);
-    modifyOptAct->setEnabled(a.modify);
-    menuPreferences->setEnabled(a.preferences);
-}
-
-
 void HTTraQt::enterStartPage()
 {
     // WinHTTrack keeps the name the project page was left with, so New and Open then use a new window.
@@ -2035,9 +2026,6 @@ void HTTraQt::enterStartPage()
         const QString name = usableProjectName(base, tab->comboProjName->currentText());
         typedProjectDir = name.isEmpty() ? QString() : base + "/" + name;
     }
-
-    currentTab = 0;
-    setPageActions(0);
 }
 
 
@@ -2050,10 +2038,6 @@ void HTTraQt::enterProjectPage()
     if (!wizardRestarted) { // a new wizard starts with no name, as in WinHTTrack
         (static_cast<NewProjTab*>(widgets[1]))->selectProj(currentProject);
     }
-
-    currentTab = 1;
-
-    setPageActions(1);
 }
 
 
@@ -2102,11 +2086,8 @@ bool HTTraQt::enterOptionsPage()
         getOptions(); // a project not mirrored yet keeps its saved options
     }
 
-    currentTab = 2;
     projectChosen = true;
     showProjectTitle();
-
-    setPageActions(2);
 
     return true;
 }
@@ -2132,11 +2113,8 @@ bool HTTraQt::enterConfirmPage()
     QString urlFile = (static_cast<OptionsTab*>(widgets[2]))->urlListFile();
     SetProfile("CurrentURLList", urlFile);
 
-    currentTab = 3;
 
     getMainOptionsFromGUI();
-
-    setPageActions(3);
 
     return true;
 }
@@ -2160,25 +2138,7 @@ bool HTTraQt::enterProgressPage()
         return false;
     }
 
-    currentTab = 4;
-
-    setPageActions(4);
-
-    for (int i = 1; i < NStatsBuffer; i++) {
-        (static_cast<ProgressTab*>(widgets[4]))->progressSheet->setRowHidden(i, true);
-    }
-
-    launch();
-
     return true;
-}
-
-
-void HTTraQt::enterLogPage()
-{
-    currentTab = 5;
-
-    setPageActions(5);
 }
 
 

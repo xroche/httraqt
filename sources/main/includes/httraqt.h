@@ -307,9 +307,6 @@ class HTTraQt: public QMainWindow, public Ui::MainWindow, public cTranslator, pu
         bool enterOptionsPage();
         bool enterConfirmPage();
         bool enterProgressPage();
-        void enterLogPage();
-        /// Enables the menu items wizard page @p page offers.
-        void setPageActions(int page);
         /// Shows the first reason the mirror must not start, and returns false. Returns true when it may start.
         bool launchChecksPass();
         /// When the menu item is checked, beeps and asks for attention.

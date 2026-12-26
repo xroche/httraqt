@@ -16,6 +16,7 @@
 #include <QTemporaryDir>
 #include <QTimer>
 #include "httraqt.h"
+#include "menuitems.h"
 #include "version.h"
 #include "AboutDialog.h"
 #include "buttonPanel.h"
@@ -119,6 +120,20 @@ int main(int argc, char **argv)
         app->activatePage(5);
         app->activatePage(page);
         expect(app->menuPreferences->isEnabled(), QString("page %1 enables Preferences again after the end page").arg(page).toUtf8().constData());
+    }
+
+    // Each page sets every item, whatever the page before it left. The progress page is checked in wizardtest.h.
+    for (int page : {0, 1, 2, 3, 5}) {
+        app->activatePage(5);
+
+        for (QAction *a : {app->viewLogAct, app->viewErrLogAct, app->pauseOptAct, app->viewTransferAct, app->modifyOptAct}) {
+            a->setEnabled(page != 5);
+        }
+
+        app->menuPreferences->setEnabled(page == 5);
+        app->activatePage(page);
+        const QString wrong = wrongMenuItems(app, page);
+        expect(wrong.isEmpty(), QString("page %1 sets these items wrong:%2").arg(page).arg(wrong).toUtf8().constData());
     }
 
     app->activatePage(0);
