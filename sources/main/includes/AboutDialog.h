@@ -41,7 +41,7 @@ class AboutDialog: public QDialog, public Ui::AboutDialog, public cTranslator
         void translateDialog();
 
     private:
-        HTTraQt* parent;
+        HTTraQt* mainWindow;
 };
 
 #endif

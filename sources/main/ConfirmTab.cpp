@@ -27,7 +27,7 @@ ConfirmTab::ConfirmTab(QWidget *parent, Qt::WindowFlags fl) : QWidget(parent, fl
 {
     setupUi(this);
 
-    this->parent = static_cast<HTTraQt*>(parent);
+    this->mainWindow = static_cast<HTTraQt*>(parent);
 
     for (QLineEdit *field : {labelHH, labelMM, labelSS}) {
         field->setMaxLength(2);

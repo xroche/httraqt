@@ -67,7 +67,7 @@ OptionsDialog::OptionsDialog(QWidget* parent, Qt::WindowFlags fl)
 {
     setupUi(this);
 
-    this->parent = static_cast<HTTraQt*>(parent);
+    this->mainWindow = static_cast<HTTraQt*>(parent);
     pagesScroll = wrapInScrollArea(widgetOptions);
 
     _tabTextInfos.clear();
@@ -176,7 +176,7 @@ OptionsDialog::OptionsDialog(QWidget* parent, Qt::WindowFlags fl)
     setToGUI();
     rulesAtOpen = savedText(pRulez->findChild<QTextEdit *>("scanList"));
 
-    if (this->parent->global_opt != NULL) {
+    if (this->mainWindow->global_opt != NULL) {
         pRulez->findChild<QLabel *>("labelExt")->setText(translate(_LIVE_RULES));
         greyNonLivePages();
     }
@@ -200,7 +200,7 @@ static bool inside(const QWidget *w, const QWidget *top)
 
 void OptionsDialog::greyNonLivePages()
 {
-    const QStringList liveKeys = this->parent->liveOptionKeys();
+    const QStringList liveKeys = this->mainWindow->liveOptionKeys();
     // The live rules path sends the Scan Rules box, which every input of its page edits.
     QList<QWidget *> live = {pRulez};
 
@@ -563,7 +563,7 @@ void OptionsDialog::setToGUI()
 void OptionsDialog::onHelp()
 {
     const int n = qBound(0, tabBar->currentIndex(), OPTION_SITES - 1);
-    parent->openHelp(guideUrl(parent->helpDirs, optionsHelpTopic(n)));
+    mainWindow->openHelp(guideUrl(mainWindow->helpDirs, optionsHelpTopic(n)));
 }
 
 
@@ -622,7 +622,7 @@ void OptionsDialog::onSaveDefOptions()
     // Only the defaults change here: the project takes the values on OK.
     const QMap<QString, QVariant> project = prOptions;
     getFromGUI();
-    parent->writeSettings(true);
+    mainWindow->writeSettings(true);
     prOptions = project;
 }
 
@@ -658,7 +658,7 @@ bool OptionsDialog::numberRefused()
 
 bool OptionsDialog::liveRulesRefused()
 {
-    if (parent->global_opt == NULL) {
+    if (mainWindow->global_opt == NULL) {
         return false;
     }
 
@@ -692,8 +692,8 @@ void OptionsDialog::onOk()
 
     getFromGUI();
 
-    if (parent->global_opt != NULL) { // as in WinHTTrack, the wizard keeps them in memory until Finish
-        parent->writeSettings(false);
+    if (mainWindow->global_opt != NULL) { // as in WinHTTrack, the wizard keeps them in memory until Finish
+        mainWindow->writeSettings(false);
     }
 
     accept();

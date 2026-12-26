@@ -143,7 +143,7 @@ class OptionsDialog: public QDialog, public Ui::OptionsDialog, public cTranslato
 
     public:
         QVector<trWidgets> _tabTextInfos;
-        HTTraQt*        parent;
+        HTTraQt*        mainWindow;
 };
 
 #endif

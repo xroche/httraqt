@@ -32,16 +32,16 @@ optionsBuild::optionsBuild(QWidget* parent, Qt::WindowFlags fl)
 
     initTextPoints();
 
-    buildForm::label1045->setToolTip(this->parent->translate(_STRUCT_TYPE_TIP));
-    buildForm::label1030->setToolTip(this->parent->translate(_DOS_NAMES_TIP));
-    buildForm::label1209->setText(this->parent->translate(_BUILD_OPTIONS));
-    buildForm::label1209->setToolTip(this->parent->translate(_USER_STRUCT_TIP));
-    buildForm::label1031->setToolTip(this->parent->translate(_ISO9660_NAMES_TIP));
-    buildForm::label1034->setToolTip(this->parent->translate(_NO_ERR_PAG_TIP));
-    buildForm::label1035->setToolTip(this->parent->translate(_NO_EXTERNAL_TIP));
-    buildForm::label1037->setToolTip(this->parent->translate(_HIDE_PASS_TIP));
-    buildForm::label1038->setToolTip(this->parent->translate(_HIDE_QUERY_TIP));
-    buildForm::label1036->setToolTip(this->parent->translate(_NOT_PURGE_TIP));
+    buildForm::label1045->setToolTip(this->dialog->translate(_STRUCT_TYPE_TIP));
+    buildForm::label1030->setToolTip(this->dialog->translate(_DOS_NAMES_TIP));
+    buildForm::label1209->setText(this->dialog->translate(_BUILD_OPTIONS));
+    buildForm::label1209->setToolTip(this->dialog->translate(_USER_STRUCT_TIP));
+    buildForm::label1031->setToolTip(this->dialog->translate(_ISO9660_NAMES_TIP));
+    buildForm::label1034->setToolTip(this->dialog->translate(_NO_ERR_PAG_TIP));
+    buildForm::label1035->setToolTip(this->dialog->translate(_NO_EXTERNAL_TIP));
+    buildForm::label1037->setToolTip(this->dialog->translate(_HIDE_PASS_TIP));
+    buildForm::label1038->setToolTip(this->dialog->translate(_HIDE_QUERY_TIP));
+    buildForm::label1036->setToolTip(this->dialog->translate(_NOT_PURGE_TIP));
 
     connect(buildForm::label1209, SIGNAL(clicked()), this, SLOT(callBuildStringDialog()));
     connect(buildForm::label1045, &QComboBox::activated, this, &optionsBuild::confirmUserStructure);
@@ -82,21 +82,21 @@ void optionsBuild::initTextPoints()
 
 void optionsBuild::loadBuildString()
 {
-    buildString = parent->GetProfile("BuildString").toString();
+    buildString = dialog->GetProfile("BuildString").toString();
     shownStructure = buildForm::label1045->currentIndex();
 }
 
 
 void optionsBuild::saveBuildString()
 {
-    parent->SetProfile("BuildString", buildString);
+    dialog->SetProfile("BuildString", buildString);
 }
 
 
 void optionsBuild::confirmUserStructure(int row)
 {
     if (row == cOptions::userStructureRow && shownStructure != row
-            && MessageBox::exec(this, parent->translate(_QUEST), parent->translate(_USERDEF_CONFIRM), QMessageBox::Question) != QMessageBox::Yes) {
+            && MessageBox::exec(this, dialog->translate(_QUEST), dialog->translate(_USERDEF_CONFIRM), QMessageBox::Question) != QMessageBox::Yes) {
         buildForm::label1045->setCurrentIndex(shownStructure);
         return;
     }
@@ -107,17 +107,17 @@ void optionsBuild::confirmUserStructure(int row)
 
 void optionsBuild::callBuildStringDialog()
 {
-    BuildStringDialog dialog(this, buildString);
+    BuildStringDialog edit(this, buildString);
 
-    if (dialog.exec() != QDialog::Accepted) {
+    if (edit.exec() != QDialog::Accepted) {
         return;
     }
 
-    buildString = dialog.text();
+    buildString = edit.text();
 
-    if (MessageBox::exec(this, parent->translate(_QUEST), parent->translate(_USERDEF_SELECT), QMessageBox::Question) == QMessageBox::Yes) {
+    if (MessageBox::exec(this, dialog->translate(_QUEST), dialog->translate(_USERDEF_SELECT), QMessageBox::Question) == QMessageBox::Yes) {
         buildForm::label1045->setCurrentIndex(cOptions::userStructureRow);
         shownStructure = cOptions::userStructureRow;
-        MessageBox::exec(this, parent->translate(_INFO), parent->translate(_USERDEF_CHECK), QMessageBox::Information);
+        MessageBox::exec(this, dialog->translate(_INFO), dialog->translate(_USERDEF_CHECK), QMessageBox::Information);
     }
 }

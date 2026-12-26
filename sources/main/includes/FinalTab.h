@@ -65,7 +65,7 @@ class FinalTab: public QWidget, public Ui::FinalTab, public cTranslator
         QSize logMinSize; ///< the minimum size the form gives the log button
         /// Did the mirror shown on this page log any error?
         bool hadErrors() const;
-        HTTraQt* parent;
+        HTTraQt* mainWindow;
         std::optional<MirrorEnd> endState; ///< unset until a mirror ends
         QString endMessage; ///< the engine's message for a failed mirror
         QString endReason; ///< the engine's reason name for a failed or rolled-back mirror
