@@ -792,7 +792,6 @@ HTTraQt::HTTraQt(QWidget* parent, Qt::WindowFlags flags)
 
     termine = 0;
     soft_term_requested = 0;
-    termine_requested = false;
 
     dModel.setReadOnly(true);
 
