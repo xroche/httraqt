@@ -1,8 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Xavier Roche
 
-// The Qt WebEngine backend of httrack's browser-login API (htsbrowserlogin.h). Everything runs on the GUI thread
-// except close() and available(). See the "Final API" rules in that header for the order of callbacks.
+// Qt WebEngine backend of htsbrowserlogin.h. GUI thread only, except close() and available().
 
 #include "includes/qtbrowserlogin.h"
 #include "includes/loginbundle.h"
@@ -34,6 +33,7 @@
 #include <QWebEnginePage>
 #include <QWebEngineProfile>
 #include <QWebEngineView>
+#include <QWindow>
 #include <QtWebEngineCore/qtwebenginecoreglobal.h>
 #include <atomic>
 #include <climits>
@@ -56,8 +56,20 @@
 namespace
 {
 
-/// The longest a cookie arrives after the page that set it, as the old login window waited.
+/// The longest a cookie arrives after the page that set it.
 const int settleMs = 300;
+/// How often a harvest checks whether the wipe of its profile is over.
+const int wipePollMs = 50;
+/// forget() waits this much past the harvest bound, so the bound ends a stuck harvest first.
+const int forgetSlackMs = 1000;
+/// The longest one event-loop pass waits for an event.
+const int pumpSliceMs = 20;
+const int defaultWidth = 900;
+const int defaultHeight = 700;
+/// The trace status of a load that got no HTTP answer.
+const int32_t noHttpStatus = -1;
+/// The trace id of profile events that belong to no session.
+const hts_browser_login_id noSession = 0;
 
 enum class State { Open, Ending };
 
@@ -66,16 +78,17 @@ struct Profile {
     int32_t mode = HTS_BL_PROFILE_MEMORY;
     QString folder; // KEEP and FRESH only
     QByteArray name;
-    bool owned = false; // the private profile of one window
     QWebEngineProfile *web = nullptr;
     QMap<QString, QNetworkCookie> jar;
-    bool clearing = false;
+    bool clearing = false; // a wipe runs, or is posted
+    QWebEnginePage *reader = nullptr; // the hidden page of a cookies() read
 };
 
 struct Session {
     hts_browser_login_id id = 0;
     Profile *profile = nullptr;
     QPointer<QWidget> parent;
+    QWindow *foreignParent = nullptr; // owned wrapper of a parent that is no Qt widget
     QStringList texts;
     QUrl start;
     void *ctx = nullptr;
@@ -88,7 +101,7 @@ struct Session {
     hts_browser_login_finished_fn onFinished = nullptr;
     State state = State::Open;
     int32_t result = HTS_BL_RESULT_NONE;
-    bool opened = false; // on_open was delivered
+    bool openDelivered = false;
     QPointer<QDialog> window;
     QWebEngineView *view = nullptr;
     QWebEnginePage *page = nullptr;
@@ -110,12 +123,20 @@ struct Backend {
     hts_browser_login_id nextId = 1;
     QMap<hts_browser_login_id, Session *> sessions;
     QMap<QString, Profile *> profiles;
-    QSet<QString> pendingDelete; // folders a forget() could not delete yet
-    QSet<QString> forgetting;
+    // Folders a forget() could not delete yet: open() deletes them first, cookies() answers BUSY.
+    QSet<QString> pendingDelete;
+    // Profiles a forget() is dropping: open() and cookies() on them answer BUSY.
+    QSet<QString> forgettingKeys;
+    // Callbacks on the stack: pumping calls and configure() answer BUSY inside one.
     int callbackDepth = 0;
-    int traceInApi = 0;
+    // Traces running inside open(), cookies() or forget(): open() answers BUSY inside one.
+    int traceInsideApi = 0;
+    // open(), cookies() and forget() calls on the stack, so trace() knows it runs inside one.
     int apiDepth = 0;
+    // Only one pumping call (run, cookies, forget, screenshot) may run at a time.
     bool pumping = false;
+    // The quit teardown runs: open() answers BUSY, so a callback cannot open a session it would miss.
+    bool quitting = false;
     std::atomic<int> forceAbsent{0};
 #ifdef HTS_BROWSER_LOGIN_TEST
     hts_browser_login_trace_fn trace = nullptr;
@@ -166,13 +187,13 @@ void trace(hts_browser_login_id id, int32_t event, const QString &url = QString(
 
     const QByteArray u = url.toUtf8();
     const QByteArray d = detail.toUtf8();
-    const bool inApi = b.apiDepth > 0;
-    b.traceInApi += inApi ? 1 : 0;
+    const bool insideApi = b.apiDepth > 0;
+    b.traceInsideApi += insideApi ? 1 : 0;
     callback([&]() {
         b.trace(b.traceCtx, id, event, url.isNull() ? nullptr : u.constData(), status,
                 detail.isNull() ? nullptr : d.constData());
     });
-    b.traceInApi -= inApi ? 1 : 0;
+    b.traceInsideApi -= insideApi ? 1 : 0;
 #else
     (void) id;
     (void) event;
@@ -180,6 +201,11 @@ void trace(hts_browser_login_id id, int32_t event, const QString &url = QString(
     (void) status;
     (void) detail;
 #endif
+}
+
+void traceDetail(hts_browser_login_id id, int32_t event, const QString &detail)
+{
+    trace(id, event, QString(), 0, detail);
 }
 
 Session *findSession(hts_browser_login_id id)
@@ -232,24 +258,8 @@ std::vector<CookieCopy> copyCookies(const QList<QNetworkCookie> &list)
         k.c.path = k.path.constData();
         k.c.http_only = q.isHttpOnly() ? 1 : 0;
         k.c.host_only = q.domain().startsWith('.') ? 0 : 1;
-
-        switch (q.sameSitePolicy()) {
-        case QNetworkCookie::SameSite::None:
-            k.c.same_site = HTS_BL_SAMESITE_NONE;
-            break;
-
-        case QNetworkCookie::SameSite::Lax:
-            k.c.same_site = HTS_BL_SAMESITE_LAX;
-            break;
-
-        case QNetworkCookie::SameSite::Strict:
-            k.c.same_site = HTS_BL_SAMESITE_STRICT;
-            break;
-
-        default:
-            k.c.same_site = HTS_BL_SAMESITE_UNKNOWN;
-            break;
-        }
+        // Chromium does not pass SameSite on to Qt, so Lax and Strict both read as Default.
+        k.c.same_site = HTS_BL_SAMESITE_UNKNOWN;
     }
 
     return out;
@@ -280,7 +290,7 @@ void addSite(Session *s, const QUrl &u)
     }
 }
 
-void makeWeb(Profile *p, hts_browser_login_id id)
+void makeWeb(Profile *p, hts_browser_login_id traceId)
 {
     if (p->mode == HTS_BL_PROFILE_MEMORY) {
         // A profile with no storage name is off the record: nothing reaches the disk.
@@ -307,7 +317,7 @@ void makeWeb(Profile *p, hts_browser_login_id id)
         p->jar.insert(cookieKey(c), c);
 
         for (Session *s : sessionsOn(p)) {
-            trace(s->id, HTS_BL_EV_COOKIE, QString(), 0, QString::fromUtf8(c.name()));
+            traceDetail(s->id, HTS_BL_EV_COOKIE, QString::fromUtf8(c.name()));
         }
     });
     QObject::connect(store, &QWebEngineCookieStore::cookieRemoved, p->web, [p](const QNetworkCookie & c) {
@@ -318,16 +328,16 @@ void makeWeb(Profile *p, hts_browser_login_id id)
         store->loadAllCookies();
     }
 
-    trace(id, HTS_BL_EV_PROFILE_CREATED, QString(), 0, QString::fromUtf8(p->name));
+    traceDetail(traceId, HTS_BL_EV_PROFILE_CREATED, QString::fromUtf8(p->name));
 }
 
 /// Deletes the profile's browser side. Every page on it must be gone.
-void dropWeb(Profile *p, hts_browser_login_id id)
+void dropWeb(Profile *p, hts_browser_login_id traceId)
 {
     delete p->web;
     p->web = nullptr;
     p->jar.clear();
-    trace(id, HTS_BL_EV_PROFILE_DESTROYED, QString(), 0, QString::fromUtf8(p->name));
+    traceDetail(traceId, HTS_BL_EV_PROFILE_DESTROYED, QString::fromUtf8(p->name));
 }
 
 /// Does FOLDER no longer exist, after one try to delete it?
@@ -337,13 +347,13 @@ bool removeFolder(const QString &folder)
     return !d.exists() || (d.removeRecursively() && !d.exists());
 }
 
-void ensureOpen(Session *s)
+void deliverOpen(Session *s)
 {
-    if (s->opened) {
+    if (s->openDelivered) {
         return;
     }
 
-    s->opened = true;
+    s->openDelivered = true;
 
     if (s->onOpen != nullptr) {
         callback([s]() {
@@ -364,21 +374,20 @@ void info(Session *s, const char *key, const QString &value)
 
 void buildPage(Session *s, const QUrl &url);
 
-/// Runs the end sequence of S, which must be ending, then deletes it.
+/// Ends S with RESULT: runs its end sequence, then deletes it.
 void finish(Session *s, int32_t result)
 {
     Backend &b = bk();
     const hts_browser_login_id id = s->id;
     s->state = State::Ending;
-    ensureOpen(s);
+    deliverOpen(s);
 
+    // on_open may have destroyed the parent, and the window with it.
     if (s->view != nullptr) {
         s->finalUrl = s->view->url().toString();
     }
 
-    if (s->profile->web != nullptr) {
-        s->userAgent = s->profile->web->httpUserAgent();
-    }
+    s->userAgent = s->profile->web->httpUserAgent();
 
     if (!s->window.isNull()) {
         s->windowSize = QString("%1x%2").arg(s->window->width()).arg(s->window->height());
@@ -388,20 +397,10 @@ void finish(Session *s, int32_t result)
                            || result == HTS_BL_RESULT_DONE_HOST;
     const std::vector<CookieCopy> cookies = copyCookies(harvested ? s->profile->jar.values() : QList<QNetworkCookie>());
 
-    // The page goes before its profile.
     delete s->window.data();
-    s->view = nullptr;
-    s->page = nullptr;
-
-    if (s->profile->owned) {
-        Profile *p = s->profile;
-        dropWeb(p, id);
-        b.profiles.remove(p->key);
-        delete p;
-        s->profile = nullptr;
-    }
-
-    trace(id, HTS_BL_EV_CLOSE, QString(), result);
+    delete s->foreignParent;
+    s->foreignParent = nullptr;
+    trace(id, HTS_BL_EV_CLOSE, /*url=*/QString(), /*status=*/result);
 
     if (s->onPage != nullptr) {
         for (const QString &site : s->sites) {
@@ -455,14 +454,14 @@ void harvestStep(hts_browser_login_id id)
 {
     Session *s = findSession(id);
 
-    if (s == nullptr || s->state != State::Ending) {
+    if (s == nullptr) {
         return;
     }
 
     if (s->harvestClock.elapsed() >= HTS_BL_HARVEST_MAX_MS) {
         finish(s, HTS_BL_RESULT_BROWSER_GONE);
     } else if (s->profile->clearing) {
-        QTimer::singleShot(50, bk().poster, [id]() {
+        QTimer::singleShot(wipePollMs, bk().poster, [id]() {
             harvestStep(id);
         });
     } else {
@@ -493,24 +492,16 @@ void harvest(Session *s, int32_t result)
 
 void discard(Session *s)
 {
-    if (s->state != State::Open) {
-        return;
+    if (s->state == State::Open) {
+        finish(s, HTS_BL_RESULT_DISCARDED);
     }
-
-    s->state = State::Ending;
-
-    if (!s->window.isNull()) {
-        s->window->hide();
-    }
-
-    finish(s, HTS_BL_RESULT_DISCARDED);
 }
 
-/// Empties P: every page on it goes, then its whole storage, then every open window reloads its page signed out.
-void wipe(Profile *p, hts_browser_login_id id)
+/// Empties P: every page on it goes, then its login data, then every open window loads its page signed out.
+void wipe(Profile *p, hts_browser_login_id traceId)
 {
     p->clearing = true;
-    QList<QPair<Session *, QUrl>> reload;
+    QMap<hts_browser_login_id, QUrl> reload;
 
     for (Session *s : sessionsOn(p)) {
         if (s->page == nullptr) {
@@ -518,28 +509,55 @@ void wipe(Profile *p, hts_browser_login_id id)
         }
 
         const QUrl url = s->view->url().isEmpty() ? loginTypedUrl(s->address->text()) : s->view->url();
-        reload.append(qMakePair(s, url));
+
+        if (s->state == State::Open) {
+            reload.insert(s->id, url);
+        } else {
+            s->finalUrl = url.toString();
+        }
+
         delete s->view;
         s->view = nullptr;
         delete s->page;
         s->page = nullptr;
     }
 
-    dropWeb(p, id);
-    bool gone = p->mode == HTS_BL_PROFILE_MEMORY || removeFolder(p->folder);
-    makeWeb(p, id);
+    delete p->reader;
+    p->reader = nullptr;
 
-    if (!gone) {
-        // The browser still holds a file: at least no cookie survives.
+    if (p->mode == HTS_BL_PROFILE_MEMORY) {
+        dropWeb(p, traceId);
+        makeWeb(p, traceId);
+    } else {
+        // In place, because Qt reads freed memory deleting a disk profile recreated at the same path.
         p->web->cookieStore()->deleteAllCookies();
         p->web->clearHttpCache();
-    }
-
-    for (const QPair<Session *, QUrl> &r : reload) {
-        buildPage(r.first, r.second);
+        p->web->clearAllVisitedLinks();
+        p->jar.clear();
     }
 
     p->clearing = false;
+
+    // A window opened during the wipe has no page yet either.
+    for (Session *s : sessionsOn(p)) {
+        if (s->state == State::Open && !s->window.isNull() && s->page == nullptr) {
+            buildPage(s, reload.value(s->id, s->start));
+        }
+    }
+}
+
+/// Wipes P once the current callback returned, since that callback may run inside a signal of a page the wipe deletes.
+void postWipe(Profile *p, hts_browser_login_id traceId)
+{
+    p->clearing = true;
+    const QString key = p->key;
+    QTimer::singleShot(0, bk().poster, [key, traceId]() {
+        Profile *q = bk().profiles.value(key, nullptr);
+
+        if (q != nullptr && q->clearing) {
+            wipe(q, traceId);
+        }
+    });
 }
 
 void clearClicked(hts_browser_login_id id)
@@ -559,7 +577,7 @@ void clearClicked(hts_browser_login_id id)
     }
 
     p->clearing = true;
-    ensureOpen(s);
+    deliverOpen(s);
     trace(id, HTS_BL_EV_CLEAR);
 
     if (s->onClear != nullptr) {
@@ -610,6 +628,12 @@ class LoginWindow : public QDialog
         hts_browser_login_id sid;
 };
 
+/// Does U, as shown or fully encoded, start with PREFIX?
+bool underPrefix(const QUrl &u, const QByteArray &prefix)
+{
+    return u.toString().toUtf8().startsWith(prefix) || u.toString(QUrl::FullyEncoded).toUtf8().startsWith(prefix);
+}
+
 void buildPage(Session *s, const QUrl &url)
 {
     const hts_browser_login_id id = s->id;
@@ -627,9 +651,8 @@ void buildPage(Session *s, const QUrl &url)
         }
 
         t->address->setText(u.toString());
-        addSite(t, u);
 
-        if (!t->donePrefix.isEmpty() && u.toString().toUtf8().startsWith(t->donePrefix)) {
+        if (!t->donePrefix.isEmpty() && underPrefix(u, t->donePrefix)) {
             harvest(t, HTS_BL_RESULT_DONE_BUTTON);
         }
     });
@@ -651,11 +674,12 @@ void buildPage(Session *s, const QUrl &url)
 
         const bool http = li.errorDomain() == QWebEngineLoadingInfo::HttpStatusCodeDomain;
 
+        // A site counts once it answered, even with an HTTP error.
         if (li.status() == QWebEngineLoadingInfo::LoadSucceededStatus || http) {
             addSite(t, li.url());
         }
 
-        trace(id, HTS_BL_EV_NAV_DONE, li.url().toString(), http ? li.errorCode() : -1);
+        trace(id, HTS_BL_EV_NAV_DONE, li.url().toString(), http ? li.errorCode() : noHttpStatus);
 
         if (li.status() == QWebEngineLoadingInfo::LoadSucceededStatus && !t->automation.isEmpty() && t->page != nullptr) {
             t->page->runJavaScript(QString::fromUtf8(t->automation));
@@ -670,7 +694,7 @@ void buildPage(Session *s, const QUrl &url)
 
         // Left unanswered, the error is refused, so the browser shows its own error page.
         t->status->setText(t->texts.at(HTS_BL_TEXT_TLS_ERROR) + " " + e.url().host() + ": " + e.description());
-        ensureOpen(t);
+        deliverOpen(t);
         info(t, "tls-error", e.url().host() + " " + e.description());
     });
     QObject::connect(s->page, &QWebEnginePage::renderProcessTerminated, s->page,
@@ -683,7 +707,7 @@ void buildPage(Session *s, const QUrl &url)
 
         t->status->setText(t->texts.at(HTS_BL_TEXT_CRASH));
         trace(id, HTS_BL_EV_RENDERER_CRASH);
-        ensureOpen(t);
+        deliverOpen(t);
         info(t, "renderer-crash", QString());
     });
     QObject::connect(s->page, &QWebEnginePage::newWindowRequested, s->page, [id](QWebEngineNewWindowRequest & r) {
@@ -708,8 +732,13 @@ void buildWindow(Session *s, int w, int h)
     LoginWindow *win = new LoginWindow(id, s->parent);
     s->window = win;
 
-    if (s->parent != nullptr) {
-        // Modal to the parent without disabling it, so the host's own dialogs still work.
+    if (s->foreignParent != nullptr) {
+        win->winId();
+        win->windowHandle()->setTransientParent(s->foreignParent);
+    }
+
+    if (s->parent != nullptr || s->foreignParent != nullptr) {
+        // Modality keeps the parent disabled without setEnabled(false), so the host's own dialogs still work.
         win->setWindowModality(Qt::WindowModal);
     }
 
@@ -765,7 +794,7 @@ void buildWindow(Session *s, int w, int h)
         Session *t = findSession(id);
 
         if (t != nullptr && t->state == State::Open && t->onHelp != nullptr) {
-            ensureOpen(t);
+            deliverOpen(t);
             callback([t]() {
                 t->onHelp(t->ctx, t->id);
             });
@@ -776,14 +805,23 @@ void buildWindow(Session *s, int w, int h)
             harvest(t, HTS_BL_RESULT_DONE_BUTTON);
         }
     });
-    // The host broke its duty and destroyed the parent first: the session ends with no cookies.
+    // Destroying the parent destroys the window. An open session then ends as BROWSER_GONE, and an ending one
+    // keeps its result.
     QObject::connect(win, &QObject::destroyed, bk().poster, [id]() {
         Session *t = findSession(id);
 
-        if (t != nullptr && t->state == State::Open) {
+        if (t == nullptr) {
+            return;
+        }
+
+        t->view = nullptr;
+        t->page = nullptr;
+        t->address = nullptr;
+        t->status = nullptr;
+
+        if (t->state == State::Open) {
             t->state = State::Ending;
-            t->view = nullptr;
-            t->page = nullptr;
+            t->result = HTS_BL_RESULT_BROWSER_GONE;
             QTimer::singleShot(0, bk().poster, [id]() {
                 if (Session *u = findSession(id)) {
                     finish(u, HTS_BL_RESULT_BROWSER_GONE);
@@ -792,7 +830,11 @@ void buildWindow(Session *s, int w, int h)
         }
     });
 
-    buildPage(s, s->start);
+    // A posted wipe builds the page once the profile is empty.
+    if (!s->profile->clearing) {
+        buildPage(s, s->start);
+    }
+
     win->show();
 }
 
@@ -811,6 +853,7 @@ QString folderOf(const char *name)
     return QStandardPaths::writableLocation(QStandardPaths::AppLocalDataLocation) + "/browser-login";
 }
 
+/// NULL and "" name the same default profile.
 QString keyOf(const char *name, int32_t mode)
 {
     if (mode == HTS_BL_PROFILE_MEMORY) {
@@ -820,14 +863,42 @@ QString keyOf(const char *name, int32_t mode)
     return "disk:" + folderOf(name);
 }
 
-/// Pumps the event loop for at most MS, or until DONE holds.
-template <typename F> void pump(int ms, F done)
+Profile *newProfile(const QString &key, const char *name, int32_t mode)
+{
+    Profile *p = new Profile;
+    p->key = key;
+    p->mode = mode == HTS_BL_PROFILE_MEMORY ? HTS_BL_PROFILE_MEMORY : HTS_BL_PROFILE_KEEP;
+    p->name = name == nullptr ? QByteArray() : QByteArray(name);
+
+    if (p->mode != HTS_BL_PROFILE_MEMORY) {
+        p->folder = folderOf(name);
+    }
+
+    return p;
+}
+
+/// Deletes P once no session and no cookies() read uses it.
+void dropProfile(Profile *p, hts_browser_login_id traceId)
+{
+    dropWeb(p, traceId);
+    bk().profiles.remove(p->key);
+    delete p;
+}
+
+/// Pumps the event loop until DONE holds, for at most MS. Did DONE hold?
+template <typename F> bool pump(int ms, F done)
 {
     QDeadlineTimer deadline(ms);
 
-    while (!done() && !deadline.hasExpired()) {
-        QCoreApplication::processEvents(QEventLoop::AllEvents | QEventLoop::WaitForMoreEvents, 20);
+    while (!done()) {
+        if (deadline.hasExpired()) {
+            return false;
+        }
+
+        QCoreApplication::processEvents(QEventLoop::AllEvents | QEventLoop::WaitForMoreEvents, pumpSliceMs);
     }
+
+    return true;
 }
 
 const char *const englishTexts[] = {
@@ -853,7 +924,7 @@ hts_browser_login_id HTS_BL_CALL blOpen(const hts_browser_login_request *request
     int32_t &res = result != nullptr ? *result : dummy;
     Backend &b = bk();
 
-    if (!onGuiThread() || b.traceInApi > 0 || b.poster == nullptr) {
+    if (!onGuiThread() || b.traceInsideApi > 0 || b.poster == nullptr || b.quitting) {
         res = HTS_BL_RESULT_BUSY;
         return 0;
     }
@@ -870,30 +941,34 @@ hts_browser_login_id HTS_BL_CALL blOpen(const hts_browser_login_request *request
         return 0;
     }
 
-    const hts_browser_login_id id = b.nextId++;
-    const bool owned = request->profile_mode == HTS_BL_PROFILE_MEMORY && request->profile == nullptr;
-    const QString key = owned ? "private:" + QString::number(id) : keyOf(request->profile, request->profile_mode);
+    const QString key = keyOf(request->profile, request->profile_mode);
+    Profile *p = b.profiles.value(key, nullptr);
+    const bool fresh = request->profile_mode == HTS_BL_PROFILE_FRESH;
 
-    if (b.forgetting.contains(key)) {
+    if (b.forgettingKeys.contains(key)) {
         res = HTS_BL_RESULT_BUSY;
         return 0;
     }
 
-    Profile *p = b.profiles.value(key, nullptr);
+    // A FRESH wipe would empty the jar a harvest on the same profile is about to deliver.
+    if (p != nullptr && fresh) {
+        for (Session *o : sessionsOn(p)) {
+            if (o->state != State::Open) {
+                res = HTS_BL_RESULT_BUSY;
+                return 0;
+            }
+        }
+    }
 
+    const hts_browser_login_id id = b.nextId++;
     b.apiDepth++;
 
     if (p == nullptr) {
-        p = new Profile;
-        p->key = key;
-        p->mode = request->profile_mode == HTS_BL_PROFILE_MEMORY ? HTS_BL_PROFILE_MEMORY : HTS_BL_PROFILE_KEEP;
-        p->owned = owned;
-        p->name = request->profile == nullptr ? QByteArray() : QByteArray(request->profile);
+        p = newProfile(key, request->profile, request->profile_mode);
 
         if (p->mode != HTS_BL_PROFILE_MEMORY) {
-            p->folder = folderOf(request->profile);
             // A folder a forget() left behind holds a login, and FRESH starts empty.
-            const bool mustGo = b.pendingDelete.contains(p->folder) || request->profile_mode == HTS_BL_PROFILE_FRESH;
+            const bool mustGo = b.pendingDelete.contains(p->folder) || fresh;
 
             if (mustGo && !removeFolder(p->folder)) {
                 delete p;
@@ -907,14 +982,27 @@ hts_browser_login_id HTS_BL_CALL blOpen(const hts_browser_login_request *request
 
         b.profiles.insert(key, p);
         makeWeb(p, id);
-    } else if (request->profile_mode == HTS_BL_PROFILE_FRESH && !p->clearing) {
-        wipe(p, id);
+    } else if (fresh && !p->clearing) {
+        if (b.callbackDepth > 0) {
+            postWipe(p, id);
+        } else {
+            wipe(p, id);
+        }
     }
 
     Session *s = new Session;
     s->id = id;
     s->profile = p;
-    s->parent = static_cast<QWidget *>(request->parent);
+
+    if (request->parent != nullptr) {
+        const WId wid = reinterpret_cast<WId>(request->parent);
+        s->parent = QWidget::find(wid);
+
+        if (s->parent.isNull()) {
+            s->foreignParent = QWindow::fromWinId(wid);
+        }
+    }
+
     s->start = request->url == nullptr ? QUrl() : loginTypedUrl(QString::fromUtf8(request->url));
 
     for (size_t i = 0; i < sizeof(englishTexts) / sizeof(englishTexts[0]); i++) {
@@ -934,18 +1022,16 @@ hts_browser_login_id HTS_BL_CALL blOpen(const hts_browser_login_request *request
     s->donePrefix = b.donePrefix;
     b.sessions.insert(id, s);
 
-    const int w = b.width > 0 ? b.width : request->width > 0 ? request->width : 900;
-    const int h = b.height > 0 ? b.height : request->height > 0 ? request->height : 700;
+    const int w = b.width > 0 ? b.width : request->width > 0 ? request->width : defaultWidth;
+    const int h = b.height > 0 ? b.height : request->height > 0 ? request->height : defaultHeight;
     buildWindow(s, w, h);
     trace(id, HTS_BL_EV_OPEN, s->start.toString());
     b.apiDepth--;
 
     // on_open comes at the first pump, never inside open().
     QTimer::singleShot(0, b.poster, [id]() {
-        Session *t = findSession(id);
-
-        if (t != nullptr) {
-            ensureOpen(t);
+        if (Session *t = findSession(id)) {
+            deliverOpen(t);
         }
     });
 
@@ -974,11 +1060,15 @@ int32_t HTS_BL_CALL blRun(const hts_browser_login_request *request)
     s->runLoop = &loop;
     s->runResult = &finished;
     b.pumping = true;
-    ensureOpen(s);
+    deliverOpen(s);
 
-    // A quitting application stops every loop, but run() returns only after on_finished.
     while (finished == HTS_BL_RESULT_NONE) {
-        loop.exec();
+        // Once the application exits, exec() returns -1 at once, so the session ends now rather than spin.
+        if (loop.exec() != 0) {
+            if (Session *t = findSession(id)) {
+                finish(t, t->state == State::Open ? HTS_BL_RESULT_DISCARDED : t->result);
+            }
+        }
     }
 
     b.pumping = false;
@@ -1009,6 +1099,40 @@ void HTS_BL_CALL blClose(hts_browser_login_id id, int32_t mode)
     }, Qt::QueuedConnection);
 }
 
+/// Reads the cookies of a disk profile no session has open: a hidden page starts its cookie store, then the read
+/// ends once no cookie came for a settle time. Did it end within the harvest bound?
+bool readFolder(Profile *p)
+{
+    p->reader = new QWebEnginePage(p->web);
+    bool started = false;
+    QObject::connect(p->reader, &QWebEnginePage::loadFinished, p->reader, [&started]() {
+        started = true;
+    });
+    p->reader->load(QUrl(QStringLiteral("about:blank")));
+    QElapsedTimer quiet;
+    qsizetype seen = -1;
+    const bool ok = pump(HTS_BL_HARVEST_MAX_MS, [&]() {
+        // A FRESH open() wiped the profile, and the reader with it: nothing is left to read.
+        if (p->reader == nullptr) {
+            return true;
+        }
+
+        if (!started) {
+            return false;
+        }
+
+        if (p->jar.size() != seen) {
+            seen = p->jar.size();
+            quiet.start();
+        }
+
+        return quiet.elapsed() >= settleMs;
+    });
+    delete p->reader;
+    p->reader = nullptr;
+    return ok;
+}
+
 int32_t HTS_BL_CALL blCookies(const char *profile, int32_t mode, hts_browser_login_cookie_fn onCookie, void *ctx)
 {
     Backend &b = bk();
@@ -1027,55 +1151,46 @@ int32_t HTS_BL_CALL blCookies(const char *profile, int32_t mode, hts_browser_log
 
     const QString key = keyOf(profile, mode);
 
-    if (b.forgetting.contains(key) || (mode != HTS_BL_PROFILE_MEMORY && b.pendingDelete.contains(folderOf(profile)))) {
+    if (b.forgettingKeys.contains(key) || (mode != HTS_BL_PROFILE_MEMORY && b.pendingDelete.contains(folderOf(profile)))) {
         return HTS_BL_RESULT_BUSY;
     }
 
     b.apiDepth++;
     b.pumping = true;
-    QList<QNetworkCookie> list;
+    bool complete = true;
     Profile *p = b.profiles.value(key, nullptr);
+    QList<QNetworkCookie> list = p == nullptr ? QList<QNetworkCookie>() : p->jar.values();
 
-    if (p != nullptr) {
+    if (p == nullptr && mode != HTS_BL_PROFILE_MEMORY && QDir(folderOf(profile)).exists()) {
+        // In the shared map, so an open() during the read uses the same browser profile.
+        p = newProfile(key, profile, mode);
+        b.profiles.insert(key, p);
+        makeWeb(p, noSession);
+        complete = readFolder(p);
         list = p->jar.values();
-    } else if (mode != HTS_BL_PROFILE_MEMORY && QDir(folderOf(profile)).exists()) {
-        // Read the folder through a profile of its own, until no cookie came for a settle time.
-        Profile tmp;
-        tmp.key = key;
-        tmp.mode = HTS_BL_PROFILE_KEEP;
-        tmp.folder = folderOf(profile);
-        tmp.name = profile == nullptr ? QByteArray() : QByteArray(profile);
-        makeWeb(&tmp, 0);
-        QElapsedTimer quiet;
-        quiet.start();
-        qsizetype seen = 0;
-        pump(HTS_BL_HARVEST_MAX_MS, [&]() {
-            if (tmp.jar.size() != seen) {
-                seen = tmp.jar.size();
-                quiet.restart();
-            }
 
-            return quiet.elapsed() >= settleMs;
-        });
-        list = tmp.jar.values();
-        dropWeb(&tmp, 0);
+        if (sessionsOn(p).isEmpty()) {
+            dropProfile(p, noSession);
+        }
     }
 
     b.pumping = false;
 
-    for (const CookieCopy &k : copyCookies(list)) {
-        int32_t more = 0;
-        callback([&]() {
-            more = onCookie(ctx, &k.c);
-        });
+    if (complete) {
+        for (const CookieCopy &k : copyCookies(list)) {
+            int32_t more = 0;
+            callback([&]() {
+                more = onCookie(ctx, &k.c);
+            });
 
-        if (more == 0) {
-            break;
+            if (more == 0) {
+                break;
+            }
         }
     }
 
     b.apiDepth--;
-    return HTS_BL_RESULT_OK;
+    return complete ? HTS_BL_RESULT_OK : HTS_BL_RESULT_NO_BROWSER;
 }
 
 int32_t HTS_BL_CALL blForget(const char *profile, int32_t mode, uint32_t waitMs)
@@ -1093,25 +1208,21 @@ int32_t HTS_BL_CALL blForget(const char *profile, int32_t mode, uint32_t waitMs)
     const QString key = keyOf(profile, mode);
     b.apiDepth++;
     b.pumping = true;
-    b.forgetting.insert(key);
+    b.forgettingKeys.insert(key);
     Profile *p = b.profiles.value(key, nullptr);
 
     if (p != nullptr) {
         for (Session *s : sessionsOn(p)) {
-            if (s->state == State::Open) {
-                discard(s);
-            }
+            discard(s);
         }
 
-        // Harvests keep their own result, and the harvest bound ends them.
-        pump(HTS_BL_HARVEST_MAX_MS + 1000, [p]() {
+        // A session already harvesting keeps its result, and the harvest bound ends it.
+        pump(HTS_BL_HARVEST_MAX_MS + forgetSlackMs, [p]() {
             return sessionsOn(p).isEmpty();
         });
 
         if (sessionsOn(p).isEmpty()) {
-            dropWeb(p, 0);
-            b.profiles.remove(key);
-            delete p;
+            dropProfile(p, noSession);
         }
     }
 
@@ -1132,10 +1243,38 @@ int32_t HTS_BL_CALL blForget(const char *profile, int32_t mode, uint32_t waitMs)
         }
     }
 
-    b.forgetting.remove(key);
+    b.forgettingKeys.remove(key);
     b.pumping = false;
     b.apiDepth--;
     return result;
+}
+
+/// Ends every session and deletes every profile, pages first, before the QApplication goes.
+void teardown()
+{
+    Backend &b = bk();
+
+    // A callback's caller still holds its session and profile. run() then ends its own session.
+    if (b.callbackDepth > 0) {
+        return;
+    }
+
+    b.quitting = true;
+
+    for (const hts_browser_login_id id : b.sessions.keys()) {
+        if (Session *s = findSession(id)) {
+            finish(s, s->state == State::Open ? HTS_BL_RESULT_DISCARDED : s->result);
+        }
+    }
+
+    // A pumping cookies() or forget() still holds its profile.
+    if (b.apiDepth == 0) {
+        for (Profile *p : b.profiles.values()) {
+            dropProfile(p, noSession);
+        }
+    }
+
+    b.quitting = false;
 }
 
 const hts_browser_login_api table = {
@@ -1144,9 +1283,12 @@ const hts_browser_login_api table = {
 
 void makePoster()
 {
-    if (bk().poster == nullptr && QCoreApplication::instance() != nullptr) {
+    QCoreApplication *app = QCoreApplication::instance();
+
+    if (bk().poster == nullptr && app != nullptr) {
         bk().poster = new QObject();
-        bk().poster->moveToThread(QCoreApplication::instance()->thread());
+        bk().poster->moveToThread(app->thread());
+        QObject::connect(app, &QCoreApplication::aboutToQuit, bk().poster, teardown);
     }
 }
 
@@ -1163,18 +1305,20 @@ int32_t HTS_BL_CALL blConfigure(const hts_browser_login_test_config *config)
         return HTS_BL_RESULT_BAD_REQUEST;
     }
 
+    const hts_browser_login_test_config defaults{};
+    const hts_browser_login_test_config &c = config != nullptr ? *config : defaults;
     const auto text = [](const char *s) {
         return s == nullptr ? QByteArray() : QByteArray(s);
     };
-    b.forceAbsent = config == nullptr ? 0 : config->force_absent;
-    b.trace = config == nullptr ? nullptr : config->on_trace;
-    b.traceCtx = config == nullptr ? nullptr : config->trace_ctx;
-    b.width = config == nullptr ? 0 : config->width;
-    b.height = config == nullptr ? 0 : config->height;
-    b.acceptLanguage = config == nullptr ? QByteArray() : text(config->accept_language);
-    b.userAgent = config == nullptr ? QByteArray() : text(config->user_agent);
-    b.automation = config == nullptr ? QByteArray() : text(config->automation_script);
-    b.donePrefix = config == nullptr ? QByteArray() : text(config->done_url_prefix);
+    b.forceAbsent = c.force_absent;
+    b.trace = c.on_trace;
+    b.traceCtx = c.trace_ctx;
+    b.width = c.width;
+    b.height = c.height;
+    b.acceptLanguage = text(c.accept_language);
+    b.userAgent = text(c.user_agent);
+    b.automation = text(c.automation_script);
+    b.donePrefix = text(c.done_url_prefix);
     return HTS_BL_RESULT_OK;
 }
 
