@@ -818,6 +818,7 @@ void cOptions::initOptions()
     prOptions[ "HostAlias" ] = "";
     prOptions[ "CookiesFile" ] = "";
     prOptions[ "Wacz" ] = 0;
+    prOptions[ "TypeCheck" ] = 1;
 
     for (int j = 1; j <= 8; ++j) {
         QString n;

@@ -35,7 +35,7 @@ static void expectTooltipsInCatalog(const QString &langDir)
     const int tips[] = {_SCHEDULE_TIP, _BROWSE_START_TIP, _URL_ADDR_TIP, _LOGIN_TIP, _PASS_TIP, _PROJNAME_TIP,
                         _PROJCAT_TIP, _BASEPATH_TIP, _SELECT_PATH_TIP, _URL_FILE_TIP, _SET_OPT_TIP, _ACTION_TIP,
                         _ADD_URL_TIP, _WEB_ADDR_TIP, _PREVIOUS_TIP, _NEXT_TIP, _HELP_TIP, _FIND_TIP,
-                        _SWITCH_LOG_TIP, _CLOSE_LOG_TIP};
+                        _SWITCH_LOG_TIP, _CLOSE_LOG_TIP, _TYPE_CHECK, _TYPE_CHECK_LIST, _TYPE_CHECK_TIP};
 
     for (int id : tips) {
         const QString &text = cTranslator::engText[id];

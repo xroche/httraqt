@@ -409,6 +409,7 @@ FOREACH(t
     startwait
     transfersmenu
     treepane
+    typecheck
     uitranslate
     urlbox_plaintext
     urllist
