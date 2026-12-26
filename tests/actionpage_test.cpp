@@ -126,6 +126,18 @@ int main(int argc, char **argv)
         makeProject(base, "cached", true);
         makeProject(base, "empty", false);
 
+        openPage(base, "empty");
+        const int help[] = {_MOD00, _MOD01, _MOD02, _MOD03, _MOD04, _MOD06, _MOD05};
+
+        for (int action = Update; action >= Download; action--) {
+            combo()->setCurrentIndex(action);
+
+            if (description() != app->translate(help[action])) {
+                std::printf("action %d shows \"%s\"\n", action, qPrintable(description()));
+                fail("an action shows the help text of another one");
+            }
+        }
+
         for (int action : {Questions, GetFiles, Sites, TestLinks}) {
             openPage(base, "cached");
             combo()->setCurrentIndex(action);
@@ -143,7 +155,7 @@ int main(int argc, char **argv)
             fail("Download on a cached project did not become Update");
         }
 
-        if (description() != app->translate(_MOD06)) {
+        if (description() != app->translate(_MOD05)) {
             fail("the description did not follow the action the program set");
         }
 
