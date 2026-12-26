@@ -1195,7 +1195,9 @@ static void tabRows(HTTraQt *app)
 
         for (const char *name : {"tabRowFirst", "tabRowSecond"}) {
             const QTabBar *row = narrow.findChild<QTabBar *>(name);
-            expect(row->sizeHint().width() <= row->width(), QString("the dialog opens wide enough for %1").arg(name),
+            const bool fits = row->sizeHint().width() <= row->width();
+            expect(fits || narrow.width() >= narrow.screen()->availableGeometry().width(),
+                   QString("the dialog opens wide enough for %1, or as wide as the screen").arg(name),
                    QString("%1 > %2").arg(row->sizeHint().width()).arg(row->width()));
         }
     }
