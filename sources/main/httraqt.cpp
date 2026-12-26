@@ -1123,7 +1123,6 @@ void HTTraQt::createActions()
     // Set the keys here, because a catalog may omit "\tCtrl+N".
     newProjAct->setShortcut(QKeySequence(Qt::CTRL | Qt::Key_N));
     openProjAct->setShortcut(QKeySequence(Qt::CTRL | Qt::Key_O));
-    newProjAct->setStatusTip(translate(_OPENGUI));
     connect(newProjAct, SIGNAL(triggered()), this, SLOT(newProject()));
 
     connect(openProjAct, SIGNAL(triggered()), this, SLOT(openProject()));
@@ -1136,11 +1135,9 @@ void HTTraQt::createActions()
 
 
     browseAct->setShortcut ( tr ( "Ctrl+B" ) );
-    browseAct->setStatusTip(translate(_BROWSEEXISTS));
     connect(browseAct, SIGNAL(triggered()), this, SLOT(browseSites()));
 
     loadDefOptAct->setShortcut(QKeySequence(Qt::CTRL | Qt::Key_L)); // WinHTTrack's accelerators
-    loadDefOptAct->setStatusTip(translate(_LOADDEF));
     connect(loadDefOptAct, SIGNAL(triggered()), this, SLOT(loadDefaultOptions()));
 
     // As in WinHTTrack, F6 and Shift+F6 both go to the other pane, because there are two.
@@ -1149,18 +1146,15 @@ void HTTraQt::createActions()
     addAction(paneAct);
     connect(paneAct, &QAction::triggered, this, &HTTraQt::switchPane);
 
-    saveOptAct->setStatusTip(translate(_SAVEDEF));
     connect(saveOptAct, SIGNAL(triggered()), this, SLOT(saveDefaultOptions()));
 
     //     resetOptToDefAct->setShortcut ( tr ( "Ctrl+R" ) );
-    resetOptToDefAct->setStatusTip(translate(_RESETTODEF));
     connect(resetOptToDefAct, SIGNAL(triggered()), this, SLOT(resetToDefault()));
 
     connect(endNoticeAct, &QAction::toggled, this, [](bool on) {
         userSettings().setValue("EndNotice", on);
     });
 
-    loadOptAct->setStatusTip(translate(_LOADOPT));
     connect(loadOptAct, SIGNAL(triggered()), this, SLOT(loadOptionsFromFile()));
 
     recentMenu = new QMenu(this);
@@ -1170,35 +1164,26 @@ void HTTraQt::createActions()
     rebuildRecentMenu();
 
     //     exitAct->setShortcut ( tr ( "Ctrl+X" ) );
-    exitAct->setStatusTip(translate(_EXIT));
     connect(exitAct, SIGNAL(triggered()), this, SLOT(quit()));
 
-    saveOptAsAct->setStatusTip(translate(_SAVEOPTAS));
     connect(saveOptAsAct, SIGNAL(triggered()), this, SLOT(saveOptionsAs()));
-    langPrefAct->setStatusTip(translate(_LANGPREF));
     //     connect(langPrefAct, SIGNAL(triggered()), this, SLOT(langPreference()));
 
 #ifndef Q_OS_MACOS
     modifyOptAct->setShortcut(QKeySequence(Qt::CTRL | Qt::Key_M)); // Cmd+M is Minimize on macOS
 #endif
-    modifyOptAct->setStatusTip(translate(_MODIFYOPT));
     connect(modifyOptAct, SIGNAL(triggered()), this, SLOT(modifyOptions()));
 
     //     pauseOptAct->setShortcut ( tr ( "Ctrl+P" ) );
-    pauseOptAct->setStatusTip(translate(_PAUSETRANSF));
     connect(pauseOptAct, SIGNAL(triggered()), this, SLOT(pauseTransfer()));
 
-    viewLogAct->setStatusTip(translate(_VIEW_LOG));
     connect(viewLogAct, SIGNAL(triggered()), this, SLOT(viewLog()));
 
-    viewErrLogAct->setStatusTip(translate(_VIEWERRLOG));
     connect(viewErrLogAct, SIGNAL(triggered()), this, SLOT(viewErrorLog()));
 
-    viewTransferAct->setStatusTip(translate(_VIEWFILETRANSFERS));
     connect(viewTransferAct, SIGNAL(triggered()), this, SLOT(viewTransfers()));
 
     //     hideAct->setShortcut ( tr ( "Ctrl+H" ) );
-    hideAct->setStatusTip(translate(_HIDE));
     connect(hideAct, SIGNAL(triggered()), this, SLOT(hideWindow()));
 
     restAct = new QAction(translate(_OPEN), this);
@@ -1213,20 +1198,15 @@ void HTTraQt::createActions()
     //     connect(winStatusAct, SIGNAL(triggered()), this, SLOT(windowStatusBar()));
 
     //     checkAct->setShortcut ( tr ( "Ctrl+U" ) );
-    checkAct->setStatusTip(translate(_CHECK_UPDATES));
     connect(checkAct, SIGNAL(triggered()), this, SLOT(checkUpdates()));
 
-    contentAct->setStatusTip(translate(_CONTENTS));
     connect(contentAct, SIGNAL(triggered()), this, SLOT(contens()));
 
-    stepByStepAct->setStatusTip(translate(_STEPBYSTEP));
     connect(stepByStepAct, SIGNAL(triggered()), this, SLOT(stepByStep()));
 
     //     aboutAct->setShortcut ( tr ( "Ctrl+A" ) );
-    aboutAct->setStatusTip(translate(_ABOUTPROG));
     connect(aboutAct, SIGNAL(triggered()), this, SLOT(about()));
 
-    aboutQtAct->setStatusTip(translate(_ABOUTQT));
     connect(aboutQtAct, SIGNAL(triggered()), this, SLOT(aboutQt()));
 }
 
@@ -2420,6 +2400,29 @@ void HTTraQt::translateActions()
     translateActions(stepByStepAct, _STEPBYSTEP);
     translateActions(contentAct, _CONTENTS);
     translateActions(aboutAct, _ABOUTPROG);
+    translateActions(aboutQtAct, _ABOUTQT);
+
+    // Here and not in createActions(), which runs before the catalog loads.
+    newProjAct->setStatusTip(translate(_OPENGUI));
+    browseAct->setStatusTip(translate(_BROWSEEXISTS));
+    loadDefOptAct->setStatusTip(translate(_LOADDEF));
+    saveOptAct->setStatusTip(translate(_SAVEDEF));
+    resetOptToDefAct->setStatusTip(translate(_RESETTODEF));
+    loadOptAct->setStatusTip(translate(_LOADOPT));
+    exitAct->setStatusTip(translate(_EXIT));
+    saveOptAsAct->setStatusTip(translate(_SAVEOPTAS));
+    langPrefAct->setStatusTip(translate(_LANGPREF));
+    modifyOptAct->setStatusTip(translate(_MODIFYOPT));
+    pauseOptAct->setStatusTip(translate(_PAUSETRANSF));
+    viewLogAct->setStatusTip(translate(_VIEW_LOG));
+    viewErrLogAct->setStatusTip(translate(_VIEWERRLOG));
+    viewTransferAct->setStatusTip(translate(_VIEWFILETRANSFERS));
+    hideAct->setStatusTip(translate(_HIDE));
+    checkAct->setStatusTip(translate(_CHECK_UPDATES));
+    contentAct->setStatusTip(translate(_CONTENTS));
+    stepByStepAct->setStatusTip(translate(_STEPBYSTEP));
+    aboutAct->setStatusTip(translate(_ABOUTPROG));
+    aboutQtAct->setStatusTip(translate(_ABOUTQT));
 }
 
 

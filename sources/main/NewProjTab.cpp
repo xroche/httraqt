@@ -52,6 +52,7 @@ void NewProjTab::translateTab(void)
     label01->setText(translate(_PROJNAME));
     label02->setText(translate(_PROJCAT));
     label04->setText(translate(_BASEPATH));
+    groupBox->setTitle(translate(_INFO));
     label03->setText(translate(_TYPENEWPROJ));
     comboProjName->setToolTip(translate(_PROJNAME_TIP));
     comboProjCat->setToolTip(translate(_PROJCAT_TIP));

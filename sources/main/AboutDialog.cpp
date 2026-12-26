@@ -47,6 +47,7 @@ AboutDialog::AboutDialog(QWidget *parent, Qt::WindowFlags fl)
 
 void AboutDialog::translateDialog()
 {
+    setWindowTitle(translate(L_K2));
     pushButton->setText(translate(_CLOSE));
 
     QString str2 = translate(_NOTIFY) + "\n" + translate(_QT_CREDITS);
