@@ -156,6 +156,32 @@ int main(int argc, char **argv)
         logWindow->close();
     }
 
+    // As in WinHTTrack, one log window: View log again brings it forward, and another project's log replaces it.
+    QCoreApplication::sendPostedEvents(nullptr, QEvent::DeferredDelete);
+    QMetaObject::invokeMethod(&app, "viewLog");
+    QWidget front;
+    front.show();
+    front.activateWindow();
+    QApplication::processEvents();
+    QMetaObject::invokeMethod(&app, "viewErrorLog");
+    QApplication::processEvents();
+    const QList<LogDialog *> logs = app.findChildren<LogDialog *>();
+    expect(logs.size() == 1 && QApplication::activeWindow() == logs.value(0), "View log again brings the open log window forward");
+    front.hide();
+    app.currentProject = "other";
+    QDir().mkpath(app.currentProjectDir());
+    QFile otherLog(app.currentProjectDir() + "/hts-log.txt");
+    expect(otherLog.open(QIODevice::WriteOnly), "write the other log");
+    otherLog.close();
+    QMetaObject::invokeMethod(&app, "viewLog");
+    QCoreApplication::sendPostedEvents(nullptr, QEvent::DeferredDelete);
+    const QList<LogDialog *> others = app.findChildren<LogDialog *>();
+    expect(others.size() == 1 && others.value(0) != logs.value(0), "another project's log replaces the open log window");
+
+    for (LogDialog *log : others) {
+        log->close();
+    }
+
     std::printf("f1help: %s\n", failures ? "FAIL" : "all checks passed");
     std::fflush(nullptr);
     return failures != 0;
