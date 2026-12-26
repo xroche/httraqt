@@ -448,6 +448,7 @@ FOREACH(t
     actionpage
     addurllogin
     closewindow
+    dialogfree
     endoptions
     endpage
     endtitle
