@@ -24,6 +24,7 @@
 
 #include "includes/NewProjTab.h"
 #include "includes/projectfiles.h"
+#include "includes/usersettings.h"
 #include "includes/buttonPanel.h"
 
 
@@ -205,8 +206,8 @@ void NewProjTab::onBrowseProject()
     }
 
     parent->currentWorkDir = s;
-
-    parent->writeSettings(true);
+    // As in WinHTTrack, only the folder is saved, not the options on screen.
+    userSettings().setValue("WorkDir", s);
 
     editBasePath->setText(s);
 
