@@ -37,7 +37,10 @@ int failures = 0;
 
 void fail(const QString &what)
 {
-    std::printf("FAIL: %s: %s\n", qPrintable(mode), qPrintable(what));
+    const QSettings s = userSettings();
+    std::printf("FAIL: %s (%s): %s [settings %s, LANGUAGE '%s', keys %s]\n", qPrintable(mode),
+                qPrintable(qEnvironmentVariable("LC_ALL")), qPrintable(what), qPrintable(s.fileName()),
+                qPrintable(s.value("LANGUAGE").toString()), qPrintable(s.allKeys().join(',')));
     failures++;
 }
 
