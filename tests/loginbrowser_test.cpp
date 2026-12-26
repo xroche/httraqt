@@ -372,11 +372,19 @@ int main(int argc, char *argv[])
     // A real screen must show the page, so a package missing a graphics file fails here.
     if (QGuiApplication::platformName() != "offscreen") {
         QWebEngineView *view = openLogin(at("/red"), projectA.path(), owner)->findChild<QWebEngineView *>();
-        expect(view != nullptr && waitFor([view]() {
+        QColor c;
+        const bool painted = view != nullptr && waitFor([view, &c]() {
             const QImage shot = view->grab().toImage();
-            const QColor c = shot.isNull() ? QColor() : shot.pixelColor(shot.rect().center());
+            c = shot.isNull() ? QColor() : shot.pixelColor(shot.rect().center());
             return c.red() > 200 && c.green() < 60 && c.blue() < 60;
-        }), "the window paints the page");
+        });
+        expect(painted, "the window paints the page");
+
+        // CI greps this line, so a skipped check fails there.
+        if (painted) {
+            std::printf("loginbrowser: painted on %s, centre %s\n", qPrintable(QGuiApplication::platformName()),
+                        qPrintable(c.name()));
+        }
     }
 
     delete owner;

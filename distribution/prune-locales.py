@@ -55,6 +55,8 @@ def main():
         if f.stem.split("-")[0] not in langs:
             drop.append(f)
     if args.qm:
+        if not args.qm.is_dir():
+            sys.exit(f"prune-locales.py: no folder at {args.qm}")
         for f in args.qm.glob("*.qm"):
             lang = qm_language(f.name)
             if lang is not None and lang not in langs:
