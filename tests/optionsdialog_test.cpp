@@ -743,6 +743,25 @@ static void hostAliasCap(HTTraQt *app)
         }
     }
 
+    // "Save as default" refuses it too, and saves nothing.
+    const auto settingsNow = [] {
+        QSettings saved = userSettings();
+        QMap<QString, QVariant> all;
+
+        for (const QString &k : saved.allKeys()) {
+            all[k] = saved.value(k);
+        }
+
+        return all;
+    };
+    const QMap<QString, QVariant> before = settingsNow();
+    d.show();
+    box->setPlainText(QString(1024, 'a'));
+    boxes.clear();
+    d.findChild<QPushButton *>("pushDefault")->click();
+    expect(boxes == QStringList{cTranslator::translate(_HOST_ALIAS_LONG)} && d.focusWidget() == box, "Save as default refuses an alias box of 1024 bytes", boxes.join(" | "));
+    expect(settingsNow() == before, "Save as default saves nothing then");
+
     qInstallMessageHandler(old);
     expect(qtWarnings.isEmpty(), "the alias checks print no Qt warning", qtWarnings.join(" | "));
 }
