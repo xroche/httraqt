@@ -480,7 +480,7 @@ jobs:
         run: |
           set -euo pipefail
           if [ "${{ matrix.login }}" = on ]; then
-            # Chromium keeps the state of a login window until exit, so these tests skip only the leak check.
+            # Chromium keeps the state of a login window until exit, so these tests skip the leak check.
             # TODO: this leaves leaks in browserlogin.cpp unchecked.
             # Qt 6.4's WebEngineCore deletes one of its own objects through the wrong type when a page closes.
             webengine='^(loginbrowser|fontsize|fontsize_de)$'
