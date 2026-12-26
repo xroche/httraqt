@@ -26,28 +26,22 @@
 
 #include "ui_OptionsLog.h"
 #include "./OptionsDialog.h"
+#include "optionspage.h"
 
 class OptionsDialog;
 
-class optionsLog : public QWidget, private Ui::logForm
+class optionsLog : public OptionsPage, private Ui::logForm
 {
         Q_OBJECT
 
     public:
         optionsLog(QWidget* parent = 0, Qt::WindowFlags fl = Qt::WindowType::Widget);
-        ~optionsLog();
     private:
         void initTextPoints();
 
     private slots:
         void warcToggled(bool on);
         void singleFileToggled(bool on);
-
-    protected:
-        OptionsDialog* parent;
-
-    private:
-        QVector<trWidgets>* opts;
 };
 
 #endif

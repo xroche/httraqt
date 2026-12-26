@@ -25,29 +25,25 @@
 #include <QString>
 #include "ui_OptionsBuild.h"
 #include "./OptionsDialog.h"
+#include "optionspage.h"
 
 class OptionsDialog;
 
-class optionsBuild : public QWidget, private Ui::buildForm
+class optionsBuild : public OptionsPage, private Ui::buildForm
 {
         Q_OBJECT
 
     public:
         optionsBuild(QWidget* parent = 0, Qt::WindowFlags fl = Qt::WindowType::Widget);
-        ~optionsBuild();
         void loadBuildString(); // call after setToGUI()
         void saveBuildString(); // call after getFromGUI()
     private:
         void initTextPoints();
 
-    protected:
-        OptionsDialog* parent;
-
     protected slots:
         virtual void callBuildStringDialog();
         void confirmUserStructure(int row);
     private:
-        QVector<trWidgets>* opts;
         QString buildString; // saved only on OK
         int shownStructure = 0; // the row the user last kept, restored when they answer No
 };

@@ -28,13 +28,9 @@
 #include <QStyle>
 
 optionsProxy::optionsProxy(QWidget* parent, Qt::WindowFlags fl)
-    : QWidget(parent, fl), Ui::proxyForm()
+    : OptionsPage(parent, fl), Ui::proxyForm()
 {
     setupUi(this);
-
-    this->parent = static_cast<OptionsDialog*>(parent);
-
-    opts = &(static_cast<OptionsDialog*>(this->parent))->_tabTextInfos;
 
     connect(proxyForm::labelHide, SIGNAL(toggled(bool)), this, SLOT(hidePass(bool)));
     connect(proxyForm::editProxy, &QLineEdit::editingFinished, this, &optionsProxy::takePortFromAddress);
@@ -81,11 +77,6 @@ void optionsProxy::offerSystemProxy(const SystemProxy &sys)
         proxyForm::editPort->setText(sys.port);
         proxyForm::comboProxyType->setCurrentIndex(0);
     });
-}
-
-
-optionsProxy::~optionsProxy()
-{
 }
 
 

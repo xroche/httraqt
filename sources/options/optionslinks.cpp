@@ -23,13 +23,9 @@
 #include "../main/includes/httraqt.h"
 
 optionsLinks::optionsLinks(QWidget* parent, Qt::WindowFlags fl)
-    : QWidget(parent, fl), Ui::linksForm()
+    : OptionsPage(parent, fl), Ui::linksForm()
 {
     setupUi(this);
-
-    this->parent = static_cast<OptionsDialog*>(parent);
-
-    opts = &(static_cast<OptionsDialog*>(this->parent))->_tabTextInfos;
 
     initTextPoints();
 
@@ -40,10 +36,6 @@ optionsLinks::optionsLinks(QWidget* parent, Qt::WindowFlags fl)
     linksForm::checkKeepWww->setToolTip(this->parent->translate(_KEEP_WWW_TIP));
     linksForm::checkKeepSlashes->setToolTip(this->parent->translate(_KEEP_SLASHES_TIP));
     linksForm::checkKeepQueryOrder->setToolTip(this->parent->translate(_KEEP_QUERY_ORDER_TIP));
-}
-
-optionsLinks::~optionsLinks()
-{
 }
 
 void optionsLinks::initTextPoints()

@@ -23,11 +23,9 @@
 #include "../main/includes/httraqt.h"
 
 optionsMime::optionsMime(QWidget* parent, Qt::WindowFlags fl)
-    : QWidget(parent, fl), Ui::mimeForm()
+    : OptionsPage(parent, fl), Ui::mimeForm()
 {
     setupUi(this);
-
-    this->parent = static_cast<OptionsDialog*>(parent);
 
     ident << mimeForm::ident01 << mimeForm::ident02 << mimeForm::ident03 << mimeForm::ident04 << mimeForm::ident05 << mimeForm::ident06 << mimeForm::ident07 << mimeForm::ident08;
     mime << mimeForm::mime01 << mimeForm::mime02 << mimeForm::mime03 << mimeForm::mime04 << mimeForm::mime05 << mimeForm::mime06 << mimeForm::mime07 << mimeForm::mime08;
@@ -48,13 +46,7 @@ optionsMime::optionsMime(QWidget* parent, Qt::WindowFlags fl)
         mime[i]->setToolTip(this->parent->translate(_MIME_TYPE_TIP));
     }
 
-    opts = &(static_cast<OptionsDialog*>(this->parent))->_tabTextInfos;
-
     initTextPoints();
-}
-
-optionsMime::~optionsMime()
-{
 }
 
 

@@ -12,6 +12,7 @@ set(OPT_SOURCES ${CMAKE_CURRENT_SOURCE_DIR}/optionsbrowser.cpp
 		${CMAKE_CURRENT_SOURCE_DIR}/optionslinks.cpp
 		${CMAKE_CURRENT_SOURCE_DIR}/optionslog.cpp
 		${CMAKE_CURRENT_SOURCE_DIR}/optionsmime.cpp
+		${CMAKE_CURRENT_SOURCE_DIR}/optionspage.cpp
 		${CMAKE_CURRENT_SOURCE_DIR}/optionsproxy.cpp
 		${CMAKE_CURRENT_SOURCE_DIR}/optionsrulez.cpp
 		${CMAKE_CURRENT_SOURCE_DIR}/optionsspider.cpp

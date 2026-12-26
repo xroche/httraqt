@@ -26,28 +26,22 @@
 
 #include "ui_OptionsSpider.h"
 #include "./OptionsDialog.h"
+#include "optionspage.h"
 
 class OptionsDialog;
 
-class optionsSpider : public QWidget, private Ui::spiderForm
+class optionsSpider : public OptionsPage, private Ui::spiderForm
 {
         Q_OBJECT
 
     public:
         optionsSpider(QWidget* parent = 0, Qt::WindowFlags fl = Qt::WindowType::Widget);
-        ~optionsSpider();
     private:
         void initTextPoints();
 
     private slots:
         void sitemapToggled(bool on);
         void browseCookiesFile();
-
-    protected:
-        OptionsDialog* parent;
-
-    private:
-        QVector<trWidgets>* opts;
 };
 
 #endif

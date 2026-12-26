@@ -24,18 +24,11 @@
 #include "../main/includes/httraqt.h"
 
 optionsBuild::optionsBuild(QWidget* parent, Qt::WindowFlags fl)
-    : QWidget(parent, fl), Ui::buildForm()
+    : OptionsPage(parent, fl), Ui::buildForm()
 {
     setupUi(this);
 
-    this->parent = static_cast<OptionsDialog*>(parent);
-
-    QString str = this->parent->translate(LISTDEF_3);
-    QStringList strl = str.split("\n");
-
-    buildForm::label1045->insertItems(0, strl);
-
-    opts = &(static_cast<OptionsDialog*>(this->parent))->_tabTextInfos;
+    buildForm::label1045->insertItems(0, cTranslator::translatedList(LISTDEF_3));
 
     initTextPoints();
 
@@ -52,11 +45,6 @@ optionsBuild::optionsBuild(QWidget* parent, Qt::WindowFlags fl)
 
     connect(buildForm::label1209, SIGNAL(clicked()), this, SLOT(callBuildStringDialog()));
     connect(buildForm::label1045, &QComboBox::activated, this, &optionsBuild::confirmUserStructure);
-}
-
-
-optionsBuild::~optionsBuild()
-{
 }
 
 
