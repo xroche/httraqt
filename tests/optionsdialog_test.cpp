@@ -39,6 +39,7 @@
 #include "OptionsDialog.h"
 #include "BuildStringDialog.h"
 #include "NewProjTab.h"
+#include "buttonPanel.h"
 #include "OptionsTab.h"
 #include "projectfiles.h"
 #include "resourcedirs.h"
@@ -138,6 +139,7 @@ static void openFromPath(HTTraQt *app)
         return;
     }
 
+    app->restartWizard(); // earlier checks left a project in this window
     expect(app->openProjectPath(dir), "open project", dir);
     expect(app->currentTab == 2, "opened at the options page", QString::number(app->currentTab));
     expect(app->currentWorkDir == base.path() && app->currentProject == "site", "project kept",
@@ -154,6 +156,143 @@ static bool writeText(const QString &path, const QByteArray &text = {})
 {
     QFile f(path);
     return f.open(QIODevice::WriteOnly) && f.write(text) == text.size();
+}
+
+static QList<QStringList> started; // the windows New and Open started
+
+static bool fakeStart(const QStringList &args)
+{
+    started << args;
+    return true;
+}
+
+// Sends a drag and a drop of @p paths at @p widget's centre, then returns the text of the box it showed, if any.
+static QString dropFiles(HTTraQt *app, QWidget *widget, const QStringList &paths, bool *taken)
+{
+    QMimeData mime;
+    QList<QUrl> urls;
+
+    for (const QString &path : paths) {
+        urls << (path.contains("://") ? QUrl(path) : QUrl::fromLocalFile(path));
+    }
+
+    mime.setUrls(urls);
+    QWidget *target = widget;
+
+    while (!target->acceptDrops() && target != app) { // as the window picks the drop target
+        target = target->parentWidget();
+    }
+
+    const QPointF at = widget->mapTo(target, widget->rect().center());
+    QDragEnterEvent enter(at.toPoint(), Qt::CopyAction, &mime, Qt::LeftButton, Qt::NoModifier);
+    QApplication::sendEvent(target, &enter);
+    QDropEvent drop(at, Qt::CopyAction, &mime, Qt::LeftButton, Qt::NoModifier);
+
+    if (enter.isAccepted()) {
+        QApplication::sendEvent(target, &drop);
+    }
+
+    *taken = enter.isAccepted() && drop.isAccepted();
+    QString shown;
+    QTimer::singleShot(100, [&shown]() {
+        if (QMessageBox *box = qobject_cast<QMessageBox *>(QApplication::activeModalWidget())) {
+            shown = box->text();
+            box->accept();
+        }
+    });
+    QTest::qWait(300);
+    return shown;
+}
+
+static bool makeProject(const QString &base, const QString &name)
+{
+    return QDir().mkpath(base + "/" + name + "/hts-cache") && writeText(base + "/" + name + ".whtt");
+}
+
+// Does a file dropped on the window open as a project, as WinHTTrack's main frame does?
+static void dropOnWindow(HTTraQt *app)
+{
+    QTemporaryDir base;
+    const QString b = base.path();
+    expect(makeProject(b, "one") && makeProject(b, "two") && writeText(b + "/notes.txt"), "drop projects made");
+    app->show();
+    expect(app->acceptDrops(), "the main window takes drops"); // QMainWindow does by default
+    bool taken = false;
+
+    app->restartWizard();
+    QString shown = dropFiles(app, app->widgets[0], {b + "/one.whtt"}, &taken);
+    expect(taken && shown.isEmpty() && app->currentTab == 2 && app->currentProject == "one" && started.isEmpty(), "a .whtt dropped on the welcome page opens",
+           QString::number(app->currentTab) + " " + app->currentProject + " " + shown);
+    const QStringList recent = userSettings().value("RecentProjects").toStringList();
+    expect(!recent.isEmpty() && recent.first() == QDir::cleanPath(b + "/one.whtt"), "a dropped project is listed first", recent.join(" "));
+
+    app->restartWizard();
+    shown = dropFiles(app, app->widgets[0], {b + "/one.whtt", b + "/two.whtt"}, &taken);
+    expect(taken && app->currentProject == "one" && started == QList<QStringList>({{b + "/two.whtt"}}), "two drops open the second in a new window",
+           app->currentProject + " " + QString::number(started.size()));
+    started.clear();
+
+    app->restartWizard();
+    shown = dropFiles(app, app->widgets[0], {b + "/two"}, &taken);
+    expect(taken && app->currentTab == 2 && app->currentProject == "two", "a dropped project folder opens", app->currentProject);
+
+    app->restartWizard();
+    shown = dropFiles(app, app->widgets[0], {b + "/notes.txt"}, &taken);
+    expect(taken && shown.startsWith(cTranslator::translate(_FILENOTFOUND)) && app->currentTab == 0 && started.isEmpty(), "a dropped .txt says File not found",
+           shown + " " + QString::number(app->currentTab));
+
+    shown = dropFiles(app, app->widgets[0], {"https://example.com/one.whtt"}, &taken);
+    expect(!taken && app->currentTab == 0, "a dropped web address is refused");
+
+    // During a mirror, the progress page keeps drops for its URLs and the tree opens a new window.
+    app->currentTab = 4;
+    app->widgets[0]->hide();
+    app->widgets[4]->show();
+    shown = dropFiles(app, app->widgets[4], {b + "/one.whtt"}, &taken);
+    expect(!taken && started.isEmpty(), "a .whtt dropped on the progress page is refused");
+    app->projectChosen = true;
+    shown = dropFiles(app, app->findChild<QTreeView *>("dirView"), {b + "/one.whtt"}, &taken);
+    expect(taken && started == QList<QStringList>({{b + "/one.whtt"}}), "a .whtt dropped on the tree during a mirror opens a new window",
+           QString::number(started.size()));
+    started.clear();
+    app->widgets[4]->hide();
+    app->restartWizard();
+    app->hide();
+}
+
+// Do New and Open start a new window once Back left the project page with a name, as in WinHTTrack?
+static void typedNameHeld(HTTraQt *app)
+{
+    QTemporaryDir base;
+    const QString b = base.path();
+    expect(makeProject(b, "other"), "typed-name project made");
+    QAction *newAct = app->findChild<QAction *>("newProjAct");
+    QComboBox *name = app->widgets[1]->findChild<QComboBox *>("comboProjName");
+
+    app->restartWizard();
+    app->activatePage(1);
+    app->widgets[1]->findChild<QLineEdit *>("editBasePath")->setText(b);
+    name->setEditText("typed");
+    newAct->trigger();
+    expect(started.isEmpty() && app->currentTab == 0, "New on the project page still reuses the window");
+
+    app->activatePage(1);
+    name->setEditText("typed");
+    app->buttonsWidget->onBack();
+    newAct->trigger();
+    expect(started == QList<QStringList>({{}}), "New after Back with a typed name starts a new window", QString::number(started.size()));
+    started.clear();
+
+    expect(app->openProjectPath(b + "/other.whtt") && started == QList<QStringList>({{b + "/other.whtt"}}) && app->currentTab == 0,
+           "Open after Back with a typed name starts a new window", QString::number(started.size()));
+    started.clear();
+
+    app->activatePage(1);
+    name->setEditText("");
+    app->buttonsWidget->onBack();
+    newAct->trigger();
+    expect(started.isEmpty(), "New after Back with no name reuses the window");
+    app->restartWizard();
 }
 
 // As the file URL handler, a QTextBrowser records what the desktop would open.
@@ -1520,6 +1659,7 @@ int main(int argc, char *argv[])
     QStandardPaths::setTestModeEnabled(true); // a run outside ctest must not touch the real settings
     QApplication qapp(argc, argv);
     HTTraQt *app = new HTTraQt(0, Qt::Window);
+    app->windowStarter = fakeStart; // a real start would run this test again
 
     app->initOptions();
     expect(cOptions::prOptions["BrowserID"].toString() == HTS_DEFAULT_USER_AGENT, "new project agent", cOptions::prOptions["BrowserID"].toString());
@@ -1616,6 +1756,8 @@ int main(int argc, char *argv[])
     dropOnProjectPage(app);
     dropOnUrlPage(app);
     openFromPath(app);
+    dropOnWindow(app);
+    typedNameHeld(app);
     labelKeys(app);
     unknownKeysNotAdded(app);
     dialogKeysKnown(app);
