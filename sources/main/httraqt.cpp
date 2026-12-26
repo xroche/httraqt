@@ -2055,7 +2055,7 @@ void HTTraQt::activatePage(int pageNum)
             showProjectTitle();
 
             //actions
-            browseAct->setEnabled(false);
+            browseAct->setEnabled(true); // always enabled, as in WinHTTrack
 
             viewLogAct->setEnabled(false);
             viewErrLogAct->setEnabled(false);
@@ -2094,7 +2094,7 @@ void HTTraQt::activatePage(int pageNum)
             prDir =  currentWorkDir + "/" + currentProject + "/";
 
             //actions
-            browseAct->setEnabled(false);
+            browseAct->setEnabled(true); // always enabled, as in WinHTTrack
 
             viewLogAct->setEnabled(false);
             viewErrLogAct->setEnabled(false);
