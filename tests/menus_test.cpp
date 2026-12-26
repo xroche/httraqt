@@ -17,6 +17,9 @@
 #include "version.h"
 #include "AboutDialog.h"
 #include "buttonPanel.h"
+#include "InsertUrlDialog.h"
+#include "OptionsDialog.h"
+#include "OptionsTab.h"
 #include "StartTab.h"
 
 static int failures = 0;
@@ -113,7 +116,24 @@ int main(int argc, char **argv)
            && about->label->text().contains("<br>Qt interface: Eduard Kalinowski and Xavier Roche"), "About credits the Qt interface");
     expect(about->label->text().startsWith(QString("HTTraQt Website Copier v.") + HTTQTVERSION + "<br>"), "About names the program without Qt4/Qt5");
     expect(about->label->text().contains("<a href=\"https://www.httrack.com\">"), "About links to the https site");
+    expect(about->label_3->text().endsWith("- Donate<br>- Make or correct translation"), "About lists Donate and translation apart");
     delete about;
+
+    // WinHTTrack's texts, from catalog keys.
+    expect(static_cast<OptionsTab *>(app->widgets[2])->label05->text() == "URL list (.txt):", "the URL list label has no file filter");
+    OptionsDialog *options = new OptionsDialog(app);
+    expect(options->buttonOk->text() == "OK", "the options dialog says OK");
+    delete options;
+    InsertUrlDialog *addUrl = new InsertUrlDialog(app);
+    expect(addUrl->label1226->text() == "Login:" && addUrl->label1227->text() == "Password:" && addUrl->label1->text() == "OK",
+           "the Add URL dialog says Login:, Password: and OK");
+    delete addUrl;
+    app->currentTab = 4;
+    app->buttonsWidget->onButtons(4);
+    expect(app->buttonsWidget->stopButton->text() == "Cancel", "the progress page says Cancel, as in WinHTTrack");
+    app->currentTab = 0;
+    app->buttonsWidget->onButtons(0);
+    expect(app->buttonsWidget->stopButton->text() == "Exit", "the start page still says Exit");
 
     // Say so when no browser opens.
     browserWorks = false;

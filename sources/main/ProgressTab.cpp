@@ -110,10 +110,9 @@ ProgressTab::ProgressTab(QWidget *parent, Qt::WindowFlags fl)
         progressSheet->setCellWidget(i, 1, pb);
 
         progressSheet->setCellWidget(i, 2, new QLabel());
-        // "<font color=darkred><b>X</b></font>"
 
         QPushButton *nb;
-        nb = new QPushButton("X");
+        nb = new QPushButton();
         nb->setPalette(palette1);
         nb->setHidden(true);
         cancelButtons << nb;
@@ -134,6 +133,12 @@ ProgressTab::ProgressTab(QWidget *parent, Qt::WindowFlags fl)
 
 
 void ProgressTab::resizeEvent(QResizeEvent *event)
+{
+    sizeColumns();
+}
+
+
+void ProgressTab::sizeColumns()
 {
     int tableWidth = width();
     progressSheet->setColumnWidth(0, tableWidth * 0.12);
@@ -164,9 +169,12 @@ void ProgressTab::translateTab()
     setPageTitle(tabFailed, translate(_FAILED_LINKS));
     failedSheet->setHorizontalHeaderLabels({translate(_URL), translate(_REASON)});
 
-    for (QPushButton *nb : std::as_const(cancelButtons)) {
-        nb->setToolTip(translate(_CANCEL)); // cancels the download of this file
+    for (int i = 0; i < cancelButtons.count(); i++) {
+        cancelButtons[i]->setText(translate(_SKIP));
+        cancelButtons[i]->setToolTip(translate(i == 0 ? _SKIP_PARSE_TIP : _SKIP_TIP)); // row 0 also stops a parse
     }
+
+    sizeColumns(); // a longer translation of SKIP needs a wider column
 
     QStringList horzHeaders;
     horzHeaders << translate(_OP)
