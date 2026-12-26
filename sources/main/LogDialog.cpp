@@ -140,6 +140,12 @@ void LogDialog::readMore()
     }
 }
 
+void LogDialog::showLog(bool errors)
+{
+    this->errors = errors;
+    reload();
+}
+
 void LogDialog::switchLog()
 {
     errors = !errors;

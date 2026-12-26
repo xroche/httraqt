@@ -30,6 +30,9 @@ class LogDialog : public QDialog
         /// Opens the log in folder @p dir, or its error log when @p errors is true.
         LogDialog(const QString &dir, bool errors, QWidget *parent = nullptr);
 
+        /// Shows the error log when @p errors is true, else the log.
+        void showLog(bool errors);
+
     public slots:
         /// Shows the lines added to the file since the last call.
         void readMore();

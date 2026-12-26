@@ -96,6 +96,35 @@ static void testPickAddress()
     expect(picks("", 0, "", 0, 0), "finds nothing in an empty box");
 }
 
+// Is the copy of START at RANK in BOX found at the range BEGIN to END?
+static bool findsAgain(const char *box, const char *start, int rank, int begin, int end)
+{
+    int b = -1;
+    int e = -1;
+    return loginFindAddress(QString::fromUtf8(box), QUrl(start), rank, &b, &e) > rank && b == begin && e == end;
+}
+
+static void testFindAddress()
+{
+    expect(findsAgain("a.example/#httrack-bundle=a b.example", "http://a.example/", 0, 0, 27),
+           "finds the address with its bundle suffix");
+    expect(findsAgain("a.example/\nb.example", "http://a.example/", 0, 0, 10), "finds the address once Clear took its suffix");
+    expect(findsAgain("b.example a.example/", "http://a.example/", 0, 10, 20), "finds the address where it moved");
+    expect(findsAgain("a.example/ a.example/ a.example/", "http://a.example/", 1, 11, 21), "takes the copy at its rank");
+    expect(findsAgain("x.org/ a.example/ a.example/", "http://a.example/", 0, 7, 17),
+           "keeps the rank when Clear shortens a word before it");
+    expect(findsAgain("+a.example/ a.example/", "http://a.example/", 0, 12, 22), "skips a rule");
+    int b = -1;
+    int e = -1;
+    expect(loginFindAddress("a.example/#httrack-bundle=x a.example/", QUrl("http://a.example/"), -1, &b, &e) == 2 && b == -1,
+           "counts every copy and writes no range below rank 0");
+    expect(loginFindAddress("b.example a.example/x", QUrl("http://a.example/"), 0, &b, &e) == 0, "a changed address is gone");
+    expect(loginFindAddress("", QUrl("http://a.example/"), 0, &b, &e) == 0, "an empty box holds nothing");
+    expect(loginTypedUrl(" a.example:8080/x ") == QUrl("http://a.example:8080/x"), "a bare host gets http://");
+    expect(loginTypedUrl("https://a.example/") == QUrl("https://a.example/"), "a typed scheme stays");
+    expect(loginTypedUrl("  ").isEmpty(), "a blank address opens nothing");
+}
+
 static void testHosts()
 {
     const QList<QUrl> urls = {QUrl("https://Example.com/a"), QUrl("https://sso.example.org/"), QUrl("https://example.com/b"),
@@ -681,6 +710,7 @@ int main()
     testSafeUrl();
     testPick();
     testPickAddress();
+    testFindAddress();
     testHosts();
     testCookies();
     testDropped();

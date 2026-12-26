@@ -7,6 +7,7 @@
 #include <QHBoxLayout>
 #include <QLabel>
 #include <QLineEdit>
+#include <QPointer>
 #include <QPushButton>
 #include <QTimer>
 #include <QVBoxLayout>
@@ -104,24 +105,11 @@ BrowserLoginWindow::BrowserLoginWindow(const QUrl &start, const QString &title, 
                                        const QString &tlsMessage, const QString &crashMessage, const QString &helpText,
                                        const QUrl &helpPage, const QString &goText, const QString &clearText,
                                        const QString &projectDir, QWidget *parent)
-    : QDialog(parent), project(projectDir), profile(nullptr), ownsProfile(false), page(nullptr), jar(nullptr)
+    : QDialog(parent), project(projectDir), tlsMessage(tlsMessage), crashMessage(crashMessage), profile(nullptr),
+      ownsProfile(false), page(nullptr), view(nullptr), jar(nullptr)
 {
     setWindowTitle(title);
     resize(900, 700);
-
-    // The app always gives both. A window without them, as in tests, gets a profile of its own.
-    if (parent != nullptr && !projectDir.isEmpty()) {
-        profile = projectProfile(projectDir, parent);
-    }
-
-    if (profile == nullptr) {
-        profile = new QWebEngineProfile(this);
-        ownsProfile = true;
-    }
-
-    page = new QWebEnginePage(profile, this);
-    view = new QWebEngineView(this);
-    view->setPage(page);
 
     address = new QLineEdit(start.toString(), this);
     goButton = new QPushButton(goText, this);
@@ -144,7 +132,6 @@ BrowserLoginWindow::BrowserLoginWindow(const QUrl &start, const QString &title, 
     bar->addWidget(goButton);
     bar->addWidget(clearButton);
     layout->addLayout(bar);
-    layout->addWidget(view, 1);
     layout->addWidget(status);
     QHBoxLayout *buttons = new QHBoxLayout();
     buttons->addWidget(helpButton);
@@ -158,14 +145,38 @@ BrowserLoginWindow::BrowserLoginWindow(const QUrl &start, const QString &title, 
     connect(address, &QLineEdit::returnPressed, this, &BrowserLoginWindow::openAddress);
     connect(goButton, &QPushButton::clicked, this, &BrowserLoginWindow::openAddress);
     connect(clearButton, &QPushButton::clicked, this, [this]() {
+        QPointer<BrowserLoginWindow> alive(this);
         emit cleared(project);
 
-        if (ownsProfile) {
-            dropBrowser();
-        } else {
+        if (alive.isNull()) {
+            return;
+        }
+
+        // A closed window has nothing to reload.
+        if (!isVisible()) {
+            if (ownsProfile) {
+                dropBrowser();
+            } else {
+                forgetLoginProfile(parentWidget(), project);
+            }
+
+            return;
+        }
+
+        // As in WinHTTrack, the window stays open on the same page, signed out.
+        const QUrl url = view->url().isEmpty() ? loginTypedUrl(address->text()) : view->url();
+        const bool shared = !ownsProfile;
+        // Without a profile, this window is not cancelled with the project's others.
+        releaseBrowser();
+
+        if (shared) {
             // Cookies alone are not enough, because a site may keep its login in local storage or IndexedDB.
             forgetLoginProfile(parentWidget(), project);
         }
+
+        visited.clear();
+        status->clear();
+        buildBrowser(url);
     });
 
     connect(doneButton, &QPushButton::clicked, this, [this]() {
@@ -177,6 +188,28 @@ BrowserLoginWindow::BrowserLoginWindow(const QUrl &start, const QString &title, 
         clearButton->setEnabled(false);
         QTimer::singleShot(300, this, &QDialog::accept);
     });
+
+    buildBrowser(start);
+}
+
+void BrowserLoginWindow::buildBrowser(const QUrl &url)
+{
+    // The app always gives both. A window without them, as in tests, gets a profile of its own.
+    if (parentWidget() != nullptr && !project.isEmpty()) {
+        profile = projectProfile(project, parentWidget());
+    }
+
+    if (profile == nullptr) {
+        profile = new QWebEngineProfile(this);
+        ownsProfile = true;
+    }
+
+    page = new QWebEnginePage(profile, this);
+    view = new QWebEngineView(this);
+    view->setPage(page);
+    // Between the address bar and the status line.
+    static_cast<QVBoxLayout *>(layout())->insertWidget(1, view, 1);
+
     connect(view, &QWebEngineView::urlChanged, this, [this](const QUrl & url) {
         address->setText(url.toString());
 
@@ -184,11 +217,11 @@ BrowserLoginWindow::BrowserLoginWindow(const QUrl &start, const QString &title, 
             visited.append(url);
         }
     });
-    connect(page, &QWebEnginePage::certificateError, this, [this, tlsMessage](const QWebEngineCertificateError & e) {
+    connect(page, &QWebEnginePage::certificateError, this, [this](const QWebEngineCertificateError & e) {
         status->setText(tlsMessage + " " + e.url().host() + ": " + e.description());
     });
     connect(page, &QWebEnginePage::renderProcessTerminated, this,
-    [this, crashMessage](QWebEnginePage::RenderProcessTerminationStatus s, int) {
+    [this](QWebEnginePage::RenderProcessTerminationStatus s, int) {
         if (s != QWebEnginePage::NormalTerminationStatus) {
             status->setText(crashMessage);
         }
@@ -200,22 +233,17 @@ BrowserLoginWindow::BrowserLoginWindow(const QUrl &start, const QString &title, 
         jar = new LoginCookieJar(profile);
     }
 
-    view->load(start);
+    view->load(url);
 }
 
 BrowserLoginWindow::~BrowserLoginWindow()
 {
-    // The page must go before its profile.
-    delete view;
-    delete page;
-
-    if (ownsProfile) {
-        delete profile;
-    }
+    releaseBrowser();
 }
 
-void BrowserLoginWindow::dropBrowser()
+void BrowserLoginWindow::releaseBrowser()
 {
+    // The page must go before its profile.
     delete view;
     view = nullptr;
     delete page;
@@ -226,7 +254,13 @@ void BrowserLoginWindow::dropBrowser()
     }
 
     profile = nullptr;
+    ownsProfile = false;
     jar = nullptr;
+}
+
+void BrowserLoginWindow::dropBrowser()
+{
+    releaseBrowser();
     goButton->setEnabled(false);
     clearButton->setEnabled(false);
     doneButton->setEnabled(false);
@@ -235,18 +269,13 @@ void BrowserLoginWindow::dropBrowser()
 
 void BrowserLoginWindow::openAddress()
 {
-    QString typed = address->text().trimmed();
+    const QUrl typed = loginTypedUrl(address->text());
 
     if (typed.isEmpty() || view == nullptr) {
         return;
     }
 
-    // A bare host is what most people type. As in WinHTTrack, a port number does not read as a scheme.
-    if (!typed.contains(":/")) {
-        typed.prepend("http://");
-    }
-
-    view->load(QUrl(typed));
+    view->load(typed);
 }
 
 QList<QUrl> BrowserLoginWindow::hostUrls() const
