@@ -1625,6 +1625,14 @@ int main(int argc, char *argv[])
         expect(cOptions::prOptions["WildCardFilters"].toString() == many.join(' '), "the list is saved on one line");
     }
     {
+        OptionsDialog d(app);
+        d.findChild<QTextEdit *>("scanList")->setPlainText("+*.png  +*.gif\n\n-*.zip \n");
+        d.findChild<QPushButton *>("buttonOk")->click();
+        expect(cOptions::prOptions["WildCardFilters"] == "+*.png +*.gif\r\n-*.zip", "the rules keep their lines, with CRLF", cOptions::prOptions["WildCardFilters"].toString());
+        OptionsDialog again(app);
+        expect(again.findChild<QTextEdit *>("scanList")->toPlainText() == "+*.png +*.gif\n-*.zip", "the rules come back on their lines", again.findChild<QTextEdit *>("scanList")->toPlainText());
+    }
+    {
         const QString before = cOptions::prOptions["WildCardFilters"].toString();
         const QString unreadable = "+*.gif " + QString(32000, 'a');
         OptionsDialog d(app);

@@ -38,10 +38,20 @@
 #include "../main/includes/liveedit.h"
 
 
-// Returns the text of @p box as the profile saves it.
+// Returns the text of @p box as the profile saves it, keeping its lines with CRLF as WinHTTrack does.
 static QString savedText(const QTextEdit *box)
 {
-    return box->toPlainText().replace("\n", " ").simplified();
+    QStringList lines;
+
+    for (const QString &line : box->toPlainText().split('\n')) {
+        if (!line.simplified().isEmpty()) {
+            lines << line.simplified();
+        }
+    }
+
+    const QString kept = lines.join("\r\n");
+    // A line break takes more room in the profile than a space, so a list too long with breaks goes on one line.
+    return scanRulesOf(kept) ? kept : lines.join(' ');
 }
 
 
