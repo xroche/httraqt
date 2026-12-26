@@ -400,6 +400,15 @@ static QByteArray readFile(const QString &path)
     return f.readAll();
 }
 
+// QSettings caches by path, so only a copy makes the reader run again on the saved file.
+static void reread(const QString &path, const char *key, const QString &want, const char *what)
+{
+    const QString copy = newPath();
+    expect(QFile::copy(path, copy), what, "copy " + path);
+    QSettings s(copy, iniFormat);
+    expect(s.value(key).toString() == want, what, "reread " + s.value(key).toString());
+}
+
 // Windows-1252 code chart: E9 is é, 80 is €, 9C is œ, and 81 is undefined, so it stays U+0081.
 static void testWiniCharset()
 {
@@ -417,6 +426,9 @@ static void testWiniCharset()
     // Each 0x80-0x9F byte as the Windows-1252 chart names it, then in UTF-8.
     const QString chart = QString::fromUtf8("€\xc2\x81‚ƒ„…†‡ˆ‰Š‹Œ\xc2\x8dŽ\xc2\x8f\xc2\x90‘’“”•–—˜™š›œ\xc2\x9džŸ");
     const QByteArray mixedSaved = "Charset=UTF-8\nDepth=5\nName=caf\xc3\xa9\nPath=caf\xc3\xa9\n";
+    // UTF-8 bytes of é read as Windows-1252.
+    const QString cafeAsCp1252 = "caf" + QString(QChar(0xC3)) + QChar(0xA9);
+    const QByteArray cp1252Saved = "Charset=UTF-8\nDepth=5\nName=caf\xc3\xa9\nPath=caf\xc3\x83\xc2\xa9\n";
     const struct {
         const char *what;
         QByteArray ini;
@@ -425,19 +437,19 @@ static void testWiniCharset()
         QByteArray saved;
     } rows[] = {
         {"cp1252 profile", "Depth=5\nPath=caf\xe9\x80\x9c\x81\n", "Path", cp1252, "Charset=UTF-8\nDepth=5\nPath=" + utf8Cp1252 + "\n"},
-        {"UTF-8 profile", "Charset=UTF-8\nDepth=5\nPath=" + utf8Cp1252 + "\n", "Path", cp1252,
-         "Charset=UTF-8\nDepth=5\nPath=" + utf8Cp1252 + "\n"},
-        {"declared UTF-8, good line", mixed, "Name", cafe, mixedSaved},
         {"declared UTF-8, stray cp1252 line", mixed, "Path", cafe, mixedSaved},
         {"declared charset=utf-8", "charset=utf-8\nDepth=5\nName=caf\xc3\xa9\nPath=caf\xe9\n", "Name", cafe, mixedSaved},
         {"declared Charset=utf8", "Charset=utf8\nDepth=5\nName=caf\xc3\xa9\nPath=caf\xe9\n", "Name", cafe, mixedSaved},
         {"all of 0x80-0x9F", all32, "Path", chart, "Charset=UTF-8\nDepth=5\nPath=" + chart.toUtf8() + "\n"},
-        {"cp1252 line before a UTF-8 line", "Depth=5\nName=caf\xe9\nPath=caf\xc3\xa9\n", "Path", "caf" + QString(QChar(0xC3)) + QChar(0xA9),
-         "Charset=UTF-8\nDepth=5\nName=caf\xc3\xa9\nPath=caf\xc3\x83\xc2\xa9\n"},
-        {"Charset=windows-1252", "Charset=windows-1252\nDepth=5\nPath=caf\xe9\n", "Path", cafe, "Charset=UTF-8\nDepth=5\nPath=caf\xc3\xa9\n"},
+        {"cp1252 line before a UTF-8 line", "Depth=5\nName=caf\xe9\nPath=caf\xc3\xa9\n", "Path", cafeAsCp1252, cp1252Saved},
+        {"a section line between them", "Depth=5\nName=caf\xe9\n[x]\nPath=caf\xc3\xa9\n", "Path", cafeAsCp1252, cp1252Saved},
+        {"Charset=windows-1252", "Charset=windows-1252\nDepth=5\nName=caf\xc3\xa9\nPath=caf\xe9\n", "Name", cafeAsCp1252,
+         "Charset=UTF-8\nDepth=5\nName=" + cafeAsCp1252.toUtf8() + "\nPath=caf\xc3\xa9\n"},
         {"HTTraQt 1.4.11 UTF-8 profile", "Depth=5\nPath=caf\xc3\xa9\n", "Path", cafe, "Charset=UTF-8\nDepth=5\nPath=caf\xc3\xa9\n"},
-        {"spaced utf8 and a second Charset", "Charset = utf8 \ncharset=Windows-1252\nDepth=5\nPath=caf\xc3\xa9\n", "Path", cafe,
-         "Charset=UTF-8\nDepth=5\nPath=caf\xc3\xa9\n"},
+        {"spaced utf8 and a second Charset", "Charset = utf8 \ncharset=Windows-1252\nDepth=5\nName=caf\xc3\xa9\nPath=caf\xe9\n", "Name",
+         cafe, mixedSaved},
+        {"Charset after a UTF-8 line", "Name=caf\xc3\xa9\nCharset=UTF-8\nDepth=5\nPath=caf\xe9\n", "Name", cafe, mixedSaved},
+        {"UTF-8 BOM", "\xef\xbb\xbf" + mixed, "Name", cafe, mixedSaved},
     };
 
     for (const auto &row : rows) {
@@ -453,6 +465,7 @@ static void testWiniCharset()
             s.setValue("Depth", "7");
         }
         expect(readFile(path) == changed, row.what, QString("save gave ") + readFile(path).toHex(' '));
+        reread(path, row.key, row.want, row.what);
 
         // A second save in this process reads through QSettings' cache, and must stay UTF-8 too.
         {
@@ -461,6 +474,7 @@ static void testWiniCharset()
         }
         changed.replace("Depth=7", "Depth=9");
         expect(readFile(path) == changed, row.what, QString("second save gave ") + readFile(path).toHex(' '));
+        reread(path, row.key, row.want, row.what);
     }
 }
 

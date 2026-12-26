@@ -83,6 +83,11 @@ bool readWIniFile(QIODevice &device, QSettings::SettingsMap &map)
         bool sawCharset = false;
         bool declaredUtf8 = false;
 
+        // A UTF-8 BOM would hide a Charset key on the first line.
+        if (device.peek(3) == "\xEF\xBB\xBF") {
+            device.read(3);
+        }
+
         while ( ! device.atEnd() ) {
             QByteArray line = device.readLine().trimmed();
 
