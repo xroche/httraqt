@@ -307,11 +307,13 @@ class HTTraQt: public QMainWindow, public Ui::MainWindow, public cTranslator, pu
         QTimer *reloginTimer = nullptr;
         QList<LoginBundle> heldLogins;
         QString heldLoginsDir;  ///< the project folder the held logins were made for
-        /// Drops the held logins, the bundles and the login cookies of the project in PROJECTDIR, and its queued login walls.
+        /// Drops the held logins, bundles, address suffixes and login cookies of the project in PROJECTDIR, and its queued login walls.
         void dropProjectLogins(const QString &projectDir);
         QString loginFilesToDrop;  ///< the project whose bundles and login cookies go when the mirror ends
         QStringList cookiesToDrop;  ///< the cookies loginFilesToDrop loses, from loginCookieKeys()
         QSet<QString> bundlesToDrop;  ///< the bundle files Clear saw and no later login rewrote
+        /// Removes the suffix of bundles FILES from PROJECTDIR's addresses and saved profile, as the engine refuses missing bundles.
+        void dropBundleSuffixes(const QString &projectDir, const QSet<QString> &files);
         friend struct LoginProbe;  // addurllogin_test
         /// Sets cookiesJar for the next mirror, or warns when the cookies file cannot be copied.
         void prepareCookiesJar();

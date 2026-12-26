@@ -485,3 +485,25 @@ bool dropLoginCookies(const QString &file, const QStringList &keys)
     return out.open(QIODevice::WriteOnly) && out.setPermissions(QFileDevice::ReadOwner | QFileDevice::WriteOwner)
            && out.write(text) == text.size() && out.commit();
 }
+
+QString loginDropBundleSuffixes(const QString &urls, const QSet<QString> &names)
+{
+    // The engine's parser, hts_bundle_names_in_use_checked(), matches the suffix in any case.
+    static const QRegularExpression suffix("#httrack-bundle=(\\S+)", QRegularExpression::CaseInsensitiveOption);
+    QString out = urls;
+    QRegularExpressionMatchIterator it = suffix.globalMatch(urls);
+    QList<QRegularExpressionMatch> found;
+
+    while (it.hasNext()) {
+        found.prepend(it.next());
+    }
+
+    // Go backwards to keep the offsets valid.
+    for (const QRegularExpressionMatch &m : found) {
+        if (names.contains(m.captured(1))) {
+            out.remove(m.capturedStart(), m.capturedLength());
+        }
+    }
+
+    return out;
+}
