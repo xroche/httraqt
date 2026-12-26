@@ -20,6 +20,7 @@
 #include <QLocale>
 #include <QMessageBox>
 #include <QMimeData>
+#include <QPlainTextEdit>
 #include <QFileInfo>
 #include <QLabel>
 #include <QSettings>
@@ -32,6 +33,7 @@
 #include <QGridLayout>
 #include <QTabBar>
 #include <QTest>
+#include <QTextCursor>
 #include <QTextEdit>
 #include <QTreeView>
 #include <QAbstractItemView>
@@ -686,6 +688,34 @@ static void proxyPasswordHidden(HTTraQt *app)
         expect(d.findChild<QLineEdit *>("editPass")->echoMode() == QLineEdit::Normal, "no login, the password field is clear");
     }
     cOptions::prOptions["Proxy"] = "";
+}
+
+// Does the Host aliases box stay under the engine's 1024 bytes per rule, counted in UTF-8?
+static void hostAliasCap(HTTraQt *app)
+{
+    app->initOptions();
+    cOptions::prOptions["HostAlias"] = QString(1100, 'z');
+    OptionsDialog d(app);
+    QPlainTextEdit *box = d.findChild<QPlainTextEdit *>("editHostAlias");
+    expect(box->toPlainText() == QString(1023, 'z'), "a loaded alias is cut to 1023 bytes", QString::number(box->toPlainText().size()));
+
+    box->setPlainText("head\ntail");
+    QTextCursor at = box->textCursor();
+    at.setPosition(4);
+    box->setTextCursor(at);
+    box->setFocus();
+    QTest::keyClicks(box, QString(1100, 'y'));
+    const QString typed = box->toPlainText();
+    expect(typed.size() == 1023 && typed.endsWith("y\ntail"), "typing stops at 1023 bytes and keeps the text after it", typed.right(8));
+
+    box->clear();
+    box->insertPlainText(QString(600, QChar(0xe9)));
+    expect(box->toPlainText() == QString(511, QChar(0xe9)), "two-byte letters are cut at 1023 bytes", QString::number(box->toPlainText().size()));
+
+    box->clear();
+    box->insertPlainText(QString::fromUtf8("\xf0\x9f\x98\x80").repeated(300));
+    const QString emoji = box->toPlainText();
+    expect(emoji == QString::fromUtf8("\xf0\x9f\x98\x80").repeated(255), "a cut keeps no half of a surrogate pair", QString::number(emoji.size()));
 }
 
 // Does the Proxy page offer the system proxy, and fill nothing until it is picked?
@@ -2171,6 +2201,7 @@ int main(int argc, char *argv[])
     mirrorEndsUnderWarning(app);
 
     proxyPasswordHidden(app);
+    hostAliasCap(app);
     systemProxyOffer(app);
     limitAndPortFields(app);
     proxyHostPort(app);
