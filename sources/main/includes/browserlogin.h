@@ -4,7 +4,6 @@
 #ifndef BROWSERLOGIN_H
 #define BROWSERLOGIN_H
 
-#include <QDesktopServices>
 #include <QDialog>
 #include <QList>
 #include <QMap>
@@ -44,7 +43,7 @@ class LoginCookieJar : public QObject
 /// Only the Done button accepts, so closing the window cancels the login.
 /// Go, or Enter in the address, opens the typed address.
 /// Clear login emits cleared(), then forgets the project's profile, which cancels the window.
-/// The Help button opens helpPage in the desktop browser, and emits helpFailed() if none opened.
+/// The Help button emits helpRequested(helpPage).
 class BrowserLoginWindow : public QDialog
 {
         Q_OBJECT
@@ -66,14 +65,12 @@ class BrowserLoginWindow : public QDialog
         QString userAgent() const;
         /// Returns what the browser kept as a login to write for URL, still unnamed.
         LoginBundle login(const QString &url) const;
-        /// Opens a URL in the browser and returns false when none opened. Tests replace it.
-        bool (*urlOpener)(const QUrl &url) = QDesktopServices::openUrl;
 
     signals:
         /// Tells the owner that the user cleared the login of the project in PROJECTDIR.
         void cleared(const QString &projectDir);
-        /// Tells the owner that Help opened no browser.
-        void helpFailed();
+        /// Asks the owner to open the help page @p url.
+        void helpRequested(const QUrl &url);
 
     private:
         void openAddress();

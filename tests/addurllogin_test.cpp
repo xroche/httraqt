@@ -5,6 +5,7 @@
 #include <functional>
 #include <QApplication>
 #include <QDeadlineTimer>
+#include <QDesktopServices>
 #include <QDir>
 #include <QLineEdit>
 #include <QPushButton>
@@ -52,6 +53,7 @@ template <typename F> static bool waitFor(F done, int ms = 30000)
 
 static int failures = 0;
 static QStringList boxes;
+static QWidget *boxParent = nullptr;  // the parent of the last box in boxes
 static bool deleting = false;  // answers Yes to the Delete question
 static int yeses = 0;          // how many questions got Yes
 static QStringList questions;  // the other questions
@@ -114,6 +116,7 @@ int main(int argc, char **argv)
             m->button(keepList ? QMessageBox::No : QMessageBox::Yes)->click();
         } else if (QMessageBox *m = qobject_cast<QMessageBox *>(w)) {
             boxes << m->text();
+            boxParent = m->parentWidget();
             m->accept();
         }
     });
@@ -241,18 +244,28 @@ int main(int argc, char **argv)
     };
 
     BrowserLoginWindow *loginWindow = app->newLoginWindow(QUrl("about:blank"));
-    loginWindow->urlOpener = [](const QUrl &) {
-        return false;
+    const auto clickHelp = [app, loginWindow]() {
+        for (QPushButton *b : loginWindow->findChildren<QPushButton *>()) {
+            if (b->text() == app->translate(_HELP)) {
+                b->click();
+            }
+        }
+    };
+    static QList<QUrl> helpOpened;
+    app->urlOpener = [](const QUrl & url) {
+        helpOpened << url;
+        return true;
     };
     boxes.clear();
-
-    for (QPushButton *b : loginWindow->findChildren<QPushButton *>()) {
-        if (b->text() == app->translate(_HELP)) {
-            b->click();
-        }
-    }
-
+    clickHelp();
+    expect(boxes.isEmpty() && helpOpened.size() == 1, "Help that opens a browser shows no box");
+    app->urlOpener = [](const QUrl &) {
+        return false;
+    };
+    clickHelp();
+    app->urlOpener = QDesktopServices::openUrl;
     expect(boxes == QStringList(app->translate(_NOHELP)), "Help that opens no browser says so");
+    expect(boxParent == loginWindow, "the help error shows over the login window");
     QPointer<QWebEngineProfile> profile = findLoginProfile(app, project);
     expect(profile != nullptr, "the login window uses the open project's profile");
     expect(profileCookie("tok"), "the profile holds a cookie");

@@ -411,8 +411,8 @@ BrowserLoginWindow *HTTraQt::newLoginWindow(const QUrl &start)
     connect(win, &BrowserLoginWindow::cleared, this, [this](const QString & dir) {
         dropProjectLogins(dir);
     });
-    connect(win, &BrowserLoginWindow::helpFailed, win, [this, win]() {
-        MessageBox::exec(win, translate(_ERR), translate(_NOHELP), QMessageBox::Warning);
+    connect(win, &BrowserLoginWindow::helpRequested, win, [this, win](const QUrl & url) {
+        openHelp(url, win);
     });
     return win;
 }
@@ -1690,15 +1690,15 @@ void HTTraQt::contens()
 void HTTraQt::openInBrowser(const QUrl &url)
 {
     if (!urlOpener(url)) {
-        MessageBox::exec(this, translate(_ERR), translate(_NOBROWSER).arg(url.toDisplayString()), QMessageBox::Warning);
+        MessageBox::exec(this, translate(_ERR), translate(_NOBROWSER).arg(url.isLocalFile() ? QDir::toNativeSeparators(url.toLocalFile()) : url.toDisplayString()), QMessageBox::Warning);
     }
 }
 
 
-void HTTraQt::openHelp(const QUrl &url)
+void HTTraQt::openHelp(const QUrl &url, QWidget *parent)
 {
     if (!urlOpener(url)) {
-        MessageBox::exec(this, translate(_ERR), translate(_NOHELP), QMessageBox::Warning);
+        MessageBox::exec(parent ? parent : this, translate(_ERR), translate(_NOHELP), QMessageBox::Warning);
     }
 }
 
@@ -1811,7 +1811,8 @@ void HTTraQt::readGUISettings()
         setWindowState(windowState() | Qt::WindowMaximized);
     }
 
-    // A width too large for the screen is cut down by QSplitter.
+    // A collapsed page would stay hidden on every start.
+    splitter_2->setCollapsible(1, false);
     splitter_2->restoreState(s.value("treeSplitter").toByteArray());
     currentLang = s.value("LANGUAGE").toString();
     currentProject = s.value("LASTPROJ").toString();

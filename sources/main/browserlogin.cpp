@@ -3,7 +3,6 @@
 
 #include "includes/browserlogin.h"
 
-#include <QDesktopServices>
 #include <QDir>
 #include <QHBoxLayout>
 #include <QLabel>
@@ -153,9 +152,7 @@ BrowserLoginWindow::BrowserLoginWindow(const QUrl &start, const QString &title, 
     layout->addLayout(buttons);
 
     connect(helpButton, &QPushButton::clicked, this, [this, helpPage]() {
-        if (!urlOpener(helpPage)) {
-            emit helpFailed();
-        }
+        emit helpRequested(helpPage);
     });
 
     connect(address, &QLineEdit::returnPressed, this, &BrowserLoginWindow::openAddress);
