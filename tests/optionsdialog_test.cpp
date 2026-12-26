@@ -1092,6 +1092,35 @@ static void pausePastInt(HTTraQt *app)
 }
 
 
+// Do the Flow Control and Limits lists offer WinHTTrack's presets?
+static void presetLists(HTTraQt *app)
+{
+    app->initOptions();
+    OptionsDialog d(app);
+    const QList<QPair<const char *, QStringList> > want = {
+        {"labelConn", {"", "1", "2", "3", "4", "5", "6", "7", "8"}},
+        {"labelTimeout", {"", "1", "3", "6", "30", "60", "300", "600", "1200"}},
+        {"labelRetries", {"", "0", "1", "2", "3"}},
+        {"comboMaxDep", {"", "0", "1", "2", "3", "4", "5", "10", "20"}},
+        {"comboMaxExtDep", {"", "0", "1", "2", "3"}},
+        {"comboMaxTime", {"", "180", "360", "720", "1800", "3600", "7200"}},
+        {"comboMaxConn", {"", "0.017", "0.1", "1", "2", "5", "10"}},
+        {"comboMaxLinks", {"", "100000", "200000", "500000", "1000000", "5000000", "10000000"}},
+    };
+
+    for (const auto &w : want) {
+        const QComboBox *box = d.findChild<QComboBox *>(w.first);
+        QStringList items;
+
+        for (int i = 0; box != nullptr && i < box->count(); i++) {
+            items << box->itemText(i);
+        }
+
+        expect(items == w.second, QString("%1 offers WinHTTrack's presets").arg(w.first), items.join(','));
+    }
+}
+
+
 // Does text that is no number leave a number box unset, while a list box still saves its choice?
 static void unparsedNumber(HTTraQt *app)
 {
@@ -1772,6 +1801,7 @@ int main(int argc, char *argv[])
     livePages(app);
     helpTopicPerTab();
     buildPageRows(app);
+    presetLists(app);
     pausePastInt(app);
     saveDefaultKeepsProject(app);
     warcRowsFirst(app);
