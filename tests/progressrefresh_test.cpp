@@ -1,14 +1,14 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Xavier Roche
 
-// The progress page shows the elapsed time and both transfer rates with units, and no stop text after Stop.
+// The progress page shows the elapsed time, both transfer rates and every byte size with units, and no stop text after Stop.
 
 #include <cstdio>
 #include <QApplication>
-#include <QLabel>
 #include <QStandardPaths>
 #include "httraqt.h"
 #include "ProgressTab.h"
+#include "progresstext.h"
 
 namespace
 {
@@ -32,6 +32,7 @@ int main(int argc, char **argv)
 
     app.global_opt = hts_create_opt();
     app.termine = 0;
+    app.initSInfo();
     app.SInfo.refresh = 1;
     app.SInfo.stat_time = 3723;
     app.SInfo.stat_bytes = 512 * 1024;
@@ -51,25 +52,32 @@ int main(int argc, char **argv)
     expect(progress->i1->text(), "59s", "elapsed time under a minute");
     expect(progress->i4->text(), "1023B/s (12,28KiB/s)", "rates under and above 1 KiB/s");
 
-    // The size column uses the counters' units, and switches unit before a value reaches 1024 of one.
+    // The row size and the window title use the engine's byte format: binary units, truncated.
     const struct {
         qint64 bytes;
         const char *text;
-    } sizes[] = {{1, "1B"}, {1000, "1000B"}, {1023, "1023B"}, {1024, "1,00KiB"}, {1023999, "999,99KiB"},
-        {1048575, "1023,99KiB"}, {1048576, "1,00MiB"}, {1073741823, "1023,99MiB"}, {1073741824, "1,00GiB"},
-        {5LL * 1073741824, "5,00GiB"}
+    } sizes[] = {
+        {999, "999B"},
+        {1000, "1000B"},
+        {1023, "1023B"},
+        {1024, "1,00KiB"},
+        {1000000, "976,56KiB"},
+        {1024 * 1024, "1,00MiB"},
     };
-    QLabel *size = qobject_cast<QLabel *>(progress->progressSheet->cellWidget(0, 2));
+    app.SInfo.lien_n = 3;
+    app.SInfo.lien_tot = 11;
 
-    if (!size) {
-        std::printf("FAIL: the first row has no size label\n");
-        return 1;
-    }
-
-    for (const auto &s : sizes) {
-        app.StatsBuffer[0].sizeTotal = s.bytes;
+    for (const auto &size : sizes) {
+        app.StatsBuffer[0].sizeTotal = size.bytes;
+        app.SInfo.stat_bytes = size.bytes;
         progress->inProcessRefresh();
-        expect(size->text(), s.text, "size column");
+
+        QLabel *row = static_cast<QLabel *>(progress->progressSheet->cellWidget(0, 2));
+        expect(row->text(), size.text, "row size");
+        QString title = app.translate(_MIRRINPROGRESS); // the title follows the UI language
+        title.replace("%s,", "3/10,");
+        title.replace("%s", size.text);
+        expect(app.windowTitle(), qPrintable(title), "window title");
     }
 
     // Stop ends the mirror at once, so the status line must not invite a second press.

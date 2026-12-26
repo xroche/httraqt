@@ -127,7 +127,7 @@ void ProgressTab::resizeEvent(QResizeEvent *event)
     int tableWidth = width();
     progressSheet->setColumnWidth(0, tableWidth * 0.12);
     progressSheet->setColumnWidth(1, tableWidth * 0.50);
-    progressSheet->setColumnWidth(2, tableWidth * 0.12); // for size
+    progressSheet->setColumnWidth(2, tableWidth * 0.14); // for size, "1023,99MiB" included
     progressSheet->setColumnWidth(3, qMax(int(tableWidth * 0.10), cancelButtons.first()->sizeHint().width() + 1)); // for "cancel" button
 }
 
@@ -583,22 +583,9 @@ void ProgressTab::inProcessRefresh()
             info = QString("[" +  lnk + "]");
             setTrayToolTip(info);
         } else {
-            QString byteb;
-
-            if (parent->SInfo.stat_bytes > (1024.0 * 1024.0)) {
-                byteb = QString().asprintf("%.2f MB", parent->SInfo.stat_bytes / (1024.0 * 1024.0));     // bytes
-            } else {
-                byteb = QString::asprintf("%lld B", (long long) parent->SInfo.stat_bytes);
-            }
-
             info = translate(_MIRRINPROGRESS);
-
-            if (byteb.length() > 0) {
-                info.replace("%s,", QString(lnk + ","));
-                info.replace("%s", QString(byteb));
-            } else {
-                info.replace(", %s", lnk);
-            }
+            info.replace("%s,", QString(lnk + ","));
+            info.replace("%s", byteCountText(parent->SInfo.stat_bytes));
         }
     }
 
