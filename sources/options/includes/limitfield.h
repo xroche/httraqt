@@ -4,6 +4,7 @@
 #ifndef LIMITFIELD_HEADER
 #define LIMITFIELD_HEADER
 
+#include <initializer_list>
 #include <QString>
 
 class QComboBox;
@@ -31,6 +32,21 @@ double readLimit(const QString &text);
 
 // Selects s in a combo sorted by value after its empty first item, and inserts s in order when missing.
 void insertInCombo(QComboBox &box, const QString &s);
+
+enum class NumberKind { Whole, Decimal };
+
+// Selects the typed value of box in its list when it is a number in [min, max]. A refused value stays shown, out of the list.
+void acceptComboValue(QComboBox &box, double min, double max, NumberKind kind);
+
+struct ComboRange {
+    QComboBox *box;
+    double min;
+    double max;
+    NumberKind kind;
+};
+
+// Connects each box so acceptComboValue() runs when its typing ends, by Return or a focus change.
+void checkWhenTyped(std::initializer_list<ComboRange> ranges);
 
 // Gives the text of an engine default: a whole number in full, else up to 3 significant digits.
 QString defaultCueText(double value);

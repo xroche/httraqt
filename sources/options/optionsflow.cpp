@@ -50,17 +50,16 @@ optionsFlow::optionsFlow(QWidget* parent, Qt::WindowFlags fl)
     flowForm::labelTimeout->insertItems(0, timeout);
 
     flowForm::labelTimeout->setDuplicatesEnabled(true);
-    flowForm::labelTimeout->setInsertPolicy(QComboBox::NoInsert); // editingFinished() inserts in numeric order
-
-    connect (flowForm::labelTimeout->lineEdit(), SIGNAL(editingFinished()), this, SLOT(editingFinished()));
 
     QStringList retries;
     retries << "" << "0" << "1" << "2" << "3";
     flowForm::labelRetries->insertItems(0, retries);
     flowForm::labelRetries->setDuplicatesEnabled(true);
-    flowForm::labelRetries->setInsertPolicy(QComboBox::NoInsert);
-
-    connect (flowForm::labelRetries->lineEdit(), SIGNAL(editingFinished()), this, SLOT(editingFinished()));
+    checkWhenTyped({
+        {flowForm::labelConn, 1, 999, NumberKind::Whole},
+        {flowForm::labelTimeout, 0, 1200, NumberKind::Whole},
+        {flowForm::labelRetries, 0, 99, NumberKind::Whole},
+    });
 
     flowForm::comboIPVersion->addItems(this->parent->translate(_IP_VERSION_LIST).split("\n"));
     flowForm::comboMptcp->addItems(this->parent->translate(_MPTCP_LIST).split("\n"));
@@ -96,53 +95,6 @@ QLineEdit *optionsFlow::unreadableField() const
 
 optionsFlow::~optionsFlow()
 {
-}
-
-
-// check the entered value depended from combobox
-void optionsFlow::editingFinished()
-{
-    QLineEdit* from;
-    bool valGood;
-    QString t;
-    from = (QLineEdit*)sender();
-    QComboBox *par = (QComboBox*)from->parent();
-    t = from->text();
-
-    if (t == "" || t == "\n") {
-        par->setCurrentIndex(0); // first element, = -1
-        return;
-    }
-
-    disconnect (from, SIGNAL(editingFinished()), this, SLOT(editingFinished()));
-
-    if (from == flowForm::labelTimeout->lineEdit()) { // int, range: space, 0..1200
-        int tmp = t.toInt(&valGood);
-
-        if (valGood == true) {
-            if (!(tmp >= 0 && tmp <= 1200)) {
-                qDebug() << "wrong" << from << tmp;
-                valGood = false;
-            }
-        }
-    }
-
-    if (from == flowForm::labelRetries->lineEdit()) { // int, range: space, 0..99
-        int tmp = t.toInt(&valGood);
-
-        if (valGood == true) {
-            if (!(tmp >= 0 && tmp <= 99)) {
-                qDebug() << "wrong" << from << tmp;
-                valGood = false;
-            }
-        }
-    }
-
-    if (valGood == true) {
-        insertInCombo(*par, t);
-    }
-
-    connect (from, SIGNAL(editingFinished()), this, SLOT(editingFinished()));
 }
 
 

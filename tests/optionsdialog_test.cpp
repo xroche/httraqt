@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Xavier Roche
 
+#include <cfloat>
+#include <climits>
 #include <cstdio>
 #include <QAction>
 #include <QApplication>
@@ -968,6 +970,89 @@ static void typedLimits(HTTraQt *app)
     QLocale::setDefault(QLocale::c());
 }
 
+static void typeIn(QComboBox *box, const QString &text)
+{
+    box->lineEdit()->selectAll();
+    QTest::keyClick(box->lineEdit(), Qt::Key_Backspace);
+    QTest::keyClicks(box->lineEdit(), text);
+}
+
+static void commit(QComboBox *box, bool enter)
+{
+    if (enter) {
+        QTest::keyClick(box->lineEdit(), Qt::Key_Return);
+    } else {
+        QFocusEvent out(QEvent::FocusOut, Qt::TabFocusReason);
+        QCoreApplication::sendEvent(box->lineEdit(), &out);
+    }
+}
+
+// Does every number box list a value in its range, keep a refused one shown and out of the list, and save what it shows?
+static void typedNumbers(HTTraQt *app)
+{
+    const struct {
+        const char *name;
+        const char *key;
+        double min;
+        double max;
+        bool decimal;
+        const char *maxText;
+        const char *pastMax;
+    } boxes[] = {
+        {"labelConn", "Sockets", 1, 999, false, "999", "1000"},
+        {"labelTimeout", "TimeOut", 0, 1200, false, "1200", "1201"},
+        {"labelRetries", "Retry", 0, 99, false, "99", "100"},
+        {"comboMaxTime", "MaxTime", 0, 99999, false, "99999", "100000"},
+        {"comboMaxConn", "MaxConn", 0, FLT_MAX, true, "340282346638528859811704183484516925440", "340282346638528959811704183484516925440"},
+        {"comboMaxDep", "Depth", 0, 9999, false, "9999", "10000"},
+        {"comboMaxExtDep", "ExtDepth", 0, 9999, false, "9999", "10000"},
+        {"comboMaxLinks", "MaxLinks", 0, INT_MAX, false, "2147483647", "2147483648"},
+        {"comboMaxTransf", "MaxRate", 0, 1000, true, "1000", "1000.1"},
+    };
+
+    for (const auto &b : boxes) {
+        const QString min = QString::number(b.min, 'f', 0);
+
+        for (const QString &typed : {QString(), QString("-1"), min, QString(b.maxText), QString(b.pastMax), QString("abc"), QString("1.5")}) {
+            for (const bool enter : {true, false}) {
+                app->initOptions();
+                OptionsDialog d(app);
+                QComboBox *box = d.findChild<QComboBox *>(b.name);
+                const QString what = QString("%1 typed \"%2\" with %3").arg(b.name, typed, enter ? "Return" : "a focus change");
+                typeIn(box, "5");
+                commit(box, enter);
+                expect(box->currentText() == "5", what + ": 5 is taken first", box->currentText());
+
+                typeIn(box, typed);
+                const QString shown = box->lineEdit()->text(); // what the validator let through
+                bool ok;
+                const double value = b.decimal ? shown.toDouble(&ok) : shown.toInt(&ok);
+                const bool accepted = ok && value >= b.min && value <= b.max;
+                const bool isNew = box->findText(shown) < 0;
+                const int before = box->count();
+                commit(box, enter);
+                expect(box->currentText() == shown, what + ": the box shows it as typed", box->currentText());
+                expect(box->count() == before + (accepted && isNew ? 1 : 0), what + ": only a new accepted value joins the list",
+                       QString("%1 then %2").arg(before).arg(box->count()));
+                QStringList items;
+                bool ascending = true;
+
+                for (int i = 0; i < box->count(); i++) {
+                    items << box->itemText(i);
+                    ascending = ascending && (i < 2 || box->itemText(i - 1).toDouble() < box->itemText(i).toDouble());
+                }
+
+                expect(ascending, what + ": the list stays in order", items.join(' '));
+
+                d.getFromGUI();
+                const double saved = cOptions::prOptions[b.key].toDouble();
+                expect(saved == (ok ? value : -1), what + ": OK saves what the box shows", cOptions::prOptions[b.key].toString());
+            }
+        }
+    }
+}
+
+
 // Do the size, rate and pause fields take numbers in bytes or MB, and does OK refuse one it cannot save?
 static void sizeAndPauseFields(HTTraQt *app)
 {
@@ -1863,6 +1948,7 @@ int main(int argc, char *argv[])
     proxyPortHint(app);
     connPerSecondField(app);
     typedLimits(app);
+    typedNumbers(app);
     sizeAndPauseFields(app);
     connectionsField(app);
     unparsedNumber(app);
