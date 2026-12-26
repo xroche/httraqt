@@ -19,6 +19,7 @@
  ***************************************************************************/
 
 #include <cfloat>
+#include <climits>
 #include <QRegularExpressionValidator>
 
 #include "includes/OptionsDialog.h"
@@ -39,43 +40,37 @@ optionsLimits::optionsLimits(QWidget* parent, Qt::WindowFlags fl)
     limitsForm::comboMaxTime->insertItems(0, maxTime);    // max time overall
     limitsForm::comboMaxTime->setDuplicatesEnabled(false);
 
-    connect (limitsForm::comboMaxTime->lineEdit(), SIGNAL(editingFinished()), this, SLOT(editingFinished()));
-
     QStringList connSec;
     connSec << "" << "0.017" << "0.1" << "1" << "2" << "5" << "10";
     limitsForm::comboMaxConn->insertItems(0, connSec);    // max connections/sec
     limitsForm::comboMaxConn->setDuplicatesEnabled(false);
 
-    connect (limitsForm::comboMaxConn->lineEdit(), SIGNAL(editingFinished()), this, SLOT(editingFinished()));
-
     limitsForm::comboMaxDep->insertItems(0, {"", "0", "1", "2", "3", "4", "5", "10", "20"}); // max depth
     limitsForm::comboMaxDep->setDuplicatesEnabled(false);
-
-    connect (limitsForm::comboMaxDep->lineEdit(), SIGNAL(editingFinished()), this, SLOT(editingFinished()));
 
     QStringList extD;
     extD << "" << "0" << "1" << "2" << "3";
     limitsForm::comboMaxExtDep->insertItems(0, extD); // max links
     limitsForm::comboMaxExtDep->setDuplicatesEnabled(false);
-    connect (limitsForm::comboMaxExtDep->lineEdit(), SIGNAL(editingFinished()), this, SLOT(editingFinished()));
 
     QStringList maxLinks;
     maxLinks << "" << "100000" << "200000" << "500000" << "1000000" << "5000000" << "10000000"; // "" leaves it unset
     limitsForm::comboMaxLinks->insertItems(0, maxLinks);    // max links
     limitsForm::comboMaxLinks->setDuplicatesEnabled(true);
 
-    connect (limitsForm::comboMaxLinks->lineEdit(), SIGNAL(editingFinished()), this, SLOT(editingFinished()));
-
     QStringList maxTransferRate;
     maxTransferRate << "" << "0.0001" << "0.001" << "0.01" << "0.1" << "0.5" << "1" << "5" << "20" << "50" << "75" << "100" << "250";
     limitsForm::comboMaxTransf->insertItems(0, maxTransferRate);   // max transfer rate
     limitsForm::comboMaxTransf->setDuplicatesEnabled(false);
 
-    connect (limitsForm::comboMaxTransf->lineEdit(), SIGNAL(editingFinished()), this, SLOT(editingFinished()));
-
-    for (QComboBox *box : {limitsForm::comboMaxTime, limitsForm::comboMaxConn, limitsForm::comboMaxDep, limitsForm::comboMaxExtDep, limitsForm::comboMaxLinks, limitsForm::comboMaxTransf}) {
-        box->setInsertPolicy(QComboBox::NoInsert); // editingFinished() inserts in numeric order
-    }
+    checkWhenTyped({
+        {limitsForm::comboMaxTime, 0, 99999, NumberKind::Whole},
+        {limitsForm::comboMaxConn, 0, FLT_MAX, NumberKind::Decimal}, // the engine keeps maxconn in a float
+        {limitsForm::comboMaxDep, 0, 9999, NumberKind::Whole},
+        {limitsForm::comboMaxExtDep, 0, 9999, NumberKind::Whole},
+        {limitsForm::comboMaxLinks, 0, INT_MAX, NumberKind::Whole},
+        {limitsForm::comboMaxTransf, 0, 1000, NumberKind::Decimal}, // MB/s
+    });
 
     setLimitsCues(*this, *engineDefaults());
     limitsForm::comboMaxTime->setToolTip(this->parent->translate(_MAX_TIME_TIP));
@@ -119,99 +114,6 @@ QLineEdit *optionsLimits::unreadableField() const
 
 optionsLimits::~optionsLimits()
 {
-}
-
-
-// check the entered value depended from combobox
-void optionsLimits::editingFinished()
-{
-    QLineEdit* from;
-    bool valGood;
-    QString t;
-    from = (QLineEdit*)sender();
-    QComboBox *par = (QComboBox*)from->parent();
-    t = from->text();
-
-    if (t == "" || t == "\n") {
-        par->setCurrentIndex(0); // first element, = -1
-        return;
-    }
-
-    disconnect (from, SIGNAL(editingFinished()), this, SLOT(editingFinished()));
-
-    if (from == limitsForm::comboMaxConn->lineEdit()) { // The engine keeps maxconn in a float.
-        double tmp = readLimit(t);
-        valGood = tmp != -1.0;
-
-        if (valGood == true) {
-            if (!(tmp >= 0 && tmp <= FLT_MAX)) {
-                qDebug() << "wrong" << from << tmp;
-                valGood = false;
-            }
-        }
-    }
-
-    if (from == limitsForm::comboMaxDep->lineEdit()) { // int, range: space, 0..9999
-        int tmp = t.toInt(&valGood);
-
-        if (valGood == true) {
-            if (!(tmp >= 0 && tmp <= 9999)) {
-                qDebug() << "wrong" << from << tmp;
-                valGood = false;
-            }
-        }
-    }
-
-    if (from == limitsForm::comboMaxExtDep->lineEdit()) { // int, range: space, 0..9999
-        int tmp = t.toInt(&valGood);
-
-        if (valGood == true) {
-            if (!(tmp >= 0 && tmp <= 9999)) {
-                qDebug() << "wrong" << from << tmp;
-                valGood = false;
-            }
-        }
-    }
-
-    if (from == limitsForm::comboMaxTime->lineEdit()) { // int, range: space, 0..99999 sec
-        int tmp = t.toInt(&valGood);
-
-        if (valGood == true) {
-            if (!(tmp >= 0 && tmp <= 99999)) {
-                qDebug() << "wrong" << from << tmp;
-                valGood = false;
-            }
-        }
-    }
-
-    if (from == limitsForm::comboMaxTransf->lineEdit()) { // float, range: space, 0..1000 MB/s
-        double tmp = readLimit(t);
-        valGood = tmp != -1.0;
-
-        if (valGood == true) {
-            if (!(tmp >= 0 && tmp <= 1000)) {
-                qDebug() << "wrong" << from << tmp;
-                valGood = false;
-            }
-        }
-    }
-
-    if (from == limitsForm::comboMaxLinks->lineEdit()) { // The engine's maxlink is an int.
-        int tmp = t.toInt(&valGood);
-
-        if (valGood == true) {
-            if (!(tmp >= 0)) {
-                qDebug() << "wrong" << from << tmp;
-                valGood = false;
-            }
-        }
-    }
-
-    if (valGood == true) {
-        insertInCombo(*par, t);
-    }
-
-    connect (from, SIGNAL(editingFinished()), this, SLOT(editingFinished()));
 }
 
 
