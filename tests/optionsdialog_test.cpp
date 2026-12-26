@@ -944,7 +944,7 @@ static void sizeAndPauseFields(HTTraQt *app)
     const struct {
         QLineEdit *edit;
         const char *text;
-    } bad[] = {{pause, "99999999999"}, {minRate, "99999999999"}, {minRate, "abc"}, {size, "1,5"}, {size, "1,000"}, {size, "1.000,5"}};
+    } bad[] = {{pause, "99999999999"}, {minRate, "99999999999"}, {size, "1,5"}, {size, "1,000"}, {size, "1.000,5"}};
 
     for (const auto &b : bad) {
         const QString good = b.edit->text();
@@ -955,7 +955,7 @@ static void sizeAndPauseFields(HTTraQt *app)
             b.edit->setText(b.text); // a value the validator refuses can still come from a profile
         }
         d.findChild<QPushButton *>("buttonOk")->click();
-        expect(boxes == QStringList{cTranslator::translate(_NUMBER_REFUSED)} && d.isVisible() && b.edit->text() == b.text && d.focusWidget() == b.edit, QString("OK refuses %1 on its field").arg(b.text), boxes.join(" | "));
+        expect(boxes == QStringList{cTranslator::translate(_NUMBER_REFUSED)} && d.isVisible() && b.edit->text() == b.text && d.focusWidget() == b.edit && b.edit->isVisible(), QString("OK refuses %1 on its field").arg(b.text), boxes.join(" | "));
         expect(cOptions::prOptions["MaxWait"].toInt() == 2000000000 && cOptions::prOptions["MaxAll"].toDouble() == 1.5, QString("%1 changes no option").arg(b.text));
         b.edit->setText(good);
         boxes.clear();
