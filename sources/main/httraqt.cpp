@@ -695,6 +695,19 @@ void HTTraQt::refreshDirModel()
 }
 
 
+// Enables @p menu's title when at least one of its items is enabled.
+static void enableByItems(QMenu *menu)
+{
+    bool any = false;
+
+    for (const QAction *act : menu->actions()) {
+        any = any || (!act->isSeparator() && act->isEnabled());
+    }
+
+    menu->setEnabled(any);
+}
+
+
 HTTraQt::HTTraQt(QWidget* parent, Qt::WindowFlags flags)
     : QMainWindow(parent, flags), reloginQueue([this](bool paused) {
     if (global_opt != NULL) {
@@ -805,6 +818,18 @@ HTTraQt::HTTraQt(QWidget* parent, Qt::WindowFlags flags)
     readSettings(true); // global settings
 
     createActions();
+
+    // WinHTTrack greys the Mirror and Log titles while none of their items can be used.
+    for (QMenu *menu : {menuMirror, menuLog}) {
+        for (QAction *act : menu->actions()) {
+            connect(act, &QAction::changed, menu, [menu] {
+                enableByItems(menu);
+            });
+        }
+
+        enableByItems(menu);
+    }
+
     createStatusBar();
 
     createTrayIcon();
@@ -1643,7 +1668,15 @@ void HTTraQt::stepByStep()
 
 void HTTraQt::createStatusBar()
 {
-    statusBar()->showMessage(translate(_READY), 2000);
+    QStatusBar *bar = statusBar();
+
+    // WinHTTrack says "Ready" whenever the status bar has nothing else to show.
+    connect(bar, &QStatusBar::messageChanged, bar, [bar](const QString &text) {
+        if (text.isEmpty()) {
+            bar->showMessage(translate(_READY));
+        }
+    });
+    bar->showMessage(translate(_READY));
 }
 
 

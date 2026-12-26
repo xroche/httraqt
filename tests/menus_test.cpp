@@ -11,6 +11,8 @@
 #include <QMessageBox>
 #include <QMouseEvent>
 #include <QStandardPaths>
+#include <QStatusBar>
+#include <QStatusTipEvent>
 #include <QTemporaryDir>
 #include <QTimer>
 #include "httraqt.h"
@@ -76,7 +78,7 @@ int main(int argc, char **argv)
     QTemporaryDir dir;
     QFile catalog(dir.filePath("Test.txt"));
     expect(catalog.open(QIODevice::WriteOnly), "write the catalog");
-    catalog.write("LANGUAGE_NAME\nTest\nNew project\\tCtrl+N\nNouveau\\tCtrl+M\n&Open...\\tCtrl+O\n&Ouvrir...\n");
+    catalog.write("LANGUAGE_NAME\nTest\nNew project\\tCtrl+N\nNouveau\\tCtrl+M\n&Open...\\tCtrl+O\n&Ouvrir...\nReady\nPret\n");
     catalog.close();
     cTranslator tr;
     HTTraQt *app = new HTTraQt(0, Qt::Window);
@@ -88,8 +90,25 @@ int main(int argc, char **argv)
            "New project keeps Ctrl+N");
     expect(app->openProjAct->text() == "&Ouvrir..." && app->openProjAct->shortcut() == QKeySequence(Qt::CTRL | Qt::Key_O),
            "Open keeps Ctrl+O");
+
+    // A cleared status tip gives back WinHTTrack's "Ready", in the user's language.
+    QStatusTipEvent tip("a tip");
+    QApplication::sendEvent(app, &tip);
+    expect(app->statusBar()->currentMessage() == "a tip", "the status bar shows a status tip");
+    QStatusTipEvent noTip(QString{});
+    QApplication::sendEvent(app, &noTip);
+    expect(app->statusBar()->currentMessage() == "Pret", "the status bar says Ready once the tip is gone");
     tr.loadTranslation(dir.filePath("none.txt"));
     app->translateActions();
+
+    // WinHTTrack greys the Mirror and Log titles unless a mirror runs.
+    app->activatePage(0);
+    expect(!app->menuMirror->isEnabled() && !app->menuLog->isEnabled(), "the start page greys Mirror and Log");
+    app->pauseOptAct->setEnabled(true);
+    app->viewLogAct->setEnabled(true);
+    expect(app->menuMirror->isEnabled() && app->menuLog->isEnabled(), "an enabled item enables its menu");
+    app->activatePage(5);
+    expect(!app->menuMirror->isEnabled() && !app->menuLog->isEnabled(), "the end page greys Mirror and Log");
 
     // WinHTTrack.rc's order, plus HTTraQt's end-of-mirror notice and Language menu.
     QList<QAction *> prefs = entries(app->menuPreferences);
