@@ -428,6 +428,15 @@ static void browseProject(HTTraQt *app)
     QDesktopServices::setUrlHandler("file", &desktop, "setSource");
     app->currentWorkDir = base.path();
     app->currentProject = "site";
+    for (int page : {0, 1, 2, 3, 5}) {
+        if (page == 3) { // the confirm page needs an address, which page 2 reloads from the project
+            app->findChild<OptionsTab *>()->textEdit->setPlainText("http://example.com/");
+        }
+
+        app->activatePage(page);
+        expect(app->currentTab == page && app->browseAct->isEnabled(), QString("Browse sites is enabled on page %1, as in WinHTTrack").arg(page), QString("on page %1").arg(app->currentTab));
+    }
+
     app->activatePage(5); // the mirror is finished
 
     app->browseAct->trigger();

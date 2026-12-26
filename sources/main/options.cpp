@@ -656,10 +656,6 @@ QStringList cOptions::engineArguments(int num)
         args << "--cookies-file" << cookiesJar;
     }
 
-    if (!bundleDir.isEmpty()) {
-        args << "--bundle-dir" << bundleDir;
-    }
-
     GetProfile("Sockets", n);
     maxProgressRows = n >= 0 ? n : 8;
 

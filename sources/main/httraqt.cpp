@@ -32,6 +32,7 @@
 
 
 #include <QSessionManager>
+#include <QComboBox>
 #include <QDialogButtonBox>
 #include <QGridLayout>
 #include <QLabel>
@@ -217,16 +218,16 @@ void HTTraQt::holdLogin(const LoginBundle &login)
 /// Returns the cookie files it could not rewrite.
 static QStringList forgetLoginFiles(const QString &projectDir, QStringList keys, const QSet<QString> *cleared)
 {
-    QDir bundles(projectDir + "/hts-bundles");
+    QDir dir(projectDir);
     QStringList keep;
 
-    for (const QString &f : bundles.entryList(QStringList("*.hts"), QDir::Files)) {
-        QFile bundle(bundles.filePath(f));
+    for (const QString &f : loginBundleFiles(projectDir)) {
+        QFile bundle(dir.filePath(f));
         const QByteArray text = bundle.open(QIODevice::ReadOnly) ? bundle.readAll() : QByteArray();
         bundle.close();
 
         if (cleared == nullptr || cleared->contains(f)) {
-            bundles.remove(f);
+            dir.remove(f);
             keys << loginCookieKeys(QString::fromUtf8(text));
         } else {
             // A login made after Clear wrote this bundle, so it stays signed in.
@@ -308,7 +309,7 @@ void HTTraQt::dropBundleSuffixes(const QString &projectDir, const QSet<QString> 
 
     for (const QString &f : files) {
         // A bundle that could not be deleted still serves its suffix.
-        if (!QFileInfo::exists(projectDir + "/hts-bundles/" + f)) {
+        if (!QFileInfo::exists(projectDir + "/" + f)) {
             names.insert(QFileInfo(f).completeBaseName());
         }
     }
@@ -360,11 +361,10 @@ void HTTraQt::dropProjectLogins(const QString &projectDir, bool withList)
         return;
     }
 
-    QDir bundles(projectDir + "/hts-bundles");
     QSet<QString> cleared;
 
-    for (const QString &f : bundles.entryList(QStringList("*.hts"), QDir::Files)) {
-        QFile bundle(bundles.filePath(f));
+    for (const QString &f : loginBundleFiles(projectDir)) {
+        QFile bundle(projectDir + "/" + f);
         cleared.insert(f);
 
         if (bundle.open(QIODevice::ReadOnly)) {
@@ -463,7 +463,7 @@ void HTTraQt::writeLoginBundles()
     }
 
     // A refused login is dropped after one warning, so the next save does not repeat it.
-    const QStringList errors = loginWriteBundles(logins, projectDir + "/hts-bundles");
+    const QStringList errors = loginWriteBundles(logins, projectDir);
 
     for (const QString &e : errors) {
         MessageBox::exec(this, translate(_WARNING), translate(_LOGIN_NOT_SAVED) + " " + e, QMessageBox::Warning);
@@ -2055,7 +2055,7 @@ void HTTraQt::activatePage(int pageNum)
             showProjectTitle();
 
             //actions
-            browseAct->setEnabled(false);
+            browseAct->setEnabled(true); // always enabled, as in WinHTTrack
 
             viewLogAct->setEnabled(false);
             viewErrLogAct->setEnabled(false);
@@ -2094,7 +2094,7 @@ void HTTraQt::activatePage(int pageNum)
             prDir =  currentWorkDir + "/" + currentProject + "/";
 
             //actions
-            browseAct->setEnabled(false);
+            browseAct->setEnabled(true); // always enabled, as in WinHTTrack
 
             viewLogAct->setEnabled(false);
             viewErrLogAct->setEnabled(false);
@@ -2347,6 +2347,58 @@ void HTTraQt::setLang(QAction* mnu)
     connect(langGroup, SIGNAL(triggered(QAction*)), this, SLOT(setLang(QAction*)));
 
     setLangGUI();
+}
+
+
+void HTTraQt::offerLanguage()
+{
+    // Any stored language, chosen or kept, means the question was asked.
+    if (userSettings().contains("LANGUAGE") || langGroup->actions().size() < 2) {
+        return;
+    }
+
+    QDialog dialog(this);
+    dialog.setObjectName("firstRunLanguage");
+    QString title = translate(_LANGPREF);
+
+    while (title.endsWith('.') || title.endsWith(QChar(0x2026))) {
+        title.chop(1);
+    }
+
+    dialog.setWindowTitle(title.trimmed());
+
+    QComboBox *box = new QComboBox(&dialog);
+
+    for (const QAction *act : langGroup->actions()) {
+        box->addItem(act->text(), act->data());
+    }
+
+    box->setCurrentIndex(int(langGroup->actions().indexOf(langGroup->checkedAction())));
+
+    QLabel *label = new QLabel(translate(_LANGUAGE), &dialog);
+    label->setBuddy(box);
+    QDialogButtonBox *buttons = new QDialogButtonBox(QDialogButtonBox::Ok | QDialogButtonBox::Cancel, &dialog);
+    buttons->button(QDialogButtonBox::Ok)->setText(translate(_OK));
+    buttons->button(QDialogButtonBox::Cancel)->setText(translate(_CANCEL));
+    connect(buttons, &QDialogButtonBox::accepted, &dialog, &QDialog::accept);
+    connect(buttons, &QDialogButtonBox::rejected, &dialog, &QDialog::reject);
+
+    QGridLayout *layout = new QGridLayout(&dialog);
+    layout->addWidget(label, 0, 0);
+    layout->addWidget(box, 0, 1);
+    layout->addWidget(buttons, 1, 0, 1, 2);
+
+    if (dialog.exec() == QDialog::Accepted) {
+        QAction *act = langGroup->actions().value(box->currentIndex());
+
+        if (act != nullptr && !act->isChecked()) {
+            act->trigger(); // the language menu's own path loads and applies it
+        }
+    }
+
+    QSettings s = userSettings();
+    s.setValue("LANGUAGE", currentLang);
+    s.sync();
 }
 
 

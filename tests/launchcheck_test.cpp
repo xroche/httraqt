@@ -60,6 +60,8 @@ QString plain;       // started after the cases, or alone when there is none
 QStringList started; // the words after -w in doit.log
 bool bundleMode = false;
 bool userdefMode = false;
+QString decoy;       // a page path the server answers with a fake bundle, in roothts mode
+LoginBundle held;    // the login the start writes as a bundle
 QString plainRules;  // the Scan Rules box of the plain start, if set
 QStringList ruled;   // words of plainRules the engine must get
 QString question;    // the plain start must ask it, answered No then Yes
@@ -86,9 +88,17 @@ void serve(QTcpSocket *s)
             return;
         }
 
-        s->readAll();
-        const QByteArray body("<html><body>ok</body></html>");
-        s->write("HTTP/1.0 200 OK\r\nContent-Type: text/html\r\nContent-Length: "
+        const bool fake = !decoy.isEmpty() && s->readAll().startsWith(("GET /" + decoy + " ").toUtf8());
+        QByteArray type("text/html"), body("<html><body>ok</body></html>");
+
+        if (fake) {
+            type = "application/octet-stream";
+            body = "# HTTrack bundle 1\n127.0.0.1\tFALSE\t/\tFALSE\t0\tsid\tfake\n";
+        } else if (!decoy.isEmpty()) {
+            body = "<html><body><a href=\"" + decoy.toUtf8() + "\">x</a></body></html>";
+        }
+
+        s->write("HTTP/1.0 200 OK\r\nContent-Type: " + type + "\r\nContent-Length: "
                  + QByteArray::number(body.size()) + "\r\n\r\n" + body);
         s->disconnectFromHost();
     });
@@ -203,6 +213,31 @@ QStringList loggedWords(const QString &path)
     return log.open(QIODevice::ReadOnly) ? splitWords(log.readLine().trimmed(), true) : QStringList();
 }
 
+QByteArray readAll(const QString &path)
+{
+    QFile f(path);
+    return f.open(QIODevice::ReadOnly) ? f.readAll() : QByteArray();
+}
+
+// Fails unless the bundle keeps the bytes the start wrote, and the page named as it was saved under another name.
+void checkBundleKept(const QString &base, const QString &project)
+{
+    const QString again = base + "/again";
+    QDir().mkpath(again);
+
+    if (!loginWriteBundles({held}, again).isEmpty() || readAll(again + "/" + decoy).isEmpty()) {
+        fail("cannot write the bundle again");
+    }
+
+    if (readAll(project + "/" + decoy) != readAll(again + "/" + decoy)) {
+        fail("a downloaded page replaced the login bundle " + decoy + ": " + QString::fromUtf8(readAll(project + "/" + decoy)));
+    }
+
+    if (!readAll(project + "/" + decoy + "_").contains("\tsid\tfake")) {
+        fail("the page " + decoy + " was not saved as " + decoy + "_");
+    }
+}
+
 void tick(const QString &base, const QString &project)
 {
     if (sinceStep.elapsed() > 60000) {
@@ -243,6 +278,11 @@ void tick(const QString &base, const QString &project)
 
                 b.name = r.name;
                 app->holdLogin(b);
+
+                if (userdefMode) { // a page saved at the root under the bundle's name
+                    decoy = r.name + ".hts";
+                    held = b;
+                }
                 plain = r.url;
                 started = {r.url};
             }
@@ -276,7 +316,8 @@ void tick(const QString &base, const QString &project)
             if (cases.isEmpty()) {
                 if (userdefMode) {
                     app->SetProfile("Build", cOptions::userStructureRow);
-                    app->SetProfile("BuildString", QString("-x")); // an option name, so the engine drops it
+                    // The engine drops -x, an option name. %n.%t saves pages at the root.
+                    app->SetProfile("BuildString", QString(bundleMode ? "%n.%t" : "-x"));
                 }
 
                 if (!plainRules.isEmpty()) {
@@ -412,6 +453,10 @@ void tick(const QString &base, const QString &project)
                 fail("the mirror did not start with [" + started.join("][") + "]: [" + words.join("][") + "]");
             }
 
+            if (!decoy.isEmpty()) {
+                checkBundleKept(base, project);
+            }
+
             next();
             qApp->exit();
         }
@@ -503,6 +548,10 @@ int main(int argc, char **argv)
         userdefMode = true;
         question = cTranslator::translate(_USERDEF_DROPPED) + "\n\n" + cTranslator::translate(_START_ANYWAY);
         forbidden = "-N";
+    } else if (mode == "roothts") { // a page saved at the root under the bundle's name must not replace it
+        plain = url;
+        bundleMode = true;
+        userdefMode = true;
     } else if (mode == "rules") { // a harmless option word the engine drops from the box is asked about
         plain = url;
         plainRules = "+*.zip\n-c7";

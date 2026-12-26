@@ -5,6 +5,7 @@
 #include <QDir>
 #include <QFile>
 #include <QFileInfo>
+#include <QSet>
 #include <QTemporaryDir>
 #include <QNetworkCookie>
 #include <cstdio>
@@ -324,24 +325,51 @@ static void testBundleDir()
 {
     QTemporaryDir tmp;
     expect(tmp.isValid(), "temp dir");
+    const QString dir = tmp.path();
     expect(loginBundleDir(QString()).isEmpty(), "no project, no folder");
-    expect(loginBundleDir(tmp.path()).isEmpty(), "no folder, no bundle dir");
+    expect(loginBundleDir(dir).isEmpty(), "an empty project holds no bundle");
 
-    QDir().mkpath(tmp.path() + "/hts-bundles");
-    expect(loginBundleDir(tmp.path()).isEmpty(), "an empty folder is not passed");
+    QDir().mkpath(dir + "/x.hts");
+    expect(loginBundleDir(dir).isEmpty(), "a folder named x.hts is not a bundle");
 
-    QDir().mkpath(tmp.path() + "/hts-bundles/x.hts");
-    expect(loginBundleDir(tmp.path()).isEmpty(), "a folder named x.hts is not a bundle");
+    const auto write = [&dir](const QString & name, const QByteArray & text) {
+        QFile f(dir + "/" + name);
+        return f.open(QIODevice::WriteOnly) && f.write(text) == text.size();
+    };
+    expect(write("notes.txt", "# HTTrack bundle 1\n"), "write a stray file");
+    expect(loginBundleDir(dir).isEmpty(), "a file without the .hts name is not a bundle");
+    // A custom mirror structure can save a downloaded page as page.hts in the project folder.
+    expect(write("page.hts", "<html>\n"), "write a mirrored page.hts");
+    expect(loginBundleDir(dir).isEmpty() && loginBundleFiles(dir).isEmpty(), "a page.hts is not a bundle");
+    QDir().mkpath(dir + "/hts-bundles");
+    expect(write("hts-bundles/old.hts", "# HTTrack bundle 1\n"), "write a bundle in a subfolder");
+    expect(loginBundleDir(dir).isEmpty(), "a bundle in a subfolder is not read");
 
-    QFile other(tmp.path() + "/hts-bundles/notes.txt");
-    expect(other.open(QIODevice::WriteOnly), "write a stray file");
-    other.close();
-    expect(loginBundleDir(tmp.path()).isEmpty(), "a folder without a bundle is not passed");
+    expect(write("example.com.hts", "# HTTrack bundle 1\ncookies\n"), "write a bundle file, as WinHTTrack does");
+    expect(loginBundleDir(dir) == dir, "the project folder with a bundle is passed");
+    expect(loginBundleFiles(dir) == QStringList("example.com.hts"), "only the bundle is listed");
 
-    QFile f(tmp.path() + "/hts-bundles/example.com.hts");
-    expect(f.open(QIODevice::WriteOnly), "write a bundle file");
-    f.close();
-    expect(loginBundleDir(tmp.path()) == tmp.path() + "/hts-bundles", "a folder with a bundle is passed");
+    expect(write("empty.hts", "") && write("short.hts", "# HTTrack bund"), "write an empty and a truncated *.hts");
+    expect(loginBundleFiles(dir) == QStringList("example.com.hts"), "an empty or truncated *.hts is not a bundle");
+    expect(write("UPPER.HTS", "# HTTrack bundle 1\ncookies\n"), "write a bundle with an upper-case name");
+    // The engine opens "UPPER.hts", which finds this file only on a disk that ignores case.
+    const QStringList listed = loginBundleFiles(dir);
+    const QSet<QString> upper = QFileInfo::exists(dir + "/UPPER.hts") ? QSet<QString>({"UPPER.HTS", "example.com.hts"})
+                                : QSet<QString>({"example.com.hts"});
+    expect(QSet<QString>(listed.begin(), listed.end()) == upper, "an upper-case *.HTS is listed when the engine can open it");
+    QFile::remove(dir + "/UPPER.HTS");
+    expect(write("my site.hts", "# HTTrack bundle 1\ncookies\n"), "write a bundle with a name the engine refuses");
+    expect(loginBundleFiles(dir) == QStringList("example.com.hts"), "a name the engine refuses is not listed");
+    expect(write("bom.hts", "\xEF\xBB\xBF# HTTrack bundle 1\ncookies\n"), "write a bundle that starts with a BOM");
+    expect(loginBundleFiles(dir) == QStringList({"bom.hts", "example.com.hts"}), "a bundle after a BOM is listed");
+#ifndef Q_OS_WIN
+    // Windows has no way to take read access away through permissions.
+    expect(write("locked.hts", "# HTTrack bundle 1\ncookies\n")
+           && QFile::setPermissions(dir + "/locked.hts", QFileDevice::Permissions())
+           && !QFile(dir + "/locked.hts").open(QIODevice::ReadOnly), "write a bundle nobody can read");
+    expect(loginBundleFiles(dir) == QStringList({"bom.hts", "example.com.hts", "locked.hts"}),
+           "a bundle nobody can read is listed, so Clear deletes it");
+#endif
 }
 
 static void testHeldFor()
@@ -402,11 +430,11 @@ static void testEngine()
     QStringList errs;
     errs << br.error;
     QTemporaryDir tmpErr;
-    expect(loginWriteBundles({bad}, tmpErr.path() + "/hts-bundles") == errs, "the write returns the engine's error text");
+    expect(loginWriteBundles({bad}, tmpErr.path()) == errs, "the write returns the engine's error text");
 
     // A check writes nothing, and a write does.
     QTemporaryDir tmp;
-    const QString dir = tmp.path() + "/hts-bundles";
+    const QString dir = tmp.path() + "/project";
     expect(tmp.isValid(), "temp dir");
     expect(!QDir(dir).exists(), "a check leaves no folder");
     expect(loginWriteBundles({b}, dir).isEmpty(), "the write succeeds");
@@ -415,15 +443,20 @@ static void testEngine()
     expect(written.open(QIODevice::ReadOnly), "the bundle file opens");
     const QByteArray content = written.readAll();
     expect(content.contains("www.example.com") && content.contains("sso.example.org") && content.contains("TestAgent/1.0"), "the bundle holds the hosts and the agent");
-    expect(loginBundleDir(tmp.path()) == dir, "the folder then counts as holding a bundle");
+    expect(loginBundleDir(dir) == dir, "the project folder then counts as holding a bundle");
 #ifndef Q_OS_WIN
-    const QFileDevice::Permissions mode = QFileInfo(dir).permissions();
-    expect((mode & QFileDevice::ReadOwner) && (mode & QFileDevice::WriteOwner) && (mode & QFileDevice::ExeOwner), "the owner uses the folder");
-    expect(isPrivate(dir), "nobody else reaches the folder");
+    expect(isPrivate(dir + "/example.com.hts"), "the bundle is private");
+    // The project folder is the mirror root, so a new bundle leaves its mode alone.
+    const QFileDevice::Permissions open = QFileDevice::ReadOwner | QFileDevice::WriteOwner | QFileDevice::ExeOwner
+                                          | QFileDevice::ReadOther | QFileDevice::ExeOther;
+    expect(QFile::setPermissions(dir, open) && loginWriteBundles({b}, dir).isEmpty(), "a second write succeeds");
+    expect((QFileInfo(dir).permissions() & ~(QFileDevice::ReadUser | QFileDevice::WriteUser | QFileDevice::ExeUser)) == open,
+           "the project folder keeps its mode");
+    expect(isPrivate(dir + "/example.com.hts"), "the rewritten bundle is private");
 #endif
 
     QTemporaryDir tmp2;
-    expect(loginWriteBundles({bad}, tmp2.path() + "/hts-bundles").size() == 1, "a refused login is reported");
+    expect(loginWriteBundles({bad}, tmp2.path()).size() == 1, "a refused login is reported");
     expect(loginBundleDir(tmp2.path()).isEmpty(), "a refused login leaves no bundle");
 
 #ifndef Q_OS_WIN
@@ -432,7 +465,7 @@ static void testEngine()
                                                                             | QFileDevice::ExeOwner | QFileDevice::ReadOther | QFileDevice::ExeOther),
            "a shared folder");
     const QFileDevice::Permissions shared = QFileInfo(elsewhere).permissions();
-    expect(QFile::link(elsewhere, tmp2.path() + "/linked"), "hts-bundles link");
+    expect(QFile::link(elsewhere, tmp2.path() + "/linked"), "project folder link");
     expect(loginWriteBundles({b}, tmp2.path() + "/linked").isEmpty(), "a linked bundle folder is followed");
     expect(isPrivate(elsewhere + "/example.com.hts"), "the bundle there is private");
     expect(QFileInfo(elsewhere).permissions() == shared, "the linked folder keeps its mode");
@@ -578,7 +611,7 @@ static void testRewrite()
     hts_init();
 
     QTemporaryDir tmp;
-    const QString dir = tmp.path() + "/hts-bundles";
+    const QString dir = tmp.path();
     const QString file = dir + "/example.com.hts";
     LoginBundle b;
     b.url = "https://www.example.com/account";
