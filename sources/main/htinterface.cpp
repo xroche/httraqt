@@ -222,23 +222,24 @@ void pollEngine()
 
 #ifdef HTTRAQT_LOGIN_BROWSER_BUILT
 // Crawl thread: pauses for a login wall on a bundle's host, once per bundle, and hands it to the GUI.
-static hts_challenge_action __cdecl wrapper_challenge(t_hts_callbackarg *carg, httrackp *opt,
+hts_challenge_action __cdecl wrapper_challenge(t_hts_callbackarg *carg, httrackp *opt,
         const hts_challenge *c)
 {
     (void) carg;
     (void) opt;
+    const QUrl target(QString::fromUtf8(c->target));
     const bool hitsLogin = c->hits_login != HTS_FALSE;
     const bool looksLikeLogin = c->looks_like_login != HTS_FALSE;
     const bool bot = c->reason == HTS_CHALLENGE_BOT;
 
-    if (!reloginWanted(c->bundle, c->bundle_url, hitsLogin, looksLikeLogin, bot, c->target)) {
+    if (!reloginWanted(c->bundle, c->bundle_url, isWebUrl(target), hitsLogin, looksLikeLogin, bot)) {
         return HTS_CHALLENGE_CONTINUE;
     }
 
     ReloginRequest r;
     r.bundle = QString::fromUtf8(c->bundle);
     r.login = QString::fromUtf8(c->login);
-    r.open = QUrl(QString::fromUtf8(c->target));
+    r.open = target;
     r.start = QString::fromUtf8(c->bundle_url);
     return mainWidget->postRelogin(r) ? HTS_CHALLENGE_PAUSE : HTS_CHALLENGE_CONTINUE;
 }

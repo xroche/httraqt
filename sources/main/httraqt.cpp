@@ -489,16 +489,17 @@ bool HTTraQt::askRelogin(const QUrl &open)
 #ifdef HTTRAQT_LOGIN_BROWSER_BUILT
 bool HTTraQt::postRelogin(const ReloginRequest &request)
 {
-    if (!reloginQueue.post(request)) {
-        return false;
+    const ReloginPost posted = reloginQueue.post(request);
+
+    if (posted == ReloginPost::Queued) {
+        QMetaObject::invokeMethod(this, [this]() {
+            if (!reloginQueue.busy()) {
+                nextRelogin();
+            }
+        }, Qt::QueuedConnection);
     }
 
-    QMetaObject::invokeMethod(this, [this]() {
-        if (!reloginQueue.busy()) {
-            nextRelogin();
-        }
-    }, Qt::QueuedConnection);
-    return true;
+    return posted != ReloginPost::Refused;
 }
 
 
