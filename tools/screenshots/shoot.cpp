@@ -122,22 +122,22 @@ void addDialogShot(const char *cls, const QString &stem)
 
 void buildWalk()
 {
-    // OptionsDialog tabs in order, with their catalog texts.
+    // OptionsDialog tabs in order. The file names keep their old numbers, which the guide links to.
     static const struct {
         int name;
         const char *stem;
     } optionTabs[] = {
-        {_LINKS, "04_options_links"},
-        {_BUILD, "05_options_build"},
+        {_PROXY, "08_options_proxy"},
         {_SCANRULEZ, "06_options_scan_rules"},
         {_LIMITS, "07_options_limits"},
-        {_PROXY, "08_options_proxy"},
-        {_EXPERTS, "09_options_experts_only"},
-        {_MIMETYPES, "10_options_mime_types"},
         {_FLOWCONTROL, "11_options_flow_control"},
+        {_LINKS, "04_options_links"},
+        {_BUILD, "05_options_build"},
         {_SPIDER, "12_options_spider"},
+        {_MIMETYPES, "10_options_mime_types"},
         {_BROWSERID, "13_options_browser_id"},
         {_LOGINDEX, "14_options_log_index_cache"},
+        {_EXPERTS, "09_options_experts_only"},
     };
     const int tabCount = int(sizeof(optionTabs) / sizeof(*optionTabs));
 
