@@ -94,7 +94,11 @@ int main(int argc, char **argv)
     QMetaObject::invokeMethod(w, "restoreWindow");
     QApplication::processEvents();
     check(w->isVisible() && w->isMaximized(), "the tray does not give back a maximized window");
-    check(QApplication::activeWindow() == w, "the tray does not bring the window to the front");
+    other.activateWindow(); // the window stays open behind another one
+    QApplication::processEvents();
+    QMetaObject::invokeMethod(w, "restoreWindow");
+    QApplication::processEvents();
+    check(QApplication::activeWindow() == w, "the tray does not bring a window behind another one to the front");
     other.hide();
 
     const QList<QAction *> tray = w->findChild<QMenu *>("trayIconMenu")->actions();
