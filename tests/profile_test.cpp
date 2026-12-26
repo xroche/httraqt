@@ -965,6 +965,16 @@ static void testRetryZero(cOptions &o)
 }
 
 
+// Does a WinHTTrack pause past 2^31 bytes load, save and reach the engine whole?
+static void testPastInt(cOptions &o)
+{
+    load(o, "MaxWait=4000000000\n");
+    expect(cOptions::prOptions["MaxWait"].toLongLong() == 4000000000LL, "MaxWait=4000000000 loads", cOptions::prOptions["MaxWait"].toString());
+    expect(save(o).contains("\nMaxWait=4000000000\n"), "MaxWait=4000000000 saves", save(o));
+    expect(engineArgs(o, 0).contains("-G4000000000"), "MaxWait=4000000000 is sent", engineArgs(o, 0).join('|'));
+}
+
+
 // WinHTTrack sends a typed 0 limit, and HTTraQt 1.4 saved an unset limit as 0.
 static void testLimitsZero(cOptions &o)
 {
@@ -1218,6 +1228,7 @@ int main()
     testEngineArgs(o);
     testRetryZero(o);
     testLimitsZero(o);
+    testPastInt(o);
     testGluedNumbers(o);
     testDefaults(o);
     testUserAgent(o);

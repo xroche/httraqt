@@ -95,6 +95,11 @@ void cOptions::SetProfile(const QString &variName, int val)
 
     QVariant tmp = prOptions.value(variName);
 
+    if (tmp.typeId() == QMetaType::LongLong) {
+        prOptions[variName] = qlonglong(val);
+        return;
+    }
+
     if (tmp.typeId() != QMetaType::Int) {
         qDebug() << "Wrong type, setProfile()" << variName << "was expected INTEGER!";
         return;
@@ -267,6 +272,9 @@ QList<QPair<QString, QString> > cOptions::profileEntries(bool gl)
             }
 
             v = n != -1 ? QString::number(n) : QString();
+        } else if ((*iopt).typeId() == QMetaType::LongLong) {
+            const qlonglong n = (*iopt).toLongLong();
+            v = n != -1 ? QString::number(n) : QString();
         } else {
             continue;
         }
@@ -410,6 +418,17 @@ void cOptions::loadOptions(QSettings *s)
 
             continue;
         }
+
+        if ((*iopt).typeId() == QMetaType::LongLong) {
+            bool iOk;
+            const qlonglong n = s->value(iopt.key(), (*iopt).toLongLong()).toString().toLongLong(&iOk);
+
+            if (iOk == true) {
+                (*iopt) = n;
+            }
+
+            continue;
+        }
     }
 
     // WinHTTrack keeps the whole agent in UserID, so show and send it.
@@ -450,8 +469,10 @@ void cOptions::loadOptions(QSettings *s)
 
         // It saved an unset limit as 0.
         for (const char *key : {"Retry", "TimeOut", "RateOut", "MaxWait", "MaxTime", "MaxLinks"}) {
-            if (prOptions[key].toInt() == 0) {
-                prOptions[key] = -1;
+            if (prOptions[key].toLongLong() == 0) {
+                QVariant unset(-1);
+                unset.convert(prOptions[key].metaType()); // MaxWait is 64 bits
+                prOptions[key] = unset;
             }
         }
 
@@ -518,8 +539,7 @@ QStringList cOptions::liveOptionArgs()
     args << "-m" + QString::number(other) + "," + QString::number(html);
     GetProfile("MaxAll", nf);
     args << "-M" + QString::number(qMax(engineLimit(nf), (qint64)0));
-    GetProfile("MaxWait", n);
-    args << "-G" + QString::number(qMax(n, 0));
+    args << "-G" + QString::number(qMax(GetProfile("MaxWait").toLongLong(), qlonglong(0)));
     GetProfile("MaxTime", n);
     args << "-E" + QString::number(qMax(n, 0));
 
@@ -737,7 +757,7 @@ void cOptions::initOptions()
     prOptions[ "MaxHtml" ] = -1.0;
     prOptions[ "MaxOther" ] = -1.0;
     prOptions[ "MaxAll" ] = -1.0;
-    prOptions[ "MaxWait" ] = -1;
+    prOptions[ "MaxWait" ] = qlonglong(-1); // bytes, which the engine reads as 64 bits
     prOptions[ "MaxTime" ] = -1;
     prOptions[ "MaxRate" ] = -1.0;
     prOptions[ "MaxConn" ] = -1.0; // connections per second, not MB

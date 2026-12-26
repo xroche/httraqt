@@ -910,17 +910,17 @@ static void sizeAndPauseFields(HTTraQt *app)
     expect(rate->text() == "0,5", "the rate takes a comma", rate->text());
     Q_EMIT rate->editingFinished();
     expect(rateBox->currentText() == "0.5", "a French 0,5 picks the 0.5 rate", rateBox->currentText());
-    type(pause, "2000000000");
-    expect(pause->text() == "2000000000", "the pause takes ten digits", pause->text());
+    type(pause, "4000000000");
+    expect(pause->text() == "4000000000", "the pause takes ten digits", pause->text());
     expect(d.findChild<QLabel *>("label65535_3_2")->text() == "B", "the pause is in bytes", d.findChild<QLabel *>("label65535_3_2")->text());
     d.getFromGUI();
     expect(cOptions::prOptions["MaxAll"].toDouble() == 1.5, "a site limit of 1,5 MB", cOptions::prOptions["MaxAll"].toString());
     expect(cOptions::prOptions["MaxOther"].toDouble() == 1, "a French 1,000 MB is 1 MB", cOptions::prOptions["MaxOther"].toString());
     other->clear(); // unreadable once the locale is English
     expect(cOptions::prOptions["MaxRate"].toDouble() == 0.5, "a rate of 0,5 MB/s", cOptions::prOptions["MaxRate"].toString());
-    expect(cOptions::prOptions["MaxWait"].toInt() == 2000000000, "a pause of 2000000000 bytes", cOptions::prOptions["MaxWait"].toString());
+    expect(cOptions::prOptions["MaxWait"].toLongLong() == 4000000000LL, "a pause of 4000000000 bytes, past 2^31", cOptions::prOptions["MaxWait"].toString());
     cOptions::prOptions["CurrentUrl"] = QString("http://example.com/");
-    expect(app->engineArguments(0).contains("-G2000000000"), "the engine gets the pause", app->engineArguments(0).join(' '));
+    expect(app->engineArguments(0).contains("-G4000000000"), "the engine gets the pause", app->engineArguments(0).join(' '));
 
     // OK refuses a number it cannot save, with an error on its field.
     QStringList boxes;
@@ -944,7 +944,7 @@ static void sizeAndPauseFields(HTTraQt *app)
     const struct {
         QLineEdit *edit;
         const char *text;
-    } bad[] = {{pause, "99999999999"}, {minRate, "99999999999"}, {size, "1,5"}, {size, "1,000"}, {size, "1.000,5"}};
+    } bad[] = {{pause, "99999999999999999999"}, {minRate, "99999999999"}, {size, "1,5"}, {size, "1,000"}, {size, "1.000,5"}};
 
     for (const auto &b : bad) {
         const QString good = b.edit->text();
@@ -956,7 +956,7 @@ static void sizeAndPauseFields(HTTraQt *app)
         }
         d.findChild<QPushButton *>("buttonOk")->click();
         expect(boxes == QStringList{cTranslator::translate(_NUMBER_REFUSED)} && d.isVisible() && b.edit->text() == b.text && d.focusWidget() == b.edit && b.edit->isVisible(), QString("OK refuses %1 on its field").arg(b.text), boxes.join(" | "));
-        expect(cOptions::prOptions["MaxWait"].toInt() == 2000000000 && cOptions::prOptions["MaxAll"].toDouble() == 1.5, QString("%1 changes no option").arg(b.text));
+        expect(cOptions::prOptions["MaxWait"].toLongLong() == 4000000000LL && cOptions::prOptions["MaxAll"].toDouble() == 1.5, QString("%1 changes no option").arg(b.text));
         b.edit->setText(good);
         boxes.clear();
     }
@@ -969,7 +969,7 @@ static void sizeAndPauseFields(HTTraQt *app)
         before[k] = saved.value(k);
     }
 
-    type(pause, "99999999999");
+    type(pause, "99999999999999999999");
     d.findChild<QPushButton *>("pushDefault")->click();
     saved.sync();
     QMap<QString, QVariant> after;
@@ -978,9 +978,9 @@ static void sizeAndPauseFields(HTTraQt *app)
         after[k] = saved.value(k);
     }
 
-    expect(boxes == QStringList{cTranslator::translate(_NUMBER_REFUSED)} && d.focusWidget() == pause, "Save as default refuses 99999999999", boxes.join(" | "));
-    expect(after == before && cOptions::prOptions["MaxWait"].toInt() == 2000000000, "Save as default saves nothing then");
-    pause->setText("2000000000");
+    expect(boxes == QStringList{cTranslator::translate(_NUMBER_REFUSED)} && d.focusWidget() == pause, "Save as default refuses 99999999999999999999", boxes.join(" | "));
+    expect(after == before && cOptions::prOptions["MaxWait"].toLongLong() == 4000000000LL, "Save as default saves nothing then");
+    pause->setText("4000000000");
     boxes.clear();
 
     d.findChild<QPushButton *>("buttonOk")->click();
