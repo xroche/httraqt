@@ -122,22 +122,22 @@ void addDialogShot(const char *cls, const QString &stem)
 
 void buildWalk()
 {
-    // OptionsDialog tabs in order, with their English names.
+    // OptionsDialog tabs in order, with their catalog texts.
     static const struct {
-        const char *name;
+        int name;
         const char *stem;
     } optionTabs[] = {
-        {"Links", "04_options_links"},
-        {"Build", "05_options_build"},
-        {"Scan Rules", "06_options_scan_rules"},
-        {"Limits", "07_options_limits"},
-        {"Proxy", "08_options_proxy"},
-        {"Experts Only", "09_options_experts_only"},
-        {"MIME Types", "10_options_mime_types"},
-        {"Flow Control", "11_options_flow_control"},
-        {"Spider", "12_options_spider"},
-        {"Browser ID", "13_options_browser_id"},
-        {"Log, Index, Cache", "14_options_log_index_cache"},
+        {_LINKS, "04_options_links"},
+        {_BUILD, "05_options_build"},
+        {_SCANRULEZ, "06_options_scan_rules"},
+        {_LIMITS, "07_options_limits"},
+        {_PROXY, "08_options_proxy"},
+        {_EXPERTS, "09_options_experts_only"},
+        {_MIMETYPES, "10_options_mime_types"},
+        {_FLOWCONTROL, "11_options_flow_control"},
+        {_SPIDER, "12_options_spider"},
+        {_BROWSERID, "13_options_browser_id"},
+        {_LOGINDEX, "14_options_log_index_cache"},
     };
     const int tabCount = int(sizeof(optionTabs) / sizeof(*optionTabs));
 
@@ -170,16 +170,18 @@ void buildWalk()
             QString name = bar->tabText(i);
 
             // A new or moved tab would give every later shot the wrong name.
-            if (bar->count() != tabCount || name != optionTabs[i].name) {
+            const QString want = cTranslator::translate(optionTabs[i].name);
+
+            if (bar->count() != tabCount || name.isEmpty() || name != want) {
                 fail(QString("options tab %1 is \"%2\" of %3, expected \"%4\" of %5")
-                     .arg(i).arg(name).arg(bar->count()).arg(optionTabs[i].name).arg(tabCount));
+                     .arg(i).arg(name).arg(bar->count()).arg(want).arg(tabCount));
             }
 
             bar->setCurrentIndex(i);
         });
         addDialogShot("OptionsDialog", optionTabs[i].stem);
 
-        if (qstrcmp(optionTabs[i].name, "Browser ID") == 0) {
+        if (optionTabs[i].name == _BROWSERID) {
             add("open accept headers", [] {
                 clickLater(find<QAbstractButton>(modal(), "buttonAcceptHeaders"));
             });

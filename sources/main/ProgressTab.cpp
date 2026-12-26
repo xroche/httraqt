@@ -91,7 +91,7 @@ ProgressTab::ProgressTab(QWidget *parent, Qt::WindowFlags fl)
         });
     });
     drop->enabled = [this]() {
-        return mirrorStoppable(this->parent->global_opt, this->parent->termine != 0, this->parent->soft_term_requested != 0);
+        return mirrorStoppable(this->parent->global_opt, this->parent->termine, this->parent->soft_term_requested != 0);
     };
     installEventFilter(drop);
     setAcceptDrops(true);

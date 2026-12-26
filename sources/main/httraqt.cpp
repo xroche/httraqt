@@ -70,6 +70,7 @@
 #include "includes/StartTab.h"
 #include "includes/ConfirmTab.h"
 #include "includes/ProgressTab.h"
+#include "includes/TransferDialog.h"
 #include "includes/FinalTab.h"
 #include "includes/stoprequest.h"
 #include "includes/addurls.h"
@@ -262,54 +263,85 @@ static void warnNotSaved(HTTraQt *app, const QStringList &files)
 }
 
 
-void HTTraQt::dropBundleSuffixes(const QString &projectDir, const QSet<QString> &files)
+bool HTTraQt::confirmListSuffixDrop(const QString &file)
+{
+    const QString shown = QDir::toNativeSeparators(file);
+
+    // Another project may share the file.
+    if (MessageBox::exec(this, translate(_QUEST), translate(_LOGIN_LIST_ASK).arg(shown), QMessageBox::Question)
+            == QMessageBox::Yes) {
+        return true;
+    }
+
+    MessageBox::exec(this, translate(_WARNING), translate(_LOGIN_LIST_KEPT).arg(shown), QMessageBox::Warning);
+    return false;
+}
+
+
+/// Removes the suffix of bundles NAMES from the addresses saved in the profile FILE. Returns false when it cannot save them.
+static bool dropSavedSuffixes(const QString &file, const QSet<QString> &names)
+{
+    QSettings s(file, WIniFormat);
+    QString saved = s.value("CurrentUrl").toString();
+    cOptions::profile_decode(saved);
+    QString dropped = loginDropBundleSuffixes(saved, names);
+    const bool changed = dropped != saved;
+    cOptions::profile_code(dropped);
+
+    // Qt caches a value it failed to write, so sync() retries it and reports the failure again.
+    if (changed && !prepareSettingsFile(file)) {
+        return false;
+    }
+
+    if (changed) {
+        s.setValue("CurrentUrl", dropped);
+    }
+
+    s.sync();
+    return s.status() == QSettings::NoError;
+}
+
+
+void HTTraQt::dropBundleSuffixes(const QString &projectDir, const QSet<QString> &files, bool withList)
 {
     QSet<QString> names;
 
     for (const QString &f : files) {
-        names.insert(QFileInfo(f).completeBaseName());
+        // A bundle that could not be deleted still serves its suffix.
+        if (!QFileInfo::exists(projectDir + "/hts-bundles/" + f)) {
+            names.insert(QFileInfo(f).completeBaseName());
+        }
     }
 
+    const QString file = projectProfile(projectDir);
+    QString list;
+
     if (loginsHeldFor(currentProjectDir(), projectDir)) {
-        QTextEdit *box = static_cast<OptionsTab*>(widgets[2])->textEdit;
-        box->setPlainText(loginDropBundleSuffixes(box->toPlainText(), names));
+        OptionsTab *options = static_cast<OptionsTab*>(widgets[2]);
+        options->textEdit->setPlainText(loginDropBundleSuffixes(options->textEdit->toPlainText(), names));
         QString url;
         GetProfile("CurrentUrl", url);
         SetProfile("CurrentUrl", loginDropBundleSuffixes(url, names));
+        // The next mirror takes the list file from the options page, which saves it only on Next.
+        list = options->urlListFile();
+    } else if (!file.isEmpty()) {
+        list = profileValue(projectDir, "CurrentURLList").trimmed();
     }
 
     // Only the addresses change, because the open project may hold unsaved options.
-    const QString file = projectProfile(projectDir);
-
-    if (file.isEmpty()) {
-        return;
+    if (!file.isEmpty() && !dropSavedSuffixes(file, names)) {
+        warnNotSaved(this, QStringList(file));
     }
 
-    QSettings s(file, WIniFormat);
-    QString saved = s.value("CurrentUrl").toString();
-    profile_decode(saved);
-    QString dropped = loginDropBundleSuffixes(saved, names);
-    const bool changed = dropped != saved;
-    profile_code(dropped);
-
-    // Qt caches a value it failed to write, so sync() retries it and reports the failure again.
-    if (!changed || prepareSettingsFile(file)) {
-        if (changed) {
-            s.setValue("CurrentUrl", dropped);
-        }
-
-        s.sync();
-
-        if (s.status() == QSettings::NoError) {
-            return;
-        }
+    // The engine also reads the list file, and asking last leaves the profile saved if the app dies during the question.
+    if (withList && !list.isEmpty() && listHasBundleSuffixes(list, names) && confirmListSuffixDrop(list)
+            && !dropListBundleSuffixes(list, names)) {
+        warnNotSaved(this, QStringList(list));
     }
-
-    warnNotSaved(this, QStringList(file));
 }
 
 
-void HTTraQt::dropProjectLogins(const QString &projectDir)
+void HTTraQt::dropProjectLogins(const QString &projectDir, bool withList)
 {
     QStringList keys;
     QSet<QString> held;
@@ -353,14 +385,15 @@ void HTTraQt::dropProjectLogins(const QString &projectDir)
         abortRelogin();
     } else {
         warnNotSaved(this, forgetLoginFiles(projectDir, keys, nullptr));
-        dropBundleSuffixes(projectDir, cleared + held);
+        dropBundleSuffixes(projectDir, cleared + held, withList);
     }
 }
 
 
 void HTTraQt::forgetProjectLogin(const QString &projectDir)
 {
-    dropProjectLogins(projectDir);
+    // The project goes away, and another project sharing its list file still has its own bundle.
+    dropProjectLogins(projectDir, false);
 #ifdef HTTRAQT_LOGIN_BROWSER_BUILT
     forgetLoginProfile(this, projectDir);
 #endif
@@ -376,7 +409,9 @@ BrowserLoginWindow *HTTraQt::newLoginWindow(const QUrl &start)
             currentProjectDir(), this);
     win->setAttribute(Qt::WA_DeleteOnClose);
     // The window then deletes the project's profile itself.
-    connect(win, &BrowserLoginWindow::cleared, this, &HTTraQt::dropProjectLogins);
+    connect(win, &BrowserLoginWindow::cleared, this, [this](const QString & dir) {
+        dropProjectLogins(dir);
+    });
     return win;
 }
 #endif
@@ -662,8 +697,9 @@ void HTTraQt::launch()
         cmdOpt += " -#u" + QString::number(intHH * 3600 + intMM * 60 + intSS);
     }
 
-    termine = 0;
+    termine = false;
     soft_term_requested = 0;
+    termine_requested = false;
 
     // Only the GUI thread creates and frees global_opt, so its timers never see a freed one.
     hts_init();
@@ -787,9 +823,7 @@ HTTraQt::HTTraQt(QWidget* parent, Qt::WindowFlags flags)
     // A log-off or shutdown stops the mirror, so that the engine marks it as interrupted.
     connect(qApp, &QGuiApplication::commitDataRequest, this, &HTTraQt::sessionEnding);
 
-    // flag de termination
-
-    termine = 0;
+    termine = false;
     soft_term_requested = 0;
 
     dModel.setReadOnly(true);
@@ -885,6 +919,11 @@ void HTTraQt::threadFinished(void)
         optionsWindow->reject();
     }
 
+    // WinHTTrack closes the transfer details when the mirror ends.
+    for (TransferDialog *transfer : findChildren<TransferDialog *>()) {
+        transfer->close();
+    }
+
     // The last poll can be one tick old, and the end page needs the final error count.
     mutex.lock();
     pollEngine();
@@ -893,15 +932,6 @@ void HTTraQt::threadFinished(void)
     if (global_opt != NULL) {
         hts_free_opt(global_opt);
         global_opt = NULL;
-    }
-
-    if (!loginFilesToDrop.isEmpty()) {
-        const QStringList failed = forgetLoginFiles(loginFilesToDrop, cookiesToDrop, &bundlesToDrop);
-        dropBundleSuffixes(loginFilesToDrop, bundlesToDrop);
-        loginFilesToDrop.clear();
-        cookiesToDrop.clear();
-        bundlesToDrop.clear();
-        warnNotSaved(this, failed);
     }
 
     // As in WinHTTrack, the title says how the mirror ended.
@@ -913,7 +943,13 @@ void HTTraQt::threadFinished(void)
     progress->moveLogPages(progress->tabWidget, (static_cast<FinalTab*>(widgets[5]))->logTabs);
 
     (static_cast<FinalTab*>(widgets[5]))->showEndState(end, message, reason);
-    notifyMirrorEnd(end);
+
+    // WinHTTrack brings a window hidden in the tray back, but leaves a minimized one alone.
+    if (isHidden()) {
+        restoreWindow();
+    }
+
+    notifyMirrorEnd();
     buttonsWidget->onNext(); // to log page
     onEndMirror();
 
@@ -924,6 +960,16 @@ void HTTraQt::threadFinished(void)
     // The lock makes the next run preselect "Continue interrupted download", so losing it is only a warning.
     if (!markInterrupted(currentProjectDir(), mirrorEndResumable(end))) {
         qWarning() << "cannot write the interrupted.lock of" << currentProjectDir();
+    }
+
+    // Clear login asks its questions after the mirror's state is saved, because the app may be killed during one.
+    if (!loginFilesToDrop.isEmpty()) {
+        const QStringList failed = forgetLoginFiles(loginFilesToDrop, cookiesToDrop, &bundlesToDrop);
+        dropBundleSuffixes(loginFilesToDrop, bundlesToDrop);
+        loginFilesToDrop.clear();
+        cookiesToDrop.clear();
+        bundlesToDrop.clear();
+        warnNotSaved(this, failed);
     }
 
     delete mth;
@@ -1226,7 +1272,7 @@ void HTTraQt::sessionEnding()
 {
     writeGUISettings(); // the session may end the program without a close event
 
-    if (mirrorStoppable(global_opt, termine != 0, soft_term_requested != 0)) {
+    if (mirrorStoppable(global_opt, termine, soft_term_requested != 0)) {
         onStopAll();
     }
 }
@@ -1592,7 +1638,7 @@ void HTTraQt::onStopAll()
         d->reject();
     }
 
-    requestStop(global_opt, soft_term_requested);
+    requestStop(global_opt, soft_term_requested, termine_requested);
 }
 
 
@@ -1604,7 +1650,7 @@ void HTTraQt::addDroppedUrls(const QStringList &urls)
     }
 
     auto liveOpt = [this]() {
-        return mirrorStoppable(global_opt, termine != 0, soft_term_requested != 0) ? global_opt : NULL;
+        return mirrorStoppable(global_opt, termine, soft_term_requested != 0) ? global_opt : NULL;
     };
     auto resume = [this]() {
         reloginQueue.setUserPause(false);
@@ -1837,6 +1883,7 @@ void HTTraQt::activatePage(int pageNum)
     switch (pageNum) {
         case 0: { // start tab
             currentTab = 0;
+            menuPreferences->setEnabled(true); // WinHTTrack greys it only during and after a mirror
 
             // actions
             browseAct->setEnabled(true);
@@ -1851,6 +1898,7 @@ void HTTraQt::activatePage(int pageNum)
         }
 
         case 1: { // new project tab or select project
+            menuPreferences->setEnabled(true);
             (static_cast<NewProjTab*>(widgets[1]))->editBasePath->setText(currentWorkDir);
             // An unchanged path sends no textChanged, so list the projects made since the page was last shown.
             (static_cast<NewProjTab*>(widgets[1]))->rebuildDirList();
@@ -1874,6 +1922,7 @@ void HTTraQt::activatePage(int pageNum)
         }
 
         case 2: { // options tab
+            menuPreferences->setEnabled(true);
             if (currentTab == 1) {   // prüfe, ob die parameter i.o. sind: aus NewProjTab
                 if ((static_cast<NewProjTab*>(widgets[1]))->testIt() == false) {   // projektname muss vorhanden sein
                     return;
@@ -2070,7 +2119,7 @@ void HTTraQt::activatePage(int pageNum)
             viewTransferAct->setEnabled(false);
             modifyOptAct->setEnabled(false);
 
-            menuPreferences->setEnabled(true);
+            menuPreferences->setEnabled(false);
             break;
         }
 
@@ -2111,7 +2160,7 @@ void HTTraQt::viewErrorLog()
 }
 
 
-void HTTraQt::notifyMirrorEnd(MirrorEnd end)
+void HTTraQt::notifyMirrorEnd()
 {
     if (!endNoticeAct->isChecked()) {
         return;
@@ -2119,10 +2168,6 @@ void HTTraQt::notifyMirrorEnd(MirrorEnd end)
 
     QApplication::beep();
     QApplication::alert(this);
-
-    if (trayIcon != nullptr && trayIcon->isVisible()) {
-        trayIcon->showMessage(PROGRAM_NAME, endLine(mirrorEndTextId(end)));
-    }
 }
 
 

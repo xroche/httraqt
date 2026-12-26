@@ -21,6 +21,7 @@
 #include <iterator>
 #include <QtGui>
 #include <QFileDialog>
+#include <QVBoxLayout>
 
 #include "includes/httraqt.h"
 #include "includes/OptionsTab.h"
@@ -38,7 +39,8 @@
 
 class InsertUrlDialog;
 
-int OptionsTab::hl01[] = { _MOD00, _MOD01, _MOD02, _MOD03, _MOD04, _MOD05, _MOD06};
+// _MOD05 is "Update Mode" and _MOD06 "Resume Mode", so Continue (5) takes _MOD06.
+int OptionsTab::hl01[] = { _MOD00, _MOD01, _MOD02, _MOD03, _MOD04, _MOD06, _MOD05};
 
 OptionsTab::OptionsTab(QWidget *parent, Qt::WindowFlags fl)
     : QWidget(parent, fl), loginButton(nullptr)
@@ -61,16 +63,9 @@ OptionsTab::OptionsTab(QWidget *parent, Qt::WindowFlags fl)
     connect(label05_2, SIGNAL(clicked()), this, SLOT(onGetClipboard()));
     connect(label12, SIGNAL(clicked()), this, SLOT(onURLList()));
     connect(comboAction, SIGNAL(currentIndexChanged(int)), this, SLOT(showHelp()));
-    connect(textEdit, SIGNAL(textChanged ()), this, SLOT(removeSpaceLines()));
 
     const std::function<void(const QStringList &)> addUrls = [this](const QStringList & urls) {
-        QString st = textEdit->toPlainText();
-
-        if (!st.isEmpty() && !st.endsWith('\n')) {
-            st += '\n';
-        }
-
-        textEdit->setPlainText(st + urls.join('\n') + '\n');
+        appendUrls(urls);
     };
     // QTextEdit already takes dropped text.
     textEdit->viewport()->installEventFilter(new UrlDropFilter(textEdit, UrlDropFilter::FilesAndLinks, addUrls));
@@ -80,8 +75,14 @@ OptionsTab::OptionsTab(QWidget *parent, Qt::WindowFlags fl)
 
 #ifdef HTTRAQT_LOGIN_BROWSER_BUILT
     loginButton = new QPushButton(this);
+    loginButton->setObjectName("loginButton");
     loginButton->setMinimumSize(150, 25);
-    gridLayout->addWidget(loginButton, 2, 2);
+    // As in WinHTTrack, the button sits under the URL box, on its right.
+    QVBoxLayout *urlColumn = new QVBoxLayout;
+    gridLayout_2->removeWidget(textEdit);
+    urlColumn->addWidget(textEdit);
+    urlColumn->addWidget(loginButton, 0, Qt::AlignRight);
+    gridLayout_2->addLayout(urlColumn, 3, 0);
     connect(loginButton, &QPushButton::clicked, this, [this]() {
         browserLogin();
     });
@@ -109,35 +110,15 @@ void OptionsTab::fitUrlBoxMinimum()
 }
 
 
-void OptionsTab::removeSpaceLines()
+void OptionsTab::appendUrls(const QStringList &urls)
 {
-    QStringList sl;
-    bool found = false;
-    QString t = textEdit->toPlainText();
-    sl = t.split("\n");
-    t = "";
+    QString st = textEdit->toPlainText();
 
-    foreach(QString entry, sl) {
-        if (entry.length() == 0) {
-            found = true;
-        }
+    if (!st.isEmpty() && !st.endsWith('\n')) {
+        st += '\n';
     }
 
-    if (found == false) {
-        return;
-    }
-
-    disconnect(textEdit, SIGNAL(textChanged ()), this, SLOT(removeSpaceLines()));
-
-    foreach(QString entry, sl) {
-        if (entry.length() > 0) {
-            t = t + entry + "\n";
-        }
-    }
-
-    textEdit->setPlainText(t);
-
-    connect(textEdit, SIGNAL(textChanged ()), this, SLOT(removeSpaceLines()));
+    textEdit->setPlainText(st + urls.join('\n') + '\n');
 }
 
 
@@ -149,12 +130,7 @@ void OptionsTab::onGetClipboard()
     originalText = getAndTestUrlString(originalText);
 
     if (originalText.length() > 0) {
-        originalText += "\n";
-
-        QString st = textEdit->toPlainText();
-        st = st + originalText;
-
-        textEdit->setPlainText(st);
+        appendUrls({originalText});
     } else {
         MessageBox::exec(this, translate(_ERR), translate(_WRONGURLS), QMessageBox::Warning);
     }
@@ -238,12 +214,7 @@ void OptionsTab::onAddURL()
     QString urlString = getAndTestUrlString(urlWithLogin(dUrl.m_urllogin, dUrl.m_urlpass, dUrl.m_urladr));
 
     if (urlString.length() > 0) {
-        urlString += "\n";
-
-        QString st = textEdit->toPlainText()/*->text()*/;
-        st = st + urlString;
-
-        textEdit->setPlainText(st);
+        appendUrls({urlString});
     } else {
         MessageBox::exec(this, translate(_ERR), translate(_WRONGURLS), QMessageBox::Warning);
     }
@@ -360,6 +331,14 @@ bool OptionsTab::testIt()
     }
 
     urls = listOfUrls.split("\n");
+    // Blank lines go when the page is left, never while the user types.
+    QStringList kept = urls;
+    kept.removeAll(QString());
+
+    if (kept.size() != urls.size()) {
+        listOfUrls = kept.join("\n") + "\n";
+        textEdit->setPlainText(listOfUrls);
+    }
 
     for (QStringList::Iterator i = urls.begin(); i != urls.end(); i++) {
         QString result;

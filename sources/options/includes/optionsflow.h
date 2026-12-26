@@ -36,6 +36,8 @@ class optionsFlow : public QWidget, private Ui::flowForm
     public:
         optionsFlow(QWidget* parent = 0, Qt::WindowFlags fl = Qt::WindowType::Widget);
         ~optionsFlow();
+        // Gives the minimum rate field when its text is no int the dialog can save, or nullptr.
+        QLineEdit *unreadableField() const;
     private:
         void initTextPoints();
 
