@@ -57,6 +57,7 @@ extern "C" {
 #include "includes/TransferDialog.h"
 #include "includes/transferrow.h"
 #include "includes/progresstext.h"
+#include "includes/statustext.h"
 #include "includes/droppedurls.h"
 #include "includes/stoprequest.h"
 
@@ -367,51 +368,13 @@ void ProgressTab::inProcessRefresh()
 bool ProgressTab::updateStatusLine()
 {
     static int toggle = 0;
-    bool parsing = false;
+    const bool stopping = mainWindow->soft_term_requested;
+    const bool paused = !stopping && hts_setpause(mainWindow->global_opt, -1);
+    const bool parsing = !stopping && !paused && hts_is_parsing(mainWindow->global_opt, -1);
+    const int phase = parsing ? hts_is_testing(mainWindow->global_opt) : 0;
+    const bool blinkOn = paused && ((toggle++) / 5) % 2;
 
-    if (!mainWindow->soft_term_requested) {
-        if (!hts_setpause(mainWindow->global_opt, -1)) {
-            if (!(parsing = hts_is_parsing(mainWindow->global_opt, -1))) {
-                inforun->setText(translate(_RECFILES));
-            } else {
-                switch (hts_is_testing(mainWindow->global_opt)) {
-                    case 0:
-                        inforun->setText(translate(_PARSHTML));
-                        break;
-
-                    case 1:
-                        inforun->setText(translate(_TESTINGLINKS));
-                        break;
-
-                    case 2:
-                        inforun->setText(translate(_PURG));
-                        break;
-
-                    case 3:
-                        inforun->setText(translate(_LCACHE));
-                        break;
-
-                    case 4:
-                        inforun->setText(translate(_WAITTIME));
-                        break;
-
-                    case 5:
-                        inforun->setText(translate(_TRDATA));
-                        break;
-                }
-            }
-        } else {
-            if (((toggle++) / 5) % 2) {
-                inforun->setText(translate(_PAUSED));
-            } else {
-                inforun->setText("");
-            }
-        }
-    } else {
-        // The mirror ends at once, so there is nothing left to press.
-        inforun->setText("");
-    }
-
+    inforun->setText(statusText(stopping, paused, blinkOn, parsing, phase, inforun->text()));
     return parsing;
 }
 
