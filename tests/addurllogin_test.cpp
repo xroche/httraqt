@@ -226,8 +226,21 @@ int main(int argc, char **argv)
     expect(profile != nullptr, "the login window uses the open project's profile");
     expect(profileCookie("tok"), "the profile holds a cookie");
 
-    // Clear login also drops the project's bundles.
+    // Clear login also drops the project's bundles, and their suffix from the addresses.
+    const auto currentUrl = [app]() {
+        QString url;
+        app->GetProfile("CurrentUrl", url);
+        return url;
+    };
+    QTextEdit *urlBox = static_cast<OptionsTab *>(app->widgets[2])->textEdit;
+    const QString suffixed = "https://www.example.com/#httrack-bundle=site\nhttps://held.net/#httrack-bundle=held.net\n"
+                             "https://other.org/#httrack-bundle=other.org";
+    const QString unsuffixed = "https://www.example.com/\nhttps://held.net/\nhttps://other.org/#httrack-bundle=other.org";
+    urlBox->setPlainText(suffixed);
+    app->SetProfile("CurrentUrl", suffixed);
     expect(clickClear(loginWindow), "the login window has Clear login");
+    expect(urlBox->toPlainText() == unsuffixed, "Clear login takes the suffix of the cleared bundles out of the box");
+    expect(currentUrl() == unsuffixed, "Clear login takes the suffix of the cleared bundles out of the project");
     expect(!QFile::exists(bundle.fileName()), "Clear login drops the project's bundles");
     expect(profile.isNull(), "Clear login deletes the project's profile");
     app->writeLoginBundles();
@@ -277,7 +290,9 @@ int main(int argc, char **argv)
     second.paste = "second.net\tFALSE\t/\tFALSE\t0\ttwo\t2\n";
     app->holdLogin(second);
     expect(clickClear(app->newLoginWindow(QUrl("about:blank"))), "a second Clear login during the mirror");
+    app->SetProfile("CurrentUrl", QString("https://www.example.com/#httrack-bundle=site"));
     QMetaObject::invokeMethod(app, "threadFinished");
+    expect(currentUrl() == "https://www.example.com/", "the suffix of a bundle cleared during the mirror goes when it ends");
     expect(!QFile::exists(bundle.fileName()), "the bundles go when the mirror ends");
     const QByteArray endJar = "# kept\nheld.net\tFALSE\t/\tFALSE\t0\theld\th\n" + otherCookie + "\n";
     expect(jarText() == endJar && jarText("/hts-cache/cookies.txt") == endJar,

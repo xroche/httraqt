@@ -485,3 +485,24 @@ bool dropLoginCookies(const QString &file, const QStringList &keys)
     return out.open(QIODevice::WriteOnly) && out.setPermissions(QFileDevice::ReadOwner | QFileDevice::WriteOwner)
            && out.write(text) == text.size() && out.commit();
 }
+
+QString loginDropBundleSuffixes(const QString &box, const QSet<QString> &names)
+{
+    static const QRegularExpression suffix("#httrack-bundle=(\\S+)");
+    QString out = box;
+    QRegularExpressionMatchIterator it = suffix.globalMatch(box);
+    QList<QRegularExpressionMatch> found;
+
+    while (it.hasNext()) {
+        found.prepend(it.next());
+    }
+
+    // From the last one, so the earlier offsets still hold.
+    for (const QRegularExpressionMatch &m : found) {
+        if (names.contains(m.captured(1))) {
+            out.remove(m.capturedStart(), m.capturedLength());
+        }
+    }
+
+    return out;
+}

@@ -269,13 +269,36 @@ static void warnNotSaved(HTTraQt *app, const QStringList &files)
 }
 
 
+void HTTraQt::dropBundleSuffixes(const QSet<QString> &files)
+{
+    QSet<QString> names;
+
+    for (const QString &f : files) {
+        names.insert(f.chopped(4));
+    }
+
+    QTextEdit *box = static_cast<OptionsTab*>(widgets[2])->textEdit;
+    const QString shown = loginDropBundleSuffixes(box->toPlainText(), names);
+
+    if (shown != box->toPlainText()) {
+        box->setPlainText(shown);
+    }
+
+    QString url;
+    GetProfile("CurrentUrl", url);
+    SetProfile("CurrentUrl", loginDropBundleSuffixes(url, names));
+}
+
+
 void HTTraQt::dropProjectLogins(const QString &projectDir)
 {
     QStringList keys;
+    QSet<QString> held;
 
     if (loginsHeldFor(heldLoginsDir, projectDir)) {
         for (const LoginBundle &b : heldLogins) {
             keys << loginCookieKeys(b.paste);
+            held.insert(b.name + ".hts");
         }
 
         heldLogins.clear();
@@ -311,6 +334,10 @@ void HTTraQt::dropProjectLogins(const QString &projectDir)
         abortRelogin();
     } else {
         warnNotSaved(this, forgetLoginFiles(projectDir, keys, nullptr));
+
+        if (loginsHeldFor(currentProjectDir(), projectDir)) {
+            dropBundleSuffixes(cleared + held);
+        }
     }
 }
 
@@ -848,6 +875,7 @@ void HTTraQt::threadFinished(void)
 
     if (!loginFilesToDrop.isEmpty()) {
         const QStringList failed = forgetLoginFiles(loginFilesToDrop, cookiesToDrop, &bundlesToDrop);
+        dropBundleSuffixes(bundlesToDrop);
         loginFilesToDrop.clear();
         cookiesToDrop.clear();
         bundlesToDrop.clear();
