@@ -768,7 +768,7 @@ void cOptions::initOptions()
     prOptions[ "UserID" ] = HTS_DEFAULT_USER_AGENT;
     prOptions[ "BrowserName" ] = "Other";
     prOptions[ "BrowserID" ] = HTS_DEFAULT_USER_AGENT;
-    // The OS that today's browsers on the build platform send.
+    // Current browsers on the build platform send this OS.
 #if defined(Q_OS_WIN)
     prOptions[ "osID" ] = "Windows NT 10.0; Win64; x64";
 #elif defined(Q_OS_MACOS)
