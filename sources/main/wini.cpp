@@ -19,14 +19,11 @@
  ***************************************************************************/
 
 #include <QIODevice>
-#include <QRegularExpression>
 
 #include "includes/wini.h"
 
 bool writeWIniFile(QIODevice &device, const QSettings::SettingsMap &map)
 {
-    QDataStream out(&device);
-
     if ( device.isOpen () && ! map.empty() ) {
         QMap<QString, QVariant>::const_iterator it;
 
@@ -52,8 +49,6 @@ bool writeWIniFile(QIODevice &device, const QSettings::SettingsMap &map)
 
 bool readWIniFile(QIODevice &device, QSettings::SettingsMap &map)
 {
-    QDataStream in(&device);
-
     if ( device.isOpen () ) {
         if ( !map.empty() ) {
             map.clear();
@@ -75,15 +70,8 @@ bool readWIniFile(QIODevice &device, QSettings::SettingsMap &map)
             QString val = line.mid(pos + 1);
 
             if ( ! key.isEmpty() ) {
-                bool isNum = false;
-                const qlonglong num = val.toLongLong ( &isNum );
-
-                // Byte limits such as MaxAll can pass 2 GB, and a number too big for 64 bits stays a string.
-                if ( isNum && val.contains ( QRegularExpression ( "^[0-9]+$" ) ) ) {
-                    map.insert ( key, num );
-                } else {
-                    map.insert ( key, QVariant ( val ).toString() );
-                }
+                // Text keeps leading zeros, and loadOptions() converts by the option's type.
+                map.insert ( key, val );
             }
         }
 

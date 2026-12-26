@@ -39,10 +39,6 @@
 
 // English .ui texts with no catalog key yet, so they stay English in every language.
 static const QMap<QString, QString> waitsForKey = {
-    {"Failed links", "the progress page's tab, no catalog text"},
-    {"Project Options", "the options window's title, no catalog text"},
-    {"Reason", "a column of the failed links tab, no catalog text"},
-    {"URL", "a column of the failed links tab, the catalog only has \"URL:\""},
 };
 
 // Maps each translatable <string> of the .ui files under @p dir to its first file:line.

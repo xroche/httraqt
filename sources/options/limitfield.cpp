@@ -142,7 +142,8 @@ QString defaultCueText(double value)
         return QString::number(value, 'f', 0);
     }
 
-    return QString::number(value, 'g', 7);
+    // A grey hint needs no more, and 100000 B/s would otherwise read "0.09536743" MB/s.
+    return QString::number(value, 'g', 3);
 }
 
 static void setCue(QLineEdit &edit, double value)
