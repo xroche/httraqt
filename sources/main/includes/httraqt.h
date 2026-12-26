@@ -357,6 +357,8 @@ class HTTraQt: public QMainWindow, public Ui::MainWindow, public cTranslator, pu
         /// Has the engine ended? The engine thread sets it and the GUI thread reads it.
         std::atomic<bool> termine{false};
         int soft_term_requested;
+        /// Was Stop pressed a second time? The engine thread reads it, and then ends the mirror at once.
+        std::atomic<bool> termine_requested{false};
         /// Is File > Pause transfer ticked? The crawl thread reads it while the engine is paused.
         std::atomic<bool> pauseHeld{false};
         bool quitConfirmed = false;
