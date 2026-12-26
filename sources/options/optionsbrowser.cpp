@@ -189,7 +189,6 @@ optionsBrowser::optionsBrowser(QWidget* parent, Qt::WindowFlags fl)
     browserForm::editAcceptLanguage->setToolTip(this->parent->translate(_ACCEPT_LANGUAGE_TIP));
     browserForm::editAcceptLanguage->setValidator(new QRegularExpressionValidator(QRegularExpression("(?!\\s*-)[^\"]*"), this));
     browserForm::editAcceptLanguage->setMaxLength(HTS_LANGISO_MAXSIZE - 1);
-    browserForm::editAcceptLanguage->setPlaceholderText(this->parent->parent->uiAcceptLanguage());
     browserForm::editDefaultReferer->setToolTip(this->parent->translate(_DEFAULT_REFERER_TIP));
     setOneWordField(*browserForm::editDefaultReferer, HTS_REFERER_MAXSIZE - 1);
     browserForm::buttonAcceptHeaders->setText(this->parent->translate(_ACCEPT_HEADERS));

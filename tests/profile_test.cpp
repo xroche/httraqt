@@ -133,6 +133,18 @@ static void testRoundTrip(cOptions &o)
            cOptions::prOptions.value("OtherHeaders").toString());
     expect(save(o).contains("OtherHeaders=If-None-Match: \"a=b\"\n"), "quotes saved back", "");
 
+    // As in WinHTTrack, an absent Accept-Language takes the default, but a saved empty one sends none.
+    o.selectedLang = "fr";
+    load(o, "Depth=1\n");
+    expect(save(o).contains("AcceptLanguage=fr, en, *\n"), "an absent language saves the default", "");
+    expectArg(o, "an absent language", "-%l \"fr, en, *\" ");
+    load(o, "AcceptLanguage=\n");
+    expect(save(o).contains("AcceptLanguage=\n"), "an empty language is saved back empty", "");
+    expectNoArg(o, "an empty language", "-%l");
+    load(o, save(o));
+    expectNoArg(o, "an empty language after a round trip", "-%l");
+    o.selectedLang.clear();
+
     const struct {
         const char *line;
         const char *arg;
@@ -817,8 +829,8 @@ template<typename Line> static void testPageArgs(cOptions &o, Line line)
 // Each engine path sends the language, referer, Retry-After cap, query keys and host aliases.
 template<typename Line> static void testTextArgs(cOptions &o, Line line)
 {
-    o.initOptions();
     o.selectedLang = "fr";
+    o.initOptions();
     QString l = line();
     expect(l.count("-%l") == 1 && l.contains("-%l fr, en, * "), "the UI language by default", l);
     for (const char *f : {"-%R", "--max-retry-after", "--strip-query", "--host-alias", "--cookies-file"}) {
@@ -830,20 +842,20 @@ template<typename Line> static void testTextArgs(cOptions &o, Line line)
     expect(l.count("-%l") == 1 && l.contains("-%l de, en, * "), "the profile language wins", l);
     cOptions::prOptions["AcceptLanguage"] = QString("  ");
     l = line();
-    expect(l.count("-%l") == 1 && l.contains("-%l fr, en, * "), "a blank language is unset", l);
-    cOptions::prOptions["AcceptLanguage"] = QString();
+    expect(!l.contains("-%l"), "a blank language sends none, as in WinHTTrack", l);
     for (const QPair<const char *, const char *> &c : QList<QPair<const char *, const char *> >({{"cs", "cs"},
-        {"zh", "zh-CN"}, {"zh_TW", "zh-TW"}, {"pt_BR", "pt-BR"}, {"uk", "uk"}, {"de", "de"}})) {
+        {"zh", "zh-CN"}, {"zh_TW", "zh-TW"}, {"pt_BR", "pt-BR"}, {"uk", "uk"}, {"de", "de"}, {"en", "en"}})) {
         o.selectedLang = c.first;
+        o.initOptions();
         l = line();
-        expect(l.count("-%l") == 1 && l.contains(QString("-%l ") + c.second + ", en, * "), "a catalog code becomes a language tag", l);
+        const QString want = QString(c.second) == "en" ? QString("-%l en, * ") : QString("-%l ") + c.second + ", en, * ";
+        expect(l.count("-%l") == 1 && l.contains(want), "a catalog code becomes a language tag", l);
     }
-    o.selectedLang = "en";
-    l = line();
-    expect(l.count("-%l") == 1 && l.contains("-%l en, * "), "English adds only the wildcard", l);
     o.selectedLang = "";
+    o.initOptions();
     expect(line().contains("-%l en, * "), "no UI language sends English", line());
     o.selectedLang = "fr";
+    o.initOptions();
 
     cOptions::prOptions["DefaultReferer"] = QString("https://example.com/from");
     expect(line().contains("-%R https://example.com/from "), "referer", line());
@@ -971,6 +983,21 @@ static void testRetryZero(cOptions &o)
 }
 
 
+// Does a WinHTTrack pause past 2^31 bytes load, save and reach the engine whole?
+static void testPastInt(cOptions &o)
+{
+    load(o, "MaxWait=4000000000\n");
+    expect(cOptions::prOptions["MaxWait"].toLongLong() == 4000000000LL, "MaxWait=4000000000 loads", cOptions::prOptions["MaxWait"].toString());
+    expect(save(o).contains("\nMaxWait=4000000000\n"), "MaxWait=4000000000 saves", save(o));
+    expect(engineArgs(o, 0).contains("-G4000000000"), "MaxWait=4000000000 is sent", engineArgs(o, 0).join('|'));
+    expect(o.liveOptionArgs().contains("-G4000000000"), "MaxWait=4000000000 is sent to a running mirror", o.liveOptionArgs().join(' '));
+    load(o, "BuildTopIndex=1\nMaxWait=0\n"); // HTTraQt 1.4 saved an unset pause as 0
+    expect(cOptions::prOptions["MaxWait"].typeId() == QMetaType::LongLong && cOptions::prOptions["MaxWait"].toLongLong() == -1,
+           "a 1.4 unset pause stays 64 bits", cOptions::prOptions["MaxWait"].typeName());
+    expect(save(o).contains("\nMaxWait=\n"), "an unset pause saves empty", save(o));
+}
+
+
 // WinHTTrack sends a typed 0 limit, and HTTraQt 1.4 saved an unset limit as 0.
 static void testLimitsZero(cOptions &o)
 {
@@ -1019,10 +1046,10 @@ static void testLimitsZero(cOptions &o)
 // The engine builds the options, and HTTraQt adds the action, the URLs and the paths.
 static void testEngineArgs(cOptions &o)
 {
+    o.selectedLang = "de";
     o.initOptions();
     o.currentWorkDir = "/w";
     o.currentProject = "my proj";
-    o.selectedLang = "de";
     cOptions::prOptions["Build"] = 14;
     cOptions::prOptions["BuildString"] = QString("%h/%n.%t");
     cOptions::prOptions["Proxy"] = QString("proxy.example");
@@ -1045,7 +1072,7 @@ static void testEngineArgs(cOptions &o)
     cOptions::prOptions["WildCardFilters"] = QString("-P other.example:8080");
     expect(!engineArgs(o, 0).join('|').contains("other.example"), "an option in the filters is dropped", engineArgs(o, 0).join('|'));
     cOptions::prOptions["WildCardFilters"] = QString("+*.zip -V touch\n-*.exe");
-    expect(all.endsWith("|-%l|de, en, *|-O|/w/my proj/"), "tail", all);
+    expect(all.contains("|-%l|de, en, *|") && all.endsWith("|-O|/w/my proj/"), "tail", all);
     expect(o.cmdArgumentsOptions(0).contains("\"/w/my proj/\""), "quoted path", o.cmdArgumentsOptions(0));
 
     a = engineArgs(o, 5); // continue
@@ -1075,6 +1102,7 @@ static void testEngineArgs(cOptions &o)
     cOptions::prOptions["CurrentUrl"] = QString("http://example.com/x ").repeated(2000);
     expect(o.engineArguments(0).size() > 2000, "URLs are not in the profile line", "");
 
+    o.selectedLang = "en";
     o.initOptions();
     cOptions::prOptions["BuildTopIndex"] = 0;
     cOptions::prOptions["MaxAll"] = -1.0;
@@ -1082,7 +1110,6 @@ static void testEngineArgs(cOptions &o)
     cOptions::prOptions["TimeOut"] = -1;
     cOptions::prOptions["Depth"] = -1;
     cOptions::prOptions["Sockets"] = 3;
-    o.selectedLang = "en";
     cOptions::prOptions["CurrentUrl"] = QString("http://a.example/\nhttp://b.example/");
     a = o.engineArguments(3);
     const QString mirror = a.join('|');
@@ -1224,6 +1251,7 @@ int main()
     testEngineArgs(o);
     testRetryZero(o);
     testLimitsZero(o);
+    testPastInt(o);
     testGluedNumbers(o);
     testDefaults(o);
     testUserAgent(o);

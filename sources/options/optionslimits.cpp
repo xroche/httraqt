@@ -111,7 +111,7 @@ QLineEdit *optionsLimits::unreadableField() const
     }
 
     bool ok;
-    limitsForm::editPause->text().toInt(&ok); // the pause is saved as an int
+    limitsForm::editPause->text().toLongLong(&ok); // the pause is saved as 64 bits
 
     return limitsForm::editPause->text().isEmpty() || ok ? nullptr : limitsForm::editPause;
 }

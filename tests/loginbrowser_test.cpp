@@ -5,7 +5,6 @@
 
 #include <QApplication>
 #include <QDeadlineTimer>
-#include <QDesktopServices>
 #include <QDir>
 #include <QKeyEvent>
 #include <QLineEdit>
@@ -15,7 +14,6 @@
 #include <QTcpServer>
 #include <QTcpSocket>
 #include <QTemporaryDir>
-#include <QTextBrowser>
 #include <QWebEngineProfile>
 #include <cstdio>
 #include "browserlogin.h"
@@ -233,9 +231,10 @@ int main(int argc, char *argv[])
     expect(!sentUserAgent.isEmpty() && win.userAgent() == QString::fromUtf8(sentUserAgent),
            "the reported User-Agent is the one the browser sent");
 
-    // QTextBrowser::setSource is a slot taking a QUrl, so it records what Help opens.
-    QTextBrowser opened;
-    QDesktopServices::setUrlHandler("httraqt-test", &opened, "setSource");
+    QUrl requested;
+    QObject::connect(&win, &BrowserLoginWindow::helpRequested, [&requested](const QUrl & url) {
+        requested = url;
+    });
     QPushButton *helpButton = button(&win, "Help");
     QPushButton *doneButton = button(&win, "Done");
     expect(helpButton != nullptr, "the window has a Help button");
@@ -244,9 +243,8 @@ int main(int argc, char *argv[])
         helpButton->click();
     }
 
-    expect(opened.source() == help, "Help opens the page it was given");
+    expect(requested == help, "Help asks for the page it was given");
     expect(win.isVisible() && win.result() == 0, "Help leaves the login open");
-    QDesktopServices::unsetUrlHandler("httraqt-test");
 
     // A key the page leaves unhandled reaches the window, and Enter there must not end the login.
     QKeyEvent enter(QEvent::KeyPress, Qt::Key_Return, Qt::NoModifier);

@@ -186,13 +186,15 @@ class HTTraQt: public QMainWindow, public Ui::MainWindow, public cTranslator, pu
         bool checkContinue(bool msg);
         /// Asks the user, then adds URLS to the running mirror.
         void addDroppedUrls(const QStringList &urls);
-        /// Opens the project @p path names (see projectFromPath()) at its options page, or in a new HTTraQt
+        /// Opens the project @p path names (see projectFromPath()) at its options page and lists it first in the recent projects, or in a new HTTraQt
         /// after the project page. Returns false and shows an error if it is not found.
         bool openProjectPath(const QString &path);
         /// Asks, then deletes the project at PATH, a .whtt file or a project folder, and forgets its login.
         void deleteProjectPath(const QString &path);
         /// Writes the open project's .whtt file and puts it first in the recent projects.
         void rememberProject();
+        /// Puts @p whtt first in the recent projects, as WinHTTrack does for every project it opens.
+        void addToRecent(const QString &whtt);
         /// Sets the window title to "@p text - [project.whtt]", or "[New project]" before a project is chosen, as WinHTTrack does.
         void showTitle(const QString &text);
         /// Puts the program name and the current project in the window title.
@@ -209,8 +211,8 @@ class HTTraQt: public QMainWindow, public Ui::MainWindow, public cTranslator, pu
         bool (*urlOpener)(const QUrl &url) = QDesktopServices::openUrl;
         /// Opens @p url in the browser, or says that no browser opened.
         void openInBrowser(const QUrl &url);
-        /// Opens help page @p url in the browser, or says that the help was not found.
-        void openHelp(const QUrl &url);
+        /// Opens help page @p url in the browser, or says over @p parent (default: this window) that the help was not found.
+        void openHelp(const QUrl &url, QWidget *parent = nullptr);
         /// Makes a click on @p banner open www.httrack.com, as WinHTTrack's banner does.
         void linkBanner(QLabel *banner);
         bool eventFilter(QObject *watched, QEvent *event) override;

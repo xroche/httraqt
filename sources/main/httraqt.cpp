@@ -412,6 +412,9 @@ BrowserLoginWindow *HTTraQt::newLoginWindow(const QUrl &start)
     connect(win, &BrowserLoginWindow::cleared, this, [this](const QString & dir) {
         dropProjectLogins(dir);
     });
+    connect(win, &BrowserLoginWindow::helpRequested, win, [this, win](const QUrl & url) {
+        openHelp(url, win);
+    });
     return win;
 }
 #endif
@@ -808,6 +811,9 @@ HTTraQt::HTTraQt(QWidget* parent, Qt::WindowFlags flags)
         }
     });
 
+    // The default Accept-Language follows the UI language, so pick it before loading the options.
+    const bool langLoaded = getLangTable();
+
     initOptions();
 
     readSettings(true); // global settings
@@ -830,7 +836,7 @@ HTTraQt::HTTraQt(QWidget* parent, Qt::WindowFlags flags)
     createTrayIcon();
 
     // Without catalogs the built-in English is expected, so only a failed catalog load is an error.
-    if (getLangTable() == false && !catalogs.isEmpty()) {
+    if (!langLoaded && !catalogs.isEmpty()) {
         MessageBox::exec(this, translate(_ERR),
                          "Can't open language file!\nDefault GUI language is english", QMessageBox::Critical);
 
@@ -1311,6 +1317,7 @@ bool HTTraQt::openProjectPath(const QString &path)
     }
 
     (static_cast<NewProjTab*>(widgets[1]))->showProject(*project);
+    addToRecent(project->whtt());
     activatePage(1);
     activatePage(2);
     return true;
@@ -1419,8 +1426,14 @@ void HTTraQt::rememberProject()
         return;
     }
 
+    addToRecent(project.whtt());
+}
+
+
+void HTTraQt::addToRecent(const QString &whtt)
+{
     QSettings s = userSettings();
-    s.setValue("RecentProjects", addRecentProject(s.value("RecentProjects").toStringList(), QDir::cleanPath(project.whtt()), 4));
+    s.setValue("RecentProjects", addRecentProject(s.value("RecentProjects").toStringList(), QDir::cleanPath(whtt), 4));
     rebuildRecentMenu();
 }
 
@@ -1478,7 +1491,7 @@ void HTTraQt::openTreeItem(const QModelIndex &index)
     if (info.suffix().compare("whtt", Qt::CaseInsensitive) == 0) {
         openProjectPath(info.filePath());
     } else {
-        QDesktopServices::openUrl(QUrl::fromLocalFile(info.filePath()));
+        openInBrowser(QUrl::fromLocalFile(info.filePath()));
     }
 }
 
@@ -1655,15 +1668,15 @@ void HTTraQt::contens()
 void HTTraQt::openInBrowser(const QUrl &url)
 {
     if (!urlOpener(url)) {
-        MessageBox::exec(this, translate(_ERR), translate(_NOBROWSER).arg(url.toDisplayString()), QMessageBox::Warning);
+        MessageBox::exec(this, translate(_ERR), translate(_NOBROWSER).arg(url.isLocalFile() ? QDir::toNativeSeparators(url.toLocalFile()) : url.toDisplayString()), QMessageBox::Warning);
     }
 }
 
 
-void HTTraQt::openHelp(const QUrl &url)
+void HTTraQt::openHelp(const QUrl &url, QWidget *parent)
 {
     if (!urlOpener(url)) {
-        MessageBox::exec(this, translate(_ERR), translate(_NOHELP), QMessageBox::Warning);
+        MessageBox::exec(parent ? parent : this, translate(_ERR), translate(_NOHELP), QMessageBox::Warning);
     }
 }
 
@@ -1715,6 +1728,7 @@ void HTTraQt::writeGUISettings(void)
 {
     QSettings s = userSettings();
     s.setValue("geometry", saveGeometry());
+    s.setValue("treeSplitter", splitter_2->saveState());
     s.setValue("WorkDir", currentWorkDir);
     s.setValue("LANGUAGE", currentLang);
     s.setValue("LASTPROJ", currentProject);
@@ -1778,6 +1792,9 @@ void HTTraQt::readGUISettings()
         setWindowState(windowState() | Qt::WindowMaximized);
     }
 
+    // A collapsed page would stay hidden on every start.
+    splitter_2->setCollapsible(1, false);
+    splitter_2->restoreState(s.value("treeSplitter").toByteArray());
     currentLang = s.value("LANGUAGE").toString();
     currentProject = s.value("LASTPROJ").toString();
     endNoticeAct->setChecked(s.value("EndNotice", false).toBool()); // off by default, because WinHTTrack binds no sound
@@ -2017,6 +2034,13 @@ void HTTraQt::activatePage(int pageNum)
 
             QString rules;
             GetProfile("WildCardFilters", rules);
+            const QStringList dangerousRules = dangerousLaunchWords(rules, translate(_LAUNCH_WORD_CUT));
+
+            if (!dangerousRules.isEmpty()) {
+                MessageBox::execWords(this, translate(_ERR), translate(_LAUNCH_RULES_DANGEROUS), launchWordList(dangerousRules, translate(_AND_MORE)));
+                return;
+            }
+
             const QStringList dropped = droppedScanWords(rules);
 
             if (!dropped.isEmpty()

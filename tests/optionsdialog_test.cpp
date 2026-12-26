@@ -162,13 +162,15 @@ static bool opens(const QTextBrowser &desktop, const QString &path)
     return desktop.source() == QUrl::fromLocalFile(path);
 }
 
-// Does a double-click in the tree open a .whtt as a project and any other file on the desktop?
+// Does a double-click in the tree open a .whtt as a project, put it in the recent projects, and open any other file on the desktop?
 static void treeDoubleClick(HTTraQt *app)
 {
     QTemporaryDir base;
     const QString notes = base.path() + "/notes.txt";
     const QString whtt = base.path() + "/site.WHTT";
-    expect(QDir().mkpath(base.path() + "/site/hts-cache") && writeText(notes) && writeText(whtt), "tree files", base.path());
+    const QString recentWhtt = QDir::cleanPath(base.path() + "/site.whtt"); // the name the open saves
+    expect(QDir().mkpath(base.path() + "/site/hts-cache") && writeText(notes) && writeText(whtt) && writeText(recentWhtt),
+           "tree files", base.path());
 
     QTextBrowser desktop;
     QDesktopServices::setUrlHandler("file", &desktop, "setSource");
@@ -188,10 +190,38 @@ static void treeDoubleClick(HTTraQt *app)
     emit app->dirView->doubleClicked(app->dModel.index(notes));
     expect(opens(desktop, notes), "a file opens on the desktop", desktop.source().toString());
 
+    QStringList seeded; // five entries, so the cap of 4 shows; the project sits second, so a duplicate shows
+    for (const char *name : {"a", "site", "b", "c", "d"}) {
+        seeded << QDir::cleanPath(base.path() + "/" + name + ".whtt");
+        expect(writeText(seeded.last()), "recent file", seeded.last());
+    }
+    userSettings().setValue("RecentProjects", seeded);
     emit app->dirView->doubleClicked(app->dModel.index(whtt));
     expect(app->currentTab == 2 && app->currentProject == "site", "a .WHTT opens its project",
            QString::number(app->currentTab) + " " + app->currentProject);
     expect(opens(desktop, notes), "a .whtt is not sent to the desktop", desktop.source().toString());
+    const QStringList recent = userSettings().value("RecentProjects").toStringList();
+    expect(recent == QStringList({recentWhtt, seeded[0], seeded[2], seeded[3]}),
+           "a project opened from the tree goes first in the recent projects, once, in a list of 4", recent.join(" "));
+
+    // WinHTTrack says "Cannot open" when no program opens the file.
+    noModal.stop();
+    QStringList shown;
+    QTimer answer;
+    QObject::connect(&answer, &QTimer::timeout, [&shown] {
+        if (QMessageBox *box = qobject_cast<QMessageBox *>(QApplication::activeModalWidget())) {
+            shown << box->text();
+            box->accept();
+        }
+    });
+    answer.start(50);
+    app->urlOpener = [](const QUrl &) {
+        return false;
+    };
+    emit app->dirView->doubleClicked(app->dModel.index(notes));
+    app->urlOpener = QDesktopServices::openUrl;
+    expect(shown == QStringList(app->translate(_NOBROWSER).arg(QDir::toNativeSeparators(notes))),
+           "a file that does not open says so", shown.join(" "));
 
     QDesktopServices::unsetUrlHandler("file");
 }
@@ -932,17 +962,17 @@ static void sizeAndPauseFields(HTTraQt *app)
     expect(rate->text() == "0,5", "the rate takes a comma", rate->text());
     Q_EMIT rate->editingFinished();
     expect(rateBox->currentText() == "0.5", "a French 0,5 picks the 0.5 rate", rateBox->currentText());
-    type(pause, "2000000000");
-    expect(pause->text() == "2000000000", "the pause takes ten digits", pause->text());
+    type(pause, "4000000000");
+    expect(pause->text() == "4000000000", "the pause takes ten digits", pause->text());
     expect(d.findChild<QLabel *>("label65535_3_2")->text() == "B", "the pause is in bytes", d.findChild<QLabel *>("label65535_3_2")->text());
     d.getFromGUI();
     expect(cOptions::prOptions["MaxAll"].toDouble() == 1.5, "a site limit of 1,5 MB", cOptions::prOptions["MaxAll"].toString());
     expect(cOptions::prOptions["MaxOther"].toDouble() == 1, "a French 1,000 MB is 1 MB", cOptions::prOptions["MaxOther"].toString());
     other->clear(); // unreadable once the locale is English
     expect(cOptions::prOptions["MaxRate"].toDouble() == 0.5, "a rate of 0,5 MB/s", cOptions::prOptions["MaxRate"].toString());
-    expect(cOptions::prOptions["MaxWait"].toInt() == 2000000000, "a pause of 2000000000 bytes", cOptions::prOptions["MaxWait"].toString());
+    expect(cOptions::prOptions["MaxWait"].toLongLong() == 4000000000LL, "a pause of 4000000000 bytes, past 2^31", cOptions::prOptions["MaxWait"].toString());
     cOptions::prOptions["CurrentUrl"] = QString("http://example.com/");
-    expect(app->engineArguments(0).contains("-G2000000000"), "the engine gets the pause", app->engineArguments(0).join(' '));
+    expect(app->engineArguments(0).contains("-G4000000000"), "the engine gets the pause", app->engineArguments(0).join(' '));
 
     // OK refuses a number it cannot save, with an error on its field.
     QStringList boxes;
@@ -966,7 +996,7 @@ static void sizeAndPauseFields(HTTraQt *app)
     const struct {
         QLineEdit *edit;
         const char *text;
-    } bad[] = {{pause, "99999999999"}, {minRate, "99999999999"}, {size, "1,5"}, {size, "1,000"}, {size, "1.000,5"}};
+    } bad[] = {{pause, "99999999999999999999"}, {minRate, "99999999999"}, {size, "1,5"}, {size, "1,000"}, {size, "1.000,5"}};
 
     for (const auto &b : bad) {
         const QString good = b.edit->text();
@@ -978,7 +1008,7 @@ static void sizeAndPauseFields(HTTraQt *app)
         }
         d.findChild<QPushButton *>("buttonOk")->click();
         expect(boxes == QStringList{cTranslator::translate(_NUMBER_REFUSED)} && d.isVisible() && b.edit->text() == b.text && d.focusWidget() == b.edit && b.edit->isVisible(), QString("OK refuses %1 on its field").arg(b.text), boxes.join(" | "));
-        expect(cOptions::prOptions["MaxWait"].toInt() == 2000000000 && cOptions::prOptions["MaxAll"].toDouble() == 1.5, QString("%1 changes no option").arg(b.text));
+        expect(cOptions::prOptions["MaxWait"].toLongLong() == 4000000000LL && cOptions::prOptions["MaxAll"].toDouble() == 1.5, QString("%1 changes no option").arg(b.text));
         b.edit->setText(good);
         boxes.clear();
     }
@@ -991,7 +1021,7 @@ static void sizeAndPauseFields(HTTraQt *app)
         before[k] = saved.value(k);
     }
 
-    type(pause, "99999999999");
+    type(pause, "99999999999999999999");
     d.findChild<QPushButton *>("pushDefault")->click();
     saved.sync();
     QMap<QString, QVariant> after;
@@ -1000,9 +1030,9 @@ static void sizeAndPauseFields(HTTraQt *app)
         after[k] = saved.value(k);
     }
 
-    expect(boxes == QStringList{cTranslator::translate(_NUMBER_REFUSED)} && d.focusWidget() == pause, "Save as default refuses 99999999999", boxes.join(" | "));
-    expect(after == before && cOptions::prOptions["MaxWait"].toInt() == 2000000000, "Save as default saves nothing then");
-    pause->setText("2000000000");
+    expect(boxes == QStringList{cTranslator::translate(_NUMBER_REFUSED)} && d.focusWidget() == pause, "Save as default refuses 99999999999999999999", boxes.join(" | "));
+    expect(after == before && cOptions::prOptions["MaxWait"].toLongLong() == 4000000000LL, "Save as default saves nothing then");
+    pause->setText("4000000000");
     boxes.clear();
 
     d.findChild<QPushButton *>("buttonOk")->click();
@@ -1044,6 +1074,21 @@ static void saveDefaultKeepsProject(HTTraQt *app)
     expect(projectKept(), "Cancel after Save as default keeps the project's options");
     userSettings().remove("Near");
     userSettings().remove("BuildString");
+}
+
+
+// Does the dialog show and clear a pause past 2^31 bytes as 64 bits?
+static void pausePastInt(HTTraQt *app)
+{
+    app->initOptions();
+    cOptions::prOptions["MaxWait"] = qlonglong(4000000000LL);
+    OptionsDialog d(app);
+    QLineEdit *pause = d.findChild<QLineEdit *>("editPause");
+    expect(pause->text() == "4000000000", "a saved pause of 4000000000 shows whole", pause->text());
+    pause->clear();
+    d.getFromGUI();
+    expect(cOptions::prOptions["MaxWait"].typeId() == QMetaType::LongLong && cOptions::prOptions["MaxWait"].toLongLong() == -1,
+           "a cleared pause is unset", cOptions::prOptions["MaxWait"].toString());
 }
 
 
@@ -1405,7 +1450,8 @@ static void labelKeys(HTTraQt *app)
 {
     const QList<QPair<const char *, const char *> > want = {{"label1141", "Max Depth"}, {"label1143", "Maximum external depth:"}, {"label1206", "Site size limit"},
         {"label1031_2", "Abandon host if error"}, {"label1032", "Abandon host if too slow"}, {"label1202_2", "Minimum transfer rate (B/s)"},
-        {"labelHide", "Hide password"}, {"groupLogin", "Authentication (only if needed)"}
+        {"labelHide", "Hide password"}, {"groupLogin", "Authentication (only if needed)"}, {"label1029", "Use a cache for updates"},
+        {"label1196", "Identity"}
     };
     const char *debugTip = "Record every request and response header, including logins and cookies";
     QByteArray body = "LANGUAGE_NAME\r\nTest\r\n" + QByteArray(debugTip) + "\r\n=debugTip\r\n";
@@ -1741,6 +1787,7 @@ int main(int argc, char *argv[])
     livePages(app);
     helpTopicPerTab();
     buildPageRows(app);
+    pausePastInt(app);
     saveDefaultKeepsProject(app);
     warcRowsFirst(app);
     tabRows(app);
