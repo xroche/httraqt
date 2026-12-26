@@ -236,11 +236,14 @@ void OptionsTab::browserLogin()
 
     // An address kept by an earlier login carries the bundle suffix as its fragment.
     start.setFragment(QString());
+    // Clear login rewrites the box, so Done finds the picked copy again by its rank.
+    int unused = 0;
+    const int rank = loginFindAddress(textEdit->toPlainText().left(begin), start, -1, &unused, &unused);
 
     BrowserLoginWindow *win = parent->newLoginWindow(start);
     loginButton->setEnabled(false);
 
-    connect(win, &QDialog::finished, this, [this, win, start, begin](int result) {
+    connect(win, &QDialog::finished, this, [this, win, start, rank](int result) {
         loginButton->setEnabled(true);
 
         // Closing the window cancels, and only the Done button accepts.
@@ -261,11 +264,10 @@ void OptionsTab::browserLogin()
         b.name = r.name;
         parent->holdLogin(b);
 
-        // Clear login and the user may have changed the box since the window opened.
         int from = 0;
         int to = 0;
 
-        if (loginFindAddress(textEdit->toPlainText(), start, begin, &from, &to)) {
+        if (loginFindAddress(textEdit->toPlainText(), start, rank, &from, &to) > rank) {
             QTextCursor c(textEdit->document());
             c.setPosition(from);
             c.setPosition(to, QTextCursor::KeepAnchor);

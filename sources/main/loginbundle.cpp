@@ -14,7 +14,6 @@
 #include <QSaveFile>
 #include <QSet>
 #include <algorithm>
-#include <cstdlib>
 #include <cstring>
 #include <set>
 
@@ -97,10 +96,10 @@ QString loginPickAddress(const QString &box, int caret, int *begin, int *end)
     return first;
 }
 
-bool loginFindAddress(const QString &box, const QUrl &start, int hint, int *begin, int *end)
+int loginFindAddress(const QString &box, const QUrl &start, int rank, int *begin, int *end)
 {
     const QUrl want = start.adjusted(QUrl::RemoveFragment);
-    bool found = false;
+    int count = 0;
 
     for (int i = 0, n = box.size(); i < n;) {
         while (i < n && isEngineBlank(box[i])) {
@@ -119,14 +118,13 @@ bool loginFindAddress(const QString &box, const QUrl &start, int hint, int *begi
             continue;
         }
 
-        if (!found || std::abs(b - hint) < std::abs(*begin - hint)) {
+        if (count++ == rank) {
             *begin = b;
             *end = i;
-            found = true;
         }
     }
 
-    return found;
+    return count;
 }
 
 QUrl pickLanded(const QUrl &landed, const QUrl &start)
