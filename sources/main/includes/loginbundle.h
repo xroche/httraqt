@@ -112,6 +112,10 @@ bool dropLoginCookies(const QString &file, const QStringList &keys);
 /// Returns URLS without the "#httrack-bundle=" suffix of each bundle in NAMES.
 QString loginDropBundleSuffixes(const QString &urls, const QSet<QString> &names);
 
+/// Rewrites the address list FILE without the "#httrack-bundle=" suffix of each bundle in NAMES. Every other byte
+/// stays. Returns false when the file needs a change but is a link or cannot be rewritten.
+bool dropListBundleSuffixes(const QString &file, const QSet<QString> &names);
+
 /// Merges BUNDLE's login into bundle NAME in DIR. LOGIN replaces its login line, and "" keeps the old one.
 /// When the engine cannot merge, it writes the plain bundle and the result's note says why.
 /// Writes nothing and sets the error when the engine refuses it.

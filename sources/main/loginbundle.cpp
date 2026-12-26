@@ -507,3 +507,43 @@ QString loginDropBundleSuffixes(const QString &urls, const QSet<QString> &names)
 
     return out;
 }
+
+bool dropListBundleSuffixes(const QString &file, const QSet<QString> &names)
+{
+    QFile in(file);
+
+    if (names.isEmpty() || !in.exists()) {
+        return true;
+    }
+
+    if (!in.open(QIODevice::ReadOnly)) {
+        return false;
+    }
+
+    QList<QByteArray> lines = in.readAll().split('\n');
+    in.close();
+    bool changed = false;
+
+    for (QByteArray &line : lines) {
+        // Latin-1 keeps every byte, and a bundle name is ASCII.
+        const QString was = QString::fromLatin1(line);
+        const QString now = loginDropBundleSuffixes(was, names);
+
+        if (now != was) {
+            line = now.toLatin1();
+            changed = true;
+        }
+    }
+
+    if (!changed) {
+        return true;
+    }
+
+    if (isLinkFile(file)) {
+        return false;
+    }
+
+    const QByteArray text = lines.join('\n');
+    QSaveFile out(file);
+    return out.open(QIODevice::WriteOnly) && out.write(text) == text.size() && out.commit();
+}

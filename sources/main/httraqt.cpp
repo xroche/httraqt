@@ -270,13 +270,34 @@ void HTTraQt::dropBundleSuffixes(const QString &projectDir, const QSet<QString> 
         names.insert(QFileInfo(f).completeBaseName());
     }
 
+    QSet<QString> lists;
+
     if (loginsHeldFor(currentProjectDir(), projectDir)) {
         QTextEdit *box = static_cast<OptionsTab*>(widgets[2])->textEdit;
         box->setPlainText(loginDropBundleSuffixes(box->toPlainText(), names));
         QString url;
         GetProfile("CurrentUrl", url);
         SetProfile("CurrentUrl", loginDropBundleSuffixes(url, names));
+        QString list;
+        GetProfile("CurrentURLList", list);
+        lists.insert(list);
     }
+
+    if (!projectProfile(projectDir).isEmpty()) {
+        lists.insert(profileValue(projectDir, "CurrentURLList"));
+    }
+
+    lists.remove(QString());
+    QStringList failed;
+
+    // The engine also reads the suffix in the address list file.
+    for (const QString &list : lists) {
+        if (!dropListBundleSuffixes(list, names)) {
+            failed << list;
+        }
+    }
+
+    warnNotSaved(this, failed);
 
     // Only the addresses change, because the open project may hold unsaved options.
     const QString file = projectProfile(projectDir);
