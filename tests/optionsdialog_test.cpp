@@ -26,6 +26,7 @@
 #include <QPushButton>
 #include <QTextBrowser>
 #include <QScreen>
+#include <QFileDialog>
 #include <QGridLayout>
 #include <QTabBar>
 #include <QTest>
@@ -1092,6 +1093,24 @@ static void pausePastInt(HTTraQt *app)
 }
 
 
+// Does the cookies file browser offer WinHTTrack's filters?
+static void cookiesFilter(HTTraQt *app)
+{
+    OptionsDialog d(app);
+    QStringList filters;
+    QTimer closer;
+    QObject::connect(&closer, &QTimer::timeout, [&filters] {
+        if (QFileDialog *f = qobject_cast<QFileDialog *>(QApplication::activeModalWidget())) {
+            filters = f->nameFilters();
+            f->reject();
+        }
+    });
+    closer.start(20);
+    d.findChild<QToolButton *>("browseCookiesFile")->click();
+    expect(filters == QStringList{"Cookies file (cookies.txt *.txt)", "All files (*)"}, "the cookies file browser offers WinHTTrack's filters", filters.join(" | "));
+}
+
+
 // Does text that is no number leave a number box unset, while a list box still saves its choice?
 static void unparsedNumber(HTTraQt *app)
 {
@@ -1771,6 +1790,7 @@ int main(int argc, char *argv[])
     livePages(app);
     helpTopicPerTab();
     buildPageRows(app);
+    cookiesFilter(app);
     pausePastInt(app);
     saveDefaultKeepsProject(app);
     warcRowsFirst(app);
