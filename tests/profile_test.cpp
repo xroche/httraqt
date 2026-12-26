@@ -358,6 +358,9 @@ static void testLive(cOptions &o)
            && opt->maxrate == def->maxrate && opt->maxconn == def->maxconn, "engine defaults", liveFields(opt));
     expect(strcmp(StringBuff(opt->user_agent), StringBuff(def->user_agent)) == 0, "empty BrowserID",
            StringBuff(opt->user_agent));
+    cOptions::prOptions["BrowserID"] = QString(HTS_NOPARAM);
+    applyLive(o, opt);
+    expect(!opt->user_agent_send, "BrowserID (none) live", StringBuff(opt->user_agent));
     hts_free_opt(def);
     hts_free_opt(opt);
 }
