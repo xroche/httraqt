@@ -220,7 +220,7 @@ QString addRules(const QString &box, const QStringList &rules)
 
     // The engine applies the last matching rule, so new rules go last to win.
     const QString kept = withoutRules(box, drop);
-    const QString added = rules.join(' ');
+    const QString added = rules.join('\n'); // one rule per line, as WinHTTrack adds them
 
     return kept.isEmpty() ? added : kept + '\n' + added;
 }
