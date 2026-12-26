@@ -361,6 +361,10 @@ HTTRAQT_ADD_TEST(relogin LIBS obj_relogin Qt6::Core)
 # A loadable backend for the loader checks. FAKE_BL_MODE picks what its entry point returns.
 ADD_LIBRARY(fakebrowserlogin MODULE tests/fakebrowserlogin.cpp)
 TARGET_LINK_LIBRARIES(fakebrowserlogin PRIVATE Qt6::Core)
+# A unique symbol, which a Debug build gets from std::map, makes dlclose() keep the library.
+IF(CMAKE_CXX_COMPILER_ID STREQUAL "GNU")
+    TARGET_COMPILE_OPTIONS(fakebrowserlogin PRIVATE -fno-gnu-unique)
+ENDIF()
 HTTRAQT_ADD_TEST(loginbackend LIBS obj_loginbackend obj_loginbundle obj_projectfiles obj_scanrules Qt6::Widgets Qt6::Network
     Httrack::httrack ENV QT_QPA_PLATFORM=offscreen)
 TARGET_COMPILE_DEFINITIONS(loginbackend_test PRIVATE FAKE_LOGIN_LIBRARY="$<TARGET_FILE:fakebrowserlogin>")

@@ -163,13 +163,12 @@ void BrowserLoginHost::Pump::release()
     const QSet<QString> take = std::exchange(profiles, QSet<QString>());
     bool clean = true;
 
-    if (table == nullptr) {
-        return;
-    }
-
     for (const QString &p : take) {
         clean = table->forget(p.toUtf8().constData(), HTS_BL_PROFILE_MEMORY, 0) != HTS_BL_RESULT_BUSY && clean;
     }
+
+    // The backend stays held until these forgets returned, because another host's calls would meanwhile get BUSY.
+    heldBackends().remove(table);
 
     // Every open window has a listed profile, so no BUSY means none is left.
     if (!clean) {
@@ -194,21 +193,20 @@ BrowserLoginHost::~BrowserLoginHost()
     teardown->stop();
     // Deliveries still queued would run inside release() below, on a host being destroyed.
     QCoreApplication::removePostedEvents(this, QEvent::MetaCall);
-    state = Teardown::Done;
 
     if (api == nullptr) {
         return;
     }
 
     for (Session *s : sessions) {
-        api->close(s->id, HTS_BL_CLOSE_DISCARD);
         s->host = nullptr;
+        api->close(s->id, HTS_BL_CLOSE_DISCARD);
     }
 
-    heldBackends().remove(api);
     pump->api = api;
     pump->library = library;
     pump->profiles.unite(usedProfiles);
+    pump->profiles.unite(pendingForget);
 
     // Inside a pumping call the backend answers BUSY, so the outermost call releases it once it returned.
     if (pump->depth == 0) {
@@ -216,7 +214,7 @@ BrowserLoginHost::~BrowserLoginHost()
     }
 }
 
-bool BrowserLoginHost::pumpReturned(const QPointer<BrowserLoginHost> &alive, Pump &pump)
+bool BrowserLoginHost::hostSurvivedPump(const QPointer<BrowserLoginHost> &alive, Pump &pump)
 {
     pump.depth--;
 
@@ -224,16 +222,16 @@ bool BrowserLoginHost::pumpReturned(const QPointer<BrowserLoginHost> &alive, Pum
         return true;
     }
 
-    if (pump.depth == 0) {
-        pump.release();
-    }
-
+    // A nested pumping call answers BUSY without pumping, so the host can only die in the outermost one.
+    pump.release();
     return false;
 }
 
 bool BrowserLoginHost::pick(const QString &path, hts_browser_login_get_fn inProcess, QString *why)
 {
     QString reason;
+    const hts_browser_login_api *table = nullptr;
+    std::unique_ptr<QLibrary> lib;
 
     // A second backend would orphan the first one's windows and profiles.
     if (api != nullptr) {
@@ -245,55 +243,47 @@ bool BrowserLoginHost::pick(const QString &path, hts_browser_login_get_fn inProc
     }
 
     if (!path.isEmpty()) {
-        std::unique_ptr<QLibrary> lib(new QLibrary(path));
+        lib.reset(new QLibrary(path));
 
         if (!lib->load()) {
             reason = lib->errorString();
+            lib.reset();
         } else {
             const auto get = reinterpret_cast<hts_browser_login_get_fn>(lib->resolve(HTS_BROWSER_LOGIN_ENTRY));
-            const hts_browser_login_api *table = get != nullptr ? loginCheckTable(get(HTS_BROWSER_LOGIN_ABI)) : nullptr;
+            table = get != nullptr ? loginCheckTable(get(HTS_BROWSER_LOGIN_ABI)) : nullptr;
 
-            if (table != nullptr && heldBackends().contains(table)) {
-                reason = "another host holds this backend";
-            } else if (table != nullptr) {
-                api = table;
-                heldBackends().insert(api);
-                library = lib.release();
-
-                if (why != nullptr) {
-                    why->clear();
-                }
-
-                return true;
-            }
-
-            if (reason.isEmpty()) {
+            if (table == nullptr) {
                 reason = get == nullptr ? QString("no %1 entry").arg(HTS_BROWSER_LOGIN_ENTRY)
-                            : QString("no usable table for ABI %1").arg(HTS_BROWSER_LOGIN_ABI);
+                         : QString("no usable table for ABI %1").arg(HTS_BROWSER_LOGIN_ABI);
+                lib->unload();
+                lib.reset();
             }
-
-            lib->unload();
         }
     }
 
-    const hts_browser_login_api *table = inProcess != nullptr ? loginCheckTable(inProcess(HTS_BROWSER_LOGIN_ABI)) : nullptr;
+    if (table == nullptr && inProcess != nullptr) {
+        table = loginCheckTable(inProcess(HTS_BROWSER_LOGIN_ABI));
+    }
 
     if (table != nullptr && heldBackends().contains(table)) {
         reason = "another host holds this backend";
         table = nullptr;
+        // Qt 6.4's unload() would unmap the library under the other host, so this load stays.
+        lib.reset();
     }
 
     if (why != nullptr) {
         *why = reason;
     }
 
-    if (table != nullptr) {
-        api = table;
-        heldBackends().insert(api);
-        return true;
+    if (table == nullptr) {
+        return false;
     }
 
-    return false;
+    api = table;
+    heldBackends().insert(api);
+    library = lib.release();
+    return true;
 }
 
 bool BrowserLoginHost::hasBackend() const
@@ -411,13 +401,13 @@ QList<QNetworkCookie> BrowserLoginHost::cookies(const QString &project)
 
     const QByteArray name = profile.toUtf8();
     const QPointer<BrowserLoginHost> alive(this);
-    const std::shared_ptr<Pump> p = pump;
+    const std::shared_ptr<Pump> keep = pump;
     // Reading a profile may create it in the backend.
     usedProfiles.insert(profile);
-    p->depth++;
+    keep->depth++;
     const int32_t r = api->cookies(name.constData(), HTS_BL_PROFILE_MEMORY, &readCookie, &list);
 
-    if (!pumpReturned(alive, *p)) {
+    if (!hostSurvivedPump(alive, *keep)) {
         return QList<QNetworkCookie>();
     }
 
@@ -471,29 +461,21 @@ void BrowserLoginHost::tick()
         return;
     }
 
-    const QSet<QString> take = pendingForget;
     const QPointer<BrowserLoginHost> alive(this);
-    const std::shared_ptr<Pump> pumpNow = pump;
-    pendingForget.clear();
+    const std::shared_ptr<Pump> keep = pump;
 
-    for (const QString &p : take) {
+    for (const QString &p : QSet<QString>(pendingForget)) {
         // A window opened during forget() uses the profile again, so it must stay listed.
         usedProfiles.remove(p);
-        pumpNow->depth++;
+        keep->depth++;
         const int32_t r = api->forget(p.toUtf8().constData(), HTS_BL_PROFILE_MEMORY, 0);
 
-        // A host deleted inside forget() left its other profiles to the release, and P must join them.
-        if (r == HTS_BL_RESULT_BUSY && alive.isNull()) {
-            pumpNow->profiles.insert(p);
-        }
-
-        if (!pumpReturned(alive, *pumpNow)) {
+        if (!hostSurvivedPump(alive, *keep)) {
             return;
         }
 
-        if (r == HTS_BL_RESULT_BUSY) {
-            pendingForget.insert(p);
-            usedProfiles.insert(p);
+        if (r != HTS_BL_RESULT_BUSY) {
+            pendingForget.remove(p);
         }
     }
 
@@ -568,11 +550,6 @@ void BrowserLoginHost::unload()
 
 void BrowserLoginHost::post(Session *s, std::function<void()> f)
 {
-    // Owner code must not run inside the destructor's release().
-    if (state == Teardown::Done) {
-        return;
-    }
-
     const QPointer<QWidget> parent = s->request.parent;
     const QPointer<BrowserLoginHost> self(this);
     QTimer::singleShot(0, this, [self, parent, f]() {
@@ -685,7 +662,7 @@ void HTS_BL_CALL BrowserLoginHost::onFinished(void *ctx, hts_browser_login_id id
     }
 
     // A host gone, or being destroyed, delivers nothing.
-    if (host == nullptr || host->state == Teardown::Done) {
+    if (host == nullptr) {
         delete s;
         return;
     }
