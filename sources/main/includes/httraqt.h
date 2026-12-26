@@ -301,6 +301,15 @@ class HTTraQt: public QMainWindow, public Ui::MainWindow, public cTranslator, pu
         bool reloginOn = false;
 
     private:
+        /// Each sets up its wizard page before activatePage() shows it. False keeps the current page.
+        void enterStartPage();
+        void enterProjectPage();
+        bool enterOptionsPage();
+        bool enterConfirmPage();
+        bool enterProgressPage();
+        void enterLogPage();
+        /// Shows the first reason the mirror must not start, and returns false. Returns true when it may start.
+        bool launchChecksPass();
         /// When the menu item is checked, beeps and asks for attention.
         void notifyMirrorEnd();
         /// Opens the log window of the current project, brings an open one to the front, or says it has no log.

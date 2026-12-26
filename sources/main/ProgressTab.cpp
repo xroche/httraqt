@@ -330,8 +330,6 @@ void ProgressTab::update()
 
 void ProgressTab::inProcessRefresh()
 {
-    static int toggle = 0;
-
     if (mainWindow->termine) {
         return;
     }
@@ -357,200 +355,224 @@ void ProgressTab::inProcessRefresh()
 
     // not Iconmodus
     if (isIconic == false) {
-        bool parsing = false;
+        const bool parsing = updateStatusLine();
+        updateCounters(lnk);
+        updateTransferRows(parsing);
+    }
 
-        if (!mainWindow->soft_term_requested) {
-            if (!hts_setpause(mainWindow->global_opt, -1)) {
-                if (!(parsing = hts_is_parsing(mainWindow->global_opt, -1))) {
-                    inforun->setText(translate(_RECFILES));
-                } else {
-                    switch (hts_is_testing(mainWindow->global_opt)) {
-                        case 0:
-                            inforun->setText(translate(_PARSHTML));
-                            break;
+    updateTitle(lnk, isIconic);
+}
 
-                        case 1:
-                            inforun->setText(translate(_TESTINGLINKS));
-                            break;
 
-                        case 2:
-                            inforun->setText(translate(_PURG));
-                            break;
+bool ProgressTab::updateStatusLine()
+{
+    static int toggle = 0;
+    bool parsing = false;
 
-                        case 3:
-                            inforun->setText(translate(_LCACHE));
-                            break;
-
-                        case 4:
-                            inforun->setText(translate(_WAITTIME));
-                            break;
-
-                        case 5:
-                            inforun->setText(translate(_TRDATA));
-                            break;
-                    }
-                }
+    if (!mainWindow->soft_term_requested) {
+        if (!hts_setpause(mainWindow->global_opt, -1)) {
+            if (!(parsing = hts_is_parsing(mainWindow->global_opt, -1))) {
+                inforun->setText(translate(_RECFILES));
             } else {
-                if (((toggle++) / 5) % 2) {
-                    inforun->setText(translate(_PAUSED));
-                } else {
-                    inforun->setText("");
+                switch (hts_is_testing(mainWindow->global_opt)) {
+                    case 0:
+                        inforun->setText(translate(_PARSHTML));
+                        break;
+
+                    case 1:
+                        inforun->setText(translate(_TESTINGLINKS));
+                        break;
+
+                    case 2:
+                        inforun->setText(translate(_PURG));
+                        break;
+
+                    case 3:
+                        inforun->setText(translate(_LCACHE));
+                        break;
+
+                    case 4:
+                        inforun->setText(translate(_WAITTIME));
+                        break;
+
+                    case 5:
+                        inforun->setText(translate(_TRDATA));
+                        break;
                 }
             }
         } else {
-            // The mirror ends at once, so there is nothing left to press.
-            inforun->setText("");
-        }
-
-        i1->setText(elapsedTimeText(mainWindow->SInfo.stat_time));
-
-        i0->setText(byteCountText(mainWindow->SInfo.stat_bytes));
-
-        i2->setText(lnk);    // scanned
-
-        if (mainWindow->SInfo.stat_nsocket > 0 /*&& mainWindow->SInfo.stat_nsocket < 32*/) {
-            QString st = QString::number(mainWindow->SInfo.stat_nsocket);
-            i3->setText(st);          // socks
-        } else {
-            i3->setText("none");       // wait
-        }
-
-        i4->setText(transferRateText(mainWindow->SInfo.irate, mainWindow->SInfo.rate));
-
-        i5->setText(QString::number(mainWindow->SInfo.stat_errors));
-
-        i6->setText(QString::number(mainWindow->SInfo.stat_written));
-
-        QString tempo;
-        int pc = 0;
-
-        if (mainWindow->SInfo.stat_written) {
-            pc = (int)((mainWindow->SInfo.stat_updated * 100) / (mainWindow->SInfo.stat_written));
-        }
-
-
-        if (pc) {
-            tempo = QString::asprintf("%d (%d%%)", mainWindow->SInfo.stat_updated, pc);
-        } else {
-            tempo = QString::asprintf("%d", mainWindow->SInfo.stat_updated);
-        }
-
-        i7->setText(tempo);
-
-        {
-            {
-                for(int i = 0; i < NStatsBuffer; i++) {
-                    if (mainWindow->StatsBuffer[i].sizeTotal > 0) {
-                        TStamp d = ((TStamp) mainWindow->StatsBuffer[i].size * 1000);
-                        d = d / ((TStamp) mainWindow->StatsBuffer[i].sizeTotal);
-                        mainWindow->StatsBuffer[i].offset = (int) d;
-
-                        QLabel *tsize = (QLabel*) progressSheet->cellWidget(i, SIZE_COLUMN);
-                        tsize->setText(byteCountText(mainWindow->StatsBuffer[i].sizeTotal));
-                    } else {
-                        mainWindow->StatsBuffer[i].offset = 0;
-                    }
-                }
+            if (((toggle++) / 5) % 2) {
+                inforun->setText(translate(_PAUSED));
+            } else {
+                inforun->setText("");
             }
-
-            if (!parsing) {
-                QProgressBar *p;
-                p = (QProgressBar *) progressSheet->cellWidget(0, FILENAME_COLUMN);
-                p->setRange(0, 1000);
-
-                p = (QProgressBar *) progressSheet->cellWidget(0, FILENAME_COLUMN);
-                p->setValue(mainWindow->StatsBuffer[0].offset);
-            }
-
-            for (int j = 1; j < NStatsBuffer; j++) {
-                QProgressBar *p;
-                p = (QProgressBar *) progressSheet->cellWidget(j, FILENAME_COLUMN);
-                p->setRange(0, 1000);
-
-                p = (QProgressBar *) progressSheet->cellWidget(j, FILENAME_COLUMN);
-                p->setValue(mainWindow->StatsBuffer[j].offset);
-            }
-
-            scanningShown = parsing != 0;
-
-            // redraw en boucle
-            {
-                int i = 0;
-
-                if (parsing) {
-                    i++;
-                }
-
-                for( ; i < NStatsBuffer; i++) {
-                    QString st;
-                    QLabel *ti = (QLabel*) progressSheet->cellWidget(i, DESCR_COLUMN);
-                    st = mainWindow->StatsBuffer[i].strStatus;
-                    st.replace("&", "&&");
-
-                    if (st.length() == 0) {
-                        progressSheet->cellWidget(i, CANCEL_COLUMN)->setHidden(true);
-
-                        if (progressSheet->isRowHidden(i) == false) {
-                            progressSheet->setRowHidden(i, true);
-                        }
-                    } else {
-                        progressSheet->cellWidget(i, CANCEL_COLUMN)->setHidden(false);
-
-                        if (progressSheet->isRowHidden(i) == true) {
-                            progressSheet->setRowHidden(i, false);
-                        }
-
-                        ti->setText(st);
-
-                        QProgressBar *p;
-                        p = (QProgressBar *) progressSheet->cellWidget(i, FILENAME_COLUMN);
-                        st = mainWindow->StatsBuffer[i].name;
-                        st.replace("&", "&&");
-                        p->setFormat( st);
-
-                        st = mainWindow->StatsBuffer[i].file;
-                        st.replace("&", "&&");
-                        p->setToolTip(st);
-
-
-                        if ((mainWindow->StatsBuffer[i].strStatus.length() == 0) != (mainWindow->StatsBuffer[i].actived)) {
-                            mainWindow->StatsBuffer[i].actived = !mainWindow->StatsBuffer[i].actived;
-
-                            if (!mainWindow->StatsBuffer[i].actived) {
-                                progressSheet->cellWidget(i, CANCEL_COLUMN)->setHidden(true);
-                            } else {
-                                progressSheet->cellWidget(i, CANCEL_COLUMN)->setHidden(false);
-                            }
-                        }
-
-                        /*      } else {
-
-                                  progressSheet->cellWidget(i, CANCEL_COLUMN)->setHidden(true);
-                              }*/
-                    }
-                }
-            }
-            //
         }
+    } else {
+        // The mirror ends at once, so there is nothing left to press.
+        inforun->setText("");
+    }
 
-        /* else*/
-        if (parsing) {  // parsing
-            //
-            QProgressBar *p;
-            p = (QProgressBar *) progressSheet->cellWidget(0, FILENAME_COLUMN);
-            p->setRange(0, 100);
-            p->setValue(parsing);
+    return parsing;
+}
 
-            QLabel *ti = (QLabel*) progressSheet->cellWidget(0, DESCR_COLUMN);
-            ti->setText(translate(_SCANNING));
 
-            p = (QProgressBar *) progressSheet->cellWidget(0, FILENAME_COLUMN);
-            p->setFormat(mainWindow->StatsBuffer[0].name);
+void ProgressTab::updateCounters(const QString &lnk)
+{
+    i1->setText(elapsedTimeText(mainWindow->SInfo.stat_time));
 
-        }
+    i0->setText(byteCountText(mainWindow->SInfo.stat_bytes));
+
+    i2->setText(lnk);    // scanned
+
+    if (mainWindow->SInfo.stat_nsocket > 0 /*&& mainWindow->SInfo.stat_nsocket < 32*/) {
+        QString st = QString::number(mainWindow->SInfo.stat_nsocket);
+        i3->setText(st);          // socks
+    } else {
+        i3->setText("none");       // wait
+    }
+
+    i4->setText(transferRateText(mainWindow->SInfo.irate, mainWindow->SInfo.rate));
+
+    i5->setText(QString::number(mainWindow->SInfo.stat_errors));
+
+    i6->setText(QString::number(mainWindow->SInfo.stat_written));
+
+    QString tempo;
+    int pc = 0;
+
+    if (mainWindow->SInfo.stat_written) {
+        pc = (int)((mainWindow->SInfo.stat_updated * 100) / (mainWindow->SInfo.stat_written));
     }
 
 
+    if (pc) {
+        tempo = QString::asprintf("%d (%d%%)", mainWindow->SInfo.stat_updated, pc);
+    } else {
+        tempo = QString::asprintf("%d", mainWindow->SInfo.stat_updated);
+    }
+
+    i7->setText(tempo);
+}
+
+
+void ProgressTab::updateTransferRows(bool parsing)
+{
+    {
+        {
+            for(int i = 0; i < NStatsBuffer; i++) {
+                if (mainWindow->StatsBuffer[i].sizeTotal > 0) {
+                    TStamp d = ((TStamp) mainWindow->StatsBuffer[i].size * 1000);
+                    d = d / ((TStamp) mainWindow->StatsBuffer[i].sizeTotal);
+                    mainWindow->StatsBuffer[i].offset = (int) d;
+
+                    QLabel *tsize = (QLabel*) progressSheet->cellWidget(i, SIZE_COLUMN);
+                    tsize->setText(byteCountText(mainWindow->StatsBuffer[i].sizeTotal));
+                } else {
+                    mainWindow->StatsBuffer[i].offset = 0;
+                }
+            }
+        }
+
+        if (!parsing) {
+            QProgressBar *p;
+            p = (QProgressBar *) progressSheet->cellWidget(0, FILENAME_COLUMN);
+            p->setRange(0, 1000);
+
+            p = (QProgressBar *) progressSheet->cellWidget(0, FILENAME_COLUMN);
+            p->setValue(mainWindow->StatsBuffer[0].offset);
+        }
+
+        for (int j = 1; j < NStatsBuffer; j++) {
+            QProgressBar *p;
+            p = (QProgressBar *) progressSheet->cellWidget(j, FILENAME_COLUMN);
+            p->setRange(0, 1000);
+
+            p = (QProgressBar *) progressSheet->cellWidget(j, FILENAME_COLUMN);
+            p->setValue(mainWindow->StatsBuffer[j].offset);
+        }
+
+        scanningShown = parsing != 0;
+
+        // redraw en boucle
+        {
+            int i = 0;
+
+            if (parsing) {
+                i++;
+            }
+
+            for( ; i < NStatsBuffer; i++) {
+                QString st;
+                QLabel *ti = (QLabel*) progressSheet->cellWidget(i, DESCR_COLUMN);
+                st = mainWindow->StatsBuffer[i].strStatus;
+                st.replace("&", "&&");
+
+                if (st.length() == 0) {
+                    progressSheet->cellWidget(i, CANCEL_COLUMN)->setHidden(true);
+
+                    if (progressSheet->isRowHidden(i) == false) {
+                        progressSheet->setRowHidden(i, true);
+                    }
+                } else {
+                    progressSheet->cellWidget(i, CANCEL_COLUMN)->setHidden(false);
+
+                    if (progressSheet->isRowHidden(i) == true) {
+                        progressSheet->setRowHidden(i, false);
+                    }
+
+                    ti->setText(st);
+
+                    QProgressBar *p;
+                    p = (QProgressBar *) progressSheet->cellWidget(i, FILENAME_COLUMN);
+                    st = mainWindow->StatsBuffer[i].name;
+                    st.replace("&", "&&");
+                    p->setFormat( st);
+
+                    st = mainWindow->StatsBuffer[i].file;
+                    st.replace("&", "&&");
+                    p->setToolTip(st);
+
+
+                    if ((mainWindow->StatsBuffer[i].strStatus.length() == 0) != (mainWindow->StatsBuffer[i].actived)) {
+                        mainWindow->StatsBuffer[i].actived = !mainWindow->StatsBuffer[i].actived;
+
+                        if (!mainWindow->StatsBuffer[i].actived) {
+                            progressSheet->cellWidget(i, CANCEL_COLUMN)->setHidden(true);
+                        } else {
+                            progressSheet->cellWidget(i, CANCEL_COLUMN)->setHidden(false);
+                        }
+                    }
+
+                    /*      } else {
+
+                              progressSheet->cellWidget(i, CANCEL_COLUMN)->setHidden(true);
+                          }*/
+                }
+            }
+        }
+        //
+    }
+
+    /* else*/
+    if (parsing) {  // parsing
+        //
+        QProgressBar *p;
+        p = (QProgressBar *) progressSheet->cellWidget(0, FILENAME_COLUMN);
+        p->setRange(0, 100);
+        p->setValue(parsing);
+
+        QLabel *ti = (QLabel*) progressSheet->cellWidget(0, DESCR_COLUMN);
+        ti->setText(translate(_SCANNING));
+
+        p = (QProgressBar *) progressSheet->cellWidget(0, FILENAME_COLUMN);
+        p->setFormat(mainWindow->StatsBuffer[0].name);
+
+    }
+}
+
+
+void ProgressTab::updateTitle(const QString &lnk, bool isIconic)
+{
     QString info;
 
     if (mainWindow->SInfo.stat_nsocket == -1) {
