@@ -638,7 +638,13 @@ bool OptionsDialog::numberRefused()
         return false;
     }
 
-    tabBar->setCurrentIndex(std::find(pages.begin(), pages.end(), page) - pages.begin());
+    const int index = std::find(pages.begin(), pages.end(), page) - pages.begin();
+    tabBar->setCurrentIndex(index);
+
+    if (tabBar->currentIndex() != index) { // the Scan Rules page kept the focus, and its tip says why
+        return true;
+    }
+
     bad->setFocus();
     bad->selectAll();
     QApplication::beep();

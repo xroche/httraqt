@@ -1672,9 +1672,39 @@ int main(int argc, char *argv[])
         expect(tabs->currentIndex() == 2 && firstRow->currentIndex() == 2 && d.findChild<QWidget *>("rulezForm")->isVisibleTo(&d),
                "the Scan Rules page cannot be left over a rule the mirror refuses", QString::number(tabs->currentIndex()));
         expect(d.findChild<QLabel *>("labelExt")->text() == cTranslator::translate(_LIVE_RULES_BAD) + "\n\"+*.jpg\"", "leaving the page names the refused rule");
+        d.show();
+        tabs->setCurrentIndex(2);
+        box->setFocus();
+        d.findChild<QTabBar *>("tabRowSecond")->setCurrentIndex(1); // a click on a second-row tab
+        expect(tabs->currentIndex() == 2 && firstRow->currentIndex() == 2 && d.focusWidget() == box, "a second-row tab cannot take the page either, and the box keeps the focus",
+               QString::number(tabs->currentIndex()));
+        QStringList boxes;
+        QTimer closer;
+        QObject::connect(&closer, &QTimer::timeout, [&boxes] {
+            if (QMessageBox *b = qobject_cast<QMessageBox *>(QApplication::activeModalWidget())) {
+                boxes << b->text();
+                b->button(QMessageBox::Ok)->click();
+            }
+        });
+        closer.start(20);
+        d.findChild<QLineEdit *>("editPause")->setText("99999999999999999999"); // too large in any build
+        d.findChild<QPushButton *>("pushDefault")->click();
+        expect(boxes.isEmpty() && tabs->currentIndex() == 2, "a bad number elsewhere does not pull the page off a refused rule", boxes.join(" | "));
+        d.findChild<QLineEdit *>("editPause")->clear();
         box->setPlainText("+*.png");
         firstRow->setCurrentIndex(3);
         expect(tabs->currentIndex() == 3, "the page can be left once the rules are fixed", QString::number(tabs->currentIndex()));
+    }
+    {
+        OptionsDialog d(app);
+        QTabBar *tabs = d.findChild<QTabBar *>("tabBar");
+        tabs->setCurrentIndex(2);
+        d.findChild<QTextEdit *>("scanList")->setPlainText("+*.png\n\"+*.jpg\"");
+        httrackp *running = app->global_opt;
+        app->global_opt = NULL; // the mirror ended
+        tabs->setCurrentIndex(3);
+        app->global_opt = running;
+        expect(tabs->currentIndex() == 3, "once the mirror ends, the page can be left", QString::number(tabs->currentIndex()));
     }
     hts_free_opt(app->global_opt);
     mirrorEndsUnderWarning(app);
