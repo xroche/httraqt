@@ -28,6 +28,7 @@
 #include "AboutDialog.h"
 #include "AcceptDialog.h"
 #include "BuildStringDialog.h"
+#include "ConfirmTab.h"
 #include "InsertUrlDialog.h"
 #include "LinkDialog.h"
 #include "LogDialog.h"
@@ -377,6 +378,16 @@ int main(int argc, char *argv[])
         expect(i == 0 || width == ready, QString("ready visit %1 grows").arg(i), QString("%1 != %2").arg(width).arg(ready));
         ready = width;
         showPage(app, 0, false);
+    }
+
+    // The "On hold" box keeps its fields under its label and leaves the free space below it.
+    showPage(app, 3, false);
+    {
+        ConfirmTab *confirm = static_cast<ConfirmTab *>(app->widgets[3]);
+        const int gap = confirm->labelHH->mapTo(confirm, QPoint(0, 0)).y() - confirm->label05->mapTo(confirm, QPoint(0, confirm->label05->heightForWidth(confirm->label05->width()))).y();
+        expect(gap <= confirm->label05->fontMetrics().height(), "on hold gap", QString::number(gap));
+        expect(2 * confirm->group02->height() < confirm->height(), "on hold height",
+               QString("%1 of %2").arg(confirm->group02->height()).arg(confirm->height()));
     }
 
     // A wide project tree must not push a full-width window past the screen.
