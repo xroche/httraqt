@@ -17,7 +17,8 @@ int failures = 0;
 
 QString waitingTitle(int seconds)
 {
-    return QString(cTranslator::translate(_MIRRWAIT)).replace("%d", QString::number(seconds));
+    // No project was chosen, so the title ends with "[New project]".
+    return QString(cTranslator::translate(_MIRRWAIT)).replace("%d", QString::number(seconds)) + " - [" + cTranslator::translate(_NEWPROJECT) + "]";
 }
 
 void expect(bool ok, const char *what, const QString &title, const QProgressBar *bar)

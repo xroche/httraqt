@@ -66,6 +66,7 @@ class QScrollArea;
 
 #define PROGRAM_NAME        "HTTraQt"
 #define PROGRAM_FULL_NAME   "HTTraQt Website Copier v.%s"
+#define PROGRAM_TITLE       "HTTraQt Website Copier"
 
 #define LAST_ACTION         6
 
@@ -207,7 +208,9 @@ class HTTraQt: public QMainWindow, public Ui::MainWindow, public cTranslator, pu
         void deleteProjectPath(const QString &path);
         /// Writes the open project's .whtt file and puts it first in the recent projects.
         void rememberProject();
-        /// Puts the program, its version and the current project in the window title.
+        /// Sets the window title to "@p text - [project.whtt]", or "[New project]" before a project is chosen, as WinHTTrack does.
+        void showTitle(const QString &text);
+        /// Puts the program name and the current project in the window title.
         void showProjectTitle();
         /// Puts the first line of the end text for @p end in the window title.
         void showEndTitle(MirrorEnd end);

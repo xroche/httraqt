@@ -129,8 +129,6 @@ bool NewProjTab::testIt()
 
     categoryEdited = false;
 
-    parent->showProjectTitle();
-
     return (true);
 }
 

@@ -1398,13 +1398,20 @@ QString HTTraQt::endLine(int textId)
 
 void HTTraQt::showEndTitle(MirrorEnd end)
 {
-    setWindowTitle(endLine(mirrorEndTitleId(end)));
+    showTitle(endLine(mirrorEndTitleId(end)));
+}
+
+
+void HTTraQt::showTitle(const QString &text)
+{
+    const QString project = projectChosen ? currentProject + ".whtt" : translate(_NEWPROJECT);
+    setWindowTitle(text + " - [" + project + "]");
 }
 
 
 void HTTraQt::showProjectTitle()
 {
-    setWindowTitle(QString(PROGRAM_NAME) + " v." + HTTQTVERSION + " , " + translate(_PROJ) + ": " + currentProject);
+    showTitle(PROGRAM_TITLE);
 }
 
 
@@ -1423,6 +1430,7 @@ void HTTraQt::restartWizard()
     readSettings(true);
 
     activatePage(0);
+    showProjectTitle();
 }
 
 
@@ -1959,6 +1967,7 @@ void HTTraQt::activatePage(int pageNum)
 
             currentTab = 2;
             projectChosen = true;
+            showProjectTitle();
 
             //actions
             browseAct->setEnabled(false);
@@ -2275,6 +2284,8 @@ void HTTraQt::setLangGUI()
 
     if (currentTab == 5 && end) {
         showEndTitle(*end);
+    } else if (currentTab < 4) {
+        showProjectTitle(); // the progress page titles itself on its next refresh
     }
 
     // actions translate
