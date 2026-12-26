@@ -1310,14 +1310,18 @@ void HTTraQt::openProject()
 
 bool HTTraQt::openProjectPath(const QString &path)
 {
+    qWarning() << "DBG263 openProjectPath" << path << "tab" << currentTab;
     const std::optional<ProjectRef> project = findProjectOrWarn(this, path);
 
     if (!project) {
+        qWarning() << "DBG263 openProjectPath not found";
         return false;
     }
 
     // A window that holds a project opens another one in a new window.
     const QString held = heldProjectDir();
+
+    qWarning() << "DBG263 held" << held;
 
     if (!held.isEmpty()) {
         if (QDir::cleanPath(project->dir()) == QDir::cleanPath(held)) {
@@ -1389,6 +1393,7 @@ void HTTraQt::dropEvent(QDropEvent *event)
     }
 
     event->acceptProposedAction();
+    qWarning() << "DBG263 window dropEvent" << paths;
     activateWindow();
 
     // Open after the drop returns, so an error box does not block the drag source.
@@ -1510,8 +1515,12 @@ void HTTraQt::rememberProject()
 void HTTraQt::addToRecent(const QString &whtt)
 {
     QSettings s = userSettings();
+    qWarning() << "DBG263 addToRecent" << whtt << "file" << s.fileName() << "before" << s.value("RecentProjects").toStringList();
     s.setValue("RecentProjects", addRecentProject(s.value("RecentProjects").toStringList(), QDir::cleanPath(whtt), 4));
+    qWarning() << "DBG263 addToRecent set" << s.value("RecentProjects").toStringList();
     rebuildRecentMenu();
+    s.sync();
+    qWarning() << "DBG263 addToRecent synced" << s.status() << s.value("RecentProjects").toStringList();
 }
 
 
@@ -1525,6 +1534,8 @@ void HTTraQt::rebuildRecentMenu()
             recent << whtt;
         }
     }
+
+    qWarning() << "DBG263 rebuildRecentMenu read" << s.value("RecentProjects").toStringList() << "kept" << recent;
 
     if (s.contains("RecentProjects")) {
         s.setValue("RecentProjects", recent);

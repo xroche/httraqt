@@ -149,6 +149,7 @@ static void openFromPath(HTTraQt *app)
     const QString whtt = QDir::cleanPath(base.path() + "/site.whtt");
     expect(QFileInfo::exists(whtt), ".whtt beside the project folder", whtt);
     const QStringList recent = userSettings().value("RecentProjects").toStringList();
+    qWarning() << "DBG263 openFromPath recent" << recent;
     expect(!recent.isEmpty() && recent.first() == whtt, "first recent project", recent.join(" "));
 }
 
@@ -224,6 +225,11 @@ static void dropOnWindow(HTTraQt *app)
     expect(taken && shown.isEmpty() && app->currentTab == 2 && app->currentProject == "one" && started.isEmpty(), "a .whtt dropped on the welcome page opens",
            QString::number(app->currentTab) + " " + app->currentProject + " " + shown);
     const QStringList recent = userSettings().value("RecentProjects").toStringList();
+    {
+        QFile f(userSettings().fileName());
+        f.open(QIODevice::ReadOnly);
+        qWarning() << "DBG263 test file" << f.fileName() << f.readAll();
+    }
     expect(!recent.isEmpty() && recent.first() == QDir::cleanPath(b + "/one.whtt"), "a dropped project is listed first", recent.join(" "));
 
     app->restartWizard();
