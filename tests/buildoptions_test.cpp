@@ -1,0 +1,238 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Copyright (C) 2026 Xavier Roche
+
+// The Build page's Clean URLs and Keep extension boxes: profile round trip, engine flag, grey-outs and help.
+
+#include <QAbstractButton>
+#include <QAction>
+#include <QApplication>
+#include <QCheckBox>
+#include <QComboBox>
+#include <QRegularExpression>
+#include <QSettings>
+#include <QStandardPaths>
+#include <QTabBar>
+#include <QTemporaryDir>
+#include "check.h"
+#include "httraqt.h"
+#include "OptionsDialog.h"
+#include "resourcedirs.h"
+#include "wini.h"
+
+namespace
+{
+QTemporaryDir *tmpDir;
+QList<QUrl> opened;
+
+void expect(bool ok, const QByteArray &what)
+{
+    ::expect(ok, what.constData());
+}
+
+bool recordOpen(const QUrl &url)
+{
+    opened << url;
+    return true;
+}
+
+QStringList engineArgs(HTTraQt *app)
+{
+    cOptions::prOptions["CurrentUrl"] = QString("http://example.com/");
+    return app->engineArguments(0);
+}
+
+// Does @p key survive a save and a load, show in @p box, and send @p flag only when ticked?
+void roundTrip(HTTraQt *app, const char *key, const char *box, const char *flag)
+{
+    static const QSettings::Format format = QSettings::registerFormat("ini", readWIniFile, writeWIniFile);
+    static int count = 0;
+    const QString path = tmpDir->filePath(QString("profile%1.ini").arg(count++));
+    const QByteArray what = QByteArray(key) + " ";
+
+    app->initOptions();
+    expect(cOptions::prOptions.value(key).toInt() == 0, what + "is off by default");
+    expect(!engineArgs(app).contains(flag), what + "sends nothing by default");
+    cOptions::prOptions[key] = 1;
+    {
+        QSettings s(path, format);
+        app->saveOptions(&s, false);
+    }
+    app->initOptions();
+    {
+        QSettings s(path, format);
+        app->loadOptions(&s);
+    }
+    expect(cOptions::prOptions.value(key).toInt() == 1, what + "reloads as 1");
+
+    OptionsDialog d(app);
+    QCheckBox *b = d.findChild<QCheckBox *>(box);
+    expect(b != nullptr && b->isChecked() && b->isEnabled(), what + "ticks its box");
+
+    if (b == nullptr) {
+        return;
+    }
+
+    expect(!b->text().isEmpty() && !b->toolTip().isEmpty(), what + "has a label and a tooltip");
+    d.getFromGUI();
+    expect(engineArgs(app).contains(flag), what + "sends its flag");
+    b->setChecked(false);
+    d.getFromGUI();
+    expect(cOptions::prOptions.value(key).toInt() == 0 && !engineArgs(app).contains(flag), what + "untick saves 0, no flag");
+}
+
+// Does the engine take --clean-urls with this structure row? It refuses -N above 0 that is not a multiple of 100.
+bool engineTakesCleanUrls(HTTraQt *app, int row)
+{
+    app->initOptions();
+    cOptions::prOptions["Build"] = row;
+    static const QRegularExpression n("^-N([0-9]+)$");
+    const QRegularExpressionMatch m = n.match(engineArgs(app).filter(n).value(0));
+    const int value = m.hasMatch() ? m.captured(1).toInt() : 0;
+    return value == 0 || value % 100 == 0;
+}
+
+void structureRows(HTTraQt *app)
+{
+    int refused = 0;
+
+    for (int row = 0; row <= cOptions::userStructureRow; row++) {
+        const bool takes = engineTakesCleanUrls(app, row);
+        const QByteArray what = "structure row " + QByteArray::number(row);
+        refused += takes ? 0 : 1;
+        app->initOptions();
+        cOptions::prOptions["Build"] = row;
+        cOptions::prOptions["CleanUrls"] = 1;
+        expect(engineArgs(app).contains("--clean-urls") == takes, what + (takes ? " sends --clean-urls" : " holds back --clean-urls"));
+        OptionsDialog d(app);
+        QCheckBox *b = d.findChild<QCheckBox *>("checkCleanUrls");
+        expect(b->isEnabled() == takes && b->isChecked() == takes, what + (takes ? " keeps Clean URLs" : " greys Clean URLs"));
+        expect(b->toolTip() == d.translate(takes ? _CLEAN_URLS_TIP : _CLEAN_URLS_BLOCKED), what + ": the tooltip says why");
+        d.getFromGUI();
+        expect(cOptions::prOptions.value("CleanUrls").toInt() == (takes ? 1 : 0), what + " saves what the box shows");
+    }
+
+    expect(refused == 12, "the engine refuses 12 of the 15 structures");
+}
+
+// Does ticking @p key grey and clear Clean URLs, with the reason, and unticking bring it back?
+void conflictBox(HTTraQt *app, const char *key, const char *box)
+{
+    const QByteArray what = QByteArray(key) + " ";
+    app->initOptions();
+    cOptions::prOptions[key] = 1;
+    cOptions::prOptions["CleanUrls"] = 1;
+    expect(!engineArgs(app).contains("--clean-urls"), what + "holds back --clean-urls");
+    OptionsDialog d(app);
+    QCheckBox *b = d.findChild<QCheckBox *>("checkCleanUrls");
+    QAbstractButton *other = d.findChild<QAbstractButton *>(box);
+    expect(other != nullptr && other->isChecked(), what + "shows ticked");
+
+    if (other == nullptr) {
+        return;
+    }
+
+    expect(!b->isEnabled() && !b->isChecked(), what + "greys Clean URLs from the profile");
+    expect(b->toolTip() == d.translate(_CLEAN_URLS_BLOCKED), what + "gives the greyed tooltip");
+    other->setChecked(false);
+    expect(b->isEnabled() && b->toolTip() == d.translate(_CLEAN_URLS_TIP), what + "untick brings Clean URLs back");
+    b->setChecked(true);
+    other->setChecked(true);
+    expect(!b->isEnabled() && !b->isChecked(), what + "tick greys and clears Clean URLs");
+    d.getFromGUI();
+    expect(cOptions::prOptions.value("CleanUrls").toInt() == 0, what + "saves Clean URLs off");
+}
+
+// Does the Experts page's TypeCheck 0 (-%N0) hold back --clean-urls, and its other values keep it?
+void typeCheck(HTTraQt *app)
+{
+    for (int value = 0; value <= 2; value++) {
+        const QByteArray what = "TypeCheck " + QByteArray::number(value);
+        app->initOptions();
+        cOptions::prOptions["TypeCheck"] = value;
+        cOptions::prOptions["CleanUrls"] = 1;
+        const QStringList args = engineArgs(app);
+        expect(args.contains("-%N0") == (value == 0), what + (value == 0 ? " sends -%N0" : " sends no -%N0"));
+        expect(args.contains("--clean-urls") == (value != 0), what + (value == 0 ? " holds back --clean-urls" : " sends --clean-urls"));
+    }
+}
+
+// Do get-files mode and options typed in the URL box hold back --clean-urls?
+void hiddenConflicts(HTTraQt *app)
+{
+    app->initOptions();
+    cOptions::prOptions["CleanUrls"] = 1;
+    cOptions::prOptions["CurrentUrl"] = QString("http://example.com/");
+    expect(app->engineArguments(0).contains("--clean-urls"), "a plain mirror sends --clean-urls");
+    expect(!app->engineArguments(2).contains("--clean-urls"), "get-files mode holds back --clean-urls");
+
+    for (const char *word : {"-%M", "--mht", "-%Z"}) {
+        cOptions::prOptions["CurrentUrl"] = QString(QString(word) + " http://example.com/");
+        expect(!app->engineArguments(0).contains("--clean-urls"), QByteArray(word) + " in the URL box holds back --clean-urls");
+    }
+
+    cOptions::prOptions["CleanUrls"] = 0;
+    cOptions::prOptions["CurrentUrl"] = QString("http://example.com/ --clean-urls -%M");
+    expect(app->engineArguments(0).count("--clean-urls") == 1, "a --clean-urls typed in the URL box reaches the engine, which explains its refusal");
+}
+
+// Does F1 on an option open its own guide entry, and elsewhere the page's?
+void optionHelp(HTTraQt *app)
+{
+    app->initOptions();
+    OptionsDialog d(app);
+    d.show();
+    d.findChild<QTabBar *>("tabBar")->setCurrentIndex(5);
+    QAction *f1 = nullptr;
+
+    for (QAction *a : d.actions()) {
+        f1 = a->shortcut() == QKeySequence(Qt::Key_F1) ? a : f1;
+    }
+
+    expect(f1 != nullptr, "the options dialog has F1");
+
+    if (f1 == nullptr) {
+        return;
+    }
+
+    const QList<QPair<const char *, const char *> > want = {{"checkCleanUrls", "qt/opt-clean-urls"},
+        {"checkKeepExtension", "qt/opt-keep-extension"}, {"label1030", "qt/opt-build"}
+    };
+
+    for (const QPair<const char *, const char *> &w : want) {
+        d.findChild<QWidget *>(w.first)->setFocus();
+        QApplication::processEvents();
+        opened.clear();
+        f1->trigger();
+        expect(opened.size() == 1 && opened.value(0).fragment() == w.second, QByteArray("F1 on ") + w.first + " opens " + w.second);
+    }
+
+    for (const char *name : {"checkCleanUrls", "checkKeepExtension"}) {
+        const QString topic = d.findChild<QWidget *>(name)->property("helpTopic").toString();
+        expect(optionHelpTopics().contains(topic), QByteArray(name) + "'s guide section is in the help targets");
+    }
+}
+}
+
+int main(int argc, char **argv)
+{
+    QStandardPaths::setTestModeEnabled(true); // a run outside ctest must not touch the real settings
+    QApplication qapp(argc, argv);
+    QTemporaryDir dir;
+    tmpDir = &dir;
+    HTTraQt *app = new HTTraQt(0, Qt::Window);
+    app->urlOpener = recordOpen;
+
+    roundTrip(app, "CleanUrls", "checkCleanUrls", "--clean-urls");
+    roundTrip(app, "KeepExtension", "checkKeepExtension", "-%t");
+    structureRows(app);
+    conflictBox(app, "Dos", "label1030");
+    conflictBox(app, "ISO9660", "label1031");
+    conflictBox(app, "SingleFile", "checkSingleFile");
+    conflictBox(app, "MailIndex", "checkMailIndex");
+    typeCheck(app);
+    hiddenConflicts(app);
+    optionHelp(app);
+
+    delete app;
+    return exitCode();
+}

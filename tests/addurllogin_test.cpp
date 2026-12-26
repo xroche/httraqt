@@ -46,6 +46,9 @@ struct LoginProbe {
     static void rewriteRelogin(HTTraQt *app, const ReloginRequest &request, const LoginBundle &login) {
         app->rewriteRelogin(request, login);
     }
+    static void bundlesReloaded(HTTraQt *app) {
+        app->bundlesReloaded();
+    }
     static QString updateBundleDir(HTTraQt *app) {
         app->updateBundleDir();
         return app->bundleDir;
@@ -121,16 +124,16 @@ int main(int argc, char **argv)
 
             questions << m->text();
             m->button(keepList ? QMessageBox::No : QMessageBox::Yes)->click();
-        } else if (QMessageBox *m = qobject_cast<QMessageBox *>(w); m != nullptr && deleting) {
+        } else if (QMessageBox *del = qobject_cast<QMessageBox *>(w); del != nullptr && deleting) {
             yeses++;
-            m->button(QMessageBox::Yes)->click();
-        } else if (QMessageBox *m = qobject_cast<QMessageBox *>(w); m != nullptr && m->icon() == QMessageBox::Question) {
-            questions << m->text();
-            m->button(keepList ? QMessageBox::No : QMessageBox::Yes)->click();
-        } else if (QMessageBox *m = qobject_cast<QMessageBox *>(w)) {
-            boxes << m->text();
-            boxParent = m->parentWidget();
-            m->accept();
+            del->button(QMessageBox::Yes)->click();
+        } else if (QMessageBox *ask = qobject_cast<QMessageBox *>(w); ask != nullptr && ask->icon() == QMessageBox::Question) {
+            questions << ask->text();
+            ask->button(keepList ? QMessageBox::No : QMessageBox::Yes)->click();
+        } else if (QMessageBox *box = qobject_cast<QMessageBox *>(w)) {
+            boxes << box->text();
+            boxParent = box->parentWidget();
+            box->accept();
         }
     });
     answer.start(50);
@@ -533,7 +536,7 @@ int main(int argc, char **argv)
     app->SetProfile("CurrentURLList", listFile);
     expect(suffixAll(openSuffixed), "the open project's addresses are suffixed again");
 
-    // Clear during a mirror drops its queued login walls now, and its bundles and cookies when the mirror ends.
+    // Clear in a mirror's re-login window keeps its login walls, and the mirror's bundles and cookies go when it ends.
     expect(makeBundle() && makeJar() && writeFile(listFile, listSuffixed), "a bundle, a cookies.txt and a list file are made again");
     app->global_opt = hts_create_opt();
     LoginProbe::openQueue(app);
@@ -542,6 +545,7 @@ int main(int argc, char **argv)
     deleting = true;
     app->postRelogin(ReloginRequest{"a", "", QUrl("about:blank"), ""});
     app->postRelogin(ReloginRequest{"b", "", QUrl("about:blank"), ""});
+    app->postRelogin(ReloginRequest{"c", "", QUrl("about:blank"), ""});
     const auto shownLogin = [app]() {
         for (BrowserLoginWindow *w : app->findChildren<BrowserLoginWindow *>()) {
             if (w->isVisible()) {
@@ -557,15 +561,32 @@ int main(int argc, char **argv)
 
     expect(profileCookie("tok"), "the login wall's profile holds a cookie");
 
-    if (BrowserLoginWindow *w = shownLogin()) {
-        clickClear(w);
+    QPointer<BrowserLoginWindow> firstWall = shownLogin();
+
+    if (firstWall) {
+        clickClear(firstWall);
     }
 
     waitFor([]() {
         return false;
     }, 1500);
+    expect(yeses == 1 && firstWall && shownLogin() == firstWall, "Clear login keeps the re-login window open");
+
+    if (firstWall) {
+        firstWall->close();
+    }
+
+    expect(waitFor([&shownLogin]() {
+        return shownLogin() != nullptr;
+    }) && yeses == 2, "Cancel after Clear login asks about the queued login wall");
+
+    // Clear from another window drops the open and the queued login walls.
+    LoginProbe::dropProjectLogins(app, app->currentProjectDir());
+    waitFor([]() {
+        return false;
+    }, 1500);
     deleting = false;
-    expect(yeses == 1 && shownLogin() == nullptr, "Clear login drops the queued login walls");
+    expect(yeses == 2 && shownLogin() == nullptr, "Clear login from another window drops the login walls");
     expect(QFile::exists(bundle.fileName()) && jarText().contains("sid"), "the running mirror keeps its bundles and cookies");
     // A second Clear adds its own cookies to the first one's.
     LoginBundle second;
@@ -618,8 +639,42 @@ int main(int argc, char **argv)
     app->bundleDir.clear();
     expect(freshBundle.contains("fresh") && jarText("/site.hts") == freshBundle,
            "the new login's bundle stays when the mirror ends");
-    expect(jarText().contains(".example.com\tTRUE\t/\tFALSE\t0\tsid\t") && !jarText().contains("\ttok\t"),
+    expect(!jarText().contains("\tsid\t") && !jarText().contains("\ttok\t"),
+           "the unloaded login's old cookie goes, and the cleared cookies go");
+
+    // Once the crawl loaded the new login, its cookie stays whatever its value.
+    expect(makeBundle() && makeJar(), "a bundle and a cookies.txt are made for a loaded login");
+    app->global_opt = hts_create_opt();
+    app->bundleDir = project;
+    BrowserLoginWindow *loaded = app->newLoginWindow(QUrl("about:blank"));
+    expect(profileCookie("tok"), "the profile holds a cookie before a loaded login");
+    expect(clickClear(loaded), "Clear login before a loaded login");
+    LoginProbe::rewriteRelogin(app, ReloginRequest{"site", "", QUrl("https://example.com/"), ""}, relogin);
+    LoginProbe::bundlesReloaded(app);
+    endMirror();
+    app->bundleDir.clear();
+    expect(jarText().contains(".example.com\tTRUE\t/\tFALSE\t0\tsid\ts\n") && !jarText().contains("\ttok\t"),
            "the new login's cookie stays, and the cleared ones go");
+
+    // A reload applies every bundle, so a login whose own reload failed counts as loaded after the next one.
+    expect(makeBundle() && makeJar() && writeFile(project + "/other.hts", bundleHead + "cookies\n"),
+           "two bundles and a cookies.txt are made for a reload of both");
+    app->global_opt = hts_create_opt();
+    app->bundleDir = project;
+    expect(clickClear(app->newLoginWindow(QUrl("about:blank"))), "Clear login before two new logins");
+    LoginProbe::rewriteRelogin(app, ReloginRequest{"site", "", QUrl("https://example.com/"), ""}, relogin);
+    LoginBundle otherLogin = relogin;
+    otherLogin.name = "other";
+    otherLogin.url = "https://other.net/";
+    otherLogin.hosts = "other.net";
+    otherLogin.paste = ".other.net\tTRUE\t/\tFALSE\t0\tsid\tb\n";
+    LoginProbe::rewriteRelogin(app, ReloginRequest{"other", "", QUrl("https://other.net/"), ""}, otherLogin);
+    LoginProbe::bundlesReloaded(app);
+    endMirror();
+    app->bundleDir.clear();
+    expect(jarText().contains(".example.com\tTRUE\t/\tFALSE\t0\tsid\ts\n"),
+           "the login whose reload failed keeps its cookie after the other login loads");
+    expect(QFile::remove(project + "/other.hts"), "the other login's bundle stays");
 
     // A new login that writes the bytes of the cleared bundle still keeps it.
     expect(makeBundle() && makeJar(), "a bundle and a cookies.txt are made for a fourth mirror");

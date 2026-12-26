@@ -77,8 +77,8 @@ ProgressTab::ProgressTab(QWidget *parent, Qt::WindowFlags fl)
 {
     setupUi(this);
 
-    this->parent = static_cast<HTTraQt*>(parent);
-    this->parent->global_opt = NULL;
+    this->mainWindow = static_cast<HTTraQt*>(parent);
+    this->mainWindow->global_opt = NULL;
 
     progressSheet->setColumnCount(4);
     progressSheet->setRowCount(NStatsBuffer);
@@ -86,12 +86,12 @@ ProgressTab::ProgressTab(QWidget *parent, Qt::WindowFlags fl)
 
     UrlDropFilter *drop = new UrlDropFilter(this, UrlDropFilter::FilesLinksAndText, [this](const QStringList & urls) {
         // Ask after the drop returns, so the question does not block the drag source.
-        QTimer::singleShot(0, this->parent, [p = this->parent, urls]() {
+        QTimer::singleShot(0, this->mainWindow, [p = this->mainWindow, urls]() {
             p->addDroppedUrls(urls);
         });
     });
     drop->enabled = [this]() {
-        return mirrorStoppable(this->parent->global_opt, this->parent->termine, this->parent->soft_term_requested != 0);
+        return mirrorStoppable(this->mainWindow->global_opt, this->mainWindow->termine, this->mainWindow->soft_term_requested != 0);
     };
     installEventFilter(drop);
     setAcceptDrops(true);
@@ -125,7 +125,7 @@ ProgressTab::ProgressTab(QWidget *parent, Qt::WindowFlags fl)
 }
 
 
-void ProgressTab::resizeEvent(QResizeEvent *event)
+void ProgressTab::resizeEvent(QResizeEvent *)
 {
     sizeColumns();
 }
@@ -143,7 +143,7 @@ void ProgressTab::sizeColumns()
 
 void ProgressTab::translateTab()
 {
-    l_process->setText(translate(_INPROGRESS) + " " + parent->currentProject);
+    l_process->setText(translate(_INPROGRESS) + " " + mainWindow->currentProject);
     l_saved->setText(translate(_BYTESSAVED));
     l_time->setText(translate(_TIME));
     l_rate->setText(translate(_TRRATE));
@@ -181,7 +181,7 @@ void ProgressTab::showTransfer(int row, int column)
         return;
     }
 
-    HTTraQt *const main = parent;
+    HTTraQt *const main = mainWindow;
     auto activeRows = [main]() {
         QVector<t_StatsBuffer> rows;
         QMutexLocker lock(&main->mutex);
@@ -195,10 +195,10 @@ void ProgressTab::showTransfer(int row, int column)
         return rows;
     };
 
-    parent->mutex.lock();
-    const bool active = !parent->StatsBuffer[row].strStatus.isEmpty();
-    const QString key = transferKey(parent->StatsBuffer[row]);
-    parent->mutex.unlock();
+    mainWindow->mutex.lock();
+    const bool active = !mainWindow->StatsBuffer[row].strStatus.isEmpty();
+    const QString key = transferKey(mainWindow->StatsBuffer[row]);
+    mainWindow->mutex.unlock();
 
     if (!active) {
         return;
@@ -212,7 +212,7 @@ void ProgressTab::showTransfer(int row, int column)
 
 void ProgressTab::cancelDwnload()
 {
-    if (parent->global_opt == NULL) {
+    if (mainWindow->global_opt == NULL) {
         return;
     }
 
@@ -221,13 +221,13 @@ void ProgressTab::cancelDwnload()
 
     for(int i = 0; i < cancelButtons.count(); ++i) {
         if (p == cancelButtons[i]) {
-            if (skipParse(parent->global_opt, i, scanningShown)) {
+            if (skipParse(mainWindow->global_opt, i, scanningShown)) {
                 break;
             }
 
             // A refused cancel needs no action.
-            hts_boolean queued = hts_cancel_transfer(parent->global_opt, parent->StatsBuffer[i].slot,
-                                                     parent->StatsBuffer[i].id);
+            hts_boolean queued = hts_cancel_transfer(mainWindow->global_opt, mainWindow->StatsBuffer[i].slot,
+                                                     mainWindow->StatsBuffer[i].id);
             Q_UNUSED(queued);
             break;
         }
@@ -249,7 +249,7 @@ bool ProgressTab::eventFilter(QObject *watched, QEvent *event)
 
 void ProgressTab::showLog()
 {
-    const EngineLog::Batch batch = parent->engineLog.take();
+    const EngineLog::Batch batch = mainWindow->engineLog.take();
 
     for (const EngineLog::Line &line : batch.lines) {
         logView->appendPlainText(EngineLog::format(line));
@@ -294,8 +294,8 @@ void ProgressTab::moveLogPages(QTabWidget *from, QTabWidget *to)
 void ProgressTab::setTrayToolTip(const QString &text)
 {
     // The page refreshes ten times a second, and the tooltip rarely changes.
-    if (parent->trayIcon->toolTip() != text) {
-        parent->trayIcon->setToolTip(text);
+    if (mainWindow->trayIcon->toolTip() != text) {
+        mainWindow->trayIcon->setToolTip(text);
     }
 }
 
@@ -305,26 +305,26 @@ void ProgressTab::update()
 {
     showLog();
 
-    if (parent->global_opt == NULL) {
+    if (mainWindow->global_opt == NULL) {
         return;
     }
 
-    parent->mutex.lock();
+    mainWindow->mutex.lock();
 
     pollEngine();
 
-    if (!parent->termine) {
-        if (parent->SInfo.refresh) {
-            hts_is_parsing(parent->global_opt, 0);        // refresh while parsing
+    if (!mainWindow->termine) {
+        if (mainWindow->SInfo.refresh) {
+            hts_is_parsing(mainWindow->global_opt, 0);        // refresh while parsing
 
             // while(INFILLMEM_LOCKED) Sleep(10);    // attendre au cas où
-            if (!parent->termine) {
+            if (!mainWindow->termine) {
                 inProcessRefresh();    // on refresh!
             }
         }
     }
 
-    parent->mutex.unlock();
+    mainWindow->mutex.unlock();
 }
 
 
@@ -332,39 +332,39 @@ void ProgressTab::inProcessRefresh()
 {
     static int toggle = 0;
 
-    if (parent->termine) {
+    if (mainWindow->termine) {
         return;
     }
 
-    if (!parent->SInfo.refresh) {
+    if (!mainWindow->SInfo.refresh) {
         return;
     }
 
     QString lnk;
 
-    l_process->setText(translate(_INPROGRESS) + " " + parent->currentProject);
+    l_process->setText(translate(_INPROGRESS) + " " + mainWindow->currentProject);
 
 
-    if (parent->SInfo.stat_back) {
-        lnk = QString::asprintf("%d/%d (+%d)", parent->SInfo.lien_n, parent->SInfo.lien_tot - 1, parent->SInfo.stat_back);
+    if (mainWindow->SInfo.stat_back) {
+        lnk = QString::asprintf("%d/%d (+%d)", mainWindow->SInfo.lien_n, mainWindow->SInfo.lien_tot - 1, mainWindow->SInfo.stat_back);
     } else {
-        lnk = QString::asprintf("%d/%d", parent->SInfo.lien_n, parent->SInfo.lien_tot - 1);
+        lnk = QString::asprintf("%d/%d", mainWindow->SInfo.lien_n, mainWindow->SInfo.lien_tot - 1);
     }
 
 
     // trayIcon stays null when the desktop has no system tray.
-    bool isIconic = parent->trayIcon != nullptr && parent->trayIcon->isVisible();
+    bool isIconic = mainWindow->trayIcon != nullptr && mainWindow->trayIcon->isVisible();
 
     // not Iconmodus
     if (isIconic == false) {
         bool parsing = false;
 
-        if (!parent->soft_term_requested) {
-            if (!hts_setpause(parent->global_opt, -1)) {
-                if (!(parsing = hts_is_parsing(parent->global_opt, -1))) {
+        if (!mainWindow->soft_term_requested) {
+            if (!hts_setpause(mainWindow->global_opt, -1)) {
+                if (!(parsing = hts_is_parsing(mainWindow->global_opt, -1))) {
                     inforun->setText(translate(_RECFILES));
                 } else {
-                    switch (hts_is_testing(parent->global_opt)) {
+                    switch (hts_is_testing(mainWindow->global_opt)) {
                         case 0:
                             inforun->setText(translate(_PARSHTML));
                             break;
@@ -402,37 +402,37 @@ void ProgressTab::inProcessRefresh()
             inforun->setText("");
         }
 
-        i1->setText(elapsedTimeText(parent->SInfo.stat_time));
+        i1->setText(elapsedTimeText(mainWindow->SInfo.stat_time));
 
-        i0->setText(byteCountText(parent->SInfo.stat_bytes));
+        i0->setText(byteCountText(mainWindow->SInfo.stat_bytes));
 
         i2->setText(lnk);    // scanned
 
-        if (parent->SInfo.stat_nsocket > 0 /*&& parent->SInfo.stat_nsocket < 32*/) {
-            QString st = QString::number(parent->SInfo.stat_nsocket);
+        if (mainWindow->SInfo.stat_nsocket > 0 /*&& mainWindow->SInfo.stat_nsocket < 32*/) {
+            QString st = QString::number(mainWindow->SInfo.stat_nsocket);
             i3->setText(st);          // socks
         } else {
             i3->setText("none");       // wait
         }
 
-        i4->setText(transferRateText(parent->SInfo.irate, parent->SInfo.rate));
+        i4->setText(transferRateText(mainWindow->SInfo.irate, mainWindow->SInfo.rate));
 
-        i5->setText(QString::number(parent->SInfo.stat_errors));
+        i5->setText(QString::number(mainWindow->SInfo.stat_errors));
 
-        i6->setText(QString::number(parent->SInfo.stat_written));
+        i6->setText(QString::number(mainWindow->SInfo.stat_written));
 
         QString tempo;
         int pc = 0;
 
-        if (parent->SInfo.stat_written) {
-            pc = (int)((parent->SInfo.stat_updated * 100) / (parent->SInfo.stat_written));
+        if (mainWindow->SInfo.stat_written) {
+            pc = (int)((mainWindow->SInfo.stat_updated * 100) / (mainWindow->SInfo.stat_written));
         }
 
 
         if (pc) {
-            tempo = QString::asprintf("%d (%d%%)", parent->SInfo.stat_updated, pc);
+            tempo = QString::asprintf("%d (%d%%)", mainWindow->SInfo.stat_updated, pc);
         } else {
-            tempo = QString::asprintf("%d", parent->SInfo.stat_updated);
+            tempo = QString::asprintf("%d", mainWindow->SInfo.stat_updated);
         }
 
         i7->setText(tempo);
@@ -440,15 +440,15 @@ void ProgressTab::inProcessRefresh()
         {
             {
                 for(int i = 0; i < NStatsBuffer; i++) {
-                    if (parent->StatsBuffer[i].sizeTotal > 0) {
-                        TStamp d = ((TStamp) parent->StatsBuffer[i].size * 1000);
-                        d = d / ((TStamp) parent->StatsBuffer[i].sizeTotal);
-                        parent->StatsBuffer[i].offset = (int) d;
+                    if (mainWindow->StatsBuffer[i].sizeTotal > 0) {
+                        TStamp d = ((TStamp) mainWindow->StatsBuffer[i].size * 1000);
+                        d = d / ((TStamp) mainWindow->StatsBuffer[i].sizeTotal);
+                        mainWindow->StatsBuffer[i].offset = (int) d;
 
                         QLabel *tsize = (QLabel*) progressSheet->cellWidget(i, SIZE_COLUMN);
-                        tsize->setText(byteCountText(parent->StatsBuffer[i].sizeTotal));
+                        tsize->setText(byteCountText(mainWindow->StatsBuffer[i].sizeTotal));
                     } else {
-                        parent->StatsBuffer[i].offset = 0;
+                        mainWindow->StatsBuffer[i].offset = 0;
                     }
                 }
             }
@@ -459,7 +459,7 @@ void ProgressTab::inProcessRefresh()
                 p->setRange(0, 1000);
 
                 p = (QProgressBar *) progressSheet->cellWidget(0, FILENAME_COLUMN);
-                p->setValue(parent->StatsBuffer[0].offset);
+                p->setValue(mainWindow->StatsBuffer[0].offset);
             }
 
             for (int j = 1; j < NStatsBuffer; j++) {
@@ -468,7 +468,7 @@ void ProgressTab::inProcessRefresh()
                 p->setRange(0, 1000);
 
                 p = (QProgressBar *) progressSheet->cellWidget(j, FILENAME_COLUMN);
-                p->setValue(parent->StatsBuffer[j].offset);
+                p->setValue(mainWindow->StatsBuffer[j].offset);
             }
 
             scanningShown = parsing != 0;
@@ -484,7 +484,7 @@ void ProgressTab::inProcessRefresh()
                 for( ; i < NStatsBuffer; i++) {
                     QString st;
                     QLabel *ti = (QLabel*) progressSheet->cellWidget(i, DESCR_COLUMN);
-                    st = parent->StatsBuffer[i].strStatus;
+                    st = mainWindow->StatsBuffer[i].strStatus;
                     st.replace("&", "&&");
 
                     if (st.length() == 0) {
@@ -504,19 +504,19 @@ void ProgressTab::inProcessRefresh()
 
                         QProgressBar *p;
                         p = (QProgressBar *) progressSheet->cellWidget(i, FILENAME_COLUMN);
-                        st = parent->StatsBuffer[i].name;
+                        st = mainWindow->StatsBuffer[i].name;
                         st.replace("&", "&&");
                         p->setFormat( st);
 
-                        st = parent->StatsBuffer[i].file;
+                        st = mainWindow->StatsBuffer[i].file;
                         st.replace("&", "&&");
                         p->setToolTip(st);
 
 
-                        if ((parent->StatsBuffer[i].strStatus.length() == 0) != (parent->StatsBuffer[i].actived)) {
-                            parent->StatsBuffer[i].actived = !parent->StatsBuffer[i].actived;
+                        if ((mainWindow->StatsBuffer[i].strStatus.length() == 0) != (mainWindow->StatsBuffer[i].actived)) {
+                            mainWindow->StatsBuffer[i].actived = !mainWindow->StatsBuffer[i].actived;
 
-                            if (!parent->StatsBuffer[i].actived) {
+                            if (!mainWindow->StatsBuffer[i].actived) {
                                 progressSheet->cellWidget(i, CANCEL_COLUMN)->setHidden(true);
                             } else {
                                 progressSheet->cellWidget(i, CANCEL_COLUMN)->setHidden(false);
@@ -545,7 +545,7 @@ void ProgressTab::inProcessRefresh()
             ti->setText(translate(_SCANNING));
 
             p = (QProgressBar *) progressSheet->cellWidget(0, FILENAME_COLUMN);
-            p->setFormat(parent->StatsBuffer[0].name);
+            p->setFormat(mainWindow->StatsBuffer[0].name);
 
         }
     }
@@ -553,19 +553,19 @@ void ProgressTab::inProcessRefresh()
 
     QString info;
 
-    if (parent->SInfo.stat_nsocket == -1) {
+    if (mainWindow->SInfo.stat_nsocket == -1) {
         QProgressBar *bar = (QProgressBar *) progressSheet->cellWidget(0, FILENAME_COLUMN);
         bar->setFormat(translate(_WAITSPECHOUR));
-        bar->setRange(0, qMax(parent->SInfo.ft, 1));
-        bar->setValue(qBound(0, parent->SInfo.ft - parent->SInfo.stat_time, bar->maximum()));
+        bar->setRange(0, qMax(mainWindow->SInfo.ft, 1));
+        bar->setValue(qBound(0, mainWindow->SInfo.ft - mainWindow->SInfo.stat_time, bar->maximum()));
         progressSheet->setRowHidden(0, false);
 
         if (isIconic == true /*&& ( !this_CSplitterFrame->iconifie )*/) {    // minimized, but not to the tray
-            info = QString::asprintf("[%d s]", parent->SInfo.stat_time);
+            info = QString::asprintf("[%d s]", mainWindow->SInfo.stat_time);
             setTrayToolTip(info);
         } else {
             info =  translate(_MIRRWAIT);
-            info.replace("%d", QString::number(parent->SInfo.stat_time));
+            info.replace("%d", QString::number(mainWindow->SInfo.stat_time));
         }
 
     } else {
@@ -575,12 +575,12 @@ void ProgressTab::inProcessRefresh()
         } else {
             info = translate(_MIRRINPROGRESS);
             info.replace("%s,", QString(lnk + ","));
-            info.replace("%s", byteCountText(parent->SInfo.stat_bytes));
+            info.replace("%s", byteCountText(mainWindow->SInfo.stat_bytes));
         }
     }
 
     if (!info.isEmpty()) {
-        parent->showTitle(info);
+        mainWindow->showTitle(info);
     }
 }
 

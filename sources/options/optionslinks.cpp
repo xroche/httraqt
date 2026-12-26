@@ -29,13 +29,13 @@ optionsLinks::optionsLinks(QWidget* parent, Qt::WindowFlags fl)
 
     initTextPoints();
 
-    linksForm::label1023->setToolTip(this->parent->translate(_PARSE_ALL_TIP));
-    linksForm::label1022->setToolTip(this->parent->translate(_GET_NHTML_TIP));
-    linksForm::label1021->setToolTip(this->parent->translate(_TEST_LINKS_TIP));
-    linksForm::label1024->setToolTip(this->parent->translate(_GET_HTML_FIRST_TIP));
-    linksForm::checkKeepWww->setToolTip(this->parent->translate(_KEEP_WWW_TIP));
-    linksForm::checkKeepSlashes->setToolTip(this->parent->translate(_KEEP_SLASHES_TIP));
-    linksForm::checkKeepQueryOrder->setToolTip(this->parent->translate(_KEEP_QUERY_ORDER_TIP));
+    linksForm::label1023->setToolTip(this->dialog->translate(_PARSE_ALL_TIP));
+    linksForm::label1022->setToolTip(this->dialog->translate(_GET_NHTML_TIP));
+    linksForm::label1021->setToolTip(this->dialog->translate(_TEST_LINKS_TIP));
+    linksForm::label1024->setToolTip(this->dialog->translate(_GET_HTML_FIRST_TIP));
+    linksForm::checkKeepWww->setToolTip(this->dialog->translate(_KEEP_WWW_TIP));
+    linksForm::checkKeepSlashes->setToolTip(this->dialog->translate(_KEEP_SLASHES_TIP));
+    linksForm::checkKeepQueryOrder->setToolTip(this->dialog->translate(_KEEP_QUERY_ORDER_TIP));
 }
 
 void optionsLinks::initTextPoints()

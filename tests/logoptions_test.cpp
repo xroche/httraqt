@@ -132,6 +132,25 @@ void warcMaxSizeGreyed(HTTraQt *app)
     expect(!e->isEnabled(), "unticking WARC greys the segment size");
 }
 
+// Does a single-file word in the URL box hold back the profile's --manifest, and a typed --manifest stay?
+void manifestHeldBack(HTTraQt *app)
+{
+    app->initOptions();
+    cOptions::prOptions["Manifest"] = 1;
+
+    for (const char *word : {"-%Z", "--single-file", "--single-file-max-size 5000", "-%Zs 5000"}) {
+        cOptions::prOptions["CurrentUrl"] = QString(QString(word) + " http://example.com/");
+        expect(!app->engineArguments(0).contains("--manifest"), QByteArray(word) + " in the URL box holds back --manifest");
+    }
+
+    cOptions::prOptions["CurrentUrl"] = QString("-%Z0 http://example.com/");
+    expect(app->engineArguments(0).contains("--manifest"), "-%Z0 in the URL box keeps --manifest");
+    cOptions::prOptions["Manifest"] = 0;
+    cOptions::prOptions["SingleFile"] = 1;
+    cOptions::prOptions["CurrentUrl"] = QString("http://example.com/ --manifest");
+    expect(app->engineArguments(0).count("--manifest") == 1, "a --manifest typed in the URL box reaches the engine, which explains its refusal");
+}
+
 // Does single-file grey and clear Manifest, with the reason, and hold back --manifest?
 void manifestGreyed(HTTraQt *app)
 {
@@ -168,6 +187,7 @@ int main(int argc, char **argv)
     warcMaxSize(app);
     warcMaxSizeGreyed(app);
     manifestGreyed(app);
+    manifestHeldBack(app);
 
     delete app;
     return exitCode();

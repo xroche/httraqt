@@ -5,7 +5,7 @@
 #include "includes/OptionsDialog.h"
 
 OptionsPage::OptionsPage(QWidget *parent, Qt::WindowFlags fl)
-    : QWidget(parent, fl), parent(static_cast<OptionsDialog *>(parent)),
-      opts(&this->parent->_tabTextInfos)
+    : QWidget(parent, fl), dialog(static_cast<OptionsDialog *>(parent)),
+      opts(&this->dialog->_tabTextInfos)
 {
 }

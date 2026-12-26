@@ -65,7 +65,7 @@ class OptionsTab: public QWidget, public Ui::OptionsTab, public cTranslator
 #endif
         /// Keeps one line of the URL box visible at the current font.
         void fitUrlBoxMinimum();
-        HTTraQt* parent;
+        HTTraQt* mainWindow;
         QPushButton *loginButton;
 };
 

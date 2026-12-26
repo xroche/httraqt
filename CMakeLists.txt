@@ -151,6 +151,7 @@ ENDFUNCTION()
 FOREACH(src
     cookiesjar
     enginepause
+    mnemonic
     projectfiles
     proxyfield
     qtcatalog
@@ -338,6 +339,7 @@ HTTRAQT_ADD_TEST(droppedurls LIBS obj_droppedurls Qt6::Gui ENV QT_QPA_PLATFORM=o
 HTTRAQT_ADD_TEST(addurls LIBS obj_addurls Qt6::Core Httrack::httrack)
 HTTRAQT_ADD_TEST(cookiesjar LIBS obj_cookiesjar obj_projectfiles Qt6::Core)
 HTTRAQT_ADD_TEST(proxyfield LIBS obj_proxyfield Qt6::Core)
+HTTRAQT_ADD_TEST(mnemonic LIBS obj_mnemonic Qt6::Core)
 HTTRAQT_ADD_TEST(systemproxy LIBS obj_systemproxy Qt6::Core)
 HTTRAQT_ADD_TEST(mirrorend LIBS obj_mirrorend obj_translator Qt6::Widgets Httrack::httrack PROPERTIES TIMEOUT 120)
 HTTRAQT_ADD_TEST(urllogin LIBS obj_urllogin Qt6::Core Httrack::httrack)
@@ -384,6 +386,7 @@ HTTRAQT_ADD_TEST(tooltip APP HOME tooltip ENV QT_QPA_PLATFORM=offscreen ${TEST_C
 FOREACH(t
     actionpage
     addurllogin
+    buildoptions
     closewindow
     dialogfree
     endoptions
@@ -456,7 +459,7 @@ HTTRAQT_ADD_TEST(fontsize APP HOME fontsize ENV ${FONT_TEST_ENV} PROPERTIES WORK
 HTTRAQT_ADD_TEST(fontsize_de EXE fontsize ARGS Deutsch HOME fontsize_de ENV ${FONT_TEST_ENV}
     PROPERTIES WORKING_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}/tests)
 
-FOREACH(mode refuse hostport login file intranet bundle userdef rules roothts)
+FOREACH(mode refuse hostport login file intranet bundle userdef rules roothts profile profileok)
     HTTRAQT_ADD_TEST(launchcheck_${mode} EXE launchcheck ARGS ${mode} APP HOME launchcheck-${mode}
         ENV QT_QPA_PLATFORM=offscreen:configfile=screen1024.json ${TEST_C_LOCALE}
         PROPERTIES WORKING_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}/tests)
@@ -469,8 +472,11 @@ IF(HTTRAQT_LOGIN_BROWSER_BUILT)
         SET_TESTS_PROPERTIES(loginbrowser PROPERTIES ENVIRONMENT QT_QPA_PLATFORM=offscreen)
     ENDIF()
 
+    HTTRAQT_ADD_TEST(reloginclear APP HOME reloginclear ENV QT_QPA_PLATFORM=offscreen ${TEST_C_LOCALE}
+        PROPERTIES TIMEOUT 300 SKIP_RETURN_CODE 77)
+
     # The tests that open a web page. The sanitizer job runs them apart, see build.yml.
-    SET_TESTS_PROPERTIES(addurllogin fontsize fontsize_de loginbrowser PROPERTIES LABELS webengine)
+    SET_TESTS_PROPERTIES(addurllogin fontsize fontsize_de loginbrowser reloginclear PROPERTIES LABELS webengine)
 ENDIF()
 
 FOREACH(saved off on)
