@@ -646,10 +646,10 @@ int main(int argc, char **argv)
     expect(!QFile::exists(bundle.fileName()), "a bundle the first Clear saw goes, though the second did not see it");
     expect(!jarText().contains("\tsid\t"), "the cookies of that bundle go too");
 #ifndef Q_OS_WIN
-    // The engine cannot read such a file either, so it may be a user file. Windows cannot take read access away.
+    // The engine refuses to start on a bundle it cannot read. Windows cannot take read access away.
     expect(makeBundle() && bundle.setPermissions(QFileDevice::Permissions()), "a bundle nobody can read is made");
     expect(clickClear(app->newLoginWindow(QUrl("about:blank"))), "Clear login with a bundle nobody can read");
-    expect(bundle.setPermissions(sharedMode) && bundle.exists(), "Clear keeps a *.hts file it cannot read");
+    expect(!bundle.exists(), "Clear deletes a bundle nobody can read");
 #endif
 
     // A cookies.txt Clear cannot rewrite is reported, now and at the end of a mirror.
