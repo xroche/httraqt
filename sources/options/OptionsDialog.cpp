@@ -599,8 +599,11 @@ void OptionsDialog::onSaveDefOptions()
         return;
     }
 
+    // Only the defaults change here: the project takes the values on OK.
+    const QMap<QString, QVariant> project = prOptions;
     getFromGUI();
     parent->writeSettings(true);
+    prOptions = project;
 }
 
 

@@ -987,6 +987,22 @@ static void sizeAndPauseFields(HTTraQt *app)
 }
 
 
+// Does "Save as default" change the defaults only, so Cancel still leaves the project as it was?
+static void saveDefaultKeepsProject(HTTraQt *app)
+{
+    cOptions::prOptions["Near"] = 0;
+    OptionsDialog d(app);
+    QCheckBox *near = d.findChild<QCheckBox *>("label1022");
+    near->setChecked(true);
+    d.findChild<QPushButton *>("pushDefault")->click();
+    expect(userSettings().value("Near").toInt() == 1, "Save as default saves the ticked box");
+    expect(cOptions::prOptions["Near"].toInt() == 0, "Save as default leaves the project's option alone");
+    d.reject();
+    expect(cOptions::prOptions["Near"].toInt() == 0, "Cancel after Save as default keeps the project's option");
+    userSettings().remove("Near");
+}
+
+
 // Does text that is no number leave a number box unset, while a list box still saves its choice?
 static void unparsedNumber(HTTraQt *app)
 {
@@ -1612,6 +1628,7 @@ int main(int argc, char *argv[])
     livePages(app);
     helpTopicPerTab();
     buildPageRows(app);
+    saveDefaultKeepsProject(app);
     warcRowsFirst(app);
     tabRows(app);
     listOutOfRange(app);
