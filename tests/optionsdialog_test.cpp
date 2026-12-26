@@ -1305,7 +1305,8 @@ static void labelKeys(HTTraQt *app)
         {"label1031_2", "Abandon host if error"}, {"label1032", "Abandon host if too slow"}, {"label1202_2", "Minimum transfer rate (B/s)"},
         {"labelHide", "Hide password"}, {"groupLogin", "Authentication (only if needed)"}
     };
-    QByteArray body = "LANGUAGE_NAME\r\nTest\r\n";
+    const char *debugTip = "Record every request and response header, including logins and cookies";
+    QByteArray body = "LANGUAGE_NAME\r\nTest\r\n" + QByteArray(debugTip) + "\r\n=debugTip\r\n";
 
     for (const QPair<const char *, const char *> &w : want) {
         body += QByteArray(w.second) + "\r\n=" + w.first + "\r\n";
@@ -1326,6 +1327,9 @@ static void labelKeys(HTTraQt *app)
                            : qobject_cast<QLabel *>(x) ? qobject_cast<QLabel *>(x)->text() : x->property("text").toString();
             expect(text == QString("=") + w.first, QString(w.first) + " uses the key \"" + w.second + "\"", text);
         }
+
+        const QString tip = d.findChild<QWidget *>("label1021_2")->toolTip();
+        expect(tip == "=debugTip", QString("the debug mode tooltip uses the key \"") + debugTip + "\"", tip);
     }
     tr.loadTranslation(QString()); // back to English
 }
