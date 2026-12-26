@@ -80,29 +80,6 @@ void optionsMime::initTextPoints()
     }
 }
 
-void optionsMime::onMIME()
-{
-    for (int i = 0; i < 8; i++) {
-        if (mime[i]->currentText().length() > 0 && ident[i]->currentText().length() > 0) {
-            ident[i]->setEnabled(true);
-            mime[i]->setEnabled(true);
-
-            if (i < 7) {
-                ident[i + 1]->setEnabled(true);
-                mime[i + 1]->setEnabled(true);
-            }
-
-            continue;
-        }
-
-        if (mime[i]->currentText().length() == 0 && ident[i]->currentText().length() == 0) {
-            ident[i]->setEnabled(false);
-            mime[i]->setEnabled(false);
-        }
-    }
-}
-
-
 /*$SPECIALIZATION$*/
 
 

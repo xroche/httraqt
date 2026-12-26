@@ -62,7 +62,6 @@ extern "C"
 #endif
 
 void httraq_main();
-void htinfo_mirror_info(char* c);
 
 //     int scan_end(void);
 void __cdecl wrapper_init(t_hts_callbackarg* carg);
@@ -105,9 +104,6 @@ typedef struct {
     LLint stat_written;
     int stat_updated;
     int stat_errors;
-    int stat_warnings;
-    int stat_infos;
-    TStamp stat_timestart;
     int stat_back;
 } t_InpInfo;
 

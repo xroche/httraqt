@@ -53,7 +53,6 @@ class optionsMime : public QWidget, private Ui::mimeForm
         QVector<QComboBox*> mime;
 
     protected slots:
-        void onMIME();
         /*$PROTECTED_SLOTS$*/
     private:
         QVector<trWidgets>* opts;

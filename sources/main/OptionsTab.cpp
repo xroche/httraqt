@@ -89,11 +89,6 @@ OptionsTab::OptionsTab(QWidget *parent, Qt::WindowFlags fl)
 }
 
 
-void OptionsTab::resizeEvent(QResizeEvent *event)
-{
-}
-
-
 void OptionsTab::changeEvent(QEvent *event)
 {
     if (event->type() == QEvent::FontChange) {

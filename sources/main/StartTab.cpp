@@ -39,10 +39,6 @@ StartTab::StartTab(QWidget *parent, Qt::WindowFlags fl)
 }
 
 
-void StartTab::resizeEvent(QResizeEvent *event)
-{
-}
-
 void StartTab::translateTab()
 {
     QString v;

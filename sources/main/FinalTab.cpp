@@ -50,10 +50,6 @@ FinalTab::FinalTab(QWidget *parent, Qt::WindowFlags fl)
 }
 
 
-void FinalTab::resizeEvent(QResizeEvent *event)
-{
-}
-
 // Counts the failed links and lists the first ones, as WinHTTrack's end message does.
 static QString failedLinksText(const EngineLog::FailedSummary &failed)
 {

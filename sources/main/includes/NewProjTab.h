@@ -54,7 +54,6 @@ class NewProjTab : public QWidget, public Ui::NewProjTab, public cTranslator
         /*$PROTECTED_FUNCTIONS$*/
 
     protected:
-        void resizeEvent(QResizeEvent *event) override;
         void dragEnterEvent(QDragEnterEvent *event) override;
         void dropEvent(QDropEvent *event) override;
 
@@ -76,7 +75,6 @@ class NewProjTab : public QWidget, public Ui::NewProjTab, public cTranslator
 
         void onBrowseProject();
         //     void onProjectNameChanged();
-        void onDirChanged();
         void changeProjname(QString stl);
 };
 
