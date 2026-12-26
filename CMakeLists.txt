@@ -451,7 +451,7 @@ HTTRAQT_ADD_TEST(fontsize APP HOME fontsize ENV ${FONT_TEST_ENV} PROPERTIES WORK
 HTTRAQT_ADD_TEST(fontsize_de EXE fontsize ARGS Deutsch HOME fontsize_de ENV ${FONT_TEST_ENV}
     PROPERTIES WORKING_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}/tests)
 
-FOREACH(mode refuse hostport login file intranet bundle userdef rules)
+FOREACH(mode refuse hostport login file intranet bundle userdef rules roothts)
     HTTRAQT_ADD_TEST(launchcheck_${mode} EXE launchcheck ARGS ${mode} APP HOME launchcheck-${mode}
         ENV QT_QPA_PLATFORM=offscreen:configfile=screen1024.json ${TEST_C_LOCALE}
         PROPERTIES WORKING_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}/tests)
