@@ -866,7 +866,8 @@ static void livePages(HTTraQt *app)
     {
         OptionsDialog d(app);
         const QStringList wrong = wrongInputs(d, pages, true);
-        expect(wrong.isEmpty(), "with no mirror, every input is enabled", wrong.join(" "));
+        // Manifest cannot go with single-file, see logoptions_test.
+        expect(wrong == QStringList({"logForm/checkManifest"}), "with no mirror, every input is enabled", wrong.join(" "));
     }
 
     app->global_opt = hts_create_opt(); // as during a mirror
@@ -1752,8 +1753,11 @@ static void warcRowsFirst(HTTraQt *app)
     const QRect cdx = d.findChild<QWidget *>("checkWarcCdx")->geometry();
     const QRect wacz = d.findChild<QWidget *>("checkWacz")->geometry();
     expect(row == 4 && cdx.top() == wacz.top() && cdx.left() - warc.left() >= 16 && wacz.left() > cdx.right(), "CDXJ and WACZ sit side by side, indented under WARC");
-    expect(cell("checkLogFiles") == QPoint(0, 5), "the log row follows them");
-    expect(cell("editWarcFile") == QPoint(1, 3) && cell("comboLogType") == QPoint(1, 5), "the fields sit beside their labels");
+    expect(cell("labelWarcMaxSize") == QPoint(0, 5) && cell("checkManifest") == QPoint(0, 6) && cell("checkEvents") == QPoint(0, 7),
+           "the WARC segment size, Manifest and Events follow them");
+    expect(cell("checkLogFiles") == QPoint(0, 8), "the log row follows those");
+    expect(cell("editWarcFile") == QPoint(1, 3) && cell("editWarcMaxSize") == QPoint(1, 5) && cell("comboLogType") == QPoint(1, 8),
+           "the fields sit beside their labels");
 }
 
 // Does every list combo show and save the key's default when the saved row does not exist, as WinHTTrack does?

@@ -47,6 +47,12 @@ optionsLog::optionsLog(QWidget* parent, Qt::WindowFlags fl)
     // A bare file name, since the engine drops a path or an option-like name.
     logForm::editWarcFile->setValidator(new QRegularExpressionValidator(QRegularExpression("(?!-)[^/\\\\:\"]*"), this));
     logForm::editWarcFile->setMaxLength(255);
+    logForm::editWarcMaxSize->setToolTip(this->parent->translate(_WARC_MAX_SIZE_TIP));
+    logForm::editWarcMaxSize->setValidator(new QRegularExpressionValidator(QRegularExpression("[0-9]{0,18}"), this));
+    logForm::checkEvents->setToolTip(this->parent->translate(_EVENTS_TIP));
+    logForm::editWarcMaxSize->setProperty("helpTopic", "opt-warc-max-size");
+    logForm::checkManifest->setProperty("helpTopic", "opt-manifest");
+    logForm::checkEvents->setProperty("helpTopic", "opt-events");
     connect(logForm::checkWarc, &QCheckBox::toggled, this, &optionsLog::warcToggled);
     warcToggled(logForm::checkWarc->isChecked());
     logForm::checkMailIndex->setToolTip(this->parent->translate(_MAIL_INDEX_TIP));
@@ -59,6 +65,13 @@ optionsLog::optionsLog(QWidget* parent, Qt::WindowFlags fl)
 }
 
 
+void optionsLog::holdManifest(bool on)
+{
+    loading = on;
+    singleFileToggled(logForm::checkSingleFile->isChecked());
+}
+
+
 // The engine ignores the name, the index and WACZ without the WARC box.
 void optionsLog::warcToggled(bool on)
 {
@@ -66,14 +79,23 @@ void optionsLog::warcToggled(bool on)
     logForm::editWarcFile->setEnabled(on);
     logForm::checkWarcCdx->setEnabled(on);
     logForm::checkWacz->setEnabled(on);
+    logForm::labelWarcMaxSize->setEnabled(on);
+    logForm::editWarcMaxSize->setEnabled(on);
 }
 
 
-// The engine ignores the size without the single-file box.
+// The engine ignores the size without the single-file box, and refuses the manifest with it.
 void optionsLog::singleFileToggled(bool on)
 {
     logForm::labelSingleFileMax->setEnabled(on);
     logForm::editSingleFileMax->setEnabled(on);
+
+    if (on && !loading) {
+        logForm::checkManifest->setChecked(false);
+    }
+
+    logForm::checkManifest->setEnabled(!on);
+    logForm::checkManifest->setToolTip(this->parent->translate(on ? _MANIFEST_BLOCKED : _MANIFEST_TIP));
 }
 
 
@@ -114,6 +136,18 @@ void optionsLog::initTextPoints()
     };
     *opts << trWidgets {
         logForm::checkWacz, _WACZ, "Wacz", CHECKBOX, 0
+    };
+    *opts << trWidgets {
+        logForm::labelWarcMaxSize, _WARC_MAX_SIZE, "", LABEL, 0
+    };
+    *opts << trWidgets {
+        logForm::editWarcMaxSize, -1, "WarcMaxSize", EDITLINE, ""
+    };
+    *opts << trWidgets {
+        logForm::checkManifest, _MANIFEST, "Manifest", CHECKBOX, 0
+    };
+    *opts << trWidgets {
+        logForm::checkEvents, _EVENTS, "Events", CHECKBOX, 0
     };
     *opts << trWidgets {
         logForm::checkMailIndex, _MAIL_INDEX, "MailIndex", CHECKBOX, 0

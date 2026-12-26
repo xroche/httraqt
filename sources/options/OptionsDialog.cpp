@@ -396,6 +396,8 @@ void OptionsDialog::getFromGUI()
 
 void OptionsDialog::setToGUI()
 {
+    pLog->holdManifest(true);
+
     for (trWidgets &info : _tabTextInfos) {
         QMetaType::Type optTypeLo = (QMetaType::Type)info.value.typeId();// & 0x0f;
 
@@ -557,6 +559,7 @@ void OptionsDialog::setToGUI()
     pBrowser->loadAccept();
     pProxy->loadProxy();
     pBuild->loadBuildString();
+    pLog->holdManifest(false);
 }
 
 

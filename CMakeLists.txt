@@ -394,6 +394,7 @@ FOREACH(t
     langfallback
     langswitch
     linkwizard
+    logoptions
     mainwindow
     menus
     optfiles

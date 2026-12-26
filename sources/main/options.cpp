@@ -652,6 +652,10 @@ QStringList cOptions::engineArguments(int num)
 
     hts_winprofile_argv_free(argv);
 
+    if (args.contains("--single-file")) { // the engine would refuse the whole mirror
+        args.removeAll("--manifest");
+    }
+
     if (!cookiesJar.isEmpty()) {
         args << "--cookies-file" << cookiesJar;
     }
@@ -818,6 +822,9 @@ void cOptions::initOptions()
     prOptions[ "HostAlias" ] = "";
     prOptions[ "CookiesFile" ] = "";
     prOptions[ "Wacz" ] = 0;
+    prOptions[ "WarcMaxSize" ] = "";
+    prOptions[ "Manifest" ] = 0;
+    prOptions[ "Events" ] = 0;
 
     for (int j = 1; j <= 8; ++j) {
         QString n;
