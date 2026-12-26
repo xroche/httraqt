@@ -80,7 +80,8 @@ void optionsSpider::browseCookiesFile()
 {
     const QString current = spiderForm::editCookiesFile->text().trimmed();
     const QString dir = current.isEmpty() ? QDir::homePath() : QFileInfo(current).absolutePath();
-    const QString name = QFileDialog::getOpenFileName(this, this->parent->translate(_OPENFILE), dir, "cookies.txt (*.txt);;* (*)");
+    // WinHTTrack does not translate these filter names either.
+    const QString name = QFileDialog::getOpenFileName(this, this->parent->translate(_OPENFILE), dir, "Cookies file (cookies.txt *.txt);;All files (*)");
 
     if (!name.isEmpty()) {
         spiderForm::editCookiesFile->setText(QDir::toNativeSeparators(name));
@@ -99,7 +100,7 @@ void optionsSpider::initTextPoints()
         spiderForm::label1245, _CHECK_DOC_TYPE, "", LABEL,  0
     };
     *opts << trWidgets {
-        spiderForm::label1256, _SPIDER, "", LABEL,  0
+        spiderForm::label1256, _SPIDER_LABEL, "", LABEL,  0
     };
     *opts << trWidgets {
         spiderForm::label1237, _ACCEPT_COOK, "Cookies", CHECKBOX,  0

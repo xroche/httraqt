@@ -26,6 +26,7 @@
 #include <QPushButton>
 #include <QTextBrowser>
 #include <QScreen>
+#include <QFileDialog>
 #include <QGridLayout>
 #include <QTabBar>
 #include <QTest>
@@ -1092,6 +1093,24 @@ static void pausePastInt(HTTraQt *app)
 }
 
 
+// Does the cookies file browser offer WinHTTrack's filters?
+static void cookiesFilter(HTTraQt *app)
+{
+    OptionsDialog d(app);
+    QStringList filters;
+    QTimer closer;
+    QObject::connect(&closer, &QTimer::timeout, [&filters] {
+        if (QFileDialog *f = qobject_cast<QFileDialog *>(QApplication::activeModalWidget())) {
+            filters = f->nameFilters();
+            f->reject();
+        }
+    });
+    closer.start(20);
+    d.findChild<QToolButton *>("browseCookiesFile")->click();
+    expect(filters == QStringList{"Cookies file (cookies.txt *.txt)", "All files (*)"}, "the cookies file browser offers WinHTTrack's filters", filters.join(" | "));
+}
+
+
 // Do the Flow Control and Limits lists offer WinHTTrack's presets?
 static void presetLists(HTTraQt *app)
 {
@@ -1480,7 +1499,7 @@ static void labelKeys(HTTraQt *app)
     const QList<QPair<const char *, const char *> > want = {{"label1141", "Max Depth"}, {"label1143", "Maximum external depth:"}, {"label1206", "Site size limit"},
         {"label1031_2", "Abandon host if error"}, {"label1032", "Abandon host if too slow"}, {"label1202_2", "Minimum transfer rate (B/s)"},
         {"labelHide", "Hide password"}, {"groupLogin", "Authentication (only if needed)"}, {"label1029", "Use a cache for updates"},
-        {"label1196", "Identity"}
+        {"label1196", "Identity"}, {"label1256", "Spider:"}
     };
     const char *debugTip = "Record every request and response header, including logins and cookies";
     QByteArray body = "LANGUAGE_NAME\r\nTest\r\n" + QByteArray(debugTip) + "\r\n=debugTip\r\n";
@@ -1816,6 +1835,7 @@ int main(int argc, char *argv[])
     livePages(app);
     helpTopicPerTab();
     buildPageRows(app);
+    cookiesFilter(app);
     presetLists(app);
     pausePastInt(app);
     saveDefaultKeepsProject(app);
