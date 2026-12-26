@@ -654,47 +654,8 @@ void HTTraQt::launch()
 
     initSInfo();
 
-    // wait time, if entered
-    QString hh, mm, ss;
-    bool okHH, okMM, okSS;
-    int  intHH, intMM, intSS;
-    intHH = intMM = intSS = 0;
-
-    hh = (static_cast<ConfirmTab*>(widgets[3]))->labelHH->text(); // HH
-    mm = (static_cast<ConfirmTab*>(widgets[3]))->labelMM->text(); // MM
-    ss = (static_cast<ConfirmTab*>(widgets[3]))->labelSS->text(); // SS
-
-    if (hh.length() > 0) {
-        intHH = hh.toInt(&okHH);
-    }
-
-    if (intHH < 0 || intHH > 23) {
-        okHH = false;
-        intHH = 0;
-    }
-
-    if (mm.length() > 0) {
-        intMM = mm.toInt(&okMM);
-    }
-
-    if (intMM < 0 || intMM > 59) {
-        okMM = false;
-        intMM = 0;
-    }
-
-    if (ss.length() > 0) {
-        intSS = ss.toInt(&okSS);
-    }
-
-    if (intSS < 0 || intSS > 59) {
-        okSS = false;
-        intSS = 0;
-    }
-
-    if (intHH > 0 || intMM > 0 || intSS > 0) {
-        // -#u makes the engine wait until this time of day before it starts.
-        cmdOpt += " -#u" + QString::number(intHH * 3600 + intMM * 60 + intSS);
-    }
+    // -#u makes the engine wait until this time of day before it starts.
+    cmdOpt += static_cast<ConfirmTab*>(widgets[3])->scheduleArgument();
 
     termine = false;
     soft_term_requested = 0;
@@ -1420,6 +1381,7 @@ void HTTraQt::restartWizard()
     static_cast<NewProjTab*>(widgets[1])->clearEntry();
     static_cast<OptionsTab*>(widgets[2])->comboAction->setCurrentIndex(0);
     static_cast<ConfirmTab*>(widgets[3])->radioStart->setChecked(true);
+    static_cast<ConfirmTab*>(widgets[3])->clearSchedule();
 
     wizardRestarted = true;
     projectChosen = false;
@@ -1984,10 +1946,6 @@ void HTTraQt::activatePage(int pageNum)
 
             QString urlFile = (static_cast<OptionsTab*>(widgets[2]))->urlListFile();
             SetProfile("CurrentURLList", urlFile);
-
-            (static_cast<ConfirmTab*>(widgets[3]))->labelHH->clear(); // HH
-            (static_cast<ConfirmTab*>(widgets[3]))->labelMM->clear(); // MM
-            (static_cast<ConfirmTab*>(widgets[3]))->labelSS->clear(); // SS
 
             currentTab = 3;
 

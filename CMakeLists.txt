@@ -465,6 +465,7 @@ FOREACH(t
     progresstimer
     questionalert
     resetdefaults
+    schedule
     settingsimport
     skipbutton
     startwait
