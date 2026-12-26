@@ -28,7 +28,7 @@ static const QByteArray protectedMarker = "PROTECTED-OK";
 static const QByteArray loginFormMarker = "<form id=\"login\"";
 static QByteArray automationJs;  // fills and sends the login form
 static bool withLogin = true;
-static QString beforeFile;  // nodisk: the child lists its work folder there before the login
+static QString beforeFile;  // nodisk-child: lists its work folder there before the login
 
 template <typename F> static bool waitFor(F done, int ms = 30000)
 {
@@ -149,9 +149,12 @@ static int noDiskCheck(const QString &blserverDir, const QString &python)
     QDir(work).removeRecursively();
     QDir().mkpath(home);
     QDir().mkpath(work + "/tmp");
+    QDir().mkpath(work + "/run");
+    QFile::setPermissions(work + "/run", QFileDevice::ReadOwner | QFileDevice::WriteOwner | QFileDevice::ExeOwner);
     QProcessEnvironment env = QProcessEnvironment::systemEnvironment();
     env.insert("HOME", home);
     env.insert("TMPDIR", work + "/tmp");
+    env.insert("XDG_RUNTIME_DIR", work + "/run");
 
     // Unset, so that whatever honours them writes under the home.
     for (const char *xdg : {
@@ -165,7 +168,14 @@ static int noDiskCheck(const QString &blserverDir, const QString &python)
     child.setWorkingDirectory(work);
     child.setProcessChannelMode(QProcess::ForwardedChannels);
     child.start(QCoreApplication::applicationFilePath(), {"nodisk-child", blserverDir, python});
-    expect(child.waitForFinished(240000) && child.exitStatus() == QProcess::NormalExit && child.exitCode() == 0,
+    const bool finished = child.waitForFinished(240000);
+
+    if (!finished) {
+        child.kill();
+        child.waitForFinished();
+    }
+
+    expect(finished && child.exitStatus() == QProcess::NormalExit && child.exitCode() == 0,
            "the login run passes and exits");
 
     QMap<QByteArray, QByteArray> cookies;  // name to value
@@ -182,8 +192,19 @@ static int noDiskCheck(const QString &blserverDir, const QString &python)
         }
     }
 
-    expect(cookies.contains("sid") && cookies.contains("persist"), "cookies.txt holds the login cookies");
-    const QStringList before = QString::fromUtf8(fileText(beforeFile)).split('\n');
+    // Every cookie blserver.py sets on a plain HTTP login.
+    for (const char *name : {
+                "sid", "persist", "domcookie", "jsvisible", "strict"
+            }) {
+        if (!cookies.contains(name)) {
+            std::printf("FAIL: cookies.txt lacks the login cookie %s\n", name);
+            failures++;
+        }
+    }
+
+    const QString beforePath = "before.txt";
+    expect(QFile::exists(work + "/" + beforePath), "the child writes its pre-login list, before.txt");
+    const QStringList before = QString::fromUtf8(fileText(work + "/" + beforePath)).split('\n');
     // The mirror keeps the cookie by design, in its bundle and cookies.txt.
     const QString project = "home/websites/site";
     const QStringList topIndex = {
@@ -193,7 +214,7 @@ static int noDiskCheck(const QString &blserverDir, const QString &python)
 
     for (const QString &path : entriesUnder(work)) {
         const bool mirror = path == project || path.startsWith(project + "/");
-        const bool allowed = mirror || topIndex.contains(path) || before.contains(path);
+        const bool allowed = mirror || topIndex.contains(path) || before.contains(path) || path == beforePath;
 
         if (path.endsWith("QtWebEngine")) {
             std::printf("FAIL: a QtWebEngine profile folder is in the work folder: %s\n", qPrintable(path));
@@ -245,7 +266,6 @@ int main(int argc, char **argv)
 #endif
     withLogin = mode != "nologin";
     const bool child = mode == "nodisk-child";
-    beforeFile = QCoreApplication::applicationDirPath() + "/loginflow-nodisk.before";
     const QString blserverDir = argc > 2 ? QString::fromLocal8Bit(argv[2]) : QString();
     const QString python = argc > 3 ? QString::fromLocal8Bit(argv[3]) : QString();
 
@@ -259,11 +279,11 @@ int main(int argc, char **argv)
         return noDiskCheck(blserverDir, python);
     }
 
-    if (!child) {
-        beforeFile.clear();
-    }
-
     const QString work = child ? QDir::currentPath() : QCoreApplication::applicationDirPath() + "/loginflow-" + mode;
+
+    if (child) {
+        beforeFile = work + "/before.txt";
+    }
 
     if (!child) {
         QDir(work).removeRecursively();
@@ -295,7 +315,7 @@ int main(int argc, char **argv)
     });
     answer.start(50);
 
-    // nodisk: the mirror goes under the home, where the app puts it by default.
+    // nodisk-child: the mirror goes under the home, where the app puts it by default.
     const QString base = child ? QString(QDir::homePath() + "/websites") : QString(work + "/base");
     const QString project = base + "/site";
     wizard::app = app;
