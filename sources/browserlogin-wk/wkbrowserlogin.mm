@@ -82,7 +82,7 @@ struct CookieCopy {
 };
 
 struct Session {
-    hts_browser_login_id id = 0;
+    hts_browser_login_id sid = 0;
     Profile *profile = nullptr;
     __weak NSWindow *parentWindow = nil;
     void *parentKey = nullptr; // the window blocked for this session
@@ -251,7 +251,7 @@ const char *utf8(NSString *s)
     return s == nil ? "" : s.UTF8String;
 }
 
-void trace(hts_browser_login_id id, int32_t event, NSString *url = nil, int32_t status = 0, NSString *detail = nil)
+void trace(hts_browser_login_id sid, int32_t event, NSString *url = nil, int32_t status = 0, NSString *detail = nil)
 {
 #ifdef HTS_BROWSER_LOGIN_TEST
     Backend &b = bk();
@@ -263,12 +263,12 @@ void trace(hts_browser_login_id id, int32_t event, NSString *url = nil, int32_t 
     const bool insideApi = b.apiDepth > 0;
     b.traceInsideApi += insideApi ? 1 : 0;
     inCallback([&]() {
-        b.trace(b.traceCtx, id, event, url == nil ? nullptr : url.UTF8String, status,
+        b.trace(b.traceCtx, sid, event, url == nil ? nullptr : url.UTF8String, status,
                 detail == nil ? nullptr : detail.UTF8String);
     });
     b.traceInsideApi -= insideApi ? 1 : 0;
 #else
-    (void) id;
+    (void) sid;
     (void) event;
     (void) url;
     (void) status;
@@ -276,9 +276,9 @@ void trace(hts_browser_login_id id, int32_t event, NSString *url = nil, int32_t 
 #endif
 }
 
-Session *findSession(hts_browser_login_id id)
+Session *findSession(hts_browser_login_id sid)
 {
-    auto it = bk().sessions.find(id);
+    auto it = bk().sessions.find(sid);
     return it == bk().sessions.end() ? nullptr : it->second;
 }
 
@@ -651,7 +651,7 @@ void deliverOpen(Session *s)
 
     if (s->onOpen != nullptr) {
         inCallback([s]() {
-            s->onOpen(s->ctx, s->id);
+            s->onOpen(s->ctx, s->sid);
         });
     }
 }
@@ -725,7 +725,7 @@ void finish(Session *s, int32_t result)
     }
 
     Backend &b = bk();
-    const hts_browser_login_id id = s->id;
+    const hts_browser_login_id sid = s->sid;
     s->finishing = true;
     s->state = State::Ending;
     deliverOpen(s);
@@ -736,7 +736,7 @@ void finish(Session *s, int32_t result)
         s->cookies.clear();
     }
 
-    trace(id, HTS_BL_EV_CLOSE, nil, result);
+    trace(sid, HTS_BL_EV_CLOSE, nil, result);
 
     if (s->onPage != nullptr) {
         for (const std::string &site : s->sites) {
@@ -769,9 +769,9 @@ void finish(Session *s, int32_t result)
     }
 
     // From here on, its id answers NO_SESSION.
-    b.sessions.erase(id);
+    b.sessions.erase(sid);
     inCallback([s, result]() {
-        s->onFinished(s->ctx, s->id, result);
+        s->onFinished(s->ctx, s->sid, result);
     });
 
     if (s->runResult != nullptr) {
@@ -782,9 +782,9 @@ void finish(Session *s, int32_t result)
 }
 
 /// Reads the cookies of S's profile, once no wipe runs, then ends S.
-void collect(hts_browser_login_id id)
+void collect(hts_browser_login_id sid)
 {
-    Session *s = findSession(id);
+    Session *s = findSession(sid);
 
     if (s == nullptr || s->finishing || s->collecting) {
         return;
@@ -798,14 +798,14 @@ void collect(hts_browser_login_id id)
     // A harvest that starts during a wipe of its profile waits for it.
     if (s->profile->clearing) {
         after(pumpSliceSec * 1000, ^{
-            collect(id);
+            collect(sid);
         });
         return;
     }
 
     s->collecting = true;
     [s->profile->store.httpCookieStore getAllCookies:^(NSArray<NSHTTPCookie *> *list) {
-        Session *t = findSession(id);
+        Session *t = findSession(sid);
 
         if (t == nullptr || t->finishing) {
             return;
@@ -819,10 +819,10 @@ void collect(hts_browser_login_id id)
         t->cookies = copyCookies(list);
 
         for (const CookieCopy &k : t->cookies) {
-            trace(id, HTS_BL_EV_COOKIE, nil, 0, str(k.name.c_str()));
+            trace(sid, HTS_BL_EV_COOKIE, nil, 0, str(k.name.c_str()));
         }
 
-        if ((t = findSession(id)) != nullptr) {
+        if ((t = findSession(sid)) != nullptr) {
             finish(t, t->result);
         }
     }];
@@ -835,18 +835,18 @@ void harvest(Session *s, int32_t result)
         return;
     }
 
-    const hts_browser_login_id id = s->id;
+    const hts_browser_login_id sid = s->sid;
     s->state = State::Ending;
     s->result = result;
     s->harvestStart = nowMs();
     captureEnd(s);
     [s->window orderOut:nil];
     after(bk().harvestBoundMs, ^{
-        if (Session *t = findSession(id)) {
+        if (Session *t = findSession(sid)) {
             finish(t, HTS_BL_RESULT_BROWSER_GONE);
         }
     });
-    collect(id);
+    collect(sid);
 }
 
 void discard(Session *s)
@@ -875,9 +875,9 @@ void reloadAll(Profile *p)
     }
 }
 
-void clearClicked(hts_browser_login_id id)
+void clearClicked(hts_browser_login_id sid)
 {
-    Session *s = findSession(id);
+    Session *s = findSession(sid);
 
     if (s == nullptr || s->state != State::Open || s->profile->clearing) {
         return;
@@ -894,10 +894,10 @@ void clearClicked(hts_browser_login_id id)
     const std::string key = p->key;
     p->clearing = true;
     deliverOpen(s);
-    trace(id, HTS_BL_EV_CLEAR);
+    trace(sid, HTS_BL_EV_CLEAR);
     WKWebsiteDataStore *store = p->store;
     [store.httpCookieStore getAllCookies:^(NSArray<NSHTTPCookie *> *list) {
-        Session *t = findSession(id);
+        Session *t = findSession(sid);
 
         if (t != nullptr && t->onClear != nullptr) {
             const std::vector<CookieCopy> cookies = copyCookies(list);
@@ -908,7 +908,7 @@ void clearClicked(hts_browser_login_id id)
             }
 
             inCallback([t, &ptrs]() {
-                t->onClear(t->ctx, t->id, ptrs.data(), ptrs.size());
+                t->onClear(t->ctx, t->sid, ptrs.data(), ptrs.size());
             });
         }
 
@@ -925,24 +925,24 @@ void clearClicked(hts_browser_login_id id)
     }];
 }
 
-void helpClicked(hts_browser_login_id id)
+void helpClicked(hts_browser_login_id sid)
 {
-    Session *s = findSession(id);
+    Session *s = findSession(sid);
 
     if (s != nullptr && s->state == State::Open && s->onHelp != nullptr) {
         deliverOpen(s);
 
-        if ((s = findSession(id)) != nullptr) {
+        if ((s = findSession(sid)) != nullptr) {
             inCallback([s]() {
-                s->onHelp(s->ctx, s->id);
+                s->onHelp(s->ctx, s->sid);
             });
         }
     }
 }
 
-void goClicked(hts_browser_login_id id)
+void goClicked(hts_browser_login_id sid)
 {
-    Session *s = findSession(id);
+    Session *s = findSession(sid);
     NSURL *u = s == nullptr ? nil : typedUrl(s->address.stringValue);
 
     if (u != nil && s->view != nil && s->state == State::Open) {
@@ -965,9 +965,9 @@ bool isTlsError(NSError *e)
 }
 
 /// A failed main-frame load: WebKit keeps the old page, so a TLS error gets a page of ours.
-void navFailed(hts_browser_login_id id, WKNavigation *nav, NSError *e)
+void navFailed(hts_browser_login_id sid, WKNavigation *nav, NSError *e)
 {
-    Session *s = findSession(id);
+    Session *s = findSession(sid);
 
     if (s == nullptr || nav == s->errorNav) {
         return;
@@ -979,9 +979,9 @@ void navFailed(hts_browser_login_id id, WKNavigation *nav, NSError *e)
     }
 
     NSURL *failed = e.userInfo[NSURLErrorFailingURLErrorKey] ?: s->provisional;
-    trace(id, HTS_BL_EV_NAV_DONE, failed.absoluteString, s->navStatus);
+    trace(sid, HTS_BL_EV_NAV_DONE, failed.absoluteString, s->navStatus);
 
-    if ((s = findSession(id)) == nullptr || s->state != State::Open || s->view == nil) {
+    if ((s = findSession(sid)) == nullptr || s->state != State::Open || s->view == nil) {
         return;
     }
 
@@ -1000,7 +1000,7 @@ void navFailed(hts_browser_login_id id, WKNavigation *nav, NSError *e)
     s->errorNav = [s->view loadHTMLString:html baseURL:nil];
     deliverOpen(s);
 
-    if ((s = findSession(id)) != nullptr) {
+    if ((s = findSession(sid)) != nullptr) {
         info(s, "tls-error", [NSString stringWithFormat:@"%@ %@", host, reason]);
     }
 }
@@ -1023,7 +1023,7 @@ bool testPinned(SecTrustRef trust)
             [hex appendFormat:@"%02X", c];
         }
 
-        match = [hex isEqualToString:@HTS_BL_TEST_CERT_SHA256];
+        match = [hex isEqualToString:str(HTS_BL_TEST_CERT_SHA256)];
     }
 
     if (chain != nullptr) {
@@ -1180,24 +1180,24 @@ bool testPinned(SecTrustRef trust)
 
 - (void)webView:(WKWebView *)webView didFinishNavigation:(WKNavigation *)navigation
 {
-    const hts_browser_login_id id = self.sid;
-    Session *s = findSession(id);
+    const hts_browser_login_id sid = self.sid;
+    Session *s = findSession(sid);
 
     if (s == nullptr || navigation == s->errorNav) {
         return;
     }
 
     NSURL *u = webView.URL;
-    trace(id, HTS_BL_EV_NAV_DONE, u.absoluteString, s->navStatus);
+    trace(sid, HTS_BL_EV_NAV_DONE, u.absoluteString, s->navStatus);
 
-    if ((s = findSession(id)) == nullptr || s->state != State::Open) {
+    if ((s = findSession(sid)) == nullptr || s->state != State::Open) {
         return;
     }
 
     if (s->customAgent == nil && s->userAgent == nil) {
         [webView evaluateJavaScript:@"navigator.userAgent"
                   completionHandler:^(id r, NSError *e) {
-                      Session *t = findSession(id);
+                      Session *t = findSession(sid);
 
                       if (t != nullptr && e == nil && [r isKindOfClass:[NSString class]]) {
                           t->userAgent = r;
@@ -1248,8 +1248,8 @@ bool testPinned(SecTrustRef trust)
 - (void)webViewWebContentProcessDidTerminate:(WKWebView *)webView
 {
     (void) webView;
-    const hts_browser_login_id id = self.sid;
-    Session *s = findSession(id);
+    const hts_browser_login_id sid = self.sid;
+    Session *s = findSession(sid);
 
     // The cookies live in the network process, so Done still harvests.
     if (s == nullptr || s->state != State::Open) {
@@ -1257,13 +1257,13 @@ bool testPinned(SecTrustRef trust)
     }
 
     s->status.stringValue = s->texts[HTS_BL_TEXT_CRASH];
-    trace(id, HTS_BL_EV_RENDERER_CRASH);
+    trace(sid, HTS_BL_EV_RENDERER_CRASH);
 
-    if ((s = findSession(id)) != nullptr) {
+    if ((s = findSession(sid)) != nullptr) {
         deliverOpen(s);
     }
 
-    if ((s = findSession(id)) != nullptr) {
+    if ((s = findSession(sid)) != nullptr) {
         info(s, "renderer-crash", @"");
     }
 }
@@ -1425,7 +1425,8 @@ bool forgetOwed(NSString *folder)
 bool osSupported()
 {
     // dataStoreForIdentifier: came with macOS 14.
-    return [NSProcessInfo.processInfo isOperatingSystemAtLeastVersion:{14, 0, 0}];
+    const NSOperatingSystemVersion v = {14, 0, 0};
+    return [NSProcessInfo.processInfo isOperatingSystemAtLeastVersion:v];
 }
 
 int32_t HTS_BL_CALL blAvailable(char *version, size_t versionSize)
@@ -1481,18 +1482,18 @@ hts_browser_login_id HTS_BL_CALL blOpen(const hts_browser_login_request *request
         std::lock_guard<std::mutex> lock(b.closeLock);
 
         for (Session *o : sessionsOn(p)) {
-            if (o->state != State::Open || b.queuedHarvests.count(o->id) != 0) {
+            if (o->state != State::Open || b.queuedHarvests.count(o->sid) != 0) {
                 res = HTS_BL_RESULT_BUSY;
                 return 0;
             }
         }
     }
 
-    const hts_browser_login_id id = b.nextId++;
+    const hts_browser_login_id sid = b.nextId++;
     b.apiDepth++;
 
     if (p == nullptr) {
-        p = newProfile(key, request->profile, request->profile_mode, id);
+        p = newProfile(key, request->profile, request->profile_mode, sid);
 
         if (p == nullptr) {
             b.apiDepth--;
@@ -1513,8 +1514,8 @@ hts_browser_login_id HTS_BL_CALL blOpen(const hts_browser_login_request *request
         }
 
         p->uuid = m.current;
-        trace(id, HTS_BL_EV_PROFILE_DESTROYED, nil, 0, str(p->name.c_str()));
-        makeStore(p, id);
+        trace(sid, HTS_BL_EV_PROFILE_DESTROYED, nil, 0, str(p->name.c_str()));
+        makeStore(p, sid);
         p->clearing = false;
         rebuildViews(p);
         NSString *folder = p->folder;
@@ -1525,10 +1526,10 @@ hts_browser_login_id HTS_BL_CALL blOpen(const hts_browser_login_request *request
     }
 
     Session *s = new Session;
-    s->id = id;
+    s->sid = sid;
     s->profile = p;
     s->delegate = [HtsBlDelegate new];
-    s->delegate.sid = id;
+    s->delegate.sid = sid;
 
     if (request->parent != nullptr) {
         // HTTraQt passes winId(), the NSView of its top-level widget.
@@ -1557,23 +1558,23 @@ hts_browser_login_id HTS_BL_CALL blOpen(const hts_browser_login_request *request
     s->automation = b.automation;
     s->donePrefix = b.donePrefix;
     s->customAgent = b.userAgent;
-    b.sessions[id] = s;
+    b.sessions[sid] = s;
 
     const int w = b.width > 0 ? b.width : request->width > 0 ? request->width : defaultWidth;
     const int h = b.height > 0 ? b.height : request->height > 0 ? request->height : defaultHeight;
     buildWindow(s, w, h);
-    trace(id, HTS_BL_EV_OPEN, s->start.absoluteString);
+    trace(sid, HTS_BL_EV_OPEN, s->start.absoluteString);
     b.apiDepth--;
 
     // on_open comes at the first pump, never inside open().
     post(^{
-        if (Session *t = findSession(id)) {
+        if (Session *t = findSession(sid)) {
             deliverOpen(t);
         }
     });
 
     res = HTS_BL_RESULT_OK;
-    return id;
+    return sid;
 }
 
 int32_t HTS_BL_CALL blRun(const hts_browser_login_request *request)
@@ -1585,17 +1586,17 @@ int32_t HTS_BL_CALL blRun(const hts_browser_login_request *request)
     }
 
     int32_t result = HTS_BL_RESULT_NONE;
-    const hts_browser_login_id id = blOpen(request, &result);
+    const hts_browser_login_id sid = blOpen(request, &result);
 
-    if (id == 0) {
+    if (sid == 0) {
         return result;
     }
 
     int32_t finished = HTS_BL_RESULT_NONE;
     int32_t *slot = &finished;
-    findSession(id)->runResult = slot;
+    findSession(sid)->runResult = slot;
     b.pumping = true;
-    deliverOpen(findSession(id));
+    deliverOpen(findSession(sid));
     pumpUntil(INFINITY, ^{
         return *slot != HTS_BL_RESULT_NONE;
     });
@@ -1603,7 +1604,7 @@ int32_t HTS_BL_CALL blRun(const hts_browser_login_request *request)
     return finished;
 }
 
-void HTS_BL_CALL blClose(hts_browser_login_id id, int32_t mode)
+void HTS_BL_CALL blClose(hts_browser_login_id sid, int32_t mode)
 {
     if (mode != HTS_BL_CLOSE_HARVEST && mode != HTS_BL_CLOSE_DISCARD) {
         return;
@@ -1611,17 +1612,17 @@ void HTS_BL_CALL blClose(hts_browser_login_id id, int32_t mode)
 
     if (mode == HTS_BL_CLOSE_HARVEST) {
         std::lock_guard<std::mutex> lock(bk().closeLock);
-        bk().queuedHarvests.insert(id);
+        bk().queuedHarvests.insert(sid);
     }
 
     // Posted from any thread, so it runs after the current callback returns.
     post(^{
         {
             std::lock_guard<std::mutex> lock(bk().closeLock);
-            bk().queuedHarvests.erase(id);
+            bk().queuedHarvests.erase(sid);
         }
 
-        Session *s = findSession(id);
+        Session *s = findSession(sid);
 
         if (s == nullptr || s->state != State::Open) {
             return;
@@ -1783,11 +1784,11 @@ int32_t HTS_BL_CALL blForget(const char *profile, int32_t mode, uint32_t waitMs)
         std::vector<hts_browser_login_id> ids;
 
         for (Session *o : sessionsOn(p)) {
-            ids.push_back(o->id);
+            ids.push_back(o->sid);
         }
 
-        for (const hts_browser_login_id id : ids) {
-            if (Session *s = findSession(id)) {
+        for (const hts_browser_login_id sid : ids) {
+            if (Session *s = findSession(sid)) {
                 discard(s);
             }
         }
@@ -1881,13 +1882,13 @@ int32_t HTS_BL_CALL blConfigure(const hts_browser_login_test_config *config)
     return HTS_BL_RESULT_OK;
 }
 
-int32_t HTS_BL_CALL blCrashRenderer(hts_browser_login_id id)
+int32_t HTS_BL_CALL blCrashRenderer(hts_browser_login_id sid)
 {
     if (!onMain()) {
         return HTS_BL_RESULT_BUSY;
     }
 
-    Session *s = findSession(id);
+    Session *s = findSession(sid);
 
     if (s == nullptr) {
         return HTS_BL_RESULT_NO_SESSION;
@@ -1934,7 +1935,7 @@ int32_t HTS_BL_CALL blStorage(const char *profile, int32_t mode, char *folder, s
     return HTS_BL_RESULT_OK;
 }
 
-int32_t HTS_BL_CALL blScreenshot(hts_browser_login_id id, const char *pngPath)
+int32_t HTS_BL_CALL blScreenshot(hts_browser_login_id sid, const char *pngPath)
 {
     Backend &b = bk();
 
@@ -1946,7 +1947,7 @@ int32_t HTS_BL_CALL blScreenshot(hts_browser_login_id id, const char *pngPath)
         return HTS_BL_RESULT_BAD_REQUEST;
     }
 
-    if (findSession(id) == nullptr) {
+    if (findSession(sid) == nullptr) {
         return HTS_BL_RESULT_NO_SESSION;
     }
 
@@ -1954,7 +1955,7 @@ int32_t HTS_BL_CALL blScreenshot(hts_browser_login_id id, const char *pngPath)
     pumpUntil(paintMs, ^{
         return false;
     });
-    Session *s = findSession(id);
+    Session *s = findSession(sid);
     __block NSImage *image = nil;
     __block bool back = false;
 
@@ -1972,7 +1973,7 @@ int32_t HTS_BL_CALL blScreenshot(hts_browser_login_id id, const char *pngPath)
 
     b.pumping = false;
 
-    if (findSession(id) == nullptr) {
+    if (findSession(sid) == nullptr) {
         return HTS_BL_RESULT_NO_SESSION;
     }
 
