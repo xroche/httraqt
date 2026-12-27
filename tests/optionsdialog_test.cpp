@@ -234,7 +234,9 @@ static QString dropFiles(HTTraQt *app, QWidget *widget, const QStringList &paths
 
     *taken = enter.isAccepted() && drop.isAccepted();
     QString shown;
-    QTimer::singleShot(100, [&shown]() {
+    // The context cancels the timer when this function returns, so it never writes a dead `shown`.
+    QObject scope;
+    QTimer::singleShot(100, &scope, [&shown]() {
         if (QMessageBox *box = qobject_cast<QMessageBox *>(QApplication::activeModalWidget())) {
             shown = box->text();
             box->accept();
