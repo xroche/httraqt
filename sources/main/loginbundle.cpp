@@ -197,7 +197,7 @@ QList<LoginCookie> loginCookies(const QList<QNetworkCookie> &cookies)
         const QString domain = wide ? c.domain().mid(1) : c.domain();
         l.name = c.name();
         l.value = c.value();
-        // The engine drops a domain that is not ASCII.
+        // Convert with Qt, as asciiHost() converts the start hosts, so the two match.
         l.domain = QUrl::toAce(domain);
         l.path = c.path().toUtf8();
         // A date one second before 1970 would read as -1, a session cookie.
