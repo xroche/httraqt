@@ -22,7 +22,12 @@
 #include <QApplication>
 #include <QCommandLineParser>
 #include <QTimer>
-#include <QtGui>
+#include <QCoreApplication>
+#include <QEvent>
+#include <QFileOpenEvent>
+#include <QMessageBox>
+#include <QObject>
+#include <QString>
 #include "includes/httraqt.h"
 #include "includes/engineinfo.h"
 #include "includes/projectfiles.h"

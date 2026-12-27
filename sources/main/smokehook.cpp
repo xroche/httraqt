@@ -16,7 +16,6 @@
 
 namespace
 {
-enum Page { Options = 2, Confirm = 3, Final = 5 }; // order of HTTraQt::widgets
 const qint64 timeoutMs = 5 * 60 * 1000;
 const qint64 stuckMs = 30 * 1000; // a page that Next does not leave, such as Options with no address
 
@@ -79,12 +78,12 @@ void startSmokeMirror(HTTraQt *window, const QString &dir)
             failSmokeMirror("stuck on page " + QString::number(tab));
         }
 
-        if ((tab == Options || tab == Confirm) && tab != clickedOn) {
+        if ((tab == HTTraQt::OptionsPage || tab == HTTraQt::ConfirmPage) && tab != clickedOn) {
             clickedOn = tab;
             clicked.start();
             QTimer::singleShot(0, window->buttonsWidget->nextButton, &QAbstractButton::click);
-        } else if (tab == Final) {
-            if (const std::optional<MirrorEnd> end = static_cast<FinalTab *>(window->widgets[Final])->lastEnd()) {
+        } else if (tab == HTTraQt::FinalPage) {
+            if (const std::optional<MirrorEnd> end = window->finalTab()->lastEnd()) {
                 report(endName(*end));
 
                 if (*end != MirrorEnd::Complete) {

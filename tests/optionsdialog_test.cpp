@@ -946,8 +946,8 @@ static void livePages(HTTraQt *app)
     {
         OptionsDialog d(app);
         const QStringList wrong = wrongInputs(d, pages, true);
-        // Clean URLs and Manifest cannot go with single-file, see buildoptions_test and logoptions_test.
-        expect(wrong == QStringList({"buildForm/checkCleanUrls", "logForm/checkManifest"}), "with no mirror, every input is enabled",
+        // Clean URLs, Manifest and the mail archive cannot go with single-file, see buildoptions_test and logoptions_test.
+        expect(wrong == QStringList({"buildForm/checkCleanUrls", "logForm/checkMailIndex", "logForm/checkManifest"}), "with no mirror, every input is enabled",
                wrong.join(" "));
     }
 

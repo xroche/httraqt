@@ -160,8 +160,8 @@ void buttonPanel::onNext()
         return;
     }
 
-    if (mainWindow->currentTab == 3) {
-        if (static_cast<ConfirmTab*>(mainWindow->widgets[3])->radioStart->isChecked() == false) {
+    if (mainWindow->currentTab == HTTraQt::ConfirmPage) {
+        if (mainWindow->confirmTab()->radioStart->isChecked() == false) {
             mainWindow->getMainOptionsFromGUI();
 
             if (!mainWindow->writeSettings(false)) {

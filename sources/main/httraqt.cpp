@@ -19,7 +19,6 @@
  ***************************************************************************/
 
 #include <utility>
-#include <QtGui>
 #include <QSystemTrayIcon>
 #include <QApplication>
 #include <QMutexLocker>
@@ -40,6 +39,30 @@
 #include <QPlainTextEdit>
 #include <QPushButton>
 #include <QStyle>
+#include <QAction>
+#include <QActionGroup>
+#include <QByteArray>
+#include <QChar>
+#include <QCoreApplication>
+#include <QDragEnterEvent>
+#include <QDragMoveEvent>
+#include <QDropEvent>
+#include <QEvent>
+#include <QFile>
+#include <QFileInfo>
+#include <QGuiApplication>
+#include <QIODevice>
+#include <QKeySequence>
+#include <QLocale>
+#include <QMetaObject>
+#include <QMouseEvent>
+#include <QPair>
+#include <QPoint>
+#include <QProcess>
+#include <QSettings>
+#include <QSize>
+#include <QStatusBar>
+#include <QMimeData>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -96,90 +119,7 @@ class ProgressTab;
 
 HTTraQt* mainWidget;
 
-static const QSettings::Format WIniFormat = QSettings:: registerFormat ("ini", readWIniFile, writeWIniFile);
-
 using namespace std;
-
-
-int MessageBox::exec(QWidget *parent, const QString &title, const QString &text, QMessageBox::Icon icon)
-{
-    QMessageBox msgBox(parent);
-    msgBox.setIcon(icon);
-    msgBox.setWindowTitle(title);
-    msgBox.setText(text);
-
-    if (icon == QMessageBox::Question) {
-        msgBox.setStandardButtons(QMessageBox::Yes | QMessageBox::No);
-        msgBox.button(QMessageBox::Yes)->setText(translate(_YES));
-        msgBox.button(QMessageBox::No)->setText(translate(_NO));
-    } else {
-        msgBox.setStandardButtons(QMessageBox::Yes);
-        msgBox.button(QMessageBox::Yes)->setText(translate(_OK));
-    }
-
-    return msgBox.exec();
-}
-
-
-void MessageBox::execWords(QWidget *parent, const QString &title, const QString &text, const QString &words)
-{
-    wordsBox(parent, title, QStyle::SP_MessageBoxCritical, text.section("%1", 0, 0).trimmed(), words, text.section("%1", 1).trimmed());
-}
-
-
-bool MessageBox::askWords(QWidget *parent, const QString &title, const QString &above, const QString &words, const QString &below)
-{
-    return wordsBox(parent, title, QStyle::SP_MessageBoxQuestion, above, words, below) == QDialog::Accepted;
-}
-
-
-int MessageBox::wordsBox(QWidget *parent, const QString &title, QStyle::StandardPixmap iconId, const QString &aboveText,
-                         const QString &words, const QString &belowText)
-{
-    QDialog box(parent);
-    box.setWindowTitle(title);
-    QGridLayout *grid = new QGridLayout(&box);
-
-    QLabel *icon = new QLabel;
-    const int iconSize = box.style()->pixelMetric(QStyle::PM_MessageBoxIconSize, nullptr, &box);
-    icon->setPixmap(box.style()->standardIcon(iconId, nullptr, &box).pixmap(iconSize));
-    grid->addWidget(icon, 0, 0, 3, 1, Qt::AlignTop);
-
-    QLabel *above = new QLabel(aboveText);
-    QLabel *below = new QLabel(belowText);
-    above->setObjectName("wordsAbove");
-    below->setObjectName("wordsBelow");
-
-    for (QLabel *l : {above, below}) {
-        l->setTextFormat(Qt::PlainText);
-        l->setWordWrap(true);
-    }
-
-    // the list scrolls, so the text and the buttons stay on screen
-    QPlainTextEdit *list = new QPlainTextEdit(words);
-    list->setObjectName("wordList");
-    list->setReadOnly(true);
-
-    QDialogButtonBox *buttons;
-
-    if (iconId == QStyle::SP_MessageBoxQuestion) {
-        buttons = new QDialogButtonBox(QDialogButtonBox::Yes | QDialogButtonBox::No);
-        buttons->button(QDialogButtonBox::Yes)->setText(translate(_YES));
-        buttons->button(QDialogButtonBox::No)->setText(translate(_NO));
-    } else {
-        buttons = new QDialogButtonBox(QDialogButtonBox::Ok);
-        buttons->button(QDialogButtonBox::Ok)->setText(translate(_OK));
-    }
-
-    QObject::connect(buttons, &QDialogButtonBox::accepted, &box, &QDialog::accept);
-    QObject::connect(buttons, &QDialogButtonBox::rejected, &box, &QDialog::reject);
-
-    grid->addWidget(above, 0, 1);
-    grid->addWidget(list, 1, 1);
-    grid->addWidget(below, 2, 1);
-    grid->addWidget(buttons, 3, 0, 1, 2);
-    return box.exec();
-}
 
 
 QVariant DirModel::headerData ( int section, Qt::Orientation orientation, int role ) const
@@ -202,453 +142,6 @@ QVariant DirModel::headerData ( int section, Qt::Orientation orientation, int ro
 }
 
 
-void HTTraQt::prepareCookiesJar()
-{
-    const std::optional<QString> jar = copyCookiesIntoProject(GetProfile("CookiesFile").toString(), currentProjectDir());
-    cookiesJar = jar.value_or(QString());
-
-    if (!jar) {
-        MessageBox::exec(this, translate(_WARNING), translate(_COOKIES_FILE_NOT_COPIED), QMessageBox::Warning);
-    }
-}
-
-
-void HTTraQt::holdLogin(const LoginBundle &login)
-{
-    if (!loginsHeldFor(heldLoginsDir, currentProjectDir())) {
-        heldLogins.clear();
-    }
-
-    heldLoginsDir = currentProjectDir();
-    upsertLogin(heldLogins, login);
-}
-
-
-/// Tells the user that each of FILES was not saved.
-static void warnNotSaved(HTTraQt *app, const QStringList &files)
-{
-    for (const QString &f : files) {
-        MessageBox::exec(app, app->translate(_ERR), app->translate(_FILE_NOT_SAVED).arg(QDir::toNativeSeparators(f)),
-                         QMessageBox::Warning);
-    }
-}
-
-
-/// Removes the suffix of bundles NAMES from the addresses saved in the profile FILE. Returns false when it cannot save them.
-static bool dropSavedSuffixes(const QString &file, const QSet<QString> &names)
-{
-    QSettings s(file, WIniFormat);
-    QString saved = s.value("CurrentUrl").toString();
-    cOptions::profile_decode(saved);
-    QString dropped = loginDropBundleSuffixes(saved, names);
-    const bool changed = dropped != saved;
-    cOptions::profile_code(dropped);
-
-    // Qt caches a value it failed to write, so sync() retries it and reports the failure again.
-    if (changed && !prepareSettingsFile(file)) {
-        return false;
-    }
-
-    if (changed) {
-        s.setValue("CurrentUrl", dropped);
-    }
-
-    s.sync();
-    return s.status() == QSettings::NoError;
-}
-
-
-void HTTraQt::dropBundleSuffixes(const QString &projectDir, const QSet<QString> &files)
-{
-    QSet<QString> names;
-
-    for (const QString &f : files) {
-        // A bundle that could not be deleted still serves its suffix.
-        if (!QFileInfo::exists(projectDir + "/" + f)) {
-            names.insert(QFileInfo(f).completeBaseName());
-        }
-    }
-
-    const QString file = projectProfile(projectDir);
-
-    if (loginsHeldFor(currentProjectDir(), projectDir)) {
-        OptionsTab *options = static_cast<OptionsTab*>(widgets[2]);
-        options->textEdit->setPlainText(loginDropBundleSuffixes(options->textEdit->toPlainText(), names));
-        QString url;
-        GetProfile("CurrentUrl", url);
-        SetProfile("CurrentUrl", loginDropBundleSuffixes(url, names));
-    }
-
-    // Only the addresses change, because the open project may hold unsaved options.
-    if (!file.isEmpty() && !dropSavedSuffixes(file, names)) {
-        warnNotSaved(this, QStringList(file));
-    }
-}
-
-
-void HTTraQt::dropProjectLogins(const QString &projectDir)
-{
-    QStringList keys;
-    QSet<QString> held;
-
-    if (loginsHeldFor(heldLoginsDir, projectDir)) {
-        for (const LoginBundle &b : heldLogins) {
-            keys << loginCookieKeys(b.paste);
-            held.insert(b.name + ".hts");
-        }
-
-        heldLogins.clear();
-        heldLoginsDir.clear();
-    }
-
-    if (projectDir.isEmpty()) {
-        return;
-    }
-
-    QSet<QString> cleared;
-
-    for (const QString &f : loginBundleFiles(projectDir)) {
-        QFile bundle(projectDir + "/" + f);
-        cleared.insert(f);
-
-        if (bundle.open(QIODevice::ReadOnly)) {
-            keys << loginCookieKeys(QString::fromUtf8(bundle.readAll()));
-        }
-    }
-
-    keys << loginCookieKeys(loginCookiesText(loginHost->cookies(projectDir)));
-    keys.removeDuplicates();
-    warnNotSaved(this, forgetLoginFiles(projectDir, keys));
-    dropBundleSuffixes(projectDir, cleared + held);
-}
-
-
-void HTTraQt::forgetProjectLogin(const QString &projectDir)
-{
-    dropProjectLogins(projectDir);
-    loginHost->forget(projectDir);
-}
-
-
-hts_browser_login_id HTTraQt::openLoginWindow(const QUrl &start,
-        const std::function<void(const LoginSessionEnd &)> &onFinished)
-{
-    const QString why = loginUnavailable();
-
-    if (!why.isEmpty()) {
-        MessageBox::exec(this, translate(_ERR), why, QMessageBox::Warning);
-        return 0;
-    }
-
-    LoginWindowRequest r;
-    r.parent = this;
-    r.url = start;
-    r.project = currentProjectDir();
-    r.texts = QStringList({translate(_LOGIN_BROWSER), translate(_LOGIN_GO), translate(_LOGIN_DONE), translate(_LOGIN_CLEAR),
-                           translate(_HELP), translate(_LOGIN_TLS_ERROR), translate(_LOGIN_BROWSER_DIED)
-                          });
-    const QUrl help = helpUrl(helpDirs, helpLoginPage);
-    r.onHelp = [this, help]() {
-        // The login window asked, and it is the active one, so a "no help" box shows over it.
-        openHelp(help, QApplication::activeWindow());
-    };
-    r.onFinished = onFinished;
-
-    const LoginOpen opened = loginHost->open(r);
-
-    if (opened.id == 0) {
-        MessageBox::exec(this, translate(_ERR), opened.result == HTS_BL_RESULT_NO_RUNTIME ? translate(_LOGIN_NO_RUNTIME)
-                         : QString(translate(_LOGIN_NOT_OPENED)).replace("%s", QString::number(opened.result)), QMessageBox::Warning);
-    }
-
-    return opened.id;
-}
-
-
-bool HTTraQt::hasLoginBackend() const
-{
-    return loginHost->hasBackend();
-}
-
-
-QString HTTraQt::loginUnavailable()
-{
-    if (!loginHost->hasBackend()) {
-        return QString(translate(_LOGIN_NOT_OPENED)).replace("%s", loginLibraryRefused);
-    }
-
-    // The host asks at each use, so a runtime installed meanwhile works without a restart.
-    return loginHost->available() ? QString() : translate(_LOGIN_NO_RUNTIME);
-}
-
-
-void HTTraQt::pickLoginBackend(const QString &library, hts_browser_login_get_fn inProcess)
-{
-    loginHost->pick(library, inProcess, &loginLibraryRefused);
-
-    // Warn only if the library exists, because a missing one is normal.
-    if (QFile::exists(library) && !loginLibraryRefused.isEmpty()) {
-        qWarning("Browser login: %s not used: %s", qPrintable(library), qPrintable(loginLibraryRefused));
-    }
-
-    static_cast<OptionsTab *>(widgets[2])->updateLoginButton();
-}
-
-
-void HTTraQt::pickDefaultLoginBackend()
-{
-#ifdef HTTRAQT_LOGIN_BROWSER_BUILT
-    pickLoginBackend(systemLoginLibrary(), &qtBrowserLoginTable);
-#else
-    pickLoginBackend(systemLoginLibrary(), nullptr);
-#endif
-}
-
-
-void HTTraQt::finishLogins()
-{
-    // Wait past the harvest bound, so a stuck browser cannot hang the exit.
-    loginHost->finish(HTS_BL_HARVEST_MAX_MS + 2000);
-}
-
-
-void HTTraQt::buildTopIndex()
-{
-    httrackp *opt = hts_create_opt();
-    hts_log_off(opt);
-    hts_buildtopindex(opt, QFile::encodeName(currentWorkDir).constData(), "");
-    hts_free_opt(opt);
-}
-
-
-void HTTraQt::writeLoginBundles()
-{
-
-    if (heldLogins.isEmpty()) {
-        return;
-    }
-
-    // The logins belong to the project they were made for, not to whichever one is open now.
-    const QString projectDir = currentProjectDir();
-
-    if (!loginsHeldFor(heldLoginsDir, projectDir)) {
-        heldLogins.clear();
-        heldLoginsDir.clear();
-        return;
-    }
-
-    hts_init();
-
-    // Like WinHTTrack, write only the logins the crawl will use, and keep the rest for a later save.
-    QString url, urllist, refused;
-    GetProfile("CurrentUrl", url);
-    GetProfile("CurrentURLList", urllist);
-    const QList<LoginBundle> logins = takeLoginsInUse(heldLogins, url, urllist, &refused);
-
-    if (!refused.isEmpty()) {
-        MessageBox::exec(this, translate(_WARNING), translate(_LOGIN_NOT_SAVED) + " " + refused, QMessageBox::Warning);
-        return;
-    }
-
-    if (logins.isEmpty()) {
-        return;
-    }
-
-    // A refused login is dropped after one warning, so the next save does not repeat it.
-    const QStringList errors = loginWriteBundles(logins, projectDir);
-
-    for (const QString &e : errors) {
-        MessageBox::exec(this, translate(_WARNING), translate(_LOGIN_NOT_SAVED) + " " + e, QMessageBox::Warning);
-    }
-
-}
-
-
-void HTTraQt::updateBundleDir()
-{
-    bundleDir = loginBundleDir(currentProjectDir());
-}
-
-
-bool HTTraQt::askRelogin(const QUrl &open)
-{
-    attentionAlert(this, 0);
-    return MessageBox::exec(this, translate(_QUEST), translate(_RELOGIN_ASK) + "\n\n" + loginSafeUrl(open),
-                            QMessageBox::Question) == QMessageBox::Yes;
-}
-
-
-bool HTTraQt::postRelogin(const ReloginRequest &request)
-{
-    const ReloginPost posted = reloginQueue.post(request);
-
-    if (posted == ReloginPost::Queued) {
-        QMetaObject::invokeMethod(this, [this]() {
-            if (!reloginQueue.busy()) {
-                nextRelogin();
-            }
-        }, Qt::QueuedConnection);
-    }
-
-    return posted != ReloginPost::Refused;
-}
-
-
-void HTTraQt::nextRelogin()
-{
-    const std::optional<ReloginRequest> next = reloginQueue.next(pauseOptAct->isChecked());
-
-    if (!next) {
-        return;
-    }
-
-    const ReloginRequest request = *next;
-    const QByteArray bundle = request.bundle.toUtf8();
-    const int generation = reloginGeneration;
-    hts_log_print(global_opt, LOG_NOTICE, "Login wall for bundle %s at %s. Asking for a new login.",
-                  bundle.constData(), loginSafeUrl(request.open).toUtf8().constData());
-
-    const bool yes = askRelogin(request.open);
-
-    // A stop or the end of the mirror while the question was open has dropped this login wall.
-    if (generation != reloginGeneration) {
-        return;
-    }
-
-    if (!yes) {
-        hts_log_print(global_opt, LOG_NOTICE, "New login for bundle %s declined. The crawl goes on.", bundle.constData());
-        nextRelogin();
-        return;
-    }
-
-    reloginWindow = openLoginWindow(request.open, [this, request, bundle, generation](const LoginSessionEnd & end) {
-        if (generation != reloginGeneration) {
-            return;
-        }
-
-        reloginWindow = 0;
-
-        if (!end.done()) {
-            hts_log_print(global_opt, LOG_NOTICE, "New login for bundle %s cancelled. The crawl goes on.",
-                          bundle.constData());
-            nextRelogin();
-            return;
-        }
-
-        rewriteRelogin(request, end.bundle(request.start));
-    });
-
-    // The error box runs the event loop, so the mirror may have ended meanwhile.
-    if (reloginWindow == 0 && generation == reloginGeneration) {
-        hts_log_print(global_opt, LOG_NOTICE, "No browser for bundle %s. The crawl goes on.", bundle.constData());
-        nextRelogin();
-    }
-}
-
-
-/// Returns how many bundle reloads the engine has finished on OPT.
-static unsigned int reloadsDone(httrackp *opt)
-{
-    unsigned int done = 0;
-    const bool lastLoaded = hts_reload_status(opt, &done, nullptr, 0);
-    (void) lastLoaded;
-    return done;
-}
-
-
-void HTTraQt::rewriteRelogin(const ReloginRequest &request, const LoginBundle &login)
-{
-    const QByteArray bundle = request.bundle.toUtf8();
-    // A merge carries no old cookie, so a login without one would sign the crawl out.
-    const LoginBundleResult check = loginBundleCheck(login);
-
-    if (check.cookies == 0) {
-        if (check.ok && check.dropped > 0) {
-            hts_log_print(global_opt, LOG_NOTICE, "New login for bundle %s: the engine read none of its %d cookies. "
-                          "The old login stays.", bundle.constData(), check.dropped);
-        } else if (check.ok) {
-            hts_log_print(global_opt, LOG_NOTICE, "New login for bundle %s has no cookie. The old login stays.",
-                          bundle.constData());
-        } else {
-            hts_log_print(global_opt, LOG_WARNING, "New login for bundle %s refused (%s). The old login stays.",
-                          bundle.constData(), check.error.toUtf8().constData());
-        }
-
-        nextRelogin();
-        return;
-    }
-
-    const LoginBundleResult r = loginRewriteBundle(login, request.login, bundleDir, request.bundle);
-
-    if (!r.ok) {
-        hts_log_print(global_opt, LOG_WARNING, "New login for bundle %s not saved: %s", bundle.constData(),
-                      r.error.toUtf8().constData());
-        nextRelogin();
-        return;
-    }
-
-    if (!r.note.isEmpty()) {
-        hts_log_print(global_opt, LOG_NOTICE, "New login for bundle %s: %s", bundle.constData(),
-                      r.note.toUtf8().constData());
-    }
-
-    const unsigned int before = reloadsDone(global_opt);
-
-    if (hts_reload_bundles(global_opt) != HTS_LIVE_OK) {
-        hts_log_print(global_opt, LOG_WARNING, "New login for bundle %s saved, but the crawl could not reload it.",
-                      bundle.constData());
-        nextRelogin();
-        return;
-    }
-
-    const int generation = reloginGeneration;
-    reloginTimer = waitForReload(this, before, [this, generation](unsigned int *done, QString *why) {
-        char text[256] = "";
-        const bool loaded = generation == reloginGeneration && hts_reload_status(global_opt, done, text, sizeof(text));
-        *why = QString::fromUtf8(text);
-        return loaded;
-    }, [this, bundle, generation](ReloadEnd end, const QString &why) {
-        if (generation != reloginGeneration) {
-            return;
-        }
-
-        reloginTimer = nullptr;
-
-        if (end == ReloadEnd::Loaded) {
-            hts_log_print(global_opt, LOG_NOTICE, "New login for bundle %s loaded. The crawl resumes.", bundle.constData());
-        } else if (end == ReloadEnd::Failed) {
-            hts_log_print(global_opt, LOG_WARNING, "New login for bundle %s did not load (%s). The crawl resumes anyway.",
-                          bundle.constData(), why.toUtf8().constData());
-        } else {
-            hts_log_print(global_opt, LOG_WARNING,
-                          "New login for bundle %s not applied after %d seconds. The crawl resumes anyway.",
-                          bundle.constData(), reloginReloadWaitMs / 1000);
-        }
-
-        nextRelogin();
-    });
-}
-
-
-void HTTraQt::abortRelogin()
-{
-    reloginGeneration++;
-
-    if (reloginTimer != nullptr) {
-        reloginTimer->stop();
-        reloginTimer->deleteLater();
-        reloginTimer = nullptr;
-    }
-
-    if (reloginWindow != 0) {
-        loginHost->close(reloginWindow, HTS_BL_CLOSE_DISCARD);
-        reloginWindow = 0;
-    }
-
-    reloginQueue.close(pauseOptAct->isChecked());
-}
-
-
 void HTTraQt::launch()
 {
     // A mirror that ended on its own may have left Pause ticked.
@@ -659,7 +152,7 @@ void HTTraQt::launch()
     reloginQueue.open();
     reloginOn = loginHost->hasBackend() && !bundleDir.isEmpty() && hts_has_feature("challenge-hook") && hts_has_feature("live-login")
                 && hts_has_feature("bundle-login") && hts_has_feature("challenge-target");
-    m_todo = (static_cast<OptionsTab*>(widgets[2]))->comboAction->currentIndex();
+    m_todo = optionsTab()->comboAction->currentIndex();
 
     prepareCookiesJar();
     engineArgs = engineArguments(m_todo);
@@ -668,7 +161,7 @@ void HTTraQt::launch()
     initSInfo();
 
     // -#u makes the engine wait until this time of day before it starts.
-    const QString schedule = static_cast<ConfirmTab*>(widgets[3])->scheduleArgument();
+    const QString schedule = confirmTab()->scheduleArgument();
 
     if (!schedule.isEmpty()) {
         engineArgs << schedule;
@@ -682,8 +175,8 @@ void HTTraQt::launch()
     hts_init();
     global_opt = hts_create_opt();
 
-    ProgressTab *progress = static_cast<ProgressTab*>(widgets[4]);
-    progress->moveLogPages((static_cast<FinalTab*>(widgets[5]))->logTabs, progress->tabWidget);
+    ProgressTab *progress = progressTab();
+    progress->moveLogPages(finalTab()->logTabs, progress->tabWidget);
     progress->clearLog();
     engineLog.resetFailedSummary();
     installEngineLogHooks(global_opt, &engineLog);
@@ -720,6 +213,42 @@ static void enableByItems(QMenu *menu)
     menu->setEnabled(any);
 }
 
+
+StartTab *HTTraQt::startTab() const
+{
+    Q_ASSERT(qobject_cast<StartTab *>(widgets[StartPage]));
+    return static_cast<StartTab *>(widgets[StartPage]);
+}
+
+NewProjTab *HTTraQt::newProjTab() const
+{
+    Q_ASSERT(qobject_cast<NewProjTab *>(widgets[NewProjPage]));
+    return static_cast<NewProjTab *>(widgets[NewProjPage]);
+}
+
+OptionsTab *HTTraQt::optionsTab() const
+{
+    Q_ASSERT(qobject_cast<OptionsTab *>(widgets[OptionsPage]));
+    return static_cast<OptionsTab *>(widgets[OptionsPage]);
+}
+
+ConfirmTab *HTTraQt::confirmTab() const
+{
+    Q_ASSERT(qobject_cast<ConfirmTab *>(widgets[ConfirmPage]));
+    return static_cast<ConfirmTab *>(widgets[ConfirmPage]);
+}
+
+ProgressTab *HTTraQt::progressTab() const
+{
+    Q_ASSERT(qobject_cast<ProgressTab *>(widgets[ProgressPage]));
+    return static_cast<ProgressTab *>(widgets[ProgressPage]);
+}
+
+FinalTab *HTTraQt::finalTab() const
+{
+    Q_ASSERT(qobject_cast<FinalTab *>(widgets[FinalPage]));
+    return static_cast<FinalTab *>(widgets[FinalPage]);
+}
 
 HTTraQt::HTTraQt(QWidget* parent, Qt::WindowFlags flags)
     : QMainWindow(parent, flags), reloginQueue([this](bool paused) {
@@ -767,23 +296,23 @@ HTTraQt::HTTraQt(QWidget* parent, Qt::WindowFlags flags)
     buttonsWidget = new buttonPanel(this);
     gridLayoutB->addWidget(buttonsWidget);
 
-    widgets[0] = new StartTab(this);
-    gridLayoutM->addWidget(widgets[0]);
+    widgets[StartPage] = new StartTab(this);
+    gridLayoutM->addWidget(widgets[StartPage]);
 
-    widgets[1] = new NewProjTab(this);
-    gridLayoutM->addWidget(widgets[1]);
+    widgets[NewProjPage] = new NewProjTab(this);
+    gridLayoutM->addWidget(widgets[NewProjPage]);
 
-    widgets[2] = new OptionsTab(this);
-    gridLayoutM->addWidget(widgets[2]);
+    widgets[OptionsPage] = new OptionsTab(this);
+    gridLayoutM->addWidget(widgets[OptionsPage]);
 
-    widgets[3] = new ConfirmTab(this);
-    gridLayoutM->addWidget(widgets[3]);
+    widgets[ConfirmPage] = new ConfirmTab(this);
+    gridLayoutM->addWidget(widgets[ConfirmPage]);
 
-    widgets[4] = new ProgressTab(this);
-    gridLayoutM->addWidget(widgets[4]);
+    widgets[ProgressPage] = new ProgressTab(this);
+    gridLayoutM->addWidget(widgets[ProgressPage]);
 
-    widgets[5] = new FinalTab(this);
-    gridLayoutM->addWidget(widgets[5]);
+    widgets[FinalPage] = new FinalTab(this);
+    gridLayoutM->addWidget(widgets[FinalPage]);
 
     // The cap keeps the splitter from giving the buttons spare room, but must not cut a large font.
     groupButtons->setMaximumHeight(qMax(groupButtons->maximumHeight(), groupButtons->sizeHint().height()));
@@ -795,7 +324,7 @@ HTTraQt::HTTraQt(QWidget* parent, Qt::WindowFlags flags)
     timerProgressUpdate = new QTimer(this);
     timerDirRefresh =  new QTimer(this);
 
-    connect(timerProgressUpdate, &QTimer::timeout, static_cast<ProgressTab*>(widgets[4]), &ProgressTab::update);
+    connect(timerProgressUpdate, &QTimer::timeout, progressTab(), &ProgressTab::update);
     connect(timerDirRefresh, &QTimer::timeout, this, &HTTraQt::refreshDirModel);
 
     // A log-off or shutdown stops the mirror, so that the engine marks it as interrupted.
@@ -920,11 +449,11 @@ void HTTraQt::threadFinished(void)
     showEndTitle(end);
 
     // The final page keeps the log in view once the mirror is over.
-    ProgressTab *progress = static_cast<ProgressTab*>(widgets[4]);
+    ProgressTab *progress = progressTab();
     progress->showLog();
-    progress->moveLogPages(progress->tabWidget, (static_cast<FinalTab*>(widgets[5]))->logTabs);
+    progress->moveLogPages(progress->tabWidget, finalTab()->logTabs);
 
-    (static_cast<FinalTab*>(widgets[5]))->showEndState(end, message, reason);
+    finalTab()->showEndState(end, message, reason);
 
     // WinHTTrack brings a window hidden in the tray back, but leaves a minimized one alone.
     if (isHidden()) {
@@ -1271,422 +800,6 @@ bool HTTraQt::startWindow(const QStringList &args)
 }
 
 
-QString HTTraQt::heldProjectDir() const
-{
-    return projectChosen ? currentProjectDir() : typedProjectDir;
-}
-
-
-void HTTraQt::newProject()
-{
-    // As in WinHTTrack, a window where no project name was chosen yet is reused.
-    if (heldProjectDir().isEmpty()) {
-        static_cast<NewProjTab*>(widgets[1])->clearEntry();
-        activatePage(0);
-        return;
-    }
-
-    windowStarter({});
-}
-
-
-static QString projectFilter()
-{
-    return "HTTrack project (*.whtt winprofile.ini linprofile.ini)";
-}
-
-
-/// Returns the project @p path names, or shows "File not found!" and returns nothing.
-static std::optional<ProjectRef> findProjectOrWarn(QWidget *parent, const QString &path)
-{
-    const std::optional<ProjectRef> project = projectFromPath(path);
-
-    if (!project || (!QFileInfo::exists(project->whtt()) && !isProjectDir(*project))) {
-        MessageBox::exec(parent, cTranslator::translate(_ERR), cTranslator::translate(_FILENOTFOUND) + "\n" + QDir::toNativeSeparators(path), QMessageBox::Warning);
-        return std::nullopt;
-    }
-
-    return project;
-}
-
-
-void HTTraQt::openProject()
-{
-    const QString path = QFileDialog::getOpenFileName(this, QString(translate(_OPENPROJ)).remove('&').section('\t', 0, 0),
-                         currentWorkDir, projectFilter());
-
-    if (!path.isEmpty()) {
-        openProjectPath(path);
-    }
-}
-
-
-bool HTTraQt::openProjectPath(const QString &path)
-{
-    const std::optional<ProjectRef> project = findProjectOrWarn(this, path);
-
-    if (!project) {
-        return false;
-    }
-
-    // A window that holds a project opens another one in a new window.
-    const QString held = heldProjectDir();
-
-    if (!held.isEmpty()) {
-        if (QDir::cleanPath(project->dir()) == QDir::cleanPath(held)) {
-            return true;
-        }
-
-        return windowStarter(QStringList(path));
-    }
-
-    (static_cast<NewProjTab*>(widgets[1]))->showProject(*project);
-    addToRecent(project->whtt());
-    activatePage(1);
-    activatePage(2);
-    return true;
-}
-
-
-bool HTTraQt::takesProjectDrop(const QDropEvent *event) const
-{
-    const QList<QUrl> urls = event->mimeData()->urls();
-
-    if (urls.isEmpty()) {
-        return false;
-    }
-
-    // WinHTTrack's main frame takes files only.
-    for (const QUrl &url : urls) {
-        if (!url.isLocalFile()) {
-            return false;
-        }
-    }
-
-    // The project, URL and progress pages have their own drop target in WinHTTrack.
-    if (currentTab != 1 && currentTab != 2 && currentTab != 4) {
-        return true;
-    }
-
-    const QWidget *page = widgets[currentTab];
-    return !page->rect().contains(page->mapFrom(this, event->position().toPoint()));
-}
-
-
-void HTTraQt::dragEnterEvent(QDragEnterEvent *event)
-{
-    dragMoveEvent(event);
-}
-
-
-void HTTraQt::dragMoveEvent(QDragMoveEvent *event)
-{
-    if (takesProjectDrop(event)) {
-        event->acceptProposedAction();
-    } else {
-        event->ignore();
-    }
-}
-
-
-void HTTraQt::dropEvent(QDropEvent *event)
-{
-    if (!takesProjectDrop(event)) {
-        return;
-    }
-
-    QStringList paths;
-
-    for (const QUrl &url : event->mimeData()->urls()) {
-        paths << url.toLocalFile();
-    }
-
-    event->acceptProposedAction();
-    activateWindow();
-
-    // Open after the drop returns, so an error box does not block the drag source.
-    QTimer::singleShot(0, this, [this, paths]() {
-        for (const QString &path : paths) {
-            openProjectPath(path);
-        }
-    });
-}
-
-
-void HTTraQt::deleteProject()
-{
-    const QString path = QFileDialog::getOpenFileName(this, QString(translate(_DELPROJ)).remove('&'), currentWorkDir, projectFilter());
-
-    if (!path.isEmpty()) {
-        deleteProjectPath(path);
-    }
-}
-
-
-void HTTraQt::deleteProjectPath(const QString &path)
-{
-    const std::optional<ProjectRef> project = findProjectOrWarn(this, path);
-
-    if (!project) {
-        return;
-    }
-
-    const bool isOpen = QDir::cleanPath(project->dir()) == QDir::cleanPath(currentProjectDir());
-
-    if (isOpen && currentTab >= 2) {
-        MessageBox::exec(this, translate(_ERR), translate(_DELETEERR) + "\n" + QDir::toNativeSeparators(project->dir()), QMessageBox::Warning);
-        return;
-    }
-
-    const QString shown = QDir::toNativeSeparators(isProjectDir(*project) ? project->dir() : project->whtt());
-
-    if (MessageBox::exec(this, translate(_QUEST), translate(_DELETECONF) + "\n" + shown, QMessageBox::Question) != QMessageBox::Yes) {
-        return;
-    }
-
-    // A new project at the same path must not find this one's login.
-    forgetProjectLogin(project->dir());
-    QString failed;
-
-    if (!removeProject(*project, &failed)) {
-        MessageBox::exec(this, translate(_ERR), translate(_DELETEERR) + "\n" + QDir::toNativeSeparators(failed), QMessageBox::Warning);
-    }
-
-    rebuildRecentMenu();
-
-    if (currentTab == 1) {
-        activatePage(1);
-    }
-}
-
-
-QString HTTraQt::endLine(int textId)
-{
-    return translate(textId).section('\n', 0, 0);
-}
-
-
-void HTTraQt::showEndTitle(MirrorEnd end)
-{
-    showTitle(endLine(mirrorEndTitleId(end)));
-}
-
-
-void HTTraQt::showTitle(const QString &text)
-{
-    const QString project = projectChosen ? currentProject + ".whtt" : translate(_NEWPROJECT);
-    setWindowTitle(text + " - [" + project + "]");
-}
-
-
-void HTTraQt::showProjectTitle()
-{
-    showTitle(PROGRAM_TITLE);
-}
-
-
-void HTTraQt::restartWizard()
-{
-    static_cast<NewProjTab*>(widgets[1])->clearEntry();
-    static_cast<OptionsTab*>(widgets[2])->comboAction->setCurrentIndex(0);
-    static_cast<ConfirmTab*>(widgets[3])->radioStart->setChecked(true);
-    static_cast<ConfirmTab*>(widgets[3])->clearSchedule();
-
-    wizardRestarted = true;
-    projectChosen = false;
-    typedProjectDir.clear();
-    wizardOptionsDir.clear();
-    actionProject.clear();
-    optionsFromProject = urlPageFromProject = false;
-    initOptions();
-    readSettings(true);
-
-    activatePage(0);
-    showProjectTitle();
-}
-
-
-void HTTraQt::rememberProject()
-{
-    const ProjectRef project{currentWorkDir, currentProject};
-
-    if (!writeProjectFile(project)) {
-        qWarning() << "cannot write" << project.whtt();
-        return;
-    }
-
-    addToRecent(project.whtt());
-}
-
-
-void HTTraQt::addToRecent(const QString &whtt)
-{
-    QSettings s = userSettings();
-    s.setValue("RecentProjects", addRecentProject(s.value("RecentProjects").toStringList(), QDir::cleanPath(whtt), 4));
-    rebuildRecentMenu();
-}
-
-
-void HTTraQt::rebuildRecentMenu()
-{
-    QSettings s = userSettings();
-    QStringList recent;
-
-    for (const QString &whtt : s.value("RecentProjects").toStringList()) {
-        if (QFileInfo::exists(whtt)) {
-            recent << whtt;
-        }
-    }
-
-    if (s.contains("RecentProjects")) {
-        s.setValue("RecentProjects", recent);
-    }
-
-    recentMenu->clear();
-
-    for (int i = 0; i < recent.size(); i++) {
-        QAction *act = recentMenu->addAction(QString("&%1 %2").arg(i + 1).arg(QDir::toNativeSeparators(recent.at(i))));
-        act->setData(recent.at(i));
-    }
-
-    recentMenu->setEnabled(!recent.isEmpty());
-}
-
-
-void HTTraQt::openRecent(QAction *act)
-{
-    openProjectPath(act->data().toString());
-}
-
-
-void HTTraQt::browseSites()
-{
-    // WinHTTrack shows the base path's index, not the open project's.
-    const QString base = currentTab == 1 ? static_cast<NewProjTab*>(widgets[1])->editBasePath->text() : currentWorkDir;
-    const QString top = browseIndex(base);
-    openInBrowser(QUrl::fromLocalFile(top.isEmpty() ? base : top));
-}
-
-
-void HTTraQt::openTreeItem(const QModelIndex &index)
-{
-    // fileInfo() can return "//tmp/x", which makes the URL file://tmp/x with "tmp" as the host.
-    const QFileInfo info(dModel.filePath(index));
-
-    if (!info.isFile()) {
-        return;
-    }
-
-    if (info.suffix().compare("whtt", Qt::CaseInsensitive) == 0) {
-        openProjectPath(info.filePath());
-    } else {
-        openInBrowser(QUrl::fromLocalFile(info.filePath()));
-    }
-}
-
-
-QString HTTraQt::profileValue(const QString &dir, const QString &key)
-{
-    QString value = QSettings(projectProfile(dir), WIniFormat).value(key).toString();
-    profile_decode(value);
-    value.replace("\r\n", "\n"); // as loadOptions() does
-    return value;
-}
-
-
-void HTTraQt::loadDefaultOptions()
-{
-    int ans = MessageBox::exec(this, translate(_QUEST), translate(_LOADDEFAULT), QMessageBox::Question);
-
-    if (ans == QMessageBox::Yes) {
-        readSettings(true);
-        optionsFromProject = false;
-    }
-}
-
-
-void HTTraQt::saveDefaultOptions()
-{
-    int ans = MessageBox::exec(this, translate(_QUEST), translate(_SAVEDEFAULT), QMessageBox::Question);
-
-    if (ans == QMessageBox::Yes) {
-        writeSettings(true); // global options
-    }
-}
-
-
-void HTTraQt::resetToDefault()
-{
-    int ans = MessageBox::exec(this, translate(_QUEST), translate(_RESETDEFAULT), QMessageBox::Question);
-
-    if (ans == QMessageBox::Yes) {
-        initOptions();
-        optionsFromProject = false;
-        // As in WinHTTrack, the reset becomes the saved defaults, but the base folder and language stay.
-        QSettings s = userSettings();
-        saveOptions(&s, true);
-    }
-}
-
-
-
-void HTTraQt::loadOptionsFromFile()
-{
-    QString fileName = QFileDialog::getOpenFileName(this, translate(_OPENFILE),
-                       currentWorkDir, "HTTrack settings (*.opt winprofile.ini linprofile.ini);;All files (*)");
-
-    if (fileName.length() == 0) {
-        return;
-    }
-
-    // As in WinHTTrack, a project's own options file also selects that project, but only before one is chosen.
-    const std::optional<ProjectRef> project = projectOfProfile(fileName);
-
-    if (project && currentTab < 2) {
-        (static_cast<NewProjTab*>(widgets[1]))->showProject(*project);
-    }
-
-    QSettings s(fileName, WIniFormat);
-
-    loadOptions(&s);
-    optionsFromProject = false; // the user chose these
-}
-
-
-void HTTraQt::saveOptionsAs()
-{
-    QFileDialog dialog(this, translate(_SAVEFILE), currentWorkDir, "HTTrack settings (*.opt);;All files (*)");
-    dialog.setAcceptMode(QFileDialog::AcceptSave);
-    dialog.selectFile(currentProject.isEmpty() ? QString("settings.opt") : currentProject + ".opt");
-
-    if (dialog.exec() != QDialog::Accepted || dialog.selectedFiles().isEmpty()) {
-        return;
-    }
-
-    saveOptionsTo(dialog.selectedFiles().first());
-}
-
-
-bool HTTraQt::saveOptionsTo(const QString &fileName)
-{
-    if (!prepareSettingsFile(fileName)) {
-        MessageBox::exec(this, translate(_ERR), translate(_FILE_NOT_SAVED).arg(QDir::toNativeSeparators(fileName)), QMessageBox::Warning);
-        return false;
-    }
-
-    QSettings s(fileName, WIniFormat);
-    saveOptions(&s, false);
-    s.sync();
-
-    if (s.status() != QSettings::NoError) {
-        MessageBox::exec(this, translate(_ERR), translate(_FILE_NOT_SAVED).arg(QDir::toNativeSeparators(fileName)), QMessageBox::Warning);
-        return false;
-    }
-
-    return true;
-}
-
-
 void HTTraQt::pauseTransfer()
 {
     pauseHeld = pauseOptAct->isChecked();
@@ -1737,7 +850,7 @@ void HTTraQt::addDroppedUrls(const QStringList &urls)
 void HTTraQt::viewTransfers()
 {
     // As in WinHTTrack, this shows the first transfer row, and nothing when it is empty.
-    static_cast<ProgressTab *>(widgets[4])->showTransfer(0, 0);
+    progressTab()->showTransfer(0, 0);
 }
 
 
@@ -1804,158 +917,6 @@ void HTTraQt::createStatusBar()
 }
 
 
-void HTTraQt::getOptions()
-{
-    if (currentProjectDir() == wizardOptionsDir) {
-        return;
-    }
-
-    wizardOptionsDir = currentProjectDir();
-    currentOptionsFile = projectProfile(currentProjectDir());
-
-    // As in WinHTTrack, a new name after a loaded project starts from the defaults and an empty URL page.
-    if (currentOptionsFile.isEmpty() && urlPageFromProject) {
-        if (optionsFromProject) {
-            readSettings(true);
-        }
-
-        SetProfile("CurrentUrl", QString());
-        SetProfile("CurrentURLList", QString());
-        SetProfile("CurrentAction", 0);
-        optionsFromProject = urlPageFromProject = false;
-    }
-
-    if (currentOptionsFile.length() > 0) {
-        readSettings(false); // project
-        optionsFromProject = urlPageFromProject = true;
-    }
-}
-
-
-void HTTraQt::writeGUISettings(void)
-{
-    QSettings s = userSettings();
-    s.setValue("geometry", saveGeometry());
-    s.setValue("treeSplitter", splitter_2->saveState());
-    s.setValue("WorkDir", currentWorkDir);
-    s.setValue("LANGUAGE", currentLang);
-    int i = 0;
-
-    for (QStringList::Iterator iDir = lastDirs.begin(); iDir != lastDirs.end(); iDir++, i++) {
-        if (i > 8) { // max last dirs
-            break;
-        }
-
-        s.setValue("LASDIR" + QString::number(i), (*iDir));
-    }
-
-    s.sync();
-}
-
-
-bool HTTraQt::writeSettings(bool global)
-{
-    if (global) {
-        QSettings s = userSettings();
-        s.setValue("WorkDir", currentWorkDir);
-        s.setValue("LANGUAGE", currentLang);
-        saveOptions(&s, true);
-        return true;
-    }
-
-    if (currentProject.isEmpty()) {
-        return true;
-    }
-
-    QDir().mkpath(currentProjectDir() + "/hts-cache");
-    return saveOptionsTo(currentProjectDir() + "/hts-cache/winprofile.ini");
-}
-
-void HTTraQt::readGUISettings()
-{
-#if !defined(Q_OS_WIN) && !defined(Q_OS_DARWIN)
-    // It may hold the proxy password. Windows keeps it in the registry, and macOS makes it owner-only.
-    const QString conf = userSettings().fileName();
-    QDir().mkpath(QFileInfo(conf).absolutePath());
-    prepareSettingsFile(conf);
-#endif
-    // The import may copy the proxy password, so it runs once the file is owner-only.
-    importLegacySettings();
-    QSettings s = userSettings();
-    bool restored = false;
-
-    if (s.contains("geometry")) {
-        // Qt refuses a geometry saved on a screen of another width.
-        restored = restoreGeometry(s.value("geometry").toByteArray());
-    } else if (s.contains("size")) { // saved by older versions
-        resize(s.value("size").toSize());
-        move(s.value("pos", QPoint(200, 200)).toPoint());
-        restored = true;
-    }
-
-    if (!restored) {
-        // Like WinHTTrack, the first run opens maximized, and un-maximizing still gives a usable size.
-        resize(840, 640);
-        setWindowState(windowState() | Qt::WindowMaximized);
-    }
-
-    // A collapsed page would stay hidden on every start.
-    splitter_2->setCollapsible(1, false);
-    splitter_2->restoreState(s.value("treeSplitter").toByteArray());
-    currentLang = s.value("LANGUAGE").toString();
-    endNoticeAct->setChecked(s.value("EndNotice", false).toBool()); // off by default, because WinHTTrack binds no sound
-    for (int i = 0; i < 8; i++) {
-        QString d = s.value("LASDIR" + QString::number(i)).toString();
-        QDir dr;
-
-        if (d.length() == 0) {
-            break;
-        }
-
-        if (dr.exists(d) == true) {
-            lastDirs << d;
-        }
-    }
-
-    helpDirs = helpRoots(currentAppDir);
-}
-
-
-void HTTraQt::readSettings(bool global)
-{
-    std::unique_ptr<QSettings> s;
-    QString fname;
-
-    QString text;
-
-    if (global == true) {
-        // Only the first load picks the base folder, so loading defaults keeps the open project's.
-        if (currentWorkDir.isEmpty()) {
-            QSettings g = userSettings();
-            currentWorkDir = g.value(QString("WorkDir"), QString(QDir::homePath() + "/My Web Sites")).toString();
-        }
-    } else {
-        fname = projectProfile(currentProjectDir());
-    }
-
-    if (fname.length() == 0) { // file not found, global settings
-        s.reset(new QSettings(userSettings()));
-    } else {
-        // A profile saved by an older version may still be readable by others.
-        makePrivateFile(fname);
-        s.reset(new QSettings(fname, WIniFormat));
-    }
-
-    currentOptionsFile = fname;
-
-    loadOptions(s.get());
-
-    if (fname.isEmpty()) {
-        SetProfile("CurrentAction", 0); // older versions saved it in the defaults
-    }
-}
-
-
 void HTTraQt::onQuit()
 {
     quit();
@@ -2019,7 +980,7 @@ void HTTraQt::activatePage(int pageNum)
 
     if (running) {
         for (int i = 1; i < NStatsBuffer; i++) {
-            (static_cast<ProgressTab*>(widgets[4]))->progressSheet->setRowHidden(i, true);
+            progressTab()->progressSheet->setRowHidden(i, true);
         }
 
         launch();
@@ -2040,7 +1001,7 @@ void HTTraQt::activatePage(int pageNum)
     buttonsWidget->onButtons(pageNum);
 
     if (pageNum == 1) {
-        static_cast<NewProjTab *>(widgets[1])->updateNext();
+        newProjTab()->updateNext();
     }
     fitScrollArea(pagesScroll);
 }
@@ -2050,7 +1011,7 @@ void HTTraQt::enterStartPage()
 {
     // WinHTTrack keeps the name the project page was left with, so New and Open then use a new window.
     if (currentTab == 1) {
-        NewProjTab *tab = static_cast<NewProjTab*>(widgets[1]);
+        NewProjTab *tab = newProjTab();
         const QString base = tab->editBasePath->text();
         const QString name = usableProjectName(base, tab->comboProjName->currentText());
         typedProjectDir = name.isEmpty() ? QString() : base + "/" + name;
@@ -2060,12 +1021,12 @@ void HTTraQt::enterStartPage()
 
 void HTTraQt::enterProjectPage()
 {
-    (static_cast<NewProjTab*>(widgets[1]))->editBasePath->setText(currentWorkDir);
+    newProjTab()->editBasePath->setText(currentWorkDir);
     // An unchanged path sends no textChanged, so list the projects made since the page was last shown.
-    (static_cast<NewProjTab*>(widgets[1]))->rebuildDirList();
+    newProjTab()->rebuildDirList();
 
     if (!wizardRestarted) { // a new wizard starts with no name, as in WinHTTrack
-        (static_cast<NewProjTab*>(widgets[1]))->selectProj(currentProject);
+        newProjTab()->selectProj(currentProject);
     }
 }
 
@@ -2073,7 +1034,7 @@ void HTTraQt::enterProjectPage()
 bool HTTraQt::enterOptionsPage()
 {
     if (currentTab == 1) {   // prüfe, ob die parameter i.o. sind: aus NewProjTab
-        if ((static_cast<NewProjTab*>(widgets[1]))->testIt() == false) {   // projektname muss vorhanden sein
+        if (newProjTab()->testIt() == false) {   // projektname muss vorhanden sein
             return false;
         }
     }
@@ -2087,13 +1048,13 @@ bool HTTraQt::enterOptionsPage()
 
     QString url;
     GetProfile("CurrentUrl", url);
-    (static_cast<OptionsTab*>(widgets[2]))->textEdit->setPlainText(url);
+    optionsTab()->textEdit->setPlainText(url);
 
     QString urlFile;
     GetProfile("CurrentURLList", urlFile);
-    (static_cast<OptionsTab*>(widgets[2]))->label1286->setText(urlFile);
+    optionsTab()->label1286->setText(urlFile);
 
-    QComboBox *actionBox = (static_cast<OptionsTab*>(widgets[2]))->comboAction;
+    QComboBox *actionBox = optionsTab()->comboAction;
 
     // Open on the project's saved action, as WinHTTrack does.
     if (actionProject != currentProjectDir()) {
@@ -2104,7 +1065,7 @@ bool HTTraQt::enterOptionsPage()
     }
 
     if (nProj == false) {
-        (static_cast<OptionsTab*>(widgets[2]))->updateLastAction();
+        optionsTab()->updateLastAction();
         getOptions();
     } else {
         // With no cache, only a continue action falls back to Download, as in WinHTTrack.
@@ -2125,21 +1086,21 @@ bool HTTraQt::enterOptionsPage()
 bool HTTraQt::enterConfirmPage()
 {
     if (currentTab == 2) {
-        if ((static_cast<OptionsTab*>(widgets[2]))->testIt() == false) {
+        if (optionsTab()->testIt() == false) {
             return false;
         }
 
-        const int action = (static_cast<OptionsTab*>(widgets[2]))->comboAction->currentIndex();
+        const int action = optionsTab()->comboAction->currentIndex();
 
         if (isContinueAction(action) && !checkContinue(true)) {
             return false;
         }
     }
 
-    QString url = (static_cast<OptionsTab*>(widgets[2]))->textEdit->toPlainText();
+    QString url = optionsTab()->textEdit->toPlainText();
     SetProfile("CurrentUrl", url);
 
-    QString urlFile = (static_cast<OptionsTab*>(widgets[2]))->urlListFile();
+    QString urlFile = optionsTab()->urlListFile();
     SetProfile("CurrentURLList", urlFile);
 
 
@@ -2174,7 +1135,7 @@ bool HTTraQt::enterProgressPage()
 bool HTTraQt::launchChecksPass()
 {
     // Refuse before leaving the confirm page.
-    if (cmdArgumentsOptions((static_cast<OptionsTab*>(widgets[2]))->comboAction->currentIndex()).isEmpty()) {
+    if (cmdArgumentsOptions(optionsTab()->comboAction->currentIndex()).isEmpty()) {
         MessageBox::exec(this, translate(_ERR), "The engine could not read the project settings. "
                          "Check the proxy address and port, "
                          "and keep each setting under 32000 bytes.", QMessageBox::Critical);
@@ -2283,270 +1244,6 @@ void HTTraQt::showLogWindow(bool errors)
     MessageBox::exec(this, translate(_ERROR), l, QMessageBox::Warning);
 }
 
-bool HTTraQt::readLangDir()
-{
-    catalogs = listCatalogs(langRoots(currentAppDir));
-
-    const int at = pickCatalog(catalogs, currentLang, QLocale::system());
-
-    // Without catalogs a saved choice is kept, so it comes back once they are installed.
-    if (at >= 0) {
-        currentLang = catalogs[at].fileBase;
-    } else if (!catalogs.isEmpty() || currentLang.isEmpty()) {
-        currentLang = "English";
-    }
-
-    langMenu = menuPreferences->addMenu(translate(_LANGUAGE));
-    langGroup = new QActionGroup(this);
-
-    if (catalogs.isEmpty()) {
-        QAction *english = new QAction("English", langPrefAct);
-        english->setCheckable(true);
-        english->setChecked(true);
-        english->setData(QString("English"));
-        langGroup->addAction(english);
-        langMenu->addAction(english);
-        actLangSelect.push_back(english);
-    }
-
-    for (const LangCatalog &c : catalogs) {
-        QAction *tmpAction = new QAction(c.name, langPrefAct);
-        tmpAction->setCheckable(true);
-        tmpAction->setData(c.fileBase);
-        tmpAction->setChecked(c.fileBase == currentLang);
-        langGroup->addAction(tmpAction);
-        langMenu->addAction(tmpAction);
-        actLangSelect.push_back(tmpAction);
-    }
-
-    connect(langGroup, &QActionGroup::triggered, this, &HTTraQt::setLang);
-
-    return !catalogs.isEmpty();
-}
-
-
-void HTTraQt::setLang(QAction* mnu)
-{
-    mnu = langGroup->checkedAction();
-    currentLang = mnu->data().toString();
-
-    if (getLangTable() == false) {
-        qDebug() << "setLang" << false;
-    }
-
-    disconnect(langGroup, &QActionGroup::triggered, this, &HTTraQt::setLang);
-
-    mnu->setChecked(true);
-
-    connect(langGroup, &QActionGroup::triggered, this, &HTTraQt::setLang);
-
-    setLangGUI();
-}
-
-
-void HTTraQt::offerLanguage()
-{
-    // Any stored language, chosen or kept, means the question was asked.
-    if (userSettings().contains("LANGUAGE") || langGroup->actions().size() < 2) {
-        return;
-    }
-
-    QDialog dialog(this);
-    dialog.setObjectName("firstRunLanguage");
-    QString title = translate(_LANGPREF);
-
-    while (title.endsWith('.') || title.endsWith(QChar(0x2026))) {
-        title.chop(1);
-    }
-
-    dialog.setWindowTitle(title.trimmed());
-
-    QComboBox *box = new QComboBox(&dialog);
-
-    for (const QAction *act : langGroup->actions()) {
-        box->addItem(act->text(), act->data());
-    }
-
-    box->setCurrentIndex(int(langGroup->actions().indexOf(langGroup->checkedAction())));
-
-    QLabel *label = new QLabel(translate(_LANGUAGE), &dialog);
-    label->setBuddy(box);
-    QDialogButtonBox *buttons = new QDialogButtonBox(QDialogButtonBox::Ok | QDialogButtonBox::Cancel, &dialog);
-    buttons->button(QDialogButtonBox::Ok)->setText(translate(_OK));
-    buttons->button(QDialogButtonBox::Cancel)->setText(translate(_CANCEL));
-    connect(buttons, &QDialogButtonBox::accepted, &dialog, &QDialog::accept);
-    connect(buttons, &QDialogButtonBox::rejected, &dialog, &QDialog::reject);
-
-    QGridLayout *layout = new QGridLayout(&dialog);
-    layout->addWidget(label, 0, 0);
-    layout->addWidget(box, 0, 1);
-    layout->addWidget(buttons, 1, 0, 1, 2);
-
-    if (dialog.exec() == QDialog::Accepted) {
-        QAction *act = langGroup->actions().value(box->currentIndex());
-
-        if (act != nullptr && !act->isChecked()) {
-            act->trigger(); // the language menu's own path loads and applies it
-        }
-    }
-
-    QSettings s = userSettings();
-    s.setValue("LANGUAGE", currentLang);
-    s.sync();
-}
-
-
-bool HTTraQt::getLangTable()
-{
-    const int at = findCatalog(catalogs, currentLang);
-    const bool loaded = at >= 0 && loadTranslation(catalogs[at].engineFile);
-
-    // A failed load leaves the English texts.
-    selectedLang = loaded ? catalogs[at].iso : QString("en");
-    setQtTranslation(selectedLang);
-    return loaded;
-}
-
-
-void HTTraQt::setLangGUI()
-{
-    (static_cast<StartTab*>(widgets[0]))->translateTab();
-    (static_cast<NewProjTab*>(widgets[1]))->translateTab();
-    (static_cast<OptionsTab*>(widgets[2]))->translateTab();
-    (static_cast<ConfirmTab*>(widgets[3]))->translateTab();
-    (static_cast<ProgressTab*>(widgets[4]))->translateTab();
-    (static_cast<FinalTab*>(widgets[5]))->translateTab();
-
-    const std::optional<MirrorEnd> end = (static_cast<FinalTab*>(widgets[5]))->lastEnd();
-
-    if (currentTab == 5 && end) {
-        showEndTitle(*end);
-    } else if (currentTab < 4) {
-        showProjectTitle(); // the progress page titles itself on its next refresh
-    }
-
-    // actions translate
-    translateActions();
-
-    rebuildWorkDirView();
-}
-
-
-void HTTraQt::translateActions(QAction* act, int id)
-{
-    const QString str = translate(id);
-
-    if (str.length() == 0) {
-        return;
-    }
-
-    act->setText(str.section('\t', 0, 0));
-}
-
-
-// Gives each action of one menu its Alt letter, as WinHTTrack's English menus have (see withMnemonics()).
-static void addMnemonics(const QList<QPair<QAction *, QChar> > &actions)
-{
-    QList<QPair<QString, QChar> > items;
-
-    for (const QPair<QAction *, QChar> &a : actions) {
-        items << qMakePair(a.first->text(), a.second);
-    }
-
-    const QStringList texts = withMnemonics(items);
-
-    for (int i = 0; i < actions.size(); i++) {
-        actions[i].first->setText(texts[i]);
-    }
-}
-
-
-void HTTraQt::translateActions()
-{
-    buttonsWidget->translateButtons();
-
-    dirView->setToolTip(translate(_PROJ_TREE_TIP));
-    menuFile->setTitle(translate(_FILE));
-
-    translateActions(newProjAct, _P18);
-
-    translateActions(openProjAct, _OPENPROJ);
-    translateActions(delProjAct, _DELPROJ);
-    recentMenu->setTitle(translate(_RECENTPROJ));
-    translateActions(browseAct, _P23);
-    browsProjAct->setStatusTip ( translate ( _BROWSEEXISTS ) );
-
-    translateActions(exitAct, _EXIT);
-
-    menuPreferences->setTitle(translate(_PREF));
-    translateActions(loadDefOptAct, _LOADDEF);
-
-    translateActions(saveOptAct, _SAVEDEF);
-
-    translateActions(resetOptToDefAct, _RESETTODEF);
-    translateActions(endNoticeAct, _END_NOTICE);
-
-    translateActions(loadOptAct,  _LOADOPT);
-
-    translateActions(saveOptAsAct, _SAVEOPTAS);
-    langMenu->setTitle(translate(_LANGPREF));
-
-    menuMirror->setTitle(translate(_MIRROR));
-    translateActions(modifyOptAct, _MODIFYOPT);
-
-    pauseOptAct->setCheckable(true);
-    translateActions(pauseOptAct, _PAUSETRANSF);
-
-    menuLog->setTitle(translate(_LOG));
-    translateActions(viewLogAct, _VIEW_LOG);
-
-    translateActions(viewErrLogAct, _VIEWERRLOG);
-    translateActions(viewTransferAct, _VIEWFILETRANSFERS);
-
-    menuWindow->setTitle(translate(_WINDOW));
-    translateActions(hideAct, _HIDE);
-    translateActions(restAct, _OPEN);
-    translateActions(trayExitAct, _EXIT);
-
-    menuHelp->setTitle(translate(_HELP));
-    translateActions(checkAct, _CHECK_UPDATES);
-    translateActions(stepByStepAct, _STEPBYSTEP);
-    translateActions(contentAct, _CONTENTS);
-    translateActions(aboutAct, _ABOUTPROG);
-    translateActions(aboutQtAct, _ABOUTQT);
-
-    // WinHTTrack's letters, which other languages replace with free ones.
-    addMnemonics({{menuFile->menuAction(), 'F'}, {menuPreferences->menuAction(), 'P'}, {menuMirror->menuAction(), 'M'},
-        {menuLog->menuAction(), 'L'}, {menuWindow->menuAction(), 'W'}, {menuHelp->menuAction(), 'H'}});
-    addMnemonics({{newProjAct, 'N'}, {openProjAct, 'O'}, {delProjAct, 'D'}, {browseAct, 'B'}, {exitAct, 'x'}});
-    addMnemonics({{modifyOptAct, 'M'}});
-    addMnemonics({{viewLogAct, 'V'}});
-    addMnemonics({{aboutAct, 'A'}, {checkAct, 'C'}});
-
-    // Here and not in createActions(), which runs before the catalog loads.
-    newProjAct->setStatusTip(translate(_OPENGUI));
-    browseAct->setStatusTip(translate(_BROWSEEXISTS));
-    loadDefOptAct->setStatusTip(translate(_LOADDEF));
-    saveOptAct->setStatusTip(translate(_SAVEDEF));
-    resetOptToDefAct->setStatusTip(translate(_RESETTODEF));
-    loadOptAct->setStatusTip(translate(_LOADOPT));
-    exitAct->setStatusTip(translate(_EXIT));
-    saveOptAsAct->setStatusTip(translate(_SAVEOPTAS));
-    langPrefAct->setStatusTip(translate(_LANGPREF));
-    modifyOptAct->setStatusTip(translate(_MODIFYOPT));
-    pauseOptAct->setStatusTip(translate(_PAUSETRANSF));
-    viewLogAct->setStatusTip(translate(_VIEW_LOG));
-    viewErrLogAct->setStatusTip(translate(_VIEWERRLOG));
-    viewTransferAct->setStatusTip(translate(_VIEWFILETRANSFERS));
-    hideAct->setStatusTip(translate(_HIDE));
-    checkAct->setStatusTip(translate(_CHECK_UPDATES));
-    contentAct->setStatusTip(translate(_CONTENTS));
-    stepByStepAct->setStatusTip(translate(_STEPBYSTEP));
-    aboutAct->setStatusTip(translate(_ABOUTPROG));
-    aboutQtAct->setStatusTip(translate(_ABOUTQT));
-}
-
-
 void HTTraQt::quit()
 {
     if (!quitConfirmed) {
@@ -2616,109 +1313,3 @@ void HTTraQt::about()
     addHelpKey(&ad, helpUrl(helpDirs, helpContentsPage));
     ad.exec();
 }
-
-
-void HTTraQt::getMainOptionsFromGUI()
-{
-    QString str;
-    QStringList sList;
-
-    str = (static_cast<OptionsTab*>(widgets[2]))->textEdit->toPlainText();
-    SetProfile("CurrentUrl", str);
-
-    //end of combobox
-    str = (static_cast<OptionsTab*>(widgets[2]))->urlListFile();
-    SetProfile("CurrentURLList", str);
-}
-
-
-void HTTraQt::gOptions(bool dialog)
-{
-    if (mth == nullptr ) {
-        return;
-    }
-
-    // The tray can ask again, and the end of the mirror closes only one dialog.
-    if (dialog && optionsWindow) {
-        optionsWindow->raise();
-        optionsWindow->activateWindow();
-        return;
-    }
-
-    OptionsDialog *oDia = nullptr;
-    QString rulesBefore, rules;
-    GetProfile("WildCardFilters", rulesBefore);
-    bool accepted = true;
-
-    if (dialog == true) {
-        oDia = new OptionsDialog(this);
-        optionsWindow = oDia;
-        accepted = oDia->exec() == QDialog::Accepted;
-    }
-
-    if (global_opt != nullptr && accepted) {
-        const LiveReport live = applyLiveOptions(global_opt);
-        GetProfile("WildCardFilters", rules);
-        const bool rulesSent = sendChangedRules(global_opt, rulesBefore, rules);
-        QStringList report;
-
-        // only words this edit added, because the launch already named the others
-        const QStringList dropped = rulesSent ? newDroppedScanWords(rulesBefore, rules) : QStringList();
-
-        if (!dropped.isEmpty()) {
-            report << translate(_RULES_DROPPED) + "\n    " + dropped.join("\n    ");
-        }
-
-        if (!live.refused.isEmpty()) {
-            report << translate(_LIVE_REFUSED) + "\n    " + live.refused.join("\n    ");
-        }
-
-        if (!live.lowered.isEmpty()) {
-            report << translate(_LIVE_LOWERED) + "\n    " + live.lowered.join("\n    ") + "\n"
-                   + translate(_LIVE_CAPS).arg(global_opt->maxsoc).arg(global_opt->maxrate).arg(global_opt->maxconn);
-        }
-
-        // global_opt can be freed from here on, because the mirror may end while a box is open.
-        if (!rulesSent) {
-            SetProfile("WildCardFilters", rulesBefore); // the profile must not show rules the mirror lacks
-            MessageBox::exec(this, translate(_ERR), translate(_LIVE_RULES_BAD), QMessageBox::Warning);
-        }
-
-        if (!report.isEmpty()) {
-            MessageBox::exec(this, translate(_WARNING), report.join("\n\n"), QMessageBox::Warning);
-        }
-    }
-
-    if (dialog == true) {
-        delete oDia;
-        writeSettings(false);
-    }
-}
-
-
-void HTTraQt::setOptions()
-{
-    gOptions(false); // without dialog
-}
-
-
-void HTTraQt::modifyOptions()
-{
-    gOptions(true);
-}
-
-
-void HTTraQt::setMainOptionsToGUI()
-{
-    QString str;
-
-    readSettings(true);
-    GetProfile("CurrentUrl", str);
-    str.replace(" ", "\n");
-
-    (static_cast<OptionsTab*>(widgets[2]))->textEdit->setPlainText(str);
-
-    GetProfile("CurrentURLList", str);
-    (static_cast<OptionsTab*>(widgets[2]))->label1286->setText(str);
-}
-

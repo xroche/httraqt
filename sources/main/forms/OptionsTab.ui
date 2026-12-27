@@ -203,7 +203,7 @@
         </size>
        </property>
        <property name="text">
-        <string>Add a URL...</string>
+        <string>Add URL...</string>
        </property>
        <property name="shortcut">
         <string>Alt+U</string>

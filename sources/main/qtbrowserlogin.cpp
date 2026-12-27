@@ -502,6 +502,20 @@ void info(Session *s, const char *key, const QString &value)
     }
 }
 
+/// Shows TEXT under the page, and the window absorbs any height change so the page keeps its size.
+void setStatus(Session *s, const QString &text)
+{
+    // A maximized or full-screen window keeps its size.
+    const bool fixed = (s->window->windowState() & (Qt::WindowMaximized | Qt::WindowFullScreen)) != 0;
+    const QSize before = s->view == nullptr || fixed ? QSize() : s->view->size();
+    s->status->setText(text);
+
+    if (before.isValid()) {
+        s->window->layout()->activate();
+        s->window->resize(s->window->size() + before - s->view->size());
+    }
+}
+
 void buildPage(Session *s, const QUrl &url);
 
 /// The end sequence reports these values for a session ending with RESULT.
@@ -1025,7 +1039,7 @@ void buildPage(Session *s, const QUrl &url)
         }
 
         // Left unanswered, the error is refused, so the browser shows its own error page.
-        t->status->setText(t->texts.at(HTS_BL_TEXT_TLS_ERROR) + " " + e.url().host() + ": " + e.description());
+        setStatus(t, t->texts.at(HTS_BL_TEXT_TLS_ERROR) + " " + e.url().host() + ": " + e.description());
         postInfo(id, "tls-error", e.url().host() + " " + e.description());
     });
     QObject::connect(s->page, &QWebEnginePage::renderProcessTerminated, s->page,
@@ -1036,7 +1050,7 @@ void buildPage(Session *s, const QUrl &url)
             return;
         }
 
-        t->status->setText(t->texts.at(HTS_BL_TEXT_CRASH));
+        setStatus(t, t->texts.at(HTS_BL_TEXT_CRASH));
         postInfo(id, "renderer-crash", QString());
         trace(id, HTS_BL_EV_RENDERER_CRASH, QString(), static_cast<int32_t>(st));
     });
