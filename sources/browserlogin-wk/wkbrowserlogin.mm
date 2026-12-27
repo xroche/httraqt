@@ -561,8 +561,21 @@ bool validMode(int32_t mode)
 /// A symlinked folder and its target must share one key, and creating the folder must not change it.
 NSString *resolvedPath(NSString *p)
 {
+    // A ".." after a missing folder would stay in the key, so drop each one with the folder before it.
+    NSMutableArray<NSString *> *parts = [NSMutableArray array];
+
+    for (NSString *c in p.pathComponents) {
+        if ([c isEqualToString:@".."]) {
+            if (parts.count > 1) {
+                [parts removeLastObject];
+            }
+        } else if (![c isEqualToString:@"."]) {
+            [parts addObject:c];
+        }
+    }
+
     NSMutableArray<NSString *> *missing = [NSMutableArray array];
-    NSString *head = p;
+    NSString *head = [NSString pathWithComponents:parts];
 
     while (!exists(head) && head.length > 1) {
         [missing insertObject:head.lastPathComponent atIndex:0];
