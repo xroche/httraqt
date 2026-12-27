@@ -930,12 +930,15 @@ jobs:
       - name: Install the package and mirror a local site with it
         run: |
           set -euo pipefail
-          apt-get install -y --no-install-recommends python3 "$RUNNER_TEMP"/debs/httraqt_*.deb
+          # httraqt only recommends httrack-doc, which holds the help pages.
+          apt-get install -y --no-install-recommends python3 "$RUNNER_TEMP"/httrack-debs/httrack-doc_*.deb "$RUNNER_TEMP"/debs/httraqt_*.deb
           smoke() {
             su builder -c "QT_QPA_PLATFORM=offscreen python3 tests/smoke_mirror.py --require-resources /usr/bin/httraqt /home/builder/smoke"
           }
-          help=$(dirname "$(dpkg -L webhttrack-common | grep '/html/index\.html$' | head -n 1)")
-          lang=$(dirname "$(dpkg -L httrack-lang | grep '/English\.txt$')")
+          # The folders the app reads, as libhttrack.pc gave them to its build.
+          help=$(pkg-config --variable=htmldir libhttrack)
+          lang=$(pkg-config --variable=langdir libhttrack)
+          test -f "$help/index.html" && test -f "$lang/English.txt"
           # Control: without its help and catalogs the package must fail the check.
           mv "$help" "$help.hidden"
           mv "$lang" "$lang.hidden"

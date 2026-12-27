@@ -63,7 +63,7 @@ jobs:
 
   macos-sign:
     name: macOS arm64 DMG, signed and notarized
-    needs: [engine, build]
+    needs: [engine, build, smoke-macos]
     if: ${{ (github.event_name == 'push' && github.ref_type == 'tag') || (github.event_name == 'workflow_dispatch' && inputs.sign) }}
     runs-on: macos-15
     environment: signing
@@ -208,7 +208,7 @@ jobs:
   # This job signs only bytes that build.yml tested, and runs none of them.
   windows-sign:
     name: Windows x64 installer, signed
-    needs: [engine, build]
+    needs: [engine, build, smoke-windows]
     if: ${{ (github.event_name == 'push' && github.ref_type == 'tag') || (github.event_name == 'workflow_dispatch' && inputs.sign) }}
     runs-on: windows-2022
     timeout-minutes: 45
@@ -322,7 +322,7 @@ jobs:
           Stop-Process -Id $p.Id
           if (-not $dll -or -not $dll.FileName.StartsWith("$app\", [StringComparison]::OrdinalIgnoreCase)) { throw "libhttrack.dll came from '$($dll.FileName)'" }
 
-  # The release gate: the unsigned packages install, find their help and catalogs, and mirror a local site.
+  # Signing waits for these: the unsigned packages install, find their help and catalogs, and mirror a local site.
   smoke-windows:
     name: Windows installer, smoke test
     needs: build
@@ -377,7 +377,11 @@ jobs:
         run: |
           set -euo pipefail
           hdiutil attach -nobrowse -readonly -mountpoint "$RUNNER_TEMP/dmg" "$RUNNER_TEMP/dl/HTTraQt.dmg"
-          ditto "$RUNNER_TEMP/dmg/HTTraQt.app" "$RUNNER_TEMP/HTTraQt.app"
+          # hdiutil -srcfolder may put the bundle itself or only its contents at the volume root.
+          src="$RUNNER_TEMP/dmg/HTTraQt.app"
+          [ -d "$src" ] || src="$RUNNER_TEMP/dmg"
+          ditto "$src" "$RUNNER_TEMP/HTTraQt.app"
+          test -x "$RUNNER_TEMP/HTTraQt.app/Contents/MacOS/HTTraQt"
           hdiutil detach "$RUNNER_TEMP/dmg"
           res="$RUNNER_TEMP/HTTraQt.app/Contents/Resources"
           smoke() {
