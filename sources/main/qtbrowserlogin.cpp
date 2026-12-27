@@ -1225,6 +1225,21 @@ int32_t HTS_BL_CALL blAvailable(char *version, size_t versionSize)
     return bk().forceAbsent.load() != 0 ? 0 : 1;
 }
 
+/// Closes the open popups, each once, as a popup that ignores its close would loop.
+void closePopups()
+{
+    QList<QPointer<QWidget>> closed;
+
+    while (QWidget *popup = QApplication::activePopupWidget()) {
+        if (closed.contains(popup)) {
+            break;
+        }
+
+        closed.append(popup);
+        popup->close();
+    }
+}
+
 hts_browser_login_id HTS_BL_CALL blOpen(const hts_browser_login_request *request, int32_t *result)
 {
     int32_t dummy = 0;
@@ -1240,6 +1255,22 @@ hts_browser_login_id HTS_BL_CALL blOpen(const hts_browser_login_request *request
             || !validMode(request->profile_mode) || (request->text_count > 0 && request->texts == nullptr)
             || request->width < 0 || request->height < 0) {
         res = HTS_BL_RESULT_BAD_REQUEST;
+        return 0;
+    }
+
+    // Showing the window would close popups, and their host code may delete the parent, so close them first.
+    const QPointer<QWidget> parentBefore = request->parent == nullptr
+                                           ? nullptr : QWidget::find(reinterpret_cast<WId>(request->parent));
+    const bool qtParent = !parentBefore.isNull();
+    closePopups();
+
+    if (qtParent && parentBefore.isNull()) {
+        res = HTS_BL_RESULT_BAD_REQUEST;
+        return 0;
+    }
+
+    if (b.quitting || b.poster == nullptr) {
+        res = HTS_BL_RESULT_BUSY;
         return 0;
     }
 

@@ -1543,6 +1543,29 @@ static void testPopupsBeforeOpen()
     api->forget("popups", HTS_BL_PROFILE_MEMORY, 0);
 }
 
+/// A menu that deletes the parent as it hides makes open() refuse that parent.
+static void testPopupDeletesParent()
+{
+    QPointer<QWidget> top = new QWidget;
+    top->resize(200, 100);
+    top->show();
+    QMenu menu;
+    menu.addAction("menu");
+    QObject::connect(&menu, &QMenu::aboutToHide, [&top]() {
+        delete top.data();
+    });
+    menu.popup(top->mapToGlobal(QPoint(10, 10)));
+    Host h;
+    h.parent = top;
+    hts_browser_login_request r = request(&h, "popupparent", "/home");
+    int32_t res = HTS_BL_RESULT_NONE;
+    expect(api->open(&r, &res) == 0 && res == HTS_BL_RESULT_BAD_REQUEST && top.isNull(),
+           "open() refuses a parent a closing menu deleted");
+    QCoreApplication::processEvents();
+    expect(h.finished == 0 && h.events.isEmpty(), "the refused open starts no session");
+    api->forget("popupparent", HTS_BL_PROFILE_MEMORY, 0);
+}
+
 /// Clicks B through its own native window. Returns whether it was clicked.
 static bool clickThroughWindow(QPushButton *b)
 {
@@ -2029,6 +2052,7 @@ int main(int argc, char **argv)
     testShortcuts();
     testParentClose();
     testPopupsBeforeOpen();
+    testPopupDeletesParent();
     testToolWindows();
     testImeAndDrop();
     testInfoDeletesParent();
