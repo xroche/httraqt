@@ -20,7 +20,6 @@
 #include <QWebEnginePage>
 #include <QWebEngineView>
 #include "blserver_helpers.h"
-#include "browserlogin.h"
 #include "check.h"
 #include "logintest_helpers.h"
 #include "wizardtest.h"
@@ -107,7 +106,7 @@ static void logIn()
     QTextEdit *box = app->widgets[wizard::Options]->findChild<QTextEdit *>("textEdit");
     box->moveCursor(QTextCursor::Start);
     app->widgets[wizard::Options]->findChild<QPushButton *>("loginButton")->click();
-    QPointer<BrowserLoginWindow> win = shownLogin(app, true);
+    QPointer<QWidget> win = shownLogin(app, true);
     QWebEngineView *view = win ? win->findChild<QWebEngineView *>() : nullptr;
     expect(view != nullptr, "Log in opens a browser window");
 
@@ -303,11 +302,12 @@ int main(int argc, char **argv)
     }
 
     HTTraQt *app = new HTTraQt(0, Qt::Window);
+    app->pickDefaultLoginBackend();
     app->show();
     hts_init();
     QStringList boxes;
     QTimer answer;
-    QObject::connect(&answer, &QTimer::timeout, [&boxes]() {
+    QObject::connect(&answer, &QTimer::timeout, &answer, [&boxes]() {
         if (QMessageBox *m = qobject_cast<QMessageBox *>(QApplication::activeModalWidget())) {
             boxes << m->text();
             QAbstractButton *no = m->button(QMessageBox::No);
@@ -384,6 +384,8 @@ int main(int argc, char **argv)
             QCoreApplication::exit(2);
         });
         expect(qapp.exec() == 0, "closing the main window quits the app");
+        // As main() does.
+        app->finishLogins();
         delete app;
     }
 

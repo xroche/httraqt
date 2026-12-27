@@ -1555,7 +1555,7 @@ static void testPopupDeletesParent()
     top->show();
     QMenu menu;
     menu.addAction("menu");
-    QObject::connect(&menu, &QMenu::aboutToHide, [&top]() {
+    QObject::connect(&menu, &QMenu::aboutToHide, &menu, [&top]() {
         delete top.data();
     });
     menu.popup(top->mapToGlobal(QPoint(10, 10)));
@@ -1664,7 +1664,7 @@ static void testPopupChain()
 static bool clickThroughWindow(QPushButton *b)
 {
     int clicks = 0;
-    const QMetaObject::Connection c = QObject::connect(b, &QPushButton::clicked, [&clicks]() {
+    const QMetaObject::Connection c = QObject::connect(b, &QPushButton::clicked, b, [&clicks]() {
         clicks++;
     });
     const QPointF at = b->mapTo(b->window(), QPointF(5, 5));
@@ -1798,10 +1798,10 @@ static void testShortcuts()
     appAction->setShortcutContext(Qt::ApplicationShortcut);
     main.addAction(appAction);
     int fired = 0;
-    QObject::connect(menuAction, &QAction::triggered, [&fired]() {
+    QObject::connect(menuAction, &QAction::triggered, menuAction, [&fired]() {
         fired++;
     });
-    QObject::connect(appAction, &QAction::triggered, [&fired]() {
+    QObject::connect(appAction, &QAction::triggered, appAction, [&fired]() {
         fired++;
     });
     main.resize(200, 100);
@@ -1826,24 +1826,23 @@ static void testShortcuts()
         file->hide();
         return opened;
     };
-    // A window shortcut needs an active window, which a macOS CI runner may refuse.
+    // Qt fires no shortcut without an active window, not even an application one, and a macOS CI runner may refuse it.
     const bool active = activate();
-    const int shortcuts = active ? 2 : 1;
 
     if (!active) {
-        std::fprintf(stderr, "SKIP: no active window here, so only the application shortcut is tested\n");
+        std::fprintf(stderr, "SKIP: no active window here, so the shortcut checks do not run\n");
     }
 
-    // Ctrl+K needs an active window.
-    const auto pressAll = [&press, active]() {
-        if (active) {
-            press(Qt::Key_K);
-        }
-
+    const auto pressAll = [&press]() {
+        press(Qt::Key_K);
         press(Qt::Key_J);
     };
-    pressAll();
-    expect(fired == shortcuts, "the parent's shortcuts work before the login");
+
+    if (active) {
+        pressAll();
+        expect(fired == 2, "the parent's shortcuts work before the login");
+    }
+
     expect(openFile(), "a click opens the parent's menu before the login");
 
     Host a, b;
@@ -1857,11 +1856,15 @@ static void testShortcuts()
         return a.events.contains("open") && b.events.contains("open");
     });
     fired = 0;
-    // An application shortcut fires whatever window is active, so try it with the login window active too.
-    press(Qt::Key_J);
-    expect(activate() == active, "the parent can still be activated");
-    pressAll();
-    expect(fired == 0, "the parent's shortcuts do nothing during the login");
+
+    if (active) {
+        // An application shortcut fires whatever window is active, so try it with the login window active too.
+        press(Qt::Key_J);
+        expect(activate(), "the parent can still be activated");
+        pressAll();
+        expect(fired == 0, "the parent's shortcuts do nothing during the login");
+    }
+
     expect(main.menuBar()->isEnabled(), "the parent's menu bar shows enabled during the login");
     expect(!openFile(), "a click opens no parent menu during the login");
     api->close(a.id, HTS_BL_CLOSE_DISCARD);
@@ -1870,9 +1873,13 @@ static void testShortcuts()
     api->close(b.id, HTS_BL_CLOSE_DISCARD);
     expect(finishedWith(b, HTS_BL_RESULT_DISCARDED), "the second login ends");
     expect(openFile(), "a click opens the parent's menu again at the end");
-    expect(activate() == active, "the main window is active again");
-    pressAll();
-    expect(fired == shortcuts, "the parent's shortcuts work again at the end");
+
+    if (active) {
+        expect(activate(), "the main window is active again");
+        pressAll();
+        expect(fired == 2, "the parent's shortcuts work again at the end");
+    }
+
     api->forget("keys", HTS_BL_PROFILE_MEMORY, 0);
 }
 
@@ -1945,7 +1952,7 @@ static void testForeignParentAfterWipe(QWidget *parent)
 static void quitApp()
 {
     bool emitted = false;
-    const QMetaObject::Connection c = QObject::connect(qApp, &QCoreApplication::aboutToQuit, [&emitted]() {
+    const QMetaObject::Connection c = QObject::connect(qApp, &QCoreApplication::aboutToQuit, qApp, [&emitted]() {
         emitted = true;
     });
     QCoreApplication::exit(0);
@@ -2056,7 +2063,7 @@ int main(int argc, char **argv)
     qInstallMessageHandler(watchWarnings);
     QApplication app(argc, argv);
     QTcpServer server;
-    QObject::connect(&server, &QTcpServer::newConnection, [&server]() {
+    QObject::connect(&server, &QTcpServer::newConnection, &server, [&server]() {
         while (QTcpSocket *s = server.nextPendingConnection()) {
             QObject::connect(s, &QTcpSocket::readyRead, s, [s]() {
                 answer(s);
@@ -2087,7 +2094,7 @@ int main(int argc, char **argv)
     QPushButton *probe = new QPushButton("probe", parent);
     probe->setObjectName("probe");
     probe->setGeometry(0, 0, 100, 30);
-    QObject::connect(probe, &QPushButton::clicked, []() {
+    QObject::connect(probe, &QPushButton::clicked, probe, []() {
         parentClicks++;
     });
     parent->resize(200, 100);

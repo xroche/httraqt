@@ -27,15 +27,13 @@
 #include "includes/OptionsTab.h"
 #include "../options/includes/OptionsDialog.h"
 #include "includes/InsertUrlDialog.h"
+#include "includes/loginbackend.h"
 #include "includes/loginbundle.h"
 #include "includes/projectfiles.h"
 #include "includes/resourcedirs.h"
 #include "includes/droppedurls.h"
 #include "includes/urllogin.h"
 
-#ifdef HTTRAQT_LOGIN_BROWSER_BUILT
-#include "includes/browserlogin.h"
-#endif
 
 class InsertUrlDialog;
 
@@ -71,7 +69,6 @@ OptionsTab::OptionsTab(QWidget *parent, Qt::WindowFlags fl)
     installEventFilter(new UrlDropFilter(this, UrlDropFilter::FilesLinksAndText, addUrls));
     setAcceptDrops(true);
 
-#ifdef HTTRAQT_LOGIN_BROWSER_BUILT
     loginButton = new QPushButton(this);
     loginButton->setObjectName("loginButton");
     loginButton->setMinimumSize(150, 25);
@@ -84,7 +81,7 @@ OptionsTab::OptionsTab(QWidget *parent, Qt::WindowFlags fl)
     connect(loginButton, &QPushButton::clicked, this, [this]() {
         browserLogin();
     });
-#endif
+    updateLoginButton();
 }
 
 
@@ -192,7 +189,7 @@ void OptionsTab::translateTab()
 
     if (loginButton) {
         loginButton->setText(translate(_LOGIN_BROWSER));
-        loginButton->setToolTip(translate(_LOGIN_BROWSER_TIP));
+        updateLoginButton();
     }
 
     showHelp();
@@ -218,7 +215,15 @@ void OptionsTab::onAddURL()
 }
 
 
-#ifdef HTTRAQT_LOGIN_BROWSER_BUILT
+void OptionsTab::updateLoginButton()
+{
+    const QString why = mainWindow->loginUnavailable();
+    loginButton->setVisible(mainWindow->hasLoginBackend());
+    loginButton->setEnabled(why.isEmpty() && !loginOpen);
+    loginButton->setToolTip(why.isEmpty() ? translate(_LOGIN_BROWSER_TIP) : why);
+}
+
+
 void OptionsTab::browserLogin()
 {
     int begin = 0;
@@ -235,18 +240,16 @@ void OptionsTab::browserLogin()
     int unused = 0;
     const int rank = loginFindAddress(textEdit->toPlainText().left(begin), start, -1, &unused, &unused);
 
-    BrowserLoginWindow *win = mainWindow->newLoginWindow(start);
-    loginButton->setEnabled(false);
-
-    connect(win, &QDialog::finished, this, [this, win, start, rank](int result) {
-        loginButton->setEnabled(true);
+    const hts_browser_login_id id = mainWindow->openLoginWindow(start, [this, start, rank](const LoginSessionEnd & session) {
+        loginOpen = false;
+        updateLoginButton();
 
         // Closing the window cancels, and only the Done button accepts.
-        if (result != QDialog::Accepted) {
+        if (!session.done()) {
             return;
         }
 
-        LoginBundle b = win->login(loginSafeUrl(pickLanded(win->landedUrl(), start)));
+        LoginBundle b = session.bundle(loginSafeUrl(pickLanded(session.finalUrl, start)));
 
         hts_init();
         const LoginBundleResult r = loginBundleCheck(b);
@@ -274,15 +277,17 @@ void OptionsTab::browserLogin()
             }
         }
 
-        for (const LoginNotice &n : loginNotices(start, b.url, win->cookies(), r, &cTranslator::translate)) {
+        for (const LoginNotice &n : loginNotices(start, b.url, session.cookies, r, &cTranslator::translate)) {
             MessageBox::exec(this, translate(n.warning ? _WARNING : _INFO), n.text,
                              n.warning ? QMessageBox::Warning : QMessageBox::Information);
         }
     });
 
-    win->open();
+    if (id != 0) {
+        loginOpen = true;
+        updateLoginButton();
+    }
 }
-#endif
 
 
 void OptionsTab::showHelp()

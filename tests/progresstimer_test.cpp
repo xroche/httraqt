@@ -78,7 +78,7 @@ int main(int argc, char **argv)
     QList<QTcpSocket *> held;
     QTcpServer server;
     expect(server.listen(QHostAddress::LocalHost), "the test server listens");
-    QObject::connect(&server, &QTcpServer::newConnection, [&server, &held] {
+    QObject::connect(&server, &QTcpServer::newConnection, &server, [&server, &held] {
         while (QTcpSocket *s = server.nextPendingConnection()) {
             held.append(s);
         }
@@ -94,12 +94,12 @@ int main(int argc, char **argv)
     };
 
     int ticks = 0;
-    QObject::connect(app->timerProgressUpdate, &QTimer::timeout, [&ticks] { ticks++; });
+    QObject::connect(app->timerProgressUpdate, &QTimer::timeout, app->timerProgressUpdate, [&ticks] { ticks++; });
 
     const QString url = QString("http://127.0.0.1:%1/").arg(server.serverPort());
     sinceStep.start();
     QTimer driver;
-    QObject::connect(&driver, &QTimer::timeout, [&] {
+    QObject::connect(&driver, &QTimer::timeout, &driver, [&] {
         fillWizard(url, tmp.path(), "progresstimer", [](Page) {});
 
         if (release) {

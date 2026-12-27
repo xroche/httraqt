@@ -9,7 +9,7 @@
 
 /// Ends the mirror on @p opt at once, keeps its resume data, and sets @p softRequested.
 /// As in WinHTTrack, a press after the first also sets @p abortRequested, and the engine then cuts running transfers.
-void requestStop(httrackp *opt, int &softRequested, std::atomic<bool> &abortRequested);
+void requestStop(httrackp *opt, std::atomic<bool> &softRequested, std::atomic<bool> &abortRequested);
 
 /// Is a mirror running on @p opt with no Stop pressed yet?
 bool mirrorStoppable(const httrackp *opt, bool ended, bool stopAsked);

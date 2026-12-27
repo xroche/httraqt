@@ -41,7 +41,7 @@ int main(int argc, char **argv)
     OptionsTab *tab = static_cast<OptionsTab *>(app->widgets[2]);
 
     QTimer answer;
-    QObject::connect(&answer, &QTimer::timeout, [] {
+    QObject::connect(&answer, &QTimer::timeout, &answer, [] {
         QWidget *w = QApplication::activeModalWidget();
 
         if (QFileDialog *d = qobject_cast<QFileDialog *>(w)) {

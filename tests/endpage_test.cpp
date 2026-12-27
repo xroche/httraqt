@@ -109,7 +109,7 @@ void mirror(HTTraQt &app, const QString &base, const QString &name, const QStrin
     QElapsedTimer elapsed;
     elapsed.start();
     QTimer timer;
-    QObject::connect(&timer, &QTimer::timeout, [&] {
+    QObject::connect(&timer, &QTimer::timeout, &timer, [&] {
         if (elapsed.elapsed() > 60000) {
             std::printf("FAIL: the mirror did not reach the end page (step %d)\n", step);
             std::fflush(stdout);
@@ -189,7 +189,7 @@ int main(int argc, char **argv)
     // The engine counts the 404 just before the mirror ends, so the end page must read the final count.
     QTcpServer server;
     expect(server.listen(QHostAddress::LocalHost), "the test server listens");
-    QObject::connect(&server, &QTcpServer::newConnection, [&server] {
+    QObject::connect(&server, &QTcpServer::newConnection, &server, [&server] {
         while (QTcpSocket *s = server.nextPendingConnection()) {
             QObject::connect(s, &QTcpSocket::readyRead, s, [s] {
                 if (s->peek(s->bytesAvailable()).contains("\r\n\r\n")) {
