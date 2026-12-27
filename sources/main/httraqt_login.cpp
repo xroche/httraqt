@@ -248,15 +248,6 @@ void HTTraQt::finishLogins()
 }
 
 
-void HTTraQt::buildTopIndex()
-{
-    httrackp *opt = hts_create_opt();
-    hts_log_off(opt);
-    hts_buildtopindex(opt, QFile::encodeName(currentWorkDir).constData(), "");
-    hts_free_opt(opt);
-}
-
-
 void HTTraQt::writeLoginBundles()
 {
 
