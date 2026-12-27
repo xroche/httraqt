@@ -203,7 +203,7 @@ int main(int argc, char **argv)
     });
     app->readSettings(true);
     const int globalDepth = depth(app);
-    expect(globalDepth != 3 && globalDepth != 5 && globalDepth != 7, "the global Depth differs from both files");
+    expect(globalDepth != 3 && globalDepth != 4 && globalDepth != 5 && globalDepth != 7, "the global Depth differs from every file");
 
     app->activatePage(0);
     app->currentWorkDir = base;
