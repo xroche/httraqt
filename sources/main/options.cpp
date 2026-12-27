@@ -230,7 +230,7 @@ QString cOptions::uiAcceptLanguage() const
 // The engine's profile reader reads no exponent, and the engine keeps the rate in a float.
 static QString connRate(double rate)
 {
-    return QString::number(qMin(rate, (double) FLT_MAX), 'f', QLocale::FloatingPointShortest);
+    return QString::number(qMin(rate, static_cast<double>(FLT_MAX)), 'f', QLocale::FloatingPointShortest);
 }
 
 
