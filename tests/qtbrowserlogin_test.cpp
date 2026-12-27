@@ -78,6 +78,8 @@ static void answer(QTcpSocket *s)
         body.clear();
     } else if (path == "/change") {
         head += "Set-Cookie: sid=other; Path=/; HttpOnly\r\n";
+    } else if (path == "/short") {
+        head += "Set-Cookie: short=1; Path=/; Max-Age=3\r\n";
     } else if (path == "/logout") {
         head += "Set-Cookie: sid=; Path=/; Max-Age=0\r\n";
     } else if (path == "/jsdel") {
@@ -542,6 +544,9 @@ static void testReentrancy(QWidget *parent)
                       << "opened"), qPrintable("pumping calls answer BUSY inside a callback: " + inside.join(',')));
     expect(nested.result == HTS_BL_RESULT_DISCARDED && !nested.events.contains("cookie"),
            "DISCARDED delivers no cookie");
+    expect(nested.info.value("final-url") == (base + "/home").toUtf8(),
+           qPrintable("a session discarded before its page loaded reports the URL it opened, got "
+                      + QString::fromUtf8(nested.info.value("final-url"))));
 
     std::thread([id]() {
         api->close(id, HTS_BL_CLOSE_HARVEST);
@@ -842,6 +847,86 @@ static void testCookieChanges(QWidget *parent)
     api->close(h.id, HTS_BL_CLOSE_DISCARD);
     finishedWith(h, HTS_BL_RESULT_DISCARDED);
     api->forget("changes", HTS_BL_PROFILE_MEMORY, 0);
+}
+
+/// A cookie that expired in the browser reaches neither cookies() nor the harvest.
+static void testExpiredCookie(QWidget *parent)
+{
+    Host h;
+    h.parent = parent;
+    hts_browser_login_request r = request(&h, "expired", "/short");
+    api->open(&r, nullptr);
+    expect(waitFor([&]() {
+        return profileCookies("expired").contains("short");
+    }), "the short-lived cookie arrives");
+    waitFor([]() {
+        return false;
+    }, 4000);
+    expect(!profileCookies("expired").contains("short"), "cookies() drops an expired cookie");
+    api->close(h.id, HTS_BL_CLOSE_HARVEST);
+    expect(finishedWith(h, HTS_BL_RESULT_DONE_HOST) && !h.cookies.contains("short"),
+           "the harvest drops an expired cookie");
+    api->forget("expired", HTS_BL_PROFILE_MEMORY, 0);
+}
+
+/// Clear forgets the sites visited before it, whose cookies it deleted.
+static void testClearForgetsSites(QWidget *parent)
+{
+    Host h;
+    h.parent = parent;
+    hts_browser_login_request r = request(&h, "clearsites", "/home");
+    api->open(&r, nullptr);
+    QDialog *w = windowOf(parent);
+    const QString other = QString(base).replace("127.0.0.1", "localhost");
+
+    if (w != nullptr) {
+        visitAndSettle(w, "/home");
+        traced.events.clear();
+        w->findChild<QLineEdit *>()->setText(other + "/home");
+        button(w, "Go")->click();
+        expect(waitFor([&]() {
+            return traced.events.contains(traceOf(HTS_BL_EV_NAV_DONE, 200));
+        }), "the second host answers");
+        traced.events.clear();
+        button(w, "Clear login")->click();
+        expect(waitFor([&]() {
+            return traced.events.contains(traceOf(HTS_BL_EV_NAV_DONE, 200));
+        }), "Clear reloads the page");
+    }
+
+    api->close(h.id, HTS_BL_CLOSE_HARVEST);
+    expect(finishedWith(h, HTS_BL_RESULT_DONE_HOST), "the session ends");
+    expect(h.events.filter("page:") == QStringList("page:" + other),
+           qPrintable("on_page lists only the site visited after Clear, got " + h.events.filter("page:").join(',')));
+    api->forget("clearsites", HTS_BL_PROFILE_MEMORY, 0);
+}
+
+/// A missing helper process makes the backend refuse, where Qt would abort the process.
+static int testAbsentRuntime()
+{
+    const QByteArray saved = qgetenv("QTWEBENGINEPROCESS_PATH");
+    QTemporaryDir empty;
+    qputenv("QTWEBENGINEPROCESS_PATH", QFile::encodeName(empty.path() + "/QtWebEngineProcess"));
+    expect(api->available(nullptr, 0) == 0, "available() answers 0 without the helper process");
+    Host h;
+    hts_browser_login_request r = request(&h, "absent", "/home");
+    int32_t res = 0;
+    expect(api->open(&r, &res) == 0 && res == HTS_BL_RESULT_NO_RUNTIME, "open() answers NO_RUNTIME");
+    expect(api->run(&r) == HTS_BL_RESULT_NO_RUNTIME, "run() answers NO_RUNTIME");
+    expect(api->cookies("absent", HTS_BL_PROFILE_MEMORY, [](void *, const hts_browser_login_cookie *) -> int32_t {
+        return 1;
+    }, nullptr) == HTS_BL_RESULT_NO_RUNTIME, "cookies() answers NO_RUNTIME");
+    expect(h.events.isEmpty(), "a refused call calls nothing back");
+
+    if (saved.isEmpty()) {
+        qunsetenv("QTWEBENGINEPROCESS_PATH");
+    } else {
+        qputenv("QTWEBENGINEPROCESS_PATH", saved);
+    }
+
+    expect(api->available(nullptr, 0) == 1, "available() answers 1 with the helper process");
+    std::printf("%d failure(s)\n", failures);
+    return exitCode();
 }
 
 static void testParentGone()
@@ -2090,6 +2175,10 @@ int main(int argc, char **argv)
         return loginAndQuit(app, app.arguments().mid(2));
     }
 
+    if (argc > 1 && QByteArray(argv[1]) == "--absent-runtime") {
+        return testAbsentRuntime();
+    }
+
     QWidget *parent = new QWidget();
     QPushButton *probe = new QPushButton("probe", parent);
     probe->setObjectName("probe");
@@ -2145,6 +2234,8 @@ int main(int argc, char **argv)
     testDefaultProfile(parent);
     testSites(parent);
     testCookieChanges(parent);
+    testExpiredCookie(parent);
+    testClearForgetsSites(parent);
     testParentGone();
     testFreshInsideSignal(parent);
     testKeep(parent);

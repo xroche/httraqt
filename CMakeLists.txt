@@ -498,11 +498,12 @@ IF(HTTRAQT_LOGIN_BROWSER_BUILT)
         Qt6::WebEngineWidgets Httrack::httrack PROPERTIES TIMEOUT 300)
     # A test that ends the application runs in its own process.
     SET(qtbrowserlogin_modes qtbrowserlogin_run_exit qtbrowserlogin_quit qtbrowserlogin_quit_in_callback
-        qtbrowserlogin_quit_in_forget)
+        qtbrowserlogin_quit_in_forget qtbrowserlogin_absent_runtime)
     HTTRAQT_ADD_TEST(qtbrowserlogin_run_exit EXE qtbrowserlogin ARGS --run-exit PROPERTIES TIMEOUT 120)
     HTTRAQT_ADD_TEST(qtbrowserlogin_quit EXE qtbrowserlogin ARGS --quit PROPERTIES TIMEOUT 120)
     HTTRAQT_ADD_TEST(qtbrowserlogin_quit_in_callback EXE qtbrowserlogin ARGS --quit-in-callback PROPERTIES TIMEOUT 120)
     HTTRAQT_ADD_TEST(qtbrowserlogin_quit_in_forget EXE qtbrowserlogin ARGS --quit-in-forget PROPERTIES TIMEOUT 120)
+    HTTRAQT_ADD_TEST(qtbrowserlogin_absent_runtime EXE qtbrowserlogin ARGS --absent-runtime PROPERTIES TIMEOUT 120)
     IF(UNIX AND NOT APPLE)
         # Offscreen has no foreign windows, so this one runs on xcb under a virtual X server.
         HTTRAQT_ADD_TEST(qtbrowserlogin_foreign_xcb COMMAND sh ${CMAKE_CURRENT_SOURCE_DIR}/tests/xcb_run.sh
