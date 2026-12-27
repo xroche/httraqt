@@ -2093,9 +2093,10 @@ static void testWipeKeepsStacking()
     QDialog *wb = onMain.value(1);
     expect(onMain.size() == 2 && clickThroughWindow(button(wb, "Go")) && !clickThroughWindow(button(wa, "Go")),
            "the newer login on main blocks the older one");
+    const QPointer<QWebEngineView> oldView = wa->findChild<QWebEngineView *>();
     button(windowOf(&other), "Clear login")->click();
     expect(waitFor([&]() {
-        return wa->findChild<QWebEngineView *>() != nullptr;
+        return oldView.isNull() && wa->findChild<QWebEngineView *>() != nullptr;
     }), "the wipe rebuilds the older login's page");
     expect(clickThroughWindow(button(wb, "Go")) && !clickThroughWindow(button(wa, "Go")),
            "the newer login still takes clicks after the wipe, and the older one still takes none");
