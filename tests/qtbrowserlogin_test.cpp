@@ -1299,8 +1299,12 @@ static void testWipeAfterQueuedDone(QWidget *parent)
         });
     };
     // Both other harvests ended, but the FRESH session still waits for its wipe.
+    bool lateBeforeWipe = false;
     b.whenFinished = [&](Host *) {
         QTimer::singleShot(50, [&]() {
+            // The FRESH session must still be Open, or an older guard answers BUSY.
+            lateBeforeWipe = fresh.finished == 0
+                             && profileCookies(folder.constData(), HTS_BL_PROFILE_KEEP).contains("sid");
             api->close(api->open(&rl, &lateResult), HTS_BL_CLOSE_DISCARD);
         });
     };
@@ -1315,7 +1319,7 @@ static void testWipeAfterQueuedDone(QWidget *parent)
            "a FRESH session closed before its wipe harvests none of the old cookies");
     expect(finishedWith(b, HTS_BL_RESULT_DONE_HOST) && waitFor([&]() {
         return lateResult != HTS_BL_RESULT_NONE;
-    }) && lateResult == HTS_BL_RESULT_BUSY, "a FRESH open waits for a harvest that waits for a wipe");
+    }) && lateResult == HTS_BL_RESULT_BUSY && lateBeforeWipe, "a FRESH open waits for a harvest that waits for a wipe");
     api->close(other.id, HTS_BL_CLOSE_DISCARD);
     waitFor([&]() {
         return other.finished > 0;
@@ -1566,6 +1570,96 @@ static void testPopupDeletesParent()
     api->forget("popupparent", HTS_BL_PROFILE_MEMORY, 0);
 }
 
+/// A menu that runs HANDLER on each close and ignores the close while KEEP is set.
+class StubbornMenu : public QMenu
+{
+    public:
+        using QMenu::QMenu;
+        bool keep = true;
+        std::function<void()> handler;
+
+    protected:
+        void closeEvent(QCloseEvent *e) override
+        {
+            if (handler) {
+                handler();
+            }
+
+            if (keep) {
+                e->ignore();
+            } else {
+                QMenu::closeEvent(e);
+            }
+        }
+};
+
+/// A menu that ignores its first close and deletes the parent on its second makes open() answer BUSY.
+static void testPopupIgnoresClose()
+{
+    QPointer<QWidget> top = new QWidget;
+    top->resize(200, 100);
+    top->show();
+    StubbornMenu menu;
+    menu.addAction("menu");
+    int closes = 0;
+    menu.handler = [&]() {
+        if (++closes == 2) {
+            delete top.data();
+        }
+    };
+    menu.popup(top->mapToGlobal(QPoint(10, 10)));
+    Host h;
+    h.parent = top;
+    hts_browser_login_request r = request(&h, "popupkeep", "/home");
+    int32_t res = HTS_BL_RESULT_NONE;
+    expect(api->open(&r, &res) == 0 && res == HTS_BL_RESULT_BUSY && closes == 1 && !top.isNull(),
+           "open() answers BUSY while a popup refuses to close");
+    QCoreApplication::processEvents();
+    expect(h.finished == 0 && h.events.isEmpty(), "the BUSY open starts no session");
+    menu.keep = false;
+    menu.close();
+    expect(top.isNull() && QApplication::activePopupWidget() == nullptr, "the menu closes on request afterwards");
+    api->forget("popupkeep", HTS_BL_PROFILE_MEMORY, 0);
+}
+
+/// A menu that opens a new menu as it closes makes open() return BUSY rather than loop.
+static void testPopupChain()
+{
+    QWidget top;
+    top.resize(200, 100);
+    top.show();
+    bool chain = true;
+    int opened = 0;
+    std::function<void()> openOne = [&]() {
+        StubbornMenu *m = new StubbornMenu(&top);
+        m->keep = false;
+        m->addAction("chain");
+        m->handler = [&]() {
+            if (chain) {
+                openOne();
+            }
+        };
+        opened++;
+        m->popup(top.mapToGlobal(QPoint(10, 10)));
+    };
+    openOne();
+    Host h;
+    h.parent = &top;
+    hts_browser_login_request r = request(&h, "popupchain", "/home");
+    int32_t res = HTS_BL_RESULT_NONE;
+    expect(api->open(&r, &res) == 0 && res == HTS_BL_RESULT_BUSY && opened > 1,
+           "open() answers BUSY when each closed menu opens another");
+    chain = false;
+
+    while (QWidget *popup = QApplication::activePopupWidget()) {
+        popup->close();
+    }
+
+    QCoreApplication::processEvents();
+    expect(h.finished == 0 && h.events.isEmpty(), "the chained BUSY open starts no session");
+    api->forget("popupchain", HTS_BL_PROFILE_MEMORY, 0);
+}
+
 /// Clicks B through its own native window. Returns whether it was clicked.
 static bool clickThroughWindow(QPushButton *b)
 {
@@ -1619,6 +1713,7 @@ static void testToolWindows()
     dock->setFloating(true);
     dock->show();
     QPushButton *inTool = windowButton(&main, Qt::Tool);
+    QPushButton *looseTool = windowButton(nullptr, Qt::Tool);
     QDialog *dialog = new QDialog(&main);
     QPushButton *inDialog = new QPushButton("dialog", dialog);
     inDialog->setGeometry(0, 0, 100, 30);
@@ -1633,6 +1728,7 @@ static void testToolWindows()
         {inSecond, "a second QMainWindow takes a click during the login"},
         {windowButton(&main, Qt::Dialog), "a Qt::Dialog widget takes a click during the login"},
         {windowButton(&main, Qt::Window), "a Qt::Window widget takes a click during the login"},
+        {looseTool, "a tool window of no parent takes a click during the login"},
     };
     bool before = dock->isWindow() && clickThroughWindow(inDock) && clickThroughWindow(inTool);
 
@@ -1659,6 +1755,7 @@ static void testToolWindows()
     expect(inTool->window()->close(), "the host can close the tool window during the login");
     api->close(h.id, HTS_BL_CLOSE_DISCARD);
     expect(finishedWith(h, HTS_BL_RESULT_DISCARDED), "the tool window session ends");
+    delete looseTool->window();
     api->forget("tools", HTS_BL_PROFILE_MEMORY, 0);
 }
 
@@ -2053,6 +2150,8 @@ int main(int argc, char **argv)
     testParentClose();
     testPopupsBeforeOpen();
     testPopupDeletesParent();
+    testPopupIgnoresClose();
+    testPopupChain();
     testToolWindows();
     testImeAndDrop();
     testInfoDeletesParent();

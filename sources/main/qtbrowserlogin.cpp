@@ -117,7 +117,7 @@ struct Session {
     int32_t result = HTS_BL_RESULT_NONE;
     bool openDelivered = false;
     bool waitsWipe = false; // opened while its profile had a wipe pending
-    bool harvestWanted = false; // its harvest waits for that wipe
+    bool harvestDeferred = false; // its harvest waits for that wipe
     QPointer<QDialog> window;
     QWebEngineView *view = nullptr;
     QWebEnginePage *page = nullptr;
@@ -586,7 +586,7 @@ void harvest(Session *s, int32_t result)
 
     // A session must never harvest cookies a pending wipe will delete.
     if (s->waitsWipe && s->profile->clearing) {
-        s->harvestWanted = true;
+        s->harvestDeferred = true;
         const hts_browser_login_id id = s->id;
         QTimer::singleShot(settleMs, bk().poster, [id, result]() {
             if (Session *t = findSession(id)) {
@@ -1225,13 +1225,13 @@ int32_t HTS_BL_CALL blAvailable(char *version, size_t versionSize)
     return bk().forceAbsent.load() != 0 ? 0 : 1;
 }
 
-/// Closes the open popups, each once, as a popup that ignores its close would loop.
+/// Closes each open popup once, and at most eight, because one that ignores close() or opens another would loop.
 void closePopups()
 {
     QList<QPointer<QWidget>> closed;
 
     while (QWidget *popup = QApplication::activePopupWidget()) {
-        if (closed.contains(popup)) {
+        if (closed.contains(popup) || closed.size() >= 8) {
             break;
         }
 
@@ -1258,18 +1258,19 @@ hts_browser_login_id HTS_BL_CALL blOpen(const hts_browser_login_request *request
         return 0;
     }
 
-    // Showing the window would close popups, and their host code may delete the parent, so close them first.
-    const QPointer<QWidget> parentBefore = request->parent == nullptr
-                                           ? nullptr : QWidget::find(reinterpret_cast<WId>(request->parent));
-    const bool qtParent = !parentBefore.isNull();
+    // Showing the window closes popups, whose handlers may delete the parent, so close them first.
+    const QPointer<QWidget> watchedParent = request->parent == nullptr
+                                            ? nullptr : QWidget::find(reinterpret_cast<WId>(request->parent));
+    const bool qtParent = !watchedParent.isNull();
     closePopups();
 
-    if (qtParent && parentBefore.isNull()) {
+    if (qtParent && watchedParent.isNull()) {
         res = HTS_BL_RESULT_BAD_REQUEST;
         return 0;
     }
 
-    if (b.quitting || b.poster == nullptr) {
+    // show() would close a surviving popup again, with the session half built.
+    if (QApplication::activePopupWidget() != nullptr) {
         res = HTS_BL_RESULT_BUSY;
         return 0;
     }
@@ -1293,7 +1294,7 @@ hts_browser_login_id HTS_BL_CALL blOpen(const hts_browser_login_request *request
         QMutexLocker lock(&b.closeLock);
 
         for (Session *o : sessionsOn(p)) {
-            if (o->state != State::Open || o->harvestWanted || b.queuedHarvests.contains(o->id)) {
+            if (o->state != State::Open || o->harvestDeferred || b.queuedHarvests.contains(o->id)) {
                 res = HTS_BL_RESULT_BUSY;
                 return 0;
             }
@@ -1338,13 +1339,10 @@ hts_browser_login_id HTS_BL_CALL blOpen(const hts_browser_login_request *request
     s->profile = p;
     s->waitsWipe = p->clearing;
 
-    if (request->parent != nullptr) {
-        const WId wid = reinterpret_cast<WId>(request->parent);
-        s->parent = QWidget::find(wid);
-
-        if (s->parent.isNull()) {
-            s->foreignParent = QWindow::fromWinId(wid);
-        }
+    if (qtParent) {
+        s->parent = watchedParent;
+    } else if (request->parent != nullptr) {
+        s->foreignParent = QWindow::fromWinId(reinterpret_cast<WId>(request->parent));
     }
 
     s->start = request->url == nullptr ? QUrl() : loginTypedUrl(QString::fromUtf8(request->url));
