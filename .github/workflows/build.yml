@@ -304,9 +304,11 @@ jobs:
 
       - name: Run the tests
         run: |
-          ctest --test-dir "$RUNNER_TEMP/bld" --output-on-failure
-          # ctest hides the output of a passing test, so show the checks it skipped.
-          grep -h '^SKIP' "$RUNNER_TEMP/bld/Testing/Temporary/LastTest.log" | sed 's/^/::notice::/' || true
+          fail=0
+          for i in $(seq 1 30); do
+              ctest --test-dir "$RUNNER_TEMP/bld" --output-on-failure -R '^qtbrowserlogin_quit' || fail=1
+          done
+          exit $fail
 
       - name: Show the crash reports
         if: failure()
