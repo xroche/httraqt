@@ -561,6 +561,7 @@ ENDIF()
 HTTRAQT_ADD_TEST(cmdline COMMAND ${CMAKE_COMMAND} -DAPP=$<TARGET_FILE:${CMAKE_PROJECT_NAME}> -DVERSION=${HTTRAQT_VERSION}
     -P ${CMAKE_CURRENT_SOURCE_DIR}/tests/cmdline.cmake HOME cmdline ENV QT_QPA_PLATFORM=offscreen)
 HTTRAQT_ADD_TEST(asprintf_result COMMAND ${CMAKE_COMMAND} -DSRC=${CMAKE_CURRENT_SOURCE_DIR} -P ${CMAKE_CURRENT_SOURCE_DIR}/tests/asprintf_result.cmake)
+HTTRAQT_ADD_TEST(singleshot_context COMMAND ${CMAKE_COMMAND} -DSRC=${CMAKE_CURRENT_SOURCE_DIR} -P ${CMAKE_CURRENT_SOURCE_DIR}/tests/singleshot_context.cmake)
 # These check files a distro tarball may leave out, so they run only when those files exist.
 IF(EXISTS ${CMAKE_CURRENT_SOURCE_DIR}/debian/changelog)
     HTTRAQT_ADD_TEST(version_sync COMMAND ${CMAKE_COMMAND} -DSRC=${CMAKE_CURRENT_SOURCE_DIR} -DVERSION=${PROJECT_VERSION}

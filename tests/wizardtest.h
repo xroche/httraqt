@@ -74,7 +74,7 @@ inline void fillWizard(const QString &url, const QString &base, const char *proj
         setup(Confirm);
         clickNext();
         // Queued before the mirror can end, so it sees the progress page the click opened.
-        QTimer::singleShot(0, [] {
+        QTimer::singleShot(0, app, [] {
             if (app->currentTab == Progress && !wrongMenuItems(app, Progress).isEmpty()) {
                 fail(qPrintable("the progress page sets these items wrong:" + wrongMenuItems(app, Progress)));
             }

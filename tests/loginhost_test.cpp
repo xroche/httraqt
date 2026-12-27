@@ -93,7 +93,7 @@ void endSession(hts_browser_login_id id, int32_t result)
 void HTS_BL_CALL fakeClose(hts_browser_login_id id, int32_t mode)
 {
     fake.log << QString("close %1 %2").arg(id).arg(mode);
-    QTimer::singleShot(0, [id]() {
+    QTimer::singleShot(0, qApp, [id]() {
         endSession(id, HTS_BL_RESULT_DISCARDED);
     });
 }

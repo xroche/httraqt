@@ -73,7 +73,7 @@ static void HTS_BL_CALL fakeClose(hts_browser_login_id id, int32_t mode)
 {
     (void) mode;
     note("close");
-    QTimer::singleShot(0, [id]() {
+    QTimer::singleShot(0, QCoreApplication::instance(), [id]() {
         if (sessions.contains(id)) {
             const Session s = sessions.take(id);
             s.finished(s.ctx, id, HTS_BL_RESULT_DISCARDED);

@@ -386,7 +386,7 @@ int main(int argc, char **argv)
     if (child) {
         // Quit as a user does, because quitting may write files.
         QTimer::singleShot(0, app, &QWidget::close);
-        QTimer::singleShot(60000, []() {
+        QTimer::singleShot(60000, &qapp, []() {
             QCoreApplication::exit(2);
         });
         expect(qapp.exec() == 0, "closing the main window quits the app");

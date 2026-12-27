@@ -210,7 +210,7 @@ static void checkDialog(QWidget *dialog, const QString &where, bool moves = fals
 
 static void checkModal(const QString &where)
 {
-    QTimer::singleShot(0, [where]() {
+    QTimer::singleShot(0, qApp, [where]() {
         QWidget *box = QApplication::activeModalWidget();
         expect(box != nullptr, where, "not shown");
 

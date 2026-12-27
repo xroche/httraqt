@@ -1915,7 +1915,7 @@ static void acceptHelp(HTTraQt *app)
     OptionsDialog d(app);
     QTextBrowser desktop;
     QDesktopServices::setUrlHandler("file", &desktop, "setSource");
-    QTimer::singleShot(0, [] {
+    QTimer::singleShot(0, app, [] {
         if (QDialog *box = qobject_cast<QDialog *>(QApplication::activeModalWidget())) {
             QDialogButtonBox *buttons = box->findChild<QDialogButtonBox *>();
 

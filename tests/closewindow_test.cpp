@@ -86,7 +86,7 @@ void closeOrEscape()
     }
 
     app->activateWindow();
-    QTimer::singleShot(200, [] {
+    QTimer::singleShot(200, app, [] {
         QWidget *to = QApplication::focusWidget() != nullptr ? QApplication::focusWidget() : app;
         QKeyEvent press(QEvent::KeyPress, Qt::Key_Escape, Qt::NoModifier);
         QApplication::sendEvent(to, &press);

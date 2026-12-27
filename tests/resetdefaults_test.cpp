@@ -97,7 +97,7 @@ int main(int argc, char **argv)
         std::fflush(stdout);
         std::_Exit(0); // the main window is not torn down
     });
-    QTimer::singleShot(60000, [] {
+    QTimer::singleShot(60000, &qapp, [] {
         fail("timed out");
     });
 

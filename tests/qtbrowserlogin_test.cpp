@@ -574,7 +574,8 @@ static void testRun(QWidget *parent)
     h.parent = parent;
     bool openSeen = false;
     QStringList during;
-    QTimer::singleShot(0, [&]() {
+    QObject scope; // cancels the timer before the captures go away
+    QTimer::singleShot(0, &scope, [&]() {
         openSeen = h.events.contains("open");
         during << QString::number(api->run(nullptr)) << QString::number(api->forget("projA", HTS_BL_PROFILE_MEMORY, 0))
                << QString::number(api->cookies("projA", HTS_BL_PROFILE_MEMORY, [](void *, const hts_browser_login_cookie *)
@@ -1405,18 +1406,19 @@ static void testWipeAfterQueuedDone(QWidget *parent)
     hts_browser_login_request rl = request(&late, folder.constData(), "/home", HTS_BL_PROFILE_FRESH);
     int32_t freshResult = HTS_BL_RESULT_NONE;
     int32_t lateResult = HTS_BL_RESULT_NONE;
+    bool lateBeforeWipe = false;
+    QObject scope; // cancels both timers before the captures go away
     other.whenOpen = [&](Host *) {
         QMetaObject::invokeMethod(button(w, "Done"), &QPushButton::click, Qt::QueuedConnection);
         api->close(api->open(&rf, &freshResult), HTS_BL_CLOSE_HARVEST);
         // B's later harvest delays the wipe, and the FRESH harvest with it.
-        QTimer::singleShot(150, [bId]() {
+        QTimer::singleShot(150, &scope, [bId]() {
             api->close(bId, HTS_BL_CLOSE_HARVEST);
         });
     };
     // Both other harvests ended, but the FRESH session still waits for its wipe.
-    bool lateBeforeWipe = false;
     b.whenFinished = [&](Host *) {
-        QTimer::singleShot(50, [&]() {
+        QTimer::singleShot(50, &scope, [&]() {
             // The FRESH session must still be Open, or an older guard answers BUSY.
             lateBeforeWipe = fresh.finished == 0
                              && profileCookies(folder.constData(), HTS_BL_PROFILE_KEEP).contains("sid");
@@ -2148,7 +2150,7 @@ static void testQuitInForget(QWidget *parent)
     });
     api->close(h.id, HTS_BL_CLOSE_HARVEST);
     QCoreApplication::processEvents(); // starts the harvest, which forget() waits for
-    QTimer::singleShot(50, quitApp);
+    QTimer::singleShot(50, qApp, quitApp);
     traced.events.clear();
     expect(api->forget("forgotten", HTS_BL_PROFILE_MEMORY, 0) == HTS_BL_RESULT_OK, "forget() answers OK");
     expect(h.finished == 1 && other.finished == 1 && other.result == HTS_BL_RESULT_DISCARDED,

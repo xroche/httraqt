@@ -452,7 +452,7 @@ void tick(const QString &base, const QString &project)
 
             if (++asked == 1) {
                 answers->button(QDialogButtonBox::No)->click(); // at once, so the next tick cannot see this box again
-                QTimer::singleShot(500, [project] {
+                QTimer::singleShot(500, app, [project] {
                     if (app->currentTab != Confirm || QFile::exists(project + "/hts-cache/doit.log")) {
                         fail("the mirror started after No");
                     }

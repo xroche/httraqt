@@ -91,7 +91,8 @@ QString clickTitle(HTTraQt &app, QPushButton *button)
 QString clickBox(QPushButton *button)
 {
     QString text;
-    QTimer::singleShot(0, [&text] {
+    QObject scope; // cancels the timer before text goes away
+    QTimer::singleShot(0, &scope, [&text] {
         if (QMessageBox *box = qobject_cast<QMessageBox *>(QApplication::activeModalWidget())) {
             text = box->text();
             box->button(QMessageBox::Yes)->click();

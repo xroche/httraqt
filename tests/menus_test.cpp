@@ -215,7 +215,8 @@ int main(int argc, char **argv)
 
     // A right-click on the window opens no menu, because it has no toolbar or dock.
     bool popup = false;
-    QTimer::singleShot(0, [&popup] {
+    QObject scope; // cancels the timer before popup goes away
+    QTimer::singleShot(0, &scope, [&popup] {
         if (QWidget *p = QApplication::activePopupWidget()) {
             popup = true;
             p->close();

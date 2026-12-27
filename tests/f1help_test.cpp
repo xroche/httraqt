@@ -63,7 +63,8 @@ QUrl pressF1(HTTraQt &app, int page)
 template <class Dialog> QUrl pressF1InModal(const std::function<void()> &open)
 {
     QUrl url;
-    QTimer::singleShot(0, [&url]() {
+    QObject scope; // cancels the timer before url goes away
+    QTimer::singleShot(0, &scope, [&url]() {
         if (Dialog *d = qobject_cast<Dialog *>(QApplication::activeModalWidget())) {
             d->activateWindow();
             QApplication::processEvents();
