@@ -923,10 +923,11 @@ static void checkEndInOpen()
         reached = true;
     };
     fake.endInOpen = true;
-    host.open(r);
+    const LoginOpen opened = host.open(r);
     fake.endInOpen = false;
     const bool finished = host.finish(3000);
     expect(!reached && finished, "an end inside open() is dropped, and finish() does not wait for it");
+    expect(opened.id == 0, "an end inside open() reports the window as not opened");
 }
 
 /// finish() after quit() cannot run the event loop, so it must say so.

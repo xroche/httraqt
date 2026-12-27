@@ -34,7 +34,7 @@ class OptionsTab: public QWidget, public Ui::OptionsTab, public cTranslator
 {
         Q_OBJECT
     public:
-        /// Hides the login button without a backend, and disables it with the reason when the browser cannot run.
+        /// Shows the button if there is a backend, and enables it if a login can start. Otherwise its tooltip says why.
         void updateLoginButton();
         OptionsTab(QWidget *parent = 0, Qt::WindowFlags fl = Qt::WindowType::Widget);
         bool testIt();

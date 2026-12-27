@@ -297,7 +297,7 @@ class HTTraQt: public QMainWindow, public Ui::MainWindow, public cTranslator, pu
         bool hasLoginBackend() const;
         /// Picks the browser login backend: the system one, else the in-process one. Tests pass a fake.
         void pickLoginBackend(const QString &library, hts_browser_login_get_fn inProcess);
-        /// Picks the system login library, else the built-in browser. A window has one backend for its life.
+        /// Picks the system login library, else the built-in browser. Call it once.
         void pickDefaultLoginBackend();
         /// Closes the login windows and drops their profiles, before the application ends.
         void finishLogins();

@@ -240,16 +240,16 @@ void OptionsTab::browserLogin()
     int unused = 0;
     const int rank = loginFindAddress(textEdit->toPlainText().left(begin), start, -1, &unused, &unused);
 
-    const hts_browser_login_id id = mainWindow->openLoginWindow(start, [this, start, rank](const LoginSessionEnd & end) {
+    const hts_browser_login_id id = mainWindow->openLoginWindow(start, [this, start, rank](const LoginSessionEnd & session) {
         loginOpen = false;
         updateLoginButton();
 
         // Closing the window cancels, and only the Done button accepts.
-        if (!end.done()) {
+        if (!session.done()) {
             return;
         }
 
-        LoginBundle b = end.bundle(loginSafeUrl(pickLanded(end.finalUrl, start)));
+        LoginBundle b = session.bundle(loginSafeUrl(pickLanded(session.finalUrl, start)));
 
         hts_init();
         const LoginBundleResult r = loginBundleCheck(b);
@@ -277,7 +277,7 @@ void OptionsTab::browserLogin()
             }
         }
 
-        for (const LoginNotice &n : loginNotices(start, b.url, end.cookies, r, &cTranslator::translate)) {
+        for (const LoginNotice &n : loginNotices(start, b.url, session.cookies, r, &cTranslator::translate)) {
             MessageBox::exec(this, translate(n.warning ? _WARNING : _INFO), n.text,
                              n.warning ? QMessageBox::Warning : QMessageBox::Information);
         }

@@ -56,9 +56,6 @@
 
 #include "includes/httraqt.h"
 #include "includes/loginbackend.h"
-#ifdef HTTRAQT_LOGIN_BROWSER_BUILT
-#include "includes/qtbrowserlogin.h"
-#endif
 #include "includes/options.h"
 #include "includes/scanrules.h"
 #include "version.h"
@@ -353,8 +350,7 @@ hts_browser_login_id HTTraQt::openLoginWindow(const QUrl &start,
     const QUrl help = helpUrl(helpDirs, helpLoginPage);
     r.onHelp = [this, help]() {
         // The login window asked, and it is the active one, so a "no help" box shows over it.
-        QWidget *active = QApplication::activeWindow();
-        openHelp(help, active != nullptr ? active : this);
+        openHelp(help, QApplication::activeWindow());
     };
     r.onFinished = onFinished;
 
@@ -381,7 +377,7 @@ QString HTTraQt::loginUnavailable()
         return QString(translate(_LOGIN_NOT_OPENED)).replace("%s", loginLibraryRefused);
     }
 
-    // Asked at each use, so a runtime installed meanwhile works without a restart.
+    // The host asks at each use, so a runtime installed meanwhile works without a restart.
     return loginHost->available() ? QString() : translate(_LOGIN_NO_RUNTIME);
 }
 
@@ -390,14 +386,12 @@ void HTTraQt::pickLoginBackend(const QString &library, hts_browser_login_get_fn 
 {
     loginHost->pick(library, inProcess, &loginLibraryRefused);
 
-    // A missing library is normal, a refused one is worth a line.
+    // Warn only if the library exists, because a missing one is normal.
     if (QFile::exists(library) && !loginLibraryRefused.isEmpty()) {
         qWarning("Browser login: %s not used: %s", qPrintable(library), qPrintable(loginLibraryRefused));
     }
 
-    if (widgets[2] != nullptr) {
-        static_cast<OptionsTab *>(widgets[2])->updateLoginButton();
-    }
+    static_cast<OptionsTab *>(widgets[2])->updateLoginButton();
 }
 
 
@@ -413,7 +407,7 @@ void HTTraQt::pickDefaultLoginBackend()
 
 void HTTraQt::finishLogins()
 {
-    // The harvest bound plus a margin, so an exit never hangs on a stuck browser.
+    // Wait past the harvest bound, so a stuck browser cannot hang the exit.
     loginHost->finish(HTS_BL_HARVEST_MAX_MS + 2000);
 }
 
@@ -544,7 +538,8 @@ void HTTraQt::nextRelogin()
         rewriteRelogin(request, end.bundle(request.start));
     });
 
-    if (reloginWindow == 0) {
+    // The error box runs the event loop, so the mirror may have ended meanwhile.
+    if (reloginWindow == 0 && generation == reloginGeneration) {
         hts_log_print(global_opt, LOG_NOTICE, "No browser for bundle %s. The crawl goes on.", bundle.constData());
         nextRelogin();
     }

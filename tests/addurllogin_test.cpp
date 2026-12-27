@@ -74,7 +74,6 @@ static void expect(bool ok, const char *what)
 }
 
 #if defined(HTTRAQT_LOGIN_BROWSER_BUILT) && !defined(Q_OS_MACOS)
-// A check the Qt WebEngine backend cannot pass yet: it shares one profile per project, so Clear signs out every window.
 /// Closes the login window W, and waits until it has ended.
 static bool closeLogin(QPointer<QWidget> w)
 {
@@ -330,6 +329,7 @@ int main(int argc, char **argv)
            "both login windows hold the cookie");
     QWebEngineView *otherView = otherWindow ? otherWindow->findChild<QWebEngineView *>() : nullptr;
     const QPointer<QWebEnginePage> otherPage = otherView != nullptr ? otherView->page() : nullptr;
+    expect(!otherPage.isNull(), "the other window shows a page");
     questions.clear();
     boxes.clear();
     expect(clickButton(app, loginWindow, _LOGIN_CLEAR), "the login window has Clear login");
@@ -341,7 +341,7 @@ int main(int argc, char **argv)
     expect(profile.isNull() && loginWebProfile(loginWindow) != nullptr, "Clear login gives its window a new profile");
     expect(otherWindow && otherWindow->isVisible(), "Clear login keeps the project's other login windows open");
     // WinHTTrack wipes the whole profile and reloads every window on it (WhttBrowserLogin.cpp:1578).
-    expect(!windowCookie(otherWindow, "tok") && otherPage.isNull(),
+    expect(!windowCookie(otherWindow, "tok") && otherPage.isNull() && otherWindow->findChild<QWebEngineView *>() != nullptr,
            "Clear login signs out and reloads the project's other login windows");
     expect(questions.isEmpty() && boxes.isEmpty(), "Clear login asks nothing");
     expect(fileText(listFile) == listSuffixed, "Clear login keeps the suffixes of the list file");
@@ -356,17 +356,22 @@ int main(int argc, char **argv)
     // The backend ignores Clear while a window of the profile ends, so each close waits.
     expect(closeLogin(loginWindow) && closeLogin(otherWindow), "the login windows close");
 
-    // Done after Clear login replaces the address it opened, with the cookies of that window only.
+    // Done after Clear login replaces the address it opened.
     QPointer<QWidget> holder = openLogin(app, QUrl("about:blank"));
     expect(profileCookie(holder, "old"), "a second window holds an old cookie");
     urlBox->setPlainText("http://127.0.0.1:1/#httrack-bundle=site\nhttps://other.org/");
     urlBox->moveCursor(QTextCursor::Start);
     tab->findChild<QPushButton *>("loginButton")->click();
     QWidget *boxLogin = shownLogin(app, true);
+    QWebEngineView *holderView = holder ? holder->findChild<QWebEngineView *>() : nullptr;
+    const QPointer<QWebEnginePage> holderPage = holderView != nullptr ? holderView->page() : nullptr;
+    expect(!holderPage.isNull(), "the second window shows a page");
 
     expect(boxLogin != nullptr && boxLogin != holder && clickButton(app, boxLogin, _LOGIN_CLEAR),
            "Log in opens a window with Clear login");
     expect(profileCookie(boxLogin, "fresh"), "the cleared window gets a new cookie");
+    expect(!windowCookie(holder, "old") && holderPage.isNull() && holder->findChild<QWebEngineView *>() != nullptr,
+           "Clear login signs out and reloads the other window too");
     expect(urlBox->toPlainText() == "http://127.0.0.1:1/#httrack-bundle=site\nhttps://other.org/",
            "Clear login leaves the box alone");
     boxes.clear();
@@ -392,9 +397,8 @@ int main(int argc, char **argv)
     }
 
     expect(harvested.contains("\tfresh\t") && !harvested.contains("\told\t"),
-           "Done after Clear login takes the cookies of its window, never those of the other window");
+           "Done after Clear login keeps only the new login");
     expect(holder && holder->isVisible(), "Done after Clear login leaves the other window open");
-    expect(!windowCookie(holder, "old"), "Clear login signed the other window out too");
     expect(closeLogin(holder), "the other window closes");
 
     // After Clear login, a Done with no cookie keeps the login the project saved before.

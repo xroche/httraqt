@@ -177,7 +177,8 @@ int main(int argc, char **argv)
     expect(r.parent == reinterpret_cast<void *>(app->winId()) && r.profile_mode == HTS_BL_PROFILE_MEMORY && fake.profiles.value(first) == project.toUtf8(),
            "the window is parented to the main native window, on the project's memory profile");
     expect(fake.texts.size() == 7 && fake.texts.at(HTS_BL_TEXT_TITLE) == "Log in with a browser..."
-           && fake.texts.at(HTS_BL_TEXT_HELP) == "Help" && r.on_help != nullptr, "the window gets the translated texts and Help");
+           && fake.texts.at(HTS_BL_TEXT_HELP) == "Help" && fake.texts.at(HTS_BL_TEXT_DONE) == "Done"
+           && r.on_help != nullptr, "the window gets the translated texts and Help");
     expect(!button->isEnabled(), "the button waits for the window to end");
 
     endSession(first, HTS_BL_RESULT_DONE_WINDOW);
@@ -192,7 +193,7 @@ int main(int argc, char **argv)
         return tab->textEdit->toPlainText().contains("#httrack-bundle=");
     }), "Done keeps the login and marks its address");
 
-    // Clear signs out only its window.
+    // Clear wipes only the browser profile, which the backend owns.
     QFile bundle(project + "/old.hts");
     expect(bundle.open(QIODevice::WriteOnly) && bundle.write("# HTTrack bundle 1\n") > 0, "a bundle is made");
     bundle.close();
@@ -203,9 +204,8 @@ int main(int argc, char **argv)
     const hts_browser_login_request c = fake.open.value(fake.lastId);
     const hts_browser_login_cookie *none[] = {nullptr};
 
-    if (c.on_clear != nullptr) {
-        c.on_clear(c.ctx, fake.lastId, none, 0);
-    }
+    expect(c.on_clear != nullptr, "the window can report a Clear");
+    c.on_clear(c.ctx, fake.lastId, none, 0);
     QCoreApplication::processEvents();
     expect(QFile::exists(project + "/old.hts"), "Clear keeps the project's bundles");
     endSession(fake.lastId, HTS_BL_RESULT_DONE_WINDOW);
