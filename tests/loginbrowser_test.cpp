@@ -179,7 +179,7 @@ int main(int argc, char *argv[])
         return 1;
     }
 
-    QObject::connect(&server, &QTcpServer::newConnection, [&server]() {
+    QObject::connect(&server, &QTcpServer::newConnection, &server, [&server]() {
         while (QTcpSocket *s = server.nextPendingConnection()) {
             QObject::connect(s, &QTcpSocket::readyRead, s, [s]() {
                 if (s->peek(4096).contains("\r\n\r\n")) {
@@ -227,7 +227,7 @@ int main(int argc, char *argv[])
            "the reported User-Agent is the one the browser sent");
 
     QUrl requested;
-    QObject::connect(&win, &BrowserLoginWindow::helpRequested, [&requested](const QUrl & url) {
+    QObject::connect(&win, &BrowserLoginWindow::helpRequested, &win, [&requested](const QUrl & url) {
         requested = url;
     });
     QPushButton *helpButton = button(&win, "Help");
@@ -322,7 +322,7 @@ int main(int argc, char *argv[])
     }), "the window goes to a page with the login");
     const int againBefore = hits.value("/again");
     bool secondFinished = false;
-    QObject::connect(second, &QDialog::finished, [&secondFinished]() {
+    QObject::connect(second, &QDialog::finished, second, [&secondFinished]() {
         secondFinished = true;
     });
     QPushButton *clear = button(second, "Clear login");
@@ -391,7 +391,7 @@ int main(int argc, char *argv[])
 
     // Forgetting the project also reaches the windows Clear left in the old profile.
     BrowserLoginWindow *during = nullptr;
-    QObject::connect(first, &QDialog::finished, [&during, &at, &projectA, owner]() {
+    QObject::connect(first, &QDialog::finished, first, [&during, &at, &projectA, owner]() {
         if (during == nullptr) {
             during = openLogin(at("/check"), projectA.path(), owner);
         }

@@ -78,6 +78,7 @@
 #include "includes/translator.h"
 
 #include "includes/httraqt.h"
+#include "includes/loginbackend.h"
 #include "includes/options.h"
 #include "includes/scanrules.h"
 #include "version.h"
@@ -109,9 +110,6 @@
 #include "includes/LinkDialog.h"
 #include "includes/fitscreen.h"
 #include "includes/qtcatalog.h"
-#ifdef HTTRAQT_LOGIN_BROWSER_BUILT
-#include "includes/browserlogin.h"
-#endif
 
 
 class OptionsDialog;
@@ -341,9 +339,7 @@ void HTTraQt::dropProjectLogins(const QString &projectDir)
         }
     }
 
-#ifdef HTTRAQT_LOGIN_BROWSER_BUILT
-    keys << loginCookieKeys(loginCookiesText(loginProfileCookies(this, projectDir)));
-#endif
+    keys << loginCookieKeys(loginCookiesText(loginHost->cookies(projectDir)));
     keys.removeDuplicates();
     warnNotSaved(this, forgetLoginFiles(projectDir, keys));
     dropBundleSuffixes(projectDir, cleared + held);
@@ -353,26 +349,90 @@ void HTTraQt::dropProjectLogins(const QString &projectDir)
 void HTTraQt::forgetProjectLogin(const QString &projectDir)
 {
     dropProjectLogins(projectDir);
-#ifdef HTTRAQT_LOGIN_BROWSER_BUILT
-    forgetLoginProfile(this, projectDir);
-#endif
+    loginHost->forget(projectDir);
 }
 
 
-#ifdef HTTRAQT_LOGIN_BROWSER_BUILT
-BrowserLoginWindow *HTTraQt::newLoginWindow(const QUrl &start)
+hts_browser_login_id HTTraQt::openLoginWindow(const QUrl &start,
+        const std::function<void(const LoginSessionEnd &)> &onFinished)
 {
-    BrowserLoginWindow *win = new BrowserLoginWindow(start, translate(_LOGIN_BROWSER), translate(_LOGIN_DONE),
-            translate(_LOGIN_TLS_ERROR), translate(_LOGIN_BROWSER_DIED), translate(_HELP),
-            helpUrl(helpDirs, helpLoginPage), translate(_LOGIN_GO), translate(_LOGIN_CLEAR),
-            currentProjectDir(), this);
-    win->setAttribute(Qt::WA_DeleteOnClose);
-    connect(win, &BrowserLoginWindow::helpRequested, win, [this, win](const QUrl & url) {
-        openHelp(url, win);
-    });
-    return win;
+    const QString why = loginUnavailable();
+
+    if (!why.isEmpty()) {
+        MessageBox::exec(this, translate(_ERR), why, QMessageBox::Warning);
+        return 0;
+    }
+
+    LoginWindowRequest r;
+    r.parent = this;
+    r.url = start;
+    r.project = currentProjectDir();
+    r.texts = QStringList({translate(_LOGIN_BROWSER), translate(_LOGIN_GO), translate(_LOGIN_DONE), translate(_LOGIN_CLEAR),
+                           translate(_HELP), translate(_LOGIN_TLS_ERROR), translate(_LOGIN_BROWSER_DIED)
+                          });
+    const QUrl help = helpUrl(helpDirs, helpLoginPage);
+    r.onHelp = [this, help]() {
+        // The login window asked, and it is the active one, so a "no help" box shows over it.
+        openHelp(help, QApplication::activeWindow());
+    };
+    r.onFinished = onFinished;
+
+    const LoginOpen opened = loginHost->open(r);
+
+    if (opened.id == 0) {
+        MessageBox::exec(this, translate(_ERR), opened.result == HTS_BL_RESULT_NO_RUNTIME ? translate(_LOGIN_NO_RUNTIME)
+                         : QString(translate(_LOGIN_NOT_OPENED)).replace("%s", QString::number(opened.result)), QMessageBox::Warning);
+    }
+
+    return opened.id;
 }
+
+
+bool HTTraQt::hasLoginBackend() const
+{
+    return loginHost->hasBackend();
+}
+
+
+QString HTTraQt::loginUnavailable()
+{
+    if (!loginHost->hasBackend()) {
+        return QString(translate(_LOGIN_NOT_OPENED)).replace("%s", loginLibraryRefused);
+    }
+
+    // The host asks at each use, so a runtime installed meanwhile works without a restart.
+    return loginHost->available() ? QString() : translate(_LOGIN_NO_RUNTIME);
+}
+
+
+void HTTraQt::pickLoginBackend(const QString &library, hts_browser_login_get_fn inProcess)
+{
+    loginHost->pick(library, inProcess, &loginLibraryRefused);
+
+    // Warn only if the library exists, because a missing one is normal.
+    if (QFile::exists(library) && !loginLibraryRefused.isEmpty()) {
+        qWarning("Browser login: %s not used: %s", qPrintable(library), qPrintable(loginLibraryRefused));
+    }
+
+    static_cast<OptionsTab *>(widgets[2])->updateLoginButton();
+}
+
+
+void HTTraQt::pickDefaultLoginBackend()
+{
+#ifdef HTTRAQT_LOGIN_BROWSER_BUILT
+    pickLoginBackend(systemLoginLibrary(), &qtBrowserLoginTable);
+#else
+    pickLoginBackend(systemLoginLibrary(), nullptr);
 #endif
+}
+
+
+void HTTraQt::finishLogins()
+{
+    // Wait past the harvest bound, so a stuck browser cannot hang the exit.
+    loginHost->finish(HTS_BL_HARVEST_MAX_MS + 2000);
+}
 
 
 void HTTraQt::buildTopIndex()
@@ -441,7 +501,6 @@ bool HTTraQt::askRelogin(const QUrl &open)
 }
 
 
-#ifdef HTTRAQT_LOGIN_BROWSER_BUILT
 bool HTTraQt::postRelogin(const ReloginRequest &request)
 {
     const ReloginPost posted = reloginQueue.post(request);
@@ -485,25 +544,28 @@ void HTTraQt::nextRelogin()
         return;
     }
 
-    BrowserLoginWindow *win = newLoginWindow(request.open);
-    reloginWindow = win;
-
-    connect(win, &QDialog::finished, this, [this, win, request, bundle, generation](int result) {
+    reloginWindow = openLoginWindow(request.open, [this, request, bundle, generation](const LoginSessionEnd & end) {
         if (generation != reloginGeneration) {
             return;
         }
 
-        if (result != QDialog::Accepted) {
+        reloginWindow = 0;
+
+        if (!end.done()) {
             hts_log_print(global_opt, LOG_NOTICE, "New login for bundle %s cancelled. The crawl goes on.",
                           bundle.constData());
             nextRelogin();
             return;
         }
 
-        rewriteRelogin(request, win->login(request.start));
+        rewriteRelogin(request, end.bundle(request.start));
     });
 
-    win->open();
+    // The error box runs the event loop, so the mirror may have ended meanwhile.
+    if (reloginWindow == 0 && generation == reloginGeneration) {
+        hts_log_print(global_opt, LOG_NOTICE, "No browser for bundle %s. The crawl goes on.", bundle.constData());
+        nextRelogin();
+    }
 }
 
 
@@ -589,7 +651,6 @@ void HTTraQt::rewriteRelogin(const ReloginRequest &request, const LoginBundle &l
         nextRelogin();
     });
 }
-#endif
 
 
 void HTTraQt::abortRelogin()
@@ -602,8 +663,9 @@ void HTTraQt::abortRelogin()
         reloginTimer = nullptr;
     }
 
-    if (reloginWindow) {
-        reloginWindow->close();
+    if (reloginWindow != 0) {
+        loginHost->close(reloginWindow, HTS_BL_CLOSE_DISCARD);
+        reloginWindow = 0;
     }
 
     reloginQueue.close(pauseOptAct->isChecked());
@@ -618,10 +680,8 @@ void HTTraQt::launch()
     writeLoginBundles();
     updateBundleDir();
     reloginQueue.open();
-#ifdef HTTRAQT_LOGIN_BROWSER_BUILT
-    reloginOn = !bundleDir.isEmpty() && hts_has_feature("challenge-hook") && hts_has_feature("live-login")
+    reloginOn = loginHost->hasBackend() && !bundleDir.isEmpty() && hts_has_feature("challenge-hook") && hts_has_feature("live-login")
                 && hts_has_feature("bundle-login") && hts_has_feature("challenge-target");
-#endif
     m_todo = (static_cast<OptionsTab*>(widgets[2]))->comboAction->currentIndex();
 
     prepareCookiesJar();
@@ -689,7 +749,7 @@ HTTraQt::HTTraQt(QWidget* parent, Qt::WindowFlags flags)
     if (global_opt != nullptr) {
         hts_setpause(global_opt, paused ? 1 : 0);
     }
-})
+}), loginHost(new BrowserLoginHost(this))
 {
     setupUi(this);
     setAcceptDrops(true); // Qt 6.4's QMainWindow refuses drops by default

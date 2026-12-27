@@ -372,6 +372,9 @@ LoginOpen BrowserLoginHost::open(const LoginWindowRequest &request)
         if (opened.id != 0 && s->id == 0) {
             s->id = opened.id;
             sessions.insert(opened.id, s.release());
+        } else if (opened.id != 0) {
+            // Its end is dropped, so the caller must not wait for one.
+            opened.id = 0;
         }
     }
 

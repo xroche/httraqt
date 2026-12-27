@@ -38,7 +38,7 @@ int main(int argc, char **argv)
 
     QTimer answer;
     QPointer<QDialog> last;
-    QObject::connect(&answer, &QTimer::timeout, [&last] {
+    QObject::connect(&answer, &QTimer::timeout, &answer, [&last] {
         QDialog *d = qobject_cast<QDialog *>(QApplication::activeModalWidget());
 
         if (d == nullptr) {
@@ -48,7 +48,7 @@ int main(int argc, char **argv)
         if (d != last) {
             last = d;
             shown++;
-            QObject::connect(d, &QObject::destroyed, [] {
+            QObject::connect(d, &QObject::destroyed, d, [] {
                 destroyed++;
             });
         }
