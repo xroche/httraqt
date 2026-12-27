@@ -178,8 +178,8 @@ void manifestHeldBack(HTTraQt *app)
     cOptions::prOptions["CurrentUrl"] = QString("http://example.com/ --manifest");
     expect(app->engineArguments(0).count("--manifest") == 1, "a --manifest typed in the URL box reaches the engine, which explains its refusal");
     cOptions::prOptions["MailIndex"] = 0;
-    cOptions::prOptions["CurrentUrl"] = QString("http://example.com/ -%M");
-    expect(app->engineArguments(0).count("-%M") == 1, "a -%M typed in the URL box reaches the engine, which explains its refusal");
+    cOptions::prOptions["CurrentUrl"] = QString("http://example.com/ --mime-html");
+    expect(app->engineArguments(0).count("--mime-html") == 1, "a --mime-html typed in the URL box reaches the engine, which explains its refusal");
 }
 
 // Does single-file grey the mail archive with the reason, keep its tick, and send no -%M?
