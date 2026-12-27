@@ -60,7 +60,7 @@ QNetworkCookie loginCookieFrom(const hts_browser_login_cookie *cookie)
     QNetworkCookie c(QByteArray(cookie->name), QByteArray(cookie->value != nullptr ? cookie->value : ""));
     QString domain = QString::fromUtf8(cookie->domain != nullptr ? cookie->domain : "");
 
-    // cookies.txt reads a leading dot as "include subdomains".
+    // A leading dot marks subdomains.
     if (cookie->host_only) {
         while (domain.startsWith('.')) {
             domain.remove(0, 1);

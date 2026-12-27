@@ -118,11 +118,11 @@ QList<LoginBundle> takeLoginsInUse(QList<LoginBundle> &held, const QString &urls
 /// Needs hts_init() to have run.
 QStringList loginWriteBundles(const QList<LoginBundle> &logins, const QString &dir);
 
-/// Returns the cookies of the cookies.txt lines in TEXT, such as a bundle or a paste, each as the engine tells two
+/// Returns the cookies of the cookies.txt lines in TEXT, such as a bundle's, each as the engine tells two
 /// cookies apart: its domain in lower-case ASCII without a leading dot, its path and its name, joined by tabs.
 QStringList loginCookieKeys(const QString &text);
 
-/// Returns the keys of COOKIES, as loginCookieKeys() reads them back from the bundle the engine writes.
+/// Returns the same keys loginCookieKeys(text) finds in the bundle the engine writes from COOKIES.
 QStringList loginCookieKeys(const QList<LoginCookie> &cookies);
 
 /// Rewrites the cookies.txt FILE, in one step, without the cookies of KEYS from loginCookieKeys(), whatever their

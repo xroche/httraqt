@@ -153,7 +153,8 @@ static void testHosts()
 }
 
 // Returns the bundle the engine writes for a login of https://www.example.com/ with COOKIES, or "" when refused.
-static QByteArray writtenJar(const QList<QNetworkCookie> &cookies, LoginBundleResult *result = nullptr)
+// RESULT gets the engine's dry-run check of the same login.
+static QByteArray writtenBundle(const QList<QNetworkCookie> &cookies, LoginBundleResult *result = nullptr)
 {
     QTemporaryDir tmp;
     LoginBundle b;
@@ -178,7 +179,7 @@ static void testCookies()
     wide.setHttpOnly(true);
     wide.setSecure(true);
     wide.setExpirationDate(QDateTime::fromSecsSinceEpoch(2000000000));
-    const QByteArray jar = writtenJar({hostOnly, wide});
+    const QByteArray jar = writtenBundle({hostOnly, wide});
     expect(jar.contains("\nwww.example.com\tFALSE\t/\tFALSE\t0\tsid\tabc\n"), "a session cookie is host-only and has no expiry");
     expect(jar.contains("\n#HttpOnly_.example.com\tTRUE\t/\tTRUE\t2000000000\tpref\t1\n"),
            "a domain cookie keeps HttpOnly, Secure and expiry");
@@ -189,18 +190,22 @@ static void testCookies()
 
     QNetworkCookie noPath = cookie("n", "v", "example.com");
     noPath.setPath(QString());
-    expect(writtenJar({noPath}).contains("\nexample.com\tFALSE\t/\tFALSE\t0\tn\tv\n"), "an empty path is written as /");
+    expect(writtenBundle({noPath}).contains("\nexample.com\tFALSE\t/\tFALSE\t0\tn\tv\n"), "an empty path is written as /");
     expect(loginCookieKeys(loginCookies({noPath})) == QStringList("example.com\t/\tn"), "an empty path is keyed as /");
 
     QNetworkCookie old = cookie("old", "v", "example.com");
     old.setExpirationDate(QDateTime::fromSecsSinceEpoch(-1));
     LoginBundleResult r;
-    expect(!writtenJar({old, hostOnly}, &r).contains("\told\t") && r.dropped == 1 && r.cookies == 1,
+    expect(!writtenBundle({old, hostOnly}, &r).contains("\told\t") && r.dropped == 1 && r.cookies == 1,
            "a cookie that expired before 1970 is dropped, not kept as a session cookie");
 
-    expect(writtenJar({cookie("n", "v", "b\xc3\xbc" "cher.example")}).contains("\nxn--bcher-kva.example\t"),
+    expect(writtenBundle({cookie("n", "v", "b\xc3\xbc" "cher.example")}).contains("\nxn--bcher-kva.example\t"),
            "an IDN domain is written as ACE");
-    expect(!writtenJar({cookie("n", "a\tb", "example.com"), hostOnly}, &r).contains("a\tb") && r.dropped == 1,
+    QNetworkCookie lax = hostOnly;
+    lax.setSameSitePolicy(QNetworkCookie::SameSite::Lax);
+    expect(loginCookies({lax, hostOnly}).value(0).sameSite == HTS_BL_SAMESITE_LAX
+           && loginCookies({hostOnly}).value(0).sameSite == HTS_BL_SAMESITE_UNKNOWN, "SameSite is passed on");
+    expect(!writtenBundle({cookie("n", "a\tb", "example.com"), hostOnly}, &r).contains("a\tb") && r.dropped == 1,
            "the engine drops and counts a cookie it cannot write");
 }
 

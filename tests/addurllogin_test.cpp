@@ -395,7 +395,11 @@ int main(int argc, char **argv)
     QStringList harvested;
 
     for (const LoginBundle &b : LoginProbe::heldLogins(app)) {
-        for (const LoginCookie &c : b.name == "127.0.0.1" ? b.cookies : QList<LoginCookie>()) {
+        if (b.name != "127.0.0.1") {
+            continue;
+        }
+
+        for (const LoginCookie &c : b.cookies) {
             harvested << QString::fromUtf8(c.name);
         }
     }
