@@ -666,9 +666,23 @@ NSString *folderOf(const char *name)
     return [[support stringByAppendingPathComponent:owner] stringByAppendingPathComponent:@"browser-login"];
 }
 
+const std::string diskPrefix = "disk:";
+
 std::string diskKey(NSString *folder)
 {
-    return std::string("disk:") + utf8(folder);
+    return diskPrefix + utf8(folder);
+}
+
+/// Is KEY a disk key?
+bool isDiskKey(const std::string &key)
+{
+    return key.compare(0, diskPrefix.size(), diskPrefix) == 0;
+}
+
+/// The folder of the disk key KEY.
+NSString *folderOfKey(const std::string &key)
+{
+    return str(key.c_str() + diskPrefix.size());
 }
 
 /// NULL and "" name the same default profile.
@@ -684,23 +698,15 @@ std::string keyOf(const char *name, int32_t mode)
 /// Is KEY the key TOP, or the disk key of a folder below the disk key TOP?
 bool under(const std::string &key, const std::string &top)
 {
-    const bool disk = top.compare(0, diskKey(@"").size(), diskKey(@"")) == 0;
-    return key.compare(0, top.size(), top) == 0 && (key.size() == top.size() || (disk && key[top.size()] == '/'));
-}
-
-/// Is a session open on KEY or on a folder below it?
-bool sessionsUnder(const std::string &key)
-{
-    for (auto &e : bk().sessions) {
-        if (under(e.second->profile->key, key)) {
-            return true;
-        }
+    if (key.compare(0, top.size(), top) != 0) {
+        return false;
     }
 
-    return false;
+    // The root folder's key already ends in '/'.
+    return key.size() == top.size() || (isDiskKey(top) && (top.back() == '/' || key[top.size()] == '/'));
 }
 
-/// Is a forget() of KEY or of a folder above it running, or a retry of a folder above it? forgetOwed() checks KEY.
+/// Is a forget() of KEY or of a folder above it running, or a retry of a folder above it?
 bool forgetRunning(const std::string &key)
 {
     for (const std::string &k : bk().forgetting) {
@@ -710,6 +716,7 @@ bool forgetRunning(const std::string &key)
     }
 
     for (const std::string &k : bk().retrying) {
+        // KEY's own retry may be stale, so forgetOwed() decides from KEY's map.
         if (k != key && under(key, k)) {
             return true;
         }
@@ -1754,7 +1761,7 @@ bool nestedIdle(NSString *folder, NSMutableArray<NSUUID *> *stores, std::vector<
         }
 
         auto it = bk().profiles.find(key);
-        NSMutableArray<NSUUID *> *uuids = storesOf(readMap(str(key.c_str() + diskKey(@"").size())));
+        NSMutableArray<NSUUID *> *uuids = storesOf(readMap(folderOfKey(key)));
 
         if (it != bk().profiles.end()) {
             [uuids addObject:it->second->uuid];
@@ -1838,8 +1845,7 @@ bool forgetOwed(NSString *folder)
         NSMutableArray<NSUUID *> *left = storesOf(now);
         [left removeObjectsInArray:stores];
 
-        // A session opened below FOLDER meanwhile keeps the folder for a later retry.
-        if (allGone && now.forget && left.count == 0 && !sessionsUnder(key)) {
+        if (allGone && now.forget && left.count == 0) {
             [[NSFileManager defaultManager] removeItemAtPath:folder error:nil];
             bk().evicted.erase(key);
 

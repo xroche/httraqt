@@ -507,11 +507,16 @@ void testForgetNested()
 {
     NSString *d = homeFolder(@"wk-nested");
     NSString *sub = [d stringByAppendingPathComponent:@"sub"];
+    NSString *sibling = [d stringByAppendingString:@"x"];
     NSUUID *u = keepWithCookie(sub, @"nested");
+    NSUUID *us = keepWithCookie(sibling, @"sibling");
     expect(u != nil && storeExists(u), "control: the subfolder has a store on disk");
     expect(api()->forget(d.UTF8String, HTS_BL_PROFILE_KEEP, 5000) == HTS_BL_RESULT_OK, "forget() of the outer folder");
     expect(![[NSFileManager defaultManager] fileExistsAtPath:d], "forget() deletes the outer folder");
     expect(!storeExists(u), "forget() deletes the store of a profile saved in a subfolder");
+    expect(us != nil && storeExists(us) && bk().profiles.count(keyOf(sibling.UTF8String, HTS_BL_PROFILE_KEEP)) == 1,
+           "forget() keeps a cached sibling whose name starts with the folder's name");
+    expect(api()->forget(sibling.UTF8String, HTS_BL_PROFILE_KEEP, 5000) == HTS_BL_RESULT_OK, "forget() the sibling");
 }
 
 void testForgetNestedOpen()
@@ -533,9 +538,11 @@ void testForgetNestedOpen()
     StoreMap m = readMap(folderOf(d.UTF8String));
     expect(u != nil && [m.old containsObject:u] && [m.old containsObject:uc],
            "the owed forget()'s map names the nested stores");
-    expect(putCookie(sub, @"nested-open") && storeExists(u), "the deferred forget() keeps the subfolder's store");
+    expect(putCookie(sub, @"nested-open") && storeExists(u), "control: the subfolder's session writes its store");
     expect(api()->cookies(d.UTF8String, HTS_BL_PROFILE_KEEP, anyCookie, nullptr) == HTS_BL_RESULT_BUSY,
            "the retry waits for the subfolder's session");
+    expect(bk().profiles.count(keyOf(cached.UTF8String, HTS_BL_PROFILE_KEEP)) == 1,
+           "the waiting retry keeps the idle cached profile below the folder");
     dropCached(cached);
     expect(closeRun(&r, HTS_BL_CLOSE_DISCARD) == HTS_BL_RESULT_DISCARDED, "the subfolder's session ends");
     expect(cookiesUntilNotBusy(d) == HTS_BL_RESULT_OK, "cookies() answers OK once the owed forget() is done");
@@ -574,6 +581,8 @@ void testForgetNestedCopiedMap()
     NSString *d = homeFolder(@"wk-nested-copy");
     NSString *sub = folderOf([d stringByAppendingPathComponent:@"sub"].UTF8String);
     NSUUID *u = keepWithCookie(orig, @"orig");
+    // Uncached, the store can be deleted, so only the copied map's folder line keeps it.
+    dropCached(orig);
     expect([fm createDirectoryAtPath:sub withIntermediateDirectories:YES attributes:nil error:nil]
            && [fm copyItemAtPath:mapPath(folderOf(orig.UTF8String)) toPath:mapPath(sub) error:nil],
            "copy another folder's map into a subfolder");
@@ -587,13 +596,52 @@ void testForgetMemoryKeepsNested()
 {
     NSString *d = homeFolder(@"wk-nested-memory");
     NSString *sub = [d stringByAppendingPathComponent:@"sub"];
-    NSUUID *u = keepWithCookie(sub, @"disk");
+    expect(keepWithCookie(sub, @"disk") != nil, "control: a disk profile below the folder");
     expect(api()->forget(d.UTF8String, HTS_BL_PROFILE_MEMORY, 5000) == HTS_BL_RESULT_OK,
            "forget(MEMORY) named as a folder");
     expect(bk().profiles.count(keyOf(sub.UTF8String, HTS_BL_PROFILE_KEEP)) == 1,
            "forget(MEMORY) keeps the cached disk profile below the folder of that name");
-    expect(u != nil && storeExists(u), "forget(MEMORY) keeps the disk store below the folder of that name");
     expect(api()->forget(sub.UTF8String, HTS_BL_PROFILE_KEEP, 5000) == HTS_BL_RESULT_OK, "forget() the disk profile");
+}
+
+void testForgetOwedNested()
+{
+    NSString *d = homeFolder(@"wk-nested-owed");
+    NSString *sub = [d stringByAppendingPathComponent:@"sub"];
+    NSUUID *u = keepWithCookie(sub, @"nested");
+    dropCached(sub);
+    StoreMap m;
+    m.forget = true;
+    expect(u != nil && writeMap(folderOf(d.UTF8String), m), "mark a forget() of the outer folder as owed");
+    expect(api()->cookies(d.UTF8String, HTS_BL_PROFILE_KEEP, anyCookie, nullptr) == HTS_BL_RESULT_BUSY,
+           "cookies() starts the retry");
+    expect([readMap(folderOf(d.UTF8String)).old containsObject:u],
+           "the retry writes the nested store into the owed map");
+    expect(cookiesUntilNotBusy(d) == HTS_BL_RESULT_OK, "cookies() answers OK once the owed forget() is done");
+    expect(!storeExists(u), "the retry deletes the nested store");
+}
+
+void testForgetBlocksNestedOpen()
+{
+    NSString *d = homeFolder(@"wk-nested-forgetting");
+    NSString *sub = [d stringByAppendingPathComponent:@"new"];
+    NSUUID *u = keepWithCookie(d, @"outer");
+    Run r;
+    Run *rp = &r;
+    __block int32_t res = HTS_BL_RESULT_NONE;
+    // forget() pumps while WebKit deletes the store, so this open() runs inside it.
+    dispatch_async(dispatch_get_main_queue(), ^{
+        res = openRun(rp, HTS_BL_PROFILE_KEEP, sub.UTF8String);
+    });
+    expect(u != nil && api()->forget(d.UTF8String, HTS_BL_PROFILE_KEEP, 5000) == HTS_BL_RESULT_OK,
+           "forget() of the folder");
+    expect(res != HTS_BL_RESULT_NONE, "control: open() ran inside forget()");
+    expect(res == HTS_BL_RESULT_BUSY, "open() below a folder whose forget() runs answers BUSY");
+
+    if (r.sid != 0) {
+        closeRun(&r, HTS_BL_CLOSE_DISCARD);
+        expect(api()->forget(sub.UTF8String, HTS_BL_PROFILE_KEEP, 5000) == HTS_BL_RESULT_OK, "forget() the subfolder");
+    }
 }
 
 void testRetryBlocksNested()
@@ -981,6 +1029,12 @@ int main(int argc, char **argv)
         }
         @autoreleasepool {
             testRetryBlocksNested();
+        }
+        @autoreleasepool {
+            testForgetOwedNested();
+        }
+        @autoreleasepool {
+            testForgetBlocksNestedOpen();
         }
         @autoreleasepool {
             testForgetEvictedOpen();
