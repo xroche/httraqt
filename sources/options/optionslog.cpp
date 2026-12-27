@@ -75,7 +75,8 @@ void optionsLog::warcToggled(bool on)
     logForm::labelWarcMaxSize->setEnabled(on);
     logForm::editWarcMaxSize->setEnabled(on);
 }
-// Manifest keeps its tick while greyed, as in WinHTTrack, because engineArguments() already holds the flag back.
+
+// The engine ignores the size without single-file and refuses the manifest with it, so Manifest is greyed but keeps its tick, as in WinHTTrack.
 void optionsLog::singleFileToggled(bool on)
 {
     logForm::labelSingleFileMax->setEnabled(on);
