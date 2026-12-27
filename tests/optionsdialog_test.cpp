@@ -822,7 +822,7 @@ static void mirrorEndsUnderWarning(HTTraQt *app)
     app->initOptions();
     cOptions::prOptions["Sockets"] = 99; // above the cap, so the second box reports it
     cOptions::prOptions["WildCardFilters"] = QString("+*.gif " + QString(32000, 'a')); // unreadable but untouched, so no error
-    MyThread thread;
+    QThread thread;
     app->mth = &thread;
     app->global_opt = hts_create_opt();
     app->global_opt->state._hts_in_mirror = 1;

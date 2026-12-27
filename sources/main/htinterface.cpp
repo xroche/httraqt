@@ -36,6 +36,7 @@ extern "C"
 #endif
 
 #include "includes/htinterface.h"
+#include <QMutexLocker>
 
 
 #include <httrack-library.h>
@@ -140,7 +141,7 @@ int __cdecl wrapper_loop(t_hts_callbackarg *, httrackp *, lien_back *, int back_
 {
     // The wait for a scheduled start passes no statistics, and the seconds left in stat_time.
     if (stats == NULL && back_max > 0) {
-        mainWidget->mutex.lock();
+        QMutexLocker lock(&mainWidget->mutex);
         mainWidget->SInfo.stat_nsocket = -1;
         mainWidget->SInfo.stat_time = qMax(stat_time, 0); // the last call, when the wait ends, passes -1
 
@@ -149,7 +150,6 @@ int __cdecl wrapper_loop(t_hts_callbackarg *, httrackp *, lien_back *, int back_
         }
 
         mainWidget->SInfo.refresh = 1;
-        mainWidget->mutex.unlock();
     }
 
     return mainWidget->termine_requested ? 0 : 1;
@@ -248,8 +248,6 @@ hts_challenge_action __cdecl wrapper_challenge(t_hts_callbackarg *carg, httrackp
 
 void httraq_main()
 {
-    mainWidget->termine = false;
-
     {
         CHAIN_FUNCTION(mainWidget->global_opt, init, wrapper_init, NULL);
         CHAIN_FUNCTION(mainWidget->global_opt, end,  wrapper_end, NULL);

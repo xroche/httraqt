@@ -91,7 +91,7 @@ ProgressTab::ProgressTab(QWidget *parent, Qt::WindowFlags fl)
         });
     });
     drop->enabled = [this]() {
-        return mirrorStoppable(this->mainWindow->global_opt, this->mainWindow->termine, this->mainWindow->soft_term_requested != 0);
+        return mirrorStoppable(this->mainWindow->global_opt, this->mainWindow->termine, this->mainWindow->soft_term_requested);
     };
     installEventFilter(drop);
     setAcceptDrops(true);
@@ -195,10 +195,13 @@ void ProgressTab::showTransfer(int row, int column)
         return rows;
     };
 
-    mainWindow->mutex.lock();
-    const bool active = !mainWindow->StatsBuffer[row].strStatus.isEmpty();
-    const QString key = transferKey(mainWindow->StatsBuffer[row]);
-    mainWindow->mutex.unlock();
+    bool active;
+    QString key;
+    {
+        QMutexLocker lock(&mainWindow->mutex);
+        active = !mainWindow->StatsBuffer[row].strStatus.isEmpty();
+        key = transferKey(mainWindow->StatsBuffer[row]);
+    }
 
     if (!active) {
         return;
@@ -309,7 +312,7 @@ void ProgressTab::update()
         return;
     }
 
-    mainWindow->mutex.lock();
+    QMutexLocker lock(&mainWindow->mutex);
 
     pollEngine();
 
@@ -323,8 +326,6 @@ void ProgressTab::update()
             }
         }
     }
-
-    mainWindow->mutex.unlock();
 }
 
 

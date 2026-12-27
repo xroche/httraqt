@@ -22,6 +22,7 @@
 #include <QtGui>
 #include <QSystemTrayIcon>
 #include <QApplication>
+#include <QMutexLocker>
 #include <QMenu>
 #include <QDir>
 #include <QItemSelectionModel>
@@ -180,12 +181,6 @@ int MessageBox::wordsBox(QWidget *parent, const QString &title, QStyle::Standard
     grid->addWidget(below, 2, 1);
     grid->addWidget(buttons, 3, 0, 1, 2);
     return box.exec();
-}
-
-
-void MyThread::run()
-{
-    httraq_main();
 }
 
 
@@ -616,7 +611,7 @@ void HTTraQt::launch()
     cmdOpt += static_cast<ConfirmTab*>(widgets[3])->scheduleArgument();
 
     termine = false;
-    soft_term_requested = 0;
+    soft_term_requested = false;
     termine_requested = false;
 
     // Only the GUI thread creates and frees global_opt, so its timers never see a freed one.
@@ -634,7 +629,7 @@ void HTTraQt::launch()
     timerDirRefresh->start(10000); // ones per 10 seconds
 
 
-    mth = new MyThread;
+    mth = QThread::create(httraq_main);
 
     connect(mth, SIGNAL(finished ()), this, SLOT(threadFinished()));
 
@@ -743,7 +738,7 @@ HTTraQt::HTTraQt(QWidget* parent, Qt::WindowFlags flags)
     connect(qApp, &QGuiApplication::commitDataRequest, this, &HTTraQt::sessionEnding);
 
     termine = false;
-    soft_term_requested = 0;
+    soft_term_requested = false;
 
     dModel.setReadOnly(true);
 
@@ -847,9 +842,10 @@ void HTTraQt::threadFinished(void)
     }
 
     // The last poll can be one tick old, and the end page needs the final error count.
-    mutex.lock();
-    pollEngine();
-    mutex.unlock();
+    {
+        QMutexLocker lock(&mutex);
+        pollEngine();
+    }
 
     if (global_opt != NULL) {
         hts_free_opt(global_opt);
@@ -1186,7 +1182,7 @@ void HTTraQt::sessionEnding()
 {
     writeGUISettings(); // the session may end the program without a close event
 
-    if (mirrorStoppable(global_opt, termine, soft_term_requested != 0)) {
+    if (mirrorStoppable(global_opt, termine, soft_term_requested)) {
         onStopAll();
     }
 }
@@ -1650,7 +1646,7 @@ void HTTraQt::addDroppedUrls(const QStringList &urls)
     }
 
     auto liveOpt = [this]() {
-        return mirrorStoppable(global_opt, termine, soft_term_requested != 0) ? global_opt : NULL;
+        return mirrorStoppable(global_opt, termine, soft_term_requested) ? global_opt : NULL;
     };
     auto resume = [this]() {
         reloginQueue.setUserPause(false);
