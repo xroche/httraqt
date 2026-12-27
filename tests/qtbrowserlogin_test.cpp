@@ -2495,7 +2495,7 @@ static void testAppQuit(QApplication &app, QWidget *parent)
     shown.parent = parent;
     settling.parent = parent;
     hts_browser_login_request rs = request(&shown, "appquit", "/home");
-    hts_browser_login_request rt = request(&settling, "appquit", "/home");
+    hts_browser_login_request rt{};
     api->open(&rs, nullptr);
     expect(waitFor([&]() {
         return shown.events.contains("open");
@@ -2512,6 +2512,8 @@ static void testAppQuit(QApplication &app, QWidget *parent)
         kept = true;
         expect(shown.finished == 1 && shown.result == HTS_BL_RESULT_DONE_WINDOW,
                "the cancelled quit's close harvests the shown login");
+        // The quit's close can replace the parent's native window, so take its handle now.
+        rt = request(&settling, "appquit", "/home");
         api->open(&rt, nullptr);
         QTimer *poll = new QTimer(&scope);
         QObject::connect(poll, &QTimer::timeout, poll, [&, poll]() {
