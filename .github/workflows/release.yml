@@ -377,10 +377,7 @@ jobs:
         run: |
           set -euo pipefail
           hdiutil attach -nobrowse -readonly -mountpoint "$RUNNER_TEMP/dmg" "$RUNNER_TEMP/dl/HTTraQt.dmg"
-          ls "$RUNNER_TEMP/dmg"
-          src="$RUNNER_TEMP/dmg/HTTraQt.app"
-          [ -d "$src" ] || src="$RUNNER_TEMP/dmg"
-          ditto "$src" "$RUNNER_TEMP/HTTraQt.app"
+          ditto "$RUNNER_TEMP/dmg/HTTraQt.app" "$RUNNER_TEMP/HTTraQt.app"
           test -x "$RUNNER_TEMP/HTTraQt.app/Contents/MacOS/HTTraQt"
           hdiutil detach "$RUNNER_TEMP/dmg"
           res="$RUNNER_TEMP/HTTraQt.app/Contents/Resources"
