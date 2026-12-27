@@ -26,6 +26,7 @@
 #include "includes/httraqt.h"
 #include "includes/engineinfo.h"
 #include "includes/projectfiles.h"
+#include "includes/smokehook.h"
 #include "version.h"
 
 
@@ -99,6 +100,14 @@ int main(int argc, char *argv[])
 
     FileOpenFilter fileOpen(mainWidget);
     app.installEventFilter(&fileOpen);
+    // Test hook for the release smoke test, with no person to answer the language question.
+    const QString smokeProject = qEnvironmentVariable("HTTRAQT_SMOKE_MIRROR");
+
+    if (!smokeProject.isEmpty()) {
+        startSmokeMirror(mainWidget, smokeProject);
+        return app.exec();
+    }
+
     mainWidget->offerLanguage();
 
     // Open the project file or folder passed on the command line.
