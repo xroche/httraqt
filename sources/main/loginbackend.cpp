@@ -168,7 +168,10 @@ void BrowserLoginHost::Pump::release()
     }
 
     // The backend stays held until these forgets returned, because another host's calls would meanwhile get BUSY.
-    heldBackends().remove(table);
+    // An orphaned window keeps a library held for good, because Qt 6.4's unload() from a later host would unmap it.
+    if (clean || library == nullptr) {
+        heldBackends().remove(table);
+    }
 
     // Every open window has a listed profile, so no BUSY means none is left.
     if (!clean) {
@@ -465,7 +468,7 @@ void BrowserLoginHost::tick()
     const std::shared_ptr<Pump> keep = pump;
 
     for (const QString &p : QSet<QString>(pendingForget)) {
-        // A window opened during forget() uses the profile again, so it must stay listed.
+        // Unlist P first, so that a window opened during forget() lists it again.
         usedProfiles.remove(p);
         keep->depth++;
         const int32_t r = api->forget(p.toUtf8().constData(), HTS_BL_PROFILE_MEMORY, 0);

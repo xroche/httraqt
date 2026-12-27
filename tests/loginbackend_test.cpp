@@ -7,6 +7,7 @@
 #include <QDir>
 #include <QElapsedTimer>
 #include <QFile>
+#include <QFileInfo>
 #include <QMap>
 #include <QPointer>
 #include <QTemporaryDir>
@@ -708,7 +709,9 @@ static void checkDestroyWithTickArmed(const QString &project)
     fake.forgetPumpMs = 200;
     delete host;
     fake.forgetPumpMs = 0;
-    expect(fake.violations.size() == seen && fake.log.size() == 2 && fake.log.filter("forget ").size() == 2,
+    expect(fake.violations.size() == seen && fake.log.size() == 2
+           && fake.log.contains("forget " + QDir::cleanPath(QDir(project).absolutePath()))
+           && fake.log.contains("forget " + QDir::cleanPath(QDir(project + "/other2").absolutePath())),
            "a destroyed host runs no teardown tick inside its own release()");
 }
 
@@ -978,13 +981,33 @@ static void checkLibrary(const QString &dir)
                   "a library host deleted inside cookies() forgets the profile once the call returned, then unloads");
     }
 
-    // These cases run last, because they leave the library loaded.
+    QFile::remove(log);
+    qputenv("FAKE_BL_MODE", "ok");
+    {
+        BrowserLoginHost host;
+        host.pick(FAKE_LOGIN_LIBRARY, nullptr);
+        BrowserLoginHost second;
+        QString held;
+        expect(!second.pick(FAKE_LOGIN_LIBRARY, &fakeGet, &held) && !second.hasBackend() && held.contains("another host"),
+               "a second host cannot pick a library that a live host holds, nor fall back to the in-process backend");
+        LoginWindowRequest r;
+        r.project = dir + "/p";
+        host.open(r);
+        // Under Qt 6.4, a refusal that unloads crashes here.
+        expect(host.finish(3000) && readLog(log).startsWith("get\nget\nopen " + profile + "\nclose\nend\nforget " + profile + "\n"),
+               "the host that holds the library still runs it after a second host was refused");
+    }
+
+    // These cases run last, because they leave their library loaded and held for good.
+    const QFileInfo library(FAKE_LOGIN_LIBRARY);
+    const QString copy = dir + "/copy-" + library.fileName();
+    expect(QFile::copy(library.filePath(), copy), "the fake library is copied");
     QFile::remove(log);
     qputenv("FAKE_BL_MODE", "busy");
     {
         const Warnings warnings;
         BrowserLoginHost *host = new BrowserLoginHost;
-        host->pick(FAKE_LOGIN_LIBRARY, nullptr);
+        host->pick(copy, nullptr);
         deleteThenStopPump(&host);
         host->cookies(dir + "/p");
         expect(readLog(log) == "get\ncookies " + profile + "\ncookies end\nbusy " + profile + "\n" && warnings.seen.size() == 1
@@ -1005,28 +1028,18 @@ static void checkLibrary(const QString &dir)
         expect(warnings.seen.size() == 1 && warnings.seen.first().contains("call finish() first"),
                "a library host destroyed with a window open warns");
     }
+    {
+        BrowserLoginHost later;
+        QString held;
+        // Under Qt 6.4, a later host that unloads the library crashes at the window's end below.
+        expect(!later.pick(FAKE_LOGIN_LIBRARY, nullptr, &held) && held.contains("another host"),
+               "a later host cannot pick a library whose window outlived its host");
+    }
     waitFor([&]() {
         return readLog(log).endsWith("\nend\n");
     });
-    expect(readLog(log) == "get\nopen " + profile + "\nclose\nbusy " + profile + "\nend\n",
+    expect(readLog(log) == "get\nopen " + profile + "\nclose\nbusy " + profile + "\nget\nend\n",
            "a library whose window outlives the host stays loaded, and that window ends safely");
-
-    QFile::remove(log);
-    qputenv("FAKE_BL_MODE", "ok");
-    {
-        BrowserLoginHost host;
-        host.pick(FAKE_LOGIN_LIBRARY, nullptr);
-        BrowserLoginHost second;
-        QString held;
-        expect(!second.pick(FAKE_LOGIN_LIBRARY, nullptr, &held) && held.contains("another host"),
-               "a second host cannot pick a library that a live host holds");
-        LoginWindowRequest r;
-        r.project = dir + "/p";
-        host.open(r);
-        // Under Qt 6.4, a refusal that unloads crashes here.
-        expect(host.finish(3000) && readLog(log).startsWith("get\nget\nopen " + profile + "\nclose\nend\nforget " + profile + "\n"),
-               "the host that holds the library still runs it after a second host was refused");
-    }
 }
 
 int main(int argc, char **argv)
