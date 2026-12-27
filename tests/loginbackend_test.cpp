@@ -480,6 +480,13 @@ static void checkPrivateProfile(const QString &dir)
     }), "a window's own profile is dropped when it ends");
     host.finish(3000);
     expect(fake.log.contains("forget " + QString::fromUtf8(pb)), "finish() drops the other window's own profile");
+
+    BrowserLoginHost second;
+    second.pick(QString(), &fakeGet);
+    const QByteArray pc = fake.open.value(second.open(LoginWindowRequest()).id).profile;
+    expect(pc.startsWith("httraqt-window-") && pc != pa && pc != pb,
+           "a later host never reuses a private profile name, which a dead host's window may still run on");
+    second.finish(3000);
 }
 
 static void checkClearAndHelp(const QString &project)
@@ -916,22 +923,29 @@ static void checkLibrary(const QString &dir)
 {
     const QString log = dir + "/fake.log";
     qputenv("FAKE_BL_LOG", QFile::encodeName(log));
+    // A library that pick() refuses stays loaded, so those cases run on copies and keep the original's load count.
+    const QFileInfo library(FAKE_LOGIN_LIBRARY);
+    const auto copyOf = [&](const QString &prefix) {
+        const QString copy = dir + "/" + prefix + library.fileName();
+        expect(QFile::copy(library.filePath(), copy), "the fake library is copied");
+        return copy;
+    };
+    const QString refused = copyOf("refused-");
 
     for (const char *mode : {"null", "abi"}) {
         QFile::remove(log);
         qputenv("FAKE_BL_MODE", mode);
         BrowserLoginHost host;
         QString why;
-        expect(!host.pick(FAKE_LOGIN_LIBRARY, nullptr, &why) && !why.isEmpty(),
-               "a library without a usable table is refused");
-        expect(readLog(log) == "get\nunload\n", "a refused library is unloaded");
+        expect(!host.pick(refused, nullptr, &why) && !why.isEmpty(), "a library without a usable table is refused");
+        expect(readLog(log) == "get\n", "a refused library stays loaded");
     }
 
     QFile::remove(log);
     qputenv("FAKE_BL_MODE", "null");
     BrowserLoginHost fallback;
     QString why;
-    expect(fallback.pick(FAKE_LOGIN_LIBRARY, &fakeGet, &why) && fallback.hasBackend() && !why.isEmpty(),
+    expect(fallback.pick(refused, &fakeGet, &why) && fallback.hasBackend() && !why.isEmpty(),
            "a refused library falls back to the in-process backend, and says why");
     fallback.finish(3000);
 
@@ -998,10 +1012,31 @@ static void checkLibrary(const QString &dir)
                "the host that holds the library still runs it after a second host was refused");
     }
 
+    const QString live = copyOf("live-");
+    QFile::remove(log);
+    {
+        BrowserLoginHost host;
+        host.pick(live, nullptr);
+        LoginWindowRequest r;
+        r.project = dir + "/p";
+        host.open(r);
+
+        for (const char *mode : {"null", "abi"}) {
+            qputenv("FAKE_BL_MODE", mode);
+            BrowserLoginHost later;
+            expect(!later.pick(live, nullptr), "a later host is refused a library that now serves no usable table");
+        }
+
+        qputenv("FAKE_BL_MODE", "ok");
+        // Under Qt 6.4, a refusal that unloads crashes here.
+        expect(host.finish(3000)
+               && readLog(log).startsWith("get\nopen " + profile + "\nget\nget\nclose\nend\nforget " + profile + "\n"),
+               "the host still runs its library after a later host refused that library's table");
+    }
+
     // These cases run last, because they leave their library loaded and held for good.
-    const QFileInfo library(FAKE_LOGIN_LIBRARY);
-    const QString copy = dir + "/copy-" + library.fileName();
-    expect(QFile::copy(library.filePath(), copy), "the fake library is copied");
+    // The BUSY case runs a copy, because its orphan holds that library for good and the next case needs the original.
+    const QString copy = copyOf("copy-");
     QFile::remove(log);
     qputenv("FAKE_BL_MODE", "busy");
     {
@@ -1013,6 +1048,10 @@ static void checkLibrary(const QString &dir)
         expect(readLog(log) == "get\ncookies " + profile + "\ncookies end\nbusy " + profile + "\n" && warnings.seen.size() == 1
                && warnings.seen.first().contains("call finish() first"),
                "a library host deleted inside cookies() stays loaded when forget() is BUSY");
+        BrowserLoginHost later;
+        QString held;
+        expect(!later.pick(copy, nullptr, &held) && held.contains("another host"),
+               "a later host cannot pick a library that a BUSY forget() left held");
     }
 
     QFile::remove(log);

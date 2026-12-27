@@ -234,6 +234,7 @@ bool BrowserLoginHost::pick(const QString &path, hts_browser_login_get_fn inProc
 {
     QString reason;
     const hts_browser_login_api *table = nullptr;
+    // A refused load is never unloaded, because Qt 6.4's unload() would unmap a library that another host still runs.
     std::unique_ptr<QLibrary> lib;
 
     // A second backend would orphan the first one's windows and profiles.
@@ -258,7 +259,6 @@ bool BrowserLoginHost::pick(const QString &path, hts_browser_login_get_fn inProc
             if (table == nullptr) {
                 reason = get == nullptr ? QString("no %1 entry").arg(HTS_BROWSER_LOGIN_ENTRY)
                          : QString("no usable table for ABI %1").arg(HTS_BROWSER_LOGIN_ABI);
-                lib->unload();
                 lib.reset();
             }
         }
@@ -271,7 +271,6 @@ bool BrowserLoginHost::pick(const QString &path, hts_browser_login_get_fn inProc
     if (table != nullptr && heldBackends().contains(table)) {
         reason = "another host holds this backend";
         table = nullptr;
-        // Qt 6.4's unload() would unmap the library under the other host, so this load stays.
         lib.reset();
     }
 
@@ -323,6 +322,8 @@ LoginOpen BrowserLoginHost::open(const LoginWindowRequest &request)
 
         // A NULL profile is the backend's shared default, so a window without a project gets a name of its own.
         if (s->profile.isEmpty()) {
+            // The count is process-wide, because a dead host's orphaned window may still run on its name.
+            static int privateProfiles = 0;
             s->profile = QString("httraqt-window-%1").arg(++privateProfiles);
             s->ownProfile = true;
         }
