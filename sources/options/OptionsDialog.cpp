@@ -401,7 +401,6 @@ void OptionsDialog::getFromGUI()
 
 void OptionsDialog::setToGUI()
 {
-    pBuild->holdCleanUrls(true);
     pLog->holdManifest(true);
 
     for (trWidgets &info : _tabTextInfos) {
@@ -565,7 +564,7 @@ void OptionsDialog::setToGUI()
     pBrowser->loadAccept();
     pProxy->loadProxy();
     pBuild->loadBuildString();
-    pBuild->holdCleanUrls(false);
+    pBuild->updateCleanUrls();
     pLog->holdManifest(false);
 }
 

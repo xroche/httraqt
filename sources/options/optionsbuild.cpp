@@ -87,19 +87,8 @@ void optionsBuild::updateCleanUrls()
     const QComboBox *typeCheck = dialog->findChild<QComboBox *>("comboTypeCheck");
     refused = refused || (typeCheck != nullptr && typeCheck->currentIndex() == 0); // -%N0 guesses the type from the address
 
-    if (refused && !loading) {
-        buildForm::checkCleanUrls->setChecked(false);
-    }
-
     buildForm::checkCleanUrls->setEnabled(!refused);
     buildForm::checkCleanUrls->setToolTip(this->dialog->translate(refused ? _CLEAN_URLS_BLOCKED : _CLEAN_URLS_TIP));
-}
-
-
-void optionsBuild::holdCleanUrls(bool on)
-{
-    loading = on;
-    updateCleanUrls();
 }
 
 
