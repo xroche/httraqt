@@ -1826,24 +1826,23 @@ static void testShortcuts()
         file->hide();
         return opened;
     };
-    // A window shortcut needs an active window, which a macOS CI runner may refuse.
+    // Qt fires no shortcut without an active window, not even an application one, and a macOS CI runner may refuse it.
     const bool active = activate();
-    const int shortcuts = active ? 2 : 1;
 
     if (!active) {
-        std::fprintf(stderr, "SKIP: no active window here, so only the application shortcut is tested\n");
+        std::fprintf(stderr, "SKIP: no active window here, so the shortcut checks do not run\n");
     }
 
-    // Ctrl+K needs an active window.
-    const auto pressAll = [&press, active]() {
-        if (active) {
-            press(Qt::Key_K);
-        }
-
+    const auto pressAll = [&press]() {
+        press(Qt::Key_K);
         press(Qt::Key_J);
     };
-    pressAll();
-    expect(fired == shortcuts, "the parent's shortcuts work before the login");
+
+    if (active) {
+        pressAll();
+        expect(fired == 2, "the parent's shortcuts work before the login");
+    }
+
     expect(openFile(), "a click opens the parent's menu before the login");
 
     Host a, b;
@@ -1857,11 +1856,15 @@ static void testShortcuts()
         return a.events.contains("open") && b.events.contains("open");
     });
     fired = 0;
-    // An application shortcut fires whatever window is active, so try it with the login window active too.
-    press(Qt::Key_J);
-    expect(activate() == active, "the parent can still be activated");
-    pressAll();
-    expect(fired == 0, "the parent's shortcuts do nothing during the login");
+
+    if (active) {
+        // An application shortcut fires whatever window is active, so try it with the login window active too.
+        press(Qt::Key_J);
+        expect(activate(), "the parent can still be activated");
+        pressAll();
+        expect(fired == 0, "the parent's shortcuts do nothing during the login");
+    }
+
     expect(main.menuBar()->isEnabled(), "the parent's menu bar shows enabled during the login");
     expect(!openFile(), "a click opens no parent menu during the login");
     api->close(a.id, HTS_BL_CLOSE_DISCARD);
@@ -1870,9 +1873,13 @@ static void testShortcuts()
     api->close(b.id, HTS_BL_CLOSE_DISCARD);
     expect(finishedWith(b, HTS_BL_RESULT_DISCARDED), "the second login ends");
     expect(openFile(), "a click opens the parent's menu again at the end");
-    expect(activate() == active, "the main window is active again");
-    pressAll();
-    expect(fired == shortcuts, "the parent's shortcuts work again at the end");
+
+    if (active) {
+        expect(activate(), "the main window is active again");
+        pressAll();
+        expect(fired == 2, "the parent's shortcuts work again at the end");
+    }
+
     api->forget("keys", HTS_BL_PROFILE_MEMORY, 0);
 }
 

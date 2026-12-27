@@ -662,13 +662,17 @@ void HTTraQt::launch()
     m_todo = (static_cast<OptionsTab*>(widgets[2]))->comboAction->currentIndex();
 
     prepareCookiesJar();
-    cmdOpt = cmdArgumentsOptions(m_todo);
+    engineArgs = engineArguments(m_todo);
     liveApplied = liveOptionArgs();
 
     initSInfo();
 
     // -#u makes the engine wait until this time of day before it starts.
-    cmdOpt += static_cast<ConfirmTab*>(widgets[3])->scheduleArgument();
+    const QString schedule = static_cast<ConfirmTab*>(widgets[3])->scheduleArgument();
+
+    if (!schedule.isEmpty()) {
+        engineArgs << schedule;
+    }
 
     termine = false;
     soft_term_requested = false;

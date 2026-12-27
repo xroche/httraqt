@@ -27,6 +27,9 @@
 #include "includes/enginepause.h"
 #include "includes/attention.h"
 
+#include "includes/cmdquote.h"
+#include <QMutexLocker>
+
 #include <time.h>
 #include <vector>
 
@@ -36,7 +39,6 @@ extern "C"
 #endif
 
 #include "includes/htinterface.h"
-#include <QMutexLocker>
 
 
 #include <httrack-library.h>
@@ -258,17 +260,18 @@ void httraq_main()
             CHAIN_FUNCTION(mainWidget->global_opt, challenge, wrapper_challenge, nullptr);
         }
 
-        string cmdPar = mainWidget->cmdOpt.toStdString();
-        int argc = 0;
-        char **argv = hts_split_command("httraqt", cmdPar.c_str(), &argc);
+        QByteArrayList words = commandArgv("httraqt", mainWidget->engineArgs);
+        std::vector<char *> argv;
 
-        if (argv != nullptr) {
-            hts_main2(argc, argv, mainWidget->global_opt);
-            hts_free(argv);
+        for (QByteArray &w : words) {
+            argv.push_back(w.data());
+        }
 
-            // threadFinished() frees the opt, so the engine's FTP workers must be gone first.
-            while (!hts_wait_stopped(mainWidget->global_opt, 1000)) {
-            }
+        argv.push_back(nullptr);
+        hts_main2(int(words.size()), argv.data(), mainWidget->global_opt);
+
+        // threadFinished() frees the opt, so the engine's FTP workers must be gone first.
+        while (!hts_wait_stopped(mainWidget->global_opt, 1000)) {
         }
     }
     mainWidget->termine = true;
