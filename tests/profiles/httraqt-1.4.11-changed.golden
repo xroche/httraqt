@@ -95,7 +95,7 @@ ParseJava	int	1
 PauseFiles	QString	
 Port	int	3128
 PrimaryScan	int	4
-Proxy	QString	proxy.example:3128
+Proxy	QString	proxy.example
 ProxyType	int	0
 RateOut	int	-1
 RemoveRateout	int	0
@@ -128,9 +128,9 @@ WildCardFilters	QString	+*.png\n-*.zip\n+*.example.com/*
 WordIndex	int	0
 osID	QString	X11; U; Linux i686; I
 == profileText
-Charset=UTF-8\r\nProfileFormat=1\r\nAcceptAudio=\r\nAcceptDefault=\r\nAcceptDocument=\r\nAcceptEmbed=\r\nAcceptFont=\r\nAcceptFrame=\r\nAcceptIframe=\r\nAcceptImage=\r\nAcceptLanguage=en, *\r\nAcceptObject=\r\nAcceptScript=\r\nAcceptStyle=\r\nAcceptVideo=\r\nBindAddress=\r\nBrowserHeaders=1\r\nBrowserID=Mozilla/5.0 (%%s; rv:17.0.1) Gecko/20100101 Firefox/17.0.1\r\nBrowserName=Firefox\r\nBuild=0\r\nBuildString=%%h%%p/%%n%%q.%%t\r\nBuildTopIndex=1\r\nCache=1\r\nCategory=\r\nChanges=0\r\nCheckCert=0\r\nCheckType=1\r\nCleanUrls=0\r\nCookies=1\r\nCookiesFile=\r\nDebugMode=0\r\nDefaultReferer=\r\nDepth=3\r\nDos=3\r\nEvents=0\r\nExtDepth=0\r\nFollowRobotsTxt=2\r\nFooter=<!-- 100%% %%s -->\r\nFromEmail=\r\nGlobalTravel=0\r\nHTMLFirst=0\r\nHTTP10=0\r\nHostAlias=\r\nIPVersion=0\r\nIndex=1\r\nKeepAlive=1\r\nKeepExtension=0\r\nKeepQueryOrder=0\r\nKeepSlashes=0\r\nKeepWww=0\r\nLog=0\r\nLogType=0\r\nMIMEDefsExt1=\r\nMIMEDefsExt2=\r\nMIMEDefsExt3=\r\nMIMEDefsExt4=\r\nMIMEDefsExt5=\r\nMIMEDefsExt6=\r\nMIMEDefsExt7=\r\nMIMEDefsExt8=\r\nMIMEDefsMime1=\r\nMIMEDefsMime2=\r\nMIMEDefsMime3=\r\nMIMEDefsMime4=\r\nMIMEDefsMime5=\r\nMIMEDefsMime6=\r\nMIMEDefsMime7=\r\nMIMEDefsMime8=\r\nMailIndex=0\r\nManifest=0\r\nMaxAll=\r\nMaxConn=\r\nMaxHtml=\r\nMaxLinks=\r\nMaxOther=\r\nMaxRate=\r\nMaxRetryAfter=\r\nMaxTime=\r\nMaxWait=\r\nMptcp=0\r\nNear=1\r\nNoCompression=0\r\nNoErrorPages=0\r\nNoExternalPages=1\r\nNoPurgeOldFiles=0\r\nNoPwdInPages=0\r\nNoQueryStrings=0\r\nNoRecatch=0\r\nOtherHeaders=\r\nParseAll=1\r\nParseJava=1\r\nPauseFiles=\r\nPort=3128\r\nPrimaryScan=4\r\nProxy=proxy.example:3128\r\nProxyType=0\r\nRateOut=\r\nRemoveRateout=0\r\nRemoveTimeout=0\r\nRetry=\r\nRewriteLinks=0\r\nSingleFile=0\r\nSingleFileMaxSize=\r\nSitemap=0\r\nSitemapUrl=\r\nSockets=4\r\nStoreAllInCache=0\r\nStripQuery=\r\nTest=0\r\nTimeOut=\r\nTolerantRequests=0\r\nTravel=1\r\nTypeCheck=1\r\nURLHack=1\r\nUpdateHack=1\r\nUseHTTPProxyForFTP=1\r\nUserID=Mozilla/5.0 (X11; U; Linux i686; I; rv:17.0.1) Gecko/20100101 Firefox/17.0.1\r\nUtf8Conversion=1\r\nWacz=0\r\nWarc=0\r\nWarcCdx=0\r\nWarcFile=\r\nWarcMaxSize=\r\nWildCardFilters=+*.png%0d%0a-*.zip%0d%0a+*.example.com/*\r\nWordIndex=0\r\nosID=X11; U; Linux i686; I\r\n
+Charset=UTF-8\r\nProfileFormat=1\r\nAcceptAudio=\r\nAcceptDefault=\r\nAcceptDocument=\r\nAcceptEmbed=\r\nAcceptFont=\r\nAcceptFrame=\r\nAcceptIframe=\r\nAcceptImage=\r\nAcceptLanguage=en, *\r\nAcceptObject=\r\nAcceptScript=\r\nAcceptStyle=\r\nAcceptVideo=\r\nBindAddress=\r\nBrowserHeaders=1\r\nBrowserID=Mozilla/5.0 (%%s; rv:17.0.1) Gecko/20100101 Firefox/17.0.1\r\nBrowserName=Firefox\r\nBuild=0\r\nBuildString=%%h%%p/%%n%%q.%%t\r\nBuildTopIndex=1\r\nCache=1\r\nCategory=\r\nChanges=0\r\nCheckCert=0\r\nCheckType=1\r\nCleanUrls=0\r\nCookies=1\r\nCookiesFile=\r\nDebugMode=0\r\nDefaultReferer=\r\nDepth=3\r\nDos=3\r\nEvents=0\r\nExtDepth=0\r\nFollowRobotsTxt=2\r\nFooter=<!-- 100%% %%s -->\r\nFromEmail=\r\nGlobalTravel=0\r\nHTMLFirst=0\r\nHTTP10=0\r\nHostAlias=\r\nIPVersion=0\r\nIndex=1\r\nKeepAlive=1\r\nKeepExtension=0\r\nKeepQueryOrder=0\r\nKeepSlashes=0\r\nKeepWww=0\r\nLog=0\r\nLogType=0\r\nMIMEDefsExt1=\r\nMIMEDefsExt2=\r\nMIMEDefsExt3=\r\nMIMEDefsExt4=\r\nMIMEDefsExt5=\r\nMIMEDefsExt6=\r\nMIMEDefsExt7=\r\nMIMEDefsExt8=\r\nMIMEDefsMime1=\r\nMIMEDefsMime2=\r\nMIMEDefsMime3=\r\nMIMEDefsMime4=\r\nMIMEDefsMime5=\r\nMIMEDefsMime6=\r\nMIMEDefsMime7=\r\nMIMEDefsMime8=\r\nMailIndex=0\r\nManifest=0\r\nMaxAll=\r\nMaxConn=\r\nMaxHtml=\r\nMaxLinks=\r\nMaxOther=\r\nMaxRate=\r\nMaxRetryAfter=\r\nMaxTime=\r\nMaxWait=\r\nMptcp=0\r\nNear=1\r\nNoCompression=0\r\nNoErrorPages=0\r\nNoExternalPages=1\r\nNoPurgeOldFiles=0\r\nNoPwdInPages=0\r\nNoQueryStrings=0\r\nNoRecatch=0\r\nOtherHeaders=\r\nParseAll=1\r\nParseJava=1\r\nPauseFiles=\r\nPort=3128\r\nPrimaryScan=4\r\nProxy=proxy.example\r\nProxyType=0\r\nRateOut=\r\nRemoveRateout=0\r\nRemoveTimeout=0\r\nRetry=\r\nRewriteLinks=0\r\nSingleFile=0\r\nSingleFileMaxSize=\r\nSitemap=0\r\nSitemapUrl=\r\nSockets=4\r\nStoreAllInCache=0\r\nStripQuery=\r\nTest=0\r\nTimeOut=\r\nTolerantRequests=0\r\nTravel=1\r\nTypeCheck=1\r\nURLHack=1\r\nUpdateHack=1\r\nUseHTTPProxyForFTP=1\r\nUserID=Mozilla/5.0 (X11; U; Linux i686; I; rv:17.0.1) Gecko/20100101 Firefox/17.0.1\r\nUtf8Conversion=1\r\nWacz=0\r\nWarc=0\r\nWarcCdx=0\r\nWarcFile=\r\nWarcMaxSize=\r\nWildCardFilters=+*.png%0d%0a-*.zip%0d%0a+*.example.com/*\r\nWordIndex=0\r\nosID=X11; U; Linux i686; I\r\n
 == saved
-AcceptAudio=\nAcceptDefault=\nAcceptDocument=\nAcceptEmbed=\nAcceptFont=\nAcceptFrame=\nAcceptIframe=\nAcceptImage=\nAcceptLanguage=en, *\nAcceptObject=\nAcceptScript=\nAcceptStyle=\nAcceptVideo=\nBindAddress=\nBrowserHeaders=1\nBrowserID=Mozilla/5.0 (%%s; rv:17.0.1) Gecko/20100101 Firefox/17.0.1\nBrowserName=Firefox\nBuild=0\nBuildString=%%h%%p/%%n%%q.%%t\nBuildTopIndex=1\nCache=1\nCategory=\nChanges=0\nCharset=UTF-8\nCheckCert=0\nCheckType=1\nCleanUrls=0\nCookies=1\nCookiesFile=\nCurrentAction=0\nCurrentURLList=\nCurrentUrl=http://example.com/ https://example.org/a?b=1\nDebugMode=0\nDefaultReferer=\nDepth=3\nDos=3\nEvents=0\nExtDepth=0\nFollowRobotsTxt=2\nFooter=<!-- 100%% %%s -->\nFromEmail=\nGlobalTravel=0\nHTMLFirst=0\nHTTP10=0\nHostAlias=\nIPVersion=0\nIndex=1\nKeepAlive=1\nKeepExtension=0\nKeepQueryOrder=0\nKeepSlashes=0\nKeepWww=0\nLog=0\nLogType=0\nMIMEDefsExt1=\nMIMEDefsExt2=\nMIMEDefsExt3=\nMIMEDefsExt4=\nMIMEDefsExt5=\nMIMEDefsExt6=\nMIMEDefsExt7=\nMIMEDefsExt8=\nMIMEDefsMime1=\nMIMEDefsMime2=\nMIMEDefsMime3=\nMIMEDefsMime4=\nMIMEDefsMime5=\nMIMEDefsMime6=\nMIMEDefsMime7=\nMIMEDefsMime8=\nMailIndex=0\nManifest=0\nMaxAll=\nMaxConn=\nMaxHtml=\nMaxLinks=\nMaxOther=\nMaxRate=\nMaxRetryAfter=\nMaxTime=\nMaxWait=\nMptcp=0\nNear=1\nNoCompression=0\nNoErrorPages=0\nNoExternalPages=1\nNoPurgeOldFiles=0\nNoPwdInPages=0\nNoQueryStrings=0\nNoRecatch=0\nOtherHeaders=\nParseAll=1\nParseJava=1\nPauseFiles=\nPort=3128\nPrimaryScan=4\nProfileFormat=1\nProxy=proxy.example:3128\nProxyType=0\nRateOut=\nRemoveRateout=0\nRemoveTimeout=0\nRetry=\nRewriteLinks=0\nSingleFile=0\nSingleFileMaxSize=\nSitemap=0\nSitemapUrl=\nSockets=4\nStoreAllInCache=0\nStripQuery=\nTest=0\nTimeOut=\nTolerantRequests=0\nTravel=1\nTypeCheck=1\nURLHack=1\nUpdateHack=1\nUseHTTPProxyForFTP=1\nUserID=Mozilla/5.0 (X11; U; Linux i686; I; rv:17.0.1) Gecko/20100101 Firefox/17.0.1\nUtf8Conversion=1\nWacz=0\nWarc=0\nWarcCdx=0\nWarcFile=\nWarcMaxSize=\nWildCardFilters=+*.png%0d%0a-*.zip%0d%0a+*.example.com/*\nWordIndex=0\nosID=X11; U; Linux i686; I\n
+AcceptAudio=\nAcceptDefault=\nAcceptDocument=\nAcceptEmbed=\nAcceptFont=\nAcceptFrame=\nAcceptIframe=\nAcceptImage=\nAcceptLanguage=en, *\nAcceptObject=\nAcceptScript=\nAcceptStyle=\nAcceptVideo=\nBindAddress=\nBrowserHeaders=1\nBrowserID=Mozilla/5.0 (%%s; rv:17.0.1) Gecko/20100101 Firefox/17.0.1\nBrowserName=Firefox\nBuild=0\nBuildString=%%h%%p/%%n%%q.%%t\nBuildTopIndex=1\nCache=1\nCategory=\nChanges=0\nCharset=UTF-8\nCheckCert=0\nCheckType=1\nCleanUrls=0\nCookies=1\nCookiesFile=\nCurrentAction=0\nCurrentURLList=\nCurrentUrl=http://example.com/ https://example.org/a?b=1\nDebugMode=0\nDefaultReferer=\nDepth=3\nDos=3\nEvents=0\nExtDepth=0\nFollowRobotsTxt=2\nFooter=<!-- 100%% %%s -->\nFromEmail=\nGlobalTravel=0\nHTMLFirst=0\nHTTP10=0\nHostAlias=\nIPVersion=0\nIndex=1\nKeepAlive=1\nKeepExtension=0\nKeepQueryOrder=0\nKeepSlashes=0\nKeepWww=0\nLog=0\nLogType=0\nMIMEDefsExt1=\nMIMEDefsExt2=\nMIMEDefsExt3=\nMIMEDefsExt4=\nMIMEDefsExt5=\nMIMEDefsExt6=\nMIMEDefsExt7=\nMIMEDefsExt8=\nMIMEDefsMime1=\nMIMEDefsMime2=\nMIMEDefsMime3=\nMIMEDefsMime4=\nMIMEDefsMime5=\nMIMEDefsMime6=\nMIMEDefsMime7=\nMIMEDefsMime8=\nMailIndex=0\nManifest=0\nMaxAll=\nMaxConn=\nMaxHtml=\nMaxLinks=\nMaxOther=\nMaxRate=\nMaxRetryAfter=\nMaxTime=\nMaxWait=\nMptcp=0\nNear=1\nNoCompression=0\nNoErrorPages=0\nNoExternalPages=1\nNoPurgeOldFiles=0\nNoPwdInPages=0\nNoQueryStrings=0\nNoRecatch=0\nOtherHeaders=\nParseAll=1\nParseJava=1\nPauseFiles=\nPort=3128\nPrimaryScan=4\nProfileFormat=1\nProxy=proxy.example\nProxyType=0\nRateOut=\nRemoveRateout=0\nRemoveTimeout=0\nRetry=\nRewriteLinks=0\nSingleFile=0\nSingleFileMaxSize=\nSitemap=0\nSitemapUrl=\nSockets=4\nStoreAllInCache=0\nStripQuery=\nTest=0\nTimeOut=\nTolerantRequests=0\nTravel=1\nTypeCheck=1\nURLHack=1\nUpdateHack=1\nUseHTTPProxyForFTP=1\nUserID=Mozilla/5.0 (X11; U; Linux i686; I; rv:17.0.1) Gecko/20100101 Firefox/17.0.1\nUtf8Conversion=1\nWacz=0\nWarc=0\nWarcCdx=0\nWarcFile=\nWarcMaxSize=\nWildCardFilters=+*.png%0d%0a-*.zip%0d%0a+*.example.com/*\nWordIndex=0\nosID=X11; U; Linux i686; I\n
 == liveOptionArgs
 -t0
 -%P
@@ -206,7 +206,7 @@ Mozilla/5.0 (X11; U; Linux i686; I; rv:17.0.1) Gecko/20100101 Firefox/17.0.1
 -%l
 en, *
 -P
-proxy.example:3128:3128
+proxy.example:3128
 +*.png
 -*.zip
 +*.example.com/*
@@ -243,7 +243,7 @@ Mozilla/5.0 (X11; U; Linux i686; I; rv:17.0.1) Gecko/20100101 Firefox/17.0.1
 -%l
 en, *
 -P
-proxy.example:3128:3128
+proxy.example:3128
 +*.png
 -*.zip
 +*.example.com/*
@@ -280,7 +280,7 @@ Mozilla/5.0 (X11; U; Linux i686; I; rv:17.0.1) Gecko/20100101 Firefox/17.0.1
 -%l
 en, *
 -P
-proxy.example:3128:3128
+proxy.example:3128
 +*.png
 -*.zip
 +*.example.com/*
@@ -318,7 +318,7 @@ Mozilla/5.0 (X11; U; Linux i686; I; rv:17.0.1) Gecko/20100101 Firefox/17.0.1
 -%l
 en, *
 -P
-proxy.example:3128:3128
+proxy.example:3128
 +*.png
 -*.zip
 +*.example.com/*
@@ -356,7 +356,7 @@ Mozilla/5.0 (X11; U; Linux i686; I; rv:17.0.1) Gecko/20100101 Firefox/17.0.1
 -%l
 en, *
 -P
-proxy.example:3128:3128
+proxy.example:3128
 +*.png
 -*.zip
 +*.example.com/*
@@ -395,7 +395,7 @@ Mozilla/5.0 (X11; U; Linux i686; I; rv:17.0.1) Gecko/20100101 Firefox/17.0.1
 -%l
 en, *
 -P
-proxy.example:3128:3128
+proxy.example:3128
 +*.png
 -*.zip
 +*.example.com/*
@@ -433,7 +433,7 @@ Mozilla/5.0 (X11; U; Linux i686; I; rv:17.0.1) Gecko/20100101 Firefox/17.0.1
 -%l
 en, *
 -P
-proxy.example:3128:3128
+proxy.example:3128
 +*.png
 -*.zip
 +*.example.com/*

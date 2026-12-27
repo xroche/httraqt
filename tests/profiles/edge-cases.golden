@@ -93,9 +93,9 @@ OtherHeaders	QString
 ParseAll	int	1
 ParseJava	int	1
 PauseFiles	QString	
-Port	int	8080
+Port	int	3128
 PrimaryScan	int	3
-Proxy	QString	u:p%25w@proxy.example:3128
+Proxy	QString	u:p%25w@proxy.example
 ProxyType	int	0
 RateOut	int	-1
 RemoveRateout	int	0
@@ -128,9 +128,9 @@ WildCardFilters	QString	+*.png\n-*.zip\n+*.example.com/*?a=b
 WordIndex	int	0
 osID	QString	@OS@
 == profileText
-Charset=UTF-8\r\nProfileFormat=1\r\nAcceptAudio=\r\nAcceptDefault=\r\nAcceptDocument=\r\nAcceptEmbed=\r\nAcceptFont=\r\nAcceptFrame=\r\nAcceptIframe=\r\nAcceptImage=\r\nAcceptLanguage=\r\nAcceptObject=\r\nAcceptScript=\r\nAcceptStyle=\r\nAcceptVideo=\r\nBindAddress=\r\nBrowserHeaders=1\r\nBrowserID=MyAgent/1.0\r\nBrowserName=Other\r\nBuild=14\r\nBuildString=%%h/%%n.%%t\r\nBuildTopIndex=1\r\nCache=1\r\nCategory=\r\nChanges=0\r\nCheckCert=0\r\nCheckType=1\r\nCleanUrls=1\r\nCookies=1\r\nCookiesFile=\r\nDebugMode=1\r\nDefaultReferer=\r\nDepth=\r\nDos=3\r\nEvents=0\r\nExtDepth=\r\nFollowRobotsTxt=2\r\nFooter=<!-- 100%% {url} -->\r\nFromEmail=\r\nGlobalTravel=0\r\nHTMLFirst=0\r\nHTTP10=0\r\nHostAlias=\r\nIPVersion=0\r\nIndex=1\r\nKeepAlive=1\r\nKeepExtension=0\r\nKeepQueryOrder=0\r\nKeepSlashes=0\r\nKeepWww=0\r\nLog=1\r\nLogType=0\r\nMIMEDefsExt1=php\r\nMIMEDefsExt2=\r\nMIMEDefsExt3=\r\nMIMEDefsExt4=\r\nMIMEDefsExt5=\r\nMIMEDefsExt6=\r\nMIMEDefsExt7=\r\nMIMEDefsExt8=\r\nMIMEDefsMime1=text/css\r\nMIMEDefsMime2=\r\nMIMEDefsMime3=\r\nMIMEDefsMime4=\r\nMIMEDefsMime5=\r\nMIMEDefsMime6=\r\nMIMEDefsMime7=\r\nMIMEDefsMime8=\r\nMailIndex=0\r\nManifest=1\r\nMaxAll=\r\nMaxConn=0.5\r\nMaxHtml=1572864\r\nMaxLinks=\r\nMaxOther=0\r\nMaxRate=2147483647\r\nMaxRetryAfter=\r\nMaxTime=\r\nMaxWait=3000000000\r\nMptcp=0\r\nNear=0\r\nNoCompression=0\r\nNoErrorPages=0\r\nNoExternalPages=0\r\nNoPurgeOldFiles=0\r\nNoPwdInPages=0\r\nNoQueryStrings=0\r\nNoRecatch=0\r\nOtherHeaders=\r\nParseAll=1\r\nParseJava=1\r\nPauseFiles=\r\nPort=8080\r\nPrimaryScan=3\r\nProxy=u:p%%25w@proxy.example:3128\r\nProxyType=0\r\nRateOut=\r\nRemoveRateout=0\r\nRemoveTimeout=0\r\nRetry=0\r\nRewriteLinks=0\r\nSingleFile=1\r\nSingleFileMaxSize=\r\nSitemap=0\r\nSitemapUrl=\r\nSockets=0\r\nStoreAllInCache=0\r\nStripQuery=\r\nTest=0\r\nTimeOut=\r\nTolerantRequests=0\r\nTravel=1\r\nTypeCheck=1\r\nURLHack=1\r\nUpdateHack=1\r\nUseHTTPProxyForFTP=1\r\nUserID=MyAgent/1.0\r\nUtf8Conversion=1\r\nWacz=0\r\nWarc=0\r\nWarcCdx=0\r\nWarcFile=\r\nWarcMaxSize=\r\nWildCardFilters=+*.png%0d%0a-*.zip%0d%0a+*.example.com/*?a=b\r\nWordIndex=0\r\nosID=@OS@\r\n
+Charset=UTF-8\r\nProfileFormat=1\r\nAcceptAudio=\r\nAcceptDefault=\r\nAcceptDocument=\r\nAcceptEmbed=\r\nAcceptFont=\r\nAcceptFrame=\r\nAcceptIframe=\r\nAcceptImage=\r\nAcceptLanguage=\r\nAcceptObject=\r\nAcceptScript=\r\nAcceptStyle=\r\nAcceptVideo=\r\nBindAddress=\r\nBrowserHeaders=1\r\nBrowserID=MyAgent/1.0\r\nBrowserName=Other\r\nBuild=14\r\nBuildString=%%h/%%n.%%t\r\nBuildTopIndex=1\r\nCache=1\r\nCategory=\r\nChanges=0\r\nCheckCert=0\r\nCheckType=1\r\nCleanUrls=1\r\nCookies=1\r\nCookiesFile=\r\nDebugMode=1\r\nDefaultReferer=\r\nDepth=\r\nDos=3\r\nEvents=0\r\nExtDepth=\r\nFollowRobotsTxt=2\r\nFooter=<!-- 100%% {url} -->\r\nFromEmail=\r\nGlobalTravel=0\r\nHTMLFirst=0\r\nHTTP10=0\r\nHostAlias=\r\nIPVersion=0\r\nIndex=1\r\nKeepAlive=1\r\nKeepExtension=0\r\nKeepQueryOrder=0\r\nKeepSlashes=0\r\nKeepWww=0\r\nLog=1\r\nLogType=0\r\nMIMEDefsExt1=php\r\nMIMEDefsExt2=\r\nMIMEDefsExt3=\r\nMIMEDefsExt4=\r\nMIMEDefsExt5=\r\nMIMEDefsExt6=\r\nMIMEDefsExt7=\r\nMIMEDefsExt8=\r\nMIMEDefsMime1=text/css\r\nMIMEDefsMime2=\r\nMIMEDefsMime3=\r\nMIMEDefsMime4=\r\nMIMEDefsMime5=\r\nMIMEDefsMime6=\r\nMIMEDefsMime7=\r\nMIMEDefsMime8=\r\nMailIndex=0\r\nManifest=1\r\nMaxAll=\r\nMaxConn=0.5\r\nMaxHtml=1572864\r\nMaxLinks=\r\nMaxOther=0\r\nMaxRate=2147483647\r\nMaxRetryAfter=\r\nMaxTime=\r\nMaxWait=3000000000\r\nMptcp=0\r\nNear=0\r\nNoCompression=0\r\nNoErrorPages=0\r\nNoExternalPages=0\r\nNoPurgeOldFiles=0\r\nNoPwdInPages=0\r\nNoQueryStrings=0\r\nNoRecatch=0\r\nOtherHeaders=\r\nParseAll=1\r\nParseJava=1\r\nPauseFiles=\r\nPort=3128\r\nPrimaryScan=3\r\nProxy=u:p%%25w@proxy.example\r\nProxyType=0\r\nRateOut=\r\nRemoveRateout=0\r\nRemoveTimeout=0\r\nRetry=0\r\nRewriteLinks=0\r\nSingleFile=1\r\nSingleFileMaxSize=\r\nSitemap=0\r\nSitemapUrl=\r\nSockets=0\r\nStoreAllInCache=0\r\nStripQuery=\r\nTest=0\r\nTimeOut=\r\nTolerantRequests=0\r\nTravel=1\r\nTypeCheck=1\r\nURLHack=1\r\nUpdateHack=1\r\nUseHTTPProxyForFTP=1\r\nUserID=MyAgent/1.0\r\nUtf8Conversion=1\r\nWacz=0\r\nWarc=0\r\nWarcCdx=0\r\nWarcFile=\r\nWarcMaxSize=\r\nWildCardFilters=+*.png%0d%0a-*.zip%0d%0a+*.example.com/*?a=b\r\nWordIndex=0\r\nosID=@OS@\r\n
 == saved
-AcceptAudio=\nAcceptDefault=\nAcceptDocument=\nAcceptEmbed=\nAcceptFont=\nAcceptFrame=\nAcceptIframe=\nAcceptImage=\nAcceptLanguage=\nAcceptObject=\nAcceptScript=\nAcceptStyle=\nAcceptVideo=\nBindAddress=\nBrowserHeaders=1\nBrowserID=MyAgent/1.0\nBrowserName=Other\nBuild=14\nBuildString=%%h/%%n.%%t\nBuildTopIndex=1\nCache=1\nCategory=\nChanges=0\nCharset=UTF-8\nCheckCert=0\nCheckType=1\nCleanUrls=1\nCookies=1\nCookiesFile=\nCurrentAction=0\nCurrentURLList=/home/u/list.txt\nCurrentUrl=http://example.com/ https://example.org/a?b=1\nDebugMode=1\nDefaultReferer=\nDepth=\nDos=3\nEvents=0\nExtDepth=\nFollowRobotsTxt=2\nFooter=<!-- 100%% {url} -->\nFromEmail=\nGlobalTravel=0\nHTMLFirst=0\nHTTP10=0\nHostAlias=\nIPVersion=0\nIndex=1\nKeepAlive=1\nKeepExtension=0\nKeepQueryOrder=0\nKeepSlashes=0\nKeepWww=0\nLog=1\nLogType=0\nMIMEDefsExt1=php\nMIMEDefsExt2=\nMIMEDefsExt3=\nMIMEDefsExt4=\nMIMEDefsExt5=\nMIMEDefsExt6=\nMIMEDefsExt7=\nMIMEDefsExt8=\nMIMEDefsMime1=text/css\nMIMEDefsMime2=\nMIMEDefsMime3=\nMIMEDefsMime4=\nMIMEDefsMime5=\nMIMEDefsMime6=\nMIMEDefsMime7=\nMIMEDefsMime8=\nMailIndex=0\nManifest=1\nMaxAll=\nMaxConn=0.5\nMaxHtml=1572864\nMaxLinks=\nMaxOther=0\nMaxRate=2147483647\nMaxRetryAfter=\nMaxTime=\nMaxWait=3000000000\nMptcp=0\nNear=0\nNoCompression=0\nNoErrorPages=0\nNoExternalPages=0\nNoPurgeOldFiles=0\nNoPwdInPages=0\nNoQueryStrings=0\nNoRecatch=0\nOtherHeaders=\nParseAll=1\nParseJava=1\nPauseFiles=\nPort=8080\nPrimaryScan=3\nProfileFormat=1\nProxy=u:p%%25w@proxy.example:3128\nProxyType=0\nRateOut=\nRemoveRateout=0\nRemoveTimeout=0\nRetry=0\nRewriteLinks=0\nSingleFile=1\nSingleFileMaxSize=\nSitemap=0\nSitemapUrl=\nSockets=0\nStoreAllInCache=0\nStripQuery=\nTest=0\nTimeOut=\nTolerantRequests=0\nTravel=1\nTypeCheck=1\nURLHack=1\nUpdateHack=1\nUseHTTPProxyForFTP=1\nUserID=MyAgent/1.0\nUtf8Conversion=1\nWacz=0\nWarc=0\nWarcCdx=0\nWarcFile=\nWarcMaxSize=\nWildCardFilters=+*.png%0d%0a-*.zip%0d%0a+*.example.com/*?a=b\nWordIndex=0\nosID=@OS@\n
+AcceptAudio=\nAcceptDefault=\nAcceptDocument=\nAcceptEmbed=\nAcceptFont=\nAcceptFrame=\nAcceptIframe=\nAcceptImage=\nAcceptLanguage=\nAcceptObject=\nAcceptScript=\nAcceptStyle=\nAcceptVideo=\nBindAddress=\nBrowserHeaders=1\nBrowserID=MyAgent/1.0\nBrowserName=Other\nBuild=14\nBuildString=%%h/%%n.%%t\nBuildTopIndex=1\nCache=1\nCategory=\nChanges=0\nCharset=UTF-8\nCheckCert=0\nCheckType=1\nCleanUrls=1\nCookies=1\nCookiesFile=\nCurrentAction=0\nCurrentURLList=/home/u/list.txt\nCurrentUrl=http://example.com/ https://example.org/a?b=1\nDebugMode=1\nDefaultReferer=\nDepth=\nDos=3\nEvents=0\nExtDepth=\nFollowRobotsTxt=2\nFooter=<!-- 100%% {url} -->\nFromEmail=\nGlobalTravel=0\nHTMLFirst=0\nHTTP10=0\nHostAlias=\nIPVersion=0\nIndex=1\nKeepAlive=1\nKeepExtension=0\nKeepQueryOrder=0\nKeepSlashes=0\nKeepWww=0\nLog=1\nLogType=0\nMIMEDefsExt1=php\nMIMEDefsExt2=\nMIMEDefsExt3=\nMIMEDefsExt4=\nMIMEDefsExt5=\nMIMEDefsExt6=\nMIMEDefsExt7=\nMIMEDefsExt8=\nMIMEDefsMime1=text/css\nMIMEDefsMime2=\nMIMEDefsMime3=\nMIMEDefsMime4=\nMIMEDefsMime5=\nMIMEDefsMime6=\nMIMEDefsMime7=\nMIMEDefsMime8=\nMailIndex=0\nManifest=1\nMaxAll=\nMaxConn=0.5\nMaxHtml=1572864\nMaxLinks=\nMaxOther=0\nMaxRate=2147483647\nMaxRetryAfter=\nMaxTime=\nMaxWait=3000000000\nMptcp=0\nNear=0\nNoCompression=0\nNoErrorPages=0\nNoExternalPages=0\nNoPurgeOldFiles=0\nNoPwdInPages=0\nNoQueryStrings=0\nNoRecatch=0\nOtherHeaders=\nParseAll=1\nParseJava=1\nPauseFiles=\nPort=3128\nPrimaryScan=3\nProfileFormat=1\nProxy=u:p%%25w@proxy.example\nProxyType=0\nRateOut=\nRemoveRateout=0\nRemoveTimeout=0\nRetry=0\nRewriteLinks=0\nSingleFile=1\nSingleFileMaxSize=\nSitemap=0\nSitemapUrl=\nSockets=0\nStoreAllInCache=0\nStripQuery=\nTest=0\nTimeOut=\nTolerantRequests=0\nTravel=1\nTypeCheck=1\nURLHack=1\nUpdateHack=1\nUseHTTPProxyForFTP=1\nUserID=MyAgent/1.0\nUtf8Conversion=1\nWacz=0\nWarc=0\nWarcCdx=0\nWarcFile=\nWarcMaxSize=\nWildCardFilters=+*.png%0d%0a-*.zip%0d%0a+*.example.com/*?a=b\nWordIndex=0\nosID=@OS@\n
 == liveOptionArgs
 -t0
 -%P
@@ -210,7 +210,7 @@ MyAgent/1.0
 -%F
 <!-- 100% {url} -->
 -P
-u:p%25w@proxy.example:3128:8080
+u:p%25w@proxy.example:3128
 +*.png
 -*.zip
 +*.example.com/*?a=b
@@ -253,7 +253,7 @@ MyAgent/1.0
 -%F
 <!-- 100% {url} -->
 -P
-u:p%25w@proxy.example:3128:8080
+u:p%25w@proxy.example:3128
 +*.png
 -*.zip
 +*.example.com/*?a=b
@@ -295,7 +295,7 @@ MyAgent/1.0
 -%F
 <!-- 100% {url} -->
 -P
-u:p%25w@proxy.example:3128:8080
+u:p%25w@proxy.example:3128
 +*.png
 -*.zip
 +*.example.com/*?a=b
@@ -339,7 +339,7 @@ MyAgent/1.0
 -%F
 <!-- 100% {url} -->
 -P
-u:p%25w@proxy.example:3128:8080
+u:p%25w@proxy.example:3128
 +*.png
 -*.zip
 +*.example.com/*?a=b
@@ -383,7 +383,7 @@ MyAgent/1.0
 -%F
 <!-- 100% {url} -->
 -P
-u:p%25w@proxy.example:3128:8080
+u:p%25w@proxy.example:3128
 +*.png
 -*.zip
 +*.example.com/*?a=b
@@ -428,7 +428,7 @@ MyAgent/1.0
 -%F
 <!-- 100% {url} -->
 -P
-u:p%25w@proxy.example:3128:8080
+u:p%25w@proxy.example:3128
 +*.png
 -*.zip
 +*.example.com/*?a=b
@@ -472,7 +472,7 @@ MyAgent/1.0
 -%F
 <!-- 100% {url} -->
 -P
-u:p%25w@proxy.example:3128:8080
+u:p%25w@proxy.example:3128
 +*.png
 -*.zip
 +*.example.com/*?a=b
