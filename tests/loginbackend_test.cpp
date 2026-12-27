@@ -463,30 +463,57 @@ static void checkSession(QWidget *parent, const QString &project)
 
 static void checkPrivateProfile(const QString &dir)
 {
-    BrowserLoginHost host;
-    host.pick(QString(), &fakeGet);
-    fake.log.clear();
-    const hts_browser_login_id a = host.open(LoginWindowRequest()).id;
-    LoginWindowRequest r;
-    r.project = dir + "/../escape";
-    const hts_browser_login_id b = host.open(r).id;
-    const QByteArray pa = fake.open.value(a).profile;
-    const QByteArray pb = fake.open.value(b).profile;
-    expect(pa.startsWith("httraqt-window-") && pb.startsWith("httraqt-window-") && pa != pb,
-           "a window without a usable project gets a profile of its own, never the backend's shared one");
-    endSession(a, HTS_BL_RESULT_DONE_BUTTON);
-    expect(waitFor([&]() {
-        return fake.log.contains("forget " + QString::fromUtf8(pa));
-    }), "a window's own profile is dropped when it ends");
-    host.finish(3000);
-    expect(fake.log.contains("forget " + QString::fromUtf8(pb)), "finish() drops the other window's own profile");
+    QByteArray pa;
+    QByteArray pb;
+    {
+        BrowserLoginHost host;
+        host.pick(QString(), &fakeGet);
+        fake.log.clear();
+        const hts_browser_login_id a = host.open(LoginWindowRequest()).id;
+        LoginWindowRequest r;
+        r.project = dir + "/../escape";
+        const hts_browser_login_id b = host.open(r).id;
+        pa = fake.open.value(a).profile;
+        pb = fake.open.value(b).profile;
+        expect(pa.startsWith("httraqt-window-") && pb.startsWith("httraqt-window-") && pa != pb,
+               "a window without a usable project gets a profile of its own, never the backend's shared one");
+        endSession(a, HTS_BL_RESULT_DONE_BUTTON);
+        expect(waitFor([&]() {
+            return fake.log.contains("forget " + QString::fromUtf8(pa));
+        }), "a window's own profile is dropped when it ends");
+        host.finish(3000);
+        expect(fake.log.contains("forget " + QString::fromUtf8(pb)), "finish() drops the other window's own profile");
+    }
 
     BrowserLoginHost second;
     second.pick(QString(), &fakeGet);
     const QByteArray pc = fake.open.value(second.open(LoginWindowRequest()).id).profile;
     expect(pc.startsWith("httraqt-window-") && pc != pa && pc != pb,
-           "a later host never reuses a private profile name, which a dead host's window may still run on");
+           "a later host never reuses a destroyed host's private profile name");
     second.finish(3000);
+}
+
+static void checkDeletedWorkingDir(const QString &dir)
+{
+    BrowserLoginHost host;
+    host.pick(QString(), &fakeGet);
+    const QByteArray own = fake.open.value(host.open(LoginWindowRequest()).id).profile;
+    const QString cwd = QDir::currentPath();
+    QDir(dir).mkdir("gone");
+    QDir::setCurrent(dir + "/gone");
+
+    // Windows cannot remove the working directory.
+    if (QDir(dir).rmdir("gone")) {
+        LoginWindowRequest r;
+        r.project = QString::fromUtf8(own);
+        const QByteArray got = fake.open.value(host.open(r).id).profile;
+        expect(got.startsWith("httraqt-window-") && got != own,
+               "a relative project without a working directory never shares a private window's profile");
+        expect(host.cookies(r.project).isEmpty(), "cookies() of a relative project without a working directory reads nothing");
+    }
+
+    QDir::setCurrent(cwd);
+    host.finish(3000);
 }
 
 static void checkClearAndHelp(const QString &project)
@@ -923,7 +950,7 @@ static void checkLibrary(const QString &dir)
 {
     const QString log = dir + "/fake.log";
     qputenv("FAKE_BL_LOG", QFile::encodeName(log));
-    // A library that pick() refuses stays loaded, so those cases run on copies and keep the original's load count.
+    // A library that pick() refuses stays loaded, so the refusal cases run on a copy and later cases see the original unload.
     const QFileInfo library(FAKE_LOGIN_LIBRARY);
     const auto copyOf = [&](const QString &prefix) {
         const QString copy = dir + "/" + prefix + library.fileName();
@@ -931,20 +958,24 @@ static void checkLibrary(const QString &dir)
         return copy;
     };
     const QString refused = copyOf("refused-");
+    QString why;
 
     for (const char *mode : {"null", "abi"}) {
         QFile::remove(log);
         qputenv("FAKE_BL_MODE", mode);
         BrowserLoginHost host;
-        QString why;
         expect(!host.pick(refused, nullptr, &why) && !why.isEmpty(), "a library without a usable table is refused");
         expect(readLog(log) == "get\n", "a refused library stays loaded");
     }
 
     QFile::remove(log);
+    BrowserLoginHost noEntry;
+    expect(!noEntry.pick(FAKE_NO_ENTRY_LIBRARY, nullptr, &why) && why.contains("entry") && readLog(log).isEmpty(),
+           "a library without the entry point is refused and stays loaded");
+
+    QFile::remove(log);
     qputenv("FAKE_BL_MODE", "null");
     BrowserLoginHost fallback;
-    QString why;
     expect(fallback.pick(refused, &fakeGet, &why) && fallback.hasBackend() && !why.isEmpty(),
            "a refused library falls back to the in-process backend, and says why");
     fallback.finish(3000);
@@ -1012,11 +1043,10 @@ static void checkLibrary(const QString &dir)
                "the host that holds the library still runs it after a second host was refused");
     }
 
-    const QString live = copyOf("live-");
     QFile::remove(log);
     {
         BrowserLoginHost host;
-        host.pick(live, nullptr);
+        host.pick(FAKE_LOGIN_LIBRARY, nullptr);
         LoginWindowRequest r;
         r.project = dir + "/p";
         host.open(r);
@@ -1024,7 +1054,7 @@ static void checkLibrary(const QString &dir)
         for (const char *mode : {"null", "abi"}) {
             qputenv("FAKE_BL_MODE", mode);
             BrowserLoginHost later;
-            expect(!later.pick(live, nullptr), "a later host is refused a library that now serves no usable table");
+            expect(!later.pick(FAKE_LOGIN_LIBRARY, nullptr), "a later host is refused a library that now serves no usable table");
         }
 
         qputenv("FAKE_BL_MODE", "ok");
@@ -1094,6 +1124,7 @@ int main(int argc, char **argv)
     checkCookie();
     checkSession(&child, dir.path() + "/project/./");
     checkPrivateProfile(dir.path());
+    checkDeletedWorkingDir(dir.path());
     checkClearAndHelp(dir.path() + "/project");
     checkTeardown(dir.path() + "/project");
     checkReopenDuringForget(dir.path() + "/project");
