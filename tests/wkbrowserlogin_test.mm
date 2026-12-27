@@ -830,6 +830,7 @@ void testProtectedForget()
            "control: a MEMORY profile takes any name");
 
     // HOME and TMPDIR name scratch folders, so a forget() that wrongly runs deletes only those.
+    // The real home and temporary folders are not tested, because a regression would delete them.
     NSFileManager *fm = [NSFileManager defaultManager];
     NSString *above = homeFolder(@"wk-fake-home");
     NSString *home = [above stringByAppendingPathComponent:@"home"];

@@ -706,6 +706,17 @@ bool under(const std::string &key, const std::string &top)
     return key.size() == top.size() || (isDiskKey(top) && (top.back() == '/' || key[top.size()] == '/'));
 }
 
+/// Adds the environment variable NAME to PATHS when it holds an absolute path.
+void addEnvPath(NSMutableArray<NSString *> *paths, const char *name)
+{
+    const char *v = getenv(name);
+    NSString *p = v != nullptr ? str(v) : nil;
+
+    if (p.absolutePath) {
+        [paths addObject:p];
+    }
+}
+
 /// Must forget() refuse FOLDER, because it walks and deletes the whole folder?
 /// Returns true for the root, a folder just below it, a home folder or one above it, and a temporary root.
 bool protectedFolder(NSString *folder)
@@ -714,20 +725,22 @@ bool protectedFolder(NSString *folder)
         return true;
     }
 
-    const char *home = getenv("HOME");
-    const char *tmp = getenv("TMPDIR");
+    NSMutableArray<NSString *> *homes = [NSMutableArray arrayWithObject:NSHomeDirectory()];
+    NSMutableArray<NSString *> *temps = [NSMutableArray arrayWithObjects:NSTemporaryDirectory(), @"/tmp", nil];
+    addEnvPath(homes, "HOME");
+    addEnvPath(temps, "TMPDIR");
     NSString *above = [folder stringByAppendingString:@"/"];
 
-    for (NSString *h in @[NSHomeDirectory(), home != nullptr ? str(home) : @""]) {
-        NSString *r = h.length > 0 ? resolvedPath(h) : nil;
+    for (NSString *h in homes) {
+        NSString *r = resolvedPath(h);
 
-        if (r != nil && ([r isEqualToString:folder] || [r hasPrefix:above])) {
+        if ([r isEqualToString:folder] || [r hasPrefix:above]) {
             return true;
         }
     }
 
-    for (NSString *t in @[NSTemporaryDirectory(), tmp != nullptr ? str(tmp) : @"", @"/tmp"]) {
-        if (t.length > 0 && [resolvedPath(t) isEqualToString:folder]) {
+    for (NSString *t in temps) {
+        if ([resolvedPath(t) isEqualToString:folder]) {
             return true;
         }
     }
