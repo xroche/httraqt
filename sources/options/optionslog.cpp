@@ -48,7 +48,7 @@ optionsLog::optionsLog(QWidget* parent, Qt::WindowFlags fl)
     logForm::editWarcFile->setValidator(new QRegularExpressionValidator(QRegularExpression("(?!-)[^/\\\\:\"]*"), this));
     logForm::editWarcFile->setMaxLength(255);
     logForm::editWarcMaxSize->setToolTip(this->dialog->translate(_WARC_MAX_SIZE_TIP));
-    logForm::editWarcMaxSize->setValidator(new QRegularExpressionValidator(QRegularExpression("[0-9]{0,18}"), this));
+    logForm::editWarcMaxSize->setValidator(new QRegularExpressionValidator(QRegularExpression("[0-9]{0,19}"), this));
     logForm::checkEvents->setToolTip(this->dialog->translate(_EVENTS_TIP));
     logForm::editWarcMaxSize->setProperty("helpTopic", "opt-warc-max-size");
     logForm::checkManifest->setProperty("helpTopic", "opt-manifest");
@@ -59,15 +59,8 @@ optionsLog::optionsLog(QWidget* parent, Qt::WindowFlags fl)
     logForm::checkChanges->setToolTip(this->dialog->translate(_CHANGES_TIP));
     logForm::checkSingleFile->setToolTip(this->dialog->translate(_SINGLE_FILE_TIP));
     logForm::editSingleFileMax->setToolTip(this->dialog->translate(_SINGLE_FILE_MAX_TIP));
-    logForm::editSingleFileMax->setValidator(new QRegularExpressionValidator(QRegularExpression("[0-9]{0,18}"), this));
+    logForm::editSingleFileMax->setValidator(new QRegularExpressionValidator(QRegularExpression("[0-9]{0,19}"), this));
     connect(logForm::checkSingleFile, &QCheckBox::toggled, this, &optionsLog::singleFileToggled);
-    singleFileToggled(logForm::checkSingleFile->isChecked());
-}
-
-
-void optionsLog::holdManifest(bool on)
-{
-    loading = on;
     singleFileToggled(logForm::checkSingleFile->isChecked());
 }
 
@@ -83,17 +76,11 @@ void optionsLog::warcToggled(bool on)
     logForm::editWarcMaxSize->setEnabled(on);
 }
 
-
-// The engine ignores the size without the single-file box, and refuses the manifest with it.
+// The engine ignores the size without single-file and refuses the manifest with it, so Manifest is greyed but keeps its tick, as in WinHTTrack.
 void optionsLog::singleFileToggled(bool on)
 {
     logForm::labelSingleFileMax->setEnabled(on);
     logForm::editSingleFileMax->setEnabled(on);
-
-    if (on && !loading) {
-        logForm::checkManifest->setChecked(false);
-    }
-
     logForm::checkManifest->setEnabled(!on);
     logForm::checkManifest->setToolTip(this->dialog->translate(on ? _MANIFEST_BLOCKED : _MANIFEST_TIP));
 }

@@ -19,13 +19,14 @@ enum OwnStep {
     ToProject, NameAbandoned, TypeUrl, AbandonedOptionsOk, BackToProject, NextAgain, CheckCancelled,
     NameFirst, FirstOptions, NameSecond, SecondOptions, NameOld, EditOld, OldOptionsOk, CheckOldCancelled,
     NameOldAgain, TypeSavedUrl, SaveOnly, CheckSaved, CheckFreshProject, CheckFinished,
-    PickThenType, BackToTyped, CheckTyped, EditOldAgain, RenameOld, CheckKept, SaveCopy, CheckCopy, Done
+    PickThenType, BackToTyped, CheckTyped, EditOldAgain, RenameOld, CheckReset, SaveCopy, CheckCopy, Done
 };
 
 const QString abandonedUrl = "http://127.0.0.1:1/abandoned";
 const QString savedUrl = "http://127.0.0.1:1/saved";
 const QString renamedUrl = "http://127.0.0.1:1/renamed";
-const QString keptUrl = "http://127.0.0.1:1/kept";
+const QString droppedUrl = "http://127.0.0.1:1/dropped";
+const QString copiedUrl = "http://127.0.0.1:1/copied";
 const QByteArray oldProfile = "Category=Old\nCurrentAction=1\nNear=1\n";
 QString base;
 QByteArray oldBefore;
@@ -446,7 +447,12 @@ void tick(const QString &, const QString &dir)
     case EditOldAgain:
         if (app->currentTab == Options) {
             oldBefore = oldProfileText() + fileText(base + "/old.whtt");
-            urlBox()->setText(keptUrl);
+
+            if (nearStart() != 1 || action()->currentIndex() != 1) {
+                fail("the old project's options and action are not shown");
+            }
+
+            urlBox()->setText(droppedUrl);
             click(buttons->backButton);
             next();
         }
@@ -462,13 +468,14 @@ void tick(const QString &, const QString &dir)
 
         break;
 
-    // As in WinHTTrack, a new name keeps the URLs and options of the project loaded before.
-    case CheckKept:
+    // As in WinHTTrack, a new name after an existing project starts from the defaults and an empty URL page.
+    case CheckReset:
         if (app->currentTab == Options) {
-            if (urlBox()->toPlainText().trimmed() != keptUrl || nearStart() != 1) {
-                fail("a new name after an existing project lost its URLs or options");
+            if (!urlBox()->toPlainText().isEmpty() || nearStart() != 0 || action()->currentIndex() != 0) {
+                fail("a new name after an existing project kept its URLs, options or action");
             }
 
+            urlBox()->setText(copiedUrl);
             click(buttons->nextButton);
             next();
         }
@@ -488,8 +495,8 @@ void tick(const QString &, const QString &dir)
         if (app->currentTab == Start) {
             const QByteArray copied = profileText("copied");
 
-            if (!copied.contains(keptUrl.toUtf8()) || !copied.contains("Near=1")) {
-                fail("the new project was not saved with the kept URLs and options");
+            if (!copied.contains(copiedUrl.toUtf8()) || copied.contains(droppedUrl.toUtf8()) || !copied.contains("Near=0")) {
+                fail("the new project was not saved with its own URL and the default options");
             }
 
             if (oldProfileText() + fileText(base + "/old.whtt") != oldBefore) {

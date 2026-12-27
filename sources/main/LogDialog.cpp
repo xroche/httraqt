@@ -63,13 +63,13 @@ LogDialog::LogDialog(const QString &logDir, bool errorsOnly, QWidget *parent)
     layout->addWidget(text);
     layout->addWidget(buttons);
 
-    connect(filter, SIGNAL(currentIndexChanged(int)), this, SLOT(reload()));
-    connect(findText, SIGNAL(returnPressed()), this, SLOT(findNext()));
-    connect(findButton, SIGNAL(clicked()), this, SLOT(findNext()));
-    connect(switchButton, SIGNAL(clicked()), this, SLOT(switchLog()));
-    connect(buttons, SIGNAL(rejected()), this, SLOT(reject()));
+    connect(filter, &QComboBox::currentIndexChanged, this, &LogDialog::reload);
+    connect(findText, &QLineEdit::returnPressed, this, &LogDialog::findNext);
+    connect(findButton, &QPushButton::clicked, this, &LogDialog::findNext);
+    connect(switchButton, &QPushButton::clicked, this, &LogDialog::switchLog);
+    connect(buttons, &QDialogButtonBox::rejected, this, &LogDialog::reject);
     QTimer *timer = new QTimer(this);
-    connect(timer, SIGNAL(timeout()), this, SLOT(readMore()));
+    connect(timer, &QTimer::timeout, this, &LogDialog::readMore);
     timer->start(500);
     reload();
 }

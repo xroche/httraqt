@@ -51,7 +51,7 @@ static constexpr bool byteLess(const char *a, const char *b)
         b++;
     }
 
-    return (unsigned char)*a < (unsigned char)*b;
+    return static_cast<unsigned char>(*a) < static_cast<unsigned char>(*b);
 }
 
 static constexpr bool idsSorted()
@@ -70,7 +70,7 @@ static_assert(idsSorted(), "sort translator_texts.h by id, in byte order (LC_ALL
 
 bool cTranslator::loadTranslation(const QString &engineFile)
 {
-    const int vecSize = (int)std::size(engText);
+    const int vecSize = static_cast<int>(std::size(engText));
     translateTable.clear();
     translateTable.resize(vecSize);
     const QHash<QString, QString> pairs = readEnginePairs(engineFile);
@@ -95,7 +95,7 @@ const QString cTranslator::translate( int id )
 {
     QString m;
 
-    if (id < 0 || id >= (int)std::size(engText)) {
+    if (id < 0 || id >= static_cast<int>(std::size(engText))) {
         return "";
     }
 

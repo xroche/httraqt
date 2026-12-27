@@ -8,7 +8,7 @@
 
 MirrorEnd readMirrorEnd(httrackp *opt)
 {
-    switch (hts_get_mirror_outcome(opt, NULL)) {
+    switch (hts_get_mirror_outcome(opt, nullptr)) {
         case HTS_MIRROR_COMPLETE:
             return MirrorEnd::Complete;
 
@@ -30,13 +30,13 @@ MirrorEnd readMirrorEnd(httrackp *opt)
 
 QString readMirrorError(httrackp *opt)
 {
-    return opt != NULL ? QString::fromUtf8(hts_errmsg(opt)).trimmed() : QString();
+    return opt != nullptr ? QString::fromUtf8(hts_errmsg(opt)).trimmed() : QString();
 }
 
 
 QString readMirrorReason(httrackp *opt)
 {
-    const char *reason = NULL;
+    const char *reason = nullptr;
     std::ignore = hts_get_mirror_outcome(opt, &reason); // readMirrorEnd() reads the outcome
     return QString::fromUtf8(reason);
 }

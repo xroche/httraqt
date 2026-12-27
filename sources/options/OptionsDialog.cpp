@@ -76,7 +76,7 @@ OptionsDialog::OptionsDialog(QWidget* parent, Qt::WindowFlags fl)
         tabBar->insertTab (i, translate(headers[i]));
     }
 
-    connect(tabBar, SIGNAL(currentChanged(int)), this, SLOT(switchPages(int)));
+    connect(tabBar, &QTabBar::currentChanged, this, &OptionsDialog::switchPages);
 
     tabBar->hide();
     verticalLayout->setSpacing(0); // the two rows touch, as in WinHTTrack
@@ -152,16 +152,16 @@ OptionsDialog::OptionsDialog(QWidget* parent, Qt::WindowFlags fl)
     resize(size);
     move(pos);
 
-    connect(buttonOk, SIGNAL(clicked()), this, SLOT(onOk()));
-    connect(buttonCancel, SIGNAL(clicked()), this, SLOT(reject()));
-    connect(pushDefault, SIGNAL(clicked()), this, SLOT(onSaveDefOptions()));
+    connect(buttonOk, &QPushButton::clicked, this, &OptionsDialog::onOk);
+    connect(buttonCancel, &QPushButton::clicked, this, &OptionsDialog::reject);
+    connect(pushDefault, &QPushButton::clicked, this, &OptionsDialog::onSaveDefOptions);
     pushDefault->setToolTip(translate(_SAVE_DEFAULTS_TIP));
     buttonOk->setText(translate(_OK));
     buttonCancel->setText(translate(_CANCEL));
     buttonHelp->setText(translate(_HELP));
     pushDefault->setText(translate(_SAVEDEF));
     setWindowTitle(translate(_PROJECT_OPTIONS));
-    connect(buttonHelp, SIGNAL(clicked()), this, SLOT(onHelp()));
+    connect(buttonHelp, &QPushButton::clicked, this, &OptionsDialog::onHelp);
     QAction *help = new QAction(this);
     help->setShortcut(QKeySequence(Qt::Key_F1));
     connect(help, &QAction::triggered, this, &OptionsDialog::onHelp);
@@ -181,7 +181,7 @@ OptionsDialog::OptionsDialog(QWidget* parent, Qt::WindowFlags fl)
     setToGUI();
     rulesAtOpen = savedText(pRulez->findChild<QTextEdit *>("scanList"));
 
-    if (this->mainWindow->global_opt != NULL) {
+    if (this->mainWindow->global_opt != nullptr) {
         pRulez->findChild<QLabel *>("labelExt")->setText(translate(_LIVE_RULES));
         greyNonLivePages();
     }
@@ -291,7 +291,7 @@ void OptionsDialog::initOptionsDialog()
 void OptionsDialog::getFromGUI()
 {
     for (trWidgets &info : _tabTextInfos) {
-        QMetaType::Type optType = (QMetaType::Type)info.value.typeId();
+        QMetaType::Type optType = static_cast<QMetaType::Type>(info.value.typeId());
 
         switch (info.wtype) {
             case CHECKBOX:
@@ -401,11 +401,8 @@ void OptionsDialog::getFromGUI()
 
 void OptionsDialog::setToGUI()
 {
-    pBuild->holdCleanUrls(true);
-    pLog->holdManifest(true);
-
     for (trWidgets &info : _tabTextInfos) {
-        QMetaType::Type optTypeLo = (QMetaType::Type)info.value.typeId();// & 0x0f;
+        QMetaType::Type optTypeLo = static_cast<QMetaType::Type>(info.value.typeId());// & 0x0f;
 
         switch (info.wtype) {
             case LABEL: {
@@ -565,8 +562,7 @@ void OptionsDialog::setToGUI()
     pBrowser->loadAccept();
     pProxy->loadProxy();
     pBuild->loadBuildString();
-    pBuild->holdCleanUrls(false);
-    pLog->holdManifest(false);
+    pBuild->updateCleanUrls();
 }
 
 
@@ -692,7 +688,7 @@ bool OptionsDialog::aliasesRefused()
 
 bool OptionsDialog::liveRulesRefused()
 {
-    if (mainWindow->global_opt == NULL) {
+    if (mainWindow->global_opt == nullptr) {
         return false;
     }
 
@@ -727,7 +723,7 @@ void OptionsDialog::onOk()
 
     getFromGUI();
 
-    if (mainWindow->global_opt != NULL) { // as in WinHTTrack, the wizard keeps them in memory until Finish
+    if (mainWindow->global_opt != nullptr) { // as in WinHTTrack, the wizard keeps them in memory until Finish
         mainWindow->writeSettings(false);
     }
 

@@ -56,11 +56,11 @@ OptionsTab::OptionsTab(QWidget *parent, Qt::WindowFlags fl)
     comboAction->setCurrentIndex(0);
     label03_2->setText(translate(hl01[0]));
 
-    connect(label01, SIGNAL(clicked()), this, SLOT(onSetOptions()));
-    connect(label04, SIGNAL(clicked()), this, SLOT(onAddURL()));
-    connect(label05_2, SIGNAL(clicked()), this, SLOT(onGetClipboard()));
-    connect(label12, SIGNAL(clicked()), this, SLOT(onURLList()));
-    connect(comboAction, SIGNAL(currentIndexChanged(int)), this, SLOT(showHelp()));
+    connect(label01, &QPushButton::clicked, this, &OptionsTab::onSetOptions);
+    connect(label04, &QPushButton::clicked, this, &OptionsTab::onAddURL);
+    connect(label05_2, &QPushButton::clicked, this, &OptionsTab::onGetClipboard);
+    connect(label12, &QPushButton::clicked, this, &OptionsTab::onURLList);
+    connect(comboAction, &QComboBox::currentIndexChanged, this, &OptionsTab::showHelp);
 
     const std::function<void(const QStringList &)> addUrls = [this](const QStringList & urls) {
         appendUrls(urls);
@@ -289,7 +289,7 @@ void OptionsTab::showHelp()
 {
     int pos = comboAction->currentIndex();
 
-    if (pos < 0 || pos >= (int)std::size(hl01)) { // the combo is being refilled
+    if (pos < 0 || pos >= static_cast<int>(std::size(hl01))) { // the combo is being refilled
         return;
     }
 

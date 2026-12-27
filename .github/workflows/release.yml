@@ -63,7 +63,7 @@ jobs:
 
   macos-sign:
     name: macOS arm64 DMG, signed and notarized
-    needs: [engine, build]
+    needs: [engine, build, smoke-macos]
     if: ${{ (github.event_name == 'push' && github.ref_type == 'tag') || (github.event_name == 'workflow_dispatch' && inputs.sign) }}
     runs-on: macos-15
     environment: signing
@@ -208,7 +208,7 @@ jobs:
   # This job signs only bytes that build.yml tested, and runs none of them.
   windows-sign:
     name: Windows x64 installer, signed
-    needs: [engine, build]
+    needs: [engine, build, smoke-windows]
     if: ${{ (github.event_name == 'push' && github.ref_type == 'tag') || (github.event_name == 'workflow_dispatch' && inputs.sign) }}
     runs-on: windows-2022
     timeout-minutes: 45
@@ -321,6 +321,82 @@ jobs:
           $dll = $p.Modules | Where-Object { $_.ModuleName -eq "libhttrack.dll" } | Select-Object -First 1
           Stop-Process -Id $p.Id
           if (-not $dll -or -not $dll.FileName.StartsWith("$app\", [StringComparison]::OrdinalIgnoreCase)) { throw "libhttrack.dll came from '$($dll.FileName)'" }
+
+  # Signing waits for these tests of the unsigned packages.
+  smoke-windows:
+    name: Windows installer, smoke test
+    needs: build
+    runs-on: windows-2022
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c  # v8.0.1
+        with:
+          name: HTTraQt-windows-x64
+          path: ${{ runner.temp }}/dl
+
+      - name: Install the package and mirror a local site with it
+        shell: pwsh
+        run: |
+          $setup = Get-Item "$env:RUNNER_TEMP\dl\HTTraQt-*-setup.exe"
+          $app = "$env:RUNNER_TEMP\installed"
+          $p = Start-Process -FilePath $setup.FullName -ArgumentList "/VERYSILENT", "/SUPPRESSMSGBOXES", "/CURRENTUSER", "/DIR=$app" -Wait -PassThru
+          if ($p.ExitCode -ne 0) { throw "the installer exited with $($p.ExitCode)" }
+          # Control: with its help and catalogs hidden, the smoke test must report both missing.
+          Rename-Item "$app\html" "html.hidden"
+          Rename-Item "$app\lang" "lang.hidden"
+          python tests\smoke_mirror.py --require-resources "$app\httraqt.exe" "$env:RUNNER_TEMP\smoke" *> "$env:RUNNER_TEMP\smoke-control.log"
+          if ($LASTEXITCODE -eq 0 -or -not (Select-String -Quiet -SimpleMatch "MISSING: httraqt: no local help pages found" "$env:RUNNER_TEMP\smoke-control.log") -or -not (Select-String -Quiet -SimpleMatch "MISSING: httraqt: no language catalog found" "$env:RUNNER_TEMP\smoke-control.log")) {
+            Get-Content "$env:RUNNER_TEMP\smoke-control.log"
+            throw "the control run did not fail on the hidden help and catalogs"
+          }
+          Rename-Item "$app\html.hidden" "html"
+          Rename-Item "$app\lang.hidden" "lang"
+          python tests\smoke_mirror.py --require-resources "$app\httraqt.exe" "$env:RUNNER_TEMP\smoke"
+          if ($LASTEXITCODE -ne 0) { throw "the smoke test failed" }
+
+  smoke-macos:
+    name: macOS DMG, smoke test
+    needs: build
+    runs-on: macos-15
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c  # v8.0.1
+        with:
+          name: HTTraQt-macos-arm64
+          path: ${{ runner.temp }}/dl
+
+      - name: Copy the app out of the DMG and mirror a local site with it
+        run: |
+          set -euo pipefail
+          hdiutil attach -nobrowse -readonly -mountpoint "$RUNNER_TEMP/dmg" "$RUNNER_TEMP/dl/HTTraQt.dmg"
+          ditto "$RUNNER_TEMP/dmg/HTTraQt.app" "$RUNNER_TEMP/HTTraQt.app"
+          test -x "$RUNNER_TEMP/HTTraQt.app/Contents/MacOS/HTTraQt"
+          hdiutil detach "$RUNNER_TEMP/dmg"
+          res="$RUNNER_TEMP/HTTraQt.app/Contents/Resources"
+          smoke() {
+            python3 tests/smoke_mirror.py --require-resources "$RUNNER_TEMP/HTTraQt.app/Contents/MacOS/HTTraQt" "$RUNNER_TEMP/smoke"
+          }
+          # Control: with its help and catalogs hidden, the smoke test must report both missing.
+          mv "$res/help" "$res/help.hidden"
+          mv "$res/engine-lang" "$res/engine-lang.hidden"
+          if smoke >"$RUNNER_TEMP/smoke-control.log" 2>&1; then
+            cat "$RUNNER_TEMP/smoke-control.log"
+            echo "::error::the smoke test passed with no help pages or catalogs"
+            exit 1
+          fi
+          grep -F "MISSING: httraqt: no local help pages found" "$RUNNER_TEMP/smoke-control.log"
+          grep -F "MISSING: httraqt: no language catalog found" "$RUNNER_TEMP/smoke-control.log"
+          mv "$res/help.hidden" "$res/help"
+          mv "$res/engine-lang.hidden" "$res/engine-lang"
+          smoke
 
   # A second machine checks, so the signer does not vouch for itself.
   windows-verify:

@@ -32,10 +32,10 @@ buttonPanel::buttonPanel(QWidget *parent, Qt::WindowFlags fl)
 
     this->mainWindow = static_cast<HTTraQt*>(parent);
 
-    connect(backButton, SIGNAL(clicked()), this, SLOT(onBack()));
-    connect(nextButton, SIGNAL(clicked()), this, SLOT(onNext()));
-    connect(stopButton, SIGNAL(clicked()), this, SLOT(onStop()));
-    connect(helpButton, SIGNAL(clicked()), this, SLOT(onHelp()));
+    connect(backButton, &QPushButton::clicked, this, &buttonPanel::onBack);
+    connect(nextButton, &QPushButton::clicked, this, &buttonPanel::onNext);
+    connect(stopButton, &QPushButton::clicked, this, &buttonPanel::onStop);
+    connect(helpButton, &QPushButton::clicked, this, &buttonPanel::onHelp);
 
     // As in WinHTTrack, Escape presses Cancel on the progress page.
     escape = new QShortcut(QKeySequence(Qt::Key_Escape), this);
