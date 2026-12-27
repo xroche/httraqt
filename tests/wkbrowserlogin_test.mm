@@ -644,6 +644,36 @@ void testForgetBlocksNestedOpen()
     }
 }
 
+void testNestedForgetHoldsRetry()
+{
+    NSString *d = homeFolder(@"wk-nested-holds-retry");
+    NSString *sub = [d stringByAppendingPathComponent:@"sub"];
+    NSUUID *u = keepWithCookie(sub, @"nested");
+    StoreMap m;
+    m.current = [NSUUID UUID];
+    m.forget = true;
+    expect(u != nil && writeMap(folderOf(d.UTF8String), m), "mark a forget() of the outer folder as owed");
+    const std::string key = keyOf(d.UTF8String, HTS_BL_PROFILE_KEEP);
+    Run r;
+    Run *rp = &r;
+    __block int32_t res = HTS_BL_RESULT_NONE;
+    __block size_t retries = 0;
+    // forget() pumps while WebKit deletes the nested store, so this open() runs inside it.
+    dispatch_async(dispatch_get_main_queue(), ^{
+        res = openRun(rp, HTS_BL_PROFILE_KEEP, d.UTF8String);
+        retries = bk().retrying.count(key);
+    });
+    expect(api()->forget(sub.UTF8String, HTS_BL_PROFILE_KEEP, 5000) == HTS_BL_RESULT_OK, "forget() of the subfolder");
+    expect(res == HTS_BL_RESULT_BUSY, "control: open() ran inside forget() and found the owed forget()");
+    expect(retries == 0, "an owed forget() above a running forget() starts no retry");
+
+    if (r.sid != 0) {
+        closeRun(&r, HTS_BL_CLOSE_DISCARD);
+    }
+
+    expect(cookiesUntilNotBusy(d) == HTS_BL_RESULT_OK, "the owed forget() is retried later");
+}
+
 void testRetryBlocksNested()
 {
     NSString *d = homeFolder(@"wk-nested-retry");
@@ -784,6 +814,8 @@ void testShallowForget()
     const char *f = "/htsbl-wk-test-missing";
     expect(api()->forget(f, HTS_BL_PROFILE_KEEP, 0) == HTS_BL_RESULT_BAD_REQUEST,
            "forget() of a folder just below the root answers BAD_REQUEST");
+    expect(api()->forget("/private/htsbl-wk-test-missing", HTS_BL_PROFILE_KEEP, 0) == HTS_BL_RESULT_OK,
+           "control: a folder two levels down is allowed");
     expect(api()->forget("/", HTS_BL_PROFILE_MEMORY, 0) == HTS_BL_RESULT_OK,
            "control: a MEMORY profile takes any name");
 }
@@ -798,40 +830,54 @@ void HTS_BL_CALL openOnDestroyed(void *ctx, hts_browser_login_id, int32_t event,
     }
 }
 
-/// Lets open() or cookies() of D drop D's stale cached profile, with a trace callback that calls open(D).
-void testTraceInLookup(bool viaOpen)
+enum class Lookup { Open, Cookies, OwedCookies };
+
+/// Does open() of another folder, from the trace of a profile that open() or cookies() drops, answer BUSY?
+void testTraceInLookup(Lookup how)
 {
-    NSString *d = homeFolder(viaOpen ? @"wk-trace-open" : @"wk-trace-cookies");
+    NSString *d = homeFolder(@"wk-trace-lookup");
+    NSString *other = homeFolder(@"wk-trace-other");
     const char *f = d.UTF8String;
-    expect(openAndDiscard(HTS_BL_PROFILE_KEEP, f) == HTS_BL_RESULT_DISCARDED,
-           "control: open(KEEP) leaves a cached profile");
-    expect([[NSFileManager defaultManager] removeItemAtPath:mapPath(folderOf(f)) error:nil], "delete the map");
+    expect(openAndDiscard(HTS_BL_PROFILE_KEEP, f) == HTS_BL_RESULT_DISCARDED, "control: open(KEEP) and discard");
+    StoreMap m = readMap(folderOf(f));
+
+    // A stale map makes the lookup drop the cached profile, and an owed forget() makes the retry drop it.
+    if (how == Lookup::OwedCookies) {
+        m.forget = true;
+        expect(writeMap(folderOf(f), m), "mark a forget() as owed");
+    } else {
+        expect([[NSFileManager defaultManager] removeItemAtPath:mapPath(folderOf(f)) error:nil], "delete the map");
+    }
+
     Run inner;
     Run outer;
-    openOnDestroyedProfile = f;
+    openOnDestroyedProfile = other.UTF8String;
     openOnDestroyedResult = HTS_BL_RESULT_NONE;
     bk().trace = openOnDestroyed;
     bk().traceCtx = &inner;
 
-    if (viaOpen) {
+    if (how == Lookup::Open) {
         expect(openRun(&outer, HTS_BL_PROFILE_KEEP, f) == HTS_BL_RESULT_OK, "open() drops the stale profile");
     } else {
-        expect(api()->cookies(f, HTS_BL_PROFILE_KEEP, anyCookie, nullptr) == HTS_BL_RESULT_OK,
-               "cookies() drops the stale profile");
+        const int32_t want = how == Lookup::OwedCookies ? HTS_BL_RESULT_BUSY : HTS_BL_RESULT_OK;
+        expect(api()->cookies(f, HTS_BL_PROFILE_KEEP, anyCookie, nullptr) == want, "cookies() drops the profile");
     }
 
     bk().trace = nullptr;
     expect(openOnDestroyedResult != HTS_BL_RESULT_NONE, "control: the drop was traced");
-    expect(openOnDestroyedResult == HTS_BL_RESULT_BUSY, "open() from a trace callback inside the lookup answers BUSY");
+    expect(openOnDestroyedResult == HTS_BL_RESULT_BUSY, "open() from a trace inside open() or cookies() answers BUSY");
 
-    Run *runs[] = {&inner, &outer};
-
-    for (Run *r : runs) {
-        if (r->sid != 0) {
-            closeRun(r, HTS_BL_CLOSE_DISCARD);
-        }
+    if (outer.sid != 0) {
+        closeRun(&outer, HTS_BL_CLOSE_DISCARD);
     }
 
+    // Only a regression opens the other folder.
+    if (inner.sid != 0) {
+        closeRun(&inner, HTS_BL_CLOSE_DISCARD);
+        expect(api()->forget(other.UTF8String, HTS_BL_PROFILE_KEEP, 5000) == HTS_BL_RESULT_OK, "forget() the other folder");
+    }
+
+    expect(cookiesUntilNotBusy(d) == HTS_BL_RESULT_OK, "control: no forget() is owed any more");
     expect(api()->forget(f, HTS_BL_PROFILE_KEEP, 5000) == HTS_BL_RESULT_OK, "forget() the folder");
 }
 
@@ -1096,6 +1142,9 @@ int main(int argc, char **argv)
             testForgetBlocksNestedOpen();
         }
         @autoreleasepool {
+            testNestedForgetHoldsRetry();
+        }
+        @autoreleasepool {
             testForgetEvictedOpen();
         }
         @autoreleasepool {
@@ -1114,10 +1163,13 @@ int main(int argc, char **argv)
             testShallowForget();
         }
         @autoreleasepool {
-            testTraceInLookup(true);
+            testTraceInLookup(Lookup::Open);
         }
         @autoreleasepool {
-            testTraceInLookup(false);
+            testTraceInLookup(Lookup::Cookies);
+        }
+        @autoreleasepool {
+            testTraceInLookup(Lookup::OwedCookies);
         }
         @autoreleasepool {
             testFolderKey();

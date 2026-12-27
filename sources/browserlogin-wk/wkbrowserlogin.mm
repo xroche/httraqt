@@ -1807,6 +1807,13 @@ bool forgetOwed(NSString *folder)
 
     const std::string key = diskKey(folder);
 
+    // The retry would delete a map that a forget() below may still write.
+    for (const std::string &k : bk().forgetting) {
+        if (under(k, key)) {
+            return true;
+        }
+    }
+
     // One retry at a time, and none while a session may use a store WebKit has not written yet.
     if (bk().retrying.count(key) != 0 || !sessionsOfKey(key).empty()) {
         return true;
@@ -1909,13 +1916,15 @@ hts_browser_login_id HTS_BL_CALL blOpen(const hts_browser_login_request *request
     const bool disk = request->profile_mode != HTS_BL_PROFILE_MEMORY;
     const std::string key = keyOf(request->profile, request->profile_mode);
 
+    // A profile dropped from here on traces inside this call.
+    b.apiDepth++;
+
     if (forgetRunning(key) || (disk && forgetOwed(folderOf(request->profile)))) {
+        b.apiDepth--;
         res = HTS_BL_RESULT_BUSY;
         return 0;
     }
 
-    // findProfile() may drop a profile, and its trace callback counts as inside this call.
-    b.apiDepth++;
     Profile *p = findProfile(key);
 
     // A FRESH swap would empty a pending harvest's cookies, and a queued close(HARVEST) counts as pending.
@@ -2081,11 +2090,13 @@ int32_t HTS_BL_CALL blCookies(const char *profile, int32_t mode, hts_browser_log
     const std::string key = keyOf(profile, mode);
     const bool disk = mode != HTS_BL_PROFILE_MEMORY;
 
+    b.apiDepth++;
+
     if (forgetRunning(key) || (disk && forgetOwed(folderOf(profile)))) {
+        b.apiDepth--;
         return HTS_BL_RESULT_BUSY;
     }
 
-    b.apiDepth++;
     Profile *p = findProfile(key);
 
     // A store from an earlier run, kept for a later open().
@@ -2215,7 +2226,7 @@ int32_t HTS_BL_CALL blForget(const char *profile, int32_t mode, uint32_t waitMs)
 
     const std::string key = keyOf(profile, mode);
 
-    // A forget() below a folder being retried would write a map that the retry then deletes.
+    // The retry would delete a deferred map below it.
     if (forgetRunning(key)) {
         return HTS_BL_RESULT_BUSY;
     }
