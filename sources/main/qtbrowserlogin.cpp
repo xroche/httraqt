@@ -505,7 +505,9 @@ void info(Session *s, const char *key, const QString &value)
 /// Shows TEXT under the page, and the window absorbs any height change so the page keeps its size.
 void setStatus(Session *s, const QString &text)
 {
-    const QSize before = s->view == nullptr ? QSize() : s->view->size();
+    // A maximized or full-screen window keeps its size.
+    const bool fixed = (s->window->windowState() & (Qt::WindowMaximized | Qt::WindowFullScreen)) != 0;
+    const QSize before = s->view == nullptr || fixed ? QSize() : s->view->size();
     s->status->setText(text);
 
     if (before.isValid()) {
