@@ -679,7 +679,7 @@ bool isDiskKey(const std::string &key)
     return key.compare(0, diskPrefix.size(), diskPrefix) == 0;
 }
 
-/// The folder of the disk key KEY.
+/// Return the folder of the disk key KEY.
 NSString *folderOfKey(const std::string &key)
 {
     return str(key.c_str() + diskPrefix.size());
