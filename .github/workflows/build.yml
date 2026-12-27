@@ -285,6 +285,7 @@ jobs:
           grep -qF "httrack header directory found: $INST/include/httrack/" "$RUNNER_TEMP/cmake.log"
           # The macOS app always has the login browser.
           grep -qxF -- "-- Browser login: on" "$RUNNER_TEMP/cmake.log"
+          if [ -n "${WK:-}" ]; then grep -qxF -- "-- WKWebView login backend: on" "$RUNNER_TEMP/cmake.log"; fi
 
       - name: Build
         id: build
