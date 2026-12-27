@@ -308,6 +308,17 @@ jobs:
           # ctest hides the output of a passing test, so show the checks it skipped.
           grep -h '^SKIP' "$RUNNER_TEMP/bld/Testing/Temporary/LastTest.log" | sed 's/^/::notice::/' || true
 
+      - name: Show the crash reports
+        if: failure()
+        run: |
+          # A test that crashes prints no reason, so show the stack macOS recorded for it.
+          for f in "$HOME"/Library/Logs/DiagnosticReports/*.ips; do
+              [ -f "$f" ] || continue
+              echo "::group::$f"
+              cat "$f"
+              echo "::endgroup::"
+          done
+
       - name: Assert it linked against our libhttrack
         run: |
           set -euo pipefail
