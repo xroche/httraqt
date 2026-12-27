@@ -1440,6 +1440,7 @@ void HTTraQt::restartWizard()
     typedProjectDir.clear();
     wizardOptionsDir.clear();
     actionProject.clear();
+    optionsFromProject = urlPageFromProject = false;
     initOptions();
     readSettings(true);
 
@@ -1542,6 +1543,7 @@ void HTTraQt::loadDefaultOptions()
 
     if (ans == QMessageBox::Yes) {
         readSettings(true);
+        optionsFromProject = false;
     }
 }
 
@@ -1562,6 +1564,7 @@ void HTTraQt::resetToDefault()
 
     if (ans == QMessageBox::Yes) {
         initOptions();
+        optionsFromProject = false;
         // As in WinHTTrack, the reset becomes the saved defaults, but the base folder and language stay.
         QSettings s = userSettings();
         saveOptions(&s, true);
@@ -1589,6 +1592,7 @@ void HTTraQt::loadOptionsFromFile()
     QSettings s(fileName, WIniFormat);
 
     loadOptions(&s);
+    optionsFromProject = false; // the user chose these
 }
 
 
@@ -1752,9 +1756,21 @@ void HTTraQt::getOptions()
     wizardOptionsDir = currentProjectDir();
     currentOptionsFile = projectProfile(currentProjectDir());
 
-    // As in WinHTTrack, a project's own profile wins, and a new name keeps the URLs and options shown.
+    // As in WinHTTrack, a new name after a loaded project starts from the defaults and an empty URL page.
+    if (currentOptionsFile.isEmpty() && urlPageFromProject) {
+        if (optionsFromProject) {
+            readSettings(true);
+        }
+
+        SetProfile("CurrentUrl", QString());
+        SetProfile("CurrentURLList", QString());
+        SetProfile("CurrentAction", 0);
+        optionsFromProject = urlPageFromProject = false;
+    }
+
     if (currentOptionsFile.length() > 0) {
         readSettings(false); // project
+        optionsFromProject = urlPageFromProject = true;
     } else if (isLinkFile(currentProjectDir() + "/hts-cache/winprofile.ini") || isLinkFile(currentProjectDir() + "/linprofile.ini")) {
         readSettings(true); // a refused profile gets the defaults, not the options of the project shown before
     }

@@ -16,6 +16,7 @@
 #include <QStandardPaths>
 #include "httraqt.h"
 #include "NewProjTab.h"
+#include "OptionsTab.h"
 #include "usersettings.h"
 #include "check.h"
 #include "testdir.h"
@@ -168,8 +169,18 @@ int main(int argc, char **argv)
     app->SetProfile("Depth", 5);
     app->SetProfile("CurrentUrl", QString("http://five.example/"));
     app->SetProfile("Category", QString("Five"));
+    app->SetProfile("CurrentURLList", QString(base + "/five-list.txt"));
+    app->SetProfile("CurrentAction", 1);
     runDialog(app, "saveOptionsAs", [base](QFileDialog *d) {
         typeName(d, base + "/five/hts-cache/winprofile.ini");
+    });
+    app->SetProfile("Depth", 3);
+    app->SetProfile("CurrentUrl", QString("http://proj.example/"));
+    app->SetProfile("CurrentURLList", QString());
+    app->SetProfile("CurrentAction", 0);
+    QFile::remove(profile); // no overwrite question
+    runDialog(app, "saveOptionsAs", [profile](QFileDialog *d) {
+        typeName(d, profile);
     });
     app->readSettings(true);
     const int globalDepth = depth(app);
@@ -194,11 +205,26 @@ int main(int argc, char **argv)
     page->selectProj("five");
     app->activatePage(2);
     expect(depth(app) == 5, "an existing project picked after a load gets its own options");
+    OptionsTab *urlPage = static_cast<OptionsTab *>(app->widgets[2]);
+    expect(urlPage->textEdit->toPlainText() == "http://five.example/" && !urlPage->urlListFile().isEmpty()
+           && urlPage->comboAction->currentIndex() == 1, "the URL page shows five's URLs and action");
 
+    // As in WinHTTrack, a new name after a loaded project starts from the defaults and an empty URL page.
     app->activatePage(1); // Back
     page->comboProjName->setEditText("newsite3");
     app->activatePage(2);
-    expect(depth(app) == 5, "a new project after Back keeps the options of the project shown before, as in WinHTTrack");
+    expect(depth(app) == globalDepth, "a new project after a loaded one gets the default options");
+    expect(urlPage->textEdit->toPlainText().isEmpty() && urlPage->urlListFile().isEmpty(), "a new project after a loaded one has no URLs");
+    expect(urlPage->comboAction->currentIndex() == 0, "a new project after a loaded one gets the first action");
+
+    app->activatePage(1);
+    page->selectProj("five");
+    app->activatePage(2);
+    app->activatePage(1);
+    page->selectProj("proj");
+    app->activatePage(2);
+    expect(depth(app) == 3 && urlPage->textEdit->toPlainText() == "http://proj.example/" && urlPage->comboAction->currentIndex() == 0,
+           "another existing project after a loaded one gets its own options and URLs");
 
     app->SetProfile("Depth", 9);
     app->activatePage(1);
