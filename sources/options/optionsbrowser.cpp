@@ -129,7 +129,7 @@ optionsBrowser::optionsBrowser(QWidget* parent, Qt::WindowFlags fl)
     brws_list[6] << HTS_DEFAULT_USER_AGENT
                  << "Mozilla/4.5 (compatible; HTTraQt 1.0x; %s)"
                  << "HyperBrowser (%s)"
-                 << QString().asprintf(PROGRAM_FULL_NAME, HTTQTVERSION) + " (offline browser; web mirror utility)"
+                 << QString::asprintf(PROGRAM_FULL_NAME, HTTQTVERSION) + " (offline browser; web mirror utility)"
                  << HTS_NOPARAM; // As in WinHTTrack, the engine then sends no User-Agent.
 
     os << "X11; Linux x86_64"

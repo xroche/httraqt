@@ -55,7 +55,7 @@ void AboutDialog::translateDialog()
 
     QString str4 = translate(_VISITPAGE);
     const QString engine = "HTTrack engine " + engineVersionText(hts_version(), hts_is_available()).toHtmlEscaped();
-    QString outStr = QString().asprintf(PROGRAM_FULL_NAME, HTTQTVERSION) + "<br>" + engine + "<br>" + str2 + "<br><br>" + str4;
+    QString outStr = QString::asprintf(PROGRAM_FULL_NAME, HTTQTVERSION) + "<br>" + engine + "<br>" + str2 + "<br><br>" + str4;
     outStr += "<br>HTTrack <a href=\"" + QString(HTTRACK_STR) + "\">" + QString(HTTRACK_STR) + "</a>";
     outStr += "<br>HTTraQt <a href=\"" + QString(HTTRAQT_STR) + "\">" + QString(HTTRAQT_STR) + "</a>";
 
