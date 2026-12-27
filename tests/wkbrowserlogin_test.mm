@@ -830,7 +830,7 @@ void HTS_BL_CALL openOnDestroyed(void *ctx, hts_browser_login_id, int32_t event,
     }
 }
 
-enum class Lookup { Open, Cookies, OwedCookies };
+enum class Lookup { Open, Cookies, OwedOpen, OwedCookies };
 
 /// Does open() of another folder, from the trace of a profile that open() or cookies() drops, answer BUSY?
 void testTraceInLookup(Lookup how)
@@ -840,9 +840,10 @@ void testTraceInLookup(Lookup how)
     const char *f = d.UTF8String;
     expect(openAndDiscard(HTS_BL_PROFILE_KEEP, f) == HTS_BL_RESULT_DISCARDED, "control: open(KEEP) and discard");
     StoreMap m = readMap(folderOf(f));
+    const bool owed = how == Lookup::OwedOpen || how == Lookup::OwedCookies;
 
     // A stale map makes the lookup drop the cached profile, and an owed forget() makes the retry drop it.
-    if (how == Lookup::OwedCookies) {
+    if (owed) {
         m.forget = true;
         expect(writeMap(folderOf(f), m), "mark a forget() as owed");
     } else {
@@ -856,10 +857,11 @@ void testTraceInLookup(Lookup how)
     bk().trace = openOnDestroyed;
     bk().traceCtx = &inner;
 
-    if (how == Lookup::Open) {
-        expect(openRun(&outer, HTS_BL_PROFILE_KEEP, f) == HTS_BL_RESULT_OK, "open() drops the stale profile");
+    const int32_t want = owed ? HTS_BL_RESULT_BUSY : HTS_BL_RESULT_OK;
+
+    if (how == Lookup::Open || how == Lookup::OwedOpen) {
+        expect(openRun(&outer, HTS_BL_PROFILE_KEEP, f) == want, "open() drops the profile");
     } else {
-        const int32_t want = how == Lookup::OwedCookies ? HTS_BL_RESULT_BUSY : HTS_BL_RESULT_OK;
         expect(api()->cookies(f, HTS_BL_PROFILE_KEEP, anyCookie, nullptr) == want, "cookies() drops the profile");
     }
 
@@ -1167,6 +1169,9 @@ int main(int argc, char **argv)
         }
         @autoreleasepool {
             testTraceInLookup(Lookup::Cookies);
+        }
+        @autoreleasepool {
+            testTraceInLookup(Lookup::OwedOpen);
         }
         @autoreleasepool {
             testTraceInLookup(Lookup::OwedCookies);
