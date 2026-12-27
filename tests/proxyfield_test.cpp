@@ -77,11 +77,18 @@ int main()
     } hostPorts[] = {
         {"proxy.lan:3128", "proxy.lan", 3128},
         {"proxy.lan", "proxy.lan", -1},
-        {"proxy.lan:", "proxy.lan:", -1},
-        {"proxy.lan:0", "proxy.lan:0", -1},
-        {"proxy.lan:65536", "proxy.lan:65536", -1},
+        {"proxy.lan:", "proxy.lan", -1},
+        {"proxy.lan:0", "proxy.lan", -1},
+        {"proxy.lan:65536", "proxy.lan", -1},
+        {"proxy.lan:99999", "proxy.lan", -1},
+        {"proxy.lan:abc", "proxy.lan", -1},
         {"proxy.lan:65535", "proxy.lan", 65535},
-        {"proxy.lan:80x", "proxy.lan:80x", -1},
+        {"proxy.lan:80x", "proxy.lan", -1},
+        {"http://proxy.lan:3128/", "http://proxy.lan", 3128},
+        {"http://proxy.lan/", "http://proxy.lan", -1},
+        {"proxy.lan:3128/x", "proxy.lan", 3128},
+        {"u/x@proxy.lan:8080/", "u/x@proxy.lan", 8080},
+        {"[::1]:0", "[::1]", -1},
         {"socks5://proxy.lan:1080", "socks5://proxy.lan", 1080},
         {"socks5://proxy.lan", "socks5://proxy.lan", -1},
         {"[::1]:8080", "[::1]", 8080},
@@ -93,6 +100,19 @@ int main()
     for (const auto &c : hostPorts) {
         const HostPort hp = splitHostPort(c.address);
         expect(hp.host == c.host && hp.port == c.port, QString("splitHostPort(%1) gives %2 and %3, not %4 and %5").arg(c.address, c.host).arg(c.port).arg(hp.host).arg(hp.port));
+    }
+
+    const struct {
+        const char *address;
+        int type;
+        const char *result;
+    } schemes[] = {
+        {"socks5://h", 0, "socks5://h"}, {"socks5://h", 1, "h"}, {"socks5://h", 2, "socks5://h"},
+        {"CONNECT://h", 2, "h"}, {"socks5h://h", 1, "socks5h://h"}, {"h", 1, "h"},
+    };
+
+    for (const auto &c : schemes) {
+        expect(withoutTypeScheme(c.address, c.type) == c.result, QString("withoutTypeScheme(%1, %2) is %3").arg(c.address).arg(c.type).arg(withoutTypeScheme(c.address, c.type)));
     }
 
     const QList<QPair<const char *, int> > defaults = {{"", 8080}, {"proxy.lan", 8080}, {"connect://proxy.lan", 8080}, {"http://proxy.lan", 8080},

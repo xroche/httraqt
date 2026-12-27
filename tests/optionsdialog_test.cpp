@@ -1017,6 +1017,19 @@ static void proxyHostPort(HTTraQt *app)
     }
     {
         OptionsDialog d(app);
+        QLineEdit *address = d.findChild<QLineEdit *>("editProxy");
+        QLineEdit *port = d.findChild<QLineEdit *>("editPort");
+        port->setText("8080");
+        address->setText("http://proxy.lan:abc/");
+        Q_EMIT address->editingFinished();
+        expect(address->text() == "http://proxy.lan" && port->text() == "8080", "leaving the address drops its path and a bad port", address->text());
+        d.findChild<QComboBox *>("comboProxyType")->setCurrentIndex(1); // SOCKS5
+        address->setText("socks5://proxy.lan");
+        Q_EMIT address->editingFinished();
+        expect(address->text() == "proxy.lan", "the SOCKS5 type drops a typed socks5://", address->text());
+    }
+    {
+        OptionsDialog d(app);
         d.findChild<QLineEdit *>("editProxy")->setText("proxy.lan:8081"); // OK with no focus change
         d.findChild<QPushButton *>("buttonOk")->click();
     }

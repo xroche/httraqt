@@ -36,9 +36,12 @@ struct HostPort {
     int port; // 1..65535, or -1 when the address has no port
 };
 
-/// Splits a trailing ":PORT" off a typed proxy ADDRESS, as WinHTTrack's address field does.
-/// An address with no valid port, or a bare IPv6 one, comes back whole with port -1.
+/// Splits a trailing ":PORT" and any "/path" off a typed proxy ADDRESS, as WinHTTrack's address field does.
+/// A port that is not in 1..65535 is dropped with port -1. A bare IPv6 address keeps its colons.
 HostPort splitHostPort(const QString &address);
+
+/// Returns ADDRESS without the scheme that ProxyType TYPE already adds to -P.
+QString withoutTypeScheme(const QString &address, int type);
 
 /// Returns the port the engine uses for PROXY when no port is set: 1080 for SOCKS5, else 8080.
 int defaultProxyPort(const QString &proxy);

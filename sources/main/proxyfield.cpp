@@ -118,15 +118,31 @@ QString proxyScheme(int type)
 HostPort splitHostPort(const QString &address)
 {
     const int start = hostStart(address);
-    static const QRegularExpression hostPort("^(\\[[^\\]]*\\]|[^:\\[\\]]+):([0-9]{1,5})$");
-    const QRegularExpressionMatch m = hostPort.match(address.mid(start));
-    const int port = m.hasMatch() ? m.captured(2).toInt() : 0;
+    QString rest = address.mid(start);
+    const int path = rest.indexOf('/', rest.lastIndexOf('@') + 1);
 
-    if (port < 1 || port > 65535) {
-        return {address, -1};
+    if (path >= 0) {
+        rest.truncate(path); // the engine would read a path as part of the host
     }
 
-    return {address.left(start) + m.captured(1), port};
+    // WinHTTrack drops whatever follows the colon, so a port that is no port leaves Port alone.
+    static const QRegularExpression hostPort("^(\\[[^\\]]*\\]|[^:\\[\\]]+):([^:]*)$");
+    const QRegularExpressionMatch m = hostPort.match(rest);
+
+    if (!m.hasMatch()) {
+        return {address.left(start) + rest, -1};
+    }
+
+    static const QRegularExpression digits("^[0-9]{1,5}$");
+    const int port = digits.match(m.captured(2)).hasMatch() ? m.captured(2).toInt() : 0;
+    return {address.left(start) + m.captured(1), port >= 1 && port <= 65535 ? port : -1};
+}
+
+
+QString withoutTypeScheme(const QString &address, int type)
+{
+    const QString scheme = proxyScheme(type);
+    return !scheme.isEmpty() && address.startsWith(scheme, Qt::CaseInsensitive) ? address.mid(scheme.size()) : address;
 }
 
 

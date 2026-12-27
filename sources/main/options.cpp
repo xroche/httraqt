@@ -462,11 +462,14 @@ void cOptions::loadOptions(QSettings *s)
     }
 
     // As WinHTTrack's address field does, a port in the address moves to Port and wins.
-    const HostPort hp = splitHostPort(proxy.host.trimmed());
+    const HostPort hp = splitHostPort(withoutTypeScheme(proxy.host.trimmed(), prOptions["ProxyType"].toInt()));
 
-    if (hp.port > 0) {
+    if (hp.host != proxy.host) {
         const QString loaded = prOptions["Proxy"].toString();
         prOptions["Proxy"] = editedProxy(loaded, {proxy.login, proxy.pass, hp.host});
+    }
+
+    if (hp.port > 0) {
         prOptions["Port"] = hp.port;
     }
 
