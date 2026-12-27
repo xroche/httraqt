@@ -1,0 +1,109 @@
+/***************************************************************************
+ * C++ Implementation:                                                     *
+ * Copyright (C) 2012-2017 by Eduard Kalinowski                            *
+ * Germany, Lower Saxony, Hanover                                          *
+ * eduard_kalinowski@yahoo.de                                              *
+ *                                                                         *
+ * HTTraQt is free software; may be distributed and/or modified under the  *
+ * terms of the GNU General Public License version 3 as published by the   *
+ * Free Software Foundation and appearing in the file LICENSE_GPLv3        *
+ * included in the packaging of this file.                                 *
+ *                                                                         *
+ * This program is distributed in the hope that it will be useful,         *
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of          *
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the           *
+ * GNU General Public License for more details.                            *
+ *                                                                         *
+ * You should have received a copy of the GNU Lesser General Public        *
+ * License along with HTTraQt. If not, see  http://www.gnu.org/licenses    *
+ ***************************************************************************/
+
+#include <QDialog>
+#include <QDialogButtonBox>
+#include <QGridLayout>
+#include <QLabel>
+#include <QPlainTextEdit>
+#include <QPushButton>
+#include <QStyle>
+#include "includes/httraqt.h"
+
+
+int MessageBox::exec(QWidget *parent, const QString &title, const QString &text, QMessageBox::Icon icon)
+{
+    QMessageBox msgBox(parent);
+    msgBox.setIcon(icon);
+    msgBox.setWindowTitle(title);
+    msgBox.setText(text);
+
+    if (icon == QMessageBox::Question) {
+        msgBox.setStandardButtons(QMessageBox::Yes | QMessageBox::No);
+        msgBox.button(QMessageBox::Yes)->setText(translate(_YES));
+        msgBox.button(QMessageBox::No)->setText(translate(_NO));
+    } else {
+        msgBox.setStandardButtons(QMessageBox::Yes);
+        msgBox.button(QMessageBox::Yes)->setText(translate(_OK));
+    }
+
+    return msgBox.exec();
+}
+
+
+void MessageBox::execWords(QWidget *parent, const QString &title, const QString &text, const QString &words)
+{
+    wordsBox(parent, title, QStyle::SP_MessageBoxCritical, text.section("%1", 0, 0).trimmed(), words, text.section("%1", 1).trimmed());
+}
+
+
+bool MessageBox::askWords(QWidget *parent, const QString &title, const QString &above, const QString &words, const QString &below)
+{
+    return wordsBox(parent, title, QStyle::SP_MessageBoxQuestion, above, words, below) == QDialog::Accepted;
+}
+
+
+int MessageBox::wordsBox(QWidget *parent, const QString &title, QStyle::StandardPixmap iconId, const QString &aboveText,
+                         const QString &words, const QString &belowText)
+{
+    QDialog box(parent);
+    box.setWindowTitle(title);
+    QGridLayout *grid = new QGridLayout(&box);
+
+    QLabel *icon = new QLabel;
+    const int iconSize = box.style()->pixelMetric(QStyle::PM_MessageBoxIconSize, nullptr, &box);
+    icon->setPixmap(box.style()->standardIcon(iconId, nullptr, &box).pixmap(iconSize));
+    grid->addWidget(icon, 0, 0, 3, 1, Qt::AlignTop);
+
+    QLabel *above = new QLabel(aboveText);
+    QLabel *below = new QLabel(belowText);
+    above->setObjectName("wordsAbove");
+    below->setObjectName("wordsBelow");
+
+    for (QLabel *l : {above, below}) {
+        l->setTextFormat(Qt::PlainText);
+        l->setWordWrap(true);
+    }
+
+    // the list scrolls, so the text and the buttons stay on screen
+    QPlainTextEdit *list = new QPlainTextEdit(words);
+    list->setObjectName("wordList");
+    list->setReadOnly(true);
+
+    QDialogButtonBox *buttons;
+
+    if (iconId == QStyle::SP_MessageBoxQuestion) {
+        buttons = new QDialogButtonBox(QDialogButtonBox::Yes | QDialogButtonBox::No);
+        buttons->button(QDialogButtonBox::Yes)->setText(translate(_YES));
+        buttons->button(QDialogButtonBox::No)->setText(translate(_NO));
+    } else {
+        buttons = new QDialogButtonBox(QDialogButtonBox::Ok);
+        buttons->button(QDialogButtonBox::Ok)->setText(translate(_OK));
+    }
+
+    QObject::connect(buttons, &QDialogButtonBox::accepted, &box, &QDialog::accept);
+    QObject::connect(buttons, &QDialogButtonBox::rejected, &box, &QDialog::reject);
+
+    grid->addWidget(above, 0, 1);
+    grid->addWidget(list, 1, 1);
+    grid->addWidget(below, 2, 1);
+    grid->addWidget(buttons, 3, 0, 1, 2);
+    return box.exec();
+}

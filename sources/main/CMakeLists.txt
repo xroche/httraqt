@@ -13,6 +13,11 @@ set(MAIN_SOURCES ${CMAKE_CURRENT_SOURCE_DIR}/translator.cpp
                  ${CMAKE_CURRENT_SOURCE_DIR}/scanrules.cpp
                  ${CMAKE_CURRENT_SOURCE_DIR}/liveedit.cpp
                  ${CMAKE_CURRENT_SOURCE_DIR}/httraqt.cpp
+                 ${CMAKE_CURRENT_SOURCE_DIR}/httraqt_lang.cpp
+                 ${CMAKE_CURRENT_SOURCE_DIR}/httraqt_login.cpp
+                 ${CMAKE_CURRENT_SOURCE_DIR}/httraqt_project.cpp
+                 ${CMAKE_CURRENT_SOURCE_DIR}/httraqt_settings.cpp
+                 ${CMAKE_CURRENT_SOURCE_DIR}/messagebox.cpp
                  ${CMAKE_CURRENT_SOURCE_DIR}/AboutDialog.cpp
                  ${CMAKE_CURRENT_SOURCE_DIR}/buttonPanel.cpp
                  ${CMAKE_CURRENT_SOURCE_DIR}/ConfirmTab.cpp
