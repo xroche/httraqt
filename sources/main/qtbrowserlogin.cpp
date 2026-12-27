@@ -5,7 +5,7 @@
 
 #include "includes/qtbrowserlogin.h"
 #include "includes/loginbundle.h"
-#include "includes/qtbrowserlogin_macblock.h"
+#include "includes/qtbrowserlogin_filterblock.h"
 
 #include <QApplication>
 #include <QCloseEvent>
@@ -601,9 +601,14 @@ void harvest(Session *s, int32_t result)
     // The parent may destroy the window early.
     noteView(s);
 
-    // Hiding would lift the window modality, so it stays shown until destroyed.
     if (!s->window.isNull()) {
-        s->window->setEnabled(false);
+        // Hiding lifts the window modality, so the event filters block the parent until the window is destroyed.
+        if (s->window->windowModality() == Qt::WindowModal && s->parent != nullptr
+            && s->parent->window()->windowHandle() != nullptr) {
+            blockParentByFilter(s->parent->window(), s->window);
+        }
+
+        s->window->hide();
     }
 
     const hts_browser_login_id id = s->id;
@@ -733,26 +738,21 @@ void clearClicked(hts_browser_login_id id)
     }
 }
 
-#if defined(Q_OS_MACOS) || defined(HTS_BROWSER_LOGIN_TEST)
-#define HTS_BL_FILTER_BLOCK
+// macOS shows a window-modal window as a sheet, so it blocks with the event filters for the whole login.
 #ifdef Q_OS_MACOS
 bool blockByFilter = true;
 #else
 bool blockByFilter = false;
 #endif
-#endif
 
 /// Blocks TOP's input until WIN is destroyed, without disabling TOP.
-void blockParent(QWidget *win, [[maybe_unused]] QWidget *top)
+void blockParent(QWidget *top, QWidget *win)
 {
-#ifdef HTS_BL_FILTER_BLOCK
-    // macOS shows a window-modal window as a sheet.
     if (blockByFilter) {
         blockParentByFilter(top, win);
-        return;
+    } else {
+        win->setWindowModality(Qt::WindowModal);
     }
-#endif
-    win->setWindowModality(Qt::WindowModal);
 }
 
 class LoginWindow : public QDialog
@@ -772,8 +772,9 @@ class LoginWindow : public QDialog
     protected:
         void closeEvent(QCloseEvent *e) override
         {
-            e->ignore();
             closed();
+            // The harvest hides the window, and a hidden window must not cancel the application's quit.
+            e->setAccepted(!isVisible());
         }
 
     private:
@@ -930,9 +931,9 @@ void buildWindow(Session *s, int w, int h)
         win->windowHandle()->setTransientParent(s->foreignParent);
     }
 
-    // setEnabled(false) would also disable the host's own dialogs.
+    // setEnabled(false) would also disable a dialog the host opens during the login.
     if (s->parent != nullptr && s->parent->window()->windowHandle() != nullptr) {
-        blockParent(win, s->parent->window());
+        blockParent(s->parent->window(), win);
     }
 
     win->setWindowTitle(s->texts.at(HTS_BL_TEXT_TITLE));

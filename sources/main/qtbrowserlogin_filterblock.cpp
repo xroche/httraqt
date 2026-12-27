@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Xavier Roche
 
-#include "includes/qtbrowserlogin_macblock.h"
+#include "includes/qtbrowserlogin_filterblock.h"
 
 #include <QAction>
 #include <QApplication>
