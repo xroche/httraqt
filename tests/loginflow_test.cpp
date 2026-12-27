@@ -19,6 +19,7 @@
 #include <QTextCursor>
 #include <QWebEnginePage>
 #include <QWebEngineView>
+#include "blserver_helpers.h"
 #include "check.h"
 #include "logintest_helpers.h"
 #include "wizardtest.h"
@@ -287,12 +288,8 @@ int main(int argc, char **argv)
     }
 
     QProcess server;
-    server.start(python, {blserverDir + "/blserver.py", "--port", "0", "--tls-port", "0", "--ready-file", work + "/ready"});
-    QJsonObject ready;
-    expect(waitFor([&]() {
-        ready = QJsonDocument::fromJson(fileText(work + "/ready")).object();
-        return !ready.isEmpty();
-    }, 20000), "blserver.py starts");
+    const QJsonObject ready = startBlserver(server, python, blserverDir, work + "/ready");
+    expect(!ready.isEmpty(), "blserver.py starts");
     automationJs = fileText(ready.value("automation_script").toString());
     const QString scheme = overTls ? "https" : "http";
     const QString url = ready.value(scheme + "_localhost").toString() + "/protected";
@@ -301,10 +298,7 @@ int main(int argc, char **argv)
 
     if (overTls) {
         // WebEngine reads its flags when the login makes the first profile.
-        const QByteArray flags = qgetenv("QTWEBENGINE_CHROMIUM_FLAGS");
-        qputenv("QTWEBENGINE_CHROMIUM_FLAGS", QByteArray(flags + " --ignore-certificate-errors-spki-list="
-                + ready.value("spki_sha256").toString().toLatin1()));
-        qputenv("SSL_CERT_FILE", QFile::encodeName(ready.value("cert").toString()));
+        trustBlserverCert(ready);
     }
 
     HTTraQt *app = new HTTraQt(0, Qt::Window);

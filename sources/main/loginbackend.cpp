@@ -60,7 +60,7 @@ QNetworkCookie loginCookieFrom(const hts_browser_login_cookie *cookie)
     QNetworkCookie c(QByteArray(cookie->name), QByteArray(cookie->value != nullptr ? cookie->value : ""));
     QString domain = QString::fromUtf8(cookie->domain != nullptr ? cookie->domain : "");
 
-    // cookies.txt reads a leading dot as "include subdomains".
+    // A leading dot marks subdomains.
     if (cookie->host_only) {
         while (domain.startsWith('.')) {
             domain.remove(0, 1);
@@ -114,7 +114,7 @@ LoginBundle LoginSessionEnd::bundle(const QString &url) const
     b.url = url;
     b.agent = userAgent;
     b.hosts = loginHostList(hosts, loginMaxHosts);
-    b.paste = loginCookiesText(cookies);
+    b.cookies = loginCookies(cookies);
     return b;
 }
 

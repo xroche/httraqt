@@ -129,7 +129,7 @@ void HTTraQt::dropProjectLogins(const QString &projectDir)
 
     if (loginsHeldFor(heldLoginsDir, projectDir)) {
         for (const LoginBundle &b : heldLogins) {
-            keys << loginCookieKeys(b.paste);
+            keys << loginCookieKeys(b.cookies);
             held.insert(b.name + ".hts");
         }
 
@@ -152,7 +152,7 @@ void HTTraQt::dropProjectLogins(const QString &projectDir)
         }
     }
 
-    keys << loginCookieKeys(loginCookiesText(loginHost->cookies(projectDir)));
+    keys << loginCookieKeys(loginCookies(loginHost->cookies(projectDir)));
     keys.removeDuplicates();
     warnNotSaved(this, forgetLoginFiles(projectDir, keys));
     dropBundleSuffixes(projectDir, cleared + held);

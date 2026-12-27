@@ -108,7 +108,6 @@ int main(int argc, char **argv)
     login.name = "example.com";
     login.url = "https://www.example.com/";
     login.hosts = "www.example.com";
-    login.paste = loginCookiesText({});
     app->holdLogin(login);
     app->writeLoginBundles();
     expect(QFile::exists(base + "/p/example.com.hts") && !QFileInfo::exists(base + "/p/hts-bundles"),

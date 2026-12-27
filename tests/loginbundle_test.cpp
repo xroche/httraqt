@@ -152,80 +152,61 @@ static void testHosts()
     expect(loginHostList({QUrl("https://b\xc3\xbc" "cher.de/")}, 1000) == "xn--bcher-kva.de", "an IDN host is sent as ACE");
 }
 
-static QString hostOf(int labels, int len)
+// Returns the bundle the engine writes for a login of https://www.example.com/ with COOKIES, or "" when refused.
+// RESULT gets the engine's dry-run check of the same login.
+static QByteArray writtenBundle(const QList<QNetworkCookie> &cookies, LoginBundleResult *result = nullptr)
 {
-    QStringList l;
+    QTemporaryDir tmp;
+    LoginBundle b;
+    b.url = "https://www.example.com/";
+    b.hosts = "www.example.com";
+    b.cookies = loginCookies(cookies);
 
-    for (int i = 0; i < labels; i++) {
-        l << QString(len, 'a');
+    if (result != nullptr) {
+        *result = loginBundleCheck(b);
     }
 
-    return l.join('.');
+    QFile f(tmp.path() + "/example.com.hts");
+    return loginWriteBundles({b}, tmp.path()).isEmpty() && f.open(QIODevice::ReadOnly | QIODevice::Text) ? f.readAll() : QByteArray();
 }
 
 static void testCookies()
 {
+    hts_init();
+
     QNetworkCookie hostOnly = cookie("sid", "abc", "www.example.com");
     QNetworkCookie wide = cookie("pref", "1", ".example.com");
     wide.setHttpOnly(true);
     wide.setSecure(true);
     wide.setExpirationDate(QDateTime::fromSecsSinceEpoch(2000000000));
-    QNetworkCookie badName = cookie("a\tb", "v", "example.com");
-    QNetworkCookie badHost = cookie("n", "v", "evil.com@example.com");
-    QNetworkCookie big = cookie("n", QByteArray(5000, 'x'), "example.com");
-
-    const QString text = loginCookiesText({hostOnly, wide, badName, badHost, big});
-    const QStringList lines = text.split('\n', Qt::SkipEmptyParts);
-
-    expect(lines.size() == 3, "a header and two cookie lines, so a tab in a name, a host with @ and a big value are skipped");
-    expect(lines.value(1) == "www.example.com\tFALSE\t/\tFALSE\t0\tsid\tabc", "a session cookie is host-only");
-    expect(lines.value(2) == "#HttpOnly_.example.com\tTRUE\t/\tTRUE\t2000000000\tpref\t1", "a domain cookie keeps HttpOnly, Secure and expiry");
-    expect(loginCookiesText({}) == "# Netscape HTTP Cookie File\n", "no cookie, only the header");
-
-    auto kept = [](const QNetworkCookie & c) {
-        return loginCookiesText({c}).count('\n') == 2;
-    };
+    const QByteArray jar = writtenBundle({hostOnly, wide});
+    expect(jar.contains("\nwww.example.com\tFALSE\t/\tFALSE\t0\tsid\tabc\n"), "a session cookie is host-only and has no expiry");
+    expect(jar.contains("\n#HttpOnly_.example.com\tTRUE\t/\tTRUE\t2000000000\tpref\t1\n"),
+           "a domain cookie keeps HttpOnly, Secure and expiry");
+    QStringList read = loginCookieKeys(QString::fromUtf8(jar));
+    read.sort();
+    expect(read == QStringList({"example.com\t/\tpref", "www.example.com\t/\tsid"})
+           && loginCookieKeys(loginCookies({wide, hostOnly})) == read, "the keys of the cookies are the keys read back from the bundle");
 
     QNetworkCookie noPath = cookie("n", "v", "example.com");
     noPath.setPath(QString());
-    expect(loginCookiesText({noPath}).contains("example.com\tFALSE\t/\tFALSE\t0\tn\tv"), "an empty path is written as /");
+    expect(writtenBundle({noPath}).contains("\nexample.com\tFALSE\t/\tFALSE\t0\tn\tv\n"), "an empty path is written as /");
+    expect(loginCookieKeys(loginCookies({noPath})) == QStringList("example.com\t/\tn"), "an empty path is keyed as /");
 
-    // Each cap passes at its limit and fails one byte over.
-    expect(kept(cookie("n", "v", hostOf(4, 63))) && hostOf(4, 63).size() == loginMaxDomain, "a 255-byte domain is kept");
-    expect(!kept(cookie("n", "v", "." + hostOf(4, 63))), "a domain cookie of 256 bytes with its dot is skipped");
-    expect(kept(cookie("n", "v", "." + hostOf(3, 63) + "." + QString(62, 'a'))), "a domain cookie of 255 bytes with its dot is kept");
-    QNetworkCookie path255 = cookie("n", "v", "example.com");
-    path255.setPath("/" + QString(loginMaxPath - 1, 'p'));
-    QNetworkCookie path256 = cookie("n", "v", "example.com");
-    path256.setPath("/" + QString(loginMaxPath, 'p'));
-    expect(kept(path255), "a 255-byte path is kept");
-    expect(!kept(path256), "a 256-byte path is skipped");
-    expect(kept(cookie(QByteArray(10, 'n'), QByteArray(loginMaxNameValue - 10, 'v'), "example.com")), "a name and value of exactly the budget are kept");
-    expect(!kept(cookie(QByteArray(10, 'n'), QByteArray(loginMaxNameValue - 9, 'v'), "example.com")), "a name and value one byte over are skipped");
+    QNetworkCookie old = cookie("old", "v", "example.com");
+    old.setExpirationDate(QDateTime::fromSecsSinceEpoch(-1));
+    LoginBundleResult r;
+    expect(!writtenBundle({old, hostOnly}, &r).contains("\told\t") && r.dropped == 1 && r.cookies == 1,
+           "a cookie that expired before 1970 is dropped, not kept as a session cookie");
 
-    // Control characters, empty parts and a non-host domain.
-    expect(!kept(cookie("n", "a\tb", "example.com")), "a tab in a value is skipped");
-    expect(!kept(cookie("n", "a\nb", "example.com")), "a newline in a value is skipped");
-    QNetworkCookie tabPath = cookie("n", "v", "example.com");
-    tabPath.setPath("/a\tb");
-    expect(!kept(tabPath), "a tab in a path is skipped");
-    expect(!kept(cookie("", "v", "example.com")), "an empty name is skipped");
-    expect(!kept(cookie("n", "v", "")), "an empty domain is skipped");
-    expect(!kept(cookie("n", "v", "a b.example")), "a domain with a space is skipped");
-    expect(kept(cookie("n", "", "example.com")), "an empty value is kept");
-    expect(kept(cookie("n", "v", "b\xc3\xbc" "cher.example")), "an IDN domain is kept as ACE");
-    expect(loginCookiesText({cookie("n", "v", "b\xc3\xbc" "cher.example")}).contains("xn--bcher-kva.example"), "an IDN domain is written as ACE");
-}
-
-static void testDropped()
-{
-    QNetworkCookie noName("", "v");
-    noName.setDomain("example.com");
-    const QList<QNetworkCookie> jar = {cookie("a", "1", "example.com"), noName, cookie("b", "2", "bad domain"),
-                                       cookie("c", QByteArray(loginMaxNameValue, 'x'), "example.com")};
-    expect(loginCookiesDropped(jar) == 3, "counts the cookies the text leaves out");
-    expect(loginCookiesText(jar).count('\n') == 2, "the text keeps the one counted as kept");
-    expect(loginCookiesDropped({cookie("a", "1", "example.com")}) == 0, "a good cookie is not counted");
+    expect(writtenBundle({cookie("n", "v", "b\xc3\xbc" "cher.example")}).contains("\nxn--bcher-kva.example\t"),
+           "an IDN domain is written as ACE");
+    QNetworkCookie lax = hostOnly;
+    lax.setSameSitePolicy(QNetworkCookie::SameSite::Lax);
+    expect(loginCookies({lax, hostOnly}).value(0).sameSite == HTS_BL_SAMESITE_LAX
+           && loginCookies({hostOnly}).value(0).sameSite == HTS_BL_SAMESITE_UNKNOWN, "SameSite is passed on");
+    expect(!writtenBundle({cookie("n", "a\tb", "example.com"), hostOnly}, &r).contains("a\tb") && r.dropped == 1,
+           "the engine drops and counts a cookie it cannot write");
 }
 
 static bool moved(const char *start, const char *landed)
@@ -263,22 +244,16 @@ static QString fakeText(int id)
     }
 }
 
-// Returns the notice texts for a jar of GOOD fitting and BAD unfit cookies, and an engine result of KEPT and LOST.
-static QStringList notices(const char *landed, int good, int bad, int kept, int lost, QList<bool> *warnings = nullptr)
+// Returns the notice texts for an engine result of KEPT and LOST cookies.
+static QStringList notices(const char *landed, int kept, int lost, QList<bool> *warnings = nullptr)
 {
-    QList<QNetworkCookie> jar;
-
-    for (int i = 0; i < good + bad; i++) {
-        jar << cookie(QByteArray::number(i), "1", i < good ? "example.com" : "bad domain");
-    }
-
     LoginBundleResult r;
     r.ok = true;
     r.cookies = kept;
     r.dropped = lost;
     QStringList texts;
 
-    for (const LoginNotice &n : loginNotices(QUrl("https://example.com/login"), landed, jar, r, fakeText)) {
+    for (const LoginNotice &n : loginNotices(QUrl("https://example.com/login"), landed, r, fakeText)) {
         texts << n.text;
 
         if (warnings != nullptr) {
@@ -292,14 +267,13 @@ static QStringList notices(const char *landed, int good, int bad, int kept, int 
 static void testNotices()
 {
     QList<bool> warnings;
-    expect(notices("https://sso.example.org/home", 3, 0, 3, 2, &warnings)
+    expect(notices("https://sso.example.org/home", 3, 2, &warnings)
            == QStringList({"moved https://sso.example.org/home", "dropped 2", "kept 3"}),
            "moved, dropped, then the count, in WinHTTrack's order");
     expect(warnings == QList<bool>({true, false, false}), "only the move is a warning");
-    expect(notices("https://www.example.com/home", 5, 0, 5, 0) == QStringList({"kept 5"}), "a plain login says the count");
-    expect(notices("https://example.com/", 0, 0, 0, 0) == QStringList({"none"}), "no cookie says so");
-    expect(notices("https://example.com/", 2, 3, 2, 0) == QStringList({"dropped 3", "kept 2"}), "counts the cookies the text leaves out");
-    expect(notices("https://example.com/", 1, 3, 0, 4) == QStringList({"dropped 7", "none"}), "adds both drops, all dropped says both");
+    expect(notices("https://www.example.com/home", 5, 0) == QStringList({"kept 5"}), "a plain login says the count");
+    expect(notices("https://example.com/", 0, 0) == QStringList({"none"}), "no cookie says so");
+    expect(notices("https://example.com/", 0, 4) == QStringList({"dropped 4", "none"}), "all dropped says both");
 }
 
 static void testUpsert()
@@ -307,18 +281,18 @@ static void testUpsert()
     QList<LoginBundle> l;
     LoginBundle a;
     a.name = "a.example";
-    a.paste = "one";
+    a.agent = "one";
     LoginBundle b;
     b.name = "b.example";
     LoginBundle a2 = a;
-    a2.paste = "two";
+    a2.agent = "two";
 
     upsertLogin(l, a);
     upsertLogin(l, b);
     expect(l.size() == 2, "two names make two logins");
     upsertLogin(l, a2);
     expect(l.size() == 2, "the same name replaces");
-    expect(l.value(0).paste == "two" && l.value(1).name == "b.example", "the replacement keeps its place");
+    expect(l.value(0).agent == "two" && l.value(1).name == "b.example", "the replacement keeps its place");
 }
 
 static void testBundleDir()
@@ -393,7 +367,7 @@ static void testEngine()
     b.url = "https://www.example.com/account";
     b.agent = "TestAgent/1.0";
     b.hosts = "www.example.com,sso.example.org";
-    b.paste = loginCookiesText({cookie("sid", "abc", "www.example.com"), cookie("idp", "1", "sso.example.org")});
+    b.cookies = loginCookies({cookie("sid", "abc", "www.example.com"), cookie("idp", "1", "sso.example.org")});
 
     const LoginBundleResult r = loginBundleCheck(b);
     expect(r.ok, "the engine accepts a login");
@@ -402,7 +376,7 @@ static void testEngine()
     expect(r.cookies == 2 && r.dropped == 0, "the engine counts the cookies it keeps");
 
     LoginBundle empty = b;
-    empty.paste = loginCookiesText({});
+    empty.cookies.clear();
     // A full jar makes the engine leave some cookies out.
     LoginBundle full = b;
     QList<QNetworkCookie> many;
@@ -411,10 +385,10 @@ static void testEngine()
         many << cookie("n" + QByteArray::number(i), "1", "sso.example.org");
     }
 
-    full.paste = loginCookiesText(many);
+    full.cookies = loginCookies(many);
     const LoginBundleResult fr = loginBundleCheck(full);
     expect(fr.ok && fr.dropped > 0 && fr.dropped + fr.cookies == 1000, "the engine counts the cookies it leaves out");
-    const QList<LoginNotice> shown = loginNotices(QUrl(b.url), b.url, many, fr, fakeText);
+    const QList<LoginNotice> shown = loginNotices(QUrl(b.url), b.url, fr, fakeText);
     expect(!shown.isEmpty() && shown[0].text == "dropped " + QString::number(fr.dropped), "the engine's drops are shown");
 
     const LoginBundleResult er = loginBundleCheck(empty);
@@ -579,14 +553,14 @@ static void testRewrite()
     b.url = "https://www.example.com/account";
     b.agent = "OldAgent/1.0";
     b.hosts = "www.example.com,accounts.example.org";
-    b.paste = loginCookiesText({cookie("sid", "old", "www.example.com"), cookie("sso", "old", "accounts.example.org")});
+    b.cookies = loginCookies({cookie("sid", "old", "www.example.com"), cookie("sso", "old", "accounts.example.org")});
     expect(loginWriteBundles({b}, dir).isEmpty(), "write the first login");
     expect(!bundleText(file).contains("\nlogin "), "a first login has no login line");
 
     // The new login went through no SSO host, so only the old scope covers it.
     b.agent = "NewAgent/2.0";
     b.hosts = "www.example.com";
-    b.paste = loginCookiesText({cookie("sid", "new", "www.example.com")});
+    b.cookies = loginCookies({cookie("sid", "new", "www.example.com")});
     LoginBundleResult r = loginRewriteBundle(b, "https://www.example.com/signin?next=/x", dir, "example.com");
     expect(r.ok && r.name == "example.com" && r.note.isEmpty(), "a re-login updates its bundle");
     QByteArray text = bundleText(file);
@@ -629,7 +603,7 @@ static void testRewrite()
     // A host such as localhost has no scope line, so the engine replaces the file and says why.
     LoginBundle local;
     local.url = "http://localhost:8080/";
-    local.paste = loginCookiesText({cookie("sid", "old", "localhost")});
+    local.cookies = loginCookies({cookie("sid", "old", "localhost")});
     expect(loginWriteBundles({local}, dir).isEmpty(), "write a localhost login");
     r = loginRewriteBundle(local, "", dir, "localhost");
     expect(r.ok && !r.note.isEmpty(), "the engine's note is passed on");
@@ -735,7 +709,6 @@ int main()
     testFindAddress();
     testHosts();
     testCookies();
-    testDropped();
     testMoved();
     testNotices();
     testUpsert();

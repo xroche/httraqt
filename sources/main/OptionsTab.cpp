@@ -287,7 +287,7 @@ void OptionsTab::browserLogin()
             }
         }
 
-        for (const LoginNotice &n : loginNotices(start, b.url, session.cookies, r, &cTranslator::translate)) {
+        for (const LoginNotice &n : loginNotices(start, b.url, r, &cTranslator::translate)) {
             MessageBox::exec(this, translate(n.warning ? _WARNING : _INFO), n.text,
                              n.warning ? QMessageBox::Warning : QMessageBox::Information);
         }
