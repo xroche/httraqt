@@ -259,10 +259,9 @@ jobs:
           make -j"$(sysctl -n hw.ncpu)"
           make install
 
-      # TODO: use httrack master's suite once xroche/httrack#2954 merges.
       - name: Fetch the browser-login conformance suite
         env:
-          BL_SUITE_SHA: 5485efeff6f8c49aa2f653057b755aa8c3d6c1b8
+          BL_SUITE_SHA: 3d9e2dba959de824d38f83059d2b0a170d37a80b
         run: |
           set -euo pipefail
           # An engine without the browser-login API, such as the release pin, builds no WKWebView backend.
