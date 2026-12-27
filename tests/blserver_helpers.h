@@ -11,6 +11,7 @@
 #include <QJsonDocument>
 #include <QJsonObject>
 #include <QProcess>
+#include <cstdio>
 
 /// Starts blserver.py from DIR with PYTHON in SERVER, on free ports, with its ready file at READYFILE.
 /// Returns the ready line, or an empty object when the server did not start within 20 seconds.
@@ -27,6 +28,11 @@ inline QJsonObject startBlserver(QProcess &server, const QString &python, const 
         if (f.open(QIODevice::ReadOnly)) {
             ready = QJsonDocument::fromJson(f.readAll()).object();
         }
+    }
+
+    if (ready.isEmpty()) {
+        std::printf("blserver.py: state %d, exit %d, stderr: %s\n", int(server.state()), server.exitCode(),
+                    server.readAllStandardError().constData());
     }
 
     return ready;
