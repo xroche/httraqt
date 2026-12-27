@@ -38,7 +38,6 @@ def main():
     parser.add_argument("app")
     parser.add_argument("workdir", nargs="?")
     args = parser.parse_args()
-    app = args.app
     work = pathlib.Path(
         args.workdir or os.environ["HTTRAQT_TEST_DIR"] + "/smoke"
     ).resolve()
@@ -59,9 +58,9 @@ def main():
     (project / "hts-cache" / "winprofile.ini").write_text("CurrentUrl=" + url + "\n")
 
     env = dict(os.environ)
-    env["QT_FORCE_STDERR_LOGGING"] = "1"  # Windows and macOS send warnings elsewhere
+    env["QT_FORCE_STDERR_LOGGING"] = "1"  # not to the debugger or os_log
     env["HTTRAQT_SMOKE_MIRROR"] = str(work / "missing")
-    rc, out = run(app, env)
+    rc, out = run(args.app, env)
     if rc != 1 or "httraqt: smoke mirror failed: no project folder" not in out:
         sys.exit("FAIL: a missing project folder must exit 1, got %d:\n%s" % (rc, out))
 
@@ -81,7 +80,7 @@ def main():
         (work / name / "hts-cache").mkdir(parents=True, exist_ok=True)
         (work / name / "hts-cache" / "winprofile.ini").write_text(profile)
         env["HTTRAQT_SMOKE_MIRROR"] = str(work / name)
-        rc, out = run(app, env)
+        rc, out = run(args.app, env)
         if rc != 1 or want not in out:
             sys.exit(
                 "FAIL: the %s project must exit 1 with %r, got %d:\n%s"
@@ -89,19 +88,26 @@ def main():
             )
 
     env["HTTRAQT_SMOKE_MIRROR"] = str(project)
-    rc, out = run(app, env)
+    rc, out = run(args.app, env)
     if rc != 0 or "httraqt: smoke mirror complete" not in out:
         sys.exit("FAIL: the mirror must complete and exit 0, got %d:\n%s" % (rc, out))
 
     for name in PAGES:
         if not list(project.glob("127.0.0.1*/" + name)):
             sys.exit("FAIL: %s is not in the mirror:\n%s" % (name, out))
-    for missing in (
-        "httraqt: no local help pages found",
-        "httraqt: no language catalog found",
-    ):
-        if args.require_resources and missing in out:
-            sys.exit("FAIL: the app logged %r:\n%s" % (missing, out))
+    missing = [
+        "MISSING: " + w
+        for w in (
+            "httraqt: no local help pages found",
+            "httraqt: no language catalog found",
+        )
+        if args.require_resources and w in out
+    ]
+    if missing:
+        sys.exit(
+            "%s\nFAIL: the app found no help or catalog:\n%s"
+            % ("\n".join(missing), out)
+        )
     server.shutdown()
     print("smoke mirror: all checks passed")
 

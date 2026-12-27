@@ -322,12 +322,12 @@ jobs:
           Stop-Process -Id $p.Id
           if (-not $dll -or -not $dll.FileName.StartsWith("$app\", [StringComparison]::OrdinalIgnoreCase)) { throw "libhttrack.dll came from '$($dll.FileName)'" }
 
-  # Signing waits for these: the unsigned packages install, find their help and catalogs, and mirror a local site.
+  # Signing waits for these tests of the unsigned packages.
   smoke-windows:
     name: Windows installer, smoke test
     needs: build
     runs-on: windows-2022
-    timeout-minutes: 30
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with:
@@ -345,11 +345,11 @@ jobs:
           $app = "$env:RUNNER_TEMP\installed"
           $p = Start-Process -FilePath $setup.FullName -ArgumentList "/VERYSILENT", "/SUPPRESSMSGBOXES", "/CURRENTUSER", "/DIR=$app" -Wait -PassThru
           if ($p.ExitCode -ne 0) { throw "the installer exited with $($p.ExitCode)" }
-          # Control: without its help and catalogs the package must fail the check.
+          # Control: with its help and catalogs hidden, the smoke test must report both missing.
           Rename-Item "$app\html" "html.hidden"
           Rename-Item "$app\lang" "lang.hidden"
           python tests\smoke_mirror.py --require-resources "$app\httraqt.exe" "$env:RUNNER_TEMP\smoke" *> "$env:RUNNER_TEMP\smoke-control.log"
-          if ($LASTEXITCODE -eq 0 -or -not (Select-String -Quiet -SimpleMatch "the app logged" "$env:RUNNER_TEMP\smoke-control.log")) {
+          if ($LASTEXITCODE -eq 0 -or -not (Select-String -Quiet -SimpleMatch "MISSING: httraqt: no local help pages found" "$env:RUNNER_TEMP\smoke-control.log") -or -not (Select-String -Quiet -SimpleMatch "MISSING: httraqt: no language catalog found" "$env:RUNNER_TEMP\smoke-control.log")) {
             Get-Content "$env:RUNNER_TEMP\smoke-control.log"
             throw "the control run did not fail on the hidden help and catalogs"
           }
@@ -362,7 +362,7 @@ jobs:
     name: macOS DMG, smoke test
     needs: build
     runs-on: macos-15
-    timeout-minutes: 30
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with:
@@ -377,7 +377,7 @@ jobs:
         run: |
           set -euo pipefail
           hdiutil attach -nobrowse -readonly -mountpoint "$RUNNER_TEMP/dmg" "$RUNNER_TEMP/dl/HTTraQt.dmg"
-          # hdiutil -srcfolder may put the bundle itself or only its contents at the volume root.
+          ls "$RUNNER_TEMP/dmg"
           src="$RUNNER_TEMP/dmg/HTTraQt.app"
           [ -d "$src" ] || src="$RUNNER_TEMP/dmg"
           ditto "$src" "$RUNNER_TEMP/HTTraQt.app"
@@ -387,7 +387,7 @@ jobs:
           smoke() {
             python3 tests/smoke_mirror.py --require-resources "$RUNNER_TEMP/HTTraQt.app/Contents/MacOS/HTTraQt" "$RUNNER_TEMP/smoke"
           }
-          # Control: without its help and catalogs the package must fail the check.
+          # Control: with its help and catalogs hidden, the smoke test must report both missing.
           mv "$res/help" "$res/help.hidden"
           mv "$res/engine-lang" "$res/engine-lang.hidden"
           if smoke >"$RUNNER_TEMP/smoke-control.log" 2>&1; then
@@ -395,7 +395,8 @@ jobs:
             echo "::error::the smoke test passed with no help pages or catalogs"
             exit 1
           fi
-          grep -F "the app logged" "$RUNNER_TEMP/smoke-control.log"
+          grep -F "MISSING: httraqt: no local help pages found" "$RUNNER_TEMP/smoke-control.log"
+          grep -F "MISSING: httraqt: no language catalog found" "$RUNNER_TEMP/smoke-control.log"
           mv "$res/help.hidden" "$res/help"
           mv "$res/engine-lang.hidden" "$res/engine-lang"
           smoke

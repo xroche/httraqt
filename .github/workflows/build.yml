@@ -935,11 +935,11 @@ jobs:
           smoke() {
             su builder -c "QT_QPA_PLATFORM=offscreen python3 tests/smoke_mirror.py --require-resources /usr/bin/httraqt /home/builder/smoke"
           }
-          # The folders the app reads, as libhttrack.pc gave them to its build.
+          # The build took these folders from libhttrack.pc.
           help=$(pkg-config --variable=htmldir libhttrack)
           lang=$(pkg-config --variable=langdir libhttrack)
           test -f "$help/index.html" && test -f "$lang/English.txt"
-          # Control: without its help and catalogs the package must fail the check.
+          # Control: with its help and catalogs hidden, the smoke test must report both missing.
           mv "$help" "$help.hidden"
           mv "$lang" "$lang.hidden"
           if smoke >"$RUNNER_TEMP/smoke-control.log" 2>&1; then
@@ -947,7 +947,8 @@ jobs:
             echo "::error::the smoke test passed with no help pages or catalogs"
             exit 1
           fi
-          grep -F "the app logged" "$RUNNER_TEMP/smoke-control.log"
+          grep -F "MISSING: httraqt: no local help pages found" "$RUNNER_TEMP/smoke-control.log"
+          grep -F "MISSING: httraqt: no language catalog found" "$RUNNER_TEMP/smoke-control.log"
           mv "$help.hidden" "$help"
           mv "$lang.hidden" "$lang"
           smoke
