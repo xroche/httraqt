@@ -139,16 +139,16 @@ AcceptAudio=\nAcceptDefault=\nAcceptDocument=\nAcceptEmbed=\nAcceptFont=\nAccept
 -x
 -X
 -H0
--c4
+-c@ENGINE@
 -m0,0
 -M0
 -G0
 -E0
--T120
--J0
--R2
+-T@ENGINE@
+-J@ENGINE@
+-R@ENGINE@
 -A250000
--%c5
+-%c@ENGINE@
 -F Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:78.0) Gecko/20100101 Firefox/78.0
 == liveOptionKeys
 Test

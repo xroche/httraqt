@@ -139,16 +139,16 @@ AcceptAudio=\nAcceptDefault=\nAcceptDocument=\nAcceptEmbed=\nAcceptFont=\nAccept
 -x0
 -X
 -H0
--c4
+-c@ENGINE@
 -m0,0
 -M0
 -G0
 -E0
--T120
--J0
--R2
--A100000
--%c5
+-T@ENGINE@
+-J@ENGINE@
+-R@ENGINE@
+-A@ENGINE@
+-%c@ENGINE@
 -F @AGENT@
 == liveOptionKeys
 Test

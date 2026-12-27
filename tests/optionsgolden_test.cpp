@@ -7,6 +7,7 @@
 #include <cstdio>
 #include <QDir>
 #include <QFile>
+#include <QRegularExpression>
 #include <QTemporaryDir>
 #include "options.h"
 #include "wini.h"
@@ -29,6 +30,27 @@ static QString portable(QString s)
     s.replace(HTS_DEFAULT_USER_AGENT, "@AGENT@");
     s.replace(HTS_DEFAULT_FOOTER, "@FOOTER@");
     return s;
+}
+
+// The engine's own defaults move with httrack master, so they print as @ENGINE@.
+static QStringList engineMasked(QStringList l)
+{
+    httrackp *def = hts_create_opt();
+    const QStringList defaults = {"-c" + QString::number(def->maxsoc), "-T" + QString::number(def->timeout),
+                                  "-J" + QString::number(def->rateout), "-R" + QString::number(def->retry),
+                                  "-A" + QString::number(def->maxrate), "-%c" + QString::number(def->maxconn)
+                                 };
+    hts_free_opt(def);
+
+    for (QString &a : l) {
+        for (const QString &d : defaults) {
+            if (a == d) {
+                a = a.left(a.indexOf(QRegularExpression("[0-9]"))) + "@ENGINE@";
+            }
+        }
+    }
+
+    return l;
 }
 
 static QString list(const QStringList &l)
@@ -65,7 +87,7 @@ static QString dump(const QString &ini, QSettings::Format format, const QString 
     }
     QFile saved(savePath);
     out += "== saved\n" + (saved.open(QIODevice::ReadOnly) ? escaped(QString::fromUtf8(saved.readAll())) : "(not saved)") + "\n";
-    out += "== liveOptionArgs\n" + list(o.liveOptionArgs());
+    out += "== liveOptionArgs\n" + list(engineMasked(o.liveOptionArgs()));
     out += "== liveOptionKeys\n" + list(o.liveOptionKeys());
 
     // Without a URL the engine gets nothing.
@@ -116,7 +138,7 @@ int main(int argc, char **argv)
                 i++;
             }
 
-            std::printf("FAIL: %s line %d\n  got:  %s\n  want: %s\n", qPrintable(name), i + 1,
+            std::printf("FAIL: %s line %d (HTTRAQT_GOLDEN_WRITE=1 refreshes the .golden files)\n  got:  %s\n  want: %s\n", qPrintable(name), i + 1,
                         qPrintable(g.value(i)), qPrintable(w.value(i)));
             failures++;
         }

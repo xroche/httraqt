@@ -144,11 +144,11 @@ AcceptAudio=\nAcceptDefault=\nAcceptDocument=\nAcceptEmbed=\nAcceptFont=\nAccept
 -M0
 -G0
 -E0
--T120
--J0
--R2
--A100000
--%c5
+-T@ENGINE@
+-J@ENGINE@
+-R@ENGINE@
+-A@ENGINE@
+-%c@ENGINE@
 -F Mozilla/5.0 (X11; U; Linux i686; I; rv:17.0.1) Gecko/20100101 Firefox/17.0.1
 == liveOptionKeys
 Test

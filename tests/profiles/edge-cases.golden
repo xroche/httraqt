@@ -144,8 +144,8 @@ AcceptAudio=\nAcceptDefault=\nAcceptDocument=\nAcceptEmbed=\nAcceptFont=\nAccept
 -M0
 -G3000000000
 -E0
--T120
--J0
+-T@ENGINE@
+-J@ENGINE@
 -R0
 -A2147483647
 -%c0.5
