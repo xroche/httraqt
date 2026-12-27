@@ -6,8 +6,8 @@
 
 class QWidget;
 
-/// Blocks input to window TOP, its tool windows, its shortcuts and its menu bar with event filters until LOGIN is
-/// destroyed. It never disables TOP. GUI thread only.
+/// Blocks input to window TOP and to the windows Qt's window modality blocks for LOGIN, their tool windows, shortcuts
+/// and menu bars, with event filters until LOGIN is destroyed. It never disables them. GUI thread only.
 void blockParentByFilter(QWidget *top, QWidget *login);
 
 #endif

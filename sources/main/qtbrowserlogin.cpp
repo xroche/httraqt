@@ -576,6 +576,35 @@ void finishLater(hts_browser_login_id id)
     }
 }
 
+// macOS shows a window-modal window as a sheet, so it blocks with the event filters for the whole login.
+#ifdef Q_OS_MACOS
+bool blockByFilter = true;
+#else
+bool blockByFilter = false;
+#endif
+
+/// Blocks the input of S's parent until S's window is destroyed, without disabling it. Window modality blocks it
+/// while the window is shown, and hiding lifts that, so the event filters take over AT_HIDE.
+void blockParent(Session *s, bool atHide)
+{
+    if (s->parent == nullptr || s->parent->window()->windowHandle() == nullptr) {
+        return;
+    }
+
+    QWidget *top = s->parent->window();
+    QWidget *login = s->window;
+
+    if (atHide) {
+        if (login->windowModality() == Qt::WindowModal) {
+            blockParentByFilter(top, login);
+        }
+    } else if (blockByFilter) {
+        blockParentByFilter(top, login);
+    } else {
+        login->setWindowModality(Qt::WindowModal);
+    }
+}
+
 /// Starts the harvest of S, which ends it with RESULT once the last cookies had time to arrive.
 void harvest(Session *s, int32_t result)
 {
@@ -602,12 +631,7 @@ void harvest(Session *s, int32_t result)
     noteView(s);
 
     if (!s->window.isNull()) {
-        // Hiding lifts the window modality, so the event filters block the parent until the window is destroyed.
-        if (s->window->windowModality() == Qt::WindowModal && s->parent != nullptr
-            && s->parent->window()->windowHandle() != nullptr) {
-            blockParentByFilter(s->parent->window(), s->window);
-        }
-
+        blockParent(s, true);
         s->window->hide();
     }
 
@@ -738,23 +762,6 @@ void clearClicked(hts_browser_login_id id)
     }
 }
 
-// macOS shows a window-modal window as a sheet, so it blocks with the event filters for the whole login.
-#ifdef Q_OS_MACOS
-bool blockByFilter = true;
-#else
-bool blockByFilter = false;
-#endif
-
-/// Blocks TOP's input until WIN is destroyed, without disabling TOP.
-void blockParent(QWidget *top, QWidget *win)
-{
-    if (blockByFilter) {
-        blockParentByFilter(top, win);
-    } else {
-        win->setWindowModality(Qt::WindowModal);
-    }
-}
-
 class LoginWindow : public QDialog
 {
     public:
@@ -772,9 +779,8 @@ class LoginWindow : public QDialog
     protected:
         void closeEvent(QCloseEvent *e) override
         {
+            e->ignore();
             closed();
-            // The harvest hides the window, and a hidden window must not cancel the application's quit.
-            e->setAccepted(!isVisible());
         }
 
     private:
@@ -824,6 +830,7 @@ void keepForeignParent(Session *s)
 void buildPage(Session *s, const QUrl &url)
 {
     const hts_browser_login_id id = s->id;
+    const bool shown = s->window->isVisible();
     s->page = new QWebEnginePage(s->profile->web, s->window);
     s->view = new QWebEngineView(s->window);
     s->view->setPage(s->page);
@@ -917,6 +924,12 @@ void buildPage(Session *s, const QUrl &url)
         s->view->load(url);
     }
 
+    // The view recreates a shown window's native window, which Qt 6.4 then drops from its modal windows.
+    if (shown && s->window->windowModality() == Qt::WindowModal) {
+        s->window->hide();
+        s->window->show();
+    }
+
     keepForeignParent(s);
 }
 
@@ -932,9 +945,7 @@ void buildWindow(Session *s, int w, int h)
     }
 
     // setEnabled(false) would also disable a dialog the host opens during the login.
-    if (s->parent != nullptr && s->parent->window()->windowHandle() != nullptr) {
-        blockParent(s->parent->window(), win);
-    }
+    blockParent(s, false);
 
     win->setWindowTitle(s->texts.at(HTS_BL_TEXT_TITLE));
     win->resize(w, h);
