@@ -184,7 +184,7 @@ void optionsBrowser::brwserChanged(int n)
     browserForm::label1053->clear();
 
     // A name saved by hand is appended past the known browsers.
-    if (n >= 0 && n < (int)(sizeof(brws_list) / sizeof(brws_list[0]))) {
+    if (n >= 0 && n < static_cast<int>(sizeof(brws_list) / sizeof(brws_list[0]))) {
         browserForm::label1053->insertItems(0, brws_list[n]);
     }
 }

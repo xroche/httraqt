@@ -9,7 +9,7 @@
 QString byteCountText(qint64 bytes)
 {
     strc_int2bytes2 text;
-    return QString::fromLatin1(int2bytes(&text, (LLint) bytes));
+    return QString::fromLatin1(int2bytes(&text, static_cast<LLint>(bytes)));
 }
 
 QString elapsedTimeText(int seconds)
@@ -19,7 +19,7 @@ QString elapsedTimeText(int seconds)
     }
 
     char st[32];
-    qsec2str_sized(st, sizeof(st), (TStamp) seconds);
+    qsec2str_sized(st, sizeof(st), static_cast<TStamp>(seconds));
     return QString::fromLatin1(st);
 }
 

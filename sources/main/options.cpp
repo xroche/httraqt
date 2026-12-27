@@ -533,12 +533,12 @@ QStringList cOptions::liveOptionArgs()
 
     // 0 clears a limit.
     GetProfile("MaxOther", nf);
-    const qint64 other = qMax(engineLimit(nf), (qint64)0);
+    const qint64 other = qMax(engineLimit(nf), static_cast<qint64>(0));
     GetProfile("MaxHtml", nf);
-    const qint64 html = qMax(engineLimit(nf), (qint64)0);
+    const qint64 html = qMax(engineLimit(nf), static_cast<qint64>(0));
     args << "-m" + QString::number(other) + "," + QString::number(html);
     GetProfile("MaxAll", nf);
-    args << "-M" + QString::number(qMax(engineLimit(nf), (qint64)0));
+    args << "-M" + QString::number(qMax(engineLimit(nf), static_cast<qint64>(0)));
     args << "-G" + QString::number(qMax(GetProfile("MaxWait").toLongLong(), qlonglong(0)));
     GetProfile("MaxTime", n);
     args << "-E" + QString::number(qMax(n, 0));
@@ -626,7 +626,7 @@ QStringList cOptions::engineArguments(int num)
     urllist = urllist.trimmed();
     const QStringList urls = engineWords(url);
 
-    if (num < 0 || num >= (int) strlen(actions) || (urls.isEmpty() && urllist.isEmpty())) {
+    if (num < 0 || num >= static_cast<int>(strlen(actions)) || (urls.isEmpty() && urllist.isEmpty())) {
         return args;
     }
 

@@ -493,7 +493,7 @@ void HTTraQt::nextRelogin()
 static unsigned int reloadsDone(httrackp *opt)
 {
     unsigned int done = 0;
-    const bool lastLoaded = hts_reload_status(opt, &done, NULL, 0);
+    const bool lastLoaded = hts_reload_status(opt, &done, nullptr, 0);
     (void) lastLoaded;
     return done;
 }
@@ -555,7 +555,7 @@ void HTTraQt::rewriteRelogin(const ReloginRequest &request, const LoginBundle &l
             return;
         }
 
-        reloginTimer = NULL;
+        reloginTimer = nullptr;
 
         if (end == ReloadEnd::Loaded) {
             hts_log_print(global_opt, LOG_NOTICE, "New login for bundle %s loaded. The crawl resumes.", bundle.constData());
@@ -578,10 +578,10 @@ void HTTraQt::abortRelogin()
 {
     reloginGeneration++;
 
-    if (reloginTimer != NULL) {
+    if (reloginTimer != nullptr) {
         reloginTimer->stop();
         reloginTimer->deleteLater();
-        reloginTimer = NULL;
+        reloginTimer = nullptr;
     }
 
     if (reloginWindow) {
@@ -664,7 +664,7 @@ static void enableByItems(QMenu *menu)
 
 HTTraQt::HTTraQt(QWidget* parent, Qt::WindowFlags flags)
     : QMainWindow(parent, flags), reloginQueue([this](bool paused) {
-    if (global_opt != NULL) {
+    if (global_opt != nullptr) {
         hts_setpause(global_opt, paused ? 1 : 0);
     }
 })
@@ -679,7 +679,7 @@ HTTraQt::HTTraQt(QWidget* parent, Qt::WindowFlags flags)
     currentLang = "English";
 
 
-    mth = NULL;
+    mth = nullptr;
 
     readGUISettings();
 
@@ -851,9 +851,9 @@ void HTTraQt::threadFinished(void)
     pollEngine();
     mutex.unlock();
 
-    if (global_opt != NULL) {
+    if (global_opt != nullptr) {
         hts_free_opt(global_opt);
-        global_opt = NULL;
+        global_opt = nullptr;
     }
 
     // As in WinHTTrack, the title says how the mirror ended.
@@ -885,7 +885,7 @@ void HTTraQt::threadFinished(void)
     }
 
     delete mth;
-    mth = NULL;
+    mth = nullptr;
 
     if (quitConfirmed) {
         qApp->quit();
@@ -1650,7 +1650,7 @@ void HTTraQt::addDroppedUrls(const QStringList &urls)
     }
 
     auto liveOpt = [this]() {
-        return mirrorStoppable(global_opt, termine, soft_term_requested != 0) ? global_opt : NULL;
+        return mirrorStoppable(global_opt, termine, soft_term_requested != 0) ? global_opt : nullptr;
     };
     auto resume = [this]() {
         reloginQueue.setUserPause(false);
@@ -2474,7 +2474,7 @@ void HTTraQt::quit()
 {
     if (!quitConfirmed) {
         // WinHTTrack asks only in the middle of the wizard, and during a mirror.
-        const bool ask = mth != NULL || currentTab == 1 || currentTab == 3 || currentTab == 4;
+        const bool ask = mth != nullptr || currentTab == 1 || currentTab == 3 || currentTab == 4;
 
         // A second Exit can confirm while this box is open, and must not press Stop twice.
         if (ask && (MessageBox::exec(this, translate(_QUIT), translate(_REALLYQUIT), QMessageBox::Question) == QMessageBox::No
@@ -2487,7 +2487,7 @@ void HTTraQt::quit()
     }
 
     // The engine must end the mirror itself, so that the next run can continue it.
-    if (mth != NULL) {
+    if (mth != nullptr) {
         onStopAll();
         return;
     }
@@ -2499,7 +2499,7 @@ void HTTraQt::quit()
 void HTTraQt::closeEvent(QCloseEvent* ce)
 {
     // Qt 6 sends this event again from qApp->quit().
-    if (quitConfirmed && mth == NULL) {
+    if (quitConfirmed && mth == nullptr) {
         ce->accept();
         return;
     }
@@ -2557,7 +2557,7 @@ void HTTraQt::getMainOptionsFromGUI()
 
 void HTTraQt::gOptions(bool dialog)
 {
-    if (mth == NULL ) {
+    if (mth == nullptr ) {
         return;
     }
 
@@ -2579,7 +2579,7 @@ void HTTraQt::gOptions(bool dialog)
         accepted = oDia->exec() == QDialog::Accepted;
     }
 
-    if (global_opt != NULL && accepted) {
+    if (global_opt != nullptr && accepted) {
         const LiveReport live = applyLiveOptions(global_opt);
         GetProfile("WildCardFilters", rules);
         const bool rulesSent = sendChangedRules(global_opt, rulesBefore, rules);

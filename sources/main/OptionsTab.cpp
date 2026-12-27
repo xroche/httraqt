@@ -289,7 +289,7 @@ void OptionsTab::showHelp()
 {
     int pos = comboAction->currentIndex();
 
-    if (pos < 0 || pos >= (int)std::size(hl01)) { // the combo is being refilled
+    if (pos < 0 || pos >= static_cast<int>(std::size(hl01))) { // the combo is being refilled
         return;
     }
 

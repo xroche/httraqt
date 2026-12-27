@@ -163,7 +163,7 @@ QString optionsRulez::ruleExample(int type) const
                                     _RULE_EXAMPLE_8, _RULE_EXAMPLE_9, _RULE_EXAMPLE_10
                                   };
 
-    if (type < 0 || type >= (int)std::size(examples)) {
+    if (type < 0 || type >= static_cast<int>(std::size(examples))) {
         return "";
     }
 

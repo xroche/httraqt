@@ -16,7 +16,7 @@ void requestStop(httrackp *opt, int &softRequested, std::atomic<bool> &abortRequ
 
 bool mirrorStoppable(const httrackp *opt, bool ended, bool stopAsked)
 {
-    return opt != NULL && !ended && !stopAsked;
+    return opt != nullptr && !ended && !stopAsked;
 }
 
 bool skipParse(httrackp *opt, int row, bool scanningShown)

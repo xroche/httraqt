@@ -181,7 +181,7 @@ OptionsDialog::OptionsDialog(QWidget* parent, Qt::WindowFlags fl)
     setToGUI();
     rulesAtOpen = savedText(pRulez->findChild<QTextEdit *>("scanList"));
 
-    if (this->mainWindow->global_opt != NULL) {
+    if (this->mainWindow->global_opt != nullptr) {
         pRulez->findChild<QLabel *>("labelExt")->setText(translate(_LIVE_RULES));
         greyNonLivePages();
     }
@@ -291,7 +291,7 @@ void OptionsDialog::initOptionsDialog()
 void OptionsDialog::getFromGUI()
 {
     for (trWidgets &info : _tabTextInfos) {
-        QMetaType::Type optType = (QMetaType::Type)info.value.typeId();
+        QMetaType::Type optType = static_cast<QMetaType::Type>(info.value.typeId());
 
         switch (info.wtype) {
             case CHECKBOX:
@@ -405,7 +405,7 @@ void OptionsDialog::setToGUI()
     pLog->holdManifest(true);
 
     for (trWidgets &info : _tabTextInfos) {
-        QMetaType::Type optTypeLo = (QMetaType::Type)info.value.typeId();// & 0x0f;
+        QMetaType::Type optTypeLo = static_cast<QMetaType::Type>(info.value.typeId());// & 0x0f;
 
         switch (info.wtype) {
             case LABEL: {
@@ -692,7 +692,7 @@ bool OptionsDialog::aliasesRefused()
 
 bool OptionsDialog::liveRulesRefused()
 {
-    if (mainWindow->global_opt == NULL) {
+    if (mainWindow->global_opt == nullptr) {
         return false;
     }
 
@@ -727,7 +727,7 @@ void OptionsDialog::onOk()
 
     getFromGUI();
 
-    if (mainWindow->global_opt != NULL) { // as in WinHTTrack, the wizard keeps them in memory until Finish
+    if (mainWindow->global_opt != nullptr) { // as in WinHTTrack, the wizard keeps them in memory until Finish
         mainWindow->writeSettings(false);
     }
 

@@ -17,7 +17,7 @@ enum class AddUrlsResult {
 };
 
 /// Queues @p urls on the running mirror that @p liveOpt returns, and waits for the engine to take them.
-/// @p liveOpt is asked again on each check and may return NULL once the mirror is gone.
+/// @p liveOpt is asked again on each check and may return nullptr once the mirror is gone.
 /// @p resume unpauses the crawl, since a paused engine takes nothing.
 /// @p done runs once in @p ctx's thread, after the URLs were taken or given up. It should restore the pause.
 /// The wait is @p tries checks, @p intervalMs apart.
