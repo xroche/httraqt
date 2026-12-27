@@ -477,6 +477,46 @@ void testForgetDeferredKeepsEvicted()
     expect(!storeExists(u), "forget() leaves no evicted store");
 }
 
+void testForgetNested()
+{
+    NSString *d = homeFolder(@"wk-nested");
+    NSString *sub = [d stringByAppendingPathComponent:@"sub"];
+    NSUUID *u = keepWithCookie(sub, @"nested");
+    expect(u != nil && storeExists(u), "control: the subfolder has a store on disk");
+    expect(api()->forget(d.UTF8String, HTS_BL_PROFILE_KEEP, 5000) == HTS_BL_RESULT_OK, "forget() of the outer folder");
+    expect(![[NSFileManager defaultManager] fileExistsAtPath:d], "forget() deletes the outer folder");
+    expect(!storeExists(u), "forget() deletes the store of a profile saved in a subfolder");
+}
+
+void testForgetNestedOpen()
+{
+    NSString *d = homeFolder(@"wk-nested-open");
+    NSString *sub = [d stringByAppendingPathComponent:@"sub"];
+    Run r;
+    expect(openRun(&r, HTS_BL_PROFILE_KEEP, sub.UTF8String) == HTS_BL_RESULT_OK, "open(KEEP) on the subfolder");
+    NSUUID *u = readMap(folderOf(sub.UTF8String)).current;
+    expect(u != nil && putCookie(sub, @"nested-open"), "the subfolder's store takes a cookie");
+    expect(api()->forget(d.UTF8String, HTS_BL_PROFILE_KEEP, 500) == HTS_BL_RESULT_DEFERRED,
+           "forget() with a session open in a subfolder answers DEFERRED");
+    expect(r.ends == 0, "the outer forget() keeps the subfolder's session");
+    expect(u != nil && storeExists(u), "the deferred forget() keeps the subfolder's store");
+    expect(api()->cookies(d.UTF8String, HTS_BL_PROFILE_KEEP, anyCookie, nullptr) == HTS_BL_RESULT_BUSY,
+           "the retry waits for the subfolder's session");
+    expect(closeRun(&r, HTS_BL_CLOSE_DISCARD) == HTS_BL_RESULT_DISCARDED, "the subfolder's session ends");
+    int32_t res = HTS_BL_RESULT_BUSY;
+
+    for (int i = 0; i < 40 && res == HTS_BL_RESULT_BUSY; i++) {
+        res = api()->cookies(d.UTF8String, HTS_BL_PROFILE_KEEP, anyCookie, nullptr);
+        pumpUntil(500, ^{
+            return false;
+        });
+    }
+
+    expect(res == HTS_BL_RESULT_OK, "cookies() answers OK once the owed forget() is done");
+    expect(u != nil && !storeExists(u), "the retry deletes the subfolder's store");
+    expect(![[NSFileManager defaultManager] fileExistsAtPath:d], "the retry deletes the outer folder");
+}
+
 void HTS_BL_CALL countDestroyed(void *ctx, hts_browser_login_id, int32_t event, const char *, int32_t, const char *)
 {
     *static_cast<int *>(ctx) += event == HTS_BL_EV_PROFILE_DESTROYED ? 1 : 0;
@@ -835,6 +875,12 @@ int main(int argc, char **argv)
         }
         @autoreleasepool {
             testForgetDeferredKeepsEvicted();
+        }
+        @autoreleasepool {
+            testForgetNested();
+        }
+        @autoreleasepool {
+            testForgetNestedOpen();
         }
         @autoreleasepool {
             testForgetEvictedOpen();
