@@ -125,6 +125,7 @@ struct Session {
     bool waitsWipe = false; // opened while its profile had a wipe pending
     bool harvestDeferred = false; // its harvest waits for that wipe
     QPointer<QDialog> window;
+    QPointer<QObject> blocker; // the windows the login blocks, recorded at open
     QWebEngineView *view = nullptr;
     QWebEnginePage *page = nullptr;
     QLineEdit *address = nullptr;
@@ -616,24 +617,28 @@ bool blockByFilter = false;
 #endif
 
 /// Blocks the input of S's parent until S's window is destroyed, without disabling it. Window modality blocks it
-/// while the window is shown, and hiding lifts that, so the event filters take over AT_HIDE.
+/// while the window is shown, and hiding lifts that, so the event filters take over AT_HIDE, for the windows blocked
+/// at open.
 void blockParent(Session *s, bool atHide)
 {
+    if (atHide) {
+        if (!s->blocker.isNull() && s->window->windowModality() == Qt::WindowModal) {
+            startParentBlock(s->blocker);
+        }
+
+        return;
+    }
+
     if (s->parent == nullptr || s->parent->window()->windowHandle() == nullptr) {
         return;
     }
 
-    QWidget *top = s->parent->window();
-    QWidget *login = s->window;
+    s->blocker = recordParentBlock(s->parent->window(), s->window);
 
-    if (atHide) {
-        if (login->windowModality() == Qt::WindowModal) {
-            blockParentByFilter(top, login);
-        }
-    } else if (blockByFilter) {
-        blockParentByFilter(top, login);
+    if (blockByFilter) {
+        startParentBlock(s->blocker);
     } else {
-        login->setWindowModality(Qt::WindowModal);
+        s->window->setWindowModality(Qt::WindowModal);
     }
 }
 
@@ -864,7 +869,8 @@ void keepForeignParent(Session *s)
 void buildPage(Session *s, const QUrl &url)
 {
     const hts_browser_login_id id = s->id;
-    const bool shown = s->window->isVisible();
+    const QPointer<QWindow> handle = s->window->isVisible() ? s->window->windowHandle() : nullptr;
+    const WId native = handle.isNull() ? 0 : handle->winId();
     s->page = new QWebEnginePage(s->profile->web, s->window);
     s->view = new QWebEngineView(s->window);
     s->view->setPage(s->page);
@@ -963,8 +969,12 @@ void buildPage(Session *s, const QUrl &url)
         s->view->load(url);
     }
 
-    // The view recreates a shown window's native window, which Qt 6.4 then drops from its modal windows.
-    if (shown && s->window->windowModality() == Qt::WindowModal) {
+    // The first view of a shown window recreates its native window for OpenGL, and Qt 6.4 then drops it from its modal
+    // windows. Showing it again puts it on top of the modal windows opened since.
+    const bool recreated = native != 0
+                           && (handle.isNull() || s->window->windowHandle() != handle || handle->winId() != native);
+
+    if (recreated && s->window->windowModality() == Qt::WindowModal) {
         s->window->hide();
         s->window->show();
     }

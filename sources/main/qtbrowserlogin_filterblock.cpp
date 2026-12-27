@@ -21,7 +21,7 @@ QWidget *parentWindow(const QWidget *w)
 }
 
 /// Returns the windows that window modality blocks for LOGIN, a child of TOP: TOP, and every visible window whose
-/// chain of parent windows meets TOP's. Windows opened later stay usable.
+/// chain of parent windows meets TOP's.
 QList<QWidget *> blockedWindows(QWidget *top, const QWidget *login)
 {
     QList<QWidget *> chain;
@@ -56,11 +56,7 @@ class ParentBlocker : public QObject
         {
             for (QWidget *w : blockedWindows(top, login)) {
                 windows << w;
-                handles << w->windowHandle();
-                w->windowHandle()->installEventFilter(this);
             }
-
-            qApp->installEventFilter(this);
         }
 
         ~ParentBlocker() override
@@ -72,6 +68,24 @@ class ParentBlocker : public QObject
             }
 
             qApp->removeEventFilter(this);
+        }
+
+        void start()
+        {
+            if (started) {
+                return;
+            }
+
+            started = true;
+
+            for (const QPointer<QWidget> &w : windows) {
+                if (!w.isNull() && w->windowHandle() != nullptr) {
+                    handles << w->windowHandle();
+                    w->windowHandle()->installEventFilter(this);
+                }
+            }
+
+            qApp->installEventFilter(this);
         }
 
     protected:
@@ -194,11 +208,17 @@ class ParentBlocker : public QObject
 
         QList<QPointer<QWidget>> windows;
         QList<QPointer<QWindow>> handles;
+        bool started = false;
 };
 
 }
 
-void blockParentByFilter(QWidget *top, QWidget *login)
+QObject *recordParentBlock(QWidget *top, QWidget *login)
 {
-    new ParentBlocker(top, login);
+    return new ParentBlocker(top, login);
+}
+
+void startParentBlock(QObject *blocker)
+{
+    static_cast<ParentBlocker *>(blocker)->start();
 }
