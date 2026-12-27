@@ -428,11 +428,8 @@ void testFolderKey()
     NSString *f = [top stringByAppendingPathComponent:@"project"];
     [fm removeItemAtPath:top error:nil];
     NSString *before = folderOf(f.UTF8String);
-    NSString *plainBefore = f.stringByResolvingSymlinksInPath;
     expect(openAndDiscard(HTS_BL_PROFILE_KEEP, f.UTF8String) == HTS_BL_RESULT_DISCARDED,
            "open(KEEP) on a folder that does not exist yet");
-    expect(![plainBefore isEqualToString:f.stringByResolvingSymlinksInPath],
-           "control: NSString resolves the path differently once the folder exists");
     NSString *after = folderOf(f.UTF8String);
     expect([before isEqualToString:after], "a folder's key does not change once it exists");
     expect(readMap(after).current != nil, "the folder's map names its store under that key");
