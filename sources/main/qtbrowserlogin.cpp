@@ -7,6 +7,7 @@
 #include "includes/loginbundle.h"
 
 #include <QAction>
+#include <QApplication>
 #include <QCloseEvent>
 #include <QCryptographicHash>
 #include <QCoreApplication>
@@ -115,6 +116,7 @@ struct Session {
     State state = State::Open;
     int32_t result = HTS_BL_RESULT_NONE;
     bool openDelivered = false;
+    bool waitsWipe = false; // opened while its profile had a wipe pending
     QPointer<QDialog> window;
     QWebEngineView *view = nullptr;
     QWebEnginePage *page = nullptr;
@@ -581,6 +583,17 @@ void harvest(Session *s, int32_t result)
         return;
     }
 
+    // A FRESH session must never harvest the cookies its wipe is about to delete.
+    if (s->waitsWipe && s->profile->clearing) {
+        const hts_browser_login_id id = s->id;
+        QTimer::singleShot(settleMs, bk().poster, [id, result]() {
+            if (Session *t = findSession(id)) {
+                harvest(t, result);
+            }
+        });
+        return;
+    }
+
     s->state = State::Ending;
     s->result = result;
 
@@ -646,6 +659,8 @@ void wipe(Profile *p, hts_browser_login_id traceId)
 
     // This includes windows opened during the wipe.
     for (Session *s : sessionsOn(p)) {
+        s->waitsWipe = false;
+
         if (s->state == State::Open && !s->window.isNull() && s->page == nullptr) {
             buildPage(s, reload.value(s->id, s->start));
         }
@@ -731,6 +746,11 @@ bool ofWindow(QObject *o, const QWidget *top)
         w = w->parentWidget();
     }
 
+    // A floating dock, toolbar or tool window is part of its parent, but a dialog is a window of its own.
+    while (w != nullptr && w->window() != top && qobject_cast<QDialog *>(w->window()) == nullptr) {
+        w = w->window()->parentWidget();
+    }
+
     return w != nullptr && w->window() == top;
 }
 
@@ -742,6 +762,13 @@ class ParentBlocker : public QObject
         {
             parentHandle->installEventFilter(this);
             qApp->installEventFilter(this);
+
+            // A popup open now would take the input of the login window.
+            while (QWidget *popup = QApplication::activePopupWidget()) {
+                if (!popup->close()) {
+                    break;
+                }
+            }
         }
 
         ~ParentBlocker() override
@@ -756,8 +783,15 @@ class ParentBlocker : public QObject
     protected:
         bool eventFilter(QObject *o, QEvent *e) override
         {
+            // A shortcut belongs to its owner, except on the parent window itself.
             if (o != parentHandle.data() && (e->type() == QEvent::Shortcut || e->type() == QEvent::ShortcutOverride)) {
                 return parentShortcut(o, e);
+            }
+
+            // The user may not close the parent, but the host still may.
+            if (o == parentWidget.data() && e->type() == QEvent::Close && e->spontaneous()) {
+                e->ignore();
+                return true;
             }
 
             // The widgets too, as a platform may deliver input to them past their window.
@@ -784,6 +818,8 @@ class ParentBlocker : public QObject
                 case QEvent::DragMove:
                 case QEvent::Drop:
                 case QEvent::NativeGesture:
+                case QEvent::Gesture:
+                case QEvent::GestureOverride:
                 case QEvent::TouchBegin:
                 case QEvent::TouchUpdate:
                 case QEvent::TouchEnd:
@@ -807,6 +843,7 @@ class ParentBlocker : public QObject
                 return false;
             }
 
+            // Known limits: a QShortcut on the parent's QWindow still fires, and an action shared with another window is blocked there too.
             bool owned = ofWindow(o, parentWidget);
 
             if (QAction *a = qobject_cast<QAction *>(o)) {
@@ -1275,6 +1312,7 @@ hts_browser_login_id HTS_BL_CALL blOpen(const hts_browser_login_request *request
     Session *s = new Session;
     s->id = id;
     s->profile = p;
+    s->waitsWipe = p->clearing;
 
     if (request->parent != nullptr) {
         const WId wid = reinterpret_cast<WId>(request->parent);
@@ -1621,7 +1659,7 @@ int32_t HTS_BL_CALL blCrashRenderer(hts_browser_login_id id)
         return HTS_BL_RESULT_NO_SESSION;
     }
 
-    // Killing the renderer works on every Qt version, unlike chrome://crash. Qt reports pid 0 once it ended.
+    // Killing the renderer works on every Qt version, unlike chrome://crash. Qt reports pid 0 for an ended renderer.
     const qint64 pid = s->page == nullptr ? 0 : s->page->renderProcessPid();
 
     if (pid <= 0) {

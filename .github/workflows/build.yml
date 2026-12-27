@@ -79,7 +79,8 @@ jobs:
             cmake pkg-config qt6-base-dev dbus-daemon ccache \
             desktop-file-utils appstream
           if [ "${{ matrix.login-browser }}" = ON ]; then
-            sudo apt-get install -y --no-install-recommends qt6-webengine-dev
+            # xvfb runs the foreign-parent login check on xcb.
+            sudo apt-get install -y --no-install-recommends qt6-webengine-dev xvfb xauth
           fi
 
       - name: Restore the compiler cache
@@ -180,7 +181,10 @@ jobs:
           test "$(sysctl -n kernel.apparmor_restrict_unprivileged_userns)" = 1
 
       - name: Run the tests
-        run: ctest --test-dir "$RUNNER_TEMP/bld" --output-on-failure
+        run: |
+          ctest --test-dir "$RUNNER_TEMP/bld" --output-on-failure
+          # ctest hides the output of a passing test, so show the checks it skipped.
+          grep -h '^SKIP' "$RUNNER_TEMP/bld/Testing/Temporary/LastTest.log" | sed 's/^/::notice::/' || true
 
       - name: Assert it linked against our libhttrack
         run: |
@@ -283,7 +287,10 @@ jobs:
           key: ccache-macos-${{ github.run_id }}-${{ github.run_attempt }}
 
       - name: Run the tests
-        run: ctest --test-dir "$RUNNER_TEMP/bld" --output-on-failure
+        run: |
+          ctest --test-dir "$RUNNER_TEMP/bld" --output-on-failure
+          # ctest hides the output of a passing test, so show the checks it skipped.
+          grep -h '^SKIP' "$RUNNER_TEMP/bld/Testing/Temporary/LastTest.log" | sed 's/^/::notice::/' || true
 
       - name: Assert it linked against our libhttrack
         run: |

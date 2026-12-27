@@ -7,10 +7,13 @@
 #include <QDateTime>
 #include <QDeadlineTimer>
 #include <QDialog>
+#include <QDockWidget>
+#include <QGesture>
 #include <QDir>
 #include <QDirIterator>
 #include <QFile>
 #include <QFileInfo>
+#include <QCloseEvent>
 #include <QKeyEvent>
 #include <QLineEdit>
 #include <QInputMethodEvent>
@@ -131,6 +134,7 @@ struct Host {
     QMap<QByteArray, QByteArray> info;
     std::function<void(Host *)> whenOpen;
     std::function<void(Host *, const char *)> whenInfo;
+    std::function<void(Host *)> whenClear;
     std::function<void(Host *)> whenFinished;
 };
 
@@ -203,6 +207,10 @@ static void HTS_BL_CALL onClear(void *ctx, hts_browser_login_id, const hts_brows
 
     for (size_t i = 0; i < count; i++) {
         h->cleared << cookies[i]->name;
+    }
+
+    if (h->whenClear) {
+        h->whenClear(h);
     }
 }
 
@@ -904,8 +912,6 @@ static void testFreshInsideSignal(QWidget *parent)
         return traced.events.contains(traceOf(HTS_BL_EV_NAV_DONE, 200)) && a.events.contains("open");
     }), "the KEEP session logs in");
     aView = windowOf(parent)->findChild<QWebEngineView *>();
-    // A probe, not a check: does a page built after show() make Qt recreate the parent's native window?
-    const QPointer<QWindow> parentHandle = parent->windowHandle();
     traced.events.clear();
     expect(tapi->crash_renderer(ia) == HTS_BL_RESULT_OK, "crash_renderer() kills the renderer");
     const QRegularExpression crashed(QString("^%1:").arg(HTS_BL_EV_RENDERER_CRASH));
@@ -920,8 +926,6 @@ static void testFreshInsideSignal(QWidget *parent)
     expect(viewKept, "open(FRESH) inside the signal leaves the signalling page alone");
     expect(windowOf(parent) != nullptr && windowOf(parent)->findChild<QWebEngineView *>() != nullptr,
            "the window opened during the wipe gets its page");
-    std::printf("PROBE: the parent's native window is %s after a deferred page build\n",
-                parentHandle.isNull() ? "gone" : parentHandle == parent->windowHandle() ? "kept" : "replaced");
     api->close(ia, HTS_BL_CLOSE_DISCARD);
     api->close(b.id, HTS_BL_CLOSE_DISCARD);
     expect(waitFor([&]() {
@@ -1214,7 +1218,58 @@ static void testAliasedFolder(QWidget *parent)
     api->forget(real.constData(), HTS_BL_PROFILE_KEEP, 5000);
 }
 
-/// A Done click queued before a posted FRESH wipe harvests first.
+/// A session discarded inside on_clear keeps the wipe, and Clear and open() still work after it and after forget().
+static void testDiscardInClear(QWidget *parent)
+{
+    QTemporaryDir tmp;
+    const QByteArray folder = (tmp.path() + "/discard").toUtf8();
+    Host a;
+    a.parent = parent;
+    a.whenClear = [](Host * self) {
+        api->close(self->id, HTS_BL_CLOSE_DISCARD);
+    };
+    traced.events.clear();
+    hts_browser_login_request ra = request(&a, folder.constData(), "/login", HTS_BL_PROFILE_KEEP);
+    api->open(&ra, nullptr);
+    QDialog *w = windowOf(parent);
+    expect(w != nullptr && waitFor([&]() {
+        return traced.events.contains(traceOf(HTS_BL_EV_COOKIE, 0, "sid")) && a.events.contains("open");
+    }), "the discard-in-Clear session logs in");
+
+    if (w == nullptr) {
+        return;
+    }
+
+    button(w, "Clear login")->click();
+    expect(finishedWith(a, HTS_BL_RESULT_DISCARDED) && a.clears == 1, "a session discarded inside on_clear ends");
+    expect(!profileCookies(folder.constData(), HTS_BL_PROFILE_KEEP).contains("sid"),
+           "the Clear wipe completes for a session discarded inside on_clear");
+
+    for (int round = 0; round < 2; round++) {
+        Host b;
+        b.parent = parent;
+        hts_browser_login_request rb = request(&b, folder.constData(), "/home", HTS_BL_PROFILE_KEEP);
+        int32_t result = HTS_BL_RESULT_NONE;
+        api->open(&rb, &result);
+        QDialog *wb = windowOf(parent);
+        expect(result == HTS_BL_RESULT_OK && wb != nullptr && waitFor([&]() {
+            return b.events.contains("open");
+        }), "open() after the discarded Clear works");
+
+        if (wb != nullptr) {
+            button(wb, "Clear login")->click();
+        }
+
+        expect(b.clears == 1, "Clear works again after the discarded Clear");
+        api->close(b.id, HTS_BL_CLOSE_HARVEST);
+        expect(finishedWith(b, HTS_BL_RESULT_DONE_HOST) && !b.cookies.contains("sid"),
+               "the next session sees the wiped profile");
+        expect(api->forget(folder.constData(), HTS_BL_PROFILE_KEEP, 5000) == HTS_BL_RESULT_OK,
+               "forget() after a Clear answers OK");
+    }
+}
+
+/// A Done click queued before a posted FRESH wipe harvests first, and the FRESH session harvests after the wipe.
 static void testWipeAfterQueuedDone(QWidget *parent)
 {
     QTemporaryDir tmp;
@@ -1233,7 +1288,7 @@ static void testWipeAfterQueuedDone(QWidget *parent)
     int32_t freshResult = HTS_BL_RESULT_NONE;
     other.whenOpen = [&](Host *) {
         QMetaObject::invokeMethod(button(w, "Done"), &QPushButton::click, Qt::QueuedConnection);
-        api->open(&rf, &freshResult);
+        api->close(api->open(&rf, &freshResult), HTS_BL_CLOSE_HARVEST);
     };
     hts_browser_login_request ro = request(&other, "other", "/home");
     api->open(&ro, nullptr);
@@ -1242,62 +1297,122 @@ static void testWipeAfterQueuedDone(QWidget *parent)
     expect(freshResult == HTS_BL_RESULT_OK && waitFor([&]() {
         return profileCookies(folder.constData(), HTS_BL_PROFILE_KEEP).isEmpty();
     }), "the FRESH wipe runs once the harvest ended");
-    api->close(fresh.id, HTS_BL_CLOSE_DISCARD);
+    expect(finishedWith(fresh, HTS_BL_RESULT_DONE_HOST) && !fresh.cookies.contains("sid"),
+           "a FRESH session closed before its wipe harvests none of the old cookies");
     api->close(other.id, HTS_BL_CLOSE_DISCARD);
     waitFor([&]() {
-        return fresh.finished > 0 && other.finished > 0;
+        return other.finished > 0;
     });
     api->forget(folder.constData(), HTS_BL_PROFILE_KEEP, 5000);
 }
 
-/// A drop target that counts the drops it takes.
+/// A drop and gesture target that counts the events it gets, by type.
 class DropCounter : public QWidget
 {
     public:
         explicit DropCounter(QWidget *parent) : QWidget(parent)
         {
             setAcceptDrops(true);
+            grabGesture(Qt::TapGesture);
         }
 
-        int drops = 0;
+        QMap<QEvent::Type, int> seen;
 
     protected:
+        bool event(QEvent *e) override
+        {
+            seen[e->type()]++;
+            return QWidget::event(e);
+        }
+
         void dragEnterEvent(QDragEnterEvent *e) override
+        {
+            e->acceptProposedAction();
+        }
+
+        void dragMoveEvent(QDragMoveEvent *e) override
         {
             e->acceptProposedAction();
         }
 
         void dropEvent(QDropEvent *e) override
         {
-            drops++;
             e->acceptProposedAction();
         }
 };
 
-/// Sends a drag enter to W. Qt 6.4 takes a QPoint, which newer Qt deprecates for a QPointF.
-template <typename Enter = QDragEnterEvent> static void dragEnter(QWindow *w, const QPointF &at, const QMimeData *data)
+/// Sends a drag enter or move to W. Qt 6.4 takes a QPoint, which newer Qt deprecates for a QPointF.
+template <typename Drag> static void drag(QObject *w, const QPointF &at, const QMimeData *data)
 {
-    if constexpr (std::is_constructible_v<Enter, QPointF, Qt::DropActions, const QMimeData *, Qt::MouseButtons,
+    if constexpr (std::is_constructible_v<Drag, QPointF, Qt::DropActions, const QMimeData *, Qt::MouseButtons,
                   Qt::KeyboardModifiers>) {
-        Enter e(at, Qt::CopyAction, data, Qt::LeftButton, Qt::NoModifier);
+        Drag e(at, Qt::CopyAction, data, Qt::LeftButton, Qt::NoModifier);
         QApplication::sendEvent(w, &e);
     } else {
-        Enter e(at.toPoint(), Qt::CopyAction, data, Qt::LeftButton, Qt::NoModifier);
+        Drag e(at.toPoint(), Qt::CopyAction, data, Qt::LeftButton, Qt::NoModifier);
         QApplication::sendEvent(w, &e);
     }
 }
 
-/// Drops a URL on TARGET through its native window. Returns whether the drop got there.
-static bool dropOn(DropCounter *target)
+/// The paths a drag takes to TARGET: through its native window, then straight to it.
+static QList<QPair<QObject *, QPointF>> dragPaths(DropCounter *target)
+{
+    return QList<QPair<QObject *, QPointF>>() << qMakePair(target->window()->windowHandle(),
+            target->mapTo(target->window(), QPointF(5, 5))) << qMakePair(static_cast<QObject *>(target), QPointF(5, 5));
+}
+
+/// Starts dragging DATA over TARGET.
+static void enterOn(DropCounter *target, const QMimeData *data)
+{
+    for (const QPair<QObject *, QPointF> &p : dragPaths(target)) {
+        drag<QDragEnterEvent>(p.first, p.second, data);
+    }
+}
+
+/// Moves a drag of DATA over TARGET, then drops it. Qt sends both only to the widget that took the drag enter.
+/// Returns how many of the enter, move and drop events TARGET got since BEFORE.
+static int moveAndDropOn(DropCounter *target, const QMimeData *data, const QMap<QEvent::Type, int> before)
+{
+    for (const QPair<QObject *, QPointF> &p : dragPaths(target)) {
+        drag<QDragMoveEvent>(p.first, p.second, data);
+        QDropEvent drop(p.second, Qt::CopyAction, data, Qt::LeftButton, Qt::NoModifier);
+        QApplication::sendEvent(p.first, &drop);
+    }
+
+    int got = 0;
+
+    for (const QEvent::Type type : {
+                QEvent::DragEnter, QEvent::DragMove, QEvent::Drop
+            }) {
+        got += target->seen.value(type) > before.value(type) ? 1 : 0;
+    }
+
+    return got;
+}
+
+/// Drags a URL over TARGET and drops it. Returns how many of the enter, move and drop events it got.
+static int dropOn(DropCounter *target)
 {
     QMimeData data;
     data.setUrls(QList<QUrl>() << QUrl("http://example.com/"));
-    const QPointF at = target->mapTo(target->window(), QPointF(5, 5));
-    const int before = target->drops;
-    dragEnter(target->window()->windowHandle(), at, &data);
-    QDropEvent drop(at, Qt::CopyAction, &data, Qt::LeftButton, Qt::NoModifier);
-    QApplication::sendEvent(target->window()->windowHandle(), &drop);
-    return target->drops > before;
+    const QMap<QEvent::Type, int> before = target->seen;
+    enterOn(target, &data);
+    return moveAndDropOn(target, &data, before);
+}
+
+/// Sends a native gesture and a tap gesture to TARGET. Returns how many of the two it got.
+static int gestureOn(DropCounter *target)
+{
+    const QMap<QEvent::Type, int> before = target->seen;
+    const QPointF at(5, 5);
+    QNativeGestureEvent zoom(Qt::ZoomNativeGesture, QPointingDevice::primaryPointingDevice(), 2, at, at,
+                             target->mapToGlobal(at), 0.5, QPointF());
+    QApplication::sendEvent(target, &zoom);
+    QTapGesture tap;
+    QGestureEvent gesture(QList<QGesture *>() << &tap);
+    QApplication::sendEvent(target, &gesture);
+    return (target->seen.value(QEvent::NativeGesture) > before.value(QEvent::NativeGesture) ? 1 : 0)
+           + (target->seen.value(QEvent::Gesture) > before.value(QEvent::Gesture) ? 1 : 0);
 }
 
 /// Commits "x" to EDIT, as an input method does. Returns whether its text changed.
@@ -1310,7 +1425,7 @@ static bool commitTo(QLineEdit *edit)
     return edit->text() != before;
 }
 
-/// An input method commit and a drop never reach the parent during a login.
+/// An input method commit, a drag and a gesture never reach the parent during a login.
 static void testImeAndDrop()
 {
     QWidget top;
@@ -1322,7 +1437,12 @@ static void testImeAndDrop()
     top.show();
     edit->setFocus();
     expect(commitTo(edit), "an input method commit reaches the parent before the login");
-    expect(dropOn(target), "a drop reaches the parent before the login");
+    expect(dropOn(target) == 3, "a drag and a drop reach the parent before the login");
+    expect(gestureOn(target) == 2, "a native gesture and a gesture reach the parent before the login");
+    // A drag the parent took before the login, so Qt would send it the move and the drop.
+    QMimeData pending;
+    pending.setUrls(QList<QUrl>() << QUrl("http://example.com/"));
+    enterOn(target, &pending);
 
     Host h;
     h.parent = &top;
@@ -1332,10 +1452,131 @@ static void testImeAndDrop()
         return h.events.contains("open");
     });
     expect(!commitTo(edit), "an input method commit does not reach the parent during the login");
-    expect(!dropOn(target), "a drop does not reach the parent during the login");
+    expect(moveAndDropOn(target, &pending, target->seen) == 0,
+           "a drag begun before the login neither moves nor drops on the parent during it");
+    expect(dropOn(target) == 0, "no drag nor drop reaches the parent during the login");
+    expect(gestureOn(target) == 0, "no gesture reaches the parent during the login");
     api->close(h.id, HTS_BL_CLOSE_DISCARD);
     expect(finishedWith(h, HTS_BL_RESULT_DISCARDED), "the input method session ends");
     api->forget("ime", HTS_BL_PROFILE_MEMORY, 0);
+}
+
+/// The user cannot close the parent during a login, but the host still can.
+static void testParentClose()
+{
+    QWidget top;
+    top.resize(200, 100);
+    top.show();
+    Host h;
+    h.parent = &top;
+    hts_browser_login_request r = request(&h, "close", "/home");
+    api->open(&r, nullptr);
+    waitFor([&]() {
+        return h.events.contains("open");
+    });
+    // A close sent to the native window is what the title bar button sends.
+    QCloseEvent userClose;
+    QApplication::sendEvent(top.windowHandle(), &userClose);
+    expect(top.isVisible() && windowOf(&top) != nullptr, "the user cannot close the parent during the login");
+    expect(top.close() && !top.isVisible(), "the host can close the parent during the login");
+    api->close(h.id, HTS_BL_CLOSE_DISCARD);
+    expect(waitFor([&]() {
+        return h.finished > 0;
+    }), "the session on a closed parent ends");
+    api->forget("close", HTS_BL_PROFILE_MEMORY, 0);
+}
+
+/// Menus open on the parent at open() close, so the login window takes the keys.
+static void testPopupsBeforeOpen()
+{
+    QWidget top;
+    top.resize(200, 100);
+    top.show();
+    QMenu loose;
+    loose.addAction("loose");
+    QMenu *owned = new QMenu(&top);
+    owned->addAction("owned");
+    loose.popup(top.mapToGlobal(QPoint(10, 10)));
+    owned->popup(top.mapToGlobal(QPoint(20, 20)));
+    expect(loose.isVisible() && owned->isVisible(), "both menus open before the login");
+    Host h;
+    h.parent = &top;
+    hts_browser_login_request r = request(&h, "popups", "/home");
+    api->open(&r, nullptr);
+    waitFor([&]() {
+        return h.events.contains("open");
+    });
+    expect(!loose.isVisible() && !owned->isVisible() && QApplication::activePopupWidget() == nullptr,
+           "opening a login closes the menus");
+    QDialog *w = windowOf(&top);
+    QLineEdit *address = w == nullptr ? nullptr : w->findChild<QLineEdit *>();
+
+    if (address != nullptr) {
+        address->setFocus();
+        const QString before = address->text();
+        QKeyEvent key(QEvent::KeyPress, Qt::Key_Z, Qt::NoModifier, "z");
+        QApplication::sendEvent(w->windowHandle(), &key);
+        expect(address->text() == before + "z", "the login window takes a key after the menus close");
+    } else {
+        expect(false, "the login window has an address field");
+    }
+
+    api->close(h.id, HTS_BL_CLOSE_DISCARD);
+    expect(finishedWith(h, HTS_BL_RESULT_DISCARDED), "the popup session ends");
+    api->forget("popups", HTS_BL_PROFILE_MEMORY, 0);
+}
+
+/// Clicks B through its own native window. Returns whether it was clicked.
+static bool clickThroughWindow(QPushButton *b)
+{
+    int clicks = 0;
+    const QMetaObject::Connection c = QObject::connect(b, &QPushButton::clicked, [&clicks]() {
+        clicks++;
+    });
+    const QPointF at = b->mapTo(b->window(), QPointF(5, 5));
+
+    for (const QEvent::Type type : {
+                QEvent::MouseButtonPress, QEvent::MouseButtonRelease
+            }) {
+        QMouseEvent e(type, at, at, b->window()->mapToGlobal(at), Qt::LeftButton,
+                      type == QEvent::MouseButtonPress ? Qt::LeftButton : Qt::NoButton, Qt::NoModifier);
+        QApplication::sendEvent(b->window()->windowHandle(), &e);
+    }
+
+    QObject::disconnect(c);
+    return clicks > 0;
+}
+
+/// A floating dock of the parent is blocked with it, but the host's own dialog stays usable.
+static void testToolWindows()
+{
+    QMainWindow main;
+    main.resize(200, 100);
+    main.show();
+    QDockWidget *dock = new QDockWidget("dock", &main);
+    QPushButton *inDock = new QPushButton("dock", dock);
+    dock->setWidget(inDock);
+    main.addDockWidget(Qt::LeftDockWidgetArea, dock);
+    dock->setFloating(true);
+    dock->show();
+    QDialog *dialog = new QDialog(&main);
+    QPushButton *inDialog = new QPushButton("dialog", dialog);
+    inDialog->setGeometry(0, 0, 100, 30);
+    dialog->show();
+    expect(dock->isWindow() && clickThroughWindow(inDock) && clickThroughWindow(inDialog),
+           "the floating dock and the dialog take clicks before the login");
+    Host h;
+    h.parent = &main;
+    hts_browser_login_request r = request(&h, "tools", "/home");
+    api->open(&r, nullptr);
+    waitFor([&]() {
+        return h.events.contains("open");
+    });
+    expect(!clickThroughWindow(inDock), "the floating dock takes no click during the login");
+    expect(clickThroughWindow(inDialog), "the host's dialog takes a click during the login");
+    api->close(h.id, HTS_BL_CLOSE_DISCARD);
+    expect(finishedWith(h, HTS_BL_RESULT_DISCARDED), "the tool window session ends");
+    api->forget("tools", HTS_BL_PROFILE_MEMORY, 0);
 }
 
 /// The host deletes the parent inside on_info("renderer-crash"), which must not run inside the page's signal.
@@ -1410,11 +1651,18 @@ static void testShortcuts()
     const int shortcuts = active ? 2 : 1;
 
     if (!active) {
-        std::printf("SKIP: no active window here, so only the application shortcut is tested\n");
+        std::fprintf(stderr, "SKIP: no active window here, so only the application shortcut is tested\n");
     }
 
-    press(Qt::Key_K);
-    press(Qt::Key_J);
+    // Without an active window, Ctrl+K could not fire anyway, so pressing it would prove nothing.
+    const auto pressAll = [&press, active]() {
+        if (active) {
+            press(Qt::Key_K);
+        }
+
+        press(Qt::Key_J);
+    };
+    pressAll();
     expect(fired == shortcuts, "the parent's shortcuts work before the login");
     expect(openFile(), "a click opens the parent's menu before the login");
 
@@ -1432,8 +1680,7 @@ static void testShortcuts()
     // An application shortcut fires whatever window is active, so try it with the login window active too.
     press(Qt::Key_J);
     expect(activate() == active, "the parent can still be activated");
-    press(Qt::Key_K);
-    press(Qt::Key_J);
+    pressAll();
     expect(fired == 0, "the parent's shortcuts do nothing during the login");
     expect(main.menuBar()->isEnabled(), "the parent's menu bar shows enabled during the login");
     expect(!openFile(), "a click opens no parent menu during the login");
@@ -1444,8 +1691,7 @@ static void testShortcuts()
     expect(finishedWith(b, HTS_BL_RESULT_DISCARDED), "the second login ends");
     expect(openFile(), "a click opens the parent's menu again at the end");
     expect(activate() == active, "the main window is active again");
-    press(Qt::Key_K);
-    press(Qt::Key_J);
+    pressAll();
     expect(fired == shortcuts, "the parent's shortcuts work again at the end");
     api->forget("keys", HTS_BL_PROFILE_MEMORY, 0);
 }
@@ -1671,13 +1917,18 @@ int main(int argc, char **argv)
     expect(keyAndWheelParent(parent) == 2, "a key and a wheel reach the parent");
     expect(clickParentButton(parent) == 1, "a click reaches the parent's button");
 
-    // Each of these ends the application, which Qt allows only once per process.
+    // Each quit mode ends the application, which Qt allows only once per process.
     const QByteArray mode = argc > 1 ? QByteArray(argv[1]) : QByteArray();
 
-    if (mode == "--run-exit" || mode == "--quit" || mode == "--quit-in-callback" || mode == "--quit-in-forget") {
+    if (mode == "--run-exit" || mode == "--quit" || mode == "--quit-in-callback" || mode == "--quit-in-forget"
+            || mode == "--foreign-parent") {
         configure();
 
-        if (mode == "--run-exit") {
+        if (mode == "--foreign-parent") {
+            expect(QGuiApplication::platformName() != "offscreen", "the foreign-parent checks run on a real platform");
+            testForeignParent();
+            testForeignParentAfterWipe(parent);
+        } else if (mode == "--run-exit") {
             testRunAppExit(parent);
         } else if (mode == "--quit") {
             testQuitTeardown(app, parent);
@@ -1714,7 +1965,11 @@ int main(int argc, char **argv)
     testClosedFolder(parent);
     testAliasedFolder(parent);
     testWipeAfterQueuedDone(parent);
+    testDiscardInClear(parent);
     testShortcuts();
+    testParentClose();
+    testPopupsBeforeOpen();
+    testToolWindows();
     testImeAndDrop();
     testInfoDeletesParent();
     testForeignParent();
