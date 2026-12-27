@@ -311,7 +311,8 @@ jobs:
       - name: Show the crash reports
         if: failure()
         run: |
-          # A test that crashes prints no reason, so show the stack macOS recorded for it.
+          # A test that crashes prints no reason, so show the crash reports. ReportCrash writes them a little later.
+          sleep 10
           for f in "$HOME"/Library/Logs/DiagnosticReports/*.ips; do
               [ -f "$f" ] || continue
               echo "::group::$f"
