@@ -167,7 +167,7 @@ static QByteArray writtenBundle(const QList<QNetworkCookie> &cookies, LoginBundl
     }
 
     QFile f(tmp.path() + "/example.com.hts");
-    return loginWriteBundles({b}, tmp.path()).isEmpty() && f.open(QIODevice::ReadOnly) ? f.readAll() : QByteArray();
+    return loginWriteBundles({b}, tmp.path()).isEmpty() && f.open(QIODevice::ReadOnly | QIODevice::Text) ? f.readAll() : QByteArray();
 }
 
 static void testCookies()
