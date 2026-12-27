@@ -143,7 +143,7 @@ int main(int argc, char **argv)
 
     trustBlserverCert(ready);
     const QByteArray readyPath = QFile::encodeName(readyFile);
-    const QByteArray scratchPath = QFile::encodeName(scratch);
+    const QByteArray scratchPath = QFile::encodeName(QDir::toNativeSeparators(scratch)); // as the variables enterScratch() sets
     Report report;
     blsuite_options o;
     std::memset(&o, 0, sizeof(o));
