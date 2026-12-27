@@ -659,6 +659,36 @@ static void testViewSizeAndCloseMode(QWidget *parent)
     api->forget("sized", HTS_BL_PROFILE_MEMORY, 0);
 }
 
+/// A status text that wraps to several lines must not shrink the web view.
+static void testStatusKeepsViewSize(QWidget *parent)
+{
+    Host h;
+    h.parent = parent;
+    traced.events.clear();
+    const QByteArray crash = QByteArray("The page crashed. ").repeated(30);
+    const char *texts[HTS_BL_TEXT_CRASH + 1] = {};
+    texts[HTS_BL_TEXT_CRASH] = crash.constData();
+    hts_browser_login_request r = request(&h, "statussize", "/login");
+    r.width = 640;
+    r.height = 400;
+    r.texts = texts;
+    r.text_count = HTS_BL_TEXT_CRASH + 1;
+    const hts_browser_login_id id = api->open(&r, nullptr);
+    expect(waitFor([&]() {
+        return h.events.contains("open") && traced.events.contains(traceOf(HTS_BL_EV_NAV_DONE, 200));
+    }), "the status session opens");
+    expect(tapi->crash_renderer(id) == HTS_BL_RESULT_OK, "crash_renderer() kills the renderer");
+    expect(waitFor([&]() {
+        return h.info.contains("renderer-crash");
+    }), "the crash is reported");
+    api->close(id, HTS_BL_CLOSE_HARVEST);
+    const bool harvested = finishedWith(h, HTS_BL_RESULT_DONE_HOST);
+    const QByteArray size = h.info.value("window-size");
+    expect(harvested && size == "640x400", qPrintable("a wrapped status text keeps the web view's size, got " + QString::fromUtf8(size)));
+    api->close(id, HTS_BL_CLOSE_DISCARD);
+    api->forget("statussize", HTS_BL_PROFILE_MEMORY, 0);
+}
+
 static void testPopup(QWidget *parent)
 {
     Host h;
@@ -2258,6 +2288,7 @@ int main(int argc, char **argv)
     testRun(parent);
     testWindowClose(parent);
     testViewSizeAndCloseMode(parent);
+    testStatusKeepsViewSize(parent);
     testPopup(parent);
     testClear(parent);
     testForget(parent);
