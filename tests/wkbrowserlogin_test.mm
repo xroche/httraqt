@@ -511,12 +511,14 @@ void testForgetEvictedOpen()
 }
 
 std::string storageProfile;
+int destroyedInFinished = -1;
 
 void HTS_BL_CALL storageInFinished(void *ctx, hts_browser_login_id sid, int32_t result)
 {
     char path[PATH_MAX];
     (void) hts_browser_login_get_test(HTS_BROWSER_LOGIN_ABI)->storage(storageProfile.c_str(), HTS_BL_PROFILE_KEEP, path,
                                                                        sizeof(path));
+    destroyedInFinished = *static_cast<int *>(bk().traceCtx);
     onEnded(ctx, sid, result);
 }
 
@@ -542,7 +544,62 @@ void testForgetStorageInFinished()
     expect(api()->forget(d.UTF8String, HTS_BL_PROFILE_KEEP, 5000) == HTS_BL_RESULT_OK, "forget() with storage() in on_finished");
     bk().trace = nullptr;
     expect(r.ends == 1, "control: on_finished ran");
+    expect(destroyedInFinished == 0, "the profile of a session inside on_finished outlives its eviction");
     expect(destroyed == 1, "forget() frees a profile storage() evicted only once");
+}
+
+/// Marks a forget() of FOLDER as owed, with a store WebKit never made, and starts its retry. Did cookies() answer BUSY?
+bool owedRetry(NSString *d)
+{
+    StoreMap m;
+    m.current = [NSUUID UUID];
+    m.forget = true;
+    return writeMap(folderOf(d.UTF8String), m)
+           && api()->cookies(d.UTF8String, HTS_BL_PROFILE_KEEP, anyCookie, nullptr) == HTS_BL_RESULT_BUSY;
+}
+
+void testStaleRetryKeepsNewMap()
+{
+    NSString *d = homeFolder(@"wk-stale-retry");
+    NSString *folder = folderOf(d.UTF8String);
+    const std::string key = keyOf(d.UTF8String, HTS_BL_PROFILE_KEEP);
+    const auto retried = ^{
+        return bk().retrying.count(key) == 0;
+    };
+    expect(owedRetry(d), "control: cookies() answers BUSY with a forget() owed");
+    pumpUntil(waitMs, retried);
+    expect(!exists(folder), "control: the retry deletes the folder");
+
+    expect(owedRetry(d), "cookies() starts a retry");
+    expect(api()->cookies(d.UTF8String, HTS_BL_PROFILE_KEEP, anyCookie, nullptr) == HTS_BL_RESULT_BUSY
+           && bk().retrying.count(key) == 1, "a second cookies() answers BUSY and starts no second retry");
+    // As if a forget() finished first, open() writes a new map.
+    expect([[NSFileManager defaultManager] removeItemAtPath:folder error:nil], "delete the folder");
+    Run r;
+    expect(openRun(&r, HTS_BL_PROFILE_KEEP, d.UTF8String) == HTS_BL_RESULT_OK, "open(KEEP) on the deleted folder");
+    NSUUID *fresh = readMap(folder).current;
+    expect(fresh != nil, "control: open() names a new store");
+    pumpUntil(waitMs, retried);
+    expect([readMap(folder).current isEqual:fresh], "a stale retry keeps the new map");
+    closeRun(&r, HTS_BL_CLOSE_DISCARD);
+    expect(api()->forget(d.UTF8String, HTS_BL_PROFILE_KEEP, 5000) == HTS_BL_RESULT_OK, "forget() the new store");
+}
+
+void testOwedRetryWaitsForSession()
+{
+    NSString *d = homeFolder(@"wk-owed-session");
+    NSString *folder = folderOf(d.UTF8String);
+    Run r;
+    expect(openRun(&r, HTS_BL_PROFILE_KEEP, d.UTF8String) == HTS_BL_RESULT_OK, "open(KEEP)");
+    StoreMap m = readMap(folder);
+    m.forget = true;
+    expect(writeMap(folder, m), "mark a forget() as owed");
+    expect(api()->cookies(d.UTF8String, HTS_BL_PROFILE_KEEP, anyCookie, nullptr) == HTS_BL_RESULT_BUSY, "cookies()");
+    expect(bk().retrying.count(keyOf(d.UTF8String, HTS_BL_PROFILE_KEEP)) == 0,
+           "an owed forget() deletes nothing while a session uses the store");
+    expect([[NSFileManager defaultManager] fileExistsAtPath:mapPath(folder)], "the map stays while the session runs");
+    closeRun(&r, HTS_BL_CLOSE_DISCARD);
+    expect(api()->forget(d.UTF8String, HTS_BL_PROFILE_KEEP, 5000) == HTS_BL_RESULT_OK, "forget() after the session");
 }
 
 void testForgetOwedBusy()
@@ -786,6 +843,12 @@ int main(int argc, char **argv)
         }
         @autoreleasepool {
             testForgetStorageInFinished();
+        }
+        @autoreleasepool {
+            testStaleRetryKeepsNewMap();
+        }
+        @autoreleasepool {
+            testOwedRetryWaitsForSession();
         }
         @autoreleasepool {
             testForgetOwedBusy();

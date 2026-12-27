@@ -141,6 +141,8 @@ struct Backend {
     std::map<std::string, NSMutableArray<NSUUID *> *> evicted;
     // While forget() drops these, open() and cookies() answer BUSY.
     std::set<std::string> forgetting;
+    // Folders with an owed forget()'s removal in flight.
+    std::set<std::string> retrying;
     // Inside a callback, pumping calls and configure() answer BUSY.
     int callbackDepth = 0;
     // open() answers BUSY while a trace callback runs under open(), cookies() or forget().
@@ -551,7 +553,7 @@ void removeStore(NSUUID *u, void (^done)(bool gone))
                                                [[NSFileManager defaultManager] removeItemAtPath:f error:nil];
                                            }
 
-                                           done(!exists(f));
+                                           done(e == nil && !exists(f));
                                        }];
     } else {
         done(false); // unreachable: KEEP and FRESH are refused before macOS 14
@@ -1693,6 +1695,11 @@ bool forgetOwed(NSString *folder)
         return exists(folder);
     }
 
+    // One retry at a time, and none while a session may use a store WebKit has not written yet.
+    if (bk().retrying.count(key) != 0 || !sessionsOfKey(key).empty()) {
+        return true;
+    }
+
     // WebKit deletes no store a cached profile still holds.
     auto it = bk().profiles.find(key);
 
@@ -1701,8 +1708,15 @@ bool forgetOwed(NSString *folder)
     }
 
     // The map, and with it the owed forget(), stays until every store is gone.
+    bk().retrying.insert(key);
     removeStores(stores, ^(bool allGone) {
-        if (allGone) {
+        bk().retrying.erase(key);
+        // A forget() or open() may have written another map meanwhile.
+        StoreMap now = readMap(folder);
+        NSMutableArray<NSUUID *> *left = storesOf(now);
+        [left removeObjectsInArray:stores];
+
+        if (allGone && now.forget && left.count == 0) {
             [[NSFileManager defaultManager] removeItemAtPath:folder error:nil];
             bk().evicted.erase(key);
         }
@@ -2078,7 +2092,7 @@ int32_t HTS_BL_CALL blForget(const char *profile, int32_t mode, uint32_t waitMs)
             return sessionsOfKey(key).empty();
         });
         dropped = sessionsOfKey(key).empty();
-        // A callback such as storage() may have evicted and freed P meanwhile.
+        // open() or cookies() from a callback may have evicted and freed P meanwhile.
         found = b.profiles.find(key);
         p = found == b.profiles.end() ? nullptr : found->second;
 
@@ -2134,7 +2148,11 @@ int32_t HTS_BL_CALL blForget(const char *profile, int32_t mode, uint32_t waitMs)
             }
 
             m.forget = true;
-            (void) writeMap(folder, m);
+
+            if (!writeMap(folder, m)) {
+                NSLog(@"htsbrowserlogin-wk: cannot write %@, so the deferred forget() may leave stores behind",
+                      mapPath(folder));
+            }
 
             result = HTS_BL_RESULT_DEFERRED;
         } else {
