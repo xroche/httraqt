@@ -104,10 +104,10 @@ NSString *homeFolder(NSString *name)
     return [NSHomeDirectory() stringByAppendingPathComponent:name];
 }
 
-/// Puts a persistent cookie NAME into the KEEP store of FOLDER. Did WebKit take it?
-bool putCookie(NSString *folder, NSString *name)
+/// Puts a persistent cookie NAME into the store of PROFILE. Did WebKit take it?
+bool putCookie(NSString *profile, NSString *name, int32_t mode = HTS_BL_PROFILE_KEEP)
 {
-    auto it = bk().profiles.find(keyOf(folder.UTF8String, HTS_BL_PROFILE_KEEP));
+    auto it = bk().profiles.find(keyOf(profile.UTF8String, mode));
 
     if (it == bk().profiles.end()) {
         return false;
@@ -171,6 +171,40 @@ void testUnknownCloseMode()
         return false;
     });
     expect(r->ends == 1 && r->result == HTS_BL_RESULT_BAD_REQUEST, "an unknown close mode ends the session once as BAD_REQUEST");
+}
+
+/// How many cookies does MEMORY profile NAME hold?
+int memoryCookies(const char *name)
+{
+    int n = 0;
+    const auto count = [](void *ctx, const hts_browser_login_cookie *) -> int32_t {
+        ++*static_cast<int *>(ctx);
+        return 1;
+    };
+    return api()->cookies(name, HTS_BL_PROFILE_MEMORY, count, &n) == HTS_BL_RESULT_OK ? n : -1;
+}
+
+void testClearOutlivesSession()
+{
+    const char *name = "wkclear";
+    Run run;
+    expect(openRun(&run, HTS_BL_PROFILE_MEMORY, name) == HTS_BL_RESULT_OK, "open() for the Clear check");
+    expect(putCookie(@(name), @"wipeme", HTS_BL_PROFILE_MEMORY) && memoryCookies(name) == 1, "control: the profile holds a cookie");
+    Profile *p = findSession(run.sid)->profile;
+    clearClicked(run.sid);
+    expect(closeRun(&run, HTS_BL_CLOSE_DISCARD) == HTS_BL_RESULT_DISCARDED, "a session discarded during Clear ends");
+    const bool released = pumpUntil(waitMs, ^{
+        return !p->clearing;
+    });
+    expect(released, "the wipe completes after its session closed");
+    expect(memoryCookies(name) == 0, "the wipe emptied the profile");
+
+    // forget() during a wipe drops the profile, and with it the wipe lock.
+    Run again;
+    expect(openRun(&again, HTS_BL_PROFILE_MEMORY, name) == HTS_BL_RESULT_OK, "open() for the forget() during Clear check");
+    clearClicked(again.sid);
+    expect(api()->forget(name, HTS_BL_PROFILE_MEMORY, 5000) == HTS_BL_RESULT_OK, "forget() during a wipe");
+    expect(openAndDiscard(HTS_BL_PROFILE_MEMORY, name) == HTS_BL_RESULT_DISCARDED, "open() after forget() is not held by the wipe");
 }
 
 void testSameSite()
@@ -423,6 +457,7 @@ int main(int argc, char **argv)
         testNilUuid();
         testUnknownCloseMode();
         testWindowClose();
+        testClearOutlivesSession();
         testParentBlocked();
         testCopiedFolder();
         testForgetRemovesMap();
