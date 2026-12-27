@@ -315,6 +315,8 @@ SET(TEST_C_LOCALE LC_ALL=C.UTF-8 LANGUAGE=)
 
 HTTRAQT_ADD_TEST(cmdquote LIBS Qt6::Core Httrack::httrack)
 HTTRAQT_ADD_TEST(profile LIBS obj_options obj_acceptrows obj_proxyfield obj_scanrules obj_liveedit Qt6::Widgets Httrack::httrack)
+HTTRAQT_ADD_TEST(optionsgolden LIBS obj_options obj_acceptrows obj_proxyfield obj_scanrules obj_liveedit Qt6::Widgets Httrack::httrack
+    ARGS ${CMAKE_CURRENT_SOURCE_DIR}/tests/profiles)
 
 # httraqt.h includes the generated ui_mainForm.h.
 HTTRAQT_ADD_TEST(translator FORMS LIBS obj_translator Qt6::Widgets Httrack::httrack)

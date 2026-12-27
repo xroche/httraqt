@@ -1,0 +1,481 @@
+== loaded map
+AcceptAudio	QString	
+AcceptDefault	QString	
+AcceptDocument	QString	
+AcceptEmbed	QString	
+AcceptFont	QString	
+AcceptFrame	QString	
+AcceptIframe	QString	
+AcceptImage	QString	
+AcceptLanguage	QString	en, *
+AcceptObject	QString	
+AcceptScript	QString	
+AcceptStyle	QString	
+AcceptVideo	QString	
+BindAddress	QString	
+BrowserHeaders	int	1
+BrowserID	QString	Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:78.0) Gecko/20100101 Firefox/78.0
+BrowserName	QString	Other
+Build	int	0
+BuildString	QString	%h%p/%n%q.%t
+BuildTopIndex	int	1
+Cache	int	1
+Category	QString	
+Changes	int	0
+CheckCert	int	0
+CheckType	int	1
+CleanUrls	int	0
+Cookies	int	1
+CookiesFile	QString	
+CurrentAction	int	5
+CurrentURLList	QString	
+CurrentUrl	QString	https://en.wikipedia.org/wiki/Incandescent_light_bulb
+DebugMode	int	0
+DefaultReferer	QString	
+Depth	int	1
+Dos	int	0
+Events	int	0
+ExtDepth	int	-1
+FollowRobotsTxt	int	2
+Footer	QString	(none)
+FromEmail	QString	
+GlobalTravel	int	0
+HTMLFirst	int	1
+HTTP10	int	0
+HostAlias	QString	
+IPVersion	int	0
+ISO9660	int	0
+Index	int	1
+KeepAlive	int	1
+KeepExtension	int	0
+KeepQueryOrder	int	0
+KeepSlashes	int	0
+KeepWww	int	0
+Log	int	1
+LogType	int	0
+MIMEDefsExt1	QString	php
+MIMEDefsExt2	QString	
+MIMEDefsExt3	QString	
+MIMEDefsExt4	QString	
+MIMEDefsExt5	QString	
+MIMEDefsExt6	QString	
+MIMEDefsExt7	QString	
+MIMEDefsExt8	QString	
+MIMEDefsMime1	QString	text/css
+MIMEDefsMime2	QString	
+MIMEDefsMime3	QString	
+MIMEDefsMime4	QString	
+MIMEDefsMime5	QString	
+MIMEDefsMime6	QString	
+MIMEDefsMime7	QString	
+MIMEDefsMime8	QString	
+MailIndex	int	0
+Manifest	int	0
+MaxAll	double	-1
+MaxConn	double	-1
+MaxHtml	double	-1
+MaxLinks	int	-1
+MaxOther	double	-1
+MaxRate	double	0.2384185791015625
+MaxRetryAfter	QString	
+MaxTime	int	-1
+MaxWait	qlonglong	-1
+Mptcp	int	0
+Near	int	0
+NoCompression	int	0
+NoErrorPages	int	0
+NoExternalPages	int	0
+NoPurgeOldFiles	int	0
+NoPwdInPages	int	0
+NoQueryStrings	int	0
+NoRecatch	int	0
+OtherHeaders	QString	
+ParseAll	int	1
+ParseJava	int	1
+PauseFiles	QString	
+Port	int	-1
+PrimaryScan	int	3
+Proxy	QString	
+ProxyType	int	0
+RateOut	int	-1
+RemoveRateout	int	0
+RemoveTimeout	int	0
+Retry	int	-1
+RewriteLinks	int	2
+SingleFile	int	0
+SingleFileMaxSize	QString	
+Sitemap	int	0
+SitemapUrl	QString	
+Sockets	int	4
+StoreAllInCache	int	0
+StripQuery	QString	
+Test	int	0
+TimeOut	int	-1
+TolerantRequests	int	0
+Travel	int	1
+TypeCheck	int	1
+URLHack	int	1
+UpdateHack	int	1
+UseHTTPProxyForFTP	int	1
+UserID	QString	Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:78.0) Gecko/20100101 Firefox/78.0
+Utf8Conversion	int	1
+Wacz	int	0
+Warc	int	0
+WarcCdx	int	0
+WarcFile	QString	
+WarcMaxSize	QString	
+WildCardFilters	QString	-*\n-en.wikipedia.org/wiki/*\n-en.wikipedia.org/w/load.php*\n+en.wikipedia.org/w/load.php*&only=styles*\n-en.wikipedia.org/wiki/File:*\n+upload.wikimedia.org/*\n-*.ogg\n-*.ogv\n-*.webm\n-*.oga\n-*.mp4\n-*.mp3\n-*.avi
+WordIndex	int	1
+osID	QString	@OS@
+== profileText
+Charset=UTF-8\r\nProfileFormat=1\r\nAcceptAudio=\r\nAcceptDefault=\r\nAcceptDocument=\r\nAcceptEmbed=\r\nAcceptFont=\r\nAcceptFrame=\r\nAcceptIframe=\r\nAcceptImage=\r\nAcceptLanguage=en, *\r\nAcceptObject=\r\nAcceptScript=\r\nAcceptStyle=\r\nAcceptVideo=\r\nBindAddress=\r\nBrowserHeaders=1\r\nBrowserID=Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:78.0) Gecko/20100101 Firefox/78.0\r\nBrowserName=Other\r\nBuild=0\r\nBuildString=%%h%%p/%%n%%q.%%t\r\nBuildTopIndex=1\r\nCache=1\r\nCategory=\r\nChanges=0\r\nCheckCert=0\r\nCheckType=1\r\nCleanUrls=0\r\nCookies=1\r\nCookiesFile=\r\nDebugMode=0\r\nDefaultReferer=\r\nDepth=1\r\nDos=0\r\nEvents=0\r\nExtDepth=\r\nFollowRobotsTxt=2\r\nFooter=(none)\r\nFromEmail=\r\nGlobalTravel=0\r\nHTMLFirst=1\r\nHTTP10=0\r\nHostAlias=\r\nIPVersion=0\r\nIndex=1\r\nKeepAlive=1\r\nKeepExtension=0\r\nKeepQueryOrder=0\r\nKeepSlashes=0\r\nKeepWww=0\r\nLog=1\r\nLogType=0\r\nMIMEDefsExt1=php\r\nMIMEDefsExt2=\r\nMIMEDefsExt3=\r\nMIMEDefsExt4=\r\nMIMEDefsExt5=\r\nMIMEDefsExt6=\r\nMIMEDefsExt7=\r\nMIMEDefsExt8=\r\nMIMEDefsMime1=text/css\r\nMIMEDefsMime2=\r\nMIMEDefsMime3=\r\nMIMEDefsMime4=\r\nMIMEDefsMime5=\r\nMIMEDefsMime6=\r\nMIMEDefsMime7=\r\nMIMEDefsMime8=\r\nMailIndex=0\r\nManifest=0\r\nMaxAll=\r\nMaxConn=\r\nMaxHtml=\r\nMaxLinks=\r\nMaxOther=\r\nMaxRate=250000\r\nMaxRetryAfter=\r\nMaxTime=\r\nMaxWait=\r\nMptcp=0\r\nNear=0\r\nNoCompression=0\r\nNoErrorPages=0\r\nNoExternalPages=0\r\nNoPurgeOldFiles=0\r\nNoPwdInPages=0\r\nNoQueryStrings=0\r\nNoRecatch=0\r\nOtherHeaders=\r\nParseAll=1\r\nParseJava=1\r\nPauseFiles=\r\nPort=\r\nPrimaryScan=3\r\nProxy=\r\nProxyType=0\r\nRateOut=\r\nRemoveRateout=0\r\nRemoveTimeout=0\r\nRetry=\r\nRewriteLinks=2\r\nSingleFile=0\r\nSingleFileMaxSize=\r\nSitemap=0\r\nSitemapUrl=\r\nSockets=4\r\nStoreAllInCache=0\r\nStripQuery=\r\nTest=0\r\nTimeOut=\r\nTolerantRequests=0\r\nTravel=1\r\nTypeCheck=1\r\nURLHack=1\r\nUpdateHack=1\r\nUseHTTPProxyForFTP=1\r\nUserID=Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:78.0) Gecko/20100101 Firefox/78.0\r\nUtf8Conversion=1\r\nWacz=0\r\nWarc=0\r\nWarcCdx=0\r\nWarcFile=\r\nWarcMaxSize=\r\nWildCardFilters=-*%0d%0a-en.wikipedia.org/wiki/*%0d%0a-en.wikipedia.org/w/load.php*%0d%0a+en.wikipedia.org/w/load.php*&only=styles*%0d%0a-en.wikipedia.org/wiki/File:*%0d%0a+upload.wikimedia.org/*%0d%0a-*.ogg%0d%0a-*.ogv%0d%0a-*.webm%0d%0a-*.oga%0d%0a-*.mp4%0d%0a-*.mp3%0d%0a-*.avi\r\nWordIndex=1\r\nosID=@OS@\r\n
+== saved
+AcceptAudio=\nAcceptDefault=\nAcceptDocument=\nAcceptEmbed=\nAcceptFont=\nAcceptFrame=\nAcceptIframe=\nAcceptImage=\nAcceptLanguage=en, *\nAcceptObject=\nAcceptScript=\nAcceptStyle=\nAcceptVideo=\nBindAddress=\nBrowserHeaders=1\nBrowserID=Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:78.0) Gecko/20100101 Firefox/78.0\nBrowserName=Other\nBuild=0\nBuildString=%%h%%p/%%n%%q.%%t\nBuildTopIndex=1\nCache=1\nCategory=\nChanges=0\nCharset=UTF-8\nCheckCert=0\nCheckType=1\nCleanUrls=0\nCookies=1\nCookiesFile=\nCurrentAction=5\nCurrentURLList=\nCurrentUrl=https://en.wikipedia.org/wiki/Incandescent_light_bulb\nDebugMode=0\nDefaultReferer=\nDepth=1\nDos=0\nEvents=0\nExtDepth=\nFollowRobotsTxt=2\nFooter=(none)\nFromEmail=\nGlobalTravel=0\nHTMLFirst=1\nHTTP10=0\nHostAlias=\nIPVersion=0\nIndex=1\nKeepAlive=1\nKeepExtension=0\nKeepQueryOrder=0\nKeepSlashes=0\nKeepWww=0\nLog=1\nLogType=0\nMIMEDefsExt1=php\nMIMEDefsExt2=\nMIMEDefsExt3=\nMIMEDefsExt4=\nMIMEDefsExt5=\nMIMEDefsExt6=\nMIMEDefsExt7=\nMIMEDefsExt8=\nMIMEDefsMime1=text/css\nMIMEDefsMime2=\nMIMEDefsMime3=\nMIMEDefsMime4=\nMIMEDefsMime5=\nMIMEDefsMime6=\nMIMEDefsMime7=\nMIMEDefsMime8=\nMailIndex=0\nManifest=0\nMaxAll=\nMaxConn=\nMaxHtml=\nMaxLinks=\nMaxOther=\nMaxRate=250000\nMaxRetryAfter=\nMaxTime=\nMaxWait=\nMptcp=0\nNear=0\nNoCompression=0\nNoErrorPages=0\nNoExternalPages=0\nNoPurgeOldFiles=0\nNoPwdInPages=0\nNoQueryStrings=0\nNoRecatch=0\nOtherHeaders=\nParseAll=1\nParseJava=1\nPauseFiles=\nPort=\nPrimaryScan=3\nProfileFormat=1\nProxy=\nProxyType=0\nRateOut=\nRemoveRateout=0\nRemoveTimeout=0\nRetry=\nRewriteLinks=2\nSingleFile=0\nSingleFileMaxSize=\nSitemap=0\nSitemapUrl=\nSockets=4\nStoreAllInCache=0\nStripQuery=\nTest=0\nTimeOut=\nTolerantRequests=0\nTravel=1\nTypeCheck=1\nURLHack=1\nUpdateHack=1\nUseHTTPProxyForFTP=1\nUserID=Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:78.0) Gecko/20100101 Firefox/78.0\nUtf8Conversion=1\nWacz=0\nWarc=0\nWarcCdx=0\nWarcFile=\nWarcMaxSize=\nWildCardFilters=-*%0d%0a-en.wikipedia.org/wiki/*%0d%0a-en.wikipedia.org/w/load.php*%0d%0a+en.wikipedia.org/w/load.php*&only=styles*%0d%0a-en.wikipedia.org/wiki/File:*%0d%0a+upload.wikimedia.org/*%0d%0a-*.ogg%0d%0a-*.ogv%0d%0a-*.webm%0d%0a-*.oga%0d%0a-*.mp4%0d%0a-*.mp3%0d%0a-*.avi\nWordIndex=1\nosID=@OS@\n
+== liveOptionArgs
+-t0
+-%P
+-n0
+-o
+-x0
+-X
+-H0
+-c4
+-m0,0
+-M0
+-G0
+-E0
+-T120
+-J0
+-R2
+-A250000
+-%c5
+-F Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:78.0) Gecko/20100101 Firefox/78.0
+== liveOptionKeys
+Test
+ParseAll
+Near
+NoErrorPages
+NoExternalPages
+NoPurgeOldFiles
+RemoveTimeout
+RemoveRateout
+Sockets
+MaxOther
+MaxHtml
+MaxAll
+MaxWait
+MaxTime
+TimeOut
+RateOut
+Retry
+MaxRate
+MaxConn
+BrowserID
+osID
+== engineArguments(0)
+-q
+-%i
+-w
+https://en.wikipedia.org/wiki/Incandescent_light_bulb
+-r1
+--cache=2
+--extended-parsing
+-s2
+-u1
+--updatehack
+--urlhack
+-N0
+--search-index
+--priority=7
+-D
+-a
+-K3
+-c4
+--keep-alive
+--single-log
+-A250000
+--httpproxy-ftp
+-F
+Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:78.0) Gecko/20100101 Firefox/78.0
+-%F
+
+-%l
+en, *
+-*
+-en.wikipedia.org/wiki/*
+-en.wikipedia.org/w/load.php*
++en.wikipedia.org/w/load.php*&only=styles*
+-en.wikipedia.org/wiki/File:*
++upload.wikimedia.org/*
+-*.ogg
+-*.ogv
+-*.webm
+-*.oga
+-*.mp4
+-*.mp3
+-*.avi
+--assume
+php=text/css
+== engineArguments(1)
+-%i
+-W
+https://en.wikipedia.org/wiki/Incandescent_light_bulb
+-r1
+--cache=2
+--extended-parsing
+-s2
+-u1
+--updatehack
+--urlhack
+-N0
+--search-index
+--priority=7
+-D
+-a
+-K3
+-c4
+--keep-alive
+--single-log
+-A250000
+--httpproxy-ftp
+-F
+Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:78.0) Gecko/20100101 Firefox/78.0
+-%F
+
+-%l
+en, *
+-*
+-en.wikipedia.org/wiki/*
+-en.wikipedia.org/w/load.php*
++en.wikipedia.org/w/load.php*&only=styles*
+-en.wikipedia.org/wiki/File:*
++upload.wikimedia.org/*
+-*.ogg
+-*.ogv
+-*.webm
+-*.oga
+-*.mp4
+-*.mp3
+-*.avi
+--assume
+php=text/css
+== engineArguments(2)
+-q
+-%i
+-g
+https://en.wikipedia.org/wiki/Incandescent_light_bulb
+-r1
+--cache=2
+--extended-parsing
+-s2
+-u1
+--updatehack
+--urlhack
+--search-index
+--priority=7
+-D
+-a
+-K3
+-c4
+--keep-alive
+--single-log
+-A250000
+--httpproxy-ftp
+-F
+Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:78.0) Gecko/20100101 Firefox/78.0
+-%F
+
+-%l
+en, *
+-*
+-en.wikipedia.org/wiki/*
+-en.wikipedia.org/w/load.php*
++en.wikipedia.org/w/load.php*&only=styles*
+-en.wikipedia.org/wiki/File:*
++upload.wikimedia.org/*
+-*.ogg
+-*.ogv
+-*.webm
+-*.oga
+-*.mp4
+-*.mp3
+-*.avi
+--assume
+php=text/css
+== engineArguments(3)
+-q
+-%i
+-Y
+https://en.wikipedia.org/wiki/Incandescent_light_bulb
+-r1
+--cache=2
+--extended-parsing
+-s2
+-u1
+--updatehack
+--urlhack
+-N0
+--search-index
+--priority=7
+-D
+-a
+-K3
+-c4
+--keep-alive
+--single-log
+-A250000
+--httpproxy-ftp
+-F
+Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:78.0) Gecko/20100101 Firefox/78.0
+-%F
+
+-%l
+en, *
+-*
+-en.wikipedia.org/wiki/*
+-en.wikipedia.org/w/load.php*
++en.wikipedia.org/w/load.php*&only=styles*
+-en.wikipedia.org/wiki/File:*
++upload.wikimedia.org/*
+-*.ogg
+-*.ogv
+-*.webm
+-*.oga
+-*.mp4
+-*.mp3
+-*.avi
+--assume
+php=text/css
+--mirrorlinks
+== engineArguments(4)
+-q
+-%i
+https://en.wikipedia.org/wiki/Incandescent_light_bulb
+-r1
+--cache=2
+--extended-parsing
+-s2
+-u1
+--updatehack
+--urlhack
+-N0
+--search-index
+--priority=7
+-D
+-a
+-K3
+-c4
+--keep-alive
+--single-log
+-A250000
+--httpproxy-ftp
+-F
+Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:78.0) Gecko/20100101 Firefox/78.0
+-%F
+
+-%l
+en, *
+-*
+-en.wikipedia.org/wiki/*
+-en.wikipedia.org/w/load.php*
++en.wikipedia.org/w/load.php*&only=styles*
+-en.wikipedia.org/wiki/File:*
++upload.wikimedia.org/*
+-*.ogg
+-*.ogv
+-*.webm
+-*.oga
+-*.mp4
+-*.mp3
+-*.avi
+--assume
+php=text/css
+--testlinks
+== engineArguments(5)
+-q
+-%i
+-i
+https://en.wikipedia.org/wiki/Incandescent_light_bulb
+-r1
+-C1
+--extended-parsing
+-s2
+-u1
+--updatehack
+--urlhack
+-N0
+--search-index
+--priority=7
+-D
+-a
+-K3
+-c4
+--keep-alive
+--single-log
+-A250000
+--httpproxy-ftp
+-F
+Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:78.0) Gecko/20100101 Firefox/78.0
+-%F
+
+-%l
+en, *
+-*
+-en.wikipedia.org/wiki/*
+-en.wikipedia.org/w/load.php*
++en.wikipedia.org/w/load.php*&only=styles*
+-en.wikipedia.org/wiki/File:*
++upload.wikimedia.org/*
+-*.ogg
+-*.ogv
+-*.webm
+-*.oga
+-*.mp4
+-*.mp3
+-*.avi
+--assume
+php=text/css
+== engineArguments(6)
+-q
+-%i
+-i
+https://en.wikipedia.org/wiki/Incandescent_light_bulb
+-r1
+--cache=2
+--extended-parsing
+-s2
+-u1
+--updatehack
+--urlhack
+-N0
+--search-index
+--priority=7
+-D
+-a
+-K3
+-c4
+--keep-alive
+--single-log
+-A250000
+--httpproxy-ftp
+-F
+Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:78.0) Gecko/20100101 Firefox/78.0
+-%F
+
+-%l
+en, *
+-*
+-en.wikipedia.org/wiki/*
+-en.wikipedia.org/w/load.php*
++en.wikipedia.org/w/load.php*&only=styles*
+-en.wikipedia.org/wiki/File:*
++upload.wikimedia.org/*
+-*.ogg
+-*.ogv
+-*.webm
+-*.oga
+-*.mp4
+-*.mp3
+-*.avi
+--assume
+php=text/css
