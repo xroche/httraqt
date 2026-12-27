@@ -1771,8 +1771,6 @@ void HTTraQt::getOptions()
     if (currentOptionsFile.length() > 0) {
         readSettings(false); // project
         optionsFromProject = urlPageFromProject = true;
-    } else if (isLinkFile(currentProjectDir() + "/hts-cache/winprofile.ini") || isLinkFile(currentProjectDir() + "/linprofile.ini")) {
-        readSettings(true); // a refused profile gets the defaults, not the options of the project shown before
     }
 }
 

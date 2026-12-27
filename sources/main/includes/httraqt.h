@@ -398,9 +398,9 @@ class HTTraQt: public QMainWindow, public Ui::MainWindow, public cTranslator, pu
         QString typedProjectDir;
         /// Holds the folder whose options the wizard shows, so Back then Next does not reload them.
         QString wizardOptionsDir;
-        /// Do the options shown come from a project's profile, not from the user? WinHTTrack's options_from_project.
+        /// Do the options shown come from a project's profile, not from the user? It is WinHTTrack's options_from_project.
         bool optionsFromProject = false;
-        /// Do the URL page's URLs and action come from a project's profile? WinHTTrack's url_page_from_project.
+        /// Do the URL page's URLs and action come from a project's profile? It is WinHTTrack's url_page_from_project.
         bool urlPageFromProject = false;
         /// Was the wizard restarted, so the project page must not show the last project?
         bool wizardRestarted = false;
