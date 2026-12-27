@@ -23,7 +23,9 @@
 #include <QNetworkCookie>
 #include <QProcess>
 #include <QWebEngineCookieStore>
+#include <QWebEnginePage>
 #include <QWebEngineProfile>
+#include <QWebEngineView>
 #include "relogin.h"
 #include "htinterface.h"
 #include "logintest_helpers.h"
@@ -73,13 +75,6 @@ static void expect(bool ok, const char *what)
 
 #if defined(HTTRAQT_LOGIN_BROWSER_BUILT) && !defined(Q_OS_MACOS)
 // A check the Qt WebEngine backend cannot pass yet: it shares one profile per project, so Clear signs out every window.
-static void knownGap(bool ok, const char *what)
-{
-    if (!ok) {
-        std::printf("KNOWN GAP: %s\n", what);
-    }
-}
-
 /// Closes the login window W, and waits until it has ended.
 static bool closeLogin(QPointer<QWidget> w)
 {
@@ -333,6 +328,8 @@ int main(int argc, char **argv)
     QPointer<QWidget> otherWindow = openLogin(app, QUrl("about:blank"));
     expect(loginWebProfile(otherWindow) == profile && windowCookie(loginWindow, "tok") && windowCookie(otherWindow, "tok"),
            "both login windows hold the cookie");
+    QWebEngineView *otherView = otherWindow ? otherWindow->findChild<QWebEngineView *>() : nullptr;
+    const QPointer<QWebEnginePage> otherPage = otherView != nullptr ? otherView->page() : nullptr;
     questions.clear();
     boxes.clear();
     expect(clickButton(app, loginWindow, _LOGIN_CLEAR), "the login window has Clear login");
@@ -343,7 +340,9 @@ int main(int argc, char **argv)
     expect(!windowCookie(loginWindow, "tok"), "Clear login empties the window's browser profile");
     expect(profile.isNull() && loginWebProfile(loginWindow) != nullptr, "Clear login gives its window a new profile");
     expect(otherWindow && otherWindow->isVisible(), "Clear login keeps the project's other login windows open");
-    knownGap(windowCookie(otherWindow, "tok"), "Clear login keeps the project's other login windows signed in");
+    // WinHTTrack wipes the whole profile and reloads every window on it (WhttBrowserLogin.cpp:1578).
+    expect(!windowCookie(otherWindow, "tok") && otherPage.isNull(),
+           "Clear login signs out and reloads the project's other login windows");
     expect(questions.isEmpty() && boxes.isEmpty(), "Clear login asks nothing");
     expect(fileText(listFile) == listSuffixed, "Clear login keeps the suffixes of the list file");
     expect(urlBox->toPlainText() == suffixed && currentUrl() == suffixed && savedUrl() == suffixed,
@@ -395,8 +394,7 @@ int main(int argc, char **argv)
     expect(harvested.contains("\tfresh\t") && !harvested.contains("\told\t"),
            "Done after Clear login takes the cookies of its window, never those of the other window");
     expect(holder && holder->isVisible(), "Done after Clear login leaves the other window open");
-    knownGap(windowCookie(holder, "old") && !windowCookie(holder, "fresh"),
-             "Done after Clear login leaves the other window signed in, apart from the cleared one");
+    expect(!windowCookie(holder, "old"), "Clear login signed the other window out too");
     expect(closeLogin(holder), "the other window closes");
 
     // After Clear login, a Done with no cookie keeps the login the project saved before.
