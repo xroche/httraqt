@@ -1700,6 +1700,9 @@ bool forgetOwed(NSString *folder)
         return true;
     }
 
+    // Marked first, because dropProfile() traces and a trace callback may call open().
+    bk().retrying.insert(key);
+
     // WebKit deletes no store a cached profile still holds.
     auto it = bk().profiles.find(key);
 
@@ -1708,7 +1711,6 @@ bool forgetOwed(NSString *folder)
     }
 
     // The map, and with it the owed forget(), stays until every store is gone.
-    bk().retrying.insert(key);
     removeStores(stores, ^(bool allGone) {
         bk().retrying.erase(key);
         // A forget() or open() may have written another map meanwhile.
