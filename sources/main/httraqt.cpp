@@ -880,6 +880,10 @@ void HTTraQt::threadFinished(void)
         qWarning() << "cannot write the interrupted.lock of" << currentProjectDir();
     }
 
+    if (mth != NULL) {
+        mth->wait(); // finished() is sent before the thread is done with its own data
+    }
+
     delete mth;
     mth = NULL;
 
