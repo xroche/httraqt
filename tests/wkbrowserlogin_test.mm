@@ -5,6 +5,8 @@
 // Usage: wkbrowserlogin_test, or wkbrowserlogin_test --keep-read FOLDER UUID for the second process of the KEEP check.
 
 #include "../sources/browserlogin-wk/wkbrowserlogin.mm"
+// The directory-wide Qt definitions reach this target, which links no Qt.
+#undef QT_CORE_LIB
 #include "check.h"
 
 #include <spawn.h>
