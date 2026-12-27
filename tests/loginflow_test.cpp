@@ -4,14 +4,11 @@
 // Tests the browser login against blserver.py, with a no-login control.
 // The nodisk mode checks that a login leaves no browser profile, and no cookie outside the mirror.
 
-#include <QDeadlineTimer>
 #include <QDirIterator>
-#include <QEventLoop>
 #include <QJsonDocument>
 #include <QJsonObject>
 #include <QMap>
 #include <QMessageBox>
-#include <QNetworkCookie>
 #include <QPointer>
 #include <QProcess>
 #include <QPushButton>
@@ -20,6 +17,7 @@
 #include <QWebEngineView>
 #include "browserlogin.h"
 #include "check.h"
+#include "logintest_helpers.h"
 #include "wizardtest.h"
 
 #ifndef Q_OS_MACOS
@@ -29,23 +27,6 @@ static const QByteArray loginFormMarker = "<form id=\"login\"";
 static QByteArray automationJs;  // fills and sends the login form
 static bool withLogin = true;
 static QString beforeFile;  // nodisk-child: lists its work folder there before the login
-
-template <typename F> static bool waitFor(F done, int ms = 30000)
-{
-    QDeadlineTimer deadline(ms);
-
-    while (!deadline.hasExpired() && !done()) {
-        QCoreApplication::processEvents(QEventLoop::AllEvents, 100);
-    }
-
-    return done();
-}
-
-static QByteArray fileText(const QString &path)
-{
-    QFile f(path);
-    return f.open(QIODevice::ReadOnly) ? f.readAll() : QByteArray();
-}
 
 /// Does a page the mirror saved in PROJECT hold TEXT?
 static bool savedHas(const QString &project, const QByteArray &text)
@@ -77,31 +58,13 @@ static QStringList entriesUnder(const QString &dir)
     return out;
 }
 
-static bool loggedIn(HTTraQt *app)
-{
-    for (const QNetworkCookie &c : loginProfileCookies(app, app->currentProjectDir())) {
-        if (c.name() == "sid") {
-            return true;
-        }
-    }
-
-    return false;
-}
-
 static void logIn()
 {
     HTTraQt *app = wizard::app;
     QTextEdit *box = app->widgets[wizard::Options]->findChild<QTextEdit *>("textEdit");
     box->moveCursor(QTextCursor::Start);
     app->widgets[wizard::Options]->findChild<QPushButton *>("loginButton")->click();
-    QPointer<BrowserLoginWindow> win;
-
-    for (BrowserLoginWindow *w : app->findChildren<BrowserLoginWindow *>()) {
-        if (w->isVisible()) {
-            win = w;
-        }
-    }
-
+    QPointer<BrowserLoginWindow> win = shownLogin(app, true);
     QWebEngineView *view = win ? win->findChild<QWebEngineView *>() : nullptr;
     expect(view != nullptr, "Log in opens a browser window");
 
@@ -114,15 +77,10 @@ static void logIn()
         view->page()->runJavaScript(QString::fromUtf8(automationJs));
     });
     expect(waitFor([app, view]() {
-        return view->url().path() == "/protected" && loggedIn(app);
+        return view->url().path() == "/protected" && loginProfileHas(app, app->currentProjectDir(), "sid");
     }), "the login form signs in and lands on the protected page");
 
-    for (QPushButton *b : win->findChildren<QPushButton *>()) {
-        if (b->text() == app->translate(_LOGIN_DONE)) {
-            b->click();
-        }
-    }
-
+    clickButton(app, win, _LOGIN_DONE);
     expect(waitFor([box]() {
         return box->toPlainText().contains("#httrack-bundle=");
     }), "Done adds the bundle suffix to the address");

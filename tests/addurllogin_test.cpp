@@ -5,7 +5,6 @@
 #include <cstring>
 #include <optional>
 #include <QApplication>
-#include <QDeadlineTimer>
 #include <QDesktopServices>
 #include <QDir>
 #include <QLineEdit>
@@ -28,6 +27,7 @@
 #include "browserlogin.h"
 #include "relogin.h"
 #include "htinterface.h"
+#include "logintest_helpers.h"
 
 struct LoginProbe {
     static void openQueue(HTTraQt *app) {
@@ -53,17 +53,6 @@ struct LoginProbe {
         return app->bundleDir;
     }
 };
-
-template <typename F> static bool waitFor(F done, int ms = 30000)
-{
-    QDeadlineTimer deadline(ms);
-
-    while (!deadline.hasExpired() && !done()) {
-        QCoreApplication::processEvents(QEventLoop::AllEvents, 100);
-    }
-
-    return done();
-}
 #endif
 
 static int failures = 0;
@@ -223,13 +212,7 @@ int main(int argc, char **argv)
 
         p->cookieStore()->setCookie(QNetworkCookie(name, "p"), QUrl("https://www.example.com/"));
         return waitFor([app, &project, &name]() {
-            for (const QNetworkCookie &c : loginProfileCookies(app, project)) {
-                if (c.name() == name) {
-                    return true;
-                }
-            }
-
-            return false;
+            return loginProfileHas(app, project, name);
         });
     };
     expect(makeJar(), "a cookies.txt is made");
@@ -246,37 +229,20 @@ int main(int argc, char **argv)
     app->writeLoginBundles();
     expect(QFile::remove(heldBundle), "a held login is written at the start");
     app->holdLogin(held);
-    const auto clickClear = [app](BrowserLoginWindow *w) {
-        for (QPushButton *b : w->findChildren<QPushButton *>()) {
-            if (b->text() == app->translate(_LOGIN_CLEAR)) {
-                b->click();
-                return true;
-            }
-        }
-
-        return false;
-    };
 
     BrowserLoginWindow *loginWindow = app->newLoginWindow(QUrl("about:blank"));
-    const auto clickHelp = [app, loginWindow]() {
-        for (QPushButton *b : loginWindow->findChildren<QPushButton *>()) {
-            if (b->text() == app->translate(_HELP)) {
-                b->click();
-            }
-        }
-    };
     static QList<QUrl> helpOpened;
     app->urlOpener = [](const QUrl & url) {
         helpOpened << url;
         return true;
     };
     boxes.clear();
-    clickHelp();
+    clickButton(app, loginWindow, _HELP);
     expect(boxes.isEmpty() && helpOpened.size() == 1, "Help that opens a browser shows no box");
     app->urlOpener = [](const QUrl &) {
         return false;
     };
-    clickHelp();
+    clickButton(app, loginWindow, _HELP);
     app->urlOpener = QDesktopServices::openUrl;
     expect(boxes == QStringList(app->translate(_NOHELP)), "Help that opens no browser says so");
     expect(boxParent == loginWindow, "the help error shows over the login window");
@@ -315,10 +281,6 @@ int main(int argc, char **argv)
         return f.open(QIODevice::WriteOnly) && f.write(text) == text.size();
     };
     const QByteArray bundleHead = "# HTTrack bundle 1\n";
-    const auto fileText = [](const QString & path) {
-        QFile f(path);
-        return f.open(QIODevice::ReadOnly) ? f.readAll() : QByteArray();
-    };
     const auto windowCookie = [](BrowserLoginWindow * w, const QByteArray & name) {
         for (const QNetworkCookie &c : w->cookies()) {
             if (c.name() == name) {
@@ -345,7 +307,7 @@ int main(int argc, char **argv)
     questions.clear();
     boxes.clear();
     loginWindow->show();
-    expect(clickClear(loginWindow), "the login window has Clear login");
+    expect(clickButton(app, loginWindow, _LOGIN_CLEAR), "the login window has Clear login");
     // Runs the queued calls and deletes, so a close or drop they make shows in the reads below.
     QCoreApplication::sendPostedEvents();
     QCoreApplication::sendPostedEvents(nullptr, QEvent::DeferredDelete);
@@ -374,15 +336,9 @@ int main(int argc, char **argv)
     urlBox->setPlainText("http://127.0.0.1:1/#httrack-bundle=site\nhttps://other.org/");
     urlBox->moveCursor(QTextCursor::Start);
     tab->findChild<QPushButton *>("loginButton")->click();
-    BrowserLoginWindow *boxLogin = nullptr;
+    BrowserLoginWindow *boxLogin = shownLogin(app, true);
 
-    for (BrowserLoginWindow *w : app->findChildren<BrowserLoginWindow *>()) {
-        if (w->isVisible()) {
-            boxLogin = w;
-        }
-    }
-
-    expect(boxLogin != nullptr && clickClear(boxLogin), "Log in opens a window with Clear login");
+    expect(boxLogin != nullptr && clickButton(app, boxLogin, _LOGIN_CLEAR), "Log in opens a window with Clear login");
     expect(profileCookie("fresh"), "the cleared window gets a new cookie");
     expect(urlBox->toPlainText() == "http://127.0.0.1:1/#httrack-bundle=site\nhttps://other.org/",
            "Clear login leaves the box alone");
@@ -391,11 +347,7 @@ int main(int argc, char **argv)
     if (boxLogin != nullptr) {
         QPointer<BrowserLoginWindow> doneWindow(boxLogin);
 
-        for (QPushButton *b : boxLogin->findChildren<QPushButton *>()) {
-            if (b->text() == app->translate(_LOGIN_DONE)) {
-                b->click();
-            }
-        }
+        clickButton(app, boxLogin, _LOGIN_DONE);
 
         waitFor([&doneWindow]() {
             return doneWindow.isNull();
@@ -429,23 +381,13 @@ int main(int argc, char **argv)
     expect(fileText(ipBundle).contains("\tfresh\t"), "the login of the cleared window is saved");
     urlBox->moveCursor(QTextCursor::Start);
     tab->findChild<QPushButton *>("loginButton")->click();
-    QPointer<BrowserLoginWindow> emptyLogin;
+    QPointer<BrowserLoginWindow> emptyLogin = shownLogin(app, true);
 
-    for (BrowserLoginWindow *w : app->findChildren<BrowserLoginWindow *>()) {
-        if (w->isVisible()) {
-            emptyLogin = w;
-        }
-    }
-
-    expect(emptyLogin && clickClear(emptyLogin) && emptyLogin->cookies().isEmpty(), "Clear login empties the new window");
+    expect(emptyLogin && clickButton(app, emptyLogin, _LOGIN_CLEAR) && emptyLogin->cookies().isEmpty(), "Clear login empties the new window");
     boxes.clear();
 
     if (emptyLogin) {
-        for (QPushButton *b : emptyLogin->findChildren<QPushButton *>()) {
-            if (b->text() == app->translate(_LOGIN_DONE)) {
-                b->click();
-            }
-        }
+        clickButton(app, emptyLogin, _LOGIN_DONE);
 
         waitFor([&emptyLogin]() {
             return emptyLogin.isNull() && !boxes.isEmpty();
@@ -468,7 +410,7 @@ int main(int argc, char **argv)
     profile = findLoginProfile(app, project);
     expect(profileCookie("tok"), "the project's profile holds a cookie again");
     BrowserLoginWindow *clearing = app->newLoginWindow(QUrl("about:blank"));
-    expect(clickClear(clearing), "a window Clear leaves another window in the old profile");
+    expect(clickButton(app, clearing, _LOGIN_CLEAR), "a window Clear leaves another window in the old profile");
     questions.clear();
     boxes.clear();
     app->forgetProjectLogin(project);
@@ -565,39 +507,30 @@ int main(int argc, char **argv)
     deleting = true;
     app->postRelogin(ReloginRequest{"a", "", QUrl("about:blank"), ""});
     app->postRelogin(ReloginRequest{"b", "", QUrl("about:blank"), ""});
-    const auto shownLogin = [app]() {
-        for (BrowserLoginWindow *w : app->findChildren<BrowserLoginWindow *>()) {
-            if (w->isVisible()) {
-                return w;
-            }
-        }
-
-        return static_cast<BrowserLoginWindow *>(nullptr);
-    };
-    expect(waitFor([&shownLogin]() {
-        return shownLogin() != nullptr;
+    expect(waitFor([app]() {
+        return shownLogin(app) != nullptr;
     }), "a login wall opens a login window");
     expect(profileCookie("tok"), "the login wall's profile holds a cookie");
-    QPointer<BrowserLoginWindow> firstWall = shownLogin();
+    QPointer<BrowserLoginWindow> firstWall = shownLogin(app);
 
     if (firstWall) {
-        clickClear(firstWall);
+        clickButton(app, firstWall, _LOGIN_CLEAR);
     }
 
     waitFor([]() {
         return false;
     }, 1500);
-    expect(yeses == 1 && firstWall && shownLogin() == firstWall, "Clear login keeps the re-login window open");
+    expect(yeses == 1 && firstWall && shownLogin(app) == firstWall, "Clear login keeps the re-login window open");
     expect(firstWall && !windowCookie(firstWall, "tok"), "Clear login empties the re-login window's profile");
 
     if (firstWall) {
         firstWall->close();
     }
 
-    expect(waitFor([&shownLogin]() {
-        return shownLogin() != nullptr;
+    expect(waitFor([app]() {
+        return shownLogin(app) != nullptr;
     }) && yeses == 2, "Cancel after Clear login asks about the queued login wall");
-    QPointer<BrowserLoginWindow> secondWall = shownLogin();
+    QPointer<BrowserLoginWindow> secondWall = shownLogin(app);
 
     if (secondWall) {
         secondWall->close();
@@ -613,7 +546,7 @@ int main(int argc, char **argv)
     // Done after Clear login rewrites the bundle, as any login does.
     app->global_opt = hts_create_opt();
     app->bundleDir = project;
-    expect(clickClear(app->newLoginWindow(QUrl("about:blank"))), "Clear login before a new login");
+    expect(clickButton(app, app->newLoginWindow(QUrl("about:blank")), _LOGIN_CLEAR), "Clear login before a new login");
     LoginBundle relogin;
     relogin.name = "site";
     relogin.url = "https://example.com/";

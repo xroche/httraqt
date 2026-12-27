@@ -3,18 +3,15 @@
 
 // Done, Cancel and Stop after Clear login in a mirror's re-login window.
 
-#include <QDeadlineTimer>
-#include <QEventLoop>
 #include <QMessageBox>
-#include <QNetworkCookie>
 #include <QPointer>
-#include <QPushButton>
 #include <QRegularExpression>
 #include <QTemporaryDir>
 #include <QWebEngineProfile>
 #include "browserlogin.h"
 #include "check.h"
 #include "loginbundle.h"
+#include "logintest_helpers.h"
 #include "wizardtest.h"
 
 using wizard::Final;
@@ -26,17 +23,6 @@ static int reloginAsks = 0;
 static QStringList requests;  // "path cookies" of each request the server got
 static int loginHits = 0;
 static bool loginSetsCookie = true;
-
-template <typename F> static bool waitFor(F done, int ms = 30000)
-{
-    QDeadlineTimer deadline(ms);
-
-    while (!deadline.hasExpired() && !done()) {
-        QCoreApplication::processEvents(QEventLoop::AllEvents, 100);
-    }
-
-    return done();
-}
 
 /// "/" links to the private page, which needs a cookie the login page set, else redirects there.
 /// Each visit of the login page sets a new cookie, cN=N, unless loginSetsCookie is false.
@@ -86,47 +72,10 @@ static QByteArray cookieName(int n)
     return QByteArray("\tc") + QByteArray::number(n) + QByteArray("\t");
 }
 
-static QByteArray fileText(const QString &path)
-{
-    QFile f(path);
-    return f.open(QIODevice::ReadOnly) ? f.readAll() : QByteArray();
-}
-
-static BrowserLoginWindow *shownLogin(HTTraQt *app)
-{
-    for (BrowserLoginWindow *w : app->findChildren<BrowserLoginWindow *>()) {
-        if (w->isVisible()) {
-            return w;
-        }
-    }
-
-    return nullptr;
-}
-
-static bool clickButton(HTTraQt *app, BrowserLoginWindow *w, int text)
-{
-    for (QPushButton *b : w->findChildren<QPushButton *>()) {
-        if (b->text() == app->translate(text)) {
-            b->click();
-            return true;
-        }
-    }
-
-    return false;
-}
-
 /// Does the project's login profile hold the cookie the login page set at visit N?
 static bool profileHas(HTTraQt *app, int n)
 {
-    const QByteArray name = "c" + QByteArray::number(n);
-
-    for (const QNetworkCookie &c : loginProfileCookies(app, app->currentProjectDir())) {
-        if (c.name() == name) {
-            return true;
-        }
-    }
-
-    return false;
+    return loginProfileHas(app, app->currentProjectDir(), "c" + QByteArray::number(n));
 }
 
 static bool waitCookie(HTTraQt *app, int n)
