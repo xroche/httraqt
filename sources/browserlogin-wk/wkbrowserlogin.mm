@@ -693,9 +693,11 @@ Profile *findProfile(const std::string &key)
     }
 
     // Nothing else deletes this store, so forget() of this key must still find it.
-    NSMutableArray<NSUUID *> *&gone = bk().evicted[key];
-    gone = gone ?: [NSMutableArray array];
-    [gone addObject:p->uuid];
+    if (bk().evicted[key] == nil) {
+        bk().evicted[key] = [NSMutableArray array];
+    }
+
+    [bk().evicted[key] addObject:p->uuid];
 
     if (sessionsOn(p).empty()) {
         dropProfile(p, noSession);
