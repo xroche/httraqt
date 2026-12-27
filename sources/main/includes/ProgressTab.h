@@ -21,17 +21,21 @@
 #ifndef PROCESSTABULATOR_H
 #define PROCESSTABULATOR_H
 
-#include <QtGui>
-#include <QtCore>
 #include <QWidget>
 #include <QString>
 #include <QStandardItemModel>
+#include <QVector>
 
 #include "httraqt.h"
 #include "ui_ProgressTab.h"
 
 
 class HTTraQt;
+class QEvent;
+class QObject;
+class QPushButton;
+class QResizeEvent;
+class QTabWidget;
 
 class ProgressTab: public QWidget, public Ui::ProgressTab, public cTranslator
 {

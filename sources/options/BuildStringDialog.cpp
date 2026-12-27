@@ -18,9 +18,14 @@
  * License along with HTTraQt. If not, see  http://www.gnu.org/licenses    *
  ***************************************************************************/
 
-#include <QtGui>
 
 
+#include <QDialog>
+#include <QFontMetrics>
+#include <QMargins>
+#include <QPushButton>
+#include <QString>
+#include <QWidget>
 #include "../main/includes/httraqt.h"
 #include "includes/BuildStringDialog.h"
 #include "../main/includes/fitscreen.h"

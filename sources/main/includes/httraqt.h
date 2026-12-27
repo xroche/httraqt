@@ -39,7 +39,15 @@
 #include <QTimer>
 
 #include <QPointer>
-#include <QtGui>
+#include <QDialog>
+#include <QList>
+#include <QModelIndex>
+#include <QMutex>
+#include <QObject>
+#include <QSet>
+#include <QUrl>
+#include <QVariant>
+#include <QVector>
 #include <QGroupBox>
 #include <QLabel>
 #include <QDesktopServices>
@@ -111,6 +119,11 @@ extern "C"
 
 class buttonPanel;
 class QAction;
+class QActionGroup;
+class QDragEnterEvent;
+class QDragMoveEvent;
+class QDropEvent;
+class QEvent;
 class QMenu;
 class QTextEdit;
 class LogDialog;

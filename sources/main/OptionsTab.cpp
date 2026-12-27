@@ -19,9 +19,19 @@
  ***************************************************************************/
 
 #include <iterator>
-#include <QtGui>
 #include <QFileDialog>
 #include <QVBoxLayout>
+#include <QApplication>
+#include <QClipboard>
+#include <QComboBox>
+#include <QDialog>
+#include <QEvent>
+#include <QFile>
+#include <QMessageBox>
+#include <QPushButton>
+#include <QStringList>
+#include <QTextCursor>
+#include <QUrl>
 
 #include "includes/httraqt.h"
 #include "includes/OptionsTab.h"

@@ -19,7 +19,6 @@
  ***************************************************************************/
 
 #include <utility>
-#include <QtGui>
 #include <QSystemTrayIcon>
 #include <QApplication>
 #include <QMutexLocker>
@@ -40,6 +39,30 @@
 #include <QPlainTextEdit>
 #include <QPushButton>
 #include <QStyle>
+#include <QAction>
+#include <QActionGroup>
+#include <QByteArray>
+#include <QChar>
+#include <QCoreApplication>
+#include <QDragEnterEvent>
+#include <QDragMoveEvent>
+#include <QDropEvent>
+#include <QEvent>
+#include <QFile>
+#include <QFileInfo>
+#include <QGuiApplication>
+#include <QIODevice>
+#include <QKeySequence>
+#include <QLocale>
+#include <QMetaObject>
+#include <QMouseEvent>
+#include <QPair>
+#include <QPoint>
+#include <QProcess>
+#include <QSettings>
+#include <QSize>
+#include <QStatusBar>
+#include <QMimeData>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
