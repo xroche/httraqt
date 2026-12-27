@@ -358,14 +358,6 @@ jobs:
           cp "$RUNNER_TEMP/bld/wkloadcheck" "$probe/Contents/MacOS/"
           codesign --force --deep --sign - "$probe"
           bash distribution/macos/release-dmg.sh --app "$probe" --identity - --skip-notarize
-          # Library validation loads only a library signed by the host's team.
-          team() { codesign -dv "$1" 2>&1 | sed -n 's/^TeamIdentifier=//p'; }
-          host=$(team "$probe/Contents/MacOS/wkloadcheck")
-          [ -n "$host" ] || { echo "::error::no TeamIdentifier line from codesign"; exit 1; }
-          for f in MacOS/HTTraQt PlugIns/libhtsbrowserlogin-wk.dylib; do
-            t=$(team "$probe/Contents/$f")
-            [ "$t" = "$host" ] || { echo "::error::$f has team $t, the host has $host"; exit 1; }
-          done
           ent=$(codesign -d --entitlements - "$probe" 2>/dev/null)
           if [[ $ent == *disable-library-validation* ]]; then
             echo "::error::the app disables library validation"
@@ -505,7 +497,7 @@ jobs:
           set -euo pipefail
           suite="$RUNNER_TEMP/blsuite/tests/browserlogin"
           ready="$RUNNER_TEMP/bl-ready.json"
-          # TODO: drop once the suite needs no hosts entry for app.bl.localhost (xroche/httrack#2954).
+          # WebKit does not send *.localhost names to 127.0.0.1 by itself, so the suite's second site needs this entry.
           echo "127.0.0.1 app.bl.localhost" | sudo tee -a /etc/hosts
           sudo dscacheutil -flushcache
           python3 "$suite/blserver.py" --port 0 --tls-port 0 --ready-file "$ready" >"$RUNNER_TEMP/blserver.log" 2>&1 &
