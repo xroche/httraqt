@@ -443,8 +443,14 @@ void testForgetDeferredKeepsEvicted()
 
     if (@available(macOS 14, *)) {
         @autoreleasepool {
-            // WebKit deletes no store in use, so this one keeps the forget() owed.
-            WKWebsiteDataStore *held = [WKWebsiteDataStore dataStoreForIdentifier:u];
+            // WebKit deletes no store a loaded page uses, so this one keeps the forget() owed.
+            WKWebViewConfiguration *cfg = [[WKWebViewConfiguration alloc] init];
+            cfg.websiteDataStore = [WKWebsiteDataStore dataStoreForIdentifier:u];
+            WKWebView *held = [[WKWebView alloc] initWithFrame:NSMakeRect(0, 0, 100, 100) configuration:cfg];
+            [held loadHTMLString:@"<p>held</p>" baseURL:[NSURL URLWithString:@"http://wk.test/held"]];
+            pumpUntil(waitMs, ^{
+                return !held.loading && held.URL != nil;
+            });
             expect(api()->forget(d.UTF8String, HTS_BL_PROFILE_KEEP, 500) == HTS_BL_RESULT_DEFERRED,
                    "control: forget() of a store in use answers DEFERRED");
             StoreMap m = readMap(folder);
