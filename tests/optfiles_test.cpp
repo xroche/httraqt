@@ -270,14 +270,21 @@ int main(int argc, char **argv)
     expect(depth(app) == 5, "Back then Next on a project applies its options again");
 
     // A profile that is a link is never read, and options loaded from a file stay.
-    expect(QDir().mkpath(base + "/linked/hts-cache")
-           && QFile::link(base + "/five/hts-cache/winprofile.ini", base + "/linked/hts-cache/winprofile.ini"), "linked");
-    load(app, notProject + "/withurl.opt");
-    app->activatePage(1);
-    page->selectProj("linked");
-    app->activatePage(2);
-    expect(app->currentProject == "linked" && depth(app) == 4, "a project whose profile is a link keeps the options loaded from a file");
-    expect(urlPage->textEdit->toPlainText().isEmpty(), "a project whose profile is a link has no URLs");
+    const QString linked = base + "/linked/hts-cache/winprofile.ini";
+
+    expect(QDir().mkpath(base + "/linked/hts-cache") && QFile::link(base + "/five/hts-cache/winprofile.ini", linked), "linked");
+
+    // On Windows QFile::link makes a shortcut, which is a link only under a .lnk name.
+    if (QFileInfo(linked).isSymLink()) {
+        load(app, notProject + "/withurl.opt");
+        app->activatePage(1);
+        page->selectProj("linked");
+        app->activatePage(2);
+        expect(app->currentProject == "linked" && depth(app) == 4, "a project whose profile is a link keeps the options loaded from a file");
+        expect(urlPage->textEdit->toPlainText().isEmpty(), "a project whose profile is a link has no URLs");
+    } else {
+        std::printf("SKIP: this system made no link for the linked-profile case\n");
+    }
 
     // An option edited after the defaults are loaded or reset stays when a new name follows.
     const char *defaultSlots[] = {"loadDefaultOptions", "resetToDefault"};
