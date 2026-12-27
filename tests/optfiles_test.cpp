@@ -226,6 +226,24 @@ int main(int argc, char **argv)
     expect(depth(app) == 3 && urlPage->textEdit->toPlainText() == "http://proj.example/" && urlPage->comboAction->currentIndex() == 0,
            "another existing project after a loaded one gets its own options and URLs");
 
+    // Options loaded from a file stay, but the URL page still empties.
+    app->SetProfile("Depth", 4);
+    app->SetProfile("CurrentUrl", QString("http://opt.example/"));
+    app->SetProfile("CurrentAction", 1);
+    runDialog(app, "saveOptionsAs", [notProject](QFileDialog *d) {
+        typeName(d, notProject + "/withurl.opt");
+    });
+    app->activatePage(1);
+    page->selectProj("five");
+    app->activatePage(2);
+    load(app, notProject + "/withurl.opt");
+    app->activatePage(1);
+    page->comboProjName->setEditText("newsite4");
+    app->activatePage(2);
+    expect(depth(app) == 4, "a new project after a loaded one keeps options loaded from a file");
+    expect(urlPage->textEdit->toPlainText().isEmpty() && urlPage->comboAction->currentIndex() == 0,
+           "a new project after a loaded one has no URLs even with options loaded from a file");
+
     app->SetProfile("Depth", 9);
     app->activatePage(1);
     page->selectProj("five");
