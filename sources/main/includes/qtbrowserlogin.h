@@ -18,6 +18,9 @@ const hts_browser_login_api *qtBrowserLoginTable(uint32_t abi);
 
 /// Returns the backend's test table for ABI, or null. Built only into the tests.
 const hts_browser_login_test_api *qtBrowserLoginTestTable(uint32_t abi);
+
+/// Makes the windows opened from now on block their parent with the macOS event filters, so other platforms test them.
+void qtBrowserLoginBlockByFilter(bool on);
 #endif
 
 #endif
