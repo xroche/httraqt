@@ -313,11 +313,17 @@ std::vector<Session *> sessionsOn(const Profile *p)
 
 std::vector<CookieCopy> copyCookies(NSArray<NSHTTPCookie *> *list)
 {
-    std::vector<CookieCopy> out(list.count);
+    std::vector<CookieCopy> out;
+    NSDate *now = [NSDate date];
 
-    for (NSUInteger i = 0; i < list.count; i++) {
-        NSHTTPCookie *q = list[i];
-        CookieCopy &k = out[i];
+    for (NSHTTPCookie *q in list) {
+        // WebKit may still list a cookie that has expired, and the host must not get it.
+        if (q.expiresDate != nil && [q.expiresDate compare:now] != NSOrderedDescending) {
+            continue;
+        }
+
+        out.emplace_back();
+        CookieCopy &k = out.back();
         k.name = utf8(q.name);
         k.value = utf8(q.value);
         k.domain = utf8(q.domain);
@@ -1145,6 +1151,8 @@ bool testPinned(SecTrustRef trust)
 
     if (s != nullptr && s->view == object && s->errorNav == nil && s->view.URL != nil) {
         s->address.stringValue = s->view.URL.absoluteString;
+        // A crashed page has no URL, so the last one seen is the final one.
+        s->finalUrl = s->view.URL.absoluteString;
     }
 }
 
@@ -1823,7 +1831,8 @@ int32_t HTS_BL_CALL blForget(const char *profile, int32_t mode, uint32_t waitMs)
     Profile *p = found == b.profiles.end() ? nullptr : found->second;
     bool dropped = true;
 
-    if (p != nullptr) {
+    // The views' autoreleased objects hold the store, and WebKit deletes no store still in use.
+    if (p != nullptr) @autoreleasepool {
         std::vector<hts_browser_login_id> ids;
 
         for (Session *o : sessionsOn(p)) {
@@ -1884,8 +1893,38 @@ int32_t HTS_BL_CALL blForget(const char *profile, int32_t mode, uint32_t waitMs)
     return result;
 }
 
+// A host may call from outside any run-loop pool, and a store an autoreleased object holds cannot be deleted.
+hts_browser_login_id HTS_BL_CALL pooledOpen(const hts_browser_login_request *request, int32_t *result)
+{
+    @autoreleasepool {
+        return blOpen(request, result);
+    }
+}
+
+int32_t HTS_BL_CALL pooledRun(const hts_browser_login_request *request)
+{
+    @autoreleasepool {
+        return blRun(request);
+    }
+}
+
+int32_t HTS_BL_CALL pooledCookies(const char *profile, int32_t mode, hts_browser_login_cookie_fn onCookie, void *ctx)
+{
+    @autoreleasepool {
+        return blCookies(profile, mode, onCookie, ctx);
+    }
+}
+
+int32_t HTS_BL_CALL pooledForget(const char *profile, int32_t mode, uint32_t waitMs)
+{
+    @autoreleasepool {
+        return blForget(profile, mode, waitMs);
+    }
+}
+
 const hts_browser_login_api table = {
-    sizeof(hts_browser_login_api), HTS_BROWSER_LOGIN_ABI, blAvailable, blOpen, blRun, blClose, blCookies, blForget
+    sizeof(hts_browser_login_api), HTS_BROWSER_LOGIN_ABI, blAvailable, pooledOpen, pooledRun, blClose, pooledCookies,
+    pooledForget
 };
 
 #ifdef HTS_BROWSER_LOGIN_TEST

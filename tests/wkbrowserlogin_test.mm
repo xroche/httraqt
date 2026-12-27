@@ -113,21 +113,24 @@ bool putCookie(NSString *profile, NSString *name, int32_t mode = HTS_BL_PROFILE_
         return false;
     }
 
-    NSHTTPCookie *c = [NSHTTPCookie cookieWithProperties:@{
-        NSHTTPCookieName : name,
-        NSHTTPCookieValue : @"1",
-        NSHTTPCookieDomain : @"wk.test",
-        NSHTTPCookiePath : @"/",
-        NSHTTPCookieExpires : [NSDate dateWithTimeIntervalSinceNow:86400],
-    }];
-    __block bool done = false;
-    [it->second->store.httpCookieStore setCookie:c
-                               completionHandler:^{
-                                   done = true;
-                               }];
-    return pumpUntil(waitMs, ^{
-        return done;
-    });
+    // A cookie store left in the outer pool would keep the store in use.
+    @autoreleasepool {
+        NSHTTPCookie *c = [NSHTTPCookie cookieWithProperties:@{
+            NSHTTPCookieName : name,
+            NSHTTPCookieValue : @"1",
+            NSHTTPCookieDomain : @"wk.test",
+            NSHTTPCookiePath : @"/",
+            NSHTTPCookieExpires : [NSDate dateWithTimeIntervalSinceNow:86400],
+        }];
+        __block bool done = false;
+        [it->second->store.httpCookieStore setCookie:c
+                                   completionHandler:^{
+                                       done = true;
+                                   }];
+        return pumpUntil(waitMs, ^{
+            return done;
+        });
+    }
 }
 
 /// Does WebKit still hold the store U?
@@ -223,6 +226,9 @@ void testSameSite()
     const std::vector<CookieCopy> got = copyCookies(@[plain, lax]);
     expect(got.size() == 2 && got[0].c.same_site == HTS_BL_SAMESITE_UNKNOWN, "a nil SameSite reads as unknown");
     expect(got.size() == 2 && got[1].c.same_site == HTS_BL_SAMESITE_LAX, "control: Lax reads as Lax");
+    NSMutableDictionary *oldProps = [base mutableCopy];
+    oldProps[NSHTTPCookieExpires] = [NSDate dateWithTimeIntervalSinceNow:-60];
+    expect(copyCookies(@[[NSHTTPCookie cookieWithProperties:oldProps], plain]).size() == 1, "an expired cookie is not handed over");
 }
 
 void testWindowClose()
@@ -453,17 +459,39 @@ int main(int argc, char **argv)
             return keepRead(argv[2], argv[3]);
         }
 
-        testSameSite();
-        testNilUuid();
-        testUnknownCloseMode();
-        testWindowClose();
-        testClearOutlivesSession();
-        testParentBlocked();
-        testCopiedFolder();
-        testForgetRemovesMap();
-        testFreshSweep();
-        testKeepAcrossProcesses(argv[0]);
-        testPre14();
+        @autoreleasepool {
+            testSameSite();
+        }
+        @autoreleasepool {
+            testNilUuid();
+        }
+        @autoreleasepool {
+            testUnknownCloseMode();
+        }
+        @autoreleasepool {
+            testWindowClose();
+        }
+        @autoreleasepool {
+            testClearOutlivesSession();
+        }
+        @autoreleasepool {
+            testParentBlocked();
+        }
+        @autoreleasepool {
+            testCopiedFolder();
+        }
+        @autoreleasepool {
+            testForgetRemovesMap();
+        }
+        @autoreleasepool {
+            testFreshSweep();
+        }
+        @autoreleasepool {
+            testKeepAcrossProcesses(argv[0]);
+        }
+        @autoreleasepool {
+            testPre14();
+        }
         return exitCode();
     }
 }
