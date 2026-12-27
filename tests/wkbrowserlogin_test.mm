@@ -457,9 +457,24 @@ void testForgetDeferredKeepsEvicted()
             expect(m.forget && [m.old containsObject:u], "the owed forget()'s map names the evicted store");
             (void) held;
         }
+
+        // cookies() retries the owed forget() in the background and answers BUSY until it is done.
+        int32_t res = HTS_BL_RESULT_BUSY;
+
+        for (int i = 0; i < 40 && res == HTS_BL_RESULT_BUSY; i++) {
+            res = api()->cookies(d.UTF8String, HTS_BL_PROFILE_KEEP, anyCookie, nullptr);
+            pumpUntil(500, ^{
+                return false;
+            });
+        }
+
+        expect(res == HTS_BL_RESULT_OK, "cookies() answers OK once the owed forget() is done");
+        expect(!storeExists(u), "the owed forget()'s retry deletes the evicted store");
+        expect(![[NSFileManager defaultManager] fileExistsAtPath:folder], "the owed forget()'s retry deletes the folder");
     }
 
     expect(api()->forget(d.UTF8String, HTS_BL_PROFILE_KEEP, 5000) == HTS_BL_RESULT_OK, "forget() once the store is free");
+    expect(!storeExists(u), "forget() leaves no evicted store");
 }
 
 void HTS_BL_CALL countDestroyed(void *ctx, hts_browser_login_id, int32_t event, const char *, int32_t, const char *)
@@ -493,6 +508,41 @@ void testForgetEvictedOpen()
     if (r.ends == 0) {
         closeRun(&r, HTS_BL_CLOSE_DISCARD);
     }
+}
+
+std::string storageProfile;
+
+void HTS_BL_CALL storageInFinished(void *ctx, hts_browser_login_id sid, int32_t result)
+{
+    char path[PATH_MAX];
+    (void) hts_browser_login_get_test(HTS_BROWSER_LOGIN_ABI)->storage(storageProfile.c_str(), HTS_BL_PROFILE_KEEP, path,
+                                                                       sizeof(path));
+    onEnded(ctx, sid, result);
+}
+
+void testForgetStorageInFinished()
+{
+    NSString *d = homeFolder(@"wk-forget-storage");
+    int destroyed = 0;
+    Run r;
+    expect(openRun(&r, HTS_BL_PROFILE_KEEP, d.UTF8String) == HTS_BL_RESULT_OK, "open(KEEP)");
+    Session *s = findSession(r.sid);
+    expect(s != nullptr, "control: the session is open");
+
+    if (s == nullptr) {
+        return;
+    }
+
+    // storage() in on_finished sees the stale map and evicts the profile forget() is dropping.
+    storageProfile = d.UTF8String;
+    s->onFinished = storageInFinished;
+    expect([[NSFileManager defaultManager] removeItemAtPath:mapPath(folderOf(d.UTF8String)) error:nil], "delete the map");
+    bk().trace = countDestroyed;
+    bk().traceCtx = &destroyed;
+    expect(api()->forget(d.UTF8String, HTS_BL_PROFILE_KEEP, 5000) == HTS_BL_RESULT_OK, "forget() with storage() in on_finished");
+    bk().trace = nullptr;
+    expect(r.ends == 1, "control: on_finished ran");
+    expect(destroyed == 1, "forget() frees a profile storage() evicted only once");
 }
 
 void testForgetOwedBusy()
@@ -733,6 +783,9 @@ int main(int argc, char **argv)
         }
         @autoreleasepool {
             testForgetEvictedOpen();
+        }
+        @autoreleasepool {
+            testForgetStorageInFinished();
         }
         @autoreleasepool {
             testForgetOwedBusy();

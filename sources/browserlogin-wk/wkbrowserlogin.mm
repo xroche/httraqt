@@ -83,6 +83,7 @@ struct Profile {
     WKWebsiteDataStore *store = nil;
     bool clearing = false;
     bool orphan = false; // out of the cache, and its last session frees it
+    int ending = 0;      // sessions inside their on_finished
 };
 
 struct CookieCopy {
@@ -323,6 +324,12 @@ std::vector<Session *> sessionsOn(const Profile *p)
     return list;
 }
 
+/// May P be freed? A session inside its on_finished still uses it.
+bool idle(const Profile *p)
+{
+    return p->ending == 0 && sessionsOn(p).empty();
+}
+
 /// The ids of the sessions on any profile with KEY, the cached one and those findProfile() evicted.
 std::vector<hts_browser_login_id> sessionsOfKey(const std::string &key)
 {
@@ -462,6 +469,24 @@ StoreMap readMap(NSString *folder)
     return m;
 }
 
+/// The stores M names: the current one, then the old ones.
+NSMutableArray<NSUUID *> *storesOf(const StoreMap &m)
+{
+    NSMutableArray<NSUUID *> *stores = [NSMutableArray array];
+
+    if (m.current != nil) {
+        [stores addObject:m.current];
+    }
+
+    for (NSUUID *u in m.old) {
+        if (![stores containsObject:u]) {
+            [stores addObject:u];
+        }
+    }
+
+    return stores;
+}
+
 [[nodiscard]] bool writeMap(NSString *folder, const StoreMap &m)
 {
     NSMutableString *text = [NSMutableString stringWithFormat:@"folder %@\n", folder];
@@ -533,6 +558,28 @@ void removeStore(NSUUID *u, void (^done)(bool gone))
     }
 }
 
+/// Asks WebKit to delete STORES. DONE gets whether all of them are gone.
+void removeStores(NSArray<NSUUID *> *stores, void (^done)(bool allGone))
+{
+    __block NSUInteger left = stores.count;
+    __block bool all = true;
+
+    if (left == 0) {
+        done(true);
+        return;
+    }
+
+    for (NSUUID *u in stores) {
+        removeStore(u, ^(bool gone) {
+            all = all && gone;
+
+            if (--left == 0) {
+                done(all);
+            }
+        });
+    }
+}
+
 /// Deletes the stores FOLDER no longer uses, in the background. One still in use goes at a later sweep.
 void sweepOld(NSString *folder)
 {
@@ -576,22 +623,22 @@ NSString *resolvedPath(NSString *p)
     }
 
     NSString *out = [[NSFileManager defaultManager] stringWithFileSystemRepresentation:real length:std::strlen(real)];
-    bool folded = false;
+    bool climbed = false;
 
-    // realpath() resolved the head's "..", so only the missing tail's fold by name.
+    // realpath() resolved the head's "..", so only the missing tail is folded by name.
     for (NSString *c in missing) {
         if ([c isEqualToString:@".."]) {
             out = out.stringByDeletingLastPathComponent;
-            folded = true;
+            climbed = true;
         } else if ([c isEqualToString:@"."]) {
-            folded = true;
+            continue;
         } else {
             out = [out stringByAppendingPathComponent:c];
         }
     }
 
     // A ".." can climb back into existing folders, whose symlinks then need resolving.
-    return folded ? resolvedPath(out) : out;
+    return climbed ? resolvedPath(out) : out;
 }
 
 /// The folder a KEEP or FRESH profile named NAME uses.
@@ -612,6 +659,11 @@ NSString *folderOf(const char *name)
     return [[support stringByAppendingPathComponent:owner] stringByAppendingPathComponent:@"browser-login"];
 }
 
+std::string diskKey(NSString *folder)
+{
+    return std::string("disk:") + utf8(folder);
+}
+
 /// NULL and "" name the same default profile.
 std::string keyOf(const char *name, int32_t mode)
 {
@@ -619,7 +671,7 @@ std::string keyOf(const char *name, int32_t mode)
         return std::string("memory:") + (name == nullptr ? "" : name);
     }
 
-    return std::string("disk:") + utf8(folderOf(name));
+    return diskKey(folderOf(name));
 }
 
 void makeStore(Profile *p, hts_browser_login_id traceId)
@@ -711,7 +763,7 @@ Profile *findProfile(const std::string &key)
 
     [ev->second addObject:p->uuid];
 
-    if (sessionsOn(p).empty()) {
+    if (idle(p)) {
         dropProfile(p, noSession);
     } else {
         bk().profiles.erase(it);
@@ -907,9 +959,11 @@ void endSequence(Session *s)
 
     // From here on, its id answers NO_SESSION.
     b.sessions.erase(sid);
+    p->ending++;
     inCallback([s, sid, result]() {
         s->onFinished(s->ctx, sid, result);
     });
+    p->ending--;
 
     if (s->runResult != nullptr) {
         *s->runResult = result;
@@ -917,7 +971,7 @@ void endSequence(Session *s)
 
     delete s;
 
-    if (p->orphan && sessionsOn(p).empty()) {
+    if (p->orphan && idle(p)) {
         freeProfile(p, noSession);
     }
 }
@@ -1631,16 +1685,26 @@ bool forgetOwed(NSString *folder)
         return false;
     }
 
-    NSUUID *u = m.current;
+    NSArray<NSUUID *> *stores = storesOf(m);
+    const std::string key = diskKey(folder);
 
-    if (u == nil) {
+    if (stores.count == 0) {
         [[NSFileManager defaultManager] removeItemAtPath:folder error:nil];
         return exists(folder);
     }
 
-    removeStore(u, ^(bool gone) {
-        if (gone) {
+    // WebKit deletes no store a cached profile still holds.
+    auto it = bk().profiles.find(key);
+
+    if (it != bk().profiles.end() && idle(it->second)) {
+        dropProfile(it->second, noSession);
+    }
+
+    // The map, and with it the owed forget(), stays until every store is gone.
+    removeStores(stores, ^(bool allGone) {
+        if (allGone) {
             [[NSFileManager defaultManager] removeItemAtPath:folder error:nil];
+            bk().evicted.erase(key);
         }
     });
     return true;
@@ -1938,14 +2002,14 @@ int32_t HTS_BL_CALL blCookies(const char *profile, int32_t mode, hts_browser_log
     return complete ? HTS_BL_RESULT_OK : HTS_BL_RESULT_NO_BROWSER;
 }
 
-/// Deletes the store U, retrying until END. Is it gone?
-bool removeStoreBy(NSUUID *u, double end)
+/// Deletes STORES, retrying until END. Are they all gone?
+bool removeStoresBy(NSArray<NSUUID *> *stores, double end)
 {
     __block bool gone = false;
 
     while (true) {
         __block bool back = false;
-        removeStore(u, ^(bool g) {
+        removeStores(stores, ^(bool g) {
             gone = g;
             back = true;
         });
@@ -1967,20 +2031,8 @@ bool removeStoreBy(NSUUID *u, double end)
 /// Deletes FOLDER's STORES, then its map and the folder, retrying for WAIT_MS. Is it all gone?
 bool removeFolder(NSString *folder, NSArray<NSUUID *> *stores, double waitMs)
 {
-    const double end = nowMs() + waitMs;
-
-    for (NSUUID *u in stores) {
-        if (!removeStoreBy(u, end)) {
-            return false;
-        }
-    }
-
-    StoreMap m = readMap(folder);
-
-    for (NSUUID *o in m.old) {
-        removeStore(o, ^(bool g) {
-            (void) g;
-        });
+    if (!removeStoresBy(stores, nowMs() + waitMs)) {
+        return false;
     }
 
     [[NSFileManager defaultManager] removeItemAtPath:folder error:nil];
@@ -2026,6 +2078,9 @@ int32_t HTS_BL_CALL blForget(const char *profile, int32_t mode, uint32_t waitMs)
             return sessionsOfKey(key).empty();
         });
         dropped = sessionsOfKey(key).empty();
+        // A callback such as storage() may have evicted and freed P meanwhile.
+        found = b.profiles.find(key);
+        p = found == b.profiles.end() ? nullptr : found->second;
 
         if (p != nullptr && dropped && p->mode == HTS_BL_PROFILE_MEMORY) {
             // The store dies with its last reference, but wipe it first so nothing waits on that.
@@ -2050,13 +2105,9 @@ int32_t HTS_BL_CALL blForget(const char *profile, int32_t mode, uint32_t waitMs)
     if (mode != HTS_BL_PROFILE_MEMORY) {
         NSString *folder = folderOf(profile);
         StoreMap m = readMap(folder);
-        NSMutableArray<NSUUID *> *stores = [NSMutableArray array];
+        NSMutableArray<NSUUID *> *stores = storesOf(m);
 
-        if (m.current != nil) {
-            [stores addObject:m.current];
-        }
-
-        if (cachedStore != nil && ![cachedStore isEqual:m.current]) {
+        if (cachedStore != nil && ![stores containsObject:cachedStore]) {
             [stores addObject:cachedStore];
         }
 
@@ -2075,17 +2126,15 @@ int32_t HTS_BL_CALL blForget(const char *profile, int32_t mode, uint32_t waitMs)
 
         if (!dropped || !removeFolder(folder, stores, waitMs)) {
             // open() and cookies() answer BUSY until a later try deletes it.
-            if (exists(folder)) {
-                // A later try, maybe after a restart, knows the stores only from the map.
-                for (NSUUID *u in stores) {
-                    if (![u isEqual:m.current] && ![m.old containsObject:u]) {
-                        [m.old addObject:u];
-                    }
+            // A later try, maybe after a restart, knows the stores only from the map.
+            for (NSUUID *u in stores) {
+                if (![u isEqual:m.current] && ![m.old containsObject:u]) {
+                    [m.old addObject:u];
                 }
-
-                m.forget = true;
-                (void) writeMap(folder, m);
             }
+
+            m.forget = true;
+            (void) writeMap(folder, m);
 
             result = HTS_BL_RESULT_DEFERRED;
         } else {
