@@ -119,9 +119,9 @@ int main(int argc, char **argv)
     const bool absentLeg = argc > 3 && std::strcmp(argv[3], "--absent-leg") == 0;
 
     if (python.isEmpty() || !QFile::exists(python) || !QFile::exists(blserverDir + "/blserver.py")) {
-        std::printf("blsuite: needs Python 3 and httrack's tests/browserlogin, got [%s] [%s]\n", qPrintable(python),
+        std::printf("FAIL: blsuite needs Python 3 and httrack's tests/browserlogin, got [%s] [%s]\n", qPrintable(python),
                     qPrintable(blserverDir));
-        return 77;
+        return 1;
     }
 
     if (!enterScratch(scratch)) {
