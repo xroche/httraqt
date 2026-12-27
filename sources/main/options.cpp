@@ -608,6 +608,12 @@ static bool cleanUrlsRefused(const QStringList &args)
 }
 
 
+QString cOptions::currentProjectDir() const
+{
+    return currentProject.isEmpty() ? QString() : currentWorkDir + "/" + currentProject;
+}
+
+
 QStringList cOptions::engineArguments(int num)
 {
     static const char actions[] = "wWgY!/i";
@@ -709,8 +715,8 @@ QStringList cOptions::engineArguments(int num)
         args << "--mirrorlinks";
     }
 
-    if (currentProject.length() > 0) {
-        args << "-O" << currentWorkDir + "/" + currentProject + "/";
+    if (!currentProjectDir().isEmpty()) {
+        args << "-O" << currentProjectDir() + "/";
     }
 
     return args;

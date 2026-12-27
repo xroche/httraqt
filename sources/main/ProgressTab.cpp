@@ -355,26 +355,27 @@ void ProgressTab::inProcessRefresh()
 
     // not Iconmodus
     if (isIconic == false) {
-        const bool parsing = updateStatusLine();
+        const int parsePercent = updateStatusLine();
         updateCounters(lnk);
-        updateTransferRows(parsing);
+        updateTransferRows(parsePercent);
     }
 
     updateTitle(lnk, isIconic);
 }
 
 
-bool ProgressTab::updateStatusLine()
+int ProgressTab::updateStatusLine()
 {
     static int toggle = 0;
     const bool stopping = mainWindow->soft_term_requested;
     const bool paused = !stopping && hts_setpause(mainWindow->global_opt, -1);
-    const bool parsing = !stopping && !paused && hts_is_parsing(mainWindow->global_opt, -1);
+    const int parsePercent = stopping || paused ? 0 : hts_is_parsing(mainWindow->global_opt, -1);
+    const bool parsing = parsePercent != 0;
     const int phase = parsing ? hts_is_testing(mainWindow->global_opt) : 0;
     const bool blinkOn = paused && ((toggle++) / 5) % 2;
 
     inforun->setText(statusText(stopping, paused, blinkOn, parsing, phase, inforun->text()));
-    return parsing;
+    return parsePercent;
 }
 
 
@@ -417,8 +418,9 @@ void ProgressTab::updateCounters(const QString &lnk)
 }
 
 
-void ProgressTab::updateTransferRows(bool parsing)
+void ProgressTab::updateTransferRows(int parsePercent)
 {
+    const bool parsing = parsePercent != 0;
     {
         {
             for(int i = 0; i < NStatsBuffer; i++) {
@@ -521,7 +523,7 @@ void ProgressTab::updateTransferRows(bool parsing)
         QProgressBar *p;
         p = (QProgressBar *) progressSheet->cellWidget(0, FILENAME_COLUMN);
         p->setRange(0, 100);
-        p->setValue(parsing);
+        p->setValue(parsePercent);
 
         QLabel *ti = (QLabel*) progressSheet->cellWidget(0, DESCR_COLUMN);
         ti->setText(translate(_SCANNING));

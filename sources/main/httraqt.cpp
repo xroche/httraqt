@@ -220,12 +220,6 @@ void HTTraQt::prepareCookiesJar()
 }
 
 
-QString HTTraQt::currentProjectDir() const
-{
-    return currentProject.isEmpty() ? QString() : currentWorkDir + "/" + currentProject;
-}
-
-
 void HTTraQt::holdLogin(const LoginBundle &login)
 {
     if (!loginsHeldFor(heldLoginsDir, currentProjectDir())) {
@@ -997,7 +991,7 @@ void HTTraQt::onEndMirror()
     long int newSize = -1;
 
     QString projectDir;
-    projectDir =  currentWorkDir + "/" + currentProject + "/";
+    projectDir = currentProjectDir() + "/";
 
     for (QStringList::iterator iExt = ext.begin(); iExt != ext.end(); ++iExt) {
         QFile oldF;
@@ -2183,7 +2177,7 @@ void HTTraQt::notifyMirrorEnd()
 
 void HTTraQt::showLogWindow(bool errors)
 {
-    const QString dir = currentWorkDir + "/" + currentProject;
+    const QString dir = currentProjectDir();
 
     if (logWindow != nullptr && logWindowDir == dir) {
         logWindow->showLog(errors);

@@ -195,6 +195,8 @@ HTTRAQT_OBJECTS(obj_droppedurls SOURCES ${MAIN_DIR}/droppedurls.cpp LIBS Qt6::Gu
 HTTRAQT_OBJECTS(obj_stoprequest SOURCES ${MAIN_DIR}/stoprequest.cpp LIBS Httrack::httrack)
 HTTRAQT_OBJECTS(obj_loginbundle SOURCES ${MAIN_DIR}/loginbundle.cpp LIBS Qt6::Network Httrack::httrack)
 HTTRAQT_OBJECTS(obj_limitfield SOURCES ${OPT_DIR}/limitfield.cpp LIBS Qt6::Widgets Httrack::httrack)
+HTTRAQT_OBJECTS(obj_loginbackend SOURCES ${MAIN_DIR}/loginbackend.cpp MOC ${MAIN_DIR}/includes/loginbackend.h
+    LIBS Qt6::Widgets Qt6::Network Httrack::httrack)
 HTTRAQT_OBJECTS(obj_AcceptDialog SOURCES ${OPT_DIR}/AcceptDialog.cpp MOC ${OPT_DIR}/includes/AcceptDialog.h LIBS Qt6::Widgets Httrack::httrack)
 IF(HTTRAQT_LOGIN_BROWSER_BUILT)
     HTTRAQT_OBJECTS(obj_browserlogin SOURCES ${MAIN_DIR}/browserlogin.cpp MOC ${MAIN_DIR}/includes/browserlogin.h
@@ -400,6 +402,21 @@ HTTRAQT_ADD_TEST(projectfiles LIBS obj_projectfiles Qt6::Core)
 HTTRAQT_ADD_TEST(engineinfo LIBS obj_engineinfo Qt6::Core Httrack::httrack)
 HTTRAQT_ADD_TEST(loginbundle LIBS obj_loginbundle obj_projectfiles obj_scanrules Qt6::Network Httrack::httrack)
 HTTRAQT_ADD_TEST(relogin LIBS obj_relogin Qt6::Core)
+# A loadable backend for the loader checks. FAKE_BL_MODE picks what its entry point returns.
+ADD_LIBRARY(fakebrowserlogin MODULE tests/fakebrowserlogin.cpp)
+TARGET_LINK_LIBRARIES(fakebrowserlogin PRIVATE Qt6::Core)
+# A unique symbol, which a Debug build gets from std::map, makes dlclose() keep the library.
+IF(CMAKE_CXX_COMPILER_ID STREQUAL "GNU")
+    TARGET_COMPILE_OPTIONS(fakebrowserlogin PRIVATE -fno-gnu-unique)
+ENDIF()
+ADD_LIBRARY(fakebrowserlogin_noentry MODULE tests/fakebrowserlogin.cpp)
+TARGET_LINK_LIBRARIES(fakebrowserlogin_noentry PRIVATE Qt6::Core)
+TARGET_COMPILE_DEFINITIONS(fakebrowserlogin_noentry PRIVATE FAKE_BL_NO_ENTRY)
+HTTRAQT_ADD_TEST(loginbackend LIBS obj_loginbackend obj_loginbundle obj_projectfiles obj_scanrules Qt6::Widgets Qt6::Network
+    Httrack::httrack ENV QT_QPA_PLATFORM=offscreen)
+TARGET_COMPILE_DEFINITIONS(loginbackend_test PRIVATE FAKE_LOGIN_LIBRARY="$<TARGET_FILE:fakebrowserlogin>"
+    FAKE_NO_ENTRY_LIBRARY="$<TARGET_FILE:fakebrowserlogin_noentry>")
+ADD_DEPENDENCIES(loginbackend_test fakebrowserlogin fakebrowserlogin_noentry)
 HTTRAQT_ADD_TEST(scanrules LIBS obj_scanrules Qt6::Core Httrack::httrack)
 HTTRAQT_ADD_TEST(liveedit LIBS obj_liveedit obj_options obj_acceptrows obj_proxyfield obj_scanrules Qt6::Widgets Httrack::httrack)
 
@@ -525,14 +542,14 @@ IF(HTTRAQT_LOGIN_BROWSER_BUILT)
     ELSEIF(NOT Python3_Interpreter_FOUND)
         MESSAGE(WARNING "No Python 3 interpreter: the loginflow tests do not run")
     ENDIF()
-    FOREACH(mode login nologin nodisk)
+    FOREACH(mode login nologin nodisk https)
         HTTRAQT_ADD_TEST(loginflow_${mode} EXE loginflow ARGS ${mode} "${HTTRACK_BROWSERLOGIN_DIR}" "${Python3_EXECUTABLE}"
             APP HOME loginflow_${mode}
             ENV QT_QPA_PLATFORM=offscreen ${TEST_C_LOCALE} PROPERTIES TIMEOUT 300 SKIP_RETURN_CODE 77)
     ENDFOREACH()
 
     # The tests that open a web page. The sanitizer job runs them apart, see build.yml.
-    SET_TESTS_PROPERTIES(addurllogin fontsize fontsize_de loginbrowser loginflow_login loginflow_nodisk loginflow_nologin reloginclear
+    SET_TESTS_PROPERTIES(addurllogin fontsize fontsize_de loginbrowser loginflow_https loginflow_login loginflow_nodisk loginflow_nologin reloginclear
         PROPERTIES LABELS webengine)
 ENDIF()
 
@@ -540,6 +557,14 @@ FOREACH(saved off on)
     HTTRAQT_ADD_TEST(endnotice_${saved} EXE endnotice ARGS ${saved} APP HOME endnotice-${saved} ENV QT_QPA_PLATFORM=offscreen ${TEST_C_LOCALE})
 ENDFOREACH()
 
+FIND_PACKAGE(Python3 COMPONENTS Interpreter)
+IF(Python3_Interpreter_FOUND)
+    HTTRAQT_ADD_TEST(smoke_mirror COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/tests/smoke_mirror.py
+        $<TARGET_FILE:${CMAKE_PROJECT_NAME}> HOME smoke_mirror ENV QT_QPA_PLATFORM=offscreen
+        PROPERTIES TIMEOUT 900)
+ELSE()
+    MESSAGE(WARNING "No Python 3 interpreter: the smoke_mirror test does not run")
+ENDIF()
 HTTRAQT_ADD_TEST(cmdline COMMAND ${CMAKE_COMMAND} -DAPP=$<TARGET_FILE:${CMAKE_PROJECT_NAME}> -DVERSION=${HTTRAQT_VERSION}
     -P ${CMAKE_CURRENT_SOURCE_DIR}/tests/cmdline.cmake HOME cmdline ENV QT_QPA_PLATFORM=offscreen)
 HTTRAQT_ADD_TEST(asprintf_result COMMAND ${CMAKE_COMMAND} -DSRC=${CMAKE_CURRENT_SOURCE_DIR} -P ${CMAKE_CURRENT_SOURCE_DIR}/tests/asprintf_result.cmake)

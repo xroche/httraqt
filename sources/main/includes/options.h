@@ -103,6 +103,8 @@ class cOptions
         QStringList liveOptionArgs();
         /// Returns the profile keys liveOptionArgs() reads, so the options a running mirror takes.
         QStringList liveOptionKeys();
+        /// Returns the open project's folder, or "" when no project is open.
+        QString currentProjectDir() const;
 
     public:
         static QMap<QString, QVariant> prOptions;

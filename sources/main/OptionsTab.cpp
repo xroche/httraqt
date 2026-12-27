@@ -144,7 +144,7 @@ void OptionsTab::updateLastAction()
         return;
     }
 
-    QString dirName = mainWindow->currentWorkDir + "/" + mainWindow->currentProject;
+    QString dirName = mainWindow->currentProjectDir();
 
     if (hasMirrorCache(dirName)) {
         if (!QFile::exists(dirName + "/hts-cache/interrupted.lock") && !QFile::exists(dirName + "/hts-in_progress.lock")) {
