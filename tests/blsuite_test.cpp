@@ -8,6 +8,7 @@
 #include <QDeadlineTimer>
 #include <QDir>
 #include <QEventLoop>
+#include <QScreen>
 #include <QTimer>
 #include <cstdio>
 #include <cstdlib>
@@ -129,6 +130,8 @@ int main(int argc, char **argv)
     }
 
     QApplication app(argc, argv);
+    const QRect avail = app.primaryScreen()->availableGeometry();
+    std::printf("blsuite: screen area %dx%d\n", avail.width(), avail.height()); // the suite's window must fit in it
     QProcess server;
     const QString readyFile = scratch + "/ready.json";
     const QJsonObject ready = startBlserver(server, python, blserverDir, readyFile);
