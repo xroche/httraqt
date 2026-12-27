@@ -79,7 +79,8 @@ jobs:
             cmake pkg-config qt6-base-dev dbus-daemon ccache \
             desktop-file-utils appstream
           if [ "${{ matrix.login-browser }}" = ON ]; then
-            sudo apt-get install -y --no-install-recommends qt6-webengine-dev
+            # xvfb runs the foreign-parent login check on xcb.
+            sudo apt-get install -y --no-install-recommends qt6-webengine-dev xvfb xauth
           fi
 
       - name: Restore the compiler cache
@@ -180,7 +181,10 @@ jobs:
           test "$(sysctl -n kernel.apparmor_restrict_unprivileged_userns)" = 1
 
       - name: Run the tests
-        run: ctest --test-dir "$RUNNER_TEMP/bld" --output-on-failure
+        run: |
+          ctest --test-dir "$RUNNER_TEMP/bld" --output-on-failure
+          # ctest hides the output of a passing test, so show the checks it skipped.
+          grep -h '^SKIP' "$RUNNER_TEMP/bld/Testing/Temporary/LastTest.log" | sed 's/^/::notice::/' || true
 
       - name: Assert it linked against our libhttrack
         run: |
@@ -301,7 +305,10 @@ jobs:
           key: ccache-macos-${{ github.run_id }}-${{ github.run_attempt }}
 
       - name: Run the tests
-        run: ctest --test-dir "$RUNNER_TEMP/bld" --output-on-failure
+        run: |
+          ctest --test-dir "$RUNNER_TEMP/bld" --output-on-failure
+          # ctest hides the output of a passing test, so show the checks it skipped.
+          grep -h '^SKIP' "$RUNNER_TEMP/bld/Testing/Temporary/LastTest.log" | sed 's/^/::notice::/' || true
 
       - name: Assert it linked against our libhttrack
         run: |
@@ -1013,6 +1020,32 @@ jobs:
           install -d -o builder "$RUNNER_TEMP/debs"
           su builder -c 'git config --global --add safe.directory "$GITHUB_WORKSPACE" &&
             DEB_BUILD_OPTIONS="noautodbgsym parallel=$(nproc)" bash tools/mkdeb.sh "$RUNNER_TEMP/debs"'
+
+      - name: Install the package and mirror a local site with it
+        run: |
+          set -euo pipefail
+          # httraqt only recommends httrack-doc, which holds the help pages.
+          apt-get install -y --no-install-recommends python3 "$RUNNER_TEMP"/httrack-debs/httrack-doc_*.deb "$RUNNER_TEMP"/debs/httraqt_*.deb
+          smoke() {
+            su builder -c "QT_QPA_PLATFORM=offscreen python3 tests/smoke_mirror.py --require-resources /usr/bin/httraqt /home/builder/smoke"
+          }
+          # The build took these folders from libhttrack.pc.
+          help=$(pkg-config --variable=htmldir libhttrack)
+          lang=$(pkg-config --variable=langdir libhttrack)
+          test -f "$help/index.html" && test -f "$lang/English.txt"
+          # Control: with its help and catalogs hidden, the smoke test must report both missing.
+          mv "$help" "$help.hidden"
+          mv "$lang" "$lang.hidden"
+          if smoke >"$RUNNER_TEMP/smoke-control.log" 2>&1; then
+            cat "$RUNNER_TEMP/smoke-control.log"
+            echo "::error::the smoke test passed with no help pages or catalogs"
+            exit 1
+          fi
+          grep -F "MISSING: httraqt: no local help pages found" "$RUNNER_TEMP/smoke-control.log"
+          grep -F "MISSING: httraqt: no language catalog found" "$RUNNER_TEMP/smoke-control.log"
+          mv "$help.hidden" "$help"
+          mv "$lang.hidden" "$lang"
+          smoke
 
   rpm:
     name: rpm package (rpmlint)

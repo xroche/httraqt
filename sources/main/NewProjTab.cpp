@@ -36,14 +36,14 @@ NewProjTab::NewProjTab(QWidget* parent, Qt::WindowFlags fl)
 
     this->mainWindow = static_cast<HTTraQt*>(parent);
 
-    connect(editBasePath, SIGNAL(textChanged(QString)), this, SLOT(workDirChanged()));
-    connect(comboProjName->lineEdit(), SIGNAL(returnPressed()), this, SLOT(projectInfoEntered()));
-    connect(comboProjName, SIGNAL(activated(int)), this, SLOT(projectInfoSelected()));
-    connect(comboProjName->lineEdit(), SIGNAL(textEdited(QString)), this, SLOT(projectNameEdited(QString)));
+    connect(editBasePath, &QLineEdit::textChanged, this, &NewProjTab::workDirChanged);
+    connect(comboProjName->lineEdit(), &QLineEdit::returnPressed, this, &NewProjTab::projectInfoEntered);
+    connect(comboProjName, &QComboBox::activated, this, &NewProjTab::projectInfoSelected);
+    connect(comboProjName->lineEdit(), &QLineEdit::textEdited, this, &NewProjTab::projectNameEdited);
     connect(comboProjName, &QComboBox::editTextChanged, this, &NewProjTab::updateNext);
     connect(comboProjCat->lineEdit(), &QLineEdit::textEdited, this, [this] { categoryEdited = true; });
     connect(comboProjCat, &QComboBox::activated, this, [this] { categoryEdited = true; });
-    connect(label1228, SIGNAL(clicked()), this, SLOT(onBrowseProject()));
+    connect(label1228, &QPushButton::clicked, this, &NewProjTab::onBrowseProject);
     setAcceptDrops(true);
 }
 

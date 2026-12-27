@@ -129,7 +129,7 @@ optionsBrowser::optionsBrowser(QWidget* parent, Qt::WindowFlags fl)
     brws_list[6] << HTS_DEFAULT_USER_AGENT
                  << "Mozilla/4.5 (compatible; HTTraQt 1.0x; %s)"
                  << "HyperBrowser (%s)"
-                 << QString().asprintf(PROGRAM_FULL_NAME, HTTQTVERSION) + " (offline browser; web mirror utility)"
+                 << QString::asprintf(PROGRAM_FULL_NAME, HTTQTVERSION) + " (offline browser; web mirror utility)"
                  << HTS_NOPARAM; // As in WinHTTrack, the engine then sends no User-Agent.
 
     os << "X11; Linux x86_64"
@@ -160,7 +160,7 @@ optionsBrowser::optionsBrowser(QWidget* parent, Qt::WindowFlags fl)
     browserForm::label1053->setToolTip(this->dialog->translate(_UA_TEXT_TIP));
 
     browserForm::label1053_1->addItems(brws);
-    connect(browserForm::label1053_1, SIGNAL(currentIndexChanged ( int )), this, SLOT( brwserChanged(int)));
+    connect(browserForm::label1053_1, &QComboBox::currentIndexChanged, this, &optionsBrowser::brwserChanged);
     brwserChanged(0);
 
     browserForm::checkBrowserHeaders->setToolTip(this->dialog->translate(_BROWSER_HEADERS_TIP));
@@ -184,7 +184,7 @@ void optionsBrowser::brwserChanged(int n)
     browserForm::label1053->clear();
 
     // A name saved by hand is appended past the known browsers.
-    if (n >= 0 && n < (int)(sizeof(brws_list) / sizeof(brws_list[0]))) {
+    if (n >= 0 && n < static_cast<int>(sizeof(brws_list) / sizeof(brws_list[0]))) {
         browserForm::label1053->insertItems(0, brws_list[n]);
     }
 }

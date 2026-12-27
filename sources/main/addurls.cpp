@@ -20,7 +20,7 @@ static bool queueUrls(httrackp *opt, const QStringList &urls)
         list.push_back(b.data());
     }
 
-    list.push_back(NULL);
+    list.push_back(nullptr);
     // The engine copies the list.
     return hts_addurl(opt, list.data()) != 0;
 }
@@ -32,7 +32,7 @@ void addUrlsToMirror(QObject *ctx, std::function<httrackp*()> liveOpt, const QSt
     httrackp *const o = liveOpt();
 
     // A timeout withdraws the whole pending list, so a second add must not join a first one.
-    if (o == NULL || hts_addurl(o, NULL) || !queueUrls(o, urls)) {
+    if (o == nullptr || hts_addurl(o, nullptr) || !queueUrls(o, urls)) {
         done(AddUrlsResult::Refused);
         return;
     }
@@ -46,9 +46,9 @@ void addUrlsToMirror(QObject *ctx, std::function<httrackp*()> liveOpt, const QSt
         httrackp *const live = liveOpt();
         AddUrlsResult res;
 
-        if (live == NULL) {
+        if (live == nullptr) {
             res = AddUrlsResult::Refused;
-        } else if (!hts_addurl(live, NULL)) {
+        } else if (!hts_addurl(live, nullptr)) {
             res = AddUrlsResult::Added;
         } else if (--*left > 0) {
             return;

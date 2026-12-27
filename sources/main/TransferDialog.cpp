@@ -39,10 +39,10 @@ TransferDialog::TransferDialog(std::function<QVector<t_StatsBuffer>()> source, c
     layout->addWidget(freeze);
     layout->addWidget(buttons);
 
-    connect(list, SIGNAL(currentIndexChanged(int)), this, SLOT(pick(int)));
-    connect(buttons, SIGNAL(rejected()), this, SLOT(reject()));
+    connect(list, &QComboBox::currentIndexChanged, this, &TransferDialog::pick);
+    connect(buttons, &QDialogButtonBox::rejected, this, &TransferDialog::reject);
     QTimer *timer = new QTimer(this);
-    connect(timer, SIGNAL(timeout()), this, SLOT(refresh()));
+    connect(timer, &QTimer::timeout, this, &TransferDialog::refresh);
     timer->start(250);
     refresh();
 }

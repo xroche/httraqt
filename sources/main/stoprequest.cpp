@@ -3,7 +3,7 @@
 
 #include "stoprequest.h"
 
-void requestStop(httrackp *opt, int &softRequested, std::atomic<bool> &abortRequested)
+void requestStop(httrackp *opt, std::atomic<bool> &softRequested, std::atomic<bool> &abortRequested)
 {
     if (softRequested) {
         abortRequested = true;
@@ -11,12 +11,12 @@ void requestStop(httrackp *opt, int &softRequested, std::atomic<bool> &abortRequ
 
     // As in WinHTTrack, keep the resume data, because the user may continue a stopped mirror.
     hts_request_stop(opt, HTS_TRUE);
-    softRequested = 1;
+    softRequested = true;
 }
 
 bool mirrorStoppable(const httrackp *opt, bool ended, bool stopAsked)
 {
-    return opt != NULL && !ended && !stopAsked;
+    return opt != nullptr && !ended && !stopAsked;
 }
 
 bool skipParse(httrackp *opt, int row, bool scanningShown)
