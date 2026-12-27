@@ -3,8 +3,11 @@
 # Copyright (C) 2026 Xavier Roche
 """Mirror three linked local pages with an HTTraQt binary, through HTTRAQT_SMOKE_MIRROR.
 
-Usage: smoke_mirror.py APP [WORKDIR]. WORKDIR is emptied first, and defaults to $HTTRAQT_TEST_DIR/smoke.
+Usage: smoke_mirror.py [--require-resources] APP [WORKDIR]
+WORKDIR is emptied first, and defaults to $HTTRAQT_TEST_DIR/smoke.
+--require-resources also fails when the app finds no help pages or catalogs.
 """
+import argparse
 import functools
 import http.server
 import os
@@ -30,15 +33,24 @@ def run(app, env):
 
 
 def main():
-    app = sys.argv[1]
-    work = pathlib.Path(sys.argv[2] if len(sys.argv) > 2 else os.environ["HTTRAQT_TEST_DIR"] + "/smoke").resolve()
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--require-resources", action="store_true")
+    parser.add_argument("app")
+    parser.add_argument("workdir", nargs="?")
+    args = parser.parse_args()
+    app = args.app
+    work = pathlib.Path(
+        args.workdir or os.environ["HTTRAQT_TEST_DIR"] + "/smoke"
+    ).resolve()
     site, project = work / "site", work / "smoke"
     shutil.rmtree(work, ignore_errors=True)
     site.mkdir(parents=True)
     for name, body in PAGES.items():
         (site / name).write_text("<html><body>" + body + "</body></html>")
 
-    handler = functools.partial(http.server.SimpleHTTPRequestHandler, directory=str(site))
+    handler = functools.partial(
+        http.server.SimpleHTTPRequestHandler, directory=str(site)
+    )
     server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), handler)
     threading.Thread(target=server.serve_forever, daemon=True).start()
     url = "http://127.0.0.1:%d/" % server.server_address[1]
@@ -47,22 +59,34 @@ def main():
     (project / "hts-cache" / "winprofile.ini").write_text("CurrentUrl=" + url + "\n")
 
     env = dict(os.environ)
+    env["QT_FORCE_STDERR_LOGGING"] = "1"  # Windows and macOS send warnings elsewhere
     env["HTTRAQT_SMOKE_MIRROR"] = str(work / "missing")
     rc, out = run(app, env)
     if rc != 1 or "httraqt: smoke mirror failed: no project folder" not in out:
         sys.exit("FAIL: a missing project folder must exit 1, got %d:\n%s" % (rc, out))
 
-    # A page Next cannot leave, a question box and a refused connection must each exit 1.
-    controls = {"noaddress": ("CurrentUrl=\n", "httraqt: smoke mirror failed: stuck on page 2"),
-                "question": ("CurrentUrl=" + url + "\nWildCardFilters=-c7\n", "httraqt: smoke mirror failed: a box opened"),
-                "refused": ("CurrentUrl=http://127.0.0.1:1/\n", "httraqt: smoke mirror rolled back")}
+    # A page Next cannot leave, a question box and a refused connection each exit 1.
+    controls = {
+        "noaddress": ("CurrentUrl=\n", "httraqt: smoke mirror failed: stuck on page 2"),
+        "question": (
+            "CurrentUrl=" + url + "\nWildCardFilters=-c7\n",
+            "httraqt: smoke mirror failed: a box opened",
+        ),
+        "refused": (
+            "CurrentUrl=http://127.0.0.1:1/\n",
+            "httraqt: smoke mirror rolled back",
+        ),
+    }
     for name, (profile, want) in controls.items():
         (work / name / "hts-cache").mkdir(parents=True, exist_ok=True)
         (work / name / "hts-cache" / "winprofile.ini").write_text(profile)
         env["HTTRAQT_SMOKE_MIRROR"] = str(work / name)
         rc, out = run(app, env)
         if rc != 1 or want not in out:
-            sys.exit("FAIL: the %s project must exit 1 with %r, got %d:\n%s" % (name, want, rc, out))
+            sys.exit(
+                "FAIL: the %s project must exit 1 with %r, got %d:\n%s"
+                % (name, want, rc, out)
+            )
 
     env["HTTRAQT_SMOKE_MIRROR"] = str(project)
     rc, out = run(app, env)
@@ -72,6 +96,12 @@ def main():
     for name in PAGES:
         if not list(project.glob("127.0.0.1*/" + name)):
             sys.exit("FAIL: %s is not in the mirror:\n%s" % (name, out))
+    for missing in (
+        "httraqt: no local help pages found",
+        "httraqt: no language catalog found",
+    ):
+        if args.require_resources and missing in out:
+            sys.exit("FAIL: the app logged %r:\n%s" % (missing, out))
     server.shutdown()
     print("smoke mirror: all checks passed")
 
