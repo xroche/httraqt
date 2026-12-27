@@ -46,7 +46,7 @@ int main(int argc, char **argv)
     expect(text->toPlainText() == "details of b.png" && bar->value() == 25, "its details and progress show");
 
     int removed = 0;
-    QObject::connect(list->model(), &QAbstractItemModel::rowsRemoved, [&removed]() {
+    QObject::connect(list->model(), &QAbstractItemModel::rowsRemoved, list->model(), [&removed]() {
         removed++;
     });
     rows = {row(1, "a.html", 0, 0), row(2, "b.png", 60, 200)};

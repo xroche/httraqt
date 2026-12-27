@@ -50,7 +50,7 @@ int main(int argc, char **argv)
     }
 
     QTimer answer;
-    QObject::connect(&answer, &QTimer::timeout, [] {
+    QObject::connect(&answer, &QTimer::timeout, &answer, [] {
         QWidget *w = QApplication::activeModalWidget();
 
         if (InsertUrlDialog *d = qobject_cast<InsertUrlDialog *>(w)) {

@@ -55,7 +55,7 @@ QSize unmaximizedSize(HTTraQt *w)
 void closeWindow(HTTraQt *w)
 {
     QTimer timeout;
-    QObject::connect(&timeout, &QTimer::timeout, [] {
+    QObject::connect(&timeout, &QTimer::timeout, &timeout, [] {
         std::printf("FAIL: the window did not close\n");
         std::fflush(nullptr);
         std::_Exit(1);

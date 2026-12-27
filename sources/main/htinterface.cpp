@@ -222,7 +222,6 @@ void pollEngine()
 }
 
 
-#ifdef HTTRAQT_LOGIN_BROWSER_BUILT
 // Crawl thread: pauses for a login wall on a bundle's host, once per bundle, and hands it to the GUI.
 hts_challenge_action __cdecl wrapper_challenge(t_hts_callbackarg *carg, httrackp *opt,
         const hts_challenge *c)
@@ -245,7 +244,6 @@ hts_challenge_action __cdecl wrapper_challenge(t_hts_callbackarg *carg, httrackp
     r.start = QString::fromUtf8(c->bundle_url);
     return mainWidget->postRelogin(r) ? HTS_CHALLENGE_PAUSE : HTS_CHALLENGE_CONTINUE;
 }
-#endif
 
 
 void httraq_main()
@@ -257,13 +255,10 @@ void httraq_main()
         CHAIN_FUNCTION(mainWidget->global_opt, query3, wrapper_query3, nullptr);
         CHAIN_FUNCTION(mainWidget->global_opt, pause, wrapper_pause, nullptr);
         CHAIN_FUNCTION(mainWidget->global_opt, loop,  wrapper_loop, nullptr);
-#ifdef HTTRAQT_LOGIN_BROWSER_BUILT
 
         if (mainWidget->reloginOn) {
             CHAIN_FUNCTION(mainWidget->global_opt, challenge, wrapper_challenge, nullptr);
         }
-
-#endif
 
         QByteArrayList words = commandArgv("httraqt", mainWidget->engineArgs);
         std::vector<char *> argv;

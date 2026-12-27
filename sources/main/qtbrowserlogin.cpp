@@ -1727,7 +1727,7 @@ void postPendingTeardown()
     bk().teardownPosted = true;
     // exec() still delivers deferred deletes after the application exits, unlike timers.
     QObject *later = new QObject();
-    QObject::connect(later, &QObject::destroyed, runPendingTeardown);
+    QObject::connect(later, &QObject::destroyed, later, runPendingTeardown);
     later->deleteLater();
 }
 

@@ -65,7 +65,7 @@ int main(int argc, char *argv[])
     const int quitAfterMs = qEnvironmentVariableIntValue("HTTRAQT_QUIT_AFTER_MS");
 
     if (quitAfterMs > 0 && smokeProject.isEmpty()) {
-        QObject::connect(&quitTimer, &QTimer::timeout, [] {
+        QObject::connect(&quitTimer, &QTimer::timeout, &quitTimer, [] {
             // tests/cmdline.cmake reads this line, which qInfo() would send to the debugger on Windows.
             fputs("httraqt: quit hook\n", stderr);
             fflush(stderr);
@@ -98,6 +98,7 @@ int main(int argc, char *argv[])
 
     HTTraQt* mainWidget;
     mainWidget = new HTTraQt(0, Qt::Window);
+    mainWidget->pickDefaultLoginBackend();
     mainWidget->setLangGUI();
     mainWidget->showProjectTitle();
 
@@ -121,6 +122,9 @@ int main(int argc, char *argv[])
         mainWidget->openProjectPath(project);
     }
 
-    return app.exec();
+    const int code = app.exec();
+    // The spec wants every in-memory login profile dropped before the application ends.
+    mainWidget->finishLogins();
+    return code;
 }
 
