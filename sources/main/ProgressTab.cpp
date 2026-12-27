@@ -118,10 +118,10 @@ ProgressTab::ProgressTab(QWidget *parent, Qt::WindowFlags fl)
         progressSheet->setCellWidget( i, 3, nb);// for cancelButtons
         progressSheet->setRowHeight(i, qMax(20, nb->sizeHint().height() + 1)); // the grid line takes one pixel
 
-        connect(nb, SIGNAL(pressed()), this, SLOT(cancelDwnload()));
+        connect(nb, &QPushButton::pressed, this, &ProgressTab::cancelDwnload);
     }
 
-    connect(progressSheet, SIGNAL(cellClicked(int, int)), this, SLOT(showTransfer(int, int)));
+    connect(progressSheet, &QTableWidget::cellClicked, this, &ProgressTab::showTransfer);
 }
 
 
