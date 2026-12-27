@@ -27,7 +27,7 @@ IF(MSVC)
   SET(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} /W3 /GR- /D_CRT_SECURE_NO_WARNINGS")
 ELSE()
   SET(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} -Wall -Werror=return-type")
-  ADD_COMPILE_OPTIONS(-fno-exceptions -fno-rtti)
+  ADD_COMPILE_OPTIONS($<$<COMPILE_LANGUAGE:CXX>:-fno-exceptions> $<$<COMPILE_LANGUAGE:CXX>:-fno-rtti>)
 ENDIF()
 
 SET(CMAKE_MODULE_PATH "${CMAKE_CURRENT_SOURCE_DIR}/cmake")
@@ -533,9 +533,33 @@ IF(HTTRAQT_LOGIN_BROWSER_BUILT)
             ENV QT_QPA_PLATFORM=offscreen ${TEST_C_LOCALE} PROPERTIES TIMEOUT 300 SKIP_RETURN_CODE 77)
     ENDFOREACH()
 
+    # httrack's conformance suite, built from the httrack clone rather than a copy.
+    SET(blsuite_tests)
+    IF(NOT EXISTS "${HTTRACK_BROWSERLOGIN_DIR}/blsuite.c")
+        MESSAGE(WARNING "No blsuite.c in HTTRACK_BROWSERLOGIN_DIR: the blsuite_qt tests do not run")
+    ELSE()
+        FIND_PACKAGE(Threads REQUIRED)
+        ADD_LIBRARY(obj_blsuite OBJECT ${HTTRACK_BROWSERLOGIN_DIR}/blsuite.c)
+        TARGET_LINK_LIBRARIES(obj_blsuite PUBLIC Httrack::httrack Threads::Threads)
+        TARGET_INCLUDE_DIRECTORIES(obj_blsuite PUBLIC ${HTTRACK_BROWSERLOGIN_DIR})
+        # httrack owns this file, so its warnings are reported there rather than failing our build.
+        SET_TARGET_PROPERTIES(obj_blsuite PROPERTIES COMPILE_WARNING_AS_ERROR OFF)
+        SET(blsuite_args "${HTTRACK_BROWSERLOGIN_DIR}" "${Python3_EXECUTABLE}")
+        HTTRAQT_ADD_TEST(blsuite_qt EXE blsuite ARGS ${blsuite_args} HOME blsuite_qt
+            LIBS obj_blsuite obj_qtbrowserlogin_test obj_loginbundle obj_projectfiles obj_scanrules Qt6::WebEngineWidgets
+            Httrack::httrack PROPERTIES TIMEOUT 1200)
+        HTTRAQT_ADD_TEST(blsuite_qt_absent EXE blsuite ARGS ${blsuite_args} --absent-leg HOME blsuite_qt_absent
+            PROPERTIES TIMEOUT 300)
+        TARGET_COMPILE_DEFINITIONS(blsuite_test PRIVATE HTS_BROWSER_LOGIN_TEST)
+        SET(blsuite_tests blsuite_qt blsuite_qt_absent)
+        IF(NOT APPLE)
+            SET_TESTS_PROPERTIES(${blsuite_tests} PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen;${TEST_C_LOCALE}")
+        ENDIF()
+    ENDIF()
+
     # The tests that open a web page. The sanitizer job runs them apart, see build.yml.
     SET_TESTS_PROPERTIES(addurllogin fontsize fontsize_de loginbrowser loginflow_https loginflow_login loginflow_nodisk loginflow_nologin
-        reloginclear qtbrowserlogin ${qtbrowserlogin_modes}
+        reloginclear qtbrowserlogin ${qtbrowserlogin_modes} ${blsuite_tests}
         PROPERTIES LABELS webengine)
 ENDIF()
 

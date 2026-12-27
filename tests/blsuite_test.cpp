@@ -1,0 +1,181 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Copyright (C) 2026 Xavier Roche
+
+// Runs httrack's browser-login conformance suite (tests/browserlogin/blsuite.c) against the Qt WebEngine backend.
+// Usage: blsuite_test BLSERVER_DIR PYTHON [--absent-leg]. The scratch folder is HTTRAQT_TEST_DIR, from run_home.cmake.
+
+#include <QApplication>
+#include <QDeadlineTimer>
+#include <QDir>
+#include <QEventLoop>
+#include <QTimer>
+#include <clocale>
+#include <cstdio>
+#include <cstdlib>
+#include <cstring>
+#include "blserver_helpers.h"
+#include "blsuite.h"
+#include "qtbrowserlogin.h"
+
+namespace
+{
+
+struct Report {
+    int fails = 0;
+    int summaries = 0;
+    bool passed = false;
+};
+
+/// Points the variables the suite scans into SCRATCH and moves there, before Qt reads any of them.
+bool enterScratch(const QString &scratch)
+{
+    const struct {
+        const char *var;
+        const char *dir;
+    } dirs[] = {
+        {"HOME", "home"}, {"TMPDIR", "tmp"}, {"XDG_CONFIG_HOME", "config"}, {"XDG_DATA_HOME", "data"},
+        {"XDG_CACHE_HOME", "cache"}, {"XDG_STATE_HOME", "state"}, {"XDG_RUNTIME_DIR", "run"},
+#ifdef Q_OS_WIN
+        {"USERPROFILE", "home"}, {"LOCALAPPDATA", "localappdata"}, {"APPDATA", "appdata"}, {"TMP", "tmp"},
+        {"TEMP", "tmp"},
+#endif
+    };
+
+    for (const auto &d : dirs) {
+        const QString path = scratch + "/" + d.dir;
+
+        if (!QDir().mkpath(path)) {
+            return false;
+        }
+
+        qputenv(d.var, QFile::encodeName(QDir::toNativeSeparators(path)));
+    }
+
+    // Chromium refuses a runtime folder others can read.
+    QFile::setPermissions(scratch + "/run", QFileDevice::ReadOwner | QFileDevice::WriteOwner | QFileDevice::ExeOwner);
+    return QDir::setCurrent(scratch);
+}
+
+/// The host loop blsuite_run() asks for: it turns the event loop in 2 ms steps until DONE holds or TIMEOUT_MS pass.
+int hostLoop(void *, blsuite_pred_fn done, void *arg, uint32_t timeoutMs)
+{
+    QDeadlineTimer deadline(timeoutMs);
+    int r;
+
+    while (!(r = done(arg)) && !deadline.hasExpired()) {
+        QEventLoop step;
+        QTimer::singleShot(2, &step, &QEventLoop::quit);
+        step.exec();
+    }
+
+    return r;
+}
+
+void reportLine(void *ctx, blsuite_verdict verdict, const char *caseName, const char *text, int line)
+{
+    static const char *const names[] = {"FAIL", "SKIP", "NOTE", "PASS"};
+    Report *r = static_cast<Report *>(ctx);
+
+    if (line == 0 && std::strcmp(caseName, "summary") == 0) {
+        r->summaries++;
+        r->passed = verdict == BLSUITE_PASS;
+    } else if (verdict == BLSUITE_FAIL) {
+        r->fails++;
+    }
+
+    if (line > 0) {
+        std::printf("%s %s: %s [blsuite.c:%d]\n", names[verdict], caseName, text, line);
+    } else {
+        std::printf("%s %s: %s\n", names[verdict], caseName, text);
+    }
+
+    std::fflush(stdout);
+}
+
+/// Ends the process at once with CODE, so a WebEngine teardown crash cannot change the verdict.
+[[noreturn]] void quitNow(QProcess &server, int code)
+{
+    server.kill();
+    server.waitForFinished(5000);
+    std::fflush(stdout);
+    std::fflush(stderr);
+    std::_Exit(code);
+}
+
+} // namespace
+
+int main(int argc, char **argv)
+{
+    const QByteArray scratchEnv = qgetenv("HTTRAQT_TEST_DIR");
+
+    if (argc < 3 || scratchEnv.isEmpty()) {
+        std::printf("usage: HTTRAQT_TEST_DIR=SCRATCH blsuite_test BLSERVER_DIR PYTHON [--absent-leg]\n");
+        return 2;
+    }
+
+    const QString scratch = QDir(QFile::decodeName(scratchEnv)).absolutePath();
+    const QString blserverDir = QFile::decodeName(argv[1]);
+    const QString python = QFile::decodeName(argv[2]);
+    const bool absentLeg = argc > 3 && std::strcmp(argv[3], "--absent-leg") == 0;
+
+    if (python.isEmpty() || !QFile::exists(python) || !QFile::exists(blserverDir + "/blserver.py")) {
+        std::printf("blsuite: needs Python 3 and httrack's tests/browserlogin, got [%s] [%s]\n", qPrintable(python),
+                    qPrintable(blserverDir));
+        return 77;
+    }
+
+    if (!enterScratch(scratch)) {
+        std::printf("FAIL: cannot set up the scratch folder %s\n", qPrintable(scratch));
+        return 1;
+    }
+
+    QApplication app(argc, argv);
+    // blsuite.c reads the ready file's numbers with strtod(), which a comma locale stops at the separator.
+    std::setlocale(LC_NUMERIC, "C");
+    QProcess server;
+    const QString readyFile = scratch + "/ready.json";
+    const QJsonObject ready = startBlserver(server, python, blserverDir, readyFile);
+
+    if (ready.isEmpty()) {
+        std::printf("FAIL: blserver.py did not start\n");
+        quitNow(server, 1);
+    }
+
+    trustBlserverCert(ready);
+    const QByteArray readyPath = QFile::encodeName(readyFile);
+    const QByteArray scratchPath = QFile::encodeName(scratch);
+    Report report;
+    blsuite_options o;
+    std::memset(&o, 0, sizeof(o));
+    o.engine = "qt";
+    o.ready_file = readyPath.constData();
+    o.scratch = scratchPath.constData();
+    o.absent_leg = absentLeg ? 1 : 0;
+    o.get = qtBrowserLoginTable;
+    o.get_test = qtBrowserLoginTestTable;
+    o.report = reportLine;
+    o.report_ctx = &report;
+    const hts_browser_login_api *api = qtBrowserLoginTable(HTS_BROWSER_LOGIN_ABI);
+    const hts_browser_login_test_api *tapi = qtBrowserLoginTestTable(HTS_BROWSER_LOGIN_ABI);
+
+    if (api == nullptr || tapi == nullptr) {
+        std::printf("FAIL: the backend serves no ABI %d table\n", HTS_BROWSER_LOGIN_ABI);
+        quitNow(server, 1);
+    }
+
+    const int r = blsuite_run(api, tapi, hostLoop, nullptr, &o);
+
+    if (r < 0) {
+        std::printf("FAIL: blsuite_run() refused its arguments or the ready file\n");
+        quitNow(server, 1);
+    }
+
+    // The verdict is the summary line's, and it must agree with the FAIL lines and the return value.
+    const bool consistent = report.summaries == 1 && report.fails == r && report.passed == (r == 0);
+
+    if (!consistent) {
+        std::printf("FAIL: %d FAIL line(s) and %d summary line(s) for %d failure(s)\n", report.fails, report.summaries, r);
+    }
+
+    quitNow(server, consistent && report.passed ? 0 : 1);
+}
