@@ -27,6 +27,9 @@
 #include "includes/enginepause.h"
 #include "includes/attention.h"
 
+#include "includes/cmdquote.h"
+#include <QMutexLocker>
+
 #include <time.h>
 #include <vector>
 
@@ -36,8 +39,6 @@ extern "C"
 #endif
 
 #include "includes/htinterface.h"
-#include "includes/cmdquote.h"
-#include <QMutexLocker>
 
 
 #include <httrack-library.h>
