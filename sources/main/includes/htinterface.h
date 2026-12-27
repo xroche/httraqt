@@ -48,20 +48,15 @@ extern "C"
 #endif
 
 
-#if __WIN32
-#else
-#define __cdecl
-#endif
-
 void httraq_main();
 
-void __cdecl wrapper_init(t_hts_callbackarg* carg);
-int __cdecl wrapper_end(t_hts_callbackarg* carg, httrackp *opt);
-int __cdecl wrapper_loop(t_hts_callbackarg* carg, httrackp *opt, lien_back* back, int back_max, int back_index, int lien_tot, int lien_ntot, int stat_time, hts_stat_struct* stats); // appel� � chaque boucle de HTTrack
-const char* __cdecl wrapper_query2(t_hts_callbackarg* carg, httrackp *opt, const char* question);
-const char* __cdecl wrapper_query3(t_hts_callbackarg* carg, httrackp *opt, const char* question);
-void __cdecl wrapper_pause(t_hts_callbackarg* carg, httrackp *opt, const char* lockfile);
-hts_challenge_action __cdecl wrapper_challenge(t_hts_callbackarg *carg, httrackp *opt, const hts_challenge *c);
+void wrapper_init(t_hts_callbackarg* carg);
+int wrapper_end(t_hts_callbackarg* carg, httrackp *opt);
+int wrapper_loop(t_hts_callbackarg* carg, httrackp *opt, lien_back* back, int back_max, int back_index, int lien_tot, int lien_ntot, int stat_time, hts_stat_struct* stats); // appel� � chaque boucle de HTTrack
+const char* wrapper_query2(t_hts_callbackarg* carg, httrackp *opt, const char* question);
+const char* wrapper_query3(t_hts_callbackarg* carg, httrackp *opt, const char* question);
+void wrapper_pause(t_hts_callbackarg* carg, httrackp *opt, const char* lockfile);
+hts_challenge_action wrapper_challenge(t_hts_callbackarg *carg, httrackp *opt, const hts_challenge *c);
 
 
 #ifdef __cplusplus
