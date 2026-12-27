@@ -89,6 +89,7 @@ class BrowserLoginHost : public QObject
         /// Uses the library at PATH when it loads and serves our ABI, else the table INPROCESS gives, if any.
         /// WHY, when given, gets why the library was refused, or "". Returns false when neither is usable,
         /// or when a backend is already picked. A backend serves one live host only, because its pumping calls do not nest.
+        /// A library whose window outlived its host serves no later host.
         bool pick(const QString &path, hts_browser_login_get_fn inProcess, QString *why = nullptr);
         /// Is a backend picked?
         bool hasBackend() const;
