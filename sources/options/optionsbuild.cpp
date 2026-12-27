@@ -46,7 +46,7 @@ optionsBuild::optionsBuild(QWidget* parent, Qt::WindowFlags fl)
     buildForm::checkCleanUrls->setProperty("helpTopic", "opt-clean-urls");
     buildForm::checkKeepExtension->setProperty("helpTopic", "opt-keep-extension");
 
-    connect(buildForm::label1209, SIGNAL(clicked()), this, SLOT(callBuildStringDialog()));
+    connect(buildForm::label1209, &QPushButton::clicked, this, &optionsBuild::callBuildStringDialog);
     connect(buildForm::label1045, &QComboBox::activated, this, &optionsBuild::confirmUserStructure);
     connect(buildForm::label1045, &QComboBox::currentIndexChanged, this, &optionsBuild::updateCleanUrls);
     connect(buildForm::label1030, &QCheckBox::toggled, this, &optionsBuild::updateCleanUrls);

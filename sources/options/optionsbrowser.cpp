@@ -160,7 +160,7 @@ optionsBrowser::optionsBrowser(QWidget* parent, Qt::WindowFlags fl)
     browserForm::label1053->setToolTip(this->dialog->translate(_UA_TEXT_TIP));
 
     browserForm::label1053_1->addItems(brws);
-    connect(browserForm::label1053_1, SIGNAL(currentIndexChanged ( int )), this, SLOT( brwserChanged(int)));
+    connect(browserForm::label1053_1, &QComboBox::currentIndexChanged, this, &optionsBrowser::brwserChanged);
     brwserChanged(0);
 
     browserForm::checkBrowserHeaders->setToolTip(this->dialog->translate(_BROWSER_HEADERS_TIP));

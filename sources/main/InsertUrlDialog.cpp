@@ -32,8 +32,8 @@ InsertUrlDialog::InsertUrlDialog(QWidget *parent)
 
     this->mainWindow = static_cast<HTTraQt*>(parent);
 
-    connect(label2, SIGNAL(clicked()), this, SLOT(close()));
-    connect(label1, SIGNAL(clicked()), this, SLOT(onOk()));
+    connect(label2, &QPushButton::clicked, this, &InsertUrlDialog::close);
+    connect(label1, &QPushButton::clicked, this, &InsertUrlDialog::onOk);
 
     translateDialog();
     fitWindow(this);

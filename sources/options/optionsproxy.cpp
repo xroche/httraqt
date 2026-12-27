@@ -32,7 +32,7 @@ optionsProxy::optionsProxy(QWidget* parent, Qt::WindowFlags fl)
 {
     setupUi(this);
 
-    connect(proxyForm::labelHide, SIGNAL(toggled(bool)), this, SLOT(hidePass(bool)));
+    connect(proxyForm::labelHide, &QCheckBox::toggled, this, &optionsProxy::hidePass);
     connect(proxyForm::editProxy, &QLineEdit::editingFinished, this, &optionsProxy::takePortFromAddress);
     // An empty port shows the one the engine will use, which also depends on the type's scheme.
     auto hintPort = [this]() {
