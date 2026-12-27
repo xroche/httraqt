@@ -11,8 +11,11 @@
 #include <QFile>
 #include <QNetworkCookie>
 #include <QPushButton>
-#include "browserlogin.h"
+#include <QWebEnginePage>
+#include <QWebEngineProfile>
+#include <QWebEngineView>
 #include "httraqt.h"
+#include "loginbackend.h"
 
 /// Runs the event loop until DONE holds or MS milliseconds pass, then returns DONE.
 template <typename F> inline bool waitFor(F done, int ms = 30000)
@@ -33,12 +36,19 @@ inline QByteArray fileText(const QString &path)
     return f.open(QIODevice::ReadOnly) ? f.readAll() : QByteArray();
 }
 
-/// Returns the first shown login window of APP, or the last one when NEWEST is set, or nullptr when none is shown.
-inline BrowserLoginWindow *shownLogin(HTTraQt *app, bool newest = false)
-{
-    BrowserLoginWindow *found = nullptr;
+struct LoginTestProbe {
+    static QList<QNetworkCookie> cookies(HTTraQt *app, const QString &projectDir)
+    {
+        return app->loginHost->cookies(projectDir);
+    }
+};
 
-    for (BrowserLoginWindow *w : app->findChildren<BrowserLoginWindow *>()) {
+/// Returns the first shown login window of APP, or the last one when NEWEST is set, or nullptr when none is shown.
+inline QWidget *shownLogin(HTTraQt *app, bool newest = false)
+{
+    QWidget *found = nullptr;
+
+    for (QWidget *w : app->findChildren<QWidget *>("BrowserLoginWindow")) {
         if (w->isVisible()) {
             found = w;
 
@@ -51,9 +61,26 @@ inline BrowserLoginWindow *shownLogin(HTTraQt *app, bool newest = false)
     return found;
 }
 
-/// Clicks the first button of W labelled with APP's message TEXT. Returns false when W has none.
-inline bool clickButton(HTTraQt *app, BrowserLoginWindow *w, int text)
+/// Opens a login window on URL for APP's open project, and returns it, or nullptr when none opened.
+inline QWidget *openLogin(HTTraQt *app, const QUrl &url)
 {
+    return app->openLoginWindow(url, [](const LoginSessionEnd &) {}) != 0 ? shownLogin(app, true) : nullptr;
+}
+
+/// Returns the browser profile login window W shows its page in, or nullptr.
+inline QWebEngineProfile *loginWebProfile(QWidget *w)
+{
+    QWebEngineView *view = w != nullptr ? w->findChild<QWebEngineView *>() : nullptr;
+    return view != nullptr && view->page() != nullptr ? view->page()->profile() : nullptr;
+}
+
+/// Clicks the first button of W labelled with APP's message TEXT. Returns false when W has none.
+inline bool clickButton(HTTraQt *app, QWidget *w, int text)
+{
+    if (w == nullptr) {
+        return false;
+    }
+
     for (QPushButton *b : w->findChildren<QPushButton *>()) {
         if (b->text() == app->translate(text)) {
             b->click();
@@ -64,10 +91,10 @@ inline bool clickButton(HTTraQt *app, BrowserLoginWindow *w, int text)
     return false;
 }
 
-/// Does the login profile OWNER keeps for PROJECTDIR hold a cookie named NAME?
-inline bool loginProfileHas(QObject *owner, const QString &projectDir, const QByteArray &name)
+/// Does the login profile APP keeps for PROJECTDIR hold a cookie named NAME?
+inline bool loginProfileHas(HTTraQt *app, const QString &projectDir, const QByteArray &name)
 {
-    for (const QNetworkCookie &c : loginProfileCookies(owner, projectDir)) {
+    for (const QNetworkCookie &c : LoginTestProbe::cookies(app, projectDir)) {
         if (c.name() == name) {
             return true;
         }

@@ -274,7 +274,6 @@ void tick(const QString &base, const QString &project)
             if (bundleMode) { // as the browser login writes it
                 LoginBundle b;
                 b.url = plain;
-                b.paste = loginCookiesText({});
                 hts_init();
                 const LoginBundleResult r = loginBundleCheck(b);
 
@@ -452,7 +451,7 @@ void tick(const QString &base, const QString &project)
 
             if (++asked == 1) {
                 answers->button(QDialogButtonBox::No)->click(); // at once, so the next tick cannot see this box again
-                QTimer::singleShot(500, [project] {
+                QTimer::singleShot(500, app, [project] {
                     if (app->currentTab != Confirm || QFile::exists(project + "/hts-cache/doit.log")) {
                         fail("the mirror started after No");
                     }
@@ -522,7 +521,7 @@ int main(int argc, char **argv)
         fail("cannot listen");
     }
 
-    QObject::connect(&server, &QTcpServer::newConnection, [&server] {
+    QObject::connect(&server, &QTcpServer::newConnection, &server, [&server] {
         while (QTcpSocket *s = server.nextPendingConnection()) {
             serve(s);
         }
@@ -655,7 +654,7 @@ int main(int argc, char **argv)
 
     sinceStep.start();
     QTimer timer;
-    QObject::connect(&timer, &QTimer::timeout, [base, project] {
+    QObject::connect(&timer, &QTimer::timeout, &timer, [base, project] {
         tick(base, project);
     });
     timer.start(100);

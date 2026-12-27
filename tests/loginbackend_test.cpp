@@ -141,7 +141,7 @@ void HTS_BL_CALL fakeClose(hts_browser_login_id id, int32_t mode)
         return;
     }
 
-    QTimer::singleShot(0, [id]() {
+    QTimer::singleShot(0, qApp, [id]() {
         endSession(id, HTS_BL_RESULT_DISCARDED);
     });
 }
@@ -301,7 +301,7 @@ void expectLog(const QString &path, const QString &want, const char *what)
 void deleteThenStopPump(BrowserLoginHost **host)
 {
     qputenv("FAKE_BL_PUMP", "run");
-    QTimer::singleShot(0, [host]() {
+    QTimer::singleShot(0, *host, [host]() {
         delete *host;
         *host = nullptr;
         qputenv("FAKE_BL_PUMP", "stop");
@@ -453,8 +453,9 @@ static void checkSession(QWidget *parent, const QString &project)
     const LoginBundle b = end.bundle("https://login.example/");
     expect(b.agent == "FakeAgent/1" && b.hosts == "login.example,example.org",
            "the login lists the sites, then the cookie domains");
-    expect(b.paste.contains("#HttpOnly_login.example\tFALSE") && b.paste.contains(".example.org\tTRUE"),
-           "the cookies file marks HttpOnly and domain cookies");
+    expect(b.cookies.size() == 2 && b.cookies[0].domain == "login.example" && b.cookies[0].hostOnly
+           && b.cookies[0].httpOnly && b.cookies[1].domain == "example.org" && !b.cookies[1].hostOnly,
+           "the login keeps HttpOnly and domain cookies");
 
     expect(host.finish(3000) && fake.log.contains("forget " + QDir::cleanPath(QDir(project).absolutePath())),
            "finish() forgets every profile used");
@@ -698,7 +699,7 @@ static void checkHostDeleted(QWidget *parent, const QString &project)
         return host == nullptr;
     };
     fake.atForgetStart = [&]() {
-        QTimer::singleShot(0, [&]() {
+        QTimer::singleShot(0, host, [&]() {
             delete host;
             host = nullptr;
         });
@@ -717,7 +718,7 @@ static void checkHostDeleted(QWidget *parent, const QString &project)
         return host == nullptr;
     };
     fake.atForgetStart = [&]() {
-        QTimer::singleShot(0, [&]() {
+        QTimer::singleShot(0, host, [&]() {
             delete host;
             host = nullptr;
         });
@@ -786,10 +787,11 @@ static void checkDyingHostHoldsBackend(const QString &project)
     BrowserLoginHost *host = new BrowserLoginHost;
     host->pick(QString(), &fakeGet);
     bool taken = true;
+    QObject scope; // cancels the timer before taken goes away
     fake.pumpUntil = [&]() {
         return host == nullptr;
     };
-    QTimer::singleShot(0, [&]() {
+    QTimer::singleShot(0, host, [&]() {
         delete host;
         host = nullptr;
         BrowserLoginHost next;
@@ -807,7 +809,7 @@ static void checkDyingHostHoldsBackend(const QString &project)
     taken = true;
     fake.forgetPumpMs = 100;
     fake.atForgetStart = [&]() {
-        QTimer::singleShot(0, [&]() {
+        QTimer::singleShot(0, &scope, [&]() {
             BrowserLoginHost next;
             taken = next.pick(QString(), &fakeGet);
         });
@@ -923,10 +925,11 @@ static void checkEndInOpen()
         reached = true;
     };
     fake.endInOpen = true;
-    host.open(r);
+    const LoginOpen opened = host.open(r);
     fake.endInOpen = false;
     const bool finished = host.finish(3000);
     expect(!reached && finished, "an end inside open() is dropped, and finish() does not wait for it");
+    expect(opened.id == 0, "an end inside open() reports the window as not opened");
 }
 
 /// finish() after quit() cannot run the event loop, so it must say so.
@@ -936,7 +939,7 @@ static void checkFinishAfterQuit(QApplication &app)
     host.pick(QString(), &fakeGet);
     bool early = true;
     const Warnings warnings;
-    QTimer::singleShot(0, [&]() {
+    QTimer::singleShot(0, &host, [&]() {
         QCoreApplication::quit();
         early = host.finish(1000);
     });

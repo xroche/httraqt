@@ -27,6 +27,9 @@
 #include "includes/enginepause.h"
 #include "includes/attention.h"
 
+#include "includes/cmdquote.h"
+#include <QMutexLocker>
+
 #include <time.h>
 #include <vector>
 
@@ -36,7 +39,6 @@ extern "C"
 #endif
 
 #include "includes/htinterface.h"
-#include <QMutexLocker>
 
 
 #include <httrack-library.h>
@@ -56,13 +58,13 @@ extern HTTraQt* mainWidget;
 class MainWindow;
 
 
-void __cdecl wrapper_init(t_hts_callbackarg *)
+void wrapper_init(t_hts_callbackarg *)
 {
     wrapper_loop(nullptr, nullptr, nullptr, 0, 0, 0, 0, 0, 0);
 }
 
 
-const char* __cdecl wrapper_query2(t_hts_callbackarg *, httrackp *, const char* question)
+const char* wrapper_query2(t_hts_callbackarg *, httrackp *, const char* question)
 {
     // Called on the engine thread, and Qt widgets live on the GUI thread.
     const QString q = QString::fromUtf8(question);
@@ -77,7 +79,7 @@ const char* __cdecl wrapper_query2(t_hts_callbackarg *, httrackp *, const char* 
 }
 
 
-const char* __cdecl wrapper_query3(t_hts_callbackarg *, httrackp *, const char* question)
+const char* wrapper_query3(t_hts_callbackarg *, httrackp *, const char* question)
 {
     // The engine splits the host, so the menu matches the filter it adds.
     const QStringList scopes = LinkDialog::hostScopes(question);
@@ -102,7 +104,7 @@ const char* __cdecl wrapper_query3(t_hts_callbackarg *, httrackp *, const char* 
 }
 
 
-void __cdecl wrapper_pause(t_hts_callbackarg *, httrackp *, const char* lockfile)
+void wrapper_pause(t_hts_callbackarg *, httrackp *, const char* lockfile)
 {
     const QString lock = QString::fromUtf8(lockfile);
 
@@ -128,7 +130,7 @@ void __cdecl wrapper_pause(t_hts_callbackarg *, httrackp *, const char* lockfile
 }
 
 
-int  __cdecl wrapper_end(t_hts_callbackarg *, httrackp *)
+int  wrapper_end(t_hts_callbackarg *, httrackp *)
 {
     mainWidget->termine = true;
 
@@ -137,7 +139,7 @@ int  __cdecl wrapper_end(t_hts_callbackarg *, httrackp *)
 
 
 // This hook shows the start countdown, and aborts the mirror after a second Stop.
-int __cdecl wrapper_loop(t_hts_callbackarg *, httrackp *, lien_back *, int back_max, int, int, int, int stat_time, hts_stat_struct* stats)
+int wrapper_loop(t_hts_callbackarg *, httrackp *, lien_back *, int back_max, int, int, int, int stat_time, hts_stat_struct* stats)
 {
     // The wait for a scheduled start passes no statistics, and the seconds left in stat_time.
     if (stats == nullptr && back_max > 0) {
@@ -220,9 +222,8 @@ void pollEngine()
 }
 
 
-#ifdef HTTRAQT_LOGIN_BROWSER_BUILT
 // Crawl thread: pauses for a login wall on a bundle's host, once per bundle, and hands it to the GUI.
-hts_challenge_action __cdecl wrapper_challenge(t_hts_callbackarg *carg, httrackp *opt,
+hts_challenge_action wrapper_challenge(t_hts_callbackarg *carg, httrackp *opt,
         const hts_challenge *c)
 {
     (void) carg;
@@ -243,7 +244,6 @@ hts_challenge_action __cdecl wrapper_challenge(t_hts_callbackarg *carg, httrackp
     r.start = QString::fromUtf8(c->bundle_url);
     return mainWidget->postRelogin(r) ? HTS_CHALLENGE_PAUSE : HTS_CHALLENGE_CONTINUE;
 }
-#endif
 
 
 void httraq_main()
@@ -255,25 +255,23 @@ void httraq_main()
         CHAIN_FUNCTION(mainWidget->global_opt, query3, wrapper_query3, nullptr);
         CHAIN_FUNCTION(mainWidget->global_opt, pause, wrapper_pause, nullptr);
         CHAIN_FUNCTION(mainWidget->global_opt, loop,  wrapper_loop, nullptr);
-#ifdef HTTRAQT_LOGIN_BROWSER_BUILT
 
         if (mainWidget->reloginOn) {
             CHAIN_FUNCTION(mainWidget->global_opt, challenge, wrapper_challenge, nullptr);
         }
 
-#endif
+        QByteArrayList words = commandArgv("httraqt", mainWidget->engineArgs);
+        std::vector<char *> argv;
 
-        string cmdPar = mainWidget->cmdOpt.toStdString();
-        int argc = 0;
-        char **argv = hts_split_command("httraqt", cmdPar.c_str(), &argc);
+        for (QByteArray &w : words) {
+            argv.push_back(w.data());
+        }
 
-        if (argv != nullptr) {
-            hts_main2(argc, argv, mainWidget->global_opt);
-            hts_free(argv);
+        argv.push_back(nullptr);
+        hts_main2(int(words.size()), argv.data(), mainWidget->global_opt);
 
-            // threadFinished() frees the opt, so the engine's FTP workers must be gone first.
-            while (!hts_wait_stopped(mainWidget->global_opt, 1000)) {
-            }
+        // threadFinished() frees the opt, so the engine's FTP workers must be gone first.
+        while (!hts_wait_stopped(mainWidget->global_opt, 1000)) {
         }
     }
     mainWidget->termine = true;

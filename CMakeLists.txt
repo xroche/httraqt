@@ -18,7 +18,7 @@ SET(CMAKE_CXX_STANDARD_REQUIRED ON)
 SET(CMAKE_CXX_EXTENSIONS OFF)
 
 # QStringBuilder in every build type, so Debug also catches a dangling `auto` of a QString sum.
-ADD_COMPILE_DEFINITIONS(QT_USE_QSTRINGBUILDER $<$<NOT:$<CONFIG:Debug>>:QT_NO_DEBUG_OUTPUT>)
+ADD_COMPILE_DEFINITIONS(QT_USE_QSTRINGBUILDER QT_NO_FOREACH QT_NO_CAST_FROM_BYTEARRAY QT_NO_URL_CAST_FROM_STRING QT_NO_CONTEXTLESS_CONNECT QT_NO_CAST_TO_ASCII $<$<NOT:$<CONFIG:Debug>>:QT_NO_DEBUG_OUTPUT>)
 
 IF(MSVC)
   # /Wall floods on the Qt headers. Drop CMake's /GR so /GR- turns RTTI off. Exceptions stay on for the MSVC STL.
@@ -27,7 +27,7 @@ IF(MSVC)
   SET(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} /W3 /GR- /D_CRT_SECURE_NO_WARNINGS")
 ELSE()
   SET(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} -Wall -Werror=return-type")
-  ADD_COMPILE_OPTIONS(-fno-exceptions -fno-rtti)
+  ADD_COMPILE_OPTIONS($<$<COMPILE_LANGUAGE:CXX>:-fno-exceptions> $<$<COMPILE_LANGUAGE:CXX>:-fno-rtti>)
 ENDIF()
 
 SET(CMAKE_MODULE_PATH "${CMAKE_CURRENT_SOURCE_DIR}/cmake")
@@ -201,7 +201,8 @@ HTTRAQT_OBJECTS(obj_AcceptDialog SOURCES ${OPT_DIR}/AcceptDialog.cpp MOC ${OPT_D
 IF(HTTRAQT_LOGIN_BROWSER_BUILT)
     HTTRAQT_OBJECTS(obj_browserlogin SOURCES ${MAIN_DIR}/browserlogin.cpp MOC ${MAIN_DIR}/includes/browserlogin.h
         LIBS Qt6::WebEngineWidgets Httrack::httrack)
-    HTTRAQT_OBJECTS(obj_qtbrowserlogin SOURCES ${MAIN_DIR}/qtbrowserlogin.cpp LIBS Qt6::WebEngineWidgets Httrack::httrack)
+    HTTRAQT_OBJECTS(obj_qtbrowserlogin SOURCES ${MAIN_DIR}/qtbrowserlogin.cpp ${MAIN_DIR}/qtbrowserlogin_filterblock.cpp
+        LIBS Qt6::WebEngineWidgets Httrack::httrack)
 ENDIF()
 
 # obj_core holds the other sources. Only the app and whole-window tests link it.
@@ -359,6 +360,8 @@ SET(TEST_C_LOCALE LC_ALL=C.UTF-8 LANGUAGE=)
 
 HTTRAQT_ADD_TEST(cmdquote LIBS Qt6::Core Httrack::httrack)
 HTTRAQT_ADD_TEST(profile LIBS obj_options obj_acceptrows obj_proxyfield obj_scanrules obj_liveedit Qt6::Widgets Httrack::httrack)
+HTTRAQT_ADD_TEST(optionsgolden LIBS obj_options obj_acceptrows obj_proxyfield obj_scanrules obj_liveedit Qt6::Widgets Httrack::httrack
+    ARGS ${CMAKE_CURRENT_SOURCE_DIR}/tests/profiles)
 
 # httraqt.h includes the generated ui_mainForm.h.
 HTTRAQT_ADD_TEST(translator FORMS LIBS obj_translator Qt6::Widgets Httrack::httrack)
@@ -461,10 +464,12 @@ FOREACH(t
     langfallback
     langswitch
     linkwizard
+    loginhost
     logoptions
     mainwindow
     menus
     optfiles
+    pageaccessors
     pausewizard
     progresspage
     progressrefresh
@@ -536,17 +541,24 @@ IF(HTTRAQT_LOGIN_BROWSER_BUILT)
     HTTRAQT_ADD_TEST(loginbrowser LIBS obj_browserlogin obj_loginbundle obj_projectfiles obj_scanrules Qt6::WebEngineWidgets Httrack::httrack)
 
     # Only this copy of the backend has the test table, so the app never exports it.
-    ADD_LIBRARY(obj_qtbrowserlogin_test OBJECT ${MAIN_DIR}/qtbrowserlogin.cpp)
+    ADD_LIBRARY(obj_qtbrowserlogin_test OBJECT ${MAIN_DIR}/qtbrowserlogin.cpp ${MAIN_DIR}/qtbrowserlogin_filterblock.cpp)
     TARGET_LINK_LIBRARIES(obj_qtbrowserlogin_test PRIVATE Qt6::WebEngineWidgets Httrack::httrack)
     HTTRAQT_ADD_TEST(qtbrowserlogin LIBS obj_qtbrowserlogin_test obj_loginbundle obj_projectfiles obj_scanrules
-        Qt6::WebEngineWidgets Httrack::httrack PROPERTIES TIMEOUT 300)
+        Qt6::WebEngineWidgets Qt6::Test Httrack::httrack PROPERTIES TIMEOUT 300)
     # A test that ends the application runs in its own process.
     SET(qtbrowserlogin_modes qtbrowserlogin_run_exit qtbrowserlogin_quit qtbrowserlogin_quit_in_callback
-        qtbrowserlogin_quit_in_forget)
+        qtbrowserlogin_quit_in_forget qtbrowserlogin_quit_while_open qtbrowserlogin_absent_runtime)
     HTTRAQT_ADD_TEST(qtbrowserlogin_run_exit EXE qtbrowserlogin ARGS --run-exit PROPERTIES TIMEOUT 120)
     HTTRAQT_ADD_TEST(qtbrowserlogin_quit EXE qtbrowserlogin ARGS --quit PROPERTIES TIMEOUT 120)
     HTTRAQT_ADD_TEST(qtbrowserlogin_quit_in_callback EXE qtbrowserlogin ARGS --quit-in-callback PROPERTIES TIMEOUT 120)
     HTTRAQT_ADD_TEST(qtbrowserlogin_quit_in_forget EXE qtbrowserlogin ARGS --quit-in-forget PROPERTIES TIMEOUT 120)
+    HTTRAQT_ADD_TEST(qtbrowserlogin_quit_while_open EXE qtbrowserlogin ARGS --quit-while-open PROPERTIES TIMEOUT 120)
+    HTTRAQT_ADD_TEST(qtbrowserlogin_absent_runtime EXE qtbrowserlogin ARGS --absent-runtime PROPERTIES TIMEOUT 120)
+    IF(NOT APPLE)
+        # macOS runs every test through the event filters already.
+        HTTRAQT_ADD_TEST(qtbrowserlogin_filter EXE qtbrowserlogin ARGS --filter-block PROPERTIES TIMEOUT 120)
+        LIST(APPEND qtbrowserlogin_modes qtbrowserlogin_filter)
+    ENDIF()
     IF(UNIX AND NOT APPLE)
         # Offscreen has no foreign windows, so this one runs on xcb under a virtual X server.
         HTTRAQT_ADD_TEST(qtbrowserlogin_foreign_xcb COMMAND sh ${CMAKE_CURRENT_SOURCE_DIR}/tests/xcb_run.sh
@@ -579,9 +591,33 @@ IF(HTTRAQT_LOGIN_BROWSER_BUILT)
             ENV QT_QPA_PLATFORM=offscreen ${TEST_C_LOCALE} PROPERTIES TIMEOUT 300 SKIP_RETURN_CODE 77)
     ENDFOREACH()
 
+    # httrack's conformance suite, built from the httrack clone rather than a copy.
+    SET(blsuite_tests)
+    IF(NOT EXISTS "${HTTRACK_BROWSERLOGIN_DIR}/blsuite.c")
+        MESSAGE(WARNING "No blsuite.c in HTTRACK_BROWSERLOGIN_DIR: the blsuite_qt tests do not run")
+    ELSE()
+        FIND_PACKAGE(Threads REQUIRED)
+        ADD_LIBRARY(obj_blsuite OBJECT ${HTTRACK_BROWSERLOGIN_DIR}/blsuite.c)
+        TARGET_LINK_LIBRARIES(obj_blsuite PUBLIC Httrack::httrack Threads::Threads)
+        TARGET_INCLUDE_DIRECTORIES(obj_blsuite PUBLIC ${HTTRACK_BROWSERLOGIN_DIR})
+        # httrack owns this file, so its warnings are reported there rather than failing our build.
+        SET_TARGET_PROPERTIES(obj_blsuite PROPERTIES COMPILE_WARNING_AS_ERROR OFF)
+        SET(blsuite_args "${HTTRACK_BROWSERLOGIN_DIR}" "${Python3_EXECUTABLE}")
+        HTTRAQT_ADD_TEST(blsuite_qt EXE blsuite ARGS ${blsuite_args} HOME blsuite_qt
+            LIBS obj_blsuite obj_qtbrowserlogin_test obj_loginbundle obj_projectfiles obj_scanrules Qt6::WebEngineWidgets
+            Httrack::httrack PROPERTIES TIMEOUT 1200)
+        HTTRAQT_ADD_TEST(blsuite_qt_absent EXE blsuite ARGS ${blsuite_args} --absent-leg HOME blsuite_qt_absent
+            PROPERTIES TIMEOUT 300)
+        TARGET_COMPILE_DEFINITIONS(blsuite_test PRIVATE HTS_BROWSER_LOGIN_TEST)
+        SET(blsuite_tests blsuite_qt blsuite_qt_absent)
+        IF(NOT APPLE)
+            SET_TESTS_PROPERTIES(${blsuite_tests} PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen;${TEST_C_LOCALE}")
+        ENDIF()
+    ENDIF()
+
     # The tests that open a web page. The sanitizer job runs them apart, see build.yml.
     SET_TESTS_PROPERTIES(addurllogin fontsize fontsize_de loginbrowser loginflow_https loginflow_login loginflow_nodisk loginflow_nologin
-        reloginclear qtbrowserlogin ${qtbrowserlogin_modes}
+        reloginclear qtbrowserlogin ${qtbrowserlogin_modes} ${blsuite_tests}
         PROPERTIES LABELS webengine)
 ENDIF()
 
@@ -600,6 +636,7 @@ ENDIF()
 HTTRAQT_ADD_TEST(cmdline COMMAND ${CMAKE_COMMAND} -DAPP=$<TARGET_FILE:${CMAKE_PROJECT_NAME}> -DVERSION=${HTTRAQT_VERSION}
     -P ${CMAKE_CURRENT_SOURCE_DIR}/tests/cmdline.cmake HOME cmdline ENV QT_QPA_PLATFORM=offscreen)
 HTTRAQT_ADD_TEST(asprintf_result COMMAND ${CMAKE_COMMAND} -DSRC=${CMAKE_CURRENT_SOURCE_DIR} -P ${CMAKE_CURRENT_SOURCE_DIR}/tests/asprintf_result.cmake)
+HTTRAQT_ADD_TEST(singleshot_context COMMAND ${CMAKE_COMMAND} -DSRC=${CMAKE_CURRENT_SOURCE_DIR} -P ${CMAKE_CURRENT_SOURCE_DIR}/tests/singleshot_context.cmake)
 # These check files a distro tarball may leave out, so they run only when those files exist.
 IF(EXISTS ${CMAKE_CURRENT_SOURCE_DIR}/debian/changelog)
     HTTRAQT_ADD_TEST(version_sync COMMAND ${CMAKE_COMMAND} -DSRC=${CMAKE_CURRENT_SOURCE_DIR} -DVERSION=${PROJECT_VERSION}

@@ -74,7 +74,7 @@ inline void fillWizard(const QString &url, const QString &base, const char *proj
         setup(Confirm);
         clickNext();
         // Queued before the mirror can end, so it sees the progress page the click opened.
-        QTimer::singleShot(0, [] {
+        QTimer::singleShot(0, app, [] {
             if (app->currentTab == Progress && !wrongMenuItems(app, Progress).isEmpty()) {
                 fail(qPrintable("the progress page sets these items wrong:" + wrongMenuItems(app, Progress)));
             }
@@ -95,7 +95,7 @@ inline void fillWizard(const QString &url, const QString &base, const char *proj
         fail("cannot listen");
     }
 
-    QObject::connect(&server, &QTcpServer::newConnection, [&server, serve] {
+    QObject::connect(&server, &QTcpServer::newConnection, &server, [&server, serve] {
         while (QTcpSocket *s = server.nextPendingConnection()) {
             QObject::connect(s, &QTcpSocket::readyRead, s, [s, serve] {
                 const QByteArray req = s->peek(s->bytesAvailable());
@@ -120,7 +120,7 @@ inline void fillWizard(const QString &url, const QString &base, const char *proj
 
     sinceStep.start();
     QTimer timer;
-    QObject::connect(&timer, &QTimer::timeout, [url, base, tick] {
+    QObject::connect(&timer, &QTimer::timeout, &timer, [url, base, tick] {
         tick(url, base);
     });
     timer.start(100);

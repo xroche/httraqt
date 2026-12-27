@@ -1,0 +1,308 @@
+/***************************************************************************
+ * C++ Implementation:                                                     *
+ * Copyright (C) 2012-2017 by Eduard Kalinowski                            *
+ * Germany, Lower Saxony, Hanover                                          *
+ * eduard_kalinowski@yahoo.de                                              *
+ *                                                                         *
+ * HTTraQt is free software; may be distributed and/or modified under the  *
+ * terms of the GNU General Public License version 3 as published by the   *
+ * Free Software Foundation and appearing in the file LICENSE_GPLv3        *
+ * included in the packaging of this file.                                 *
+ *                                                                         *
+ * This program is distributed in the hope that it will be useful,         *
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of          *
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the           *
+ * GNU General Public License for more details.                            *
+ *                                                                         *
+ * You should have received a copy of the GNU Lesser General Public        *
+ * License along with HTTraQt. If not, see  http://www.gnu.org/licenses    *
+ ***************************************************************************/
+
+#include <QAction>
+#include <QActionGroup>
+#include <QChar>
+#include <QComboBox>
+#include <QDialog>
+#include <QDialogButtonBox>
+#include <QGridLayout>
+#include <QLabel>
+#include <QLocale>
+#include <QPair>
+#include <QSettings>
+#include "includes/httraqt.h"
+#include "includes/usersettings.h"
+#include "includes/NewProjTab.h"
+#include "includes/buttonPanel.h"
+#include "includes/translator.h"
+#include "includes/mnemonic.h"
+#include "includes/resourcedirs.h"
+#include "includes/qtcatalog.h"
+#include "includes/StartTab.h"
+#include "includes/OptionsTab.h"
+#include "includes/ConfirmTab.h"
+#include "includes/ProgressTab.h"
+#include "includes/FinalTab.h"
+
+
+bool HTTraQt::readLangDir()
+{
+    catalogs = listCatalogs(langRoots(currentAppDir));
+
+    const int at = pickCatalog(catalogs, currentLang, QLocale::system());
+
+    // Without catalogs a saved choice is kept, so it comes back once they are installed.
+    if (at >= 0) {
+        currentLang = catalogs[at].fileBase;
+    } else if (!catalogs.isEmpty() || currentLang.isEmpty()) {
+        currentLang = "English";
+    }
+
+    langMenu = menuPreferences->addMenu(translate(_LANGUAGE));
+    langGroup = new QActionGroup(this);
+
+    if (catalogs.isEmpty()) {
+        QAction *english = new QAction("English", langPrefAct);
+        english->setCheckable(true);
+        english->setChecked(true);
+        english->setData(QString("English"));
+        langGroup->addAction(english);
+        langMenu->addAction(english);
+        actLangSelect.push_back(english);
+    }
+
+    for (const LangCatalog &c : catalogs) {
+        QAction *tmpAction = new QAction(c.name, langPrefAct);
+        tmpAction->setCheckable(true);
+        tmpAction->setData(c.fileBase);
+        tmpAction->setChecked(c.fileBase == currentLang);
+        langGroup->addAction(tmpAction);
+        langMenu->addAction(tmpAction);
+        actLangSelect.push_back(tmpAction);
+    }
+
+    connect(langGroup, &QActionGroup::triggered, this, &HTTraQt::setLang);
+
+    return !catalogs.isEmpty();
+}
+
+
+void HTTraQt::setLang(QAction* mnu)
+{
+    mnu = langGroup->checkedAction();
+    currentLang = mnu->data().toString();
+
+    if (getLangTable() == false) {
+        qDebug() << "setLang" << false;
+    }
+
+    disconnect(langGroup, &QActionGroup::triggered, this, &HTTraQt::setLang);
+
+    mnu->setChecked(true);
+
+    connect(langGroup, &QActionGroup::triggered, this, &HTTraQt::setLang);
+
+    setLangGUI();
+}
+
+
+void HTTraQt::offerLanguage()
+{
+    // Any stored language, chosen or kept, means the question was asked.
+    if (userSettings().contains("LANGUAGE") || langGroup->actions().size() < 2) {
+        return;
+    }
+
+    QDialog dialog(this);
+    dialog.setObjectName("firstRunLanguage");
+    QString title = translate(_LANGPREF);
+
+    while (title.endsWith('.') || title.endsWith(QChar(0x2026))) {
+        title.chop(1);
+    }
+
+    dialog.setWindowTitle(title.trimmed());
+
+    QComboBox *box = new QComboBox(&dialog);
+
+    for (const QAction *act : langGroup->actions()) {
+        box->addItem(act->text(), act->data());
+    }
+
+    box->setCurrentIndex(int(langGroup->actions().indexOf(langGroup->checkedAction())));
+
+    QLabel *label = new QLabel(translate(_LANGUAGE), &dialog);
+    label->setBuddy(box);
+    QDialogButtonBox *buttons = new QDialogButtonBox(QDialogButtonBox::Ok | QDialogButtonBox::Cancel, &dialog);
+    buttons->button(QDialogButtonBox::Ok)->setText(translate(_OK));
+    buttons->button(QDialogButtonBox::Cancel)->setText(translate(_CANCEL));
+    connect(buttons, &QDialogButtonBox::accepted, &dialog, &QDialog::accept);
+    connect(buttons, &QDialogButtonBox::rejected, &dialog, &QDialog::reject);
+
+    QGridLayout *layout = new QGridLayout(&dialog);
+    layout->addWidget(label, 0, 0);
+    layout->addWidget(box, 0, 1);
+    layout->addWidget(buttons, 1, 0, 1, 2);
+
+    if (dialog.exec() == QDialog::Accepted) {
+        QAction *act = langGroup->actions().value(box->currentIndex());
+
+        if (act != nullptr && !act->isChecked()) {
+            act->trigger(); // the language menu's own path loads and applies it
+        }
+    }
+
+    QSettings s = userSettings();
+    s.setValue("LANGUAGE", currentLang);
+    s.sync();
+}
+
+
+bool HTTraQt::getLangTable()
+{
+    const int at = findCatalog(catalogs, currentLang);
+    const bool loaded = at >= 0 && loadTranslation(catalogs[at].engineFile);
+
+    // A failed load leaves the English texts.
+    selectedLang = loaded ? catalogs[at].iso : QString("en");
+    setQtTranslation(selectedLang);
+    return loaded;
+}
+
+
+void HTTraQt::setLangGUI()
+{
+    startTab()->translateTab();
+    newProjTab()->translateTab();
+    optionsTab()->translateTab();
+    confirmTab()->translateTab();
+    progressTab()->translateTab();
+    finalTab()->translateTab();
+
+    const std::optional<MirrorEnd> end = finalTab()->lastEnd();
+
+    if (currentTab == 5 && end) {
+        showEndTitle(*end);
+    } else if (currentTab < 4) {
+        showProjectTitle(); // the progress page titles itself on its next refresh
+    }
+
+    // actions translate
+    translateActions();
+
+    rebuildWorkDirView();
+}
+
+
+void HTTraQt::translateActions(QAction* act, int id)
+{
+    const QString str = translate(id);
+
+    if (str.length() == 0) {
+        return;
+    }
+
+    act->setText(str.section('\t', 0, 0));
+}
+
+
+// Gives each action of one menu its Alt letter, as WinHTTrack's English menus have (see withMnemonics()).
+static void addMnemonics(const QList<QPair<QAction *, QChar> > &actions)
+{
+    QList<QPair<QString, QChar> > items;
+
+    for (const QPair<QAction *, QChar> &a : actions) {
+        items << qMakePair(a.first->text(), a.second);
+    }
+
+    const QStringList texts = withMnemonics(items);
+
+    for (int i = 0; i < actions.size(); i++) {
+        actions[i].first->setText(texts[i]);
+    }
+}
+
+
+void HTTraQt::translateActions()
+{
+    buttonsWidget->translateButtons();
+
+    dirView->setToolTip(translate(_PROJ_TREE_TIP));
+    menuFile->setTitle(translate(_FILE));
+
+    translateActions(newProjAct, _P18);
+
+    translateActions(openProjAct, _OPENPROJ);
+    translateActions(delProjAct, _DELPROJ);
+    recentMenu->setTitle(translate(_RECENTPROJ));
+    translateActions(browseAct, _P23);
+    browsProjAct->setStatusTip ( translate ( _BROWSEEXISTS ) );
+
+    translateActions(exitAct, _EXIT);
+
+    menuPreferences->setTitle(translate(_PREF));
+    translateActions(loadDefOptAct, _LOADDEF);
+
+    translateActions(saveOptAct, _SAVEDEF);
+
+    translateActions(resetOptToDefAct, _RESETTODEF);
+    translateActions(endNoticeAct, _END_NOTICE);
+
+    translateActions(loadOptAct,  _LOADOPT);
+
+    translateActions(saveOptAsAct, _SAVEOPTAS);
+    langMenu->setTitle(translate(_LANGPREF));
+
+    menuMirror->setTitle(translate(_MIRROR));
+    translateActions(modifyOptAct, _MODIFYOPT);
+
+    pauseOptAct->setCheckable(true);
+    translateActions(pauseOptAct, _PAUSETRANSF);
+
+    menuLog->setTitle(translate(_LOG));
+    translateActions(viewLogAct, _VIEW_LOG);
+
+    translateActions(viewErrLogAct, _VIEWERRLOG);
+    translateActions(viewTransferAct, _VIEWFILETRANSFERS);
+
+    menuWindow->setTitle(translate(_WINDOW));
+    translateActions(hideAct, _HIDE);
+    translateActions(restAct, _OPEN);
+    translateActions(trayExitAct, _EXIT);
+
+    menuHelp->setTitle(translate(_HELP));
+    translateActions(checkAct, _CHECK_UPDATES);
+    translateActions(stepByStepAct, _STEPBYSTEP);
+    translateActions(contentAct, _CONTENTS);
+    translateActions(aboutAct, _ABOUTPROG);
+    translateActions(aboutQtAct, _ABOUTQT);
+
+    // WinHTTrack's letters, which other languages replace with free ones.
+    addMnemonics({{menuFile->menuAction(), 'F'}, {menuPreferences->menuAction(), 'P'}, {menuMirror->menuAction(), 'M'},
+        {menuLog->menuAction(), 'L'}, {menuWindow->menuAction(), 'W'}, {menuHelp->menuAction(), 'H'}});
+    addMnemonics({{newProjAct, 'N'}, {openProjAct, 'O'}, {delProjAct, 'D'}, {browseAct, 'B'}, {exitAct, 'x'}});
+    addMnemonics({{modifyOptAct, 'M'}});
+    addMnemonics({{viewLogAct, 'V'}});
+    addMnemonics({{aboutAct, 'A'}, {checkAct, 'C'}});
+
+    // Here and not in createActions(), which runs before the catalog loads.
+    newProjAct->setStatusTip(translate(_OPENGUI));
+    browseAct->setStatusTip(translate(_BROWSEEXISTS));
+    loadDefOptAct->setStatusTip(translate(_LOADDEF));
+    saveOptAct->setStatusTip(translate(_SAVEDEF));
+    resetOptToDefAct->setStatusTip(translate(_RESETTODEF));
+    loadOptAct->setStatusTip(translate(_LOADOPT));
+    exitAct->setStatusTip(translate(_EXIT));
+    saveOptAsAct->setStatusTip(translate(_SAVEOPTAS));
+    langPrefAct->setStatusTip(translate(_LANGPREF));
+    modifyOptAct->setStatusTip(translate(_MODIFYOPT));
+    pauseOptAct->setStatusTip(translate(_PAUSETRANSF));
+    viewLogAct->setStatusTip(translate(_VIEW_LOG));
+    viewErrLogAct->setStatusTip(translate(_VIEWERRLOG));
+    viewTransferAct->setStatusTip(translate(_VIEWFILETRANSFERS));
+    hideAct->setStatusTip(translate(_HIDE));
+    checkAct->setStatusTip(translate(_CHECK_UPDATES));
+    contentAct->setStatusTip(translate(_CONTENTS));
+    stepByStepAct->setStatusTip(translate(_STEPBYSTEP));
+    aboutAct->setStatusTip(translate(_ABOUTPROG));
+    aboutQtAct->setStatusTip(translate(_ABOUTQT));
+}

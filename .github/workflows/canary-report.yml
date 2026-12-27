@@ -11,8 +11,9 @@ permissions:
   issues: write
   actions: write
 
+# One group per triggering run, as a group keeps only one pending run and any other Build run would cancel a waiting canary.
 concurrency:
-  group: canary-report-${{ github.event.workflow_run.name }}
+  group: canary-report-${{ github.event.workflow_run.id }}
 
 jobs:
   report:

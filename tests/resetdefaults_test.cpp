@@ -61,7 +61,7 @@ int main(int argc, char **argv)
     }
 
     QTimer clicker;
-    QObject::connect(&clicker, &QTimer::timeout, [] {
+    QObject::connect(&clicker, &QTimer::timeout, &clicker, [] {
         if (QMessageBox *box = qobject_cast<QMessageBox *>(QApplication::activeModalWidget())) {
             box->button(answer)->click();
         }
@@ -97,7 +97,7 @@ int main(int argc, char **argv)
         std::fflush(stdout);
         std::_Exit(0); // the main window is not torn down
     });
-    QTimer::singleShot(60000, [] {
+    QTimer::singleShot(60000, &qapp, [] {
         fail("timed out");
     });
 

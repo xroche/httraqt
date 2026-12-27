@@ -63,7 +63,8 @@ QUrl pressF1(HTTraQt &app, int page)
 template <class Dialog> QUrl pressF1InModal(const std::function<void()> &open)
 {
     QUrl url;
-    QTimer::singleShot(0, [&url]() {
+    QObject scope; // cancels the timer before url goes away
+    QTimer::singleShot(0, &scope, [&url]() {
         if (Dialog *d = qobject_cast<Dialog *>(QApplication::activeModalWidget())) {
             d->activateWindow();
             QApplication::processEvents();
@@ -144,7 +145,7 @@ int main(int argc, char **argv)
         browserFails = true;
         QWidget *boxParent = nullptr;
         QTimer closer;
-        QObject::connect(&closer, &QTimer::timeout, [&boxParent]() {
+        QObject::connect(&closer, &QTimer::timeout, &closer, [&boxParent]() {
             if (QMessageBox *box = qobject_cast<QMessageBox *>(QApplication::activeModalWidget())) {
                 boxParent = box->parentWidget();
                 box->reject();
@@ -184,7 +185,7 @@ int main(int argc, char **argv)
     front.hide();
 
     QTimer noLogCloser;
-    QObject::connect(&noLogCloser, &QTimer::timeout, [] {
+    QObject::connect(&noLogCloser, &QTimer::timeout, &noLogCloser, [] {
         if (QMessageBox *box = qobject_cast<QMessageBox *>(QApplication::activeModalWidget())) {
             box->accept();
         }

@@ -234,7 +234,9 @@ static QString dropFiles(HTTraQt *app, QWidget *widget, const QStringList &paths
 
     *taken = enter.isAccepted() && drop.isAccepted();
     QString shown;
-    QTimer::singleShot(100, [&shown]() {
+    // The context cancels the timer when this function returns, so it never writes a dead `shown`.
+    QObject scope;
+    QTimer::singleShot(100, &scope, [&shown]() {
         if (QMessageBox *box = qobject_cast<QMessageBox *>(QApplication::activeModalWidget())) {
             shown = box->text();
             box->accept();
@@ -369,7 +371,7 @@ static void treeDoubleClick(HTTraQt *app)
     QDesktopServices::setUrlHandler("file", &desktop, "setSource");
     app->activatePage(0); // the start page
     QTimer noModal; // a wrongly opened file shows a modal box, which would hang the test
-    QObject::connect(&noModal, &QTimer::timeout, [] {
+    QObject::connect(&noModal, &QTimer::timeout, &noModal, [] {
         if (QDialog *box = qobject_cast<QDialog *>(QApplication::activeModalWidget())) {
             expect(false, "no modal box from a double-click", box->windowTitle());
             box->done(0);
@@ -401,7 +403,7 @@ static void treeDoubleClick(HTTraQt *app)
     noModal.stop();
     QStringList shown;
     QTimer answer;
-    QObject::connect(&answer, &QTimer::timeout, [&shown] {
+    QObject::connect(&answer, &QTimer::timeout, &answer, [&shown] {
         if (QMessageBox *box = qobject_cast<QMessageBox *>(QApplication::activeModalWidget())) {
             shown << box->text();
             box->accept();
@@ -711,7 +713,7 @@ static void hostAliasCap(HTTraQt *app)
 
     QStringList boxes;
     QTimer closer;
-    QObject::connect(&closer, &QTimer::timeout, [&boxes] {
+    QObject::connect(&closer, &QTimer::timeout, &closer, [&boxes] {
         if (QMessageBox *m = qobject_cast<QMessageBox *>(QApplication::activeModalWidget())) {
             boxes << m->text();
             m->button(QMessageBox::Yes)->click();
@@ -830,7 +832,7 @@ static void mirrorEndsUnderWarning(HTTraQt *app)
     QStringList boxes;
     QString caps;
     QTimer closer;
-    QObject::connect(&closer, &QTimer::timeout, [app, &boxes, &caps] {
+    QObject::connect(&closer, &QTimer::timeout, &closer, [app, &boxes, &caps] {
         QMessageBox *box = qobject_cast<QMessageBox *>(QApplication::activeModalWidget());
 
         if (box == nullptr) {
@@ -944,8 +946,8 @@ static void livePages(HTTraQt *app)
     {
         OptionsDialog d(app);
         const QStringList wrong = wrongInputs(d, pages, true);
-        // Clean URLs and Manifest cannot go with single-file, see buildoptions_test and logoptions_test.
-        expect(wrong == QStringList({"buildForm/checkCleanUrls", "logForm/checkManifest"}), "with no mirror, every input is enabled",
+        // Clean URLs, Manifest and the mail archive cannot go with single-file, see buildoptions_test and logoptions_test.
+        expect(wrong == QStringList({"buildForm/checkCleanUrls", "logForm/checkMailIndex", "logForm/checkManifest"}), "with no mirror, every input is enabled",
                wrong.join(" "));
     }
 
@@ -1015,6 +1017,19 @@ static void proxyHostPort(HTTraQt *app)
     }
     {
         OptionsDialog d(app);
+        QLineEdit *address = d.findChild<QLineEdit *>("editProxy");
+        QLineEdit *port = d.findChild<QLineEdit *>("editPort");
+        port->setText("8080");
+        address->setText("http://proxy.lan:abc/");
+        Q_EMIT address->editingFinished();
+        expect(address->text() == "http://proxy.lan" && port->text() == "8080", "leaving the address drops its path and a bad port", address->text());
+        d.findChild<QComboBox *>("comboProxyType")->setCurrentIndex(1); // SOCKS5
+        address->setText("socks5://proxy.lan");
+        Q_EMIT address->editingFinished();
+        expect(address->text() == "proxy.lan", "the SOCKS5 type drops a typed socks5://", address->text());
+    }
+    {
+        OptionsDialog d(app);
         d.findChild<QLineEdit *>("editProxy")->setText("proxy.lan:8081"); // OK with no focus change
         d.findChild<QPushButton *>("buttonOk")->click();
     }
@@ -1058,7 +1073,7 @@ static void userStructure(HTTraQt *app)
     QString typed;     // the text then typed into it
     bool answerYes = false;
     QTimer answerer;
-    QObject::connect(&answerer, &QTimer::timeout, [&] {
+    QObject::connect(&answerer, &QTimer::timeout, &answerer, [&] {
         QWidget *w = QApplication::activeModalWidget();
 
         if (QMessageBox *box = qobject_cast<QMessageBox *>(w)) {
@@ -1364,7 +1379,7 @@ static void sizeAndPauseFields(HTTraQt *app)
     // OK refuses a number it cannot save, with an error on its field.
     QStringList boxes;
     QTimer closer;
-    QObject::connect(&closer, &QTimer::timeout, [&boxes] {
+    QObject::connect(&closer, &QTimer::timeout, &closer, [&boxes] {
         if (QMessageBox *box = qobject_cast<QMessageBox *>(QApplication::activeModalWidget())) {
             boxes << box->text();
             box->button(QMessageBox::Yes)->click();
@@ -1433,7 +1448,7 @@ static void sizeAndPauseFields(HTTraQt *app)
 static void saveDefaultKeepsProject(HTTraQt *app)
 {
     QTimer answerer; // types the build string, then answers No to selecting it
-    QObject::connect(&answerer, &QTimer::timeout, [] {
+    QObject::connect(&answerer, &QTimer::timeout, &answerer, [] {
         QWidget *w = QApplication::activeModalWidget();
 
         if (QMessageBox *box = qobject_cast<QMessageBox *>(w)) {
@@ -1485,7 +1500,7 @@ static void cookiesFilter(HTTraQt *app)
     OptionsDialog d(app);
     QStringList filters;
     QTimer closer;
-    QObject::connect(&closer, &QTimer::timeout, [&filters] {
+    QObject::connect(&closer, &QTimer::timeout, &closer, [&filters] {
         if (QFileDialog *f = qobject_cast<QFileDialog *>(QApplication::activeModalWidget())) {
             filters = f->nameFilters();
             f->reject();
@@ -1589,7 +1604,7 @@ static void ruleBuilder(HTTraQt *app)
 
     QStringList boxes;
     QTimer closer;
-    QObject::connect(&closer, &QTimer::timeout, [&boxes] {
+    QObject::connect(&closer, &QTimer::timeout, &closer, [&boxes] {
         if (QMessageBox *mb = qobject_cast<QMessageBox *>(QApplication::activeModalWidget())) {
             boxes << mb->text();
             mb->accept();
@@ -1913,7 +1928,7 @@ static void acceptHelp(HTTraQt *app)
     OptionsDialog d(app);
     QTextBrowser desktop;
     QDesktopServices::setUrlHandler("file", &desktop, "setSource");
-    QTimer::singleShot(0, [] {
+    QTimer::singleShot(0, app, [] {
         if (QDialog *box = qobject_cast<QDialog *>(QApplication::activeModalWidget())) {
             QDialogButtonBox *buttons = box->findChild<QDialogButtonBox *>();
 
@@ -2241,7 +2256,7 @@ int main(int argc, char *argv[])
                QString::number(tabs->currentIndex()));
         QStringList boxes;
         QTimer closer;
-        QObject::connect(&closer, &QTimer::timeout, [&boxes] {
+        QObject::connect(&closer, &QTimer::timeout, &closer, [&boxes] {
             if (QMessageBox *b = qobject_cast<QMessageBox *>(QApplication::activeModalWidget())) {
                 boxes << b->text();
                 b->buttons().first()->click();

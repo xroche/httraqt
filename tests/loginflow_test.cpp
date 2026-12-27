@@ -19,7 +19,7 @@
 #include <QTextCursor>
 #include <QWebEnginePage>
 #include <QWebEngineView>
-#include "browserlogin.h"
+#include "blserver_helpers.h"
 #include "check.h"
 #include "logintest_helpers.h"
 #include "wizardtest.h"
@@ -106,7 +106,7 @@ static void logIn()
     QTextEdit *box = app->widgets[wizard::Options]->findChild<QTextEdit *>("textEdit");
     box->moveCursor(QTextCursor::Start);
     app->widgets[wizard::Options]->findChild<QPushButton *>("loginButton")->click();
-    QPointer<BrowserLoginWindow> win = shownLogin(app, true);
+    QPointer<QWidget> win = shownLogin(app, true);
     QWebEngineView *view = win ? win->findChild<QWebEngineView *>() : nullptr;
     expect(view != nullptr, "Log in opens a browser window");
 
@@ -288,12 +288,8 @@ int main(int argc, char **argv)
     }
 
     QProcess server;
-    server.start(python, {blserverDir + "/blserver.py", "--port", "0", "--tls-port", "0", "--ready-file", work + "/ready"});
-    QJsonObject ready;
-    expect(waitFor([&]() {
-        ready = QJsonDocument::fromJson(fileText(work + "/ready")).object();
-        return !ready.isEmpty();
-    }, 20000), "blserver.py starts");
+    const QJsonObject ready = startBlserver(server, python, blserverDir, work + "/ready");
+    expect(!ready.isEmpty(), "blserver.py starts");
     automationJs = fileText(ready.value("automation_script").toString());
     const QString scheme = overTls ? "https" : "http";
     const QString url = ready.value(scheme + "_localhost").toString() + "/protected";
@@ -302,18 +298,16 @@ int main(int argc, char **argv)
 
     if (overTls) {
         // WebEngine reads its flags when the login makes the first profile.
-        const QByteArray flags = qgetenv("QTWEBENGINE_CHROMIUM_FLAGS");
-        qputenv("QTWEBENGINE_CHROMIUM_FLAGS", QByteArray(flags + " --ignore-certificate-errors-spki-list="
-                + ready.value("spki_sha256").toString().toLatin1()));
-        qputenv("SSL_CERT_FILE", QFile::encodeName(ready.value("cert").toString()));
+        trustBlserverCert(ready);
     }
 
     HTTraQt *app = new HTTraQt(0, Qt::Window);
+    app->pickDefaultLoginBackend();
     app->show();
     hts_init();
     QStringList boxes;
     QTimer answer;
-    QObject::connect(&answer, &QTimer::timeout, [&boxes]() {
+    QObject::connect(&answer, &QTimer::timeout, &answer, [&boxes]() {
         if (QMessageBox *m = qobject_cast<QMessageBox *>(QApplication::activeModalWidget())) {
             boxes << m->text();
             QAbstractButton *no = m->button(QMessageBox::No);
@@ -386,10 +380,12 @@ int main(int argc, char **argv)
     if (child) {
         // Quit as a user does, because quitting may write files.
         QTimer::singleShot(0, app, &QWidget::close);
-        QTimer::singleShot(60000, []() {
+        QTimer::singleShot(60000, &qapp, []() {
             QCoreApplication::exit(2);
         });
         expect(qapp.exec() == 0, "closing the main window quits the app");
+        // As main() does.
+        app->finishLogins();
         delete app;
     }
 

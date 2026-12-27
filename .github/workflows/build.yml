@@ -131,6 +131,7 @@ jobs:
           if grep -qF "dbus-run-session not found" "$RUNNER_TEMP/cmake.log"; then echo "::error::the keepawake fake tests are off"; exit 1; fi
           if grep -qF "the help_anchors test does not run" "$RUNNER_TEMP/cmake.log"; then echo "::error::the help pages were not found"; exit 1; fi
           if grep -qF "the loginflow tests do not run" "$RUNNER_TEMP/cmake.log"; then echo "::error::httrack's login test server or Python 3 was not found"; exit 1; fi
+          if grep -qF "the blsuite_qt tests do not run" "$RUNNER_TEMP/cmake.log"; then echo "::error::httrack's blsuite.c was not found"; exit 1; fi
 
       - name: Check the compile flags of each build type
         run: |
@@ -263,9 +264,7 @@ jobs:
           make -j"$(sysctl -n hw.ncpu)"
           make install
 
-      - name: Fetch the browser-login conformance suite
-        env:
-          BL_SUITE_SHA: 3d9e2dba959de824d38f83059d2b0a170d37a80b
+      - name: Check for the browser-login API
         run: |
           set -euo pipefail
           # An engine without the browser-login API, such as the release pin, builds no WKWebView backend.
@@ -274,20 +273,19 @@ jobs:
             exit 0
           fi
           echo "WK=1" >> "$GITHUB_ENV"
-          git init -q "$RUNNER_TEMP/blsuite"
-          git -C "$RUNNER_TEMP/blsuite" fetch -q --depth 1 https://github.com/xroche/httrack.git "$BL_SUITE_SHA"
-          git -C "$RUNNER_TEMP/blsuite" checkout -q FETCH_HEAD
 
       - name: Configure
         run: |
           set -euo pipefail
           PKG_CONFIG_PATH="$INST/lib/pkgconfig" \
             cmake -S . -B "$RUNNER_TEMP/bld" -DCMAKE_PREFIX_PATH="$(brew --prefix qtbase)" "-DCMAKE_CXX_FLAGS=-Werror -Wextra -Wshadow" \
-            -DCMAKE_OBJCXX_FLAGS=-Werror ${WK:+-DHTTRACK_BROWSERLOGIN_DIR="$RUNNER_TEMP/blsuite/tests/browserlogin"} \
-            -DQT_ADDITIONAL_PACKAGES_PREFIX_PATH="$(brew --prefix)" 2>&1 | tee "$RUNNER_TEMP/cmake.log"
+            -DCMAKE_OBJCXX_FLAGS=-Werror \
+            -DQT_ADDITIONAL_PACKAGES_PREFIX_PATH="$(brew --prefix)" \
+            -DHTTRACK_BROWSERLOGIN_DIR="$RUNNER_TEMP/httrack/tests/browserlogin" 2>&1 | tee "$RUNNER_TEMP/cmake.log"
           grep -qF "httrack header directory found: $INST/include/httrack/" "$RUNNER_TEMP/cmake.log"
           # The macOS app always has the login browser.
           grep -qxF -- "-- Browser login: on" "$RUNNER_TEMP/cmake.log"
+          if grep -qF "the blsuite_qt tests do not run" "$RUNNER_TEMP/cmake.log"; then echo "::error::httrack's blsuite.c was not found"; exit 1; fi
           if [ -n "${WK:-}" ]; then grep -qxF -- "-- WKWebView login backend: on" "$RUNNER_TEMP/cmake.log"; fi
 
       - name: Build
@@ -495,7 +493,7 @@ jobs:
         timeout-minutes: 15
         run: |
           set -euo pipefail
-          suite="$RUNNER_TEMP/blsuite/tests/browserlogin"
+          suite="$RUNNER_TEMP/httrack/tests/browserlogin"
           ready="$RUNNER_TEMP/bl-ready.json"
           # WebKit does not send *.localhost names to 127.0.0.1 by itself, so the suite's second site needs this entry.
           echo "127.0.0.1 app.bl.localhost" | sudo tee -a /etc/hosts
@@ -582,6 +580,7 @@ jobs:
             "-DCMAKE_EXE_LINKER_FLAGS=-fsanitize=address,undefined" 2>&1 | tee "$RUNNER_TEMP/cmake.log"
           grep -qF "${{ matrix.login-line }}" "$RUNNER_TEMP/cmake.log" || { echo "::error::expected '${{ matrix.login-line }}'"; exit 1; }
           if grep -qF "the loginflow tests do not run" "$RUNNER_TEMP/cmake.log"; then echo "::error::httrack's login test server or Python 3 was not found"; exit 1; fi
+          if grep -qF "the blsuite_qt tests do not run" "$RUNNER_TEMP/cmake.log"; then echo "::error::httrack's blsuite.c was not found"; exit 1; fi
           cmake --build "$RUNNER_TEMP/bld" -j"$(nproc)"
 
       - uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6.1.0
@@ -686,6 +685,7 @@ jobs:
           if (-not (Select-String -SimpleMatch -Quiet -Path "$env:RUNNER_TEMP\cmake.log" -Pattern $want)) { throw "expected '$want'" }
           if (-not (Select-String -SimpleMatch -Quiet -Path "$env:RUNNER_TEMP\cmake.log" -Pattern "-- Browser login: on")) { throw "expected the login browser" }
           if (Select-String -SimpleMatch -Quiet -Path "$env:RUNNER_TEMP\cmake.log" -Pattern "the loginflow tests do not run") { throw "httrack's login test server or Python 3 was not found" }
+          if (Select-String -SimpleMatch -Quiet -Path "$env:RUNNER_TEMP\cmake.log" -Pattern "the blsuite_qt tests do not run") { throw "httrack's blsuite.c was not found" }
           foreach ($proj in @("httraqt", "profile_test")) {
             if (-not (Select-String -SimpleMatch -Quiet -Path "$env:RUNNER_TEMP\bld\$proj.vcxproj" -Pattern "<TreatWarningAsError>true</TreatWarningAsError>")) { throw "$proj does not build with /WX" }
           }

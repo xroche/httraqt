@@ -49,7 +49,7 @@ bool alertedWhileOpen(const std::function<void()> &raise)
     bool alertedThen = false;
     // The question runs its own event loop, so only a timer reaches it.
     QTimer closer;
-    QObject::connect(&closer, &QTimer::timeout, [&open, &alertedThen] {
+    QObject::connect(&closer, &QTimer::timeout, &closer, [&open, &alertedThen] {
         if (QDialog *d = qobject_cast<QDialog *>(QApplication::activeModalWidget())) {
             open = true;
             alertedThen = alerted == app && alertMsec == 0 && alertOnGuiThread && d->parentWidget() == app;
@@ -101,7 +101,7 @@ int main(int argc, char **argv)
     // The engine reads "Y" for Yes and "N" for anything else.
     for (const bool yes : {true, false}) {
         QTimer answer;
-        QObject::connect(&answer, &QTimer::timeout, [yes] {
+        QObject::connect(&answer, &QTimer::timeout, &answer, [yes] {
             if (QMessageBox *b = qobject_cast<QMessageBox *>(QApplication::activeModalWidget())) {
                 b->button(yes ? QMessageBox::Yes : QMessageBox::No)->click();
             }

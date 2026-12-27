@@ -150,10 +150,14 @@ void optionsProxy::loadProxy()
 
 void optionsProxy::takePortFromAddress()
 {
-    const HostPort hp = splitHostPort(proxyForm::editProxy->text().trimmed());
+    const QString address = proxyForm::editProxy->text().trimmed();
+    const HostPort hp = splitHostPort(withoutTypeScheme(address, proxyForm::comboProxyType->currentIndex()));
+
+    if (hp.host != address) {
+        proxyForm::editProxy->setText(hp.host);
+    }
 
     if (hp.port > 0) {
-        proxyForm::editProxy->setText(hp.host);
         proxyForm::editPort->setText(QString::number(hp.port));
     }
 }

@@ -16,6 +16,7 @@
 #include <algorithm>
 #include <cstring>
 #include <set>
+#include <vector>
 
 #include <htsglobal.h>
 #include <httrack-library.h>
@@ -169,67 +170,46 @@ QString loginHostList(const QList<QUrl> &urls, int maxBytes)
     return list;
 }
 
-static bool plainHost(const QString &d)
+static int32_t engineSameSite(QNetworkCookie::SameSite s)
 {
-    static const QRegularExpression ok("^\\.?[A-Za-z0-9_.-]+$");
-    return ok.match(d).hasMatch();
+    switch (s) {
+        case QNetworkCookie::SameSite::None:
+            return HTS_BL_SAMESITE_NONE;
+
+        case QNetworkCookie::SameSite::Lax:
+            return HTS_BL_SAMESITE_LAX;
+
+        case QNetworkCookie::SameSite::Strict:
+            return HTS_BL_SAMESITE_STRICT;
+
+        default:
+            return HTS_BL_SAMESITE_UNKNOWN;
+    }
 }
 
-static bool noControl(const QString &s)
+QList<LoginCookie> loginCookies(const QList<QNetworkCookie> &cookies)
 {
-    return !s.contains('\t') && !s.contains('\r') && !s.contains('\n') && !s.contains(QChar(0));
-}
-
-// Can the engine's cookies.txt reader take C? DOMAIN gets its ASCII domain without the leading dot.
-static bool cookieFits(const QNetworkCookie &c, QString *domain)
-{
-    *domain = QString::fromLatin1(QUrl::toAce(c.domain().startsWith('.') ? c.domain().mid(1) : c.domain()));
-    const QString name = QString::fromUtf8(c.name());
-    const QString value = QString::fromUtf8(c.value());
-    const QString path = c.path().isEmpty() ? QString("/") : c.path();
-    const QString shown = c.domain().startsWith('.') ? "." + *domain : *domain;
-
-    return !name.isEmpty() && plainHost(shown) && shown.toUtf8().size() <= loginMaxDomain
-           && path.toUtf8().size() <= loginMaxPath && c.name().size() + c.value().size() <= loginMaxNameValue
-           && noControl(name) && noControl(value) && noControl(path);
-}
-
-int loginCookiesDropped(const QList<QNetworkCookie> &cookies)
-{
-    int dropped = 0;
-    QString domain;
+    QList<LoginCookie> out;
 
     for (const QNetworkCookie &c : cookies) {
-        dropped += cookieFits(c, &domain) ? 0 : 1;
+        LoginCookie l;
+        const bool wide = c.domain().startsWith('.');
+        const QString domain = wide ? c.domain().mid(1) : c.domain();
+        l.name = c.name();
+        l.value = c.value();
+        // Convert as asciiHost() does, so the domain matches the login's hosts.
+        l.domain = QUrl::toAce(domain);
+        l.path = c.path().toUtf8();
+        // A date one second before 1970 would read as -1, a session cookie.
+        l.expires = c.isSessionCookie() ? -1 : std::max<qint64>(c.expirationDate().toSecsSinceEpoch(), 0);
+        l.secure = c.isSecure();
+        l.httpOnly = c.isHttpOnly();
+        l.hostOnly = !wide;
+        l.sameSite = engineSameSite(c.sameSitePolicy());
+        out << l;
     }
 
-    return dropped;
-}
-
-QString loginCookiesText(const QList<QNetworkCookie> &cookies)
-{
-    QString text = "# Netscape HTTP Cookie File\n";
-
-    for (const QNetworkCookie &c : cookies) {
-        QString domain;
-
-        if (!cookieFits(c, &domain)) {
-            continue;
-        }
-
-        const QString name = QString::fromUtf8(c.name());
-        const QString value = QString::fromUtf8(c.value());
-        const QString path = c.path().isEmpty() ? QString("/") : c.path();
-        const bool domainCookie = c.domain().startsWith('.');
-        const QString shown = domainCookie ? "." + domain : domain;
-        const qint64 expires = c.isSessionCookie() ? 0 : c.expirationDate().toSecsSinceEpoch();
-
-        text += QString("%1%2\t%3\t%4\t%5\t%6\t%7\t%8\n")
-                .arg(c.isHttpOnly() ? "#HttpOnly_" : "", shown, domainCookie ? "TRUE" : "FALSE", path,
-                     c.isSecure() ? "TRUE" : "FALSE", QString::number(expires), name, value);
-    }
-
-    return text;
+    return out;
 }
 
 // The host to compare, as WinHTTrack's comparableHost(): ASCII, lower case, no final dot, no leading "www.".
@@ -251,18 +231,17 @@ bool loginMovedHost(const QUrl &start, const QUrl &landed)
     return !from.isEmpty() && !to.isEmpty() && from != to;
 }
 
-QList<LoginNotice> loginNotices(const QUrl &start, const QString &landed, const QList<QNetworkCookie> &cookies,
-                                const LoginBundleResult &result, const std::function<QString(int)> &tr)
+QList<LoginNotice> loginNotices(const QUrl &start, const QString &landed, const LoginBundleResult &result,
+                                const std::function<QString(int)> &tr)
 {
     QList<LoginNotice> notices;
-    const int dropped = loginCookiesDropped(cookies) + result.dropped;
 
     if (loginMovedHost(start, QUrl(landed))) {
         notices.append({tr(_LOGIN_MOVED).replace("%s", landed), true});
     }
 
-    if (dropped > 0) {
-        notices.append({tr(_LOGIN_DROPPED).replace("%d", QString::number(dropped)), false});
+    if (result.dropped > 0) {
+        notices.append({tr(_LOGIN_DROPPED).replace("%d", QString::number(result.dropped)), false});
     }
 
     notices.append({result.cookies == 0 ? tr(_LOGIN_NO_COOKIES)
@@ -347,6 +326,52 @@ QString loginBundleDir(const QString &projectDir)
     return loginBundleFiles(projectDir).isEmpty() ? QString() : projectDir;
 }
 
+namespace {
+/// Holds COOKIES for the engine while both live.
+class EngineCookies
+{
+public:
+    explicit EngineCookies(const QList<LoginCookie> &cookies)
+    {
+        records.reserve(cookies.size());
+
+        for (const LoginCookie &c : cookies) {
+            hts_browser_login_cookie r;
+            memset(&r, 0, sizeof(r));
+            r.size = sizeof(r);
+            r.secure = c.secure ? 1 : 0;
+            r.expires = c.expires;
+            r.name = c.name.constData();
+            r.value = c.value.constData();
+            r.domain = c.domain.constData();
+            r.path = c.path.constData();
+            r.http_only = c.httpOnly ? 1 : 0;
+            r.host_only = c.hostOnly ? 1 : 0;
+            r.same_site = c.sameSite;
+            records.push_back(r);
+        }
+
+        for (const hts_browser_login_cookie &r : records) {
+            pointers.push_back(&r);
+        }
+    }
+
+    const hts_browser_login_cookie *const *data() const
+    {
+        return pointers.data();
+    }
+
+    size_t size() const
+    {
+        return pointers.size();
+    }
+
+private:
+    std::vector<hts_browser_login_cookie> records;
+    std::vector<const hts_browser_login_cookie *> pointers;
+};
+}
+
 /// Runs the engine's bundle writer on BUNDLE, into FOLDER unless DRYRUN. LOGIN is the login line, "" for none.
 /// NAME, when set, is the bundle to merge into.
 static LoginBundleResult bundleRun(const LoginBundle &bundle, const QString &folder, bool dryRun,
@@ -357,7 +382,7 @@ static LoginBundleResult bundleRun(const LoginBundle &bundle, const QString &fol
     memset(&res, 0, sizeof(res));
     res.size = sizeof(res);
 
-    const QByteArray paste = bundle.paste.toUtf8();
+    const EngineCookies cookies(bundle.cookies);
     const QByteArray dir = folder.toUtf8();
     const QByteArray agent = bundle.agent.toUtf8();
     const QByteArray url = bundle.url.toUtf8();
@@ -368,7 +393,8 @@ static LoginBundleResult bundleRun(const LoginBundle &bundle, const QString &fol
     hts_bundle_args args;
     memset(&args, 0, sizeof(args));
     args.size = sizeof(args);
-    args.paste = paste.constData();
+    args.cookies = cookies.data();
+    args.ncookies = cookies.size();
     args.folder = dir.isEmpty() ? nullptr : dir.constData();
     args.agent = agent.isEmpty() ? nullptr : agent.constData();
     args.url = url.constData();
@@ -533,6 +559,23 @@ QStringList loginCookieKeys(const QString &text)
         const QString k = cookieLineKey(line.toUtf8());
 
         if (!k.isEmpty() && !keys.contains(k)) {
+            keys << k;
+        }
+    }
+
+    return keys;
+}
+
+QStringList loginCookieKeys(const QList<LoginCookie> &cookies)
+{
+    QStringList keys;
+
+    for (const LoginCookie &c : cookies) {
+        const QString domain = cookieKeyDomain(QString::fromUtf8(c.domain));
+        const QString k = domain + '\t' + (c.path.isEmpty() ? QString("/") : QString::fromUtf8(c.path)) + '\t'
+                          + QString::fromUtf8(c.name);
+
+        if (!domain.isEmpty() && !keys.contains(k)) {
             keys << k;
         }
     }

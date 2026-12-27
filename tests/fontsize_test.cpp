@@ -210,7 +210,7 @@ static void checkDialog(QWidget *dialog, const QString &where, bool moves = fals
 
 static void checkModal(const QString &where)
 {
-    QTimer::singleShot(0, [where]() {
+    QTimer::singleShot(0, qApp, [where]() {
         QWidget *box = QApplication::activeModalWidget();
         expect(box != nullptr, where, "not shown");
 
@@ -389,6 +389,8 @@ int main(int argc, char *argv[])
     std::printf("font: %s, %d px, \"Action:\" is %d px wide\n", qPrintable(info.family()), info.pixelSize(),
                 QFontMetrics(QApplication::font()).horizontalAdvance("Action:"));
     HTTraQt *app = new HTTraQt(0, Qt::Window);
+    // As main() does, so the Log in button shows.
+    app->pickDefaultLoginBackend();
     app->setLangGUI();
 
     if (app->currentLang != language || (language != "English" && app->translate(_CLOSE) == "Close")) {

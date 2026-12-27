@@ -39,7 +39,15 @@
 #include <QTimer>
 
 #include <QPointer>
-#include <QtGui>
+#include <QDialog>
+#include <QList>
+#include <QModelIndex>
+#include <QMutex>
+#include <QObject>
+#include <QSet>
+#include <QUrl>
+#include <QVariant>
+#include <QVector>
 #include <QGroupBox>
 #include <QLabel>
 #include <QDesktopServices>
@@ -58,12 +66,19 @@ using namespace std;
 #include "enginelog.h"
 #include "options.h"
 #include "loginbundle.h"
+#include "htsbrowserlogin.h"
 #include "relogin.h"
 #include "mirrorend.h"
 
 #include "ui_mainForm.h"
 
 class QScrollArea;
+class StartTab;
+class NewProjTab;
+class OptionsTab;
+class ConfirmTab;
+class ProgressTab;
+class FinalTab;
 
 #define PROGRAM_NAME        "HTTraQt"
 #define PROGRAM_FULL_NAME   "HTTraQt Website Copier v.%s"
@@ -111,6 +126,11 @@ extern "C"
 
 class buttonPanel;
 class QAction;
+class QActionGroup;
+class QDragEnterEvent;
+class QDragMoveEvent;
+class QDropEvent;
+class QEvent;
 class QMenu;
 class QTextEdit;
 class LogDialog;
@@ -153,7 +173,8 @@ class DirModel : public QFileSystemModel
         QVariant headerData ( int section, Qt::Orientation orientation, int role ) const override;
 };
 
-class BrowserLoginWindow;
+class BrowserLoginHost;
+struct LoginSessionEnd;
 
 class HTTraQt: public QMainWindow, public Ui::MainWindow, public cTranslator, public cOptions
 {
@@ -286,10 +307,19 @@ class HTTraQt: public QMainWindow, public Ui::MainWindow, public cTranslator, pu
         void buildTopIndex();
         /// Forgets the login of the project in PROJECTDIR: its held logins, its bundles and its browser profile.
         void forgetProjectLogin(const QString &projectDir);
-#ifdef HTTRAQT_LOGIN_BROWSER_BUILT
-        /// Returns a login window on START for the open project, deleted when it closes. The caller shows it.
-        BrowserLoginWindow *newLoginWindow(const QUrl &start);
-#endif
+        /// Opens a login window on START for the open project. ONFINISHED gets its end.
+        /// Returns its id, or 0 after telling the user why it did not open.
+        hts_browser_login_id openLoginWindow(const QUrl &start, const std::function<void(const LoginSessionEnd &)> &onFinished);
+        /// Returns why browser login cannot be used now, or "" when it can.
+        QString loginUnavailable();
+        /// Does this run have a browser login backend at all?
+        bool hasLoginBackend() const;
+        /// Picks the browser login backend: the system one, else the in-process one. Tests pass a fake.
+        void pickLoginBackend(const QString &library, hts_browser_login_get_fn inProcess);
+        /// Picks the system login library, else the built-in browser. Call it once.
+        void pickDefaultLoginBackend();
+        /// Closes the login windows and drops their profiles, before the application ends.
+        void finishLogins();
 
         /// Crawl thread: queues a login wall and tells the GUI thread. Returns true when the crawl must pause.
         bool postRelogin(const ReloginRequest &request);
@@ -322,7 +352,9 @@ class HTTraQt: public QMainWindow, public Ui::MainWindow, public cTranslator, pu
         void abortRelogin();
         ReloginQueue reloginQueue;
         int reloginGeneration = 0;  ///< bumped by abortRelogin(), so stale callbacks do nothing
-        QPointer<QDialog> reloginWindow;
+        hts_browser_login_id reloginWindow = 0;
+        BrowserLoginHost *loginHost;
+        QString loginLibraryRefused;  ///< why the system login library was refused, or ""
         QPointer<QDialog> optionsWindow;  ///< the "Change options" dialog while it is open
         QTimer *reloginTimer = nullptr;
         QList<LoginBundle> heldLogins;
@@ -334,6 +366,8 @@ class HTTraQt: public QMainWindow, public Ui::MainWindow, public cTranslator, pu
         /// refuses missing bundles. The address list file stays, because another project may share it.
         void dropBundleSuffixes(const QString &projectDir, const QSet<QString> &files);
         friend struct LoginProbe;  // addurllogin_test
+        friend struct LoginHostProbe;  // loginhost_test
+        friend struct LoginTestProbe;  // logintest_helpers.h
         /// Sets cookiesJar for the next mirror, or warns when the cookies file cannot be copied.
         void prepareCookiesJar();
         /// Sets bundleDir to the project folder when it holds a login bundle, else clears it.
@@ -355,7 +389,14 @@ class HTTraQt: public QMainWindow, public Ui::MainWindow, public cTranslator, pu
         QPixmap mainpix;
         QTimer *timerProgressUpdate;
         QTimer *timerDirRefresh;
-        QWidget *widgets[6];
+        enum Page { StartPage, NewProjPage, OptionsPage, ConfirmPage, ProgressPage, FinalPage, PageCount }; // index in widgets[]
+        QWidget *widgets[PageCount];
+        StartTab *startTab() const;
+        NewProjTab *newProjTab() const;
+        OptionsTab *optionsTab() const;
+        ConfirmTab *confirmTab() const;
+        ProgressTab *progressTab() const;
+        FinalTab *finalTab() const;
         buttonPanel* buttonsWidget;
 
         int  m_todo;
@@ -375,7 +416,8 @@ class HTTraQt: public QMainWindow, public Ui::MainWindow, public cTranslator, pu
 
     public:
         QThread* mth;
-        QString cmdOpt;
+        /// The engine's arguments, without argv[0]. launch() sets them before the engine thread starts.
+        QStringList engineArgs;
         /// Has the engine ended? The engine thread sets it and the GUI thread reads it.
         std::atomic<bool> termine{false};
         /// Was Stop pressed? The GUI thread sets it, and launch() clears it before the engine thread starts.

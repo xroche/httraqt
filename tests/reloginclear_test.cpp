@@ -8,7 +8,6 @@
 #include <QRegularExpression>
 #include <QTemporaryDir>
 #include <QWebEngineProfile>
-#include "browserlogin.h"
 #include "check.h"
 #include "loginbundle.h"
 #include "logintest_helpers.h"
@@ -86,7 +85,7 @@ static bool waitCookie(HTTraQt *app, int n)
 }
 
 /// Is W the shown re-login window, now and once the event loop has run?
-static bool staysOpen(HTTraQt *app, const QPointer<BrowserLoginWindow> &w)
+static bool staysOpen(HTTraQt *app, const QPointer<QWidget> &w)
 {
     const bool now = w && shownLogin(app) == w;
     waitFor([]() {
@@ -108,7 +107,11 @@ static QString startMirror(HTTraQt *app, const QString &base, const QString &nam
     LoginBundle old;
     old.url = QString("http://127.0.0.1:%1/").arg(port);
     old.hosts = "127.0.0.1";
-    old.paste = "127.0.0.1\tFALSE\t/\tFALSE\t0\tsid\told\n";
+    LoginCookie sid;
+    sid.name = "sid";
+    sid.value = "old";
+    sid.domain = "127.0.0.1";
+    old.cookies = {sid};
     const LoginBundleResult check = loginBundleCheck(old);
     expect(check.ok && loginWriteBundles({old}, project).isEmpty(), "the old login's bundle is written");
 
@@ -160,7 +163,7 @@ int main(int argc, char **argv)
     QApplication qapp(argc, argv);
     QTcpServer server;
     expect(server.listen(QHostAddress::LocalHost), "the test server listens");
-    QObject::connect(&server, &QTcpServer::newConnection, [&server]() {
+    QObject::connect(&server, &QTcpServer::newConnection, &server, [&server]() {
         while (QTcpSocket *s = server.nextPendingConnection()) {
             QObject::connect(s, &QTcpSocket::readyRead, s, [s]() {
                 if (s->peek(s->bytesAvailable()).contains("\r\n\r\n")) {
@@ -172,6 +175,7 @@ int main(int argc, char **argv)
     });
 
     HTTraQt *app = new HTTraQt(0, Qt::Window);
+    app->pickDefaultLoginBackend();
     app->show();
     hts_init();
 
@@ -183,7 +187,7 @@ int main(int argc, char **argv)
 
     QStringList boxes;
     QTimer answer;
-    QObject::connect(&answer, &QTimer::timeout, [app, &boxes]() {
+    QObject::connect(&answer, &QTimer::timeout, &answer, [app, &boxes]() {
         QMessageBox *m = qobject_cast<QMessageBox *>(QApplication::activeModalWidget());
 
         if (m == nullptr) {
@@ -216,9 +220,10 @@ int main(int argc, char **argv)
     expect(waitFor([app]() {
         return shownLogin(app) != nullptr;
     }) && reloginAsks == 1, "the login wall opens the re-login window");
-    QPointer<BrowserLoginWindow> win = shownLogin(app);
+    QPointer<QWidget> win = shownLogin(app);
     expect(waitCookie(app, first), "the re-login window signs in");
-    QPointer<QWebEngineProfile> oldProfile = findLoginProfile(app, project);
+    QPointer<QWebEngineProfile> oldProfile = loginWebProfile(win);
+    expect(oldProfile != nullptr, "the re-login window has a browser profile");
     const int privateHits = requests.filter("/private.html").size();
 
     if (win) {
@@ -226,7 +231,7 @@ int main(int argc, char **argv)
     }
 
     expect(staysOpen(app, win), "Clear login keeps the re-login window open");
-    expect(oldProfile.isNull() && findLoginProfile(app, project) != nullptr, "Clear login gives the window a new profile");
+    expect(oldProfile.isNull() && loginWebProfile(win) != nullptr, "Clear login gives the window a new profile");
     expect(waitCookie(app, first + 1) && !profileHas(app, first), "Clear login reloads the page signed out");
     const QByteArray suffixed = HTTraQt::profileValue(project, "CurrentUrl").toUtf8();
     expect(suffixed.contains("#httrack-bundle=127.0.0.1"), "Clear login keeps the bundle suffix");

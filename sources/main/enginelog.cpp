@@ -81,13 +81,13 @@ static std::string hidden(httrackp *opt, const char *s)
     return buf;
 }
 
-static void __cdecl onLog(t_hts_callbackarg *carg, httrackp *, int level, const char *msg)
+static void onLog(t_hts_callbackarg *carg, httrackp *, int level, const char *msg)
 {
     static_cast<EngineLog *>(CALLBACKARG_USERDEF(carg))->addLine(level, msg);
 }
 
-static void __cdecl onLinkFailed(t_hts_callbackarg *carg, httrackp *opt, const char *adr, const char *fil, int,
-                                 const char *msg)
+static void onLinkFailed(t_hts_callbackarg *carg, httrackp *opt, const char *adr, const char *fil, int,
+                         const char *msg)
 {
     // A transfer cut by a stop or an abort is not a network failure.
     if (hts_stop_requested(opt)) {

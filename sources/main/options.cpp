@@ -461,6 +461,18 @@ void cOptions::loadOptions(QSettings *s)
         prOptions["Proxy"] = joinProxy(proxy);
     }
 
+    // As WinHTTrack's address field does, a port in the address moves to Port and wins.
+    const HostPort hp = splitHostPort(withoutTypeScheme(proxy.host.trimmed(), prOptions["ProxyType"].toInt()));
+
+    if (hp.host != proxy.host) {
+        const QString loaded = prOptions["Proxy"].toString();
+        prOptions["Proxy"] = editedProxy(loaded, {proxy.login, proxy.pass, hp.host});
+    }
+
+    if (hp.port > 0) {
+        prOptions["Port"] = hp.port;
+    }
+
     // HTTraQt 1.4 ran these options with other values than it showed, so load those.
     if (s->contains("BuildTopIndex") && !s->contains("ProfileFormat")) {
         if (prOptions["CheckType"].toInt() == 0) {
@@ -700,6 +712,7 @@ QStringList cOptions::engineArguments(int num)
 
     if (std::any_of(args.cbegin(), args.cend(), isSingleFile)) {
         holdBack("--manifest");
+        holdBack("--mime-html");
     }
 
     if (!cookiesJar.isEmpty()) {

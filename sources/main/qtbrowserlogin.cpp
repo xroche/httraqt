@@ -5,22 +5,23 @@
 
 #include "includes/qtbrowserlogin.h"
 #include "includes/loginbundle.h"
+#include "includes/qtbrowserlogin_filterblock.h"
 
-#include <QAction>
 #include <QApplication>
 #include <QCloseEvent>
 #include <QCryptographicHash>
 #include <QCoreApplication>
+#include <QDateTime>
 #include <QDeadlineTimer>
 #include <QDialog>
 #include <QDir>
 #include <QFileInfo>
+#include <QLibraryInfo>
 #include <QEventLoop>
 #include <QHBoxLayout>
 #include <QLabel>
 #include <QLineEdit>
 #include <QMap>
-#include <QMenu>
 #include <QMutex>
 #include <QNetworkCookie>
 #include <QPointer>
@@ -39,10 +40,15 @@
 #include <QWebEngineView>
 #include <QWindow>
 #include <QtWebEngineCore/qtwebenginecoreglobal.h>
+#include <QtWebEngineCore/qtwebenginecoreversion.h>
 #include <atomic>
 #include <climits>
 #include <cstring>
 #include <vector>
+
+#if defined(Q_OS_DARWIN) && QT_CONFIG(framework)
+#include <dlfcn.h>
+#endif
 
 #ifdef HTS_BROWSER_LOGIN_TEST
 #ifdef Q_OS_WIN
@@ -119,6 +125,7 @@ struct Session {
     bool waitsWipe = false; // opened while its profile had a wipe pending
     bool harvestDeferred = false; // its harvest waits for that wipe
     QPointer<QDialog> window;
+    QPointer<QObject> blocker; // the windows the login blocks, recorded at open
     QWebEngineView *view = nullptr;
     QWebEnginePage *page = nullptr;
     QLineEdit *address = nullptr;
@@ -161,6 +168,8 @@ struct Backend {
     bool teardownPosted = false;
     // configure() sets this in the tests.
     std::atomic<int> forceAbsent{0};
+    // Qt found its helper process once, and keeps that path.
+    std::atomic<bool> runtimeSeen{false};
     // These sessions have a queued close(HARVEST).
     QMutex closeLock;
     QSet<hts_browser_login_id> queuedHarvests;
@@ -395,6 +404,7 @@ void makeWeb(Profile *p, hts_browser_login_id traceId)
     }
 
     Backend &b = bk();
+    b.runtimeSeen = true;
 
     if (!b.userAgent.isEmpty()) {
         p->web->setHttpUserAgent(QString::fromUtf8(b.userAgent));
@@ -438,7 +448,7 @@ void dropWeb(Profile *p, hts_browser_login_id traceId)
     traceDetail(traceId, HTS_BL_EV_PROFILE_DESTROYED, QString::fromUtf8(p->name));
 }
 
-/// This applies P's pending removals first.
+/// This applies P's pending removals first, and drops expired cookies.
 QList<QNetworkCookie> jarOf(Profile *p)
 {
     for (const QString &key : p->pendingRemovals) {
@@ -446,6 +456,17 @@ QList<QNetworkCookie> jarOf(Profile *p)
     }
 
     p->pendingRemovals.clear();
+    // Chromium reports no removal when a cookie expires.
+    const qint64 now = QDateTime::currentSecsSinceEpoch();
+
+    for (auto it = p->jar.begin(); it != p->jar.end();) {
+        if (!it->isSessionCookie() && it->expirationDate().toSecsSinceEpoch() <= now) {
+            it = p->jar.erase(it);
+        } else {
+            ++it;
+        }
+    }
+
     return p->jar.values();
 }
 
@@ -481,14 +502,36 @@ void info(Session *s, const char *key, const QString &value)
     }
 }
 
+/// Shows TEXT under the page, and the window absorbs any height change so the page keeps its size.
+void setStatus(Session *s, const QString &text)
+{
+    // A maximized or full-screen window keeps its size.
+    const bool fixed = (s->window->windowState() & (Qt::WindowMaximized | Qt::WindowFullScreen)) != 0;
+    const QSize before = s->view == nullptr || fixed ? QSize() : s->view->size();
+    s->status->setText(text);
+
+    if (before.isValid()) {
+        s->window->layout()->activate();
+        s->window->resize(s->window->size() + before - s->view->size());
+    }
+}
+
 void buildPage(Session *s, const QUrl &url);
 
-/// The end sequence reports these values.
-void noteView(Session *s)
+/// The end sequence reports these values for a session ending with RESULT.
+void noteView(Session *s, int32_t result)
 {
     if (s->view != nullptr) {
-        s->finalUrl = s->view->url().toString();
+        if (!s->view->url().isEmpty()) {
+            s->finalUrl = s->view->url().toString();
+        }
+
         s->windowSizeText = QString("%1x%2").arg(s->view->width()).arg(s->view->height());
+    }
+
+    // A page that never committed a URL ends on the one it was opening, unless the browser is gone.
+    if (s->finalUrl.isEmpty() && result != HTS_BL_RESULT_BROWSER_GONE) {
+        s->finalUrl = s->start.toString();
     }
 }
 
@@ -505,7 +548,7 @@ void finish(Session *s, int32_t result)
     deliverOpen(s);
 
     // on_open may have destroyed the parent, and the window with it.
-    noteView(s);
+    noteView(s, result);
     const QString userAgent = s->profile->web->httpUserAgent();
 
     const bool harvested = result == HTS_BL_RESULT_DONE_BUTTON || result == HTS_BL_RESULT_DONE_WINDOW
@@ -532,7 +575,10 @@ void finish(Session *s, int32_t result)
     }
 
     info(s, "user-agent", userAgent);
-    info(s, "final-url", s->finalUrl);
+
+    if (!s->finalUrl.isEmpty()) {
+        info(s, "final-url", s->finalUrl);
+    }
 
     // The size is unknown if the window died early.
     if (!s->windowSizeText.isEmpty()) {
@@ -577,6 +623,39 @@ void finishLater(hts_browser_login_id id)
     }
 }
 
+// macOS shows a window-modal window as a sheet, so it blocks with the event filters for the whole login.
+#ifdef Q_OS_MACOS
+bool blockByFilter = true;
+#else
+bool blockByFilter = false;
+#endif
+
+/// Blocks the input of S's parent until S's window is destroyed, without disabling it. Window modality blocks it
+/// while the window is shown, and hiding lifts that, so the event filters take over AT_HIDE, for the windows blocked
+/// at open.
+void blockParent(Session *s, bool atHide)
+{
+    if (atHide) {
+        if (!s->blocker.isNull() && s->window->windowModality() == Qt::WindowModal) {
+            startParentBlock(s->blocker);
+        }
+
+        return;
+    }
+
+    if (s->parent == nullptr || s->parent->window()->windowHandle() == nullptr) {
+        return;
+    }
+
+    s->blocker = recordParentBlock(s->parent->window(), s->window);
+
+    if (blockByFilter) {
+        startParentBlock(s->blocker);
+    } else {
+        s->window->setWindowModality(Qt::WindowModal);
+    }
+}
+
 /// Starts the harvest of S, which ends it with RESULT once the last cookies had time to arrive.
 void harvest(Session *s, int32_t result)
 {
@@ -600,9 +679,10 @@ void harvest(Session *s, int32_t result)
     s->result = result;
 
     // The parent may destroy the window early.
-    noteView(s);
+    noteView(s, result);
 
     if (!s->window.isNull()) {
+        blockParent(s, true);
         s->window->hide();
     }
 
@@ -632,10 +712,12 @@ void wipe(Profile *p, hts_browser_login_id traceId)
 
         const QUrl url = s->view->url().isEmpty() ? loginTypedUrl(s->address->text()) : s->view->url();
 
+        s->finalUrl = url.toString();
+
         if (s->state == State::Open) {
             reload.insert(s->id, url);
-        } else {
-            s->finalUrl = url.toString();
+            // The wipe deletes those sites' cookies.
+            s->sites.clear();
         }
 
         delete s->view;
@@ -733,128 +815,6 @@ void clearClicked(hts_browser_login_id id)
     }
 }
 
-/// Does O belong to window TOP? An object belongs to its nearest widget, and a menu to the widget it opens from.
-bool ofWindow(QObject *o, const QWidget *top)
-{
-    while (o != nullptr && !o->isWidgetType()) {
-        o = o->parent();
-    }
-
-    QWidget *w = static_cast<QWidget *>(o);
-
-    while (qobject_cast<QMenu *>(w) != nullptr && w->parentWidget() != nullptr) {
-        w = w->parentWidget();
-    }
-
-    // A floating dock, toolbar or tool window is part of its parent, but any other window is its own.
-    while (w != nullptr && w->window() != top && w->window()->windowType() == Qt::Tool) {
-        w = w->window()->parentWidget();
-    }
-
-    return w != nullptr && w->window() == top;
-}
-
-/// This eats parent input and shortcuts, menu bar included, as macOS shows window-modal dialogs as sheets.
-class ParentBlocker : public QObject
-{
-    public:
-        ParentBlocker(QWidget *top, QWidget *login) : QObject(login), parentWidget(top), parentHandle(top->windowHandle())
-        {
-            parentHandle->installEventFilter(this);
-            qApp->installEventFilter(this);
-        }
-
-        ~ParentBlocker() override
-        {
-            if (!parentHandle.isNull()) {
-                parentHandle->removeEventFilter(this);
-            }
-
-            qApp->removeEventFilter(this);
-        }
-
-    protected:
-        bool eventFilter(QObject *o, QEvent *e) override
-        {
-            // A shortcut belongs to its owner, except on the parent window itself.
-            if (o != parentHandle.data() && (e->type() == QEvent::Shortcut || e->type() == QEvent::ShortcutOverride)) {
-                return parentShortcut(o, e);
-            }
-
-            // The user may not close the parent or its tool windows, but the host still may.
-            if (e->type() == QEvent::Close && e->spontaneous() && o->isWidgetType() && ofWindow(o, parentWidget)) {
-                e->ignore();
-                return true;
-            }
-
-            // The widgets too, as a platform may deliver input to them past their window.
-            const bool onParent = o == parentHandle.data() || (o->isWidgetType() && ofWindow(o, parentWidget));
-
-            if (!onParent) {
-                return false;
-            }
-
-            switch (e->type()) {
-                case QEvent::MouseButtonPress:
-                case QEvent::MouseButtonRelease:
-                case QEvent::MouseButtonDblClick:
-                case QEvent::MouseMove:
-                case QEvent::NonClientAreaMouseButtonPress:
-                case QEvent::NonClientAreaMouseButtonRelease:
-                case QEvent::NonClientAreaMouseButtonDblClick:
-                case QEvent::Wheel:
-                case QEvent::KeyPress:
-                case QEvent::KeyRelease:
-                case QEvent::ShortcutOverride:
-                case QEvent::InputMethod:
-                case QEvent::DragEnter:
-                case QEvent::DragMove:
-                case QEvent::Drop:
-                case QEvent::NativeGesture:
-                case QEvent::Gesture:
-                case QEvent::TouchBegin:
-                case QEvent::TouchUpdate:
-                case QEvent::TouchEnd:
-                case QEvent::TouchCancel:
-                case QEvent::TabletPress:
-                case QEvent::TabletRelease:
-                case QEvent::TabletMove:
-                case QEvent::ContextMenu:
-                    return true;
-
-                default:
-                    return false;
-            }
-        }
-
-    private:
-        /// Is E on O a parent shortcut? An accepted ShortcutOverride sends the key on, to the parent window.
-        bool parentShortcut(QObject *o, QEvent *e)
-        {
-            if (parentWidget.isNull()) {
-                return false;
-            }
-
-            // Known limits: a QShortcut on the parent's QWindow still fires, and an action shared with another window is blocked there too.
-            bool owned = ofWindow(o, parentWidget);
-
-            if (QAction *a = qobject_cast<QAction *>(o)) {
-                for (QObject *w : a->associatedObjects()) {
-                    owned = owned || ofWindow(w, parentWidget);
-                }
-            }
-
-            if (owned) {
-                e->accept();
-            }
-
-            return owned;
-        }
-
-        QPointer<QWidget> parentWidget;
-        QPointer<QWindow> parentHandle;
-};
-
 class LoginWindow : public QDialog
 {
     public:
@@ -923,6 +883,8 @@ void keepForeignParent(Session *s)
 void buildPage(Session *s, const QUrl &url)
 {
     const hts_browser_login_id id = s->id;
+    const QPointer<QWindow> handle = s->window->isVisible() ? s->window->windowHandle() : nullptr;
+    const WId native = handle.isNull() ? 0 : handle->winId();
     s->page = new QWebEnginePage(s->profile->web, s->window);
     s->view = new QWebEngineView(s->window);
     s->view->setPage(s->page);
@@ -944,6 +906,11 @@ void buildPage(Session *s, const QUrl &url)
         }
 
         t->address->setText(u.toString());
+
+        // The parent may delete the view without warning.
+        if (!u.isEmpty()) {
+            t->finalUrl = u.toString();
+        }
 
         if (!t->donePrefix.isEmpty() && underPrefix(u, t->donePrefix)) {
             harvest(t, HTS_BL_RESULT_DONE_BUTTON);
@@ -986,7 +953,7 @@ void buildPage(Session *s, const QUrl &url)
         }
 
         // Left unanswered, the error is refused, so the browser shows its own error page.
-        t->status->setText(t->texts.at(HTS_BL_TEXT_TLS_ERROR) + " " + e.url().host() + ": " + e.description());
+        setStatus(t, t->texts.at(HTS_BL_TEXT_TLS_ERROR) + " " + e.url().host() + ": " + e.description());
         postInfo(id, "tls-error", e.url().host() + " " + e.description());
     });
     QObject::connect(s->page, &QWebEnginePage::renderProcessTerminated, s->page,
@@ -997,7 +964,7 @@ void buildPage(Session *s, const QUrl &url)
             return;
         }
 
-        t->status->setText(t->texts.at(HTS_BL_TEXT_CRASH));
+        setStatus(t, t->texts.at(HTS_BL_TEXT_CRASH));
         postInfo(id, "renderer-crash", QString());
         trace(id, HTS_BL_EV_RENDERER_CRASH, QString(), static_cast<int32_t>(st));
     });
@@ -1016,6 +983,16 @@ void buildPage(Session *s, const QUrl &url)
         s->view->load(url);
     }
 
+    // The first view of a shown window recreates its native window for OpenGL, and Qt 6.4 then drops it from its modal
+    // windows. Showing it again puts it on top of the modal windows opened since.
+    const bool recreated = native != 0
+                           && (handle.isNull() || s->window->windowHandle() != handle || handle->winId() != native);
+
+    if (recreated && s->window->windowModality() == Qt::WindowModal) {
+        s->window->hide();
+        s->window->show();
+    }
+
     keepForeignParent(s);
 }
 
@@ -1030,10 +1007,8 @@ void buildWindow(Session *s, int w, int h)
         win->windowHandle()->setTransientParent(s->foreignParent);
     }
 
-    // setEnabled(false) would also disable the host's own dialogs.
-    if (s->parent != nullptr && s->parent->window()->windowHandle() != nullptr) {
-        new ParentBlocker(s->parent->window(), win);
-    }
+    // setEnabled(false) would also disable a dialog the host opens during the login.
+    blockParent(s, false);
 
     win->setWindowTitle(s->texts.at(HTS_BL_TEXT_TITLE));
     win->resize(w, h);
@@ -1213,6 +1188,77 @@ const char *const englishTexts[] = {
     ""
 };
 
+/// Does Qt's helper process exist where Qt looks for it?
+bool helperFound()
+{
+    // Without an application the app folder is unknown, so answer on the safe side.
+    if (QCoreApplication::instance() == nullptr) {
+        return true;
+    }
+
+#if QTWEBENGINECORE_VERSION >= QT_VERSION_CHECK(6, 5, 0)
+    const QString name = QString::fromLatin1(qWebEngineProcessName());
+#else
+    const QString name = QStringLiteral("QtWebEngineProcess");
+#endif
+#ifdef Q_OS_WIN
+    QStringList binaries{name + ".exe"};
+#if QTWEBENGINECORE_VERSION < QT_VERSION_CHECK(6, 5, 0)
+    // A Qt 6.4 debug build names its helper with the debug postfix.
+    binaries << name + "d.exe";
+#endif
+#else
+    const QStringList binaries{name};
+#endif
+    // The search of subProcessPath() in Qt's web_engine_library_info.cpp.
+    QStringList candidates;
+    const QString fromEnv = qEnvironmentVariable("QTWEBENGINEPROCESS_PATH");
+
+    if (!fromEnv.isEmpty()) {
+        candidates << fromEnv;
+    } else {
+#if defined(Q_OS_DARWIN) && QT_CONFIG(framework)
+        Dl_info dl;
+
+        if (dladdr(reinterpret_cast<const void *>(&qWebEngineChromiumVersion), &dl) == 0 || dl.dli_fname == nullptr) {
+            return true;
+        }
+
+        const QString lib = QFile::decodeName(dl.dli_fname);
+        const qsizetype end = lib.lastIndexOf("QtWebEngineCore.framework/");
+
+        if (end < 0) {
+            return true;
+        }
+
+        candidates << lib.left(end) + "QtWebEngineCore.framework/Helpers/" + name + ".app/Contents/MacOS/" + name;
+#endif
+
+        for (const QString &binary : binaries) {
+#if !(defined(Q_OS_DARWIN) && QT_CONFIG(framework))
+            candidates << QLibraryInfo::path(QLibraryInfo::LibraryExecutablesPath) + "/" + binary;
+            candidates << QLibraryInfo::path(QLibraryInfo::BinariesPath) + "/" + binary;
+#endif
+            candidates << QCoreApplication::applicationDirPath() + "/" + binary;
+        }
+    }
+
+    for (const QString &c : candidates) {
+        if (QFileInfo::exists(c)) {
+            return true;
+        }
+    }
+
+    return false;
+}
+
+/// Is the runtime missing, or forced absent? Without its helper, Qt aborts the process.
+bool runtimeAbsent()
+{
+    const Backend &b = bk();
+    return b.forceAbsent.load() != 0 || (!b.runtimeSeen.load() && !helperFound());
+}
+
 int32_t HTS_BL_CALL blAvailable(char *version, size_t versionSize)
 {
     if (version != nullptr && versionSize > 0) {
@@ -1222,7 +1268,7 @@ int32_t HTS_BL_CALL blAvailable(char *version, size_t versionSize)
         version[n] = '\0';
     }
 
-    return bk().forceAbsent.load() != 0 ? 0 : 1;
+    return runtimeAbsent() ? 0 : 1;
 }
 
 /// Closes each open popup once, and at most eight, because one that ignores close() or opens another would loop.
@@ -1275,7 +1321,7 @@ hts_browser_login_id HTS_BL_CALL blOpen(const hts_browser_login_request *request
         return 0;
     }
 
-    if (b.forceAbsent.load() != 0) {
+    if (runtimeAbsent()) {
         res = HTS_BL_RESULT_NO_RUNTIME;
         return 0;
     }
@@ -1466,7 +1512,7 @@ int32_t HTS_BL_CALL blCookies(const char *profile, int32_t mode, hts_browser_log
         return HTS_BL_RESULT_BAD_REQUEST;
     }
 
-    if (b.forceAbsent.load() != 0) {
+    if (runtimeAbsent()) {
         return HTS_BL_RESULT_NO_RUNTIME;
     }
 
@@ -1617,7 +1663,7 @@ void postPendingTeardown()
     bk().teardownPosted = true;
     // exec() still delivers deferred deletes after the application exits, unlike timers.
     QObject *later = new QObject();
-    QObject::connect(later, &QObject::destroyed, runPendingTeardown);
+    QObject::connect(later, &QObject::destroyed, later, runPendingTeardown);
     later->deleteLater();
 }
 
@@ -1778,5 +1824,10 @@ const hts_browser_login_test_api *qtBrowserLoginTestTable(uint32_t abi)
 
     makePoster();
     return &testTable;
+}
+
+void qtBrowserLoginBlockByFilter(bool on)
+{
+    blockByFilter = on;
 }
 #endif

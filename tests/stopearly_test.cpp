@@ -29,7 +29,7 @@ void setup(Page page)
 
     // Connected after the panel's own slot, so it runs right after launch() returns.
     auto *once = new QMetaObject::Connection;
-    *once = QObject::connect(app->buttonsWidget->nextButton, &QAbstractButton::clicked, [once] {
+    *once = QObject::connect(app->buttonsWidget->nextButton, &QAbstractButton::clicked, app->buttonsWidget->nextButton, [once] {
         QObject::disconnect(*once);
         delete once;
         stopped = app->mth != nullptr;

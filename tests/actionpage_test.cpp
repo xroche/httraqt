@@ -113,7 +113,7 @@ int main(int argc, char **argv)
     app = new HTTraQt(0, Qt::Window);
 
     QTimer clicker;
-    QObject::connect(&clicker, &QTimer::timeout, [] {
+    QObject::connect(&clicker, &QTimer::timeout, &clicker, [] {
         if (QMessageBox *box = qobject_cast<QMessageBox *>(QApplication::activeModalWidget())) {
             boxText = box->text();
             box->buttons().first()->click();
@@ -285,7 +285,7 @@ int main(int argc, char **argv)
         std::fflush(stdout);
         std::_Exit(0); // the main window is not torn down
     });
-    QTimer::singleShot(60000, [] {
+    QTimer::singleShot(60000, &qapp, [] {
         fail("timed out");
     });
 
