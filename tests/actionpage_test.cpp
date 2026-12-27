@@ -113,7 +113,7 @@ int main(int argc, char **argv)
     app = new HTTraQt(0, Qt::Window);
 
     QTimer clicker;
-    QObject::connect(&clicker, &QTimer::timeout, [] {
+    QObject::connect(&clicker, &QTimer::timeout, &clicker, [] {
         if (QMessageBox *box = qobject_cast<QMessageBox *>(QApplication::activeModalWidget())) {
             boxText = box->text();
             box->buttons().first()->click();

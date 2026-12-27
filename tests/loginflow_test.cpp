@@ -313,7 +313,7 @@ int main(int argc, char **argv)
     hts_init();
     QStringList boxes;
     QTimer answer;
-    QObject::connect(&answer, &QTimer::timeout, [&boxes]() {
+    QObject::connect(&answer, &QTimer::timeout, &answer, [&boxes]() {
         if (QMessageBox *m = qobject_cast<QMessageBox *>(QApplication::activeModalWidget())) {
             boxes << m->text();
             QAbstractButton *no = m->button(QMessageBox::No);

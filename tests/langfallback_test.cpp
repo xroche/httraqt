@@ -25,7 +25,7 @@ static void runWindow(QApplication &qapp, const char *phase, const QString &save
 {
     QStringList boxes;
     QTimer watch;
-    QObject::connect(&watch, &QTimer::timeout, [&boxes]() {
+    QObject::connect(&watch, &QTimer::timeout, &watch, [&boxes]() {
         if (QMessageBox *box = qobject_cast<QMessageBox *>(QApplication::activeModalWidget())) {
             boxes << box->text();
             box->reject();

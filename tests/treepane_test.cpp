@@ -156,7 +156,7 @@ int main(int argc, char **argv)
     }
 
     QTimer boxes;
-    QObject::connect(&boxes, &QTimer::timeout, [] {
+    QObject::connect(&boxes, &QTimer::timeout, &boxes, [] {
         if (qobject_cast<QMessageBox *>(QApplication::activeModalWidget()) != nullptr) {
             fail("a message box came up");
         }

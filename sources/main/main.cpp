@@ -65,7 +65,7 @@ int main(int argc, char *argv[])
     const int quitAfterMs = qEnvironmentVariableIntValue("HTTRAQT_QUIT_AFTER_MS");
 
     if (quitAfterMs > 0 && smokeProject.isEmpty()) {
-        QObject::connect(&quitTimer, &QTimer::timeout, [] {
+        QObject::connect(&quitTimer, &QTimer::timeout, &quitTimer, [] {
             // tests/cmdline.cmake reads this line, which qInfo() would send to the debugger on Windows.
             fputs("httraqt: quit hook\n", stderr);
             fflush(stderr);

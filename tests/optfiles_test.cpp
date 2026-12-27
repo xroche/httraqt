@@ -96,7 +96,7 @@ int main(int argc, char **argv)
 
     HTTraQt *app = new HTTraQt(0, Qt::Window);
     QTimer poll;
-    QObject::connect(&poll, &QTimer::timeout, [] {
+    QObject::connect(&poll, &QTimer::timeout, &poll, [] {
         QMessageBox *box = qobject_cast<QMessageBox *>(QApplication::activeModalWidget());
 
         if (box && sayYes) {

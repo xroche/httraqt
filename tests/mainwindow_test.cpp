@@ -379,7 +379,7 @@ int main(int argc, char **argv)
     if (closeOnStart) {
         step = CloseOnOptions; // the same check: the app must quit and never ask
         QTimer::singleShot(0, app, &QWidget::close);
-        QObject::connect(&timer, &QTimer::timeout, [] {
+        QObject::connect(&timer, &QTimer::timeout, &timer, [] {
             if (question() != nullptr) {
                 fail("Quit on the welcome page asked");
             }
@@ -389,7 +389,7 @@ int main(int argc, char **argv)
             }
         });
     } else {
-        QObject::connect(&timer, &QTimer::timeout, [base] {
+        QObject::connect(&timer, &QTimer::timeout, &timer, [base] {
             tick(base);
         });
     }

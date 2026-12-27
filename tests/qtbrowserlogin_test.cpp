@@ -1555,7 +1555,7 @@ static void testPopupDeletesParent()
     top->show();
     QMenu menu;
     menu.addAction("menu");
-    QObject::connect(&menu, &QMenu::aboutToHide, [&top]() {
+    QObject::connect(&menu, &QMenu::aboutToHide, &menu, [&top]() {
         delete top.data();
     });
     menu.popup(top->mapToGlobal(QPoint(10, 10)));
@@ -1664,7 +1664,7 @@ static void testPopupChain()
 static bool clickThroughWindow(QPushButton *b)
 {
     int clicks = 0;
-    const QMetaObject::Connection c = QObject::connect(b, &QPushButton::clicked, [&clicks]() {
+    const QMetaObject::Connection c = QObject::connect(b, &QPushButton::clicked, b, [&clicks]() {
         clicks++;
     });
     const QPointF at = b->mapTo(b->window(), QPointF(5, 5));
@@ -1798,10 +1798,10 @@ static void testShortcuts()
     appAction->setShortcutContext(Qt::ApplicationShortcut);
     main.addAction(appAction);
     int fired = 0;
-    QObject::connect(menuAction, &QAction::triggered, [&fired]() {
+    QObject::connect(menuAction, &QAction::triggered, menuAction, [&fired]() {
         fired++;
     });
-    QObject::connect(appAction, &QAction::triggered, [&fired]() {
+    QObject::connect(appAction, &QAction::triggered, appAction, [&fired]() {
         fired++;
     });
     main.resize(200, 100);
@@ -1945,7 +1945,7 @@ static void testForeignParentAfterWipe(QWidget *parent)
 static void quitApp()
 {
     bool emitted = false;
-    const QMetaObject::Connection c = QObject::connect(qApp, &QCoreApplication::aboutToQuit, [&emitted]() {
+    const QMetaObject::Connection c = QObject::connect(qApp, &QCoreApplication::aboutToQuit, qApp, [&emitted]() {
         emitted = true;
     });
     QCoreApplication::exit(0);
@@ -2056,7 +2056,7 @@ int main(int argc, char **argv)
     qInstallMessageHandler(watchWarnings);
     QApplication app(argc, argv);
     QTcpServer server;
-    QObject::connect(&server, &QTcpServer::newConnection, [&server]() {
+    QObject::connect(&server, &QTcpServer::newConnection, &server, [&server]() {
         while (QTcpSocket *s = server.nextPendingConnection()) {
             QObject::connect(s, &QTcpSocket::readyRead, s, [s]() {
                 answer(s);
@@ -2087,7 +2087,7 @@ int main(int argc, char **argv)
     QPushButton *probe = new QPushButton("probe", parent);
     probe->setObjectName("probe");
     probe->setGeometry(0, 0, 100, 30);
-    QObject::connect(probe, &QPushButton::clicked, []() {
+    QObject::connect(probe, &QPushButton::clicked, probe, []() {
         parentClicks++;
     });
     parent->resize(200, 100);

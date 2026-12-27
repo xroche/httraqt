@@ -160,7 +160,7 @@ int main(int argc, char **argv)
     QApplication qapp(argc, argv);
     QTcpServer server;
     expect(server.listen(QHostAddress::LocalHost), "the test server listens");
-    QObject::connect(&server, &QTcpServer::newConnection, [&server]() {
+    QObject::connect(&server, &QTcpServer::newConnection, &server, [&server]() {
         while (QTcpSocket *s = server.nextPendingConnection()) {
             QObject::connect(s, &QTcpSocket::readyRead, s, [s]() {
                 if (s->peek(s->bytesAvailable()).contains("\r\n\r\n")) {
@@ -183,7 +183,7 @@ int main(int argc, char **argv)
 
     QStringList boxes;
     QTimer answer;
-    QObject::connect(&answer, &QTimer::timeout, [app, &boxes]() {
+    QObject::connect(&answer, &QTimer::timeout, &answer, [app, &boxes]() {
         QMessageBox *m = qobject_cast<QMessageBox *>(QApplication::activeModalWidget());
 
         if (m == nullptr) {
