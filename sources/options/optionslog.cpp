@@ -65,13 +65,6 @@ optionsLog::optionsLog(QWidget* parent, Qt::WindowFlags fl)
 }
 
 
-void optionsLog::holdManifest(bool on)
-{
-    loading = on;
-    singleFileToggled(logForm::checkSingleFile->isChecked());
-}
-
-
 // The engine ignores the name, the index and WACZ without the WARC box.
 void optionsLog::warcToggled(bool on)
 {
@@ -83,17 +76,11 @@ void optionsLog::warcToggled(bool on)
     logForm::editWarcMaxSize->setEnabled(on);
 }
 
-
-// The engine ignores the size without the single-file box, and refuses the manifest with it.
+// The engine ignores the size without single-file and refuses the manifest with it, so Manifest is greyed but keeps its tick, as in WinHTTrack.
 void optionsLog::singleFileToggled(bool on)
 {
     logForm::labelSingleFileMax->setEnabled(on);
     logForm::editSingleFileMax->setEnabled(on);
-
-    if (on && !loading) {
-        logForm::checkManifest->setChecked(false);
-    }
-
     logForm::checkManifest->setEnabled(!on);
     logForm::checkManifest->setToolTip(this->dialog->translate(on ? _MANIFEST_BLOCKED : _MANIFEST_TIP));
 }

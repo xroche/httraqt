@@ -56,11 +56,11 @@ OptionsTab::OptionsTab(QWidget *parent, Qt::WindowFlags fl)
     comboAction->setCurrentIndex(0);
     label03_2->setText(translate(hl01[0]));
 
-    connect(label01, SIGNAL(clicked()), this, SLOT(onSetOptions()));
-    connect(label04, SIGNAL(clicked()), this, SLOT(onAddURL()));
-    connect(label05_2, SIGNAL(clicked()), this, SLOT(onGetClipboard()));
-    connect(label12, SIGNAL(clicked()), this, SLOT(onURLList()));
-    connect(comboAction, SIGNAL(currentIndexChanged(int)), this, SLOT(showHelp()));
+    connect(label01, &QPushButton::clicked, this, &OptionsTab::onSetOptions);
+    connect(label04, &QPushButton::clicked, this, &OptionsTab::onAddURL);
+    connect(label05_2, &QPushButton::clicked, this, &OptionsTab::onGetClipboard);
+    connect(label12, &QPushButton::clicked, this, &OptionsTab::onURLList);
+    connect(comboAction, &QComboBox::currentIndexChanged, this, &OptionsTab::showHelp);
 
     const std::function<void(const QStringList &)> addUrls = [this](const QStringList & urls) {
         appendUrls(urls);
@@ -144,7 +144,7 @@ void OptionsTab::updateLastAction()
         return;
     }
 
-    QString dirName = mainWindow->currentWorkDir + "/" + mainWindow->currentProject;
+    QString dirName = mainWindow->currentProjectDir();
 
     if (hasMirrorCache(dirName)) {
         if (!QFile::exists(dirName + "/hts-cache/interrupted.lock") && !QFile::exists(dirName + "/hts-in_progress.lock")) {

@@ -7,6 +7,7 @@
 #include <QCheckBox>
 #include <QLabel>
 #include <QLineEdit>
+#include <QPushButton>
 #include <QValidator>
 #include <QSettings>
 #include <QStandardPaths>
@@ -159,26 +160,48 @@ void manifestHeldBack(HTTraQt *app)
     expect(app->engineArguments(0).count("--manifest") == 1, "a --manifest typed in the URL box reaches the engine, which explains its refusal");
 }
 
-// Does single-file grey and clear Manifest, with the reason, and hold back --manifest?
+// Does single-file grey Manifest with the reason, keep its tick, and hold back --manifest?
 void manifestGreyed(HTTraQt *app)
 {
     app->initOptions();
     cOptions::prOptions["SingleFile"] = 1;
     cOptions::prOptions["Manifest"] = 1;
     expect(!engineArgs(app).contains("--manifest"), "SingleFile holds back --manifest");
+    cOptions::prOptions["SingleFile"] = 0;
+    expect(engineArgs(app).contains("--manifest"), "without SingleFile, Manifest sends --manifest");
+    cOptions::prOptions["SingleFile"] = 1;
     OptionsDialog d(app);
     QCheckBox *b = d.findChild<QCheckBox *>("checkManifest");
     QCheckBox *single = d.findChild<QCheckBox *>("checkSingleFile");
     expect(single->isChecked(), "SingleFile shows ticked");
-    expect(!b->isEnabled() && !b->isChecked(), "SingleFile greys Manifest from the profile");
+    expect(!b->isEnabled() && b->isChecked(), "SingleFile greys Manifest from the profile and keeps its tick");
     expect(b->toolTip() == d.translate(_MANIFEST_BLOCKED), "SingleFile gives the greyed Manifest tooltip");
     single->setChecked(false);
-    expect(b->isEnabled() && b->toolTip() == d.translate(_MANIFEST_TIP), "unticking SingleFile brings Manifest back");
-    b->setChecked(true);
+    expect(b->isEnabled() && b->isChecked() && b->toolTip() == d.translate(_MANIFEST_TIP),
+           "unticking SingleFile brings Manifest back ticked");
     single->setChecked(true);
-    expect(!b->isEnabled() && !b->isChecked(), "ticking SingleFile greys and clears Manifest");
+    expect(!b->isEnabled() && b->isChecked(), "ticking SingleFile greys Manifest and keeps its tick");
     d.getFromGUI();
-    expect(cOptions::prOptions.value("Manifest").toInt() == 0, "SingleFile saves Manifest off");
+    expect(cOptions::prOptions.value("Manifest").toInt() == 1, "SingleFile saves the Manifest tick unchanged");
+    single->setChecked(false);
+    b->setChecked(false);
+    single->setChecked(true);
+    d.getFromGUI();
+    expect(cOptions::prOptions.value("Manifest").toInt() == 0, "SingleFile saves an unticked Manifest off");
+}
+
+// Does a project with both boxes set still save Manifest on after OK?
+void manifestKeptOnOk(HTTraQt *app)
+{
+    app->initOptions();
+    cOptions::prOptions["SingleFile"] = 1;
+    cOptions::prOptions["Manifest"] = 1;
+    saveAndLoad(app);
+    expect(cOptions::prOptions.value("Manifest").toInt() == 1, "the project loads with Manifest on");
+    OptionsDialog d(app);
+    d.findChild<QPushButton *>("buttonOk")->click();
+    expect(cOptions::prOptions.value("SingleFile").toInt() == 1, "OK keeps SingleFile on");
+    expect(cOptions::prOptions.value("Manifest").toInt() == 1, "OK keeps Manifest on with SingleFile");
 }
 }
 
@@ -195,6 +218,7 @@ int main(int argc, char **argv)
     warcMaxSize(app);
     warcMaxSizeGreyed(app);
     manifestGreyed(app);
+    manifestKeptOnOk(app);
     manifestHeldBack(app);
 
     delete app;

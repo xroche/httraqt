@@ -220,12 +220,6 @@ void HTTraQt::prepareCookiesJar()
 }
 
 
-QString HTTraQt::currentProjectDir() const
-{
-    return currentProject.isEmpty() ? QString() : currentWorkDir + "/" + currentProject;
-}
-
-
 void HTTraQt::holdLogin(const LoginBundle &login)
 {
     if (!loginsHeldFor(heldLoginsDir, currentProjectDir())) {
@@ -642,7 +636,7 @@ void HTTraQt::launch()
 
     mth = new MyThread;
 
-    connect(mth, SIGNAL(finished ()), this, SLOT(threadFinished()));
+    connect(mth, &QThread::finished, this, &HTTraQt::threadFinished);
 
     keepAwakeStart();
     mth->start();
@@ -742,8 +736,8 @@ HTTraQt::HTTraQt(QWidget* parent, Qt::WindowFlags flags)
     timerProgressUpdate = new QTimer(this);
     timerDirRefresh =  new QTimer(this);
 
-    connect(timerProgressUpdate, SIGNAL(timeout()), widgets[4], SLOT(update()));
-    connect(timerDirRefresh, SIGNAL(timeout()), this, SLOT(refreshDirModel()));
+    connect(timerProgressUpdate, &QTimer::timeout, static_cast<ProgressTab*>(widgets[4]), &ProgressTab::update);
+    connect(timerDirRefresh, &QTimer::timeout, this, &HTTraQt::refreshDirModel);
 
     // A log-off or shutdown stops the mirror, so that the engine marks it as interrupted.
     connect(qApp, &QGuiApplication::commitDataRequest, this, &HTTraQt::sessionEnding);
@@ -997,7 +991,7 @@ void HTTraQt::onEndMirror()
     long int newSize = -1;
 
     QString projectDir;
-    projectDir =  currentWorkDir + "/" + currentProject + "/";
+    projectDir = currentProjectDir() + "/";
 
     for (QStringList::iterator iExt = ext.begin(); iExt != ext.end(); ++iExt) {
         QFile oldF;
@@ -1041,18 +1035,18 @@ void HTTraQt::createActions()
     // Set the keys here, because a catalog may omit "\tCtrl+N".
     newProjAct->setShortcut(QKeySequence(Qt::CTRL | Qt::Key_N));
     openProjAct->setShortcut(QKeySequence(Qt::CTRL | Qt::Key_O));
-    connect(newProjAct, SIGNAL(triggered()), this, SLOT(newProject()));
+    connect(newProjAct, &QAction::triggered, this, &HTTraQt::newProject);
 
-    connect(openProjAct, SIGNAL(triggered()), this, SLOT(openProject()));
+    connect(openProjAct, &QAction::triggered, this, &HTTraQt::openProject);
 
-    connect(delProjAct, SIGNAL(triggered()), this, SLOT(deleteProject()));
+    connect(delProjAct, &QAction::triggered, this, &HTTraQt::deleteProject);
 
 
     browseAct->setShortcut ( tr ( "Ctrl+B" ) );
-    connect(browseAct, SIGNAL(triggered()), this, SLOT(browseSites()));
+    connect(browseAct, &QAction::triggered, this, &HTTraQt::browseSites);
 
     loadDefOptAct->setShortcut(QKeySequence(Qt::CTRL | Qt::Key_L)); // WinHTTrack's accelerators
-    connect(loadDefOptAct, SIGNAL(triggered()), this, SLOT(loadDefaultOptions()));
+    connect(loadDefOptAct, &QAction::triggered, this, &HTTraQt::loadDefaultOptions);
 
     // As in WinHTTrack, F6 and Shift+F6 both go to the other pane, because there are two.
     QAction *paneAct = new QAction(this);
@@ -1060,57 +1054,57 @@ void HTTraQt::createActions()
     addAction(paneAct);
     connect(paneAct, &QAction::triggered, this, &HTTraQt::switchPane);
 
-    connect(saveOptAct, SIGNAL(triggered()), this, SLOT(saveDefaultOptions()));
+    connect(saveOptAct, &QAction::triggered, this, &HTTraQt::saveDefaultOptions);
 
-    connect(resetOptToDefAct, SIGNAL(triggered()), this, SLOT(resetToDefault()));
+    connect(resetOptToDefAct, &QAction::triggered, this, &HTTraQt::resetToDefault);
 
     connect(endNoticeAct, &QAction::toggled, this, [](bool on) {
         userSettings().setValue("EndNotice", on);
     });
 
-    connect(loadOptAct, SIGNAL(triggered()), this, SLOT(loadOptionsFromFile()));
+    connect(loadOptAct, &QAction::triggered, this, &HTTraQt::loadOptionsFromFile);
 
     recentMenu = new QMenu(this);
     menuFile->insertMenu(exitAct, recentMenu);
     menuFile->insertSeparator(exitAct);
-    connect(recentMenu, SIGNAL(triggered(QAction*)), this, SLOT(openRecent(QAction*)));
+    connect(recentMenu, &QMenu::triggered, this, &HTTraQt::openRecent);
     rebuildRecentMenu();
 
-    connect(exitAct, SIGNAL(triggered()), this, SLOT(quit()));
+    connect(exitAct, &QAction::triggered, this, &HTTraQt::quit);
 
-    connect(saveOptAsAct, SIGNAL(triggered()), this, SLOT(saveOptionsAs()));
+    connect(saveOptAsAct, &QAction::triggered, this, &HTTraQt::saveOptionsAs);
 
 #ifndef Q_OS_MACOS
     modifyOptAct->setShortcut(QKeySequence(Qt::CTRL | Qt::Key_M)); // Cmd+M is Minimize on macOS
 #endif
-    connect(modifyOptAct, SIGNAL(triggered()), this, SLOT(modifyOptions()));
+    connect(modifyOptAct, &QAction::triggered, this, &HTTraQt::modifyOptions);
 
-    connect(pauseOptAct, SIGNAL(triggered()), this, SLOT(pauseTransfer()));
+    connect(pauseOptAct, &QAction::triggered, this, &HTTraQt::pauseTransfer);
 
-    connect(viewLogAct, SIGNAL(triggered()), this, SLOT(viewLog()));
+    connect(viewLogAct, &QAction::triggered, this, &HTTraQt::viewLog);
 
-    connect(viewErrLogAct, SIGNAL(triggered()), this, SLOT(viewErrorLog()));
+    connect(viewErrLogAct, &QAction::triggered, this, &HTTraQt::viewErrorLog);
 
-    connect(viewTransferAct, SIGNAL(triggered()), this, SLOT(viewTransfers()));
+    connect(viewTransferAct, &QAction::triggered, this, &HTTraQt::viewTransfers);
 
-    connect(hideAct, SIGNAL(triggered()), this, SLOT(hideWindow()));
+    connect(hideAct, &QAction::triggered, this, &HTTraQt::hideWindow);
 
     restAct = new QAction(translate(_OPEN), this);
-    connect(restAct, SIGNAL(triggered()), this, SLOT(restoreWindow()));
+    connect(restAct, &QAction::triggered, this, &HTTraQt::restoreWindow);
 
     trayExitAct = new QAction(translate(_EXIT), this);
     trayExitAct->setObjectName("trayExitAct");
     connect(trayExitAct, &QAction::triggered, this, &HTTraQt::trayExit);
 
-    connect(checkAct, SIGNAL(triggered()), this, SLOT(checkUpdates()));
+    connect(checkAct, &QAction::triggered, this, &HTTraQt::checkUpdates);
 
-    connect(contentAct, SIGNAL(triggered()), this, SLOT(contens()));
+    connect(contentAct, &QAction::triggered, this, &HTTraQt::contens);
 
-    connect(stepByStepAct, SIGNAL(triggered()), this, SLOT(stepByStep()));
+    connect(stepByStepAct, &QAction::triggered, this, &HTTraQt::stepByStep);
 
-    connect(aboutAct, SIGNAL(triggered()), this, SLOT(about()));
+    connect(aboutAct, &QAction::triggered, this, &HTTraQt::about);
 
-    connect(aboutQtAct, SIGNAL(triggered()), this, SLOT(aboutQt()));
+    connect(aboutQtAct, &QAction::triggered, this, &HTTraQt::aboutQt);
 }
 
 
@@ -1139,8 +1133,7 @@ void HTTraQt::createTrayIcon()
     QApplication::setQuitOnLastWindowClosed(false);
     trayIcon = new QSystemTrayIcon(this);
 
-    connect(trayIcon, SIGNAL(activated(QSystemTrayIcon::ActivationReason)),
-            this, SLOT(iconActivated(QSystemTrayIcon::ActivationReason)));
+    connect(trayIcon, &QSystemTrayIcon::activated, this, &HTTraQt::iconActivated);
 
     trayIcon->setContextMenu(trayIconMenu);
 
@@ -2183,7 +2176,7 @@ void HTTraQt::notifyMirrorEnd()
 
 void HTTraQt::showLogWindow(bool errors)
 {
-    const QString dir = currentWorkDir + "/" + currentProject;
+    const QString dir = currentProjectDir();
 
     if (logWindow != nullptr && logWindowDir == dir) {
         logWindow->showLog(errors);
@@ -2248,7 +2241,7 @@ bool HTTraQt::readLangDir()
         actLangSelect.push_back(tmpAction);
     }
 
-    connect(langGroup, SIGNAL(triggered(QAction*)), this, SLOT(setLang(QAction*)));
+    connect(langGroup, &QActionGroup::triggered, this, &HTTraQt::setLang);
 
     return !catalogs.isEmpty();
 }
@@ -2263,11 +2256,11 @@ void HTTraQt::setLang(QAction* mnu)
         qDebug() << "setLang" << false;
     }
 
-    disconnect(langGroup, SIGNAL(triggered(QAction*)), this, SLOT(setLang(QAction*)));
+    disconnect(langGroup, &QActionGroup::triggered, this, &HTTraQt::setLang);
 
     mnu->setChecked(true);
 
-    connect(langGroup, SIGNAL(triggered(QAction*)), this, SLOT(setLang(QAction*)));
+    connect(langGroup, &QActionGroup::triggered, this, &HTTraQt::setLang);
 
     setLangGUI();
 }

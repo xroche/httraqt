@@ -33,4 +33,23 @@ inline int exitCode()
     return failures == 0 ? 0 : 1;
 }
 
+#ifdef QT_CORE_LIB
+#include <QCoreApplication>
+#include <QElapsedTimer>
+#include <functional>
+
+// Runs the event loop until DONE holds or MS pass. Returns DONE.
+inline bool waitFor(const std::function<bool()> &done, int ms = 3000)
+{
+    QElapsedTimer clock;
+    clock.start();
+
+    while (!done() && clock.elapsed() < ms) {
+        QCoreApplication::processEvents(QEventLoop::AllEvents, 10);
+    }
+
+    return done();
+}
+#endif
+
 #endif

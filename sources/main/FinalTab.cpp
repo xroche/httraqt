@@ -37,8 +37,8 @@ FinalTab::FinalTab(QWidget *parent, Qt::WindowFlags fl)
     logTabs->hide();
     label1176->setTextFormat(Qt::PlainText); // the engine's message may hold markup
 
-    connect(label3, SIGNAL(clicked()), this, SLOT(onViewLog()));
-    connect(label4, SIGNAL(clicked()), this, SLOT(onBrowseLocalWebsite()));
+    connect(label3, &QPushButton::clicked, this, &FinalTab::onViewLog);
+    connect(label4, &QPushButton::clicked, this, &FinalTab::onBrowseLocalWebsite);
 
     logMinSize = label3->minimumSize();
 
@@ -198,7 +198,7 @@ void FinalTab::onViewLog()
 
 void FinalTab::onBrowseLocalWebsite()
 {
-    const QString dir = mainWindow->currentWorkDir + "/" + mainWindow->currentProject;
+    const QString dir = mainWindow->currentProjectDir();
     const QString index = dir + "/index.html";
 
     if (QFile::exists(index)) {

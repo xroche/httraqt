@@ -33,7 +33,7 @@ optionsRulez::optionsRulez(QWidget* parent, Qt::WindowFlags fl)
 
     rulezForm::comboBox2008->addItems(cTranslator::translatedList(LISTDEF_1));
 
-    connect(rulezForm::comboBox2008, SIGNAL(currentIndexChanged(int)), this, SLOT(onRuleType(int)));
+    connect(rulezForm::comboBox2008, &QComboBox::currentIndexChanged, this, &optionsRulez::onRuleType);
     onRuleType(rulezForm::comboBox2008->currentIndex());
 
     ext[0] = rulePresetImages;
@@ -45,7 +45,7 @@ optionsRulez::optionsRulez(QWidget* parent, Qt::WindowFlags fl)
     chk[2] = rulezForm::label1023;
 
     for (int i = 0; i < PRESETS; i++) {
-        connect(chk[i], SIGNAL(clicked()), this, SLOT(onInc()));
+        connect(chk[i], &QCheckBox::clicked, this, &optionsRulez::onInc);
     }
 
     rulezForm::scanList->setToolTip(this->dialog->translate(_FILTERS_TIP));
@@ -59,10 +59,10 @@ optionsRulez::optionsRulez(QWidget* parent, Qt::WindowFlags fl)
 
     initTextPoints();
 
-    connect(rulezForm::label1094, SIGNAL(clicked()), this, SLOT(onIncludedLinks()));
-    connect(rulezForm::label1093, SIGNAL(clicked()), this, SLOT(onExcludedLinks()));
+    connect(rulezForm::label1094, &QPushButton::clicked, this, &optionsRulez::onIncludedLinks);
+    connect(rulezForm::label1093, &QPushButton::clicked, this, &optionsRulez::onExcludedLinks);
 
-    connect(rulezForm::scanList, SIGNAL(textChanged()), this, SLOT(setScanRulezToGUI()));
+    connect(rulezForm::scanList, &QTextEdit::textChanged, this, &optionsRulez::setScanRulezToGUI);
 }
 
 
