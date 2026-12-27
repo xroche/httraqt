@@ -2502,16 +2502,18 @@ static void testAppQuit(QApplication &app, QWidget *parent)
     }), "the quit session opens");
     bool kept = false;
     bool hidden = false;
+    // The context cancels the timers when this function returns, so they never touch its dead locals.
+    QObject scope;
     QTimer::singleShot(0, &app, []() {
         QCoreApplication::quit();
     });
     // Runs only if the quit was cancelled.
-    QTimer::singleShot(1000, &app, [&]() {
+    QTimer::singleShot(1000, &scope, [&]() {
         kept = true;
         expect(shown.finished == 1 && shown.result == HTS_BL_RESULT_DONE_WINDOW,
                "the cancelled quit's close harvests the shown login");
         api->open(&rt, nullptr);
-        QTimer *poll = new QTimer(&app);
+        QTimer *poll = new QTimer(&scope);
         QObject::connect(poll, &QTimer::timeout, poll, [&, poll]() {
             if (settling.events.contains("open")) {
                 poll->deleteLater();
@@ -2523,7 +2525,7 @@ static void testAppQuit(QApplication &app, QWidget *parent)
         });
         poll->start(50);
     });
-    QTimer::singleShot(30000, &app, []() {
+    QTimer::singleShot(30000, &scope, []() {
         QCoreApplication::exit(3);
     });
     const int code = app.exec();
