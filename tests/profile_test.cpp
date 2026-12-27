@@ -1074,6 +1074,9 @@ static void testEngineArgs(cOptions &o)
     cOptions::prOptions["WildCardFilters"] = QString("+*.zip -V touch\n-*.exe");
     expect(all.contains("|-%l|de, en, *|") && all.endsWith("|-O|/w/my proj/"), "tail", all);
     expect(o.cmdArgumentsOptions(0).contains("\"/w/my proj/\""), "quoted path", o.cmdArgumentsOptions(0));
+    o.currentProject.clear();
+    expect(!engineArgs(o, 0).contains("-O"), "no project sends no -O", engineArgs(o, 0).join('|'));
+    o.currentProject = "my proj";
 
     a = engineArgs(o, 5); // continue
     expect(a.contains("-i") && a.contains("-C1") && !a.join(' ').contains("--cache"), "continue", a.join('|'));

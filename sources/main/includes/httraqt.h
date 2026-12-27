@@ -290,8 +290,6 @@ class HTTraQt: public QMainWindow, public Ui::MainWindow, public cTranslator, pu
         void writeLoginBundles();
         /// Rebuilds the base folder's index.html, which lists its projects. Call it only when no mirror runs.
         void buildTopIndex();
-        /// Returns the open project's folder, or "" when no project is open.
-        QString currentProjectDir() const;
         /// Forgets the login of the project in PROJECTDIR: its held logins, its bundles and its browser profile.
         void forgetProjectLogin(const QString &projectDir);
 #ifdef HTTRAQT_LOGIN_BROWSER_BUILT

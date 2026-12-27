@@ -198,7 +198,7 @@ void FinalTab::onViewLog()
 
 void FinalTab::onBrowseLocalWebsite()
 {
-    const QString dir = mainWindow->currentWorkDir + "/" + mainWindow->currentProject;
+    const QString dir = mainWindow->currentProjectDir();
     const QString index = dir + "/index.html";
 
     if (QFile::exists(index)) {
