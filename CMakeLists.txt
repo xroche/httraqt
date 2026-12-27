@@ -365,10 +365,14 @@ TARGET_LINK_LIBRARIES(fakebrowserlogin PRIVATE Qt6::Core)
 IF(CMAKE_CXX_COMPILER_ID STREQUAL "GNU")
     TARGET_COMPILE_OPTIONS(fakebrowserlogin PRIVATE -fno-gnu-unique)
 ENDIF()
+ADD_LIBRARY(fakebrowserlogin_noentry MODULE tests/fakebrowserlogin.cpp)
+TARGET_LINK_LIBRARIES(fakebrowserlogin_noentry PRIVATE Qt6::Core)
+TARGET_COMPILE_DEFINITIONS(fakebrowserlogin_noentry PRIVATE FAKE_BL_NO_ENTRY)
 HTTRAQT_ADD_TEST(loginbackend LIBS obj_loginbackend obj_loginbundle obj_projectfiles obj_scanrules Qt6::Widgets Qt6::Network
     Httrack::httrack ENV QT_QPA_PLATFORM=offscreen)
-TARGET_COMPILE_DEFINITIONS(loginbackend_test PRIVATE FAKE_LOGIN_LIBRARY="$<TARGET_FILE:fakebrowserlogin>")
-ADD_DEPENDENCIES(loginbackend_test fakebrowserlogin)
+TARGET_COMPILE_DEFINITIONS(loginbackend_test PRIVATE FAKE_LOGIN_LIBRARY="$<TARGET_FILE:fakebrowserlogin>"
+    FAKE_NO_ENTRY_LIBRARY="$<TARGET_FILE:fakebrowserlogin_noentry>")
+ADD_DEPENDENCIES(loginbackend_test fakebrowserlogin fakebrowserlogin_noentry)
 HTTRAQT_ADD_TEST(scanrules LIBS obj_scanrules Qt6::Core Httrack::httrack)
 HTTRAQT_ADD_TEST(liveedit LIBS obj_liveedit obj_options obj_acceptrows obj_proxyfield obj_scanrules Qt6::Widgets Httrack::httrack)
 

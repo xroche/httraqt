@@ -117,7 +117,14 @@ static int32_t HTS_BL_CALL fakeForget(const char *profile, int32_t, uint32_t)
     return HTS_BL_RESULT_OK;
 }
 
-FAKE_EXPORT const hts_browser_login_api *HTS_BL_CALL hts_browser_login_get(uint32_t abi)
+// The no-entry build exports the same function under another name, so pick() finds no entry.
+#ifdef FAKE_BL_NO_ENTRY
+#define FAKE_ENTRY fake_browser_login_get
+#else
+#define FAKE_ENTRY hts_browser_login_get
+#endif
+
+FAKE_EXPORT const hts_browser_login_api *HTS_BL_CALL FAKE_ENTRY(uint32_t abi)
 {
     static hts_browser_login_api table = {sizeof(hts_browser_login_api), HTS_BROWSER_LOGIN_ABI, fakeAvailable, fakeOpen,
                                           nullptr, fakeClose, fakeCookies, fakeForget

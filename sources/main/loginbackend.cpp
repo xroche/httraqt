@@ -126,7 +126,9 @@ static QString profileName(const QString &projectDir)
         return QString();
     }
 
-    return QDir(projectDir).absolutePath();
+    // Without a working directory, absolutePath() returns a relative path, which may be a private window's name.
+    const QString path = QDir(projectDir).absolutePath();
+    return QDir::isAbsolutePath(path) ? path : QString();
 }
 
 struct BrowserLoginHost::Session {
