@@ -1700,7 +1700,7 @@ bool forgetOwed(NSString *folder)
         return true;
     }
 
-    // Marked first, because dropProfile() traces and a trace callback may call open().
+    // The retry is marked first, because a trace callback inside dropProfile() may call open().
     bk().retrying.insert(key);
 
     // WebKit deletes no store a cached profile still holds.

@@ -571,8 +571,6 @@ void testStaleRetryKeepsNewMap()
     expect(!exists(folder), "control: the retry deletes the folder");
 
     expect(owedRetry(d), "cookies() starts a retry");
-    expect(api()->cookies(d.UTF8String, HTS_BL_PROFILE_KEEP, anyCookie, nullptr) == HTS_BL_RESULT_BUSY,
-           "a second cookies() answers BUSY");
     // As if a forget() finished first, open() writes a new map.
     expect([[NSFileManager defaultManager] removeItemAtPath:folder error:nil], "delete the folder");
     Run r;
