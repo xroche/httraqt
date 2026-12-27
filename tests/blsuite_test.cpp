@@ -130,7 +130,7 @@ int main(int argc, char **argv)
     }
 
     QApplication app(argc, argv);
-    // blsuite.c reads the ready file's numbers with strtod(), which a comma locale stops at the separator.
+    // TODO: drop once httrack #2977 makes blsuite.c read numbers the same way in every locale.
     std::setlocale(LC_NUMERIC, "C");
     QProcess server;
     const QString readyFile = scratch + "/ready.json";
