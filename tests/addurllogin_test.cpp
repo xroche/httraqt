@@ -244,7 +244,11 @@ int main(int argc, char **argv)
     held.name = "held.net";
     held.url = "https://held.net/";
     held.hosts = "held.net";
-    held.paste = "held.net\tFALSE\t/\tFALSE\t0\theld\th\n";
+    LoginCookie heldCookie;
+    heldCookie.name = "held";
+    heldCookie.value = "h";
+    heldCookie.domain = "held.net";
+    held.cookies = {heldCookie};
     const QString heldBundle = project + "/held.net.hts";
     app->holdLogin(held);
     app->writeLoginBundles();
@@ -388,15 +392,15 @@ int main(int argc, char **argv)
 
     expect(urlBox->toPlainText() == "http://127.0.0.1:1/#httrack-bundle=127.0.0.1\nhttps://other.org/",
            "Done after Clear login replaces the address it opened");
-    QByteArray harvested;
+    QStringList harvested;
 
     for (const LoginBundle &b : LoginProbe::heldLogins(app)) {
-        if (b.name == "127.0.0.1") {
-            harvested = b.paste.toUtf8();
+        for (const LoginCookie &c : b.name == "127.0.0.1" ? b.cookies : QList<LoginCookie>()) {
+            harvested << QString::fromUtf8(c.name);
         }
     }
 
-    expect(harvested.contains("\tfresh\t") && !harvested.contains("\told\t"),
+    expect(harvested.contains("fresh") && !harvested.contains("old"),
            "Done after Clear login keeps only the new login");
     expect(holder && holder->isVisible(), "Done after Clear login leaves the other window open");
     expect(closeLogin(holder), "the other window closes");
@@ -578,11 +582,16 @@ int main(int argc, char **argv)
     relogin.name = "site";
     relogin.url = "https://example.com/";
     relogin.hosts = "example.com";
-    relogin.paste = ".example.com\tTRUE\t/\tFALSE\t0\tnew\tfresh\n";
+    LoginCookie freshCookie;
+    freshCookie.name = "new";
+    freshCookie.value = "fresh";
+    freshCookie.domain = "example.com";
+    freshCookie.hostOnly = false;
+    relogin.cookies = {freshCookie};
     LoginProbe::rewriteRelogin(app, ReloginRequest{"site", "", QUrl("https://example.com/"), ""}, relogin);
     expect(jarText("/site.hts").contains("\tnew\tfresh"), "Done after Clear login rewrites the bundle");
     const QByteArray merged = jarText("/site.hts");
-    relogin.paste.clear();
+    relogin.cookies.clear();
     LoginProbe::rewriteRelogin(app, ReloginRequest{"site", "", QUrl("https://example.com/"), ""}, relogin);
     expect(jarText("/site.hts") == merged, "Done with no cookie keeps the saved login");
     endMirror();

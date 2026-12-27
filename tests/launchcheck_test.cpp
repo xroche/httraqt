@@ -274,7 +274,6 @@ void tick(const QString &base, const QString &project)
             if (bundleMode) { // as the browser login writes it
                 LoginBundle b;
                 b.url = plain;
-                b.paste = loginCookiesText({});
                 hts_init();
                 const LoginBundleResult r = loginBundleCheck(b);
 

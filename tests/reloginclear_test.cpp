@@ -107,7 +107,11 @@ static QString startMirror(HTTraQt *app, const QString &base, const QString &nam
     LoginBundle old;
     old.url = QString("http://127.0.0.1:%1/").arg(port);
     old.hosts = "127.0.0.1";
-    old.paste = "127.0.0.1\tFALSE\t/\tFALSE\t0\tsid\told\n";
+    LoginCookie sid;
+    sid.name = "sid";
+    sid.value = "old";
+    sid.domain = "127.0.0.1";
+    old.cookies = {sid};
     const LoginBundleResult check = loginBundleCheck(old);
     expect(check.ok && loginWriteBundles({old}, project).isEmpty(), "the old login's bundle is written");
 

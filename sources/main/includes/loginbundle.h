@@ -4,6 +4,7 @@
 #ifndef LOGINBUNDLE_H
 #define LOGINBUNDLE_H
 
+#include <QByteArray>
 #include <QList>
 #include <QSet>
 #include <QString>
@@ -13,10 +14,6 @@
 
 class QNetworkCookie;
 
-/// The caps of the engine's cookies.txt reader: domain and path bytes, and name plus value bytes.
-constexpr int loginMaxDomain = 255;
-constexpr int loginMaxPath = 255;
-constexpr int loginMaxNameValue = 4096;
 /// The byte budget of the host list, which the engine stores in 1024 bytes.
 constexpr int loginMaxHosts = 1000;
 
@@ -42,14 +39,24 @@ QUrl pickLanded(const QUrl &landed, const QUrl &start);
 /// The query stays because a crawl start can need it, as in WinHTTrack's browserLoginSafeUrl.
 QString loginSafeUrl(const QUrl &url);
 
+/// A browser cookie, as the engine takes it.
+struct LoginCookie {
+    QByteArray name;
+    QByteArray value;
+    QByteArray domain;  ///< without a leading dot
+    QByteArray path;    ///< "" for "/"
+    qint64 expires = -1;    ///< seconds since 1970, -1 for a session cookie
+    bool secure = false;
+    bool httpOnly = false;
+    bool hostOnly = true;   ///< false when the cookie also goes to subdomains
+    int sameSite = -1;  ///< HTS_BL_SAMESITE_*
+};
+
+/// Returns COOKIES as the engine takes them. A date before 1970 becomes 0, which the engine drops as expired.
+QList<LoginCookie> loginCookies(const QList<QNetworkCookie> &cookies);
+
 /// Returns the http and https hosts of URLS, each once, as a comma-separated list under MAXBYTES bytes.
 QString loginHostList(const QList<QUrl> &urls, int maxBytes);
-
-/// Returns COOKIES as a Netscape cookies.txt for the engine, without the ones it cannot carry.
-QString loginCookiesText(const QList<QNetworkCookie> &cookies);
-
-/// Returns how many of COOKIES loginCookiesText() leaves out.
-int loginCookiesDropped(const QList<QNetworkCookie> &cookies);
 
 /// Does LANDED end on another host than START? Letter case, a final dot and a leading "www." do not count.
 /// False when either has no host, as in WinHTTrack's browserLoginMovedHost.
@@ -73,15 +80,15 @@ struct LoginBundleResult {
     int dropped = 0;    ///< the cookies the engine left out
 };
 
-/// Returns the messages, in WinHTTrack's order, for a login from START that ended on LANDED with the browser's
-/// COOKIES and the engine's check RESULT. TR turns a translator id into its text.
-QList<LoginNotice> loginNotices(const QUrl &start, const QString &landed, const QList<QNetworkCookie> &cookies,
-                                const LoginBundleResult &result, const std::function<QString(int)> &tr);
+/// Returns the messages, in WinHTTrack's order, for a login from START that ended on LANDED, with the engine's
+/// check RESULT. TR turns a translator id into its text.
+QList<LoginNotice> loginNotices(const QUrl &start, const QString &landed, const LoginBundleResult &result,
+                                const std::function<QString(int)> &tr);
 
 /// The login a user did in the browser window, kept until the project is launched or saved.
 struct LoginBundle {
     QString name;   ///< the bundle name, from the check
-    QString paste;
+    QList<LoginCookie> cookies;
     QString agent;
     QString url;
     QString hosts;
@@ -114,6 +121,9 @@ QStringList loginWriteBundles(const QList<LoginBundle> &logins, const QString &d
 /// Returns the cookies of the cookies.txt lines in TEXT, such as a bundle or a paste, each as the engine tells two
 /// cookies apart: its domain in lower-case ASCII without a leading dot, its path and its name, joined by tabs.
 QStringList loginCookieKeys(const QString &text);
+
+/// Returns the keys of COOKIES, as loginCookieKeys() reads them back from the bundle the engine writes.
+QStringList loginCookieKeys(const QList<LoginCookie> &cookies);
 
 /// Rewrites the cookies.txt FILE, in one step, without the cookies of KEYS from loginCookieKeys(), whatever their
 /// value. Every other line stays byte for byte. Returns false when the file is a link or cannot be rewritten.

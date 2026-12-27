@@ -349,6 +349,6 @@ LoginBundle BrowserLoginWindow::login(const QString &url) const
     b.url = url;
     b.agent = userAgent();
     b.hosts = loginHostList(hostUrls(), loginMaxHosts);
-    b.paste = loginCookiesText(cookies());
+    b.cookies = loginCookies(cookies());
     return b;
 }

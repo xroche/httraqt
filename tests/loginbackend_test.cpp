@@ -453,8 +453,9 @@ static void checkSession(QWidget *parent, const QString &project)
     const LoginBundle b = end.bundle("https://login.example/");
     expect(b.agent == "FakeAgent/1" && b.hosts == "login.example,example.org",
            "the login lists the sites, then the cookie domains");
-    expect(b.paste.contains("#HttpOnly_login.example\tFALSE") && b.paste.contains(".example.org\tTRUE"),
-           "the cookies file marks HttpOnly and domain cookies");
+    expect(b.cookies.size() == 2 && b.cookies[0].domain == "login.example" && b.cookies[0].hostOnly
+           && b.cookies[0].httpOnly && b.cookies[1].domain == "example.org" && !b.cookies[1].hostOnly,
+           "the login keeps HttpOnly and domain cookies");
 
     expect(host.finish(3000) && fake.log.contains("forget " + QDir::cleanPath(QDir(project).absolutePath())),
            "finish() forgets every profile used");

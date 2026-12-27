@@ -114,7 +114,7 @@ LoginBundle LoginSessionEnd::bundle(const QString &url) const
     b.url = url;
     b.agent = userAgent;
     b.hosts = loginHostList(hosts, loginMaxHosts);
-    b.paste = loginCookiesText(cookies);
+    b.cookies = loginCookies(cookies);
     return b;
 }
 
