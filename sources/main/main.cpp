@@ -98,6 +98,7 @@ int main(int argc, char *argv[])
 
     HTTraQt* mainWidget;
     mainWidget = new HTTraQt(0, Qt::Window);
+    mainWidget->pickDefaultLoginBackend();
     mainWidget->setLangGUI();
     mainWidget->showProjectTitle();
 

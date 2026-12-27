@@ -138,7 +138,7 @@ int main(int argc, char **argv)
     app->currentWorkDir = work.path();
     app->currentProject = "site";
     const QString project = app->currentProjectDir();
-    QDir().mkpath(project + "/hts-bundles");
+    QDir().mkpath(project);
 
     // Every message box the login flow shows is answered at once.
     QStringList boxes;
@@ -192,10 +192,11 @@ int main(int argc, char **argv)
         return tab->textEdit->toPlainText().contains("#httrack-bundle=");
     }), "Done keeps the login and marks its address");
 
-    // Clear in the window drops the project's bundles.
-    QFile bundle(project + "/hts-bundles/old.hts");
-    expect(bundle.open(QIODevice::WriteOnly) && bundle.write("x\n") > 0, "a bundle is made");
+    // Clear signs out only its window.
+    QFile bundle(project + "/old.hts");
+    expect(bundle.open(QIODevice::WriteOnly) && bundle.write("# HTTrack bundle 1\n") > 0, "a bundle is made");
     bundle.close();
+    expect(loginBundleFiles(project).contains("old.hts"), "the engine would read it as a bundle");
     const int opened = fake.open.size();
     button->click();
     expect(fake.open.size() == opened + 1, "the button opens another window");
@@ -205,9 +206,8 @@ int main(int argc, char **argv)
     if (c.on_clear != nullptr) {
         c.on_clear(c.ctx, fake.lastId, none, 0);
     }
-    expect(waitFor([&]() {
-        return !QFile::exists(project + "/hts-bundles/old.hts");
-    }), "Clear drops the project's bundles");
+    QCoreApplication::processEvents();
+    expect(QFile::exists(project + "/old.hts"), "Clear keeps the project's bundles");
     endSession(fake.lastId, HTS_BL_RESULT_DONE_WINDOW);
 
     fake.log.clear();

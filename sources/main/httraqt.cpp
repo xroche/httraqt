@@ -404,6 +404,16 @@ void HTTraQt::pickLoginBackend(const QString &library, hts_browser_login_get_fn 
 }
 
 
+void HTTraQt::pickDefaultLoginBackend()
+{
+#ifdef HTTRAQT_LOGIN_BROWSER_BUILT
+    pickLoginBackend(systemLoginLibrary(), &qtBrowserLoginTable);
+#else
+    pickLoginBackend(systemLoginLibrary(), nullptr);
+#endif
+}
+
+
 void HTTraQt::finishLogins()
 {
     // The harvest bound plus a margin, so an exit never hangs on a stuck browser.
@@ -778,12 +788,6 @@ HTTraQt::HTTraQt(QWidget* parent, Qt::WindowFlags flags)
 
     widgets[5] = new FinalTab(this);
     gridLayoutM->addWidget(widgets[5]);
-
-#ifdef HTTRAQT_LOGIN_BROWSER_BUILT
-    pickLoginBackend(systemLoginLibrary(), &qtBrowserLoginTable);
-#else
-    pickLoginBackend(systemLoginLibrary(), nullptr);
-#endif
 
     // The cap keeps the splitter from giving the buttons spare room, but must not cut a large font.
     groupButtons->setMaximumHeight(qMax(groupButtons->maximumHeight(), groupButtons->sizeHint().height()));
