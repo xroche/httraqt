@@ -357,7 +357,9 @@ hts_browser_login_id HTTraQt::openLoginWindow(const QUrl &start,
                           });
     const QUrl help = helpUrl(helpDirs, helpLoginPage);
     r.onHelp = [this, help]() {
-        openHelp(help, this);
+        // The login window asked, and it is the active one, so a "no help" box shows over it.
+        QWidget *active = QApplication::activeWindow();
+        openHelp(help, active != nullptr ? active : this);
     };
     r.onFinished = onFinished;
 
