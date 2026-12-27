@@ -706,6 +706,12 @@ bool under(const std::string &key, const std::string &top)
     return key.size() == top.size() || (isDiskKey(top) && (top.back() == '/' || key[top.size()] == '/'));
 }
 
+/// Is FOLDER the root or a folder just below it? forget() walks and deletes the whole folder.
+bool tooShallow(NSString *folder)
+{
+    return folder.pathComponents.count < 3;
+}
+
 /// Is a forget() of KEY or of a folder above it running, or a retry of a folder above it?
 bool forgetRunning(const std::string &key)
 {
@@ -1908,6 +1914,8 @@ hts_browser_login_id HTS_BL_CALL blOpen(const hts_browser_login_request *request
         return 0;
     }
 
+    // findProfile() may drop a profile, and its trace callback counts as inside this call.
+    b.apiDepth++;
     Profile *p = findProfile(key);
 
     // A FRESH swap would empty a pending harvest's cookies, and a queued close(HARVEST) counts as pending.
@@ -1916,6 +1924,7 @@ hts_browser_login_id HTS_BL_CALL blOpen(const hts_browser_login_request *request
 
         for (Session *o : sessionsOn(p)) {
             if (o->state != State::Open || b.queuedHarvests.count(o->sid) != 0) {
+                b.apiDepth--;
                 res = HTS_BL_RESULT_BUSY;
                 return 0;
             }
@@ -1923,7 +1932,6 @@ hts_browser_login_id HTS_BL_CALL blOpen(const hts_browser_login_request *request
     }
 
     const hts_browser_login_id sid = b.nextId++;
-    b.apiDepth++;
 
     if (p == nullptr) {
         p = newProfile(key, request->profile, request->profile_mode, sid);
@@ -2077,9 +2085,8 @@ int32_t HTS_BL_CALL blCookies(const char *profile, int32_t mode, hts_browser_log
         return HTS_BL_RESULT_BUSY;
     }
 
-    Profile *p = findProfile(key);
-
     b.apiDepth++;
+    Profile *p = findProfile(key);
 
     // A store from an earlier run, kept for a later open().
     if (p == nullptr && disk && readMap(folderOf(profile)).current != nil) {
@@ -2202,7 +2209,17 @@ int32_t HTS_BL_CALL blForget(const char *profile, int32_t mode, uint32_t waitMs)
         return HTS_BL_RESULT_UNSUPPORTED;
     }
 
+    if (mode != HTS_BL_PROFILE_MEMORY && tooShallow(folderOf(profile))) {
+        return HTS_BL_RESULT_BAD_REQUEST;
+    }
+
     const std::string key = keyOf(profile, mode);
+
+    // A forget() below a folder being retried would write a map that the retry then deletes.
+    if (forgetRunning(key)) {
+        return HTS_BL_RESULT_BUSY;
+    }
+
     b.apiDepth++;
     b.pumping = true;
     b.forgetting.insert(key);

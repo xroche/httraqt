@@ -654,6 +654,8 @@ void testRetryBlocksNested()
     Run r;
     expect(openRun(&r, HTS_BL_PROFILE_KEEP, sub.UTF8String) == HTS_BL_RESULT_BUSY,
            "open() below a folder whose forget() is retried answers BUSY");
+    expect(api()->forget(sub.UTF8String, HTS_BL_PROFILE_KEEP, 5000) == HTS_BL_RESULT_BUSY,
+           "forget() below a folder whose forget() is retried answers BUSY");
 
     if (r.sid != 0) {
         closeRun(&r, HTS_BL_CLOSE_DISCARD);
@@ -774,6 +776,63 @@ void testOwedRetryWaitsForSession()
     expect([[NSFileManager defaultManager] fileExistsAtPath:mapPath(folder)], "the map stays while the session runs");
     closeRun(&r, HTS_BL_CLOSE_DISCARD);
     expect(api()->forget(d.UTF8String, HTS_BL_PROFILE_KEEP, 5000) == HTS_BL_RESULT_OK, "forget() after the session");
+}
+
+void testShallowForget()
+{
+    // The folder is missing, so a forget() that wrongly runs deletes nothing.
+    const char *f = "/htsbl-wk-test-missing";
+    expect(api()->forget(f, HTS_BL_PROFILE_KEEP, 0) == HTS_BL_RESULT_BAD_REQUEST,
+           "forget() of a folder just below the root answers BAD_REQUEST");
+    expect(api()->forget("/", HTS_BL_PROFILE_MEMORY, 0) == HTS_BL_RESULT_OK,
+           "control: a MEMORY profile takes any name");
+}
+
+const char *openOnDestroyedProfile = nullptr;
+int32_t openOnDestroyedResult = HTS_BL_RESULT_NONE;
+
+void HTS_BL_CALL openOnDestroyed(void *ctx, hts_browser_login_id, int32_t event, const char *, int32_t, const char *)
+{
+    if (event == HTS_BL_EV_PROFILE_DESTROYED && openOnDestroyedResult == HTS_BL_RESULT_NONE) {
+        openOnDestroyedResult = openRun(static_cast<Run *>(ctx), HTS_BL_PROFILE_KEEP, openOnDestroyedProfile);
+    }
+}
+
+/// Lets open() or cookies() of D drop D's stale cached profile, with a trace callback that calls open(D).
+void testTraceInLookup(bool viaOpen)
+{
+    NSString *d = homeFolder(viaOpen ? @"wk-trace-open" : @"wk-trace-cookies");
+    const char *f = d.UTF8String;
+    expect(openAndDiscard(HTS_BL_PROFILE_KEEP, f) == HTS_BL_RESULT_DISCARDED,
+           "control: open(KEEP) leaves a cached profile");
+    expect([[NSFileManager defaultManager] removeItemAtPath:mapPath(folderOf(f)) error:nil], "delete the map");
+    Run inner;
+    Run outer;
+    openOnDestroyedProfile = f;
+    openOnDestroyedResult = HTS_BL_RESULT_NONE;
+    bk().trace = openOnDestroyed;
+    bk().traceCtx = &inner;
+
+    if (viaOpen) {
+        expect(openRun(&outer, HTS_BL_PROFILE_KEEP, f) == HTS_BL_RESULT_OK, "open() drops the stale profile");
+    } else {
+        expect(api()->cookies(f, HTS_BL_PROFILE_KEEP, anyCookie, nullptr) == HTS_BL_RESULT_OK,
+               "cookies() drops the stale profile");
+    }
+
+    bk().trace = nullptr;
+    expect(openOnDestroyedResult != HTS_BL_RESULT_NONE, "control: the drop was traced");
+    expect(openOnDestroyedResult == HTS_BL_RESULT_BUSY, "open() from a trace callback inside the lookup answers BUSY");
+
+    Run *runs[] = {&inner, &outer};
+
+    for (Run *r : runs) {
+        if (r->sid != 0) {
+            closeRun(r, HTS_BL_CLOSE_DISCARD);
+        }
+    }
+
+    expect(api()->forget(f, HTS_BL_PROFILE_KEEP, 5000) == HTS_BL_RESULT_OK, "forget() the folder");
 }
 
 void testForgetOwedBusy()
@@ -1050,6 +1109,15 @@ int main(int argc, char **argv)
         }
         @autoreleasepool {
             testForgetOwedBusy();
+        }
+        @autoreleasepool {
+            testShallowForget();
+        }
+        @autoreleasepool {
+            testTraceInLookup(true);
+        }
+        @autoreleasepool {
+            testTraceInLookup(false);
         }
         @autoreleasepool {
             testFolderKey();
