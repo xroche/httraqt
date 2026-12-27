@@ -444,6 +444,10 @@ int main(int argc, char **argv)
 
         if (argc == 3 && std::strcmp(argv[1], "--keep-write") == 0) {
             keepWithCookie(@(argv[2]), @"keepme");
+            // The session's end flushes the cookie, and the process then exits at once, as HTTraQt may.
+            expect(pumpUntil(waitMs, ^{
+                return bk().flushes == 0;
+            }), "the KEEP session's end flushes its cookies");
             return exitCode();
         }
 

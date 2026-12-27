@@ -136,6 +136,7 @@ struct Backend {
     int apiDepth = 0;
     // Only one pumping call (run, cookies, forget, screenshot) may run at a time.
     bool pumping = false;
+    int flushes = 0; // cookie flushes not yet on disk
     std::atomic<int> forceAbsent{0};
     double harvestBoundMs = HTS_BL_HARVEST_MAX_MS;
     // Sessions with a close(HARVEST) still in the queue: open(FRESH) on their profile answers BUSY.
@@ -746,6 +747,24 @@ void destroyWindow(Session *s)
     unblockParent(s);
 }
 
+/// Writes the cookies of a disk profile now, rather than seconds later, so a run that quits at once keeps them.
+void flushCookies(Profile *p)
+{
+    WKHTTPCookieStore *cs = p->store.httpCookieStore;
+    // WebKit has no public flush, so an older one without this SPI keeps its own delay.
+    SEL sel = NSSelectorFromString(@"_flushCookiesToDiskWithCompletionHandler:");
+
+    if (p->mode == HTS_BL_PROFILE_MEMORY || cs == nil || ![cs respondsToSelector:sel]) {
+        return;
+    }
+
+    bk().flushes++;
+    void (^done)(void) = ^{
+        bk().flushes--;
+    };
+    reinterpret_cast<void (*)(id, SEL, id)>([cs methodForSelector:sel])(cs, sel, done);
+}
+
 void captureEnd(Session *s)
 {
     if (s->view != nil && s->view.URL != nil) {
@@ -815,6 +834,8 @@ void finish(Session *s, int32_t result)
             }
         }
     }
+
+    flushCookies(s->profile);
 
     // From here on, its id answers NO_SESSION.
     b.sessions.erase(sid);
