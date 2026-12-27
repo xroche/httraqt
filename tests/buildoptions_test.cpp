@@ -29,6 +29,12 @@ void expect(bool ok, const QByteArray &what)
     ::expect(ok, what.constData());
 }
 
+QSettings::Format iniFormat()
+{
+    static const QSettings::Format format = QSettings::registerFormat("ini", readWIniFile, writeWIniFile);
+    return format;
+}
+
 bool recordOpen(const QUrl &url)
 {
     opened << url;
@@ -44,7 +50,6 @@ QStringList engineArgs(HTTraQt *app)
 // Does @p key survive a save and a load, show in @p box, and send @p flag only when ticked?
 void roundTrip(HTTraQt *app, const char *key, const char *box, const char *flag)
 {
-    static const QSettings::Format format = QSettings::registerFormat("ini", readWIniFile, writeWIniFile);
     static int count = 0;
     const QString path = tmpDir->filePath(QString("profile%1.ini").arg(count++));
     const QByteArray what = QByteArray(key) + " ";
@@ -54,12 +59,12 @@ void roundTrip(HTTraQt *app, const char *key, const char *box, const char *flag)
     expect(!engineArgs(app).contains(flag), what + "sends nothing by default");
     cOptions::prOptions[key] = 1;
     {
-        QSettings s(path, format);
+        QSettings s(path, iniFormat());
         app->saveOptions(&s, false);
     }
     app->initOptions();
     {
-        QSettings s(path, format);
+        QSettings s(path, iniFormat());
         app->loadOptions(&s);
     }
     expect(cOptions::prOptions.value(key).toInt() == 1, what + "reloads as 1");
@@ -105,16 +110,16 @@ void structureRows(HTTraQt *app)
         expect(engineArgs(app).contains("--clean-urls") == takes, what + (takes ? " sends --clean-urls" : " holds back --clean-urls"));
         OptionsDialog d(app);
         QCheckBox *b = d.findChild<QCheckBox *>("checkCleanUrls");
-        expect(b->isEnabled() == takes && b->isChecked() == takes, what + (takes ? " keeps Clean URLs" : " greys Clean URLs"));
+        expect(b->isEnabled() == takes && b->isChecked(), what + (takes ? " keeps Clean URLs" : " greys Clean URLs and keeps its tick"));
         expect(b->toolTip() == d.translate(takes ? _CLEAN_URLS_TIP : _CLEAN_URLS_BLOCKED), what + ": the tooltip says why");
         d.getFromGUI();
-        expect(cOptions::prOptions.value("CleanUrls").toInt() == (takes ? 1 : 0), what + " saves what the box shows");
+        expect(cOptions::prOptions.value("CleanUrls").toInt() == 1, what + " saves the tick");
     }
 
     expect(refused == 12, "the engine refuses 12 of the 15 structures");
 }
 
-// Does ticking @p key grey and clear Clean URLs, with the reason, and unticking bring it back?
+// Does ticking @p key grey Clean URLs with the reason and keep its tick, and unticking bring it back?
 void conflictBox(HTTraQt *app, const char *key, const char *box)
 {
     const QByteArray what = QByteArray(key) + " ";
@@ -131,15 +136,17 @@ void conflictBox(HTTraQt *app, const char *key, const char *box)
         return;
     }
 
-    expect(!b->isEnabled() && !b->isChecked(), what + "greys Clean URLs from the profile");
+    expect(!b->isEnabled() && b->isChecked(), what + "greys Clean URLs from the profile and keeps its tick");
     expect(b->toolTip() == d.translate(_CLEAN_URLS_BLOCKED), what + "gives the greyed tooltip");
     other->setChecked(false);
-    expect(b->isEnabled() && b->toolTip() == d.translate(_CLEAN_URLS_TIP), what + "untick brings Clean URLs back");
-    b->setChecked(true);
-    other->setChecked(true);
-    expect(!b->isEnabled() && !b->isChecked(), what + "tick greys and clears Clean URLs");
+    expect(b->isEnabled() && b->isChecked() && b->toolTip() == d.translate(_CLEAN_URLS_TIP), what + "untick brings Clean URLs back ticked");
     d.getFromGUI();
-    expect(cOptions::prOptions.value("CleanUrls").toInt() == 0, what + "saves Clean URLs off");
+    expect(engineArgs(app).contains("--clean-urls"), what + "untick sends --clean-urls again");
+    other->setChecked(true);
+    expect(!b->isEnabled() && b->isChecked(), what + "tick greys Clean URLs and keeps its tick");
+    d.getFromGUI();
+    expect(cOptions::prOptions.value("CleanUrls").toInt() == 1, what + "saves the Clean URLs tick");
+    expect(!engineArgs(app).contains("--clean-urls"), what + "tick holds back --clean-urls again");
 }
 
 // Does the Experts page's TypeCheck 0 (-%N0) hold back and grey Clean URLs, and its other values keep it?
@@ -155,10 +162,10 @@ void typeCheck(HTTraQt *app)
         expect(args.contains("--clean-urls") == (value != 0), what + (value == 0 ? " holds back --clean-urls" : " sends --clean-urls"));
         OptionsDialog d(app);
         QCheckBox *b = d.findChild<QCheckBox *>("checkCleanUrls");
-        expect(b->isEnabled() == (value != 0) && b->isChecked() == (value != 0), what + (value == 0 ? " greys Clean URLs" : " keeps Clean URLs"));
+        expect(b->isEnabled() == (value != 0) && b->isChecked(), what + (value == 0 ? " greys Clean URLs and keeps its tick" : " keeps Clean URLs"));
         expect(b->toolTip() == d.translate(value == 0 ? _CLEAN_URLS_BLOCKED : _CLEAN_URLS_TIP), what + ": the tooltip says why");
         d.getFromGUI();
-        expect(cOptions::prOptions.value("CleanUrls").toInt() == (value == 0 ? 0 : 1), what + " saves what the box shows");
+        expect(cOptions::prOptions.value("CleanUrls").toInt() == 1, what + " saves the tick");
     }
 
     app->initOptions();
@@ -167,9 +174,31 @@ void typeCheck(HTTraQt *app)
     QComboBox *c = d.findChild<QComboBox *>("comboTypeCheck");
     b->setChecked(true);
     c->setCurrentIndex(0);
-    expect(!b->isEnabled() && !b->isChecked(), "picking TypeCheck No greys and clears Clean URLs");
+    expect(!b->isEnabled() && b->isChecked(), "picking TypeCheck No greys Clean URLs and keeps its tick");
     c->setCurrentIndex(2);
-    expect(b->isEnabled() && b->toolTip() == d.translate(_CLEAN_URLS_TIP), "leaving TypeCheck No brings Clean URLs back");
+    expect(b->isEnabled() && b->isChecked() && b->toolTip() == d.translate(_CLEAN_URLS_TIP), "leaving TypeCheck No brings Clean URLs back ticked");
+}
+
+// Does OK on a loaded project with Clean URLs and a conflict save the tick unchanged?
+void okKeepsTick(HTTraQt *app)
+{
+    const QString path = tmpDir->filePath("conflict.ini");
+    app->initOptions();
+    cOptions::prOptions["CleanUrls"] = 1;
+    cOptions::prOptions["Dos"] = 1;
+    {
+        QSettings s(path, iniFormat());
+        app->saveOptions(&s, false);
+    }
+    app->initOptions();
+    {
+        QSettings s(path, iniFormat());
+        app->loadOptions(&s);
+    }
+    OptionsDialog d(app);
+    d.findChild<QAbstractButton *>("buttonOk")->click();
+    expect(d.result() == QDialog::Accepted, "OK closes the dialog");
+    expect(cOptions::prOptions.value("CleanUrls").toInt() == 1, "OK on a project with a conflict saves Clean URLs on");
 }
 
 // Do get-files mode and options typed in the URL box hold back --clean-urls?
@@ -246,6 +275,7 @@ int main(int argc, char **argv)
     conflictBox(app, "SingleFile", "checkSingleFile");
     conflictBox(app, "MailIndex", "checkMailIndex");
     typeCheck(app);
+    okKeepsTick(app);
     hiddenConflicts(app);
     optionHelp(app);
 

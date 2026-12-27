@@ -49,9 +49,10 @@ class ProgressTab: public QWidget, public Ui::ProgressTab, public cTranslator
     public slots:
         /// Opens the details window of the transfer on row @p row, unless the row is empty or @p column is the cancel button.
         void showTransfer(int row, int column);
+        /// Refreshes the page from the engine's state. It hides QWidget::update().
+        void update();
 
     private slots:
-        void update();
         void cancelDwnload();
 
     protected:

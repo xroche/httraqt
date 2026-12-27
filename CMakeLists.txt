@@ -368,6 +368,10 @@ ENDIF()
 ADD_LIBRARY(fakebrowserlogin_noentry MODULE tests/fakebrowserlogin.cpp)
 TARGET_LINK_LIBRARIES(fakebrowserlogin_noentry PRIVATE Qt6::Core)
 TARGET_COMPILE_DEFINITIONS(fakebrowserlogin_noentry PRIVATE FAKE_BL_NO_ENTRY)
+FOREACH(fake fakebrowserlogin fakebrowserlogin_noentry)
+    # A backend never links libhttrack.
+    TARGET_INCLUDE_DIRECTORIES(${fake} PRIVATE $<TARGET_PROPERTY:Httrack::httrack,INTERFACE_INCLUDE_DIRECTORIES>)
+ENDFOREACH()
 HTTRAQT_ADD_TEST(loginbackend LIBS obj_loginbackend obj_loginbundle obj_projectfiles obj_scanrules Qt6::Widgets Qt6::Network
     Httrack::httrack ENV QT_QPA_PLATFORM=offscreen)
 TARGET_COMPILE_DEFINITIONS(loginbackend_test PRIVATE FAKE_LOGIN_LIBRARY="$<TARGET_FILE:fakebrowserlogin>"

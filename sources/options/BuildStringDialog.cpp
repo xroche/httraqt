@@ -38,8 +38,8 @@ BuildStringDialog::BuildStringDialog(QWidget *parent, const QString &text)
     optionsLabel->setText(translate(_BUILD_OPTIONS));
     okButton->setText(translate(_OK));
     pushButton->setText(translate(_CANCEL));
-    connect(okButton, SIGNAL(clicked()), this, SLOT(accept()));
-    connect(pushButton, SIGNAL(clicked()), this, SLOT(reject()));
+    connect(okButton, &QPushButton::clicked, this, &BuildStringDialog::accept);
+    connect(pushButton, &QPushButton::clicked, this, &BuildStringDialog::reject);
     fitScrollArea(wrapInScrollArea(label_2));
 }
 

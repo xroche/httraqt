@@ -46,7 +46,7 @@ optionsBuild::optionsBuild(QWidget* parent, Qt::WindowFlags fl)
     buildForm::checkCleanUrls->setProperty("helpTopic", "opt-clean-urls");
     buildForm::checkKeepExtension->setProperty("helpTopic", "opt-keep-extension");
 
-    connect(buildForm::label1209, SIGNAL(clicked()), this, SLOT(callBuildStringDialog()));
+    connect(buildForm::label1209, &QPushButton::clicked, this, &optionsBuild::callBuildStringDialog);
     connect(buildForm::label1045, &QComboBox::activated, this, &optionsBuild::confirmUserStructure);
     connect(buildForm::label1045, &QComboBox::currentIndexChanged, this, &optionsBuild::updateCleanUrls);
     connect(buildForm::label1030, &QCheckBox::toggled, this, &optionsBuild::updateCleanUrls);
@@ -87,19 +87,8 @@ void optionsBuild::updateCleanUrls()
     const QComboBox *typeCheck = dialog->findChild<QComboBox *>("comboTypeCheck");
     refused = refused || (typeCheck != nullptr && typeCheck->currentIndex() == 0); // -%N0 guesses the type from the address
 
-    if (refused && !loading) {
-        buildForm::checkCleanUrls->setChecked(false);
-    }
-
     buildForm::checkCleanUrls->setEnabled(!refused);
     buildForm::checkCleanUrls->setToolTip(this->dialog->translate(refused ? _CLEAN_URLS_BLOCKED : _CLEAN_URLS_TIP));
-}
-
-
-void optionsBuild::holdCleanUrls(bool on)
-{
-    loading = on;
-    updateCleanUrls();
 }
 
 
