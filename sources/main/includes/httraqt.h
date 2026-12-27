@@ -73,6 +73,12 @@ using namespace std;
 #include "ui_mainForm.h"
 
 class QScrollArea;
+class StartTab;
+class NewProjTab;
+class OptionsTab;
+class ConfirmTab;
+class ProgressTab;
+class FinalTab;
 
 #define PROGRAM_NAME        "HTTraQt"
 #define PROGRAM_FULL_NAME   "HTTraQt Website Copier v.%s"
@@ -383,7 +389,14 @@ class HTTraQt: public QMainWindow, public Ui::MainWindow, public cTranslator, pu
         QPixmap mainpix;
         QTimer *timerProgressUpdate;
         QTimer *timerDirRefresh;
-        QWidget *widgets[6];
+        enum Page { StartPage, NewProjPage, OptionsPage, ConfirmPage, ProgressPage, FinalPage, PageCount }; // index in widgets[]
+        QWidget *widgets[PageCount];
+        StartTab *startTab() const;
+        NewProjTab *newProjTab() const;
+        OptionsTab *optionsTab() const;
+        ConfirmTab *confirmTab() const;
+        ProgressTab *progressTab() const;
+        FinalTab *finalTab() const;
         buttonPanel* buttonsWidget;
 
         int  m_todo;

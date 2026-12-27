@@ -295,7 +295,7 @@ void HTTraQt::dropBundleSuffixes(const QString &projectDir, const QSet<QString> 
     const QString file = projectProfile(projectDir);
 
     if (loginsHeldFor(currentProjectDir(), projectDir)) {
-        OptionsTab *options = static_cast<OptionsTab*>(widgets[2]);
+        OptionsTab *options = optionsTab();
         options->textEdit->setPlainText(loginDropBundleSuffixes(options->textEdit->toPlainText(), names));
         QString url;
         GetProfile("CurrentUrl", url);
@@ -414,7 +414,7 @@ void HTTraQt::pickLoginBackend(const QString &library, hts_browser_login_get_fn 
         qWarning("Browser login: %s not used: %s", qPrintable(library), qPrintable(loginLibraryRefused));
     }
 
-    static_cast<OptionsTab *>(widgets[2])->updateLoginButton();
+    optionsTab()->updateLoginButton();
 }
 
 
@@ -682,7 +682,7 @@ void HTTraQt::launch()
     reloginQueue.open();
     reloginOn = loginHost->hasBackend() && !bundleDir.isEmpty() && hts_has_feature("challenge-hook") && hts_has_feature("live-login")
                 && hts_has_feature("bundle-login") && hts_has_feature("challenge-target");
-    m_todo = (static_cast<OptionsTab*>(widgets[2]))->comboAction->currentIndex();
+    m_todo = optionsTab()->comboAction->currentIndex();
 
     prepareCookiesJar();
     engineArgs = engineArguments(m_todo);
@@ -691,7 +691,7 @@ void HTTraQt::launch()
     initSInfo();
 
     // -#u makes the engine wait until this time of day before it starts.
-    const QString schedule = static_cast<ConfirmTab*>(widgets[3])->scheduleArgument();
+    const QString schedule = confirmTab()->scheduleArgument();
 
     if (!schedule.isEmpty()) {
         engineArgs << schedule;
@@ -705,8 +705,8 @@ void HTTraQt::launch()
     hts_init();
     global_opt = hts_create_opt();
 
-    ProgressTab *progress = static_cast<ProgressTab*>(widgets[4]);
-    progress->moveLogPages((static_cast<FinalTab*>(widgets[5]))->logTabs, progress->tabWidget);
+    ProgressTab *progress = progressTab();
+    progress->moveLogPages(finalTab()->logTabs, progress->tabWidget);
     progress->clearLog();
     engineLog.resetFailedSummary();
     installEngineLogHooks(global_opt, &engineLog);
@@ -743,6 +743,42 @@ static void enableByItems(QMenu *menu)
     menu->setEnabled(any);
 }
 
+
+StartTab *HTTraQt::startTab() const
+{
+    Q_ASSERT(qobject_cast<StartTab *>(widgets[StartPage]));
+    return static_cast<StartTab *>(widgets[StartPage]);
+}
+
+NewProjTab *HTTraQt::newProjTab() const
+{
+    Q_ASSERT(qobject_cast<NewProjTab *>(widgets[NewProjPage]));
+    return static_cast<NewProjTab *>(widgets[NewProjPage]);
+}
+
+OptionsTab *HTTraQt::optionsTab() const
+{
+    Q_ASSERT(qobject_cast<OptionsTab *>(widgets[OptionsPage]));
+    return static_cast<OptionsTab *>(widgets[OptionsPage]);
+}
+
+ConfirmTab *HTTraQt::confirmTab() const
+{
+    Q_ASSERT(qobject_cast<ConfirmTab *>(widgets[ConfirmPage]));
+    return static_cast<ConfirmTab *>(widgets[ConfirmPage]);
+}
+
+ProgressTab *HTTraQt::progressTab() const
+{
+    Q_ASSERT(qobject_cast<ProgressTab *>(widgets[ProgressPage]));
+    return static_cast<ProgressTab *>(widgets[ProgressPage]);
+}
+
+FinalTab *HTTraQt::finalTab() const
+{
+    Q_ASSERT(qobject_cast<FinalTab *>(widgets[FinalPage]));
+    return static_cast<FinalTab *>(widgets[FinalPage]);
+}
 
 HTTraQt::HTTraQt(QWidget* parent, Qt::WindowFlags flags)
     : QMainWindow(parent, flags), reloginQueue([this](bool paused) {
@@ -790,23 +826,23 @@ HTTraQt::HTTraQt(QWidget* parent, Qt::WindowFlags flags)
     buttonsWidget = new buttonPanel(this);
     gridLayoutB->addWidget(buttonsWidget);
 
-    widgets[0] = new StartTab(this);
-    gridLayoutM->addWidget(widgets[0]);
+    widgets[StartPage] = new StartTab(this);
+    gridLayoutM->addWidget(widgets[StartPage]);
 
-    widgets[1] = new NewProjTab(this);
-    gridLayoutM->addWidget(widgets[1]);
+    widgets[NewProjPage] = new NewProjTab(this);
+    gridLayoutM->addWidget(widgets[NewProjPage]);
 
-    widgets[2] = new OptionsTab(this);
-    gridLayoutM->addWidget(widgets[2]);
+    widgets[OptionsPage] = new OptionsTab(this);
+    gridLayoutM->addWidget(widgets[OptionsPage]);
 
-    widgets[3] = new ConfirmTab(this);
-    gridLayoutM->addWidget(widgets[3]);
+    widgets[ConfirmPage] = new ConfirmTab(this);
+    gridLayoutM->addWidget(widgets[ConfirmPage]);
 
-    widgets[4] = new ProgressTab(this);
-    gridLayoutM->addWidget(widgets[4]);
+    widgets[ProgressPage] = new ProgressTab(this);
+    gridLayoutM->addWidget(widgets[ProgressPage]);
 
-    widgets[5] = new FinalTab(this);
-    gridLayoutM->addWidget(widgets[5]);
+    widgets[FinalPage] = new FinalTab(this);
+    gridLayoutM->addWidget(widgets[FinalPage]);
 
     // The cap keeps the splitter from giving the buttons spare room, but must not cut a large font.
     groupButtons->setMaximumHeight(qMax(groupButtons->maximumHeight(), groupButtons->sizeHint().height()));
@@ -818,7 +854,7 @@ HTTraQt::HTTraQt(QWidget* parent, Qt::WindowFlags flags)
     timerProgressUpdate = new QTimer(this);
     timerDirRefresh =  new QTimer(this);
 
-    connect(timerProgressUpdate, &QTimer::timeout, static_cast<ProgressTab*>(widgets[4]), &ProgressTab::update);
+    connect(timerProgressUpdate, &QTimer::timeout, progressTab(), &ProgressTab::update);
     connect(timerDirRefresh, &QTimer::timeout, this, &HTTraQt::refreshDirModel);
 
     // A log-off or shutdown stops the mirror, so that the engine marks it as interrupted.
@@ -943,11 +979,11 @@ void HTTraQt::threadFinished(void)
     showEndTitle(end);
 
     // The final page keeps the log in view once the mirror is over.
-    ProgressTab *progress = static_cast<ProgressTab*>(widgets[4]);
+    ProgressTab *progress = progressTab();
     progress->showLog();
-    progress->moveLogPages(progress->tabWidget, (static_cast<FinalTab*>(widgets[5]))->logTabs);
+    progress->moveLogPages(progress->tabWidget, finalTab()->logTabs);
 
-    (static_cast<FinalTab*>(widgets[5]))->showEndState(end, message, reason);
+    finalTab()->showEndState(end, message, reason);
 
     // WinHTTrack brings a window hidden in the tray back, but leaves a minimized one alone.
     if (isHidden()) {
@@ -1304,7 +1340,7 @@ void HTTraQt::newProject()
 {
     // As in WinHTTrack, a window where no project name was chosen yet is reused.
     if (heldProjectDir().isEmpty()) {
-        static_cast<NewProjTab*>(widgets[1])->clearEntry();
+        newProjTab()->clearEntry();
         activatePage(0);
         return;
     }
@@ -1363,7 +1399,7 @@ bool HTTraQt::openProjectPath(const QString &path)
         return windowStarter(QStringList(path));
     }
 
-    (static_cast<NewProjTab*>(widgets[1]))->showProject(*project);
+    newProjTab()->showProject(*project);
     addToRecent(project->whtt());
     activatePage(1);
     activatePage(2);
@@ -1510,10 +1546,10 @@ void HTTraQt::showProjectTitle()
 
 void HTTraQt::restartWizard()
 {
-    static_cast<NewProjTab*>(widgets[1])->clearEntry();
-    static_cast<OptionsTab*>(widgets[2])->comboAction->setCurrentIndex(0);
-    static_cast<ConfirmTab*>(widgets[3])->radioStart->setChecked(true);
-    static_cast<ConfirmTab*>(widgets[3])->clearSchedule();
+    newProjTab()->clearEntry();
+    optionsTab()->comboAction->setCurrentIndex(0);
+    confirmTab()->radioStart->setChecked(true);
+    confirmTab()->clearSchedule();
 
     wizardRestarted = true;
     projectChosen = false;
@@ -1585,7 +1621,7 @@ void HTTraQt::openRecent(QAction *act)
 void HTTraQt::browseSites()
 {
     // WinHTTrack shows the base path's index, not the open project's.
-    const QString base = currentTab == 1 ? static_cast<NewProjTab*>(widgets[1])->editBasePath->text() : currentWorkDir;
+    const QString base = currentTab == 1 ? newProjTab()->editBasePath->text() : currentWorkDir;
     const QString top = browseIndex(base);
     openInBrowser(QUrl::fromLocalFile(top.isEmpty() ? base : top));
 }
@@ -1666,7 +1702,7 @@ void HTTraQt::loadOptionsFromFile()
     const std::optional<ProjectRef> project = projectOfProfile(fileName);
 
     if (project && currentTab < 2) {
-        (static_cast<NewProjTab*>(widgets[1]))->showProject(*project);
+        newProjTab()->showProject(*project);
     }
 
     QSettings s(fileName, WIniFormat);
@@ -1760,7 +1796,7 @@ void HTTraQt::addDroppedUrls(const QStringList &urls)
 void HTTraQt::viewTransfers()
 {
     // As in WinHTTrack, this shows the first transfer row, and nothing when it is empty.
-    static_cast<ProgressTab *>(widgets[4])->showTransfer(0, 0);
+    progressTab()->showTransfer(0, 0);
 }
 
 
@@ -2042,7 +2078,7 @@ void HTTraQt::activatePage(int pageNum)
 
     if (running) {
         for (int i = 1; i < NStatsBuffer; i++) {
-            (static_cast<ProgressTab*>(widgets[4]))->progressSheet->setRowHidden(i, true);
+            progressTab()->progressSheet->setRowHidden(i, true);
         }
 
         launch();
@@ -2063,7 +2099,7 @@ void HTTraQt::activatePage(int pageNum)
     buttonsWidget->onButtons(pageNum);
 
     if (pageNum == 1) {
-        static_cast<NewProjTab *>(widgets[1])->updateNext();
+        newProjTab()->updateNext();
     }
     fitScrollArea(pagesScroll);
 }
@@ -2073,7 +2109,7 @@ void HTTraQt::enterStartPage()
 {
     // WinHTTrack keeps the name the project page was left with, so New and Open then use a new window.
     if (currentTab == 1) {
-        NewProjTab *tab = static_cast<NewProjTab*>(widgets[1]);
+        NewProjTab *tab = newProjTab();
         const QString base = tab->editBasePath->text();
         const QString name = usableProjectName(base, tab->comboProjName->currentText());
         typedProjectDir = name.isEmpty() ? QString() : base + "/" + name;
@@ -2083,12 +2119,12 @@ void HTTraQt::enterStartPage()
 
 void HTTraQt::enterProjectPage()
 {
-    (static_cast<NewProjTab*>(widgets[1]))->editBasePath->setText(currentWorkDir);
+    newProjTab()->editBasePath->setText(currentWorkDir);
     // An unchanged path sends no textChanged, so list the projects made since the page was last shown.
-    (static_cast<NewProjTab*>(widgets[1]))->rebuildDirList();
+    newProjTab()->rebuildDirList();
 
     if (!wizardRestarted) { // a new wizard starts with no name, as in WinHTTrack
-        (static_cast<NewProjTab*>(widgets[1]))->selectProj(currentProject);
+        newProjTab()->selectProj(currentProject);
     }
 }
 
@@ -2096,7 +2132,7 @@ void HTTraQt::enterProjectPage()
 bool HTTraQt::enterOptionsPage()
 {
     if (currentTab == 1) {   // prüfe, ob die parameter i.o. sind: aus NewProjTab
-        if ((static_cast<NewProjTab*>(widgets[1]))->testIt() == false) {   // projektname muss vorhanden sein
+        if (newProjTab()->testIt() == false) {   // projektname muss vorhanden sein
             return false;
         }
     }
@@ -2110,13 +2146,13 @@ bool HTTraQt::enterOptionsPage()
 
     QString url;
     GetProfile("CurrentUrl", url);
-    (static_cast<OptionsTab*>(widgets[2]))->textEdit->setPlainText(url);
+    optionsTab()->textEdit->setPlainText(url);
 
     QString urlFile;
     GetProfile("CurrentURLList", urlFile);
-    (static_cast<OptionsTab*>(widgets[2]))->label1286->setText(urlFile);
+    optionsTab()->label1286->setText(urlFile);
 
-    QComboBox *actionBox = (static_cast<OptionsTab*>(widgets[2]))->comboAction;
+    QComboBox *actionBox = optionsTab()->comboAction;
 
     // Open on the project's saved action, as WinHTTrack does.
     if (actionProject != currentProjectDir()) {
@@ -2127,7 +2163,7 @@ bool HTTraQt::enterOptionsPage()
     }
 
     if (nProj == false) {
-        (static_cast<OptionsTab*>(widgets[2]))->updateLastAction();
+        optionsTab()->updateLastAction();
         getOptions();
     } else {
         // With no cache, only a continue action falls back to Download, as in WinHTTrack.
@@ -2148,21 +2184,21 @@ bool HTTraQt::enterOptionsPage()
 bool HTTraQt::enterConfirmPage()
 {
     if (currentTab == 2) {
-        if ((static_cast<OptionsTab*>(widgets[2]))->testIt() == false) {
+        if (optionsTab()->testIt() == false) {
             return false;
         }
 
-        const int action = (static_cast<OptionsTab*>(widgets[2]))->comboAction->currentIndex();
+        const int action = optionsTab()->comboAction->currentIndex();
 
         if (isContinueAction(action) && !checkContinue(true)) {
             return false;
         }
     }
 
-    QString url = (static_cast<OptionsTab*>(widgets[2]))->textEdit->toPlainText();
+    QString url = optionsTab()->textEdit->toPlainText();
     SetProfile("CurrentUrl", url);
 
-    QString urlFile = (static_cast<OptionsTab*>(widgets[2]))->urlListFile();
+    QString urlFile = optionsTab()->urlListFile();
     SetProfile("CurrentURLList", urlFile);
 
 
@@ -2197,7 +2233,7 @@ bool HTTraQt::enterProgressPage()
 bool HTTraQt::launchChecksPass()
 {
     // Refuse before leaving the confirm page.
-    if (cmdArgumentsOptions((static_cast<OptionsTab*>(widgets[2]))->comboAction->currentIndex()).isEmpty()) {
+    if (cmdArgumentsOptions(optionsTab()->comboAction->currentIndex()).isEmpty()) {
         MessageBox::exec(this, translate(_ERR), "The engine could not read the project settings. "
                          "Check the proxy address and port, "
                          "and keep each setting under 32000 bytes.", QMessageBox::Critical);
@@ -2433,14 +2469,14 @@ bool HTTraQt::getLangTable()
 
 void HTTraQt::setLangGUI()
 {
-    (static_cast<StartTab*>(widgets[0]))->translateTab();
-    (static_cast<NewProjTab*>(widgets[1]))->translateTab();
-    (static_cast<OptionsTab*>(widgets[2]))->translateTab();
-    (static_cast<ConfirmTab*>(widgets[3]))->translateTab();
-    (static_cast<ProgressTab*>(widgets[4]))->translateTab();
-    (static_cast<FinalTab*>(widgets[5]))->translateTab();
+    startTab()->translateTab();
+    newProjTab()->translateTab();
+    optionsTab()->translateTab();
+    confirmTab()->translateTab();
+    progressTab()->translateTab();
+    finalTab()->translateTab();
 
-    const std::optional<MirrorEnd> end = (static_cast<FinalTab*>(widgets[5]))->lastEnd();
+    const std::optional<MirrorEnd> end = finalTab()->lastEnd();
 
     if (currentTab == 5 && end) {
         showEndTitle(*end);
@@ -2646,11 +2682,11 @@ void HTTraQt::getMainOptionsFromGUI()
     QString str;
     QStringList sList;
 
-    str = (static_cast<OptionsTab*>(widgets[2]))->textEdit->toPlainText();
+    str = optionsTab()->textEdit->toPlainText();
     SetProfile("CurrentUrl", str);
 
     //end of combobox
-    str = (static_cast<OptionsTab*>(widgets[2]))->urlListFile();
+    str = optionsTab()->urlListFile();
     SetProfile("CurrentURLList", str);
 }
 
@@ -2739,9 +2775,9 @@ void HTTraQt::setMainOptionsToGUI()
     GetProfile("CurrentUrl", str);
     str.replace(" ", "\n");
 
-    (static_cast<OptionsTab*>(widgets[2]))->textEdit->setPlainText(str);
+    optionsTab()->textEdit->setPlainText(str);
 
     GetProfile("CurrentURLList", str);
-    (static_cast<OptionsTab*>(widgets[2]))->label1286->setText(str);
+    optionsTab()->label1286->setText(str);
 }
 

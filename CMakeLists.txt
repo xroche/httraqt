@@ -424,6 +424,7 @@ FOREACH(t
     mainwindow
     menus
     optfiles
+    pageaccessors
     pausewizard
     progresspage
     progressrefresh
