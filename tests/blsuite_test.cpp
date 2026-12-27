@@ -9,7 +9,6 @@
 #include <QDir>
 #include <QEventLoop>
 #include <QTimer>
-#include <clocale>
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
@@ -130,8 +129,6 @@ int main(int argc, char **argv)
     }
 
     QApplication app(argc, argv);
-    // TODO: drop once httrack #2977 makes blsuite.c read numbers the same way in every locale.
-    std::setlocale(LC_NUMERIC, "C");
     QProcess server;
     const QString readyFile = scratch + "/ready.json";
     const QJsonObject ready = startBlserver(server, python, blserverDir, readyFile);
