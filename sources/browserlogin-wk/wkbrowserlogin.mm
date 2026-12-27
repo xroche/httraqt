@@ -136,7 +136,7 @@ struct Backend {
     hts_browser_login_id nextId = 1;
     std::map<hts_browser_login_id, Session *> sessions;
     std::map<std::string, Profile *> profiles;
-    // Stores findProfile() dropped from the cache: forget() of their key still deletes them.
+    // Stores findProfile() evicted from the cache: forget() of their key still deletes them.
     std::map<std::string, NSMutableArray<NSUUID *> *> evicted;
     // While forget() drops these, open() and cookies() answer BUSY.
     std::set<std::string> forgetting;
@@ -323,7 +323,7 @@ std::vector<Session *> sessionsOn(const Profile *p)
     return list;
 }
 
-/// The sessions on any profile with KEY, the cached one and those findProfile() dropped.
+/// The ids of the sessions on any profile with KEY, the cached one and those findProfile() evicted.
 std::vector<hts_browser_login_id> sessionsOfKey(const std::string &key)
 {
     std::vector<hts_browser_login_id> list;
@@ -561,21 +561,8 @@ bool validMode(int32_t mode)
 /// A symlinked folder and its target must share one key, and creating the folder must not change it.
 NSString *resolvedPath(NSString *p)
 {
-    // A ".." after a missing folder would stay in the key, so drop each one with the folder before it.
-    NSMutableArray<NSString *> *parts = [NSMutableArray array];
-
-    for (NSString *c in p.pathComponents) {
-        if ([c isEqualToString:@".."]) {
-            if (parts.count > 1) {
-                [parts removeLastObject];
-            }
-        } else if (![c isEqualToString:@"."]) {
-            [parts addObject:c];
-        }
-    }
-
     NSMutableArray<NSString *> *missing = [NSMutableArray array];
-    NSString *head = [NSString pathWithComponents:parts];
+    NSString *head = p;
 
     while (!exists(head) && head.length > 1) {
         [missing insertObject:head.lastPathComponent atIndex:0];
@@ -589,12 +576,22 @@ NSString *resolvedPath(NSString *p)
     }
 
     NSString *out = [[NSFileManager defaultManager] stringWithFileSystemRepresentation:real length:std::strlen(real)];
+    bool folded = false;
 
+    // realpath() resolved the head's "..", so only the missing tail's fold by name.
     for (NSString *c in missing) {
-        out = [out stringByAppendingPathComponent:c];
+        if ([c isEqualToString:@".."]) {
+            out = out.stringByDeletingLastPathComponent;
+            folded = true;
+        } else if ([c isEqualToString:@"."]) {
+            folded = true;
+        } else {
+            out = [out stringByAppendingPathComponent:c];
+        }
     }
 
-    return out;
+    // A ".." can climb back into existing folders, whose symlinks then need resolving.
+    return folded ? resolvedPath(out) : out;
 }
 
 /// The folder a KEEP or FRESH profile named NAME uses.
@@ -683,6 +680,7 @@ void freeProfile(Profile *p, hts_browser_login_id traceId)
     delete p;
 }
 
+/// Removes P from the cache and frees it. P must have no session left.
 void dropProfile(Profile *p, hts_browser_login_id traceId)
 {
     bk().profiles.erase(p->key);
@@ -705,12 +703,13 @@ Profile *findProfile(const std::string &key)
         return p;
     }
 
-    // Nothing else deletes this store, so forget() of this key must still find it.
-    if (bk().evicted[key] == nil) {
-        bk().evicted[key] = [NSMutableArray array];
+    auto ev = bk().evicted.find(key);
+
+    if (ev == bk().evicted.end()) {
+        ev = bk().evicted.emplace(key, [NSMutableArray array]).first;
     }
 
-    [bk().evicted[key] addObject:p->uuid];
+    [ev->second addObject:p->uuid];
 
     if (sessionsOn(p).empty()) {
         dropProfile(p, noSession);
@@ -2061,7 +2060,9 @@ int32_t HTS_BL_CALL blForget(const char *profile, int32_t mode, uint32_t waitMs)
             [stores addObject:cachedStore];
         }
 
-        for (NSUUID *u in b.evicted[key]) {
+        auto ev = b.evicted.find(key);
+
+        for (NSUUID *u in ev != b.evicted.end() ? ev->second : @[]) {
             if (![stores containsObject:u]) {
                 [stores addObject:u];
             }
@@ -2075,6 +2076,13 @@ int32_t HTS_BL_CALL blForget(const char *profile, int32_t mode, uint32_t waitMs)
         if (!dropped || !removeFolder(folder, stores, waitMs)) {
             // open() and cookies() answer BUSY until a later try deletes it.
             if (exists(folder)) {
+                // A later try, maybe after a restart, knows the stores only from the map.
+                for (NSUUID *u in stores) {
+                    if (![u isEqual:m.current] && ![m.old containsObject:u]) {
+                        [m.old addObject:u];
+                    }
+                }
+
                 m.forget = true;
                 (void) writeMap(folder, m);
             }
