@@ -69,7 +69,7 @@ QString ConfirmTab::scheduleArgument() const
     const int hh = qBound(0, labelHH->text().toInt(), 23);
     const int mm = qBound(0, labelMM->text().toInt(), 59);
     const int ss = qBound(0, labelSS->text().toInt(), 59);
-    return " -#u" + QString::number(hh * 3600 + mm * 60 + ss);
+    return "-#u" + QString::number(hh * 3600 + mm * 60 + ss);
 }
 
 void ConfirmTab::clearSchedule()

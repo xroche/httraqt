@@ -381,7 +381,8 @@ class HTTraQt: public QMainWindow, public Ui::MainWindow, public cTranslator, pu
 
     public:
         MyThread* mth;
-        QString cmdOpt;
+        /// The engine's arguments, without argv[0]. launch() sets them before the engine thread starts.
+        QStringList engineArgs;
         /// Has the engine ended? The engine thread sets it and the GUI thread reads it.
         std::atomic<bool> termine{false};
         int soft_term_requested;
