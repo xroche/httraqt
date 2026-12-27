@@ -194,6 +194,19 @@
       <widget class="QCheckBox" name="checkCleanUrls"/>
      </item>
      <item>
+      <widget class="QLabel" name="labelCleanUrlsBlocked">
+       <property name="visible">
+        <bool>false</bool>
+       </property>
+       <property name="wordWrap">
+        <bool>true</bool>
+       </property>
+       <property name="indent">
+        <number>20</number>
+       </property>
+      </widget>
+     </item>
+     <item>
       <widget class="QCheckBox" name="checkKeepExtension"/>
      </item>
      <item>

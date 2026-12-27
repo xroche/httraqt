@@ -35,6 +35,7 @@
 #include <QMessageBox>
 #include <QStyle>
 #include <QSystemTrayIcon>
+#include <QThread>
 #include <QTimer>
 
 #include <QPointer>
@@ -153,15 +154,7 @@ class DirModel : public QFileSystemModel
         QVariant headerData ( int section, Qt::Orientation orientation, int role ) const override;
 };
 
-class MyThread : public QThread
-{
-    public:
-        void run() override;
-};
-
-
 class BrowserLoginHost;
-class QNetworkCookie;
 struct LoginSessionEnd;
 
 class HTTraQt: public QMainWindow, public Ui::MainWindow, public cTranslator, public cOptions
@@ -396,11 +389,12 @@ class HTTraQt: public QMainWindow, public Ui::MainWindow, public cTranslator, pu
         QMenu* trayIconMenu = nullptr;
 
     public:
-        MyThread* mth;
+        QThread* mth;
         QString cmdOpt;
         /// Has the engine ended? The engine thread sets it and the GUI thread reads it.
         std::atomic<bool> termine{false};
-        int soft_term_requested;
+        /// Was Stop pressed? The GUI thread sets it, and launch() clears it before the engine thread starts.
+        std::atomic<bool> soft_term_requested{false};
         /// Was Stop pressed a second time? The engine thread reads it, and then ends the mirror at once.
         std::atomic<bool> termine_requested{false};
         /// Is File > Pause transfer ticked? The crawl thread reads it while the engine is paused.
