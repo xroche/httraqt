@@ -33,7 +33,7 @@ inline QByteArray fileText(const QString &path)
     return f.open(QIODevice::ReadOnly) ? f.readAll() : QByteArray();
 }
 
-/// Returns the first shown login window of APP, or the last one when NEWEST is set; nullptr when none is shown.
+/// Returns the first shown login window of APP, or the last one when NEWEST is set, or nullptr when none is shown.
 inline BrowserLoginWindow *shownLogin(HTTraQt *app, bool newest = false)
 {
     BrowserLoginWindow *found = nullptr;
