@@ -143,7 +143,7 @@ int main(int argc, char **argv)
     // Every message box the login flow shows is answered at once.
     QStringList boxes;
     QTimer answer;
-    QObject::connect(&answer, &QTimer::timeout, [&boxes]() {
+    QObject::connect(&answer, &QTimer::timeout, &answer, [&boxes]() {
         if (QMessageBox *box = qobject_cast<QMessageBox *>(QApplication::activeModalWidget())) {
             boxes << box->text();
             box->done(QMessageBox::Yes);

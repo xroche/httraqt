@@ -11,10 +11,12 @@
 #include <QCloseEvent>
 #include <QCryptographicHash>
 #include <QCoreApplication>
+#include <QDateTime>
 #include <QDeadlineTimer>
 #include <QDialog>
 #include <QDir>
 #include <QFileInfo>
+#include <QLibraryInfo>
 #include <QEventLoop>
 #include <QHBoxLayout>
 #include <QLabel>
@@ -39,10 +41,15 @@
 #include <QWebEngineView>
 #include <QWindow>
 #include <QtWebEngineCore/qtwebenginecoreglobal.h>
+#include <QtWebEngineCore/qtwebenginecoreversion.h>
 #include <atomic>
 #include <climits>
 #include <cstring>
 #include <vector>
+
+#if defined(Q_OS_DARWIN) && QT_CONFIG(framework)
+#include <dlfcn.h>
+#endif
 
 #ifdef HTS_BROWSER_LOGIN_TEST
 #ifdef Q_OS_WIN
@@ -161,6 +168,8 @@ struct Backend {
     bool teardownPosted = false;
     // configure() sets this in the tests.
     std::atomic<int> forceAbsent{0};
+    // Qt found its helper process once, and keeps that path.
+    std::atomic<bool> runtimeSeen{false};
     // These sessions have a queued close(HARVEST).
     QMutex closeLock;
     QSet<hts_browser_login_id> queuedHarvests;
@@ -395,6 +404,7 @@ void makeWeb(Profile *p, hts_browser_login_id traceId)
     }
 
     Backend &b = bk();
+    b.runtimeSeen = true;
 
     if (!b.userAgent.isEmpty()) {
         p->web->setHttpUserAgent(QString::fromUtf8(b.userAgent));
@@ -438,7 +448,7 @@ void dropWeb(Profile *p, hts_browser_login_id traceId)
     traceDetail(traceId, HTS_BL_EV_PROFILE_DESTROYED, QString::fromUtf8(p->name));
 }
 
-/// This applies P's pending removals first.
+/// This applies P's pending removals first, and drops expired cookies.
 QList<QNetworkCookie> jarOf(Profile *p)
 {
     for (const QString &key : p->pendingRemovals) {
@@ -446,6 +456,17 @@ QList<QNetworkCookie> jarOf(Profile *p)
     }
 
     p->pendingRemovals.clear();
+    // Chromium reports no removal when a cookie expires.
+    const qint64 now = QDateTime::currentSecsSinceEpoch();
+
+    for (auto it = p->jar.begin(); it != p->jar.end();) {
+        if (!it->isSessionCookie() && it->expirationDate().toSecsSinceEpoch() <= now) {
+            it = p->jar.erase(it);
+        } else {
+            ++it;
+        }
+    }
+
     return p->jar.values();
 }
 
@@ -483,12 +504,20 @@ void info(Session *s, const char *key, const QString &value)
 
 void buildPage(Session *s, const QUrl &url);
 
-/// The end sequence reports these values.
-void noteView(Session *s)
+/// The end sequence reports these values for a session ending with RESULT.
+void noteView(Session *s, int32_t result)
 {
     if (s->view != nullptr) {
-        s->finalUrl = s->view->url().toString();
+        if (!s->view->url().isEmpty()) {
+            s->finalUrl = s->view->url().toString();
+        }
+
         s->windowSizeText = QString("%1x%2").arg(s->view->width()).arg(s->view->height());
+    }
+
+    // A page that never committed a URL ends on the one it was opening, unless the browser is gone.
+    if (s->finalUrl.isEmpty() && result != HTS_BL_RESULT_BROWSER_GONE) {
+        s->finalUrl = s->start.toString();
     }
 }
 
@@ -505,7 +534,7 @@ void finish(Session *s, int32_t result)
     deliverOpen(s);
 
     // on_open may have destroyed the parent, and the window with it.
-    noteView(s);
+    noteView(s, result);
     const QString userAgent = s->profile->web->httpUserAgent();
 
     const bool harvested = result == HTS_BL_RESULT_DONE_BUTTON || result == HTS_BL_RESULT_DONE_WINDOW
@@ -532,7 +561,10 @@ void finish(Session *s, int32_t result)
     }
 
     info(s, "user-agent", userAgent);
-    info(s, "final-url", s->finalUrl);
+
+    if (!s->finalUrl.isEmpty()) {
+        info(s, "final-url", s->finalUrl);
+    }
 
     // The size is unknown if the window died early.
     if (!s->windowSizeText.isEmpty()) {
@@ -600,7 +632,7 @@ void harvest(Session *s, int32_t result)
     s->result = result;
 
     // The parent may destroy the window early.
-    noteView(s);
+    noteView(s, result);
 
     if (!s->window.isNull()) {
         s->window->hide();
@@ -632,10 +664,12 @@ void wipe(Profile *p, hts_browser_login_id traceId)
 
         const QUrl url = s->view->url().isEmpty() ? loginTypedUrl(s->address->text()) : s->view->url();
 
+        s->finalUrl = url.toString();
+
         if (s->state == State::Open) {
             reload.insert(s->id, url);
-        } else {
-            s->finalUrl = url.toString();
+            // The wipe deletes those sites' cookies.
+            s->sites.clear();
         }
 
         delete s->view;
@@ -945,6 +979,11 @@ void buildPage(Session *s, const QUrl &url)
 
         t->address->setText(u.toString());
 
+        // The parent may delete the view without warning.
+        if (!u.isEmpty()) {
+            t->finalUrl = u.toString();
+        }
+
         if (!t->donePrefix.isEmpty() && underPrefix(u, t->donePrefix)) {
             harvest(t, HTS_BL_RESULT_DONE_BUTTON);
         }
@@ -1213,6 +1252,77 @@ const char *const englishTexts[] = {
     ""
 };
 
+/// Does Qt's helper process exist where Qt looks for it?
+bool helperFound()
+{
+    // Without an application the app folder is unknown, so answer on the safe side.
+    if (QCoreApplication::instance() == nullptr) {
+        return true;
+    }
+
+#if QTWEBENGINECORE_VERSION >= QT_VERSION_CHECK(6, 5, 0)
+    const QString name = QString::fromLatin1(qWebEngineProcessName());
+#else
+    const QString name = QStringLiteral("QtWebEngineProcess");
+#endif
+#ifdef Q_OS_WIN
+    QStringList binaries{name + ".exe"};
+#if QTWEBENGINECORE_VERSION < QT_VERSION_CHECK(6, 5, 0)
+    // A Qt 6.4 debug build names its helper with the debug postfix.
+    binaries << name + "d.exe";
+#endif
+#else
+    const QStringList binaries{name};
+#endif
+    // The search of subProcessPath() in Qt's web_engine_library_info.cpp.
+    QStringList candidates;
+    const QString fromEnv = qEnvironmentVariable("QTWEBENGINEPROCESS_PATH");
+
+    if (!fromEnv.isEmpty()) {
+        candidates << fromEnv;
+    } else {
+#if defined(Q_OS_DARWIN) && QT_CONFIG(framework)
+        Dl_info dl;
+
+        if (dladdr(reinterpret_cast<const void *>(&qWebEngineChromiumVersion), &dl) == 0 || dl.dli_fname == nullptr) {
+            return true;
+        }
+
+        const QString lib = QFile::decodeName(dl.dli_fname);
+        const qsizetype end = lib.lastIndexOf("QtWebEngineCore.framework/");
+
+        if (end < 0) {
+            return true;
+        }
+
+        candidates << lib.left(end) + "QtWebEngineCore.framework/Helpers/" + name + ".app/Contents/MacOS/" + name;
+#endif
+
+        for (const QString &binary : binaries) {
+#if !(defined(Q_OS_DARWIN) && QT_CONFIG(framework))
+            candidates << QLibraryInfo::path(QLibraryInfo::LibraryExecutablesPath) + "/" + binary;
+            candidates << QLibraryInfo::path(QLibraryInfo::BinariesPath) + "/" + binary;
+#endif
+            candidates << QCoreApplication::applicationDirPath() + "/" + binary;
+        }
+    }
+
+    for (const QString &c : candidates) {
+        if (QFileInfo::exists(c)) {
+            return true;
+        }
+    }
+
+    return false;
+}
+
+/// Is the runtime missing, or forced absent? Without its helper, Qt aborts the process.
+bool runtimeAbsent()
+{
+    const Backend &b = bk();
+    return b.forceAbsent.load() != 0 || (!b.runtimeSeen.load() && !helperFound());
+}
+
 int32_t HTS_BL_CALL blAvailable(char *version, size_t versionSize)
 {
     if (version != nullptr && versionSize > 0) {
@@ -1222,7 +1332,7 @@ int32_t HTS_BL_CALL blAvailable(char *version, size_t versionSize)
         version[n] = '\0';
     }
 
-    return bk().forceAbsent.load() != 0 ? 0 : 1;
+    return runtimeAbsent() ? 0 : 1;
 }
 
 /// Closes each open popup once, and at most eight, because one that ignores close() or opens another would loop.
@@ -1275,7 +1385,7 @@ hts_browser_login_id HTS_BL_CALL blOpen(const hts_browser_login_request *request
         return 0;
     }
 
-    if (b.forceAbsent.load() != 0) {
+    if (runtimeAbsent()) {
         res = HTS_BL_RESULT_NO_RUNTIME;
         return 0;
     }
@@ -1466,7 +1576,7 @@ int32_t HTS_BL_CALL blCookies(const char *profile, int32_t mode, hts_browser_log
         return HTS_BL_RESULT_BAD_REQUEST;
     }
 
-    if (b.forceAbsent.load() != 0) {
+    if (runtimeAbsent()) {
         return HTS_BL_RESULT_NO_RUNTIME;
     }
 
