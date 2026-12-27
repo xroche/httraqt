@@ -15,6 +15,7 @@
 #include <QFileInfo>
 #include <QCloseEvent>
 #include <QKeyEvent>
+#include <QLibraryInfo>
 #include <QLineEdit>
 #include <QInputMethodEvent>
 #include <QMainWindow>
@@ -898,6 +899,8 @@ static void testClearForgetsSites(QWidget *parent)
     expect(finishedWith(h, HTS_BL_RESULT_DONE_HOST), "the session ends");
     expect(h.events.filter("page:") == QStringList("page:" + other),
            qPrintable("on_page lists only the site visited after Clear, got " + h.events.filter("page:").join(',')));
+    expect(h.info.value("final-url") == (other + "/home").toUtf8(),
+           qPrintable("final-url is the last page, got " + QString::fromUtf8(h.info.value("final-url"))));
     api->forget("clearsites", HTS_BL_PROFILE_MEMORY, 0);
 }
 
@@ -917,6 +920,26 @@ static int testAbsentRuntime()
         return 1;
     }, nullptr) == HTS_BL_RESULT_NO_RUNTIME, "cookies() answers NO_RUNTIME");
     expect(h.events.isEmpty(), "a refused call calls nothing back");
+    QString helper = QString::fromLocal8Bit(saved);
+
+    for (const QString &dir : {
+                QLibraryInfo::path(QLibraryInfo::LibraryExecutablesPath), QLibraryInfo::path(QLibraryInfo::BinariesPath)
+            }) {
+        for (const char *name : {
+                    "/QtWebEngineProcess", "/QtWebEngineProcess.exe"
+                }) {
+            if (helper.isEmpty() && QFileInfo::exists(dir + name)) {
+                helper = dir + name;
+            }
+        }
+    }
+
+    if (helper.isEmpty()) {
+        std::printf("SKIP: no helper process to point QTWEBENGINEPROCESS_PATH at\n");
+    } else {
+        qputenv("QTWEBENGINEPROCESS_PATH", QFile::encodeName(helper));
+        expect(api->available(nullptr, 0) == 1, "available() answers 1 when QTWEBENGINEPROCESS_PATH names the helper");
+    }
 
     if (saved.isEmpty()) {
         qunsetenv("QTWEBENGINEPROCESS_PATH");
@@ -951,6 +974,10 @@ static void testParentGone()
 
         if (harvesting) {
             button(windowOf(parent), "Done")->click();
+        } else {
+            expect(waitFor([&]() {
+                return windowOf(parent)->findChild<QLineEdit *>()->text().endsWith("/home");
+            }), "the login page moves on to /home");
         }
 
         h.parent = nullptr;
@@ -964,6 +991,9 @@ static void testParentGone()
             expect(finishedWith(h, HTS_BL_RESULT_BROWSER_GONE) && h.cookies.isEmpty(),
                    "a parent destroyed during a session ends it as BROWSER_GONE");
             expect(!h.info.contains("window-size"), "BROWSER_GONE reports no window size it lost");
+            expect(h.info.value("final-url") == (base + "/home").toUtf8(),
+                   qPrintable("BROWSER_GONE reports the last page, not the start, got "
+                              + QString::fromUtf8(h.info.value("final-url"))));
         }
     }
 

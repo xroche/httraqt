@@ -504,8 +504,8 @@ void info(Session *s, const char *key, const QString &value)
 
 void buildPage(Session *s, const QUrl &url);
 
-/// The end sequence reports these values.
-void noteView(Session *s)
+/// The end sequence reports these values for a session ending with RESULT.
+void noteView(Session *s, int32_t result)
 {
     if (s->view != nullptr) {
         if (!s->view->url().isEmpty()) {
@@ -515,8 +515,8 @@ void noteView(Session *s)
         s->windowSizeText = QString("%1x%2").arg(s->view->width()).arg(s->view->height());
     }
 
-    // A page that never committed a URL ends on the one it was opening.
-    if (s->finalUrl.isEmpty()) {
+    // A page that never committed a URL ends on the one it was opening, unless the browser is gone.
+    if (s->finalUrl.isEmpty() && result != HTS_BL_RESULT_BROWSER_GONE) {
         s->finalUrl = s->start.toString();
     }
 }
@@ -534,7 +534,7 @@ void finish(Session *s, int32_t result)
     deliverOpen(s);
 
     // on_open may have destroyed the parent, and the window with it.
-    noteView(s);
+    noteView(s, result);
     const QString userAgent = s->profile->web->httpUserAgent();
 
     const bool harvested = result == HTS_BL_RESULT_DONE_BUTTON || result == HTS_BL_RESULT_DONE_WINDOW
@@ -561,7 +561,10 @@ void finish(Session *s, int32_t result)
     }
 
     info(s, "user-agent", userAgent);
-    info(s, "final-url", s->finalUrl);
+
+    if (!s->finalUrl.isEmpty()) {
+        info(s, "final-url", s->finalUrl);
+    }
 
     // The size is unknown if the window died early.
     if (!s->windowSizeText.isEmpty()) {
@@ -629,7 +632,7 @@ void harvest(Session *s, int32_t result)
     s->result = result;
 
     // The parent may destroy the window early.
-    noteView(s);
+    noteView(s, result);
 
     if (!s->window.isNull()) {
         s->window->hide();
@@ -661,12 +664,12 @@ void wipe(Profile *p, hts_browser_login_id traceId)
 
         const QUrl url = s->view->url().isEmpty() ? loginTypedUrl(s->address->text()) : s->view->url();
 
+        s->finalUrl = url.toString();
+
         if (s->state == State::Open) {
             reload.insert(s->id, url);
             // The wipe deletes those sites' cookies.
             s->sites.clear();
-        } else {
-            s->finalUrl = url.toString();
         }
 
         delete s->view;
@@ -976,6 +979,11 @@ void buildPage(Session *s, const QUrl &url)
 
         t->address->setText(u.toString());
 
+        // The parent may delete the view without warning.
+        if (!u.isEmpty()) {
+            t->finalUrl = u.toString();
+        }
+
         if (!t->donePrefix.isEmpty() && underPrefix(u, t->donePrefix)) {
             harvest(t, HTS_BL_RESULT_DONE_BUTTON);
         }
@@ -1247,17 +1255,26 @@ const char *const englishTexts[] = {
 /// Does Qt's helper process exist where Qt looks for it?
 bool helperFound()
 {
+    // Without an application the app folder is unknown, so answer on the safe side.
+    if (QCoreApplication::instance() == nullptr) {
+        return true;
+    }
+
 #if QTWEBENGINECORE_VERSION >= QT_VERSION_CHECK(6, 5, 0)
     const QString name = QString::fromLatin1(qWebEngineProcessName());
 #else
     const QString name = QStringLiteral("QtWebEngineProcess");
 #endif
 #ifdef Q_OS_WIN
-    const QString binary = name + ".exe";
-#else
-    const QString binary = name;
+    QStringList binaries{name + ".exe"};
+#if QTWEBENGINECORE_VERSION < QT_VERSION_CHECK(6, 5, 0)
+    // A Qt 6.4 debug build names its helper with the debug postfix.
+    binaries << name + "d.exe";
 #endif
-    // The same search as subProcessPath() in Qt's web_engine_library_info.cpp.
+#else
+    const QStringList binaries{name};
+#endif
+    // The search of subProcessPath() in Qt's web_engine_library_info.cpp.
     QStringList candidates;
     const QString fromEnv = qEnvironmentVariable("QTWEBENGINEPROCESS_PATH");
 
@@ -1272,18 +1289,22 @@ bool helperFound()
         }
 
         const QString lib = QFile::decodeName(dl.dli_fname);
-        const qsizetype end = lib.indexOf(".framework/");
+        const qsizetype end = lib.lastIndexOf("QtWebEngineCore.framework/");
 
         if (end < 0) {
             return true;
         }
 
-        candidates << lib.left(end) + ".framework/Helpers/" + name + ".app/Contents/MacOS/" + name;
-#else
-        candidates << QLibraryInfo::path(QLibraryInfo::LibraryExecutablesPath) + "/" + binary;
-        candidates << QLibraryInfo::path(QLibraryInfo::BinariesPath) + "/" + binary;
+        candidates << lib.left(end) + "QtWebEngineCore.framework/Helpers/" + name + ".app/Contents/MacOS/" + name;
 #endif
-        candidates << QCoreApplication::applicationDirPath() + "/" + binary;
+
+        for (const QString &binary : binaries) {
+#if !(defined(Q_OS_DARWIN) && QT_CONFIG(framework))
+            candidates << QLibraryInfo::path(QLibraryInfo::LibraryExecutablesPath) + "/" + binary;
+            candidates << QLibraryInfo::path(QLibraryInfo::BinariesPath) + "/" + binary;
+#endif
+            candidates << QCoreApplication::applicationDirPath() + "/" + binary;
+        }
     }
 
     for (const QString &c : candidates) {
