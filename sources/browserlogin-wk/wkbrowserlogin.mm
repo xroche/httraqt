@@ -1738,9 +1738,22 @@ int32_t HTS_BL_CALL blCookies(const char *profile, int32_t mode, hts_browser_log
 
             if (!asked && !q->clearing) {
                 asked = true;
-                [q->store.httpCookieStore getAllCookies:^(NSArray<NSHTTPCookie *> *got) {
-                    list = got ?: @[];
-                }];
+                WKWebsiteDataStore *store = q->store;
+                void (^read)(void) = ^{
+                    [store.httpCookieStore getAllCookies:^(NSArray<NSHTTPCookie *> *got) {
+                        list = got ?: @[];
+                    }];
+                };
+
+                // A disk store shows no cookie from an earlier run until WebKit loads it, and a fetch does that.
+                if (q->mode == HTS_BL_PROFILE_MEMORY) {
+                    read();
+                } else {
+                    [store fetchDataRecordsOfTypes:[NSSet setWithObject:WKWebsiteDataTypeCookies]
+                                 completionHandler:^(NSArray<WKWebsiteDataRecord *> *) {
+                                     read();
+                                 }];
+                }
             }
 
             return list != nil;

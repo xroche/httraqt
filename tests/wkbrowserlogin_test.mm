@@ -2,7 +2,7 @@
 // Copyright (C) 2026 Xavier Roche
 
 // Checks of the WKWebView backend that httrack's conformance suite does not make. It compiles the backend's source in.
-// Usage: wkbrowserlogin_test, or wkbrowserlogin_test --keep-read FOLDER UUID for the second process of the KEEP check.
+// Usage: wkbrowserlogin_test, or with --keep-write FOLDER or --keep-read FOLDER UUID for the two runs of the KEEP check.
 
 #include "../sources/browserlogin-wk/wkbrowserlogin.mm"
 // The directory-wide Qt definitions reach this target, which links no Qt.
@@ -381,14 +381,15 @@ int keepRead(const char *folder, const char *uuid)
     return res == HTS_BL_RESULT_OK && same && seen ? 0 : 1;
 }
 
-/// Runs this program with --keep-read. Returns its exit status, or -1.
-int spawnKeepRead(const char *self, NSString *folder, NSUUID *u)
+/// Runs this program with ARGS. Returns its exit status, or -1.
+int spawnSelf(const char *self, std::vector<const char *> args)
 {
-    const char *argv[] = {self, "--keep-read", folder.UTF8String, u.UUIDString.UTF8String, nullptr};
+    args.insert(args.begin(), self);
+    args.push_back(nullptr);
     pid_t pid = 0;
     int status = 0;
 
-    if (posix_spawn(&pid, self, nullptr, nullptr, const_cast<char *const *>(argv), environ) != 0
+    if (posix_spawn(&pid, self, nullptr, nullptr, const_cast<char *const *>(args.data()), environ) != 0
             || waitpid(pid, &status, 0) != pid) {
         return -1;
     }
@@ -399,27 +400,11 @@ int spawnKeepRead(const char *self, NSString *folder, NSUUID *u)
 void testKeepAcrossProcesses(const char *self)
 {
     NSString *k = homeFolder(@"wk-keep");
-    NSUUID *u = keepWithCookie(k, @"keepme");
-    bool ok = false;
-    auto it = bk().profiles.find(keyOf(k.UTF8String, HTS_BL_PROFILE_KEEP));
-
-    // As at the end of a process, so the second one finds the store free.
-    if (it != bk().profiles.end()) {
-        dropProfile(it->second, noSession);
-    }
-
-    // WebKit writes the cookie to disk in its own time, as the suite's flush_ms allows.
-    for (int i = 0; i < 30 && !ok && u != nil; i++) {
-        ok = spawnKeepRead(self, k, u) == 0;
-
-        if (!ok) {
-            pumpUntil(2000, ^{
-                return false;
-            });
-        }
-    }
-
-    expect(ok, "a second process reads the KEEP cookie through the same map");
+    // As in HTTraQt, one run logs in and quits, and a later run reads the cookie.
+    expect(spawnSelf(self, {"--keep-write", k.UTF8String}) == 0, "a first process stores a KEEP cookie and exits");
+    NSUUID *u = readMap(folderOf(k.UTF8String)).current;
+    expect(u != nil && spawnSelf(self, {"--keep-read", k.UTF8String, u.UUIDString.UTF8String}) == 0,
+           "a second process reads the KEEP cookie through the same map");
 }
 
 void testPre14()
@@ -456,6 +441,11 @@ int main(int argc, char **argv)
 {
     @autoreleasepool {
         ensureApp();
+
+        if (argc == 3 && std::strcmp(argv[1], "--keep-write") == 0) {
+            keepWithCookie(@(argv[2]), @"keepme");
+            return exitCode();
+        }
 
         if (argc == 4 && std::strcmp(argv[1], "--keep-read") == 0) {
             return keepRead(argv[2], argv[3]);
