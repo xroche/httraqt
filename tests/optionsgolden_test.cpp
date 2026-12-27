@@ -26,7 +26,10 @@ static QString valueText(const QVariant &v)
 // The build's OS, engine version and UI language change these, so they print as names.
 static QString portable(QString s)
 {
-    s.replace(cOptions::defaultOption("osID").toString(), "@OS@");
+    // Only the osID value: a profile can hold the same OS text in its own BrowserID.
+    const QString os = cOptions::defaultOption("osID").toString();
+    s.replace("osID=" + os, "osID=@OS@");
+    s.replace("osID\tQString\t" + os, "osID\tQString\t@OS@");
     s.replace(HTS_DEFAULT_USER_AGENT, "@AGENT@");
     s.replace(HTS_DEFAULT_FOOTER, "@FOOTER@");
     return s;
@@ -122,8 +125,10 @@ int main(int argc, char **argv)
         QFile golden(dir.filePath(QString(name).replace(".ini", ".golden")));
 
         if (write) {
-            golden.open(QIODevice::WriteOnly);
-            golden.write(got.toUtf8());
+            if (!golden.open(QIODevice::WriteOnly) || golden.write(got.toUtf8()) < 0) {
+                qWarning("cannot write %s", qPrintable(golden.fileName()));
+                return 1;
+            }
             continue;
         }
 
