@@ -19,6 +19,9 @@ int main()
         {"tab\there\r\nend", "tab here  end"},
         {"caf\xc3\xa9", "caf\xc3\xa9"},
         {"\xef\xbb\xbf-x", "\xef\xbb\xbf-x"}, // a leading U+FEFF stays
+        {"   ", "   "},
+        {"\"", "\""},
+        {"\xf0\x9f\x98\x80", "\xf0\x9f\x98\x80"}, // U+1F600, outside the BMP
     };
     int failures = 0;
 
