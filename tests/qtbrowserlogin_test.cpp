@@ -524,8 +524,8 @@ static void testDone(QWidget *parent)
         expect(!w->isVisible() && h.finished == 0, "Done hides the window at once");
         // A wait shorter than the settle, so the session cannot end during it.
         const bool clicked = clickParent(parent) != 0;
-        const int fired = pressShortcut(100);
-        expect(!clicked && fired <= 0 && h.finished == 0,
+        const int presses = pressShortcut(100);
+        expect(!clicked && presses <= 0 && h.finished == 0,
                "the parent takes no click and no shortcut between Done and on_finished");
     }
 
