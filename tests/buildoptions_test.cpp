@@ -142,7 +142,7 @@ void conflictBox(HTTraQt *app, const char *key, const char *box)
     expect(cOptions::prOptions.value("CleanUrls").toInt() == 0, what + "saves Clean URLs off");
 }
 
-// Does the Experts page's TypeCheck 0 (-%N0) hold back --clean-urls, and its other values keep it?
+// Does the Experts page's TypeCheck 0 (-%N0) hold back and grey Clean URLs, and its other values keep it?
 void typeCheck(HTTraQt *app)
 {
     for (int value = 0; value <= 2; value++) {
@@ -153,7 +153,23 @@ void typeCheck(HTTraQt *app)
         const QStringList args = engineArgs(app);
         expect(args.contains("-%N0") == (value == 0), what + (value == 0 ? " sends -%N0" : " sends no -%N0"));
         expect(args.contains("--clean-urls") == (value != 0), what + (value == 0 ? " holds back --clean-urls" : " sends --clean-urls"));
+        OptionsDialog d(app);
+        QCheckBox *b = d.findChild<QCheckBox *>("checkCleanUrls");
+        expect(b->isEnabled() == (value != 0) && b->isChecked() == (value != 0), what + (value == 0 ? " greys Clean URLs" : " keeps Clean URLs"));
+        expect(b->toolTip() == d.translate(value == 0 ? _CLEAN_URLS_BLOCKED : _CLEAN_URLS_TIP), what + ": the tooltip says why");
+        d.getFromGUI();
+        expect(cOptions::prOptions.value("CleanUrls").toInt() == (value == 0 ? 0 : 1), what + " saves what the box shows");
     }
+
+    app->initOptions();
+    OptionsDialog d(app);
+    QCheckBox *b = d.findChild<QCheckBox *>("checkCleanUrls");
+    QComboBox *c = d.findChild<QComboBox *>("comboTypeCheck");
+    b->setChecked(true);
+    c->setCurrentIndex(0);
+    expect(!b->isEnabled() && !b->isChecked(), "picking TypeCheck No greys and clears Clean URLs");
+    c->setCurrentIndex(2);
+    expect(b->isEnabled() && b->toolTip() == d.translate(_CLEAN_URLS_TIP), "leaving TypeCheck No brings Clean URLs back");
 }
 
 // Do get-files mode and options typed in the URL box hold back --clean-urls?

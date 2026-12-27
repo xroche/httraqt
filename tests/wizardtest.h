@@ -21,6 +21,7 @@
 #include <QTimer>
 #include "httraqt.h"
 #include "buttonPanel.h"
+#include "menuitems.h"
 #include "testdir.h"
 
 namespace wizard
@@ -72,6 +73,12 @@ inline void fillWizard(const QString &url, const QString &base, const char *proj
     } else if (step == ConfirmStart && app->currentTab == Confirm) {
         setup(Confirm);
         clickNext();
+        // Queued before the mirror can end, so it sees the progress page the click opened.
+        QTimer::singleShot(0, [] {
+            if (app->currentTab == Progress && !wrongMenuItems(app, Progress).isEmpty()) {
+                fail(qPrintable("the progress page sets these items wrong:" + wrongMenuItems(app, Progress)));
+            }
+        });
     }
 }
 

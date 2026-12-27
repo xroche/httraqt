@@ -3,15 +3,16 @@
 
 // Tests the browser login against blserver.py, with a no-login control.
 // The nodisk mode checks that a login leaves no browser profile, and no cookie outside the mirror.
+// The https mode logs in and mirrors over TLS. Only the test trusts the certificate.
 
-#include <QDeadlineTimer>
 #include <QDirIterator>
-#include <QEventLoop>
+#include <QJsonArray>
 #include <QJsonDocument>
 #include <QJsonObject>
 #include <QMap>
 #include <QMessageBox>
-#include <QNetworkCookie>
+#include <QNetworkAccessManager>
+#include <QNetworkReply>
 #include <QPointer>
 #include <QProcess>
 #include <QPushButton>
@@ -20,6 +21,7 @@
 #include <QWebEngineView>
 #include "browserlogin.h"
 #include "check.h"
+#include "logintest_helpers.h"
 #include "wizardtest.h"
 
 #ifndef Q_OS_MACOS
@@ -28,24 +30,12 @@ static const QByteArray protectedMarker = "PROTECTED-OK";
 static const QByteArray loginFormMarker = "<form id=\"login\"";
 static QByteArray automationJs;  // fills and sends the login form
 static bool withLogin = true;
+static bool overTls = false;
+// This is the URL of blserver.py's /log.
+static QString serverLog;
+// The check skips the requests made before the login ended.
+static int loginRequests = 0;
 static QString beforeFile;  // nodisk-child: lists its work folder there before the login
-
-template <typename F> static bool waitFor(F done, int ms = 30000)
-{
-    QDeadlineTimer deadline(ms);
-
-    while (!deadline.hasExpired() && !done()) {
-        QCoreApplication::processEvents(QEventLoop::AllEvents, 100);
-    }
-
-    return done();
-}
-
-static QByteArray fileText(const QString &path)
-{
-    QFile f(path);
-    return f.open(QIODevice::ReadOnly) ? f.readAll() : QByteArray();
-}
 
 /// Does a page the mirror saved in PROJECT hold TEXT?
 static bool savedHas(const QString &project, const QByteArray &text)
@@ -63,6 +53,39 @@ static bool savedHas(const QString &project, const QByteArray &text)
     return false;
 }
 
+/// Returns the fields of each cookie in the Netscape cookie file TEXT, by cookie name.
+static QMap<QByteArray, QList<QByteArray>> jarCookies(const QByteArray &text)
+{
+    QMap<QByteArray, QList<QByteArray>> cookies;
+
+    for (QByteArray line : text.split('\n')) {
+        if (line.startsWith("#HttpOnly_")) {
+            line = line.mid(10);
+        }
+
+        const QList<QByteArray> f = line.trimmed().split('\t');
+
+        if (!line.startsWith('#') && f.size() == 7 && !f[6].isEmpty()) {
+            cookies[f[5]] = f;
+        }
+    }
+
+    return cookies;
+}
+
+/// Returns the requests blserver.py logged, oldest first.
+static QJsonArray requestLog()
+{
+    QNetworkAccessManager net;
+    QNetworkReply *reply = net.get(QNetworkRequest(QUrl(serverLog)));
+    waitFor([reply]() {
+        return reply->isFinished();
+    });
+    const QJsonArray log = QJsonDocument::fromJson(reply->readAll()).array();
+    delete reply;
+    return log;
+}
+
 /// Lists every file and folder under DIR, relative to it.
 static QStringList entriesUnder(const QString &dir)
 {
@@ -77,31 +100,13 @@ static QStringList entriesUnder(const QString &dir)
     return out;
 }
 
-static bool loggedIn(HTTraQt *app)
-{
-    for (const QNetworkCookie &c : loginProfileCookies(app, app->currentProjectDir())) {
-        if (c.name() == "sid") {
-            return true;
-        }
-    }
-
-    return false;
-}
-
 static void logIn()
 {
     HTTraQt *app = wizard::app;
     QTextEdit *box = app->widgets[wizard::Options]->findChild<QTextEdit *>("textEdit");
     box->moveCursor(QTextCursor::Start);
     app->widgets[wizard::Options]->findChild<QPushButton *>("loginButton")->click();
-    QPointer<BrowserLoginWindow> win;
-
-    for (BrowserLoginWindow *w : app->findChildren<BrowserLoginWindow *>()) {
-        if (w->isVisible()) {
-            win = w;
-        }
-    }
-
+    QPointer<BrowserLoginWindow> win = shownLogin(app, true);
     QWebEngineView *view = win ? win->findChild<QWebEngineView *>() : nullptr;
     expect(view != nullptr, "Log in opens a browser window");
 
@@ -114,15 +119,10 @@ static void logIn()
         view->page()->runJavaScript(QString::fromUtf8(automationJs));
     });
     expect(waitFor([app, view]() {
-        return view->url().path() == "/protected" && loggedIn(app);
+        return view->url().path() == "/protected" && loginProfileHas(app, app->currentProjectDir(), "sid");
     }), "the login form signs in and lands on the protected page");
 
-    for (QPushButton *b : win->findChildren<QPushButton *>()) {
-        if (b->text() == app->translate(_LOGIN_DONE)) {
-            b->click();
-        }
-    }
-
+    clickButton(app, win, _LOGIN_DONE);
     expect(waitFor([box]() {
         return box->toPlainText().contains("#httrack-bundle=");
     }), "Done adds the bundle suffix to the address");
@@ -138,6 +138,14 @@ static void setup(wizard::Page p)
         }
 
         logIn();
+
+        if (overTls) {
+            loginRequests = requestLog().size();
+            // The Windows engine ignores SSL_CERT_FILE, so it cannot check this certificate.
+#ifndef Q_OS_WIN
+            cOptions::prOptions["CheckCert"] = 1;
+#endif
+        }
     }
 }
 
@@ -178,19 +186,7 @@ static int noDiskCheck(const QString &blserverDir, const QString &python)
     expect(finished && child.exitStatus() == QProcess::NormalExit && child.exitCode() == 0,
            "the login run passes and exits");
 
-    QMap<QByteArray, QByteArray> cookies;  // name to value
-
-    for (QByteArray line : fileText(home + "/websites/site/cookies.txt").split('\n')) {
-        if (line.startsWith("#HttpOnly_")) {
-            line = line.mid(10);
-        }
-
-        const QList<QByteArray> f = line.trimmed().split('\t');
-
-        if (!line.startsWith('#') && f.size() == 7 && !f[6].isEmpty()) {
-            cookies[f[5]] = f[6];
-        }
-    }
+    const QMap<QByteArray, QList<QByteArray>> cookies = jarCookies(fileText(home + "/websites/site/cookies.txt"));
 
     // Every cookie blserver.py sets on a plain HTTP login.
     for (const char *name : {
@@ -227,7 +223,7 @@ static int noDiskCheck(const QString &blserverDir, const QString &python)
         const QByteArray text = mirror ? QByteArray() : fileText(work + "/" + path);
 
         for (auto c = cookies.cbegin(); c != cookies.cend(); ++c) {
-            if (text.contains(c.value())) {
+            if (text.contains(c.value()[6])) {
                 std::printf("FAIL: the login cookie %s is on disk in %s\n", c.key().constData(), qPrintable(path));
                 failures++;
             }
@@ -251,8 +247,8 @@ int main(int argc, char **argv)
     QApplication qapp(argc, argv);
     const QByteArray mode = argc > 1 ? QByteArray(argv[1]) : QByteArray();
 
-    if (mode != "login" && mode != "nologin" && mode != "nodisk" && mode != "nodisk-child") {
-        std::printf("usage: loginflow login|nologin|nodisk BLSERVER_DIR PYTHON3\n");
+    if (mode != "login" && mode != "nologin" && mode != "nodisk" && mode != "nodisk-child" && mode != "https") {
+        std::printf("usage: loginflow login|nologin|nodisk|https BLSERVER_DIR PYTHON3\n");
         return 1;
     }
 
@@ -265,6 +261,7 @@ int main(int argc, char **argv)
 
 #endif
     withLogin = mode != "nologin";
+    overTls = mode == "https";
     const bool child = mode == "nodisk-child";
     const QString blserverDir = argc > 2 ? QString::fromLocal8Bit(argv[2]) : QString();
     const QString python = argc > 3 ? QString::fromLocal8Bit(argv[3]) : QString();
@@ -298,8 +295,18 @@ int main(int argc, char **argv)
         return !ready.isEmpty();
     }, 20000), "blserver.py starts");
     automationJs = fileText(ready.value("automation_script").toString());
-    const QString url = ready.value("http_localhost").toString() + "/protected";
-    expect(!automationJs.isEmpty() && url.startsWith("http://localhost:"), "blserver.py gives its address and script");
+    const QString scheme = overTls ? "https" : "http";
+    const QString url = ready.value(scheme + "_localhost").toString() + "/protected";
+    expect(!automationJs.isEmpty() && url.startsWith(scheme + "://localhost:"), "blserver.py gives its address and script");
+    serverLog = ready.value("http_localhost").toString() + "/log";
+
+    if (overTls) {
+        // WebEngine reads its flags when the login makes the first profile.
+        const QByteArray flags = qgetenv("QTWEBENGINE_CHROMIUM_FLAGS");
+        qputenv("QTWEBENGINE_CHROMIUM_FLAGS", QByteArray(flags + " --ignore-certificate-errors-spki-list="
+                + ready.value("spki_sha256").toString().toLatin1()));
+        qputenv("SSL_CERT_FILE", QFile::encodeName(ready.value("cert").toString()));
+    }
 
     HTTraQt *app = new HTTraQt(0, Qt::Window);
     app->show();
@@ -339,6 +346,30 @@ int main(int argc, char **argv)
         expect(bundle.isEmpty() && QDir(project).entryList({"*.hts"}).isEmpty(), "no login, no bundle");
         expect(savedHas(project, loginFormMarker), "the mirror saves the login form");
         expect(!savedHas(project, protectedMarker), "the mirror without a login cannot save the protected page");
+    }
+
+    if (overTls) {
+        const QMap<QByteArray, QList<QByteArray>> jar = jarCookies(fileText(project + "/" + bundle + ".hts"));
+
+        for (const char *name : {
+                    "nonesecure", "secureonly"
+                }) {
+            expect(jar.value(name).value(3) == "TRUE", qPrintable(QString("the bundle has the Secure cookie %1").arg(name)));
+        }
+
+        expect(jar.value("sid").value(3) == "FALSE", "the cookie sid, set without Secure, stays not Secure in the bundle");
+
+        const QJsonArray log = requestLog();
+        int tlsProtected = 0;
+
+        for (int i = loginRequests; i < log.size(); i++) {
+            const QJsonObject r = log[i].toObject();
+            const QJsonArray sent = r.value("cookies").toArray();
+            tlsProtected += r.value("scheme").toString() == "https" && r.value("path").toString() == "/protected"
+                            && sent.contains("secureonly") && sent.contains("nonesecure") ? 1 : 0;
+        }
+
+        expect(loginRequests > 0 && tlsProtected > 0, "the mirror sends the Secure cookies to the protected page over HTTPS");
     }
 
     if (withLogin) {

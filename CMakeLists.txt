@@ -342,7 +342,7 @@ HTTRAQT_ADD_TEST(mnemonic LIBS obj_mnemonic Qt6::Core)
 HTTRAQT_ADD_TEST(systemproxy LIBS obj_systemproxy Qt6::Core)
 HTTRAQT_ADD_TEST(mirrorend LIBS obj_mirrorend obj_translator Qt6::Widgets Httrack::httrack PROPERTIES TIMEOUT 120)
 HTTRAQT_ADD_TEST(urllogin LIBS obj_urllogin Qt6::Core Httrack::httrack)
-HTTRAQT_ADD_TEST(progresstext LIBS obj_progresstext Qt6::Core Httrack::httrack)
+HTTRAQT_ADD_TEST(progresstext LIBS obj_progresstext obj_translator Qt6::Widgets Httrack::httrack)
 HTTRAQT_ADD_TEST(enginelog LIBS obj_enginelog Qt6::Core Httrack::httrack)
 
 HTTRAQT_ADD_TEST(resourcedirs LIBS obj_resourcedirs Qt6::Core)
@@ -506,14 +506,14 @@ IF(HTTRAQT_LOGIN_BROWSER_BUILT)
     ELSEIF(NOT Python3_Interpreter_FOUND)
         MESSAGE(WARNING "No Python 3 interpreter: the loginflow tests do not run")
     ENDIF()
-    FOREACH(mode login nologin nodisk)
+    FOREACH(mode login nologin nodisk https)
         HTTRAQT_ADD_TEST(loginflow_${mode} EXE loginflow ARGS ${mode} "${HTTRACK_BROWSERLOGIN_DIR}" "${Python3_EXECUTABLE}"
             APP HOME loginflow_${mode}
             ENV QT_QPA_PLATFORM=offscreen ${TEST_C_LOCALE} PROPERTIES TIMEOUT 300 SKIP_RETURN_CODE 77)
     ENDFOREACH()
 
     # The tests that open a web page. The sanitizer job runs them apart, see build.yml.
-    SET_TESTS_PROPERTIES(addurllogin fontsize fontsize_de loginbrowser loginflow_login loginflow_nodisk loginflow_nologin
+    SET_TESTS_PROPERTIES(addurllogin fontsize fontsize_de loginbrowser loginflow_https loginflow_login loginflow_nodisk loginflow_nologin
         reloginclear qtbrowserlogin ${qtbrowserlogin_modes}
         PROPERTIES LABELS webengine)
 ENDIF()
@@ -522,6 +522,14 @@ FOREACH(saved off on)
     HTTRAQT_ADD_TEST(endnotice_${saved} EXE endnotice ARGS ${saved} APP HOME endnotice-${saved} ENV QT_QPA_PLATFORM=offscreen ${TEST_C_LOCALE})
 ENDFOREACH()
 
+FIND_PACKAGE(Python3 COMPONENTS Interpreter)
+IF(Python3_Interpreter_FOUND)
+    HTTRAQT_ADD_TEST(smoke_mirror COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/tests/smoke_mirror.py
+        $<TARGET_FILE:${CMAKE_PROJECT_NAME}> HOME smoke_mirror ENV QT_QPA_PLATFORM=offscreen
+        PROPERTIES TIMEOUT 900)
+ELSE()
+    MESSAGE(WARNING "No Python 3 interpreter: the smoke_mirror test does not run")
+ENDIF()
 HTTRAQT_ADD_TEST(cmdline COMMAND ${CMAKE_COMMAND} -DAPP=$<TARGET_FILE:${CMAKE_PROJECT_NAME}> -DVERSION=${HTTRAQT_VERSION}
     -P ${CMAKE_CURRENT_SOURCE_DIR}/tests/cmdline.cmake HOME cmdline ENV QT_QPA_PLATFORM=offscreen)
 HTTRAQT_ADD_TEST(asprintf_result COMMAND ${CMAKE_COMMAND} -DSRC=${CMAKE_CURRENT_SOURCE_DIR} -P ${CMAKE_CURRENT_SOURCE_DIR}/tests/asprintf_result.cmake)

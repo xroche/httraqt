@@ -1,12 +1,14 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Xavier Roche
 
-// The progress page shows the elapsed time, both transfer rates and every byte size with units, and no stop text after Stop.
+// The progress page shows the elapsed time, both transfer rates and every byte size with units, the parse percent, and no stop text after Stop.
 
 #include <atomic>
 #include <cstdio>
 #include <type_traits>
 #include <QApplication>
+#include <QLabel>
+#include <QProgressBar>
 #include <QStandardPaths>
 #include "httraqt.h"
 #include "ProgressTab.h"
@@ -85,6 +87,15 @@ int main(int argc, char **argv)
         title += " - [" + app.translate(_NEWPROJECT) + "]"; // no project was chosen
         expect(app.windowTitle(), qPrintable(title), "window title");
     }
+
+    // Row 0's bar shows the engine's parse percent, as WinHTTrack does.
+    app.global_opt->state._hts_in_html_parsing = 1;
+    app.global_opt->state._hts_in_html_done = 42;
+    progress->inProcessRefresh();
+    QProgressBar *bar = static_cast<QProgressBar *>(progress->progressSheet->cellWidget(0, 1));
+    expect(QString::number(bar->value()) + "/" + QString::number(bar->maximum()), "42/100", "parse bar");
+    expect(static_cast<QLabel *>(progress->progressSheet->cellWidget(0, 0))->text(), "scanning", "parse row text");
+    app.global_opt->state._hts_in_html_parsing = 0;
 
     // Stop ends the mirror at once, so the status line must not invite a second press.
     app.soft_term_requested = 1;
