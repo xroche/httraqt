@@ -35,19 +35,6 @@ extern "C"
 
 
 
-
-
-// hotfix for the htsglobal macros
-// to disable
-#ifdef maximum
-#undef maximum
-#endif
-
-#ifdef minimum
-#undef minimum
-#endif
-
-
 void httraq_main();
 
 void wrapper_init(t_hts_callbackarg* carg);
