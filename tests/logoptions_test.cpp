@@ -155,23 +155,58 @@ void manifestHeldBack(HTTraQt *app)
 {
     app->initOptions();
     cOptions::prOptions["Manifest"] = 1;
+    cOptions::prOptions["MailIndex"] = 1;
 
     for (const char *word : {"-%Z", "-%Z1", "-q%Z", "--single-file", "--single-file=on", "--single-file-max-size 5000",
                              "--single-file-max-size=5000", "-%Zs 5000"
                             }) {
         cOptions::prOptions["CurrentUrl"] = QString(QString(word) + " http://example.com/");
-        expect(!app->engineArguments(0).contains("--manifest"), QByteArray(word) + " in the URL box holds back --manifest");
+        const QStringList args = app->engineArguments(0);
+        expect(!args.contains("--manifest"), QByteArray(word) + " in the URL box holds back --manifest");
+        expect(!args.contains("--mime-html") && !args.contains("-%M"), QByteArray(word) + " in the URL box holds back the mail archive");
     }
 
     for (const char *word : {"-%Z0", "--single-file=0", "--single-file=off", "-*%Z*"}) {
         cOptions::prOptions["CurrentUrl"] = QString(QString(word) + " http://example.com/");
-        expect(app->engineArguments(0).contains("--manifest"), QByteArray(word) + " in the URL box keeps --manifest");
+        const QStringList args = app->engineArguments(0);
+        expect(args.contains("--manifest"), QByteArray(word) + " in the URL box keeps --manifest");
+        expect(args.contains("--mime-html"), QByteArray(word) + " in the URL box keeps the mail archive");
     }
 
     cOptions::prOptions["Manifest"] = 0;
     cOptions::prOptions["SingleFile"] = 1;
     cOptions::prOptions["CurrentUrl"] = QString("http://example.com/ --manifest");
     expect(app->engineArguments(0).count("--manifest") == 1, "a --manifest typed in the URL box reaches the engine, which explains its refusal");
+    cOptions::prOptions["MailIndex"] = 0;
+    cOptions::prOptions["CurrentUrl"] = QString("http://example.com/ -%M");
+    expect(app->engineArguments(0).count("-%M") == 1, "a -%M typed in the URL box reaches the engine, which explains its refusal");
+}
+
+// Does single-file grey the mail archive with the reason, keep its tick, and send no -%M?
+void mailArchiveGreyed(HTTraQt *app)
+{
+    app->initOptions();
+    cOptions::prOptions["SingleFile"] = 1;
+    cOptions::prOptions["MailIndex"] = 1;
+    QStringList args = engineArgs(app);
+    expect(args.contains("--single-file") && !args.contains("--mime-html") && !args.contains("-%M"),
+           "SingleFile holds back the mail archive: " + args.join(' ').toUtf8());
+    cOptions::prOptions["SingleFile"] = 0;
+    expect(engineArgs(app).contains("--mime-html"), "without SingleFile, the mail archive sends --mime-html");
+    cOptions::prOptions["SingleFile"] = 1;
+    saveAndLoad(app);
+    OptionsDialog d(app);
+    QCheckBox *b = d.findChild<QCheckBox *>("checkMailIndex");
+    QCheckBox *single = d.findChild<QCheckBox *>("checkSingleFile");
+    expect(!b->isEnabled() && b->isChecked(), "SingleFile greys the mail archive on load and keeps its tick");
+    expect(b->toolTip() == d.translate(_MANIFEST_BLOCKED), "SingleFile gives the greyed mail archive tooltip");
+    single->setChecked(false);
+    expect(b->isEnabled() && b->isChecked() && b->toolTip() == d.translate(_MAIL_INDEX_TIP),
+           "unticking SingleFile brings the mail archive back ticked");
+    single->setChecked(true);
+    expect(!b->isEnabled() && b->isChecked(), "ticking SingleFile greys the mail archive and keeps its tick");
+    d.getFromGUI();
+    expect(cOptions::prOptions.value("MailIndex").toInt() == 1, "SingleFile saves the mail archive tick unchanged");
 }
 
 // Does single-file grey Manifest with the reason, keep its tick, and hold back --manifest?
@@ -233,6 +268,7 @@ int main(int argc, char **argv)
     warcMaxSizeGreyed(app);
     manifestGreyed(app);
     manifestKeptOnOk(app);
+    mailArchiveGreyed(app);
     manifestHeldBack(app);
 
     delete app;

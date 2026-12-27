@@ -55,7 +55,6 @@ optionsLog::optionsLog(QWidget* parent, Qt::WindowFlags fl)
     logForm::checkEvents->setProperty("helpTopic", "opt-events");
     connect(logForm::checkWarc, &QCheckBox::toggled, this, &optionsLog::warcToggled);
     warcToggled(logForm::checkWarc->isChecked());
-    logForm::checkMailIndex->setToolTip(this->dialog->translate(_MAIL_INDEX_TIP));
     logForm::checkChanges->setToolTip(this->dialog->translate(_CHANGES_TIP));
     logForm::checkSingleFile->setToolTip(this->dialog->translate(_SINGLE_FILE_TIP));
     logForm::editSingleFileMax->setToolTip(this->dialog->translate(_SINGLE_FILE_MAX_TIP));
@@ -76,13 +75,15 @@ void optionsLog::warcToggled(bool on)
     logForm::editWarcMaxSize->setEnabled(on);
 }
 
-// The engine ignores the size without single-file and refuses the manifest with it, so Manifest is greyed but keeps its tick, as in WinHTTrack.
+// The engine ignores the size without single-file and refuses the manifest and the mail archive with it, so those are greyed but keep their tick, as in WinHTTrack.
 void optionsLog::singleFileToggled(bool on)
 {
     logForm::labelSingleFileMax->setEnabled(on);
     logForm::editSingleFileMax->setEnabled(on);
     logForm::checkManifest->setEnabled(!on);
     logForm::checkManifest->setToolTip(this->dialog->translate(on ? _MANIFEST_BLOCKED : _MANIFEST_TIP));
+    logForm::checkMailIndex->setEnabled(!on);
+    logForm::checkMailIndex->setToolTip(this->dialog->translate(on ? _MANIFEST_BLOCKED : _MAIL_INDEX_TIP));
 }
 
 

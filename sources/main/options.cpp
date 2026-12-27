@@ -700,6 +700,7 @@ QStringList cOptions::engineArguments(int num)
 
     if (std::any_of(args.cbegin(), args.cend(), isSingleFile)) {
         holdBack("--manifest");
+        holdBack("--mime-html");
     }
 
     if (!cookiesJar.isEmpty()) {
