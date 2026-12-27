@@ -117,6 +117,7 @@ struct Session {
     int32_t result = HTS_BL_RESULT_NONE;
     bool openDelivered = false;
     bool waitsWipe = false; // opened while its profile had a wipe pending
+    bool harvestWanted = false; // its harvest waits for that wipe
     QPointer<QDialog> window;
     QWebEngineView *view = nullptr;
     QWebEnginePage *page = nullptr;
@@ -583,8 +584,9 @@ void harvest(Session *s, int32_t result)
         return;
     }
 
-    // A FRESH session must never harvest the cookies its wipe is about to delete.
+    // A session must never harvest cookies a pending wipe will delete.
     if (s->waitsWipe && s->profile->clearing) {
+        s->harvestWanted = true;
         const hts_browser_login_id id = s->id;
         QTimer::singleShot(settleMs, bk().poster, [id, result]() {
             if (Session *t = findSession(id)) {
@@ -659,8 +661,6 @@ void wipe(Profile *p, hts_browser_login_id traceId)
 
     // This includes windows opened during the wipe.
     for (Session *s : sessionsOn(p)) {
-        s->waitsWipe = false;
-
         if (s->state == State::Open && !s->window.isNull() && s->page == nullptr) {
             buildPage(s, reload.value(s->id, s->start));
         }
@@ -746,8 +746,8 @@ bool ofWindow(QObject *o, const QWidget *top)
         w = w->parentWidget();
     }
 
-    // A floating dock, toolbar or tool window is part of its parent, but a dialog is a window of its own.
-    while (w != nullptr && w->window() != top && qobject_cast<QDialog *>(w->window()) == nullptr) {
+    // A floating dock, toolbar or tool window is part of its parent, but any other window is its own.
+    while (w != nullptr && w->window() != top && w->window()->windowType() == Qt::Tool) {
         w = w->window()->parentWidget();
     }
 
@@ -762,13 +762,6 @@ class ParentBlocker : public QObject
         {
             parentHandle->installEventFilter(this);
             qApp->installEventFilter(this);
-
-            // A popup open now would take the input of the login window.
-            while (QWidget *popup = QApplication::activePopupWidget()) {
-                if (!popup->close()) {
-                    break;
-                }
-            }
         }
 
         ~ParentBlocker() override
@@ -788,8 +781,8 @@ class ParentBlocker : public QObject
                 return parentShortcut(o, e);
             }
 
-            // The user may not close the parent, but the host still may.
-            if (o == parentWidget.data() && e->type() == QEvent::Close && e->spontaneous()) {
+            // The user may not close the parent or its tool windows, but the host still may.
+            if (e->type() == QEvent::Close && e->spontaneous() && o->isWidgetType() && ofWindow(o, parentWidget)) {
                 e->ignore();
                 return true;
             }
@@ -819,7 +812,6 @@ class ParentBlocker : public QObject
                 case QEvent::Drop:
                 case QEvent::NativeGesture:
                 case QEvent::Gesture:
-                case QEvent::GestureOverride:
                 case QEvent::TouchBegin:
                 case QEvent::TouchUpdate:
                 case QEvent::TouchEnd:
@@ -1162,7 +1154,8 @@ QString folderOf(const char *name)
         at = QFileInfo(at.absolutePath());
     }
 
-    const QString real = at.canonicalFilePath();
+    // A root has no other name, so it stays as written.
+    const QString real = at.isRoot() ? QString() : at.canonicalFilePath();
     return real.isEmpty() ? path : QDir::cleanPath(real + tail);
 }
 
@@ -1264,12 +1257,12 @@ hts_browser_login_id HTS_BL_CALL blOpen(const hts_browser_login_request *request
         return 0;
     }
 
-    // A FRESH wipe would empty a pending harvest's cookies, and a queued close(HARVEST) counts as pending.
+    // A FRESH wipe would empty a pending harvest's cookies, and a queued or deferred close(HARVEST) counts as pending.
     if (p != nullptr && fresh) {
         QMutexLocker lock(&b.closeLock);
 
         for (Session *o : sessionsOn(p)) {
-            if (o->state != State::Open || b.queuedHarvests.contains(o->id)) {
+            if (o->state != State::Open || o->harvestWanted || b.queuedHarvests.contains(o->id)) {
                 res = HTS_BL_RESULT_BUSY;
                 return 0;
             }

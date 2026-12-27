@@ -1283,12 +1283,26 @@ static void testWipeAfterQueuedDone(QWidget *parent)
     expect(w != nullptr && waitFor([&]() {
         return traced.events.contains(traceOf(HTS_BL_EV_COOKIE, 0, "sid")) && a.events.contains("open");
     }), "the race session logs in");
-    Host fresh, other;
+    Host b, fresh, other, late;
+    hts_browser_login_request rb = request(&b, folder.constData(), "/home", HTS_BL_PROFILE_KEEP);
+    const hts_browser_login_id bId = api->open(&rb, nullptr);
     hts_browser_login_request rf = request(&fresh, folder.constData(), "/home", HTS_BL_PROFILE_FRESH);
+    hts_browser_login_request rl = request(&late, folder.constData(), "/home", HTS_BL_PROFILE_FRESH);
     int32_t freshResult = HTS_BL_RESULT_NONE;
+    int32_t lateResult = HTS_BL_RESULT_NONE;
     other.whenOpen = [&](Host *) {
         QMetaObject::invokeMethod(button(w, "Done"), &QPushButton::click, Qt::QueuedConnection);
         api->close(api->open(&rf, &freshResult), HTS_BL_CLOSE_HARVEST);
+        // B's later harvest delays the wipe, and the FRESH harvest with it.
+        QTimer::singleShot(150, [bId]() {
+            api->close(bId, HTS_BL_CLOSE_HARVEST);
+        });
+    };
+    // Both other harvests ended, but the FRESH session still waits for its wipe.
+    b.whenFinished = [&](Host *) {
+        QTimer::singleShot(50, [&]() {
+            api->close(api->open(&rl, &lateResult), HTS_BL_CLOSE_DISCARD);
+        });
     };
     hts_browser_login_request ro = request(&other, "other", "/home");
     api->open(&ro, nullptr);
@@ -1299,6 +1313,9 @@ static void testWipeAfterQueuedDone(QWidget *parent)
     }), "the FRESH wipe runs once the harvest ended");
     expect(finishedWith(fresh, HTS_BL_RESULT_DONE_HOST) && !fresh.cookies.contains("sid"),
            "a FRESH session closed before its wipe harvests none of the old cookies");
+    expect(finishedWith(b, HTS_BL_RESULT_DONE_HOST) && waitFor([&]() {
+        return lateResult != HTS_BL_RESULT_NONE;
+    }) && lateResult == HTS_BL_RESULT_BUSY, "a FRESH open waits for a harvest that waits for a wipe");
     api->close(other.id, HTS_BL_CLOSE_DISCARD);
     waitFor([&]() {
         return other.finished > 0;
@@ -1547,7 +1564,26 @@ static bool clickThroughWindow(QPushButton *b)
     return clicks > 0;
 }
 
-/// A floating dock of the parent is blocked with it, but the host's own dialog stays usable.
+/// Returns the button of a new window of PARENT with window FLAGS.
+static QPushButton *windowButton(QWidget *parent, Qt::WindowFlags flags)
+{
+    QWidget *w = new QWidget(parent, flags);
+    w->resize(100, 40);
+    QPushButton *b = new QPushButton("window", w);
+    b->setGeometry(0, 0, 100, 30);
+    w->show();
+    return b;
+}
+
+/// Does a close from the title bar leave W open?
+static bool userCloseKept(QWidget *w)
+{
+    QCloseEvent userClose;
+    QApplication::sendEvent(w->windowHandle(), &userClose);
+    return w->isVisible();
+}
+
+/// The parent's floating dock and tool windows are blocked with it, but its other windows stay usable.
 static void testToolWindows()
 {
     QMainWindow main;
@@ -1559,12 +1595,29 @@ static void testToolWindows()
     main.addDockWidget(Qt::LeftDockWidgetArea, dock);
     dock->setFloating(true);
     dock->show();
+    QPushButton *inTool = windowButton(&main, Qt::Tool);
     QDialog *dialog = new QDialog(&main);
     QPushButton *inDialog = new QPushButton("dialog", dialog);
     inDialog->setGeometry(0, 0, 100, 30);
     dialog->show();
-    expect(dock->isWindow() && clickThroughWindow(inDock) && clickThroughWindow(inDialog),
-           "the floating dock and the dialog take clicks before the login");
+    QMainWindow *second = new QMainWindow(&main);
+    QPushButton *inSecond = new QPushButton("second", second);
+    second->setCentralWidget(inSecond);
+    second->resize(100, 40);
+    second->show();
+    const QList<QPair<QPushButton *, const char *>> usable = {
+        {inDialog, "a QDialog of the parent takes a click during the login"},
+        {inSecond, "a second QMainWindow takes a click during the login"},
+        {windowButton(&main, Qt::Dialog), "a Qt::Dialog widget takes a click during the login"},
+        {windowButton(&main, Qt::Window), "a Qt::Window widget takes a click during the login"},
+    };
+    bool before = dock->isWindow() && clickThroughWindow(inDock) && clickThroughWindow(inTool);
+
+    for (const auto &u : usable) {
+        before = before && clickThroughWindow(u.first);
+    }
+
+    expect(before, "the parent's windows take clicks before the login");
     Host h;
     h.parent = &main;
     hts_browser_login_request r = request(&h, "tools", "/home");
@@ -1573,7 +1626,14 @@ static void testToolWindows()
         return h.events.contains("open");
     });
     expect(!clickThroughWindow(inDock), "the floating dock takes no click during the login");
-    expect(clickThroughWindow(inDialog), "the host's dialog takes a click during the login");
+    expect(!clickThroughWindow(inTool), "the tool window takes no click during the login");
+
+    for (const auto &u : usable) {
+        expect(clickThroughWindow(u.first), u.second);
+    }
+
+    expect(userCloseKept(dock) && userCloseKept(inTool->window()), "the user cannot close the dock or the tool window");
+    expect(inTool->window()->close(), "the host can close the tool window during the login");
     api->close(h.id, HTS_BL_CLOSE_DISCARD);
     expect(finishedWith(h, HTS_BL_RESULT_DISCARDED), "the tool window session ends");
     api->forget("tools", HTS_BL_PROFILE_MEMORY, 0);
@@ -1654,7 +1714,7 @@ static void testShortcuts()
         std::fprintf(stderr, "SKIP: no active window here, so only the application shortcut is tested\n");
     }
 
-    // Without an active window, Ctrl+K could not fire anyway, so pressing it would prove nothing.
+    // Ctrl+K needs an active window.
     const auto pressAll = [&press, active]() {
         if (active) {
             press(Qt::Key_K);
@@ -1917,7 +1977,7 @@ int main(int argc, char **argv)
     expect(keyAndWheelParent(parent) == 2, "a key and a wheel reach the parent");
     expect(clickParentButton(parent) == 1, "a click reaches the parent's button");
 
-    // Each quit mode ends the application, which Qt allows only once per process.
+    // Each mode runs alone in its own process.
     const QByteArray mode = argc > 1 ? QByteArray(argv[1]) : QByteArray();
 
     if (mode == "--run-exit" || mode == "--quit" || mode == "--quit-in-callback" || mode == "--quit-in-forget"
