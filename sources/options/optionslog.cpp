@@ -48,7 +48,7 @@ optionsLog::optionsLog(QWidget* parent, Qt::WindowFlags fl)
     logForm::editWarcFile->setValidator(new QRegularExpressionValidator(QRegularExpression("(?!-)[^/\\\\:\"]*"), this));
     logForm::editWarcFile->setMaxLength(255);
     logForm::editWarcMaxSize->setToolTip(this->dialog->translate(_WARC_MAX_SIZE_TIP));
-    logForm::editWarcMaxSize->setValidator(new QRegularExpressionValidator(QRegularExpression("[0-9]{0,18}"), this));
+    logForm::editWarcMaxSize->setValidator(new QRegularExpressionValidator(QRegularExpression("[0-9]{0,19}"), this));
     logForm::checkEvents->setToolTip(this->dialog->translate(_EVENTS_TIP));
     logForm::editWarcMaxSize->setProperty("helpTopic", "opt-warc-max-size");
     logForm::checkManifest->setProperty("helpTopic", "opt-manifest");
@@ -59,7 +59,7 @@ optionsLog::optionsLog(QWidget* parent, Qt::WindowFlags fl)
     logForm::checkChanges->setToolTip(this->dialog->translate(_CHANGES_TIP));
     logForm::checkSingleFile->setToolTip(this->dialog->translate(_SINGLE_FILE_TIP));
     logForm::editSingleFileMax->setToolTip(this->dialog->translate(_SINGLE_FILE_MAX_TIP));
-    logForm::editSingleFileMax->setValidator(new QRegularExpressionValidator(QRegularExpression("[0-9]{0,18}"), this));
+    logForm::editSingleFileMax->setValidator(new QRegularExpressionValidator(QRegularExpression("[0-9]{0,19}"), this));
     connect(logForm::checkSingleFile, &QCheckBox::toggled, this, &optionsLog::singleFileToggled);
     singleFileToggled(logForm::checkSingleFile->isChecked());
 }

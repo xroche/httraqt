@@ -44,6 +44,7 @@ optionsBuild::optionsBuild(QWidget* parent, Qt::WindowFlags fl)
     buildForm::label1036->setToolTip(this->dialog->translate(_NOT_PURGE_TIP));
     buildForm::checkKeepExtension->setToolTip(this->dialog->translate(_KEEP_EXT_TIP));
     buildForm::checkCleanUrls->setProperty("helpTopic", "opt-clean-urls");
+    buildForm::labelCleanUrlsBlocked->setText(this->dialog->translate(_CLEAN_URLS_BLOCKED));
     buildForm::checkKeepExtension->setProperty("helpTopic", "opt-keep-extension");
 
     connect(buildForm::label1209, &QPushButton::clicked, this, &optionsBuild::callBuildStringDialog);
@@ -89,6 +90,7 @@ void optionsBuild::updateCleanUrls()
 
     buildForm::checkCleanUrls->setEnabled(!refused);
     buildForm::checkCleanUrls->setToolTip(this->dialog->translate(refused ? _CLEAN_URLS_BLOCKED : _CLEAN_URLS_TIP));
+    buildForm::labelCleanUrlsBlocked->setVisible(refused);
 }
 
 

@@ -1832,11 +1832,23 @@ static void warcRowsFirst(HTTraQt *app)
     const QRect cdx = d.findChild<QWidget *>("checkWarcCdx")->geometry();
     const QRect wacz = d.findChild<QWidget *>("checkWacz")->geometry();
     expect(row == 4 && cdx.top() == wacz.top() && cdx.left() - warc.left() >= 16 && wacz.left() > cdx.right(), "CDXJ and WACZ sit side by side, indented under WARC");
-    expect(cell("labelWarcMaxSize") == QPoint(0, 5) && cell("checkManifest") == QPoint(0, 6) && cell("checkEvents") == QPoint(0, 7),
-           "the WARC segment size, Manifest and Events follow them");
-    expect(cell("checkLogFiles") == QPoint(0, 8), "the log row follows those");
-    expect(cell("editWarcFile") == QPoint(1, 3) && cell("editWarcMaxSize") == QPoint(1, 5) && cell("comboLogType") == QPoint(1, 8),
+    expect(cell("labelWarcMaxSize") == QPoint(0, 5) && cell("checkLogFiles") == QPoint(0, 6), "the WARC segment size, then the log row, follow them");
+    expect(cell("checkChanges") == QPoint(0, 13) && cell("checkManifest") == QPoint(0, 14) && cell("checkEvents") == QPoint(0, 15),
+           "Manifest and Events are the last rows, after \"Report what changed\"");
+    expect(cell("editWarcFile") == QPoint(1, 3) && cell("editWarcMaxSize") == QPoint(1, 5) && cell("comboLogType") == QPoint(1, 6),
            "the fields sit beside their labels");
+
+    QStringList tabOrder;
+    QWidget *page = d.findChild<QWidget *>("logForm");
+
+    for (QWidget *w = page->nextInFocusChain(); w != page; w = w->nextInFocusChain()) {
+        if (page->isAncestorOf(w) && (w->focusPolicy() & Qt::TabFocus)) {
+            tabOrder << w->objectName();
+        }
+    }
+
+    expect(tabOrder.mid(tabOrder.size() - 3) == QStringList({"checkChanges", "checkManifest", "checkEvents"}),
+           "Tab reaches Manifest and Events last", tabOrder.join(' '));
 }
 
 // Does every list combo show and save the key's default when the saved row does not exist, as WinHTTrack does?
