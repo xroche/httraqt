@@ -44,15 +44,15 @@ void checkFields()
         fail("MM and SS without HH start a wait");
     }
 
-    if (argumentFor("25", "", "") != " -#u82800") {
+    if (argumentFor("25", "", "") != "-#u82800") {
         fail("HH 25 is not clamped to 23");
     }
 
-    if (argumentFor("1", "75", "99") != " -#u7199") {
+    if (argumentFor("1", "75", "99") != "-#u7199") {
         fail("MM and SS 75 and 99 are not clamped to 59");
     }
 
-    if (argumentFor("8", "5", "") != " -#u29100") {
+    if (argumentFor("8", "5", "") != "-#u29100") {
         fail("08:05 is not sent as 29100 seconds");
     }
 }
@@ -93,7 +93,7 @@ void tick(const QString &url, const QString &base)
         break;
 
     case CheckKept:
-        if (confirm()->scheduleArgument() != " -#u29730") {
+        if (confirm()->scheduleArgument() != "-#u29730") {
             fail("Back then Next lost the start time");
         }
 

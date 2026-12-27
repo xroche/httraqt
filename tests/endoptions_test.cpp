@@ -129,7 +129,7 @@ int main(int argc, char **argv)
         fail("cannot listen");
     }
 
-    QObject::connect(&server, &QTcpServer::newConnection, [&server] {
+    QObject::connect(&server, &QTcpServer::newConnection, &server, [&server] {
         while (QTcpSocket *s = server.nextPendingConnection()) {
             serve(s);
         }
@@ -143,7 +143,7 @@ int main(int argc, char **argv)
 
     sinceStep.start();
     QTimer timer;
-    QObject::connect(&timer, &QTimer::timeout, [url, base] {
+    QObject::connect(&timer, &QTimer::timeout, &timer, [url, base] {
         tick(url, base);
     });
     timer.start(100);

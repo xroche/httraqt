@@ -287,28 +287,10 @@ QString shownLaunchWord(const QString &w, const QString &notShown)
 }
 
 
-// The words of @p field as hts_main2() gets them, after the quoting and the split of the launch.
+// The words of @p field as hts_main2() gets them.
 static QList<QByteArray> launchedWords(const QString &field)
 {
-    QStringList quoted;
-
-    for (const QString &w : engineWords(field)) {
-        quoted << quoteCommandArg(w);
-    }
-
-    int argc = 0;
-    char **argv = hts_split_command("httraqt", quoted.join(' ').toUtf8().constData(), &argc);
-    QList<QByteArray> words;
-
-    if (argv != nullptr) {
-        for (int i = 1; i < argc; i++) {
-            words << QByteArray(argv[i]);
-        }
-
-        hts_free(argv);
-    }
-
-    return words;
+    return commandArgv("httraqt", engineWords(field)).mid(1);
 }
 
 

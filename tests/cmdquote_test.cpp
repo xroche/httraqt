@@ -19,6 +19,9 @@ int main()
         {"tab\there\r\nend", "tab here  end"},
         {"caf\xc3\xa9", "caf\xc3\xa9"},
         {"\xef\xbb\xbf-x", "\xef\xbb\xbf-x"}, // a leading U+FEFF stays
+        {"   ", "   "},
+        {"\"", "\""},
+        {"\xf0\x9f\x98\x80", "\xf0\x9f\x98\x80"}, // U+1F600, outside the BMP
     };
     int failures = 0;
 
@@ -34,6 +37,30 @@ int main()
         }
 
         hts_free(argv);
+    }
+
+    // commandArgv() gives hts_main2() what the quoted, joined and split command line gave.
+    QStringList args;
+    QStringList quoted;
+
+    for (const auto &c : cases) {
+        args << exactUtf8(c.value);
+        quoted << quoteCommandArg(exactUtf8(c.value));
+    }
+
+    int argc = 0;
+    char **argv = hts_split_command("t", quoted.join(' ').toUtf8().constData(), &argc);
+    QByteArrayList split;
+
+    for (int i = 0; argv != nullptr && i < argc; i++) {
+        split << argv[i];
+    }
+
+    hts_free(argv);
+
+    if (commandArgv("t", args) != split || split.size() != args.size() + 1) {
+        std::printf("FAIL: commandArgv() differs from the split command line\n");
+        failures++;
     }
 
     return failures != 0;

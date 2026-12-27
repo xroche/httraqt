@@ -128,7 +128,7 @@ void arm()
     QStandardPaths::setTestModeEnabled(true); // a run outside ctest must not touch the real settings
     clock.start();
     QTimer *timer = new QTimer(QCoreApplication::instance());
-    QObject::connect(timer, &QTimer::timeout, tick);
+    QObject::connect(timer, &QTimer::timeout, timer, tick);
     timer->start(50);
 }
 }

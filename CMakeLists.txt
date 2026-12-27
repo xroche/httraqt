@@ -18,7 +18,7 @@ SET(CMAKE_CXX_STANDARD_REQUIRED ON)
 SET(CMAKE_CXX_EXTENSIONS OFF)
 
 # QStringBuilder in every build type, so Debug also catches a dangling `auto` of a QString sum.
-ADD_COMPILE_DEFINITIONS(QT_USE_QSTRINGBUILDER $<$<NOT:$<CONFIG:Debug>>:QT_NO_DEBUG_OUTPUT>)
+ADD_COMPILE_DEFINITIONS(QT_USE_QSTRINGBUILDER QT_NO_FOREACH QT_NO_CAST_FROM_BYTEARRAY QT_NO_URL_CAST_FROM_STRING QT_NO_CONTEXTLESS_CONNECT QT_NO_CAST_TO_ASCII $<$<NOT:$<CONFIG:Debug>>:QT_NO_DEBUG_OUTPUT>)
 
 IF(MSVC)
   # /Wall floods on the Qt headers. Drop CMake's /GR so /GR- turns RTTI off. Exceptions stay on for the MSVC STL.
@@ -418,6 +418,7 @@ FOREACH(t
     langfallback
     langswitch
     linkwizard
+    loginhost
     logoptions
     mainwindow
     menus
@@ -432,6 +433,8 @@ FOREACH(t
     settingsimport
     skipbutton
     startwait
+    stopagain
+    stopearly
     transfersmenu
     treepane
     typecheck
@@ -497,12 +500,13 @@ IF(HTTRAQT_LOGIN_BROWSER_BUILT)
         Qt6::WebEngineWidgets Qt6::Test Httrack::httrack PROPERTIES TIMEOUT 300)
     # A test that ends the application runs in its own process.
     SET(qtbrowserlogin_modes qtbrowserlogin_run_exit qtbrowserlogin_quit qtbrowserlogin_quit_in_callback
-        qtbrowserlogin_quit_in_forget qtbrowserlogin_quit_while_open)
+        qtbrowserlogin_quit_in_forget qtbrowserlogin_quit_while_open qtbrowserlogin_absent_runtime)
     HTTRAQT_ADD_TEST(qtbrowserlogin_run_exit EXE qtbrowserlogin ARGS --run-exit PROPERTIES TIMEOUT 120)
     HTTRAQT_ADD_TEST(qtbrowserlogin_quit EXE qtbrowserlogin ARGS --quit PROPERTIES TIMEOUT 120)
     HTTRAQT_ADD_TEST(qtbrowserlogin_quit_in_callback EXE qtbrowserlogin ARGS --quit-in-callback PROPERTIES TIMEOUT 120)
     HTTRAQT_ADD_TEST(qtbrowserlogin_quit_in_forget EXE qtbrowserlogin ARGS --quit-in-forget PROPERTIES TIMEOUT 120)
     HTTRAQT_ADD_TEST(qtbrowserlogin_quit_while_open EXE qtbrowserlogin ARGS --quit-while-open PROPERTIES TIMEOUT 120)
+    HTTRAQT_ADD_TEST(qtbrowserlogin_absent_runtime EXE qtbrowserlogin ARGS --absent-runtime PROPERTIES TIMEOUT 120)
     IF(NOT APPLE)
         # macOS runs every test through the event filters already.
         HTTRAQT_ADD_TEST(qtbrowserlogin_filter EXE qtbrowserlogin ARGS --filter-block PROPERTIES TIMEOUT 120)

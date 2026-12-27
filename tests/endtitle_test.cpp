@@ -60,7 +60,7 @@ int main(int argc, char **argv)
     QList<QTcpSocket *> held;
     QTcpServer server;
     expect(server.listen(QHostAddress::LocalHost), "the test server listens");
-    QObject::connect(&server, &QTcpServer::newConnection, [&server, &held, &hold] {
+    QObject::connect(&server, &QTcpServer::newConnection, &server, [&server, &held, &hold] {
         while (QTcpSocket *s = server.nextPendingConnection()) {
             QObject::connect(s, &QTcpSocket::readyRead, s, [s, &held, &hold] {
                 const QByteArray req = s->peek(s->bytesAvailable());
@@ -88,7 +88,7 @@ int main(int argc, char **argv)
     const char *project = "endtitle";
     sinceStep.start();
     QTimer driver;
-    QObject::connect(&driver, &QTimer::timeout, [&] {
+    QObject::connect(&driver, &QTimer::timeout, &driver, [&] {
         fillWizard(url, tmp.path(), project, [](Page page) {
             if (page == Options) {
                 expect(app->currentProject.startsWith("endtitle")

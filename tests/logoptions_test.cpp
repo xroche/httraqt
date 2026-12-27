@@ -97,20 +97,34 @@ void warcMaxSize(HTTraQt *app)
         return;
     }
 
-    // The engine takes a whole number of bytes, at most 18 digits so it fits in 64 bits.
-    for (const QPair<QString, bool> &t : QList<QPair<QString, bool> > {{"1048576", true}, {"", true}, {"12a", false}, {"-1", false},
-        {"1.5", false}, {QString(18, '9'), true}, {QString(19, '9'), false}
-    }) {
-        QString text = t.first;
-        int pos = 0;
-        const bool ok = e->validator() != nullptr && e->validator()->validate(text, pos) == QValidator::Acceptable;
-        expect(ok == t.second, "WarcMaxSize " + (t.second ? QByteArray("takes ") : QByteArray("refuses ")) + "\"" + t.first.toUtf8() + "\"");
+    // Both byte boxes take 19 digits, as WinHTTrack does.
+    const QList<QLineEdit *> boxes = {e, d.findChild<QLineEdit *>("editSingleFileMax")};
+
+    for (QLineEdit *box : boxes) {
+        for (const QPair<QString, bool> &t : QList<QPair<QString, bool> > {{"1048576", true}, {"", true}, {"12a", false}, {"-1", false},
+        {"1.5", false}, {QString(19, '9'), true}, {QString(20, '9'), false}
+        }) {
+            QString text = t.first;
+            int pos = 0;
+            const bool ok = box->validator() != nullptr && box->validator()->validate(text, pos) == QValidator::Acceptable;
+            expect(ok == t.second, box->objectName().toUtf8() + (t.second ? " takes \"" : " refuses \"") + t.first.toUtf8() + "\"");
+        }
     }
+
+    // A 19-digit size past the 64-bit range is dropped at start, as WinHTTrack does.
+    e->setText("9223372036854775807");
+    d.getFromGUI();
+    QStringList args = engineArgs(app);
+    expect(args.value(args.indexOf("--warc-max-size") + 1) == "9223372036854775807", "the largest 64-bit size is sent");
+    e->setText(QString(19, '9'));
+    d.getFromGUI();
+    expect(!engineArgs(app).contains("--warc-max-size"), "a size past the 64-bit range sends nothing");
+    e->setText("1048576");
 
     expect(!e->toolTip().isEmpty() && e->toolTip() == d.translate(_WARC_MAX_SIZE_TIP), "WarcMaxSize has its tooltip");
     expect(e->property("helpTopic").toString() == "opt-warc-max-size", "WarcMaxSize names its guide section");
     d.getFromGUI();
-    const QStringList args = engineArgs(app);
+    args = engineArgs(app);
     expect(args.value(args.indexOf("--warc-max-size") + 1) == "1048576" && args.contains("--warc-max-size"),
            "WarcMaxSize sends --warc-max-size 1048576");
     e->clear();

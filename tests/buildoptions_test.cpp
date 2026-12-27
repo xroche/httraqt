@@ -8,6 +8,7 @@
 #include <QApplication>
 #include <QCheckBox>
 #include <QComboBox>
+#include <QLabel>
 #include <QRegularExpression>
 #include <QSettings>
 #include <QStandardPaths>
@@ -138,8 +139,12 @@ void conflictBox(HTTraQt *app, const char *key, const char *box)
 
     expect(!b->isEnabled() && b->isChecked(), what + "greys Clean URLs from the profile and keeps its tick");
     expect(b->toolTip() == d.translate(_CLEAN_URLS_BLOCKED), what + "gives the greyed tooltip");
+    QLabel *reason = d.findChild<QLabel *>("labelCleanUrlsBlocked");
+    QWidget *page = d.findChild<QWidget *>("buildForm");
+    expect(reason->isVisibleTo(page) && reason->text() == d.translate(_CLEAN_URLS_BLOCKED), what + "shows the reason under the greyed box");
     other->setChecked(false);
     expect(b->isEnabled() && b->isChecked() && b->toolTip() == d.translate(_CLEAN_URLS_TIP), what + "untick brings Clean URLs back ticked");
+    expect(!reason->isVisibleTo(page), what + "untick hides the reason");
     d.getFromGUI();
     expect(engineArgs(app).contains("--clean-urls"), what + "untick sends --clean-urls again");
     other->setChecked(true);

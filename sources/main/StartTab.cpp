@@ -18,8 +18,10 @@
  * License along with HTTraQt. If not, see  http://www.gnu.org/licenses    *
  ***************************************************************************/
 
-#include <QtGui>
 
+#include <QSizePolicy>
+#include <QString>
+#include <QWidget>
 #include "includes/StartTab.h"
 #include "includes/httraqt.h"
 #include "version.h"

@@ -127,21 +127,7 @@
      <item row="5" column="1">
       <widget class="QLineEdit" name="editWarcMaxSize"/>
      </item>
-     <item row="6" column="0" colspan="2">
-      <widget class="QCheckBox" name="checkManifest">
-       <property name="text">
-        <string>Write a list of the downloaded files (hts-manifest.jsonl)</string>
-       </property>
-      </widget>
-     </item>
-     <item row="7" column="0" colspan="2">
-      <widget class="QCheckBox" name="checkEvents">
-       <property name="text">
-        <string>Write a list of the refused links (hts-events.jsonl)</string>
-       </property>
-      </widget>
-     </item>
-     <item row="8" column="0">
+     <item row="6" column="0">
       <widget class="QCheckBox" name="checkLogFiles">
        <property name="sizePolicy">
         <sizepolicy hsizetype="Expanding" vsizetype="Expanding">
@@ -157,7 +143,7 @@
        </property>
       </widget>
      </item>
-     <item row="8" column="1">
+     <item row="6" column="1">
       <widget class="QComboBox" name="comboLogType">
        <property name="sizePolicy">
         <sizepolicy hsizetype="Expanding" vsizetype="Fixed">
@@ -167,7 +153,7 @@
        </property>
       </widget>
      </item>
-     <item row="9" column="0">
+     <item row="7" column="0">
       <widget class="QCheckBox" name="checkBuildTopIndex">
        <property name="sizePolicy">
         <sizepolicy hsizetype="Expanding" vsizetype="Expanding">
@@ -180,7 +166,7 @@
        </property>
       </widget>
      </item>
-     <item row="10" column="0">
+     <item row="8" column="0">
       <widget class="QCheckBox" name="checkMakeIndex">
        <property name="sizePolicy">
         <sizepolicy hsizetype="Expanding" vsizetype="Expanding">
@@ -193,7 +179,7 @@
        </property>
       </widget>
      </item>
-     <item row="11" column="0" colspan="2">
+     <item row="9" column="0" colspan="2">
       <widget class="QCheckBox" name="checkMakeWordbase">
        <property name="sizePolicy">
         <sizepolicy hsizetype="Expanding" vsizetype="Expanding">
@@ -206,34 +192,48 @@
        </property>
       </widget>
      </item>
-     <item row="12" column="0" colspan="2">
+     <item row="10" column="0" colspan="2">
       <widget class="QCheckBox" name="checkMailIndex">
        <property name="text">
         <string>Build a mail archive</string>
        </property>
       </widget>
      </item>
-     <item row="13" column="0" colspan="2">
+     <item row="11" column="0" colspan="2">
       <widget class="QCheckBox" name="checkSingleFile">
        <property name="text">
         <string>Inline assets as data: URIs (self-contained pages)</string>
        </property>
       </widget>
      </item>
-     <item row="14" column="0">
+     <item row="12" column="0">
       <widget class="QLabel" name="labelSingleFileMax">
        <property name="text">
         <string>Largest inlined asset (bytes):</string>
        </property>
       </widget>
      </item>
-     <item row="14" column="1">
+     <item row="12" column="1">
       <widget class="QLineEdit" name="editSingleFileMax"/>
      </item>
-     <item row="15" column="0" colspan="2">
+     <item row="13" column="0" colspan="2">
       <widget class="QCheckBox" name="checkChanges">
        <property name="text">
         <string>Report what changed since the previous mirror</string>
+       </property>
+      </widget>
+     </item>
+     <item row="14" column="0" colspan="2">
+      <widget class="QCheckBox" name="checkManifest">
+       <property name="text">
+        <string>Write a list of the downloaded files (hts-manifest.jsonl)</string>
+       </property>
+      </widget>
+     </item>
+     <item row="15" column="0" colspan="2">
+      <widget class="QCheckBox" name="checkEvents">
+       <property name="text">
+        <string>Write a list of the refused links (hts-events.jsonl)</string>
        </property>
       </widget>
      </item>

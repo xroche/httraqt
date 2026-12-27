@@ -27,6 +27,9 @@
 #include "includes/enginepause.h"
 #include "includes/attention.h"
 
+#include "includes/cmdquote.h"
+#include <QMutexLocker>
+
 #include <time.h>
 #include <vector>
 
@@ -140,7 +143,7 @@ int __cdecl wrapper_loop(t_hts_callbackarg *, httrackp *, lien_back *, int back_
 {
     // The wait for a scheduled start passes no statistics, and the seconds left in stat_time.
     if (stats == nullptr && back_max > 0) {
-        mainWidget->mutex.lock();
+        QMutexLocker lock(&mainWidget->mutex);
         mainWidget->SInfo.stat_nsocket = -1;
         mainWidget->SInfo.stat_time = qMax(stat_time, 0); // the last call, when the wait ends, passes -1
 
@@ -149,7 +152,6 @@ int __cdecl wrapper_loop(t_hts_callbackarg *, httrackp *, lien_back *, int back_
         }
 
         mainWidget->SInfo.refresh = 1;
-        mainWidget->mutex.unlock();
     }
 
     return mainWidget->termine_requested ? 0 : 1;
@@ -220,7 +222,6 @@ void pollEngine()
 }
 
 
-#ifdef HTTRAQT_LOGIN_BROWSER_BUILT
 // Crawl thread: pauses for a login wall on a bundle's host, once per bundle, and hands it to the GUI.
 hts_challenge_action __cdecl wrapper_challenge(t_hts_callbackarg *carg, httrackp *opt,
         const hts_challenge *c)
@@ -243,13 +244,10 @@ hts_challenge_action __cdecl wrapper_challenge(t_hts_callbackarg *carg, httrackp
     r.start = QString::fromUtf8(c->bundle_url);
     return mainWidget->postRelogin(r) ? HTS_CHALLENGE_PAUSE : HTS_CHALLENGE_CONTINUE;
 }
-#endif
 
 
 void httraq_main()
 {
-    mainWidget->termine = false;
-
     {
         CHAIN_FUNCTION(mainWidget->global_opt, init, wrapper_init, nullptr);
         CHAIN_FUNCTION(mainWidget->global_opt, end,  wrapper_end, nullptr);
@@ -257,25 +255,23 @@ void httraq_main()
         CHAIN_FUNCTION(mainWidget->global_opt, query3, wrapper_query3, nullptr);
         CHAIN_FUNCTION(mainWidget->global_opt, pause, wrapper_pause, nullptr);
         CHAIN_FUNCTION(mainWidget->global_opt, loop,  wrapper_loop, nullptr);
-#ifdef HTTRAQT_LOGIN_BROWSER_BUILT
 
         if (mainWidget->reloginOn) {
             CHAIN_FUNCTION(mainWidget->global_opt, challenge, wrapper_challenge, nullptr);
         }
 
-#endif
+        QByteArrayList words = commandArgv("httraqt", mainWidget->engineArgs);
+        std::vector<char *> argv;
 
-        string cmdPar = mainWidget->cmdOpt.toStdString();
-        int argc = 0;
-        char **argv = hts_split_command("httraqt", cmdPar.c_str(), &argc);
+        for (QByteArray &w : words) {
+            argv.push_back(w.data());
+        }
 
-        if (argv != nullptr) {
-            hts_main2(argc, argv, mainWidget->global_opt);
-            hts_free(argv);
+        argv.push_back(nullptr);
+        hts_main2(int(words.size()), argv.data(), mainWidget->global_opt);
 
-            // threadFinished() frees the opt, so the engine's FTP workers must be gone first.
-            while (!hts_wait_stopped(mainWidget->global_opt, 1000)) {
-            }
+        // threadFinished() frees the opt, so the engine's FTP workers must be gone first.
+        while (!hts_wait_stopped(mainWidget->global_opt, 1000)) {
         }
     }
     mainWidget->termine = true;

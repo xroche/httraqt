@@ -144,7 +144,7 @@ int main(int argc, char **argv)
         browserFails = true;
         QWidget *boxParent = nullptr;
         QTimer closer;
-        QObject::connect(&closer, &QTimer::timeout, [&boxParent]() {
+        QObject::connect(&closer, &QTimer::timeout, &closer, [&boxParent]() {
             if (QMessageBox *box = qobject_cast<QMessageBox *>(QApplication::activeModalWidget())) {
                 boxParent = box->parentWidget();
                 box->reject();
@@ -184,7 +184,7 @@ int main(int argc, char **argv)
     front.hide();
 
     QTimer noLogCloser;
-    QObject::connect(&noLogCloser, &QTimer::timeout, [] {
+    QObject::connect(&noLogCloser, &QTimer::timeout, &noLogCloser, [] {
         if (QMessageBox *box = qobject_cast<QMessageBox *>(QApplication::activeModalWidget())) {
             box->accept();
         }

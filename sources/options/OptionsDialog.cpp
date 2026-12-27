@@ -19,13 +19,33 @@
  ***************************************************************************/
 
 #include <algorithm>
-#include <QtGui>
 #include <QApplication>
 #include <QSettings>
 #include <QScreen>
 #include <QSignalBlocker>
 #include <QTabBar>
 #include <QRadioButton>
+#include <QAction>
+#include <QCheckBox>
+#include <QComboBox>
+#include <QDialog>
+#include <QGroupBox>
+#include <QGuiApplication>
+#include <QKeySequence>
+#include <QLabel>
+#include <QLineEdit>
+#include <QList>
+#include <QMap>
+#include <QMargins>
+#include <QMessageBox>
+#include <QMetaType>
+#include <QPlainTextEdit>
+#include <QPoint>
+#include <QPushButton>
+#include <QSize>
+#include <QStringList>
+#include <QTextEdit>
+#include <QTimer>
 #include "includes/textlines.h"
 
 

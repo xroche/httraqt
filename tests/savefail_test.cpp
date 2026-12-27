@@ -71,7 +71,7 @@ int main(int argc, char **argv)
 #endif
 
     QTimer answer;
-    QObject::connect(&answer, &QTimer::timeout, [] {
+    QObject::connect(&answer, &QTimer::timeout, &answer, [] {
         if (QMessageBox *m = qobject_cast<QMessageBox *>(QApplication::activeModalWidget())) {
             boxes << m->text();
             m->button(QMessageBox::Yes)->click();

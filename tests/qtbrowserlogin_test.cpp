@@ -16,6 +16,7 @@
 #include <QFileInfo>
 #include <QCloseEvent>
 #include <QKeyEvent>
+#include <QLibraryInfo>
 #include <QLineEdit>
 #include <QInputMethodEvent>
 #include <QMainWindow>
@@ -89,6 +90,8 @@ static void answer(QTcpSocket *s)
         body.clear();
     } else if (path == "/change") {
         head += "Set-Cookie: sid=other; Path=/; HttpOnly\r\n";
+    } else if (path == "/short") {
+        head += "Set-Cookie: short=1; Path=/; Max-Age=3\r\n";
     } else if (path == "/logout") {
         head += "Set-Cookie: sid=; Path=/; Max-Age=0\r\n";
     } else if (path == "/jsdel") {
@@ -597,6 +600,9 @@ static void testReentrancy(QWidget *parent)
                       << "opened"), qPrintable("pumping calls answer BUSY inside a callback: " + inside.join(',')));
     expect(nested.result == HTS_BL_RESULT_DISCARDED && !nested.events.contains("cookie"),
            "DISCARDED delivers no cookie");
+    expect(nested.info.value("final-url") == (base + "/home").toUtf8(),
+           qPrintable("a session discarded before its page loaded reports the URL it opened, got "
+                      + QString::fromUtf8(nested.info.value("final-url"))));
 
     std::thread([id]() {
         api->close(id, HTS_BL_CLOSE_HARVEST);
@@ -902,6 +908,108 @@ static void testCookieChanges(QWidget *parent)
     api->forget("changes", HTS_BL_PROFILE_MEMORY, 0);
 }
 
+/// A cookie that expired in the browser reaches neither cookies() nor the harvest.
+static void testExpiredCookie(QWidget *parent)
+{
+    Host h;
+    h.parent = parent;
+    hts_browser_login_request r = request(&h, "expired", "/short");
+    api->open(&r, nullptr);
+    expect(waitFor([&]() {
+        return profileCookies("expired").contains("short");
+    }), "the short-lived cookie arrives");
+    waitFor([]() {
+        return false;
+    }, 4000);
+    expect(!profileCookies("expired").contains("short"), "cookies() drops an expired cookie");
+    api->close(h.id, HTS_BL_CLOSE_HARVEST);
+    expect(finishedWith(h, HTS_BL_RESULT_DONE_HOST) && !h.cookies.contains("short"),
+           "the harvest drops an expired cookie");
+    api->forget("expired", HTS_BL_PROFILE_MEMORY, 0);
+}
+
+/// Clear forgets the sites visited before it, whose cookies it deleted.
+static void testClearForgetsSites(QWidget *parent)
+{
+    Host h;
+    h.parent = parent;
+    hts_browser_login_request r = request(&h, "clearsites", "/home");
+    api->open(&r, nullptr);
+    QDialog *w = windowOf(parent);
+    const QString other = QString(base).replace("127.0.0.1", "localhost");
+
+    if (w != nullptr) {
+        visitAndSettle(w, "/home");
+        traced.events.clear();
+        w->findChild<QLineEdit *>()->setText(other + "/home");
+        button(w, "Go")->click();
+        expect(waitFor([&]() {
+            return traced.events.contains(traceOf(HTS_BL_EV_NAV_DONE, 200));
+        }), "the second host answers");
+        traced.events.clear();
+        button(w, "Clear login")->click();
+        expect(waitFor([&]() {
+            return traced.events.contains(traceOf(HTS_BL_EV_NAV_DONE, 200));
+        }), "Clear reloads the page");
+    }
+
+    api->close(h.id, HTS_BL_CLOSE_HARVEST);
+    expect(finishedWith(h, HTS_BL_RESULT_DONE_HOST), "the session ends");
+    expect(h.events.filter("page:") == QStringList("page:" + other),
+           qPrintable("on_page lists only the site visited after Clear, got " + h.events.filter("page:").join(',')));
+    expect(h.info.value("final-url") == (other + "/home").toUtf8(),
+           qPrintable("final-url is the last page, got " + QString::fromUtf8(h.info.value("final-url"))));
+    api->forget("clearsites", HTS_BL_PROFILE_MEMORY, 0);
+}
+
+/// A missing helper process makes the backend refuse, where Qt would abort the process.
+static int testAbsentRuntime()
+{
+    const QByteArray saved = qgetenv("QTWEBENGINEPROCESS_PATH");
+    QTemporaryDir empty;
+    qputenv("QTWEBENGINEPROCESS_PATH", QFile::encodeName(empty.path() + "/QtWebEngineProcess"));
+    expect(api->available(nullptr, 0) == 0, "available() answers 0 without the helper process");
+    Host h;
+    hts_browser_login_request r = request(&h, "absent", "/home");
+    int32_t res = 0;
+    expect(api->open(&r, &res) == 0 && res == HTS_BL_RESULT_NO_RUNTIME, "open() answers NO_RUNTIME");
+    expect(api->run(&r) == HTS_BL_RESULT_NO_RUNTIME, "run() answers NO_RUNTIME");
+    expect(api->cookies("absent", HTS_BL_PROFILE_MEMORY, [](void *, const hts_browser_login_cookie *) -> int32_t {
+        return 1;
+    }, nullptr) == HTS_BL_RESULT_NO_RUNTIME, "cookies() answers NO_RUNTIME");
+    expect(h.events.isEmpty(), "a refused call calls nothing back");
+    QString helper = QString::fromLocal8Bit(saved);
+
+    for (const QString &dir : {
+                QLibraryInfo::path(QLibraryInfo::LibraryExecutablesPath), QLibraryInfo::path(QLibraryInfo::BinariesPath)
+            }) {
+        for (const char *name : {
+                    "/QtWebEngineProcess", "/QtWebEngineProcess.exe"
+                }) {
+            if (helper.isEmpty() && QFileInfo::exists(dir + name)) {
+                helper = dir + name;
+            }
+        }
+    }
+
+    if (helper.isEmpty()) {
+        std::printf("SKIP: no helper process to point QTWEBENGINEPROCESS_PATH at\n");
+    } else {
+        qputenv("QTWEBENGINEPROCESS_PATH", QFile::encodeName(helper));
+        expect(api->available(nullptr, 0) == 1, "available() answers 1 when QTWEBENGINEPROCESS_PATH names the helper");
+    }
+
+    if (saved.isEmpty()) {
+        qunsetenv("QTWEBENGINEPROCESS_PATH");
+    } else {
+        qputenv("QTWEBENGINEPROCESS_PATH", saved);
+    }
+
+    expect(api->available(nullptr, 0) == 1, "available() answers 1 with the helper process");
+    std::printf("%d failure(s)\n", failures);
+    return exitCode();
+}
+
 static void testParentGone()
 {
     for (const bool harvesting : {
@@ -924,6 +1032,10 @@ static void testParentGone()
 
         if (harvesting) {
             button(windowOf(parent), "Done")->click();
+        } else {
+            expect(waitFor([&]() {
+                return windowOf(parent)->findChild<QLineEdit *>()->text().endsWith("/home");
+            }), "the login page moves on to /home");
         }
 
         h.parent = nullptr;
@@ -937,6 +1049,9 @@ static void testParentGone()
             expect(finishedWith(h, HTS_BL_RESULT_BROWSER_GONE) && h.cookies.isEmpty(),
                    "a parent destroyed during a session ends it as BROWSER_GONE");
             expect(!h.info.contains("window-size"), "BROWSER_GONE reports no window size it lost");
+            expect(h.info.value("final-url") == (base + "/home").toUtf8(),
+                   qPrintable("BROWSER_GONE reports the last page, not the start, got "
+                              + QString::fromUtf8(h.info.value("final-url"))));
         }
     }
 
@@ -1622,7 +1737,7 @@ static void testPopupDeletesParent()
     top->show();
     QMenu menu;
     menu.addAction("menu");
-    QObject::connect(&menu, &QMenu::aboutToHide, [&top]() {
+    QObject::connect(&menu, &QMenu::aboutToHide, &menu, [&top]() {
         delete top.data();
     });
     menu.popup(top->mapToGlobal(QPoint(10, 10)));
@@ -1731,7 +1846,7 @@ static void testPopupChain()
 static bool clickThroughWindow(QPushButton *b)
 {
     int clicks = 0;
-    const QMetaObject::Connection c = QObject::connect(b, &QPushButton::clicked, [&clicks]() {
+    const QMetaObject::Connection c = QObject::connect(b, &QPushButton::clicked, b, [&clicks]() {
         clicks++;
     });
     const QPointF at = b->mapTo(b->window(), QPointF(5, 5));
@@ -2007,10 +2122,10 @@ static void testShortcuts()
     appAction->setShortcutContext(Qt::ApplicationShortcut);
     main.addAction(appAction);
     int fired = 0;
-    QObject::connect(menuAction, &QAction::triggered, [&fired]() {
+    QObject::connect(menuAction, &QAction::triggered, menuAction, [&fired]() {
         fired++;
     });
-    QObject::connect(appAction, &QAction::triggered, [&fired]() {
+    QObject::connect(appAction, &QAction::triggered, appAction, [&fired]() {
         fired++;
     });
     main.resize(200, 100);
@@ -2035,24 +2150,23 @@ static void testShortcuts()
         file->hide();
         return opened;
     };
-    // A window shortcut needs an active window, which a macOS CI runner may refuse.
+    // Qt fires no shortcut without an active window, not even an application one, and a macOS CI runner may refuse it.
     const bool active = activate();
-    const int shortcuts = active ? 2 : 1;
 
     if (!active) {
-        std::fprintf(stderr, "SKIP: no active window here, so only the application shortcut is tested\n");
+        std::fprintf(stderr, "SKIP: no active window here, so the shortcut checks do not run\n");
     }
 
-    // Ctrl+K needs an active window.
-    const auto pressAll = [&press, active]() {
-        if (active) {
-            press(Qt::Key_K);
-        }
-
+    const auto pressAll = [&press]() {
+        press(Qt::Key_K);
         press(Qt::Key_J);
     };
-    pressAll();
-    expect(fired == shortcuts, "the parent's shortcuts work before the login");
+
+    if (active) {
+        pressAll();
+        expect(fired == 2, "the parent's shortcuts work before the login");
+    }
+
     expect(openFile(), "a click opens the parent's menu before the login");
 
     Host a, b;
@@ -2066,11 +2180,15 @@ static void testShortcuts()
         return a.events.contains("open") && b.events.contains("open");
     });
     fired = 0;
-    // An application shortcut fires whatever window is active, so try it with the login window active too.
-    press(Qt::Key_J);
-    expect(activate() == active, "the parent can still be activated");
-    pressAll();
-    expect(fired == 0, "the parent's shortcuts do nothing during the login");
+
+    if (active) {
+        // An application shortcut fires whatever window is active, so try it with the login window active too.
+        press(Qt::Key_J);
+        expect(activate(), "the parent can still be activated");
+        pressAll();
+        expect(fired == 0, "the parent's shortcuts do nothing during the login");
+    }
+
     expect(main.menuBar()->isEnabled(), "the parent's menu bar shows enabled during the login");
     expect(!openFile(), "a click opens no parent menu during the login");
     api->close(a.id, HTS_BL_CLOSE_DISCARD);
@@ -2079,9 +2197,13 @@ static void testShortcuts()
     api->close(b.id, HTS_BL_CLOSE_DISCARD);
     expect(finishedWith(b, HTS_BL_RESULT_DISCARDED), "the second login ends");
     expect(openFile(), "a click opens the parent's menu again at the end");
-    expect(activate() == active, "the main window is active again");
-    pressAll();
-    expect(fired == shortcuts, "the parent's shortcuts work again at the end");
+
+    if (active) {
+        expect(activate(), "the main window is active again");
+        pressAll();
+        expect(fired == 2, "the parent's shortcuts work again at the end");
+    }
+
     api->forget("keys", HTS_BL_PROFILE_MEMORY, 0);
 }
 
@@ -2154,7 +2276,7 @@ static void testForeignParentAfterWipe(QWidget *parent)
 static void quitApp()
 {
     bool emitted = false;
-    const QMetaObject::Connection c = QObject::connect(qApp, &QCoreApplication::aboutToQuit, [&emitted]() {
+    const QMetaObject::Connection c = QObject::connect(qApp, &QCoreApplication::aboutToQuit, qApp, [&emitted]() {
         emitted = true;
     });
     QCoreApplication::exit(0);
@@ -2317,7 +2439,7 @@ int main(int argc, char **argv)
     qInstallMessageHandler(watchWarnings);
     QApplication app(argc, argv);
     QTcpServer server;
-    QObject::connect(&server, &QTcpServer::newConnection, [&server]() {
+    QObject::connect(&server, &QTcpServer::newConnection, &server, [&server]() {
         while (QTcpSocket *s = server.nextPendingConnection()) {
             QObject::connect(s, &QTcpSocket::readyRead, s, [s]() {
                 answer(s);
@@ -2344,11 +2466,15 @@ int main(int argc, char **argv)
         return loginAndQuit(app, app.arguments().mid(2));
     }
 
+    if (argc > 1 && QByteArray(argv[1]) == "--absent-runtime") {
+        return testAbsentRuntime();
+    }
+
     QWidget *parent = new QWidget();
     QPushButton *probe = new QPushButton("probe", parent);
     probe->setObjectName("probe");
     probe->setGeometry(0, 0, 100, 30);
-    QObject::connect(probe, &QPushButton::clicked, []() {
+    QObject::connect(probe, &QPushButton::clicked, probe, []() {
         parentClicks++;
     });
     parent->resize(200, 100);
@@ -2420,6 +2546,8 @@ int main(int argc, char **argv)
     testDefaultProfile(parent);
     testSites(parent);
     testCookieChanges(parent);
+    testExpiredCookie(parent);
+    testClearForgetsSites(parent);
     testParentGone();
     testFreshInsideSignal(parent);
     testKeep(parent);

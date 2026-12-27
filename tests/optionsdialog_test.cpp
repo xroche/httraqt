@@ -234,7 +234,9 @@ static QString dropFiles(HTTraQt *app, QWidget *widget, const QStringList &paths
 
     *taken = enter.isAccepted() && drop.isAccepted();
     QString shown;
-    QTimer::singleShot(100, [&shown]() {
+    // The context cancels the timer when this function returns, so it never writes a dead `shown`.
+    QObject scope;
+    QTimer::singleShot(100, &scope, [&shown]() {
         if (QMessageBox *box = qobject_cast<QMessageBox *>(QApplication::activeModalWidget())) {
             shown = box->text();
             box->accept();
@@ -369,7 +371,7 @@ static void treeDoubleClick(HTTraQt *app)
     QDesktopServices::setUrlHandler("file", &desktop, "setSource");
     app->activatePage(0); // the start page
     QTimer noModal; // a wrongly opened file shows a modal box, which would hang the test
-    QObject::connect(&noModal, &QTimer::timeout, [] {
+    QObject::connect(&noModal, &QTimer::timeout, &noModal, [] {
         if (QDialog *box = qobject_cast<QDialog *>(QApplication::activeModalWidget())) {
             expect(false, "no modal box from a double-click", box->windowTitle());
             box->done(0);
@@ -401,7 +403,7 @@ static void treeDoubleClick(HTTraQt *app)
     noModal.stop();
     QStringList shown;
     QTimer answer;
-    QObject::connect(&answer, &QTimer::timeout, [&shown] {
+    QObject::connect(&answer, &QTimer::timeout, &answer, [&shown] {
         if (QMessageBox *box = qobject_cast<QMessageBox *>(QApplication::activeModalWidget())) {
             shown << box->text();
             box->accept();
@@ -711,7 +713,7 @@ static void hostAliasCap(HTTraQt *app)
 
     QStringList boxes;
     QTimer closer;
-    QObject::connect(&closer, &QTimer::timeout, [&boxes] {
+    QObject::connect(&closer, &QTimer::timeout, &closer, [&boxes] {
         if (QMessageBox *m = qobject_cast<QMessageBox *>(QApplication::activeModalWidget())) {
             boxes << m->text();
             m->button(QMessageBox::Yes)->click();
@@ -822,7 +824,7 @@ static void mirrorEndsUnderWarning(HTTraQt *app)
     app->initOptions();
     cOptions::prOptions["Sockets"] = 99; // above the cap, so the second box reports it
     cOptions::prOptions["WildCardFilters"] = QString("+*.gif " + QString(32000, 'a')); // unreadable but untouched, so no error
-    MyThread thread;
+    QThread thread;
     app->mth = &thread;
     app->global_opt = hts_create_opt();
     app->global_opt->state._hts_in_mirror = 1;
@@ -830,7 +832,7 @@ static void mirrorEndsUnderWarning(HTTraQt *app)
     QStringList boxes;
     QString caps;
     QTimer closer;
-    QObject::connect(&closer, &QTimer::timeout, [app, &boxes, &caps] {
+    QObject::connect(&closer, &QTimer::timeout, &closer, [app, &boxes, &caps] {
         QMessageBox *box = qobject_cast<QMessageBox *>(QApplication::activeModalWidget());
 
         if (box == nullptr) {
@@ -1058,7 +1060,7 @@ static void userStructure(HTTraQt *app)
     QString typed;     // the text then typed into it
     bool answerYes = false;
     QTimer answerer;
-    QObject::connect(&answerer, &QTimer::timeout, [&] {
+    QObject::connect(&answerer, &QTimer::timeout, &answerer, [&] {
         QWidget *w = QApplication::activeModalWidget();
 
         if (QMessageBox *box = qobject_cast<QMessageBox *>(w)) {
@@ -1364,7 +1366,7 @@ static void sizeAndPauseFields(HTTraQt *app)
     // OK refuses a number it cannot save, with an error on its field.
     QStringList boxes;
     QTimer closer;
-    QObject::connect(&closer, &QTimer::timeout, [&boxes] {
+    QObject::connect(&closer, &QTimer::timeout, &closer, [&boxes] {
         if (QMessageBox *box = qobject_cast<QMessageBox *>(QApplication::activeModalWidget())) {
             boxes << box->text();
             box->button(QMessageBox::Yes)->click();
@@ -1433,7 +1435,7 @@ static void sizeAndPauseFields(HTTraQt *app)
 static void saveDefaultKeepsProject(HTTraQt *app)
 {
     QTimer answerer; // types the build string, then answers No to selecting it
-    QObject::connect(&answerer, &QTimer::timeout, [] {
+    QObject::connect(&answerer, &QTimer::timeout, &answerer, [] {
         QWidget *w = QApplication::activeModalWidget();
 
         if (QMessageBox *box = qobject_cast<QMessageBox *>(w)) {
@@ -1485,7 +1487,7 @@ static void cookiesFilter(HTTraQt *app)
     OptionsDialog d(app);
     QStringList filters;
     QTimer closer;
-    QObject::connect(&closer, &QTimer::timeout, [&filters] {
+    QObject::connect(&closer, &QTimer::timeout, &closer, [&filters] {
         if (QFileDialog *f = qobject_cast<QFileDialog *>(QApplication::activeModalWidget())) {
             filters = f->nameFilters();
             f->reject();
@@ -1589,7 +1591,7 @@ static void ruleBuilder(HTTraQt *app)
 
     QStringList boxes;
     QTimer closer;
-    QObject::connect(&closer, &QTimer::timeout, [&boxes] {
+    QObject::connect(&closer, &QTimer::timeout, &closer, [&boxes] {
         if (QMessageBox *mb = qobject_cast<QMessageBox *>(QApplication::activeModalWidget())) {
             boxes << mb->text();
             mb->accept();
@@ -1832,11 +1834,23 @@ static void warcRowsFirst(HTTraQt *app)
     const QRect cdx = d.findChild<QWidget *>("checkWarcCdx")->geometry();
     const QRect wacz = d.findChild<QWidget *>("checkWacz")->geometry();
     expect(row == 4 && cdx.top() == wacz.top() && cdx.left() - warc.left() >= 16 && wacz.left() > cdx.right(), "CDXJ and WACZ sit side by side, indented under WARC");
-    expect(cell("labelWarcMaxSize") == QPoint(0, 5) && cell("checkManifest") == QPoint(0, 6) && cell("checkEvents") == QPoint(0, 7),
-           "the WARC segment size, Manifest and Events follow them");
-    expect(cell("checkLogFiles") == QPoint(0, 8), "the log row follows those");
-    expect(cell("editWarcFile") == QPoint(1, 3) && cell("editWarcMaxSize") == QPoint(1, 5) && cell("comboLogType") == QPoint(1, 8),
+    expect(cell("labelWarcMaxSize") == QPoint(0, 5) && cell("checkLogFiles") == QPoint(0, 6), "the WARC segment size, then the log row, follow them");
+    expect(cell("checkChanges") == QPoint(0, 13) && cell("checkManifest") == QPoint(0, 14) && cell("checkEvents") == QPoint(0, 15),
+           "Manifest and Events are the last rows, after \"Report what changed\"");
+    expect(cell("editWarcFile") == QPoint(1, 3) && cell("editWarcMaxSize") == QPoint(1, 5) && cell("comboLogType") == QPoint(1, 6),
            "the fields sit beside their labels");
+
+    QStringList tabOrder;
+    QWidget *page = d.findChild<QWidget *>("logForm");
+
+    for (QWidget *w = page->nextInFocusChain(); w != page; w = w->nextInFocusChain()) {
+        if (page->isAncestorOf(w) && (w->focusPolicy() & Qt::TabFocus)) {
+            tabOrder << w->objectName();
+        }
+    }
+
+    expect(tabOrder.mid(tabOrder.size() - 3) == QStringList({"checkChanges", "checkManifest", "checkEvents"}),
+           "Tab reaches Manifest and Events last", tabOrder.join(' '));
 }
 
 // Does every list combo show and save the key's default when the saved row does not exist, as WinHTTrack does?
@@ -2229,7 +2243,7 @@ int main(int argc, char *argv[])
                QString::number(tabs->currentIndex()));
         QStringList boxes;
         QTimer closer;
-        QObject::connect(&closer, &QTimer::timeout, [&boxes] {
+        QObject::connect(&closer, &QTimer::timeout, &closer, [&boxes] {
             if (QMessageBox *b = qobject_cast<QMessageBox *>(QApplication::activeModalWidget())) {
                 boxes << b->text();
                 b->buttons().first()->click();

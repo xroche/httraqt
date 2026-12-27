@@ -21,30 +21,26 @@
 #include <stdio.h>
 #include <stdlib.h>
 
-#include <QtGui>
 #include <QProgressBar>
 #include <QTableView>
 #include <QPushButton>
 #include <QMutexLocker>
 #include <QScrollBar>
 #include <QTimer>
+#include <QEvent>
+#include <QLabel>
+#include <QObject>
+#include <QPalette>
+#include <QResizeEvent>
+#include <QStringList>
+#include <QTabWidget>
+#include <QTableWidget>
+#include <QTableWidgetItem>
 
 #ifndef NStatsBuffer
 #define NStatsBuffer  14
 #endif
 
-#ifdef __cplusplus
-extern "C" {
-#endif
-
-
-// #include <htscore.h>
-#include "httrack-library.h"
-#include "htsopt.h"
-
-#ifdef __cplusplus
-}
-#endif
 
 
 #define DESCR_COLUMN    0
@@ -59,6 +55,20 @@ extern "C" {
 #include "includes/progresstext.h"
 #include "includes/droppedurls.h"
 #include "includes/stoprequest.h"
+
+// Last, because the engine's concat() macro breaks <filesystem>.
+#ifdef __cplusplus
+extern "C" {
+#endif
+
+
+// #include <htscore.h>
+#include "httrack-library.h"
+#include "htsopt.h"
+
+#ifdef __cplusplus
+}
+#endif
 
 // Sets @p page's tab title in whichever tab widget holds it, since the end page borrows the log tabs.
 static void setPageTitle(QWidget *page, const QString &title)
@@ -91,7 +101,7 @@ ProgressTab::ProgressTab(QWidget *parent, Qt::WindowFlags fl)
         });
     });
     drop->enabled = [this]() {
-        return mirrorStoppable(this->mainWindow->global_opt, this->mainWindow->termine, this->mainWindow->soft_term_requested != 0);
+        return mirrorStoppable(this->mainWindow->global_opt, this->mainWindow->termine, this->mainWindow->soft_term_requested);
     };
     installEventFilter(drop);
     setAcceptDrops(true);
@@ -195,10 +205,13 @@ void ProgressTab::showTransfer(int row, int column)
         return rows;
     };
 
-    mainWindow->mutex.lock();
-    const bool active = !mainWindow->StatsBuffer[row].strStatus.isEmpty();
-    const QString key = transferKey(mainWindow->StatsBuffer[row]);
-    mainWindow->mutex.unlock();
+    bool active;
+    QString key;
+    {
+        QMutexLocker lock(&mainWindow->mutex);
+        active = !mainWindow->StatsBuffer[row].strStatus.isEmpty();
+        key = transferKey(mainWindow->StatsBuffer[row]);
+    }
 
     if (!active) {
         return;
@@ -309,7 +322,7 @@ void ProgressTab::update()
         return;
     }
 
-    mainWindow->mutex.lock();
+    QMutexLocker lock(&mainWindow->mutex);
 
     pollEngine();
 
@@ -323,8 +336,6 @@ void ProgressTab::update()
             }
         }
     }
-
-    mainWindow->mutex.unlock();
 }
 
 

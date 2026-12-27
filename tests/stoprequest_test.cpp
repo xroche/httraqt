@@ -20,12 +20,12 @@ int main()
         failures++;
     }
 
-    int soft = 0;
+    std::atomic<bool> soft{false};
     std::atomic<bool> aborted{false};
     requestStop(opt, soft, aborted);
 
     // hts_is_exiting() is 1 only for a stop that keeps the resume data.
-    if (soft != 1 || aborted || !hts_stop_requested(opt) || hts_is_exiting(opt) != 1 || opt->state.stop != firstStop) {
+    if (!soft || aborted || !hts_stop_requested(opt) || hts_is_exiting(opt) != 1 || opt->state.stop != firstStop) {
         std::printf("FAIL: one press ends the mirror and keeps its resume data\n");
         failures++;
     }

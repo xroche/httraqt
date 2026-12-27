@@ -22,7 +22,7 @@ void mirror(const QString &base, const QString &url)
 {
     wizard::sinceStep.start();
     QTimer timer;
-    QObject::connect(&timer, &QTimer::timeout, [&] {
+    QObject::connect(&timer, &QTimer::timeout, &timer, [&] {
         wizard::fillWizard(url, base, "winsock", [](wizard::Page) {});
 
         if (wizard::step == wizard::MirrorStarted && wizard::app->currentTab == wizard::Final) {
