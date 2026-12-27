@@ -3,7 +3,7 @@
 
 // Tests the browser login against blserver.py, with a no-login control.
 // The nodisk mode checks that a login leaves no browser profile, and no cookie outside the mirror.
-// The https mode logs in and mirrors over TLS, and trusts the test certificate only from here.
+// The https mode logs in and mirrors over TLS. Only the test trusts the certificate.
 
 #include <QDirIterator>
 #include <QJsonArray>
@@ -31,8 +31,10 @@ static const QByteArray loginFormMarker = "<form id=\"login\"";
 static QByteArray automationJs;  // fills and sends the login form
 static bool withLogin = true;
 static bool overTls = false;
-static QString serverLog;  // blserver.py's /log
-static int loginRequests = -1;  // the requests blserver.py had seen when the login ended
+// This is the URL of blserver.py's /log.
+static QString serverLog;
+// The check skips the requests made before the login ended.
+static int loginRequests = 0;
 static QString beforeFile;  // nodisk-child: lists its work folder there before the login
 
 /// Does a page the mirror saved in PROJECT hold TEXT?
@@ -139,7 +141,7 @@ static void setup(wizard::Page p)
 
         if (overTls) {
             loginRequests = requestLog().size();
-            // SSL_CERT_FILE makes the engine trust the test certificate alone, but Windows reads only its ROOT store.
+            // The Windows engine ignores SSL_CERT_FILE, so it cannot check this certificate.
 #ifndef Q_OS_WIN
             cOptions::prOptions["CheckCert"] = 1;
 #endif
@@ -355,10 +357,12 @@ int main(int argc, char **argv)
             expect(jar.value(name).value(3) == "TRUE", qPrintable(QString("the bundle has the Secure cookie %1").arg(name)));
         }
 
+        expect(jar.value("sid").value(3) == "FALSE", "the cookie sid, set without Secure, stays not Secure in the bundle");
+
         const QJsonArray log = requestLog();
         int tlsProtected = 0;
 
-        for (int i = qMax(loginRequests, 0); i < log.size(); i++) {
+        for (int i = loginRequests; i < log.size(); i++) {
             const QJsonObject r = log[i].toObject();
             const QJsonArray sent = r.value("cookies").toArray();
             tlsProtected += r.value("scheme").toString() == "https" && r.value("path").toString() == "/protected"
