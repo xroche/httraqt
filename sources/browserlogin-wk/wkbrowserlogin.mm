@@ -82,7 +82,7 @@ struct Profile {
     NSUUID *uuid = nil;     // KEEP and FRESH only
     WKWebsiteDataStore *store = nil;
     bool clearing = false;
-    bool orphan = false; // out of the cache, and its last session deletes it
+    bool orphan = false; // out of the cache, and its last session frees it
 };
 
 struct CookieCopy {
@@ -136,6 +136,8 @@ struct Backend {
     hts_browser_login_id nextId = 1;
     std::map<hts_browser_login_id, Session *> sessions;
     std::map<std::string, Profile *> profiles;
+    // Stores findProfile() dropped from the cache: forget() of their key still deletes them.
+    std::map<std::string, NSMutableArray<NSUUID *> *> evicted;
     // While forget() drops these, open() and cookies() answer BUSY.
     std::set<std::string> forgetting;
     // Inside a callback, pumping calls and configure() answer BUSY.
@@ -315,6 +317,20 @@ std::vector<Session *> sessionsOn(const Profile *p)
     for (auto &e : bk().sessions) {
         if (e.second->profile == p) {
             list.push_back(e.second);
+        }
+    }
+
+    return list;
+}
+
+/// The sessions on any profile with KEY, the cached one and those findProfile() dropped.
+std::vector<hts_browser_login_id> sessionsOfKey(const std::string &key)
+{
+    std::vector<hts_browser_login_id> list;
+
+    for (auto &e : bk().sessions) {
+        if (e.second->profile->key == key) {
+            list.push_back(e.first);
         }
     }
 
@@ -646,12 +662,18 @@ Profile *newProfile(const std::string &key, const char *name, int32_t mode, hts_
     return p;
 }
 
-void dropProfile(Profile *p, hts_browser_login_id traceId)
+/// Frees P, which the cache no longer holds.
+void freeProfile(Profile *p, hts_browser_login_id traceId)
 {
     p->store = nil;
     trace(traceId, HTS_BL_EV_PROFILE_DESTROYED, nil, 0, str(p->name.c_str()));
-    bk().profiles.erase(p->key);
     delete p;
+}
+
+void dropProfile(Profile *p, hts_browser_login_id traceId)
+{
+    bk().profiles.erase(p->key);
+    freeProfile(p, traceId);
 }
 
 /// The cached profile for KEY, or nullptr. A disk profile whose map now names another store, as after its folder
@@ -669,6 +691,11 @@ Profile *findProfile(const std::string &key)
     if (p->mode == HTS_BL_PROFILE_MEMORY || [readMap(p->folder).current isEqual:p->uuid]) {
         return p;
     }
+
+    // Nothing else deletes this store, so forget() of this key must still find it.
+    NSMutableArray<NSUUID *> *&gone = bk().evicted[key];
+    gone = gone ?: [NSMutableArray array];
+    [gone addObject:p->uuid];
 
     if (sessionsOn(p).empty()) {
         dropProfile(p, noSession);
@@ -877,8 +904,7 @@ void endSequence(Session *s)
     delete s;
 
     if (p->orphan && sessionsOn(p).empty()) {
-        p->store = nil;
-        delete p;
+        freeProfile(p, noSession);
     }
 }
 
@@ -905,6 +931,7 @@ void flushThenEnd(Session *s)
     const hts_browser_login_id sid = s->sid;
     const double wait = s->harvestStart > 0 ? std::min(flushBoundMs, s->harvestStart + bk().harvestBoundMs - nowMs())
                         : flushBoundMs;
+    // Runs twice, after the flush and at the timer, and the second run finds no session.
     void (^end)(void) = ^{
         if (Session *t = findSession(sid)) {
             endSequence(t);
@@ -915,7 +942,7 @@ void flushThenEnd(Session *s)
         end();
     };
     bk().flushes++;
-    // A private WebKit call, as WebKit has no public one that writes cookies to disk.
+    // A private WebKit call, because WebKit has no public one that writes cookies to disk.
     reinterpret_cast<void (*)(id, SEL, id)>([cs methodForSelector:sel])(cs, sel, flushed);
     after(std::max(wait, 0.0), end);
 }
@@ -1908,7 +1935,7 @@ bool removeStoreBy(NSUUID *u, double end)
             gone = g;
             back = true;
         });
-        // The first answer is awaited even past END, as WebKit's reply is no lock.
+        // The first answer is awaited even past END, because WebKit's reply is no lock.
         pumpUntil(bk().harvestBoundMs, ^{
             return back;
         });
@@ -1972,28 +1999,21 @@ int32_t HTS_BL_CALL blForget(const char *profile, int32_t mode, uint32_t waitMs)
     NSUUID *cachedStore = p != nullptr ? p->uuid : nil;
     bool dropped = true;
 
-    // This pool frees the views' autoreleased objects before the removal, as WebKit deletes no store still in use.
-    if (p != nullptr) @autoreleasepool {
-        std::vector<hts_browser_login_id> ids;
-
-        for (Session *o : sessionsOn(p)) {
-            ids.push_back(o->sid);
-        }
-
-        for (const hts_browser_login_id sid : ids) {
+    // This pool frees the views' autoreleased objects before the removal, because WebKit deletes no store in use.
+    @autoreleasepool {
+        for (const hts_browser_login_id sid : sessionsOfKey(key)) {
             if (Session *s = findSession(sid)) {
                 discard(s);
             }
         }
 
         // A session already harvesting keeps its result, and the harvest bound ends it.
-        Profile *const q = p;
         pumpUntil(b.harvestBoundMs + forgetSlackMs, ^{
-            return sessionsOn(q).empty();
+            return sessionsOfKey(key).empty();
         });
-        dropped = sessionsOn(p).empty();
+        dropped = sessionsOfKey(key).empty();
 
-        if (dropped && p->mode == HTS_BL_PROFILE_MEMORY) {
+        if (p != nullptr && dropped && p->mode == HTS_BL_PROFILE_MEMORY) {
             // The store dies with its last reference, but wipe it first so nothing waits on that.
             __block bool wiped = false;
             [p->store removeDataOfTypes:[WKWebsiteDataStore allWebsiteDataTypes]
@@ -2006,7 +2026,7 @@ int32_t HTS_BL_CALL blForget(const char *profile, int32_t mode, uint32_t waitMs)
             });
         }
 
-        if (dropped) {
+        if (p != nullptr && dropped) {
             dropProfile(p, noSession);
         }
     }
@@ -2026,6 +2046,12 @@ int32_t HTS_BL_CALL blForget(const char *profile, int32_t mode, uint32_t waitMs)
             [stores addObject:cachedStore];
         }
 
+        for (NSUUID *u in b.evicted[key]) {
+            if (![stores containsObject:u]) {
+                [stores addObject:u];
+            }
+        }
+
         // A store whose cookies WebKit is still writing is in use.
         pumpUntil(flushBoundMs, ^{
             return bk().flushes == 0;
@@ -2039,6 +2065,8 @@ int32_t HTS_BL_CALL blForget(const char *profile, int32_t mode, uint32_t waitMs)
             }
 
             result = HTS_BL_RESULT_DEFERRED;
+        } else {
+            b.evicted.erase(key);
         }
     }
 

@@ -29,7 +29,7 @@ webres="$fw/QtWebEngineCore.framework/Versions/A/Resources"
 rm -f "$webres/qtwebengine_devtools_resources.pak"
 python3 -I "$src_dir/distribution/prune-locales.py" --lang "$app/Contents/Resources/engine-lang" --pak "$webres/qtwebengine_locales"
 
-# The browser-login backend on WKWebView, built when the engine has the browser-login API. It is signed below with the app, as library validation loads only a library signed like the app.
+# The browser-login backend on WKWebView, built when the engine has the browser-login API. It is signed below with the app, because library validation loads only a library signed like the app.
 wk="$bld/libhtsbrowserlogin-wk.dylib"
 if [ -f "$wk" ]; then
     mkdir -p "$app/Contents/PlugIns"

@@ -389,7 +389,8 @@ void testRenamedFolder()
     NSUUID *ub = readMap(folderOf(a.UTF8String)).current;
     expect(ub != nil && ![ub isEqual:ua], "a new folder in a renamed one's place gets a store of its own");
     expect(api()->forget(a.UTF8String, HTS_BL_PROFILE_KEEP, 5000) == HTS_BL_RESULT_OK, "forget() the new folder");
-    expect(storeExists(ua), "forget() on the new folder keeps the renamed one's store");
+    // The renamed folder's map names the old path, so only that path's forget() can still delete its store.
+    expect(!storeExists(ua), "forget() on the new folder deletes the store the old one had");
 }
 
 void testForgetCachedStore()
@@ -400,6 +401,43 @@ void testForgetCachedStore()
     expect([[NSFileManager defaultManager] removeItemAtPath:mapPath(folderOf(d.UTF8String)) error:nil], "delete the map");
     expect(api()->forget(d.UTF8String, HTS_BL_PROFILE_KEEP, 5000) == HTS_BL_RESULT_OK, "forget() with the map gone");
     expect(!storeExists(u), "forget() deletes the store its profile had, with the map gone");
+}
+
+int32_t HTS_BL_CALL anyCookie(void *, const hts_browser_login_cookie *)
+{
+    return 1;
+}
+
+void testForgetEvicted()
+{
+    NSString *d = homeFolder(@"wk-evicted");
+    NSUUID *u = keepWithCookie(d, @"evicted");
+    expect(u != nil && storeExists(u), "control: the folder has a store on disk");
+    expect([[NSFileManager defaultManager] removeItemAtPath:mapPath(folderOf(d.UTF8String)) error:nil], "delete the map");
+    expect(api()->cookies(d.UTF8String, HTS_BL_PROFILE_KEEP, anyCookie, nullptr) == HTS_BL_RESULT_OK, "cookies()");
+    expect(bk().profiles.count(keyOf(d.UTF8String, HTS_BL_PROFILE_KEEP)) == 0, "control: cookies() drops the cached profile");
+    expect(api()->forget(d.UTF8String, HTS_BL_PROFILE_KEEP, 5000) == HTS_BL_RESULT_OK, "forget() after the drop");
+    expect(!storeExists(u), "forget() deletes the store of a profile dropped from the cache");
+}
+
+void testForgetEvictedOpen()
+{
+    NSString *d = homeFolder(@"wk-evicted-open");
+    Run r;
+    expect(openRun(&r, HTS_BL_PROFILE_KEEP, d.UTF8String) == HTS_BL_RESULT_OK, "open(KEEP)");
+    expect(putCookie(d, @"orphan"), "WebKit takes the cookie");
+    NSUUID *u = readMap(folderOf(d.UTF8String)).current;
+    expect([[NSFileManager defaultManager] removeItemAtPath:mapPath(folderOf(d.UTF8String)) error:nil], "delete the map");
+    expect(api()->cookies(d.UTF8String, HTS_BL_PROFILE_KEEP, anyCookie, nullptr) == HTS_BL_RESULT_OK, "cookies()");
+    expect(r.ends == 0 && findSession(r.sid) != nullptr && findSession(r.sid)->profile->orphan,
+           "control: the open session keeps its dropped profile");
+    expect(api()->forget(d.UTF8String, HTS_BL_PROFILE_KEEP, 5000) == HTS_BL_RESULT_OK, "forget() with a session open");
+    expect(r.ends == 1 && r.result == HTS_BL_RESULT_DISCARDED, "forget() discards the session on the dropped profile");
+    expect(u != nil && !storeExists(u), "forget() deletes the dropped profile's store");
+
+    if (r.ends == 0) {
+        closeRun(&r, HTS_BL_CLOSE_DISCARD);
+    }
 }
 
 void testForgetOwedBusy()
@@ -437,6 +475,28 @@ void testFolderKey()
     expect([fm createSymbolicLinkAtPath:link withDestinationPath:f error:nil], "make a symlink to the folder");
     expect([folderOf(link.UTF8String) isEqualToString:after], "a symlinked folder has its target's key");
     expect(api()->forget(f.UTF8String, HTS_BL_PROFILE_KEEP, 5000) == HTS_BL_RESULT_OK, "forget() the folder");
+
+    NSString *real = [top stringByAppendingPathComponent:@"real"];
+    NSString *viaLink = [[top stringByAppendingPathComponent:@"parent-link"] stringByAppendingPathComponent:@"project"];
+    expect([fm createDirectoryAtPath:real withIntermediateDirectories:NO attributes:nil error:nil]
+           && [fm createSymbolicLinkAtPath:[top stringByAppendingPathComponent:@"parent-link"] withDestinationPath:real error:nil],
+           "make a symlinked parent folder");
+    NSString *linkBefore = folderOf(viaLink.UTF8String);
+    expect(openAndDiscard(HTS_BL_PROFILE_KEEP, viaLink.UTF8String) == HTS_BL_RESULT_DISCARDED,
+           "open(KEEP) under a symlinked parent");
+    expect([linkBefore isEqualToString:folderOf(viaLink.UTF8String)],
+           "a folder under a symlinked parent keeps its key once it exists");
+    expect([folderOf(viaLink.UTF8String) isEqualToString:folderOf([real stringByAppendingPathComponent:@"project"].UTF8String)],
+           "a folder under a symlinked parent has its target's key");
+    expect(api()->forget(viaLink.UTF8String, HTS_BL_PROFILE_KEEP, 5000) == HTS_BL_RESULT_OK, "forget() the linked folder");
+
+    NSString *dotted = [top stringByAppendingPathComponent:@"missing/../dotted"];
+    expect(openAndDiscard(HTS_BL_PROFILE_KEEP, dotted.UTF8String) == HTS_BL_RESULT_DISCARDED, "open(KEEP) on a/../b");
+    NSUUID *first = readMap(folderOf(dotted.UTF8String)).current;
+    expect(openAndDiscard(HTS_BL_PROFILE_KEEP, dotted.UTF8String) == HTS_BL_RESULT_DISCARDED, "open(KEEP) on a/../b again");
+    expect(first != nil && [first isEqual:readMap(folderOf(dotted.UTF8String)).current],
+           "a/../b with a missing a keeps one store");
+    expect(api()->forget(dotted.UTF8String, HTS_BL_PROFILE_KEEP, 5000) == HTS_BL_RESULT_OK, "forget() a/../b");
     [fm removeItemAtPath:top error:nil];
 }
 
@@ -547,7 +607,7 @@ int main(int argc, char **argv)
 
         if (argc == 3 && std::strcmp(argv[1], "--keep-write") == 0) {
             keepWithCookie(@(argv[2]), @"keepme");
-            // Exits as soon as on_finished has returned, as HTTraQt may.
+            // Exits as soon as on_finished has returned, like HTTraQt may.
             return exitCode();
         }
 
@@ -587,6 +647,12 @@ int main(int argc, char **argv)
         }
         @autoreleasepool {
             testForgetCachedStore();
+        }
+        @autoreleasepool {
+            testForgetEvicted();
+        }
+        @autoreleasepool {
+            testForgetEvictedOpen();
         }
         @autoreleasepool {
             testForgetOwedBusy();
