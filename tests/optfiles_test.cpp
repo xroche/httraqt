@@ -18,6 +18,7 @@
 #include "NewProjTab.h"
 #include "usersettings.h"
 #include "check.h"
+#include "testdir.h"
 
 static std::function<void(QFileDialog *)> onDialog;
 
@@ -72,7 +73,7 @@ int main(int argc, char **argv)
     QCoreApplication::setAttribute(Qt::AA_DontUseNativeDialogs); // a portal dialog is not a widget to answer
     QStandardPaths::setTestModeEnabled(true); // a run outside ctest must not touch the real settings
     QApplication qapp(argc, argv);
-    const QString base = QCoreApplication::applicationDirPath() + "/optfiles-base";
+    const QString base = testDir() + "/optfiles-base";
     const QString elsewhere = base + "/elsewhere";
     const QString notProject = base + "/not-a-project";
     const QString profile = base + "/proj/hts-cache/winprofile.ini";
@@ -197,12 +198,21 @@ int main(int argc, char **argv)
     app->activatePage(1); // Back
     page->comboProjName->setEditText("newsite3");
     app->activatePage(2);
-    expect(depth(app) == globalDepth, "a new project after Back gets the defaults, not the loaded or previous options");
+    expect(depth(app) == 5, "a new project after Back keeps the options of the project shown before, as in WinHTTrack");
 
+    app->SetProfile("Depth", 9);
     app->activatePage(1);
     page->selectProj("five");
     app->activatePage(2);
     expect(depth(app) == 5, "Back then Next on a project applies its options again");
+
+    // A profile that is a link is refused, so the project gets the defaults rather than five's options.
+    expect(QDir().mkpath(base + "/linked/hts-cache")
+           && QFile::link(base + "/five/hts-cache/winprofile.ini", base + "/linked/hts-cache/winprofile.ini"), "linked");
+    app->activatePage(1);
+    page->selectProj("linked");
+    app->activatePage(2);
+    expect(app->currentProject == "linked" && depth(app) == globalDepth, "a project whose profile is a link does not inherit the options shown before");
 
     app->currentTab = 2;
     app->currentWorkDir = elsewhere;

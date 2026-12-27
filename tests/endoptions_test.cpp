@@ -7,6 +7,7 @@
 #include <QPointer>
 #include "wizardtest.h"
 #include "OptionsDialog.h"
+#include "testdir.h"
 
 using namespace wizard;
 
@@ -135,7 +136,7 @@ int main(int argc, char **argv)
     });
     const QString url = QString("http://127.0.0.1:%1/").arg(server.serverPort());
 
-    const QString base = QCoreApplication::applicationDirPath() + "/endoptions-base";
+    const QString base = testDir() + "/endoptions-base";
     QDir(base).removeRecursively();
     app = new HTTraQt(0, Qt::Window);
     app->show();

@@ -37,6 +37,12 @@ class optionsBuild : public OptionsPage, private Ui::buildForm
         optionsBuild(QWidget* parent = 0, Qt::WindowFlags fl = Qt::WindowType::Widget);
         void loadBuildString(); // call after setToGUI()
         void saveBuildString(); // call after getFromGUI()
+        /// Connects the boxes on other pages that Clean URLs cannot go with. Call once, after every page exists.
+        void watchCleanUrlsConflicts();
+        /// Greys and clears Clean URLs while an option the engine refuses with it is on, and says why in the tooltip.
+        void updateCleanUrls();
+        /// Stops clearing Clean URLs while setToGUI() flips boxes, then checks it again when @p on is false.
+        void holdCleanUrls(bool on);
     private:
         void initTextPoints();
 
@@ -46,6 +52,7 @@ class optionsBuild : public OptionsPage, private Ui::buildForm
     private:
         QString buildString; // saved only on OK
         int shownStructure = 0; // the row the user last kept, restored when they answer No
+        bool loading = false;
 };
 
 #endif

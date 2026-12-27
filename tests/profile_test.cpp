@@ -610,13 +610,13 @@ static void testKeys(cOptions &o)
     cOptions::prOptions["Footer"] = QString::fromUtf8("\xc3\xa9t\xc3\xa9");
     QByteArray global;
     {
-        const QString path = newPath();
+        const QString globalPath = newPath();
         {
-            QSettings s(path, iniFormat);
+            QSettings s(globalPath, iniFormat);
             o.saveOptions(&s, true);
         }
-        QFile g(path);
-        expect(g.open(QIODevice::ReadOnly), "read the global profile", path);
+        QFile g(globalPath);
+        expect(g.open(QIODevice::ReadOnly), "read the global profile", globalPath);
         global = g.readAll();
     }
     expect(!global.contains("CurrentUrl") && global.contains("Charset=UTF-8\n")
@@ -630,7 +630,7 @@ static void testKeys(cOptions &o)
 }
 
 // The name, the index and WACZ go out only with the WARC box.
-template<typename Line> static void testWarcArgs(cOptions &o, Line line)
+template<typename Line> static void testWarcArgs(Line line)
 {
     cOptions::prOptions["Warc"] = 1;
     cOptions::prOptions["WarcFile"] = QString(" arch ");
@@ -1123,7 +1123,7 @@ static void testEngineArgs(cOptions &o)
     expect(o.engineArguments(0).join('|').contains("|-%L|/tmp/my list.txt|"), "URL list alone", "");
     cOptions::prOptions["CurrentURLList"] = QString();
 
-    testWarcArgs(o, [&o]() -> QString { return engineArgs(o, 0).join(' ') + ' '; });
+    testWarcArgs([&o]() -> QString { return engineArgs(o, 0).join(' ') + ' '; });
     testNetArgs(o, [&o]() -> QString { return engineArgs(o, 0).join(' ') + ' '; });
     testProxyArgs(o, [&o]() -> QString { return engineArgs(o, 0).join(' ') + ' '; });
     testPageArgs(o, [&o]() -> QString { return engineArgs(o, 0).join(' ') + ' '; });

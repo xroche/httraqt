@@ -30,12 +30,12 @@ StartTab::StartTab(QWidget *parent, Qt::WindowFlags fl)
 {
     setupUi(this);
 
-    this->parent = static_cast<HTTraQt*>(parent);
+    this->mainWindow = static_cast<HTTraQt*>(parent);
 
     label01->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Expanding);
 
-    label->setPixmap(this->parent->mainpix);
-    this->parent->linkBanner(label);
+    label->setPixmap(this->mainWindow->mainpix);
+    this->mainWindow->linkBanner(label);
 }
 
 

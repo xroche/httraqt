@@ -101,8 +101,8 @@ int main(int argc, char **argv)
     ReloginQueue q([&pauses](bool paused) {
         pauses << paused;
     });
-    const ReloginRequest a{"example.com", "", QUrl("https://example.com/login")};
-    const ReloginRequest b{"example.net", "", QUrl("https://example.net/login")};
+    const ReloginRequest a{"example.com", "", QUrl("https://example.com/login"), QString()};
+    const ReloginRequest b{"example.net", "", QUrl("https://example.net/login"), QString()};
 
     expect(q.post(a) == ReloginPost::Refused, "a queue not yet open refuses");
     q.open();
@@ -125,7 +125,7 @@ int main(int argc, char **argv)
     expect(!q.next(true) && !q.busy(), "no wall left");
     expect(pauses == QList<bool>({true, true}), "the user's pause outlives the last wall");
     expect(!q.next(false) && pauses.last() == false, "with no user pause, the last wall resumes");
-    const ReloginRequest c{"example.org", "", QUrl("https://example.org/login")};
+    const ReloginRequest c{"example.org", "", QUrl("https://example.org/login"), QString()};
     expect(q.post(b) == ReloginPost::Refused, "with no wall left, no bundle waits");
     expect(q.post(c) == ReloginPost::Queued && pauses.last() == true, "a wall posted after that resume pauses again");
 

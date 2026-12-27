@@ -37,20 +37,20 @@ optionsSpider::optionsSpider(QWidget* parent, Qt::WindowFlags fl)
 
     initTextPoints();
 
-    spiderForm::checkSitemap->setToolTip(this->parent->translate(_SITEMAP_TIP));
-    spiderForm::editSitemapUrl->setToolTip(this->parent->translate(_SITEMAP_URL_TIP));
+    spiderForm::checkSitemap->setToolTip(this->dialog->translate(_SITEMAP_TIP));
+    spiderForm::editSitemapUrl->setToolTip(this->dialog->translate(_SITEMAP_URL_TIP));
     setOneWordField(*spiderForm::editSitemapUrl, HTS_URLMAXSIZE - 1);
-    spiderForm::editHostAlias->setToolTip(this->parent->translate(_HOST_ALIAS_TIP));
-    spiderForm::editCookiesFile->setToolTip(this->parent->translate(_COOKIES_FILE_TIP));
-    spiderForm::label1237->setToolTip(this->parent->translate(_COOKIES_TIP));
-    spiderForm::label1238->setToolTip(this->parent->translate(_CHECK_TYPE_TIP));
-    spiderForm::label1239->setToolTip(this->parent->translate(_JAVA_TIP));
-    spiderForm::label1240->setToolTip(this->parent->translate(_HTTP10_TIP));
-    spiderForm::label1241->setToolTip(this->parent->translate(_SERVER_BUGS_TIP));
-    spiderForm::label1242->setToolTip(this->parent->translate(_RETRANSFERS_TIP));
-    spiderForm::label1243->setToolTip(this->parent->translate(_SIMILAR_URLS_TIP));
-    spiderForm::label1033_2->setToolTip(this->parent->translate(_ROBOTS_TIP));
-    spiderForm::browseCookiesFile->setToolTip(this->parent->translate(_BROWSE_COOKIES_TIP));
+    spiderForm::editHostAlias->setToolTip(this->dialog->translate(_HOST_ALIAS_TIP));
+    spiderForm::editCookiesFile->setToolTip(this->dialog->translate(_COOKIES_FILE_TIP));
+    spiderForm::label1237->setToolTip(this->dialog->translate(_COOKIES_TIP));
+    spiderForm::label1238->setToolTip(this->dialog->translate(_CHECK_TYPE_TIP));
+    spiderForm::label1239->setToolTip(this->dialog->translate(_JAVA_TIP));
+    spiderForm::label1240->setToolTip(this->dialog->translate(_HTTP10_TIP));
+    spiderForm::label1241->setToolTip(this->dialog->translate(_SERVER_BUGS_TIP));
+    spiderForm::label1242->setToolTip(this->dialog->translate(_RETRANSFERS_TIP));
+    spiderForm::label1243->setToolTip(this->dialog->translate(_SIMILAR_URLS_TIP));
+    spiderForm::label1033_2->setToolTip(this->dialog->translate(_ROBOTS_TIP));
+    spiderForm::browseCookiesFile->setToolTip(this->dialog->translate(_BROWSE_COOKIES_TIP));
     connect(spiderForm::browseCookiesFile, &QToolButton::clicked, this, &optionsSpider::browseCookiesFile);
     connect(spiderForm::checkSitemap, &QCheckBox::toggled, this, &optionsSpider::sitemapToggled);
     sitemapToggled(spiderForm::checkSitemap->isChecked());
@@ -69,7 +69,7 @@ void optionsSpider::browseCookiesFile()
     const QString current = spiderForm::editCookiesFile->text().trimmed();
     const QString dir = current.isEmpty() ? QDir::homePath() : QFileInfo(current).absolutePath();
     // WinHTTrack does not translate these filter names either.
-    const QString name = QFileDialog::getOpenFileName(this, this->parent->translate(_OPENFILE), dir, "Cookies file (cookies.txt *.txt);;All files (*)");
+    const QString name = QFileDialog::getOpenFileName(this, this->dialog->translate(_OPENFILE), dir, "Cookies file (cookies.txt *.txt);;All files (*)");
 
     if (!name.isEmpty()) {
         spiderForm::editCookiesFile->setText(QDir::toNativeSeparators(name));
@@ -130,4 +130,10 @@ void optionsSpider::initTextPoints()
     *opts << trWidgets {
         spiderForm::editCookiesFile, -1, "CookiesFile", EDITLINE, ""
     };
+}
+
+
+QPlainTextEdit *optionsSpider::aliasesTooLong() const
+{
+    return spiderForm::editHostAlias->toPlainText().toUtf8().size() < HTS_URLMAXSIZE ? nullptr : spiderForm::editHostAlias;
 }

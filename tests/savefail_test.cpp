@@ -25,6 +25,7 @@
 #include "NewProjTab.h"
 #include "testperms.h"
 #include "check.h"
+#include "testdir.h"
 
 static QStringList boxes;
 
@@ -52,7 +53,7 @@ int main(int argc, char **argv)
 {
     QStandardPaths::setTestModeEnabled(true); // a run outside ctest must not touch the real settings
     QApplication qapp(argc, argv);
-    const QString base = QCoreApplication::applicationDirPath() + "/savefail-base";
+    const QString base = testDir() + "/savefail-base";
     QDir(base).removeRecursively();
     const QString victim = base + "/victim.txt";
     const QString chosen = base + "/cookies-src.txt";
@@ -149,10 +150,13 @@ int main(int argc, char **argv)
     static_cast<ConfirmTab *>(app->widgets[3])->radioStart->setChecked(true);
     app->SetProfile("CurrentUrl", QString("http://127.0.0.1:9/")); // the pages above read the empty form
     app->SetProfile("CookiesFile", chosen);
+    // A login bundle WinHTTrack left in the project folder turns re-login on.
+    expect(write(base + "/q/site.hts", "# HTTrack bundle 1\ncookies\n"), "a login bundle in the project folder");
     app->currentTab = 3;
     app->activatePage(4);
     expect(app->currentTab == 4 && boxes.isEmpty(), "Start launches a project that can be saved");
     expect(read(base + "/q/hts-cache/cookies.txt") == "cookie\n", "and copies its cookies");
+    expect(app->bundleDir == base + "/q", "and finds the login bundle in the project folder");
 
     if (failures == 0) {
         std::printf("savefail: all checks passed\n");

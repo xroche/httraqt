@@ -64,8 +64,16 @@ class ProgressTab: public QWidget, public Ui::ProgressTab, public cTranslator
         void sizeColumns();
         /// Sets the tray icon tooltip to @p text unless it already shows it.
         void setTrayToolTip(const QString &text);
+        /// Sets the status line, and returns whether the engine is parsing.
+        bool updateStatusLine();
+        /// Shows the counters, with @p lnk as the link count.
+        void updateCounters(const QString &lnk);
+        /// Shows the transfer rows, and the parse on row 0 while @p parsing.
+        void updateTransferRows(bool parsing);
+        /// Shows the progress in the title, or in the tray tooltip when @p isIconic.
+        void updateTitle(const QString &lnk, bool isIconic);
 
-        HTTraQt* parent;
+        HTTraQt* mainWindow;
         QVector<QPushButton*> cancelButtons;
         bool scanningShown = false; // row 0 showed the parse at the last refresh
 

@@ -30,7 +30,7 @@ InsertUrlDialog::InsertUrlDialog(QWidget *parent)
 {
     setupUi(this);
 
-    this->parent = static_cast<HTTraQt*>(parent);
+    this->mainWindow = static_cast<HTTraQt*>(parent);
 
     connect(label2, SIGNAL(clicked()), this, SLOT(close()));
     connect(label1, SIGNAL(clicked()), this, SLOT(onOk()));

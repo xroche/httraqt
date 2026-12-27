@@ -136,7 +136,7 @@ void expectListed(int expected, const char *why)
 class FakeDesktop : public QDBusVirtualObject
 {
 public:
-    explicit FakeDesktop(bool gnome) : gnome(gnome) {}
+    explicit FakeDesktop(bool isGnome) : gnome(isGnome) {}
 
     QString introspect(const QString &) const override
     {

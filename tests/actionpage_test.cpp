@@ -19,6 +19,7 @@
 #include <QTimer>
 #include "httraqt.h"
 #include "usersettings.h"
+#include "testdir.h"
 
 namespace
 {
@@ -121,7 +122,7 @@ int main(int argc, char **argv)
     clicker.start(50);
 
     QTimer::singleShot(0, app, [] {
-        const QString base = QCoreApplication::applicationDirPath() + "/actionpage-base";
+        const QString base = testDir() + "/actionpage-base";
         QDir(base).removeRecursively();
         makeProject(base, "cached", true);
         makeProject(base, "empty", false);

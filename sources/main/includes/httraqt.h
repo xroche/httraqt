@@ -33,6 +33,7 @@
 
 #include <QPixmap>
 #include <QMessageBox>
+#include <QStyle>
 #include <QSystemTrayIcon>
 #include <QTimer>
 
@@ -137,6 +138,11 @@ class MessageBox: public cTranslator
         static int exec(QWidget *parent, const QString &title, const QString &text, QMessageBox::Icon icon);
         /// Shows the error @p text with @p words in place of its %1, in a plain-text box that scrolls, and waits for OK.
         static void execWords(QWidget *parent, const QString &title, const QString &text, const QString &words);
+        /// Shows @p above, the scrolling list @p words and @p below, and returns true if the user answers Yes.
+        static bool askWords(QWidget *parent, const QString &title, const QString &above, const QString &words, const QString &below);
+    private:
+        static int wordsBox(QWidget *parent, const QString &title, QStyle::StandardPixmap iconId, const QString &aboveText,
+                            const QString &words, const QString &belowText);
 };
 
 
@@ -165,6 +171,8 @@ class HTTraQt: public QMainWindow, public Ui::MainWindow, public cTranslator, pu
         void activatePage(int pagenum);
         void onQuit();
         bool getLangTable();
+        // This asks for the GUI language once, and a dismissed dialog still stores the current language.
+        void offerLanguage();
         void setLangGUI();
         void translateActions();
         void translateActions(QAction* act, int id);
@@ -299,6 +307,14 @@ class HTTraQt: public QMainWindow, public Ui::MainWindow, public cTranslator, pu
         bool reloginOn = false;
 
     private:
+        /// Each sets up its wizard page before activatePage() shows it. False keeps the current page.
+        void enterStartPage();
+        void enterProjectPage();
+        bool enterOptionsPage();
+        bool enterConfirmPage();
+        bool enterProgressPage();
+        /// Shows the first reason the mirror must not start, and returns false. Returns true when it may start.
+        bool launchChecksPass();
         /// When the menu item is checked, beeps and asks for attention.
         void notifyMirrorEnd();
         /// Opens the log window of the current project, brings an open one to the front, or says it has no log.
@@ -319,21 +335,16 @@ class HTTraQt: public QMainWindow, public Ui::MainWindow, public cTranslator, pu
         QTimer *reloginTimer = nullptr;
         QList<LoginBundle> heldLogins;
         QString heldLoginsDir;  ///< the project folder the held logins were made for
-        /// Drops the held logins, bundles, address suffixes and login cookies of the project in PROJECTDIR, and its queued login walls.
-        /// WITHLIST also offers to remove the suffixes from its address list file.
-        void dropProjectLogins(const QString &projectDir, bool withList = true);
-        QString loginFilesToDrop;  ///< the project whose bundles and login cookies go when the mirror ends
-        QStringList cookiesToDrop;  ///< the cookies loginFilesToDrop loses, from loginCookieKeys()
-        QSet<QString> bundlesToDrop;  ///< the bundle files Clear saw and no later login rewrote
-        /// Removes the suffix of the deleted bundles among FILES from PROJECTDIR's addresses and saved profile, and with WITHLIST
-        /// from its address list file after asking, as the engine refuses missing bundles.
-        void dropBundleSuffixes(const QString &projectDir, const QSet<QString> &files, bool withList = true);
-        /// Asks whether to remove a login's suffix from the address list FILE, and warns on No. Returns the answer.
-        bool confirmListSuffixDrop(const QString &file);
+        /// Drops the held logins, bundles, address suffixes and login cookies of the project in PROJECTDIR.
+        /// Never call it during the project's mirror, which reads those files.
+        void dropProjectLogins(const QString &projectDir);
+        /// Removes the suffix of the deleted bundles among FILES from PROJECTDIR's addresses and saved profile, as the engine
+        /// refuses missing bundles. The address list file stays, because another project may share it.
+        void dropBundleSuffixes(const QString &projectDir, const QSet<QString> &files);
         friend struct LoginProbe;  // addurllogin_test
         /// Sets cookiesJar for the next mirror, or warns when the cookies file cannot be copied.
         void prepareCookiesJar();
-        /// Sets bundleDir to the project's bundle folder when it holds a bundle, else clears it.
+        /// Sets bundleDir to the project folder when it holds a login bundle, else clears it.
         void updateBundleDir();
         void createTrayIcon();
         void gOptions(bool d);
@@ -385,10 +396,6 @@ class HTTraQt: public QMainWindow, public Ui::MainWindow, public cTranslator, pu
         bool projectChosen = false;
         /// Holds the project folder named on the project page when Back left it, as WinHTTrack keeps the name.
         QString typedProjectDir;
-        /// Do the options come from "Load options..." rather than from a profile? A new project then keeps them.
-        bool optionsLoaded = false;
-        /// Does the wizard show an existing project's profile? Only then does a new name reload the defaults.
-        bool projectOptionsShown = false;
         /// Holds the folder whose options the wizard shows, so Back then Next does not reload them.
         QString wizardOptionsDir;
         /// Was the wizard restarted, so the project page must not show the last project?

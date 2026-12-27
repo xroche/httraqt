@@ -27,7 +27,7 @@ ConfirmTab::ConfirmTab(QWidget *parent, Qt::WindowFlags fl) : QWidget(parent, fl
 {
     setupUi(this);
 
-    this->parent = static_cast<HTTraQt*>(parent);
+    this->mainWindow = static_cast<HTTraQt*>(parent);
 
     for (QLineEdit *field : {labelHH, labelMM, labelSS}) {
         field->setMaxLength(2);
@@ -39,7 +39,7 @@ ConfirmTab::ConfirmTab(QWidget *parent, Qt::WindowFlags fl) : QWidget(parent, fl
 }
 
 
-void ConfirmTab::onRadio(bool b)
+void ConfirmTab::onRadio(bool)
 {
     QRadioButton* bu = (QRadioButton*) sender();
 
