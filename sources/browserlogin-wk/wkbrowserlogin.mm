@@ -29,7 +29,9 @@
 
 #include <algorithm>
 #include <atomic>
+#include <climits>
 #include <cmath>
+#include <cstdlib>
 #include <cstring>
 #include <map>
 #include <mutex>
@@ -53,6 +55,12 @@ const double forgetSlackMs = 1000;
 /// A failed store removal is tried again this often while forget() may still wait.
 const double removeRetryMs = 100;
 const double pumpSliceSec = 0.02;
+/// The end sequence waits at most this long for WebKit to write a disk profile's cookies.
+const double flushBoundMs = 2000;
+/// WebKitErrorFrameLoadInterruptedByPolicyChange: a download we refused.
+const NSInteger frameLoadInterrupted = 102;
+/// After a FRESH swap, the old views let go of their store once the run loop has turned, so the sweep waits this long.
+const double sweepDelayMs = 1000;
 /// The file in a KEEP or FRESH folder that names its WebKit store.
 NSString *const mapFileName = @"wkwebview-store.txt";
 NSString *const closeHandlerName = @"htsBlClose";
@@ -74,6 +82,7 @@ struct Profile {
     NSUUID *uuid = nil;     // KEEP and FRESH only
     WKWebsiteDataStore *store = nil;
     bool clearing = false;
+    bool orphan = false; // out of the cache, and its last session deletes it
 };
 
 struct CookieCopy {
@@ -146,13 +155,13 @@ struct Backend {
     std::map<void *, int> blocked;
     id monitor = nil;
 #ifdef HTS_BROWSER_LOGIN_TEST
-    bool pre14 = false; // wkbrowserlogin_test takes the macOS 12 and 13 branch on a newer system
+    bool pre14 = false; // makes a newer macOS take the macOS 12 and 13 code, for wkbrowserlogin_test
     hts_browser_login_trace_fn trace = nullptr;
     void *traceCtx = nullptr;
 #endif
     int32_t width = 0;
     int32_t height = 0;
-    NSString *userAgent = nil;
+    NSString *customAgent = nil;
     NSString *automation = nil;
     NSString *donePrefix = nil;
 };
@@ -412,7 +421,6 @@ StoreMap readMap(NSString *folder)
     NSString *const folderTag = @"folder ";
     NSUUID *const nilUuid = [[NSUUID alloc] initWithUUIDString:@"00000000-0000-0000-0000-000000000000"];
 
-    // The stores of a map from elsewhere belong to that other folder.
     if (lines.count == 0 || ![lines[0] isEqualToString:[folderTag stringByAppendingString:folder]]) {
         return m;
     }
@@ -533,6 +541,33 @@ bool validMode(int32_t mode)
     return mode == HTS_BL_PROFILE_KEEP || mode == HTS_BL_PROFILE_FRESH || mode == HTS_BL_PROFILE_MEMORY;
 }
 
+/// Resolves the symlinks in the absolute path P, also before its last folders exist.
+/// A symlinked folder and its target must share one key, and creating the folder must not change it.
+NSString *resolvedPath(NSString *p)
+{
+    NSMutableArray<NSString *> *missing = [NSMutableArray array];
+    NSString *head = p;
+
+    while (!exists(head) && head.length > 1) {
+        [missing insertObject:head.lastPathComponent atIndex:0];
+        head = head.stringByDeletingLastPathComponent;
+    }
+
+    char real[PATH_MAX];
+
+    if (realpath(head.fileSystemRepresentation, real) == nullptr) {
+        return p;
+    }
+
+    NSString *out = [[NSFileManager defaultManager] stringWithFileSystemRepresentation:real length:std::strlen(real)];
+
+    for (NSString *c in missing) {
+        out = [out stringByAppendingPathComponent:c];
+    }
+
+    return out;
+}
+
 /// The folder a KEEP or FRESH profile named NAME uses.
 NSString *folderOf(const char *name)
 {
@@ -543,8 +578,7 @@ NSString *folderOf(const char *name)
             p = [[NSFileManager defaultManager].currentDirectoryPath stringByAppendingPathComponent:p];
         }
 
-        // A symlinked folder and its target share one map, so they must share one key.
-        return p.stringByResolvingSymlinksInPath;
+        return resolvedPath(p);
     }
 
     NSString *support = NSSearchPathForDirectoriesInDomains(NSApplicationSupportDirectory, NSUserDomainMask, YES).firstObject;
@@ -582,7 +616,7 @@ NSUUID *newStore(NSString *folder, NSUUID *inUse)
         [m.old addObject:inUse];
     }
 
-    // The old store is unreachable as soon as the map names a new one, whatever its deletion does.
+    // Once the map names the new store, nothing opens the old one again, even if deleting it fails.
     m.current = [NSUUID UUID];
     return writeMap(folder, m) ? m.current : nil;
 }
@@ -618,6 +652,32 @@ void dropProfile(Profile *p, hts_browser_login_id traceId)
     trace(traceId, HTS_BL_EV_PROFILE_DESTROYED, nil, 0, str(p->name.c_str()));
     bk().profiles.erase(p->key);
     delete p;
+}
+
+/// The cached profile for KEY, or nullptr. A disk profile whose map now names another store, as after its folder
+/// was renamed, leaves the cache.
+Profile *findProfile(const std::string &key)
+{
+    auto it = bk().profiles.find(key);
+
+    if (it == bk().profiles.end()) {
+        return nullptr;
+    }
+
+    Profile *p = it->second;
+
+    if (p->mode == HTS_BL_PROFILE_MEMORY || [readMap(p->folder).current isEqual:p->uuid]) {
+        return p;
+    }
+
+    if (sessionsOn(p).empty()) {
+        dropProfile(p, noSession);
+    } else {
+        bk().profiles.erase(it);
+        p->orphan = true;
+    }
+
+    return nullptr;
 }
 
 // --- the parent's block ---
@@ -747,24 +807,6 @@ void destroyWindow(Session *s)
     unblockParent(s);
 }
 
-/// Writes the cookies of a disk profile now, rather than seconds later, so a run that quits at once keeps them.
-void flushCookies(Profile *p)
-{
-    WKHTTPCookieStore *cs = p->store.httpCookieStore;
-    // WebKit has no public flush, so an older one without this SPI keeps its own delay.
-    SEL sel = NSSelectorFromString(@"_flushCookiesToDiskWithCompletionHandler:");
-
-    if (p->mode == HTS_BL_PROFILE_MEMORY || cs == nil || ![cs respondsToSelector:sel]) {
-        return;
-    }
-
-    bk().flushes++;
-    void (^done)(void) = ^{
-        bk().flushes--;
-    };
-    reinterpret_cast<void (*)(id, SEL, id)>([cs methodForSelector:sel])(cs, sel, done);
-}
-
 void captureEnd(Session *s)
 {
     if (s->view != nil && s->view.URL != nil) {
@@ -784,26 +826,13 @@ bool harvests(int32_t result)
            || result == HTS_BL_RESULT_DONE_HOST;
 }
 
-/// Ends S with RESULT: runs its end sequence, then deletes it.
-void finish(Session *s, int32_t result)
+/// Runs the end sequence of S, with no pumping inside, then deletes it.
+void endSequence(Session *s)
 {
-    if (s->finishing) {
-        return;
-    }
-
     Backend &b = bk();
     const hts_browser_login_id sid = s->sid;
-    s->finishing = true;
-    s->state = State::Ending;
-    deliverOpen(s);
-    captureEnd(s);
-    destroyWindow(s);
-
-    if (!harvests(result)) {
-        s->cookies.clear();
-    }
-
-    trace(sid, HTS_BL_EV_CLOSE, nil, result);
+    const int32_t result = s->result;
+    Profile *p = s->profile;
 
     if (s->onPage != nullptr) {
         for (const std::string &site : s->sites) {
@@ -835,12 +864,10 @@ void finish(Session *s, int32_t result)
         }
     }
 
-    flushCookies(s->profile);
-
     // From here on, its id answers NO_SESSION.
     b.sessions.erase(sid);
-    inCallback([s, result]() {
-        s->onFinished(s->ctx, s->sid, result);
+    inCallback([s, sid, result]() {
+        s->onFinished(s->ctx, sid, result);
     });
 
     if (s->runResult != nullptr) {
@@ -848,6 +875,71 @@ void finish(Session *s, int32_t result)
     }
 
     delete s;
+
+    if (p->orphan && sessionsOn(p).empty()) {
+        p->store = nil;
+        delete p;
+    }
+}
+
+/// Asks WebKit to write the cookies of S's disk profile now rather than seconds later, so a host that quits once
+/// on_finished returns keeps them. The end sequence waits for it, at most flushBoundMs and not past the harvest bound.
+void flushThenEnd(Session *s)
+{
+    WKHTTPCookieStore *cs = s->profile->mode == HTS_BL_PROFILE_MEMORY ? nil : s->profile->store.httpCookieStore;
+    SEL sel = NSSelectorFromString(@"_flushCookiesToDiskWithCompletionHandler:");
+    const bool canFlush = cs != nil && [cs respondsToSelector:sel];
+    static bool told = false;
+
+    if (cs != nil && !canFlush && !told) {
+        told = true;
+        NSLog(@"htsbrowserlogin-wk: this WebKit cannot write cookies on demand, so a run that quits at once "
+              @"may lose its login");
+    }
+
+    if (!canFlush) {
+        endSequence(s);
+        return;
+    }
+
+    const hts_browser_login_id sid = s->sid;
+    const double wait = s->harvestStart > 0 ? std::min(flushBoundMs, s->harvestStart + bk().harvestBoundMs - nowMs())
+                        : flushBoundMs;
+    void (^end)(void) = ^{
+        if (Session *t = findSession(sid)) {
+            endSequence(t);
+        }
+    };
+    void (^flushed)(void) = ^{
+        bk().flushes--;
+        end();
+    };
+    bk().flushes++;
+    // A private WebKit call, as WebKit has no public one that writes cookies to disk.
+    reinterpret_cast<void (*)(id, SEL, id)>([cs methodForSelector:sel])(cs, sel, flushed);
+    after(std::max(wait, 0.0), end);
+}
+
+/// Ends S with RESULT: collects nothing more, destroys its window, then runs its end sequence.
+void finish(Session *s, int32_t result)
+{
+    if (s->finishing) {
+        return;
+    }
+
+    s->finishing = true;
+    s->state = State::Ending;
+    s->result = result;
+    deliverOpen(s);
+    captureEnd(s);
+    destroyWindow(s);
+
+    if (!harvests(result)) {
+        s->cookies.clear();
+    }
+
+    trace(s->sid, HTS_BL_EV_CLOSE, nil, result);
+    flushThenEnd(s);
 }
 
 /// Reads the cookies of S's profile, once no wipe runs, then ends S.
@@ -926,7 +1018,7 @@ void discard(Session *s)
 
 void buildView(Session *s, NSURL *url);
 
-/// Loads URL, or the address bar's, in every open session on P: the reload after a wipe.
+/// The reload after a wipe: reloads the page, or the address bar's URL after an error, in every open session on P.
 void reloadAll(Profile *p)
 {
     for (Session *s : sessionsOn(p)) {
@@ -1042,7 +1134,7 @@ void navFailed(hts_browser_login_id sid, WKNavigation *nav, NSError *e)
     }
 
     if (([e.domain isEqualToString:NSURLErrorDomain] && e.code == NSURLErrorCancelled)
-            || ([e.domain isEqualToString:@"WebKitErrorDomain"] && e.code == 102)) {
+            || ([e.domain isEqualToString:@"WebKitErrorDomain"] && e.code == frameLoadInterrupted)) {
         return; // replaced by another load, or a download refused
     }
 
@@ -1463,6 +1555,27 @@ void rebuildViews(Profile *p)
     }
 }
 
+/// The FRESH swap: gives P a new store and moves its open sessions to it. Returns false if the map cannot be written.
+bool swapStore(Profile *p, hts_browser_login_id sid)
+{
+    NSUUID *u = newStore(p->folder, p->uuid);
+
+    if (u == nil) {
+        return false;
+    }
+
+    p->uuid = u;
+    trace(sid, HTS_BL_EV_PROFILE_DESTROYED, nil, 0, str(p->name.c_str()));
+    makeStore(p, sid);
+    p->clearing = false;
+    rebuildViews(p);
+    NSString *folder = p->folder;
+    after(sweepDelayMs, ^{
+        sweepOld(folder);
+    });
+    return true;
+}
+
 const char *const englishTexts[] = {
     "Log in", "Go", "Done", "Clear login", "Help", "Certificate error:", "The page crashed. Done still keeps the login.",
     ""
@@ -1537,13 +1650,13 @@ hts_browser_login_id HTS_BL_CALL blOpen(const hts_browser_login_request *request
     const bool fresh = request->profile_mode == HTS_BL_PROFILE_FRESH;
     const bool disk = request->profile_mode != HTS_BL_PROFILE_MEMORY;
     const std::string key = keyOf(request->profile, request->profile_mode);
-    auto found = b.profiles.find(key);
-    Profile *p = found == b.profiles.end() ? nullptr : found->second;
 
-    if (b.forgetting.count(key) != 0 || (p == nullptr && disk && forgetOwed(folderOf(request->profile)))) {
+    if (b.forgetting.count(key) != 0 || (disk && forgetOwed(folderOf(request->profile)))) {
         res = HTS_BL_RESULT_BUSY;
         return 0;
     }
+
+    Profile *p = findProfile(key);
 
     // A FRESH swap would empty a pending harvest's cookies, and a queued close(HARVEST) counts as pending.
     if (p != nullptr && fresh) {
@@ -1570,25 +1683,10 @@ hts_browser_login_id HTS_BL_CALL blOpen(const hts_browser_login_request *request
         }
 
         b.profiles[key] = p;
-    } else if (fresh) {
-        NSUUID *u = newStore(p->folder, p->uuid);
-
-        if (u == nil) {
-            b.apiDepth--;
-            res = HTS_BL_RESULT_BAD_REQUEST;
-            return 0;
-        }
-
-        p->uuid = u;
-        trace(sid, HTS_BL_EV_PROFILE_DESTROYED, nil, 0, str(p->name.c_str()));
-        makeStore(p, sid);
-        p->clearing = false;
-        rebuildViews(p);
-        NSString *folder = p->folder;
-        // The old views let go of their store once the run loop has turned.
-        after(1000, ^{
-            sweepOld(folder);
-        });
+    } else if (fresh && !swapStore(p, sid)) {
+        b.apiDepth--;
+        res = HTS_BL_RESULT_BAD_REQUEST;
+        return 0;
     }
 
     Session *s = new Session;
@@ -1623,7 +1721,7 @@ hts_browser_login_id HTS_BL_CALL blOpen(const hts_browser_login_request *request
     s->onFinished = request->on_finished;
     s->automation = b.automation;
     s->donePrefix = b.donePrefix;
-    s->customAgent = b.userAgent;
+    s->customAgent = b.customAgent;
     b.sessions[sid] = s;
 
     const int w = b.width > 0 ? b.width : request->width > 0 ? request->width : defaultWidth;
@@ -1722,12 +1820,12 @@ int32_t HTS_BL_CALL blCookies(const char *profile, int32_t mode, hts_browser_log
 
     const std::string key = keyOf(profile, mode);
     const bool disk = mode != HTS_BL_PROFILE_MEMORY;
-    auto found = b.profiles.find(key);
-    Profile *p = found == b.profiles.end() ? nullptr : found->second;
 
-    if (b.forgetting.count(key) != 0 || (p == nullptr && disk && forgetOwed(folderOf(profile)))) {
+    if (b.forgetting.count(key) != 0 || (disk && forgetOwed(folderOf(profile)))) {
         return HTS_BL_RESULT_BUSY;
     }
+
+    Profile *p = findProfile(key);
 
     b.apiDepth++;
 
@@ -1799,34 +1897,41 @@ int32_t HTS_BL_CALL blCookies(const char *profile, int32_t mode, hts_browser_log
     return complete ? HTS_BL_RESULT_OK : HTS_BL_RESULT_NO_BROWSER;
 }
 
-/// Deletes FOLDER's store, then its map and the folder, retrying for WAIT_MS. Is it all gone?
-bool removeFolder(NSString *folder, NSUUID *u, double waitMs)
+/// Deletes the store U, retrying until END. Is it gone?
+bool removeStoreBy(NSUUID *u, double end)
 {
-    const double end = nowMs() + waitMs;
-    __block bool gone = u == nil;
+    __block bool gone = false;
 
-    while (!gone) {
+    while (true) {
         __block bool back = false;
         removeStore(u, ^(bool g) {
             gone = g;
             back = true;
         });
-        // The first answer is awaited even past WAIT_MS, as WebKit's reply is no lock.
+        // The first answer is awaited even past END, as WebKit's reply is no lock.
         pumpUntil(bk().harvestBoundMs, ^{
             return back;
         });
 
         if (gone || nowMs() + removeRetryMs > end) {
-            break;
+            return gone;
         }
 
         pumpUntil(removeRetryMs, ^{
             return false;
         });
     }
+}
 
-    if (!gone) {
-        return false;
+/// Deletes FOLDER's STORES, then its map and the folder, retrying for WAIT_MS. Is it all gone?
+bool removeFolder(NSString *folder, NSArray<NSUUID *> *stores, double waitMs)
+{
+    const double end = nowMs() + waitMs;
+
+    for (NSUUID *u in stores) {
+        if (!removeStoreBy(u, end)) {
+            return false;
+        }
     }
 
     StoreMap m = readMap(folder);
@@ -1863,9 +1968,11 @@ int32_t HTS_BL_CALL blForget(const char *profile, int32_t mode, uint32_t waitMs)
     b.forgetting.insert(key);
     auto found = b.profiles.find(key);
     Profile *p = found == b.profiles.end() ? nullptr : found->second;
+    // A cached store goes too, even when the folder's map no longer names it.
+    NSUUID *cachedStore = p != nullptr ? p->uuid : nil;
     bool dropped = true;
 
-    // The views' autoreleased objects hold the store, and WebKit deletes no store still in use.
+    // This pool frees the views' autoreleased objects before the removal, as WebKit deletes no store still in use.
     if (p != nullptr) @autoreleasepool {
         std::vector<hts_browser_login_id> ids;
 
@@ -1909,8 +2016,22 @@ int32_t HTS_BL_CALL blForget(const char *profile, int32_t mode, uint32_t waitMs)
     if (mode != HTS_BL_PROFILE_MEMORY) {
         NSString *folder = folderOf(profile);
         StoreMap m = readMap(folder);
+        NSMutableArray<NSUUID *> *stores = [NSMutableArray array];
 
-        if (!dropped || !removeFolder(folder, m.current, waitMs)) {
+        if (m.current != nil) {
+            [stores addObject:m.current];
+        }
+
+        if (cachedStore != nil && ![cachedStore isEqual:m.current]) {
+            [stores addObject:cachedStore];
+        }
+
+        // A store whose cookies WebKit is still writing is in use.
+        pumpUntil(flushBoundMs, ^{
+            return bk().flushes == 0;
+        });
+
+        if (!dropped || !removeFolder(folder, stores, waitMs)) {
             // open() and cookies() answer BUSY until a later try deletes it.
             if (exists(folder)) {
                 m.forget = true;
@@ -1992,7 +2113,7 @@ int32_t HTS_BL_CALL blConfigure(const hts_browser_login_test_config *config)
     b.traceCtx = c.trace_ctx;
     b.width = c.width;
     b.height = c.height;
-    b.userAgent = text(c.user_agent);
+    b.customAgent = text(c.user_agent);
     b.automation = text(c.automation_script);
     b.donePrefix = text(c.done_url_prefix);
     return HTS_BL_RESULT_OK;
@@ -2039,8 +2160,8 @@ int32_t HTS_BL_CALL blStorage(const char *profile, int32_t mode, char *folder, s
     NSString *path = @"";
 
     if (mode != HTS_BL_PROFILE_MEMORY) {
-        auto found = bk().profiles.find(keyOf(profile, mode));
-        NSUUID *u = found != bk().profiles.end() ? found->second->uuid : readMap(folderOf(profile)).current;
+        Profile *cached = findProfile(keyOf(profile, mode));
+        NSUUID *u = cached != nullptr ? cached->uuid : readMap(folderOf(profile)).current;
         path = u == nil ? @"" : storeFolder(u);
     }
 
