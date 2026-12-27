@@ -66,7 +66,7 @@ class OptionsTab: public QWidget, public Ui::OptionsTab, public cTranslator
         bool loginOpen = false;  ///< a login window of the URL box is open
         /// Keeps one line of the URL box visible at the current font.
         void fitUrlBoxMinimum();
-        HTTraQt* parent;
+        HTTraQt* mainWindow;
         QPushButton *loginButton;
 };
 

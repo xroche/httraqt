@@ -1,0 +1,23 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Copyright (C) 2026 Xavier Roche
+
+#ifndef QTBROWSERLOGIN_H
+#define QTBROWSERLOGIN_H
+
+#include <htsbrowserlogin.h>
+
+/// Returns the Qt WebEngine backend's browser-login table for ABI, or null when it does not serve that ABI.
+/// Call it first on the GUI thread, after the QApplication exists. The table lives until the process ends.
+/// Known gap: a parent that is no Qt window stays unblocked.
+/// Known issue: Qt never reports the cookies a KEEP profile stored in an earlier run. So cookies() answers UNSUPPORTED
+/// for it, and a harvest misses them.
+const hts_browser_login_api *qtBrowserLoginTable(uint32_t abi);
+
+#ifdef HTS_BROWSER_LOGIN_TEST
+#include "htsbrowserlogin_test.h"
+
+/// Returns the backend's test table for ABI, or null. Built only into the tests.
+const hts_browser_login_test_api *qtBrowserLoginTestTable(uint32_t abi);
+#endif
+
+#endif

@@ -151,6 +151,7 @@ ENDFUNCTION()
 FOREACH(src
     cookiesjar
     enginepause
+    mnemonic
     projectfiles
     proxyfield
     qtcatalog
@@ -200,6 +201,7 @@ HTTRAQT_OBJECTS(obj_AcceptDialog SOURCES ${OPT_DIR}/AcceptDialog.cpp MOC ${OPT_D
 IF(HTTRAQT_LOGIN_BROWSER_BUILT)
     HTTRAQT_OBJECTS(obj_browserlogin SOURCES ${MAIN_DIR}/browserlogin.cpp MOC ${MAIN_DIR}/includes/browserlogin.h
         LIBS Qt6::WebEngineWidgets Httrack::httrack)
+    HTTRAQT_OBJECTS(obj_qtbrowserlogin SOURCES ${MAIN_DIR}/qtbrowserlogin.cpp LIBS Qt6::WebEngineWidgets Httrack::httrack)
 ENDIF()
 
 # obj_core holds the other sources. Only the app and whole-window tests link it.
@@ -268,7 +270,7 @@ FIND_PACKAGE(Qt6 REQUIRED COMPONENTS Test)
 ENABLE_TESTING()
 
 # Test NAME runs COMMAND, or else <EXE>_test (EXE defaults to NAME), which the first test using it builds.
-# APP links the whole app and FORMS adds the uic headers. HOME gives the test a private home, deleted before each run.
+# APP links the whole app and FORMS adds the uic headers. HOME gives each run of the test its own home, deleted after it.
 FUNCTION(HTTRAQT_ADD_TEST NAME)
     CMAKE_PARSE_ARGUMENTS(ARG "APP;FORMS" "EXE;HOME" "ARGS;COMMAND;LIBS;ENV;PROPERTIES" ${ARGN})
     IF(NOT ARG_EXE)
@@ -293,16 +295,14 @@ FUNCTION(HTTRAQT_ADD_TEST NAME)
         ENDIF()
     ENDIF()
     IF(NOT ARG_COMMAND)
-        SET(ARG_COMMAND ${exe} ${ARG_ARGS})
+        SET(ARG_COMMAND $<TARGET_FILE:${exe}> ${ARG_ARGS})
+    ENDIF()
+    IF(ARG_HOME)
+        SET(ARG_COMMAND ${CMAKE_COMMAND} -DPREFIX=${CMAKE_CURRENT_BINARY_DIR}/${ARG_HOME}
+            -P ${CMAKE_CURRENT_SOURCE_DIR}/tests/run_home.cmake -- ${ARG_COMMAND})
+        LIST(APPEND ARG_PROPERTIES SKIP_REGULAR_EXPRESSION "run_home: skipped")
     ENDIF()
     ADD_TEST(NAME ${NAME} COMMAND ${ARG_COMMAND})
-    IF(ARG_HOME)
-        SET(home ${CMAKE_CURRENT_BINARY_DIR}/${ARG_HOME}-home)
-        LIST(APPEND ARG_ENV HOME=${home} XDG_CONFIG_HOME=${home}/.config CFFIXED_USER_HOME=${home})
-        ADD_TEST(NAME ${NAME}_home COMMAND ${CMAKE_COMMAND} -DHOME=${home} -P ${CMAKE_CURRENT_SOURCE_DIR}/tests/fresh_home.cmake)
-        SET_TESTS_PROPERTIES(${NAME}_home PROPERTIES FIXTURES_SETUP ${NAME}_home)
-        SET_TESTS_PROPERTIES(${NAME} PROPERTIES FIXTURES_REQUIRED ${NAME}_home)
-    ENDIF()
     IF(ARG_ENV)
         SET_TESTS_PROPERTIES(${NAME} PROPERTIES ENVIRONMENT "${ARG_ENV}")
     ENDIF()
@@ -340,10 +340,11 @@ HTTRAQT_ADD_TEST(droppedurls LIBS obj_droppedurls Qt6::Gui ENV QT_QPA_PLATFORM=o
 HTTRAQT_ADD_TEST(addurls LIBS obj_addurls Qt6::Core Httrack::httrack)
 HTTRAQT_ADD_TEST(cookiesjar LIBS obj_cookiesjar obj_projectfiles Qt6::Core)
 HTTRAQT_ADD_TEST(proxyfield LIBS obj_proxyfield Qt6::Core)
+HTTRAQT_ADD_TEST(mnemonic LIBS obj_mnemonic Qt6::Core)
 HTTRAQT_ADD_TEST(systemproxy LIBS obj_systemproxy Qt6::Core)
 HTTRAQT_ADD_TEST(mirrorend LIBS obj_mirrorend obj_translator Qt6::Widgets Httrack::httrack PROPERTIES TIMEOUT 120)
 HTTRAQT_ADD_TEST(urllogin LIBS obj_urllogin Qt6::Core Httrack::httrack)
-HTTRAQT_ADD_TEST(progresstext LIBS obj_progresstext Qt6::Core Httrack::httrack)
+HTTRAQT_ADD_TEST(progresstext LIBS obj_progresstext obj_translator Qt6::Widgets Httrack::httrack)
 HTTRAQT_ADD_TEST(enginelog LIBS obj_enginelog Qt6::Core Httrack::httrack)
 
 HTTRAQT_ADD_TEST(resourcedirs LIBS obj_resourcedirs Qt6::Core)
@@ -368,6 +369,10 @@ ENDIF()
 ADD_LIBRARY(fakebrowserlogin_noentry MODULE tests/fakebrowserlogin.cpp)
 TARGET_LINK_LIBRARIES(fakebrowserlogin_noentry PRIVATE Qt6::Core)
 TARGET_COMPILE_DEFINITIONS(fakebrowserlogin_noentry PRIVATE FAKE_BL_NO_ENTRY)
+FOREACH(fake fakebrowserlogin fakebrowserlogin_noentry)
+    # A backend never links libhttrack.
+    TARGET_INCLUDE_DIRECTORIES(${fake} PRIVATE $<TARGET_PROPERTY:Httrack::httrack,INTERFACE_INCLUDE_DIRECTORIES>)
+ENDFOREACH()
 HTTRAQT_ADD_TEST(loginbackend LIBS obj_loginbackend obj_loginbundle obj_projectfiles obj_scanrules Qt6::Widgets Qt6::Network
     Httrack::httrack ENV QT_QPA_PLATFORM=offscreen)
 TARGET_COMPILE_DEFINITIONS(loginbackend_test PRIVATE FAKE_LOGIN_LIBRARY="$<TARGET_FILE:fakebrowserlogin>"
@@ -401,16 +406,19 @@ HTTRAQT_ADD_TEST(tooltip APP HOME tooltip ENV QT_QPA_PLATFORM=offscreen ${TEST_C
 FOREACH(t
     actionpage
     addurllogin
+    buildoptions
     closewindow
     dialogfree
     endoptions
     endpage
     endtitle
     f1help
+    firstrun
     langfallback
     langswitch
     linkwizard
     loginhost
+    logoptions
     mainwindow
     menus
     optfiles
@@ -426,6 +434,7 @@ FOREACH(t
     startwait
     transfersmenu
     treepane
+    typecheck
     uitranslate
     urlbox_plaintext
     urllist
@@ -472,7 +481,7 @@ HTTRAQT_ADD_TEST(fontsize APP HOME fontsize ENV ${FONT_TEST_ENV} PROPERTIES WORK
 HTTRAQT_ADD_TEST(fontsize_de EXE fontsize ARGS Deutsch HOME fontsize_de ENV ${FONT_TEST_ENV}
     PROPERTIES WORKING_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}/tests)
 
-FOREACH(mode refuse hostport login file intranet bundle userdef rules)
+FOREACH(mode refuse hostport login file intranet bundle userdef rules rulesmany roothts profile profileok)
     HTTRAQT_ADD_TEST(launchcheck_${mode} EXE launchcheck ARGS ${mode} APP HOME launchcheck-${mode}
         ENV QT_QPA_PLATFORM=offscreen:configfile=screen1024.json ${TEST_C_LOCALE}
         PROPERTIES WORKING_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}/tests)
@@ -481,18 +490,68 @@ ENDFOREACH()
 IF(HTTRAQT_LOGIN_BROWSER_BUILT)
     HTTRAQT_ADD_TEST(loginbrowser LIBS obj_browserlogin obj_loginbundle obj_projectfiles obj_scanrules Qt6::WebEngineWidgets Httrack::httrack)
 
+    # Only this copy of the backend has the test table, so the app never exports it.
+    ADD_LIBRARY(obj_qtbrowserlogin_test OBJECT ${MAIN_DIR}/qtbrowserlogin.cpp)
+    TARGET_LINK_LIBRARIES(obj_qtbrowserlogin_test PRIVATE Qt6::WebEngineWidgets Httrack::httrack)
+    HTTRAQT_ADD_TEST(qtbrowserlogin LIBS obj_qtbrowserlogin_test obj_loginbundle obj_projectfiles obj_scanrules
+        Qt6::WebEngineWidgets Httrack::httrack PROPERTIES TIMEOUT 300)
+    # A test that ends the application runs in its own process.
+    SET(qtbrowserlogin_modes qtbrowserlogin_run_exit qtbrowserlogin_quit qtbrowserlogin_quit_in_callback
+        qtbrowserlogin_quit_in_forget)
+    HTTRAQT_ADD_TEST(qtbrowserlogin_run_exit EXE qtbrowserlogin ARGS --run-exit PROPERTIES TIMEOUT 120)
+    HTTRAQT_ADD_TEST(qtbrowserlogin_quit EXE qtbrowserlogin ARGS --quit PROPERTIES TIMEOUT 120)
+    HTTRAQT_ADD_TEST(qtbrowserlogin_quit_in_callback EXE qtbrowserlogin ARGS --quit-in-callback PROPERTIES TIMEOUT 120)
+    HTTRAQT_ADD_TEST(qtbrowserlogin_quit_in_forget EXE qtbrowserlogin ARGS --quit-in-forget PROPERTIES TIMEOUT 120)
+    IF(UNIX AND NOT APPLE)
+        # Offscreen has no foreign windows, so this one runs on xcb under a virtual X server.
+        HTTRAQT_ADD_TEST(qtbrowserlogin_foreign_xcb COMMAND sh ${CMAKE_CURRENT_SOURCE_DIR}/tests/xcb_run.sh
+            $<TARGET_FILE:qtbrowserlogin_test> --foreign-parent PROPERTIES TIMEOUT 120 SKIP_RETURN_CODE 77)
+        LIST(APPEND qtbrowserlogin_modes qtbrowserlogin_foreign_xcb)
+    ENDIF()
+    FOREACH(target obj_qtbrowserlogin_test qtbrowserlogin_test)
+        TARGET_COMPILE_DEFINITIONS(${target} PRIVATE HTS_BROWSER_LOGIN_TEST)
+        TARGET_INCLUDE_DIRECTORIES(${target} PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/tests/browserlogin)
+    ENDFOREACH()
+
     IF(NOT APPLE)
-        SET_TESTS_PROPERTIES(loginbrowser PROPERTIES ENVIRONMENT QT_QPA_PLATFORM=offscreen)
+        SET_TESTS_PROPERTIES(loginbrowser qtbrowserlogin ${qtbrowserlogin_modes} PROPERTIES
+            ENVIRONMENT QT_QPA_PLATFORM=offscreen)
     ENDIF()
 
+    HTTRAQT_ADD_TEST(reloginclear APP HOME reloginclear ENV QT_QPA_PLATFORM=offscreen ${TEST_C_LOCALE}
+        PROPERTIES TIMEOUT 300)
+
+    SET(HTTRACK_BROWSERLOGIN_DIR "" CACHE PATH "httrack's tests/browserlogin folder, for the loginflow tests")
+    FIND_PACKAGE(Python3 COMPONENTS Interpreter)
+    IF(NOT EXISTS "${HTTRACK_BROWSERLOGIN_DIR}/blserver.py")
+        MESSAGE(WARNING "No blserver.py in HTTRACK_BROWSERLOGIN_DIR: the loginflow tests do not run")
+    ELSEIF(NOT Python3_Interpreter_FOUND)
+        MESSAGE(WARNING "No Python 3 interpreter: the loginflow tests do not run")
+    ENDIF()
+    FOREACH(mode login nologin nodisk https)
+        HTTRAQT_ADD_TEST(loginflow_${mode} EXE loginflow ARGS ${mode} "${HTTRACK_BROWSERLOGIN_DIR}" "${Python3_EXECUTABLE}"
+            APP HOME loginflow_${mode}
+            ENV QT_QPA_PLATFORM=offscreen ${TEST_C_LOCALE} PROPERTIES TIMEOUT 300 SKIP_RETURN_CODE 77)
+    ENDFOREACH()
+
     # The tests that open a web page. The sanitizer job runs them apart, see build.yml.
-    SET_TESTS_PROPERTIES(addurllogin fontsize fontsize_de loginbrowser PROPERTIES LABELS webengine)
+    SET_TESTS_PROPERTIES(addurllogin fontsize fontsize_de loginbrowser loginflow_https loginflow_login loginflow_nodisk loginflow_nologin
+        reloginclear qtbrowserlogin ${qtbrowserlogin_modes}
+        PROPERTIES LABELS webengine)
 ENDIF()
 
 FOREACH(saved off on)
     HTTRAQT_ADD_TEST(endnotice_${saved} EXE endnotice ARGS ${saved} APP HOME endnotice-${saved} ENV QT_QPA_PLATFORM=offscreen ${TEST_C_LOCALE})
 ENDFOREACH()
 
+FIND_PACKAGE(Python3 COMPONENTS Interpreter)
+IF(Python3_Interpreter_FOUND)
+    HTTRAQT_ADD_TEST(smoke_mirror COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/tests/smoke_mirror.py
+        $<TARGET_FILE:${CMAKE_PROJECT_NAME}> HOME smoke_mirror ENV QT_QPA_PLATFORM=offscreen
+        PROPERTIES TIMEOUT 900)
+ELSE()
+    MESSAGE(WARNING "No Python 3 interpreter: the smoke_mirror test does not run")
+ENDIF()
 HTTRAQT_ADD_TEST(cmdline COMMAND ${CMAKE_COMMAND} -DAPP=$<TARGET_FILE:${CMAKE_PROJECT_NAME}> -DVERSION=${HTTRAQT_VERSION}
     -P ${CMAKE_CURRENT_SOURCE_DIR}/tests/cmdline.cmake HOME cmdline ENV QT_QPA_PLATFORM=offscreen)
 HTTRAQT_ADD_TEST(asprintf_result COMMAND ${CMAKE_COMMAND} -DSRC=${CMAKE_CURRENT_SOURCE_DIR} -P ${CMAKE_CURRENT_SOURCE_DIR}/tests/asprintf_result.cmake)

@@ -129,7 +129,7 @@ optionsBrowser::optionsBrowser(QWidget* parent, Qt::WindowFlags fl)
     brws_list[6] << HTS_DEFAULT_USER_AGENT
                  << "Mozilla/4.5 (compatible; HTTraQt 1.0x; %s)"
                  << "HyperBrowser (%s)"
-                 << QString().asprintf(PROGRAM_FULL_NAME, HTTQTVERSION) + " (offline browser; web mirror utility)"
+                 << QString::asprintf(PROGRAM_FULL_NAME, HTTQTVERSION) + " (offline browser; web mirror utility)"
                  << HTS_NOPARAM; // As in WinHTTrack, the engine then sends no User-Agent.
 
     os << "X11; Linux x86_64"
@@ -154,25 +154,25 @@ optionsBrowser::optionsBrowser(QWidget* parent, Qt::WindowFlags fl)
 
     browserForm::label1054->addItems(footer);
     browserForm::label1054->setValidator(new FooterSize(this));
-    browserForm::label1054->setToolTip(this->parent->translate(_FOOTER_TIP));
-    browserForm::label1053_1->setToolTip(this->parent->translate(_UA_BROWSER_TIP));
-    browserForm::label1053_2->setToolTip(this->parent->translate(_UA_OS_TIP));
-    browserForm::label1053->setToolTip(this->parent->translate(_UA_TEXT_TIP));
+    browserForm::label1054->setToolTip(this->dialog->translate(_FOOTER_TIP));
+    browserForm::label1053_1->setToolTip(this->dialog->translate(_UA_BROWSER_TIP));
+    browserForm::label1053_2->setToolTip(this->dialog->translate(_UA_OS_TIP));
+    browserForm::label1053->setToolTip(this->dialog->translate(_UA_TEXT_TIP));
 
     browserForm::label1053_1->addItems(brws);
-    connect(browserForm::label1053_1, SIGNAL(currentIndexChanged ( int )), this, SLOT( brwserChanged(int)));
+    connect(browserForm::label1053_1, &QComboBox::currentIndexChanged, this, &optionsBrowser::brwserChanged);
     brwserChanged(0);
 
-    browserForm::checkBrowserHeaders->setToolTip(this->parent->translate(_BROWSER_HEADERS_TIP));
+    browserForm::checkBrowserHeaders->setToolTip(this->dialog->translate(_BROWSER_HEADERS_TIP));
     setOneWordField(*browserForm::editFromEmail);
-    browserForm::editOtherHeaders->setToolTip(this->parent->translate(_OTHER_HEADERS_TIP));
-    browserForm::editAcceptLanguage->setToolTip(this->parent->translate(_ACCEPT_LANGUAGE_TIP));
+    browserForm::editOtherHeaders->setToolTip(this->dialog->translate(_OTHER_HEADERS_TIP));
+    browserForm::editAcceptLanguage->setToolTip(this->dialog->translate(_ACCEPT_LANGUAGE_TIP));
     browserForm::editAcceptLanguage->setValidator(new QRegularExpressionValidator(QRegularExpression("(?!\\s*-)[^\"]*"), this));
     browserForm::editAcceptLanguage->setMaxLength(HTS_LANGISO_MAXSIZE - 1);
-    browserForm::editDefaultReferer->setToolTip(this->parent->translate(_DEFAULT_REFERER_TIP));
+    browserForm::editDefaultReferer->setToolTip(this->dialog->translate(_DEFAULT_REFERER_TIP));
     setOneWordField(*browserForm::editDefaultReferer, HTS_REFERER_MAXSIZE - 1);
-    browserForm::buttonAcceptHeaders->setText(this->parent->translate(_ACCEPT_HEADERS));
-    browserForm::buttonAcceptHeaders->setToolTip(this->parent->translate(_ACCEPT_HEADERS_TIP));
+    browserForm::buttonAcceptHeaders->setText(this->dialog->translate(_ACCEPT_HEADERS));
+    browserForm::buttonAcceptHeaders->setToolTip(this->dialog->translate(_ACCEPT_HEADERS_TIP));
     connect(browserForm::buttonAcceptHeaders, &QPushButton::clicked, this, &optionsBrowser::editAcceptHeaders);
 
     initTextPoints();
@@ -184,7 +184,7 @@ void optionsBrowser::brwserChanged(int n)
     browserForm::label1053->clear();
 
     // A name saved by hand is appended past the known browsers.
-    if (n >= 0 && n < (int)(sizeof(brws_list) / sizeof(brws_list[0]))) {
+    if (n >= 0 && n < static_cast<int>(sizeof(brws_list) / sizeof(brws_list[0]))) {
         browserForm::label1053->insertItems(0, brws_list[n]);
     }
 }
@@ -249,10 +249,10 @@ void optionsBrowser::initTextPoints()
 
 void optionsBrowser::editAcceptHeaders()
 {
-    AcceptDialog dialog(this, accept, guideUrl(parent->parent->helpDirs, helpAcceptTopic));
+    AcceptDialog acceptDialog(this, accept, guideUrl(dialog->mainWindow->helpDirs, helpAcceptTopic));
 
-    if (dialog.exec() == QDialog::Accepted) {
-        accept = dialog.values();
+    if (acceptDialog.exec() == QDialog::Accepted) {
+        accept = acceptDialog.values();
     }
 }
 
@@ -260,7 +260,7 @@ void optionsBrowser::editAcceptHeaders()
 void optionsBrowser::loadAccept()
 {
     for (const char *kind : acceptRows()) {
-        accept[acceptProfileKey(kind)] = parent->GetProfile(acceptProfileKey(kind)).toString();
+        accept[acceptProfileKey(kind)] = dialog->GetProfile(acceptProfileKey(kind)).toString();
     }
 }
 
@@ -268,6 +268,6 @@ void optionsBrowser::loadAccept()
 void optionsBrowser::saveAccept()
 {
     for (auto i = accept.constBegin(); i != accept.constEnd(); ++i) {
-        parent->SetProfile(i.key(), i.value());
+        dialog->SetProfile(i.key(), i.value());
     }
 }

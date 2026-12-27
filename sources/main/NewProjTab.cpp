@@ -34,16 +34,16 @@ NewProjTab::NewProjTab(QWidget* parent, Qt::WindowFlags fl)
 
     setupUi(this);
 
-    this->parent = static_cast<HTTraQt*>(parent);
+    this->mainWindow = static_cast<HTTraQt*>(parent);
 
-    connect(editBasePath, SIGNAL(textChanged(QString)), this, SLOT(workDirChanged()));
-    connect(comboProjName->lineEdit(), SIGNAL(returnPressed()), this, SLOT(projectInfoEntered()));
-    connect(comboProjName, SIGNAL(activated(int)), this, SLOT(projectInfoSelected()));
-    connect(comboProjName->lineEdit(), SIGNAL(textEdited(QString)), this, SLOT(projectNameEdited(QString)));
+    connect(editBasePath, &QLineEdit::textChanged, this, &NewProjTab::workDirChanged);
+    connect(comboProjName->lineEdit(), &QLineEdit::returnPressed, this, &NewProjTab::projectInfoEntered);
+    connect(comboProjName, &QComboBox::activated, this, &NewProjTab::projectInfoSelected);
+    connect(comboProjName->lineEdit(), &QLineEdit::textEdited, this, &NewProjTab::projectNameEdited);
     connect(comboProjName, &QComboBox::editTextChanged, this, &NewProjTab::updateNext);
     connect(comboProjCat->lineEdit(), &QLineEdit::textEdited, this, [this] { categoryEdited = true; });
     connect(comboProjCat, &QComboBox::activated, this, [this] { categoryEdited = true; });
-    connect(label1228, SIGNAL(clicked()), this, SLOT(onBrowseProject()));
+    connect(label1228, &QPushButton::clicked, this, &NewProjTab::onBrowseProject);
     setAcceptDrops(true);
 }
 
@@ -86,7 +86,7 @@ bool NewProjTab::testIt()
         }
     }
 
-    parent->currentWorkDir = baseDir;
+    mainWindow->currentWorkDir = baseDir;
 
     const QString projName = usableProjectName(baseDir, comboProjName->currentText());
 
@@ -98,7 +98,7 @@ bool NewProjTab::testIt()
 
     comboProjName->setEditText(projName);
     QString newPrDir = baseDir + "/" + projName + "/hts-cache/";
-    parent->currentProject = projName;
+    mainWindow->currentProject = projName;
 
     QDir dr(newPrDir);
 
@@ -111,14 +111,14 @@ bool NewProjTab::testIt()
     }
 
     const bool isNew = projectProfile(baseDir + "/" + projName).isEmpty();
-    parent->getOptions();
+    mainWindow->getOptions();
 
     // An untouched box may still show the category of the project shown before.
     if (isNew || categoryEdited) {
-        parent->SetProfile("Category", comboProjCat->currentText());
+        mainWindow->SetProfile("Category", comboProjCat->currentText());
     } else {
         QString category;
-        parent->GetProfile("Category", category);
+        mainWindow->GetProfile("Category", category);
         comboProjCat->setCurrentText(category);
     }
 
@@ -137,7 +137,7 @@ void NewProjTab::rebuildDirList()
     comboProjCat->clear();
 
     QFileInfoList finfolist;
-    QDir dr(parent->currentWorkDir);
+    QDir dr(mainWindow->currentWorkDir);
     dr.setNameFilters(QStringList("*"));
     dr.setFilter(QDir::Dirs | QDir::NoSymLinks | QDir::NoDotAndDotDot);
     finfolist = dr.entryInfoList();
@@ -145,10 +145,10 @@ void NewProjTab::rebuildDirList()
     for (int i = 0; i < finfolist.size(); ++i) {
         QString tmpNm =  finfolist.at(i).fileName();
 
-        const QString dir = parent->currentWorkDir + "/" + tmpNm;
+        const QString dir = mainWindow->currentWorkDir + "/" + tmpNm;
 
         // As in WinHTTrack, a mirror made by the command line has no profile but is listed.
-        if (isProjectDir(ProjectRef{parent->currentWorkDir, tmpNm})) {
+        if (isProjectDir(ProjectRef{mainWindow->currentWorkDir, tmpNm})) {
             currentsubdirs << tmpNm;
             const QString found = HTTraQt::profileValue(dir, "Category");
 
@@ -188,7 +188,7 @@ void NewProjTab::onBrowseProject()
     QString t = editBasePath->text();
 
     if (t.length() < 1) {
-        t = parent->currentWorkDir;
+        t = mainWindow->currentWorkDir;
     }
 
     QString s = QFileDialog::getExistingDirectory(this, translate(_SELECTPATH), t,
@@ -205,15 +205,15 @@ void NewProjTab::onBrowseProject()
         return;
     }
 
-    parent->currentWorkDir = s;
+    mainWindow->currentWorkDir = s;
     // As in WinHTTrack, only the folder is saved, not the options on screen.
     userSettings().setValue("WorkDir", s);
 
     editBasePath->setText(s);
 
-    parent->dirView->reset();
+    mainWindow->dirView->reset();
 
-    parent->dirView->setRootIndex(parent->dModel.index(s));
+    mainWindow->dirView->setRootIndex(mainWindow->dModel.index(s));
 
     editedName = "";
 
@@ -230,10 +230,10 @@ void NewProjTab::workDirChanged()
         return;
     }
 
-    parent->currentWorkDir = dr;
+    mainWindow->currentWorkDir = dr;
     rebuildDirList();
 
-    parent->dirView->setRootIndex(parent->dModel.index(dr));
+    mainWindow->dirView->setRootIndex(mainWindow->dModel.index(dr));
 }
 
 void NewProjTab::projectInfoEntered()
@@ -272,8 +272,8 @@ void NewProjTab::showProject(const QString &name)
 
 void NewProjTab::showProject(const ProjectRef &project)
 {
-    parent->currentWorkDir = project.baseDir;
-    parent->currentProject = project.name;
+    mainWindow->currentWorkDir = project.baseDir;
+    mainWindow->currentProject = project.name;
     editBasePath->setText(project.baseDir);
     showProject(project.name);
 }
@@ -298,7 +298,7 @@ void NewProjTab::clearEntry()
 
 void NewProjTab::updateNext()
 {
-    if (parent->currentTab != 1) {
+    if (mainWindow->currentTab != 1) {
         return;
     }
 
@@ -309,7 +309,7 @@ void NewProjTab::updateNext()
         label01->setText(translate(_PROJNAME));
     }
 
-    parent->buttonsWidget->nextButton->setEnabled(named);
+    mainWindow->buttonsWidget->nextButton->setEnabled(named);
 }
 
 void NewProjTab::projectNameEdited(const QString &typed)
@@ -328,8 +328,8 @@ void NewProjTab::projectNameEdited(const QString &typed)
 
 void NewProjTab::showProjectInfo(const QString &typed)
 {
-    const QString name = usableProjectName(parent->currentWorkDir, typed); // the project Next would open
-    const QString dir = parent->currentWorkDir + "/" + name;
+    const QString name = usableProjectName(mainWindow->currentWorkDir, typed); // the project Next would open
+    const QString dir = mainWindow->currentWorkDir + "/" + name;
     const QString profile = projectProfile(dir);
 
     if (name.isEmpty()) {
@@ -351,9 +351,9 @@ void NewProjTab::projectInfoSelected()
 
     editedName = temp;
 
-    parent->currentProject = temp;
+    mainWindow->currentProject = temp;
 
-    QString fileName = parent->currentWorkDir + "/" + temp;
+    QString fileName = mainWindow->currentWorkDir + "/" + temp;
     const bool exists = !projectProfile(fileName).isEmpty();
 
     if (exists == false) {

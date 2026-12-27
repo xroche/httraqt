@@ -42,8 +42,8 @@ optionsMime::optionsMime(QWidget* parent, Qt::WindowFlags fl)
         // WinHTTrack does not complete, and completion would turn a typed "js" into "jsp".
         ident[i]->setCompleter(nullptr);
         mime[i]->setCompleter(nullptr);
-        ident[i]->setToolTip(this->parent->translate(_FILE_TYPE_TIP));
-        mime[i]->setToolTip(this->parent->translate(_MIME_TYPE_TIP));
+        ident[i]->setToolTip(this->dialog->translate(_FILE_TYPE_TIP));
+        mime[i]->setToolTip(this->dialog->translate(_MIME_TYPE_TIP));
     }
 
     initTextPoints();
@@ -64,10 +64,10 @@ void optionsMime::initTextPoints()
 
     for (int i = 0; i < 8; i++) {
         *opts << trWidgets {
-            ident[i], -1, QString().asprintf("MIMEDefsExt%d", (i + 1)), COMBOBOX, ""
+            ident[i], -1, QString::asprintf("MIMEDefsExt%d", (i + 1)), COMBOBOX, ""
         };
         *opts << trWidgets {
-            mime[i], -1, QString().asprintf("MIMEDefsMime%d", (i + 1)), COMBOBOX, ""
+            mime[i], -1, QString::asprintf("MIMEDefsMime%d", (i + 1)), COMBOBOX, ""
         };
     }
 }

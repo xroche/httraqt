@@ -33,26 +33,32 @@ optionsLog::optionsLog(QWidget* parent, Qt::WindowFlags fl)
 
     initTextPoints();
 
-    logForm::checkWarc->setToolTip(this->parent->translate(_WARC_TIP));
-    logForm::editWarcFile->setToolTip(this->parent->translate(_WARC_NAME_TIP));
-    logForm::checkWarcCdx->setToolTip(this->parent->translate(_WARC_CDX_TIP));
-    logForm::checkWacz->setToolTip(this->parent->translate(_WACZ_TIP));
-    logForm::checkStoreAll->setToolTip(this->parent->translate(_STORE_ALL_TIP));
-    logForm::checkNoRecatch->setToolTip(this->parent->translate(_NO_RECATCH_TIP));
-    logForm::checkLogFiles->setToolTip(this->parent->translate(_LOG_FILES_TIP));
-    logForm::comboLogType->setToolTip(this->parent->translate(_LOG_TYPE_TIP));
-    logForm::checkMakeIndex->setToolTip(this->parent->translate(_MAKE_INDEX_TIP));
-    logForm::checkMakeWordbase->setToolTip(this->parent->translate(_WORDBASE_TIP));
-    logForm::checkBuildTopIndex->setToolTip(this->parent->translate(_TOP_INDEX_TIP));
+    logForm::checkWarc->setToolTip(this->dialog->translate(_WARC_TIP));
+    logForm::editWarcFile->setToolTip(this->dialog->translate(_WARC_NAME_TIP));
+    logForm::checkWarcCdx->setToolTip(this->dialog->translate(_WARC_CDX_TIP));
+    logForm::checkWacz->setToolTip(this->dialog->translate(_WACZ_TIP));
+    logForm::checkStoreAll->setToolTip(this->dialog->translate(_STORE_ALL_TIP));
+    logForm::checkNoRecatch->setToolTip(this->dialog->translate(_NO_RECATCH_TIP));
+    logForm::checkLogFiles->setToolTip(this->dialog->translate(_LOG_FILES_TIP));
+    logForm::comboLogType->setToolTip(this->dialog->translate(_LOG_TYPE_TIP));
+    logForm::checkMakeIndex->setToolTip(this->dialog->translate(_MAKE_INDEX_TIP));
+    logForm::checkMakeWordbase->setToolTip(this->dialog->translate(_WORDBASE_TIP));
+    logForm::checkBuildTopIndex->setToolTip(this->dialog->translate(_TOP_INDEX_TIP));
     // A bare file name, since the engine drops a path or an option-like name.
     logForm::editWarcFile->setValidator(new QRegularExpressionValidator(QRegularExpression("(?!-)[^/\\\\:\"]*"), this));
     logForm::editWarcFile->setMaxLength(255);
+    logForm::editWarcMaxSize->setToolTip(this->dialog->translate(_WARC_MAX_SIZE_TIP));
+    logForm::editWarcMaxSize->setValidator(new QRegularExpressionValidator(QRegularExpression("[0-9]{0,18}"), this));
+    logForm::checkEvents->setToolTip(this->dialog->translate(_EVENTS_TIP));
+    logForm::editWarcMaxSize->setProperty("helpTopic", "opt-warc-max-size");
+    logForm::checkManifest->setProperty("helpTopic", "opt-manifest");
+    logForm::checkEvents->setProperty("helpTopic", "opt-events");
     connect(logForm::checkWarc, &QCheckBox::toggled, this, &optionsLog::warcToggled);
     warcToggled(logForm::checkWarc->isChecked());
-    logForm::checkMailIndex->setToolTip(this->parent->translate(_MAIL_INDEX_TIP));
-    logForm::checkChanges->setToolTip(this->parent->translate(_CHANGES_TIP));
-    logForm::checkSingleFile->setToolTip(this->parent->translate(_SINGLE_FILE_TIP));
-    logForm::editSingleFileMax->setToolTip(this->parent->translate(_SINGLE_FILE_MAX_TIP));
+    logForm::checkMailIndex->setToolTip(this->dialog->translate(_MAIL_INDEX_TIP));
+    logForm::checkChanges->setToolTip(this->dialog->translate(_CHANGES_TIP));
+    logForm::checkSingleFile->setToolTip(this->dialog->translate(_SINGLE_FILE_TIP));
+    logForm::editSingleFileMax->setToolTip(this->dialog->translate(_SINGLE_FILE_MAX_TIP));
     logForm::editSingleFileMax->setValidator(new QRegularExpressionValidator(QRegularExpression("[0-9]{0,18}"), this));
     connect(logForm::checkSingleFile, &QCheckBox::toggled, this, &optionsLog::singleFileToggled);
     singleFileToggled(logForm::checkSingleFile->isChecked());
@@ -66,14 +72,17 @@ void optionsLog::warcToggled(bool on)
     logForm::editWarcFile->setEnabled(on);
     logForm::checkWarcCdx->setEnabled(on);
     logForm::checkWacz->setEnabled(on);
+    logForm::labelWarcMaxSize->setEnabled(on);
+    logForm::editWarcMaxSize->setEnabled(on);
 }
 
-
-// The engine ignores the size without the single-file box.
+// The engine ignores the size without single-file and refuses the manifest with it, so Manifest is greyed but keeps its tick, as in WinHTTrack.
 void optionsLog::singleFileToggled(bool on)
 {
     logForm::labelSingleFileMax->setEnabled(on);
     logForm::editSingleFileMax->setEnabled(on);
+    logForm::checkManifest->setEnabled(!on);
+    logForm::checkManifest->setToolTip(this->dialog->translate(on ? _MANIFEST_BLOCKED : _MANIFEST_TIP));
 }
 
 
@@ -114,6 +123,18 @@ void optionsLog::initTextPoints()
     };
     *opts << trWidgets {
         logForm::checkWacz, _WACZ, "Wacz", CHECKBOX, 0
+    };
+    *opts << trWidgets {
+        logForm::labelWarcMaxSize, _WARC_MAX_SIZE, "", LABEL, 0
+    };
+    *opts << trWidgets {
+        logForm::editWarcMaxSize, -1, "WarcMaxSize", EDITLINE, ""
+    };
+    *opts << trWidgets {
+        logForm::checkManifest, _MANIFEST, "Manifest", CHECKBOX, 0
+    };
+    *opts << trWidgets {
+        logForm::checkEvents, _EVENTS, "Events", CHECKBOX, 0
     };
     *opts << trWidgets {
         logForm::checkMailIndex, _MAIL_INDEX, "MailIndex", CHECKBOX, 0

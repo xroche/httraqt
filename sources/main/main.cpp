@@ -26,6 +26,7 @@
 #include "includes/httraqt.h"
 #include "includes/engineinfo.h"
 #include "includes/projectfiles.h"
+#include "includes/smokehook.h"
 #include "version.h"
 
 
@@ -33,7 +34,7 @@
 class FileOpenFilter : public QObject
 {
     public:
-        explicit FileOpenFilter(HTTraQt *window) : window(window) {}
+        explicit FileOpenFilter(HTTraQt *w) : window(w) {}
 
     protected:
         bool eventFilter(QObject *obj, QEvent *event) override
@@ -58,11 +59,12 @@ int main(int argc, char *argv[])
     QCoreApplication::setAttribute(Qt::AA_ShareOpenGLContexts);
 #endif
     QApplication app(argc, argv);
+    const QString smokeProject = qEnvironmentVariable("HTTRAQT_SMOKE_MIRROR");
     // Test hook: quit after this delay, again and again, because a modal dialog's loop eats the first exit().
     QTimer quitTimer;
     const int quitAfterMs = qEnvironmentVariableIntValue("HTTRAQT_QUIT_AFTER_MS");
 
-    if (quitAfterMs > 0) {
+    if (quitAfterMs > 0 && smokeProject.isEmpty()) {
         QObject::connect(&quitTimer, &QTimer::timeout, [] {
             // tests/cmdline.cmake reads this line, which qInfo() would send to the debugger on Windows.
             fputs("httraqt: quit hook\n", stderr);
@@ -84,6 +86,10 @@ int main(int argc, char *argv[])
 
     // A library built from other headers would corrupt the structs we read.
     if (const char *mismatch = HTS_ABI_CHECK()) {
+        if (!smokeProject.isEmpty()) {
+            failSmokeMirror(QString::fromUtf8(mismatch));
+        }
+
         QMessageBox::critical(nullptr, PROGRAM_NAME,
                               QString("This build of %1 does not match the installed libhttrack:\n%2")
                               .arg(PROGRAM_NAME, QString::fromUtf8(mismatch)));
@@ -99,6 +105,13 @@ int main(int argc, char *argv[])
 
     FileOpenFilter fileOpen(mainWidget);
     app.installEventFilter(&fileOpen);
+    // Test hook: mirror a project and exit, without the first-run language question.
+    if (!smokeProject.isEmpty()) {
+        startSmokeMirror(mainWidget, smokeProject);
+        return app.exec();
+    }
+
+    mainWidget->offerLanguage();
 
     // Open the project file or folder passed on the command line.
     // arguments() reads the wide command line on Windows, so non-ANSI paths survive.

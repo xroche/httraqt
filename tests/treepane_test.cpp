@@ -18,6 +18,7 @@
 #include <QTreeView>
 #include "httraqt.h"
 #include "buttonPanel.h"
+#include "testdir.h"
 
 namespace
 {
@@ -69,7 +70,7 @@ void run()
         fail("F6 on the Next button does not go to the tree");
     }
 
-    const QString base = QCoreApplication::applicationDirPath() + "/treepane-base";
+    const QString base = testDir() + "/treepane-base";
     QDir(base).removeRecursively();
 
     for (int i = 0; i < 100; i++) { // pushes hts-cache out of view unless the tree scrolls to it

@@ -3,10 +3,8 @@
 
 #include <cstdio>
 #include <cstring>
-#include <functional>
 #include <optional>
 #include <QApplication>
-#include <QDeadlineTimer>
 #include <QDesktopServices>
 #include <QDir>
 #include <QLineEdit>
@@ -29,6 +27,7 @@
 #include "browserlogin.h"
 #include "relogin.h"
 #include "htinterface.h"
+#include "logintest_helpers.h"
 
 struct LoginProbe {
     static void openQueue(HTTraQt *app) {
@@ -46,18 +45,14 @@ struct LoginProbe {
     static void rewriteRelogin(HTTraQt *app, const ReloginRequest &request, const LoginBundle &login) {
         app->rewriteRelogin(request, login);
     }
-};
-
-template <typename F> static bool waitFor(F done, int ms = 30000)
-{
-    QDeadlineTimer deadline(ms);
-
-    while (!deadline.hasExpired() && !done()) {
-        QCoreApplication::processEvents(QEventLoop::AllEvents, 100);
+    static QList<LoginBundle> heldLogins(HTTraQt *app) {
+        return app->heldLogins;
     }
-
-    return done();
-}
+    static QString updateBundleDir(HTTraQt *app) {
+        app->updateBundleDir();
+        return app->bundleDir;
+    }
+};
 #endif
 
 static int failures = 0;
@@ -66,9 +61,6 @@ static QWidget *boxParent = nullptr;  // the parent of the last box in boxes
 static bool deleting = false;  // answers Yes to the Delete question
 static int yeses = 0;          // how many questions got Yes
 static QStringList questions;  // the other questions
-static bool keepList = false;  // answers No to the list file question
-static QString listAsk;        // the list file question, up to its file name
-static std::function<void()> atListQuestion;  // runs while the list file question is open
 static QString login = "john.doe";
 static QString typed = "www.example.com/";
 
@@ -99,7 +91,6 @@ int main(int argc, char **argv)
     }
 #endif
     OptionsTab *tab = static_cast<OptionsTab *>(app->widgets[2]);
-    listAsk = app->translate(_LOGIN_LIST_ASK).section("%1", 0, 0);
 
     QTimer answer;
     QObject::connect(&answer, &QTimer::timeout, [] {
@@ -110,23 +101,16 @@ int main(int argc, char **argv)
             d->label1232->setText("pw");
             d->label1234->setText(typed);
             d->onOk();
-        } else if (QMessageBox *m = qobject_cast<QMessageBox *>(w); m != nullptr && m->text().startsWith(listAsk)) {
-            if (atListQuestion) {
-                atListQuestion();
-            }
-
-            questions << m->text();
-            m->button(keepList ? QMessageBox::No : QMessageBox::Yes)->click();
-        } else if (QMessageBox *m = qobject_cast<QMessageBox *>(w); m != nullptr && deleting) {
+        } else if (QMessageBox *del = qobject_cast<QMessageBox *>(w); del != nullptr && deleting) {
             yeses++;
-            m->button(QMessageBox::Yes)->click();
-        } else if (QMessageBox *m = qobject_cast<QMessageBox *>(w); m != nullptr && m->icon() == QMessageBox::Question) {
-            questions << m->text();
-            m->button(keepList ? QMessageBox::No : QMessageBox::Yes)->click();
-        } else if (QMessageBox *m = qobject_cast<QMessageBox *>(w)) {
-            boxes << m->text();
-            boxParent = m->parentWidget();
-            m->accept();
+            del->button(QMessageBox::Yes)->click();
+        } else if (QMessageBox *ask = qobject_cast<QMessageBox *>(w); ask != nullptr && ask->icon() == QMessageBox::Question) {
+            questions << ask->text();
+            ask->button(QMessageBox::Yes)->click();
+        } else if (QMessageBox *box = qobject_cast<QMessageBox *>(w)) {
+            boxes << box->text();
+            boxParent = box->parentWidget();
+            box->accept();
         }
     });
     answer.start(50);
@@ -179,14 +163,24 @@ int main(int argc, char **argv)
     app->currentProject = "site";
     const QString project = app->currentProjectDir();
     QDir().mkpath(project + "/hts-cache");
-    QDir().mkpath(project + "/hts-bundles");
-    QFile bundle(project + "/hts-bundles/site.hts");
+    // A downloaded page in the mirror root is no login, and no Clear or Delete removes it.
+    const QString page = project + "/page.hts";
+    const auto makePage = [&page]() {
+        QFile f(page);
+        return f.open(QIODevice::WriteOnly) && f.write("<html>\n") > 0;
+    };
+    expect(makePage(), "a downloaded page.hts is made");
+    expect(LoginProbe::updateBundleDir(app).isEmpty(), "a project folder with no bundle leaves re-login off");
+    QFile bundle(project + "/site.hts");
     const auto makeBundle = [&bundle]() {
-        const bool made = bundle.open(QIODevice::WriteOnly) && bundle.write("cookies\n.example.com\tTRUE\t/\tFALSE\t0\tsid\ts\n") > 0;
+        const bool made = bundle.open(QIODevice::WriteOnly)
+                          && bundle.write("# HTTrack bundle 1\ncookies\n.example.com\tTRUE\t/\tFALSE\t0\tsid\ts\n") > 0;
         bundle.close();
         return made;
     };
     expect(makeBundle(), "a bundle is made");
+    // Re-login needs bundleDir, so a bundle WinHTTrack wrote must turn it on.
+    expect(LoginProbe::updateBundleDir(app) == project, "a bundle in the project folder turns re-login on");
     // The engine saves the login's cookies into both cookies.txt files, beside the user's own.
     const QByteArray otherCookie = "other.org\tFALSE\t/\tFALSE\t0\tkeep\t1\nwww.example.com\tFALSE\t/\tFALSE\t0\tsite\t2";
     const auto makeJar = [&project, &otherCookie]() {
@@ -218,60 +212,37 @@ int main(int argc, char **argv)
 
         p->cookieStore()->setCookie(QNetworkCookie(name, "p"), QUrl("https://www.example.com/"));
         return waitFor([app, &project, &name]() {
-            for (const QNetworkCookie &c : loginProfileCookies(app, project)) {
-                if (c.name() == name) {
-                    return true;
-                }
-            }
-
-            return false;
+            return loginProfileHas(app, project, name);
         });
     };
     expect(makeJar(), "a cookies.txt is made");
 
-    // A held login is written when the crawl starts, unless Clear dropped it.
+    // A held login is written when the crawl starts.
     app->SetProfile("CurrentUrl", QString("https://held.net/#httrack-bundle=held.net"));
     LoginBundle held;
     held.name = "held.net";
     held.url = "https://held.net/";
     held.hosts = "held.net";
     held.paste = "held.net\tFALSE\t/\tFALSE\t0\theld\th\n";
-    const QString heldBundle = project + "/hts-bundles/held.net.hts";
+    const QString heldBundle = project + "/held.net.hts";
     app->holdLogin(held);
     app->writeLoginBundles();
     expect(QFile::remove(heldBundle), "a held login is written at the start");
     app->holdLogin(held);
-    const auto clickClear = [app](BrowserLoginWindow *w) {
-        for (QPushButton *b : w->findChildren<QPushButton *>()) {
-            if (b->text() == app->translate(_LOGIN_CLEAR)) {
-                b->click();
-                return true;
-            }
-        }
-
-        return false;
-    };
 
     BrowserLoginWindow *loginWindow = app->newLoginWindow(QUrl("about:blank"));
-    const auto clickHelp = [app, loginWindow]() {
-        for (QPushButton *b : loginWindow->findChildren<QPushButton *>()) {
-            if (b->text() == app->translate(_HELP)) {
-                b->click();
-            }
-        }
-    };
     static QList<QUrl> helpOpened;
     app->urlOpener = [](const QUrl & url) {
         helpOpened << url;
         return true;
     };
     boxes.clear();
-    clickHelp();
+    clickButton(app, loginWindow, _HELP);
     expect(boxes.isEmpty() && helpOpened.size() == 1, "Help that opens a browser shows no box");
     app->urlOpener = [](const QUrl &) {
         return false;
     };
-    clickHelp();
+    clickButton(app, loginWindow, _HELP);
     app->urlOpener = QDesktopServices::openUrl;
     expect(boxes == QStringList(app->translate(_NOHELP)), "Help that opens no browser says so");
     expect(boxParent == loginWindow, "the help error shows over the login window");
@@ -279,7 +250,7 @@ int main(int argc, char **argv)
     expect(profile != nullptr, "the login window uses the open project's profile");
     expect(profileCookie("tok"), "the profile holds a cookie");
 
-    // Clear login also drops the project's bundles, and their suffix from the addresses.
+    // As in WinHTTrack, Clear login in a window wipes only its browser, and nothing of the project.
     const auto currentUrl = [app]() {
         QString url;
         app->GetProfile("CurrentUrl", url);
@@ -309,71 +280,74 @@ int main(int argc, char **argv)
         QFile f(path);
         return f.open(QIODevice::WriteOnly) && f.write(text) == text.size();
     };
-    const auto fileText = [](const QString & path) {
-        QFile f(path);
-        return f.open(QIODevice::ReadOnly) ? f.readAll() : QByteArray();
+    const QByteArray bundleHead = "# HTTrack bundle 1\n";
+    const auto windowCookie = [](BrowserLoginWindow * w, const QByteArray & name) {
+        for (const QNetworkCookie &c : w->cookies()) {
+            if (c.name() == name) {
+                return true;
+            }
+        }
+
+        return false;
     };
     const QString listFile = work.path() + "/list.txt";
-    const QByteArray listKept = "https://plain.org/\r\nhttps://caf\xc3\xa9.org/#httrack-bundle=other.org\r\n";
-    const QByteArray listSuffixed = "https://www.example.com/#httrack-bundle=site\r\n" + listKept;
-    const QByteArray listClean = "https://www.example.com/\r\n" + listKept;
+    const QByteArray listSuffixed = "https://www.example.com/#httrack-bundle=site\r\nhttps://plain.org/\r\n";
     const QString otherList = work.path() + "/other-list.txt";
     expect(writeFile(listFile, listSuffixed) && writeFile(otherList, listSuffixed), "two address list files are made");
     tab->label1286->setText(listFile);
+    app->SetProfile("CurrentURLList", listFile);
     expect(suffixAll(suffixed), "the project's addresses are saved with their suffix");
-    const auto askList = [app](const QString & path) {
-        return QStringList(app->translate(_LOGIN_LIST_ASK).arg(QDir::toNativeSeparators(path)));
-    };
+    const QByteArray bundleBefore = fileText(bundle.fileName());
+    const QByteArray jarBefore = jarText();
+    const QByteArray cacheJarBefore = jarText("/hts-cache/cookies.txt");
+    expect(!bundleBefore.isEmpty() && jarBefore.contains("\ttok\t"), "the project has a bundle and a cookies.txt");
+    QPointer<BrowserLoginWindow> otherWindow = app->newLoginWindow(QUrl("about:blank"));
+    otherWindow->show();
+    expect(windowCookie(loginWindow, "tok") && windowCookie(otherWindow, "tok"), "both login windows hold the cookie");
     questions.clear();
-    QString savedAtQuestion;
-    atListQuestion = [&savedUrl, &savedAtQuestion]() {
-        savedAtQuestion = savedUrl();
-    };
+    boxes.clear();
     loginWindow->show();
-    expect(clickClear(loginWindow), "the login window has Clear login");
+    expect(clickButton(app, loginWindow, _LOGIN_CLEAR), "the login window has Clear login");
+    // Runs the queued calls and deletes, so a close or drop they make shows in the reads below.
+    QCoreApplication::sendPostedEvents();
+    QCoreApplication::sendPostedEvents(nullptr, QEvent::DeferredDelete);
     expect(loginWindow->isVisible(), "Clear login keeps its window open");
-    loginWindow->close();
-    atListQuestion = nullptr;
-    expect(questions == askList(listFile), "Clear login asks before it changes the list file, and names it");
-    expect(savedAtQuestion == unsuffixed, "Clear login saves the addresses before it asks about the list file");
-    expect(fileText(listFile) == listClean, "Clear login takes the suffix of the cleared bundles out of the list file");
-    expect(urlBox->toPlainText() == unsuffixed, "Clear login takes the suffix of the cleared bundles out of the box");
-    expect(currentUrl() == unsuffixed, "Clear login takes the suffix of the cleared bundles out of the settings in memory");
-    expect(savedUrl() == unsuffixed, "Clear login takes the suffix of the cleared bundles out of the saved settings");
-    expect(HTTraQt::profileValue(project, "Category") == "saved", "Clear login saves only the addresses");
-    expect(!QFile::exists(bundle.fileName()), "Clear login drops the project's bundles");
-    expect(profile.isNull(), "Clear login deletes the project's profile");
+    expect(!windowCookie(loginWindow, "tok"), "Clear login empties the window's browser profile");
+    expect(!profile.isNull() && findLoginProfile(app, project) != profile, "Clear login gives its window a new profile");
+    expect(otherWindow && otherWindow->isVisible() && windowCookie(otherWindow, "tok"),
+           "Clear login keeps the project's other login windows open and signed in");
+    expect(questions.isEmpty() && boxes.isEmpty(), "Clear login asks nothing");
+    expect(fileText(listFile) == listSuffixed, "Clear login keeps the suffixes of the list file");
+    expect(urlBox->toPlainText() == suffixed && currentUrl() == suffixed && savedUrl() == suffixed,
+           "Clear login keeps the suffixes of the box and the settings");
+    expect(fileText(bundle.fileName()) == bundleBefore, "Clear login keeps the project's bundles");
+    expect(jarText() == jarBefore && jarText("/hts-cache/cookies.txt") == cacheJarBefore, "Clear login keeps both cookies.txt");
+    app->SetProfile("CurrentUrl", QString("https://held.net/#httrack-bundle=held.net"));
     app->writeLoginBundles();
-    expect(!QFile::exists(heldBundle), "Clear login drops the held logins");
-    const QByteArray cleanJar = "# kept\nsecond.net\tFALSE\t/\tFALSE\t0\ttwo\t2\n" + otherCookie + "\n";
-    expect(jarText() == cleanJar, "Clear login drops the cookies of the bundle, the held login and the profile");
-    expect(jarText("/hts-cache/cookies.txt") == cleanJar, "Clear login cleans the cookies.txt of hts-cache too");
+    expect(QFile::remove(heldBundle), "Clear login keeps the held logins");
+    app->SetProfile("CurrentUrl", suffixed);
+    loginWindow->close();
+    otherWindow->close();
 
-    // Clear login rewrites the box while the window stays open, so Done must find its address again.
-    expect(makeBundle(), "a bundle is made for Log in");
+    // Done after Clear login replaces the address it opened, with the cookies of that window only.
+    QPointer<BrowserLoginWindow> holder = app->newLoginWindow(QUrl("about:blank"));
+    holder->show();
+    expect(profileCookie("old"), "a second window holds an old cookie");
     urlBox->setPlainText("http://127.0.0.1:1/#httrack-bundle=site\nhttps://other.org/");
     urlBox->moveCursor(QTextCursor::Start);
     tab->findChild<QPushButton *>("loginButton")->click();
-    BrowserLoginWindow *boxLogin = nullptr;
+    BrowserLoginWindow *boxLogin = shownLogin(app, true);
 
-    for (BrowserLoginWindow *w : app->findChildren<BrowserLoginWindow *>()) {
-        if (w->isVisible()) {
-            boxLogin = w;
-        }
-    }
-
-    expect(boxLogin != nullptr && clickClear(boxLogin), "Log in opens a window with Clear login");
-    expect(urlBox->toPlainText() == "http://127.0.0.1:1/\nhttps://other.org/", "Clear login takes the suffix out of the box");
+    expect(boxLogin != nullptr && clickButton(app, boxLogin, _LOGIN_CLEAR), "Log in opens a window with Clear login");
+    expect(profileCookie("fresh"), "the cleared window gets a new cookie");
+    expect(urlBox->toPlainText() == "http://127.0.0.1:1/#httrack-bundle=site\nhttps://other.org/",
+           "Clear login leaves the box alone");
     boxes.clear();
 
     if (boxLogin != nullptr) {
         QPointer<BrowserLoginWindow> doneWindow(boxLogin);
 
-        for (QPushButton *b : boxLogin->findChildren<QPushButton *>()) {
-            if (b->text() == app->translate(_LOGIN_DONE)) {
-                b->click();
-            }
-        }
+        clickButton(app, boxLogin, _LOGIN_DONE);
 
         waitFor([&doneWindow]() {
             return doneWindow.isNull();
@@ -382,15 +356,87 @@ int main(int argc, char **argv)
 
     expect(urlBox->toPlainText() == "http://127.0.0.1:1/#httrack-bundle=127.0.0.1\nhttps://other.org/",
            "Done after Clear login replaces the address it opened");
+    QByteArray harvested;
+
+    for (const LoginBundle &b : LoginProbe::heldLogins(app)) {
+        if (b.name == "127.0.0.1") {
+            harvested = b.paste.toUtf8();
+        }
+    }
+
+    expect(harvested.contains("\tfresh\t") && !harvested.contains("\told\t"),
+           "Done after Clear login takes the cookies of its window, never those of the other window");
+    expect(holder && holder->isVisible() && windowCookie(holder, "old") && !windowCookie(holder, "fresh"),
+           "Done after Clear login leaves the other window signed in");
+
+    if (holder) {
+        holder->close();
+    }
+
+    // After Clear login, a Done with no cookie keeps the login the project saved before.
+    urlBox->setPlainText("http://127.0.0.1:1/#httrack-bundle=127.0.0.1");
+    app->SetProfile("CurrentUrl", urlBox->toPlainText());
+    app->writeLoginBundles();
+    const QString ipBundle = project + "/127.0.0.1.hts";
+    expect(fileText(ipBundle).contains("\tfresh\t"), "the login of the cleared window is saved");
+    urlBox->moveCursor(QTextCursor::Start);
+    tab->findChild<QPushButton *>("loginButton")->click();
+    QPointer<BrowserLoginWindow> emptyLogin = shownLogin(app, true);
+
+    expect(emptyLogin && clickButton(app, emptyLogin, _LOGIN_CLEAR) && emptyLogin->cookies().isEmpty(), "Clear login empties the new window");
+    boxes.clear();
+
+    if (emptyLogin) {
+        clickButton(app, emptyLogin, _LOGIN_DONE);
+
+        waitFor([&emptyLogin]() {
+            return emptyLogin.isNull() && !boxes.isEmpty();
+        });
+    }
+
+    expect(boxes == QStringList(app->translate(_LOGIN_NO_COOKIES)), "Done with no cookie says nothing was saved");
+    expect(urlBox->toPlainText() == "http://127.0.0.1:1/#httrack-bundle=127.0.0.1",
+           "Done with no cookie keeps the address suffix");
+    app->writeLoginBundles();
+    expect(fileText(ipBundle).contains("\tfresh\t"), "the bundle keeps its login after Clear and a Done with no cookie");
+    QFile::remove(ipBundle);
+    boxes.clear();
+
+    // The project's own Clear, which Delete project runs, still forgets everything of the project.
+    expect(makeBundle() && makeJar() && writeFile(listFile, listSuffixed) && suffixAll(suffixed),
+           "a bundle, a cookies.txt and suffixed addresses are made again");
+    app->holdLogin(held);
+    QPointer<BrowserLoginWindow> leftBehind = app->newLoginWindow(QUrl("about:blank"));
+    profile = findLoginProfile(app, project);
+    expect(profileCookie("tok"), "the project's profile holds a cookie again");
+    BrowserLoginWindow *clearing = app->newLoginWindow(QUrl("about:blank"));
+    expect(clickButton(app, clearing, _LOGIN_CLEAR), "a window Clear leaves another window in the old profile");
+    questions.clear();
+    boxes.clear();
+    app->forgetProjectLogin(project);
+    expect(!QFile::exists(bundle.fileName()), "the project's Clear drops its bundles");
+    expect(profile.isNull() && findLoginProfile(app, project) == nullptr, "the project's Clear deletes its profiles");
+    expect(waitFor([&leftBehind]() {
+        return leftBehind.isNull() || !leftBehind->isVisible();
+    }), "the project's Clear closes its login windows");
+    app->writeLoginBundles();
+    expect(!QFile::exists(heldBundle), "the project's Clear drops the held logins");
+    const QByteArray cleanJar = "# kept\nsecond.net\tFALSE\t/\tFALSE\t0\ttwo\t2\n" + otherCookie + "\n";
+    expect(jarText() == cleanJar, "the project's Clear drops the cookies of the bundle, the held login and the old profile");
+    expect(jarText("/hts-cache/cookies.txt") == cleanJar, "the project's Clear cleans the cookies.txt of hts-cache too");
+    expect(urlBox->toPlainText() == unsuffixed && currentUrl() == unsuffixed && savedUrl() == unsuffixed,
+           "the project's Clear takes the suffix of its bundles out of the box and the settings");
+    expect(HTTraQt::profileValue(project, "Category") == "saved", "the project's Clear saves only the addresses");
+    expect(questions.isEmpty() && fileText(listFile) == listSuffixed,
+           "the project's Clear leaves the list file alone, as another project may share it");
 
     // Clear for a project that is not open changes only that project's saved addresses.
     const QString other = work.path() + "/other";
-    QDir().mkpath(other + "/hts-bundles");
     QDir().mkpath(other + "/hts-cache");
     QFile otherProfile(other + "/hts-cache/winprofile.ini");
     expect(otherProfile.open(QIODevice::WriteOnly) && otherProfile.write("CurrentUrl=https://other.org/#httrack-bundle=site\n"
             "CurrentURLList=" + otherList.toUtf8() + "\n") > 0
-           && QFile(other + "/hts-bundles/site.hts").open(QIODevice::WriteOnly), "a second project is made");
+           && writeFile(other + "/site.hts", bundleHead), "a second project is made");
     // The open project's own bundle of that name must not hide the deleted one.
     expect(makeBundle(), "the open project keeps a bundle of the same name");
     otherProfile.close();
@@ -400,39 +446,14 @@ int main(int argc, char **argv)
     boxes.clear();
     LoginProbe::dropProjectLogins(app, other);
     expect(HTTraQt::profileValue(other, "CurrentUrl") == "https://other.org/", "Clear for another project changes its saved addresses");
-    expect(questions == askList(otherList) && boxes.isEmpty() && fileText(otherList) == listClean,
-           "Clear for another project cleans its list file");
+    expect(questions.isEmpty() && boxes.isEmpty() && fileText(otherList) == listSuffixed,
+           "Clear for another project leaves its list file alone");
     expect(urlBox->toPlainText() == openSuffixed && currentUrl() == openSuffixed && savedUrl() == openSuffixed,
            "Clear for another project keeps the open project's addresses");
-    // The second project's profile names the open project's list file.
-    const auto makeOtherSite = [&other]() {
-        return QFile(other + "/hts-bundles/site.hts").open(QIODevice::WriteOnly);
+    const auto makeOtherSite = [&other, &writeFile, &bundleHead]() {
+        return writeFile(other + "/site.hts", bundleHead);
     };
-    expect(writeFile(listFile, listSuffixed) && writeFile(otherProfile.fileName(), "CurrentURLList=" + listFile.toUtf8() + "\n")
-           && makeOtherSite(), "the second project shares the open project's list file");
-    questions.clear();
-    boxes.clear();
-    keepList = true;
-    LoginProbe::dropProjectLogins(app, other);
-    keepList = false;
-    expect(questions == askList(listFile), "Clear asks before it changes a shared list file, and names it");
-    expect(fileText(listFile) == listSuffixed
-           && boxes == QStringList(app->translate(_LOGIN_LIST_KEPT).arg(QDir::toNativeSeparators(listFile))),
-           "No keeps the list file and warns that it still names the login");
-    questions.clear();
-    boxes.clear();
-    expect(makeOtherSite(), "a bundle is made for the second project");
-    LoginProbe::dropProjectLogins(app, other);
-    expect(questions == askList(listFile) && boxes.isEmpty() && fileText(listFile) == listClean, "Yes cleans the shared list file");
-    expect(writeFile(otherList, listKept) && writeFile(otherProfile.fileName(), "CurrentURLList=" + otherList.toUtf8() + "\n")
-           && makeOtherSite(), "the second project's list file holds no cleared suffix");
-    questions.clear();
-    boxes.clear();
-    LoginProbe::dropProjectLogins(app, other);
-    expect(questions.isEmpty() && boxes.isEmpty() && fileText(otherList) == listKept,
-           "Clear asks nothing when the list file holds no cleared suffix");
     // Qt keeps a value it failed to write, so each later Clear must report it again.
-    const QString otherSite = other + "/hts-bundles/site.hts";
     expect(otherProfile.open(QIODevice::WriteOnly) && otherProfile.write("CurrentUrl=https://other.org/#httrack-bundle=site\n") > 0
            && otherProfile.setPermissions(QFileDevice::ReadOwner), "the second project's addresses are suffixed and read-only");
     otherProfile.close();
@@ -442,7 +463,7 @@ int main(int argc, char **argv)
         boxes.clear();
 
         for (int i = 0; i < 2; i++) {
-            expect(QFile(otherSite).open(QIODevice::WriteOnly), "a bundle is made for the second project");
+            expect(makeOtherSite(), "a bundle is made for the second project");
             LoginProbe::dropProjectLogins(app, other);
         }
 
@@ -451,76 +472,34 @@ int main(int argc, char **argv)
     }
 
     expect(otherProfile.setPermissions(QFileDevice::ReadOwner | QFileDevice::WriteOwner), "the second profile is made writable");
-    expect(QFile(otherSite).open(QIODevice::WriteOnly), "a bundle is made for the second project");
+    expect(makeOtherSite(), "a bundle is made for the second project");
     LoginProbe::dropProjectLogins(app, other);
     const QDateTime otherTime = QFileInfo(otherProfile).lastModified();
     LoginProbe::dropProjectLogins(app, other);
     expect(HTTraQt::profileValue(other, "CurrentUrl") == "https://other.org/" && QFileInfo(otherProfile).lastModified() == otherTime,
            "a Clear with nothing to save leaves the profile alone");
-#ifndef Q_OS_WIN
-    const QString linkList = work.path() + "/link-list.txt";
-    expect(writeFile(otherList, listSuffixed) && QFile::link(otherList, linkList)
-           && writeFile(otherProfile.fileName(), "CurrentURLList=" + linkList.toUtf8() + "\n")
-           && QFile(otherSite).open(QIODevice::WriteOnly), "the second project's list file is a link");
-    boxes.clear();
-    LoginProbe::dropProjectLogins(app, other);
-    expect(boxes == QStringList(app->translate(_FILE_NOT_SAVED).arg(QDir::toNativeSeparators(linkList)))
-           && fileText(otherList) == listSuffixed, "Clear reports a linked list file and leaves it");
-    const QString lockedDir = work.path() + "/locked";
-    const QString lockedList = lockedDir + "/list.txt";
-    expect(QDir().mkpath(lockedDir) && writeFile(lockedList, listSuffixed)
-           && writeFile(otherProfile.fileName(), "CurrentURLList=" + lockedList.toUtf8() + "\n") && makeOtherSite()
-           && QFile::setPermissions(lockedDir, QFileDevice::ReadOwner | QFileDevice::ExeOwner), "the list file's folder is read-only");
-
-    if (!QFileInfo(lockedDir).isWritable()) { // root writes anyway
-        boxes.clear();
-        LoginProbe::dropProjectLogins(app, other);
-        expect(boxes == QStringList(app->translate(_FILE_NOT_SAVED).arg(QDir::toNativeSeparators(lockedList)))
-               && fileText(lockedList) == listSuffixed, "Clear reports a list file it cannot rewrite");
-    }
-
-    QFile::setPermissions(lockedDir, QFileDevice::ReadOwner | QFileDevice::WriteOwner | QFileDevice::ExeOwner);
-    boxes.clear();
-#endif
 
 #ifndef Q_OS_WIN
     // A bundle that cannot be deleted keeps its suffix.
-    const QString bundles = project + "/hts-bundles";
-    expect(makeBundle() && writeFile(listFile, listSuffixed) && suffixAll(openSuffixed)
-           && QFile::setPermissions(bundles, QFileDevice::ReadOwner | QFileDevice::ExeOwner), "the bundle folder is read-only");
+    const QString bundles = project;
+    expect(makeBundle() && suffixAll(openSuffixed)
+           && QFile::setPermissions(bundles, QFileDevice::ReadOwner | QFileDevice::ExeOwner), "the project folder is read-only");
 
     if (!QFileInfo(bundles).isWritable()) { // root deletes anyway
-        questions.clear();
         LoginProbe::dropProjectLogins(app, project);
-        expect(QFile::exists(bundle.fileName()) && questions.isEmpty() && fileText(listFile) == listSuffixed,
-               "a bundle Clear cannot delete keeps its suffix in the list file");
-        expect(urlBox->toPlainText() == openSuffixed && currentUrl() == openSuffixed && savedUrl() == openSuffixed,
-               "a bundle Clear cannot delete keeps its suffix in the box and the profile");
+        expect(QFile::exists(bundle.fileName()) && urlBox->toPlainText() == openSuffixed && currentUrl() == openSuffixed
+               && savedUrl() == openSuffixed, "a bundle Clear cannot delete keeps its suffix in the box and the profile");
     }
 
     expect(QFile::setPermissions(bundles, QFileDevice::ReadOwner | QFileDevice::WriteOwner | QFileDevice::ExeOwner),
-           "the bundle folder is writable again");
+           "the project folder is writable again");
 #endif
-    // The options page's list file field wins over the profile, which gets it only on Next.
-    app->SetProfile("CurrentURLList", otherList);
-    expect(makeBundle() && writeFile(listFile, listSuffixed) && writeFile(otherList, listSuffixed) && suffixAll(openSuffixed)
-           && HTTraQt::profileValue(project, "CurrentURLList") == otherList, "the profile names another list file");
-    tab->label1286->setText(" " + listFile + " ");
-    questions.clear();
-    LoginProbe::dropProjectLogins(app, project);
-    expect(questions == askList(listFile) && fileText(listFile) == listClean && fileText(otherList) == listSuffixed,
-           "Clear changes only the list file of the options page");
-    tab->label1286->clear();
-    expect(makeBundle() && writeFile(otherList, listSuffixed) && suffixAll(openSuffixed), "the bundle is made again");
-    questions.clear();
-    LoginProbe::dropProjectLogins(app, project);
-    expect(questions.isEmpty() && fileText(otherList) == listSuffixed, "an empty list file field means no list file");
-    tab->label1286->setText(listFile);
-    app->SetProfile("CurrentURLList", listFile);
-    expect(suffixAll(openSuffixed), "the open project's addresses are suffixed again");
 
-    // Clear during a mirror drops its queued login walls now, and its bundles and cookies when the mirror ends.
-    expect(makeBundle() && makeJar() && writeFile(listFile, listSuffixed), "a bundle, a cookies.txt and a list file are made again");
+    // During a mirror, Clear login in the re-login window keeps the login walls and every project file.
+    expect(makeBundle() && makeJar() && writeFile(listFile, listSuffixed) && suffixAll(openSuffixed),
+           "a bundle, a cookies.txt and a list file are made for a mirror");
+    const QByteArray mirrorBundle = fileText(bundle.fileName());
+    const QByteArray mirrorJar = jarText();
     app->global_opt = hts_create_opt();
     LoginProbe::openQueue(app);
     yeses = 0;
@@ -528,115 +507,70 @@ int main(int argc, char **argv)
     deleting = true;
     app->postRelogin(ReloginRequest{"a", "", QUrl("about:blank"), ""});
     app->postRelogin(ReloginRequest{"b", "", QUrl("about:blank"), ""});
-    const auto shownLogin = [app]() {
-        for (BrowserLoginWindow *w : app->findChildren<BrowserLoginWindow *>()) {
-            if (w->isVisible()) {
-                return w;
-            }
-        }
-
-        return static_cast<BrowserLoginWindow *>(nullptr);
-    };
-    expect(waitFor([&shownLogin]() {
-        return shownLogin() != nullptr;
+    expect(waitFor([app]() {
+        return shownLogin(app) != nullptr;
     }), "a login wall opens a login window");
-
     expect(profileCookie("tok"), "the login wall's profile holds a cookie");
+    QPointer<BrowserLoginWindow> firstWall = shownLogin(app);
 
-    if (BrowserLoginWindow *w = shownLogin()) {
-        clickClear(w);
+    if (firstWall) {
+        clickButton(app, firstWall, _LOGIN_CLEAR);
     }
 
     waitFor([]() {
         return false;
     }, 1500);
-    deleting = false;
-    expect(yeses == 1 && shownLogin() == nullptr, "Clear login drops the queued login walls");
-    expect(QFile::exists(bundle.fileName()) && jarText().contains("sid"), "the running mirror keeps its bundles and cookies");
-    // A second Clear adds its own cookies to the first one's.
-    LoginBundle second;
-    second.name = "second.net";
-    second.url = "https://second.net/";
-    second.hosts = "second.net";
-    second.paste = "second.net\tFALSE\t/\tFALSE\t0\ttwo\t2\n";
-    app->holdLogin(second);
-    expect(clickClear(app->newLoginWindow(QUrl("about:blank"))), "a second Clear login during the mirror");
-    expect(urlBox->toPlainText() == openSuffixed && currentUrl() == openSuffixed && savedUrl() == openSuffixed,
-           "the mirror's addresses keep their suffix until it ends");
-    expect(fileText(listFile) == listSuffixed && questions.isEmpty(), "the mirror's list file keeps its suffix until it ends");
-    // A mirror that never started ends without the lock, so a lock left at the question means the question came first.
-    const QString lock = project + "/hts-cache/interrupted.lock";
-    expect(writeFile(lock, ""), "the project holds an interrupted.lock");
-    bool lockAtQuestion = true;
-    atListQuestion = [&lock, &lockAtQuestion]() {
-        lockAtQuestion = QFile::exists(lock);
-    };
-    endMirror();
-    atListQuestion = nullptr;
-    expect(questions == askList(listFile) && fileText(listFile) == listClean,
-           "a Clear during the mirror asks and cleans the list file when the mirror ends");
-    expect(!lockAtQuestion && !QFile::exists(lock), "the mirror saves its end state before Clear asks about the list file");
-    expect(urlBox->toPlainText() == "https://www.example.com/" && currentUrl() == "https://www.example.com/"
-           && savedUrl() == "https://www.example.com/", "a Clear during the mirror removes the suffix when the mirror ends");
-    expect(!QFile::exists(bundle.fileName()), "the bundles go when the mirror ends");
-    const QByteArray endJar = "# kept\nheld.net\tFALSE\t/\tFALSE\t0\theld\th\n" + otherCookie + "\n";
-    expect(jarText() == endJar && jarText("/hts-cache/cookies.txt") == endJar,
-           "the cookies of both Clears go when the mirror ends");
+    expect(yeses == 1 && firstWall && shownLogin(app) == firstWall, "Clear login keeps the re-login window open");
+    expect(firstWall && !windowCookie(firstWall, "tok"), "Clear login empties the re-login window's profile");
 
-    // A new login accepted after Clear, during the same mirror, stays signed in.
-    expect(makeBundle() && makeJar(), "a bundle and a cookies.txt are made for a third mirror");
-    expect(suffixAll(openSuffixed), "the third mirror's addresses are saved with their suffix");
+    if (firstWall) {
+        firstWall->close();
+    }
+
+    expect(waitFor([app]() {
+        return shownLogin(app) != nullptr;
+    }) && yeses == 2, "Cancel after Clear login asks about the queued login wall");
+    QPointer<BrowserLoginWindow> secondWall = shownLogin(app);
+
+    if (secondWall) {
+        secondWall->close();
+    }
+
+    deleting = false;
+    expect(fileText(bundle.fileName()) == mirrorBundle && jarText() == mirrorJar,
+           "the running mirror keeps its bundles and cookies after Clear login");
+    endMirror();
+    expect(fileText(bundle.fileName()) == mirrorBundle && jarText() == mirrorJar && fileText(listFile) == listSuffixed
+           && savedUrl() == openSuffixed && questions.isEmpty(), "the end of the mirror changes nothing after Clear login");
+
+    // Done after Clear login rewrites the bundle, as any login does.
     app->global_opt = hts_create_opt();
-    app->bundleDir = project + "/hts-bundles";
-    BrowserLoginWindow *third = app->newLoginWindow(QUrl("about:blank"));
-    expect(profileCookie("tok"), "the third mirror's profile holds a cookie");
-    expect(clickClear(third), "Clear login during the third mirror");
+    app->bundleDir = project;
+    expect(clickButton(app, app->newLoginWindow(QUrl("about:blank")), _LOGIN_CLEAR), "Clear login before a new login");
     LoginBundle relogin;
     relogin.name = "site";
     relogin.url = "https://example.com/";
     relogin.hosts = "example.com";
-    relogin.paste = ".example.com\tTRUE\t/\tFALSE\t0\tsid\tfresh\n";
+    relogin.paste = ".example.com\tTRUE\t/\tFALSE\t0\tnew\tfresh\n";
     LoginProbe::rewriteRelogin(app, ReloginRequest{"site", "", QUrl("https://example.com/"), ""}, relogin);
-    const QByteArray freshBundle = jarText("/hts-bundles/site.hts");
-    endMirror();
-    expect(urlBox->toPlainText() == openSuffixed && currentUrl() == openSuffixed && savedUrl() == openSuffixed,
-           "the new login's bundle keeps its suffix");
-    app->bundleDir.clear();
-    expect(freshBundle.contains("fresh") && jarText("/hts-bundles/site.hts") == freshBundle,
-           "the new login's bundle stays when the mirror ends");
-    expect(jarText().contains(".example.com\tTRUE\t/\tFALSE\t0\tsid\t") && !jarText().contains("\ttok\t"),
-           "the new login's cookie stays, and the cleared ones go");
-
-    // A new login that writes the bytes of the cleared bundle still keeps it.
-    expect(makeBundle() && makeJar(), "a bundle and a cookies.txt are made for a fourth mirror");
-    app->global_opt = hts_create_opt();
-    app->bundleDir = project + "/hts-bundles";
+    expect(jarText("/site.hts").contains("\tnew\tfresh"), "Done after Clear login rewrites the bundle");
+    const QByteArray merged = jarText("/site.hts");
+    relogin.paste.clear();
     LoginProbe::rewriteRelogin(app, ReloginRequest{"site", "", QUrl("https://example.com/"), ""}, relogin);
-    const QByteArray sameBundle = jarText("/hts-bundles/site.hts");
-    expect(clickClear(app->newLoginWindow(QUrl("about:blank"))), "Clear login during the fourth mirror");
-    LoginProbe::rewriteRelogin(app, ReloginRequest{"site", "", QUrl("https://example.com/"), ""}, relogin);
-    expect(jarText("/hts-bundles/site.hts") == sameBundle, "the new login writes the same bytes");
+    expect(jarText("/site.hts") == merged, "Done with no cookie keeps the saved login");
     endMirror();
     app->bundleDir.clear();
-    expect(jarText("/hts-bundles/site.hts") == sameBundle, "a new login with the same bytes keeps its bundle");
+    expect(jarText("/site.hts").contains("\tnew\tfresh") && jarText() == mirrorJar,
+           "the merged bundle and cookies.txt stay when the mirror ends");
 
-    // Each Clear adds the bundles it sees, and one Clear cannot read still goes with its cookies.
-    expect(makeBundle() && makeJar(), "a bundle and a cookies.txt are made for a fifth mirror");
-    app->global_opt = hts_create_opt();
-    const QString aside = project + "/site.hts.aside";
 #ifndef Q_OS_WIN
-    // Windows has no way to take read access away through permissions.
-    expect(bundle.setPermissions(QFileDevice::Permissions()), "the bundle is made unreadable");
+    // The engine refuses to start on a bundle it cannot read. Windows cannot take read access away.
+    expect(makeBundle() && bundle.setPermissions(QFileDevice::Permissions()), "a bundle nobody can read is made");
+    LoginProbe::dropProjectLogins(app, project);
+    expect(!bundle.exists(), "the project's Clear deletes a bundle nobody can read");
 #endif
-    expect(clickClear(app->newLoginWindow(QUrl("about:blank"))), "a first Clear login during the fifth mirror");
-    expect(bundle.setPermissions(sharedMode) && QFile::rename(bundle.fileName(), aside), "the bundle is moved aside");
-    expect(clickClear(app->newLoginWindow(QUrl("about:blank"))), "a second Clear login during the fifth mirror");
-    expect(QFile::rename(aside, bundle.fileName()), "the bundle is moved back");
-    endMirror();
-    expect(!QFile::exists(bundle.fileName()), "a bundle the first Clear saw goes, though the second did not see it");
-    expect(!jarText().contains("\tsid\t"), "the cookies of a bundle Clear could not read go too");
 
-    // A cookies.txt Clear cannot rewrite is reported, now and at the end of a mirror.
+    // A cookies.txt the project's Clear cannot rewrite is reported.
     QFile::remove(project + "/cookies.txt");
     QFile::remove(project + "/hts-cache/cookies.txt");
     // A directory fails to open on every OS, where a link is only a shortcut file on Windows.
@@ -647,22 +581,15 @@ int main(int argc, char **argv)
         app->translate(_FILE_NOT_SAVED).arg(QDir::toNativeSeparators(project + "/hts-cache/cookies.txt"))
     });
     boxes.clear();
-    expect(clickClear(app->newLoginWindow(QUrl("about:blank"))), "Clear login with cookies.txt directories");
+    LoginProbe::dropProjectLogins(app, project);
     expect(waitFor([]() {
         return boxes.size() >= 2;
-    }) && boxes == notSaved, "Clear login reports each cookies.txt it cannot rewrite");
-    expect(makeBundle(), "a bundle is made for a sixth mirror");
-    app->global_opt = hts_create_opt();
-    boxes.clear();
-    expect(clickClear(app->newLoginWindow(QUrl("about:blank"))), "Clear login during the sixth mirror");
-    expect(boxes.isEmpty(), "the mirror's cookies.txt is not rewritten yet");
-    endMirror();
-    expect(waitFor([]() {
-        return boxes.size() >= 2;
-    }) && boxes == notSaved, "the end of the mirror reports each cookies.txt it cannot rewrite");
+    }) && boxes == notSaved, "the project's Clear reports each cookies.txt it cannot rewrite");
     QDir().rmdir(project + "/cookies.txt");
     QDir().rmdir(project + "/hts-cache/cookies.txt");
     boxes.clear();
+
+    expect(QFile::exists(page), "the downloaded page.hts survives every Clear login");
 
     // Delete project forgets the login, so a new project at that path starts signed out.
     expect(makeBundle() && writeFile(listFile, listSuffixed) && suffixAll(openSuffixed)
@@ -682,6 +609,15 @@ int main(int argc, char **argv)
     // Another project may share the list file and keep its own bundle.
     expect(questions.isEmpty() && fileText(listFile) == listSuffixed, "Delete project leaves the list file alone");
     expect(profile.isNull(), "Delete project deletes the project's profile");
+    // A folder that holds no mirror stays, but its login goes.
+    expect(QDir().mkpath(project) && makeBundle() && makePage() && writeFile(project + "/notes.txt", "mine")
+           && whtt.open(QIODevice::WriteOnly), "a project folder holds only a bundle and user files");
+    whtt.close();
+    deleting = true;
+    app->deleteProjectPath(whtt.fileName());
+    deleting = false;
+    expect(QFile::exists(project + "/notes.txt") && QFile::exists(page) && !QFile::exists(bundle.fileName()),
+           "Delete project removes the bundle of a folder it keeps");
 
     // main() never deletes the main window, and quitting with a login window open must still exit cleanly.
     QProcess child;

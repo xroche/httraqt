@@ -24,6 +24,7 @@
 #include <QScreen>
 #include <QTcpServer>
 #include <QScrollBar>
+#include <QDialogButtonBox>
 #include <QTcpSocket>
 #include <QTextBlock>
 #include <QTextEdit>
@@ -36,6 +37,7 @@
 #include <QNetworkCookie>
 #include "loginbundle.h"
 #include "cmdquote.h"
+#include "testdir.h"
 
 namespace
 {
@@ -47,8 +49,8 @@ struct Case {
     QStringList words; // the words the message names
     int action;        // the Action combo index
     int message = _LAUNCH_URL_DANGEROUS;
-    QString whole; // a word the engine command line must hold as it is
-    QString rules; // the Scan Rules box, if set
+    QString whole{}; // a word the engine command line must hold as it is
+    QString rules{}; // the Scan Rules box, if set
 };
 
 HTTraQt *app;
@@ -60,10 +62,16 @@ QString plain;       // started after the cases, or alone when there is none
 QStringList started; // the words after -w in doit.log
 bool bundleMode = false;
 bool userdefMode = false;
+QString decoy;       // a page path the server answers with a fake bundle, in roothts mode
+LoginBundle held;    // the login the start writes as a bundle
 QString plainRules;  // the Scan Rules box of the plain start, if set
 QStringList ruled;   // words of plainRules the engine must get
 QString question;    // the plain start must ask it, answered No then Yes
+QString warning;     // the plain start must show it once, answered OK, then go on
+int warned = 0;
 QString forbidden;   // a word the plain start must not pass to the engine
+QString forbidden2;  // another one
+bool scrolls = false; // the question's list is too long to show whole
 int asked = 0;
 
 [[noreturn]] void fail(const QString &why)
@@ -86,9 +94,17 @@ void serve(QTcpSocket *s)
             return;
         }
 
-        s->readAll();
-        const QByteArray body("<html><body>ok</body></html>");
-        s->write("HTTP/1.0 200 OK\r\nContent-Type: text/html\r\nContent-Length: "
+        const bool fake = !decoy.isEmpty() && s->readAll().startsWith(("GET /" + decoy + " ").toUtf8());
+        QByteArray type("text/html"), body("<html><body>ok</body></html>");
+
+        if (fake) {
+            type = "application/octet-stream";
+            body = "# HTTrack bundle 1\n127.0.0.1\tFALSE\t/\tFALSE\t0\tsid\tfake\n";
+        } else if (!decoy.isEmpty()) {
+            body = "<html><body><a href=\"" + decoy.toUtf8() + "\">x</a></body></html>";
+        }
+
+        s->write("HTTP/1.0 200 OK\r\nContent-Type: " + type + "\r\nContent-Length: "
                  + QByteArray::number(body.size()) + "\r\n\r\n" + body);
         s->disconnectFromHost();
     });
@@ -203,6 +219,31 @@ QStringList loggedWords(const QString &path)
     return log.open(QIODevice::ReadOnly) ? splitWords(log.readLine().trimmed(), true) : QStringList();
 }
 
+QByteArray readAll(const QString &path)
+{
+    QFile f(path);
+    return f.open(QIODevice::ReadOnly) ? f.readAll() : QByteArray();
+}
+
+// Fails unless the bundle keeps the bytes the start wrote, and the page named as it was saved under another name.
+void checkBundleKept(const QString &base, const QString &project)
+{
+    const QString again = base + "/again";
+    QDir().mkpath(again);
+
+    if (!loginWriteBundles({held}, again).isEmpty() || readAll(again + "/" + decoy).isEmpty()) {
+        fail("cannot write the bundle again");
+    }
+
+    if (readAll(project + "/" + decoy) != readAll(again + "/" + decoy)) {
+        fail("a downloaded page replaced the login bundle " + decoy + ": " + QString::fromUtf8(readAll(project + "/" + decoy)));
+    }
+
+    if (!readAll(project + "/" + decoy + "_").contains("\tsid\tfake")) {
+        fail("the page " + decoy + " was not saved as " + decoy + "_");
+    }
+}
+
 void tick(const QString &base, const QString &project)
 {
     if (sinceStep.elapsed() > 60000) {
@@ -243,6 +284,11 @@ void tick(const QString &base, const QString &project)
 
                 b.name = r.name;
                 app->holdLogin(b);
+
+                if (userdefMode) { // a page saved at the root under the bundle's name
+                    decoy = r.name + ".hts";
+                    held = b;
+                }
                 plain = r.url;
                 started = {r.url};
             }
@@ -276,7 +322,8 @@ void tick(const QString &base, const QString &project)
             if (cases.isEmpty()) {
                 if (userdefMode) {
                     app->SetProfile("Build", cOptions::userStructureRow);
-                    app->SetProfile("BuildString", QString("-x")); // an option name, so the engine drops it
+                    // The engine drops -x, an option name. %n.%t saves pages at the root.
+                    app->SetProfile("BuildString", QString(bundleMode ? "%n.%t" : "-x"));
                 }
 
                 if (!plainRules.isEmpty()) {
@@ -373,12 +420,38 @@ void tick(const QString &base, const QString &project)
         if (QWidget *q = messageBox()) {
             QMessageBox *box = qobject_cast<QMessageBox *>(q);
 
-            if (question.isEmpty() || asked == 2 || box == nullptr || box->text() != question) {
+            // A warning has one button and no No, so it cannot stop the start.
+            if (!warning.isEmpty() && warned == 0 && box != nullptr && box->text() == warning && box->icon() == QMessageBox::Warning && box->buttons().size() == 1
+                    && box->button(QMessageBox::No) == nullptr) {
+                warned = 1;
+                box->buttons().first()->click();
+                break;
+            }
+
+            QDialogButtonBox *answers = q->findChild<QDialogButtonBox *>();
+
+            if (question.isEmpty() || asked == 2 || box != nullptr || answers == nullptr || shownText(q) != question
+                    || answers->buttons().size() != 2) {
                 fail("the start showed a message: " + shownText(q));
             }
 
+            for (const QString &line : q->findChild<QPlainTextEdit *>("wordList")->toPlainText().split('\n', Qt::SkipEmptyParts)) {
+                if (!line.startsWith(QChar(0x202D)) || !line.endsWith(QChar(0x202C))) {
+                    fail("a listed setting is not kept left to right: " + line);
+                }
+            }
+
+            if (QScrollBar *bar = q->findChild<QPlainTextEdit *>("wordList")->verticalScrollBar(); (bar->maximum() > 0) != scrolls
+                    || (scrolls && !bar->isVisible())) {
+                fail(scrolls ? "the long list does not scroll" : "the short list scrolls");
+            }
+
+            if (!q->screen()->geometry().contains(q->frameGeometry())) {
+                fail("the question is larger than the screen");
+            }
+
             if (++asked == 1) {
-                box->button(QMessageBox::No)->click(); // at once, so the next tick cannot see this box again
+                answers->button(QDialogButtonBox::No)->click(); // at once, so the next tick cannot see this box again
                 QTimer::singleShot(500, [project] {
                     if (app->currentTab != Confirm || QFile::exists(project + "/hts-cache/doit.log")) {
                         fail("the mirror started after No");
@@ -387,7 +460,7 @@ void tick(const QString &base, const QString &project)
                     clickNext();
                 });
             } else {
-                box->button(QMessageBox::Yes)->click();
+                answers->button(QDialogButtonBox::Yes)->click();
             }
         }
 
@@ -396,10 +469,16 @@ void tick(const QString &base, const QString &project)
                 fail("the start did not ask: " + question);
             }
 
+            if (!warning.isEmpty() && warned != 1) {
+                fail("the start did not warn: " + warning);
+            }
+
             const QStringList words = loggedWords(project + "/hts-cache/doit.log");
 
-            if (!forbidden.isEmpty() && words.contains(forbidden)) {
-                fail("the dropped " + forbidden + " reached the engine: [" + words.join("][") + "]");
+            for (const QString &f : {forbidden, forbidden2}) {
+                if (!f.isEmpty() && words.contains(f)) {
+                    fail("the dropped " + f + " reached the engine: [" + words.join("][") + "]");
+                }
             }
 
             for (const QString &w : ruled) {
@@ -410,6 +489,10 @@ void tick(const QString &base, const QString &project)
 
             if (words.mid(0, started.size()) != started) {
                 fail("the mirror did not start with [" + started.join("][") + "]: [" + words.join("][") + "]");
+            }
+
+            if (!decoy.isEmpty()) {
+                checkBundleKept(base, project);
             }
 
             next();
@@ -446,7 +529,7 @@ int main(int argc, char **argv)
     });
     const QString url = QString("http://127.0.0.1:%1/").arg(server.serverPort());
 
-    const QString base = QCoreApplication::applicationDirPath() + "/launchcheck-" + mode;
+    const QString base = testDir() + "/launchcheck-" + mode;
     const QString project = base + "/launchcheck";
     QDir(base).removeRecursively();
     QDir().mkpath(base);
@@ -501,14 +584,54 @@ int main(int argc, char **argv)
     } else if (mode == "userdef") {
         plain = url;
         userdefMode = true;
-        question = cTranslator::translate(_USERDEF_DROPPED) + "\n\n" + cTranslator::translate(_START_ANYWAY);
+        warning = cTranslator::translate(_USERDEF_DROPPED); // WinHTTrack warns, then mirrors
         forbidden = "-N";
+    } else if (mode == "roothts") { // a page saved at the root under the bundle's name must not replace it
+        plain = url;
+        bundleMode = true;
+        userdefMode = true;
     } else if (mode == "rules") { // a harmless option word the engine drops from the box is asked about
         plain = url;
         plainRules = "+*.zip\n-c7";
         ruled = {"+*.zip"};
-        question = cTranslator::translate(_RULES_DROPPED) + "\n    -c7\n\n" + cTranslator::translate(_START_ANYWAY);
+        question = cTranslator::translate(_PROFILE_DROPPED) + "\n\n-c7\n\n" + cTranslator::translate(_START_ANYWAY);
         forbidden = "-c7";
+    } else if (mode == "rulesmany") { // 15 dropped words are all listed, past the 10 a refusal shows
+        QStringList words;
+
+        for (int i = 1; i <= 15; i++) {
+            words << "-c" + QString::number(i);
+        }
+
+        plain = url;
+        plainRules = "+*.zip\n" + words.join("\n");
+        ruled = {"+*.zip"};
+        question = cTranslator::translate(_PROFILE_DROPPED) + "\n\n" + words.join("\n\n") + "\n\n" + cTranslator::translate(_START_ANYWAY);
+        forbidden = "-c1";
+        forbidden2 = "-c15";
+        scrolls = true;
+    } else if (mode == "profile" || mode == "profileok") { // a project saved with a HostAlias rule at or under the engine cap
+        const bool over = mode == "profile";
+        const QString rule = "x.com=" + QString(over ? 1014 : 1013, 'a') + ".com";
+        QFile ini(project + "/hts-cache/winprofile.ini");
+
+        if (!QDir().mkpath(project + "/hts-cache") || !ini.open(QIODevice::WriteOnly)
+                || ini.write(("HostAlias=y.com=z.com " + rule + "\nWildCardFilters=+*.zip -c7\n").toUtf8()) < 0) {
+            fail("cannot write the project profile");
+        }
+
+        plain = url;
+        ruled = {"+*.zip", "y.com=z.com"};
+        question = cTranslator::translate(_PROFILE_DROPPED) + (over ? "\n\n" + rule : QString()) + "\n\n-c7\n\n"
+                   + cTranslator::translate(_START_ANYWAY);
+        forbidden = "-c7";
+
+        if (over) {
+            forbidden2 = rule;
+            scrolls = true; // the long rule wraps
+        } else {
+            ruled << rule;
+        }
     } else if (mode == "intranet") {
         plain = "intranet:8000/wiki";
     } else {

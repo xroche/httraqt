@@ -30,12 +30,12 @@ buttonPanel::buttonPanel(QWidget *parent, Qt::WindowFlags fl)
 {
     setupUi(this);
 
-    this->parent = static_cast<HTTraQt*>(parent);
+    this->mainWindow = static_cast<HTTraQt*>(parent);
 
-    connect(backButton, SIGNAL(clicked()), this, SLOT(onBack()));
-    connect(nextButton, SIGNAL(clicked()), this, SLOT(onNext()));
-    connect(stopButton, SIGNAL(clicked()), this, SLOT(onStop()));
-    connect(helpButton, SIGNAL(clicked()), this, SLOT(onHelp()));
+    connect(backButton, &QPushButton::clicked, this, &buttonPanel::onBack);
+    connect(nextButton, &QPushButton::clicked, this, &buttonPanel::onNext);
+    connect(stopButton, &QPushButton::clicked, this, &buttonPanel::onStop);
+    connect(helpButton, &QPushButton::clicked, this, &buttonPanel::onHelp);
 
     // As in WinHTTrack, Escape presses Cancel on the progress page.
     escape = new QShortcut(QKeySequence(Qt::Key_Escape), this);
@@ -47,16 +47,16 @@ buttonPanel::buttonPanel(QWidget *parent, Qt::WindowFlags fl)
 void buttonPanel::onStop()
 {
     // progress tab
-    if (parent->currentTab == 4) {
+    if (mainWindow->currentTab == 4) {
         int ans = MessageBox::exec(this, translate(_STOPQ), translate(_STOPPROG), QMessageBox::Question);
 
         if (ans == QMessageBox::Yes) {
-            parent->onStopAll();
+            mainWindow->onStopAll();
         }
-    } else if (parent->currentTab >= 1 && parent->currentTab <= 3) {
-        parent->restartWizard(); // Cancel, as in WinHTTrack
+    } else if (mainWindow->currentTab >= 1 && mainWindow->currentTab <= 3) {
+        mainWindow->restartWizard(); // Cancel, as in WinHTTrack
     } else {
-        parent->onQuit();
+        mainWindow->onQuit();
     }
 }
 
@@ -69,7 +69,7 @@ void buttonPanel::translateButtons()
     nextButton->setToolTip(translate(_NEXT_TIP));
     helpButton->setToolTip(translate(_HELP_TIP));
 
-    switch (parent->currentTab) {
+    switch (mainWindow->currentTab) {
         case 0: { // start tab
             nextButton->setText(translate(_NEXT));
             stopButton->setText(translate(_EXIT));
@@ -135,47 +135,47 @@ void buttonPanel::onButtons(int n)
 
 void buttonPanel::onHelp()
 {
-    parent->openHelp(guideUrl(parent->helpDirs, wizardHelpTopic(parent->currentTab)));
+    mainWindow->openHelp(guideUrl(mainWindow->helpDirs, wizardHelpTopic(mainWindow->currentTab)));
 }
 
 
 void buttonPanel::onBack()
 {
-    if (parent->currentTab == 0) {
+    if (mainWindow->currentTab == 0) {
         return;
     }
 
-    if (parent->currentTab == 2) {
-        parent->getMainOptionsFromGUI(); // keeps the typed URLs for Next
+    if (mainWindow->currentTab == 2) {
+        mainWindow->getMainOptionsFromGUI(); // keeps the typed URLs for Next
     }
 
-    parent->activatePage(parent->currentTab - 1);
+    mainWindow->activatePage(mainWindow->currentTab - 1);
 }
 
 
 void buttonPanel::onNext()
 {
-    if (parent->currentTab == 5) {
-        parent->restartWizard();
+    if (mainWindow->currentTab == 5) {
+        mainWindow->restartWizard();
         return;
     }
 
-    if (parent->currentTab == 3) {
-        if (static_cast<ConfirmTab*>(parent->widgets[3])->radioStart->isChecked() == false) {
-            parent->getMainOptionsFromGUI();
+    if (mainWindow->currentTab == 3) {
+        if (static_cast<ConfirmTab*>(mainWindow->widgets[3])->radioStart->isChecked() == false) {
+            mainWindow->getMainOptionsFromGUI();
 
-            if (!parent->writeSettings(false)) {
+            if (!mainWindow->writeSettings(false)) {
                 return;
             }
 
-            parent->rememberProject();
-            parent->writeLoginBundles();
-            parent->buildTopIndex(); // as WinHTTrack does, so the new project shows in the base folder's index
-            parent->restartWizard();
+            mainWindow->rememberProject();
+            mainWindow->writeLoginBundles();
+            mainWindow->buildTopIndex(); // as WinHTTrack does, so the new project shows in the base folder's index
+            mainWindow->restartWizard();
             return;
         }
     }
 
-    parent->activatePage(parent->currentTab + 1);
+    mainWindow->activatePage(mainWindow->currentTab + 1);
 }
 

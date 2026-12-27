@@ -16,6 +16,7 @@
 #include <QTemporaryDir>
 #include <QTimer>
 #include "httraqt.h"
+#include "menuitems.h"
 #include "version.h"
 #include "AboutDialog.h"
 #include "buttonPanel.h"
@@ -86,7 +87,7 @@ int main(int argc, char **argv)
     // The constructor loads the locale's catalog, so ours goes in after it.
     expect(tr.loadTranslation(catalog.fileName()), "load the catalog");
     app->translateActions();
-    expect(app->newProjAct->text() == "Nouveau" && app->newProjAct->shortcut() == QKeySequence(Qt::CTRL | Qt::Key_N),
+    expect(app->newProjAct->text() == "&Nouveau" && app->newProjAct->shortcut() == QKeySequence(Qt::CTRL | Qt::Key_N),
            "New project keeps Ctrl+N");
     expect(app->openProjAct->text() == "&Ouvrir..." && app->openProjAct->shortcut() == QKeySequence(Qt::CTRL | Qt::Key_O),
            "Open keeps Ctrl+O");
@@ -100,6 +101,9 @@ int main(int argc, char **argv)
     expect(app->statusBar()->currentMessage() == "Pret", "the status bar says Ready once the tip is gone");
     tr.loadTranslation(dir.filePath("none.txt"));
     app->translateActions();
+
+    expect(app->menuFile->title() == "&File" && app->menuHelp->title() == "&Help" && app->exitAct->text() == "E&xit",
+           "the English menus have WinHTTrack's Alt letters");
 
     // WinHTTrack greys the Mirror and Log titles unless a mirror runs.
     app->activatePage(0);
@@ -118,6 +122,20 @@ int main(int argc, char **argv)
         expect(app->menuPreferences->isEnabled(), QString("page %1 enables Preferences again after the end page").arg(page).toUtf8().constData());
     }
 
+    // Each page sets every item, whatever the page before it left. The progress page is checked in wizardtest.h.
+    for (int page : {0, 1, 2, 3, 5}) {
+        app->activatePage(5);
+
+        for (QAction *a : {app->viewLogAct, app->viewErrLogAct, app->pauseOptAct, app->viewTransferAct, app->modifyOptAct}) {
+            a->setEnabled(page != 5);
+        }
+
+        app->menuPreferences->setEnabled(page == 5);
+        app->activatePage(page);
+        const QString wrong = wrongMenuItems(app, page);
+        expect(wrong.isEmpty(), QString("page %1 sets these items wrong:%2").arg(page).arg(wrong).toUtf8().constData());
+    }
+
     app->activatePage(0);
 
     // WinHTTrack.rc's order, plus HTTraQt's end-of-mirror notice and Language menu.
@@ -130,8 +148,11 @@ int main(int argc, char **argv)
            "Mirror has WinHTTrack's order");
     expect(entries(app->menuLog) == QList<QAction *>() << app->viewLogAct << app->viewErrLogAct << nullptr << app->viewTransferAct,
            "Log has WinHTTrack's order");
-    expect(app->checkAct->text() == "Check program updates..." && app->checkAct->statusTip() == "Check program updates...",
+    expect(app->checkAct->text() == "&Check program updates..." && app->checkAct->statusTip() == "Check program updates...",
            "the Help item that opens the update check says so");
+    QList<QAction *> file = entries(app->menuFile);
+    const qsizetype del = file.indexOf(app->delProjAct);
+    expect(del >= 0 && file.value(del + 1) == nullptr && file.value(del + 2) == app->browseAct, "a separator sits between Delete and Browse sites");
 
     // The banners open www.httrack.com.
     opened.clear();

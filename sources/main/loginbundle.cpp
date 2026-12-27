@@ -293,14 +293,58 @@ void upsertLogin(QList<LoginBundle> &logins, const LoginBundle &login)
     logins.append(login);
 }
 
-QString loginBundleDir(const QString &projectDir)
+QStringList loginBundleFiles(const QString &projectDir)
 {
+    QStringList found;
+
     if (projectDir.isEmpty()) {
-        return QString();
+        return found;
     }
 
-    const QString dir = projectDir + "/hts-bundles";
-    return QDir(dir).entryList(QStringList("*.hts"), QDir::Files).isEmpty() ? QString() : dir;
+    // The mirror root may also hold a page an older engine saved as "*.hts".
+    static const QByteArray bom("\xEF\xBB\xBF");
+    static const QByteArray magic("# HTTrack bundle ");
+    const QDir dir(projectDir);
+    const QStringList exact = dir.entryList(QStringList("*.hts"), QDir::Files | QDir::Hidden | QDir::CaseSensitive);
+
+    for (const QString &f : dir.entryList(QStringList("*.hts"), QDir::Files | QDir::Hidden)) {
+        const QString stem = f.left(f.size() - 4);
+        const QString opened = stem + ".hts";
+
+        // The engine opens "<name>.hts", which a disk that ignores case also finds as "<name>.HTS".
+        if (f != opened && (exact.contains(opened) || !QFileInfo::exists(dir.filePath(opened)))) {
+            continue;
+        }
+
+        if (hts_bundle_name_refusal(stem.toUtf8().constData()) != nullptr) {
+            continue;
+        }
+
+        QFile file(dir.filePath(f));
+
+        // The engine refuses to start on a bundle it cannot read, so Clear deletes it.
+        if (!file.open(QIODevice::ReadOnly)) {
+            found << f;
+            continue;
+        }
+
+        QByteArray head = file.read(bom.size() + magic.size());
+
+        if (head.startsWith(bom)) {
+            head.remove(0, bom.size());
+        }
+
+        if (head.startsWith(magic)) {
+            found << f;
+        }
+    }
+
+    return found;
+}
+
+QString loginBundleDir(const QString &projectDir)
+{
+    return loginBundleFiles(projectDir).isEmpty() ? QString() : projectDir;
 }
 
 /// Runs the engine's bundle writer on BUNDLE, into FOLDER unless DRYRUN. LOGIN is the login line, "" for none.
@@ -395,12 +439,8 @@ QStringList loginWriteBundles(const QList<LoginBundle> &logins, const QString &d
 {
     QStringList errors;
 
-    // The files hold session cookies, so the folder is private too. A linked folder is the user's, so its mode stays.
+    // The engine writes each file owner-only. DIR is the mirror root, so its mode stays.
     QDir().mkpath(dir);
-
-    if (!isLinkFile(dir)) {
-        QFile::setPermissions(dir, QFileDevice::ReadOwner | QFileDevice::WriteOwner | QFileDevice::ExeOwner);
-    }
 
     for (const LoginBundle &b : logins) {
         const LoginBundleResult r = bundleRun(b, dir, false);
@@ -461,6 +501,10 @@ static QString cookieKeyDomain(QString d)
 /// and name, joined by tabs. Returns "" for another line.
 static QString cookieLineKey(QByteArray line)
 {
+    if (line.endsWith('\r')) {
+        line.chop(1);
+    }
+
     // As curl writes it, an HttpOnly cookie is a line that looks like a comment.
     if (line.startsWith("#HttpOnly_")) {
         line.remove(0, 10);
@@ -529,6 +573,32 @@ bool dropLoginCookies(const QString &file, const QStringList &keys)
            && out.write(text) == text.size() && out.commit();
 }
 
+QStringList forgetLoginFiles(const QString &projectDir, QStringList keys)
+{
+    QDir dir(projectDir);
+
+    for (const QString &f : loginBundleFiles(projectDir)) {
+        QFile bundle(dir.filePath(f));
+        const QByteArray text = bundle.open(QIODevice::ReadOnly) ? bundle.readAll() : QByteArray();
+        bundle.close();
+        dir.remove(f);
+        keys << loginCookieKeys(QString::fromUtf8(text));
+    }
+
+    QStringList failed;
+
+    // The engine saves the bundle cookies into cookies.txt, so the next mirror would still be signed in.
+    for (const QString &jar : {
+                QString("cookies.txt"), QString("hts-cache/cookies.txt")
+            }) {
+        if (!dropLoginCookies(QDir(projectDir).filePath(jar), keys)) {
+            failed << QDir(projectDir).filePath(jar);
+        }
+    }
+
+    return failed;
+}
+
 QString loginDropBundleSuffixes(const QString &urls, const QSet<QString> &names)
 {
     // The engine's parser, hts_bundle_names_in_use_checked(), matches the suffix in any case.
@@ -549,55 +619,4 @@ QString loginDropBundleSuffixes(const QString &urls, const QSet<QString> &names)
     }
 
     return out;
-}
-
-/// Reads FILE into LINES without the suffix of NAMES. Returns whether a line changed.
-static bool listWithoutSuffixes(const QString &file, const QSet<QString> &names, QList<QByteArray> &lines)
-{
-    QFile in(file);
-
-    if (names.isEmpty() || !in.open(QIODevice::ReadOnly)) {
-        return false;
-    }
-
-    lines = in.readAll().split('\n');
-    bool changed = false;
-
-    for (QByteArray &line : lines) {
-        // Latin-1 keeps every byte, and a bundle name is ASCII.
-        const QString was = QString::fromLatin1(line);
-        const QString now = loginDropBundleSuffixes(was, names);
-
-        if (now != was) {
-            line = now.toLatin1();
-            changed = true;
-        }
-    }
-
-    return changed;
-}
-
-
-bool listHasBundleSuffixes(const QString &file, const QSet<QString> &names)
-{
-    QList<QByteArray> lines;
-    return listWithoutSuffixes(file, names, lines);
-}
-
-
-bool dropListBundleSuffixes(const QString &file, const QSet<QString> &names)
-{
-    QList<QByteArray> lines;
-
-    if (!listWithoutSuffixes(file, names, lines)) {
-        return !QFile::exists(file) || QFileInfo(file).isReadable();
-    }
-
-    if (isLinkFile(file)) {
-        return false;
-    }
-
-    const QByteArray text = lines.join('\n');
-    QSaveFile out(file);
-    return out.open(QIODevice::WriteOnly) && out.write(text) == text.size() && out.commit();
 }

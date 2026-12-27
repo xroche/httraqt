@@ -27,24 +27,24 @@ ConfirmTab::ConfirmTab(QWidget *parent, Qt::WindowFlags fl) : QWidget(parent, fl
 {
     setupUi(this);
 
-    this->parent = static_cast<HTTraQt*>(parent);
+    this->mainWindow = static_cast<HTTraQt*>(parent);
 
     for (QLineEdit *field : {labelHH, labelMM, labelSS}) {
         field->setMaxLength(2);
         field->setValidator(new QRegularExpressionValidator(QRegularExpression("[0-9]*"), field));
     }
 
-    connect(radioSave, SIGNAL(toggled(bool)), this, SLOT(onRadio(bool)));
-    connect(radioStart, SIGNAL(toggled(bool)), this, SLOT(onRadio(bool)));
+    connect(radioSave, &QRadioButton::toggled, this, &ConfirmTab::onRadio);
+    connect(radioStart, &QRadioButton::toggled, this, &ConfirmTab::onRadio);
 }
 
 
-void ConfirmTab::onRadio(bool b)
+void ConfirmTab::onRadio(bool)
 {
-    QRadioButton* bu = (QRadioButton*) sender();
+    QRadioButton* bu = static_cast<QRadioButton *>(sender());
 
-    disconnect(radioSave, SIGNAL(toggled(bool)), this, SLOT(onRadio(bool)));
-    disconnect(radioStart, SIGNAL(toggled(bool)), this, SLOT(onRadio(bool)));
+    disconnect(radioSave, &QRadioButton::toggled, this, &ConfirmTab::onRadio);
+    disconnect(radioStart, &QRadioButton::toggled, this, &ConfirmTab::onRadio);
 
     if (bu == radioSave) {
         bool ch = radioSave->isChecked();
@@ -56,8 +56,8 @@ void ConfirmTab::onRadio(bool b)
         radioSave->setChecked(!ch);
     }
 
-    connect(radioSave, SIGNAL(toggled(bool)), this, SLOT(onRadio(bool)));
-    connect(radioStart, SIGNAL(toggled(bool)), this, SLOT(onRadio(bool)));
+    connect(radioSave, &QRadioButton::toggled, this, &ConfirmTab::onRadio);
+    connect(radioStart, &QRadioButton::toggled, this, &ConfirmTab::onRadio);
 }
 
 QString ConfirmTab::scheduleArgument() const

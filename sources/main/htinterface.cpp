@@ -55,13 +55,13 @@ extern HTTraQt* mainWidget;
 class MainWindow;
 
 
-void __cdecl wrapper_init(t_hts_callbackarg * carg)
+void __cdecl wrapper_init(t_hts_callbackarg *)
 {
-    wrapper_loop(NULL, NULL, NULL, 0, 0, 0, 0, 0, 0);
+    wrapper_loop(nullptr, nullptr, nullptr, 0, 0, 0, 0, 0, 0);
 }
 
 
-const char* __cdecl wrapper_query2(t_hts_callbackarg* carg, httrackp *opt, const char* question)
+const char* __cdecl wrapper_query2(t_hts_callbackarg *, httrackp *, const char* question)
 {
     // Called on the engine thread, and Qt widgets live on the GUI thread.
     const QString q = QString::fromUtf8(question);
@@ -76,7 +76,7 @@ const char* __cdecl wrapper_query2(t_hts_callbackarg* carg, httrackp *opt, const
 }
 
 
-const char* __cdecl wrapper_query3(t_hts_callbackarg* carg, httrackp *opt, const char* question)
+const char* __cdecl wrapper_query3(t_hts_callbackarg *, httrackp *, const char* question)
 {
     // The engine splits the host, so the menu matches the filter it adds.
     const QStringList scopes = LinkDialog::hostScopes(question);
@@ -101,7 +101,7 @@ const char* __cdecl wrapper_query3(t_hts_callbackarg* carg, httrackp *opt, const
 }
 
 
-void __cdecl wrapper_pause(t_hts_callbackarg* carg, httrackp *opt, const char* lockfile)
+void __cdecl wrapper_pause(t_hts_callbackarg *, httrackp *, const char* lockfile)
 {
     const QString lock = QString::fromUtf8(lockfile);
 
@@ -127,7 +127,7 @@ void __cdecl wrapper_pause(t_hts_callbackarg* carg, httrackp *opt, const char* l
 }
 
 
-int  __cdecl wrapper_end(t_hts_callbackarg* carg, httrackp *opt)
+int  __cdecl wrapper_end(t_hts_callbackarg *, httrackp *)
 {
     mainWidget->termine = true;
 
@@ -136,10 +136,10 @@ int  __cdecl wrapper_end(t_hts_callbackarg* carg, httrackp *opt)
 
 
 // This hook shows the start countdown, and aborts the mirror after a second Stop.
-int __cdecl wrapper_loop(t_hts_callbackarg* carg, httrackp *opt, lien_back* back, int back_max, int back_index, int lien_tot,  int lien_ntot, int stat_time, hts_stat_struct* stats)
+int __cdecl wrapper_loop(t_hts_callbackarg *, httrackp *, lien_back *, int back_max, int, int, int, int stat_time, hts_stat_struct* stats)
 {
     // The wait for a scheduled start passes no statistics, and the seconds left in stat_time.
-    if (stats == NULL && back_max > 0) {
+    if (stats == nullptr && back_max > 0) {
         mainWidget->mutex.lock();
         mainWidget->SInfo.stat_nsocket = -1;
         mainWidget->SInfo.stat_time = qMax(stat_time, 0); // the last call, when the wait ends, passes -1
@@ -161,13 +161,13 @@ void pollEngine()
     httrackp *opt = mainWidget->global_opt;
     hts_mirror_stats ms;
 
-    if (opt == NULL || HTS_GET_STATS_COPY(opt, &ms) != 1) {
+    if (opt == nullptr || HTS_GET_STATS_COPY(opt, &ms) != 1) {
         return;
     }
 
     const hts_stat_struct &st = ms.stat;
     t_InpInfo &info = mainWidget->SInfo;
-    int stat_time = st.stat_timestart > 0 ? (int)(time(NULL) - st.stat_timestart) : 0;
+    int stat_time = st.stat_timestart > 0 ? static_cast<int>(time(nullptr) - st.stat_timestart) : 0;
 
     info.stat_written = st.stat_files;
     info.stat_updated = st.stat_updated_files;
@@ -178,19 +178,19 @@ void pollEngine()
     info.stat_time = stat_time;
     info.lien_tot = ms.lien_tot;
     info.lien_n = ms.lien_n;
-    info.irate = (int) st.rate;
+    info.irate = static_cast<int>(st.rate);
 
     if (stat_time > 0) {
-        info.rate = (int)(st.HTS_TOTAL_RECV / stat_time);
+        info.rate = static_cast<int>(st.HTS_TOTAL_RECV / stat_time);
     }
 
     // The count may grow between the two calls.
     std::vector<hts_transfer> rows;
-    int n = HTS_GET_TRANSFERS(opt, (hts_transfer *) NULL, 0);
+    int n = HTS_GET_TRANSFERS(opt, static_cast<hts_transfer *>(nullptr), 0);
 
     if (n > 0) {
         rows.resize(n);
-        n = qMin(HTS_GET_TRANSFERS(opt, rows.data(), rows.size()), (int) rows.size());
+        n = qMin(HTS_GET_TRANSFERS(opt, rows.data(), rows.size()), static_cast<int>(rows.size()));
     }
 
     mainWidget->clearStatsBuffer();
@@ -249,22 +249,22 @@ void httraq_main()
     mainWidget->termine = false;
 
     {
-        CHAIN_FUNCTION(mainWidget->global_opt, init, wrapper_init, NULL);
-        CHAIN_FUNCTION(mainWidget->global_opt, end,  wrapper_end, NULL);
-        CHAIN_FUNCTION(mainWidget->global_opt, query2, wrapper_query2, NULL);
-        CHAIN_FUNCTION(mainWidget->global_opt, query3, wrapper_query3, NULL);
-        CHAIN_FUNCTION(mainWidget->global_opt, pause, wrapper_pause, NULL);
-        CHAIN_FUNCTION(mainWidget->global_opt, loop,  wrapper_loop, NULL);
+        CHAIN_FUNCTION(mainWidget->global_opt, init, wrapper_init, nullptr);
+        CHAIN_FUNCTION(mainWidget->global_opt, end,  wrapper_end, nullptr);
+        CHAIN_FUNCTION(mainWidget->global_opt, query2, wrapper_query2, nullptr);
+        CHAIN_FUNCTION(mainWidget->global_opt, query3, wrapper_query3, nullptr);
+        CHAIN_FUNCTION(mainWidget->global_opt, pause, wrapper_pause, nullptr);
+        CHAIN_FUNCTION(mainWidget->global_opt, loop,  wrapper_loop, nullptr);
 
         if (mainWidget->reloginOn) {
-            CHAIN_FUNCTION(mainWidget->global_opt, challenge, wrapper_challenge, NULL);
+            CHAIN_FUNCTION(mainWidget->global_opt, challenge, wrapper_challenge, nullptr);
         }
 
         string cmdPar = mainWidget->cmdOpt.toStdString();
         int argc = 0;
         char **argv = hts_split_command("httraqt", cmdPar.c_str(), &argc);
 
-        if (argv != NULL) {
+        if (argv != nullptr) {
             hts_main2(argc, argv, mainWidget->global_opt);
             hts_free(argv);
 

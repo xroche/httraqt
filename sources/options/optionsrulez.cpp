@@ -33,7 +33,7 @@ optionsRulez::optionsRulez(QWidget* parent, Qt::WindowFlags fl)
 
     rulezForm::comboBox2008->addItems(cTranslator::translatedList(LISTDEF_1));
 
-    connect(rulezForm::comboBox2008, SIGNAL(currentIndexChanged(int)), this, SLOT(onRuleType(int)));
+    connect(rulezForm::comboBox2008, &QComboBox::currentIndexChanged, this, &optionsRulez::onRuleType);
     onRuleType(rulezForm::comboBox2008->currentIndex());
 
     ext[0] = rulePresetImages;
@@ -45,24 +45,24 @@ optionsRulez::optionsRulez(QWidget* parent, Qt::WindowFlags fl)
     chk[2] = rulezForm::label1023;
 
     for (int i = 0; i < PRESETS; i++) {
-        connect(chk[i], SIGNAL(clicked()), this, SLOT(onInc()));
+        connect(chk[i], &QCheckBox::clicked, this, &optionsRulez::onInc);
     }
 
-    rulezForm::scanList->setToolTip(this->parent->translate(_FILTERS_TIP));
-    rulezForm::comboBox2008->setToolTip(this->parent->translate(_FILTER_RULE_TIP));
-    rulezForm::lineEdit356->setToolTip(this->parent->translate(_FILTER_KEYWORDS_TIP));
-    rulezForm::label1094->setToolTip(this->parent->translate(_ADD_INCLUDE_TIP));
-    rulezForm::label1093->setToolTip(this->parent->translate(_ADD_EXCLUDE_TIP));
+    rulezForm::scanList->setToolTip(this->dialog->translate(_FILTERS_TIP));
+    rulezForm::comboBox2008->setToolTip(this->dialog->translate(_FILTER_RULE_TIP));
+    rulezForm::lineEdit356->setToolTip(this->dialog->translate(_FILTER_KEYWORDS_TIP));
+    rulezForm::label1094->setToolTip(this->dialog->translate(_ADD_INCLUDE_TIP));
+    rulezForm::label1093->setToolTip(this->dialog->translate(_ADD_EXCLUDE_TIP));
     for (QCheckBox *box : {rulezForm::label1021_3, rulezForm::label1022_2, rulezForm::label1023}) {
-        box->setToolTip(this->parent->translate(_SCAN_TYPE_TIP));
+        box->setToolTip(this->dialog->translate(_SCAN_TYPE_TIP));
     }
 
     initTextPoints();
 
-    connect(rulezForm::label1094, SIGNAL(clicked()), this, SLOT(onIncludedLinks()));
-    connect(rulezForm::label1093, SIGNAL(clicked()), this, SLOT(onExcludedLinks()));
+    connect(rulezForm::label1094, &QPushButton::clicked, this, &optionsRulez::onIncludedLinks);
+    connect(rulezForm::label1093, &QPushButton::clicked, this, &optionsRulez::onExcludedLinks);
 
-    connect(rulezForm::scanList, SIGNAL(textChanged()), this, SLOT(setScanRulezToGUI()));
+    connect(rulezForm::scanList, &QTextEdit::textChanged, this, &optionsRulez::setScanRulezToGUI);
 }
 
 
@@ -140,12 +140,12 @@ void optionsRulez::onChangeLinks(bool incl)
     QStringList rules;
 
     if (le == "" && action != 10) {
-        MessageBox::exec(this, parent->translate(_ERR), parent->translate(_RULE_KEYWORDS), QMessageBox::Information);
+        MessageBox::exec(this, dialog->translate(_ERR), dialog->translate(_RULE_KEYWORDS), QMessageBox::Information);
         return;
     }
 
     if (!rulesForKeywords(action, incl, le, rules)) {
-        MessageBox::exec(this, parent->translate(_ERR), parent->translate(_RULE_KEYWORDS) + "\n\n" + ruleExample(action),
+        MessageBox::exec(this, dialog->translate(_ERR), dialog->translate(_RULE_KEYWORDS) + "\n\n" + ruleExample(action),
                          QMessageBox::Information);
         return;
     }
@@ -163,11 +163,11 @@ QString optionsRulez::ruleExample(int type) const
                                     _RULE_EXAMPLE_8, _RULE_EXAMPLE_9, _RULE_EXAMPLE_10
                                   };
 
-    if (type < 0 || type >= (int)std::size(examples)) {
+    if (type < 0 || type >= static_cast<int>(std::size(examples))) {
         return "";
     }
 
-    return parent->translate(_RULE_EXAMPLE) + " " + parent->translate(examples[type]);
+    return dialog->translate(_RULE_EXAMPLE) + " " + dialog->translate(examples[type]);
 }
 
 

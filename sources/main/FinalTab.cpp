@@ -33,12 +33,12 @@ FinalTab::FinalTab(QWidget *parent, Qt::WindowFlags fl)
 {
     setupUi(this);
 
-    this->parent = static_cast<HTTraQt*>(parent);
+    this->mainWindow = static_cast<HTTraQt*>(parent);
     logTabs->hide();
     label1176->setTextFormat(Qt::PlainText); // the engine's message may hold markup
 
-    connect(label3, SIGNAL(clicked()), this, SLOT(onViewLog()));
-    connect(label4, SIGNAL(clicked()), this, SLOT(onBrowseLocalWebsite()));
+    connect(label3, &QPushButton::clicked, this, &FinalTab::onViewLog);
+    connect(label4, &QPushButton::clicked, this, &FinalTab::onBrowseLocalWebsite);
 
     logMinSize = label3->minimumSize();
 
@@ -123,7 +123,7 @@ void FinalTab::showEndState(MirrorEnd end, const QString &message, const QString
     endState = end;
     endMessage = message;
     endReason = reason;
-    failedLinks = parent->engineLog.failedSummary();
+    failedLinks = mainWindow->engineLog.failedSummary();
     translateTab();
 }
 
@@ -183,22 +183,22 @@ void FinalTab::showLogText(bool shown)
 
 bool FinalTab::hadErrors() const
 {
-    return endState && parent->SInfo.stat_errors > 0;
+    return endState && mainWindow->SInfo.stat_errors > 0;
 }
 
 
 void FinalTab::onViewLog()
 {
     if (hadErrors()) {
-        parent->viewErrorLog();
+        mainWindow->viewErrorLog();
     } else {
-        parent->viewLog();
+        mainWindow->viewLog();
     }
 }
 
 void FinalTab::onBrowseLocalWebsite()
 {
-    const QString dir = parent->currentWorkDir + "/" + parent->currentProject;
+    const QString dir = mainWindow->currentProjectDir();
     const QString index = dir + "/index.html";
 
     if (QFile::exists(index)) {

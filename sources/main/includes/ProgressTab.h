@@ -49,9 +49,10 @@ class ProgressTab: public QWidget, public Ui::ProgressTab, public cTranslator
     public slots:
         /// Opens the details window of the transfer on row @p row, unless the row is empty or @p column is the cancel button.
         void showTransfer(int row, int column);
+        /// Refreshes the page from the engine's state. It hides QWidget::update().
+        void update();
 
     private slots:
-        void update();
         void cancelDwnload();
 
     protected:
@@ -64,8 +65,16 @@ class ProgressTab: public QWidget, public Ui::ProgressTab, public cTranslator
         void sizeColumns();
         /// Sets the tray icon tooltip to @p text unless it already shows it.
         void setTrayToolTip(const QString &text);
+        /// Sets the status line, and returns the parse's percent done, or 0 when not parsing, paused or stopping.
+        int updateStatusLine();
+        /// Shows the counters, with @p lnk as the link count.
+        void updateCounters(const QString &lnk);
+        /// Shows the transfer rows, and the parse's @p parsePercent on row 0 when it is not 0.
+        void updateTransferRows(int parsePercent);
+        /// Shows the progress in the title, or in the tray tooltip when @p isIconic.
+        void updateTitle(const QString &lnk, bool isIconic);
 
-        HTTraQt* parent;
+        HTTraQt* mainWindow;
         QVector<QPushButton*> cancelButtons;
         bool scanningShown = false; // row 0 showed the parse at the last refresh
 

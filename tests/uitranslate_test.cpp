@@ -107,8 +107,8 @@ static QList<Shown> textsOf(QObject *o, const QString &owner, bool hidden)
         out << Shown{k + "title", g->title()};
     } else if (QLineEdit *e = qobject_cast<QLineEdit *>(o)) {
         out << Shown{k + "placeholderText", e->placeholderText()};
-    } else if (QPlainTextEdit *e = qobject_cast<QPlainTextEdit *>(o)) {
-        out << Shown{k + "placeholderText", e->placeholderText()};
+    } else if (QPlainTextEdit *pe = qobject_cast<QPlainTextEdit *>(o)) {
+        out << Shown{k + "placeholderText", pe->placeholderText()};
     } else if (QComboBox *c = qobject_cast<QComboBox *>(o)) {
         for (int i = 0; i < c->count(); i++) {
             out << Shown{k + "item" + QString::number(i), c->itemText(i)};
@@ -117,19 +117,19 @@ static QList<Shown> textsOf(QObject *o, const QString &owner, bool hidden)
         for (int i = 0; i < t->count(); i++) {
             out << Shown{k + "tab" + QString::number(i), t->tabText(i)};
         }
-    } else if (QTreeWidget *t = qobject_cast<QTreeWidget *>(o)) {
-        for (int i = 0; i < t->columnCount(); i++) {
-            out << Shown{k + "header" + QString::number(i), t->headerItem()->text(i)};
+    } else if (QTreeWidget *tree = qobject_cast<QTreeWidget *>(o)) {
+        for (int i = 0; i < tree->columnCount(); i++) {
+            out << Shown{k + "header" + QString::number(i), tree->headerItem()->text(i)};
         }
-    } else if (QTableWidget *t = qobject_cast<QTableWidget *>(o)) {
-        for (int i = 0; i < t->columnCount(); i++) {
-            if (QTableWidgetItem *h = t->horizontalHeaderItem(i)) {
+    } else if (QTableWidget *table = qobject_cast<QTableWidget *>(o)) {
+        for (int i = 0; i < table->columnCount(); i++) {
+            if (QTableWidgetItem *h = table->horizontalHeaderItem(i)) {
                 out << Shown{k + "header" + QString::number(i), h->text()};
             }
         }
-    } else if (QListWidget *l = qobject_cast<QListWidget *>(o)) {
-        for (int i = 0; i < l->count(); i++) {
-            out << Shown{k + "item" + QString::number(i), l->item(i)->text()};
+    } else if (QListWidget *list = qobject_cast<QListWidget *>(o)) {
+        for (int i = 0; i < list->count(); i++) {
+            out << Shown{k + "item" + QString::number(i), list->item(i)->text()};
         }
     } else if (QMenu *m = qobject_cast<QMenu *>(o)) {
         out << Shown{k + "title", m->title()};
@@ -172,24 +172,29 @@ static QStringList checkSwitch(HTTraQt *top, const QHash<QString, QString> &befo
         newTexts << c.name; // the language menu
     }
 
+    // Menus add their own Alt letters, so texts compare without '&'.
+    auto bare = [](QString t) {
+        return t.remove('&');
+    };
+
     for (auto it = before.begin(); it != before.end(); ++it) {
         if (after.value(it.key()) != it.key()) {
-            oldTexts << it.key() << it.key().section('\t', 0, 0);
+            oldTexts << bare(it.key()) << bare(it.key().section('\t', 0, 0));
         }
 
         if (it.value() != it.key()) {
-            oldTexts << it.value() << it.value().section('\t', 0, 0);
+            oldTexts << bare(it.value()) << bare(it.value().section('\t', 0, 0));
         }
     }
 
     for (auto it = after.begin(); it != after.end(); ++it) {
-        newTexts << it.value() << it.value().section('\t', 0, 0);
+        newTexts << bare(it.value()) << bare(it.value().section('\t', 0, 0));
     }
 
     QStringList failures;
 
     for (const Shown &s : textsUnder(top, true, true)) {
-        if (hasWords(s.text) && oldTexts.contains(s.text) && !newTexts.contains(s.text)) {
+        if (hasWords(s.text) && oldTexts.contains(bare(s.text)) && !newTexts.contains(bare(s.text))) {
             failures << s.key + " is still \"" + s.text + "\" after the switch";
         }
     }

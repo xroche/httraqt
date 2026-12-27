@@ -93,7 +93,10 @@ bool loginsHeldFor(const QString &heldDir, const QString &projectDir);
 /// Keeps LOGIN in LOGINS, replacing the one of the same name.
 void upsertLogin(QList<LoginBundle> &logins, const LoginBundle &login);
 
-/// Returns the bundle folder of PROJECTDIR when it holds a bundle, else "".
+/// Returns PROJECTDIR's lower-case "*.hts" files that start with the engine's bundle header, after an optional BOM.
+QStringList loginBundleFiles(const QString &projectDir);
+
+/// Returns PROJECTDIR when it holds a login bundle, else "".
 QString loginBundleDir(const QString &projectDir);
 
 /// Names and checks BUNDLE with the engine, and writes nothing. Needs hts_init() to have run.
@@ -104,7 +107,7 @@ LoginBundleResult loginBundleCheck(const LoginBundle &bundle);
 QList<LoginBundle> takeLoginsInUse(QList<LoginBundle> &held, const QString &urls, const QString &listFile,
                                    QString *error);
 
-/// Writes each of LOGINS into DIR, which is created owner-only, and returns the engine's error for each refused one.
+/// Writes each of LOGINS into DIR, owner-only, and returns the engine's error for each refused one.
 /// Needs hts_init() to have run.
 QStringList loginWriteBundles(const QList<LoginBundle> &logins, const QString &dir);
 
@@ -116,14 +119,12 @@ QStringList loginCookieKeys(const QString &text);
 /// value. Every other line stays byte for byte. Returns false when the file is a link or cannot be rewritten.
 bool dropLoginCookies(const QString &file, const QStringList &keys);
 
+/// Deletes the bundles of the project in PROJECTDIR, and the cookies of KEYS and of those bundles from its cookies.txt.
+/// Returns the cookie files it could not rewrite.
+QStringList forgetLoginFiles(const QString &projectDir, QStringList keys);
+
 /// Returns URLS without the "#httrack-bundle=" suffix of each bundle in NAMES.
 QString loginDropBundleSuffixes(const QString &urls, const QSet<QString> &names);
-
-/// Does the address list FILE hold the "#httrack-bundle=" suffix of a bundle in NAMES?
-bool listHasBundleSuffixes(const QString &file, const QSet<QString> &names);
-
-/// Removes those suffixes from FILE and keeps every other byte. Returns false when it cannot, or FILE is a link.
-bool dropListBundleSuffixes(const QString &file, const QSet<QString> &names);
 
 /// Merges BUNDLE's login into bundle NAME in DIR. LOGIN replaces its login line, and "" keeps the old one.
 /// When the engine cannot merge, it writes the plain bundle and the result's note says why.

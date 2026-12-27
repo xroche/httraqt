@@ -6,6 +6,7 @@ set(MAIN_SOURCES ${CMAKE_CURRENT_SOURCE_DIR}/translator.cpp
                  ${CMAKE_CURRENT_SOURCE_DIR}/acceptrows.cpp
                  ${CMAKE_CURRENT_SOURCE_DIR}/cookiesjar.cpp
                  ${CMAKE_CURRENT_SOURCE_DIR}/proxyfield.cpp
+                 ${CMAKE_CURRENT_SOURCE_DIR}/mnemonic.cpp
                  ${CMAKE_CURRENT_SOURCE_DIR}/systemproxy.cpp
                  ${CMAKE_CURRENT_SOURCE_DIR}/loginbundle.cpp
                  ${CMAKE_CURRENT_SOURCE_DIR}/relogin.cpp
@@ -18,6 +19,7 @@ set(MAIN_SOURCES ${CMAKE_CURRENT_SOURCE_DIR}/translator.cpp
                  ${CMAKE_CURRENT_SOURCE_DIR}/FinalTab.cpp
                  ${CMAKE_CURRENT_SOURCE_DIR}/InsertUrlDialog.cpp
                  ${CMAKE_CURRENT_SOURCE_DIR}/main.cpp
+                 ${CMAKE_CURRENT_SOURCE_DIR}/smokehook.cpp
                  ${CMAKE_CURRENT_SOURCE_DIR}/NewProjTab.cpp
                  ${CMAKE_CURRENT_SOURCE_DIR}/OptionsTab.cpp
                  ${CMAKE_CURRENT_SOURCE_DIR}/ProgressTab.cpp
@@ -51,6 +53,8 @@ set(MAIN_HEADERS ${CMAKE_CURRENT_SOURCE_DIR}/includes/httraqt.h
                  ${CMAKE_CURRENT_SOURCE_DIR}/includes/acceptrows.h
                  ${CMAKE_CURRENT_SOURCE_DIR}/includes/cookiesjar.h
                  ${CMAKE_CURRENT_SOURCE_DIR}/includes/proxyfield.h
+                 ${CMAKE_CURRENT_SOURCE_DIR}/includes/mnemonic.h
+                 ${CMAKE_CURRENT_SOURCE_DIR}/includes/smokehook.h
                  ${CMAKE_CURRENT_SOURCE_DIR}/includes/systemproxy.h
                  ${CMAKE_CURRENT_SOURCE_DIR}/includes/translator.h
                  ${CMAKE_CURRENT_SOURCE_DIR}/includes/AboutDialog.h

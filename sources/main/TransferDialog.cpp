@@ -16,8 +16,8 @@
 #include "includes/transferrow.h"
 #include "includes/translator.h"
 
-TransferDialog::TransferDialog(std::function<QVector<t_StatsBuffer>()> rows, const QString &key, QWidget *parent)
-    : QDialog(parent), rows(rows), key(key)
+TransferDialog::TransferDialog(std::function<QVector<t_StatsBuffer>()> source, const QString &rowKey, QWidget *parent)
+    : QDialog(parent), rows(source), key(rowKey)
 {
     setWindowTitle(cTranslator::translate(_TRANSFER_INFO));
     list = new QComboBox(this);
@@ -39,10 +39,10 @@ TransferDialog::TransferDialog(std::function<QVector<t_StatsBuffer>()> rows, con
     layout->addWidget(freeze);
     layout->addWidget(buttons);
 
-    connect(list, SIGNAL(currentIndexChanged(int)), this, SLOT(pick(int)));
-    connect(buttons, SIGNAL(rejected()), this, SLOT(reject()));
+    connect(list, &QComboBox::currentIndexChanged, this, &TransferDialog::pick);
+    connect(buttons, &QDialogButtonBox::rejected, this, &TransferDialog::reject);
     QTimer *timer = new QTimer(this);
-    connect(timer, SIGNAL(timeout()), this, SLOT(refresh()));
+    connect(timer, &QTimer::timeout, this, &TransferDialog::refresh);
     timer->start(250);
     refresh();
 }

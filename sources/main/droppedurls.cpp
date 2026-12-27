@@ -33,7 +33,7 @@ QStringList droppedUrls(const QMimeData *mime)
 {
     QStringList res;
 
-    if (mime == NULL) {
+    if (mime == nullptr) {
         return res;
     }
 
@@ -58,14 +58,14 @@ QStringList droppedUrls(const QMimeData *mime)
     return res;
 }
 
-UrlDropFilter::UrlDropFilter(QObject *parent, Accepts accepts, std::function<void(const QStringList &)> onDrop)
-    : QObject(parent), accepts(accepts), onDrop(std::move(onDrop))
+UrlDropFilter::UrlDropFilter(QObject *parent, Accepts test, std::function<void(const QStringList &)> drop)
+    : QObject(parent), accepts(test), onDrop(std::move(drop))
 {
 }
 
 bool UrlDropFilter::takes(const QMimeData *mime) const
 {
-    if (mime == NULL || (accepts == FilesAndLinks && !mime->hasUrls()) || (enabled && !enabled())) {
+    if (mime == nullptr || (accepts == FilesAndLinks && !mime->hasUrls()) || (enabled && !enabled())) {
         return false;
     }
 

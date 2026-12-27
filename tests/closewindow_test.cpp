@@ -26,6 +26,7 @@
 #include <QTimer>
 #include "httraqt.h"
 #include "buttonPanel.h"
+#include "testdir.h"
 
 namespace
 {
@@ -266,7 +267,7 @@ int main(int argc, char **argv)
     const QString url = QString("http://127.0.0.1:%1/").arg(server.serverPort());
 
     const QString name = mode.isEmpty() ? QString("closewindow") : "closewindow-" + QString(mode);
-    const QString base = QCoreApplication::applicationDirPath() + "/" + name + "-base";
+    const QString base = testDir() + "/" + name + "-base";
     const QString project = base + "/closewindow";
     QDir(base).removeRecursively();
     app = new HTTraQt(0, Qt::Window);

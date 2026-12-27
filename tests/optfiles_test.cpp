@@ -12,12 +12,16 @@
 #include <QFile>
 #include <QFileDialog>
 #include <QLineEdit>
+#include <QMessageBox>
+#include <QAbstractButton>
 #include <QTimer>
 #include <QStandardPaths>
 #include "httraqt.h"
 #include "NewProjTab.h"
+#include "OptionsTab.h"
 #include "usersettings.h"
 #include "check.h"
+#include "testdir.h"
 
 static std::function<void(QFileDialog *)> onDialog;
 
@@ -39,6 +43,15 @@ static void runDialog(QObject *app, const char *slot, std::function<void(QFileDi
     expect(QMetaObject::invokeMethod(app, slot), slot);
     expect(seen, "a file dialog was shown");
     onDialog = nullptr;
+}
+
+static bool sayYes = false;
+
+// Runs @p slot and answers Yes to its question.
+static void confirm(HTTraQt *app, const char *slot)
+{
+    sayYes = true;
+    expect(QMetaObject::invokeMethod(app, slot) && !sayYes, slot);
 }
 
 // Types @p path in the file name box and presses Open or Save.
@@ -72,7 +85,7 @@ int main(int argc, char **argv)
     QCoreApplication::setAttribute(Qt::AA_DontUseNativeDialogs); // a portal dialog is not a widget to answer
     QStandardPaths::setTestModeEnabled(true); // a run outside ctest must not touch the real settings
     QApplication qapp(argc, argv);
-    const QString base = QCoreApplication::applicationDirPath() + "/optfiles-base";
+    const QString base = testDir() + "/optfiles-base";
     const QString elsewhere = base + "/elsewhere";
     const QString notProject = base + "/not-a-project";
     const QString profile = base + "/proj/hts-cache/winprofile.ini";
@@ -84,6 +97,14 @@ int main(int argc, char **argv)
     HTTraQt *app = new HTTraQt(0, Qt::Window);
     QTimer poll;
     QObject::connect(&poll, &QTimer::timeout, [] {
+        QMessageBox *box = qobject_cast<QMessageBox *>(QApplication::activeModalWidget());
+
+        if (box && sayYes) {
+            sayYes = false;
+            box->button(QMessageBox::Yes)->click();
+            return;
+        }
+
         QFileDialog *d = qobject_cast<QFileDialog *>(QApplication::activeModalWidget());
 
         if (d && onDialog) {
@@ -167,12 +188,22 @@ int main(int argc, char **argv)
     app->SetProfile("Depth", 5);
     app->SetProfile("CurrentUrl", QString("http://five.example/"));
     app->SetProfile("Category", QString("Five"));
+    app->SetProfile("CurrentURLList", QString(base + "/five-list.txt"));
+    app->SetProfile("CurrentAction", 1);
     runDialog(app, "saveOptionsAs", [base](QFileDialog *d) {
         typeName(d, base + "/five/hts-cache/winprofile.ini");
     });
+    app->SetProfile("Depth", 3);
+    app->SetProfile("CurrentUrl", QString("http://proj.example/"));
+    app->SetProfile("CurrentURLList", QString());
+    app->SetProfile("CurrentAction", 0);
+    QFile::remove(profile); // no overwrite question
+    runDialog(app, "saveOptionsAs", [profile](QFileDialog *d) {
+        typeName(d, profile);
+    });
     app->readSettings(true);
     const int globalDepth = depth(app);
-    expect(globalDepth != 3 && globalDepth != 5, "the global Depth differs from both files");
+    expect(globalDepth != 3 && globalDepth != 4 && globalDepth != 5 && globalDepth != 7, "the global Depth differs from every file");
 
     app->activatePage(0);
     app->currentWorkDir = base;
@@ -193,16 +224,82 @@ int main(int argc, char **argv)
     page->selectProj("five");
     app->activatePage(2);
     expect(depth(app) == 5, "an existing project picked after a load gets its own options");
+    OptionsTab *urlPage = static_cast<OptionsTab *>(app->widgets[2]);
+    expect(urlPage->textEdit->toPlainText() == "http://five.example/" && !urlPage->urlListFile().isEmpty()
+           && urlPage->comboAction->currentIndex() == 1, "the URL page shows five's URLs and action");
 
+    // As in WinHTTrack, a new name after a loaded project starts from the defaults and an empty URL page.
     app->activatePage(1); // Back
     page->comboProjName->setEditText("newsite3");
     app->activatePage(2);
-    expect(depth(app) == globalDepth, "a new project after Back gets the defaults, not the loaded or previous options");
+    expect(depth(app) == globalDepth, "a new project after a loaded one gets the default options");
+    expect(urlPage->textEdit->toPlainText().isEmpty() && urlPage->urlListFile().isEmpty(), "a new project after a loaded one has no URLs");
+    expect(urlPage->comboAction->currentIndex() == 0, "a new project after a loaded one gets the first action");
 
     app->activatePage(1);
     page->selectProj("five");
     app->activatePage(2);
+    app->activatePage(1);
+    page->selectProj("proj");
+    app->activatePage(2);
+    expect(depth(app) == 3 && urlPage->textEdit->toPlainText() == "http://proj.example/" && urlPage->comboAction->currentIndex() == 0,
+           "another existing project after a loaded one gets its own options and URLs");
+
+    // Options loaded from a file stay, but the URL page still empties.
+    app->SetProfile("Depth", 4);
+    app->SetProfile("CurrentUrl", QString("http://opt.example/"));
+    app->SetProfile("CurrentAction", 1);
+    runDialog(app, "saveOptionsAs", [notProject](QFileDialog *d) {
+        typeName(d, notProject + "/withurl.opt");
+    });
+    app->activatePage(1);
+    page->selectProj("five");
+    app->activatePage(2);
+    load(app, notProject + "/withurl.opt");
+    app->activatePage(1);
+    page->comboProjName->setEditText("newsite4");
+    app->activatePage(2);
+    expect(depth(app) == 4, "a new project after a loaded one keeps options loaded from a file");
+    expect(urlPage->textEdit->toPlainText().isEmpty() && urlPage->comboAction->currentIndex() == 0,
+           "a new project after a loaded one has no URLs even with options loaded from a file");
+
+    app->SetProfile("Depth", 9);
+    app->activatePage(1);
+    page->selectProj("five");
+    app->activatePage(2);
     expect(depth(app) == 5, "Back then Next on a project applies its options again");
+
+    // A profile that is a link is never read, and options loaded from a file stay.
+    const QString linked = base + "/linked/hts-cache/winprofile.ini";
+
+    expect(QDir().mkpath(base + "/linked/hts-cache") && QFile::link(base + "/five/hts-cache/winprofile.ini", linked), "linked");
+
+    // On Windows QFile::link makes a shortcut, which is a link only under a .lnk name.
+    if (QFileInfo(linked).isSymLink()) {
+        load(app, notProject + "/withurl.opt");
+        app->activatePage(1);
+        page->selectProj("linked");
+        app->activatePage(2);
+        expect(app->currentProject == "linked" && depth(app) == 4, "a project whose profile is a link keeps the options loaded from a file");
+        expect(urlPage->textEdit->toPlainText().isEmpty(), "a project whose profile is a link has no URLs");
+    } else {
+        std::printf("SKIP: this system made no link for the linked-profile case\n");
+    }
+
+    // An option edited after the defaults are loaded or reset stays when a new name follows.
+    const char *defaultSlots[] = {"loadDefaultOptions", "resetToDefault"};
+
+    for (const char *slot : defaultSlots) {
+        app->activatePage(1);
+        page->selectProj("five");
+        app->activatePage(2);
+        confirm(app, slot);
+        app->SetProfile("Depth", 7);
+        app->activatePage(1);
+        page->comboProjName->setEditText(QString("after-") + slot);
+        app->activatePage(2);
+        expect(depth(app) == 7, slot);
+    }
 
     app->currentTab = 2;
     app->currentWorkDir = elsewhere;

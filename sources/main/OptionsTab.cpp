@@ -45,7 +45,7 @@ OptionsTab::OptionsTab(QWidget *parent, Qt::WindowFlags fl)
 {
     setupUi(this);
 
-    this->parent = static_cast<HTTraQt*>(parent);
+    this->mainWindow = static_cast<HTTraQt*>(parent);
 
     comb01 = LISTDEF_10;
 
@@ -54,11 +54,11 @@ OptionsTab::OptionsTab(QWidget *parent, Qt::WindowFlags fl)
     comboAction->setCurrentIndex(0);
     label03_2->setText(translate(hl01[0]));
 
-    connect(label01, SIGNAL(clicked()), this, SLOT(onSetOptions()));
-    connect(label04, SIGNAL(clicked()), this, SLOT(onAddURL()));
-    connect(label05_2, SIGNAL(clicked()), this, SLOT(onGetClipboard()));
-    connect(label12, SIGNAL(clicked()), this, SLOT(onURLList()));
-    connect(comboAction, SIGNAL(currentIndexChanged(int)), this, SLOT(showHelp()));
+    connect(label01, &QPushButton::clicked, this, &OptionsTab::onSetOptions);
+    connect(label04, &QPushButton::clicked, this, &OptionsTab::onAddURL);
+    connect(label05_2, &QPushButton::clicked, this, &OptionsTab::onGetClipboard);
+    connect(label12, &QPushButton::clicked, this, &OptionsTab::onURLList);
+    connect(comboAction, &QComboBox::currentIndexChanged, this, &OptionsTab::showHelp);
 
     const std::function<void(const QStringList &)> addUrls = [this](const QStringList & urls) {
         appendUrls(urls);
@@ -141,7 +141,7 @@ void OptionsTab::updateLastAction()
         return;
     }
 
-    QString dirName = parent->currentWorkDir + "/" + parent->currentProject;
+    QString dirName = mainWindow->currentProjectDir();
 
     if (hasMirrorCache(dirName)) {
         if (!QFile::exists(dirName + "/hts-cache/interrupted.lock") && !QFile::exists(dirName + "/hts-in_progress.lock")) {
@@ -198,8 +198,8 @@ void OptionsTab::translateTab()
 
 void OptionsTab::onAddURL()
 {
-    InsertUrlDialog dUrl(parent);
-    parent->addHelpKey(&dUrl, helpUrl(parent->helpDirs, helpContentsPage));
+    InsertUrlDialog dUrl(mainWindow);
+    mainWindow->addHelpKey(&dUrl, helpUrl(mainWindow->helpDirs, helpContentsPage));
 
     if (dUrl.exec() == QDialog::Rejected || dUrl.m_urladr.trimmed().isEmpty()) {
         return;
@@ -217,8 +217,8 @@ void OptionsTab::onAddURL()
 
 void OptionsTab::updateLoginButton()
 {
-    const QString why = parent->loginUnavailable();
-    loginButton->setVisible(parent->hasLoginBackend());
+    const QString why = mainWindow->loginUnavailable();
+    loginButton->setVisible(mainWindow->hasLoginBackend());
     loginButton->setEnabled(why.isEmpty() && !loginOpen);
     loginButton->setToolTip(why.isEmpty() ? translate(_LOGIN_BROWSER_TIP) : why);
 }
@@ -237,11 +237,10 @@ void OptionsTab::browserLogin()
 
     // An address kept by an earlier login carries the bundle suffix as its fragment.
     start.setFragment(QString());
-    // Clear login rewrites the box, so Done finds the picked copy again by its rank.
     int unused = 0;
     const int rank = loginFindAddress(textEdit->toPlainText().left(begin), start, -1, &unused, &unused);
 
-    const hts_browser_login_id id = parent->openLoginWindow(start, [this, start, rank](const LoginSessionEnd & end) {
+    const hts_browser_login_id id = mainWindow->openLoginWindow(start, [this, start, rank](const LoginSessionEnd & end) {
         loginOpen = false;
         updateLoginButton();
 
@@ -260,19 +259,22 @@ void OptionsTab::browserLogin()
             return;
         }
 
-        b.name = r.name;
-        parent->holdLogin(b);
+        // A login with no cookie holds nothing, so the saved login and its address suffix stay.
+        if (r.cookies > 0) {
+            b.name = r.name;
+            mainWindow->holdLogin(b);
 
-        int from = 0;
-        int to = 0;
+            int from = 0;
+            int to = 0;
 
-        if (loginFindAddress(textEdit->toPlainText(), start, rank, &from, &to) > rank) {
-            QTextCursor c(textEdit->document());
-            c.setPosition(from);
-            c.setPosition(to, QTextCursor::KeepAnchor);
-            c.insertText(r.url);
-        } else {
-            appendUrls({r.url});
+            if (loginFindAddress(textEdit->toPlainText(), start, rank, &from, &to) > rank) {
+                QTextCursor c(textEdit->document());
+                c.setPosition(from);
+                c.setPosition(to, QTextCursor::KeepAnchor);
+                c.insertText(r.url);
+            } else {
+                appendUrls({r.url});
+            }
         }
 
         for (const LoginNotice &n : loginNotices(start, b.url, end.cookies, r, &cTranslator::translate)) {
@@ -292,7 +294,7 @@ void OptionsTab::showHelp()
 {
     int pos = comboAction->currentIndex();
 
-    if (pos < 0 || pos >= (int)std::size(hl01)) { // the combo is being refilled
+    if (pos < 0 || pos >= static_cast<int>(std::size(hl01))) { // the combo is being refilled
         return;
     }
 
@@ -305,7 +307,7 @@ void OptionsTab::showHelp()
 void OptionsTab::onURLList()
 {
     QString str = translate(_URLLIST);
-    QString name = QFileDialog::getOpenFileName(this, translate(_OPENFILE), parent->currentWorkDir, str);
+    QString name = QFileDialog::getOpenFileName(this, translate(_OPENFILE), mainWindow->currentWorkDir, str);
 
     // The engine reads the file itself (-%L), so its addresses stay out of the box.
     if (!name.isEmpty()) {
@@ -316,7 +318,7 @@ void OptionsTab::onURLList()
 
 void OptionsTab::onSetOptions()
 {
-    OptionsDialog oDia(parent);
+    OptionsDialog oDia(mainWindow);
     oDia.exec();
 }
 
@@ -363,7 +365,7 @@ bool OptionsTab::testIt()
     }
 
     if (found == true) {
-        parent->SetProfile("CurrentUrl", listOfUrls);
+        mainWindow->SetProfile("CurrentUrl", listOfUrls);
     } else {
         MessageBox::exec(this, translate(_ERR), translate(_WRONGURLS), QMessageBox::Warning);
     }
@@ -371,13 +373,13 @@ bool OptionsTab::testIt()
     const QString urlFile = urlListFile();
 
     if (urlFile.length() > 0) {
-        parent->SetProfile("CurrentURLList", urlFile);
+        mainWindow->SetProfile("CurrentURLList", urlFile);
     }
 
     int action;
     action = comboAction->currentIndex();
 
-    parent->SetProfile("CurrentAction", action);
+    mainWindow->SetProfile("CurrentAction", action);
     return (found);
 }
 

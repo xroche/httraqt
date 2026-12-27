@@ -91,6 +91,8 @@ class cOptions
         QStringList engineArguments(int num);
         /// Is the user-defined structure picked, but refused by hts_winprofile_argv()?
         bool userStructureDropped();
+        /// Returns the scan-rule words and HostAlias rules the engine drops from profileText().
+        QStringList droppedProfileWords();
         /// The Build combo's last row, which the engine reads as the user-defined structure.
         static constexpr int userStructureRow = 14;
         /// Returns the Accept-Language sent when the profile has none: the UI language, then English, then "*".
@@ -101,6 +103,8 @@ class cOptions
         QStringList liveOptionArgs();
         /// Returns the profile keys liveOptionArgs() reads, so the options a running mirror takes.
         QStringList liveOptionKeys();
+        /// Returns the open project's folder, or "" when no project is open.
+        QString currentProjectDir() const;
 
     public:
         static QMap<QString, QVariant> prOptions;
@@ -108,7 +112,7 @@ class cOptions
         QString selectedLang;
         /// The project's copy of the cookies file for the next mirror, or empty.
         QString cookiesJar;
-        /// The project's folder of login bundles for --bundle-dir, or empty.
+        /// The project folder when it holds a login bundle, or empty. The engine reads bundles from -O.
         QString bundleDir;
         QString currentProject;
         QString currentWorkDir;

@@ -33,13 +33,13 @@ AboutDialog::AboutDialog(QWidget *parent, Qt::WindowFlags fl)
 {
     setupUi(this);
 
-    this->parent = static_cast<HTTraQt*>(parent);
+    this->mainWindow = static_cast<HTTraQt*>(parent);
 
     translateDialog();
-    connect(pushButton, SIGNAL(clicked()), this, SLOT(reject()));
-    label_2->setPixmap(this->parent->mainpix);
+    connect(pushButton, &QPushButton::clicked, this, &AboutDialog::reject);
+    label_2->setPixmap(this->mainWindow->mainpix);
     label_2->setAlignment(Qt::AlignCenter);
-    this->parent->linkBanner(label_2);
+    this->mainWindow->linkBanner(label_2);
 
     fitScrollArea(wrapInScrollArea(label));
 }
@@ -55,7 +55,7 @@ void AboutDialog::translateDialog()
 
     QString str4 = translate(_VISITPAGE);
     const QString engine = "HTTrack engine " + engineVersionText(hts_version(), hts_is_available()).toHtmlEscaped();
-    QString outStr = QString().asprintf(PROGRAM_FULL_NAME, HTTQTVERSION) + "<br>" + engine + "<br>" + str2 + "<br><br>" + str4;
+    QString outStr = QString::asprintf(PROGRAM_FULL_NAME, HTTQTVERSION) + "<br>" + engine + "<br>" + str2 + "<br><br>" + str4;
     outStr += "<br>HTTrack <a href=\"" + QString(HTTRACK_STR) + "\">" + QString(HTTRACK_STR) + "</a>";
     outStr += "<br>HTTraQt <a href=\"" + QString(HTTRAQT_STR) + "\">" + QString(HTTRAQT_STR) + "</a>";
 
