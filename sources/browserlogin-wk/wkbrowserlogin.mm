@@ -706,10 +706,33 @@ bool under(const std::string &key, const std::string &top)
     return key.size() == top.size() || (isDiskKey(top) && (top.back() == '/' || key[top.size()] == '/'));
 }
 
-/// Is FOLDER the root or a folder just below it? forget() walks and deletes the whole folder.
-bool tooShallow(NSString *folder)
+/// Must forget() refuse FOLDER, because it walks and deletes the whole folder?
+/// Returns true for the root, a folder just below it, a home folder or one above it, and a temporary root.
+bool protectedFolder(NSString *folder)
 {
-    return folder.pathComponents.count < 3;
+    if (folder.pathComponents.count < 3) {
+        return true;
+    }
+
+    const char *home = getenv("HOME");
+    const char *tmp = getenv("TMPDIR");
+    NSString *above = [folder stringByAppendingString:@"/"];
+
+    for (NSString *h in @[NSHomeDirectory(), home != nullptr ? str(home) : @""]) {
+        NSString *r = h.length > 0 ? resolvedPath(h) : nil;
+
+        if (r != nil && ([r isEqualToString:folder] || [r hasPrefix:above])) {
+            return true;
+        }
+    }
+
+    for (NSString *t in @[NSTemporaryDirectory(), tmp != nullptr ? str(tmp) : @"", @"/tmp"]) {
+        if (t.length > 0 && [resolvedPath(t) isEqualToString:folder]) {
+            return true;
+        }
+    }
+
+    return false;
 }
 
 /// Is a forget() of KEY or of a folder above it running, or a retry of a folder above it?
@@ -2220,7 +2243,7 @@ int32_t HTS_BL_CALL blForget(const char *profile, int32_t mode, uint32_t waitMs)
         return HTS_BL_RESULT_UNSUPPORTED;
     }
 
-    if (mode != HTS_BL_PROFILE_MEMORY && tooShallow(folderOf(profile))) {
+    if (mode != HTS_BL_PROFILE_MEMORY && protectedFolder(folderOf(profile))) {
         return HTS_BL_RESULT_BAD_REQUEST;
     }
 

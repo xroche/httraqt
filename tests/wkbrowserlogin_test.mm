@@ -808,7 +808,17 @@ void testOwedRetryWaitsForSession()
     expect(api()->forget(d.UTF8String, HTS_BL_PROFILE_KEEP, 5000) == HTS_BL_RESULT_OK, "forget() after the session");
 }
 
-void testShallowForget()
+/// Sets the environment variable NAME to VALUE, or unsets it when VALUE is NULL.
+void putEnv(const char *name, const char *value)
+{
+    if (value != nullptr) {
+        setenv(name, value, 1);
+    } else {
+        unsetenv(name);
+    }
+}
+
+void testProtectedForget()
 {
     // The folder is missing, so a forget() that wrongly runs deletes nothing.
     const char *f = "/htsbl-wk-test-missing";
@@ -818,6 +828,34 @@ void testShallowForget()
            "control: a folder two levels down is allowed");
     expect(api()->forget("/", HTS_BL_PROFILE_MEMORY, 0) == HTS_BL_RESULT_OK,
            "control: a MEMORY profile takes any name");
+
+    // HOME and TMPDIR name scratch folders, so a forget() that wrongly runs deletes only those.
+    NSFileManager *fm = [NSFileManager defaultManager];
+    NSString *above = homeFolder(@"wk-fake-home");
+    NSString *home = [above stringByAppendingPathComponent:@"home"];
+    NSString *tmp = homeFolder(@"wk-fake-tmp");
+    expect([fm createDirectoryAtPath:home withIntermediateDirectories:YES attributes:nil error:nil]
+           && [fm createDirectoryAtPath:tmp withIntermediateDirectories:YES attributes:nil error:nil],
+           "make the scratch folders");
+    const char *oldHome = getenv("HOME");
+    const char *oldTmp = getenv("TMPDIR");
+    const std::string savedHome = oldHome != nullptr ? oldHome : "";
+    const std::string savedTmp = oldTmp != nullptr ? oldTmp : "";
+    setenv("HOME", home.UTF8String, 1);
+    setenv("TMPDIR", tmp.UTF8String, 1);
+    expect(api()->forget(home.UTF8String, HTS_BL_PROFILE_KEEP, 0) == HTS_BL_RESULT_BAD_REQUEST,
+           "forget() of the home folder answers BAD_REQUEST");
+    expect(api()->forget(above.UTF8String, HTS_BL_PROFILE_KEEP, 0) == HTS_BL_RESULT_BAD_REQUEST,
+           "forget() of a folder above the home folder answers BAD_REQUEST");
+    expect(api()->forget(tmp.UTF8String, HTS_BL_PROFILE_KEEP, 0) == HTS_BL_RESULT_BAD_REQUEST,
+           "forget() of the temporary folder answers BAD_REQUEST");
+    expect(api()->forget([home stringByAppendingPathComponent:@"sub"].UTF8String, HTS_BL_PROFILE_KEEP, 0)
+           == HTS_BL_RESULT_OK,
+           "control: a folder below the home folder is allowed");
+    putEnv("HOME", oldHome != nullptr ? savedHome.c_str() : nullptr);
+    putEnv("TMPDIR", oldTmp != nullptr ? savedTmp.c_str() : nullptr);
+    [fm removeItemAtPath:above error:nil];
+    [fm removeItemAtPath:tmp error:nil];
 }
 
 const char *openOnDestroyedProfile = nullptr;
@@ -1162,7 +1200,7 @@ int main(int argc, char **argv)
             testForgetOwedBusy();
         }
         @autoreleasepool {
-            testShallowForget();
+            testProtectedForget();
         }
         @autoreleasepool {
             testTraceInLookup(Lookup::Open);

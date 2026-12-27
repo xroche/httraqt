@@ -1547,6 +1547,7 @@ int32_t HTS_BL_CALL blCookies(const char *profile, int32_t mode, hts_browser_log
     return HTS_BL_RESULT_OK;
 }
 
+// Unlike the macOS backend, this deletes any folder it is given, home and root included. HTTraQt passes only MEMORY.
 int32_t HTS_BL_CALL blForget(const char *profile, int32_t mode, uint32_t waitMs)
 {
     Backend &b = bk();
