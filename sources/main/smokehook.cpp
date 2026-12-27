@@ -8,6 +8,7 @@
 #include <QFileInfo>
 #include <QMessageBox>
 #include <QTimer>
+#include <tuple>
 #include "includes/smokehook.h"
 #include "includes/httraqt.h"
 #include "includes/buttonPanel.h"
@@ -24,12 +25,6 @@ void report(const QString &end)
     // stderr rather than qInfo(), which goes to the debugger on Windows.
     fputs(qPrintable("httraqt: smoke mirror " + end + "\n"), stderr);
     fflush(stderr);
-}
-
-[[noreturn]] void fail(const QString &why)
-{
-    report("failed: " + why);
-    std::_Exit(1); // a modal loop would eat QCoreApplication::exit()
 }
 
 QString endName(MirrorEnd end)
@@ -54,6 +49,13 @@ QString endName(MirrorEnd end)
 }
 
 
+void failSmokeMirror(const QString &why)
+{
+    report("failed: " + why);
+    std::_Exit(1); // a modal loop would eat QCoreApplication::exit()
+}
+
+
 void startSmokeMirror(HTTraQt *window, const QString &dir)
 {
     static QElapsedTimer started, clicked;
@@ -61,20 +63,20 @@ void startSmokeMirror(HTTraQt *window, const QString &dir)
     started.start();
 
     QTimer *poll = new QTimer(window);
-    QObject::connect(poll, &QTimer::timeout, window, [window, poll] {
+    QObject::connect(poll, &QTimer::timeout, window, [window] {
         if (QWidget *modal = QApplication::activeModalWidget()) {
             const QMessageBox *box = qobject_cast<QMessageBox *>(modal);
-            fail("a box opened: " + (box != nullptr ? box->text() : modal->windowTitle()));
+            failSmokeMirror("a box opened: " + (box != nullptr ? box->text() : modal->windowTitle()));
         }
 
         if (started.elapsed() > timeoutMs) {
-            fail("timed out");
+            failSmokeMirror("timed out");
         }
 
         const int tab = window->currentTab;
 
-        if (tab == clickedOn && tab != Final && clicked.elapsed() > stuckMs) {
-            fail("stuck on page " + QString::number(tab));
+        if (tab == clickedOn && clicked.elapsed() > stuckMs) {
+            failSmokeMirror("stuck on page " + QString::number(tab));
         }
 
         if ((tab == Options || tab == Confirm) && tab != clickedOn) {
@@ -83,7 +85,6 @@ void startSmokeMirror(HTTraQt *window, const QString &dir)
             QTimer::singleShot(0, window->buttonsWidget->nextButton, &QAbstractButton::click);
         } else if (tab == Final) {
             if (const std::optional<MirrorEnd> end = static_cast<FinalTab *>(window->widgets[Final])->lastEnd()) {
-                poll->stop();
                 report(endName(*end));
 
                 if (*end != MirrorEnd::Complete) {
@@ -97,8 +98,10 @@ void startSmokeMirror(HTTraQt *window, const QString &dir)
     poll->start(100);
 
     QTimer::singleShot(0, window, [window, dir] {
-        if (!QFileInfo(dir).isDir() || !window->openProjectPath(dir)) {
-            fail("no project folder " + dir);
+        if (!QFileInfo(dir).isDir()) {
+            failSmokeMirror("no project folder " + dir);
         }
+
+        std::ignore = window->openProjectPath(dir); // the poll catches the box it opens on a failure
     });
 }

@@ -499,7 +499,7 @@ ENDFOREACH()
 FIND_PACKAGE(Python3 COMPONENTS Interpreter)
 IF(Python3_Interpreter_FOUND)
     HTTRAQT_ADD_TEST(smoke_mirror COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/tests/smoke_mirror.py
-        $<TARGET_FILE:${CMAKE_PROJECT_NAME}> ${CMAKE_CURRENT_BINARY_DIR}/smoke_mirror HOME smoke_mirror ENV QT_QPA_PLATFORM=offscreen
+        $<TARGET_FILE:${CMAKE_PROJECT_NAME}> HOME smoke_mirror ENV QT_QPA_PLATFORM=offscreen
         PROPERTIES TIMEOUT 900)
 ELSE()
     MESSAGE(WARNING "No Python 3 interpreter: the smoke_mirror test does not run")

@@ -3,12 +3,13 @@
 # Copyright (C) 2026 Xavier Roche
 """Mirror three linked local pages with an HTTraQt binary, through HTTRAQT_SMOKE_MIRROR.
 
-Usage: smoke_mirror.py APP WORKDIR. CI runs it on the installed packages too.
+Usage: smoke_mirror.py APP [WORKDIR]. WORKDIR is emptied first, and defaults to $HTTRAQT_TEST_DIR/smoke.
 """
 import functools
 import http.server
 import os
 import pathlib
+import shutil
 import subprocess
 import sys
 import threading
@@ -29,9 +30,11 @@ def run(app, env):
 
 
 def main():
-    app, work = sys.argv[1], pathlib.Path(sys.argv[2]).resolve()
+    app = sys.argv[1]
+    work = pathlib.Path(sys.argv[2] if len(sys.argv) > 2 else os.environ["HTTRAQT_TEST_DIR"] + "/smoke").resolve()
     site, project = work / "site", work / "smoke"
-    site.mkdir(parents=True, exist_ok=True)
+    shutil.rmtree(work, ignore_errors=True)
+    site.mkdir(parents=True)
     for name, body in PAGES.items():
         (site / name).write_text("<html><body>" + body + "</body></html>")
 
