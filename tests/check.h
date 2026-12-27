@@ -23,6 +23,8 @@ inline void expect(bool ok, const char *what)
     }
     if (!ok) {
         std::printf("FAIL: %s\n", what);
+        // A crash after the check would drop a buffered line.
+        std::fflush(stdout);
         failures++;
     }
 }
