@@ -262,7 +262,7 @@ jobs:
       # TODO: use httrack master's suite once xroche/httrack#2954 merges.
       - name: Fetch the browser-login conformance suite
         env:
-          BL_SUITE_SHA: 8e2efbd585ee485faa3818c1ea3a20a7ea8456e4
+          BL_SUITE_SHA: 1c22ba01f95320fce387124da3cfa0d051925ce6
         run: |
           set -euo pipefail
           # An engine without the browser-login API, such as the release pin, builds no WKWebView backend.
