@@ -983,6 +983,25 @@ static void checkLibrary(const QString &dir)
            "a refused library falls back to the in-process backend, and says why");
     fallback.finish(3000);
 
+    QFile::remove(log);
+    qputenv("FAKE_BL_MODE", "noruntime");
+    const QString noRuntime = copyOf("noruntime-");
+    {
+        BrowserLoginHost host;
+        expect(host.pick(noRuntime, &fakeGet, &why) && why.contains("runtime") && host.available(),
+               "a library without its runtime gives way to the in-process table");
+        LoginWindowRequest r;
+        r.project = dir + "/p";
+        host.open(r);
+        host.finish(3000);
+    }
+    expect(readLog(log) == "get\n", "a library without its runtime is dropped and opens no window");
+    {
+        BrowserLoginHost host;
+        expect(host.pick(refused, nullptr, &why) && why.isEmpty() && !host.available(),
+               "with no in-process table, a library without its runtime is kept");
+    }
+
     BrowserLoginHost missing;
     expect(!missing.pick(dir + "/missing-library", nullptr, &why) && !why.isEmpty(), "a missing library gives a reason");
 
