@@ -996,7 +996,6 @@ static void testClearForgetsSites(QWidget *parent)
     api->forget("clearsites", HTS_BL_PROFILE_MEMORY, 0);
 }
 
-/// A missing helper process makes the backend refuse, where Qt would abort the process.
 /// The final URL stays encoded, so the crawl starts on the page the browser showed.
 static void testFinalUrlEncoded(QWidget *parent)
 {
@@ -1020,6 +1019,7 @@ static void testFinalUrlEncoded(QWidget *parent)
     api->forget("encoded", HTS_BL_PROFILE_MEMORY, 0);
 }
 
+/// A missing helper process makes the backend refuse, where Qt would abort the process.
 static int testAbsentRuntime()
 {
     const QByteArray saved = qgetenv("QTWEBENGINEPROCESS_PATH");

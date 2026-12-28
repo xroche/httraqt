@@ -71,6 +71,8 @@ static void testLanded()
     expect(landed("").isEmpty(), "refuses no page");
     expect(landed("https:///nohost").isEmpty(), "refuses a landing without a host");
     expect(landed("ftp://f.example/").isEmpty(), "refuses a non-web scheme");
+    expect(landed("httpx://f.example/").isEmpty(), "refuses a scheme that only starts with http");
+    expect(landed("http://f.example/") == "http://f.example/", "keeps a plain http landing");
     expect(landed("https://user:pw@landed.example/").isEmpty(), "refuses a landing with a user and a password");
     expect(landed("https://user@landed.example/").isEmpty(), "refuses a landing with a user name");
     expect(landed("https://landed.example/a@b") == "https://landed.example/a@b", "keeps an @ in the path");
@@ -81,7 +83,7 @@ static void testLanded()
            "keeps a non-ASCII path as it is");
     expect(landed("HTTP://h.example/").isEmpty(), "refuses an uppercase scheme, as WinHTTrack does");
     expect(landed("https://h.example?x=@").isEmpty(), "refuses an @ when no slash ends the host");
-    expect(landed("https://h.example?x=1#a/@b") == "https://h.example?x=1", "looks for the @ after cutting the fragment");
+    expect(landed("https://h.example?x=1#@b") == "https://h.example?x=1", "looks for the @ after cutting the fragment");
     expect(isWebUrl(QUrl("http://a.example")) && !isWebUrl(QUrl("http://")), "a web address needs a host");
     expect(!isWebUrl(QUrl("httpx://a.example/login")) && !isWebUrl(QUrl("ftp://a.example/login")),
            "only http and https are web schemes");

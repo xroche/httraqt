@@ -531,7 +531,7 @@ void noteView(Session *s, int32_t result)
 
     // A page that never committed a URL ends on the one it was opening, unless the browser is gone.
     if (s->finalUrl.isEmpty() && result != HTS_BL_RESULT_BROWSER_GONE) {
-        s->finalUrl = s->start.toString();
+        s->finalUrl = s->start.toString(QUrl::FullyEncoded);
     }
 }
 
