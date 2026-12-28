@@ -35,6 +35,13 @@ EXTRAS = {
         "Their licenses are listed at "
         "https://doc.qt.io/qt-6/qtwebengine-licensing.html",
     ),
+    "webview2": Entry(
+        "Microsoft Edge WebView2 loader",
+        "",
+        "Copyright (C) Microsoft Corporation",
+        "BSD-3-Clause",
+        "WhttBrowserLogin.dll, from WinHTTrack, links the WebView2 loader in.",
+    ),
     "msvc": Entry(
         "Microsoft Visual C++ runtime",
         "",

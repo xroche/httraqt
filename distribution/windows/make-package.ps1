@@ -2,12 +2,13 @@
 # Copyright (C) 2026 Xavier Roche
 #
 # Stage a self-contained HTTraQt folder in <build dir>\HTTraQt, then pack it with pack-package.ps1.
-# Usage: make-package.ps1 <build dir> <libhttrack prefix>
+# Usage: make-package.ps1 <build dir> <libhttrack prefix> <WhttBrowserLogin.dll>
 # windeployqt and Python 3 must be in PATH.
 # third-party-notices.py reads license texts from distribution\licenses.
 param(
     [Parameter(Mandatory)][string]$Build,
-    [Parameter(Mandatory)][string]$HttrackPrefix
+    [Parameter(Mandatory)][string]$HttrackPrefix,
+    [Parameter(Mandatory)][string]$LoginLibrary
 )
 $ErrorActionPreference = "Stop"
 Set-StrictMode -Version Latest
@@ -25,6 +26,8 @@ if (Test-Path $stage) { Remove-Item -Recurse -Force $stage }
 New-Item -ItemType Directory $stage | Out-Null
 Copy-Item "$Build\Release\httraqt.exe" $stage
 Copy-Item "$HttrackPrefix\bin\*.dll" $stage
+# systemLoginLibrary() looks for it beside the .exe.
+Copy-Item $LoginLibrary "$stage\WhttBrowserLogin.dll"
 # The runtime sits next to the .exe, so the zip runs where the Visual C++ redistributable is not installed.
 Copy-Item "$($crtDir.FullName)\*.dll" $stage
 # The NMEA GPS plugin needs Qt6SerialPort, which the package does not ship.
@@ -46,7 +49,7 @@ Copy-Item "$src\LICENSE" "$stage\LICENSE.txt"
 # Every DLL beside the .exe needs a notice: Qt's from its SBOM, the engine's from the prefix, the rest from an --extra.
 $crtNames = Get-ChildItem "$($crtDir.FullName)\*.dll" | ForEach-Object { $_.Name }
 $engineNames = Get-ChildItem "$HttrackPrefix\bin\*.dll" | ForEach-Object { $_.Name }
-$covered = @($engineNames) + @($crtNames)
+$covered = @($engineNames) + @($crtNames) + @("WhttBrowserLogin.dll")
 $qtModules = @()
 $uncovered = @()
 foreach ($f in Get-ChildItem "$stage\*.dll") {
@@ -56,7 +59,7 @@ foreach ($f in Get-ChildItem "$stage\*.dll") {
 if ($uncovered) { throw "no third-party notice covers $($uncovered -join ', ')" }
 $qtSbom = Join-Path (Split-Path (Split-Path (Get-Command windeployqt).Source)) "sbom"
 & python "$src\distribution\third-party-notices.py" --notices "$HttrackPrefix\share\doc\httrack\THIRD-PARTY-NOTICES.txt" --qt-sbom $qtSbom @qtModules `
-    --extra chromium --extra msvc -o "$stage\THIRD-PARTY-NOTICES.txt"
+    --extra chromium --extra msvc --extra webview2 -o "$stage\THIRD-PARTY-NOTICES.txt"
 if ($LASTEXITCODE -ne 0) { throw "third-party-notices.py failed" }
 
 # Every DLL a packaged file imports must be in the package or be part of Windows.

@@ -678,6 +678,30 @@ jobs:
           & "$env:HTTRACK\tools\windows-install.ps1" -Prefix $env:INST
           "$env:INST\bin" >> $env:GITHUB_PATH
 
+      # WinHTTrack's WebView2 login helper. Its CI artifacts expire, so it is built here from the pinned commit.
+      - name: Build WhttBrowserLogin.dll at distribution/httrack-windows.sha
+        shell: pwsh
+        run: |
+          $sha = (Get-Content distribution\httrack-windows.sha -Raw).Trim()
+          $hw = "$env:RUNNER_TEMP\httrack-windows"
+          git init -q $hw
+          git -C $hw fetch -q --depth 1 https://github.com/xroche/httrack-windows.git $sha
+          if ($LASTEXITCODE -ne 0) { throw "could not fetch httrack-windows $sha" }
+          git -C $hw checkout -q --detach FETCH_HEAD
+          if ((git -C $hw rev-parse HEAD) -ne $sha) { throw "httrack-windows is not at $sha" }
+          # The helper's manifest pins its own vcpkg baseline.
+          $root = $env:VCPKG_INSTALLATION_ROOT
+          $baseline = (Get-Content "$hw\BrowserLogin\vcpkg.json" -Raw | ConvertFrom-Json).'builtin-baseline'
+          git -C $root fetch --no-tags origin $baseline
+          if ($LASTEXITCODE -ne 0) { throw "could not fetch vcpkg baseline $baseline" }
+          git -C $root checkout $baseline -- versions
+          if ($LASTEXITCODE -ne 0) { throw "could not check out the vcpkg versions" }
+          $vswhere = "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe"
+          $msbuild = & $vswhere -latest -products * -requires Microsoft.Component.MSBuild -find MSBuild\**\Bin\MSBuild.exe | Select-Object -First 1
+          & $msbuild "$hw\BrowserLogin\WhttBrowserLogin.vcxproj" /m /p:Configuration=Release /p:Platform=x64 /p:VcpkgEnableManifest=true "/p:HttrackRoot=$env:HTTRACK"
+          if ($LASTEXITCODE -ne 0) { throw "WhttBrowserLogin failed" }
+          "LOGIN_DLL=$hw\WinHTTrack\bin\x64\Release\WhttBrowserLogin.dll" >> $env:GITHUB_ENV
+
       - uses: jurplel/install-qt-action@b344308e4483fc892e0d27b3cd1b173ebdd95f06  # v4.5.0
         with:
           version: '6.8.3'
@@ -753,10 +777,11 @@ jobs:
       - name: Make and install the package
         shell: pwsh
         run: |
-          & distribution\windows\make-package.ps1 -Build "$env:RUNNER_TEMP\bld" -HttrackPrefix $env:INST
+          & distribution\windows\make-package.ps1 -Build "$env:RUNNER_TEMP\bld" -HttrackPrefix $env:INST -LoginLibrary $env:LOGIN_DLL
           $setup = Get-ChildItem "$env:RUNNER_TEMP\bld\HTTraQt-*-setup.exe"
           $p = Start-Process -FilePath $setup.FullName -ArgumentList "/VERYSILENT", "/SUPPRESSMSGBOXES", "/CURRENTUSER", "/DIR=$env:RUNNER_TEMP\installed" -Wait -PassThru
           if ($p.ExitCode -ne 0) { throw "the installer exited with $($p.ExitCode)" }
+          if (-not (Test-Path "$env:RUNNER_TEMP\installed\WhttBrowserLogin.dll")) { throw "the installer did not install WhttBrowserLogin.dll" }
 
       - name: Start the installed app with the engine and Qt hidden
         shell: pwsh
