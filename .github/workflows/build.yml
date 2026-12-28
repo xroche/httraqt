@@ -1147,7 +1147,7 @@ jobs:
     permissions:
       actions: read
     steps:
-      - name: Fail unless Linux, Debian, Fedora and Windows passed, and macOS passed or (on a PR) never ran
+      - name: Fail unless Linux, Debian, Fedora and Windows x64 passed, and macOS and Windows ARM64 passed or (on a PR) never ran
         env:
           NEEDS: ${{ toJSON(needs) }}
           GH_TOKEN: ${{ github.token }}
@@ -1155,8 +1155,20 @@ jobs:
           IS_PR: ${{ github.event_name == 'pull_request' }}
         run: |
           set -euo pipefail
-          bad=$(jq -r 'to_entries[] | select(.value.result != "success") | "\(.key): \(.value.result)"' <<<"$NEEDS")
+          bad=$(jq -r 'to_entries[] | select(.key != "windows" and .value.result != "success") | "\(.key): \(.value.result)"' <<<"$NEEDS")
           test -z "$bad" || { echo "$bad"; exit 1; }
+          # The Windows legs are read one by one, because ARM64 runners can be as scarce as macOS ones.
+          until win=$(gh api "$JOBS_URL" --paginate --jq '.jobs[] | select(.name | startswith("build (Windows ")) | "\(.conclusion) \(.steps | length) \(.name)"'); do sleep 30; done
+          echo "$win"
+          [ "$(grep -c . <<<"$win")" = 2 ] || { echo "expected two Windows legs"; exit 1; }
+          while read -r conclusion steps name; do
+            [ "$conclusion" != success ] || continue
+            if [ "$IS_PR" = true ] && [ "$steps" = 0 ] && [[ "$name" == "build (Windows arm64,"* ]]; then
+              echo "::warning::Windows ARM64 did not run ($conclusion), so it went untested."
+              continue
+            fi
+            exit 1
+          done <<<"$win"
           # Wait while macOS runs. On a PR, a job that never got a runner passes, because none may come.
           while :; do
             mac=$(gh api "$JOBS_URL" --paginate --jq '.jobs[] | select(.name | contains("build (macOS")) | "\(.status) \(.conclusion) \(.steps | length)"') || { sleep 30; continue; }
