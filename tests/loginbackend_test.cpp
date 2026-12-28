@@ -97,7 +97,7 @@ void endSession(hts_browser_login_id id, int32_t result, const QList<hts_browser
     s.r.on_page(s.r.ctx, "https://login.example:8443");
     s.r.on_page(s.r.ctx, "about:blank");
     s.r.on_info(s.r.ctx, "user-agent", "FakeAgent/1");
-    s.r.on_info(s.r.ctx, "final-url", "https://login.example:8443/home");
+    s.r.on_info(s.r.ctx, "final-url", "https://login.example:8443/home?a=%zz");
     s.r.on_info(s.r.ctx, "window-size", "900x700");
 
     for (const hts_browser_login_cookie &c : cookies) {
@@ -447,7 +447,7 @@ static void checkSession(QWidget *parent, const QString &project)
         return finishedRan;
     }), "the end is delivered from the event loop");
     expect(end.done() && end.cookies.size() == 2, "Done keeps the cookies, without one below the ABI 1 size");
-    expect(end.userAgent == "FakeAgent/1" && end.finalUrl == QUrl("https://login.example:8443/home"),
+    expect(end.userAgent == "FakeAgent/1" && end.finalUrl == "https://login.example:8443/home?a=%zz",
            "the window's User-Agent and last page are kept");
     expect(end.sites == QList<QUrl>({QUrl("https://login.example:8443")}), "only web sites are kept");
     const LoginBundle b = end.bundle("https://login.example/");

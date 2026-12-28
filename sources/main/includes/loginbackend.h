@@ -41,7 +41,7 @@ struct LoginSessionEnd {
     QList<QUrl> sites;
     QList<QNetworkCookie> cookies;
     QString userAgent;
-    QUrl finalUrl;
+    QString finalUrl;
 
     /// Did the user press Done? HTTraQt keeps no other harvest.
     bool done() const
