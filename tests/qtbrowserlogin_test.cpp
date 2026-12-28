@@ -922,6 +922,8 @@ static void testSites(QWidget *parent)
     api->close(gone.id, HTS_BL_CLOSE_DISCARD);
     expect(finishedWith(gone, HTS_BL_RESULT_DISCARDED), "the refused session ends");
     expect(gone.events.filter("page:").isEmpty(), "a site that never answered is not reported");
+    expect(gone.info.value("final-url") == "http://127.0.0.1:1/",
+           qPrintable("a failed load reports its URL, got " + QString::fromUtf8(gone.info.value("final-url"))));
     api->forget("sites", HTS_BL_PROFILE_MEMORY, 0);
 }
 
