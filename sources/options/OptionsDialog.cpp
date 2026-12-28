@@ -20,7 +20,6 @@
 
 #include <algorithm>
 #include <QApplication>
-#include <QScrollArea>
 #include <QSettings>
 #include <QScreen>
 #include <QSignalBlocker>
@@ -90,7 +89,6 @@ OptionsDialog::OptionsDialog(QWidget* parent, Qt::WindowFlags fl)
 
     this->mainWindow = static_cast<HTTraQt*>(parent);
     pagesScroll = wrapInScrollArea(widgetOptions);
-    pagesScroll->setFocusPolicy(Qt::NoFocus); // Tab goes to the page's controls, never to the frame
 
     _tabTextInfos.clear();
 

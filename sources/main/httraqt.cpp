@@ -1032,7 +1032,7 @@ void HTTraQt::focusPage(int pageNum)
             break;
 
         case ProgressPage:
-            // Off the disabled Next, so a second Enter cannot reach Cancel and stop the mirror.
+            // The focus leaves the disabled Next, so a second Enter cannot reach Cancel and stop the mirror.
             target = progressTab()->tabWidget;
             break;
 

@@ -117,6 +117,7 @@ void checkUrlTabOrder()
 void pressEnter(QWidget *focus, Qt::Key key, Qt::KeyboardModifiers mods, int page, const char *why)
 {
     focus->setFocus(Qt::OtherFocusReason);
+    expectFocus(focus, "the key cannot be sent there");
     QTest::keyClick(app->focusWidget(), key, mods);
 
     if (app->currentTab != page) {
@@ -163,7 +164,7 @@ void checkEnter()
         fail("a held Enter pressed Next");
     }
 
-    name->setEditText("mainwindow"); // the project the later steps expect
+    name->setEditText("mainwindow"); // The later steps expect this project.
     pressEnter(basePath, Qt::Key_Return, Qt::NoModifier, Options, "Enter in the base folder did not press Next");
 }
 

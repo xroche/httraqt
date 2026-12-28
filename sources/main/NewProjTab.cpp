@@ -270,11 +270,11 @@ bool NewProjTab::eventFilter(QObject *watched, QEvent *event)
 {
     QPushButton *next = mainWindow->buttonsWidget->nextButton;
 
-    if (event->type() != QEvent::KeyPress || !HTTraQt::isPlainEnter(static_cast<QKeyEvent *>(event)) || !next->isEnabled()) {
+    if (event->type() != QEvent::KeyPress || !HTTraQt::isPlainEnter(static_cast<QKeyEvent *>(event))) {
         return QWidget::eventFilter(watched, event);
     }
 
-    projectInfoEntered();
+    projectInfoEntered(); // the box no longer sees this Enter, so it cannot do it
     next->click();
     return true;
 }

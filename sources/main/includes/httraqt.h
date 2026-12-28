@@ -256,7 +256,7 @@ class HTTraQt: public QMainWindow, public Ui::MainWindow, public cTranslator, pu
 
     protected:
         void closeEvent(QCloseEvent *event) override;
-        /// Enter that no control used presses Next, as the default button of WinHTTrack's wizard.
+        /// Enter that no control used presses Next, because Next is WinHTTrack's default button.
         void keyPressEvent(QKeyEvent *event) override;
         void dragEnterEvent(QDragEnterEvent *event) override;
         void dragMoveEvent(QDragMoveEvent *event) override;

@@ -29,6 +29,10 @@ void setup(Page page)
 {
     if (page == Confirm) {
         app->buttonsWidget->nextButton->setFocus(Qt::TabFocusReason); // the user tabbed to Finish
+
+        if (app->focusWidget() != app->buttonsWidget->nextButton) {
+            fail("Finish cannot take the focus");
+        }
     }
 }
 
@@ -49,7 +53,7 @@ void tick(const QString &url, const QString &base)
 
         // On Cancel, a second Enter after Finish would ask to stop the mirror.
         if (app->focusWidget() != tabs && !tabs->isAncestorOf(app->focusWidget())) {
-            fail("the progress page left the focus on a wizard button");
+            fail("the progress page did not focus its tabs");
         }
 
         app->onStopAll();
