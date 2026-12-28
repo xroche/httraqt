@@ -720,9 +720,11 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw "could not check out the vcpkg versions" }
           $vswhere = "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe"
           $msbuild = & $vswhere -latest -products * -requires Microsoft.Component.MSBuild -find MSBuild\**\Bin\MSBuild.exe | Select-Object -First 1
-          & $msbuild "$hw\BrowserLogin\WhttBrowserLogin.vcxproj" /m /p:Configuration=Release /p:Platform=x64 /p:VcpkgEnableManifest=true "/p:HttrackRoot=$env:HTTRACK"
+          & $msbuild "$hw\BrowserLogin\WhttBrowserLogin.vcxproj" /m /p:Configuration=Release /p:Platform=${{ matrix.platform }} /p:VcpkgEnableManifest=true "/p:HttrackRoot=$env:HTTRACK"
           if ($LASTEXITCODE -ne 0) { throw "WhttBrowserLogin failed" }
-          "LOGIN_DLL=$hw\WinHTTrack\bin\x64\Release\WhttBrowserLogin.dll" >> $env:GITHUB_ENV
+          $dll = "$hw\WinHTTrack\bin\${{ matrix.platform }}\Release\WhttBrowserLogin.dll"
+          if (-not (Test-Path $dll)) { throw "no $dll" }
+          "LOGIN_DLL=$dll" >> $env:GITHUB_ENV
 
       - uses: jurplel/install-qt-action@b344308e4483fc892e0d27b3cd1b173ebdd95f06  # v4.5.0
         with:
