@@ -14,6 +14,7 @@
 #include <QLabel>
 #include <QLineEdit>
 #include <QMessageBox>
+#include <QPlainTextEdit>
 #include <QRegularExpression>
 #include <QScreen>
 #include <QScrollArea>
@@ -494,6 +495,22 @@ int main(int argc, char *argv[])
             checkFits(&dialog, where);
             checkScroll(area, where);
             expect(!area->horizontalScrollBar()->isVisible(), where + " scrolls across", "at the screen width");
+
+            QLineEdit *port = dialog.findChild<QLineEdit *>("editPort");
+
+            if (port->isVisible()) {
+                const int need = port->fontMetrics().horizontalAdvance("65535");
+                const int frame = port->style()->pixelMetric(QStyle::PM_DefaultFrameWidth);
+                expect(need + 4 <= port->width() - 2 * frame, // 4: the line edit's own side margins
+                       where + " port shows 65535", QString::number(port->width()) + " px");
+            }
+
+            QPlainTextEdit *alias = dialog.findChild<QPlainTextEdit *>("editHostAlias");
+
+            if (alias->isVisible()) {
+                expect(alias->viewport()->height() >= 3 * alias->fontMetrics().lineSpacing(), where + " host aliases show 3 lines",
+                       QString::number(alias->viewport()->height()) + " px");
+            }
         }
 
         checkColumn(dialog.findChild<QWidget *>("flowForm"), {"labelConn", "labelTimeout", "labelRetries", "label1055"});
