@@ -269,22 +269,20 @@ void OptionsTab::browserLogin()
             return;
         }
 
-        // A login with no cookie holds nothing, so the saved login and its address suffix stay.
-        if (r.cookies > 0) {
-            b.name = r.name;
-            mainWindow->holdLogin(b);
+        // A login with no cookie still carries the address and the browser identity.
+        b.name = r.name;
+        mainWindow->holdLogin(b);
 
-            int from = 0;
-            int to = 0;
+        int from = 0;
+        int to = 0;
 
-            if (loginFindAddress(textEdit->toPlainText(), start, rank, &from, &to) > rank) {
-                QTextCursor c(textEdit->document());
-                c.setPosition(from);
-                c.setPosition(to, QTextCursor::KeepAnchor);
-                c.insertText(r.url);
-            } else {
-                appendUrls({r.url});
-            }
+        if (loginFindAddress(textEdit->toPlainText(), start, rank, &from, &to) > rank) {
+            QTextCursor c(textEdit->document());
+            c.setPosition(from);
+            c.setPosition(to, QTextCursor::KeepAnchor);
+            c.insertText(r.url);
+        } else {
+            appendUrls({r.url});
         }
 
         for (const LoginNotice &n : loginNotices(start, b.url, r, &cTranslator::translate)) {

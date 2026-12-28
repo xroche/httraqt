@@ -386,21 +386,12 @@ static unsigned int reloadsDone(httrackp *opt)
 void HTTraQt::rewriteRelogin(const ReloginRequest &request, const LoginBundle &login)
 {
     const QByteArray bundle = request.bundle.toUtf8();
-    // A merge carries no old cookie, so a login without one would sign the crawl out.
+    // As in WinHTTrack, a login with no cookie replaces the old one, and only a refused login does not.
     const LoginBundleResult check = loginBundleCheck(login);
 
-    if (check.cookies == 0) {
-        if (check.ok && check.dropped > 0) {
-            hts_log_print(global_opt, LOG_NOTICE, "New login for bundle %s: the engine read none of its %d cookies. "
-                          "The old login stays.", bundle.constData(), check.dropped);
-        } else if (check.ok) {
-            hts_log_print(global_opt, LOG_NOTICE, "New login for bundle %s has no cookie. The old login stays.",
-                          bundle.constData());
-        } else {
-            hts_log_print(global_opt, LOG_WARNING, "New login for bundle %s refused (%s). The old login stays.",
-                          bundle.constData(), check.error.toUtf8().constData());
-        }
-
+    if (!check.ok) {
+        hts_log_print(global_opt, LOG_WARNING, "New login for bundle %s refused (%s). The old login stays.",
+                      bundle.constData(), check.error.toUtf8().constData());
         nextRelogin();
         return;
     }

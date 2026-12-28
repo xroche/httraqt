@@ -235,7 +235,7 @@ X(_LOGIN_MOVED, "The browser finished on %s, not on the site you started from. C
 X(_LOGIN_NOT_OPENED, "The browser did not open: %s.")
 X(_LOGIN_NOT_SAVED, "The login could not be saved in the project, so the mirror runs without it:")
 X(_LOGIN_NO_ADDRESS, "Put the address of the login page in the box, with the cursor on its line.")
-X(_LOGIN_NO_COOKIES, "The browser came back with no cookies, so nothing was saved. An earlier login of the project stays.")
+X(_LOGIN_NO_COOKIES, "The browser came back with no cookies. The address and the browser identity are saved with the project when the wizard finishes.")
 X(_LOGIN_NO_RUNTIME, "No Microsoft Edge WebView2 runtime is installed on this computer")
 X(_LOGIN_REFUSED, "The login was not kept:")
 X(_LOGIN_TIP, "Enter site login")
