@@ -40,6 +40,7 @@ BuildStringDialog::BuildStringDialog(QWidget *parent, const QString &text)
     lineEdit->setText(text);
 
     setWindowTitle(translate(_USERDEFSTRUCT));
+    lineEdit->setAccessibleName(translate(_USERDEFSTRUCT));
     optionsLabel->setText(translate(_BUILD_OPTIONS));
     okButton->setText(translate(_OK));
     pushButton->setText(translate(_CANCEL));

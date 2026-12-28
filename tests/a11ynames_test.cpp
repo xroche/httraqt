@@ -92,8 +92,8 @@ static bool shownIn(const QWidget *w, const QWidget *owner)
     return true;
 }
 
-// Returns the name a screen reader gives @p w. Qt on Linux and macOS reads a combo box's value as its name,
-// so a combo box is named by its accessibleName on Windows and by its label relation elsewhere.
+// Returns the name a screen reader gives @p w. A combo box takes its accessibleName, then its label relation,
+// because Qt on Linux and macOS reads a combo box's value as its name.
 static QString nameOf(QWidget *w)
 {
     QAccessibleInterface *iface = QAccessible::queryAccessibleInterface(w);
@@ -114,11 +114,25 @@ static QString nameOf(QWidget *w)
     return labels.isEmpty() ? QString() : labels.first().first->text(QAccessible::Name).trimmed();
 }
 
+// Is @p name the title of a group box around @p w? Qt falls back to that title when a control has no name.
+static bool namedByGroup(const QWidget *w, const QString &name)
+{
+    for (const QWidget *p = w->parentWidget(); p != nullptr; p = p->parentWidget()) {
+        const QGroupBox *g = qobject_cast<const QGroupBox *>(p);
+
+        if (g != nullptr && !g->title().isEmpty() && QString(g->title()).remove('&').trimmed() == name) {
+            return true;
+        }
+    }
+
+    return false;
+}
+
 // Checks every input control of window @p top, adds the keys it finds to @p seen, and returns one line per failure.
 static QStringList checkWindow(QWidget *top, QSet<QString> &seen)
 {
     QStringList failures;
-    QMap<QString, int> unnamed;
+    QMap<QString, int> anonymous; // controls with no objectName, by owner and class
     QMap<QWidget *, QMap<QString, QString>> names; // owner -> name -> first key
 
     for (const QLabel *l : top->findChildren<QLabel *>()) {
@@ -137,21 +151,30 @@ static QStringList checkWindow(QWidget *top, QSet<QString> &seen)
         QString key = QString(owner->metaObject()->className()) + "::" + w->objectName();
 
         if (w->objectName().isEmpty()) {
-            key += QString(w->metaObject()->className()) + "#" + QString::number(++unnamed[key + w->metaObject()->className()]);
+            const int n = ++anonymous[key + w->metaObject()->className()];
+            key += QString(w->metaObject()->className()) + "#" + QString::number(n);
         }
 
         seen << key;
         const QString name = nameOf(w);
 
-        if (name.isEmpty() && !nameGaps.contains(key)) {
-            failures << key + ": no accessible name, so give its label a buddy or set one from a translated string";
-        } else if (!name.isEmpty() && std::none_of(name.begin(), name.end(), [](QChar c) { return c.isLetter(); })) {
+        if (name.isEmpty()) {
+            if (!nameGaps.contains(key)) {
+                failures << key + ": no accessible name, so give its label a buddy or set one from a translated string";
+            }
+
+            continue;
+        }
+
+        if (std::none_of(name.begin(), name.end(), [](QChar c) { return c.isLetter(); })) {
             failures << key + ": its name \"" + name + "\" has no word in it, so set one from a translated string";
-        } else if (!name.isEmpty() && nameGaps.contains(key)) {
+        } else if (nameGaps.contains(key)) {
             failures << key + ": has a name now, so remove it from nameGaps";
-        } else if (!name.isEmpty() && names[owner].contains(name)) {
+        } else if (namedByGroup(w, name)) {
+            failures << key + ": its name \"" + name + "\" is its group box title, so give its label a buddy";
+        } else if (names[owner].contains(name)) {
             failures << key + ": has the same name as " + names[owner][name] + ": \"" + name + "\"";
-        } else if (!name.isEmpty()) {
+        } else {
             names[owner][name] = key;
         }
     }
@@ -167,36 +190,49 @@ int main(int argc, char *argv[])
     HTTraQt *app = new HTTraQt(0, Qt::Window);
     app->initOptions();
 
-    // The checker must pass a buddy-named field, and flag a bare field, a shared name, a symbol name and a far buddy.
     QDialog probe;
     QHBoxLayout *row = new QHBoxLayout(&probe);
     QLabel *label = new QLabel("&Name:");
-    QLineEdit *named = new QLineEdit;
+    QLineEdit *named = new QLineEdit; // passes
     named->setObjectName("named");
     label->setBuddy(named);
-    QLineEdit *bare = new QLineEdit;
+    QLineEdit *bare = new QLineEdit; // flagged: no name
     bare->setObjectName("bare");
-    QComboBox *twin = new QComboBox;
+    QComboBox *twin = new QComboBox; // flagged: same name as named
     twin->setObjectName("twin");
     twin->setAccessibleName("Name:");
-    QPushButton *dots = new QPushButton("...");
+    QPushButton *dots = new QPushButton("..."); // flagged: no word in its name
     dots->setObjectName("dots");
     QWidget *box = new QWidget;
-    QLabel *far = new QLabel("Far:", box);
-    far->setObjectName("far");
-    far->setBuddy(bare);
+    QLabel *farLabel = new QLabel("Far:", box); // flagged: buddy has another parent
+    farLabel->setObjectName("farLabel");
+    farLabel->setBuddy(bare);
+    QGroupBox *group = new QGroupBox("&Proxy");
+    QLineEdit *grouped = new QLineEdit(group); // flagged: named by its group box title
+    grouped->setObjectName("grouped");
+    new QHBoxLayout(group);
+    group->layout()->addWidget(grouped);
     row->addWidget(label);
     row->addWidget(named);
     row->addWidget(bare);
     row->addWidget(twin);
     row->addWidget(dots);
     row->addWidget(box);
+    row->addWidget(group);
     QSet<QString> probeSeen;
     const QStringList probeFailures = checkWindow(&probe, probeSeen);
+    QStringList probeKeys;
 
-    if (probeFailures.size() != 4 || probeSeen.size() != 4) {
-        std::printf("FAIL: self-test: the checker flagged %d of 4 faults and saw %d of 4 controls\n",
-                    int(probeFailures.size()), int(probeSeen.size()));
+    for (const QString &f : probeFailures) {
+        probeKeys << f.section(": ", 0, 0);
+    }
+
+    probeKeys.sort();
+    const QStringList wantKeys = {"QDialog::bare", "QDialog::dots", "QDialog::grouped", "QDialog::twin", "farLabel"};
+    const QSet<QString> wantSeen = {"QDialog::named", "QDialog::bare", "QDialog::twin", "QDialog::dots", "QDialog::grouped"};
+
+    if (probeKeys != wantKeys || probeSeen != wantSeen) {
+        std::printf("FAIL: self-test: the checker flagged the wrong controls\n");
 
         for (const QString &f : probeFailures) {
             std::printf("  %s\n", qPrintable(f));
