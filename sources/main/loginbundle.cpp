@@ -128,9 +128,14 @@ int loginFindAddress(const QString &box, const QUrl &start, int rank, int *begin
     return count;
 }
 
-QUrl pickLanded(const QUrl &landed, const QUrl &start)
+QString loginLandedUrl(const QUrl &landed)
 {
-    return isWebUrl(landed) ? landed : start;
+    // As in WinHTTrack, a userinfo is refused rather than stripped, because the engine would sign in with it.
+    if (landed.authority(QUrl::FullyEncoded).contains('@')) {
+        return QString();
+    }
+
+    return loginSafeUrl(landed);
 }
 
 QString loginSafeUrl(const QUrl &url)
