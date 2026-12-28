@@ -451,6 +451,7 @@ HTTRAQT_ADD_TEST(tooltip APP HOME tooltip ENV QT_QPA_PLATFORM=offscreen ${TEST_C
 # Each of these runs the whole main window against a private home.
 # One name per line, in alphabetical order, so that parallel PRs do not conflict.
 FOREACH(t
+    a11ynames
     actionpage
     addurllogin
     buildoptions

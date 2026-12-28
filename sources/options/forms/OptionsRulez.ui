@@ -109,6 +109,9 @@ Example: +*.zip -www.*.com -www.*.edu/cgi-bin/*.cgi</string>
        <layout class="QGridLayout" name="gridLayout">
         <item row="0" column="0">
          <widget class="QLabel" name="textLabel1">
+          <property name="buddy">
+           <cstring>comboBox2008</cstring>
+          </property>
           <property name="text">
            <string>Criterion</string>
           </property>
@@ -135,6 +138,9 @@ Example: +*.zip -www.*.com -www.*.edu/cgi-bin/*.cgi</string>
         </item>
         <item row="1" column="0">
          <widget class="QLabel" name="textLabel2">
+          <property name="buddy">
+           <cstring>lineEdit356</cstring>
+          </property>
           <property name="text">
            <string>String</string>
           </property>

@@ -53,6 +53,9 @@ optionsRulez::optionsRulez(QWidget* parent, Qt::WindowFlags fl)
     rulezForm::lineEdit356->setToolTip(this->dialog->translate(_FILTER_KEYWORDS_TIP));
     rulezForm::label1094->setToolTip(this->dialog->translate(_ADD_INCLUDE_TIP));
     rulezForm::label1093->setToolTip(this->dialog->translate(_ADD_EXCLUDE_TIP));
+    rulezForm::scanList->setAccessibleName(this->dialog->translate(_SCANRULEZ));
+    rulezForm::label1094->setAccessibleName(this->dialog->translate(_ADD_INCLUDE_TIP)); // "+" and "-" say nothing
+    rulezForm::label1093->setAccessibleName(this->dialog->translate(_ADD_EXCLUDE_TIP));
     for (QCheckBox *box : {rulezForm::label1021_3, rulezForm::label1022_2, rulezForm::label1023}) {
         box->setToolTip(this->dialog->translate(_SCAN_TYPE_TIP));
     }

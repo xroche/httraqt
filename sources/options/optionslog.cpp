@@ -41,6 +41,7 @@ optionsLog::optionsLog(QWidget* parent, Qt::WindowFlags fl)
     logForm::checkNoRecatch->setToolTip(this->dialog->translate(_NO_RECATCH_TIP));
     logForm::checkLogFiles->setToolTip(this->dialog->translate(_LOG_FILES_TIP));
     logForm::comboLogType->setToolTip(this->dialog->translate(_LOG_TYPE_TIP));
+    logForm::comboLogType->setAccessibleName(this->dialog->translate(_LOG_TYPE_TIP)); // no label of its own
     logForm::checkMakeIndex->setToolTip(this->dialog->translate(_MAKE_INDEX_TIP));
     logForm::checkMakeWordbase->setToolTip(this->dialog->translate(_WORDBASE_TIP));
     logForm::checkBuildTopIndex->setToolTip(this->dialog->translate(_TOP_INDEX_TIP));

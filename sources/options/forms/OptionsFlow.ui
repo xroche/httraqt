@@ -30,6 +30,9 @@
     <layout class="QGridLayout" name="gridLayout">
      <item row="0" column="0">
       <widget class="QLabel" name="label1201_2">
+       <property name="buddy">
+        <cstring>labelConn</cstring>
+       </property>
        <property name="sizePolicy">
         <sizepolicy hsizetype="Expanding" vsizetype="Expanding">
          <horstretch>0</horstretch>
@@ -68,6 +71,9 @@
      </item>
      <item row="2" column="0">
       <widget class="QLabel" name="label1290">
+       <property name="buddy">
+        <cstring>labelTimeout</cstring>
+       </property>
        <property name="sizePolicy">
         <sizepolicy hsizetype="Expanding" vsizetype="Expanding">
          <horstretch>0</horstretch>
@@ -129,6 +135,9 @@
      </item>
      <item row="4" column="0">
       <widget class="QLabel" name="label1203">
+       <property name="buddy">
+        <cstring>labelRetries</cstring>
+       </property>
        <property name="sizePolicy">
         <sizepolicy hsizetype="Expanding" vsizetype="Expanding">
          <horstretch>0</horstretch>
@@ -167,6 +176,9 @@
      </item>
      <item row="5" column="0">
       <widget class="QLabel" name="label1202_2">
+       <property name="buddy">
+        <cstring>label1055</cstring>
+       </property>
        <property name="sizePolicy">
         <sizepolicy hsizetype="Expanding" vsizetype="Expanding">
          <horstretch>0</horstretch>
@@ -307,6 +319,9 @@
      </item>
      <item row="9" column="0">
       <widget class="QLabel" name="labelIPVersion">
+       <property name="buddy">
+        <cstring>comboIPVersion</cstring>
+       </property>
        <property name="text">
         <string>Internet protocol:</string>
        </property>
@@ -324,6 +339,9 @@
      </item>
      <item row="10" column="0">
       <widget class="QLabel" name="labelMptcp">
+       <property name="buddy">
+        <cstring>comboMptcp</cstring>
+       </property>
        <property name="text">
         <string>Multipath TCP:</string>
        </property>
@@ -341,6 +359,9 @@
      </item>
      <item row="11" column="0">
       <widget class="QLabel" name="labelBind">
+       <property name="buddy">
+        <cstring>editBind</cstring>
+       </property>
        <property name="text">
         <string>Local address to send requests from:</string>
        </property>
@@ -352,6 +373,9 @@
      </item>
      <item row="12" column="0">
       <widget class="QLabel" name="labelPauseFiles">
+       <property name="buddy">
+        <cstring>editPauseFiles</cstring>
+       </property>
        <property name="text">
         <string>Pause between files:</string>
        </property>
@@ -363,6 +387,9 @@
      </item>
      <item row="13" column="0">
       <widget class="QLabel" name="labelMaxRetryAfter">
+       <property name="buddy">
+        <cstring>editMaxRetryAfter</cstring>
+       </property>
        <property name="text">
         <string>Max Retry-After(s)</string>
        </property>

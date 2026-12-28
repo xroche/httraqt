@@ -32,6 +32,9 @@
        </property>
        <item>
         <widget class="QLabel" name="label01">
+         <property name="buddy">
+          <cstring>comboProjName</cstring>
+         </property>
          <property name="sizePolicy">
           <sizepolicy hsizetype="Minimum" vsizetype="Minimum">
            <horstretch>0</horstretch>
@@ -98,6 +101,9 @@
        </property>
        <item>
         <widget class="QLabel" name="label02">
+         <property name="buddy">
+          <cstring>comboProjCat</cstring>
+         </property>
          <property name="enabled">
           <bool>true</bool>
          </property>
@@ -201,6 +207,9 @@
       <layout class="QHBoxLayout" name="horizontalLayout_3">
        <item>
         <widget class="QLabel" name="label04">
+         <property name="buddy">
+          <cstring>editBasePath</cstring>
+         </property>
          <property name="sizePolicy">
           <sizepolicy hsizetype="Minimum" vsizetype="Minimum">
            <horstretch>0</horstretch>

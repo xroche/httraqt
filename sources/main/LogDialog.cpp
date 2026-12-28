@@ -42,11 +42,13 @@ LogDialog::LogDialog(const QString &logDir, bool errorsOnly, QWidget *parent)
     filter->addItems(cTranslator::translatedList(_LOG_FILTER_LIST));
     findText = new QLineEdit(this);
     findText->setToolTip(cTranslator::translate(_FIND_TIP));
+    findText->setAccessibleName(cTranslator::translate(_FIND_TIP));
     QPushButton *findButton = new QPushButton(cTranslator::translate(_FIND), this);
     switchButton = new QPushButton(this);
     switchButton->setToolTip(cTranslator::translate(_SWITCH_LOG_TIP));
     text = new QPlainTextEdit(this);
     text->setReadOnly(true);
+    text->setAccessibleName(cTranslator::translate(_LOG));
     text->setLineWrapMode(QPlainTextEdit::NoWrap);
     text->setMinimumSize(640, 400);
     QDialogButtonBox *buttons = new QDialogButtonBox(QDialogButtonBox::Close, this);

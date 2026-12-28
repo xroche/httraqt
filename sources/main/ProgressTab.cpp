@@ -166,10 +166,14 @@ void ProgressTab::translateTab()
     tabWidget->setTabText(tabWidget->indexOf(tabWidgetPage1), translate(_PROGR));
     setPageTitle(tabLog, translate(_LOG));
     setPageTitle(tabFailed, translate(_FAILED_LINKS));
+    progressSheet->setAccessibleName(translate(_PROGR));
+    logView->setAccessibleName(translate(_LOG));
+    failedSheet->setAccessibleName(translate(_FAILED_LINKS));
     failedSheet->setHorizontalHeaderLabels({translate(_URL), translate(_REASON)});
 
     for (int i = 0; i < cancelButtons.count(); i++) {
         cancelButtons[i]->setText(translate(_SKIP));
+        cancelButtons[i]->setAccessibleName(translate(_SKIP) + " " + QString::number(i + 1)); // tells the rows apart
         cancelButtons[i]->setToolTip(translate(i == 0 ? _SKIP_PARSE_TIP : _SKIP_TIP)); // row 0 also stops a parse
     }
 

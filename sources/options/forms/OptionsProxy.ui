@@ -77,6 +77,9 @@
        </item>
        <item row="0" column="0">
         <widget class="QLabel" name="labelProxy">
+         <property name="buddy">
+          <cstring>editProxy</cstring>
+         </property>
          <property name="sizePolicy">
           <sizepolicy hsizetype="Expanding" vsizetype="Preferred">
            <horstretch>0</horstretch>
@@ -96,6 +99,9 @@
        </item>
        <item row="1" column="0">
         <widget class="QLabel" name="labelPort">
+         <property name="buddy">
+          <cstring>editPort</cstring>
+         </property>
          <property name="sizePolicy">
           <sizepolicy hsizetype="Expanding" vsizetype="Preferred">
            <horstretch>0</horstretch>
@@ -144,6 +150,9 @@
        </item>
        <item row="2" column="0">
         <widget class="QLabel" name="labelProxyType">
+         <property name="buddy">
+          <cstring>comboProxyType</cstring>
+         </property>
          <property name="text">
           <string>Proxy type:</string>
          </property>
@@ -191,6 +200,9 @@
        <layout class="QGridLayout" name="gridLayout">
         <item row="0" column="0">
          <widget class="QLabel" name="labelLogin">
+          <property name="buddy">
+           <cstring>editLogin</cstring>
+          </property>
           <property name="sizePolicy">
            <sizepolicy hsizetype="Expanding" vsizetype="Preferred">
             <horstretch>0</horstretch>
@@ -226,6 +238,9 @@
         </item>
         <item row="1" column="0">
          <widget class="QLabel" name="labelPass">
+          <property name="buddy">
+           <cstring>editPass</cstring>
+          </property>
           <property name="sizePolicy">
            <sizepolicy hsizetype="Expanding" vsizetype="Preferred">
             <horstretch>0</horstretch>
