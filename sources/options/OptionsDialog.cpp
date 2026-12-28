@@ -31,6 +31,7 @@
 #include <QDialog>
 #include <QGroupBox>
 #include <QGuiApplication>
+#include <QKeyEvent>
 #include <QKeySequence>
 #include <QLabel>
 #include <QLineEdit>
@@ -42,6 +43,7 @@
 #include <QPlainTextEdit>
 #include <QPoint>
 #include <QPushButton>
+#include <QScrollArea>
 #include <QSize>
 #include <QStringList>
 #include <QTextEdit>
@@ -89,6 +91,7 @@ OptionsDialog::OptionsDialog(QWidget* parent, Qt::WindowFlags fl)
 
     this->mainWindow = static_cast<HTTraQt*>(parent);
     pagesScroll = wrapInScrollArea(widgetOptions);
+    pagesScroll->setFocusPolicy(Qt::NoFocus); // Tab goes from the tabs straight into the page
 
     _tabTextInfos.clear();
 
@@ -186,6 +189,17 @@ OptionsDialog::OptionsDialog(QWidget* parent, Qt::WindowFlags fl)
     help->setShortcut(QKeySequence(Qt::Key_F1));
     connect(help, &QAction::triggered, this, &OptionsDialog::onHelp);
     addAction(help);
+
+    // As in a Windows property sheet, Ctrl+Tab and Ctrl+PgDn go to the next page, wrapping at the ends.
+    for (const int step : {1, -1}) {
+        QAction *page = new QAction(this);
+        page->setShortcuts(step > 0 ? QList<QKeySequence> {Qt::CTRL | Qt::Key_Tab, Qt::CTRL | Qt::Key_PageDown}
+                           : QList<QKeySequence> {Qt::CTRL | Qt::SHIFT | Qt::Key_Backtab, Qt::CTRL | Qt::SHIFT | Qt::Key_Tab, Qt::CTRL | Qt::Key_PageUp});
+        connect(page, &QAction::triggered, this, [this, step] {
+            tabBar->setCurrentIndex((tabBar->currentIndex() + step + OPTION_SITES) % OPTION_SITES);
+        });
+        addAction(page);
+    }
 
     pages = {pProxy, pRulez, pLimits, pFlow, pLinks, pBuild, pSpider, pMime, pBrowser, pLog, pExperts};
 
@@ -637,6 +651,41 @@ void OptionsDialog::switchPages(int n)
 
     // A page can need more room once shown, for example with a CJK font.
     fitPages();
+
+    // Arrow keys on a tab row keep the focus there. Any other switch focuses the page's first field.
+    if (QApplication::focusWidget() != tabRows[0] && QApplication::focusWidget() != tabRows[1]) {
+        focusFirstField(pages[n]);
+    }
+}
+
+
+void OptionsDialog::keyPressEvent(QKeyEvent *e)
+{
+    if (e->key() == Qt::Key_Return || e->key() == Qt::Key_Enter) {
+        for (QWidget *w = QApplication::focusWidget(); w != nullptr && w != this; w = w->parentWidget()) {
+            const QComboBox *box = qobject_cast<QComboBox *>(w);
+
+            if (box != nullptr && box->isEditable()) {
+                return; // the box took the typed value, and the dialog stays open
+            }
+        }
+    }
+
+    QDialog::keyPressEvent(e);
+}
+
+
+void OptionsDialog::focusFirstField(QWidget *page)
+{
+    for (QWidget *w = page->nextInFocusChain(); w != page; w = w->nextInFocusChain()) {
+        if (page->isAncestorOf(w) && w->isEnabled() && w->isVisibleTo(page) && (w->focusPolicy() & Qt::TabFocus) != 0) {
+            w->setFocus(Qt::TabFocusReason);
+            return;
+        }
+    }
+
+    // A running mirror can grey the whole page.
+    tabRows[tabBar->currentIndex() < firstRowTabs ? 0 : 1]->setFocus(Qt::TabFocusReason);
 }
 
 

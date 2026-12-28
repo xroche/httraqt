@@ -284,6 +284,15 @@
    </item>
   </layout>
  </widget>
+ <tabstops>
+  <tabstop>editProxy</tabstop>
+  <tabstop>editPort</tabstop>
+  <tabstop>comboProxyType</tabstop>
+  <tabstop>editLogin</tabstop>
+  <tabstop>editPass</tabstop>
+  <tabstop>labelHide</tabstop>
+  <tabstop>labelFtp</tabstop>
+ </tabstops>
  <resources/>
  <connections/>
 </ui>

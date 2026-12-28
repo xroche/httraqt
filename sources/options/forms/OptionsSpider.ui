@@ -267,6 +267,21 @@
    </item>
   </layout>
  </widget>
+ <tabstops>
+  <tabstop>label1237</tabstop>
+  <tabstop>label1238</tabstop>
+  <tabstop>label1239</tabstop>
+  <tabstop>label1033_2</tabstop>
+  <tabstop>label1242</tabstop>
+  <tabstop>label1243</tabstop>
+  <tabstop>editHostAlias</tabstop>
+  <tabstop>label1241</tabstop>
+  <tabstop>label1240</tabstop>
+  <tabstop>editCookiesFile</tabstop>
+  <tabstop>browseCookiesFile</tabstop>
+  <tabstop>checkSitemap</tabstop>
+  <tabstop>editSitemapUrl</tabstop>
+ </tabstops>
  <resources/>
  <connections/>
 </ui>

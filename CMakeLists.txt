@@ -446,6 +446,8 @@ ENDIF()
 # The options dialog needs the main window, so this test links the whole app.
 HTTRAQT_ADD_TEST(optionsdialog APP LIBS Qt6::Test HOME optionsdialog ENV QT_QPA_PLATFORM=offscreen ${TEST_C_LOCALE}
     PROPERTIES TIMEOUT 120)
+HTTRAQT_ADD_TEST(optionsfocus APP LIBS Qt6::Test HOME optionsfocus ENV QT_QPA_PLATFORM=offscreen ${TEST_C_LOCALE}
+    PROPERTIES TIMEOUT 120)
 HTTRAQT_ADD_TEST(tooltip APP HOME tooltip ENV QT_QPA_PLATFORM=offscreen ${TEST_C_LOCALE})
 
 # Each of these runs the whole main window against a private home.

@@ -157,7 +157,7 @@
         <bool>false</bool>
        </property>
        <property name="default">
-        <bool>false</bool>
+        <bool>true</bool>
        </property>
       </widget>
      </item>
@@ -174,8 +174,10 @@
   </customwidget>
  </customwidgets>
  <tabstops>
-  <tabstop>buttonOk</tabstop>
+  <tabstop>pushDefault</tabstop>
+  <tabstop>buttonHelp</tabstop>
   <tabstop>buttonCancel</tabstop>
+  <tabstop>buttonOk</tabstop>
  </tabstops>
  <resources/>
  <connections/>
