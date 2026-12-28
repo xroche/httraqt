@@ -96,6 +96,8 @@ int main()
         {"fe80::1:8080", "fe80::1:8080", -1},
         {"u@proxy.lan:8080", "u@proxy.lan", 8080},
         {"user:secret", "user:secret", -1},
+        {"localhost:8080", "localhost", 8080},
+        {"proxy.lan:abc/x", "proxy.lan:abc/x", -1},
         {"user:pa/ss", "user:pa/ss", -1},
         {"proxy.lan:0080", "proxy.lan", 80},
         {"proxy.lan:000080", "proxy.lan", -1},
