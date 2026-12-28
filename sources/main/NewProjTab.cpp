@@ -346,7 +346,14 @@ void NewProjTab::updateNext()
         label01->setText(translate(_PROJNAME));
     }
 
-    mainWindow->buttonsWidget->nextButton->setEnabled(named);
+    QPushButton *next = mainWindow->buttonsWidget->nextButton;
+
+    // Qt would pass the focus on to Cancel, where the next Enter cancels the wizard.
+    if (!named && mainWindow->focusWidget() == next) {
+        comboProjName->setFocus(Qt::OtherFocusReason);
+    }
+
+    next->setEnabled(named);
 }
 
 void NewProjTab::projectNameEdited(const QString &typed)

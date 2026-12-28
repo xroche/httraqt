@@ -164,6 +164,15 @@ void checkEnter()
         fail("a held Enter pressed Next");
     }
 
+    // Changing the base folder refills the name box, which greys Next for a moment.
+    app->buttonsWidget->nextButton->setFocus(Qt::OtherFocusReason);
+    expectFocus(app->buttonsWidget->nextButton, "Next cannot take the focus");
+    basePath->setText(basePath->text() + "/");
+
+    if (app->focusWidget() == app->buttonsWidget->stopButton) {
+        fail("a refilled name box left the focus on Cancel");
+    }
+
     name->setEditText("mainwindow"); // The later steps expect this project.
     pressEnter(basePath, Qt::Key_Return, Qt::NoModifier, Options, "Enter in the base folder did not press Next");
 }
