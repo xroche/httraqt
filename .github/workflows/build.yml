@@ -709,7 +709,8 @@ jobs:
         shell: pwsh
         run: |
           # Setting CMAKE_CXX_FLAGS for /WX would drop MSVC defaults such as /EHsc.
-          cmake -S . -B "$env:RUNNER_TEMP\bld" -G "Visual Studio 17 2022" -A ${{ matrix.platform }} `
+          # Without -G, CMake takes the newest Visual Studio, because the two runner images ship different ones.
+          cmake -S . -B "$env:RUNNER_TEMP\bld" -A ${{ matrix.platform }} `
             -DCMAKE_PREFIX_PATH="$env:INST" -DCMAKE_COMPILE_WARNING_AS_ERROR=ON `
             -DHTTRACK_BROWSERLOGIN_DIR="$env:HTTRACK\tests\browserlogin" 2>&1 | Tee-Object "$env:RUNNER_TEMP\cmake.log"
           if ($LASTEXITCODE -ne 0) { throw "cmake failed" }
