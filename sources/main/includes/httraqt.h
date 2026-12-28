@@ -335,6 +335,8 @@ class HTTraQt: public QMainWindow, public Ui::MainWindow, public cTranslator, pu
         bool enterOptionsPage();
         bool enterConfirmPage();
         bool enterProgressPage();
+        /// Focuses the control WinHTTrack starts page @p pageNum in, if it has one.
+        void focusPage(int pageNum);
         /// Shows the first reason the mirror must not start, and returns false. Returns true when it may start.
         bool launchChecksPass();
         /// When the menu item is checked, beeps and asks for attention.

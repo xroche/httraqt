@@ -2,7 +2,7 @@
 // Copyright (C) 2026 Xavier Roche
 
 // Checks the main window against WinHTTrack: Quit, File > New, accelerators, no toolbar, the icon and banner,
-// the URL box height, and Next greyed without a name.
+// the URL box height, Next greyed without a name, and the focus each page starts with.
 // With the argument "start", the window is closed on the welcome page instead.
 
 #include <cstdio>
@@ -16,9 +16,11 @@
 #include <QLabel>
 #include <QLineEdit>
 #include <QMessageBox>
+#include <QRadioButton>
 #include <QScrollArea>
 #include <QScrollBar>
 #include <QStandardPaths>
+#include <QTest>
 #include <QTextEdit>
 #include <QTimer>
 #include <QToolBar>
@@ -70,6 +72,84 @@ void clickBack()
 QComboBox *projectBox(const char *name)
 {
     return app->widgets[NewProject]->findChild<QComboBox *>(name);
+}
+
+/// Fails unless the focus is on @p w, the field WinHTTrack's page starts in.
+void expectFocus(QWidget *w, const char *why)
+{
+    if (app->focusWidget() != w) {
+        std::printf("focus is on %s\n", app->focusWidget() ? qPrintable(app->focusWidget()->objectName()) : "nothing");
+        fail(why);
+    }
+}
+
+/// Fails unless Tab follows WinHTTrack's order and types nothing in the URL box.
+/// The login button is hidden without a login backend, so only the login builds check its place.
+void checkUrlTabOrder()
+{
+    QWidget *page = app->widgets[Options];
+    QTextEdit *box = page->findChild<QTextEdit *>("textEdit");
+    box->setPlainText("http://127.0.0.1:1/");
+    QStringList expected = {"comboAction", "label04", "label05_2", "loginButton", "label1286", "label12", "label01"};
+
+    if (!page->findChild<QWidget *>("loginButton")->isVisible()) {
+        expected.removeAll("loginButton");
+    }
+
+    for (const QString &name : expected) {
+        QTest::keyClick(app->focusWidget(), Qt::Key_Tab);
+        const QString got = app->focusWidget() ? app->focusWidget()->objectName() : "nothing";
+
+        if (got != name) {
+            std::printf("expected %s, focus is on %s\n", qPrintable(name), qPrintable(got));
+            fail("Tab left the URL page's order");
+        }
+    }
+
+    box->setFocus(Qt::OtherFocusReason);
+}
+
+/// Leaving the name box keeps a typed name that differs from a project only by case.
+void checkNameCase()
+{
+#if !defined(Q_OS_WIN) && !defined(Q_OS_MACOS)
+    QComboBox *name = projectBox("comboProjName");
+    name->addItem("casecheck");
+    name->setEditText("CaseCheck");
+    app->activateWindow();
+
+    if (!QTest::qWaitForWindowActive(app)) {
+        fail("the window cannot be activated");
+    }
+
+    name->setFocus(Qt::OtherFocusReason);
+    expectFocus(name, "the name box did not take the focus");
+    QLineEdit *basePath = app->widgets[NewProject]->findChild<QLineEdit *>("editBasePath");
+    basePath->setFocus(Qt::OtherFocusReason);
+    expectFocus(basePath, "the base folder did not take the focus");
+    const QString kept = name->currentText();
+    name->removeItem(name->findText("casecheck"));
+    name->setEditText("");
+
+    if (kept != "CaseCheck") {
+        fail("leaving the name box switched the typed project to another case");
+    }
+#else
+    std::printf("SKIP: project names ignore case on this system\n");
+#endif
+}
+
+/// The confirm page focuses "save settings only" when that is the checked choice.
+void checkConfirmSave()
+{
+    QRadioButton *start = app->widgets[Confirm]->findChild<QRadioButton *>("radioStart");
+    QRadioButton *save = app->widgets[Confirm]->findChild<QRadioButton *>("radioSave");
+    save->setChecked(true);
+    start->setFocus(Qt::OtherFocusReason);
+    app->activatePage(Confirm);
+    expectFocus(save, "the confirm page did not focus the checked choice");
+    start->setChecked(true);
+    start->setFocus(Qt::OtherFocusReason);
 }
 
 /// With no usable project name, Next is greyed and the info box asks for one, as in WinHTTrack.
@@ -189,11 +269,13 @@ void tick(const QString &base)
 
     case BackToNewProject:
         if (app->currentTab == NewProject) {
+            expectFocus(projectBox("comboProjName"), "Next to the project page did not focus the name");
             if (projectBox("comboProjName")->currentText() == "halftyped" || projectBox("comboProjCat")->currentText() == "halfcat") {
                 fail("New kept the half-typed project");
             }
 
             checkEmptyName();
+            checkNameCase();
 
             closeAndRefuse(false, "");
             next();
@@ -226,6 +308,8 @@ void tick(const QString &base)
 
     case ToOptions:
         if (app->currentTab == Options) {
+            expectFocus(app->widgets[Options]->findChild<QTextEdit *>("textEdit"), "the URL page did not focus the URL box");
+            checkUrlTabOrder();
             checkUrlBox();
             app->currentWorkDir = base; // page 2 of a new project reloads the stored base folder
             app->widgets[Options]->findChild<QTextEdit *>("textEdit")->setText("http://127.0.0.1:1/");
@@ -244,6 +328,8 @@ void tick(const QString &base)
 
     case ToConfirm:
         if (app->currentTab == Confirm) {
+            expectFocus(app->widgets[Confirm]->findChild<QWidget *>("radioStart"), "the confirm page did not focus its choice");
+            checkConfirmSave();
             closeAndRefuse(false, "");
             next();
         }
@@ -260,6 +346,7 @@ void tick(const QString &base)
 
     case BackToOptions:
         if (app->currentTab == Options) {
+            expectFocus(app->widgets[Options]->findChild<QTextEdit *>("textEdit"), "Back to the URL page did not focus the URL box");
             clickBack();
             next();
         }
@@ -270,6 +357,12 @@ void tick(const QString &base)
         if (app->currentTab == NewProject) {
             if (QFile::exists(spawned)) {
                 fail("a second program started too early");
+            }
+
+            expectFocus(projectBox("comboProjName"), "Back to the project page did not focus the name");
+
+            if (projectBox("comboProjName")->lineEdit()->selectedText() != "mainwindow") {
+                fail("the focused name is not selected, so typing would not replace it");
             }
 
             app->newProjAct->trigger();
