@@ -186,7 +186,21 @@ void checkProjectErrors()
     page->testIt();
     expectFocus(basePath, "an empty base folder did not focus it");
 
+    // A file in the way stops each folder from being created.
+    const QString blocker = oldBase + "/errors-blocker";
+    QFile(blocker).open(QIODevice::WriteOnly);
+    basePath->setText(blocker + "/base");
+    app->dirView->setFocus(Qt::OtherFocusReason);
+    page->testIt();
+    expectFocus(basePath, "a base folder that cannot be made did not focus it");
+
     basePath->setText(oldBase);
+    projectBox("comboProjName")->setEditText("errors-blocker");
+    app->dirView->setFocus(Qt::OtherFocusReason);
+    page->testIt();
+    expectFocus(projectBox("comboProjName"), "a project folder that cannot be made did not focus the name");
+    QFile::remove(blocker);
+
     projectBox("comboProjName")->setEditText("");
     app->dirView->setFocus(Qt::OtherFocusReason);
     page->testIt();
