@@ -5,6 +5,7 @@
 #include <QApplication>
 #include <QComboBox>
 #include <QFile>
+#include <QKeyEvent>
 #include <QLineEdit>
 #include <QPlainTextEdit>
 #include <QPushButton>
@@ -46,10 +47,13 @@ int main(int argc, char **argv)
     QPlainTextEdit *text = dialog.findChild<QPlainTextEdit *>();
     QComboBox *filter = dialog.findChild<QComboBox *>();
     QPushButton *switchButton = nullptr;
+    QPushButton *findButton = nullptr;
 
     for (QPushButton *b : dialog.findChildren<QPushButton *>()) {
         if (b->text() == cTranslator::translate(_VIEWERRLOG)) {
             switchButton = b;
+        } else if (b->text() == cTranslator::translate(_FIND)) {
+            findButton = b;
         }
     }
 
@@ -86,15 +90,15 @@ int main(int argc, char **argv)
 
     QLineEdit *find = dialog.findChild<QLineEdit *>();
     find->setText("THREE");
-    emit find->returnPressed();
+    findButton->click();
     expect(text->textCursor().selectedText() == "three", "find ignores case");
     text->moveCursor(QTextCursor::End);
-    emit find->returnPressed();
+    findButton->click();
     expect(text->textCursor().selectedText() == "three", "find wraps to the top");
     append(log, "six\n");
     dialog.readMore();
     find->setText("six");
-    emit find->returnPressed();
+    findButton->click();
     text->verticalScrollBar()->setValue(text->verticalScrollBar()->maximum());
     append(log, "seven\n");
     dialog.readMore();
@@ -126,6 +130,18 @@ int main(int argc, char **argv)
     QTimer::singleShot(700, &wait, &QEventLoop::quit);
     wait.exec();
     expect(text->toPlainText().endsWith("\nmore") && scroll->value() == 0, "the timer reads, and a scrolled view stays");
+
+    QTemporaryDir enterDir;
+    append(enterDir.path() + "/hts-log.txt", "match\nx\nmatch\nmatch\n");
+    LogDialog enter(enterDir.path(), false, nullptr);
+    enter.show();
+    QLineEdit *box = enter.findChild<QLineEdit *>();
+    QPlainTextEdit *view = enter.findChild<QPlainTextEdit *>();
+    box->setText("match");
+    QKeyEvent press(QEvent::KeyPress, Qt::Key_Return, Qt::NoModifier);
+    QApplication::sendEvent(box, &press);
+    expect(view->textCursor().selectedText() == "match" && view->textCursor().selectionStart() == 0,
+           "Enter in the find box moves one match");
 
     if (failures == 0) {
         std::printf("logdialog: all checks passed\n");

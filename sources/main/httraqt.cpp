@@ -663,6 +663,9 @@ void HTTraQt::createActions()
     connect(recentMenu, &QMenu::triggered, this, &HTTraQt::openRecent);
     rebuildRecentMenu();
 
+#ifndef Q_OS_WIN
+    exitAct->setShortcut(QKeySequence(Qt::CTRL | Qt::Key_Q)); // QKeySequence::Quit is empty under some platform themes
+#endif
     connect(exitAct, &QAction::triggered, this, &HTTraQt::quit);
 
     connect(saveOptAsAct, &QAction::triggered, this, &HTTraQt::saveOptionsAs);

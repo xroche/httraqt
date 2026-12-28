@@ -104,6 +104,9 @@ int main(int argc, char **argv)
 
     expect(app->menuFile->title() == "&File" && app->menuHelp->title() == "&Help" && app->exitAct->text() == "E&xit",
            "the English menus have WinHTTrack's Alt letters");
+#ifndef Q_OS_WIN
+    expect(app->exitAct->shortcut() == QKeySequence(Qt::CTRL | Qt::Key_Q), "Exit has Ctrl+Q");
+#endif
 
     // WinHTTrack greys the Mirror and Log titles unless a mirror runs.
     app->activatePage(0);

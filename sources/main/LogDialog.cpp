@@ -43,6 +43,7 @@ LogDialog::LogDialog(const QString &logDir, bool errorsOnly, QWidget *parent)
     findText = new QLineEdit(this);
     findText->setToolTip(cTranslator::translate(_FIND_TIP));
     QPushButton *findButton = new QPushButton(cTranslator::translate(_FIND), this);
+    findButton->setDefault(true); // Enter in the find box presses it, so it finds once
     switchButton = new QPushButton(this);
     switchButton->setToolTip(cTranslator::translate(_SWITCH_LOG_TIP));
     text = new QPlainTextEdit(this);
@@ -64,7 +65,6 @@ LogDialog::LogDialog(const QString &logDir, bool errorsOnly, QWidget *parent)
     layout->addWidget(buttons);
 
     connect(filter, &QComboBox::currentIndexChanged, this, &LogDialog::reload);
-    connect(findText, &QLineEdit::returnPressed, this, &LogDialog::findNext);
     connect(findButton, &QPushButton::clicked, this, &LogDialog::findNext);
     connect(switchButton, &QPushButton::clicked, this, &LogDialog::switchLog);
     connect(buttons, &QDialogButtonBox::rejected, this, &LogDialog::reject);

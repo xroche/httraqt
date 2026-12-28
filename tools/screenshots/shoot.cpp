@@ -278,7 +278,7 @@ int main(int argc, char *argv[])
     buildWalk();
     sinceLastStep.start();
     QTimer timer;
-    QObject::connect(&timer, &QTimer::timeout, tick);
+    QObject::connect(&timer, &QTimer::timeout, &timer, tick);
     timer.start(100);
 
     return qapp.exec();
