@@ -473,6 +473,31 @@ int main(int argc, char **argv)
     QFile::remove(ipBundle);
     boxes.clear();
 
+    // A login that lands on a page that is not a web page is refused, and the box and the held logins stay.
+    urlBox->setPlainText("http://127.0.0.1:1/");
+    urlBox->moveCursor(QTextCursor::Start);
+    const int heldBefore = LoginProbe::heldLogins(app).size();
+    tab->findChild<QPushButton *>("loginButton")->click();
+    QPointer<QWidget> blankLogin = shownLogin(app, true);
+    QWebEngineView *blankView = blankLogin ? blankLogin->findChild<QWebEngineView *>() : nullptr;
+
+    if (blankView) {
+        blankView->setUrl(QUrl("about:blank"));
+        waitFor([blankView]() {
+            return blankView->url() == QUrl("about:blank");
+        });
+        clickButton(app, blankLogin, _LOGIN_DONE);
+        waitFor([&blankLogin]() {
+            return blankLogin.isNull() && !boxes.isEmpty();
+        });
+    }
+
+    expect(blankView != nullptr && boxes.size() == 1 && boxes.first().startsWith(app->translate(_LOGIN_REFUSED)),
+           "a login that lands on a blank page is refused");
+    expect(urlBox->toPlainText() == "http://127.0.0.1:1/" && LoginProbe::heldLogins(app).size() == heldBefore,
+           "a refused landing keeps the box and the held logins");
+    boxes.clear();
+
     // The project's own Clear, which Delete project runs, still forgets everything of the project.
     expect(makeBundle() && makeJar() && writeFile(listFile, listSuffixed) && suffixAll(suffixed),
            "a bundle, a cookies.txt and suffixed addresses are made again");

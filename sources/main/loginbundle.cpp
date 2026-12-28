@@ -128,9 +128,14 @@ int loginFindAddress(const QString &box, const QUrl &start, int rank, int *begin
     return count;
 }
 
-QUrl pickLanded(const QUrl &landed, const QUrl &start)
+QString loginLandedUrl(const QUrl &landed)
 {
-    return isWebUrl(landed) ? landed : start;
+    // The engine would sign in with a userinfo, so it is refused rather than stripped.
+    if (landed.authority(QUrl::FullyEncoded).contains('@')) {
+        return QString();
+    }
+
+    return loginSafeUrl(landed);
 }
 
 QString loginSafeUrl(const QUrl &url)
