@@ -386,7 +386,7 @@ static unsigned int reloadsDone(httrackp *opt)
 void HTTraQt::rewriteRelogin(const ReloginRequest &request, const LoginBundle &login)
 {
     const QByteArray bundle = request.bundle.toUtf8();
-    // A login with no cookie is still written, so the crawl reloads it signed out.
+    // As in WinHTTrack, a login with no cookie replaces the old one, and only a refused login does not.
     const LoginBundleResult check = loginBundleCheck(login);
 
     if (!check.ok) {

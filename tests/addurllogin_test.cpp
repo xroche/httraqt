@@ -438,6 +438,39 @@ int main(int argc, char **argv)
     expect(QFile::exists(ipBundle) && !fileText(ipBundle).contains("\tfresh\t"),
            "Done with no cookie saves a bundle without the old login");
     QFile::remove(ipBundle);
+
+    // A Done with no cookie on a bare address still marks it, and saves the address and the browser identity.
+    urlBox->setPlainText("http://127.0.0.1:1/");
+    app->SetProfile("CurrentUrl", urlBox->toPlainText());
+    urlBox->moveCursor(QTextCursor::Start);
+    tab->findChild<QPushButton *>("loginButton")->click();
+    QPointer<QWidget> bareLogin = shownLogin(app, true);
+    boxes.clear();
+
+    if (bareLogin) {
+        clickButton(app, bareLogin, _LOGIN_DONE);
+
+        waitFor([&bareLogin]() {
+            return bareLogin.isNull() && !boxes.isEmpty();
+        });
+    }
+
+    expect(boxes == QStringList(app->translate(_LOGIN_NO_COOKIES)), "Done with no cookie on a bare address says so");
+    expect(urlBox->toPlainText() == "http://127.0.0.1:1/#httrack-bundle=127.0.0.1",
+           "Done with no cookie adds the bundle suffix to a bare address");
+    QString heldUrl;
+
+    for (const LoginBundle &b : LoginProbe::heldLogins(app)) {
+        heldUrl = b.name == "127.0.0.1" ? b.url : heldUrl;
+    }
+
+    app->SetProfile("CurrentUrl", urlBox->toPlainText());
+    app->writeLoginBundles();
+    const QByteArray bareText = fileText(ipBundle);
+
+    expect(heldUrl.startsWith("http://127.0.0.1:1/") && bareText.contains("\nua ") && !bareText.contains("\tfresh\t"),
+           "Done with no cookie saves the address and the browser identity");
+    QFile::remove(ipBundle);
     boxes.clear();
 
     // The project's own Clear, which Delete project runs, still forgets everything of the project.
@@ -597,10 +630,19 @@ int main(int argc, char **argv)
     expect(jarText("/site.hts").contains("\tnew\tfresh"), "Done after Clear login rewrites the bundle");
     const QByteArray merged = jarText("/site.hts");
     relogin.cookies.clear();
+    QFile siteBundle(project + "/site.hts");
+    expect(siteBundle.open(QIODevice::WriteOnly) && siteBundle.write(QByteArray(merged).insert(merged.indexOf('\n') + 1,
+            "header X-Old: kept\nscope example.com\n")) > 0, "the bundle gets a header line");
+    siteBundle.close();
     LoginProbe::rewriteRelogin(app, ReloginRequest{"site", "", QUrl("https://example.com/"), ""}, relogin);
     const QByteArray emptied = jarText("/site.hts");
-    expect(!emptied.isEmpty() && emptied != merged && !emptied.contains("\tnew\tfresh"),
+    expect(!emptied.isEmpty() && emptied != merged && !emptied.contains("\tnew\tfresh")
+           && emptied.contains("header X-Old: kept"),
            "Done with no cookie rewrites the bundle without its cookie");
+    LoginBundle refused = relogin;
+    refused.url.clear();
+    LoginProbe::rewriteRelogin(app, ReloginRequest{"site", "", QUrl("https://example.com/"), ""}, refused);
+    expect(!loginBundleCheck(refused).ok && jarText("/site.hts") == emptied, "a refused login keeps the old bundle");
     endMirror();
     app->bundleDir.clear();
     expect(jarText("/site.hts") == emptied && jarText() == mirrorJar,

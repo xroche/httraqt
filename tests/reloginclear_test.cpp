@@ -294,7 +294,8 @@ int main(int argc, char **argv)
     // Clear, then Done with no new cookie: the bundle is rewritten without its cookie, as WinHTTrack does.
     reloginAsks = 0;
     hits = loginHits;
-    project = startMirror(app, base.path(), "empty", server.serverPort());
+    project = startMirror(app, base.path(), "empty", server.serverPort(),
+                          "header Authorization: Basic b2xkOm9sZA==\nscope 127.0.0.1\n");
     expect(waitFor([app]() {
         return shownLogin(app) != nullptr;
     }) && reloginAsks == 1, "the empty-login mirror opens the re-login window");
@@ -311,16 +312,22 @@ int main(int argc, char **argv)
         return loginHits >= hits + 2;
     }) && !profileHas(app, hits + 1), "the empty-login window reloads its page signed out");
 
+    const int beforeDone = requests.size();
+
     if (win) {
         clickButton(app, win, _LOGIN_DONE);
     }
 
-    expect(waitEnd(app), "the mirror ends after Done with no login");
+    expect(waitEnd(app), "the mirror ends after Done with no cookie");
     loginSetsCookie = true;
-    expect(QFile::exists(project + "/127.0.0.1.hts") && !fileText(project + "/127.0.0.1.hts").contains("\tsid\t"),
-           "Done with no login rewrites the bundle without the old cookie");
+    const QStringList afterDone = requests.mid(beforeDone);
+    expect(!afterDone.filter(QRegularExpression("^/private\\.html ")).isEmpty(), "Done with no cookie resumes the crawl");
+    expect(afterDone.filter(QRegularExpression("\\bsid=")).isEmpty(), "the crawl sends no old cookie after Done with no cookie");
+    const QByteArray emptied = fileText(project + "/127.0.0.1.hts");
+    expect(QFile::exists(project + "/127.0.0.1.hts") && !emptied.contains("\tsid\t") && emptied.contains("Authorization"),
+           "Done with no cookie merges into the bundle without the old cookie");
     expect(HTTraQt::profileValue(project, "CurrentUrl").contains("#httrack-bundle=127.0.0.1"),
-           "the start address keeps the suffix after a Done with no login");
+           "the start address keeps the suffix after a Done with no cookie");
 
     // Clear, then the mirror stops with the window open: the window closes and no login is applied.
     reloginAsks = 0;
