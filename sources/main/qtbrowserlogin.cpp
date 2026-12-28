@@ -707,8 +707,6 @@ void wipe(Profile *p, hts_browser_login_id traceId)
 
         const QUrl url = s->view->url().isEmpty() ? loginTypedUrl(s->address->text()) : s->view->url();
 
-        s->finalUrl = url.toString(QUrl::FullyEncoded);
-
         if (s->state == State::Open) {
             reload.insert(s->id, url);
             // The wipe deletes those sites' cookies.

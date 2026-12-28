@@ -63,6 +63,7 @@ static bool blockByFilter = false;
 #endif
 static QByteArray echoedCookie;
 static int echoes = 0;
+static int hangs = 0;
 
 static void watchWarnings(QtMsgType type, const QMessageLogContext &, const QString &msg)
 {
@@ -85,6 +86,7 @@ static void answer(QTcpSocket *s)
     QByteArray body = "<html><body>ok</body></html>";
 
     if (path == "/hang") {
+        hangs++;
         return;
     }
 
@@ -570,23 +572,29 @@ static void testDone(QWidget *parent)
     expect(profileCookies("projA").contains("sid"), "a MEMORY profile keeps its cookies with no window open");
 }
 
-/// Done before the first page commits reports no final URL, so the login is refused as in WinHTTrack.
-static void testDoneBeforeCommit(QWidget *parent)
+/// Done before the first page commits, with or without a CLEAR, reports no final URL, as in WinHTTrack.
+static void testDoneBeforeCommit(QWidget *parent, bool clear)
 {
     Host h;
     h.parent = parent;
     traced.events.clear();
+    const int before = hangs;
     hts_browser_login_request r = request(&h, "hang", "/hang");
     api->open(&r, nullptr);
     expect(waitFor([&]() {
-        return windowOf(parent) != nullptr && h.events.contains("open");
+        return windowOf(parent) != nullptr && h.events.contains("open") && hangs > before;
     }), "the window opens on a page that never answers");
-    waitFor([]() {
-        return false;
-    }, 1000);
     QDialog *w = windowOf(parent);
 
     if (w != nullptr) {
+        // Clear reloads the page, which must not report the start address either.
+        if (clear) {
+            button(w, "Clear login")->click();
+            expect(waitFor([&]() {
+                return hangs > before + 1;
+            }), "Clear reloads the page that never answers");
+        }
+
         button(w, "Done")->click();
     }
 
@@ -2700,7 +2708,8 @@ int main(int argc, char **argv)
     testTables();
     configure();
     testDone(parent);
-    testDoneBeforeCommit(parent);
+    testDoneBeforeCommit(parent, false);
+    testDoneBeforeCommit(parent, true);
     testReentrancy(parent);
     testRun(parent);
     testWindowClose(parent);
