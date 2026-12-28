@@ -523,7 +523,7 @@ void noteView(Session *s, int32_t result)
 {
     if (s->view != nullptr) {
         if (!s->view->url().isEmpty()) {
-            s->finalUrl = s->view->url().toString();
+            s->finalUrl = s->view->url().toString(QUrl::FullyEncoded);
         }
 
         s->windowSizeText = QString("%1x%2").arg(s->view->width()).arg(s->view->height());
@@ -712,7 +712,7 @@ void wipe(Profile *p, hts_browser_login_id traceId)
 
         const QUrl url = s->view->url().isEmpty() ? loginTypedUrl(s->address->text()) : s->view->url();
 
-        s->finalUrl = url.toString();
+        s->finalUrl = url.toString(QUrl::FullyEncoded);
 
         if (s->state == State::Open) {
             reload.insert(s->id, url);
@@ -909,7 +909,7 @@ void buildPage(Session *s, const QUrl &url)
 
         // The parent may delete the view without warning.
         if (!u.isEmpty()) {
-            t->finalUrl = u.toString();
+            t->finalUrl = u.toString(QUrl::FullyEncoded);
         }
 
         if (!t->donePrefix.isEmpty() && underPrefix(u, t->donePrefix)) {

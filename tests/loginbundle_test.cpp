@@ -61,7 +61,7 @@ static void testSafeUrl()
 
 static QString landed(const char *url)
 {
-    return loginLandedUrl(QUrl::fromEncoded(url));
+    return loginLandedUrl(QString::fromUtf8(url));
 }
 
 static void testLanded()
@@ -75,6 +75,13 @@ static void testLanded()
     expect(landed("https://user@landed.example/").isEmpty(), "refuses a landing with a user name");
     expect(landed("https://landed.example/a@b") == "https://landed.example/a@b", "keeps an @ in the path");
     expect(landed("https://@landed.example/").isEmpty(), "refuses a landing with an empty user name");
+    expect(landed("https://h.example/?a=%zz&r=%2F") == "https://h.example/?a=%zz&r=%2F", "keeps a stray % as it is");
+    expect(landed("https://h.example/a%2Fb/c") == "https://h.example/a%2Fb/c", "keeps an encoded slash in the path");
+    expect(landed("https://h.example/caf\xc3\xa9") == QString::fromUtf8("https://h.example/caf\xc3\xa9"),
+           "keeps a non-ASCII path as it is");
+    expect(landed("HTTP://h.example/").isEmpty(), "refuses an uppercase scheme, as WinHTTrack does");
+    expect(landed("https://h.example?x=@").isEmpty(), "refuses an @ when no slash ends the host");
+    expect(landed("https://h.example?x=1#a/@b") == "https://h.example?x=1", "looks for the @ after cutting the fragment");
     expect(isWebUrl(QUrl("http://a.example")) && !isWebUrl(QUrl("http://")), "a web address needs a host");
     expect(!isWebUrl(QUrl("httpx://a.example/login")) && !isWebUrl(QUrl("ftp://a.example/login")),
            "only http and https are web schemes");
