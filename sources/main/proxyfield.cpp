@@ -127,7 +127,7 @@ HostPort splitHostPort(const QString &address)
         rest.truncate(path); // the engine would read a path as part of the host
     }
 
-    // WinHTTrack drops whatever follows the colon, so a port that is no port leaves Port alone.
+    // Text after the colon that is not a number may be a password still being typed, so keep it.
     static const QRegularExpression hostPort("^(\\[[^\\]]*\\]|[^:\\[\\]]+):([^:]*)$");
     const QRegularExpressionMatch m = hostPort.match(rest);
 
@@ -135,8 +135,13 @@ HostPort splitHostPort(const QString &address)
         return {address.left(start) + rest, -1};
     }
 
-    static const QRegularExpression digits("^[0-9]{1,5}$");
-    const int port = digits.match(m.captured(2)).hasMatch() ? m.captured(2).toInt() : 0;
+    static const QRegularExpression digits("^[0-9]*$");
+
+    if (!digits.match(m.captured(2)).hasMatch()) {
+        return {address, -1};
+    }
+
+    const int port = m.captured(2).size() <= 5 ? m.captured(2).toInt() : 0;
     return {address.left(start) + m.captured(1), port >= 1 && port <= 65535 ? port : -1};
 }
 
