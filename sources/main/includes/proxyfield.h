@@ -37,7 +37,8 @@ struct HostPort {
 };
 
 /// Splits a trailing ":PORT" and any "/path" off a typed proxy ADDRESS, as WinHTTrack's address field does.
-/// A port that is not in 1..65535 is dropped with port -1. A bare IPv6 address keeps its colons.
+/// A number outside 1..65535 is dropped with port -1. Text that is not a number stays, with port -1.
+/// A bare IPv6 address keeps its colons.
 HostPort splitHostPort(const QString &address);
 
 /// Returns ADDRESS without the scheme that ProxyType TYPE already adds to -P.

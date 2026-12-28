@@ -1020,9 +1020,13 @@ static void proxyHostPort(HTTraQt *app)
         QLineEdit *address = d.findChild<QLineEdit *>("editProxy");
         QLineEdit *port = d.findChild<QLineEdit *>("editPort");
         port->setText("8080");
-        address->setText("http://proxy.lan:abc/");
+        address->setText("http://proxy.lan:3128/x");
         Q_EMIT address->editingFinished();
-        expect(address->text() == "http://proxy.lan" && port->text() == "8080", "leaving the address drops its path and a bad port", address->text());
+        expect(address->text() == "http://proxy.lan" && port->text() == "3128", "leaving the address drops its path", address->text());
+        port->setText("8080");
+        address->setText("user:secret");
+        Q_EMIT address->editingFinished();
+        expect(address->text() == "user:secret" && port->text() == "8080", "leaving a half-typed login keeps the password out of Port", address->text());
         d.findChild<QComboBox *>("comboProxyType")->setCurrentIndex(1); // SOCKS5
         address->setText("socks5://proxy.lan");
         Q_EMIT address->editingFinished();
