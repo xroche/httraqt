@@ -35,6 +35,22 @@ EXTRAS = {
         "Their licenses are listed at "
         "https://doc.qt.io/qt-6/qtwebengine-licensing.html",
     ),
+    "whttbrowserlogin": Entry(
+        "WinHTTrack browser login helper (WhttBrowserLogin.dll)",
+        "",
+        "Copyright (C) 2026 Xavier Roche and other contributors",
+        None,
+        "GPL-3.0-or-later, as in LICENSE.txt. The source is in BrowserLogin/ of\n"
+        "https://github.com/xroche/httrack-windows, at the commit HTTraQt's\n"
+        "distribution/httrack-windows.sha names.",
+    ),
+    "webview2": Entry(
+        "Microsoft Edge WebView2 loader",
+        "",
+        "Copyright (C) Microsoft Corporation",
+        "BSD-3-Clause",
+        "WhttBrowserLogin.dll, from WinHTTrack, links the WebView2 loader in.",
+    ),
     "msvc": Entry(
         "Microsoft Visual C++ runtime",
         "",

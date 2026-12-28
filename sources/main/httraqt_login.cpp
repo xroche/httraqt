@@ -213,7 +213,7 @@ QString HTTraQt::loginUnavailable()
         return QString(translate(_LOGIN_NOT_OPENED)).replace("%s", loginLibraryRefused);
     }
 
-    // The host asks at each use, so a runtime installed meanwhile works without a restart.
+    // The host asks at each use, so a runtime installed meanwhile works without a restart, unless pick() fell back.
     return loginHost->available() ? QString() : translate(_LOGIN_NO_RUNTIME);
 }
 

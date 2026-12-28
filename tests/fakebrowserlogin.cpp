@@ -3,7 +3,7 @@
 
 // This is a loadable login backend for loginbackend_test. FAKE_BL_MODE "null" serves no table, "abi" a table
 // of ABI 2, "pump" a cookies() that runs the event loop until FAKE_BL_PUMP is "stop", and "busy" that cookies()
-// and a forget() that answers BUSY.
+// and a forget() that answers BUSY, and "noruntime" an available() that finds no runtime.
 // Each call it gets is appended to the file FAKE_BL_LOG, and so are a window's end and the unload.
 #include <QByteArray>
 #include <QCoreApplication>
@@ -54,7 +54,7 @@ static int32_t HTS_BL_CALL fakeAvailable(char *version, size_t size)
         version[0] = '\0';
     }
 
-    return 1;
+    return qgetenv("FAKE_BL_MODE") == "noruntime" ? 0 : 1;
 }
 
 static hts_browser_login_id HTS_BL_CALL fakeOpen(const hts_browser_login_request *r, int32_t *result)
