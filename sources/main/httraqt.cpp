@@ -986,15 +986,13 @@ void HTTraQt::activatePage(int pageNum)
         launch();
     }
 
+    widgets[pageNum]->show();
+    // Focus the new page before the old one hides, or the focus passes through the tree and selects a folder.
+    focusPage(pageNum);
+
     for (int i = 0; i <= 5; i++) {
-        if (i == pageNum) {
-            if (widgets[i]->isHidden() == true) {
-                widgets[i]->show();
-            }
-        } else {
-            if (widgets[i]->isHidden() == false) {
-                widgets[i]->hide();
-            }
+        if (i != pageNum && !widgets[i]->isHidden()) {
+            widgets[i]->hide();
         }
     }
 
@@ -1004,6 +1002,33 @@ void HTTraQt::activatePage(int pageNum)
         newProjTab()->updateNext();
     }
     fitScrollArea(pagesScroll);
+}
+
+
+void HTTraQt::focusPage(int pageNum)
+{
+    QWidget *target = nullptr;
+
+    switch (pageNum) {
+        case NewProjPage:
+            target = newProjTab()->comboProjName;
+            // Typing replaces a name already there, as in WinHTTrack.
+            newProjTab()->comboProjName->lineEdit()->selectAll();
+            break;
+
+        case OptionsPage:
+            target = optionsTab()->textEdit;
+            break;
+
+        case ConfirmPage:
+            target = confirmTab()->radioStart->isChecked() ? confirmTab()->radioStart : confirmTab()->radioSave;
+            break;
+
+        default:
+            return;
+    }
+
+    target->setFocus(Qt::OtherFocusReason);
 }
 
 

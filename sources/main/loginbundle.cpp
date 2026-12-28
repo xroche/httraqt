@@ -128,14 +128,25 @@ int loginFindAddress(const QString &box, const QUrl &start, int rank, int *begin
     return count;
 }
 
-QString loginLandedUrl(const QUrl &landed)
+QString loginLandedUrl(const QString &landed)
 {
-    // As in WinHTTrack, a userinfo is refused rather than stripped, because the engine would sign in with it.
-    if (landed.authority(QUrl::FullyEncoded).contains('@')) {
+    // Works on the text, as WinHTTrack does, because QUrl would rewrite a stray '%' and move the crawl start.
+    const qsizetype scheme = landed.indexOf("://");
+
+    if (scheme < 0 || (landed.left(scheme) != "http" && landed.left(scheme) != "https")) {
         return QString();
     }
 
-    return loginSafeUrl(landed);
+    const QString kept = landed.left(landed.indexOf('#'));
+    const QString rest = kept.mid(scheme + 3);
+    const QString authority = rest.left(rest.indexOf('/'));
+
+    // A userinfo is refused rather than stripped, because the engine would sign in with it.
+    if (authority.isEmpty() || authority.contains('@')) {
+        return QString();
+    }
+
+    return kept;
 }
 
 QString loginSafeUrl(const QUrl &url)

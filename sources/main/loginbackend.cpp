@@ -623,7 +623,7 @@ void HTS_BL_CALL BrowserLoginHost::onInfo(void *ctx, const char *key, const char
     if (k == "user-agent") {
         s->end.userAgent = v;
     } else if (k == "final-url") {
-        s->end.finalUrl = QUrl(v);
+        s->end.finalUrl = v;
     }
 }
 

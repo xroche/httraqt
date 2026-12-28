@@ -1027,6 +1027,29 @@ static void testClearForgetsSites(QWidget *parent)
     api->forget("clearsites", HTS_BL_PROFILE_MEMORY, 0);
 }
 
+/// The final URL stays encoded, so the crawl starts on the page the browser showed.
+static void testFinalUrlEncoded(QWidget *parent)
+{
+    Host h;
+    h.parent = parent;
+    traced.events.clear();
+    hts_browser_login_request r = request(&h, "encoded", "/caf%C3%A9%20x?q=a%2Fb");
+    api->open(&r, nullptr);
+    expect(waitFor([&]() {
+        return traced.events.contains(traceOf(HTS_BL_EV_NAV_DONE, 200));
+    }), "the encoded page loads");
+    QDialog *w = windowOf(parent);
+
+    if (w != nullptr) {
+        button(w, "Done")->click();
+    }
+
+    expect(finishedWith(h, HTS_BL_RESULT_DONE_BUTTON), "Done ends the session");
+    expect(h.info.value("final-url") == (base + "/caf%C3%A9%20x?q=a%2Fb").toUtf8(),
+           qPrintable("final-url keeps its encoding, got " + QString::fromUtf8(h.info.value("final-url"))));
+    api->forget("encoded", HTS_BL_PROFILE_MEMORY, 0);
+}
+
 /// A missing helper process makes the backend refuse, where Qt would abort the process.
 static int testAbsentRuntime()
 {
@@ -2691,6 +2714,7 @@ int main(int argc, char **argv)
     testCookieChanges(parent);
     testExpiredCookie(parent);
     testClearForgetsSites(parent);
+    testFinalUrlEncoded(parent);
     testParentGone();
     testFreshInsideSignal(parent);
     testKeep(parent);
