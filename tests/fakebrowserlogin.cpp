@@ -54,7 +54,7 @@ static int32_t HTS_BL_CALL fakeAvailable(char *version, size_t size)
         version[0] = '\0';
     }
 
-    return 1;
+    return qgetenv("FAKE_BL_MODE") == "noruntime" ? 0 : 1;
 }
 
 static hts_browser_login_id HTS_BL_CALL fakeOpen(const hts_browser_login_request *r, int32_t *result)

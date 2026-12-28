@@ -262,6 +262,11 @@ bool BrowserLoginHost::pick(const QString &path, hts_browser_login_get_fn inProc
                 reason = get == nullptr ? QString("no %1 entry").arg(HTS_BROWSER_LOGIN_ENTRY)
                          : QString("no usable table for ABI %1").arg(HTS_BROWSER_LOGIN_ABI);
                 lib.reset();
+            } else if (inProcess != nullptr && table->available(nullptr, 0) == 0) {
+                // The in-process browser still logs in on a PC without the library's runtime.
+                reason = "the library finds no browser runtime";
+                table = nullptr;
+                lib.reset();
             }
         }
     }
