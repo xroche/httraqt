@@ -44,6 +44,9 @@ optionsMime::optionsMime(QWidget* parent, Qt::WindowFlags fl)
         mime[i]->setCompleter(nullptr);
         ident[i]->setToolTip(this->dialog->translate(_FILE_TYPE_TIP));
         mime[i]->setToolTip(this->dialog->translate(_MIME_TYPE_TIP));
+        // The column headers name eight rows each, so the row number tells them apart.
+        ident[i]->setAccessibleName(QString("%1 %2").arg(this->dialog->translate(_FILE_TYPES)).arg(i + 1));
+        mime[i]->setAccessibleName(QString("%1 %2").arg(this->dialog->translate(_MIME_ID)).arg(i + 1));
     }
 
     initTextPoints();

@@ -40,6 +40,9 @@
      </item>
      <item row="16" column="0">
       <widget class="QLabel" name="label1208">
+       <property name="buddy">
+        <cstring>comboMaxTransf</cstring>
+       </property>
        <property name="sizePolicy">
         <sizepolicy hsizetype="Expanding" vsizetype="Expanding">
          <horstretch>0</horstretch>
@@ -145,6 +148,9 @@
      </item>
      <item row="4" column="0">
       <widget class="QLabel" name="label1143">
+       <property name="buddy">
+        <cstring>comboMaxExtDep</cstring>
+       </property>
        <property name="sizePolicy">
         <sizepolicy hsizetype="Expanding" vsizetype="Expanding">
          <horstretch>0</horstretch>
@@ -228,6 +234,9 @@
      </item>
      <item row="8" column="0">
       <widget class="QLabel" name="label1209_2">
+       <property name="buddy">
+        <cstring>editMaxNHtml</cstring>
+       </property>
        <property name="sizePolicy">
         <sizepolicy hsizetype="Expanding" vsizetype="Expanding">
          <horstretch>0</horstretch>
@@ -272,6 +281,9 @@
      </item>
      <item row="12" column="0">
       <widget class="QLabel" name="label1210">
+       <property name="buddy">
+        <cstring>editPause</cstring>
+       </property>
        <property name="sizePolicy">
         <sizepolicy hsizetype="Expanding" vsizetype="Expanding">
          <horstretch>0</horstretch>
@@ -297,6 +309,9 @@
      </item>
      <item row="10" column="0">
       <widget class="QLabel" name="label1206">
+       <property name="buddy">
+        <cstring>editMaxSize</cstring>
+       </property>
        <property name="sizePolicy">
         <sizepolicy hsizetype="Expanding" vsizetype="Expanding">
          <horstretch>0</horstretch>
@@ -338,6 +353,9 @@
      </item>
      <item row="2" column="0">
       <widget class="QLabel" name="label1141">
+       <property name="buddy">
+        <cstring>comboMaxDep</cstring>
+       </property>
        <property name="sizePolicy">
         <sizepolicy hsizetype="Expanding" vsizetype="Expanding">
          <horstretch>0</horstretch>
@@ -418,6 +436,9 @@
      </item>
      <item row="14" column="0">
       <widget class="QLabel" name="label1207">
+       <property name="buddy">
+        <cstring>comboMaxTime</cstring>
+       </property>
        <property name="sizePolicy">
         <sizepolicy hsizetype="Expanding" vsizetype="Expanding">
          <horstretch>0</horstretch>
@@ -443,6 +464,9 @@
      </item>
      <item row="20" column="0">
       <widget class="QLabel" name="label1212">
+       <property name="buddy">
+        <cstring>comboMaxLinks</cstring>
+       </property>
        <property name="sizePolicy">
         <sizepolicy hsizetype="Expanding" vsizetype="Expanding">
          <horstretch>0</horstretch>
@@ -468,6 +492,9 @@
      </item>
      <item row="6" column="0">
       <widget class="QLabel" name="label1205">
+       <property name="buddy">
+        <cstring>editMaxHtml</cstring>
+       </property>
        <property name="sizePolicy">
         <sizepolicy hsizetype="Expanding" vsizetype="Expanding">
          <horstretch>0</horstretch>
@@ -509,6 +536,9 @@
      </item>
      <item row="18" column="0">
       <widget class="QLabel" name="label1211">
+       <property name="buddy">
+        <cstring>comboMaxConn</cstring>
+       </property>
        <property name="sizePolicy">
         <sizepolicy hsizetype="Expanding" vsizetype="Expanding">
          <horstretch>0</horstretch>

@@ -30,6 +30,9 @@
     <layout class="QVBoxLayout" name="verticalLayout">
      <item>
       <widget class="QLabel" name="label1196_1">
+       <property name="buddy">
+        <cstring>label1053_1</cstring>
+       </property>
        <property name="text">
         <string>Select browser</string>
        </property>
@@ -47,6 +50,9 @@
      </item>
      <item>
       <widget class="QLabel" name="label1196">
+       <property name="buddy">
+        <cstring>label1053</cstring>
+       </property>
        <property name="sizePolicy">
         <sizepolicy hsizetype="Expanding" vsizetype="Preferred">
          <horstretch>0</horstretch>
@@ -79,6 +85,9 @@
      </item>
      <item>
       <widget class="QLabel" name="label1196_2">
+       <property name="buddy">
+        <cstring>label1053_2</cstring>
+       </property>
        <property name="sizePolicy">
         <sizepolicy hsizetype="Expanding" vsizetype="Preferred">
          <horstretch>0</horstretch>
@@ -117,6 +126,9 @@
       <layout class="QHBoxLayout" name="layoutFromEmail">
        <item>
         <widget class="QLabel" name="labelFromEmail">
+         <property name="buddy">
+          <cstring>editFromEmail</cstring>
+         </property>
          <property name="text">
           <string>E-mail address for the From header:</string>
          </property>
@@ -132,6 +144,9 @@
       <layout class="QHBoxLayout" name="layoutAcceptLanguage">
        <item>
         <widget class="QLabel" name="labelAcceptLanguage">
+         <property name="buddy">
+          <cstring>editAcceptLanguage</cstring>
+         </property>
          <property name="text">
           <string>Languages</string>
          </property>
@@ -145,6 +160,9 @@
      </item>
      <item>
       <widget class="QLabel" name="labelOtherHeaders">
+       <property name="buddy">
+        <cstring>editOtherHeaders</cstring>
+       </property>
        <property name="text">
         <string>Additional HTTP Headers</string>
        </property>
@@ -164,6 +182,9 @@
       <layout class="QHBoxLayout" name="layoutDefaultReferer">
        <item>
         <widget class="QLabel" name="labelDefaultReferer">
+         <property name="buddy">
+          <cstring>editDefaultReferer</cstring>
+         </property>
          <property name="text">
           <string>Default referer URL</string>
          </property>
@@ -202,6 +223,9 @@
      </item>
      <item>
       <widget class="QLabel" name="label1197">
+       <property name="buddy">
+        <cstring>label1054</cstring>
+       </property>
        <property name="sizePolicy">
         <sizepolicy hsizetype="Expanding" vsizetype="Preferred">
          <horstretch>0</horstretch>

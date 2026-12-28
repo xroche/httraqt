@@ -75,6 +75,7 @@ void NewProjTab::translateTab(void)
     comboProjCat->setToolTip(translate(_PROJCAT_TIP));
     editBasePath->setToolTip(translate(_BASEPATH_TIP));
     label1228->setToolTip(translate(_SELECT_PATH_TIP));
+    label1228->setAccessibleName(translate(_SELECT_PATH_TIP)); // the button only shows "..."
 }
 
 

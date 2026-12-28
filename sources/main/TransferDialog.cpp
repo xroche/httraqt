@@ -22,6 +22,7 @@ TransferDialog::TransferDialog(std::function<QVector<t_StatsBuffer>()> source, c
     setWindowTitle(cTranslator::translate(_TRANSFER_INFO));
     list = new QComboBox(this);
     list->setToolTip(cTranslator::translate(_TRANSFER_LIST_TIP));
+    list->setAccessibleName(cTranslator::translate(_TRANSFER_LIST_TIP));
     bar = new QProgressBar(this);
     bar->setRange(0, 100);
     text = new QPlainTextEdit(this);
@@ -34,7 +35,9 @@ TransferDialog::TransferDialog(std::function<QVector<t_StatsBuffer>()> source, c
     QVBoxLayout *layout = new QVBoxLayout(this);
     layout->addWidget(list);
     layout->addWidget(bar);
-    layout->addWidget(new QLabel(cTranslator::translate(_MORE_INFO), this));
+    QLabel *more = new QLabel(cTranslator::translate(_MORE_INFO), this);
+    more->setBuddy(text);
+    layout->addWidget(more);
     layout->addWidget(text);
     layout->addWidget(freeze);
     layout->addWidget(buttons);

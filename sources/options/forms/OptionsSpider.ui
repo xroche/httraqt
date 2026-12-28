@@ -88,6 +88,9 @@
      </item>
      <item row="2" column="0">
       <widget class="QLabel" name="label1245">
+       <property name="buddy">
+        <cstring>label1238</cstring>
+       </property>
        <property name="sizePolicy">
         <sizepolicy hsizetype="Expanding" vsizetype="Preferred">
          <horstretch>0</horstretch>
@@ -130,6 +133,9 @@
      </item>
      <item row="10" column="0">
       <widget class="QLabel" name="labelCookiesFile">
+       <property name="buddy">
+        <cstring>editCookiesFile</cstring>
+       </property>
        <property name="text">
         <string>Load cookies from file:</string>
        </property>
@@ -158,6 +164,9 @@
      </item>
      <item row="12" column="0">
       <widget class="QLabel" name="labelSitemapUrl">
+       <property name="buddy">
+        <cstring>editSitemapUrl</cstring>
+       </property>
        <property name="text">
         <string>Sitemap address:</string>
        </property>
@@ -182,6 +191,9 @@
      </item>
      <item row="7" column="0">
       <widget class="QLabel" name="labelHostAlias">
+       <property name="buddy">
+        <cstring>editHostAlias</cstring>
+       </property>
        <property name="text">
         <string>Host aliases:</string>
        </property>
@@ -231,6 +243,9 @@
      </item>
      <item row="4" column="0">
       <widget class="QLabel" name="label1256">
+       <property name="buddy">
+        <cstring>label1033_2</cstring>
+       </property>
        <property name="sizePolicy">
         <sizepolicy hsizetype="Expanding" vsizetype="Preferred">
          <horstretch>0</horstretch>

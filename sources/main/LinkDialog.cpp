@@ -85,6 +85,7 @@ LinkDialog::LinkDialog(const QString &question, const QStringList &scopes, QWidg
     scopeMenu = new QComboBox(box);
     scopeMenu->addItems(scopes);
     scopeMenu->setToolTip(cTranslator::translate(_LINK_SCOPE_TIP));
+    scopeMenu->setAccessibleName(scopeMenu->toolTip());
     grid->addWidget(scopeMenu, 4, 0, 1, 2);
     group->button(IgnoreLink)->setChecked(true);
 
