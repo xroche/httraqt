@@ -682,7 +682,7 @@ jobs:
       - name: Build WhttBrowserLogin.dll at distribution/httrack-windows.sha
         shell: pwsh
         env:
-          # As in httrack-windows: vcpkg gives up at once on a download error, so curl retries.
+          # As in httrack-windows: vcpkg does not retry a codeload 503, so curl does.
           X_VCPKG_ASSET_SOURCES: 'x-script,curl.exe --location --fail --silent --show-error --retry 5 --retry-all-errors --retry-delay 3 --create-dirs --output {dst} {url}'
         run: |
           $sha = (Get-Content distribution\httrack-windows.sha -Raw).Trim()
@@ -819,9 +819,15 @@ jobs:
           # Control: without its catalogs and help the app must log the warnings checked below.
           Rename-Item "$app\lang" "$app\lang.hidden"
           Rename-Item "$app\html" "$app\html.hidden"
+          # Control: a file that is not a DLL must make the app warn as checked below.
+          Rename-Item "$app\WhttBrowserLogin.dll" "$app\WhttBrowserLogin.dll.hidden"
+          Set-Content "$app\WhttBrowserLogin.dll" "not a DLL"
           Run-App -seconds 5 -stderrLog $noDataLog | Out-Null
+          Remove-Item "$app\WhttBrowserLogin.dll"
+          Rename-Item "$app\WhttBrowserLogin.dll.hidden" "$app\WhttBrowserLogin.dll"
           Rename-Item "$app\lang.hidden" "$app\lang"
           Rename-Item "$app\html.hidden" "$app\html"
+          if (-not (Select-String -Quiet -Path $noDataLog -Pattern "Browser login: .* not used")) { Get-Content $noDataLog; throw "the control run did not warn about a bad WhttBrowserLogin.dll" }
           foreach ($m in $missing) {
             if (-not (Select-String -SimpleMatch -Quiet -Path $noDataLog -Pattern $m)) { Get-Content $noDataLog; throw "the control run did not log '$m'" }
           }
