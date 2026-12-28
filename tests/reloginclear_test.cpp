@@ -291,7 +291,7 @@ int main(int argc, char **argv)
     expect(HTTraQt::profileValue(project, "CurrentUrl").contains("#httrack-bundle=127.0.0.1"),
            "the start address keeps the bundle suffix after Clear");
 
-    // Clear, then Done with no new cookie: the bundle stays.
+    // Clear, then Done with no new cookie: the bundle is rewritten without its cookie, as WinHTTrack does.
     reloginAsks = 0;
     hits = loginHits;
     project = startMirror(app, base.path(), "empty", server.serverPort());
@@ -317,8 +317,8 @@ int main(int argc, char **argv)
 
     expect(waitEnd(app), "the mirror ends after Done with no login");
     loginSetsCookie = true;
-    expect(fileText(project + "/127.0.0.1.hts").contains("\tsid\t"), "the bundle keeps its login after a Done with no login");
-    expect(fileText(project + "/cookies.txt").contains("\tsid\t"), "cookies.txt keeps the old login after a Done with no login");
+    expect(QFile::exists(project + "/127.0.0.1.hts") && !fileText(project + "/127.0.0.1.hts").contains("\tsid\t"),
+           "Done with no login rewrites the bundle without the old cookie");
     expect(HTTraQt::profileValue(project, "CurrentUrl").contains("#httrack-bundle=127.0.0.1"),
            "the start address keeps the suffix after a Done with no login");
 

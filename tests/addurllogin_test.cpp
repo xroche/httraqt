@@ -409,7 +409,7 @@ int main(int argc, char **argv)
     expect(holder && holder->isVisible(), "Done after Clear login leaves the other window open");
     expect(closeLogin(holder), "the other window closes");
 
-    // After Clear login, a Done with no cookie keeps the login the project saved before.
+    // After Clear login, a Done with no cookie replaces the saved login, as WinHTTrack does.
     urlBox->setPlainText("http://127.0.0.1:1/#httrack-bundle=127.0.0.1");
     app->SetProfile("CurrentUrl", urlBox->toPlainText());
     app->writeLoginBundles();
@@ -431,11 +431,12 @@ int main(int argc, char **argv)
         });
     }
 
-    expect(boxes == QStringList(app->translate(_LOGIN_NO_COOKIES)), "Done with no cookie says nothing was saved");
+    expect(boxes == QStringList(app->translate(_LOGIN_NO_COOKIES)), "Done with no cookie says the address is saved");
     expect(urlBox->toPlainText() == "http://127.0.0.1:1/#httrack-bundle=127.0.0.1",
            "Done with no cookie keeps the address suffix");
     app->writeLoginBundles();
-    expect(fileText(ipBundle).contains("\tfresh\t"), "the bundle keeps its login after Clear and a Done with no cookie");
+    expect(QFile::exists(ipBundle) && !fileText(ipBundle).contains("\tfresh\t"),
+           "Done with no cookie saves a bundle without the old login");
     QFile::remove(ipBundle);
     boxes.clear();
 
@@ -597,11 +598,13 @@ int main(int argc, char **argv)
     const QByteArray merged = jarText("/site.hts");
     relogin.cookies.clear();
     LoginProbe::rewriteRelogin(app, ReloginRequest{"site", "", QUrl("https://example.com/"), ""}, relogin);
-    expect(jarText("/site.hts") == merged, "Done with no cookie keeps the saved login");
+    const QByteArray emptied = jarText("/site.hts");
+    expect(!emptied.isEmpty() && emptied != merged && !emptied.contains("\tnew\tfresh"),
+           "Done with no cookie rewrites the bundle without its cookie");
     endMirror();
     app->bundleDir.clear();
-    expect(jarText("/site.hts").contains("\tnew\tfresh") && jarText() == mirrorJar,
-           "the merged bundle and cookies.txt stay when the mirror ends");
+    expect(jarText("/site.hts") == emptied && jarText() == mirrorJar,
+           "the rewritten bundle and cookies.txt stay when the mirror ends");
 
 #ifndef Q_OS_WIN
     // The engine refuses to start on a bundle it cannot read. Windows cannot take read access away.
