@@ -55,6 +55,14 @@ NewProjTab::NewProjTab(QWidget* parent, Qt::WindowFlags fl)
     connect(comboProjName, &QComboBox::editTextChanged, this, &NewProjTab::updateNext);
     connect(comboProjCat->lineEdit(), &QLineEdit::textEdited, this, [this] { categoryEdited = true; });
     connect(comboProjCat, &QComboBox::activated, this, [this] { categoryEdited = true; });
+    // An editable combo box keeps Enter, so it presses Next itself, as the main window does for other fields.
+    for (QComboBox *box : {comboProjName, comboProjCat}) {
+        connect(box->lineEdit(), &QLineEdit::returnPressed, this, [this] {
+            if (mainWindow->buttonsWidget->nextButton->isEnabled()) {
+                mainWindow->buttonsWidget->nextButton->click();
+            }
+        });
+    }
     connect(label1228, &QPushButton::clicked, this, &NewProjTab::onBrowseProject);
     setAcceptDrops(true);
 #if !defined(Q_OS_WIN) && !defined(Q_OS_MACOS)
@@ -89,6 +97,7 @@ bool NewProjTab::testIt()
 
     if (baseDir.length() <= 0) {
         MessageBox::exec(this, translate(_NODIR), translate(_TYPENEWPROJ), QMessageBox::Critical);
+        editBasePath->setFocus(Qt::OtherFocusReason);
         return (false);
     }
 
@@ -97,6 +106,7 @@ bool NewProjTab::testIt()
     if (verz.exists() == false) {
         if (verz.mkpath(baseDir) == false) {
             MessageBox::exec(this, translate(_CREATEERR), translate(_CANOTCREATEDIR), QMessageBox::Critical);
+            editBasePath->setFocus(Qt::OtherFocusReason);
 
             return (false);
         }
@@ -108,6 +118,7 @@ bool NewProjTab::testIt()
 
     if (projName.isEmpty()) {
         MessageBox::exec(this, translate(_NOPROJ), translate(_TYPENEWPROJ), QMessageBox::Critical);
+        comboProjName->setFocus(Qt::OtherFocusReason);
 
         return (false);
     }
@@ -121,6 +132,7 @@ bool NewProjTab::testIt()
     if (dr.exists() == false) {
         if (dr.mkpath(newPrDir) == false) {
             MessageBox::exec(this, translate(_CREATEERR), translate(_CANOTCREATEDIR), QMessageBox::Critical);
+            comboProjName->setFocus(Qt::OtherFocusReason);
 
             return false;
         }

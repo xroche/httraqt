@@ -9,6 +9,7 @@
 #include <cstdlib>
 #include <QAbstractButton>
 #include <QApplication>
+#include <QAbstractItemView>
 #include <QComboBox>
 #include <QDir>
 #include <QElapsedTimer>
@@ -26,6 +27,7 @@
 #include <QToolBar>
 #include "httraqt.h"
 #include "buttonPanel.h"
+#include "NewProjTab.h"
 #include "testdir.h"
 
 namespace
@@ -83,14 +85,15 @@ void expectFocus(QWidget *w, const char *why)
     }
 }
 
-/// Fails unless Tab follows WinHTTrack's order and types nothing in the URL box.
+/// Fails unless Tab follows WinHTTrack's order, then the wizard buttons, the tree and back to the URL box.
 /// The login button is hidden without a login backend, so only the login builds check its place.
 void checkUrlTabOrder()
 {
     QWidget *page = app->widgets[Options];
     QTextEdit *box = page->findChild<QTextEdit *>("textEdit");
     box->setPlainText("http://127.0.0.1:1/");
-    QStringList expected = {"comboAction", "label04", "label05_2", "loginButton", "label1286", "label12", "label01"};
+    QStringList expected = {"comboAction", "label04", "label05_2", "loginButton", "label1286", "label12", "label01",
+                            "backButton", "nextButton", "stopButton", "helpButton", "dirView", "textEdit"};
 
     if (!page->findChild<QWidget *>("loginButton")->isVisible()) {
         expected.removeAll("loginButton");
@@ -107,6 +110,76 @@ void checkUrlTabOrder()
     }
 
     box->setFocus(Qt::OtherFocusReason);
+}
+
+/// Enter types in the URL box, opens a tree folder, presses a focused button, and otherwise presses Next.
+void checkEnter()
+{
+    QTextEdit *box = app->widgets[Options]->findChild<QTextEdit *>("textEdit");
+    box->setPlainText("http://127.0.0.1:1/");
+    box->moveCursor(QTextCursor::End);
+    box->setFocus(Qt::OtherFocusReason);
+    QTest::keyClick(box, Qt::Key_Return);
+
+    if (app->currentTab != Options || box->toPlainText() != "http://127.0.0.1:1/\n") {
+        fail("Enter in the URL box did not type a new line");
+    }
+
+    app->dirView->setFocus(Qt::OtherFocusReason);
+    QTest::keyClick(app->dirView, Qt::Key_Return);
+
+    if (app->currentTab != Options) {
+        fail("Enter in the tree pressed Next");
+    }
+
+    app->buttonsWidget->backButton->setFocus(Qt::OtherFocusReason);
+    QTest::keyClick(app->buttonsWidget->backButton, Qt::Key_Return);
+
+    if (app->currentTab != NewProject) {
+        fail("Enter on the focused Back button did not go back");
+    }
+
+    projectBox("comboProjName")->setFocus(Qt::OtherFocusReason);
+    QTest::keyClick(projectBox("comboProjName")->lineEdit(), Qt::Key_Return);
+
+    if (app->currentTab != Options) {
+        fail("Enter in the project name did not press Next");
+    }
+
+    app->buttonsWidget->backButton->click();
+    QLineEdit *basePath = app->widgets[NewProject]->findChild<QLineEdit *>("editBasePath");
+    basePath->setFocus(Qt::OtherFocusReason);
+    QTest::keyClick(basePath, Qt::Key_Return);
+
+    if (app->currentTab != Options) {
+        fail("Enter in the base folder did not press Next");
+    }
+}
+
+/// After an error box, the focus is on the field to correct, as WinHTTrack does.
+void checkProjectErrors()
+{
+    QLineEdit *basePath = app->widgets[NewProject]->findChild<QLineEdit *>("editBasePath");
+    NewProjTab *page = static_cast<NewProjTab *>(app->widgets[NewProject]);
+    const QString oldBase = basePath->text();
+    QTimer answer;
+    QObject::connect(&answer, &QTimer::timeout, &answer, [] {
+        if (QMessageBox *m = question()) {
+            m->accept();
+        }
+    });
+    answer.start(50);
+
+    basePath->setText("");
+    app->dirView->setFocus(Qt::OtherFocusReason);
+    page->testIt();
+    expectFocus(basePath, "an empty base folder did not focus it");
+
+    basePath->setText(oldBase);
+    projectBox("comboProjName")->setEditText("");
+    app->dirView->setFocus(Qt::OtherFocusReason);
+    page->testIt();
+    expectFocus(projectBox("comboProjName"), "a missing name did not focus it");
 }
 
 /// Leaving the name box keeps a typed name that differs from a project only by case.
@@ -232,6 +305,14 @@ void tick(const QString &base)
 
     switch (step) {
     case NewOnStart:
+        expectFocus(app->buttonsWidget->nextButton, "the welcome page did not focus Next");
+
+        for (const char *sheet : {"progressSheet", "failedSheet"}) {
+            if (app->widgets[4]->findChild<QAbstractItemView *>(sheet)->tabKeyNavigation()) {
+                fail("Tab walks the cells of a progress table and never leaves it");
+            }
+        }
+
         app->newProjAct->trigger();
         next();
         break;
@@ -263,6 +344,8 @@ void tick(const QString &base)
             fail("New before a project is open did not go back to the welcome page");
         }
 
+        expectFocus(app->buttonsWidget->nextButton, "back on the welcome page, Next has no focus");
+
         clickNext();
         next();
         break;
@@ -276,6 +359,7 @@ void tick(const QString &base)
 
             checkEmptyName();
             checkNameCase();
+            checkProjectErrors();
 
             closeAndRefuse(false, "");
             next();
@@ -310,6 +394,7 @@ void tick(const QString &base)
         if (app->currentTab == Options) {
             expectFocus(app->widgets[Options]->findChild<QTextEdit *>("textEdit"), "the URL page did not focus the URL box");
             checkUrlTabOrder();
+            checkEnter();
             checkUrlBox();
             app->currentWorkDir = base; // page 2 of a new project reloads the stored base folder
             app->widgets[Options]->findChild<QTextEdit *>("textEdit")->setText("http://127.0.0.1:1/");

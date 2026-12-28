@@ -256,6 +256,8 @@ class HTTraQt: public QMainWindow, public Ui::MainWindow, public cTranslator, pu
 
     protected:
         void closeEvent(QCloseEvent *event) override;
+        /// Enter that no control used presses Next, as the default button of WinHTTrack's wizard.
+        void keyPressEvent(QKeyEvent *event) override;
         void dragEnterEvent(QDragEnterEvent *event) override;
         void dragMoveEvent(QDragMoveEvent *event) override;
         /// Opens each dropped file as a project, as WinHTTrack's main frame does.

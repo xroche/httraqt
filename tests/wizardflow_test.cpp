@@ -397,6 +397,11 @@ void tick(const QString &, const QString &dir)
             app->SetProfile("Near", 1);
             app->projectChosen = true; // as after a mirror
             app->activatePage(Final);
+
+            if (app->focusWidget() != buttons->nextButton) {
+                fail("the final page did not focus Finish, so Enter would not start a new project");
+            }
+
             click(buttons->nextButton);
             next();
         }
