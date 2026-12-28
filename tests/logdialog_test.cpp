@@ -142,6 +142,7 @@ int main(int argc, char **argv)
     QApplication::sendEvent(box, &press);
     expect(view->textCursor().selectedText() == "match" && view->textCursor().selectionStart() == 0,
            "Enter in the find box moves one match");
+    expect(enter.isVisible(), "Enter in the find box keeps the log viewer open");
 
     if (failures == 0) {
         std::printf("logdialog: all checks passed\n");
