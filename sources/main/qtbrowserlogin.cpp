@@ -518,8 +518,8 @@ void setStatus(Session *s, const QString &text)
 
 void buildPage(Session *s, const QUrl &url);
 
-/// The end sequence reports these values for a session ending with RESULT.
-void noteView(Session *s, int32_t result)
+/// Notes the view's URL and size for the end sequence.
+void noteView(Session *s)
 {
     if (s->view != nullptr) {
         if (!s->view->url().isEmpty()) {
@@ -527,11 +527,6 @@ void noteView(Session *s, int32_t result)
         }
 
         s->windowSizeText = QString("%1x%2").arg(s->view->width()).arg(s->view->height());
-    }
-
-    // A page that never committed a URL ends on the one it was opening, unless the browser is gone.
-    if (s->finalUrl.isEmpty() && result != HTS_BL_RESULT_BROWSER_GONE) {
-        s->finalUrl = s->start.toString();
     }
 }
 
@@ -548,7 +543,7 @@ void finish(Session *s, int32_t result)
     deliverOpen(s);
 
     // on_open may have destroyed the parent, and the window with it.
-    noteView(s, result);
+    noteView(s);
     const QString userAgent = s->profile->web->httpUserAgent();
 
     const bool harvested = result == HTS_BL_RESULT_DONE_BUTTON || result == HTS_BL_RESULT_DONE_WINDOW
@@ -679,7 +674,7 @@ void harvest(Session *s, int32_t result)
     s->result = result;
 
     // The parent may destroy the window early.
-    noteView(s, result);
+    noteView(s);
 
     if (!s->window.isNull()) {
         blockParent(s, true);
@@ -940,6 +935,11 @@ void buildPage(Session *s, const QUrl &url)
         }
 
         trace(id, HTS_BL_EV_NAV_DONE, li.url().toString(), http ? li.errorCode() : noHttpStatus);
+
+        // WebView2 commits an error page at the failed URL, so WinHTTrack reports it.
+        if (li.status() == QWebEngineLoadingInfo::LoadFailedStatus && !li.url().isEmpty()) {
+            t->finalUrl = li.url().toString();
+        }
 
         if (li.status() == QWebEngineLoadingInfo::LoadSucceededStatus && !t->automation.isEmpty() && t->page != nullptr) {
             t->page->runJavaScript(QString::fromUtf8(t->automation));

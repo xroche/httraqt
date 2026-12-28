@@ -9,7 +9,10 @@
 #undef QT_CORE_LIB
 #include "check.h"
 
+#include <arpa/inet.h>
+#include <netinet/in.h>
 #include <spawn.h>
+#include <sys/socket.h>
 #include <sys/wait.h>
 #include <unistd.h>
 
@@ -1032,6 +1035,43 @@ void testCrashFinalUrl()
     expect(r->finalUrl == "http://wk.test/crash", "a crash keeps the last URL as the final URL");
 }
 
+/// Done before the page commits reports no final URL, so the login is refused, as in WinHTTrack.
+void testNoCommitFinalUrl()
+{
+    // A server that accepts and never answers.
+    const int fd = socket(AF_INET, SOCK_STREAM, 0);
+    sockaddr_in a;
+    std::memset(&a, 0, sizeof(a));
+    a.sin_family = AF_INET;
+    a.sin_addr.s_addr = htonl(INADDR_LOOPBACK);
+    socklen_t len = sizeof(a);
+    const bool listening = fd >= 0 && bind(fd, reinterpret_cast<sockaddr *>(&a), len) == 0 && listen(fd, 4) == 0
+                           && getsockname(fd, reinterpret_cast<sockaddr *>(&a), &len) == 0;
+    expect(listening, "a silent server listens");
+    Run run;
+    Run *r = &run;
+    expect(openRun(r, HTS_BL_PROFILE_MEMORY, "wknocommit") == HTS_BL_RESULT_OK, "open() for the no-commit check");
+    const hts_browser_login_id sid = r->sid;
+    Session *s = findSession(sid);
+
+    if (s == nullptr || !listening) {
+        expect(false, "the no-commit session is open");
+        ::close(fd);
+        return;
+    }
+
+    NSString *url = [NSString stringWithFormat:@"http://127.0.0.1:%d/hang", ntohs(a.sin_port)];
+    [s->view loadRequest:[NSURLRequest requestWithURL:[NSURL URLWithString:url]]];
+    const bool started = pumpUntil(waitMs, ^{
+        Session *t = findSession(sid);
+        return t != nullptr && [t->provisional.path isEqualToString:@"/hang"] && t->view.loading;
+    });
+    expect(started, "control: the silent page is loading");
+    expect(closeRun(r, HTS_BL_CLOSE_HARVEST) == HTS_BL_RESULT_DONE_HOST, "the loading session still harvests");
+    expect(r->finalUrl.find("/hang") == std::string::npos, "a page that never committed is not the final URL");
+    ::close(fd);
+}
+
 /// The second process of the KEEP check: reads the store the first one left. Returns 0 when the cookie is there.
 int keepRead(const char *folder, const char *uuid)
 {
@@ -1121,6 +1161,9 @@ int main(int argc, char **argv)
 
         @autoreleasepool {
             testSameSite();
+        }
+        @autoreleasepool {
+            testNoCommitFinalUrl();
         }
         @autoreleasepool {
             testNilUuid();

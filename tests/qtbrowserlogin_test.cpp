@@ -84,6 +84,10 @@ static void answer(QTcpSocket *s)
     QByteArray head = "HTTP/1.1 200 OK\r\nContent-Type: text/html\r\n";
     QByteArray body = "<html><body>ok</body></html>";
 
+    if (path == "/hang") {
+        return;
+    }
+
     if (path == "/login") {
         head = "HTTP/1.1 302 Found\r\nLocation: /home\r\nSet-Cookie: sid=secret; Path=/; HttpOnly\r\n"
                "Set-Cookie: keep=1; Path=/; Max-Age=3600\r\n";
@@ -566,6 +570,33 @@ static void testDone(QWidget *parent)
     expect(profileCookies("projA").contains("sid"), "a MEMORY profile keeps its cookies with no window open");
 }
 
+/// Done before the first page commits reports no final URL, so the login is refused as in WinHTTrack.
+static void testDoneBeforeCommit(QWidget *parent)
+{
+    Host h;
+    h.parent = parent;
+    traced.events.clear();
+    hts_browser_login_request r = request(&h, "hang", "/hang");
+    api->open(&r, nullptr);
+    expect(waitFor([&]() {
+        return windowOf(parent) != nullptr && h.events.contains("open");
+    }), "the window opens on a page that never answers");
+    waitFor([]() {
+        return false;
+    }, 1000);
+    QDialog *w = windowOf(parent);
+
+    if (w != nullptr) {
+        button(w, "Done")->click();
+    }
+
+    expect(finishedWith(h, HTS_BL_RESULT_DONE_BUTTON), "Done ends the session before the page commits");
+    expect(!traced.events.contains(traceOf(HTS_BL_EV_NAV_DONE, 200)), "the page never loaded");
+    expect(!h.info.contains("final-url"),
+           qPrintable("no final-url before a page commits, got " + QString::fromUtf8(h.info.value("final-url"))));
+    api->forget("hang", HTS_BL_PROFILE_MEMORY, 0);
+}
+
 /// Checks which calls answer BUSY inside a callback, and closes a session from another thread.
 static void testReentrancy(QWidget *parent)
 {
@@ -603,8 +634,8 @@ static void testReentrancy(QWidget *parent)
                       << "opened"), qPrintable("pumping calls answer BUSY inside a callback: " + inside.join(',')));
     expect(nested.result == HTS_BL_RESULT_DISCARDED && !nested.events.contains("cookie"),
            "DISCARDED delivers no cookie");
-    expect(nested.info.value("final-url") == (base + "/home").toUtf8(),
-           qPrintable("a session discarded before its page loaded reports the URL it opened, got "
+    expect(!nested.info.contains("final-url"),
+           qPrintable("a session discarded before its page loaded reports no URL, got "
                       + QString::fromUtf8(nested.info.value("final-url"))));
 
     std::thread([id]() {
@@ -2646,6 +2677,7 @@ int main(int argc, char **argv)
     testTables();
     configure();
     testDone(parent);
+    testDoneBeforeCommit(parent);
     testReentrancy(parent);
     testRun(parent);
     testWindowClose(parent);

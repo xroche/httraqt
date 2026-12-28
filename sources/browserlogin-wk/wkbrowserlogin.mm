@@ -995,10 +995,6 @@ void destroyWindow(Session *s)
 
 void captureEnd(Session *s)
 {
-    if (s->view != nil && s->view.URL != nil) {
-        s->finalUrl = s->view.URL.absoluteString;
-    }
-
     if (s->window != nil) {
         const NSSize size = s->window.contentView.frame.size;
         s->windowSize = [NSString stringWithFormat:@"%dx%d", static_cast<int>(std::lround(size.width)),
@@ -1327,6 +1323,12 @@ void navFailed(hts_browser_login_id sid, WKNavigation *nav, NSError *e)
     }
 
     NSURL *failed = e.userInfo[NSURLErrorFailingURLErrorKey] ?: s->provisional;
+
+    // WebView2 commits an error page at the failed URL, so WinHTTrack reports it.
+    if (failed != nil) {
+        s->finalUrl = failed.absoluteString;
+    }
+
     trace(sid, HTS_BL_EV_NAV_DONE, failed.absoluteString, s->navStatus);
 
     if ((s = findSession(sid)) == nullptr || s->state != State::Open || s->view == nil) {
@@ -1452,8 +1454,11 @@ bool testPinned(SecTrustRef trust)
 
     if (s != nullptr && s->view == object && s->errorNav == nil && s->view.URL != nil) {
         s->address.stringValue = s->view.URL.absoluteString;
-        // A crashed page has no URL, so the last one seen is the final one.
-        s->finalUrl = s->view.URL.absoluteString;
+
+        // A same-page change counts, but a URL still loading has not committed, as in WinHTTrack.
+        if (!s->view.loading) {
+            s->finalUrl = s->view.URL.absoluteString;
+        }
     }
 }
 
@@ -1526,6 +1531,16 @@ bool testPinned(SecTrustRef trust)
     }
 
     handler(WKNavigationResponsePolicyAllow);
+}
+
+- (void)webView:(WKWebView *)webView didCommitNavigation:(WKNavigation *)navigation
+{
+    Session *s = findSession(self.sid);
+
+    // Only a committed page is final, so Done before the first commit is refused, as in WinHTTrack.
+    if (s != nullptr && navigation != s->errorNav && webView.URL != nil) {
+        s->finalUrl = webView.URL.absoluteString;
+    }
 }
 
 - (void)webView:(WKWebView *)webView didFinishNavigation:(WKNavigation *)navigation
