@@ -2,7 +2,7 @@
 // Copyright (C) 2026 Xavier Roche
 
 // Checks the main window against WinHTTrack: Quit, File > New, accelerators, no toolbar, the icon and banner,
-// the URL box height, and Next greyed without a name.
+// the URL box height, Next greyed without a name, and the focus each page starts with.
 // With the argument "start", the window is closed on the welcome page instead.
 
 #include <cstdio>
@@ -19,6 +19,7 @@
 #include <QScrollArea>
 #include <QScrollBar>
 #include <QStandardPaths>
+#include <QTest>
 #include <QTextEdit>
 #include <QTimer>
 #include <QToolBar>
@@ -70,6 +71,43 @@ void clickBack()
 QComboBox *projectBox(const char *name)
 {
     return app->widgets[NewProject]->findChild<QComboBox *>(name);
+}
+
+/// Fails unless the focus is on @p w, the field WinHTTrack's page starts in.
+void expectFocus(QWidget *w, const char *why)
+{
+    if (app->focusWidget() != w) {
+        std::printf("focus is on %s\n", app->focusWidget() ? qPrintable(app->focusWidget()->objectName()) : "nothing");
+        fail(why);
+    }
+}
+
+/// Tab walks the URL page in WinHTTrack's order, starting in the URL box, which Tab leaves.
+void checkUrlTabOrder()
+{
+    QWidget *page = app->widgets[Options];
+    QTextEdit *box = page->findChild<QTextEdit *>("textEdit");
+    box->setPlainText("http://127.0.0.1:1/");
+    QStringList expected = {"comboAction", "label04", "label05_2", "loginButton", "label1286", "label12", "label01"};
+
+    if (!page->findChild<QWidget *>("loginButton")->isVisible()) {
+        expected.removeAll("loginButton");
+    }
+
+    for (const QString &name : expected) {
+        QTest::keyClick(app->focusWidget(), Qt::Key_Tab);
+
+        if (app->focusWidget() == nullptr || app->focusWidget()->objectName() != name) {
+            std::printf("expected %s\n", qPrintable(name));
+            expectFocus(nullptr, "Tab left the URL page's order");
+        }
+    }
+
+    if (box->toPlainText() != "http://127.0.0.1:1/") {
+        fail("Tab typed into the URL box");
+    }
+
+    box->setFocus(Qt::OtherFocusReason);
 }
 
 /// With no usable project name, Next is greyed and the info box asks for one, as in WinHTTrack.
@@ -189,6 +227,7 @@ void tick(const QString &base)
 
     case BackToNewProject:
         if (app->currentTab == NewProject) {
+            expectFocus(projectBox("comboProjName"), "Next to the project page did not focus the name");
             if (projectBox("comboProjName")->currentText() == "halftyped" || projectBox("comboProjCat")->currentText() == "halfcat") {
                 fail("New kept the half-typed project");
             }
@@ -226,6 +265,8 @@ void tick(const QString &base)
 
     case ToOptions:
         if (app->currentTab == Options) {
+            expectFocus(app->widgets[Options]->findChild<QTextEdit *>("textEdit"), "the URL page did not focus the URL box");
+            checkUrlTabOrder();
             checkUrlBox();
             app->currentWorkDir = base; // page 2 of a new project reloads the stored base folder
             app->widgets[Options]->findChild<QTextEdit *>("textEdit")->setText("http://127.0.0.1:1/");
@@ -244,6 +285,7 @@ void tick(const QString &base)
 
     case ToConfirm:
         if (app->currentTab == Confirm) {
+            expectFocus(app->widgets[Confirm]->findChild<QWidget *>("radioStart"), "the confirm page did not focus its choice");
             closeAndRefuse(false, "");
             next();
         }
@@ -260,6 +302,7 @@ void tick(const QString &base)
 
     case BackToOptions:
         if (app->currentTab == Options) {
+            expectFocus(app->widgets[Options]->findChild<QTextEdit *>("textEdit"), "Back to the URL page did not focus the URL box");
             clickBack();
             next();
         }
@@ -270,6 +313,12 @@ void tick(const QString &base)
         if (app->currentTab == NewProject) {
             if (QFile::exists(spawned)) {
                 fail("a second program started too early");
+            }
+
+            expectFocus(projectBox("comboProjName"), "Back to the project page did not focus the name");
+
+            if (projectBox("comboProjName")->lineEdit()->selectedText() != "mainwindow") {
+                fail("the focused name is not selected, so typing would not replace it");
             }
 
             app->newProjAct->trigger();

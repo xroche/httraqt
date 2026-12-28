@@ -92,6 +92,14 @@ OptionsTab::OptionsTab(QWidget *parent, Qt::WindowFlags fl)
         browserLogin();
     });
     updateLoginButton();
+
+    // WinHTTrack's order starts in the URL box, where Tab leaves rather than types.
+    textEdit->setTabChangesFocus(true);
+    const QList<QWidget *> order = {textEdit, comboAction, label04, label05_2, loginButton, label1286, label12, label01};
+
+    for (int i = 1; i < order.size(); i++) {
+        setTabOrder(order[i - 1], order[i]);
+    }
 }
 
 
