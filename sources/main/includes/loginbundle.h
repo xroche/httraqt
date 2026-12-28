@@ -32,8 +32,7 @@ int loginFindAddress(const QString &box, const QUrl &start, int rank, int *begin
 /// Returns the page the address TYPED opens, where a bare host gets http://, or an empty URL for a blank one.
 QUrl loginTypedUrl(const QString &typed);
 
-/// Returns the address a login saves for the page LANDED, or "" so the engine refuses it, as WinHTTrack does,
-/// when LANDED is not a web address or carries a userinfo.
+/// Returns the URL to save for LANDED, or "" for a non-web or userinfo address, so the engine refuses it.
 QString loginLandedUrl(const QUrl &landed);
 
 /// Returns URL without userinfo and fragment, or "" for a non-web address.

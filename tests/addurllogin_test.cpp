@@ -473,29 +473,44 @@ int main(int argc, char **argv)
     QFile::remove(ipBundle);
     boxes.clear();
 
-    // A login that lands on a page that is not a web page is refused, and the box and the held logins stay.
-    urlBox->setPlainText("http://127.0.0.1:1/");
-    urlBox->moveCursor(QTextCursor::Start);
-    const int heldBefore = LoginProbe::heldLogins(app).size();
-    tab->findChild<QPushButton *>("loginButton")->click();
-    QPointer<QWidget> blankLogin = shownLogin(app, true);
-    QWebEngineView *blankView = blankLogin ? blankLogin->findChild<QWebEngineView *>() : nullptr;
+    // A refused landing must not save the start address, nor replace the earlier login.
+    LoginBundle earlier;
+    earlier.name = "127.0.0.1";
+    earlier.agent = "earlier";
+    earlier.url = "http://127.0.0.1:1/#httrack-bundle=127.0.0.1";
+    app->holdLogin(earlier);
 
-    if (blankView) {
-        blankView->setUrl(QUrl("about:blank"));
-        waitFor([blankView]() {
-            return blankView->url() == QUrl("about:blank");
-        });
-        clickButton(app, blankLogin, _LOGIN_DONE);
-        waitFor([&blankLogin]() {
-            return blankLogin.isNull() && !boxes.isEmpty();
-        });
+    for (const char *landing : {
+                "about:blank", "http://u:p@127.0.0.1:1/"
+            }) {
+        urlBox->setPlainText("http://127.0.0.1:1/");
+        urlBox->moveCursor(QTextCursor::Start);
+        tab->findChild<QPushButton *>("loginButton")->click();
+        QPointer<QWidget> refusedLogin = shownLogin(app, true);
+        QWebEngineView *refusedView = refusedLogin ? refusedLogin->findChild<QWebEngineView *>() : nullptr;
+        boxes.clear();
+
+        if (refusedView) {
+            refusedView->setUrl(QUrl(landing));
+            expect(refusedView->url() == QUrl(landing), qPrintable(QString("the view reports %1").arg(landing)));
+            clickButton(app, refusedLogin, _LOGIN_DONE);
+            waitFor([&refusedLogin]() {
+                return refusedLogin.isNull() && !boxes.isEmpty();
+            });
+        }
+
+        QString heldAgent;
+
+        for (const LoginBundle &b : LoginProbe::heldLogins(app)) {
+            heldAgent = b.name == "127.0.0.1" ? b.agent : heldAgent;
+        }
+
+        expect(refusedView != nullptr && boxes.size() == 1 && boxes.first().startsWith(app->translate(_LOGIN_REFUSED)),
+               qPrintable(QString("a login that lands on %1 is refused").arg(landing)));
+        expect(urlBox->toPlainText() == "http://127.0.0.1:1/" && heldAgent == "earlier",
+               qPrintable(QString("a login that lands on %1 keeps the box and the earlier login").arg(landing)));
     }
 
-    expect(blankView != nullptr && boxes.size() == 1 && boxes.first().startsWith(app->translate(_LOGIN_REFUSED)),
-           "a login that lands on a blank page is refused");
-    expect(urlBox->toPlainText() == "http://127.0.0.1:1/" && LoginProbe::heldLogins(app).size() == heldBefore,
-           "a refused landing keeps the box and the held logins");
     boxes.clear();
 
     // The project's own Clear, which Delete project runs, still forgets everything of the project.
