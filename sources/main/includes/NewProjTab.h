@@ -52,6 +52,8 @@ class NewProjTab : public QWidget, public Ui::NewProjTab, public cTranslator
         QStringList currentsubdirs;
 
     protected:
+        /// Presses Next on Enter in the name box.
+        bool eventFilter(QObject *watched, QEvent *event) override;
         void dragEnterEvent(QDragEnterEvent *event) override;
         void dropEvent(QDropEvent *event) override;
 

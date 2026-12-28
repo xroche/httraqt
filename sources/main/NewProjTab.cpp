@@ -25,6 +25,7 @@
 #include <QDragEnterEvent>
 #include <QDropEvent>
 #include <QFileInfo>
+#include <QKeyEvent>
 #include <QLineEdit>
 #include <QMessageBox>
 #include <QPushButton>
@@ -55,14 +56,8 @@ NewProjTab::NewProjTab(QWidget* parent, Qt::WindowFlags fl)
     connect(comboProjName, &QComboBox::editTextChanged, this, &NewProjTab::updateNext);
     connect(comboProjCat->lineEdit(), &QLineEdit::textEdited, this, [this] { categoryEdited = true; });
     connect(comboProjCat, &QComboBox::activated, this, [this] { categoryEdited = true; });
-    // An editable combo box keeps Enter, so it presses Next itself, as the main window does for other fields.
-    for (QComboBox *box : {comboProjName, comboProjCat}) {
-        connect(box->lineEdit(), &QLineEdit::returnPressed, this, [this] {
-            if (mainWindow->buttonsWidget->nextButton->isEnabled()) {
-                mainWindow->buttonsWidget->nextButton->click();
-            }
-        });
-    }
+    // The name box keeps Enter when the name matches a project, so Next is pressed here, once.
+    comboProjName->installEventFilter(this);
     connect(label1228, &QPushButton::clicked, this, &NewProjTab::onBrowseProject);
     setAcceptDrops(true);
 #if !defined(Q_OS_WIN) && !defined(Q_OS_MACOS)
@@ -270,6 +265,20 @@ void NewProjTab::projectInfoEntered()
 
     editedName = temp;
 }
+
+bool NewProjTab::eventFilter(QObject *watched, QEvent *event)
+{
+    QPushButton *next = mainWindow->buttonsWidget->nextButton;
+
+    if (event->type() != QEvent::KeyPress || !HTTraQt::isPlainEnter(static_cast<QKeyEvent *>(event)) || !next->isEnabled()) {
+        return QWidget::eventFilter(watched, event);
+    }
+
+    projectInfoEntered();
+    next->click();
+    return true;
+}
+
 
 void NewProjTab::dragEnterEvent(QDragEnterEvent *event)
 {

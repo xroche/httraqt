@@ -5,6 +5,7 @@
 
 #include <QLabel>
 #include "wizardtest.h"
+#include <QTabWidget>
 #include "ProgressTab.h"
 #include "stoprequest.h"
 
@@ -24,8 +25,11 @@ QByteArray serve(const QByteArray &path)
     return "<html><a href=\"" + path + "x.html\">next</a></html>";
 }
 
-void setup(Page)
+void setup(Page page)
 {
+    if (page == Confirm) {
+        app->buttonsWidget->nextButton->setFocus(Qt::TabFocusReason); // the user tabbed to Finish
+    }
 }
 
 // Is this round's mirror stoppable, with its progress page refreshed?
@@ -41,6 +45,13 @@ void tick(const QString &url, const QString &base)
     fillWizard(url, base, projects[round], setup);
 
     if (step == Running && running()) {
+        QWidget *tabs = app->widgets[Progress]->findChild<QTabWidget *>("tabWidget");
+
+        // On Cancel, a second Enter after Finish would ask to stop the mirror.
+        if (app->focusWidget() != tabs && !tabs->isAncestorOf(app->focusWidget())) {
+            fail("the progress page left the focus on a wizard button");
+        }
+
         app->onStopAll();
         next();
     } else if (step == WaitEnd && app->currentTab == Final) {

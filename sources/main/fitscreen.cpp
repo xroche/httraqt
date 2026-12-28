@@ -34,7 +34,6 @@ QScrollArea *wrapInScrollArea(QWidget *content)
     QScrollArea *area = new QScrollArea();
     area->setObjectName(content->objectName() + "Scroll");
     area->setFrameShape(QFrame::NoFrame);
-    area->setFocusPolicy(Qt::NoFocus); // Tab goes to the controls inside, never to the frame
     area->setWidgetResizable(true);
 
     if (QSplitter *split = qobject_cast<QSplitter *>(parent)) {

@@ -2,7 +2,7 @@
 // Copyright (C) 2026 Xavier Roche
 
 // Checks the main window against WinHTTrack: Quit, File > New, accelerators, no toolbar, the icon and banner,
-// the URL box height, Next greyed without a name, and the focus each page starts with.
+// the URL box height, Next greyed without a name, the focus each page starts with, Tab, and Enter.
 // With the argument "start", the window is closed on the welcome page instead.
 
 #include <cstdio>
@@ -17,6 +17,7 @@
 #include <QLabel>
 #include <QLineEdit>
 #include <QMessageBox>
+#include <QPushButton>
 #include <QRadioButton>
 #include <QScrollArea>
 #include <QScrollBar>
@@ -112,7 +113,19 @@ void checkUrlTabOrder()
     box->setFocus(Qt::OtherFocusReason);
 }
 
-/// Enter types in the URL box, opens a tree folder, presses a focused button, and otherwise presses Next.
+/// Sends Enter where a real keyboard does, to the focused widget, then checks the page it lands on.
+void pressEnter(QWidget *focus, Qt::Key key, Qt::KeyboardModifiers mods, int page, const char *why)
+{
+    focus->setFocus(Qt::OtherFocusReason);
+    QTest::keyClick(app->focusWidget(), key, mods);
+
+    if (app->currentTab != page) {
+        std::printf("on page %d\n", app->currentTab);
+        fail(why);
+    }
+}
+
+/// Enter types in the URL box, stays in the tree, presses a focused button, and otherwise presses Next once.
 void checkEnter()
 {
     QTextEdit *box = app->widgets[Options]->findChild<QTextEdit *>("textEdit");
@@ -125,35 +138,33 @@ void checkEnter()
         fail("Enter in the URL box did not type a new line");
     }
 
-    app->dirView->setFocus(Qt::OtherFocusReason);
-    QTest::keyClick(app->dirView, Qt::Key_Return);
+    QPushButton *back = app->buttonsWidget->backButton;
+    QComboBox *name = projectBox("comboProjName");
+    pressEnter(app->dirView, Qt::Key_Return, Qt::NoModifier, Options, "Enter in the tree pressed Next");
+    pressEnter(back, Qt::Key_Return, Qt::ControlModifier, Options, "Ctrl+Enter pressed a button");
+    pressEnter(back, Qt::Key_Return, Qt::NoModifier, NewProject, "Enter on the focused Back button did not go back");
 
-    if (app->currentTab != Options) {
-        fail("Enter in the tree pressed Next");
-    }
-
-    app->buttonsWidget->backButton->setFocus(Qt::OtherFocusReason);
-    QTest::keyClick(app->buttonsWidget->backButton, Qt::Key_Return);
-
-    if (app->currentTab != NewProject) {
-        fail("Enter on the focused Back button did not go back");
-    }
-
-    projectBox("comboProjName")->setFocus(Qt::OtherFocusReason);
-    QTest::keyClick(projectBox("comboProjName")->lineEdit(), Qt::Key_Return);
-
-    if (app->currentTab != Options) {
-        fail("Enter in the project name did not press Next");
-    }
-
-    app->buttonsWidget->backButton->click();
+    // The URL box holds an address, so a second Next would leave the URL page.
+    name->setEditText("enter-new-name");
+    pressEnter(name, Qt::Key_Return, Qt::NoModifier, Options, "Enter in a new project name did not press Next once");
+    back->click();
+    // Back lists the project just made, so the name now matches an item, which the box keeps Enter for.
+    pressEnter(name, Qt::Key_Return, Qt::NoModifier, Options, "Enter in an existing project name did not press Next");
+    back->click();
+    pressEnter(projectBox("comboProjCat"), Qt::Key_Enter, Qt::KeypadModifier, Options,
+               "keypad Enter in the category did not press Next once");
+    back->click();
     QLineEdit *basePath = app->widgets[NewProject]->findChild<QLineEdit *>("editBasePath");
     basePath->setFocus(Qt::OtherFocusReason);
-    QTest::keyClick(basePath, Qt::Key_Return);
+    QKeyEvent held(QEvent::KeyPress, Qt::Key_Return, Qt::NoModifier, QString(), true);
+    QApplication::sendEvent(basePath, &held);
 
-    if (app->currentTab != Options) {
-        fail("Enter in the base folder did not press Next");
+    if (app->currentTab != NewProject) {
+        fail("a held Enter pressed Next");
     }
+
+    name->setEditText("mainwindow"); // the project the later steps expect
+    pressEnter(basePath, Qt::Key_Return, Qt::NoModifier, Options, "Enter in the base folder did not press Next");
 }
 
 /// After an error box, the focus is on the field to correct, as WinHTTrack does.
