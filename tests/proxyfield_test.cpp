@@ -95,6 +95,11 @@ int main()
         {"fe80::1", "fe80::1", -1},
         {"fe80::1:8080", "fe80::1:8080", -1},
         {"u@proxy.lan:8080", "u@proxy.lan", 8080},
+        {"user:p/w@proxy.lan:3128", "user:p/w@proxy.lan", 3128},
+        {"http://u:p@proxy.lan:3128/", "http://u:p@proxy.lan", 3128},
+        {"u:p@[::1]:8080", "u:p@[::1]", 8080},
+        {"u:p@proxy.lan", "u:p@proxy.lan", -1},
+        {"a:b@c/d@proxy.lan:9", "a:b@c/d@proxy.lan", 9},
     };
 
     for (const auto &c : hostPorts) {

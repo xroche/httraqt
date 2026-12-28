@@ -117,9 +117,11 @@ QString proxyScheme(int type)
 
 HostPort splitHostPort(const QString &address)
 {
-    const int start = hostStart(address);
+    // A login may hold ':' and '/', so only what follows the last '@' is host and port.
+    const int scheme = hostStart(address);
+    const int start = scheme + address.mid(scheme).lastIndexOf('@') + 1;
     QString rest = address.mid(start);
-    const int path = rest.indexOf('/', rest.lastIndexOf('@') + 1);
+    const int path = rest.indexOf('/');
 
     if (path >= 0) {
         rest.truncate(path); // the engine would read a path as part of the host
