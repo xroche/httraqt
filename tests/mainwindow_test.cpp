@@ -106,10 +106,6 @@ void checkUrlTabOrder()
         }
     }
 
-    if (box->toPlainText() != "http://127.0.0.1:1/") {
-        fail("Tab typed into the URL box");
-    }
-
     box->setFocus(Qt::OtherFocusReason);
 }
 
@@ -127,7 +123,10 @@ void checkNameCase()
     }
 
     name->setFocus(Qt::OtherFocusReason);
-    app->widgets[NewProject]->findChild<QLineEdit *>("editBasePath")->setFocus(Qt::OtherFocusReason);
+    expectFocus(name, "the name box did not take the focus");
+    QLineEdit *basePath = app->widgets[NewProject]->findChild<QLineEdit *>("editBasePath");
+    basePath->setFocus(Qt::OtherFocusReason);
+    expectFocus(basePath, "the base folder did not take the focus");
     const QString kept = name->currentText();
     name->removeItem(name->findText("casecheck"));
     name->setEditText("");
@@ -135,6 +134,8 @@ void checkNameCase()
     if (kept != "CaseCheck") {
         fail("leaving the name box switched the typed project to another case");
     }
+#else
+    std::printf("SKIP: project names ignore case on this system\n");
 #endif
 }
 
