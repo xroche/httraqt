@@ -20,6 +20,7 @@
 
 #include <QFileDialog>
 #include <QComboBox>
+#include <QCompleter>
 #include <QDir>
 #include <QDragEnterEvent>
 #include <QDropEvent>
@@ -56,6 +57,10 @@ NewProjTab::NewProjTab(QWidget* parent, Qt::WindowFlags fl)
     connect(comboProjCat, &QComboBox::activated, this, [this] { categoryEdited = true; });
     connect(label1228, &QPushButton::clicked, this, &NewProjTab::onBrowseProject);
     setAcceptDrops(true);
+#if !defined(Q_OS_WIN) && !defined(Q_OS_MACOS)
+    // Here "Foo" and "foo" are two projects, so leaving the box must not switch a typed "Foo" to "foo".
+    comboProjName->completer()->setCaseSensitivity(Qt::CaseSensitive);
+#endif
 }
 
 

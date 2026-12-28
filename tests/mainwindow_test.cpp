@@ -16,6 +16,7 @@
 #include <QLabel>
 #include <QLineEdit>
 #include <QMessageBox>
+#include <QRadioButton>
 #include <QScrollArea>
 #include <QScrollBar>
 #include <QStandardPaths>
@@ -82,7 +83,8 @@ void expectFocus(QWidget *w, const char *why)
     }
 }
 
-/// Tab walks the URL page in WinHTTrack's order, starting in the URL box, which Tab leaves.
+/// Fails unless Tab follows WinHTTrack's order and types nothing in the URL box.
+/// The login button is hidden without a login backend, so only the login builds check its place.
 void checkUrlTabOrder()
 {
     QWidget *page = app->widgets[Options];
@@ -96,10 +98,11 @@ void checkUrlTabOrder()
 
     for (const QString &name : expected) {
         QTest::keyClick(app->focusWidget(), Qt::Key_Tab);
+        const QString got = app->focusWidget() ? app->focusWidget()->objectName() : "nothing";
 
-        if (app->focusWidget() == nullptr || app->focusWidget()->objectName() != name) {
-            std::printf("expected %s\n", qPrintable(name));
-            expectFocus(nullptr, "Tab left the URL page's order");
+        if (got != name) {
+            std::printf("expected %s, focus is on %s\n", qPrintable(name), qPrintable(got));
+            fail("Tab left the URL page's order");
         }
     }
 
@@ -108,6 +111,44 @@ void checkUrlTabOrder()
     }
 
     box->setFocus(Qt::OtherFocusReason);
+}
+
+/// Leaving the name box keeps a typed name that differs from a project only by case.
+void checkNameCase()
+{
+#if !defined(Q_OS_WIN) && !defined(Q_OS_MACOS)
+    QComboBox *name = projectBox("comboProjName");
+    name->addItem("casecheck");
+    name->setEditText("CaseCheck");
+    app->activateWindow();
+
+    if (!QTest::qWaitForWindowActive(app)) {
+        fail("the window cannot be activated");
+    }
+
+    name->setFocus(Qt::OtherFocusReason);
+    app->widgets[NewProject]->findChild<QLineEdit *>("editBasePath")->setFocus(Qt::OtherFocusReason);
+    const QString kept = name->currentText();
+    name->removeItem(name->findText("casecheck"));
+    name->setEditText("");
+
+    if (kept != "CaseCheck") {
+        fail("leaving the name box switched the typed project to another case");
+    }
+#endif
+}
+
+/// The confirm page focuses "save settings only" when that is the checked choice.
+void checkConfirmSave()
+{
+    QRadioButton *start = app->widgets[Confirm]->findChild<QRadioButton *>("radioStart");
+    QRadioButton *save = app->widgets[Confirm]->findChild<QRadioButton *>("radioSave");
+    save->setChecked(true);
+    start->setFocus(Qt::OtherFocusReason);
+    app->activatePage(Confirm);
+    expectFocus(save, "the confirm page did not focus the checked choice");
+    start->setChecked(true);
+    start->setFocus(Qt::OtherFocusReason);
 }
 
 /// With no usable project name, Next is greyed and the info box asks for one, as in WinHTTrack.
@@ -233,6 +274,7 @@ void tick(const QString &base)
             }
 
             checkEmptyName();
+            checkNameCase();
 
             closeAndRefuse(false, "");
             next();
@@ -286,6 +328,7 @@ void tick(const QString &base)
     case ToConfirm:
         if (app->currentTab == Confirm) {
             expectFocus(app->widgets[Confirm]->findChild<QWidget *>("radioStart"), "the confirm page did not focus its choice");
+            checkConfirmSave();
             closeAndRefuse(false, "");
             next();
         }

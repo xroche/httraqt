@@ -1010,17 +1010,17 @@ void HTTraQt::focusPage(int pageNum)
     QWidget *target = nullptr;
 
     switch (pageNum) {
-        case 1:
+        case NewProjPage:
             target = newProjTab()->comboProjName;
             // Typing replaces a name already there, as in WinHTTrack.
             newProjTab()->comboProjName->lineEdit()->selectAll();
             break;
 
-        case 2:
+        case OptionsPage:
             target = optionsTab()->textEdit;
             break;
 
-        case 3:
+        case ConfirmPage:
             target = confirmTab()->radioStart->isChecked() ? confirmTab()->radioStart : confirmTab()->radioSave;
             break;
 
