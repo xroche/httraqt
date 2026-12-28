@@ -59,14 +59,22 @@ static void testSafeUrl()
     expect(safe("file:///etc/passwd").isEmpty(), "refuses a file address");
 }
 
-static void testPick()
+static QString landed(const char *url)
 {
-    const QUrl start("https://start.example/x");
-    expect(pickLanded(QUrl("https://landed.example/y"), start) == QUrl("https://landed.example/y"), "keeps a web landing");
-    expect(pickLanded(QUrl("about:blank"), start) == start, "falls back on a blank page");
-    expect(pickLanded(QUrl(), start) == start, "falls back on no page");
-    expect(pickLanded(QUrl("https:///nohost"), start) == start, "falls back on a landing without a host");
-    expect(pickLanded(QUrl("ftp://f.example/"), start) == start, "falls back on a non-web scheme");
+    return loginLandedUrl(QUrl::fromEncoded(url));
+}
+
+static void testLanded()
+{
+    expect(landed("https://landed.example/y?q=1#t") == "https://landed.example/y?q=1", "keeps a web landing without its fragment");
+    expect(landed("about:blank").isEmpty(), "refuses a blank page");
+    expect(landed("").isEmpty(), "refuses no page");
+    expect(landed("https:///nohost").isEmpty(), "refuses a landing without a host");
+    expect(landed("ftp://f.example/").isEmpty(), "refuses a non-web scheme");
+    expect(landed("https://user:pw@landed.example/").isEmpty(), "refuses a landing with a user and a password");
+    expect(landed("https://user@landed.example/").isEmpty(), "refuses a landing with a user name");
+    expect(landed("https://landed.example/a@b") == "https://landed.example/a@b", "keeps an @ in the path");
+    expect(landed("https://@landed.example/").isEmpty(), "refuses a landing with an empty user name");
     expect(isWebUrl(QUrl("http://a.example")) && !isWebUrl(QUrl("http://")), "a web address needs a host");
     expect(!isWebUrl(QUrl("httpx://a.example/login")) && !isWebUrl(QUrl("ftp://a.example/login")),
            "only http and https are web schemes");
@@ -704,7 +712,7 @@ static void testForgetFiles()
 int main()
 {
     testSafeUrl();
-    testPick();
+    testLanded();
     testPickAddress();
     testFindAddress();
     testHosts();
