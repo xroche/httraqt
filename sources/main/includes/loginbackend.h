@@ -86,8 +86,8 @@ class BrowserLoginHost : public QObject
         /// It cannot wait for the windows to end, so the owner calls finish() before it destroys any request parent.
         ~BrowserLoginHost() override;
 
-        /// Uses the library at PATH when it loads, serves our ABI and, if INPROCESS is given, finds its runtime.
-        /// Else uses the table INPROCESS gives, if any.
+        /// Uses the library at PATH when it loads and serves our ABI, else the table INPROCESS gives, if any.
+        /// With INPROCESS, the library must also find its runtime.
         /// WHY, when given, gets why the library was refused, or "". Returns false when neither is usable,
         /// or when a backend is already picked. A backend serves one live host only, because its pumping calls do not nest.
         /// A library whose window outlived its host serves no later host. A refused library stays loaded.

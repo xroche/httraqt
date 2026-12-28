@@ -985,16 +985,17 @@ static void checkLibrary(const QString &dir)
 
     QFile::remove(log);
     qputenv("FAKE_BL_MODE", "noruntime");
+    const QString noRuntime = copyOf("noruntime-");
     {
         BrowserLoginHost host;
-        expect(host.pick(refused, &fakeGet, &why) && why.contains("runtime") && host.available(),
+        expect(host.pick(noRuntime, &fakeGet, &why) && why.contains("runtime") && host.available(),
                "a library without its runtime gives way to the in-process table");
         LoginWindowRequest r;
         r.project = dir + "/p";
         host.open(r);
         host.finish(3000);
-        expect(!readLog(log).contains("open"), "the library without its runtime opens no window");
     }
+    expect(readLog(log) == "get\n", "a library without its runtime is dropped and opens no window");
     {
         BrowserLoginHost host;
         expect(host.pick(refused, nullptr, &why) && why.isEmpty() && !host.available(),

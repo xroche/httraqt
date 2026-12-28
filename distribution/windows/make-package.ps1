@@ -59,7 +59,7 @@ foreach ($f in Get-ChildItem "$stage\*.dll") {
 if ($uncovered) { throw "no third-party notice covers $($uncovered -join ', ')" }
 $qtSbom = Join-Path (Split-Path (Split-Path (Get-Command windeployqt).Source)) "sbom"
 & python "$src\distribution\third-party-notices.py" --notices "$HttrackPrefix\share\doc\httrack\THIRD-PARTY-NOTICES.txt" --qt-sbom $qtSbom @qtModules `
-    --extra chromium --extra msvc --extra webview2 -o "$stage\THIRD-PARTY-NOTICES.txt"
+    --extra chromium --extra msvc --extra webview2 --extra whttbrowserlogin -o "$stage\THIRD-PARTY-NOTICES.txt"
 if ($LASTEXITCODE -ne 0) { throw "third-party-notices.py failed" }
 
 # Every DLL a packaged file imports must be in the package or be part of Windows.

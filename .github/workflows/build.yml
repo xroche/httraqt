@@ -678,9 +678,12 @@ jobs:
           & "$env:HTTRACK\tools\windows-install.ps1" -Prefix $env:INST
           "$env:INST\bin" >> $env:GITHUB_PATH
 
-      # WinHTTrack's WebView2 login helper. Its CI artifacts expire, so it is built here from the pinned commit.
+      # Built here, so it compiles against the same engine header as httraqt.exe.
       - name: Build WhttBrowserLogin.dll at distribution/httrack-windows.sha
         shell: pwsh
+        env:
+          # As in httrack-windows: vcpkg gives up at once on a download error, so curl retries.
+          X_VCPKG_ASSET_SOURCES: 'x-script,curl.exe --location --fail --silent --show-error --retry 5 --retry-all-errors --retry-delay 3 --create-dirs --output {dst} {url}'
         run: |
           $sha = (Get-Content distribution\httrack-windows.sha -Raw).Trim()
           $hw = "$env:RUNNER_TEMP\httrack-windows"
@@ -824,6 +827,8 @@ jobs:
           }
           $from = Run-App -seconds 10 -stderrLog $log
           if (-not $from -or -not $from.StartsWith("$app\", [StringComparison]::OrdinalIgnoreCase)) { throw "libhttrack.dll came from '$from'" }
+          # The app picks its login backend at startup and warns when it refuses the DLL.
+          if (Select-String -Quiet -Path $log -Pattern "Browser login: .* not used") { Get-Content $log; throw "the installed app refused WhttBrowserLogin.dll" }
           foreach ($m in $missing) {
             if (Select-String -SimpleMatch -Quiet -Path $log -Pattern $m) { Get-Content $log; throw "the installed app logged '$m'" }
           }
