@@ -7,6 +7,11 @@ set(routed [==[runs-on: ${{ matrix.login-browser == 'OFF' && vars.SELFHOSTED_ON 
 file(GLOB workflows "${SRC}/.github/workflows/*.yml" "${SRC}/.github/workflows/*.yaml")
 set(count 0)
 foreach(wf ${workflows})
+    # A matrix built by an expression has no runner lines to check.
+    file(STRINGS "${wf}" computed REGEX "^ *(matrix|include):[ ]*\\$")
+    if(computed)
+        message(FATAL_ERROR "a matrix must list its values, in ${wf}:\n${computed}")
+    endif()
     file(STRINGS "${wf}" lines REGEX "runs-on|^ *runner:")
     foreach(line IN LISTS lines)
         string(STRIP "${line}" line)
