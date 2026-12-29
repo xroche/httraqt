@@ -1474,7 +1474,7 @@ bool testPinned(SecTrustRef trust)
 
         // A pending load is not in the history yet, but a pending history load may be.
         if ((!s->view.loading || [s->view.URL isEqual:s->view.backForwardList.currentItem.URL])
-                && ![s->view.URL isEqual:s->committed]) {
+                && ![s->view.URL isEqual:s->pending] && ![s->view.URL isEqual:s->committed]) {
             s->committed = s->view.URL;
             noteFinal(s, s->view.URL);
         }

@@ -930,7 +930,7 @@ void buildPage(Session *s, const QUrl &url)
         t->address->setText(u.toString());
 
         // A pending load is not in the history yet, but a pending history load may be.
-        if (t->page != nullptr && u == t->page->history()->currentItem().url()) {
+        if (t->page != nullptr && u != t->loading && u == t->page->history()->currentItem().url()) {
             noteUrl(t, u);
         }
 
