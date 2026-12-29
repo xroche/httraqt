@@ -123,7 +123,7 @@ bool HTTraQt::takesProjectDrop(const QDropEvent *event) const
 
     // WinHTTrack's main frame takes files only.
     for (const QUrl &url : urls) {
-        if (!url.isLocalFile()) {
+        if (!url.isLocalFile() || isNetworkFile(url)) {
             return false;
         }
     }
@@ -334,6 +334,14 @@ void HTTraQt::browseSites()
 }
 
 
+// Does a browser or viewer only display @p info? A link may name another file than its target.
+static bool opensWithoutAsking(const QFileInfo &info)
+{
+    static const QStringList harmless = {"html", "htm", "xhtml", "css", "txt", "gif", "png", "jpg", "jpeg", "webp", "svg", "ico", "bmp", "avif"};
+    return !info.isSymLink() && harmless.contains(info.suffix(), Qt::CaseInsensitive);
+}
+
+
 void HTTraQt::openTreeItem(const QModelIndex &index)
 {
     // fileInfo() can return "//tmp/x", which makes the URL file://tmp/x with "tmp" as the host.
@@ -343,9 +351,13 @@ void HTTraQt::openTreeItem(const QModelIndex &index)
         return;
     }
 
+    const QString shown = QChar(0x2068) + info.fileName() + QChar(0x2069); // isolated, so a right-to-left mark cannot fake the extension
+
     if (info.suffix().compare("whtt", Qt::CaseInsensitive) == 0) {
         openProjectPath(info.filePath());
-    } else {
+    } else if (opensWithoutAsking(info)
+               || MessageBox::exec(this, translate(_QUEST), translate(_OPENFILEQ).arg(shown), QMessageBox::Question,
+                                   QMessageBox::No) == QMessageBox::Yes) {
         openInBrowser(QUrl::fromLocalFile(info.filePath()));
     }
 }

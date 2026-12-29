@@ -174,6 +174,14 @@ int main()
     expect(touch(base + "/site.whtt") && refersTo(droppedProject({QUrl::fromLocalFile(base + "/site.whtt")}), base, "site"), "a dropped .whtt");
     expect(!droppedProject({QUrl::fromLocalFile(base + "/a.whtt"), QUrl::fromLocalFile(base + "/b.whtt")}), "two dropped files");
     expect(!droppedProject({QUrl("https://example.com/site.whtt")}), "a dropped web address");
+    const QString siteWhtt = base + "/site.whtt";
+    expect(!droppedProject({QUrl("file:////" + (siteWhtt.startsWith('/') ? siteWhtt.mid(1) : siteWhtt))}),
+           "a //path names another host on Windows, so it is not looked at"); // Linux reads it locally
+    expect(isNetworkFile(QUrl("file://h/s")) && isNetworkFile(QUrl("FILE:////h/s")) && isNetworkFile(QUrl("file:///%5C%5Ch/s"))
+           && isNetworkFile(QUrl("file:///%5Ch/s")) && isNetworkFile(QUrl("file:///x/..//h/s"))
+           && isNetworkFile(QUrl("file:///x/%2E%2E//h/s")) && isNetworkFile(QUrl("file:///.//h/s"))
+           && isNetworkFile(QUrl("file:///%3F%3F/UNC/h/s")), "files on another host");
+    expect(!isNetworkFile(QUrl::fromLocalFile(siteWhtt)) && !isNetworkFile(QUrl("https://h/s")), "a local file and a web address");
     expect(QDir().mkpath(base + "/plain") && !droppedProject({QUrl::fromLocalFile(base + "/plain")}), "a dropped plain folder");
     expect(QDir().mkpath(base + "/cached/hts-cache") && refersTo(droppedProject({QUrl::fromLocalFile(base + "/cached")}), base, "cached"),
            "a dropped project folder");

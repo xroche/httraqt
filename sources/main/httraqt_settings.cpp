@@ -270,7 +270,11 @@ void HTTraQt::readSettings(bool global)
         // Only the first load picks the base folder, so loading defaults keeps the open project's.
         if (currentWorkDir.isEmpty()) {
             QSettings g = userSettings();
-            currentWorkDir = g.value(QString("WorkDir"), QString(QDir::homePath() + "/My Web Sites")).toString();
+            currentWorkDir = g.value(QString("WorkDir")).toString();
+
+            if (currentWorkDir.isEmpty()) {
+                currentWorkDir = defaultWorkDir();
+            }
         }
     } else {
         fname = projectProfile(currentProjectDir());

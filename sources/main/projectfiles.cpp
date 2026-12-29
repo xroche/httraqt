@@ -261,9 +261,16 @@ std::optional<ProjectRef> projectOfProfile(const QString &path)
     return ProjectRef{dir.absolutePath(), name};
 }
 
+bool isNetworkFile(const QUrl &u)
+{
+    // A backslash spells a host too, the engine collapses file:///x/..//host to //host, and Windows reads \??\UNC\host.
+    return u.scheme().compare("file", Qt::CaseInsensitive) == 0
+           && (!u.host().isEmpty() || u.path().contains("//") || u.path().contains('\\') || u.path().contains('?'));
+}
+
 std::optional<ProjectRef> droppedProject(const QList<QUrl> &urls)
 {
-    if (urls.size() != 1) {
+    if (urls.size() != 1 || isNetworkFile(urls.first())) {
         return std::nullopt;
     }
 
