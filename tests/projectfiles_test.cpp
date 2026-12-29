@@ -263,6 +263,13 @@ int main()
     expect(touch(base + "/site.whtt") && refersTo(droppedProject({QUrl::fromLocalFile(base + "/site.whtt")}), base, "site"), "a dropped .whtt");
     expect(!droppedProject({QUrl::fromLocalFile(base + "/a.whtt"), QUrl::fromLocalFile(base + "/b.whtt")}), "two dropped files");
     expect(!droppedProject({QUrl("https://example.com/site.whtt")}), "a dropped web address");
+    const QString siteWhtt = base + "/site.whtt";
+    expect(!droppedProject({QUrl("file:////" + (siteWhtt.startsWith('/') ? siteWhtt.mid(1) : siteWhtt))}),
+           "a //path names another host on Windows, so it is not looked at"); // Linux reads it locally
+    expect(isNetworkFile(QUrl("file://h/s")) && isNetworkFile(QUrl("FILE:////h/s")) && isNetworkFile(QUrl("file:///%5C%5Ch/s"))
+           && isNetworkFile(QUrl("file:///%5Ch/s")) && isNetworkFile(QUrl("file:///x/..//h/s"))
+           && isNetworkFile(QUrl("file:///x/%2E%2E//h/s")) && isNetworkFile(QUrl("file:///.//h/s")), "files on another host");
+    expect(!isNetworkFile(QUrl::fromLocalFile(siteWhtt)) && !isNetworkFile(QUrl("https://h/s")), "a local file and a web address");
     expect(QDir().mkpath(base + "/plain") && !droppedProject({QUrl::fromLocalFile(base + "/plain")}), "a dropped plain folder");
     expect(QDir().mkpath(base + "/cached/hts-cache") && refersTo(droppedProject({QUrl::fromLocalFile(base + "/cached")}), base, "cached"),
            "a dropped project folder");
@@ -359,6 +366,26 @@ int main()
     log.close();
     expect(resetOptionsLog(plain) && QFileInfo(plain + "/hts-cache/doit.log").size() == 0,
            "a cache empties doit.log");
+
+    const QString shipped = base + "/shipped-log";
+    const QString shippedLog = shipped + "/hts-cache/doit.log";
+    expect(QDir().mkpath(shipped + "/hts-cache") && touch(shipped + "/hts-cache/old.zip"), "shipped project, old cache only");
+    expect(resetOptionsLog(shipped) && !QFile::exists(shippedLog), "no doit.log, nothing to empty");
+    QFile oldLog(shippedLog);
+    expect(oldLog.open(QIODevice::WriteOnly) && oldLog.write("x") == 1, "old options");
+    oldLog.close();
+    expect(resetOptionsLog(shipped) && QFileInfo(shippedLog).size() == 0, "doit.log is emptied without a new cache");
+    expect(QFile::remove(shippedLog) && QFile::link(base + "/made.txt", shippedLog), "dangling doit.log");
+    expect(!resetOptionsLog(shipped) && !QFile::exists(base + "/made.txt"), "a dangling doit.log is refused");
+
+    expect(engineKeepsPath("/home/me/websites/site 1.0"), "an ordinary path");
+    for (const char *p : {"/a,b", "/a\"b", "/a\tb", "/a\nb", "~/a", "-&x/p", "/a#"}) {
+        expect(!engineKeepsPath(p), QByteArray("the engine changes ").append(p).constData());
+    }
+#ifndef Q_OS_WIN
+    expect(!engineKeepsPath("/a\\b"), "the engine reads a backslash as a slash");
+#endif
+
     expect(markInterrupted(plain, true) && QFile::exists(plain + "/hts-cache/interrupted.lock"), "an interrupted mirror leaves the lock");
     expect(markInterrupted(plain, false) && !QFile::exists(plain + "/hts-cache/interrupted.lock"), "a finished mirror removes it");
 

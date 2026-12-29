@@ -123,7 +123,7 @@ bool HTTraQt::takesProjectDrop(const QDropEvent *event) const
 
     // WinHTTrack's main frame takes files only.
     for (const QUrl &url : urls) {
-        if (!url.isLocalFile()) {
+        if (!url.isLocalFile() || isNetworkFile(url)) {
             return false;
         }
     }

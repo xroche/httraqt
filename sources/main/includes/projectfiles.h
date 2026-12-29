@@ -42,6 +42,10 @@ QString projectProfile(const QString &dir);
 /// Returns the project named by a drop of one local .whtt file or project folder, or nothing.
 std::optional<ProjectRef> droppedProject(const QList<QUrl> &urls);
 
+/// Does @p url name a file on another host? Windows opens one with the user's login, even to read its type,
+/// so a caller must not touch it.
+bool isNetworkFile(const QUrl &url);
+
 /// Does @p project's folder hold an hts-cache folder (if a link, one with a cache in it), or a linprofile.ini file that is not a link?
 bool isProjectDir(const ProjectRef &project);
 
@@ -63,9 +67,13 @@ bool prepareSettingsFile(const QString &path);
 /// Does the project folder @p dir hold a @p prefix cache: hts-cache/<prefix>.zip, or <prefix>.dat with <prefix>.ndx?
 bool hasMirrorCache(const QString &dir, const QString &prefix = "new");
 
-/// Empties hts-cache/doit.log in the project folder @p dir when a cache exists, so the engine drops the old options.
+/// Empties hts-cache/doit.log in the project folder @p dir when it exists or is a link.
 /// Returns false if the log could not be written.
 bool resetOptionsLog(const QString &dir);
+
+/// Would the engine use @p dir unchanged as its -O folder? A relative path is refused. The engine splits a path at a
+/// comma, drops quotes and control characters, reads a backslash as a slash outside Windows, and expands a trailing #.
+bool engineKeepsPath(const QString &dir);
 
 /// Creates hts-cache/interrupted.lock in the project folder @p dir if @p resumable, else removes it.
 /// Returns false if the lock could not be created.

@@ -49,6 +49,7 @@
 #include "projectfiles.h"
 #include "resourcedirs.h"
 #include "systemproxy.h"
+#include "altletter.h"
 
 static int failures = 0;
 
@@ -567,23 +568,23 @@ static void projectNameInfo(HTTraQt *app)
     QLineEdit *name = tab->comboProjName->lineEdit();
     const QString projName = cTranslator::translate(_PROJNAME);
     type(name, "a");
-    expect(tab->label03->text() == "http://a.test/" && tab->comboProjCat->currentText() == "News" && tab->label01->text() == projName,
+    expect(tab->label03->text() == "http://a.test/" && tab->comboProjCat->currentText() == "News" && noAlt(tab->label01->text()) == projName,
            "a typed project name shows its URL and category", tab->label03->text());
     QString url;
     app->GetProfile("CurrentUrl", url);
     expect(app->currentProject == "b" && url.isEmpty(), "typing does not load the project's options", app->currentProject + " " + url);
 
     type(name, "new");
-    expect(tab->label03->text() == cTranslator::translate(_NEWPROJECT) && tab->label01->text() == cTranslator::translate(_NEWPROJNAME),
+    expect(tab->label03->text() == cTranslator::translate(_NEWPROJECT) && noAlt(tab->label01->text()) == cTranslator::translate(_NEWPROJNAME),
            "a typed new name shows the new project label", tab->label03->text());
     type(name, "a.");
-    expect(tab->label03->text() == "http://a.test/" && tab->label01->text() == projName, "\"a.\" shows project a, which Next opens",
+    expect(tab->label03->text() == "http://a.test/" && noAlt(tab->label01->text()) == projName, "\"a.\" shows project a, which Next opens",
            tab->label03->text());
 
     name->selectAll();
     QKeyEvent erase(QEvent::KeyPress, Qt::Key_Backspace, Qt::NoModifier);
     QCoreApplication::sendEvent(name, &erase);
-    expect(name->text().isEmpty() && tab->label03->text() == cTranslator::translate(_TYPENEWPROJ) && tab->label01->text() == projName,
+    expect(name->text().isEmpty() && tab->label03->text() == cTranslator::translate(_TYPENEWPROJ) && noAlt(tab->label01->text()) == projName,
            "an emptied name asks for one", tab->label03->text());
 
     app->activatePage(0); // the start page
@@ -1177,7 +1178,7 @@ static void userStructure(HTTraQt *app)
     {
         BuildStringDialog d(app, QString());
         const QString texts = d.findChild<QLabel *>("optionsLabel")->text() + " " + d.okButton->text() + " " + d.pushButton->text();
-        expect(texts == "Optionen Ja Abbrechen", "the build-string dialog is translated", texts);
+        expect(noAlt(texts) == "Optionen Ja Abbrechen", "the build-string dialog is translated", texts);
     }
     tr.loadTranslation(QString()); // back to English
 }
@@ -1978,7 +1979,7 @@ static void labelKeys(HTTraQt *app)
             QWidget *x = d.findChild<QWidget *>(w.first);
             QString text = x == nullptr ? "missing" : qobject_cast<QGroupBox *>(x) ? qobject_cast<QGroupBox *>(x)->title()
                            : qobject_cast<QLabel *>(x) ? qobject_cast<QLabel *>(x)->text() : x->property("text").toString();
-            expect(text == QString("=") + w.first, QString(w.first) + " uses the key \"" + w.second + "\"", text);
+            expect(noAlt(text) == QString("=") + w.first, QString(w.first) + " uses the key \"" + w.second + "\"", text);
         }
 
         const QString tip = d.findChild<QWidget *>("label1021_2")->toolTip();

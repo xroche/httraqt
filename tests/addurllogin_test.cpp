@@ -18,6 +18,7 @@
 #include "InsertUrlDialog.h"
 #include "OptionsTab.h"
 #include "testperms.h"
+#include "altletter.h"
 #ifdef HTTRAQT_LOGIN_BROWSER_BUILT
 #include <QPointer>
 #include <QNetworkCookie>
@@ -181,7 +182,7 @@ int main(int argc, char **argv)
     cTranslator tr;
     expect(tr.loadTranslation(catalog.fileName()), "load the catalog");
     fresh = new InsertUrlDialog(app);
-    expect(fresh->windowTitle() == "Inserer une URL" && fresh->label1223->text() == "Adresse :", "the title and label are translated");
+    expect(fresh->windowTitle() == "Inserer une URL" && noAlt(fresh->label1223->text()) == "Adresse :", "the title and label are translated");
     delete fresh;
 
 #if defined(HTTRAQT_LOGIN_BROWSER_BUILT) && !defined(Q_OS_MACOS)

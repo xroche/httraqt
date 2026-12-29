@@ -26,6 +26,7 @@
 #include <QPushButton>
 #include <QStyle>
 #include "includes/httraqt.h"
+#include "includes/mnemonic.h"
 
 
 int MessageBox::exec(QWidget *parent, const QString &title, const QString &text, QMessageBox::Icon icon,
@@ -45,6 +46,8 @@ int MessageBox::exec(QWidget *parent, const QString &title, const QString &text,
         msgBox.setStandardButtons(QMessageBox::Yes);
         msgBox.button(QMessageBox::Yes)->setText(translate(_OK));
     }
+
+    giveMnemonics({&msgBox});
 
     return msgBox.exec();
 }
@@ -121,6 +124,8 @@ int MessageBox::wordsBox(QWidget *parent, const QString &title, QStyle::Standard
         buttons = new QDialogButtonBox(QDialogButtonBox::Ok);
         buttons->button(QDialogButtonBox::Ok)->setText(translate(_OK));
     }
+
+    giveMnemonics({buttons});
 
     QObject::connect(buttons, &QDialogButtonBox::accepted, &box, &QDialog::accept);
     QObject::connect(buttons, &QDialogButtonBox::rejected, &box, &QDialog::reject);

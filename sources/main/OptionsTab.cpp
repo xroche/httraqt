@@ -178,7 +178,7 @@ void OptionsTab::updateLastAction()
 }
 
 
-QString OptionsTab::getAndTestUrlString(const QString st)
+QString OptionsTab::getAndTestUrlString(const QString &st)
 {
     // The engine reads a bare host:port as http, which QUrl alone refuses.
     if (!st.isEmpty() && (QUrl(st).isValid() || QUrl("http://" + st).isValid())) {
@@ -233,16 +233,8 @@ void OptionsTab::onAddURL()
     InsertUrlDialog dUrl(mainWindow);
     mainWindow->addHelpKey(&dUrl, helpUrl(mainWindow->helpDirs, helpContentsPage));
 
-    if (dUrl.exec() == QDialog::Rejected || dUrl.m_urladr.trimmed().isEmpty()) {
-        return;
-    }
-
-    QString urlString = getAndTestUrlString(urlWithLogin(dUrl.m_urllogin, dUrl.m_urlpass, dUrl.m_urladr));
-
-    if (urlString.length() > 0) {
-        appendUrls({urlString});
-    } else {
-        MessageBox::exec(this, translate(_ERR), translate(_WRONGURLS), QMessageBox::Warning);
+    if (dUrl.exec() == QDialog::Accepted && !dUrl.m_url.isEmpty()) {
+        appendUrls({dUrl.m_url});
     }
 }
 

@@ -14,6 +14,7 @@
 #include <QVBoxLayout>
 
 #include "includes/LogDialog.h"
+#include "includes/mnemonic.h"
 #include "includes/translator.h"
 
 // The most bytes one refresh reads, so a large log loads without freezing the window.
@@ -93,6 +94,7 @@ void LogDialog::reload()
     setWindowTitle(cTranslator::translate(errors ? _VIEWERRLOG : _VIEW_LOG));
     switchButton->setText(cTranslator::translate(errors ? _VIEW_LOG : _VIEWERRLOG));
     switchButton->setEnabled(hasErrors);
+    giveMnemonics({this});
 
     if (opened) {
         readMore();

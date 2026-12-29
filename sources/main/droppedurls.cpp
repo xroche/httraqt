@@ -1,19 +1,33 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Xavier Roche
 
+#include <algorithm>
 #include <QDropEvent>
 #include <QFile>
+#include <QFileInfo>
 #include <QMimeData>
 #include <QRegularExpression>
 #include <QUrl>
 #include "droppedurls.h"
+#include "projectfiles.h"
 
-// Returns the URL= value of a .url file, or "" if none.
+// Could the engine read dropped address @p s as a file on another host? It skips leading blanks and %20 first.
+static bool isNetworkAddress(QString s)
+{
+    while (s.startsWith("%20") || (!s.isEmpty() && s[0].isSpace())) {
+        s.remove(0, s[0] == '%' ? 3 : 1);
+    }
+
+    return s.startsWith("\\\\") || s.startsWith("//") || isNetworkFile(QUrl(s));
+}
+
+// Returns the URL= value of a .url file, or "" if none. A drag reads it at every move, so it must be a small local file.
 static QString shortcutTarget(const QString &path)
 {
+    const QFileInfo fi(path);
     QFile f(path);
 
-    if (!f.open(QIODevice::ReadOnly)) {
+    if (isLinkFile(path) || !fi.isFile() || fi.size() > 65536 || !f.open(QIODevice::ReadOnly)) {
         return QString();
     }
 
@@ -39,10 +53,14 @@ QStringList droppedUrls(const QMimeData *mime)
 
     if (mime->hasUrls()) {
         for (const QUrl &u : mime->urls()) {
+            if (isNetworkFile(u)) {
+                continue;
+            }
+
             const bool shortcut = u.isLocalFile() && u.toLocalFile().endsWith(".url", Qt::CaseInsensitive);
             const QString s = shortcut ? shortcutTarget(u.toLocalFile()) : u.toString(QUrl::FullyEncoded);
 
-            if (!s.isEmpty()) {
+            if (!s.isEmpty() && !isNetworkAddress(s)) {
                 res << s;
             }
         }
@@ -52,7 +70,11 @@ QStringList droppedUrls(const QMimeData *mime)
 
     if (mime->hasText()) {
         // The engine splits the address list on blanks too.
-        res = mime->text().split(QRegularExpression("\\s+"), Qt::SkipEmptyParts);
+        for (const QString &w : mime->text().split(QRegularExpression("\\s+"), Qt::SkipEmptyParts)) {
+            if (!isNetworkAddress(w)) {
+                res << w;
+            }
+        }
     }
 
     return res;
@@ -72,8 +94,43 @@ bool UrlDropFilter::takes(const QMimeData *mime) const
     return !droppedUrls(mime).isEmpty();
 }
 
+// Does @p mime carry a file on another host? The widget would insert it as text, so the drag is refused whole.
+static bool carriesNetworkFile(const QMimeData *mime)
+{
+    if (mime == nullptr) {
+        return false;
+    }
+
+    if (!mime->hasUrls()) {
+        const QStringList words = mime->text().split(QRegularExpression("\\s+"), Qt::SkipEmptyParts);
+        return std::any_of(words.begin(), words.end(), [](const QString & w) {
+            return isNetworkAddress(w);
+        });
+    }
+
+    const QList<QUrl> urls = mime->urls();
+    return std::any_of(urls.begin(), urls.end(), [](const QUrl & u) {
+        return isNetworkFile(u) || isNetworkAddress(u.toString(QUrl::FullyEncoded));
+    });
+}
+
 bool UrlDropFilter::eventFilter(QObject *watched, QEvent *event)
 {
+    switch (event->type()) {
+        case QEvent::DragEnter:
+        case QEvent::DragMove:
+        case QEvent::Drop:
+            if (carriesNetworkFile(static_cast<QDropEvent*>(event)->mimeData())) {
+                event->ignore();
+                return true;
+            }
+
+            break;
+
+        default:
+            break;
+    }
+
     switch (event->type()) {
         case QEvent::DragEnter:
         case QEvent::DragMove: {

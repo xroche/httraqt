@@ -10,6 +10,7 @@
 #include "wizardtest.h"
 #include "OptionsDialog.h"
 #include "translator.h"
+#include "altletter.h"
 
 using namespace wizard;
 
@@ -81,7 +82,7 @@ int nearStart()
 
 void expectCancel(const char *why)
 {
-    if (app->buttonsWidget->stopButton->text() != cTranslator::translate(_CANCEL)) {
+    if (noAlt(app->buttonsWidget->stopButton->text()) != cTranslator::translate(_CANCEL)) {
         fail(why);
     }
 }
@@ -346,7 +347,7 @@ void tick(const QString &, const QString &dir)
             expectCancel("the confirm page has no Cancel");
 
             // _ADJ on this page says "press FINISH", as in WinHTTrack.
-            if (buttons->nextButton->text() != cTranslator::translate(_FINISH)) {
+            if (noAlt(buttons->nextButton->text()) != cTranslator::translate(_FINISH)) {
                 fail("the confirm page's button is not Finish");
             }
 

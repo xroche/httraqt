@@ -108,9 +108,6 @@
          <property name="text">
           <string>O&amp;K</string>
          </property>
-         <property name="shortcut">
-          <string>Alt+K</string>
-         </property>
          <property name="default">
           <bool>true</bool>
          </property>
