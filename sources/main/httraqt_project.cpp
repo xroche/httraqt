@@ -98,7 +98,7 @@ bool HTTraQt::openProjectPath(const QString &path)
     const QString held = heldProjectDir();
 
     if (!held.isEmpty()) {
-        if (QDir::cleanPath(project->dir()) == QDir::cleanPath(held)) {
+        if (sameFolder(project->dir(), held)) {
             return true;
         }
 
@@ -190,24 +190,47 @@ void HTTraQt::deleteProject()
 }
 
 
-bool HTTraQt::projectInUse(const ProjectRef &project)
+bool HTTraQt::projectInUse(const ProjectRef &project) const
 {
-    return currentTab >= 2 && sameFolder(project.dir(), currentProjectDir());
+    return currentTab >= 2 && folderHolds(project.dir(), currentProjectDir());
 }
 
 
-bool HTTraQt::deleteRefused(const ProjectRef &project)
+bool HTTraQt::deleteRefused(const ProjectRef &project) const
 {
-    return projectInUse(project) || (deleteTakesFolder(project) && protectedFolder(project.dir(), currentWorkDir));
+    const QFileInfo whtt(project.whtt());
+    const bool takes = deleteTakesFolder(project);
+    // With no folder to take and no .whtt, nothing would go.
+    return projectInUse(project) || (takes && protectedFolder(project.dir(), currentWorkDir))
+           || (!takes && !whtt.exists() && !whtt.isSymLink());
 }
 
 
-void HTTraQt::forgetDeletedProject(const ProjectRef &project)
+bool HTTraQt::deleteStillAllowed(const ProjectRef &project, bool takes) const
+{
+    return deleteTakesFolder(project) == takes && !deleteRefused(project);
+}
+
+
+void HTTraQt::projectDeleted(bool wasOpen)
 {
     // Next on the project page, or a save, would make the deleted open project's hts-cache again.
-    if (sameFolder(project.dir(), currentProjectDir())) {
+    if (wasOpen) {
         currentProject.clear();
         newProjTab()->clearEntry();
+    }
+}
+
+
+void HTTraQt::rebuildTopIndexes(QStringList bases)
+{
+    bases.removeDuplicates();
+
+    // The rebuild overwrites index.html, so it runs only where HTTrack wrote it.
+    for (const QString &base : bases) {
+        if (sameFolder(base, currentWorkDir) || isHttrackTopIndex(base)) {
+            buildTopIndex(base);
+        }
     }
 }
 
@@ -221,33 +244,44 @@ void HTTraQt::deleteProjectPath(const QString &path)
     }
 
     if (deleteRefused(*project)) {
+        // _DELETE_OPEN carries its own %1.
         const QString text = projectInUse(*project) ? QString(translate(_DELETE_OPEN)) : translate(_DELETEERR) + "\n%1";
         MessageBox::exec(this, translate(_ERR), text.arg(QDir::toNativeSeparators(project->dir())), QMessageBox::Warning);
         return;
     }
 
-    const QString shown = QDir::toNativeSeparators(deleteTakesFolder(*project) ? project->dir() : project->whtt());
+    const bool takes = deleteTakesFolder(*project);
+    const bool wasOpen = sameFolder(project->dir(), currentProjectDir());
+    const QString shown = QDir::toNativeSeparators(takes ? project->dir() : project->whtt());
+    const QString error = translate(_DELETEERR) + "\n";
 
     if (!MessageBox::confirm(this, translate(_QUEST), translate(_TRASHCONF) + "\n" + shown, translate(_TRASH))) {
         return;
     }
 
-    // A new project at the same path must not find this one's login, and its cookies must not wait in the trash.
-    forgetProjectLogin(project->dir());
-    QString failed;
+    // The folder can change while the question is open.
+    if (!deleteStillAllowed(*project, takes)) {
+        MessageBox::exec(this, translate(_ERR), error + shown, QMessageBox::Warning);
+        return;
+    }
 
-    if (trashProject(*project)) {
-        forgetDeletedProject(*project);
-    } else if (MessageBox::confirm(this, translate(_QUEST), translate(_DELETE_FOREVER) + "\n" + shown, translate(_DELETE))) {
-        if (removeProject(*project, &failed)) {
-            forgetDeletedProject(*project);
-        } else {
-            MessageBox::exec(this, translate(_ERR), translate(_DELETEERR) + "\n" + QDir::toNativeSeparators(failed), QMessageBox::Warning);
+    // Before the move, so the login's cookies never wait in the trash.
+    forgetProjectLogin(project->dir());
+    bool taken = trashProject(*project);
+
+    if (!taken && MessageBox::confirm(this, translate(_QUEST), translate(_DELETE_FOREVER) + "\n" + shown, translate(_DELETE))) {
+        QString failed = shown;
+        taken = deleteStillAllowed(*project, takes) && removeProject(*project, &failed);
+
+        if (!taken) {
+            MessageBox::exec(this, translate(_ERR), error + QDir::toNativeSeparators(failed), QMessageBox::Warning);
         }
     }
 
-    // The base folder's index.html must not list the project any more.
-    buildTopIndex(project->baseDir);
+    if (taken) {
+        projectDeleted(wasOpen);
+        rebuildTopIndexes({project->baseDir});
+    }
 
     rebuildRecentMenu();
 
@@ -259,64 +293,70 @@ void HTTraQt::deleteProjectPath(const QString &path)
 
 void HTTraQt::deleteProjectPaths(const QStringList &paths)
 {
-    QList<ProjectRef> projects;
-    QStringList shown;
+    struct Asked {
+        ProjectRef project;
+        QString shown;
+        bool takes;
+        bool wasOpen;
+    };
+    QList<Asked> asked;
+    QStringList askedShown;
     QStringList failed;
 
     for (const QString &path : paths) {
         const std::optional<ProjectRef> project = projectFromPath(path);
 
-        if (!project || (!QFileInfo::exists(project->whtt()) && !isProjectDir(*project)) || deleteRefused(*project)) {
+        if (!project || deleteRefused(*project)) {
             failed << QDir::toNativeSeparators(path);
-        } else {
-            projects << *project;
-            shown << QDir::toNativeSeparators(deleteTakesFolder(*project) ? project->dir() : project->whtt());
+            continue;
         }
+
+        const bool takes = deleteTakesFolder(*project);
+        asked << Asked{*project, QDir::toNativeSeparators(takes ? project->dir() : project->whtt()), takes,
+                       sameFolder(project->dir(), currentProjectDir())};
+        askedShown << asked.last().shown;
     }
 
-    if (!projects.isEmpty() && !MessageBox::confirmWords(this, translate(_QUEST), translate(_TRASH_MANY), shown.join('\n'), translate(_TRASH))) {
+    if (!asked.isEmpty() && !MessageBox::confirmWords(this, translate(_QUEST), translate(_TRASH_MANY), askedShown.join('\n'), translate(_TRASH))) {
         return;
     }
 
-    QList<int> noTrash;
-
-    for (int i = 0; i < projects.size(); i++) {
-        forgetProjectLogin(projects[i].dir());
-
-        if (trashProject(projects[i])) {
-            forgetDeletedProject(projects[i]);
-        } else {
-            noTrash << i;
-        }
-    }
-
+    QList<Asked> noTrash;
     QStringList noTrashShown;
+    QStringList bases;
 
-    for (int i : noTrash) {
-        noTrashShown << shown[i];
+    for (const Asked &a : asked) {
+        if (!deleteStillAllowed(a.project, a.takes)) {
+            failed << a.shown;
+            continue;
+        }
+
+        forgetProjectLogin(a.project.dir());
+
+        if (trashProject(a.project)) {
+            projectDeleted(a.wasOpen);
+            bases << a.project.baseDir;
+        } else {
+            noTrash << a;
+            noTrashShown << a.shown;
+        }
     }
 
     if (!noTrash.isEmpty()
         && MessageBox::confirmWords(this, translate(_QUEST), translate(_DELETE_FOREVER_MANY), noTrashShown.join('\n'), translate(_DELETE))) {
-        for (int i : noTrash) {
-            QString file;
+        for (const Asked &a : noTrash) {
+            QString failedPath;
 
-            if (removeProject(projects[i], &file)) {
-                forgetDeletedProject(projects[i]);
+            if (deleteStillAllowed(a.project, a.takes) && removeProject(a.project, &failedPath)) {
+                projectDeleted(a.wasOpen);
+                bases << a.project.baseDir;
             } else {
-                failed << shown[i];
+                failed << a.shown;
             }
         }
     }
 
-    QStringList bases;
-
-    for (const ProjectRef &p : projects) {
-        if (!bases.contains(p.baseDir)) {
-            bases << p.baseDir;
-            buildTopIndex(p.baseDir);
-        }
-    }
+    rebuildTopIndexes(bases);
 
     if (!failed.isEmpty()) {
         MessageBox::execWords(this, translate(_ERR), translate(_NOT_DELETED) + "\n%1", failed.join('\n'));
@@ -460,6 +500,6 @@ void HTTraQt::buildTopIndex(const QString &baseDir)
 {
     httrackp *opt = hts_create_opt();
     hts_log_off(opt);
-    hts_buildtopindex(opt, QFile::encodeName(baseDir.isEmpty() ? currentWorkDir : baseDir).constData(), "");
+    hts_buildtopindex(opt, QFile::encodeName(baseDir).constData(), "");
     hts_free_opt(opt);
 }

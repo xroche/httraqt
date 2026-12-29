@@ -186,8 +186,8 @@ int main(int argc, char **argv)
 
 #if defined(HTTRAQT_LOGIN_BROWSER_BUILT) && !defined(Q_OS_MACOS)
     // Both login buttons open their window through openLoginWindow(), on the open project's profile.
-    // Delete moves the project to the trash of its disk, so it stays in the test's home.
-    QTemporaryDir work(QDir::homePath() + "/work-XXXXXX");
+    // Delete moves the project to the trash of its disk, so it stays in the test's folder.
+    QTemporaryDir work(qEnvironmentVariable("HTTRAQT_TEST_DIR") + "/work-XXXXXX");
     app->currentWorkDir = work.path();
     app->currentProject = "site";
     const QString project = app->currentProjectDir();

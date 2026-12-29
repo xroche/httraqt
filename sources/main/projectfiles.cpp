@@ -294,26 +294,48 @@ bool sameFolder(const QString &a, const QString &b)
     return !a.isEmpty() && !b.isEmpty() && realPath(a).compare(realPath(b), pathCase) == 0;
 }
 
-bool protectedFolder(const QString &dir, const QString &basePath)
+bool folderHolds(const QString &outer, const QString &inner)
 {
-    // Delete takes a linked folder alone, so only the parent is resolved.
-    const QFileInfo fi(dir);
-    const QString real = QDir(realPath(fi.absolutePath())).filePath(fi.fileName());
+    const QString o = realPath(outer);
+    const QString i = realPath(inner);
+    return !outer.isEmpty() && !inner.isEmpty() && (i.compare(o, pathCase) == 0 || i.startsWith(o + "/", pathCase));
+}
+
+// Delete takes a linked folder alone, so only the parent is resolved.
+static QString parentRealPath(const QString &path)
+{
+    const QFileInfo fi(path);
+    return QDir(realPath(fi.absolutePath())).filePath(fi.fileName());
+}
+
+bool protectedFolder(const QString &dir, const QString &baseDir)
+{
+    const QString real = parentRealPath(dir);
     QDir up(real);
 
-    if (fi.fileName().isEmpty() || up.isRoot() || !up.cdUp() || up.isRoot()) {
+    // A Windows share root such as //server/share counts as a root.
+    if (QFileInfo(dir).fileName().isEmpty() || up.isRoot() || !up.cdUp() || up.isRoot()
+        || (up.path().startsWith("//") && up.path().count('/') == 3)) {
         return true;
     }
 
-    for (const QString &top : {QDir::homePath(), QDir::tempPath(), basePath}) {
-        const QString inside = realPath(top);
-
-        if (!top.isEmpty() && (inside.compare(real, pathCase) == 0 || inside.startsWith(real + "/", pathCase))) {
-            return true;
+    for (const QString &top : {QDir::homePath(), QDir::tempPath(), baseDir}) {
+        // A top that is itself a link is protected under both names.
+        for (const QString &inside : {realPath(top), parentRealPath(top)}) {
+            if (!top.isEmpty() && (inside.compare(real, pathCase) == 0 || inside.startsWith(real + "/", pathCase))) {
+                return true;
+            }
         }
     }
 
     return false;
+}
+
+bool isHttrackTopIndex(const QString &baseDir)
+{
+    QFile index(baseDir + "/index.html");
+    return !isLinkFile(index.fileName()) && index.open(QIODevice::ReadOnly)
+           && index.read(1 << 20).contains("Mirror and index made by HTTrack");
 }
 
 bool writeProjectFile(const ProjectRef &project)
@@ -375,12 +397,21 @@ bool removeProject(const ProjectRef &project, QString *failed)
 
 bool trashProject(const ProjectRef &project)
 {
-    if (deleteTakesFolder(project) && !QFile::moveToTrash(project.dir())) {
+    // A link holds no data, and some trash implementations follow it, so it is removed.
+    const QFileInfo dir(project.dir());
+    QString failed;
+
+    if (isLink(dir) ? !removeEntry(dir, &failed) : deleteTakesFolder(project) && !QFile::moveToTrash(project.dir())) {
         return false;
     }
 
     const QFileInfo whtt(project.whtt());
-    return !(whtt.exists() || whtt.isSymLink()) || QFile::moveToTrash(whtt.absoluteFilePath());
+
+    if (isLink(whtt)) {
+        return QFile::remove(whtt.absoluteFilePath());
+    }
+
+    return !whtt.exists() || QFile::moveToTrash(whtt.absoluteFilePath());
 }
 
 void setupCommandLine(QCommandLineParser &parser)

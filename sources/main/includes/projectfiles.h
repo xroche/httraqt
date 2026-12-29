@@ -74,18 +74,25 @@ bool markInterrupted(const QString &dir, bool resumable);
 /// Creates @p project's empty .whtt file if it is missing. Returns false if it cannot.
 bool writeProjectFile(const ProjectRef &project);
 
-/// Does Delete take @p project's folder? It takes a link, and a folder that holds an hts-cache folder (if a link, one with a cache in it).
+/// Does Delete take @p project's folder? Only a link, or a folder with an hts-cache as isProjectDir() counts it.
 bool deleteTakesFolder(const ProjectRef &project);
 
 /// Must Delete refuse to take the folder @p dir, because it holds more than one mirror?
-/// Returns true for a root, a folder just below one, and a folder that is or holds the home, the temporary folder or @p basePath.
-bool protectedFolder(const QString &dir, const QString &basePath);
+/// Returns true for a root, a folder just below one, and a folder that is or holds the home, the temporary folder
+/// or @p baseDir, through links too. An empty @p baseDir is skipped.
+bool protectedFolder(const QString &dir, const QString &baseDir);
+
+/// Is @p inner the folder @p outer, or inside it, through links too? An empty path is in none.
+bool folderHolds(const QString &outer, const QString &inner);
+
+/// Did HTTrack write @p baseDir's index.html, which a top index rebuild overwrites?
+bool isHttrackTopIndex(const QString &baseDir);
 
 /// Do @p a and @p b name one folder, through links too? An empty path names none.
 bool sameFolder(const QString &a, const QString &b);
 
-/// Moves @p project's folder, when deleteTakesFolder() says so, then its .whtt file to the trash. A link moves, never its target.
-/// Returns false if the system has no trash for one of them. The folder then stays.
+/// Moves @p project's folder, when deleteTakesFolder() says so, then its .whtt file to the trash. A link is removed instead.
+/// Returns false if one of them could not go. The folder may then be gone already.
 bool trashProject(const ProjectRef &project);
 
 /// Removes @p project's .whtt file, and its folder when deleteTakesFolder() says so.

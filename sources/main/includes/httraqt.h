@@ -225,10 +225,9 @@ class HTTraQt: public QMainWindow, public Ui::MainWindow, public cTranslator, pu
         static bool startWindow(const QStringList &args);
         /// Starts another HTTraQt for New and Open. Tests replace it.
         bool (*windowStarter)(const QStringList &args) = startWindow;
-        /// Asks, then moves the project at PATH, a .whtt file or a project folder, to the trash, and forgets its login.
+        /// Asks, then trashes the project at PATH (.whtt or folder), or deletes it after a second question. Forgets its login.
         void deleteProjectPath(const QString &path);
-        /// Asks once, then moves each project of @p paths to the trash. It skips the open project and protectedFolder(),
-        /// and lists every project not deleted in one message at the end.
+        /// Asks once, then trashes each project of @p paths. One message at the end lists those not deleted.
         void deleteProjectPaths(const QStringList &paths);
         /// Writes the open project's .whtt file and puts it first in the recent projects.
         void rememberProject();
@@ -316,8 +315,8 @@ class HTTraQt: public QMainWindow, public Ui::MainWindow, public cTranslator, pu
         /// Writes the held logins into the project's bundle folder, and drops them. Call it only when the user launches or saves.
         /// It writes nothing when the project folder is no longer the one they were made for.
         void writeLoginBundles();
-        /// Rebuilds the index.html of @p baseDir, the base folder by default, which lists its projects. Call it only when no mirror runs.
-        void buildTopIndex(const QString &baseDir = QString());
+        /// Rebuilds the index.html of @p baseDir, which lists its projects. Call it only when no mirror runs.
+        void buildTopIndex(const QString &baseDir);
         /// Forgets the login of the project in PROJECTDIR: its held logins, its bundles and its browser profile.
         void forgetProjectLogin(const QString &projectDir);
         /// Opens a login window on START for the open project. ONFINISHED gets its end.
@@ -425,12 +424,16 @@ class HTTraQt: public QMainWindow, public Ui::MainWindow, public cTranslator, pu
         int  m_todo;
 
     private:
-        /// Is @p project the open one, past the project page?
-        bool projectInUse(const ProjectRef &project);
-        /// Must Delete skip @p project, because projectInUse() or protectedFolder() refuses it?
-        bool deleteRefused(const ProjectRef &project);
-        /// Closes @p project, now deleted, if it is the open one.
-        void forgetDeletedProject(const ProjectRef &project);
+        /// Does @p project hold the mirror in use, past the project page?
+        bool projectInUse(const ProjectRef &project) const;
+        /// Must Delete skip @p project, because it is in use, protected, or has nothing to delete?
+        bool deleteRefused(const ProjectRef &project) const;
+        /// May Delete still take @p project, as asked when its folder was @p takes?
+        bool deleteStillAllowed(const ProjectRef &project, bool takes) const;
+        /// Closes the deleted project if @p wasOpen.
+        void projectDeleted(bool wasOpen);
+        /// Rebuilds the top index of each of @p bases that HTTrack wrote.
+        void rebuildTopIndexes(QStringList bases);
         QStringList lastDirs;
         QVector<QAction*> actLangSelect;
         QMenu *langMenu;
