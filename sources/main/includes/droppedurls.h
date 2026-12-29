@@ -15,6 +15,15 @@ class QMimeData;
 /// Plain text gives its words. Returns an empty list for anything else.
 QStringList droppedUrls(const QMimeData *mime);
 
+/// Refuses drags naming a file on another host, because a line edit takes dropped text as typed.
+class NetworkDropBlocker : public QObject
+{
+    public:
+        using QObject::QObject;
+    protected:
+        bool eventFilter(QObject *watched, QEvent *event) override;
+};
+
 /// Takes address drops on the watched widget, and passes them to a callback.
 class UrlDropFilter : public QObject
 {
