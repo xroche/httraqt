@@ -1030,7 +1030,8 @@ void endSequence(Session *s)
     }
 
     info(s, "user-agent", s->customAgent ?: s->userAgent);
-    info(s, "final-url", s->finalUrl);
+    // The engine needs a web address, so a session with no page reports the one it opened.
+    info(s, "final-url", s->finalUrl.length > 0 ? s->finalUrl : (s->start.absoluteString ?: @""));
     info(s, "window-size", s->windowSize);
 
     if (s->onCookie != nullptr) {
@@ -1551,7 +1552,7 @@ bool testPinned(SecTrustRef trust)
 {
     Session *s = findSession(self.sid);
 
-    // Only a committed page is final, so Done before the first commit is refused, as in WinHTTrack.
+    // Only a committed page is final.
     if (s != nullptr && navigation != s->errorNav) {
         noteFinal(s, webView.URL);
     }

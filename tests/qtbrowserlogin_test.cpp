@@ -574,7 +574,7 @@ static void testDone(QWidget *parent)
     expect(profileCookies("projA").contains("sid"), "a MEMORY profile keeps its cookies with no window open");
 }
 
-/// Done before the first page commits, with or without a CLEAR, reports no final URL, as in WinHTTrack.
+/// Done before the first page commits, with or without a CLEAR, reports the start address.
 static void testDoneBeforeCommit(QWidget *parent, bool clear)
 {
     Host h;
@@ -589,8 +589,9 @@ static void testDoneBeforeCommit(QWidget *parent, bool clear)
     QDialog *w = windowOf(parent);
 
     if (w != nullptr) {
-        // Clear reloads the page, which must not report the start address either.
+        // Clear reloads the page, which must not report a typed address that was never entered.
         if (clear) {
+            w->findChild<QLineEdit *>()->setText(base + "/hang?typed");
             button(w, "Clear login")->click();
             expect(waitFor([&]() {
                 return hangs > before + 1;
@@ -605,7 +606,7 @@ static void testDoneBeforeCommit(QWidget *parent, bool clear)
             const QByteArray body = "<html><body>late</body></html>";
 
             if (!clear) {
-                hung->write("HTTP/1.1 200 OK\r\nContent-Type: text/html\r\nContent-Length: "
+                hung->write("HTTP/1.1 302 Found\r\nLocation: /home\r\nContent-Length: "
                             + QByteArray::number(body.size()) + "\r\nConnection: close\r\n\r\n" + body);
             }
 
@@ -614,8 +615,9 @@ static void testDoneBeforeCommit(QWidget *parent, bool clear)
     }
 
     expect(finishedWith(h, HTS_BL_RESULT_DONE_BUTTON), "Done ends the session before the page commits");
-    expect(!h.info.contains("final-url"),
-           qPrintable("no final-url before a page commits, got " + QString::fromUtf8(h.info.value("final-url"))));
+    expect(h.info.value("final-url") == (base + "/hang").toUtf8(),
+           qPrintable("Done before a page commits reports the start address, got "
+                      + QString::fromUtf8(h.info.value("final-url"))));
     api->forget("hang", HTS_BL_PROFILE_MEMORY, 0);
 }
 
@@ -656,8 +658,8 @@ static void testReentrancy(QWidget *parent)
                       << "opened"), qPrintable("pumping calls answer BUSY inside a callback: " + inside.join(',')));
     expect(nested.result == HTS_BL_RESULT_DISCARDED && !nested.events.contains("cookie"),
            "DISCARDED delivers no cookie");
-    expect(!nested.info.contains("final-url"),
-           qPrintable("a session discarded before its page loaded reports no URL, got "
+    expect(nested.info.value("final-url") == (base + "/home").toUtf8(),
+           qPrintable("a session discarded before its page loaded reports the URL it opened, got "
                       + QString::fromUtf8(nested.info.value("final-url"))));
 
     std::thread([id]() {

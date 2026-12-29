@@ -576,6 +576,11 @@ void finish(Session *s, int32_t result)
 
     info(s, "user-agent", userAgent);
 
+    // The engine needs a web address, so a session with no page reports the one it opened.
+    if (s->finalUrl.isEmpty()) {
+        s->finalUrl = s->start.toString(QUrl::FullyEncoded);
+    }
+
     if (!s->finalUrl.isEmpty()) {
         info(s, "final-url", s->finalUrl);
     }

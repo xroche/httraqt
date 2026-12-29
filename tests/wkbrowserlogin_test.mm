@@ -1097,7 +1097,7 @@ int acceptRequest(int fd, std::string *head)
     return c;
 }
 
-/// Done before the page commits reports no final URL, not the start address, so the login is refused as in WinHTTrack.
+/// Done before the page commits reports the start address.
 void testNoCommitFinalUrl()
 {
     int port = 0;
@@ -1114,7 +1114,7 @@ void testNoCommitFinalUrl()
     Session *s = findSession(r->sid);
     expect(s != nullptr && s->view.loading, "control: the start page is still loading");
     expect(closeRun(r, HTS_BL_CLOSE_HARVEST) == HTS_BL_RESULT_DONE_HOST, "the loading session still harvests");
-    expect(r->finalUrl.empty(), ("a page that never committed is not the final URL, got " + r->finalUrl).c_str());
+    expect(r->finalUrl == url, ("a page that never committed reports the start address, got " + r->finalUrl).c_str());
 
     if (c >= 0) {
         ::close(c);
