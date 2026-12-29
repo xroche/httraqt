@@ -9,17 +9,14 @@
 
 #if defined(Q_OS_WIN)
 #include <windows.h>
+#include <shlobj.h>
 #elif !defined(Q_OS_MACOS)
 #include <QProcess>
 #include <QStandardPaths>
 #include <QUrl>
 #endif
 
-#ifdef Q_OS_MACOS
-void setMacFolderIcon(const QString &dir); // foldericon_mac.mm
-#endif
-
-// NewOnly, so that a file already there, or a link, is never written through.
+// Never overwrites a file, and never writes through a link.
 static bool writeNew(const QString &path, const QByteArray &data)
 {
     QFile f(path);
@@ -42,24 +39,21 @@ static void setFolderIcon(const QString &dir)
     }
 
     SetFileAttributesW(reinterpret_cast<LPCWSTR>(ini.utf16()), FILE_ATTRIBUTE_HIDDEN | FILE_ATTRIBUTE_SYSTEM);
-    // Explorer reads desktop.ini only in a read-only or system folder.
+    // Explorer reads desktop.ini only in a read-only or system folder, and a read-only one cannot be deleted.
     const DWORD attrs = GetFileAttributesW(reinterpret_cast<LPCWSTR>(folder.utf16()));
 
     if (attrs != INVALID_FILE_ATTRIBUTES) {
-        SetFileAttributesW(reinterpret_cast<LPCWSTR>(folder.utf16()), attrs | FILE_ATTRIBUTE_READONLY);
+        SetFileAttributesW(reinterpret_cast<LPCWSTR>(folder.utf16()), attrs | FILE_ATTRIBUTE_SYSTEM);
     }
 
+    SHChangeNotify(SHCNE_UPDATEDIR, SHCNF_PATHW, folder.utf16(), nullptr);
 #elif defined(Q_OS_MACOS)
-    setMacFolderIcon(dir);
+    setMacFolderIcon(dir, QCoreApplication::applicationDirPath() + "/../Resources/HTTraQt.icns");
 #else
     // KDE reads .directory, and GNOME reads the gio metadata.
     writeNew(dir + "/.directory", "[Desktop Entry]\nIcon=httraqt\n");
     const QString gio = QStandardPaths::findExecutable("gio");
-    QString icon = QStandardPaths::locate(QStandardPaths::GenericDataLocation, "icons/hicolor/256x256/apps/httraqt.png");
-
-    if (icon.isEmpty()) {
-        icon = QStandardPaths::locate(QStandardPaths::GenericDataLocation, "icons/hicolor/scalable/apps/httraqt.svg");
-    }
+    const QString icon = QStandardPaths::locate(QStandardPaths::GenericDataLocation, "icons/hicolor/256x256/apps/httraqt.png");
 
     if (!gio.isEmpty() && !icon.isEmpty()) {
         QProcess::startDetached(gio, {"set", dir, "metadata::custom-icon", QUrl::fromLocalFile(icon).toString()});
@@ -74,10 +68,21 @@ bool makeBaseFolder(const QString &dir)
         return true;
     }
 
-    if (!QDir().mkpath(dir)) {
+    // A ".." may name a folder that already exists, so such a path gets no icon.
+    if (QDir::fromNativeSeparators(dir).split('/').contains("..")) {
+        return QDir().mkpath(dir);
+    }
+
+    const QString path = QDir::cleanPath(dir);
+
+    if (!QDir().mkpath(QFileInfo(path).path())) {
         return false;
     }
 
-    setFolderIcon(dir);
-    return true;
+    // mkdir fails on a folder that exists, so one made by someone else meanwhile gets no icon.
+    if (QDir().mkdir(path)) {
+        setFolderIcon(QFileInfo(path).absoluteFilePath());
+    }
+
+    return QFileInfo(path).isDir();
 }

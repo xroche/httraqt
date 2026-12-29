@@ -11,6 +11,7 @@
 #include <QStandardPaths>
 #include "httraqt.h"
 #include "NewProjTab.h"
+#include "foldericon.h"
 #include "check.h"
 #include "testdir.h"
 
@@ -29,8 +30,11 @@ static bool hasIcon(const QString &dir)
     }
 #if defined(Q_OS_WIN)
     const QByteArray data = f.readAll();
+    if (!data.startsWith("\xff\xfe")) {
+        return false;
+    }
     const QString text = QString::fromUtf16(reinterpret_cast<const char16_t *>(data.constData() + 2), (data.size() - 2) / 2);
-    return data.startsWith("\xff\xfe") && text.contains("IconResource=") && text.contains(",0");
+    return text.contains("IconResource=") && text.contains(",0");
 #else
     return f.readAll() == "[Desktop Entry]\nIcon=httraqt\n";
 #endif
@@ -43,22 +47,24 @@ int main(int argc, char **argv)
     const QString base = testDir() + "/foldericon";
     QDir(base).removeRecursively();
     expect(QDir().mkpath(base + "/old"), "an existing folder");
+    expect(QDir().mkpath(base + "/up"), "another existing folder");
 
     HTTraQt *app = new HTTraQt(0, Qt::Window);
-    NewProjTab *page = static_cast<NewProjTab *>(app->widgets[1]);
+    NewProjTab *page = app->newProjTab();
 #ifdef Q_OS_MACOS
     // The icon comes from the app bundle, which a test does not have.
-    const bool icons = false;
+    const bool writesIconFile = false;
 #else
-    const bool icons = true;
+    const bool writesIconFile = true;
 #endif
 
     page->editBasePath->setText(base + "/new/sites");
     page->comboProjName->setEditText("p");
     expect(page->testIt(), "a new base folder is accepted");
-    expect(hasIcon(base + "/new/sites") == icons, "a base folder the project page creates gets the icon");
+    expect(hasIcon(base + "/new/sites") == writesIconFile, "a base folder the project page creates gets the icon");
     expect(!QFile::exists(base + "/new" + iconFile), "but not its new parent");
     expect(!QFile::exists(base + "/new/sites/p" + iconFile), "nor the project folder");
+    expect(!QFile::exists(base + "/new/sites/p/hts-cache" + iconFile), "nor its cache folder");
 
     page->editBasePath->setText(base + "/old");
     expect(page->testIt(), "an existing base folder is accepted");
@@ -66,11 +72,23 @@ int main(int argc, char **argv)
 
     app->currentWorkDir = base + "/work";
     app->rebuildWorkDirView();
-    expect(hasIcon(base + "/work") == icons, "a work folder the main window creates gets the icon");
+    expect(hasIcon(base + "/work") == writesIconFile, "a work folder the main window creates gets the icon");
 
-    QFile::remove(base + "/work" + iconFile);
-    app->rebuildWorkDirView();
-    expect(!QFile::exists(base + "/work" + iconFile), "and only once");
+    expect(makeBaseFolder(base + "/up/made/.."), "a path through .. is accepted");
+    expect(!QFile::exists(base + "/up" + iconFile), "but the existing folder it names is left alone");
+    expect(makeBaseFolder(base + "/slash/"), "a new folder with a trailing slash is accepted");
+    expect(hasIcon(base + "/slash") == writesIconFile, "and gets the icon");
+
+    QFile file(base + "/file");
+    expect(file.open(QIODevice::WriteOnly), "a regular file");
+    file.close();
+    expect(!makeBaseFolder(base + "/file/x"), "a folder under a regular file is refused");
+
+#ifdef Q_OS_MACOS
+    expect(QDir().mkpath(base + "/mac"), "a folder for the macOS icon");
+    setMacFolderIcon(base + "/mac", HTTRAQT_TEST_ICNS);
+    expect(QFile::exists(base + "/mac/Icon\r"), "macOS writes the custom icon file");
+#endif
 
     delete app;
     return exitCode();

@@ -6,9 +6,14 @@
 
 #include <QString>
 
-/// Creates the base folder @p dir with its parents, and returns false when it does not exist afterwards.
-/// A folder this call created gets the HTTraQt icon in the file manager, on a best-effort basis that reports nothing.
-/// A folder that already existed is never changed.
+/// Creates the base folder @p dir and its parents, and returns false on failure.
+/// A folder this call created gets the HTTraQt icon, and a failure there is silent.
+/// An existing folder is never changed.
 bool makeBaseFolder(const QString &dir);
+
+#ifdef Q_OS_MACOS
+/// Gives the folder @p dir the icon in the .icns file @p icns. Does nothing when @p icns cannot be read.
+void setMacFolderIcon(const QString &dir, const QString &icns);
+#endif
 
 #endif
