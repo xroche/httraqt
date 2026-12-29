@@ -30,6 +30,7 @@
 #include "buttonPanel.h"
 #include "NewProjTab.h"
 #include "testdir.h"
+#include "altletter.h"
 
 namespace
 {
@@ -280,7 +281,7 @@ void checkEmptyName()
         projectBox("comboProjName")->setEditText(name);
 
         if (app->buttonsWidget->nextButton->isEnabled() || info->text() != app->translate(_TYPENEWPROJ)
-                || label->text() != app->translate(_PROJNAME)) {
+                || noAlt(label->text()) != app->translate(_PROJNAME)) {
             fail("Next is not greyed, or the info box does not ask for a name");
         }
     }

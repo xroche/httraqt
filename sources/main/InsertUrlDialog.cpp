@@ -25,6 +25,7 @@
 #include "includes/httraqt.h"
 #include "includes/InsertUrlDialog.h"
 #include "includes/fitscreen.h"
+#include "includes/mnemonic.h"
 
 
 InsertUrlDialog::InsertUrlDialog(QWidget *parent)
@@ -55,6 +56,7 @@ void InsertUrlDialog::translateDialog()
     label1234->setToolTip(translate(_URL_ADDR_TIP));
     label1233->setToolTip(translate(_LOGIN_TIP));
     label1232->setToolTip(translate(_PASS_TIP));
+    giveMnemonics({this});
 }
 
 

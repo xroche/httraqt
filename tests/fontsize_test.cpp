@@ -44,6 +44,7 @@
 #include "browserlogin.h"
 #endif
 #include "fitscreen.h"
+#include "altletter.h"
 
 static const int pt = 20;
 static const QSize screenSize(1366, 768);
@@ -109,7 +110,7 @@ static void checkShown(QWidget *top, const QString &where)
 
             // Wrapping may break between words, never inside one.
             if (label->textFormat() == Qt::PlainText || !Qt::mightBeRichText(label->text())) {
-                for (const QString &word : label->text().split(QRegularExpression("\\s+"), Qt::SkipEmptyParts)) {
+                for (const QString &word : noAlt(label->text()).split(QRegularExpression("\\s+"), Qt::SkipEmptyParts)) {
                     const int need = label->fontMetrics().horizontalAdvance(word) + 2 * label->margin();
                     expect(label->contentsRect().width() >= need, what + " word", word + " in " + sizeText(got));
                 }

@@ -1041,6 +1041,7 @@ void HTTraQt::activatePage(int pageNum)
 
     // The buttons are enabled first, because a disabled Next cannot take the focus.
     buttonsWidget->onButtons(pageNum);
+    wizardMnemonics(); // the buttons' texts depend on the page
 
     if (pageNum == 1) {
         newProjTab()->updateNext();

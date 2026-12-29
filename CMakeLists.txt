@@ -151,7 +151,6 @@ ENDFUNCTION()
 FOREACH(src
     cookiesjar
     enginepause
-    mnemonic
     projectfiles
     proxyfield
     qtcatalog
@@ -176,6 +175,7 @@ FOREACH(src
 ENDFOREACH()
 FOREACH(src
     liveedit
+    mnemonic
     transferrow
 )
     HTTRAQT_OBJECTS(obj_${src} SOURCES ${MAIN_DIR}/${src}.cpp LIBS Qt6::Widgets Httrack::httrack)
@@ -373,13 +373,13 @@ ENDIF()
 
 HTTRAQT_ADD_TEST(limitfield FORMS LIBS obj_limitfield Qt6::Widgets Httrack::httrack ENV QT_QPA_PLATFORM=offscreen)
 HTTRAQT_ADD_TEST(acceptrows LIBS obj_acceptrows Qt6::Core Httrack::httrack)
-HTTRAQT_ADD_TEST(acceptdialog FORMS LIBS obj_AcceptDialog obj_fitscreen obj_acceptrows obj_translator Qt6::Widgets Httrack::httrack
+HTTRAQT_ADD_TEST(acceptdialog FORMS LIBS obj_AcceptDialog obj_mnemonic obj_fitscreen obj_acceptrows obj_translator Qt6::Widgets Httrack::httrack
     ENV QT_QPA_PLATFORM=offscreen)
 HTTRAQT_ADD_TEST(transferrow FORMS LIBS obj_transferrow obj_translator Qt6::Widgets Httrack::httrack)
-HTTRAQT_ADD_TEST(transferdialog FORMS LIBS obj_TransferDialog obj_transferrow obj_translator Qt6::Widgets Httrack::httrack
+HTTRAQT_ADD_TEST(transferdialog FORMS LIBS obj_TransferDialog obj_mnemonic obj_transferrow obj_translator Qt6::Widgets Httrack::httrack
     ENV QT_QPA_PLATFORM=offscreen)
-HTTRAQT_ADD_TEST(logdialog FORMS LIBS obj_LogDialog obj_translator Qt6::Widgets Httrack::httrack ENV QT_QPA_PLATFORM=offscreen)
-HTTRAQT_ADD_TEST(linkdialog FORMS LIBS obj_LinkDialog obj_translator obj_fitscreen Qt6::Widgets Httrack::httrack
+HTTRAQT_ADD_TEST(logdialog FORMS LIBS obj_LogDialog obj_mnemonic obj_translator Qt6::Widgets Httrack::httrack ENV QT_QPA_PLATFORM=offscreen)
+HTTRAQT_ADD_TEST(linkdialog FORMS LIBS obj_LinkDialog obj_mnemonic obj_translator obj_fitscreen Qt6::Widgets Httrack::httrack
     ENV QT_QPA_PLATFORM=offscreen)
 HTTRAQT_ADD_TEST(stoprequest LIBS obj_stoprequest Httrack::httrack)
 HTTRAQT_ADD_TEST(enginepause LIBS obj_enginepause Qt6::Core)
@@ -387,7 +387,7 @@ HTTRAQT_ADD_TEST(droppedurls LIBS obj_droppedurls Qt6::Gui ENV QT_QPA_PLATFORM=o
 HTTRAQT_ADD_TEST(addurls LIBS obj_addurls Qt6::Core Httrack::httrack)
 HTTRAQT_ADD_TEST(cookiesjar LIBS obj_cookiesjar obj_projectfiles Qt6::Core)
 HTTRAQT_ADD_TEST(proxyfield LIBS obj_proxyfield Qt6::Core)
-HTTRAQT_ADD_TEST(mnemonic LIBS obj_mnemonic Qt6::Core)
+HTTRAQT_ADD_TEST(mnemonic LIBS obj_mnemonic Qt6::Widgets ENV QT_QPA_PLATFORM=offscreen)
 HTTRAQT_ADD_TEST(systemproxy LIBS obj_systemproxy Qt6::Core)
 HTTRAQT_ADD_TEST(mirrorend LIBS obj_mirrorend obj_translator Qt6::Widgets Httrack::httrack PROPERTIES TIMEOUT 120)
 HTTRAQT_ADD_TEST(urllogin LIBS obj_urllogin Qt6::Core Httrack::httrack)
@@ -456,6 +456,7 @@ FOREACH(t
     a11ynames
     actionpage
     addurllogin
+    altletters
     buildoptions
     closewindow
     dialogfree

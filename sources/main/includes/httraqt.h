@@ -191,6 +191,9 @@ class HTTraQt: public QMainWindow, public Ui::MainWindow, public cTranslator, pu
         void setLangGUI();
         void translateActions();
         void translateActions(QAction* act, int id);
+        /// Gives Alt letters to the wizard pages and the buttons under them, keeping off the menu bar's letters.
+        /// Call it after a page's texts change.
+        void wizardMnemonics();
         void launch();
         void getMainOptionsFromGUI();
         void setMainOptionsToGUI();
@@ -402,7 +405,7 @@ class HTTraQt: public QMainWindow, public Ui::MainWindow, public cTranslator, pu
         QTimer *timerProgressUpdate;
         QTimer *timerDirRefresh;
         enum Page { StartPage, NewProjPage, OptionsPage, ConfirmPage, ProgressPage, FinalPage, PageCount }; // index in widgets[]
-        QWidget *widgets[PageCount];
+        QWidget *widgets[PageCount] = {};
         StartTab *startTab() const;
         NewProjTab *newProjTab() const;
         OptionsTab *optionsTab() const;

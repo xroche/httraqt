@@ -12,6 +12,7 @@
 #include <QTimer>
 #include "LinkDialog.h"
 #include "check.h"
+#include "altletter.h"
 
 // The buttons come back in creation order, which is Rule order.
 static QList<QRadioButton *> rows(LinkDialog &d)
@@ -63,7 +64,7 @@ int main(int argc, char **argv)
                                    };
 
         for (int r = LinkDialog::IgnoreLink; r <= LinkDialog::MirrorDomain; r++) {
-            expect(rows(d)[r]->text() == labels[r], "each fixed row is labelled for its answer");
+            expect(noAlt(rows(d)[r]->text()) == labels[r], "each fixed row is labelled for its answer");
         }
     }
 
@@ -74,7 +75,7 @@ int main(int argc, char **argv)
     }) == "5", "a fixed row gives its answer");
     expect(run("a.b.example.com/x", scopes, [](LinkDialog &d) {
         d.findChild<QComboBox *>()->setCurrentIndex(1);
-        expect(rows(d)[LinkDialog::IgnoreBelow]->text() == "Ignore b.example.com and every host below it",
+        expect(noAlt(rows(d)[LinkDialog::IgnoreBelow]->text()) == "Ignore b.example.com and every host below it",
                "the scope rows name the chosen host");
         rows(d)[LinkDialog::IgnoreBelow]->click();
         ok(d);
@@ -86,7 +87,7 @@ int main(int argc, char **argv)
     }) == "1002", "Mirror below takes the chosen scope");
     expect(run("a.b.example.com/x", scopes, [](LinkDialog &d) {
         for (QPushButton *b : d.findChildren<QPushButton *>()) {
-            if (b->text() == "Ignore all") {
+            if (noAlt(b->text()) == "Ignore all") {
                 b->click();
             }
         }
@@ -98,7 +99,7 @@ int main(int argc, char **argv)
 
     {
         LinkDialog d("a&b.example.com/x", {"a&b.example.com", "example.com"});
-        expect(rows(d)[LinkDialog::MirrorBelow]->text() == "Mirror a&&b.example.com and every host below it",
+        expect(noAlt(rows(d)[LinkDialog::MirrorBelow]->text()) == "Mirror a&b.example.com and every host below it",
                "a & in the host is not a mnemonic");
     }
 

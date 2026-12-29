@@ -12,6 +12,7 @@
 #include <QStandardPaths>
 #include "httraqt.h"
 #include "usersettings.h"
+#include "altletter.h"
 
 namespace
 {
@@ -45,7 +46,7 @@ int main(int argc, char **argv)
         fail("no checkable endNoticeAct");
     }
 
-    if (act->text() != "Sound and notice when a mirror ends") {
+    if (noAlt(act->text()) != "Sound and notice when a mirror ends") {
         fail("the menu item shows another text, so the translator ids and texts are out of step");
     }
 
