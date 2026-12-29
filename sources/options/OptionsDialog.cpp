@@ -61,6 +61,7 @@
 #include "includes/limitfield.h"
 #include "../main/includes/fitscreen.h"
 #include "../main/includes/liveedit.h"
+#include "../main/includes/mnemonic.h"
 
 
 // Returns the text of @p box as the profile saves it, keeping its lines with CRLF as WinHTTrack does.
@@ -238,6 +239,14 @@ OptionsDialog::OptionsDialog(QWidget* parent, Qt::WindowFlags fl)
     if (this->mainWindow->global_opt != nullptr) {
         pRulez->findChild<QLabel *>("labelExt")->setText(translate(_LIVE_RULES));
         greyNonLivePages();
+    }
+
+    // The buttons show with every page, so their letters are set once and the pages keep off them.
+    giveMnemonics({buttonOk, buttonCancel, buttonHelp, pushDefault});
+    const QStringList taken = {buttonOk->text(), buttonCancel->text(), buttonHelp->text(), pushDefault->text()};
+
+    for (QWidget *page : pages) {
+        giveMnemonics({page}, taken);
     }
 
     emit switchPages(0);

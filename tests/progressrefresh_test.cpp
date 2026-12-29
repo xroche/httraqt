@@ -7,9 +7,11 @@
 #include <cstdio>
 #include <type_traits>
 #include <QApplication>
+#include <QElapsedTimer>
 #include <QLabel>
 #include <QProgressBar>
 #include <QStandardPaths>
+#include <QThread>
 #include "httraqt.h"
 #include "ProgressTab.h"
 #include "progresstext.h"
@@ -97,19 +99,34 @@ int main(int argc, char **argv)
     expect(static_cast<QLabel *>(progress->progressSheet->cellWidget(0, 0))->text(), "scanning", "parse row text");
     app.global_opt->state._hts_in_html_parsing = 0;
 
-    // A pause shows its text at every refresh, in bold.
+    // A pause shows its text at every refresh, blinks for 5 s, then stays bold.
     const auto weight = [progress] { return QString(progress->inforun->font().bold() ? "bold" : "normal"); };
+    const Emphasis *emphasis = static_cast<const Emphasis *>(progress->findChild<QObject *>("pauseEmphasis"));
     hts_setpause(app.global_opt, 1);
+    app.show();
+    progress->show();
+    QElapsedTimer paused;
+    paused.start();
 
-    for (int i = 0; i < 20; i++) {
+    while (paused.elapsed() < 6000) { // 5 s, plus slack
         progress->inProcessRefresh();
         expect(progress->inforun->text(), qPrintable(app.translate(_PAUSED)), "status line while paused");
+        qapp.processEvents();
+        QThread::msleep(20);
     }
 
-    expect(weight(), "bold", "paused status line");
+    expect(QString(emphasis->isBlinking() ? "blinking" : "still"), "still", "paused status line after 6 s of refreshes");
+    expect(weight(), "bold", "paused status line after the blink");
     hts_setpause(app.global_opt, 0);
     progress->inProcessRefresh();
     expect(weight(), "normal", "status line after the pause");
+
+    hts_setpause(app.global_opt, 1);
+    progress->inProcessRefresh();
+    expect(QString(progress->isVisible() ? "shown" : "hidden"), "shown", "progress page before the hide");
+    progress->hide(); // a mirror can end paused before the next refresh
+    expect(weight(), "normal", "status line once the page is hidden");
+    hts_setpause(app.global_opt, 0);
 
     // Stop ends the mirror at once, so the status line must not invite a second press.
     app.soft_term_requested = 1;

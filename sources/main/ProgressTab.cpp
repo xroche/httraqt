@@ -95,7 +95,7 @@ ProgressTab::ProgressTab(QWidget *parent, Qt::WindowFlags fl)
     failedSheet->setTabKeyNavigation(false);
     progressSheet->setRowCount(NStatsBuffer);
     logView->setMaximumBlockCount(EngineLog::capacity);
-    pauseEmphasis = new Emphasis(inforun, 500);
+    pauseEmphasis = new Emphasis(inforun, 500); // ms
     pauseEmphasis->setObjectName("pauseEmphasis");
 
     UrlDropFilter *drop = new UrlDropFilter(this, UrlDropFilter::FilesLinksAndText, [this](const QStringList & urls) {
@@ -133,6 +133,13 @@ ProgressTab::ProgressTab(QWidget *parent, Qt::WindowFlags fl)
     }
 
     connect(progressSheet, &QTableWidget::cellClicked, this, &ProgressTab::showTransfer);
+}
+
+
+void ProgressTab::hideEvent(QHideEvent *event)
+{
+    QWidget::hideEvent(event);
+    pauseEmphasis->stop();
 }
 
 

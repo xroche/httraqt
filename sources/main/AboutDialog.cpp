@@ -28,6 +28,7 @@
 #include "includes/AboutDialog.h"
 #include "includes/engineinfo.h"
 #include "includes/fitscreen.h"
+#include "includes/mnemonic.h"
 #include "version.h"
 
 
@@ -44,6 +45,7 @@ AboutDialog::AboutDialog(QWidget *parent, Qt::WindowFlags fl)
     label_2->setAlignment(Qt::AlignCenter);
     this->mainWindow->linkBanner(label_2);
 
+    giveMnemonics({this});
     fitScrollArea(wrapInScrollArea(label));
     pushButton->setFocus();
 }

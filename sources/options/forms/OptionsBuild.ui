@@ -90,9 +90,6 @@
          <property name="text">
           <string>DOS names (8+3)</string>
          </property>
-         <property name="shortcut">
-          <string>Alt+8</string>
-         </property>
         </widget>
        </item>
        <item>
@@ -105,9 +102,6 @@
          </property>
          <property name="text">
           <string>ISO9660 names</string>
-         </property>
-         <property name="shortcut">
-          <string>Alt+9</string>
          </property>
         </widget>
        </item>
@@ -124,9 +118,6 @@
        <property name="text">
         <string>No error pages</string>
        </property>
-       <property name="shortcut">
-        <string>Alt+E</string>
-       </property>
       </widget>
      </item>
      <item>
@@ -139,9 +130,6 @@
        </property>
        <property name="text">
         <string>No external pages</string>
-       </property>
-       <property name="shortcut">
-        <string>Alt+X</string>
        </property>
       </widget>
      </item>
@@ -156,9 +144,6 @@
        <property name="text">
         <string>Hide passwords</string>
        </property>
-       <property name="shortcut">
-        <string>Alt+W</string>
-       </property>
       </widget>
      </item>
      <item>
@@ -172,9 +157,6 @@
        <property name="text">
         <string>Hide query strings</string>
        </property>
-       <property name="shortcut">
-        <string>Alt+Q</string>
-       </property>
       </widget>
      </item>
      <item>
@@ -187,9 +169,6 @@
        </property>
        <property name="text">
         <string>Do not purge old files</string>
-       </property>
-       <property name="shortcut">
-        <string>Alt+F</string>
        </property>
       </widget>
      </item>

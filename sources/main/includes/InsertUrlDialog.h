@@ -41,6 +41,8 @@ class InsertUrlDialog: public QDialog, public Ui::InsertUrlDialog, public cTrans
         QString m_urllogin;
         QString m_urlpass;
         QString m_urladr;
+        /// Holds the checked address and login, or nothing if the address was empty.
+        QString m_url;
 
     private:
         HTTraQt* mainWindow;

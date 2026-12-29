@@ -5,6 +5,7 @@
 #define EMPHASIS_H
 
 #include <QObject>
+#include <QSize>
 
 class QTimer;
 class QWidget;
@@ -14,11 +15,12 @@ class QWidget;
 class Emphasis : public QObject
 {
     public:
-        /// Blinks @p target every @p interval ms for @p duration ms. @p target owns the object.
+        /// Sets a blink of @p duration ms with a phase every @p interval ms. @p target owns the object.
         Emphasis(QWidget *target, int interval, int duration = 5000);
-        /// Starts the blink, unless the text is already blinking or held bold.
+        /// Starts the blink unless the text is on, and sizes the target for its bold text.
+        /// Call it again after the text changes.
         void start();
-        /// Gives the text its normal font back.
+        /// Gives the text its normal font and the target its own minimum size back.
         void stop();
         /// Is the text blinking or held bold?
         bool isOn() const
@@ -27,14 +29,14 @@ class Emphasis : public QObject
         }
         /// Is the text still blinking?
         bool isBlinking() const;
-        /// Grows the target's minimum size to fit its bold text, so the blink never moves the layout.
-        void reserveBoldSize();
-
     private:
         void setBold(bool bold);
+        /// Fits the target's minimum size to its bold text, so the blink never moves the layout.
+        void reserveBoldSize();
 
         QWidget *target;
         QTimer *timer;
+        const QSize ownMinimum; ///< the target's minimum size before any reserve
         const int ticks;
         int ticksLeft = 0;
         bool on = false;

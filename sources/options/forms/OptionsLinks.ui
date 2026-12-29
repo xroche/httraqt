@@ -39,9 +39,6 @@
        <property name="text">
         <string>Attempt to detect all links (even in unknown tags/javascript code)</string>
        </property>
-       <property name="shortcut">
-        <string>Alt+J</string>
-       </property>
       </widget>
      </item>
      <item row="1" column="0">
@@ -54,9 +51,6 @@
        </property>
        <property name="text">
         <string>Get non-HTML files related to a link, eg external .ZIP or pictures</string>
-       </property>
-       <property name="shortcut">
-        <string>Alt+Z</string>
        </property>
       </widget>
      </item>
@@ -71,9 +65,6 @@
        <property name="text">
         <string>Test validity of all links (even external ones)</string>
        </property>
-       <property name="shortcut">
-        <string>Alt+V</string>
-       </property>
       </widget>
      </item>
      <item row="3" column="0">
@@ -86,9 +77,6 @@
        </property>
        <property name="text">
         <string>Get HTML files first!</string>
-       </property>
-       <property name="shortcut">
-        <string>Alt+H</string>
        </property>
       </widget>
      </item>

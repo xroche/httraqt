@@ -7,11 +7,11 @@
 #include "includes/emphasis.h"
 
 Emphasis::Emphasis(QWidget *target, int interval, int duration)
-    : QObject(target), target(target), timer(new QTimer(this)), ticks(duration / interval)
+    : QObject(target), target(target), timer(new QTimer(this)), ownMinimum(target->minimumSize()), ticks(duration / interval)
 {
     timer->setInterval(interval);
     connect(timer, &QTimer::timeout, this, [this] {
-        if (--ticksLeft <= 0) {
+        if (--ticksLeft <= 0) { // a duration under one interval ends at the first tick
             timer->stop();
             setBold(true);
             return;
@@ -24,6 +24,8 @@ Emphasis::Emphasis(QWidget *target, int interval, int duration)
 
 void Emphasis::start()
 {
+    reserveBoldSize();
+
     if (on) {
         return;
     }
@@ -40,6 +42,7 @@ void Emphasis::stop()
     on = false;
     timer->stop();
     setBold(false);
+    target->setMinimumSize(ownMinimum);
 }
 
 
@@ -51,10 +54,12 @@ bool Emphasis::isBlinking() const
 
 void Emphasis::reserveBoldSize()
 {
-    const bool bold = target->font().bold();
+    const bool wasBold = target->font().bold();
     setBold(true);
-    target->setMinimumSize(target->sizeHint().expandedTo(target->minimumSize()));
-    setBold(bold);
+    // A word-wrapped label keeps its width, but bold text can take more lines.
+    const QSize bold = target->hasHeightForWidth() ? QSize(0, target->heightForWidth(target->width())) : target->sizeHint();
+    target->setMinimumSize(bold.expandedTo(ownMinimum));
+    setBold(wasBold);
 }
 
 

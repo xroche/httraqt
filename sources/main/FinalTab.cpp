@@ -40,8 +40,6 @@ FinalTab::FinalTab(QWidget *parent, Qt::WindowFlags fl)
     connect(label3, &QPushButton::clicked, this, &FinalTab::onViewLog);
     connect(label4, &QPushButton::clicked, this, &FinalTab::onBrowseLocalWebsite);
 
-    logMinSize = label3->minimumSize();
-
     logEmphasis = new Emphasis(label3, 250); // WinHTTrack's rate
     logEmphasis->setObjectName("logEmphasis");
 }
@@ -143,8 +141,10 @@ void FinalTab::updateLogButton()
 {
     // As in WinHTTrack, the button names the error log when the mirror had errors.
     label3->setText(translate(hadErrors() ? _VIEWERRLOG : _VIEWLOG));
-    label3->setMinimumSize(logMinSize);
-    logEmphasis->reserveBoldSize();
+
+    if (isVisible()) {
+        mainWindow->wizardMnemonics(); // a hidden page gets its letters when shown
+    }
 
     if (hadErrors() && isVisible()) {
         logEmphasis->start();

@@ -58,8 +58,7 @@ class FinalTab: public QWidget, public Ui::FinalTab, public cTranslator
     private:
         /// Names the log button after the mirror's errors, and emphasizes it while the page shows them.
         void updateLogButton();
-        Emphasis *logEmphasis; ///< the error log button blinks, then stays bold
-        QSize logMinSize; ///< the minimum size the form gives the log button
+        Emphasis *logEmphasis;
         /// Did the mirror shown on this page log any error?
         bool hadErrors() const;
         HTTraQt* mainWindow;

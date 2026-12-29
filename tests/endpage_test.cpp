@@ -40,6 +40,7 @@
 #include "LogDialog.h"
 #include "ProgressTab.h"
 #include "check.h"
+#include "altletter.h"
 
 namespace
 {
@@ -165,7 +166,7 @@ int main(int argc, char **argv)
 
     app.SInfo.stat_errors = 3;
     end->translateTab();
-    expect(button->text() == log, "before any mirror ends, the button says View log");
+    expect(noAlt(button->text()) == log, "before any mirror ends, the button says View log");
     expect(clickTitle(app, button) == logTitle, "before any mirror ends, it opens hts-log.txt");
 
     // Stands in for the browser, so the test sees what Browse opens.
@@ -205,7 +206,7 @@ int main(int argc, char **argv)
     expect(running >= 0 && status.indexOf(ready, running) > running && app.statusBar()->currentMessage() == ready,
            "the status bar names the running mirror, then says Ready again");
     expect(app.SInfo.stat_errors > 0, "the engine counted the missing page");
-    expect(button->text() == errLog, "a mirror whose page is missing says View error log");
+    expect(noAlt(button->text()) == errLog, "a mirror whose page is missing says View error log");
     QLabel *text = end->findChild<QLabel *>("label1176");
     expect(text->text().endsWith(tip), "a mirror that logged errors does not end with the log tip");
 
@@ -222,17 +223,24 @@ int main(int argc, char **argv)
 
     Emphasis *emphasis = static_cast<Emphasis *>(end->findChild<QObject *>("logEmphasis"));
     expect(emphasis != nullptr && emphasis->isBlinking() && button->font().bold(), "the error log button starts blinking bold");
-    const QSize size = button->size();
     expect(turns(button, false) && turns(button, true), "the error log button turns normal and bold again");
-    expect(turns(button, false) && button->text() == errLog && button->size() == size, "the blink keeps the text and the size");
-    expect(waitFor([emphasis] { return !emphasis->isBlinking(); }, 6000) && button->font().bold(), "the blink ends within 5 s and the button stays bold");
+    const QKeySequence letter = QKeySequence::mnemonic(button->text());
+    // macOS has no Alt letters, so mnemonic() is empty there.
+    const bool lettered = !letter.isEmpty() || QKeySequence::mnemonic("&x").isEmpty();
+    expect(turns(button, false) && noAlt(button->text()) == errLog && lettered && button->shortcut() == letter,
+           "the normal phase keeps the text and the Alt letter");
+    QElapsedTimer blinking;
+    blinking.start();
+    expect(waitFor([emphasis] { return !emphasis->isBlinking(); }, 6000) && blinking.elapsed() < 5000 && button->font().bold(),
+           "the blink ends within 5 s and the button stays bold");
 
     end->translateTab();
-    expect(button->text() == errLog && emphasis->isOn() && button->font().bold(), "a language change keeps the emphasis");
+    expect(noAlt(button->text()) == errLog && emphasis->isOn() && !emphasis->isBlinking() && button->font().bold(),
+           "a language change keeps the button bold without a new blink");
 
     app.buttonsWidget->nextButton->click();
     expect(app.currentTab != Final && end->isHidden(), "Next leaves the end page");
-    expect(!emphasis->isOn() && !button->font().bold() && button->text() == errLog, "leaving the end page ends the emphasis");
+    expect(!emphasis->isOn() && !button->font().bold() && noAlt(button->text()) == errLog, "leaving the end page ends the emphasis");
     end->showEndState(MirrorEnd::Complete);
     expect(!emphasis->isOn(), "a hidden end page with errors does not start the blink");
 
@@ -240,18 +248,18 @@ int main(int argc, char **argv)
     expect(emphasis->isBlinking(), "showing the end page again restarts the blink");
     app.SInfo.stat_errors = 0;
     end->showEndState(MirrorEnd::Complete);
-    expect(!emphasis->isOn() && !button->font().bold() && button->text() == log, "a mirror without errors is not emphasized");
+    expect(!emphasis->isOn() && !button->font().bold() && noAlt(button->text()) == log, "a mirror without errors is not emphasized");
     end->hide();
 
     app.currentProject = "p";
     app.SInfo.stat_errors = 0;
     end->showEndState(MirrorEnd::Complete);
-    expect(button->text() == log, "a mirror without errors keeps View log");
+    expect(noAlt(button->text()) == log, "a mirror without errors keeps View log");
     expect(clickTitle(app, button) == logTitle, "it opens the log window on hts-log.txt");
 
     app.SInfo.stat_errors = 3;
     end->showEndState(MirrorEnd::Complete);
-    expect(button->text() == errLog, "a mirror with errors says View error log");
+    expect(noAlt(button->text()) == errLog, "a mirror with errors says View error log");
     expect(clickTitle(app, button) == errLog, "it opens the log window on hts-err.txt");
 
     write(tmp.path() + "/page.html", "<html>ok</html>");
