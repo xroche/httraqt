@@ -1355,7 +1355,8 @@ void testFailedLoadFinalUrl()
 void answerPage(int c, const std::string &extra = "")
 {
     const std::string body = "<html><body>ok" + extra + "</body></html>";
-    const std::string answer = "HTTP/1.1 200 OK\r\nContent-Type: text/html\r\nContent-Length: "
+    // A back load takes even a stale copy from the HTTP cache.
+    const std::string answer = "HTTP/1.1 200 OK\r\nContent-Type: text/html\r\nCache-Control: no-store\r\nContent-Length: "
                                + std::to_string(body.size()) + "\r\nConnection: close\r\n\r\n" + body;
     answerAndClose(c, answer.c_str());
 }
@@ -1396,7 +1397,7 @@ void testPendingHistoryFinalUrl()
     expect(fd >= 0, "a server for the pending history checks listens");
     const std::string b = "http://127.0.0.1:" + std::to_string(port) + "/b";
 
-    // WebKit keeps no page still loading in its back-forward cache, so /a waits on an image that never comes.
+    // WebKit keeps no page still loading in its back-forward cache, so /a waits for an image that never comes.
     int silent = 0;
     const int never = listenLoopback(&silent);
     Run back;
