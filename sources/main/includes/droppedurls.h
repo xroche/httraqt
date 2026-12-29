@@ -11,7 +11,7 @@
 class QMimeData;
 
 /// Returns the addresses a drag carries. A local file becomes a file:// URL,
-/// and an Internet shortcut (.url) becomes the address it points to.
+/// and an Internet shortcut (.url) becomes the address it points to. A file on another host is dropped.
 /// Plain text gives its words. Returns an empty list for anything else.
 QStringList droppedUrls(const QMimeData *mime);
 

@@ -11,6 +11,10 @@
 #include <QUrl>
 #include "droppedurls.h"
 
+#ifndef Q_OS_WIN
+#include <sys/stat.h>
+#endif
+
 static int failures = 0;
 
 static void expect(const QStringList &got, const QStringList &want, const char *what)
@@ -94,6 +98,46 @@ int main(int argc, char **argv)
     text.setText(" www.a.com \r\n \t \rb.org c.net\n");
     expect(droppedUrls(&text), {"www.a.com", "b.org", "c.net"}, "text words");
     expect(droppedUrls(nullptr), {}, "no data");
+
+    // file:////path names a host on Windows, and Linux reads the same path locally, so both show a skipped file.
+    QMimeData remote;
+    remote.setUrls({QUrl("file:////" + (shortcut.startsWith('/') ? shortcut.mid(1) : shortcut)),
+                    QUrl("file://evil.invalid/share/a.html"), QUrl("file:///%5C%5Cevil.invalid/share/a.html")
+                   });
+    expect(droppedUrls(&remote), {}, "files on another host");
+
+    const QString netShortcut = dir.path() + "/net.url";
+    QMimeData netTarget;
+    netTarget.setUrls({QUrl::fromLocalFile(netShortcut)});
+    QMimeData netText;
+    netText.setText("file://evil.invalid/s/x \\\\evil.invalid\\s //evil.invalid/s %20%20file://evil.invalid/s www.ok.com https://ok.example/?u=file://x/y");
+
+    if (create(netShortcut, "URL=file://evil.invalid/share/x\r\n")) {
+        expect(droppedUrls(&netTarget), {}, "a shortcut to another host");
+    }
+
+    expect(droppedUrls(&netText), {"www.ok.com", "https://ok.example/?u=file://x/y"}, "text naming another host");
+
+    const QString linked = dir.path() + "/linked.url";
+    QMimeData link;
+    link.setUrls({QUrl::fromLocalFile(linked)});
+
+    if (QFile::link(shortcut, linked)) {
+        expect(droppedUrls(&link), {}, "a linked shortcut");
+    }
+
+#ifndef Q_OS_WIN
+    const QString fifo = dir.path() + "/fifo.url";
+    QMimeData pipe;
+    pipe.setUrls({QUrl::fromLocalFile(fifo)});
+
+    if (mkfifo(QFile::encodeName(fifo).constData(), 0600) != 0) {
+        std::printf("FAIL: cannot make a FIFO\n");
+        failures++;
+    }
+
+    expect(droppedUrls(&pipe), {}, "a FIFO is not read"); // opening one would wait for a writer
+#endif
     QMimeData useless;
     useless.setUrls({QUrl::fromLocalFile(empty)});
 
@@ -116,6 +160,24 @@ int main(int argc, char **argv)
 
     if (!enter(&target, &files) || !drop(&target, &files) || got != droppedUrls(&files) || widget.seen != 0) {
         std::printf("FAIL: a file drag is taken, and the widget does not see it\n");
+        failures++;
+    }
+
+    QMimeData mixed;
+    mixed.setUrls({QUrl::fromLocalFile(file), QUrl("file://evil.invalid/share/a.html")});
+    widget.seen = 0;
+    got.clear();
+
+    if (enter(&target, &mixed) || drop(&target, &mixed) || !got.isEmpty() || widget.seen != 0) {
+        std::printf("FAIL: a drag carrying a file on another host is refused, and the widget does not see it\n");
+        failures++;
+    }
+
+    QMimeData netWords;
+    netWords.setText("www.ok.com %20file://evil.invalid/s");
+
+    if (enter(&target, &netWords) || drop(&target, &netWords) || widget.seen != 0) {
+        std::printf("FAIL: a text drag naming another host is refused, and the widget does not see it\n");
         failures++;
     }
 
