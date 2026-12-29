@@ -18,12 +18,15 @@ int main(int argc, char **argv)
     QPushButton button("View error log");
     button.setMinimumHeight(40); // the form's own minimum
     button.show();
-    const int normalWidth = button.sizeHint().width();
+    QPushButton boldButton(button.text());
+    QFont boldButtonFont = boldButton.font();
+    boldButtonFont.setBold(true);
+    boldButton.setFont(boldButtonFont);
     Emphasis emphasis(&button, interval, duration);
 
     emphasis.start();
     expect(emphasis.isOn() && emphasis.isBlinking() && button.font().bold(), "the blink starts bold");
-    expect(button.minimumWidth() > normalWidth && button.minimumHeight() == 40, "the button keeps room for its bold text and its own minimum");
+    expect(button.minimumWidth() == boldButton.sizeHint().width() && button.minimumHeight() == 40, "the button keeps room for its bold text and its own minimum");
     expect(waitFor([&] { return !button.font().bold(); }) && waitFor([&] { return button.font().bold(); }), "the text turns normal and bold again");
     expect(button.text() == "View error log", "the blink never changes the text");
 
@@ -59,10 +62,12 @@ int main(int argc, char **argv)
     }
 
     const int normalHeight = label.heightForWidth(width);
+    // Offscreen Windows has no font files, so bold may take no more room there.
+    const bool boldTakesMoreLines = boldLabel.heightForWidth(width) > normalHeight;
     label.resize(width, normalHeight); // a free width, as a label in a layout has
     Emphasis wrapped(&label, interval, duration);
     wrapped.start();
-    expect(label.minimumHeight() == boldLabel.heightForWidth(width) && label.minimumHeight() > normalHeight && label.minimumWidth() == 0,
+    expect(label.minimumHeight() == boldLabel.heightForWidth(width) && (label.minimumHeight() > normalHeight || !boldTakesMoreLines) && label.minimumWidth() == 0,
            "a word-wrapped label keeps its width and gets room for its bold lines");
     wrapped.stop();
     expect(label.minimumHeight() == 0, "stop gives the label its own minimum back");
