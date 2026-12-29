@@ -11,7 +11,7 @@
 inline QString wrongMenuItems(const HTTraQt *app, int page)
 {
     static const char *const names[] = {"Browse", "View log", "View error log", "Pause", "View transfers",
-                                        "Modify options", "Preferences", "Preferences item"
+                                        "Modify options", "Preferences menu", "macOS Preferences item"
                                        };
     // WinHTTrack enables the mirror items only while one runs, and greys Preferences during and after it.
     static const bool expected[6][8] = {
@@ -24,7 +24,7 @@ inline QString wrongMenuItems(const HTTraQt *app, int page)
     };
     const bool got[] = {app->browseAct->isEnabled(), app->viewLogAct->isEnabled(), app->viewErrLogAct->isEnabled(),
                         app->pauseOptAct->isEnabled(), app->viewTransferAct->isEnabled(), app->modifyOptAct->isEnabled(),
-                        app->menuPreferences->isEnabled(), app->languageAct->isEnabled()
+                        app->menuPreferences->isEnabled(), app->macPrefsAct->isEnabled()
                        };
     QString wrong;
 

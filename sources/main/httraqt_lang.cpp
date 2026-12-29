@@ -20,6 +20,7 @@
 
 #include <QAction>
 #include <QActionGroup>
+#include <QApplication>
 #include <QChar>
 #include <QComboBox>
 #include <QDialog>
@@ -84,11 +85,11 @@ bool HTTraQt::readLangDir()
 
     connect(langGroup, &QActionGroup::triggered, this, &HTTraQt::setLang);
 
-    languageAct = new QAction(this);
-    languageAct->setShortcut(QKeySequence::Preferences);
-    connect(languageAct, &QAction::triggered, this, &HTTraQt::chooseLanguage);
+    macPrefsAct = new QAction(this);
+    macPrefsAct->setShortcut(QKeySequence::Preferences);
+    connect(macPrefsAct, &QAction::triggered, this, &HTTraQt::chooseLanguage);
 #ifdef Q_OS_MACOS
-    menuPreferences->addAction(languageAct);
+    menuPreferences->addAction(macPrefsAct);
 #endif
 
     return !catalogs.isEmpty();
@@ -127,7 +128,7 @@ static QString languageTitle()
 }
 
 
-// Switches to the language menu's entry at @p index through the menu's own path.
+// Triggers the language menu's entry at @p index, unless it is already checked.
 static void pickLanguage(QActionGroup *group, int index)
 {
     QAction *act = group->actions().value(index);
@@ -140,18 +141,36 @@ static void pickLanguage(QActionGroup *group, int index)
 
 void HTTraQt::chooseLanguage()
 {
+    const QList<QAction *> acts = langGroup->actions();
+    const int current = int(acts.indexOf(langGroup->checkedAction()));
+
+    // Cmd+, reaches the macOS app menu even under a modal dialog, this list included.
+    if (QApplication::activeModalWidget() != nullptr || current < 0) {
+        return;
+    }
+
     QStringList names;
 
-    for (const QAction *act : langGroup->actions()) {
+    for (const QAction *act : acts) {
         names << act->text();
     }
 
-    bool ok = false;
-    const int current = int(langGroup->actions().indexOf(langGroup->checkedAction()));
-    const QString name = QInputDialog::getItem(this, languageTitle(), translate(_LANGUAGE), names, current, false, &ok);
+    QInputDialog dialog(this);
+    dialog.setWindowTitle(languageTitle());
+    dialog.setLabelText(translate(_LANGUAGE));
+    dialog.setComboBoxItems(names);
+    dialog.setComboBoxEditable(false);
+    // Two catalogs may share a name, so the choice is read by index.
+    QComboBox *box = dialog.findChild<QComboBox *>();
 
-    if (ok) {
-        pickLanguage(langGroup, int(names.indexOf(name)));
+    if (box == nullptr) {
+        return;
+    }
+
+    box->setCurrentIndex(current);
+
+    if (dialog.exec() == QDialog::Accepted) {
+        pickLanguage(langGroup, box->currentIndex());
     }
 }
 
@@ -326,7 +345,7 @@ void HTTraQt::translateActions()
 
     translateActions(saveOptAsAct, _SAVEOPTAS);
     langMenu->setTitle(translate(_LANGPREF));
-    languageAct->setText(translate(_LANGPREF));
+    macPrefsAct->setText(translate(_LANGPREF));
 
     menuMirror->setTitle(translate(_MIRROR));
     translateActions(modifyOptAct, _MODIFYOPT);

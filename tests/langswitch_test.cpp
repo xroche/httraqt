@@ -3,7 +3,10 @@
 
 // The main window must load Qt's translation for the GUI language at startup and swap it on a switch.
 
+#include <algorithm>
 #include <cstdio>
+#include <functional>
+#include <memory>
 #include <QActionGroup>
 #include <QApplication>
 #include <QInputDialog>
@@ -47,6 +50,40 @@ static void pick(HTTraQt *app, const QString &language)
     failures++;
 }
 
+// Returns the language of the language menu's checked entry.
+static QString checkedLanguage(HTTraQt *app)
+{
+    for (QActionGroup *group : app->findChildren<QActionGroup *>()) {
+        const QList<QAction *> acts = group->actions();
+
+        if (group->checkedAction() != nullptr
+                && std::any_of(acts.begin(), acts.end(), [](const QAction *a) { return a->data().toString() == "English"; })) {
+            return group->checkedAction()->data().toString();
+        }
+    }
+
+    return QString();
+}
+
+// Triggers the Preferences item and gives its list to @p answer. Returns false when no list opened.
+static bool answerList(HTTraQt *app, const std::function<void(QInputDialog *)> &answer)
+{
+    auto seen = std::make_shared<bool>(false);
+    QTimer::singleShot(0, app, [seen, answer] {
+        QWidget *modal = QApplication::activeModalWidget();
+
+        if (QInputDialog *d = qobject_cast<QInputDialog *>(modal)) {
+            *seen = true;
+            answer(d);
+        } else if (QDialog *other = qobject_cast<QDialog *>(modal)) {
+            other->reject(); // a stray dialog must not hang the test
+        }
+    });
+    app->macPrefsAct->trigger();
+    QCoreApplication::processEvents();
+    return *seen;
+}
+
 int main(int argc, char *argv[])
 {
     QStandardPaths::setTestModeEnabled(true); // a run outside ctest must not touch the real settings
@@ -87,23 +124,50 @@ int main(int argc, char *argv[])
         failures++;
     }
 
-    // The macOS Preferences item offers the same list, on the current language, and switches the same way.
+    // The macOS Preferences item offers the same list, on the current language, and switches through the menu.
     QString offered;
-    QTimer::singleShot(0, app, [&offered] {
-        if (QInputDialog *d = qobject_cast<QInputDialog *>(QApplication::activeModalWidget())) {
-            offered = d->textValue();
-            d->setTextValue("English");
-            d->accept();
-        }
+    bool listed = answerList(app, [&offered](QInputDialog *d) {
+        offered = d->textValue();
+        d->setTextValue("English");
+        d->reject();
     });
-    app->languageAct->trigger();
 
-    if (offered != "Deutsch" || app->currentLang != "English") {
-        std::printf("FAIL: the Preferences item offered '%s' and left '%s'\n", qPrintable(offered), qPrintable(app->currentLang));
+    if (!listed || offered != "Deutsch" || app->currentLang != "Deutsch" || checkedLanguage(app) != "Deutsch") {
+        std::printf("FAIL: Cancel on the Preferences list offered '%s' and left '%s'\n", qPrintable(offered), qPrintable(app->currentLang));
+        failures++;
+    }
+
+    expectQt("Abbrechen", 1, "Cancel on the Preferences list");
+    listed = answerList(app, [](QInputDialog *d) {
+        d->setTextValue("English");
+        d->accept();
+    });
+
+    if (!listed || app->currentLang != "English" || checkedLanguage(app) != "English") {
+        std::printf("FAIL: OK on the Preferences list left '%s', menu on '%s'\n", qPrintable(app->currentLang),
+                    qPrintable(checkedLanguage(app)));
         failures++;
     }
 
     expectQt("Cancel", 0, "the Preferences item picks English");
+
+    // Cmd+, still fires under a modal dialog on macOS, where a second dialog would stack on it.
+    bool stacked = true;
+    {
+        QDialog busy(app);
+        QTimer::singleShot(0, app, [&] {
+            stacked = answerList(app, [](QInputDialog *d) {
+                d->reject();
+            });
+            busy.reject();
+        });
+        busy.exec();
+    }
+
+    if (stacked) {
+        std::printf("FAIL: the Preferences item opened its list over a modal dialog\n");
+        failures++;
+    }
 
     for (auto &c : app->catalogs) {
         c.engineFile = tmp.filePath("missing.txt");
