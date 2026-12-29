@@ -250,9 +250,26 @@ jobs:
       - name: Serve the demo site as www.example.com on port 8099
         shell: pwsh
         run: |
-          Add-Content -Path "$env:WINDIR\System32\drivers\etc\hosts" -Value "`r`n127.0.0.1 www.example.com"
-          Start-Process -FilePath python -ArgumentList "-I", "tools/screenshots/serve.py", "8099" -RedirectStandardOutput serve.log -RedirectStandardError serve.err
+          # Windows also asks DNS for the AAAA record, so serve and map both loopbacks.
+          Add-Content -Path "$env:WINDIR\System32\drivers\etc\hosts" -Value "`r`n127.0.0.1 www.example.com`r`n::1 www.example.com`r`n"
+          ipconfig /flushdns | Out-Null
+          [System.Net.Dns]::GetHostAddresses("www.example.com") | ForEach-Object { "resolves to $_" }
+          @'
+          import socket, sys
+          from http.server import ThreadingHTTPServer
+          sys.path.insert(0, "tools/screenshots")
+          import serve
+          class DualStack(ThreadingHTTPServer):
+              address_family = socket.AF_INET6
+              def server_bind(self):
+                  self.socket.setsockopt(socket.IPPROTO_IPV6, socket.IPV6_V6ONLY, 0)
+                  super().server_bind()
+          DualStack(("::", 8099), serve.DemoHandler).serve_forever()
+          '@ | Set-Content "$env:RUNNER_TEMP\serve6.py"
+          Start-Process -FilePath python -ArgumentList "$env:RUNNER_TEMP\serve6.py" -RedirectStandardOutput serve.log -RedirectStandardError serve.err
           Start-Sleep -Seconds 2
+          curl.exe -fsS -o NUL "http://[::1]:8099/"
+          if ($LASTEXITCODE -ne 0) { throw "the demo site does not answer on ::1" }
           $page = curl.exe -fsS http://www.example.com:8099/
           if ($LASTEXITCODE -ne 0 -or -not ("$page" -match "Demo page 0")) { throw "the demo site does not answer" }
 
