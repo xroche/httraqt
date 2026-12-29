@@ -26,6 +26,7 @@
 #include <QStandardItemModel>
 #include <QVector>
 
+#include "emphasis.h"
 #include "httraqt.h"
 #include "ui_ProgressTab.h"
 
@@ -65,6 +66,7 @@ class ProgressTab: public QWidget, public Ui::ProgressTab, public cTranslator
         void resizeEvent(QResizeEvent *event) override;
 
     private:
+        Emphasis *pauseEmphasis; ///< the paused status line blinks, then stays bold
         /// Fits the columns to the page width, keeping the Skip column as wide as its button.
         void sizeColumns();
         /// Gives the log view the empty-log text as its description while it has no lines.

@@ -97,6 +97,20 @@ int main(int argc, char **argv)
     expect(static_cast<QLabel *>(progress->progressSheet->cellWidget(0, 0))->text(), "scanning", "parse row text");
     app.global_opt->state._hts_in_html_parsing = 0;
 
+    // A pause shows its text at every refresh, in bold.
+    const auto weight = [progress] { return QString(progress->inforun->font().bold() ? "bold" : "normal"); };
+    hts_setpause(app.global_opt, 1);
+
+    for (int i = 0; i < 20; i++) {
+        progress->inProcessRefresh();
+        expect(progress->inforun->text(), qPrintable(app.translate(_PAUSED)), "status line while paused");
+    }
+
+    expect(weight(), "bold", "paused status line");
+    hts_setpause(app.global_opt, 0);
+    progress->inProcessRefresh();
+    expect(weight(), "normal", "status line after the pause");
+
     // Stop ends the mirror at once, so the status line must not invite a second press.
     app.soft_term_requested = 1;
 

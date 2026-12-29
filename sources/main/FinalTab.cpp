@@ -42,11 +42,8 @@ FinalTab::FinalTab(QWidget *parent, Qt::WindowFlags fl)
 
     logMinSize = label3->minimumSize();
 
-    // WinHTTrack's rate.
-    logBlink = new QTimer(this);
-    logBlink->setObjectName("logBlink");
-    logBlink->setInterval(250);
-    connect(logBlink, &QTimer::timeout, this, &FinalTab::onBlink);
+    logEmphasis = new Emphasis(label3, 250); // WinHTTrack's rate
+    logEmphasis->setObjectName("logEmphasis");
 }
 
 
@@ -138,46 +135,22 @@ void FinalTab::showEvent(QShowEvent *event)
 void FinalTab::hideEvent(QHideEvent *event)
 {
     QWidget::hideEvent(event);
-    logBlink->stop();
-    showLogText(true);
+    logEmphasis->stop();
 }
 
 
 void FinalTab::updateLogButton()
 {
     // As in WinHTTrack, the button names the error log when the mirror had errors.
-    showLogText(true);
+    label3->setText(translate(hadErrors() ? _VIEWERRLOG : _VIEWLOG));
+    label3->setMinimumSize(logMinSize);
+    logEmphasis->reserveBoldSize();
 
     if (hadErrors() && isVisible()) {
-        if (!logBlink->isActive()) {
-            logBlink->start();
-        }
+        logEmphasis->start();
     } else {
-        logBlink->stop();
+        logEmphasis->stop();
     }
-}
-
-
-void FinalTab::onBlink()
-{
-    showLogText(!logTextShown);
-}
-
-
-void FinalTab::showLogText(bool shown)
-{
-    const QString text = translate(hadErrors() ? _VIEWERRLOG : _VIEWLOG);
-    logTextShown = shown;
-
-    if (shown) {
-        label3->setText(text);
-        // The blank phase must not shrink the button.
-        label3->setMinimumSize(label3->sizeHint().expandedTo(logMinSize));
-        return;
-    }
-
-    label3->setText(QString());
-    label3->setShortcut(QKeySequence::mnemonic(text));
 }
 
 
