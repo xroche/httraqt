@@ -72,6 +72,7 @@ bool MessageBox::confirm(QWidget *parent, const QString &title, const QString &t
     QPushButton *cancel = msgBox.addButton(QMessageBox::Cancel);
     cancel->setText(translate(_CANCEL));
     msgBox.setDefaultButton(cancel);
+    giveMnemonics({&msgBox});
     msgBox.exec();
     return msgBox.clickedButton() == act;
 }

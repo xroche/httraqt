@@ -46,7 +46,7 @@ std::function<void(QDialog *)> press(int id)
 {
     return [id](QDialog * d) {
         for (QAbstractButton *b : d->findChildren<QAbstractButton *>()) {
-            if (b->text() == cTranslator::translate(id) && b->isVisible()) {
+            if (QString(b->text()).remove('&') == cTranslator::translate(id) && b->isVisible()) {
                 b->click();
                 return;
             }

@@ -85,6 +85,8 @@ void checkDestructiveQuestions(const QString &work)
     }, [](QDialog * d) {
         QMessageBox *box = qobject_cast<QMessageBox *>(d);
         expect(box != nullptr && box->buttons().size() == 2 && box->button(QMessageBox::Yes) == nullptr, "Delete project asks with a verb, not Yes");
+        expect(box != nullptr && box->buttons().size() == 2 && box->buttons().first()->text().contains('&')
+               && box->buttons().last()->text().contains('&'), "Delete project's buttons have Alt letters");
         expectDefaultsToNo(d, "Delete project defaults to Cancel");
     }, "Delete project asks");
     expect(QFile::exists(whtt.fileName()) && QDir(work + "/site/hts-cache").exists(), "Enter keeps the project");
@@ -169,7 +171,7 @@ void checkWordsBoxes()
         QDialogButtonBox *buttons = d->findChild<QDialogButtonBox *>();
         QList<QAbstractButton *> act = buttons == nullptr ? QList<QAbstractButton *>() : buttons->buttons();
         act.removeAll(buttons == nullptr ? nullptr : buttons->button(QDialogButtonBox::Cancel));
-        expect(act.size() == 1 && act.first()->text() == "Act", "the words confirmation has the verb");
+        expect(act.size() == 1 && QString(act.first()->text()).remove('&') == "Act", "the words confirmation has the verb");
 
         if (act.size() == 1) {
             act.first()->click();
