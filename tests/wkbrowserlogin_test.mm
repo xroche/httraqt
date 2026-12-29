@@ -11,6 +11,7 @@
 
 #include <arpa/inet.h>
 #include <netinet/in.h>
+#include <signal.h>
 #include <spawn.h>
 #include <sys/select.h>
 #include <sys/socket.h>
@@ -1073,27 +1074,34 @@ bool readableNow(int fd)
 /// Accepts a connection on FD and reads its request head, pumping meanwhile, since WebKit asks the main thread first.
 int acceptRequest(int fd, std::string *head)
 {
-    head->clear();
-    const bool knocked = pumpUntil(waitMs, ^{
-        return readableNow(fd);
-    });
-    const int c = knocked ? accept(fd, nullptr, nullptr) : -1;
-
-    while (c >= 0 && head->find("\r\n\r\n") == std::string::npos) {
-        const bool more = pumpUntil(waitMs, ^{
-            return readableNow(c);
+    // WebKit can open a spare connection and close it unused, so a connection without a request is skipped.
+    for (;;) {
+        head->clear();
+        const bool knocked = pumpUntil(waitMs, ^{
+            return readableNow(fd);
         });
-        char buf[4096];
-        const ssize_t n = more ? read(c, buf, sizeof(buf)) : 0;
+        const int c = knocked ? accept(fd, nullptr, nullptr) : -1;
 
-        if (n <= 0) {
-            break;
+        while (c >= 0 && head->find("\r\n\r\n") == std::string::npos) {
+            const bool more = pumpUntil(waitMs, ^{
+                return readableNow(c);
+            });
+            char buf[4096];
+            const ssize_t n = more ? read(c, buf, sizeof(buf)) : 0;
+
+            if (n <= 0) {
+                break;
+            }
+
+            head->append(buf, static_cast<size_t>(n));
         }
 
-        head->append(buf, static_cast<size_t>(n));
-    }
+        if (c < 0 || !head->empty()) {
+            return c;
+        }
 
-    return c;
+        ::close(c);
+    }
 }
 
 /// Writes ANSWER to connection C, then closes it.
@@ -1465,6 +1473,9 @@ void testPre14()
 
 int main(int argc, char **argv)
 {
+    // A write to a connection WebKit closed must fail the check, not kill the test.
+    signal(SIGPIPE, SIG_IGN);
+
     @autoreleasepool {
         ensureApp();
 
