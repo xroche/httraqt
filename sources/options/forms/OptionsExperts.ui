@@ -233,6 +233,16 @@
    </item>
   </layout>
  </widget>
+ <tabstops>
+  <tabstop>label1029</tabstop>
+  <tabstop>label1046</tabstop>
+  <tabstop>label1047</tabstop>
+  <tabstop>label1048</tabstop>
+  <tabstop>label1049</tabstop>
+  <tabstop>editStripQuery</tabstop>
+  <tabstop>label1021_2</tabstop>
+  <tabstop>comboTypeCheck</tabstop>
+ </tabstops>
  <resources/>
  <connections/>
 </ui>

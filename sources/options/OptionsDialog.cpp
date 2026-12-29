@@ -19,6 +19,7 @@
  ***************************************************************************/
 
 #include <algorithm>
+#include <QAbstractButton>
 #include <QApplication>
 #include <QSettings>
 #include <QScreen>
@@ -31,6 +32,7 @@
 #include <QDialog>
 #include <QGroupBox>
 #include <QGuiApplication>
+#include <QKeyEvent>
 #include <QKeySequence>
 #include <QLabel>
 #include <QLineEdit>
@@ -42,9 +44,12 @@
 #include <QPlainTextEdit>
 #include <QPoint>
 #include <QPushButton>
+#include <QScopedValueRollback>
+#include <QScrollArea>
 #include <QSize>
 #include <QStringList>
 #include <QTextEdit>
+#include <QToolButton>
 #include <QTimer>
 #include "includes/textlines.h"
 
@@ -78,6 +83,23 @@ static QString savedText(const QTextEdit *box)
 // WinHTTrack's tab order. The first row holds the first seven tabs and the second row the other four.
 static const int firstRowTabs = 7;
 
+// A tab row that raises @p keyed while its own key handling runs, so a page switch can tell arrow keys from clicks.
+class TabRow : public QTabBar
+{
+    public:
+        TabRow(bool &keyedFlag, QWidget *parent) : QTabBar(parent), keyed(keyedFlag) {}
+
+    protected:
+        void keyPressEvent(QKeyEvent *e) override
+        {
+            const QScopedValueRollback<bool> rollback(keyed, true);
+            QTabBar::keyPressEvent(e);
+        }
+
+    private:
+        bool &keyed;
+};
+
 int OptionsDialog::headers[OPTION_SITES] = {_PROXY, _SCANRULEZ, _LIMITS, _FLOWCONTROL, _LINKS, _BUILD, _SPIDER,
                                             _MIMETYPES, _BROWSERID, _LOGINDEX, _EXPERTS
                                            };
@@ -89,6 +111,7 @@ OptionsDialog::OptionsDialog(QWidget* parent, Qt::WindowFlags fl)
 
     this->mainWindow = static_cast<HTTraQt*>(parent);
     pagesScroll = wrapInScrollArea(widgetOptions);
+    pagesScroll->setFocusPolicy(Qt::NoFocus); // Tab goes from the tabs straight into the page
 
     _tabTextInfos.clear();
 
@@ -102,7 +125,7 @@ OptionsDialog::OptionsDialog(QWidget* parent, Qt::WindowFlags fl)
     verticalLayout->setSpacing(0); // the two rows touch, as in WinHTTrack
 
     for (int r = 0; r < 2; r++) {
-        QTabBar *row = new QTabBar(this);
+        QTabBar *row = new TabRow(tabRowKey, this);
         row->setObjectName(r == 0 ? "tabRowFirst" : "tabRowSecond");
         row->setExpanding(true);
         row->setElideMode(Qt::ElideRight); // past the screen width, tabs shorten their text rather than scroll
@@ -186,6 +209,17 @@ OptionsDialog::OptionsDialog(QWidget* parent, Qt::WindowFlags fl)
     help->setShortcut(QKeySequence(Qt::Key_F1));
     connect(help, &QAction::triggered, this, &OptionsDialog::onHelp);
     addAction(help);
+
+    // As in a Windows property sheet, Ctrl+Tab and Ctrl+PgDn go to the next or previous page, wrapping at the ends.
+    for (const int step : {1, -1}) {
+        QAction *page = new QAction(this);
+        page->setShortcuts(step > 0 ? QList<QKeySequence> {Qt::CTRL | Qt::Key_Tab, Qt::CTRL | Qt::Key_PageDown}
+                           : QList<QKeySequence> {Qt::CTRL | Qt::SHIFT | Qt::Key_Backtab, Qt::CTRL | Qt::Key_PageUp});
+        connect(page, &QAction::triggered, this, [this, step] {
+            tabBar->setCurrentIndex((tabBar->currentIndex() + step + OPTION_SITES) % OPTION_SITES);
+        });
+        addAction(page);
+    }
 
     pages = {pProxy, pRulez, pLimits, pFlow, pLinks, pBuild, pSpider, pMime, pBrowser, pLog, pExperts};
 
@@ -637,6 +671,48 @@ void OptionsDialog::switchPages(int n)
 
     // A page can need more room once shown, for example with a CJK font.
     fitPages();
+
+    // Arrow keys on a tab row keep the focus there. Any other switch focuses the page's first field.
+    if (!tabRowKey) {
+        focusFirstField(pages[n]);
+    }
+}
+
+
+void OptionsDialog::keyPressEvent(QKeyEvent *e)
+{
+    if (e->key() == Qt::Key_Return || e->key() == Qt::Key_Enter) {
+        QWidget *focus = QApplication::focusWidget();
+
+        // As in Windows, Enter presses the focused button rather than OK.
+        // Tool buttons and push buttons that are not autoDefault ignore Enter by themselves.
+        if (qobject_cast<QPushButton *>(focus) != nullptr || qobject_cast<QToolButton *>(focus) != nullptr) {
+            static_cast<QAbstractButton *>(focus)->click();
+            return;
+        }
+
+        const QComboBox *box = qobject_cast<QComboBox *>(focus);
+
+        if (box != nullptr && box->isEditable()) {
+            return; // the box took the typed value, and the dialog stays open
+        }
+    }
+
+    QDialog::keyPressEvent(e);
+}
+
+
+void OptionsDialog::focusFirstField(QWidget *page)
+{
+    for (QWidget *w = page->nextInFocusChain(); w != page; w = w->nextInFocusChain()) {
+        if (page->isAncestorOf(w) && w->isEnabled() && w->isVisibleTo(page) && (w->focusPolicy() & Qt::TabFocus) != 0) {
+            w->setFocus(Qt::TabFocusReason);
+            return;
+        }
+    }
+
+    // A running mirror can grey the whole page.
+    tabRows[tabBar->currentIndex() < firstRowTabs ? 0 : 1]->setFocus(Qt::TabFocusReason);
 }
 
 

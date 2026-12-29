@@ -87,6 +87,7 @@ class optionsSpider;
 class optionsMime;
 
 
+class QKeyEvent;
 class QScrollArea;
 
 class OptionsDialog: public QDialog, public Ui::OptionsDialog, public cTranslator, public cOptions
@@ -100,6 +101,10 @@ class OptionsDialog: public QDialog, public Ui::OptionsDialog, public cTranslato
         void getFromGUI();
         void initOptionsDialog();
 
+    protected:
+        // Enter presses the focused button, and in an editable list box only takes the typed value. Elsewhere it presses OK.
+        void keyPressEvent(QKeyEvent *e) override;
+
     private slots:
         void onHelp();
         void onOk();
@@ -109,6 +114,8 @@ class OptionsDialog: public QDialog, public Ui::OptionsDialog, public cTranslato
 
     private:
         void fitPages();
+        // Focuses the first enabled field of @p page in Tab order, or the selected tab when there is none.
+        void focusFirstField(QWidget *page);
         // Greys every input a running mirror does not receive.
         void greyNonLivePages();
         // Shows the first number field that cannot be saved, with an error, and tells whether there was one.
@@ -142,6 +149,8 @@ class OptionsDialog: public QDialog, public Ui::OptionsDialog, public cTranslato
         static int      headers[OPTION_SITES];
         // The visible tabs, in two rows as in WinHTTrack. tabBar stays the selector the code drives.
         QTabBar*        tabRows[2];
+        // Is a tab row handling a key? Then a page switch keeps the focus on that row.
+        bool            tabRowKey = false;
 
         QString         helpText;
 

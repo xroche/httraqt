@@ -416,6 +416,22 @@
    </item>
   </layout>
  </widget>
+ <tabstops>
+  <tabstop>labelConn</tabstop>
+  <tabstop>label1033</tabstop>
+  <tabstop>labelTimeout</tabstop>
+  <tabstop>label1031_2</tabstop>
+  <tabstop>labelRetries</tabstop>
+  <tabstop>label1055</tabstop>
+  <tabstop>label1032</tabstop>
+  <tabstop>checkCheckCert</tabstop>
+  <tabstop>checkNoCompression</tabstop>
+  <tabstop>comboIPVersion</tabstop>
+  <tabstop>comboMptcp</tabstop>
+  <tabstop>editBind</tabstop>
+  <tabstop>editPauseFiles</tabstop>
+  <tabstop>editMaxRetryAfter</tabstop>
+ </tabstops>
  <resources/>
  <connections/>
 </ui>

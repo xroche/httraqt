@@ -634,6 +634,18 @@
    </item>
   </layout>
  </widget>
+ <tabstops>
+  <tabstop>comboMaxDep</tabstop>
+  <tabstop>comboMaxExtDep</tabstop>
+  <tabstop>editMaxHtml</tabstop>
+  <tabstop>editMaxNHtml</tabstop>
+  <tabstop>editMaxSize</tabstop>
+  <tabstop>editPause</tabstop>
+  <tabstop>comboMaxTime</tabstop>
+  <tabstop>comboMaxTransf</tabstop>
+  <tabstop>comboMaxConn</tabstop>
+  <tabstop>comboMaxLinks</tabstop>
+ </tabstops>
  <resources/>
  <connections/>
 </ui>
