@@ -205,7 +205,7 @@ void HTTraQt::deleteProjectPath(const QString &path)
 
     const QString shown = QDir::toNativeSeparators(isProjectDir(*project) ? project->dir() : project->whtt());
 
-    if (MessageBox::exec(this, translate(_QUEST), translate(_DELETECONF) + "\n" + shown, QMessageBox::Question) != QMessageBox::Yes) {
+    if (MessageBox::exec(this, translate(_QUEST), translate(_DELETECONF) + "\n" + shown, QMessageBox::Question, QMessageBox::No) != QMessageBox::Yes) {
         return;
     }
 

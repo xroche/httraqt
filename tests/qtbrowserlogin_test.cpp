@@ -270,6 +270,14 @@ static hts_browser_login_request request(Host *h, const char *profile, const cha
     return r;
 }
 
+/// Does W's focus sit in its page view?
+static bool viewFocused(QDialog *w)
+{
+    QWebEngineView *view = w == nullptr ? nullptr : w->findChild<QWebEngineView *>();
+    QWidget *f = w == nullptr ? nullptr : w->focusWidget();
+    return view != nullptr && f != nullptr && (f == view || view->isAncestorOf(f));
+}
+
 static bool finishedWith(Host &h, int32_t result)
 {
     return waitFor([&]() {
@@ -675,15 +683,21 @@ static void testWindowClose(QWidget *parent)
             return h.events.contains("open");
         }), "the window opens");
 
+        expect(viewFocused(w), "the page has the focus");
+
         if (w != nullptr && escape) {
             QKeyEvent key(QEvent::KeyPress, Qt::Key_Escape, Qt::NoModifier);
             QApplication::sendEvent(w, &key);
-        } else if (w != nullptr) {
+            QApplication::processEvents();
+            expect(w->isVisible() && h.finished == 0, "Escape keeps the login open, as in WinHTTrack");
+        }
+
+        if (w != nullptr) {
             w->close();
         }
 
         expect(w != nullptr && !w->isVisible() && h.finished == 0, "closing hides the window at once");
-        expect(finishedWith(h, HTS_BL_RESULT_DONE_WINDOW), escape ? "Escape gives DONE_WINDOW" : "the close button gives DONE_WINDOW");
+        expect(finishedWith(h, HTS_BL_RESULT_DONE_WINDOW), "the close button gives DONE_WINDOW");
         expect(h.cookies.contains("sid"), "closing the window harvests");
     }
 }
@@ -993,6 +1007,9 @@ static void testClearForgetsSites(QWidget *parent)
         expect(waitFor([&]() {
             return traced.events.contains(traceOf(HTS_BL_EV_NAV_DONE, 200));
         }), "Clear reloads the page");
+        expect(viewFocused(w), "the rebuilt page has the focus");
+        QPushButton *done = button(w, "Done");
+        expect(done != nullptr && done->nextInFocusChain() == w->findChild<QWebEngineView *>(), "Tab goes from Done to the page");
     }
 
     api->close(h.id, HTS_BL_CLOSE_HARVEST);

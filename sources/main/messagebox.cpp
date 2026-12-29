@@ -28,7 +28,8 @@
 #include "includes/httraqt.h"
 
 
-int MessageBox::exec(QWidget *parent, const QString &title, const QString &text, QMessageBox::Icon icon)
+int MessageBox::exec(QWidget *parent, const QString &title, const QString &text, QMessageBox::Icon icon,
+                     QMessageBox::StandardButton defaultButton)
 {
     QMessageBox msgBox(parent);
     msgBox.setIcon(icon);
@@ -39,6 +40,7 @@ int MessageBox::exec(QWidget *parent, const QString &title, const QString &text,
         msgBox.setStandardButtons(QMessageBox::Yes | QMessageBox::No);
         msgBox.button(QMessageBox::Yes)->setText(translate(_YES));
         msgBox.button(QMessageBox::No)->setText(translate(_NO));
+        msgBox.setDefaultButton(defaultButton);
     } else {
         msgBox.setStandardButtons(QMessageBox::Yes);
         msgBox.button(QMessageBox::Yes)->setText(translate(_OK));
@@ -105,5 +107,9 @@ int MessageBox::wordsBox(QWidget *parent, const QString &title, QStyle::Standard
     grid->addWidget(list, 1, 1);
     grid->addWidget(below, 2, 1);
     grid->addWidget(buttons, 3, 0, 1, 2);
+    // The question warns before a start, so a reflex Enter answers No.
+    QPushButton *def = buttons->button(iconId == QStyle::SP_MessageBoxQuestion ? QDialogButtonBox::No : QDialogButtonBox::Ok);
+    def->setDefault(true);
+    def->setFocus();
     return box.exec();
 }

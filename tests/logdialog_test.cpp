@@ -18,7 +18,7 @@
 #include "LogDialog.h"
 #include "check.h"
 
-int MessageBox::exec(QWidget *, const QString &, const QString &, QMessageBox::Icon)
+int MessageBox::exec(QWidget *, const QString &, const QString &, QMessageBox::Icon, QMessageBox::StandardButton)
 {
     return 0;
 }

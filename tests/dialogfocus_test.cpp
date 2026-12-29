@@ -1,0 +1,209 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Copyright (C) 2026 Xavier Roche
+
+// Checks where the small dialogs put the focus, which button Enter presses, and that destructive questions default to No.
+
+#include <functional>
+#include <QAbstractButton>
+#include <QApplication>
+#include <QDir>
+#include <QFile>
+#include <QLabel>
+#include <QLineEdit>
+#include <QMessageBox>
+#include <QPushButton>
+#include <QScrollArea>
+#include <QSettings>
+#include <QStandardPaths>
+#include <QTemporaryDir>
+#include <QTest>
+#include <QTimer>
+#include "check.h"
+#include "httraqt.h"
+#include "usersettings.h"
+#include "AboutDialog.h"
+#include "BuildStringDialog.h"
+
+namespace
+{
+HTTraQt *app;
+std::function<void(QDialog *)> onDialog;
+bool handled = false;
+
+// Runs SHOW, which opens a modal dialog, and has CHECK look at it once it is up.
+void withDialog(const std::function<void()> &show, const std::function<void(QDialog *)> &check, const char *what)
+{
+    handled = false;
+    onDialog = check;
+    show();
+    expect(handled, what);
+}
+
+QString focusName(QDialog *d)
+{
+    return d->focusWidget() == nullptr ? QStringLiteral("nothing") : d->focusWidget()->objectName();
+}
+
+// The box's focus and default are No, and Enter answers No.
+void expectNoDefault(QDialog *d, const char *what)
+{
+    QMessageBox *box = qobject_cast<QMessageBox *>(d);
+    QAbstractButton *no = box == nullptr ? nullptr : box->button(QMessageBox::No);
+    expect(no != nullptr && box->defaultButton() == no && d->focusWidget() == no, what);
+    QTest::keyClick(d->focusWidget(), Qt::Key_Return);
+}
+
+int depth()
+{
+    int value = 0;
+    app->GetProfile("Depth", value);
+    return value;
+}
+
+void checkDestructiveQuestions(const QString &work)
+{
+    QFile whtt(work + "/site.whtt");
+    expect(QDir().mkpath(work + "/site/hts-cache") && whtt.open(QIODevice::WriteOnly), "a project to delete is made");
+    whtt.close();
+    app->currentProject.clear();
+    withDialog([&whtt] {
+        app->deleteProjectPath(whtt.fileName());
+    }, [](QDialog * d) {
+        expectNoDefault(d, "Delete project defaults to No");
+    }, "Delete project asks");
+    expect(QFile::exists(whtt.fileName()) && QDir(work + "/site/hts-cache").exists(), "Enter keeps the project");
+
+    app->SetProfile("Depth", 5);
+    withDialog([] {
+        QMetaObject::invokeMethod(app, "loadDefaultOptions");
+    }, [](QDialog * d) {
+        expectNoDefault(d, "Load default options defaults to No");
+    }, "Load default options asks");
+    expect(depth() == 5, "Enter keeps the options");
+
+    withDialog([] {
+        QMetaObject::invokeMethod(app, "resetToDefault");
+    }, [](QDialog * d) {
+        expectNoDefault(d, "Reset to default options defaults to No");
+    }, "Reset to default options asks");
+    expect(depth() == 5 && userSettings().value("Depth").toString() == "7", "Enter keeps the options and the defaults");
+
+    // Saving is what the user asked for, so Yes stays the default.
+    withDialog([] {
+        QMetaObject::invokeMethod(app, "saveDefaultOptions");
+    }, [](QDialog * d) {
+        QMessageBox *box = qobject_cast<QMessageBox *>(d);
+        expect(box != nullptr && box->defaultButton() == box->button(QMessageBox::Yes), "Save default options defaults to Yes");
+        box->button(QMessageBox::No)->click();
+    }, "Save default options asks");
+}
+
+void checkWordsBoxes()
+{
+    bool answer = true;
+    withDialog([&answer] {
+        answer = MessageBox::askWords(app, "q", "above", "word", "below");
+    }, [](QDialog * d) {
+        QPushButton *no = nullptr;
+
+        for (QPushButton *b : d->findChildren<QPushButton *>()) {
+            if (b->text() == cTranslator::translate(_NO)) {
+                no = b;
+            }
+        }
+
+        expect(no != nullptr && no->isDefault() && d->focusWidget() == no,
+               qPrintable("the words question focuses No, not " + focusName(d)));
+        QTest::keyClick(d->focusWidget(), Qt::Key_Return);
+    }, "the words question opens");
+    expect(!answer, "Enter answers No to the words question");
+
+    withDialog([] {
+        MessageBox::execWords(app, "e", "refused: %1", "word");
+    }, [](QDialog * d) {
+        QPushButton *ok = d->findChild<QPushButton *>();
+        expect(ok != nullptr && ok->isDefault() && d->focusWidget() == ok,
+               qPrintable("the words error focuses OK, not " + focusName(d)));
+        QTest::keyClick(d->focusWidget(), Qt::Key_Return);
+    }, "the words error opens");
+}
+
+void checkBuildString()
+{
+    BuildStringDialog build(app, "%h%p/%n.%t");
+    int result = -1;
+    withDialog([&build, &result] {
+        result = build.exec();
+    }, [&build](QDialog * d) {
+        expect(d->focusWidget() == build.lineEdit && build.lineEdit->selectedText() == "%h%p/%n.%t",
+               qPrintable("the structure dialog selects its text, focus is on " + focusName(d)));
+        QStringList order;
+
+        for (int i = 0; i < 3; i++) {
+            order << focusName(d);
+            QTest::keyClick(d->focusWidget(), Qt::Key_Tab);
+        }
+
+        expect(order == QStringList({"lineEdit", "okButton", "pushButton"}) && d->focusWidget() == build.lineEdit,
+               qPrintable("Tab goes text, OK, Cancel, got " + order.join(", ") + ", " + focusName(d)));
+        QScrollArea *scroll = d->findChild<QScrollArea *>();
+        expect(scroll != nullptr && scroll->focusPolicy() == Qt::NoFocus, "Tab skips the structure dialog's scroll area");
+        QTest::keyClick(build.lineEdit, Qt::Key_Return);
+    }, "the structure dialog opens");
+    expect(result == QDialog::Accepted, "Enter in the structure field presses OK");
+}
+
+void checkAbout()
+{
+    withDialog([] {
+        QMetaObject::invokeMethod(app, "about");
+    }, [](QDialog * d) {
+        AboutDialog *about = qobject_cast<AboutDialog *>(d);
+        expect(about != nullptr && d->focusWidget() == about->pushButton,
+               qPrintable("About focuses Close, not " + focusName(d)));
+        expect(about != nullptr && (about->label->textInteractionFlags() & Qt::LinksAccessibleByKeyboard)
+               && about->label_3->focusPolicy() == Qt::NoFocus, "Tab reaches the About links, and skips the text without links");
+        QScrollArea *scroll = d->findChild<QScrollArea *>();
+        expect(scroll != nullptr && scroll->focusPolicy() == Qt::NoFocus, "Tab skips the About scroll area");
+        d->reject();
+    }, "About opens");
+}
+}
+
+int main(int argc, char **argv)
+{
+    QStandardPaths::setTestModeEnabled(true);
+    QApplication qapp(argc, argv);
+    {
+        QSettings s = userSettings();
+        s.setValue("Depth", "7");
+    }
+    QTemporaryDir work;
+    app = new HTTraQt(0, Qt::Window);
+    app->show();
+
+    // A modal dialog runs its own event loop, so only a timer reaches it.
+    QTimer poll;
+    QObject::connect(&poll, &QTimer::timeout, &poll, [] {
+        QDialog *d = qobject_cast<QDialog *>(QApplication::activeModalWidget());
+
+        if (d != nullptr && d->isVisible() && onDialog) {
+            const std::function<void(QDialog *)> check = onDialog;
+            onDialog = nullptr;
+            handled = true;
+            check(d);
+        }
+    });
+    poll.start(50);
+
+    checkDestructiveQuestions(work.path());
+    checkWordsBoxes();
+    checkBuildString();
+    checkAbout();
+
+    if (failures == 0) {
+        std::printf("dialogfocus: all checks passed\n");
+    }
+
+    return exitCode();
+}

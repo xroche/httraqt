@@ -156,10 +156,12 @@ class MessageBox: public cTranslator
 {
     public:
         /// Shows a modal box with Yes and No for a Question, or OK otherwise, and returns the button clicked.
-        static int exec(QWidget *parent, const QString &title, const QString &text, QMessageBox::Icon icon);
+        /// A Question focuses @p defaultButton, which Enter presses: pass QMessageBox::No before an action that loses data.
+        static int exec(QWidget *parent, const QString &title, const QString &text, QMessageBox::Icon icon,
+                        QMessageBox::StandardButton defaultButton = QMessageBox::Yes);
         /// Shows the error @p text with @p words in place of its %1, in a plain-text box that scrolls, and waits for OK.
         static void execWords(QWidget *parent, const QString &title, const QString &text, const QString &words);
-        /// Shows @p above, the scrolling list @p words and @p below, and returns true if the user answers Yes.
+        /// Shows @p above, the scrolling list @p words and @p below, and returns true if the user answers Yes. No is the default.
         static bool askWords(QWidget *parent, const QString &title, const QString &above, const QString &words, const QString &below);
     private:
         static int wordsBox(QWidget *parent, const QString &title, QStyle::StandardPixmap iconId, const QString &aboveText,
