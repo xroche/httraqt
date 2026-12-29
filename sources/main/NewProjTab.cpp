@@ -35,7 +35,9 @@
 #include <QMimeData>
 
 
+#include "includes/droppedurls.h"
 #include "includes/NewProjTab.h"
+#include "includes/foldericon.h"
 #include "includes/projectfiles.h"
 #include "includes/usersettings.h"
 #include "includes/buttonPanel.h"
@@ -50,6 +52,7 @@ NewProjTab::NewProjTab(QWidget* parent, Qt::WindowFlags fl)
     this->mainWindow = static_cast<HTTraQt*>(parent);
 
     connect(editBasePath, &QLineEdit::textChanged, this, &NewProjTab::workDirChanged);
+    editBasePath->installEventFilter(new NetworkDropBlocker(editBasePath)); // the folder is looked up as text changes
     connect(comboProjName->lineEdit(), &QLineEdit::returnPressed, this, &NewProjTab::projectInfoEntered);
     connect(comboProjName, &QComboBox::activated, this, &NewProjTab::projectInfoSelected);
     connect(comboProjName->lineEdit(), &QLineEdit::textEdited, this, &NewProjTab::projectNameEdited);
@@ -60,6 +63,7 @@ NewProjTab::NewProjTab(QWidget* parent, Qt::WindowFlags fl)
     comboProjName->installEventFilter(this);
     connect(label1228, &QPushButton::clicked, this, &NewProjTab::onBrowseProject);
     setAcceptDrops(true);
+    label03->setTextFormat(Qt::PlainText); // a project's URL may hold markup
 #if !defined(Q_OS_WIN) && !defined(Q_OS_MACOS)
     // Here "Foo" and "foo" are two projects, so leaving the box must not switch a typed "Foo" to "foo".
     comboProjName->completer()->setCaseSensitivity(Qt::CaseSensitive);
@@ -97,15 +101,11 @@ bool NewProjTab::testIt()
         return (false);
     }
 
-    QDir verz(baseDir);
+    if (!makeBaseFolder(baseDir)) {
+        MessageBox::exec(this, translate(_CREATEERR), translate(_CANOTCREATEDIR), QMessageBox::Critical);
+        editBasePath->setFocus(Qt::OtherFocusReason);
 
-    if (verz.exists() == false) {
-        if (verz.mkpath(baseDir) == false) {
-            MessageBox::exec(this, translate(_CREATEERR), translate(_CANOTCREATEDIR), QMessageBox::Critical);
-            editBasePath->setFocus(Qt::OtherFocusReason);
-
-            return (false);
-        }
+        return (false);
     }
 
     mainWindow->currentWorkDir = baseDir;

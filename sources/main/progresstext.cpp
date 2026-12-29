@@ -30,7 +30,7 @@ QString transferRateText(long current, long average)
            + QString::fromLatin1(int2bytessec(&averageText, average)) + ")";
 }
 
-QString statusText(bool stopping, bool paused, bool blinkOn, bool parsing, int phase, const QString &shown)
+QString statusText(bool stopping, bool paused, bool parsing, int phase, const QString &shown)
 {
     // A stopping mirror ends at once, so there is nothing left to press.
     if (stopping) {
@@ -38,7 +38,7 @@ QString statusText(bool stopping, bool paused, bool blinkOn, bool parsing, int p
     }
 
     if (paused) {
-        return blinkOn ? cTranslator::translate(_PAUSED) : QString();
+        return cTranslator::translate(_PAUSED);
     }
 
     if (!parsing) {

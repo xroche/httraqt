@@ -42,7 +42,7 @@ Run `ctest` after the build. On Linux you do not need a display, because the GUI
 - `keepawake_gnome` and `keepawake_pm` need `dbus-run-session`. Without it, CMake leaves them out.
 - The tests need the engine's `lang/` and `html/`. Many translation tests fail without `lang/`.
 - `version_sync` needs `debian/`, and `selfhosted_routing` needs `.github/`. CMake leaves each out when its folder is missing.
-- The loginflow and blsuite tests need httrack's `tests/browserlogin` source folder in `HTTRACK_BROWSERLOGIN_DIR`. Without it, the loginflow tests report as skipped and CMake leaves the blsuite tests out. They also need Python 3, and without it the blsuite tests fail. `smoke_mirror` needs Python 3 too.
+- The loginflow and blsuite tests need httrack's `tests/browserlogin` source folder in `HTTRACK_BROWSERLOGIN_DIR`, and Python 3. Without either one, the loginflow tests report as skipped and CMake leaves the blsuite tests out. `smoke_mirror` also needs Python 3, and CMake leaves it out without it.
 - With WebEngine, the tests that start a browser carry the label `webengine`. `ctest -LE webengine` skips them.
 
 ## Checks

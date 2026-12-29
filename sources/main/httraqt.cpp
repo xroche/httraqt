@@ -79,6 +79,7 @@
 // #include "htsstrings.h"
 
 #include "includes/cookiesjar.h"
+#include "includes/foldericon.h"
 #include "includes/translator.h"
 
 #include "includes/httraqt.h"
@@ -554,7 +555,7 @@ bool HTTraQt::rebuildWorkDirView()
     QDir wDir(currentWorkDir);
 
     if (wDir.exists() == false) {
-        wDir.mkpath(currentWorkDir);
+        makeBaseFolder(currentWorkDir);
         newProj = true;
     }
 
