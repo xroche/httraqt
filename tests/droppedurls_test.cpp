@@ -110,13 +110,13 @@ int main(int argc, char **argv)
     QMimeData netTarget;
     netTarget.setUrls({QUrl::fromLocalFile(netShortcut)});
     QMimeData netText;
-    netText.setText("file://evil.invalid/s/x \\\\evil.invalid\\s //evil.invalid/s www.ok.com");
+    netText.setText("file://evil.invalid/s/x \\\\evil.invalid\\s //evil.invalid/s %20%20file://evil.invalid/s www.ok.com https://ok.example/?u=file://x/y");
 
     if (create(netShortcut, "URL=file://evil.invalid/share/x\r\n")) {
         expect(droppedUrls(&netTarget), {}, "a shortcut to another host");
     }
 
-    expect(droppedUrls(&netText), {"www.ok.com"}, "text naming another host");
+    expect(droppedUrls(&netText), {"www.ok.com", "https://ok.example/?u=file://x/y"}, "text naming another host");
 
     const QString linked = dir.path() + "/linked.url";
     QMimeData link;
@@ -170,6 +170,14 @@ int main(int argc, char **argv)
 
     if (enter(&target, &mixed) || drop(&target, &mixed) || !got.isEmpty() || widget.seen != 0) {
         std::printf("FAIL: a drag carrying a file on another host is refused, and the widget does not see it\n");
+        failures++;
+    }
+
+    QMimeData netWords;
+    netWords.setText("www.ok.com %20file://evil.invalid/s");
+
+    if (enter(&target, &netWords) || drop(&target, &netWords) || widget.seen != 0) {
+        std::printf("FAIL: a text drag naming another host is refused, and the widget does not see it\n");
         failures++;
     }
 

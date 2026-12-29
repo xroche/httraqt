@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Xavier Roche
 
+#include <algorithm>
 #include <QDropEvent>
 #include <QFile>
 #include <QFileInfo>
@@ -10,9 +11,13 @@
 #include "droppedurls.h"
 #include "projectfiles.h"
 
-// Is @p s a dropped address naming a file on another host, as a file: URL or a \\host or //host path?
-static bool isNetworkAddress(const QString &s)
+// Could the engine read dropped address @p s as a file on another host? It skips leading blanks and %20 first.
+static bool isNetworkAddress(QString s)
 {
+    while (s.startsWith("%20") || (!s.isEmpty() && s[0].isSpace())) {
+        s.remove(0, s[0] == '%' ? 3 : 1);
+    }
+
     return s.startsWith("\\\\") || s.startsWith("//") || isNetworkFile(QUrl(s));
 }
 
@@ -92,17 +97,21 @@ bool UrlDropFilter::takes(const QMimeData *mime) const
 // Does @p mime carry a file on another host? The widget would insert it as text, so the drag is refused whole.
 static bool carriesNetworkFile(const QMimeData *mime)
 {
-    if (mime == nullptr || !mime->hasUrls()) {
+    if (mime == nullptr) {
         return false;
     }
 
-    for (const QUrl &u : mime->urls()) {
-        if (isNetworkFile(u)) {
-            return true;
-        }
+    if (!mime->hasUrls()) {
+        const QStringList words = mime->text().split(QRegularExpression("\\s+"), Qt::SkipEmptyParts);
+        return std::any_of(words.begin(), words.end(), [](const QString & w) {
+            return isNetworkAddress(w);
+        });
     }
 
-    return false;
+    const QList<QUrl> urls = mime->urls();
+    return std::any_of(urls.begin(), urls.end(), [](const QUrl & u) {
+        return isNetworkFile(u) || isNetworkAddress(u.toString(QUrl::FullyEncoded));
+    });
 }
 
 bool UrlDropFilter::eventFilter(QObject *watched, QEvent *event)
