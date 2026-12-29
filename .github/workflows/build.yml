@@ -725,7 +725,7 @@ jobs:
           $dll = "$hw\WinHTTrack\bin\${{ matrix.platform }}\Release\WhttBrowserLogin.dll"
           if (-not (Test-Path $dll)) { throw "no $dll" }
           "LOGIN_DLL=$dll" >> $env:GITHUB_ENV
-          # The test build adds the table httrack's conformance suite drives. httrack-windows runs it on x64 only.
+          # The test copy, for httrack's conformance suite. httrack-windows runs it on x64 only.
           if ('${{ matrix.arch }}' -eq 'x64') {
             & $msbuild "$hw\BrowserLogin\WhttBrowserLogin.vcxproj" /m /p:Configuration=Release /p:Platform=${{ matrix.platform }} /p:VcpkgEnableManifest=true "/p:HttrackRoot=$env:HTTRACK" /p:BrowserLoginTest=true
             if ($LASTEXITCODE -ne 0) { throw "WhttBrowserLogin test build failed" }
@@ -761,7 +761,7 @@ jobs:
           }
           cmake --build "$env:RUNNER_TEMP\bld" --config Release --parallel
           if ($LASTEXITCODE -ne 0) { throw "build failed" }
-          if ($env:BLSUITE_DLL) {
+          if ('${{ matrix.arch }}' -eq 'x64') {
             $listed = ctest --test-dir "$env:RUNNER_TEMP\bld" -C Release -N -R "^blsuite_webview2(_absent)?$" | Select-String -SimpleMatch "Total Tests: 2"
             if (-not $listed) { throw "the blsuite_webview2 tests are not registered" }
           }

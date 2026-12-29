@@ -38,8 +38,7 @@ inline QJsonObject startBlserver(QProcess &server, const QString &python, const 
     return ready;
 }
 
-/// Makes WebEngine, WebView2 and OpenSSL trust only the test certificate READY names. Call it before the first login
-/// profile.
+/// Makes the browsers and OpenSSL trust only the test certificate READY names. Call it before the first login profile.
 inline void trustBlserverCert(const QJsonObject &ready)
 {
     const QByteArray pin =

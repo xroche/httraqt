@@ -616,17 +616,18 @@ IF(HTTRAQT_LOGIN_BROWSER_BUILT)
             PROPERTIES TIMEOUT 300)
         TARGET_COMPILE_DEFINITIONS(blsuite_test PRIVATE HTS_BROWSER_LOGIN_TEST)
         SET(blsuite_tests blsuite_qt blsuite_qt_absent)
-        # The test build of WhttBrowserLogin.dll, made with httrack-windows' /p:BrowserLoginTest=true.
-        SET(HTTRAQT_BLSUITE_WEBVIEW2 "" CACHE FILEPATH "WhttBrowserLogin.dll with the test table, for the blsuite_webview2 tests")
-        IF(HTTRAQT_BLSUITE_WEBVIEW2)
-            SET(wv2_args ${blsuite_args} --backend "${HTTRAQT_BLSUITE_WEBVIEW2}" --engine webview2)
-            HTTRAQT_ADD_TEST(blsuite_webview2 EXE blsuite ARGS ${wv2_args} HOME blsuite_webview2 PROPERTIES TIMEOUT 1200)
-            HTTRAQT_ADD_TEST(blsuite_webview2_absent EXE blsuite ARGS ${wv2_args} --absent-leg HOME blsuite_webview2_absent
-                PROPERTIES TIMEOUT 300)
-            LIST(APPEND blsuite_tests blsuite_webview2 blsuite_webview2_absent)
-        ENDIF()
         IF(NOT APPLE)
             SET_TESTS_PROPERTIES(${blsuite_tests} PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen;${TEST_C_LOCALE}")
+        ENDIF()
+        SET(HTTRAQT_BLSUITE_WEBVIEW2 "" CACHE FILEPATH "WhttBrowserLogin.dll with the test table, for the blsuite_webview2 tests")
+        IF(HTTRAQT_BLSUITE_WEBVIEW2)
+            # The windows platform, not offscreen, so COM starts as it does in the app.
+            SET(wv2_args ${blsuite_args} --backend "${HTTRAQT_BLSUITE_WEBVIEW2}")
+            HTTRAQT_ADD_TEST(blsuite_webview2 EXE blsuite ARGS ${wv2_args} HOME blsuite_webview2 ENV ${TEST_C_LOCALE}
+                PROPERTIES TIMEOUT 1200)
+            HTTRAQT_ADD_TEST(blsuite_webview2_absent EXE blsuite ARGS ${wv2_args} --absent-leg HOME blsuite_webview2_absent
+                ENV ${TEST_C_LOCALE} PROPERTIES TIMEOUT 300)
+            LIST(APPEND blsuite_tests blsuite_webview2 blsuite_webview2_absent)
         ENDIF()
     ENDIF()
 

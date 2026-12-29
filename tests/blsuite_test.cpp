@@ -2,9 +2,9 @@
 // Copyright (C) 2026 Xavier Roche
 
 // Runs httrack's browser-login conformance suite (tests/browserlogin/blsuite.c) against the Qt WebEngine backend, or
-// against a backend library such as WhttBrowserLogin.dll inside the same Qt event loop as the app.
-// Usage: blsuite_test BLSERVER_DIR PYTHON [--absent-leg] [--backend LIB --engine NAME]. The scratch folder is
-// HTTRAQT_TEST_DIR, from run_home.cmake.
+// with --backend against the WebView2 library WhttBrowserLogin.dll.
+// Usage: blsuite_test BLSERVER_DIR PYTHON [--absent-leg] [--backend LIB]. The scratch folder is HTTRAQT_TEST_DIR,
+// from run_home.cmake.
 
 #include <QApplication>
 #include <QDeadlineTimer>
@@ -113,7 +113,6 @@ int main(int argc, char **argv)
 
     bool absentLeg = false;
     QString backend;
-    const char *engine = "qt";
     bool usage = argc < 3 || scratchEnv.isEmpty();
 
     for (int i = 3; !usage && i < argc; i++) {
@@ -121,16 +120,13 @@ int main(int argc, char **argv)
             absentLeg = true;
         } else if (std::strcmp(argv[i], "--backend") == 0 && i + 1 < argc) {
             backend = QFile::decodeName(argv[++i]);
-        } else if (std::strcmp(argv[i], "--engine") == 0 && i + 1 < argc) {
-            engine = argv[++i];
         } else {
             usage = true;
         }
     }
 
-    if (usage || backend.isEmpty() != (std::strcmp(engine, "qt") == 0)) {
-        std::printf("usage: HTTRAQT_TEST_DIR=SCRATCH blsuite_test BLSERVER_DIR PYTHON [--absent-leg]"
-                    " [--backend LIB --engine NAME]\n");
+    if (usage) {
+        std::printf("usage: HTTRAQT_TEST_DIR=SCRATCH blsuite_test BLSERVER_DIR PYTHON [--absent-leg] [--backend LIB]\n");
         return 2;
     }
 
@@ -167,7 +163,7 @@ int main(int argc, char **argv)
     Report report;
     blsuite_options o;
     std::memset(&o, 0, sizeof(o));
-    o.engine = engine;
+    o.engine = backend.isEmpty() ? "qt" : "webview2";
     o.ready_file = readyPath.constData();
     o.scratch = scratchPath.constData();
     o.absent_leg = absentLeg ? 1 : 0;
@@ -177,7 +173,7 @@ int main(int argc, char **argv)
     o.report_ctx = &report;
 
     if (!backend.isEmpty()) {
-        // Loaded after enterScratch(), because a backend reads the environment when it loads. Never unloaded.
+        // Loaded after enterScratch(), as blsuite.h requires, and never unloaded.
         QLibrary lib(backend);
         o.get = reinterpret_cast<hts_browser_login_get_fn>(lib.resolve(HTS_BROWSER_LOGIN_ENTRY));
         o.get_test = reinterpret_cast<hts_browser_login_get_test_fn>(lib.resolve(HTS_BROWSER_LOGIN_TEST_ENTRY));
