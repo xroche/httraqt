@@ -198,9 +198,8 @@ void checkAbout()
         d->reject();
     }, "About opens");
 }
-}
 
-// A wrong address keeps the dialog open with the text, the message and the focus on the field.
+// Checks that Add URL stays open on a wrong address.
 void checkInsertUrl()
 {
     OptionsTab *tab = static_cast<OptionsTab *>(app->widgets[2]);
@@ -220,11 +219,12 @@ void checkInsertUrl()
         expect(!u->labelError->isVisibleTo(u), "the address message starts hidden");
         u->label1234->setText("[::1");
         QTest::keyClick(u->label1234, Qt::Key_Return);
+        QTest::qWait(100);
         expect(u->isVisible(), "a wrong address keeps the dialog open");
         expect(u->labelError->isVisibleTo(u) && u->labelError->text() == cTranslator::translate(_WRONGURLS), "a wrong address shows why");
         expect(u->label1234->accessibleDescription() == u->labelError->text(), "screen readers get the message on the field");
         expect(focusName(u) == "label1234" && u->label1234->text() == "[::1" && u->label1234->selectedText() == "[::1",
-               "the wrong address stays in the field, selected and focused");
+               "the wrong address stays in the field, selected");
         QTest::keyClicks(u->label1234, "x");
         expect(!u->labelError->isVisibleTo(u) && u->label1234->accessibleDescription().isEmpty(), "typing hides the message");
         u->label1234->setText("[::1");
@@ -235,6 +235,35 @@ void checkInsertUrl()
         expect(!u->isVisible(), "a good address closes the dialog");
     }, "Add URL asks");
     expect(tab->textEdit->toPlainText() == "www.example.com/\n", "only the good address is added");
+}
+
+// Checks that an address of spaces closes the dialog with nothing added, as before.
+void checkBlankUrl()
+{
+    OptionsTab *tab = static_cast<OptionsTab *>(app->widgets[2]);
+    tab->textEdit->clear();
+    withDialog([tab] {
+        QMetaObject::invokeMethod(tab, "onAddURL");
+    }, [](QDialog *d) {
+        InsertUrlDialog *u = qobject_cast<InsertUrlDialog *>(d);
+        expect(u != nullptr, "Add URL opens its dialog again");
+
+        if (u == nullptr) {
+            d->reject();
+            return;
+        }
+
+        u->label1234->setText("  ");
+        QTest::keyClick(u->label1234, Qt::Key_Return);
+        QTest::qWait(100);
+        expect(!u->isVisible(), "an address of spaces closes the dialog");
+
+        if (u->isVisible()) {
+            u->reject();
+        }
+    }, "Add URL asks again");
+    expect(tab->textEdit->toPlainText().isEmpty(), "an address of spaces adds nothing");
+}
 }
 
 int main(int argc, char **argv)
@@ -268,6 +297,7 @@ int main(int argc, char **argv)
     checkBuildString();
     checkAbout();
     checkInsertUrl();
+    checkBlankUrl();
 
     if (failures == 0) {
         std::printf("dialogfocus: all checks passed\n");

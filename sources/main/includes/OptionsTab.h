@@ -54,7 +54,7 @@ class OptionsTab: public QWidget, public Ui::OptionsTab, public cTranslator
         void onAddURL();
 
     public:
-        /// Returns @p st if the engine can read it as a URL, else an empty string.
+        /// Returns @p st if QUrl accepts it, with or without http://, else an empty string.
         static QString getAndTestUrlString(const QString &st);
         int comb01;
         static int hl01[7];

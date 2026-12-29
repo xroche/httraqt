@@ -84,7 +84,7 @@ void InsertUrlDialog::onOk()
         if (m_url.isEmpty()) {
             labelError->setText(translate(_WRONGURLS));
             labelError->show();
-            // Screen readers say it when the focus comes back to the field.
+            // Screen readers can read it from the field.
             label1234->setAccessibleDescription(labelError->text());
             label1234->setFocus();
             label1234->selectAll();

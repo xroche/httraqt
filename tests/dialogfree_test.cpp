@@ -71,7 +71,7 @@ int main(int argc, char **argv)
     cancel = false;
     typed = "";
     expectFreed(tab, "onAddURL", 1, "Add URL with no address");
-    // An address QUrl refuses, so the dialog stays open until Cancel.
+    // QUrl refuses this address, so the dialog stays open until Cancel.
     typed = "[::1";
     expectFreed(tab, "onAddURL", 1, "Add URL with a wrong address");
     expectFreed(tab, "onSetOptions", 1, "Set options");
