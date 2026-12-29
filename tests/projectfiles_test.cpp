@@ -272,14 +272,24 @@ int main()
            "a cache empties doit.log");
 
     const QString shipped = base + "/shipped-log";
-    expect(QDir().mkpath(shipped + "/hts-cache"), "shipped project");
-    QFile planted(shipped + "/hts-cache/doit.log");
-    expect(planted.open(QIODevice::WriteOnly) && planted.write("-V x") == 4, "planted options");
-    planted.close();
-    expect(resetOptionsLog(shipped) && QFileInfo(shipped + "/hts-cache/doit.log").size() == 0, "no cache still empties doit.log");
-    expect(planted.open(QIODevice::WriteOnly) && planted.write("-V x") == 4 && touch(shipped + "/hts-cache/old.zip"), "old cache only");
-    planted.close();
-    expect(resetOptionsLog(shipped) && QFileInfo(shipped + "/hts-cache/doit.log").size() == 0, "an old cache empties doit.log");
+    const QString shippedLog = shipped + "/hts-cache/doit.log";
+    expect(QDir().mkpath(shipped + "/hts-cache") && touch(shipped + "/hts-cache/old.zip"), "shipped project, old cache only");
+    expect(resetOptionsLog(shipped) && !QFile::exists(shippedLog), "no doit.log, nothing to empty");
+    QFile oldLog(shippedLog);
+    expect(oldLog.open(QIODevice::WriteOnly) && oldLog.write("x") == 1, "old options");
+    oldLog.close();
+    expect(resetOptionsLog(shipped) && QFileInfo(shippedLog).size() == 0, "doit.log is emptied without a new cache");
+    expect(QFile::remove(shippedLog) && QFile::link(base + "/made.txt", shippedLog), "dangling doit.log");
+    expect(!resetOptionsLog(shipped) && !QFile::exists(base + "/made.txt"), "a dangling doit.log is refused");
+
+    expect(engineKeepsPath("/home/me/websites/site 1.0"), "an ordinary path");
+    for (const char *p : {"/a,b", "/a\"b", "/a\tb", "/a\nb", "~/a", "/a#"}) {
+        expect(!engineKeepsPath(p), QByteArray("the engine changes ").append(p).constData());
+    }
+#ifndef Q_OS_WIN
+    expect(!engineKeepsPath("/a\\b"), "the engine reads a backslash as a slash");
+#endif
+
     expect(markInterrupted(plain, true) && QFile::exists(plain + "/hts-cache/interrupted.lock"), "an interrupted mirror leaves the lock");
     expect(markInterrupted(plain, false) && !QFile::exists(plain + "/hts-cache/interrupted.lock"), "a finished mirror removes it");
 
