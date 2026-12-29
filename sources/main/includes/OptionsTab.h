@@ -54,9 +54,10 @@ class OptionsTab: public QWidget, public Ui::OptionsTab, public cTranslator
         void hideUrlError();
         void onGetClipboard();
         void onAddURL();
-        QString getAndTestUrlString(const QString st);
 
     public:
+        /// Returns @p st if QUrl accepts it, with or without http://, else an empty string.
+        static QString getAndTestUrlString(const QString &st);
         int comb01;
         static int hl01[7];
 
