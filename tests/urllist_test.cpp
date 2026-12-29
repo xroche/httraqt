@@ -129,6 +129,8 @@ int main(int argc, char **argv)
     tab->label1286->setText(" " + list + " ");
     expect(message->isHidden() && tab->textEdit->accessibleDescription().isEmpty(),
            "a list file hides the message");
+    tab->translateTab();
+    expect(tab->textEdit->accessibleDescription().isEmpty(), "a language switch leaves out a hidden message");
     app->currentTab = 2;
     app->activatePage(3);
     expect(app->currentTab == 3 && boxes.isEmpty() && message->isHidden(), "Next accepts a list file with an empty box");
