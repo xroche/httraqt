@@ -33,6 +33,7 @@
 #include <QVBoxLayout>
 #include <QWebEngineCertificateError>
 #include <QWebEngineCookieStore>
+#include <QWebEngineHistory>
 #include <QWebEngineLoadingInfo>
 #include <QWebEngineNewWindowRequest>
 #include <QWebEnginePage>
@@ -520,20 +521,19 @@ void setStatus(Session *s, const QString &text)
 
 void buildPage(Session *s, const QUrl &url);
 
-/// The end sequence reports these values for a session ending with RESULT.
-void noteView(Session *s, int32_t result)
+/// Makes U the final URL of S, if S is open and U is a web address.
+void noteUrl(Session *s, const QUrl &u)
+{
+    if (s->state == State::Open && !siteOf(u).isEmpty()) {
+        s->finalUrl = u.toString(QUrl::FullyEncoded);
+    }
+}
+
+/// Notes the view's size for the end sequence.
+void noteView(Session *s)
 {
     if (s->view != nullptr) {
-        if (!s->view->url().isEmpty()) {
-            s->finalUrl = s->view->url().toString(QUrl::FullyEncoded);
-        }
-
         s->windowSizeText = QString("%1x%2").arg(s->view->width()).arg(s->view->height());
-    }
-
-    // A page that never committed a URL ends on the one it was opening, unless the browser is gone.
-    if (s->finalUrl.isEmpty() && result != HTS_BL_RESULT_BROWSER_GONE) {
-        s->finalUrl = s->start.toString(QUrl::FullyEncoded);
     }
 }
 
@@ -550,7 +550,7 @@ void finish(Session *s, int32_t result)
     deliverOpen(s);
 
     // on_open may have destroyed the parent, and the window with it.
-    noteView(s, result);
+    noteView(s);
     const QString userAgent = s->profile->web->httpUserAgent();
 
     const bool harvested = result == HTS_BL_RESULT_DONE_BUTTON || result == HTS_BL_RESULT_DONE_WINDOW
@@ -578,9 +578,12 @@ void finish(Session *s, int32_t result)
 
     info(s, "user-agent", userAgent);
 
-    if (!s->finalUrl.isEmpty()) {
-        info(s, "final-url", s->finalUrl);
+    // With no page, report the start address.
+    if (s->finalUrl.isEmpty()) {
+        s->finalUrl = s->start.toString(QUrl::FullyEncoded);
     }
+
+    info(s, "final-url", s->finalUrl);
 
     // The size is unknown if the window died early.
     if (!s->windowSizeText.isEmpty()) {
@@ -623,6 +626,26 @@ void finishLater(hts_browser_login_id id)
     if (Session *s = findSession(id)) {
         finish(s, s->result);
     }
+}
+
+#ifdef HTS_BROWSER_LOGIN_TEST
+bool settleHeld = false;
+#endif
+
+/// Ends session ID once the cookies had time to settle.
+void finishAfterSettle(hts_browser_login_id id, int ms)
+{
+    QTimer::singleShot(ms, bk().poster, [id]() {
+#ifdef HTS_BROWSER_LOGIN_TEST
+
+        if (settleHeld) {
+            finishAfterSettle(id, pumpSliceMs);
+            return;
+        }
+
+#endif
+        finishLater(id);
+    });
 }
 
 // macOS shows a window-modal window as a sheet, so it blocks with the event filters for the whole login.
@@ -681,17 +704,14 @@ void harvest(Session *s, int32_t result)
     s->result = result;
 
     // The parent may destroy the window early.
-    noteView(s, result);
+    noteView(s);
 
     if (!s->window.isNull()) {
         blockParent(s, true);
         s->window->hide();
     }
 
-    const hts_browser_login_id id = s->id;
-    QTimer::singleShot(settleMs, bk().poster, [id]() {
-        finishLater(id);
-    });
+    finishAfterSettle(s->id, settleMs);
 }
 
 void discard(Session *s)
@@ -713,8 +733,6 @@ void wipe(Profile *p, hts_browser_login_id traceId)
         }
 
         const QUrl url = s->view->url().isEmpty() ? loginTypedUrl(s->address->text()) : s->view->url();
-
-        s->finalUrl = url.toString(QUrl::FullyEncoded);
 
         if (s->state == State::Open) {
             reload.insert(s->id, url);
@@ -825,10 +843,9 @@ class LoginWindow : public QDialog
             setObjectName(QStringLiteral("BrowserLoginWindow"));
         }
 
+        // As in WinHTTrack, Escape does not end the login.
         void reject() override
         {
-            // Escape, like the close button, harvests.
-            closed();
         }
 
     protected:
@@ -888,10 +905,12 @@ void buildPage(Session *s, const QUrl &url)
     const QPointer<QWindow> handle = s->window->isVisible() ? s->window->windowHandle() : nullptr;
     const WId native = handle.isNull() ? 0 : handle->winId();
     s->page = new QWebEnginePage(s->profile->web, s->window);
+    // The view is made after the buttons, so Tab reaches it last, as in WinHTTrack.
     s->view = new QWebEngineView(s->window);
     s->view->setPage(s->page);
     // Below the address bar and the message.
     static_cast<QVBoxLayout *>(s->window->layout())->insertWidget(2, s->view, 1);
+    s->view->setFocus();
 
     // The requested size is the view's, so the window grows by the bars around it.
     if (s->wantedView.isValid()) {
@@ -909,9 +928,9 @@ void buildPage(Session *s, const QUrl &url)
 
         t->address->setText(u.toString());
 
-        // The parent may delete the view without warning.
-        if (!u.isEmpty()) {
-            t->finalUrl = u.toString(QUrl::FullyEncoded);
+        // A pending load is not in the history yet.
+        if (t->page != nullptr && u == t->page->history()->currentItem().url()) {
+            noteUrl(t, u);
         }
 
         if (!t->donePrefix.isEmpty() && underPrefix(u, t->donePrefix)) {
@@ -942,6 +961,13 @@ void buildPage(Session *s, const QUrl &url)
         }
 
         trace(id, HTS_BL_EV_NAV_DONE, li.url().toString(), http ? li.errorCode() : noHttpStatus);
+
+        // WebView2 commits an error page at the failed URL, so WinHTTrack reports it.
+        if (li.status() == QWebEngineLoadingInfo::LoadFailedStatus) {
+            noteUrl(t, li.url());
+        } else if (t->page != nullptr) {
+            noteUrl(t, t->page->history()->currentItem().url());
+        }
 
         if (li.status() == QWebEngineLoadingInfo::LoadSucceededStatus && !t->automation.isEmpty() && t->page != nullptr) {
             t->page->runJavaScript(QString::fromUtf8(t->automation));
@@ -1646,7 +1672,7 @@ void teardown()
             dropProfile(p, noSession);
         }
 
-        // Works around a Qt WebEngine crash (seen on 6.11, not yet reported to Qt) at exit right after deleting profiles.
+        // Works around a Qt WebEngine crash at exit right after deleting profiles (QTWB-88).
         // A sleep, because an event pump here would run the host's timers inside aboutToQuit.
         if (dropped) {
             QThread::msleep(profileCloseMs);
@@ -1840,5 +1866,10 @@ const hts_browser_login_test_api *qtBrowserLoginTestTable(uint32_t abi)
 void qtBrowserLoginBlockByFilter(bool on)
 {
     blockByFilter = on;
+}
+
+void qtBrowserLoginHoldSettle(bool on)
+{
+    settleHeld = on;
 }
 #endif

@@ -346,7 +346,6 @@ HTTraQt::HTTraQt(QWidget* parent, Qt::WindowFlags flags)
     // The cap keeps the splitter from giving the buttons spare room, but must not cut a large font.
     groupButtons->setMaximumHeight(qMax(groupButtons->maximumHeight(), groupButtons->sizeHint().height()));
     pagesScroll = wrapInScrollArea(groupMain);
-    pagesScroll->setFocusPolicy(Qt::NoFocus); // Tab goes to the page's controls, never to the frame
     // As in WinHTTrack, Tab goes from the page to the wizard buttons.
     setTabOrder(buttonsWidget->helpButton, dirView);
     // Width the window gains or frees goes to the page, so the project tree keeps its width.

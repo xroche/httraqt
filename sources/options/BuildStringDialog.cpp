@@ -49,6 +49,7 @@ BuildStringDialog::BuildStringDialog(QWidget *parent, const QString &text)
     connect(pushButton, &QPushButton::clicked, this, &BuildStringDialog::reject);
     giveMnemonics({this});
     fitScrollArea(wrapInScrollArea(label_2));
+    lineEdit->setFocus();
 }
 
 

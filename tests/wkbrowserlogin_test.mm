@@ -9,7 +9,12 @@
 #undef QT_CORE_LIB
 #include "check.h"
 
+#include <arpa/inet.h>
+#include <netinet/in.h>
+#include <signal.h>
 #include <spawn.h>
+#include <sys/select.h>
+#include <sys/socket.h>
 #include <sys/wait.h>
 #include <unistd.h>
 
@@ -75,8 +80,8 @@ void HTS_BL_CALL onEnded(void *ctx, hts_browser_login_id, int32_t result)
     }
 }
 
-/// Opens a session and waits for its window. Returns open()'s result.
-int32_t openRun(Run *r, int32_t mode, const char *profile, void *parent = nullptr)
+/// Opens a session on URL and waits for its window. Returns open()'s result.
+int32_t openRun(Run *r, int32_t mode, const char *profile, void *parent = nullptr, const char *url = nullptr)
 {
     hts_browser_login_request q;
     std::memset(&q, 0, sizeof(q));
@@ -84,6 +89,7 @@ int32_t openRun(Run *r, int32_t mode, const char *profile, void *parent = nullpt
     q.profile_mode = mode;
     q.profile = profile;
     q.parent = parent;
+    q.url = url;
     q.ctx = r;
     q.on_open = onOpened;
     q.on_info = onInfo;
@@ -1032,6 +1038,366 @@ void testCrashFinalUrl()
     expect(r->finalUrl == "http://wk.test/crash", "a crash keeps the last URL as the final URL");
 }
 
+/// Listens on a loopback port, which answers nothing by itself. Returns the socket and sets PORT, or returns -1.
+int listenLoopback(int *port)
+{
+    const int fd = socket(AF_INET, SOCK_STREAM, 0);
+    sockaddr_in a;
+    std::memset(&a, 0, sizeof(a));
+    a.sin_family = AF_INET;
+    a.sin_addr.s_addr = htonl(INADDR_LOOPBACK);
+    socklen_t len = sizeof(a);
+
+    if (fd < 0 || bind(fd, reinterpret_cast<sockaddr *>(&a), len) != 0 || listen(fd, 4) != 0
+            || getsockname(fd, reinterpret_cast<sockaddr *>(&a), &len) != 0) {
+        if (fd >= 0) {
+            ::close(fd);
+        }
+
+        return -1;
+    }
+
+    *port = ntohs(a.sin_port);
+    return fd;
+}
+
+/// Can FD be read now?
+bool readableNow(int fd)
+{
+    fd_set set;
+    FD_ZERO(&set);
+    FD_SET(fd, &set);
+    timeval none = {0, 0};
+    return select(fd + 1, &set, nullptr, nullptr, &none) == 1;
+}
+
+/// Accepts a connection on FD and reads its request head, pumping meanwhile, since WebKit asks the main thread first.
+int acceptRequest(int fd, std::string *head)
+{
+    // WebKit can open a spare connection and close it unused, so a connection without a request is skipped.
+    for (;;) {
+        head->clear();
+        const bool knocked = pumpUntil(waitMs, ^{
+            return readableNow(fd);
+        });
+        const int c = knocked ? accept(fd, nullptr, nullptr) : -1;
+
+        while (c >= 0 && head->find("\r\n\r\n") == std::string::npos) {
+            const bool more = pumpUntil(waitMs, ^{
+                return readableNow(c);
+            });
+            char buf[4096];
+            const ssize_t n = more ? read(c, buf, sizeof(buf)) : 0;
+
+            if (n <= 0) {
+                break;
+            }
+
+            head->append(buf, static_cast<size_t>(n));
+        }
+
+        if (c < 0 || !head->empty()) {
+            return c;
+        }
+
+        ::close(c);
+    }
+}
+
+/// Writes ANSWER to connection C, then closes it.
+void answerAndClose(int c, const char *answer)
+{
+    if (c >= 0) {
+        expect(write(c, answer, std::strlen(answer)) > 0, "the test server answers");
+        ::close(c);
+    }
+}
+
+std::vector<std::string> navDone; // the URLs of the main-frame loads that ended, as traced
+
+void HTS_BL_CALL traceNavDone(void *, hts_browser_login_id, int32_t event, const char *url, int32_t, const char *)
+{
+    if (event == HTS_BL_EV_NAV_DONE) {
+        navDone.push_back(url == nullptr ? "" : url);
+    }
+}
+
+/// Waits until a load of URL ends, as traced.
+bool navEnded(const std::string &url)
+{
+    return pumpUntil(waitMs, ^{
+        return std::find(navDone.begin(), navDone.end(), url) != navDone.end();
+    });
+}
+
+/// Done before a page commits reports the start address, and Done during a later load reports the earlier page.
+void testNoCommitFinalUrl()
+{
+    int port = 0;
+    const int fd = listenLoopback(&port);
+    expect(fd >= 0, "a silent server listens");
+    const std::string url = "http://127.0.0.1:" + std::to_string(port) + "/hop";
+    Run run;
+    Run *r = &run;
+    expect(openRun(r, HTS_BL_PROFILE_MEMORY, "wknocommit", nullptr, url.c_str()) == HTS_BL_RESULT_OK,
+           "open() for the no-commit check");
+    std::string head;
+    // The start address redirects, so the pending page and the start address differ.
+    answerAndClose(fd < 0 ? -1 : acceptRequest(fd, &head), "HTTP/1.1 302 Found\r\nLocation: /hang\r\n"
+                   "Content-Length: 0\r\nConnection: close\r\n\r\n");
+    int c = fd < 0 ? -1 : acceptRequest(fd, &head);
+    expect(head.rfind("GET /hang ", 0) == 0, "control: the redirect target was requested");
+    Session *s = findSession(r->sid);
+    expect(s != nullptr && s->view.loading, "control: the redirect target is still loading");
+    expect(closeRun(r, HTS_BL_CLOSE_HARVEST) == HTS_BL_RESULT_DONE_HOST, "the loading session still harvests");
+    expect(r->finalUrl == url, ("a page that never committed reports the start address, got " + r->finalUrl).c_str());
+
+    if (c >= 0) {
+        ::close(c);
+    }
+
+    Run later;
+    r = &later;
+    expect(openRun(r, HTS_BL_PROFILE_MEMORY, "wkpending") == HTS_BL_RESULT_OK, "open() for the pending check");
+    const hts_browser_login_id sid = r->sid;
+    s = findSession(sid);
+
+    if (s != nullptr && fd >= 0) {
+        [s->view loadHTMLString:@"<!DOCTYPE html><p>shown</p>" baseURL:[NSURL URLWithString:@"http://wk.test/shown"]];
+        expect(pumpUntil(waitMs, ^{
+            Session *t = findSession(sid);
+            return t != nullptr && !t->view.loading && [t->view.URL.path isEqualToString:@"/shown"];
+        }), "the first page loads");
+        NSString *hang = [NSString stringWithFormat:@"http://127.0.0.1:%d/hang", port];
+        [s->view loadRequest:[NSURLRequest requestWithURL:[NSURL URLWithString:hang]]];
+        c = acceptRequest(fd, &head);
+        expect(head.rfind("GET /hang ", 0) == 0 && s->view.loading, "control: the second page hangs");
+    }
+
+    expect(closeRun(r, HTS_BL_CLOSE_HARVEST) == HTS_BL_RESULT_DONE_HOST, "the pending session harvests");
+    expect(r->finalUrl == "http://wk.test/shown", ("a pending load is not the final URL, got " + r->finalUrl).c_str());
+
+    if (c >= 0) {
+        ::close(c);
+    }
+
+    if (fd >= 0) {
+        ::close(fd);
+    }
+}
+
+/// Reports the final URL of a page whose script changes the URL while an image loads. ANSWER_FIRST ends the load
+/// before Done.
+std::string finalAfterHistoryChange(bool answerFirst)
+{
+    int port = 0;
+    const int fd = listenLoopback(&port);
+    expect(fd >= 0, "an image server listens");
+    Run run;
+    Run *r = &run;
+    expect(openRun(r, HTS_BL_PROFILE_MEMORY, "wkhistory") == HTS_BL_RESULT_OK, "open() for the history check");
+    const hts_browser_login_id sid = r->sid;
+    Session *s = findSession(sid);
+
+    if (s == nullptr || fd < 0) {
+        expect(false, "the history session is open");
+
+        if (fd >= 0) {
+            ::close(fd);
+        }
+
+        return "";
+    }
+
+    // The image keeps the page loading until the test answers it.
+    NSString *html = [NSString stringWithFormat:@"<!DOCTYPE html><img src=\"http://127.0.0.1:%d/img\">"
+                      "<script>history.replaceState(null, '', '/after')</script>", port];
+    [s->view loadHTMLString:html baseURL:[NSURL URLWithString:@"http://wk.test/land"]];
+    std::string head;
+    const int c = acceptRequest(fd, &head);
+    __block bool loadingAtChange = false;
+    const bool changed = pumpUntil(waitMs, ^{
+        Session *t = findSession(sid);
+        loadingAtChange = t != nullptr && t->view.loading;
+        return t != nullptr && [t->view.URL.path isEqualToString:@"/after"];
+    });
+    expect(changed && loadingAtChange, "control: the script changes the URL while the page loads");
+    const char *missing = "HTTP/1.1 404 Not Found\r\nContent-Length: 0\r\nConnection: close\r\n\r\n";
+
+    if (answerFirst) {
+        navDone.clear();
+        bk().trace = traceNavDone;
+        answerAndClose(c, missing);
+        expect(navEnded("http://wk.test/after"), "control: the page finishes loading");
+        bk().trace = nullptr;
+    } else {
+        expect(findSession(sid) != nullptr && findSession(sid)->view.loading, "control: the page still loads at Done");
+    }
+
+    expect(closeRun(r, HTS_BL_CLOSE_HARVEST) == HTS_BL_RESULT_DONE_HOST, "the history session harvests");
+
+    if (!answerFirst && c >= 0) {
+        ::close(c);
+    }
+
+    ::close(fd);
+    return r->finalUrl;
+}
+
+/// A history change made while the page still loads is the final URL, whether the load ends before Done or not.
+void testHistoryWhileLoading()
+{
+    const std::string ended = finalAfterHistoryChange(true);
+    expect(ended == "http://wk.test/after", ("a history change during a load is the final URL, got " + ended).c_str());
+    const std::string loading = finalAfterHistoryChange(false);
+    expect(loading == "http://wk.test/after",
+           ("a history change in a page still loading at Done is the final URL, got " + loading).c_str());
+}
+
+/// A page that committed but still loads an image at Done is the final URL.
+void testCommittedWhileLoading()
+{
+    int port = 0;
+    const int fd = listenLoopback(&port);
+    expect(fd >= 0, "an image server listens");
+    Run run;
+    Run *r = &run;
+    expect(openRun(r, HTS_BL_PROFILE_MEMORY, "wkcommitted") == HTS_BL_RESULT_OK, "open() for the commit check");
+    const hts_browser_login_id sid = r->sid;
+    Session *s = findSession(sid);
+    int c = -1;
+
+    if (s != nullptr && fd >= 0) {
+        NSString *html = [NSString stringWithFormat:@"<!DOCTYPE html><img src=\"http://127.0.0.1:%d/img\">", port];
+        [s->view loadHTMLString:html baseURL:[NSURL URLWithString:@"http://wk.test/land"]];
+        std::string head;
+        c = acceptRequest(fd, &head);
+        // WebKit asks for an image only once its page has committed.
+        expect(head.rfind("GET /img ", 0) == 0, ("control: the committed page asks for its image, got " + head).c_str());
+        expect(findSession(sid) != nullptr && findSession(sid)->view.loading, "control: the image still loads at Done");
+    }
+
+    expect(closeRun(r, HTS_BL_CLOSE_HARVEST) == HTS_BL_RESULT_DONE_HOST, "the commit session harvests");
+    expect(r->finalUrl == "http://wk.test/land",
+           ("a committed page still loading at Done is the final URL, got " + r->finalUrl).c_str());
+
+    if (c >= 0) {
+        ::close(c);
+    }
+
+    if (fd >= 0) {
+        ::close(fd);
+    }
+}
+
+/// Loads URL after a committed page, then returns the final URL Done reports.
+std::string finalAfterFailure(const char *profile, NSString *url)
+{
+    Run run;
+    Run *r = &run;
+    expect(openRun(r, HTS_BL_PROFILE_MEMORY, profile) == HTS_BL_RESULT_OK, "open() for a failed load");
+    const hts_browser_login_id sid = r->sid;
+    Session *s = findSession(sid);
+
+    if (s == nullptr) {
+        expect(false, "the failed-load session is open");
+        return "";
+    }
+
+    [s->view loadHTMLString:@"<!DOCTYPE html><p>shown</p>" baseURL:[NSURL URLWithString:@"http://wk.test/shown"]];
+    expect(pumpUntil(waitMs, ^{
+        Session *t = findSession(sid);
+        return t != nullptr && !t->view.loading && [t->view.URL.path isEqualToString:@"/shown"];
+    }), "the first page loads");
+    navDone.clear();
+    bk().trace = traceNavDone;
+    [s->view loadRequest:[NSURLRequest requestWithURL:[NSURL URLWithString:url]]];
+    expect(navEnded(url.UTF8String), ("control: the load of " + std::string(url.UTF8String) + " fails").c_str());
+    bk().trace = nullptr;
+    expect(closeRun(r, HTS_BL_CLOSE_HARVEST) == HTS_BL_RESULT_DONE_HOST, "the failed-load session harvests");
+    return r->finalUrl;
+}
+
+/// A refused connection reports its URL, but a scheme WebKit cannot show keeps the page on screen.
+void testFailedLoadFinalUrl()
+{
+    int port = 0;
+    const int fd = listenLoopback(&port);
+    expect(fd >= 0, "a port to refuse is found");
+    ::close(fd);
+    NSString *refused = [NSString stringWithFormat:@"http://127.0.0.1:%d/gone", port];
+    const std::string gone = finalAfterFailure("wkrefused", refused);
+    expect(gone == refused.UTF8String, ("a refused load is the final URL, got " + gone).c_str());
+    const std::string scheme = finalAfterFailure("wkscheme", @"htsnosuchscheme://cb");
+    expect(scheme == "http://wk.test/shown", ("a scheme WebKit cannot show is not the final URL, got " + scheme).c_str());
+}
+
+/// Shows our TLS error page after a page, reloads it, directly or through reloadAll (CLEAR), then returns the
+/// final URL Done reports.
+std::string finalAfterErrorPage(bool clear)
+{
+    Run run;
+    Run *r = &run;
+    expect(openRun(r, HTS_BL_PROFILE_MEMORY, "wkerrorpage") == HTS_BL_RESULT_OK, "open() for the error page check");
+    const hts_browser_login_id sid = r->sid;
+    Session *s = findSession(sid);
+
+    if (s == nullptr) {
+        expect(false, "the error page session is open");
+        return "";
+    }
+
+    WKNavigation *shown = [s->view loadHTMLString:@"<!DOCTYPE html><p>shown</p>"
+                                          baseURL:[NSURL URLWithString:@"http://wk.test/shown"]];
+    expect(pumpUntil(waitMs, ^{
+        Session *t = findSession(sid);
+        return t != nullptr && !t->view.loading && [t->view.URL.path isEqualToString:@"/shown"];
+    }), "the first page loads");
+    NSURL *bad = [NSURL URLWithString:@"https://wk.test/bad"];
+    NSError *e = [NSError errorWithDomain:NSURLErrorDomain code:NSURLErrorServerCertificateUntrusted
+                                 userInfo:@{NSURLErrorFailingURLErrorKey: bad}];
+    navFailed(sid, shown, e);
+    expect(pumpUntil(waitMs, ^{
+        Session *t = findSession(sid);
+        return t != nullptr && t->errorNav != nil && !t->view.loading
+               && [t->view.URL.absoluteString isEqualToString:@"about:blank"];
+    }), "control: the TLS error page shows");
+    navDone.clear();
+    bk().trace = traceNavDone;
+
+    if ((s = findSession(sid)) != nullptr && clear) {
+        s->address.stringValue = @"";
+        reloadAll(s->profile);
+    } else if (s != nullptr) {
+        [s->view reload];
+    }
+
+    expect(navEnded("about:blank"), "control: the error page reloads");
+    bk().trace = nullptr;
+    expect(closeRun(r, HTS_BL_CLOSE_HARVEST) == HTS_BL_RESULT_DONE_HOST, "the error page session harvests");
+    return r->finalUrl;
+}
+
+/// Our error page and a blank page are never the final URL.
+void testBlankFinalUrl()
+{
+    const std::string reloaded = finalAfterErrorPage(false);
+    expect(reloaded == "https://wk.test/bad", ("a reloaded error page is not the final URL, got " + reloaded).c_str());
+    const std::string cleared = finalAfterErrorPage(true);
+    expect(cleared == "https://wk.test/bad",
+           ("an error page Clear reloads is not the final URL, got " + cleared).c_str());
+
+    Run run;
+    Run *r = &run;
+    navDone.clear();
+    bk().trace = traceNavDone;
+    expect(openRun(r, HTS_BL_PROFILE_MEMORY, "wknoaddress") == HTS_BL_RESULT_OK, "open() with no address");
+    expect(navEnded("about:blank"), "control: the blank page loads");
+    bk().trace = nullptr;
+    expect(closeRun(r, HTS_BL_CLOSE_HARVEST) == HTS_BL_RESULT_DONE_HOST, "the session with no address harvests");
+    expect(r->finalUrl.empty(), ("a request with no address reports an empty final URL, got " + r->finalUrl).c_str());
+}
+
 /// The second process of the KEEP check: reads the store the first one left. Returns 0 when the cookie is there.
 int keepRead(const char *folder, const char *uuid)
 {
@@ -1105,6 +1471,9 @@ void testPre14()
 
 int main(int argc, char **argv)
 {
+    // A write to a connection WebKit closed must fail the check, not kill the test.
+    signal(SIGPIPE, SIG_IGN);
+
     @autoreleasepool {
         ensureApp();
 
@@ -1121,6 +1490,19 @@ int main(int argc, char **argv)
 
         @autoreleasepool {
             testSameSite();
+        }
+        @autoreleasepool {
+            testNoCommitFinalUrl();
+        }
+        @autoreleasepool {
+            testHistoryWhileLoading();
+            testCommittedWhileLoading();
+        }
+        @autoreleasepool {
+            testFailedLoadFinalUrl();
+        }
+        @autoreleasepool {
+            testBlankFinalUrl();
         }
         @autoreleasepool {
             testNilUuid();

@@ -459,6 +459,7 @@ FOREACH(t
     altletters
     buildoptions
     closewindow
+    dialogfocus
     dialogfree
     endoptions
     endpage
@@ -511,6 +512,7 @@ FOREACH(m escape tray)
 ENDFOREACH()
 TARGET_LINK_LIBRARIES(treepane_test Qt6::Test) # real key presses
 TARGET_LINK_LIBRARIES(mainwindow_test Qt6::Test)
+TARGET_LINK_LIBRARIES(dialogfocus_test Qt6::Test)
 TARGET_LINK_LIBRARIES(urlbox_plaintext_test Qt6::Test)
 IF(WIN32)
     TARGET_LINK_LIBRARIES(winsock_test ws2_32) # the test checks Winsock is not started before the mirror

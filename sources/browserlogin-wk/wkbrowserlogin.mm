@@ -993,12 +993,16 @@ void destroyWindow(Session *s)
     unblockParent(s);
 }
 
+/// Makes U the final URL of S, if S is open and U is a web address.
+void noteFinal(Session *s, NSURL *u)
+{
+    if (s->state == State::Open && !siteOf(u).empty()) {
+        s->finalUrl = u.absoluteString;
+    }
+}
+
 void captureEnd(Session *s)
 {
-    if (s->view != nil && s->view.URL != nil) {
-        s->finalUrl = s->view.URL.absoluteString;
-    }
-
     if (s->window != nil) {
         const NSSize size = s->window.contentView.frame.size;
         s->windowSize = [NSString stringWithFormat:@"%dx%d", static_cast<int>(std::lround(size.width)),
@@ -1034,7 +1038,8 @@ void endSequence(Session *s)
     }
 
     info(s, "user-agent", s->customAgent ?: s->userAgent);
-    info(s, "final-url", s->finalUrl);
+    // With no page, report the start address.
+    info(s, "final-url", s->finalUrl.length > 0 ? s->finalUrl : (s->start.absoluteString ?: @""));
     info(s, "window-size", s->windowSize);
 
     if (s->onCookie != nullptr) {
@@ -1327,6 +1332,12 @@ void navFailed(hts_browser_login_id sid, WKNavigation *nav, NSError *e)
     }
 
     NSURL *failed = e.userInfo[NSURLErrorFailingURLErrorKey] ?: s->provisional;
+
+    // WebView2 commits an error page at the failed URL, so WinHTTrack reports it.
+    if ([e.domain isEqualToString:NSURLErrorDomain]) {
+        noteFinal(s, failed);
+    }
+
     trace(sid, HTS_BL_EV_NAV_DONE, failed.absoluteString, s->navStatus);
 
     if ((s = findSession(sid)) == nullptr || s->state != State::Open || s->view == nil) {
@@ -1452,8 +1463,11 @@ bool testPinned(SecTrustRef trust)
 
     if (s != nullptr && s->view == object && s->errorNav == nil && s->view.URL != nil) {
         s->address.stringValue = s->view.URL.absoluteString;
-        // A crashed page has no URL, so the last one seen is the final one.
-        s->finalUrl = s->view.URL.absoluteString;
+
+        // A pending load is not in the history yet.
+        if (!s->view.loading || [s->view.URL isEqual:s->view.backForwardList.currentItem.URL]) {
+            noteFinal(s, s->view.URL);
+        }
     }
 }
 
@@ -1528,6 +1542,16 @@ bool testPinned(SecTrustRef trust)
     handler(WKNavigationResponsePolicyAllow);
 }
 
+- (void)webView:(WKWebView *)webView didCommitNavigation:(WKNavigation *)navigation
+{
+    (void) navigation;
+    Session *s = findSession(self.sid);
+
+    if (s != nullptr) {
+        noteFinal(s, webView.URL);
+    }
+}
+
 - (void)webView:(WKWebView *)webView didFinishNavigation:(WKNavigation *)navigation
 {
     const hts_browser_login_id sid = self.sid;
@@ -1537,8 +1561,7 @@ bool testPinned(SecTrustRef trust)
         return;
     }
 
-    NSURL *u = webView.URL;
-    trace(sid, HTS_BL_EV_NAV_DONE, u.absoluteString, s->navStatus);
+    trace(sid, HTS_BL_EV_NAV_DONE, webView.URL.absoluteString, s->navStatus);
 
     if ((s = findSession(sid)) == nullptr || s->state != State::Open) {
         return;
@@ -1555,7 +1578,7 @@ bool testPinned(SecTrustRef trust)
                   }];
     }
 
-    if (s->donePrefix.length > 0 && [u.absoluteString hasPrefix:s->donePrefix]) {
+    if (s->donePrefix.length > 0 && [webView.URL.absoluteString hasPrefix:s->donePrefix]) {
         harvest(s, HTS_BL_RESULT_DONE_BUTTON);
         return;
     }

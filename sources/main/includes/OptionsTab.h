@@ -50,6 +50,8 @@ class OptionsTab: public QWidget, public Ui::OptionsTab, public cTranslator
         void onSetOptions();
         void onURLList();
         void showHelp();
+        /// Hides the empty-box message once the box or the list file changes.
+        void hideUrlError();
         void onGetClipboard();
         void onAddURL();
         QString getAndTestUrlString(const QString st);
@@ -68,6 +70,8 @@ class OptionsTab: public QWidget, public Ui::OptionsTab, public cTranslator
         void fitUrlBoxMinimum();
         HTTraQt* mainWindow;
         QPushButton *loginButton;
+        /// Says why Next refused an empty address box.
+        QLabel *labelUrlError = nullptr;
 };
 
 #endif

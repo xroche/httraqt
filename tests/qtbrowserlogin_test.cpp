@@ -35,6 +35,8 @@
 #include <QTemporaryDir>
 #include <QTimer>
 #include <QWheelEvent>
+#include <QWebEngineLoadingInfo>
+#include <QWebEnginePage>
 #include <QWebEngineView>
 #include <QWindow>
 #include <QtTest/QTest>
@@ -47,6 +49,7 @@
 #include <cstring>
 #include <algorithm>
 #include <functional>
+#include <memory>
 #include <thread>
 #include <type_traits>
 #include <vector>
@@ -64,6 +67,8 @@ static bool blockByFilter = false;
 #endif
 static QByteArray echoedCookie;
 static int echoes = 0;
+static int hangs = 0;
+static QPointer<QTcpSocket> hung;
 
 static void watchWarnings(QtMsgType type, const QMessageLogContext &, const QString &msg)
 {
@@ -85,7 +90,22 @@ static void answer(QTcpSocket *s)
     QByteArray head = "HTTP/1.1 200 OK\r\nContent-Type: text/html\r\n";
     QByteArray body = "<html><body>ok</body></html>";
 
-    if (path == "/login") {
+    if (path == "/hang") {
+        hangs++;
+        hung = s;
+        return;
+    }
+
+    if (path == "/hop") {
+        head = "HTTP/1.1 302 Found\r\nLocation: /hang\r\n";
+        body.clear();
+    } else if (path == "/tomyapp") {
+        head = "HTTP/1.1 302 Found\r\nLocation: myapp://cb\r\n";
+        body.clear();
+    } else if (path == "/rewrite") {
+        // The image never answers, so the page is still loading when its script changes the URL.
+        body = "<html><body><img src=/hang><script>history.replaceState(null, '', '/after');</script></body></html>";
+    } else if (path == "/login") {
         head = "HTTP/1.1 302 Found\r\nLocation: /home\r\nSet-Cookie: sid=secret; Path=/; HttpOnly\r\n"
                "Set-Cookie: keep=1; Path=/; Max-Age=3600\r\n";
         body.clear();
@@ -268,6 +288,14 @@ static hts_browser_login_request request(Host *h, const char *profile, const cha
     r.on_cookie = onCookie;
     r.on_finished = onFinished;
     return r;
+}
+
+/// Does W's focus sit in its page view?
+static bool viewFocused(QDialog *w)
+{
+    QWebEngineView *view = w == nullptr ? nullptr : w->findChild<QWebEngineView *>();
+    QWidget *f = w == nullptr ? nullptr : w->focusWidget();
+    return view != nullptr && f != nullptr && (f == view || view->isAncestorOf(f));
 }
 
 static bool finishedWith(Host &h, int32_t result)
@@ -574,6 +602,64 @@ static void testDone(QWidget *parent)
     expect(profileCookies("projA").contains("sid"), "a MEMORY profile keeps its cookies with no window open");
 }
 
+/// Done before the first page commits, with or without a CLEAR, reports the start address.
+static void testDoneBeforeCommit(QWidget *parent, bool clear)
+{
+    Host h;
+    h.parent = parent;
+    traced.events.clear();
+    const int before = hangs;
+    // The start address redirects, so the pending page and the start address differ.
+    hts_browser_login_request r = request(&h, "hang", "/hop");
+    api->open(&r, nullptr);
+    expect(waitFor([&]() {
+        return windowOf(parent) != nullptr && h.events.contains("open") && hangs > before;
+    }), "the window opens on a page that never answers");
+    QDialog *w = windowOf(parent);
+
+    if (w != nullptr) {
+        // Typed text is no page, so it must not become the final address.
+        if (clear) {
+            w->findChild<QLineEdit *>()->setText(base + "/hang?typed");
+            button(w, "Clear login")->click();
+            expect(waitFor([&]() {
+                return hangs > before + 1;
+            }), "Clear reloads a page that never answers");
+        }
+
+        expect(!hung.isNull(), "control: a request still hangs at Done");
+
+        // A page that loads or fails after Done does not count either, so it ends while the harvest is held.
+        traced.events.clear();
+        qtBrowserLoginHoldSettle(true);
+        button(w, "Done")->click();
+
+        if (!hung.isNull()) {
+            if (!clear) {
+                hung->write("HTTP/1.1 200 OK\r\nContent-Type: text/html\r\nContent-Length: 2\r\n"
+                            "Connection: close\r\n\r\nok");
+                hung->flush();
+            }
+
+            hung->disconnectFromHost();
+        }
+
+        const QString late = clear ? traceOf(HTS_BL_EV_NAV_DONE, -1) : traceOf(HTS_BL_EV_NAV_DONE, 200);
+        const bool ended = waitFor([&]() {
+            return traced.events.contains(late);
+        });
+        expect(ended, qPrintable("control: the late load ends before the session, trace " + traced.events.join(" | ")));
+        expect(h.finished == 0, "control: a held harvest does not end the session");
+        qtBrowserLoginHoldSettle(false);
+    }
+
+    expect(finishedWith(h, HTS_BL_RESULT_DONE_BUTTON), "Done ends the session before the page commits");
+    expect(h.info.value("final-url") == (base + "/hop").toUtf8(),
+           qPrintable("Done before a page commits reports the start address, got "
+                      + QString::fromUtf8(h.info.value("final-url"))));
+    api->forget("hang", HTS_BL_PROFILE_MEMORY, 0);
+}
+
 /// Checks which calls answer BUSY inside a callback, and closes a session from another thread.
 static void testReentrancy(QWidget *parent)
 {
@@ -663,29 +749,29 @@ static void testRun(QWidget *parent)
 
 static void testWindowClose(QWidget *parent)
 {
-    for (const bool escape : {
-                false, true
-            }) {
-        Host h;
-        h.parent = parent;
-        hts_browser_login_request r = request(&h, "projA", "/home");
-        api->open(&r, nullptr);
-        QDialog *w = windowOf(parent);
-        expect(waitFor([&]() {
-            return h.events.contains("open");
-        }), "the window opens");
+    Host h;
+    h.parent = parent;
+    hts_browser_login_request r = request(&h, "projA", "/home");
+    api->open(&r, nullptr);
+    QDialog *w = windowOf(parent);
+    expect(waitFor([&]() {
+        return h.events.contains("open");
+    }), "the window opens");
 
-        if (w != nullptr && escape) {
-            QKeyEvent key(QEvent::KeyPress, Qt::Key_Escape, Qt::NoModifier);
-            QApplication::sendEvent(w, &key);
-        } else if (w != nullptr) {
-            w->close();
-        }
+    expect(viewFocused(w), "the page has the focus");
 
-        expect(w != nullptr && !w->isVisible() && h.finished == 0, "closing hides the window at once");
-        expect(finishedWith(h, HTS_BL_RESULT_DONE_WINDOW), escape ? "Escape gives DONE_WINDOW" : "the close button gives DONE_WINDOW");
-        expect(h.cookies.contains("sid"), "closing the window harvests");
+    if (w != nullptr) {
+        QKeyEvent key(QEvent::KeyPress, Qt::Key_Escape, Qt::NoModifier);
+        QApplication::sendEvent(w, &key);
+        expect(!waitFor([&]() {
+            return !w->isVisible() || h.finished != 0;
+        }, 800), "Escape keeps the login open, as in WinHTTrack");
+        w->close();
     }
+
+    expect(w != nullptr && !w->isVisible() && h.finished == 0, "closing hides the window at once");
+    expect(finishedWith(h, HTS_BL_RESULT_DONE_WINDOW), "the close button gives DONE_WINDOW");
+    expect(h.cookies.contains("sid"), "closing the window harvests");
 }
 
 static void testViewSizeAndCloseMode(QWidget *parent)
@@ -922,6 +1008,129 @@ static void visitAndSettle(QDialog *w, const QString &path)
     }, 1000);
 }
 
+/// Opens PATH, waits for it to load, runs STEP in the window, then returns the final URL Done reports.
+static QByteArray finalAfter(QWidget *parent, const char *path, const std::function<void(QDialog *)> &step)
+{
+    Host h;
+    h.parent = parent;
+    traced.events.clear();
+    hts_browser_login_request r = request(&h, "history", path);
+    api->open(&r, nullptr);
+    expect(waitFor([&]() {
+        return windowOf(parent) != nullptr && traced.events.contains(traceOf(HTS_BL_EV_NAV_START));
+    }), "the history window opens");
+    QDialog *w = windowOf(parent);
+
+    if (w != nullptr) {
+        step(w);
+        button(w, "Done")->click();
+    }
+
+    expect(finishedWith(h, HTS_BL_RESULT_DONE_BUTTON), "the history session ends with Done");
+
+    if (!hung.isNull()) {
+        hung->disconnectFromHost();
+    }
+
+    api->forget("history", HTS_BL_PROFILE_MEMORY, 0);
+    return h.info.value("final-url");
+}
+
+/// Waits for a load that ends with STATUS.
+static bool loaded(int32_t status = 200)
+{
+    return waitFor([status]() {
+        return traced.events.contains(traceOf(HTS_BL_EV_NAV_DONE, status));
+    });
+}
+
+/// Goes to a port that refuses the connection, and waits for the failure.
+static void refuse(QDialog *w)
+{
+    traced.events.clear();
+    w->findChild<QLineEdit *>()->setText("http://127.0.0.1:1/");
+    button(w, "Go")->click();
+    expect(loaded(-1), "control: the refused load ends");
+}
+
+/// The final URL is the last page committed or failed, never a pending load.
+static void testFinalUrlIsLastPage(QWidget *parent)
+{
+    const QByteArray pending = finalAfter(parent, "/home", [](QDialog * w) {
+        expect(loaded(), "the first page loads");
+        const int before = hangs;
+        visit(w, "/hang");
+        expect(waitFor([before]() {
+            return hangs > before;
+        }), "control: the second page hangs");
+    });
+    expect(pending == (base + "/home").toUtf8(), qPrintable("a pending load is not the final URL, got " + QString::fromUtf8(pending)));
+
+    const QByteArray scheme = finalAfter(parent, "/home", [](QDialog * w) {
+        expect(loaded(), "the first page loads");
+        auto stopped = std::make_shared<bool>(false);
+        QObject::connect(w->findChild<QWebEngineView *>()->page(), &QWebEnginePage::loadingChanged, w,
+        [stopped](const QWebEngineLoadingInfo & li) {
+            *stopped = *stopped || li.status() == QWebEngineLoadingInfo::LoadStoppedStatus;
+        });
+        visit(w, "/tomyapp");
+        expect(waitFor([stopped]() {
+            return *stopped;
+        }), "control: the redirect to an unknown scheme stops the load");
+    });
+    expect(scheme == (base + "/home").toUtf8(), qPrintable("a refused scheme is not the final URL, got " + QString::fromUtf8(scheme)));
+
+    const QByteArray failed = finalAfter(parent, "/home", [](QDialog * w) {
+        expect(loaded(), "the first page loads");
+        refuse(w);
+    });
+    expect(failed == "http://127.0.0.1:1/", qPrintable("a failed load after a page is the final URL, got " + QString::fromUtf8(failed)));
+
+    const QByteArray again = finalAfter(parent, "/home", [](QDialog * w) {
+        expect(loaded(), "the first page loads");
+        refuse(w);
+        traced.events.clear();
+        visit(w, "/home");
+        expect(loaded(), "control: the first page loads again");
+    });
+    expect(again == (base + "/home").toUtf8(),
+           qPrintable("the same page loaded after a failure is the final URL, got " + QString::fromUtf8(again)));
+
+    const int before = hangs;
+    const QByteArray rewritten = finalAfter(parent, "/rewrite", [before](QDialog * w) {
+        expect(waitFor([w, before]() {
+            return hangs > before && w->findChild<QWebEngineView *>()->url().path() == "/after";
+        }), "control: the script changes the URL while the image hangs");
+    });
+    expect(rewritten == (base + "/after").toUtf8(),
+           qPrintable("a history change during a load is the final URL, got " + QString::fromUtf8(rewritten)));
+}
+
+/// A request with no address reports an empty final URL, even once its BLANK page loaded.
+static void testNoAddress(QWidget *parent, bool blank)
+{
+    Host h;
+    h.parent = parent;
+    traced.events.clear();
+    hts_browser_login_request r = request(&h, "noaddress", "");
+    r.url = nullptr;
+    const hts_browser_login_id id = api->open(&r, nullptr);
+
+    if (blank) {
+        expect(waitFor([&]() {
+            return windowOf(parent) != nullptr && traced.events.contains(traceOf(HTS_BL_EV_NAV_DONE, -1));
+        }), "control: the blank page loads");
+    }
+
+    api->close(id, HTS_BL_CLOSE_DISCARD);
+    expect(finishedWith(h, HTS_BL_RESULT_DISCARDED), "a session with no address ends");
+    expect(h.info.contains("final-url") && h.info.value("final-url").isEmpty(),
+           qPrintable("a request with no address reports an empty final URL, got "
+                      + QString::number(h.events.count("info:final-url")) + " "
+                      + QString::fromUtf8(h.info.value("final-url"))));
+    api->forget("noaddress", HTS_BL_PROFILE_MEMORY, 0);
+}
+
 static void testCookieChanges(QWidget *parent)
 {
     Host h;
@@ -993,6 +1202,12 @@ static void testClearForgetsSites(QWidget *parent)
         expect(waitFor([&]() {
             return traced.events.contains(traceOf(HTS_BL_EV_NAV_DONE, 200));
         }), "Clear reloads the page");
+        expect(viewFocused(w), "the rebuilt page has the focus");
+        QPushButton *done = button(w, "Done");
+        QWebEngineView *view = w->findChild<QWebEngineView *>();
+        QWidget *next = done != nullptr ? done->nextInFocusChain() : nullptr;
+        // Qt 6.8 puts the page in a child of the view.
+        expect(view != nullptr && (next == view || view->isAncestorOf(next)), "Tab goes from Done to the page");
     }
 
     api->close(h.id, HTS_BL_CLOSE_HARVEST);
@@ -2679,6 +2894,11 @@ int main(int argc, char **argv)
     testTables();
     configure();
     testDone(parent);
+    testDoneBeforeCommit(parent, false);
+    testDoneBeforeCommit(parent, true);
+    testFinalUrlIsLastPage(parent);
+    testNoAddress(parent, false);
+    testNoAddress(parent, true);
     testReentrancy(parent);
     testRun(parent);
     testWindowClose(parent);
