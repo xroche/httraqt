@@ -34,6 +34,8 @@
 #include <QTemporaryDir>
 #include <QTimer>
 #include <QWheelEvent>
+#include <QWebEngineLoadingInfo>
+#include <QWebEnginePage>
 #include <QWebEngineView>
 #include <QWindow>
 #include <QtTest/QTest>
@@ -92,7 +94,16 @@ static void answer(QTcpSocket *s)
         return;
     }
 
-    if (path == "/login") {
+    if (path == "/hop") {
+        head = "HTTP/1.1 302 Found\r\nLocation: /hang\r\n";
+        body.clear();
+    } else if (path == "/tomyapp") {
+        head = "HTTP/1.1 302 Found\r\nLocation: myapp://cb\r\n";
+        body.clear();
+    } else if (path == "/rewrite") {
+        // The image never answers, so the page is still loading when its script changes the URL.
+        body = "<html><body><img src=/hang><script>history.replaceState(null, '', '/after');</script></body></html>";
+    } else if (path == "/login") {
         head = "HTTP/1.1 302 Found\r\nLocation: /home\r\nSet-Cookie: sid=secret; Path=/; HttpOnly\r\n"
                "Set-Cookie: keep=1; Path=/; Max-Age=3600\r\n";
         body.clear();
@@ -581,7 +592,8 @@ static void testDoneBeforeCommit(QWidget *parent, bool clear)
     h.parent = parent;
     traced.events.clear();
     const int before = hangs;
-    hts_browser_login_request r = request(&h, "hang", "/hang");
+    // The start address redirects, so the pending page and the start address differ.
+    hts_browser_login_request r = request(&h, "hang", "/hop");
     api->open(&r, nullptr);
     expect(waitFor([&]() {
         return windowOf(parent) != nullptr && h.events.contains("open") && hangs > before;
@@ -595,27 +607,28 @@ static void testDoneBeforeCommit(QWidget *parent, bool clear)
             button(w, "Clear login")->click();
             expect(waitFor([&]() {
                 return hangs > before + 1;
-            }), "Clear reloads the page that never answers");
+            }), "Clear reloads a page that never answers");
         }
 
         button(w, "Done")->click();
-        expect(!traced.events.contains(traceOf(HTS_BL_EV_NAV_DONE, 200)), "the page never loaded");
+        expect(!hung.isNull(), "control: a request still hangs at Done");
 
         // A page that loads or fails after Done does not count either.
         if (!hung.isNull()) {
-            const QByteArray body = "<html><body>late</body></html>";
-
-            if (!clear) {
-                hung->write("HTTP/1.1 302 Found\r\nLocation: /home\r\nContent-Length: "
-                            + QByteArray::number(body.size()) + "\r\nConnection: close\r\n\r\n" + body);
+            if (clear) {
+                hung->disconnectFromHost();
+            } else {
+                hung->write("HTTP/1.1 302 Found\r\nLocation: /home\r\nContent-Length: 0\r\nConnection: close\r\n\r\n");
+                hung->disconnectFromHost();
             }
-
-            hung->disconnectFromHost();
         }
     }
 
     expect(finishedWith(h, HTS_BL_RESULT_DONE_BUTTON), "Done ends the session before the page commits");
-    expect(h.info.value("final-url") == (base + "/hang").toUtf8(),
+    const QString late = clear ? traceOf(HTS_BL_EV_NAV_DONE, -1) : traceOf(HTS_BL_EV_NAV_DONE, 200);
+    const QString trace = traced.events.join(" | ");
+    expect(traced.events.contains(late), qPrintable("control: the late load ends before the session, trace " + trace));
+    expect(h.info.value("final-url") == (base + "/hop").toUtf8(),
            qPrintable("Done before a page commits reports the start address, got "
                       + QString::fromUtf8(h.info.value("final-url"))));
     api->forget("hang", HTS_BL_PROFILE_MEMORY, 0);
@@ -938,8 +951,6 @@ static void testSites(QWidget *parent)
     api->close(gone.id, HTS_BL_CLOSE_DISCARD);
     expect(finishedWith(gone, HTS_BL_RESULT_DISCARDED), "the refused session ends");
     expect(gone.events.filter("page:").isEmpty(), "a site that never answered is not reported");
-    expect(gone.info.value("final-url") == "http://127.0.0.1:1/",
-           qPrintable("a failed load reports its URL, got " + QString::fromUtf8(gone.info.value("final-url"))));
     api->forget("sites", HTS_BL_PROFILE_MEMORY, 0);
 }
 
@@ -969,6 +980,105 @@ static void visitAndSettle(QDialog *w, const QString &path)
     waitFor([]() {
         return false;
     }, 1000);
+}
+
+/// Opens PATH, waits for it to load, runs STEP in the window, then returns the final URL Done reports.
+static QByteArray finalAfter(QWidget *parent, const char *path, const std::function<void(QDialog *)> &step)
+{
+    Host h;
+    h.parent = parent;
+    traced.events.clear();
+    hts_browser_login_request r = request(&h, "history", path);
+    api->open(&r, nullptr);
+    expect(waitFor([&]() {
+        return windowOf(parent) != nullptr && traced.events.contains(traceOf(HTS_BL_EV_NAV_START));
+    }), "the history window opens");
+    QDialog *w = windowOf(parent);
+
+    if (w != nullptr) {
+        step(w);
+        button(w, "Done")->click();
+    }
+
+    expect(finishedWith(h, HTS_BL_RESULT_DONE_BUTTON), "the history session ends with Done");
+
+    if (!hung.isNull()) {
+        hung->disconnectFromHost();
+    }
+
+    api->forget("history", HTS_BL_PROFILE_MEMORY, 0);
+    return h.info.value("final-url");
+}
+
+/// Waits for a load that ends with STATUS.
+static bool loaded(int32_t status = 200)
+{
+    return waitFor([status]() {
+        return traced.events.contains(traceOf(HTS_BL_EV_NAV_DONE, status));
+    });
+}
+
+/// The final URL is the history's current page: never a pending load, but a failed load or a script's change.
+static void testFinalUrlFollowsHistory(QWidget *parent)
+{
+    const QByteArray pending = finalAfter(parent, "/home", [](QDialog * w) {
+        expect(loaded(), "the first page loads");
+        const int before = hangs;
+        visit(w, "/hang");
+        expect(waitFor([before]() {
+            return hangs > before;
+        }), "control: the second page hangs");
+    });
+    expect(pending == (base + "/home").toUtf8(), qPrintable("a pending load is not the final URL, got " + QString::fromUtf8(pending)));
+
+    const QByteArray scheme = finalAfter(parent, "/home", [](QDialog * w) {
+        expect(loaded(), "the first page loads");
+        bool stopped = false;
+        QObject::connect(w->findChild<QWebEngineView *>()->page(), &QWebEnginePage::loadingChanged, w,
+        [&stopped](const QWebEngineLoadingInfo & li) {
+            stopped = stopped || li.status() == QWebEngineLoadingInfo::LoadStoppedStatus;
+        });
+        visit(w, "/tomyapp");
+        expect(waitFor([&stopped]() {
+            return stopped;
+        }), "control: the redirect to an unknown scheme stops the load");
+    });
+    expect(scheme == (base + "/home").toUtf8(), qPrintable("a refused scheme is not the final URL, got " + QString::fromUtf8(scheme)));
+
+    const QByteArray failed = finalAfter(parent, "/home", [](QDialog * w) {
+        expect(loaded(), "the first page loads");
+        // Port 1 refuses the connection.
+        w->findChild<QLineEdit *>()->setText("http://127.0.0.1:1/");
+        button(w, "Go")->click();
+        expect(loaded(-1), "control: the refused load ends");
+    });
+    expect(failed == "http://127.0.0.1:1/", qPrintable("a failed load after a page is the final URL, got " + QString::fromUtf8(failed)));
+
+    const QByteArray rewritten = finalAfter(parent, "/rewrite", [](QDialog * w) {
+        const int before = hangs;
+        expect(waitFor([w, before]() {
+            return hangs > before && w->findChild<QWebEngineView *>()->url().path() == "/after";
+        }), "control: the script changes the URL while the image hangs");
+    });
+    expect(rewritten == (base + "/after").toUtf8(),
+           qPrintable("a history change during a load is the final URL, got " + QString::fromUtf8(rewritten)));
+}
+
+/// A request with no address reports an empty final URL.
+static void testNoAddress(QWidget *parent)
+{
+    Host h;
+    h.parent = parent;
+    hts_browser_login_request r = request(&h, "noaddress", "");
+    r.url = nullptr;
+    const hts_browser_login_id id = api->open(&r, nullptr);
+    api->close(id, HTS_BL_CLOSE_DISCARD);
+    expect(finishedWith(h, HTS_BL_RESULT_DISCARDED), "a session with no address ends");
+    expect(h.info.contains("final-url") && h.info.value("final-url").isEmpty(),
+           qPrintable("a request with no address reports an empty final URL, got "
+                      + QString::number(h.events.count("info:final-url")) + " "
+                      + QString::fromUtf8(h.info.value("final-url"))));
+    api->forget("noaddress", HTS_BL_PROFILE_MEMORY, 0);
 }
 
 static void testCookieChanges(QWidget *parent)
@@ -2728,6 +2838,8 @@ int main(int argc, char **argv)
     testDone(parent);
     testDoneBeforeCommit(parent, false);
     testDoneBeforeCommit(parent, true);
+    testFinalUrlFollowsHistory(parent);
+    testNoAddress(parent);
     testReentrancy(parent);
     testRun(parent);
     testWindowClose(parent);

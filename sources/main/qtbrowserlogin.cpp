@@ -33,6 +33,7 @@
 #include <QVBoxLayout>
 #include <QWebEngineCertificateError>
 #include <QWebEngineCookieStore>
+#include <QWebEngineHistory>
 #include <QWebEngineLoadingInfo>
 #include <QWebEngineNewWindowRequest>
 #include <QWebEnginePage>
@@ -132,6 +133,7 @@ struct Session {
     QLabel *status = nullptr;
     QStringList sites;
     QString finalUrl;
+    QUrl committed; // the history's current page when finalUrl last followed it
     QString windowSizeText; // "WIDTHxHEIGHT" once known
     QSize wantedView; // the view's size until its first build
     // configure() values as of open()
@@ -518,14 +520,22 @@ void setStatus(Session *s, const QString &text)
 
 void buildPage(Session *s, const QUrl &url);
 
+/// Follows the history's current page, if it moved, so a pending load is never the final URL.
+void noteCommitted(Session *s)
+{
+    const QUrl u = s->view == nullptr ? QUrl() : s->view->history()->currentItem().url();
+
+    if (!u.isEmpty() && u != s->committed) {
+        s->committed = u;
+        s->finalUrl = u.toString(QUrl::FullyEncoded);
+    }
+}
+
 /// Notes the view's URL and size for the end sequence.
 void noteView(Session *s)
 {
     if (s->view != nullptr) {
-        if (!s->view->url().isEmpty()) {
-            s->finalUrl = s->view->url().toString(QUrl::FullyEncoded);
-        }
-
+        noteCommitted(s);
         s->windowSizeText = QString("%1x%2").arg(s->view->width()).arg(s->view->height());
     }
 }
@@ -581,9 +591,7 @@ void finish(Session *s, int32_t result)
         s->finalUrl = s->start.toString(QUrl::FullyEncoded);
     }
 
-    if (!s->finalUrl.isEmpty()) {
-        info(s, "final-url", s->finalUrl);
-    }
+    info(s, "final-url", s->finalUrl);
 
     // The size is unknown if the window died early.
     if (!s->windowSizeText.isEmpty()) {
@@ -909,11 +917,8 @@ void buildPage(Session *s, const QUrl &url)
         }
 
         t->address->setText(u.toString());
-
         // The parent may delete the view without warning.
-        if (!u.isEmpty()) {
-            t->finalUrl = u.toString(QUrl::FullyEncoded);
-        }
+        noteCommitted(t);
 
         if (!t->donePrefix.isEmpty() && underPrefix(u, t->donePrefix)) {
             harvest(t, HTS_BL_RESULT_DONE_BUTTON);
@@ -943,6 +948,10 @@ void buildPage(Session *s, const QUrl &url)
         }
 
         trace(id, HTS_BL_EV_NAV_DONE, li.url().toString(), http ? li.errorCode() : noHttpStatus);
+
+        if (t->state == State::Open) {
+            noteCommitted(t);
+        }
 
         // WebView2 commits an error page at the failed URL, so WinHTTrack reports it.
         if (li.status() == QWebEngineLoadingInfo::LoadFailedStatus && t->state == State::Open && !li.url().isEmpty()) {

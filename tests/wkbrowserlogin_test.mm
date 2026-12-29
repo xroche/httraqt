@@ -1070,8 +1070,7 @@ bool readableNow(int fd)
     return select(fd + 1, &set, nullptr, nullptr, &none) == 1;
 }
 
-/// Accepts a connection on FD and reads its request head, pumping meanwhile, since WebKit asks the main thread first.
-/// Returns the connection, or -1, and the head in HEAD.
+/// Accepts a connection on FD and reads its request head into HEAD, pumping meanwhile. Returns it, or -1.
 int acceptRequest(int fd, std::string *head)
 {
     head->clear();
@@ -1097,24 +1096,78 @@ int acceptRequest(int fd, std::string *head)
     return c;
 }
 
-/// Done before the page commits reports the start address.
+/// Writes ANSWER to connection C, then closes it.
+void answerAndClose(int c, const char *answer)
+{
+    if (c >= 0) {
+        expect(write(c, answer, std::strlen(answer)) > 0, "the test server answers");
+        ::close(c);
+    }
+}
+
+std::vector<std::string> navDone; // the URLs of the main-frame loads that ended, as traced
+
+void HTS_BL_CALL traceNavDone(void *, hts_browser_login_id, int32_t event, const char *url, int32_t, const char *)
+{
+    if (event == HTS_BL_EV_NAV_DONE) {
+        navDone.push_back(url == nullptr ? "" : url);
+    }
+}
+
+/// Waits until a load of URL ends, as traced.
+bool navEnded(const std::string &url)
+{
+    return pumpUntil(waitMs, ^{
+        return std::find(navDone.begin(), navDone.end(), url) != navDone.end();
+    });
+}
+
+/// Done before a page commits reports the start address, and Done during a later load reports the earlier page.
 void testNoCommitFinalUrl()
 {
     int port = 0;
     const int fd = listenLoopback(&port);
     expect(fd >= 0, "a silent server listens");
-    const std::string url = "http://127.0.0.1:" + std::to_string(port) + "/hang";
+    const std::string url = "http://127.0.0.1:" + std::to_string(port) + "/hop";
     Run run;
     Run *r = &run;
     expect(openRun(r, HTS_BL_PROFILE_MEMORY, "wknocommit", nullptr, url.c_str()) == HTS_BL_RESULT_OK,
            "open() for the no-commit check");
     std::string head;
-    const int c = fd < 0 ? -1 : acceptRequest(fd, &head);
-    expect(head.rfind("GET /hang ", 0) == 0, "control: the start page was requested");
+    // The start address redirects, so the pending page and the start address differ.
+    answerAndClose(fd < 0 ? -1 : acceptRequest(fd, &head), "HTTP/1.1 302 Found\r\nLocation: /hang\r\n"
+                   "Content-Length: 0\r\nConnection: close\r\n\r\n");
+    int c = fd < 0 ? -1 : acceptRequest(fd, &head);
+    expect(head.rfind("GET /hang ", 0) == 0, "control: the redirect target was requested");
     Session *s = findSession(r->sid);
-    expect(s != nullptr && s->view.loading, "control: the start page is still loading");
+    expect(s != nullptr && s->view.loading, "control: the redirect target is still loading");
     expect(closeRun(r, HTS_BL_CLOSE_HARVEST) == HTS_BL_RESULT_DONE_HOST, "the loading session still harvests");
     expect(r->finalUrl == url, ("a page that never committed reports the start address, got " + r->finalUrl).c_str());
+
+    if (c >= 0) {
+        ::close(c);
+    }
+
+    Run later;
+    r = &later;
+    expect(openRun(r, HTS_BL_PROFILE_MEMORY, "wkpending") == HTS_BL_RESULT_OK, "open() for the pending check");
+    const hts_browser_login_id sid = r->sid;
+    s = findSession(sid);
+
+    if (s != nullptr && fd >= 0) {
+        [s->view loadHTMLString:@"<!DOCTYPE html><p>shown</p>" baseURL:[NSURL URLWithString:@"http://wk.test/shown"]];
+        expect(pumpUntil(waitMs, ^{
+            Session *t = findSession(sid);
+            return t != nullptr && !t->view.loading && [t->view.URL.path isEqualToString:@"/shown"];
+        }), "the first page loads");
+        NSString *hang = [NSString stringWithFormat:@"http://127.0.0.1:%d/hang", port];
+        [s->view loadRequest:[NSURLRequest requestWithURL:[NSURL URLWithString:hang]]];
+        c = acceptRequest(fd, &head);
+        expect(head.rfind("GET /hang ", 0) == 0 && s->view.loading, "control: the second page hangs");
+    }
+
+    expect(closeRun(r, HTS_BL_CLOSE_HARVEST) == HTS_BL_RESULT_DONE_HOST, "the pending session harvests");
+    expect(r->finalUrl == "http://wk.test/shown", ("a pending load is not the final URL, got " + r->finalUrl).c_str());
 
     if (c >= 0) {
         ::close(c);
@@ -1125,8 +1178,9 @@ void testNoCommitFinalUrl()
     }
 }
 
-/// A history change made while the page still loads is the final URL.
-void testHistoryWhileLoading()
+/// Reports the final URL of a page whose script changes the URL while an image loads. ANSWER_FIRST ends the load
+/// before Done.
+std::string finalAfterHistoryChange(bool answerFirst)
 {
     int port = 0;
     const int fd = listenLoopback(&port);
@@ -1144,7 +1198,7 @@ void testHistoryWhileLoading()
             ::close(fd);
         }
 
-        return;
+        return "";
     }
 
     // The image keeps the page loading until the test answers it.
@@ -1160,20 +1214,36 @@ void testHistoryWhileLoading()
         return t != nullptr && [t->view.URL.path isEqualToString:@"/after"];
     });
     expect(changed && loadingAtChange, "control: the script changes the URL while the page loads");
+    const char *missing = "HTTP/1.1 404 Not Found\r\nContent-Length: 0\r\nConnection: close\r\n\r\n";
 
-    if (c >= 0) {
-        const char *missing = "HTTP/1.1 404 Not Found\r\nContent-Length: 0\r\nConnection: close\r\n\r\n";
-        expect(write(c, missing, std::strlen(missing)) > 0, "the image server answers");
+    if (answerFirst) {
+        navDone.clear();
+        bk().trace = traceNavDone;
+        answerAndClose(c, missing);
+        expect(navEnded("http://wk.test/after"), "control: the page finishes loading");
+        bk().trace = nullptr;
+    } else {
+        expect(findSession(sid) != nullptr && findSession(sid)->view.loading, "control: the page still loads at Done");
+    }
+
+    expect(closeRun(r, HTS_BL_CLOSE_HARVEST) == HTS_BL_RESULT_DONE_HOST, "the history session harvests");
+
+    if (!answerFirst && c >= 0) {
         ::close(c);
     }
 
-    expect(pumpUntil(waitMs, ^{
-        Session *t = findSession(sid);
-        return t != nullptr && !t->view.loading;
-    }), "the page finishes loading");
-    expect(closeRun(r, HTS_BL_CLOSE_HARVEST) == HTS_BL_RESULT_DONE_HOST, "the history session harvests");
-    expect(r->finalUrl == "http://wk.test/after", ("the history change is the final URL, got " + r->finalUrl).c_str());
     ::close(fd);
+    return r->finalUrl;
+}
+
+/// A history change made while the page still loads is the final URL, whether the load ends before Done or not.
+void testHistoryWhileLoading()
+{
+    const std::string ended = finalAfterHistoryChange(true);
+    expect(ended == "http://wk.test/after", ("a history change during a load is the final URL, got " + ended).c_str());
+    const std::string loading = finalAfterHistoryChange(false);
+    expect(loading == "http://wk.test/after",
+           ("a history change in a page still loading at Done is the final URL, got " + loading).c_str());
 }
 
 /// Loads URL after a committed page, then returns the final URL Done reports.
@@ -1195,11 +1265,11 @@ std::string finalAfterFailure(const char *profile, NSString *url)
         Session *t = findSession(sid);
         return t != nullptr && !t->view.loading && [t->view.URL.path isEqualToString:@"/shown"];
     }), "the first page loads");
+    navDone.clear();
+    bk().trace = traceNavDone;
     [s->view loadRequest:[NSURLRequest requestWithURL:[NSURL URLWithString:url]]];
-    expect(pumpUntil(waitMs, ^{
-        Session *t = findSession(sid);
-        return t != nullptr && !t->view.loading;
-    }), "the second load ends");
+    expect(navEnded(url.UTF8String), ("control: the load of " + std::string(url.UTF8String) + " fails").c_str());
+    bk().trace = nullptr;
     expect(closeRun(r, HTS_BL_CLOSE_HARVEST) == HTS_BL_RESULT_DONE_HOST, "the failed-load session harvests");
     return r->finalUrl;
 }
