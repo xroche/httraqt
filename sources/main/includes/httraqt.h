@@ -276,6 +276,7 @@ class HTTraQt: public QMainWindow, public Ui::MainWindow, public cTranslator, pu
         void openRecent(QAction *act);
         void browseSites();
         /// As in WinHTTrack, a double-clicked .whtt opens as a project and any other file in its own program.
+        /// A file that is not a web page, an image, a style sheet or a text asks first.
         void openTreeItem(const QModelIndex &index);
         /// Switches panes, as WinHTTrack's F6 does.
         void switchPane();
