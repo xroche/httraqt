@@ -411,7 +411,7 @@ bool trashProject(const ProjectRef &project)
         return QFile::remove(whtt.absoluteFilePath());
     }
 
-    return !whtt.exists() || QFile::moveToTrash(whtt.absoluteFilePath());
+    return !whtt.exists() || (whtt.isFile() && QFile::moveToTrash(whtt.absoluteFilePath()));
 }
 
 void setupCommandLine(QCommandLineParser &parser)

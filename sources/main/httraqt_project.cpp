@@ -200,8 +200,8 @@ bool HTTraQt::deleteRefused(const ProjectRef &project) const
 {
     const QFileInfo whtt(project.whtt());
     const bool takes = deleteTakesFolder(project);
-    // With no folder to take and no .whtt, nothing would go.
-    return projectInUse(project) || (takes && protectedFolder(project.dir(), currentWorkDir))
+    // A .whtt that is a folder is not a project file, and with no folder and no .whtt nothing would go.
+    return projectInUse(project) || (takes && protectedFolder(project.dir(), currentWorkDir)) || (whtt.isDir() && !whtt.isSymLink())
            || (!takes && !whtt.exists() && !whtt.isSymLink());
 }
 
@@ -228,7 +228,7 @@ void HTTraQt::rebuildTopIndexes(QStringList bases)
 
     // The rebuild overwrites index.html, so it runs only where HTTrack wrote it.
     for (const QString &base : bases) {
-        if (sameFolder(base, currentWorkDir) || isHttrackTopIndex(base)) {
+        if (isHttrackTopIndex(base)) {
             buildTopIndex(base);
         }
     }

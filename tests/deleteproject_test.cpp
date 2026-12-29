@@ -167,6 +167,13 @@ int main(int argc, char **argv)
            && !QFileInfo::exists(docs + "/old.whtt"), "the projects left");
     expect(QDir(base + "/hts-cache").exists(), "the base path stays");
     expect(fileText(docs + "/index.html") == "mine", "the user's index.html is not rebuilt");
+    const ProjectRef own{testDir + "/own", "p"};
+    expect(makeProject(own) && touch(own.baseDir + "/index.html", "mine"), "a base path with the user's own index.html");
+    app->currentWorkDir = own.baseDir;
+    answers = {press(_TRASH)};
+    app->deleteProjectPath(own.whtt());
+    app->currentWorkDir = base;
+    expect(!QFileInfo::exists(own.dir()) && fileText(own.baseDir + "/index.html") == "mine", "nor is the base path's");
     const QByteArray index = fileText(base + "/index.html");
     expect(!index.contains("\"a/index.html\"") && !index.contains("\"b/index.html\"") && index.contains("\"keep/index.html\""),
            "the top index drops the deleted projects and keeps the other");
@@ -219,6 +226,14 @@ int main(int argc, char **argv)
     seen.clear();
     app->deleteProjectPath(base);
     expect(seen.size() == 1 && startsBox(0, _DELETEERR) && QDir(base + "/hts-cache").exists(), "Delete refuses the base path");
+
+    const ProjectRef odd{base, "odd"};
+    expect(makeProject(odd) && QFile::remove(odd.whtt()) && QDir().mkpath(odd.whtt() + "/data"), "a project whose .whtt is a folder");
+    answers = {press(_OK)};
+    seen.clear();
+    app->deleteProjectPath(odd.dir());
+    expect(seen.size() == 1 && startsBox(0, _DELETEERR) && QDir(odd.whtt() + "/data").exists() && QDir(odd.dir()).exists(),
+           "Delete refuses a .whtt that is a folder");
 
     const ProjectRef old{base, "old"};
     expect(QDir().mkpath(old.dir()) && touch(old.dir() + "/linprofile.ini"), "a project with only a linprofile.ini");
