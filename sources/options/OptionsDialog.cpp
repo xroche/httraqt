@@ -87,7 +87,7 @@ static const int firstRowTabs = 7;
 class TabRow : public QTabBar
 {
     public:
-        TabRow(bool &keyed, QWidget *parent) : QTabBar(parent), keyed(keyed) {}
+        TabRow(bool &keyedFlag, QWidget *parent) : QTabBar(parent), keyed(keyedFlag) {}
 
     protected:
         void keyPressEvent(QKeyEvent *e) override
