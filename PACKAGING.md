@@ -15,7 +15,7 @@ HTTraQt takes the version number of the httrack release it needs. GUI-only fixes
 
 ## CMake options
 
-- `HTTRAQT_LOGIN_BROWSER` is `ON` by default. The build leaves the button out when Qt WebEngine is missing. Set it to `OFF` so the build never uses Qt WebEngine.
+- `HTTRAQT_LOGIN_BROWSER` is `ON` by default. The build leaves the button out when Qt WebEngine is missing. Set it to `OFF` so the build never uses Qt WebEngine. On Windows, `WhttBrowserLogin.dll` beside `httraqt.exe` gives the button without Qt WebEngine.
 - `BUILD_TESTING` is `ON` by default. Set it to `OFF` to skip building the tests.
 - `CMAKE_INSTALL_PREFIX` works as usual, and the install paths come from `GNUInstallDirs`.
 - `HTTRAQT_HTMLDIR` and `HTTRAQT_LANGDIR` override the engine's folders that `libhttrack.pc` gives. Use `HTTRAQT_HTMLDIR` when your `docdir` contains the httrack version, because that path changes at every httrack update.
@@ -33,7 +33,7 @@ The build does not install `LICENSE`. Install it with your distro's own macro.
 
 ## Runtime dependencies
 
-HTTraQt uses the help pages (`html/`) and the language catalogs (`lang/`) that httrack installs. The build stores both paths in the binary. Without the catalogs, HTTraQt is in English only, so depend on them. Without the help pages, Help opens www.httrack.com, so a recommended dependency is enough. On Debian these are `httrack-lang` and `httrack-doc`.
+HTTraQt uses the help pages (`html/`) and the language catalogs (`lang/`) that httrack installs. The build stores both paths in the binary. Without the catalogs, HTTraQt is in English only, so depend on them. Without the help pages, Help opens www.httrack.com, so a recommended dependency is enough. On Debian the catalogs are in `webhttrack-common` and the help pages are in `httrack-doc`. The next httrack package moves the catalogs to `httrack-lang`.
 
 ## Tests
 
@@ -42,6 +42,7 @@ Run `ctest` after the build. On Linux you do not need a display, because the GUI
 - `keepawake_gnome` and `keepawake_pm` need `dbus-run-session`. Without it, CMake leaves them out.
 - The tests need the engine's `lang/` and `html/`. Many translation tests fail without `lang/`.
 - `version_sync` needs `debian/`, and `selfhosted_routing` needs `.github/`. CMake leaves each out when its folder is missing.
+- The loginflow and blsuite tests need httrack's `tests/browserlogin` source folder in `HTTRACK_BROWSERLOGIN_DIR`. Without it, the loginflow tests report as skipped and CMake leaves the blsuite tests out. They also need Python 3, and without it the blsuite tests fail. `smoke_mirror` needs Python 3 too.
 - With WebEngine, the tests that start a browser carry the label `webengine`. `ctest -LE webengine` skips them.
 
 ## Checks
