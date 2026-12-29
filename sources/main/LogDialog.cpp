@@ -66,7 +66,6 @@ LogDialog::LogDialog(const QString &logDir, bool errorsOnly, QWidget *parent)
     layout->addWidget(buttons);
 
     connect(filter, &QComboBox::currentIndexChanged, this, &LogDialog::reload);
-    connect(findText, &QLineEdit::returnPressed, this, &LogDialog::findNext);
     connect(findButton, &QPushButton::clicked, this, &LogDialog::findNext);
     connect(switchButton, &QPushButton::clicked, this, &LogDialog::switchLog);
     connect(buttons, &QDialogButtonBox::rejected, this, &LogDialog::reject);
