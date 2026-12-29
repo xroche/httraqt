@@ -29,7 +29,7 @@ static void expect(bool ok, const QString &what, const QString &detail = QString
     expect(ok, qPrintable(detail.isEmpty() ? what : what + " (" + detail + ")"));
 }
 
-// The named control that holds the focus: an editable combo box for its line edit.
+// focused() returns the named control that holds the focus, so an editable combo box stands for its line edit.
 static QWidget *focused()
 {
     QWidget *w = QApplication::focusWidget();
@@ -89,6 +89,8 @@ static void firstField(HTTraQt *app)
     QTest::keyClick(row, Qt::Key_Right);
     expect(d.findChild<QTabBar *>("tabBar")->currentIndex() == 2 && QApplication::focusWidget() == row,
            "Right on the tab row selects the next tab and keeps the focus on the row", focusName());
+    clickTab(d, 3);
+    expect(focusName() == "labelConn", "a click after an arrow key still focuses the page's first field", focusName());
 }
 
 // Does Tab go through each page in the order the fields show, then the buttons and the tabs, and skip the scroll area?
@@ -244,6 +246,38 @@ static void enterOnButton(HTTraQt *app)
         expect(clicks == 1 && d.isVisible(), QString("Enter on %1 presses it and the dialog stays open").arg(b.button), focusName());
     }
 
+    {
+        app->initOptions();
+        OptionsDialog d(app);
+        open(d);
+        QAbstractButton *button = d.findChild<QAbstractButton *>("pushDefault");
+        QObject::disconnect(button, &QAbstractButton::clicked, nullptr, nullptr);
+        int clicks = 0;
+        QObject::connect(button, &QAbstractButton::clicked, &d, [&clicks] { clicks++; });
+        button->setFocus(Qt::TabFocusReason);
+        QTest::keyClick(d.windowHandle(), Qt::Key_Enter, Qt::KeypadModifier);
+        expect(clicks == 1 && d.isVisible(), "keypad Enter on pushDefault presses it and the dialog stays open");
+    }
+
+    // Enter on a check box or a plain list box presses OK, and leaves the box as it was.
+    const struct {
+        int page;
+        const char *field;
+    } fields[] = {{0, "labelHide"}, {9, "checkStoreAll"}, {0, "comboProxyType"}};
+
+    for (const auto &f : fields) {
+        app->initOptions();
+        OptionsDialog d(app);
+        open(d);
+        d.findChild<QTabBar *>("tabBar")->setCurrentIndex(f.page);
+        QWidget *field = d.findChild<QWidget *>(f.field);
+        const QVariant before = field->property(qobject_cast<QComboBox *>(field) != nullptr ? "currentIndex" : "checked");
+        field->setFocus(Qt::TabFocusReason);
+        QTest::keyClick(d.windowHandle(), Qt::Key_Return);
+        expect(!d.isVisible() && d.result() == QDialog::Accepted, QString("Enter on %1 presses OK").arg(f.field));
+        expect(field->property(qobject_cast<QComboBox *>(field) != nullptr ? "currentIndex" : "checked") == before, QString("Enter on %1 leaves it as it was").arg(f.field));
+    }
+
     app->initOptions();
     OptionsDialog d(app);
     open(d);
@@ -267,6 +301,8 @@ static void mirrorFocus(HTTraQt *app)
         expect(focusName() == "tabRowFirst", "a greyed Spider page leaves the focus on its tab", focusName());
         QTest::keyClick(d.windowHandle(), Qt::Key_PageUp, Qt::ControlModifier);
         expect(focusName() == "label1034", "Ctrl+PgUp from the tab row focuses the Build page's first live field", focusName());
+        clickTab(d, 7);
+        expect(focusName() == "tabRowSecond", "a greyed MIME page leaves the focus on its tab in the second row", focusName());
     }
     hts_free_opt(app->global_opt);
     app->global_opt = NULL;

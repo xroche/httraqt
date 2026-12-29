@@ -684,18 +684,17 @@ void OptionsDialog::keyPressEvent(QKeyEvent *e)
     if (e->key() == Qt::Key_Return || e->key() == Qt::Key_Enter) {
         QWidget *focus = QApplication::focusWidget();
 
-        // As in Windows, Enter presses the focused button rather than OK. A tool button ignores Enter by itself.
+        // As in Windows, Enter presses the focused button rather than OK.
+        // Tool buttons and push buttons that are not autoDefault ignore Enter by themselves.
         if (qobject_cast<QPushButton *>(focus) != nullptr || qobject_cast<QToolButton *>(focus) != nullptr) {
             static_cast<QAbstractButton *>(focus)->click();
             return;
         }
 
-        for (QWidget *w = focus; w != nullptr && w != this; w = w->parentWidget()) {
-            const QComboBox *box = qobject_cast<QComboBox *>(w);
+        const QComboBox *box = qobject_cast<QComboBox *>(focus);
 
-            if (box != nullptr && box->isEditable()) {
-                return; // the box took the typed value, and the dialog stays open
-            }
+        if (box != nullptr && box->isEditable()) {
+            return; // the box took the typed value, and the dialog stays open
         }
     }
 
