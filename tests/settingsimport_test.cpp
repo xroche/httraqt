@@ -50,6 +50,11 @@ int main(int argc, char **argv)
     QTemporaryDir tmp;
     check(tmp.isValid(), "temporary folder");
     const QStringList recent{"/a/one.whtt", "/b/two.whtt"};
+#if defined(Q_OS_WIN) || defined(Q_OS_MACOS)
+    check(defaultWorkDir() == QDir::homePath() + "/My Web Sites", "a new install keeps My Web Sites");
+#else
+    check(defaultWorkDir() == QDir::homePath() + "/websites", "a new install does not use ~/websites, as WebHTTrack does");
+#endif
 
     // This part uses plain files, so it never touches the registry.
     {
@@ -136,6 +141,12 @@ int main(int argc, char **argv)
     check(listing(old.fileName()) == oldFiles, "a file was created next to the old store");
     check(QFileInfo(old.fileName()).lastModified() == oldTime, "the old store was rewritten");
 #endif
+
+    s.remove("WorkDir");
+    s.sync();
+    HTTraQt *fresh = new HTTraQt(0, Qt::Window);
+    QApplication::processEvents();
+    check(fresh->currentWorkDir == defaultWorkDir(), "a start with no saved base folder does not use the default one");
 #endif
 
     if (failures == 0) {
