@@ -97,11 +97,11 @@ int main(int argc, char **argv)
 
     boxes.clear();
     tab->label1286->setText(" " + list + " ");
+    expect(tab->labelUrlError->isHidden() && tab->textEdit->accessibleDescription().isEmpty(),
+           "a list file hides the message");
     app->currentTab = 2;
     app->activatePage(3);
     expect(app->currentTab == 3 && boxes.isEmpty(), "Next accepts a list file with an empty box");
-    expect(tab->labelUrlError->isHidden() && tab->textEdit->accessibleDescription().isEmpty(),
-           "a list file hides the message");
 
     const QStringList args = app->engineArguments(0);
     expect(args.count("-%L") == 1 && args.indexOf("-%L") + 1 < args.size() && args[args.indexOf("-%L") + 1] == list,
