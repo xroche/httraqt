@@ -152,6 +152,8 @@ typedef struct {
 } t_StatsBuffer;
 
 
+struct ProjectRef;
+
 class MessageBox: public cTranslator
 {
     public:
@@ -163,9 +165,13 @@ class MessageBox: public cTranslator
         static void execWords(QWidget *parent, const QString &title, const QString &text, const QString &words);
         /// Shows @p above, the scrolling list @p words and @p below, and returns true if the user answers Yes. No is the default.
         static bool askWords(QWidget *parent, const QString &title, const QString &above, const QString &words, const QString &below);
+        /// Asks the question @p text with the buttons @p verb and Cancel, Cancel the default, and returns true if the user picks @p verb.
+        static bool confirm(QWidget *parent, const QString &title, const QString &text, const QString &verb);
+        /// Asks @p above over the scrolling list @p words, as confirm() does.
+        static bool confirmWords(QWidget *parent, const QString &title, const QString &above, const QString &words, const QString &verb);
     private:
         static int wordsBox(QWidget *parent, const QString &title, QStyle::StandardPixmap iconId, const QString &aboveText,
-                            const QString &words, const QString &belowText);
+                            const QString &words, const QString &belowText, const QString &verb = QString());
 };
 
 
@@ -219,8 +225,11 @@ class HTTraQt: public QMainWindow, public Ui::MainWindow, public cTranslator, pu
         static bool startWindow(const QStringList &args);
         /// Starts another HTTraQt for New and Open. Tests replace it.
         bool (*windowStarter)(const QStringList &args) = startWindow;
-        /// Asks, then deletes the project at PATH, a .whtt file or a project folder, and forgets its login.
+        /// Asks, then moves the project at PATH, a .whtt file or a project folder, to the trash, and forgets its login.
         void deleteProjectPath(const QString &path);
+        /// Asks once, then moves each project of @p paths to the trash. It skips the open project and protectedFolder(),
+        /// and lists every project not deleted in one message at the end.
+        void deleteProjectPaths(const QStringList &paths);
         /// Writes the open project's .whtt file and puts it first in the recent projects.
         void rememberProject();
         /// Puts @p whtt first in the recent projects, as WinHTTrack does for every project it opens.
@@ -307,8 +316,8 @@ class HTTraQt: public QMainWindow, public Ui::MainWindow, public cTranslator, pu
         /// Writes the held logins into the project's bundle folder, and drops them. Call it only when the user launches or saves.
         /// It writes nothing when the project folder is no longer the one they were made for.
         void writeLoginBundles();
-        /// Rebuilds the base folder's index.html, which lists its projects. Call it only when no mirror runs.
-        void buildTopIndex();
+        /// Rebuilds the index.html of @p baseDir, the base folder by default, which lists its projects. Call it only when no mirror runs.
+        void buildTopIndex(const QString &baseDir = QString());
         /// Forgets the login of the project in PROJECTDIR: its held logins, its bundles and its browser profile.
         void forgetProjectLogin(const QString &projectDir);
         /// Opens a login window on START for the open project. ONFINISHED gets its end.
@@ -416,6 +425,8 @@ class HTTraQt: public QMainWindow, public Ui::MainWindow, public cTranslator, pu
         int  m_todo;
 
     private:
+        /// Must Delete skip @p project, because it is open and running or protectedFolder() refuses its folder?
+        bool deleteRefused(const ProjectRef &project);
         QStringList lastDirs;
         QVector<QAction*> actLangSelect;
         QMenu *langMenu;

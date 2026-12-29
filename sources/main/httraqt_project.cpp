@@ -180,11 +180,20 @@ void HTTraQt::dropEvent(QDropEvent *event)
 
 void HTTraQt::deleteProject()
 {
-    const QString path = QFileDialog::getOpenFileName(this, QString(translate(_DELPROJ)).remove('&'), currentWorkDir, projectFilter());
+    const QStringList paths = QFileDialog::getOpenFileNames(this, QString(translate(_DELPROJ)).remove('&'), currentWorkDir, projectFilter());
 
-    if (!path.isEmpty()) {
-        deleteProjectPath(path);
+    if (paths.size() == 1) {
+        deleteProjectPath(paths.first());
+    } else if (!paths.isEmpty()) {
+        deleteProjectPaths(paths);
     }
+}
+
+
+bool HTTraQt::deleteRefused(const ProjectRef &project)
+{
+    return (sameFolder(project.dir(), currentProjectDir()) && currentTab >= 2)
+           || (deleteTakesFolder(project) && protectedFolder(project.dir(), currentWorkDir));
 }
 
 
@@ -196,25 +205,96 @@ void HTTraQt::deleteProjectPath(const QString &path)
         return;
     }
 
-    const bool isOpen = QDir::cleanPath(project->dir()) == QDir::cleanPath(currentProjectDir());
-
-    if (isOpen && currentTab >= 2) {
+    if (deleteRefused(*project)) {
         MessageBox::exec(this, translate(_ERR), translate(_DELETEERR) + "\n" + QDir::toNativeSeparators(project->dir()), QMessageBox::Warning);
         return;
     }
 
-    const QString shown = QDir::toNativeSeparators(isProjectDir(*project) ? project->dir() : project->whtt());
+    const QString shown = QDir::toNativeSeparators(deleteTakesFolder(*project) ? project->dir() : project->whtt());
 
-    if (MessageBox::exec(this, translate(_QUEST), translate(_DELETECONF) + "\n" + shown, QMessageBox::Question, QMessageBox::No) != QMessageBox::Yes) {
+    if (!MessageBox::confirm(this, translate(_QUEST), translate(_TRASHCONF) + "\n" + shown, translate(_TRASH))) {
         return;
     }
 
-    // A new project at the same path must not find this one's login.
+    // A new project at the same path must not find this one's login, and its cookies must not wait in the trash.
     forgetProjectLogin(project->dir());
     QString failed;
 
-    if (!removeProject(*project, &failed)) {
+    if (!trashProject(*project) && MessageBox::confirm(this, translate(_QUEST), translate(_DELETE_FOREVER) + "\n" + shown, translate(_DELETE))
+        && !removeProject(*project, &failed)) {
         MessageBox::exec(this, translate(_ERR), translate(_DELETEERR) + "\n" + QDir::toNativeSeparators(failed), QMessageBox::Warning);
+    }
+
+    // The base folder's index.html must not list the project any more.
+    buildTopIndex(project->baseDir);
+
+    rebuildRecentMenu();
+
+    if (currentTab == 1) {
+        activatePage(1);
+    }
+}
+
+
+void HTTraQt::deleteProjectPaths(const QStringList &paths)
+{
+    QList<ProjectRef> projects;
+    QStringList shown;
+    QStringList failed;
+
+    for (const QString &path : paths) {
+        const std::optional<ProjectRef> project = projectFromPath(path);
+
+        if (!project || (!QFileInfo::exists(project->whtt()) && !isProjectDir(*project)) || deleteRefused(*project)) {
+            failed << QDir::toNativeSeparators(path);
+        } else {
+            projects << *project;
+            shown << QDir::toNativeSeparators(deleteTakesFolder(*project) ? project->dir() : project->whtt());
+        }
+    }
+
+    if (!projects.isEmpty() && !MessageBox::confirmWords(this, translate(_QUEST), translate(_TRASH_MANY), shown.join('\n'), translate(_TRASH))) {
+        return;
+    }
+
+    QList<int> noTrash;
+
+    for (int i = 0; i < projects.size(); i++) {
+        forgetProjectLogin(projects[i].dir());
+
+        if (!trashProject(projects[i])) {
+            noTrash << i;
+        }
+    }
+
+    QStringList noTrashShown;
+
+    for (int i : noTrash) {
+        noTrashShown << shown[i];
+    }
+
+    if (!noTrash.isEmpty()
+        && MessageBox::confirmWords(this, translate(_QUEST), translate(_DELETE_FOREVER_MANY), noTrashShown.join('\n'), translate(_DELETE))) {
+        for (int i : noTrash) {
+            QString file;
+
+            if (!removeProject(projects[i], &file)) {
+                failed << shown[i];
+            }
+        }
+    }
+
+    QStringList bases;
+
+    for (const ProjectRef &p : projects) {
+        if (!bases.contains(p.baseDir)) {
+            bases << p.baseDir;
+            buildTopIndex(p.baseDir);
+        }
+    }
+
+    if (!failed.isEmpty()) {
+        MessageBox::execWords(this, translate(_ERR), translate(_NOT_DELETED) + "\n%1", failed.join('\n'));
     }
 
     rebuildRecentMenu();
@@ -351,10 +431,10 @@ void HTTraQt::openTreeItem(const QModelIndex &index)
 }
 
 
-void HTTraQt::buildTopIndex()
+void HTTraQt::buildTopIndex(const QString &baseDir)
 {
     httrackp *opt = hts_create_opt();
     hts_log_off(opt);
-    hts_buildtopindex(opt, QFile::encodeName(currentWorkDir).constData(), "");
+    hts_buildtopindex(opt, QFile::encodeName(baseDir.isEmpty() ? currentWorkDir : baseDir).constData(), "");
     hts_free_opt(opt);
 }

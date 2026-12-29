@@ -49,7 +49,7 @@ QString focusName(QDialog *d)
 // The stored default depth, which no question here may overwrite.
 const QString storedDepth = QStringLiteral("7");
 
-// Expects D to default to No, then presses Enter.
+// Expects D to default to No, or to Cancel beside a verb, then presses Enter.
 void expectDefaultsToNo(QDialog *d, const char *what)
 {
     QMessageBox *box = qobject_cast<QMessageBox *>(d);
@@ -60,7 +60,7 @@ void expectDefaultsToNo(QDialog *d, const char *what)
         return;
     }
 
-    QAbstractButton *no = box->button(QMessageBox::No);
+    QAbstractButton *no = box->button(QMessageBox::No) != nullptr ? box->button(QMessageBox::No) : box->button(QMessageBox::Cancel);
     expect(no != nullptr && box->defaultButton() == no && d->focusWidget() == no, what);
     QTest::keyClick(d->focusWidget(), Qt::Key_Return);
 }
@@ -81,7 +81,9 @@ void checkDestructiveQuestions(const QString &work)
     withDialog([&whtt] {
         app->deleteProjectPath(whtt.fileName());
     }, [](QDialog * d) {
-        expectDefaultsToNo(d, "Delete project defaults to No");
+        QMessageBox *box = qobject_cast<QMessageBox *>(d);
+        expect(box != nullptr && box->buttons().size() == 2 && box->button(QMessageBox::Yes) == nullptr, "Delete project asks with a verb, not Yes");
+        expectDefaultsToNo(d, "Delete project defaults to Cancel");
     }, "Delete project asks");
     expect(QFile::exists(whtt.fileName()) && QDir(work + "/site/hts-cache").exists(), "Enter keeps the project");
 
@@ -146,6 +148,34 @@ void checkWordsBoxes()
         }
     }, "the words question opens again");
     expect(!answer, "Enter in the word list answers No");
+
+    answer = true;
+    withDialog([&answer] {
+        answer = MessageBox::confirmWords(app, "q", "above", "word", "Act");
+    }, [](QDialog * d) {
+        QDialogButtonBox *buttons = d->findChild<QDialogButtonBox *>();
+        QPushButton *cancel = buttons == nullptr ? nullptr : buttons->button(QDialogButtonBox::Cancel);
+        expect(cancel != nullptr && cancel->isDefault() && d->focusWidget() == cancel && buttons->buttons().size() == 2,
+               qPrintable("the words confirmation focuses Cancel, not " + focusName(d)));
+        QTest::keyClick(d->focusWidget(), Qt::Key_Return);
+    }, "the words confirmation opens");
+    expect(!answer, "Enter answers Cancel to the words confirmation");
+
+    withDialog([&answer] {
+        answer = MessageBox::confirmWords(app, "q", "above", "word", "Act");
+    }, [](QDialog * d) {
+        QDialogButtonBox *buttons = d->findChild<QDialogButtonBox *>();
+        QList<QAbstractButton *> act = buttons == nullptr ? QList<QAbstractButton *>() : buttons->buttons();
+        act.removeAll(buttons == nullptr ? nullptr : buttons->button(QDialogButtonBox::Cancel));
+        expect(act.size() == 1 && act.first()->text() == "Act", "the words confirmation has the verb");
+
+        if (act.size() == 1) {
+            act.first()->click();
+        } else {
+            d->reject();
+        }
+    }, "the words confirmation opens again");
+    expect(answer, "the verb answers yes");
 
     withDialog([] {
         MessageBox::execWords(app, "e", "refused: %1", "word");

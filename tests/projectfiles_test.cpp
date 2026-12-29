@@ -5,6 +5,7 @@
 #include <QDir>
 #include <QFile>
 #include <QFileInfo>
+#include <QStandardPaths>
 #include <QTemporaryDir>
 #include "projectfiles.h"
 #include "testperms.h"
@@ -28,6 +29,64 @@ static QFileDevice::Permissions ownerMode(const QString &path)
 static bool refersTo(const std::optional<ProjectRef> &p, const QString &base, const QString &name)
 {
     return p && p->baseDir == base && p->name == name;
+}
+
+// Only the home run_home.cmake made may hold these projects and its trash.
+static QString testHome()
+{
+    const QString dir = qEnvironmentVariable("HTTRAQT_TEST_DIR");
+    return !dir.isEmpty() && sameFolder(dir, QDir::homePath()) ? QFileInfo(dir).canonicalFilePath() : QString();
+}
+
+static void checkProtected(const QString &home)
+{
+    const QString base = home + "/protect";
+    expect(QDir().mkpath(base + "/a/b/site") && QDir().mkpath(base + "/t"), "folders for the refusals");
+    expect(protectedFolder(QDir::rootPath(), "") && protectedFolder(QDir::rootPath() + "x", ""), "the root and a folder below it");
+    expect(protectedFolder(home, "") && protectedFolder(QFileInfo(home).absolutePath(), ""), "the home and a folder above it");
+    const QByteArray tmp = qgetenv("TMPDIR");
+    qputenv("TMPDIR", (base + "/t").toUtf8());
+    expect(protectedFolder(base + "/t", ""), "the temporary folder");
+    qputenv("TMPDIR", tmp);
+    expect(!protectedFolder(base + "/t", ""), "a folder that is no temporary folder");
+    expect(protectedFolder(base + "/a/b", base + "/a/b") && protectedFolder(base + "/a", base + "/a/b"), "the base path and a folder above it");
+    expect(!protectedFolder(base + "/a/b/site", base + "/a/b"), "a project in the base path");
+#ifndef Q_OS_WIN
+    expect(QFile::link(base + "/a", base + "/alias") && QFile::link(home, base + "/a/b/home"), "links");
+    expect(protectedFolder(base + "/alias/b", base + "/a/b"), "the base path through a link");
+    expect(!protectedFolder(base + "/alias", base + "/a/b") && !protectedFolder(base + "/a/b/home", base + "/a/b"),
+           "a linked folder goes alone, so its target is not checked");
+    expect(sameFolder(base + "/alias/b", base + "/a/b") && !sameFolder(base + "/a", base + "/a/b") && !sameFolder("", ""),
+           "sameFolder follows links");
+#endif
+}
+
+static void checkTrash(const QString &home)
+{
+    const QString base = home + "/trash";
+    const ProjectRef site{base, "site"};
+    expect(QDir().mkpath(site.dir() + "/hts-cache") && touch(site.dir() + "/index.html") && touch(site.whtt()), "a project to trash");
+    expect(trashProject(site) && !QFileInfo::exists(site.dir()) && !QFileInfo::exists(site.whtt()), "the project goes to the trash");
+#ifdef Q_OS_LINUX
+    const QString trash = QStandardPaths::writableLocation(QStandardPaths::GenericDataLocation) + "/Trash/files/";
+    expect(QFile::exists(trash + "site/index.html") && QFile::exists(trash + "site.whtt"), "the trash holds it");
+#endif
+
+    // A folder with no hts-cache stays, and only its .whtt goes.
+    const ProjectRef old{base, "old"};
+    expect(QDir().mkpath(old.dir()) && touch(old.dir() + "/linprofile.ini") && touch(old.dir() + "/mine.txt") && touch(old.whtt()),
+           "a folder with only a linprofile.ini");
+    expect(isProjectDir(old) && !deleteTakesFolder(old), "Delete does not take it");
+    expect(trashProject(old) && !QFile::exists(old.whtt()) && QFile::exists(old.dir() + "/mine.txt"), "the trash takes only its .whtt");
+    QString failed;
+    expect(touch(old.whtt()) && removeProject(old, &failed) && QFile::exists(old.dir() + "/mine.txt"), "and so does removeProject");
+
+#ifndef Q_OS_WIN
+    const ProjectRef linked{base, "linked"};
+    expect(QDir().mkpath(base + "/target/hts-cache") && QFile::link(base + "/target", linked.dir()) && touch(linked.whtt()), "a linked project");
+    expect(trashProject(linked) && !QFileInfo(linked.dir()).isSymLink() && QDir(base + "/target/hts-cache").exists(),
+           "the trash takes the link, not its target");
+#endif
 }
 
 int main()
@@ -305,6 +364,13 @@ int main()
 
     if (failures == 0) {
         std::printf("PASS\n");
+    }
+
+    const QString home = testHome();
+
+    if (!home.isEmpty()) {
+        checkProtected(home);
+        checkTrash(home);
     }
 
     return exitCode();

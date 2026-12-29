@@ -74,7 +74,21 @@ bool markInterrupted(const QString &dir, bool resumable);
 /// Creates @p project's empty .whtt file if it is missing. Returns false if it cannot.
 bool writeProjectFile(const ProjectRef &project);
 
-/// Removes @p project's .whtt file, and its folder when it is a link or isProjectDir() says so.
+/// Does Delete take @p project's folder? It takes a link, and a folder that holds an hts-cache folder (if a link, one with a cache in it).
+bool deleteTakesFolder(const ProjectRef &project);
+
+/// Must Delete refuse to take the folder @p dir, because it holds more than one mirror?
+/// Returns true for a root, a folder just below one, and a folder that is or holds the home, the temporary folder or @p basePath.
+bool protectedFolder(const QString &dir, const QString &basePath);
+
+/// Do @p a and @p b name one folder, through links too? An empty path names none.
+bool sameFolder(const QString &a, const QString &b);
+
+/// Moves @p project's folder, when deleteTakesFolder() says so, then its .whtt file to the trash. A link moves, never its target.
+/// Returns false if the system has no trash for one of them. The folder then stays.
+bool trashProject(const ProjectRef &project);
+
+/// Removes @p project's .whtt file, and its folder when deleteTakesFolder() says so.
 /// A link is removed, never followed.
 /// Returns false and sets @p failed to the first path that could not be removed.
 bool removeProject(const ProjectRef &project, QString *failed);
