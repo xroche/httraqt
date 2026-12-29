@@ -103,6 +103,9 @@ bool sameFolder(const QString &a, const QString &b);
 /// Returns false if one of them could not go. The .whtt may then be gone already.
 bool trashProject(const ProjectRef &project);
 
+/// Moves @p path to the trash and says if it went. Tests replace it to act as a system with no trash.
+extern bool (*trashMover)(const QString &path);
+
 /// Removes @p project's .whtt file, and its folder when deleteTakesFolder() says so.
 /// A link is removed, never followed.
 /// Returns false and sets @p failed to the first path that could not be removed.

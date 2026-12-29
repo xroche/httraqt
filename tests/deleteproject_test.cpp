@@ -191,44 +191,36 @@ int main(int argc, char **argv)
     app->deleteProjectPaths({x.whtt(), y.whtt()});
     expect(seen.size() == 1 && QFileInfo::exists(x.dir()) && QFileInfo::exists(y.whtt()), "Cancel keeps several projects");
 
-#ifdef Q_OS_LINUX
     // With no trash, a second question deletes them for good.
-    const QByteArray dataHome = qgetenv("XDG_DATA_HOME");
-    expect(touch(base + "/notrash") && touch(base + "/probe"), "a file where the trash should be");
-    qputenv("XDG_DATA_HOME", (base + "/notrash").toUtf8());
+    bool (*const realTrash)(const QString &) = trashMover;
+    trashMover = [](const QString &) {
+        return false;
+    };
+    answers = {press(_TRASH), press(_DELETE)};
+    seen.clear();
+    app->deleteProjectPaths({x.whtt(), y.whtt()});
+    expect(seen.size() == 2 && startsBox(1, _DELETE_FOREVER_MANY) && listed(1, x.dir()) && listed(1, y.dir()),
+           "with no trash, Delete asks once more about both");
+    expect(!QFileInfo::exists(x.dir()) && !QFileInfo::exists(y.dir()), "and deletes them");
 
-    // Some hosts keep a trash on the projects' own disk, which Qt uses instead.
-    if (QFile::moveToTrash(base + "/probe")) {
-        std::printf("SKIP: this host has another trash, so the no-trash checks do not run\n");
-        // GitHub's own runners have none, so the checks always run on CI.
-        expect(qEnvironmentVariable("RUNNER_ENVIRONMENT") != "github-hosted", "a GitHub-hosted runner has no other trash");
-    } else {
-        answers = {press(_TRASH), press(_DELETE)};
-        seen.clear();
-        app->deleteProjectPaths({x.whtt(), y.whtt()});
-        expect(seen.size() == 2 && startsBox(1, _DELETE_FOREVER_MANY) && listed(1, x.dir()) && listed(1, y.dir()),
-               "with no trash, Delete asks once more about both");
-        expect(!QFileInfo::exists(x.dir()) && !QFileInfo::exists(y.dir()), "and deletes them");
+    const ProjectRef f{base, "f"};
+    expect(makeProject(f), "one more project");
+    answers = {press(_TRASH), press(_DELETE)};
+    seen.clear();
+    app->deleteProjectPath(f.whtt());
+    expect(seen.size() == 2 && startsBox(1, _DELETE_FOREVER) && !QFileInfo::exists(f.dir()), "one project with no trash is asked about too");
 
-        const ProjectRef f{base, "f"};
-        expect(makeProject(f), "one more project");
-        answers = {press(_TRASH), press(_DELETE)};
-        seen.clear();
-        app->deleteProjectPath(f.whtt());
-        expect(seen.size() == 2 && startsBox(1, _DELETE_FOREVER) && !QFileInfo::exists(f.dir()), "one project with no trash is asked about too");
-
-        const ProjectRef linked{base, "linked"};
-        const ProjectRef target{testDir + "/elsewhere", "t"};
-        expect(makeProject(target) && QFile::link(target.dir(), linked.dir()) && touch(linked.whtt()), "a linked project");
-        answers = {press(_TRASH), press(_DELETE)};
-        seen.clear();
-        app->deleteProjectPath(linked.whtt());
-        expect(seen.size() == 2 && !QFileInfo(linked.dir()).isSymLink() && !QFileInfo::exists(linked.whtt())
-               && QDir(target.dir() + "/hts-cache").exists(), "a linked project with no trash loses its link and .whtt, not its target");
-    }
-
-    qputenv("XDG_DATA_HOME", dataHome);
+#ifndef Q_OS_WIN
+    const ProjectRef linked{base, "linked"};
+    const ProjectRef target{testDir + "/elsewhere", "t"};
+    expect(makeProject(target) && QFile::link(target.dir(), linked.dir()) && touch(linked.whtt()), "a linked project");
+    answers = {press(_TRASH), press(_DELETE)};
+    seen.clear();
+    app->deleteProjectPath(linked.whtt());
+    expect(seen.size() == 2 && !QFileInfo(linked.dir()).isSymLink() && !QFileInfo::exists(linked.whtt())
+           && QDir(target.dir() + "/hts-cache").exists(), "a linked project with no trash loses its link and .whtt, not its target");
 #endif
+    trashMover = realTrash;
 
     // One project gets the single question, and Cancel keeps it.
     const ProjectRef e{base, "e"};
