@@ -18,7 +18,8 @@ static bool isNetworkAddress(QString s)
         s.remove(0, s[0] == '%' ? 3 : 1);
     }
 
-    return s.startsWith("\\\\") || s.startsWith("//") || isNetworkFile(QUrl(s));
+    const QString n = QString(s).replace('\\', '/'); // Windows reads either slash, so \/host is //host
+    return n.startsWith("//") || n.startsWith("/?\?/") || isNetworkFile(QUrl(s));
 }
 
 // Returns the URL= value of a .url file, or "" if none. A drag reads it at every move, so it must be a small local file.

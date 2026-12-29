@@ -110,7 +110,7 @@ int main(int argc, char **argv)
     QMimeData netTarget;
     netTarget.setUrls({QUrl::fromLocalFile(netShortcut)});
     QMimeData netText;
-    netText.setText("file://evil.invalid/s/x \\\\evil.invalid\\s //evil.invalid/s %20%20file://evil.invalid/s www.ok.com https://ok.example/?u=file://x/y");
+    netText.setText("\\?\?\\UNC\\evil.invalid\\s \\?\?/UNC/evil.invalid/s \\/evil.invalid/s /?\?/UNC/evil.invalid/s file:///%3F%3F/UNC/evil.invalid/s file://evil.invalid/s/x \\\\evil.invalid\\s //evil.invalid/s %20%20file://evil.invalid/s www.ok.com https://ok.example/?u=file://x/y");
 
     if (create(netShortcut, "URL=file://evil.invalid/share/x\r\n")) {
         expect(droppedUrls(&netTarget), {}, "a shortcut to another host");
