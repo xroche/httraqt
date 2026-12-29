@@ -3,6 +3,7 @@
 
 #include <cstdio>
 #include <cstring>
+#include <memory>
 #include <optional>
 #include <QApplication>
 #include <QDesktopServices>
@@ -54,6 +55,36 @@ struct LoginProbe {
         return app->bundleDir;
     }
 };
+
+/// Counts the loads that end in the page W shows now. Done before the first one ends saves no address.
+static std::shared_ptr<int> countLoads(QWidget *w)
+{
+    auto ends = std::make_shared<int>(0);
+    QWebEngineView *view = w != nullptr ? w->findChild<QWebEngineView *>() : nullptr;
+
+    if (view != nullptr && view->page() != nullptr) {
+        QObject::connect(view->page(), &QWebEnginePage::loadFinished, view->page(), [ends](bool) {
+            ++*ends;
+        });
+    }
+
+    return ends;
+}
+
+/// Waits for the load of W's page to end, which ENDS counts unless it ended before. Returns false on timeout.
+static bool loadEnded(QWidget *w, const std::shared_ptr<int> &ends)
+{
+    const QPointer<QWebEngineView> view = w != nullptr ? w->findChild<QWebEngineView *>() : nullptr;
+    const auto loading = [&view]() {
+        return view && view->page() != nullptr && view->page()->isLoading();
+    };
+    waitFor([&]() {
+        return *ends > 0 || loading();
+    }, 2000);
+    return waitFor([&]() {
+        return *ends > 0 || !loading();
+    });
+}
 #endif
 
 static int failures = 0;
@@ -373,6 +404,7 @@ int main(int argc, char **argv)
 
     expect(boxLogin != nullptr && boxLogin != holder && clickButton(app, boxLogin, _LOGIN_CLEAR),
            "Log in opens a window with Clear login");
+    const std::shared_ptr<int> boxLoads = countLoads(boxLogin);
     expect(profileCookie(boxLogin, "fresh"), "the cleared window gets a new cookie");
     expect(!windowCookie(holder, "old") && holderPage.isNull() && holder->findChild<QWebEngineView *>() != nullptr,
            "Clear login signs out and reloads the other window too");
@@ -383,6 +415,7 @@ int main(int argc, char **argv)
     if (boxLogin != nullptr) {
         QPointer<QWidget> doneWindow(boxLogin);
 
+        expect(loadEnded(boxLogin, boxLoads), "the cleared window reloads its page");
         clickButton(app, boxLogin, _LOGIN_DONE);
 
         waitFor([&doneWindow]() {
@@ -419,11 +452,13 @@ int main(int argc, char **argv)
     tab->findChild<QPushButton *>("loginButton")->click();
     QPointer<QWidget> emptyLogin = shownLogin(app, true);
 
-    expect(emptyLogin && clickButton(app, emptyLogin, _LOGIN_CLEAR) && LoginTestProbe::cookies(app, project).isEmpty(),
-           "Clear login empties the new window");
+    const bool emptyCleared = emptyLogin && clickButton(app, emptyLogin, _LOGIN_CLEAR);
+    const std::shared_ptr<int> emptyLoads = countLoads(emptyLogin);
+    expect(emptyCleared && LoginTestProbe::cookies(app, project).isEmpty(), "Clear login empties the new window");
     boxes.clear();
 
     if (emptyLogin) {
+        expect(loadEnded(emptyLogin, emptyLoads), "the emptied window reloads its page");
         clickButton(app, emptyLogin, _LOGIN_DONE);
 
         waitFor([&emptyLogin]() {
@@ -445,9 +480,11 @@ int main(int argc, char **argv)
     urlBox->moveCursor(QTextCursor::Start);
     tab->findChild<QPushButton *>("loginButton")->click();
     QPointer<QWidget> bareLogin = shownLogin(app, true);
+    const std::shared_ptr<int> bareLoads = countLoads(bareLogin);
     boxes.clear();
 
     if (bareLogin) {
+        expect(loadEnded(bareLogin, bareLoads), "the bare address loads");
         clickButton(app, bareLogin, _LOGIN_DONE);
 
         waitFor([&bareLogin]() {
