@@ -133,6 +133,16 @@ ELSE()
     TARGET_LINK_LIBRARIES(keepawake PUBLIC Qt6::DBus)
 ENDIF()
 
+# The base folder icon needs AppKit on macOS, so it is a library like keepawake.
+ADD_LIBRARY(foldericon STATIC sources/main/foldericon.cpp)
+TARGET_LINK_LIBRARIES(foldericon PUBLIC Qt6::Core)
+IF(APPLE)
+    ENABLE_LANGUAGE(OBJCXX)
+    TARGET_SOURCES(foldericon PRIVATE sources/main/foldericon_mac.mm)
+    SET_SOURCE_FILES_PROPERTIES(sources/main/foldericon_mac.mm PROPERTIES COMPILE_OPTIONS -fobjc-arc)
+    TARGET_LINK_LIBRARIES(foldericon PUBLIC "-framework AppKit")
+ENDIF()
+
 # Each source compiles once, into an object library that links only what that source needs.
 FUNCTION(HTTRAQT_OBJECTS NAME)
     CMAKE_PARSE_ARGUMENTS(ARG "" "" "SOURCES;MOC;LIBS" ${ARGN})
@@ -298,7 +308,7 @@ IF(HTTRAQT_WK_BACKEND_BUILT)
 ENDIF()
 
 
-TARGET_LINK_LIBRARIES(${CMAKE_PROJECT_NAME} ${HTTRAQT_OBJECT_LIBS} ${Qt6Widgets_LIBRARIES} Qt6::Network Httrack::httrack keepawake)
+TARGET_LINK_LIBRARIES(${CMAKE_PROJECT_NAME} ${HTTRAQT_OBJECT_LIBS} ${Qt6Widgets_LIBRARIES} Qt6::Network Httrack::httrack keepawake foldericon)
 
 IF(HTTRAQT_LOGIN_BROWSER_BUILT)
     TARGET_LINK_LIBRARIES(${CMAKE_PROJECT_NAME} Qt6::WebEngineWidgets)
@@ -330,7 +340,7 @@ FUNCTION(HTTRAQT_ADD_TEST NAME)
             ADD_EXECUTABLE(${exe} tests/${exe}.cpp)
         ENDIF()
         IF(ARG_APP)
-            TARGET_LINK_LIBRARIES(${exe} ${HTTRAQT_OBJECT_LIBS} Qt6::Widgets Qt6::Network Httrack::httrack keepawake)
+            TARGET_LINK_LIBRARIES(${exe} ${HTTRAQT_OBJECT_LIBS} Qt6::Widgets Qt6::Network Httrack::httrack keepawake foldericon)
         ENDIF()
         IF(ARG_LIBS)
             TARGET_LINK_LIBRARIES(${exe} ${ARG_LIBS})
@@ -466,6 +476,7 @@ FOREACH(t
     endtitle
     f1help
     firstrun
+    foldericon
     langfallback
     langswitch
     linkwizard
@@ -700,7 +711,7 @@ ENDIF() # BUILD_TESTING
 OPTION(HTTRAQT_SCREENSHOTS "Build httraqt-shots, which captures the documentation screenshots." OFF)
 IF(HTTRAQT_SCREENSHOTS)
     ADD_EXECUTABLE(httraqt-shots EXCLUDE_FROM_ALL tools/screenshots/shoot.cpp ${APP_FORMS_HEADERS})
-    TARGET_LINK_LIBRARIES(httraqt-shots ${HTTRAQT_OBJECT_LIBS} Qt6::Widgets Qt6::Network Httrack::httrack keepawake)
+    TARGET_LINK_LIBRARIES(httraqt-shots ${HTTRAQT_OBJECT_LIBS} Qt6::Widgets Qt6::Network Httrack::httrack keepawake foldericon)
     ADD_DEPENDENCIES(httraqt-shots httraqt_generated)
 
     IF(HTTRAQT_LOGIN_BROWSER_BUILT)
