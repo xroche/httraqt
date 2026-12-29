@@ -190,10 +190,25 @@ void HTTraQt::deleteProject()
 }
 
 
+bool HTTraQt::projectInUse(const ProjectRef &project)
+{
+    return currentTab >= 2 && sameFolder(project.dir(), currentProjectDir());
+}
+
+
 bool HTTraQt::deleteRefused(const ProjectRef &project)
 {
-    return (sameFolder(project.dir(), currentProjectDir()) && currentTab >= 2)
-           || (deleteTakesFolder(project) && protectedFolder(project.dir(), currentWorkDir));
+    return projectInUse(project) || (deleteTakesFolder(project) && protectedFolder(project.dir(), currentWorkDir));
+}
+
+
+void HTTraQt::forgetDeletedProject(const ProjectRef &project)
+{
+    // Next on the project page, or a save, would make the deleted open project's hts-cache again.
+    if (sameFolder(project.dir(), currentProjectDir())) {
+        currentProject.clear();
+        newProjTab()->clearEntry();
+    }
 }
 
 
@@ -206,7 +221,8 @@ void HTTraQt::deleteProjectPath(const QString &path)
     }
 
     if (deleteRefused(*project)) {
-        MessageBox::exec(this, translate(_ERR), translate(_DELETEERR) + "\n" + QDir::toNativeSeparators(project->dir()), QMessageBox::Warning);
+        const QString text = projectInUse(*project) ? QString(translate(_DELETE_OPEN)) : translate(_DELETEERR) + "\n%1";
+        MessageBox::exec(this, translate(_ERR), text.arg(QDir::toNativeSeparators(project->dir())), QMessageBox::Warning);
         return;
     }
 
@@ -220,9 +236,14 @@ void HTTraQt::deleteProjectPath(const QString &path)
     forgetProjectLogin(project->dir());
     QString failed;
 
-    if (!trashProject(*project) && MessageBox::confirm(this, translate(_QUEST), translate(_DELETE_FOREVER) + "\n" + shown, translate(_DELETE))
-        && !removeProject(*project, &failed)) {
-        MessageBox::exec(this, translate(_ERR), translate(_DELETEERR) + "\n" + QDir::toNativeSeparators(failed), QMessageBox::Warning);
+    if (trashProject(*project)) {
+        forgetDeletedProject(*project);
+    } else if (MessageBox::confirm(this, translate(_QUEST), translate(_DELETE_FOREVER) + "\n" + shown, translate(_DELETE))) {
+        if (removeProject(*project, &failed)) {
+            forgetDeletedProject(*project);
+        } else {
+            MessageBox::exec(this, translate(_ERR), translate(_DELETEERR) + "\n" + QDir::toNativeSeparators(failed), QMessageBox::Warning);
+        }
     }
 
     // The base folder's index.html must not list the project any more.
@@ -262,7 +283,9 @@ void HTTraQt::deleteProjectPaths(const QStringList &paths)
     for (int i = 0; i < projects.size(); i++) {
         forgetProjectLogin(projects[i].dir());
 
-        if (!trashProject(projects[i])) {
+        if (trashProject(projects[i])) {
+            forgetDeletedProject(projects[i]);
+        } else {
             noTrash << i;
         }
     }
@@ -278,7 +301,9 @@ void HTTraQt::deleteProjectPaths(const QStringList &paths)
         for (int i : noTrash) {
             QString file;
 
-            if (!removeProject(projects[i], &file)) {
+            if (removeProject(projects[i], &file)) {
+                forgetDeletedProject(projects[i]);
+            } else {
                 failed << shown[i];
             }
         }

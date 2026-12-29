@@ -8,6 +8,8 @@
 #include <functional>
 #include <QAbstractButton>
 #include <QApplication>
+#include <QComboBox>
+#include <QPushButton>
 #include <QDir>
 #include <QFile>
 #include <QLabel>
@@ -15,6 +17,7 @@
 #include <QPlainTextEdit>
 #include <QStandardPaths>
 #include <QTimer>
+#include "buttonPanel.h"
 #include "check.h"
 #include "httraqt.h"
 #include "projectfiles.h"
@@ -180,14 +183,50 @@ int main(int argc, char **argv)
     // The running project is refused through a link to the base path too.
     expect(QFile::link(base, home + "/alias"), "a link to the base path");
     app->currentProject = "e";
+    const int startTab = app->currentTab;
     app->currentTab = 2;
     answers = {pressVerb};
     seen.clear();
     app->deleteProjectPath(home + "/alias/e.whtt");
-    app->currentTab = 1;
-    expect(seen.size() == 1 && seen.value(0).startsWith(cTranslator::translate(_DELETEERR)), "Delete refuses the running project by another name");
+    app->currentTab = startTab;
+    expect(seen.size() == 1 && seen.value(0).startsWith(QString(cTranslator::translate(_DELETE_OPEN)).section('\n', 0, 0)),
+           "Delete refuses the running project by another name");
     expect(QDir(e.dir() + "/hts-cache").exists(), "the running project stays");
 #endif
+
+    // Before page 2 the open project is deleted and closed, so Next on the project page cannot make it again.
+    QComboBox *name = app->findChild<QComboBox *>("comboProjName");
+    expect(name != nullptr, "the project page has a name box");
+
+    if (name == nullptr) {
+        return exitCode();
+    }
+
+    // Page 0, then Next twice: the project page has no name to make.
+    expect(app->currentTab == 0, "the wizard starts on page 0");
+    app->currentProject = keep.name;
+    answers = {pressVerb};
+    seen.clear();
+    app->deleteProjectPath(keep.whtt());
+    expect(seen.size() == 1 && !QFileInfo::exists(keep.dir()) && app->currentProject.isEmpty(), "Delete takes and closes the open project on page 0");
+    app->buttonsWidget->nextButton->click();
+    answers = {pressVerb};
+    app->buttonsWidget->nextButton->click();
+    expect(app->currentTab == 1 && !QFileInfo::exists(keep.dir()), "Next does not make it again");
+
+    // Page 1, with the project's name typed.
+    name->setEditText(e.name);
+    app->currentProject = e.name;
+    answers = {pressVerb};
+    seen.clear();
+    app->deleteProjectPath(e.whtt());
+    expect(seen.size() == 1 && !QFileInfo::exists(e.dir()) && app->currentProject.isEmpty() && name->currentText().isEmpty(),
+           "Delete takes the open project on page 1 and empties its name");
+    answers = {pressVerb};
+    app->buttonsWidget->nextButton->click();
+    expect(app->currentTab == 1 && !QFileInfo::exists(e.dir()), "Next on page 1 does not make it again");
+
+    expect(!fileText(base + "/index.html").contains("\"keep/index.html\""), "the top index drops a project deleted alone");
 
     delete app;
 

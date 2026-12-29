@@ -425,8 +425,12 @@ class HTTraQt: public QMainWindow, public Ui::MainWindow, public cTranslator, pu
         int  m_todo;
 
     private:
-        /// Must Delete skip @p project, because it is open and running or protectedFolder() refuses its folder?
+        /// Is @p project the open one, past the project page?
+        bool projectInUse(const ProjectRef &project);
+        /// Must Delete skip @p project, because projectInUse() or protectedFolder() refuses it?
         bool deleteRefused(const ProjectRef &project);
+        /// Closes @p project, now deleted, if it is the open one.
+        void forgetDeletedProject(const ProjectRef &project);
         QStringList lastDirs;
         QVector<QAction*> actLangSelect;
         QMenu *langMenu;
