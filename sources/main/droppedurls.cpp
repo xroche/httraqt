@@ -128,9 +128,9 @@ static bool refuseNetworkDrag(QEvent *event)
     return true;
 }
 
-bool NetworkDropBlocker::eventFilter(QObject *watched, QEvent *event)
+bool NetworkDropBlocker::eventFilter(QObject *, QEvent *event)
 {
-    return refuseNetworkDrag(event) || QObject::eventFilter(watched, event);
+    return refuseNetworkDrag(event);
 }
 
 bool UrlDropFilter::eventFilter(QObject *watched, QEvent *event)

@@ -15,8 +15,7 @@ class QMimeData;
 /// Plain text gives its words. Returns an empty list for anything else.
 QStringList droppedUrls(const QMimeData *mime);
 
-/// Refuses a drag naming a file on another host on the watched widget. A line edit takes dropped text as typed,
-/// so a path field must not get one.
+/// Refuses drags naming a file on another host, because a line edit takes dropped text as typed.
 class NetworkDropBlocker : public QObject
 {
     public:

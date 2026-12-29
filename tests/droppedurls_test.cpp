@@ -203,7 +203,7 @@ int main(int argc, char **argv)
     drop(&field, &localText);
 
     if (lineEdit.seen != 2) {
-        std::printf("FAIL: a path field still gets a local path\n");
+        std::printf("FAIL: a path field does not get a local path\n");
         failures++;
     }
 
