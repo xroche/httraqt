@@ -200,6 +200,8 @@ int main(int argc, char **argv)
     // Some hosts keep a trash on the projects' own disk, which Qt uses instead.
     if (QFile::moveToTrash(base + "/probe")) {
         std::printf("SKIP: this host has another trash, so the no-trash checks do not run\n");
+        // GitHub's own runners have none, so the checks always run on CI.
+        expect(qEnvironmentVariable("RUNNER_ENVIRONMENT") != "github-hosted", "a GitHub-hosted runner has no other trash");
     } else {
         answers = {press(_TRASH), press(_DELETE)};
         seen.clear();
