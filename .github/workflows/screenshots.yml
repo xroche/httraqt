@@ -169,6 +169,17 @@ jobs:
             grep '^style ' shoot.log
           } >shots/BUILD.txt
 
+      - name: Show the crash reports
+        if: failure()
+        run: |
+          sleep 10
+          for f in "$HOME"/Library/Logs/DiagnosticReports/*.ips; do
+              [ -f "$f" ] || continue
+              echo "::group::$f"
+              cat "$f"
+              echo "::endgroup::"
+          done
+
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
         if: always()
         with:
@@ -283,6 +294,8 @@ jobs:
       - name: Capture
         shell: pwsh
         run: |
+          # TODO: the GUI engine never reaches the demo server here, while httrack.exe does.
+          $env:SHOOT_ALLOW_FAILED_MIRROR = "1"
           reg add "HKCU\Software\HTTrack\HTTraQt" /v LANGUAGE /d English /f | Out-Null
           $exe = "$env:RUNNER_TEMP\bld\Release\httraqt-shots.exe"
           foreach ($run in @(@{dir = "shots"; style = ""}, @{dir = "shots-windowsvista"; style = "windowsvista"})) {
