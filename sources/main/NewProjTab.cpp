@@ -60,7 +60,7 @@ NewProjTab::NewProjTab(QWidget* parent, Qt::WindowFlags fl)
     comboProjName->installEventFilter(this);
     connect(label1228, &QPushButton::clicked, this, &NewProjTab::onBrowseProject);
     setAcceptDrops(true);
-    label03->setTextFormat(Qt::PlainText); // shows a project's CurrentUrl, which may hold markup
+    label03->setTextFormat(Qt::PlainText); // a project's URL may hold markup
 #if !defined(Q_OS_WIN) && !defined(Q_OS_MACOS)
     // Here "Foo" and "foo" are two projects, so leaving the box must not switch a typed "Foo" to "foo".
     comboProjName->completer()->setCaseSensitivity(Qt::CaseSensitive);
