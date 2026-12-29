@@ -302,12 +302,6 @@ jobs:
           path: ${{ runner.temp }}/ccache
           key: ccache-macos-${{ github.run_id }}-${{ github.run_attempt }}
 
-      - name: PROBE repeat qtbrowserlogin
-        run: |
-          for i in 1 2 3 4 5 6; do
-            ctest --test-dir "$RUNNER_TEMP/bld" -R '^qtbrowserlogin$' -V 2>&1 | grep -aE 'PROBE|FAIL|Passed|Failed' | sed "s/^/run $i: /" || true
-          done
-
       - name: Run the tests
         run: |
           ctest --test-dir "$RUNNER_TEMP/bld" --output-on-failure
