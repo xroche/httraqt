@@ -133,7 +133,6 @@ struct Session {
     QLabel *status = nullptr;
     QStringList sites;
     QString finalUrl;
-    QUrl committed; // the history's current page when finalUrl last followed it
     QString windowSizeText; // "WIDTHxHEIGHT" once known
     QSize wantedView; // the view's size until its first build
     // configure() values as of open()
@@ -520,22 +519,18 @@ void setStatus(Session *s, const QString &text)
 
 void buildPage(Session *s, const QUrl &url);
 
-/// Follows the history's current page, if it moved, so a pending load is never the final URL.
-void noteCommitted(Session *s)
+/// Makes U the final URL of S, if S is open and U is a web address.
+void noteUrl(Session *s, const QUrl &u)
 {
-    const QUrl u = s->view == nullptr ? QUrl() : s->view->history()->currentItem().url();
-
-    if (!u.isEmpty() && u != s->committed) {
-        s->committed = u;
+    if (s->state == State::Open && !siteOf(u).isEmpty()) {
         s->finalUrl = u.toString(QUrl::FullyEncoded);
     }
 }
 
-/// Notes the view's URL and size for the end sequence.
+/// Notes the view's size for the end sequence.
 void noteView(Session *s)
 {
     if (s->view != nullptr) {
-        noteCommitted(s);
         s->windowSizeText = QString("%1x%2").arg(s->view->width()).arg(s->view->height());
     }
 }
@@ -549,16 +544,11 @@ void finish(Session *s, int32_t result)
 
     Backend &b = bk();
     const hts_browser_login_id id = s->id;
-    // A harvest noted the view when it started, so a page that commits later does not count.
-    const bool noted = s->state == State::Ending;
     s->state = State::Finishing;
     deliverOpen(s);
 
     // on_open may have destroyed the parent, and the window with it.
-    if (!noted) {
-        noteView(s);
-    }
-
+    noteView(s);
     const QString userAgent = s->profile->web->httpUserAgent();
 
     const bool harvested = result == HTS_BL_RESULT_DONE_BUTTON || result == HTS_BL_RESULT_DONE_WINDOW
@@ -917,8 +907,11 @@ void buildPage(Session *s, const QUrl &url)
         }
 
         t->address->setText(u.toString());
-        // The parent may delete the view without warning.
-        noteCommitted(t);
+
+        // A pending load is not in the history yet.
+        if (t->page != nullptr && u == t->page->history()->currentItem().url()) {
+            noteUrl(t, u);
+        }
 
         if (!t->donePrefix.isEmpty() && underPrefix(u, t->donePrefix)) {
             harvest(t, HTS_BL_RESULT_DONE_BUTTON);
@@ -949,13 +942,11 @@ void buildPage(Session *s, const QUrl &url)
 
         trace(id, HTS_BL_EV_NAV_DONE, li.url().toString(), http ? li.errorCode() : noHttpStatus);
 
-        if (t->state == State::Open) {
-            noteCommitted(t);
-        }
-
         // WebView2 commits an error page at the failed URL, so WinHTTrack reports it.
-        if (li.status() == QWebEngineLoadingInfo::LoadFailedStatus && t->state == State::Open && !li.url().isEmpty()) {
-            t->finalUrl = li.url().toString(QUrl::FullyEncoded);
+        if (li.status() == QWebEngineLoadingInfo::LoadFailedStatus) {
+            noteUrl(t, li.url());
+        } else if (t->page != nullptr) {
+            noteUrl(t, t->page->history()->currentItem().url());
         }
 
         if (li.status() == QWebEngineLoadingInfo::LoadSucceededStatus && !t->automation.isEmpty() && t->page != nullptr) {

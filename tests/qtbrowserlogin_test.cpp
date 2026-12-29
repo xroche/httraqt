@@ -48,6 +48,7 @@
 #include <cstring>
 #include <algorithm>
 #include <functional>
+#include <memory>
 #include <thread>
 #include <type_traits>
 #include <vector>
@@ -610,18 +611,23 @@ static void testDoneBeforeCommit(QWidget *parent, bool clear)
             }), "Clear reloads a page that never answers");
         }
 
-        button(w, "Done")->click();
         expect(!hung.isNull(), "control: a request still hangs at Done");
 
-        // A page that loads or fails after Done does not count either.
+        // A page that loads or fails after Done does not count either. The answer leaves before Done, so the
+        // load ends while Done waits for the cookies to settle.
+        traced.events.clear();
+
         if (!hung.isNull()) {
-            if (clear) {
-                hung->disconnectFromHost();
-            } else {
-                hung->write("HTTP/1.1 302 Found\r\nLocation: /home\r\nContent-Length: 0\r\nConnection: close\r\n\r\n");
-                hung->disconnectFromHost();
+            if (!clear) {
+                hung->write("HTTP/1.1 200 OK\r\nContent-Type: text/html\r\nContent-Length: 2\r\n"
+                            "Connection: close\r\n\r\nok");
+                hung->flush();
             }
+
+            hung->disconnectFromHost();
         }
+
+        button(w, "Done")->click();
     }
 
     expect(finishedWith(h, HTS_BL_RESULT_DONE_BUTTON), "Done ends the session before the page commits");
@@ -1018,6 +1024,15 @@ static bool loaded(int32_t status = 200)
     });
 }
 
+/// Goes to a port that refuses the connection, and waits for the failure.
+static void refuse(QDialog *w)
+{
+    traced.events.clear();
+    w->findChild<QLineEdit *>()->setText("http://127.0.0.1:1/");
+    button(w, "Go")->click();
+    expect(loaded(-1), "control: the refused load ends");
+}
+
 /// The final URL is the history's current page: never a pending load, but a failed load or a script's change.
 static void testFinalUrlFollowsHistory(QWidget *parent)
 {
@@ -1033,29 +1048,47 @@ static void testFinalUrlFollowsHistory(QWidget *parent)
 
     const QByteArray scheme = finalAfter(parent, "/home", [](QDialog * w) {
         expect(loaded(), "the first page loads");
-        bool stopped = false;
+        // The window may outlive this step.
+        auto stopped = std::make_shared<bool>(false);
         QObject::connect(w->findChild<QWebEngineView *>()->page(), &QWebEnginePage::loadingChanged, w,
-        [&stopped](const QWebEngineLoadingInfo & li) {
-            stopped = stopped || li.status() == QWebEngineLoadingInfo::LoadStoppedStatus;
+        [stopped](const QWebEngineLoadingInfo & li) {
+            *stopped = *stopped || li.status() == QWebEngineLoadingInfo::LoadStoppedStatus;
         });
         visit(w, "/tomyapp");
-        expect(waitFor([&stopped]() {
-            return stopped;
+        expect(waitFor([stopped]() {
+            return *stopped;
         }), "control: the redirect to an unknown scheme stops the load");
     });
     expect(scheme == (base + "/home").toUtf8(), qPrintable("a refused scheme is not the final URL, got " + QString::fromUtf8(scheme)));
 
     const QByteArray failed = finalAfter(parent, "/home", [](QDialog * w) {
         expect(loaded(), "the first page loads");
-        // Port 1 refuses the connection.
-        w->findChild<QLineEdit *>()->setText("http://127.0.0.1:1/");
-        button(w, "Go")->click();
-        expect(loaded(-1), "control: the refused load ends");
+        refuse(w);
     });
     expect(failed == "http://127.0.0.1:1/", qPrintable("a failed load after a page is the final URL, got " + QString::fromUtf8(failed)));
 
-    const QByteArray rewritten = finalAfter(parent, "/rewrite", [](QDialog * w) {
-        const int before = hangs;
+    const QByteArray again = finalAfter(parent, "/home", [](QDialog * w) {
+        expect(loaded(), "the first page loads");
+        refuse(w);
+        traced.events.clear();
+        visit(w, "/home");
+        expect(loaded(), "control: the first page loads again");
+    });
+    expect(again == (base + "/home").toUtf8(),
+           qPrintable("the same page loaded after a failure is the final URL, got " + QString::fromUtf8(again)));
+
+    const QByteArray cleared = finalAfter(parent, "/home", [](QDialog * w) {
+        expect(loaded(), "the first page loads");
+        refuse(w);
+        traced.events.clear();
+        button(w, "Clear login")->click();
+        expect(loaded(), "control: Clear reloads the first page");
+    });
+    expect(cleared == (base + "/home").toUtf8(),
+           qPrintable("the page Clear reloads after a failure is the final URL, got " + QString::fromUtf8(cleared)));
+
+    const int before = hangs;
+    const QByteArray rewritten = finalAfter(parent, "/rewrite", [before](QDialog * w) {
         expect(waitFor([w, before]() {
             return hangs > before && w->findChild<QWebEngineView *>()->url().path() == "/after";
         }), "control: the script changes the URL while the image hangs");
@@ -1064,14 +1097,22 @@ static void testFinalUrlFollowsHistory(QWidget *parent)
            qPrintable("a history change during a load is the final URL, got " + QString::fromUtf8(rewritten)));
 }
 
-/// A request with no address reports an empty final URL.
-static void testNoAddress(QWidget *parent)
+/// A request with no address reports an empty final URL, even once its BLANK page loaded.
+static void testNoAddress(QWidget *parent, bool blank)
 {
     Host h;
     h.parent = parent;
+    traced.events.clear();
     hts_browser_login_request r = request(&h, "noaddress", "");
     r.url = nullptr;
     const hts_browser_login_id id = api->open(&r, nullptr);
+
+    if (blank) {
+        expect(waitFor([&]() {
+            return windowOf(parent) != nullptr && traced.events.contains(traceOf(HTS_BL_EV_NAV_DONE, -1));
+        }), "control: the blank page loads");
+    }
+
     api->close(id, HTS_BL_CLOSE_DISCARD);
     expect(finishedWith(h, HTS_BL_RESULT_DISCARDED), "a session with no address ends");
     expect(h.info.contains("final-url") && h.info.value("final-url").isEmpty(),
@@ -2839,7 +2880,8 @@ int main(int argc, char **argv)
     testDoneBeforeCommit(parent, false);
     testDoneBeforeCommit(parent, true);
     testFinalUrlFollowsHistory(parent);
-    testNoAddress(parent);
+    testNoAddress(parent, false);
+    testNoAddress(parent, true);
     testReentrancy(parent);
     testRun(parent);
     testWindowClose(parent);

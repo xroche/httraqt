@@ -118,7 +118,6 @@ struct Session {
     NSTextField *address = nil;
     NSTextField *status = nil;
     WKNavigation *errorNav = nil; // our own TLS error page
-    NSURL *committed = nil; // the history's current page when finalUrl last followed it
     NSURL *provisional = nil;
     int32_t navStatus = noHttpStatus;
     std::vector<std::string> sites;
@@ -994,22 +993,11 @@ void destroyWindow(Session *s)
     unblockParent(s);
 }
 
-/// Makes U the URL S reports at its end, unless S is already ending.
+/// Makes U the final URL of S, if S is open and U is a web address.
 void noteFinal(Session *s, NSURL *u)
 {
-    if (s->state == State::Open && u != nil) {
+    if (s->state == State::Open && !siteOf(u).empty()) {
         s->finalUrl = u.absoluteString;
-    }
-}
-
-/// Follows the history's current page, if it moved, so a pending load is never the final URL.
-void noteHistory(Session *s)
-{
-    NSURL *u = s->view.backForwardList.currentItem.URL;
-
-    if (s->errorNav == nil && u != nil && ![u isEqual:s->committed]) {
-        s->committed = u;
-        noteFinal(s, u);
     }
 }
 
@@ -1133,7 +1121,6 @@ void finish(Session *s, int32_t result)
     }
 
     s->finishing = true;
-    noteHistory(s);
     s->state = State::Ending;
     s->result = result;
     deliverOpen(s);
@@ -1202,7 +1189,6 @@ void harvest(Session *s, int32_t result)
     }
 
     const hts_browser_login_id sid = s->sid;
-    noteHistory(s);
     s->state = State::Ending;
     s->result = result;
     s->harvestStart = nowMs();
@@ -1331,12 +1317,6 @@ bool isTlsError(NSError *e)
            && e.code >= NSURLErrorClientCertificateRequired;
 }
 
-/// Would WebView2 show an error page at the URL of failure E? A refused scheme or download keeps the old page.
-bool showsErrorPage(NSError *e)
-{
-    return [e.domain isEqualToString:NSURLErrorDomain] && e.code != NSURLErrorUnsupportedURL;
-}
-
 /// A failed main-frame load: WebKit keeps the old page, so a TLS error gets a page of ours.
 void navFailed(hts_browser_login_id sid, WKNavigation *nav, NSError *e)
 {
@@ -1353,7 +1333,8 @@ void navFailed(hts_browser_login_id sid, WKNavigation *nav, NSError *e)
 
     NSURL *failed = e.userInfo[NSURLErrorFailingURLErrorKey] ?: s->provisional;
 
-    if (showsErrorPage(e)) {
+    // WebView2 commits an error page at the failed URL, so WinHTTrack reports it.
+    if ([e.domain isEqualToString:NSURLErrorDomain]) {
         noteFinal(s, failed);
     }
 
@@ -1483,12 +1464,10 @@ bool testPinned(SecTrustRef trust)
     if (s != nullptr && s->view == object && s->errorNav == nil && s->view.URL != nil) {
         s->address.stringValue = s->view.URL.absoluteString;
 
-        // A URL still loading has not committed, but a script's history change during a load has.
-        if (!s->view.loading) {
+        // A pending load is not in the history yet.
+        if (!s->view.loading || [s->view.URL isEqual:s->view.backForwardList.currentItem.URL]) {
             noteFinal(s, s->view.URL);
         }
-
-        noteHistory(s);
     }
 }
 
@@ -1565,14 +1544,11 @@ bool testPinned(SecTrustRef trust)
 
 - (void)webView:(WKWebView *)webView didCommitNavigation:(WKNavigation *)navigation
 {
+    (void) navigation;
     Session *s = findSession(self.sid);
 
-    if (s != nullptr && navigation != s->errorNav) {
+    if (s != nullptr) {
         noteFinal(s, webView.URL);
-        noteHistory(s);
-    } else if (s != nullptr) {
-        // Our error page is never final, nor is the history entry it leaves.
-        s->committed = webView.backForwardList.currentItem.URL;
     }
 }
 
@@ -1587,12 +1563,10 @@ bool testPinned(SecTrustRef trust)
 
     NSURL *u = webView.URL;
 
-    // The URL KVO skips a script's history change made while the page loaded.
+    // Another load may be pending.
     if (!webView.loading) {
         noteFinal(s, u);
     }
-
-    noteHistory(s);
 
     trace(sid, HTS_BL_EV_NAV_DONE, u.absoluteString, s->navStatus);
 

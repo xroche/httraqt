@@ -1070,7 +1070,7 @@ bool readableNow(int fd)
     return select(fd + 1, &set, nullptr, nullptr, &none) == 1;
 }
 
-/// Accepts a connection on FD and reads its request head into HEAD, pumping meanwhile. Returns it, or -1.
+/// Accepts a connection on FD and reads its request head, pumping meanwhile, since WebKit asks the main thread first.
 int acceptRequest(int fd, std::string *head)
 {
     head->clear();
@@ -1288,6 +1288,72 @@ void testFailedLoadFinalUrl()
     expect(scheme == "http://wk.test/shown", ("a scheme WebKit cannot show is not the final URL, got " + scheme).c_str());
 }
 
+/// Shows our TLS error page after a page, reloads it or Clears with an empty address bar (CLEAR), then returns the
+/// final URL Done reports.
+std::string finalAfterErrorPage(bool clear)
+{
+    Run run;
+    Run *r = &run;
+    expect(openRun(r, HTS_BL_PROFILE_MEMORY, "wkerrorpage") == HTS_BL_RESULT_OK, "open() for the error page check");
+    const hts_browser_login_id sid = r->sid;
+    Session *s = findSession(sid);
+
+    if (s == nullptr) {
+        expect(false, "the error page session is open");
+        return "";
+    }
+
+    WKNavigation *shown = [s->view loadHTMLString:@"<!DOCTYPE html><p>shown</p>"
+                                          baseURL:[NSURL URLWithString:@"http://wk.test/shown"]];
+    expect(pumpUntil(waitMs, ^{
+        Session *t = findSession(sid);
+        return t != nullptr && !t->view.loading && [t->view.URL.path isEqualToString:@"/shown"];
+    }), "the first page loads");
+    NSURL *bad = [NSURL URLWithString:@"https://wk.test/bad"];
+    NSError *e = [NSError errorWithDomain:NSURLErrorDomain code:NSURLErrorServerCertificateUntrusted
+                                 userInfo:@{NSURLErrorFailingURLErrorKey: bad}];
+    navFailed(sid, shown, e);
+    expect(pumpUntil(waitMs, ^{
+        Session *t = findSession(sid);
+        return t != nullptr && t->errorNav != nil && !t->view.loading
+               && [t->view.URL.absoluteString isEqualToString:@"about:blank"];
+    }), "control: the TLS error page shows");
+    navDone.clear();
+    bk().trace = traceNavDone;
+
+    if ((s = findSession(sid)) != nullptr && clear) {
+        s->address.stringValue = @"";
+        reloadAll(s->profile);
+    } else if (s != nullptr) {
+        [s->view reload];
+    }
+
+    expect(navEnded("about:blank"), "control: the error page reloads");
+    bk().trace = nullptr;
+    expect(closeRun(r, HTS_BL_CLOSE_HARVEST) == HTS_BL_RESULT_DONE_HOST, "the error page session harvests");
+    return r->finalUrl;
+}
+
+/// Our error page and a blank page are never the final URL.
+void testBlankFinalUrl()
+{
+    const std::string reloaded = finalAfterErrorPage(false);
+    expect(reloaded == "https://wk.test/bad", ("a reloaded error page is not the final URL, got " + reloaded).c_str());
+    const std::string cleared = finalAfterErrorPage(true);
+    expect(cleared == "https://wk.test/bad",
+           ("an error page Clear reloads is not the final URL, got " + cleared).c_str());
+
+    Run run;
+    Run *r = &run;
+    navDone.clear();
+    bk().trace = traceNavDone;
+    expect(openRun(r, HTS_BL_PROFILE_MEMORY, "wknoaddress") == HTS_BL_RESULT_OK, "open() with no address");
+    expect(navEnded("about:blank"), "control: the blank page loads");
+    bk().trace = nullptr;
+    expect(closeRun(r, HTS_BL_CLOSE_HARVEST) == HTS_BL_RESULT_DONE_HOST, "the session with no address harvests");
+    expect(r->finalUrl.empty(), ("a request with no address reports an empty final URL, got " + r->finalUrl).c_str());
+}
+
 /// The second process of the KEEP check: reads the store the first one left. Returns 0 when the cookie is there.
 int keepRead(const char *folder, const char *uuid)
 {
@@ -1386,6 +1452,9 @@ int main(int argc, char **argv)
         }
         @autoreleasepool {
             testFailedLoadFinalUrl();
+        }
+        @autoreleasepool {
+            testBlankFinalUrl();
         }
         @autoreleasepool {
             testNilUuid();

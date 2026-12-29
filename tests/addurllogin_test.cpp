@@ -27,6 +27,7 @@
 #include <QWebEnginePage>
 #include <QWebEngineProfile>
 #include <QWebEngineView>
+#include <memory>
 #include "relogin.h"
 #include "htinterface.h"
 #include "logintest_helpers.h"
@@ -481,8 +482,9 @@ int main(int argc, char **argv)
     earlier.url = "http://127.0.0.1:1/#httrack-bundle=127.0.0.1";
     app->holdLogin(earlier);
 
+    // The backend never reports a blank page, so loginbundle_test checks that one.
     for (const char *landing : {
-                "about:blank", "http://u:p@127.0.0.1:1/"
+                "http://u:p@127.0.0.1:1/"
             }) {
         urlBox->setPlainText("http://127.0.0.1:1/");
         urlBox->moveCursor(QTextCursor::Start);
@@ -492,14 +494,15 @@ int main(int argc, char **argv)
         boxes.clear();
 
         if (refusedView) {
-            bool ended = false;
+            // The view may outlive this block.
+            auto ended = std::make_shared<bool>(false);
             QObject::connect(refusedView->page(), &QWebEnginePage::loadingChanged, refusedView,
-            [&ended, landing](const QWebEngineLoadingInfo & li) {
-                ended = ended || (li.url() == QUrl(landing) && li.status() != QWebEngineLoadingInfo::LoadStartedStatus);
+            [ended, landing](const QWebEngineLoadingInfo & li) {
+                *ended = *ended || (li.url() == QUrl(landing) && li.status() != QWebEngineLoadingInfo::LoadStartedStatus);
             });
             refusedView->setUrl(QUrl(landing));
-            expect(waitFor([&ended]() {
-                return ended;
+            expect(waitFor([ended]() {
+                return *ended;
             }), qPrintable(QString("the load of %1 ends").arg(landing)));
             clickButton(app, refusedLogin, _LOGIN_DONE);
             waitFor([&refusedLogin]() {
