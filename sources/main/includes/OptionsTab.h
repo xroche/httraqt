@@ -21,6 +21,7 @@
 #ifndef MAINOPTIONS_H
 #define MAINOPTIONS_H
 
+#include <QLabel>
 #include <QString>
 #include <QWidget>
 
@@ -56,6 +57,8 @@ class OptionsTab: public QWidget, public Ui::OptionsTab, public cTranslator
 
     public:
         int comb01;
+        /// Says why Next refused an empty address box. Hidden until then.
+        QLabel *labelUrlError = nullptr;
         static int hl01[7];
 
     private:
@@ -66,6 +69,8 @@ class OptionsTab: public QWidget, public Ui::OptionsTab, public cTranslator
         bool loginOpen = false;  ///< a login window of the URL box is open
         /// Keeps one line of the URL box visible at the current font.
         void fitUrlBoxMinimum();
+        /// Hides the empty-box message once the box or the list file changes.
+        void hideUrlError();
         HTTraQt* mainWindow;
         QPushButton *loginButton;
 };

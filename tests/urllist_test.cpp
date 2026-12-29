@@ -2,7 +2,7 @@
 // Copyright (C) 2026 Xavier Roche
 
 // A URL list file goes to the engine as -%L only, and Next accepts it with an empty address box.
-// With no list file, Next on an empty box shows no dialog and focuses the box, as in WinHTTrack.
+// With no list file, Next on an empty box shows no dialog: a message under the box says why, and the box gets the focus.
 
 #include <cstdio>
 #include <QApplication>
@@ -84,12 +84,24 @@ int main(int argc, char **argv)
     app->activatePage(3);
     expect(app->currentTab == 2 && boxes.isEmpty(), "Next refuses an empty box with no list file, and no dialog");
     expect(app->focusWidget() == tab->textEdit, "Next puts the focus in the empty address box");
+    const QString why = tab->translate(_URL_EMPTY);
+    expect(!tab->labelUrlError->isHidden() && tab->labelUrlError->text() == why, "Next shows why under the box");
+    expect(tab->textEdit->accessibleDescription() == why, "the message is the box's accessible description");
+
+    tab->textEdit->insertPlainText("h");
+    expect(tab->labelUrlError->isHidden() && tab->textEdit->accessibleDescription().isEmpty(),
+           "typing in the box hides the message");
+    tab->textEdit->clear();
+    app->activatePage(3);
+    expect(app->currentTab == 2 && !tab->labelUrlError->isHidden(), "Next on the emptied box shows it again");
 
     boxes.clear();
     tab->label1286->setText(" " + list + " ");
     app->currentTab = 2;
     app->activatePage(3);
     expect(app->currentTab == 3 && boxes.isEmpty(), "Next accepts a list file with an empty box");
+    expect(tab->labelUrlError->isHidden() && tab->textEdit->accessibleDescription().isEmpty(),
+           "a list file hides the message");
 
     const QStringList args = app->engineArguments(0);
     expect(args.count("-%L") == 1 && args.indexOf("-%L") + 1 < args.size() && args[args.indexOf("-%L") + 1] == list,
