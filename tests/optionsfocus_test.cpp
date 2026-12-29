@@ -3,6 +3,7 @@
 
 // Keyboard use of the Options dialog: first field focused, Tab order, default button, Esc, page keys.
 
+#include <QAbstractButton>
 #include <QApplication>
 #include <QComboBox>
 #include <QLineEdit>
@@ -19,6 +20,9 @@
 static const char *forms[OPTION_SITES] = {"proxyForm", "rulezForm", "limitsForm", "flowForm", "linksForm", "buildForm",
                                           "spiderForm", "mimeForm", "browserForm", "logForm", "expertsForm"
                                          };
+static const char *firstFields[OPTION_SITES] = {"editProxy", "label1021_3", "comboMaxDep", "labelConn", "label1023", "label1045",
+                                                "label1237", "ident01", "label1053_1", "checkStoreAll", "label1029"
+                                               };
 
 static void expect(bool ok, const QString &what, const QString &detail = QString())
 {
@@ -49,16 +53,10 @@ static void open(OptionsDialog &d)
     expect(waitFor([&d] { return QApplication::activeWindow() == &d; }), "the Options dialog is active");
 }
 
-static bool inForm(OptionsDialog &d, int page)
-{
-    QWidget *form = d.findChild<QWidget *>(forms[page]);
-    return focused() != nullptr && form->isAncestorOf(focused());
-}
-
 // Clicks tab @p n of the two visible rows, as a mouse does.
 static void clickTab(OptionsDialog &d, int n)
 {
-    const int first = d.findChild<QTabBar *>("tabRowFirst")->count() - 1;
+    const int first = d.findChild<QTabBar *>("tabRowFirst")->count() - 1; // each row ends with a hidden tab
     QTabBar *row = d.findChild<QTabBar *>(n < first ? "tabRowFirst" : "tabRowSecond");
     const int i = n < first ? n : n - first;
     QTest::mouseClick(row, Qt::LeftButton, Qt::NoModifier, row->tabRect(i).center());
@@ -72,15 +70,17 @@ static void firstField(HTTraQt *app)
     open(d);
     expect(focusName() == "editProxy", "the dialog opens in the proxy address", focusName());
 
-    const QMap<int, QString> first = {{0, "editProxy"}, {2, "comboMaxDep"}, {3, "labelConn"}, {6, "label1237"}, {10, "label1029"}};
-
     for (int n : {2, 0, 3, 1, 4, 5, 6, 7, 8, 9, 10, 3}) {
         clickTab(d, n);
         QApplication::processEvents();
         expect(d.findChild<QTabBar *>("tabBar")->currentIndex() == n, QString("the click selects tab %1").arg(n));
-        expect(inForm(d, n) && (!first.contains(n) || focusName() == first[n]),
-               QString("a click on tab %1 focuses its first field").arg(n), focusName());
+        expect(focusName() == firstFields[n], QString("a click on tab %1 focuses %2").arg(n).arg(firstFields[n]), focusName());
     }
+
+    // A click on a tab, made while the tab row has the focus, still focuses the page.
+    d.findChild<QTabBar *>("tabRowFirst")->setFocus(Qt::TabFocusReason);
+    clickTab(d, 2);
+    expect(focusName() == "comboMaxDep", "a click from the focused tab row focuses the page's first field", focusName());
 
     // Arrow keys on a tab row keep the focus there, so the next arrow moves on.
     QTabBar *row = d.findChild<QTabBar *>("tabRowFirst");
@@ -123,7 +123,7 @@ static void tabOrder(HTTraQt *app)
             seen << focusName();
         }
 
-        // The scroll area around the pages would show as widgetOptionsScroll.
+        // If the scroll area took the focus, widgetOptionsScroll would appear here.
         const QStringList want = fields + QStringList{"pushDefault", "buttonHelp", "buttonCancel", "buttonOk", "tabRowFirst", "tabRowSecond", fields.first()};
         expect(seen == want, QString("Tab on %1 goes through the fields, the buttons and the tabs").arg(forms[it.key()]), seen.join(' '));
     }
@@ -147,8 +147,9 @@ static void tabLeavesBoxes(HTTraQt *app)
         const QString before = box->property("plainText").toString();
         QTest::keyClick(box, Qt::Key_Tab);
         expect(QApplication::focusWidget() != box && box->property("plainText").toString() == before, QString("Tab leaves %1").arg(b.box), focusName());
-        QTest::keyClick(box, Qt::Key_Return);
-        expect(box->property("plainText").toString() != before, QString("Enter in %1 still starts a line").arg(b.box));
+        box->setFocus(Qt::TabFocusReason);
+        QTest::keyClick(d.windowHandle(), Qt::Key_Return);
+        expect(d.isVisible() && box->property("plainText").toString() != before, QString("Enter in %1 still starts a line").arg(b.box));
     }
 }
 
@@ -181,7 +182,7 @@ static void pageKeys(HTTraQt *app)
         }
 
         QTest::keyClick(QApplication::focusWidget(), Qt::Key(s.key), s.mods);
-        expect(tabs->currentIndex() == s.page && inForm(d, s.page), QString("%1 shows page %2 with its field focused").arg(s.name).arg(s.page),
+        expect(tabs->currentIndex() == s.page && focusName() == firstFields[s.page], QString("%1 shows page %2 with its first field focused").arg(s.name).arg(s.page),
                QString::number(tabs->currentIndex()) + " " + focusName());
     }
 }
@@ -194,7 +195,6 @@ static void enterAndEsc(HTTraQt *app)
         OptionsDialog d(app);
         open(d);
         expect(d.findChild<QPushButton *>("buttonOk")->isDefault(), "OK is the default button");
-        expect(!d.findChild<QPushButton *>("label1209")->isDefault(), "the Build page's Options button is not the default");
         QTest::keyClick(QApplication::focusWidget(), Qt::Key_Return);
         expect(!d.isVisible() && d.result() == QDialog::Accepted, "Enter in a field presses OK");
     }
@@ -221,6 +221,57 @@ static void enterAndEsc(HTTraQt *app)
     }
 }
 
+// Does Enter on a focused button press that button, rather than OK?
+static void enterOnButton(HTTraQt *app)
+{
+    const struct {
+        int page;
+        const char *button;
+    } buttons[] = {{0, "pushDefault"}, {0, "buttonHelp"}, {5, "label1209"}, {6, "browseCookiesFile"}};
+
+    for (const auto &b : buttons) {
+        app->initOptions();
+        OptionsDialog d(app);
+        open(d);
+        d.findChild<QTabBar *>("tabBar")->setCurrentIndex(b.page);
+        QAbstractButton *button = d.findChild<QAbstractButton *>(b.button);
+        // Count the clicks, rather than open a file dialog or the help.
+        QObject::disconnect(button, &QAbstractButton::clicked, nullptr, nullptr);
+        int clicks = 0;
+        QObject::connect(button, &QAbstractButton::clicked, &d, [&clicks] { clicks++; });
+        button->setFocus(Qt::TabFocusReason);
+        QTest::keyClick(d.windowHandle(), Qt::Key_Return);
+        expect(clicks == 1 && d.isVisible(), QString("Enter on %1 presses it and the dialog stays open").arg(b.button), focusName());
+    }
+
+    app->initOptions();
+    OptionsDialog d(app);
+    open(d);
+    d.findChild<QPushButton *>("buttonCancel")->setFocus(Qt::TabFocusReason);
+    QTest::keyClick(d.windowHandle(), Qt::Key_Return);
+    expect(!d.isVisible() && d.result() == QDialog::Rejected, "Enter on Cancel cancels");
+}
+
+// During a mirror, does a page with no live field focus its tab, and do clicks and page keys still reach later fields?
+static void mirrorFocus(HTTraQt *app)
+{
+    app->global_opt = hts_create_opt(); // as during a mirror
+    {
+        app->initOptions();
+        OptionsDialog d(app);
+        open(d);
+        expect(focusName() == "tabRowFirst", "a greyed proxy page leaves the focus on its tab", focusName());
+        clickTab(d, 3);
+        expect(focusName() == "labelConn", "a click on the Flow tab focuses its first live field", focusName());
+        clickTab(d, 6);
+        expect(focusName() == "tabRowFirst", "a greyed Spider page leaves the focus on its tab", focusName());
+        QTest::keyClick(d.windowHandle(), Qt::Key_PageUp, Qt::ControlModifier);
+        expect(focusName() == "label1034", "Ctrl+PgUp from the tab row focuses the Build page's first live field", focusName());
+    }
+    hts_free_opt(app->global_opt);
+    app->global_opt = NULL;
+}
+
 int main(int argc, char *argv[])
 {
     QStandardPaths::setTestModeEnabled(true); // a run outside ctest must not touch the real settings
@@ -231,6 +282,8 @@ int main(int argc, char *argv[])
     tabLeavesBoxes(app);
     pageKeys(app);
     enterAndEsc(app);
+    enterOnButton(app);
+    mirrorFocus(app);
     delete app;
     return exitCode();
 }

@@ -19,6 +19,7 @@
  ***************************************************************************/
 
 #include <algorithm>
+#include <QAbstractButton>
 #include <QApplication>
 #include <QSettings>
 #include <QScreen>
@@ -43,10 +44,12 @@
 #include <QPlainTextEdit>
 #include <QPoint>
 #include <QPushButton>
+#include <QScopedValueRollback>
 #include <QScrollArea>
 #include <QSize>
 #include <QStringList>
 #include <QTextEdit>
+#include <QToolButton>
 #include <QTimer>
 #include "includes/textlines.h"
 
@@ -80,6 +83,23 @@ static QString savedText(const QTextEdit *box)
 // WinHTTrack's tab order. The first row holds the first seven tabs and the second row the other four.
 static const int firstRowTabs = 7;
 
+// A tab row that raises @p keyed while its own key handling runs, so a page switch can tell arrow keys from clicks.
+class TabRow : public QTabBar
+{
+    public:
+        TabRow(bool &keyed, QWidget *parent) : QTabBar(parent), keyed(keyed) {}
+
+    protected:
+        void keyPressEvent(QKeyEvent *e) override
+        {
+            const QScopedValueRollback<bool> rollback(keyed, true);
+            QTabBar::keyPressEvent(e);
+        }
+
+    private:
+        bool &keyed;
+};
+
 int OptionsDialog::headers[OPTION_SITES] = {_PROXY, _SCANRULEZ, _LIMITS, _FLOWCONTROL, _LINKS, _BUILD, _SPIDER,
                                             _MIMETYPES, _BROWSERID, _LOGINDEX, _EXPERTS
                                            };
@@ -105,7 +125,7 @@ OptionsDialog::OptionsDialog(QWidget* parent, Qt::WindowFlags fl)
     verticalLayout->setSpacing(0); // the two rows touch, as in WinHTTrack
 
     for (int r = 0; r < 2; r++) {
-        QTabBar *row = new QTabBar(this);
+        QTabBar *row = new TabRow(tabRowKey, this);
         row->setObjectName(r == 0 ? "tabRowFirst" : "tabRowSecond");
         row->setExpanding(true);
         row->setElideMode(Qt::ElideRight); // past the screen width, tabs shorten their text rather than scroll
@@ -190,11 +210,11 @@ OptionsDialog::OptionsDialog(QWidget* parent, Qt::WindowFlags fl)
     connect(help, &QAction::triggered, this, &OptionsDialog::onHelp);
     addAction(help);
 
-    // As in a Windows property sheet, Ctrl+Tab and Ctrl+PgDn go to the next page, wrapping at the ends.
+    // As in a Windows property sheet, Ctrl+Tab and Ctrl+PgDn go to the next or previous page, wrapping at the ends.
     for (const int step : {1, -1}) {
         QAction *page = new QAction(this);
         page->setShortcuts(step > 0 ? QList<QKeySequence> {Qt::CTRL | Qt::Key_Tab, Qt::CTRL | Qt::Key_PageDown}
-                           : QList<QKeySequence> {Qt::CTRL | Qt::SHIFT | Qt::Key_Backtab, Qt::CTRL | Qt::SHIFT | Qt::Key_Tab, Qt::CTRL | Qt::Key_PageUp});
+                           : QList<QKeySequence> {Qt::CTRL | Qt::SHIFT | Qt::Key_Backtab, Qt::CTRL | Qt::Key_PageUp});
         connect(page, &QAction::triggered, this, [this, step] {
             tabBar->setCurrentIndex((tabBar->currentIndex() + step + OPTION_SITES) % OPTION_SITES);
         });
@@ -653,7 +673,7 @@ void OptionsDialog::switchPages(int n)
     fitPages();
 
     // Arrow keys on a tab row keep the focus there. Any other switch focuses the page's first field.
-    if (QApplication::focusWidget() != tabRows[0] && QApplication::focusWidget() != tabRows[1]) {
+    if (!tabRowKey) {
         focusFirstField(pages[n]);
     }
 }
@@ -662,7 +682,15 @@ void OptionsDialog::switchPages(int n)
 void OptionsDialog::keyPressEvent(QKeyEvent *e)
 {
     if (e->key() == Qt::Key_Return || e->key() == Qt::Key_Enter) {
-        for (QWidget *w = QApplication::focusWidget(); w != nullptr && w != this; w = w->parentWidget()) {
+        QWidget *focus = QApplication::focusWidget();
+
+        // As in Windows, Enter presses the focused button rather than OK. A tool button ignores Enter by itself.
+        if (qobject_cast<QPushButton *>(focus) != nullptr || qobject_cast<QToolButton *>(focus) != nullptr) {
+            static_cast<QAbstractButton *>(focus)->click();
+            return;
+        }
+
+        for (QWidget *w = focus; w != nullptr && w != this; w = w->parentWidget()) {
             const QComboBox *box = qobject_cast<QComboBox *>(w);
 
             if (box != nullptr && box->isEditable()) {

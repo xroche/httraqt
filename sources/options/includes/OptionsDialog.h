@@ -102,7 +102,7 @@ class OptionsDialog: public QDialog, public Ui::OptionsDialog, public cTranslato
         void initOptionsDialog();
 
     protected:
-        // Enter in an editable list box only takes the typed value. Elsewhere it presses OK.
+        // Enter presses the focused button, and in an editable list box only takes the typed value. Elsewhere it presses OK.
         void keyPressEvent(QKeyEvent *e) override;
 
     private slots:
@@ -149,6 +149,8 @@ class OptionsDialog: public QDialog, public Ui::OptionsDialog, public cTranslato
         static int      headers[OPTION_SITES];
         // The visible tabs, in two rows as in WinHTTrack. tabBar stays the selector the code drives.
         QTabBar*        tabRows[2];
+        // Is a tab row handling a key? Then a page switch keeps the focus on that row.
+        bool            tabRowKey = false;
 
         QString         helpText;
 
