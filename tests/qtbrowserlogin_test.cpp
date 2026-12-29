@@ -1204,7 +1204,10 @@ static void testClearForgetsSites(QWidget *parent)
         }), "Clear reloads the page");
         expect(viewFocused(w), "the rebuilt page has the focus");
         QPushButton *done = button(w, "Done");
-        expect(done != nullptr && done->nextInFocusChain() == w->findChild<QWebEngineView *>(), "Tab goes from Done to the page");
+        QWebEngineView *view = w->findChild<QWebEngineView *>();
+        QWidget *next = done != nullptr ? done->nextInFocusChain() : nullptr;
+        // Qt 6.8 puts the page in a child of the view.
+        expect(view != nullptr && (next == view || view->isAncestorOf(next)), "Tab goes from Done to the page");
     }
 
     api->close(h.id, HTS_BL_CLOSE_HARVEST);

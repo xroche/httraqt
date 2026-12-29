@@ -2,7 +2,7 @@
 // Copyright (C) 2026 Xavier Roche
 
 // A URL list file goes to the engine as -%L only, and Next accepts it with an empty address box.
-// With no list file, Next on an empty box shows no dialog and focuses the box, as in WinHTTrack.
+// With no list file, Next on an empty box focuses it and shows a message, not a dialog.
 
 #include <cstdio>
 #include <QApplication>
@@ -10,10 +10,13 @@
 #include <QFile>
 #include <QFileDialog>
 #include <QFileInfo>
+#include <QBoxLayout>
+#include <QLabel>
 #include <QLineEdit>
 #include <QMessageBox>
 #include <QNetworkCookie>
 #include <QStandardPaths>
+#include <QTemporaryDir>
 #include <QTextEdit>
 #include <QTimer>
 #include "httraqt.h"
@@ -81,15 +84,56 @@ int main(int argc, char **argv)
     tab->textEdit->setPlainText(" \n\t\n");
     tab->comboAction->setFocus();
     expect(app->focusWidget() != tab->textEdit, "the address box has no focus before Next");
+    expect(tab->textEdit->accessibleDescription().isEmpty(), "the box has no description before Next");
     app->activatePage(3);
     expect(app->currentTab == 2 && boxes.isEmpty(), "Next refuses an empty box with no list file, and no dialog");
     expect(app->focusWidget() == tab->textEdit, "Next puts the focus in the empty address box");
+    const QString why = tab->translate(_URL_EMPTY);
+    QLabel *message = tab->findChild<QLabel *>("labelUrlError");
+    expect(message, "the message label exists");
+    expect(!message->isHidden() && message->text() == why, "Next shows why under the box");
+    expect(tab->textEdit->accessibleDescription() == why, "the message is the box's accessible description");
+    bool under = false;
+
+    for (QBoxLayout *column : tab->findChildren<QBoxLayout *>()) {
+        const int box = column->indexOf(tab->textEdit);
+        under = under || (box >= 0 && column->indexOf(message) == box + 1);
+    }
+
+    expect(under, "the message sits right under the box");
+
+    tab->textEdit->insertPlainText("h");
+    expect(message->isHidden() && tab->textEdit->accessibleDescription().isEmpty(),
+           "typing in the box hides the message");
+    tab->textEdit->setPlainText("[::1\n");
+    app->activatePage(3);
+    expect(app->currentTab == 2 && boxes.size() == 1 && message->isHidden(), "a wrong address keeps its own dialog");
+    boxes.clear();
+    tab->textEdit->clear();
+    app->activatePage(3);
+    expect(app->currentTab == 2 && !message->isHidden() && tab->textEdit->accessibleDescription() == why,
+           "Next on the emptied box shows it again");
+
+    QTemporaryDir langDir;
+    QFile catalog(langDir.filePath("x.txt"));
+    expect(catalog.open(QIODevice::WriteOnly) && catalog.write(why.toUtf8() + "\nXX\n") > 0, "catalog");
+    catalog.close();
+    tab->loadTranslation(catalog.fileName());
+    tab->translateTab();
+    expect(message->text() == "XX" && tab->textEdit->accessibleDescription() == "XX",
+           "a language switch translates the shown message and its description");
+    tab->loadTranslation(langDir.filePath("missing.txt"));
+    tab->translateTab();
 
     boxes.clear();
     tab->label1286->setText(" " + list + " ");
+    expect(message->isHidden() && tab->textEdit->accessibleDescription().isEmpty(),
+           "a list file hides the message");
+    tab->translateTab();
+    expect(tab->textEdit->accessibleDescription().isEmpty(), "a language switch leaves out a hidden message");
     app->currentTab = 2;
     app->activatePage(3);
-    expect(app->currentTab == 3 && boxes.isEmpty(), "Next accepts a list file with an empty box");
+    expect(app->currentTab == 3 && boxes.isEmpty() && message->isHidden(), "Next accepts a list file with an empty box");
 
     const QStringList args = app->engineArguments(0);
     expect(args.count("-%L") == 1 && args.indexOf("-%L") + 1 < args.size() && args[args.indexOf("-%L") + 1] == list,
