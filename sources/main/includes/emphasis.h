@@ -15,8 +15,8 @@ class QWidget;
 class Emphasis : public QObject
 {
     public:
-        /// Sets a blink of @p duration ms with a phase every @p interval ms. @p target owns the object.
-        Emphasis(QWidget *target, int interval, int duration = 5000);
+        /// Sets a blink of @p duration ms with a phase every @p interval ms. @p widget owns the object.
+        Emphasis(QWidget *widget, int interval, int duration = 5000);
         /// Starts the blink unless the text is on, and sizes the target for its bold text.
         /// Call it again after the text changes.
         void start();

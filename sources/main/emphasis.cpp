@@ -6,8 +6,8 @@
 
 #include "includes/emphasis.h"
 
-Emphasis::Emphasis(QWidget *target, int interval, int duration)
-    : QObject(target), target(target), timer(new QTimer(this)), ownMinimum(target->minimumSize()), ticks(duration / interval)
+Emphasis::Emphasis(QWidget *widget, int interval, int duration)
+    : QObject(widget), target(widget), timer(new QTimer(this)), ownMinimum(widget->minimumSize()), ticks(duration / interval)
 {
     timer->setInterval(interval);
     connect(timer, &QTimer::timeout, this, [this] {
