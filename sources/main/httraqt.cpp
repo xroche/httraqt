@@ -1214,6 +1214,13 @@ bool HTTraQt::enterProgressPage()
 
     rememberProject();
 
+    if (!engineKeepsPath(currentProjectDir())) {
+        MessageBox::exec(this, translate(_ERR), "The engine cannot use this project folder, because its path is relative, "
+                         "holds a comma, a quote, a backslash or a control character, or ends with #. Rename the folder, then start again.",
+                         QMessageBox::Critical);
+        return false;
+    }
+
     if (!resetOptionsLog(currentProjectDir())) {
         MessageBox::exec(this, translate(_ERR), translate(_FILE_NOT_SAVED).arg(QDir::toNativeSeparators(currentProjectDir() + "/hts-cache/doit.log")), QMessageBox::Warning);
         return false;
