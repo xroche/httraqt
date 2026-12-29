@@ -12,6 +12,7 @@
 #include <arpa/inet.h>
 #include <netinet/in.h>
 #include <spawn.h>
+#include <sys/select.h>
 #include <sys/socket.h>
 #include <sys/wait.h>
 #include <unistd.h>
@@ -78,8 +79,8 @@ void HTS_BL_CALL onEnded(void *ctx, hts_browser_login_id, int32_t result)
     }
 }
 
-/// Opens a session and waits for its window. Returns open()'s result.
-int32_t openRun(Run *r, int32_t mode, const char *profile, void *parent = nullptr)
+/// Opens a session on URL and waits for its window. Returns open()'s result.
+int32_t openRun(Run *r, int32_t mode, const char *profile, void *parent = nullptr, const char *url = nullptr)
 {
     hts_browser_login_request q;
     std::memset(&q, 0, sizeof(q));
@@ -87,6 +88,7 @@ int32_t openRun(Run *r, int32_t mode, const char *profile, void *parent = nullpt
     q.profile_mode = mode;
     q.profile = profile;
     q.parent = parent;
+    q.url = url;
     q.ctx = r;
     q.on_open = onOpened;
     q.on_info = onInfo;
@@ -1035,41 +1037,185 @@ void testCrashFinalUrl()
     expect(r->finalUrl == "http://wk.test/crash", "a crash keeps the last URL as the final URL");
 }
 
-/// Done before the page commits reports no final URL, so the login is refused, as in WinHTTrack.
-void testNoCommitFinalUrl()
+/// Listens on a loopback port, which answers nothing by itself. Returns the socket and sets PORT, or returns -1.
+int listenLoopback(int *port)
 {
-    // A server that accepts and never answers.
     const int fd = socket(AF_INET, SOCK_STREAM, 0);
     sockaddr_in a;
     std::memset(&a, 0, sizeof(a));
     a.sin_family = AF_INET;
     a.sin_addr.s_addr = htonl(INADDR_LOOPBACK);
     socklen_t len = sizeof(a);
-    const bool listening = fd >= 0 && bind(fd, reinterpret_cast<sockaddr *>(&a), len) == 0 && listen(fd, 4) == 0
-                           && getsockname(fd, reinterpret_cast<sockaddr *>(&a), &len) == 0;
-    expect(listening, "a silent server listens");
+
+    if (fd < 0 || bind(fd, reinterpret_cast<sockaddr *>(&a), len) != 0 || listen(fd, 4) != 0
+            || getsockname(fd, reinterpret_cast<sockaddr *>(&a), &len) != 0) {
+        if (fd >= 0) {
+            ::close(fd);
+        }
+
+        return -1;
+    }
+
+    *port = ntohs(a.sin_port);
+    return fd;
+}
+
+/// Can FD be read now?
+bool readableNow(int fd)
+{
+    fd_set set;
+    FD_ZERO(&set);
+    FD_SET(fd, &set);
+    timeval none = {0, 0};
+    return select(fd + 1, &set, nullptr, nullptr, &none) == 1;
+}
+
+/// Accepts a connection on FD and reads its request head, pumping meanwhile, since WebKit asks the main thread first.
+/// Returns the connection, or -1, and the head in HEAD.
+int acceptRequest(int fd, std::string *head)
+{
+    head->clear();
+    const bool knocked = pumpUntil(waitMs, ^{
+        return readableNow(fd);
+    });
+    const int c = knocked ? accept(fd, nullptr, nullptr) : -1;
+
+    while (c >= 0 && head->find("\r\n\r\n") == std::string::npos) {
+        const bool more = pumpUntil(waitMs, ^{
+            return readableNow(c);
+        });
+        char buf[4096];
+        const ssize_t n = more ? read(c, buf, sizeof(buf)) : 0;
+
+        if (n <= 0) {
+            break;
+        }
+
+        head->append(buf, static_cast<size_t>(n));
+    }
+
+    return c;
+}
+
+/// Done before the page commits reports no final URL, not the start address, so the login is refused as in WinHTTrack.
+void testNoCommitFinalUrl()
+{
+    int port = 0;
+    const int fd = listenLoopback(&port);
+    expect(fd >= 0, "a silent server listens");
+    const std::string url = "http://127.0.0.1:" + std::to_string(port) + "/hang";
     Run run;
     Run *r = &run;
-    expect(openRun(r, HTS_BL_PROFILE_MEMORY, "wknocommit") == HTS_BL_RESULT_OK, "open() for the no-commit check");
+    expect(openRun(r, HTS_BL_PROFILE_MEMORY, "wknocommit", nullptr, url.c_str()) == HTS_BL_RESULT_OK,
+           "open() for the no-commit check");
+    std::string head;
+    const int c = fd < 0 ? -1 : acceptRequest(fd, &head);
+    expect(head.rfind("GET /hang ", 0) == 0, "control: the start page was requested");
+    Session *s = findSession(r->sid);
+    expect(s != nullptr && s->view.loading, "control: the start page is still loading");
+    expect(closeRun(r, HTS_BL_CLOSE_HARVEST) == HTS_BL_RESULT_DONE_HOST, "the loading session still harvests");
+    expect(r->finalUrl.empty(), ("a page that never committed is not the final URL, got " + r->finalUrl).c_str());
+
+    if (c >= 0) {
+        ::close(c);
+    }
+
+    if (fd >= 0) {
+        ::close(fd);
+    }
+}
+
+/// A history change made while the page still loads is the final URL.
+void testHistoryWhileLoading()
+{
+    int port = 0;
+    const int fd = listenLoopback(&port);
+    expect(fd >= 0, "an image server listens");
+    Run run;
+    Run *r = &run;
+    expect(openRun(r, HTS_BL_PROFILE_MEMORY, "wkhistory") == HTS_BL_RESULT_OK, "open() for the history check");
     const hts_browser_login_id sid = r->sid;
     Session *s = findSession(sid);
 
-    if (s == nullptr || !listening) {
-        expect(false, "the no-commit session is open");
-        ::close(fd);
+    if (s == nullptr || fd < 0) {
+        expect(false, "the history session is open");
+
+        if (fd >= 0) {
+            ::close(fd);
+        }
+
         return;
     }
 
-    NSString *url = [NSString stringWithFormat:@"http://127.0.0.1:%d/hang", ntohs(a.sin_port)];
-    [s->view loadRequest:[NSURLRequest requestWithURL:[NSURL URLWithString:url]]];
-    const bool started = pumpUntil(waitMs, ^{
+    // The image keeps the page loading until the test answers it.
+    NSString *html = [NSString stringWithFormat:@"<!DOCTYPE html><img src=\"http://127.0.0.1:%d/img\">"
+                      "<script>history.replaceState(null, '', '/after')</script>", port];
+    [s->view loadHTMLString:html baseURL:[NSURL URLWithString:@"http://wk.test/land"]];
+    std::string head;
+    const int c = acceptRequest(fd, &head);
+    __block bool loadingAtChange = false;
+    const bool changed = pumpUntil(waitMs, ^{
         Session *t = findSession(sid);
-        return t != nullptr && [t->provisional.path isEqualToString:@"/hang"] && t->view.loading;
+        loadingAtChange = t != nullptr && t->view.loading;
+        return t != nullptr && [t->view.URL.path isEqualToString:@"/after"];
     });
-    expect(started, "control: the silent page is loading");
-    expect(closeRun(r, HTS_BL_CLOSE_HARVEST) == HTS_BL_RESULT_DONE_HOST, "the loading session still harvests");
-    expect(r->finalUrl.find("/hang") == std::string::npos, "a page that never committed is not the final URL");
+    expect(changed && loadingAtChange, "control: the script changes the URL while the page loads");
+
+    if (c >= 0) {
+        const char *missing = "HTTP/1.1 404 Not Found\r\nContent-Length: 0\r\nConnection: close\r\n\r\n";
+        expect(write(c, missing, std::strlen(missing)) > 0, "the image server answers");
+        ::close(c);
+    }
+
+    expect(pumpUntil(waitMs, ^{
+        Session *t = findSession(sid);
+        return t != nullptr && !t->view.loading;
+    }), "the page finishes loading");
+    expect(closeRun(r, HTS_BL_CLOSE_HARVEST) == HTS_BL_RESULT_DONE_HOST, "the history session harvests");
+    expect(r->finalUrl == "http://wk.test/after", ("the history change is the final URL, got " + r->finalUrl).c_str());
     ::close(fd);
+}
+
+/// Loads URL after a committed page, then returns the final URL Done reports.
+std::string finalAfterFailure(const char *profile, NSString *url)
+{
+    Run run;
+    Run *r = &run;
+    expect(openRun(r, HTS_BL_PROFILE_MEMORY, profile) == HTS_BL_RESULT_OK, "open() for a failed load");
+    const hts_browser_login_id sid = r->sid;
+    Session *s = findSession(sid);
+
+    if (s == nullptr) {
+        expect(false, "the failed-load session is open");
+        return "";
+    }
+
+    [s->view loadHTMLString:@"<!DOCTYPE html><p>shown</p>" baseURL:[NSURL URLWithString:@"http://wk.test/shown"]];
+    expect(pumpUntil(waitMs, ^{
+        Session *t = findSession(sid);
+        return t != nullptr && !t->view.loading && [t->view.URL.path isEqualToString:@"/shown"];
+    }), "the first page loads");
+    [s->view loadRequest:[NSURLRequest requestWithURL:[NSURL URLWithString:url]]];
+    expect(pumpUntil(waitMs, ^{
+        Session *t = findSession(sid);
+        return t != nullptr && !t->view.loading;
+    }), "the second load ends");
+    expect(closeRun(r, HTS_BL_CLOSE_HARVEST) == HTS_BL_RESULT_DONE_HOST, "the failed-load session harvests");
+    return r->finalUrl;
+}
+
+/// A refused connection reports its URL, but a scheme WebKit cannot show keeps the page on screen.
+void testFailedLoadFinalUrl()
+{
+    int port = 0;
+    const int fd = listenLoopback(&port);
+    expect(fd >= 0, "a port to refuse is found");
+    ::close(fd);
+    NSString *refused = [NSString stringWithFormat:@"http://127.0.0.1:%d/gone", port];
+    const std::string gone = finalAfterFailure("wkrefused", refused);
+    expect(gone == refused.UTF8String, ("a refused load is the final URL, got " + gone).c_str());
+    const std::string scheme = finalAfterFailure("wkscheme", @"htsnosuchscheme://cb");
+    expect(scheme == "http://wk.test/shown", ("a scheme WebKit cannot show is not the final URL, got " + scheme).c_str());
 }
 
 /// The second process of the KEEP check: reads the store the first one left. Returns 0 when the cookie is there.
@@ -1164,6 +1310,12 @@ int main(int argc, char **argv)
         }
         @autoreleasepool {
             testNoCommitFinalUrl();
+        }
+        @autoreleasepool {
+            testHistoryWhileLoading();
+        }
+        @autoreleasepool {
+            testFailedLoadFinalUrl();
         }
         @autoreleasepool {
             testNilUuid();

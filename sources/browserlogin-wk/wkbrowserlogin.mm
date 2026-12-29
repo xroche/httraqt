@@ -1308,6 +1308,20 @@ bool isTlsError(NSError *e)
            && e.code >= NSURLErrorClientCertificateRequired;
 }
 
+/// Makes U the URL S reports at its end, unless S is already ending.
+void noteFinal(Session *s, NSURL *u)
+{
+    if (s->state == State::Open && u != nil) {
+        s->finalUrl = u.absoluteString;
+    }
+}
+
+/// Would WebView2 show an error page at the URL of failure E? A refused scheme or download keeps the old page.
+bool showsErrorPage(NSError *e)
+{
+    return [e.domain isEqualToString:NSURLErrorDomain] && e.code != NSURLErrorUnsupportedURL;
+}
+
 /// A failed main-frame load: WebKit keeps the old page, so a TLS error gets a page of ours.
 void navFailed(hts_browser_login_id sid, WKNavigation *nav, NSError *e)
 {
@@ -1325,8 +1339,8 @@ void navFailed(hts_browser_login_id sid, WKNavigation *nav, NSError *e)
     NSURL *failed = e.userInfo[NSURLErrorFailingURLErrorKey] ?: s->provisional;
 
     // WebView2 commits an error page at the failed URL, so WinHTTrack reports it.
-    if (failed != nil) {
-        s->finalUrl = failed.absoluteString;
+    if (showsErrorPage(e)) {
+        noteFinal(s, failed);
     }
 
     trace(sid, HTS_BL_EV_NAV_DONE, failed.absoluteString, s->navStatus);
@@ -1457,7 +1471,7 @@ bool testPinned(SecTrustRef trust)
 
         // A same-page change counts, but a URL still loading has not committed, as in WinHTTrack.
         if (!s->view.loading) {
-            s->finalUrl = s->view.URL.absoluteString;
+            noteFinal(s, s->view.URL);
         }
     }
 }
@@ -1538,8 +1552,8 @@ bool testPinned(SecTrustRef trust)
     Session *s = findSession(self.sid);
 
     // Only a committed page is final, so Done before the first commit is refused, as in WinHTTrack.
-    if (s != nullptr && navigation != s->errorNav && webView.URL != nil) {
-        s->finalUrl = webView.URL.absoluteString;
+    if (s != nullptr && navigation != s->errorNav) {
+        noteFinal(s, webView.URL);
     }
 }
 
@@ -1553,6 +1567,12 @@ bool testPinned(SecTrustRef trust)
     }
 
     NSURL *u = webView.URL;
+
+    // The URL KVO skips a script's history change made while the page loaded.
+    if (!webView.loading) {
+        noteFinal(s, u);
+    }
+
     trace(sid, HTS_BL_EV_NAV_DONE, u.absoluteString, s->navStatus);
 
     if ((s = findSession(sid)) == nullptr || s->state != State::Open) {
