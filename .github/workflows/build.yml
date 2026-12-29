@@ -84,6 +84,7 @@ jobs:
           fi
 
       - name: Restore the compiler cache
+        if: ${{ !inputs.release }} # a signed build uses no bytes another run cached
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6.1.0
         with:
           path: ${{ runner.temp }}/ccache
@@ -242,6 +243,7 @@ jobs:
           echo "$(brew --prefix ccache)/libexec" >> "$GITHUB_PATH"
 
       - name: Restore the compiler cache
+        if: ${{ !inputs.release }}
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6.1.0
         with:
           path: ${{ runner.temp }}/ccache
@@ -559,6 +561,7 @@ jobs:
           fi
 
       - name: Restore the compiler cache
+        if: ${{ !inputs.release }}
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6.1.0
         with:
           path: ${{ runner.temp }}/ccache
@@ -656,6 +659,7 @@ jobs:
           echo "VCPKG_KEY=$(sha1sum < "$RUNNER_TEMP/httrack/src/vcpkg.json" | cut -c1-12)" >> "$GITHUB_ENV"
 
       - name: Restore the vcpkg binary archives
+        if: ${{ !inputs.release }}
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6.1.0
         with:
           path: ${{ github.workspace }}\vcpkg_cache
@@ -732,7 +736,7 @@ jobs:
           host: ${{ matrix.qt-host }}
           arch: ${{ matrix.qt-arch }}
           modules: ${{ matrix.qt-modules }}
-          cache: true
+          cache: ${{ !inputs.release }}
 
       - name: Configure and build
         shell: pwsh
