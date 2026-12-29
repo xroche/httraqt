@@ -193,12 +193,19 @@ int main(int argc, char **argv)
 
     // Qt on macOS moves an item to the app menu when its text looks like About, Preferences or Quit, even translated.
     expectRoles(app, 30, "at start");
+    const QMenu *tray = app->findChild<QMenu *>("trayIconMenu");
+    int traySeen = 0;
+    expect(tray != nullptr && wrongRoles(app, tray->actions(), traySeen).isEmpty() && traySeen >= 3, "no tray menu item has a macOS role");
     QTemporaryFile whtt(dir.filePath("XXXXXX.whtt"));
     expect(whtt.open(), "create a recent project");
-    int aboutChanges = 0;
-    QObject::connect(app->aboutAct, &QAction::changed, app, [&aboutChanges] { ++aboutChanges; });
+    int roleChanges = 0;
+
+    for (QAction *a : {app->aboutAct, app->aboutQtAct, app->exitAct}) {
+        QObject::connect(a, &QAction::changed, app, [&roleChanges] { ++roleChanges; });
+    }
+
     app->addToRecent(whtt.fileName());
-    expect(aboutChanges == 0, "a recent-menu rebuild leaves About untouched");
+    expect(roleChanges == 0, "a recent-menu rebuild leaves About, About Qt and Exit untouched");
     QMenu *recent = nullptr;
 
     for (QAction *a : app->menuFile->actions()) {

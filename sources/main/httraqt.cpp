@@ -716,6 +716,9 @@ void HTTraQt::createActions()
     trayExitAct = new QAction(translate(_EXIT), this);
     trayExitAct->setObjectName("trayExitAct");
     connect(trayExitAct, &QAction::triggered, this, &HTTraQt::trayExit);
+    trayAboutAct = new QAction(translate(_ABOUTPROG), this); // its own action, so the tray copy never takes the macOS About role
+    trayAboutAct->setObjectName("trayAboutAct");
+    connect(trayAboutAct, &QAction::triggered, this, &HTTraQt::about);
 
     connect(checkAct, &QAction::triggered, this, &HTTraQt::checkUpdates);
 
@@ -744,9 +747,10 @@ void HTTraQt::createTrayIcon()
     trayIconMenu->addAction(viewErrLogAct); // view err log
     trayIconMenu->addSeparator();
 
-    trayIconMenu->addAction(aboutAct); // WinHTTrack's order
+    trayIconMenu->addAction(trayAboutAct); // WinHTTrack's order
     trayIconMenu->addAction(pauseOptAct);
     trayIconMenu->addAction(trayExitAct);
+    clearMenuRoles(trayIconMenu->actions());
 
     if (!QSystemTrayIcon::isSystemTrayAvailable()) {
         hideAct->setEnabled(false);

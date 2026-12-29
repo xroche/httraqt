@@ -412,6 +412,7 @@ class HTTraQt: public QMainWindow, public Ui::MainWindow, public cTranslator, pu
         QMenu *recentMenu = nullptr;
         QAction* restAct;
         QAction* trayExitAct;
+        QAction* trayAboutAct;
         QActionGroup* langGroup;
         //         int dictFormat; // 0 no file, 1 old, 2 new
         // System tray icon
