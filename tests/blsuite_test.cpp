@@ -1,13 +1,16 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Xavier Roche
 
-// Runs httrack's browser-login conformance suite (tests/browserlogin/blsuite.c) against the Qt WebEngine backend.
-// Usage: blsuite_test BLSERVER_DIR PYTHON [--absent-leg]. The scratch folder is HTTRAQT_TEST_DIR, from run_home.cmake.
+// Runs httrack's browser-login conformance suite (tests/browserlogin/blsuite.c) against the Qt WebEngine backend, or
+// against a backend library such as WhttBrowserLogin.dll inside the same Qt event loop as the app.
+// Usage: blsuite_test BLSERVER_DIR PYTHON [--absent-leg] [--backend LIB --engine NAME]. The scratch folder is
+// HTTRAQT_TEST_DIR, from run_home.cmake.
 
 #include <QApplication>
 #include <QDeadlineTimer>
 #include <QDir>
 #include <QEventLoop>
+#include <QLibrary>
 #include <QScreen>
 #include <QTimer>
 #include <cstdio>
@@ -108,15 +111,32 @@ int main(int argc, char **argv)
 {
     const QByteArray scratchEnv = qgetenv("HTTRAQT_TEST_DIR");
 
-    if (argc < 3 || scratchEnv.isEmpty()) {
-        std::printf("usage: HTTRAQT_TEST_DIR=SCRATCH blsuite_test BLSERVER_DIR PYTHON [--absent-leg]\n");
+    bool absentLeg = false;
+    QString backend;
+    const char *engine = "qt";
+    bool usage = argc < 3 || scratchEnv.isEmpty();
+
+    for (int i = 3; !usage && i < argc; i++) {
+        if (std::strcmp(argv[i], "--absent-leg") == 0) {
+            absentLeg = true;
+        } else if (std::strcmp(argv[i], "--backend") == 0 && i + 1 < argc) {
+            backend = QFile::decodeName(argv[++i]);
+        } else if (std::strcmp(argv[i], "--engine") == 0 && i + 1 < argc) {
+            engine = argv[++i];
+        } else {
+            usage = true;
+        }
+    }
+
+    if (usage || backend.isEmpty() != (std::strcmp(engine, "qt") == 0)) {
+        std::printf("usage: HTTRAQT_TEST_DIR=SCRATCH blsuite_test BLSERVER_DIR PYTHON [--absent-leg]"
+                    " [--backend LIB --engine NAME]\n");
         return 2;
     }
 
     const QString scratch = QDir(QFile::decodeName(scratchEnv)).absolutePath();
     const QString blserverDir = QFile::decodeName(argv[1]);
     const QString python = QFile::decodeName(argv[2]);
-    const bool absentLeg = argc > 3 && std::strcmp(argv[3], "--absent-leg") == 0;
 
     if (python.isEmpty() || !QFile::exists(python) || !QFile::exists(blserverDir + "/blserver.py")) {
         std::printf("FAIL: blsuite needs Python 3 and httrack's tests/browserlogin, got [%s] [%s]\n", qPrintable(python),
@@ -147,7 +167,7 @@ int main(int argc, char **argv)
     Report report;
     blsuite_options o;
     std::memset(&o, 0, sizeof(o));
-    o.engine = "qt";
+    o.engine = engine;
     o.ready_file = readyPath.constData();
     o.scratch = scratchPath.constData();
     o.absent_leg = absentLeg ? 1 : 0;
@@ -155,8 +175,21 @@ int main(int argc, char **argv)
     o.get_test = qtBrowserLoginTestTable;
     o.report = reportLine;
     o.report_ctx = &report;
-    const hts_browser_login_api *api = qtBrowserLoginTable(HTS_BROWSER_LOGIN_ABI);
-    const hts_browser_login_test_api *tapi = qtBrowserLoginTestTable(HTS_BROWSER_LOGIN_ABI);
+
+    if (!backend.isEmpty()) {
+        // Loaded after enterScratch(), because a backend reads the environment when it loads. Never unloaded.
+        QLibrary lib(backend);
+        o.get = reinterpret_cast<hts_browser_login_get_fn>(lib.resolve(HTS_BROWSER_LOGIN_ENTRY));
+        o.get_test = reinterpret_cast<hts_browser_login_get_test_fn>(lib.resolve(HTS_BROWSER_LOGIN_TEST_ENTRY));
+
+        if (o.get == nullptr || o.get_test == nullptr) {
+            std::printf("FAIL: %s: %s\n", qPrintable(backend), qPrintable(lib.errorString()));
+            quitNow(server, 1);
+        }
+    }
+
+    const hts_browser_login_api *api = o.get(HTS_BROWSER_LOGIN_ABI);
+    const hts_browser_login_test_api *tapi = o.get_test(HTS_BROWSER_LOGIN_ABI);
 
     if (api == nullptr || tapi == nullptr) {
         std::printf("FAIL: the backend serves no ABI %d table\n", HTS_BROWSER_LOGIN_ABI);

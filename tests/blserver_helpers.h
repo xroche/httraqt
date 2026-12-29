@@ -38,12 +38,14 @@ inline QJsonObject startBlserver(QProcess &server, const QString &python, const 
     return ready;
 }
 
-/// Makes WebEngine and OpenSSL trust only the test certificate READY names. Call it before the first login profile.
+/// Makes WebEngine, WebView2 and OpenSSL trust only the test certificate READY names. Call it before the first login
+/// profile.
 inline void trustBlserverCert(const QJsonObject &ready)
 {
-    const QByteArray flags = qgetenv("QTWEBENGINE_CHROMIUM_FLAGS");
-    qputenv("QTWEBENGINE_CHROMIUM_FLAGS", QByteArray(flags + " --ignore-certificate-errors-spki-list="
-            + ready.value("spki_sha256").toString().toLatin1()));
+    const QByteArray pin =
+        QByteArray("--ignore-certificate-errors-spki-list=") + ready.value("spki_sha256").toString().toLatin1();
+    qputenv("QTWEBENGINE_CHROMIUM_FLAGS", QByteArray(qgetenv("QTWEBENGINE_CHROMIUM_FLAGS") + " " + pin));
+    qputenv("WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS", pin);
     qputenv("SSL_CERT_FILE", QFile::encodeName(ready.value("cert").toString()));
 }
 
