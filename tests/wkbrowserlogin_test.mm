@@ -1393,15 +1393,19 @@ void testPendingHistoryFinalUrl()
     Run *r = &backRun;
     expect(openRun(r, HTS_BL_PROFILE_MEMORY, "wkback") == HTS_BL_RESULT_OK, "open() for the pending back check");
     loadFrom(r->sid, fd, port, "/a", /*answer=*/true, "<img src=\"http://127.0.0.1:" + std::to_string(imagePort) + "/img\">");
-    loadFrom(r->sid, fd, port, "/b", /*answer=*/true);
+    std::string head;
+    const int imageConn = acceptRequest(imageFd, &head);
+    expect(head.rfind("GET /img ", 0) == 0, "control: the first page waits for its image");
     Session *s = findSession(r->sid);
+    expect(s != nullptr && s->view.loading, "control: the first page is still loading");
+    loadFrom(r->sid, fd, port, "/b", /*answer=*/true);
     int pageConn = -1;
 
     if (s != nullptr && fd >= 0) {
         [s->view evaluateJavaScript:@"history.back()" completionHandler:nil];
-        std::string head;
         pageConn = acceptRequest(fd, &head);
-        expect(head.rfind("GET /a ", 0) == 0, "control: going back fetches the first page again, and it hangs");
+        expect(head.rfind("GET /a ", 0) == 0,
+               ("control: going back fetches the first page again, and it hangs, got " + head.substr(0, head.find('\r'))).c_str());
     }
 
     expect(closeRun(r, HTS_BL_CLOSE_HARVEST) == HTS_BL_RESULT_DONE_HOST, "the pending back session harvests");
@@ -1434,7 +1438,7 @@ void testPendingHistoryFinalUrl()
     expect(r->finalUrl == refused.UTF8String,
            ("a pending load of an earlier page is not the final URL, got " + r->finalUrl).c_str());
 
-    for (const int k : {hangConn, pageConn, fd, imageFd}) {
+    for (const int k : {hangConn, pageConn, imageConn, fd, imageFd}) {
         if (k >= 0) {
             ::close(k);
         }
