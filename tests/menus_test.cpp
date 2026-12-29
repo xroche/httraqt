@@ -3,6 +3,7 @@
 
 // The menus, the help links and the banner must act as WinHTTrack's do.
 
+#include <algorithm>
 #include <cstdio>
 #include <QApplication>
 #include <QContextMenuEvent>
@@ -194,8 +195,9 @@ int main(int argc, char **argv)
     // Qt on macOS moves an item to the app menu when its text looks like About, Preferences or Quit, even translated.
     expectRoles(app, 30, "at start");
     const QMenu *tray = app->findChild<QMenu *>("trayIconMenu");
-    int traySeen = 0;
-    expect(tray != nullptr && wrongRoles(app, tray->actions(), traySeen).isEmpty() && traySeen >= 3, "no tray menu item has a macOS role");
+    const QList<QAction *> trayItems = tray != nullptr ? tray->actions() : QList<QAction *>();
+    expect(trayItems.size() >= 3 && std::all_of(trayItems.begin(), trayItems.end(), [](const QAction *a) { return a->menuRole() == QAction::NoRole; }),
+           "no tray menu item has a macOS role");
     QTemporaryFile whtt(dir.filePath("XXXXXX.whtt"));
     expect(whtt.open(), "create a recent project");
     int roleChanges = 0;
