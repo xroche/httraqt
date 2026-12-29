@@ -268,6 +268,7 @@ void HTTraQt::translateActions()
     translateActions(hideAct, _HIDE);
     translateActions(restAct, _OPEN);
     translateActions(trayExitAct, _EXIT);
+    translateActions(trayAboutAct, _ABOUTPROG);
 
     menuHelp->setTitle(translate(_HELP));
     translateActions(checkAct, _CHECK_UPDATES);

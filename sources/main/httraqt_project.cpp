@@ -315,6 +315,7 @@ void HTTraQt::rebuildRecentMenu()
     }
 
     recentMenu->setEnabled(!recent.isEmpty());
+    setMenuRoles();
 }
 
 

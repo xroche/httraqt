@@ -23,6 +23,7 @@
 #include <QApplication>
 #include <QMutexLocker>
 #include <QMenu>
+#include <QMenuBar>
 #include <QDir>
 #include <QItemSelectionModel>
 #include <QFileDialog>
@@ -215,6 +216,30 @@ static void enableByItems(QMenu *menu)
     }
 
     menu->setEnabled(any);
+}
+
+
+// Gives NoRole to items still on the default role, so a repeat call never moves About or Quit.
+static void clearMenuRoles(const QList<QAction *> &actions)
+{
+    for (QAction *act : actions) {
+        if (act->menuRole() == QAction::TextHeuristicRole) {
+            act->setMenuRole(QAction::NoRole);
+        }
+
+        if (act->menu() != nullptr) {
+            clearMenuRoles(act->menu()->actions());
+        }
+    }
+}
+
+
+void HTTraQt::setMenuRoles()
+{
+    clearMenuRoles(menuBar()->actions());
+    aboutAct->setMenuRole(QAction::AboutRole);
+    aboutQtAct->setMenuRole(QAction::AboutQtRole);
+    exitAct->setMenuRole(QAction::QuitRole);
 }
 
 
@@ -700,6 +725,9 @@ void HTTraQt::createActions()
     trayExitAct = new QAction(translate(_EXIT), this);
     trayExitAct->setObjectName("trayExitAct");
     connect(trayExitAct, &QAction::triggered, this, &HTTraQt::trayExit);
+    trayAboutAct = new QAction(translate(_ABOUTPROG), this); // its own action, so the tray copy never takes the macOS About role
+    trayAboutAct->setObjectName("trayAboutAct");
+    connect(trayAboutAct, &QAction::triggered, this, &HTTraQt::about);
 
     connect(checkAct, &QAction::triggered, this, &HTTraQt::checkUpdates);
 
@@ -710,6 +738,8 @@ void HTTraQt::createActions()
     connect(aboutAct, &QAction::triggered, this, &HTTraQt::about);
 
     connect(aboutQtAct, &QAction::triggered, this, &HTTraQt::aboutQt);
+
+    setMenuRoles();
 }
 
 
@@ -726,9 +756,10 @@ void HTTraQt::createTrayIcon()
     trayIconMenu->addAction(viewErrLogAct); // view err log
     trayIconMenu->addSeparator();
 
-    trayIconMenu->addAction(aboutAct); // WinHTTrack's order
+    trayIconMenu->addAction(trayAboutAct); // WinHTTrack's order
     trayIconMenu->addAction(pauseOptAct);
     trayIconMenu->addAction(trayExitAct);
+    clearMenuRoles(trayIconMenu->actions());
 
     if (!QSystemTrayIcon::isSystemTrayAvailable()) {
         hideAct->setEnabled(false);

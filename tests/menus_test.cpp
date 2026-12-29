@@ -3,17 +3,20 @@
 
 // The menus, the help links and the banner must act as WinHTTrack's do.
 
+#include <algorithm>
 #include <cstdio>
 #include <QApplication>
 #include <QContextMenuEvent>
 #include <QDir>
 #include <QFile>
+#include <QMenuBar>
 #include <QMessageBox>
 #include <QMouseEvent>
 #include <QStandardPaths>
 #include <QStatusBar>
 #include <QStatusTipEvent>
 #include <QTemporaryDir>
+#include <QTemporaryFile>
 #include <QTimer>
 #include "httraqt.h"
 #include "menuitems.h"
@@ -60,6 +63,38 @@ static QList<QAction *> entries(QMenu *menu)
     }
 
     return list;
+}
+
+// Lists the menu bar items whose macOS role is wrong, and counts the items seen in @p seen.
+static QString wrongRoles(HTTraQt *app, const QList<QAction *> &actions, int &seen)
+{
+    QString wrong;
+
+    for (QAction *a : actions) {
+        const QAction::MenuRole want = a == app->aboutAct ? QAction::AboutRole
+                                       : a == app->aboutQtAct ? QAction::AboutQtRole
+                                       : a == app->exitAct ? QAction::QuitRole : QAction::NoRole;
+        seen++;
+
+        if (a->menuRole() != want) {
+            wrong += " [" + a->text() + "]";
+        }
+
+        if (a->menu() != nullptr) {
+            wrong += wrongRoles(app, a->menu()->actions(), seen);
+        }
+    }
+
+    return wrong;
+}
+
+// Expects every menu bar item to have its role, and @p minSeen items at least, so an empty walk fails.
+static void expectRoles(HTTraQt *app, int minSeen, const char *when)
+{
+    int seen = 0;
+    const QString wrong = wrongRoles(app, app->menuBar()->actions(), seen);
+    expect(wrong.isEmpty() && seen >= minSeen,
+           QString("%1: %2 items, these have a guessed macOS role:%3").arg(when).arg(seen).arg(wrong).toUtf8().constData());
 }
 
 int main(int argc, char **argv)
@@ -157,6 +192,31 @@ int main(int argc, char **argv)
     const qsizetype del = file.indexOf(app->delProjAct);
     expect(del >= 0 && file.value(del + 1) == nullptr && file.value(del + 2) == app->browseAct, "a separator sits between Delete and Browse sites");
 
+    // Qt on macOS moves an item to the app menu when its text looks like About, Preferences or Quit, even translated.
+    expectRoles(app, 30, "at start");
+    const QMenu *tray = app->findChild<QMenu *>("trayIconMenu");
+    const QList<QAction *> trayItems = tray != nullptr ? tray->actions() : QList<QAction *>();
+    expect(trayItems.size() >= 3 && std::all_of(trayItems.begin(), trayItems.end(), [](const QAction *a) { return a->menuRole() == QAction::NoRole; }),
+           "no tray menu item has a macOS role");
+    QTemporaryFile whtt(dir.filePath("XXXXXX.whtt"));
+    expect(whtt.open(), "create a recent project");
+    int roleChanges = 0;
+
+    for (QAction *a : {app->aboutAct, app->aboutQtAct, app->exitAct}) {
+        QObject::connect(a, &QAction::changed, app, [&roleChanges] { ++roleChanges; });
+    }
+
+    app->addToRecent(whtt.fileName());
+    expect(roleChanges == 0, "a recent-menu rebuild leaves About, About Qt and Exit untouched");
+    QMenu *recent = nullptr;
+
+    for (QAction *a : app->menuFile->actions()) {
+        recent = a->menu() != nullptr ? a->menu() : recent;
+    }
+
+    expect(recent != nullptr && !recent->actions().isEmpty(), "File lists the recent project");
+    expectRoles(app, 31, "after a recent project is added");
+
     // The banners open www.httrack.com.
     opened.clear();
     click(static_cast<StartTab *>(app->widgets[0])->label);
@@ -229,6 +289,10 @@ int main(int argc, char **argv)
     QApplication::sendEvent(app, &right);
     QCoreApplication::processEvents();
     expect(!popup, "a right-click on the window opens no menu");
+
+    // Last, because it loads the checked language's catalog.
+    expect(QMetaObject::invokeMethod(app, "setLang", Q_ARG(QAction *, nullptr)), "switch the language");
+    expectRoles(app, 31, "after a language switch");
 
     delete app;
 

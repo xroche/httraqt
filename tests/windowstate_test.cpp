@@ -104,7 +104,7 @@ int main(int argc, char **argv)
     const QMenu *trayMenu = w->findChild<QMenu *>("trayIconMenu");
     check(trayMenu != nullptr, "the tray menu is not built without a system tray");
     const QList<QAction *> tray = trayMenu != nullptr ? trayMenu->actions() : QList<QAction *>();
-    check(tray.size() >= 3 && tray.mid(tray.size() - 3) == QList<QAction *> {w->aboutAct, w->pauseOptAct, w->findChild<QAction *>("trayExitAct")},
+    check(tray.size() >= 3 && tray.mid(tray.size() - 3) == QList<QAction *> {w->findChild<QAction *>("trayAboutAct"), w->pauseOptAct, w->findChild<QAction *>("trayExitAct")},
           "the tray menu does not end with About, Pause and Exit");
     w->setWindowState(Qt::WindowMaximized | Qt::WindowMinimized);
     w->hide();
