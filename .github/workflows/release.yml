@@ -423,16 +423,12 @@ jobs:
           app="$RUNNER_TEMP/quarantined/HTTraQt.app"
           ditto "$RUNNER_TEMP/mnt/HTTraQt.app" "$app"
           hdiutil detach "$RUNNER_TEMP/mnt"
-          xattr -w com.apple.quarantine "0083;00000000;Safari;" "$app"
+          xattr -r -w com.apple.quarantine "0083;00000000;Safari;" "$app"
           cli="$app/Contents/MacOS/httrack"
-          # The command line has no ticket of its own, so Gatekeeper must find it through the app's notarization.
-          log="$RUNNER_TEMP/assess.log"
-          spctl --assess --type exec --ignore-cache --no-cache -vv "$cli" >"$log" 2>&1 || {
-            cat "$log" >&2
-            exit 1
-          }
-          cat "$log"
-          grep -q "source=Notarized Developer ID" "$log"
+          spctl --assess --type exec --ignore-cache --no-cache -vv "$app"
+          # spctl rejects a bare tool as "not an app", so codesign checks the tool's notarization.
+          codesign --verify --strict -vvvv -R="notarized" --check-notarization "$cli"
+          xattr -p com.apple.quarantine "$cli"
           python3 tests/smoke_httrack_cli.py "$cli" "$RUNNER_TEMP/cli-smoke"
 
   # A second machine checks, so the signer does not vouch for itself.

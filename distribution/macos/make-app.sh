@@ -44,12 +44,16 @@ if [ -f "$wk" ]; then
 fi
 
 cp "$cli_src" "$cli"
-# Replacing the engine prefix rpath needs no header room. Any other outside rpath goes below.
+# Replacing an rpath needs no header room, and other outside ones are deleted below.
 old_rp=$(otool -l "$cli" | awk '$1 == "path" && $2 !~ /^@/ { print $2; exit }')
 if [ -n "$old_rp" ]; then
     install_name_tool -rpath "$old_rp" @executable_path/../Frameworks "$cli"
 else
     install_name_tool -add_rpath @executable_path/../Frameworks "$cli"
+fi
+# The engine's own rpath points to a Contents/lib that the bundle does not have.
+if [ -n "$(otool -l "$cli" | awk '$1 == "path" && $2 == "@loader_path/../lib"')" ]; then
+    install_name_tool -delete_rpath @loader_path/../lib "$cli"
 fi
 
 machos=()
@@ -132,7 +136,7 @@ if [ "${#machos[@]}" -lt 3 ] || ! compgen -G "$app/Contents/Frameworks/libhttrac
     echo "make-app.sh: only ${#machos[@]} Mach-O files, or no libhttrack in Frameworks" >&2
     exit 1
 fi
-# The check above already refused an rpath outside the bundle. Capture first, because grep -q quitting early would fail otool under pipefail.
+# Capture first, because grep -q quitting early would fail otool under pipefail.
 cli_rpaths=$(otool -l "$cli" | awk '$1 == "path" { print $2 }')
 cli_deps=$(otool -L "$cli")
 if ! grep -qxF @executable_path/../Frameworks <<<"$cli_rpaths" || ! grep -qE '^[[:space:]]@rpath/libhttrack' <<<"$cli_deps"; then
