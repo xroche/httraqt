@@ -234,7 +234,9 @@ int main(int argc, char **argv)
     expect(blink != nullptr && blink->isActive() && blink->interval() == 250, "the error log button blinks every 250 ms");
     expect(blinks(button), "the error log button text vanishes and comes back");
     const QKeySequence letter = QKeySequence::mnemonic(button->text());
-    expect(blank(button) && button->size() == size && button->minimumWidth() >= width && !letter.isEmpty() && button->shortcut() == letter,
+    // macOS has no Alt letters, so mnemonic() is empty there.
+    const bool lettered = !letter.isEmpty() || QKeySequence::mnemonic("&x").isEmpty();
+    expect(blank(button) && button->size() == size && button->minimumWidth() >= width && lettered && button->shortcut() == letter,
            "the blank button keeps its size and Alt letter");
 
     expect(blank(button), "the button goes blank before a language change");
