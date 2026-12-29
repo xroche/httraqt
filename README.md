@@ -15,9 +15,11 @@ cmake --build build
 
 On macOS the build makes `build/HTTraQt.app`. To copy Qt and libhttrack into the app and pack it as `build/HTTraQt.dmg`, run `distribution/macos/make-app.sh build <libhttrack lib dir>`. This local build has no Apple developer signature, so macOS asks you to confirm the first time you open it. The DMG that the Release workflow builds from a tag is signed and notarized.
 
-On Windows, build libhttrack with MSVC as httrack's `src/libhttrack.vcxproj` does, and stage it as the Windows job in `.github/workflows/build.yml` shows. Then `distribution/windows/make-package.ps1 <build dir> <libhttrack prefix> <WhttBrowserLogin.dll>` makes a zip and an Inno Setup installer. A local build has no signature, so Windows SmartScreen warns the first time you run it. `release.yml` signs the release builds.
+On Windows, build libhttrack with MSVC as httrack's `src/libhttrack.vcxproj` does, and stage it as the Windows job in `.github/workflows/build.yml` shows. Then `distribution/windows/make-package.ps1 <build dir> <libhttrack prefix> <WhttBrowserLogin.dll>` makes a zip and an Inno Setup installer for the architecture of the build, x64 or ARM64. A local build has no signature, so Windows SmartScreen warns the first time you run it. `release.yml` signs the release builds.
 
 The "Log in with a browser" button needs Qt WebEngine (`qt6-webengine-dev` on Debian and Ubuntu, `qtwebengine` in Homebrew). Without it, or with `-DHTTRAQT_LOGIN_BROWSER=OFF`, the build has no button. Google sign-in does not work in that browser, because Google refuses embedded browsers.
+
+On Windows, `WhttBrowserLogin.dll` logs in through the Microsoft Edge WebView2 runtime, and the x64 build falls back to Qt WebEngine. Qt has no WebEngine for Windows ARM64, so the ARM64 build can log in only where the WebView2 runtime is installed. Windows 11 includes it.
 
 To build a Debian package, use the `debian/` folder. [PACKAGING.md](PACKAGING.md) explains how to package HTTraQt for other distros. [README](README) keeps Eduard's version history, and its build steps are out of date.
 

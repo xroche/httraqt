@@ -636,8 +636,9 @@ IF(Python3_Interpreter_FOUND)
     HTTRAQT_ADD_TEST(smoke_mirror COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/tests/smoke_mirror.py
         $<TARGET_FILE:${CMAKE_PROJECT_NAME}> HOME smoke_mirror ENV QT_QPA_PLATFORM=offscreen
         PROPERTIES TIMEOUT 900)
+    HTTRAQT_ADD_TEST(prune_locales COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/tests/prune_locales_test.py)
 ELSE()
-    MESSAGE(WARNING "No Python 3 interpreter: the smoke_mirror test does not run")
+    MESSAGE(WARNING "No Python 3 interpreter: the smoke_mirror and prune_locales tests do not run")
 ENDIF()
 HTTRAQT_ADD_TEST(cmdline COMMAND ${CMAKE_COMMAND} -DAPP=$<TARGET_FILE:${CMAKE_PROJECT_NAME}> -DVERSION=${HTTRAQT_VERSION}
     -P ${CMAKE_CURRENT_SOURCE_DIR}/tests/cmdline.cmake HOME cmdline ENV QT_QPA_PLATFORM=offscreen)

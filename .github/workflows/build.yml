@@ -800,9 +800,7 @@ jobs:
           if (-not $dll) { throw "httraqt did not load libhttrack.dll" }
           if (-not $dll.FileName.StartsWith("$env:INST\bin\", [StringComparison]::OrdinalIgnoreCase)) { throw "libhttrack.dll came from $($dll.FileName)" }
 
-      # TODO: package ARM64 too.
       - name: Make and install the package
-        if: matrix.arch == 'x64'
         shell: pwsh
         run: |
           & distribution\windows\make-package.ps1 -Build "$env:RUNNER_TEMP\bld" -HttrackPrefix $env:INST -LoginLibrary $env:LOGIN_DLL
@@ -812,7 +810,6 @@ jobs:
           if (-not (Test-Path "$env:RUNNER_TEMP\installed\WhttBrowserLogin.dll")) { throw "the installer did not install WhttBrowserLogin.dll" }
 
       - name: Start the installed app with the engine and Qt hidden
-        if: matrix.arch == 'x64'
         shell: pwsh
         run: |
           $app = "$env:RUNNER_TEMP\installed"
@@ -836,9 +833,11 @@ jobs:
             $p.WaitForExit()
             return $dll.FileName
           }
+          $webEngine = "${{ matrix.login }}" -eq "on"
+          if ((Test-Path "$app\QtWebEngineProcess.exe") -ne $webEngine) { throw "the package should ship Qt WebEngine only when the build has it" }
           # windeployqt ships only qwindows, so add qoffscreen and the login test for this step.
           Copy-Item "$env:QT_ROOT_DIR\plugins\platforms\qoffscreen.dll" "$app\platforms\"
-          Copy-Item "$env:RUNNER_TEMP\bld\Release\loginbrowser_test.exe" $app
+          if ($webEngine) { Copy-Item "$env:RUNNER_TEMP\bld\Release\loginbrowser_test.exe" $app }
           Rename-Item $env:INST "$env:INST.hidden"
           Rename-Item $env:QT_ROOT_DIR "$env:QT_ROOT_DIR.hidden"
           $missing = "no language catalog found", "no local help pages found"
@@ -867,28 +866,31 @@ jobs:
           foreach ($f in "opengl32sw.dll", "D3Dcompiler_47.dll", "qmltooling", "resources\qtwebengine_devtools_resources.pak", "translations\qtwebengine_locales\hi.pak", "translations\qt_ko.qm") {
             if (Test-Path "$app\$f") { throw "the package still ships $f" }
           }
-          foreach ($f in "translations\qtwebengine_locales\en-US.pak", "translations\qtwebengine_locales\fr.pak", "translations\qt_fr.qm") {
+          $kept = @("translations\qt_fr.qm")
+          if ($webEngine) { $kept += "translations\qtwebengine_locales\en-US.pak", "translations\qtwebengine_locales\fr.pak" }
+          foreach ($f in $kept) {
             if (-not (Test-Path "$app\$f")) { throw "the package lost $f" }
           }
-          # The login browser needs the WebEngine helper and data files, which no import table names.
-          # The runner has no GPU, so the native platform proves the page paints without Qt's software OpenGL.
-          Remove-Item Env:QT_QPA_PLATFORM
-          $env:QSG_INFO = "1"
-          $out = & "$app\loginbrowser_test.exe"
-          $out
-          if ($LASTEXITCODE -ne 0) { throw "the login browser test failed from the install folder" }
-          if (-not ($out -match "^loginbrowser: painted on windows,")) { throw "the login browser test did not check the painted page" }
-          # Chromium falls back to en-US for a language the package dropped.
-          $env:QTWEBENGINE_CHROMIUM_FLAGS = "--lang=hi"
-          $out = & "$app\loginbrowser_test.exe"
-          $out
-          if ($LASTEXITCODE -ne 0) { throw "the login browser test failed in a dropped language" }
-          if (-not ($out -match "^loginbrowser: painted on windows,")) { throw "the login browser test did not check the painted page" }
+          if ($webEngine) {
+            # The login browser needs the WebEngine helper and data files, which no import table names.
+            # The runner has no GPU, so the native platform proves the page paints without Qt's software OpenGL.
+            Remove-Item Env:QT_QPA_PLATFORM
+            $env:QSG_INFO = "1"
+            $out = & "$app\loginbrowser_test.exe"
+            $out
+            if ($LASTEXITCODE -ne 0) { throw "the login browser test failed from the install folder" }
+            if (-not ($out -match "^loginbrowser: painted on windows,")) { throw "the login browser test did not check the painted page" }
+            # Chromium falls back to en-US for a language the package dropped.
+            $env:QTWEBENGINE_CHROMIUM_FLAGS = "--lang=hi"
+            $out = & "$app\loginbrowser_test.exe"
+            $out
+            if ($LASTEXITCODE -ne 0) { throw "the login browser test failed in a dropped language" }
+            if (-not ($out -match "^loginbrowser: painted on windows,")) { throw "the login browser test did not check the painted page" }
+          }
           # The Qt cache save after the job needs the folder back.
           Rename-Item "$env:QT_ROOT_DIR.hidden" $env:QT_ROOT_DIR
 
       - name: Check the .whtt association on install and uninstall
-        if: matrix.arch == 'x64'
         shell: pwsh
         run: |
           $app = "$env:RUNNER_TEMP\installed"
@@ -953,24 +955,23 @@ jobs:
           Remove-Item $ext -Recurse
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
-        if: matrix.arch == 'x64'
         with:
-          name: HTTraQt-windows-x64
+          name: HTTraQt-windows-${{ matrix.arch }}
           path: |
-            ${{ runner.temp }}/bld/HTTraQt-*-windows-x64.zip
-            ${{ runner.temp }}/bld/HTTraQt-*-windows-x64-setup.exe
+            ${{ runner.temp }}/bld/HTTraQt-*-windows-${{ matrix.arch }}.zip
+            ${{ runner.temp }}/bld/HTTraQt-*-windows-${{ matrix.arch }}-setup.exe
           if-no-files-found: error
 
       - name: Stage the package for signing
-        if: inputs.release && matrix.arch == 'x64'
+        if: inputs.release
         shell: pwsh
         run: |
           $out = New-Item -ItemType Directory "$env:RUNNER_TEMP\release"
-          Copy-Item "$env:RUNNER_TEMP\bld\HTTraQt-*-windows-x64.zip", "$env:RUNNER_TEMP\bld\HTTraQt-*-windows-x64-setup.exe" $out
+          Copy-Item "$env:RUNNER_TEMP\bld\HTTraQt-*-windows-${{ matrix.arch }}.zip", "$env:RUNNER_TEMP\bld\HTTraQt-*-windows-${{ matrix.arch }}-setup.exe" $out
 
       # Set-Content -NoNewline took the hash as -Path, so write the file in bash as on macOS.
       - name: Record the engine commit
-        if: inputs.release && matrix.arch == 'x64'
+        if: inputs.release
         shell: bash
         run: |
           set -euo pipefail
@@ -978,9 +979,9 @@ jobs:
           grep -qE '^[0-9a-f]{40}$' "$RUNNER_TEMP/release/httrack-engine.txt"
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
-        if: inputs.release && matrix.arch == 'x64'
+        if: inputs.release
         with:
-          name: HTTraQt-windows-x64-release
+          name: HTTraQt-windows-${{ matrix.arch }}-release
           path: ${{ runner.temp }}/release/
           if-no-files-found: error
           retention-days: 30
