@@ -37,6 +37,7 @@
 
 #include "includes/droppedurls.h"
 #include "includes/NewProjTab.h"
+#include "includes/foldericon.h"
 #include "includes/projectfiles.h"
 #include "includes/usersettings.h"
 #include "includes/buttonPanel.h"
@@ -100,15 +101,11 @@ bool NewProjTab::testIt()
         return (false);
     }
 
-    QDir verz(baseDir);
+    if (!makeBaseFolder(baseDir)) {
+        MessageBox::exec(this, translate(_CREATEERR), translate(_CANOTCREATEDIR), QMessageBox::Critical);
+        editBasePath->setFocus(Qt::OtherFocusReason);
 
-    if (verz.exists() == false) {
-        if (verz.mkpath(baseDir) == false) {
-            MessageBox::exec(this, translate(_CREATEERR), translate(_CANOTCREATEDIR), QMessageBox::Critical);
-            editBasePath->setFocus(Qt::OtherFocusReason);
-
-            return (false);
-        }
+        return (false);
     }
 
     mainWindow->currentWorkDir = baseDir;

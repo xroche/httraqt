@@ -190,6 +190,15 @@ ENDFOREACH()
 HTTRAQT_OBJECTS(obj_options SOURCES ${MAIN_DIR}/options.cpp ${MAIN_DIR}/wini.cpp LIBS Qt6::Widgets Httrack::httrack)
 HTTRAQT_OBJECTS(obj_translator SOURCES ${MAIN_DIR}/translator.cpp ${MAIN_DIR}/catalogs.cpp LIBS Qt6::Widgets Httrack::httrack)
 HTTRAQT_OBJECTS(obj_fitscreen SOURCES ${MAIN_DIR}/fitscreen.cpp LIBS Qt6::Widgets)
+HTTRAQT_OBJECTS(obj_foldericon SOURCES ${MAIN_DIR}/foldericon.cpp LIBS Qt6::Core)
+IF(WIN32)
+    TARGET_LINK_LIBRARIES(obj_foldericon PUBLIC shell32)
+ELSEIF(APPLE)
+    ENABLE_LANGUAGE(OBJCXX)
+    TARGET_SOURCES(obj_foldericon PRIVATE ${MAIN_DIR}/foldericon_mac.mm)
+    SET_SOURCE_FILES_PROPERTIES(${MAIN_DIR}/foldericon_mac.mm PROPERTIES COMPILE_OPTIONS -fobjc-arc)
+    TARGET_LINK_LIBRARIES(obj_foldericon PUBLIC "-framework AppKit")
+ENDIF()
 HTTRAQT_OBJECTS(obj_attention SOURCES ${MAIN_DIR}/attention.cpp LIBS Qt6::Widgets)
 HTTRAQT_OBJECTS(obj_droppedurls SOURCES ${MAIN_DIR}/droppedurls.cpp LIBS Qt6::Gui obj_projectfiles)
 HTTRAQT_OBJECTS(obj_stoprequest SOURCES ${MAIN_DIR}/stoprequest.cpp LIBS Httrack::httrack)
@@ -466,6 +475,7 @@ FOREACH(t
     endtitle
     f1help
     firstrun
+    foldericon
     langfallback
     langswitch
     linkwizard
@@ -501,6 +511,10 @@ FOREACH(t
 )
     HTTRAQT_ADD_TEST(${t} APP HOME ${t} ENV QT_QPA_PLATFORM=offscreen ${TEST_C_LOCALE} PROPERTIES TIMEOUT 120)
 ENDFOREACH()
+# A test has no app bundle, so it gives the macOS code the icon from the source tree.
+IF(APPLE)
+    TARGET_COMPILE_DEFINITIONS(foldericon_test PRIVATE HTTRAQT_TEST_ICNS="${PROJECT_SOURCE_DIR}/distribution/macos/HTTraQt.icns")
+ENDIF()
 # A screen wider than the window's minimum, so that the saved size is not clamped.
 HTTRAQT_ADD_TEST(windowstate APP HOME windowstate ENV QT_QPA_PLATFORM=offscreen:configfile=screen768.json
     PROPERTIES TIMEOUT 120 WORKING_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}/tests)
