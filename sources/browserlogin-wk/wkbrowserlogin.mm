@@ -119,6 +119,9 @@ struct Session {
     NSTextField *status = nil;
     WKNavigation *errorNav = nil; // our own TLS error page
     NSURL *provisional = nil;
+    WKNavigation *pendingNav = nil; // the main-frame load in progress, which has not committed
+    NSURL *pending = nil; // its URL
+    NSURL *committed = nil; // the URL of the page shown, which WebKit restores after a failure
     int32_t navStatus = noHttpStatus;
     std::vector<std::string> sites;
     NSString *finalUrl = @"";
@@ -993,10 +996,11 @@ void destroyWindow(Session *s)
     unblockParent(s);
 }
 
-/// Makes U the final URL of S, if S is open and U is a web address.
-void noteFinal(Session *s, NSURL *u)
+/// Makes U the final URL of S, if U is a web address and S is open, or harvesting and U ANSWERED.
+void noteFinal(Session *s, NSURL *u, bool answered = false)
 {
-    if (s->state == State::Open && !siteOf(u).empty()) {
+    // A site that answers during the harvest is reported, so its page is too.
+    if ((s->state == State::Open || (answered && !s->finishing)) && !siteOf(u).empty()) {
         s->finalUrl = u.absoluteString;
     }
 }
@@ -1038,8 +1042,8 @@ void endSequence(Session *s)
     }
 
     info(s, "user-agent", s->customAgent ?: s->userAgent);
-    // With no page, report the start address.
-    info(s, "final-url", s->finalUrl.length > 0 ? s->finalUrl : (s->start.absoluteString ?: @""));
+    // Empty when no page loaded.
+    info(s, "final-url", s->finalUrl);
     info(s, "window-size", s->windowSize);
 
     if (s->onCookie != nullptr) {
@@ -1333,6 +1337,11 @@ void navFailed(hts_browser_login_id sid, WKNavigation *nav, NSError *e)
 
     NSURL *failed = e.userInfo[NSURLErrorFailingURLErrorKey] ?: s->provisional;
 
+    if (nav == s->pendingNav) {
+        s->pendingNav = nil;
+        s->pending = nil;
+    }
+
     // WebView2 commits an error page at the failed URL, so WinHTTrack reports it.
     if ([e.domain isEqualToString:NSURLErrorDomain]) {
         noteFinal(s, failed);
@@ -1464,8 +1473,10 @@ bool testPinned(SecTrustRef trust)
     if (s != nullptr && s->view == object && s->errorNav == nil && s->view.URL != nil) {
         s->address.stringValue = s->view.URL.absoluteString;
 
-        // A pending load is not in the history yet.
-        if (!s->view.loading || [s->view.URL isEqual:s->view.backForwardList.currentItem.URL]) {
+        // A pending load is not in the history yet, but a pending history load may be.
+        if ((!s->view.loading || [s->view.URL isEqual:s->view.backForwardList.currentItem.URL])
+                && ![s->view.URL isEqual:s->pending] && ![s->view.URL isEqual:s->committed]) {
+            s->committed = s->view.URL;
             noteFinal(s, s->view.URL);
         }
     }
@@ -1507,19 +1518,24 @@ bool testPinned(SecTrustRef trust)
 
     s->errorNav = nil;
     s->provisional = webView.URL;
+    s->pendingNav = navigation;
+    s->pending = webView.URL;
     s->navStatus = noHttpStatus;
     trace(self.sid, HTS_BL_EV_NAV_START, webView.URL.absoluteString);
 }
 
 - (void)webView:(WKWebView *)webView didReceiveServerRedirectForProvisionalNavigation:(WKNavigation *)navigation
 {
-    (void) navigation;
     Session *s = findSession(self.sid);
 
     // The site before the redirect answered with it.
     if (s != nullptr) {
         addSite(s, s->provisional);
         s->provisional = webView.URL;
+
+        if (navigation == s->pendingNav) {
+            s->pending = webView.URL;
+        }
     }
 }
 
@@ -1544,12 +1560,22 @@ bool testPinned(SecTrustRef trust)
 
 - (void)webView:(WKWebView *)webView didCommitNavigation:(WKNavigation *)navigation
 {
-    (void) navigation;
     Session *s = findSession(self.sid);
 
-    if (s != nullptr) {
-        noteFinal(s, webView.URL);
+    if (s == nullptr || navigation == s->errorNav) {
+        return;
     }
+
+    // An older load's URL is not the view's, once a later Go started.
+    NSURL *u = navigation == s->pendingNav ? webView.URL : (webView.backForwardList.currentItem.URL ?: webView.URL);
+
+    if (navigation == s->pendingNav) {
+        s->pendingNav = nil;
+        s->pending = nil;
+    }
+
+    s->committed = u;
+    noteFinal(s, u, true);
 }
 
 - (void)webView:(WKWebView *)webView didFinishNavigation:(WKNavigation *)navigation

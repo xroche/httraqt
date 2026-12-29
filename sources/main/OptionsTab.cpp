@@ -268,7 +268,9 @@ void OptionsTab::browserLogin()
             return;
         }
 
-        LoginBundle b = session.bundle(loginLandedUrl(session.finalUrl));
+        // With no page loaded, the login keeps the address it opened.
+        LoginBundle b = session.bundle(loginLandedUrl(session.finalUrl.isEmpty() ? start.toString(QUrl::FullyEncoded)
+                                       : session.finalUrl));
 
         hts_init();
         const LoginBundleResult r = loginBundleCheck(b);

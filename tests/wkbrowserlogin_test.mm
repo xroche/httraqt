@@ -1130,7 +1130,7 @@ bool navEnded(const std::string &url)
     });
 }
 
-/// Done before a page commits reports the start address, and Done during a later load reports the earlier page.
+/// Done before a page commits reports an empty final URL, and Done during a later load reports the earlier page.
 void testNoCommitFinalUrl()
 {
     int port = 0;
@@ -1150,7 +1150,7 @@ void testNoCommitFinalUrl()
     Session *s = findSession(r->sid);
     expect(s != nullptr && s->view.loading, "control: the redirect target is still loading");
     expect(closeRun(r, HTS_BL_CLOSE_HARVEST) == HTS_BL_RESULT_DONE_HOST, "the loading session still harvests");
-    expect(r->finalUrl == url, ("a page that never committed reports the start address, got " + r->finalUrl).c_str());
+    expect(r->finalUrl.empty(), ("a page that never committed reports an empty final URL, got " + r->finalUrl).c_str());
 
     if (c >= 0) {
         ::close(c);
@@ -1290,8 +1290,8 @@ void testCommittedWhileLoading()
     }
 }
 
-/// Loads URL after a committed page, then returns the final URL Done reports.
-std::string finalAfterFailure(const char *profile, NSString *url)
+/// Loads URL after a committed page, then THEN if given, and returns the final URL Done reports.
+std::string finalAfterFailure(const char *profile, NSString *url, NSString *then = nil)
 {
     Run run;
     Run *r = &run;
@@ -1313,6 +1313,15 @@ std::string finalAfterFailure(const char *profile, NSString *url)
     bk().trace = traceNavDone;
     [s->view loadRequest:[NSURLRequest requestWithURL:[NSURL URLWithString:url]]];
     expect(navEnded(url.UTF8String), ("control: the load of " + std::string(url.UTF8String) + " fails").c_str());
+
+    if (then != nil) {
+        [s->view loadRequest:[NSURLRequest requestWithURL:[NSURL URLWithString:then]]];
+        expect(navEnded(then.UTF8String), ("control: the load of " + std::string(then.UTF8String) + " ends").c_str());
+        pumpUntil(500, ^{
+            return false;
+        });
+    }
+
     bk().trace = nullptr;
     expect(closeRun(r, HTS_BL_CLOSE_HARVEST) == HTS_BL_RESULT_DONE_HOST, "the failed-load session harvests");
     return r->finalUrl;
@@ -1330,6 +1339,106 @@ void testFailedLoadFinalUrl()
     expect(gone == refused.UTF8String, ("a refused load is the final URL, got " + gone).c_str());
     const std::string scheme = finalAfterFailure("wkscheme", @"htsnosuchscheme://cb");
     expect(scheme == "http://wk.test/shown", ("a scheme WebKit cannot show is not the final URL, got " + scheme).c_str());
+    const std::string kept = finalAfterFailure("wkschemeafter", refused, @"htsnosuchscheme://cb");
+    expect(kept == refused.UTF8String, ("a scheme WebKit cannot show keeps a failure as the final URL, got " + kept).c_str());
+}
+
+/// Answers connection C with a page WebKit must fetch again when it goes back to it, then closes it.
+void answerPage(int c)
+{
+    // An unload handler keeps the page out of WebKit's back-forward cache.
+    const std::string body = "<html><body onunload=\"0\">ok</body></html>";
+    const std::string answer = "HTTP/1.1 200 OK\r\nContent-Type: text/html\r\nCache-Control: no-store\r\nContent-Length: "
+                               + std::to_string(body.size()) + "\r\nConnection: close\r\n\r\n" + body;
+    answerAndClose(c, answer.c_str());
+}
+
+/// Loads PATH from PORT in session SID, answers it if ANSWER, and returns the connection otherwise.
+int loadFrom(hts_browser_login_id sid, int fd, int port, const char *path, bool answer)
+{
+    Session *s = findSession(sid);
+
+    if (s == nullptr || fd < 0) {
+        return -1;
+    }
+
+    NSString *url = [NSString stringWithFormat:@"http://127.0.0.1:%d%s", port, path];
+    [s->view loadRequest:[NSURLRequest requestWithURL:[NSURL URLWithString:url]]];
+    std::string head;
+    const int c = acceptRequest(fd, &head);
+    expect(head.rfind(std::string("GET ") + path + " ", 0) == 0, ("control: " + std::string(path) + " was requested").c_str());
+
+    if (!answer) {
+        return c;
+    }
+
+    answerPage(c);
+    expect(pumpUntil(waitMs, ^{
+        Session *t = findSession(sid);
+        return t != nullptr && !t->view.loading && [t->view.URL.path isEqualToString:@(path)];
+    }), ("control: " + std::string(path) + " loads").c_str());
+    return -1;
+}
+
+/// A pending load of a page already in the history is not the final URL.
+void testPendingHistoryFinalUrl()
+{
+    int port = 0;
+    const int fd = listenLoopback(&port);
+    expect(fd >= 0, "a server for the pending history checks listens");
+    const std::string b = "http://127.0.0.1:" + std::to_string(port) + "/b";
+
+    Run back;
+    Run *r = &back;
+    expect(openRun(r, HTS_BL_PROFILE_MEMORY, "wkback") == HTS_BL_RESULT_OK, "open() for the pending back check");
+    loadFrom(r->sid, fd, port, "/a", true);
+    loadFrom(r->sid, fd, port, "/b", true);
+    Session *s = findSession(r->sid);
+    int c = -1;
+
+    if (s != nullptr && fd >= 0) {
+        [s->view evaluateJavaScript:@"history.back()" completionHandler:nil];
+        std::string head;
+        c = acceptRequest(fd, &head);
+        expect(head.rfind("GET /a ", 0) == 0, "control: going back fetches the first page again, and it hangs");
+    }
+
+    expect(closeRun(r, HTS_BL_CLOSE_HARVEST) == HTS_BL_RESULT_DONE_HOST, "the pending back session harvests");
+    expect(r->finalUrl == b, ("a pending back is not the final URL, got " + r->finalUrl).c_str());
+
+    if (c >= 0) {
+        ::close(c);
+    }
+
+    int closed = 0;
+    const int gone = listenLoopback(&closed);
+    ::close(gone);
+    NSString *refused = [NSString stringWithFormat:@"http://127.0.0.1:%d/gone", closed];
+    Run again;
+    r = &again;
+    expect(openRun(r, HTS_BL_PROFILE_MEMORY, "wkagain") == HTS_BL_RESULT_OK, "open() for the pending reload check");
+    loadFrom(r->sid, fd, port, "/a", true);
+    s = findSession(r->sid);
+
+    if (s != nullptr) {
+        navDone.clear();
+        bk().trace = traceNavDone;
+        [s->view loadRequest:[NSURLRequest requestWithURL:[NSURL URLWithString:refused]]];
+        expect(navEnded(refused.UTF8String), "control: the refused load fails");
+        bk().trace = nullptr;
+    }
+
+    const int hang = loadFrom(r->sid, fd, port, "/hang", false);
+    c = loadFrom(r->sid, fd, port, "/a", false);
+    expect(closeRun(r, HTS_BL_CLOSE_HARVEST) == HTS_BL_RESULT_DONE_HOST, "the pending reload session harvests");
+    expect(r->finalUrl == refused.UTF8String,
+           ("a pending load of an earlier page is not the final URL, got " + r->finalUrl).c_str());
+
+    for (const int k : {hang, c, fd}) {
+        if (k >= 0) {
+            ::close(k);
+        }
+    }
 }
 
 /// Shows our TLS error page after a page, reloads it, directly or through reloadAll (CLEAR), then returns the
@@ -1500,6 +1609,9 @@ int main(int argc, char **argv)
         }
         @autoreleasepool {
             testFailedLoadFinalUrl();
+        }
+        @autoreleasepool {
+            testPendingHistoryFinalUrl();
         }
         @autoreleasepool {
             testBlankFinalUrl();

@@ -68,6 +68,7 @@ static bool blockByFilter = false;
 static QByteArray echoedCookie;
 static int echoes = 0;
 static int hangs = 0;
+static int onces = 0;
 static QPointer<QTcpSocket> hung;
 
 static void watchWarnings(QtMsgType type, const QMessageLogContext &, const QString &msg)
@@ -90,13 +91,16 @@ static void answer(QTcpSocket *s)
     QByteArray head = "HTTP/1.1 200 OK\r\nContent-Type: text/html\r\n";
     QByteArray body = "<html><body>ok</body></html>";
 
-    if (path == "/hang") {
+    // "/once" loads the first time, then hangs, so going back to it stays pending.
+    if (path == "/hang" || (path == "/once" && onces++ > 0)) {
         hangs++;
         hung = s;
         return;
     }
 
-    if (path == "/hop") {
+    if (path == "/once") {
+        head += "Cache-Control: no-store\r\n";
+    } else if (path == "/hop") {
         head = "HTTP/1.1 302 Found\r\nLocation: /hang\r\n";
         body.clear();
     } else if (path == "/tomyapp") {
@@ -629,7 +633,7 @@ static void testDoneBeforeCommit(QWidget *parent, bool clear)
 
         expect(!hung.isNull(), "control: a request still hangs at Done");
 
-        // A page that loads or fails after Done does not count either, so it ends while the harvest is held.
+        // The late load ends while the harvest is held.
         traced.events.clear();
         qtBrowserLoginHoldSettle(true);
         button(w, "Done")->click();
@@ -654,8 +658,10 @@ static void testDoneBeforeCommit(QWidget *parent, bool clear)
     }
 
     expect(finishedWith(h, HTS_BL_RESULT_DONE_BUTTON), "Done ends the session before the page commits");
-    expect(h.info.value("final-url") == (base + "/hop").toUtf8(),
-           qPrintable("Done before a page commits reports the start address, got "
+    // A page that answers during the settle is reported with its site, but a failure is not.
+    const QByteArray late = clear ? QByteArray() : (base + "/hang").toUtf8();
+    expect(h.info.contains("final-url") && h.info.value("final-url") == late,
+           qPrintable("Done before a page commits reports only a page that answers later, got "
                       + QString::fromUtf8(h.info.value("final-url"))));
     api->forget("hang", HTS_BL_PROFILE_MEMORY, 0);
 }
@@ -697,8 +703,8 @@ static void testReentrancy(QWidget *parent)
                       << "opened"), qPrintable("pumping calls answer BUSY inside a callback: " + inside.join(',')));
     expect(nested.result == HTS_BL_RESULT_DISCARDED && !nested.events.contains("cookie"),
            "DISCARDED delivers no cookie");
-    expect(nested.info.value("final-url") == (base + "/home").toUtf8(),
-           qPrintable("a session discarded before its page loaded reports the URL it opened, got "
+    expect(nested.info.contains("final-url") && nested.info.value("final-url").isEmpty(),
+           qPrintable("a session discarded before its page loaded reports an empty final URL, got "
                       + QString::fromUtf8(nested.info.value("final-url"))));
 
     std::thread([id]() {
@@ -1095,6 +1101,37 @@ static void testFinalUrlIsLastPage(QWidget *parent)
     });
     expect(again == (base + "/home").toUtf8(),
            qPrintable("the same page loaded after a failure is the final URL, got " + QString::fromUtf8(again)));
+
+    onces = 0;
+    const QByteArray back = finalAfter(parent, "/once", [](QDialog * w) {
+        expect(loaded(), "the first page loads");
+        traced.events.clear();
+        visit(w, "/b");
+        expect(loaded(), "the second page loads");
+        const int before = hangs;
+        w->findChild<QWebEngineView *>()->page()->runJavaScript("history.back()");
+        expect(waitFor([before]() {
+            return hangs > before;
+        }), "control: going back hangs");
+    });
+    expect(back == (base + "/b").toUtf8(), qPrintable("a pending back is not the final URL, got " + QString::fromUtf8(back)));
+
+    onces = 0;
+    const QByteArray pendingAgain = finalAfter(parent, "/once", [](QDialog * w) {
+        expect(loaded(), "the first page loads");
+        refuse(w);
+        const int before = hangs;
+        visit(w, "/hang");
+        expect(waitFor([before]() {
+            return hangs > before;
+        }), "control: the second page hangs");
+        visit(w, "/once");
+        expect(waitFor([before]() {
+            return hangs > before + 1;
+        }), "control: the first page hangs when loaded again");
+    });
+    expect(pendingAgain == "http://127.0.0.1:1/",
+           qPrintable("a pending load of an earlier page is not the final URL, got " + QString::fromUtf8(pendingAgain)));
 
     const int before = hangs;
     const QByteArray rewritten = finalAfter(parent, "/rewrite", [before](QDialog * w) {
