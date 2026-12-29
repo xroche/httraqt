@@ -283,7 +283,7 @@ int main()
     expect(!resetOptionsLog(shipped) && !QFile::exists(base + "/made.txt"), "a dangling doit.log is refused");
 
     expect(engineKeepsPath("/home/me/websites/site 1.0"), "an ordinary path");
-    for (const char *p : {"/a,b", "/a\"b", "/a\tb", "/a\nb", "~/a", "/a#"}) {
+    for (const char *p : {"/a,b", "/a\"b", "/a\tb", "/a\nb", "~/a", "-&x/p", "/a#"}) {
         expect(!engineKeepsPath(p), QByteArray("the engine changes ").append(p).constData());
     }
 #ifndef Q_OS_WIN

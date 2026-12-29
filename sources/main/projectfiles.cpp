@@ -132,6 +132,10 @@ bool resetOptionsLog(const QString &dir)
 
 bool engineKeepsPath(const QString &dir)
 {
+    if (!QDir::isAbsolutePath(dir)) {
+        return false;
+    }
+
     for (const QChar c : dir) {
         if (c == ',' || c == '"' || c.unicode() < 0x20) {
             return false;
@@ -144,7 +148,7 @@ bool engineKeepsPath(const QString &dir)
 #endif
     }
 
-    return !dir.startsWith('~') && !dir.endsWith('#');
+    return !dir.endsWith('#');
 }
 
 bool markInterrupted(const QString &dir, bool resumable)

@@ -67,8 +67,8 @@ bool hasMirrorCache(const QString &dir, const QString &prefix = "new");
 /// Returns false if the log could not be written.
 bool resetOptionsLog(const QString &dir);
 
-/// Would the engine use @p dir unchanged as its -O folder? It splits a path at a comma, drops quotes and control
-/// characters, reads a backslash as a slash outside Windows, and expands a leading ~ and a trailing #.
+/// Would the engine use @p dir unchanged as its -O folder? A relative path is refused. The engine splits a path at a
+/// comma, drops quotes and control characters, reads a backslash as a slash outside Windows, and expands a trailing #.
 bool engineKeepsPath(const QString &dir);
 
 /// Creates hts-cache/interrupted.lock in the project folder @p dir if @p resumable, else removes it.
