@@ -4,6 +4,10 @@ HTTraQt is a Qt desktop GUI for [HTTrack](https://www.httrack.com), the website 
 
 This repository is the maintained continuation of his project. The SourceForge tree has had no commits since January 2023. We could not reach its author, so the HTTrack project now looks after it here. The full upstream history is kept. If Eduard wants the project back, we will hand it over.
 
+## Download
+
+Alpha builds for Windows x64 and for macOS on Apple silicon are on the [HTTrack download page](https://www.httrack.com/page/2/en/index.html). A Windows ARM64 build is coming. On Linux, build HTTraQt from source as shown below, because the distros still ship Eduard's 1.4.11.
+
 ## Building
 
 You need a C++17 compiler, CMake, Qt 6 (Widgets) and libhttrack built from [httrack master](https://github.com/xroche/httrack). No httrack release is recent enough yet, so `libhttrack-dev` from Debian or Ubuntu does not work.
@@ -15,17 +19,17 @@ cmake --build build
 
 On macOS the build makes `build/HTTraQt.app`. To copy Qt and libhttrack into the app and pack it as `build/HTTraQt.dmg`, run `distribution/macos/make-app.sh build <libhttrack lib dir>`. This local build has no Apple developer signature, so macOS asks you to confirm the first time you open it. The DMG that the Release workflow builds from a tag is signed and notarized.
 
-On Windows, build libhttrack with MSVC as httrack's `src/libhttrack.vcxproj` does, and stage it as the Windows job in `.github/workflows/build.yml` shows. Then `distribution/windows/make-package.ps1 <build dir> <libhttrack prefix> <WhttBrowserLogin.dll>` makes a zip and an Inno Setup installer for the architecture of the build, x64 or ARM64. A local build has no signature, so Windows SmartScreen warns the first time you run it. `release.yml` signs the release builds.
+On Windows, build libhttrack with MSVC as httrack's `src/libhttrack.vcxproj` does, and stage it as the Windows job in `.github/workflows/build.yml` shows. Then `distribution/windows/make-package.ps1 <build dir> <libhttrack prefix> <WhttBrowserLogin.dll>` makes a zip and an Inno Setup installer for the architecture of the build, x64 or ARM64. CI builds `WhttBrowserLogin.dll` from [httrack-windows](https://github.com/xroche/httrack-windows) at the commit in `distribution/httrack-windows.sha`. A local build has no signature, so Windows SmartScreen warns the first time you run it. `release.yml` signs the release builds.
 
-The "Log in with a browser" button needs Qt WebEngine (`qt6-webengine-dev` on Debian and Ubuntu, `qtwebengine` in Homebrew). Without it, or with `-DHTTRAQT_LOGIN_BROWSER=OFF`, the build has no button. Google sign-in does not work in that browser, because Google refuses embedded browsers.
+The "Log in with a browser" button uses Qt WebEngine (`qt6-webengine-dev` on Debian and Ubuntu, `qtwebengine` in Homebrew). On Windows, it first uses WinHTTrack's `WhttBrowserLogin.dll`, which needs the Microsoft Edge WebView2 runtime. Without that runtime, the button uses Qt WebEngine, if the build has it. A build without Qt WebEngine, or with `-DHTTRAQT_LOGIN_BROWSER=OFF`, has the button only on Windows. Google sign-in does not work, because Google refuses embedded browsers.
 
-On Windows, `WhttBrowserLogin.dll` adds the button even without Qt WebEngine, because it logs in through the Microsoft Edge WebView2 runtime. Where that runtime is missing, the x64 build falls back to Qt WebEngine. Qt has no WebEngine for Windows ARM64, so the ARM64 build can log in only where the WebView2 runtime is installed. Windows 11 includes it.
+Qt has no WebEngine for Windows ARM64, so the ARM64 build can log in only where the WebView2 runtime is installed. Windows 11 includes it.
 
 To build a Debian package, use the `debian/` folder. [PACKAGING.md](PACKAGING.md) explains how to package HTTraQt for other distros. [README](README) keeps Eduard's version history, and its build steps are out of date.
 
 ## Help pages and languages
 
-HTTraQt uses the help pages and the language catalogs that httrack installs. On Debian and Ubuntu they are in the `httrack-doc` and `httrack-lang` packages. Before httrack 3.52.0-2, the catalogs were in `webhttrack-common`. The build finds them through `libhttrack.pc`. To use other folders, pass `-DHTTRAQT_HTMLDIR=<dir>` or `-DHTTRAQT_LANGDIR=<dir>` to CMake. Without the help pages, Help opens the pages on www.httrack.com. Without the catalogs, HTTraQt is in English only.
+HTTraQt uses the help pages and the language catalogs that httrack installs. On Debian and Ubuntu, the help pages are in the `httrack-doc` package and the catalogs are in `webhttrack-common`. The next httrack package moves the catalogs to `httrack-lang`. The build finds them through `libhttrack.pc`. To use other folders, pass `-DHTTRAQT_HTMLDIR=<dir>` or `-DHTTRAQT_LANGDIR=<dir>` to CMake. Without the help pages, Help opens the pages on www.httrack.com. Without the catalogs, HTTraQt is in English only.
 
 ## Reporting bugs
 
