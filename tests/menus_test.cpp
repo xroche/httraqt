@@ -27,6 +27,7 @@
 #include "OptionsDialog.h"
 #include "OptionsTab.h"
 #include "StartTab.h"
+#include "altletter.h"
 
 static int failures = 0;
 static QStringList boxes;
@@ -139,6 +140,10 @@ int main(int argc, char **argv)
 
     expect(app->menuFile->title() == "&File" && app->menuHelp->title() == "&Help" && app->exitAct->text() == "E&xit",
            "the English menus have WinHTTrack's Alt letters");
+
+    expect(app->pauseOptAct->text() == "&Pause transfer" && app->contentAct->text() == "C&ontents..."
+           && app->loadDefOptAct->text() == "&Load default options", "the items WinHTTrack's letters miss get the first free letter");
+
 #ifndef Q_OS_WIN
     expect(app->exitAct->shortcut() == QKeySequence(Qt::CTRL | Qt::Key_Q), "Exit has Ctrl+Q");
 #endif
@@ -233,12 +238,12 @@ int main(int argc, char **argv)
     delete about;
 
     // WinHTTrack's texts, from catalog keys.
-    expect(static_cast<OptionsTab *>(app->widgets[2])->label05->text() == "URL list (.txt):", "the URL list label has no file filter");
+    expect(static_cast<OptionsTab *>(app->widgets[2])->label05->text() == "&URL list (.txt):", "the URL list label has no file filter");
     OptionsDialog *options = new OptionsDialog(app);
-    expect(options->buttonOk->text() == "OK", "the options dialog says OK");
+    expect(options->buttonOk->text() == "&OK", "the options dialog says OK");
     delete options;
     InsertUrlDialog *addUrl = new InsertUrlDialog(app);
-    expect(addUrl->label1226->text() == "Login:" && addUrl->label1227->text() == "Password:" && addUrl->label1->text() == "OK",
+    expect(noAlt(addUrl->label1226->text()) == "Login:" && noAlt(addUrl->label1227->text()) == "Password:" && noAlt(addUrl->label1->text()) == "OK",
            "the Add URL dialog says Login:, Password: and OK");
     delete addUrl;
     app->currentTab = 4;

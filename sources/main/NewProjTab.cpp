@@ -334,6 +334,12 @@ void NewProjTab::clearEntry()
     categoryEdited = false;
 }
 
+void NewProjTab::setNameLabel(int textId)
+{
+    label01->setText(translate(textId));
+    mainWindow->wizardMnemonics();
+}
+
 void NewProjTab::updateNext()
 {
     if (mainWindow->currentTab != 1) {
@@ -344,7 +350,7 @@ void NewProjTab::updateNext()
 
     if (!named) {
         label03->setText(translate(_TYPENEWPROJ));
-        label01->setText(translate(_PROJNAME));
+        setNameLabel(_PROJNAME);
     }
 
     QPushButton *next = mainWindow->buttonsWidget->nextButton;
@@ -379,14 +385,14 @@ void NewProjTab::showProjectInfo(const QString &typed)
 
     if (name.isEmpty()) {
         label03->setText(translate(_TYPENEWPROJ));
-        label01->setText(translate(_PROJNAME));
+        setNameLabel(_PROJNAME);
     } else if (!profile.isEmpty() && QFileInfo(profile).size() > 0) {
         label03->setText(HTTraQt::profileValue(dir, "CurrentUrl"));
         comboProjCat->setCurrentText(HTTraQt::profileValue(dir, "Category"));
-        label01->setText(translate(_PROJNAME));
+        setNameLabel(_PROJNAME);
     } else {
         label03->setText(translate(_NEWPROJECT));
-        label01->setText(translate(_NEWPROJNAME));
+        setNameLabel(_NEWPROJNAME);
     }
 }
 
@@ -419,19 +425,19 @@ void NewProjTab::changeProjname(QString stl)      //kompletter name
 
     if (stl.length() == 0 || stl.length() > HTS_URLMAXSIZE) {
         label03->setText(translate(_TYPENEWPROJ));
-        label01->setText(translate(_PROJNAME));
+        setNameLabel(_PROJNAME);
     } else {
         tempName = projectProfile(stl);
         found = !tempName.isEmpty() && QFileInfo(tempName).size() > 0;
 
         if (found == false) {
             label03->setText(translate(_NEWPROJECT));
-            label01->setText(translate(_NEWPROJNAME));
+            setNameLabel(_NEWPROJNAME);
         } else {
             // Only shown, as in WinHTTrack: Next applies the profile, so loaded options survive a selection.
             comboProjCat->setCurrentText(HTTraQt::profileValue(stl, "Category"));
             label03->setText(HTTraQt::profileValue(stl, "CurrentUrl"));
-            label01->setText(translate(_PROJNAME));
+            setNameLabel(_PROJNAME);
         }
 
     }

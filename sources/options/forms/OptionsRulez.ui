@@ -58,9 +58,6 @@ Example: +*.zip -www.*.com -www.*.edu/cgi-bin/*.cgi</string>
          <property name="text">
           <string>Pictures</string>
          </property>
-         <property name="shortcut">
-          <string>Alt+J</string>
-         </property>
         </widget>
        </item>
        <item>
@@ -68,18 +65,12 @@ Example: +*.zip -www.*.com -www.*.edu/cgi-bin/*.cgi</string>
          <property name="text">
           <string>Archives</string>
          </property>
-         <property name="shortcut">
-          <string>Alt+Z</string>
-         </property>
         </widget>
        </item>
        <item>
         <widget class="QCheckBox" name="label1023">
          <property name="text">
           <string>Multimedia</string>
-         </property>
-         <property name="shortcut">
-          <string>Alt+V</string>
          </property>
         </widget>
        </item>
@@ -160,18 +151,12 @@ Example: +*.zip -www.*.com -www.*.edu/cgi-bin/*.cgi</string>
           <property name="text">
            <string>+</string>
           </property>
-          <property name="shortcut">
-           <string>Alt+E</string>
-          </property>
          </widget>
         </item>
         <item row="1" column="3">
          <widget class="QPushButton" name="label1093">
           <property name="text">
            <string>-</string>
-          </property>
-          <property name="shortcut">
-           <string/>
           </property>
          </widget>
         </item>

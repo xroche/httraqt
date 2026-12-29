@@ -10,6 +10,7 @@
 #include "AcceptDialog.h"
 #include "acceptrows.h"
 #include "check.h"
+#include "altletter.h"
 
 int MessageBox::exec(QWidget *, const QString &, const QString &, QMessageBox::Icon, QMessageBox::StandardButton)
 {
@@ -54,7 +55,7 @@ int main(int argc, char **argv)
 
     bool imagesLabel = false;
     for (QLabel *l : d.findChildren<QLabel *>()) {
-        imagesLabel = imagesLabel || l->text() == cTranslator::translate(_ACCEPT_IMAGE);
+        imagesLabel = imagesLabel || noAlt(l->text()) == cTranslator::translate(_ACCEPT_IMAGE);
     }
     expect(imagesLabel, "the image row has its label");
 

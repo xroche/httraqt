@@ -24,7 +24,10 @@
 #include <QWidget>
 #include "includes/httraqt.h"
 #include "includes/InsertUrlDialog.h"
+#include "includes/OptionsTab.h"
+#include "includes/urllogin.h"
 #include "includes/fitscreen.h"
+#include "includes/mnemonic.h"
 
 
 InsertUrlDialog::InsertUrlDialog(QWidget *parent)
@@ -36,6 +39,10 @@ InsertUrlDialog::InsertUrlDialog(QWidget *parent)
 
     connect(label2, &QPushButton::clicked, this, &InsertUrlDialog::close);
     connect(label1, &QPushButton::clicked, this, &InsertUrlDialog::onOk);
+    connect(label1234, &QLineEdit::textEdited, this, [this] {
+        labelError->hide();
+        label1234->setAccessibleDescription(QString());
+    });
 
     translateDialog();
     fitWindow(this);
@@ -55,6 +62,7 @@ void InsertUrlDialog::translateDialog()
     label1234->setToolTip(translate(_URL_ADDR_TIP));
     label1233->setToolTip(translate(_LOGIN_TIP));
     label1232->setToolTip(translate(_PASS_TIP));
+    giveMnemonics({this});
 }
 
 
@@ -67,6 +75,23 @@ void InsertUrlDialog::onOk()
     // The label already shows "http://", so drop a typed copy.
     if (m_urladr.startsWith("http://")) {
         m_urladr = m_urladr.mid(7);
+    }
+
+    m_url.clear();
+
+    if (!m_urladr.trimmed().isEmpty()) {
+        m_url = OptionsTab::getAndTestUrlString(urlWithLogin(m_urllogin, m_urlpass, m_urladr));
+
+        // A wrong address keeps the dialog open, so the typed text is not lost.
+        if (m_url.isEmpty()) {
+            labelError->setText(translate(_WRONGURLS));
+            labelError->show();
+            // Screen readers can read it from the field.
+            label1234->setAccessibleDescription(labelError->text());
+            label1234->setFocus();
+            label1234->selectAll();
+            return;
+        }
     }
 
     accept();

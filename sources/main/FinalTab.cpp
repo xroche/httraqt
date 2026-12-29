@@ -171,13 +171,19 @@ void FinalTab::showLogText(bool shown)
 
     if (shown) {
         label3->setText(text);
+
+        if (isVisible()) {
+            mainWindow->wizardMnemonics(); // a hidden page gets its letters when shown
+        }
+
         // The blank phase must not shrink the button.
         label3->setMinimumSize(label3->sizeHint().expandedTo(logMinSize));
         return;
     }
 
+    const QString lettered = label3->text();
     label3->setText(QString());
-    label3->setShortcut(QKeySequence::mnemonic(text));
+    label3->setShortcut(QKeySequence::mnemonic(lettered));
 }
 
 

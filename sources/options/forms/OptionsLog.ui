@@ -39,9 +39,6 @@
        <property name="text">
         <string>Store ALL files in cache</string>
        </property>
-       <property name="shortcut">
-        <string>Alt+F</string>
-       </property>
       </widget>
      </item>
      <item row="1" column="0" colspan="2">
@@ -54,9 +51,6 @@
        </property>
        <property name="text">
         <string>Do not re-download locally erased files</string>
-       </property>
-       <property name="shortcut">
-        <string>Alt+Y</string>
        </property>
       </widget>
      </item>
@@ -137,9 +131,6 @@
        </property>
        <property name="text">
         <string>Create Log files</string>
-       </property>
-       <property name="shortcut">
-        <string>Alt+C</string>
        </property>
       </widget>
      </item>

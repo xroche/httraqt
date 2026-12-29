@@ -120,11 +120,35 @@ bool hasMirrorCache(const QString &dir, const QString &prefix)
 
 bool resetOptionsLog(const QString &dir)
 {
-    if (!hasMirrorCache(dir)) {
+    const QString log = dir + "/hts-cache/doit.log";
+
+    // The engine replays doit.log without the launch checks.
+    if (!QFileInfo::exists(log) && !isLinkFile(log)) {
         return true;
     }
 
-    return writePrivateFile(dir + "/hts-cache/doit.log");
+    return writePrivateFile(log);
+}
+
+bool engineKeepsPath(const QString &dir)
+{
+    if (!QDir::isAbsolutePath(dir)) {
+        return false;
+    }
+
+    for (const QChar c : dir) {
+        if (c == ',' || c == '"' || c.unicode() < 0x20) {
+            return false;
+        }
+
+#ifndef Q_OS_WIN
+        if (c == '\\') {
+            return false;
+        }
+#endif
+    }
+
+    return !dir.endsWith('#');
 }
 
 bool markInterrupted(const QString &dir, bool resumable)

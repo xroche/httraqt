@@ -298,9 +298,6 @@
        <property name="text">
         <string>Persistent connections (Keep-Alive)</string>
        </property>
-       <property name="shortcut">
-        <string>Alt+K</string>
-       </property>
       </widget>
      </item>
      <item row="7" column="0" colspan="4">

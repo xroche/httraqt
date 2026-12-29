@@ -63,9 +63,13 @@ bool prepareSettingsFile(const QString &path);
 /// Does the project folder @p dir hold a @p prefix cache: hts-cache/<prefix>.zip, or <prefix>.dat with <prefix>.ndx?
 bool hasMirrorCache(const QString &dir, const QString &prefix = "new");
 
-/// Empties hts-cache/doit.log in the project folder @p dir when a cache exists, so the engine drops the old options.
+/// Empties hts-cache/doit.log in the project folder @p dir when it exists or is a link.
 /// Returns false if the log could not be written.
 bool resetOptionsLog(const QString &dir);
+
+/// Would the engine use @p dir unchanged as its -O folder? A relative path is refused. The engine splits a path at a
+/// comma, drops quotes and control characters, reads a backslash as a slash outside Windows, and expands a trailing #.
+bool engineKeepsPath(const QString &dir);
 
 /// Creates hts-cache/interrupted.lock in the project folder @p dir if @p resumable, else removes it.
 /// Returns false if the lock could not be created.

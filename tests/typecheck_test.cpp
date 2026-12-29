@@ -14,6 +14,7 @@
 #include "OptionsDialog.h"
 #include "resourcedirs.h"
 #include "wini.h"
+#include "altletter.h"
 
 namespace
 {
@@ -78,7 +79,7 @@ void defaults(HTTraQt *app)
 
     expect(shown == d.translate(_TYPE_CHECK_LIST).split('\n') && shown.size() == 3, "the entries match the catalog text");
     expect(c->currentIndex() == 1, "the list shows Yes");
-    expect(d.findChild<QLabel *>("labelTypeCheck")->text() == d.translate(_TYPE_CHECK), "the list has its label");
+    expect(noAlt(d.findChild<QLabel *>("labelTypeCheck")->text()) == d.translate(_TYPE_CHECK), "the list has its label");
     expect(c->toolTip() == d.translate(_TYPE_CHECK_TIP), "the list has its tooltip");
     expect(c->property("helpTopic").toString() == "opt-type-check" && optionHelpTopics().contains("opt-type-check"),
            "the list names its guide section, which is a help target");

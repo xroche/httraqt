@@ -121,6 +121,16 @@
     </widget>
    </item>
    <item>
+    <widget class="QLabel" name="labelError">
+     <property name="visible">
+      <bool>false</bool>
+     </property>
+     <property name="wordWrap">
+      <bool>true</bool>
+     </property>
+    </widget>
+   </item>
+   <item>
     <layout class="QHBoxLayout" name="horizontalLayout">
      <item>
       <spacer name="horizontalSpacer">
@@ -146,9 +156,6 @@
       <widget class="QPushButton" name="label1">
        <property name="text">
         <string>OK</string>
-       </property>
-       <property name="shortcut">
-        <string>Alt+K</string>
        </property>
        <property name="default">
         <bool>true</bool>
