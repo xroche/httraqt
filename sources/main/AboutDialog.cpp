@@ -45,6 +45,7 @@ AboutDialog::AboutDialog(QWidget *parent, Qt::WindowFlags fl)
     this->mainWindow->linkBanner(label_2);
 
     fitScrollArea(wrapInScrollArea(label));
+    pushButton->setFocus();
 }
 
 
@@ -63,6 +64,7 @@ void AboutDialog::translateDialog()
     outStr += "<br>HTTraQt <a href=\"" + QString(HTTRAQT_STR) + "\">" + QString(HTTRAQT_STR) + "</a>";
 
     label->setText(outStr);
+    label->setTextInteractionFlags(Qt::TextBrowserInteraction); // Tab reaches the links
 
     QString t = "<b>" + translate(_HOW_THANK) + "</b><br><br>"
                 "- " + translate(_SHARE_LINK) + "<br>"
@@ -72,7 +74,5 @@ void AboutDialog::translateDialog()
 
     label_3->setText(t);
     label_3->setTextFormat(Qt::RichText);
-    label_3->setTextInteractionFlags(Qt::TextBrowserInteraction);
-    label_3->setOpenExternalLinks(true);
 }
 
