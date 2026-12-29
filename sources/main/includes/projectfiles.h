@@ -42,6 +42,10 @@ QString projectProfile(const QString &dir);
 /// Returns the project named by a drop of one local .whtt file or project folder, or nothing.
 std::optional<ProjectRef> droppedProject(const QList<QUrl> &urls);
 
+/// Does @p url name a file on another host? Windows opens one with the user's login, even to read its type,
+/// so a caller must not touch it.
+bool isNetworkFile(const QUrl &url);
+
 /// Does @p project's folder hold an hts-cache folder (if a link, one with a cache in it), or a linprofile.ini file that is not a link?
 bool isProjectDir(const ProjectRef &project);
 

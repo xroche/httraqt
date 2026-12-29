@@ -10,10 +10,10 @@
 #include "droppedurls.h"
 #include "projectfiles.h"
 
-// Does @p u name a file on another host? Windows opens one with the user's login, even to read its type.
-static bool isNetworkFile(const QUrl &u)
+// Is @p s a dropped address naming a file on another host, as a file: URL or a \\host or //host path?
+static bool isNetworkAddress(const QString &s)
 {
-    return u.isLocalFile() && (!u.host().isEmpty() || u.path().startsWith("//") || u.toLocalFile().startsWith("\\\\"));
+    return s.startsWith("\\\\") || s.startsWith("//") || isNetworkFile(QUrl(s));
 }
 
 // Returns the URL= value of a .url file, or "" if none. A drag reads it at every move, so it must be a small local file.
@@ -55,7 +55,7 @@ QStringList droppedUrls(const QMimeData *mime)
             const bool shortcut = u.isLocalFile() && u.toLocalFile().endsWith(".url", Qt::CaseInsensitive);
             const QString s = shortcut ? shortcutTarget(u.toLocalFile()) : u.toString(QUrl::FullyEncoded);
 
-            if (!s.isEmpty()) {
+            if (!s.isEmpty() && !isNetworkAddress(s)) {
                 res << s;
             }
         }
@@ -65,7 +65,11 @@ QStringList droppedUrls(const QMimeData *mime)
 
     if (mime->hasText()) {
         // The engine splits the address list on blanks too.
-        res = mime->text().split(QRegularExpression("\\s+"), Qt::SkipEmptyParts);
+        for (const QString &w : mime->text().split(QRegularExpression("\\s+"), Qt::SkipEmptyParts)) {
+            if (!isNetworkAddress(w)) {
+                res << w;
+            }
+        }
     }
 
     return res;
@@ -85,8 +89,39 @@ bool UrlDropFilter::takes(const QMimeData *mime) const
     return !droppedUrls(mime).isEmpty();
 }
 
+// Does @p mime carry a file on another host? The widget would insert it as text, so the drag is refused whole.
+static bool carriesNetworkFile(const QMimeData *mime)
+{
+    if (mime == nullptr || !mime->hasUrls()) {
+        return false;
+    }
+
+    for (const QUrl &u : mime->urls()) {
+        if (isNetworkFile(u)) {
+            return true;
+        }
+    }
+
+    return false;
+}
+
 bool UrlDropFilter::eventFilter(QObject *watched, QEvent *event)
 {
+    switch (event->type()) {
+        case QEvent::DragEnter:
+        case QEvent::DragMove:
+        case QEvent::Drop:
+            if (carriesNetworkFile(static_cast<QDropEvent*>(event)->mimeData())) {
+                event->ignore();
+                return true;
+            }
+
+            break;
+
+        default:
+            break;
+    }
+
     switch (event->type()) {
         case QEvent::DragEnter:
         case QEvent::DragMove: {
