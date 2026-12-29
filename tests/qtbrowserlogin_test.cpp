@@ -64,6 +64,7 @@ static bool blockByFilter = false;
 static QByteArray echoedCookie;
 static int echoes = 0;
 static int hangs = 0;
+static QPointer<QTcpSocket> hung;
 
 static void watchWarnings(QtMsgType type, const QMessageLogContext &, const QString &msg)
 {
@@ -87,6 +88,7 @@ static void answer(QTcpSocket *s)
 
     if (path == "/hang") {
         hangs++;
+        hung = s;
         return;
     }
 
@@ -596,10 +598,22 @@ static void testDoneBeforeCommit(QWidget *parent, bool clear)
         }
 
         button(w, "Done")->click();
+        expect(!traced.events.contains(traceOf(HTS_BL_EV_NAV_DONE, 200)), "the page never loaded");
+
+        // A page that loads or fails after Done does not count either.
+        if (!hung.isNull()) {
+            const QByteArray body = "<html><body>late</body></html>";
+
+            if (!clear) {
+                hung->write("HTTP/1.1 200 OK\r\nContent-Type: text/html\r\nContent-Length: "
+                            + QByteArray::number(body.size()) + "\r\nConnection: close\r\n\r\n" + body);
+            }
+
+            hung->disconnectFromHost();
+        }
     }
 
     expect(finishedWith(h, HTS_BL_RESULT_DONE_BUTTON), "Done ends the session before the page commits");
-    expect(!traced.events.contains(traceOf(HTS_BL_EV_NAV_DONE, 200)), "the page never loaded");
     expect(!h.info.contains("final-url"),
            qPrintable("no final-url before a page commits, got " + QString::fromUtf8(h.info.value("final-url"))));
     api->forget("hang", HTS_BL_PROFILE_MEMORY, 0);

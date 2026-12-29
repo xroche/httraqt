@@ -539,11 +539,16 @@ void finish(Session *s, int32_t result)
 
     Backend &b = bk();
     const hts_browser_login_id id = s->id;
+    // A harvest noted the view when it started, so a page that commits later does not count.
+    const bool noted = s->state == State::Ending;
     s->state = State::Finishing;
     deliverOpen(s);
 
     // on_open may have destroyed the parent, and the window with it.
-    noteView(s);
+    if (!noted) {
+        noteView(s);
+    }
+
     const QString userAgent = s->profile->web->httpUserAgent();
 
     const bool harvested = result == HTS_BL_RESULT_DONE_BUTTON || result == HTS_BL_RESULT_DONE_WINDOW
@@ -935,7 +940,7 @@ void buildPage(Session *s, const QUrl &url)
         trace(id, HTS_BL_EV_NAV_DONE, li.url().toString(), http ? li.errorCode() : noHttpStatus);
 
         // WebView2 commits an error page at the failed URL, so WinHTTrack reports it.
-        if (li.status() == QWebEngineLoadingInfo::LoadFailedStatus && !li.url().isEmpty()) {
+        if (li.status() == QWebEngineLoadingInfo::LoadFailedStatus && t->state == State::Open && !li.url().isEmpty()) {
             t->finalUrl = li.url().toString(QUrl::FullyEncoded);
         }
 
