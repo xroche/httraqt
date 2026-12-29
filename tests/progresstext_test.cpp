@@ -41,27 +41,26 @@ int main()
     const auto tr = cTranslator::translate;
 
     // A stop wins over every other state.
-    expect(statusText(true, false, false, false, 0, shown).isEmpty(), "stopping shows nothing");
-    expect(statusText(true, false, false, true, 3, shown).isEmpty(), "stopping during phase 3 shows nothing");
-    expect(statusText(true, true, true, true, 1, shown).isEmpty(), "stopping hides the pause");
+    expect(statusText(true, false, false, 0, shown).isEmpty(), "stopping shows nothing");
+    expect(statusText(true, false, true, 3, shown).isEmpty(), "stopping during phase 3 shows nothing");
+    expect(statusText(true, true, true, 1, shown).isEmpty(), "stopping hides the pause");
 
-    expect(statusText(false, true, true, false, 0, shown) == tr(_PAUSED), "paused, blink on: says paused");
-    expect(statusText(false, true, false, false, 0, shown).isEmpty(), "paused, blink off: empty");
-    expect(statusText(false, true, false, true, 3, shown).isEmpty(), "paused, blink off, parsing: empty");
-    expect(statusText(false, true, true, true, 3, shown) == tr(_PAUSED), "the pause wins over the parse");
+    expect(statusText(false, true, false, 0, shown) == tr(_PAUSED), "paused: says paused");
+    expect(statusText(false, true, true, 3, shown) == tr(_PAUSED), "the pause wins over the parse");
+    expect(tr(_PAUSED).contains("[" + tr(_MIRROR) + "]/[" + tr(_PAUSETRANSF) + "]"), "the pause names the menu that holds Pause transfer");
 
-    expect(statusText(false, false, false, false, 0, shown) == tr(_RECFILES), "not parsing: receiving files");
-    expect(statusText(false, false, true, false, 4, shown) == tr(_RECFILES), "not parsing ignores the phase and the blink");
+    expect(statusText(false, false, false, 0, shown) == tr(_RECFILES), "not parsing: receiving files");
+    expect(statusText(false, false, false, 4, shown) == tr(_RECFILES), "not parsing ignores the phase");
 
     // hts_is_testing() phases, as httrack-library.h names them.
-    expect(statusText(false, false, false, true, 0, shown) == tr(_PARSHTML), "phase 0: parsing HTML");
-    expect(statusText(false, false, false, true, 1, shown) == tr(_TESTINGLINKS), "phase 1: testing links");
-    expect(statusText(false, false, false, true, 2, shown) == tr(_PURG), "phase 2: purging");
-    expect(statusText(false, false, false, true, 3, shown) == tr(_LCACHE), "phase 3: loading the cache");
-    expect(statusText(false, false, false, true, 4, shown) == tr(_WAITTIME), "phase 4: waiting for the start time");
-    expect(statusText(false, false, false, true, 5, shown) == tr(_TRDATA), "phase 5: transferring data");
-    expect(statusText(false, false, false, true, 6, shown) == shown, "an unknown phase keeps the shown text");
-    expect(statusText(false, false, false, true, -1, shown) == shown, "a negative phase keeps the shown text");
+    expect(statusText(false, false, true, 0, shown) == tr(_PARSHTML), "phase 0: parsing HTML");
+    expect(statusText(false, false, true, 1, shown) == tr(_TESTINGLINKS), "phase 1: testing links");
+    expect(statusText(false, false, true, 2, shown) == tr(_PURG), "phase 2: purging");
+    expect(statusText(false, false, true, 3, shown) == tr(_LCACHE), "phase 3: loading the cache");
+    expect(statusText(false, false, true, 4, shown) == tr(_WAITTIME), "phase 4: waiting for the start time");
+    expect(statusText(false, false, true, 5, shown) == tr(_TRDATA), "phase 5: transferring data");
+    expect(statusText(false, false, true, 6, shown) == shown, "an unknown phase keeps the shown text");
+    expect(statusText(false, false, true, -1, shown) == shown, "a negative phase keeps the shown text");
 
     return exitCode();
 }
