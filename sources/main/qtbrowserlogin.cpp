@@ -135,7 +135,6 @@ struct Session {
     QLabel *status = nullptr;
     QStringList sites;
     QString finalUrl;
-    QUrl loading; // the main-frame load in progress, which has not committed
     QString windowSizeText; // "WIDTHxHEIGHT" once known
     QSize wantedView; // the view's size until its first build
     // configure() values as of open()
@@ -929,8 +928,8 @@ void buildPage(Session *s, const QUrl &url)
 
         t->address->setText(u.toString());
 
-        // A pending load is not in the history yet, but a pending history load may be.
-        if (t->page != nullptr && u != t->loading && u == t->page->history()->currentItem().url()) {
+        // A pending load is not in the history yet.
+        if (t->page != nullptr && u == t->page->history()->currentItem().url()) {
             noteUrl(t, u);
         }
 
@@ -946,14 +945,8 @@ void buildPage(Session *s, const QUrl &url)
         }
 
         if (li.status() == QWebEngineLoadingInfo::LoadStartedStatus) {
-            t->loading = li.url();
             trace(id, HTS_BL_EV_NAV_START, li.url().toString());
             return;
-        }
-
-        // The end of a load it replaced must not clear it.
-        if (li.url() == t->loading) {
-            t->loading.clear();
         }
 
         if (li.status() == QWebEngineLoadingInfo::LoadStoppedStatus) {

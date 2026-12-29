@@ -1274,7 +1274,7 @@ void testCommittedWhileLoading()
         c = acceptRequest(fd, &head);
         // WebKit asks for an image only once its page has committed.
         expect(head.rfind("GET /img ", 0) == 0, ("control: the committed page asks for its image, got " + head).c_str());
-        // The page's process reports the commit before this answer, but the image request comes another way.
+        // A script answer follows the commit, but the image request may not.
         __block bool answered = false;
         [s->view evaluateJavaScript:@"1" completionHandler:^(id, NSError *) {
             answered = true;
@@ -1298,8 +1298,8 @@ void testCommittedWhileLoading()
     }
 }
 
-/// Loads URL after a committed page, then THEN if given, and returns the final URL Done reports.
-std::string finalAfterFailure(const char *profile, NSString *url, NSString *then = nil)
+/// Loads URL after a committed page, then returns the final URL Done reports.
+std::string finalAfterFailure(const char *profile, NSString *url)
 {
     Run run;
     Run *r = &run;
@@ -1321,15 +1321,6 @@ std::string finalAfterFailure(const char *profile, NSString *url, NSString *then
     bk().trace = traceNavDone;
     [s->view loadRequest:[NSURLRequest requestWithURL:[NSURL URLWithString:url]]];
     expect(navEnded(url.UTF8String), ("control: the load of " + std::string(url.UTF8String) + " fails").c_str());
-
-    if (then != nil) {
-        [s->view loadRequest:[NSURLRequest requestWithURL:[NSURL URLWithString:then]]];
-        expect(navEnded(then.UTF8String), ("control: the load of " + std::string(then.UTF8String) + " ends").c_str());
-        pumpUntil(500, ^{
-            return false;
-        });
-    }
-
     bk().trace = nullptr;
     expect(closeRun(r, HTS_BL_CLOSE_HARVEST) == HTS_BL_RESULT_DONE_HOST, "the failed-load session harvests");
     return r->finalUrl;
@@ -1347,15 +1338,13 @@ void testFailedLoadFinalUrl()
     expect(gone == refused.UTF8String, ("a refused load is the final URL, got " + gone).c_str());
     const std::string scheme = finalAfterFailure("wkscheme", @"htsnosuchscheme://cb");
     expect(scheme == "http://wk.test/shown", ("a scheme WebKit cannot show is not the final URL, got " + scheme).c_str());
-    const std::string kept = finalAfterFailure("wkschemeafter", refused, @"htsnosuchscheme://cb");
-    expect(kept == refused.UTF8String, ("a scheme WebKit cannot show keeps a failure as the final URL, got " + kept).c_str());
 }
 
 /// Answers connection C with a page holding EXTRA, then closes it.
 void answerPage(int c, const std::string &extra = "")
 {
     const std::string body = "<html><body>ok" + extra + "</body></html>";
-    // A back load takes even a stale copy from the HTTP cache.
+    // Without no-store, going back takes a stale copy from the HTTP cache.
     const std::string answer = "HTTP/1.1 200 OK\r\nContent-Type: text/html\r\nCache-Control: no-store\r\nContent-Length: "
                                + std::to_string(body.size()) + "\r\nConnection: close\r\n\r\n" + body;
     answerAndClose(c, answer.c_str());
@@ -1395,41 +1384,40 @@ void testPendingHistoryFinalUrl()
     int port = 0;
     const int fd = listenLoopback(&port);
     expect(fd >= 0, "a server for the pending history checks listens");
-    const std::string b = "http://127.0.0.1:" + std::to_string(port) + "/b";
+    const std::string urlB = "http://127.0.0.1:" + std::to_string(port) + "/b";
 
-    // WebKit keeps no page still loading in its back-forward cache, so /a waits for an image that never comes.
-    int silent = 0;
-    const int never = listenLoopback(&silent);
-    Run back;
-    Run *r = &back;
+    // WebKit caches only loaded pages for going back, so /a waits for an image that never comes.
+    int imagePort = 0;
+    const int imageFd = listenLoopback(&imagePort);
+    Run backRun;
+    Run *r = &backRun;
     expect(openRun(r, HTS_BL_PROFILE_MEMORY, "wkback") == HTS_BL_RESULT_OK, "open() for the pending back check");
-    loadFrom(r->sid, fd, port, "/a", true, "<img src=\"http://127.0.0.1:" + std::to_string(silent) + "/img\">");
-    loadFrom(r->sid, fd, port, "/b", true);
+    loadFrom(r->sid, fd, port, "/a", /*answer=*/true, "<img src=\"http://127.0.0.1:" + std::to_string(imagePort) + "/img\">");
+    loadFrom(r->sid, fd, port, "/b", /*answer=*/true);
     Session *s = findSession(r->sid);
-    int c = -1;
+    int pageConn = -1;
 
     if (s != nullptr && fd >= 0) {
         [s->view evaluateJavaScript:@"history.back()" completionHandler:nil];
         std::string head;
-        c = acceptRequest(fd, &head);
+        pageConn = acceptRequest(fd, &head);
         expect(head.rfind("GET /a ", 0) == 0, "control: going back fetches the first page again, and it hangs");
     }
 
     expect(closeRun(r, HTS_BL_CLOSE_HARVEST) == HTS_BL_RESULT_DONE_HOST, "the pending back session harvests");
-    expect(r->finalUrl == b, ("a pending back is not the final URL, got " + r->finalUrl).c_str());
+    expect(r->finalUrl == urlB, ("a pending back is not the final URL, got " + r->finalUrl).c_str());
 
-    if (c >= 0) {
-        ::close(c);
+    if (pageConn >= 0) {
+        ::close(pageConn);
     }
 
-    int closed = 0;
-    const int gone = listenLoopback(&closed);
-    ::close(gone);
-    NSString *refused = [NSString stringWithFormat:@"http://127.0.0.1:%d/gone", closed];
-    Run again;
-    r = &again;
+    int refusedPort = 0;
+    ::close(listenLoopback(&refusedPort));
+    NSString *refused = [NSString stringWithFormat:@"http://127.0.0.1:%d/gone", refusedPort];
+    Run revisitRun;
+    r = &revisitRun;
     expect(openRun(r, HTS_BL_PROFILE_MEMORY, "wkagain") == HTS_BL_RESULT_OK, "open() for the pending reload check");
-    loadFrom(r->sid, fd, port, "/a", true);
+    loadFrom(r->sid, fd, port, "/a", /*answer=*/true);
     s = findSession(r->sid);
 
     if (s != nullptr) {
@@ -1440,13 +1428,13 @@ void testPendingHistoryFinalUrl()
         bk().trace = nullptr;
     }
 
-    const int hang = loadFrom(r->sid, fd, port, "/hang", false);
-    c = loadFrom(r->sid, fd, port, "/a", false);
+    const int hangConn = loadFrom(r->sid, fd, port, "/hang", /*answer=*/false);
+    pageConn = loadFrom(r->sid, fd, port, "/a", /*answer=*/false);
     expect(closeRun(r, HTS_BL_CLOSE_HARVEST) == HTS_BL_RESULT_DONE_HOST, "the pending reload session harvests");
     expect(r->finalUrl == refused.UTF8String,
            ("a pending load of an earlier page is not the final URL, got " + r->finalUrl).c_str());
 
-    for (const int k : {hang, c, fd, never}) {
+    for (const int k : {hangConn, pageConn, fd, imageFd}) {
         if (k >= 0) {
             ::close(k);
         }

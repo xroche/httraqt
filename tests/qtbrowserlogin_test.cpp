@@ -106,6 +106,8 @@ static void answer(QTcpSocket *s)
     } else if (path == "/tomyapp") {
         head = "HTTP/1.1 302 Found\r\nLocation: myapp://cb\r\n";
         body.clear();
+    } else if (path == "/stuck") {
+        body = "<html><body><img src=/hang></body></html>";
     } else if (path == "/rewrite") {
         // The image never answers, so the page is still loading when its script changes the URL.
         body = "<html><body><img src=/hang><script>history.replaceState(null, '', '/after');</script></body></html>";
@@ -1100,6 +1102,17 @@ static void testFinalUrlIsLastPage(QWidget *parent)
     expect(again == (base + "/home").toUtf8(),
            qPrintable("the same page loaded after a failure is the final URL, got " + QString::fromUtf8(again)));
 
+    const QByteArray stuck = finalAfter(parent, "/home", [](QDialog * w) {
+        expect(loaded(), "the first page loads");
+        const int before = hangs;
+        visit(w, "/stuck");
+        expect(waitFor([w, before]() {
+            return hangs > before && w->findChild<QWebEngineView *>()->url().path() == "/stuck";
+        }), "control: the second page shows while its image hangs");
+    });
+    expect(stuck == (base + "/stuck").toUtf8(),
+           qPrintable("a page still loading an image is the final URL, got " + QString::fromUtf8(stuck)));
+
     onces = 0;
     const QByteArray back = finalAfter(parent, "/once", [](QDialog * w) {
         expect(loaded(), "the first page loads");
@@ -1115,7 +1128,7 @@ static void testFinalUrlIsLastPage(QWidget *parent)
     expect(back == (base + "/b").toUtf8(), qPrintable("a pending back is not the final URL, got " + QString::fromUtf8(back)));
 
     onces = 0;
-    const QByteArray pendingAgain = finalAfter(parent, "/once", [](QDialog * w) {
+    const QByteArray pendingRevisit = finalAfter(parent, "/once", [](QDialog * w) {
         expect(loaded(), "the first page loads");
         refuse(w);
         const int before = hangs;
@@ -1128,8 +1141,8 @@ static void testFinalUrlIsLastPage(QWidget *parent)
             return hangs > before + 1;
         }), "control: the first page hangs when loaded again");
     });
-    expect(pendingAgain == "http://127.0.0.1:1/",
-           qPrintable("a pending load of an earlier page is not the final URL, got " + QString::fromUtf8(pendingAgain)));
+    expect(pendingRevisit == "http://127.0.0.1:1/",
+           qPrintable("a pending load of an earlier page is not the final URL, got " + QString::fromUtf8(pendingRevisit)));
 
     const int before = hangs;
     const QByteArray rewritten = finalAfter(parent, "/rewrite", [before](QDialog * w) {

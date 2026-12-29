@@ -119,9 +119,8 @@ struct Session {
     NSTextField *status = nil;
     WKNavigation *errorNav = nil; // our own TLS error page
     NSURL *provisional = nil;
-    WKNavigation *pendingNav = nil; // the main-frame load in progress, which has not committed
-    NSURL *pending = nil; // its URL
-    NSURL *committed = nil; // the URL of the page shown, which WebKit restores after a failure
+    WKNavigation *pendingNav = nil; // the main-frame load not yet committed, whose URL is provisional
+    NSURL *committed = nil; // the page shown, whose URL WebKit restores after a failure
     int32_t navStatus = noHttpStatus;
     std::vector<std::string> sites;
     NSString *finalUrl = @"";
@@ -1329,17 +1328,16 @@ void navFailed(hts_browser_login_id sid, WKNavigation *nav, NSError *e)
         return;
     }
 
+    if (nav == s->pendingNav) {
+        s->pendingNav = nil;
+    }
+
     if (([e.domain isEqualToString:NSURLErrorDomain] && e.code == NSURLErrorCancelled)
             || ([e.domain isEqualToString:@"WebKitErrorDomain"] && e.code == frameLoadInterrupted)) {
         return; // replaced by another load, or a download refused
     }
 
     NSURL *failed = e.userInfo[NSURLErrorFailingURLErrorKey] ?: s->provisional;
-
-    if (nav == s->pendingNav) {
-        s->pendingNav = nil;
-        s->pending = nil;
-    }
 
     // WebView2 commits an error page at the failed URL, so WinHTTrack reports it.
     if ([e.domain isEqualToString:NSURLErrorDomain]) {
@@ -1472,9 +1470,10 @@ bool testPinned(SecTrustRef trust)
     if (s != nullptr && s->view == object && s->errorNav == nil && s->view.URL != nil) {
         s->address.stringValue = s->view.URL.absoluteString;
 
-        // A pending load is not in the history yet, but a pending history load may be.
+        // A pending back or Go can already be the current history item, and a failure keeps the page it left.
         if ((!s->view.loading || [s->view.URL isEqual:s->view.backForwardList.currentItem.URL])
-                && ![s->view.URL isEqual:s->pending] && ![s->view.URL isEqual:s->committed]) {
+                && !(s->pendingNav != nil && [s->view.URL isEqual:s->provisional])
+                && ![s->view.URL isEqual:s->committed]) {
             s->committed = s->view.URL;
             noteFinal(s, s->view.URL);
         }
@@ -1518,23 +1517,19 @@ bool testPinned(SecTrustRef trust)
     s->errorNav = nil;
     s->provisional = webView.URL;
     s->pendingNav = navigation;
-    s->pending = webView.URL;
     s->navStatus = noHttpStatus;
     trace(self.sid, HTS_BL_EV_NAV_START, webView.URL.absoluteString);
 }
 
 - (void)webView:(WKWebView *)webView didReceiveServerRedirectForProvisionalNavigation:(WKNavigation *)navigation
 {
+    (void) navigation;
     Session *s = findSession(self.sid);
 
     // The site before the redirect answered with it.
     if (s != nullptr) {
         addSite(s, s->provisional);
         s->provisional = webView.URL;
-
-        if (navigation == s->pendingNav) {
-            s->pending = webView.URL;
-        }
     }
 }
 
@@ -1561,20 +1556,14 @@ bool testPinned(SecTrustRef trust)
 {
     Session *s = findSession(self.sid);
 
-    if (s == nullptr || navigation == s->errorNav) {
-        return;
+    if (s != nullptr) {
+        if (navigation == s->pendingNav) {
+            s->pendingNav = nil;
+        }
+
+        s->committed = webView.URL;
+        noteFinal(s, webView.URL);
     }
-
-    // An older load's URL is not the view's, once a later Go started.
-    NSURL *u = navigation == s->pendingNav ? webView.URL : (webView.backForwardList.currentItem.URL ?: webView.URL);
-
-    if (navigation == s->pendingNav) {
-        s->pendingNav = nil;
-        s->pending = nil;
-    }
-
-    s->committed = u;
-    noteFinal(s, u);
 }
 
 - (void)webView:(WKWebView *)webView didFinishNavigation:(WKNavigation *)navigation
