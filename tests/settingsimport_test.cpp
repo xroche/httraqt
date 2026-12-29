@@ -51,7 +51,7 @@ int main(int argc, char **argv)
     check(tmp.isValid(), "temporary folder");
     const QStringList recent{"/a/one.whtt", "/b/two.whtt"};
 #if defined(Q_OS_WIN) || defined(Q_OS_MACOS)
-    check(defaultWorkDir() == QDir::homePath() + "/My Web Sites", "a new install keeps My Web Sites");
+    check(defaultWorkDir() == QDir::homePath() + "/My Web Sites", "a new install does not use My Web Sites");
 #else
     check(defaultWorkDir() == QDir::homePath() + "/websites", "a new install does not use ~/websites, as WebHTTrack does");
 #endif
@@ -147,6 +147,12 @@ int main(int argc, char **argv)
     HTTraQt *fresh = new HTTraQt(0, Qt::Window);
     QApplication::processEvents();
     check(fresh->currentWorkDir == defaultWorkDir(), "a start with no saved base folder does not use the default one");
+
+    s.setValue("WorkDir", QString());
+    s.sync();
+    HTTraQt *emptied = new HTTraQt(0, Qt::Window);
+    QApplication::processEvents();
+    check(emptied->currentWorkDir == defaultWorkDir(), "a saved empty base folder does not fall back to the default one");
 #endif
 
     if (failures == 0) {
