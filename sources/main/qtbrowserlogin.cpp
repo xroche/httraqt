@@ -825,7 +825,7 @@ class LoginWindow : public QDialog
             setObjectName(QStringLiteral("BrowserLoginWindow"));
         }
 
-        // Escape does nothing, as in WinHTTrack: only Done or the close box ends the login.
+        // As in WinHTTrack, Escape does not end the login.
         void reject() override
         {
         }
@@ -887,11 +887,11 @@ void buildPage(Session *s, const QUrl &url)
     const QPointer<QWindow> handle = s->window->isVisible() ? s->window->windowHandle() : nullptr;
     const WId native = handle.isNull() ? 0 : handle->winId();
     s->page = new QWebEnginePage(s->profile->web, s->window);
+    // The view is made after the buttons, so Tab reaches it last, as in WinHTTrack.
     s->view = new QWebEngineView(s->window);
     s->view->setPage(s->page);
     // Below the address bar and the message.
     static_cast<QVBoxLayout *>(s->window->layout())->insertWidget(2, s->view, 1);
-    // Made after the buttons, so Tab reaches the page last, as in WinHTTrack.
     s->view->setFocus();
 
     // The requested size is the view's, so the window grows by the bars around it.

@@ -156,7 +156,7 @@ class MessageBox: public cTranslator
 {
     public:
         /// Shows a modal box with Yes and No for a Question, or OK otherwise, and returns the button clicked.
-        /// A Question focuses @p defaultButton, which Enter presses: pass QMessageBox::No before an action that loses data.
+        /// Enter presses @p defaultButton of a Question, so pass No before data loss.
         static int exec(QWidget *parent, const QString &title, const QString &text, QMessageBox::Icon icon,
                         QMessageBox::StandardButton defaultButton = QMessageBox::Yes);
         /// Shows the error @p text with @p words in place of its %1, in a plain-text box that scrolls, and waits for OK.

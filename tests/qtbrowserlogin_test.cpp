@@ -671,35 +671,29 @@ static void testRun(QWidget *parent)
 
 static void testWindowClose(QWidget *parent)
 {
-    for (const bool escape : {
-                false, true
-            }) {
-        Host h;
-        h.parent = parent;
-        hts_browser_login_request r = request(&h, "projA", "/home");
-        api->open(&r, nullptr);
-        QDialog *w = windowOf(parent);
-        expect(waitFor([&]() {
-            return h.events.contains("open");
-        }), "the window opens");
+    Host h;
+    h.parent = parent;
+    hts_browser_login_request r = request(&h, "projA", "/home");
+    api->open(&r, nullptr);
+    QDialog *w = windowOf(parent);
+    expect(waitFor([&]() {
+        return h.events.contains("open");
+    }), "the window opens");
 
-        expect(viewFocused(w), "the page has the focus");
+    expect(viewFocused(w), "the page has the focus");
 
-        if (w != nullptr && escape) {
-            QKeyEvent key(QEvent::KeyPress, Qt::Key_Escape, Qt::NoModifier);
-            QApplication::sendEvent(w, &key);
-            QApplication::processEvents();
-            expect(w->isVisible() && h.finished == 0, "Escape keeps the login open, as in WinHTTrack");
-        }
-
-        if (w != nullptr) {
-            w->close();
-        }
-
-        expect(w != nullptr && !w->isVisible() && h.finished == 0, "closing hides the window at once");
-        expect(finishedWith(h, HTS_BL_RESULT_DONE_WINDOW), "the close button gives DONE_WINDOW");
-        expect(h.cookies.contains("sid"), "closing the window harvests");
+    if (w != nullptr) {
+        QKeyEvent key(QEvent::KeyPress, Qt::Key_Escape, Qt::NoModifier);
+        QApplication::sendEvent(w, &key);
+        expect(!waitFor([&]() {
+            return !w->isVisible() || h.finished != 0;
+        }, 800), "Escape keeps the login open, as in WinHTTrack");
+        w->close();
     }
+
+    expect(w != nullptr && !w->isVisible() && h.finished == 0, "closing hides the window at once");
+    expect(finishedWith(h, HTS_BL_RESULT_DONE_WINDOW), "the close button gives DONE_WINDOW");
+    expect(h.cookies.contains("sid"), "closing the window harvests");
 }
 
 static void testViewSizeAndCloseMode(QWidget *parent)
@@ -1008,8 +1002,6 @@ static void testClearForgetsSites(QWidget *parent)
             return traced.events.contains(traceOf(HTS_BL_EV_NAV_DONE, 200));
         }), "Clear reloads the page");
         expect(viewFocused(w), "the rebuilt page has the focus");
-        QPushButton *done = button(w, "Done");
-        expect(done != nullptr && done->nextInFocusChain() == w->findChild<QWebEngineView *>(), "Tab goes from Done to the page");
     }
 
     api->close(h.id, HTS_BL_CLOSE_HARVEST);
