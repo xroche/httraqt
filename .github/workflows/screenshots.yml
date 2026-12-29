@@ -264,7 +264,10 @@ jobs:
               def server_bind(self):
                   self.socket.setsockopt(socket.IPPROTO_IPV6, socket.IPV6_V6ONLY, 0)
                   super().server_bind()
-          DualStack(("::", 8099), serve.DemoHandler).serve_forever()
+          class Logged(serve.DemoHandler):
+              def log_message(self, *a):
+                  sys.stderr.write("%s %s\n" % (self.client_address[0], a[0] % a[1:]))
+          DualStack(("::", 8099), Logged).serve_forever()
           '@ | Set-Content "$env:RUNNER_TEMP\serve6.py"
           Start-Process -FilePath python -ArgumentList "$env:RUNNER_TEMP\serve6.py" -RedirectStandardOutput serve.log -RedirectStandardError serve.err
           Start-Sleep -Seconds 2
@@ -272,6 +275,9 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw "the demo site does not answer on ::1" }
           $page = curl.exe -fsS http://www.example.com:8099/
           if ($LASTEXITCODE -ne 0 -or -not ("$page" -match "Demo page 0")) { throw "the demo site does not answer" }
+          # Control: does the command-line engine reach it?
+          & "$env:INST\bin\httrack.exe" http://www.example.com:8099/page1.html -O "$env:RUNNER_TEMP\cli" -r1 -q
+          Get-Content "$env:RUNNER_TEMP\cli\hts-log.txt" | Select-Object -Last 15
 
       # Default style first, then the older windowsvista one for comparison.
       - name: Capture
@@ -283,7 +289,10 @@ jobs:
             $env:QT_STYLE_OVERRIDE = $run.style
             $p = Start-Process -FilePath $exe -ArgumentList $run.dir, "http://www.example.com:8099/" -PassThru -Wait -NoNewWindow -RedirectStandardOutput "$($run.dir).log"
             Get-Content "$($run.dir).log"
-            if ($p.ExitCode -ne 0) { throw "the walk failed in $($run.dir)" }
+            if ($p.ExitCode -ne 0) {
+              Get-Content "$env:USERPROFILE\My Web Sites\Example\hts-log.txt" -ErrorAction SilentlyContinue
+              throw "the walk failed in $($run.dir)"
+            }
             # The second walk must start from a fresh project.
             Remove-Item -Recurse -Force "$env:USERPROFILE\My Web Sites\Example" -ErrorAction SilentlyContinue
           }
