@@ -429,7 +429,14 @@ jobs:
           # spctl rejects a bare tool as "not an app", so codesign checks the tool's notarization.
           codesign --verify --strict -vvvv -R="notarized" --check-notarization "$cli"
           xattr -p com.apple.quarantine "$cli"
-          python3 tests/smoke_httrack_cli.py "$cli" "$RUNNER_TEMP/cli-smoke"
+          # An ad hoc module has no Team ID, so it loads only because httrack disables library validation.
+          mod="$RUNNER_TEMP/usermod.dylib"
+          printf '%s\n' '#include <stdio.h>' \
+            'int hts_plug(void *opt, const char *argv) { (void)opt; (void)argv; fputs("* mirror start\n", stderr); return 1; }' \
+            >"$RUNNER_TEMP/usermod.c"
+          cc -dynamiclib -o "$mod" "$RUNNER_TEMP/usermod.c"
+          codesign -dv "$mod"
+          python3 tests/smoke_httrack_cli.py --plugin "$mod" "$cli" "$RUNNER_TEMP/cli-smoke"
 
   # A second machine checks, so the signer does not vouch for itself.
   windows-verify:

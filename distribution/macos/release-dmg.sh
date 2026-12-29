@@ -72,6 +72,7 @@ done
 
 src_dir=$(cd "$(dirname "$0")/../.." && pwd)
 helper_ent="$src_dir/distribution/macos/QtWebEngineProcess.entitlements"
+cli_ent="$src_dir/distribution/macos/httrack.entitlements"
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
 
@@ -90,7 +91,8 @@ sign() {
 # A bundle's own executable is signed with its bundle, so it is left out of the file list.
 mainexe="$app/Contents/MacOS/$(plist_value "$app/Contents/Info.plist" CFBundleExecutable)"
 [ -f "$mainexe" ] || fail "no main executable at $mainexe"
-[ -f "$app/Contents/MacOS/httrack" ] || fail "no httrack command line in $app, run the current make-app.sh"
+cli="$app/Contents/MacOS/httrack"
+[ -f "$cli" ] || fail "no httrack command line in $app, run the current make-app.sh"
 bundles=()
 while IFS= read -r -d '' b; do
     bundles+=("$b")
@@ -148,6 +150,8 @@ codesign --verify --strict "$app" || fail "$app arrived with a broken signature"
 for i in "${to_sign[@]}"; do
     if [ "$i" = "$helper" ]; then
         sign --entitlements "$helper_ent" "$i"
+    elif [ "$i" = "$cli" ]; then
+        sign --entitlements "$cli_ent" "$i"
     else
         sign "$i"
     fi
@@ -162,6 +166,8 @@ for c in "${machos[@]}"; do
 done
 d=$(codesign -d --entitlements :- "$helper" 2>/dev/null) || fail "$helper is not signed"
 [[ $d == *com.apple.security.cs.allow-jit* ]] || fail "$helper lost its entitlements"
+d=$(codesign -d --entitlements :- "$cli" 2>/dev/null) || fail "$cli is not signed"
+[[ $d == *com.apple.security.cs.disable-library-validation* ]] || fail "$cli lost its entitlements"
 
 notarize() {
     local st=0 id

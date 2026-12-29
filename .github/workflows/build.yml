@@ -477,7 +477,9 @@ jobs:
           cli="$RUNNER_TEMP/cli/HTTraQt.app/Contents/MacOS/httrack"
           d=$(codesign -d --verbose=2 "$cli" 2>&1)
           [[ $d == *flags=*runtime* ]] || { echo "$d"; echo "::error::httrack has no hardened runtime"; exit 1; }
-          # Ad hoc signatures carry no Team ID, so this module load says nothing about the notarized release.
+          ent=$(codesign -d --entitlements - "$cli" 2>/dev/null)
+          [[ $ent == *com.apple.security.cs.disable-library-validation* ]] || { echo "$ent"; echo "::error::httrack cannot load a user's module"; exit 1; }
+          # Ad hoc signatures carry no Team ID, so release.yml's macos-verify tests the notarized load.
           mod="$RUNNER_TEMP/cli/liblog.dylib"
           cp "$INST.hidden/lib/httrack/liblog.dylib" "$mod"
           codesign -dv "$mod"

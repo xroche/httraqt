@@ -4,8 +4,8 @@
 """Check httrack --version, then mirror two linked local pages with httrack.
 
 Usage: smoke_httrack_cli.py [--plugin MODULE] HTTRACK WORKDIR
-WORKDIR is emptied first. --plugin also loads the engine's liblog example
-callback with -%W, and checks it ran.
+WORKDIR is emptied first. --plugin loads MODULE with -%W, and checks that it
+printed "* mirror start", as the engine's liblog example does.
 """
 import argparse
 import functools
