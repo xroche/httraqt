@@ -6,8 +6,10 @@
 #include <cstdio>
 #include <QActionGroup>
 #include <QApplication>
+#include <QInputDialog>
 #include <QSettings>
 #include <QStatusBar>
+#include <QTimer>
 #include <QTemporaryDir>
 #include <QTranslator>
 #include <QStandardPaths>
@@ -84,6 +86,24 @@ int main(int argc, char *argv[])
                     qPrintable(app->statusBar()->currentMessage()));
         failures++;
     }
+
+    // The macOS Preferences item offers the same list, on the current language, and switches the same way.
+    QString offered;
+    QTimer::singleShot(0, app, [&offered] {
+        if (QInputDialog *d = qobject_cast<QInputDialog *>(QApplication::activeModalWidget())) {
+            offered = d->textValue();
+            d->setTextValue("English");
+            d->accept();
+        }
+    });
+    app->languageAct->trigger();
+
+    if (offered != "Deutsch" || app->currentLang != "English") {
+        std::printf("FAIL: the Preferences item offered '%s' and left '%s'\n", qPrintable(offered), qPrintable(app->currentLang));
+        failures++;
+    }
+
+    expectQt("Cancel", 0, "the Preferences item picks English");
 
     for (auto &c : app->catalogs) {
         c.engineFile = tmp.filePath("missing.txt");

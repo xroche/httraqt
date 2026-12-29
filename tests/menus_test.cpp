@@ -74,7 +74,8 @@ static QString wrongRoles(HTTraQt *app, const QList<QAction *> &actions, int &se
     for (QAction *a : actions) {
         const QAction::MenuRole want = a == app->aboutAct ? QAction::AboutRole
                                        : a == app->aboutQtAct ? QAction::AboutQtRole
-                                       : a == app->exitAct ? QAction::QuitRole : QAction::NoRole;
+                                       : a == app->exitAct ? QAction::QuitRole
+                                       : a == app->languageAct ? QAction::PreferencesRole : QAction::NoRole;
         seen++;
 
         if (a->menuRole() != want) {
@@ -183,6 +184,9 @@ int main(int argc, char **argv)
 
     // WinHTTrack.rc's order, plus HTTraQt's end-of-mirror notice and Language menu.
     QList<QAction *> prefs = entries(app->menuPreferences);
+#ifdef Q_OS_MACOS
+    expect(prefs.removeAll(app->languageAct) == 1, "the macOS Preferences menu holds the Preferences item");
+#endif
     expect(prefs.size() == 9 && prefs.last() && prefs.last()->menu(), "Preferences ends with the Language menu");
     prefs.removeLast();
     expect(prefs == QList<QAction *>() << app->loadDefOptAct << app->saveOptAct << app->resetOptToDefAct << nullptr
@@ -199,6 +203,11 @@ int main(int argc, char **argv)
 
     // Qt on macOS moves an item to the app menu when its text looks like About, Preferences or Quit, even translated.
     expectRoles(app, 30, "at start");
+    expect(app->languageAct->menuRole() == QAction::PreferencesRole
+           && app->languageAct->shortcut() == QKeySequence(QKeySequence::Preferences), "Language is macOS's Preferences, with Cmd+,");
+#ifndef Q_OS_MACOS
+    expect(app->languageAct->associatedObjects().isEmpty(), "the Preferences item stays out of the menus outside macOS");
+#endif
     const QMenu *tray = app->findChild<QMenu *>("trayIconMenu");
     const QList<QAction *> trayItems = tray != nullptr ? tray->actions() : QList<QAction *>();
     expect(trayItems.size() >= 3 && std::all_of(trayItems.begin(), trayItems.end(), [](const QAction *a) { return a->menuRole() == QAction::NoRole; }),

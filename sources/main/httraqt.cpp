@@ -241,6 +241,7 @@ void HTTraQt::setMenuRoles()
     aboutAct->setMenuRole(QAction::AboutRole);
     aboutQtAct->setMenuRole(QAction::AboutQtRole);
     exitAct->setMenuRole(QAction::QuitRole);
+    languageAct->setMenuRole(QAction::PreferencesRole);
 }
 
 
@@ -1030,6 +1031,7 @@ void HTTraQt::activatePage(int pageNum)
     viewTransferAct->setEnabled(running);
     modifyOptAct->setEnabled(running);
     menuPreferences->setEnabled(pageNum < 4);
+    languageAct->setEnabled(pageNum < 4);
 
     if (running) {
         for (int i = 1; i < NStatsBuffer; i++) {

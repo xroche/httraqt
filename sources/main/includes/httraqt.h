@@ -196,6 +196,10 @@ class HTTraQt: public QMainWindow, public Ui::MainWindow, public cTranslator, pu
         bool getLangTable();
         // This asks for the GUI language once, and a dismissed dialog still stores the current language.
         void offerLanguage();
+        /// Asks for the GUI language in a list. It is macOS's Preferences item, so it has Cmd+,.
+        void chooseLanguage();
+        /// The Preferences item, which only the macOS menus show.
+        QAction *languageAct = nullptr;
         void setLangGUI();
         void translateActions();
         void translateActions(QAction* act, int id);

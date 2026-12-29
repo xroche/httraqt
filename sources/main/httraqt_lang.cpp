@@ -25,6 +25,8 @@
 #include <QDialog>
 #include <QDialogButtonBox>
 #include <QGridLayout>
+#include <QInputDialog>
+#include <QKeySequence>
 #include <QLabel>
 #include <QLocale>
 #include <QPair>
@@ -82,6 +84,13 @@ bool HTTraQt::readLangDir()
 
     connect(langGroup, &QActionGroup::triggered, this, &HTTraQt::setLang);
 
+    languageAct = new QAction(this);
+    languageAct->setShortcut(QKeySequence::Preferences);
+    connect(languageAct, &QAction::triggered, this, &HTTraQt::chooseLanguage);
+#ifdef Q_OS_MACOS
+    menuPreferences->addAction(languageAct);
+#endif
+
     return !catalogs.isEmpty();
 }
 
@@ -105,6 +114,48 @@ void HTTraQt::setLang(QAction* mnu)
 }
 
 
+// Returns the language dialog title, without the menu item's dots.
+static QString languageTitle()
+{
+    QString title = cTranslator::translate(_LANGPREF);
+
+    while (title.endsWith('.') || title.endsWith(QChar(0x2026))) {
+        title.chop(1);
+    }
+
+    return title.trimmed();
+}
+
+
+// Switches to the language menu's entry at @p index through the menu's own path.
+static void pickLanguage(QActionGroup *group, int index)
+{
+    QAction *act = group->actions().value(index);
+
+    if (act != nullptr && !act->isChecked()) {
+        act->trigger();
+    }
+}
+
+
+void HTTraQt::chooseLanguage()
+{
+    QStringList names;
+
+    for (const QAction *act : langGroup->actions()) {
+        names << act->text();
+    }
+
+    bool ok = false;
+    const int current = int(langGroup->actions().indexOf(langGroup->checkedAction()));
+    const QString name = QInputDialog::getItem(this, languageTitle(), translate(_LANGUAGE), names, current, false, &ok);
+
+    if (ok) {
+        pickLanguage(langGroup, int(names.indexOf(name)));
+    }
+}
+
+
 void HTTraQt::offerLanguage()
 {
     // Any stored language, chosen or kept, means the question was asked.
@@ -114,13 +165,7 @@ void HTTraQt::offerLanguage()
 
     QDialog dialog(this);
     dialog.setObjectName("firstRunLanguage");
-    QString title = translate(_LANGPREF);
-
-    while (title.endsWith('.') || title.endsWith(QChar(0x2026))) {
-        title.chop(1);
-    }
-
-    dialog.setWindowTitle(title.trimmed());
+    dialog.setWindowTitle(languageTitle());
 
     QComboBox *box = new QComboBox(&dialog);
 
@@ -145,11 +190,7 @@ void HTTraQt::offerLanguage()
     giveMnemonics({&dialog});
 
     if (dialog.exec() == QDialog::Accepted) {
-        QAction *act = langGroup->actions().value(box->currentIndex());
-
-        if (act != nullptr && !act->isChecked()) {
-            act->trigger(); // the language menu's own path loads and applies it
-        }
+        pickLanguage(langGroup, box->currentIndex());
     }
 
     QSettings s = userSettings();
@@ -285,6 +326,7 @@ void HTTraQt::translateActions()
 
     translateActions(saveOptAsAct, _SAVEOPTAS);
     langMenu->setTitle(translate(_LANGPREF));
+    languageAct->setText(translate(_LANGPREF));
 
     menuMirror->setTitle(translate(_MIRROR));
     translateActions(modifyOptAct, _MODIFYOPT);
