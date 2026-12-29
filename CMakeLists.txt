@@ -475,6 +475,7 @@ FOREACH(t
     menus
     optfiles
     pageaccessors
+    pathdrops
     pausewizard
     progresspage
     progressrefresh
