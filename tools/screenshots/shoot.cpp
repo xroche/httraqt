@@ -14,6 +14,10 @@
 #include <QDir>
 #include <QElapsedTimer>
 #include <QLineEdit>
+#include <QMenu>
+#include <QMenuBar>
+#include <QMessageBox>
+#include <QStyle>
 #include <QTabBar>
 #include <QTextEdit>
 #include <QTimer>
@@ -74,6 +78,17 @@ QDialog *modal()
 bool onTop(const char *cls)
 {
     return modal() != nullptr && qstrcmp(modal()->metaObject()->className(), cls) == 0;
+}
+
+QWidget *logDialog()
+{
+    for (QWidget *w : QApplication::topLevelWidgets()) {
+        if (w->isVisible() && qstrcmp(w->metaObject()->className(), "LogDialog") == 0) {
+            return w;
+        }
+    }
+
+    return nullptr;
 }
 
 bool onPage(Page p)
@@ -148,6 +163,13 @@ void buildWalk()
     add("02_project_name", [] { return onPage(NewProject) && settled(); }, [] {
         find<QComboBox>(app->widgets[NewProject], "comboProjName")->setEditText("Example");
         shoot(app, "02_project_name");
+        QMetaObject::invokeMethod(app, "quit", Qt::QueuedConnection);
+    });
+    addDialogShot("QMessageBox", "02b_confirm_quit");
+    add("answer no", [] {
+        clickLater(static_cast<QMessageBox *>(modal())->button(QMessageBox::No));
+    });
+    add("leave the project name", [] { return modal() == nullptr && onPage(NewProject); }, [] {
         clickLater(app->buttonsWidget->nextButton);
     });
     add("03_project_setup", [] { return onPage(Options) && settled(); }, [] {
@@ -188,6 +210,14 @@ void buildWalk()
             addDialogShot("AcceptDialog", "13b_options_accept_headers");
             add("close accept headers", [] { modal()->reject(); });
         }
+
+        if (optionTabs[i].name == _BUILD) {
+            add("open build string", [] {
+                clickLater(find<QAbstractButton>(modal(), "label1209"));
+            });
+            addDialogShot("BuildStringDialog", "05b_options_build_string");
+            add("close build string", [] { modal()->reject(); });
+        }
     }
 
     add("close options", [] { return onTop("OptionsDialog"); }, [] {
@@ -218,6 +248,44 @@ void buildWalk()
         }
 
         shoot(app, "17_mirror_finished");
+    });
+
+#ifndef Q_OS_MACOS // a macOS menu is native, so grab() cannot see it
+    static const struct {
+        QMenu *Ui::MainWindow::*menu;
+        const char *stem;
+    } menus[] = {
+        {&Ui::MainWindow::menuFile, "18a_menu_file"},
+        {&Ui::MainWindow::menuPreferences, "18b_menu_preferences"},
+        {&Ui::MainWindow::menuMirror, "18c_menu_mirror"},
+        {&Ui::MainWindow::menuLog, "18d_menu_log"},
+        {&Ui::MainWindow::menuWindow, "18e_menu_window"},
+        {&Ui::MainWindow::menuHelp, "18f_menu_help"},
+    };
+
+    for (const auto &m : menus) {
+        add(QString("open ") + m.stem, [m] {
+            QMenu *menu = app->*m.menu;
+            QRect r = app->menuBar()->actionGeometry(menu->menuAction());
+            menu->popup(app->menuBar()->mapToGlobal(r.bottomLeft()));
+        });
+        add(m.stem, settled, [m] {
+            QMenu *menu = app->*m.menu;
+            shoot(menu, m.stem);
+            menu->hide();
+        });
+    }
+#endif
+
+    add("open about", [] { QMetaObject::invokeMethod(app, "about", Qt::QueuedConnection); });
+    addDialogShot("AboutDialog", "19_about");
+    add("close about", [] {
+        modal()->reject();
+        QMetaObject::invokeMethod(app, "viewLog", Qt::QueuedConnection);
+    });
+    add("20_log", [] { return logDialog() != nullptr && settled(); }, [] {
+        shoot(logDialog(), "20_log");
+        logDialog()->close();
         QApplication::exit(0);
     });
 }
@@ -231,7 +299,9 @@ void tick()
 
     // Only the walk's own dialogs may open, so any other box is a failure.
     if (QWidget *m = QApplication::activeModalWidget()) {
-        static const QStringList expected = {"InsertUrlDialog", "OptionsDialog", "AcceptDialog"};
+        static const QStringList expected = {"InsertUrlDialog", "OptionsDialog", "AcceptDialog", "BuildStringDialog",
+                                               "AboutDialog", "QMessageBox"
+                                              };
 
         if (!expected.contains(QString(m->metaObject()->className()))) {
             fail(QString("unexpected dialog \"%1\" during step \"%2\"").arg(m->windowTitle(), steps[current].what));
@@ -274,6 +344,7 @@ int main(int argc, char *argv[])
     app->setWindowState(app->windowState() & ~Qt::WindowMaximized);
     app->resize(1024, 720);
     app->show();
+    std::printf("style %s\n", qPrintable(QApplication::style()->name()));
 
     buildWalk();
     sinceLastStep.start();

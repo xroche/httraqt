@@ -101,3 +101,183 @@ jobs:
             shots
             serve.log
           if-no-files-found: ignore
+
+  # The same walk in the native style, with the real platform plugin rather than offscreen.
+  capture-macos:
+    runs-on: macos-15
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+
+      - name: Install build dependencies
+        run: |
+          set -euo pipefail
+          echo "INST=$RUNNER_TEMP/httrack-inst" >> "$GITHUB_ENV"
+          brew install autoconf automake libtool autoconf-archive brotli zstd qtbase qtwebengine
+
+      - name: Build libhttrack into a private prefix
+        env:
+          ENGINE: ${{ inputs.engine || 'master' }}
+        run: |
+          set -euo pipefail
+          bash tools/fetch-httrack.sh "$ENGINE" "$RUNNER_TEMP/httrack"
+          echo "ENGINE_SHA=$(git -C "$RUNNER_TEMP/httrack" rev-parse HEAD)" >> "$GITHUB_ENV"
+          (cd "$RUNNER_TEMP/httrack" && autoreconf -fi)
+          mkdir -p "$RUNNER_TEMP/httrack-bld"
+          cd "$RUNNER_TEMP/httrack-bld"
+          ssl="$(brew --prefix openssl@4)"
+          brewp="$(brew --prefix)"
+          bash "$RUNNER_TEMP/httrack/configure" --prefix="$INST" --disable-static \
+            CPPFLAGS="-I${ssl}/include -I${brewp}/include" LDFLAGS="-L${ssl}/lib -L${brewp}/lib"
+          make -j"$(sysctl -n hw.ncpu)"
+          make install
+
+      - name: Build the walk
+        run: |
+          set -euo pipefail
+          PKG_CONFIG_PATH="$INST/lib/pkgconfig" \
+            cmake -S . -B "$RUNNER_TEMP/bld" -DCMAKE_PREFIX_PATH="$(brew --prefix qtbase)" \
+            -DQT_ADDITIONAL_PACKAGES_PREFIX_PATH="$(brew --prefix)" \
+            -DHTTRAQT_SCREENSHOTS=ON -DHTTRAQT_LOGIN_BROWSER=ON | tee "$RUNNER_TEMP/cmake.log"
+          grep -qF "Browser login: on" "$RUNNER_TEMP/cmake.log" || { echo "::error::Qt WebEngine not found"; exit 1; }
+          cmake --build "$RUNNER_TEMP/bld" -j"$(sysctl -n hw.ncpu)" --target httraqt-shots
+
+      - name: Serve the demo site as www.example.com on port 80
+        run: |
+          set -euo pipefail
+          echo "127.0.0.1 www.example.com" | sudo tee -a /etc/hosts
+          sudo dscacheutil -flushcache || true
+          python3 -I tools/screenshots/serve.py 80 >serve.log 2>&1 &
+          sleep 1
+          curl -fsS -o /dev/null http://www.example.com/
+
+      - name: Capture
+        run: |
+          set -euo pipefail
+          export QT_FORCE_STDERR_LOGGING=1
+          "$RUNNER_TEMP/bld/httraqt-shots" shots http://www.example.com/ >shoot.log 2>&1 &
+          pid=$!
+          # macOS has no timeout(1).
+          ( sleep 600; kill "$pid" 2>/dev/null ) &
+          rc=0
+          wait "$pid" || rc=$?
+          cat shoot.log
+          [ "$rc" -eq 0 ] || { echo "::error::the walk failed with $rc"; exit 1; }
+          {
+            echo "httraqt=$(git rev-parse HEAD)"
+            echo "engine=$ENGINE_SHA"
+            grep '^style ' shoot.log
+          } >shots/BUILD.txt
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        if: always()
+        with:
+          name: screenshots-macos
+          path: |
+            shots
+            serve.log
+            shoot.log
+          if-no-files-found: ignore
+
+  capture-windows:
+    runs-on: windows-2025
+    timeout-minutes: 60
+    env:
+      VCPKG_DEFAULT_BINARY_CACHE: ${{ github.workspace }}\vcpkg_cache
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+
+      - name: Fetch httrack
+        shell: bash
+        env:
+          ENGINE: ${{ inputs.engine || 'master' }}
+        run: |
+          set -euo pipefail
+          echo "HTTRACK=$RUNNER_TEMP\\httrack" >> "$GITHUB_ENV"
+          echo "INST=$RUNNER_TEMP\\httrack-inst" >> "$GITHUB_ENV"
+          bash tools/fetch-httrack.sh "$ENGINE" "$RUNNER_TEMP/httrack"
+          echo "ENGINE_SHA=$(git -C "$RUNNER_TEMP/httrack" rev-parse HEAD)" >> "$GITHUB_ENV"
+          mkdir -p "$GITHUB_WORKSPACE/vcpkg_cache"
+          echo "VCPKG_KEY=$(sha1sum < "$RUNNER_TEMP/httrack/src/vcpkg.json" | cut -c1-12)" >> "$GITHUB_ENV"
+
+      - name: Restore the vcpkg binary archives
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6.1.0
+        with:
+          path: ${{ github.workspace }}\vcpkg_cache
+          key: vcpkg-x64-${{ env.VCPKG_KEY }}-${{ github.run_id }}
+          restore-keys: |
+            vcpkg-x64-${{ env.VCPKG_KEY }}-
+            vcpkg-x64-
+
+      - name: Build libhttrack
+        shell: pwsh
+        run: |
+          $root = $env:VCPKG_INSTALLATION_ROOT
+          $baseline = (Get-Content "$env:HTTRACK\src\vcpkg.json" -Raw | ConvertFrom-Json).'builtin-baseline'
+          git -C $root fetch --no-tags origin $baseline
+          if ($LASTEXITCODE -ne 0) { throw "could not fetch vcpkg baseline $baseline" }
+          git -C $root checkout $baseline -- versions
+          if ($LASTEXITCODE -ne 0) { throw "could not check out the vcpkg versions" }
+          vcpkg integrate install
+          $vswhere = "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe"
+          $msbuild = & $vswhere -latest -products * -requires Microsoft.Component.MSBuild -find MSBuild\**\Bin\MSBuild.exe | Select-Object -First 1
+          foreach ($proj in @("libhttrack", "httrack")) {
+            & $msbuild "$env:HTTRACK\src\$proj.vcxproj" /m /p:Configuration=Release /p:Platform=x64 /p:VcpkgEnableManifest=true
+            if ($LASTEXITCODE -ne 0) { throw "$proj failed" }
+          }
+          & "$env:HTTRACK\tools\windows-install.ps1" -Prefix $env:INST -Platform x64
+          "$env:INST\bin" >> $env:GITHUB_PATH
+
+      - uses: jurplel/install-qt-action@b344308e4483fc892e0d27b3cd1b173ebdd95f06  # v4.5.0
+        with:
+          version: '6.8.3'
+          host: windows
+          arch: win64_msvc2022_64
+          modules: qtwebengine qtwebchannel qtpositioning
+          cache: true
+
+      - name: Build the walk
+        shell: pwsh
+        run: |
+          cmake -S . -B "$env:RUNNER_TEMP\bld" -A x64 -DCMAKE_PREFIX_PATH="$env:INST" `
+            -DHTTRAQT_SCREENSHOTS=ON -DHTTRAQT_LOGIN_BROWSER=ON 2>&1 | Tee-Object "$env:RUNNER_TEMP\cmake.log"
+          if ($LASTEXITCODE -ne 0) { throw "cmake failed" }
+          if (-not (Select-String -SimpleMatch -Quiet -Path "$env:RUNNER_TEMP\cmake.log" -Pattern "Browser login: on")) { throw "Qt WebEngine not found" }
+          cmake --build "$env:RUNNER_TEMP\bld" --config Release --parallel --target httraqt-shots
+          if ($LASTEXITCODE -ne 0) { throw "build failed" }
+
+      - name: Serve the demo site as www.example.com on port 80
+        shell: pwsh
+        run: |
+          Add-Content -Path "$env:WINDIR\System32\drivers\etc\hosts" -Value "`r`n127.0.0.1 www.example.com"
+          Start-Process -FilePath python -ArgumentList "-I", "tools/screenshots/serve.py", "80" -RedirectStandardOutput serve.log -RedirectStandardError serve.err
+          Start-Sleep -Seconds 2
+          curl.exe -fsS -o NUL http://www.example.com/
+          if ($LASTEXITCODE -ne 0) { throw "the demo site does not answer" }
+
+      # Default style first, then the older windowsvista one for comparison.
+      - name: Capture
+        shell: pwsh
+        run: |
+          reg add "HKCU\Software\HTTrack\HTTraQt" /v LANGUAGE /d English /f | Out-Null
+          $exe = "$env:RUNNER_TEMP\bld\Release\httraqt-shots.exe"
+          foreach ($run in @(@{dir = "shots"; style = ""}, @{dir = "shots-windowsvista"; style = "windowsvista"})) {
+            $env:QT_STYLE_OVERRIDE = $run.style
+            $p = Start-Process -FilePath $exe -ArgumentList $run.dir, "http://www.example.com/" -PassThru -Wait -NoNewWindow -RedirectStandardOutput "$($run.dir).log"
+            Get-Content "$($run.dir).log"
+            if ($p.ExitCode -ne 0) { throw "the walk failed in $($run.dir)" }
+            # The second walk must start from a fresh project.
+            Remove-Item -Recurse -Force "$env:USERPROFILE\My Web Sites\Example" -ErrorAction SilentlyContinue
+          }
+          "httraqt=$(git rev-parse HEAD)", "engine=$env:ENGINE_SHA", (Select-String -Path shots.log -Pattern '^style ').Line | Set-Content shots\BUILD.txt
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        if: always()
+        with:
+          name: screenshots-windows
+          path: |
+            shots
+            shots-windowsvista
+            *.log
+            serve.err
+          if-no-files-found: ignore
