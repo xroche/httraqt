@@ -1578,7 +1578,7 @@ bool testPinned(SecTrustRef trust)
                   }];
     }
 
-    if (s->donePrefix.length > 0 && [u.absoluteString hasPrefix:s->donePrefix]) {
+    if (s->donePrefix.length > 0 && [webView.URL.absoluteString hasPrefix:s->donePrefix]) {
         harvest(s, HTS_BL_RESULT_DONE_BUTTON);
         return;
     }
