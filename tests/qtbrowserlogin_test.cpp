@@ -1002,6 +1002,8 @@ static void testClearForgetsSites(QWidget *parent)
             return traced.events.contains(traceOf(HTS_BL_EV_NAV_DONE, 200));
         }), "Clear reloads the page");
         expect(viewFocused(w), "the rebuilt page has the focus");
+        QPushButton *done = button(w, "Done");
+        expect(done != nullptr && done->nextInFocusChain() == w->findChild<QWebEngineView *>(), "Tab goes from Done to the page");
     }
 
     api->close(h.id, HTS_BL_CLOSE_HARVEST);
