@@ -411,7 +411,7 @@ ELSE()
 ENDIF()
 
 HTTRAQT_ADD_TEST(qtcatalog LIBS obj_qtcatalog Qt6::Core)
-HTTRAQT_ADD_TEST(projectfiles LIBS obj_projectfiles Qt6::Core)
+HTTRAQT_ADD_TEST(projectfiles LIBS obj_projectfiles Qt6::Core HOME projectfiles)
 HTTRAQT_ADD_TEST(engineinfo LIBS obj_engineinfo Qt6::Core Httrack::httrack)
 HTTRAQT_ADD_TEST(loginbundle LIBS obj_loginbundle obj_projectfiles obj_scanrules Qt6::Network Httrack::httrack)
 HTTRAQT_ADD_TEST(relogin LIBS obj_relogin Qt6::Core)
@@ -468,6 +468,7 @@ FOREACH(t
     altletters
     buildoptions
     closewindow
+    deleteproject
     dialogfocus
     dialogfree
     endoptions

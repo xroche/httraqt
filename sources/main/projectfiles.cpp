@@ -283,10 +283,9 @@ std::optional<ProjectRef> droppedProject(const QList<QUrl> &urls)
     return project;
 }
 
-bool isProjectDir(const ProjectRef &project)
+static bool holdsCacheFolder(const ProjectRef &project)
 {
     const QFileInfo cache(project.dir() + "/hts-cache");
-    const QFileInfo profile(project.dir() + "/linprofile.ini");
 
     // A linked hts-cache counts only with a cache in it, so Delete never takes a user folder with a stray link.
     if (cache.isDir() && isLink(cache)) {
@@ -295,7 +294,79 @@ bool isProjectDir(const ProjectRef &project)
                || QFileInfo(target.filePath("winprofile.ini")).isFile();
     }
 
-    return cache.isDir() || (profile.isFile() && !isLink(profile));
+    return cache.isDir();
+}
+
+bool isProjectDir(const ProjectRef &project)
+{
+    const QFileInfo profile(project.dir() + "/linprofile.ini");
+    return holdsCacheFolder(project) || (profile.isFile() && !isLink(profile));
+}
+
+bool deleteTakesFolder(const ProjectRef &project)
+{
+    return isLink(QFileInfo(project.dir())) || holdsCacheFolder(project);
+}
+
+#if defined(Q_OS_WIN) || defined(Q_OS_MACOS)
+static const Qt::CaseSensitivity pathCase = Qt::CaseInsensitive;
+#else
+static const Qt::CaseSensitivity pathCase = Qt::CaseSensitive;
+#endif
+
+static QString realPath(const QString &path)
+{
+    const QString real = QFileInfo(path).canonicalFilePath();
+    return real.isEmpty() ? QDir::cleanPath(QFileInfo(path).absoluteFilePath()) : real;
+}
+
+bool sameFolder(const QString &a, const QString &b)
+{
+    return !a.isEmpty() && !b.isEmpty() && realPath(a).compare(realPath(b), pathCase) == 0;
+}
+
+bool folderHolds(const QString &outer, const QString &inner)
+{
+    const QString o = realPath(outer);
+    const QString i = realPath(inner);
+    return !outer.isEmpty() && !inner.isEmpty() && (i.compare(o, pathCase) == 0 || i.startsWith(o + "/", pathCase));
+}
+
+// Delete takes a linked folder alone, so only the parent is resolved.
+static QString parentRealPath(const QString &path)
+{
+    const QFileInfo fi(path);
+    return QDir(realPath(fi.absolutePath())).filePath(fi.fileName());
+}
+
+bool protectedFolder(const QString &dir, const QString &baseDir)
+{
+    const QString real = parentRealPath(dir);
+    QDir up(real);
+
+    // A Windows share root such as //server/share counts as a root.
+    if (QFileInfo(dir).fileName().isEmpty() || up.isRoot() || !up.cdUp() || up.isRoot()
+        || (up.path().startsWith("//") && up.path().count('/') == 3)) {
+        return true;
+    }
+
+    for (const QString &top : {QDir::homePath(), QDir::tempPath(), baseDir}) {
+        // A top that is itself a link is protected under both names.
+        for (const QString &inside : {realPath(top), parentRealPath(top)}) {
+            if (!top.isEmpty() && (inside.compare(real, pathCase) == 0 || inside.startsWith(real + "/", pathCase))) {
+                return true;
+            }
+        }
+    }
+
+    return false;
+}
+
+bool isHttrackTopIndex(const QString &baseDir)
+{
+    QFile index(baseDir + "/index.html");
+    return !isLinkFile(index.fileName()) && index.open(QIODevice::ReadOnly)
+           && index.read(1 << 20).contains("Mirror and index made by HTTrack");
 }
 
 bool writeProjectFile(const ProjectRef &project)
@@ -351,14 +422,28 @@ bool removeProject(const ProjectRef &project, QString *failed)
         return false;
     }
 
-    QFileInfo dir(project.dir());
+    // A folder with no hts-cache is not the user's mirror, so it stays.
+    return !deleteTakesFolder(project) || removeEntry(QFileInfo(project.dir()), failed);
+}
 
-    // A folder with no HTTrack files is not the user's mirror, so it stays.
-    if (!isLink(dir) && !isProjectDir(project)) {
-        return true;
+bool (*trashMover)(const QString &path) = [](const QString & path) {
+    return QFile::moveToTrash(path);
+};
+
+bool trashProject(const ProjectRef &project)
+{
+    // The .whtt goes first, so a folder link is not removed when there is no trash.
+    const QFileInfo whtt(project.whtt());
+
+    if (isLink(whtt) ? !QFile::remove(whtt.absoluteFilePath())
+        : whtt.exists() && !(whtt.isFile() && trashMover(whtt.absoluteFilePath()))) {
+        return false;
     }
 
-    return removeEntry(dir, failed);
+    // A link holds no data, and some trash implementations follow it, so it is removed.
+    const QFileInfo dir(project.dir());
+    QString failed;
+    return isLink(dir) ? removeEntry(dir, &failed) : !deleteTakesFolder(project) || trashMover(project.dir());
 }
 
 void setupCommandLine(QCommandLineParser &parser)
