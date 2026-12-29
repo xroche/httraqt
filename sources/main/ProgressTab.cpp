@@ -281,7 +281,11 @@ void ProgressTab::showLog()
 void ProgressTab::describeEmptyLog()
 {
     // Screen readers do not read the placeholder.
-    logView->setAccessibleDescription(logView->document()->isEmpty() ? translate(_LOG_EMPTY) : QString());
+    const QString description = logView->document()->isEmpty() ? translate(_LOG_EMPTY) : QString();
+
+    if (logView->accessibleDescription() != description) {
+        logView->setAccessibleDescription(description);
+    }
 }
 
 

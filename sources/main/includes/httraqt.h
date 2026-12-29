@@ -380,7 +380,7 @@ class HTTraQt: public QMainWindow, public Ui::MainWindow, public cTranslator, pu
         void rebuildRecentMenu();
         void createActions();
         void createStatusBar();
-        /// What does the status bar show when it has nothing else to say?
+        /// Returns the status bar text shown when no other message is up.
         QString idleStatus() const;
         /// Returns the project folder this window holds, or "" if New and Open may reuse the window.
         QString heldProjectDir() const;

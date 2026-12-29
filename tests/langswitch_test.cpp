@@ -7,6 +7,7 @@
 #include <QActionGroup>
 #include <QApplication>
 #include <QSettings>
+#include <QStatusBar>
 #include <QTemporaryDir>
 #include <QTranslator>
 #include <QStandardPaths>
@@ -74,8 +75,15 @@ int main(int argc, char *argv[])
 
     pick(app, "English");
     expectQt("Cancel", 0, "switch to English");
+    const QString ready = app->statusBar()->currentMessage();
     pick(app, "Deutsch");
     expectQt("Abbrechen", 1, "switch back to Deutsch");
+
+    if (ready != "Ready" || app->statusBar()->currentMessage() != app->translate(_READY) || app->translate(_READY) == ready) {
+        std::printf("FAIL: the status bar says '%s', then '%s' after a switch\n", qPrintable(ready),
+                    qPrintable(app->statusBar()->currentMessage()));
+        failures++;
+    }
 
     for (auto &c : app->catalogs) {
         c.engineFile = tmp.filePath("missing.txt");

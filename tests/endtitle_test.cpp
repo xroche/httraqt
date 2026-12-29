@@ -6,6 +6,7 @@
 #include <QActionGroup>
 #include <QFile>
 #include <QSettings>
+#include <QStatusBar>
 #include <QTemporaryDir>
 #include "usersettings.h"
 #include "wizardtest.h"
@@ -111,6 +112,7 @@ int main(int argc, char **argv)
         } else if (step == StoppedEnd) {
             expect(app->windowTitle() == "Mirroring operation stopped before the end. - [endtitle.whtt]",
                    "a stopped mirror's title is the first line of its end text");
+            expect(app->statusBar()->currentMessage() == "Ready", "a stopped mirror sets the status bar back to Ready");
             clickNext();
         } else if (step == BackToStart && app->currentTab == Start) {
             expect(app->windowTitle() == "HTTraQt Website Copier - [New project]", "the start page drops the project, as WinHTTrack does");

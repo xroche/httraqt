@@ -499,10 +499,12 @@ int main(int argc, char *argv[])
             QLineEdit *port = dialog.findChild<QLineEdit *>("editPort");
 
             if (port->isVisible()) {
-                const int need = port->fontMetrics().horizontalAdvance("65535");
-                const int frame = port->style()->pixelMetric(QStyle::PM_DefaultFrameWidth);
-                expect(need + 4 <= port->width() - 2 * frame, // 4: the line edit's own side margins
-                       where + " port shows 65535", QString::number(port->width()) + " px");
+                // Room for five digits past the empty field's minimum, and not for a sixth.
+                const int empty = port->minimumSizeHint().width();
+                const int five = port->fontMetrics().horizontalAdvance("65535");
+                const int six = port->fontMetrics().horizontalAdvance("655350");
+                expect(port->width() >= empty + five && port->width() < empty + six, where + " port fits 65535",
+                       QString("%1 px, want %2 to %3").arg(port->width()).arg(empty + five).arg(empty + six - 1));
             }
 
             QPlainTextEdit *alias = dialog.findChild<QPlainTextEdit *>("editHostAlias");

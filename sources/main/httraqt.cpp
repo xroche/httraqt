@@ -193,7 +193,7 @@ void HTTraQt::launch()
 
     keepAwakeStart();
     mth->start();
-    statusBar()->clearMessage(); // shows the running mirror
+    statusBar()->clearMessage(); // the idle text now names the mirror
 }
 
 

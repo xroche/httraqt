@@ -53,7 +53,8 @@ int main(int argc, char **argv)
     expect(skip->text() == "SKIP" && skip1 && skip1->text() == "SKIP", "the skip buttons say SKIP, as in WinHTTrack");
     expect(skip->toolTip() == "Click to skip a link or stop parsing" && skip1->toolTip() == "Click to skip a link",
            "the skip tooltips are WinHTTrack's");
-    expect(skip->palette().color(QPalette::ButtonText) == QApplication::palette(skip).color(QPalette::ButtonText),
+    expect(skip->palette().color(QPalette::ButtonText) == QApplication::palette(skip).color(QPalette::ButtonText)
+           && skip1->palette().color(QPalette::ButtonText) == QApplication::palette(skip1).color(QPalette::ButtonText),
            "the skip text has the theme's button colour, which keeps its contrast");
 
     // The Russian SKIP is wider than the column sized for the English one.
