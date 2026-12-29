@@ -35,6 +35,7 @@ int MessageBox::exec(QWidget *parent, const QString &title, const QString &text,
     QMessageBox msgBox(parent);
     msgBox.setIcon(icon);
     msgBox.setWindowTitle(title);
+    msgBox.setTextFormat(Qt::PlainText); // texts carry paths and URLs
     msgBox.setText(text);
 
     if (icon == QMessageBox::Question) {
