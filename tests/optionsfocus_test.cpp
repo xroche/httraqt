@@ -126,8 +126,8 @@ static void tabOrder(HTTraQt *app)
         }
 
         // If the scroll area took the focus, widgetOptionsScroll would appear here.
-        const QStringList want = fields + QStringList{"pushDefault", "buttonHelp", "buttonCancel", "buttonOk", "tabRowFirst", "tabRowSecond", fields.first()};
-        expect(seen == want, QString("Tab on %1 goes through the fields, the buttons and the tabs").arg(forms[it.key()]), seen.join(' '));
+        const QStringList chain = fields + QStringList{"pushDefault", "buttonHelp", "buttonCancel", "buttonOk", "tabRowFirst", "tabRowSecond", fields.first()};
+        expect(seen == chain, QString("Tab on %1 goes through the fields, the buttons and the tabs").arg(forms[it.key()]), seen.join(' '));
     }
 }
 
