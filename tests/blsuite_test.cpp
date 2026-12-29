@@ -16,6 +16,9 @@
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
+#ifdef Q_OS_WIN
+#include <shlobj.h>
+#endif
 #include "blserver_helpers.h"
 #include "blsuite.h"
 #include "qtbrowserlogin.h"
@@ -39,8 +42,9 @@ bool enterScratch(const QString &scratch)
         {"HOME", "home"}, {"TMPDIR", "tmp"}, {"XDG_CONFIG_HOME", "config"}, {"XDG_DATA_HOME", "data"},
         {"XDG_CACHE_HOME", "cache"}, {"XDG_STATE_HOME", "state"}, {"XDG_RUNTIME_DIR", "run"},
 #ifdef Q_OS_WIN
-        {"USERPROFILE", "home"}, {"LOCALAPPDATA", "localappdata"}, {"APPDATA", "appdata"}, {"TMP", "tmp"},
-        {"TEMP", "tmp"},
+        // The shell builds its known folders from USERPROFILE, so they keep their usual place under it.
+        {"USERPROFILE", "home"}, {"LOCALAPPDATA", "home/AppData/Local"}, {"APPDATA", "home/AppData/Roaming"},
+        {"TMP", "tmp"}, {"TEMP", "tmp"},
 #endif
     };
 
@@ -173,6 +177,18 @@ int main(int argc, char **argv)
     o.report_ctx = &report;
 
     if (!backend.isEmpty()) {
+#ifdef Q_OS_WIN
+        // WhttBrowserLogin.dll keeps its profiles there, so the suite's disk scan must see that folder.
+        wchar_t local[MAX_PATH];
+        const bool found = SUCCEEDED(SHGetFolderPathW(nullptr, CSIDL_LOCAL_APPDATA, nullptr, SHGFP_TYPE_CURRENT, local));
+        const QString shell = found ? QDir::fromNativeSeparators(QString::fromWCharArray(local)) : QString();
+
+        if (!shell.startsWith(scratch + "/", Qt::CaseInsensitive)) {
+            std::printf("FAIL: the shell's LocalAppData folder [%s] is outside %s\n", qPrintable(shell),
+                        qPrintable(scratch));
+            quitNow(server, 1);
+        }
+#endif
         // Loaded after enterScratch(), as blsuite.h requires, and never unloaded.
         QLibrary lib(backend);
         o.get = reinterpret_cast<hts_browser_login_get_fn>(lib.resolve(HTS_BROWSER_LOGIN_ENTRY));
