@@ -33,7 +33,8 @@ Copy-Item "$HttrackPrefix\bin\*.dll" $stage
 # systemLoginLibrary() looks for it beside the .exe.
 Copy-Item $LoginLibrary "$stage\WhttBrowserLogin.dll"
 # The runtime sits next to the .exe, so the zip runs where the Visual C++ redistributable is not installed.
-Copy-Item "$($crtDir.FullName)\*.dll" $stage
+# The ARM64 runtime folder also holds an x64 vcruntime140_1.dll, which ARM64 code never imports.
+Get-ChildItem "$($crtDir.FullName)\*.dll" | Where-Object { (& "$PSScriptRoot\pe-arch.ps1" $_.FullName) -eq $arch } | Copy-Item -Destination $stage
 # The NMEA GPS plugin needs Qt6SerialPort, which the package does not ship.
 # Qt Quick and Chromium draw with Direct3D, and Windows 10 ships its own D3Dcompiler_47.dll.
 & windeployqt --release --no-compiler-runtime --exclude-plugins qtposition_nmea --no-opengl-sw --no-system-d3d-compiler `
