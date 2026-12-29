@@ -172,6 +172,7 @@ bool HTTraQt::getLangTable()
 
 void HTTraQt::setLangGUI()
 {
+    forgetMnemonics(this);
     startTab()->translateTab();
     newProjTab()->translateTab();
     optionsTab()->translateTab();

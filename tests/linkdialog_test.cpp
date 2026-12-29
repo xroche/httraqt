@@ -66,6 +66,13 @@ int main(int argc, char **argv)
         for (int r = LinkDialog::IgnoreLink; r <= LinkDialog::MirrorDomain; r++) {
             expect(noAlt(rows(d)[r]->text()) == labels[r], "each fixed row is labelled for its answer");
         }
+
+        d.findChild<QComboBox *>()->setCurrentIndex(1);
+        int count;
+
+        for (int r : {LinkDialog::IgnoreBelow, LinkDialog::MirrorBelow}) {
+            expect(letterAt(rows(d)[r]->text(), count) >= 0 && count == 1, "a scope row named again keeps one Alt letter");
+        }
     }
 
     expect(run("a.b.example.com/x", scopes, ok) == "0", "OK alone ignores the link");

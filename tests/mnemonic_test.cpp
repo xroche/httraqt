@@ -37,6 +37,9 @@ int main(int argc, char **argv)
     expect(withMnemonics({{"123", '1'}}), {"123"}, "a text without letters gets no Alt letter");
     expect(withMnemonics({{"文件", QChar()}, {"ファイル", QChar()}, {"Файл", QChar()}, {"Αρχείο", QChar()}}), {"文件", "ファイル", "&Файл", "&Αρχείο"},
            "Chinese and Japanese get no Alt letter, Cyrillic and Greek do");
+    expect(withMnemonics({{"ıa", QChar()}, {"ia", QChar()}}), {"&ıa", "i&a"}, "a dotless i and an i are one Alt key");
+    expect(withMnemonics({{"α", QChar()}, {"ας", QChar()}, {"ασ", QChar()}}), {"&α", "α&ς", "ασ"}, "the two Greek small sigmas are one Alt key");
+    expect(withMnemonics({{"Save & exit", QChar()}, {"&& more", QChar()}}), {"&Save && exit", "&& &more"}, "an '&' before no letter shows");
 
     QWidget page;
     QPushButton ok("OK", &page);
@@ -45,10 +48,11 @@ int main(int argc, char **argv)
     QLabel plain("Note", &page);
     QPushButton empty(&page);
     QGroupBox group("Group", &page);
+    QPushButton find("Find", &page);
     buddied.setBuddy(new QLineEdit(&page));
     giveMnemonics({&page}, {"&File"});
-    const QStringList once = {ok.text(), box.text(), buddied.text(), plain.text(), empty.text(), group.title()};
-    expect(once, {"&OK", "O&ptions", "&Name", "Note", "", "Group"},
+    const QStringList once = {ok.text(), box.text(), buddied.text(), plain.text(), empty.text(), group.title(), find.text()};
+    expect(once, {"&OK", "O&ptions", "&Name", "Note", "", "Group", "F&ind"},
            "buttons and buddied labels get letters, the menu's are not used, other labels and plain group boxes get none");
     giveMnemonics({&page}, {"&File"});
     expect({ok.text(), box.text(), buddied.text()}, {"&OK", "O&ptions", "&Name"}, "a second call adds no second '&'");
@@ -56,6 +60,14 @@ int main(int argc, char **argv)
     group.setCheckable(true);
     giveMnemonics({&page}, {"&File"});
     expect({box.text(), buddied.text(), group.title()}, {"&Name", "N&ame", "&Group"}, "a new text gets its own letter");
+
+    QWidget dialog;
+    QPushButton next("Next", &dialog);
+    giveMnemonics({&dialog});
+    forgetMnemonics(&dialog);
+    next.setText("&Next");
+    giveMnemonics({&dialog}, {"&New"});
+    expect({next.text()}, {"&Next"}, "a new catalog text equal to the old lettered one keeps its letter");
     std::printf("mnemonic: %s\n", failures ? "FAIL" : "all checks passed");
     return failures != 0;
 }

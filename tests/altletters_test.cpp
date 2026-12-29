@@ -38,26 +38,7 @@ static QStringList failures;
 static QString boxName; // the message box to check next
 static QMap<QString, QString> *boxTexts = nullptr;
 
-// Returns where @p text's Alt letter is, or -1, and counts the letters in @p count.
-static int letterAt(const QString &text, int &count)
-{
-    int at = -1;
-    count = 0;
-
-    for (int i = 0; i + 1 < text.size(); i++) {
-        if (text[i] == '&') {
-            if (text[i + 1] != '&') {
-                at = i + 1;
-                count++;
-            }
-
-            i++;
-        }
-    }
-
-    return at;
-}
-
+// textOf() and letterAt() copy the product's rule on purpose, so a product change cannot hide here.
 static QString textOf(const QWidget *w)
 {
     if (const QAbstractButton *b = qobject_cast<const QAbstractButton *>(w)) {
@@ -85,7 +66,7 @@ static bool shownIn(const QWidget *w, const QWidget *scope)
         }
     }
 
-    return w->isEnabled();
+    return true;
 }
 
 // Checks that each text of @p items, keyed by name, has one Alt letter that no other text nor @p taken uses.
@@ -98,7 +79,7 @@ static void checkLetters(const QList<QPair<QString, QString> > &items, const QSt
         const int at = letterAt(t, count);
 
         if (at >= 0) {
-            used[t[at].toLower()] = "menu \"" + t + "\"";
+            used[t[at].toUpper()] = "menu \"" + t + "\"";
         }
     }
 
@@ -111,20 +92,22 @@ static void checkLetters(const QList<QPair<QString, QString> > &items, const QSt
             failures << item.first + ": two Alt letters in \"" + text + "\"";
         } else if (at < 0 && hasLetter) {
             failures << item.first + ": no Alt letter in \"" + text + "\"";
-        } else if (at >= 0 && used.contains(text[at].toLower())) {
-            failures << item.first + ": \"" + text + "\" shares its Alt letter with " + used[text[at].toLower()];
+        } else if (at >= 0 && used.contains(text[at].toUpper())) {
+            failures << item.first + ": \"" + text + "\" shares its Alt letter with " + used[text[at].toUpper()];
         } else if (at >= 0) {
-            used[text[at].toLower()] = "\"" + text + "\"";
+            used[text[at].toUpper()] = "\"" + text + "\"";
         }
     }
 }
 
-// Checks the controls of @p scopes, which show together, apart from the letters of @p taken, and records their texts.
-static void check(const QString &where, const QList<QWidget *> &scopes, const QStringList &taken, QMap<QString, QString> &texts)
+// Checks the controls of @p own and @p shared, which show together, apart from the letters of @p taken, and records their texts.
+static void checkControls(const QString &where, const QList<QWidget *> &own, const QList<QWidget *> &shared, const QStringList &taken,
+                          QMap<QString, QString> &texts)
 {
     QList<QPair<QString, QString> > items;
+    int owned = 0;
 
-    for (QWidget *scope : scopes) {
+    for (QWidget *scope : own + shared) {
         for (QWidget *w : QList<QWidget *> {scope} + scope->findChildren<QWidget *>()) {
             const QString text = textOf(w);
 
@@ -132,12 +115,14 @@ static void check(const QString &where, const QList<QWidget *> &scopes, const QS
                 const QString key = where + "/" + (w->objectName().isEmpty() ? QString("#%1").arg(items.size()) : w->objectName());
                 texts[key] = text;
                 items << qMakePair(key, text);
+                owned += own.contains(scope) ? 1 : 0;
             }
         }
     }
 
-    if (items.isEmpty()) {
-        failures << where + ": no control found";
+    // The start page holds only text, and the MIME page only fields without labels.
+    if (owned == 0 && where != "page 0" && where != "options/optionsMime") {
+        failures << where + ": no control of its own found";
     }
 
     checkLetters(items, taken);
@@ -185,16 +170,55 @@ static void pick(HTTraQt *app, const QString &language)
     failures << "no " + language + " entry in the language menu";
 }
 
-// Opens every page and dialog in the current language and checks them.
-static QMap<QString, QString> checkAll(HTTraQt *app, const QString &dir)
+static QStringList menuTitles(HTTraQt *app)
 {
-    QMap<QString, QString> texts;
     QStringList menus;
 
     for (const QAction *a : app->menuBar()->actions()) {
         menus << a->text();
     }
 
+    return menus;
+}
+
+// Checks the shown wizard page as it is now, with no page change to letter it again.
+static void checkShownPage(HTTraQt *app, const QString &where)
+{
+    QMap<QString, QString> texts;
+    checkControls(where, {app->widgets[app->currentTab]}, {app->buttonsWidget}, menuTitles(app), texts);
+}
+
+// Changes texts of the shown project page in ways that letter it again, and checks it.
+static void checkNewProjPage(HTTraQt *app)
+{
+    NewProjTab *tab = app->newProjTab();
+    app->activatePage(HTTraQt::NewProjPage);
+    tab->comboProjName->setEditText("letters");
+    tab->comboProjName->setEditText(QString());
+    checkShownPage(app, "project name label after a name change");
+
+    // A label whose only letter is Next's takes it, so Next must keep another.
+    const QString next = app->buttonsWidget->nextButton->text();
+    int count;
+    const int at = letterAt(next, count);
+
+    if (at < 0) {
+        failures << "Next has no Alt letter";
+        return;
+    }
+
+    tab->label01->setText(next.mid(at, 1));
+    app->wizardMnemonics();
+    checkShownPage(app, "label holding only Next's letter");
+    tab->comboProjName->setEditText("letters");
+    app->activatePage(HTTraQt::StartPage);
+}
+
+// Opens every page and dialog in the current language and checks them.
+static QMap<QString, QString> checkAll(HTTraQt *app, const QString &dir)
+{
+    QMap<QString, QString> texts;
+    const QStringList menus = menuTitles(app);
     checkMenus(app, texts);
 
     app->newProjTab()->comboProjName->setEditText("letters"); // the options page needs a project name
@@ -210,7 +234,7 @@ static QMap<QString, QString> checkAll(HTTraQt *app, const QString &dir)
             failures << QString("page %1 does not open").arg(page);
         }
 
-        check(QString("page %1").arg(page), {app->buttonsWidget, app->widgets[page]}, menus, texts);
+        checkControls(QString("page %1").arg(page), {app->widgets[page]}, {app->buttonsWidget}, menus, texts);
     }
 
     app->activatePage(HTTraQt::StartPage);
@@ -220,7 +244,7 @@ static QMap<QString, QString> checkAll(HTTraQt *app, const QString &dir)
 
     for (int i = 0; i < options.gridWidget->count(); i++) {
         if (QWidget *page = options.gridWidget->itemAt(i)->widget()) {
-            check("options/" + QString(page->metaObject()->className()), QList<QWidget *>(buttons) << page, {}, texts);
+            checkControls("options/" + QString(page->metaObject()->className()), {page}, buttons, {}, texts);
         }
     }
 
@@ -235,7 +259,7 @@ static QMap<QString, QString> checkAll(HTTraQt *app, const QString &dir)
     };
 
     for (const QPair<QString, QWidget *> &d : dialogs) {
-        check(d.first, {d.second}, {}, texts);
+        checkControls(d.first, {d.second}, {}, {}, texts);
         delete d.second;
     }
 
@@ -275,7 +299,7 @@ int main(int argc, char *argv[])
             const QMessageBox *m = qobject_cast<QMessageBox *>(box);
             failures << "an unexpected dialog shows: " + box->windowTitle() + (m != nullptr ? " " + m->text() : QString());
         } else {
-            check(boxName, {box}, {}, *boxTexts);
+            checkControls(boxName, {box}, {}, {}, *boxTexts);
             boxName.clear();
         }
 
@@ -288,10 +312,16 @@ int main(int argc, char *argv[])
 
     pick(app, "English");
     const QMap<QString, QString> english = checkAll(app, dir.path());
+    app->activatePage(HTTraQt::NewProjPage);
     pick(app, "Russian");
+    checkShownPage(app, "page after a language change");
     const QMap<QString, QString> russian = checkAll(app, dir.path());
     pick(app, "English");
     const QMap<QString, QString> again = checkAll(app, dir.path());
+    checkNewProjPage(app);
+    const int cyrillic = int(std::count_if(russian.begin(), russian.end(), [](const QString &t) {
+        return std::any_of(t.begin(), t.end(), [](QChar c) { return c.script() == QChar::Script_Cyrillic; });
+    }));
 
     // A text the state changes, such as the project name label, is left out.
     for (auto it = english.begin(); it != english.end(); ++it) {
@@ -302,8 +332,9 @@ int main(int argc, char *argv[])
         }
     }
 
-    if (english.size() < 100 || russian.size() != english.size()) {
-        failures << QString("checked %1 English and %2 Russian controls").arg(english.size()).arg(russian.size());
+    // The floors catch a sweep that found nothing, or a Russian pass that stayed English.
+    if (english.size() < 100 || russian.size() != english.size() || cyrillic < 200) {
+        failures << QString("checked %1 English and %2 Russian controls, %3 in Cyrillic").arg(english.size()).arg(russian.size()).arg(cyrillic);
     }
 
     for (const QString &f : failures) {

@@ -18,6 +18,7 @@
 #include "InsertUrlDialog.h"
 #include "OptionsTab.h"
 #include "testperms.h"
+#include "altletter.h"
 #ifdef HTTRAQT_LOGIN_BROWSER_BUILT
 #include <QPointer>
 #include <QNetworkCookie>
@@ -29,7 +30,6 @@
 #include "relogin.h"
 #include "htinterface.h"
 #include "logintest_helpers.h"
-#include "altletter.h"
 
 struct LoginProbe {
     static void openQueue(HTTraQt *app) {

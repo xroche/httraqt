@@ -32,21 +32,43 @@ static bool isCased(QChar c)
     return c.toLower() != c.toUpper();
 }
 
+// Returns @p text with "&&" for each '&' that marks no letter, as in "Save & exit", so Qt shows it.
+static QString literalAmpersands(const QString &text)
+{
+    QString out;
+
+    for (int i = 0; i < text.size(); i++) {
+        if (text[i] != '&') {
+            out += text[i];
+        } else if (i + 1 < text.size() && (text[i + 1] == '&' || isCased(text[i + 1]))) {
+            out += text.mid(i, 2);
+            i++;
+        } else {
+            out += "&&";
+        }
+    }
+
+    return out;
+}
+
+enum { Nobody = -2, Catalog = -1 };
+
 // Gives @p texts[i] a letter, moving the texts that hold its letters to other free ones if needed.
-// @p owner maps a lower-case letter to the text that holds it, or to -1 for a catalog letter that stays.
+// Returns false and changes nothing when no letter can be freed. @p seen holds the letters this search already tried.
+// @p owner maps an upper-case letter, as QKeySequence::mnemonic() matches it, to the text that holds it or to Catalog.
 static bool place(int i, const QStringList &texts, QList<int> &at, QHash<QChar, int> &owner, QSet<QChar> &seen)
 {
     for (int k = 0; k < texts[i].size(); k++) {
-        const QChar c = texts[i][k].toLower();
+        const QChar c = texts[i][k].toUpper();
 
         if (!isCased(c) || seen.contains(c)) {
             continue;
         }
 
         seen.insert(c);
-        const int holder = owner.value(c, -2);
+        const int holder = owner.value(c, Nobody);
 
-        if (holder == -2 || (holder >= 0 && place(holder, texts, at, owner, seen))) {
+        if (holder == Nobody || (holder != Catalog && place(holder, texts, at, owner, seen))) {
             at[i] = k;
             owner[c] = i;
             return true;
@@ -64,34 +86,41 @@ QStringList withMnemonics(const QList<QPair<QString, QChar> > &items)
 
     // The catalog's own letters are reserved first, so no earlier text takes them.
     for (const QPair<QString, QChar> &item : items) {
-        const int given = givenMnemonic(item.first);
+        const QString text = literalAmpersands(item.first);
+        const int given = givenMnemonic(text);
 
         if (given >= 0) {
-            owner[item.first[given].toLower()] = -1;
+            owner[text[given].toUpper()] = Catalog;
         }
 
-        texts << item.first;
+        texts << text;
         at << -1;
     }
 
     // Each text takes its preferred letter, else its first free one.
     for (int i = 0; i < texts.size(); i++) {
-        const QChar want = items[i].second.toLower();
+        if (givenMnemonic(texts[i]) >= 0) {
+            continue;
+        }
 
-        for (int k = 0; k < texts[i].size() && at[i] < 0 && givenMnemonic(texts[i]) < 0; k++) {
-            if (isCased(texts[i][k]) && texts[i][k].toLower() == want && !owner.contains(want)) {
+        const QChar want = items[i].second.toUpper();
+
+        for (int k = 0; k < texts[i].size(); k++) {
+            if (isCased(texts[i][k]) && texts[i][k].toUpper() == want && !owner.contains(want)) {
                 at[i] = k;
+                break;
             }
         }
 
-        for (int k = 0; k < texts[i].size() && at[i] < 0 && givenMnemonic(texts[i]) < 0; k++) {
-            if (isCased(texts[i][k]) && !owner.contains(texts[i][k].toLower())) {
+        for (int k = 0; k < texts[i].size() && at[i] < 0; k++) {
+            if (isCased(texts[i][k]) && !owner.contains(texts[i][k].toUpper())) {
                 at[i] = k;
+                break;
             }
         }
 
         if (at[i] >= 0) {
-            owner[texts[i][at[i]].toLower()] = i;
+            owner[texts[i][at[i]].toUpper()] = i;
         }
     }
 
@@ -114,8 +143,8 @@ QStringList withMnemonics(const QList<QPair<QString, QChar> > &items)
 
 
 // The text the widget had before giveMnemonics() added its '&', and the text it set.
-static const char *const baseText = "_mnemonicBase";
-static const char *const givenText = "_mnemonicGiven";
+static const char *const textBefore = "_mnemonicTextBefore";
+static const char *const textSet = "_mnemonicTextSet";
 
 // Returns @p w's text, or a null string when it takes no Alt letter.
 static QString mnemonicText(const QWidget *w)
@@ -167,15 +196,29 @@ void giveMnemonics(const QList<QWidget *> &scopes, const QStringList &taken)
     for (QWidget *w : widgets) {
         const QString text = mnemonicText(w);
         // A text this function lettered goes back to its own, so a second call does not add a second '&'.
-        items << qMakePair(text == w->property(givenText).toString() ? w->property(baseText).toString() : text, QChar());
+        items << qMakePair(text == w->property(textSet).toString() ? w->property(textBefore).toString() : text, QChar());
     }
 
     const QStringList texts = withMnemonics(items);
 
     for (int i = 0; i < widgets.size(); i++) {
-        const QString &text = texts[taken.size() + i];
-        widgets[i]->setProperty(baseText, items[taken.size() + i].first);
-        widgets[i]->setProperty(givenText, text);
-        setMnemonicText(widgets[i], text);
+        const int item = taken.size() + i;
+        widgets[i]->setProperty(textBefore, items[item].first);
+        widgets[i]->setProperty(textSet, texts[item]);
+        setMnemonicText(widgets[i], texts[item]);
+    }
+}
+
+void forgetMnemonics(QWidget *scope)
+{
+    for (QWidget *w : QList<QWidget *> {scope} + scope->findChildren<QWidget *>()) {
+        if (w->property(textSet).isValid()) {
+            if (mnemonicText(w) == w->property(textSet).toString()) {
+                setMnemonicText(w, w->property(textBefore).toString());
+            }
+
+            w->setProperty(textBefore, QVariant());
+            w->setProperty(textSet, QVariant());
+        }
     }
 }

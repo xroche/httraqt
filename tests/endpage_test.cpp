@@ -233,7 +233,9 @@ int main(int argc, char **argv)
     const int width = button->sizeHint().width();
     expect(blink != nullptr && blink->isActive() && blink->interval() == 250, "the error log button blinks every 250 ms");
     expect(blinks(button), "the error log button text vanishes and comes back");
-    expect(blank(button) && button->size() == size && button->minimumWidth() >= width && !button->shortcut().isEmpty(), "the blank button keeps its size and shortcut");
+    const QKeySequence letter = QKeySequence::mnemonic(button->text());
+    expect(blank(button) && button->size() == size && button->minimumWidth() >= width && !letter.isEmpty() && button->shortcut() == letter,
+           "the blank button keeps its size and Alt letter");
 
     expect(blank(button), "the button goes blank before a language change");
     end->translateTab();

@@ -141,22 +141,6 @@ int main(int argc, char **argv)
     expect(app->menuFile->title() == "&File" && app->menuHelp->title() == "&Help" && app->exitAct->text() == "E&xit",
            "the English menus have WinHTTrack's Alt letters");
 
-    // Every item has an Alt letter that no other item of its menu takes.
-    for (QAction *title : app->menuBar()->actions()) {
-        QString letters;
-
-        for (const QAction *a : title->menu()->actions()) {
-            const QKeySequence key = QKeySequence::mnemonic(a->text());
-            const QChar letter = key.isEmpty() ? QChar() : QChar(key[0].key()).toLower();
-
-            if (!a->isSeparator() && (letter.isNull() || letters.contains(letter))) {
-                expect(false, QString("%1 > %2 has no Alt letter of its own").arg(title->text(), a->text()).toUtf8().constData());
-            }
-
-            letters += letter;
-        }
-    }
-
     expect(app->pauseOptAct->text() == "&Pause transfer" && app->contentAct->text() == "C&ontents..."
            && app->loadDefOptAct->text() == "&Load default options", "the items WinHTTrack's letters miss get the first free letter");
 
