@@ -86,12 +86,19 @@ OptionsTab::OptionsTab(QWidget *parent, Qt::WindowFlags fl)
     QVBoxLayout *urlColumn = new QVBoxLayout;
     gridLayout_2->removeWidget(textEdit);
     urlColumn->addWidget(textEdit);
+    labelUrlError = new QLabel(this);
+    labelUrlError->setObjectName("labelUrlError");
+    labelUrlError->setWordWrap(true);
+    labelUrlError->hide();
+    urlColumn->addWidget(labelUrlError);
     urlColumn->addWidget(loginButton, 0, Qt::AlignRight);
     gridLayout_2->addLayout(urlColumn, 3, 0);
     connect(loginButton, &QPushButton::clicked, this, [this]() {
         browserLogin();
     });
     updateLoginButton();
+    connect(textEdit, &QTextEdit::textChanged, this, &OptionsTab::hideUrlError);
+    connect(label1286, &QLineEdit::textChanged, this, &OptionsTab::hideUrlError);
 
     // WinHTTrack's Tab order. Tab must leave the URL box, not type in it.
     textEdit->setTabChangesFocus(true);
@@ -209,6 +216,12 @@ void OptionsTab::translateTab()
     if (loginButton) {
         loginButton->setText(translate(_LOGIN_BROWSER));
         updateLoginButton();
+    }
+
+    labelUrlError->setText(translate(_URL_EMPTY));
+
+    if (!labelUrlError->isHidden()) {
+        textEdit->setAccessibleDescription(labelUrlError->text());
     }
 
     showHelp();
@@ -332,6 +345,13 @@ void OptionsTab::onSetOptions()
 }
 
 
+void OptionsTab::hideUrlError()
+{
+    labelUrlError->hide();
+    textEdit->setAccessibleDescription(QString());
+}
+
+
 QString OptionsTab::urlListFile() const
 {
     return label1286->text().trimmed();
@@ -347,8 +367,9 @@ bool OptionsTab::testIt()
 
     listOfUrls = textEdit->toPlainText();
 
-    // An empty box only takes the focus, as in WinHTTrack.
     if (!found && listOfUrls.trimmed().isEmpty()) {
+        labelUrlError->show();
+        textEdit->setAccessibleDescription(labelUrlError->text());
         textEdit->setFocus();
         return false;
     }
