@@ -16,6 +16,7 @@
 #include "httraqt.h"
 #include "OptionsDialog.h"
 #include "wini.h"
+#include "altletter.h"
 
 namespace
 {
@@ -69,7 +70,7 @@ void roundTrip(HTTraQt *app, const char *key, const char *box, int label, int ti
         return;
     }
 
-    expect(b->text() == d.translate(label) && b->toolTip() == d.translate(tip), what + "has its label and tooltip");
+    expect(noAlt(b->text()) == d.translate(label) && b->toolTip() == d.translate(tip), what + "has its label and tooltip");
     expect(b->property("helpTopic").toString() == topic, what + "names its guide section");
     d.getFromGUI();
     expect(engineArgs(app).contains(flag), what + "sends its flag");
@@ -142,7 +143,7 @@ void warcMaxSizeGreyed(HTTraQt *app)
     QLineEdit *e = d.findChild<QLineEdit *>("editWarcMaxSize");
     QCheckBox *warc = d.findChild<QCheckBox *>("checkWarc");
     QLabel *label = d.findChild<QLabel *>("labelWarcMaxSize");
-    expect(label->text() == d.translate(_WARC_MAX_SIZE), "the segment size has its label");
+    expect(noAlt(label->text()) == d.translate(_WARC_MAX_SIZE), "the segment size has its label");
     expect(!e->isEnabled() && !label->isEnabled(), "WARC off greys the segment size");
     warc->setChecked(true);
     expect(e->isEnabled() && label->isEnabled(), "ticking WARC brings the segment size back");

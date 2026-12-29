@@ -39,9 +39,6 @@
        <property name="text">
         <string>Tolerant requests (for servers)</string>
        </property>
-       <property name="shortcut">
-        <string>Alt+V</string>
-       </property>
       </widget>
      </item>
      <item row="9" column="0" colspan="2">
@@ -55,9 +52,6 @@
        <property name="text">
         <string>Force old HTTP/1.0 requests (no 1.1)</string>
        </property>
-       <property name="shortcut">
-        <string>Alt+1</string>
-       </property>
       </widget>
      </item>
      <item row="5" column="0" colspan="2">
@@ -70,9 +64,6 @@
        </property>
        <property name="text">
         <string>Update hack (limit re-transfers)</string>
-       </property>
-       <property name="shortcut">
-        <string>Alt+U</string>
        </property>
       </widget>
      </item>
@@ -229,9 +220,6 @@
        </property>
        <property name="text">
         <string>URL hacks (join similar URLs)</string>
-       </property>
-       <property name="shortcut">
-        <string>Alt+K</string>
        </property>
       </widget>
      </item>

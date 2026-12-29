@@ -157,9 +157,6 @@
        <property name="text">
         <string>OK</string>
        </property>
-       <property name="shortcut">
-        <string>Alt+K</string>
-       </property>
        <property name="default">
         <bool>true</bool>
        </property>

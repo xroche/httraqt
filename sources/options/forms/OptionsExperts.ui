@@ -138,9 +138,6 @@
        <property name="text">
         <string>Use a cache for updates</string>
        </property>
-       <property name="shortcut">
-        <string>Alt+U</string>
-       </property>
       </widget>
      </item>
      <item row="3" column="0" colspan="2">

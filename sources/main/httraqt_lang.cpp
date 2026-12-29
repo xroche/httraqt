@@ -142,6 +142,7 @@ void HTTraQt::offerLanguage()
     layout->addWidget(label, 0, 0);
     layout->addWidget(box, 0, 1);
     layout->addWidget(buttons, 1, 0, 1, 2);
+    giveMnemonics({&dialog});
 
     if (dialog.exec() == QDialog::Accepted) {
         QAction *act = langGroup->actions().value(box->currentIndex());
@@ -171,6 +172,7 @@ bool HTTraQt::getLangTable()
 
 void HTTraQt::setLangGUI()
 {
+    forgetMnemonics(this);
     startTab()->translateTab();
     newProjTab()->translateTab();
     optionsTab()->translateTab();
@@ -205,19 +207,51 @@ void HTTraQt::translateActions(QAction* act, int id)
 }
 
 
-// Gives each action of one menu its Alt letter, as WinHTTrack's English menus have (see withMnemonics()).
-static void addMnemonics(const QList<QPair<QAction *, QChar> > &actions)
+// Gives each item of one menu, in @p actions, an Alt letter, preferring WinHTTrack's English letters (see withMnemonics()).
+static void addMnemonics(const QList<QAction *> &actions, const QList<QPair<QAction *, QChar> > &preferred)
 {
+    QList<QAction *> lettered;
     QList<QPair<QString, QChar> > items;
 
-    for (const QPair<QAction *, QChar> &a : actions) {
-        items << qMakePair(a.first->text(), a.second);
+    for (QAction *a : actions) {
+        if (!a->isSeparator()) {
+            QChar want;
+
+            for (const QPair<QAction *, QChar> &p : preferred) {
+                if (p.first == a) {
+                    want = p.second;
+                }
+            }
+
+            lettered << a;
+            items << qMakePair(a->text(), want);
+        }
     }
 
     const QStringList texts = withMnemonics(items);
 
-    for (int i = 0; i < actions.size(); i++) {
-        actions[i].first->setText(texts[i]);
+    for (int i = 0; i < lettered.size(); i++) {
+        lettered[i]->setText(texts[i]);
+    }
+}
+
+
+void HTTraQt::wizardMnemonics()
+{
+    QStringList menus;
+
+    for (const QAction *a : menuBar()->actions()) {
+        menus << a->text();
+    }
+
+    // The buttons serve every page, so the shown page goes last and its letters stay.
+    for (int p = 0; p <= PageCount; p++) {
+        const int at = p < PageCount ? p : currentTab;
+
+        if (widgets[at] != nullptr) {
+            // The progress page's Skip buttons have no letter, as in WinHTTrack.
+            giveMnemonics(at != ProgressPage ? QList<QWidget *> {buttonsWidget, widgets[at]} : QList<QWidget *> {buttonsWidget}, menus);
+        }
     }
 }
 
@@ -278,12 +312,15 @@ void HTTraQt::translateActions()
     translateActions(aboutQtAct, _ABOUTQT);
 
     // WinHTTrack's letters, which other languages replace with free ones.
-    addMnemonics({{menuFile->menuAction(), 'F'}, {menuPreferences->menuAction(), 'P'}, {menuMirror->menuAction(), 'M'},
-        {menuLog->menuAction(), 'L'}, {menuWindow->menuAction(), 'W'}, {menuHelp->menuAction(), 'H'}});
-    addMnemonics({{newProjAct, 'N'}, {openProjAct, 'O'}, {delProjAct, 'D'}, {browseAct, 'B'}, {exitAct, 'x'}});
-    addMnemonics({{modifyOptAct, 'M'}});
-    addMnemonics({{viewLogAct, 'V'}});
-    addMnemonics({{aboutAct, 'A'}, {checkAct, 'C'}});
+    addMnemonics(menuBar()->actions(), {{menuFile->menuAction(), 'F'}, {menuPreferences->menuAction(), 'P'},
+        {menuMirror->menuAction(), 'M'}, {menuLog->menuAction(), 'L'}, {menuWindow->menuAction(), 'W'}, {menuHelp->menuAction(), 'H'}});
+    addMnemonics(menuFile->actions(), {{newProjAct, 'N'}, {openProjAct, 'O'}, {delProjAct, 'D'}, {browseAct, 'B'}, {exitAct, 'x'}});
+    addMnemonics(menuPreferences->actions(), {});
+    addMnemonics(menuMirror->actions(), {{modifyOptAct, 'M'}});
+    addMnemonics(menuLog->actions(), {{viewLogAct, 'V'}});
+    addMnemonics(menuWindow->actions(), {});
+    addMnemonics(menuHelp->actions(), {{aboutAct, 'A'}, {checkAct, 'C'}});
+    wizardMnemonics();
 
     // Here and not in createActions(), which runs before the catalog loads.
     newProjAct->setStatusTip(translate(_OPENGUI));
