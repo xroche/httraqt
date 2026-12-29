@@ -13,6 +13,7 @@
 #include <QDir>
 #include <QFile>
 #include <QLabel>
+#include <QLineEdit>
 #include <QMessageBox>
 #include <QPlainTextEdit>
 #include <QStandardPaths>
@@ -196,11 +197,14 @@ int main(int argc, char **argv)
 
     // Before page 2 the open project is deleted and closed, so Next on the project page cannot make it again.
     QComboBox *name = app->findChild<QComboBox *>("comboProjName");
-    expect(name != nullptr, "the project page has a name box");
+    QLineEdit *basePath = app->findChild<QLineEdit *>("editBasePath");
+    expect(name != nullptr && basePath != nullptr, "the project page has a name box and a base path");
 
-    if (name == nullptr) {
+    if (name == nullptr || basePath == nullptr) {
         return exitCode();
     }
+
+    basePath->setText(base);
 
     // Page 0, then Next twice: the project page has no name to make.
     expect(app->currentTab == 0, "the wizard starts on page 0");
