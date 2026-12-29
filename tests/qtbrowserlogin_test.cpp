@@ -1230,9 +1230,16 @@ static void testClearForgetsSites(QWidget *parent)
         expect(viewFocused(w), "the rebuilt page has the focus");
         QPushButton *done = button(w, "Done");
         QWebEngineView *view = w->findChild<QWebEngineView *>();
-        QWidget *next = done != nullptr ? nextTabStop(done) : nullptr;
         // Qt 6.8 puts the page in a child of the view.
-        const bool toPage = view != nullptr && next != nullptr && (next == view || view->isAncestorOf(next) || next == view->focusProxy());
+        const auto tabToPage = [&]() {
+            QWidget *next = done != nullptr ? nextTabStop(done) : nullptr;
+            return view != nullptr && next != nullptr && (next == view || view->isAncestorOf(next) || next == view->focusProxy());
+        };
+        if (!tabToPage()) {
+            std::printf("PROBE: not at once, chain after Done: %s\n", done != nullptr ? qPrintable(focusChainAfter(done)) : "none");
+        }
+        // The rebuilt page joins the focus chain later on some Qt versions.
+        const bool toPage = waitFor(tabToPage, 5000);
         expect(toPage, "Tab goes from Done to the page");
 
         if (!toPage && done != nullptr) {
