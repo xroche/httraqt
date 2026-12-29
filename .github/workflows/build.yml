@@ -465,6 +465,24 @@ jobs:
             exit 1
           fi
 
+      # The engine prefix is hidden since the step that started the app, so only the bundle can serve libhttrack.
+      - name: Run the httrack command line from the hardened DMG
+        run: |
+          set -euo pipefail
+          dmg="$(echo "$RUNNER_TEMP"/rel/HTTraQt-*-macos-arm64.dmg)"
+          mkdir -p "$RUNNER_TEMP/cli"
+          hdiutil attach -nobrowse -readonly -mountpoint "$RUNNER_TEMP/rel-mnt" "$dmg"
+          ditto "$RUNNER_TEMP/rel-mnt/HTTraQt.app" "$RUNNER_TEMP/cli/HTTraQt.app"
+          hdiutil detach "$RUNNER_TEMP/rel-mnt"
+          cli="$RUNNER_TEMP/cli/HTTraQt.app/Contents/MacOS/httrack"
+          d=$(codesign -d --verbose=2 "$cli" 2>&1)
+          [[ $d == *flags=*runtime* ]] || { echo "$d"; echo "::error::httrack has no hardened runtime"; exit 1; }
+          # The engine's example callback stands in for a user's -%W module.
+          mod="$RUNNER_TEMP/cli/liblog.dylib"
+          cp "$INST.hidden/lib/httrack/liblog.dylib" "$mod"
+          codesign --force --sign - "$mod"
+          python3 tests/smoke_httrack_cli.py --plugin "$mod" "$cli" "$RUNNER_TEMP/cli-smoke"
+
       # The hardened runtime ignores DYLD_* variables, so this only proves the app starts and stays up.
       - name: Start the hardened app
         run: |

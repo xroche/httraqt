@@ -90,6 +90,7 @@ sign() {
 # A bundle's own executable is signed with its bundle, so it is left out of the file list.
 mainexe="$app/Contents/MacOS/$(plist_value "$app/Contents/Info.plist" CFBundleExecutable)"
 [ -f "$mainexe" ] || fail "no main executable at $mainexe"
+[ -f "$app/Contents/MacOS/httrack" ] || fail "no httrack command line in $app, run the current make-app.sh"
 bundles=()
 while IFS= read -r -d '' b; do
     bundles+=("$b")

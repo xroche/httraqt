@@ -13,7 +13,7 @@ cmake -S . -B build
 cmake --build build
 ```
 
-On macOS the build makes `build/HTTraQt.app`. To copy Qt and libhttrack into the app and pack it as `build/HTTraQt.dmg`, run `distribution/macos/make-app.sh build <libhttrack lib dir>`. This local build has no Apple developer signature, so macOS asks you to confirm the first time you open it. The DMG that the Release workflow builds from a tag is signed and notarized.
+On macOS the build makes `build/HTTraQt.app`. To copy Qt and libhttrack into the app and pack it as `build/HTTraQt.dmg`, run `distribution/macos/make-app.sh build <libhttrack lib dir>`. This local build has no Apple developer signature, so macOS asks you to confirm the first time you open it. The DMG that the Release workflow builds from a tag is signed and notarized. The app also carries the `httrack` command line, at `HTTraQt.app/Contents/MacOS/httrack`.
 
 On Windows, build libhttrack with MSVC as httrack's `src/libhttrack.vcxproj` does, and stage it as the Windows job in `.github/workflows/build.yml` shows. Then `distribution/windows/make-package.ps1 <build dir> <libhttrack prefix> <WhttBrowserLogin.dll>` makes a zip and an Inno Setup installer. A local build has no signature, so Windows SmartScreen warns the first time you run it. `release.yml` signs the release builds.
 
