@@ -218,12 +218,10 @@ void OptionsTab::translateTab()
         updateLoginButton();
     }
 
-    if (labelUrlError) {
-        labelUrlError->setText(translate(_URL_EMPTY));
+    labelUrlError->setText(translate(_URL_EMPTY));
 
-        if (!labelUrlError->isHidden()) {
-            textEdit->setAccessibleDescription(labelUrlError->text());
-        }
+    if (!labelUrlError->isHidden()) {
+        textEdit->setAccessibleDescription(labelUrlError->text());
     }
 
     showHelp();
