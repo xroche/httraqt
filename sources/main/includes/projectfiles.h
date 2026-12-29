@@ -91,8 +91,8 @@ bool isHttrackTopIndex(const QString &baseDir);
 /// Do @p a and @p b name one folder, through links too? An empty path names none.
 bool sameFolder(const QString &a, const QString &b);
 
-/// Moves @p project's folder, when deleteTakesFolder() says so, then its .whtt file to the trash. A link is removed instead.
-/// Returns false if one of them could not go. The folder may then be gone already.
+/// Moves @p project's .whtt file, then its folder when deleteTakesFolder() says so, to the trash. A link is removed instead.
+/// Returns false if one of them could not go. The .whtt may then be gone already.
 bool trashProject(const ProjectRef &project);
 
 /// Removes @p project's .whtt file, and its folder when deleteTakesFolder() says so.

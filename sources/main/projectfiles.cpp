@@ -397,21 +397,18 @@ bool removeProject(const ProjectRef &project, QString *failed)
 
 bool trashProject(const ProjectRef &project)
 {
-    // A link holds no data, and some trash implementations follow it, so it is removed.
-    const QFileInfo dir(project.dir());
-    QString failed;
+    // The .whtt goes first, so a folder link is not removed when there is no trash.
+    const QFileInfo whtt(project.whtt());
 
-    if (isLink(dir) ? !removeEntry(dir, &failed) : deleteTakesFolder(project) && !QFile::moveToTrash(project.dir())) {
+    if (isLink(whtt) ? !QFile::remove(whtt.absoluteFilePath())
+        : whtt.exists() && !(whtt.isFile() && QFile::moveToTrash(whtt.absoluteFilePath()))) {
         return false;
     }
 
-    const QFileInfo whtt(project.whtt());
-
-    if (isLink(whtt)) {
-        return QFile::remove(whtt.absoluteFilePath());
-    }
-
-    return !whtt.exists() || (whtt.isFile() && QFile::moveToTrash(whtt.absoluteFilePath()));
+    // A link holds no data, and some trash implementations follow it, so it is removed.
+    const QFileInfo dir(project.dir());
+    QString failed;
+    return isLink(dir) ? removeEntry(dir, &failed) : !deleteTakesFolder(project) || QFile::moveToTrash(project.dir());
 }
 
 void setupCommandLine(QCommandLineParser &parser)

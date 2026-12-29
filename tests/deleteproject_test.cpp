@@ -208,8 +208,17 @@ int main(int argc, char **argv)
     answers = {press(_TRASH), press(_DELETE)};
     seen.clear();
     app->deleteProjectPath(f.whtt());
-    qputenv("XDG_DATA_HOME", dataHome);
     expect(seen.size() == 2 && startsBox(1, _DELETE_FOREVER) && !QFileInfo::exists(f.dir()), "one project with no trash is asked about too");
+
+    const ProjectRef linked{base, "linked"};
+    const ProjectRef target{testDir + "/elsewhere", "t"};
+    expect(makeProject(target) && QFile::link(target.dir(), linked.dir()) && touch(linked.whtt()), "a linked project");
+    answers = {press(_TRASH), press(_DELETE)};
+    seen.clear();
+    app->deleteProjectPath(linked.whtt());
+    qputenv("XDG_DATA_HOME", dataHome);
+    expect(seen.size() == 2 && !QFileInfo(linked.dir()).isSymLink() && !QFileInfo::exists(linked.whtt())
+           && QDir(target.dir() + "/hts-cache").exists(), "a linked project with no trash loses its link and .whtt, not its target");
 #endif
 
     // One project gets the single question, and Cancel keeps it.
