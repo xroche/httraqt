@@ -3,17 +3,26 @@
 
 #include <QDropEvent>
 #include <QFile>
+#include <QFileInfo>
 #include <QMimeData>
 #include <QRegularExpression>
 #include <QUrl>
 #include "droppedurls.h"
+#include "projectfiles.h"
 
-// Returns the URL= value of a .url file, or "" if none.
+// Does @p u name a file on another host? Windows opens one with the user's login, even to read its type.
+static bool isNetworkFile(const QUrl &u)
+{
+    return u.isLocalFile() && (!u.host().isEmpty() || u.path().startsWith("//") || u.toLocalFile().startsWith("\\\\"));
+}
+
+// Returns the URL= value of a .url file, or "" if none. A drag reads it at every move, so it must be a small local file.
 static QString shortcutTarget(const QString &path)
 {
+    const QFileInfo fi(path);
     QFile f(path);
 
-    if (!f.open(QIODevice::ReadOnly)) {
+    if (isLinkFile(path) || !fi.isFile() || fi.size() > 65536 || !f.open(QIODevice::ReadOnly)) {
         return QString();
     }
 
@@ -39,6 +48,10 @@ QStringList droppedUrls(const QMimeData *mime)
 
     if (mime->hasUrls()) {
         for (const QUrl &u : mime->urls()) {
+            if (isNetworkFile(u)) {
+                continue;
+            }
+
             const bool shortcut = u.isLocalFile() && u.toLocalFile().endsWith(".url", Qt::CaseInsensitive);
             const QString s = shortcut ? shortcutTarget(u.toLocalFile()) : u.toString(QUrl::FullyEncoded);
 

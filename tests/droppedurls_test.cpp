@@ -11,6 +11,10 @@
 #include <QUrl>
 #include "droppedurls.h"
 
+#ifndef Q_OS_WIN
+#include <sys/stat.h>
+#endif
+
 static int failures = 0;
 
 static void expect(const QStringList &got, const QStringList &want, const char *what)
@@ -94,6 +98,34 @@ int main(int argc, char **argv)
     text.setText(" www.a.com \r\n \t \rb.org c.net\n");
     expect(droppedUrls(&text), {"www.a.com", "b.org", "c.net"}, "text words");
     expect(droppedUrls(nullptr), {}, "no data");
+
+    // file:////path names a host on Windows, and Linux reads the same path locally, so both show a skipped file.
+    QMimeData remote;
+    remote.setUrls({QUrl("file:////" + (shortcut.startsWith('/') ? shortcut.mid(1) : shortcut)),
+                    QUrl("file://evil.invalid/share/a.html")
+                   });
+    expect(droppedUrls(&remote), {}, "files on another host");
+
+    const QString linked = dir.path() + "/linked.url";
+    QMimeData link;
+    link.setUrls({QUrl::fromLocalFile(linked)});
+
+    if (QFile::link(shortcut, linked)) {
+        expect(droppedUrls(&link), {}, "a linked shortcut");
+    }
+
+#ifndef Q_OS_WIN
+    const QString fifo = dir.path() + "/fifo.url";
+    QMimeData pipe;
+    pipe.setUrls({QUrl::fromLocalFile(fifo)});
+
+    if (mkfifo(QFile::encodeName(fifo).constData(), 0600) != 0) {
+        std::printf("FAIL: cannot make a FIFO\n");
+        failures++;
+    }
+
+    expect(droppedUrls(&pipe), {}, "a FIFO is not read"); // opening one would wait for a writer
+#endif
     QMimeData useless;
     useless.setUrls({QUrl::fromLocalFile(empty)});
 
