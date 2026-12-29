@@ -1272,10 +1272,8 @@ void testCommittedWhileLoading()
         [s->view loadHTMLString:html baseURL:[NSURL URLWithString:@"http://wk.test/land"]];
         std::string head;
         c = acceptRequest(fd, &head);
-        expect(pumpUntil(waitMs, ^{
-            Session *t = findSession(sid);
-            return t != nullptr && [t->view.backForwardList.currentItem.URL.path isEqualToString:@"/land"];
-        }), "control: the page commits");
+        // WebKit asks for an image only once its page has committed.
+        expect(head.rfind("GET /img ", 0) == 0, ("control: the committed page asks for its image, got " + head).c_str());
         expect(findSession(sid) != nullptr && findSession(sid)->view.loading, "control: the image still loads at Done");
     }
 
