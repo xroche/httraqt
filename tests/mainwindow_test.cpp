@@ -198,7 +198,13 @@ void checkProjectErrors()
 
     // A file in the way stops each folder from being created.
     const QString blocker = oldBase + "/errors-blocker";
-    QFile(blocker).open(QIODevice::WriteOnly);
+    QFile blockerFile(blocker);
+
+    if (!QDir().mkpath(oldBase) || !blockerFile.open(QIODevice::WriteOnly)) {
+        fail("cannot create a file in the base folder");
+    }
+
+    blockerFile.close();
     basePath->setText(blocker + "/base");
     app->dirView->setFocus(Qt::OtherFocusReason);
     page->testIt();
