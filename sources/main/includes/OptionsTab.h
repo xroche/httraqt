@@ -52,9 +52,10 @@ class OptionsTab: public QWidget, public Ui::OptionsTab, public cTranslator
         void showHelp();
         void onGetClipboard();
         void onAddURL();
-        QString getAndTestUrlString(const QString st);
 
     public:
+        /// Returns @p st if the engine can read it as a URL, else an empty string.
+        static QString getAndTestUrlString(const QString &st);
         int comb01;
         static int hl01[7];
 

@@ -25,6 +25,8 @@
 #include "usersettings.h"
 #include "AboutDialog.h"
 #include "BuildStringDialog.h"
+#include "InsertUrlDialog.h"
+#include "OptionsTab.h"
 
 namespace
 {
@@ -198,6 +200,43 @@ void checkAbout()
 }
 }
 
+// A wrong address keeps the dialog open with the text, the message and the focus on the field.
+void checkInsertUrl()
+{
+    OptionsTab *tab = static_cast<OptionsTab *>(app->widgets[2]);
+    tab->textEdit->clear();
+    withDialog([tab] {
+        QMetaObject::invokeMethod(tab, "onAddURL");
+    }, [](QDialog *d) {
+        InsertUrlDialog *u = qobject_cast<InsertUrlDialog *>(d);
+
+        expect(u != nullptr, "Add URL opens its dialog");
+
+        if (u == nullptr) {
+            d->reject();
+            return;
+        }
+
+        expect(!u->labelError->isVisibleTo(u), "the address message starts hidden");
+        u->label1234->setText("[::1");
+        QTest::keyClick(u->label1234, Qt::Key_Return);
+        expect(u->isVisible(), "a wrong address keeps the dialog open");
+        expect(u->labelError->isVisibleTo(u) && u->labelError->text() == cTranslator::translate(_WRONGURLS), "a wrong address shows why");
+        expect(u->label1234->accessibleDescription() == u->labelError->text(), "screen readers get the message on the field");
+        expect(focusName(u) == "label1234" && u->label1234->text() == "[::1" && u->label1234->selectedText() == "[::1",
+               "the wrong address stays in the field, selected and focused");
+        QTest::keyClicks(u->label1234, "x");
+        expect(!u->labelError->isVisibleTo(u) && u->label1234->accessibleDescription().isEmpty(), "typing hides the message");
+        u->label1234->setText("[::1");
+        QTest::mouseClick(u->label1, Qt::LeftButton);
+        expect(focusName(u) == "label1234", "after a click on OK, the focus goes back to the wrong address");
+        u->label1234->setText("www.example.com/");
+        QTest::keyClick(u->label1234, Qt::Key_Return);
+        expect(!u->isVisible(), "a good address closes the dialog");
+    }, "Add URL asks");
+    expect(tab->textEdit->toPlainText() == "www.example.com/\n", "only the good address is added");
+}
+
 int main(int argc, char **argv)
 {
     QStandardPaths::setTestModeEnabled(true);
@@ -228,6 +267,7 @@ int main(int argc, char **argv)
     checkWordsBoxes();
     checkBuildString();
     checkAbout();
+    checkInsertUrl();
 
     if (failures == 0) {
         std::printf("dialogfocus: all checks passed\n");
