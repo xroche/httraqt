@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Xavier Roche
 
-// Checks which files a double-click in the tree opens at once, and which ask first.
+// Which files does a tree double-click open at once, and which ask first?
 
 #include <cstdio>
 #include <cstdlib>
@@ -22,7 +22,7 @@
 namespace
 {
 HTTraQt *app;
-QStringList opened;
+QList<QUrl> opened;
 QStringList asked;
 QMessageBox::StandardButton answer;
 
@@ -35,7 +35,7 @@ QMessageBox::StandardButton answer;
 
 bool fakeOpener(const QUrl &url)
 {
-    opened << url.fileName();
+    opened << url;
     return true;
 }
 
@@ -56,12 +56,12 @@ void answerBox()
     m->button(answer)->click();
 }
 
-/// Double-clicks @p name in the tree with @p reply ready for a question. Returns whether it asked and whether it opened.
-QString open(const QString &dir, const QString &name, QMessageBox::StandardButton reply)
+/// Did double-clicking @p name ask and open? @p reply answers the question. A @p target makes @p name a link to it.
+QString open(const QString &dir, const QString &name, QMessageBox::StandardButton reply, const char *target = nullptr)
 {
     QFile f(dir + "/" + name);
 
-    if (!f.open(QIODevice::WriteOnly)) {
+    if (target != nullptr ? !QFile::link(dir + "/" + target, f.fileName()) : !f.open(QIODevice::WriteOnly)) {
         fail("cannot write " + name);
     }
 
@@ -71,11 +71,11 @@ QString open(const QString &dir, const QString &name, QMessageBox::StandardButto
     answer = reply;
     emit app->dirView->doubleClicked(app->dModel.index(dir + "/" + name));
 
-    if (!asked.isEmpty() && asked != QStringList{cTranslator::translate(_OPENFILEQ).arg(name)}) {
+    if (!asked.isEmpty() && asked != QStringList{cTranslator::translate(_OPENFILEQ).arg(QChar(0x2068) + name + QChar(0x2069))}) {
         fail("the question does not name " + name + ": " + asked.join("|"));
     }
 
-    if (!opened.isEmpty() && opened != QStringList{name}) {
+    if (!opened.isEmpty() && opened != QList<QUrl>{QUrl::fromLocalFile(dir + "/" + name)}) {
         fail("opened something else than " + name);
     }
 
@@ -102,6 +102,7 @@ void run()
         {"logo.Svg", QMessageBox::No, "opened"},
         {"photo.jpeg", QMessageBox::No, "opened"},
         {"notes.txt", QMessageBox::No, "opened"},
+        {"page.v2.html", QMessageBox::No, "opened"},
         {"setup.exe", QMessageBox::No, "asked kept"},
         {"setup.exe", QMessageBox::Yes, "asked opened"},
         {"photo.png.exe", QMessageBox::No, "asked kept"}, // only the last extension counts
@@ -109,7 +110,9 @@ void run()
         {"app.desktop", QMessageBox::No, "asked kept"},
         {"script.js", QMessageBox::No, "asked kept"},
         {"README", QMessageBox::No, "asked kept"},
-        {"photo.png.", QMessageBox::No, "asked kept"}, // Windows drops the trailing dot
+#ifndef Q_OS_WIN // Windows drops the trailing dot
+        {"photo.png.", QMessageBox::No, "asked kept"},
+#endif
     };
 
     for (const auto &c : cases) {
@@ -119,6 +122,12 @@ void run()
             fail(QString("%1 answered %2: %3, expected %4").arg(c.name, c.reply == QMessageBox::Yes ? "Yes" : "No", got, c.expected));
         }
     }
+
+#ifndef Q_OS_WIN // QFile::link makes a .lnk shortcut there
+    if (open(dir, "link.html", QMessageBox::No, "setup.exe") != "asked kept") {
+        fail("a link named .html opens with no question");
+    }
+#endif
 
     std::printf("treeopen: all checks passed\n");
     std::fflush(nullptr);

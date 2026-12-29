@@ -334,11 +334,11 @@ void HTTraQt::browseSites()
 }
 
 
-// Is @p info a type the system shows in a browser or viewer, so opening it runs no program?
+// Does a browser or viewer only display @p info? A link may name another file than its target.
 static bool opensWithoutAsking(const QFileInfo &info)
 {
     static const QStringList harmless = {"html", "htm", "xhtml", "css", "txt", "gif", "png", "jpg", "jpeg", "webp", "svg", "ico", "bmp", "avif"};
-    return harmless.contains(info.suffix(), Qt::CaseInsensitive);
+    return !info.isSymLink() && harmless.contains(info.suffix(), Qt::CaseInsensitive);
 }
 
 
@@ -351,10 +351,12 @@ void HTTraQt::openTreeItem(const QModelIndex &index)
         return;
     }
 
+    const QString shown = QChar(0x2068) + info.fileName() + QChar(0x2069); // isolated, so a right-to-left mark cannot fake the extension
+
     if (info.suffix().compare("whtt", Qt::CaseInsensitive) == 0) {
         openProjectPath(info.filePath());
     } else if (opensWithoutAsking(info)
-               || MessageBox::exec(this, translate(_QUEST), translate(_OPENFILEQ).arg(info.fileName()), QMessageBox::Question,
+               || MessageBox::exec(this, translate(_QUEST), translate(_OPENFILEQ).arg(shown), QMessageBox::Question,
                                    QMessageBox::No) == QMessageBox::Yes) {
         openInBrowser(QUrl::fromLocalFile(info.filePath()));
     }
