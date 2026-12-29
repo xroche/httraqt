@@ -9,6 +9,7 @@
 #include <QDeadlineTimer>
 #include <QDialog>
 #include <QDockWidget>
+#include <QElapsedTimer>
 #include <QGesture>
 #include <QDir>
 #include <QDirIterator>
@@ -291,6 +292,7 @@ struct Trace {
     QStringList events;
     int busyOpens = 0;
     bool openFromTrace = false;
+    QElapsedTimer sinceDrop; // restarted when a profile goes
 };
 
 static Trace traced;
@@ -299,6 +301,10 @@ static void HTS_BL_CALL onTrace(void *, hts_browser_login_id, int32_t event, con
                                 const char *detail)
 {
     traced.events << QString("%1:%2:%3").arg(event).arg(status).arg(detail == nullptr ? "" : detail);
+
+    if (event == HTS_BL_EV_PROFILE_DESTROYED) {
+        traced.sinceDrop.start();
+    }
 
     if (traced.openFromTrace && event == HTS_BL_EV_OPEN) {
         Host other;
@@ -2445,6 +2451,7 @@ static void testQuitInCallback(QApplication &app, QWidget *parent)
            && other.result == HTS_BL_RESULT_DISCARDED, "an exit inside a callback discards every session");
     expect(traced.events.contains(traceOf(HTS_BL_EV_PROFILE_DESTROYED, 0, "bystander")),
            "an exit inside a callback deletes the profiles");
+    expect(traced.sinceDrop.elapsed() >= 150, "an exit inside a callback waits for the browser to close the profiles");
 }
 
 /// The application exits while forget() pumps, so forget() deletes the profiles once it returns.
@@ -2486,6 +2493,7 @@ static void testQuitTeardown(QApplication &app, QWidget *parent)
     app.exec();
     expect(h.finished == 1 && h.result == HTS_BL_RESULT_DISCARDED, "quitting discards an open session");
     expect(traced.events.contains(traceOf(HTS_BL_EV_PROFILE_DESTROYED, 0, "quit")), "quitting deletes the profiles");
+    expect(traced.sinceDrop.elapsed() >= 150, "quitting waits for the browser to close the profiles");
 }
 
 /// quit() closes the windows first, so a shown login window cancels it, but a hidden one during the settle does not.

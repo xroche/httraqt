@@ -81,6 +81,8 @@ const int settleMs = 300;
 const int staleDeleteMs = 1000;
 /// A pump wakes this often to check its condition.
 const int pumpSliceMs = 20;
+/// The browser closes a deleted profile this long before the application may go.
+const int profileCloseMs = 200;
 const int defaultWidth = 900;
 const int defaultHeight = 700;
 const int32_t noHttpStatus = -1;
@@ -1638,8 +1640,16 @@ void teardown()
     if (b.apiDepth > 0) {
         b.teardownPending = true;
     } else {
+        const bool dropped = !b.profiles.isEmpty();
+
         for (Profile *p : b.profiles.values()) {
             dropProfile(p, noSession);
+        }
+
+        // Qt WebEngine 6.11 can crash at exit if it shuts down while deleted profiles still close.
+        // A sleep, because an event pump here would run the host's timers inside aboutToQuit.
+        if (dropped) {
+            QThread::msleep(profileCloseMs);
         }
     }
 
