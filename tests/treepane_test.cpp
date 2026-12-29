@@ -9,6 +9,7 @@
 #include <QApplication>
 #include <QComboBox>
 #include <QDir>
+#include <QHeaderView>
 #include <QLineEdit>
 #include <QMessageBox>
 #include <QStandardPaths>
@@ -135,6 +136,10 @@ void run()
         }
 
         hide ? first->show() : first->setEnabled(true);
+    }
+
+    if (tree->header()->textElideMode() != Qt::ElideMiddle) {
+        fail("a long base path in the tree header is cut with no ellipsis");
     }
 
     std::printf("treepane: all checks passed\n");

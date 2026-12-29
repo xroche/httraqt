@@ -41,6 +41,7 @@ optionsSpider::optionsSpider(QWidget* parent, Qt::WindowFlags fl)
     spiderForm::editSitemapUrl->setToolTip(this->dialog->translate(_SITEMAP_URL_TIP));
     setOneWordField(*spiderForm::editSitemapUrl, HTS_URLMAXSIZE - 1);
     spiderForm::editHostAlias->setToolTip(this->dialog->translate(_HOST_ALIAS_TIP));
+    capLines(spiderForm::editHostAlias, 3);
     spiderForm::editCookiesFile->setToolTip(this->dialog->translate(_COOKIES_FILE_TIP));
     spiderForm::label1237->setToolTip(this->dialog->translate(_COOKIES_TIP));
     spiderForm::label1238->setToolTip(this->dialog->translate(_CHECK_TYPE_TIP));

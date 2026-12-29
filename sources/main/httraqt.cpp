@@ -28,6 +28,7 @@
 #include <QFileDialog>
 #include <QIcon>
 #include <QTreeView>
+#include <QHeaderView>
 // #include <QSound>
 
 
@@ -192,6 +193,7 @@ void HTTraQt::launch()
 
     keepAwakeStart();
     mth->start();
+    statusBar()->clearMessage(); // the idle text now names the mirror
 }
 
 
@@ -344,6 +346,7 @@ HTTraQt::HTTraQt(QWidget* parent, Qt::WindowFlags flags)
     dirView->setColumnHidden(3, true);
     dirView->setAnimated(false);
     dirView->setIndentation(20);
+    dirView->header()->setTextElideMode(Qt::ElideMiddle); // the header is the base path, whose end names the folder
     dirView->setSortingEnabled(true);
     connect(dirView, &QTreeView::doubleClicked, this, &HTTraQt::openTreeItem);
     connect(dirView->selectionModel(), &QItemSelectionModel::currentChanged, this, [this](const QModelIndex &current) {
@@ -479,6 +482,7 @@ void HTTraQt::threadFinished(void)
 
     delete mth;
     mth = nullptr;
+    statusBar()->clearMessage(); // back to "Ready"
 
     if (quitConfirmed) {
         qApp->quit();
@@ -911,12 +915,22 @@ void HTTraQt::createStatusBar()
     QStatusBar *bar = statusBar();
 
     // WinHTTrack says "Ready" whenever the status bar has nothing else to show.
-    connect(bar, &QStatusBar::messageChanged, bar, [bar](const QString &text) {
+    connect(bar, &QStatusBar::messageChanged, bar, [this, bar](const QString &text) {
         if (text.isEmpty()) {
-            bar->showMessage(translate(_READY));
+            bar->showMessage(idleStatus());
         }
     });
-    bar->showMessage(translate(_READY));
+    bar->showMessage(idleStatus());
+}
+
+
+QString HTTraQt::idleStatus() const
+{
+    if (mth != nullptr) {
+        return translate(_INPROGRESS) + " " + currentProject;
+    }
+
+    return translate(_READY);
 }
 
 

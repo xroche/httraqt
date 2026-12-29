@@ -67,6 +67,8 @@ class ProgressTab: public QWidget, public Ui::ProgressTab, public cTranslator
     private:
         /// Fits the columns to the page width, keeping the Skip column as wide as its button.
         void sizeColumns();
+        /// Gives the log view the empty-log text as its description while it has no lines.
+        void describeEmptyLog();
         /// Sets the tray icon tooltip to @p text unless it already shows it.
         void setTrayToolTip(const QString &text);
         /// Sets the status line, and returns the parse's percent done, or 0 when not parsing, paused or stopping.

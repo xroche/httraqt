@@ -48,6 +48,8 @@ optionsProxy::optionsProxy(QWidget* parent, Qt::WindowFlags fl)
     // WinHTTrack takes digits only, and the engine takes a port in 1..65535.
     static const QRegularExpression port("[1-9][0-9]{0,3}|[1-5][0-9]{4}|6[0-4][0-9]{3}|65[0-4][0-9]{2}|655[0-2][0-9]|6553[0-5]");
     proxyForm::editPort->setValidator(new QRegularExpressionValidator(port, proxyForm::editPort));
+    // The minimum hint holds one character plus the frame, which leaves room for the cursor.
+    proxyForm::editPort->setMaximumWidth(proxyForm::editPort->minimumSizeHint().width() + proxyForm::editPort->fontMetrics().horizontalAdvance("65535"));
     proxyForm::comboProxyType->setToolTip(this->dialog->translate(_PROXY_TYPE_TIP));
     proxyForm::labelFtp->setToolTip(this->dialog->translate(_PROXY_FTP_TIP));
     proxyForm::editProxy->setToolTip(this->dialog->translate(_PROXY_ADDRESS_TIP));

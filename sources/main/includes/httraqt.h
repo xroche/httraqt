@@ -380,6 +380,8 @@ class HTTraQt: public QMainWindow, public Ui::MainWindow, public cTranslator, pu
         void rebuildRecentMenu();
         void createActions();
         void createStatusBar();
+        /// Returns the status bar text shown when no other message is up.
+        QString idleStatus() const;
         /// Returns the project folder this window holds, or "" if New and Open may reuse the window.
         QString heldProjectDir() const;
         /// Should @p event, a drag or a drop on this window, open projects? Pages with their own drop target refuse it.

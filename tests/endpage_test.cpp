@@ -24,6 +24,7 @@
 #include <QPushButton>
 #include <QScrollBar>
 #include <QStandardPaths>
+#include <QStatusBar>
 #include <QTabWidget>
 #include <QTcpServer>
 #include <QTcpSocket>
@@ -201,7 +202,15 @@ int main(int argc, char **argv)
             });
         }
     });
+    QStringList status;
+    QObject::connect(app.statusBar(), &QStatusBar::messageChanged, &app, [&status](const QString &message) {
+        status << message;
+    });
     mirror(app, tmp.path(), "endpage", QString("http://127.0.0.1:%1/").arg(server.serverPort()));
+    const QString ready = cTranslator::translate(_READY);
+    const qsizetype running = status.indexOf(cTranslator::translate(_INPROGRESS) + " endpage");
+    expect(running >= 0 && status.indexOf(ready, running) > running && app.statusBar()->currentMessage() == ready,
+           "the status bar names the running mirror, then says Ready again");
     expect(app.SInfo.stat_errors > 0, "the engine counted the missing page");
     expect(button->text() == errLog, "a mirror whose page is missing says View error log");
     QLabel *text = end->findChild<QLabel *>("label1176");
@@ -216,6 +225,7 @@ int main(int argc, char **argv)
     end->show();
     QApplication::processEvents();
     expect(across->maximum() > 0 && across->value() == 0, "a log filled while hidden shows the start of each line");
+    expect(progress->logView->accessibleDescription().isEmpty(), "a log with lines is not described as empty");
 
     QTimer *blink = end->findChild<QTimer *>("logBlink");
     const QSize size = button->size();
@@ -383,6 +393,12 @@ int main(int argc, char **argv)
     progress->moveLogPages(end->logTabs, progress->tabWidget);
     expect(tabTitles(progress->tabWidget).mid(1) == frenchTabs, "the progress page's log tabs keep their old language");
     expect(pickLanguage(startLang), "the test cannot switch back to its first language");
+
+    // Screen readers skip the placeholder, so an empty log says the same in its description.
+    progress->clearLog();
+    const QString empty = cTranslator::translate(_LOG_EMPTY);
+    expect(progress->logView->placeholderText() == empty && progress->logView->accessibleDescription() == empty,
+           "an empty log tells screen readers it has no errors");
 
     if (failures == 0) {
         std::printf("endpage: all checks passed\n");

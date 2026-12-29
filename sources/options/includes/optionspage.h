@@ -7,6 +7,8 @@
 #include <QVector>
 #include <QWidget>
 
+class QPlainTextEdit;
+
 class OptionsDialog;
 struct trWidgets;
 
@@ -18,6 +20,9 @@ class OptionsPage : public QWidget
         OptionsPage(QWidget *parent, Qt::WindowFlags fl);
 
     protected:
+        /// Caps @p edit at @p lines lines of its own font, frame included.
+        static void capLines(QPlainTextEdit *edit, int lines);
+
         OptionsDialog *dialog;
         QVector<trWidgets> *opts; // the dialog's list of translated and saved widgets
 };

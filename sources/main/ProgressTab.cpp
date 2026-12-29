@@ -30,7 +30,6 @@
 #include <QEvent>
 #include <QLabel>
 #include <QObject>
-#include <QPalette>
 #include <QResizeEvent>
 #include <QStringList>
 #include <QTabWidget>
@@ -106,9 +105,7 @@ ProgressTab::ProgressTab(QWidget *parent, Qt::WindowFlags fl)
     installEventFilter(drop);
     setAcceptDrops(true);
     logView->installEventFilter(this);
-
-    QPalette palette1;
-    palette1.setColor(QPalette::ButtonText, Qt::red);
+    connect(logView, &QPlainTextEdit::textChanged, this, &ProgressTab::describeEmptyLog);
 
     for (int i = 0; i < NStatsBuffer; i++) {
         progressSheet->setCellWidget(i, 0, new QLabel());
@@ -121,7 +118,6 @@ ProgressTab::ProgressTab(QWidget *parent, Qt::WindowFlags fl)
 
         QPushButton *nb;
         nb = new QPushButton();
-        nb->setPalette(palette1);
         nb->setHidden(true);
         cancelButtons << nb;
 
@@ -153,6 +149,7 @@ void ProgressTab::sizeColumns()
 
 void ProgressTab::translateTab()
 {
+    describeEmptyLog();
     l_process->setText(translate(_INPROGRESS) + " " + mainWindow->currentProject);
     l_saved->setText(translate(_BYTESSAVED));
     l_time->setText(translate(_TIME));
@@ -281,6 +278,17 @@ void ProgressTab::showLog()
         failedSheet->insertRow(row);
         failedSheet->setItem(row, 0, new QTableWidgetItem(link.url));
         failedSheet->setItem(row, 1, new QTableWidgetItem(link.reason));
+    }
+}
+
+
+void ProgressTab::describeEmptyLog()
+{
+    // Screen readers do not read the placeholder.
+    const QString description = logView->document()->isEmpty() ? translate(_LOG_EMPTY) : QString();
+
+    if (logView->accessibleDescription() != description) {
+        logView->setAccessibleDescription(description);
     }
 }
 
