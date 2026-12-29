@@ -23,6 +23,7 @@
 #include <QApplication>
 #include <QMutexLocker>
 #include <QMenu>
+#include <QMenuBar>
 #include <QDir>
 #include <QItemSelectionModel>
 #include <QFileDialog>
@@ -211,6 +212,28 @@ static void enableByItems(QMenu *menu)
     }
 
     menu->setEnabled(any);
+}
+
+
+// Gives NoRole to @p actions and to the items of their submenus.
+static void clearMenuRoles(const QList<QAction *> &actions)
+{
+    for (QAction *act : actions) {
+        act->setMenuRole(QAction::NoRole);
+
+        if (act->menu() != nullptr) {
+            clearMenuRoles(act->menu()->actions());
+        }
+    }
+}
+
+
+void HTTraQt::setMenuRoles()
+{
+    clearMenuRoles(menuBar()->actions());
+    aboutAct->setMenuRole(QAction::AboutRole);
+    aboutQtAct->setMenuRole(QAction::AboutQtRole);
+    exitAct->setMenuRole(QAction::QuitRole);
 }
 
 
@@ -701,6 +724,8 @@ void HTTraQt::createActions()
     connect(aboutAct, &QAction::triggered, this, &HTTraQt::about);
 
     connect(aboutQtAct, &QAction::triggered, this, &HTTraQt::aboutQt);
+
+    setMenuRoles();
 }
 
 

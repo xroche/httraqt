@@ -378,6 +378,8 @@ class HTTraQt: public QMainWindow, public Ui::MainWindow, public cTranslator, pu
         void gOptions(bool d);
         /// Fills the recent projects menu from the settings, leaving out projects that are gone.
         void rebuildRecentMenu();
+        /// Sets the macOS roles of every menu bar item, so Qt never guesses them from the translated text.
+        void setMenuRoles();
         void createActions();
         void createStatusBar();
         /// Returns the project folder this window holds, or "" if New and Open may reuse the window.
