@@ -6,6 +6,7 @@
 #include <QApplication>
 #include <QDir>
 #include <QFile>
+#include <QFileInfo>
 #include <QLineEdit>
 #include <QComboBox>
 #include <QStandardPaths>
@@ -78,6 +79,12 @@ int main(int argc, char **argv)
     expect(!QFile::exists(base + "/up" + iconFile), "but the existing folder it names is left alone");
     expect(makeBaseFolder(base + "/slash/"), "a new folder with a trailing slash is accepted");
     expect(hasIcon(base + "/slash") == writesIconFile, "and gets the icon");
+
+#ifndef Q_OS_WIN
+    expect(QDir().mkpath(base + "/elsewhere/real") && QFile::link(base + "/elsewhere/real", base + "/link"), "a link to a folder");
+    expect(makeBaseFolder(base + "/link/../linked"), "a path with .. after a link is accepted");
+    expect(QFileInfo(base + "/elsewhere/linked").isDir() && !QFile::exists(base + "/linked"), "and created where the link leads");
+#endif
 
     QFile file(base + "/file");
     expect(file.open(QIODevice::WriteOnly), "a regular file");

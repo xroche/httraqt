@@ -68,7 +68,7 @@ bool makeBaseFolder(const QString &dir)
         return true;
     }
 
-    // A ".." may name a folder that already exists, so such a path gets no icon.
+    // cleanPath would resolve ".." without following links, so such a path is created as given and gets no icon.
     if (QDir::fromNativeSeparators(dir).split('/').contains("..")) {
         return QDir().mkpath(dir);
     }
