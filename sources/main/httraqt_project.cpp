@@ -204,10 +204,9 @@ bool HTTraQt::deleteRefused(const ProjectRef &project)
 
 void HTTraQt::forgetDeletedProject(const ProjectRef &project)
 {
-    // Next on the project page, or a save, would make the deleted open project's hts-cache again.
+    // A later save of the deleted open project would make its hts-cache again.
     if (sameFolder(project.dir(), currentProjectDir())) {
         currentProject.clear();
-        newProjTab()->clearEntry();
     }
 }
 
