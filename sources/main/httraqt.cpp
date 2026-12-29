@@ -215,11 +215,13 @@ static void enableByItems(QMenu *menu)
 }
 
 
-// Gives NoRole to @p actions and to the items of their submenus.
+// Gives NoRole to items still on the default role, so a repeat call never moves About or Quit.
 static void clearMenuRoles(const QList<QAction *> &actions)
 {
     for (QAction *act : actions) {
-        act->setMenuRole(QAction::NoRole);
+        if (act->menuRole() == QAction::TextHeuristicRole) {
+            act->setMenuRole(QAction::NoRole);
+        }
 
         if (act->menu() != nullptr) {
             clearMenuRoles(act->menu()->actions());

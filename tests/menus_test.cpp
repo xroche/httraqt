@@ -195,7 +195,10 @@ int main(int argc, char **argv)
     expectRoles(app, 30, "at start");
     QTemporaryFile whtt(dir.filePath("XXXXXX.whtt"));
     expect(whtt.open(), "create a recent project");
+    int aboutChanges = 0;
+    QObject::connect(app->aboutAct, &QAction::changed, app, [&aboutChanges] { ++aboutChanges; });
     app->addToRecent(whtt.fileName());
+    expect(aboutChanges == 0, "a recent-menu rebuild leaves About untouched");
     QMenu *recent = nullptr;
 
     for (QAction *a : app->menuFile->actions()) {
