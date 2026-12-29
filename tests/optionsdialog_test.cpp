@@ -580,6 +580,15 @@ static void projectNameInfo(HTTraQt *app)
     expect(tab->label03->text() == "http://a.test/" && tab->label01->text() == projName, "\"a.\" shows project a, which Next opens",
            tab->label03->text());
 
+    const QString markup = "<img src=\"/no/such.png\">http://c.test/";
+    app->currentProject = "c";
+    app->SetProfile("CurrentUrl", markup);
+    app->writeSettings(false);
+    app->currentProject = "b";
+    type(name, "c");
+    expect(tab->label03->text() == markup && tab->label03->textFormat() == Qt::PlainText, "a project's URL is shown as plain text",
+           tab->label03->text());
+
     name->selectAll();
     QKeyEvent erase(QEvent::KeyPress, Qt::Key_Backspace, Qt::NoModifier);
     QCoreApplication::sendEvent(name, &erase);
