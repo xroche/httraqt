@@ -256,6 +256,8 @@ class HTTraQt: public QMainWindow, public Ui::MainWindow, public cTranslator, pu
 
     protected:
         void closeEvent(QCloseEvent *event) override;
+        /// Enter that no control used presses Next, because Next is WinHTTrack's default button.
+        void keyPressEvent(QKeyEvent *event) override;
         void dragEnterEvent(QDragEnterEvent *event) override;
         void dragMoveEvent(QDragMoveEvent *event) override;
         /// Opens each dropped file as a project, as WinHTTrack's main frame does.
@@ -337,6 +339,10 @@ class HTTraQt: public QMainWindow, public Ui::MainWindow, public cTranslator, pu
         bool enterProgressPage();
         /// Focuses the control WinHTTrack starts page @p pageNum in, if it has one.
         void focusPage(int pageNum);
+    public:
+        /// Is this Return or keypad Enter, with no modifier and not held down?
+        static bool isPlainEnter(const QKeyEvent *event);
+    private:
         /// Shows the first reason the mirror must not start, and returns false. Returns true when it may start.
         bool launchChecksPass();
         /// When the menu item is checked, beeps and asks for attention.

@@ -25,6 +25,7 @@
 #include <QDragEnterEvent>
 #include <QDropEvent>
 #include <QFileInfo>
+#include <QKeyEvent>
 #include <QLineEdit>
 #include <QMessageBox>
 #include <QPushButton>
@@ -55,6 +56,8 @@ NewProjTab::NewProjTab(QWidget* parent, Qt::WindowFlags fl)
     connect(comboProjName, &QComboBox::editTextChanged, this, &NewProjTab::updateNext);
     connect(comboProjCat->lineEdit(), &QLineEdit::textEdited, this, [this] { categoryEdited = true; });
     connect(comboProjCat, &QComboBox::activated, this, [this] { categoryEdited = true; });
+    // The name box keeps Enter when the name matches a project, so Next is pressed here, once.
+    comboProjName->installEventFilter(this);
     connect(label1228, &QPushButton::clicked, this, &NewProjTab::onBrowseProject);
     setAcceptDrops(true);
 #if !defined(Q_OS_WIN) && !defined(Q_OS_MACOS)
@@ -90,6 +93,7 @@ bool NewProjTab::testIt()
 
     if (baseDir.length() <= 0) {
         MessageBox::exec(this, translate(_NODIR), translate(_TYPENEWPROJ), QMessageBox::Critical);
+        editBasePath->setFocus(Qt::OtherFocusReason);
         return (false);
     }
 
@@ -98,6 +102,7 @@ bool NewProjTab::testIt()
     if (verz.exists() == false) {
         if (verz.mkpath(baseDir) == false) {
             MessageBox::exec(this, translate(_CREATEERR), translate(_CANOTCREATEDIR), QMessageBox::Critical);
+            editBasePath->setFocus(Qt::OtherFocusReason);
 
             return (false);
         }
@@ -109,6 +114,7 @@ bool NewProjTab::testIt()
 
     if (projName.isEmpty()) {
         MessageBox::exec(this, translate(_NOPROJ), translate(_TYPENEWPROJ), QMessageBox::Critical);
+        comboProjName->setFocus(Qt::OtherFocusReason);
 
         return (false);
     }
@@ -122,6 +128,7 @@ bool NewProjTab::testIt()
     if (dr.exists() == false) {
         if (dr.mkpath(newPrDir) == false) {
             MessageBox::exec(this, translate(_CREATEERR), translate(_CANOTCREATEDIR), QMessageBox::Critical);
+            comboProjName->setFocus(Qt::OtherFocusReason);
 
             return false;
         }
@@ -260,6 +267,20 @@ void NewProjTab::projectInfoEntered()
     editedName = temp;
 }
 
+bool NewProjTab::eventFilter(QObject *watched, QEvent *event)
+{
+    QPushButton *next = mainWindow->buttonsWidget->nextButton;
+
+    if (event->type() != QEvent::KeyPress || !HTTraQt::isPlainEnter(static_cast<QKeyEvent *>(event))) {
+        return QWidget::eventFilter(watched, event);
+    }
+
+    projectInfoEntered(); // the box no longer sees this Enter, so it cannot do it
+    next->click();
+    return true;
+}
+
+
 void NewProjTab::dragEnterEvent(QDragEnterEvent *event)
 {
     if (droppedProject(event->mimeData()->urls())) {
@@ -326,7 +347,14 @@ void NewProjTab::updateNext()
         label01->setText(translate(_PROJNAME));
     }
 
-    mainWindow->buttonsWidget->nextButton->setEnabled(named);
+    QPushButton *next = mainWindow->buttonsWidget->nextButton;
+
+    // Qt would pass the focus on to Cancel, where the next Enter cancels the wizard.
+    if (!named && mainWindow->focusWidget() == next) {
+        comboProjName->setFocus(Qt::OtherFocusReason);
+    }
+
+    next->setEnabled(named);
 }
 
 void NewProjTab::projectNameEdited(const QString &typed)

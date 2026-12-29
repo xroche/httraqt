@@ -38,6 +38,8 @@
 #include <QGridLayout>
 #include <QLabel>
 #include <QPlainTextEdit>
+#include <QKeyEvent>
+#include <QScrollArea>
 #include <QPushButton>
 #include <QStyle>
 #include <QAction>
@@ -319,6 +321,9 @@ HTTraQt::HTTraQt(QWidget* parent, Qt::WindowFlags flags)
     // The cap keeps the splitter from giving the buttons spare room, but must not cut a large font.
     groupButtons->setMaximumHeight(qMax(groupButtons->maximumHeight(), groupButtons->sizeHint().height()));
     pagesScroll = wrapInScrollArea(groupMain);
+    pagesScroll->setFocusPolicy(Qt::NoFocus); // Tab goes to the page's controls, never to the frame
+    // As in WinHTTrack, Tab goes from the page to the wizard buttons.
+    setTabOrder(buttonsWidget->helpButton, dirView);
     // Width the window gains or frees goes to the page, so the project tree keeps its width.
     splitter_2->setStretchFactor(0, 0);
     splitter_2->setStretchFactor(1, 1);
@@ -1003,6 +1008,13 @@ void HTTraQt::activatePage(int pageNum)
         launch();
     }
 
+    // The buttons are enabled first, because a disabled Next cannot take the focus.
+    buttonsWidget->onButtons(pageNum);
+
+    if (pageNum == 1) {
+        newProjTab()->updateNext();
+    }
+
     widgets[pageNum]->show();
     // Focus the new page before the old one hides, or the focus passes through the tree and selects a folder.
     focusPage(pageNum);
@@ -1013,11 +1025,6 @@ void HTTraQt::activatePage(int pageNum)
         }
     }
 
-    buttonsWidget->onButtons(pageNum);
-
-    if (pageNum == 1) {
-        newProjTab()->updateNext();
-    }
     fitScrollArea(pagesScroll);
 }
 
@@ -1039,6 +1046,17 @@ void HTTraQt::focusPage(int pageNum)
 
         case ConfirmPage:
             target = confirmTab()->radioStart->isChecked() ? confirmTab()->radioStart : confirmTab()->radioSave;
+            break;
+
+        case ProgressPage:
+            // The focus leaves the disabled Next, so a second Enter cannot reach Cancel and stop the mirror.
+            target = progressTab()->tabWidget;
+            break;
+
+        case StartPage:
+        case FinalPage:
+            // As in WinHTTrack, Space and Enter press Next here.
+            target = buttonsWidget->nextButton;
             break;
 
         default:
@@ -1335,6 +1353,28 @@ void HTTraQt::linkBanner(QLabel *banner)
 {
     banner->setCursor(Qt::PointingHandCursor);
     banner->installEventFilter(this);
+}
+
+
+bool HTTraQt::isPlainEnter(const QKeyEvent *event)
+{
+    const bool enter = event->key() == Qt::Key_Return || event->key() == Qt::Key_Enter;
+    return enter && !(event->modifiers() & ~Qt::KeypadModifier) && !event->isAutoRepeat();
+}
+
+
+void HTTraQt::keyPressEvent(QKeyEvent *event)
+{
+    QWidget *focused = focusWidget();
+
+    // The tree keeps Enter, and so does a focused button.
+    if (!isPlainEnter(event) || focused == dirView) {
+        QMainWindow::keyPressEvent(event);
+    } else if (QPushButton *button = qobject_cast<QPushButton *>(focused)) {
+        button->click();
+    } else {
+        buttonsWidget->nextButton->click();
+    }
 }
 
 

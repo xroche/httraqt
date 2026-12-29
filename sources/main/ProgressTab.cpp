@@ -90,6 +90,9 @@ ProgressTab::ProgressTab(QWidget *parent, Qt::WindowFlags fl)
     this->mainWindow->global_opt = nullptr;
 
     progressSheet->setColumnCount(4);
+    // Tab leaves the tables rather than walking their cells.
+    progressSheet->setTabKeyNavigation(false);
+    failedSheet->setTabKeyNavigation(false);
     progressSheet->setRowCount(NStatsBuffer);
     logView->setMaximumBlockCount(EngineLog::capacity);
 
