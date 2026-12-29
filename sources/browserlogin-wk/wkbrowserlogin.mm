@@ -996,11 +996,10 @@ void destroyWindow(Session *s)
     unblockParent(s);
 }
 
-/// Makes U the final URL of S, if U is a web address and S is open, or harvesting and U ANSWERED.
-void noteFinal(Session *s, NSURL *u, bool answered = false)
+/// Makes U the final URL of S, if S is open and U is a web address.
+void noteFinal(Session *s, NSURL *u)
 {
-    // A site that answers during the harvest is reported, so its page is too.
-    if ((s->state == State::Open || (answered && !s->finishing)) && !siteOf(u).empty()) {
+    if (s->state == State::Open && !siteOf(u).empty()) {
         s->finalUrl = u.absoluteString;
     }
 }
@@ -1042,8 +1041,8 @@ void endSequence(Session *s)
     }
 
     info(s, "user-agent", s->customAgent ?: s->userAgent);
-    // Empty when no page loaded.
-    info(s, "final-url", s->finalUrl);
+    // With no page, report the start address.
+    info(s, "final-url", s->finalUrl.length > 0 ? s->finalUrl : (s->start.absoluteString ?: @""));
     info(s, "window-size", s->windowSize);
 
     if (s->onCookie != nullptr) {
@@ -1575,7 +1574,7 @@ bool testPinned(SecTrustRef trust)
     }
 
     s->committed = u;
-    noteFinal(s, u, true);
+    noteFinal(s, u);
 }
 
 - (void)webView:(WKWebView *)webView didFinishNavigation:(WKNavigation *)navigation

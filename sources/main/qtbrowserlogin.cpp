@@ -522,11 +522,10 @@ void setStatus(Session *s, const QString &text)
 
 void buildPage(Session *s, const QUrl &url);
 
-/// Makes U the final URL of S, if U is a web address and S is open, or settling and U ANSWERED.
-void noteUrl(Session *s, const QUrl &u, bool answered = false)
+/// Makes U the final URL of S, if S is open and U is a web address.
+void noteUrl(Session *s, const QUrl &u)
 {
-    // A site that answers during the settle is reported, so its page is too.
-    if ((s->state == State::Open || (answered && s->state == State::Ending)) && !siteOf(u).isEmpty()) {
+    if (s->state == State::Open && !siteOf(u).isEmpty()) {
         s->finalUrl = u.toString(QUrl::FullyEncoded);
     }
 }
@@ -579,7 +578,12 @@ void finish(Session *s, int32_t result)
     }
 
     info(s, "user-agent", userAgent);
-    // Empty when no page loaded.
+
+    // With no page, report the start address.
+    if (s->finalUrl.isEmpty()) {
+        s->finalUrl = s->start.toString(QUrl::FullyEncoded);
+    }
+
     info(s, "final-url", s->finalUrl);
 
     // The size is unknown if the window died early.
@@ -930,9 +934,7 @@ void buildPage(Session *s, const QUrl &url)
             noteUrl(t, u);
         }
 
-        // The done address is where the login landed, even before it commits.
         if (!t->donePrefix.isEmpty() && underPrefix(u, t->donePrefix)) {
-            noteUrl(t, u);
             harvest(t, HTS_BL_RESULT_DONE_BUTTON);
         }
     });
@@ -969,9 +971,9 @@ void buildPage(Session *s, const QUrl &url)
 
         // WebView2 commits an error page at the failed URL, so WinHTTrack reports it.
         if (li.status() == QWebEngineLoadingInfo::LoadFailedStatus) {
-            noteUrl(t, li.url(), http);
+            noteUrl(t, li.url());
         } else if (t->page != nullptr) {
-            noteUrl(t, t->page->history()->currentItem().url(), true);
+            noteUrl(t, t->page->history()->currentItem().url());
         }
 
         if (li.status() == QWebEngineLoadingInfo::LoadSucceededStatus && !t->automation.isEmpty() && t->page != nullptr) {

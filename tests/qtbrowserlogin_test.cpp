@@ -633,7 +633,7 @@ static void testDoneBeforeCommit(QWidget *parent, bool clear)
 
         expect(!hung.isNull(), "control: a request still hangs at Done");
 
-        // The late load ends while the harvest is held.
+        // A page that loads or fails after Done does not count either, so it ends while the harvest is held.
         traced.events.clear();
         qtBrowserLoginHoldSettle(true);
         button(w, "Done")->click();
@@ -658,10 +658,8 @@ static void testDoneBeforeCommit(QWidget *parent, bool clear)
     }
 
     expect(finishedWith(h, HTS_BL_RESULT_DONE_BUTTON), "Done ends the session before the page commits");
-    // A page that answers during the settle is reported with its site, but a failure is not.
-    const QByteArray late = clear ? QByteArray() : (base + "/hang").toUtf8();
-    expect(h.info.contains("final-url") && h.info.value("final-url") == late,
-           qPrintable("Done before a page commits reports only a page that answers later, got "
+    expect(h.info.value("final-url") == (base + "/hop").toUtf8(),
+           qPrintable("Done before a page commits reports the start address, got "
                       + QString::fromUtf8(h.info.value("final-url"))));
     api->forget("hang", HTS_BL_PROFILE_MEMORY, 0);
 }
@@ -703,8 +701,8 @@ static void testReentrancy(QWidget *parent)
                       << "opened"), qPrintable("pumping calls answer BUSY inside a callback: " + inside.join(',')));
     expect(nested.result == HTS_BL_RESULT_DISCARDED && !nested.events.contains("cookie"),
            "DISCARDED delivers no cookie");
-    expect(nested.info.contains("final-url") && nested.info.value("final-url").isEmpty(),
-           qPrintable("a session discarded before its page loaded reports an empty final URL, got "
+    expect(nested.info.value("final-url") == (base + "/home").toUtf8(),
+           qPrintable("a session discarded before its page loaded reports the URL it opened, got "
                       + QString::fromUtf8(nested.info.value("final-url"))));
 
     std::thread([id]() {
