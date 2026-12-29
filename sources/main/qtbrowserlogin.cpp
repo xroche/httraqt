@@ -576,7 +576,7 @@ void finish(Session *s, int32_t result)
 
     info(s, "user-agent", userAgent);
 
-    // The engine needs a web address, so a session with no page reports the one it opened.
+    // With no page, report the start address.
     if (s->finalUrl.isEmpty()) {
         s->finalUrl = s->start.toString(QUrl::FullyEncoded);
     }
@@ -624,6 +624,26 @@ void finishLater(hts_browser_login_id id)
     if (Session *s = findSession(id)) {
         finish(s, s->result);
     }
+}
+
+#ifdef HTS_BROWSER_LOGIN_TEST
+bool settleHeld = false;
+#endif
+
+/// Ends session ID once the cookies had time to settle.
+void finishAfterSettle(hts_browser_login_id id, int ms)
+{
+    QTimer::singleShot(ms, bk().poster, [id]() {
+#ifdef HTS_BROWSER_LOGIN_TEST
+
+        if (settleHeld) {
+            finishAfterSettle(id, pumpSliceMs);
+            return;
+        }
+
+#endif
+        finishLater(id);
+    });
 }
 
 // macOS shows a window-modal window as a sheet, so it blocks with the event filters for the whole login.
@@ -689,10 +709,7 @@ void harvest(Session *s, int32_t result)
         s->window->hide();
     }
 
-    const hts_browser_login_id id = s->id;
-    QTimer::singleShot(settleMs, bk().poster, [id]() {
-        finishLater(id);
-    });
+    finishAfterSettle(s->id, settleMs);
 }
 
 void discard(Session *s)
@@ -1838,5 +1855,10 @@ const hts_browser_login_test_api *qtBrowserLoginTestTable(uint32_t abi)
 void qtBrowserLoginBlockByFilter(bool on)
 {
     blockByFilter = on;
+}
+
+void qtBrowserLoginHoldSettle(bool on)
+{
+    settleHeld = on;
 }
 #endif

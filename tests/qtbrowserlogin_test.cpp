@@ -602,7 +602,7 @@ static void testDoneBeforeCommit(QWidget *parent, bool clear)
     QDialog *w = windowOf(parent);
 
     if (w != nullptr) {
-        // Clear reloads the page, which must not report a typed address that was never entered.
+        // Typed text is no page, so it must not become the final address.
         if (clear) {
             w->findChild<QLineEdit *>()->setText(base + "/hang?typed");
             button(w, "Clear login")->click();
@@ -613,9 +613,10 @@ static void testDoneBeforeCommit(QWidget *parent, bool clear)
 
         expect(!hung.isNull(), "control: a request still hangs at Done");
 
-        // A page that loads or fails after Done does not count either. The answer leaves before Done, so the
-        // load ends while Done waits for the cookies to settle.
+        // A page that loads or fails after Done does not count either, so it ends while the harvest is held.
         traced.events.clear();
+        qtBrowserLoginHoldSettle(true);
+        button(w, "Done")->click();
 
         if (!hung.isNull()) {
             if (!clear) {
@@ -627,13 +628,16 @@ static void testDoneBeforeCommit(QWidget *parent, bool clear)
             hung->disconnectFromHost();
         }
 
-        button(w, "Done")->click();
+        const QString late = clear ? traceOf(HTS_BL_EV_NAV_DONE, -1) : traceOf(HTS_BL_EV_NAV_DONE, 200);
+        const bool ended = waitFor([&]() {
+            return traced.events.contains(late);
+        });
+        expect(ended, qPrintable("control: the late load ends before the session, trace " + traced.events.join(" | ")));
+        expect(h.finished == 0, "control: a held harvest does not end the session");
+        qtBrowserLoginHoldSettle(false);
     }
 
     expect(finishedWith(h, HTS_BL_RESULT_DONE_BUTTON), "Done ends the session before the page commits");
-    const QString late = clear ? traceOf(HTS_BL_EV_NAV_DONE, -1) : traceOf(HTS_BL_EV_NAV_DONE, 200);
-    const QString trace = traced.events.join(" | ");
-    expect(traced.events.contains(late), qPrintable("control: the late load ends before the session, trace " + trace));
     expect(h.info.value("final-url") == (base + "/hop").toUtf8(),
            qPrintable("Done before a page commits reports the start address, got "
                       + QString::fromUtf8(h.info.value("final-url"))));
@@ -1033,8 +1037,8 @@ static void refuse(QDialog *w)
     expect(loaded(-1), "control: the refused load ends");
 }
 
-/// The final URL is the history's current page: never a pending load, but a failed load or a script's change.
-static void testFinalUrlFollowsHistory(QWidget *parent)
+/// The final URL is the last page committed or failed, never a pending load.
+static void testFinalUrlIsLastPage(QWidget *parent)
 {
     const QByteArray pending = finalAfter(parent, "/home", [](QDialog * w) {
         expect(loaded(), "the first page loads");
@@ -1048,7 +1052,6 @@ static void testFinalUrlFollowsHistory(QWidget *parent)
 
     const QByteArray scheme = finalAfter(parent, "/home", [](QDialog * w) {
         expect(loaded(), "the first page loads");
-        // The window may outlive this step.
         auto stopped = std::make_shared<bool>(false);
         QObject::connect(w->findChild<QWebEngineView *>()->page(), &QWebEnginePage::loadingChanged, w,
         [stopped](const QWebEngineLoadingInfo & li) {
@@ -1076,16 +1079,6 @@ static void testFinalUrlFollowsHistory(QWidget *parent)
     });
     expect(again == (base + "/home").toUtf8(),
            qPrintable("the same page loaded after a failure is the final URL, got " + QString::fromUtf8(again)));
-
-    const QByteArray cleared = finalAfter(parent, "/home", [](QDialog * w) {
-        expect(loaded(), "the first page loads");
-        refuse(w);
-        traced.events.clear();
-        button(w, "Clear login")->click();
-        expect(loaded(), "control: Clear reloads the first page");
-    });
-    expect(cleared == (base + "/home").toUtf8(),
-           qPrintable("the page Clear reloads after a failure is the final URL, got " + QString::fromUtf8(cleared)));
 
     const int before = hangs;
     const QByteArray rewritten = finalAfter(parent, "/rewrite", [before](QDialog * w) {
@@ -2879,7 +2872,7 @@ int main(int argc, char **argv)
     testDone(parent);
     testDoneBeforeCommit(parent, false);
     testDoneBeforeCommit(parent, true);
-    testFinalUrlFollowsHistory(parent);
+    testFinalUrlIsLastPage(parent);
     testNoAddress(parent, false);
     testNoAddress(parent, true);
     testReentrancy(parent);

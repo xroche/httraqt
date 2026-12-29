@@ -1038,7 +1038,7 @@ void endSequence(Session *s)
     }
 
     info(s, "user-agent", s->customAgent ?: s->userAgent);
-    // The engine needs a web address, so a session with no page reports the one it opened.
+    // With no page, report the start address.
     info(s, "final-url", s->finalUrl.length > 0 ? s->finalUrl : (s->start.absoluteString ?: @""));
     info(s, "window-size", s->windowSize);
 
@@ -1561,14 +1561,7 @@ bool testPinned(SecTrustRef trust)
         return;
     }
 
-    NSURL *u = webView.URL;
-
-    // Another load may be pending.
-    if (!webView.loading) {
-        noteFinal(s, u);
-    }
-
-    trace(sid, HTS_BL_EV_NAV_DONE, u.absoluteString, s->navStatus);
+    trace(sid, HTS_BL_EV_NAV_DONE, webView.URL.absoluteString, s->navStatus);
 
     if ((s = findSession(sid)) == nullptr || s->state != State::Open) {
         return;

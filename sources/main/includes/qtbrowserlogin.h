@@ -21,6 +21,9 @@ const hts_browser_login_test_api *qtBrowserLoginTestTable(uint32_t abi);
 
 /// Test hook: makes the windows opened from now on block their parent with the event filters, as macOS does.
 void qtBrowserLoginBlockByFilter(bool on);
+
+/// Test hook: while ON, a harvest keeps waiting for late cookies and its session does not end.
+void qtBrowserLoginHoldSettle(bool on);
 #endif
 
 #endif

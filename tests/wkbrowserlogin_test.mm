@@ -1246,6 +1246,44 @@ void testHistoryWhileLoading()
            ("a history change in a page still loading at Done is the final URL, got " + loading).c_str());
 }
 
+/// A page that committed but still loads an image at Done is the final URL.
+void testCommittedWhileLoading()
+{
+    int port = 0;
+    const int fd = listenLoopback(&port);
+    expect(fd >= 0, "an image server listens");
+    Run run;
+    Run *r = &run;
+    expect(openRun(r, HTS_BL_PROFILE_MEMORY, "wkcommitted") == HTS_BL_RESULT_OK, "open() for the commit check");
+    const hts_browser_login_id sid = r->sid;
+    Session *s = findSession(sid);
+    int c = -1;
+
+    if (s != nullptr && fd >= 0) {
+        NSString *html = [NSString stringWithFormat:@"<!DOCTYPE html><img src=\"http://127.0.0.1:%d/img\">", port];
+        [s->view loadHTMLString:html baseURL:[NSURL URLWithString:@"http://wk.test/land"]];
+        std::string head;
+        c = acceptRequest(fd, &head);
+        expect(pumpUntil(waitMs, ^{
+            Session *t = findSession(sid);
+            return t != nullptr && [t->view.backForwardList.currentItem.URL.path isEqualToString:@"/land"];
+        }), "control: the page commits");
+        expect(findSession(sid) != nullptr && findSession(sid)->view.loading, "control: the image still loads at Done");
+    }
+
+    expect(closeRun(r, HTS_BL_CLOSE_HARVEST) == HTS_BL_RESULT_DONE_HOST, "the commit session harvests");
+    expect(r->finalUrl == "http://wk.test/land",
+           ("a committed page still loading at Done is the final URL, got " + r->finalUrl).c_str());
+
+    if (c >= 0) {
+        ::close(c);
+    }
+
+    if (fd >= 0) {
+        ::close(fd);
+    }
+}
+
 /// Loads URL after a committed page, then returns the final URL Done reports.
 std::string finalAfterFailure(const char *profile, NSString *url)
 {
@@ -1288,7 +1326,7 @@ void testFailedLoadFinalUrl()
     expect(scheme == "http://wk.test/shown", ("a scheme WebKit cannot show is not the final URL, got " + scheme).c_str());
 }
 
-/// Shows our TLS error page after a page, reloads it or Clears with an empty address bar (CLEAR), then returns the
+/// Shows our TLS error page after a page, reloads it, directly or through reloadAll (CLEAR), then returns the
 /// final URL Done reports.
 std::string finalAfterErrorPage(bool clear)
 {
@@ -1449,6 +1487,7 @@ int main(int argc, char **argv)
         }
         @autoreleasepool {
             testHistoryWhileLoading();
+            testCommittedWhileLoading();
         }
         @autoreleasepool {
             testFailedLoadFinalUrl();

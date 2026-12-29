@@ -482,10 +482,8 @@ int main(int argc, char **argv)
     earlier.url = "http://127.0.0.1:1/#httrack-bundle=127.0.0.1";
     app->holdLogin(earlier);
 
-    // The backend never reports a blank page, so loginbundle_test checks that one.
-    for (const char *landing : {
-                "http://u:p@127.0.0.1:1/"
-            }) {
+    {
+        const char *landing = "http://u:p@127.0.0.1:1/";
         urlBox->setPlainText("http://127.0.0.1:1/");
         urlBox->moveCursor(QTextCursor::Start);
         tab->findChild<QPushButton *>("loginButton")->click();
@@ -494,7 +492,6 @@ int main(int argc, char **argv)
         boxes.clear();
 
         if (refusedView) {
-            // The view may outlive this block.
             auto ended = std::make_shared<bool>(false);
             QObject::connect(refusedView->page(), &QWebEnginePage::loadingChanged, refusedView,
             [ended, landing](const QWebEngineLoadingInfo & li) {
