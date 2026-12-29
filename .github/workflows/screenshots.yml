@@ -149,7 +149,7 @@ jobs:
           sudo dscacheutil -flushcache || true
           python3 -I tools/screenshots/serve.py 80 >serve.log 2>&1 &
           sleep 1
-          curl -fsS -o /dev/null http://www.example.com/
+          curl -fsS http://www.example.com/ | grep -qF "Demo page 0"
 
       - name: Capture
         run: |
@@ -246,14 +246,15 @@ jobs:
           cmake --build "$env:RUNNER_TEMP\bld" --config Release --parallel --target httraqt-shots
           if ($LASTEXITCODE -ne 0) { throw "build failed" }
 
-      - name: Serve the demo site as www.example.com on port 80
+      # Port 80 belongs to http.sys on this image.
+      - name: Serve the demo site as www.example.com on port 8099
         shell: pwsh
         run: |
           Add-Content -Path "$env:WINDIR\System32\drivers\etc\hosts" -Value "`r`n127.0.0.1 www.example.com"
-          Start-Process -FilePath python -ArgumentList "-I", "tools/screenshots/serve.py", "80" -RedirectStandardOutput serve.log -RedirectStandardError serve.err
+          Start-Process -FilePath python -ArgumentList "-I", "tools/screenshots/serve.py", "8099" -RedirectStandardOutput serve.log -RedirectStandardError serve.err
           Start-Sleep -Seconds 2
-          curl.exe -fsS -o NUL http://www.example.com/
-          if ($LASTEXITCODE -ne 0) { throw "the demo site does not answer" }
+          $page = curl.exe -fsS http://www.example.com:8099/
+          if ($LASTEXITCODE -ne 0 -or -not ("$page" -match "Demo page 0")) { throw "the demo site does not answer" }
 
       # Default style first, then the older windowsvista one for comparison.
       - name: Capture
@@ -263,7 +264,7 @@ jobs:
           $exe = "$env:RUNNER_TEMP\bld\Release\httraqt-shots.exe"
           foreach ($run in @(@{dir = "shots"; style = ""}, @{dir = "shots-windowsvista"; style = "windowsvista"})) {
             $env:QT_STYLE_OVERRIDE = $run.style
-            $p = Start-Process -FilePath $exe -ArgumentList $run.dir, "http://www.example.com/" -PassThru -Wait -NoNewWindow -RedirectStandardOutput "$($run.dir).log"
+            $p = Start-Process -FilePath $exe -ArgumentList $run.dir, "http://www.example.com:8099/" -PassThru -Wait -NoNewWindow -RedirectStandardOutput "$($run.dir).log"
             Get-Content "$($run.dir).log"
             if ($p.ExitCode -ne 0) { throw "the walk failed in $($run.dir)" }
             # The second walk must start from a fresh project.
