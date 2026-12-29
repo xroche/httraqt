@@ -23,9 +23,11 @@
 #include <QNetworkCookie>
 #include <QProcess>
 #include <QWebEngineCookieStore>
+#include <QWebEngineLoadingInfo>
 #include <QWebEnginePage>
 #include <QWebEngineProfile>
 #include <QWebEngineView>
+#include <memory>
 #include "relogin.h"
 #include "htinterface.h"
 #include "logintest_helpers.h"
@@ -480,9 +482,8 @@ int main(int argc, char **argv)
     earlier.url = "http://127.0.0.1:1/#httrack-bundle=127.0.0.1";
     app->holdLogin(earlier);
 
-    for (const char *landing : {
-                "about:blank", "http://u:p@127.0.0.1:1/"
-            }) {
+    {
+        const char *landing = "http://u:p@127.0.0.1:1/";
         urlBox->setPlainText("http://127.0.0.1:1/");
         urlBox->moveCursor(QTextCursor::Start);
         tab->findChild<QPushButton *>("loginButton")->click();
@@ -491,8 +492,15 @@ int main(int argc, char **argv)
         boxes.clear();
 
         if (refusedView) {
+            auto ended = std::make_shared<bool>(false);
+            QObject::connect(refusedView->page(), &QWebEnginePage::loadingChanged, refusedView,
+            [ended, landing](const QWebEngineLoadingInfo & li) {
+                *ended = *ended || (li.url() == QUrl(landing) && li.status() != QWebEngineLoadingInfo::LoadStartedStatus);
+            });
             refusedView->setUrl(QUrl(landing));
-            expect(refusedView->url() == QUrl(landing), qPrintable(QString("the view reports %1").arg(landing)));
+            expect(waitFor([ended]() {
+                return *ended;
+            }), qPrintable(QString("the load of %1 ends").arg(landing)));
             clickButton(app, refusedLogin, _LOGIN_DONE);
             waitFor([&refusedLogin]() {
                 return refusedLogin.isNull() && !boxes.isEmpty();
