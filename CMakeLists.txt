@@ -487,6 +487,7 @@ FOREACH(t
     stopagain
     stopearly
     transfersmenu
+    treeopen
     treepane
     typecheck
     uitranslate
