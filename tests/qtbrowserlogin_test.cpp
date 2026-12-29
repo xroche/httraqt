@@ -1235,9 +1235,9 @@ static void testClearForgetsSites(QWidget *parent)
             QWidget *next = done != nullptr ? nextTabStop(done) : nullptr;
             return view != nullptr && next != nullptr && (next == view || view->isAncestorOf(next) || next == view->focusProxy());
         };
-        if (!tabToPage()) {
-            std::printf("PROBE: not at once, chain after Done: %s\n", done != nullptr ? qPrintable(focusChainAfter(done)) : "none");
-        }
+        std::printf("PROBE: at once %d, raw next in view %d, chain after Done: %s\n", int(tabToPage()),
+                    int(done != nullptr && view != nullptr && (done->nextInFocusChain() == view || view->isAncestorOf(done->nextInFocusChain()))),
+                    done != nullptr ? qPrintable(focusChainAfter(done)) : "none");
         // The rebuilt page joins the focus chain later on some Qt versions.
         const bool toPage = waitFor(tabToPage, 5000);
         expect(toPage, "Tab goes from Done to the page");
