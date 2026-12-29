@@ -56,6 +56,10 @@ int main(int argc, char **argv)
         if (InsertUrlDialog *u = qobject_cast<InsertUrlDialog *>(d); u != nullptr && !cancel) {
             u->label1234->setText(typed);
             u->onOk();
+
+            if (u->isVisible()) {
+                u->reject();
+            }
         } else {
             d->reject();
         }
@@ -67,9 +71,9 @@ int main(int argc, char **argv)
     cancel = false;
     typed = "";
     expectFreed(tab, "onAddURL", 1, "Add URL with no address");
-    // An address QUrl refuses, so the error box shows too.
+    // QUrl refuses this address, so the dialog stays open until Cancel.
     typed = "[::1";
-    expectFreed(tab, "onAddURL", 2, "Add URL with a wrong address");
+    expectFreed(tab, "onAddURL", 1, "Add URL with a wrong address");
     expectFreed(tab, "onSetOptions", 1, "Set options");
     expectFreed(app, "about", 1, "About");
 

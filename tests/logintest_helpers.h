@@ -16,6 +16,7 @@
 #include <QWebEngineView>
 #include "httraqt.h"
 #include "loginbackend.h"
+#include "altletter.h"
 
 /// Runs the event loop until DONE holds or MS milliseconds pass, then returns DONE.
 template <typename F> inline bool waitFor(F done, int ms = 30000)
@@ -82,7 +83,7 @@ inline bool clickButton(HTTraQt *app, QWidget *w, int text)
     }
 
     for (QPushButton *b : w->findChildren<QPushButton *>()) {
-        if (b->text() == app->translate(text)) {
+        if (noAlt(b->text()) == app->translate(text)) {
             b->click();
             return true;
         }

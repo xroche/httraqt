@@ -14,6 +14,7 @@
 
 #include "../main/includes/translator.h"
 #include "includes/AcceptDialog.h"
+#include "../main/includes/mnemonic.h"
 #include "../main/includes/fitscreen.h"
 #include "../main/includes/acceptrows.h"
 
@@ -90,6 +91,7 @@ AcceptDialog::AcceptDialog(QWidget *parent, const QMap<QString, QString> &values
     connect(buttons, &QDialogButtonBox::accepted, this, &QDialog::accept);
     connect(buttons, &QDialogButtonBox::rejected, this, &QDialog::reject);
     top->addWidget(buttons);
+    giveMnemonics({this});
 
     showPresets();
     fitWindow(this);
