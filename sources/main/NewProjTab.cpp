@@ -35,6 +35,7 @@
 #include <QMimeData>
 
 
+#include "includes/droppedurls.h"
 #include "includes/NewProjTab.h"
 #include "includes/projectfiles.h"
 #include "includes/usersettings.h"
@@ -50,6 +51,7 @@ NewProjTab::NewProjTab(QWidget* parent, Qt::WindowFlags fl)
     this->mainWindow = static_cast<HTTraQt*>(parent);
 
     connect(editBasePath, &QLineEdit::textChanged, this, &NewProjTab::workDirChanged);
+    editBasePath->installEventFilter(new NetworkDropBlocker(editBasePath)); // the folder is looked up as text changes
     connect(comboProjName->lineEdit(), &QLineEdit::returnPressed, this, &NewProjTab::projectInfoEntered);
     connect(comboProjName, &QComboBox::activated, this, &NewProjTab::projectInfoSelected);
     connect(comboProjName->lineEdit(), &QLineEdit::textEdited, this, &NewProjTab::projectNameEdited);

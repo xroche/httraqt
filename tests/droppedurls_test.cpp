@@ -186,6 +186,27 @@ int main(int argc, char **argv)
         failures++;
     }
 
+    QObject field;
+    Widget lineEdit;
+    field.installEventFilter(&lineEdit);
+    NetworkDropBlocker blocker(&field);
+    field.installEventFilter(&blocker);
+    QMimeData localText;
+    localText.setText("/home/me/websites");
+
+    if (enter(&field, &netWords) || drop(&field, &netWords) || lineEdit.seen != 0) {
+        std::printf("FAIL: a path field does not get text naming another host\n");
+        failures++;
+    }
+
+    enter(&field, &localText);
+    drop(&field, &localText);
+
+    if (lineEdit.seen != 2) {
+        std::printf("FAIL: a path field still gets a local path\n");
+        failures++;
+    }
+
     target.removeEventFilter(urlsOnly);
     UrlDropFilter any(&target, UrlDropFilter::FilesLinksAndText, [&got](const QStringList & u) {
         got = u;
