@@ -63,7 +63,7 @@ bool prepareSettingsFile(const QString &path);
 /// Does the project folder @p dir hold a @p prefix cache: hts-cache/<prefix>.zip, or <prefix>.dat with <prefix>.ndx?
 bool hasMirrorCache(const QString &dir, const QString &prefix = "new");
 
-/// Empties hts-cache/doit.log in the project folder @p dir when a cache exists, so the engine drops the old options.
+/// Empties hts-cache/doit.log in the project folder @p dir when it exists or any cache exists, so the engine replays no option.
 /// Returns false if the log could not be written.
 bool resetOptionsLog(const QString &dir);
 

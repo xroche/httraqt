@@ -270,6 +270,16 @@ int main()
     log.close();
     expect(resetOptionsLog(plain) && QFileInfo(plain + "/hts-cache/doit.log").size() == 0,
            "a cache empties doit.log");
+
+    const QString shipped = base + "/shipped-log";
+    expect(QDir().mkpath(shipped + "/hts-cache"), "shipped project");
+    QFile planted(shipped + "/hts-cache/doit.log");
+    expect(planted.open(QIODevice::WriteOnly) && planted.write("-V x") == 4, "planted options");
+    planted.close();
+    expect(resetOptionsLog(shipped) && QFileInfo(shipped + "/hts-cache/doit.log").size() == 0, "no cache still empties doit.log");
+    expect(planted.open(QIODevice::WriteOnly) && planted.write("-V x") == 4 && touch(shipped + "/hts-cache/old.zip"), "old cache only");
+    planted.close();
+    expect(resetOptionsLog(shipped) && QFileInfo(shipped + "/hts-cache/doit.log").size() == 0, "an old cache empties doit.log");
     expect(markInterrupted(plain, true) && QFile::exists(plain + "/hts-cache/interrupted.lock"), "an interrupted mirror leaves the lock");
     expect(markInterrupted(plain, false) && !QFile::exists(plain + "/hts-cache/interrupted.lock"), "a finished mirror removes it");
 

@@ -120,11 +120,14 @@ bool hasMirrorCache(const QString &dir, const QString &prefix)
 
 bool resetOptionsLog(const QString &dir)
 {
-    if (!hasMirrorCache(dir)) {
+    const QString log = dir + "/hts-cache/doit.log";
+
+    // The engine replays doit.log without the launch checks, so a log shipped with a project must never survive.
+    if (!hasMirrorCache(dir) && !hasMirrorCache(dir, "old") && !QFileInfo::exists(log) && !isLinkFile(log)) {
         return true;
     }
 
-    return writePrivateFile(dir + "/hts-cache/doit.log");
+    return writePrivateFile(log);
 }
 
 bool markInterrupted(const QString &dir, bool resumable)
