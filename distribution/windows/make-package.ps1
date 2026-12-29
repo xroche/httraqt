@@ -15,7 +15,6 @@ Set-StrictMode -Version Latest
 
 $src = (Resolve-Path "$PSScriptRoot\..\..").Path
 $stage = Join-Path $Build "HTTraQt"
-# The package takes the architecture of httraqt.exe, x64 or arm64.
 $arch = & "$PSScriptRoot\pe-arch.ps1" "$Build\Release\httraqt.exe"
 if (@("x64", "arm64") -notcontains $arch) { throw "httraqt.exe is built for $arch, not x64 or arm64" }
 
@@ -40,7 +39,7 @@ Copy-Item "$($crtDir.FullName)\*.dll" $stage
 & windeployqt --release --no-compiler-runtime --exclude-plugins qtposition_nmea --no-opengl-sw --no-system-d3d-compiler `
     --skip-plugin-types qmltooling "$stage\httraqt.exe"
 if ($LASTEXITCODE -ne 0) { throw "windeployqt failed" }
-# Qt has no WebEngine for Windows ARM64, so that package logs in only through WhttBrowserLogin.dll.
+# Qt has no WebEngine for Windows ARM64, so the ARM64 package logs in only through WhttBrowserLogin.dll.
 $webEngine = Test-Path "$stage\Qt6WebEngineCore.dll"
 if ($webEngine) {
     # The login window has no developer tools.
@@ -77,11 +76,12 @@ if ($LASTEXITCODE -ne 0) { throw "third-party-notices.py failed" }
 $system = "$env:SystemRoot\System32"
 $pe = & "$PSScriptRoot\pe-files.ps1" $stage
 $unresolved = @()
+$wrongArch = @()
 $exeDeps = @()
 foreach ($f in $pe) {
     # A file of the other architecture would fail to load only when something needs it.
     $fileArch = & "$PSScriptRoot\pe-arch.ps1" $f.FullName
-    if ($fileArch -ne $arch) { $unresolved += "$($f.FullName): built for $fileArch, not $arch" }
+    if ($fileArch -ne $arch) { $wrongArch += "$($f.FullName): $fileArch" }
     $deps = @(& $dumpbin /nologo /dependents $f.FullName | Where-Object { $_ -match '^\s+\S+\.dll\s*$' } | ForEach-Object { $_.Trim() })
     if ($LASTEXITCODE -ne 0) { throw "dumpbin failed on $($f.FullName)" }
     if ($f.Name -eq "httraqt.exe") { $exeDeps = $deps }
@@ -93,7 +93,8 @@ foreach ($f in $pe) {
         $unresolved += "$($f.FullName): $d"
     }
 }
-if ($unresolved) { throw "imports found neither in the package nor in Windows, or of the wrong architecture:`n$($unresolved -join "`n")" }
+if ($wrongArch) { throw "files not built for $($arch):`n$($wrongArch -join "`n")" }
+if ($unresolved) { throw "imports found neither in the package nor in Windows:`n$($unresolved -join "`n")" }
 
 # A parse that read no imports, or a partial package, would pass that scan.
 if ($exeDeps -notcontains "libhttrack.dll") { throw "dumpbin found no libhttrack.dll import in httraqt.exe" }

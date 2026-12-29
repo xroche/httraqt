@@ -45,7 +45,10 @@ SignedUninstaller=yes
 ; Both builds install to one folder, so an x64 install's WebEngine files would stay behind.
 Type: files; Name: "{app}\Qt6WebEngine*.dll"
 Type: files; Name: "{app}\QtWebEngineProcess.exe"
-Type: filesandordirs; Name: "{app}\resources"
+Type: files; Name: "{app}\resources\qtwebengine*.pak"
+Type: files; Name: "{app}\resources\icudtl.dat"
+Type: files; Name: "{app}\resources\v8_context_snapshot*.bin"
+Type: dirifempty; Name: "{app}\resources"
 Type: filesandordirs; Name: "{app}\translations\qtwebengine_locales"
 #endif
 

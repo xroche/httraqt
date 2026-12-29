@@ -62,13 +62,15 @@ with tempfile.TemporaryDirectory() as t:
         "a folder not named on the command line was touched",
         p,
     )
+    (qm / "qt_ko.qm").touch()
     p = run("--lang", lang, "--pak", pak, "--qm", qm)
     check(
         p.returncode != 0 and "no en-US.pak" in p.stderr,
         "a --pak folder without en-US.pak is refused",
         p,
     )
-    check(names(pak) == ["ko.pak"], "a refused run deleted files", p)
+    check(names(pak) == ["ko.pak"], "a refused run deleted a .pak file", p)
+    check("qt_ko.qm" in names(qm), "a refused run deleted a .qm file", p)
     p = run("--lang", lang)
     check(p.returncode != 0, "neither --pak nor --qm is refused", p)
 
