@@ -490,7 +490,7 @@ void HTTraQt::threadFinished(void)
 
     finalTab()->showEndState(end, message, reason);
 
-    // WinHTTrack brings a window hidden in the tray back, but leaves a minimized one alone.
+    // A window hidden in the tray comes back without the focus, and a minimized one stays, as in WinHTTrack.
     if (isHidden()) {
         showFromTrayQuietly();
     }
@@ -845,8 +845,7 @@ void HTTraQt::showFromTrayQuietly()
         trayIcon->hide();
     }
 
-    // Taking the focus would send keys typed in another program to this window. The platforms read this property
-    // when they show a window, and Qt::WA_ShowWithoutActivating sets it only when the window is created.
+    // Qt::WA_ShowWithoutActivating applies only when the window is created, so set the property the platforms read at show.
     QWindow *win = windowHandle();
 
     if (win != nullptr) {

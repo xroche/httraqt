@@ -136,19 +136,19 @@ int main(int argc, char **argv)
     bool quietShow = false;
     ShowWatcher watcher(quietShow);
     w->windowHandle()->installEventFilter(&watcher);
-    QMetaObject::invokeMethod(w, "showFromTrayQuietly");
+    w->currentTab = 4; // a mirror ends on the progress page
+    QMetaObject::invokeMethod(w, "threadFinished");
     QApplication::processEvents();
     w->windowHandle()->removeEventFilter(&watcher);
     check(w->isVisible() && quietShow && !w->windowHandle()->property("_q_showWithoutActivating").toBool() && alerts == 1,
           "the end of a mirror does not show the window without the focus and ask for attention");
 
-    // One click on the tray icon, as on Windows and KDE.
-    other.activateWindow();
+    // One click on the tray icon restores the window, as on Windows and KDE.
+    other.activateWindow(); // offscreen activates any window it shows, so keep this one open behind another
     QApplication::processEvents();
-    w->hide();
     QMetaObject::invokeMethod(w, "iconActivated", Q_ARG(QSystemTrayIcon::ActivationReason, QSystemTrayIcon::Trigger));
     QApplication::processEvents();
-    check(w->isVisible() && QApplication::activeWindow() == w, "one click on the tray icon does not restore the window");
+    check(QApplication::activeWindow() == w, "one click on the tray icon does not restore the window");
     other.hide();
 
     const QMenu *trayMenu = w->findChild<QMenu *>("trayIconMenu");
