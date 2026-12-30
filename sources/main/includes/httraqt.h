@@ -145,7 +145,7 @@ typedef struct {
     QString url_adr;
     QString url_fil;
     qint64 size;
-    qint64 sizeTotal;
+    qint64 sizeTotal;   // -1 when the length is unknown
     int offset;
     int actived;    // pour disabled
     QString details; // the text of the transfer details window

@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Xavier Roche
 
-// The progress page shows the elapsed time, both transfer rates and every byte size with units, the parse percent, and no stop text after Stop.
+// The progress page shows the elapsed time, both transfer rates and every byte size with units, the parse percent, the transfer rows, and no stop text after Stop.
 
 #include <atomic>
 #include <cstdio>
@@ -81,7 +81,7 @@ int main(int argc, char **argv)
         app.SInfo.stat_bytes = size.bytes;
         progress->inProcessRefresh();
 
-        QLabel *row = static_cast<QLabel *>(progress->progressSheet->cellWidget(0, 2));
+        QLabel *row = static_cast<QLabel *>(progress->progressSheet->cellWidget(0, 3));
         expect(row->text(), size.text, "row size");
         QString title = app.translate(_MIRRINPROGRESS); // the title follows the UI language
         title.replace("%s,", "3/10,");
@@ -94,10 +94,60 @@ int main(int argc, char **argv)
     app.global_opt->state._hts_in_html_parsing = 1;
     app.global_opt->state._hts_in_html_done = 42;
     progress->inProcessRefresh();
-    QProgressBar *bar = static_cast<QProgressBar *>(progress->progressSheet->cellWidget(0, 1));
+    QProgressBar *bar = static_cast<QProgressBar *>(progress->progressSheet->cellWidget(0, 2));
     expect(QString::number(bar->value()) + "/" + QString::number(bar->maximum()), "42/100", "parse bar");
     expect(static_cast<QLabel *>(progress->progressSheet->cellWidget(0, 0))->text(), "scanning", "parse row text");
     app.global_opt->state._hts_in_html_parsing = 0;
+
+    const auto cell = [progress](int row, int column) {
+        return progress->progressSheet->cellWidget(row, column);
+    };
+    const auto text = [&cell](int row, int column) {
+        return static_cast<QLabel *>(cell(row, column))->text();
+    };
+    const auto range = [&cell](int row) {
+        const QProgressBar *b = static_cast<QProgressBar *>(cell(row, 2));
+        return QString::number(b->minimum()) + ".." + QString::number(b->maximum()) + (b->isTextVisible() ? " text" : "");
+    };
+
+    // The name has its own column, so it shows on every style, and a % in it stays literal.
+    app.StatsBuffer[1].strStatus = "receive";
+    app.StatsBuffer[1].name = "example.com/a&b%p.html";
+    app.StatsBuffer[1].file = "example.com/dir/a&b%p.html";
+    app.StatsBuffer[1].size = 512;
+    app.StatsBuffer[1].sizeTotal = 2048;
+    progress->inProcessRefresh();
+    expect(text(1, 1), "example.com/a&b%p.html", "row name");
+    expect(cell(1, 1)->toolTip(), "example.com/dir/a&b%p.html", "row name tooltip");
+    expect(range(1), "0..1000", "bar of a known length");
+    expect(text(1, 3), "2,00KiB", "size of a known length");
+
+    // An unknown length is a busy bar with no size.
+    app.StatsBuffer[1].sizeTotal = -1;
+    progress->inProcessRefresh();
+    expect(range(1), "0..0", "bar of an unknown length");
+    expect(text(1, 3), "", "size of an unknown length");
+
+    // A pause greys the bars but not the names.
+    hts_setpause(app.global_opt, 1);
+    progress->inProcessRefresh();
+    expect(QString(cell(1, 2)->isEnabled() ? "enabled" : "disabled"), "disabled", "bar while paused");
+    expect(QString(cell(1, 1)->isEnabled() ? "enabled" : "disabled"), "enabled", "name while paused");
+    hts_setpause(app.global_opt, 0);
+    progress->inProcessRefresh();
+    expect(QString(cell(1, 2)->isEnabled() ? "enabled" : "disabled"), "enabled", "bar after the pause");
+    app.clearStatsBuffer();
+
+    // No open connection, or a wait for the start hour, counts as 0.
+    app.SInfo.stat_nsocket = 0;
+    progress->inProcessRefresh();
+    expect(progress->i3->text(), "0", "no connection");
+    app.SInfo.stat_nsocket = -1;
+    progress->inProcessRefresh();
+    expect(progress->i3->text(), "0", "connections during the start-hour wait");
+    app.SInfo.stat_nsocket = 3;
+    progress->inProcessRefresh();
+    expect(progress->i3->text(), "3", "open connections");
 
     // A pause shows its text at every refresh, blinks for 5 s, then stays bold.
     const auto weight = [progress] { return QString(progress->inforun->font().bold() ? "bold" : "normal"); };

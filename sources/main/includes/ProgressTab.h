@@ -75,12 +75,12 @@ class ProgressTab: public QWidget, public Ui::ProgressTab, public cTranslator
         void describeEmptyLog();
         /// Sets the tray icon tooltip to @p text unless it already shows it.
         void setTrayToolTip(const QString &text);
-        /// Sets the status line, and returns the parse's percent done, or 0 when not parsing, paused or stopping.
-        int updateStatusLine();
+        /// Sets the status line, and returns the parse's percent done, or 0 when not parsing, @p paused or stopping.
+        int updateStatusLine(bool paused);
         /// Shows the counters, with @p lnk as the link count.
         void updateCounters(const QString &lnk);
-        /// Shows the transfer rows, and the parse's @p parsePercent on row 0 when it is not 0.
-        void updateTransferRows(int parsePercent);
+        /// Shows the transfer rows with the parse's @p parsePercent on row 0 when it is not 0, and greys the bars when @p paused.
+        void updateTransferRows(int parsePercent, bool paused);
         /// Shows the progress in the title, or in the tray tooltip when @p isIconic.
         void updateTitle(const QString &lnk, bool isIconic);
 
