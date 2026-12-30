@@ -66,13 +66,6 @@ void run()
         fail("F6 on the welcome page does not go to the banner");
     }
 
-    pageNext->setFocus();
-    press(Qt::Key_F6);
-
-    if (app->focusWidget() != tree) {
-        fail("F6 on the Next button does not go to the tree");
-    }
-
     const QString base = testDir() + "/treepane-base";
     QDir(base).removeRecursively();
 
@@ -108,6 +101,13 @@ void run()
 
     if (app->statusBar()->currentMessage() != "Ready") {
         fail("the status bar keeps the path of a tree that was rebuilt");
+    }
+
+    pageNext->setFocus();
+    press(Qt::Key_F6);
+
+    if (app->focusWidget() != tree) {
+        fail("F6 on the Next button does not go to the tree");
     }
 
     // From a line edit of the project page, and back.
@@ -169,7 +169,7 @@ void run()
         }
     }
 
-    // A folder that appears in the shown empty folder lets Tab stop again, and its removal does not.
+    // Tab stops on the tree when a folder appears, and skips it when the folder goes.
     const auto tabStops = [tree, before] {
         before->setFocus();
         press(Qt::Key_Tab);
@@ -186,17 +186,32 @@ void run()
     }
 
     // A base path typed on the wizard page updates the tree's Tab stop too.
+    basePath->setText(empty);
     basePath->setText(base);
+
+    if (!tabStops()) {
+        fail("Tab does not stop on a tree with folders after the base path changed");
+    }
+
     basePath->setText(empty);
 
     if (tabStops()) {
         fail("Tab stops on an empty tree after the base path changed");
     }
 
-    basePath->setText(base);
+    // F6 passes over the empty tree, but a click still focuses it.
+    before->setFocus();
+    press(Qt::Key_F6);
 
-    if (!QTest::qWaitFor(tabStops, 10000)) {
-        fail("Tab does not stop on a tree with folders after the base path changed");
+    if (app->focusWidget() == tree) {
+        fail("F6 goes to an empty tree");
+    }
+
+    tree->clearFocus();
+    QTest::mouseClick(tree->viewport(), Qt::LeftButton);
+
+    if (app->focusWidget() != tree) {
+        fail("a click does not focus the empty tree");
     }
 
     app->setDirViewRoot(base);

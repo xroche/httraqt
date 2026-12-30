@@ -388,8 +388,6 @@ HTTraQt::HTTraQt(QWidget* parent, Qt::WindowFlags flags)
     dirViewFocus = dirView->focusPolicy();
     connect(&dModel, &QAbstractItemModel::rowsInserted, this, &HTTraQt::updateDirViewFocus);
     connect(&dModel, &QAbstractItemModel::rowsRemoved, this, &HTTraQt::updateDirViewFocus);
-    connect(&dModel, &QAbstractItemModel::modelReset, this, &HTTraQt::updateDirViewFocus);
-    connect(&dModel, &QFileSystemModel::directoryLoaded, this, &HTTraQt::updateDirViewFocus);
     connect(dirView->selectionModel(), &QItemSelectionModel::currentChanged, this, [this](const QModelIndex &current) {
         if (current.isValid()) {
             statusBar()->showMessage(QDir::toNativeSeparators(dModel.filePath(current)));
@@ -541,7 +539,7 @@ void HTTraQt::switchPane()
 {
     QWidget *focused = focusWidget();
 
-    if (focused != dirView) {
+    if (focused != dirView && (dirView->focusPolicy() & Qt::TabFocus)) {
         dirView->setFocus(Qt::ShortcutFocusReason);
         return;
     }
