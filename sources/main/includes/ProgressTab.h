@@ -90,7 +90,7 @@ class ProgressTab: public QWidget, public Ui::ProgressTab, public cTranslator
         void sizeColumns();
         /// Narrows the bar, then the operation, when the fixed columns leave the file column too little width, so Skip stays on screen.
         void fitColumns();
-        /// Sets the text of the cell at @p row and @p column, unless it already shows it.
+        /// Sets the text of the cell at @p row and @p column.
         void setCellText(int row, int column, const QString &text);
         /// Sets the bar of @p row to @p value of @p maximum, and reads @p busyText when @p maximum is 0.
         void setBar(int row, int value, int maximum, const QString &busyText = QString());
