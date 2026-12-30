@@ -17,6 +17,7 @@
 #include <QGroupBox>
 #include <QHBoxLayout>
 #include <QHeaderView>
+#include <QKeySequence>
 #include <QLabel>
 #include <QLineEdit>
 #include <QMap>
@@ -29,14 +30,7 @@
 #include <QTabBar>
 #include <QTemporaryDir>
 #include <QTextEdit>
-#include "httraqt.h"
-#include "AcceptDialog.h"
-#include "BuildStringDialog.h"
-#include "InsertUrlDialog.h"
-#include "LinkDialog.h"
-#include "LogDialog.h"
-#include "OptionsDialog.h"
-#include "TransferDialog.h"
+#include "a11ywindows.h"
 
 // Controls that need a new translated string to get a name.
 static const QSet<QString> nameGaps = {
@@ -66,18 +60,6 @@ static bool isInput(const QWidget *w)
            || qobject_cast<const QAbstractSpinBox *>(w) || qobject_cast<const QAbstractSlider *>(w)
            || qobject_cast<const QAbstractItemView *>(w) || qobject_cast<const QTextEdit *>(w)
            || qobject_cast<const QPlainTextEdit *>(w);
-}
-
-// Returns the page or dialog around @p w, the nearest HTTraQt class.
-static QWidget *ownerOf(QWidget *w)
-{
-    for (QWidget *p = w->parentWidget(); p != nullptr; p = p->parentWidget()) {
-        if (p->metaObject()->className()[0] != 'Q') {
-            return p;
-        }
-    }
-
-    return w->window();
 }
 
 // Would @p w show when its owner shows? A page of a stack counts as shown.
@@ -132,29 +114,24 @@ static bool namedByGroup(const QWidget *w, const QString &name)
 static QStringList checkWindow(QWidget *top, QSet<QString> &seen)
 {
     QStringList failures;
-    QMap<QString, int> anonymous; // controls with no objectName, by owner and class
     QMap<QWidget *, QMap<QString, QString>> names; // owner -> name -> first key
 
     for (const QLabel *l : top->findChildren<QLabel *>()) {
         if (l->buddy() != nullptr && l->buddy()->parentWidget() != l->parentWidget()) {
             failures << l->objectName() + ": its buddy has another parent, so Qt cannot take the name from it";
+        } else if (l->buddy() == nullptr && !QKeySequence::mnemonic(l->text()).isEmpty() && shownIn(l, a11yOwner(l))) {
+            failures << l->objectName() + ": its Alt key goes nowhere, so give it a buddy";
         }
     }
 
     for (QWidget *w : top->findChildren<QWidget *>()) {
-        QWidget *owner = ownerOf(w);
+        QWidget *owner = a11yOwner(w);
 
         if (w->window() != top || !isInput(w) || !shownIn(w, owner)) {
             continue;
         }
 
-        QString key = QString(owner->metaObject()->className()) + "::" + w->objectName();
-
-        if (w->objectName().isEmpty()) {
-            const int n = ++anonymous[key + w->metaObject()->className()];
-            key += QString(w->metaObject()->className()) + "#" + QString::number(n);
-        }
-
+        const QString key = a11yKey(w);
         seen << key;
         const QString name = nameOf(w);
 
@@ -201,6 +178,10 @@ int main(int argc, char *argv[])
     QComboBox *twin = new QComboBox; // flagged: same name as named
     twin->setObjectName("twin");
     twin->setAccessibleName("Name:");
+    QPushButton *blank = new QPushButton; // flagged: no name
+    blank->setObjectName("blank");
+    QLabel *lost = new QLabel("&Lost:"); // flagged: no buddy for its Alt key
+    lost->setObjectName("lost");
     QPushButton *dots = new QPushButton("..."); // flagged: no word in its name
     dots->setObjectName("dots");
     QWidget *box = new QWidget;
@@ -216,6 +197,8 @@ int main(int argc, char *argv[])
     row->addWidget(named);
     row->addWidget(bare);
     row->addWidget(twin);
+    row->addWidget(blank);
+    row->addWidget(lost);
     row->addWidget(dots);
     row->addWidget(box);
     row->addWidget(group);
@@ -228,8 +211,8 @@ int main(int argc, char *argv[])
     }
 
     probeKeys.sort();
-    const QStringList wantKeys = {"QDialog::bare", "QDialog::dots", "QDialog::grouped", "QDialog::twin", "farLabel"};
-    const QSet<QString> wantSeen = {"QDialog::named", "QDialog::bare", "QDialog::twin", "QDialog::dots", "QDialog::grouped"};
+    const QStringList wantKeys = {"QDialog::bare", "QDialog::blank", "QDialog::dots", "QDialog::grouped", "QDialog::twin", "farLabel", "lost"};
+    const QSet<QString> wantSeen = {"QDialog::named", "QDialog::bare", "QDialog::blank", "QDialog::twin", "QDialog::dots", "QDialog::grouped"};
 
     if (probeKeys != wantKeys || probeSeen != wantSeen) {
         std::printf("FAIL: self-test: the checker flagged the wrong controls\n");
@@ -241,16 +224,7 @@ int main(int argc, char *argv[])
         return 1;
     }
 
-    const QList<QWidget *> windows = {
-        app,
-        new OptionsDialog(app),
-        new AcceptDialog(app, {}, QUrl()),
-        new BuildStringDialog(app, QString()),
-        new InsertUrlDialog(app),
-        new LinkDialog("question", {"www.example.com"}, app),
-        new LogDialog(dir.path(), false, app),
-        new TransferDialog([]() { return QVector<t_StatsBuffer>(); }, QString(), app),
-    };
+    const QList<QWidget *> windows = a11yWindows(app, dir.path());
     QSet<QString> seen;
     QStringList failures;
 
