@@ -151,12 +151,16 @@ int main(int argc, char **argv)
     check(HTTraQt::staysInTrayAtMirrorEnd(Qt::WindowMaximized) == keepsMaximized && HTTraQt::staysInTrayAtMirrorEnd(Qt::WindowMinimized) == keepsMaximized
           && !HTTraQt::staysInTrayAtMirrorEnd(Qt::WindowNoState), "a maximized or minimized window does not stay in the tray at the end of a mirror on Windows only");
 
-    // One click on the tray icon restores the window, as on Windows and KDE.
+    // One click on the tray icon restores the window, as on Windows and KDE, but on macOS it opens the menu.
     other.activateWindow(); // offscreen activates any window it shows, so keep this one open behind another
     QApplication::processEvents();
     QMetaObject::invokeMethod(w, "iconActivated", Q_ARG(QSystemTrayIcon::ActivationReason, QSystemTrayIcon::Trigger));
     QApplication::processEvents();
+#ifdef Q_OS_MACOS
+    check(QApplication::activeWindow() != w, "one click on the macOS menu bar icon restores the window instead of opening the menu");
+#else
     check(QApplication::activeWindow() == w, "one click on the tray icon does not restore the window");
+#endif
     other.hide();
 
     const QMenu *trayMenu = w->findChild<QMenu *>("trayIconMenu");
