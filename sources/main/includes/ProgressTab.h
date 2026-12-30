@@ -40,11 +40,18 @@ enum ProgressColumn {
     CANCEL_COLUMN,
 };
 
+/// The item data of the progress column: the bar's value, its maximum (0 for a busy bar), and whether the mirror is paused.
+enum ProgressRole {
+    BarValueRole = Qt::UserRole,
+    BarMaximumRole,
+    BarPausedRole,
+};
+
 class HTTraQt;
 class QEvent;
 class QObject;
 class QPushButton;
-class QResizeEvent;
+class QTableWidgetItem;
 class QTabWidget;
 
 class ProgressTab: public QWidget, public Ui::ProgressTab, public cTranslator
@@ -72,14 +79,21 @@ class ProgressTab: public QWidget, public Ui::ProgressTab, public cTranslator
     protected:
         /// Scrolls the log back to the start of its lines each time it is shown.
         bool eventFilter(QObject *watched, QEvent *event) override;
-        void resizeEvent(QResizeEvent *event) override;
+        /// Refits the columns when the font or the style changes.
+        void changeEvent(QEvent *event) override;
         /// Ends the pause emphasis, because a mirror can end paused before the next refresh.
         void hideEvent(QHideEvent *event) override;
 
     private:
         Emphasis *pauseEmphasis;
-        /// Fits the columns to the page width, keeping the Skip column as wide as its button.
+        /// Sizes the columns from the font and their texts, and leaves the rest of the width to the file column.
         void sizeColumns();
+        /// Sets the text of the cell at @p row and @p column, unless it already shows it.
+        void setCellText(int row, int column, const QString &text);
+        /// Sets the bar of @p row to @p value of @p maximum, and reads @p busyText when @p maximum is 0.
+        void setBar(int row, int value, int maximum, const QString &busyText = QString());
+        /// Names the Skip button of @p row after the file of that row.
+        void nameSkipButton(int row);
         /// Gives the log view the empty-log text as its description while it has no lines.
         void describeEmptyLog();
         /// Sets the tray icon tooltip to @p text unless it already shows it.

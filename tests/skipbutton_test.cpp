@@ -7,6 +7,7 @@
 #include <QAction>
 #include <QActionGroup>
 #include <QApplication>
+#include <QMouseEvent>
 #include <QPushButton>
 #include <QResizeEvent>
 #include <QStandardPaths>
@@ -90,6 +91,19 @@ int main(int argc, char **argv)
     progress->inProcessRefresh();
     skip->click();
     expect(opt->state._hts_cancel == 0, "Skip during the start-time wait sets no cancel");
+
+    // Skip acts on the release, as any button, so a press dragged off the button does nothing.
+    opt->state._hts_cancel = 0;
+    opt->state._hts_in_html_parsing = 1;
+    app.clearStatsBuffer();
+    progress->inProcessRefresh();
+    const QPointF centre = QRectF(skip->rect()).center();
+    QMouseEvent press(QEvent::MouseButtonPress, centre, skip->mapToGlobal(centre), Qt::LeftButton, Qt::LeftButton, Qt::NoModifier);
+    QCoreApplication::sendEvent(skip, &press);
+    expect(opt->state._hts_cancel == 0, "a press on Skip alone cancels nothing");
+    QMouseEvent release(QEvent::MouseButtonRelease, centre, skip->mapToGlobal(centre), Qt::LeftButton, Qt::NoButton, Qt::NoModifier);
+    QCoreApplication::sendEvent(skip, &release);
+    expect(opt->state._hts_cancel == 1, "a full click on Skip cancels the parse");
 
     app.global_opt = NULL;
     hts_free_opt(opt);

@@ -503,6 +503,7 @@ FOREACH(t
     stopagain
     stopearly
     transfersmenu
+    transfertable
     treeopen
     treepane
     typecheck
