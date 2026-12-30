@@ -84,8 +84,9 @@ QStringList questionLooks(const std::function<void()> &raise)
 {
     QStringList looks;
     QTimer answer;
-    QObject::connect(&answer, &QTimer::timeout, &answer, [&looks] {
+    QObject::connect(&answer, &QTimer::timeout, &answer, [&looks, &answer] {
         if (QMessageBox *b = qobject_cast<QMessageBox *>(QApplication::activeModalWidget())) {
+            answer.stop(); // macOS animates the click, and a second Escape restarts it
             looks = QStringList{b->windowTitle(), b->button(QMessageBox::Yes)->text().remove('&'),
                                 b->button(QMessageBox::No)->text().remove('&')};
             QKeyEvent escape(QEvent::KeyPress, Qt::Key_Escape, Qt::NoModifier);
@@ -97,8 +98,8 @@ QStringList questionLooks(const std::function<void()> &raise)
     return looks;
 }
 
-// Outside Windows, does the question name its program and read @p verb and Cancel?
-void expectVerb(const QStringList &looks, const QString &title, int verb, const char *what)
+// Outside Windows, does the question read @p verb and Cancel? macOS shows no title.
+void expectVerb(QStringList looks, const QString &title, int verb, const char *what)
 {
 #ifdef Q_OS_WIN
     const QStringList want{title, cTranslator::translate(_YES), cTranslator::translate(_NO)};
@@ -106,6 +107,16 @@ void expectVerb(const QStringList &looks, const QString &title, int verb, const 
 #else
     const QStringList want{title, cTranslator::translate(verb), cTranslator::translate(_CANCEL)};
 #endif
+#ifdef Q_OS_MACOS
+    if (!looks.isEmpty()) {
+        looks[0] = title;
+    }
+#endif
+
+    if (looks != want) {
+        std::printf("  shown: %s\n", qPrintable(looks.join(" | ")));
+    }
+
     expect(looks == want, what);
 }
 

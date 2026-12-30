@@ -59,9 +59,16 @@ void answerBox()
     const QString accept = cTranslator::translate(_OPEN), reject = cTranslator::translate(_CANCEL);
 #endif
 
-    if (m->windowTitle() != PROGRAM_NAME || m->button(QMessageBox::Yes)->text().remove('&') != accept
-        || m->button(QMessageBox::No)->text().remove('&') != reject) {
-        fail("the question has the program name as title, and Open and Cancel outside Windows");
+    const QStringList shown{m->windowTitle(), m->button(QMessageBox::Yes)->text().remove('&'),
+                            m->button(QMessageBox::No)->text().remove('&')};
+#ifdef Q_OS_MACOS
+    const QString title; // macOS shows no title
+#else
+    const QString title = PROGRAM_NAME;
+#endif
+
+    if (shown != QStringList{title, accept, reject}) {
+        fail("the question has the program name as title, and Open and Cancel outside Windows: " + shown.join(" | "));
     }
 
     m->button(answer)->click();

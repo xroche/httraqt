@@ -114,9 +114,16 @@ void cancel()
             const QString stop = cTranslator::translate(_STOP_VERB), keep = cTranslator::translate(_CONTINUE);
 #endif
 
-            if (q->windowTitle() != PROGRAM_NAME || q->button(QMessageBox::Yes)->text().remove('&') != stop
-                || q->button(QMessageBox::No)->text().remove('&') != keep) {
-                fail("the stop question has the program name as title, and Stop and Continue outside Windows");
+            const QStringList shown{q->windowTitle(), q->button(QMessageBox::Yes)->text().remove('&'),
+                                    q->button(QMessageBox::No)->text().remove('&')};
+#ifdef Q_OS_MACOS
+            const QString title; // macOS shows no title
+#else
+            const QString title = PROGRAM_NAME;
+#endif
+
+            if (shown != QStringList{title, stop, keep}) {
+                fail(qPrintable("the stop question has the program name as title, and Stop and Continue outside Windows: " + shown.join(" | ")));
             }
 
             yes.stop();
