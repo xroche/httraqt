@@ -28,7 +28,8 @@ def run(files, copyright_text=COPYRIGHT):
         (root / "COPYRIGHT").write_text(copyright_text)
         for name, text in files.items():
             (root / name).parent.mkdir(parents=True, exist_ok=True)
-            (root / name).write_text(text)
+            data = text if isinstance(text, bytes) else text.encode()
+            (root / name).write_bytes(data)
         subprocess.run(["git", "init", "-q", d], check=True)
         subprocess.run(["git", "-C", d, "add", "-A"], check=True)
         r = subprocess.run(
@@ -48,19 +49,44 @@ check("matching headers pass", (code, out), (0, ""))
 check("* becomes **", 'path = ["new/**.cpp"]' in toml, True)
 check("Expat becomes MIT", 'SPDX-License-Identifier = "MIT"' in toml, True)
 
+STALE = "old.cpp: the header says "
+
 code, out, _ = run({"new/b.cpp": f"// {TAG} GPL-3.0-or-later\n"})
-check("a header COPYRIGHT does not list fails", code, 1)
+check("a header that disagrees fails", code, 1)
 check("the message names the file", out.startswith("new/b.cpp: "), True)
 
-code, _, _ = run({"old.cpp": f"/* {TAG} GPL-3.0-only OR MIT */\n"})
-check("a compound expression is read whole", code, 1)
+code, out, _ = run({"old.cpp": f"/* {TAG} GPL-3.0-only OR MIT */\n"})
+check(
+    "a compound expression is read whole",
+    out.startswith(STALE + "GPL-3.0-only OR MIT,"),
+    True,
+)
 
-code, _, _ = run({"old.cpp": f"/* {TAG} GPL-3.0-only */\n"})
+code, _, _ = run(
+    {
+        "old.cpp": f"/* {TAG} GPL-3.0-only */\n",
+        "a.xml": f"<!-- {TAG} GPL-3.0-only -->\n",
+    }
+)
 check("a comment end is not part of the expression", code, 0)
 
-code, _, _ = run({"old.cpp": "x" * 5000 + f"\n// {TAG} MIT\n"})
-check("a tag past the first 4 KB is seen", code, 1)
+code, out, _ = run({"old.cpp": "x" * 5000 + f"\n// {TAG} MIT\n"})
+check("a tag past the first 4 KB is seen", out.startswith(STALE + "MIT,"), True)
 
-code, out, _ = run({}, COPYRIGHT.replace("new/*.cpp", "new/?.cpp"))
-check("a ? glob is refused", (code, "cannot convert" in out), (1, True))
+code, _, _ = run({"old.md": f"Write `{TAG} MIT` in a new file.\n"})
+check("a tag in the middle of a line is not a header", code, 0)
+
+code, _, _ = run({"old.bin": b"\xff\xfe" + f"// {TAG} GPL-3.0-only\n".encode()})
+check("a file that is not UTF-8 is read", code, 0)
+
+for bad in ("new/?.cpp", "new/[ab].cpp", "new/\\*.cpp"):
+    code, out, _ = run({}, COPYRIGHT.replace("new/*.cpp", bad))
+    check(f"the glob {bad} is refused", (code, "cannot convert" in out), (1, True))
+for field in ("License: Expat\n", "Copyright: 2026 New Author\n"):
+    code, out, _ = run({}, COPYRIGHT.replace(field, ""))
+    check(
+        f"a paragraph without {field.split(':')[0]} is refused",
+        (code, "cannot convert" in out),
+        (1, True),
+    )
 # REUSE-IgnoreEnd

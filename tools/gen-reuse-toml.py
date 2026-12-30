@@ -44,7 +44,7 @@ def rules(copyright_text):
         globs = [g for line in para["Files"] for g in line.split()]
         # REUSE.toml reads "?", "[" and "\" differently from DEP-5.
         odd = [g for g in globs if re.search(r"[?[\\]", g)]
-        if odd or "License" not in para:
+        if odd or "License" not in para or "Copyright" not in para:
             sys.exit(f"COPYRIGHT: cannot convert the paragraph for {globs[0]}")
         license = SPDX_NAMES.get(para["License"][0], para["License"][0])
         out.append((globs, license, para["Copyright"]))
