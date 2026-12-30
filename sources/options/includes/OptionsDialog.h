@@ -73,7 +73,7 @@ struct trWidgets {
 #define EDITLINE 7
 #define TEXTEDIT 8
 #define TEXTLINES 9 // a QPlainTextEdit that keeps its line breaks
-#define CHECKBOX_OFF 10 // a check box ticked when its 0/1 option is off
+#define CHECKBOX_OFF 10 // a check box ticked when its option holds any value other than 1
 
 
 class optionsBuild;

@@ -210,7 +210,7 @@ void okKeepsTick(HTTraQt *app)
 // Does the purge box tick when the stored "NoPurgeOldFiles" is not 1, and save that key as before?
 void purgeBox(HTTraQt *app)
 {
-    // An old project file, with the key absent, 0, 1 or junk. The old "Do not purge" box was ticked only for 1.
+    // The key is absent, 0, 1 or junk.
     const struct {
         const char *line;
         bool ticked;

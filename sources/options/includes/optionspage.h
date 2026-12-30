@@ -18,7 +18,7 @@ class OptionsPage : public QWidget
     public:
         /// @p parent must be the OptionsDialog that owns the page.
         OptionsPage(QWidget *parent, Qt::WindowFlags fl);
-        /// Gives the label and field columns of the grids in this page's group boxes one width each, so fields line up across groups. Call once the texts are set.
+        /// Lines up the fields across this page's group boxes. Call once the texts are set.
         void alignGroupColumns();
 
     protected:

@@ -215,7 +215,7 @@
          </sizepolicy>
         </property>
         <property name="text">
-         <string>Do not purge old files</string>
+         <string>Delete local files that were removed from the site</string>
         </property>
        </widget>
       </item>

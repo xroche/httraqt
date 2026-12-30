@@ -23,7 +23,6 @@ void OptionsPage::capLines(QPlainTextEdit *edit, int lines)
 
 void OptionsPage::alignGroupColumns()
 {
-    ensurePolished();
     QList<QGridLayout *> grids;
 
     for (QGroupBox *group : findChildren<QGroupBox *>()) {

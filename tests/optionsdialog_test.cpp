@@ -942,7 +942,7 @@ static void livePages(HTTraQt *app)
     const QStringList liveNames = {
         // Test all links, Try to catch all URLs, Get non-HTML files near a link
         "linksForm/label1021", "linksForm/label1023", "linksForm/label1022",
-        // No error pages, No external pages, Do not purge old files
+        // No error pages, No external pages, Delete local files that were removed from the site
         "buildForm/label1034", "buildForm/label1035", "buildForm/label1036",
         // Connections, Timeout, Retries, Minimum rate, Cancel on timeout, Cancel slow transfers
         "flowForm/labelConn", "flowForm/labelTimeout", "flowForm/labelRetries", "flowForm/label1055",
@@ -2132,11 +2132,10 @@ static void optionGroups(HTTraQt *app)
             expect(got == want, page->objectName() + " shows its groups in order", got.join(' '));
             QStringList loose;
 
-            // Every input of the page sits in a group.
             for (QWidget *w : page->findChildren<QWidget *>()) {
                 const bool input = w->inherits("QAbstractButton") || w->inherits("QComboBox") || w->inherits("QLineEdit") || w->inherits("QPlainTextEdit");
 
-                if (input && !w->objectName().isEmpty() && !w->objectName().startsWith("qt_") && qobject_cast<QGroupBox *>(w->parentWidget()) == nullptr) {
+                if (input && !w->objectName().isEmpty() && qobject_cast<QGroupBox *>(w->parentWidget()) == nullptr) {
                     loose << w->objectName();
                 }
             }
@@ -2153,20 +2152,31 @@ static void optionGroups(HTTraQt *app)
                    box != nullptr ? box->title() : "missing");
             int previous = -1;
             QStringList wrong;
+            QStringList offRow;
 
             for (const QString &name : g.inputs) {
                 QWidget *w = page->findChild<QWidget *>(name);
                 const int y = w != nullptr ? w->mapTo(page, w->rect().center()).y() : 0;
 
-                // Two inputs on one row may be a few pixels apart.
-                if (box == nullptr || w == nullptr || !box->isAncestorOf(w) || y < previous - 3) {
+                if (box == nullptr || w == nullptr || !box->isAncestorOf(w) || y < previous) {
                     wrong << name;
                 }
 
                 previous = qMax(previous, y);
+
+                for (const QLabel *label : page->findChildren<QLabel *>()) {
+                    const QPoint at = label->mapTo(page, label->rect().center());
+                    // A label above its field, as in a vertical layout, is not on a row.
+                    const bool beside = w != nullptr && label->mapTo(page, label->rect().topRight()).x() < w->mapTo(page, QPoint(0, 0)).x();
+
+                    if (beside && label->buddy() == w && qAbs(at.y() - y) > 2) {
+                        offRow << label->objectName();
+                    }
+                }
             }
 
             expect(wrong.isEmpty(), QString(g.name) + " holds its inputs top to bottom", wrong.join(' '));
+            expect(offRow.isEmpty(), QString(g.name) + " puts each label on its field's row", offRow.join(' '));
         }
 
         const QCheckBox *purge = d.findChild<QCheckBox *>("label1036");
