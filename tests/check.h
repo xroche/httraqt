@@ -54,4 +54,20 @@ inline bool waitFor(const std::function<bool()> &done, int ms = 3000)
 }
 #endif
 
+#ifdef QT_WIDGETS_LIB
+#include <QKeyEvent>
+#include <QPlainTextEdit>
+
+// Does Shift+End select text in VIEW? It does when the view has a keyboard caret, which shows its focus.
+inline bool keyboardSelects(QPlainTextEdit *view)
+{
+    view->moveCursor(QTextCursor::Start);
+    QKeyEvent press(QEvent::KeyPress, Qt::Key_End, Qt::ShiftModifier);
+    QCoreApplication::sendEvent(view, &press);
+    const bool selects = view->textCursor().hasSelection();
+    view->moveCursor(QTextCursor::Start);
+    return selects;
+}
+#endif
+
 #endif

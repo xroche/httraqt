@@ -28,6 +28,7 @@ TransferDialog::TransferDialog(std::function<QVector<t_StatsBuffer>()> source, c
     bar->setRange(0, 100);
     text = new QPlainTextEdit(this);
     text->setReadOnly(true);
+    text->setTextInteractionFlags(Qt::TextSelectableByMouse | Qt::TextSelectableByKeyboard); // a caret shows the focus
     text->setMinimumSize(420, 300);
     freeze = new QCheckBox(cTranslator::translate(_FREEZE_WINDOW), this);
     QDialogButtonBox *buttons = new QDialogButtonBox(QDialogButtonBox::Close, this);

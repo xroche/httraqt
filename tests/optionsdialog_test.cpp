@@ -27,6 +27,7 @@
 #include <QLabel>
 #include <QSettings>
 #include <QTimer>
+#include <QToolButton>
 #include <QTemporaryDir>
 #include <QPushButton>
 #include <QRegularExpression>
@@ -388,10 +389,10 @@ static void treeDoubleClick(HTTraQt *app)
     });
     noModal.start(100);
 
-    emit app->dirView->doubleClicked(app->dModel.index(base.path() + "/site"));
+    emit app->dirView->activated(app->dModel.index(base.path() + "/site"));
     expect(desktop.source().isEmpty() && app->currentTab == 0, "a folder opens nothing", desktop.source().toString());
 
-    emit app->dirView->doubleClicked(app->dModel.index(notes));
+    emit app->dirView->activated(app->dModel.index(notes));
     expect(opens(desktop, notes), "a file opens on the desktop", desktop.source().toString());
 
     QStringList seeded; // five entries, so the cap of 4 shows; the project sits second, so a duplicate shows
@@ -400,7 +401,7 @@ static void treeDoubleClick(HTTraQt *app)
         expect(writeText(seeded.last()), "recent file", seeded.last());
     }
     userSettings().setValue("RecentProjects", seeded);
-    emit app->dirView->doubleClicked(app->dModel.index(whtt));
+    emit app->dirView->activated(app->dModel.index(whtt));
     expect(app->currentTab == 2 && app->currentProject == "site", "a .WHTT opens its project",
            QString::number(app->currentTab) + " " + app->currentProject);
     expect(opens(desktop, notes), "a .whtt is not sent to the desktop", desktop.source().toString());
@@ -422,7 +423,7 @@ static void treeDoubleClick(HTTraQt *app)
     app->urlOpener = [](const QUrl &) {
         return false;
     };
-    emit app->dirView->doubleClicked(app->dModel.index(notes));
+    emit app->dirView->activated(app->dModel.index(notes));
     app->urlOpener = QDesktopServices::openUrl;
     expect(shown == QStringList(app->translate(_NOBROWSER).arg(QDir::toNativeSeparators(notes))),
            "a file that does not open says so", shown.join(" "));
@@ -793,30 +794,30 @@ static void systemProxyOffer(HTTraQt *app)
 #ifdef Q_OS_WIN
     // Windows reads the proxy from the registry, which a test cannot set.
     OptionsDialog w(app);
-    expect((w.findChild<QAction *>("systemProxyAct") != nullptr) == !systemProxy().isEmpty(), "the offer shows when Internet Settings has a proxy");
+    expect(w.findChild<QToolButton *>("systemProxyButton")->isVisibleTo(&w) == !systemProxy().isEmpty(), "the offer shows when Internet Settings has a proxy");
 #else
     qunsetenv("http_proxy");
     qunsetenv("HTTP_PROXY");
     {
         OptionsDialog d(app);
-        expect(d.findChild<QAction *>("systemProxyAct") == nullptr, "no system proxy, no offer");
+        expect(!d.findChild<QToolButton *>("systemProxyButton")->isVisibleTo(&d), "no system proxy, no offer");
     }
 
     qputenv("http_proxy", "http://u:p%40x@proxy.lan:3128/");
     OptionsDialog d(app);
-    QAction *offer = d.findChild<QAction *>("systemProxyAct");
+    QToolButton *offer = d.findChild<QToolButton *>("systemProxyButton");
     QLineEdit *host = d.findChild<QLineEdit *>("editProxy");
     QLineEdit *port = d.findChild<QLineEdit *>("editPort");
-    expect(offer != nullptr, "http_proxy is offered");
+    expect(offer->isVisibleTo(&d) && (offer->focusPolicy() & Qt::TabFocus) && offer->minimumSize().width() >= 24 && offer->minimumSize().height() >= 24,
+           "http_proxy is offered by a button Tab reaches, of at least 24 by 24 pixels");
     expect(host->text().isEmpty() && port->text().isEmpty(), "the offer fills nothing by itself", port->text());
 
     QComboBox *type = d.findChild<QComboBox *>("comboProxyType");
     type->setCurrentIndex(1);
 
-    if (offer) {
-        expect(offer->toolTip() == "Use the system proxy: proxy.lan:3128", "the offer names the proxy", offer->toolTip());
-        offer->trigger();
-    }
+    expect(offer->toolTip() == "Use the system proxy: proxy.lan:3128" && offer->accessibleName() == offer->toolTip(), "the offer names the proxy",
+           offer->toolTip());
+    QTest::keyClick(offer, Qt::Key_Space);
 
     expect(type->currentIndex() == 0, "picking it sets the type to HTTP");
     expect(d.findChild<QLineEdit *>("editPass")->echoMode() == QLineEdit::Password, "picking a proxy login masks its password");

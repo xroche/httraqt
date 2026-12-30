@@ -19,6 +19,7 @@
 #include <QTreeView>
 #include "httraqt.h"
 #include "buttonPanel.h"
+#include "StartTab.h"
 #include "testdir.h"
 
 namespace
@@ -57,14 +58,15 @@ void run()
     QTreeView *tree = app->dirView;
     QWidget *pageNext = app->buttonsWidget->nextButton;
 
-    // The welcome page has nothing to focus, so F6 goes to the wizard buttons.
+    // The welcome page's only control is the banner.
     tree->setFocus();
     press(Qt::Key_F6);
 
-    if (app->focusWidget() != pageNext) {
-        fail("F6 on the welcome page does not go to the Next button");
+    if (app->focusWidget() != static_cast<StartTab *>(app->widgets[Start])->bannerButton) {
+        fail("F6 on the welcome page does not go to the banner");
     }
 
+    pageNext->setFocus();
     press(Qt::Key_F6);
 
     if (app->focusWidget() != tree) {
@@ -137,6 +139,29 @@ void run()
 
         hide ? first->show() : first->setEnabled(true);
     }
+
+    // Tab passes over an empty tree, which would show no focus, in both directions.
+    const QString empty = testDir() + "/treepane-empty";
+
+    if (!QDir().mkpath(empty)) {
+        fail("cannot create the empty folder");
+    }
+
+    QWidget *before = app->buttonsWidget->helpButton;
+
+    for (const QString &root : {base, empty}) {
+        tree->setRootIndex(app->dModel.index(root));
+        before->setFocus();
+        press(Qt::Key_Tab);
+        QWidget *after = app->focusWidget();
+        press(Qt::Key_Tab, Qt::ShiftModifier);
+
+        if ((after == tree) != (root == base) || after == before || app->focusWidget() != before) {
+            fail(root == base ? "Tab and Shift+Tab do not stop on a tree with folders" : "Tab or Shift+Tab stops on an empty tree");
+        }
+    }
+
+    tree->setRootIndex(app->dModel.index(base));
 
     if (tree->header()->textElideMode() != Qt::ElideMiddle) {
         fail("a long base path in the tree header is cut with no ellipsis");

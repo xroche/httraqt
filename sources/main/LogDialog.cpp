@@ -9,6 +9,7 @@
 #include <QPlainTextEdit>
 #include <QPushButton>
 #include <QScrollBar>
+#include <QShortcut>
 #include <QTextCursor>
 #include <QTimer>
 #include <QVBoxLayout>
@@ -49,6 +50,7 @@ LogDialog::LogDialog(const QString &logDir, bool errorsOnly, QWidget *parent)
     switchButton->setToolTip(cTranslator::translate(_SWITCH_LOG_TIP));
     text = new QPlainTextEdit(this);
     text->setReadOnly(true);
+    text->setTextInteractionFlags(Qt::TextSelectableByMouse | Qt::TextSelectableByKeyboard); // a caret shows the focus
     text->setAccessibleName(cTranslator::translate(_LOG));
     text->setLineWrapMode(QPlainTextEdit::NoWrap);
     text->setMinimumSize(640, 400);
@@ -68,6 +70,20 @@ LogDialog::LogDialog(const QString &logDir, bool errorsOnly, QWidget *parent)
 
     connect(filter, &QComboBox::currentIndexChanged, this, &LogDialog::reload);
     connect(findButton, &QPushButton::clicked, this, &LogDialog::findNext);
+    QShortcut *findKey = new QShortcut(QKeySequence::Find, this);
+    connect(findKey, &QShortcut::activated, this, [this] {
+        findText->setFocus(Qt::ShortcutFocusReason);
+        findText->selectAll();
+    });
+    QShortcut *nextKey = new QShortcut(this);
+    QList<QKeySequence> nextKeys = QKeySequence::keyBindings(QKeySequence::FindNext);
+
+    if (!nextKeys.contains(QKeySequence(Qt::Key_F3))) {
+        nextKeys << QKeySequence(Qt::Key_F3);
+    }
+
+    nextKey->setKeys(nextKeys);
+    connect(nextKey, &QShortcut::activated, this, &LogDialog::findNext);
     connect(switchButton, &QPushButton::clicked, this, &LogDialog::switchLog);
     connect(buttons, &QDialogButtonBox::rejected, this, &LogDialog::reject);
     QTimer *timer = new QTimer(this);

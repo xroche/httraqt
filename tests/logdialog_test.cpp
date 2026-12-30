@@ -10,6 +10,7 @@
 #include <QPlainTextEdit>
 #include <QPushButton>
 #include <QScrollBar>
+#include <QTest>
 #include <QTimer>
 #include <QEventLoop>
 #include <QTemporaryDir>
@@ -62,6 +63,7 @@ int main(int argc, char **argv)
     append(log, "one\tInfo: \tx\r\r\ntwo\tDebug: \ty\nthr");
     dialog.readMore();
     expect(text->toPlainText() == "one\tInfo: \tx\ntwo\tDebug: \ty", "a log created later shows, without CR or a partial line");
+    expect(keyboardSelects(text), "the keyboard moves a caret in the log");
 
     append(log, "ee\n");
     dialog.readMore();
@@ -144,6 +146,18 @@ int main(int argc, char **argv)
     expect(view->textCursor().selectedText() == "match" && view->textCursor().selectionStart() == 0,
            "Enter in the find box moves one match");
     expect(enter.isVisible(), "Enter in the find box keeps the log viewer open");
+
+    // Ctrl+F goes to the find box, and F3 finds the next match from the box or the log.
+    enter.activateWindow();
+    expect(QTest::qWaitForWindowActive(&enter), "the log viewer becomes active");
+    view->setFocus();
+    QTest::keyClick(view, Qt::Key_F, Qt::ControlModifier);
+    expect(enter.focusWidget() == box && box->selectedText() == "match", "Ctrl+F focuses the find box and selects its text");
+    QTest::keyClick(box, Qt::Key_F3);
+    expect(view->textCursor().selectionStart() == 8, "F3 in the find box finds the next match");
+    view->setFocus();
+    QTest::keyClick(view, Qt::Key_F3);
+    expect(view->textCursor().selectionStart() == 14, "F3 in the log finds the next match");
 
     if (failures == 0) {
         std::printf("logdialog: all checks passed\n");

@@ -11,12 +11,13 @@
 #include <QFile>
 #include <QMenuBar>
 #include <QMessageBox>
-#include <QMouseEvent>
 #include <QStandardPaths>
 #include <QStatusBar>
 #include <QStatusTipEvent>
 #include <QTemporaryDir>
 #include <QTemporaryFile>
+#include <QTest>
+#include <QToolButton>
 #include <QTimer>
 #include <QTranslator>
 #include "httraqt.h"
@@ -50,10 +51,24 @@ static bool fakeOpener(const QUrl &url)
     return browserWorks;
 }
 
-static void click(QWidget *w)
+// Checks that @p banner is a named button that opens www.httrack.com by mouse and by keyboard.
+static void checkBanner(QToolButton *banner, const char *where)
 {
-    QMouseEvent release(QEvent::MouseButtonRelease, QPointF(5, 5), QPointF(5, 5), Qt::LeftButton, Qt::NoButton, Qt::NoModifier);
-    QApplication::sendEvent(w, &release);
+    const QList<QUrl> site{QUrl("https://www.httrack.com")};
+    expect(banner->accessibleName() == "HTTrack Website Copier: Open Source offline browser", qPrintable(QString(where) + " banner has the logo's text as name"));
+    expect((banner->focusPolicy() & Qt::TabFocus) && !banner->icon().isNull(), qPrintable(QString(where) + " banner shows the logo and takes Tab"));
+
+    banner->resize(banner->sizeHint()); // a hidden page has no layout
+    opened.clear();
+    QTest::mouseClick(banner, Qt::LeftButton);
+    expect(opened == site, qPrintable(QString(where) + " banner click opens www.httrack.com"));
+    opened.clear();
+    QTest::keyClick(banner, Qt::Key_Space);
+    expect(opened == site, qPrintable(QString(where) + " banner opens www.httrack.com on Space"));
+    opened.clear();
+    QTest::mousePress(banner, Qt::LeftButton);
+    QTest::mouseRelease(banner, Qt::LeftButton, Qt::NoModifier, QPoint(-10, -10));
+    expect(opened.isEmpty(), qPrintable(QString(where) + " banner opens nothing when the pointer leaves it before release"));
 }
 
 // Returns @p menu's actions, with a null pointer for each separator.
@@ -289,13 +304,14 @@ int main(int argc, char **argv)
     expectRoles(app, 31, "after a recent project is added");
 
     // The banners open www.httrack.com.
+    QToolButton *welcome = static_cast<StartTab *>(app->widgets[0])->bannerButton;
+    checkBanner(welcome, "welcome");
     opened.clear();
-    click(static_cast<StartTab *>(app->widgets[0])->label);
-    expect(opened == QList<QUrl>() << QUrl("https://www.httrack.com"), "the welcome banner opens www.httrack.com");
+    welcome->setFocus();
+    QTest::keyClick(welcome, Qt::Key_Return);
+    expect(opened == QList<QUrl>{QUrl("https://www.httrack.com")} && app->currentTab == 0, "Enter on the welcome banner opens the site, not the next page");
     AboutDialog *about = new AboutDialog(app);
-    opened.clear();
-    click(about->label_2);
-    expect(opened == QList<QUrl>() << QUrl("https://www.httrack.com"), "the About banner opens www.httrack.com");
+    checkBanner(about->bannerButton, "About");
     expect(about->label->text().contains("Engine and interfaces: Xavier Roche<br>")
            && about->label->text().contains("<br>Qt interface: Eduard Kalinowski and Xavier Roche"), "About credits the Qt interface");
     expect(about->label->text().startsWith(QString("HTTraQt Website Copier v.") + HTTQTVERSION + "<br>"), "About names the program without Qt4/Qt5");

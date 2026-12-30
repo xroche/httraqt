@@ -220,6 +220,7 @@ int main(int argc, char **argv)
     QApplication::processEvents();
     expect(across->maximum() > 0 && across->value() == 0, "a log filled while hidden shows the start of each line");
     expect(progress->logView->accessibleDescription().isEmpty(), "a log with lines is not described as empty");
+    expect(keyboardSelects(progress->logView), "the keyboard moves a caret in the log");
 
     Emphasis *emphasis = static_cast<Emphasis *>(end->findChild<QObject *>("logEmphasis"));
     expect(emphasis != nullptr && emphasis->isBlinking() && button->font().bold(), "the error log button starts blinking bold");

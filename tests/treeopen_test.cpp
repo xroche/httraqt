@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Xavier Roche
 
-// Which files does a tree double-click open at once, and which ask first?
+// Which files does opening a tree item open at once, and which ask first? Do Enter and a double click open it?
 
 #include <cstdio>
 #include <cstdlib>
@@ -10,8 +10,10 @@
 #include <QDir>
 #include <QFile>
 #include <QMessageBox>
+#include <QMouseEvent>
 #include <QPushButton>
 #include <QStandardPaths>
+#include <QTest>
 #include <QTimer>
 #include <QTreeView>
 #include <QUrl>
@@ -74,7 +76,7 @@ void answerBox()
     m->button(answer)->click();
 }
 
-/// Did double-clicking @p name ask and open? @p reply answers the question. A @p target makes @p name a link to it.
+/// Did activating @p name ask and open? @p reply answers the question. A @p target makes @p name a link to it.
 QString open(const QString &dir, const QString &name, QMessageBox::StandardButton reply, const char *target = nullptr)
 {
     QFile f(dir + "/" + name);
@@ -87,7 +89,7 @@ QString open(const QString &dir, const QString &name, QMessageBox::StandardButto
     opened.clear();
     asked.clear();
     answer = reply;
-    emit app->dirView->doubleClicked(app->dModel.index(dir + "/" + name));
+    emit app->dirView->activated(app->dModel.index(dir + "/" + name));
 
     if (!asked.isEmpty() && asked != QStringList{cTranslator::translate(_OPENFILEQ).arg(QChar(0x2068) + name + QChar(0x2069))}) {
         fail("the question does not name " + name + ": " + asked.join("|"));
@@ -147,6 +149,40 @@ void run()
     }
 #endif
 
+    // As the user does it, Enter and a double click each open the file once.
+    QTreeView *tree = app->dirView;
+    app->dModel.setRootPath(dir);
+    tree->setRootIndex(app->dModel.index(dir));
+    const QModelIndex page = app->dModel.index(dir + "/index.html");
+
+    for (int i = 0; i < 200 && !tree->visualRect(page).isValid(); i++) {
+        QTest::qWait(10);
+    }
+
+    tree->setCurrentIndex(page);
+    tree->setFocus();
+    const QList<QUrl> once{QUrl::fromLocalFile(dir + "/index.html")};
+    opened.clear();
+    QTest::keyClick(tree, Qt::Key_Return);
+
+    if (opened != once) {
+        fail(QString("Enter in the tree opened %1 files").arg(opened.size()));
+    }
+
+    opened.clear();
+    const QPointF at = tree->visualRect(page).center();
+
+    // QTest::mouseDClick gave the view no double click, so the events go straight to it.
+    for (QEvent::Type type : {QEvent::MouseButtonPress, QEvent::MouseButtonRelease, QEvent::MouseButtonDblClick, QEvent::MouseButtonRelease}) {
+        QMouseEvent click(type, at, tree->viewport()->mapToGlobal(at), Qt::LeftButton,
+                          type == QEvent::MouseButtonRelease ? Qt::NoButton : Qt::LeftButton, Qt::NoModifier);
+        QApplication::sendEvent(tree->viewport(), &click);
+    }
+
+    if (opened != once) {
+        fail(QString("a double click in the tree opened %1 files").arg(opened.size()));
+    }
+
     std::printf("treeopen: all checks passed\n");
     std::fflush(nullptr);
     std::_Exit(0); // the main window is not torn down
@@ -159,6 +195,11 @@ int main(int argc, char **argv)
     QApplication qapp(argc, argv);
     app = new HTTraQt(0, Qt::Window);
     app->show();
+    app->activateWindow();
+
+    if (!QTest::qWaitForWindowActive(app)) {
+        fail("the window never became active");
+    }
 
     QTimer boxes;
     QObject::connect(&boxes, &QTimer::timeout, &boxes, answerBox);
