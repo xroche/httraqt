@@ -12,12 +12,39 @@
 #include <QSettings>
 #include <QStandardPaths>
 #include <QTimer>
+#include <QWindow>
+#include "attention.h"
 #include "httraqt.h"
 #include "usersettings.h"
 
 namespace
 {
 int failures = 0;
+int alerts = 0;
+
+void countAlert(QWidget *, int)
+{
+    alerts++;
+}
+
+// Records whether a window asked to be shown without the focus.
+class ShowWatcher : public QObject
+{
+public:
+    explicit ShowWatcher(bool &seen) : quiet(seen) {}
+
+    bool eventFilter(QObject *o, QEvent *e) override
+    {
+        if (e->type() == QEvent::Show) {
+            quiet = o->property("_q_showWithoutActivating").toBool();
+        }
+
+        return false;
+    }
+
+private:
+    bool &quiet;
+};
 
 void check(bool ok, const char *what)
 {
@@ -99,6 +126,29 @@ int main(int argc, char **argv)
     QMetaObject::invokeMethod(w, "restoreWindow");
     QApplication::processEvents();
     check(QApplication::activeWindow() == w, "the tray does not bring a window behind another one to the front");
+
+    // At the end of a mirror the window comes back from the tray, but keys typed in another program stay there.
+    attentionAlert = countAlert;
+    other.activateWindow();
+    QApplication::processEvents();
+    w->hide();
+    // The offscreen platform activates every window it shows, so read the request the real platforms honour.
+    bool quietShow = false;
+    ShowWatcher watcher(quietShow);
+    w->windowHandle()->installEventFilter(&watcher);
+    QMetaObject::invokeMethod(w, "showFromTrayQuietly");
+    QApplication::processEvents();
+    w->windowHandle()->removeEventFilter(&watcher);
+    check(w->isVisible() && quietShow && !w->windowHandle()->property("_q_showWithoutActivating").toBool() && alerts == 1,
+          "the end of a mirror does not show the window without the focus and ask for attention");
+
+    // One click on the tray icon, as on Windows and KDE.
+    other.activateWindow();
+    QApplication::processEvents();
+    w->hide();
+    QMetaObject::invokeMethod(w, "iconActivated", Q_ARG(QSystemTrayIcon::ActivationReason, QSystemTrayIcon::Trigger));
+    QApplication::processEvents();
+    check(w->isVisible() && QApplication::activeWindow() == w, "one click on the tray icon does not restore the window");
     other.hide();
 
     const QMenu *trayMenu = w->findChild<QMenu *>("trayIconMenu");

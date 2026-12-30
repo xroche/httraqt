@@ -308,6 +308,8 @@ class HTTraQt: public QMainWindow, public Ui::MainWindow, public cTranslator, pu
         void viewTransfers();
         void hideWindow();
         void restoreWindow();
+        /// Shows a window hidden in the tray without taking the focus, and asks for the user's attention.
+        void showFromTrayQuietly();
         /// Saves the window settings and stops the mirror when the desktop session ends.
         void sessionEnding();
         /// The tray menu's Exit: it shows the window, then acts as Stop, which stops only the mirror as in WinHTTrack.

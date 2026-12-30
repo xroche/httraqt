@@ -21,6 +21,7 @@
 #include <utility>
 #include <QSystemTrayIcon>
 #include <QApplication>
+#include <QWindow>
 #include <QMutexLocker>
 #include <QMenu>
 #include <QMenuBar>
@@ -491,7 +492,7 @@ void HTTraQt::threadFinished(void)
 
     // WinHTTrack brings a window hidden in the tray back, but leaves a minimized one alone.
     if (isHidden()) {
-        restoreWindow();
+        showFromTrayQuietly();
     }
 
     notifyMirrorEnd();
@@ -799,10 +800,13 @@ void HTTraQt::iconActivated(QSystemTrayIcon::ActivationReason reason)
 {
     switch (reason) {
         case QSystemTrayIcon::Trigger:
+#ifndef Q_OS_MACOS // a click on a macOS menu bar icon opens its menu
+            restoreWindow();
+#endif
             break;
 
         case QSystemTrayIcon::DoubleClick:
-            emit restoreWindow();
+            restoreWindow();
             break;
 
         case QSystemTrayIcon::MiddleClick:
@@ -832,6 +836,29 @@ void HTTraQt::restoreWindow()
     show();
     raise();
     activateWindow();
+}
+
+
+void HTTraQt::showFromTrayQuietly()
+{
+    if (trayIcon != nullptr) {
+        trayIcon->hide();
+    }
+
+    // Taking the focus would send keys typed in another program to this window. The platforms read this property
+    // when they show a window, and Qt::WA_ShowWithoutActivating sets it only when the window is created.
+    QWindow *win = windowHandle();
+
+    if (win != nullptr) {
+        win->setProperty("_q_showWithoutActivating", true);
+    }
+
+    show();
+
+    if (win != nullptr) {
+        win->setProperty("_q_showWithoutActivating", false);
+    }
+    attentionAlert(this, 0);
 }
 
 
