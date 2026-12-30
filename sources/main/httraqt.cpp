@@ -184,6 +184,7 @@ void HTTraQt::launch()
     ProgressTab *progress = progressTab();
     progress->moveLogPages(finalTab()->logTabs, progress->tabWidget);
     progress->clearLog();
+    progress->inforun->clear(); // a Stop left "Stopping..." here
     engineLog.resetFailedSummary();
     installEngineLogHooks(global_opt, &engineLog);
 

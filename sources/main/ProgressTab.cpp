@@ -171,7 +171,8 @@ void ProgressTab::translateTab()
     l_rate->setText(translate(_TRRATE));
     l_actconn->setText(translate(_CONNECTIONS));
     l_scanned->setText(translate(_LINKSSCANNED));
-    i2->setToolTip(translate(_LINKSSCANNED_TIP)); // the tray and the title share the (+N) suffix
+    i2->setToolTip(translate(_LINKSSCANNED_TIP));
+    l_scanned->setToolTip(translate(_LINKSSCANNED_TIP));
     l_written->setText(translate(_FILESWR));
     l_updated->setText(translate(_FILESUP));
     l_errors->setText(translate(_ERRORS));
