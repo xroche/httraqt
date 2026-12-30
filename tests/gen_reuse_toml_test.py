@@ -76,8 +76,8 @@ check("a tag past the first 4 KB is seen", out.startswith(STALE + "MIT,"), True)
 code, _, _ = run({"old.md": f"Write `{TAG} MIT` in a new file.\n"})
 check("a tag in the middle of a line is not a header", code, 0)
 
-code, _, _ = run({"old.bin": b"\xff\xfe" + f"// {TAG} GPL-3.0-only\n".encode()})
-check("a file that is not UTF-8 is read", code, 0)
+code, out, _ = run({"old.cpp": b"\xff" + f"// {TAG} MIT\n".encode()})
+check("a file that is not UTF-8 is read", out.startswith(STALE + "MIT,"), True)
 
 for bad in ("new/?.cpp", "new/[ab].cpp", "new/\\*.cpp"):
     code, out, _ = run({}, COPYRIGHT.replace("new/*.cpp", bad))
