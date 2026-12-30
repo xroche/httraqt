@@ -427,7 +427,7 @@ static bool removeTree(const QString &path, QString *failed)
 }
 #else
 void (*removeStepHook)(const QString &path) = nullptr;
-void (*mountIdHook)(const QString &path, MountId *mount) = nullptr;
+bool (*mountIdHook)(const QString &path, MountId *mount) = nullptr;
 
 // A deeper folder stops the delete, so a hostile tree cannot use up descriptors or the stack.
 static const int maxRemoveDepth = 256;
@@ -451,7 +451,7 @@ static bool failAt(const QString &path, QString *failed)
 static bool mountOf(int fd, MountId *mount)
 {
 #ifdef Q_OS_LINUX
-#ifdef STATX_MNT_ID
+#if defined(STATX_MNT_ID) && !defined(HTTRAQT_NO_STATX_MNT_ID)
     struct statx stx;
 
     if (statx(fd, "", AT_EMPTY_PATH | AT_SYMLINK_NOFOLLOW, STATX_MNT_ID, &stx) == 0 && (stx.stx_mask & STATX_MNT_ID)) {
@@ -519,12 +519,8 @@ static bool enterFolder(int fd, MountId *rootMount, const QString &path, int dep
 {
     MountId mount;
 
-    if (!mountOf(fd, &mount)) {
+    if (!mountOf(fd, &mount) || (mountIdHook != nullptr && !mountIdHook(path, &mount))) {
         return false;
-    }
-
-    if (mountIdHook != nullptr) {
-        mountIdHook(path, &mount);
     }
 
     if (depth == 0) {

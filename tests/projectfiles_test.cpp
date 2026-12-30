@@ -85,11 +85,19 @@ static void removeSibling(const QString &path)
 }
 
 // Acts as if another file system were mounted at swapAt.
-static void otherMount(const QString &path, MountId *mount)
+static bool otherMount(const QString &path, MountId *mount)
 {
     if (path == swapAt) {
         ++*mount;
     }
+
+    return true;
+}
+
+// Acts as if the mount of swapAt could not be read.
+static bool noMount(const QString &path, MountId *)
+{
+    return path != swapAt;
 }
 
 static bool runHooked(void (*hook)(const QString &), const ProjectRef &project, QString *failed)
@@ -129,6 +137,7 @@ static void remount(const QString &path)
 }
 
 // Unmounts the folder whenever the delete reads its mount by name, so only a read on the opened folder sees the mount.
+// It guards only against a statx read by name.
 extern "C" int statx(int dirFd, const char *name, int flags, unsigned int mask, struct statx *stx)
 {
     if (removeStepHook == remount && *name != '\0' && bindTarget.endsWith(QByteArray("/").append(name))) {
@@ -434,6 +443,12 @@ int main()
     mountIdHook = otherMount;
     failed.clear();
     expect(!removeProject(mounted, &failed) && failed == swapAt && QFile::exists(swapAt + "/f"), "the mount is kept");
+    const ProjectRef unread{base, "unreadmount"};
+    expect(QDir().mkpath(unread.dir() + "/hts-cache") && QDir().mkpath(unread.dir() + "/m") && touch(unread.dir() + "/m/f"), "unread mount project");
+    swapAt = unread.dir() + "/m";
+    mountIdHook = noMount;
+    failed.clear();
+    expect(!removeProject(unread, &failed) && failed == swapAt && QFile::exists(swapAt + "/f"), "a folder whose mount cannot be read is kept");
     mountIdHook = nullptr;
 
     // An unreadable empty folder goes, an unreadable full one stops the delete.

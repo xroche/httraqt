@@ -414,6 +414,13 @@ ENDIF()
 
 HTTRAQT_ADD_TEST(qtcatalog LIBS obj_qtcatalog Qt6::Core)
 HTTRAQT_ADD_TEST(projectfiles LIBS obj_projectfiles Qt6::Core HOME projectfiles)
+IF(CMAKE_SYSTEM_NAME STREQUAL "Linux")
+    # Without statx, so CI kernels also run the name_to_handle_at fallback.
+    ADD_EXECUTABLE(projectfiles_nostatx_test tests/projectfiles_test.cpp ${MAIN_DIR}/projectfiles.cpp)
+    TARGET_COMPILE_DEFINITIONS(projectfiles_nostatx_test PRIVATE HTTRAQT_NO_STATX_MNT_ID)
+    TARGET_LINK_LIBRARIES(projectfiles_nostatx_test Qt6::Core)
+    HTTRAQT_ADD_TEST(projectfiles_nostatx EXE projectfiles_nostatx HOME projectfiles_nostatx)
+ENDIF()
 HTTRAQT_ADD_TEST(engineinfo LIBS obj_engineinfo Qt6::Core Httrack::httrack)
 HTTRAQT_ADD_TEST(loginbundle LIBS obj_loginbundle obj_projectfiles obj_scanrules Qt6::Network Httrack::httrack)
 HTTRAQT_ADD_TEST(relogin LIBS obj_relogin Qt6::Core)

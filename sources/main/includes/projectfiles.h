@@ -119,7 +119,8 @@ using MountId = quint64;
 extern void (*removeStepHook)(const QString &path);
 
 /// Tests set this seam. It gets each opened folder's path and may change the @p mount read from it.
-extern void (*mountIdHook)(const QString &path, MountId *mount);
+/// Returning false acts as if the mount could not be read.
+extern bool (*mountIdHook)(const QString &path, MountId *mount);
 #endif
 
 /// Declares --help, --version and the optional project path on @p parser.
