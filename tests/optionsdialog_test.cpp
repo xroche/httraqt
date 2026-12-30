@@ -2158,7 +2158,8 @@ static void optionGroups(HTTraQt *app)
                 QWidget *w = page->findChild<QWidget *>(name);
                 const int y = w != nullptr ? w->mapTo(page, w->rect().center()).y() : 0;
 
-                if (box == nullptr || w == nullptr || !box->isAncestorOf(w) || y < previous) {
+                // A field and its browse button share a row, but Fedora's Qt centres them a few pixels apart.
+                if (box == nullptr || w == nullptr || !box->isAncestorOf(w) || y < previous - 3) {
                     wrong << name;
                 }
 
