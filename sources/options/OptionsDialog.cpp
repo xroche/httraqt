@@ -300,7 +300,8 @@ static bool inside(const QWidget *w, const QWidget *top)
 
 void OptionsDialog::showHelp(QWidget *focused)
 {
-    if (!inside(focused, this)) {
+    // A combo box list is a popup window of the dialog, but a file dialog or message box is not.
+    if (!inside(focused, this) || (focused->window() != this && focused->window()->windowType() != Qt::Popup)) {
         return;
     }
 

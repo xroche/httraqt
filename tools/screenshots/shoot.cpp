@@ -254,7 +254,7 @@ void tick()
 int main(int argc, char *argv[])
 {
     QApplication qapp(argc, argv);
-    new ReadableHelp; // as in main()
+    installReadableHelp(); // as in main()
 
     if (argc != 3) {
         std::fprintf(stderr, "usage: %s OUTDIR URL\n", argv[0]);

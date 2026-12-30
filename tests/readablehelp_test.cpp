@@ -4,6 +4,7 @@
 #include <QApplication>
 #include <QDialog>
 #include <QHelpEvent>
+#include <QKeyEvent>
 #include <QLineEdit>
 #include <QShortcut>
 #include <QStyleFactory>
@@ -41,31 +42,35 @@ static void hover(QWidget *w)
     QApplication::sendEvent(w, &help);
 }
 
-int main(int argc, char **argv)
+// Checks the placeholder colour, and installs the filter that the later checks need.
+static void placeholderColour()
 {
-    QApplication app(argc, argv);
-    app.setStyle(QStyleFactory::create("Fusion"));
-
     expect(qAbs(contrastRatio(Qt::black, Qt::white) - 21) < 0.01 && contrastRatio(Qt::red, Qt::red) == 1, "contrast spans 1 to 21");
     const QColor light = readablePlaceholder(Qt::black, Qt::white);
-    const QColor lighter(light.red() + 1, light.green() + 1, light.blue() + 1);
-    expect(contrastRatio(light, Qt::white) >= 4.5 && contrastRatio(lighter, Qt::white) < 4.5, "the light placeholder is the palest grey that passes");
-    const QColor dark = readablePlaceholder(Qt::white, QColor(0x2a, 0x2a, 0x2a));
-    expect(contrastRatio(dark, QColor(0x2a, 0x2a, 0x2a)) >= 4.5 && dark.lightness() < 255, "the dark placeholder passes and is not the text colour");
+    const QColor paler(light.red() + 1, light.green() + 1, light.blue() + 1);
+    expect(contrastRatio(light, Qt::white) >= 4.5 && contrastRatio(paler, Qt::white) < 4.5, "the light placeholder is the palest grey that passes");
+    expect(light == QColor(0x76, 0x76, 0x76), "the light placeholder is #767676, the WCAG grey on white");
+    const QColor night(0x2a, 0x2a, 0x2a);
+    const QColor dark = readablePlaceholder(Qt::white, night);
+    expect(contrastRatio(dark, night) >= 4.5 && dark.lightness() < 255, "the dark placeholder passes and is not the text colour");
     expect(readablePlaceholder(QColor(0x80, 0x80, 0x80), Qt::white) == QColor(0x80, 0x80, 0x80), "weak text gives the text colour");
 
     expect(!placeholderReadable(), "control: Fusion's own placeholder fails 4.5:1");
-    new ReadableHelp;
+    installReadableHelp();
     expect(placeholderReadable(), "the light placeholder reaches 4.5:1");
 
-    QPalette night = QApplication::palette();
-    night.setColor(QPalette::Text, Qt::white);
-    night.setColor(QPalette::Base, QColor(0x2a, 0x2a, 0x2a));
-    night.setColor(QPalette::PlaceholderText, QColor(0x55, 0x55, 0x55));
-    QApplication::setPalette(night);
+    QPalette pal = QApplication::palette();
+    pal.setColor(QPalette::Text, Qt::white);
+    pal.setColor(QPalette::Base, night);
+    pal.setColor(QPalette::PlaceholderText, QColor(0x55, 0x55, 0x55));
+    QApplication::setPalette(pal);
     expect(placeholderReadable(), "a dark palette gets a readable placeholder");
-    expect(QApplication::palette().color(QPalette::Base) == QColor(0x2a, 0x2a, 0x2a), "the dark palette keeps its base");
+    expect(QApplication::palette().color(QPalette::Base) == night, "the dark palette keeps its base");
+}
 
+// Does Escape on a tooltip in a dialog hide only the tooltip, and does the tooltip stay up?
+static void dialogEscape()
+{
     QDialog dialog;
     QVBoxLayout layout(&dialog);
     QLineEdit edit;
@@ -85,32 +90,60 @@ int main(int argc, char **argv)
     hover(&edit);
     expect(QToolTip::isVisible() && QToolTip::text() == "Help for the field", "the tooltip shows");
     expect(edit.toolTipDuration() >= 3600 * 1000, "the tooltip stays more than an hour");
+    QTest::keyClick(&edit, Qt::Key_A);
+    expect(edit.text() == "a", "another key on a tooltip reaches the field");
+
+    hover(&edit);
+    QKeyEvent override(QEvent::ShortcutOverride, Qt::Key_Escape, Qt::NoModifier);
+    QApplication::sendEvent(&edit, &override); // with no key press after it
+    QTest::keyClick(&edit, Qt::Key_B);
+    expect(edit.text() == "ab", "a key after an Escape override with no press reaches the field");
+
+    hover(&edit);
 
     QTest::keyClick(&edit, Qt::Key_Escape);
-    expect(dialog.isVisible(), "Escape on a tooltip keeps the dialog open");
-    expect(waitFor([] { return !QToolTip::isVisible(); }), "Escape hides the tooltip");
+    expect(dialog.isVisible() && !QToolTip::isVisible(), "Escape on a tooltip hides it and keeps the dialog open");
     QTest::keyClick(&edit, Qt::Key_Escape);
-    expect(!dialog.isVisible(), "the next Escape closes the dialog");
+    expect(!dialog.isVisible(), "an Escape right after closes the dialog");
+}
 
+// Does Escape on a tooltip, sent to the window as the platform does, leave the window's Escape shortcut alone?
+static void shortcutEscape()
+{
     QWidget window;
-    QVBoxLayout windowLayout(&window);
+    QVBoxLayout layout(&window);
     QLineEdit field;
     field.setToolTip("Help for the field");
-    windowLayout.addWidget(&field);
+    layout.addWidget(&field);
     int stops = 0;
     QShortcut stop(QKeySequence(Qt::Key_Escape), &window);
     QObject::connect(&stop, &QShortcut::activated, &window, [&stops] { stops++; });
+    int refreshes = 0;
+    QShortcut refresh(QKeySequence(Qt::Key_F5), &window);
+    QObject::connect(&refresh, &QShortcut::activated, &window, [&refreshes] { refreshes++; });
     window.show();
     window.activateWindow();
     expect(QTest::qWaitForWindowActive(&window), "the window is active");
     field.setFocus();
+
+    hover(&field);
+    QTest::keyClick(window.windowHandle(), Qt::Key_F5);
+    expect(refreshes == 1, "another shortcut works on a tooltip");
+
     hover(&field);
     expect(QToolTip::isVisible(), "the tooltip shows in the window");
-    QTest::keyClick(&field, Qt::Key_Escape);
-    expect(stops == 0, "Escape on a tooltip does not press the Escape shortcut");
-    expect(waitFor([] { return !QToolTip::isVisible(); }), "Escape hides the window's tooltip");
-    QTest::keyClick(&field, Qt::Key_Escape);
+    QTest::keyClick(window.windowHandle(), Qt::Key_Escape);
+    expect(stops == 0 && !QToolTip::isVisible(), "Escape on a tooltip hides it and does not press the shortcut");
+    QTest::keyClick(window.windowHandle(), Qt::Key_Escape);
     expect(stops == 1, "the next Escape presses the shortcut");
+}
 
+int main(int argc, char **argv)
+{
+    QApplication app(argc, argv);
+    app.setStyle(QStyleFactory::create("Fusion"));
+    placeholderColour();
+    dialogEscape();
+    shortcutEscape();
     return exitCode();
 }

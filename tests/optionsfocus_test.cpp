@@ -7,6 +7,7 @@
 #include <QAbstractButton>
 #include <QApplication>
 #include <QComboBox>
+#include <QDialog>
 #include <QLabel>
 #include <QLineEdit>
 #include <QPushButton>
@@ -372,15 +373,16 @@ static void helpLine(HTTraQt *app)
 
     d.pushDefault->setFocus(Qt::TabFocusReason);
     const QString saveTip = line->text();
-    QLineEdit other;
+    QDialog child(d.pageStack->currentWidget()); // as a file dialog or a message box opens
+    QLineEdit other(&child);
     other.setToolTip("elsewhere");
-    other.show();
-    other.activateWindow();
-    expect(QTest::qWaitForWindowActive(&other), "the other window is active");
+    child.show();
+    child.activateWindow();
+    expect(QTest::qWaitForWindowActive(&child), "the child dialog is active");
     other.setFocus();
-    expect(waitFor([&other] { return QApplication::focusWidget() == &other; }), "another window takes the focus");
+    expect(waitFor([&other] { return QApplication::focusWidget() == &other; }), "the child dialog's field takes the focus");
     expect(!saveTip.isEmpty() && line->text() == saveTip,
-           "focus outside the dialog leaves the line alone", line->text());
+           "focus in a child dialog leaves the line alone", line->text());
 }
 
 int main(int argc, char *argv[])

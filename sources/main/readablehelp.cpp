@@ -55,15 +55,37 @@ static void applyPlaceholder()
         }
     }
 
-    // Unchanged on the second pass, so the palette change this sends ends here.
+    // setPalette() comes back here through ApplicationPaletteChange, and then finds nothing to change.
     if (changed) {
         QApplication::setPalette(pal);
     }
 }
 
-ReadableHelp::ReadableHelp() : QObject(qApp)
+// Hides the tooltip at once. QToolTip::hideText() leaves it up 300 ms, and a quick second Escape would be eaten too.
+static void hideTipNow()
 {
-    qApp->installEventFilter(this);
+    for (QWidget *w : QApplication::topLevelWidgets()) {
+        if (w->inherits("QTipLabel")) {
+            w->hide();
+        }
+    }
+}
+
+class ReadableHelp : public QObject
+{
+    public:
+        ReadableHelp() : QObject(qApp) {}
+
+    protected:
+        bool eventFilter(QObject *obj, QEvent *event) override;
+
+    private:
+        bool swallowEscapePress = false; ///< an Escape override only hid a tooltip, so its key press goes nowhere
+};
+
+void installReadableHelp()
+{
+    qApp->installEventFilter(new ReadableHelp);
     applyPlaceholder();
 }
 
@@ -80,9 +102,10 @@ bool ReadableHelp::eventFilter(QObject *obj, QEvent *event)
 
         // The override comes before any shortcut and before the tooltip's own filter hides it on the key press.
         case QEvent::ShortcutOverride:
-            if (static_cast<QKeyEvent *>(event)->key() == Qt::Key_Escape && (eatEscape || QToolTip::isVisible())) {
-                QToolTip::hideText();
-                eatEscape = true;
+            swallowEscapePress = static_cast<QKeyEvent *>(event)->key() == Qt::Key_Escape && QToolTip::isVisible();
+
+            if (swallowEscapePress) {
+                hideTipNow();
                 event->accept();
                 return true;
             }
@@ -90,9 +113,9 @@ bool ReadableHelp::eventFilter(QObject *obj, QEvent *event)
             break;
 
         case QEvent::KeyPress:
-            if (eatEscape) {
-                eatEscape = false;
-                return static_cast<QKeyEvent *>(event)->key() == Qt::Key_Escape;
+            if (swallowEscapePress) {
+                swallowEscapePress = false;
+                return true;
             }
 
             break;

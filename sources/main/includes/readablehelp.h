@@ -5,7 +5,6 @@
 #define READABLEHELP_H
 
 #include <QColor>
-#include <QObject>
 
 /// Returns the WCAG contrast ratio of two opaque colours, from 1 to 21.
 double contrastRatio(const QColor &a, const QColor &b);
@@ -14,20 +13,8 @@ double contrastRatio(const QColor &a, const QColor &b);
 /// Returns @p text if even @p text has less.
 QColor readablePlaceholder(const QColor &text, const QColor &base);
 
-/// An application event filter that keeps tooltips and placeholder text readable.
-/// A tooltip stays until the pointer leaves, Escape hides it without reaching the window under it,
-/// and the placeholder colour follows each palette change.
-class ReadableHelp : public QObject
-{
-    public:
-        /// Installs itself on the application and sets the placeholder colour. The application owns it.
-        ReadableHelp();
-
-    protected:
-        bool eventFilter(QObject *obj, QEvent *event) override;
-
-    private:
-        bool eatEscape = false; ///< the next Escape press only hid a tooltip
-};
+/// Installs an application event filter that keeps tooltips and placeholder text readable.
+/// A tooltip stays until the pointer leaves, Escape only hides it, and the placeholder colour follows each palette change.
+void installReadableHelp();
 
 #endif

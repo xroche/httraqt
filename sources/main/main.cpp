@@ -65,7 +65,7 @@ int main(int argc, char *argv[])
     QCoreApplication::setAttribute(Qt::AA_ShareOpenGLContexts);
 #endif
     QApplication app(argc, argv);
-    new ReadableHelp; // keeps tooltips and placeholders readable
+    installReadableHelp();
     const QString smokeProject = qEnvironmentVariable("HTTRAQT_SMOKE_MIRROR");
     // Test hook: quit after this delay, again and again, because a modal dialog's loop eats the first exit().
     QTimer quitTimer;
