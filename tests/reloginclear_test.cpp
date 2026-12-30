@@ -7,8 +7,10 @@
 #include <QPointer>
 #include <QRegularExpression>
 #include <QTemporaryDir>
+#include <QThread>
 #include <QWebEngineProfile>
 #include "check.h"
+#include "LinkDialog.h"
 #include "loginbundle.h"
 #include "logintest_helpers.h"
 #include "wizardtest.h"
@@ -346,7 +348,18 @@ int main(int argc, char **argv)
     expect(staysOpen(app, win), "Clear login keeps the third re-login window open");
     expect(waitCookie(app, hits + 2), "the third window reloads its page");
     const int resumed = requests.filter("/private.html").size();
+    // A slow answer to a link question during Stop gives a resumed engine time to fetch.
+    struct SlowQuestion : LinkDialog {
+        using LinkDialog::LinkDialog;
+        void reject() override
+        {
+            QThread::msleep(300);
+            LinkDialog::reject();
+        }
+    };
+    SlowQuestion *question = new SlowQuestion("127.0.0.1/private.html", {"127.0.0.1"}, app);
     QMetaObject::invokeMethod(app, "onStopAll");
+    delete question;
     expect(waitEnd(app), "the mirror ends on Stop");
     expect(waitFor([&win]() {
         return win.isNull();
