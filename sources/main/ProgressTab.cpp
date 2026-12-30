@@ -226,7 +226,9 @@ void ProgressTab::changeEvent(QEvent *event)
 
 void ProgressTab::sizeColumns()
 {
-    const QHeaderView *header = progressSheet->horizontalHeader();
+    QHeaderView *header = progressSheet->horizontalHeader();
+    // The style's minimum can exceed the bar's 3 em floor in fitColumns(), which pushes Skip off screen.
+    header->setMinimumSectionSize(3 * progressSheet->fontMetrics().averageCharWidth());
     const int grid = progressSheet->showGrid() ? 1 : 0;
     const auto fit = [this, header, grid](int column, const QStringList & texts) {
         int width = header->sectionSizeHint(column);
