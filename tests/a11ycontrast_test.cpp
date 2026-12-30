@@ -84,7 +84,7 @@ static double contrast(QColor fg, const QColor &bg)
     fg = QColor::fromRgbF(fg.redF() * a + bg.redF() * (1 - a), fg.greenF() * a + bg.greenF() * (1 - a),
                           fg.blueF() * a + bg.blueF() * (1 - a));
     const double l1 = luminance(fg), l2 = luminance(bg);
-    return (std::max(l1, l2) + 0.05) / (std::min(l1, l2) + 0.05);
+    return (qMax(l1, l2) + 0.05) / (qMin(l1, l2) + 0.05);
 }
 
 // Returns the role behind @p w: the nearest filled background, else the window.
@@ -247,6 +247,11 @@ static QStringList checkSizes(QWidget *top)
             continue;
         }
 
+        // An editable combo box is measured whole, because macOS draws its line edit shorter inside it.
+        if (qobject_cast<QLineEdit *>(w) && qobject_cast<QComboBox *>(w->parentWidget())) {
+            continue;
+        }
+
         const QSize hint = w->sizeHint();
         const bool shortened = w->height() < 24 && w->height() < hint.height();
         const bool narrowed = w->width() < 24 && w->width() < hint.width();
@@ -330,6 +335,10 @@ int main(int argc, char *argv[])
     QPushButton *narrow = new QPushButton("Narrow");
     narrow->setObjectName("narrow");
     narrow->setFixedSize(16, 30);
+    QComboBox *squashed = new QComboBox;
+    squashed->setObjectName("squashed");
+    squashed->setEditable(true);
+    squashed->setFixedSize(120, 16);
     row->addWidget(faint);
     row->addWidget(big);
     row->addWidget(inked);
@@ -340,9 +349,11 @@ int main(int argc, char *argv[])
     row->addWidget(field);
     row->addWidget(tiny);
     row->addWidget(narrow);
+    row->addWidget(squashed);
     probe.show();
-    const QStringList probeKeys = a11yKeysOf(checkContrast(&probe, "light") + checkSizes(&probe));
-    const QStringList wantKeys = {"QDialog::narrow", "QDialog::tiny", "light HighlightedText on Highlight",
+    QStringList probeKeys = a11yKeysOf(checkContrast(&probe, "light") + checkSizes(&probe));
+    probeKeys.removeDuplicates();
+    const QStringList wantKeys = {"QDialog::narrow", "QDialog::squashed", "QDialog::tiny", "light HighlightedText on Highlight",
                                   "light QDialog::dim ButtonText on Button", "light QDialog::faint WindowText on Window",
                                   "light QDialog::field Text on Base", "light QDialog::inked",
                                   "light QDialog::medium WindowText on Window"};
