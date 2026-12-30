@@ -478,6 +478,7 @@ FOREACH(t
     actionpage
     addurllogin
     altletters
+    announce
     buildoptions
     closewindow
     deleteproject
