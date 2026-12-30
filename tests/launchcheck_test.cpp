@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Xavier Roche
 
-// The address box text may be typed, come from a dropped .url file, or be loaded as CurrentUrl. If it holds a
-// dangerous or unknown word, or the Scan Rules box holds a dangerous one, the start is refused and the message names that word.
+// The address box text may be typed or be loaded as CurrentUrl. A dropped .url file never adds an option. If the box holds
+// a dangerous or unknown word, or the Scan Rules box holds a dangerous one, the start is refused and the message names that word.
 
 #include <cstdio>
 #include <cstdlib>
@@ -305,9 +305,11 @@ void tick(const QString &base, const QString &project)
                 QDropEvent drop(QPointF(5, 5), Qt::CopyAction, &mime, Qt::LeftButton, Qt::NoModifier);
                 QApplication::sendEvent(box->viewport(), &drop);
 
-                if (!box->toPlainText().contains(cases[0].words[0])) {
-                    fail("the .url drop did not fill the box: " + box->toPlainText());
+                if (box->toPlainText().contains(cases[0].words[0])) {
+                    fail("the .url drop put an engine option in the box: " + box->toPlainText());
                 }
+
+                box->setPlainText(cases[0].url); // as typed
             }
 
             clickNext();
@@ -543,7 +545,7 @@ int main(int argc, char **argv)
         }
 
         cases = {
-            {url + " -V x", {"-V", "x"}, 0}, // the .url drop
+            {url + " -V x", {"-V", "x"}, 0}, // typed, after the refused .url drop
             {url + "\n\n\n\n-V x", {"-V", "x"}, 0},
             {url + " -%W x", {"-%W", "x"}, 4},
             {"-O x " + url, {"-O", "x"}, 5},

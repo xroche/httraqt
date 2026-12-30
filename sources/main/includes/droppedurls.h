@@ -12,7 +12,7 @@ class QMimeData;
 
 /// Returns the addresses a drag carries. A local file becomes a file:// URL,
 /// and an Internet shortcut (.url) becomes the address it points to. A file on another host is dropped.
-/// Plain text gives its words. Returns an empty list for anything else.
+/// Plain text gives its words. Returns an empty list for anything else, and for a drag carrying an engine option.
 QStringList droppedUrls(const QMimeData *mime);
 
 /// Refuses drags naming a file on another host, because a line edit takes dropped text as typed.

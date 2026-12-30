@@ -118,6 +118,20 @@ int main(int argc, char **argv)
 
     expect(droppedUrls(&netText), {"www.ok.com", "https://ok.example/?u=file://x/y"}, "text naming another host");
 
+    QMimeData optText;
+    optText.setText("www.ok.com -P 127.0.0.1:3128");
+    expect(droppedUrls(&optText), {}, "text with an engine option");
+    QMimeData optBlank;
+    optBlank.setText("www.ok.com\v-%L");
+    expect(droppedUrls(&optBlank), {}, "an option after a blank the engine splits on");
+    const QString optShortcut = dir.path() + "/opt.url";
+    QMimeData optTarget;
+    optTarget.setUrls({QUrl::fromLocalFile(optShortcut)});
+
+    if (create(optShortcut, "URL=http://ok.example/ -P 127.0.0.1:3128\r\n")) {
+        expect(droppedUrls(&optTarget), {}, "a shortcut with an engine option");
+    }
+
     const QString linked = dir.path() + "/linked.url";
     QMimeData link;
     link.setUrls({QUrl::fromLocalFile(linked)});
@@ -179,6 +193,16 @@ int main(int argc, char **argv)
     if (enter(&target, &netWords) || drop(&target, &netWords) || widget.seen != 0) {
         std::printf("FAIL: a text drag naming another host is refused, and the widget does not see it\n");
         failures++;
+    }
+
+    QMimeData optAlone;
+    optAlone.setText("-P");
+
+    for (QMimeData *m : {&optText, &optAlone, &optTarget}) {
+        if (enter(&target, m) || drop(&target, m) || widget.seen != 0) {
+            std::printf("FAIL: a drag carrying an engine option is refused, and the widget does not see it\n");
+            failures++;
+        }
     }
 
     if (enter(&target, &useless) || drop(&target, &useless)) {
