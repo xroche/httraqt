@@ -548,11 +548,7 @@ void deleteWhenSafe(QObject *o)
         pages.append(static_cast<QWebEnginePage *>(o));
     }
 
-    for (QDialog *d : o->findChildren<QDialog *>()) {
-        d->reject();
-    }
-
-    // Child windows such as popups stay visible when their parent hides.
+    // This also ends the dialogs, and covers popups, which stay visible when their parent hides.
     for (QWidget *w : o->findChildren<QWidget *>()) {
         if (w->isWindow()) {
             w->hide();
