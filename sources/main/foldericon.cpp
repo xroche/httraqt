@@ -16,12 +16,14 @@
 #include <QUrl>
 #endif
 
+#ifndef Q_OS_MACOS
 // Never overwrites a file, and never writes through a link.
 static bool writeNew(const QString &path, const QByteArray &data)
 {
     QFile f(path);
     return f.open(QIODevice::WriteOnly | QIODevice::NewOnly) && f.write(data) == data.size();
 }
+#endif
 
 static void setFolderIcon(const QString &dir)
 {
