@@ -157,7 +157,7 @@ static QStringList checkKeys(QWidget *top, QWidget *page, const QString &where)
 
     QSet<const QObject *> reached;
 
-    const int steps = top->findChildren<QWidget *>().size(); // cell widgets take Tab mustReach too
+    const int steps = top->findChildren<QWidget *>().size(); // cell widgets take Tab stops too
 
     for (int i = 0; start != nullptr && i < steps; i++) {
         QWidget *before = QApplication::focusWidget();
@@ -247,7 +247,7 @@ int main(int argc, char *argv[])
         add(d, new QTreeView, "skippedTree")->setFocusPolicy(Qt::ClickFocus);
         add(d, new QPushButton("Last"), "last");
     });
-    expect(skipped == QStringList({"QDialog::skipped", "QDialog::skippedSpin", "QDialog::skippedTree"}), qPrintable("a button with no Tab focus is flagged: " + skipped.join(", ")));
+    expect(skipped == QStringList({"QDialog::skipped", "QDialog::skippedSpin", "QDialog::skippedTree"}), qPrintable("a control with no Tab focus is flagged: " + skipped.join(", ")));
     const QStringList trapped = flaggedKeys([](QDialog * d) {
         add(d, new QLineEdit, "first");
         add(d, new QPlainTextEdit, "trap");

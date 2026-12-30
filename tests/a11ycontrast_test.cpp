@@ -37,7 +37,7 @@
 static const QMap<QString, QString> lookGaps = {
     {"dark HighlightedText on Highlight", "Qt's own selection colours, which the app does not set"},
     {"light HighlightedText on Highlight", "Qt's own selection colours, which the app does not set"},
-    {"dark AboutDialog::label", "Qt's dark link colour, which the app does not set"},
+    {"dark AboutDialog::label link", "Qt's dark link colour, which the app does not set"},
     {"light PlaceholderText on Base", "Qt's half-transparent placeholder, which the app does not recolour yet"},
     {"dark focus frame on Base", "Fusion's own focus frame, which the app does not redraw yet"},
     {"dark focus frame on Button", "Fusion's own focus frame, which the app does not redraw yet"},
@@ -45,7 +45,7 @@ static const QMap<QString, QString> lookGaps = {
 };
 
 // Returns Qt's Fusion palette, copied from qt_fusionPalette() in Qt 6.8, because offscreen Qt never turns dark.
-// Only the light half can be compared with Qt here.
+// Offscreen Qt has no dark Fusion palette, so only the light colours can be checked against Qt.
 static QPalette fusionPalette(bool dark)
 {
     const QColor windowText = dark ? QColor(240, 240, 240) : QColor(Qt::black);
@@ -133,7 +133,12 @@ static QStringList checkContrast(QWidget *top, const QString &scheme)
         const double need = large ? 3.0 : 4.5;
         const QPalette::ColorRole around = backgroundOf(w);
         QList<QPair<QPalette::ColorRole, QPalette::ColorRole>> pairs;
-        QList<QPair<QColor, QString>> inks; // colours set in rich text
+        struct Ink {
+            QColor colour;
+            QString text;
+            bool link;
+        };
+        QList<Ink> inks; // colours set in rich text
 
         if (const QLabel *l = qobject_cast<QLabel *>(w)) {
             if (l->text().trimmed().isEmpty()) {
@@ -152,7 +157,7 @@ static QStringList checkContrast(QWidget *top, const QString &scheme)
 
                         // A link takes the Link colour of the palette in use when the text is set, and keeps it.
                         if (cf.foreground().style() != Qt::NoBrush) {
-                            inks << qMakePair(cf.foreground().color(), it.fragment().text());
+                            inks << Ink{cf.foreground().color(), it.fragment().text(), cf.isAnchor()};
                         } else if (cf.isAnchor()) {
                             pairs << qMakePair(QPalette::Link, around);
                         }
@@ -201,10 +206,10 @@ static QStringList checkContrast(QWidget *top, const QString &scheme)
         }
 
         for (const auto &ink : inks) {
-            const double c = contrast(ink.first, pal.color(QPalette::Active, around));
+            const double c = contrast(ink.colour, pal.color(QPalette::Active, around));
 
             if (c < need) {
-                found << QString("%1 %2: \"%3\" in %4 has %5:1, needs %6:1").arg(scheme, a11yKey(w), ink.second, ink.first.name())
+                found << QString("%1 %2: \"%3\" in %4 has %5:1, needs %6:1").arg(scheme, a11yKey(w) + (ink.link ? " link" : ""), ink.text, ink.colour.name())
                       .arg(c, 0, 'f', 2).arg(need);
             }
         }
