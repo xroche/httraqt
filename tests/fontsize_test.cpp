@@ -44,6 +44,7 @@
 #include "browserlogin.h"
 #endif
 #include "fitscreen.h"
+#include "progresstext.h"
 #include "altletter.h"
 
 static const int pt = 20;
@@ -621,6 +622,50 @@ int main(int argc, char *argv[])
             // The page, not the buttons, takes the spare height.
             expect(dialog.buttonOk->height() <= dialog.buttonOk->sizeHint().height(), where + "/buttonOk grows", sizeText(dialog.buttonOk->size()));
         }
+    }
+
+    // Back at the large font, a transfer row shows each operation and the widest size in full.
+    {
+        QTableWidget *sheet = progress->progressSheet;
+        const int smallSize = sheet->columnWidth(SIZE_COLUMN);
+        setPointSize(pt);
+        showPage(app, 4);
+        expect(sheet->columnWidth(SIZE_COLUMN) > smallSize, "progress size column follows the font",
+               QString("%1 <= %2").arg(sheet->columnWidth(SIZE_COLUMN)).arg(smallSize));
+        app->global_opt = hts_create_opt();
+        app->termine = false;
+        app->initSInfo();
+        app->SInfo.refresh = 1;
+        const qint64 widest = 1023LL * 1024 * 1024 + 1038100;
+        expect(byteCountText(widest) == "1023,99MiB", "progress widest size", byteCountText(widest));
+        // QCommonStyle pads the text of an item by this margin.
+        const int margin = 2 * (sheet->style()->pixelMetric(QStyle::PM_FocusFrameHMargin, nullptr, sheet) + 1);
+        const auto fits = [sheet, margin](int column) {
+            const QString text = sheet->item(0, column)->text();
+            const int need = sheet->fontMetrics().horizontalAdvance(text) + margin;
+            const int got = sheet->visualRect(sheet->model()->index(0, column)).width();
+            expect(!text.isEmpty() && need <= got, "progress row " + text, QString("%1 > %2").arg(need).arg(got));
+        };
+
+        for (int key : {_RECEIVE, _REQUEST, _CONNECT, _SEARCH, _READY, _ERROR}) {
+            app->StatsBuffer[0].strStatus = app->translate(key);
+            app->StatsBuffer[0].name = "example.com/index.html";
+            app->StatsBuffer[0].sizeTotal = widest;
+            progress->inProcessRefresh();
+            settle();
+            fits(DESCR_COLUMN);
+            fits(SIZE_COLUMN);
+        }
+
+        app->global_opt->state._hts_in_html_parsing = 1;
+        progress->inProcessRefresh();
+        settle();
+        fits(DESCR_COLUMN);
+        app->global_opt->state._hts_in_html_parsing = 0;
+        checkShown(app, "progress row");
+        app->clearStatsBuffer();
+        hts_free_opt(app->global_opt);
+        app->global_opt = nullptr;
     }
 
     expect(sized > 200, "widgets checked", QString::number(sized));

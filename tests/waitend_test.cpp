@@ -5,7 +5,7 @@
 
 #include <cstdio>
 #include <QApplication>
-#include <QProgressBar>
+#include <QTableWidgetItem>
 #include <QStandardPaths>
 #include "httraqt.h"
 #include "htinterface.h"
@@ -21,10 +21,11 @@ QString waitingTitle(int seconds)
     return QString(cTranslator::translate(_MIRRWAIT)).replace("%d", QString::number(seconds)) + " - [" + cTranslator::translate(_NEWPROJECT) + "]";
 }
 
-void expect(bool ok, const char *what, const QString &title, const QProgressBar *bar)
+void expect(bool ok, const char *what, const QString &title, const QTableWidgetItem *bar)
 {
     if (!ok) {
-        std::printf("FAIL: %s (title \"%s\", bar %d of %d)\n", what, qPrintable(title), bar->value(), bar->maximum());
+        std::printf("FAIL: %s (title \"%s\", bar %d of %d)\n", what, qPrintable(title), bar->data(BarValueRole).toInt(),
+                    bar->data(BarMaximumRole).toInt());
         failures++;
     }
 }
@@ -36,7 +37,13 @@ int main(int argc, char **argv)
     QApplication qapp(argc, argv);
     HTTraQt app(0, Qt::Window);
     ProgressTab *progress = static_cast<ProgressTab *>(app.widgets[4]);
-    QProgressBar *bar = static_cast<QProgressBar *>(progress->progressSheet->cellWidget(0, PROGRESS_COLUMN));
+    const QTableWidgetItem *bar = progress->progressSheet->item(0, PROGRESS_COLUMN);
+    const auto value = [bar] {
+        return bar->data(BarValueRole).toInt();
+    };
+    const auto maximum = [bar] {
+        return bar->data(BarMaximumRole).toInt();
+    };
 
     httrackp *opt = hts_create_opt();
     app.global_opt = opt;
@@ -46,12 +53,12 @@ int main(int argc, char **argv)
     wrapper_loop(NULL, opt, NULL, 1, 0, 0, 0, 5, NULL);
     progress->inProcessRefresh();
     expect(app.windowTitle() == waitingTitle(5), "five seconds left", app.windowTitle(), bar);
-    expect(bar->maximum() == 5 && bar->value() == 0, "the bar starts empty", app.windowTitle(), bar);
+    expect(maximum() == 5 && value() == 0, "the bar starts empty", app.windowTitle(), bar);
 
     wrapper_loop(NULL, opt, NULL, 1, 0, 0, 0, -1, NULL);
     progress->inProcessRefresh();
     expect(app.windowTitle() == waitingTitle(0), "the wait ends at zero seconds", app.windowTitle(), bar);
-    expect(bar->maximum() == 5 && bar->value() == 5, "the bar ends full", app.windowTitle(), bar);
+    expect(maximum() == 5 && value() == 5, "the bar ends full", app.windowTitle(), bar);
 
     app.global_opt = NULL;
     hts_free_opt(opt);

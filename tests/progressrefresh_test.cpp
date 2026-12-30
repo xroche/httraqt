@@ -9,9 +9,8 @@
 #include <QApplication>
 #include <QDialog>
 #include <QElapsedTimer>
-#include <QLabel>
-#include <QProgressBar>
 #include <QStandardPaths>
+#include <QTableWidgetItem>
 #include <QThread>
 #include "httraqt.h"
 #include "ProgressTab.h"
@@ -82,8 +81,7 @@ int main(int argc, char **argv)
         app.SInfo.stat_bytes = size.bytes;
         progress->inProcessRefresh();
 
-        QLabel *row = static_cast<QLabel *>(progress->progressSheet->cellWidget(0, SIZE_COLUMN));
-        expect(row->text(), size.text, "row size");
+        expect(progress->progressSheet->item(0, SIZE_COLUMN)->text(), size.text, "row size");
         QString title = app.translate(_MIRRINPROGRESS); // the title follows the UI language
         title.replace("%s,", "3/10,");
         title.replace("%s", size.text);
@@ -95,24 +93,25 @@ int main(int argc, char **argv)
     app.global_opt->state._hts_in_html_parsing = 1;
     app.global_opt->state._hts_in_html_done = 42;
     progress->inProcessRefresh();
-    QProgressBar *bar = static_cast<QProgressBar *>(progress->progressSheet->cellWidget(0, PROGRESS_COLUMN));
-    expect(QString::number(bar->value()) + "/" + QString::number(bar->maximum()), "42/100", "parse bar");
-    expect(static_cast<QLabel *>(progress->progressSheet->cellWidget(0, DESCR_COLUMN))->text(), "scanning", "parse row text");
+    const QTableWidgetItem *bar = progress->progressSheet->item(0, PROGRESS_COLUMN);
+    expect(bar->data(BarValueRole).toString() + "/" + bar->data(BarMaximumRole).toString(), "42/100", "parse bar");
+    expect(progress->progressSheet->item(0, DESCR_COLUMN)->text(), "scanning", "parse row text");
     app.global_opt->state._hts_in_html_parsing = 0;
 
     const auto cell = [progress](int row, int column) {
-        return progress->progressSheet->cellWidget(row, column);
+        return progress->progressSheet->item(row, column);
     };
     const auto text = [&cell](int row, int column) {
-        return static_cast<QLabel *>(cell(row, column))->text();
+        return cell(row, column)->text();
     };
     const auto range = [&cell](int row) -> QString {
-        const QProgressBar *b = static_cast<QProgressBar *>(cell(row, PROGRESS_COLUMN));
-        return QString::number(b->minimum()) + ".." + QString::number(b->maximum()) + (b->isTextVisible() ? " text" : "");
+        return "0.." + cell(row, PROGRESS_COLUMN)->data(BarMaximumRole).toString();
     };
 
+    // A paused row marks its bar paused, which the delegate greys, and leaves every cell enabled.
     const auto state = [&cell](int row, int column) {
-        return QString(cell(row, column)->isEnabled() ? "enabled" : "disabled");
+        const QTableWidgetItem *item = cell(row, column);
+        return QString((item->flags() & Qt::ItemIsEnabled) && !item->data(BarPausedRole).toBool() ? "enabled" : "disabled");
     };
 
     // The name has its own column, so it shows on every style, and a %, & or tag in it stays literal.
@@ -124,11 +123,11 @@ int main(int argc, char **argv)
     progress->inProcessRefresh();
     expect(text(1, DESCR_COLUMN), "a&b", "row operation");
     expect(text(1, FILENAME_COLUMN), "example.com/a&b%p<b>x</b>.html", "row name");
-    expect(QString(static_cast<QLabel *>(cell(1, FILENAME_COLUMN))->textFormat() == Qt::PlainText ? "plain" : "markup"),
-           "plain", "row name format");
+    // An item draws its text as plain text, where a label could read it as markup.
+    expect(QString(progress->progressSheet->cellWidget(1, FILENAME_COLUMN) ? "widget" : "item"), "item", "row name cell");
     expect(cell(1, FILENAME_COLUMN)->toolTip(), "example.com/dir/a&b%p.html", "row name tooltip");
     expect(range(1), "0..1000", "bar of a known length");
-    expect(QString::number(static_cast<QProgressBar *>(cell(1, PROGRESS_COLUMN))->value()), "250", "bar value of 512/2048");
+    expect(cell(1, PROGRESS_COLUMN)->data(BarValueRole).toString(), "250", "bar value of 512/2048");
     expect(text(1, SIZE_COLUMN), "2,00KiB", "size of a known length");
 
     // An unknown length is a busy bar with no size, until the row is reused.

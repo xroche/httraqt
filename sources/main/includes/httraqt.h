@@ -137,20 +137,19 @@ class QTextEdit;
 class LogDialog;
 
 
-typedef struct {
+struct t_StatsBuffer {
     QString name;
     QString file;
     QString strStatus;
-    int slot;           // slot and id: cancel key for httrack master
-    unsigned int id;
+    int slot = -1;      // slot and id: cancel key for httrack master
+    unsigned int id = 0;
     QString url_adr;
     QString url_fil;
-    qint64 size;
-    qint64 sizeTotal;   // -1: busy bar (receiving, length unknown); 0: nothing to show
-    int offset;
-    int actived;    // pour disabled
+    qint64 size = 0;
+    qint64 sizeTotal = 0; // -1: busy bar (receiving, length unknown); 0: nothing to show
+    int offset = 0;
     QString details; // the text of the transfer details window
-} t_StatsBuffer;
+};
 
 
 struct ProjectRef;
