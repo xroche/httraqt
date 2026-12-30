@@ -48,9 +48,6 @@
        <property name="alignment">
         <set>Qt::AlignLeading|Qt::AlignLeft|Qt::AlignVCenter</set>
        </property>
-       <property name="wordWrap">
-        <bool>true</bool>
-       </property>
       </widget>
      </item>
      <item>
@@ -67,12 +64,6 @@
          <height>25</height>
         </size>
        </property>
-       <property name="maximumSize">
-        <size>
-         <width>350</width>
-         <height>16777215</height>
-        </size>
-       </property>
        <property name="sizeIncrement">
         <size>
          <width>0</width>
@@ -82,21 +73,9 @@
       </widget>
      </item>
      <item>
-      <widget class="QPushButton" name="label12">
-       <property name="sizePolicy">
-        <sizepolicy hsizetype="Minimum" vsizetype="Fixed">
-         <horstretch>0</horstretch>
-         <verstretch>0</verstretch>
-        </sizepolicy>
-       </property>
-       <property name="minimumSize">
-        <size>
-         <width>50</width>
-         <height>25</height>
-        </size>
-       </property>
+      <widget class="QToolButton" name="label12">
        <property name="text">
-        <string>..</string>
+        <string>...</string>
        </property>
       </widget>
      </item>

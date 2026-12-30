@@ -67,7 +67,7 @@ OptionsTab::OptionsTab(QWidget *parent, Qt::WindowFlags fl)
     connect(label01, &QPushButton::clicked, this, &OptionsTab::onSetOptions);
     connect(label04, &QPushButton::clicked, this, &OptionsTab::onAddURL);
     connect(label05_2, &QPushButton::clicked, this, &OptionsTab::onGetClipboard);
-    connect(label12, &QPushButton::clicked, this, &OptionsTab::onURLList);
+    connect(label12, &QToolButton::clicked, this, &OptionsTab::onURLList);
     connect(comboAction, &QComboBox::currentIndexChanged, this, &OptionsTab::showHelp);
 
     const std::function<void(const QStringList &)> addUrls = [this](const QStringList & urls) {

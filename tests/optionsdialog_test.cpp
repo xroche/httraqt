@@ -30,7 +30,7 @@
 #include <QTextBrowser>
 #include <QScreen>
 #include <QFileDialog>
-#include <QGridLayout>
+#include <QFormLayout>
 #include <QTabBar>
 #include <QTest>
 #include <QTextCursor>
@@ -1830,17 +1830,18 @@ static void buildPageRows(HTTraQt *app)
 static void warcRowsFirst(HTTraQt *app)
 {
     OptionsDialog d(app);
-    QGridLayout *grid = d.findChild<QWidget *>("logForm")->findChild<QGridLayout *>("gridLayout");
-    expect(grid != nullptr && grid->indexOf(d.findChild<QWidget *>("checkWarc")) >= 0, "the Log page has its grid");
-    auto cell = [&d, grid](const char *name) {
-        const int i = grid->indexOf(d.findChild<QWidget *>(name));
-        int row = -1, col = -1, rowSpan, colSpan;
+    QFormLayout *form = d.findChild<QWidget *>("logForm")->findChild<QFormLayout *>("formLayout");
+    expect(form != nullptr && form->indexOf(d.findChild<QWidget *>("checkWarc")) >= 0, "the Log page has its form");
+    // A label or a spanning row is column 0, a field is column 1.
+    auto cell = [&d, form](const char *name) {
+        int row = -1;
+        QFormLayout::ItemRole role = QFormLayout::LabelRole;
 
-        if (i >= 0) {
-            grid->getItemPosition(i, &row, &col, &rowSpan, &colSpan);
+        if (form != nullptr) {
+            form->getWidgetPosition(d.findChild<QWidget *>(name), &row, &role);
         }
 
-        return QPoint(col, row);
+        return QPoint(role == QFormLayout::FieldRole ? 1 : 0, row);
     };
     const char *order[] = {"checkStoreAll", "checkNoRecatch", "checkWarc", "labelWarcFile"};
 
@@ -1849,11 +1850,11 @@ static void warcRowsFirst(HTTraQt *app)
     }
 
     // CDXJ and WACZ share row 4, indented under WARC, then the log row follows.
-    int row = -1, col, rowSpan, colSpan;
-    const int at = grid->indexOf(d.findChild<QLayout *>("layoutWarcOptions"));
+    int row = -1;
+    QFormLayout::ItemRole role;
 
-    if (at >= 0) {
-        grid->getItemPosition(at, &row, &col, &rowSpan, &colSpan);
+    if (form != nullptr) {
+        form->getLayoutPosition(d.findChild<QLayout *>("layoutWarcOptions"), &row, &role);
     }
 
     d.show();

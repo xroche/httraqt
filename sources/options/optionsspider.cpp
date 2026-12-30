@@ -42,6 +42,8 @@ optionsSpider::optionsSpider(QWidget* parent, Qt::WindowFlags fl)
     setOneWordField(*spiderForm::editSitemapUrl, HTS_URLMAXSIZE - 1);
     spiderForm::editHostAlias->setToolTip(this->dialog->translate(_HOST_ALIAS_TIP));
     capLines(spiderForm::editHostAlias, 3);
+    // The form layout would shrink it below three lines on a crowded page.
+    spiderForm::editHostAlias->setMinimumHeight(spiderForm::editHostAlias->maximumHeight());
     spiderForm::editCookiesFile->setToolTip(this->dialog->translate(_COOKIES_FILE_TIP));
     spiderForm::label1237->setToolTip(this->dialog->translate(_COOKIES_TIP));
     spiderForm::label1238->setToolTip(this->dialog->translate(_CHECK_TYPE_TIP));
