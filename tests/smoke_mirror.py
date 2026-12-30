@@ -75,6 +75,7 @@ def main():
             "CurrentUrl=http://127.0.0.1:1/\n",
             "httraqt: smoke mirror rolled back",
         ),
+        "p,q": ("CurrentUrl=" + url + "\n", "httraqt: smoke mirror failed: a box opened"),
     }
     for name, (profile, want) in controls.items():
         (work / name / "hts-cache").mkdir(parents=True, exist_ok=True)

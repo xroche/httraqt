@@ -28,6 +28,7 @@
 #include <QWidget>
 #include "../main/includes/httraqt.h"
 #include "includes/BuildStringDialog.h"
+#include "../main/includes/mnemonic.h"
 #include "../main/includes/fitscreen.h"
 
 
@@ -46,7 +47,9 @@ BuildStringDialog::BuildStringDialog(QWidget *parent, const QString &text)
     pushButton->setText(translate(_CANCEL));
     connect(okButton, &QPushButton::clicked, this, &BuildStringDialog::accept);
     connect(pushButton, &QPushButton::clicked, this, &BuildStringDialog::reject);
+    giveMnemonics({this});
     fitScrollArea(wrapInScrollArea(label_2));
+    lineEdit->setFocus();
 }
 
 

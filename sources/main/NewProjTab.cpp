@@ -35,7 +35,9 @@
 #include <QMimeData>
 
 
+#include "includes/droppedurls.h"
 #include "includes/NewProjTab.h"
+#include "includes/foldericon.h"
 #include "includes/projectfiles.h"
 #include "includes/usersettings.h"
 #include "includes/buttonPanel.h"
@@ -50,6 +52,7 @@ NewProjTab::NewProjTab(QWidget* parent, Qt::WindowFlags fl)
     this->mainWindow = static_cast<HTTraQt*>(parent);
 
     connect(editBasePath, &QLineEdit::textChanged, this, &NewProjTab::workDirChanged);
+    editBasePath->installEventFilter(new NetworkDropBlocker(editBasePath)); // the folder is looked up as text changes
     connect(comboProjName->lineEdit(), &QLineEdit::returnPressed, this, &NewProjTab::projectInfoEntered);
     connect(comboProjName, &QComboBox::activated, this, &NewProjTab::projectInfoSelected);
     connect(comboProjName->lineEdit(), &QLineEdit::textEdited, this, &NewProjTab::projectNameEdited);
@@ -60,6 +63,7 @@ NewProjTab::NewProjTab(QWidget* parent, Qt::WindowFlags fl)
     comboProjName->installEventFilter(this);
     connect(label1228, &QPushButton::clicked, this, &NewProjTab::onBrowseProject);
     setAcceptDrops(true);
+    label03->setTextFormat(Qt::PlainText); // a project's URL may hold markup
 #if !defined(Q_OS_WIN) && !defined(Q_OS_MACOS)
     // Here "Foo" and "foo" are two projects, so leaving the box must not switch a typed "Foo" to "foo".
     comboProjName->completer()->setCaseSensitivity(Qt::CaseSensitive);
@@ -97,15 +101,11 @@ bool NewProjTab::testIt()
         return (false);
     }
 
-    QDir verz(baseDir);
+    if (!makeBaseFolder(baseDir)) {
+        MessageBox::exec(this, translate(_CREATEERR), translate(_CANOTCREATEDIR), QMessageBox::Critical);
+        editBasePath->setFocus(Qt::OtherFocusReason);
 
-    if (verz.exists() == false) {
-        if (verz.mkpath(baseDir) == false) {
-            MessageBox::exec(this, translate(_CREATEERR), translate(_CANOTCREATEDIR), QMessageBox::Critical);
-            editBasePath->setFocus(Qt::OtherFocusReason);
-
-            return (false);
-        }
+        return (false);
     }
 
     mainWindow->currentWorkDir = baseDir;
@@ -334,6 +334,12 @@ void NewProjTab::clearEntry()
     categoryEdited = false;
 }
 
+void NewProjTab::setNameLabel(int textId)
+{
+    label01->setText(translate(textId));
+    mainWindow->wizardMnemonics();
+}
+
 void NewProjTab::updateNext()
 {
     if (mainWindow->currentTab != 1) {
@@ -344,7 +350,7 @@ void NewProjTab::updateNext()
 
     if (!named) {
         label03->setText(translate(_TYPENEWPROJ));
-        label01->setText(translate(_PROJNAME));
+        setNameLabel(_PROJNAME);
     }
 
     QPushButton *next = mainWindow->buttonsWidget->nextButton;
@@ -379,14 +385,14 @@ void NewProjTab::showProjectInfo(const QString &typed)
 
     if (name.isEmpty()) {
         label03->setText(translate(_TYPENEWPROJ));
-        label01->setText(translate(_PROJNAME));
+        setNameLabel(_PROJNAME);
     } else if (!profile.isEmpty() && QFileInfo(profile).size() > 0) {
         label03->setText(HTTraQt::profileValue(dir, "CurrentUrl"));
         comboProjCat->setCurrentText(HTTraQt::profileValue(dir, "Category"));
-        label01->setText(translate(_PROJNAME));
+        setNameLabel(_PROJNAME);
     } else {
         label03->setText(translate(_NEWPROJECT));
-        label01->setText(translate(_NEWPROJNAME));
+        setNameLabel(_NEWPROJNAME);
     }
 }
 
@@ -419,19 +425,19 @@ void NewProjTab::changeProjname(QString stl)      //kompletter name
 
     if (stl.length() == 0 || stl.length() > HTS_URLMAXSIZE) {
         label03->setText(translate(_TYPENEWPROJ));
-        label01->setText(translate(_PROJNAME));
+        setNameLabel(_PROJNAME);
     } else {
         tempName = projectProfile(stl);
         found = !tempName.isEmpty() && QFileInfo(tempName).size() > 0;
 
         if (found == false) {
             label03->setText(translate(_NEWPROJECT));
-            label01->setText(translate(_NEWPROJNAME));
+            setNameLabel(_NEWPROJNAME);
         } else {
             // Only shown, as in WinHTTrack: Next applies the profile, so loaded options survive a selection.
             comboProjCat->setCurrentText(HTTraQt::profileValue(stl, "Category"));
             label03->setText(HTTraQt::profileValue(stl, "CurrentUrl"));
-            label01->setText(translate(_PROJNAME));
+            setNameLabel(_PROJNAME);
         }
 
     }

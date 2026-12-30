@@ -79,6 +79,7 @@
 // #include "htsstrings.h"
 
 #include "includes/cookiesjar.h"
+#include "includes/foldericon.h"
 #include "includes/translator.h"
 
 #include "includes/httraqt.h"
@@ -346,7 +347,6 @@ HTTraQt::HTTraQt(QWidget* parent, Qt::WindowFlags flags)
     // The cap keeps the splitter from giving the buttons spare room, but must not cut a large font.
     groupButtons->setMaximumHeight(qMax(groupButtons->maximumHeight(), groupButtons->sizeHint().height()));
     pagesScroll = wrapInScrollArea(groupMain);
-    pagesScroll->setFocusPolicy(Qt::NoFocus); // Tab goes to the page's controls, never to the frame
     // As in WinHTTrack, Tab goes from the page to the wizard buttons.
     setTabOrder(buttonsWidget->helpButton, dirView);
     // Width the window gains or frees goes to the page, so the project tree keeps its width.
@@ -555,7 +555,7 @@ bool HTTraQt::rebuildWorkDirView()
     QDir wDir(currentWorkDir);
 
     if (wDir.exists() == false) {
-        wDir.mkpath(currentWorkDir);
+        makeBaseFolder(currentWorkDir);
         newProj = true;
     }
 
@@ -1041,6 +1041,7 @@ void HTTraQt::activatePage(int pageNum)
 
     // The buttons are enabled first, because a disabled Next cannot take the focus.
     buttonsWidget->onButtons(pageNum);
+    wizardMnemonics(); // the buttons' texts depend on the page
 
     if (pageNum == 1) {
         newProjTab()->updateNext();
@@ -1213,6 +1214,13 @@ bool HTTraQt::enterProgressPage()
     }
 
     rememberProject();
+
+    if (!engineKeepsPath(currentProjectDir())) {
+        MessageBox::exec(this, translate(_ERR), "The engine cannot use this project folder, because its path is relative, "
+                         "holds a comma, a quote, a backslash or a control character, or ends with #. Rename the folder, then start again.",
+                         QMessageBox::Critical);
+        return false;
+    }
 
     if (!resetOptionsLog(currentProjectDir())) {
         MessageBox::exec(this, translate(_ERR), translate(_FILE_NOT_SAVED).arg(QDir::toNativeSeparators(currentProjectDir() + "/hts-cache/doit.log")), QMessageBox::Warning);

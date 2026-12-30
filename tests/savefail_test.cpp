@@ -73,7 +73,7 @@ int main(int argc, char **argv)
     QTimer answer;
     QObject::connect(&answer, &QTimer::timeout, &answer, [] {
         if (QMessageBox *m = qobject_cast<QMessageBox *>(QApplication::activeModalWidget())) {
-            boxes << m->text();
+            boxes << (m->textFormat() == Qt::PlainText ? m->text() : "rich: " + m->text());
             m->button(QMessageBox::Yes)->click();
         }
     });

@@ -42,18 +42,23 @@ def qm_language(name):
 def main():
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("--lang", required=True, type=pathlib.Path)
-    p.add_argument("--pak", required=True, type=pathlib.Path)
+    p.add_argument("--pak", type=pathlib.Path)
     p.add_argument("--qm", type=pathlib.Path)
     args = p.parse_args()
+    if not args.pak and not args.qm:
+        p.error("give --pak, --qm or both")
 
     langs = catalog_languages(args.lang)
     # A wrong --lang would leave English alone and delete every other file.
     if len(langs) < 2:
         sys.exit(f"prune-locales.py: no catalog in {args.lang}")
     drop = []
-    for f in args.pak.glob("*.pak"):
-        if f.stem.split("-")[0] not in langs:
-            drop.append(f)
+    if args.pak:
+        if not (args.pak / "en-US.pak").is_file():
+            sys.exit(f"prune-locales.py: no en-US.pak in {args.pak}")
+        for f in args.pak.glob("*.pak"):
+            if f.stem.split("-")[0] not in langs:
+                drop.append(f)
     if args.qm:
         if not args.qm.is_dir():
             sys.exit(f"prune-locales.py: no folder at {args.qm}")
@@ -61,11 +66,9 @@ def main():
             lang = qm_language(f.name)
             if lang is not None and lang not in langs:
                 drop.append(f)
-    if not (args.pak / "en-US.pak").is_file():
-        sys.exit(f"prune-locales.py: no en-US.pak in {args.pak}")
     for f in drop:
         f.unlink()
-    kept = sorted(f.stem for f in args.pak.glob("*.pak"))
+    kept = sorted(f.stem for f in args.pak.glob("*.pak")) if args.pak else sorted(langs)
     print(f"prune-locales.py: deleted {len(drop)} files, kept {' '.join(kept)}")
 
 

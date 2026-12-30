@@ -17,8 +17,9 @@
 #include "httraqt.h"
 #include "LogDialog.h"
 #include "check.h"
+#include "altletter.h"
 
-int MessageBox::exec(QWidget *, const QString &, const QString &, QMessageBox::Icon)
+int MessageBox::exec(QWidget *, const QString &, const QString &, QMessageBox::Icon, QMessageBox::StandardButton)
 {
     return 0;
 }
@@ -50,9 +51,9 @@ int main(int argc, char **argv)
     QPushButton *findButton = nullptr;
 
     for (QPushButton *b : dialog.findChildren<QPushButton *>()) {
-        if (b->text() == cTranslator::translate(_VIEWERRLOG)) {
+        if (noAlt(b->text()) == cTranslator::translate(_VIEWERRLOG)) {
             switchButton = b;
-        } else if (b->text() == cTranslator::translate(_FIND)) {
+        } else if (noAlt(b->text()) == cTranslator::translate(_FIND)) {
             findButton = b;
         }
     }

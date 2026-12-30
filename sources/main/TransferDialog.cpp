@@ -13,6 +13,7 @@
 #include <QVBoxLayout>
 
 #include "includes/TransferDialog.h"
+#include "includes/mnemonic.h"
 #include "includes/transferrow.h"
 #include "includes/translator.h"
 
@@ -41,6 +42,7 @@ TransferDialog::TransferDialog(std::function<QVector<t_StatsBuffer>()> source, c
     layout->addWidget(text);
     layout->addWidget(freeze);
     layout->addWidget(buttons);
+    giveMnemonics({this});
 
     connect(list, &QComboBox::currentIndexChanged, this, &TransferDialog::pick);
     connect(buttons, &QDialogButtonBox::rejected, this, &TransferDialog::reject);

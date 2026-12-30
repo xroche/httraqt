@@ -1,7 +1,7 @@
 ; SPDX-License-Identifier: GPL-3.0-or-later
 ; Copyright (C) 2026 Xavier Roche
 ;
-; Inno Setup script for the folder make-package.ps1 stages. It needs /DAppVersion and /DStageDir.
+; Inno Setup script for the folder make-package.ps1 stages. It needs /DAppVersion, /DStageDir and /DArch (x64 or arm64).
 
 [Setup]
 ; Never change AppId, because upgrades and the uninstaller find the installed copy by it.
@@ -13,9 +13,17 @@ AppPublisherURL=https://github.com/xroche/httraqt
 DefaultDirName={autopf}\HTTraQt
 DefaultGroupName=HTTraQt
 LicenseFile={#StageDir}\LICENSE.txt
-OutputBaseFilename=HTTraQt-{#AppVersion}-windows-x64-setup
+OutputBaseFilename=HTTraQt-{#AppVersion}-windows-{#Arch}-setup
+#if Arch == "arm64"
+ArchitecturesAllowed=arm64
+ArchitecturesInstallIn64BitMode=arm64
+#elif Arch == "x64"
+; Windows 11 on ARM runs the x64 build too.
 ArchitecturesAllowed=x64compatible
 ArchitecturesInstallIn64BitMode=x64compatible
+#else
+  #error Arch must be x64 or arm64
+#endif
 PrivilegesRequiredOverridesAllowed=dialog
 SetupIconFile=httraqt.ico
 ; The HTTrack brand's wizard panel and tile, as in WinHTTrack, at four DPI sizes each.
@@ -30,6 +38,18 @@ ChangesAssociations=yes
 #ifdef Sign
 SignTool=certum
 SignedUninstaller=yes
+#endif
+
+#if Arch == "arm64"
+[InstallDelete]
+; Both builds install to one folder, so an x64 install's WebEngine files would stay behind.
+Type: files; Name: "{app}\Qt6WebEngine*.dll"
+Type: files; Name: "{app}\QtWebEngineProcess.exe"
+Type: files; Name: "{app}\resources\qtwebengine*.pak"
+Type: files; Name: "{app}\resources\icudtl.dat"
+Type: files; Name: "{app}\resources\v8_context_snapshot*.bin"
+Type: dirifempty; Name: "{app}\resources"
+Type: filesandordirs; Name: "{app}\translations\qtwebengine_locales"
 #endif
 
 [Files]

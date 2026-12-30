@@ -108,9 +108,6 @@
          <property name="text">
           <string>O&amp;K</string>
          </property>
-         <property name="shortcut">
-          <string>Alt+K</string>
-         </property>
          <property name="default">
           <bool>true</bool>
          </property>
@@ -126,6 +123,11 @@
   </layout>
  </widget>
  <layoutdefault spacing="6" margin="11"/>
+ <tabstops>
+  <tabstop>lineEdit</tabstop>
+  <tabstop>okButton</tabstop>
+  <tabstop>pushButton</tabstop>
+ </tabstops>
  <resources/>
  <connections/>
 </ui>

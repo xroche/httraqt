@@ -290,6 +290,39 @@ static hts_browser_login_request request(Host *h, const char *profile, const cha
     return r;
 }
 
+/// Does W's focus sit in its page view?
+static bool viewFocused(QDialog *w)
+{
+    QWebEngineView *view = w == nullptr ? nullptr : w->findChild<QWebEngineView *>();
+    QWidget *f = w == nullptr ? nullptr : w->focusWidget();
+    return view != nullptr && f != nullptr && (f == view || view->isAncestorOf(f));
+}
+
+// The widget Tab moves to from @p from, as QWidget::focusNextPrevChild picks it.
+static QWidget *nextTabStop(QWidget *from)
+{
+    for (QWidget *w = from->nextInFocusChain(); w != nullptr && w != from; w = w->nextInFocusChain()) {
+        if (w->isVisibleTo(from->window()) && w->isEnabled() && (w->focusPolicy() & Qt::TabFocus)) {
+            return w;
+        }
+    }
+
+    return nullptr;
+}
+
+// Names the focus chain after @p from, for a failed focus check.
+static QString focusChainAfter(QWidget *from)
+{
+    QStringList names;
+
+    for (QWidget *w = from->nextInFocusChain(); w != nullptr && w != from && names.size() < 8; w = w->nextInFocusChain()) {
+        names << QString("%1(%2,policy %3%4)").arg(w->metaObject()->className(), w->objectName()).arg(int(w->focusPolicy()))
+              .arg(w->isVisibleTo(from->window()) ? "" : ",hidden");
+    }
+
+    return names.join(" -> ");
+}
+
 static bool finishedWith(Host &h, int32_t result)
 {
     return waitFor([&]() {
@@ -741,29 +774,29 @@ static void testRun(QWidget *parent)
 
 static void testWindowClose(QWidget *parent)
 {
-    for (const bool escape : {
-                false, true
-            }) {
-        Host h;
-        h.parent = parent;
-        hts_browser_login_request r = request(&h, "projA", "/home");
-        api->open(&r, nullptr);
-        QDialog *w = windowOf(parent);
-        expect(waitFor([&]() {
-            return h.events.contains("open");
-        }), "the window opens");
+    Host h;
+    h.parent = parent;
+    hts_browser_login_request r = request(&h, "projA", "/home");
+    api->open(&r, nullptr);
+    QDialog *w = windowOf(parent);
+    expect(waitFor([&]() {
+        return h.events.contains("open");
+    }), "the window opens");
 
-        if (w != nullptr && escape) {
-            QKeyEvent key(QEvent::KeyPress, Qt::Key_Escape, Qt::NoModifier);
-            QApplication::sendEvent(w, &key);
-        } else if (w != nullptr) {
-            w->close();
-        }
+    expect(viewFocused(w), "the page has the focus");
 
-        expect(w != nullptr && !w->isVisible() && h.finished == 0, "closing hides the window at once");
-        expect(finishedWith(h, HTS_BL_RESULT_DONE_WINDOW), escape ? "Escape gives DONE_WINDOW" : "the close button gives DONE_WINDOW");
-        expect(h.cookies.contains("sid"), "closing the window harvests");
+    if (w != nullptr) {
+        QKeyEvent key(QEvent::KeyPress, Qt::Key_Escape, Qt::NoModifier);
+        QApplication::sendEvent(w, &key);
+        expect(!waitFor([&]() {
+            return !w->isVisible() || h.finished != 0;
+        }, 800), "Escape keeps the login open, as in WinHTTrack");
+        w->close();
     }
+
+    expect(w != nullptr && !w->isVisible() && h.finished == 0, "closing hides the window at once");
+    expect(finishedWith(h, HTS_BL_RESULT_DONE_WINDOW), "the close button gives DONE_WINDOW");
+    expect(h.cookies.contains("sid"), "closing the window harvests");
 }
 
 static void testViewSizeAndCloseMode(QWidget *parent)
@@ -1194,6 +1227,21 @@ static void testClearForgetsSites(QWidget *parent)
         expect(waitFor([&]() {
             return traced.events.contains(traceOf(HTS_BL_EV_NAV_DONE, 200));
         }), "Clear reloads the page");
+        expect(viewFocused(w), "the rebuilt page has the focus");
+        QPushButton *done = button(w, "Done");
+        QWebEngineView *view = w->findChild<QWebEngineView *>();
+        // Qt 6.8 puts the page in a child of the view.
+        const auto tabToPage = [&]() {
+            QWidget *next = done != nullptr ? nextTabStop(done) : nullptr;
+            return view != nullptr && next != nullptr && (next == view || view->isAncestorOf(next) || next == view->focusProxy());
+        };
+        // The rebuilt page may join the focus chain after Clear returns.
+        const bool toPage = waitFor(tabToPage, 5000);
+        expect(toPage, "Tab goes from Done to the page");
+
+        if (!toPage && done != nullptr) {
+            std::printf("  focus chain after Done: %s\n", qPrintable(focusChainAfter(done)));
+        }
     }
 
     api->close(h.id, HTS_BL_CLOSE_HARVEST);

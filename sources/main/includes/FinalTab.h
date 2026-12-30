@@ -24,6 +24,7 @@
 #include <optional>
 #include <QWidget>
 
+#include "emphasis.h"
 #include "httraqt.h"
 #include "mirrorend.h"
 #include "ui_FinalTab.h"
@@ -53,16 +54,11 @@ class FinalTab: public QWidget, public Ui::FinalTab, public cTranslator
     private slots:
         void onBrowseLocalWebsite();
         void onViewLog();
-        void onBlink();
 
     private:
-        /// Names the log button after the mirror's errors, and blinks it while the page shows them.
+        /// Names the log button after the mirror's errors, and emphasizes it while the page shows them.
         void updateLogButton();
-        /// Shows or hides the log button's text, keeping its size and shortcut.
-        void showLogText(bool shown);
-        QTimer *logBlink;
-        bool logTextShown = true;
-        QSize logMinSize; ///< the minimum size the form gives the log button
+        Emphasis *logEmphasis;
         /// Did the mirror shown on this page log any error?
         bool hadErrors() const;
         HTTraQt* mainWindow;

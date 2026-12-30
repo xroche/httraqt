@@ -26,6 +26,7 @@
 #include <QStandardItemModel>
 #include <QVector>
 
+#include "emphasis.h"
 #include "httraqt.h"
 #include "ui_ProgressTab.h"
 
@@ -63,8 +64,11 @@ class ProgressTab: public QWidget, public Ui::ProgressTab, public cTranslator
         /// Scrolls the log back to the start of its lines each time it is shown.
         bool eventFilter(QObject *watched, QEvent *event) override;
         void resizeEvent(QResizeEvent *event) override;
+        /// Ends the pause emphasis, because a mirror can end paused before the next refresh.
+        void hideEvent(QHideEvent *event) override;
 
     private:
+        Emphasis *pauseEmphasis;
         /// Fits the columns to the page width, keeping the Skip column as wide as its button.
         void sizeColumns();
         /// Gives the log view the empty-log text as its description while it has no lines.

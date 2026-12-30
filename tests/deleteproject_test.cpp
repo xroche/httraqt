@@ -1,0 +1,324 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Copyright (C) 2026 Xavier Roche
+
+// Delete moves projects to the trash, refuses folders that hold more than a mirror, and asks once for several projects.
+
+#include <cstdio>
+#include <deque>
+#include <functional>
+#include <QAbstractButton>
+#include <QApplication>
+#include <QComboBox>
+#include <QDir>
+#include <QFile>
+#include <QLabel>
+#include <QLineEdit>
+#include <QMessageBox>
+#include <QPlainTextEdit>
+#include <QStandardPaths>
+#include <QTimer>
+#include "buttonPanel.h"
+#include "check.h"
+#include "httraqt.h"
+#include "projectfiles.h"
+
+namespace
+{
+HTTraQt *app;
+// Each modal box takes the next answer.
+std::deque<std::function<void(QDialog *)>> answers;
+// seen holds each box's text, then its word list.
+QStringList seen;
+
+QString boxText(QDialog *d)
+{
+    if (QMessageBox *box = qobject_cast<QMessageBox *>(d)) {
+        return box->text();
+    }
+
+    QLabel *above = d->findChild<QLabel *>("wordsAbove");
+    QPlainTextEdit *list = d->findChild<QPlainTextEdit *>("wordList");
+    return (above != nullptr ? above->text() : QString()) + "\n" + (list != nullptr ? list->toPlainText() : QString());
+}
+
+// Clicks the button labelled with the text @p id, or fails and cancels.
+std::function<void(QDialog *)> press(int id)
+{
+    return [id](QDialog * d) {
+        for (QAbstractButton *b : d->findChildren<QAbstractButton *>()) {
+            if (QString(b->text()).remove('&') == cTranslator::translate(id) && b->isVisible()) {
+                b->click();
+                return;
+            }
+        }
+
+        expect(false, qPrintable("a box has the button " + QString(cTranslator::translate(id))));
+        d->reject();
+    };
+}
+
+void cancel(QDialog *d)
+{
+    d->reject();
+}
+
+bool touch(const QString &path, const QByteArray &text = QByteArray())
+{
+    QFile f(path);
+    return f.open(QIODevice::WriteOnly) && f.write(text) == text.size();
+}
+
+QByteArray fileText(const QString &path)
+{
+    QFile f(path);
+    return f.open(QIODevice::ReadOnly) ? f.readAll() : QByteArray();
+}
+
+bool makeProject(const ProjectRef &p)
+{
+    return QDir().mkpath(p.dir() + "/hts-cache") && touch(p.dir() + "/hts-cache/winprofile.ini") && touch(p.dir() + "/index.html")
+           && touch(p.whtt());
+}
+
+QString shown(const QString &path)
+{
+    return QDir::toNativeSeparators(path);
+}
+
+// Is @p path a whole line of box @p i?
+bool listed(int i, const QString &path)
+{
+    return seen.value(i).split('\n').contains(shown(path));
+}
+
+bool startsBox(int i, int id)
+{
+    return seen.value(i).startsWith(QString(cTranslator::translate(id)).section('\n', 0, 0));
+}
+}
+
+int main(int argc, char **argv)
+{
+    // The test writes projects and a trash, so it runs only in the folder run_home.cmake made.
+    const QString testDir = QFileInfo(qEnvironmentVariable("HTTRAQT_TEST_DIR")).canonicalFilePath();
+
+    if (testDir.isEmpty()) {
+        std::printf("deleteproject: skipped, no HTTRAQT_TEST_DIR\n");
+        return 77;
+    }
+
+    QApplication qapp(argc, argv);
+    app = new HTTraQt(0, Qt::Window);
+    app->show();
+
+    QTimer poll;
+    QObject::connect(&poll, &QTimer::timeout, &poll, [] {
+        QDialog *d = qobject_cast<QDialog *>(QApplication::activeModalWidget());
+
+        if (d != nullptr && d->isVisible()) {
+            seen << boxText(d);
+
+            if (answers.empty()) {
+                d->reject();
+            } else {
+                const std::function<void(QDialog *)> answer = answers.front();
+                answers.pop_front();
+                answer(d);
+            }
+        }
+    });
+    poll.start(50);
+
+    // The trash of the test's home is on the projects' disk.
+    const QString base = testDir + "/work";
+    expect(QDir().mkpath(base), "the base path is made");
+    app->currentWorkDir = base;
+
+    // A folder that gains an hts-cache while the question is open is not taken.
+    expect(touch(testDir + "/work.whtt"), "a .whtt beside the base path");
+    answers = {[&base](QDialog * d) {
+        QDir().mkpath(base + "/hts-cache");
+        press(_TRASH)(d);
+    }, press(_OK)
+              };
+    seen.clear();
+    app->deleteProjectPath(testDir + "/work.whtt");
+    expect(seen.size() == 2 && startsBox(1, _DELETEERR) && QDir(base + "/hts-cache").exists() && QFile::exists(testDir + "/work.whtt"),
+           "Delete checks the folder again after the question");
+
+    // Several projects: one question, one report, and the base path, now holding an hts-cache, is refused.
+    const ProjectRef a{base, "a"};
+    const ProjectRef b{base, "b"};
+    const ProjectRef keep{base, "keep"};
+    expect(makeProject(a) && makeProject(b) && makeProject(keep), "three projects are made");
+    app->buildTopIndex(base);
+    expect(fileText(base + "/index.html").contains("\"a/index.html\""), "the top index lists a project");
+    // A .whtt in a folder with the user's own index.html.
+    const QString docs = testDir + "/docs";
+    expect(QDir().mkpath(docs) && touch(docs + "/index.html", "mine") && touch(docs + "/old.whtt"), "a user folder with a .whtt");
+
+    answers = {press(_TRASH), press(_OK)};
+    seen.clear();
+    app->deleteProjectPaths({a.whtt(), base, b.whtt(), docs + "/old.whtt"});
+    expect(seen.size() == 2 && startsBox(0, _TRASH_MANY) && listed(0, a.dir()) && listed(0, b.dir()) && listed(0, docs + "/old.whtt")
+           && !listed(0, base), "the question lists the projects, not the base path");
+    expect(startsBox(1, _NOT_DELETED) && listed(1, base) && !listed(1, a.dir()), "the report names the base path alone");
+    expect(!QFileInfo::exists(a.dir()) && !QFileInfo::exists(b.dir()) && !QFileInfo::exists(a.whtt())
+           && !QFileInfo::exists(docs + "/old.whtt"), "the projects left");
+    expect(QDir(base + "/hts-cache").exists(), "the base path stays");
+    expect(fileText(docs + "/index.html") == "mine", "the user's index.html is not rebuilt");
+    const ProjectRef own{testDir + "/own", "p"};
+    expect(makeProject(own) && touch(own.baseDir + "/index.html", "mine"), "a base path with the user's own index.html");
+    app->currentWorkDir = own.baseDir;
+    answers = {press(_TRASH)};
+    app->deleteProjectPath(own.whtt());
+    app->currentWorkDir = base;
+    expect(!QFileInfo::exists(own.dir()) && fileText(own.baseDir + "/index.html") == "mine", "nor is the base path's");
+    const QByteArray index = fileText(base + "/index.html");
+    expect(!index.contains("\"a/index.html\"") && !index.contains("\"b/index.html\"") && index.contains("\"keep/index.html\""),
+           "the top index drops the deleted projects and keeps the other");
+#ifdef Q_OS_LINUX
+    const QString trash = QStandardPaths::writableLocation(QStandardPaths::GenericDataLocation) + "/Trash/files/";
+    expect(QFile::exists(trash + "a/index.html") && QFile::exists(trash + "b/index.html"), "both projects are in the trash");
+#endif
+
+    // Cancel keeps every project.
+    const ProjectRef x{base, "x"};
+    const ProjectRef y{base, "y"};
+    expect(makeProject(x) && makeProject(y), "two projects to keep");
+    answers = {cancel};
+    seen.clear();
+    app->deleteProjectPaths({x.whtt(), y.whtt()});
+    expect(seen.size() == 1 && QFileInfo::exists(x.dir()) && QFileInfo::exists(y.whtt()), "Cancel keeps several projects");
+
+    // With no trash, a second question deletes them for good.
+    bool (*const realTrash)(const QString &) = trashMover;
+    trashMover = [](const QString &) {
+        return false;
+    };
+    answers = {press(_TRASH), press(_DELETE)};
+    seen.clear();
+    app->deleteProjectPaths({x.whtt(), y.whtt()});
+    expect(seen.size() == 2 && startsBox(1, _DELETE_FOREVER_MANY) && listed(1, x.dir()) && listed(1, y.dir()),
+           "with no trash, Delete asks once more about both");
+    expect(!QFileInfo::exists(x.dir()) && !QFileInfo::exists(y.dir()), "and deletes them");
+
+    const ProjectRef f{base, "f"};
+    expect(makeProject(f), "one more project");
+    answers = {press(_TRASH), press(_DELETE)};
+    seen.clear();
+    app->deleteProjectPath(f.whtt());
+    expect(seen.size() == 2 && startsBox(1, _DELETE_FOREVER) && !QFileInfo::exists(f.dir()), "one project with no trash is asked about too");
+
+#ifndef Q_OS_WIN
+    const ProjectRef linked{base, "linked"};
+    const ProjectRef target{testDir + "/elsewhere", "t"};
+    expect(makeProject(target) && QFile::link(target.dir(), linked.dir()) && touch(linked.whtt()), "a linked project");
+    answers = {press(_TRASH), press(_DELETE)};
+    seen.clear();
+    app->deleteProjectPath(linked.whtt());
+    expect(seen.size() == 2 && !QFileInfo(linked.dir()).isSymLink() && !QFileInfo::exists(linked.whtt())
+           && QDir(target.dir() + "/hts-cache").exists(), "a linked project with no trash loses its link and .whtt, not its target");
+#endif
+    trashMover = realTrash;
+
+    // One project gets the single question, and Cancel keeps it.
+    const ProjectRef e{base, "e"};
+    expect(makeProject(e), "a project to keep");
+    answers = {cancel};
+    seen.clear();
+    app->deleteProjectPath(e.whtt());
+    expect(seen.size() == 1 && startsBox(0, _TRASHCONF), "one project gets the single question");
+    expect(QFileInfo::exists(e.whtt()) && QDir(e.dir() + "/hts-cache").exists(), "Cancel keeps it");
+
+    // Refusals come before any question.
+    answers = {press(_OK)};
+    seen.clear();
+    app->deleteProjectPath(base);
+    expect(seen.size() == 1 && startsBox(0, _DELETEERR) && QDir(base + "/hts-cache").exists(), "Delete refuses the base path");
+
+    const ProjectRef odd{base, "odd"};
+    expect(makeProject(odd) && QFile::remove(odd.whtt()) && QDir().mkpath(odd.whtt() + "/data"), "a project whose .whtt is a folder");
+    answers = {press(_OK)};
+    seen.clear();
+    app->deleteProjectPath(odd.dir());
+    expect(seen.size() == 1 && startsBox(0, _DELETEERR) && QDir(odd.whtt() + "/data").exists() && QDir(odd.dir()).exists(),
+           "Delete refuses a .whtt that is a folder");
+
+    const ProjectRef old{base, "old"};
+    expect(QDir().mkpath(old.dir()) && touch(old.dir() + "/linprofile.ini"), "a project with only a linprofile.ini");
+    answers = {press(_OK)};
+    seen.clear();
+    app->deleteProjectPath(old.dir());
+    expect(seen.size() == 1 && startsBox(0, _DELETEERR) && QFile::exists(old.dir() + "/linprofile.ini"), "Delete refuses what it cannot take");
+
+#ifndef Q_OS_WIN
+    // The running project is refused through a link, and so is a folder that holds it.
+    expect(QFile::link(base, testDir + "/alias"), "a link to the base path");
+    const ProjectRef outer{testDir + "/arch", "p"};
+    expect(makeProject(outer) && QDir().mkpath(outer.dir() + "/sub") && QFile::link(outer.dir() + "/sub", base + "/inner"),
+           "a running project linked from another folder");
+    const int startTab = app->currentTab;
+    app->currentTab = 2;
+
+    for (const auto &[open, path] : {std::pair<QString, QString>{"e", testDir + "/alias/e.whtt"}, {"inner", outer.whtt()}}) {
+        app->currentProject = open;
+        answers = {press(_OK)};
+        seen.clear();
+        app->deleteProjectPath(path);
+        expect(seen.size() == 1 && startsBox(0, _DELETE_OPEN), qPrintable("Delete refuses " + path + " while " + open + " runs"));
+    }
+
+    app->currentTab = startTab;
+    expect(QDir(e.dir() + "/hts-cache").exists() && QDir(outer.dir() + "/hts-cache").exists(), "the running projects stay");
+#endif
+
+    // Before page 2 the open project is deleted and closed, so Next on the project page cannot make it again.
+    QComboBox *name = app->findChild<QComboBox *>("comboProjName");
+    QLineEdit *basePath = app->findChild<QLineEdit *>("editBasePath");
+    expect(name != nullptr && basePath != nullptr, "the project page has a name box and a base path");
+
+    if (name == nullptr || basePath == nullptr) {
+        return exitCode();
+    }
+
+    basePath->setText(base);
+
+    // Page 0, the project picked by another name, then Next twice: the project page has no name to make.
+    expect(app->currentTab == 0, "the wizard starts on page 0");
+    app->currentProject = keep.name;
+#ifdef Q_OS_WIN
+    const QString keepPath = keep.whtt();
+#else
+    const QString keepPath = testDir + "/alias/keep.whtt";
+#endif
+    answers = {press(_TRASH)};
+    seen.clear();
+    app->deleteProjectPath(keepPath);
+    expect(seen.size() == 1 && !QFileInfo::exists(keep.dir()) && app->currentProject.isEmpty(), "Delete takes and closes the open project on page 0");
+    expect(!fileText(base + "/index.html").contains("\"keep/index.html\""), "the top index drops a project deleted alone");
+    app->buttonsWidget->nextButton->click();
+    answers = {press(_OK)};
+    app->buttonsWidget->nextButton->click();
+    expect(app->currentTab == 1 && !QFileInfo::exists(keep.dir()), "Next does not make it again");
+
+    // Page 1, with the project's name typed.
+    name->setEditText(e.name);
+    app->currentProject = e.name;
+    answers = {press(_TRASH)};
+    seen.clear();
+    app->deleteProjectPath(e.whtt());
+    expect(seen.size() == 1 && !QFileInfo::exists(e.dir()) && app->currentProject.isEmpty() && name->currentText().isEmpty(),
+           "Delete takes the open project on page 1 and empties its name");
+    answers = {press(_OK)};
+    app->buttonsWidget->nextButton->click();
+    expect(app->currentTab == 1 && !QFileInfo::exists(e.dir()), "Next on page 1 does not make it again");
+
+    delete app;
+
+    if (failures == 0) {
+        std::printf("deleteproject: all checks passed\n");
+    }
+
+    return exitCode();
+}

@@ -15,8 +15,8 @@ QString elapsedTimeText(int seconds);
 /// Formats bytes/s as "12,29KiB/s (10,09KiB/s)": current, then average.
 QString transferRateText(long current, long average);
 
-/// Returns the progress page's status line. @p blinkOn is the visible half of the paused blink.
+/// Returns the progress page's status line.
 /// @p phase is hts_is_testing() while @p parsing. An unknown phase keeps @p shown.
-QString statusText(bool stopping, bool paused, bool blinkOn, bool parsing, int phase, const QString &shown);
+QString statusText(bool stopping, bool paused, bool parsing, int phase, const QString &shown);
 
 #endif
