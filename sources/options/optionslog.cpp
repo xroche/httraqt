@@ -91,6 +91,18 @@ void optionsLog::singleFileToggled(bool on)
 void optionsLog::initTextPoints()
 {
     *opts << trWidgets {
+        logForm::groupCache, _GROUP_CACHE, "", GROUPBOX, 0
+    };
+    *opts << trWidgets {
+        logForm::groupWebArchives, _GROUP_WEB_ARCHIVES, "", GROUPBOX, 0
+    };
+    *opts << trWidgets {
+        logForm::groupIndexes, _GROUP_INDEXES, "", GROUPBOX, 0
+    };
+    *opts << trWidgets {
+        logForm::groupLog, _LOG, "", GROUPBOX, 0
+    };
+    *opts << trWidgets {
         logForm::comboLogType, -1, "LogType", COMBOBOX, 0
     };
     *opts << trWidgets {

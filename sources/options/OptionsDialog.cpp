@@ -19,6 +19,7 @@
  ***************************************************************************/
 
 #include <algorithm>
+#include <initializer_list>
 #include <QAbstractButton>
 #include <QApplication>
 #include <QSettings>
@@ -250,6 +251,11 @@ OptionsDialog::OptionsDialog(QWidget* parent, Qt::WindowFlags fl)
 
     pBuild->watchCleanUrlsConflicts();
     setToGUI();
+
+    for (OptionsPage *page : std::initializer_list<OptionsPage *> {pFlow, pSpider, pLog}) {
+        page->alignGroupColumns();
+    }
+
     rulesAtOpen = savedText(pRulez->findChild<QTextEdit *>("scanList"));
 
     if (this->mainWindow->global_opt != nullptr) {
@@ -332,9 +338,9 @@ void OptionsDialog::fitPages()
         int widest = 0;
 
         for (QWidget *page : pages) {
-            // A hidden page's layout keeps the sizes it had before the font changed.
-            if (page->layout() != nullptr) {
-                page->layout()->activate();
+            // A hidden page's layouts, nested ones too, keep their sizes from before a font or text change.
+            for (QLayout *layout : page->findChildren<QLayout *>()) {
+                layout->activate();
             }
 
             widest = qMax(widest, page->minimumSizeHint().width());
@@ -390,8 +396,11 @@ void OptionsDialog::getFromGUI()
 
         switch (info.wtype) {
             case CHECKBOX:
-                info.value = static_cast<QCheckBox *>(info.wg)->isChecked() ? 1 : 0;
+            case CHECKBOX_OFF: {
+                const bool inverted = info.wtype == CHECKBOX_OFF;
+                info.value = static_cast<QCheckBox *>(info.wg)->isChecked() != inverted ? 1 : 0;
                 break;
+            }
 
             case EDITLINE: {
                 QLineEdit *edit = static_cast<QLineEdit *>(info.wg);
@@ -526,7 +535,8 @@ void OptionsDialog::setToGUI()
                 break;
             }
 
-            case CHECKBOX: {
+            case CHECKBOX:
+            case CHECKBOX_OFF: {
                 QCheckBox *box = static_cast<QCheckBox *>(info.wg);
                 if(info.idTr != -1) {
                     QString t = translate(info.idTr);
@@ -535,7 +545,9 @@ void OptionsDialog::setToGUI()
 
                 // a box with no profile key, such as a rule preset, keeps the state its page gave it
                 if (optTypeLo != QMetaType::QString && !info.idString.isEmpty()) {
-                    if (info.value.toInt() == 1) {
+                    const bool inverted = info.wtype == CHECKBOX_OFF;
+
+                    if ((info.value.toInt() == 1) != inverted) {
                         box->setCheckState(Qt::Checked);
                     } else {
                         box->setCheckState(Qt::Checked); // for toggling

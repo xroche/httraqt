@@ -25,222 +25,251 @@
   <property name="windowTitle">
    <string>Form</string>
   </property>
-  <layout class="QVBoxLayout" name="verticalLayout">
+  <layout class="QVBoxLayout" name="pageLayout">
+   <property name="leftMargin">
+    <number>0</number>
+   </property>
+   <property name="rightMargin">
+    <number>0</number>
+   </property>
    <item>
-    <layout class="QFormLayout" name="formLayout">
-     <property name="fieldGrowthPolicy">
-      <enum>QFormLayout::AllNonFixedFieldsGrow</enum>
+    <widget class="QGroupBox" name="groupCache">
+     <property name="title">
+      <string>Cache</string>
      </property>
-     <property name="labelAlignment">
-      <set>Qt::AlignLeading|Qt::AlignVCenter</set>
+     <layout class="QGridLayout" name="layoutCache" columnstretch="0,1">
+      <item row="0" column="0" colspan="2">
+       <widget class="QCheckBox" name="checkStoreAll">
+        <property name="sizePolicy">
+         <sizepolicy hsizetype="Expanding" vsizetype="Fixed">
+          <horstretch>0</horstretch>
+          <verstretch>0</verstretch>
+         </sizepolicy>
+        </property>
+        <property name="text">
+         <string>Store ALL files in cache</string>
+        </property>
+       </widget>
+      </item>
+      <item row="1" column="0" colspan="2">
+       <widget class="QCheckBox" name="checkNoRecatch">
+        <property name="sizePolicy">
+         <sizepolicy hsizetype="Expanding" vsizetype="Fixed">
+          <horstretch>0</horstretch>
+          <verstretch>0</verstretch>
+         </sizepolicy>
+        </property>
+        <property name="text">
+         <string>Do not re-download locally erased files</string>
+        </property>
+       </widget>
+      </item>
+     </layout>
+    </widget>
+   </item>
+   <item>
+    <widget class="QGroupBox" name="groupWebArchives">
+     <property name="title">
+      <string>Web archives</string>
      </property>
-     <property name="formAlignment">
-      <set>Qt::AlignLeading|Qt::AlignTop</set>
+     <layout class="QGridLayout" name="layoutWebArchives" columnstretch="0,1">
+      <item row="0" column="0" colspan="2">
+       <widget class="QCheckBox" name="checkWarc">
+        <property name="text">
+         <string>Write WARC archive</string>
+        </property>
+       </widget>
+      </item>
+      <item row="1" column="0">
+       <widget class="QLabel" name="labelWarcFile">
+        <property name="text">
+         <string>WARC archive name:</string>
+        </property>
+        <property name="buddy">
+         <cstring>editWarcFile</cstring>
+        </property>
+       </widget>
+      </item>
+      <item row="1" column="1">
+       <widget class="QLineEdit" name="editWarcFile" />
+      </item>
+      <item row="2" column="0" colspan="2">
+       <layout class="QHBoxLayout" name="layoutWarcOptions">
+        <property name="leftMargin">
+         <number>20</number>
+        </property>
+        <item>
+         <widget class="QCheckBox" name="checkWarcCdx">
+          <property name="text">
+           <string>Also write a CDXJ index</string>
+          </property>
+         </widget>
+        </item>
+        <item>
+         <widget class="QCheckBox" name="checkWacz">
+          <property name="text">
+           <string>Package the archive as WACZ</string>
+          </property>
+         </widget>
+        </item>
+        <item>
+         <spacer name="spacerWarcOptions">
+          <property name="orientation">
+           <enum>Qt::Horizontal</enum>
+          </property>
+          <property name="sizeHint" stdset="0">
+           <size>
+            <width>0</width>
+            <height>0</height>
+           </size>
+          </property>
+         </spacer>
+        </item>
+       </layout>
+      </item>
+      <item row="3" column="0">
+       <widget class="QLabel" name="labelWarcMaxSize">
+        <property name="text">
+         <string>WARC segment size limit:</string>
+        </property>
+        <property name="buddy">
+         <cstring>editWarcMaxSize</cstring>
+        </property>
+       </widget>
+      </item>
+      <item row="3" column="1">
+       <widget class="QLineEdit" name="editWarcMaxSize" />
+      </item>
+      <item row="4" column="0" colspan="2">
+       <widget class="QCheckBox" name="checkMailIndex">
+        <property name="text">
+         <string>Build a mail archive</string>
+        </property>
+       </widget>
+      </item>
+      <item row="5" column="0" colspan="2">
+       <widget class="QCheckBox" name="checkSingleFile">
+        <property name="text">
+         <string>Inline assets as data: URIs (self-contained pages)</string>
+        </property>
+       </widget>
+      </item>
+      <item row="6" column="0">
+       <widget class="QLabel" name="labelSingleFileMax">
+        <property name="buddy">
+         <cstring>editSingleFileMax</cstring>
+        </property>
+        <property name="text">
+         <string>Largest inlined asset (bytes):</string>
+        </property>
+       </widget>
+      </item>
+      <item row="6" column="1">
+       <widget class="QLineEdit" name="editSingleFileMax" />
+      </item>
+     </layout>
+    </widget>
+   </item>
+   <item>
+    <widget class="QGroupBox" name="groupIndexes">
+     <property name="title">
+      <string>Indexes</string>
      </property>
-     <item row="0" column="0" colspan="2">
-      <widget class="QCheckBox" name="checkStoreAll">
-       <property name="sizePolicy">
-        <sizepolicy hsizetype="Expanding" vsizetype="Expanding">
-         <horstretch>0</horstretch>
-         <verstretch>0</verstretch>
-        </sizepolicy>
-       </property>
-       <property name="text">
-        <string>Store ALL files in cache</string>
-       </property>
-      </widget>
-     </item>
-     <item row="1" column="0" colspan="2">
-      <widget class="QCheckBox" name="checkNoRecatch">
-       <property name="sizePolicy">
-        <sizepolicy hsizetype="Expanding" vsizetype="Expanding">
-         <horstretch>0</horstretch>
-         <verstretch>0</verstretch>
-        </sizepolicy>
-       </property>
-       <property name="text">
-        <string>Do not re-download locally erased files</string>
-       </property>
-      </widget>
-     </item>
-     <item row="2" column="0" colspan="2">
-      <widget class="QCheckBox" name="checkWarc">
-       <property name="text">
-        <string>Write WARC archive</string>
-       </property>
-      </widget>
-     </item>
-     <item row="3" column="0">
-      <widget class="QLabel" name="labelWarcFile">
-       <property name="text">
-        <string>WARC archive name:</string>
-       </property>
-       <property name="buddy">
-        <cstring>editWarcFile</cstring>
-       </property>
-      </widget>
-     </item>
-     <item row="3" column="1">
-      <widget class="QLineEdit" name="editWarcFile"/>
-     </item>
-     <item row="4" column="0" colspan="2">
-      <layout class="QHBoxLayout" name="layoutWarcOptions">
-       <property name="leftMargin">
-        <number>20</number>
-       </property>
-       <item>
-        <widget class="QCheckBox" name="checkWarcCdx">
-         <property name="text">
-          <string>Also write a CDXJ index</string>
-         </property>
-        </widget>
-       </item>
-       <item>
-        <widget class="QCheckBox" name="checkWacz">
-         <property name="text">
-          <string>Package the archive as WACZ</string>
-         </property>
-        </widget>
-       </item>
-       <item>
-        <spacer name="spacerWarcOptions">
-         <property name="orientation">
-          <enum>Qt::Horizontal</enum>
-         </property>
-         <property name="sizeHint" stdset="0">
-          <size>
-           <width>0</width>
-           <height>0</height>
-          </size>
-         </property>
-        </spacer>
-       </item>
-      </layout>
-     </item>
-     <item row="5" column="0">
-      <widget class="QLabel" name="labelWarcMaxSize">
-       <property name="text">
-        <string>WARC segment size limit:</string>
-       </property>
-       <property name="buddy">
-        <cstring>editWarcMaxSize</cstring>
-       </property>
-      </widget>
-     </item>
-     <item row="5" column="1">
-      <widget class="QLineEdit" name="editWarcMaxSize"/>
-     </item>
-     <item row="6" column="0">
-      <widget class="QCheckBox" name="checkLogFiles">
-       <property name="sizePolicy">
-        <sizepolicy hsizetype="Expanding" vsizetype="Expanding">
-         <horstretch>0</horstretch>
-         <verstretch>0</verstretch>
-        </sizepolicy>
-       </property>
-       <property name="text">
-        <string>Create Log files</string>
-       </property>
-      </widget>
-     </item>
-     <item row="6" column="1">
-      <widget class="QComboBox" name="comboLogType">
-       <property name="sizePolicy">
-        <sizepolicy hsizetype="Expanding" vsizetype="Fixed">
-         <horstretch>0</horstretch>
-         <verstretch>0</verstretch>
-        </sizepolicy>
-       </property>
-      </widget>
-     </item>
-     <item row="7" column="0">
-      <widget class="QCheckBox" name="checkBuildTopIndex">
-       <property name="sizePolicy">
-        <sizepolicy hsizetype="Expanding" vsizetype="Expanding">
-         <horstretch>0</horstretch>
-         <verstretch>0</verstretch>
-        </sizepolicy>
-       </property>
-       <property name="text">
-        <string>Build top index</string>
-       </property>
-      </widget>
-     </item>
-     <item row="8" column="0">
-      <widget class="QCheckBox" name="checkMakeIndex">
-       <property name="sizePolicy">
-        <sizepolicy hsizetype="Expanding" vsizetype="Expanding">
-         <horstretch>0</horstretch>
-         <verstretch>0</verstretch>
-        </sizepolicy>
-       </property>
-       <property name="text">
-        <string>Make an index</string>
-       </property>
-      </widget>
-     </item>
-     <item row="9" column="0" colspan="2">
-      <widget class="QCheckBox" name="checkMakeWordbase">
-       <property name="sizePolicy">
-        <sizepolicy hsizetype="Expanding" vsizetype="Expanding">
-         <horstretch>0</horstretch>
-         <verstretch>0</verstretch>
-        </sizepolicy>
-       </property>
-       <property name="text">
-        <string>Make a word database</string>
-       </property>
-      </widget>
-     </item>
-     <item row="10" column="0" colspan="2">
-      <widget class="QCheckBox" name="checkMailIndex">
-       <property name="text">
-        <string>Build a mail archive</string>
-       </property>
-      </widget>
-     </item>
-     <item row="11" column="0" colspan="2">
-      <widget class="QCheckBox" name="checkSingleFile">
-       <property name="text">
-        <string>Inline assets as data: URIs (self-contained pages)</string>
-       </property>
-      </widget>
-     </item>
-     <item row="12" column="0">
-      <widget class="QLabel" name="labelSingleFileMax">
-       <property name="buddy">
-        <cstring>editSingleFileMax</cstring>
-       </property>
-       <property name="text">
-        <string>Largest inlined asset (bytes):</string>
-       </property>
-      </widget>
-     </item>
-     <item row="12" column="1">
-      <widget class="QLineEdit" name="editSingleFileMax"/>
-     </item>
-     <item row="13" column="0" colspan="2">
-      <widget class="QCheckBox" name="checkChanges">
-       <property name="text">
-        <string>Report what changed since the previous mirror</string>
-       </property>
-      </widget>
-     </item>
-     <item row="14" column="0" colspan="2">
-      <widget class="QCheckBox" name="checkManifest">
-       <property name="text">
-        <string>Write a list of the downloaded files (hts-manifest.jsonl)</string>
-       </property>
-      </widget>
-     </item>
-     <item row="15" column="0" colspan="2">
-      <widget class="QCheckBox" name="checkEvents">
-       <property name="text">
-        <string>Write a list of the refused links (hts-events.jsonl)</string>
-       </property>
-      </widget>
-     </item>
-    </layout>
+     <layout class="QGridLayout" name="layoutIndexes" columnstretch="0,1">
+      <item row="0" column="0" colspan="2">
+       <widget class="QCheckBox" name="checkBuildTopIndex">
+        <property name="sizePolicy">
+         <sizepolicy hsizetype="Expanding" vsizetype="Fixed">
+          <horstretch>0</horstretch>
+          <verstretch>0</verstretch>
+         </sizepolicy>
+        </property>
+        <property name="text">
+         <string>Build top index</string>
+        </property>
+       </widget>
+      </item>
+      <item row="1" column="0" colspan="2">
+       <widget class="QCheckBox" name="checkMakeIndex">
+        <property name="sizePolicy">
+         <sizepolicy hsizetype="Expanding" vsizetype="Fixed">
+          <horstretch>0</horstretch>
+          <verstretch>0</verstretch>
+         </sizepolicy>
+        </property>
+        <property name="text">
+         <string>Make an index</string>
+        </property>
+       </widget>
+      </item>
+      <item row="2" column="0" colspan="2">
+       <widget class="QCheckBox" name="checkMakeWordbase">
+        <property name="sizePolicy">
+         <sizepolicy hsizetype="Expanding" vsizetype="Fixed">
+          <horstretch>0</horstretch>
+          <verstretch>0</verstretch>
+         </sizepolicy>
+        </property>
+        <property name="text">
+         <string>Make a word database</string>
+        </property>
+       </widget>
+      </item>
+     </layout>
+    </widget>
+   </item>
+   <item>
+    <widget class="QGroupBox" name="groupLog">
+     <property name="title">
+      <string>Log</string>
+     </property>
+     <layout class="QGridLayout" name="layoutLog" columnstretch="0,1">
+      <item row="0" column="0">
+       <widget class="QCheckBox" name="checkLogFiles">
+        <property name="sizePolicy">
+         <sizepolicy hsizetype="Expanding" vsizetype="Fixed">
+          <horstretch>0</horstretch>
+          <verstretch>0</verstretch>
+         </sizepolicy>
+        </property>
+        <property name="text">
+         <string>Create Log files</string>
+        </property>
+       </widget>
+      </item>
+      <item row="0" column="1">
+       <widget class="QComboBox" name="comboLogType">
+        <property name="sizePolicy">
+         <sizepolicy hsizetype="Expanding" vsizetype="Fixed">
+          <horstretch>0</horstretch>
+          <verstretch>0</verstretch>
+         </sizepolicy>
+        </property>
+       </widget>
+      </item>
+      <item row="1" column="0" colspan="2">
+       <widget class="QCheckBox" name="checkChanges">
+        <property name="text">
+         <string>Report what changed since the previous mirror</string>
+        </property>
+       </widget>
+      </item>
+      <item row="2" column="0" colspan="2">
+       <widget class="QCheckBox" name="checkManifest">
+        <property name="text">
+         <string>Write a list of the downloaded files (hts-manifest.jsonl)</string>
+        </property>
+       </widget>
+      </item>
+      <item row="3" column="0" colspan="2">
+       <widget class="QCheckBox" name="checkEvents">
+        <property name="text">
+         <string>Write a list of the refused links (hts-events.jsonl)</string>
+        </property>
+       </widget>
+      </item>
+     </layout>
+    </widget>
    </item>
    <item>
     <spacer name="verticalSpacer">
@@ -257,6 +286,6 @@
    </item>
   </layout>
  </widget>
- <resources/>
- <connections/>
+ <resources />
+ <connections />
 </ui>

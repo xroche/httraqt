@@ -18,6 +18,8 @@ class OptionsPage : public QWidget
     public:
         /// @p parent must be the OptionsDialog that owns the page.
         OptionsPage(QWidget *parent, Qt::WindowFlags fl);
+        /// Lines up the fields across this page's group boxes. Call once the texts are set.
+        void alignGroupColumns();
 
     protected:
         /// Caps @p edit at @p lines lines of its own font, frame included.

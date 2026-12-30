@@ -92,6 +92,18 @@ QLineEdit *optionsFlow::unreadableField() const
 void optionsFlow::initTextPoints()
 {
     *opts << trWidgets {
+        flowForm::groupConnections, _GROUP_CONNECTIONS, "", GROUPBOX, 0
+    };
+    *opts << trWidgets {
+        flowForm::groupTimeouts, _GROUP_TIMEOUTS, "", GROUPBOX, 0
+    };
+    *opts << trWidgets {
+        flowForm::groupSpeed, _GROUP_SPEED, "", GROUPBOX, 0
+    };
+    *opts << trWidgets {
+        flowForm::groupFlowRequests, _GROUP_REQUESTS, "", GROUPBOX, 0
+    };
+    *opts << trWidgets {
         flowForm::label1201_2, _NR_CONN, "", LABEL,  0
     };
     *opts << trWidgets {

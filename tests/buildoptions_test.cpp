@@ -8,6 +8,7 @@
 #include <QApplication>
 #include <QCheckBox>
 #include <QComboBox>
+#include <QFile>
 #include <QLabel>
 #include <QRegularExpression>
 #include <QSettings>
@@ -206,6 +207,55 @@ void okKeepsTick(HTTraQt *app)
     expect(cOptions::prOptions.value("CleanUrls").toInt() == 1, "OK on a project with a conflict saves Clean URLs on");
 }
 
+// Does the purge box tick when the stored "NoPurgeOldFiles" is not 1, and save that key as before?
+void purgeBox(HTTraQt *app)
+{
+    // The key is absent, 0, 1 or junk.
+    const struct {
+        const char *line;
+        bool ticked;
+        int saved;
+    } projects[] = {{"", true, 0}, {"NoPurgeOldFiles=0\r\n", true, 0}, {"NoPurgeOldFiles=1\r\n", false, 1}, {"NoPurgeOldFiles=2\r\n", true, 0}};
+    int count = 0;
+
+    for (const auto &p : projects) {
+        const QByteArray what = QByteArray("project \"") + QByteArray(p.line).trimmed() + "\": ";
+        const QString path = tmpDir->filePath(QString("purge%1.ini").arg(count++));
+        QFile file(path);
+        expect(file.open(QIODevice::WriteOnly) && file.write(QByteArray("Charset=UTF-8\r\nProfileFormat=1\r\n") + p.line) >= 0, what + "written");
+        file.close();
+        app->initOptions();
+        {
+            QSettings s(path, iniFormat());
+            app->loadOptions(&s);
+        }
+
+        OptionsDialog d(app);
+        QCheckBox *b = d.findChild<QCheckBox *>("label1036");
+        expect(b != nullptr && b->isChecked() == p.ticked, what + (p.ticked ? "purge ticked" : "purge unticked"));
+
+        if (b == nullptr) {
+            return;
+        }
+
+        d.getFromGUI();
+        expect(cOptions::prOptions.value("NoPurgeOldFiles").toInt() == p.saved, what + "saves the value back");
+        expect(engineArgs(app).contains("--purge-old=0") == !p.ticked, what + (p.ticked ? "purges" : "does not purge"));
+        b->setChecked(!b->isChecked());
+        d.getFromGUI();
+        expect(cOptions::prOptions.value("NoPurgeOldFiles").toInt() == (p.ticked ? 1 : 0), what + "a flipped box saves the other value");
+        expect(engineArgs(app).contains("--purge-old=0") == p.ticked, what + "a flipped box turns purging " + (p.ticked ? "off" : "on"));
+    }
+
+    app->initOptions();
+    OptionsDialog d(app);
+    QCheckBox *b = d.findChild<QCheckBox *>("label1036");
+    expect(b->isChecked(), "purge is ticked for a new project");
+    expect(QString(b->text()).remove(QLatin1Char('&')) == d.translate(_PURGE_OLD) && b->toolTip() == d.translate(_PURGE_OLD_TIP), "purge says what it does");
+    d.getFromGUI();
+    expect(cOptions::prOptions.value("NoPurgeOldFiles").toInt() == 0, "a new project saves NoPurgeOldFiles=0");
+}
+
 // Do get-files mode and options typed in the URL box hold back --clean-urls?
 void hiddenConflicts(HTTraQt *app)
 {
@@ -281,6 +331,7 @@ int main(int argc, char **argv)
     conflictBox(app, "MailIndex", "checkMailIndex");
     typeCheck(app);
     okKeepsTick(app);
+    purgeBox(app);
     hiddenConflicts(app);
     optionHelp(app);
 

@@ -22,7 +22,7 @@ static const char *forms[OPTION_SITES] = {"proxyForm", "rulezForm", "limitsForm"
                                           "spiderForm", "mimeForm", "browserForm", "logForm", "expertsForm"
                                          };
 static const char *firstFields[OPTION_SITES] = {"editProxy", "label1021_3", "comboMaxDep", "labelConn", "label1023", "label1045",
-                                                "label1237", "ident01", "label1053_1", "checkStoreAll", "label1029"
+                                                "label1238", "ident01", "label1053_1", "checkStoreAll", "label1029"
                                                };
 
 static void expect(bool ok, const QString &what, const QString &detail = QString())
@@ -114,8 +114,8 @@ static void tabOrder(HTTraQt *app)
     const QMap<int, QStringList> want = {
         {0, {"editProxy", "editPort", "comboProxyType", "editLogin", "editPass", "labelHide", "labelFtp"}},
         {2, {"comboMaxDep", "comboMaxExtDep", "editMaxHtml", "editMaxNHtml", "editMaxSize", "editPause", "comboMaxTime", "comboMaxTransf", "comboMaxConn", "comboMaxLinks"}},
-        {3, {"labelConn", "label1033", "labelTimeout", "label1031_2", "labelRetries", "label1055", "label1032", "checkCheckCert", "checkNoCompression", "comboIPVersion", "comboMptcp", "editBind", "editPauseFiles", "editMaxRetryAfter"}},
-        {6, {"label1237", "label1238", "label1239", "label1033_2", "label1242", "label1243", "editHostAlias", "label1241", "label1240", "editCookiesFile", "browseCookiesFile", "checkSitemap", "editSitemapUrl"}},
+        {3, {"labelConn", "label1033", "comboIPVersion", "comboMptcp", "editBind", "labelTimeout", "label1031_2", "labelRetries", "editMaxRetryAfter", "label1055", "label1032", "editPauseFiles", "checkCheckCert", "checkNoCompression"}},
+        {6, {"label1238", "label1239", "label1033_2", "checkSitemap", "editSitemapUrl", "label1237", "editCookiesFile", "browseCookiesFile", "label1241", "label1240", "label1242", "label1243", "editHostAlias"}},
         {10, {"label1029", "label1046", "label1047", "label1048", "label1049", "editStripQuery", "label1021_2", "comboTypeCheck"}},
     };
 

@@ -84,6 +84,15 @@ void optionsSpider::browseCookiesFile()
 void optionsSpider::initTextPoints()
 {
     *opts << trWidgets {
+        spiderForm::groupFindingLinks, _GROUP_FINDING_LINKS, "", GROUPBOX, 0
+    };
+    *opts << trWidgets {
+        spiderForm::groupCookies, _GROUP_COOKIES, "", GROUPBOX, 0
+    };
+    *opts << trWidgets {
+        spiderForm::groupSpiderRequests, _GROUP_REQUESTS, "", GROUPBOX, 0
+    };
+    *opts << trWidgets {
         spiderForm::label1245, _CHECK_DOC_TYPE, "", LABEL,  0
     };
     *opts << trWidgets {
