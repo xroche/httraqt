@@ -23,6 +23,7 @@
 #include "includes/optionsbuild.h"
 #include "../main/includes/httraqt.h"
 #include "../main/includes/resourcedirs.h"
+#include "../main/includes/announce.h"
 
 optionsBuild::optionsBuild(QWidget* parent, Qt::WindowFlags fl)
     : OptionsPage(parent, fl), Ui::buildForm()
@@ -91,6 +92,12 @@ void optionsBuild::updateCleanUrls()
 
     buildForm::checkCleanUrls->setEnabled(!refused);
     buildForm::checkCleanUrls->setToolTip(this->dialog->translate(refused ? _CLEAN_URLS_BLOCKED : _CLEAN_URLS_TIP));
+
+    // Screen readers hear why the box just turned grey, but not when the dialog opens.
+    if (refused && buildForm::labelCleanUrlsBlocked->isHidden() && dialog->isVisible()) {
+        announce(buildForm::labelCleanUrlsBlocked, buildForm::labelCleanUrlsBlocked->text());
+    }
+
     buildForm::labelCleanUrlsBlocked->setVisible(refused);
 }
 
@@ -158,7 +165,8 @@ void optionsBuild::saveBuildString()
 void optionsBuild::confirmUserStructure(int row)
 {
     if (row == cOptions::userStructureRow && shownStructure != row
-            && MessageBox::exec(this, QStringLiteral(PROGRAM_NAME), dialog->translate(_USERDEF_CONFIRM), QMessageBox::Question) != QMessageBox::Yes) {
+            && MessageBox::exec(this, QStringLiteral(PROGRAM_NAME), dialog->translate(_USERDEF_CONFIRM), QMessageBox::Question,
+                               QMessageBox::Yes, dialog->translate(_USE_VERB)) != QMessageBox::Yes) {
         buildForm::label1045->setCurrentIndex(shownStructure);
         return;
     }
@@ -178,7 +186,8 @@ void optionsBuild::callBuildStringDialog()
 
     buildString = buildDialog.text();
 
-    if (MessageBox::exec(this, QStringLiteral(PROGRAM_NAME), dialog->translate(_USERDEF_SELECT), QMessageBox::Question) == QMessageBox::Yes) {
+    if (MessageBox::exec(this, QStringLiteral(PROGRAM_NAME), dialog->translate(_USERDEF_SELECT), QMessageBox::Question, QMessageBox::Yes,
+                        dialog->translate(_USE_VERB), dialog->translate(_NOT_NOW)) == QMessageBox::Yes) {
         buildForm::label1045->setCurrentIndex(cOptions::userStructureRow);
         shownStructure = cOptions::userStructureRow;
         MessageBox::exec(this, QStringLiteral(PROGRAM_NAME), dialog->translate(_USERDEF_CHECK), QMessageBox::Information);

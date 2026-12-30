@@ -33,6 +33,28 @@ int main(int argc, char **argv)
 {
     QApplication app(argc, argv);
 
+    // Run with LC_ALL=fr_FR.UTF-8: the system's "," still works when the GUI language is English.
+    if (argc > 1 && qstrcmp(argv[1], "--system-comma") == 0) {
+        if (QLocale::system().decimalPoint() != ',') {
+            std::printf("SKIP: the system locale %s has no decimal comma\n", qPrintable(QLocale::system().name()));
+            return 0;
+        }
+
+        QLocale::setDefault(QLocale::English);
+        QLineEdit field;
+        setLimitValidator(field);
+        QString typed("0,5");
+        int pos = typed.size();
+
+        if (readLimit(typed) != 0.5 || field.validator()->validate(typed, pos) != QValidator::Acceptable) {
+            std::printf("FAIL: \"0,5\" in English on a %s system reads as %.17g\n", qPrintable(QLocale::system().name()), readLimit(typed));
+            return 1;
+        }
+
+        std::printf("limitfield --system-comma: passed\n");
+        return 0;
+    }
+
     // Each limit, shown and then read back with no edit, must give the same MB value.
     for (double bytes : {100000.0, 50.0, 0.0, 3e8, 9007199254740991.0, -1.0}) {
         const double mb = bytes < 0 ? -1.0 : bytes / 1048576.0;

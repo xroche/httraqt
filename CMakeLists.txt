@@ -17,6 +17,8 @@ SET(CMAKE_CXX_STANDARD 17)
 SET(CMAKE_CXX_STANDARD_REQUIRED ON)
 SET(CMAKE_CXX_EXTENSIONS OFF)
 
+# Hide the APIs that Qt 6.4, the oldest Qt we build with, deprecates. Qt 6.4 reads only the _BEFORE spelling.
+ADD_COMPILE_DEFINITIONS(QT_DISABLE_DEPRECATED_UP_TO=0x060400 QT_DISABLE_DEPRECATED_BEFORE=0x060400)
 # QStringBuilder in every build type, so Debug also catches a dangling `auto` of a QString sum.
 ADD_COMPILE_DEFINITIONS(QT_USE_QSTRINGBUILDER QT_NO_FOREACH QT_NO_CAST_FROM_BYTEARRAY QT_NO_URL_CAST_FROM_STRING QT_NO_CONTEXTLESS_CONNECT QT_NO_CAST_TO_ASCII $<$<NOT:$<CONFIG:Debug>>:QT_NO_DEBUG_OUTPUT>)
 
@@ -381,7 +383,8 @@ ELSE()
     MESSAGE(WARNING "No ${HTTRACK_LANGDIR}/English.txt: the translator_catalog test does not run")
 ENDIF()
 
-HTTRAQT_ADD_TEST(limitfield FORMS LIBS obj_limitfield Qt6::Widgets Httrack::httrack ENV QT_QPA_PLATFORM=offscreen)
+HTTRAQT_ADD_TEST(limitfield FORMS LIBS obj_limitfield Qt6::Widgets Httrack::httrack ENV QT_QPA_PLATFORM=offscreen ${TEST_C_LOCALE})
+HTTRAQT_ADD_TEST(limitfield_system_comma EXE limitfield ARGS --system-comma ENV QT_QPA_PLATFORM=offscreen LC_ALL=fr_FR.UTF-8)
 HTTRAQT_ADD_TEST(emphasis LIBS obj_emphasis Qt6::Widgets ENV QT_QPA_PLATFORM=offscreen)
 HTTRAQT_ADD_TEST(acceptrows LIBS obj_acceptrows Qt6::Core Httrack::httrack)
 HTTRAQT_ADD_TEST(acceptdialog FORMS LIBS obj_AcceptDialog obj_mnemonic obj_fitscreen obj_acceptrows obj_translator Qt6::Widgets Httrack::httrack
@@ -414,6 +417,13 @@ ENDIF()
 
 HTTRAQT_ADD_TEST(qtcatalog LIBS obj_qtcatalog Qt6::Core)
 HTTRAQT_ADD_TEST(projectfiles LIBS obj_projectfiles Qt6::Core HOME projectfiles)
+IF(CMAKE_SYSTEM_NAME STREQUAL "Linux")
+    # Without statx, so CI kernels also run the name_to_handle_at fallback.
+    ADD_EXECUTABLE(projectfiles_nostatx_test tests/projectfiles_test.cpp ${MAIN_DIR}/projectfiles.cpp)
+    TARGET_COMPILE_DEFINITIONS(projectfiles_nostatx_test PRIVATE HTTRAQT_NO_STATX_MNT_ID)
+    TARGET_LINK_LIBRARIES(projectfiles_nostatx_test Qt6::Core)
+    HTTRAQT_ADD_TEST(projectfiles_nostatx EXE projectfiles_nostatx HOME projectfiles_nostatx)
+ENDIF()
 HTTRAQT_ADD_TEST(engineinfo LIBS obj_engineinfo Qt6::Core Httrack::httrack)
 HTTRAQT_ADD_TEST(loginbundle LIBS obj_loginbundle obj_projectfiles obj_scanrules Qt6::Network Httrack::httrack)
 HTTRAQT_ADD_TEST(relogin LIBS obj_relogin Qt6::Core)
@@ -468,6 +478,7 @@ FOREACH(t
     actionpage
     addurllogin
     altletters
+    announce
     buildoptions
     closewindow
     deleteproject
@@ -675,6 +686,12 @@ IF(Python3_Interpreter_FOUND)
         $<TARGET_FILE:${CMAKE_PROJECT_NAME}> HOME smoke_mirror ENV QT_QPA_PLATFORM=offscreen
         PROPERTIES TIMEOUT 900)
     HTTRAQT_ADD_TEST(prune_locales COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/tests/prune_locales_test.py)
+    FIND_PACKAGE(Git)
+    IF(GIT_FOUND)
+        HTTRAQT_ADD_TEST(gen_reuse_toml COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/tests/gen_reuse_toml_test.py)
+    ELSE()
+        MESSAGE(STATUS "No git: the gen_reuse_toml test does not run")
+    ENDIF()
 ELSE()
     MESSAGE(WARNING "No Python 3 interpreter: the smoke_mirror and prune_locales tests do not run")
 ENDIF()

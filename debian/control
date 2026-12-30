@@ -24,6 +24,7 @@ Depends:
  ${shlibs:Depends},
 Recommends:
  httrack-doc,
+ qt6-translations-l10n,
 Description: graphical user interface for the HTTrack website copier
  HTTraQt copies websites to your computer, so you can browse them offline.
  It is a Qt front end to the HTTrack library, with a step-by-step wizard

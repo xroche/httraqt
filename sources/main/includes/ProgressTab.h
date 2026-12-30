@@ -82,10 +82,16 @@ class ProgressTab: public QWidget, public Ui::ProgressTab, public cTranslator
         /// Refits the columns when the font or the style changes.
         void changeEvent(QEvent *event) override;
         /// Ends the pause emphasis, because a mirror can end paused before the next refresh.
+        /// Forgets what screen readers heard when the page alone hides, because the mirror ended.
         void hideEvent(QHideEvent *event) override;
 
     private:
         Emphasis *pauseEmphasis;
+        enum class HeardState { Running, Paused, Stopping };
+        /// Which mirror state did screen readers hear last?
+        HeardState heardState = HeardState::Running;
+        /// Were screen readers told that the mirror has errors?
+        bool heardErrors = false;
         /// Sizes the fixed columns from the font and their texts, then fits them to the table with fitColumns().
         void sizeColumns();
         /// Narrows the bar, then the operation, when the fixed columns leave the file column too little width, so Skip stays on screen while the columns' minimum widths fit.
