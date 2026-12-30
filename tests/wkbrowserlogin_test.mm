@@ -1334,6 +1334,19 @@ std::string finalAfterFailure(const char *profile, NSString *url)
     return r->finalUrl;
 }
 
+/// How many popup windows of session SID are on screen.
+int shownPopups(hts_browser_login_id sid)
+{
+    Session *s = findSession(sid);
+    int n = 0;
+
+    for (HtsBlPopup *p in s != nullptr ? s->popups : @[]) {
+        n += p.window.visible ? 1 : 0;
+    }
+
+    return n;
+}
+
 /// A popup to anything but a web page leaves the login page in place.
 void testBadPopup()
 {
@@ -1355,8 +1368,8 @@ void testBadPopup()
         return;
     }
 
-    // window.open reaches createWebView and the target=_blank click reaches decidePolicy. A loaded data: page
-    // replaces this one, and the page title rides in the last popup's query, so "ok" means all were refused.
+    // window.open and the target=_blank click both reach createWebView. The page title rides in the last popup's
+    // query, so "ok" means none of the refused ones ran in this page.
     NSString *html = [NSString stringWithFormat:@"<!DOCTYPE html><title>ok</title>"
                       "<a id=l target=_blank href='data:text/html,<title>pwn</title>'>l</a><script>"
                       "window.open('data:text/html,<title>pwn</title>'); window.open(\"javascript:document.title='pwn'\");"
@@ -1369,7 +1382,65 @@ void testBadPopup()
     expect(head.find("GET /popped?ok ") != std::string::npos, "a javascript: popup runs nothing in the login page");
     answerAndClose(c, "HTTP/1.1 200 OK\r\nContent-Type: text/html\r\nContent-Length: 0\r\nConnection: close\r\n\r\n");
     ::close(fd);
+    pumpUntil(waitMs, ^{
+        return shownPopups(sid) > 0;
+    });
+    pumpUntil(500, ^{
+        return false;
+    });
+    expect(shownPopups(sid) == 1, ("only the web popup shows a window, got " + std::to_string(shownPopups(sid))).c_str());
     closeRun(r, HTS_BL_CLOSE_DISCARD);
+}
+
+/// A sign-in popup answers its opener through window.opener, then closes itself. BLANK opens it blank first, as
+/// msal-browser does.
+void testPopupSignIn(bool blank)
+{
+    Run run;
+    Run *r = &run;
+    expect(openRun(r, HTS_BL_PROFILE_MEMORY, "wkpopsign") == HTS_BL_RESULT_OK, "open() for the popup sign-in check");
+    const hts_browser_login_id sid = r->sid;
+    Session *s = findSession(sid);
+    int port = 0;
+    const int fd = listenLoopback(&port);
+
+    if (s == nullptr || fd < 0) {
+        expect(false, "the popup sign-in session is open");
+
+        if (fd >= 0) {
+            ::close(fd);
+        }
+
+        return;
+    }
+
+    NSString *auth = [NSString stringWithFormat:@"http://127.0.0.1:%d/auth", port];
+    NSString *opens = blank ? [NSString stringWithFormat:@"var w = window.open('about:blank', 'auth', 'width=300,height=200');"
+                               " setTimeout(function() { w.location = '%@'; }, 300);", auth]
+                      : [NSString stringWithFormat:@"window.open('%@', 'auth', 'width=300,height=200');", auth];
+    NSString *html = [NSString stringWithFormat:@"<!DOCTYPE html><script>window.addEventListener('message', function(e) {"
+                      " location = 'http://127.0.0.1:%d/got?' + e.data; }); %@</script>", port, opens];
+    [s->view loadHTMLString:html baseURL:[NSURL URLWithString:@"http://wk.test/signin"]];
+    std::string head;
+    int c = acceptRequest(fd, &head);
+    expect(head.find("GET /auth ") != std::string::npos, blank ? "the blank popup goes to its sign-in page" : "the popup asks for its page");
+    expect(pumpUntil(waitMs, ^{
+        return shownPopups(sid) == 1;
+    }), "control: the popup shows a window");
+    answerAndClose(c, "HTTP/1.1 200 OK\r\nContent-Type: text/html\r\nConnection: close\r\n\r\n"
+                   "<script>if (window.opener) { window.opener.postMessage('signed', '*'); } window.close();</script>");
+    c = acceptRequest(fd, &head);
+    expect(head.find("GET /got?signed ") != std::string::npos, ("the opener gets the popup's answer, got " + head.substr(0, 40)).c_str());
+    answerAndClose(c, "HTTP/1.1 200 OK\r\nContent-Type: text/html\r\nContent-Length: 0\r\nConnection: close\r\n\r\n");
+    ::close(fd);
+    const bool closed = pumpUntil(waitMs, ^{
+        Session *t = findSession(sid);
+        return t != nullptr && t->popups.count == 0;
+    });
+    expect(closed, "window.close() closes the popup");
+    expect(r->ends == 0, "the popup's window.close() leaves the login open");
+    closeRun(r, HTS_BL_CLOSE_DISCARD);
+    api()->forget("wkpopsign", HTS_BL_PROFILE_MEMORY, 0);
 }
 
 /// A refused connection reports its URL, but a scheme WebKit cannot show keeps the page on screen.
@@ -1706,6 +1777,12 @@ int main(int argc, char **argv)
         }
         @autoreleasepool {
             testBadPopup();
+        }
+        @autoreleasepool {
+            testPopupSignIn(false);
+        }
+        @autoreleasepool {
+            testPopupSignIn(true);
         }
         @autoreleasepool {
             testPendingHistoryFinalUrl();

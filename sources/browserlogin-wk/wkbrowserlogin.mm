@@ -43,6 +43,14 @@
 
 @class HtsBlDelegate;
 
+/// One popup window of a session, and the delegates of its view. It holds the session id, as HtsBlDelegate does.
+@interface HtsBlPopup : NSObject <WKNavigationDelegate, WKUIDelegate, NSWindowDelegate>
+@property(nonatomic) hts_browser_login_id sid;
+@property(nonatomic, strong) NSWindow *window;
+@property(nonatomic, strong) WKWebView *view;
+@property(nonatomic) BOOL webSeen; // a web page started loading, so the window shows
+@end
+
 namespace
 {
 
@@ -115,6 +123,7 @@ struct Session {
     NSWindow *window = nil;
     NSView *webBox = nil;
     WKWebView *view = nil;
+    NSMutableArray<HtsBlPopup *> *popups = [NSMutableArray new]; // the windows its pages opened
     NSTextField *address = nil;
     NSTextField *status = nil;
     WKNavigation *errorNav = nil; // our own TLS error page
@@ -962,8 +971,98 @@ void info(Session *s, const char *key, NSString *value)
     }
 }
 
+/// Closes popup P and forgets it.
+void closePopup(Session *s, HtsBlPopup *p)
+{
+    WKWebView *v = p.view;
+    NSWindow *w = p.window;
+    v.navigationDelegate = nil;
+    v.UIDelegate = nil;
+    [v stopLoading];
+    w.delegate = nil;
+    [w orderOut:nil];
+    [w close];
+
+    if (s != nullptr) {
+        [s->popups removeObject:p];
+    }
+
+    // P may be in one of its own callbacks, so it lives until the run loop turns.
+    post(^{
+        (void) p;
+    });
+}
+
+/// Closes every popup window of S.
+void closePopups(Session *s)
+{
+    for (HtsBlPopup *p in [s->popups copy]) {
+        closePopup(s, p);
+    }
+}
+
+/// Returns the popup of S that shows V, or nil.
+HtsBlPopup *popupOf(Session *s, WKWebView *v)
+{
+    for (HtsBlPopup *p in s->popups) {
+        if (p.view == v) {
+            return p;
+        }
+    }
+
+    return nil;
+}
+
+/// Is U blank, as a popup that gets its address later starts?
+bool blankUrl(NSURL *u)
+{
+    return u == nil || u.absoluteString.length == 0 || [u.absoluteString isEqualToString:@"about:blank"];
+}
+
+/// Opens a popup window for ACTION on CFG, which WebKit derived from the opener so the page keeps window.opener.
+/// Only a web page or a blank one may open, and the window shows once a web page loads in it.
+WKWebView *openPopup(hts_browser_login_id sid, WKWebViewConfiguration *cfg, WKNavigationAction *action,
+                     WKWindowFeatures *features)
+{
+    Session *s = findSession(sid);
+    NSURL *u = action.request.URL;
+
+    if (s == nullptr || s->state != State::Open || s->window == nil || (siteOf(u).empty() && !blankUrl(u))) {
+        return nil;
+    }
+
+    const CGFloat w = features.width != nil && features.width.doubleValue > 0 ? features.width.doubleValue : 500;
+    const CGFloat h = features.height != nil && features.height.doubleValue > 0 ? features.height.doubleValue : 600;
+    NSWindow *win = [[NSWindow alloc] initWithContentRect:NSMakeRect(0, 0, w, h)
+                                                styleMask:NSWindowStyleMaskTitled | NSWindowStyleMaskClosable
+                                                          | NSWindowStyleMaskMiniaturizable | NSWindowStyleMaskResizable
+                                                  backing:NSBackingStoreBuffered
+                                                    defer:NO];
+    win.releasedWhenClosed = NO;
+    const NSRect lf = s->window.frame;
+    [win setFrameOrigin:NSMakePoint(NSMidX(lf) - win.frame.size.width / 2, NSMidY(lf) - win.frame.size.height / 2)];
+    WKWebView *v = [[WKWebView alloc] initWithFrame:win.contentView.bounds configuration:cfg];
+    v.autoresizingMask = NSViewWidthSizable | NSViewHeightSizable;
+
+    if (s->customAgent != nil) {
+        v.customUserAgent = s->customAgent;
+    }
+
+    [win.contentView addSubview:v];
+    HtsBlPopup *p = [HtsBlPopup new];
+    p.sid = sid;
+    p.window = win;
+    p.view = v;
+    v.navigationDelegate = p;
+    v.UIDelegate = p;
+    win.delegate = p;
+    [s->popups addObject:p];
+    return v;
+}
+
 void destroyView(Session *s)
 {
+    closePopups(s);
     WKWebView *v = s->view;
 
     if (v == nil) {
@@ -1457,10 +1556,21 @@ bool testPinned(SecTrustRef trust)
     (void) ucc;
     Session *s = findSession(self.sid);
 
-    // WebKit ignores window.close() from a page it did not open, so the user script reports it.
-    if (s != nullptr && message.frameInfo.isMainFrame) {
-        harvest(s, HTS_BL_RESULT_DONE_WINDOW);
+    if (s == nullptr || !message.frameInfo.isMainFrame) {
+        return;
     }
+
+    // Popups share the user script, so their window.close() lands here too and closes only the popup.
+    if (message.webView != s->view) {
+        if (HtsBlPopup *p = popupOf(s, message.webView)) {
+            closePopup(s, p);
+        }
+
+        return;
+    }
+
+    // WebKit ignores window.close() from a page it did not open, so the user script reports it.
+    harvest(s, HTS_BL_RESULT_DONE_WINDOW);
 }
 
 - (void)observeValueForKeyPath:(NSString *)keyPath
@@ -1491,16 +1601,9 @@ bool testPinned(SecTrustRef trust)
     decidePolicyForNavigationAction:(WKNavigationAction *)action
                     decisionHandler:(void (^)(WKNavigationActionPolicy))handler
 {
-    // target=_blank opens in the same window, and only for a web page.
-    if (action.targetFrame == nil) {
-        if (!siteOf(action.request.URL).empty()) {
-            [webView loadRequest:action.request];
-        }
-
-        handler(WKNavigationActionPolicyCancel);
-        return;
-    }
-
+    (void) webView;
+    (void) action;
+    // A target=_blank link then asks for a popup window.
     handler(WKNavigationActionPolicyAllow);
 }
 
@@ -1509,14 +1612,8 @@ bool testPinned(SecTrustRef trust)
                forNavigationAction:(WKNavigationAction *)action
                     windowFeatures:(WKWindowFeatures *)features
 {
-    (void) configuration;
-    (void) features;
-    // Popups open in the same window, and only for a web page.
-    if (!siteOf(action.request.URL).empty()) {
-        [webView loadRequest:action.request];
-    }
-
-    return nil;
+    (void) webView;
+    return openPopup(self.sid, configuration, action, features);
 }
 
 - (void)webView:(WKWebView *)webView didStartProvisionalNavigation:(WKNavigation *)navigation
@@ -1661,6 +1758,76 @@ bool testPinned(SecTrustRef trust)
     if ((s = findSession(sid)) != nullptr) {
         info(s, "renderer-crash", @"");
     }
+}
+
+@end
+
+@implementation HtsBlPopup
+
+- (BOOL)windowShouldClose:(NSWindow *)sender
+{
+    (void) sender;
+    closePopup(findSession(self.sid), self);
+    return NO;
+}
+
+- (void)webViewDidClose:(WKWebView *)webView
+{
+    (void) webView;
+    closePopup(findSession(self.sid), self);
+}
+
+- (void)webView:(WKWebView *)webView
+    decidePolicyForNavigationAction:(WKNavigationAction *)action
+                    decisionHandler:(void (^)(WKNavigationActionPolicy))handler
+{
+    (void) webView;
+    NSURL *u = action.request.URL;
+    // The popup's main frame stays on web pages, past a blank start.
+    const bool ok = action.targetFrame == nil || !action.targetFrame.isMainFrame || !siteOf(u).empty()
+                    || (!self.webSeen && blankUrl(u));
+    handler(ok ? WKNavigationActionPolicyAllow : WKNavigationActionPolicyCancel);
+}
+
+- (WKWebView *)webView:(WKWebView *)webView
+    createWebViewWithConfiguration:(WKWebViewConfiguration *)configuration
+               forNavigationAction:(WKNavigationAction *)action
+                    windowFeatures:(WKWindowFeatures *)features
+{
+    (void) webView;
+    return openPopup(self.sid, configuration, action, features);
+}
+
+- (void)webView:(WKWebView *)webView didStartProvisionalNavigation:(WKNavigation *)navigation
+{
+    (void) navigation;
+
+    // A javascript: or blank popup never shows.
+    if (!self.webSeen && !siteOf(webView.URL).empty()) {
+        self.webSeen = YES;
+        [self.window makeKeyAndOrderFront:nil];
+    }
+}
+
+- (void)webView:(WKWebView *)webView
+    decidePolicyForNavigationResponse:(WKNavigationResponse *)response
+                      decisionHandler:(void (^)(WKNavigationResponsePolicy))handler
+{
+    (void) webView;
+    Session *s = findSession(self.sid);
+
+    // As for the login page, a site counts once it answered.
+    if (s != nullptr && response.forMainFrame) {
+        addSite(s, response.response.URL);
+    }
+
+    handler(WKNavigationResponsePolicyAllow);
+}
+
+- (void)webView:(WKWebView *)webView didFinishNavigation:(WKNavigation *)navigation
+{
+    (void) navigation;
+    self.window.title = webView.title ?: @"";
 }
 
 @end
