@@ -749,6 +749,14 @@ jobs:
           $dll = "$hw\WinHTTrack\bin\${{ matrix.platform }}\Release\WhttBrowserLogin.dll"
           if (-not (Test-Path $dll)) { throw "no $dll" }
           "LOGIN_DLL=$dll" >> $env:GITHUB_ENV
+          # The test copy, for httrack's conformance suite. httrack-windows runs it on x64 only.
+          if ('${{ matrix.arch }}' -eq 'x64') {
+            & $msbuild "$hw\BrowserLogin\WhttBrowserLogin.vcxproj" /m /p:Configuration=Release /p:Platform=${{ matrix.platform }} /p:VcpkgEnableManifest=true "/p:HttrackRoot=$env:HTTRACK" /p:BrowserLoginTest=true
+            if ($LASTEXITCODE -ne 0) { throw "WhttBrowserLogin test build failed" }
+            $test = "$hw\WinHTTrack\bin\${{ matrix.platform }}\Release-bltest\WhttBrowserLogin.dll"
+            if (-not (Test-Path $test)) { throw "no $test" }
+            "BLSUITE_DLL=$test" >> $env:GITHUB_ENV
+          }
 
       - uses: jurplel/install-qt-action@b344308e4483fc892e0d27b3cd1b173ebdd95f06  # v4.5.0
         with:
@@ -765,7 +773,7 @@ jobs:
           # Without -G, CMake takes the newest Visual Studio, because the two runner images ship different ones.
           cmake -S . -B "$env:RUNNER_TEMP\bld" -A ${{ matrix.platform }} `
             -DCMAKE_PREFIX_PATH="$env:INST" -DCMAKE_COMPILE_WARNING_AS_ERROR=ON `
-            -DHTTRACK_BROWSERLOGIN_DIR="$env:HTTRACK\tests\browserlogin" 2>&1 | Tee-Object "$env:RUNNER_TEMP\cmake.log"
+            -DHTTRACK_BROWSERLOGIN_DIR="$env:HTTRACK\tests\browserlogin" -DHTTRAQT_BLSUITE_WEBVIEW2="$env:BLSUITE_DLL" 2>&1 | Tee-Object "$env:RUNNER_TEMP\cmake.log"
           if ($LASTEXITCODE -ne 0) { throw "cmake failed" }
           $want = "httrack header directory found: " + ($env:INST -replace '\\', '/') + "/include/httrack/"
           if (-not (Select-String -SimpleMatch -Quiet -Path "$env:RUNNER_TEMP\cmake.log" -Pattern $want)) { throw "expected '$want'" }
@@ -777,6 +785,10 @@ jobs:
           }
           cmake --build "$env:RUNNER_TEMP\bld" --config Release --parallel
           if ($LASTEXITCODE -ne 0) { throw "build failed" }
+          if ('${{ matrix.arch }}' -eq 'x64') {
+            $listed = ctest --test-dir "$env:RUNNER_TEMP\bld" -C Release -N -R "^blsuite_webview2(_absent)?$" | Select-String -SimpleMatch "Total Tests: 2"
+            if (-not $listed) { throw "the blsuite_webview2 tests are not registered" }
+          }
 
       - name: Run the tests
         run: ctest --test-dir "$env:RUNNER_TEMP\bld" -C Release --output-on-failure

@@ -1,18 +1,26 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Xavier Roche
 
-// Runs httrack's browser-login conformance suite (tests/browserlogin/blsuite.c) against the Qt WebEngine backend.
-// Usage: blsuite_test BLSERVER_DIR PYTHON [--absent-leg]. The scratch folder is HTTRAQT_TEST_DIR, from run_home.cmake.
+// Runs httrack's browser-login conformance suite (tests/browserlogin/blsuite.c) against the Qt WebEngine backend, or
+// with --backend against the WebView2 library WhttBrowserLogin.dll.
+// Usage: blsuite_test BLSERVER_DIR PYTHON [--absent-leg] [--backend LIB]. The scratch folder is HTTRAQT_TEST_DIR,
+// from run_home.cmake.
 
 #include <QApplication>
 #include <QDeadlineTimer>
 #include <QDir>
 #include <QEventLoop>
+#include <QLibrary>
 #include <QScreen>
 #include <QTimer>
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
+#ifdef Q_OS_WIN
+#include <shlobj.h>
+#else
+#include <csignal>
+#endif
 #include "blserver_helpers.h"
 #include "blsuite.h"
 #include "qtbrowserlogin.h"
@@ -36,8 +44,9 @@ bool enterScratch(const QString &scratch)
         {"HOME", "home"}, {"TMPDIR", "tmp"}, {"XDG_CONFIG_HOME", "config"}, {"XDG_DATA_HOME", "data"},
         {"XDG_CACHE_HOME", "cache"}, {"XDG_STATE_HOME", "state"}, {"XDG_RUNTIME_DIR", "run"},
 #ifdef Q_OS_WIN
-        {"USERPROFILE", "home"}, {"LOCALAPPDATA", "localappdata"}, {"APPDATA", "appdata"}, {"TMP", "tmp"},
-        {"TEMP", "tmp"},
+        // The shell builds its known folders from USERPROFILE, so they keep their usual place under it.
+        {"USERPROFILE", "home"}, {"LOCALAPPDATA", "home/AppData/Local"}, {"APPDATA", "home/AppData/Roaming"},
+        {"TMP", "tmp"}, {"TEMP", "tmp"},
 #endif
     };
 
@@ -92,11 +101,23 @@ void reportLine(void *ctx, blsuite_verdict verdict, const char *caseName, const 
     std::fflush(stdout);
 }
 
-/// Ends the process at once with CODE, so a WebEngine teardown crash cannot change the verdict.
-[[noreturn]] void quitNow(QProcess &server, int code)
+/// Kills blserver.py, then exits with CODE at once, so a WebEngine teardown crash cannot change the verdict.
+[[noreturn]] void quitNow(QProcess &server, qint64 serverPid, int code)
 {
     server.kill();
     server.waitForFinished(5000);
+
+    if (serverPid > 0) {
+#ifdef Q_OS_WIN
+        if (HANDLE h = OpenProcess(PROCESS_TERMINATE, FALSE, static_cast<DWORD>(serverPid))) {
+            TerminateProcess(h, 1);
+            CloseHandle(h);
+        }
+#else
+        ::kill(static_cast<pid_t>(serverPid), SIGKILL);
+#endif
+    }
+
     std::fflush(stdout);
     std::fflush(stderr);
     std::_Exit(code);
@@ -108,15 +129,28 @@ int main(int argc, char **argv)
 {
     const QByteArray scratchEnv = qgetenv("HTTRAQT_TEST_DIR");
 
-    if (argc < 3 || scratchEnv.isEmpty()) {
-        std::printf("usage: HTTRAQT_TEST_DIR=SCRATCH blsuite_test BLSERVER_DIR PYTHON [--absent-leg]\n");
+    bool absentLeg = false;
+    QString backend;
+    bool usage = argc < 3 || scratchEnv.isEmpty();
+
+    for (int i = 3; !usage && i < argc; i++) {
+        if (std::strcmp(argv[i], "--absent-leg") == 0) {
+            absentLeg = true;
+        } else if (std::strcmp(argv[i], "--backend") == 0 && i + 1 < argc) {
+            backend = QFile::decodeName(argv[++i]);
+        } else {
+            usage = true;
+        }
+    }
+
+    if (usage) {
+        std::printf("usage: HTTRAQT_TEST_DIR=SCRATCH blsuite_test BLSERVER_DIR PYTHON [--absent-leg] [--backend LIB]\n");
         return 2;
     }
 
     const QString scratch = QDir(QFile::decodeName(scratchEnv)).absolutePath();
     const QString blserverDir = QFile::decodeName(argv[1]);
     const QString python = QFile::decodeName(argv[2]);
-    const bool absentLeg = argc > 3 && std::strcmp(argv[3], "--absent-leg") == 0;
 
     if (python.isEmpty() || !QFile::exists(python) || !QFile::exists(blserverDir + "/blserver.py")) {
         std::printf("FAIL: blsuite needs Python 3 and httrack's tests/browserlogin, got [%s] [%s]\n", qPrintable(python),
@@ -134,11 +168,14 @@ int main(int argc, char **argv)
     std::printf("blsuite: screen area %dx%d\n", avail.width(), avail.height()); // the suite's window must fit in it
     QProcess server;
     const QString readyFile = scratch + "/ready.json";
-    const QJsonObject ready = startBlserver(server, python, blserverDir, readyFile);
+    // The browser-gone case kills every child of this process, so blserver.py must not be one.
+    const QJsonObject ready = startBlserver(server, python, blserverDir, readyFile, /*detach=*/true);
+    server.waitForFinished(5000);
+    const qint64 serverPid = server.readAllStandardOutput().trimmed().toLongLong();
 
     if (ready.isEmpty()) {
         std::printf("FAIL: blserver.py did not start\n");
-        quitNow(server, 1);
+        quitNow(server, serverPid, 1);
     }
 
     trustBlserverCert(ready);
@@ -147,7 +184,7 @@ int main(int argc, char **argv)
     Report report;
     blsuite_options o;
     std::memset(&o, 0, sizeof(o));
-    o.engine = "qt";
+    o.engine = backend.isEmpty() ? "qt" : "webview2";
     o.ready_file = readyPath.constData();
     o.scratch = scratchPath.constData();
     o.absent_leg = absentLeg ? 1 : 0;
@@ -155,19 +192,44 @@ int main(int argc, char **argv)
     o.get_test = qtBrowserLoginTestTable;
     o.report = reportLine;
     o.report_ctx = &report;
-    const hts_browser_login_api *api = qtBrowserLoginTable(HTS_BROWSER_LOGIN_ABI);
-    const hts_browser_login_test_api *tapi = qtBrowserLoginTestTable(HTS_BROWSER_LOGIN_ABI);
+
+    if (!backend.isEmpty()) {
+#ifdef Q_OS_WIN
+        // WhttBrowserLogin.dll keeps its profiles there, so the suite's disk scan must see that folder.
+        wchar_t local[MAX_PATH];
+        const bool found = SUCCEEDED(SHGetFolderPathW(nullptr, CSIDL_LOCAL_APPDATA, nullptr, SHGFP_TYPE_CURRENT, local));
+        const QString shell = found ? QDir::fromNativeSeparators(QString::fromWCharArray(local)) : QString();
+
+        if (!shell.startsWith(scratch + "/", Qt::CaseInsensitive)) {
+            std::printf("FAIL: the shell's LocalAppData folder [%s] is outside %s\n", qPrintable(shell),
+                        qPrintable(scratch));
+            quitNow(server, serverPid, 1);
+        }
+#endif
+        // Loaded after enterScratch(), as blsuite.h requires, and never unloaded.
+        QLibrary lib(backend);
+        o.get = reinterpret_cast<hts_browser_login_get_fn>(lib.resolve(HTS_BROWSER_LOGIN_ENTRY));
+        o.get_test = reinterpret_cast<hts_browser_login_get_test_fn>(lib.resolve(HTS_BROWSER_LOGIN_TEST_ENTRY));
+
+        if (o.get == nullptr || o.get_test == nullptr) {
+            std::printf("FAIL: %s: %s\n", qPrintable(backend), qPrintable(lib.errorString()));
+            quitNow(server, serverPid, 1);
+        }
+    }
+
+    const hts_browser_login_api *api = o.get(HTS_BROWSER_LOGIN_ABI);
+    const hts_browser_login_test_api *tapi = o.get_test(HTS_BROWSER_LOGIN_ABI);
 
     if (api == nullptr || tapi == nullptr) {
         std::printf("FAIL: the backend serves no ABI %d table\n", HTS_BROWSER_LOGIN_ABI);
-        quitNow(server, 1);
+        quitNow(server, serverPid, 1);
     }
 
     const int r = blsuite_run(api, tapi, hostLoop, nullptr, &o);
 
     if (r < 0) {
         std::printf("FAIL: blsuite_run() refused its arguments or the ready file\n");
-        quitNow(server, 1);
+        quitNow(server, serverPid, 1);
     }
 
     // The verdict is the summary line's, and it must agree with the FAIL lines and the return value.
@@ -177,5 +239,5 @@ int main(int argc, char **argv)
         std::printf("FAIL: %d FAIL line(s) and %d summary line(s) for %d failure(s)\n", report.fails, report.summaries, r);
     }
 
-    quitNow(server, consistent && report.passed ? 0 : 1);
+    quitNow(server, serverPid, consistent && report.passed ? 0 : 1);
 }
