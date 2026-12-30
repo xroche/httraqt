@@ -5,7 +5,6 @@
 # Make <build dir>/HTTraQt.app self-contained, then pack it as <build dir>/HTTraQt.dmg.
 # Usage: make-app.sh <build dir> <libhttrack lib dir> <Qt translations dir>
 # The httrack command line comes from the bin directory next to the lib dir.
-# Homebrew keeps Qt's translations in the qttranslations formula, under share/qt/translations.
 # Set MACDEPLOYQT when macdeployqt is not in PATH.
 set -euo pipefail
 
@@ -43,7 +42,8 @@ rm -f "$webres/qtwebengine_devtools_resources.pak"
 # Qt's own texts, such as Cancel, follow the GUI language through these catalogs.
 qm="$app/Contents/Resources/translations"
 mkdir -p "$qm"
-cp "$qm_src"/qtbase_*.qm "$qm/"
+# Qt has no qtbase catalog for some languages, such as pt_PT, and only an older qt_<locale>.qm.
+find "$qm_src" -maxdepth 1 \( -name 'qtbase_*.qm' -o -name 'qt_*.qm' ! -name 'qt_help_*' \) -exec cp {} "$qm/" \;
 printf 'Translations = Resources/translations\n' >>"$app/Contents/Resources/qt.conf"
 python3 -I "$src_dir/distribution/prune-locales.py" --lang "$app/Contents/Resources/engine-lang" --pak "$webres/qtwebengine_locales" --qm "$qm"
 

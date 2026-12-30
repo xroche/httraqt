@@ -183,12 +183,6 @@ int main(int argc, char *argv[])
     pick(app, "English");
     const QStringList quiet = warnings;
     pick(app, "Francais");
-    qInstallMessageHandler(nullptr);
-
-    if (!quiet.isEmpty() || warnings != QStringList() << "httraqt: no Qt catalog for fr, so Qt's own texts stay in English") {
-        std::printf("FAIL: the Qt catalog warnings are '%s'\n", qPrintable(warnings.join("' '")));
-        failures++;
-    }
 
     for (auto &c : app->catalogs) {
         c.engineFile = tmp.filePath("missing.txt");
@@ -196,6 +190,12 @@ int main(int argc, char *argv[])
 
     app->getLangTable();
     expectQt("Cancel", 0, "a failed engine load");
+    qInstallMessageHandler(nullptr);
+
+    if (!quiet.isEmpty() || warnings != QStringList() << "httraqt: no Qt catalog for fr, so Qt's own texts stay in English") {
+        std::printf("FAIL: the Qt catalog warnings are '%s'\n", qPrintable(warnings.join("' '")));
+        failures++;
+    }
 
     delete app;
 

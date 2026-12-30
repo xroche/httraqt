@@ -443,7 +443,7 @@ jobs:
               || { cat "$RUNNER_TEMP/app-nolang.log"; echo "::error::the control run did not log '$m'"; exit 1; }
           done
           run_app 10 "$RUNNER_TEMP/app.log"
-          # Qt's texts follow French only through the bundled catalogs, and the control run proves the warning shows.
+          # Control: a French app without the Qt catalogs must log the warning.
           defaults write com.httrack.HTTraQt LANGUAGE -string Francais
           mv "$app/Contents/Resources/translations" "$RUNNER_TEMP/qm.hidden"
           run_app 5 "$RUNNER_TEMP/app-noqm.log"
@@ -455,8 +455,13 @@ jobs:
             echo "::error::the app did not load its French Qt catalog"
             exit 1
           fi
-          python3 -c 'import sys; sys.exit("Annuler".encode("utf-16-be") not in open(sys.argv[1], "rb").read())' \
-            "$app/Contents/Resources/translations/qtbase_fr.qm" || { echo "::error::the French Qt catalog has no Annuler"; exit 1; }
+          # The French catalog must hold Cancel and the Window menu's Minimize.
+          python3 -I - "$app/Contents/Resources/translations/qtbase_fr.qm" <<'PY' || { echo "::error::the French Qt catalog lacks a text"; exit 1; }
+          import sys
+          data = open(sys.argv[1], "rb").read()
+          missing = [w for w in ("Annuler", "Réduire") if w.encode("utf-16-be") not in data]
+          sys.exit(f"missing: {missing}" if missing else 0)
+          PY
           defaults write com.httrack.HTTraQt LANGUAGE -string English
 
       - name: Check the app used only its own libraries and resources
