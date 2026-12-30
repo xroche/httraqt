@@ -22,7 +22,8 @@ static QString limitText(double mb)
 
 static bool isDecimalSign(QChar c)
 {
-    return c == '.' || QLocale().decimalPoint() == c;
+    // The system's sign too, as the GUI language may differ.
+    return c == '.' || QLocale().decimalPoint() == c || QLocale::system().decimalPoint() == c;
 }
 
 bool limitTextAllowed(const QString &text)

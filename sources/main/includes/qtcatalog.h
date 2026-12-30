@@ -4,10 +4,14 @@
 #ifndef QTCATALOG_H
 #define QTCATALOG_H
 
+#include <QLocale>
 #include <QString>
 
 /// Returns the locale name Qt's translation files use for the engine catalog language @p iso.
 QString qtLocaleName(const QString &iso);
+
+/// Returns @p system if it has the language and script of @p iso, else the locale of @p iso.
+QLocale uiLocale(const QString &iso, const QLocale &system);
 
 /// Makes setQtTranslation() read @p dir rather than Qt's translations folder. An empty @p dir restores Qt's folder.
 void setQtTranslationsDir(const QString &dir);

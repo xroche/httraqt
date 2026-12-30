@@ -36,6 +36,10 @@ int main(int argc, char **argv)
 
     expectEq(qtLocaleName("zh_TW"), "zh_TW", "zh_TW");
     expectEq(qtLocaleName("pt_BR"), "pt_BR", "pt_BR");
+    expectEq(uiLocale("fr", QLocale("fr_CA")).name(), "fr_CA", "French on a Canadian French system");
+    expectEq(uiLocale("de", QLocale("fr_CA")).name(), "de_DE", "German on a French system");
+    expectEq(uiLocale("pt", QLocale("en_US")).name(), "pt_PT", "Portuguese on an English system");
+    expectEq(uiLocale("zh_TW", QLocale("zh_CN")).name(), "zh_TW", "Traditional Chinese on a Simplified system");
 
     QTemporaryDir tmp;
     const QDir dir(tmp.path());
