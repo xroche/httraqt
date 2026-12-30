@@ -394,7 +394,7 @@ HTTRAQT_ADD_TEST(acceptdialog FORMS LIBS obj_AcceptDialog obj_mnemonic obj_fitsc
 HTTRAQT_ADD_TEST(transferrow FORMS LIBS obj_transferrow obj_translator Qt6::Widgets Httrack::httrack)
 HTTRAQT_ADD_TEST(transferdialog FORMS LIBS obj_TransferDialog obj_mnemonic obj_transferrow obj_translator Qt6::Widgets Httrack::httrack
     ENV QT_QPA_PLATFORM=offscreen)
-HTTRAQT_ADD_TEST(logdialog FORMS LIBS obj_LogDialog obj_mnemonic obj_translator Qt6::Widgets Httrack::httrack ENV QT_QPA_PLATFORM=offscreen)
+HTTRAQT_ADD_TEST(logdialog FORMS LIBS obj_LogDialog obj_mnemonic obj_translator Qt6::Widgets Qt6::Test Httrack::httrack ENV QT_QPA_PLATFORM=offscreen)
 HTTRAQT_ADD_TEST(linkdialog FORMS LIBS obj_LinkDialog obj_mnemonic obj_translator obj_fitscreen Qt6::Widgets Httrack::httrack
     ENV QT_QPA_PLATFORM=offscreen)
 HTTRAQT_ADD_TEST(stoprequest LIBS obj_stoprequest Httrack::httrack)
@@ -546,6 +546,8 @@ FOREACH(m escape tray)
 ENDFOREACH()
 TARGET_LINK_LIBRARIES(treepane_test Qt6::Test) # real key presses
 TARGET_LINK_LIBRARIES(mainwindow_test Qt6::Test)
+TARGET_LINK_LIBRARIES(menus_test Qt6::Test)
+TARGET_LINK_LIBRARIES(treeopen_test Qt6::Test)
 TARGET_LINK_LIBRARIES(dialogfocus_test Qt6::Test)
 TARGET_LINK_LIBRARIES(urlbox_plaintext_test Qt6::Test)
 IF(WIN32)
@@ -588,11 +590,13 @@ IF(HTTRAQT_LOGIN_BROWSER_BUILT)
         Qt6::WebEngineWidgets Qt6::Test Httrack::httrack PROPERTIES TIMEOUT 300)
     # A test that ends the application runs in its own process.
     SET(qtbrowserlogin_modes qtbrowserlogin_run_exit qtbrowserlogin_quit qtbrowserlogin_quit_in_callback
-        qtbrowserlogin_quit_in_forget qtbrowserlogin_quit_while_open qtbrowserlogin_absent_runtime)
+        qtbrowserlogin_quit_in_forget qtbrowserlogin_quit_in_alert qtbrowserlogin_quit_while_open
+        qtbrowserlogin_absent_runtime)
     HTTRAQT_ADD_TEST(qtbrowserlogin_run_exit EXE qtbrowserlogin ARGS --run-exit PROPERTIES TIMEOUT 120)
     HTTRAQT_ADD_TEST(qtbrowserlogin_quit EXE qtbrowserlogin ARGS --quit PROPERTIES TIMEOUT 120)
     HTTRAQT_ADD_TEST(qtbrowserlogin_quit_in_callback EXE qtbrowserlogin ARGS --quit-in-callback PROPERTIES TIMEOUT 120)
     HTTRAQT_ADD_TEST(qtbrowserlogin_quit_in_forget EXE qtbrowserlogin ARGS --quit-in-forget PROPERTIES TIMEOUT 120)
+    HTTRAQT_ADD_TEST(qtbrowserlogin_quit_in_alert EXE qtbrowserlogin ARGS --quit-in-alert PROPERTIES TIMEOUT 120)
     HTTRAQT_ADD_TEST(qtbrowserlogin_quit_while_open EXE qtbrowserlogin ARGS --quit-while-open PROPERTIES TIMEOUT 120)
     HTTRAQT_ADD_TEST(qtbrowserlogin_absent_runtime EXE qtbrowserlogin ARGS --absent-runtime PROPERTIES TIMEOUT 120)
     IF(NOT APPLE)

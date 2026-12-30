@@ -581,7 +581,7 @@ int main(int argc, char *argv[])
         AboutDialog about(app);
         about.show();
         settle();
-        expect(about.label_2->width() >= about.label_2->sizeHint().width(), "9 pt about logo", sizeText(about.label_2->size()));
+        expect(about.bannerButton->width() >= about.bannerButton->sizeHint().width(), "9 pt about logo", sizeText(about.bannerButton->size()));
         BuildStringDialog build(app, QString());
         build.show();
         checkBuildString(&build, "9 pt buildstring");

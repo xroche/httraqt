@@ -44,6 +44,7 @@ int main(int argc, char **argv)
 
     expect(list->count() == 2 && list->currentIndex() == 1, "the clicked transfer is selected");
     expect(text->toPlainText() == "details of b.png" && bar->value() == 25, "its details and progress show");
+    expect(keyboardSelects(text), "the keyboard moves a caret in the details");
 
     int removed = 0;
     QObject::connect(list->model(), &QAbstractItemModel::rowsRemoved, list->model(), [&removed]() {
