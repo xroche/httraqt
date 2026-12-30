@@ -143,6 +143,14 @@ int main(int argc, char **argv)
     check(w->isVisible() && quietShow && !w->windowHandle()->property("_q_showWithoutActivating").toBool() && alerts == 1,
           "the end of a mirror does not show the window without the focus and ask for attention");
 
+#ifdef Q_OS_WIN
+    const bool keepsMaximized = true;
+#else
+    const bool keepsMaximized = false;
+#endif
+    check(HTTraQt::staysInTrayAtMirrorEnd(Qt::WindowMaximized) == keepsMaximized && !HTTraQt::staysInTrayAtMirrorEnd(Qt::WindowNoState),
+          "a maximized window does not stay in the tray at the end of a mirror on Windows only");
+
     // One click on the tray icon restores the window, as on Windows and KDE.
     other.activateWindow(); // offscreen activates any window it shows, so keep this one open behind another
     QApplication::processEvents();

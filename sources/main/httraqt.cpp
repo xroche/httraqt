@@ -491,7 +491,9 @@ void HTTraQt::threadFinished(void)
     finalTab()->showEndState(end, message, reason);
 
     // A window hidden in the tray comes back without the focus, and a minimized one stays, as in WinHTTrack.
-    if (isHidden()) {
+    if (isHidden() && trayIcon != nullptr && staysInTrayAtMirrorEnd(windowState())) {
+        trayIcon->showMessage(PROGRAM_NAME, translate(mirrorEndTitleId(end)));
+    } else if (isHidden()) {
         showFromTrayQuietly();
     }
 
@@ -789,6 +791,7 @@ void HTTraQt::createTrayIcon()
     trayIcon = new QSystemTrayIcon(this);
 
     connect(trayIcon, &QSystemTrayIcon::activated, this, &HTTraQt::iconActivated);
+    connect(trayIcon, &QSystemTrayIcon::messageClicked, this, &HTTraQt::restoreWindow);
 
     trayIcon->setContextMenu(trayIconMenu);
 
@@ -836,6 +839,17 @@ void HTTraQt::restoreWindow()
     show();
     raise();
     activateWindow();
+}
+
+
+bool HTTraQt::staysInTrayAtMirrorEnd(Qt::WindowStates state)
+{
+#ifdef Q_OS_WIN // Windows shows a window without the focus only at its normal size
+    return state.testFlag(Qt::WindowMaximized);
+#else
+    Q_UNUSED(state);
+    return false;
+#endif
 }
 
 
