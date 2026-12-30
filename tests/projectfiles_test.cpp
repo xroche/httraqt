@@ -462,12 +462,17 @@ int main()
     expect(!removeProject(closed, &failed) && failed == closed.dir() + "/hts-cache/full", "an unreadable full folder is named");
     QFile::setPermissions(closed.dir() + "/hts-cache/full", QFile::ReadOwner | QFile::WriteOwner | QFile::ExeOwner);
 
-    // A folder that can be listed but not entered names its first entry.
+    // A folder that can be listed but not entered stops the delete.
     const ProjectRef listOnly{base, "listonly"};
     expect(QDir().mkpath(listOnly.dir() + "/hts-cache/r") && touch(listOnly.dir() + "/hts-cache/r/f"), "list-only project");
     expect(QFile::setPermissions(listOnly.dir() + "/hts-cache/r", QFile::ReadOwner), "lock r");
     failed.clear();
-    expect(!removeProject(listOnly, &failed) && failed == listOnly.dir() + "/hts-cache/r/f", "an entry that cannot be read is named");
+#ifdef Q_OS_LINUX
+    const QString unreadable = listOnly.dir() + "/hts-cache/r/f"; // O_PATH enters it, its entry cannot be read
+#else
+    const QString unreadable = listOnly.dir() + "/hts-cache/r"; // O_SEARCH needs search permission to open it
+#endif
+    expect(!removeProject(listOnly, &failed) && failed == unreadable, "an entry that cannot be read is named");
     QFile::setPermissions(listOnly.dir() + "/hts-cache/r", QFile::ReadOwner | QFile::WriteOwner | QFile::ExeOwner);
 
     // A base folder others may only write and enter still allows the delete.
