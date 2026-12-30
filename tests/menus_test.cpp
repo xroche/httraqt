@@ -205,9 +205,7 @@ int main(int argc, char **argv)
     expectRoles(app, 30, "at start");
     expect(app->macPrefsAct->menuRole() == QAction::PreferencesRole, "Language is macOS's Preferences");
 #ifdef Q_OS_MACOS
-    // Off macOS, Qt maps QKeySequence::Preferences to no key.
-    expect(!app->macPrefsAct->shortcut().isEmpty()
-           && app->macPrefsAct->shortcut() == QKeySequence(QKeySequence::Preferences), "the Preferences item has Cmd+,");
+    expect(app->macPrefsAct->shortcut() == QKeySequence(Qt::CTRL | Qt::Key_Comma), "the Preferences item has Cmd+,");
 #else
     expect(app->macPrefsAct->associatedObjects().isEmpty(), "the Preferences item stays out of the menus outside macOS");
 #endif

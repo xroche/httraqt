@@ -86,7 +86,8 @@ bool HTTraQt::readLangDir()
     connect(langGroup, &QActionGroup::triggered, this, &HTTraQt::setLang);
 
     macPrefsAct = new QAction(this);
-    macPrefsAct->setShortcut(QKeySequence::Preferences);
+    // Ctrl is Cmd on macOS, and QKeySequence::Preferences has no key on the offscreen platform.
+    macPrefsAct->setShortcut(QKeySequence(Qt::CTRL | Qt::Key_Comma));
     connect(macPrefsAct, &QAction::triggered, this, &HTTraQt::chooseLanguage);
 #ifdef Q_OS_MACOS
     menuPreferences->addAction(macPrefsAct);
