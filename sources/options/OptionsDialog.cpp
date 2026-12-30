@@ -275,12 +275,6 @@ OptionsDialog::OptionsDialog(QWidget* parent, Qt::WindowFlags fl)
         giveMnemonics({page}, taken);
     }
 
-    // Two lines kept, so most help texts never move the page.
-    helpLine->setMinimumHeight(2 * helpLine->fontMetrics().lineSpacing());
-    connect(qApp, &QApplication::focusChanged, this, [this](QWidget *, QWidget *now) {
-        showHelp(now);
-    });
-
     emit switchPages(0);
 }
 
@@ -295,24 +289,6 @@ static bool inside(const QWidget *w, const QWidget *top)
     }
 
     return false;
-}
-
-
-void OptionsDialog::showHelp(QWidget *focused)
-{
-    // A combo box list is a popup window of the dialog, but a file dialog or message box is not.
-    if (!inside(focused, this) || (focused->window() != this && focused->window()->windowType() != Qt::Popup)) {
-        return;
-    }
-
-    QString tip;
-
-    // An open combo box list shows the combo box's help.
-    for (QWidget *w = focused; w != this && tip.isEmpty(); w = w->parentWidget()) {
-        tip = w->toolTip();
-    }
-
-    helpLine->setText(tip);
 }
 
 

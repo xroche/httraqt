@@ -117,8 +117,6 @@ class OptionsDialog: public QDialog, public Ui::OptionsDialog, public cTranslato
 
     private:
         void fitPages();
-        // Shows the tooltip of @p focused, or of its nearest parent with one, in the help line, because keyboard users never see tooltips.
-        void showHelp(QWidget *focused);
         // Focuses the first enabled field of @p page in Tab order, or the page list when there is none.
         void focusFirstField(QWidget *page);
         // Greys every input a running mirror does not receive.

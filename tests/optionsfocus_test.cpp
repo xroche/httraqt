@@ -7,8 +7,6 @@
 #include <QAbstractButton>
 #include <QApplication>
 #include <QComboBox>
-#include <QDialog>
-#include <QLabel>
 #include <QLineEdit>
 #include <QPushButton>
 #include <QStandardPaths>
@@ -325,66 +323,6 @@ static void mirrorFocus(HTTraQt *app)
     app->global_opt = NULL;
 }
 
-// Does the line under the page show the focused control's tooltip, as keyboard users see no tooltip?
-static void helpLine(HTTraQt *app)
-{
-    app->initOptions();
-    OptionsDialog d(app);
-    open(d);
-    QLabel *line = d.findChild<QLabel *>("helpLine");
-    const QString proxyTip = d.findChild<QWidget *>("editProxy")->toolTip();
-    expect(!proxyTip.isEmpty() && line->text() == proxyTip, "the help line shows the first field's tooltip", line->text());
-    expect(line->isVisible() && line->height() >= 2 * line->fontMetrics().lineSpacing(), "the help line shows two lines");
-
-    QTest::keyClick(QApplication::focusWidget(), Qt::Key_Tab);
-    expect(focusName() == "editPort" && line->text() == focused()->toolTip() && line->text() != proxyTip,
-           "Tab moves the help to the next field", line->text());
-
-    QComboBox *combo = nullptr;
-
-    for (QComboBox *c : d.findChildren<QComboBox *>()) {
-        if (!c->toolTip().isEmpty() && c->view()->toolTip().isEmpty()) {
-            combo = c;
-            break;
-        }
-    }
-
-    expect(combo != nullptr, "a combo box has help");
-
-    if (combo != nullptr) {
-        for (int n = 0; n < OPTION_SITES; n++) {
-            if (d.pageStack->widget(n)->isAncestorOf(combo)) {
-                d.findChild<QListWidget *>("pageList")->setCurrentRow(n);
-            }
-        }
-
-        QApplication::processEvents();
-        combo->setFocus(Qt::TabFocusReason);
-        line->clear();
-        combo->showPopup();
-        expect(waitFor([combo] { return QApplication::focusWidget() == combo->view(); }) && line->text() == combo->toolTip(),
-               "an open combo box list shows the combo box's help", combo->objectName() + ": " + line->text());
-        combo->hidePopup();
-    }
-
-    QListWidget *list = d.findChild<QListWidget *>("pageList");
-    list->setFocus(Qt::TabFocusReason);
-    expect(list->toolTip().isEmpty() && line->text().isEmpty(), "a control with no help clears the line", line->text());
-
-    d.pushDefault->setFocus(Qt::TabFocusReason);
-    const QString saveTip = line->text();
-    QDialog child(d.pageStack->currentWidget()); // as a file dialog or a message box opens
-    QLineEdit other(&child);
-    other.setToolTip("elsewhere");
-    child.show();
-    child.activateWindow();
-    expect(QTest::qWaitForWindowActive(&child), "the child dialog is active");
-    other.setFocus();
-    expect(waitFor([&other] { return QApplication::focusWidget() == &other; }), "the child dialog's field takes the focus");
-    expect(!saveTip.isEmpty() && line->text() == saveTip,
-           "focus in a child dialog leaves the line alone", line->text());
-}
-
 int main(int argc, char *argv[])
 {
     QStandardPaths::setTestModeEnabled(true); // a run outside ctest must not touch the real settings
@@ -397,7 +335,6 @@ int main(int argc, char *argv[])
     enterAndEsc(app);
     enterOnButton(app);
     mirrorFocus(app);
-    helpLine(app);
     delete app;
     return exitCode();
 }
