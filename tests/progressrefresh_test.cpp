@@ -7,6 +7,7 @@
 #include <cstdio>
 #include <type_traits>
 #include <QApplication>
+#include <QDialog>
 #include <QElapsedTimer>
 #include <QLabel>
 #include <QProgressBar>
@@ -81,7 +82,7 @@ int main(int argc, char **argv)
         app.SInfo.stat_bytes = size.bytes;
         progress->inProcessRefresh();
 
-        QLabel *row = static_cast<QLabel *>(progress->progressSheet->cellWidget(0, 3));
+        QLabel *row = static_cast<QLabel *>(progress->progressSheet->cellWidget(0, SIZE_COLUMN));
         expect(row->text(), size.text, "row size");
         QString title = app.translate(_MIRRINPROGRESS); // the title follows the UI language
         title.replace("%s,", "3/10,");
@@ -94,9 +95,9 @@ int main(int argc, char **argv)
     app.global_opt->state._hts_in_html_parsing = 1;
     app.global_opt->state._hts_in_html_done = 42;
     progress->inProcessRefresh();
-    QProgressBar *bar = static_cast<QProgressBar *>(progress->progressSheet->cellWidget(0, 2));
+    QProgressBar *bar = static_cast<QProgressBar *>(progress->progressSheet->cellWidget(0, PROGRESS_COLUMN));
     expect(QString::number(bar->value()) + "/" + QString::number(bar->maximum()), "42/100", "parse bar");
-    expect(static_cast<QLabel *>(progress->progressSheet->cellWidget(0, 0))->text(), "scanning", "parse row text");
+    expect(static_cast<QLabel *>(progress->progressSheet->cellWidget(0, DESCR_COLUMN))->text(), "scanning", "parse row text");
     app.global_opt->state._hts_in_html_parsing = 0;
 
     const auto cell = [progress](int row, int column) {
@@ -106,36 +107,66 @@ int main(int argc, char **argv)
         return static_cast<QLabel *>(cell(row, column))->text();
     };
     const auto range = [&cell](int row) {
-        const QProgressBar *b = static_cast<QProgressBar *>(cell(row, 2));
+        const QProgressBar *b = static_cast<QProgressBar *>(cell(row, PROGRESS_COLUMN));
         return QString::number(b->minimum()) + ".." + QString::number(b->maximum()) + (b->isTextVisible() ? " text" : "");
     };
 
-    // The name has its own column, so it shows on every style, and a % in it stays literal.
-    app.StatsBuffer[1].strStatus = "receive";
-    app.StatsBuffer[1].name = "example.com/a&b%p.html";
+    const auto state = [&cell](int row, int column) {
+        return QString(cell(row, column)->isEnabled() ? "enabled" : "disabled");
+    };
+
+    // The name has its own column, so it shows on every style, and a %, & or tag in it stays literal.
+    app.StatsBuffer[1].strStatus = "a&b";
+    app.StatsBuffer[1].name = "example.com/a&b%p<b>x</b>.html";
     app.StatsBuffer[1].file = "example.com/dir/a&b%p.html";
     app.StatsBuffer[1].size = 512;
     app.StatsBuffer[1].sizeTotal = 2048;
     progress->inProcessRefresh();
-    expect(text(1, 1), "example.com/a&b%p.html", "row name");
-    expect(cell(1, 1)->toolTip(), "example.com/dir/a&b%p.html", "row name tooltip");
+    expect(text(1, DESCR_COLUMN), "a&b", "row operation");
+    expect(text(1, FILENAME_COLUMN), "example.com/a&b%p<b>x</b>.html", "row name");
+    expect(QString(static_cast<QLabel *>(cell(1, FILENAME_COLUMN))->textFormat() == Qt::PlainText ? "plain" : "markup"),
+           "plain", "row name format");
+    expect(cell(1, FILENAME_COLUMN)->toolTip(), "example.com/dir/a&b%p.html", "row name tooltip");
     expect(range(1), "0..1000", "bar of a known length");
-    expect(text(1, 3), "2,00KiB", "size of a known length");
+    expect(QString::number(static_cast<QProgressBar *>(cell(1, PROGRESS_COLUMN))->value()), "250", "bar value of 512/2048");
+    expect(text(1, SIZE_COLUMN), "2,00KiB", "size of a known length");
 
-    // An unknown length is a busy bar with no size.
+    // An unknown length is a busy bar with no size, until the row is reused.
     app.StatsBuffer[1].sizeTotal = -1;
     progress->inProcessRefresh();
     expect(range(1), "0..0", "bar of an unknown length");
-    expect(text(1, 3), "", "size of an unknown length");
+    expect(text(1, SIZE_COLUMN), "", "size of an unknown length");
+    app.StatsBuffer[1].sizeTotal = 0;
+    progress->inProcessRefresh();
+    expect(range(1), "0..1000", "bar of a row not yet receiving, after a busy one");
+    app.StatsBuffer[1].sizeTotal = -1;
+    progress->inProcessRefresh();
+    app.StatsBuffer[1].sizeTotal = 2048;
+    progress->inProcessRefresh();
+    expect(range(1), "0..1000", "bar of a known length, after a busy one");
 
-    // A pause greys the bars but not the names.
+    // A click opens the details window, except on the Skip button.
+    const auto dialogs = [progress] {
+        return QString::number(progress->findChildren<QDialog *>().size());
+    };
+    progress->showTransfer(1, CANCEL_COLUMN);
+    expect(dialogs(), "0", "details windows after a click on Skip");
+    progress->showTransfer(1, SIZE_COLUMN);
+    expect(dialogs(), "1", "details windows after a click on the size");
+    qDeleteAll(progress->findChildren<QDialog *>());
+
+    // A pause greys the bars but not the names, and a Stop during the pause does not.
     hts_setpause(app.global_opt, 1);
     progress->inProcessRefresh();
-    expect(QString(cell(1, 2)->isEnabled() ? "enabled" : "disabled"), "disabled", "bar while paused");
-    expect(QString(cell(1, 1)->isEnabled() ? "enabled" : "disabled"), "enabled", "name while paused");
+    expect(state(1, PROGRESS_COLUMN), "disabled", "bar while paused");
+    expect(state(1, FILENAME_COLUMN), "enabled", "name while paused");
+    app.soft_term_requested = 1;
+    progress->inProcessRefresh();
+    expect(state(1, PROGRESS_COLUMN), "enabled", "bar after Stop during a pause");
+    app.soft_term_requested = 0;
     hts_setpause(app.global_opt, 0);
     progress->inProcessRefresh();
-    expect(QString(cell(1, 2)->isEnabled() ? "enabled" : "disabled"), "enabled", "bar after the pause");
+    expect(state(1, PROGRESS_COLUMN), "enabled", "bar after the pause");
     app.clearStatsBuffer();
 
     // No open connection, or a wait for the start hour, counts as 0.

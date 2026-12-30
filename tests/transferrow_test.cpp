@@ -22,8 +22,13 @@ static void testFillStatsRow()
     fillStatsRow(row, "example.com", "x.bin", 20000, -1, HTS_TRANSFER_RECEIVE);
     expect(row.file == "example.com/x.bin", "a path without a leading slash gets one");
     expect(row.size == 20000 && row.sizeTotal == -1, "an unknown length stays unknown");
-    fillStatsRow(row, "example.com", "x.bin", 0, -1, HTS_TRANSFER_REQUEST);
-    expect(row.sizeTotal == 0, "a transfer not yet receiving has an empty bar");
+    fillStatsRow(row, "example.com", "x.bin", 20000, -1, HTS_TRANSFER_FTP);
+    expect(row.sizeTotal == -1, "an FTP transfer of unknown length gets a busy bar");
+
+    for (hts_transfer_state s : {HTS_TRANSFER_DNS, HTS_TRANSFER_CONNECTING, HTS_TRANSFER_TLS, HTS_TRANSFER_REQUEST}) {
+        fillStatsRow(row, "example.com", "x.bin", 0, -1, s);
+        expect(row.sizeTotal == 0, "a transfer not yet receiving has an empty bar");
+    }
 
     fillStatsRow(row, "example.com", "/x.bin", 9000, -1, HTS_TRANSFER_DONE);
     expect(row.size == 9000 && row.sizeTotal == 9000, "a complete transfer fills the bar");

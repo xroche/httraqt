@@ -44,7 +44,8 @@ void fillStatsRow(t_StatsBuffer &row, const char *url_adr, const char *url_fil, 
         row.sizeTotal = done;
         row.size = done;
     } else {
-        row.sizeTotal = state == HTS_TRANSFER_RECEIVE ? -1 : 0; // only data arriving gets a busy bar
+        const bool arriving = state == HTS_TRANSFER_RECEIVE || state == HTS_TRANSFER_FTP;
+        row.sizeTotal = arriving ? -1 : 0; // only data arriving gets a busy bar
         row.size = done;
     }
 }

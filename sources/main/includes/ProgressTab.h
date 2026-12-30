@@ -31,6 +31,15 @@
 #include "ui_ProgressTab.h"
 
 
+/// The columns of the transfer list.
+enum ProgressColumn {
+    DESCR_COLUMN,
+    FILENAME_COLUMN,
+    PROGRESS_COLUMN,
+    SIZE_COLUMN,
+    CANCEL_COLUMN,
+};
+
 class HTTraQt;
 class QEvent;
 class QObject;

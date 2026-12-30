@@ -10,7 +10,7 @@
 /// Sets a progress row's name, tooltip path and bar from one transfer.
 /// @param done is the number of bytes read so far.
 /// @param total is the announced length, or 0 or less when it is unknown.
-/// @param state tells a finished transfer, whose @p done is the whole file, and one still receiving.
+/// @param state DONE makes @p done the total. RECEIVE or FTP with no total gives a busy bar, and any other state an empty bar.
 void fillStatsRow(t_StatsBuffer &row, const char *url_adr, const char *url_fil, qint64 done, qint64 total,
                   hts_transfer_state state);
 
