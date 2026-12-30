@@ -11,7 +11,7 @@ using namespace wizard;
 namespace
 {
 enum OwnStep {
-    Setup, NameMirrored, MirroredUrls, MirroredConfirm, EditWidgets, CheckKept, NameFresh, FreshUrls, CheckCancelled,
+    Setup, TypeName, CheckNameCancelled, NameMirrored, MirroredUrls, MirroredConfirm, EditWidgets, CheckKept, NameFresh, FreshUrls, CheckCancelled,
     AfterCancel, AnotherUrls, NameMirroredAgain, MirroredAgain, Done
 };
 
@@ -51,6 +51,13 @@ void expectChanged(bool changed, const char *why)
     }
 }
 
+void expectOptionsChanged(bool changed, const char *why)
+{
+    if (app->urlsOrOptionsChanged() != changed) {
+        fail(why);
+    }
+}
+
 void tick(const QString &, const QString &base)
 {
     if (sinceStep.elapsed() > 30000) {
@@ -72,10 +79,54 @@ void tick(const QString &, const QString &base)
 
         profile.close();
         cache.close();
+
+        // A command-line mirror: a cache and no profile.
+        QFile cliCache(base + "/cli/hts-cache/new.zip");
+
+        if (!QDir().mkpath(base + "/cli/hts-cache") || !cliCache.open(QIODevice::WriteOnly)) {
+            fail("cannot write the command-line mirror");
+        }
+
+        cliCache.close();
         click(buttons->nextButton);
         next();
         break;
     }
+
+    case TypeName:
+        if (app->currentTab == NewProject) {
+            QComboBox *name = app->widgets[NewProject]->findChild<QComboBox *>("comboProjName");
+            app->widgets[NewProject]->findChild<QLineEdit *>("editBasePath")->setText(base);
+            expectChanged(false, "an empty project page counts as changed");
+            name->setEditText("mirrored");
+            expectChanged(false, "picking an existing project counts as changed");
+            name->setEditText("cli");
+            expectChanged(false, "picking a command-line mirror counts as changed");
+            name->setEditText("...");
+            expectChanged(false, "a name that cleans to nothing counts as typed");
+            app->widgets[NewProject]->findChild<QLineEdit *>("editBasePath")->setText(base + "/elsewhere");
+            name->setEditText("mirrored");
+            expectChanged(true, "a saved project's name in another folder does not count as typed");
+            app->widgets[NewProject]->findChild<QLineEdit *>("editBasePath")->setText(base);
+            name->setEditText("typed");
+            expectChanged(true, "a typed project name does not count as a change");
+            cancelAndDiscard();
+            next();
+        }
+
+        break;
+
+    case CheckNameCancelled:
+        if (discardAnswered && app->currentTab == Start) {
+            if (!discardAsked) {
+                fail("Cancel with a typed project name did not ask");
+            }
+
+            click(buttons->nextButton);
+            next();
+        }
+
+        break;
 
     case NameMirrored:
         if (app->currentTab == NewProject) {
@@ -157,7 +208,7 @@ void tick(const QString &, const QString &base)
                 fail("a new name after a loaded project kept its URLs");
             }
 
-            expectChanged(false, "a new name after a loaded project counts as changed");
+            expectOptionsChanged(false, "a new name after a loaded project counts as changed");
             urlBox()->setText(typedUrl);
             urlList()->setText("/nonexistent/list.txt"); // Cancel leaves it in the hidden page
             cancelAndDiscard();
@@ -194,7 +245,7 @@ void tick(const QString &, const QString &base)
 
     case AnotherUrls:
         if (app->currentTab == Options) {
-            expectChanged(false, "a new project after Cancel counts as changed");
+            expectOptionsChanged(false, "a new project after Cancel counts as changed");
             click(buttons->backButton);
             next();
         }

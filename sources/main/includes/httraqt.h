@@ -266,8 +266,10 @@ class HTTraQt: public QMainWindow, public Ui::MainWindow, public cTranslator, pu
         void restartWizard();
         /// Is a wizard page past the welcome page and before the mirror shown?
         bool inWizard() const;
-        /// Do the wizard's URLs or options differ from those it loaded, so that leaving the wizard loses them?
+        /// Would leaving the wizard lose a typed project name, URLs or options?
         bool wizardInputChanged() const;
+        /// Do the URL page or the options differ from what the wizard loaded?
+        bool urlsOrOptionsChanged() const;
         /// Asks before Quit or Cancel drops changed wizard input. Returns true when nothing changed or the user discards.
         bool discardWizardInput();
         /// Returns the first line of the translated text @p textId.
@@ -467,7 +469,9 @@ class HTTraQt: public QMainWindow, public Ui::MainWindow, public cTranslator, pu
         };
         /// Reads the URL page's widgets and the options.
         WizardInput wizardInput() const;
-        /// The wizard input as loaded, for wizardInputChanged().
+        /// Does the project page name a project with no profile and no mirror, so that leaving the wizard loses the name?
+        bool projectNameIsNew() const;
+        /// The wizard input as loaded, for urlsOrOptionsChanged().
         WizardInput wizardSnapshot;
         void snapshotWizardInput();
         /// The wizard sets it on restart and on project load, so that the URL page takes a new snapshot.
