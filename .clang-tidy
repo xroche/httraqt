@@ -1,16 +1,14 @@
 # SPDX-FileCopyrightText: 2026 Xavier Roche and HTTraQt contributors
 # SPDX-License-Identifier: GPL-3.0-or-later
-# Run by the "clang-tidy" job in .github/workflows/build.yml. Widen it one check at a time, once that check is clean.
+# Add one check at a time, once the code passes it.
 Checks: >
   -*,
   bugprone-*,
   -bugprone-easily-swappable-parameters,
   -bugprone-narrowing-conversions,
   -bugprone-implicit-widening-of-multiplication-result,
-  -bugprone-signed-bitwise,
   -bugprone-reserved-identifier,
   -bugprone-branch-clone,
-  -bugprone-switch-missing-default-case,
   performance-*,
   -performance-enum-size,
   -performance-inefficient-vector-operation,

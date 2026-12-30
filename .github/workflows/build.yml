@@ -1262,12 +1262,11 @@ jobs:
       - name: Run clang-tidy on the app sources
         run: |
           set -euo pipefail
-          # The uic headers are all clang-tidy needs from a build.
+          # clang-tidy needs only the uic headers.
           PKG_CONFIG_PATH="$INST/lib/pkgconfig" \
             cmake -S . -B "$RUNNER_TEMP/bld" -DHTTRAQT_LOGIN_BROWSER=OFF -DCMAKE_EXPORT_COMPILE_COMMANDS=ON
           cmake --build "$RUNNER_TEMP/bld" --target httraqt_generated -j"$(nproc)"
-          run-clang-tidy-18 -p "$RUNNER_TEMP/bld" -quiet -j"$(nproc)" \
-            -extra-arg=-Wno-unknown-warning-option "^$GITHUB_WORKSPACE/sources/"
+          run-clang-tidy-18 -p "$RUNNER_TEMP/bld" -quiet -j"$(nproc)" "^$GITHUB_WORKSPACE/sources/"
 
   # Require only this job, so a renamed matrix leg stays required.
   gate:
