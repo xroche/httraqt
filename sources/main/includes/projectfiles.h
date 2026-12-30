@@ -111,6 +111,11 @@ extern bool (*trashMover)(const QString &path);
 /// Returns false and sets @p failed to the first path that could not be removed.
 bool removeProject(const ProjectRef &project, QString *failed);
 
+#ifndef Q_OS_WIN
+/// Tests set this seam. It gets each entry's path and file system after its lstat, before its removal.
+extern void (*removeStepHook)(const QString &path, quint64 *device);
+#endif
+
 /// Declares --help, --version and the optional project path on @p parser.
 void setupCommandLine(QCommandLineParser &parser);
 

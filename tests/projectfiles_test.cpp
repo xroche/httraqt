@@ -31,6 +31,27 @@ static bool refersTo(const std::optional<ProjectRef> &p, const QString &base, co
     return p && p->baseDir == base && p->name == name;
 }
 
+#ifndef Q_OS_WIN
+static QString swapAt;
+static QString swapTo;
+static bool swapped = false;
+
+static void swapForLink(const QString &path, quint64 *)
+{
+    if (path == swapAt && !swapped) {
+        swapped = QDir(path).removeRecursively() && QFile::link(swapTo, path);
+    }
+}
+
+// Acts as if another file system were mounted at swapAt.
+static void otherDevice(const QString &path, quint64 *device)
+{
+    if (path == swapAt) {
+        ++*device;
+    }
+}
+#endif
+
 // Only the folder run_home.cmake made may hold these projects and their trash.
 static QString testDir()
 {
@@ -257,6 +278,25 @@ int main()
     expect(!removeProject(locked, &failed), "a locked file fails the delete");
     expect(failed == locked.dir() + "/hts-cache/sub/f", "the locked file is named");
     QFile::setPermissions(locked.dir() + "/hts-cache/sub", QFile::ReadOwner | QFile::WriteOwner | QFile::ExeOwner);
+
+    // A folder swapped for a link during the delete stops it, and the link target is kept.
+    const ProjectRef raced{base, "raced"};
+    expect(QDir().mkpath(raced.dir() + "/hts-cache") && QDir().mkpath(raced.dir() + "/d") && touch(raced.dir() + "/d/x"), "raced project");
+    swapAt = raced.dir() + "/d";
+    swapTo = outside;
+    removeStepHook = swapForLink;
+    failed.clear();
+    expect(!removeProject(raced, &failed) && swapped, "a swapped folder fails the delete");
+    expect(failed == swapAt && QFile::exists(outside + "/keep.txt") && QFile::exists(outside + "/sub/keep.txt"), "its target is kept");
+
+    // A mount point inside the project is never entered.
+    const ProjectRef mounted{base, "mounted"};
+    expect(QDir().mkpath(mounted.dir() + "/hts-cache") && QDir().mkpath(mounted.dir() + "/m") && touch(mounted.dir() + "/m/f"), "mounted project");
+    swapAt = mounted.dir() + "/m";
+    removeStepHook = otherDevice;
+    failed.clear();
+    expect(!removeProject(mounted, &failed) && failed == swapAt && QFile::exists(swapAt + "/f"), "the mount is kept");
+    removeStepHook = nullptr;
 #endif
 
     expect(!droppedProject({QUrl::fromLocalFile(base + "/gone.whtt")}), "a dropped missing .whtt");
