@@ -10,6 +10,7 @@
 #include "check.h"
 
 #include <arpa/inet.h>
+#include <objc/message.h>
 #include <netinet/in.h>
 #include <signal.h>
 #include <spawn.h>
@@ -1386,18 +1387,26 @@ void testPendingHistoryFinalUrl()
     expect(fd >= 0, "a server for the pending history checks listens");
     const std::string urlB = "http://127.0.0.1:" + std::to_string(port) + "/b";
 
-    // WebKit caches only loaded pages for going back, so /a waits for an image that never comes.
-    int imagePort = 0;
-    const int imageFd = listenLoopback(&imagePort);
     Run backRun;
     Run *r = &backRun;
     expect(openRun(r, HTS_BL_PROFILE_MEMORY, "wkback") == HTS_BL_RESULT_OK, "open() for the pending back check");
-    loadFrom(r->sid, fd, port, "/a", /*answer=*/true, "<img src=\"http://127.0.0.1:" + std::to_string(imagePort) + "/img\">");
-    std::string head;
-    const int imageConn = acceptRequest(imageFd, &head);
-    expect(head.rfind("GET /img ", 0) == 0, "control: the first page waits for its image");
     Session *s = findSession(r->sid);
-    expect(s != nullptr && s->view.loading, "control: the first page is still loading");
+    std::string head;
+
+    // WebKit keeps even a page still loading for going back, so only its private switch sends going back to the network.
+    if (s != nullptr) {
+        WKPreferences *prefs = s->view.configuration.preferences;
+        SEL off = NSSelectorFromString(@"_setUsesPageCache:");
+        if (![prefs respondsToSelector:off]) {
+            off = NSSelectorFromString(@"_setBackForwardCacheEnabled:");
+        }
+        expect([prefs respondsToSelector:off], "control: the back-forward cache can be turned off");
+        if ([prefs respondsToSelector:off]) {
+            reinterpret_cast<void (*)(id, SEL, BOOL)>(objc_msgSend)(prefs, off, NO);
+        }
+    }
+
+    loadFrom(r->sid, fd, port, "/a", /*answer=*/true);
     loadFrom(r->sid, fd, port, "/b", /*answer=*/true);
     int pageConn = -1;
 
@@ -1438,7 +1447,7 @@ void testPendingHistoryFinalUrl()
     expect(r->finalUrl == refused.UTF8String,
            ("a pending load of an earlier page is not the final URL, got " + r->finalUrl).c_str());
 
-    for (const int k : {hangConn, pageConn, imageConn, fd, imageFd}) {
+    for (const int k : {hangConn, pageConn, fd}) {
         if (k >= 0) {
             ::close(k);
         }
