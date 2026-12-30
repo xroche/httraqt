@@ -434,6 +434,7 @@ HTTraQt::HTTraQt(QWidget* parent, Qt::WindowFlags flags)
     setLangGUI();
 
     activatePage(0);
+    snapshotWizardInput();
 }
 
 
@@ -745,7 +746,7 @@ void HTTraQt::createActions()
     restAct = new QAction(translate(_OPEN), this);
     connect(restAct, &QAction::triggered, this, &HTTraQt::restoreWindow);
 
-    trayExitAct = new QAction(translate(_EXIT), this);
+    trayExitAct = new QAction(translate(quitCommandId), this);
     trayExitAct->setObjectName("trayExitAct");
     connect(trayExitAct, &QAction::triggered, this, &HTTraQt::trayExit);
     trayAboutAct = new QAction(translate(_ABOUTPROG), this); // its own action, so the tray copy never takes the macOS About role
@@ -891,6 +892,12 @@ void HTTraQt::trayExit()
 {
     if (trayIcon != nullptr && trayIcon->isVisible()) {
         restoreWindow();
+    }
+
+    // In the wizard there is nothing to stop, so Exit quits.
+    if (inWizard()) {
+        onQuit();
+        return;
     }
 
     buttonsWidget->onStop();
@@ -1146,7 +1153,7 @@ void HTTraQt::focusPage(int pageNum)
             break;
 
         case ProgressPage:
-            // The focus leaves the disabled Next, so a second Enter cannot reach Cancel and stop the mirror.
+            // The focus leaves the disabled Next, so a second Enter cannot reach Stop.
             target = progressTab()->tabWidget;
             break;
 
@@ -1235,6 +1242,12 @@ bool HTTraQt::enterOptionsPage()
 
     projectChosen = true;
     showProjectTitle();
+
+    // Back then Next keeps the snapshot, so changes made before Back still count.
+    if (wizardSnapshotDue) {
+        snapshotWizardInput();
+        wizardSnapshotDue = false;
+    }
 
     return true;
 }
@@ -1395,7 +1408,7 @@ void HTTraQt::showLogWindow(bool errors)
         }
 
         LogDialog *dialog = new LogDialog(dir, errors, this);
-        addHelpKey(dialog, helpUrl(helpDirs, helpContentsPage));
+        addHelpKey(dialog, guideUrl(helpDirs, wizardHelpTopic(FinalPage)));
         dialog->setAttribute(Qt::WA_DeleteOnClose);
         dialog->show();
         logWindow = dialog;
@@ -1411,13 +1424,17 @@ void HTTraQt::showLogWindow(bool errors)
 void HTTraQt::quit()
 {
     if (!quitConfirmed) {
-        // WinHTTrack asks only in the middle of the wizard, and during a mirror.
-        const bool ask = mth != nullptr || currentTab == 1 || currentTab == 3 || currentTab == 4;
+        const bool mirrorRuns = mth != nullptr || currentTab == 4;
 
         // A second Exit can confirm while this box is open, and must not press Stop twice.
-        if (ask && (MessageBox::exec(this, translate(_QUIT), translate(_REALLYQUIT), QMessageBox::Question, QMessageBox::Yes,
-                                     translate(_QUIT_VERB)) == QMessageBox::No
-                    || quitConfirmed)) {
+        if (mirrorRuns && (MessageBox::exec(this, translate(_QUIT), translate(_REALLYQUIT), QMessageBox::Question, QMessageBox::Yes,
+                                            translate(_QUIT_VERB)) == QMessageBox::No
+                           || quitConfirmed)) {
+            return;
+        }
+
+        // With no mirror, ask only when changed wizard input would be lost.
+        if (!mirrorRuns && !discardWizardInput()) {
             return;
         }
 

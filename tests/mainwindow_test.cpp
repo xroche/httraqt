@@ -8,6 +8,7 @@
 #include <cstdio>
 #include <cstdlib>
 #include <QAbstractButton>
+#include <QAction>
 #include <QApplication>
 #include <QAbstractItemView>
 #include <QComboBox>
@@ -37,7 +38,7 @@ namespace
 enum Page { Start, NewProject, Options, Confirm }; // order of HTTraQt::widgets
 enum Step {
     NewOnStart, CheckNewOnStart, ToNewProject, NewOnNewProject, BackToNewProject, CloseOnNewProject, AnswerNo,
-    ToOptions, ToConfirm, CloseOnConfirm, BackToOptions, BackToProject, NewAfterProject, ToOptionsAgain, CloseOnOptions
+    ToOptions, ToConfirm, CloseOnConfirm, BackToOptions, BackToProject, NewAfterProject, ToOptionsAgain, CloseOnOptions, Quitting
 };
 
 HTTraQt *app;
@@ -286,6 +287,13 @@ void checkEmptyName()
         }
     }
 
+    QLabel *instruction = app->widgets[NewProject]->findChild<QLabel *>("labelInstruction");
+
+    if (instruction == nullptr || instruction->text() != app->translate(_TYPENEWPROJ).simplified()
+            || instruction->y() >= label->y()) {
+        fail("the project page has no instruction line on top");
+    }
+
     // " ." is a project in the old base folder only, and Next must judge the typed one.
     const QString oldBase = basePath->text();
     QDir().mkpath(app->currentWorkDir + "/ ./hts-cache");
@@ -319,7 +327,7 @@ void checkUrlBox()
     }
 }
 
-/// Closes the window and answers No to the question, which must come.
+/// Closes the window and answers No to the question about losing changed input, which must come.
 bool closeAndRefuse(bool closed, const char *why)
 {
     if (!closed) {
@@ -328,6 +336,10 @@ bool closeAndRefuse(bool closed, const char *why)
     }
 
     if (QMessageBox *q = question()) {
+        if (q->text() != app->translate(_DISCARD_CHANGES) || q->defaultButton() != q->button(QMessageBox::No)) {
+            fail("Quit asked something else than the discard question, or not with No as default");
+        }
+
         q->button(QMessageBox::No)->click();
         return true;
     }
@@ -403,6 +415,12 @@ void tick(const QString &base)
             checkNameCase();
             checkProjectErrors();
 
+            if (app->wizardInputChanged()) {
+                fail("an untouched project page counts as changed");
+            }
+
+            // Changed options make Quit ask.
+            app->SetProfile("Near", 1);
             closeAndRefuse(false, "");
             next();
         }
@@ -421,6 +439,8 @@ void tick(const QString &base)
             fail("No did not keep the window, or New started a second program");
         }
 
+        app->SetProfile("Near", 0);
+
         app->widgets[NewProject]->findChild<QLineEdit *>("editBasePath")->setText(base);
         projectBox("comboProjName")->setEditText("mainwindow");
 
@@ -434,6 +454,10 @@ void tick(const QString &base)
 
     case ToOptions:
         if (app->currentTab == Options) {
+            if (app->wizardInputChanged()) {
+                fail("an untouched URL page counts as changed");
+            }
+
             expectFocus(app->widgets[Options]->findChild<QTextEdit *>("textEdit"), "the URL page did not focus the URL box");
             checkUrlTabOrder();
             checkEnter();
@@ -457,14 +481,19 @@ void tick(const QString &base)
         if (app->currentTab == Confirm) {
             expectFocus(app->widgets[Confirm]->findChild<QWidget *>("radioStart"), "the confirm page did not focus its choice");
             checkConfirmSave();
-            closeAndRefuse(false, "");
+            // In the wizard, the tray Exit quits as File > Exit does.
+            QTimer::singleShot(0, app->findChild<QAction *>("trayExitAct"), &QAction::trigger);
             next();
         }
 
         break;
 
     case CloseOnConfirm:
-        if (closeAndRefuse(true, "Quit on the confirm page did not ask")) {
+        if (closeAndRefuse(true, "the tray Exit on the confirm page did not ask")) {
+            if (app->currentTab != Confirm) {
+                fail("No to the tray Exit left the confirm page");
+            }
+
             clickBack();
             next();
         }
@@ -514,15 +543,26 @@ void tick(const QString &base)
 
     case ToOptionsAgain:
         if (app->currentTab == Options) {
-            QTimer::singleShot(0, app, &QWidget::close);
+            QTimer::singleShot(0, app->findChild<QAction *>("trayExitAct"), &QAction::trigger);
             next();
         }
 
         break;
 
     case CloseOnOptions:
-        if (question() != nullptr) {
-            fail("Quit on the URL page asked");
+        // The typed URL is still there, so Discard quits.
+        if (QMessageBox *q = question()) {
+            q->button(QMessageBox::Yes)->click();
+            next();
+        } else if (sinceStep.elapsed() >= 3000) {
+            fail("Quit with typed URLs did not ask");
+        }
+
+        break;
+
+    case Quitting:
+        if (sinceStep.elapsed() >= 5000) {
+            fail("Discard on the tray Exit did not quit");
         }
 
         break;
@@ -568,6 +608,21 @@ void checkWindow()
     if (!banner) {
         fail("the welcome page has no 280x70 banner at the screen's pixel ratio");
     }
+
+    // macOS draws a push button taller than its hint as a square bevel button.
+    QWidget *panel = app->buttonsWidget;
+    const int minHeight = panel->minimumHeight(), maxHeight = panel->maximumHeight();
+    panel->setFixedHeight(200);
+    panel->layout()->activate();
+
+    for (QPushButton *b : panel->findChildren<QPushButton *>()) {
+        if (b->isVisible() && b->height() != b->sizeHint().height()) {
+            fail(qPrintable("the wizard button " + b->objectName() + " grows with the panel"));
+        }
+    }
+
+    panel->setMinimumHeight(minHeight);
+    panel->setMaximumHeight(maxHeight);
 }
 }
 
@@ -617,7 +672,7 @@ int main(int argc, char **argv)
     timer.start(100);
     qapp.exec();
 
-    if (step != CloseOnOptions) {
+    if (step != (closeOnStart ? CloseOnOptions : Quitting)) {
         fail("the app quit too early");
     }
 

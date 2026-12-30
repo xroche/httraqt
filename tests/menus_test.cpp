@@ -144,8 +144,15 @@ int main(int argc, char **argv)
     tr.loadTranslation(dir.filePath("none.txt"));
     app->translateActions();
 
-    expect(app->menuFile->title() == "&File" && app->menuHelp->title() == "&Help" && app->exitAct->text() == "E&xit",
+#ifdef Q_OS_WIN
+    const QString quitItem = "E&xit", quitText = "Exit";
+#else
+    const QString quitItem = "&Quit", quitText = "Quit";
+#endif
+    expect(app->menuFile->title() == "&File" && app->menuHelp->title() == "&Help" && app->exitAct->text() == quitItem,
            "the English menus have WinHTTrack's Alt letters");
+    QAction *trayQuit = app->findChild<QAction *>("trayExitAct");
+    expect(trayQuit && noAlt(trayQuit->text()) == quitText, "the tray says Exit on Windows and Quit elsewhere");
 
     expect(app->pauseOptAct->text() == "&Pause transfer" && app->contentAct->text() == "C&ontents"
            && app->loadDefOptAct->text() == QString("&Load default options") + QChar(0x2026), "the items WinHTTrack's letters miss get the first free letter");
@@ -307,10 +314,10 @@ int main(int argc, char **argv)
     delete addUrl;
     app->currentTab = 4;
     app->buttonsWidget->onButtons(4);
-    expect(app->buttonsWidget->stopButton->text() == "Cancel", "the progress page says Cancel, as in WinHTTrack");
+    expect(app->buttonsWidget->stopButton->text() == "Stop", "the progress page says Stop");
     app->currentTab = 0;
     app->buttonsWidget->onButtons(0);
-    expect(app->buttonsWidget->stopButton->text() == "Exit", "the start page still says Exit");
+    expect(app->buttonsWidget->stopButton->text() == quitText, "the start page says Exit on Windows and Quit elsewhere");
 
     // Say so when no browser opens.
     browserWorks = false;

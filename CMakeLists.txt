@@ -511,6 +511,7 @@ FOREACH(t
     urllist
     waitend
     winsock
+    wizarddiscard
     wizardflow
 )
     HTTRAQT_ADD_TEST(${t} APP HOME ${t} ENV QT_QPA_PLATFORM=offscreen ${TEST_C_LOCALE} PROPERTIES TIMEOUT 120)

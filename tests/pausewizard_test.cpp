@@ -3,7 +3,7 @@
 
 // The test runs a mirror that pauses after each page, then at each pause in turn: resumes with
 // File > Pause transfer, sends a second pause while Pause is ticked, deletes the lock file,
-// adds a URL, then presses Cancel twice while the engine parses a page, pausing in between.
+// adds a URL, then presses Stop twice while the engine parses a page, pausing in between.
 // The second press must cut the parse, and a new mirror must then run.
 
 #include <atomic>
@@ -27,7 +27,7 @@ QByteArrayList requests;
 qsizetype requestsAtPause = 0;
 int heldTicks = 0;
 QThread *secondCallback;
-bool cancelling = false; // the tick timer also fires inside the Cancel boxes, and would run a step twice
+bool cancelling = false; // the tick timer also fires inside the Stop boxes, and would run a step twice
 
 // The user's cut level in htsopt.h, which a second stop sets.
 constexpr int cutStop = 3;
@@ -36,7 +36,7 @@ bool bigNext = false;
 std::atomic<bool> parseHeld{false};
 std::atomic<bool> parseReleased{false};
 
-// Holds the engine inside the big page's parse until both Cancels are pressed.
+// Holds the engine inside the big page's parse until both Stops are pressed.
 int holdParse(t_hts_callbackarg *, httrackp *opt, char *link)
 {
     if (std::strncmp(link, "big", 3) == 0 && !parseReleased) {
@@ -97,7 +97,7 @@ QMessageBox *messageBox()
     return qobject_cast<QMessageBox *>(QApplication::activeModalWidget());
 }
 
-// Presses Cancel and answers Yes, as the user does.
+// Presses Stop and answers Yes, as the user does.
 void cancel()
 {
     bool asked = false;
@@ -105,7 +105,7 @@ void cancel()
     QObject::connect(&yes, &QTimer::timeout, &yes, [&yes, &asked] {
         if (QMessageBox *q = messageBox()) {
             if (q->text() != cTranslator::translate(_STOP_MIRROR)) {
-                fail("Cancel did not ask to stop the mirror");
+                fail("Stop did not ask to stop the mirror");
             }
 
 #ifdef Q_OS_WIN
@@ -135,7 +135,7 @@ void cancel()
     app->buttonsWidget->stopButton->click();
 
     if (!asked) {
-        fail("Cancel did not ask to stop the mirror");
+        fail("Stop did not ask to stop the mirror");
     }
 }
 
@@ -272,10 +272,10 @@ void tick(const QString &url, const QString &base)
         if (parseHeld) {
             cancelling = true;
             cancel();
-            app->pauseOptAct->trigger(); // held again, so the second Cancel must release it
+            app->pauseOptAct->trigger(); // held again, so the second Stop must release it
 
             if (app->global_opt == NULL || app->termine) {
-                fail("the mirror ended before the second Cancel");
+                fail("the mirror ended before the second Stop");
             }
 
             cancel();
@@ -283,12 +283,12 @@ void tick(const QString &url, const QString &base)
             httrackp *opt = app->global_opt;
 
             if (app->pauseHeld || hts_setpause(opt, -1) != 0) {
-                fail("the second Cancel left the engine paused");
+                fail("the second Stop left the engine paused");
             }
 
             // hts_is_exiting() is 1 only while the resume data is kept.
             if (!app->termine_requested || opt->state.stop != cutStop || hts_is_exiting(opt) != 1) {
-                fail("the second Cancel did not abort the mirror");
+                fail("the second Stop did not abort the mirror");
             }
 
             parseReleased = true;
@@ -300,7 +300,7 @@ void tick(const QString &url, const QString &base)
     case WaitEnd:
         // The end takes well under a second here, so 30 s leaves room for a sanitizer build on a busy runner.
         if (sinceStep.elapsed() > 30000) {
-            fail("the second Cancel did not end the mirror");
+            fail("the second Stop did not end the mirror");
         }
 
         if (app->currentTab == Final) {
@@ -313,7 +313,7 @@ void tick(const QString &url, const QString &base)
                 QFile f(it.next());
 
                 if (f.open(QIODevice::ReadOnly) && f.readAll().contains(bigEnd)) {
-                    fail("the second Cancel let the engine parse the whole page");
+                    fail("the second Stop let the engine parse the whole page");
                 }
             }
 

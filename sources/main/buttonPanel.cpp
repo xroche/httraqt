@@ -45,7 +45,7 @@ buttonPanel::buttonPanel(QWidget *parent, Qt::WindowFlags fl)
     // Ctrl+P is its key: a letter that changes with its text would move the other buttons' letters.
     pauseButton->setProperty("noMnemonic", true);
 
-    // As in WinHTTrack, Escape presses Cancel on the progress page.
+    // As in WinHTTrack, Escape presses Stop on the progress page.
     escape = new QShortcut(QKeySequence(Qt::Key_Escape), this);
     connect(escape, &QShortcut::activated, stopButton, &QAbstractButton::click);
 
@@ -62,8 +62,10 @@ void buttonPanel::onStop()
         if (ans == QMessageBox::Yes) {
             mainWindow->onStopAll();
         }
-    } else if (mainWindow->currentTab >= 1 && mainWindow->currentTab <= 3) {
-        mainWindow->restartWizard(); // Cancel, as in WinHTTrack
+    } else if (mainWindow->inWizard()) {
+        if (mainWindow->discardWizardInput()) {
+            mainWindow->restartWizard();
+        }
     } else {
         mainWindow->onQuit();
     }
@@ -84,7 +86,7 @@ void buttonPanel::translateButtons()
     switch (mainWindow->currentTab) {
         case 0: { // start tab
             nextButton->setText(translate(_NEXT));
-            stopButton->setText(translate(_EXIT));
+            stopButton->setText(translate(quitCommandId));
             break;
         }
 
@@ -101,20 +103,20 @@ void buttonPanel::translateButtons()
         }
 
         case 3: { // confirm tab
-            nextButton->setText(translate(_FINISH));
+            nextButton->setText(withoutEllipsis(translate(mainWindow->confirmTab()->radioSave->isChecked() ? _FINISH : _START)));
             stopButton->setText(translate(_CANCEL));
             break;
         }
 
         case 4: { // progress tab
             nextButton->setText(translate(_NEXT));
-            stopButton->setText(translate(_CANCEL)); // as WinHTTrack names it
+            stopButton->setText(translate(_STOP_VERB));
             break;
         }
 
         case 5: { // log tab, back to the start page
             nextButton->setText(translate(_FINISH));
-            stopButton->setText(translate(_EXIT));
+            stopButton->setText(translate(quitCommandId));
             break;
         }
 

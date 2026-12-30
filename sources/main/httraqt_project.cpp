@@ -413,6 +413,59 @@ void HTTraQt::restartWizard()
 
     activatePage(0);
     showProjectTitle();
+    snapshotWizardInput();
+    wizardSnapshotDue = true;
+}
+
+
+bool HTTraQt::WizardInput::operator==(const WizardInput &o) const
+{
+    return urls == o.urls && urlList == o.urlList && action == o.action && options == o.options;
+}
+
+
+HTTraQt::WizardInput HTTraQt::wizardInput() const
+{
+    WizardInput input;
+    // Leaving the page drops blank lines, which loses nothing.
+    QStringList urls = optionsTab()->textEdit->toPlainText().split('\n');
+    urls.removeAll(QString());
+    input.urls = urls.join('\n');
+    input.urlList = optionsTab()->label1286->text();
+    input.action = optionsTab()->comboAction->currentIndex();
+    input.options = prOptions;
+
+    for (const char *key : {"CurrentUrl", "CurrentURLList", "CurrentAction"}) {
+        input.options.remove(key);
+    }
+
+    return input;
+}
+
+
+void HTTraQt::snapshotWizardInput()
+{
+    wizardSnapshot = wizardInput();
+}
+
+
+bool HTTraQt::inWizard() const
+{
+    return currentTab >= 1 && currentTab <= 3;
+}
+
+
+bool HTTraQt::wizardInputChanged() const
+{
+    return inWizard() && !(wizardInput() == wizardSnapshot);
+}
+
+
+bool HTTraQt::discardWizardInput()
+{
+    return !wizardInputChanged()
+           || MessageBox::exec(this, QStringLiteral(PROGRAM_NAME), translate(_DISCARD_CHANGES), QMessageBox::Question, QMessageBox::No,
+                               translate(_DISCARD)) == QMessageBox::Yes;
 }
 
 

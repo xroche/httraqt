@@ -70,7 +70,11 @@ static bool saved(const QString &root, const QString &name)
 // Checks the finish text, the title and the Continue offer for each way a mirror can end.
 static void expectEndTexts()
 {
+#ifdef Q_OS_WIN
     expect(mirrorEndTextId(MirrorEnd::Complete) == _F22, "complete has the wrong text");
+#else
+    expect(mirrorEndTextId(MirrorEnd::Complete) == _F22_QUIT, "complete has the wrong text");
+#endif
     expect(mirrorEndTextId(MirrorEnd::Capped) == _MIRROR_CAPPED, "capped has the wrong text");
     expect(mirrorEndTextId(MirrorEnd::Stopped) == _MIRROR_STOPPED, "stopped has the wrong text");
     expect(mirrorEndTextId(MirrorEnd::RolledBack) == _MIRROR_ROLLED_BACK, "rolled back has the wrong text");
