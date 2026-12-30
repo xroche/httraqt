@@ -455,15 +455,17 @@ bool HTTraQt::inWizard() const
 }
 
 
-bool HTTraQt::newProjectTyped() const
+bool HTTraQt::projectNameIsNew() const
 {
     const QString base = newProjTab()->editBasePath->text();
     const QString name = usableProjectName(base, newProjTab()->comboProjName->currentText());
-    return !name.isEmpty() && projectProfile(base + "/" + name).isEmpty();
+    const QString dir = base + "/" + name;
+    // Next creates an empty hts-cache, so a cache folder alone does not make a project.
+    return !name.isEmpty() && projectProfile(dir).isEmpty() && !hasMirrorCache(dir);
 }
 
 
-bool HTTraQt::wizardOptionsChanged() const
+bool HTTraQt::urlsOrOptionsChanged() const
 {
     return !(wizardInput() == wizardSnapshot);
 }
@@ -471,7 +473,7 @@ bool HTTraQt::wizardOptionsChanged() const
 
 bool HTTraQt::wizardInputChanged() const
 {
-    return inWizard() && (newProjectTyped() || wizardOptionsChanged());
+    return inWizard() && (projectNameIsNew() || urlsOrOptionsChanged());
 }
 
 

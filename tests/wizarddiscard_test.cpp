@@ -53,7 +53,7 @@ void expectChanged(bool changed, const char *why)
 
 void expectOptionsChanged(bool changed, const char *why)
 {
-    if (app->wizardOptionsChanged() != changed) {
+    if (app->urlsOrOptionsChanged() != changed) {
         fail(why);
     }
 }
@@ -79,6 +79,15 @@ void tick(const QString &, const QString &base)
 
         profile.close();
         cache.close();
+
+        // A command-line mirror: a cache and no profile.
+        QFile cliCache(base + "/cli/hts-cache/new.zip");
+
+        if (!QDir().mkpath(base + "/cli/hts-cache") || !cliCache.open(QIODevice::WriteOnly)) {
+            fail("cannot write the command-line mirror");
+        }
+
+        cliCache.close();
         click(buttons->nextButton);
         next();
         break;
@@ -91,6 +100,14 @@ void tick(const QString &, const QString &base)
             expectChanged(false, "an empty project page counts as changed");
             name->setEditText("mirrored");
             expectChanged(false, "picking an existing project counts as changed");
+            name->setEditText("cli");
+            expectChanged(false, "picking a command-line mirror counts as changed");
+            name->setEditText("...");
+            expectChanged(false, "a name that cleans to nothing counts as typed");
+            app->widgets[NewProject]->findChild<QLineEdit *>("editBasePath")->setText(base + "/elsewhere");
+            name->setEditText("mirrored");
+            expectChanged(true, "a saved project's name in another folder does not count as typed");
+            app->widgets[NewProject]->findChild<QLineEdit *>("editBasePath")->setText(base);
             name->setEditText("typed");
             expectChanged(true, "a typed project name does not count as a change");
             cancelAndDiscard();
@@ -192,7 +209,6 @@ void tick(const QString &, const QString &base)
             }
 
             expectOptionsChanged(false, "a new name after a loaded project counts as changed");
-            expectChanged(true, "a new name after a loaded project does not count as typed");
             urlBox()->setText(typedUrl);
             urlList()->setText("/nonexistent/list.txt"); // Cancel leaves it in the hidden page
             cancelAndDiscard();

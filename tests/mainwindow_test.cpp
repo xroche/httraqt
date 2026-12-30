@@ -454,7 +454,7 @@ void tick(const QString &base)
 
     case ToOptions:
         if (app->currentTab == Options) {
-            if (app->wizardOptionsChanged()) {
+            if (app->urlsOrOptionsChanged()) {
                 fail("an untouched URL page counts as changed");
             }
 
