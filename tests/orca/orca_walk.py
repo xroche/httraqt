@@ -89,6 +89,7 @@ class Walk:
         self.locus = ("none", "")
         self.quick = False
         self.gaps_met = set()
+        self.said = []
 
     def log(self, text):
         print(text, flush=True)
@@ -196,7 +197,7 @@ class Walk:
     def tab(self):
         """Tab once and check the new focus stop."""
         before = self.locus
-        said = self.press("Tab")
+        said = self.said = self.press("Tab")
         self.log(f"  [{self.locus[0]}: {self.locus[1]!r}] -> {' | '.join(said)}")
         if self.locus == before:
             self.fail(f"Tab did not move the focus from {before}")
@@ -382,9 +383,11 @@ def script(w):
         w.cycle(
             f"options: {name}", until=lambda locus: locus == ("list", "Project options")
         )
+        items = re.search(r"List with (\d+) items", " ".join(w.said))
         said = w.press("Down")
         if not said:
-            w.fail("Down on the page list says nothing")
+            if not items or len(seen) != int(items.group(1)):
+                w.fail(f"Down said nothing after {len(seen)} pages")
             break
     w.press("Escape")
 
