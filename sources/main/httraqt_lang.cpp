@@ -20,11 +20,14 @@
 
 #include <QAction>
 #include <QActionGroup>
+#include <QApplication>
 #include <QChar>
 #include <QComboBox>
 #include <QDialog>
 #include <QDialogButtonBox>
 #include <QGridLayout>
+#include <QInputDialog>
+#include <QKeySequence>
 #include <QLabel>
 #include <QLocale>
 #include <QPair>
@@ -82,6 +85,14 @@ bool HTTraQt::readLangDir()
 
     connect(langGroup, &QActionGroup::triggered, this, &HTTraQt::setLang);
 
+    macPrefsAct = new QAction(this);
+    // Ctrl is Cmd on macOS, and QKeySequence::Preferences has no key on the offscreen platform.
+    macPrefsAct->setShortcut(QKeySequence(Qt::CTRL | Qt::Key_Comma));
+    connect(macPrefsAct, &QAction::triggered, this, &HTTraQt::chooseLanguage);
+#ifdef Q_OS_MACOS
+    menuPreferences->addAction(macPrefsAct);
+#endif
+
     return !catalogs.isEmpty();
 }
 
@@ -105,6 +116,66 @@ void HTTraQt::setLang(QAction* mnu)
 }
 
 
+// Returns the language dialog title, without the menu item's dots.
+static QString languageTitle()
+{
+    QString title = cTranslator::translate(_LANGPREF);
+
+    while (title.endsWith('.') || title.endsWith(QChar(0x2026))) {
+        title.chop(1);
+    }
+
+    return title.trimmed();
+}
+
+
+// Triggers the language menu's entry at @p index, unless it is already checked.
+static void pickLanguage(QActionGroup *group, int index)
+{
+    QAction *act = group->actions().value(index);
+
+    if (act != nullptr && !act->isChecked()) {
+        act->trigger();
+    }
+}
+
+
+void HTTraQt::chooseLanguage()
+{
+    const QList<QAction *> acts = langGroup->actions();
+    const int current = int(acts.indexOf(langGroup->checkedAction()));
+
+    // Cmd+, reaches the macOS app menu even under a modal dialog, this list included.
+    if (QApplication::activeModalWidget() != nullptr || current < 0) {
+        return;
+    }
+
+    QStringList names;
+
+    for (const QAction *act : acts) {
+        names << act->text();
+    }
+
+    QInputDialog dialog(this);
+    dialog.setWindowTitle(languageTitle());
+    dialog.setLabelText(translate(_LANGUAGE));
+    dialog.setComboBoxItems(names);
+    dialog.setComboBoxEditable(false);
+    // Two catalogs may share a name, so the choice is read by index.
+    QComboBox *box = dialog.findChild<QComboBox *>();
+
+    if (box == nullptr) {
+        return;
+    }
+
+    box->setCurrentIndex(current);
+
+    if (dialog.exec() == QDialog::Accepted) {
+        pickLanguage(langGroup, box->currentIndex());
+    }
+}
+
+
 void HTTraQt::offerLanguage()
 {
     // Any stored language, chosen or kept, means the question was asked.
@@ -114,13 +185,7 @@ void HTTraQt::offerLanguage()
 
     QDialog dialog(this);
     dialog.setObjectName("firstRunLanguage");
-    QString title = translate(_LANGPREF);
-
-    while (title.endsWith('.') || title.endsWith(QChar(0x2026))) {
-        title.chop(1);
-    }
-
-    dialog.setWindowTitle(title.trimmed());
+    dialog.setWindowTitle(languageTitle());
 
     QComboBox *box = new QComboBox(&dialog);
 
@@ -145,11 +210,7 @@ void HTTraQt::offerLanguage()
     giveMnemonics({&dialog});
 
     if (dialog.exec() == QDialog::Accepted) {
-        QAction *act = langGroup->actions().value(box->currentIndex());
-
-        if (act != nullptr && !act->isChecked()) {
-            act->trigger(); // the language menu's own path loads and applies it
-        }
+        pickLanguage(langGroup, box->currentIndex());
     }
 
     QSettings s = userSettings();
@@ -285,6 +346,7 @@ void HTTraQt::translateActions()
 
     translateActions(saveOptAsAct, _SAVEOPTAS);
     langMenu->setTitle(translate(_LANGPREF));
+    macPrefsAct->setText(translate(_LANGPREF));
 
     menuMirror->setTitle(translate(_MIRROR));
     translateActions(modifyOptAct, _MODIFYOPT);

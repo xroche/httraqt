@@ -3,11 +3,16 @@
 
 // The main window must load Qt's translation for the GUI language at startup and swap it on a switch.
 
+#include <algorithm>
 #include <cstdio>
+#include <functional>
+#include <memory>
 #include <QActionGroup>
 #include <QApplication>
+#include <QInputDialog>
 #include <QSettings>
 #include <QStatusBar>
+#include <QTimer>
 #include <QTemporaryDir>
 #include <QTranslator>
 #include <QStandardPaths>
@@ -43,6 +48,40 @@ static void pick(HTTraQt *app, const QString &language)
 
     std::printf("FAIL: no %s entry in the language menu\n", qPrintable(language));
     failures++;
+}
+
+// Returns the language of the language menu's checked entry.
+static QString checkedLanguage(HTTraQt *app)
+{
+    for (QActionGroup *group : app->findChildren<QActionGroup *>()) {
+        const QList<QAction *> acts = group->actions();
+
+        if (group->checkedAction() != nullptr
+                && std::any_of(acts.begin(), acts.end(), [](const QAction *a) { return a->data().toString() == "English"; })) {
+            return group->checkedAction()->data().toString();
+        }
+    }
+
+    return QString();
+}
+
+// Triggers the Preferences item and gives its list to @p answer. Returns false when no list opened.
+static bool answerList(HTTraQt *app, const std::function<void(QInputDialog *)> &answer)
+{
+    auto seen = std::make_shared<bool>(false);
+    QTimer::singleShot(0, app, [seen, answer] {
+        QWidget *modal = QApplication::activeModalWidget();
+
+        if (QInputDialog *d = qobject_cast<QInputDialog *>(modal)) {
+            *seen = true;
+            answer(d);
+        } else if (QDialog *other = qobject_cast<QDialog *>(modal)) {
+            other->reject(); // a stray dialog must not hang the test
+        }
+    });
+    app->macPrefsAct->trigger();
+    QCoreApplication::processEvents();
+    return *seen;
 }
 
 int main(int argc, char *argv[])
@@ -82,6 +121,51 @@ int main(int argc, char *argv[])
     if (ready != "Ready" || app->statusBar()->currentMessage() != app->translate(_READY) || app->translate(_READY) == ready) {
         std::printf("FAIL: the status bar says '%s', then '%s' after a switch\n", qPrintable(ready),
                     qPrintable(app->statusBar()->currentMessage()));
+        failures++;
+    }
+
+    // The macOS Preferences item offers the same list, on the current language, and switches through the menu.
+    QString offered;
+    bool listed = answerList(app, [&offered](QInputDialog *d) {
+        offered = d->textValue();
+        d->setTextValue("English");
+        d->reject();
+    });
+
+    if (!listed || offered != "Deutsch" || app->currentLang != "Deutsch" || checkedLanguage(app) != "Deutsch") {
+        std::printf("FAIL: Cancel on the Preferences list offered '%s' and left '%s'\n", qPrintable(offered), qPrintable(app->currentLang));
+        failures++;
+    }
+
+    expectQt("Abbrechen", 1, "Cancel on the Preferences list");
+    listed = answerList(app, [](QInputDialog *d) {
+        d->setTextValue("English");
+        d->accept();
+    });
+
+    if (!listed || app->currentLang != "English" || checkedLanguage(app) != "English") {
+        std::printf("FAIL: OK on the Preferences list left '%s', menu on '%s'\n", qPrintable(app->currentLang),
+                    qPrintable(checkedLanguage(app)));
+        failures++;
+    }
+
+    expectQt("Cancel", 0, "the Preferences item picks English");
+
+    // Cmd+, still fires under a modal dialog on macOS, where a second dialog would stack on it.
+    bool stacked = true;
+    {
+        QDialog busy(app);
+        QTimer::singleShot(0, app, [&] {
+            stacked = answerList(app, [](QInputDialog *d) {
+                d->reject();
+            });
+            busy.reject();
+        });
+        busy.exec();
+    }
+
+    if (stacked) {
+        std::printf("FAIL: the Preferences item opened its list over a modal dialog\n");
         failures++;
     }
 
