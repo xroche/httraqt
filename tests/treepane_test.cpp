@@ -185,6 +185,20 @@ void run()
         fail("Tab stops on a tree that lost its last folder");
     }
 
+    // A base path typed on the wizard page updates the tree's Tab stop too.
+    basePath->setText(base);
+    basePath->setText(empty);
+
+    if (tabStops()) {
+        fail("Tab stops on an empty tree after the base path changed");
+    }
+
+    basePath->setText(base);
+
+    if (!QTest::qWaitFor(tabStops, 10000)) {
+        fail("Tab does not stop on a tree with folders after the base path changed");
+    }
+
     app->setDirViewRoot(base);
 
     if (tree->header()->textElideMode() != Qt::ElideMiddle) {
