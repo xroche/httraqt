@@ -16,7 +16,8 @@ httraqt (3.53.0~dev-1) UNRELEASED; urgency=medium
   * Build-Depend on dbus-daemon <!nocheck>, for the keepawake tests.
   * Depend on httrack-lang, or an older webhttrack-common, for the language
     catalogs. Build-Depend on httrack-lang <!nocheck>.
-  * Recommend httrack-doc for the help pages.
+  * Recommend httrack-doc for the help pages, and qt6-translations-l10n so
+    that Qt's own buttons and dialogs follow the language.
   * Drop qt6-multimedia-dev and libssl-dev from Build-Depends, unused.
   * Run the test suite with QT_QPA_PLATFORM=offscreen and without the
     Chromium sandbox.

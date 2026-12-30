@@ -158,7 +158,8 @@ void optionsBuild::saveBuildString()
 void optionsBuild::confirmUserStructure(int row)
 {
     if (row == cOptions::userStructureRow && shownStructure != row
-            && MessageBox::exec(this, QStringLiteral(PROGRAM_NAME), dialog->translate(_USERDEF_CONFIRM), QMessageBox::Question) != QMessageBox::Yes) {
+            && MessageBox::exec(this, QStringLiteral(PROGRAM_NAME), dialog->translate(_USERDEF_CONFIRM), QMessageBox::Question,
+                               QMessageBox::Yes, dialog->translate(_USE_VERB)) != QMessageBox::Yes) {
         buildForm::label1045->setCurrentIndex(shownStructure);
         return;
     }
@@ -178,7 +179,8 @@ void optionsBuild::callBuildStringDialog()
 
     buildString = buildDialog.text();
 
-    if (MessageBox::exec(this, QStringLiteral(PROGRAM_NAME), dialog->translate(_USERDEF_SELECT), QMessageBox::Question) == QMessageBox::Yes) {
+    if (MessageBox::exec(this, QStringLiteral(PROGRAM_NAME), dialog->translate(_USERDEF_SELECT), QMessageBox::Question, QMessageBox::Yes,
+                        dialog->translate(_USE_VERB), dialog->translate(_NOT_NOW)) == QMessageBox::Yes) {
         buildForm::label1045->setCurrentIndex(cOptions::userStructureRow);
         shownStructure = cOptions::userStructureRow;
         MessageBox::exec(this, QStringLiteral(PROGRAM_NAME), dialog->translate(_USERDEF_CHECK), QMessageBox::Information);

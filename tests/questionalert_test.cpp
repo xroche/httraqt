@@ -40,6 +40,26 @@ void expect(bool ok, const char *what)
     failures += ok ? 0 : 1;
 }
 
+// Pumps events until T ends, then deletes it. A question nobody answers ends the test, so it cannot hang.
+void finishOrExit(QThread *t, const char *what)
+{
+    QElapsedTimer waited;
+    waited.start();
+
+    while (!t->isFinished() && waited.elapsed() < 20000) {
+        QApplication::processEvents(QEventLoop::AllEvents, 50);
+    }
+
+    if (!t->isFinished()) {
+        expect(false, what);
+        std::fflush(nullptr);
+        std::_Exit(1);
+    }
+
+    t->wait();
+    delete t;
+}
+
 // Runs RAISE on a crawl thread and closes the question it opens. Was it over the main window, with the alert up?
 bool alertedWhileOpen(const std::function<void()> &raise)
 {
@@ -60,21 +80,7 @@ bool alertedWhileOpen(const std::function<void()> &raise)
     closer.start(50);
     QThread *t = QThread::create(raise);
     t->start();
-    QElapsedTimer waited;
-    waited.start();
-
-    while (!t->isFinished() && waited.elapsed() < 20000) {
-        QApplication::processEvents(QEventLoop::AllEvents, 50);
-    }
-
-    if (!t->isFinished()) {
-        expect(false, "the question was answered");
-        std::fflush(nullptr);
-        std::_Exit(1);
-    }
-
-    t->wait();
-    delete t;
+    finishOrExit(t, "the question was answered");
     return open && alertedThen;
 }
 }
@@ -98,14 +104,15 @@ QStringList questionLooks(const std::function<void()> &raise)
     return looks;
 }
 
-// Outside Windows, does the question read @p verb and Cancel? macOS shows no title.
-void expectVerb(QStringList looks, const QString &title, int verb, const char *what)
+// Outside Windows, does the question read @p verb and @p keep? macOS shows no title.
+void expectVerb(QStringList looks, const QString &title, int verb, const char *what, int keep = _CANCEL)
 {
 #ifdef Q_OS_WIN
     const QStringList want{title, cTranslator::translate(_YES), cTranslator::translate(_NO)};
     Q_UNUSED(verb);
+    Q_UNUSED(keep);
 #else
-    const QStringList want{title, cTranslator::translate(verb), cTranslator::translate(_CANCEL)};
+    const QStringList want{title, cTranslator::translate(verb), cTranslator::translate(keep)};
 #endif
 #ifdef Q_OS_MACOS
     if (!looks.isEmpty()) {
@@ -155,6 +162,25 @@ int main(int argc, char **argv)
     }), cTranslator::translate(_QUIT), _QUIT_VERB, "the quit question reads Quit and Cancel");
     expect(app->isVisible(), "Escape on the quit question keeps the window");
     app->currentTab = HTTraQt::NewProjPage;
+    expectVerb(questionLooks([] {
+        QMetaObject::invokeMethod(app, "loadDefaultOptions");
+    }), PROGRAM_NAME, _LOAD_VERB, "the load-defaults question reads Load and Cancel");
+    expectVerb(questionLooks([] {
+        QMetaObject::invokeMethod(app, "saveDefaultOptions");
+    }), PROGRAM_NAME, _SAVE_VERB, "the save-defaults question reads Save and Cancel");
+    expectVerb(questionLooks([] {
+        QMetaObject::invokeMethod(app, "resetToDefault");
+    }), PROGRAM_NAME, _RESET_VERB, "the reset-defaults question reads Reset and Cancel");
+    expectVerb(questionLooks([] {
+        app->askRelogin(QUrl("https://www.example.com/login"));
+    }), PROGRAM_NAME, _LOGIN_VERB, "the new-login question reads Log in and Skip", _SKIP_VERB);
+    expectVerb(questionLooks([] {
+        QThread *t = QThread::create([] {
+            wrapper_query2(nullptr, nullptr, "Go on?");
+        });
+        t->start();
+        finishOrExit(t, "the engine question was answered");
+    }), PROGRAM_NAME, _CONTINUE, "the engine question reads Continue and Stop", _STOP_VERB);
 
     // The engine reads "Y" for Yes and "N" for anything else.
     for (const bool yes : {true, false}) {
@@ -170,21 +196,7 @@ int main(int argc, char **argv)
             got = wrapper_query2(nullptr, nullptr, "Go on?");
         });
         t->start();
-        QElapsedTimer waited;
-        waited.start();
-
-        while (!t->isFinished() && waited.elapsed() < 20000) {
-            QApplication::processEvents(QEventLoop::AllEvents, 50);
-        }
-
-        if (!t->isFinished()) {
-            expect(false, "the yes/no question was answered");
-            std::fflush(nullptr);
-            std::_Exit(1);
-        }
-
-        t->wait();
-        delete t;
+        finishOrExit(t, "the yes/no question was answered");
         expect(got == (yes ? "Y" : "N"), yes ? "Yes answers the engine Y" : "No answers the engine N");
     }
 
