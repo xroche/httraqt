@@ -234,6 +234,18 @@ OptionsDialog::OptionsDialog(QWidget* parent, Qt::WindowFlags fl)
         page->adjustSize();
     }
 
+    // Tab goes from a page to the buttons as shown, then the page list. On Qt 6.4 the button box sends Tab to its first button only.
+    QList<QAbstractButton *> buttons = buttonBox->buttons();
+    std::sort(buttons.begin(), buttons.end(), [this](QAbstractButton * a, QAbstractButton * b) {
+        return buttonBox->layout()->indexOf(a) < buttonBox->layout()->indexOf(b);
+    });
+    QList<QWidget *> order(buttons.cbegin(), buttons.cend());
+    order << pageList;
+
+    for (int i = 1; i < order.size(); i++) {
+        setTabOrder(order[i - 1], order[i]);
+    }
+
     update();
 
     pBuild->watchCleanUrlsConflicts();
