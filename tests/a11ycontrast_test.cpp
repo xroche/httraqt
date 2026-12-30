@@ -456,14 +456,16 @@ int main(int argc, char *argv[])
     sizeRow->addWidget(tiny);
     sizeRow->addWidget(narrow);
     sizeRow->addWidget(squashed);
+    probe.resize(probe.sizeHint()); // show() alone caps a window at 2/3 of the screen, which squeezes the probes
     probe.show();
-    QStringList probeKeys = a11yKeysOf(checkContrast(&probe, "light") + checkSizes(&probe));
+    const QStringList probeLines = checkContrast(&probe, "light") + checkSizes(&probe);
+    QStringList probeKeys = a11yKeysOf(probeLines);
     probeKeys.removeDuplicates();
     const QStringList wantKeys = {"QDialog::narrow", "QDialog::squashed", "QDialog::tiny", "light HighlightedText on Highlight",
                                   "light QDialog::dim ButtonText on Button", "light QDialog::faint WindowText on Window",
                                   "light QDialog::field Text on Base", "light QDialog::inked",
                                   "light QDialog::medium WindowText on Window"};
-    expect(probeKeys == wantKeys, qPrintable("the probe flags its bad controls: " + probeKeys.join(", ")));
+    expect(probeKeys == wantKeys, qPrintable("the probe flags its bad controls: " + probeLines.join("; ")));
     QPalette pale = fusionPalette(false);
     pale.setColor(QPalette::WindowText, QColor(150, 150, 150)); // 2.96:1 on white, just below 3:1
     expect(checkRingColour(pale, "light").size() == 2, "a pale focus ring is flagged");
