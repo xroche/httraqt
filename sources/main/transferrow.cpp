@@ -6,13 +6,6 @@
 #include <algorithm>
 #include <cstring>
 
-// Reads an engine char array up to its NUL, never past its end.
-template <size_t N> static QString fieldText(const char (&s)[N])
-{
-    return QString::fromUtf8(s, qstrnlen(s, N));
-}
-
-
 static QString elideMiddle(const QString &s)
 {
     return s.length() > MAX_LEN_INPROGRESS ? s.left(16) + "..." + s.right(16) : s;
@@ -75,7 +68,7 @@ QString transferStatus(const hts_transfer &t)
             return cTranslator::translate(_SEARCH);
 
         case HTS_TRANSFER_FTP:
-            return QString("ftp: %1").arg(fieldText(t.info));
+            return QString("ftp: %1").arg(t.info);
 
         case HTS_TRANSFER_DONE: {
             if (t.statuscode == HTTP_OK) {
@@ -83,9 +76,9 @@ QString transferStatus(const hts_transfer &t)
             }
 
             if (t.statuscode >= 100 && t.statuscode <= 599) {
-                char msg[256] = ""; // the engine keeps a non-empty msg for an unknown code
+                char msg[256] = ""; // the engine leaves a non-empty msg unchanged for an unknown code
                 infostatuscode_sized(msg, sizeof(msg), t.statuscode);
-                return fieldText(msg);
+                return msg;
             }
 
             return cTranslator::translate(_ERROR);
@@ -159,12 +152,12 @@ QString transferKey(const t_StatsBuffer &row)
 TransferDetails transferDetails(const hts_transfer &t)
 {
     TransferDetails d;
-    d.host = fieldText(t.url_adr);
-    d.file = fieldText(t.url_fil);
-    d.savedAs = fieldText(t.url_sav);
-    d.location = fieldText(t.location);
-    d.contentType = fieldText(t.mime);
-    d.message = fieldText(t.msg);
+    d.host = QString::fromUtf8(t.url_adr);
+    d.file = QString::fromUtf8(t.url_fil);
+    d.savedAs = QString::fromUtf8(t.url_sav);
+    d.location = QString::fromUtf8(t.location);
+    d.contentType = QString::fromUtf8(t.mime);
+    d.message = QString::fromUtf8(t.msg);
     d.state = transferStatus(t);
     d.statusCode = t.statuscode;
     d.size = t.size_done;
