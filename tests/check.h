@@ -54,7 +54,7 @@ inline bool waitFor(const std::function<bool()> &done, int ms = 3000)
 }
 #endif
 
-#ifdef QT_WIDGETS_LIB
+#if defined(QT_CORE_LIB) && defined(QT_WIDGETS_LIB) // QT_WIDGETS_LIB alone reaches the WebKit tests, which do not link Qt
 #include <QKeyEvent>
 #include <QPlainTextEdit>
 
