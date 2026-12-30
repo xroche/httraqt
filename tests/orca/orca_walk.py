@@ -376,14 +376,20 @@ def script(w):
     said = w.press("Home")
     seen = set()
     while True:
-        name = said[0].rstrip(".") if said else "first page"
+        name = said[0].rstrip(".") if said else None
         if name in seen:
+            w.fail(f"Down came back to the page {name}")
             break
-        seen.add(name)
         w.cycle(
-            f"options: {name}", until=lambda locus: locus == ("list", "Project options")
+            f"options: {name or 'first page'}",
+            until=lambda locus: locus == ("list", "Project options"),
         )
-        items = re.search(r"List with (\d+) items", " ".join(w.said))
+        at = [i for i, s in enumerate(w.said) if re.match(r"List with \d+ items", s)]
+        items = re.match(r"List with (\d+) items", w.said[at[0]]) if at else None
+        if name is None and at and at[0] > 0:
+            # Home says nothing, so take the first page's name from the list stop.
+            name = w.said[at[0] - 1].rstrip(".")
+        seen.add(name or "first page")
         said = w.press("Down")
         if not said:
             if not items or len(seen) != int(items.group(1)):
