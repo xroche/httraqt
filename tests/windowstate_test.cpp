@@ -148,8 +148,8 @@ int main(int argc, char **argv)
 #else
     const bool keepsMaximized = false;
 #endif
-    check(HTTraQt::staysInTrayAtMirrorEnd(Qt::WindowMaximized) == keepsMaximized && !HTTraQt::staysInTrayAtMirrorEnd(Qt::WindowNoState),
-          "a maximized window does not stay in the tray at the end of a mirror on Windows only");
+    check(HTTraQt::staysInTrayAtMirrorEnd(Qt::WindowMaximized) == keepsMaximized && HTTraQt::staysInTrayAtMirrorEnd(Qt::WindowMinimized) == keepsMaximized
+          && !HTTraQt::staysInTrayAtMirrorEnd(Qt::WindowNoState), "a maximized or minimized window does not stay in the tray at the end of a mirror on Windows only");
 
     // One click on the tray icon restores the window, as on Windows and KDE.
     other.activateWindow(); // offscreen activates any window it shows, so keep this one open behind another

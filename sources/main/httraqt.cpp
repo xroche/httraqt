@@ -845,7 +845,7 @@ void HTTraQt::restoreWindow()
 bool HTTraQt::staysInTrayAtMirrorEnd(Qt::WindowStates state)
 {
 #ifdef Q_OS_WIN // Windows shows a window without the focus only at its normal size
-    return state.testFlag(Qt::WindowMaximized);
+    return (state & (Qt::WindowMaximized | Qt::WindowMinimized)) != 0;
 #else
     Q_UNUSED(state);
     return false;
