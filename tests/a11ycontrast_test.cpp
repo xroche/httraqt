@@ -12,6 +12,7 @@
 #include <QCheckBox>
 #include <QComboBox>
 #include <QDialog>
+#include <QDialogButtonBox>
 #include <QFocusFrame>
 #include <QGroupBox>
 #include <QHBoxLayout>
@@ -233,6 +234,50 @@ static QStringList checkRingColour(const QPalette &pal, const QString &scheme)
     return found;
 }
 
+// Is a focus ring shown anywhere in the window @p top?
+static bool anyRing(const QWidget *top)
+{
+    for (const QFocusFrame *f : top->findChildren<QFocusFrame *>()) {
+        if (f->isVisible()) {
+            return true;
+        }
+    }
+
+    return false;
+}
+
+// Tabs to @p target in its shown window, and returns a failure unless all four sides of its ring are WindowText.
+static QStringList ringGap(QWidget *target, const QPalette &pal, const QString &scheme)
+{
+    target->clearFocus(); // focus must move, or no FocusIn arrives
+    target->setFocus(Qt::TabFocusReason);
+    QApplication::processEvents();
+    QWidget *top = target->window();
+
+    if (!top->isActiveWindow() || !target->hasFocus()) {
+        return {scheme + " focus ring: " + a11yKey(target) + " cannot take focus in an inactive window"};
+    }
+
+    const QImage img = top->grab().toImage();
+    const QRect r(target->mapTo(top, QPoint(0, 0)), target->size());
+    const QList<QPoint> sides = {QPoint(r.left() - 1, r.center().y()), QPoint(r.right() + 1, r.center().y()),
+                                 QPoint(r.center().x(), r.top() - 1), QPoint(r.center().x(), r.bottom() + 1)
+                                };
+    QStringList missing;
+
+    for (int i = 0; i < sides.size(); ++i) {
+        if (img.pixelColor(sides[i]) != pal.color(QPalette::WindowText)) {
+            missing << QStringList({"left", "right", "top", "bottom"})[i];
+        }
+    }
+
+    if (missing.isEmpty()) {
+        return {};
+    }
+
+    return {scheme + " focus ring: Tab to " + a11yKey(target) + " shows no ring on its " + missing.join(", ") + " side"};
+}
+
 // Checks that keyboard focus rings a control of the shown window @p top in WindowText until focus is lost or clicked.
 static QStringList checkRing(QWidget *top, const QPalette &pal, const QString &scheme)
 {
@@ -258,21 +303,7 @@ static QStringList checkRing(QWidget *top, const QPalette &pal, const QString &s
         }
         return nullptr;
     };
-    stops[0]->setFocus(Qt::TabFocusReason);
-    QApplication::processEvents();
-    QFocusFrame *f = ring();
-
-    if (f == nullptr) {
-        found << scheme + " focus ring: Tab to " + a11yKey(stops[0]) + " shows no ring";
-    } else {
-        const QImage img = f->grab().toImage();
-        const QColor ink = img.pixelColor(0, img.height() / 2);
-
-        if (ink != pal.color(QPalette::WindowText)) {
-            found << scheme + " focus ring: drawn in " + ink.name() + ", not WindowText";
-        }
-    }
-
+    found << ringGap(stops[0], pal, scheme);
     stops[1]->setFocus(Qt::PopupFocusReason); // as when a popup closes
     QApplication::processEvents();
 
@@ -280,27 +311,26 @@ static QStringList checkRing(QWidget *top, const QPalette &pal, const QString &s
         found << scheme + " focus ring: lost when focus comes back from a popup";
     }
 
-    stops[1]->clearFocus();
-    QApplication::processEvents();
-
-    for (const QFocusFrame *stale : top->findChildren<QFocusFrame *>()) {
-        if (stale->isVisible()) {
-            found << scheme + " focus ring: stays when no control has focus";
-        }
-    }
-
     stops[0]->setFocus(Qt::MouseFocusReason);
     QApplication::processEvents();
 
-    if (ring() != nullptr) {
-        found << scheme + " focus ring: a mouse click on " + a11yKey(stops[0]) + " shows a ring";
+    if (anyRing(top)) {
+        found << scheme + " focus ring: a mouse click on " + a11yKey(stops[0]) + " leaves a ring";
     }
 
     stops[1]->setFocus(Qt::PopupFocusReason);
     QApplication::processEvents();
 
-    if (ring() != nullptr) {
+    if (anyRing(top)) {
         found << scheme + " focus ring: a popup after a click shows a ring";
+    }
+
+    stops[0]->setFocus(Qt::TabFocusReason);
+    stops[0]->clearFocus();
+    QApplication::processEvents();
+
+    if (anyRing(top)) {
+        found << scheme + " focus ring: stays when no control has focus";
     }
 
     return found;
@@ -459,6 +489,25 @@ int main(int argc, char *argv[])
         app->activateWindow();
         QApplication::processEvents();
         found << checkRing(app, pal, scheme);
+
+        bool boxChecked = false;
+
+        for (QWidget *w : windows) { // a button box has no margins, so its buttons show whether a parent clips the ring
+            QDialogButtonBox *box = w->findChild<QDialogButtonBox *>();
+
+            if (box != nullptr && box->window() == w) {
+                w->show();
+                w->activateWindow();
+                expect(waitFor([w] { return QApplication::activeWindow() == w; }), "the dialog becomes active");
+                found << ringGap(box->buttons().constFirst(), pal, scheme);
+                w->hide();
+                boxChecked = true;
+                break;
+            }
+        }
+
+        expect(boxChecked, "a dialog button gets its ring checked");
+
         app->hide();
 
         for (QWidget *w : windows) {

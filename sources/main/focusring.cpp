@@ -7,10 +7,22 @@
 #include <QFocusEvent>
 #include <QFocusFrame>
 #include <QPointer>
+#include <QProxyStyle>
 #include <QStyle>
 
 namespace
 {
+// Puts the frame above the control, in the window, so a parent without margins does not clip it.
+class AboveStyle : public QProxyStyle
+{
+public:
+    int styleHint(StyleHint hint, const QStyleOption *option, const QWidget *widget,
+                  QStyleHintReturn *returnData) const override
+    {
+        return hint == SH_FocusFrame_AboveWidget ? 1 : QProxyStyle::styleHint(hint, option, widget, returnData);
+    }
+};
+
 // Moves one focus frame to the focused control while the user moves focus by keyboard, and hides it after a click.
 class FocusRing : public QObject
 {
@@ -32,7 +44,10 @@ protected:
 
             if (keyboard && !w->isWindow()) {
                 if (frame.isNull()) {
-                    frame = new QFocusFrame(w); // the frame moves to the parent of each control it rings
+                    frame = new QFocusFrame(w);
+                    QStyle *above = new AboveStyle;
+                    above->setParent(frame); // deleted with the frame
+                    frame->setStyle(above);
                 }
 
                 frame->setWidget(w);
