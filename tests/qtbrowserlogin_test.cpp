@@ -25,7 +25,9 @@
 #include <QMimeData>
 #include <QMenu>
 #include <QMenuBar>
+#include <QMessageBox>
 #include <QMouseEvent>
+#include <QNetworkCookie>
 #include <QPointer>
 #include <QProcess>
 #include <QPushButton>
@@ -35,8 +37,10 @@
 #include <QTemporaryDir>
 #include <QTimer>
 #include <QWheelEvent>
+#include <QWebEngineCookieStore>
 #include <QWebEngineLoadingInfo>
 #include <QWebEnginePage>
+#include <QWebEngineProfile>
 #include <QWebEngineView>
 #include <QWindow>
 #include <QtTest/QTest>
@@ -54,6 +58,7 @@
 #include <type_traits>
 #include <vector>
 #include "check.h"
+#include "tabstop.h"
 #include "qtbrowserlogin.h"
 
 static const hts_browser_login_api *api = nullptr;
@@ -153,6 +158,10 @@ static void answer(QTcpSocket *s)
         body = "<html><head><title>ok</title></head><body><script>window.open('data:text/html,<title>pwn</title>');"
                " window.open(\"javascript:document.title='pwn'\"); window.open('about:blank');"
                " setTimeout(function() { window.open('/popped?' + document.title); }, 1000);</script></body></html>";
+    } else if (path == "/alert") {
+        body = "<html><body><script>alert('hi');</script></body></html>";
+    } else if (path == "/alertpop") {
+        body = "<html><body><script>window.open('/alert');</script></body></html>";
     } else if (path == "/storage") {
         // The title is "QUERY:empty" on a first visit, then "QUERY:set".
         body = "<html><body><script>document.title = location.search.substring(1) + ':'"
@@ -328,18 +337,6 @@ static bool viewFocused(QDialog *w)
     QWebEngineView *view = w == nullptr ? nullptr : w->findChild<QWebEngineView *>();
     QWidget *f = w == nullptr ? nullptr : w->focusWidget();
     return view != nullptr && f != nullptr && (f == view || view->isAncestorOf(f));
-}
-
-// The widget Tab moves to from @p from, as QWidget::focusNextPrevChild picks it.
-static QWidget *nextTabStop(QWidget *from)
-{
-    for (QWidget *w = from->nextInFocusChain(); w != nullptr && w != from; w = w->nextInFocusChain()) {
-        if (w->isVisibleTo(from->window()) && w->isEnabled() && (w->focusPolicy() & Qt::TabFocus)) {
-            return w;
-        }
-    }
-
-    return nullptr;
 }
 
 // Names the focus chain after @p from, for a failed focus check.
@@ -1051,6 +1048,203 @@ static void testBadPopup(QWidget *parent)
     api->close(h.id, HTS_BL_CLOSE_DISCARD);
     expect(finishedWith(h, HTS_BL_RESULT_DISCARDED), "the bad popup session ends");
     api->forget("badpopup", HTS_BL_PROFILE_MEMORY, 0);
+}
+
+/// Returns the JavaScript dialog boxes under ROOT. Qt deletes each box when its dialog returns.
+static QList<QMessageBox *> jsDialogs(QWidget *root)
+{
+    return root->findChildren<QMessageBox *>();
+}
+
+/// Is O, or one of its ancestors, in OBJS?
+static bool within(QObject *o, const QList<QPointer<QObject>> &objs)
+{
+    for (; o != nullptr; o = o->parent()) {
+        if (objs.contains(QPointer<QObject>(o))) {
+            return true;
+        }
+    }
+
+    return false;
+}
+
+static bool allGone(const QList<QPointer<QObject>> &objs)
+{
+    return std::all_of(objs.begin(), objs.end(), [](const QPointer<QObject> &o) {
+        return o.isNull();
+    });
+}
+
+/// Ends every box under ROOT still open after a while, so a failing case cannot hang.
+struct BoxRescue {
+    QTimer timer;
+
+    BoxRescue(QWidget *root, const QString &what)
+    {
+        timer.setSingleShot(true);
+        QObject::connect(&timer, &QTimer::timeout, &timer, [root, what]() {
+            const QList<QMessageBox *> boxes = jsDialogs(root);
+            expect(boxes.isEmpty(), qPrintable("no alert box is left open" + what));
+
+            for (QMessageBox *m : boxes) {
+                m->reject();
+            }
+        });
+        timer.start(30000);
+    }
+};
+
+/// ACT runs inside PATH's first alert() box, and drops the pages. ENDS tells whether it ends the login.
+static void testAlertThen(QWidget *parent, const char *path, const char *what,
+                          const std::function<void(Host &, QDialog *)> &act, bool ends)
+{
+    const QString about = QString(", after ") + what;
+    std::fprintf(stderr, "CASE: %s\n", what);
+    const bool warnedBefore = profileWarned;
+    profileWarned = false;
+    BoxRescue rescue(parent, about);
+    Host h;
+    h.parent = parent;
+    hts_browser_login_request r = request(&h, "alert", path);
+    api->open(&r, nullptr);
+    QDialog *w = windowOf(parent);
+    QList<QPointer<QObject>> dropped;
+    QPointer<QMessageBox> held;
+    QTimer answer;
+    // Answers the boxes of the pages that replace the dropped ones.
+    QObject::connect(&answer, &QTimer::timeout, &answer, [&]() {
+        for (QMessageBox *m : jsDialogs(parent)) {
+            if (m != held && m->isVisible() && !within(m, dropped)) {
+                m->accept();
+            }
+        }
+    });
+    QTimer poll;
+    QObject::connect(&poll, &QTimer::timeout, &poll, [&]() {
+        const QList<QMessageBox *> boxes = jsDialogs(parent);
+
+        if (boxes.isEmpty()) {
+            return;
+        }
+
+        // This runs inside the box's loop, so the box's page stays in its dialog until it returns.
+        poll.stop();
+        held = boxes.first();
+        QList<QPointer<QWidget>> windows;
+        QList<QPointer<QObject>> popups;
+        QList<QPointer<QWebEnginePage>> pages;
+        QPointer<QWebEngineProfile> web;
+
+        if (ends) {
+            windows << w;
+        }
+
+        for (QWidget *pop : w->findChildren<QWidget *>("BrowserLoginPopup")) {
+            windows << pop;
+            popups << pop;
+        }
+
+        for (QWebEngineView *v : w->findChildren<QWebEngineView *>()) {
+            dropped << v << v->page();
+            pages << v->page();
+
+            if (!ends) {
+                web = v->page()->profile();
+            }
+        }
+
+        for (const QPointer<QWidget> &x : windows) {
+            dropped << x.data();
+        }
+
+        if (!web.isNull()) {
+            dropped << web.data();
+        }
+
+        // A harvest closes the popups at once, but the login window only once it ends.
+        const bool popupBox = within(held, popups);
+        answer.start(50);
+        act(h, w);
+        int finishedAtClose = -1;
+        expect(waitFor([&]() {
+            if (finishedAtClose < 0 && (held.isNull() || !held->isVisible())) {
+                finishedAtClose = h.finished;
+            }
+
+            return finishedAtClose >= 0;
+        }, 5000), qPrintable("the backend closes the alert box" + about));
+        expect(!ends || popupBox || finishedAtClose > 0,
+               qPrintable("the alert box closes only once the login ended" + about));
+        expect(std::none_of(dropped.begin(), dropped.end(), [](const QPointer<QObject> &o) {
+            return o.isNull();
+        }), qPrintable("control: the dropped objects wait for the alert to return" + about));
+        expect(std::none_of(windows.begin(), windows.end(), [](const QPointer<QWidget> &x) {
+            return x->isVisible();
+        }), qPrintable("the dropped window and popups are hidden" + about));
+
+        for (const QPointer<QWebEnginePage> &pg : pages) {
+            emit pg->renderProcessTerminated(QWebEnginePage::CrashedTerminationStatus, 1);
+        }
+
+        if (!web.isNull()) {
+            web->cookieStore()->setCookie(QNetworkCookie("dropped", "1"), QUrl(base));
+        }
+
+        waitFor([]() {
+            return false;
+        }, 1000);
+        expect(!h.info.contains("renderer-crash"), qPrintable("a dropped page's signals run no handler" + about));
+    });
+    poll.start(50);
+    expect(waitFor([&]() {
+        return !dropped.isEmpty();
+    }), qPrintable("control: the page shows an alert box" + about));
+    expect(waitFor([&]() {
+        return allGone(dropped);
+    }, 10000), qPrintable("the dropped objects are deleted once the alert returns" + about));
+
+    if (h.finished == 0) {
+        api->close(h.id, HTS_BL_CLOSE_DISCARD);
+    }
+
+    expect(waitFor([&]() {
+        return h.finished > 0 && jsDialogs(parent).isEmpty();
+    }), qPrintable("the login ends" + about));
+    answer.stop();
+
+    if (!ends) {
+        expect(!profileCookies("alert").contains("dropped"), qPrintable("a dropped profile's cookies stay out of the jar" + about));
+    }
+
+    api->forget("alert", HTS_BL_PROFILE_MEMORY, 0);
+    expect(!profileWarned, qPrintable("no profile outlived its pages" + about));
+    profileWarned = profileWarned || warnedBefore;
+}
+
+static void testAlerts(QWidget *parent)
+{
+    const auto discard = [](Host & h, QDialog *) {
+        api->close(h.id, HTS_BL_CLOSE_DISCARD);
+    };
+    // A discard leaves no box to answer, so these keep the platform's own boxes.
+    testAlertThen(parent, "/alert", "a host discard during a native alert", discard, true);
+    testAlertThen(parent, "/alertpop", "a host discard during a popup's native alert", discard, true);
+    // A native macOS box runs its own loop, where no test timer may answer it.
+    const bool native = !QCoreApplication::testAttribute(Qt::AA_DontUseNativeDialogs);
+    QCoreApplication::setAttribute(Qt::AA_DontUseNativeDialogs);
+    const auto harvest = [](Host & h, QDialog *) {
+        api->close(h.id, HTS_BL_CLOSE_HARVEST);
+    };
+    const auto clear = [](Host &, QDialog * w) {
+        button(w, "Clear login")->click();
+    };
+    testAlertThen(parent, "/alert", "a host discard during an alert", discard, true);
+    testAlertThen(parent, "/alert", "a host harvest during an alert", harvest, true);
+    testAlertThen(parent, "/alert", "a Clear during an alert", clear, false);
+    testAlertThen(parent, "/alertpop", "a host discard during a popup's alert", discard, true);
+    testAlertThen(parent, "/alertpop", "a host harvest during a popup's alert", harvest, true);
+    testAlertThen(parent, "/alertpop", "a Clear during a popup's alert", clear, false);
+    QCoreApplication::setAttribute(Qt::AA_DontUseNativeDialogs, !native);
 }
 
 /// Clear calls on_clear on its own session only, wipes the profile, and leaves both windows open.
@@ -2963,6 +3157,39 @@ static void testQuitInForget(QWidget *parent)
            "an exit inside forget() deletes the other profiles once it returns");
 }
 
+/// The application exits during a popup's alert, so the teardown waits for the box to return.
+static void testQuitInAlert(QApplication &app, QWidget *parent)
+{
+    Host h;
+    h.parent = parent;
+    hts_browser_login_request r = request(&h, "alertquit", "/alertpop");
+    api->open(&r, nullptr);
+    int finishedInside = -1;
+    QCoreApplication::setAttribute(Qt::AA_DontUseNativeDialogs);
+    BoxRescue rescue(parent, ", for a quit during an alert");
+    QTimer poll;
+    QObject::connect(&poll, &QTimer::timeout, &poll, [&]() {
+        if (jsDialogs(parent).isEmpty()) {
+            return;
+        }
+
+        poll.stop();
+        traced.events.clear();
+        quitApp();
+        finishedInside = h.finished;
+    });
+    poll.start(50);
+    QTimer::singleShot(60000, &app, []() {
+        QCoreApplication::exit(3);
+    });
+    expect(app.exec() == 0 && finishedInside == 0, "the quit teardown waits for the alert box to return");
+    expect(h.finished == 1 && h.result == HTS_BL_RESULT_DISCARDED, "quitting during an alert discards the login");
+    expect(traced.events.contains(traceOf(HTS_BL_EV_PROFILE_DESTROYED, 0, "alertquit")),
+           "quitting during an alert deletes the profile");
+    expect(traced.sinceDrop.isValid() && traced.sinceDrop.elapsed() >= profileCloseMinMs,
+           "quitting during an alert waits for the browser to close the profile");
+}
+
 static void testQuitTeardown(QApplication &app, QWidget *parent)
 {
     Host h;
@@ -3108,7 +3335,7 @@ int main(int argc, char **argv)
     }
 
     if (mode == "--run-exit" || mode == "--quit" || mode == "--quit-in-callback" || mode == "--quit-in-forget"
-            || mode == "--quit-while-open" || mode == "--foreign-parent") {
+            || mode == "--quit-while-open" || mode == "--quit-in-alert" || mode == "--foreign-parent") {
         configure();
 
         if (mode == "--foreign-parent") {
@@ -3122,6 +3349,8 @@ int main(int argc, char **argv)
             testQuitTeardown(app, parent);
         } else if (mode == "--quit-while-open") {
             testAppQuit(app, parent);
+        } else if (mode == "--quit-in-alert") {
+            testQuitInAlert(app, parent);
         } else if (mode == "--quit-in-forget") {
             testQuitInForget(parent);
         } else {
@@ -3153,6 +3382,7 @@ int main(int argc, char **argv)
     testPopupSignIn(parent, "/blanksignin");
     testPopupStaysOnWeb(parent);
     testBadPopup(parent);
+    testAlerts(parent);
     testClear(parent);
     testForget(parent);
     testDefaultProfile(parent);

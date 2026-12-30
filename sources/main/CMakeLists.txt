@@ -72,6 +72,7 @@ set(MAIN_HEADERS ${CMAKE_CURRENT_SOURCE_DIR}/includes/httraqt.h
                  ${CMAKE_CURRENT_SOURCE_DIR}/includes/ProgressTab.h
                  ${CMAKE_CURRENT_SOURCE_DIR}/includes/TransferDialog.h
                  ${CMAKE_CURRENT_SOURCE_DIR}/includes/LinkDialog.h
+                 ${CMAKE_CURRENT_SOURCE_DIR}/includes/linklabel.h
                  ${CMAKE_CURRENT_SOURCE_DIR}/includes/LogDialog.h
                  ${CMAKE_CURRENT_SOURCE_DIR}/includes/ConfirmTab.h
                  ${CMAKE_CURRENT_SOURCE_DIR}/includes/OptionsTab.h

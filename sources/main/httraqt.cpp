@@ -383,7 +383,8 @@ HTTraQt::HTTraQt(QWidget* parent, Qt::WindowFlags flags)
     dirView->setIndentation(20);
     dirView->header()->setTextElideMode(Qt::ElideMiddle); // the header is the base path, whose end names the folder
     dirView->setSortingEnabled(true);
-    connect(dirView, &QTreeView::doubleClicked, this, &HTTraQt::openTreeItem);
+    connect(dirView, &QTreeView::activated, this, &HTTraQt::openTreeItem);
+    dirView->installEventFilter(this);
     connect(dirView->selectionModel(), &QItemSelectionModel::currentChanged, this, [this](const QModelIndex &current) {
         if (current.isValid()) {
             statusBar()->showMessage(QDir::toNativeSeparators(dModel.filePath(current)));
@@ -1474,10 +1475,18 @@ void HTTraQt::aboutQt()
 }
 
 
-void HTTraQt::linkBanner(QLabel *banner)
+void HTTraQt::linkBanner(QToolButton *banner)
 {
+    banner->setIcon(QIcon(mainpix));
+    banner->setIconSize(mainpix.deviceIndependentSize().toSize());
+    banner->setFixedSize(banner->iconSize() + QSize(12, 12)); // the focus frame needs room around the logo
+    banner->setAutoRaise(true);
     banner->setCursor(Qt::PointingHandCursor);
-    banner->installEventFilter(this);
+    banner->setAccessibleName(QStringLiteral("HTTrack Website Copier: Open Source offline browser")); // the logo's text
+    banner->setToolTip(QStringLiteral(HTTRACK_STR));
+    connect(banner, &QToolButton::clicked, this, [this] {
+        openInBrowser(QUrl(HTTRACK_STR));
+    });
 }
 
 
@@ -1492,11 +1501,18 @@ void HTTraQt::keyPressEvent(QKeyEvent *event)
 {
     QWidget *focused = focusWidget();
 
-    // The tree keeps Enter, and so does a focused button.
-    if (!isPlainEnter(event) || focused == dirView) {
+    const bool enterInTree = focused == dirView && isPlainEnter(event);
+
+    // Enter opens a tree item or clicks a focused push or tool button. On a check box, it means Next.
+    if (enterInTree || !isPlainEnter(event)) {
+#ifdef Q_OS_MACOS
+        if (enterInTree && dirView->currentIndex().isValid()) {
+            openTreeItem(dirView->currentIndex()); // macOS views do not emit activated on Enter
+        }
+#endif
         QMainWindow::keyPressEvent(event);
-    } else if (QPushButton *button = qobject_cast<QPushButton *>(focused)) {
-        button->click();
+    } else if (qobject_cast<QPushButton *>(focused) != nullptr || qobject_cast<QToolButton *>(focused) != nullptr) {
+        static_cast<QAbstractButton *>(focused)->click();
     } else {
         buttonsWidget->nextButton->click();
     }
@@ -1505,9 +1521,23 @@ void HTTraQt::keyPressEvent(QKeyEvent *event)
 
 bool HTTraQt::eventFilter(QObject *watched, QEvent *event)
 {
-    if (event->type() == QEvent::MouseButtonRelease && static_cast<QMouseEvent *>(event)->button() == Qt::LeftButton) {
-        openInBrowser(QUrl(HTTRACK_STR));
-        return true;
+    // Holding Enter opens the item only once.
+    if (watched == dirView && event->type() == QEvent::KeyPress) {
+        const QKeyEvent *key = static_cast<QKeyEvent *>(event);
+
+        if (key->isAutoRepeat() && (key->key() == Qt::Key_Return || key->key() == Qt::Key_Enter)) {
+            return true;
+        }
+    }
+
+    // Tab passes over an empty tree, which would show no focus.
+    if (watched == dirView && event->type() == QEvent::FocusIn && dModel.rowCount(dirView->rootIndex()) == 0) {
+        const Qt::FocusReason reason = static_cast<QFocusEvent *>(event)->reason();
+
+        if (reason == Qt::TabFocusReason || reason == Qt::BacktabFocusReason) {
+            focusNextPrevChild(reason == Qt::TabFocusReason);
+            return true;
+        }
     }
 
     return QMainWindow::eventFilter(watched, event);

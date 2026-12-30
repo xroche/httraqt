@@ -188,6 +188,9 @@ struct Backend {
     QByteArray userAgent;
     QByteArray automation;
     QByteArray donePrefix;
+    // Qt runs these dialogs in nested loops, so deletes wait until all return.
+    int jsDialogs = 0;
+    QList<QPointer<QObject>> doomed;
 };
 
 /// Never freed, so no static destructor touches Qt after the QApplication is gone.
@@ -385,6 +388,190 @@ void deleteStaleGens(const QString &folder)
     }
 }
 
+/// Deleting this object disconnects the page's handlers.
+/// It is a separate object because blockSignals() and disconnect() on the page crash in ~QWebEngineView.
+QObject *newHooks(QWebEnginePage *page)
+{
+    QObject *hooks = new QObject(page);
+    hooks->setObjectName(QStringLiteral("BrowserLoginHooks"));
+    return hooks;
+}
+
+/// Calls F from the event loop, even from the one exec() leaves after the application exits.
+void postLater(void (*f)())
+{
+    // exec() still delivers deferred deletes after the application exits, unlike timers.
+    QObject *later = new QObject();
+    QObject::connect(later, &QObject::destroyed, later, f);
+    later->deleteLater();
+}
+
+/// Deletes the doomed objects, oldest first, once no JavaScript dialog runs.
+void deleteDoomed()
+{
+    Backend &b = bk();
+
+    while (b.jsDialogs == 0 && !b.doomed.isEmpty()) {
+        delete b.doomed.takeFirst().data();
+    }
+}
+
+/// This page counts its open dialogs.
+class LoginPage : public QWebEnginePage
+{
+    public:
+        LoginPage(QWebEngineProfile *profile, QObject *parent) : QWebEnginePage(profile, parent)
+        {
+            setObjectName(QStringLiteral("BrowserLoginPage"));
+        }
+
+        /// Refuses new dialogs, and stops the page once its own dialogs return.
+        void doom()
+        {
+            doomed = true;
+            freezeLater();
+        }
+
+    protected:
+        void javaScriptAlert(const QUrl &origin, const QString &msg) override
+        {
+            if (doomed) {
+                return;
+            }
+
+            DialogScope d(this);
+            QWebEnginePage::javaScriptAlert(origin, msg);
+        }
+
+        bool javaScriptConfirm(const QUrl &origin, const QString &msg) override
+        {
+            if (doomed) {
+                return false;
+            }
+
+            DialogScope d(this);
+            return QWebEnginePage::javaScriptConfirm(origin, msg);
+        }
+
+        bool javaScriptPrompt(const QUrl &origin, const QString &msg, const QString &defaultValue,
+                              QString *result) override
+        {
+            if (doomed) {
+                return false;
+            }
+
+            DialogScope d(this);
+            return QWebEnginePage::javaScriptPrompt(origin, msg, defaultValue, result);
+        }
+
+        QStringList chooseFiles(FileSelectionMode mode, const QStringList &oldFiles,
+                                const QStringList &acceptedMimeTypes) override
+        {
+            if (doomed) {
+                return QStringList();
+            }
+
+            DialogScope d(this);
+            return QWebEnginePage::chooseFiles(mode, oldFiles, acceptedMimeTypes);
+        }
+
+    private:
+        /// Counts one open dialog.
+        struct DialogScope {
+            // A host may delete the page's parent outright.
+            QPointer<LoginPage> page;
+
+            explicit DialogScope(LoginPage *p) : page(p)
+            {
+                page->dialogs++;
+                bk().jsDialogs++;
+            }
+
+            ~DialogScope()
+            {
+                Backend &b = bk();
+
+                if (!page.isNull()) {
+                    page->dialogs--;
+
+                    if (page->doomed) {
+                        page->freezeLater();
+                    }
+                }
+
+                if (--b.jsDialogs > 0) {
+                    return;
+                }
+
+                // This dialog's page may be doomed, so delete later.
+                if (!b.doomed.isEmpty()) {
+                    postLater(deleteDoomed);
+                }
+
+                if (b.teardownPending) {
+                    postPendingTeardown();
+                }
+            }
+        };
+
+        /// Freezes the page from the event loop, as its own dialog may still be on the stack.
+        void freezeLater()
+        {
+            QTimer::singleShot(0, this, [this]() {
+                if (dialogs == 0 && lifecycleState() == LifecycleState::Active) {
+                    triggerAction(Stop);
+                    setLifecycleState(LifecycleState::Frozen);
+                }
+            });
+        }
+
+        bool doomed = false;
+        int dialogs = 0;
+};
+
+/// Deletes O, but only hides and silences it while a dialog runs.
+void deleteWhenSafe(QObject *o)
+{
+    if (o == nullptr) {
+        return;
+    }
+
+    Backend &b = bk();
+
+    if (b.jsDialogs == 0) {
+        // A profile must outlive its pages, and O may be a child of a doomed object.
+        QPointer<QObject> alive(o);
+        deleteDoomed();
+        delete alive.data();
+        return;
+    }
+
+    qDeleteAll(o->findChildren<QObject *>(QStringLiteral("BrowserLoginHooks")));
+    QList<QWebEnginePage *> pages = o->findChildren<QWebEnginePage *>(QStringLiteral("BrowserLoginPage"));
+
+    if (o->objectName() == QStringLiteral("BrowserLoginPage")) {
+        pages.append(static_cast<QWebEnginePage *>(o));
+    }
+
+    // This also ends the dialogs, and covers popups, which stay visible when their parent hides.
+    for (QWidget *w : o->findChildren<QWidget *>()) {
+        if (w->isWindow()) {
+            w->hide();
+        }
+    }
+
+    if (o->isWidgetType()) {
+        static_cast<QWidget *>(o)->hide();
+    }
+
+    // Only LoginPage objects carry that name.
+    for (QWebEnginePage *page : pages) {
+        static_cast<LoginPage *>(page)->doom();
+    }
+
+    b.doomed.append(o);
+}
+
 void makeWeb(Profile *p, hts_browser_login_id traceId)
 {
     if (p->mode == HTS_BL_PROFILE_MEMORY) {
@@ -445,7 +632,12 @@ void makeWeb(Profile *p, hts_browser_login_id traceId)
 /// Deletes the profile's browser side. Every page on it must be gone.
 void dropWeb(Profile *p, hts_browser_login_id traceId)
 {
-    delete p->web;
+    if (p->web != nullptr) {
+        // Its handlers use P, which may be freed first.
+        p->web->cookieStore()->disconnect(p->web);
+    }
+
+    deleteWhenSafe(p->web);
     p->web = nullptr;
     p->jar.clear();
     p->pendingRemovals.clear();
@@ -533,7 +725,7 @@ bool blankUrl(const QUrl &u)
 void deletePopups(Session *s)
 {
     for (const QPointer<QWidget> &w : s->popups) {
-        delete w.data();
+        deleteWhenSafe(w.data());
     }
 
     s->popups.clear();
@@ -575,7 +767,7 @@ void finish(Session *s, int32_t result)
                            || result == HTS_BL_RESULT_DONE_HOST;
     const std::vector<CookieCopy> cookies = copyCookies(harvested ? jarOf(s->profile) : QList<QNetworkCookie>());
 
-    delete s->window.data();
+    deleteWhenSafe(s->window.data());
     delete s->foreignParent;
     s->foreignParent = nullptr;
     trace(id, HTS_BL_EV_CLOSE, /*url=*/QString(), /*status=*/result);
@@ -762,9 +954,9 @@ void wipe(Profile *p, hts_browser_login_id traceId)
         }
 
         deletePopups(s);
-        delete s->view;
+        deleteWhenSafe(s->view);
         s->view = nullptr;
-        delete s->page;
+        deleteWhenSafe(s->page);
         s->page = nullptr;
     }
 
@@ -926,10 +1118,11 @@ void buildPage(Session *s, const QUrl &url)
     const hts_browser_login_id id = s->id;
     const QPointer<QWindow> handle = s->window->isVisible() ? s->window->windowHandle() : nullptr;
     const WId native = handle.isNull() ? 0 : handle->winId();
-    s->page = new QWebEnginePage(s->profile->web, s->window);
+    s->page = new LoginPage(s->profile->web, s->window);
     // The view is made after the buttons, so Tab reaches it last, as in WinHTTrack.
     s->view = new QWebEngineView(s->window);
     s->view->setPage(s->page);
+    QObject *hooks = newHooks(s->page);
     // Below the address bar and the message.
     static_cast<QVBoxLayout *>(s->window->layout())->insertWidget(2, s->view, 1);
     s->view->setFocus();
@@ -941,7 +1134,7 @@ void buildPage(Session *s, const QUrl &url)
         s->wantedView = QSize();
     }
 
-    QObject::connect(s->view, &QWebEngineView::urlChanged, s->page, [id](const QUrl & u) {
+    QObject::connect(s->view, &QWebEngineView::urlChanged, hooks, [id](const QUrl & u) {
         Session *t = findSession(id);
 
         if (t == nullptr || t->state != State::Open) {
@@ -959,7 +1152,7 @@ void buildPage(Session *s, const QUrl &url)
             harvest(t, HTS_BL_RESULT_DONE_BUTTON);
         }
     });
-    QObject::connect(s->page, &QWebEnginePage::loadingChanged, s->page, [id](const QWebEngineLoadingInfo & li) {
+    QObject::connect(s->page, &QWebEnginePage::loadingChanged, hooks, [id](const QWebEngineLoadingInfo & li) {
         Session *t = findSession(id);
 
         if (t == nullptr) {
@@ -995,7 +1188,7 @@ void buildPage(Session *s, const QUrl &url)
             t->page->runJavaScript(QString::fromUtf8(t->automation));
         }
     });
-    QObject::connect(s->page, &QWebEnginePage::certificateError, s->page, [id](const QWebEngineCertificateError & e) {
+    QObject::connect(s->page, &QWebEnginePage::certificateError, hooks, [id](const QWebEngineCertificateError & e) {
         Session *t = findSession(id);
 
         if (t == nullptr || t->state != State::Open) {
@@ -1006,7 +1199,7 @@ void buildPage(Session *s, const QUrl &url)
         setStatus(t, t->texts.at(HTS_BL_TEXT_TLS_ERROR) + " " + e.url().host() + ": " + e.description());
         postInfo(id, "tls-error", e.url().host() + " " + e.description());
     });
-    QObject::connect(s->page, &QWebEnginePage::renderProcessTerminated, s->page,
+    QObject::connect(s->page, &QWebEnginePage::renderProcessTerminated, hooks,
     [id](QWebEnginePage::RenderProcessTerminationStatus st, int) {
         Session *t = findSession(id);
 
@@ -1018,7 +1211,7 @@ void buildPage(Session *s, const QUrl &url)
         postInfo(id, "renderer-crash", QString());
         trace(id, HTS_BL_EV_RENDERER_CRASH, QString(), static_cast<int32_t>(st));
     });
-    QObject::connect(s->page, &QWebEnginePage::newWindowRequested, s->page, [id](QWebEngineNewWindowRequest & r) {
+    QObject::connect(s->page, &QWebEnginePage::newWindowRequested, hooks, [id](QWebEngineNewWindowRequest & r) {
         openPopup(id, r);
     });
 
@@ -1056,8 +1249,9 @@ void openPopup(hts_browser_login_id id, QWebEngineNewWindowRequest &r)
     win->setObjectName(QStringLiteral("BrowserLoginPopup"));
     win->setAttribute(Qt::WA_DeleteOnClose);
     QWebEngineView *view = new QWebEngineView(win);
-    QWebEnginePage *page = new QWebEnginePage(s->profile->web, view);
+    QWebEnginePage *page = new LoginPage(s->profile->web, view);
     view->setPage(page);
+    QObject *hooks = newHooks(page);
     QVBoxLayout *layout = new QVBoxLayout(win);
     layout->setContentsMargins(0, 0, 0, 0);
     layout->addWidget(view);
@@ -1066,12 +1260,21 @@ void openPopup(hts_browser_login_id id, QWebEngineNewWindowRequest &r)
     s->popups.removeAll(QPointer<QWidget>());
     s->popups.append(win);
 
-    QObject::connect(page, &QWebEnginePage::windowCloseRequested, win, &QWidget::close);
+    // Posted, so the page is not deleted inside its own signal.
+    QObject::connect(page, &QWebEnginePage::windowCloseRequested, hooks, [id, win]() {
+        QTimer::singleShot(0, bk().poster, [id, w = QPointer<QWidget>(win)]() {
+            if (Session *t = findSession(id)) {
+                t->popups.removeAll(w);
+            }
+
+            deleteWhenSafe(w.data());
+        });
+    });
     QObject::connect(page, &QWebEnginePage::titleChanged, win, &QWidget::setWindowTitle);
-    QObject::connect(page, &QWebEnginePage::newWindowRequested, page, [id](QWebEngineNewWindowRequest & next) {
+    QObject::connect(page, &QWebEnginePage::newWindowRequested, hooks, [id](QWebEngineNewWindowRequest & next) {
         openPopup(id, next);
     });
-    QObject::connect(page, &QWebEnginePage::loadingChanged, win, [id, win](const QWebEngineLoadingInfo & li) {
+    QObject::connect(page, &QWebEnginePage::loadingChanged, hooks, [id, win](const QWebEngineLoadingInfo & li) {
         Session *t = findSession(id);
 
         // A sign-in popup often opens blank and gets its address later. A javascript: popup stays hidden.
@@ -1712,8 +1915,8 @@ void teardown()
 {
     Backend &b = bk();
 
-    // A callback's caller still uses its session, so teardown waits.
-    if (b.callbackDepth > 0) {
+    // A callback's caller still uses its session, and a dialog's page must outlive it, so teardown waits.
+    if (b.callbackDepth > 0 || b.jsDialogs > 0) {
         b.teardownPending = true;
         return;
     }
@@ -1731,7 +1934,8 @@ void teardown()
     if (b.apiDepth > 0) {
         b.teardownPending = true;
     } else {
-        const bool dropped = !b.profiles.isEmpty();
+        const bool dropped = !b.profiles.isEmpty() || !b.doomed.isEmpty();
+        deleteDoomed();
 
         for (Profile *p : b.profiles.values()) {
             dropProfile(p, noSession);
@@ -1751,7 +1955,7 @@ void runPendingTeardown()
 {
     bk().teardownPosted = false;
 
-    if (bk().teardownPending && bk().callbackDepth == 0) {
+    if (bk().teardownPending && bk().callbackDepth == 0 && bk().jsDialogs == 0) {
         teardown();
     }
 }
@@ -1763,10 +1967,7 @@ void postPendingTeardown()
     }
 
     bk().teardownPosted = true;
-    // exec() still delivers deferred deletes after the application exits, unlike timers.
-    QObject *later = new QObject();
-    QObject::connect(later, &QObject::destroyed, later, runPendingTeardown);
-    later->deleteLater();
+    postLater(runPendingTeardown);
 }
 
 const hts_browser_login_api table = {
