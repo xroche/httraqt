@@ -656,7 +656,13 @@ void HTTraQt::onEndMirror()
 void HTTraQt::createActions()
 {
     QAction *stepHelpAct = new QAction(this);
-    stepHelpAct->setShortcut(QKeySequence(Qt::Key_F1)); // as in WinHTTrack, on macOS too
+    stepHelpAct->setObjectName("stepHelpAct");
+#ifdef Q_OS_MACOS
+    // QKeySequence::HelpContents has no key on the offscreen platform.
+    stepHelpAct->setShortcuts({QKeySequence(Qt::Key_F1), QKeySequence(Qt::CTRL | Qt::Key_Question)});
+#else
+    stepHelpAct->setShortcut(QKeySequence(Qt::Key_F1)); // as in WinHTTrack
+#endif
     connect(stepHelpAct, &QAction::triggered, buttonsWidget, &buttonPanel::onHelp);
     addAction(stepHelpAct);
 
@@ -720,6 +726,16 @@ void HTTraQt::createActions()
     connect(viewTransferAct, &QAction::triggered, this, &HTTraQt::viewTransfers);
 
     connect(hideAct, &QAction::triggered, this, &HTTraQt::hideWindow);
+
+    minimizeAct = new QAction(this);
+    connect(minimizeAct, &QAction::triggered, this, &QWidget::showMinimized);
+    zoomAct = new QAction(this);
+    connect(zoomAct, &QAction::triggered, this, [this] { isMaximized() ? showNormal() : showMaximized(); });
+#ifdef Q_OS_MACOS
+    minimizeAct->setShortcut(QKeySequence(Qt::CTRL | Qt::Key_M));
+    menuWindow->insertActions(hideAct, {minimizeAct, zoomAct});
+    menuWindow->insertSeparator(hideAct);
+#endif
 
     restAct = new QAction(translate(_OPEN), this);
     connect(restAct, &QAction::triggered, this, &HTTraQt::restoreWindow);

@@ -335,7 +335,7 @@
   </action>
   <action name="langPrefAct">
    <property name="text">
-    <string>Langauage</string>
+    <string>Language</string>
    </property>
   </action>
   <action name="modifyOptAct">
