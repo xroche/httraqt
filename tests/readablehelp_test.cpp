@@ -94,6 +94,7 @@ static void dialogEscape()
     expect(edit.text() == "a", "another key on a tooltip reaches the field");
 
     hover(&edit);
+    expect(QToolTip::isVisible(), "the tooltip shows again");
     QKeyEvent override(QEvent::ShortcutOverride, Qt::Key_Escape, Qt::NoModifier);
     QApplication::sendEvent(&edit, &override); // with no key press after it
     QTest::keyClick(&edit, Qt::Key_B);
