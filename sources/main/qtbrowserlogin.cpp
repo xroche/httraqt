@@ -478,7 +478,8 @@ class LoginPage : public QWebEnginePage
     private:
         /// Counts one open dialog.
         struct DialogScope {
-            LoginPage *page;
+            // A host may delete the page's parent outright.
+            QPointer<LoginPage> page;
 
             explicit DialogScope(LoginPage *p) : page(p)
             {
@@ -489,10 +490,13 @@ class LoginPage : public QWebEnginePage
             ~DialogScope()
             {
                 Backend &b = bk();
-                page->dialogs--;
 
-                if (page->doomed) {
-                    page->freezeLater();
+                if (!page.isNull()) {
+                    page->dialogs--;
+
+                    if (page->doomed) {
+                        page->freezeLater();
+                    }
                 }
 
                 if (--b.jsDialogs > 0) {
@@ -535,9 +539,10 @@ void deleteWhenSafe(QObject *o)
     Backend &b = bk();
 
     if (b.jsDialogs == 0) {
-        // A profile must outlive its pages.
+        // A profile must outlive its pages, and O may be a child of a doomed object.
+        QPointer<QObject> alive(o);
         deleteDoomed();
-        delete o;
+        delete alive.data();
         return;
     }
 

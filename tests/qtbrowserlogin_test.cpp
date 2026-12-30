@@ -1229,12 +1229,15 @@ static void testAlertThen(QWidget *parent, const char *path, const char *what,
 
 static void testAlerts(QWidget *parent)
 {
-    // A native macOS box runs its own loop, where no test timer may answer it.
-    const bool native = !QCoreApplication::testAttribute(Qt::AA_DontUseNativeDialogs);
-    QCoreApplication::setAttribute(Qt::AA_DontUseNativeDialogs);
     const auto discard = [](Host & h, QDialog *) {
         api->close(h.id, HTS_BL_CLOSE_DISCARD);
     };
+    // A discard leaves no box to answer, so these keep the platform's own boxes.
+    testAlertThen(parent, "/alert", "a host discard during a native alert", discard, true);
+    testAlertThen(parent, "/alertpop", "a host discard during a popup's native alert", discard, true);
+    // A native macOS box runs its own loop, where no test timer may answer it.
+    const bool native = !QCoreApplication::testAttribute(Qt::AA_DontUseNativeDialogs);
+    QCoreApplication::setAttribute(Qt::AA_DontUseNativeDialogs);
     const auto harvest = [](Host & h, QDialog *) {
         api->close(h.id, HTS_BL_CLOSE_HARVEST);
     };
