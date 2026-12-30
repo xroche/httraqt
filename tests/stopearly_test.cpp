@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Xavier Roche
 
-// A Stop pressed in the same event that starts the mirror still stops it before it follows a link.
+// A Stop pressed as the mirror starts stops it before it follows any link.
 // A launch also clears the status line a previous Stop left.
 
 #include "ProgressTab.h"
@@ -61,7 +61,7 @@ void tick(const QString &url, const QString &base)
 
 int finish(const QString &)
 {
-    // The engine may fetch the start page and robots.txt before the Stop lands, but a lost Stop follows the links.
+    // The engine can request the start page and robots.txt before Stop, so count only followed links.
     if (!stopped || linksFollowed > 0) {
         std::printf("FAIL: Stop pressed at the start: %d, %d links followed\n", stopped, linksFollowed);
         return 1;
