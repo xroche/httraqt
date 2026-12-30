@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Xavier Roche
 
-// The progress page shows the elapsed time, both transfer rates and every byte size with units, the parse percent, the transfer rows, and no stop text after Stop.
+// The progress page shows the elapsed time, both transfer rates and every byte size with units, the parse percent, the transfer rows, the (+N) tooltip, and the stopping text after Stop.
 
 #include <atomic>
 #include <cstdio>
@@ -180,6 +180,14 @@ int main(int argc, char **argv)
     progress->inProcessRefresh();
     expect(progress->i3->text(), "3", "open connections");
 
+    app.SInfo.lien_n = 2;
+    app.SInfo.lien_tot = 6;
+    app.SInfo.stat_back = 3;
+    progress->inProcessRefresh();
+    expect(progress->i2->text(), "2/5 (+3)", "links scanned, with the files waiting");
+    expect(progress->i2->toolTip(), "The number in brackets counts the files already downloaded and waiting to be processed.", "links scanned tooltip");
+    app.SInfo.stat_back = 0;
+
     // A pause shows its text at every refresh, blinks for 5 s, then stays bold.
     const auto weight = [progress] { return QString(progress->inforun->font().bold() ? "bold" : "normal"); };
     const Emphasis *emphasis = static_cast<const Emphasis *>(progress->findChild<QObject *>("pauseEmphasis"));
@@ -209,12 +217,12 @@ int main(int argc, char **argv)
     expect(weight(), "normal", "status line once the page is hidden");
     hts_setpause(app.global_opt, 0);
 
-    // Stop ends the mirror at once, so the status line must not invite a second press.
+    // Stop lets the current transfers finish, and the status line says so.
     app.soft_term_requested = 1;
 
     for (int i = 0; i < 20; i++) {
         progress->inProcessRefresh();
-        expect(progress->inforun->text(), "", "status line after Stop");
+        expect(progress->inforun->text(), "Stopping, finishing the current transfers...", "status line after Stop");
     }
 
     hts_free_opt(app.global_opt);
