@@ -51,7 +51,8 @@ QString HTTraQt::profileValue(const QString &dir, const QString &key)
 
 void HTTraQt::loadDefaultOptions()
 {
-    int ans = MessageBox::exec(this, QStringLiteral(PROGRAM_NAME), translate(_LOADDEFAULT), QMessageBox::Question, QMessageBox::No);
+    int ans = MessageBox::exec(this, QStringLiteral(PROGRAM_NAME), translate(_LOADDEFAULT), QMessageBox::Question, QMessageBox::No,
+                               translate(_LOAD_VERB));
 
     if (ans == QMessageBox::Yes) {
         readSettings(true);
@@ -62,7 +63,8 @@ void HTTraQt::loadDefaultOptions()
 
 void HTTraQt::saveDefaultOptions()
 {
-    int ans = MessageBox::exec(this, QStringLiteral(PROGRAM_NAME), translate(_SAVEDEFAULT), QMessageBox::Question, QMessageBox::No);
+    int ans = MessageBox::exec(this, QStringLiteral(PROGRAM_NAME), translate(_SAVEDEFAULT), QMessageBox::Question, QMessageBox::No,
+                               translate(_SAVE_VERB));
 
     if (ans == QMessageBox::Yes) {
         writeSettings(true); // global options
@@ -72,7 +74,8 @@ void HTTraQt::saveDefaultOptions()
 
 void HTTraQt::resetToDefault()
 {
-    int ans = MessageBox::exec(this, QStringLiteral(PROGRAM_NAME), translate(_RESETDEFAULT), QMessageBox::Question, QMessageBox::No);
+    int ans = MessageBox::exec(this, QStringLiteral(PROGRAM_NAME), translate(_RESETDEFAULT), QMessageBox::Question, QMessageBox::No,
+                               translate(_RESET_VERB));
 
     if (ans == QMessageBox::Yes) {
         initOptions();

@@ -1334,6 +1334,44 @@ std::string finalAfterFailure(const char *profile, NSString *url)
     return r->finalUrl;
 }
 
+/// A popup to anything but a web page leaves the login page in place.
+void testBadPopup()
+{
+    Run run;
+    Run *r = &run;
+    expect(openRun(r, HTS_BL_PROFILE_MEMORY, "wkbadpopup") == HTS_BL_RESULT_OK, "open() for the bad popup check");
+    const hts_browser_login_id sid = r->sid;
+    Session *s = findSession(sid);
+    int port = 0;
+    const int fd = listenLoopback(&port);
+
+    if (s == nullptr || fd < 0) {
+        expect(false, "the bad popup session is open");
+
+        if (fd >= 0) {
+            ::close(fd);
+        }
+
+        return;
+    }
+
+    // window.open reaches createWebView and the target=_blank click reaches decidePolicy. A loaded data: page
+    // replaces this one, and the page title rides in the last popup's query, so "ok" means all were refused.
+    NSString *html = [NSString stringWithFormat:@"<!DOCTYPE html><title>ok</title>"
+                      "<a id=l target=_blank href='data:text/html,<title>pwn</title>'>l</a><script>"
+                      "window.open('data:text/html,<title>pwn</title>'); window.open(\"javascript:document.title='pwn'\");"
+                      " document.getElementById('l').click(); setTimeout(function() {"
+                      " window.open('http://127.0.0.1:%d/popped?' + document.title); }, 1000);</script>", port];
+    [s->view loadHTMLString:html baseURL:[NSURL URLWithString:@"http://wk.test/bad"]];
+    std::string head;
+    const int c = acceptRequest(fd, &head);
+    expect(head.find("GET /popped?") != std::string::npos, "control: a web popup still loads after the refused ones");
+    expect(head.find("GET /popped?ok ") != std::string::npos, "a javascript: popup runs nothing in the login page");
+    answerAndClose(c, "HTTP/1.1 200 OK\r\nContent-Type: text/html\r\nContent-Length: 0\r\nConnection: close\r\n\r\n");
+    ::close(fd);
+    closeRun(r, HTS_BL_CLOSE_DISCARD);
+}
+
 /// A refused connection reports its URL, but a scheme WebKit cannot show keeps the page on screen.
 void testFailedLoadFinalUrl()
 {
@@ -1665,6 +1703,9 @@ int main(int argc, char **argv)
         }
         @autoreleasepool {
             testFailedLoadFinalUrl();
+        }
+        @autoreleasepool {
+            testBadPopup();
         }
         @autoreleasepool {
             testPendingHistoryFinalUrl();

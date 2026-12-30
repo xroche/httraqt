@@ -301,7 +301,7 @@ bool HTTraQt::askRelogin(const QUrl &open)
 {
     attentionAlert(this, 0);
     return MessageBox::exec(this, QStringLiteral(PROGRAM_NAME), translate(_RELOGIN_ASK) + "\n\n" + loginSafeUrl(open),
-                            QMessageBox::Question) == QMessageBox::Yes;
+                            QMessageBox::Question, QMessageBox::Yes, translate(_LOGIN_VERB), translate(_SKIP_VERB)) == QMessageBox::Yes;
 }
 
 

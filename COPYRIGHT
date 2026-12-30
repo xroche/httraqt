@@ -20,6 +20,7 @@ Files: .clang-tidy
        .github/actions/simplysign-install/action.yml
        .github/dependabot.yml
        .github/workflows/*
+       ACCESSIBILITY.md
        CONTRIBUTING.md
        REUSE.toml
        desktop/httraqt-mime.xml
