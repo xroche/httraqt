@@ -235,6 +235,8 @@ class HTTraQt: public QMainWindow, public Ui::MainWindow, public cTranslator, pu
         static bool startWindow(const QStringList &args);
         /// Starts another HTTraQt for New and Open. Tests replace it.
         bool (*windowStarter)(const QStringList &args) = startWindow;
+        /// Must a window hidden in the tray stay there at the end of a mirror, because showing it would lose this state?
+        static bool staysInTrayAtMirrorEnd(Qt::WindowStates state);
         /// Asks, then trashes the project at PATH (.whtt or folder), or deletes it after a second question. Forgets its login.
         void deleteProjectPath(const QString &path);
         /// Asks once, then trashes each project of @p paths. One message at the end lists those not deleted.
@@ -308,6 +310,8 @@ class HTTraQt: public QMainWindow, public Ui::MainWindow, public cTranslator, pu
         void viewTransfers();
         void hideWindow();
         void restoreWindow();
+        /// Shows a window hidden in the tray without taking the focus, and asks for the user's attention.
+        void showFromTrayQuietly();
         /// Saves the window settings and stops the mirror when the desktop session ends.
         void sessionEnding();
         /// The tray menu's Exit: it shows the window, then acts as Stop, which stops only the mirror as in WinHTTrack.

@@ -12,12 +12,39 @@
 #include <QSettings>
 #include <QStandardPaths>
 #include <QTimer>
+#include <QWindow>
+#include "attention.h"
 #include "httraqt.h"
 #include "usersettings.h"
 
 namespace
 {
 int failures = 0;
+int alerts = 0;
+
+void countAlert(QWidget *, int)
+{
+    alerts++;
+}
+
+// Records whether a window asked to be shown without the focus.
+class ShowWatcher : public QObject
+{
+public:
+    explicit ShowWatcher(bool &seen) : quiet(seen) {}
+
+    bool eventFilter(QObject *o, QEvent *e) override
+    {
+        if (e->type() == QEvent::Show) {
+            quiet = o->property("_q_showWithoutActivating").toBool();
+        }
+
+        return false;
+    }
+
+private:
+    bool &quiet;
+};
 
 void check(bool ok, const char *what)
 {
@@ -99,6 +126,41 @@ int main(int argc, char **argv)
     QMetaObject::invokeMethod(w, "restoreWindow");
     QApplication::processEvents();
     check(QApplication::activeWindow() == w, "the tray does not bring a window behind another one to the front");
+
+    // At the end of a mirror the window comes back from the tray, but keys typed in another program stay there.
+    attentionAlert = countAlert;
+    other.activateWindow();
+    QApplication::processEvents();
+    w->hide();
+    // The offscreen platform activates every window it shows, so read the request the real platforms honour.
+    bool quietShow = false;
+    ShowWatcher watcher(quietShow);
+    w->windowHandle()->installEventFilter(&watcher);
+    w->currentTab = 4; // a mirror ends on the progress page
+    QMetaObject::invokeMethod(w, "threadFinished");
+    QApplication::processEvents();
+    w->windowHandle()->removeEventFilter(&watcher);
+    check(w->isVisible() && quietShow && !w->windowHandle()->property("_q_showWithoutActivating").toBool() && alerts == 1,
+          "the end of a mirror does not show the window without the focus and ask for attention");
+
+#ifdef Q_OS_WIN
+    const bool keepsMaximized = true;
+#else
+    const bool keepsMaximized = false;
+#endif
+    check(HTTraQt::staysInTrayAtMirrorEnd(Qt::WindowMaximized) == keepsMaximized && HTTraQt::staysInTrayAtMirrorEnd(Qt::WindowMinimized) == keepsMaximized
+          && !HTTraQt::staysInTrayAtMirrorEnd(Qt::WindowNoState), "a maximized or minimized window does not stay in the tray at the end of a mirror on Windows only");
+
+    // One click on the tray icon restores the window, as on Windows and KDE, but on macOS it opens the menu.
+    other.activateWindow(); // offscreen activates any window it shows, so keep this one open behind another
+    QApplication::processEvents();
+    QMetaObject::invokeMethod(w, "iconActivated", Q_ARG(QSystemTrayIcon::ActivationReason, QSystemTrayIcon::Trigger));
+    QApplication::processEvents();
+#ifdef Q_OS_MACOS
+    check(QApplication::activeWindow() != w, "one click on the macOS menu bar icon restores the window instead of opening the menu");
+#else
+    check(QApplication::activeWindow() == w, "one click on the tray icon does not restore the window");
+#endif
     other.hide();
 
     const QMenu *trayMenu = w->findChild<QMenu *>("trayIconMenu");

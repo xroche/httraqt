@@ -21,6 +21,7 @@
 #include <utility>
 #include <QSystemTrayIcon>
 #include <QApplication>
+#include <QWindow>
 #include <QMutexLocker>
 #include <QMenu>
 #include <QMenuBar>
@@ -490,9 +491,11 @@ void HTTraQt::threadFinished(void)
 
     finalTab()->showEndState(end, message, reason);
 
-    // WinHTTrack brings a window hidden in the tray back, but leaves a minimized one alone.
-    if (isHidden()) {
-        restoreWindow();
+    // A window hidden in the tray comes back without the focus, and a minimized one stays, as in WinHTTrack.
+    if (isHidden() && trayIcon != nullptr && staysInTrayAtMirrorEnd(windowState())) {
+        trayIcon->showMessage(PROGRAM_NAME, translate(mirrorEndTitleId(end)));
+    } else if (isHidden()) {
+        showFromTrayQuietly();
     }
 
     notifyMirrorEnd();
@@ -789,6 +792,7 @@ void HTTraQt::createTrayIcon()
     trayIcon = new QSystemTrayIcon(this);
 
     connect(trayIcon, &QSystemTrayIcon::activated, this, &HTTraQt::iconActivated);
+    connect(trayIcon, &QSystemTrayIcon::messageClicked, this, &HTTraQt::restoreWindow);
 
     trayIcon->setContextMenu(trayIconMenu);
 
@@ -800,10 +804,13 @@ void HTTraQt::iconActivated(QSystemTrayIcon::ActivationReason reason)
 {
     switch (reason) {
         case QSystemTrayIcon::Trigger:
+#ifndef Q_OS_MACOS // a click on a macOS menu bar icon opens its menu
+            restoreWindow();
+#endif
             break;
 
         case QSystemTrayIcon::DoubleClick:
-            emit restoreWindow();
+            restoreWindow();
             break;
 
         case QSystemTrayIcon::MiddleClick:
@@ -833,6 +840,39 @@ void HTTraQt::restoreWindow()
     show();
     raise();
     activateWindow();
+}
+
+
+bool HTTraQt::staysInTrayAtMirrorEnd(Qt::WindowStates state)
+{
+#ifdef Q_OS_WIN // Windows shows a window without the focus only at its normal size
+    return (state & (Qt::WindowMaximized | Qt::WindowMinimized)) != 0;
+#else
+    Q_UNUSED(state);
+    return false;
+#endif
+}
+
+
+void HTTraQt::showFromTrayQuietly()
+{
+    if (trayIcon != nullptr) {
+        trayIcon->hide();
+    }
+
+    // Qt::WA_ShowWithoutActivating applies only when the window is created, so set the property the platforms read at show.
+    QWindow *win = windowHandle();
+
+    if (win != nullptr) {
+        win->setProperty("_q_showWithoutActivating", true);
+    }
+
+    show();
+
+    if (win != nullptr) {
+        win->setProperty("_q_showWithoutActivating", false);
+    }
+    attentionAlert(this, 0);
 }
 
 
