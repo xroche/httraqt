@@ -18,6 +18,7 @@
 #include <QTemporaryDir>
 #include <QTemporaryFile>
 #include <QTimer>
+#include <QTranslator>
 #include "httraqt.h"
 #include "menuitems.h"
 #include "version.h"
@@ -28,6 +29,7 @@
 #include "OptionsTab.h"
 #include "StartTab.h"
 #include "altletter.h"
+#include "qmwriter.h"
 
 static int failures = 0;
 static QStringList boxes;
@@ -304,6 +306,48 @@ int main(int argc, char **argv)
     QApplication::sendEvent(app, &right);
     QCoreApplication::processEvents();
     expect(!popup, "a right-click on the window opens no menu");
+
+#ifdef Q_OS_MACOS
+    expect(entries(app->menuWindow).mid(0, 4) == QList<QAction *>() << app->minimizeAct << app->zoomAct << nullptr << app->hideAct,
+           "the Window menu starts with Minimize and Zoom");
+    expect(app->minimizeAct->shortcut() == QKeySequence(Qt::CTRL | Qt::Key_M) && app->modifyOptAct->shortcut().isEmpty(),
+           "Cmd+M minimizes, and Modify options leaves it free");
+#else
+    expect(app->minimizeAct->associatedObjects().isEmpty() && app->zoomAct->associatedObjects().isEmpty(),
+           "Minimize and Zoom stay out of the menus outside macOS");
+#endif
+    QTemporaryDir qm;
+    QTranslator minimizeQm, zoomQm;
+    const auto install = [&qm](QTranslator &t, const QByteArray &ctx, const QByteArray &source) {
+        const QString path = qm.filePath(QString::fromLatin1(source) + ".qm");
+        return qmwriter::write(path, source, "qt-" + QString::fromLatin1(source), ctx) && t.load(path) && QCoreApplication::installTranslator(&t);
+    };
+    expect(install(minimizeQm, "QMdiSubWindow", "Minimize") && install(zoomQm, "QShortcut", "Zoom"), "install Qt catalogs for Minimize and Zoom");
+    app->translateActions();
+    expect(app->minimizeAct->text().remove('&') == "qt-Minimize" && app->zoomAct->text().remove('&') == "qt-Zoom",
+           "Minimize and Zoom take Qt's translations");
+    QCoreApplication::removeTranslator(&minimizeQm);
+    QCoreApplication::removeTranslator(&zoomQm);
+    const auto state = [app](QAction *act) {
+        act->trigger();
+        QCoreApplication::processEvents();
+        return app->windowState();
+    };
+    app->showNormal();
+    QCoreApplication::processEvents();
+    expect(state(app->zoomAct) == Qt::WindowMaximized, "Zoom maximizes the window");
+    expect(state(app->zoomAct) == Qt::WindowNoState, "Zoom again restores it");
+    expect(state(app->minimizeAct) & Qt::WindowMinimized, "Minimize minimizes the window");
+    app->showNormal();
+
+    const QAction *help = app->findChild<QAction *>("stepHelpAct");
+    const QList<QKeySequence> helpKeys = help != nullptr ? help->shortcuts() : QList<QKeySequence>();
+#ifdef Q_OS_MACOS
+    expect(helpKeys == QList<QKeySequence>() << QKeySequence(Qt::Key_F1) << QKeySequence(Qt::CTRL | Qt::Key_Question),
+           "help opens with F1 and Cmd+?");
+#else
+    expect(helpKeys == QList<QKeySequence>() << QKeySequence(Qt::Key_F1), "help opens with F1");
+#endif
 
     // Last, because it loads the checked language's catalog.
     expect(QMetaObject::invokeMethod(app, "setLang", Q_ARG(QAction *, nullptr)), "switch the language");
