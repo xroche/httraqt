@@ -116,6 +116,7 @@ Files: .flake8
        tests/*.cpp
        tests/*.h
        tests/*.mm
+       tests/gen_reuse_toml_test.py
        tests/prune_locales_test.py
        tests/smoke_httrack_cli.py
        tests/smoke_mirror.py

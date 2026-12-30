@@ -1,10 +1,9 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-3.0-or-later
-# SPDX-FileCopyrightText: 2026 Xavier Roche <roche@httrack.com>
+# Copyright (C) 2026 Xavier Roche
 """Write REUSE.toml from the Files paragraphs of COPYRIGHT.
 
 Exit 1 when a file's SPDX header disagrees with COPYRIGHT.
-
 Usage: python3 tools/gen-reuse-toml.py [SOURCE_TREE]   (default: this repository)
 """
 
@@ -36,64 +35,87 @@ def paragraphs(text):
             yield fields
 
 
+def rules(copyright_text):
+    """Return (globs, SPDX license, copyright lines) for each Files paragraph."""
+    out = []
+    for para in paragraphs(copyright_text):
+        if "Files" not in para:
+            continue
+        globs = [g for line in para["Files"] for g in line.split()]
+        # REUSE.toml reads "?", "[" and "\" differently from DEP-5.
+        odd = [g for g in globs if re.search(r"[?[\\]", g)]
+        if odd or "License" not in para:
+            sys.exit(f"COPYRIGHT: cannot convert the paragraph for {globs[0]}")
+        license = SPDX_NAMES.get(para["License"][0], para["License"][0])
+        out.append((globs, license, para["Copyright"]))
+    return out
+
+
 def toml_list(items):
     return "[" + ", ".join(json.dumps(i) for i in items) + "]"
 
 
-def header_licence(path):
-    """Return the SPDX licence a file's own header states, or None."""
-    try:
-        head = path.read_bytes()[:4096].decode("utf-8", "replace")
-    except OSError:
-        return None
-    # REUSE-IgnoreStart
-    match = re.search(r"^\W*SPDX-License-Identifier: (\S+)", head, re.MULTILINE)
-    # REUSE-IgnoreEnd
-    return match.group(1) if match else None
-
-
-def main():
-    root = pathlib.Path(
-        sys.argv[1] if len(sys.argv) > 1 else pathlib.Path(__file__).parents[1]
-    )
+def reuse_toml(file_rules):
     out = [
         "# Generated from COPYRIGHT by tools/gen-reuse-toml.py, so edit COPYRIGHT.",
         "version = 1",
     ]
-    rules = []
-    for para in paragraphs((root / "COPYRIGHT").read_text(encoding="utf-8")):
-        if "Files" not in para:
-            continue
-        globs = [p for line in para["Files"] for p in line.split()]
-        licence = SPDX_NAMES.get(para["License"][0], para["License"][0])
-        rules.append((globs, licence))
+    for globs, license, holders in file_rules:
         out += [
             "",
             "[[annotations]]",
             # A DEP-5 "*" also matches "/", as a REUSE.toml "**" does.
             "path = " + toml_list([g.replace("*", "**") for g in globs]),
-            "SPDX-FileCopyrightText = " + toml_list(para["Copyright"]),
-            "SPDX-License-Identifier = " + json.dumps(licence),
+            "SPDX-FileCopyrightText = " + toml_list(holders),
+            "SPDX-License-Identifier = " + json.dumps(license),
         ]
-    (root / "REUSE.toml").write_text("\n".join(out) + "\n", encoding="utf-8")
+    return "\n".join(out) + "\n"
 
-    # REUSE prefers a file's own header, so it cannot see a stale COPYRIGHT.
+
+def header_license(path):
+    """Return the SPDX expression a file's own header states, or None."""
+    try:
+        text = path.read_bytes().decode("utf-8", "replace")
+    except OSError:
+        return None
+    # REUSE-IgnoreStart
+    match = re.search(r"^\W*SPDX-License-Identifier:(.*)$", text, re.MULTILINE)
+    # REUSE-IgnoreEnd
+    if not match:
+        return None
+    return re.sub(r"\s*(\*/|-->)?\s*$", "", match.group(1)).strip()
+
+
+def stale_headers(root, file_rules):
+    """Yield a message for each tracked file whose header disagrees with COPYRIGHT."""
     files = subprocess.run(
         ["git", "-C", str(root), "ls-files", "-z"],
         capture_output=True,
         check=True,
         text=True,
     ).stdout.split("\0")
-    stale = 0
     for name in filter(None, files):
-        own = header_licence(root / name)
+        own = header_license(root / name)
         # In DEP-5, the last paragraph that matches wins.
         listed = [
-            lic for globs, lic in rules if any(fnmatchcase(name, g) for g in globs)
+            lic
+            for globs, lic, _ in file_rules
+            if any(fnmatchcase(name, g) for g in globs)
         ]
         if own and listed and own != listed[-1]:
-            print(f"{name}: the header says {own}, COPYRIGHT says {listed[-1]}")
-            stale += 1
+            yield f"{name}: the header says {own}, COPYRIGHT says {listed[-1]}"
+
+
+def main():
+    root = pathlib.Path(
+        sys.argv[1] if len(sys.argv) > 1 else pathlib.Path(__file__).parents[1]
+    )
+    file_rules = rules((root / "COPYRIGHT").read_text(encoding="utf-8"))
+    (root / "REUSE.toml").write_text(reuse_toml(file_rules), encoding="utf-8")
+    # REUSE prefers a file's own header, so it cannot see a stale COPYRIGHT.
+    stale = list(stale_headers(root, file_rules))
+    for line in stale:
+        print(line)
     sys.exit(1 if stale else 0)
 
 
