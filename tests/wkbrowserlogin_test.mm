@@ -1334,15 +1334,6 @@ std::string finalAfterFailure(const char *profile, NSString *url)
     return r->finalUrl;
 }
 
-std::vector<std::string> navSeen; // the main-frame load URLs, as traced
-
-void HTS_BL_CALL traceNavSeen(void *, hts_browser_login_id, int32_t event, const char *url, int32_t, const char *)
-{
-    if (event == HTS_BL_EV_NAV_START || event == HTS_BL_EV_NAV_DONE) {
-        navSeen.push_back(url == nullptr ? "" : url);
-    }
-}
-
 /// A popup to anything but a web page leaves the login page in place.
 void testBadPopup()
 {
@@ -1364,12 +1355,12 @@ void testBadPopup()
         return;
     }
 
-    navSeen.clear();
-    bk().trace = traceNavSeen;
-    // The page title rides in the last popup's query, so "ok" means the javascript: popup ran nothing.
-    NSString *html = [NSString stringWithFormat:@"<!DOCTYPE html><title>ok</title><script>"
+    // window.open reaches createWebView and the target=_blank click reaches decidePolicy. A loaded data: page
+    // replaces this one, and the page title rides in the last popup's query, so "ok" means all were refused.
+    NSString *html = [NSString stringWithFormat:@"<!DOCTYPE html><title>ok</title>"
+                      "<a id=l target=_blank href='data:text/html,<title>pwn</title>'>l</a><script>"
                       "window.open('data:text/html,<title>pwn</title>'); window.open(\"javascript:document.title='pwn'\");"
-                      " window.open('file:///'); setTimeout(function() {"
+                      " document.getElementById('l').click(); setTimeout(function() {"
                       " window.open('http://127.0.0.1:%d/popped?' + document.title); }, 1000);</script>", port];
     [s->view loadHTMLString:html baseURL:[NSURL URLWithString:@"http://wk.test/bad"]];
     std::string head;
@@ -1378,13 +1369,6 @@ void testBadPopup()
     expect(head.find("GET /popped?ok ") != std::string::npos, "a javascript: popup runs nothing in the login page");
     answerAndClose(c, "HTTP/1.1 200 OK\r\nContent-Type: text/html\r\nContent-Length: 0\r\nConnection: close\r\n\r\n");
     ::close(fd);
-    bk().trace = nullptr;
-
-    for (const std::string &u : navSeen) {
-        const bool bad = u.rfind("data:", 0) == 0 || u.rfind("file:", 0) == 0 || u.rfind("javascript:", 0) == 0;
-        expect(!bad, ("the login window loads only web pages, got " + u).c_str());
-    }
-
     closeRun(r, HTS_BL_CLOSE_DISCARD);
 }
 

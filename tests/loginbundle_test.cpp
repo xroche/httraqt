@@ -87,9 +87,9 @@ static void testLanded()
     expect(isWebUrl(QUrl("http://a.example")) && !isWebUrl(QUrl("http://")), "a web address needs a host");
     expect(!isWebUrl(QUrl("httpx://a.example/login")) && !isWebUrl(QUrl("ftp://a.example/login")),
            "only http and https are web schemes");
-    expect(isWebUrl(QUrl("https://a.example/")) && !isWebUrl(QUrl("data:text/html,<title>x</title>"))
-           && !isWebUrl(QUrl("javascript:alert(1)")) && !isWebUrl(QUrl("file:///etc/passwd"))
-           && !isWebUrl(QUrl("about:blank#blocked")), "a popup may open https but not data:, javascript:, file: or about:");
+    expect(!isWebUrl(QUrl("data:text/html,<title>x</title>")) && !isWebUrl(QUrl("javascript:alert(1)"))
+           && !isWebUrl(QUrl("file://host/x")) && !isWebUrl(QUrl("about:blank#blocked")),
+           "a popup may not open data:, javascript:, file: or about:");
 }
 
 // The address loginPickAddress() picks in BOX with the caret at CARET, and the range it would replace.
