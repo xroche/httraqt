@@ -40,6 +40,26 @@ void expect(bool ok, const char *what)
     failures += ok ? 0 : 1;
 }
 
+// Pumps events until T ends, then deletes it. A question nobody answers ends the test, so it cannot hang.
+void finishOrExit(QThread *t, const char *what)
+{
+    QElapsedTimer waited;
+    waited.start();
+
+    while (!t->isFinished() && waited.elapsed() < 20000) {
+        QApplication::processEvents(QEventLoop::AllEvents, 50);
+    }
+
+    if (!t->isFinished()) {
+        expect(false, what);
+        std::fflush(nullptr);
+        std::_Exit(1);
+    }
+
+    t->wait();
+    delete t;
+}
+
 // Runs RAISE on a crawl thread and closes the question it opens. Was it over the main window, with the alert up?
 bool alertedWhileOpen(const std::function<void()> &raise)
 {
@@ -60,21 +80,7 @@ bool alertedWhileOpen(const std::function<void()> &raise)
     closer.start(50);
     QThread *t = QThread::create(raise);
     t->start();
-    QElapsedTimer waited;
-    waited.start();
-
-    while (!t->isFinished() && waited.elapsed() < 20000) {
-        QApplication::processEvents(QEventLoop::AllEvents, 50);
-    }
-
-    if (!t->isFinished()) {
-        expect(false, "the question was answered");
-        std::fflush(nullptr);
-        std::_Exit(1);
-    }
-
-    t->wait();
-    delete t;
+    finishOrExit(t, "the question was answered");
     return open && alertedThen;
 }
 }
@@ -173,10 +179,7 @@ int main(int argc, char **argv)
             wrapper_query2(nullptr, nullptr, "Go on?");
         });
         t->start();
-        while (!t->isFinished()) {
-            QApplication::processEvents(QEventLoop::AllEvents, 50);
-        }
-        delete t;
+        finishOrExit(t, "the engine question was answered");
     }), PROGRAM_NAME, _CONTINUE, "the engine question reads Continue and Stop", _STOP_VERB);
 
     // The engine reads "Y" for Yes and "N" for anything else.
@@ -193,21 +196,7 @@ int main(int argc, char **argv)
             got = wrapper_query2(nullptr, nullptr, "Go on?");
         });
         t->start();
-        QElapsedTimer waited;
-        waited.start();
-
-        while (!t->isFinished() && waited.elapsed() < 20000) {
-            QApplication::processEvents(QEventLoop::AllEvents, 50);
-        }
-
-        if (!t->isFinished()) {
-            expect(false, "the yes/no question was answered");
-            std::fflush(nullptr);
-            std::_Exit(1);
-        }
-
-        t->wait();
-        delete t;
+        finishOrExit(t, "the yes/no question was answered");
         expect(got == (yes ? "Y" : "N"), yes ? "Yes answers the engine Y" : "No answers the engine N");
     }
 
