@@ -18,7 +18,8 @@ static bool isNetworkAddress(QString s)
         s.remove(0, s[0] == '%' ? 3 : 1);
     }
 
-    return s.startsWith("\\\\") || s.startsWith("//") || isNetworkFile(QUrl(s));
+    const QString n = QString(s).replace('\\', '/'); // Windows reads either slash, so \/host is //host
+    return n.startsWith("//") || n.startsWith("/?\?/") || isNetworkFile(QUrl(s));
 }
 
 // Returns the URL= value of a .url file, or "" if none. A drag reads it at every move, so it must be a small local file.
@@ -114,21 +115,29 @@ static bool carriesNetworkFile(const QMimeData *mime)
     });
 }
 
+// Refuses @p event if it is a drag carrying a file on another host. Returns true if it did.
+static bool refuseNetworkDrag(QEvent *event)
+{
+    const QEvent::Type t = event->type();
+
+    if ((t != QEvent::DragEnter && t != QEvent::DragMove && t != QEvent::Drop)
+            || !carriesNetworkFile(static_cast<QDropEvent*>(event)->mimeData())) {
+        return false;
+    }
+
+    event->ignore();
+    return true;
+}
+
+bool NetworkDropBlocker::eventFilter(QObject *, QEvent *event)
+{
+    return refuseNetworkDrag(event);
+}
+
 bool UrlDropFilter::eventFilter(QObject *watched, QEvent *event)
 {
-    switch (event->type()) {
-        case QEvent::DragEnter:
-        case QEvent::DragMove:
-        case QEvent::Drop:
-            if (carriesNetworkFile(static_cast<QDropEvent*>(event)->mimeData())) {
-                event->ignore();
-                return true;
-            }
-
-            break;
-
-        default:
-            break;
+    if (refuseNetworkDrag(event)) {
+        return true;
     }
 
     switch (event->type()) {

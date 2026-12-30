@@ -95,6 +95,8 @@ ProgressTab::ProgressTab(QWidget *parent, Qt::WindowFlags fl)
     failedSheet->setTabKeyNavigation(false);
     progressSheet->setRowCount(NStatsBuffer);
     logView->setMaximumBlockCount(EngineLog::capacity);
+    pauseEmphasis = new Emphasis(inforun, 500); // ms
+    pauseEmphasis->setObjectName("pauseEmphasis");
 
     UrlDropFilter *drop = new UrlDropFilter(this, UrlDropFilter::FilesLinksAndText, [this](const QStringList & urls) {
         // Ask after the drop returns, so the question does not block the drag source.
@@ -131,6 +133,13 @@ ProgressTab::ProgressTab(QWidget *parent, Qt::WindowFlags fl)
     }
 
     connect(progressSheet, &QTableWidget::cellClicked, this, &ProgressTab::showTransfer);
+}
+
+
+void ProgressTab::hideEvent(QHideEvent *event)
+{
+    QWidget::hideEvent(event);
+    pauseEmphasis->stop();
 }
 
 
@@ -392,15 +401,20 @@ void ProgressTab::inProcessRefresh()
 
 int ProgressTab::updateStatusLine()
 {
-    static int toggle = 0;
     const bool stopping = mainWindow->soft_term_requested;
     const bool paused = !stopping && hts_setpause(mainWindow->global_opt, -1);
     const int parsePercent = stopping || paused ? 0 : hts_is_parsing(mainWindow->global_opt, -1);
     const bool parsing = parsePercent != 0;
     const int phase = parsing ? hts_is_testing(mainWindow->global_opt) : 0;
-    const bool blinkOn = paused && ((toggle++) / 5) % 2;
 
-    inforun->setText(statusText(stopping, paused, blinkOn, parsing, phase, inforun->text()));
+    inforun->setText(statusText(stopping, paused, parsing, phase, inforun->text()));
+
+    if (paused) {
+        pauseEmphasis->start();
+    } else {
+        pauseEmphasis->stop();
+    }
+
     return parsePercent;
 }
 

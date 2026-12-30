@@ -35,6 +35,8 @@ Files: .flake8
        sources/main/droppedurls.cpp
        sources/main/engine*.cpp
        sources/main/fitscreen.cpp
+       sources/main/foldericon.cpp
+       sources/main/foldericon_mac.mm
        sources/main/keepawake_*.cpp
        sources/main/LinkDialog.cpp
        sources/main/liveedit.cpp
@@ -63,6 +65,7 @@ Files: .flake8
        sources/main/includes/droppedurls.h
        sources/main/includes/engine*.h
        sources/main/includes/fitscreen.h
+       sources/main/includes/foldericon.h
        sources/main/includes/keepawake.h
        sources/main/includes/LinkDialog.h
        sources/main/includes/liveedit.h

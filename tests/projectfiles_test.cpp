@@ -5,6 +5,7 @@
 #include <QDir>
 #include <QFile>
 #include <QFileInfo>
+#include <QStandardPaths>
 #include <QTemporaryDir>
 #include "projectfiles.h"
 #include "testperms.h"
@@ -28,6 +29,94 @@ static QFileDevice::Permissions ownerMode(const QString &path)
 static bool refersTo(const std::optional<ProjectRef> &p, const QString &base, const QString &name)
 {
     return p && p->baseDir == base && p->name == name;
+}
+
+// Only the folder run_home.cmake made may hold these projects and their trash.
+static QString testDir()
+{
+    const QString dir = qEnvironmentVariable("HTTRAQT_TEST_DIR");
+    return dir.isEmpty() ? QString() : QFileInfo(dir).canonicalFilePath();
+}
+
+// Sets every variable QDir::tempPath() reads, and returns the old values.
+static QList<QByteArray> setTemp(const QList<QByteArray> &values)
+{
+    QList<QByteArray> old;
+    int i = 0;
+
+    for (const char *name : {"TMPDIR", "TMP", "TEMP"}) {
+        old << qgetenv(name);
+        qputenv(name, values.value(i++, values.value(0)));
+    }
+
+    return old;
+}
+
+static void checkProtected(const QString &home)
+{
+    const QString base = home + "/protect";
+    // Windows keeps the home in the user profile, so only a test home is checked.
+    const bool ownHome = sameFolder(home, QDir::homePath());
+    expect(QDir().mkpath(base + "/a/b/site") && QDir().mkpath(base + "/t"), "folders for the refusals");
+    expect(protectedFolder(QDir::rootPath(), "") && protectedFolder(QDir::rootPath() + "x", ""), "the root and a folder below it");
+    expect(!ownHome || (protectedFolder(home, "") && protectedFolder(QFileInfo(home).absolutePath(), "")), "the home and a folder above it");
+    const QList<QByteArray> tmp = setTemp({QDir::toNativeSeparators(base + "/t").toUtf8()});
+    expect(protectedFolder(base + "/t", ""), "the temporary folder");
+    setTemp(tmp);
+    expect(!protectedFolder(base + "/t", ""), "a folder that is no temporary folder");
+    expect(protectedFolder(base + "/a/b", base + "/a/b") && protectedFolder(base + "/a", base + "/a/b"), "the base path and a folder above it");
+    expect(!protectedFolder(base + "/a/b/site", base + "/a/b"), "a project in the base path");
+#if defined(Q_OS_WIN) || defined(Q_OS_MACOS)
+    expect(protectedFolder(base + "/A", base + "/a/b"), "a folder above the base path, spelled in another case");
+#endif
+    expect(folderHolds(base + "/a", base + "/a/b/site") && !folderHolds(base + "/a/b/site", base + "/a") && !folderHolds("", base),
+           "folderHolds");
+#ifndef Q_OS_WIN
+    expect(QFile::link(base + "/a", base + "/alias") && QFile::link(base + "/t", base + "/a/b/tmplink"), "links");
+    expect(protectedFolder(base + "/alias/b", base + "/a/b"), "the base path through a link");
+    const QList<QByteArray> before = setTemp({QDir::toNativeSeparators(base + "/t").toUtf8()});
+    expect(!protectedFolder(base + "/alias", base + "/a/b") && !protectedFolder(base + "/a/b/tmplink", ""),
+           "a linked folder goes alone, so its target is not checked");
+    setTemp(before);
+    expect(protectedFolder(base + "/alias", base + "/alias"), "a base path that is itself a link");
+    expect(sameFolder(base + "/alias/b", base + "/a/b") && !sameFolder(base + "/a", base + "/a/b") && !sameFolder("", ""),
+           "sameFolder follows links");
+#endif
+}
+
+static void checkTrash(const QString &home)
+{
+    const QString base = home + "/trash";
+#ifdef Q_OS_LINUX
+    const QString trash = QStandardPaths::writableLocation(QStandardPaths::GenericDataLocation) + "/Trash/files/";
+#endif
+    const ProjectRef site{base, "site"};
+    expect(QDir().mkpath(site.dir() + "/hts-cache") && touch(site.dir() + "/index.html") && touch(site.whtt()), "a project to trash");
+    expect(trashProject(site) && !QFileInfo::exists(site.dir()) && !QFileInfo::exists(site.whtt()), "the project goes to the trash");
+#ifdef Q_OS_LINUX
+    expect(QFile::exists(trash + "site/index.html") && QFile::exists(trash + "site.whtt"), "the trash holds it");
+#endif
+
+    // A folder with no hts-cache stays, and only its .whtt goes.
+    const ProjectRef old{base, "old"};
+    expect(QDir().mkpath(old.dir()) && touch(old.dir() + "/linprofile.ini") && touch(old.dir() + "/mine.txt") && touch(old.whtt()),
+           "a folder with only a linprofile.ini");
+    expect(isProjectDir(old) && !deleteTakesFolder(old), "Delete does not take it");
+    expect(trashProject(old) && !QFile::exists(old.whtt()) && QFile::exists(old.dir() + "/mine.txt"), "the trash takes only its .whtt");
+    QString failed;
+    expect(touch(old.whtt()) && removeProject(old, &failed) && QFile::exists(old.dir() + "/mine.txt"), "and so does removeProject");
+
+#ifndef Q_OS_WIN
+    const ProjectRef linked{base, "linked"};
+    expect(QDir().mkpath(base + "/target/hts-cache") && QFile::link(base + "/target", linked.dir()) && touch(linked.whtt()), "a linked project");
+    expect(trashProject(linked) && !QFileInfo(linked.dir()).isSymLink() && QDir(base + "/target/hts-cache").exists(),
+           "Delete removes the link, not its target");
+#ifdef Q_OS_LINUX
+    expect(!QFileInfo(trash + "linked").isSymLink(), "the link does not go to the trash");
+#endif
+#endif
+
+    expect(touch(base + "/index.html") && !isHttrackTopIndex(base), "a user's index.html is not HTTrack's");
 }
 
 int main()
@@ -179,7 +268,8 @@ int main()
            "a //path names another host on Windows, so it is not looked at"); // Linux reads it locally
     expect(isNetworkFile(QUrl("file://h/s")) && isNetworkFile(QUrl("FILE:////h/s")) && isNetworkFile(QUrl("file:///%5C%5Ch/s"))
            && isNetworkFile(QUrl("file:///%5Ch/s")) && isNetworkFile(QUrl("file:///x/..//h/s"))
-           && isNetworkFile(QUrl("file:///x/%2E%2E//h/s")) && isNetworkFile(QUrl("file:///.//h/s")), "files on another host");
+           && isNetworkFile(QUrl("file:///x/%2E%2E//h/s")) && isNetworkFile(QUrl("file:///.//h/s"))
+           && isNetworkFile(QUrl("file:///%3F%3F/UNC/h/s")), "files on another host");
     expect(!isNetworkFile(QUrl::fromLocalFile(siteWhtt)) && !isNetworkFile(QUrl("https://h/s")), "a local file and a web address");
     expect(QDir().mkpath(base + "/plain") && !droppedProject({QUrl::fromLocalFile(base + "/plain")}), "a dropped plain folder");
     expect(QDir().mkpath(base + "/cached/hts-cache") && refersTo(droppedProject({QUrl::fromLocalFile(base + "/cached")}), base, "cached"),
@@ -332,6 +422,13 @@ int main()
 
     if (failures == 0) {
         std::printf("PASS\n");
+    }
+
+    const QString home = testDir();
+
+    if (!home.isEmpty()) {
+        checkProtected(home);
+        checkTrash(home);
     }
 
     return exitCode();

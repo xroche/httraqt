@@ -110,7 +110,7 @@ int main(int argc, char **argv)
     QMimeData netTarget;
     netTarget.setUrls({QUrl::fromLocalFile(netShortcut)});
     QMimeData netText;
-    netText.setText("file://evil.invalid/s/x \\\\evil.invalid\\s //evil.invalid/s %20%20file://evil.invalid/s www.ok.com https://ok.example/?u=file://x/y");
+    netText.setText("\\?\?\\UNC\\evil.invalid\\s \\?\?/UNC/evil.invalid/s \\/evil.invalid/s /?\?/UNC/evil.invalid/s file:///%3F%3F/UNC/evil.invalid/s file://evil.invalid/s/x \\\\evil.invalid\\s //evil.invalid/s %20%20file://evil.invalid/s www.ok.com https://ok.example/?u=file://x/y");
 
     if (create(netShortcut, "URL=file://evil.invalid/share/x\r\n")) {
         expect(droppedUrls(&netTarget), {}, "a shortcut to another host");
@@ -183,6 +183,27 @@ int main(int argc, char **argv)
 
     if (enter(&target, &useless) || drop(&target, &useless)) {
         std::printf("FAIL: a drag with no usable address is not taken\n");
+        failures++;
+    }
+
+    QObject field;
+    Widget lineEdit;
+    field.installEventFilter(&lineEdit);
+    NetworkDropBlocker blocker(&field);
+    field.installEventFilter(&blocker);
+    QMimeData localText;
+    localText.setText("/home/me/websites");
+
+    if (enter(&field, &netWords) || drop(&field, &netWords) || lineEdit.seen != 0) {
+        std::printf("FAIL: a path field does not get text naming another host\n");
+        failures++;
+    }
+
+    enter(&field, &localText);
+    drop(&field, &localText);
+
+    if (lineEdit.seen != 2) {
+        std::printf("FAIL: a path field does not get a local path\n");
         failures++;
     }
 

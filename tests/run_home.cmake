@@ -17,6 +17,8 @@ ENDIF()
 FILE(MAKE_DIRECTORY "${HOME}")
 SET(ENV{HOME} "${HOME}")
 SET(ENV{XDG_CONFIG_HOME} "${HOME}/.config")
+SET(ENV{XDG_DATA_HOME} "${HOME}/.local/share") # the trash
+FILE(MAKE_DIRECTORY "${HOME}/.local/share")
 SET(ENV{CFFIXED_USER_HOME} "${HOME}") # macOS reads it only at process start
 SET(ENV{HTTRAQT_TEST_DIR} "${HOME}")
 EXECUTE_PROCESS(COMMAND ${COMMAND} RESULT_VARIABLE result)

@@ -15,6 +15,8 @@ $src = (Resolve-Path "$PSScriptRoot\..\..").Path
 $stage = Join-Path $Build "HTTraQt"
 $version = (Select-String -Path "$src\CMakeLists.txt" -Pattern '^PROJECT\(httraqt VERSION ([0-9.]+)\)').Matches[0].Groups[1].Value
 if (-not (Test-Path "$stage\httraqt.exe")) { throw "no staged package in $stage" }
+$arch = & "$PSScriptRoot\pe-arch.ps1" "$stage\httraqt.exe"
+if (@("x64", "arm64") -notcontains $arch) { throw "httraqt.exe is built for $arch, not x64 or arm64" }
 
 if ($Thumbprint) {
     $signtool = Get-ChildItem "${env:ProgramFiles(x86)}\Windows Kits\10\bin" -Recurse -Filter signtool.exe |
@@ -40,13 +42,13 @@ if ($Thumbprint) {
     Write-Output "pack-package.ps1: signed $signed of $($pe.Count) PE files"
 }
 
-$zip = Join-Path $Build "HTTraQt-$version-windows-x64.zip"
+$zip = Join-Path $Build "HTTraQt-$version-windows-$arch.zip"
 if (Test-Path $zip) { Remove-Item $zip }
 Compress-Archive -Path $stage -DestinationPath $zip
 
 $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
 if (-not (Test-Path $iscc)) { throw "Inno Setup 6 is not installed" }
-$isccArgs = @("/Q", "/DAppVersion=$version", "/DStageDir=$stage", "/O$Build")
+$isccArgs = @("/Q", "/DAppVersion=$version", "/DStageDir=$stage", "/DArch=$arch", "/O$Build")
 if ($Thumbprint) { $isccArgs += "/DSign", $innoSign }
 & $iscc @isccArgs "$PSScriptRoot\httraqt.iss"
 if ($LASTEXITCODE -ne 0) { throw "iscc failed" }

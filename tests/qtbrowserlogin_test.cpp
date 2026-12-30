@@ -298,6 +298,31 @@ static bool viewFocused(QDialog *w)
     return view != nullptr && f != nullptr && (f == view || view->isAncestorOf(f));
 }
 
+// The widget Tab moves to from @p from, as QWidget::focusNextPrevChild picks it.
+static QWidget *nextTabStop(QWidget *from)
+{
+    for (QWidget *w = from->nextInFocusChain(); w != nullptr && w != from; w = w->nextInFocusChain()) {
+        if (w->isVisibleTo(from->window()) && w->isEnabled() && (w->focusPolicy() & Qt::TabFocus)) {
+            return w;
+        }
+    }
+
+    return nullptr;
+}
+
+// Names the focus chain after @p from, for a failed focus check.
+static QString focusChainAfter(QWidget *from)
+{
+    QStringList names;
+
+    for (QWidget *w = from->nextInFocusChain(); w != nullptr && w != from && names.size() < 8; w = w->nextInFocusChain()) {
+        names << QString("%1(%2,policy %3%4)").arg(w->metaObject()->className(), w->objectName()).arg(int(w->focusPolicy()))
+              .arg(w->isVisibleTo(from->window()) ? "" : ",hidden");
+    }
+
+    return names.join(" -> ");
+}
+
 static bool finishedWith(Host &h, int32_t result)
 {
     return waitFor([&]() {
@@ -1205,9 +1230,18 @@ static void testClearForgetsSites(QWidget *parent)
         expect(viewFocused(w), "the rebuilt page has the focus");
         QPushButton *done = button(w, "Done");
         QWebEngineView *view = w->findChild<QWebEngineView *>();
-        QWidget *next = done != nullptr ? done->nextInFocusChain() : nullptr;
         // Qt 6.8 puts the page in a child of the view.
-        expect(view != nullptr && (next == view || view->isAncestorOf(next)), "Tab goes from Done to the page");
+        const auto tabToPage = [&]() {
+            QWidget *next = done != nullptr ? nextTabStop(done) : nullptr;
+            return view != nullptr && next != nullptr && (next == view || view->isAncestorOf(next) || next == view->focusProxy());
+        };
+        // The rebuilt page may join the focus chain after Clear returns.
+        const bool toPage = waitFor(tabToPage, 5000);
+        expect(toPage, "Tab goes from Done to the page");
+
+        if (!toPage && done != nullptr) {
+            std::printf("  focus chain after Done: %s\n", qPrintable(focusChainAfter(done)));
+        }
     }
 
     api->close(h.id, HTS_BL_CLOSE_HARVEST);
