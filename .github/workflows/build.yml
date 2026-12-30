@@ -467,6 +467,26 @@ jobs:
             exit 1
           fi
 
+      # The engine prefix is still hidden, so only the bundle can serve libhttrack.
+      - name: Run the httrack command line from the hardened DMG
+        run: |
+          set -euo pipefail
+          dmg="$(echo "$RUNNER_TEMP"/rel/HTTraQt-*-macos-arm64.dmg)"
+          mkdir -p "$RUNNER_TEMP/cli"
+          hdiutil attach -nobrowse -readonly -mountpoint "$RUNNER_TEMP/rel-mnt" "$dmg"
+          ditto "$RUNNER_TEMP/rel-mnt/HTTraQt.app" "$RUNNER_TEMP/cli/HTTraQt.app"
+          hdiutil detach "$RUNNER_TEMP/rel-mnt"
+          cli="$RUNNER_TEMP/cli/HTTraQt.app/Contents/MacOS/httrack"
+          d=$(codesign -d --verbose=2 "$cli" 2>&1)
+          [[ $d == *flags=*runtime* ]] || { echo "$d"; echo "::error::httrack has no hardened runtime"; exit 1; }
+          ent=$(codesign -d --entitlements - "$cli" 2>/dev/null)
+          [[ $ent == *com.apple.security.cs.disable-library-validation* ]] || { echo "$ent"; echo "::error::httrack cannot load a user's module"; exit 1; }
+          # Ad hoc signatures carry no Team ID, so release.yml's macos-verify tests the notarized load.
+          mod="$RUNNER_TEMP/cli/liblog.dylib"
+          cp "$INST.hidden/lib/httrack/liblog.dylib" "$mod"
+          codesign -dv "$mod"
+          python3 tests/smoke_httrack_cli.py --plugin "$mod" "$cli" "$RUNNER_TEMP/cli-smoke"
+
       # The hardened runtime ignores DYLD_* variables, so this only proves the app starts and stays up.
       - name: Start the hardened app
         run: |

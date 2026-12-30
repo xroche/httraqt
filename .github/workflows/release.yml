@@ -429,6 +429,46 @@ jobs:
           mv "$res/help.hidden" "$res/help"
           mv "$res/engine-lang.hidden" "$res/engine-lang"
           smoke
+          python3 tests/smoke_httrack_cli.py "$RUNNER_TEMP/HTTraQt.app/Contents/MacOS/httrack" "$RUNNER_TEMP/cli-smoke"
+
+  # The signing job runs none of the bytes it signs, so another machine runs the command line.
+  macos-verify:
+    name: macOS command line, run from the notarized DMG
+    needs: macos-sign
+    runs-on: macos-15
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c  # v8.0.1
+        with:
+          name: HTTraQt-macos-arm64-dmg
+          path: ${{ runner.temp }}/dl
+
+      - name: Assess and run httrack from a quarantined copy
+        run: |
+          set -euo pipefail
+          dmg="$(echo "$RUNNER_TEMP"/dl/HTTraQt-*.dmg)"
+          hdiutil attach -nobrowse -readonly -mountpoint "$RUNNER_TEMP/mnt" "$dmg"
+          app="$RUNNER_TEMP/quarantined/HTTraQt.app"
+          ditto "$RUNNER_TEMP/mnt/HTTraQt.app" "$app"
+          hdiutil detach "$RUNNER_TEMP/mnt"
+          xattr -r -w com.apple.quarantine "0083;00000000;Safari;" "$app"
+          cli="$app/Contents/MacOS/httrack"
+          spctl --assess --type exec --ignore-cache --no-cache -vv "$app"
+          # spctl rejects a bare tool as "not an app", so codesign checks the tool's notarization.
+          codesign --verify --strict -vvvv -R="notarized" --check-notarization "$cli"
+          xattr -p com.apple.quarantine "$cli"
+          # An ad hoc module has no Team ID, so it loads only because httrack disables library validation.
+          mod="$RUNNER_TEMP/usermod.dylib"
+          printf '%s\n' '#include <stdio.h>' \
+            'int hts_plug(void *opt, const char *argv) { (void)opt; (void)argv; fputs("* mirror start\n", stderr); return 1; }' \
+            >"$RUNNER_TEMP/usermod.c"
+          cc -dynamiclib -o "$mod" "$RUNNER_TEMP/usermod.c"
+          codesign -dv "$mod"
+          python3 tests/smoke_httrack_cli.py --plugin "$mod" "$cli" "$RUNNER_TEMP/cli-smoke"
 
   # A second machine checks, so the signer does not vouch for itself.
   windows-verify:
