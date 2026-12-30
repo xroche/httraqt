@@ -36,7 +36,7 @@ int main(int argc, char **argv)
     QApplication qapp(argc, argv);
     HTTraQt app(0, Qt::Window);
     ProgressTab *progress = static_cast<ProgressTab *>(app.widgets[4]);
-    QProgressBar *bar = static_cast<QProgressBar *>(progress->progressSheet->cellWidget(0, 1));
+    QProgressBar *bar = static_cast<QProgressBar *>(progress->progressSheet->cellWidget(0, PROGRESS_COLUMN));
 
     httrackp *opt = hts_create_opt();
     app.global_opt = opt;

@@ -13,7 +13,7 @@ static QString elideMiddle(const QString &s)
 
 
 void fillStatsRow(t_StatsBuffer &row, const char *url_adr, const char *url_fil, qint64 done, qint64 total,
-                  bool complete)
+                  hts_transfer_state state)
 {
     QString s = strcmp(url_adr, "file://") ? QString(url_adr) : QString("localhost");
 
@@ -40,13 +40,13 @@ void fillStatsRow(t_StatsBuffer &row, const char *url_adr, const char *url_fil, 
     if (total > 0) {
         row.sizeTotal = total;
         row.size = done;
-    } else if (complete) {
+    } else if (state == HTS_TRANSFER_DONE) {
         row.sizeTotal = done;
         row.size = done;
     } else {
-        // Cycle the bar every 8 KiB when the length is unknown.
-        row.sizeTotal = 8192;
-        row.size = done % 8192;
+        const bool arriving = state == HTS_TRANSFER_RECEIVE || state == HTS_TRANSFER_FTP;
+        row.sizeTotal = arriving ? -1 : 0; // only data arriving gets a busy bar
+        row.size = done;
     }
 }
 

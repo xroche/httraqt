@@ -80,6 +80,18 @@ int main(int argc, char **argv)
     wait.exec();
     expect(bar->value() == 90, "the window refreshes by itself");
 
+    rows = {row(4, "d.js", 90, -1)};
+    dialog.refresh();
+    expect(bar->maximum() == 0, "an unknown length shows a busy bar");
+    rows = {row(4, "d.js", 90, 100)};
+    dialog.refresh();
+    expect(bar->maximum() == 100 && bar->value() == 90, "a known length shows the percent again");
+    rows = {row(4, "d.js", 90, -1)};
+    dialog.refresh();
+    rows = {};
+    dialog.refresh();
+    expect(bar->maximum() == 100 && bar->value() == 0, "an ended transfer of unknown length leaves the busy bar");
+
     dialog.show();
     dialog.findChild<QDialogButtonBox *>()->button(QDialogButtonBox::Close)->click();
     expect(dialog.isHidden(), "Close closes the window");

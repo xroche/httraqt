@@ -34,7 +34,7 @@ optionsBuild::optionsBuild(QWidget* parent, Qt::WindowFlags fl)
 
     buildForm::label1045->setToolTip(this->dialog->translate(_STRUCT_TYPE_TIP));
     buildForm::label1030->setToolTip(this->dialog->translate(_DOS_NAMES_TIP));
-    buildForm::label1209->setText(this->dialog->translate(_BUILD_OPTIONS));
+    buildForm::label1209->setText(cTranslator::withEllipsis(this->dialog->translate(_USERDEFSTRUCT)));
     buildForm::label1209->setToolTip(this->dialog->translate(_USER_STRUCT_TIP));
     buildForm::label1031->setToolTip(this->dialog->translate(_ISO9660_NAMES_TIP));
     buildForm::label1034->setToolTip(this->dialog->translate(_NO_ERR_PAG_TIP));

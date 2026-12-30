@@ -81,11 +81,13 @@ void TransferDialog::refresh()
 
     if (at < 0) {
         text->setPlainText(cTranslator::translate(_TRANSFER_OVER));
+        bar->setRange(0, 100);
         bar->setValue(0);
         return;
     }
 
     const t_StatsBuffer &row = now[at];
+    bar->setRange(0, row.sizeTotal < 0 ? 0 : 100); // 0..0 is a busy bar
     bar->setValue(row.sizeTotal > 0 ? int(100 * row.size / row.sizeTotal) : 0);
 
     if (text->toPlainText() != row.details) {

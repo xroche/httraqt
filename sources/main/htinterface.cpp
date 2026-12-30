@@ -213,8 +213,7 @@ void pollEngine()
         row.strStatus = status;
         row.slot = t->slot;
         row.id = t->id;
-        fillStatsRow(row, t->url_adr, t->url_fil, t->size_done, t->size_total,
-                     t->state == HTS_TRANSFER_DONE);
+        fillStatsRow(row, t->url_adr, t->url_fil, t->size_done, t->size_total, t->state);
         row.details = transferDetailsText(transferDetails(*t));
     }
 

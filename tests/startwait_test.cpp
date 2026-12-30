@@ -3,6 +3,7 @@
 
 // Scheduled start countdown.
 
+#include <QLabel>
 #include <QProgressBar>
 #include <QTime>
 #include "wizardtest.h"
@@ -38,7 +39,11 @@ void setup(Page page)
         confirm->labelHH->setText(QString::number(start.hour()));
         confirm->labelMM->setText(QString::number(start.minute()));
         confirm->labelSS->setText(QString::number(qMax(start.second(), 1))); // 00:00:00 schedules nothing
-        static_cast<ProgressTab *>(app->widgets[Progress])->progressSheet->setRowHidden(0, true); // as a previous mirror may leave it
+        QTableWidget *sheet = static_cast<ProgressTab *>(app->widgets[Progress])->progressSheet;
+        sheet->setRowHidden(0, true); // as a previous mirror may leave it
+        static_cast<QLabel *>(sheet->cellWidget(0, DESCR_COLUMN))->setText("receive");
+        static_cast<QLabel *>(sheet->cellWidget(0, SIZE_COLUMN))->setText("1,00KiB");
+        app->StatsBuffer[0].sizeTotal = 1024; // as a previous mirror may leave it
     }
 }
 
@@ -62,14 +67,21 @@ void tick(const QString &url, const QString &base)
 
         const int left = title.mid(prefix.size()).section(' ', 0, 0).toInt();
         ProgressTab *progress = static_cast<ProgressTab *>(app->widgets[Progress]);
-        QProgressBar *bar = static_cast<QProgressBar *>(progress->progressSheet->cellWidget(0, 1));
+        QProgressBar *bar = static_cast<QProgressBar *>(progress->progressSheet->cellWidget(0, PROGRESS_COLUMN));
+        const auto cell = [progress](int column) {
+            return static_cast<QLabel *>(progress->progressSheet->cellWidget(0, column))->text();
+        };
 
         if (left < 3000 || left > 3601) {
             fail("the title does not show about an hour left");
         }
 
-        if (progress->progressSheet->isRowHidden(0) || bar->format() != cTranslator::translate(_WAITSPECHOUR)) {
+        if (progress->progressSheet->isRowHidden(0) || cell(FILENAME_COLUMN) != cTranslator::translate(_WAITSPECHOUR)) {
             fail("the first row does not say the mirror waits for its start hour");
+        }
+
+        if (!cell(DESCR_COLUMN).isEmpty() || !cell(SIZE_COLUMN).isEmpty()) {
+            fail("the waiting row keeps an operation or a size");
         }
 
         if (step == Countdown) {

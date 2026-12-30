@@ -52,6 +52,7 @@ appstream-util validate-relax --nonet %{buildroot}%{_metainfodir}/io.github.xroc
 %{_bindir}/%{name}
 %{_datadir}/applications/%{name}.desktop
 %{_datadir}/icons/hicolor/*/apps/%{name}.*
+%{_datadir}/icons/hicolor/symbolic/apps/%{name}-symbolic.svg
 %{_datadir}/mime/packages/%{name}.xml
 %{_metainfodir}/io.github.xroche.%{name}.metainfo.xml
 %{_mandir}/man1/%{name}.1*

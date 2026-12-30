@@ -42,14 +42,14 @@ int main(int argc, char **argv)
     QApplication qapp(argc, argv);
     HTTraQt app(0, Qt::Window);
     ProgressTab *progress = static_cast<ProgressTab *>(app.widgets[4]);
-    QPushButton *skip = qobject_cast<QPushButton *>(progress->progressSheet->cellWidget(0, 3));
+    QPushButton *skip = qobject_cast<QPushButton *>(progress->progressSheet->cellWidget(0, CANCEL_COLUMN));
 
     if (!skip) {
         std::printf("FAIL: the first row has no Skip button\n");
         return 1;
     }
 
-    QPushButton *skip1 = qobject_cast<QPushButton *>(progress->progressSheet->cellWidget(1, 3));
+    QPushButton *skip1 = qobject_cast<QPushButton *>(progress->progressSheet->cellWidget(1, CANCEL_COLUMN));
     expect(skip->text() == "SKIP" && skip1 && skip1->text() == "SKIP", "the skip buttons say SKIP, as in WinHTTrack");
     expect(skip->toolTip() == "Click to skip a link or stop parsing" && skip1->toolTip() == "Click to skip a link",
            "the skip tooltips are WinHTTrack's");
@@ -61,10 +61,10 @@ int main(int argc, char **argv)
     progress->resize(600, 400);
     QResizeEvent sized(progress->size(), QSize());
     QCoreApplication::sendEvent(progress, &sized);
-    expect(progress->progressSheet->columnWidth(3) <= QPushButton(QString::fromUtf8("ПРОПУСТИТЬ")).sizeHint().width(),
+    expect(progress->progressSheet->columnWidth(CANCEL_COLUMN) <= QPushButton(QString::fromUtf8("ПРОПУСТИТЬ")).sizeHint().width(),
            "the English column is narrower than the Russian button");
     switchLanguage(&app, "Russian");
-    expect(skip->text() != "SKIP" && progress->progressSheet->columnWidth(3) > skip->sizeHint().width(),
+    expect(skip->text() != "SKIP" && progress->progressSheet->columnWidth(CANCEL_COLUMN) > skip->sizeHint().width(),
            "the skip column fits the translated button");
     switchLanguage(&app, "English");
 
