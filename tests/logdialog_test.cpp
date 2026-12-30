@@ -153,6 +153,9 @@ int main(int argc, char **argv)
     view->setFocus();
     QTest::keyClick(view, Qt::Key_F, Qt::ControlModifier);
     expect(enter.focusWidget() == box && box->selectedText() == "match", "Ctrl+F focuses the find box and selects its text");
+    box->deselect();
+    QTest::keyClick(box, Qt::Key_F, Qt::ControlModifier);
+    expect(box->selectedText() == "match", "Ctrl+F in the find box selects its text");
     QTest::keyClick(box, Qt::Key_F3);
     expect(view->textCursor().selectionStart() == 8, "F3 in the find box finds the next match");
     view->setFocus();

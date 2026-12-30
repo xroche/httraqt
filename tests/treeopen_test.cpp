@@ -7,6 +7,7 @@
 #include <cstdlib>
 #include <QAbstractButton>
 #include <QApplication>
+#include <QKeyEvent>
 #include <QDir>
 #include <QFile>
 #include <QMessageBox>
@@ -159,6 +160,10 @@ void run()
         QTest::qWait(10);
     }
 
+    if (!tree->visualRect(page).isValid()) {
+        fail("the tree never laid out index.html");
+    }
+
     tree->setCurrentIndex(page);
     tree->setFocus();
     const QList<QUrl> once{QUrl::fromLocalFile(dir + "/index.html")};
@@ -167,6 +172,14 @@ void run()
 
     if (opened != once) {
         fail(QString("Enter in the tree opened %1 files").arg(opened.size()));
+    }
+
+    opened.clear();
+    QKeyEvent held(QEvent::KeyPress, Qt::Key_Return, Qt::NoModifier, QString(), true);
+    QApplication::sendEvent(tree, &held);
+
+    if (!opened.isEmpty()) {
+        fail("holding Enter in the tree opens the file again");
     }
 
     opened.clear();

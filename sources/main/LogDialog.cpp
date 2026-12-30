@@ -75,15 +75,16 @@ LogDialog::LogDialog(const QString &logDir, bool errorsOnly, QWidget *parent)
         findText->setFocus(Qt::ShortcutFocusReason);
         findText->selectAll();
     });
-    QShortcut *nextKey = new QShortcut(this);
-    QList<QKeySequence> nextKeys = QKeySequence::keyBindings(QKeySequence::FindNext);
+    QShortcut *findNextKey = new QShortcut(this);
+    QList<QKeySequence> findNextKeys = QKeySequence::keyBindings(QKeySequence::FindNext);
 
-    if (!nextKeys.contains(QKeySequence(Qt::Key_F3))) {
-        nextKeys << QKeySequence(Qt::Key_F3);
+    // macOS binds Find Next to Cmd+G only, and a second F3 would make the shortcut ambiguous.
+    if (!findNextKeys.contains(QKeySequence(Qt::Key_F3))) {
+        findNextKeys << QKeySequence(Qt::Key_F3);
     }
 
-    nextKey->setKeys(nextKeys);
-    connect(nextKey, &QShortcut::activated, this, &LogDialog::findNext);
+    findNextKey->setKeys(findNextKeys);
+    connect(findNextKey, &QShortcut::activated, this, &LogDialog::findNext);
     connect(switchButton, &QPushButton::clicked, this, &LogDialog::switchLog);
     connect(buttons, &QDialogButtonBox::rejected, this, &LogDialog::reject);
     QTimer *timer = new QTimer(this);

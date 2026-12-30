@@ -156,8 +156,16 @@ void run()
         QWidget *after = app->focusWidget();
         press(Qt::Key_Tab, Qt::ShiftModifier);
 
-        if ((after == tree) != (root == base) || after == before || app->focusWidget() != before) {
-            fail(root == base ? "Tab and Shift+Tab do not stop on a tree with folders" : "Tab or Shift+Tab stops on an empty tree");
+        if (root == base && after != tree) {
+            fail("Tab does not stop on a tree with folders");
+        }
+
+        if (root == empty && (after == tree || after == before)) {
+            fail("Tab stops on an empty tree");
+        }
+
+        if (app->focusWidget() != before) {
+            fail("Shift+Tab does not come back from where Tab went");
         }
     }
 

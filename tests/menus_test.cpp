@@ -57,8 +57,9 @@ static void checkBanner(QToolButton *banner, const char *where)
     const QList<QUrl> site{QUrl("https://www.httrack.com")};
     expect(banner->accessibleName() == "HTTrack Website Copier: Open Source offline browser", qPrintable(QString(where) + " banner has the logo's text as name"));
     expect((banner->focusPolicy() & Qt::TabFocus) && !banner->icon().isNull(), qPrintable(QString(where) + " banner shows the logo and takes Tab"));
+    const QSize room = banner->size() - banner->iconSize();
+    expect(room.width() >= 12 && room.height() >= 12, qPrintable(QString(where) + " banner leaves room around the logo for the focus frame"));
 
-    banner->resize(banner->sizeHint()); // a hidden page has no layout
     opened.clear();
     QTest::mouseClick(banner, Qt::LeftButton);
     expect(opened == site, qPrintable(QString(where) + " banner click opens www.httrack.com"));
@@ -312,6 +313,12 @@ int main(int argc, char **argv)
     expect(opened == QList<QUrl>{QUrl("https://www.httrack.com")} && app->currentTab == 0, "Enter on the welcome banner opens the site, not the next page");
     AboutDialog *about = new AboutDialog(app);
     checkBanner(about->bannerButton, "About");
+    about->show();
+    expect(QTest::qWaitForWindowExposed(about), "About shows");
+    about->bannerButton->setFocus();
+    opened.clear();
+    QTest::keyClick(about->bannerButton, Qt::Key_Return);
+    expect(opened == QList<QUrl>{QUrl("https://www.httrack.com")} && about->isVisible(), "Enter on the About banner opens the site and keeps About open");
     expect(about->label->text().contains("Engine and interfaces: Xavier Roche<br>")
            && about->label->text().contains("<br>Qt interface: Eduard Kalinowski and Xavier Roche"), "About credits the Qt interface");
     expect(about->label->text().startsWith(QString("HTTraQt Website Copier v.") + HTTQTVERSION + "<br>"), "About names the program without Qt4/Qt5");

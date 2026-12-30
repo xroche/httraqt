@@ -21,6 +21,7 @@
 #include <QUrl>
 #include <QDialog>
 #include <QDialogButtonBox>
+#include <QKeyEvent>
 #include <QPushButton>
 #include <QString>
 #include <QWidget>
@@ -49,6 +50,16 @@ AboutDialog::AboutDialog(QWidget *parent, Qt::WindowFlags fl)
     giveMnemonics({this});
     fitScrollArea(wrapInScrollArea(label));
     pushButton->setFocus();
+}
+
+
+void AboutDialog::keyPressEvent(QKeyEvent *event)
+{
+    if (focusWidget() == bannerButton && HTTraQt::isPlainEnter(event)) {
+        bannerButton->click();
+    } else {
+        QDialog::keyPressEvent(event);
+    }
 }
 
 

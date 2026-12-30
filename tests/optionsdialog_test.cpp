@@ -368,7 +368,7 @@ static bool opens(const QTextBrowser &desktop, const QString &path)
 }
 
 // Does a double-click in the tree open a .whtt as a project, put it in the recent projects, and open any other file on the desktop?
-static void treeDoubleClick(HTTraQt *app)
+static void treeActivate(HTTraQt *app)
 {
     QTemporaryDir base;
     const QString notes = base.path() + "/notes.txt";
@@ -811,6 +811,19 @@ static void systemProxyOffer(HTTraQt *app)
     expect(offer->isVisibleTo(&d) && (offer->focusPolicy() & Qt::TabFocus) && offer->minimumSize().width() >= 24 && offer->minimumSize().height() >= 24,
            "http_proxy is offered by a button Tab reaches, of at least 24 by 24 pixels");
     expect(host->text().isEmpty() && port->text().isEmpty(), "the offer fills nothing by itself", port->text());
+    QList<QWidget *> order{host};
+
+    while (order.size() < 3) {
+        QWidget *next = order.last()->nextInFocusChain();
+
+        while (!(next->focusPolicy() & Qt::TabFocus)) {
+            next = next->nextInFocusChain();
+        }
+
+        order << next;
+    }
+
+    expect(order == QList<QWidget *>{host, offer, port}, "Tab goes from the proxy address to the offer, then to the port");
 
     QComboBox *type = d.findChild<QComboBox *>("comboProxyType");
     type->setCurrentIndex(1);
@@ -2529,7 +2542,7 @@ int main(int argc, char *argv[])
     QAction *open = app->findChild<QAction *>("openProjAct");
     expect(open && open->shortcut() == QKeySequence("Ctrl+O"), "Open shortcut", open ? open->shortcut().toString() : "no action");
 
-    treeDoubleClick(app);
+    treeActivate(app);
     browseProject(app);
     projectCategory(app);
     projectNameInfo(app);
