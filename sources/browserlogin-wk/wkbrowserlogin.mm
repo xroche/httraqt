@@ -119,7 +119,7 @@ struct Session {
     NSTextField *status = nil;
     WKNavigation *errorNav = nil; // our own TLS error page
     NSURL *provisional = nil;
-    NSArray<WKBackForwardListItem *> *otherItems = nil; // the history items a back or forward lands on
+    NSArray<WKBackForwardListItem *> *otherItems = nil; // back and forward items when the page was shown
     NSURL *committed = nil; // the page shown, whose URL WebKit restores after a failure
     int32_t navStatus = noHttpStatus;
     std::vector<std::string> sites;
@@ -972,6 +972,7 @@ void destroyView(Session *s)
 
     s->view = nil;
     [v removeObserver:(id) s->delegate forKeyPath:@"URL"];
+    [v removeObserver:(id) s->delegate forKeyPath:@"loading"];
     [v.configuration.userContentController removeScriptMessageHandlerForName:closeHandlerName];
     v.navigationDelegate = nil;
     v.UIDelegate = nil;
@@ -1467,15 +1468,17 @@ bool testPinned(SecTrustRef trust)
                         change:(NSDictionary<NSKeyValueChangeKey, id> *)change
                        context:(void *)context
 {
-    (void) keyPath;
     (void) change;
     (void) context;
     Session *s = findSession(self.sid);
 
     if (s != nullptr && s->view == object && s->errorNav == nil && s->view.URL != nil) {
-        s->address.stringValue = s->view.URL.absoluteString;
+        if ([keyPath isEqualToString:@"URL"]) {
+            s->address.stringValue = s->view.URL.absoluteString;
+        }
 
-        // A pending back or forward is already the current item, and a failure keeps the page it left.
+        // A pending back or forward is already the current item, so a same-document one counts once loading ends.
+        // A failed load restores the shown URL.
         WKBackForwardListItem *item = s->view.backForwardList.currentItem;
         if ((!s->view.loading || ([s->view.URL isEqual:item.URL] && ![s->otherItems containsObject:item]))
                 && ![s->view.URL isEqual:s->committed]) {
@@ -1558,10 +1561,9 @@ bool testPinned(SecTrustRef trust)
 - (void)webView:(WKWebView *)webView didCommitNavigation:(WKNavigation *)navigation
 {
     (void) webView;
-    (void) navigation;
     Session *s = findSession(self.sid);
 
-    if (s != nullptr) {
+    if (s != nullptr && navigation != s->errorNav) {
         notePage(s);
     }
 }
@@ -1688,6 +1690,7 @@ void buildView(Session *s, NSURL *url)
         [v.bottomAnchor constraintEqualToAnchor:s->webBox.bottomAnchor],
     ]];
     [v addObserver:s->delegate forKeyPath:@"URL" options:NSKeyValueObservingOptionNew context:nullptr];
+    [v addObserver:s->delegate forKeyPath:@"loading" options:NSKeyValueObservingOptionNew context:nullptr];
     s->view = v;
     [v loadRequest:[NSURLRequest requestWithURL:url ?: [NSURL URLWithString:@"about:blank"]]];
 }
