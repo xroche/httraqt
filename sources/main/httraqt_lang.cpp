@@ -251,11 +251,7 @@ void HTTraQt::translateActions(QAction* act, int id)
         return;
     }
 
-    const QString text = str.section('\t', 0, 0);
-
-    // An item shows "…" when its English text has dots, so a translation that drops them changes nothing.
-    act->setText(cTranslator::engText[id].section('\t', 0, 0).endsWith("...") ? cTranslator::withEllipsis(text)
-                 : cTranslator::withoutEllipsis(text));
+    act->setText(cTranslator::withoutEllipsis(str.section('\t', 0, 0)));
 }
 
 
@@ -321,7 +317,7 @@ void HTTraQt::translateActions()
     translateActions(delProjAct, _DELPROJ);
     recentMenu->setTitle(translate(_RECENTPROJ));
     translateActions(browseAct, _P23);
-    browsProjAct->setStatusTip(cTranslator::withoutEllipsis(translate(_BROWSEEXISTS)));
+    browsProjAct->setStatusTip ( translate ( _BROWSEEXISTS ) );
 
     translateActions(exitAct, _EXIT);
 
@@ -367,12 +363,8 @@ void HTTraQt::translateActions()
     translateActions(aboutAct, _ABOUTPROG);
     translateActions(aboutQtAct, _ABOUTQT);
 
-    // Only an item that asks for more before it acts ends with "…".
-    for (QAction *a : {browseAct, checkAct, stepByStepAct, contentAct, aboutAct, trayAboutAct}) {
-        a->setText(cTranslator::withoutEllipsis(a->text()));
-    }
-
-    for (QAction *a : {loadDefOptAct, saveOptAct, resetOptToDefAct}) {
+    // Only an item that opens a dialog ends with "…", whatever dots the catalog has.
+    for (QAction *a : {openProjAct, delProjAct, loadDefOptAct, saveOptAct, resetOptToDefAct, loadOptAct, saveOptAsAct, macPrefsAct}) {
         a->setText(cTranslator::withEllipsis(a->text()));
     }
 
@@ -388,24 +380,28 @@ void HTTraQt::translateActions()
     wizardMnemonics();
 
     // Here and not in createActions(), which runs before the catalog loads.
-    newProjAct->setStatusTip(cTranslator::withoutEllipsis(translate(_OPENGUI)));
-    browseAct->setStatusTip(cTranslator::withoutEllipsis(translate(_BROWSEEXISTS)));
-    loadDefOptAct->setStatusTip(cTranslator::withoutEllipsis(translate(_LOADDEF)));
-    saveOptAct->setStatusTip(cTranslator::withoutEllipsis(translate(_SAVEDEF)));
-    resetOptToDefAct->setStatusTip(cTranslator::withoutEllipsis(translate(_RESETTODEF)));
-    loadOptAct->setStatusTip(cTranslator::withoutEllipsis(translate(_LOADOPT)));
-    exitAct->setStatusTip(cTranslator::withoutEllipsis(translate(_EXIT)));
-    saveOptAsAct->setStatusTip(cTranslator::withoutEllipsis(translate(_SAVEOPTAS)));
-    langPrefAct->setStatusTip(cTranslator::withoutEllipsis(translate(_LANGPREF)));
-    modifyOptAct->setStatusTip(cTranslator::withoutEllipsis(translate(_MODIFYOPT)));
-    pauseOptAct->setStatusTip(cTranslator::withoutEllipsis(translate(_PAUSETRANSF)));
-    viewLogAct->setStatusTip(cTranslator::withoutEllipsis(translate(_VIEW_LOG)));
-    viewErrLogAct->setStatusTip(cTranslator::withoutEllipsis(translate(_VIEWERRLOG)));
-    viewTransferAct->setStatusTip(cTranslator::withoutEllipsis(translate(_VIEWFILETRANSFERS)));
-    hideAct->setStatusTip(cTranslator::withoutEllipsis(translate(_HIDE)));
-    checkAct->setStatusTip(cTranslator::withoutEllipsis(translate(_CHECK_UPDATES)));
-    contentAct->setStatusTip(cTranslator::withoutEllipsis(translate(_CONTENTS)));
-    stepByStepAct->setStatusTip(cTranslator::withoutEllipsis(translate(_STEPBYSTEP)));
-    aboutAct->setStatusTip(cTranslator::withoutEllipsis(translate(_ABOUTPROG)));
-    aboutQtAct->setStatusTip(cTranslator::withoutEllipsis(translate(_ABOUTQT)));
+    const auto tip = [](int id) {
+        return cTranslator::withoutEllipsis(cTranslator::translate(id));
+    };
+
+    newProjAct->setStatusTip(tip(_OPENGUI));
+    browseAct->setStatusTip(tip(_BROWSEEXISTS));
+    loadDefOptAct->setStatusTip(tip(_LOADDEF));
+    saveOptAct->setStatusTip(tip(_SAVEDEF));
+    resetOptToDefAct->setStatusTip(tip(_RESETTODEF));
+    loadOptAct->setStatusTip(tip(_LOADOPT));
+    exitAct->setStatusTip(tip(_EXIT));
+    saveOptAsAct->setStatusTip(tip(_SAVEOPTAS));
+    langPrefAct->setStatusTip(tip(_LANGPREF));
+    modifyOptAct->setStatusTip(tip(_MODIFYOPT));
+    pauseOptAct->setStatusTip(tip(_PAUSETRANSF));
+    viewLogAct->setStatusTip(tip(_VIEW_LOG));
+    viewErrLogAct->setStatusTip(tip(_VIEWERRLOG));
+    viewTransferAct->setStatusTip(tip(_VIEWFILETRANSFERS));
+    hideAct->setStatusTip(tip(_HIDE));
+    checkAct->setStatusTip(tip(_CHECK_UPDATES));
+    contentAct->setStatusTip(tip(_CONTENTS));
+    stepByStepAct->setStatusTip(tip(_STEPBYSTEP));
+    aboutAct->setStatusTip(tip(_ABOUTPROG));
+    aboutQtAct->setStatusTip(tip(_ABOUTQT));
 }

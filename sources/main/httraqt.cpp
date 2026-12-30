@@ -397,7 +397,7 @@ HTTraQt::HTTraQt(QWidget* parent, Qt::WindowFlags flags)
 
     createActions();
 
-    // WinHTTrack greys the Mirror and Log titles while none of their items can be used, and Window has none without a tray.
+    // Grey a menu title while none of its items can be used.
     for (QMenu *menu : {menuMirror, menuLog, menuWindow}) {
         for (QAction *act : menu->actions()) {
             connect(act, &QAction::changed, menu, [menu] {
@@ -1047,7 +1047,7 @@ void HTTraQt::activatePage(int pageNum)
     viewTransferAct->setEnabled(running);
     modifyOptAct->setEnabled(running);
 
-    // WinHTTrack greys Preferences during and after a mirror, but the end notice is read at the end, so it stays usable.
+    // Unlike WinHTTrack, keep the end notice usable, because the mirror reads it when it ends.
     for (QAction *act : menuPreferences->actions()) {
         act->setEnabled(pageNum < 4 || act == endNoticeAct);
     }

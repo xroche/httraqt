@@ -150,7 +150,7 @@ int main(int argc, char **argv)
     expect(app->pauseOptAct->text() == "&Pause transfer" && app->contentAct->text() == "C&ontents"
            && app->loadDefOptAct->text() == QString("&Load default options") + QChar(0x2026), "the items WinHTTrack's letters miss get the first free letter");
 
-    // Only the items that ask for more before they act end with "…", never with three dots.
+    // Only the items that open a dialog end with "…", never with three dots.
     for (QAction *a : {app->openProjAct, app->delProjAct, app->loadDefOptAct, app->saveOptAct, app->resetOptToDefAct,
                        app->loadOptAct, app->saveOptAsAct, app->macPrefsAct}) {
         expect(a->text().endsWith(QChar(0x2026)) && !a->text().contains(".."), qPrintable("a dialog item ends with one ellipsis: " + a->text()));
@@ -166,10 +166,14 @@ int main(int argc, char **argv)
         submenu += a->menu() != nullptr ? a->text() : QString();
     }
 
-    expect(submenu.remove('&') == "Language preference" && app->langPrefAct->statusTip() == "Language preference",
-           "submenus and status tips have no ellipsis");
+    expect(submenu.remove('&') == "Language preference", "the Language submenu has no ellipsis");
+
+    for (QAction *a : app->findChildren<QAction *>()) {
+        expect(!a->statusTip().endsWith('.') && !a->statusTip().endsWith(QChar(0x2026)), qPrintable("a status tip has no ellipsis: " + a->statusTip()));
+    }
+
     expect(cTranslator::withEllipsis("Options..") == QString("Options") + QChar(0x2026)
-           && cTranslator::withoutEllipsis(QString("Contents ") + QChar(0x2026)) == "Contents", "a translation's own dots are replaced");
+           && cTranslator::withoutEllipsis(QString("Contents ") + QChar(0x2026) + " ") == "Contents", "a translation's own dots are replaced");
 
 #ifndef Q_OS_WIN
     expect(app->exitAct->shortcut() == QKeySequence(Qt::CTRL | Qt::Key_Q), "Exit has Ctrl+Q");
@@ -178,25 +182,33 @@ int main(int argc, char **argv)
     // WinHTTrack greys the Mirror and Log titles unless a mirror runs.
     app->activatePage(0);
     expect(!app->menuMirror->isEnabled() && !app->menuLog->isEnabled(), "the start page greys Mirror and Log");
-    expect(preferencesItemsOn(app) == 1, "the start page enables Preferences");
+    expect(preferencesItemsAre(app, true), "the start page enables Preferences");
     app->pauseOptAct->setEnabled(true);
     app->viewLogAct->setEnabled(true);
     expect(app->menuMirror->isEnabled() && app->menuLog->isEnabled(), "an enabled item enables its menu");
-    const bool canHide = app->hideAct->isEnabled();
-    app->hideAct->setEnabled(false);
-    expect(!app->menuWindow->isEnabled(), "a Window menu with no tray item is grey");
+    QList<bool> windowItems;
+
+    for (QAction *a : app->menuWindow->actions()) {
+        windowItems << a->isEnabled();
+        a->setEnabled(false);
+    }
+
+    expect(!app->menuWindow->isEnabled(), "a Window menu with no usable item is grey");
     app->hideAct->setEnabled(true);
     expect(app->menuWindow->isEnabled(), "Hide enables the Window menu");
-    app->hideAct->setEnabled(canHide);
+
+    for (int i = 0; i < windowItems.size(); i++) {
+        app->menuWindow->actions()[i]->setEnabled(windowItems[i]);
+    }
+
     app->activatePage(5);
     expect(!app->menuMirror->isEnabled() && !app->menuLog->isEnabled(), "the end page greys Mirror and Log");
-    expect(preferencesItemsOn(app) == 0 && app->menuPreferences->isEnabled() && app->endNoticeAct->isEnabled(),
-           "the end page greys Preferences but its end notice");
+    expect(preferencesItemsAre(app, false) && app->endNoticeAct->isEnabled(), "the end page greys Preferences but its end notice");
 
     for (int page : {0, 1, 2}) {
         app->activatePage(5);
         app->activatePage(page);
-        expect(preferencesItemsOn(app) == 1, QString("page %1 enables Preferences again after the end page").arg(page).toUtf8().constData());
+        expect(preferencesItemsAre(app, true), QString("page %1 enables Preferences again after the end page").arg(page).toUtf8().constData());
     }
 
     // Each page sets every item, whatever the page before it left. The progress page is checked in wizardtest.h.
