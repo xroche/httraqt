@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Xavier Roche
 
-// Checks text and focus frame contrast on Fusion, light and dark (WCAG 1.4.3, 1.4.11), and controls shrunk below 24 px (2.5.8).
+// Checks text and focus ring contrast on Fusion, light and dark (WCAG 1.4.3, 1.4.11), and controls shrunk below 24 px (2.5.8).
 
 #include <cmath>
 #include <cstdio>
@@ -12,6 +12,7 @@
 #include <QCheckBox>
 #include <QComboBox>
 #include <QDialog>
+#include <QFocusFrame>
 #include <QGroupBox>
 #include <QHBoxLayout>
 #include <QHeaderView>
@@ -30,6 +31,7 @@
 #include <QTextDocument>
 #include <QTextEdit>
 #include <QToolButton>
+#include <QVBoxLayout>
 #include "check.h"
 #include "a11ywindows.h"
 
@@ -39,9 +41,6 @@ static const QMap<QString, QString> lookGaps = {
     {"light HighlightedText on Highlight", "Qt's own selection colours, which the app does not set"},
     {"dark AboutDialog::label link", "Qt's dark link colour, which the app does not set"},
     {"light PlaceholderText on Base", "Qt's half-transparent placeholder, which the app does not recolour yet"},
-    {"dark focus frame on Base", "Fusion's own focus frame, which the app does not redraw yet"},
-    {"dark focus frame on Button", "Fusion's own focus frame, which the app does not redraw yet"},
-    {"dark focus frame on Window", "Fusion's own focus frame, which the app does not redraw yet"},
 };
 
 // Returns Qt's Fusion palette, copied from qt_fusionPalette() in Qt 6.8, because offscreen Qt never turns dark.
@@ -218,17 +217,67 @@ static QStringList checkContrast(QWidget *top, const QString &scheme)
     return found;
 }
 
-// Checks the focus frame, which Fusion draws in Highlight darkened by 25%, against what it surrounds. It needs 3:1.
-static QStringList checkFocusFrame(const QPalette &pal, const QString &scheme)
+// Checks the focus ring, drawn in WindowText around a control, against the backgrounds it sits on. It needs 3:1.
+static QStringList checkRingColour(const QPalette &pal, const QString &scheme)
 {
     QStringList found;
 
-    for (QPalette::ColorRole r : {QPalette::Window, QPalette::Base, QPalette::Button}) {
-        const double c = contrast(pal.color(QPalette::Highlight).darker(125), pal.color(r));
+    for (QPalette::ColorRole r : {QPalette::Window, QPalette::Base}) {
+        const double c = contrast(pal.color(QPalette::WindowText), pal.color(r));
 
         if (c < 3.0) {
-            found << QString("%1 focus frame on %2: has %3:1, needs 3:1").arg(scheme, roleName(r)).arg(c, 0, 'f', 2);
+            found << QString("%1 focus ring on %2: has %3:1, needs 3:1").arg(scheme, roleName(r)).arg(c, 0, 'f', 2);
         }
+    }
+
+    return found;
+}
+
+// Checks that keyboard focus rings a control of the shown window @p top in WindowText, and mouse focus does not.
+static QStringList checkRing(QWidget *top, const QPalette &pal, const QString &scheme)
+{
+    QStringList found;
+    QList<QWidget *> stops;
+
+    for (QWidget *w = top->nextInFocusChain(); w != top && stops.size() < 2; w = w->nextInFocusChain()) {
+        if (w->isVisible() && w->isEnabled() && (w->focusPolicy() & Qt::TabFocus) && !w->isWindow()
+                && w != QApplication::focusWidget()) { // focus must move, or no FocusIn arrives
+            stops << w;
+        }
+    }
+
+    if (!top->isActiveWindow() || stops.size() < 2) {
+        return {scheme + " focus ring: the window is not active or has no two Tab stops"};
+    }
+
+    const auto ring = [top]() -> QFocusFrame * {
+        for (QFocusFrame *f : top->findChildren<QFocusFrame *>()) {
+            if (f->isVisible() && f->widget() == QApplication::focusWidget()) {
+                return f;
+            }
+        }
+        return nullptr;
+    };
+    stops[0]->setFocus(Qt::TabFocusReason);
+    QApplication::processEvents();
+    QFocusFrame *f = ring();
+
+    if (f == nullptr) {
+        found << scheme + " focus ring: Tab to " + a11yKey(stops[0]) + " shows no ring";
+    } else {
+        const QImage img = f->grab().toImage();
+        const QColor ink = img.pixelColor(0, img.height() / 2);
+
+        if (ink != pal.color(QPalette::WindowText)) {
+            found << scheme + " focus ring: drawn in " + ink.name() + ", not WindowText";
+        }
+    }
+
+    stops[1]->setFocus(Qt::MouseFocusReason);
+    QApplication::processEvents();
+
+    if (ring() != nullptr) {
+        found << scheme + " focus ring: a mouse click on " + a11yKey(stops[1]) + " shows a ring";
     }
 
     return found;
@@ -286,7 +335,11 @@ int main(int argc, char *argv[])
     // The probes must flag exactly their bad controls.
     QApplication::setPalette(fusionPalette(false));
     QDialog probe;
-    QHBoxLayout *row = new QHBoxLayout(&probe);
+    QVBoxLayout *rows = new QVBoxLayout(&probe);
+    QHBoxLayout *row = new QHBoxLayout;
+    QHBoxLayout *sizeRow = new QHBoxLayout; // apart, so a narrow screen does not squeeze the other probes
+    rows->addLayout(row);
+    rows->addLayout(sizeRow);
     QPalette grey = probe.palette();
     grey.setColor(QPalette::WindowText, QColor(0x88, 0x88, 0x88)); // 3.1:1 on Fusion's light window, so it fails
     QLabel *faint = new QLabel("Faint");
@@ -347,9 +400,9 @@ int main(int argc, char *argv[])
     row->addWidget(panel);
     row->addWidget(dim);
     row->addWidget(field);
-    row->addWidget(tiny);
-    row->addWidget(narrow);
-    row->addWidget(squashed);
+    sizeRow->addWidget(tiny);
+    sizeRow->addWidget(narrow);
+    sizeRow->addWidget(squashed);
     probe.show();
     QStringList probeKeys = a11yKeysOf(checkContrast(&probe, "light") + checkSizes(&probe));
     probeKeys.removeDuplicates();
@@ -359,8 +412,8 @@ int main(int argc, char *argv[])
                                   "light QDialog::medium WindowText on Window"};
     expect(probeKeys == wantKeys, qPrintable("the probe flags its bad controls: " + probeKeys.join(", ")));
     QPalette pale = fusionPalette(false);
-    pale.setColor(QPalette::Highlight, QColor(192, 192, 192)); // 2.8:1 once darkened, just below 3:1
-    expect(checkFocusFrame(pale, "light").size() == 3, "a pale focus frame is flagged");
+    pale.setColor(QPalette::WindowText, QColor(150, 150, 150)); // 2.96:1 on white, just below 3:1
+    expect(checkRingColour(pale, "light").size() == 2, "a pale focus ring is flagged");
     probe.hide();
 
     QTemporaryDir dir;
@@ -378,7 +431,12 @@ int main(int argc, char *argv[])
         expect(app->palette().color(QPalette::Window) == pal.color(QPalette::Window)
                && windows.last()->palette().color(QPalette::Text) == pal.color(QPalette::Text),
                qPrintable("the windows use the " + scheme + " palette"));
-        found << checkFocusFrame(pal, scheme);
+        found << checkRingColour(pal, scheme);
+        app->show();
+        app->activateWindow();
+        QApplication::processEvents();
+        found << checkRing(app, pal, scheme);
+        app->hide();
 
         for (QWidget *w : windows) {
             found << checkContrast(w, scheme);

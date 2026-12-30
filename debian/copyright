@@ -43,6 +43,7 @@ Files: .flake8
        sources/main/emphasis.cpp
        sources/main/engine*.cpp
        sources/main/fitscreen.cpp
+       sources/main/focusring.cpp
        sources/main/foldericon.cpp
        sources/main/foldericon_mac.mm
        sources/main/keepawake_*.cpp
@@ -80,6 +81,7 @@ Files: .flake8
        sources/main/includes/emphasis.h
        sources/main/includes/engine*.h
        sources/main/includes/fitscreen.h
+       sources/main/includes/focusring.h
        sources/main/includes/foldericon.h
        sources/main/includes/keepawake.h
        sources/main/includes/LinkDialog.h
