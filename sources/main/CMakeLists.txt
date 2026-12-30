@@ -4,6 +4,7 @@ set(MAIN_SOURCES ${CMAKE_CURRENT_SOURCE_DIR}/translator.cpp
                  ${CMAKE_CURRENT_SOURCE_DIR}/htinterface.cpp
                  ${CMAKE_CURRENT_SOURCE_DIR}/options.cpp
                  ${CMAKE_CURRENT_SOURCE_DIR}/acceptrows.cpp
+                 ${CMAKE_CURRENT_SOURCE_DIR}/announce.cpp
                  ${CMAKE_CURRENT_SOURCE_DIR}/cookiesjar.cpp
                  ${CMAKE_CURRENT_SOURCE_DIR}/proxyfield.cpp
                  ${CMAKE_CURRENT_SOURCE_DIR}/mnemonic.cpp

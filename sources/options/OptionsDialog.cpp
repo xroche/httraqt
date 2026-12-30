@@ -62,6 +62,7 @@
 #include "../main/includes/fitscreen.h"
 #include "../main/includes/liveedit.h"
 #include "../main/includes/mnemonic.h"
+#include "../main/includes/announce.h"
 
 
 // Returns the text of @p box as the profile saves it, keeping its lines with CRLF as WinHTTrack does.
@@ -696,6 +697,10 @@ void OptionsDialog::switchPages(int n)
     pageStack->setCurrentIndex(n);
     labelLocked->setVisible(lockedPages.contains(pages[n]));
 
+    if (lockedPages.contains(pages[n])) {
+        announce(labelLocked, labelLocked->text());
+    }
+
     // A page can need more room once shown, for example with a CJK font.
     fitPages();
 
@@ -825,7 +830,9 @@ bool OptionsDialog::liveRulesRefused()
         return false;
     }
 
-    pRulez->findChild<QLabel *>("labelExt")->setText(translate(_LIVE_RULES_BAD) + (bad.isEmpty() ? QString() : "\n" + bad));
+    QLabel *why = pRulez->findChild<QLabel *>("labelExt");
+    why->setText(translate(_LIVE_RULES_BAD) + (bad.isEmpty() ? QString() : "\n" + bad));
+    announce(why, why->text(), /*urgent=*/true);
     pageList->setCurrentRow(std::find(pages.begin(), pages.end(), pRulez) - pages.begin());
     rules->setFocus();
     QApplication::beep();

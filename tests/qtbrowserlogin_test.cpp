@@ -570,6 +570,7 @@ static void testDone(QWidget *parent)
     };
     expect(pressShortcut() != 0, "the parent's shortcut works before the login");
     hts_browser_login_request r = request(&h, "projA", "/login");
+    r.on_help = [](void *, hts_browser_login_id) {};
     int32_t res = 0;
     traced.events.clear();
     const hts_browser_login_id id = api->open(&r, &res);
@@ -602,7 +603,11 @@ static void testDone(QWidget *parent)
         expect(waitFor([&]() {
             return traced.events.contains(traceOf(HTS_BL_EV_NAV_DONE, 200));
         }), "the page loads");
-        button(w, "Done")->click();
+        QPushButton *done = button(w, "Done");
+        QPushButton *help = button(w, "Help");
+        expect(done != nullptr && help != nullptr && help->isVisibleTo(w) && nextTabStop(done) == help
+               && done->geometry().right() < help->geometry().left(), "Help comes after Done, on screen and for Tab");
+        done->click();
         expect(!w->isVisible() && h.finished == 0, "Done hides the window at once");
         // A wait shorter than the settle, so the session cannot end during it.
         const bool clicked = clickParent(parent) != 0;

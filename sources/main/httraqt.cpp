@@ -116,6 +116,7 @@
 #include "includes/LinkDialog.h"
 #include "includes/fitscreen.h"
 #include "includes/qtcatalog.h"
+#include "includes/announce.h"
 
 
 class OptionsDialog;
@@ -503,6 +504,8 @@ void HTTraQt::threadFinished(void)
 
     notifyMirrorEnd();
     buttonsWidget->onNext(); // to log page
+    // Focus lands on Finish, so screen readers are also told the outcome.
+    announce(finalTab()->label1176, translate(mirrorEndTitleId(end)) + "\n" + finalTab()->label1176->text());
     onEndMirror();
 
     timerProgressUpdate->stop();
