@@ -73,7 +73,7 @@ OptionsTab::OptionsTab(QWidget *parent, Qt::WindowFlags fl)
     const std::function<void(const QStringList &)> addUrls = [this](const QStringList & urls) {
         appendUrls(urls);
     };
-    // A drop on the box adds its addresses at the end, wherever the mouse is, so it cannot split a word.
+    // A drop goes to the end of the box, so it cannot split a word.
     textEdit->viewport()->installEventFilter(new UrlDropFilter(textEdit, UrlDropFilter::BlockOtherDrags, addUrls));
     // As in WinHTTrack, a drop anywhere else on the page adds the URLs too.
     installEventFilter(new UrlDropFilter(this, UrlDropFilter::PassOtherDrags, addUrls));

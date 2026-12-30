@@ -103,7 +103,7 @@ int main(int argc, char **argv)
     QTest::keyClicks(tab->textEdit, "http://b");
     expect(tab, "http://a\nhttp://b", "typing two lines", "http://a");
 
-    // A drop inside a word goes to the end, so "x " cannot split my-site into an option word -site.
+    // A drop goes to the end, so "x " cannot make -site an option word.
     const QString site = "http://my-site.example/";
     app->show();
     const auto dropInside = [tab, &site](const QString & text) {

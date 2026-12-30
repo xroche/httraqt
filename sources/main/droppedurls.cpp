@@ -186,36 +186,25 @@ bool UrlDropFilter::eventFilter(QObject *watched, QEvent *event)
 
     switch (event->type()) {
         case QEvent::DragEnter:
-        case QEvent::DragMove: {
-            QDropEvent *e = static_cast<QDropEvent*>(event);
-
-            if (!takes(e->mimeData())) {
-                if (others == BlockOtherDrags) {
-                    e->ignore();
-                    return true;
-                }
-
-                break;
-            }
-
-            e->acceptProposedAction();
-            return true;
-        }
-
+        case QEvent::DragMove:
         case QEvent::Drop: {
             QDropEvent *e = static_cast<QDropEvent*>(event);
 
             if (!takes(e->mimeData())) {
-                if (others == BlockOtherDrags) {
-                    e->ignore();
-                    return true;
+                if (others == PassOtherDrags) {
+                    break;
                 }
 
-                break;
+                e->ignore();
+                return true;
             }
 
             e->acceptProposedAction();
-            onDrop(droppedUrls(e->mimeData()));
+
+            if (event->type() == QEvent::Drop) {
+                onDrop(droppedUrls(e->mimeData()));
+            }
+
             return true;
         }
 
