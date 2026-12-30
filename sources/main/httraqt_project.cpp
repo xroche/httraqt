@@ -455,9 +455,23 @@ bool HTTraQt::inWizard() const
 }
 
 
+bool HTTraQt::newProjectTyped() const
+{
+    const QString base = newProjTab()->editBasePath->text();
+    const QString name = usableProjectName(base, newProjTab()->comboProjName->currentText());
+    return !name.isEmpty() && projectProfile(base + "/" + name).isEmpty();
+}
+
+
+bool HTTraQt::wizardOptionsChanged() const
+{
+    return !(wizardInput() == wizardSnapshot);
+}
+
+
 bool HTTraQt::wizardInputChanged() const
 {
-    return inWizard() && !(wizardInput() == wizardSnapshot);
+    return inWizard() && (newProjectTyped() || wizardOptionsChanged());
 }
 
 
