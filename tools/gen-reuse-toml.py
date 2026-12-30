@@ -83,7 +83,10 @@ def header_license(path):
     # REUSE-IgnoreEnd
     if not match:
         return None
-    return re.sub(r"\s*(\*/|-->)?\s*$", "", match.group(1)).strip()
+    expression = match.group(1).strip()
+    for end in ("*/", "-->", "--!>"):
+        expression = expression.removesuffix(end).rstrip()
+    return expression
 
 
 def stale_headers(root, file_rules):

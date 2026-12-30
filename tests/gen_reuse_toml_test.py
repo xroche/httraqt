@@ -66,6 +66,7 @@ code, _, _ = run(
     {
         "old.cpp": f"/* {TAG} GPL-3.0-only */\n",
         "a.xml": f"<!-- {TAG} GPL-3.0-only -->\n",
+        "b.html": f"<!-- {TAG} GPL-3.0-only --!>\n",
     }
 )
 check("a comment end is not part of the expression", code, 0)
