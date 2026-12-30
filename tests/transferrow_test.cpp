@@ -71,6 +71,15 @@ static hts_transfer transfer(int slot, hts_transfer_state state, bool current = 
     return t;
 }
 
+// Leaves non-NUL bytes where the next call's locals go.
+static Q_NEVER_INLINE void dirtyStack()
+{
+    volatile char junk[4096];
+    for (size_t i = 0; i < sizeof(junk); i++) {
+        junk[i] = 'Z';
+    }
+}
+
 static void testTransferStatus()
 {
     expect(transferStatus(transfer(0, HTS_TRANSFER_RECEIVE)) == cTranslator::translate(_RECEIVE), "receiving");
@@ -86,6 +95,11 @@ static void testTransferStatus()
     expect(notFound == engineText && notFound != cTranslator::translate(_READY), "404 shows the engine's text");
     const QString error = cTranslator::translate(_ERROR);
     expect(error == "error", "the error label is WinHTTrack's");
+    char unknownText[256] = "";
+    infostatuscode_sized(unknownText, sizeof(unknownText), 599);
+    dirtyStack();
+    expect(transferStatus(transfer(0, HTS_TRANSFER_DONE, false, 599)) == unknownText,
+           "an unknown code shows the engine's unknown text, not stale stack bytes");
     expect(transferStatus(transfer(0, HTS_TRANSFER_DONE, false, 600)) == error, "a code above 599 is an error");
     expect(transferStatus(transfer(0, HTS_TRANSFER_DONE, false, -2)) == error, "an engine error code is an error");
     expect(transferStatus(transfer(0, HTS_TRANSFER_KEEPALIVE)).isEmpty(), "an idle keep-alive socket is hidden");
