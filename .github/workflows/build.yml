@@ -664,6 +664,7 @@ jobs:
 
   orca:
     name: screen reader (Orca)
+    if: github.workflow == 'Build'
     runs-on: ubuntu-24.04
     timeout-minutes: 45
     steps:
@@ -715,6 +716,7 @@ jobs:
           key: ccache-linux-orca-${{ github.run_id }}-${{ github.run_attempt }}
 
       - name: Walk the GUI with the keyboard and check what Orca says
+        timeout-minutes: 25
         run: |
           set -euo pipefail
           python3 -I tests/orca/orca_walk.py --self-test

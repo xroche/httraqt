@@ -22,17 +22,17 @@ SPEECH = re.compile(r"SPEECH OUTPUT: '(.*?)' \{", re.S)
 LOCUS = re.compile(r"Changing locus of focus from .*? to (None|\[.*?\])\. Notify", re.S)
 OBJECT = re.compile(r"\[([a-z ]+)(?:: '(.*)')?\]", re.S)
 KEY_ECHO = {"tab", "space", "return", "escape", "down", "up", "left", "right"}
-# Words Orca adds around a name: a control saying only these has no name.
+# Orca's state words are not part of a name.
 STATES = re.compile(
     r"\b(not |un)?(selected|checked|pressed|expanded|collapsed|editable|unavailable)\b"
 )
-# Orca names the containers around a new focus first: that context is no name.
+# Orca names the containers first, and they are not the control's name.
 CONTEXT = re.compile(
     r"\b(panel|layered pane|page tab list|split pane|scroll pane|filler|frame|dialog)"
     r"\.?$"
 )
-# Controls a11ynames_test.cpp lists in nameGaps, as (role, name): reported, not failed.
-NAME_GAPS = {("tree", "")}
+# Unnamed roles that a11ynames_test.cpp excuses: reported, and failed once unused.
+NAME_GAPS = {"tree"}
 
 
 def orca_shim(log):
@@ -88,6 +88,7 @@ class Walk:
         self.page = "?"
         self.locus = ("none", "")
         self.quick = False
+        self.gaps_met = set()
 
     def log(self, text):
         print(text, flush=True)
@@ -99,23 +100,12 @@ class Walk:
         self.log("  FAIL " + text)
 
     def xdo(self, *args):
-        subprocess.run(["xdotool", *args], check=True)
+        subprocess.run(["xdotool", *args], check=True, timeout=60)
 
     def track(self, text):
-        """Follow the focus changes Orca logs in TEXT."""
         for locus in LOCUS.findall(text):
             m = OBJECT.fullmatch(locus)
             self.locus = (m.group(1), m.group(2) or "") if m else ("none", "")
-
-    def listen(self, seconds):
-        """Return what Orca says in the next SECONDS, when no key causes it."""
-        text = ""
-        end = time.monotonic() + seconds
-        while time.monotonic() < end:
-            text += "".join(line + "\n" for line in self.orca.lines())
-            time.sleep(0.1)
-        self.track(text)
-        return spoken(text)
 
     def drain(self, quiet=2.0, limit=30.0):
         """Wait until Orca has written nothing for QUIET seconds."""
@@ -136,11 +126,13 @@ class Walk:
     def press(self, key, quiet=0.6, idle=4.0, busy_quiet=2.5, limit=20.0):
         """Press KEY, wait until Orca has handled what it caused, return its speech.
 
-        Orca is done when its queue is empty for QUIET seconds after a focus event.
-        A progress bar keeps the queue busy, so BUSY_QUIET after the focus also ends.
-        With no event at all, IDLE seconds after the key end the wait.
+        The wait ends when, with no event for QUIET seconds, the queue is empty after
+        a focus event. It also ends after IDLE seconds with no event, and after
+        BUSY_QUIET + QUIET seconds from the focus, because a progress bar keeps the
+        queue busy.
         """
-        self.drain(quiet=0.0, limit=0.0)
+        # Speech from before the key belongs to the previous stop.
+        self.track("\n".join(self.orca.lines()))
         self.xdo("key", key)
         text = ""
         released = busy = empty = False
@@ -158,39 +150,48 @@ class Walk:
                         focus = now
                 elif released and line.startswith("^^^^^ PROCESS OBJECT EVENT"):
                     busy, last = False, now
-            if focus is not None and now - focus > busy_quiet + quiet:
-                if now - last > quiet or now - focus > limit / 2:
-                    break
-            if released and not busy:
-                if (focus and empty and now - last > quiet) or now - last > idle:
-                    break
+            waiting = released and not busy
+            settled = waiting and focus is not None and empty and now - last > quiet
+            idle_out = waiting and now - last > idle
+            progress_bar = (
+                focus is not None
+                and now - focus > busy_quiet + quiet
+                and (now - last > quiet or now - focus > limit / 2)
+            )
+            if settled or idle_out or progress_bar:
+                break
             time.sleep(0.05)
         self.track(text)
         return spoken(text)
 
     def check(self, said):
-        """Fail when Orca says nothing, or says the role of the focus with no name."""
+        """Fail when Orca says nothing, or the focus has no name for Orca to say."""
         role, name = self.locus
         if not said:
             self.fail(f"silent focus stop on [{role}: {name!r}]")
             return
-        mention = re.compile(r"\b" + re.escape(role) + r"\b")
-        # The last line the role ends names the control: "Login: text.", not "Text off."
-        at = 0
+        said_line = " ".join(said)
+        if not name:
+            if role in NAME_GAPS:
+                self.gaps_met.add(role)
+                self.log(f"  NOTE known name gap: Orca says {said_line!r}")
+            else:
+                self.fail(f"no name: [{role}: ''] and Orca says {said_line!r}")
+            return
+        role_word = re.compile(r"\b" + re.escape(role) + r"\b")
+        # The name ends at the last line ending in the role ("Login: text.").
+        role_line = None
         for i, s in enumerate(said):
-            for m in mention.finditer(s.lower()):
+            for m in role_word.finditer(s.lower()):
                 tail = s.lower()[m.end():]  # fmt: skip
                 if not re.search(r"\w", STATES.sub("", tail)):
-                    at = i
-        before = [s for s in said[:at] if not CONTEXT.search(s.lower().strip())]
-        line = " ".join(before + [said[at]])
-        rest = STATES.sub("", mention.sub("", line.lower()))
-        if re.search(r"\w", rest):
-            return
-        if self.locus in NAME_GAPS:
-            self.log(f"  NOTE known name gap: Orca says {line!r}")
-            return
-        self.fail(f"no name: Orca says {line!r} for [{role}: {name!r}]")
+                    role_line = i
+        last = len(said) if role_line is None else role_line
+        before = [s for s in said[:last] if not CONTEXT.search(s.lower().strip())]
+        line = " ".join(before + said[last:][:1])
+        rest = STATES.sub("", role_word.sub("", line.lower()))
+        if not re.search(r"\w", rest):
+            self.fail(f"no name: Orca says {line!r} for [{role}: {name!r}]")
 
     def tab(self):
         """Tab once and check the new focus stop."""
@@ -200,7 +201,6 @@ class Walk:
         if self.locus == before:
             self.fail(f"Tab did not move the focus from {before}")
         self.check(said)
-        return said
 
     def cycle(self, page, until=None, limit=40):
         """Tab once round the page and check every focus stop.
@@ -229,13 +229,8 @@ class Walk:
             said = self.press("Tab")
         raise RuntimeError(f"{self.page}: no focus stop named {name!r}")
 
-    def expect(self, said, pattern):
-        """Fail unless Orca said something matching PATTERN."""
-        if not any(re.search(pattern, s) for s in said):
-            self.fail(f"expected {pattern!r}, Orca said {said!r}")
 
-
-# (focus, what Orca said, is it named?) for --self-test.
+# --self-test cases are (focus, speech, named).
 SELF_TEST = [
     (("text", "Headers:"), ["Text unselected.", "Headers: text."], True),
     (
@@ -252,6 +247,9 @@ SELF_TEST = [
     (("combo box", "HTTP"), ["Proxy type: combo box.", "Choose"], True),
     (("tree", ""), ["tree."], True),  # a known name gap
     (("text", ""), ["On hold panel.", "text."], False),
+    (("text", ""), ["/tmp/w", "text."], False),  # a value is no name
+    (("push button", ""), ["Options frame.", "button."], False),
+    (("push button", "Add"), ["Options frame."], False),
     (("combo box", "Category:"), ["editable combo box."], False),
     (("radio button", ""), ["selected radio button"], False),
     (("push button", "Help"), [], False),
@@ -311,7 +309,7 @@ def run(args):
         )
         orca_log = report("orca-debug.log")
         if os.path.exists(orca_log):
-            os.remove(orca_log)  # a reader past its end would miss what Orca writes
+            os.remove(orca_log)  # OrcaLog would skip the new log's start
         shim = [sys.executable, os.path.abspath(__file__), "--orca-shim", orca_log]
         procs.append(start(shim, report("orca.log")))
         orca = OrcaLog(orca_log)
@@ -332,13 +330,18 @@ def run(args):
                 "HTTraQt",
                 "windowactivate",
                 "--sync",
-            ]
+            ],
+            check=True,
+            timeout=60,
         )
         with open(report("speech.txt"), "w") as out:
             walk = Walk(orca, out)
             walk.quick = args.quick
             walk.drain()
-            return script(walk)
+            script(walk)
+            for role in NAME_GAPS - walk.gaps_met:
+                walk.fail(f"no unnamed {role} met: remove it from NAME_GAPS")
+            return walk.failures
     finally:
         for p in reversed(procs):
             p.terminate()
@@ -360,12 +363,10 @@ def script(w):
     w.press("space")
 
     w.cycle("options page")
-    if w.quick:
-        w.tab_to("Action:")
-        w.log("  Down on Action: " + " | ".join(w.press("Down")))
-        return w.failures
     w.tab_to("Action:")
     w.log("  Down on Action: " + " | ".join(w.press("Down")))
+    if w.quick:
+        return
     w.tab_to("Web Addresses: (URL)")
     w.xdo("type", "http://127.0.0.1:8099/")
     w.tab_to("Modify options...")
@@ -383,6 +384,7 @@ def script(w):
         )
         said = w.press("Down")
         if not said:
+            w.fail("Down on the page list says nothing")
             break
     w.press("Escape")
 
@@ -395,7 +397,6 @@ def script(w):
     w.page = "end of the mirror"
     w.tab_to("View log file", limit=60)
     w.cycle("final page")
-    return w.failures
 
 
 def main():

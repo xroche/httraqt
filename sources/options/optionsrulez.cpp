@@ -34,7 +34,7 @@ optionsRulez::optionsRulez(QWidget* parent, Qt::WindowFlags fl)
     rulezForm::comboBox2008->addItems(cTranslator::translatedList(LISTDEF_1));
 
     connect(rulezForm::comboBox2008, &QComboBox::currentIndexChanged, this, &optionsRulez::onRuleType);
-    // Sets the caret, or the first Tab moves it and Orca 46 takes the focus silently.
+    // Works around Qt and Orca 46: a first caret move on Tab makes Orca say nothing.
     rulezForm::lineEdit356->setText(QString());
     connect(rulezForm::lineEdit356, &QLineEdit::textEdited, this, [this]() {
         showRuleError(QString());
