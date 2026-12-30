@@ -18,7 +18,6 @@
  * License along with HTTraQt. If not, see  http://www.gnu.org/licenses    *
  ***************************************************************************/
 
-#include <QThread>
 #include <utility>
 #include <QSystemTrayIcon>
 #include <QApplication>

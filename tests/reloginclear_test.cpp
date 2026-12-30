@@ -348,7 +348,7 @@ int main(int argc, char **argv)
     expect(staysOpen(app, win), "Clear login keeps the third re-login window open");
     expect(waitCookie(app, hits + 2), "the third window reloads its page");
     const int resumed = requests.filter("/private.html").size();
-    // Stop answers an open link question after resuming the crawl, so a slow answer gives the engine time to fetch.
+    // A slow answer to a link question during Stop gives a resumed engine time to fetch.
     struct SlowQuestion : LinkDialog {
         using LinkDialog::LinkDialog;
         void reject() override
