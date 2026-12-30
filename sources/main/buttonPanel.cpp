@@ -37,6 +37,13 @@ buttonPanel::buttonPanel(QWidget *parent, Qt::WindowFlags fl)
     connect(stopButton, &QPushButton::clicked, this, &buttonPanel::onStop);
     connect(helpButton, &QPushButton::clicked, this, &buttonPanel::onHelp);
 
+    // The button is a second face of Mirror > Pause transfer, which keeps the state.
+    QAction *pause = mainWindow->pauseOptAct;
+    connect(pauseButton, &QPushButton::clicked, pause, &QAction::trigger);
+    connect(pause, &QAction::toggled, this, &buttonPanel::updatePause);
+    connect(pause, &QAction::enabledChanged, pauseButton, &QWidget::setEnabled);
+    pauseButton->setEnabled(pause->isEnabled());
+
     // As in WinHTTrack, Escape presses Cancel on the progress page.
     escape = new QShortcut(QKeySequence(Qt::Key_Escape), this);
     connect(escape, &QShortcut::activated, stopButton, &QAbstractButton::click);
@@ -68,6 +75,8 @@ void buttonPanel::translateButtons()
     backButton->setToolTip(translate(_PREVIOUS_TIP));
     nextButton->setToolTip(translate(_NEXT_TIP));
     helpButton->setToolTip(translate(_HELP_TIP));
+
+    setPauseText();
 
     switch (mainWindow->currentTab) {
         case 0: { // start tab
@@ -112,6 +121,23 @@ void buttonPanel::translateButtons()
 }
 
 
+void buttonPanel::setPauseText()
+{
+    // Empty off the progress page, so the hidden button takes no Alt letter there.
+    const QString text = mainWindow->currentTab != HTTraQt::ProgressPage ? QString()
+                         : translate(mainWindow->pauseOptAct->isChecked() ? _RESUME : _PAUSE);
+    pauseButton->setText(text);
+    pauseButton->setAccessibleName(text);
+}
+
+
+void buttonPanel::updatePause()
+{
+    setPauseText();
+    mainWindow->wizardMnemonics();
+}
+
+
 void buttonPanel::onButtons(int n)
 {
     // for: start; select proj; options; delay; progress; log pages
@@ -128,6 +154,7 @@ void buttonPanel::onButtons(int n)
 
     backButton->setEnabled((m & 0x01));
     stopButton->setEnabled((m & 0x02));
+    pauseButton->setVisible(n == HTTraQt::ProgressPage);
     escape->setEnabled(n == 4);
     nextButton->setEnabled((m & 0x04));
 }

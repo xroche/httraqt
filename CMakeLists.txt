@@ -489,6 +489,7 @@ FOREACH(t
     optfiles
     pageaccessors
     pathdrops
+    pausebutton
     pausewizard
     progresspage
     progressrefresh
